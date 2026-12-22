@@ -112,20 +112,20 @@ theorem range_analytificationMap_of_isClosedImmersion (i : Z ⟶ X) [IsClosedImm
   have hp_top : p.toScheme ∈ (⊤ : X.Opens) := trivial
   rw [← iSup_affineOpens_eq_top X, Opens.mem_iSup] at hp_top
   obtain ⟨U, hpU⟩ := hp_top
-  have _ : IsAffine U.1 := U.2
-  have hpU_range : p ∈ Set.range (U.1.ι.analytificationMap (K := K)) := by
-    rw [U.1.ι.range_analytificationMap_of_isOpenImmersion, Set.mem_ofPred_eq,
+  have _ : IsAffine U.val := U.property
+  have hpU_range : p ∈ Set.range (U.val.ι.analytificationMap (K := K)) := by
+    rw [U.val.ι.range_analytificationMap_of_isOpenImmersion, Set.mem_ofPred_eq,
       Scheme.Opens.opensRange_ι]; exact hpU
   obtain ⟨pU, rfl⟩ := hpU_range
-  have hzU : z ∈ i ⁻¹ᵁ U.1 := by change i z ∈ U.1; rwa [hz]
-  let zU : (i ⁻¹ᵁ U.1 : Scheme.{u}) := ⟨z, hzU⟩
-  have hpU_mem : pU.toScheme ∈ Set.range (i ∣_ U.1) := by
-    refine ⟨zU, U.1.ι.isOpenEmbedding.injective ?_⟩
-    rw [← Scheme.Hom.comp_apply (i ∣_ U.1) U.1.ι zU, morphismRestrict_ι, Scheme.Hom.comp_apply,
+  have hzU : z ∈ i ⁻¹ᵁ U.val := by change i z ∈ U.val; rwa [hz]
+  let zU : (i ⁻¹ᵁ U.val : Scheme.{u}) := ⟨z, hzU⟩
+  have hpU_mem : pU.toScheme ∈ Set.range (i ∣_ U.val) := by
+    refine ⟨zU, U.val.ι.isOpenEmbedding.injective ?_⟩
+    rw [← Scheme.Hom.comp_apply (i ∣_ U.val) U.val.ι zU, morphismRestrict_ι, Scheme.Hom.comp_apply,
       Scheme.Opens.ι_apply, hz, Scheme.Analytification.toScheme_analytificationMap]
-  obtain ⟨qU, hqU⟩ := exists_lift_of_ker_appTop_le_evalTop (i ∣_ U.1) pU
+  obtain ⟨qU, hqU⟩ := exists_lift_of_ker_appTop_le_evalTop (i ∣_ U.val) pU
     fun s hs ↦ evalTop_eq_zero_of_toScheme_mem_range hpU_mem hs
-  refine ⟨(i ⁻¹ᵁ U.1).ι.analytificationMap qU, ?_⟩
+  refine ⟨(i ⁻¹ᵁ U.val).ι.analytificationMap qU, ?_⟩
   rw [← hqU]; ext1; simp only [analytificationMap_hom, Category.assoc, morphismRestrict_ι]
 
 end ClosedImmersionRange
@@ -170,51 +170,51 @@ theorem isClosedEmbedding_analytificationMap (i : Z ⟶ X) [IsClosedImmersion i]
   refine .of_continuous_injective_isClosedMap i.continuous_analytificationMap
     i.analytificationMap_injective fun F hF ↦ ?_
   rw [← isOpen_compl_iff]
-  have hcover : (⋃ U : X.affineOpens, Set.range (U.1.ι.analytificationMap (K := K))) =
+  have hcover : (⋃ U : X.affineOpens, Set.range (U.val.ι.analytificationMap (K := K))) =
       Set.univ := by
     ext p; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
     have hp : p.toScheme ∈ (⊤ : X.Opens) := trivial
     rw [← iSup_affineOpens_eq_top X, Opens.mem_iSup] at hp
     obtain ⟨U, hpU⟩ := hp
     refine ⟨U, ?_⟩
-    rw [U.1.ι.range_analytificationMap_of_isOpenImmersion, Set.mem_ofPred_eq,
+    rw [U.val.ι.range_analytificationMap_of_isOpenImmersion, Set.mem_ofPred_eq,
       Scheme.Opens.opensRange_ι]; exact hpU
   have hdecomp : (i.analytificationMap (K := K) '' F)ᶜ =
-      ⋃ U : X.affineOpens, U.1.ι.analytificationMap (K := K) ''
-        ((U.1.ι.analytificationMap (K := K) ⁻¹' (i.analytificationMap (K := K) '' F))ᶜ) := by
+      ⋃ U : X.affineOpens, U.val.ι.analytificationMap (K := K) ''
+        ((U.val.ι.analytificationMap (K := K) ⁻¹' (i.analytificationMap (K := K) '' F))ᶜ) := by
     ext p; simp only [Set.mem_iUnion, Set.mem_image]
     refine ⟨fun hp ↦ ?_, fun ⟨_, _, hqU, heq⟩ ↦ heq ▸ hqU⟩
     obtain ⟨U, qU, rfl⟩ := Set.mem_iUnion.mp (hcover.symm ▸ Set.mem_univ p)
     exact ⟨U, qU, hp, rfl⟩
   rw [hdecomp]
-  refine isOpen_iUnion fun U ↦ U.1.ι.isOpenEmbedding_analytificationMap.isOpenMap _ ?_
+  refine isOpen_iUnion fun U ↦ U.val.ι.isOpenEmbedding_analytificationMap.isOpenMap _ ?_
   rw [isOpen_compl_iff]
-  have hpre : U.1.ι.analytificationMap (K := K) ⁻¹' (i.analytificationMap (K := K) '' F) =
-      (i ∣_ U.1).analytificationMap (K := K) ''
-        ((i ⁻¹ᵁ U.1).ι.analytificationMap (K := K) ⁻¹' F) := by
+  have hpre : U.val.ι.analytificationMap (K := K) ⁻¹' (i.analytificationMap (K := K) '' F) =
+      (i ∣_ U.val).analytificationMap (K := K) ''
+        ((i ⁻¹ᵁ U.val).ι.analytificationMap (K := K) ⁻¹' F) := by
     ext pU; simp only [Set.mem_preimage, Set.mem_image]
     constructor
     · rintro ⟨q, hqF, hqp⟩
-      have hqU : q.toScheme ∈ i ⁻¹ᵁ U.1 := by
-        change i q.toScheme ∈ U.1
+      have hqU : q.toScheme ∈ i ⁻¹ᵁ U.val := by
+        change i q.toScheme ∈ U.val
         rw [← Scheme.Analytification.toScheme_analytificationMap, hqp,
-          Scheme.Analytification.toScheme_analytificationMap]; exact pU.toScheme.2
-      have hq_range : q ∈ Set.range ((i ⁻¹ᵁ U.1).ι.analytificationMap (K := K)) := by
-        rw [(i ⁻¹ᵁ U.1).ι.range_analytificationMap_of_isOpenImmersion, Set.mem_ofPred_eq,
+          Scheme.Analytification.toScheme_analytificationMap]; exact pU.toScheme.property
+      have hq_range : q ∈ Set.range ((i ⁻¹ᵁ U.val).ι.analytificationMap (K := K)) := by
+        rw [(i ⁻¹ᵁ U.val).ι.range_analytificationMap_of_isOpenImmersion, Set.mem_ofPred_eq,
           Scheme.Opens.opensRange_ι]; exact hqU
       obtain ⟨qU, rfl⟩ := hq_range
-      refine ⟨qU, hqF, U.1.ι.analytificationMap_injective ?_⟩
-      have hcomm : U.1.ι.analytificationMap ((i ∣_ U.1).analytificationMap qU) =
-          i.analytificationMap ((i ⁻¹ᵁ U.1).ι.analytificationMap qU) := by
+      refine ⟨qU, hqF, U.val.ι.analytificationMap_injective ?_⟩
+      have hcomm : U.val.ι.analytificationMap ((i ∣_ U.val).analytificationMap qU) =
+          i.analytificationMap ((i ⁻¹ᵁ U.val).ι.analytificationMap qU) := by
         ext1; simp only [analytificationMap_hom, Category.assoc, morphismRestrict_ι]
       exact hcomm.trans hqp
     · rintro ⟨qU, hqU, rfl⟩
-      refine ⟨(i ⁻¹ᵁ U.1).ι.analytificationMap qU, hqU, ?_⟩
+      refine ⟨(i ⁻¹ᵁ U.val).ι.analytificationMap qU, hqU, ?_⟩
       ext1; simp only [analytificationMap_hom, Category.assoc, morphismRestrict_ι]
   rw [hpre]
-  have _ : IsAffine U.1 := U.2
-  exact (isClosedEmbedding_analytificationMap_of_isAffine (i ∣_ U.1)).isClosedMap _
-    (hF.preimage (i ⁻¹ᵁ U.1).ι.continuous_analytificationMap)
+  have _ : IsAffine U.val := U.property
+  exact (isClosedEmbedding_analytificationMap_of_isAffine (i ∣_ U.val)).isClosedMap _
+    (hF.preimage (i ⁻¹ᵁ U.val).ι.continuous_analytificationMap)
 
 end ClosedImmersionTopology
 
@@ -275,11 +275,11 @@ noncomputable def pullbackEquiv :
   toFun p := ⟨((Limits.pullback.fst f g).analytificationMap p,
     (Limits.pullback.snd f g).analytificationMap p), by
     ext1; simp only [Scheme.Hom.analytificationMap_hom, Category.assoc, Limits.pullback.condition]⟩
-  invFun pq := mk (Limits.pullback.lift pq.1.1.hom pq.1.2.hom
-    ((f.analytificationMap_hom pq.1.1).symm.trans
-      ((congrArg hom pq.2).trans (g.analytificationMap_hom pq.1.2)))) (by
+  invFun pq := mk (Limits.pullback.lift pq.val.1.hom pq.val.2.hom
+    ((f.analytificationMap_hom pq.val.1).symm.trans
+      ((congrArg hom pq.property).trans (g.analytificationMap_hom pq.val.2)))) (by
     change Limits.pullback.lift _ _ _ ≫ (Limits.pullback.snd f g ≫ (Y ↘ Spec (.of K))) = _
-    rw [Limits.pullback.lift_snd_assoc, pq.1.2.over])
+    rw [Limits.pullback.lift_snd_assoc, pq.val.2.over])
   left_inv p := by
     ext1; apply Limits.pullback.hom_ext <;> simp only [mk_hom, Scheme.Hom.analytificationMap_hom,
       Limits.pullback.lift_fst, Limits.pullback.lift_snd]
@@ -297,12 +297,12 @@ theorem pullbackEquiv_def (p : (Limits.pullback f g).Analytification K) :
 /-- First coordinate of `pullbackEquiv f g p` is the first projection on `K`-points. -/
 @[simp, grind =]
 theorem pullbackEquiv_apply_fst (p : (Limits.pullback f g).Analytification K) :
-    (pullbackEquiv (K := K) f g p).1.1 = (Limits.pullback.fst f g).analytificationMap p := rfl
+    (pullbackEquiv (K := K) f g p).val.1 = (Limits.pullback.fst f g).analytificationMap p := rfl
 
 /-- Second coordinate of `pullbackEquiv f g p` is the second projection on `K`-points. -/
 @[simp, grind =]
 theorem pullbackEquiv_apply_snd (p : (Limits.pullback f g).Analytification K) :
-    (pullbackEquiv (K := K) f g p).1.2 = (Limits.pullback.snd f g).analytificationMap p := rfl
+    (pullbackEquiv (K := K) f g p).val.2 = (Limits.pullback.snd f g).analytificationMap p := rfl
 
 /-- Underlying scheme morphism of `(pullbackEquiv f g).symm pq` as a `Limits.pullback.lift`. -/
 @[simp, grind =]
@@ -310,15 +310,15 @@ theorem pullbackEquiv_symm_hom
     (pq : { pq : X.Analytification K × Y.Analytification K //
       f.analytificationMap pq.1 = g.analytificationMap pq.2 }) :
     ((pullbackEquiv (K := K) f g).symm pq).hom =
-      Limits.pullback.lift pq.1.1.hom pq.1.2.hom ((f.analytificationMap_hom pq.1.1).symm.trans
-        ((congrArg hom pq.2).trans (g.analytificationMap_hom pq.1.2))) := rfl
+      Limits.pullback.lift pq.val.1.hom pq.val.2.hom ((f.analytificationMap_hom pq.val.1).symm.trans
+        ((congrArg hom pq.property).trans (g.analytificationMap_hom pq.val.2))) := rfl
 
 /-- Applying the first pullback projection to `(pullbackEquiv f g).symm pq` recovers `pq.1.1`. -/
 @[simp, grind =]
 theorem fst_analytificationMap_pullbackEquiv_symm
     (pq : { pq : X.Analytification K × Y.Analytification K //
       f.analytificationMap pq.1 = g.analytificationMap pq.2 }) :
-    (Limits.pullback.fst f g).analytificationMap ((pullbackEquiv f g).symm pq) = pq.1.1 := by
+    (Limits.pullback.fst f g).analytificationMap ((pullbackEquiv f g).symm pq) = pq.val.1 := by
   ext1; simp only [Scheme.Hom.analytificationMap_hom, pullbackEquiv_symm_hom,
     Limits.pullback.lift_fst]
 
@@ -327,7 +327,7 @@ theorem fst_analytificationMap_pullbackEquiv_symm
 theorem snd_analytificationMap_pullbackEquiv_symm
     (pq : { pq : X.Analytification K × Y.Analytification K //
       f.analytificationMap pq.1 = g.analytificationMap pq.2 }) :
-    (Limits.pullback.snd f g).analytificationMap ((pullbackEquiv f g).symm pq) = pq.1.2 := by
+    (Limits.pullback.snd f g).analytificationMap ((pullbackEquiv f g).symm pq) = pq.val.2 := by
   ext1; simp only [Scheme.Hom.analytificationMap_hom, pullbackEquiv_symm_hom,
     Limits.pullback.lift_snd]
 
@@ -421,7 +421,7 @@ private theorem subring_closure_range_eq_top_of_isPushout {R A B D : CommRingCat
   rw [eq_top_iff]; intro d _
   have hd := ConcreteCategory.congr_hom hid d
   change T.subtype ((h.desc inl' inr' hcomm) d) = d at hd
-  exact hd ▸ ((h.desc inl' inr' hcomm) d).2
+  exact hd ▸ ((h.desc inl' inr' hcomm) d).property
 
 private theorem continuous_pullbackEquiv_symm_of_isAffine {K : Type u} [Field K]
     [TopologicalSpace K] [IsTopologicalRing K] [ContinuousInv₀ K] [T1Space K]
@@ -458,17 +458,17 @@ private theorem continuous_pullbackEquiv_symm_of_isAffine {K : Type u} [Field K]
     refine Subring.closure_le.mpr ?_
     rintro c (⟨a, rfl⟩ | ⟨b, rfl⟩)
     · have heq : (fun pq ↦ ((pullbackEquiv (K := K) f g).symm pq).evalTop
-          ((Limits.pullback.fst f g).appTop a)) = fun pq ↦ pq.1.1.evalTop a := by
+          ((Limits.pullback.fst f g).appTop a)) = fun pq ↦ pq.val.1.evalTop a := by
         ext pq
         rw [← Scheme.Hom.evalTop_analytificationMap, fst_analytificationMap_pullbackEquiv_symm]
       change Continuous _; rw [heq]
-      exact (continuous_evalTop a).comp (continuous_fst.comp continuous_subtype_val)
+      exact (continuous_evalTop a).comp (continuous_fst.comp continuous_subtypeVal)
     · have heq : (fun pq ↦ ((pullbackEquiv (K := K) f g).symm pq).evalTop
-          ((Limits.pullback.snd f g).appTop b)) = fun pq ↦ pq.1.2.evalTop b := by
+          ((Limits.pullback.snd f g).appTop b)) = fun pq ↦ pq.val.2.evalTop b := by
         ext pq
         rw [← Scheme.Hom.evalTop_analytificationMap, snd_analytificationMap_pullbackEquiv_symm]
       change Continuous _; rw [heq]
-      exact (continuous_evalTop b).comp (continuous_snd.comp continuous_subtype_val)
+      exact (continuous_evalTop b).comp (continuous_snd.comp continuous_subtypeVal)
   rw [subring_closure_range_eq_top_of_isPushout hPush, top_le_iff] at hle
   exact fun c ↦ hle.ge (Subring.mem_top c)
 
@@ -481,12 +481,12 @@ variable {K : Type u} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [Cont
 private theorem continuous_pullbackEquiv_symm : Continuous (pullbackEquiv (K := K) f g).symm := by
   refine continuous_iff_continuousAt.mpr fun pq₀ ↦ ?_
   obtain ⟨_, ⟨W₀, hW₀, rfl⟩, hs₀W, -⟩ := S.isBasis_affineOpens.exists_subset_of_mem_open
-    (Set.mem_univ (f.analytificationMap pq₀.1.1).toScheme) isOpen_univ
+    (Set.mem_univ (f.analytificationMap pq₀.val.1).toScheme) isOpen_univ
   let W : S.Opens := W₀; have _ : IsAffine W := hW₀
-  have hx₀_pre : pq₀.1.1.toScheme ∈ (f ⁻¹ᵁ W : Set X) := by
-    change f pq₀.1.1.toScheme ∈ W; rwa [← toScheme_analytificationMap]
-  have hy₀_pre : pq₀.1.2.toScheme ∈ (g ⁻¹ᵁ W : Set Y) := by
-    change g pq₀.1.2.toScheme ∈ W; rwa [← toScheme_analytificationMap, ← pq₀.2]
+  have hx₀_pre : pq₀.val.1.toScheme ∈ (f ⁻¹ᵁ W : Set X) := by
+    change f pq₀.val.1.toScheme ∈ W; rwa [← toScheme_analytificationMap]
+  have hy₀_pre : pq₀.val.2.toScheme ∈ (g ⁻¹ᵁ W : Set Y) := by
+    change g pq₀.val.2.toScheme ∈ W; rwa [← toScheme_analytificationMap, ← pq₀.property]
   obtain ⟨_, ⟨U₀, hU₀, rfl⟩, hx₀U, hUW₀⟩ :=
     X.isBasis_affineOpens.exists_subset_of_mem_open hx₀_pre (f ⁻¹ᵁ W).isOpen
   obtain ⟨_, ⟨V₀, hV₀, rfl⟩, hy₀V, hVW₀⟩ :=
@@ -512,39 +512,39 @@ private theorem continuous_pullbackEquiv_symm : Continuous (pullbackEquiv (K := 
   have hEmbV := V.ι.isOpenEmbedding_analytificationMap (K := K)
   let O : Set { pq : X.Analytification K × Y.Analytification K //
       f.analytificationMap pq.1 = g.analytificationMap pq.2 } :=
-    { pq | pq.1.1 ∈ Set.range (U.ι.analytificationMap (K := K)) ∧
-      pq.1.2 ∈ Set.range (V.ι.analytificationMap (K := K)) }
+    { pq | pq.val.1 ∈ Set.range (U.ι.analytificationMap (K := K)) ∧
+      pq.val.2 ∈ Set.range (V.ι.analytificationMap (K := K)) }
   have hO_open : IsOpen O :=
-    (hEmbU.isOpen_range.preimage (continuous_fst.comp continuous_subtype_val)).inter
-      (hEmbV.isOpen_range.preimage (continuous_snd.comp continuous_subtype_val))
+    (hEmbU.isOpen_range.preimage (continuous_fst.comp continuous_subtypeVal)).inter
+      (hEmbV.isOpen_range.preimage (continuous_snd.comp continuous_subtypeVal))
   have hpq₀O : pq₀ ∈ O := ⟨by
     rw [U.ι.range_analytificationMap_of_isOpenImmersion, Set.mem_ofPred_eq,
       Scheme.Opens.opensRange_ι]; exact hx₀U, by
     rw [V.ι.range_analytificationMap_of_isOpenImmersion, Set.mem_ofPred_eq,
       Scheme.Opens.opensRange_ι]; exact hy₀V⟩
   let uOf (pq : O) : (U : Scheme.{u}).Analytification K :=
-    hEmbU.toHomeomorph.symm ⟨pq.1.1.1, pq.2.1⟩
+    hEmbU.toHomeomorph.symm ⟨pq.val.val.1, pq.property.1⟩
   let vOf (pq : O) : (V : Scheme.{u}).Analytification K :=
-    hEmbV.toHomeomorph.symm ⟨pq.1.1.2, pq.2.2⟩
+    hEmbV.toHomeomorph.symm ⟨pq.val.val.2, pq.property.2⟩
   have huOf_cont : Continuous uOf := hEmbU.toHomeomorph.symm.continuous.comp
-    ((continuous_fst.comp (continuous_subtype_val.comp continuous_subtype_val)).subtype_mk _)
+    ((continuous_fst.comp (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _)
   have hvOf_cont : Continuous vOf := hEmbV.toHomeomorph.symm.continuous.comp
-    ((continuous_snd.comp (continuous_subtype_val.comp continuous_subtype_val)).subtype_mk _)
-  have huOf_eq (pq : O) : U.ι.analytificationMap (uOf pq) = pq.1.1.1 :=
-    congrArg Subtype.val (hEmbU.toHomeomorph.apply_symm_apply ⟨pq.1.1.1, pq.2.1⟩)
-  have hvOf_eq (pq : O) : V.ι.analytificationMap (vOf pq) = pq.1.1.2 :=
-    congrArg Subtype.val (hEmbV.toHomeomorph.apply_symm_apply ⟨pq.1.1.2, pq.2.2⟩)
+    ((continuous_snd.comp (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _)
+  have huOf_eq (pq : O) : U.ι.analytificationMap (uOf pq) = pq.val.val.1 :=
+    congrArg Subtype.val (hEmbU.toHomeomorph.apply_symm_apply ⟨pq.val.val.1, pq.property.1⟩)
+  have hvOf_eq (pq : O) : V.ι.analytificationMap (vOf pq) = pq.val.val.2 :=
+    congrArg Subtype.val (hEmbV.toHomeomorph.apply_symm_apply ⟨pq.val.val.2, pq.property.2⟩)
   have huv_comm (pq : O) : f₀.analytificationMap (uOf pq) = g₀.analytificationMap (vOf pq) := by
     apply W.ι.analytificationMap_injective
     have h1 : W.ι.analytificationMap (f₀.analytificationMap (uOf pq)) =
-        f.analytificationMap pq.1.1.1 := by
+        f.analytificationMap pq.val.val.1 := by
       rw [← huOf_eq]; ext1
       simp only [f₀, Scheme.Hom.analytificationMap_hom, Category.assoc, Scheme.Hom.resLE_comp_ι]
     have h2 : W.ι.analytificationMap (g₀.analytificationMap (vOf pq)) =
-        g.analytificationMap pq.1.1.2 := by
+        g.analytificationMap pq.val.val.2 := by
       rw [← hvOf_eq]; ext1
       simp only [g₀, Scheme.Hom.analytificationMap_hom, Category.assoc, Scheme.Hom.resLE_comp_ι]
-    rw [h1, h2, pq.1.2]
+    rw [h1, h2, pq.val.property]
   let uvOf (pq : O) : { uv : (U : Scheme.{u}).Analytification K ×
       (V : Scheme.{u}).Analytification K //
       f₀.analytificationMap uv.1 = g₀.analytificationMap uv.2 } := ⟨(uOf pq, vOf pq), huv_comm pq⟩
@@ -555,7 +555,7 @@ private theorem continuous_pullbackEquiv_symm : Continuous (pullbackEquiv (K := 
         ((huOf_cont.prodMk hvOf_cont).subtype_mk _))
   have hlocal_eq (pq : O) :
       jUV.analytificationMap ((pullbackEquiv (K := K) f₀ g₀).symm (uvOf pq)) =
-        (pullbackEquiv (K := K) f g).symm pq.1 := by
+        (pullbackEquiv (K := K) f g).symm pq.val := by
     ext1; apply Limits.pullback.hom_ext
     · rw [Scheme.Hom.analytificationMap_hom, pullbackEquiv_symm_hom, pullbackEquiv_symm_hom,
         Category.assoc, Limits.pullback.lift_fst, Limits.pullback.lift_fst_assoc,
@@ -587,7 +587,7 @@ noncomputable def pullbackHomeomorph :
     have heq : (pullbackEquiv (K := K) f g :
         (Limits.pullback f g).Analytification K → _) =
         fun p ↦ ⟨((Limits.pullback.fst f g).analytificationMap p,
-          (Limits.pullback.snd f g).analytificationMap p), (pullbackEquiv f g p).2⟩ := rfl
+          (Limits.pullback.snd f g).analytificationMap p), (pullbackEquiv f g p).property⟩ := rfl
     change Continuous (pullbackEquiv (K := K) f g); rw [heq]
     exact ((Limits.pullback.fst f g).continuous_analytificationMap.prodMk
       (Limits.pullback.snd f g).continuous_analytificationMap).subtype_mk _
@@ -600,12 +600,14 @@ theorem pullbackHomeomorph_toEquiv :
 /-- First coordinate of `pullbackHomeomorph f g p` is the first projection on `K`-points. -/
 @[simp, grind =]
 theorem pullbackHomeomorph_apply_fst (p : (Limits.pullback f g).Analytification K) :
-    (pullbackHomeomorph (K := K) f g p).1.1 = (Limits.pullback.fst f g).analytificationMap p := rfl
+    (pullbackHomeomorph (K :=
+        K) f g p).val.1 = (Limits.pullback.fst f g).analytificationMap p := rfl
 
 /-- Second coordinate of `pullbackHomeomorph f g p` is the second projection on `K`-points. -/
 @[simp, grind =]
 theorem pullbackHomeomorph_apply_snd (p : (Limits.pullback f g).Analytification K) :
-    (pullbackHomeomorph (K := K) f g p).1.2 = (Limits.pullback.snd f g).analytificationMap p := rfl
+    (pullbackHomeomorph (K :=
+        K) f g p).val.2 = (Limits.pullback.snd f g).analytificationMap p := rfl
 
 /-- Underlying scheme morphism of `(pullbackHomeomorph f g).symm pq` as a
 `Limits.pullback.lift`. -/
@@ -614,8 +616,8 @@ theorem pullbackHomeomorph_symm_hom
     (pq : { pq : X.Analytification K × Y.Analytification K //
       f.analytificationMap pq.1 = g.analytificationMap pq.2 }) :
     ((pullbackHomeomorph (K := K) f g).symm pq).hom =
-      Limits.pullback.lift pq.1.1.hom pq.1.2.hom ((f.analytificationMap_hom pq.1.1).symm.trans
-        ((congrArg hom pq.2).trans (g.analytificationMap_hom pq.1.2))) := rfl
+      Limits.pullback.lift pq.val.1.hom pq.val.2.hom ((f.analytificationMap_hom pq.val.1).symm.trans
+        ((congrArg hom pq.property).trans (g.analytificationMap_hom pq.val.2))) := rfl
 
 /-- Applying the first pullback projection to `(pullbackHomeomorph f g).symm pq` recovers
 `pq.1.1`. -/
@@ -623,7 +625,7 @@ theorem pullbackHomeomorph_symm_hom
 theorem fst_analytificationMap_pullbackHomeomorph_symm
     (pq : { pq : X.Analytification K × Y.Analytification K //
       f.analytificationMap pq.1 = g.analytificationMap pq.2 }) :
-    (Limits.pullback.fst f g).analytificationMap ((pullbackHomeomorph f g).symm pq) = pq.1.1 :=
+    (Limits.pullback.fst f g).analytificationMap ((pullbackHomeomorph f g).symm pq) = pq.val.1 :=
   fst_analytificationMap_pullbackEquiv_symm f g pq
 
 /-- Applying the second pullback projection to `(pullbackHomeomorph f g).symm pq` recovers
@@ -632,7 +634,7 @@ theorem fst_analytificationMap_pullbackHomeomorph_symm
 theorem snd_analytificationMap_pullbackHomeomorph_symm
     (pq : { pq : X.Analytification K × Y.Analytification K //
       f.analytificationMap pq.1 = g.analytificationMap pq.2 }) :
-    (Limits.pullback.snd f g).analytificationMap ((pullbackHomeomorph f g).symm pq) = pq.1.2 :=
+    (Limits.pullback.snd f g).analytificationMap ((pullbackHomeomorph f g).symm pq) = pq.val.2 :=
   snd_analytificationMap_pullbackEquiv_symm f g pq
 
 end PullbackHomeomorph
@@ -734,25 +736,26 @@ theorem Scheme.Hom.isClosed_diagonal_fiber_of_isSeparated {X Y : Scheme.{u}}
     [Scheme.Over X (Spec (.of K))] [Scheme.Over Y (Spec (.of K))] (f : X ⟶ Y)
     [Scheme.Hom.IsOver f (Spec (.of K))] [IsSeparated f] :
     IsClosed { pq : { pq : X.Analytification K × X.Analytification K //
-      f.analytificationMap pq.1 = f.analytificationMap pq.2 } | pq.1.1 = pq.1.2 } := by
+      f.analytificationMap pq.1 = f.analytificationMap pq.2 } | pq.val.1 = pq.val.2 } := by
   let Ψ := Scheme.Analytification.pullbackHomeomorph (K := K) f f
   have hClosedRange :=
     (Limits.pullback.diagonal f).isClosedEmbedding_analytificationMap (K := K) |>.isClosed_range
   have hdiag_fst (x : X.Analytification K) :
-      (Ψ ((Limits.pullback.diagonal f).analytificationMap x)).1.1 = x := by
+      (Ψ ((Limits.pullback.diagonal f).analytificationMap x)).val.1 = x := by
     ext1; simp only [Ψ, Scheme.Analytification.pullbackHomeomorph_apply_fst,
       Scheme.Hom.analytificationMap_hom, Category.assoc, Limits.pullback.diagonal_fst,
       Category.comp_id]
   have hdiag_snd (x : X.Analytification K) :
-      (Ψ ((Limits.pullback.diagonal f).analytificationMap x)).1.2 = x := by
+      (Ψ ((Limits.pullback.diagonal f).analytificationMap x)).val.2 = x := by
     ext1; simp only [Ψ, Scheme.Analytification.pullbackHomeomorph_apply_snd,
       Scheme.Hom.analytificationMap_hom, Category.assoc, Limits.pullback.diagonal_snd,
       Category.comp_id]
   have himg : Ψ '' Set.range ((Limits.pullback.diagonal f).analytificationMap (K := K)) =
-      { pq | pq.1.1 = pq.1.2 } := by
+      { pq | pq.val.1 = pq.val.2 } := by
     ext pq; simp only [Set.mem_image, Set.mem_range, exists_exists_eq_and, Set.mem_ofPred_eq]
     exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ (hdiag_fst x).trans (hdiag_snd x).symm,
-      fun h ↦ ⟨pq.1.1, Subtype.ext (Prod.ext (hdiag_fst pq.1.1) ((hdiag_snd pq.1.1).trans h))⟩⟩
+      fun h ↦ ⟨pq.val.1, Subtype.ext (Prod.ext (hdiag_fst pq.val.1)
+          ((hdiag_snd pq.val.1).trans h))⟩⟩
   rw [← himg]; exact Ψ.isClosedMap _ hClosedRange
 
 /-- Over a `T₁` topological field `K` with continuous ring operations and continuous nonzero
@@ -933,7 +936,7 @@ theorem not_t2Space_analytification_doubledOriginLine {K : Type u}
     have hpush : Limits.pushout.inl j j (pt 0).toScheme =
         Limits.pushout.inr j j (pt 0).toScheme := hsch
     obtain ⟨u, hu, -⟩ := (Scheme.pushout_inl_eq_inr_iff j j _ _).mp hpush
-    exact (hpt_mem_iff 0).mp (hu ▸ u.2) rfl
+    exact (hpt_mem_iff 0).mp (hu ▸ u.property) rfl
   have hagree {c : K} (hc : c ≠ 0) :
       (doubledOriginInl K).analytificationMap (pt c) =
         (doubledOriginInr K).analytificationMap (pt c) := by

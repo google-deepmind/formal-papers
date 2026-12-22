@@ -45,6 +45,11 @@ complete, cocomplete, and pointed.
   `CategoryTheory.IsFrobeniusCategory.component_of_hasZeroObject`,
   `CategoryTheory.isFrobeniusCategory_iff_connectedComponents`:
   connected-component decomposition of Frobenius diagram shapes.
+
+## References
+
+* Alexandru Chirvasitu, *When is the diagonal functor Frobenius?*, arXiv:0902.4012 (2009)
+  (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

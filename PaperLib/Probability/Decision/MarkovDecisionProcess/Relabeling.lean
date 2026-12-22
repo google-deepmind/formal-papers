@@ -59,6 +59,12 @@ invariance, optimal value and optimal policy preservation, compatibility bridges
   `ProbabilityTheory.CountableMDP.exists_sameTransitionStructure_not_isPolicyInvariantShaping`:
   concrete positive relabeling witness between `Bool` and `Fin 2` and concrete negative witness
   showing reward negation preserves transition structure while failing policy-invariant shaping.
+
+## References
+
+* Tobias Joosten, Karl-Heinz Küfer, *Hidden Symmetries and Model Reduction in Markov Decision
+  Processes: Explained and Applied to the Multi-period Newsvendor Problem*, arXiv:2209.10295
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,7 +208,7 @@ structure Relabeling (M : CountableMDP S A) (M' : CountableMDP S' A') where
   dyn_eq :
     ∀ (s : S) (a : A) (ha : a ∈ M.admissible s) (s' : S) (r : ℝ),
       M.dyn s a ha (s', r) =
-        M'.dyn (stateEquiv s) (actionEquiv s ⟨a, ha⟩).1 (actionEquiv s ⟨a, ha⟩).2
+        M'.dyn (stateEquiv s) (actionEquiv s ⟨a, ha⟩).val (actionEquiv s ⟨a, ha⟩).property
           (stateEquiv s', r)
 
 private lemma dyn_congr {M : CountableMDP S A} {s₁ s₂ : S} (hs : s₁ = s₂)
@@ -216,7 +222,7 @@ action maps. -/
 theorem Relabeling.ext {M : CountableMDP S A} {M' : CountableMDP S' A'} {h₁ h₂ : Relabeling M M'}
     (h_state : h₁.stateEquiv = h₂.stateEquiv)
     (h_action : ∀ (s : S) (a : {a : A // a ∈ M.admissible s}),
-      (h₁.actionEquiv s a).1 = (h₂.actionEquiv s a).1) : h₁ = h₂ := by
+      (h₁.actionEquiv s a).val = (h₂.actionEquiv s a).val) : h₁ = h₂ := by
   cases h₁ with | mk s₁ a₁ d₁ =>
   cases h₂ with | mk s₂ a₂ d₂ =>
   dsimp only at h_state h_action; subst h_state
@@ -246,20 +252,22 @@ def Relabeling.symm {M : CountableMDP S A} {M' : CountableMDP S' A'}
     have ha'_eq : a' ∈ M'.admissible (h.stateEquiv (h.stateEquiv.symm s')) := by
       rw [h.stateEquiv.apply_symm_apply s']; exact ha'
     let x := e.symm ⟨a', ha'_eq⟩
-    have hact_val : (e ⟨x.1, x.2⟩).1 = a' :=
+    have hact_val : (e ⟨x.val, x.property⟩).val = a' :=
       congrArg Subtype.val (e.apply_symm_apply ⟨a', ha'_eq⟩)
     calc
       M'.dyn s' a' ha' (t', r)
-        = M'.dyn (h.stateEquiv (h.stateEquiv.symm s')) (e ⟨x.1, x.2⟩).1 (e ⟨x.1, x.2⟩).2
+        = M'.dyn (h.stateEquiv (h.stateEquiv.symm s')) (e ⟨x.val, x.property⟩).val
+            (e ⟨x.val, x.property⟩).property
             (h.stateEquiv (h.stateEquiv.symm t'), r) :=
-          dyn_congr (h.stateEquiv.apply_symm_apply s').symm hact_val.symm ha' (e ⟨x.1, x.2⟩).2
+          dyn_congr (h.stateEquiv.apply_symm_apply s').symm hact_val.symm ha'
+              (e ⟨x.val, x.property⟩).property
             (Prod.ext (h.stateEquiv.apply_symm_apply t').symm rfl)
-      _ = M.dyn (h.stateEquiv.symm s') x.1 x.2 (h.stateEquiv.symm t', r) :=
-          (h.dyn_eq (h.stateEquiv.symm s') x.1 x.2 (h.stateEquiv.symm t') r).symm
+      _ = M.dyn (h.stateEquiv.symm s') x.val x.property (h.stateEquiv.symm t', r) :=
+          (h.dyn_eq (h.stateEquiv.symm s') x.val x.property (h.stateEquiv.symm t') r).symm
       _ = M.dyn (h.stateEquiv.symm s')
             (((Equiv.subtypeEquivRight fun b ↦ by
-              rw [h.stateEquiv.apply_symm_apply s']).trans e.symm) ⟨a', ha'⟩).1
-            _ (h.stateEquiv.symm t', r) := dyn_congr rfl rfl x.2 _ rfl
+              rw [h.stateEquiv.apply_symm_apply s']).trans e.symm) ⟨a', ha'⟩).val
+            _ (h.stateEquiv.symm t', r) := dyn_congr rfl rfl x.property _ rfl
 
 /-- State equivalence of `h.symm`. -/
 @[simp, grind =]
@@ -269,9 +277,9 @@ lemma Relabeling.symm_stateEquiv {M : CountableMDP S A} {M' : CountableMDP S' A'
 /-- Value of `(h.symm.actionEquiv s' a').1` in terms of `h.actionEquiv`. -/
 lemma Relabeling.symm_actionEquiv_val {M : CountableMDP S A} {M' : CountableMDP S' A'}
     (h : Relabeling M M') (s' : S') (a' : {a' : A' // a' ∈ M'.admissible s'}) :
-    (h.symm.actionEquiv s' a').1 =
+    (h.symm.actionEquiv s' a').val =
       ((h.actionEquiv (h.stateEquiv.symm s')).symm
-        ⟨a'.1, by rw [h.stateEquiv.apply_symm_apply s']; exact a'.2⟩).1 := by rfl
+        ⟨a'.val, by rw [h.stateEquiv.apply_symm_apply s']; exact a'.property⟩).val := by rfl
 
 /-- Double inversion of a relabeling recovers the original relabeling. -/
 @[simp, grind =]
@@ -283,12 +291,12 @@ lemma Relabeling.symm_symm {M : CountableMDP S A} {M' : CountableMDP S' A'}
     have hsub :
         ∀ {s₁ s₂ : S} (heq : s₁ = s₂) {x₁ : {b : A // b ∈ M.admissible s₁}}
           {x₂ : {b : A // b ∈ M.admissible s₂}},
-          x₁.1 = x₂.1 → (h.actionEquiv s₁ x₁).1 = (h.actionEquiv s₂ x₂).1 := by
+          x₁.val = x₂.val → (h.actionEquiv s₁ x₁).val = (h.actionEquiv s₂ x₂).val := by
       rintro _ _ rfl ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩ hval; dsimp only at hval; subst hval; rfl
-    change ((h.symm.actionEquiv (h.stateEquiv s)).symm ⟨a.1, _⟩).1 = (h.actionEquiv s a).1
+    change ((h.symm.actionEquiv (h.stateEquiv s)).symm ⟨a.val, _⟩).val = (h.actionEquiv s a).val
     dsimp only [Relabeling.symm, Equiv.symm_trans_apply, Equiv.symm_symm]
-    change (h.actionEquiv (h.stateEquiv.symm (h.stateEquiv s)) ⟨a.1, _⟩).1 =
-      (h.actionEquiv s a).1
+    change (h.actionEquiv (h.stateEquiv.symm (h.stateEquiv s)) ⟨a.val, _⟩).val =
+      (h.actionEquiv s a).val
     exact hsub hs rfl
 
 /-- Composition of relabelings `M → M'` and `M' → M''`. -/
@@ -304,8 +312,8 @@ def Relabeling.trans {S'' : Type u''} {A'' : Type v''}
 lemma Relabeling.stateTrans_eq {M : CountableMDP S A} {M' : CountableMDP S' A'}
     (h : Relabeling M M') (s : S) (a : A) (ha : a ∈ M.admissible s) (s' : S) :
     M.stateTrans s a ha s' =
-      M'.stateTrans (h.stateEquiv s) (h.actionEquiv s ⟨a, ha⟩).1
-        (h.actionEquiv s ⟨a, ha⟩).2 (h.stateEquiv s') := by
+      M'.stateTrans (h.stateEquiv s) (h.actionEquiv s ⟨a, ha⟩).val
+        (h.actionEquiv s ⟨a, ha⟩).property (h.stateEquiv s') := by
   rw [M.stateTrans_eq_tsum, M'.stateTrans_eq_tsum]
   exact tsum_congr fun r ↦ h.dyn_eq s a ha s' r ▸ rfl
 
@@ -313,19 +321,19 @@ lemma Relabeling.stateTrans_eq {M : CountableMDP S A} {M' : CountableMDP S' A'}
 lemma Relabeling.expectedReward_eq {M : CountableMDP S A} {M' : CountableMDP S' A'}
     (h : Relabeling M M') (s : S) (a : A) (ha : a ∈ M.admissible s) :
     M.expectedReward s a ha =
-      M'.expectedReward (h.stateEquiv s) (h.actionEquiv s ⟨a, ha⟩).1
-        (h.actionEquiv s ⟨a, ha⟩).2 := by
+      M'.expectedReward (h.stateEquiv s) (h.actionEquiv s ⟨a, ha⟩).val
+        (h.actionEquiv s ⟨a, ha⟩).property := by
   rw [M.expectedReward_def, M'.expectedReward_def]
   let e : S × ℝ ≃ S' × ℝ := Equiv.prodCongr h.stateEquiv (Equiv.refl ℝ)
   have hterm : ∀ p : S × ℝ,
       p.2 * (M.dyn s a ha p).toReal =
-        (e p).2 * (M'.dyn (h.stateEquiv s) (h.actionEquiv s ⟨a, ha⟩).1
-          (h.actionEquiv s ⟨a, ha⟩).2 (e p)).toReal := fun ⟨s', r⟩ ↦ by
+        (e p).2 * (M'.dyn (h.stateEquiv s) (h.actionEquiv s ⟨a, ha⟩).val
+          (h.actionEquiv s ⟨a, ha⟩).property (e p)).toReal := fun ⟨s', r⟩ ↦ by
     simp only [e, Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply, h.dyn_eq s a ha s' r]
   simp_rw [hterm]
   exact e.tsum_eq fun q ↦
-    q.2 * (M'.dyn (h.stateEquiv s) (h.actionEquiv s ⟨a, ha⟩).1
-      (h.actionEquiv s ⟨a, ha⟩).2 q).toReal
+    q.2 * (M'.dyn (h.stateEquiv s) (h.actionEquiv s ⟨a, ha⟩).val
+      (h.actionEquiv s ⟨a, ha⟩).property q).toReal
 
 end RelabelingDef
 
@@ -342,7 +350,7 @@ a state--action relabeling. -/
 def Relabeling.relabelPullbackPolicy (h : Relabeling M M') (π' : S' → PMF A') (s : S) : PMF A :=
   (π' (h.stateEquiv s)).bind fun a' ↦
     @dite (PMF A) (a' ∈ M'.admissible (h.stateEquiv s)) (Classical.propDecidable _)
-      (fun ha' ↦ PMF.pure ((h.actionEquiv s).symm ⟨a', ha'⟩).1)
+      (fun ha' ↦ PMF.pure ((h.actionEquiv s).symm ⟨a', ha'⟩).val)
       (fun _ ↦ PMF.pure (M.admissible_nonempty s).choose)
 
 /-- Definitional unfolding of `CountableMDP.Relabeling.relabelPullbackPolicy`. -/
@@ -350,7 +358,7 @@ lemma Relabeling.relabelPullbackPolicy_def (h : Relabeling M M') (π' : S' → P
     h.relabelPullbackPolicy π' s =
       (π' (h.stateEquiv s)).bind fun a' ↦
         @dite (PMF A) (a' ∈ M'.admissible (h.stateEquiv s)) (Classical.propDecidable _)
-          (fun ha' ↦ PMF.pure ((h.actionEquiv s).symm ⟨a', ha'⟩).1)
+          (fun ha' ↦ PMF.pure ((h.actionEquiv s).symm ⟨a', ha'⟩).val)
           (fun _ ↦ PMF.pure (M.admissible_nonempty s).choose) := by rfl
 
 -- Compat shim (since := "2026-11-24"); retain until RUNNING+QUEUED papers < 2,000
@@ -363,7 +371,7 @@ lemma Relabeling.pullbackPolicy_def (h : Relabeling M M') (π' : S' → PMF A') 
     h.pullbackPolicy π' s =
       (π' (h.stateEquiv s)).bind fun a' ↦
         @dite (PMF A) (a' ∈ M'.admissible (h.stateEquiv s)) (Classical.propDecidable _)
-          (fun ha' ↦ PMF.pure ((h.actionEquiv s).symm ⟨a', ha'⟩).1)
+          (fun ha' ↦ PMF.pure ((h.actionEquiv s).symm ⟨a', ha'⟩).val)
           (fun _ ↦ PMF.pure (M.admissible_nonempty s).choose) := by rfl
 
 /-- Push forward a stationary policy `π : S → PMF A` along `h : Relabeling M M'` by pulling it
@@ -385,7 +393,7 @@ lemma Relabeling.isAdmissiblePolicy_pullbackPolicy (h : Relabeling M M') (π' : 
   rcases hmem with ⟨a', _, ha_branch⟩
   by_cases ha' : a' ∈ M'.admissible (h.stateEquiv s)
   · rw [dite_eq_left ha', PMF.mem_support_pure_iff] at ha_branch
-    rw [ha_branch]; exact ((h.actionEquiv s).symm ⟨a', ha'⟩).2
+    rw [ha_branch]; exact ((h.actionEquiv s).symm ⟨a', ha'⟩).property
   · rw [dite_eq_right ha', PMF.mem_support_pure_iff] at ha_branch
     rw [ha_branch]; exact (M.admissible_nonempty s).choose_spec
 
@@ -399,19 +407,19 @@ action `a ∈ M.admissible s`. -/
 lemma Relabeling.pullbackPolicy_apply_of_isAdmissible (h : Relabeling M M')
     {π' : S' → PMF A'} (hπ' : M'.IsAdmissiblePolicy π') {s : S} {a : A}
     (ha : a ∈ M.admissible s) :
-    h.pullbackPolicy π' s a = π' (h.stateEquiv s) (h.actionEquiv s ⟨a, ha⟩).1 := by
+    h.pullbackPolicy π' s a = π' (h.stateEquiv s) (h.actionEquiv s ⟨a, ha⟩).val := by
   classical
   rw [h.pullbackPolicy_def, PMF.bind_apply]
-  let a'₀ : A' := (h.actionEquiv s ⟨a, ha⟩).1
+  let a'₀ : A' := (h.actionEquiv s ⟨a, ha⟩).val
   rw [tsum_eq_single a'₀]
-  · rw [dite_eq_left (h.actionEquiv s ⟨a, ha⟩).2]
-    have hsymm : ((h.actionEquiv s).symm ⟨a'₀, (h.actionEquiv s ⟨a, ha⟩).2⟩).1 = a :=
+  · rw [dite_eq_left (h.actionEquiv s ⟨a, ha⟩).property]
+    have hsymm : ((h.actionEquiv s).symm ⟨a'₀, (h.actionEquiv s ⟨a, ha⟩).property⟩).val = a :=
       congrArg Subtype.val ((h.actionEquiv s).symm_apply_apply ⟨a, ha⟩)
     rw [hsymm, PMF.pure_apply_self, mul_one]
   · intro a' hne
     by_cases ha' : a' ∈ M'.admissible (h.stateEquiv s)
     · rw [dite_eq_left ha', PMF.pure_apply]
-      have hne_val : a ≠ ((h.actionEquiv s).symm ⟨a', ha'⟩).1 := fun heq ↦ hne <| by
+      have hne_val : a ≠ ((h.actionEquiv s).symm ⟨a', ha'⟩).val := fun heq ↦ hne <| by
         have hsub : (⟨a, ha⟩ : {x : A // x ∈ M.admissible s}) =
             (h.actionEquiv s).symm ⟨a', ha'⟩ := Subtype.ext heq
         exact congrArg Subtype.val ((h.actionEquiv s).eq_symm_apply.mp hsub).symm
@@ -423,7 +431,7 @@ action `a' ∈ M'.admissible s'`. -/
 lemma Relabeling.pushforwardPolicy_apply_of_isAdmissible (h : Relabeling M M')
     {π : S → PMF A} (hπ : M.IsAdmissiblePolicy π) {s' : S'} {a' : A'}
     (ha' : a' ∈ M'.admissible s') :
-    h.pushforwardPolicy π s' a' = π (h.symm.stateEquiv s') (h.symm.actionEquiv s' ⟨a', ha'⟩).1 :=
+    h.pushforwardPolicy π s' a' = π (h.symm.stateEquiv s') (h.symm.actionEquiv s' ⟨a', ha'⟩).val :=
   h.symm.pullbackPolicy_apply_of_isAdmissible hπ ha'
 
 /-- Pulling back an admissible deterministic policy yields the transported deterministic policy. -/
@@ -431,7 +439,7 @@ lemma Relabeling.pullbackPolicy_deterministicPolicy (h : Relabeling M M') {d' : 
     (hd' : ∀ s', d' s' ∈ M'.admissible s') :
     h.pullbackPolicy (deterministicPolicy d') =
       deterministicPolicy
-        (fun s ↦ ((h.actionEquiv s).symm ⟨d' (h.stateEquiv s), hd' (h.stateEquiv s)⟩).1) := by
+        (fun s ↦ ((h.actionEquiv s).symm ⟨d' (h.stateEquiv s), hd' (h.stateEquiv s)⟩).val) := by
   ext s a
   rw [h.pullbackPolicy_def, deterministicPolicy_apply, PMF.pure_bind,
     dite_eq_left (hd' (h.stateEquiv s)), deterministicPolicy_apply]
@@ -443,21 +451,21 @@ lemma Relabeling.pushforwardPolicy_pullbackPolicy (h : Relabeling M M') {π' : S
   ext s' a'
   by_cases ha' : a' ∈ M'.admissible s'
   · rw [h.pushforwardPolicy_apply_of_isAdmissible (h.isAdmissiblePolicy_pullbackPolicy π') ha']
-    have ha : (h.symm.actionEquiv s' ⟨a', ha'⟩).1 ∈ M.admissible (h.symm.stateEquiv s') :=
-      (h.symm.actionEquiv s' ⟨a', ha'⟩).2
+    have ha : (h.symm.actionEquiv s' ⟨a', ha'⟩).val ∈ M.admissible (h.symm.stateEquiv s') :=
+      (h.symm.actionEquiv s' ⟨a', ha'⟩).property
     rw [h.pullbackPolicy_apply_of_isAdmissible hπ' ha]
     have hs : h.stateEquiv (h.symm.stateEquiv s') = s' := h.stateEquiv.apply_symm_apply s'
     let e := h.actionEquiv (h.stateEquiv.symm s')
     have ha'_eq : a' ∈ M'.admissible (h.stateEquiv (h.stateEquiv.symm s')) := by
       rw [h.stateEquiv.apply_symm_apply s']; exact ha'
     have ha_back :
-        (h.actionEquiv (h.symm.stateEquiv s') ⟨(h.symm.actionEquiv s' ⟨a', ha'⟩).1, ha⟩).1 =
+        (h.actionEquiv (h.symm.stateEquiv s') ⟨(h.symm.actionEquiv s' ⟨a', ha'⟩).val, ha⟩).val =
           a' := by
       have hact :
-          (⟨(h.symm.actionEquiv s' ⟨a', ha'⟩).1, ha⟩ :
+          (⟨(h.symm.actionEquiv s' ⟨a', ha'⟩).val, ha⟩ :
             {x : A // x ∈ M.admissible (h.stateEquiv.symm s')}) =
             e.symm ⟨a', ha'_eq⟩ := Subtype.ext rfl
-      change (e ⟨(h.symm.actionEquiv s' ⟨a', ha'⟩).1, ha⟩).1 = a'
+      change (e ⟨(h.symm.actionEquiv s' ⟨a', ha'⟩).val, ha⟩).val = a'
       rw [hact, e.apply_symm_apply]
     exact congrArg₂ (fun s₁ a₁ ↦ π' s₁ a₁) hs ha_back
   · rw [(h.isAdmissiblePolicy_pushforwardPolicy (h.pullbackPolicy π')).apply_eq_zero ha',
@@ -674,29 +682,29 @@ def Relabeling.optimalPolicyEquiv {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 
     {π' : S' → PMF A' // M'.IsOptimalPolicy γ π'} ≃
       {π : S → PMF A // M.IsOptimalPolicy γ π} where
   toFun π' :=
-    ⟨h.pullbackPolicy π'.1,
+    ⟨h.pullbackPolicy π'.val,
       (h.isOptimalPolicy_pullbackPolicy_iff hγ₀ hγ₁
-        (M'.isOptimalPolicy_iff.mp π'.2).1).mpr π'.2⟩
+        (M'.isOptimalPolicy_iff.mp π'.property).1).mpr π'.property⟩
   invFun π :=
-    ⟨h.pushforwardPolicy π.1,
+    ⟨h.pushforwardPolicy π.val,
       (h.isOptimalPolicy_pushforwardPolicy_iff hγ₀ hγ₁
-        (M.isOptimalPolicy_iff.mp π.2).1).mpr π.2⟩
+        (M.isOptimalPolicy_iff.mp π.property).1).mpr π.property⟩
   left_inv π' :=
-    Subtype.ext (h.pushforwardPolicy_pullbackPolicy (M'.isOptimalPolicy_iff.mp π'.2).1)
+    Subtype.ext (h.pushforwardPolicy_pullbackPolicy (M'.isOptimalPolicy_iff.mp π'.property).1)
   right_inv π :=
-    Subtype.ext (h.pullbackPolicy_pushforwardPolicy (M.isOptimalPolicy_iff.mp π.2).1)
+    Subtype.ext (h.pullbackPolicy_pushforwardPolicy (M.isOptimalPolicy_iff.mp π.property).1)
 
 /-- Evaluation of `Relabeling.optimalPolicyEquiv` on an optimal policy of `M'`. -/
 @[simp, grind =]
 lemma Relabeling.optimalPolicyEquiv_apply {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
     (h : Relabeling M M') (π' : {π' : S' → PMF A' // M'.IsOptimalPolicy γ π'}) :
-    (h.optimalPolicyEquiv hγ₀ hγ₁ π').1 = h.pullbackPolicy π'.1 := by rfl
+    (h.optimalPolicyEquiv hγ₀ hγ₁ π').val = h.pullbackPolicy π'.val := by rfl
 
 /-- Evaluation of `(Relabeling.optimalPolicyEquiv).symm` on an optimal policy of `M`. -/
 @[simp, grind =]
 lemma Relabeling.optimalPolicyEquiv_symm_apply {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
     (h : Relabeling M M') (π : {π : S → PMF A // M.IsOptimalPolicy γ π}) :
-    ((h.optimalPolicyEquiv hγ₀ hγ₁).symm π).1 = h.pushforwardPolicy π.1 := by rfl
+    ((h.optimalPolicyEquiv hγ₀ hγ₁).symm π).val = h.pushforwardPolicy π.val := by rfl
 
 end Invariance
 
@@ -719,7 +727,7 @@ def Relabeling.ofDiscreteVisibleSymmetry {M : CountableMDP S A} (sim : VisibleSy
     { toFun := fun a ↦
         ⟨Quotient.mk sim.actionRel ⟨s, a⟩,
           (sim.mem_quotientMDP_admissible_mk_iff s _).mpr ⟨a, rfl⟩⟩
-      invFun := fun u ↦ ((sim.mem_quotientMDP_admissible_mk_iff s u.1).mp u.2).choose
+      invFun := fun u ↦ ((sim.mem_quotientMDP_admissible_mk_iff s u.val).mp u.property).choose
       left_inv := fun a ↦ by
         have hspec :=
           ((sim.mem_quotientMDP_admissible_mk_iff s (Quotient.mk sim.actionRel ⟨s, a⟩)).mp
@@ -732,7 +740,7 @@ def Relabeling.ofDiscreteVisibleSymmetry {M : CountableMDP S A} (sim : VisibleSy
           hact _ _ (Quotient.exact hspec)
         exact eq_of_heq (Sigma.ext_iff.mp hpair).2
       right_inv := fun u ↦
-        Subtype.ext ((sim.mem_quotientMDP_admissible_mk_iff s u.1).mp u.2).choose_spec }
+        Subtype.ext ((sim.mem_quotientMDP_admissible_mk_iff s u.val).mp u.property).choose_spec }
   dyn_eq s a ha s' r := by
     have hu : Quotient.mk sim.actionRel ⟨s, ⟨a, ha⟩⟩ ∈
         sim.quotientMDP.admissible (Quotient.mk sim.stateRel s) :=
@@ -767,7 +775,7 @@ lemma Relabeling.ofDiscreteVisibleSymmetry_actionEquiv_val {M : CountableMDP S A
     (hstate : ∀ s₁ s₂ : S, sim.stateRel s₁ s₂ → s₁ = s₂)
     (hact : ∀ p₁ p₂ : Σ s : S, {a : A // a ∈ M.admissible s}, sim.actionRel p₁ p₂ → p₁ = p₂)
     (s : S) (a : {a : A // a ∈ M.admissible s}) :
-    ((Relabeling.ofDiscreteVisibleSymmetry sim hstate hact).actionEquiv s a).1 =
+    ((Relabeling.ofDiscreteVisibleSymmetry sim hstate hact).actionEquiv s a).val =
       Quotient.mk sim.actionRel ⟨s, a⟩ := by rfl
 
 /-- On a discrete visible symmetry, pulling back an admissible quotient policy along the induced
@@ -808,20 +816,21 @@ private lemma relabelPair_symm_relabelPair {M : CountableMDP S A} {M' : Countabl
     relabelPair h.symm (relabelPair h p) = p := by
   rcases p with ⟨s, a⟩
   have hs : h.stateEquiv.symm (h.stateEquiv s) = s := h.stateEquiv.symm_apply_apply s
-  have hval : (h.symm.actionEquiv (h.stateEquiv s) (h.actionEquiv s a)).1 = a.1 := by
+  have hval : (h.symm.actionEquiv (h.stateEquiv s) (h.actionEquiv s a)).val = a.val := by
     rw [h.symm_actionEquiv_val]
     have hsub :
         ∀ {s₁ s₂ : S} (heq : s₁ = s₂) {x₁ : {b : A' // b ∈ M'.admissible (h.stateEquiv s₁)}}
           {x₂ : {b : A' // b ∈ M'.admissible (h.stateEquiv s₂)}},
-          x₁.1 = x₂.1 → ((h.actionEquiv s₁).symm x₁).1 = ((h.actionEquiv s₂).symm x₂).1 := by
+          x₁.val = x₂.val →
+              ((h.actionEquiv s₁).symm x₁).val = ((h.actionEquiv s₂).symm x₂).val := by
       rintro _ _ rfl ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩ hval; dsimp only at hval; subst hval; rfl
     calc
-      ((h.actionEquiv (h.stateEquiv.symm (h.stateEquiv s))).symm ⟨(h.actionEquiv s a).1, _⟩).1
-        = ((h.actionEquiv s).symm (h.actionEquiv s a)).1 := hsub hs rfl
-      _ = a.1 := congrArg Subtype.val ((h.actionEquiv s).symm_apply_apply a)
+      ((h.actionEquiv (h.stateEquiv.symm (h.stateEquiv s))).symm ⟨(h.actionEquiv s a).val, _⟩).val
+        = ((h.actionEquiv s).symm (h.actionEquiv s a)).val := hsub hs rfl
+      _ = a.val := congrArg Subtype.val ((h.actionEquiv s).symm_apply_apply a)
   have hheq :
       ∀ {s₁ s₂ : S} (heq : s₁ = s₂) (x₁ : {b : A // b ∈ M.admissible s₁})
-        (x₂ : {b : A // b ∈ M.admissible s₂}), x₁.1 = x₂.1 → HEq x₁ x₂ := by
+        (x₂ : {b : A // b ∈ M.admissible s₂}), x₁.val = x₂.val → HEq x₁ x₂ := by
     rintro _ _ rfl ⟨x₁, _⟩ ⟨x₂, _⟩ hx; dsimp only at hx; subst hx; rfl
   exact Sigma.ext hs (hheq hs _ _ hval)
 
@@ -850,24 +859,25 @@ def Relabeling.pullbackVisibleSymmetry {M : CountableMDP S A} {M' : CountableMDP
               @ite ℝ≥0∞
                 (Quotient.mk (Setoid.comap h.stateEquiv sim'.stateRel) s' =
                   Quotient.mk (Setoid.comap h.stateEquiv sim'.stateRel) s₀)
-                (Classical.propDecidable _) (M.dyn p.1 p.2.1 p.2.2 (s', r)) 0) =
+                (Classical.propDecidable _) (M.dyn p.1 p.2.val p.2.property (s', r)) 0) =
             ∑' t' : S',
               @ite ℝ≥0∞
                 (Quotient.mk sim'.stateRel t' = Quotient.mk sim'.stateRel (h.stateEquiv s₀))
                 (Classical.propDecidable _)
-                (M'.dyn (relabelPair h p).1 (relabelPair h p).2.1 (relabelPair h p).2.2 (t', r))
+                (M'.dyn (relabelPair h p).1 (relabelPair h p).2.val (relabelPair h p).2.property
+                    (t', r))
                 0 := fun p ↦ by
       have hcongr :
           ∀ s' : S,
             @ite ℝ≥0∞
                 (Quotient.mk (Setoid.comap h.stateEquiv sim'.stateRel) s' =
                   Quotient.mk (Setoid.comap h.stateEquiv sim'.stateRel) s₀)
-                (Classical.propDecidable _) (M.dyn p.1 p.2.1 p.2.2 (s', r)) 0 =
+                (Classical.propDecidable _) (M.dyn p.1 p.2.val p.2.property (s', r)) 0 =
               @ite ℝ≥0∞
                 (Quotient.mk sim'.stateRel (h.stateEquiv s') =
                   Quotient.mk sim'.stateRel (h.stateEquiv s₀))
                 (Classical.propDecidable _)
-                (M'.dyn (relabelPair h p).1 (relabelPair h p).2.1 (relabelPair h p).2.2
+                (M'.dyn (relabelPair h p).1 (relabelPair h p).2.val (relabelPair h p).2.property
                   (h.stateEquiv s', r)) 0 := fun s' ↦ by
         have hiff :
             (Quotient.mk (Setoid.comap h.stateEquiv sim'.stateRel) s' =
@@ -879,14 +889,15 @@ def Relabeling.pullbackVisibleSymmetry {M : CountableMDP S A} {M' : CountableMDP
             Quotient.mk sim'.stateRel (h.stateEquiv s') =
               Quotient.mk sim'.stateRel (h.stateEquiv s₀)
         · rw [ite_eq_left (hiff.mpr hcond), ite_eq_left hcond]
-          exact h.dyn_eq p.1 p.2.1 p.2.2 s' r
+          exact h.dyn_eq p.1 p.2.val p.2.property s' r
         · rw [ite_eq_right (fun h' ↦ hcond (hiff.mp h')), ite_eq_right hcond]
       simp_rw [hcongr]
       exact h.stateEquiv.tsum_eq fun t' ↦
         @ite ℝ≥0∞
           (Quotient.mk sim'.stateRel t' = Quotient.mk sim'.stateRel (h.stateEquiv s₀))
           (Classical.propDecidable _)
-          (M'.dyn (relabelPair h p).1 (relabelPair h p).2.1 (relabelPair h p).2.2 (t', r)) 0
+          (M'.dyn (relabelPair h p).1 (relabelPair h p).2.val (relabelPair h p).2.property
+              (t', r)) 0
     rw [hterm p₁, hterm p₂]
     exact sim'.block_dyn_eq (relabelPair h p₁) (relabelPair h p₂) hrel
       (Quotient.mk sim'.stateRel (h.stateEquiv s₀)) r
@@ -990,12 +1001,12 @@ def Relabeling.quotientRelabeling {M : CountableMDP S A} {M' : CountableMDP S' A
           @ite ℝ≥0∞
               (Quotient.mk (h.pullbackVisibleSymmetry sim').stateRel t =
                 Quotient.mk (h.pullbackVisibleSymmetry sim').stateRel s')
-              (Classical.propDecidable _) (M.dyn s a.1 a.2 (t, r)) 0 =
+              (Classical.propDecidable _) (M.dyn s a.val a.property (t, r)) 0 =
             @ite ℝ≥0∞
               (Quotient.mk sim'.stateRel (h.stateEquiv t) =
                 Quotient.mk sim'.stateRel (h.stateEquiv s'))
               (Classical.propDecidable _)
-              (M'.dyn (h.stateEquiv s) (h.actionEquiv s a).1 (h.actionEquiv s a).2
+              (M'.dyn (h.stateEquiv s) (h.actionEquiv s a).val (h.actionEquiv s a).property
                 (h.stateEquiv t, r)) 0 := fun t ↦ by
       have hiff :
           (Quotient.mk (h.pullbackVisibleSymmetry sim').stateRel t =
@@ -1007,14 +1018,14 @@ def Relabeling.quotientRelabeling {M : CountableMDP S A} {M' : CountableMDP S' A
           Quotient.mk sim'.stateRel (h.stateEquiv t) =
             Quotient.mk sim'.stateRel (h.stateEquiv s')
       · rw [ite_eq_left (hiff.mpr hcond), ite_eq_left hcond]
-        exact h.dyn_eq s a.1 a.2 t r
+        exact h.dyn_eq s a.val a.property t r
       · rw [ite_eq_right (fun h' ↦ hcond (hiff.mp h')), ite_eq_right hcond]
     simp_rw [hcongr]
     exact h.stateEquiv.tsum_eq fun t' ↦
       @ite ℝ≥0∞
         (Quotient.mk sim'.stateRel t' = Quotient.mk sim'.stateRel (h.stateEquiv s'))
         (Classical.propDecidable _)
-        (M'.dyn (h.stateEquiv s) (h.actionEquiv s a).1 (h.actionEquiv s a).2 (t', r)) 0
+        (M'.dyn (h.stateEquiv s) (h.actionEquiv s a).val (h.actionEquiv s a).property (t', r)) 0
 
 /-- The state bijection of `Relabeling.quotientRelabeling` sends `[s]` to `[h.stateEquiv s]`. -/
 @[simp]
@@ -1036,7 +1047,7 @@ lemma Relabeling.quotientRelabeling_actionEquiv_mk_val
       (h.pullbackVisibleSymmetry sim').quotientMDP.admissible
         (Quotient.mk (h.pullbackVisibleSymmetry sim').stateRel s)) :
     ((h.quotientRelabeling sim').actionEquiv
-        (Quotient.mk (h.pullbackVisibleSymmetry sim').stateRel s) ⟨_, hu⟩).1 =
+        (Quotient.mk (h.pullbackVisibleSymmetry sim').stateRel s) ⟨_, hu⟩).val =
       Quotient.mk sim'.actionRel ⟨h.stateEquiv s, h.actionEquiv s a⟩ := by rfl
 
 /-- Naturality of policy pullback across relabelings and visible symmetries: pulling back
@@ -1054,8 +1065,8 @@ theorem Relabeling.relabelPullbackPolicy_visibleSymmetry_pullbackPolicy
   by_cases ha : a ∈ M.admissible s
   · have hmult :
         (h.pullbackVisibleSymmetry sim').identMult s a ha =
-          sim'.identMult (h.stateEquiv s) (h.actionEquiv s ⟨a, ha⟩).1
-            (h.actionEquiv s ⟨a, ha⟩).2 := by
+          sim'.identMult (h.stateEquiv s) (h.actionEquiv s ⟨a, ha⟩).val
+            (h.actionEquiv s ⟨a, ha⟩).property := by
       rw [(h.pullbackVisibleSymmetry sim').identMult_def, sim'.identMult_def]
       refine Finset.card_equiv (h.actionEquiv s) fun x ↦ ?_
       simp only [VisibleSymmetry.mem_identClass_iff]
@@ -1066,7 +1077,7 @@ theorem Relabeling.relabelPullbackPolicy_visibleSymmetry_pullbackPolicy
             (Quotient.mk (h.pullbackVisibleSymmetry sim').stateRel s) :=
       ((h.pullbackVisibleSymmetry sim').mem_quotientMDP_admissible_mk_iff s _).mpr ⟨⟨a, ha⟩, rfl⟩
     rw [h.pullbackPolicy_apply_of_isAdmissible (sim'.isAdmissiblePolicy_pullbackPolicy πQ') ha,
-      sim'.pullbackPolicy_apply_of_isAdmissible hπQ' (h.actionEquiv s ⟨a, ha⟩).2,
+      sim'.pullbackPolicy_apply_of_isAdmissible hπQ' (h.actionEquiv s ⟨a, ha⟩).property,
       (h.pullbackVisibleSymmetry sim').pullbackPolicy_apply_of_isAdmissible
         ((h.quotientRelabeling sim').isAdmissiblePolicy_pullbackPolicy πQ') ha,
       (h.quotientRelabeling sim').pullbackPolicy_apply_of_isAdmissible hπQ' hu, hmult]
@@ -1091,10 +1102,10 @@ private lemma valueFn_le_of_expectedReward_le {S : Type u} {A : Type v} [Nonempt
   have hstep : ∀ t : S, M.valueFn γ π t ≤ B + γ * D := fun t ↦ by
     rw [M.valueFn_bellman_step hγ₀ hγ₁ hπ t]
     have hsum_a :
-        ∑ a ∈ (M.admissible t).attach, (π t a.1).toReal *
-            (M.expectedReward t a.1 a.2 +
-              γ * ∑' s' : S, M.stateTrans t a.1 a.2 s' * M.valueFn γ π s') ≤
-          ∑ a ∈ (M.admissible t).attach, (π t a.1).toReal * (B + γ * D) := by
+        ∑ a ∈ (M.admissible t).attach, (π t a.val).toReal *
+            (M.expectedReward t a.val a.property +
+              γ * ∑' s' : S, M.stateTrans t a.val a.property s' * M.valueFn γ π s') ≤
+          ∑ a ∈ (M.admissible t).attach, (π t a.val).toReal * (B + γ * D) := by
       refine Finset.sum_le_sum fun ⟨a, ha⟩ _ ↦ mul_le_mul_of_nonneg_left ?_ ENNReal.toReal_nonneg
       have hsum_s' : Summable fun s' : S ↦ M.stateTrans t a ha s' * M.valueFn γ π s' := by
         refine Summable.of_norm_bounded

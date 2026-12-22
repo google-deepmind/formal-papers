@@ -95,6 +95,12 @@ matching:
   `ProbabilityTheory.exists_not_posDef_add_add_zero_smul_one_fin_two`,
   `ProbabilityTheory.exists_posSemidef_simpleKrigingPredCov_fin_two_witness`,
   `ProbabilityTheory.exists_gammaMeasure_momentMatch_witness`.
+
+## References
+
+* Christina Schenk, Jacobo Ayensa Jiménez, Ignacio Romero, *Bayesian Calibration and Model
+  Assessment of Cell Migration Dynamics with Surrogate Model Integration*, arXiv:2509.18998
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

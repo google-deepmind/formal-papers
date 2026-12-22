@@ -1115,8 +1115,8 @@ theorem one_sub_smirnovHA_le_of_walk_to_cornerC {D : Finset (ℤ × ℤ)} (hD : 
     let w_raw : SimpleGraph.triangularLatticeGraph.Walk
         (hexLeft ((bdryNext K)^[t] e_C)) (hexLeft ((bdryNext K)^[s] e_C)) :=
       (w_mid.copy hL_s.symm hL_t.symm).reverse
-    let wp := w_raw.toPath.1
-    have hwp : wp.IsPath := w_raw.toPath.2
+    let wp := w_raw.toPath.val
+    have hwp : wp.IsPath := w_raw.toPath.property
     have hwp_mid : ∀ f ∈ wp.support, ∃ m, s < m ∧ m < t ∧ f = hexLeft ((bdryNext K)^[m] e_C) := by
       intro f hf
       have h1 := SimpleGraph.Walk.support_toPath_subset_support w_raw hf

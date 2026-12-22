@@ -28,6 +28,11 @@ fibers are canonically ring-isomorphic to `Fiber P e ⧸ I.fiberIdeal e`.
 - `PreMeadow.Ideal.setoid`, `PreMeadow.Ideal.Quotient`, `PreMeadow.Ideal.mkQ`
 - `PreMeadow.Ideal.zeroMulOrderIso`, `PreMeadow.Ideal.fiberRingEquiv`
 - `PreMeadow.Ideal.lift`, `PreMeadowHom.quotientRkerEquiv`
+
+## References
+
+* João Dias, Bruno Dinis, *Flasque Meadows*, arXiv:2407.08375 (2024) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section
@@ -809,7 +814,7 @@ noncomputable def fiberRingEquiv (I : Ideal P) (e : ZeroMul P) :
     _root_.Ideal.Quotient.lift (I.fiberIdeal e) (Fiber.map (mkQ I) e)
       fun x hx ↦ (fiber_map_mkQ_eq_zero_iff I e x).mpr hx
   have hψ_inj : Function.Injective ψ := fun q₁ q₂ hq ↦
-    Quotient.inductionOn₂' q₁ q₂ (fun x y hxy ↦ by
+    Quotient.inductionOn₂ q₁ q₂ (fun x y hxy ↦ by
       have h0 : Fiber.map (mkQ I) e (x - y) = 0 := by
         rw [map_sub, sub_eq_zero]
         exact hxy

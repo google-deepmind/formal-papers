@@ -28,6 +28,11 @@ logarithmic norm (Bullo, *Contraction Theory for Dynamical Systems*, Theorem 3.7
   `wp (F x - F y) (x - y) ≤ c_F * ‖x - y‖ ^ 2` for any compatible weak pairing `wp`.
 * `ODE.weakPairing_sub_le_linear_witness`: nontrivial witness on `ℝ` confirming sharpness of the
   contraction constant `c_F`.
+
+## References
+
+* Emiliano Dall'Anese, *Local Safety Filters for Networked Systems via Two-Time-Scale Design*,
+  arXiv:2603.03632 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,7 +87,7 @@ private lemma exists_ball_lipschitzOnWith_segment {E : Type*}
     rw [segment_eq_image']
     exact isCompact_Icc.image (by fun_prop)
   obtain ⟨tfin, hcover⟩ := hcomp.elim_finite_subcover
-    (fun w : segment ℝ y x ↦ Metric.ball w.1 (r w.1 w.2))
+    (fun w : segment ℝ y x ↦ Metric.ball w.val (r w.val w.property))
     (fun _ ↦ Metric.isOpen_ball)
     (fun w hw ↦ Set.mem_iUnion.mpr ⟨⟨w, hw⟩, Metric.mem_ball_self (hr_pos w hw)⟩)
   have htfin_ne : tfin.Nonempty := by
@@ -90,18 +95,19 @@ private lemma exists_ball_lipschitzOnWith_segment {E : Type*}
     rw [Finset.not_nonempty_iff_eq_empty] at hemp
     have hy_cov := hcover (left_mem_segment ℝ y x)
     simp [hemp] at hy_cov
-  let δ : ℝ := tfin.inf' htfin_ne (fun w ↦ r w.1 w.2)
-  have hδ_pos : 0 < δ := (Finset.lt_inf'_iff htfin_ne).mpr fun w _ ↦ hr_pos w.1 w.2
-  let Cmax : ℝ≥0 := tfin.sup' htfin_ne (fun w ↦ C w.1 w.2)
+  let δ : ℝ := tfin.inf' htfin_ne (fun w ↦ r w.val w.property)
+  have hδ_pos : 0 < δ := (Finset.lt_inf'_iff htfin_ne).mpr fun w _ ↦ hr_pos w.val w.property
+  let Cmax : ℝ≥0 := tfin.sup' htfin_ne (fun w ↦ C w.val w.property)
   refine ⟨δ, hδ_pos, Cmax, ?_, fun y' hy' ↦ ?_⟩
   · intro z hz
     obtain ⟨w, hw_mem, hyw⟩ := Set.mem_iUnion₂.mp (hcover (left_mem_segment ℝ y x))
-    have hδw : δ ≤ r w.1 w.2 := Finset.inf'_le _ hw_mem
-    have hzw : dist z w.1 < 2 * r w.1 w.2 :=
-      (dist_triangle z y w.1).trans_lt (by linarith [Metric.mem_ball.mp hz, Metric.mem_ball.mp hyw])
-    exact hballD w.1 w.2 hzw
+    have hδw : δ ≤ r w.val w.property := Finset.inf'_le _ hw_mem
+    have hzw : dist z w.val < 2 * r w.val w.property :=
+      (dist_triangle z y w.val).trans_lt
+          (by linarith [Metric.mem_ball.mp hz, Metric.mem_ball.mp hyw])
+    exact hballD w.val w.property hzw
   · have htube : ∀ t ∈ Icc (0 : ℝ) 1, ∃ w ∈ tfin,
-        y' + t • (x - y) ∈ Metric.ball w.1 (2 * r w.1 w.2) := by
+        y' + t • (x - y) ∈ Metric.ball w.val (2 * r w.val w.property) := by
       intro t ht
       have hpt : y + t • (x - y) ∈ segment ℝ y x := by
         rw [segment_eq_image']
@@ -113,18 +119,19 @@ private lemma exists_ball_lipschitzOnWith_segment {E : Type*}
         rw [dist_eq_norm, dist_eq_norm]
         congr 1
         abel
-      have hδw : δ ≤ r w.1 w.2 := Finset.inf'_le _ hw_mem
-      linarith [dist_triangle (y' + t • (x - y)) (y + t • (x - y)) w.1,
+      have hδw : δ ≤ r w.val w.property := Finset.inf'_le _ hw_mem
+      linarith [dist_triangle (y' + t • (x - y)) (y + t • (x - y)) w.val,
         Metric.mem_ball.mp hy', Metric.mem_ball.mp hptw]
     refine ⟨fun t ht ↦ ?_, ?_⟩
     · obtain ⟨w, hw_mem, hball⟩ := htube t ht
       obtain ⟨r', hr', hsub_b⟩ := Metric.mem_nhds_iff.mp (Metric.isOpen_ball.mem_nhds hball)
-      have hCw : C w.1 w.2 ≤ Cmax := Finset.le_sup' (fun u : segment ℝ y x ↦ C u.1 u.2) hw_mem
-      exact ⟨r', hr', hsub_b.trans (hballD w.1 w.2),
-        ((hballLip w.1 w.2).weaken hCw).mono hsub_b⟩
+      have hCw : C w.val w.property ≤ Cmax :=
+          Finset.le_sup' (fun u : segment ℝ y x ↦ C u.val u.property) hw_mem
+      exact ⟨r', hr', hsub_b.trans (hballD w.val w.property),
+        ((hballLip w.val w.property).weaken hCw).mono hsub_b⟩
     · let g : ℝ → E := fun s ↦ F (y' + s • (x - y))
       let U : tfin → Set ℝ := fun w ↦
-        (fun s : ℝ ↦ y' + s • (x - y)) ⁻¹' Metric.ball w.1.1 (2 * r w.1.1 w.1.2)
+        (fun s : ℝ ↦ y' + s • (x - y)) ⁻¹' Metric.ball w.val.val (2 * r w.val.val w.val.property)
       have hU_open : ∀ w : tfin, IsOpen (U w) := fun w ↦
         Metric.isOpen_ball.preimage (continuous_const.add (continuous_id.smul continuous_const))
       have hU_cov : Icc (0 : ℝ) 1 ⊆ ⋃ w : tfin, U w := fun s hs ↦ by
@@ -134,9 +141,9 @@ private lemma exists_ball_lipschitzOnWith_segment {E : Type*}
       have hlocal_lip : ∀ (w : tfin) {τ₁ τ₂ : ℝ}, τ₁ ∈ U w → τ₂ ∈ U w →
           dist (g τ₁) (g τ₂) ≤ ((Cmax * ‖x - y‖₊ : ℝ≥0) : ℝ) * dist τ₁ τ₂ := by
         intro w τ₁ τ₂ hτ₁ hτ₂
-        have hCw : C w.1.1 w.1.2 ≤ Cmax :=
-          Finset.le_sup' (fun u : segment ℝ y x ↦ C u.1 u.2) w.2
-        have hlip_F := ((hballLip w.1.1 w.1.2).weaken hCw).dist_le_mul _ hτ₁ _ hτ₂
+        have hCw : C w.val.val w.val.property ≤ Cmax :=
+          Finset.le_sup' (fun u : segment ℝ y x ↦ C u.val u.property) w.property
+        have hlip_F := ((hballLip w.val.val w.val.property).weaken hCw).dist_le_mul _ hτ₁ _ hτ₂
         have hdist_pt : dist (y' + τ₁ • (x - y)) (y' + τ₂ • (x - y)) = ‖x - y‖ * |τ₁ - τ₂| := by
           rw [dist_eq_norm]
           have hsub : y' + τ₁ • (x - y) - (y' + τ₂ • (x - y)) = (τ₁ - τ₂) • (x - y) := by
@@ -280,18 +287,18 @@ theorem normTangentPos_sub_le_of_ae_logNorm_le {E : Type*}
     choose r hr_pos C hballD hballLip using hcov
     obtain ⟨t, ht_count, ht_cov⟩ :=
       (HereditarilyLindelofSpace.isLindelof D).elim_countable_subcover
-        (fun z : D ↦ Metric.ball z.1 (r z.1 z.2))
+        (fun z : D ↦ Metric.ball z.val (r z.val z.property))
         (fun _ ↦ Metric.isOpen_ball)
         (fun z hz ↦ Set.mem_iUnion.mpr ⟨⟨z, hz⟩, Metric.mem_ball_self (hr_pos z hz)⟩)
-    have hD_eq : D = ⋃ z ∈ t, Metric.ball z.1 (r z.1 z.2) := by
+    have hD_eq : D = ⋃ z ∈ t, Metric.ball z.val (r z.val z.property) := by
       refine subset_antisymm ht_cov ?_
       rintro w hw
       obtain ⟨z, _, hzw⟩ := Set.mem_iUnion₂.mp hw
-      exact hballD z.1 z.2 hzw
+      exact hballD z.val z.property hzw
     rw [hD_eq, ae_restrict_biUnion_iff (μ := (volume : Measure E)) _ ht_count]
     intro z _
     have hae_w :=
-      (hballLip z.1 z.2).ae_differentiableWithinAt (μ := (volume : Measure E))
+      (hballLip z.val z.property).ae_differentiableWithinAt (μ := (volume : Measure E))
         Metric.isOpen_ball.measurableSet
     filter_upwards [hae_w, ae_restrict_mem Metric.isOpen_ball.measurableSet] with w hw_diff hw_mem
     exact hw_diff.differentiableAt (Metric.isOpen_ball.mem_nhds hw_mem)

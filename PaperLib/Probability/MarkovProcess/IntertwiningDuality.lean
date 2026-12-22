@@ -67,6 +67,11 @@ Markov kernels and reversible measures via `TauCeti.Probability.Kernel.Matrix.Ba
   `ProbabilityTheory.IsDualOperator.mul_transpose_of_intertwine_right`,
   `ProbabilityTheory.isSelfDualOperator_of_detailed_balance`,
   `ProbabilityTheory.Kernel.isSelfDualOperator_toMatrix_of_isReversible`.
+
+## References
+
+* Toufik Mansour, Reza Rastegar, *Pattern occurrences in $k$-ary words revisited: a few new and
+  old observations*, arXiv:2102.00443 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -55,6 +55,12 @@ steps and explicit-vs-implicit CFL separation witnesses, proved under standard L
   `NumericalAnalysis.implicitRusanov_int_step_witness`:
   concrete periodic and infinite-grid witnesses separating explicit CFL breakdown at
   $\lambda \alpha > 1$ from unconditional implicit TVD stability.
+
+## References
+
+* Jingcheng Lu, James D. Baeder, *Non-Oscillatory Limited-Time Integration for Conservation Laws
+  and Convection-Diffusion Equations*, arXiv:2210.14075 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -548,29 +554,30 @@ section PeriodicGridTVD
 
 /-- Forward periodic grid index `(j + 1) mod N` on `Fin N` (`[NeZero N]`). -/
 def periodicNext {N : ℕ} [NeZero N] (j : Fin N) : Fin N :=
-  ⟨(j.1 + 1) % N, Nat.mod_lt _ (NeZero.pos N)⟩
+  ⟨(j.val + 1) % N, Nat.mod_lt _ (NeZero.pos N)⟩
 
 /-- Definitional unfolding of `periodicNext`. -/
 lemma periodicNext_def {N : ℕ} [NeZero N] :
-    (periodicNext : Fin N → Fin N) = fun j ↦ ⟨(j.1 + 1) % N, Nat.mod_lt _ (NeZero.pos N)⟩ := by
+    (periodicNext : Fin N → Fin N) = fun j ↦ ⟨(j.val + 1) % N, Nat.mod_lt _ (NeZero.pos N)⟩ := by
   rfl
 
 /-- Value of `(periodicNext j).1` in `ℕ`. -/
 @[simp, grind =] lemma periodicNext_val {N : ℕ} [NeZero N] (j : Fin N) :
-    (periodicNext j).1 = (j.1 + 1) % N := by rfl
+    (periodicNext j).val = (j.val + 1) % N := by rfl
 
 /-- Backward periodic grid index `(j + N - 1) mod N` on `Fin N` (`[NeZero N]`). -/
 def periodicPrev {N : ℕ} [NeZero N] (j : Fin N) : Fin N :=
-  ⟨(j.1 + N - 1) % N, Nat.mod_lt _ (NeZero.pos N)⟩
+  ⟨(j.val + N - 1) % N, Nat.mod_lt _ (NeZero.pos N)⟩
 
 /-- Definitional unfolding of `periodicPrev`. -/
 lemma periodicPrev_def {N : ℕ} [NeZero N] :
-    (periodicPrev : Fin N → Fin N) = fun j ↦ ⟨(j.1 + N - 1) % N, Nat.mod_lt _ (NeZero.pos N)⟩ := by
+    (periodicPrev : Fin N →
+        Fin N) = fun j ↦ ⟨(j.val + N - 1) % N, Nat.mod_lt _ (NeZero.pos N)⟩ := by
   rfl
 
 /-- Value of `(periodicPrev j).1` in `ℕ`. -/
 @[simp, grind =] lemma periodicPrev_val {N : ℕ} [NeZero N] (j : Fin N) :
-    (periodicPrev j).1 = (j.1 + N - 1) % N := by rfl
+    (periodicPrev j).val = (j.val + N - 1) % N := by rfl
 
 /-- `periodicNext` is left-inverse to `periodicPrev` on `Fin N`. -/
 @[simp] theorem periodicNext_periodicPrev {N : ℕ} [NeZero N] (j : Fin N) :
@@ -578,7 +585,7 @@ lemma periodicPrev_def {N : ℕ} [NeZero N] :
   ext
   have hN : 1 ≤ N := NeZero.pos N
   rw [periodicNext_val, periodicPrev_val, Nat.mod_add_mod,
-    show j.1 + N - 1 + 1 = j.1 + N by omega, Nat.add_mod_right, Nat.mod_eq_of_lt j.isLt]
+    show j.val + N - 1 + 1 = j.val + N by omega, Nat.add_mod_right, Nat.mod_eq_of_lt j.isLt]
 
 /-- `periodicPrev` is left-inverse to `periodicNext` on `Fin N`. -/
 @[simp] theorem periodicPrev_periodicNext {N : ℕ} [NeZero N] (j : Fin N) :
@@ -586,8 +593,8 @@ lemma periodicPrev_def {N : ℕ} [NeZero N] :
   ext
   have hN : 1 ≤ N := NeZero.pos N
   rw [periodicPrev_val, periodicNext_val,
-    show (j.1 + 1) % N + N - 1 = (j.1 + 1) % N + (N - 1) by omega,
-    Nat.mod_add_mod, show j.1 + 1 + (N - 1) = j.1 + N by omega, Nat.add_mod_right,
+    show (j.val + 1) % N + N - 1 = (j.val + 1) % N + (N - 1) by omega,
+    Nat.mod_add_mod, show j.val + 1 + (N - 1) = j.val + N by omega, Nat.add_mod_right,
     Nat.mod_eq_of_lt j.isLt]
 
 /-- Periodic shift equivalence `j ↦ periodicNext j` on `Fin N` (`[NeZero N]`). -/
@@ -659,7 +666,7 @@ theorem periodicTotalVariation_eq_zero_iff_const {N : ℕ} [NeZero N] (u : Fin N
           ext; rw [periodicNext_val, Nat.mod_add_mod]
         rw [hsucc, hstep, ih]
     refine ⟨u 0, funext fun j ↦ ?_⟩
-    simpa [Nat.mod_eq_of_lt j.isLt] using hwalk j.1
+    simpa [Nat.mod_eq_of_lt j.isLt] using hwalk j.val
   · rintro ⟨c, rfl⟩
     exact periodicTotalVariation_const c
 

@@ -97,7 +97,7 @@ theorem specialLinearSubgroup_eq_range_toGL (d : ℕ) :
 
 /-- Every element of `SL(d, ℝ)` maps into `specialLinearSubgroup d` under `toGL`. -/
 theorem toGL_mem_specialLinearSubgroup {d : ℕ} (g : SL(d, ℝ)) :
-    (g : GL (Fin d) ℝ) ∈ specialLinearSubgroup d := mem_specialLinearSubgroup_iff.2 g.2
+    (g : GL (Fin d) ℝ) ∈ specialLinearSubgroup d := mem_specialLinearSubgroup_iff.2 g.property
 
 /-- The underlying matrix set of `specialLinearSubgroup d` is the determinant-one locus. -/
 theorem glMatrixSet_specialLinearSubgroup (d : ℕ) :
@@ -181,7 +181,7 @@ theorem fg_specialLinearGroup_int (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Group.FG (Matrix.SpecialLinearGroup ι ℤ) := by
   let S : Finset (Matrix.SpecialLinearGroup ι ℤ) :=
     (Finset.univ.offDiag : Finset (ι × ι)).attach.image fun p ↦
-      Matrix.SpecialLinearGroup.transvection (Finset.mem_offDiag.1 p.2).2.2 (1 : ℤ)
+      Matrix.SpecialLinearGroup.transvection (Finset.mem_offDiag.1 p.property).2.2 (1 : ℤ)
   refine Group.isMulFG_iff.2 ⟨S, eq_top_iff.2 ?_⟩
   rw [← Matrix.SpecialLinearGroup.closure_range_toSpecialLinearGroup_eq_top, Subgroup.closure_le]
   rintro _ ⟨t, rfl⟩
@@ -418,8 +418,8 @@ theorem hasNoCompactFactors_specialLinearSubgroup (d : ℕ) :
             Matrix (Fin r) (Fin r) ℝ) a b := hQ 0
       _ = (1 : Matrix (Fin r) (Fin r) ℝ) a b := by
         rw [Matrix.SpecialLinearGroup.transvection_coeff_zero, map_one, map_one, Units.val_one]
-  obtain ⟨s, hs⟩ : g.1 ∈ (Matrix.SpecialLinearGroup.toGL : SL(d, ℝ) →* GL (Fin d) ℝ).range :=
-    specialLinearSubgroup_eq_range_toGL d ▸ g.2
+  obtain ⟨s, hs⟩ : g.val ∈ (Matrix.SpecialLinearGroup.toGL : SL(d, ℝ) →* GL (Fin d) ℝ).range :=
+    specialLinearSubgroup_eq_range_toGL d ▸ g.property
   have hs_ker : s ∈ (ρ.comp liftHom).ker := hker ▸ Subgroup.mem_top s
   rw [← (Subtype.ext hs : liftHom s = g)]
   exact hs_ker
@@ -844,7 +844,7 @@ theorem nontrivial_specialLinearGroup_int {d : ℕ} (hd : 2 ≤ d) : Nontrivial 
   refine ⟨⟨Matrix.SpecialLinearGroup.transvection h01 (1 : ℤ), 1, fun h ↦ ?_⟩⟩
   have hij := congrArg
     (fun x : SL(d, ℤ) ↦ (x : Matrix (Fin d) (Fin d) ℤ) ⟨0, by omega⟩ ⟨1, by omega⟩) h
-  simp [Matrix.SpecialLinearGroup.transvection_coe, Matrix.one_apply_ne h01] at hij
+  simp [Matrix.one_apply_ne h01] at hij
 
 /-- `specialLinearIntSubgroupReal d` is nontrivial for `2 ≤ d`. -/
 theorem nontrivial_specialLinearIntSubgroupReal {d : ℕ} (hd : 2 ≤ d) :
@@ -864,9 +864,9 @@ theorem infinite_specialLinearIntSubgroupReal {d : ℕ} (hd : 2 ≤ d) :
 theorem nontrivial_specialLinearSubgroup {d : ℕ} (hd : 2 ≤ d) :
     Nontrivial (specialLinearSubgroup d) := by
   obtain ⟨x, y, hxy⟩ := nontrivial_specialLinearIntSubgroupReal hd
-  exact ⟨⟨⟨x.1, specialLinearIntSubgroupReal_le_specialLinearSubgroup d x.2⟩,
-    ⟨y.1, specialLinearIntSubgroupReal_le_specialLinearSubgroup d y.2⟩,
-    fun h ↦ hxy (Subtype.ext (congrArg (fun z : specialLinearSubgroup d ↦ z.1) h))⟩⟩
+  exact ⟨⟨⟨x.val, specialLinearIntSubgroupReal_le_specialLinearSubgroup d x.property⟩,
+    ⟨y.val, specialLinearIntSubgroupReal_le_specialLinearSubgroup d y.property⟩,
+    fun h ↦ hxy (Subtype.ext (congrArg (fun z : specialLinearSubgroup d ↦ z.val) h))⟩⟩
 
 /-- For `2 ≤ d`, `SL(d, ℤ)` is a proper subgroup of `SL(d, ℝ)`. -/
 theorem specialLinearIntSubgroupReal_ne_specialLinearSubgroup {d : ℕ} (hd : 2 ≤ d) :

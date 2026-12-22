@@ -202,7 +202,7 @@ theorem integral_exp_I_mul_zpow (k : ℤ) :
   · rw [ite_eq_right hk]
     have hfun : (fun θ : ℝ ↦ (Complex.exp (Complex.I * θ)) ^ k) =
         fun θ : ℝ ↦ Complex.exp ((k : ℂ) * Complex.I * θ) := by
-      ext θ; rw [← Complex.exp_int_mul]; congr 1; ring
+      ext θ; rw [← exp_intCast_mul]; congr 1; ring
     have hne : (k : ℂ) * Complex.I ≠ 0 := mul_ne_zero (Int.cast_ne_zero.mpr hk) Complex.I_ne_zero
     have hderiv : ∀ θ ∈ uIcc (0 : ℝ) (2 * Real.pi),
         HasDerivAt (fun t : ℝ ↦ ((k : ℂ) * Complex.I)⁻¹ * Complex.exp ((k : ℂ) * Complex.I * t))

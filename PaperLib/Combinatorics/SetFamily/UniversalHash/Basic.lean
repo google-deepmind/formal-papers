@@ -54,6 +54,8 @@ pairwise collision bound `# {h ∈ H | h x = h y} / #H ≤ 1 / #β` for all dist
   doi:10.1017/cbo9780511813603.
 * D. P. Dubhashi and A. Panconesi, *Concentration of Measure for the Analysis of Randomized
   Algorithms*, Cambridge Univ. Press, 2009, doi:10.1017/cbo9780511581274.
+* Mandar Juvekar, David E. Narváez, Melissa Welsh, *On Arroyo-Figueroa's Proof that $\mathrm{P}
+  \neq \mathrm{NP}$*, arXiv:2103.15246 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,33 +279,33 @@ theorem card_linearHashFamily_filter_eq (K : Type*) [Field K] [Fintype K] [Decid
   let J : Finset (Fin n) := Finset.univ.erase j₀
   let mkMat : (Fin k → J → K) → Matrix (Fin k) (Fin n) K :=
     fun A ↦ Matrix.of fun i j ↦
-      if hj : j ∈ J then A i ⟨j, hj⟩ else -(∑ j' : J, A i j' * v j'.1) * (v j₀)⁻¹
+      if hj : j ∈ J then A i ⟨j, hj⟩ else -(∑ j' : J, A i j' * v j'.val) * (v j₀)⁻¹
   have hmkMat_eq : ∀ A, (mkMat A).mulVec x = (mkMat A).mulVec y := fun A ↦ by
     rw [← sub_eq_zero, ← Matrix.mulVec_sub]
     ext i
     simp only [Matrix.mulVec, dotProduct, Pi.zero_apply]
     change ∑ j ∈ (Finset.univ : Finset (Fin n)), mkMat A i j * v j = 0
     rw [← Finset.add_sum_erase Finset.univ (fun j ↦ mkMat A i j * v j) (Finset.mem_univ j₀)]
-    have h0 : mkMat A i j₀ * v j₀ = -(∑ j' : J, A i j' * v j'.1) := by
+    have h0 : mkMat A i j₀ * v j₀ = -(∑ j' : J, A i j' * v j'.val) := by
       dsimp only [mkMat, Matrix.of_apply]
       split_ifs with hj
       · exact absurd hj (Finset.notMem_erase j₀ Finset.univ)
       · rw [mul_assoc, inv_mul_cancel₀ hj₀, mul_one]
-    have h1 : (∑ j ∈ J, mkMat A i j * v j) = ∑ j' : J, A i j' * v j'.1 := by
+    have h1 : (∑ j ∈ J, mkMat A i j * v j) = ∑ j' : J, A i j' * v j'.val := by
       rw [← Finset.sum_attach J (fun j ↦ mkMat A i j * v j), ← Finset.univ_eq_attach]
       refine Finset.sum_congr rfl fun j' _ ↦ ?_
       dsimp only [mkMat, Matrix.of_apply]
       split_ifs with hj
       · rfl
-      · exact absurd j'.2 hj
+      · exact absurd j'.property hj
     change mkMat A i j₀ * v j₀ + ∑ j ∈ J, mkMat A i j * v j = 0
     rw [h0, h1, neg_add_cancel]
   let e : {M : Matrix (Fin k) (Fin n) K // M.mulVec x = M.mulVec y} ≃ (Fin k → J → K) :=
-    { toFun := fun M i j ↦ M.1 i j.1
+    { toFun := fun M i j ↦ M.val i j.val
       invFun := fun A ↦ ⟨mkMat A, hmkMat_eq A⟩
       left_inv := fun ⟨M, hM⟩ ↦ by
         ext i j
-        change mkMat (fun i' j' ↦ M i' j'.1) i j = M i j
+        change mkMat (fun i' j' ↦ M i' j'.val) i j = M i j
         dsimp only [mkMat, Matrix.of_apply]
         split_ifs with hj
         · rfl
@@ -322,16 +324,16 @@ theorem card_linearHashFamily_filter_eq (K : Type*) [Field K] [Fintype K] [Decid
             at hi
           change M i j * v j + ∑ j' ∈ J, M i j' * v j' = 0 at hi
           rw [← Finset.sum_attach J (fun j' ↦ M i j' * v j'), ← Finset.univ_eq_attach] at hi
-          have hmul : M i j * v j = -(∑ j' : J, M i j'.1 * v j'.1) :=
+          have hmul : M i j * v j = -(∑ j' : J, M i j'.val * v j'.val) :=
             eq_neg_of_add_eq_zero_left hi
           rw [← hmul, mul_inv_cancel_right₀ hj₀]
       right_inv := fun A ↦ by
         funext i j
-        change mkMat A i j.1 = A i j
+        change mkMat A i j.val = A i j
         dsimp only [mkMat, Matrix.of_apply]
         split_ifs with hj
         · rfl
-        · exact absurd j.2 hj }
+        · exact absurd j.property hj }
   have hS_eq : S.card = Fintype.card {M : Matrix (Fin k) (Fin n) K // M.mulVec x = M.mulVec y} := by
     rw [Fintype.card_subtype]
   have hJ_card : Fintype.card J = n - 1 := by

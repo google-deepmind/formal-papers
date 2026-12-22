@@ -1,19 +1,22 @@
 module
 
 public import PaperLib.Analysis.PDE.DirichletCapacity.WholeSpace
-public import PaperLib.Analysis.SobolevSymmetrization.PolyaSzego
 
 import PaperLib.Analysis.HarmonicAnalysis.CliffordAnalysis.BallGaussGreen
-import PaperLib.Analysis.EllipticBoundaryContinuity.CapacitaryPotential
 import PaperLib.Analysis.EllipticBoundaryContinuity.WienerCriterion.CapacityScaling
 import PaperLib.Analysis.Sobolev.SharpSobolev.PolyaSzego
+import Mathlib.Analysis.Calculus.BumpFunction.Normed
+import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Sobolev.Mollification.Lipschitz
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.SchwarzRearrangement
 import TauCeti.MeasureTheory.Function.SchwarzRearrangement.Lipschitz
 
@@ -29,7 +32,7 @@ standard Lean axioms.
 
 * `MeasureTheory.dirichletCapacity_isoperimetric`: Pólya--Szegő isoperimetric inequality
   $\mathrm{cap}(B^*; \mathbb{R}^d) \le \mathrm{cap}(K; \mathbb{R}^d)$ for compact $K$, where
-  $B^*$ is the closed ball centered at $0$ of radius `TauCeti.symmetrizedRadius volume K`.
+  $B^*$ is the centered closed ball of equal Lebesgue measure.
 * `MeasureTheory.newtonianCap_isoperimetric_volume_real`: explicit sharp lower bound
   $d(d - 2)\omega_d^{2/d}|K|^{(d-2)/d} \le \mathrm{cap}(K; \mathbb{R}^d)$ for compact $K$ in
   $\mathbb{R}^d$ ($d \ge 3$).
@@ -37,6 +40,12 @@ standard Lean axioms.
   $r_1, \dots, r_k > 0$ and $\varepsilon > 0$, sufficiently large pairwise center separation
   guarantees $(1 - \varepsilon)\sum_j \mathrm{cap}(\overline{B}(x_j, r_j); \mathbb{R}^d) \le
   \mathrm{cap}(\bigcup_j \overline{B}(x_j, r_j); \mathbb{R}^d)$.
+
+## References
+
+* Michiel van den Berg, Andrea Malchiodi, *On some variational problems involving capacity,
+  torsional rigidity, perimeter and measure*, arXiv:2109.04915 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -44,7 +53,7 @@ public section
 noncomputable section
 
 open Filter Metric Module Set TopologicalSpace
-open scoped BigOperators ContDiff Distributions ENNReal InnerProductSpace NNReal
+open scoped BigOperators ContDiff Convolution Distributions ENNReal InnerProductSpace NNReal
   RealInnerProductSpace Topology
 
 namespace MeasureTheory
@@ -130,15 +139,30 @@ private lemma dirichletCapacity_closedBall_symmetrizedRadius_le_of_testFunction 
     (hd : 3 ≤ d) {K : Set (EuclideanSpace ℝ (Fin d))} (hK : IsCompact K) (hKpos : 0 < volume K)
     (φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin d))), ℝ)) (hφ : ∀ x ∈ K, 1 ≤ φ x) :
     dirichletCapacity (volume : Measure (EuclideanSpace ℝ (Fin d)))
-        (Metric.closedBall 0 (TauCeti.symmetrizedRadius volume K)) ⊤ ≤
+        (Metric.closedBall 0
+          ((volume.real K / volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) 1)) ^
+            ((d : ℝ)⁻¹))) ⊤ ≤
       ENNReal.ofReal (∫ x, ‖fderiv ℝ (φ : EuclideanSpace ℝ (Fin d) → ℝ) x‖ ^ 2 ∂volume) := by
   let E := EuclideanSpace ℝ (Fin d)
   have hdim : 1 ≤ finrank ℝ E := by rw [finrank_euclideanSpace_fin]; omega
   have : Nontrivial E := Module.nontrivial_of_finrank_pos hdim
-  set R := TauCeti.symmetrizedRadius (volume : Measure E) K
-  have hR : 0 < R := TauCeti.symmetrizedRadius_pos volume hKpos hK.measure_lt_top.ne
-  have hballR : volume (Metric.ball (0 : E) R) = volume K :=
-    TauCeti.addHaar_ball_symmetrizedRadius volume hK.measure_lt_top.ne
+  set ω₀ := volume.real (Metric.ball (0 : E) 1)
+  have hω₀ : 0 < ω₀ :=
+    ENNReal.toReal_pos (Metric.measure_ball_pos volume 0 one_pos).ne' measure_ball_lt_top.ne
+  have hKreal : 0 < volume.real K :=
+    ENNReal.toReal_pos hKpos.ne' hK.measure_lt_top.ne
+  set R := (volume.real K / ω₀) ^ ((d : ℝ)⁻¹)
+  have hR : 0 < R := Real.rpow_pos_of_pos (div_pos hKreal hω₀) _
+  have hballR : volume (Metric.ball (0 : E) R) = volume K := by
+    rw [Measure.addHaar_ball volume 0 hR.le, finrank_euclideanSpace_fin, ← ENNReal.ofReal_toReal
+      measure_ball_lt_top.ne, ← ENNReal.ofReal_toReal hK.measure_lt_top.ne, ← ENNReal.ofReal_mul
+      (pow_nonneg hR.le _)]
+    refine congrArg ENNReal.ofReal ?_
+    change R ^ d * ω₀ = volume.real K
+    dsimp only [R]
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (div_nonneg hKreal.le hω₀.le),
+      inv_mul_cancel₀ (Nat.cast_ne_zero.mpr (by omega)), Real.rpow_one,
+      div_mul_cancel₀ _ hω₀.ne']
   let u : E → ℝ := fun x ↦ max (φ x) 0
   obtain ⟨L₀, hL₀⟩ := φ.contDiff.lipschitzWith_of_hasCompactSupport φ.hasCompactSupport (by simp)
   have hu_lip : LipschitzWith L₀ u := lipschitzWith_max_zero hL₀
@@ -154,7 +178,10 @@ private lemma dirichletCapacity_closedBall_symmetrizedRadius_le_of_testFunction 
   have hv_lip : LipschitzWith L₀ v :=
     TauCeti.lipschitzWith_toReal_schwarzRearrangement volume hu_lip
   have hv_cpt : HasCompactSupport v :=
-    TauCeti.hasCompactSupport_toReal_schwarzRearrangement hu_cpt
+    TauCeti.hasCompactSupport_toReal_schwarzRearrangement volume
+      ((measure_mono (show {y : E | 0 < u y} ⊆ tsupport u from
+        fun _ hy ↦ subset_tsupport u (LT.lt.ne' hy))).trans_lt
+        hu_cpt.isCompact.measure_lt_top).ne
   have hv_fin : ∀ x : E,
       TauCeti.schwarzRearrangement volume (fun y ↦ ENNReal.ofReal (u y)) x ≠ ⊤ :=
     TauCeti.schwarzRearrangement_ofReal_ne_top_of_continuous_hasCompactSupport
@@ -203,72 +230,83 @@ private lemma dirichletCapacity_closedBall_symmetrizedRadius_le_of_testFunction 
       exact mul_le_mul_of_nonneg_left (by simpa [Real.dist_eq] using hv_lip.dist_le_mul x y)
         (by linarith)
     have hw_cpt : HasCompactSupport w := hv_cpt.mul_left
-    obtain ⟨R₀, hR₀⟩ := hv_cpt.isCompact.isBounded.subset_closedBall (0 : E)
-    set R_big := max R R₀ + 2
-    let B : Opens E := ⟨Metric.ball (0 : E) R_big, isOpen_ball⟩
-    have hK₀B : Metric.closedBall (0 : E) R ⊆ (B : Set E) :=
-      closedBall_subset_ball (lt_of_le_of_lt (le_max_left R R₀) (by linarith))
-    have hFB : tsupport v ⊆ (B : Set E) := fun x hx ↦
-      closedBall_subset_ball (lt_of_le_of_lt (le_max_right R R₀) (by linarith)) (hR₀ hx)
-    have : IsFiniteMeasure ((volume : Measure E).restrict B) :=
-      isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-    have hw_mem : MemLp w 2 ((volume : Measure E).restrict B) :=
-      (hw_lip.continuous.memLp_of_hasCompactSupport hw_cpt).restrict B
-    have hwD_mem : MemLp (fderiv ℝ w) 2 ((volume : Measure E).restrict B) :=
-      MemLp.of_bound ((measurable_fderiv ℝ w).aestronglyMeasurable) ((cδ * L₀ : ℝ≥0) : ℝ)
-        (ae_of_all _ fun x ↦ norm_fderiv_le_of_lipschitz ℝ hw_lip)
-    obtain ⟨w_sob, hw_val, hw_grad⟩ :=
-      TauCeti.W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn hw_mem hwD_mem
-        (hw_lip.locallyLipschitz.locallyLipschitzOn.hasWeakFDerivOn_fderiv)
-    have hw_supp : ∀ᵐ x ∂(volume : Measure E).restrict B,
-        x ∉ tsupport v → TauCeti.W1p.value w_sob x = 0 := by
-      filter_upwards [hw_val] with x hx hnt
-      rw [hx]
-      change (1 + δ) * v x = 0
-      rw [image_eq_zero_of_notMem_tsupport hnt, mul_zero]
-    have hw_w1p0 : w_sob ∈ TauCeti.w1p0Submodule volume B 2 :=
-      TauCeti.W1p.mem_w1p0Submodule_of_isCompact (by norm_num) hv_cpt.isCompact hFB hw_supp
-    let w₀ : TauCeti.W1p0 volume B 2 := ⟨w_sob, hw_w1p0⟩
-    let V : Set E := {x : E | 1 < w x}
-    have hV_open : IsOpen V := isOpen_lt continuous_const hw_lip.continuous
-    have hK₀V : Metric.closedBall (0 : E) R ⊆ V := fun x hx ↦ by
-      change 1 < (1 + δ) * v x
-      nlinarith [hv_cball x hx]
-    have hw_ge : ∀ᵐ x ∂(volume : Measure E).restrict (V ∩ (B : Set E)),
-        1 ≤ TauCeti.W1p.value (w₀ : TauCeti.W1p volume B 2) x := by
-      filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_right hw_val,
-        ae_restrict_mem (hV_open.inter B.isOpen).measurableSet] with x hx hmem
-      change TauCeti.W1p.value w_sob x = w x at hx
-      rw [hx]
-      exact le_of_lt hmem.1
-    have hcap_B := TauCeti.PDE.dirichletCapacity_le_of_mem_capAdmissibleSet
-      (TauCeti.PDE.mem_capAdmissibleSet_of_ae_ge_one_nhd (isCompact_closedBall 0 R) hK₀B
-        hv_cpt.isCompact hFB hV_open hK₀V hw_supp hw_ge)
-    have hgrad_sq : ‖TauCeti.W1p.gradient (w₀ : TauCeti.W1p volume B 2)‖ ^ 2 ≤
-        (1 + δ) ^ 2 * I := by
-      have h1 : ‖TauCeti.W1p.gradient w_sob‖ ^ 2 =
-          ∫ x in (B : Set E), ‖fderiv ℝ w x‖ ^ 2 ∂volume := by
-        rw [← Lp.integral_norm_sq_eq_norm_sq (TauCeti.W1p.gradient w_sob)]
-        refine integral_congr_ae ?_
-        filter_upwards [hw_grad] with x hx
-        rw [hx, LinearIsometryEquiv.norm_map]
-      have h2 : ∫ x in (B : Set E), ‖fderiv ℝ w x‖ ^ 2 ∂volume =
-          (1 + δ) ^ 2 * ∫ x in (B : Set E), ‖fderiv ℝ v x‖ ^ 2 ∂volume := by
+    let η : ℝ := δ / ((cδ * L₀ : ℝ≥0) + 1)
+    have hη_pos : 0 < η := div_pos hδ (by positivity)
+    let ρ : ContDiffBump (0 : E) := ⟨η / 2, η, half_pos hη_pos, half_lt_self hη_pos⟩
+    let k : E → ℝ := ρ.normed volume
+    let ψfun : E → ℝ := k ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] w
+    have hk_cd : ContDiff ℝ (⊤ : ℕ∞) k := ρ.contDiff_normed
+    have hk_cpt : HasCompactSupport k := ρ.hasCompactSupport_normed
+    have hψ_cd : ContDiff ℝ (⊤ : ℕ∞) ψfun :=
+      hk_cpt.contDiff_convolution_left (ContinuousLinearMap.lsmul ℝ ℝ) hk_cd
+        hw_lip.continuous.locallyIntegrable
+    have hψ_cpt : HasCompactSupport ψfun :=
+      hk_cpt.convolution (ContinuousLinearMap.lsmul ℝ ℝ) hw_cpt
+    let ψ : 𝓓((⊤ : Opens E), ℝ) := ⟨ψfun, hψ_cd, hψ_cpt, Set.subset_univ _⟩
+    have hψ_ge : ∀ x ∈ Metric.closedBall (0 : E) R, 1 ≤ ψ x := fun x hx ↦ by
+      have hdist : dist (ψ x) (w x) ≤ ((cδ * L₀ : ℝ≥0) : ℝ) * ρ.rOut :=
+        hw_lip.dist_normed_convolution_le ρ x
+      have hρ_le : ((cδ * L₀ : ℝ≥0) : ℝ) * ρ.rOut ≤ δ := by
+        change ((cδ * L₀ : ℝ≥0) : ℝ) * η ≤ δ
+        dsimp only [η]
+        rw [← mul_div_assoc, mul_comm ((cδ * L₀ : ℝ≥0) : ℝ) δ, mul_div_assoc]
+        exact mul_le_of_le_one_right hδ.le (div_le_one_of_le₀ (le_add_of_nonneg_right zero_le_one)
+          (by positivity))
+      have hwx : 1 + δ ≤ w x := by
+        dsimp only [w]
+        nlinarith [hv_cball x hx]
+      have habs : w x - ψ x ≤ δ :=
+        (le_abs_self _).trans (by rw [abs_sub_comm, ← Real.dist_eq]; exact hdist.trans hρ_le)
+      linarith
+    have hcap_ψ := dirichletCapacity_le_of_testFunction (mu := volume) ψ hψ_ge
+    have hfderiv_eq : fderiv ℝ ψfun =
+        k ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] fderiv ℝ w := by
+      ext1 x
+      exact hw_lip.fderiv_normed_convolution ρ x
+    have hDw_int : Integrable (fun x ↦ ‖fderiv ℝ w x‖ ^ 2) volume :=
+      integrable_norm_fderiv_sq_of_lip_cpt hw_lip hw_cpt
+    have hDw_memLp : MemLp (fderiv ℝ w) 2 volume :=
+      (memLp_two_iff_integrable_sq_norm (measurable_fderiv ℝ w).aestronglyMeasurable).2 hDw_int
+    have h_eLp_le : eLpNorm (fderiv ℝ ψfun) 2 volume ≤ eLpNorm (fderiv ℝ w) 2 volume := by
+      rw [hfderiv_eq]
+      exact TauCeti.eLpNorm_normed_convolution_le (by norm_num) ρ hDw_memLp
+    have h_lint_le : ∫⁻ x in ((⊤ : Opens E) : Set E), ‖fderiv ℝ (ψ : E → ℝ) x‖ₑ ^ 2 ∂volume ≤
+        ∫⁻ x, ‖fderiv ℝ w x‖ₑ ^ 2 ∂volume := by
+      simp only [Opens.coe_top, Measure.restrict_univ]
+      have hrhs : ∫⁻ x, ‖fderiv ℝ w x‖ₑ ^ 2 ∂volume = eLpNorm (fderiv ℝ w) 2 volume ^ (2 : ℝ) := by
+        simpa [ENNReal.toReal_ofNat] using
+          lintegral_rpow_enorm_eq_eLpNorm_rpow (μ := volume) (f := fderiv ℝ w)
+            (p := 2) two_ne_zero (by norm_num) (measurable_fderiv ℝ w).aestronglyMeasurable
+      have hlhs : ∫⁻ x, ‖fderiv ℝ ψfun x‖ₑ ^ 2 ∂volume =
+          eLpNorm (fderiv ℝ ψfun) 2 volume ^ (2 : ℝ) := by
+        have hm : AEStronglyMeasurable (fderiv ℝ ψfun) volume :=
+          ((hψ_cd.of_le (by simp : (1 : ℕ∞ω) ≤ (∞ : ℕ∞ω))).continuous_fderiv
+            one_ne_zero).aestronglyMeasurable
+        simpa [ENNReal.toReal_ofNat] using
+          lintegral_rpow_enorm_eq_eLpNorm_rpow (μ := volume) (f := fderiv ℝ ψfun)
+            (p := 2) two_ne_zero (by norm_num) hm
+      change ∫⁻ x, ‖fderiv ℝ ψfun x‖ₑ ^ 2 ∂volume ≤ ∫⁻ x, ‖fderiv ℝ w x‖ₑ ^ 2 ∂volume
+      rw [hlhs, hrhs]
+      exact ENNReal.rpow_le_rpow h_eLp_le (by norm_num)
+    have hw_lint : ∫⁻ x, ‖fderiv ℝ w x‖ₑ ^ 2 ∂volume =
+        ENNReal.ofReal (∫ x, ‖fderiv ℝ w x‖ ^ 2 ∂volume) := by
+      rw [ofReal_integral_eq_lintegral_ofReal hDw_int (Eventually.of_forall fun _ ↦ sq_nonneg _)]
+      simp only [ENNReal.ofReal_pow (norm_nonneg _), ← Real.eNorm_of_nonneg (norm_nonneg _),
+        eNorm_norm]
+    have hw_sq_le : ∫ x, ‖fderiv ℝ w x‖ ^ 2 ∂volume ≤ (1 + δ) ^ 2 * I := by
+      have h2 : ∫ x, ‖fderiv ℝ w x‖ ^ 2 ∂volume =
+          (1 + δ) ^ 2 * ∫ x, ‖fderiv ℝ v x‖ ^ 2 ∂volume := by
         rw [← integral_const_mul]
-        refine setIntegral_congr_fun B.isOpen.measurableSet fun x _ ↦ ?_
+        refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
+        dsimp only
         rw [show w = fun y ↦ (1 + δ) * v y from rfl,
           fderiv_const_mul_eq_smul (by linarith : 1 + δ ≠ 0), norm_smul,
           Real.norm_of_nonneg (by linarith), mul_pow]
-      have h3 : ∫ x in (B : Set E), ‖fderiv ℝ v x‖ ^ 2 ∂volume ≤
-          ∫ x, ‖fderiv ℝ v x‖ ^ 2 ∂volume :=
-        setIntegral_le_integral hv_int (Eventually.of_forall fun _ ↦ sq_nonneg _)
       have h4 : ∫ x, ‖fderiv ℝ v x‖ ^ 2 ∂volume ≤ ∫ x, ‖fderiv ℝ u x‖ ^ 2 ∂volume :=
         TauCeti.integral_norm_fderiv_toReal_schwarzRearrangement_sq_le hdim hu_lip hu_cpt
-      change ‖TauCeti.W1p.gradient w_sob‖ ^ 2 ≤ (1 + δ) ^ 2 * I
-      rw [h1, h2]
-      exact mul_le_mul_of_nonneg_left (h3.trans (h4.trans hu_en)) (sq_nonneg _)
-    exact (dirichletCapacity_anti_right volume _ (le_top : B ≤ ⊤)).trans
-      (hcap_B.trans (ENNReal.ofReal_le_ofReal hgrad_sq))
+      rw [h2]
+      exact mul_le_mul_of_nonneg_left (h4.trans hu_en) (sq_nonneg _)
+    exact hcap_ψ.trans (h_lint_le.trans (hw_lint.le.trans (ENNReal.ofReal_le_ofReal hw_sq_le)))
   have htend : Tendsto (fun δ : ℝ ↦ ENNReal.ofReal ((1 + δ) ^ 2 * I)) (𝓝[>] (0 : ℝ))
       (𝓝 (ENNReal.ofReal I)) := by
     have hc : Continuous fun δ : ℝ ↦ ENNReal.ofReal ((1 + δ) ^ 2 * I) :=
@@ -283,16 +321,17 @@ measure has whole-space Dirichlet $2$-capacity at most that of $K$. -/
 theorem dirichletCapacity_isoperimetric {d : ℕ} (hd : 3 ≤ d)
     {K : Set (EuclideanSpace ℝ (Fin d))} (hK : IsCompact K) :
     dirichletCapacity (volume : Measure (EuclideanSpace ℝ (Fin d)))
-        (Metric.closedBall 0 (TauCeti.symmetrizedRadius volume K)) ⊤ ≤
+        (Metric.closedBall 0
+          ((volume.real K / volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) 1)) ^
+            ((d : ℝ)⁻¹))) ⊤ ≤
       dirichletCapacity volume K ⊤ := by
   let E := EuclideanSpace ℝ (Fin d)
   rcases eq_or_ne (volume K) 0 with hK0 | hKpos
   · have hdim : 3 ≤ finrank ℝ E := by rw [finrank_euclideanSpace_fin]; omega
-    have hdim_nz : (finrank ℝ E : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    have hR0 : TauCeti.symmetrizedRadius (volume : Measure E) K = 0 := by
-      rw [TauCeti.symmetrizedRadius_def, ite_eq_right_iff.mpr (fun h ↦ absurd h (by omega)),
-        show volume.real K = 0 by simp [measureReal_def, hK0], zero_div,
-        Real.zero_rpow (inv_ne_zero hdim_nz)]
+    have hd_nz : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+    have hR0 : (volume.real K / volume.real (Metric.ball (0 : E) 1)) ^ ((d : ℝ)⁻¹) = 0 := by
+      rw [show volume.real K = 0 by simp [measureReal_def, hK0], zero_div,
+        Real.zero_rpow (inv_ne_zero hd_nz)]
     rw [hR0, Metric.closedBall_zero,
       dirichletCapacity_singleton_eq_zero (volume : Measure E) hdim (U := ⊤) (mem_univ 0)]
     exact bot_le
@@ -318,13 +357,8 @@ theorem newtonianCap_isoperimetric_volume_real {d : ℕ} (hd : 3 ≤ d)
     ENNReal.toReal_pos (Metric.measure_ball_pos volume 0 one_pos).ne' measure_ball_lt_top.ne
   have hd3 : (3 : ℝ) ≤ d := by exact_mod_cast hd
   have hd0 : (d : ℝ) ≠ 0 := by linarith
-  set R := TauCeti.symmetrizedRadius (volume : Measure E) K
-  have hR_nn : 0 ≤ R := TauCeti.symmetrizedRadius_nonneg volume K
-  have hR_eq : R = (volume.real K / ω₀) ^ ((d : ℝ)⁻¹) := by
-    dsimp only [R]
-    rw [TauCeti.symmetrizedRadius_def,
-      ite_eq_right_iff.mpr (fun h ↦ absurd h (by rw [finrank_euclideanSpace_fin]; omega)),
-      finrank_euclideanSpace_fin]
+  set R := (volume.real K / ω₀) ^ ((d : ℝ)⁻¹)
+  have hR_nn : 0 ≤ R := Real.rpow_nonneg (div_nonneg measureReal_nonneg hω_pos.le) _
   have hcap_le : (dirichletCapacity (volume : Measure E) (Metric.closedBall 0 R) ⊤).toReal ≤
       (dirichletCapacity (volume : Measure E) K ⊤).toReal :=
     ENNReal.toReal_mono (dirichletCapacity_lt_top_of_isBounded hK.isBounded).ne
@@ -338,7 +372,7 @@ theorem newtonianCap_isoperimetric_volume_real {d : ℕ} (hd : 3 ≤ d)
     rw [Nat.cast_sub (by omega : 2 ≤ d)]; ring
   have hpow_eq : R ^ (d - 2) * ((d : ℝ) * ((d : ℝ) - 2) * ω₀) =
       (d : ℝ) * ((d : ℝ) - 2) * ω₀ ^ ((2 : ℝ) / d) * volume.real K ^ (((d : ℝ) - 2) / d) := by
-    rw [hR_eq, ← Real.rpow_natCast,
+    rw [← Real.rpow_natCast,
       ← Real.rpow_mul (div_nonneg measureReal_nonneg hω_pos.le), hexp,
       Real.div_rpow measureReal_nonneg hω_pos.le]
     have hω_pow : ω₀ / ω₀ ^ (((d : ℝ) - 2) / d) = ω₀ ^ ((2 : ℝ) / d) := by

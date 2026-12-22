@@ -80,6 +80,11 @@ probability `p : unitInterval`:
 - `Digraph.exists_fin_two_binomialRandomMeasure_half_witness`,
   `Digraph.exists_fin_three_binomialRandomMeasure_half_witness`: concrete `Fin 2` and `Fin 3`
   non-vacuity witnesses at `p = 1 / 2`.
+
+## References
+
+* Harvey Diamond, Mark Kon, Louise Raphael, *Asymptotics of the Minimal Feedback Arc Set in
+  Erd\H{o}s-R\'{e}nyi Graphs*, arXiv:2401.04187 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -534,7 +539,7 @@ theorem hasLaw_arcIndicator_bernoulli {V : Type*} (p : unitInterval) {e : V × V
 type `V`, the indicators `(arcNatIndicator e.1)_{e : {e : V × V // e.1 ≠ e.2}}` are mutually
 independent under `binomialRandomMeasure V p`. -/
 theorem iIndepFun_arcNatIndicator (V : Type*) (p : unitInterval) :
-    iIndepFun (fun (e : {e : V × V // e.1 ≠ e.2}) (D : Digraph V) ↦ arcNatIndicator e.1 D)
+    iIndepFun (fun (e : {e : V × V // e.1 ≠ e.2}) (D : Digraph V) ↦ arcNatIndicator e.val D)
       (binomialRandomMeasure V p) := by
   classical
   let μ : Measure (V × V → Prop) :=
@@ -542,35 +547,35 @@ theorem iIndepFun_arcNatIndicator (V : Type*) (p : unitInterval) :
   let φ : (V × V → Prop) → Digraph V := fun q ↦ ofArcSet {x | q x}
   let g : Prop → ℕ := fun b ↦ if b then 1 else 0
   have hφ : Measurable φ := measurable_ofArcSet.comp measurable_setOfPred
-  have hind_sub : iIndepFun (fun (e : {e : V × V // e.1 ≠ e.2}) (q : V × V → Prop) ↦ g (q e.1))
+  have hind_sub : iIndepFun (fun (e : {e : V × V // e.1 ≠ e.2}) (q : V × V → Prop) ↦ g (q e.val))
       μ :=
     (iIndepFun_infinitePi (P := fun e : V × V ↦ Ber(e ∈ offDiagSet V, False, p))
       (X := fun _ ↦ g) (fun _ ↦ Measurable.of_discrete)).precomp Subtype.val_injective
   have hpre : ∀ (e : {e : V × V // e.1 ≠ e.2}) (s : Set ℕ),
-      φ ⁻¹' (arcNatIndicator e.1 ⁻¹' s) = (fun q : V × V → Prop ↦ g (q e.1)) ⁻¹' s := by
+      φ ⁻¹' (arcNatIndicator e.val ⁻¹' s) = (fun q : V × V → Prop ↦ g (q e.val)) ⁻¹' s := by
     intro e s
     ext q
     simp only [Set.mem_preimage, φ, g]
-    by_cases hq : q e.1 <;> simp [hq]
+    by_cases hq : q e.val <;> simp [hq]
   rw [iIndepFun_iff_measure_inter_preimage_eq_mul]
   intro S sets hsets
   rw [binomialRandomMeasure_eq_map_infinitePi]
-  change (μ.map φ) (⋂ e ∈ S, arcNatIndicator e.1 ⁻¹' sets e) =
-    ∏ e ∈ S, (μ.map φ) (arcNatIndicator e.1 ⁻¹' sets e)
+  change (μ.map φ) (⋂ e ∈ S, arcNatIndicator e.val ⁻¹' sets e) =
+    ∏ e ∈ S, (μ.map φ) (arcNatIndicator e.val ⁻¹' sets e)
   rw [Measure.map_apply hφ (S.measurableSet_biInter fun e he ↦
-      (measurable_arcNatIndicator e.1) (hsets e he)),
+      (measurable_arcNatIndicator e.val) (hsets e he)),
     Set.preimage_iInter₂]
   simp_rw [hpre]
   rw [hind_sub.measure_inter_preimage_eq_mul S (fun e _ ↦ hsets e ‹_›)]
   refine Finset.prod_congr rfl fun e he ↦ ?_
   rw [← hpre e (sets e),
-    ← Measure.map_apply hφ ((measurable_arcNatIndicator e.1) (hsets e he))]
+    ← Measure.map_apply hφ ((measurable_arcNatIndicator e.val) (hsets e he))]
 
 /-- **Mutual independence of off-diagonal arc indicators (`ℝ`-valued)**: on an arbitrary vertex
 type `V`, the indicators `(arcIndicator e.1)_{e : {e : V × V // e.1 ≠ e.2}}` are mutually
 independent under `binomialRandomMeasure V p`. -/
 theorem iIndepFun_arcIndicator (V : Type*) (p : unitInterval) :
-    iIndepFun (fun (e : {e : V × V // e.1 ≠ e.2}) (D : Digraph V) ↦ arcIndicator e.1 D)
+    iIndepFun (fun (e : {e : V × V // e.1 ≠ e.2}) (D : Digraph V) ↦ arcIndicator e.val D)
       (binomialRandomMeasure V p) := by
   simpa only [Function.comp_def, arcNatIndicator_cast] using
     (iIndepFun_arcNatIndicator V p).comp (fun _ ↦ (Nat.cast : ℕ → ℝ))
@@ -719,11 +724,11 @@ theorem measurable_backwardArcCount_id (V : Type*) [Finite V] [LinearOrder V] :
 
 private lemma sum_subtype_arcNatIndicator {V : Type*} [DecidableEq V] (T : Finset (V × V))
     (hT : (T : Set (V × V)) ⊆ offDiagSet V) (D : Digraph V) :
-    (∑ e : (T.subtype (fun e : V × V ↦ e.1 ≠ e.2)), arcNatIndicator e.1.1 D) =
+    (∑ e : (T.subtype (fun e : V × V ↦ e.1 ≠ e.2)), arcNatIndicator e.val.val D) =
       ∑ e ∈ T, arcNatIndicator e D := by
   rw [Finset.sum_coe_sort (T.subtype (fun e : V × V ↦ e.1 ≠ e.2))
-    (fun e ↦ arcNatIndicator e.1 D)]
-  exact Finset.sum_bij (fun e _ ↦ e.1) (fun _ he ↦ Finset.mem_subtype.mp he)
+    (fun e ↦ arcNatIndicator e.val D)]
+  exact Finset.sum_bij (fun e _ ↦ e.val) (fun _ he ↦ Finset.mem_subtype.mp he)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun e he ↦ ⟨⟨e, hT he⟩, Finset.mem_subtype.mpr he, rfl⟩) (fun _ _ ↦ rfl)
 
@@ -742,16 +747,16 @@ theorem indepFun_forwardArcCount_backwardArcCount {V : Type*} [Finite V] [Linear
     Finset.disjoint_left.mp (disjoint_upperTriangularPairs_lowerTriangularPairs V)
       (Finset.mem_subtype.mp h1) (Finset.mem_subtype.mp h2)
   have hcomp := ((iIndepFun_arcNatIndicator V p).indepFun_finset S_up S_lo hdisj
-    (fun e ↦ measurable_arcNatIndicator e.1)).comp
+    (fun e ↦ measurable_arcNatIndicator e.val)).comp
     (φ := fun z : S_up → ℕ ↦ ∑ e : S_up, z e) (ψ := fun z : S_lo → ℕ ↦ ∑ e : S_lo, z e)
     Measurable.of_discrete Measurable.of_discrete
   have hfwd : (fun z : S_up → ℕ ↦ ∑ e : S_up, z e) ∘
-      (fun D (e : S_up) ↦ arcNatIndicator e.1.1 D) = fun D ↦ D.forwardArcCount id := by
+      (fun D (e : S_up) ↦ arcNatIndicator e.val.val D) = fun D ↦ D.forwardArcCount id := by
     ext D; rw [Function.comp_apply, sum_subtype_arcNatIndicator (upperTriangularPairs V)
       (fun _ he ↦ ne_of_lt (mem_upperTriangularPairs_iff.mp he)),
       forwardArcCount_id_eq_sum_arcNatIndicator]
   have hbwd : (fun z : S_lo → ℕ ↦ ∑ e : S_lo, z e) ∘
-      (fun D (e : S_lo) ↦ arcNatIndicator e.1.1 D) = fun D ↦ D.backwardArcCount id := by
+      (fun D (e : S_lo) ↦ arcNatIndicator e.val.val D) = fun D ↦ D.backwardArcCount id := by
     ext D; rw [Function.comp_apply, sum_subtype_arcNatIndicator (lowerTriangularPairs V)
       (fun _ he ↦ ne_of_gt (mem_lowerTriangularPairs_iff.mp he)),
       backwardArcCount_id_eq_sum_arcNatIndicator]
@@ -771,12 +776,12 @@ private lemma hasLaw_sum_arcNatIndicator_binomial {V : Type*} (p : unitInterval)
     (T : Finset (V × V)) (hT : (T : Set (V × V)) ⊆ offDiagSet V) :
     HasLaw (fun D : Digraph V ↦ ∑ e ∈ T, arcNatIndicator e D) Bin(#T, p)
       (binomialRandomMeasure V p) := by
-  let ιT : T → {e : V × V // e.1 ≠ e.2} := fun e ↦ ⟨e.1, hT e.2⟩
+  let ιT : T → {e : V × V // e.1 ≠ e.2} := fun e ↦ ⟨e.val, hT e.property⟩
   have hind := (iIndepFun_arcNatIndicator V p).precomp
     (fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h) : Function.Injective ιT)
   have hsum := TauCeti.Probability.iIndepFun.hasLaw_sum_bernoulli hind
-    fun e : T ↦ hasLaw_arcNatIndicator_bernoulli p (hT e.2)
-  have heq : (fun D : Digraph V ↦ ∑ e : T, arcNatIndicator e.1 D) =
+    fun e : T ↦ hasLaw_arcNatIndicator_bernoulli p (hT e.property)
+  have heq : (fun D : Digraph V ↦ ∑ e : T, arcNatIndicator e.val D) =
       fun D : Digraph V ↦ ∑ e ∈ T, arcNatIndicator e D := by
     ext D; exact Finset.sum_coe_sort T (fun e ↦ arcNatIndicator e D)
   rwa [heq, Fintype.card_coe] at hsum

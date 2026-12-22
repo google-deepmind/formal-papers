@@ -6,8 +6,6 @@ public import PaperLib.Combinatorics.Hypergraph.Linear
 public import PaperLib.Combinatorics.Hypergraph.LooseForest
 public import Mathlib.Combinatorics.SimpleGraph.Star
 
-import all PaperLib.Combinatorics.Hypergraph.Berge
-
 /-!
 # Steiner `2`-Design Bridges, Linear Turán Calculus, and Loose Hypertrees
 
@@ -28,10 +26,11 @@ This module extends `PaperLib.Combinatorics.Hypergraph.LinearBerge` and
    `linearTuranNumber_mono_family`), and missing helpers for `linearExtremalNumber`
    (`le_linearExtremalNumber_of_exists`, `linearExtremalNumber_le_choose`,
    `linearExtremalNumber_mul_choose_two_le`, `linearExtremalNumber_activeCore_eq_of_le`).
-3. **Graph expansions and loose hypertree embeddings**: `mem_edges_expansionHypergraph_iff`,
-   `isLinear_expansionHypergraph`, `isLooseForest_expansionHypergraph`,
-   `isLooseHypertree_expansionHypergraph`, `IsLooseHypertree.embeds_sigmaUnion_iff`,
-   `IsLooseHypertree.embeds_disjointCopies_iff`, and `embeds_expansionHypergraph_starGraph_iff`.
+3. **Graph expansions and loose hypertree embeddings**: `graphExpansion`,
+   `mem_edges_graphExpansion_iff`, `card_edges_graphExpansion`, `isExactBerge_graphExpansion`,
+   `isLinear_graphExpansion`, `isLooseForest_graphExpansion`,
+   `isLooseHypertree_graphExpansion`, `IsLooseHypertree.embeds_sigmaUnion_iff`,
+   `IsLooseHypertree.embeds_disjointCopies_iff`, and `embeds_graphExpansion_starGraph_iff`.
 4. **Non-vacuity and separation witnesses**: the `ofBIBD`-realized `7`-edge `3`-regular Fano
    hypergraph on `Fin 7` (`fanoBIBDHypergraph`), strict separation between `linearExtremalNumber`
    (`= 1`) and `singleTuranNumber` (`= 4`) on `Fin 4` for `P_2^{(3)}`, and strict separation on
@@ -50,10 +49,11 @@ This module extends `PaperLib.Combinatorics.Hypergraph.LinearBerge` and
   `linearTuranNumber_mul_choose_two_le`, `linearTuranNumber_mono_family`,
   `le_linearExtremalNumber_of_exists`, `linearExtremalNumber_le_choose`,
   `linearExtremalNumber_mul_choose_two_le`, `linearExtremalNumber_activeCore_eq_of_le`
-- `TauCeti.UniformHypergraph.mem_edges_expansionHypergraph_iff`, `isLinear_expansionHypergraph`,
-  `isLooseForest_expansionHypergraph`, `isLooseHypertree_expansionHypergraph`,
+- `TauCeti.UniformHypergraph.graphExpansion`, `mem_edges_graphExpansion_iff`,
+  `card_edges_graphExpansion`, `isExactBerge_graphExpansion`, `isLinear_graphExpansion`,
+  `isLooseForest_graphExpansion`, `isLooseHypertree_graphExpansion`,
   `IsLooseHypertree.embeds_sigmaUnion_iff`, `IsLooseHypertree.embeds_disjointCopies_iff`,
-  `embeds_expansionHypergraph_starGraph_iff`
+  `embeds_graphExpansion_starGraph_iff`
 - `TauCeti.UniformHypergraph.fanoBIBDHypergraph`,
   `isBIBD_edges_fanoBIBDHypergraph`, `isLinear_fanoBIBDHypergraph`, `card_edges_fanoBIBDHypergraph`,
   `degree_fanoBIBDHypergraph`, `linearExtremalNumber_expansion_pathGraph_three_four`,
@@ -62,6 +62,11 @@ This module extends `PaperLib.Combinatorics.Hypergraph.LinearBerge` and
   `four_le_singleTuranNumber_expansion_starGraph_two_five`
 - `TauCeti.UniformHypergraph.LinearPathFourConjectureAt`,
   `TauCeti.UniformHypergraph.LinearPathFourConjecture`
+
+## References
+
+* Rajat Adak, Pragya Verma, *Bounds on Linear Turán Number for Trees*, arXiv:2601.17325 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -416,29 +421,98 @@ section GraphExpansionsAndLooseTrees
 
 variable {r : ℕ} {W V : Type*}
 
-/-- Explicit hyperedge characterization of `expansionHypergraph F r hr` (`2 ≤ r`). -/
+private def graphExpansionEdge [DecidableEq W] (F : SimpleGraph W) (r : ℕ) (e : F.edgeSet) :
+    Finset (W ⊕ F.edgeSet × Fin (r - 2)) :=
+  e.val.toFinset.map Function.Embedding.inl ∪
+    univ.map ⟨fun i : Fin (r - 2) ↦ Sum.inr (e, i),
+      fun _ _ h ↦ (Prod.ext_iff.mp (Sum.inr.inj h)).2⟩
+
+private lemma graphExpansionEdge_injective [DecidableEq W] (F : SimpleGraph W) (r : ℕ) :
+    Function.Injective (graphExpansionEdge F r) := by
+  intro e₁ e₂ hEq
+  apply Subtype.ext
+  apply Sym2.ext
+  intro w
+  have hm := congrArg (Sum.inl w ∈ ·) hEq
+  simpa [graphExpansionEdge] using hm
+
+private lemma card_graphExpansionEdge [DecidableEq W] {F : SimpleGraph W} {r : ℕ} (hr : 2 ≤ r)
+    (e : F.edgeSet) : #(graphExpansionEdge F r e) = r := by
+  have hdisj : Disjoint (e.val.toFinset.map Function.Embedding.inl)
+      (univ.map ⟨fun i : Fin (r - 2) ↦ Sum.inr (e, i),
+        fun _ _ h ↦ (Prod.ext_iff.mp (Sum.inr.inj h)).2⟩) := by
+    rw [Finset.disjoint_left]
+    intro x hx₁ hx₂
+    rcases mem_map.mp hx₁ with ⟨_, _, rfl⟩
+    rcases mem_map.mp hx₂ with ⟨_, _, h⟩
+    exact nomatch h
+  rw [graphExpansionEdge, card_union_of_disjoint hdisj, card_map, card_map, card_univ,
+    Fintype.card_fin]
+  have h2 : #e.val.toFinset = 2 := by
+    rcases e with ⟨s, hs⟩
+    refine Sym2.ind (fun a b hs ↦ ?_) s hs
+    have hab : a ≠ b := F.ne_of_adj (F.mem_edgeSet.mp hs)
+    rw [Sym2.toFinset_mk_eq, card_pair hab]
+  omega
+
+/-- The `r`-uniform graph expansion `F^{(r)}` (`2 ≤ r`) of a finite simple graph `F`, obtained by
+enlarging each graph edge `e ∈ F.edgeSet` with `r - 2` private fresh vertices `(e, i)`. -/
+def graphExpansion [Fintype W] [DecidableEq W] (F : SimpleGraph W) [DecidableRel F.Adj]
+    (r : ℕ) (hr : 2 ≤ r) : UniformHypergraph r (W ⊕ F.edgeSet × Fin (r - 2)) where
+  edges := univ.map ⟨graphExpansionEdge F r, graphExpansionEdge_injective F r⟩
+  edge_card f hf := by
+    rcases mem_map.mp hf with ⟨e, _, rfl⟩
+    exact card_graphExpansionEdge hr e
+
+/-- Explicit hyperedge characterization of `graphExpansion F r hr` (`2 ≤ r`). -/
 @[simp, grind =]
-theorem mem_edges_expansionHypergraph_iff [Fintype W] [DecidableEq W] {F : SimpleGraph W}
+theorem mem_edges_graphExpansion_iff [Fintype W] [DecidableEq W] {F : SimpleGraph W}
     [DecidableRel F.Adj] {hr : 2 ≤ r} {f : Finset (W ⊕ F.edgeSet × Fin (r - 2))} :
-    f ∈ (expansionHypergraph F r hr).edges ↔
+    f ∈ (graphExpansion F r hr).edges ↔
       ∃ e : F.edgeSet,
-        e.1.toFinset.map Function.Embedding.inl ∪
+        e.val.toFinset.map Function.Embedding.inl ∪
           univ.map ⟨fun i : Fin (r - 2) ↦ Sum.inr (e, i),
             fun _ _ h ↦ (Prod.ext_iff.mp (Sum.inr.inj h)).2⟩ = f := by
-  change f ∈ univ.map _ ↔ _; simp only [mem_map, mem_univ, true_and]; rfl
+  change f ∈ univ.map _ ↔ _
+  simp only [mem_map, mem_univ, true_and]
+  rfl
+
+/-- The `r`-uniform graph expansion `graphExpansion F r hr` has `Fintype.card F.edgeSet`
+hyperedges. -/
+@[simp, grind =]
+theorem card_edges_graphExpansion [Fintype W] [DecidableEq W] (F : SimpleGraph W)
+    [DecidableRel F.Adj] (r : ℕ) (hr : 2 ≤ r) :
+    #(graphExpansion F r hr).edges = Fintype.card F.edgeSet := by
+  change #(univ.map _) = _
+  rw [card_map, card_univ]
+
+/-- For every finite simple graph `F` and `2 ≤ r`, `graphExpansion F r hr` is an exact Berge-`F`
+`r`-uniform hypergraph. -/
+theorem isExactBerge_graphExpansion [Fintype W] [DecidableEq W] (F : SimpleGraph W)
+    [DecidableRel F.Adj] (r : ℕ) (hr : 2 ≤ r) :
+    (graphExpansion F r hr).IsExactBerge F := by
+  let toEdge : F.edgeSet ↪ (graphExpansion F r hr).edges :=
+    ⟨fun e ↦ ⟨graphExpansionEdge F r e, mem_map.mpr ⟨e, mem_univ e, rfl⟩⟩,
+      fun _ _ h ↦ graphExpansionEdge_injective F r (congrArg Subtype.val h)⟩
+  rw [isExactBerge_iff]
+  refine ⟨⟨Function.Embedding.inl, toEdge, fun e w hw ↦ ?_⟩, toEdge.injective, ?_⟩
+  · exact mem_union_left _ (mem_map.mpr ⟨w, Sym2.mem_toFinset.mpr hw, rfl⟩)
+  · rintro ⟨f, hf⟩
+    rcases mem_map.mp hf with ⟨e, _, rfl⟩
+    exact ⟨e, rfl⟩
 
 private lemma inl_mem_expansion_edge_iff [DecidableEq W] {F : SimpleGraph W}
     {e : F.edgeSet} {w : W} :
     (Sum.inl w : W ⊕ F.edgeSet × Fin (r - 2)) ∈
-        (e.1.toFinset.map Function.Embedding.inl ∪
+        (e.val.toFinset.map Function.Embedding.inl ∪
           univ.map ⟨fun i : Fin (r - 2) ↦ Sum.inr (e, i),
             fun _ _ h ↦ (Prod.ext_iff.mp (Sum.inr.inj h)).2⟩) ↔
-      w ∈ e.1 := by simp
+      w ∈ e.val := by simp
 
 private lemma inr_mem_expansion_edge_iff [DecidableEq W] {F : SimpleGraph W}
     {e e' : F.edgeSet} {i : Fin (r - 2)} :
     (Sum.inr (e', i) : W ⊕ F.edgeSet × Fin (r - 2)) ∈
-        (e.1.toFinset.map Function.Embedding.inl ∪
+        (e.val.toFinset.map Function.Embedding.inl ∪
           univ.map ⟨fun j : Fin (r - 2) ↦ Sum.inr (e, j),
             fun _ _ h ↦ (Prod.ext_iff.mp (Sum.inr.inj h)).2⟩) ↔
       e' = e := by
@@ -458,13 +532,13 @@ private lemma sym2_eq_of_mem_mem_ne {u v : W} (huv : u ≠ v) {s : Sym2 W}
   · exact Sym2.eq_swap
   · exact (huv rfl).elim
 
-/-- For every finite simple graph `F` and `2 ≤ r`, `expansionHypergraph F r hr` is linear. -/
-theorem isLinear_expansionHypergraph [Fintype W] [DecidableEq W] (F : SimpleGraph W)
+/-- For every finite simple graph `F` and `2 ≤ r`, `graphExpansion F r hr` is linear. -/
+theorem isLinear_graphExpansion [Fintype W] [DecidableEq W] (F : SimpleGraph W)
     [DecidableRel F.Adj] (r : ℕ) (hr : 2 ≤ r) :
-    (expansionHypergraph F r hr).IsLinear := by
+    (graphExpansion F r hr).IsLinear := by
   rw [isLinear_iff_card_inter_le_one]; intro f₁ hf₁ f₂ hf₂ hne
-  rcases mem_edges_expansionHypergraph_iff.mp hf₁ with ⟨e₁, rfl⟩
-  rcases mem_edges_expansionHypergraph_iff.mp hf₂ with ⟨e₂, rfl⟩
+  rcases mem_edges_graphExpansion_iff.mp hf₁ with ⟨e₁, rfl⟩
+  rcases mem_edges_graphExpansion_iff.mp hf₂ with ⟨e₂, rfl⟩
   have hene : e₁ ≠ e₂ := fun hEq ↦ hne (hEq ▸ rfl)
   refine card_le_one.mpr fun x hx y hy ↦ ?_
   rcases mem_inter.mp hx with ⟨hx₁, hx₂⟩; rcases mem_inter.mp hy with ⟨hy₁, hy₂⟩
@@ -531,12 +605,12 @@ private lemma exists_two_edges_of_mem_closed_bergeWalk {α : Type*} {H : Hypergr
     · exact ⟨k₁, w₀.mem_edgeSet_of_mem_edges hk₁, k₂, w₀.mem_edgeSet_of_mem_edges hk₂,
         hkne, hxk₁, hxk₂⟩
 
-/-- For every finite acyclic simple graph `F` and `2 ≤ r`, `expansionHypergraph F r hr` is a loose
+/-- For every finite acyclic simple graph `F` and `2 ≤ r`, `graphExpansion F r hr` is a loose
 forest. -/
-theorem isLooseForest_expansionHypergraph [Fintype W] [DecidableEq W] {F : SimpleGraph W}
+theorem isLooseForest_graphExpansion [Fintype W] [DecidableEq W] {F : SimpleGraph W}
     [DecidableRel F.Adj] {hr : 2 ≤ r} (hF : F.IsAcyclic) :
-    (expansionHypergraph F r hr).IsLooseForest := by
-  let H := expansionHypergraph F r hr
+    (graphExpansion F r hr).IsLooseForest := by
+  let H := graphExpansion F r hr
   rw [isLooseForest_iff_isAcyclic]; intro u w hw
   have hall_inl : ∀ x ∈ w.vertices, ∃ a : W, x = Sum.inl a := fun x hx ↦ by
     cases x with
@@ -546,8 +620,8 @@ theorem isLooseForest_expansionHypergraph [Fintype W] [DecidableEq W] {F : Simpl
           exists_two_edges_of_mem_closed_bergeWalk w hw.1 hw.2.2 hx
         rw [toHypergraph_edgeSet] at hg₁ hg₂
         rcases hg₁ with ⟨f₁, hf₁, rfl⟩; rcases hg₂ with ⟨f₂, hf₂, rfl⟩
-        rcases mem_edges_expansionHypergraph_iff.mp hf₁ with ⟨e₁, rfl⟩
-        rcases mem_edges_expansionHypergraph_iff.mp hf₂ with ⟨e₂, rfl⟩
+        rcases mem_edges_graphExpansion_iff.mp hf₁ with ⟨e₁, rfl⟩
+        rcases mem_edges_graphExpansion_iff.mp hf₂ with ⟨e₂, rfl⟩
         have h1 : p.1 = e₁ := (inr_mem_expansion_edge_iff (r := r)).mp hx₁
         have h2 : p.1 = e₂ := (inr_mem_expansion_edge_iff (r := r)).mp hx₂
         exact (hgne (h1.symm.trans h2 ▸ rfl)).elim
@@ -556,8 +630,8 @@ theorem isLooseForest_expansionHypergraph [Fintype W] [DecidableEq W] {F : Simpl
       Sum.inl ⁻¹' g₁ = Sum.inl ⁻¹' g₂ → g₁ = g₂ := by
     intro g₁ g₂ hg₁ hg₂ hpre; rw [toHypergraph_edgeSet] at hg₁ hg₂
     rcases hg₁ with ⟨f₁, hf₁, rfl⟩; rcases hg₂ with ⟨f₂, hf₂, rfl⟩
-    rcases mem_edges_expansionHypergraph_iff.mp hf₁ with ⟨e₁, rfl⟩
-    rcases mem_edges_expansionHypergraph_iff.mp hf₂ with ⟨e₂, rfl⟩
+    rcases mem_edges_graphExpansion_iff.mp hf₁ with ⟨e₁, rfl⟩
+    rcases mem_edges_graphExpansion_iff.mp hf₂ with ⟨e₂, rfl⟩
     have heq : e₁ = e₂ := Subtype.ext <| Sym2.ext fun a ↦ by
       simpa only [Set.mem_preimage, mem_coe, inl_mem_expansion_edge_iff] using
         Set.ext_iff.mp hpre a
@@ -582,13 +656,13 @@ theorem isLooseForest_expansionHypergraph [Fintype W] [DecidableEq W] {F : Simpl
         have hbb' : b' = b := Sum.inl.inj hb'; subst hbb'
         have hg' := hg; rw [toHypergraph_edgeSet] at hg'
         rcases hg' with ⟨f₀, hf₀, rfl⟩
-        rcases mem_edges_expansionHypergraph_iff.mp hf₀ with ⟨e₀, rfl⟩
-        have he₀_eq : e₀.1 = s(a, b') := sym2_eq_of_mem_mem_ne hab
+        rcases mem_edges_graphExpansion_iff.mp hf₀ with ⟨e₀, rfl⟩
+        have he₀_eq : e₀.val = s(a, b') := sym2_eq_of_mem_mem_ne hab
           ((inl_mem_expansion_edge_iff (r := r)).mp hx₀)
           ((inl_mem_expansion_edge_iff (r := r)).mp hy₀)
-        have hadj : F.Adj a b' := F.mem_edgeSet.mp (he₀_eq ▸ e₀.2)
+        have hadj : F.Adj a b' := F.mem_edgeSet.mp (he₀_eq ▸ e₀.property)
         let fExp : Finset (W ⊕ F.edgeSet × Fin (r - 2)) :=
-          e₀.1.toFinset.map Function.Embedding.inl ∪
+          e₀.val.toFinset.map Function.Embedding.inl ∪
             univ.map ⟨fun i : Fin (r - 2) ↦ Sum.inr (e₀, i),
               fun _ _ h ↦ (Prod.ext_iff.mp (Sum.inr.inj h)).2⟩
         have hg_pre : Sum.inl ⁻¹' (fExp : Set (W ⊕ F.edgeSet × Fin (r - 2))) =
@@ -614,22 +688,22 @@ theorem isLooseForest_expansionHypergraph [Fintype W] [DecidableEq W] {F : Simpl
       (((List.map_tail (f := Sum.inl) (l := p.support)).trans (congrArg List.tail hsupp)).symm ▸
         hw.2.1)
 
-/-- For every finite tree `F` and `2 ≤ r`, `expansionHypergraph F r hr` is a loose hypertree. -/
-theorem isLooseHypertree_expansionHypergraph [Fintype W] [DecidableEq W] {F : SimpleGraph W}
+/-- For every finite tree `F` and `2 ≤ r`, `graphExpansion F r hr` is a loose hypertree. -/
+theorem isLooseHypertree_graphExpansion [Fintype W] [DecidableEq W] {F : SimpleGraph W}
     [DecidableRel F.Adj] {hr : 2 ≤ r} (hF : F.IsTree) :
-    (expansionHypergraph F r hr).IsLooseHypertree := by
-  let H := expansionHypergraph F r hr
+    (graphExpansion F r hr).IsLooseHypertree := by
+  let H := graphExpansion F r hr
   rw [isLooseHypertree_iff_isLooseForest_and_isConnected (by omega : 1 ≤ r)]
-  refine ⟨isLooseForest_expansionHypergraph hF.isAcyclic, ?_⟩
+  refine ⟨isLooseForest_graphExpansion hF.isAcyclic, ?_⟩
   obtain ⟨w₀⟩ := hF.connected.nonempty
   have hmemV : ∀ x : W ⊕ F.edgeSet × Fin (r - 2), x ∈ H.toHypergraph.vertexSet := fun _ ↦ by simp
   have hadj_reach : ∀ {a b : W}, F.Adj a b →
       H.toHypergraph.VertReachable (Sum.inl a) (Sum.inl b) := fun {a b} hadj ↦ by
     let e : F.edgeSet := ⟨s(a, b), F.mem_edgeSet.mpr hadj⟩
-    have hf : (e.1.toFinset.map Function.Embedding.inl ∪
+    have hf : (e.val.toFinset.map Function.Embedding.inl ∪
         univ.map ⟨fun i : Fin (r - 2) ↦ Sum.inr (e, i),
           fun _ _ h ↦ (Prod.ext_iff.mp (Sum.inr.inj h)).2⟩) ∈ H.edges :=
-      mem_edges_expansionHypergraph_iff.mpr ⟨e, rfl⟩
+      mem_edges_graphExpansion_iff.mpr ⟨e, rfl⟩
     exact Hypergraph.VertReachable.of_mem_edgeSet (coe_mem_toHypergraph_edgeSet.mpr hf)
       ((inl_mem_expansion_edge_iff (r := r)).mpr (by simp [e]))
       ((inl_mem_expansion_edge_iff (r := r)).mpr (by simp [e]))
@@ -644,10 +718,10 @@ theorem isLooseHypertree_expansionHypergraph [Fintype W] [DecidableEq W] {F : Si
     · obtain ⟨p⟩ := hF.connected w₀ w; exact hwalk_reach p
     · refine Sym2.ind (fun a b hs ↦ ?_) s hs
       let e' : F.edgeSet := ⟨s(a, b), hs⟩
-      have hf : (e'.1.toFinset.map Function.Embedding.inl ∪
+      have hf : (e'.val.toFinset.map Function.Embedding.inl ∪
           univ.map ⟨fun j : Fin (r - 2) ↦ Sum.inr (e', j),
             fun _ _ h ↦ (Prod.ext_iff.mp (Sum.inr.inj h)).2⟩) ∈ H.edges :=
-        mem_edges_expansionHypergraph_iff.mpr ⟨e', rfl⟩
+        mem_edges_graphExpansion_iff.mpr ⟨e', rfl⟩
       obtain ⟨p⟩ := hF.connected w₀ a
       exact (hwalk_reach p).trans (Hypergraph.VertReachable.of_mem_edgeSet
         (coe_mem_toHypergraph_edgeSet.mpr hf)
@@ -682,7 +756,8 @@ theorem IsLooseHypertree.embeds_sigmaUnion_iff {ι : Type*} [Fintype ι] [Decida
       rcases hconn.2 hw₀ (by simp : w ∈ T.toHypergraph.vertexSet) with ⟨-, -, hrel⟩
       induction hrel with
       | refl => rfl
-      | tail _ hadj ih => rcases hadj with ⟨e, he, hx, hy⟩; exact (hconst_edge he hy hx).trans ih
+      | tail _ hadj ih =>
+          rcases hadj with ⟨-, e, he, hx, hy⟩; exact (hconst_edge he hy hx).trans ih
     have hex_g : ∀ w : W, ∃ v : V i₀, (⟨i₀, v⟩ : Σ i, V i) = f w := fun w ↦ by
       have hw_eq := hconst w
       cases hfw : f w with
@@ -725,26 +800,26 @@ theorem IsLooseHypertree.embeds_disjointCopies_iff [DecidableEq V] (hr : 1 ≤ r
   exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨⟨0, hq⟩, h⟩⟩
 
 /-- **Linear star expansion embedding criterion**: for `2 ≤ r`, `1 ≤ k`, and any linear
-`r`-uniform hypergraph `H` on `V`, `expansionHypergraph (SimpleGraph.starGraph (0 : Fin (k + 1)))`
+`r`-uniform hypergraph `H` on `V`, `graphExpansion (SimpleGraph.starGraph (0 : Fin (k + 1)))`
 embeds into `H` if and only if `∃ v : V, k ≤ H.degree v`. -/
-theorem embeds_expansionHypergraph_starGraph_iff [DecidableEq V] (hr : 2 ≤ r) {k : ℕ}
+theorem embeds_graphExpansion_starGraph_iff [DecidableEq V] (hr : 2 ≤ r) {k : ℕ}
     (hk : 1 ≤ k) {H : UniformHypergraph r V} (hH : H.IsLinear) :
-    (expansionHypergraph (SimpleGraph.starGraph (0 : Fin (k + 1))) r hr).Embeds H ↔
+    (graphExpansion (SimpleGraph.starGraph (0 : Fin (k + 1))) r hr).Embeds H ↔
       ∃ v : V, k ≤ H.degree v := by
   let S := SimpleGraph.starGraph (0 : Fin (k + 1))
-  let Sk := expansionHypergraph S r hr
+  let Sk := graphExpansion S r hr
   have hspoke_adj : ∀ j : Fin k, S.Adj 0 j.succ := fun j ↦
     SimpleGraph.starGraph_adj.mpr ⟨(Fin.succ_ne_zero j).symm, Or.inl rfl⟩
   let spokeEdge : Fin k → S.edgeSet := fun j ↦ ⟨s(0, j.succ), S.mem_edgeSet.mpr (hspoke_adj j)⟩
   have hspoke_inj : Function.Injective spokeEdge := fun j₁ j₂ hEq ↦ by
-    have hm : j₁.succ ∈ (spokeEdge j₂).1 := by rw [← hEq]; simp [spokeEdge]
+    have hm : j₁.succ ∈ (spokeEdge j₂).val := by rw [← hEq]; simp [spokeEdge]
     simpa [spokeEdge, Fin.succ_ne_zero] using hm
   let spokeExp : Fin k → Finset (Fin (k + 1) ⊕ S.edgeSet × Fin (r - 2)) := fun j ↦
-    (spokeEdge j).1.toFinset.map Function.Embedding.inl ∪
+    (spokeEdge j).val.toFinset.map Function.Embedding.inl ∪
       univ.map ⟨fun i : Fin (r - 2) ↦ Sum.inr (spokeEdge j, i),
         fun _ _ h ↦ (Prod.ext_iff.mp (Sum.inr.inj h)).2⟩
   have hspoke_mem : ∀ j : Fin k, spokeExp j ∈ Sk.edges := fun j ↦
-    mem_edges_expansionHypergraph_iff.mpr ⟨spokeEdge j, rfl⟩
+    mem_edges_graphExpansion_iff.mpr ⟨spokeEdge j, rfl⟩
   constructor
   · intro hemb
     rcases embeds_iff.mp hemb with ⟨f, hf⟩; rcases isEmbed_iff.mp hf with ⟨hfinj, hfhom⟩
@@ -769,9 +844,9 @@ theorem embeds_expansionHypergraph_starGraph_iff [DecidableEq V] (hr : 2 ≤ r) 
     rw [degree_def] at hv
     obtain ⟨M, hM_sub, hM_card⟩ := exists_subset_card_eq hv
     let eqM : Fin (m + 1) ≃ ↥M := (M.equivFinOfCardEq hM_card).symm
-    let E : Fin (m + 1) → Finset V := fun j ↦ (eqM j).1
+    let E : Fin (m + 1) → Finset V := fun j ↦ (eqM j).val
     have hE_inc : ∀ j : Fin (m + 1), E j ∈ H.edges ∧ v ∈ E j :=
-      fun j ↦ mem_incEdges_iff.mp (hM_sub (eqM j).2)
+      fun j ↦ mem_incEdges_iff.mp (hM_sub (eqM j).property)
     have hE_inj : Function.Injective E := fun _ _ hEq ↦ eqM.injective (Subtype.ext hEq)
     have hE_disj : Pairwise (fun j₁ j₂ : Fin (m + 1) ↦
         Disjoint ((E j₁).erase v) ((E j₂).erase v)) := fun j₁ j₂ hj ↦ by
@@ -792,16 +867,17 @@ theorem embeds_expansionHypergraph_starGraph_iff [DecidableEq V] (hr : 2 ≤ r) 
       · exact ⟨a.pred hab, Subtype.ext (by simp [spokeEdge, Sym2.eq_swap])⟩
     let spokeEquiv : Fin (m + 1) ≃ S.edgeSet :=
       Equiv.ofBijective spokeEdge ⟨hspoke_inj, hspoke_surj⟩
-    let fInl : Fin (m + 1 + 1) → V := fun x ↦ if hx : x = 0 then v else (ψ (x.pred hx) none).1
+    let fInl : Fin (m + 1 + 1) → V := fun x ↦ if hx : x = 0 then v else (ψ (x.pred hx) none).val
     let f : Fin (m + 1 + 1) ⊕ S.edgeSet × Fin (r - 2) → V :=
-      Sum.elim fInl (fun p ↦ (ψ (spokeEquiv.symm p.1) (some p.2)).1)
+      Sum.elim fInl (fun p ↦ (ψ (spokeEquiv.symm p.1) (some p.2)).val)
     have hf_not_v : ∀ (j : Fin (m + 1)) (opt : Option (Fin (r - 2))),
-        (ψ j opt).1 ≠ v := fun j opt ↦ (mem_erase.mp (ψ j opt).2).1
+        (ψ j opt).val ≠ v := fun j opt ↦ (mem_erase.mp (ψ j opt).property).1
     have hf_psi_inj : ∀ {j₁ j₂ : Fin (m + 1)} {o₁ o₂ : Option (Fin (r - 2))},
-        (ψ j₁ o₁).1 = (ψ j₂ o₂).1 → j₁ = j₂ ∧ o₁ = o₂ := fun {j₁ j₂ o₁ o₂} hEq ↦ by
+        (ψ j₁ o₁).val = (ψ j₂ o₂).val → j₁ = j₂ ∧ o₁ = o₂ := fun {j₁ j₂ o₁ o₂} hEq ↦ by
       by_cases hj : j₁ = j₂
       · subst hj; exact ⟨rfl, (ψ j₁).injective (Subtype.ext hEq)⟩
-      · exact False.elim (Finset.disjoint_left.mp (hE_disj hj) (ψ j₁ o₁).2 (hEq ▸ (ψ j₂ o₂).2))
+      · exact False.elim (Finset.disjoint_left.mp (hE_disj hj) (ψ j₁ o₁).property (hEq ▸
+          (ψ j₂ o₂).property))
     have hfinj : Function.Injective f := by
       rintro (x₁ | ⟨e₁, i₁⟩) (x₂ | ⟨e₂, i₂⟩) hEq
       · dsimp [f, fInl] at hEq
@@ -821,10 +897,10 @@ theorem embeds_expansionHypergraph_starGraph_iff [DecidableEq V] (hr : 2 ≤ r) 
       · dsimp [f] at hEq; obtain ⟨hj, ho⟩ := hf_psi_inj hEq
         exact congrArg Sum.inr (Prod.ext (spokeEquiv.symm.injective hj) (Option.some.inj ho))
     refine embeds_iff.mpr ⟨f, isEmbed_iff.mpr ⟨hfinj, isHom_iff.mpr fun g hg ↦ ?_⟩⟩
-    rcases mem_edges_expansionHypergraph_iff.mp hg with ⟨e, rfl⟩
+    rcases mem_edges_graphExpansion_iff.mp hg with ⟨e, rfl⟩
     let j := spokeEquiv.symm e
     have he_spoke : e = spokeEdge j := (spokeEquiv.apply_symm_apply e).symm
-    suffices hEq_img : ((e.1.toFinset.map Function.Embedding.inl ∪
+    suffices hEq_img : ((e.val.toFinset.map Function.Embedding.inl ∪
         univ.map ⟨fun i : Fin (r - 2) ↦ Sum.inr (e, i),
           fun _ _ h ↦ (Prod.ext_iff.mp (Sum.inr.inj h)).2⟩).image f) = E j by
       rw [hEq_img]; exact (hE_inc j).1
@@ -832,15 +908,15 @@ theorem embeds_expansionHypergraph_starGraph_iff [DecidableEq V] (hr : 2 ≤ r) 
     · rintro ⟨z, hz, rfl⟩
       cases z with
       | inl w =>
-          have hw : w ∈ (spokeEdge j).1 := he_spoke ▸ (inl_mem_expansion_edge_iff (r := r)).mp hz
+          have hw : w ∈ (spokeEdge j).val := he_spoke ▸ (inl_mem_expansion_edge_iff (r := r)).mp hz
           simp only [spokeEdge, Sym2.mem_iff] at hw
           rcases hw with rfl | rfl
           · simpa [f, fInl] using (hE_inc j).2
-          · simpa [f, fInl, Fin.succ_ne_zero] using mem_of_mem_erase (ψ j none).2
+          · simpa [f, fInl, Fin.succ_ne_zero] using mem_of_mem_erase (ψ j none).property
       | inr p =>
           have hp : p.1 = e := (inr_mem_expansion_edge_iff (r := r)).mp hz
           rcases p with ⟨e', i⟩; dsimp at hp; subst hp
-          exact mem_of_mem_erase (ψ j (some i)).2
+          exact mem_of_mem_erase (ψ j (some i)).property
     · intro huE
       by_cases huv : u = v
       · subst huv
@@ -922,17 +998,17 @@ private lemma card_pathGraph_three_edgeSet :
     fin_cases a <;> fin_cases b <;> simp_all [SimpleGraph.pathGraph_adj, Sym2.eq_swap]
 
 private lemma not_embeds_expansion_pathGraph_three_fin4 (H : UniformHypergraph 3 (Fin 4)) :
-    ¬ (expansionHypergraph (SimpleGraph.pathGraph 3) 3 (by decide)).Embeds H := by
+    ¬ (graphExpansion (SimpleGraph.pathGraph 3) 3 (by decide)).Embeds H := by
   intro hemb; rcases embeds_iff.mp hemb with ⟨f, hf⟩
   have hle := Fintype.card_le_of_injective f (isEmbed_iff.mp hf).1
   rw [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin,
     Fintype.card_fin, card_pathGraph_three_edgeSet] at hle; omega
 
 /-- On `Fin 4`, the `3`-uniform loose `2`-path
-`expansionHypergraph (SimpleGraph.pathGraph 3) 3 (by decide)` has linear Turán number `1`. -/
+`graphExpansion (SimpleGraph.pathGraph 3) 3 (by decide)` has linear Turán number `1`. -/
 theorem linearExtremalNumber_expansion_pathGraph_three_four :
     linearExtremalNumber
-      (expansionHypergraph (SimpleGraph.pathGraph 3) 3 (by decide)) 4 = 1 := by
+      (graphExpansion (SimpleGraph.pathGraph 3) 3 (by decide)) 4 = 1 := by
   apply le_antisymm
   · rcases exists_isLinear_not_embeds_card_edges_eq_linearExtremalNumber
         (not_embeds_expansion_pathGraph_three_fin4 (empty 3 (Fin 4))) with ⟨H, hlin, _, hEq⟩
@@ -946,11 +1022,11 @@ theorem linearExtremalNumber_expansion_pathGraph_three_four :
         not_embeds_expansion_pathGraph_three_fin4 _, (card_edges_singleTripleFin _).ge⟩
 
 /-- On `Fin 4`, the `3`-uniform loose `2`-path
-`expansionHypergraph (SimpleGraph.pathGraph 3) 3 (by decide)` has unrestricted Turán number `4`,
+`graphExpansion (SimpleGraph.pathGraph 3) 3 (by decide)` has unrestricted Turán number `4`,
 strictly separating `linearExtremalNumber` (`= 1`) from `singleTuranNumber` (`= 4`). -/
 theorem singleTuranNumber_expansion_pathGraph_three_four :
     singleTuranNumber
-      (expansionHypergraph (SimpleGraph.pathGraph 3) 3 (by decide)) 4 = 4 := by
+      (graphExpansion (SimpleGraph.pathGraph 3) 3 (by decide)) 4 = 4 := by
   apply le_antisymm
   · exact (singleTuranNumber_le_choose _ 4).trans_eq (by decide)
   · have h := card_edges_le_singleTuranNumber
@@ -958,14 +1034,14 @@ theorem singleTuranNumber_expansion_pathGraph_three_four :
     rwa [card_edges_complete, Fintype.card_fin] at h
 
 /-- On `Fin 5` (the exact vertex count of `S_2^{(3)}`), the `3`-uniform `2`-edge loose star
-`expansionHypergraph (SimpleGraph.starGraph (0 : Fin 3)) 3 (by decide)` has linear Turán number
+`graphExpansion (SimpleGraph.starGraph (0 : Fin 3)) 3 (by decide)` has linear Turán number
 `1`. -/
 theorem linearExtremalNumber_expansion_starGraph_two_five :
     linearExtremalNumber
-      (expansionHypergraph (SimpleGraph.starGraph (0 : Fin 3)) 3 (by decide)) 5 = 1 := by
-  let S2 := expansionHypergraph (SimpleGraph.starGraph (0 : Fin 3)) 3 (by decide)
+      (graphExpansion (SimpleGraph.starGraph (0 : Fin 3)) 3 (by decide)) 5 = 1 := by
+  let S2 := graphExpansion (SimpleGraph.starGraph (0 : Fin 3)) 3 (by decide)
   have hnot_single : ¬ S2.Embeds (singleTripleFin 5 (by decide)) := by
-    rw [embeds_expansionHypergraph_starGraph_iff (by decide) (by decide)
+    rw [embeds_graphExpansion_starGraph_iff (by decide) (by decide)
       (isLinear_singleTripleFin (by decide))]
     push Not; intro v
     have hle :
@@ -974,11 +1050,11 @@ theorem linearExtremalNumber_expansion_starGraph_two_five :
     rw [card_edges_singleTripleFin] at hle; omega
   apply le_antisymm
   · have hnot_empty : ¬ S2.Embeds (empty 3 (Fin 5)) := by
-      rw [embeds_expansionHypergraph_starGraph_iff (by decide) (by decide) isLinear_empty]; simp
+      rw [embeds_graphExpansion_starGraph_iff (by decide) (by decide) isLinear_empty]; simp
     rcases exists_isLinear_not_embeds_card_edges_eq_linearExtremalNumber hnot_empty with
       ⟨H, hlin, hfree, hEq⟩
     change #H.edges = linearExtremalNumber S2 5 at hEq; rw [← hEq]
-    rw [embeds_expansionHypergraph_starGraph_iff (by decide) (by decide) hlin] at hfree
+    rw [embeds_graphExpansion_starGraph_iff (by decide) (by decide) hlin] at hfree
     push Not at hfree
     have hsum := H.sum_degree_eq_mul_card_edges
     have hdeg_le : ∑ v : Fin 5, H.degree v ≤ 5 :=
@@ -991,11 +1067,11 @@ theorem linearExtremalNumber_expansion_starGraph_two_five :
 /-- On `Fin 5`, `S_2^{(3)}` embeds into the `2`-edge linear hypergraph `{{0, 1, 2}, {0, 3, 4}}`. -/
 theorem embeds_expansion_starGraph_two_twoDisjointEdgesFin5 :
     ∃ H : UniformHypergraph 3 (Fin 5), H.IsLinear ∧ #H.edges = 2 ∧
-      (expansionHypergraph (SimpleGraph.starGraph (0 : Fin 3)) 3 (by decide)).Embeds H := by
+      (graphExpansion (SimpleGraph.starGraph (0 : Fin 3)) 3 (by decide)).Embeds H := by
   let H : UniformHypergraph 3 (Fin 5) := { edges := {{0, 1, 2}, {0, 3, 4}}, edge_card := by decide }
   have hlin : H.IsLinear := by rw [isLinear_iff_card_inter_le_one]; decide
   refine ⟨H, hlin, by decide, ?_⟩
-  rw [embeds_expansionHypergraph_starGraph_iff (by decide) (by decide) hlin]
+  rw [embeds_graphExpansion_starGraph_iff (by decide) (by decide) hlin]
   exact ⟨0, by rw [degree_def, incEdges_def]; decide⟩
 
 private lemma card_starGraph_three_edgeSet :
@@ -1014,8 +1090,8 @@ private lemma card_starGraph_three_edgeSet :
 `linearExtremalNumber S_2^{(3)} 5 = 1`. -/
 theorem four_le_singleTuranNumber_expansion_starGraph_two_five :
     4 ≤ singleTuranNumber
-      (expansionHypergraph (SimpleGraph.starGraph (0 : Fin 3)) 3 (by decide)) 5 := by
-  let S2 := expansionHypergraph (SimpleGraph.starGraph (0 : Fin 3)) 3 (by decide)
+      (graphExpansion (SimpleGraph.starGraph (0 : Fin 3)) 3 (by decide)) 5 := by
+  let S2 := graphExpansion (SimpleGraph.starGraph (0 : Fin 3)) 3 (by decide)
   let H₄ : UniformHypergraph 3 (Fin 5) := (complete 3 (Fin 5)).induce {0, 1, 2, 3}
   have hnot : ¬ S2.Embeds H₄ := by
     intro hemb; rcases embeds_iff.mp hemb with ⟨f, hf⟩
@@ -1029,15 +1105,15 @@ theorem four_le_singleTuranNumber_expansion_starGraph_two_five :
             · subst hw0
               let e₀ : (SimpleGraph.starGraph (0 : Fin 3)).edgeSet :=
                 ⟨s(0, 1), (SimpleGraph.starGraph (0 : Fin 3)).mem_edgeSet.mpr (by decide)⟩
-              exact ⟨_, mem_edges_expansionHypergraph_iff.mpr ⟨e₀, rfl⟩,
+              exact ⟨_, mem_edges_graphExpansion_iff.mpr ⟨e₀, rfl⟩,
                 (inl_mem_expansion_edge_iff (r := 3)).mpr (by simp [e₀])⟩
             · let ew : (SimpleGraph.starGraph (0 : Fin 3)).edgeSet :=
                 ⟨s(0, w), (SimpleGraph.starGraph (0 : Fin 3)).mem_edgeSet.mpr
                   (SimpleGraph.starGraph_adj.mpr ⟨Ne.symm hw0, Or.inl rfl⟩)⟩
-              exact ⟨_, mem_edges_expansionHypergraph_iff.mpr ⟨ew, rfl⟩,
+              exact ⟨_, mem_edges_graphExpansion_iff.mpr ⟨ew, rfl⟩,
                 (inl_mem_expansion_edge_iff (r := 3)).mpr (by simp [ew])⟩
         | inr p =>
-            exact ⟨_, mem_edges_expansionHypergraph_iff.mpr ⟨p.1, rfl⟩,
+            exact ⟨_, mem_edges_graphExpansion_iff.mpr ⟨p.1, rfl⟩,
               (inr_mem_expansion_edge_iff (r := 3)).mpr rfl⟩
       rcases hz_edge with ⟨g, hg, hzg⟩
       exact (mem_induce_edges_iff.mp ((isHom_iff.mp hfhom) g hg)).2 (mem_image_of_mem f hzg)
@@ -1060,13 +1136,13 @@ end Witnesses
 section LinearPathFourConjecture
 
 /-- **Linear Four-Path Turán Conjecture at `(r, n)`**: for `3 ≤ r`, the `r`-uniform expansion
-`P_4^{(r)} = expansionHypergraph (SimpleGraph.pathGraph 5) r _` of the `4`-edge path satisfies
+`P_4^{(r)} = graphExpansion (SimpleGraph.pathGraph 5) r _` of the `4`-edge path satisfies
 `r * linearExtremalNumber P_4^{(r)} n ≤ (r + 1) * n`, and a linear `r`-uniform hypergraph `H` on
 `Fin n` is `P_4^{(r)}`-free with `r * #H.edges = (r + 1) * n` if and only if `H` is isomorphic to a
 vertex-disjoint union of affine-order Steiner `2`-designs `S(2, r, r ^ 2)`. -/
 def LinearPathFourConjectureAt (r n : ℕ) : Prop :=
   ∀ hr : 3 ≤ r,
-    let P4 := expansionHypergraph (SimpleGraph.pathGraph 5) r (by omega)
+    let P4 := graphExpansion (SimpleGraph.pathGraph 5) r (by omega)
     r * linearExtremalNumber P4 n ≤ (r + 1) * n ∧
       ∀ H : UniformHypergraph r (Fin n),
         (H.IsLinear ∧ ¬ P4.Embeds H ∧ r * #H.edges = (r + 1) * n) ↔
@@ -1078,7 +1154,7 @@ def LinearPathFourConjectureAt (r n : ℕ) : Prop :=
 lemma linearPathFourConjectureAt_def (r n : ℕ) :
     LinearPathFourConjectureAt r n =
       ∀ hr : 3 ≤ r,
-        let P4 := expansionHypergraph (SimpleGraph.pathGraph 5) r (by omega)
+        let P4 := graphExpansion (SimpleGraph.pathGraph 5) r (by omega)
         r * linearExtremalNumber P4 n ≤ (r + 1) * n ∧
           ∀ H : UniformHypergraph r (Fin n),
             (H.IsLinear ∧ ¬ P4.Embeds H ∧ r * #H.edges = (r + 1) * n) ↔
@@ -1091,7 +1167,7 @@ lemma linearPathFourConjectureAt_def (r n : ℕ) :
 theorem linearPathFourConjectureAt_iff {r n : ℕ} :
     LinearPathFourConjectureAt r n ↔
       ∀ hr : 3 ≤ r,
-        let P4 := expansionHypergraph (SimpleGraph.pathGraph 5) r (by omega)
+        let P4 := graphExpansion (SimpleGraph.pathGraph 5) r (by omega)
         r * linearExtremalNumber P4 n ≤ (r + 1) * n ∧
           ∀ H : UniformHypergraph r (Fin n),
             (H.IsLinear ∧ ¬ P4.Embeds H ∧ r * #H.edges = (r + 1) * n) ↔

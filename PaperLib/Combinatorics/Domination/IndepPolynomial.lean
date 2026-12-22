@@ -89,6 +89,11 @@ boundary sharpness, and closed-form evaluations on canonical graph families.
   `SimpleGraph.indepDominationPolynomial_completeBipartiteGraph`,
   `SimpleGraph.indepDominationPolynomial_pathGraph_three`,
   `SimpleGraph.indepDominationPolynomial_pathGraph_four`.
+
+## References
+
+* Bilal Ahmad Rather, *A note on the Independent domination polynomial of zero divisor graph of
+  rings*, arXiv:2401.02559 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -409,13 +414,13 @@ variable {V W : Type*}
 def Iso.indepDominatingSetsOfCardEquiv [Fintype V] [Fintype W] {G : SimpleGraph V}
     {H : SimpleGraph W} (e : G ≃g H) (k : ℕ) :
     G.indepDominatingSetsOfCard k ≃ H.indepDominatingSetsOfCard k where
-  toFun S := ⟨S.1.map e.toEquiv.toEmbedding, by
-    have hS := (G.mem_indepDominatingSetsOfCard k S.1).mp S.2
-    simpa [Finset.coe_map, hS.2] using (e.isIndepDominatingSet_image_iff (S.1 : Set V)).mpr hS.1⟩
-  invFun T := ⟨T.1.map e.symm.toEquiv.toEmbedding, by
-    have hT := (H.mem_indepDominatingSetsOfCard k T.1).mp T.2
+  toFun S := ⟨S.val.map e.toEquiv.toEmbedding, by
+    have hS := (G.mem_indepDominatingSetsOfCard k S.val).mp S.property
+    simpa [Finset.coe_map, hS.2] using (e.isIndepDominatingSet_image_iff (S.val : Set V)).mpr hS.1⟩
+  invFun T := ⟨T.val.map e.symm.toEquiv.toEmbedding, by
+    have hT := (H.mem_indepDominatingSetsOfCard k T.val).mp T.property
     simpa [Finset.coe_map, hT.2] using
-      (e.symm.isIndepDominatingSet_image_iff (T.1 : Set W)).mpr hT.1⟩
+      (e.symm.isIndepDominatingSet_image_iff (T.val : Set W)).mpr hT.1⟩
   left_inv S := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext x; simp
   right_inv T := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext y; simp
 
@@ -498,16 +503,16 @@ noncomputable def indepDominatingFinsetsSigmaEquiv {ι : Type*} [Fintype ι] {U 
     [∀ i, Fintype (U i)] (G : ∀ i, SimpleGraph (U i)) :
     (sigmaGraph G).indepDominatingFinsets ≃ ∀ i : ι, (G i).indepDominatingFinsets where
   toFun S i :=
-    ⟨S.1.preimage (Sigma.mk i) sigma_mk_injective.injOn,
+    ⟨S.val.preimage (Sigma.mk i) sigma_mk_injective.injOn,
       ((G i).mem_indepDominatingFinsets _).mpr <| by
-        have hdom := ((isIndepDominatingSet_sigmaGraph_iff G (S.1 : Set (Σ i, U i))).mp
-          (((sigmaGraph G).mem_indepDominatingFinsets _).mp S.2)) i
+        have hdom := ((isIndepDominatingSet_sigmaGraph_iff G (S.val : Set (Σ i, U i))).mp
+          (((sigmaGraph G).mem_indepDominatingFinsets _).mp S.property)) i
         rwa [preimage_sigmaMk_coe_finset] at hdom⟩
   invFun f :=
-    ⟨Finset.univ.sigma fun i ↦ (f i).1, ((sigmaGraph G).mem_indepDominatingFinsets _).mpr <|
+    ⟨Finset.univ.sigma fun i ↦ (f i).val, ((sigmaGraph G).mem_indepDominatingFinsets _).mpr <|
       (isIndepDominatingSet_sigmaGraph_iff G _).mpr fun i ↦ by
         rw [preimage_sigmaMk_coe_sigma]
-        exact ((G i).mem_indepDominatingFinsets _).mp (f i).2⟩
+        exact ((G i).mem_indepDominatingFinsets _).mp (f i).property⟩
   left_inv S := Subtype.ext <| Finset.coe_injective <| by
     rw [Finset.coe_sigma]; ext ⟨i, u⟩; simp
   right_inv f := funext fun i ↦ Subtype.ext <| Finset.ext fun u ↦ by simp

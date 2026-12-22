@@ -4,7 +4,7 @@ public import Mathlib.Combinatorics.Quiver.Path.Weight
 public import TauCeti.RepresentationTheory.Quiver.Acyclic.Basic
 public import TauCeti.RepresentationTheory.Quiver.Reflection.Basic
 
-import TauCeti.Combinatorics.Quiver.PathWeight
+import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # Weighted Step Potentials, Decreasing Invariants, and Tight Trajectories
@@ -66,6 +66,11 @@ steps and tight paths, and exact path-length gradings on universe-polymorphic qu
   `PaperLib.Quiver.exists_nontrivial_isTightPath_and_not_isTightPath`,
   `PaperLib.Quiver.exists_nontrivial_isStepDecreasing_not_isExactGrading`,
   `PaperLib.Quiver.exists_nontrivial_isExactGrading`: nontrivial finite separation witnesses.
+
+## References
+
+* Hao Wu, *A Stochastic Gradient Descent Theorem and the Back-Propagation Algorithm*,
+  arXiv:2104.00539 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -494,7 +499,7 @@ private instance instNontrivialShortcutQuiver : Nontrivial ShortcutQuiver :=
 private instance instFiniteShortcutQuiver : Finite ShortcutQuiver :=
   Finite.of_injective ShortcutQuiver.val fun a b h ↦ by cases a; cases b; cases h; rfl
 
-private def sqPhi (x : ShortcutQuiver) : ℕ := x.val.1
+private def sqPhi (x : ShortcutQuiver) : ℕ := x.val.val
 
 private lemma isStepDecreasing_sqPhi : IsStepDecreasing sqPhi :=
   fun a b (e : a ⟶ b) ↦ e.down
@@ -512,7 +517,7 @@ private structure ChainQuiver where
   val : Fin 3
 
 private instance instQuiverChainQuiver : Quiver.{0} ChainQuiver where
-  Hom a b := PLift (b.val.1 + 1 = a.val.1)
+  Hom a b := PLift (b.val.val + 1 = a.val.val)
 
 private instance instNontrivialChainQuiver : Nontrivial ChainQuiver :=
   ⟨⟨⟨0⟩, ⟨1⟩, fun h ↦ by cases h⟩⟩
@@ -520,7 +525,7 @@ private instance instNontrivialChainQuiver : Nontrivial ChainQuiver :=
 private instance instFiniteChainQuiver : Finite ChainQuiver :=
   Finite.of_injective ChainQuiver.val fun a b h ↦ by cases a; cases b; cases h; rfl
 
-private def cqPhi (x : ChainQuiver) : ℕ := x.val.1
+private def cqPhi (x : ChainQuiver) : ℕ := x.val.val
 
 private lemma isExactGrading_cqPhi : IsExactGrading cqPhi :=
   fun a b (e : a ⟶ b) ↦ e.down
@@ -560,8 +565,8 @@ theorem exists_nontrivial_isPotentialFor_and_not_isPotentialFor :
   refine ⟨ShortcutQuiver, inferInstance, w, fun x ↦ 2 * sqPhi x, sqPhi,
     inferInstance, inferInstance, ⟨⟨2⟩, ⟨1⟩, e21, by decide⟩, ?_, ?_⟩
   · intro a b e
-    have he : b.val.1 + 1 ≤ a.val.1 := e.down
-    change 2 * b.val.1 + 2 ≤ 2 * a.val.1
+    have he : b.val.val + 1 ≤ a.val.val := e.down
+    change 2 * b.val.val + 2 ≤ 2 * a.val.val
     omega
   · intro hΦ
     have he := hΦ e21

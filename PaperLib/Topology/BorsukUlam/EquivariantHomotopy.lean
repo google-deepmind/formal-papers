@@ -34,6 +34,11 @@ witnesses.
   `RestrictionHitsConstant.of_equivariantMap_left`,
   `RestrictionHitsConstant.of_equivariantMap_right`, `not_restrictionHitsConstant_bot_self`, and
   `not_restrictionHitsConstant_zmod2_self`.
+
+## References
+
+* Oleg R. Musin, *Finding solutions with the Borsuk-Ulam theorem*, arXiv:2610.39092 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -922,12 +927,12 @@ theorem mono {G X Y : Type*} [Group G] {K H : Subgroup G} (hKH : K ≤ H)
     (h : RestrictionHitsConstant G H X Y) : RestrictionHitsConstant G K X Y := by
   rw [restrictionHitsConstant_iff_exists_equivariantMap] at h ⊢
   rcases h with ⟨f, y₀, hy₀, ⟨F⟩⟩
-  refine ⟨f, y₀, fun k ↦ hy₀ ⟨k.1, hKH k.2⟩, ⟨?_⟩⟩
+  refine ⟨f, y₀, fun k ↦ hy₀ ⟨k.val, hKH k.property⟩, ⟨?_⟩⟩
   exact
     { toContinuousMap := F.toContinuousMap
       map_zero_left := F.map_zero_left
       map_one_left := F.map_one_left
-      prop' := fun t k x ↦ F.prop' t ⟨k.1, hKH k.2⟩ x }
+      prop' := fun t k x ↦ F.prop' t ⟨k.val, hKH k.property⟩ x }
 
 /-- Every `G`-equivariant constant-hit over `H` restricts to a constant-hit over `⊥`. -/
 theorem mono_bot {G X Y : Type*} [Group G] {H : Subgroup G}

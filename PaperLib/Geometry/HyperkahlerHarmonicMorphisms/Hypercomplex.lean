@@ -378,17 +378,17 @@ theorem twistorEndo_anticomm (H : LinearHypercomplexStructure V)
 complex structure `J_a` on `V`. -/
 @[expose] def twistorAlmostComplex (H : LinearHypercomplexStructure V)
     (a : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) : AlmostComplexStructure V where
-  toLinearMap := H.twistorEndo a.1
-  square_neg := by have ha : ‖a.1‖ = 1 := by simp
+  toLinearMap := H.twistorEndo a.val
+  square_neg := by have ha : ‖a.val‖ = 1 := by simp
                    rw [H.twistorEndo_sq, ha, one_pow, one_smul]
 
 @[simp] theorem twistorAlmostComplex_toLinearMap (H : LinearHypercomplexStructure V)
     (a : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
-    (H.twistorAlmostComplex a).toLinearMap = H.twistorEndo a.1 := rfl
+    (H.twistorAlmostComplex a).toLinearMap = H.twistorEndo a.val := rfl
 
 @[simp, grind =] theorem twistorAlmostComplex_apply (H : LinearHypercomplexStructure V)
     (a : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (v : V) :
-    H.twistorAlmostComplex a v = H.twistorEndo a.1 v := rfl
+    H.twistorAlmostComplex a v = H.twistorEndo a.val v := rfl
 
 /-- On a nontrivial real vector space `V`, the twistor endomorphism `J_a` squares to `-id` if and
 only if `‖a‖ = 1`. -/
@@ -408,27 +408,27 @@ theorem twistorEndo_comp_self_eq_neg_id_iff [Nontrivial V] (H : LinearHypercompl
 /-- Any pair of orthogonal unit vectors `a, b ∈ Metric.sphere 0 1` in `EuclideanSpace ℝ (Fin 3)`
 rotates `H` into a new linear hypercomplex structure `(J_a, J_b, J_{a × b})`. -/
 @[expose] noncomputable def rotate (H : LinearHypercomplexStructure V)
-    (a b : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (hab : ⟪a.1, b.1⟫ = 0) :
+    (a b : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (hab : ⟪a.val, b.val⟫ = 0) :
     LinearHypercomplexStructure V where
   structI := H.twistorAlmostComplex a
   structJ := H.twistorAlmostComplex b
-  structK := H.twistorAlmostComplex ⟨euclidCross a.1 b.1, by
+  structK := H.twistorAlmostComplex ⟨euclidCross a.val b.val, by
     rw [mem_sphere_zero_iff_norm]; exact norm_euclidCross_of_norm_eq_one (by simp) (by simp) hab⟩
   comp_structI_structJ := by
     simp only [twistorAlmostComplex_toLinearMap, twistorEndo_comp_twistorEndo, hab, neg_zero,
       zero_smul, zero_add]
 
 @[simp] theorem rotate_structI (H : LinearHypercomplexStructure V)
-    (a b : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (hab : ⟪a.1, b.1⟫ = 0) :
+    (a b : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (hab : ⟪a.val, b.val⟫ = 0) :
     (H.rotate a b hab).structI = H.twistorAlmostComplex a := rfl
 
 @[simp] theorem rotate_structJ (H : LinearHypercomplexStructure V)
-    (a b : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (hab : ⟪a.1, b.1⟫ = 0) :
+    (a b : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (hab : ⟪a.val, b.val⟫ = 0) :
     (H.rotate a b hab).structJ = H.twistorAlmostComplex b := rfl
 
 @[simp] theorem rotate_structK_toLinearMap (H : LinearHypercomplexStructure V)
-    (a b : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (hab : ⟪a.1, b.1⟫ = 0) :
-    (H.rotate a b hab).structK.toLinearMap = H.twistorEndo (euclidCross a.1 b.1) := rfl
+    (a b : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (hab : ⟪a.val, b.val⟫ = 0) :
+    (H.rotate a b hab).structK.toLinearMap = H.twistorEndo (euclidCross a.val b.val) := rfl
 
 /-! ### Quaternionic commutation and trace vanishing -/
 /-- Any linear endomorphism `A : V →ₗ[ℝ] V` commuting with `I` and `J` automatically commutes with
@@ -748,14 +748,14 @@ theorem norm_twistorEndo (a : EuclideanSpace ℝ (Fin 3)) (u : V) :
 structure: `⟪J_a u, J_a v⟫ = ⟪u, v⟫`. -/
 theorem inner_twistorAlmostComplex (a : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
     (u v : V) : ⟪H.twistorAlmostComplex a u, H.twistorAlmostComplex a v⟫ = ⟪u, v⟫ := by
-  have ha : ‖a.1‖ = 1 := by simp
+  have ha : ‖a.val‖ = 1 := by simp
   rw [twistorAlmostComplex_apply, twistorAlmostComplex_apply, hH.inner_twistorEndo_twistorEndo,
     euclidCross_self, H.twistorEndo_zero, LinearMap.zero_apply, inner_zero_right, add_zero,
     real_inner_self_eq_norm_sq, ha, one_pow, one_mul]
 
 /-- Rotating a hyperhermitian structure by an orthogonal pair `a, b ∈ Metric.sphere 0 1` preserves
 hyperhermiticity. -/
-theorem rotate {a b : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1} (hab : ⟪a.1, b.1⟫ = 0) :
+theorem rotate {a b : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1} (hab : ⟪a.val, b.val⟫ = 0) :
     (H.rotate a b hab).IsHyperhermitian :=
   isHyperhermitian_of_structI_structJ (hH.inner_twistorAlmostComplex a)
     (hH.inner_twistorAlmostComplex b)
@@ -787,22 +787,22 @@ theorem orthonormal_quaternionicFrame {u : V} (hu : ‖u‖ = 1) :
 symplectic bilinear form on `V`. -/
 @[expose] noncomputable def twistorSymplecticForm
     (a : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) : SymplecticForm V where
-  toBilinForm := H.fundamentalForm a.1
-  isAlt := hH.fundamentalForm_isAlt a.1
+  toBilinForm := H.fundamentalForm a.val
+  isAlt := hH.fundamentalForm_isAlt a.val
   nondegenerate := (LinearMap.IsRefl.nondegenerate_iff_separatingLeft
-    (hH.fundamentalForm_isAlt a.1).isRefl).mpr fun u hu ↦ by
-    have ha : ‖a.1‖ = 1 := by simp
-    have hself : ‖H.twistorEndo a.1 u‖ ^ 2 = 0 := by
-      rw [← real_inner_self_eq_norm_sq]; exact hu (H.twistorEndo a.1 u)
+    (hH.fundamentalForm_isAlt a.val).isRefl).mpr fun u hu ↦ by
+    have ha : ‖a.val‖ = 1 := by simp
+    have hself : ‖H.twistorEndo a.val u‖ ^ 2 = 0 := by
+      rw [← real_inner_self_eq_norm_sq]; exact hu (H.twistorEndo a.val u)
     rwa [hH.norm_twistorEndo, ha, one_mul, sq_eq_zero_iff, norm_eq_zero] at hself
 
 @[simp] theorem twistorSymplecticForm_toBilinForm
     (a : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
-    (hH.twistorSymplecticForm a).toBilinForm = H.fundamentalForm a.1 := rfl
+    (hH.twistorSymplecticForm a).toBilinForm = H.fundamentalForm a.val := rfl
 
 @[simp, grind =] theorem twistorSymplecticForm_apply
     (a : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (u v : V) :
-    hH.twistorSymplecticForm a u v = ⟪H.twistorEndo a.1 u, v⟫ := rfl
+    hH.twistorSymplecticForm a u v = ⟪H.twistorEndo a.val u, v⟫ := rfl
 
 /-- Evaluating `ω_a(u, J_a v)` for `a ∈ Metric.sphere 0 1` recovers the inner product `⟪u, v⟫`. -/
 theorem twistorSymplecticForm_associatedBilinForm_apply

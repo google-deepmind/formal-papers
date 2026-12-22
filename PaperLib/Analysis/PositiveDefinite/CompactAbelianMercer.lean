@@ -51,6 +51,11 @@ Mercer series `k x y = ∑' i, λ_i * e_i x * e_i y`.
 * `MeasureTheory.addCircleCosKernel`, `MeasureTheory.posSemidef_addCircleCosKernel`,
   `MeasureTheory.addCircleCosKernel_mercer_witness`,
   `MeasureTheory.not_posSemidef_neg_addCircleCosKernel`: witnesses on `AddCircle 1`.
+
+## References
+
+* Ingo Steinwart, *When does a Gaussian process have its paths in a reproducing kernel Hilbert
+  space?*, arXiv:2407.11898 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,7 +75,7 @@ section RealCharIndex
 characters `χ ≠ χ⁻¹`. -/
 @[expose] def nonSelfConjSetoid (G : Type*) [AddCommGroup G] [TopologicalSpace G] :
     Setoid {χ : PontryaginDual (Multiplicative G) // χ ≠ χ⁻¹} where
-  r a b := a.1 = b.1 ∨ a.1 = b.1⁻¹
+  r a b := a.val = b.val ∨ a.val = b.val⁻¹
   iseqv :=
     { refl _ := Or.inl rfl
       symm := by rintro a b (h | h); exacts [Or.inl h.symm, Or.inr (by rw [h, inv_inv])]
@@ -89,13 +94,14 @@ variable {G : Type*} [AddCommGroup G] [TopologicalSpace G]
 
 /-- The canonical Pontryagin character representative chosen from a conjugate pair class. -/
 @[expose] def ConjPairClass.rep (p : ConjPairClass G) : PontryaginDual (Multiplicative G) :=
-  (Quotient.out p).1
+  (Quotient.out p).val
 
 /-- Definitional unfolding of `PontryaginDual.ConjPairClass.rep`. -/
-theorem ConjPairClass.rep_def (p : ConjPairClass G) : p.rep = (Quotient.out p).1 := by rfl
+theorem ConjPairClass.rep_def (p : ConjPairClass G) : p.rep = (Quotient.out p).val := by rfl
 
 /-- The chosen representative of a conjugate pair class is never self-conjugate. -/
-theorem ConjPairClass.rep_ne_inv (p : ConjPairClass G) : p.rep ≠ p.rep⁻¹ := (Quotient.out p).2
+theorem ConjPairClass.rep_ne_inv (p : ConjPairClass G) : p.rep ≠ p.rep⁻¹ :=
+    (Quotient.out p).property
 
 /-- Every non-self-conjugate character `χ ≠ χ⁻¹` equals `p.rep` or `p.rep⁻¹` for
 `p = ⟦χ⟧`. -/
@@ -149,13 +155,13 @@ instance instCountableRealCharIndex [CompactSpace G] [T2Space G] [SecondCountabl
 /-- Underlying Pontryagin character associated to a `RealCharIndex`. -/
 @[expose] def RealCharIndex.toPontryaginDual :
     RealCharIndex G → PontryaginDual (Multiplicative G)
-  | .selfConj χ => χ.1
+  | .selfConj χ => χ.val
   | .cosPart p => p.rep
   | .sinPart p => p.rep
 
 @[simp] theorem RealCharIndex.toPontryaginDual_selfConj
     (χ : {χ : PontryaginDual (Multiplicative G) // χ = χ⁻¹}) :
-    (RealCharIndex.selfConj χ).toPontryaginDual = χ.1 := rfl
+    (RealCharIndex.selfConj χ).toPontryaginDual = χ.val := rfl
 
 @[simp] theorem RealCharIndex.toPontryaginDual_cosPart (p : ConjPairClass G) :
     (RealCharIndex.cosPart p).toPontryaginDual = p.rep := rfl
@@ -166,27 +172,27 @@ instance instCountableRealCharIndex [CompactSpace G] [T2Space G] [SecondCountabl
 /-- The continuous real-valued character function attached to `i : RealCharIndex G`. -/
 @[expose] def realCharFun (i : RealCharIndex G) : C(G, ℝ) where
   toFun x := match i with
-    | .selfConj χ => (χ.1 (Multiplicative.ofAdd x) : ℂ).re
+    | .selfConj χ => (χ.val (Multiplicative.ofAdd x) : ℂ).re
     | .cosPart p => Real.sqrt 2 * (p.rep (Multiplicative.ofAdd x) : ℂ).re
     | .sinPart p => Real.sqrt 2 * (p.rep (Multiplicative.ofAdd x) : ℂ).im
   continuous_toFun := by
     cases i
-    · exact Complex.continuous_re.comp (continuous_subtype_val.comp (map_continuous _))
+    · exact Complex.continuous_re.comp (continuous_subtypeVal.comp (map_continuous _))
     · exact continuous_const.mul
-        (Complex.continuous_re.comp (continuous_subtype_val.comp (map_continuous _)))
+        (Complex.continuous_re.comp (continuous_subtypeVal.comp (map_continuous _)))
     · exact continuous_const.mul
-        (Complex.continuous_im.comp (continuous_subtype_val.comp (map_continuous _)))
+        (Complex.continuous_im.comp (continuous_subtypeVal.comp (map_continuous _)))
 
 /-- Definitional formula for `PontryaginDual.realCharFun`. -/
 theorem realCharFun_def (i : RealCharIndex G) (x : G) :
     realCharFun i x = match i with
-      | .selfConj χ => (χ.1 (Multiplicative.ofAdd x) : ℂ).re
+      | .selfConj χ => (χ.val (Multiplicative.ofAdd x) : ℂ).re
       | .cosPart p => Real.sqrt 2 * (p.rep (Multiplicative.ofAdd x) : ℂ).re
       | .sinPart p => Real.sqrt 2 * (p.rep (Multiplicative.ofAdd x) : ℂ).im := by
   cases i <;> rfl
 
 @[simp] theorem realCharFun_selfConj (χ : {χ : PontryaginDual (Multiplicative G) // χ = χ⁻¹})
-    (x : G) : realCharFun (.selfConj χ) x = (χ.1 (Multiplicative.ofAdd x) : ℂ).re := rfl
+    (x : G) : realCharFun (.selfConj χ) x = (χ.val (Multiplicative.ofAdd x) : ℂ).re := rfl
 
 @[simp] theorem realCharFun_cosPart (p : ConjPairClass G) (x : G) :
     realCharFun (.cosPart p) x = Real.sqrt 2 * (p.rep (Multiplicative.ofAdd x) : ℂ).re := rfl
@@ -206,7 +212,7 @@ theorem abs_realCharFun_le_sqrt_two (i : RealCharIndex G) (x : G) :
   have h1sq2 : (1 : ℝ) ≤ Real.sqrt 2 := by
     rw [← Real.sqrt_one]; exact Real.sqrt_le_sqrt (by norm_num)
   cases i with
-  | selfConj χ => exact (hle1 χ.1).1.trans h1sq2
+  | selfConj χ => exact (hle1 χ.val).1.trans h1sq2
   | cosPart p =>
     rw [realCharFun_cosPart, abs_mul, abs_of_nonneg (Real.sqrt_nonneg 2)]
     exact mul_le_of_le_one_right (Real.sqrt_nonneg 2) (hle1 p.rep).1
@@ -242,12 +248,12 @@ private lemma continuous_integrable {X F : Type*} [TopologicalSpace X] [CompactS
 
 private def charMapMult {G : Type*} [AddCommGroup G] [TopologicalSpace G]
     (χ : PontryaginDual (Multiplicative G)) : C(Multiplicative G, ℂ) :=
-  ⟨fun g ↦ (χ g : ℂ), continuous_subtype_val.comp (map_continuous χ)⟩
+  ⟨fun g ↦ (χ g : ℂ), continuous_subtypeVal.comp (map_continuous χ)⟩
 
 private def charMap {G : Type*} [AddCommGroup G] [TopologicalSpace G]
     (χ : PontryaginDual (Multiplicative G)) : C(G, ℂ) :=
   ⟨fun x ↦ (χ (Multiplicative.ofAdd x) : ℂ),
-    continuous_subtype_val.comp (map_continuous χ)⟩
+    continuous_subtypeVal.comp (map_continuous χ)⟩
 
 private lemma charMap_apply {G : Type*} [AddCommGroup G] [TopologicalSpace G]
     (χ : PontryaginDual (Multiplicative G)) (x : G) :
@@ -337,10 +343,11 @@ private lemma integral_realCharFun_mul (μ : Measure G) [μ.IsAddHaarMeasure]
   have hsq2 : (Real.sqrt 2 : ℂ) * Real.sqrt 2 = 2 := by
     rw [← Complex.ofReal_mul, Real.mul_self_sqrt zero_le_two]; norm_num
   have hdisj_sc (χ : {χ : PontryaginDual (Multiplicative G) // χ = χ⁻¹})
-      (q : ConjPairClass G) : χ.1 ≠ q.rep ∧ χ.1 * q.rep ≠ 1 :=
-    ⟨fun h1 ↦ q.rep_ne_inv (by rw [← h1]; exact χ.2), fun h1 ↦ q.rep_ne_inv <| by
+      (q : ConjPairClass G) : χ.val ≠ q.rep ∧ χ.val * q.rep ≠ 1 :=
+    ⟨fun h1 ↦ q.rep_ne_inv (by rw [← h1]; exact χ.property), fun h1 ↦ q.rep_ne_inv <| by
       have hinv := eq_inv_of_mul_eq_one_left h1
-      exact (((hinv.symm.trans χ.2).trans (congrArg Inv.inv hinv)).trans (inv_inv q.rep)).symm⟩
+      exact (((hinv.symm.trans χ.property).trans (congrArg Inv.inv hinv)).trans
+          (inv_inv q.rep)).symm⟩
   have hoff (hij : i ≠ j) (hne : χ₁ ≠ χ₂) (hmul : χ₁ * χ₂ ≠ 1) :
       sum4 = ((if i = j then (1 : ℝ) else 0 : ℝ) : ℂ) := by
     simp only [sum4, s1, s2, hmul, hne, hij, ↓reduceIte]; norm_num
@@ -361,14 +368,14 @@ private lemma integral_realCharFun_mul (μ : Measure G) [μ.IsAddHaarMeasure]
     · subst h
       have hmul : χ₂ * χ₂ = 1 := by
         dsimp only [χ₂, RealCharIndex.toPontryaginDual_selfConj]
-        nth_rw 2 [χ.2]; exact mul_inv_cancel χ.1
+        nth_rw 2 [χ.property]; exact mul_inv_cancel χ.val
       simp only [sum4, s1, s2, show χ₁ = χ₂ from rfl, hmul, ↓reduceIte, Complex.ofReal_one]
       dsimp only [c₁, c₂, realCharCoeff]
       rw [Complex.star_def, map_div₀, _root_.map_one, map_ofNat]; norm_num
-    · have hne : χ₁ ≠ ψ.1 := fun h1 ↦ h (Subtype.ext h1)
+    · have hne : χ₁ ≠ ψ.val := fun h1 ↦ h (Subtype.ext h1)
       exact hoff (by simp [h]) hne fun h1 ↦ hne (by
-        have h1' : χ.1 * ψ.1 = 1 := h1
-        change χ.1 = ψ.1; rw [mul_eq_one_iff_eq_inv.mp h1', ← ψ.2])
+        have h1' : χ.val * ψ.val = 1 := h1
+        change χ.val = ψ.val; rw [mul_eq_one_iff_eq_inv.mp h1', ← ψ.property])
   · obtain ⟨hne, hmul⟩ := hdisj_sc χ q; exact hoff (by simp) hne hmul
   · obtain ⟨hne, hmul⟩ := hdisj_sc χ q; exact hoff (by simp) hne hmul
   · obtain ⟨hne, hmul⟩ := hdisj_sc ψ p; exact hoff (by simp) hne.symm (by rwa [mul_comm])
@@ -496,7 +503,7 @@ private lemma irrepModel_matrixCoeff_mem_span_charMapMult
   have hmc : ContRepresentation.matrixCoeff m.rep m.continuous_rep v w =
       ⟪v, w⟫_ℂ • charMapMult χ⁻¹ := by
     ext g; rw [ContRepresentation.matrixCoeff_apply, hc g v, inner_smul_left,
-      ContinuousMap.smul_apply, smul_eq_mul]
+      smul_apply, smul_eq_mul]
     change _ = _ * (χ⁻¹ g : ℂ); rw [PontryaginDual.inv_apply, Circle.coe_inv_eq_conj, mul_comm]; rfl
   exact hmc ▸ Submodule.smul_mem _ _ (Submodule.subset_span ⟨χ⁻¹, rfl⟩)
 
@@ -561,7 +568,7 @@ private lemma orthogonal_span_realCharLp_eq_bot (μ : Measure G) [μ.IsAddHaarMe
   have hfc'_zero : fc' = 0 := by
     apply (TauCeti.stdPeterWeylBasis ℂ (Multiplicative G)).repr.injective; ext x
     rw [(TauCeti.stdPeterWeylBasis ℂ (Multiplicative G)).repr_apply_apply, hpw_orth x, map_zero,
-      lp.coeFn_zero, Pi.zero_apply]
+      FunLike.coe_zero, Pi.zero_apply]
   have hnorm_fc : ‖fc‖ = 0 := by
     have h0 : ‖fc'‖ = 0 := by rw [hfc'_zero, norm_zero]
     rw [Lp.norm_def] at h0 ⊢; convert h0 using 2
@@ -733,7 +740,7 @@ private lemma integral_kernel_mul_char_eq (μ : Measure G) [μ.IsAddHaarMeasure]
     have hkc : Continuous fun u : G ↦ (k u 0 : ℂ) :=
       Complex.continuous_ofReal.comp (hk_cont.comp (continuous_id.prodMk continuous_const))
     have hχc : Continuous fun u : G ↦ (χ (Multiplicative.ofAdd u) : ℂ) :=
-      continuous_subtype_val.comp (map_continuous χ)
+      continuous_subtypeVal.comp (map_continuous χ)
     have h1 : Integrable
         (fun u : G ↦ (k u 0 : ℂ) * star (χ (Multiplicative.ofAdd u) : ℂ)) μ :=
       continuous_integrable μ (hkc.mul hχc.star)
@@ -773,7 +780,7 @@ theorem integral_mul_realCharFun_eq (μ : Measure G) [μ.IsAddHaarMeasure] [IsPr
       (k x y : ℂ) * (i.toPontryaginDual (Multiplicative.ofAdd y) : ℂ)) μ :=
     continuous_integrable μ ((Complex.continuous_ofReal.comp
       (hk_cont.comp (continuous_const.prodMk continuous_id))).mul
-      (continuous_subtype_val.comp (map_continuous i.toPontryaginDual)))
+      (continuous_subtypeVal.comp (map_continuous i.toPontryaginDual)))
   have hre_int : ∫ y : G, k x y * (i.toPontryaginDual (Multiplicative.ofAdd y) : ℂ).re ∂μ =
       compactAbelianEigenvalue μ k i *
         (i.toPontryaginDual (Multiplicative.ofAdd x) : ℂ).re := by
@@ -1164,7 +1171,7 @@ theorem hasSum_continuousMap_compactAbelian_mercer (μ : Measure G) [μ.IsAddHaa
   have hnorm_le (i : RealCharIndex G) : ‖term i‖ ≤ 2 * compactAbelianEigenvalue μ k i := by
     have hlam := compactAbelianEigenvalue_nonneg μ hk_cont hk_psd hk_trans i
     rw [ContinuousMap.norm_le _ (mul_nonneg zero_le_two hlam)]; intro p
-    simp only [term, ContinuousMap.smul_apply, ContinuousMap.mul_apply, ContinuousMap.comp_apply,
+    simp only [term, smul_apply, _root_.mul_apply, ContinuousMap.comp_apply,
       ContinuousMap.fst_apply, ContinuousMap.snd_apply, smul_eq_mul, Real.norm_eq_abs, abs_mul,
       abs_of_nonneg hlam]
     calc compactAbelianEigenvalue μ k i * (|realCharFun i p.1| * |realCharFun i p.2|)
@@ -1348,22 +1355,23 @@ open AddCircle PontryaginDual
 
 /-- The cosine translation-invariant kernel `k(x, y) = cos(2π (x - y))` on `AddCircle 1`. -/
 @[expose] def addCircleCosKernel (x y : AddCircle (1 : ℝ)) : ℝ :=
-  (fourier (T := 1) 1 (x - y) : ℂ).re
+  (AddCircle.fourier (T := 1) 1 (x - y) : ℂ).re
 
 /-- Explicit formula for `MeasureTheory.addCircleCosKernel` on real representatives. -/
 theorem addCircleCosKernel_coe (x y : ℝ) :
     addCircleCosKernel (x : AddCircle (1 : ℝ)) (y : AddCircle (1 : ℝ)) =
       Real.cos (2 * π * (x - y)) := by
   rw [addCircleCosKernel, ← QuotientAddGroup.mk_sub]
-  change (fourier (T := 1) 1 ((x - y : ℝ) : AddCircle (1 : ℝ)) : ℂ).re = _
-  rw [TauCeti.fourier_one_coe_apply, Complex.add_re, Complex.mul_re]
-  simp only [Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_one, div_one]
+  change (AddCircle.fourier (T := 1) 1 ((x - y : ℝ) : AddCircle (1 : ℝ)) : ℂ).re = _
+  rw [TauCeti.fourier_coe_apply_eq_cos_add_sin, Complex.add_re, Complex.mul_re]
+  simp only [Int.cast_one, mul_one, div_one, Complex.ofReal_re, Complex.ofReal_im,
+    Complex.I_re, Complex.I_im]
   ring
 
 /-- `MeasureTheory.addCircleCosKernel` is jointly continuous on `AddCircle 1 × AddCircle 1`. -/
 theorem continuous_addCircleCosKernel : Continuous (Function.uncurry addCircleCosKernel) :=
   Complex.continuous_re.comp
-    ((fourier (T := 1) 1).continuous.comp (continuous_fst.sub continuous_snd))
+    ((AddCircle.fourier (T := 1) 1).continuous.comp (continuous_fst.sub continuous_snd))
 
 /-- `MeasureTheory.addCircleCosKernel` is translation-invariant. -/
 theorem addCircleCosKernel_trans (x y z : AddCircle (1 : ℝ)) :
@@ -1372,16 +1380,20 @@ theorem addCircleCosKernel_trans (x y z : AddCircle (1 : ℝ)) :
 /-- `MeasureTheory.addCircleCosKernel` is positive semidefinite on `AddCircle 1`. -/
 theorem posSemidef_addCircleCosKernel : Matrix.PosSemidef addCircleCosKernel := by
   have hgram : addCircleCosKernel = fun x y : AddCircle (1 : ℝ) ↦
-      (fourier (T := 1) 1 x : ℂ).re * (fourier (T := 1) 1 y : ℂ).re +
-      (fourier (T := 1) 1 x : ℂ).im * (fourier (T := 1) 1 y : ℂ).im := by
+      (AddCircle.fourier (T := 1) 1 x : ℂ).re * (AddCircle.fourier (T := 1) 1 y : ℂ).re +
+      (AddCircle.fourier (T := 1) 1 x : ℂ).im * (AddCircle.fourier (T := 1) 1 y : ℂ).im := by
     ext x y
-    rw [addCircleCosKernel, fourier_apply, fourier_apply, fourier_apply, one_smul, one_smul,
-      one_smul, sub_eq_add_neg, toCircle_add, toCircle_neg, Circle.coe_mul,
-      Circle.coe_inv_eq_conj, Complex.mul_re, Complex.conj_re, Complex.conj_im]; ring
+    rw [addCircleCosKernel, AddCircle.fourier_apply, AddCircle.fourier_apply,
+      AddCircle.fourier_apply, one_smul, one_smul, one_smul, sub_eq_add_neg, toCircle_add,
+      toCircle_neg, Circle.coe_mul, Circle.coe_inv_eq_conj, Complex.mul_re, Complex.conj_re,
+      Complex.conj_im]
+    ring
   rw [hgram]
   exact
-    (TauCeti.posSemidef_rankOne fun x : AddCircle (1 : ℝ) ↦ (fourier (T := 1) 1 x : ℂ).re).add
-      (TauCeti.posSemidef_rankOne fun x : AddCircle (1 : ℝ) ↦ (fourier (T := 1) 1 x : ℂ).im)
+    (Matrix.posSemidef_vecMulVec_self
+      fun x : AddCircle (1 : ℝ) ↦ (AddCircle.fourier (T := 1) 1 x : ℂ).re).add
+    (Matrix.posSemidef_vecMulVec_self
+      fun x : AddCircle (1 : ℝ) ↦ (AddCircle.fourier (T := 1) 1 x : ℂ).im)
 
 /-- On `AddCircle 1`, `addCircleCosKernel` satisfies the full real Mercer diagonalization with
 trace `1 = addCircleCosKernel 0 0`. -/

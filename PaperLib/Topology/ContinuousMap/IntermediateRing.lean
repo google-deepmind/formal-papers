@@ -55,6 +55,12 @@ $C(X, \mathbb{R})$:
   `ContinuousMap.IsIntermediateRing.mem_nonZeroZeroDivisors_iff`,
   `ContinuousMap.IsIntermediateRing.not_isVonNeumannRegular_of_ne_top`: fixed ideals, zero
   divisors, and non-von Neumann regularity of proper intermediate rings.
+
+## References
+
+* Sagarmoy Bag, Sudip Kumar Acharyya, Dhananjoy Mandal, *$z^\circ$-ideals in intermediate rings
+  of ordered field valued continuous functions*, arXiv:1712.08312 (2017) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -198,7 +204,7 @@ def boundedSubring : Subring C(X, ℝ) where
   mul_mem' := by
     rintro f g ⟨Cf, hCf⟩ ⟨Cg, hCg⟩
     refine ⟨max Cf 0 * max Cg 0, fun x ↦ ?_⟩
-    rw [ContinuousMap.mul_apply, abs_mul]
+    rw [mul_apply, abs_mul]
     exact mul_le_mul ((hCf x).trans (le_max_left _ _)) ((hCg x).trans (le_max_left _ _))
       (abs_nonneg _) (le_max_right _ _)
   zero_mem' := ⟨0, fun _ ↦ by simp⟩
@@ -246,7 +252,8 @@ variable (X) in
 /-- Canonical ring isomorphism between the subring `ContinuousMap.boundedSubring X` and the ring
 `X →ᵇ ℝ` of bounded continuous real-valued functions. -/
 noncomputable def boundedSubringRingEquiv : boundedSubring X ≃+* (X →ᵇ ℝ) where
-  toFun f := ⟨f.1, Metric.isBounded_range_iff.mp (mem_boundedSubring_iff_isBounded_range.mp f.2)⟩
+  toFun f := ⟨f.val, Metric.isBounded_range_iff.mp
+      (mem_boundedSubring_iff_isBounded_range.mp f.property)⟩
   invFun f := ⟨f.toContinuousMap, mem_boundedSubring_iff_isBounded_range.mpr f.isBounded_range⟩
   left_inv _ := Subtype.ext (ContinuousMap.ext fun _ ↦ rfl)
   right_inv _ := BoundedContinuousFunction.ext fun _ ↦ rfl
@@ -257,13 +264,14 @@ variable (X) in
 /-- Definitional unfolding of `ContinuousMap.boundedSubringRingEquiv`. -/
 lemma boundedSubringRingEquiv_def (f : boundedSubring X) :
     boundedSubringRingEquiv X f =
-      ⟨f.1, Metric.isBounded_range_iff.mp (mem_boundedSubring_iff_isBounded_range.mp f.2)⟩ :=
+      ⟨f.val, Metric.isBounded_range_iff.mp
+          (mem_boundedSubring_iff_isBounded_range.mp f.property)⟩ :=
   rfl
 
 /-- Pointwise evaluation of `ContinuousMap.boundedSubringRingEquiv`. -/
 @[simp, grind =]
 theorem boundedSubringRingEquiv_apply (f : boundedSubring X) (x : X) :
-    boundedSubringRingEquiv X f x = f.1 x :=
+    boundedSubringRingEquiv X f x = f.val x :=
   rfl
 
 /-- Coercion to $C(X, \mathbb{R})$ of the inverse of `ContinuousMap.boundedSubringRingEquiv`. -/
@@ -376,8 +384,8 @@ theorem mem_of_forall_abs_le {f g : C(X, ℝ)} (hg : g ∈ A) (hfg : ∀ x : X, 
   have heq : f = h * ((1 : C(X, ℝ)) + g ^ 2) := by
     ext x
     have hne : (1 : ℝ) + (g x) ^ 2 ≠ 0 := (by positivity : (0 : ℝ) < 1 + (g x) ^ 2).ne'
-    simp only [h, ContinuousMap.mul_apply, ContinuousMap.add_apply, ContinuousMap.one_apply,
-      ContinuousMap.pow_apply, ContinuousMap.coe_mk]
+    simp only [h, mul_apply, add_apply, one_apply,
+      pow_apply, ContinuousMap.coe_mk]
     exact (div_mul_cancel₀ (f x) hne).symm
   rw [heq]
   exact A.mul_mem hh_mem hden_mem
@@ -395,7 +403,7 @@ theorem abs_mem {f : C(X, ℝ)} (hf : f ∈ A) : |f| ∈ A :=
 theorem sup_mem {f g : C(X, ℝ)} (hf : f ∈ A) (hg : g ∈ A) : f ⊔ g ∈ A := by
   refine mem_of_forall_abs_le (A.add_mem (abs_mem hf) (abs_mem hg)) fun x ↦ ?_
   have hnonneg : 0 ≤ |f x| + |g x| := add_nonneg (abs_nonneg _) (abs_nonneg _)
-  simp only [ContinuousMap.sup_apply, ContinuousMap.add_apply, ContinuousMap.abs_apply,
+  simp only [ContinuousMap.sup_apply, add_apply, ContinuousMap.abs_apply,
     abs_of_nonneg hnonneg, abs_le]
   constructor
   · exact le_sup_of_le_left (by linarith [neg_abs_le (f x), abs_nonneg (g x)])
@@ -414,7 +422,7 @@ theorem sqrt_abs_mem {g : C(X, ℝ)} (hg : g ∈ A) :
     (⟨fun x ↦ Real.sqrt |g x|, g.continuous.abs.sqrt⟩ : C(X, ℝ)) ∈ A := by
   refine mem_of_forall_abs_le (A.add_mem A.one_mem (abs_mem hg)) fun x ↦ ?_
   have hnonneg : 0 ≤ 1 + |g x| := by positivity
-  simp only [ContinuousMap.coe_mk, ContinuousMap.add_apply, ContinuousMap.one_apply,
+  simp only [ContinuousMap.coe_mk, add_apply, one_apply,
     ContinuousMap.abs_apply, abs_of_nonneg (Real.sqrt_nonneg _), abs_of_nonneg hnonneg]
   refine (Real.sqrt_le_iff.mpr ⟨hnonneg, ?_⟩)
   nlinarith [abs_nonneg (g x)]
@@ -422,19 +430,19 @@ theorem sqrt_abs_mem {g : C(X, ℝ)} (hg : g ∈ A) :
 /-- Canonical distributive lattice structure on any intermediate ring $A \in \Sigma(X)$, inherited
 pointwise from $C(X, \mathbb{R})$ without altering the subtype `PartialOrder`. -/
 instance instDistribLattice : DistribLattice A where
-  sup f g := ⟨f.1 ⊔ g.1, sup_mem f.2 g.2⟩
-  inf f g := ⟨f.1 ⊓ g.1, inf_mem f.2 g.2⟩
+  sup f g := ⟨f.val ⊔ g.val, sup_mem f.property g.property⟩
+  inf f g := ⟨f.val ⊓ g.val, inf_mem f.property g.property⟩
   le_sup_left _ _ _ := le_sup_left
   le_sup_right _ _ _ := le_sup_right
   sup_le _ _ _ h1 h2 x := sup_le (h1 x) (h2 x)
   inf_le_left _ _ _ := inf_le_left
   inf_le_right _ _ _ := inf_le_right
   le_inf _ _ _ h1 h2 x := le_inf (h1 x) (h2 x)
-  le_sup_inf f g h x := le_sup_inf (x := f.1 x) (y := g.1 x) (z := h.1 x)
+  le_sup_inf f g h x := le_sup_inf (x := f.val x) (y := g.val x) (z := h.val x)
 
 /-- Canonical `IsOrderedAddMonoid` structure on any intermediate ring $A \in \Sigma(X)$. -/
 instance instIsOrderedAddMonoid : IsOrderedAddMonoid A where
-  add_le_add_left _ _ hfg c x := add_le_add_left (hfg x) (c.1 x)
+  add_le_add_left _ _ hfg c x := add_le_add_left (hfg x) (c.val x)
 
 /-- Coercion of a binary supremum in an intermediate ring $A$ to $C(X, \mathbb{R})$. -/
 @[simp, norm_cast]
@@ -464,7 +472,7 @@ absolutely convex. -/
 theorem isAbsolutelyConvex_of_isPrime {P : Ideal A} (hP : P.IsPrime) : P.IsAbsolutelyConvex := by
   classical
   intro f g hfg hgP
-  have hfg_pt : ∀ x : X, |f.1 x| ≤ |g.1 x| := fun x ↦ by
+  have hfg_pt : ∀ x : X, |f.val x| ≤ |g.val x| := fun x ↦ by
     simpa [abs_coe_eq_coe_abs] using hfg x
   have habs_sq : |g| * |g| = g * g := by
     ext x
@@ -472,58 +480,58 @@ theorem isAbsolutelyConvex_of_isPrime {P : Ideal A} (hP : P.IsPrime) : P.IsAbsol
   have hg_abs : |g| ∈ P := by
     have hsq : |g| * |g| ∈ P := habs_sq ▸ P.mul_mem_left g hgP
     exact (hP.mem_or_mem hsq).elim id id
-  let uFun : X → ℝ := fun x ↦ if g.1 x = 0 then 0 else f.1 x / Real.sqrt |g.1 x|
-  have hu_bound : ∀ x : X, |uFun x| ≤ Real.sqrt |g.1 x| := fun x ↦ by
+  let uFun : X → ℝ := fun x ↦ if g.val x = 0 then 0 else f.val x / Real.sqrt |g.val x|
+  have hu_bound : ∀ x : X, |uFun x| ≤ Real.sqrt |g.val x| := fun x ↦ by
     dsimp only [uFun]
     split_ifs with hgx
     · simp
-    · have hsqrt_pos : 0 < Real.sqrt |g.1 x| := Real.sqrt_pos.mpr (abs_pos.mpr hgx)
+    · have hsqrt_pos : 0 < Real.sqrt |g.val x| := Real.sqrt_pos.mpr (abs_pos.mpr hgx)
       rw [abs_div, abs_of_pos hsqrt_pos, div_le_iff₀ hsqrt_pos, Real.mul_self_sqrt (abs_nonneg _)]
       exact hfg_pt x
   have hu_cont : Continuous uFun := by
     rw [continuous_iff_continuousAt]
     intro x₀
-    by_cases hgx₀ : g.1 x₀ = 0
+    by_cases hgx₀ : g.val x₀ = 0
     · rw [ContinuousAt, Metric.tendsto_nhds]
       intro ε hε
-      have hsqrt_tend : Tendsto (fun x ↦ Real.sqrt |g.1 x|) (𝓝 x₀) (𝓝 0) := by
-        simpa [hgx₀] using (g.1.continuous.abs.sqrt.continuousAt (x := x₀)).tendsto
+      have hsqrt_tend : Tendsto (fun x ↦ Real.sqrt |g.val x|) (𝓝 x₀) (𝓝 0) := by
+        simpa [hgx₀] using (g.val.continuous.abs.sqrt.continuousAt (x := x₀)).tendsto
       filter_upwards [Metric.tendsto_nhds.mp hsqrt_tend ε hε] with x hx
-      have hlt : Real.sqrt |g.1 x| < ε := by
+      have hlt : Real.sqrt |g.val x| < ε := by
         simpa [Real.dist_eq, abs_of_nonneg (Real.sqrt_nonneg _)] using hx
       have hu₀ : uFun x₀ = 0 := by simp [uFun, hgx₀]
       rw [Real.dist_eq, hu₀, sub_zero]
       exact (hu_bound x).trans_lt hlt
-    · have hsqrt_ne : Real.sqrt |g.1 x₀| ≠ 0 := (Real.sqrt_pos.mpr (abs_pos.mpr hgx₀)).ne'
-      have hdiv_cont : ContinuousAt (fun x ↦ f.1 x / Real.sqrt |g.1 x|) x₀ :=
-        f.1.continuous.continuousAt.div g.1.continuous.abs.sqrt.continuousAt hsqrt_ne
+    · have hsqrt_ne : Real.sqrt |g.val x₀| ≠ 0 := (Real.sqrt_pos.mpr (abs_pos.mpr hgx₀)).ne'
+      have hdiv_cont : ContinuousAt (fun x ↦ f.val x / Real.sqrt |g.val x|) x₀ :=
+        f.val.continuous.continuousAt.div g.val.continuous.abs.sqrt.continuousAt hsqrt_ne
       refine hdiv_cont.congr ?_
-      have hopen : IsOpen {x : X | g.1 x ≠ 0} := isOpen_ne.preimage g.1.continuous
+      have hopen : IsOpen {x : X | g.val x ≠ 0} := isOpen_ne.preimage g.val.continuous
       filter_upwards [hopen.mem_nhds hgx₀] with x hx
       simp [uFun, hx]
   let uC : C(X, ℝ) := ⟨uFun, hu_cont⟩
   have hu_mem : uC ∈ A := by
-    refine mem_of_forall_abs_le (A.add_mem A.one_mem (abs_mem g.2)) fun x ↦ ?_
-    have hnonneg : 0 ≤ 1 + |g.1 x| := by positivity
-    simp only [uC, ContinuousMap.coe_mk, ContinuousMap.add_apply, ContinuousMap.one_apply,
+    refine mem_of_forall_abs_le (A.add_mem A.one_mem (abs_mem g.property)) fun x ↦ ?_
+    have hnonneg : 0 ≤ 1 + |g.val x| := by positivity
+    simp only [uC, ContinuousMap.coe_mk, add_apply, one_apply,
       ContinuousMap.abs_apply, abs_of_nonneg hnonneg]
-    exact (hu_bound x).trans (Real.sqrt_le_iff.mpr ⟨hnonneg, by nlinarith [abs_nonneg (g.1 x)]⟩)
+    exact (hu_bound x).trans (Real.sqrt_le_iff.mpr ⟨hnonneg, by nlinarith [abs_nonneg (g.val x)]⟩)
   let u : A := ⟨uC, hu_mem⟩
   have hfac : f * f = (u * u) * |g| := by
     ext x
-    simp only [Subring.coe_mul, abs_coe_eq_coe_abs, ContinuousMap.mul_apply,
+    simp only [Subring.coe_mul, abs_coe_eq_coe_abs, mul_apply,
       ContinuousMap.abs_apply, u, uC, ContinuousMap.coe_mk]
     dsimp only [uFun]
     split_ifs with hgx
-    · have hfx : f.1 x = 0 := abs_eq_zero.mp (le_antisymm
+    · have hfx : f.val x = 0 := abs_eq_zero.mp (le_antisymm
         (by simpa [hgx] using hfg_pt x) (abs_nonneg _))
       simp [hfx]
-    · have habs_ne : |g.1 x| ≠ 0 := abs_ne_zero.mpr hgx
-      have hsq_sqrt : Real.sqrt |g.1 x| * Real.sqrt |g.1 x| = |g.1 x| :=
+    · have habs_ne : |g.val x| ≠ 0 := abs_ne_zero.mpr hgx
+      have hsq_sqrt : Real.sqrt |g.val x| * Real.sqrt |g.val x| = |g.val x| :=
         Real.mul_self_sqrt (abs_nonneg _)
-      calc f.1 x * f.1 x
-          = (f.1 x * f.1 x) / |g.1 x| * |g.1 x| := (div_mul_cancel₀ _ habs_ne).symm
-        _ = (f.1 x / Real.sqrt |g.1 x| * (f.1 x / Real.sqrt |g.1 x|)) * |g.1 x| := by
+      calc f.val x * f.val x
+          = (f.val x * f.val x) / |g.val x| * |g.val x| := (div_mul_cancel₀ _ habs_ne).symm
+        _ = (f.val x / Real.sqrt |g.val x| * (f.val x / Real.sqrt |g.val x|)) * |g.val x| := by
           rw [div_mul_div_comm, hsq_sqrt]
   have hff : f * f ∈ P := hfac ▸ P.mul_mem_left (u * u) hg_abs
   exact (hP.mem_or_mem hff).elim id id
@@ -555,23 +563,23 @@ variable {X : Type*} [TopologicalSpace X]
 /-- An ideal $I$ of a subring $A \le C(X, \mathbb{R})$ is *fixed* if all functions in $I$ share a
 common zero in $X$. -/
 def IsFixedIdeal {A : Subring C(X, ℝ)} (I : Ideal A) : Prop :=
-  (⋂ f ∈ I, f.1.zeroSet).Nonempty
+  (⋂ f ∈ I, f.val.zeroSet).Nonempty
 
 /-- Definitional unfolding of `ContinuousMap.IsFixedIdeal`. -/
 lemma isFixedIdeal_def {A : Subring C(X, ℝ)} (I : Ideal A) :
-    IsFixedIdeal I = (⋂ f ∈ I, f.1.zeroSet).Nonempty :=
+    IsFixedIdeal I = (⋂ f ∈ I, f.val.zeroSet).Nonempty :=
   rfl
 
 /-- Equivalence characterization of `ContinuousMap.IsFixedIdeal`. -/
 @[grind =]
 theorem isFixedIdeal_iff {A : Subring C(X, ℝ)} {I : Ideal A} :
-    IsFixedIdeal I ↔ (⋂ f ∈ I, f.1.zeroSet).Nonempty :=
+    IsFixedIdeal I ↔ (⋂ f ∈ I, f.val.zeroSet).Nonempty :=
   Iff.rfl
 
 /-- Pointwise characterization of `ContinuousMap.IsFixedIdeal`: $I$ is fixed iff there exists
 $x \in X$ with $f(x) = 0$ for all $f \in I$. -/
 theorem isFixedIdeal_iff_exists_forall {A : Subring C(X, ℝ)} {I : Ideal A} :
-    IsFixedIdeal I ↔ ∃ x : X, ∀ f ∈ I, f.1 x = 0 := by
+    IsFixedIdeal I ↔ ∃ x : X, ∀ f ∈ I, f.val x = 0 := by
   simp [isFixedIdeal_iff, Set.Nonempty]
 
 /-- The *fixed maximal ideal* $M_x^A := \{f \in A \mid f(x) = 0\}$ of a subring
@@ -589,7 +597,7 @@ lemma fixedMaximalIdeal_def (A : Subring C(X, ℝ)) (x : X) :
 $f \in M_x^A \iff f(x) = 0$. -/
 @[simp, grind =]
 theorem mem_fixedMaximalIdeal_iff {A : Subring C(X, ℝ)} {x : X} {f : A} :
-    f ∈ fixedMaximalIdeal A x ↔ f.1 x = 0 :=
+    f ∈ fixedMaximalIdeal A x ↔ f.val x = 0 :=
   Iff.rfl
 
 /-- In any intermediate ring $A \in \Sigma(X)$, the ideal $M_x^A$ is maximal for every $x \in X$. -/
@@ -626,9 +634,9 @@ theorem exists_mem_eq_one_cozeroSet_subset [CompletelyRegularSpace X] {U : Set X
     ∃ f ∈ boundedSubring X, f x = 1 ∧ (∀ y : X, 0 ≤ f y ∧ f y ≤ 1) ∧ ∀ y ∉ U, f y = 0 := by
   obtain ⟨g, hgc, hgx, hgU⟩ := CompletelyRegularSpace.completely_regular_isOpen x U hUo hxU
   let f : C(X, ℝ) :=
-    ⟨fun y ↦ 1 - (g y : ℝ), continuous_const.sub (continuous_subtype_val.comp hgc)⟩
+    ⟨fun y ↦ 1 - (g y : ℝ), continuous_const.sub (continuous_subtypeVal.comp hgc)⟩
   have hf_bounds : ∀ y : X, 0 ≤ f y ∧ f y ≤ 1 := fun y ↦
-    ⟨sub_nonneg.mpr (g y).2.2, sub_le_self 1 (g y).2.1⟩
+    ⟨sub_nonneg.mpr (g y).property.2, sub_le_self 1 (g y).property.1⟩
   refine ⟨f, mem_boundedSubring_iff.mpr ⟨1, fun y ↦ ?_⟩, ?_, hf_bounds, fun y hyU ↦ ?_⟩
   · rw [abs_of_nonneg (hf_bounds y).1]
     exact (hf_bounds y).2
@@ -642,36 +650,36 @@ variable {A : Subring C(X, ℝ)} [hA : IsIntermediateRing A]
 /-- On a completely regular space $X$, an element $f$ of an intermediate ring $A \in \Sigma(X)$ is
 a zero divisor if and only if its zero set $Z(f)$ has nonempty interior. -/
 theorem mem_zeroDivisors_iff [CompletelyRegularSpace X] {f : A} :
-    f ∈ Ring.zeroDivisors A ↔ (interior f.1.zeroSet).Nonempty := by
+    f ∈ Ring.zeroDivisors A ↔ (interior f.val.zeroSet).Nonempty := by
   rw [Ring.mem_zeroDivisors_iff]
   constructor
   · rintro ⟨g, hg0, hfg⟩
-    have hne : ∃ x : X, g.1 x ≠ 0 := by
+    have hne : ∃ x : X, g.val x ≠ 0 := by
       by_contra h
       push Not at h
       exact hg0 (Subtype.ext (ContinuousMap.ext h))
     obtain ⟨x, hx⟩ := hne
-    have hsub : {y : X | g.1 y ≠ 0} ⊆ f.1.zeroSet := fun y hy ↦ by
-      have hmul : f.1 y * g.1 y = 0 := congrArg (fun k : A ↦ k.1 y) hfg
+    have hsub : {y : X | g.val y ≠ 0} ⊆ f.val.zeroSet := fun y hy ↦ by
+      have hmul : f.val y * g.val y = 0 := congrArg (fun k : A ↦ k.val y) hfg
       exact (mul_eq_zero.mp hmul).resolve_right hy
-    exact ⟨x, interior_maximal hsub (isOpen_ne.preimage g.1.continuous) hx⟩
+    exact ⟨x, interior_maximal hsub (isOpen_ne.preimage g.val.continuous) hx⟩
   · rintro ⟨x, hx⟩
     obtain ⟨g, hg_bdd, hgx, _, hg_zero⟩ :=
       exists_mem_eq_one_cozeroSet_subset isOpen_interior hx
     let gA : A := ⟨g, hA.boundedSubring_le hg_bdd⟩
     refine ⟨gA, fun h0 ↦ ?_, Subtype.ext (ContinuousMap.ext fun y ↦ ?_)⟩
-    · have : g x = 0 := congrArg (fun k : A ↦ k.1 x) h0
+    · have : g x = 0 := congrArg (fun k : A ↦ k.val x) h0
       linarith
-    · change f.1 y * g y = 0
-      by_cases hy : y ∈ interior f.1.zeroSet
-      · have hfy : f.1 y = 0 := interior_subset hy
+    · change f.val y * g y = 0
+      by_cases hy : y ∈ interior f.val.zeroSet
+      · have hfy : f.val y = 0 := interior_subset hy
         simp [hfy]
       · simp [hg_zero y hy]
 
 /-- On a completely regular space $X$, an element $f$ of an intermediate ring $A \in \Sigma(X)$ is
 a nonzero zero divisor if and only if $f \neq 0$ and $\mathrm{int}(Z(f)) \neq \emptyset$. -/
 theorem mem_nonZeroZeroDivisors_iff [CompletelyRegularSpace X] {f : A} :
-    f ∈ Ring.nonZeroZeroDivisors A ↔ f ≠ 0 ∧ (interior f.1.zeroSet).Nonempty := by
+    f ∈ Ring.nonZeroZeroDivisors A ↔ f ≠ 0 ∧ (interior f.val.zeroSet).Nonempty := by
   rw [Ring.mem_nonZeroZeroDivisors_iff_mem_zeroDivisors, mem_zeroDivisors_iff]
 
 /-- **Non-von Neumann regularity of proper intermediate rings**: no proper intermediate ring
@@ -689,18 +697,18 @@ theorem not_isVonNeumannRegular_of_ne_top (hA_ne : A ≠ ⊤) : ¬ Ring.IsVonNeu
         fun x ↦ (by positivity : (0 : ℝ) < 1 + (f x) ^ 2).ne'⟩
   let g : A := ⟨gC, inv_one_add_sq_mem f⟩
   obtain ⟨h, hghg⟩ := hvnr.exists_mul_self g
-  have hh_eq : ∀ x : X, h.1 x = 1 + (f x) ^ 2 := fun x ↦ by
+  have hh_eq : ∀ x : X, h.val x = 1 + (f x) ^ 2 := fun x ↦ by
     have hpos : (0 : ℝ) < 1 + (f x) ^ 2 := by positivity
     have hgx_ne : gC x ≠ 0 := inv_ne_zero hpos.ne'
-    have hx : gC x * h.1 x * gC x = gC x := congrArg (fun k : A ↦ k.1 x) hghg
-    have hmul : gC x * h.1 x = 1 :=
+    have hx : gC x * h.val x * gC x = gC x := congrArg (fun k : A ↦ k.val x) hghg
+    have hmul : gC x * h.val x = 1 :=
       mul_right_cancel₀ hgx_ne (by simpa [one_mul] using hx)
-    have hval : (1 + (f x) ^ 2)⁻¹ * h.1 x = 1 := hmul
-    calc h.1 x = (1 + (f x) ^ 2) * ((1 + (f x) ^ 2)⁻¹ * h.1 x) := by
+    have hval : (1 + (f x) ^ 2)⁻¹ * h.val x = 1 := hmul
+    calc h.val x = (1 + (f x) ^ 2) * ((1 + (f x) ^ 2)⁻¹ * h.val x) := by
           rw [mul_inv_cancel_left₀ hpos.ne']
       _ = 1 + (f x) ^ 2 := by rw [hval, mul_one]
   have hf_mem : f ∈ A := by
-    refine mem_of_forall_abs_le h.2 fun x ↦ ?_
+    refine mem_of_forall_abs_le h.property fun x ↦ ?_
     rw [hh_eq x, abs_of_pos (by positivity : (0 : ℝ) < 1 + (f x) ^ 2)]
     have h0 : 0 ≤ (|f x| - 1) ^ 2 := sq_nonneg _
     have habs_sq : |f x| ^ 2 = (f x) ^ 2 := sq_abs (f x)

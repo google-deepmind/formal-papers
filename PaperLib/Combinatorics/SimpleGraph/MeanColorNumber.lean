@@ -56,6 +56,11 @@ $\tau(G_1, G_2, \lambda)$ for finite simple graphs on `SimpleGraph`:
   `SimpleGraph.meanColorNumber_sum_bot_lt_of_neighborSet_eq_singleton`.
 * `SimpleGraph.meanColorNumber_top`, `SimpleGraph.meanColorNumber_bot_fin2`,
   `SimpleGraph.meanColorNumber_bot_fin2_lt_top_fin2`, `SimpleGraph.dongInvariant_bot_top_fin2`.
+
+## References
+
+* Wushuang Zhai, Yan Yang, *Counterexamples to two conjectures on mean color numbers of graphs*,
+  arXiv:2405.01890 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,8 +85,8 @@ theorem ncard_colorClasses_eq_ncard_range {α : Type*} [Finite V] {G : SimpleGra
   have : Fintype (Set.range C) := hfinR.fintype
   have : Fintype C.colorClasses := hfinC.fintype
   let f : Set.range C → C.colorClasses := fun c ↦
-    ⟨C.colorClass c.1, by
-      obtain ⟨v, hv⟩ := c.2
+    ⟨C.colorClass c.val, by
+      obtain ⟨v, hv⟩ := c.property
       exact ⟨v, hv ▸ rfl⟩⟩
   have hf : Function.Bijective f := by
     refine ⟨?_, ?_⟩
@@ -141,12 +146,12 @@ private lemma isIndepPartition_colorClasses {G : SimpleGraph V} {lam : ℕ}
 
 private lemma ncard_le_card_of_isPartition [Fintype V] {P : Set (Set V)}
     (hP : Setoid.IsPartition P) : P.ncard ≤ Fintype.card V := by
-  let f : P → V := fun B ↦ (Setoid.nonempty_of_mem_partition hP B.2).some
+  let f : P → V := fun B ↦ (Setoid.nonempty_of_mem_partition hP B.property).some
   have hf : Function.Injective f := by
     intro B₁ B₂ hEq
-    have h₁ : f B₁ ∈ B₁.1 := (Setoid.nonempty_of_mem_partition hP B₁.2).some_mem
-    have h₂ : f B₁ ∈ B₂.1 := hEq ▸ (Setoid.nonempty_of_mem_partition hP B₂.2).some_mem
-    exact Subtype.ext (Setoid.eq_of_mem_eqv_class hP.2 B₁.2 h₁ B₂.2 h₂)
+    have h₁ : f B₁ ∈ B₁.val := (Setoid.nonempty_of_mem_partition hP B₁.property).some_mem
+    have h₂ : f B₁ ∈ B₂.val := hEq ▸ (Setoid.nonempty_of_mem_partition hP B₂.property).some_mem
+    exact Subtype.ext (Setoid.eq_of_mem_eqv_class hP.2 B₁.property h₁ B₂.property h₂)
   calc
     P.ncard = Nat.card P := (Nat.card_coe_set_eq P).symm
     _ ≤ Nat.card V := Nat.card_le_card_of_injective f hf
@@ -157,85 +162,99 @@ private noncomputable def blockOfPartition {P : Set (Set V)}
   ⟨(hP.2 v).choose, (hP.2 v).choose_spec.1.1⟩
 
 private lemma mem_blockOfPartition {P : Set (Set V)}
-    (hP : Setoid.IsPartition P) (v : V) : v ∈ (blockOfPartition hP v).1 :=
+    (hP : Setoid.IsPartition P) (v : V) : v ∈ (blockOfPartition hP v).val :=
   (hP.2 v).choose_spec.1.2
 
 private lemma eq_blockOfPartition_of_mem {P : Set (Set V)}
-    (hP : Setoid.IsPartition P) {v : V} {B : P} (hv : v ∈ B.1) :
+    (hP : Setoid.IsPartition P) {v : V} {B : P} (hv : v ∈ B.val) :
     B = blockOfPartition hP v :=
-  Subtype.ext ((hP.2 v).choose_spec.2 B.1 ⟨B.2, hv⟩)
+  Subtype.ext ((hP.2 v).choose_spec.2 B.val ⟨B.property, hv⟩)
 
 private noncomputable def colorClassesFiberEquiv (G : SimpleGraph V) (lam : ℕ)
     (P : {P : Set (Set V) // G.IsIndepPartition P}) :
-    {C : G.Coloring (Fin lam) // C.colorClasses = P.1} ≃ (P.1 ↪ Fin lam) where
+    {C : G.Coloring (Fin lam) // C.colorClasses = P.val} ≃ (P.val ↪ Fin lam) where
   toFun C :=
-    { toFun := fun B ↦ C.1 (Setoid.nonempty_of_mem_partition P.2.1 B.2).some
+    { toFun := fun B ↦ C.val (Setoid.nonempty_of_mem_partition P.property.1 B.property).some
       inj' := fun B₁ B₂ hEq ↦ by
-        have h₁ : (Setoid.nonempty_of_mem_partition P.2.1 B₁.2).some ∈ B₁.1 :=
-          (Setoid.nonempty_of_mem_partition P.2.1 B₁.2).some_mem
-        have h₂ : (Setoid.nonempty_of_mem_partition P.2.1 B₂.2).some ∈ B₂.1 :=
-          (Setoid.nonempty_of_mem_partition P.2.1 B₂.2).some_mem
-        have hB₁ : B₁.1 ∈ C.1.colorClasses := C.2.symm ▸ B₁.2
+        have h₁ : (Setoid.nonempty_of_mem_partition P.property.1 B₁.property).some ∈ B₁.val :=
+          (Setoid.nonempty_of_mem_partition P.property.1 B₁.property).some_mem
+        have h₂ : (Setoid.nonempty_of_mem_partition P.property.1 B₂.property).some ∈ B₂.val :=
+          (Setoid.nonempty_of_mem_partition P.property.1 B₂.property).some_mem
+        have hB₁ : B₁.val ∈ C.val.colorClasses := C.property.symm ▸ B₁.property
         rcases hB₁ with ⟨y, hy⟩
-        have hcy : C.1 (Setoid.nonempty_of_mem_partition P.2.1 B₁.2).some = C.1 y := by
+        have hcy : C.val (Setoid.nonempty_of_mem_partition P.property.1 B₁.property).some =
+            C.val y := by
           simpa [hy] using h₁
-        have h₂_in_B₁ : (Setoid.nonempty_of_mem_partition P.2.1 B₂.2).some ∈ B₁.1 := by
+        have h₂_in_B₁ :
+            (Setoid.nonempty_of_mem_partition P.property.1 B₂.property).some ∈ B₁.val := by
           rw [hy]
           exact hEq.symm.trans hcy
-        exact Subtype.ext (Setoid.eq_of_mem_eqv_class P.2.1.2 B₁.2 h₂_in_B₁ B₂.2 h₂) }
+        exact Subtype.ext (Setoid.eq_of_mem_eqv_class P.property.1.2 B₁.property h₂_in_B₁
+            B₂.property h₂) }
   invFun f :=
-    ⟨Coloring.mk (fun v ↦ f (blockOfPartition P.2.1 v)) fun {u v} hadj hEq ↦ by
-        have hblk : blockOfPartition P.2.1 u = blockOfPartition P.2.1 v := f.injective hEq
-        have hu : u ∈ (blockOfPartition P.2.1 u).1 := mem_blockOfPartition P.2.1 u
-        have hv : v ∈ (blockOfPartition P.2.1 u).1 := hblk ▸ mem_blockOfPartition P.2.1 v
-        exact P.2.2 _ (blockOfPartition P.2.1 u).2 hu hv hadj.ne hadj,
+    ⟨Coloring.mk (fun v ↦ f (blockOfPartition P.property.1 v)) fun {u v} hadj hEq ↦ by
+        have hblk : blockOfPartition P.property.1 u = blockOfPartition P.property.1 v :=
+          f.injective hEq
+        have hu : u ∈ (blockOfPartition P.property.1 u).val := mem_blockOfPartition P.property.1 u
+        have hv : v ∈ (blockOfPartition P.property.1 u).val :=
+          hblk ▸ mem_blockOfPartition P.property.1 v
+        exact P.property.2 _ (blockOfPartition P.property.1 u).property hu hv hadj.ne hadj,
       by
         ext B
         constructor
         · rintro ⟨y, rfl⟩
-          have heq : {x : V | f (blockOfPartition P.2.1 x) = f (blockOfPartition P.2.1 y)} =
-              (blockOfPartition P.2.1 y).1 := by
+          have heq : {x : V | f (blockOfPartition P.property.1 x) =
+              f (blockOfPartition P.property.1 y)} =
+              (blockOfPartition P.property.1 y).val := by
             ext x
             simp only [Set.mem_ofPred_eq, f.injective.eq_iff]
-            exact ⟨fun h ↦ h ▸ mem_blockOfPartition P.2.1 x,
-              fun hx ↦ (eq_blockOfPartition_of_mem P.2.1 hx).symm⟩
-          change {x : V | f (blockOfPartition P.2.1 x) = f (blockOfPartition P.2.1 y)} ∈ P.1
+            exact ⟨fun h ↦ h ▸ mem_blockOfPartition P.property.1 x,
+              fun hx ↦ (eq_blockOfPartition_of_mem P.property.1 hx).symm⟩
+          change {x : V | f (blockOfPartition P.property.1 x) =
+              f (blockOfPartition P.property.1 y)} ∈ P.val
           rw [heq]
-          exact (blockOfPartition P.2.1 y).2
+          exact (blockOfPartition P.property.1 y).property
         · intro hB
-          obtain ⟨y, hy⟩ := Setoid.nonempty_of_mem_partition P.2.1 hB
-          have hby : blockOfPartition P.2.1 y = ⟨B, hB⟩ :=
-            (eq_blockOfPartition_of_mem P.2.1 (B := ⟨B, hB⟩) hy).symm
+          obtain ⟨y, hy⟩ := Setoid.nonempty_of_mem_partition P.property.1 hB
+          have hby : blockOfPartition P.property.1 y = ⟨B, hB⟩ :=
+            (eq_blockOfPartition_of_mem P.property.1 (B := ⟨B, hB⟩) hy).symm
           refine ⟨y, ?_⟩
-          change B = {x : V | f (blockOfPartition P.2.1 x) = f (blockOfPartition P.2.1 y)}
+          change B = {x : V | f (blockOfPartition P.property.1 x) =
+              f (blockOfPartition P.property.1 y)}
           ext x
           simp only [Set.mem_ofPred_eq, f.injective.eq_iff, hby]
-          exact ⟨fun hx ↦ (eq_blockOfPartition_of_mem P.2.1 (B := ⟨B, hB⟩) hx).symm,
+          exact ⟨fun hx ↦ (eq_blockOfPartition_of_mem P.property.1 (B := ⟨B, hB⟩) hx).symm,
             fun hx ↦ by
-              have hmem : x ∈ (blockOfPartition P.2.1 x).1 := mem_blockOfPartition P.2.1 x
+              have hmem : x ∈ (blockOfPartition P.property.1 x).val :=
+                mem_blockOfPartition P.property.1 x
               rwa [hx] at hmem⟩⟩
   left_inv := fun ⟨C, hC⟩ ↦ by
     apply Subtype.ext
     ext v
     apply congrArg Fin.val
-    change C (Setoid.nonempty_of_mem_partition P.2.1 (blockOfPartition P.2.1 v).2).some = C v
-    have hB : (blockOfPartition P.2.1 v).1 ∈ C.colorClasses :=
-      hC.symm ▸ (blockOfPartition P.2.1 v).2
+    change C (Setoid.nonempty_of_mem_partition P.property.1
+        (blockOfPartition P.property.1 v).property).some = C v
+    have hB : (blockOfPartition P.property.1 v).val ∈ C.colorClasses :=
+      hC.symm ▸ (blockOfPartition P.property.1 v).property
     rcases hB with ⟨y, hy⟩
-    have hv : v ∈ (blockOfPartition P.2.1 v).1 := mem_blockOfPartition P.2.1 v
-    have hs : (Setoid.nonempty_of_mem_partition P.2.1 (blockOfPartition P.2.1 v).2).some ∈
-        (blockOfPartition P.2.1 v).1 :=
-      (Setoid.nonempty_of_mem_partition P.2.1 (blockOfPartition P.2.1 v).2).some_mem
+    have hv : v ∈ (blockOfPartition P.property.1 v).val := mem_blockOfPartition P.property.1 v
+    have hs : (Setoid.nonempty_of_mem_partition P.property.1
+        (blockOfPartition P.property.1 v).property).some ∈
+        (blockOfPartition P.property.1 v).val :=
+      (Setoid.nonempty_of_mem_partition P.property.1
+          (blockOfPartition P.property.1 v).property).some_mem
     have hcv : C v = C y := by simpa [hy] using hv
-    have hcs : C (Setoid.nonempty_of_mem_partition P.2.1 (blockOfPartition P.2.1 v).2).some =
+    have hcs : C (Setoid.nonempty_of_mem_partition P.property.1
+        (blockOfPartition P.property.1 v).property).some =
         C y := by simpa [hy] using hs
     exact hcs.trans hcv.symm
   right_inv f := by
     ext B
     apply congrArg Fin.val
-    change f (blockOfPartition P.2.1 (Setoid.nonempty_of_mem_partition P.2.1 B.2).some) = f B
-    rw [← eq_blockOfPartition_of_mem P.2.1
-      (Setoid.nonempty_of_mem_partition P.2.1 B.2).some_mem]
+    change f (blockOfPartition P.property.1
+        (Setoid.nonempty_of_mem_partition P.property.1 B.property).some) = f B
+    rw [← eq_blockOfPartition_of_mem P.property.1
+      (Setoid.nonempty_of_mem_partition P.property.1 B.property).some_mem]
 
 private lemma sum_colorClasses_ncard_eq_sum_indepPartitionCount [Fintype V] (G : SimpleGraph V)
     (lam : ℕ) :
@@ -247,38 +266,38 @@ private lemma sum_colorClasses_ncard_eq_sum_indepPartitionCount [Fintype V] (G :
   let φ : G.Coloring (Fin lam) → IP := fun C ↦ ⟨C.colorClasses, isIndepPartition_colorClasses C⟩
   have hsum_ip :
       ∑ C : G.Coloring (Fin lam), C.colorClasses.ncard =
-        ∑ P : IP, P.1.ncard * lam.descFactorial P.1.ncard := by
+        ∑ P : IP, P.val.ncard * lam.descFactorial P.val.ncard := by
     rw [← (Equiv.sigmaFiberEquiv φ).sum_comp fun C : G.Coloring (Fin lam) ↦ C.colorClasses.ncard,
       Fintype.sum_sigma]
     refine Finset.sum_congr rfl fun P _ ↦ ?_
     have hconst : ∀ y : {C : G.Coloring (Fin lam) // φ C = P},
-        ((Equiv.sigmaFiberEquiv φ) ⟨P, y⟩).colorClasses.ncard = P.1.ncard := by
+        ((Equiv.sigmaFiberEquiv φ) ⟨P, y⟩).colorClasses.ncard = P.val.ncard := by
       rintro ⟨C, hC⟩
-      exact congrArg (fun Q : IP ↦ Q.1.ncard) hC
+      exact congrArg (fun Q : IP ↦ Q.val.ncard) hC
     rw [Fintype.sum_congr _ _ hconst, Finset.sum_const, Finset.card_univ,
       smul_eq_mul, mul_comm]
     congr 1
     have hfib : {C : G.Coloring (Fin lam) // φ C = P} ≃
-        {C : G.Coloring (Fin lam) // C.colorClasses = P.1} :=
+        {C : G.Coloring (Fin lam) // C.colorClasses = P.val} :=
       Equiv.subtypeEquivRight fun _ ↦ Subtype.ext_iff
     rw [Fintype.card_congr (hfib.trans (colorClassesFiberEquiv G lam P)),
       Fintype.card_embedding_eq, Fintype.card_fin, ← Nat.card_eq_fintype_card,
       Nat.card_coe_set_eq]
   rw [hsum_ip]
   have hmaps : ∀ P ∈ (Finset.univ : Finset IP),
-      P.1.ncard ∈ Finset.range (Fintype.card V + 1) :=
-    fun P _ ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (ncard_le_card_of_isPartition P.2.1))
+      P.val.ncard ∈ Finset.range (Fintype.card V + 1) :=
+    fun P _ ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (ncard_le_card_of_isPartition P.property.1))
   rw [← Finset.sum_fiberwise_of_maps_to hmaps]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   calc
-    ∑ P ∈ Finset.univ.filter (fun P : IP ↦ P.1.ncard = k),
-        P.1.ncard * lam.descFactorial P.1.ncard
-      = ∑ _P ∈ Finset.univ.filter (fun P : IP ↦ P.1.ncard = k), k * lam.descFactorial k :=
+    ∑ P ∈ Finset.univ.filter (fun P : IP ↦ P.val.ncard = k),
+        P.val.ncard * lam.descFactorial P.val.ncard
+      = ∑ _P ∈ Finset.univ.filter (fun P : IP ↦ P.val.ncard = k), k * lam.descFactorial k :=
         Finset.sum_congr rfl fun P hP ↦ by rw [(Finset.mem_filter.mp hP).2]
-    _ = (Finset.univ.filter (fun P : IP ↦ P.1.ncard = k)).card * (k * lam.descFactorial k) := by
+    _ = (Finset.univ.filter (fun P : IP ↦ P.val.ncard = k)).card * (k * lam.descFactorial k) := by
         rw [Finset.sum_const, smul_eq_mul]
     _ = k * G.indepPartitionCount k * lam.descFactorial k := by
-        have hcnt : (Finset.univ.filter (fun P : IP ↦ P.1.ncard = k)).card =
+        have hcnt : (Finset.univ.filter (fun P : IP ↦ P.val.ncard = k)).card =
             G.indepPartitionCount k := by
           rw [indepPartitionCount_def, Nat.card_eq_fintype_card, ← Fintype.card_subtype]
           refine Fintype.card_congr
@@ -657,7 +676,7 @@ theorem meanColorNumber_sum_bot_lt_of_neighborSet_eq_singleton [Fintype V]
   let H' := (G₀ ⊕g (⊥ : SimpleGraph Unit)) ⊔ edge (Sum.inl x') (Sum.inr ())
   have he : H' ≃g H :=
     { toFun := fun
-        | .inl v => v.1
+        | .inl v => v.val
         | .inr () => w
       invFun := fun v ↦ by
         classical

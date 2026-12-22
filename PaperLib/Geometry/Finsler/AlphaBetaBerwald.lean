@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Christoffel
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Manifold $(\alpha, \beta)$-Metrics, $m$-Kropina Domains, and Parallel 1-Form Constancy
@@ -20,13 +21,18 @@ with a nondegenerate metric `g` and smooth `1`-form `b` (standard Lean axioms): 
 horizontal constancy for parallel `1`-forms, explicit `m`-Kropina Hessian and sharp nondegeneracy
 equivalence, Finsler obstructions, `IsManifoldFinslerMetric` existence on `mKropinaConicDomain`,
 and `ℝ³` Euclidean and Minkowski witnesses.
+
+## References
+
+* Sjors Heefer, *Berwald m-Kropina spaces of arbitrary signature: Metrizability and
+  Ricci-flatness*, arXiv:2407.00094 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 open Bundle CovariantDerivative FiberBundle Filter Manifold Module Set
 open TauCeti.Manifold (ContMDiffNondegenerateMetric christoffelMap christoffelMap_comm
-  contMDiffOn_symm_baseSet covariantDerivative_symm_apply_symm minkowskiBilin3CLM
+  covariantDerivative_symm_apply_symm minkowskiBilin3CLM
   minkowskiBilin3CLM_apply minkowskiMetric3 minkowskiMetric3_apply)
 open scoped ContDiff Manifold Topology
 
@@ -489,7 +495,8 @@ theorem fderiv_inChartCovector_eq_christoffelMap
       hφ, mvfderiv_eq_fderiv, hxz]; rfl
   have hhom := CovariantDerivative.hom_apply cov (CovariantDerivative.trivial ℝ)
     ((hb.mdifferentiable (by simp)) x)
-    (((contMDiffOn_symm_baseSet (n := 1) y).mdifferentiableOn one_ne_zero).mdifferentiableAt
+    (((TauCeti.Manifold.contMDiffOn_symm_baseSet (n := 1) y).mdifferentiableOn
+      one_ne_zero).mdifferentiableAt
       (e.open_baseSet.mem_nhds hbase)) (e.symm x u)
   rw [hpar x, zero_apply, zero_apply, CovariantDerivative.trivial_apply, eq_sub_iff_add_eq,
     zero_add, covariantDerivative_symm_apply_symm bBas
@@ -910,9 +917,9 @@ theorem fiberFundamentalTensor_nondegenerate_mKropinaMetric_iff
       change Module.finrank ℝ (LinearMap.range (b x).toLinearMap) +
         Module.finrank ℝ (LinearMap.ker (b x).toLinearMap) = Module.finrank ℝ E at hrk; omega)
     obtain ⟨u, hu⟩ := exists_ne (0 : LinearMap.ker (b x).toLinearMap)
-    exact hu (Subtype.ext (hnd.1 u.1 fun v ↦ by
+    exact hu (Subtype.ext (hnd.1 u.val fun v ↦ by
       rw [ContinuousLinearMap.toBilinForm_apply, fiberFundamentalTensor_mKropinaMetric g b m hg hb]
-      simp [hm, show b x u.1 = 0 from u.2]))
+      simp [hm, show b x u.val = 0 from u.property]))
   · intro hdet; let q := g x y y; let β₀ := b x y
     let u₀ : TangentSpace I x := q • g.sharp x (b x) - (2 * β₀) • y
     refine (fun h0 : u₀ = 0 ↦ by

@@ -464,7 +464,7 @@ def sarafSudanSet (p n : ℕ) : Finset (Fin n → ZMod p) :=
       Finset.univ.filter fun x ↦
         x ⟨n - 1, Nat.sub_lt (Nat.pos_of_ne_zero fun hn ↦ h (Or.inr hn)) zero_lt_one⟩ = 0 ∨
           ∀ i : Fin (n - 1),
-            IsSquare (x ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le n 1)⟩ +
+            IsSquare (x ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ +
               x ⟨n - 1, Nat.sub_lt (Nat.pos_of_ne_zero fun hn ↦ h (Or.inr hn)) zero_lt_one⟩ ^ 2)
 
 /-- Definitional unfolding of `Kakeya.sarafSudanSet`. -/
@@ -480,7 +480,7 @@ theorem sarafSudanSet_def (p n : ℕ) :
           Finset.univ.filter fun x ↦
             x ⟨n - 1, Nat.sub_lt (Nat.pos_of_ne_zero fun hn ↦ h (Or.inr hn)) zero_lt_one⟩ = 0 ∨
               ∀ i : Fin (n - 1),
-                IsSquare (x ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le n 1)⟩ +
+                IsSquare (x ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ +
                   x ⟨n - 1, Nat.sub_lt (Nat.pos_of_ne_zero fun hn ↦ h (Or.inr hn)) zero_lt_one⟩
                     ^ 2) := by
   rfl
@@ -496,7 +496,7 @@ theorem mem_sarafSudanSet_iff {p n : ℕ} [Fact p.Prime] (hn : 1 ≤ n) (x : Fin
     x ∈ sarafSudanSet p n ↔
       x ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ = 0 ∨
         ∀ i : Fin (n - 1),
-          IsSquare (x ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le n 1)⟩ +
+          IsSquare (x ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ +
             x ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ ^ 2) := by
   have hp0 : p ≠ 0 := (Fact.out : p.Prime).ne_zero
   have hn0 : n ≠ 0 := by omega
@@ -534,17 +534,17 @@ theorem isKakeyaSet_sarafSudanSet {p n : ℕ} [Fact p.Prime] (hn : 1 ≤ n) :
       simp [last, hlast]
     · set c : ZMod p := b last
       let a : Fin n → ZMod p := fun j ↦
-        if hj : j.1 < n - 1 then (b j * c⁻¹ * (2 : ZMod p)⁻¹) ^ 2 else 0
+        if hj : j.val < n - 1 then (b j * c⁻¹ * (2 : ZMod p)⁻¹) ^ 2 else 0
       have ha_last : a last = 0 := by
-        have hnot : ¬ (last.1 < n - 1) := by simp [last]
+        have hnot : ¬ (last.val < n - 1) := by simp [last]
         simp [a, hnot]
       refine ⟨a, fun x hx ↦ Finset.mem_coe.mpr ?_⟩
       obtain ⟨t, rfl⟩ := (mem_affineLine_iff a b x).mp hx
       rw [mem_sarafSudanSet_iff hn]
       right
       intro i
-      let idx : Fin n := ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le n 1)⟩
-      have hidx : idx.1 < n - 1 := i.2
+      let idx : Fin n := ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩
+      have hidx : idx.val < n - 1 := i.isLt
       have ha_idx : a idx = (b idx * c⁻¹ * (2 : ZMod p)⁻¹) ^ 2 := by
         simp [a, hidx]
       let u : ZMod p := b idx * c⁻¹ * (2 : ZMod p)⁻¹

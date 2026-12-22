@@ -39,6 +39,11 @@ overlap characterizations with finiteness, propagation, and nontrivial two-verte
   `TauCeti.Quiver.TotalPath.finite_setOf_isOverlapWitness`,
   `TauCeti.Quiver.TotalPath.TwoVertexQuiver`: overlap characterizations, finiteness, propagation,
   and nontrivial two-vertex witnesses.
+
+## References
+
+* Henning Krause, *Locally noetherian quiver representations*, arXiv:2408.05405 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -728,11 +733,11 @@ theorem avoidArrowSubquiver_def (α : _root_.Quiver.Total V) (a b : V) :
 
 /-- Inclusion prefunctor of the `α`-avoiding wide subquiver into `V`. -/
 @[expose] def avoidArrowIncl (α : _root_.Quiver.Total V) : avoidArrowSubquiver α ⥤q V where
-  obj a := a; map f := f.1
+  obj a := a; map f := f.val
 
 /-- The inclusion prefunctor `avoidArrowIncl α` acts on arrows by subtype coercion. -/
 @[simp, grind =] theorem avoidArrowIncl_map (α : _root_.Quiver.Total V)
-    {a b : avoidArrowSubquiver α} (f : a ⟶ b) : (avoidArrowIncl α).map f = f.1 := (rfl)
+    {a b : avoidArrowSubquiver α} (f : a ⟶ b) : (avoidArrowIncl α).map f = f.val := (rfl)
 
 /-- Lift an indexed path from `avoidArrowSubquiver α` into `TotalPath V`. -/
 def liftAvoidArrowTotalPath (α : _root_.Quiver.Total V)
@@ -761,8 +766,8 @@ theorem avoidsArrow_liftAvoidArrowTotalPath (α : _root_.Quiver.Total V)
   induction p with
   | nil => simp [Prefunctor.mapPath]
   | cons q e ih =>
-    change α ∉ ((avoidArrowIncl α).mapPath q).toTotalList ++ [⟨_, _, e.1⟩]
-    simp [ih, Ne.symm e.2]
+    change α ∉ ((avoidArrowIncl α).mapPath q).toTotalList ++ [⟨_, _, e.val⟩]
+    simp [ih, Ne.symm e.property]
 
 private def unliftAvoidArrowPath (α : _root_.Quiver.Total V) {a b : V} :
     (p : Path a b) → (∀ β ∈ p.toTotalList, β ≠ α) → @Path (avoidArrowSubquiver α) _ a b
@@ -791,8 +796,8 @@ paths in `V`. -/
 def avoidArrowTotalPathEquiv (α : _root_.Quiver.Total V) :
     TotalPath (avoidArrowSubquiver α) ≃ {p : TotalPath V // AvoidsArrow α p} where
   toFun x := ⟨liftAvoidArrowTotalPath α x, avoidsArrow_liftAvoidArrowTotalPath α x⟩
-  invFun p := ⟨p.1.1, p.1.2.1, unliftAvoidArrowPath α p.1.2.2 fun β hβ hβα ↦
-    avoidsArrow_iff_notMem_toTotalList.mp p.2 (hβα ▸ hβ)⟩
+  invFun p := ⟨p.val.1, p.val.2.1, unliftAvoidArrowPath α p.val.2.2 fun β hβ hβα ↦
+    avoidsArrow_iff_notMem_toTotalList.mp p.property (hβα ▸ hβ)⟩
   left_inv x := by
     obtain ⟨a, b, p⟩ := x
     exact Sigma.ext rfl <| heq_of_eq <| Sigma.ext rfl <| heq_of_eq <|
@@ -810,7 +815,7 @@ def avoidArrowTotalPathEquiv (α : _root_.Quiver.Total V) :
 /-- Lifting `(avoidArrowTotalPathEquiv α).symm p` recovers the underlying path `p.1`. -/
 @[simp, grind =] theorem liftAvoidArrowTotalPath_avoidArrowTotalPathEquiv_symm
     (α : _root_.Quiver.Total V) (p : {p : TotalPath V // AvoidsArrow α p}) :
-    liftAvoidArrowTotalPath α ((avoidArrowTotalPathEquiv α).symm p) = p.1 :=
+    liftAvoidArrowTotalPath α ((avoidArrowTotalPathEquiv α).symm p) = p.val :=
   congrArg Subtype.val ((avoidArrowTotalPathEquiv α).apply_symm_apply p)
 
 /-- Lifting total paths from `avoidArrowSubquiver α` into `TotalPath V` is injective. -/
@@ -1020,7 +1025,7 @@ theorem cycle₁₀₁_ne_cycle₀₁₀ : cycle₁₀₁ ≠ cycle₀₁₀ := 
 /-- Positive witness for `IsProperSubpath`: `loopPath` is a proper subpath of `loopSqPath`. -/
 theorem isProperSubpath_loopPath_loopSqPath : IsProperSubpath loopPath loopSqPath := by
   refine isProperSubpath_iff_length_lt.mpr ⟨isSubpath_of_isPrefix ⟨loopPath, ?_⟩, ?_⟩
-  · simp [loopPath, loopSqPath, ofHom_def, Path.loopPow_succ, Path.loopPow_zero, Hom.toPath]
+  · simp [loopPath, loopSqPath, ofHom_def, Path.loopPow_succ, Hom.toPath]
   · simp [loopPath, loopSqPath]
 
 /-- Negative witness for `IsProperSubpath`: `loopSqPath` is not a proper subpath of `loopPath`. -/

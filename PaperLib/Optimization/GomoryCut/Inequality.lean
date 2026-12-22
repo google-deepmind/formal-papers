@@ -51,6 +51,12 @@ spaces `n → ℝ`:
   `Optimization.one_le_weakGmiCutLhs_of_one_le_gmiCutLhs`,
   `Optimization.gmiCutVec_ne_zero_of_exists_feasible`,
   `Optimization.exists_strict_dominance_gmiCutLhs_fin_two`.
+
+## References
+
+* Mark Turner, Timo Berthold, Mathieu Besançon, Thorsten Koch, *Branching via Cutting Plane
+  Selection: Improving Hybrid Branching*, arXiv:2306.06050 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -187,19 +193,19 @@ mixedIntPoints J` and `milpStdFeasibleSet (slackStdMatrix A) b (Sum.inl '' J)`. 
 @[expose] def slackStdFeasibleEquiv (A : Matrix m n ℝ) (b : m → ℝ) (J : Set n) :
     ↥({x : n → ℝ | A *ᵥ x ≤ b ∧ ∀ i, 0 ≤ x i} ∩ mixedIntPoints J) ≃
       ↥(milpStdFeasibleSet (slackStdMatrix A) b (Sum.inl '' J)) where
-  toFun x := ⟨Sum.elim x.1 (b - A *ᵥ x.1), sumElim_sub_mulVec_mem_milpStdFeasibleSet x.2⟩
-  invFun z := ⟨fun i ↦ z.1 (Sum.inl i), proj_inl_mem_of_mem_milpStdFeasibleSet z.2⟩
+  toFun x := ⟨Sum.elim x.val (b - A *ᵥ x.val), sumElim_sub_mulVec_mem_milpStdFeasibleSet x.property⟩
+  invFun z := ⟨fun i ↦ z.val (Sum.inl i), proj_inl_mem_of_mem_milpStdFeasibleSet z.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv z := Subtype.ext (eq_sumElim_sub_mulVec_of_isPrimalFeasible_slackStdMatrix
-    (mem_milpStdFeasibleSet_iff.mp z.2).1).symm
+    (mem_milpStdFeasibleSet_iff.mp z.property).1).symm
 
 @[simp, grind =] lemma coe_slackStdFeasibleEquiv_apply (A : Matrix m n ℝ) (b : m → ℝ) (J : Set n)
     (x : ↥({x : n → ℝ | A *ᵥ x ≤ b ∧ ∀ i, 0 ≤ x i} ∩ mixedIntPoints J)) :
-    (slackStdFeasibleEquiv A b J x : n ⊕ m → ℝ) = Sum.elim x.1 (b - A *ᵥ x.1) := rfl
+    (slackStdFeasibleEquiv A b J x : n ⊕ m → ℝ) = Sum.elim x.val (b - A *ᵥ x.val) := rfl
 
 @[simp, grind =] lemma coe_slackStdFeasibleEquiv_symm_apply (A : Matrix m n ℝ) (b : m → ℝ)
     (J : Set n) (z : ↥(milpStdFeasibleSet (slackStdMatrix A) b (Sum.inl '' J))) :
-    ((slackStdFeasibleEquiv A b J).symm z : n → ℝ) = fun i ↦ z.1 (Sum.inl i) := rfl
+    ((slackStdFeasibleEquiv A b J).symm z : n → ℝ) = fun i ↦ z.val (Sum.inl i) := rfl
 
 /-- Extending an objective vector `c : n → ℝ` by zero on slack coordinates preserves the linear
 objective on every vector `z : n ⊕ m → ℝ`. -/

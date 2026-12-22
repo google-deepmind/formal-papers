@@ -4,7 +4,7 @@ public import PaperLib.Optimization.Control.Controllability.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
 import Mathlib.Algebra.Order.Star.Real
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Controllability and Observability Gramians, Positivity, and Kalman Duality
@@ -42,6 +42,12 @@ linear systems $(A, B)$ and $(A, C)$ over commutative rings and over $\mathbb{R}
   `Matrix.isObservable_iff_isControllable_transpose`,
   `Matrix.isControllable_iff_posDef_controllabilityGramian_card`,
   `Matrix.isObservable_iff_posDef_observabilityGramian_card`.
+
+## References
+
+* Giorgio Picci, Lucia Falconi, Augusto Ferrante, Mattia Zorzi, *Hidden Factor estimation in
+  Dynamic Generalized Factor Analysis Models*, arXiv:2211.12789 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -285,16 +291,16 @@ theorem range_controllabilityGramian_eq_reachableSubmoduleUpTo (A : Matrix n n �
     range_controllabilityGramian_le_reachableSubmoduleUpTo A B N
   refine le_antisymm hWS fun y hy ↦ ?_
   let f : S →ₗ[ℝ] S :=
-    (W.mulVecLin.comp S.subtype).codRestrict S fun z ↦ hWS (LinearMap.mem_range_self _ z.1)
+    (W.mulVecLin.comp S.subtype).codRestrict S fun z ↦ hWS (LinearMap.mem_range_self _ z.val)
   have hfinj : Function.Injective f := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     intro z hz
     have horth :=
       (controllabilityGramian_mulVec_eq_zero_iff_forall_dotProduct_eq_zero.mp
-        (congrArg Subtype.val hz)) z.1 z.2
+        (congrArg Subtype.val hz)) z.val z.property
     exact Subtype.ext (dotProduct_self_eq_zero.mp horth)
   obtain ⟨z, hz⟩ := LinearMap.injective_iff_surjective.mp hfinj ⟨y, hy⟩
-  exact ⟨z.1, congrArg Subtype.val hz⟩
+  exact ⟨z.val, congrArg Subtype.val hz⟩
 
 /-- Over $\mathbb{R}$, $W_c(A, B, N)$ is positive definite if and only if
 $\mathscr{R}_N(A, B) = \mathbb{R}^n$. -/

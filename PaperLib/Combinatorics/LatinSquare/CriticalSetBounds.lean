@@ -42,6 +42,11 @@ even-order reductions and unconditional verification for $n \le 3$.
   `LatinSquare.evenNelderCriticalSetConjecture_iff_pos_ge`,
   `LatinSquare.evenNelderCriticalSetConjecture_iff_forall_scs_ge`,
   `LatinSquare.scsOrder_eq_sq_div_four_of_le_three`.
+
+## References
+
+* Manuel González-Regadera, Raúl M. Falcón, María Dolores Frau, *Critical sets of Latin squares
+  based on autoparatopisms*, arXiv:2609.21532 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

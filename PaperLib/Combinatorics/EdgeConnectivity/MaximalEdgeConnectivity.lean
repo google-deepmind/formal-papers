@@ -63,6 +63,11 @@ for minimal edge-cuts, together with concrete sharpness witnesses:
 * `SimpleGraph.isMaximallyEdgeConnected_cycleGraph_four`,
   `SimpleGraph.not_isMaximallyEdgeConnected_twoTriangleBridge_fin6`,
   `SimpleGraph.exists_isEdgeCut_no_interior_vertex_fin10`.
+
+## References
+
+* Camino Balbuena, Peter Dankelmann, *On the Edge-Connectivity of the Square of a Graph*,
+  arXiv:2408.09020 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -471,7 +476,7 @@ theorem exists_interior_vertex_of_edgeBoundaryFinset_subset [Fintype V] [Decidab
       · rcases hz with rfl | rfl <;> assumption
       · exact absurd rfl hxy
   let S_ext : Finset (Sym2 V) := (G.neighborFinset v \ C).image fun w ↦ s(v, w)
-  let S_oth : Finset (Sym2 V) := (C.erase v).attach.image fun u ↦ edgeOf u.1 u.2
+  let S_oth : Finset (Sym2 V) := (C.erase v).attach.image fun u ↦ edgeOf u.val u.property
   have hS_ext_sub : S_ext ⊆ S := by
     intro e he
     obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp he
@@ -480,8 +485,8 @@ theorem exists_interior_vertex_of_edgeBoundaryFinset_subset [Fintype V] [Decidab
   have hS_oth_sub : S_oth ⊆ S := by
     intro e he
     obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp he
-    exact (hedgeOf u.1 u.2).1
-  have hnot_v : ∀ u : ↥(C.erase v), v ∉ edgeOf u.1 u.2 := fun ⟨u, hu⟩ hv_mem ↦
+    exact (hedgeOf u.val u.property).1
+  have hnot_v : ∀ u : ↥(C.erase v), v ∉ edgeOf u.val u.property := fun ⟨u, hu⟩ hv_mem ↦
     hno_pair _ (hedgeOf u hu).1 u (Finset.mem_of_mem_erase hu) v hv
       (Finset.mem_erase.mp hu).1 (hedgeOf u hu).2 hv_mem
   have hdisj : Disjoint S_ext S_oth := by
@@ -568,15 +573,15 @@ theorem isMaximallyEdgeConnected_cycleGraph_four :
   decide
 
 private def twoTriangleBridgeFin6 : SimpleGraph (Fin 6) where
-  Adj u v := u ≠ v ∧ ((u.1 < 3 ∧ v.1 < 3) ∨ (3 ≤ u.1 ∧ 3 ≤ v.1) ∨
-    (u.1 = 2 ∧ v.1 = 3) ∨ (u.1 = 3 ∧ v.1 = 2))
+  Adj u v := u ≠ v ∧ ((u.val < 3 ∧ v.val < 3) ∨ (3 ≤ u.val ∧ 3 ≤ v.val) ∨
+    (u.val = 2 ∧ v.val = 3) ∨ (u.val = 3 ∧ v.val = 2))
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by tauto⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 private instance instDecidableRelTwoTriangleBridgeFin6Adj :
     DecidableRel twoTriangleBridgeFin6.Adj :=
-  fun u v ↦ inferInstanceAs (Decidable (u ≠ v ∧ ((u.1 < 3 ∧ v.1 < 3) ∨
-    (3 ≤ u.1 ∧ 3 ≤ v.1) ∨ (u.1 = 2 ∧ v.1 = 3) ∨ (u.1 = 3 ∧ v.1 = 2))))
+  fun u v ↦ inferInstanceAs (Decidable (u ≠ v ∧ ((u.val < 3 ∧ v.val < 3) ∨
+    (3 ≤ u.val ∧ 3 ≤ v.val) ∨ (u.val = 2 ∧ v.val = 3) ∨ (u.val = 3 ∧ v.val = 2))))
 
 /-- Sharpness witness for Chartrand's theorem: two triangles joined by a bridge on `Fin 6` have
 `minDegree = 2` and `Fintype.card (Fin 6) = 6 = 2 * minDegree + 2`, yet are not maximally
@@ -608,15 +613,15 @@ theorem not_isMaximallyEdgeConnected_twoTriangleBridge_fin6 :
   exact ⟨hmin, hnot, heq⟩
 
 private def twoK5BridgeFin10 : SimpleGraph (Fin 10) where
-  Adj u v := u ≠ v ∧ ((u.1 < 5 ∧ v.1 < 5) ∨ (5 ≤ u.1 ∧ 5 ≤ v.1) ∨
-    (u.1 = 4 ∧ v.1 = 5) ∨ (u.1 = 5 ∧ v.1 = 4))
+  Adj u v := u ≠ v ∧ ((u.val < 5 ∧ v.val < 5) ∨ (5 ≤ u.val ∧ 5 ≤ v.val) ∨
+    (u.val = 4 ∧ v.val = 5) ∨ (u.val = 5 ∧ v.val = 4))
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by tauto⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 private instance instDecidableRelTwoK5BridgeFin10Adj :
     DecidableRel twoK5BridgeFin10.Adj :=
-  fun u v ↦ inferInstanceAs (Decidable (u ≠ v ∧ ((u.1 < 5 ∧ v.1 < 5) ∨
-    (5 ≤ u.1 ∧ 5 ≤ v.1) ∨ (u.1 = 4 ∧ v.1 = 5) ∨ (u.1 = 5 ∧ v.1 = 4))))
+  fun u v ↦ inferInstanceAs (Decidable (u ≠ v ∧ ((u.val < 5 ∧ v.val < 5) ∨
+    (5 ≤ u.val ∧ 5 ≤ v.val) ∨ (u.val = 4 ∧ v.val = 5) ∨ (u.val = 5 ∧ v.val = 4))))
 
 /-- Sharpness witness for the minimal-cut hypothesis in Hamidoune's lemma: on two `K₅`'s joined by
 the bridge `s(4, 5)`, the non-minimal edge-cut `S = {s(0, 1), s(2, 3), s(4, 5)}` has
@@ -648,7 +653,7 @@ theorem exists_isEdgeCut_no_interior_vertex_fin10 :
     · simp only [S, Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at he
       rcases he with rfl | rfl | rfl <;> simp [twoK5BridgeFin10]
     · obtain ⟨p⟩ := hpre 0 5
-      obtain ⟨d, -, hd1, hd2⟩ := p.exists_boundary_dart {u : Fin 10 | u.1 < 5}
+      obtain ⟨d, -, hd1, hd2⟩ := p.exists_boundary_dart {u : Fin 10 | u.val < 5}
         (by decide) (by decide)
       obtain ⟨hxy, hnotS⟩ := deleteEdges_adj.mp d.adj
       simp only [Set.mem_ofPred_eq] at hd1 hd2
@@ -665,9 +670,9 @@ theorem exists_isEdgeCut_no_interior_vertex_fin10 :
     have hmin : 4 ≤ twoK5BridgeFin10.minDegree := by decide
     omega
   · intro v hreach
-    have hvlt : v.1 < 5 := by
+    have hvlt : v.val < 5 := by
       by_contra hv5
-      obtain ⟨d, -, hd1, hd2⟩ := hreach.some.exists_boundary_dart {u : Fin 10 | u.1 < 5}
+      obtain ⟨d, -, hd1, hd2⟩ := hreach.some.exists_boundary_dart {u : Fin 10 | u.val < 5}
         (by decide) (by simpa using hv5)
       obtain ⟨hxy, hnotS⟩ := deleteEdges_adj.mp d.adj
       simp only [Set.mem_ofPred_eq] at hd1 hd2

@@ -32,6 +32,11 @@ family.
   system doubling.
 * `Dynamics.exists_good_shortWindow_gyMajorant`: Markov + Cauchy–Schwarz extraction of a good
   short window satisfying `HasGenLinearFormsCond` and preserving `zmodAvgGF`.
+
+## References
+
+* Péter P. Varjú, Max Wenqiang Xu, *A random polynomial with multiplicative coefficients is
+  almost surely irreducible*, arXiv:2511.04240 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -466,7 +471,7 @@ private lemma shortWindow_singular_exp_avg_le {D T t L w N : ℕ} [NeZero N]
         intro S hS
         obtain ⟨hne_empty, hSP⟩ := Finset.mem_erase.mp hS
         have hSP' : S ⊆ P := Finset.mem_powerset.mp hSP
-        have hS_ne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr hne_empty
+        have hS_ne : S.Nonempty := Finset.ne_empty_iff_nonempty.mp hne_empty
         have hS_prime : ∀ p ∈ S, p.Prime := fun p hp ↦
           (Nat.mem_primesBelow.mp (Finset.mem_filter.mp (hSP' hp)).1).2
         set mS : ℕ := ∏ p ∈ S, p

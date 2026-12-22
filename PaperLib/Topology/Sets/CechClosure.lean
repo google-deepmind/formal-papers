@@ -48,6 +48,11 @@ Kuratowski closure operators, and provides `[Nontrivial]` separation witnesses.
   `TopologicalSpace.exists_nontrivial_not_isCechClosureOp`,
   `TopologicalSpace.exists_nontrivial_not_isKuratowskiClosureOp`: non-degenerate witnesses on `ℝ`
   and `ℤ` separating Kuratowski closure operators, Čech closure operators, and arbitrary set maps.
+
+## References
+
+* Manoranjan Singha, Sima Roy, *Compactness with ideals*, arXiv:2107.00050 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -113,7 +118,7 @@ lemma IsCechClosureOp.eq_empty_iff {γ : Set X → Set X} (hγ : IsCechClosureOp
 /-- Under a Čech closure operator, $\gamma(A)$ is nonempty if and only if $A$ is nonempty. -/
 lemma IsCechClosureOp.nonempty_iff {γ : Set X → Set X} (hγ : IsCechClosureOp γ) {A : Set X} :
     (γ A).Nonempty ↔ A.Nonempty := by
-  rw [nonempty_iff_ne_empty, nonempty_iff_ne_empty, not_iff_not]
+  rw [← ne_empty_iff_nonempty, ← ne_empty_iff_nonempty, not_iff_not]
   exact hγ.eq_empty_iff
 
 /-- Binary intersection inclusion: $\gamma(A \cap B) \subseteq \gamma(A) \cap \gamma(B)$. -/
@@ -308,25 +313,25 @@ ordered pointwise by inclusion (`γ₁ ≤ γ₂` iff `∀ A, γ₁ A ⊆ γ₂ 
 to topologies on $X$ ordered by refinement (`t₁ ≤ t₂` iff every `t₂`-open set is `t₁`-open). -/
 def kuratowskiClosureOrderIso (X : Type*) :
     {γ : Set X → Set X // IsKuratowskiClosureOp γ} ≃o TopologicalSpace X where
-  toFun γ := cechClosureTopology γ.1 γ.2.isCechClosureOp
+  toFun γ := cechClosureTopology γ.val γ.property.isCechClosureOp
   invFun t := ⟨@closure X t, @isKuratowskiClosureOp_closure X t⟩
   left_inv := fun ⟨_, hγ⟩ ↦ Subtype.ext (funext (closure_cechClosureTopology_eq hγ))
   right_inv t := cechClosureTopology_closure t
   map_rel_iff' {γ₁ γ₂} := ⟨fun h A ↦ by
-      simpa only [closure_cechClosureTopology_eq γ₁.2,
-        closure_cechClosureTopology_eq γ₂.2] using @closure.mono X _ _ A h,
-    cechClosureTopology_mono γ₁.2.isCechClosureOp γ₂.2.isCechClosureOp⟩
+      simpa only [closure_cechClosureTopology_eq γ₁.property,
+        closure_cechClosureTopology_eq γ₂.property] using @closure.mono X _ _ A h,
+    cechClosureTopology_mono γ₁.property.isCechClosureOp γ₂.property.isCechClosureOp⟩
 
 /-- Definitional unfolding of `TopologicalSpace.kuratowskiClosureOrderIso`. -/
 lemma kuratowskiClosureOrderIso_def (X : Type*) :
     (kuratowskiClosureOrderIso X :
       {γ : Set X → Set X // IsKuratowskiClosureOp γ} → TopologicalSpace X) =
-      fun γ ↦ cechClosureTopology γ.1 γ.2.isCechClosureOp := rfl
+      fun γ ↦ cechClosureTopology γ.val γ.property.isCechClosureOp := rfl
 
 /-- Forward evaluation of `TopologicalSpace.kuratowskiClosureOrderIso`. -/
 @[simp]
 lemma kuratowskiClosureOrderIso_apply (γ : {γ : Set X → Set X // IsKuratowskiClosureOp γ}) :
-    kuratowskiClosureOrderIso X γ = cechClosureTopology γ.1 γ.2.isCechClosureOp := rfl
+    kuratowskiClosureOrderIso X γ = cechClosureTopology γ.val γ.property.isCechClosureOp := rfl
 
 /-- Inverse evaluation of `TopologicalSpace.kuratowskiClosureOrderIso` as a subtype element. -/
 lemma kuratowskiClosureOrderIso_symm_apply (t : TopologicalSpace X) :

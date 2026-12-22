@@ -209,7 +209,7 @@ theorem eq_zero_of_forall_inner_tensorLp2 {h : Lp ℂ 2 (volume : Measure Half3)
       ⟪Lp.prodMul f₁ f₂, half3ProdL2 h⟫_ℂ = 0 := fun f₁ f₂ ↦ by
     rw [← half3ProdL2_tensorLp2, half3ProdL2.inner_map_map, hz f₁ f₂]
   have hae := Lp.ae_eq_zero_of_forall_setIntegral_eq_zero (half3ProdL2 h)
-    (by norm_num) (by norm_num)
+    (by norm_num)
     (fun s _ hs' ↦ integrableOn_Lp_of_measure_ne_top (half3ProdL2 h) one_le_two hs'.ne)
     (fun s hs hs' ↦ setIntegral_eq_zero_of_forall_inner hz' s hs hs')
   exact Lp.ext (hae.trans (Lp.coeFn_zero ℂ 2 _).symm)
@@ -266,7 +266,7 @@ theorem tangentialFourierL2_ae_eq_sliceFourier {f : Half3 → ℂ} (hf1 : Integr
     have hF_meas : AEStronglyMeasurable F_int ((volume.prod volume).prod volume) := by
       have hc : Continuous (fun p : (ℝ × Euclid2) × Euclid2 ↦
           (Real.fourierChar (-(⟪p.2, p.1.2⟫_ℝ : ℝ)) : ℂ)) :=
-        (continuous_subtype_val.comp Real.continuous_fourierChar).comp
+        (continuous_subtypeVal.comp Real.continuous_fourierChar).comp
           (continuous_inner.comp (continuous_snd.prodMk (continuous_snd.comp continuous_fst))).neg
       have hmap : MeasurePreserving
           (fun p : (ℝ × Euclid2) × Euclid2 ↦ ((p.1.1, p.2), p.1.2))
@@ -314,7 +314,7 @@ theorem tangentialFourierL2_ae_eq_sliceFourier {f : Half3 → ℂ} (hf1 : Integr
       inv_mul_cancel₀ (two_ne_zero : (2 : ℝ) ≠ 0), ENNReal.rpow_one] at hpow
     simpa only [hg_toLp] using hpow
   have hg2 : MemLp g 2 volume := by
-    rw [memLp_iff,
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
       eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofNat_ne_top hg_meas]
     have hlint : ∫⁻ y : Half3, ‖g y‖ₑ ^ (2 : ℝ) = ∫⁻ y : Half3, ‖f y‖ₑ ^ (2 : ℝ) := by
       have hL := volume_preserving_half3_ofLp.lintegral_comp_emb measurableEmbedding_half3_ofLp
@@ -819,10 +819,10 @@ private def halfDilMap (y : Half3) : Half3 :=
   WithLp.toLp 2 (y.fst / 2, y.snd)
 
 private lemma measurableEmbedding_halfDilMap : MeasurableEmbedding halfDilMap := by
-  let halfR : ℝ ≃L[ℝ] ℝ := ContinuousLinearEquiv.equivOfInverse
+  let halfR : ℝ ≃L[ℝ] ℝ := ContinuousLinearEquiv.ofContinuousLinearMap
     ((2⁻¹ : ℝ) • ContinuousLinearMap.id ℝ ℝ)
     ((2 : ℝ) • ContinuousLinearMap.id ℝ ℝ)
-    (fun t ↦ by simp) (fun t ↦ by simp)
+    (by ext; simp) (by ext; simp)
   let e : Half3 ≃L[ℝ] Half3 :=
     (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ Euclid2).trans
       ((halfR.prodCongr (ContinuousLinearEquiv.refl ℝ Euclid2)).trans
@@ -967,8 +967,9 @@ private lemma memLp_and_eLpNorm_poissonSymbolMulFun (a : Fin 3)
             (∫⁻ y : Half3, ‖(v : Half3 → ℂ) y‖ₑ ^ (2 : ℝ)) ^ (1 / (2 : ℝ)) := by
           rw [Real.sqrt_eq_rpow, ← ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
             one_div, ENNReal.ofReal_ofNat]
-  exact ⟨memLp_iff.2 (lt_of_le_of_lt heLp (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-    (Lp.memLp v).eLpNorm_lt_top)), heLp⟩
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2
+    (lt_of_le_of_lt heLp (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (Lp.memLp v).eLpNorm_lt_top)),
+    heLp⟩
 
 private def poissonSymbolMulCLM (a : Fin 3) :
     Lp ℂ 2 (volume.restrict halfSpaceSet) →L[ℂ] Lp ℂ 2 (volume : Measure Half3) :=
@@ -1062,7 +1063,8 @@ private lemma poissonDerivOpL_eq_symbolMul_of_compactSupport (a : Fin 3)
     (Lp.memLp (extZeroH 2 (poissonDerivOpL a 2 ENNReal.ofNat_ne_top w))).ae_eq hK_raw_ae
   have hK_int : Integrable (halfSpaceSet.indicator (poissonDerivOpRaw a gH)) volume := by
     rw [← memLp_one_iff_integrable,
-      memLp_indicator_iff_restrict measurableSet_halfSpaceSet.nullMeasurableSet, memLp_iff]
+      memLp_indicator_iff_restrict measurableSet_halfSpaceSet.nullMeasurableSet,
+      memLp_iff_eLpNorm_of_ne_zero one_ne_zero]
     have hgH_r1 : MemLp gH 1 (volume.restrict halfSpaceSet) :=
       (memLp_one_iff_integrable.2 hgH1).restrict halfSpaceSet
     have h1 := eLpNorm_poissonDerivOpRaw_le a (p := 1) le_rfl ENNReal.one_ne_top

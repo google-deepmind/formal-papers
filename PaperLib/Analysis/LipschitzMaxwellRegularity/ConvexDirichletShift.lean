@@ -12,6 +12,7 @@ import PaperLib.Analysis.LipschitzMaxwellRegularity.OuterBoundaryShift
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.PDE.DirichletProblem
+import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
@@ -124,23 +125,24 @@ private lemma bochnerReilly_hessian_le_laplacian_of_smooth_convex_sublevel
   -- Cover compact `frontier Ω` with finitely many `C^3` chart cylinders.
   have hfr_cpt : IsCompact (frontier Ω) :=
     hbdd.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
-  have hfr_cov : frontier Ω ⊆ ⋃ z : frontier Ω, Metric.ball z.1 (r₀ / (M + 2)) :=
+  have hfr_cov : frontier Ω ⊆ ⋃ z : frontier Ω, Metric.ball z.val (r₀ / (M + 2)) :=
     fun z hz ↦ mem_iUnion.2 ⟨⟨z, hz⟩, Metric.mem_ball_self (by positivity)⟩
   obtain ⟨t, ht_cov⟩ :=
-    hfr_cpt.elim_finite_subcover (fun z : frontier Ω ↦ Metric.ball z.1 (r₀ / (M + 2)))
+    hfr_cpt.elim_finite_subcover (fun z : frontier Ω ↦ Metric.ball z.val (r₀ / (M + 2)))
       (fun _ ↦ Metric.isOpen_ball) hfr_cov
   let N : ℕ := t.card
   let eFin : Fin N ≃ t := (Fintype.equivFinOfCardEq (Fintype.card_coe t)).symm
   choose C_of hC_center hC_zero hC_cd hC_bd hC_match hC_norm using
     fun z (hz : z ∈ frontier Ω) ↦ hcharts z hz
-  let C : Fin N → BoundaryGraphChart 3 := fun j ↦ C_of (eFin j).1.1 (eFin j).1.2
+  let C : Fin N → BoundaryGraphChart 3 := fun j ↦ C_of (eFin j).val.val (eFin j).val.property
   have hC_lip : ∀ j : Fin N, ∀ a b : NsEuc2,
       |(C j).profile a - (C j).profile b| ≤ M * ‖a - b‖ := fun j ↦ by
-    have hdiff := (hC_cd (eFin j).1.1 (eFin j).1.2).differentiable (by norm_num)
+    have hdiff := (hC_cd (eFin j).val.val (eFin j).val.property).differentiable (by norm_num)
     have hL : LipschitzWith ⟨M, hM.le⟩ (C j).profile :=
       lipschitzWith_of_nnNorm_fderiv_le hdiff fun a ↦ by
         change ‖fderiv ℝ (C j).profile a‖ ≤ M
-        simpa [norm_iteratedFDeriv_one] using hC_bd (eFin j).1.1 (eFin j).1.2 1 (by omega) a
+        simpa [norm_iteratedFDeriv_one] using
+          hC_bd (eFin j).val.val (eFin j).val.property 1 (by omega) a
     intro a b
     have h := hL.dist_le_mul a b
     rw [Real.dist_eq, dist_eq_norm] at h
@@ -156,7 +158,7 @@ private lemma bochnerReilly_hessian_le_laplacian_of_smooth_convex_sublevel
       · intro hx; exact ⟨chartFlatten (C j) x, hx, chartUnflatten_chartFlatten (C j) x⟩
     rw [show U j.succ = chartUnflatten (C j) '' flatCylinder r₀ from rfl, hEq]
     exact (isOpen_flatCylinder r₀).preimage
-      (contDiff_chartFlatten (C j) (hC_cd (eFin j).1.1 (eFin j).1.2)).continuous
+      (contDiff_chartFlatten (C j) (hC_cd (eFin j).val.val (eFin j).val.property)).continuous
   have hcl_cov : closure Ω ⊆ ⋃ i : Fin (N + 1), U i := by
     intro x hx
     by_cases hxΩ : x ∈ Ω
@@ -164,13 +166,13 @@ private lemma bochnerReilly_hessian_le_laplacian_of_smooth_convex_sublevel
     · have hxfr : x ∈ frontier Ω := ⟨hx, by rwa [hΩ.interior_eq]⟩
       obtain ⟨z, hz_t, hx_ball⟩ := mem_iUnion₂.1 (ht_cov hxfr)
       let j : Fin N := eFin.symm ⟨z, hz_t⟩
-      have hzj : (eFin j).1.1 = z.1 :=
-        congrArg (fun p : t ↦ p.1.1) (eFin.apply_symm_apply ⟨z, hz_t⟩)
+      have hzj : (eFin j).val.val = z.val :=
+        congrArg (fun p : t ↦ p.val.val) (eFin.apply_symm_apply ⟨z, hz_t⟩)
       have hx_ball' : x ∈ Metric.ball (C j).center (r₀ / (M + 2)) := by
-        rw [hC_center (eFin j).1.1 (eFin j).1.2, hzj]
+        rw [hC_center (eFin j).val.val (eFin j).val.property, hzj]
         exact hx_ball
       have hflat_mem := chartFlatten_mapsTo_flatCylinder_of_ball (C j) hr₀ hM.le
-        (hC_zero (eFin j).1.1 (eFin j).1.2) (hC_lip j) hx_ball'
+        (hC_zero (eFin j).val.val (eFin j).val.property) (hC_lip j) hx_ball'
       exact mem_iUnion.2 ⟨j.succ, ⟨chartFlatten (C j) x, hflat_mem,
         chartUnflatten_chartFlatten (C j) x⟩⟩
   obtain ⟨θ, hθ_cd, hθ_supp, hθ_sub, hθ_nn, hθ_sum⟩ :=
@@ -206,10 +208,10 @@ private lemma bochnerReilly_hessian_le_laplacian_of_smooth_convex_sublevel
     · have hsub0 : tsupport (G 0) ⊆ Ω := hG_sub 0
       rw [setIntegral_fderivDivergence_eq_zero_of_tsupport_subset (hG_cd 0) (hG_supp 0) hsub0]
     · rw [setIntegral_fderivDivergence_eq_chartGraph hΩ (C j) hM.le
-        (hC_zero (eFin j).1.1 (eFin j).1.2)
-        ((hC_cd (eFin j).1.1 (eFin j).1.2).of_le (by norm_num))
-        (hC_bd (eFin j).1.1 (eFin j).1.2)
-        (hC_match (eFin j).1.1 (eFin j).1.2)
+        (hC_zero (eFin j).val.val (eFin j).val.property)
+        ((hC_cd (eFin j).val.val (eFin j).val.property).of_le (by norm_num))
+        (hC_bd (eFin j).val.val (eFin j).val.property)
+        (hC_match (eFin j).val.val (eFin j).val.property)
         (hG_cd j.succ) (hG_supp j.succ) (hG_sub j.succ)]
       refine setIntegral_nonneg measurableSet_ball fun y' hy' ↦ ?_
       have hy_cyl : @euclideanSplitJoin 3 y' 0 ∈ flatCylinder r₀ := by
@@ -219,8 +221,8 @@ private lemma bochnerReilly_hessian_le_laplacian_of_smooth_convex_sublevel
       have hxfr : chartGraphMap (C j) y' ∈ frontier Ω := by
         rw [← chartUnflatten_splitJoin_zero]
         exact (chartUnflatten_mem_iff_of_matchesCylinder (C j) hM.le
-          (hC_zero (eFin j).1.1 (eFin j).1.2) (hC_lip j)
-          (hC_match (eFin j).1.1 (eFin j).1.2) hy_cyl).2.2 (by simp)
+          (hC_zero (eFin j).val.val (eFin j).val.property) (hC_lip j)
+          (hC_match (eFin j).val.val (eFin j).val.property) hy_cyl).2.2 (by simp)
       have hφ0 : φ (chartGraphMap (C j) y') = 0 := by
         simpa [hfr_eq] using hxfr
       have hbr_nn : 0 ≤ ⟪F (chartGraphMap (C j) y'),
@@ -229,7 +231,7 @@ private lemma bochnerReilly_hessian_le_laplacian_of_smooth_convex_sublevel
           ((hφ_cd.of_le (by simp)).contDiffOn) hφ_conv hφ0
           (hgrad_ne _ hxfr) ((hu_cd.of_le (by norm_num)).contDiffOn)
           (fun z _ hz ↦ hu0 z (by simpa [hfr_eq] using hz))
-      rw [hC_norm (eFin j).1.1 (eFin j).1.2 y' hy']
+      rw [hC_norm (eFin j).val.val (eFin j).val.property y' hy']
       simp only [G, real_inner_smul_left]
       exact mul_nonneg (mul_nonneg (hθ_nn j.succ _) hbr_nn) (chartSurfaceJacobian_pos (C j) y').le
   have hdiv_pt : ∀ x, fderivDivergence F x =
@@ -597,7 +599,7 @@ private lemma abs_integral_lineDeriv_gradient_le_of_smooth_convex_sublevel
     rw [hlhs, htest, hrhs]
     simp only [smul_neg, integral_neg]
   have hbr := bochnerReilly_wkp_hessian_le_trace_of_smooth_convex_sublevel hΩ hbdd hφ_cd hφ_conv
-    hfr_eq hgrad_ne hr₀ hM hcharts W (hW_low ▸ u.2)
+    hfr_eq hgrad_ne hr₀ hM hcharts W (hW_low ▸ u.property)
   have htr_sq : ∫ x in Ω, (LinearMap.trace ℝ Euclid3
       (TauCeti.Wkp.iteratedGradient 1 W x : Euclid3 →ₗ[ℝ] Euclid3)) ^ 2 = ‖f‖ ^ 2 := by
     have h1 : ∫ x in Ω, (LinearMap.trace ℝ Euclid3
@@ -690,7 +692,7 @@ private lemma dirichlet_subproblem_best_approx {Ω U : Opens Euclid3} (hsub : U 
       exact hv z
     change ⟪TauCeti.W1p.gradient (u1 - v1),
       TauCeti.W1p.gradient (zt : TauCeti.W1p volume Ω 2)⟫_ℝ = 0
-    rw [TauCeti.W1p.gradient_sub, inner_sub_left, hE1, hE2,
+    rw [map_sub, inner_sub_left, hE1, hE2,
       integral_extendByZeroL_mul_eq hsub f fU hfU z, sub_self]
   let d := TauCeti.W1p.gradient (u1 - v1)
   let e := TauCeti.W1p.gradient (u1 - w1)
@@ -701,7 +703,7 @@ private lemma dirichlet_subproblem_best_approx {Ω U : Opens Euclid3} (hsub : U 
       (TauCeti.W1p0.extendByZeroL hsub (v - w) : TauCeti.W1p volume Ω 2) := by
     rw [hsub_ext]
     dsimp only [d, e]
-    rw [← TauCeti.W1p.gradient_sub, sub_sub_sub_cancel_left]
+    rw [← map_sub TauCeti.W1p.gradient, sub_sub_sub_cancel_left]
   have hsq : ‖d‖ ^ 2 = ⟪d, e⟫_ℝ := by
     have h0 : ⟪d, e - d⟫_ℝ = 0 := by rw [hdiff]; exact horth (v - w)
     rw [inner_sub_right, real_inner_self_eq_norm_sq] at h0
@@ -760,7 +762,7 @@ private lemma tendsto_gradient_exhaustion {Ω : Opens Euclid3}
   obtain ⟨w₀, ⟨ψ, rfl⟩, hw₀_dist⟩ := Metric.mem_closure_iff.1 hu_mem ε hε
   obtain ⟨k₀, hk₀⟩ := happrox ψ
   refine ⟨k₀, fun k hk ↦ ?_⟩
-  rw [dist_comm, dist_eq_norm, ← TauCeti.W1p.gradient_sub]
+  rw [dist_comm, dist_eq_norm, ← map_sub TauCeti.W1p.gradient]
   have h2 : ‖TauCeti.W1p.gradient (u1 - TauCeti.W1p.ofTestFunctionₗ volume Ω 2 ψ)‖ ≤
       ‖u1 - TauCeti.W1p.ofTestFunctionₗ volume Ω 2 ψ‖ :=
     TauCeti.W1p.norm_gradient_le _
@@ -891,7 +893,7 @@ private lemma tendsto_gradient_of_exhaustion_sols
       (fun k ↦ TauCeti.W1p.gradient
         (TauCeti.W1p0.extendByZeroL (hsub k) (v_k k) : TauCeti.W1p volume Ω 2))
       atTop (𝓝 (TauCeti.W1p.gradient (u : TauCeti.W1p volume Ω 2))) :=
-  tendsto_gradient_exhaustion (u : TauCeti.W1p volume Ω 2) u.2
+  tendsto_gradient_exhaustion (u : TauCeti.W1p volume Ω 2) u.property
     (fun k ↦ (TauCeti.W1p0.extendByZeroL (hsub k) (v_k k) : TauCeti.W1p volume Ω 2))
     fun ψ ↦
       (hexhaust (tsupport (ψ : Euclid3 → ℝ)) ψ.hasCompactSupport.isCompact
@@ -1058,7 +1060,7 @@ private lemma translate_dirichlet_poisson_sol
   let u₀_w : TauCeti.W1p volume Ω₀ 2 :=
     TauCeti.W1p.compAffineIsometryEquivL g hUV (u : TauCeti.W1p volume Ω 2)
   let u₀ : TauCeti.W1p0 volume Ω₀ 2 :=
-    ⟨u₀_w, TauCeti.W1p.compAffineIsometryEquivL_mem_w1p0Submodule g hUV u.2⟩
+    ⟨u₀_w, TauCeti.W1p.compAffineIsometryEquivL_mem_w1p0Submodule g hUV u.property⟩
   have hglin_symm : ∀ v : Euclid3, g.linearIsometryEquiv.symm v = v := fun _ ↦ rfl
   have hu₀_grad : (TauCeti.W1p.gradient u₀_w : Euclid3 → Euclid3) =ᵐ[
       volume.restrict (Ω₀ : Set Euclid3)]
@@ -1069,7 +1071,7 @@ private lemma translate_dirichlet_poisson_sol
   refine ⟨f₀, u₀, hf₀_norm, hu₀_grad, fun w ↦ ?_⟩
   let w' : TauCeti.W1p0 volume Ω 2 :=
     ⟨TauCeti.W1p.compAffineIsometryEquivL g.symm hVU (w : TauCeti.W1p volume Ω₀ 2),
-      TauCeti.W1p.compAffineIsometryEquivL_mem_w1p0Submodule g.symm hVU w.2⟩
+      TauCeti.W1p.compAffineIsometryEquivL_mem_w1p0Submodule g.symm hVU w.property⟩
   have hback : TauCeti.W1p.compAffineIsometryEquivL g hUV
       (w' : TauCeti.W1p volume Ω 2) = (w : TauCeti.W1p volume Ω₀ 2) :=
     TauCeti.W1p.compAffineIsometryEquivL_symm_compAffineIsometryEquivL g.symm hVU hUV _

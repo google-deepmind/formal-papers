@@ -58,6 +58,8 @@ $\mathrm{GL}_n(\mathbb{Z})$ and `(brunnerSidkiHom (ι := Fin n)).range` for $n \
 
 * A. M. Brunner and S. Sidki, *The generation of $\mathrm{GL}(n,\mathbb{Z})$ by finite state
   automata*, Internat. J. Algebra Comput. 8 (1998), no. 1, 127–139.
+* Andriy Oliynyk, Veronika Prokhorchuk, *On a finite state representation of
+  $GL(n,\mathbb{Z})$*, arXiv:2309.01241 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -247,7 +249,7 @@ private theorem vecMul_modEq {ι : Type*} [Fintype ι] {M : Matrix ι ι ℤ} {m
 
 private theorem finite_abs_le_box {ι : Type*} [Finite ι] (R : ι → ℤ) :
     Finite { d : ι → ℤ // ∀ i : ι, |d i| ≤ R i } :=
-  Finite.of_injective (fun c i ↦ ⟨c.1 i, Finset.mem_Icc.mpr (abs_le.mp (c.2 i))⟩)
+  Finite.of_injective (fun c i ↦ ⟨c.val i, Finset.mem_Icc.mpr (abs_le.mp (c.property i))⟩)
     fun _ _ h ↦ Subtype.ext <| funext fun i ↦ congrArg Subtype.val (congrFun h i)
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -462,29 +464,29 @@ private theorem carryStep_mem_box {M : Matrix ι ι ℤ} {R : ι → ℤ}
 
 /-- Membership of `carryStep A c.1 x` in `carryBox A` whenever `c : carryBox A`. -/
 theorem carryStep_mem_carryBox (A : GL ι ℤ) (c : carryBox A) (x : ι → Fin 2) :
-    ∀ i : ι, |carryStep A c.1 x i| ≤ ∑ k : ι, |(A : Matrix ι ι ℤ) k i| :=
-  carryStep_mem_box (fun _ ↦ le_rfl) c.2 x
+    ∀ i : ι, |carryStep A c.val x i| ≤ ∑ k : ι, |(A : Matrix ι ι ℤ) k i| :=
+  carryStep_mem_box (fun _ ↦ le_rfl) c.property x
 
 /-- Finite-state invertible Mealy automaton on `carryBox A` realizing every affine 2-adic
 automorphism `affine2AdicAut A c.1` for `c : carryBox A`. -/
 def carryBoxMealy (A : GL ι ℤ) : MealyAutomaton (carryBox A) (ι → Fin 2) where
-  output c := (affine2AdicAut A c.1).firstLevelPerm
-  step c x := ⟨carryStep A c.1 x, carryStep_mem_carryBox A c x⟩
+  output c := (affine2AdicAut A c.val).firstLevelPerm
+  step c x := ⟨carryStep A c.val x, carryStep_mem_carryBox A c x⟩
 
 private theorem boxMealy_toTreeAut {R : ι → ℤ}
     (M : MealyAutomaton { d : ι → ℤ // ∀ i : ι, |d i| ≤ R i } (ι → Fin 2)) (A : GL ι ℤ)
-    (hout : ∀ d, M.output d = (affine2AdicAut A d.1).firstLevelPerm)
-    (hstep : ∀ d x, (M.step d x).1 = carryStep A d.1 x)
-    (c : { d : ι → ℤ // ∀ i : ι, |d i| ≤ R i }) : M.toTreeAut c = affine2AdicAut A c.1 :=
-  (M.eq_toTreeAut_of_wreathMk (g := fun d ↦ affine2AdicAut A d.1) (fun d ↦ by
-    conv_lhs => rw [← wreathMk_firstLevelPerm_restrictLetter (affine2AdicAut A d.1)]
+    (hout : ∀ d, M.output d = (affine2AdicAut A d.val).firstLevelPerm)
+    (hstep : ∀ d x, (M.step d x).val = carryStep A d.val x)
+    (c : { d : ι → ℤ // ∀ i : ι, |d i| ≤ R i }) : M.toTreeAut c = affine2AdicAut A c.val :=
+  (M.eq_toTreeAut_of_wreathMk (g := fun d ↦ affine2AdicAut A d.val) (fun d ↦ by
+    conv_lhs => rw [← wreathMk_firstLevelPerm_restrictLetter (affine2AdicAut A d.val)]
     rw [hout d]; refine congrArg (wreathMk _) (funext fun x ↦ ?_)
     rw [restrictLetter_affine2AdicAut, hstep d x]) c).symm
 
 /-- Every state `c : carryBox A` in `carryBoxMealy A` induces `affine2AdicAut A c.1`. -/
 @[simp, grind =]
 theorem carryBoxMealy_toTreeAut (A : GL ι ℤ) (c : carryBox A) :
-    (carryBoxMealy A).toTreeAut c = affine2AdicAut A c.1 :=
+    (carryBoxMealy A).toTreeAut c = affine2AdicAut A c.val :=
   boxMealy_toTreeAut (carryBoxMealy A) A (fun _ ↦ rfl) (fun _ _ ↦ rfl) c
 
 /-- Every automorphism in the image of `brunnerSidkiHom` is finite-state. -/
@@ -498,8 +500,9 @@ theorem isFiniteState_affine2AdicAut (A : GL ι ℤ) (c : ι → ℤ) :
   let R : ι → ℤ := fun i ↦ max (∑ k : ι, |(A : Matrix ι ι ℤ) k i|) |c i|
   let Q := { d : ι → ℤ // ∀ i : ι, |d i| ≤ R i }; have : Finite Q := finite_abs_le_box R
   let M : MealyAutomaton Q (ι → Fin 2) :=
-    { output := fun d ↦ (affine2AdicAut A d.1).firstLevelPerm
-      step := fun d x ↦ ⟨carryStep A d.1 x, carryStep_mem_box (fun i ↦ le_max_left _ _) d.2 x⟩ }
+    { output := fun d ↦ (affine2AdicAut A d.val).firstLevelPerm
+      step := fun d x ↦ ⟨carryStep A d.val x, carryStep_mem_box
+          (fun i ↦ le_max_left _ _) d.property x⟩ }
   let q₀ : Q := ⟨c, fun i ↦ le_max_right _ _⟩
   rw [← boxMealy_toTreeAut M A (fun _ ↦ rfl) (fun _ _ ↦ rfl) q₀]
   exact M.isFiniteState_toTreeAut q₀
@@ -673,11 +676,7 @@ end Transvections
 section Generation
 
 private def diagFlipGL {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι) : GL ι ℤ :=
-  TauCeti.diagGL (Pi.mulSingle i (-1 : ℤˣ))
-
-private theorem transvectionUnit_congr {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {a b a' b' : ι} (ha : a = a') (hb : b = b') (h : a ≠ b) (h' : a' ≠ b') (c : ℤ) :
-    TauCeti.transvectionUnit h c = TauCeti.transvectionUnit h' c := by subst ha hb; rfl
+  Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle i (-1 : ℤˣ))
 
 private theorem diagFlipGL_eq_prod {ι : Type*} [Fintype ι] [DecidableEq ι]
     {i0 i1 : ι} (h10 : i1 ≠ i0) :
@@ -702,8 +701,8 @@ private theorem diagFlipGL_eq_prod {ι : Type*} [Fintype ι] [DecidableEq ι]
     simp [TauCeti.coe_transvectionUnit, Matrix.transvection, Matrix.one_apply,
       Matrix.single_apply, eq_comm]
   apply Units.ext; ext a b
-  change (TauCeti.diagGL (Pi.mulSingle i0 (-1 : ℤˣ)) : Matrix ι ι ℤ) a b = _
-  rw [TauCeti.diagGL_apply]
+  change (Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle i0 (-1 : ℤˣ)) : Matrix ι ι ℤ) a b = _
+  rw [Matrix.GeneralLinearGroup.coe_diagonal_apply_apply]
   simp only [Units.val_mul, hPmul, hMulT, hT1]
   by_cases ha0 : a = i0
   · by_cases hb0 : b = i0
@@ -756,7 +755,7 @@ theorem closure_transvectionUnit_swap_eq_top {n : ℕ} (hn : 2 ≤ n) :
       exact Equiv.swap_apply_of_ne_of_ne hτ₁_ne.symm hij
     have hσi0 : σ⁻¹ i0 = j := by simp [σ, τ₂]
     have hconj := TauCeti.permutationGL_inv_mul_transvectionUnit_mul_permutationGL (A := ℤ) σ h10 1
-    rw [transvectionUnit_congr hσi1 hσi0 (σ.symm.injective.ne h10) hij 1] at hconj
+    rw [TauCeti.transvectionUnit_congr (σ.symm.injective.ne h10) hij hσi1 hσi0 1] at hconj
     rw [← hconj]; exact H.mul_mem (H.mul_mem (H.inv_mem (hperm σ)) hT10) (hperm σ)
   have htrans : ∀ {i j : Fin n} (hij : i ≠ j) (c : ℤ), TauCeti.transvectionUnit hij c ∈ H :=
     fun hij c ↦ by

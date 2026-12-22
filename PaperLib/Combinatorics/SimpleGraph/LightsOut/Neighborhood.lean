@@ -60,6 +60,9 @@ simple graphs `G : SimpleGraph V` using the closed neighborhood matrix
   300–303, doi:10.1080/0025570X.1998.11996658.
 * A. T. Amin, L. H. Clark, and P. J. Slater, *Parity dimension for graphs*, Discrete Math. **187**
   (1998), 1–17, doi:10.1016/S0012-365X(97)00242-2.
+* Brittany Doherty, Christian J. Miller, Darren B. Parker, *Some Winnability Results for the
+  Neighborhood and Group Labeling Lights Out Games*, arXiv:2405.02202 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

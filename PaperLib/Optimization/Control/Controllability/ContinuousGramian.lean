@@ -15,7 +15,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Continuous-Time Linear Variation of Constants and Weighted Controllability Gramians
@@ -68,6 +68,12 @@ controllability Gramians over $\mathbb{R}$ for finite-dimensional state and inpu
 - `Matrix.exists_posDef_and_not_posDef_weightedControllabilityGramian_fin_two`.
 - `Matrix.one_sub_exp_smul_pow_eq_zero_of_pow_eq_zero`,
   `Matrix.exp_smul_mul_one_sub_exp_smul_pow_eq_zero_of_pow_eq_zero`.
+
+## References
+
+* Getachew K Befekadu, *On a connection between the reliability of multi-channel systems and the
+  notion of controlled-invariance entropy*, arXiv:1302.2386 (2013) (source licensed under CC BY
+  3.0).
 -/
 
 @[expose] public section

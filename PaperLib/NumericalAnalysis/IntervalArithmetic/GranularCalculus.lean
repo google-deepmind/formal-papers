@@ -40,6 +40,11 @@ commutation and metric bounds, proved under standard Lean axioms.
   `NumericalAnalysis.grIntegral_smul_nonneg`, `NumericalAnalysis.grDist_grIntegral_le`,
   `NumericalAnalysis.grDist_grIntegral_le_integral`,
   `NumericalAnalysis.grDist_grIntegral_weighted_le`.
+
+## References
+
+* Abha Tripathi, S. P. Tiwari, J. Kavikumar, *Granular F-transform and its application*,
+  arXiv:2211.09700 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

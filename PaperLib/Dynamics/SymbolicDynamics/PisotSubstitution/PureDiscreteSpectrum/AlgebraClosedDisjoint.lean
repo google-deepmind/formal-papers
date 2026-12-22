@@ -37,7 +37,7 @@ theorem exists_open_nearby_native_start {σ : Substitution} {ℓ : Letter → �
       ∀ y ∈ U, ∃ b : ℝ, dist b a < r ∧ nativeTileAt σ ℓ y b i := by
   let C : Set (CoverRow σ) := {p | dist (-p.2) a < r ∧ p.1.val 0 = i}
   have hc : Continuous (fun p : CoverRow σ ↦ p.1.val 0) :=
-    (continuous_apply (0:ℤ)).comp (continuous_subtype_val.comp continuous_fst)
+    (continuous_apply (0:ℤ)).comp (continuous_subtypeVal.comp continuous_fst)
   have hC : IsOpen C := (isOpen_lt (continuous_snd.neg.dist continuous_const)
       continuous_const).inter
     ((isOpen_discrete ({i} : Set Letter)).preimage hc)

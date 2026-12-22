@@ -30,6 +30,11 @@ compactness, proves the weighted de la Vallée Poussin lower bound, and defines
   `Polynomial.isWeightedUniformEquioscillatingOn_def`, and
   `Polynomial.isWeightedUniformEquioscillatingOn_iff`: weighted alternating equioscillation at
   `n + 2` strictly increasing nodes in `Set.Icc a b`.
+
+## References
+
+* Mike Day, *Generalising the Fast Reciprocal Square Root Algorithm*, arXiv:2307.15600 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -45,14 +50,14 @@ with respect to weight `w : C(Set.Icc a b, ℝ)`, defined as the infimum of
 `‖w * (f - p|_{[a,b]})‖` over `p ∈ Polynomial.degreeLE ℝ n`. -/
 noncomputable def weightedBestUniformError (a b : ℝ) (n : ℕ) (w f : C(Set.Icc a b, ℝ)) : ℝ :=
   sInf (Set.range fun p : Polynomial.degreeLE ℝ n ↦
-    ‖w * (f - p.1.toContinuousMapOn (Set.Icc a b))‖)
+    ‖w * (f - p.val.toContinuousMapOn (Set.Icc a b))‖)
 
 /-- Definitional unfolding of `Polynomial.weightedBestUniformError` as an infimum over
 `Polynomial.degreeLE ℝ n`. -/
 theorem weightedBestUniformError_def (a b : ℝ) (n : ℕ) (w f : C(Set.Icc a b, ℝ)) :
     weightedBestUniformError a b n w f =
       sInf (Set.range fun p : Polynomial.degreeLE ℝ n ↦
-        ‖w * (f - p.1.toContinuousMapOn (Set.Icc a b))‖) := by
+        ‖w * (f - p.val.toContinuousMapOn (Set.Icc a b))‖) := by
   rfl
 
 /-- The weighted best uniform polynomial approximation error is nonnegative. -/
@@ -95,7 +100,7 @@ theorem weightedBestUniformError_anti (a b : ℝ) {m n : ℕ} (hmn : m ≤ n)
   refine le_csInf (Set.range_nonempty _) ?_
   rintro _ ⟨p, rfl⟩
   exact weightedBestUniformError_le_of_mem_degreeLE w f
-    (Polynomial.degreeLE_mono (Nat.cast_le.mpr hmn) p.2)
+    (Polynomial.degreeLE_mono (Nat.cast_le.mpr hmn) p.property)
 
 /-- **Existence of a weighted best uniform polynomial approximant**: for every `a b : ℝ`, `n : ℕ`,
 and `w f : C(Set.Icc a b, ℝ)`, there exists `p ∈ Polynomial.degreeLE ℝ n` attaining
@@ -113,22 +118,22 @@ theorem exists_weightedBestUniformApproximant (a b : ℝ) (n : ℕ) (w f : C(Set
   let K : Set V := Metric.closedBall 0 (2 * ‖wf‖)
   have hK_compact : IsCompact K := isCompact_closedBall 0 (2 * ‖wf‖)
   have hK_ne : K.Nonempty := ⟨0, Metric.mem_closedBall_self (by positivity)⟩
-  have hcont : ContinuousOn (fun v : V ↦ ‖wf - v.1‖) K := by fun_prop
+  have hcont : ContinuousOn (fun v : V ↦ ‖wf - v.val‖) K := by fun_prop
   obtain ⟨v₀, -, hv₀_min⟩ := hK_compact.exists_isMinOn hK_ne hcont
-  have hv₀_le_norm : ‖wf - v₀.1‖ ≤ ‖wf‖ := by
+  have hv₀_le_norm : ‖wf - v₀.val‖ ≤ ‖wf‖ := by
     have h0K : (0 : V) ∈ K := Metric.mem_closedBall_self (by positivity)
     simpa using hv₀_min h0K
-  have hv₀_all : ∀ v : V, ‖wf - v₀.1‖ ≤ ‖wf - v.1‖ := by
+  have hv₀_all : ∀ v : V, ‖wf - v₀.val‖ ≤ ‖wf - v.val‖ := by
     intro v
     by_cases hv : v ∈ K
     · exact hv₀_min hv
-    · have hv_gt : 2 * ‖wf‖ < ‖v.1‖ := by
+    · have hv_gt : 2 * ‖wf‖ < ‖v.val‖ := by
         simpa [K, Metric.mem_closedBall, dist_zero_right] using hv
-      have htri : ‖v.1‖ - ‖wf‖ ≤ ‖wf - v.1‖ := by
+      have htri : ‖v.val‖ - ‖wf‖ ≤ ‖wf - v.val‖ := by
         rw [norm_sub_rev]
-        exact norm_sub_norm_le v.1 wf
+        exact norm_sub_norm_le v.val wf
       linarith
-  obtain ⟨p, hp, hpv⟩ := Submodule.mem_map.mp v₀.2
+  obtain ⟨p, hp, hpv⟩ := Submodule.mem_map.mp v₀.property
   have hmul_sub : ∀ q : ℝ[X], w * (f - q.toContinuousMapOn (Set.Icc a b)) = wf - ψ q := fun q ↦ by
     change w * (f - q.toContinuousMapOn (Set.Icc a b)) =
         w * f - w * q.toContinuousMapOn (Set.Icc a b)
@@ -136,10 +141,10 @@ theorem exists_weightedBestUniformApproximant (a b : ℝ) (n : ℕ) (w f : C(Set
   refine ⟨p, hp, le_antisymm ?_ (weightedBestUniformError_le_of_mem_degreeLE w f hp)⟩
   refine le_csInf (Set.range_nonempty _) ?_
   rintro _ ⟨q, rfl⟩
-  have hqV : ψ q.1 ∈ V := Submodule.mem_map_of_mem q.2
-  have hle := hv₀_all ⟨ψ q.1, hqV⟩
+  have hqV : ψ q.val ∈ V := Submodule.mem_map_of_mem q.property
+  have hle := hv₀_all ⟨ψ q.val, hqV⟩
   dsimp only
-  rw [hmul_sub p, hmul_sub q.1, hpv]
+  rw [hmul_sub p, hmul_sub q.val, hpv]
   exact hle
 
 /-! ### Weighted de la Vallée Poussin Lower Bound -/

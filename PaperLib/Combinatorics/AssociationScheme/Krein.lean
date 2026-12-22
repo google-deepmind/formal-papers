@@ -66,6 +66,11 @@ on top of `PaperLib.Combinatorics.AssociationScheme.Delsarte`:
   `AssociationScheme.isNumericallySelfDual_completeScheme`,
   `AssociationScheme.isNumericallySelfDual_cycleFourScheme`,
   `AssociationScheme.not_isNumericallySelfDual_cycleFourScheme_swap`: concrete scheme witnesses.
+
+## References
+
+* Kazumasa Nomura, Paul Terwilliger, *Formal self-duality and numerical self-duality for
+  symmetric association schemes*, arXiv:2405.10491 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

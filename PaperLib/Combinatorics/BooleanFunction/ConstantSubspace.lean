@@ -58,7 +58,7 @@ public section
 
 namespace PaperLib.BooleanFunction
 
-open Cslib Cslib.BitString Finset
+open Finset
 open scoped BigOperators
 
 section HyperplaneFolding
@@ -80,50 +80,48 @@ private def hyperplaneEmbed {T : Finset ι} {i₀ : ι} (_ : i₀ ∈ T) (β : B
   Function.update y0 i₀ (β ^^ parityOn (T.erase i₀) y0)
 
 omit [Fintype ι] in
+private theorem parityOn_eq_xor_erase {T : Finset ι} {i₀ : ι} (hi₀ : i₀ ∈ T) (x : ι → Bool) :
+    parityOn T x = (x i₀ ^^ parityOn (T.erase i₀) x) := by
+  rw [← parityOn_insert (notMem_erase i₀ T), insert_erase hi₀]
+
+omit [Fintype ι] in
 private theorem parityOn_hyperplaneEmbed {T : Finset ι} {i₀ : ι} (hi₀ : i₀ ∈ T) (β : Bool)
     (y : {i : ι // i ≠ i₀} → Bool) :
     parityOn T (hyperplaneEmbed hi₀ β y) = β := by
   dsimp [hyperplaneEmbed]
   set y0 : ι → Bool := fun j ↦ if hj : j = i₀ then false else y ⟨j, hj⟩
   rw [parityOn_eq_xor_erase hi₀, Function.update_self,
-    parityOn_update_of_notMem (notMem_erase i₀ T)]
+    show parityOn (T.erase i₀) (Function.update y0 i₀ (β ^^ parityOn (T.erase i₀) y0)) =
+      parityOn (T.erase i₀) y0 by
+        rw [parityOn_eq_sum, parityOn_eq_sum]
+        exact sum_congr rfl fun j hj ↦ Function.update_of_ne (ne_of_mem_erase hj) _ y0]
   cases β <;> cases parityOn (T.erase i₀) y0 <;> rfl
 
 omit [Fintype ι] in
 private theorem hyperplaneEmbed_apply_ne {T : Finset ι} {i₀ : ι} (hi₀ : i₀ ∈ T) (β : Bool)
     (y : {i : ι // i ≠ i₀} → Bool) (j : {i : ι // i ≠ i₀}) :
-    hyperplaneEmbed hi₀ β y j.1 = y j := by
-  simp [hyperplaneEmbed, j.2]
+    hyperplaneEmbed hi₀ β y j.val = y j := by simp [hyperplaneEmbed, j.property]
 
 private def liftFinset (i₀ : ι) (U : Finset {i : ι // i ≠ i₀}) : Finset ι :=
   U.map ⟨Subtype.val, Subtype.val_injective⟩
 
 private def projFinset (i₀ : ι) (S : Finset ι) : Finset {i : ι // i ≠ i₀} :=
-  univ.filter fun j ↦ j.1 ∈ S
+  univ.filter fun j ↦ j.val ∈ S
 
 omit [Fintype ι] [DecidableEq ι] in
 private theorem notMem_liftFinset (i₀ : ι) (U : Finset {i : ι // i ≠ i₀}) :
     i₀ ∉ liftFinset i₀ U := by
-  classical
-  simp only [liftFinset, mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
-  intro j _
-  exact j.2
+  intro h; obtain ⟨j, _, hj⟩ := mem_map.1 h; exact j.property hj
 
 private theorem liftFinset_projFinset {i₀ : ι} {S : Finset ι} (hS : i₀ ∉ S) :
     liftFinset i₀ (projFinset i₀ S) = S := by
-  ext i
-  simp only [liftFinset, projFinset, mem_map, mem_filter, mem_univ, true_and,
+  ext i; simp only [liftFinset, projFinset, mem_map, mem_filter, mem_univ, true_and,
     Function.Embedding.coeFn_mk]
-  constructor
-  · rintro ⟨j, hj, rfl⟩; exact hj
-  · intro hi
-    have hne : i ≠ i₀ := by rintro rfl; exact hS hi
-    exact ⟨⟨i, hne⟩, hi, rfl⟩
+  exact ⟨fun ⟨_, hj, h⟩ ↦ h ▸ hj, fun hi ↦ ⟨⟨i, fun h ↦ hS (h ▸ hi)⟩, hi, rfl⟩⟩
 
 private theorem projFinset_liftFinset (i₀ : ι) (U : Finset {i : ι // i ≠ i₀}) :
     projFinset i₀ (liftFinset i₀ U) = U := by
-  ext j
-  simp [liftFinset, projFinset]
+  ext j; simp [projFinset, liftFinset]
 
 omit [Fintype ι] in
 private theorem parityOn_liftFinset_hyperplaneEmbed {T : Finset ι} {i₀ : ι} (hi₀ : i₀ ∈ T)
@@ -240,7 +238,7 @@ private theorem exists_constant_subspace_potential :
       Fintype.card ι = n →
       ∀ f : (ι → Bool) → Bool,
       ∃ (Γ : Finset (Finset ι)) (b : Finset ι → Bool),
-        LinearIndependent (ZMod 2) (fun γ : Γ ↦ parityVec γ.1) ∧
+        LinearIndependent (ZMod 2) (fun γ : Γ ↦ parityVec γ.val) ∧
         IsConstantOnParityFiber f Γ b ∧
         ∀ M : ℝ, (∃ S, |boolFourierCoeff f S| = M) → (∀ S, |boolFourierCoeff f S| ≤ M) →
           (#Γ : ℝ) ≤ (boolSpectralNorm f + 1) / (1 + M) := by
@@ -269,8 +267,8 @@ private theorem exists_constant_subspace_potential :
         positivity
       · refine ⟨{S₀}, fun _ ↦ false, ?_, ?_, ?_⟩
         · refine linearIndependent_unique_iff.2 ?_
-          have hval : (default : ({S₀} : Finset (Finset ι))).1 = S₀ :=
-            mem_singleton.1 (default : ({S₀} : Finset (Finset ι))).2
+          have hval : (default : ({S₀} : Finset (Finset ι))).val = S₀ :=
+            mem_singleton.1 (default : ({S₀} : Finset (Finset ι))).property
           rw [hval]
           exact parityVec_eq_zero_iff.not.2 hS0
         · refine ⟨v₀, fun x hx ↦ ?_⟩
@@ -316,7 +314,7 @@ private theorem exists_constant_subspace_potential :
           exact sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ ↦ sq_nonneg _
         nlinarith [sq_pos_of_pos hm₂_pos]
       set T : Finset ι := symmDiff S₁ S₂
-      have hT_ne : T.Nonempty := nonempty_iff_ne_empty.2 fun h0 ↦
+      have hT_ne : T.Nonempty := ne_empty_iff_nonempty.1 fun h0 ↦
         hS₂_ne.symm (symmDiff_eq_bot.1 h0)
       obtain ⟨i₀, hi₀⟩ := hT_ne
       let β : Bool := decide (boolFourierCoeff f S₁ * boolFourierCoeff f S₂ < 0)
@@ -410,7 +408,7 @@ private theorem exists_constant_subspace_potential :
           have : ∑ U : Finset ι', boolFourierCoeff f (liftFinset i₀ U) *
               boolFourierCoeff f (symmDiff (liftFinset i₀ U) T) = 0 := by linarith
           rw [this, mul_zero]
-        rw [two_mul, ← sum_boolFourierCoeff_mul_symmDiff f (nonempty_iff_ne_empty.1 ⟨i₀, hi₀⟩)]
+        rw [two_mul, ← sum_boolFourierCoeff_mul_symmDiff f (ne_empty_iff_nonempty.2 ⟨i₀, hi₀⟩)]
         have hpart : ∑ S : Finset ι, boolFourierCoeff f S * boolFourierCoeff f (symmDiff S T) =
             (∑ S : Finset ι with i₀ ∉ S, boolFourierCoeff f S * boolFourierCoeff f (symmDiff S T)) +
             (∑ S : Finset ι with i₀ ∈ S,
@@ -648,50 +646,50 @@ private theorem exists_constant_subspace_potential :
         have hi₀_sum := congr_fun hc i₀
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hi₀_sum
         have hcT : c ⟨T, mem_insert_self T Γ₀⟩ = 0 := by
-          have hsingle : (∑ x : Γ, c x * parityVec x.1 i₀) = c ⟨T, mem_insert_self T Γ₀⟩ := by
+          have hsingle : (∑ x : Γ, c x * parityVec x.val i₀) = c ⟨T, mem_insert_self T Γ₀⟩ := by
             refine (sum_eq_single ⟨T, mem_insert_self T Γ₀⟩ (fun x _ hx ↦ ?_) (by simp)).trans ?_
-            · have hxΓ₀ : x.1 ∈ Γ₀ := by
-                rcases mem_insert.1 x.2 with h | h
+            · have hxΓ₀ : x.val ∈ Γ₀ := by
+                rcases mem_insert.1 x.property with h | h
                 · exact False.elim (hx (Subtype.ext h))
                 · exact h
               obtain ⟨U, _, hU⟩ := mem_map.1 hxΓ₀
-              have hni : i₀ ∉ x.1 := hU.symm ▸ notMem_liftFinset i₀ U
+              have hni : i₀ ∉ x.val := hU.symm ▸ notMem_liftFinset i₀ U
               rw [parityVec_of_notMem hni, mul_zero]
             · rw [parityVec_of_mem hi₀, mul_one]
           rwa [hsingle] at hi₀_sum
         by_cases hγT : γ = ⟨T, mem_insert_self T Γ₀⟩
         · rwa [hγT]
-        · have hγΓ₀ : γ.1 ∈ Γ₀ := by
-            rcases mem_insert.1 γ.2 with h | h
+        · have hγΓ₀ : γ.val ∈ Γ₀ := by
+            rcases mem_insert.1 γ.property with h | h
             · exact False.elim (hγT (Subtype.ext h))
             · exact h
           obtain ⟨Uγ, hUγ, hUγ_eq⟩ := mem_map.1 hγΓ₀
           have hli'_iff := Fintype.linearIndependent_iff.1 hli'
-            (fun u : Γ' ↦ c ⟨liftEmb u.1, mem_insert_of_mem (mem_map_of_mem liftEmb u.2)⟩)
+            (fun u : Γ' ↦ c ⟨liftEmb u.val, mem_insert_of_mem (mem_map_of_mem liftEmb u.property)⟩)
           have hsum' : ∑ u : Γ',
-              c ⟨liftEmb u.1, mem_insert_of_mem (mem_map_of_mem liftEmb u.2)⟩ •
-                parityVec u.1 = 0 := by
+              c ⟨liftEmb u.val, mem_insert_of_mem (mem_map_of_mem liftEmb u.property)⟩ •
+                parityVec u.val = 0 := by
             ext j
-            have hj := congr_fun hc j.1
+            have hj := congr_fun hc j.val
             simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hj ⊢
             rw [← add_sum_erase _ _ (mem_univ (⟨T, mem_insert_self T Γ₀⟩ : Γ)),
               hcT, zero_mul, zero_add] at hj
             rw [← hj]
             refine sum_bij
-              (fun u _ ↦ ⟨liftEmb u.1, mem_insert_of_mem (mem_map_of_mem liftEmb u.2)⟩)
+              (fun u _ ↦ ⟨liftEmb u.val, mem_insert_of_mem (mem_map_of_mem liftEmb u.property)⟩)
               (fun u _ ↦ mem_erase.2 ⟨fun h ↦ hT_notMem (by
-                have : liftEmb u.1 = T := congr_arg Subtype.val h
-                rw [← this]; exact mem_map_of_mem liftEmb u.2), mem_univ _⟩)
+                have : liftEmb u.val = T := congr_arg Subtype.val h
+                rw [← this]; exact mem_map_of_mem liftEmb u.property), mem_univ _⟩)
               (fun u₁ _ u₂ _ h ↦ Subtype.ext (liftEmb.injective (congr_arg Subtype.val h)))
               (fun x hx ↦ by
-                have hxne : x.1 ≠ T := fun h ↦ (mem_erase.1 hx).1 (Subtype.ext h)
-                have hx0 : x.1 ∈ Γ₀ := (mem_insert.1 x.2).resolve_left hxne
+                have hxne : x.val ≠ T := fun h ↦ (mem_erase.1 hx).1 (Subtype.ext h)
+                have hx0 : x.val ∈ Γ₀ := (mem_insert.1 x.property).resolve_left hxne
                 obtain ⟨u, hu, hux⟩ := mem_map.1 hx0
                 exact ⟨⟨u, hu⟩, mem_univ _, Subtype.ext hux⟩)
               fun u _ ↦ by
                 congr 1
-                change (if j ∈ u.1 then (1 : ZMod 2) else 0) =
-                  (if j.1 ∈ liftFinset i₀ u.1 then 1 else 0)
+                change (if j ∈ u.val then (1 : ZMod 2) else 0) =
+                  (if j.val ∈ liftFinset i₀ u.val then 1 else 0)
                 simp [liftFinset]
           have hzero := hli'_iff hsum' ⟨Uγ, hUγ⟩
           have hsub_eq : (⟨liftEmb Uγ, mem_insert_of_mem (mem_map_of_mem liftEmb hUγ)⟩ : Γ) = γ :=
@@ -699,7 +697,7 @@ private theorem exists_constant_subspace_potential :
           simpa [hsub_eq] using hzero
       · -- f is constant (= v) on the fiber (Γ, b).
         refine ⟨v, fun x hx ↦ ?_⟩
-        let y : ι' → Bool := fun j ↦ x j.1
+        let y : ι' → Bool := fun j ↦ x j.val
         have hxy : hyperplaneEmbed hi₀ β y = x := by
           ext i
           by_cases hi : i = i₀
@@ -709,8 +707,9 @@ private theorem exists_constant_subspace_potential :
             have heT : parityOn T (hyperplaneEmbed hi₀ β y) = β :=
               parityOn_hyperplaneEmbed hi₀ β y
             rw [parityOn_eq_xor_erase hi₀] at hxT heT
-            have her : parityOn (T.erase i) (hyperplaneEmbed hi₀ β y) = parityOn (T.erase i) x :=
-              parityOn_congr fun j hj ↦
+            have her : parityOn (T.erase i) (hyperplaneEmbed hi₀ β y) = parityOn (T.erase i) x := by
+              rw [parityOn_eq_sum, parityOn_eq_sum]
+              exact sum_congr rfl fun j hj ↦
                 hyperplaneEmbed_apply_ne hi₀ β y ⟨j, ne_of_mem_erase hj⟩
             rw [her] at heT
             have hcomb := heT.trans hxT.symm
@@ -743,7 +742,7 @@ Boolean function `f : (ι → Bool) → Bool`, there exist a linearly independen
 constant on `{x : ∀ γ ∈ Γ, parityOn γ x = b γ}`. -/
 theorem exists_constant_parity_subspace_le_spectralNorm (f : (ι → Bool) → Bool) :
     ∃ (Γ : Finset (Finset ι)) (b : Finset ι → Bool),
-      LinearIndependent (ZMod 2) (fun γ : Γ ↦ parityVec γ.1) ∧
+      LinearIndependent (ZMod 2) (fun γ : Γ ↦ parityVec γ.val) ∧
       IsConstantOnParityFiber f Γ b ∧
       (#Γ : ℝ) ≤ boolSpectralNorm f := by
   obtain ⟨Smax, _, hmax⟩ :=
@@ -768,7 +767,7 @@ constant on an affine subspace of codimension at most `3 √(δ(f) k(f))`. -/
 theorem exists_constant_parity_subspace_le_three_mul_sqrt {f : (ι → Bool) → Bool}
     (hδ : 0 < boolWeight f) :
     ∃ (Γ : Finset (Finset ι)) (b : Finset ι → Bool),
-      LinearIndependent (ZMod 2) (fun γ : Γ ↦ parityVec γ.1) ∧
+      LinearIndependent (ZMod 2) (fun γ : Γ ↦ parityVec γ.val) ∧
       IsConstantOnParityFiber f Γ b ∧
       (#Γ : ℝ) ≤ 3 * Real.sqrt (boolWeight f * boolSparsity f) := by
   obtain ⟨Γ, b, hli, hconst, hle⟩ := exists_constant_parity_subspace_le_spectralNorm f
@@ -959,13 +958,13 @@ omit [Fintype ι] in
 private theorem mergeInputs_compl {ℬ : Finset (Finset ι)} (emb : ℬ ↪ ι)
     (b : ℬ → Bool) (z : {i : ι // i ∉ univ.map emb} → Bool)
     (j : {i : ι // i ∉ univ.map emb}) :
-    mergeInputs emb b z j.1 = z j := by
-  simp only [mergeInputs, dite_eq_right j.2]
+    mergeInputs emb b z j.val = z j := by
+  simp only [mergeInputs, dite_eq_right j.property]
 
 private noncomputable def mergeEquiv {ℬ : Finset (Finset ι)} (emb : ℬ ↪ ι) :
     ((ℬ → Bool) × ({i : ι // i ∉ univ.map emb} → Bool)) ≃ (ι → Bool) where
   toFun p := mergeInputs emb p.1 p.2
-  invFun x := (fun γ ↦ x (emb γ), fun j ↦ x j.1)
+  invFun x := (fun γ ↦ x (emb γ), fun j ↦ x j.val)
   left_inv p := by
     ext γ
     · exact mergeInputs_emb emb p.1 p.2 γ
@@ -989,9 +988,8 @@ private theorem boolFourierCoeff_fiberRestrict
   let liftC : Finset {i : ι // i ∉ univ.map emb} ↪ Finset ι :=
     ⟨fun W ↦ W.map ⟨Subtype.val, Subtype.val_injective⟩, fun W₁ W₂ heq ↦ by
       ext j
-      have := Finset.ext_iff.1 heq j.1
-      simp only [mem_map, Function.Embedding.coeFn_mk, Subtype.val_injective.eq_iff,
-        exists_eq_right] at this
+      have := Finset.ext_iff.1 heq j.val
+      simp only [mem_map, Function.Embedding.coeFn_mk, Subtype.val_inj, exists_eq_right] at this
       exact this⟩
   have hdisj : ∀ (V : Finset ℬ) (W : Finset {i : ι // i ∉ univ.map emb}),
       Disjoint (V.map emb) (liftC W) := by
@@ -1000,10 +998,10 @@ private theorem boolFourierCoeff_fiberRestrict
     obtain ⟨γ, _, rfl⟩ := mem_map.1 hiV
     obtain ⟨j, _, hj⟩ := mem_map.1 hiW
     dsimp only [Function.Embedding.coeFn_mk] at hj
-    exact j.2 (hj ▸ mem_map_of_mem emb (mem_univ γ))
+    exact j.property (hj ▸ mem_map_of_mem emb (mem_univ γ))
   let hsplit_set : (Finset ℬ × Finset {i : ι // i ∉ univ.map emb}) ≃ Finset ι :=
     { toFun := fun p ↦ p.1.map emb ∪ liftC p.2
-      invFun := fun S ↦ (univ.filter fun γ ↦ emb γ ∈ S, univ.filter fun j ↦ j.1 ∈ S)
+      invFun := fun S ↦ (univ.filter fun γ ↦ emb γ ∈ S, univ.filter fun j ↦ j.val ∈ S)
       left_inv := fun ⟨V, W⟩ ↦ by
         refine Prod.ext ?_ ?_
         · ext γ
@@ -1011,20 +1009,20 @@ private theorem boolFourierCoeff_fiberRestrict
           change (emb γ ∈ V.map emb ∪ W.map ⟨Subtype.val, Subtype.val_injective⟩) ↔ γ ∈ V
           simp only [mem_union, mem_map, Function.Embedding.coeFn_mk]
           exact ⟨fun h ↦ h.elim (fun ⟨γ', hγ', heq⟩ ↦ emb.injective heq ▸ hγ')
-              (fun ⟨j, _, heq⟩ ↦ (j.2 (heq ▸ mem_map_of_mem emb (mem_univ γ))).elim),
+              (fun ⟨j, _, heq⟩ ↦ (j.property (heq ▸ mem_map_of_mem emb (mem_univ γ))).elim),
             fun hγ ↦ Or.inl ⟨γ, hγ, rfl⟩⟩
         · ext j
           simp only [mem_filter, mem_univ, true_and]
-          change (j.1 ∈ V.map emb ∪ W.map ⟨Subtype.val, Subtype.val_injective⟩) ↔ j ∈ W
+          change (j.val ∈ V.map emb ∪ W.map ⟨Subtype.val, Subtype.val_injective⟩) ↔ j ∈ W
           simp only [mem_union, mem_map, Function.Embedding.coeFn_mk]
           exact ⟨fun h ↦ h.elim
-              (fun ⟨γ, _, heq⟩ ↦ (j.2 (heq.symm ▸ mem_map_of_mem emb (mem_univ γ))).elim)
+              (fun ⟨γ, _, heq⟩ ↦ (j.property (heq.symm ▸ mem_map_of_mem emb (mem_univ γ))).elim)
               (fun ⟨j', hj', heq⟩ ↦ Subtype.ext heq ▸ hj'),
             fun hj ↦ Or.inr ⟨j, hj, rfl⟩⟩
       right_inv := fun S ↦ by
         ext i
         change i ∈ (univ.filter fun γ ↦ emb γ ∈ S).map emb ∪
-          (univ.filter fun j : {i : ι // i ∉ univ.map emb} ↦ j.1 ∈ S).map
+          (univ.filter fun j : {i : ι // i ∉ univ.map emb} ↦ j.val ∈ S).map
             ⟨Subtype.val, Subtype.val_injective⟩ ↔ i ∈ S
         simp only [mem_union, mem_map, mem_filter, mem_univ, true_and,
           Function.Embedding.coeFn_mk]
@@ -1046,15 +1044,17 @@ private theorem boolFourierCoeff_fiberRestrict
     refine sum_congr rfl fun V _ ↦ ?_
     change boolFourierCoeff h (V.map emb ∪ liftC W) *
       chi ℝ (V.map emb ∪ liftC W) (mergeInputs emb b z) = _
-    rw [chi_union (hdisj V W)]
+    rw [chi, prod_union (hdisj V W), ← chi, ← chi]
     have hc1 : chi ℝ (V.map emb) (mergeInputs emb b z) = chi ℝ V b := by
-      rw [chi_eq_prod_signVal, chi_eq_prod_signVal, prod_map]
+      rw [chi, chi, prod_map]
       exact prod_congr rfl fun γ _ ↦ by rw [mergeInputs_emb]
     have hc2 : chi ℝ (liftC W) (mergeInputs emb b z) = chi ℝ W z := by
-      rw [chi_eq_prod_signVal, chi_eq_prod_signVal]
-      change ∏ i ∈ W.map ⟨Subtype.val, Subtype.val_injective⟩, signVal (mergeInputs emb b z i) = _
+      rw [chi, chi]
+      change ∏ i ∈ W.map ⟨Subtype.val, Subtype.val_injective⟩,
+        (-1 : ℝ) ^ (mergeInputs emb b z i).toNat = _
       rw [prod_map]
-      exact prod_congr rfl fun j _ ↦ congr_arg signVal (mergeInputs_compl emb b z j)
+      exact prod_congr rfl fun j _ ↦
+        congr_arg (fun c : Bool ↦ (-1 : ℝ) ^ c.toNat) (mergeInputs_compl emb b z j)
     rw [hc1, hc2]
     ring
   change fourierCoeff _ U = _
@@ -1066,14 +1066,14 @@ private theorem boolFourierCoeff_fiberRestrict
 private theorem parityOn_fiber_iff
     (B : (ι → ZMod 2) ≃ₗ[ZMod 2] (ι → ZMod 2))
     {ℬ : Finset (Finset ι)} (emb : ℬ ↪ ι)
-    (hB : ∀ γ : ℬ, B (parityVec {emb γ}) = parityVec γ.1)
+    (hB : ∀ γ : ℬ, B (parityVec {emb γ}) = parityVec γ.val)
     (y : ι → Bool) (γ : ℬ) :
-    parityOn γ.1 (applyF2Linear (transposeF2Equiv B.symm).toLinearMap y) = y (emb γ) := by
+    parityOn γ.val (applyF2Linear (transposeF2Equiv B.symm).toLinearMap y) = y (emb γ) := by
   rw [parityOn_applyF2Linear]
-  have hdual : dualParitySet (transposeF2Equiv B.symm).toLinearMap γ.1 = {emb γ} := by
+  have hdual : dualParitySet (transposeF2Equiv B.symm).toLinearMap γ.val = {emb γ} := by
     apply parityVec_injective
     rw [parityVec_dualParitySet, transposeF2Equiv_toLinearMap, transposeF2Linear_transposeF2Linear,
-      LinearEquiv.coe_coe, ← hB γ, LinearEquiv.symm_apply_apply]
+      LinearEquiv.coe_toLinearMap, ← hB γ, LinearEquiv.symm_apply_apply]
   rw [hdual, parityOn_singleton]
 
 /-- Canonical fiber representation data for a parity set `Γ`: selects a basis `ℬ ⊆ Γ` of
@@ -1087,13 +1087,13 @@ structure ParityFiberBasis (Γ : Finset (Finset ι)) where
   /-- `basis` has the same `𝔽₂`-span as `Γ`. -/
   span_eq : paritySpan (basis : Set (Finset ι)) = paritySpan (Γ : Set (Finset ι))
   /-- `basis` is `𝔽₂`-linearly independent. -/
-  linearIndep : LinearIndependent (ZMod 2) (fun γ : basis ↦ parityVec γ.1)
+  linearIndep : LinearIndependent (ZMod 2) (fun γ : basis ↦ parityVec γ.val)
   /-- Ambient `𝔽₂`-linear automorphism extending `basis`. -/
   aut : (ι → ZMod 2) ≃ₗ[ZMod 2] (ι → ZMod 2)
   /-- Coordinate embedding indexing `basis`. -/
   coordEmb : basis ↪ ι
   /-- `aut` maps each singleton `{coordEmb γ}` to `γ`. -/
-  aut_coord : ∀ γ : basis, aut (parityVec {coordEmb γ}) = parityVec γ.1
+  aut_coord : ∀ γ : basis, aut (parityVec {coordEmb γ}) = parityVec γ.val
 
 /-- Construct a `ParityFiberBasis` for any finite set of parities `Γ`. -/
 noncomputable def mkParityFiberBasis (Γ : Finset (Finset ι)) : ParityFiberBasis Γ := by
@@ -1142,14 +1142,14 @@ theorem ParityFiberBasis.boolFourierCoeff_restrict {Γ : Finset (Finset ι)}
 /-- Every point `x` realizing an assignment `b` on `P.basis` lies in the range of `P.fiberPoint`. -/
 theorem ParityFiberBasis.exists_fiberPoint {Γ : Finset (Finset ι)}
     (P : ParityFiberBasis Γ) (b : P.basis → Bool) {x : ι → Bool}
-    (hx : ∀ γ : P.basis, parityOn γ.1 x = b γ) :
+    (hx : ∀ γ : P.basis, parityOn γ.val x = b γ) :
     ∃ z : P.FreeCoord → Bool, P.fiberPoint b z = x := by
   let E := transposeF2Equiv P.aut.symm
   let y : ι → Bool := applyF2Equiv E.symm x
   have hxy : applyF2Linear E.toLinearMap y = x := by
     change applyF2Equiv E (applyF2Equiv E.symm x) = x
     exact Equiv.apply_symm_apply (applyF2Equiv E) x
-  refine ⟨fun j ↦ y j.1, ?_⟩
+  refine ⟨fun j ↦ y j.val, ?_⟩
   unfold fiberPoint; rw [← hxy]; congr 1; ext i
   simp only [mergeInputs]
   split_ifs with hm
@@ -1160,7 +1160,7 @@ theorem ParityFiberBasis.exists_fiberPoint {Γ : Finset (Finset ι)}
 
 theorem ParityFiberBasis.parityOn_fiberPoint {Γ : Finset (Finset ι)} (P : ParityFiberBasis Γ)
     (b : P.basis → Bool) (z : P.FreeCoord → Bool) (γ : P.basis) :
-    parityOn γ.1 (P.fiberPoint b z) = b γ := by
+    parityOn γ.val (P.fiberPoint b z) = b γ := by
   rw [fiberPoint, parityOn_fiber_iff P.aut P.coordEmb P.aut_coord, mergeInputs_emb]
 
 /-- Every assignment `b : P.basis → Bool` extends uniquely to a consistent assignment
@@ -1175,7 +1175,7 @@ theorem ParityFiberBasis.mem_fiber_iff {Γ : Finset (Finset ι)} (P : ParityFibe
   constructor
   · intro hx
     refine P.exists_fiberPoint b fun γ ↦ ?_
-    rw [hx γ.1 (P.basis_subset γ.2), extAssign, parityOn_fiberPoint]
+    rw [hx γ.val (P.basis_subset γ.property), extAssign, parityOn_fiberPoint]
   · rintro ⟨z, rfl⟩ γ hγ
     unfold extAssign
     have hmem : parityVec γ ∈ paritySpan (P.basis : Set (Finset ι)) := by
@@ -1268,14 +1268,14 @@ theorem ParityFiberBasis.le_expect_boolNonemptySparsity_restrict {Γ : Finset (F
       obtain ⟨γ, _, rfl⟩ := mem_map.1 hiV
       obtain ⟨j, _, hj⟩ := mem_map.1 hiU
       dsimp only [Function.Embedding.coeFn_mk] at hj
-      exact j.2 (hj ▸ mem_map_of_mem P.coordEmb (mem_univ γ))
+      exact j.property (hj ▸ mem_map_of_mem P.coordEmb (mem_univ γ))
     have hunion : V.map P.coordEmb ∪ liftC U = symmDiff (V.map P.coordEmb) (liftC U) :=
       (Disjoint.symmDiff_eq_sup hdisj).symm
     rw [hunion, parityVec_symmDiff, map_add, Submodule.Quotient.mk_add]
     suffices hv : P.aut (parityVec (V.map P.coordEmb)) ∈ paritySpan (Γ : Set (Finset ι)) by
       rw [(Submodule.Quotient.mk_eq_zero _).2 hv, zero_add]
     rw [← P.span_eq, parityVec_map, map_sum]
-    exact Submodule.sum_mem _ fun γ _ ↦ P.aut_coord γ ▸ mem_paritySpan_of_mem γ.2
+    exact Submodule.sum_mem _ fun γ _ ↦ P.aut_coord γ ▸ mem_paritySpan_of_mem γ.property
   have htoCoset_inj : Function.Injective toCoset := by
     intro U₁ U₂ heq
     rw [Submodule.Quotient.eq, ← P.span_eq] at heq
@@ -1289,13 +1289,13 @@ theorem ParityFiberBasis.le_expect_boolNonemptySparsity_restrict {Γ : Finset (F
       rwa [← this]
     -- Every element of paritySpan P.basis is P.aut(w) with w supported on univ.map P.coordEmb.
     have hsupp_basis : ∀ v ∈ paritySpan (P.basis : Set (Finset ι)),
-        ∀ j : P.FreeCoord, P.aut.symm v j.1 = 0 := by
+        ∀ j : P.FreeCoord, P.aut.symm v j.val = 0 := by
       intro v hv
       refine Submodule.span_induction ?_ ?_ ?_ ?_ hv
       · rintro _ ⟨γ, hγ, rfl⟩ j
         rw [← P.aut_coord ⟨γ, hγ⟩, LinearEquiv.symm_apply_apply, parityVec_of_notMem]
         rw [mem_singleton]
-        exact fun heq ↦ j.2 (heq ▸ mem_map_of_mem P.coordEmb (mem_univ (⟨γ, hγ⟩ : P.basis)))
+        exact fun heq ↦ j.property (heq ▸ mem_map_of_mem P.coordEmb (mem_univ (⟨γ, hγ⟩ : P.basis)))
       · intro _; simp
       · intro a b _ _ ha hb j; simp [ha j, hb j]
       · intro c a _ ha j; simp [ha j]
@@ -1334,13 +1334,13 @@ theorem ParityFiberBasis.le_expect_boolNonemptySparsity_restrict {Γ : Finset (F
       have hnot : P.coordEmb γ ∉ liftC U := by
         simp only [liftC, mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
         intro j _ heq'
-        exact j.2 (heq' ▸ mem_map_of_mem P.coordEmb (mem_univ γ))
+        exact j.property (heq' ▸ mem_map_of_mem P.coordEmb (mem_univ γ))
       simpa [hnot] using h2
     · intro S hS
       obtain ⟨hSs, hSq⟩ := mem_filter.1 hS
       let T : Finset ι := parityVecEquiv.symm (P.aut.symm (parityVec S))
       let V : Finset P.basis := univ.filter fun γ ↦ P.coordEmb γ ∈ T
-      let U' : Finset P.FreeCoord := univ.filter fun j ↦ j.1 ∈ T
+      let U' : Finset P.FreeCoord := univ.filter fun j ↦ j.val ∈ T
       have hT_eq : V.map P.coordEmb ∪ liftC U' = T := by
         ext i
         simp only [V, U', mem_union, mem_map, mem_filter, mem_univ, true_and, liftC]
@@ -1371,7 +1371,7 @@ theorem ParityFiberBasis.le_expect_boolNonemptySparsity_restrict {Γ : Finset (F
       obtain ⟨S, hSs, rfl⟩ := mem_supportCosets.1 hqmem
       let T : Finset ι := parityVecEquiv.symm (P.aut.symm (parityVec S))
       let V : Finset P.basis := univ.filter fun γ ↦ P.coordEmb γ ∈ T
-      let U : Finset P.FreeCoord := univ.filter fun j ↦ j.1 ∈ T
+      let U : Finset P.FreeCoord := univ.filter fun j ↦ j.val ∈ T
       have hT_eq : V.map P.coordEmb ∪ liftC U = T := by
         ext i
         simp only [V, U, mem_union, mem_map, mem_filter, mem_univ, true_and, liftC]

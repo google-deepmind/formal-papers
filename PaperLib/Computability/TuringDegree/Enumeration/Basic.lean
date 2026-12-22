@@ -532,7 +532,7 @@ theorem rePred_and_infinite_iff_exists_injective_computable_range {A : Set α} :
           exact ⟨fun heq ↦ hnot ⟨n, heq.symm⟩, ih⟩
       have hle : ∀ n : ℕ, nu (hist n) ≤ m := fun n ↦
         not_lt.mp fun hlt ↦ @Nat.find_min _ (decMemL (hist n)) (hex (hist n)) m hlt (hnot_hist n)
-      let φ : Fin (m + 2) → Fin (m + 1) := fun i ↦ ⟨nu (hist i.1), Nat.lt_succ_of_le (hle i.1)⟩
+      let φ : Fin (m + 2) → Fin (m + 1) := fun i ↦ ⟨nu (hist i.val), Nat.lt_succ_of_le (hle i.val)⟩
       obtain ⟨i, j, hij, hφ⟩ := Fintype.exists_ne_map_eq_of_card_lt φ (by simp)
       exact hij (Fin.ext (hinj (congrArg f (Fin.mk.inj hφ))))
   · rintro ⟨g, hinj, hg, rfl⟩

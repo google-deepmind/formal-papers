@@ -45,6 +45,11 @@ bound from equal $10$-indicators with $\mathrm{LCS} \ge n - 2$, the syndrome map
   `InformationTheory.exists_simaRavivBruckCode_card_ge`,
   `InformationTheory.simaRavivBruckCode_nontrivial_witness`,
   `InformationTheory.not_isDeletionCode_simaRavivBruckCode_two`: Sima–Raviv–Bruck codes.
+
+## References
+
+* Zuo Ye, Xin Liu, Xiande Zhang, Gennian Ge, *Reconstruction of Sequences Distorted by Two
+  Insertions*, arXiv:2302.09798 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

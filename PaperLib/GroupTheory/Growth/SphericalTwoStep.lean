@@ -77,18 +77,19 @@ private lemma exists_comm_contBall {G : Type*} [Group G] [DecidableEq G]
     {k : ℕ} (τ : Fin k ≃ Group.symmUnitFinset S) :
     ∃ A_z : ℝ, 0 ≤ A_z ∧ ∀ (B : ℝ), 0 ≤ B → ∀ v : Fin E.b → ℝ, (∀ β, |v β| ≤ B) →
       ((0 : Fin E.a → ℝ), v) ∈
-        contBall E.law (fun i ↦ (E.Φ (τ i).1).1) (fun i ↦ (E.Φ (τ i).1).2) (A_z * Real.sqrt B) := by
-  let e : Fin k → (Fin E.a → ℝ) := fun i ↦ (E.Φ (τ i).1).1
-  let z : Fin k → (Fin E.b → ℝ) := fun i ↦ (E.Φ (τ i).1).2
+        contBall E.law (fun i ↦ (E.Φ (τ i).val).1) (fun i ↦ (E.Φ (τ i).val).2)
+            (A_z * Real.sqrt B) := by
+  let e : Fin k → (Fin E.a → ℝ) := fun i ↦ (E.Φ (τ i).val).1
+  let z : Fin k → (Fin E.b → ℝ) := fun i ↦ (E.Φ (τ i).val).2
   have hinv_idx : ∀ i : Fin k, ∃ i' : Fin k, e i' = -e i ∧ z i' = -z i := fun i ↦ by
-    have hmem : (τ i).1⁻¹ ∈ Group.symmUnitFinset S := by
-      have hi := Group.mem_symmUnitFinset_iff.mp (τ i).2
+    have hmem : (τ i).val⁻¹ ∈ Group.symmUnitFinset S := by
+      have hi := Group.mem_symmUnitFinset_iff.mp (τ i).property
       rw [Group.mem_symmUnitFinset_iff]
       rcases hi with h | h | h
       · exact Or.inr (Or.inl (by simpa using h))
       · exact Or.inl h
       · exact Or.inr (Or.inr (by simp [h]))
-    refine ⟨τ.symm ⟨(τ i).1⁻¹, hmem⟩, ?_, ?_⟩ <;>
+    refine ⟨τ.symm ⟨(τ i).val⁻¹, hmem⟩, ?_, ?_⟩ <;>
       simp [e, z, E.map_inv, TwoStepLaw.inv_def]
   choose invIdx hinv_e hinv_z using hinv_idx
   let φ : (Fin k × Fin k → ℝ) →ₗ[ℝ] (Fin E.b → ℝ) :=
@@ -180,18 +181,18 @@ private lemma exists_box_subset_contBall {G : Type*} [Group G] [DecidableEq G]
     {k : ℕ} (τ : Fin k ≃ Group.symmUnitFinset S) (ε δ : ℝ) (hε : 0 ≤ ε) (hδ : 0 ≤ δ) :
     ∃ K_U : ℝ, 0 ≤ K_U ∧ ∀ p : (Fin E.a → ℝ) × (Fin E.b → ℝ),
       (∀ α, |p.1 α| ≤ ε) → (∀ β, |p.2 β| ≤ δ) →
-      p ∈ contBall E.law (fun i ↦ (E.Φ (τ i).1).1) (fun i ↦ (E.Φ (τ i).1).2) K_U := by
-  let e : Fin k → (Fin E.a → ℝ) := fun i ↦ (E.Φ (τ i).1).1
-  let z : Fin k → (Fin E.b → ℝ) := fun i ↦ (E.Φ (τ i).1).2
+      p ∈ contBall E.law (fun i ↦ (E.Φ (τ i).val).1) (fun i ↦ (E.Φ (τ i).val).2) K_U := by
+  let e : Fin k → (Fin E.a → ℝ) := fun i ↦ (E.Φ (τ i).val).1
+  let z : Fin k → (Fin E.b → ℝ) := fun i ↦ (E.Φ (τ i).val).2
   have hinv_idx : ∀ i : Fin k, ∃ i' : Fin k, e i' = -e i ∧ z i' = -z i := fun i ↦ by
-    have hmem : (τ i).1⁻¹ ∈ Group.symmUnitFinset S := by
-      have hi := Group.mem_symmUnitFinset_iff.mp (τ i).2
+    have hmem : (τ i).val⁻¹ ∈ Group.symmUnitFinset S := by
+      have hi := Group.mem_symmUnitFinset_iff.mp (τ i).property
       rw [Group.mem_symmUnitFinset_iff]
       rcases hi with h | h | h
       · exact Or.inr (Or.inl (by simpa using h))
       · exact Or.inl h
       · exact Or.inr (Or.inr (by simp [h]))
-    refine ⟨τ.symm ⟨(τ i).1⁻¹, hmem⟩, ?_, ?_⟩ <;> simp [e, z, E.map_inv, TwoStepLaw.inv_def]
+    refine ⟨τ.symm ⟨(τ i).val⁻¹, hmem⟩, ?_, ?_⟩ <;> simp [e, z, E.map_inv, TwoStepLaw.inv_def]
   choose invIdx hinv_e hinv_z using hinv_idx
   let φ₁ : (Fin k → ℝ) →ₗ[ℝ] (Fin E.a → ℝ) :=
     { toFun := fun c ↦ ∑ i : Fin k, c i • e i
@@ -345,11 +346,11 @@ private lemma dilation_image_contBall_subset {G : Type*} [Group G] [DecidableEq 
     {k : ℕ} (τ : Fin k ≃ Group.symmUnitFinset S) :
     ∃ A₀ : ℝ, 0 ≤ A₀ ∧ ∀ (C R : ℝ), 0 ≤ C → C ≤ R → 0 < R →
       dilation ((R - C) / R) ''
-        contBall E.law (fun i ↦ (E.Φ (τ i).1).1) (fun i ↦ (E.Φ (τ i).1).2) R ⊆
-      contBall E.law (fun i ↦ (E.Φ (τ i).1).1) (fun i ↦ (E.Φ (τ i).1).2)
+        contBall E.law (fun i ↦ (E.Φ (τ i).val).1) (fun i ↦ (E.Φ (τ i).val).2) R ⊆
+      contBall E.law (fun i ↦ (E.Φ (τ i).val).1) (fun i ↦ (E.Φ (τ i).val).2)
         (R - C + A₀ * Real.sqrt C) := by
-  let e : Fin k → (Fin E.a → ℝ) := fun i ↦ (E.Φ (τ i).1).1
-  let z : Fin k → (Fin E.b → ℝ) := fun i ↦ (E.Φ (τ i).1).2
+  let e : Fin k → (Fin E.a → ℝ) := fun i ↦ (E.Φ (τ i).val).1
+  let z : Fin k → (Fin E.b → ℝ) := fun i ↦ (E.Φ (τ i).val).2
   let M_z : ℝ := ∑ i : Fin k, ∑ β : Fin E.b, |z i β|
   have hMz_nn : 0 ≤ M_z := Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
   obtain ⟨A_z, hAz_nn, hAz⟩ := exists_comm_contBall E hS τ
@@ -715,8 +716,8 @@ theorem sphericalGrowth_twoStep_upper {G : Type*} [Group G]
   let k : ℕ := (Group.symmUnitFinset S).card
   let τ : Fin k ≃ Group.symmUnitFinset S :=
     (Fintype.equivFinOfCardEq (Fintype.card_coe (Group.symmUnitFinset S))).symm
-  let e : Fin k → (Fin E.a → ℝ) := fun i ↦ (E.Φ (τ i).1).1
-  let z : Fin k → (Fin E.b → ℝ) := fun i ↦ (E.Φ (τ i).1).2
+  let e : Fin k → (Fin E.a → ℝ) := fun i ↦ (E.Φ (τ i).val).1
+  let z : Fin k → (Fin E.b → ℝ) := fun i ↦ (E.Φ (τ i).val).2
   have hk_pos : 0 < k := Finset.card_pos.mpr ⟨1, Group.one_mem_symmUnitFinset S⟩
   -- Disjoint open box `U₀ = (-ε, ε)^a × (-δ, δ)^b`.
   let M_ωB : ℝ := ∑ i : Fin E.a, ∑ j : Fin E.a, ∑ β : Fin E.b,

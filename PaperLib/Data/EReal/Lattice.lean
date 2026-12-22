@@ -44,6 +44,12 @@ indexed and set-indexed suprema and infima, including empty index sets.
   `EReal.coe_sub_iSup`, `EReal.coe_sub_iInf`, `EReal.coe_sub_sSup`, `EReal.coe_sub_sInf`,
   `EReal.coe_sub_sSup_image`, `EReal.coe_sub_sInf_image` — involutive order-reversing isomorphism
   `EReal ≃o ERealᵒᵈ` for real-minuend subtraction and its complete-lattice duality laws.
+
+## References
+
+* Bastien Mallein, Francesco Paparella, Emmanuel Schertzer, Zsófia Talyigás, *Selection of the
+  fittest or selection of the luckiest: the emergence of Goodhart's law in evolution*,
+  arXiv:2503.21849 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

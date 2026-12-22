@@ -24,7 +24,8 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
@@ -58,6 +59,12 @@ for locally integrable curl-free vector fields on `E`, and the density of test-f
   and `IsDistributionalCurlFree` in `Lᵖ(E; E)` for `2 ≤ Module.finrank ℝ E` and `1 ≤ p < ∞`.
 * `MeasureTheory.exists_tendsto_eLpNorm_gradient_of_hasWeakFDerivOn`: approximation of `Lᵖ` weak
   gradients by gradients of smooth compactly supported test functions.
+
+## References
+
+* Bartosz Bieganowski, Jarosław Mederski, *Explicit counterexamples to Frank-Loss optimizer
+  conjectures for critical Dirac and vector Sobolev inequalities*, arXiv:2610.15787 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1100,7 +1107,7 @@ private lemma exists_eLpNorm_gradient_sub_lt (hdim : 2 ≤ finrank ℝ E) {p : �
       simp_rw [smul_eq_mul, real_inner_smul_right, real_inner_comm w]
     simp only [gradient, hfd_inner]
     exact (InnerProductSpace.toDual ℝ E).symm_apply_eq.2 rfl
-  have hgk_mem : MemLp (g_k k) p μ :=
+  have hgk_mem : MemLp (g_k k) p μ := (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp1)).2 <|
     (TauCeti.eLpNorm_normed_convolution_le (E := E) (F := E) hp' ρk hg).trans_lt hg.eLpNorm_lt_top
   obtain ⟨S₀, _, _, _, C_pw, _, hpw⟩ :=
     eLpNorm_sub_setAverage_le_of_annulus (μ := μ) (F := ℝ) hdim

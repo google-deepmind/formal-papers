@@ -5,6 +5,7 @@ public import PaperLib.GroupTheory.Semigroup.MonoidPresentation
 
 import PaperLib.GroupTheory.Semigroup.SymmetricPresentation
 import Mathlib.Data.Fintype.Card
+import Mathlib.GroupTheory.DedekindFinite
 import Mathlib.GroupTheory.Perm.Option
 
 /-!
@@ -56,6 +57,11 @@ composition order), proves that their monoid generating ranks equal `3` and `4`,
   `PaperLib.PartialTransformation.monoidRank_partialTransformation`,
   `PaperLib.PartialTransformation.monoidRank_partialTransformation_fin2`,
   `PaperLib.PartialTransformation.not_isUnit_const_partialTransformation_fin2`.
+
+## References
+
+* Vitor H. Fernandes, Jörg Koppitz, Tiwadee Musunthia, *Presentations for monoids of
+  endomorphisms of a star graph*, arXiv:2501.00222 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -281,16 +287,11 @@ theorem closure_range_transGenEval_eq_top {m : ℕ} (hm : 3 ≤ m) :
 private lemma finiteEndOpFin (m : ℕ) : Finite (Function.End (Fin m))ᵐᵒᵖ :=
   Finite.of_equiv (Fin m → Fin m) (@MulOpposite.opEquiv (Function.End (Fin m)))
 
-private lemma isUnit_mul_iff_of_finite {M : Type*} [Monoid M] [Finite M] {x y : M} :
-    IsUnit (x * y) ↔ IsUnit x ∧ IsUnit y :=
-  ⟨fun h ↦ ⟨isUnit_of_mul_isUnit_left h, isUnit_of_mul_isUnit_right h⟩,
-    fun ⟨hx, hy⟩ ↦ hx.mul hy⟩
-
 private noncomputable def unitsEndOpMulEquivPermOp (m : ℕ) :
     (Function.End (Fin m))ᵐᵒᵖˣ ≃* (Equiv.Perm (Fin m))ᵐᵒᵖ where
   toFun u :=
-    let hbij := (isUnit_endOp_iff_bijective (α := u.1.unop)).mp u.isUnit
-    MulOpposite.op (Equiv.ofBijective u.1.unop hbij)
+    let hbij := (isUnit_endOp_iff_bijective (α := u.val.unop)).mp u.isUnit
+    MulOpposite.op (Equiv.ofBijective u.val.unop hbij)
   invFun σ :=
     let f : Function.End (Fin m) := ⇑σ.unop
     let g : Function.End (Fin m) := ⇑σ.unop⁻¹
@@ -311,7 +312,7 @@ private lemma rank_endOp_ge_three {m : ℕ} (hm : 3 ≤ m)
   classical
   have _ : Finite (Function.End (Fin m))ᵐᵒᵖ := finiteEndOpFin m
   let Su : Finset (Function.End (Fin m))ᵐᵒᵖˣ :=
-    S.attach.biUnion fun s ↦ if hu : IsUnit s.1 then {hu.unit} else ∅
+    S.attach.biUnion fun s ↦ if hu : IsUnit s.val then {hu.unit} else ∅
   have hSu_gen : Submonoid.closure (Su : Set (Function.End (Fin m))ᵐᵒᵖˣ) = ⊤ := by
     rw [Submonoid.eq_top_iff']; intro u
     have hu_mem : (u : (Function.End (Fin m))ᵐᵒᵖ) ∈
@@ -339,7 +340,7 @@ private lemma rank_endOp_ge_three {m : ℕ} (hm : 3 ≤ m)
         have hmul : habu.unit = hau.unit * hbu.unit := Units.ext rfl
         rw [hmul]; exact Submonoid.mul_mem _ (iha hau) (ihb hbu)
     have heq : u = u.isUnit.unit := Units.ext rfl
-    rw [heq]; exact hgen u.1 hu_mem u.isUnit
+    rw [heq]; exact hgen u.val hu_mem u.isUnit
   have hrank_u : Monoid.rank (Function.End (Fin m))ᵐᵒᵖˣ = 2 :=
     (Monoid.rank_congr (unitsEndOpMulEquivPermOp m)).trans (Equiv.Perm.monoidRank_perm_op hm)
   have h2 : 2 ≤ Su.card := hrank_u ▸ Monoid.rank_le hSu_gen
@@ -351,7 +352,7 @@ private lemma rank_endOp_ge_three {m : ℕ} (hm : 3 ≤ m)
       induction hx using Submonoid.closure_induction with
       | mem y hy => exact hall y hy
       | one => exact isUnit_one
-      | mul a b _ _ iha ihb => exact isUnit_mul_iff_of_finite.mpr ⟨iha, ihb⟩
+      | mul a b _ _ iha ihb => exact iha.mul ihb
     let c0 : Function.End (Fin m) := fun _ ↦ ⟨0, by omega⟩
     have hconst_u : Function.Bijective c0 :=
       (isUnit_endOp_iff_bijective (α := c0)).mp (htop_u (MulOpposite.op c0))
@@ -365,7 +366,7 @@ private lemma rank_endOp_ge_three {m : ℕ} (hm : 3 ≤ m)
       · obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hx
         simp only [Su, Finset.mem_biUnion, Finset.mem_attach, true_and] at hu
         obtain ⟨s, hs⟩ := hu; split_ifs at hs with hiu
-        · rw [Finset.mem_singleton] at hs; exact hs ▸ s.2
+        · rw [Finset.mem_singleton] at hs; exact hs ▸ s.property
         · simp at hs
       · obtain ⟨u, _, hu_eq⟩ := Finset.mem_image.mp (hsub' hs₀S)
         exact hu_eq ▸ u.isUnit
@@ -502,11 +503,11 @@ submonoid `Semigroup.zeroFixSubmonoid (Option X) none`. -/
 @[expose] def mulEquivZeroFix {X : Type*} :
     PartialTransformation X ≃* zeroFixSubmonoid (Option X) none where
   toFun α := ⟨MulOpposite.op (fun o ↦ o.bind α), rfl⟩
-  invFun β := ⟨fun x ↦ β.1.unop (some x)⟩
+  invFun β := ⟨fun x ↦ β.val.unop (some x)⟩
   left_inv α := ext_apply fun _ ↦ rfl
   right_inv β := Subtype.ext (MulOpposite.unop_injective (funext fun o ↦ by
     cases o with
-    | none => exact (mem_zeroFixSubmonoid_iff.mp β.2).symm
+    | none => exact (mem_zeroFixSubmonoid_iff.mp β.property).symm
     | some _ => rfl))
   map_mul' α β := Subtype.ext (MulOpposite.unop_injective (funext fun o ↦ by
     cases o with
@@ -517,16 +518,16 @@ submonoid `Semigroup.zeroFixSubmonoid (Option X) none`. -/
 
 @[simp, grind =]
 lemma mulEquivZeroFix_apply_unop_none {X : Type*} (α : PartialTransformation X) :
-    (mulEquivZeroFix α).1.unop none = none := rfl
+    (mulEquivZeroFix α).val.unop none = none := rfl
 
 @[simp, grind =]
 lemma mulEquivZeroFix_apply_unop_some {X : Type*} (α : PartialTransformation X) (x : X) :
-    (mulEquivZeroFix α).1.unop (some x) = α x := rfl
+    (mulEquivZeroFix α).val.unop (some x) = α x := rfl
 
 @[simp, grind =]
 lemma mulEquivZeroFix_symm_apply {X : Type*}
     (β : zeroFixSubmonoid (Option X) none) (x : X) :
-    mulEquivZeroFix.symm β x = β.1.unop (some x) := rfl
+    mulEquivZeroFix.symm β x = β.val.unop (some x) := rfl
 
 /-- Transported monoid isomorphism `PartialTransformation X ≃* Semigroup.zeroFixSubmonoid Y y₀`
 induced by any bijection `e : Option X ≃ Y` sending `none ↦ y₀`. -/
@@ -537,8 +538,8 @@ induced by any bijection `e : Option X ≃ Y` sending `none ↦ y₀`. -/
 @[simp, grind =]
 lemma mulEquivZeroFixOfEquiv_apply_unop_base {X Y : Type*} {y₀ : Y} (e : Option X ≃ Y)
     (he : e none = y₀) (α : PartialTransformation X) :
-    (mulEquivZeroFixOfEquiv e he α).1.unop y₀ = y₀ :=
-  mem_zeroFixSubmonoid_iff.mp (mulEquivZeroFixOfEquiv e he α).2
+    (mulEquivZeroFixOfEquiv e he α).val.unop y₀ = y₀ :=
+  mem_zeroFixSubmonoid_iff.mp (mulEquivZeroFixOfEquiv e he α).property
 
 /-- Cardinality of the zero-fixing submonoid of total transformations on `Fin (m + 1)` fixing `0`:
 `Fintype.card (Semigroup.zeroFixSubmonoid (Fin (m + 1)) 0) = (m + 1) ^ m`. -/
@@ -758,7 +759,7 @@ private noncomputable def unitsPartialTransMulEquivPermOp (m : ℕ) :
     let fprod : Function.End (Fin m) := ⇑(hv.choose * hu.choose)
     have hprod : ofEndOp (MulOpposite.op fuv) = ofEndOp (MulOpposite.op fprod) :=
       calc ofEndOp (MulOpposite.op fuv)
-          = u.1 * v.1 := huv.choose_spec.symm
+          = u.val * v.val := huv.choose_spec.symm
         _ = ofEndOp (MulOpposite.op fu) * ofEndOp (MulOpposite.op fv) := by
             rw [hu.choose_spec, hv.choose_spec]
         _ = ofEndOp (MulOpposite.op fu * MulOpposite.op fv) := (map_mul _ _ _).symm
@@ -788,7 +789,7 @@ private lemma rank_partialTransformation_ge {m r : ℕ} (hm : 2 ≤ m)
     r + 2 ≤ S.card := by
   classical
   let Su : Finset (PartialTransformation (Fin m))ˣ :=
-    S.attach.biUnion fun s ↦ if hu : IsUnit s.1 then {hu.unit} else ∅
+    S.attach.biUnion fun s ↦ if hu : IsUnit s.val then {hu.unit} else ∅
   have hSu_gen : Submonoid.closure (Su : Set (PartialTransformation (Fin m))ˣ) = ⊤ := by
     rw [Submonoid.eq_top_iff']; intro u
     have hu_mem : (u : PartialTransformation (Fin m)) ∈
@@ -816,7 +817,7 @@ private lemma rank_partialTransformation_ge {m r : ℕ} (hm : 2 ≤ m)
         have hmul : habu.unit = hau.unit * hbu.unit := Units.ext rfl
         rw [hmul]; exact Submonoid.mul_mem _ (iha hau) (ihb hbu)
     have heq : u = u.isUnit.unit := Units.ext rfl
-    rw [heq]; exact hgen u.1 hu_mem u.isUnit
+    rw [heq]; exact hgen u.val hu_mem u.isUnit
   have hrank_u : Monoid.rank (PartialTransformation (Fin m))ˣ = r :=
     (Monoid.rank_congr (unitsPartialTransMulEquivPermOp m)).trans hr
   have hSu_ge : r ≤ Su.card := hrank_u ▸ Monoid.rank_le hSu_gen
@@ -827,7 +828,7 @@ private lemma rank_partialTransformation_ge {m r : ℕ} (hm : 2 ≤ m)
     obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hx
     simp only [Su, Finset.mem_biUnion, Finset.mem_attach, true_and] at hu
     obtain ⟨s, hs⟩ := hu; split_ifs at hs with hiu
-    · rw [Finset.mem_singleton] at hs; exact hs ▸ s.2
+    · rw [Finset.mem_singleton] at hs; exact hs ▸ s.property
     · simp at hs
   have hSuVal_card : SuVal.card = Su.card :=
     Finset.card_image_of_injective _ Units.val_injective

@@ -59,6 +59,9 @@ companion non-closedness / non-compactness counterexample of the `C^{m+1}` ball 
 * J. B. Conway, *A Course in Functional Analysis*, Springer, 1985, doi:10.1007/978-1-4757-3828-5.
 * H. Brézis, *Functional Analysis, Sobolev Spaces and Partial Differential Equations*, Springer,
   2010, doi:10.1007/978-0-387-70914-7.
+* Jochen Schmid, Miltiadis Poursanidis, *Approximate solutions of convex semi-infinite
+  optimization problems in finitely many iterations*, arXiv:2105.08417 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -117,7 +120,8 @@ private theorem norm_derivWithin_sub_le_of_lt {m k : ℕ} (hk : k < m)
     fun z hz ↦ by
       rw [ContinuousMultilinearMap.curryLeft_norm]
       exact f.norm_derivWithin_le hk ⟨z, hz⟩
-  have hmvt := hconv.out.norm_image_sub_le_of_norm_hasFDerivWithin_le hderiv hbound y.2 x.2
+  have hmvt := hconv.out.norm_image_sub_le_of_norm_hasFDerivWithin_le hderiv hbound y.property
+      x.property
   simpa only [derivWithin_def, Subtype.dist_eq, dist_eq_norm] using hmvt
 
 /-- **Arzelà--Ascoli compactness in `C^m(U, F)`.** On a compact convex domain `U : Set E` with
@@ -135,32 +139,32 @@ theorem isCompact_of_lipschitz {m : ℕ} {E : Type*} [NormedAddCommGroup E] [Nor
     IsCompact S := by
   obtain ⟨R, hR⟩ := hbdd
   obtain ⟨L, hL⟩ := hlip
-  let D (k : Fin (m + 1)) (f : ContDiffCompactMap m U F) : U →ᵇ (E [×k.1]→L[ℝ] F) :=
+  let D (k : Fin (m + 1)) (f : ContDiffCompactMap m U F) : U →ᵇ (E [×k.val]→L[ℝ] F) :=
     BoundedContinuousFunction.mkOfCompact
-      ⟨fun u ↦ f.derivWithin k.1 u, f.continuous_derivWithin (Nat.lt_succ_iff.mp k.2)⟩
+      ⟨fun u ↦ f.derivWithin k.val u, f.continuous_derivWithin (Nat.lt_succ_iff.mp k.isLt)⟩
   let K : ℝ := max (max L R) 0
   have hK0 : 0 ≤ K := le_max_right _ _
   have hLK : L ≤ K := (le_max_left L R).trans (le_max_left _ _)
   have hRK : R ≤ K := (le_max_right L R).trans (le_max_left _ _)
   have hcomp_k : ∀ k : Fin (m + 1), IsCompact (closure (D k '' S)) := fun k ↦ by
-    have hprop := properSpace_continuousMultilinearMap (E := E) (F := F) k.1
+    have hprop := properSpace_continuousMultilinearMap (E := E) (F := F) k.val
     refine BoundedContinuousFunction.arzela_ascoli
-      (Metric.closedBall (0 : E [×k.1]→L[ℝ] F) R)
+      (Metric.closedBall (0 : E [×k.val]→L[ℝ] F) R)
       (@isCompact_closedBall _ _ hprop _ _) (D k '' S) ?_ ?_
     · rintro _ x ⟨f, hfS, rfl⟩
       rw [Metric.mem_closedBall, dist_zero_right]
-      exact (f.norm_derivWithin_le (Nat.lt_succ_iff.mp k.2) x).trans (hR f hfS)
+      exact (f.norm_derivWithin_le (Nat.lt_succ_iff.mp k.isLt) x).trans (hR f hfS)
     · have hKcont : Continuous (fun t : ℝ ↦ K * t) := continuous_const.mul continuous_id
       refine Metric.equicontinuous_of_continuity_modulus (fun t : ℝ ↦ K * t)
         (by simpa only [mul_zero] using hKcont.tendsto 0) _ fun x y ↦ ?_
       rintro ⟨_, f, hfS, rfl⟩
       simp only [dist_eq_norm, D, BoundedContinuousFunction.mkOfCompact_apply, ContinuousMap.coe_mk]
-      rcases (Nat.lt_succ_iff.mp k.2).eq_or_lt with hkm | hkm
+      rcases (Nat.lt_succ_iff.mp k.isLt).eq_or_lt with hkm | hkm
       · rw [hkm]
         exact (hL f hfS x y).trans (mul_le_mul_of_nonneg_right hLK dist_nonneg)
       · exact (norm_derivWithin_sub_le_of_lt hkm f x y).trans
           (mul_le_mul_of_nonneg_right ((hR f hfS).trans hRK) dist_nonneg)
-  let Φ (f : ContDiffCompactMap m U F) : ∀ k : Fin (m + 1), (U →ᵇ (E [×k.1]→L[ℝ] F)) :=
+  let Φ (f : ContDiffCompactMap m U F) : ∀ k : Fin (m + 1), (U →ᵇ (E [×k.val]→L[ℝ] F)) :=
     fun k ↦ D k f
   have hprod_comp : IsCompact (Set.pi Set.univ fun k : Fin (m + 1) ↦ closure (D k '' S)) :=
     isCompact_univ_pi hcomp_k
@@ -175,7 +179,7 @@ theorem isCompact_of_lipschitz {m : ℕ} {E : Type*} [NormedAddCommGroup E] [Nor
     have hδ : 0 < δ := by positivity
     obtain ⟨T, hTsub, hTfin, hTcov⟩ := Metric.finite_approx_of_totallyBounded hΦ_tb δ hδ
     classical
-    let pick (t : ∀ k : Fin (m + 1), (U →ᵇ (E [×k.1]→L[ℝ] F))) : ContDiffCompactMap m U F :=
+    let pick (t : ∀ k : Fin (m + 1), (U →ᵇ (E [×k.val]→L[ℝ] F))) : ContDiffCompactMap m U F :=
       if h : ∃ f ∈ S, Φ f = t then h.choose else 0
     refine ⟨pick '' T, hTfin.image pick, ?_⟩
     intro f hfS
@@ -424,7 +428,7 @@ private lemma exists_box_subset_of_nonempty_interior {d : ℕ}
 monomials `u ↦ ∏ j, u.1 j ^ α j` (`α : Fin d → ℕ`) are `ℝ`-linearly independent in `U → ℝ`. -/
 theorem linearIndependent_monomial_on_nonempty_interior {d : ℕ}
     {U : Set (EuclideanSpace ℝ (Fin d))} (hU : (interior U).Nonempty) :
-    LinearIndependent ℝ (fun (α : Fin d → ℕ) (u : U) ↦ ∏ j : Fin d, (u.1 j) ^ (α j)) := by
+    LinearIndependent ℝ (fun (α : Fin d → ℕ) (u : U) ↦ ∏ j : Fin d, (u.val j) ^ (α j)) := by
   rw [linearIndependent_iff]
   intro c hc
   obtain ⟨I, hI_inf, hI_box⟩ := exists_box_subset_of_nonempty_interior hU
@@ -452,7 +456,7 @@ theorem monomialMap_def (m : ℕ) {d : ℕ} (U : Set (EuclideanSpace ℝ (Fin d)
 @[simp, grind =]
 theorem monomialMap_apply (m : ℕ) {d : ℕ} (U : Set (EuclideanSpace ℝ (Fin d)))
     (α : Fin d → ℕ) (u : U) :
-    monomialMap m U α u = ∏ j : Fin d, (u.1 j) ^ (α j) :=
+    monomialMap m U α u = ∏ j : Fin d, (u.val j) ^ (α j) :=
   rfl
 
 /-- Multivariate monomials `monomialMap m U α` are `ℝ`-linearly independent in

@@ -58,6 +58,11 @@ time-primitive identities under standard Lean axioms.
 * `SecondOrderEvolution.scalarDampedSolution`,
   `SecondOrderEvolution.scalarDampedSolution_energy_pos_and_strict_decay`: scalar damped oscillator
   non-vacuity benchmark on `ℝ`.
+
+## References
+
+* Ryo Ikehata, *A role of potential on L^{2}-estimates for some evolution equations*,
+  arXiv:2211.03389 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -229,10 +234,10 @@ def principalGenerator (j : V →L[ℝ] H) (L₁ : V →ₗ.[ℝ] H) :
       (LinearMap.range (j : V →ₗ[ℝ] H)).comap (phaseSnd (V := V) (H := H)).toLinearMap
   let fstDom : dom →ₗ[ℝ] L₁.domain :=
     ((phaseFst (V := V) (H := H)).toLinearMap.comp dom.subtype).codRestrict L₁.domain
-      (fun z ↦ z.2.1)
+      (fun z ↦ z.property.1)
   let sndRng : dom →ₗ[ℝ] LinearMap.range (j : V →ₗ[ℝ] H) :=
     ((phaseSnd (V := V) (H := H)).toLinearMap.comp dom.subtype).codRestrict
-      (LinearMap.range (j : V →ₗ[ℝ] H)) (fun z ↦ z.2.2)
+      (LinearMap.range (j : V →ₗ[ℝ] H)) (fun z ↦ z.property.2)
   { domain := dom
     toFun := (WithLp.prodContinuousLinearEquiv 2 ℝ V H).symm.toLinearMap.comp <|
       ((rangeSection j).comp sndRng).prod (-L₁.toFun.comp fstDom) }
@@ -247,7 +252,7 @@ theorem principalGenerator_apply_mk {j : V →L[ℝ] H} (hj_inj : Function.Injec
     (L₁ : V →ₗ.[ℝ] H) (u : L₁.domain) (v : V) :
     principalGenerator j L₁
         ⟨WithLp.toLp 2 ((u : V), j v),
-          (mem_principalGenerator_domain j L₁ _).mpr ⟨u.2, ⟨v, rfl⟩⟩⟩ =
+          (mem_principalGenerator_domain j L₁ _).mpr ⟨u.property, ⟨v, rfl⟩⟩⟩ =
       WithLp.toLp 2 (v, -L₁ u) := by
   change WithLp.toLp 2 (rangeSection j ⟨j v, _⟩, -L₁ u) = WithLp.toLp 2 (v, -L₁ u)
   rw [rangeSection_apply_self hj_inj v]
@@ -271,13 +276,13 @@ theorem inner_principalGenerator_self {j : V →L[ℝ] H} (hj_inj : Function.Inj
     {L₁ : V →ₗ.[ℝ] H} (hsymm : ∀ (u : L₁.domain) (w : V), ⟪L₁ u, j w⟫_ℝ = ⟪(u : V), w⟫_ℝ)
     (z : (principalGenerator j L₁).domain) :
     ⟪principalGenerator j L₁ z, (z : PhaseSpace V H)⟫_ℝ = 0 := by
-  obtain ⟨hu, v, hv⟩ := (mem_principalGenerator_domain j L₁ z.1).mp z.2
-  have hz : z = ⟨WithLp.toLp 2 ((⟨(WithLp.ofLp z.1).1, hu⟩ : L₁.domain), j v),
+  obtain ⟨hu, v, hv⟩ := (mem_principalGenerator_domain j L₁ z.val).mp z.property
+  have hz : z = ⟨WithLp.toLp 2 ((⟨(WithLp.ofLp z.val).1, hu⟩ : L₁.domain), j v),
       (mem_principalGenerator_domain j L₁ _).mpr ⟨hu, ⟨v, rfl⟩⟩⟩ :=
     Subtype.ext (phaseSpace_ext rfl hv.symm)
-  rw [hz, principalGenerator_apply_mk hj_inj L₁ ⟨(WithLp.ofLp z.1).1, hu⟩ v,
+  rw [hz, principalGenerator_apply_mk hj_inj L₁ ⟨(WithLp.ofLp z.val).1, hu⟩ v,
     WithLp.prod_inner_apply]
-  simp only [inner_neg_left, hsymm ⟨(WithLp.ofLp z.1).1, hu⟩ v, real_inner_comm v]; ring
+  simp only [inner_neg_left, hsymm ⟨(WithLp.ofLp z.val).1, hu⟩ v, real_inner_comm v]; ring
 
 /-- Dissipativity of `principalGenerator j L₁` on `PhaseSpace V H`. -/
 theorem isDissipative_principalGenerator {j : V →L[ℝ] H} (hj_inj : Function.Injective j)
@@ -326,7 +331,7 @@ theorem dense_domain_of_symm_surjective [CompleteSpace V] {j : V →L[ℝ] H}
     have hjw0 : ⟪j w, j w⟫_ℝ = 0 := calc
       ⟪j w, j w⟫_ℝ = ⟪L₁ u, j w⟫_ℝ := by rw [hu]
       _ = ⟪(u : V), w⟫_ℝ := hsymm u w
-      _ = 0 := (Submodule.mem_orthogonal L₁.domain w).mp hw (u : V) u.2
+      _ = 0 := (Submodule.mem_orthogonal L₁.domain w).mp hw (u : V) u.property
     exact hj_inj (by rw [inner_self_eq_zero.mp hjw0, map_zero])
   rw [horth, Submodule.bot_orthogonal_eq_top]
 
@@ -339,7 +344,7 @@ theorem adjoint_mem_domain {j : V →L[ℝ] H} {L₁ : V →ₗ.[ℝ] H}
   obtain ⟨u, rfl⟩ := hsurj h
   have heq : j.adjoint (L₁ u) = (u : V) :=
     ext_inner_right ℝ fun w ↦ by rw [ContinuousLinearMap.adjoint_inner_left, hsymm u w]
-  exact heq ▸ u.2
+  exact heq ▸ u.property
 
 /-- The operator `L₁` is a left inverse to `j.adjoint`. -/
 @[simp]
@@ -393,7 +398,7 @@ theorem isMDissipative_principalGenerator {j : V →L[ℝ] H} (hj_inj : Function
   let u : L₁.domain := ⟨j.adjoint h, adjoint_mem_domain hsymm hsurj h⟩
   let v : V := (u : V) - f
   refine ⟨⟨WithLp.toLp 2 ((u : V), j v),
-      (mem_principalGenerator_domain j L₁ _).mpr ⟨u.2, ⟨v, rfl⟩⟩⟩, ?_⟩
+      (mem_principalGenerator_domain j L₁ _).mpr ⟨u.property, ⟨v, rfl⟩⟩⟩, ?_⟩
   change (1 : ℝ) • WithLp.toLp 2 ((u : V), j v) - principalGenerator j L₁ _ = w
   rw [principalGenerator_apply_mk hj_inj L₁ u v, one_smul]
   refine phaseSpace_ext (sub_sub_cancel (u : V) f) ?_

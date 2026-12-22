@@ -58,6 +58,11 @@ for finite directed graphs with linear minimum outdegree:
 - `Digraph.directedCycleBlowup_three_two_regular_cycle_witness`,
   `Digraph.exists_oriented_minOutDegree_one_third_witness`,
   `Digraph.bot_fin3_no_directedCycle_witness`
+
+## References
+
+* Andrzej Grzesik, Vojtěch Rödl, Jan Volec, *Subgraphs with a positive minimum semidegree in
+  digraphs with large outdegree*, arXiv:2408.06015 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -215,7 +220,7 @@ private lemma regular_reduced_row_sum_ge {V : Type*} [Fintype V] [DecidableEq V]
     (hPgood_mem : ∀ B ∈ P.parts, B ∉ B_bad → B ∈ P_good) (hBsub : B_bad ⊆ P.parts)
     (hvsub : ∀ A, v_out A ⊆ P.parts)
     (hvspec : ∀ A B, B ∈ v_out A ↔ B ∈ P.parts ∧ (A = B ∨ ¬ D.IsDirUniform ε₀ A B))
-    (hUdef : ∀ i, U i = (e i).1) (hy0 : ∀ a b, 0 ≤ y a b)
+    (hUdef : ∀ i, U i = (e i).val) (hy0 : ∀ a b, 0 ≤ y a b)
     (hy_eq : ∀ i j, i ≠ j → D.IsDirUniform ε₀ (U i) (U j) → d ≤ D.dirPairDensity (U i) (U j) →
       y i j = D.dirPairDensity (U i) (U j))
     (hPcard : ∀ W ∈ P.parts, m ≤ #W ∧ #W ≤ m + 1)
@@ -227,7 +232,7 @@ private lemma regular_reduced_row_sum_ge {V : Type*} [Fintype V] [DecidableEq V]
     (hepsk : (1 : ℝ) ≤ (ε / 6) * (k : ℝ)) (i : Fin k) :
     (α - ε) * (k : ℝ) + 1 ≤ ∑ j : Fin k, y i j := by
   set n := Fintype.card V; set t := #P.parts
-  have hUcard : ∀ j, m ≤ #(U j) := fun j ↦ (hPcard (U j) (hUdef j ▸ hPgood_sub (e j).2)).1
+  have hUcard : ∀ j, m ≤ #(U j) := fun j ↦ (hPcard (U j) (hUdef j ▸ hPgood_sub (e j).property)).1
   have hUi_pos : (0 : ℝ) < (#(U i) : ℝ) := by exact_mod_cast lt_of_lt_of_le hm1 (hUcard i)
   have hm1_pos : (0 : ℝ) < (m : ℝ) + 1 := by positivity
   have hB_pt : ∀ B ∈ P.parts, (D.arcCountBetween (U i) B : ℝ) ≤
@@ -295,7 +300,7 @@ private lemma regular_reduced_row_sum_ge {V : Type*} [Fintype V] [DecidableEq V]
           ∑ j : Fin k, (y i j + d) :=
         Finset.sum_bij (fun B hB ↦ e.symm ⟨B, hB⟩) (fun _ _ ↦ mem_univ _)
           (fun _ _ _ _ h ↦ congrArg Subtype.val (e.symm.injective h))
-          (fun j _ ↦ ⟨(e j).1, (e j).2, by simp⟩)
+          (fun j _ ↦ ⟨(e j).val, (e j).property, by simp⟩)
           (fun _ hB ↦ by simp [hB])
       rw [hzero, zero_add, hbij, sum_add_distrib, sum_const, card_univ, Fintype.card_fin,
         nsmul_eq_mul, mul_comm (k : ℝ) d]
@@ -448,7 +453,7 @@ theorem exists_oriented_regular_reduced_of_minOutDegree.{u}
   have hkt_le : (k : ℝ) ≤ (t : ℝ) := Nat.cast_le.mpr (card_le_card sdiff_subset)
   let e : Fin k ≃ P_good :=
     (finCongr (Fintype.card_coe P_good).symm).trans (Fintype.equivFin P_good).symm
-  let U : Fin k → Finset V := fun i ↦ (e i).1
+  let U : Fin k → Finset V := fun i ↦ (e i).val
   let y : Fin k → Fin k → ℝ := fun i j ↦
     if i ≠ j ∧ D.IsDirUniform ε₀ (U i) (U j) ∧ d ≤ D.dirPairDensity (U i) (U j)
     then D.dirPairDensity (U i) (U j) else 0
@@ -484,7 +489,8 @@ theorem exists_oriented_regular_reduced_of_minOutDegree.{u}
     have hq_lt : (q : ℝ) < (α - ε) * (k : ℝ) + 1 :=
       Nat.ceil_lt_add_one (mul_nonneg (sub_nonneg.mpr hεα.le) (Nat.cast_nonneg _))
     have hnot_bad : ∀ j, (#(v_out (U j)) : ℝ) ≤ Real.sqrt ε₀ * (t : ℝ) := fun j ↦
-      not_lt.mp fun h ↦ (mem_sdiff.mp (e j).2).2 (mem_filter.mpr ⟨sdiff_subset (e j).2, h⟩)
+      not_lt.mp fun h ↦ (mem_sdiff.mp (e j).property).2 (mem_filter.mpr ⟨sdiff_subset
+          (e j).property, h⟩)
     exact hq_lt.le.trans (regular_reduced_row_sum_ge D P B_bad P_good v_out k m e U y hd hα hε
       hα_le_1 hm1 sdiff_subset (fun B hBp hBb ↦ mem_sdiff.mpr ⟨hBp, hBb⟩) (filter_subset _ _)
       (fun _ ↦ filter_subset _ _) (fun _ _ ↦ mem_filter) (fun _ ↦ rfl) hy0
@@ -495,9 +501,9 @@ theorem exists_oriented_regular_reduced_of_minOutDegree.{u}
   obtain ⟨R, hR_or, hR_deg, hR_pos⟩ := hall_orient_reduced_digraph y hy0 hy_diag hy_symm hy_row
   have hfin_ne : Nonempty (Fin k) := ⟨⟨0, hk1⟩⟩
   refine ⟨k, m, U, R, hk1, (card_le_card sdiff_subset).trans ht_ub, hm1,
-    fun i j hij ↦ P.disjoint (sdiff_subset (e i).2) (sdiff_subset (e j).2)
+    fun i j hij ↦ P.disjoint (sdiff_subset (e i).property) (sdiff_subset (e j).property)
       (Subtype.coe_ne_coe.mpr (e.injective.ne hij)),
-    fun i ↦ (hPcard (U i) (sdiff_subset (e i).2)).1, hn_le_2Tm, hR_or,
+    fun i ↦ (hPcard (U i) (sdiff_subset (e i).property)).1, hn_le_2Tm, hR_or,
     R.real_le_minOutDegree_iff.mpr fun i ↦ (Nat.le_ceil _).trans (Nat.cast_le.mpr (hR_deg i)),
     fun i j hij ↦ by
       have hpos := hR_pos i j hij; dsimp only [y] at hpos; split_ifs at hpos with h
@@ -807,7 +813,7 @@ private lemma bidirectional_or_oriented_core.{u} {V : Type u} [Fintype V]
       nlinarith [hα0]
     let D_core : D.Subgraph :=
       { verts := {v : V | v ∉ B_hi}
-        Adj := fun u v ↦ u ∉ B_hi ∧ v ∉ B_hi ∧ D.Adj u v ∧ ¬ D.Adj v u
+        arcs := {p | p.1 ∉ B_hi ∧ p.2 ∉ B_hi ∧ D.Adj p.1 p.2 ∧ ¬ D.Adj p.2 p.1}
         adj_sub := fun h ↦ h.2.2.1
         head_vert := fun h ↦ h.1
         tail_vert := fun h ↦ h.2.1 }
@@ -827,36 +833,36 @@ private lemma bidirectional_or_oriented_core.{u} {V : Type u} [Fintype V]
       rw [Subgraph.coe_adj] at huv hvu; exact hvu.2.2.2 huv.2.2.1
     have hD'_deg : (α - ε / 2) * (Fintype.card V' : ℝ) ≤ (D'.minOutDegree : ℝ) := by
       rw [D'.real_le_minOutDegree_iff]; intro u
-      have hu_out : Finset.univ.filter (D.Adj u.1) ⊆
-          B_hi ∪ (biGraph D).neighborFinset u.1 ∪
+      have hu_out : Finset.univ.filter (D.Adj u.val) ⊆
+          B_hi ∪ (biGraph D).neighborFinset u.val ∪
             ((Finset.univ.filter (D'.Adj u)).map ⟨Subtype.val, Subtype.val_injective⟩) := by
-        intro w hw; have hadj : D.Adj u.1 w := (mem_filter.mp hw).2
+        intro w hw; have hadj : D.Adj u.val w := (mem_filter.mp hw).2
         by_cases hwB : w ∈ B_hi
         · exact mem_union_left _ (mem_union_left _ hwB)
-        · by_cases hrev : D.Adj w u.1
+        · by_cases hrev : D.Adj w u.val
           · exact mem_union_left _ (mem_union_right _
-              (((biGraph D).mem_neighborFinset u.1 w).mpr ⟨hD.ne_of_adj hadj, hadj, hrev⟩))
+              (((biGraph D).mem_neighborFinset u.val w).mpr ⟨hD.ne_of_adj hadj, hadj, hrev⟩))
           · refine mem_union_right _ (mem_map.mpr ⟨⟨w, hwB⟩, mem_filter.mpr ⟨mem_univ _, ?_⟩, rfl⟩)
-            rw [Subgraph.coe_adj]; exact ⟨u.2, hwB, hadj, hrev⟩
-      have hcard_le : D.outDegree u.1 ≤ #B_hi + (biGraph D).degree u.1 + D'.outDegree u := by
+            rw [Subgraph.coe_adj]; exact ⟨u.property, hwB, hadj, hrev⟩
+      have hcard_le : D.outDegree u.val ≤ #B_hi + (biGraph D).degree u.val + D'.outDegree u := by
         rw [D.outDegree_eq_card_filter, D'.outDegree_eq_card_filter,
           ← (biGraph D).card_neighborFinset_eq_degree]
-        calc #(Finset.univ.filter (D.Adj u.1))
-            ≤ #(B_hi ∪ (biGraph D).neighborFinset u.1 ∪
+        calc #(Finset.univ.filter (D.Adj u.val))
+            ≤ #(B_hi ∪ (biGraph D).neighborFinset u.val ∪
                 ((Finset.univ.filter (D'.Adj u)).map ⟨Subtype.val, Subtype.val_injective⟩)) :=
               card_le_card hu_out
-          _ ≤ #B_hi + #((biGraph D).neighborFinset u.1) +
+          _ ≤ #B_hi + #((biGraph D).neighborFinset u.val) +
                 #((Finset.univ.filter (D'.Adj u)).map ⟨Subtype.val, Subtype.val_injective⟩) :=
               (card_union_le _ _).trans (Nat.add_le_add_right (card_union_le _ _) _)
-          _ = #B_hi + #((biGraph D).neighborFinset u.1) + #(Finset.univ.filter (D'.Adj u)) := by
+          _ = #B_hi + #((biGraph D).neighborFinset u.val) + #(Finset.univ.filter (D'.Adj u)) := by
               rw [card_map]
-      have hcard_real : (D.outDegree u.1 : ℝ) ≤
-          (#B_hi : ℝ) + ((biGraph D).degree u.1 : ℝ) + (D'.outDegree u : ℝ) := by
+      have hcard_real : (D.outDegree u.val : ℝ) ≤
+          (#B_hi : ℝ) + ((biGraph D).degree u.val : ℝ) + (D'.outDegree u : ℝ) := by
         exact_mod_cast hcard_le
-      have hu_lo : ((biGraph D).degree u.1 : ℝ) < (ε / 4) * (n : ℝ) :=
-        not_le.mp fun h ↦ u.2 (mem_filter.mpr ⟨mem_univ _, h⟩)
-      have hD_u : α * (n : ℝ) ≤ (D.outDegree u.1 : ℝ) :=
-        hdeg.trans (Nat.cast_le.mpr (D.minOutDegree_le u.1))
+      have hu_lo : ((biGraph D).degree u.val : ℝ) < (ε / 4) * (n : ℝ) :=
+        not_le.mp fun h ↦ u.property (mem_filter.mpr ⟨mem_univ _, h⟩)
+      have hD_u : α * (n : ℝ) ≤ (D.outDegree u.val : ℝ) :=
+        hdeg.trans (Nat.cast_le.mpr (D.minOutDegree_le u.val))
       calc (α - ε / 2) * (Fintype.card V' : ℝ)
           ≤ (α - ε / 2) * (n : ℝ) := mul_le_mul_of_nonneg_left hV'_ub (by linarith)
         _ ≤ (D'.outDegree u : ℝ) := by linarith
@@ -1157,21 +1163,24 @@ theorem exists_copy_directedCycleBlowup_polylog_of_minOutDegree.{u}
     let e₀ : Fin b ≃ S₀ := (S₀.equivFinOfCardEq hS₀_card).symm
     let e₁ : Fin b ≃ T₀ := (T₀.equivFinOfCardEq hT₀_card).symm
     let ψ : Fin 2 × Fin b → V := fun p ↦ match p.1 with
-      | ⟨0, _⟩ => (e₀ p.2).1
-      | ⟨1, _⟩ => (e₁ p.2).1
+      | ⟨0, _⟩ => (e₀ p.2).val
+      | ⟨1, _⟩ => (e₁ p.2).val
     have hψ_inj : Injective ψ := fun ⟨i₁, y₁⟩ ⟨i₂, y₂⟩ h ↦ by
       fin_cases i₁ <;> fin_cases i₂ <;> dsimp only [ψ] at h
       · exact Prod.ext rfl (e₀.injective (Subtype.ext h))
-      · exact False.elim (disjoint_left.mp hdisj_ST (hS₀_sub (e₀ y₁).2) (h ▸ hT₀_sub (e₁ y₂).2))
+      · exact False.elim (disjoint_left.mp hdisj_ST (hS₀_sub (e₀ y₁).property) (h ▸ hT₀_sub
+          (e₁ y₂).property))
       · exact False.elim
-          (disjoint_left.mp hdisj_ST (hS₀_sub (e₀ y₂).2) (h.symm ▸ hT₀_sub (e₁ y₁).2))
+          (disjoint_left.mp hdisj_ST (hS₀_sub (e₀ y₂).property) (h.symm ▸ hT₀_sub (e₁ y₁).property))
       · exact Prod.ext rfl (e₁.injective (Subtype.ext h))
     have hψ_adj : ∀ {p q : Fin 2 × Fin b},
         (directedCycleBlowup 2 b).Adj p q → D.Adj (ψ p) (ψ q) := by
       rintro ⟨i₁, y₁⟩ ⟨i₂, y₂⟩ hpq; rw [directedCycleBlowup_adj] at hpq
       fin_cases i₁ <;> fin_cases i₂ <;> simp at hpq
-      · exact ((biGraph_adj D _ _).mp (hST_adj _ (hS₀_sub (e₀ y₁).2) _ (hT₀_sub (e₁ y₂).2))).2.1
-      · exact ((biGraph_adj D _ _).mp (hST_adj _ (hS₀_sub (e₀ y₂).2) _ (hT₀_sub (e₁ y₁).2))).2.2
+      · exact ((biGraph_adj D _ _).mp (hST_adj _ (hS₀_sub (e₀ y₁).property) _ (hT₀_sub
+          (e₁ y₂).property))).2.1
+      · exact ((biGraph_adj D _ _).mp (hST_adj _ (hS₀_sub (e₀ y₂).property) _ (hT₀_sub
+          (e₁ y₁).property))).2.2
     have hlog_b : c * (Real.log (n : ℝ)) ^ (1 / ((2 : ℝ) - 1)) ≤ (b : ℝ) := by
       rw [show (1 : ℝ) / ((2 : ℝ) - 1) = 1 by norm_num, Real.rpow_one]
       have hfloor_gt : δ_kst * Real.log (n : ℝ) - 1 < (b : ℝ) := Nat.sub_one_lt_floor _

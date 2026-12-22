@@ -101,7 +101,7 @@ private lemma log_sq_div_antitone {u v : ℝ} (hu : Real.exp 2 ≤ u) (huv : u �
   have hu_pos : 0 < u := (Real.exp_pos 2).trans_le hu
   have hv_pos : 0 < v := hu_pos.trans_le huv
   have hsu : Real.exp 1 ≤ Real.sqrt u := by
-    rw [Real.le_sqrt (Real.exp_pos 1).le hu_pos.le, ← Real.exp_nat_mul]
+    rw [Real.le_sqrt (Real.exp_pos 1).le hu_pos.le, ← Real.exp_natCast_mul]
     simpa using hu
   have hsuv : Real.sqrt u ≤ Real.sqrt v := Real.sqrt_le_sqrt huv
   have hanti := log_div_antitone hsu hsuv
@@ -990,7 +990,7 @@ private lemma theta_bounds_ge_2000 {x : ℝ} (hx : 2000 ≤ x) :
   have hx30 : 30 ≤ x := by linarith
   have hexp2 : Real.exp 2 ≤ 2000 := by
     have h1 : Real.exp 1 < 3 := by linarith [Real.exp_one_lt_d9]
-    have h2 : Real.exp 2 = Real.exp 1 ^ 2 := by rw [← Real.exp_nat_mul]; norm_num
+    have h2 : Real.exp 2 = Real.exp 1 ^ 2 := by rw [← Real.exp_natCast_mul]; norm_num
     nlinarith [Real.exp_pos 1]
   have hlog_div : Real.log x / x ≤ Real.log 2000 / 2000 :=
     log_div_antitone (by linarith [Real.exp_one_lt_d9]) hx
@@ -1234,7 +1234,7 @@ private lemma robin_tail_ge_2000 {x : ℝ} (hx : 2000 ≤ x) :
       (pow_le_pow_left₀ (by norm_num) hlogx_ge 2)
   have hexp2 : Real.exp 2 ≤ 2000 := by
     have h1 : Real.exp 1 < 3 := by linarith [Real.exp_one_lt_d9]
-    have h2 : Real.exp 2 = Real.exp 1 ^ 2 := by rw [← Real.exp_nat_mul]; norm_num
+    have h2 : Real.exp 2 = Real.exp 1 ^ 2 := by rw [← Real.exp_natCast_mul]; norm_num
     nlinarith [Real.exp_pos 1]
   have hlogsq_div : Real.log x ^ 2 / x ≤ (76011 / 10000 : ℝ) ^ 2 / 2000 := by
     have h1 := log_sq_div_antitone hexp2 hx

@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Valuation.AbsoluteValue
 
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.Analysis.AbsoluteValue.Equivalence
 
 /-!
 # Concave Real Powers, Nonarchimedean Characterizations, and Valuation Subrings
@@ -443,9 +444,8 @@ theorem coeMonoidWithZeroHom_apply (x : ℝ≥0) : coeMonoidWithZeroHom x = (x :
   rfl
 
 /-- Monotonicity of `PaperLib.NNReal.coeMonoidWithZeroHom`. -/
-theorem coeMonoidWithZeroHom_mono ⦃a b : ℝ≥0⦄ (h : a ≤ b) :
-    coeMonoidWithZeroHom a ≤ coeMonoidWithZeroHom b :=
-  _root_.NNReal.coe_le_coe.mpr h
+theorem coeMonoidWithZeroHom_mono : Monotone coeMonoidWithZeroHom :=
+  fun _ _ h ↦ _root_.NNReal.coe_le_coe.mpr h
 
 /-- Zero-reflection of `PaperLib.NNReal.coeMonoidWithZeroHom`. -/
 theorem coeMonoidWithZeroHom_eq_zero {x : ℝ≥0} : coeMonoidWithZeroHom x = 0 ↔ x = 0 := by
@@ -459,43 +459,20 @@ section ToValuation
 
 variable {R : Type*} [Ring R] [Nontrivial R]
 
-/-- A nonarchimedean real-valued absolute value `v` on a nontrivial ring `R` viewed as an
-`ℝ≥0`-valued valuation. -/
-noncomputable def toNNRealValuation (v : AbsoluteValue R ℝ) (hv : IsNonarchimedean v) :
-    Valuation R ℝ≥0 where
-  toFun x := ⟨v x, v.nonneg x⟩
-  map_zero' := by ext; exact v.map_zero
-  map_one' := by ext; exact v.map_one
-  map_mul' x y := by ext; exact v.map_mul x y
-  map_add_le_max' x y := hv x y
+theorem toValuation_apply_eq_zero (v : AbsoluteValue R ℝ) (hv : IsNonarchimedean v)
+    {x : R} : _root_.AbsoluteValue.toValuation hv x = 0 ↔ x = 0 := by
+  rw [← _root_.NNReal.coe_inj, _root_.AbsoluteValue.coe_toValuation_apply, _root_.NNReal.coe_zero,
+    v.eq_zero]
 
-/-- Function-coercion definition of `PaperLib.AbsoluteValue.toNNRealValuation`. -/
-theorem toNNRealValuation_def (v : AbsoluteValue R ℝ) (hv : IsNonarchimedean v) :
-    ⇑(toNNRealValuation v hv) = fun x ↦ (⟨v x, v.nonneg x⟩ : ℝ≥0) := by
-  rfl
-
-/-- Coercing `toNNRealValuation v hv x : ℝ≥0` to `ℝ` recovers `v x`. -/
-@[simp, grind =]
-theorem coe_toNNRealValuation_apply (v : AbsoluteValue R ℝ) (hv : IsNonarchimedean v) (x : R) :
-    ((toNNRealValuation v hv x : ℝ≥0) : ℝ) = v x := by
-  rfl
-
-/-- Zero-reflection of `PaperLib.AbsoluteValue.toNNRealValuation`:
-`toNNRealValuation v hv x = 0` if and only if `x = 0`. -/
-@[simp, grind =]
-theorem toNNRealValuation_apply_eq_zero (v : AbsoluteValue R ℝ) (hv : IsNonarchimedean v)
-    {x : R} : toNNRealValuation v hv x = 0 ↔ x = 0 := by
-  rw [← _root_.NNReal.coe_inj, coe_toNNRealValuation_apply, _root_.NNReal.coe_zero, v.eq_zero]
-
-/-- Composing `PaperLib.AbsoluteValue.toNNRealValuation` with `Valuation.toAbsoluteValue` along
+/-- Composing `AbsoluteValue.toValuation` with `Valuation.toAbsoluteValue` along
 `PaperLib.NNReal.coeMonoidWithZeroHom` recovers the original absolute value. -/
 @[simp]
-theorem toAbsoluteValue_toNNRealValuation (v : AbsoluteValue R ℝ) (hv : IsNonarchimedean v) :
-    (toNNRealValuation v hv).toAbsoluteValue NNReal.coeMonoidWithZeroHom
+theorem toAbsoluteValue_toValuation (v : AbsoluteValue R ℝ) (hv : IsNonarchimedean v) :
+    (_root_.AbsoluteValue.toValuation hv).toAbsoluteValue NNReal.coeMonoidWithZeroHom
       NNReal.coeMonoidWithZeroHom_mono (fun _ ↦ NNReal.coeMonoidWithZeroHom_eq_zero)
-      (fun _ ↦ toNNRealValuation_apply_eq_zero v hv) = v := by
+      (fun _ ↦ toValuation_apply_eq_zero v hv) = v := by
   ext x
-  simp
+  simp [Valuation.toAbsoluteValue_apply, _root_.AbsoluteValue.coe_toValuation_apply]
 
 end ToValuation
 
@@ -509,18 +486,16 @@ variable {R : Type*} [Ring R] [Nontrivial R]
 
 /-- Converting a zero-reflecting `ℝ≥0`-valued valuation to a real absolute value via
 `Valuation.toAbsoluteValue` along `PaperLib.NNReal.coeMonoidWithZeroHom` and back via
-`PaperLib.AbsoluteValue.toNNRealValuation` recovers the valuation. -/
+`AbsoluteValue.toValuation` recovers the valuation. -/
 @[simp]
-theorem toNNRealValuation_toAbsoluteValue (w : Valuation R ℝ≥0)
+theorem toValuation_toAbsoluteValue (w : Valuation R ℝ≥0)
     (hw_zero : ∀ x, w x = 0 ↔ x = 0) :
-    AbsoluteValue.toNNRealValuation
-      (w.toAbsoluteValue NNReal.coeMonoidWithZeroHom NNReal.coeMonoidWithZeroHom_mono
-        (fun _ ↦ NNReal.coeMonoidWithZeroHom_eq_zero) hw_zero)
+    _root_.AbsoluteValue.toValuation
       (w.isNonarchimedean_toAbsoluteValue NNReal.coeMonoidWithZeroHom
         NNReal.coeMonoidWithZeroHom_mono (fun _ ↦ NNReal.coeMonoidWithZeroHom_eq_zero)
         hw_zero) = w := by
   ext x : 2
-  simp
+  simp [Valuation.toAbsoluteValue_apply]
 
 end ToAbsoluteValue
 
@@ -537,21 +512,23 @@ and zero-reflecting `ℝ≥0`-valued valuations on `R`. -/
 noncomputable def nonarchimedeanEquivNNRealValuation :
     {v : AbsoluteValue R ℝ // IsNonarchimedean v} ≃
       {w : Valuation R ℝ≥0 // ∀ x, w x = 0 ↔ x = 0} where
-  toFun v := ⟨toNNRealValuation v.1 v.2, fun _ ↦ toNNRealValuation_apply_eq_zero v.1 v.2⟩
+  toFun v := ⟨_root_.AbsoluteValue.toValuation v.property,
+    fun _ ↦ toValuation_apply_eq_zero v.val v.property⟩
   invFun w :=
-    ⟨w.1.toAbsoluteValue NNReal.coeMonoidWithZeroHom NNReal.coeMonoidWithZeroHom_mono
-        (fun _ ↦ NNReal.coeMonoidWithZeroHom_eq_zero) w.2,
-      w.1.isNonarchimedean_toAbsoluteValue NNReal.coeMonoidWithZeroHom
-        NNReal.coeMonoidWithZeroHom_mono (fun _ ↦ NNReal.coeMonoidWithZeroHom_eq_zero) w.2⟩
-  left_inv v := Subtype.ext (toAbsoluteValue_toNNRealValuation v.1 v.2)
-  right_inv w := Subtype.ext (Valuation.toNNRealValuation_toAbsoluteValue w.1 w.2)
+    ⟨w.val.toAbsoluteValue NNReal.coeMonoidWithZeroHom NNReal.coeMonoidWithZeroHom_mono
+        (fun _ ↦ NNReal.coeMonoidWithZeroHom_eq_zero) w.property,
+      w.val.isNonarchimedean_toAbsoluteValue NNReal.coeMonoidWithZeroHom
+        NNReal.coeMonoidWithZeroHom_mono (fun _ ↦ NNReal.coeMonoidWithZeroHom_eq_zero) w.property⟩
+  left_inv v := Subtype.ext (toAbsoluteValue_toValuation v.val v.property)
+  right_inv w := Subtype.ext (Valuation.toValuation_toAbsoluteValue w.val w.property)
 
 /-- Underlying `ℝ≥0`-valued valuation of
 `PaperLib.AbsoluteValue.nonarchimedeanEquivNNRealValuation v`. -/
 @[simp, grind =]
 theorem coe_nonarchimedeanEquivNNRealValuation_apply
     (v : {v : AbsoluteValue R ℝ // IsNonarchimedean v}) :
-    (nonarchimedeanEquivNNRealValuation v : Valuation R ℝ≥0) = toNNRealValuation v.1 v.2 := by
+    (nonarchimedeanEquivNNRealValuation v : Valuation R ℝ≥0) =
+      _root_.AbsoluteValue.toValuation v.property := by
   rfl
 
 /-- Underlying real-valued absolute value of
@@ -560,8 +537,8 @@ theorem coe_nonarchimedeanEquivNNRealValuation_apply
 theorem coe_nonarchimedeanEquivNNRealValuation_symm_apply
     (w : {w : Valuation R ℝ≥0 // ∀ x, w x = 0 ↔ x = 0}) :
     (nonarchimedeanEquivNNRealValuation.symm w : AbsoluteValue R ℝ) =
-      w.1.toAbsoluteValue NNReal.coeMonoidWithZeroHom NNReal.coeMonoidWithZeroHom_mono
-        (fun _ ↦ NNReal.coeMonoidWithZeroHom_eq_zero) w.2 := by
+      w.val.toAbsoluteValue NNReal.coeMonoidWithZeroHom NNReal.coeMonoidWithZeroHom_mono
+        (fun _ ↦ NNReal.coeMonoidWithZeroHom_eq_zero) w.property := by
   rfl
 
 end ToValuation
@@ -619,7 +596,7 @@ def openUnitBallIdeal (hv : IsNonarchimedean v) : Ideal (unitBallSubring hv) whe
     change v ((c : R) * (x : R)) < 1
     rw [v.map_mul]
     calc
-      v (c : R) * v (x : R) ≤ 1 * v (x : R) := mul_le_mul_of_nonneg_right c.2 (v.nonneg _)
+      v (c : R) * v (x : R) ≤ 1 * v (x : R) := mul_le_mul_of_nonneg_right c.property (v.nonneg _)
       _ < 1 := by simpa using hx
 
 /-- Carrier-set definition of `PaperLib.IsNonarchimedean.openUnitBallIdeal`. -/
@@ -652,9 +629,9 @@ theorem isUnit_unitBallSubring_iff (hv : IsNonarchimedean v) {x : unitBallSubrin
         v ((u : unitBallSubring hv) : F) *
           v (((u⁻¹ : (unitBallSubring hv)ˣ) : unitBallSubring hv) : F) = 1 := by
       rw [← v.map_mul, ← Subring.coe_mul, Units.mul_inv, OneMemClass.coe_one, v.map_one]
-    have hle1 : v ((u : unitBallSubring hv) : F) ≤ 1 := (u : unitBallSubring hv).2
+    have hle1 : v ((u : unitBallSubring hv) : F) ≤ 1 := (u : unitBallSubring hv).property
     have hle2 : v (((u⁻¹ : (unitBallSubring hv)ˣ) : unitBallSubring hv) : F) ≤ 1 :=
-      ((u⁻¹ : (unitBallSubring hv)ˣ) : unitBallSubring hv).2
+      ((u⁻¹ : (unitBallSubring hv)ˣ) : unitBallSubring hv).property
     refine le_antisymm hle1 ?_
     calc
       1 = v ((u : unitBallSubring hv) : F) *
@@ -714,7 +691,7 @@ theorem openUnitBallIdeal_eq_maximalIdeal (hv : IsNonarchimedean v) :
   ext x
   rw [mem_openUnitBallIdeal_iff hv, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
     isUnit_unitBallSubring_iff hv]
-  exact ((mem_unitBallSubring_iff hv).mp x.2).lt_iff_ne
+  exact ((mem_unitBallSubring_iff hv).mp x.property).lt_iff_ne
 
 /-- Over a field `F`, the open unit-ball ideal `openUnitBallIdeal hv` is maximal. -/
 instance isMaximal_openUnitBallIdeal (hv : IsNonarchimedean v) :
@@ -732,11 +709,6 @@ end IsNonarchimedean
 
 namespace Rat.AbsoluteValue
 
-/-- The standard Euclidean absolute value on `ℚ` is archimedean (`¬ IsNonarchimedean`). -/
-theorem not_isNonarchimedean_real : ¬ IsNonarchimedean _root_.Rat.AbsoluteValue.real := by
-  rw [AbsoluteValue.isNonarchimedean_iff_apply_two_le_one]
-  norm_num [_root_.Rat.AbsoluteValue.real_eq_abs]
-
 /-- Every `p`-adic absolute value on `ℚ` is nonarchimedean. -/
 theorem isNonarchimedean_padic (p : ℕ) [Fact p.Prime] :
     IsNonarchimedean (_root_.Rat.AbsoluteValue.padic p) := fun x y ↦ by
@@ -751,7 +723,7 @@ theorem exists_isNonarchimedean_and_not_isNonarchimedean :
   refine ⟨⟨_root_.Rat.AbsoluteValue.padic 2, ⟨2, two_ne_zero, ?_⟩, isNonarchimedean_padic 2⟩,
     ⟨_root_.Rat.AbsoluteValue.real,
       ⟨2, two_ne_zero, by norm_num [_root_.Rat.AbsoluteValue.real_eq_abs]⟩,
-      not_isNonarchimedean_real⟩⟩
+      _root_.Rat.AbsoluteValue.not_isNonarchimedean_real⟩⟩
   rw [_root_.Rat.AbsoluteValue.padic_eq_padicNorm, show (2 : ℚ) = ((2 : ℕ) : ℚ) by norm_num,
     padicNorm.padicNorm_p_of_prime]
   norm_num

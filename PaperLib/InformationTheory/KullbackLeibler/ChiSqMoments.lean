@@ -46,6 +46,12 @@ and higher reference moments.
   `InformationTheory.abs_integral_sub_integral_bernoulliMeasure_eq`,
   `InformationTheory.exists_bernoulliMeasure_chiSqDiv_sharp_witness`: closed-form Bernoulli
   $\chi^2$-divergence and exact sharpness witnesses on `Bool`.
+
+## References
+
+* Pierre Clavier, Stéphanie Allassonière, Erwan Le Pennec, *Robust Reinforcement Learning with
+  Distributional Risk-averse formulation*, arXiv:2206.06841 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

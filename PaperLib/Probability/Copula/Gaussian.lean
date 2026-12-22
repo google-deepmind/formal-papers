@@ -42,6 +42,12 @@ parameters `ρ ∈ (-1, 1)` on top of the canonical standard bivariate normal la
   `ProbabilityTheory.bivariateGaussianCopula_ne_indep`:
   median copula density evaluation, full parameter identifiability, and distinctness from
   `Copula.indep` for nonzero correlation.
+
+## References
+
+* Ari Pakman, Amin Nejatbakhsh, Dar Gilboa, Abdullah Makkeh, Luca Mazzucato, et al., *Estimating
+  the Unique Information of Continuous Variables*, arXiv:2102.00218 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

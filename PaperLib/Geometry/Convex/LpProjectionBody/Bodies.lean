@@ -5,7 +5,10 @@ public import PaperLib.Geometry.Convex.ProjectionBody
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Basic.Real.Sign
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-public import TauCeti.Analysis.BoundedVariation.ReducedBoundary
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Ball
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Support
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Tangent
 
 import Mathlib.Analysis.InnerProductSpace.NormPow
 import Mathlib.Analysis.MeanInequalitiesPow
@@ -115,7 +118,7 @@ private def orthogonalSingleEquiv (n : ℕ) (i : Fin (n + 1)) :
   left_inv y := by
     ext k
     have hyi : (y : EuclideanSpace ℝ (Fin (n + 1))) i = 0 := by
-      have h := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+      have h := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
       rwa [EuclideanSpace.inner_single_right, one_mul, starRingEnd_apply, star_trivial] at h
     by_cases hk : k = i
     · subst hk; simp [hyi]
@@ -123,7 +126,7 @@ private def orthogonalSingleEquiv (n : ℕ) (i : Fin (n + 1)) :
   right_inv z := by ext j; simp
   norm_map' y := by
     have hyi : (y : EuclideanSpace ℝ (Fin (n + 1))) i = 0 := by
-      have h := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+      have h := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
       rwa [EuclideanSpace.inner_single_right, one_mul, starRingEnd_apply, star_trivial] at h
     change ‖WithLp.toLp 2 (fun j : Fin n ↦ (y : EuclideanSpace ℝ (Fin (n + 1))) (i.succAbove j))‖ =
       ‖(y : EuclideanSpace ℝ (Fin (n + 1)))‖
@@ -341,13 +344,13 @@ theorem projArea_lpUnitBall_basis (n : ℕ) (q : ℝ) (hq : 1 ≤ q) (i : Fin (n
     ext y
     simp only [mem_preimage, SetLike.mem_coe, mem_lpUnitBall, mem_image]
     have hyi : (y : EuclideanSpace ℝ (Fin (n + 1))) i = 0 := by
-      have h := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+      have h := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
       rw [EuclideanSpace.inner_single_right] at h
       simpa using h
     constructor
     · intro hy
       refine ⟨(y : EuclideanSpace ℝ (Fin (n + 1))), ?_,
-        Submodule.starProjection_eq_self_iff.mpr y.2⟩
+        Submodule.starProjection_eq_self_iff.mpr y.property⟩
       rw [Fin.sum_univ_succAbove _ i, hyi, abs_zero, Real.zero_rpow hq_pos.ne', zero_add]
       exact hy
     · rintro ⟨x, hx, hxy⟩
@@ -744,13 +747,13 @@ theorem projArea_linfUnitBall_basis (n : ℕ) (i : Fin (n + 1)) :
     ext y
     simp only [mem_preimage, SetLike.mem_coe, mem_linfUnitBall, mem_image]
     have hyi : (y : EuclideanSpace ℝ (Fin (n + 1))) i = 0 := by
-      have h := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+      have h := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
       rw [EuclideanSpace.inner_single_right] at h
       simpa using h
     constructor
     · intro hy
       refine ⟨(y : EuclideanSpace ℝ (Fin (n + 1))), ?_,
-        Submodule.starProjection_eq_self_iff.mpr y.2⟩
+        Submodule.starProjection_eq_self_iff.mpr y.property⟩
       intro k
       by_cases hk : k = i
       · subst hk; simp [hyi]
@@ -928,7 +931,7 @@ def centeredSimplex (n : ℕ) : ConvexBody (zeroSumSubspace (n + 1)) where
             -(1 / ((n : ℝ) + 1)) ≤ (x : EuclideanSpace ℝ (Fin (n + 1))) i} := by ext x; simp
       rw [hEq]
       exact isClosed_iInter fun i ↦ isClosed_le continuous_const
-        ((PiLp.continuous_apply 2 _ i).comp continuous_subtype_val)
+        ((PiLp.continuous_apply 2 _ i).comp continuous_subtypeVal)
     · rw [Metric.isBounded_iff_subset_closedBall 0]
       refine ⟨Real.sqrt (n + 1), fun x hx ↦ ?_⟩
       rw [mem_closedBall_zero_iff]
@@ -936,7 +939,7 @@ def centeredSimplex (n : ℕ) : ConvexBody (zeroSumSubspace (n + 1)) where
         intro i
         have hlow := (mem_ofPred_eq.mp hx) i
         have hsum : ∑ j : Fin (n + 1), (x : EuclideanSpace ℝ (Fin (n + 1))) j = 0 :=
-          mem_zeroSumSubspace.mp x.2
+          mem_zeroSumSubspace.mp x.property
         have herase : -((n : ℝ) / ((n : ℝ) + 1)) ≤
             ∑ j ∈ Finset.univ.erase i, (x : EuclideanSpace ℝ (Fin (n + 1))) j := by
           calc -((n : ℝ) / ((n : ℝ) + 1))
@@ -991,7 +994,7 @@ theorem zero_mem_interior_centeredSimplex (n : ℕ) :
   have hopen : IsOpen (⋂ i : Fin (n + 1), {x : zeroSumSubspace (n + 1) |
       -(1 / ((n : ℝ) + 1)) < (x : EuclideanSpace ℝ (Fin (n + 1))) i}) :=
     isOpen_iInter_of_finite fun i ↦ isOpen_lt continuous_const
-      ((PiLp.continuous_apply 2 _ i).comp continuous_subtype_val)
+      ((PiLp.continuous_apply 2 _ i).comp continuous_subtypeVal)
   have hsub : (⋂ i : Fin (n + 1), {x : zeroSumSubspace (n + 1) |
       -(1 / ((n : ℝ) + 1)) < (x : EuclideanSpace ℝ (Fin (n + 1))) i}) ⊆
       (centeredSimplex n : Set (zeroSumSubspace (n + 1))) := by
@@ -1050,7 +1053,7 @@ theorem inner_centeredSimplexNormal {n : ℕ} (a : zeroSumSubspace (n + 1)) (i :
   have hone : ⟪(a : EuclideanSpace ℝ (Fin (n + 1))),
       WithLp.toLp 2 (fun _ : Fin (n + 1) ↦ (1 : ℝ))⟫_ℝ = 0 := by
     rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct]
-    simpa using mem_zeroSumSubspace.mp a.2
+    simpa using mem_zeroSumSubspace.mp a.property
   rw [hone, mul_zero, add_zero]; ring
 
 /-- For $n \ge 1$, each `centeredSimplexNormal n i` is a unit vector in
@@ -1299,7 +1302,7 @@ theorem volume_real_centeredSimplex (m : ℕ) :
       rw [← hpre]
       have hmeas_sec : MeasurableSet {y : zeroSumSubspace (m + 1) |
           (y : EuclideanSpace ℝ (Fin (m + 1))) + t • e ∈ T} :=
-        hT_meas.preimage (continuous_subtype_val.add continuous_const).measurable
+        hT_meas.preimage (continuous_subtypeVal.add continuous_const).measurable
       exact iso.measurePreserving.measure_preimage hmeas_sec.nullMeasurableSet
     have hsec : ∀ᵐ t : ℝ ∂volume,
         volume {y : zeroSumSubspace (m + 1) |
@@ -1323,7 +1326,7 @@ theorem volume_real_centeredSimplex (m : ℕ) :
       have hsum_coord : ∀ y : zeroSumSubspace (m + 1),
           ∑ i : Fin (m + 1), ((y : EuclideanSpace ℝ (Fin (m + 1))) + t • e) i = s := fun y ↦ by
         simp_rw [hcoord y]
-        rw [Finset.sum_add_distrib, mem_zeroSumSubspace.mp y.2, zero_add, Finset.sum_const,
+        rw [Finset.sum_add_distrib, mem_zeroSumSubspace.mp y.property, zero_add, Finset.sum_const,
           Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
         have : ((m + 1 : ℕ) : ℝ) = N := by simp [N, Nat.cast_add, Nat.cast_one]
         rw [this, mul_div_cancel₀ _ hN_pos.ne']

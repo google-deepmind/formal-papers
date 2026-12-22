@@ -74,6 +74,11 @@ action, and the equivariant upper semi-continuous **stabilizer map**
 - `TopologicalSpace.ChabautyCloseds.zeroSpike`, `TopologicalSpace.ChabautyCloseds.nonZeroSupport`,
   `TopologicalSpace.ChabautyCloseds.nontrivial_real`,
   `TopologicalGroup.ChabautySubgroups.nontrivial_multiplicative_real`: witnesses on `ℝ`.
+
+## References
+
+* Daniel W. van Wyk, Dana P. Williams, *Properties Preserved by Groupoid Equivalence*,
+  arXiv:2203.15620 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -742,7 +747,7 @@ theorem IsUpperSemicontinuous.mem_residual_continuousAt [LocallyCompactSpace Y] 
         residual X := by
     rw [countable_iInter_mem]
     exact fun i ↦ residual_of_dense_open (isOpen_compl_frontier_hitClosure φ (U i))
-      (hφ.dense_compl_frontier_hitClosure (hB₀_comp i.1 i.2))
+      (hφ.dense_compl_frontier_hitClosure (hB₀_comp i.val i.property))
   exact Filter.mem_of_superset hInter_res
     fun x hx ↦ hφ.continuousAt_of_mem_iInter_compl_frontier hU_basis hx
 

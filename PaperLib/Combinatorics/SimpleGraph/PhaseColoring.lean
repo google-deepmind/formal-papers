@@ -75,6 +75,9 @@ exact zero-energy equivalence with `G.Colorable k`.
   doi:10.1007/BF01447779.
 * A. Lucas, *Ising formulations of many NP problems*, Frontiers in Physics 2 (2014), 5,
   doi:10.3389/fphy.2014.00005.
+* Natalia G. Berloff, *Complex matter field universal models with optimal scaling for solving
+  combinatorial optimization problems*, arXiv:2201.10595 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -202,7 +205,7 @@ theorem complexFejerKernel_exp (k : ℕ) (θ₁ θ₂ : ℝ) :
     rw [← starRingEnd_apply, ← Complex.exp_conj]
     congr 1
     simp [mul_comm]
-  rw [hstar, ← Complex.exp_add, ← Complex.exp_nat_mul]
+  rw [hstar, ← Complex.exp_add, ← Complex.exp_natCast_mul]
   congr 1
   push_cast
   ring
@@ -253,7 +256,7 @@ theorem fejerTrigKernel_eq_mul_fejerKernel (k : ℕ) (θ : ℝ) :
     unfold fejerTrigKernel
     congr 2
     refine Finset.sum_congr rfl fun m _ ↦ ?_
-    rw [_root_.fourier_coe_apply]
+    rw [AddCircle.fourier_coe_apply]
     congr 1
     have hpi : (2 * Real.pi : ℂ) ≠ 0 := by
       exact_mod_cast mul_ne_zero two_ne_zero Real.pi_ne_zero
@@ -284,7 +287,7 @@ theorem fejerTrigKernel_eq_norm_div_sq (k : ℕ) {θ : ℝ} (h : Complex.exp (Co
   have hmul :
       (Complex.exp (Complex.I * (θ : ℂ)) * star (1 : ℂ)) ^ k =
         Complex.exp (Complex.I * (k : ℂ) * (θ : ℂ)) := by
-    rw [star_one, mul_one, ← Complex.exp_nat_mul]
+    rw [star_one, mul_one, ← Complex.exp_natCast_mul]
     congr 1
     ring
   rw [hmul, star_one, mul_one]
@@ -374,7 +377,7 @@ theorem fejerTrigKernel_eq_zero_iff {k : ℕ} (hk : 1 ≤ k) {θ : ℝ} :
   have hexp : fejerTrigKernel k θ = complexFejerKernel k (Complex.exp (Complex.I * θ)) 1 := by
     simpa only [Complex.ofReal_zero, mul_zero, Complex.exp_zero, sub_zero] using
       (complexFejerKernel_exp k θ 0).symm
-  rw [hexp, complexFejerKernel_eq_zero_iff hk, star_one, mul_one, ← Complex.exp_nat_mul]
+  rw [hexp, complexFejerKernel_eq_zero_iff hk, star_one, mul_one, ← Complex.exp_natCast_mul]
   have hmul : (k : ℂ) * (Complex.I * (θ : ℂ)) = Complex.I * (k : ℂ) * (θ : ℂ) := by ring
   rw [hmul]
 
@@ -444,7 +447,7 @@ theorem norm_discretePhase {k : ℕ} (c : Fin k) : ‖discretePhase c‖ = 1 := 
 theorem discretePhase_pow {k : ℕ} (hk : 1 ≤ k) (c : Fin k) : (discretePhase c) ^ k = 1 := by
   have hk0 : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   unfold discretePhase
-  rw [← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul]
   have harg :
       (k : ℂ) * (2 * Real.pi * Complex.I * (c.val : ℂ) / (k : ℂ)) =
         ((c.val : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by

@@ -48,6 +48,11 @@ and unweighted Haar counterparts.
   `MeasureTheory.isLsAveraging_biUnion_of_isConnected`,
   `MeasureTheory.isLsAveraging_biUnion_min_of_isConnected`: global-$A_r$ and unweighted Haar
   statements on finite-dimensional real normed spaces.
+
+## References
+
+* Shusen Ding, Dylan Helliwell, Gavin Pandya, Arya Yae, *Further Study on Domains and
+  Quasihyperbolic Distances*, arXiv:2207.08039 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -348,7 +353,7 @@ theorem IsLsAveraging.mono_exponent {X : Type*} [PseudoMetricSpace X] [SecondCou
         by_contra hfin
         have hlt : ∫⁻ z in B, ‖u z‖ₑ ^ t ∂ν < ⊤ := lt_top_iff_ne_top.mpr hfin
         have hmem : MemLp u (ENNReal.ofReal t) (ν.restrict B) :=
-          (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
+          (memLp_iff_lintegral_rpow_eNorm_lt_top
             (ENNReal.ofReal_pos.mpr ht_pos).ne' ENNReal.ofReal_ne_top hu_B_meas).mpr
             (by rwa [ENNReal.toReal_ofReal ht_pos.le])
         have : IsFiniteMeasure (ν.restrict B) := isFiniteMeasure_restrict.2 hB_top
@@ -417,7 +422,7 @@ theorem IsLsAveraging.mono_exponent {X : Type*} [PseudoMetricSpace X] [SecondCou
     have hm_sub : AEStronglyMeasurable (fun z ↦ v 0 z - a₀) (ν.restrict Ω) :=
       (hv_meas 0).sub aestronglyMeasurable_const
     have hmem : MemLp (fun z ↦ v 0 z - a₀) (ENNReal.ofReal s) (ν.restrict Ω) :=
-      (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
+      (memLp_iff_lintegral_rpow_eNorm_lt_top
         (ENNReal.ofReal_pos.mpr hs_pos).ne' ENNReal.ofReal_ne_top hm_sub).mpr
         (by rwa [ENNReal.toReal_ofReal hs_pos.le])
     have : IsFiniteMeasure (ν.restrict Ω) := isFiniteMeasure_restrict.2 hΩ_top
@@ -690,7 +695,7 @@ theorem isLsAveraging_union_of_measure_inter_pos {X : Type*} [PseudoMetricSpace 
           _ = ‖(u z - u₂) - (u₁ - u₂)‖ₑ := by congr 1; ring
           _ ≤ _ := eNorm_sub_le
       exact (ENNReal.rpow_le_rpow htri hs0.le).trans
-        (ennreal_add_rpow_le_two_rpow_mul_of_nonneg hs0.le)
+        (ENNReal.add_rpow_le_two_rpow_mul_rpow_add_rpow _ _ hs0.le)
     have hO₂_int : ∫⁻ z in G₂, ‖u z - u₂‖ₑ ^ s ∂ν ≤ ν G₂ * ((C₂ : ℝ≥0∞) ^ s * M ^ s) := by
       have hr := ENNReal.rpow_le_rpow hO₂ hs0.le
       rw [← ENNReal.rpow_mul, one_div_mul_cancel hs0.ne', ENNReal.rpow_one,
@@ -998,7 +1003,7 @@ theorem isLsAveraging_biUnion_of_isConnected {ι : Type*} {I : Finset ι} {G : �
                   (quasihyperbolicDist_nonneg _ _ _)]
                 exact ENNReal.ofReal_le_ofReal (htri.trans (add_le_add hmono le_rfl))
               exact (ENNReal.rpow_le_rpow hsum hs0.le).trans
-                (ennreal_add_rpow_le_two_rpow_mul_of_nonneg hs0.le))
+                (ENNReal.add_rpow_le_two_rpow_mul_rpow_add_rpow _ _ hs0.le))
         _ = _ := by
             have htop2 : (2 : ℝ≥0∞) ^ s ≠ ⊤ :=
               ENNReal.rpow_ne_top_of_nonneg hs0.le ENNReal.ofNat_ne_top
@@ -1011,9 +1016,9 @@ theorem isLsAveraging_biUnion_of_isConnected {ι : Type*} {I : Finset ι} {G : �
         (ENNReal.rpow_lt_top_of_nonneg hs0.le ENNReal.ofReal_ne_top) hνG_top⟩))
   have hU_int : ∫⁻ z in U, ENNReal.ofReal (quasihyperbolicDist U z z₀) ^ s ∂(μ.withDensity w) < ⊤ :=
     (calc ∫⁻ z in U, ENNReal.ofReal (quasihyperbolicDist U z z₀) ^ s ∂(μ.withDensity w)
-      _ ≤ ∫⁻ z in ⋃ i : I, G i.1, ENNReal.ofReal (quasihyperbolicDist U z z₀) ^ s
+      _ ≤ ∫⁻ z in ⋃ i : I, G i.val, ENNReal.ofReal (quasihyperbolicDist U z z₀) ^ s
             ∂(μ.withDensity w) := lintegral_mono_set (by intro z hz; simpa [U] using hz)
-      _ ≤ ∑' i : I, ∫⁻ z in G i.1, ENNReal.ofReal (quasihyperbolicDist U z z₀) ^ s
+      _ ≤ ∑' i : I, ∫⁻ z in G i.val, ENNReal.ofReal (quasihyperbolicDist U z z₀) ^ s
             ∂(μ.withDensity w) := lintegral_iUnion_le _ _
       _ = ∑ i ∈ I, ∫⁻ z in G i, ENNReal.ofReal (quasihyperbolicDist U z z₀) ^ s
             ∂(μ.withDensity w) := Finset.tsum_subtype' I (fun i ↦

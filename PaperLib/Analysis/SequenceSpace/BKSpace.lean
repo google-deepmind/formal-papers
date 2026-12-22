@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.Bases.Map
 import PaperLib.Analysis.LocallyConvex.OpenMapping.DeWilde
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 import Mathlib.Analysis.Normed.Operator.NNNorm
+import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # BK-Spaces, AK-Spaces, Matrix Domain Banach Spaces, and Matrix Operators
@@ -201,30 +202,40 @@ section CanonicalBKAK
 
 variable (𝕜 : Type*) [RCLike 𝕜]
 
-/-- `C₀(ℕ, 𝕜)` (`c₀`) is a BK-space under `c0ToSeqLM 𝕜`. -/
-theorem isBKSpace_c0 : IsBKSpace (c0ToSeqLM 𝕜) where
-  injective := c0ToSeqLM_injective 𝕜
+/-- `C₀(ℕ, 𝕜)` (`c₀`) is a BK-space under `FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜)`. -/
+theorem isBKSpace_c0 : IsBKSpace (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜)) where
+  injective := DFunLike.coe_injective
   continuous_coord k := by
-    have hfn : (fun x : C₀(ℕ, 𝕜) ↦ c0ToSeqLM 𝕜 x k) = ZeroAtInftyContinuousMap.evalCLM 𝕜 k :=
-      funext fun x ↦ by rw [c0ToSeqLM_apply, ZeroAtInftyContinuousMap.evalCLM_apply]
+    have hfn : (fun x : C₀(ℕ, 𝕜) ↦ FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜) x k) =
+        ZeroAtInftyContinuousMap.evalCLM 𝕜 k :=
+      funext fun x ↦ by rw [FunLike.coeLinearMap_apply, ZeroAtInftyContinuousMap.evalCLM_apply]
     rw [hfn]
     exact (ZeroAtInftyContinuousMap.evalCLM 𝕜 k).continuous
 
-/-- `lp (fun _ : ℕ ↦ 𝕜) p` (`1 ≤ p ≤ ∞`) is a BK-space under `lpToSeqLM 𝕜 p`. -/
-theorem isBKSpace_lp (p : ℝ≥0∞) [Fact (1 ≤ p)] : IsBKSpace (lpToSeqLM 𝕜 p) where
-  injective := lpToSeqLM_injective 𝕜 p
+/-- `lp (fun _ : ℕ ↦ 𝕜) p` (`1 ≤ p ≤ ∞`) is a BK-space under
+`FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)`. -/
+theorem isBKSpace_lp (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    IsBKSpace (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)) where
+  injective := DFunLike.coe_injective
   continuous_coord k := by
-    have hfn : (fun x : lp (fun _ : ℕ ↦ 𝕜) p ↦ lpToSeqLM 𝕜 p x k) =
+    have hfn : (fun x : lp (fun _ : ℕ ↦ 𝕜) p ↦
+          FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) x k) =
         lp.evalCLM 𝕜 (fun _ : ℕ ↦ 𝕜) p k :=
-      funext fun x ↦ lpToSeqLM_apply 𝕜 p x k
+      funext fun x ↦ by rw [FunLike.coeLinearMap_apply, lp.evalCLM_apply]
     rw [hfn]
     exact (lp.evalCLM 𝕜 (fun _ : ℕ ↦ 𝕜) p k).continuous
 
-/-- `lp (fun _ : ℕ ↦ 𝕜) ∞` (`ℓ_∞`) is a BK-space under `lpToSeqLM 𝕜 ∞`. -/
-theorem isBKSpace_lp_infty : IsBKSpace (lpToSeqLM 𝕜 ∞) := isBKSpace_lp 𝕜 ∞
+/-- `lp (fun _ : ℕ ↦ 𝕜) ∞` (`ℓ_∞`) is a BK-space under
+`FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞)`. -/
+theorem isBKSpace_lp_infty :
+    IsBKSpace (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞)) :=
+  isBKSpace_lp 𝕜 ∞
 
-/-- `lp (fun _ : ℕ ↦ 𝕜) 1` (`ℓ_1`) is a BK-space under `lpToSeqLM 𝕜 1`. -/
-theorem isBKSpace_lp_one : IsBKSpace (lpToSeqLM 𝕜 1) := isBKSpace_lp 𝕜 1
+/-- `lp (fun _ : ℕ ↦ 𝕜) 1` (`ℓ_1`) is a BK-space under
+`FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1)`. -/
+theorem isBKSpace_lp_one :
+    IsBKSpace (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1)) :=
+  isBKSpace_lp 𝕜 1
 
 /-- `ConvergentSeq 𝕜` (`c`) is a BK-space under `cToSeqLM 𝕜`. -/
 theorem isBKSpace_convergentSeq : IsBKSpace (cToSeqLM 𝕜) where
@@ -234,20 +245,23 @@ theorem isBKSpace_convergentSeq : IsBKSpace (cToSeqLM 𝕜) where
         (lp.evalCLM 𝕜 (fun _ : ℕ ↦ 𝕜) ∞ k) ∘ Subtype.val :=
       funext fun x ↦ cToSeqLM_apply 𝕜 x k
     rw [hfn]
-    exact (lp.evalCLM 𝕜 (fun _ : ℕ ↦ 𝕜) ∞ k).continuous.comp continuous_subtype_val
+    exact (lp.evalCLM 𝕜 (fun _ : ℕ ↦ 𝕜) ∞ k).continuous.comp continuous_subtypeVal
 
 /-- `C₀(ℕ, 𝕜)` (`c₀`) has the AK-property. -/
-theorem isAKSpace_c0 : IsAKSpace (c0ToSeqLM 𝕜) :=
+theorem isAKSpace_c0 : IsAKSpace (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜)) :=
   isAKSpace_of_schauderBasis (isBKSpace_c0 𝕜) (c0SchauderBasis 𝕜) fun k ↦ by
     ext n; simp [c0SchauderBasis_apply, ZeroAtInftyContinuousMap.single_apply, unitSeq_apply]
 
 /-- `lp (fun _ : ℕ ↦ 𝕜) p` (`1 ≤ p < ∞`) has the AK-property. -/
-theorem isAKSpace_lp (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : p ≠ ∞) : IsAKSpace (lpToSeqLM 𝕜 p) :=
+theorem isAKSpace_lp (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : p ≠ ∞) :
+    IsAKSpace (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)) :=
   isAKSpace_of_schauderBasis (isBKSpace_lp 𝕜 p) (lp.unconditionalBasis hp).toSchauderBasis
-    fun k ↦ by ext n; simp [lpToSeqLM_apply, lp.single_apply, Pi.single_apply, unitSeq_apply]
+    fun k ↦ by ext n; simp [lp.single_apply, Pi.single_apply, unitSeq_apply]
 
 /-- `lp (fun _ : ℕ ↦ 𝕜) 1` (`ℓ_1`) has the AK-property. -/
-theorem isAKSpace_lp_one : IsAKSpace (lpToSeqLM 𝕜 1) := isAKSpace_lp 𝕜 1 ENNReal.one_ne_top
+theorem isAKSpace_lp_one :
+    IsAKSpace (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1)) :=
+  isAKSpace_lp 𝕜 1 ENNReal.one_ne_top
 
 /-- Separation witness: `ConvergentSeq 𝕜` (`c`) does not have the AK-property. -/
 theorem not_isAKSpace_convergentSeq : ¬ IsAKSpace (cToSeqLM 𝕜) := by
@@ -272,27 +286,32 @@ theorem not_isAKSpace_convergentSeq : ¬ IsAKSpace (cToSeqLM 𝕜) := by
   exact one_ne_zero h10
 
 /-- Separation witness: `lp (fun _ : ℕ ↦ 𝕜) ∞` (`ℓ_∞`) does not have the AK-property. -/
-theorem not_isAKSpace_lp_infty : ¬ IsAKSpace (lpToSeqLM 𝕜 ∞) := by
+theorem not_isAKSpace_lp_infty :
+    ¬ IsAKSpace (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞)) := by
   intro hAK
   let e : ℕ → lp (fun _ : ℕ ↦ 𝕜) ∞ := fun k ↦ lp.single (E := fun _ : ℕ ↦ 𝕜) ∞ k 1
-  have he : ∀ k, lpToSeqLM 𝕜 ∞ (e k) = unitSeq k := fun k ↦ by
+  have he : ∀ k, FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞) (e k) = unitSeq k := fun k ↦ by
     ext n; simp [e, lp.single_apply, Pi.single_apply, unitSeq_apply]
-  have ht := hAK.tendsto_section (cConstOne 𝕜).1 e he
+  have ht := hAK.tendsto_section (cConstOne 𝕜).val e he
   obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 ht 1 zero_lt_one
   have hlt := hN N le_rfl
   rw [dist_eq_norm] at hlt
-  have hcoord : ((∑ k ∈ Finset.range N, (lpToSeqLM 𝕜 ∞ (cConstOne 𝕜).1 k) • e k) -
-      (cConstOne 𝕜).1) N = -(1 : 𝕜) := by
-    simp only [lp.coeFn_sub, lp.coeFn_sum, Pi.sub_apply, Finset.sum_apply, lpToSeqLM_apply,
-      cConstOne_apply, one_smul, e, lp.single_apply, Pi.single_apply]
+  have hcoord : ((∑ k ∈ Finset.range N,
+      (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞) (cConstOne 𝕜).val k) • e k) -
+      (cConstOne 𝕜).val) N = -(1 : 𝕜) := by
+    simp only [FunLike.coe_sub, FunLike.coe_sum, Pi.sub_apply, Finset.sum_apply,
+      FunLike.coeLinearMap_apply, cConstOne_apply, one_smul, e, lp.single_apply, Pi.single_apply]
     rw [Finset.sum_eq_zero, zero_sub]
     intro k hk
     have hNk : N ≠ k := by have := Finset.mem_range.1 hk; omega
     simp [hNk]
-  have hge : (1 : ℝ) ≤ ‖(∑ k ∈ Finset.range N, (lpToSeqLM 𝕜 ∞ (cConstOne 𝕜).1 k) • e k) -
-      (cConstOne 𝕜).1‖ := by
+  have hge : (1 : ℝ) ≤ ‖(∑ k ∈ Finset.range N,
+      (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞) (cConstOne 𝕜).val k) • e k) -
+      (cConstOne 𝕜).val‖ := by
     have h := lp.norm_apply_le_norm ENNReal.top_ne_zero
-      ((∑ k ∈ Finset.range N, (lpToSeqLM 𝕜 ∞ (cConstOne 𝕜).1 k) • e k) - (cConstOne 𝕜).1) N
+      ((∑ k ∈ Finset.range N,
+        (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞) (cConstOne 𝕜).val k) • e k) -
+        (cConstOne 𝕜).val) N
     rwa [hcoord, norm_neg, norm_one] at h
   linarith
 
@@ -627,7 +646,7 @@ theorem SchauderBasis.isMetricBasis [NontriviallyNormedField 𝕜]
   have hsum : HasSum (fun k ↦ a k • b k) x (SummationFilter.conditional ℕ) := by
     rw [HasSum, SummationFilter.conditional_filter_eq_map_range, tendsto_map'_iff]
     exact ha
-  exact funext fun k ↦ (b.coord_eq_of_hasSum hsum k).symm
+  exact funext fun k ↦ (b.coord_eq_of_hasSum hsum k (by simp)).symm
 
 /-- **Jarrah–Malkowsky metric-space basis transport**: for a triangle `T` and a linear metric
 sequence space `(X, ι)`, transporting a basis `(b_k)` of `X` by `T⁻¹` produces a basis of
@@ -964,18 +983,22 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜
 /-- Boundedness of row `β`-dual norms for `A ∈ (E, ℓ_∞)`. -/
 theorem bddAbove_betaDualNorm_of_memMatrixClass_lp_infty {ιE : E →ₗ[𝕜] (ℕ → 𝕜)}
     (hE : IsBKSpace ιE) {A : ℕ → ℕ → 𝕜}
-    (hA : MemMatrixClass A (Set.range ιE) (Set.range (lpToSeqLM 𝕜 ∞))) :
+    (hA : MemMatrixClass A (Set.range ιE)
+      (Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞)))) :
     BddAbove (Set.range fun n ↦ betaDualNorm ιE (A n)) :=
   (norm_matrixTransformCLM_of_supNorm hE (isBKSpace_lp_infty 𝕜) hA fun y C hC ↦
     ⟨fun h n ↦ by
-      rw [lpToSeqLM_apply]; exact (lp.norm_apply_le_norm ENNReal.top_ne_zero y n).trans h,
-      fun h ↦ lp.norm_le_of_forall_le hC fun n ↦ by simpa [lpToSeqLM_apply] using h n⟩).1
+      rw [FunLike.coeLinearMap_apply]
+      exact (lp.norm_apply_le_norm ENNReal.top_ne_zero y n).trans h,
+      fun h ↦ lp.norm_le_of_forall_le hC fun n ↦ by
+        simpa [FunLike.coeLinearMap_apply] using h n⟩).1
 
 /-- Characterization of `(E, ℓ_∞)` for any Banach BK-space `(E, ιE)`: `A ∈ (E, ℓ_∞)` iff every row
 belongs to `E^β` and the row `β`-dual norms are uniformly bounded. -/
 theorem memMatrixClass_lp_infty_iff {ιE : E →ₗ[𝕜] (ℕ → 𝕜)}
     (hE : IsBKSpace ιE) (A : ℕ → ℕ → 𝕜) :
-    MemMatrixClass A (Set.range ιE) (Set.range (lpToSeqLM 𝕜 ∞)) ↔
+    MemMatrixClass A (Set.range ιE)
+        (Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞))) ↔
       (∀ n, A n ∈ betaDual (Set.range ιE)) ∧
         BddAbove (Set.range fun n ↦ betaDualNorm ιE (A n)) := by
   constructor
@@ -984,7 +1007,7 @@ theorem memMatrixClass_lp_infty_iff {ιE : E →ₗ[𝕜] (ℕ → 𝕜)}
   · rintro ⟨hrow, M, hM⟩
     refine memMatrixClass_iff.2 ⟨hrow, ?_⟩
     rintro _ ⟨x, rfl⟩
-    rw [range_lpToSeqLM_infty, Set.mem_ofPred_eq, memLInftySeq_def]
+    rw [range_coeLinearMap_lp_infty, Set.mem_ofPred_eq, memLInftySeq_def]
     refine ⟨M * ‖x‖, ?_⟩
     rintro _ ⟨n, rfl⟩; dsimp only; rw [matrixTransform_apply]
     exact (norm_seriesLim_le_betaDualNorm_mul_norm hE (hrow n) x).trans
@@ -993,12 +1016,15 @@ theorem memMatrixClass_lp_infty_iff {ιE : E →ₗ[𝕜] (ℕ → 𝕜)}
 /-- Operator norm of `A ∈ (E, ℓ_∞)`: `‖L_A‖ = ⨆ n, betaDualNorm ιE (A n)`. -/
 theorem norm_matrixTransformCLM_lp_infty {ιE : E →ₗ[𝕜] (ℕ → 𝕜)}
     (hE : IsBKSpace ιE) {A : ℕ → ℕ → 𝕜}
-    (hA : MemMatrixClass A (Set.range ιE) (Set.range (lpToSeqLM 𝕜 ∞))) :
+    (hA : MemMatrixClass A (Set.range ιE)
+      (Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞)))) :
     ‖matrixTransformCLM hE (isBKSpace_lp_infty 𝕜) hA‖ = ⨆ n : ℕ, betaDualNorm ιE (A n) :=
   (norm_matrixTransformCLM_of_supNorm hE (isBKSpace_lp_infty 𝕜) hA fun y C hC ↦
     ⟨fun h n ↦ by
-      rw [lpToSeqLM_apply]; exact (lp.norm_apply_le_norm ENNReal.top_ne_zero y n).trans h,
-      fun h ↦ lp.norm_le_of_forall_le hC fun n ↦ by simpa [lpToSeqLM_apply] using h n⟩).2
+      rw [FunLike.coeLinearMap_apply]
+      exact (lp.norm_apply_le_norm ENNReal.top_ne_zero y n).trans h,
+      fun h ↦ lp.norm_le_of_forall_le hC fun n ↦ by
+        simpa [FunLike.coeLinearMap_apply] using h n⟩).2
 
 /-- Operator norm of `A ∈ (E, c)`: `‖L_A‖ = ⨆ n, betaDualNorm ιE (A n)`. -/
 theorem norm_matrixTransformCLM_convergentSeq {ιE : E →ₗ[𝕜] (ℕ → 𝕜)}
@@ -1007,17 +1033,17 @@ theorem norm_matrixTransformCLM_convergentSeq {ιE : E →ₗ[𝕜] (ℕ → �
     ‖matrixTransformCLM hE (isBKSpace_convergentSeq 𝕜) hA‖ = ⨆ n : ℕ, betaDualNorm ιE (A n) :=
   (norm_matrixTransformCLM_of_supNorm hE (isBKSpace_convergentSeq 𝕜) hA fun y C hC ↦
     ⟨fun h n ↦ by
-      rw [cToSeqLM_apply]; exact (lp.norm_apply_le_norm ENNReal.top_ne_zero y.1 n).trans h,
-      fun h ↦ lp.norm_le_of_forall_le (f := y.1) hC fun n ↦ by
+      rw [cToSeqLM_apply]; exact (lp.norm_apply_le_norm ENNReal.top_ne_zero y.val n).trans h,
+      fun h ↦ lp.norm_le_of_forall_le (f := y.val) hC fun n ↦ by
         simpa [cToSeqLM_apply] using h n⟩).2
 
 /-- Operator norm of `A ∈ (E, c₀)`: `‖L_A‖ = ⨆ n, betaDualNorm ιE (A n)`. -/
 theorem norm_matrixTransformCLM_c0 {ιE : E →ₗ[𝕜] (ℕ → 𝕜)}
     (hE : IsBKSpace ιE) {A : ℕ → ℕ → 𝕜}
-    (hA : MemMatrixClass A (Set.range ιE) (Set.range (c0ToSeqLM 𝕜))) :
+    (hA : MemMatrixClass A (Set.range ιE) (Set.range (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜)))) :
     ‖matrixTransformCLM hE (isBKSpace_c0 𝕜) hA‖ = ⨆ n : ℕ, betaDualNorm ιE (A n) :=
   (norm_matrixTransformCLM_of_supNorm hE (isBKSpace_c0 𝕜) hA fun y C hC ↦ by
-    simpa only [c0ToSeqLM_apply] using ZeroAtInftyContinuousMap.norm_le (f := y) hC).2
+    simpa only [FunLike.coeLinearMap_apply] using ZeroAtInftyContinuousMap.norm_le (f := y) hC).2
 
 end SupNormTargets
 
@@ -1116,16 +1142,17 @@ theorem memMatrixClass_convergentSeq_iff_of_schauderBasis
     MemMatrixClass A (Set.range ιE) {x | MemConvergentSeq x} ↔
       MemMatrixClass A (Set.range ιE) {x | MemLInftySeq x} ∧
         ∀ k : ℕ, MemConvergentSeq (matrixTransform A (ιE (b k))) := by
-  have hImg : lpToSeqLM 𝕜 ∞ '' (ConvergentSeq 𝕜 : Set (lp (fun _ : ℕ ↦ 𝕜) ∞)) =
+  have hImg : FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞) ''
+      (ConvergentSeq 𝕜 : Set (lp (fun _ : ℕ ↦ 𝕜) ∞)) =
       {x | MemConvergentSeq x} := by
     rw [← range_cToSeqLM 𝕜]
     ext z
     constructor
     · rintro ⟨y, hy, rfl⟩
-      exact ⟨⟨y, hy⟩, funext fun n ↦ by simp [cToSeqLM_apply, lpToSeqLM_apply]⟩
+      exact ⟨⟨y, hy⟩, funext fun n ↦ by simp [cToSeqLM_apply]⟩
     · rintro ⟨⟨y, hy⟩, rfl⟩
-      exact ⟨y, hy, funext fun n ↦ by simp [cToSeqLM_apply, lpToSeqLM_apply]⟩
-  rw [← hImg, ← range_lpToSeqLM_infty 𝕜]
+      exact ⟨y, hy, funext fun n ↦ by simp [cToSeqLM_apply]⟩
+  rw [← hImg, ← range_coeLinearMap_lp_infty 𝕜]
   simpa only [hImg, Set.mem_ofPred_eq] using
     memMatrixClass_submodule_iff_of_schauderBasis hE (isBKSpace_lp_infty 𝕜) b
       (isClosed_convergentSeq 𝕜) (A := A)
@@ -1144,7 +1171,7 @@ theorem memMatrixClass_c0_iff_of_schauderBasis
     ext z
     constructor
     · rintro ⟨y, hy, rfl⟩
-      have hfn : cToSeqLM 𝕜 y = (y.1 : ℕ → 𝕜) := funext fun n ↦ cToSeqLM_apply 𝕜 y n
+      have hfn : cToSeqLM 𝕜 y = (y.val : ℕ → 𝕜) := funext fun n ↦ cToSeqLM_apply 𝕜 y n
       rw [Set.mem_ofPred_eq, memC0Seq_def, hfn]
       have h0 : cLimCLM 𝕜 y = 0 := hy
       simpa only [h0] using tendsto_cLimCLM 𝕜 y

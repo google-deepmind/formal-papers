@@ -48,6 +48,11 @@ three general tree-preservation theorems for rewiring rooted trees `(T, r)`:
   `SimpleGraph.isTree_branchedSixTree`, `SimpleGraph.branchedSixTree_edgeSwitch_witness`,
   `SimpleGraph.pathSixParent`, `SimpleGraph.pathSixTree`, `SimpleGraph.isTree_pathSixTree`,
   `SimpleGraph.not_isTree_pathSixTree_edgeSwitch_of_isAncestor`
+
+## References
+
+* Ivan Damnjanović, Dragan Stevanović, *Greedy trees have minimum Sombor indices*,
+  arXiv:2211.05559 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -392,7 +397,7 @@ noncomputable def graphOfParentMapEdgeEquiv {V : Type*} {r : V} {p : V → V}
 
 @[simp] theorem graphOfParentMapEdgeEquiv_apply_coe {V : Type*} {r : V} {p : V → V}
     (hp0 : p r = r) (hp : ∀ v : V, ∃ k, p^[k] v = r) (z : {z : V // z ≠ r}) :
-    (graphOfParentMapEdgeEquiv hp0 hp z : Sym2 V) = s(z.1, p z.1) := rfl
+    (graphOfParentMapEdgeEquiv hp0 hp z : Sym2 V) = s(z.val, p z.val) := rfl
 
 private lemma IsTree.graphOfParentMap_rootParent_eq {V : Type*} {T : SimpleGraph V} (hT : T.IsTree)
     (r : V) : graphOfParentMap (hT.rootParent r) = T := by
@@ -823,7 +828,7 @@ private lemma rootParent_of_graphOfParentMap {V : Type*} {r : V} {p : V → V}
   let Tsub : {T : SimpleGraph V // T.IsTree} := ⟨graphOfParentMap p, isTree_graphOfParentMap hp0 hp⟩
   have hsymm : (rootedTreeEquivParentMap r).symm P = Tsub :=
     Subtype.ext (rootedTreeEquivParentMap_symm_apply r P)
-  have h := congrArg (fun X ↦ (rootedTreeEquivParentMap r X).1) hsymm
+  have h := congrArg (fun X ↦ (rootedTreeEquivParentMap r X).val) hsymm
   simpa only [rootedTreeEquivParentMap_apply, Equiv.apply_symm_apply] using h.symm
 
 /-- Parent map `![0, 0, 0, 1, 1, 2]` on `Fin 6` for `SimpleGraph.branchedSixTree`. -/

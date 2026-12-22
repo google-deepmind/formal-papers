@@ -214,7 +214,7 @@ theorem card_mul_sum_le_pow_of_pairwiseDisjoint_closedBallFinset_hammingGraph {�
   classical
   have h := mul_sum_le_pow_of_pairwise_disjoint_closedBallFinset_hammingGraph
     (M := C.card) (k := k) (f := fun a ↦ (C.equivFin.symm a : ι → α))
-    (fun a b hab ↦ hdisj (C.equivFin.symm a).2 (C.equivFin.symm b).2 fun heq ↦
+    (fun a b hab ↦ hdisj (C.equivFin.symm a).property (C.equivFin.symm b).property fun heq ↦
       hab (C.equivFin.symm.injective (Subtype.ext heq)))
   exact h
 

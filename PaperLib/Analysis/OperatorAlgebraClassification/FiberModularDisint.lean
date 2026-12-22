@@ -174,7 +174,7 @@ lemma ae_disintOp_sot_tendsto (sk : CountableSkeleton H N)
     ((denseRange_fiberDenseSubmodule_subtype sk x).closure_eq ▸ Set.mem_univ w)
     (ε / (3 * M_bd)) (by positivity)
   obtain ⟨u₀, rfl⟩ := hu_mem
-  obtain ⟨f, hf⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u₀.2
+  obtain ⟨f, hf⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u₀.property
   have hu_eq : ((fiberDenseSubmodule sk x).subtypeL u₀) = fiberSpanVec sk x f := by
     ext1; exact hf.symm
   rw [hu_eq, dist_eq_norm] at hu
@@ -397,9 +397,9 @@ private lemma cfc_comm_sk_z (sk : CountableSkeleton K N) (H_mod : K →L[ℂ] K)
   have hcomm : Commute (sk.z n) H_mod := (hH_comm n).symm
   have hspec := ((H_mod.forall_commute_borelCalculus_iff (sk.z n)).mpr hcomm
     (BoundedBorelFunction.ofContinuousMap
-      ⟨fun z : spectrum ℂ H_mod ↦ (g z.1.re : ℂ), by fun_prop⟩)).eq
+      ⟨fun z : spectrum ℂ H_mod ↦ (g z.val.re : ℂ), by fun_prop⟩)).eq
   have hbc : cfc g H_mod = H_mod.borelCalculus (BoundedBorelFunction.ofContinuousMap
-      ⟨fun z : spectrum ℂ H_mod ↦ (g z.1.re : ℂ), by fun_prop⟩) := by
+      ⟨fun z : spectrum ℂ H_mod ↦ (g z.val.re : ℂ), by fun_prop⟩) := by
     rw [cfc_real_eq_complex g hH_sa,
       ← H_mod.borelCalculus_ofContinuousMap_domRestrict
         (fun z : ℂ ↦ (g z.re : ℂ)) (by fun_prop)]
@@ -498,7 +498,7 @@ lemma disintOp_cfc_real (sk : CountableSkeleton K N) (H_mod : K →L[ℂ] K)
   have hHx_bd := disintOp_Hmod_bounds sk H_mod hH_sa hH_nn hH_le hH_comm
   let I : Set ℝ := Set.Icc 0 2
   have _ : CompactSpace I := isCompact_iff_compactSpace.mp isCompact_Icc
-  let fI : C(I, ℝ) := ⟨fun s ↦ f s.1, hf.comp continuous_subtype_val⟩
+  let fI : C(I, ℝ) := ⟨fun s ↦ f s.val, hf.comp continuous_subtypeVal⟩
   have hpoly_app : ∀ k : ℕ, ∃ p : ℝ[X],
       ∀ s : ℝ, s ∈ I → |p.eval s - f s| ≤ ((k : ℝ) + 1)⁻¹ := fun k ↦ by
     have hmem : fI ∈ (polynomialFunctions I).topologicalClosure := by
@@ -665,7 +665,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteS
 private lemma cfc_eq_borelCalculus {H₀ : E →L[ℂ] E} (hH₀ : IsSelfAdjoint H₀)
     [IsStarNormal H₀] (g : ℝ → ℝ) (hg : Continuous g) :
     cfc g H₀ = H₀.borelCalculus (BoundedBorelFunction.ofContinuousMap
-      ⟨fun z : spectrum ℂ H₀ ↦ (g z.1.re : ℂ), by fun_prop⟩) := by
+      ⟨fun z : spectrum ℂ H₀ ↦ (g z.val.re : ℂ), by fun_prop⟩) := by
   rw [cfc_real_eq_complex g hH₀,
     ← H₀.borelCalculus_ofContinuousMap_domRestrict
       (fun z : ℂ ↦ (g z.re : ℂ)) (by fun_prop)]
@@ -675,10 +675,10 @@ private lemma cfc_eq_borelCalculus {H₀ : E →L[ℂ] E} (hH₀ : IsSelfAdjoint
 to a self-adjoint operator `H₀` with `0 ≤ H₀ ≤ 2 • 1`. -/
 noncomputable def fiberDeltaSym (H₀ : E →L[ℂ] E) (t : ℝ) :
     BoundedBorelFunction (spectrum ℂ H₀) :=
-  let hre : Measurable (fun z : spectrum ℂ H₀ ↦ z.1.re) :=
-    Complex.continuous_re.measurable.comp continuous_subtype_val.measurable
+  let hre : Measurable (fun z : spectrum ℂ H₀ ↦ z.val.re) :=
+    Complex.continuous_re.measurable.comp continuous_subtypeVal.measurable
   BoundedBorelFunction.ofFunction
-    (fun z ↦ Complex.exp (↑(t * Real.log ((2 - z.1.re) / z.1.re)) * Complex.I))
+    (fun z ↦ Complex.exp (↑(t * Real.log ((2 - z.val.re) / z.val.re)) * Complex.I))
     (Complex.continuous_exp.measurable.comp ((Complex.continuous_ofReal.measurable.comp
       (measurable_const.mul (Real.measurable_log.comp ((measurable_const.sub hre).div hre)))).mul
       measurable_const))
@@ -694,14 +694,16 @@ lemma fiberDelta_zero {H₀ : E →L[ℂ] E} (hH₀ : IsSelfAdjoint H₀) :
     fiberDelta H₀ hH₀ 0 = 1 := by
   let _ : IsStarNormal H₀ := hH₀.isStarNormal
   rw [fiberDelta, ← map_one H₀.borelCalculus]
-  congr 1; ext z; simp [fiberDeltaSym]
+  refine congrArg H₀.borelCalculus ?_
+  ext z; simp [fiberDeltaSym]
 
 lemma fiberDelta_add {H₀ : E →L[ℂ] E} (hH₀ : IsSelfAdjoint H₀) (s t : ℝ) :
     fiberDelta H₀ hH₀ (s + t) = fiberDelta H₀ hH₀ s * fiberDelta H₀ hH₀ t := by
   let _ : IsStarNormal H₀ := hH₀.isStarNormal
   rw [fiberDelta, fiberDelta, fiberDelta, ← map_mul H₀.borelCalculus]
-  congr 1; ext z
-  simp only [BoundedBorelFunction.mul_apply, fiberDeltaSym, BoundedBorelFunction.ofFunction_apply]
+  refine congrArg H₀.borelCalculus ?_
+  ext z
+  simp only [mul_apply, fiberDeltaSym, BoundedBorelFunction.ofFunction_apply]
   rw [← Complex.exp_add]; congr 1; push_cast; ring
 
 lemma fiberDelta_star {H₀ : E →L[ℂ] E} (hH₀ : IsSelfAdjoint H₀) (t : ℝ) :
@@ -724,14 +726,14 @@ lemma fiberDelta_continuous_apply {H₀ : E →L[ℂ] E} (hH₀ : IsSelfAdjoint 
   let _ : IsStarNormal H₀ := hH₀.isStarNormal
   rw [continuous_iff_continuousAt]; intro t₀
   have hlim := H₀.spectralPVM.tendsto_integral_apply_filter_of_dominated_convergence (M := 1)
-    (l := 𝓝 t₀) (F := fiberDeltaSym H₀) (f := fiberDeltaSym H₀ t₀)
+    (l := 𝓝 t₀) (F := fiberDeltaSym H₀) (f := fiberDeltaSym H₀ t₀) v
     (Eventually.of_forall fun _ ↦ Eventually.of_forall fun _ ↦ by
       simp only [fiberDeltaSym, BoundedBorelFunction.ofFunction_apply]
       exact (Complex.norm_exp_ofReal_mul_I _).le)
     (Eventually.of_forall fun z ↦ by
       simp only [fiberDeltaSym, BoundedBorelFunction.ofFunction_apply]
       exact (by fun_prop : Continuous (fun t : ℝ ↦
-        Complex.exp (↑(t * Real.log ((2 - z.1.re) / z.1.re)) * Complex.I))).continuousAt) v
+        Complex.exp (↑(t * Real.log ((2 - z.val.re) / z.val.re)) * Complex.I))).continuousAt)
   change Tendsto (fun t : ℝ ↦ (H₀.borelCalculus (fiberDeltaSym H₀ t)) v)
     (𝓝 t₀) (𝓝 ((H₀.borelCalculus (fiberDeltaSym H₀ t₀)) v))
   simpa only [H₀.integral_spectralPVM] using hlim
@@ -749,8 +751,8 @@ private lemma fiberDelta_mul_cfc_spec {H₀ : E →L[ℂ] E} (hH₀ : IsSelfAdjo
     have hlo : 0 < max ε (min (2 - ε) s) := lt_of_lt_of_le hε0 (le_max_left _ _)
     have hhi : max ε (min (2 - ε) s) ≤ 2 - ε := max_le (by linarith) (min_le_left _ _)
     exact (div_pos (by linarith) hlo).ne'
-  let fC : C(spectrum ℂ H₀, ℂ) := ⟨fun z ↦ (f z.1.re : ℂ), by fun_prop⟩
-  let gC : C(spectrum ℂ H₀, ℂ) := ⟨fun z ↦ (clampedModLog ε z.1.re : ℂ), by fun_prop⟩
+  let fC : C(spectrum ℂ H₀, ℂ) := ⟨fun z ↦ (f z.val.re : ℂ), by fun_prop⟩
+  let gC : C(spectrum ℂ H₀, ℂ) := ⟨fun z ↦ (clampedModLog ε z.val.re : ℂ), by fun_prop⟩
   have hf_eq : cfc f H₀ = H₀.borelCalculus (BoundedBorelFunction.ofContinuousMap fC) :=
     cfc_eq_borelCalculus hH₀ f hf
   have hg_eq : cfc (clampedModLog ε) H₀ = cfcHom (R := ℂ) hH₀.isStarNormal gC := by
@@ -778,14 +780,14 @@ private lemma fiberDelta_mul_cfc_spec {H₀ : E →L[ℂ] E} (hH₀ : IsSelfAdjo
   rw [← map_mul H₀.borelCalculus, ← map_mul H₀.borelCalculus]
   congr 1; ext z
   have hsym_z : fiberDeltaSym H₀ t z =
-      Complex.exp (↑(t * Real.log ((2 - z.1.re) / z.1.re)) * Complex.I) :=
+      Complex.exp (↑(t * Real.log ((2 - z.val.re) / z.val.re)) * Complex.I) :=
     BoundedBorelFunction.ofFunction_apply _ _ _ z
-  simp only [BoundedBorelFunction.mul_apply, BoundedBorelFunction.ofContinuousMap_apply,
-    hsym_z, fC, ContinuousMap.coe_mk]
-  by_cases hfz : f z.1.re = 0
+  simp only [mul_apply, hsym_z, BoundedBorelFunction.ofContinuousMap_apply,
+    fC, ContinuousMap.coe_mk]
+  by_cases hfz : f z.val.re = 0
   · simp [hfz]
-  · have ⟨hlo, hhi⟩ := hsupp z.1.re hfz
-    have hclamp : max ε (min (2 - ε) z.1.re) = z.1.re := by
+  · have ⟨hlo, hhi⟩ := hsupp z.val.re hfz
+    have hclamp : max ε (min (2 - ε) z.val.re) = z.val.re := by
       rw [min_eq_right hhi, max_eq_right hlo]
     have heval_cont : Continuous (fun h : C(spectrum ℂ H₀, ℂ) ↦ h z) :=
       (LipschitzWith.of_dist_le_mul (K := 1) fun f₁ f₂ ↦ by
@@ -797,10 +799,10 @@ private lemma fiberDelta_mul_cfc_spec {H₀ : E →L[ℂ] E} (hH₀ : IsSelfAdjo
         ((Complex.I * (t : ℂ)) • gC) hball
       simpa [Complex.exp_eq_exp_ℂ] using hmap
     rw [heval]
-    have hg_z : gC z = (Real.log ((2 - max ε (min (2 - ε) z.1.re)) /
-        max ε (min (2 - ε) z.1.re)) : ℂ) := rfl
+    have hg_z : gC z = (Real.log ((2 - max ε (min (2 - ε) z.val.re)) /
+        max ε (min (2 - ε) z.val.re)) : ℂ) := rfl
     rw [hg_z, hclamp]
-    exact congrArg (· * (f z.1.re : ℂ)) (congrArg Complex.exp (by push_cast; ring))
+    exact congrArg (· * (f z.val.re : ℂ)) (congrArg Complex.exp (by push_cast; ring))
 
 end FiberDelta
 
@@ -831,7 +833,7 @@ omit [SeparableSpace K] in
 private lemma cfc_modBump_eq_borel {H_mod : K →L[ℂ] K} [IsStarNormal H_mod]
     (hH_sa : IsSelfAdjoint H_mod) (m : ℕ) :
     cfc (modBump m) H_mod = H_mod.borelCalculus (BoundedBorelFunction.ofContinuousMap
-      ⟨fun z : spectrum ℂ H_mod ↦ (modBump m z.1.re : ℂ), by fun_prop⟩) := by
+      ⟨fun z : spectrum ℂ H_mod ↦ (modBump m z.val.re : ℂ), by fun_prop⟩) := by
   rw [cfc_real_eq_complex (modBump m) hH_sa,
     ← H_mod.borelCalculus_ofContinuousMap_domRestrict
       (fun z : ℂ ↦ (modBump m z.re : ℂ)) (by fun_prop)]
@@ -843,45 +845,44 @@ private lemma modBump_hae_open (H_mod : K →L[ℂ] K) [IsStarNormal H_mod]
     (hH_spec : ∀ s ∈ spectrum ℝ H_mod, 0 ≤ s ∧ s ≤ 2)
     (hH_inj : ∀ u : K, H_mod u = 0 → u = 0)
     (hH2_inj : ∀ u : K, ((2 : ℝ) • (1 : K →L[ℂ] K) - H_mod) u = 0 → u = 0) :
-    ∀ᶠ z in H_mod.spectralPVM.ae, 0 < z.1.re ∧ z.1.re < 2 := by
+    ∀ᶠ z in H_mod.spectralPVM.ae, 0 < z.val.re ∧ z.val.re < 2 := by
   classical
-  have hre_m : Measurable (fun z : spectrum ℂ H_mod ↦ z.1.re) :=
-    Complex.continuous_re.measurable.comp continuous_subtype_val.measurable
-  let Z0 : Set (spectrum ℂ H_mod) := {z | z.1.re = 0}
-  let Z2 : Set (spectrum ℂ H_mod) := {z | z.1.re = 2}
+  have hre_m : Measurable (fun z : spectrum ℂ H_mod ↦ z.val.re) :=
+    Complex.continuous_re.measurable.comp continuous_subtypeVal.measurable
+  let Z0 : Set (spectrum ℂ H_mod) := {z | z.val.re = 0}
+  let Z2 : Set (spectrum ℂ H_mod) := {z | z.val.re = 2}
   have hZ0_m : MeasurableSet Z0 := measurableSet_eq_fun hre_m measurable_const
   have hZ2_m : MeasurableSet Z2 := measurableSet_eq_fun hre_m measurable_const
-  let id_sym : BoundedBorelFunction (spectrum ℂ H_mod) :=
-    BoundedBorelFunction.ofContinuousMap
-      (ContinuousMap.restrict (spectrum ℂ H_mod) (ContinuousMap.id ℂ))
   have hspec_bd : ∀ z : spectrum ℂ H_mod,
-      z.1.im = 0 ∧ 0 ≤ z.1.re ∧ z.1.re ≤ 2 := fun z ↦
-    ⟨hH_sa.mem_spectrum_eq_re z.2 ▸ Complex.ofReal_im _,
-      hH_spec z.1.re
-        ((spectrum.algebraMap_mem_iff ℝ).mp (hH_sa.mem_spectrum_eq_re z.2 ▸ z.2))⟩
+      z.val.im = 0 ∧ 0 ≤ z.val.re ∧ z.val.re ≤ 2 := fun z ↦
+    ⟨hH_sa.mem_spectrum_eq_re z.property ▸ Complex.ofReal_im _,
+      hH_spec z.val.re
+        ((spectrum.algebraMap_mem_iff ℝ).mp (hH_sa.mem_spectrum_eq_re z.property ▸ z.property))⟩
   have hZ0_zero : H_mod.spectralPVM.proj Z0 hZ0_m = 0 := by
     have hmul : H_mod * H_mod.spectralPVM.proj Z0 hZ0_m = 0 := by
       rw [show H_mod * H_mod.spectralPVM.proj Z0 hZ0_m =
-            H_mod.borelCalculus (id_sym * BoundedBorelFunction.indicator Z0 hZ0_m 1) by
-          rw [map_mul H_mod.borelCalculus, H_mod.borelCalculus_restrict_id,
+            H_mod.borelCalculus (H_mod.spectrumId * BoundedBorelFunction.indicator Z0 hZ0_m 1) by
+          rw [map_mul H_mod.borelCalculus, H_mod.borelCalculus_spectrumId,
             H_mod.borelCalculus_indicator], ← map_zero H_mod.borelCalculus]
-      congr 1; ext z; by_cases hz : z ∈ Z0
-      · have hz0 : z.1 = 0 := Complex.ext hz (hspec_bd z).1
-        simp [id_sym, hz, hz0]
+      refine congrArg H_mod.borelCalculus ?_
+      ext z; by_cases hz : z ∈ Z0
+      · have hz0 : z.val = 0 := Complex.ext hz (hspec_bd z).1
+        simp [hz, hz0]
       · simp [hz]
     ext1 u; refine hH_inj _ (congr($hmul u))
   have hZ2_zero : H_mod.spectralPVM.proj Z2 hZ2_m = 0 := by
     have hmul :
         ((2 : ℝ) • (1 : K →L[ℂ] K) - H_mod) * H_mod.spectralPVM.proj Z2 hZ2_m = 0 := by
       have hsub_bc : (2 : ℝ) • (1 : K →L[ℂ] K) - H_mod =
-          H_mod.borelCalculus ((2 : ℂ) • 1 - id_sym) := by
+          H_mod.borelCalculus ((2 : ℂ) • 1 - H_mod.spectrumId) := by
         rw [map_sub H_mod.borelCalculus, map_smul H_mod.borelCalculus,
-          map_one H_mod.borelCalculus, H_mod.borelCalculus_restrict_id]; rfl
+          map_one H_mod.borelCalculus, H_mod.borelCalculus_spectrumId]; rfl
       rw [hsub_bc, ← H_mod.borelCalculus_indicator hZ2_m, ← map_mul H_mod.borelCalculus,
           ← map_zero H_mod.borelCalculus]
-      congr 1; ext z; by_cases hz : z ∈ Z2
-      · have hz2 : z.1 = 2 := Complex.ext hz (hspec_bd z).1
-        simp [id_sym, hz, hz2]
+      refine congrArg H_mod.borelCalculus ?_
+      ext z; by_cases hz : z ∈ Z2
+      · have hz2 : z.val = 2 := Complex.ext hz (hspec_bd z).1
+        simp [hz, hz2]
       · simp [hz]
     ext1 u; refine hH2_inj _ (congr($hmul u))
   filter_upwards [(H_mod.spectralPVM.proj_eq_zero_iff_compl_mem_ae Z0 hZ0_m).mp hZ0_zero,
@@ -897,20 +898,19 @@ private lemma modBump_tendsto (H_mod : K →L[ℂ] K) (hH_sa : IsSelfAdjoint H_m
     Tendsto (fun m : ℕ ↦ cfc (modBump m) H_mod v) atTop (𝓝 v) := by
   have _ : IsStarNormal H_mod := hH_sa.isStarNormal
   let F : ℕ → BoundedBorelFunction (spectrum ℂ H_mod) := fun m ↦
-    BoundedBorelFunction.ofContinuousMap ⟨fun z ↦ (modBump m z.1.re : ℂ), by fun_prop⟩
+    BoundedBorelFunction.ofContinuousMap ⟨fun z ↦ (modBump m z.val.re : ℂ), by fun_prop⟩
   have hae_open := modBump_hae_open H_mod hH_sa hH_spec hH_inj hH2_inj
   have hpt_ae : ∀ᶠ z in H_mod.spectralPVM.ae,
       Tendsto (fun m : ℕ ↦ F m z) atTop
         (𝓝 ((1 : BoundedBorelFunction (spectrum ℂ H_mod)) z)) := by
     filter_upwards [hae_open] with z ⟨h0, h2⟩
-    have hm_pos : 0 < min z.1.re (2 - z.1.re) := lt_min h0 (by linarith)
+    have hm_pos : 0 < min z.val.re (2 - z.val.re) := lt_min h0 (by linarith)
     obtain ⟨N₀, hN₀⟩ := exists_nat_one_div_lt hm_pos
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_ge_atTop N₀] with m hm
-    simp only [F, BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.coe_mk,
-      BoundedBorelFunction.one_apply]
+    simp only [F, BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.coe_mk, one_apply]
     have hε0 : (0 : ℝ) < (2 * (m + 2 : ℝ))⁻¹ := by positivity
-    have h2ε : 2 * (2 * (m + 2 : ℝ))⁻¹ ≤ min z.1.re (2 - z.1.re) := by
+    have h2ε : 2 * (2 * (m + 2 : ℝ))⁻¹ ≤ min z.val.re (2 - z.val.re) := by
       have h1 : 2 * (2 * ((m : ℝ) + 2))⁻¹ = 1 / ((m : ℝ) + 2) := by field_simp
       rw [h1]
       have hle : 1 / ((m : ℝ) + 2) ≤ 1 / ((N₀ : ℝ) + 1) := by
@@ -918,19 +918,19 @@ private lemma modBump_tendsto (H_mod : K →L[ℂ] K) (hH_sa : IsSelfAdjoint H_m
         have hcast : (N₀ : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr hm
         linarith
       exact hle.trans hN₀.le
-    have hge1 : 1 ≤ (min z.1.re (2 - z.1.re) - (2 * (m + 2 : ℝ))⁻¹) /
+    have hge1 : 1 ≤ (min z.val.re (2 - z.val.re) - (2 * (m + 2 : ℝ))⁻¹) /
         (2 * (m + 2 : ℝ))⁻¹ := by
       rw [one_le_div hε0]; linarith
-    have hval : modBump m z.1.re = 1 := by
+    have hval : modBump m z.val.re = 1 := by
       dsimp only [modBump]; rw [min_eq_left hge1, max_eq_right zero_le_one]
     rw [hval, Complex.ofReal_one]
   have hlim := H_mod.spectralPVM.tendsto_integral_apply_filter_of_dominated_convergence (M := 1)
-    (l := atTop) (F := F) (f := (1 : BoundedBorelFunction (spectrum ℂ H_mod)))
+    (l := atTop) (F := F) (f := (1 : BoundedBorelFunction (spectrum ℂ H_mod))) v
     (Eventually.of_forall fun m ↦ Eventually.of_forall fun z ↦ by
       simp only [F, BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.coe_mk,
-        Complex.norm_real, Real.norm_of_nonneg (modBump_bounds m z.1.re).1]
-      exact (modBump_bounds m z.1.re).2)
-    hpt_ae v
+        Complex.norm_real, Real.norm_of_nonneg (modBump_bounds m z.val.re).1]
+      exact (modBump_bounds m z.val.re).2)
+    (H_mod.spectralPVM.ae_diag_of_ae v hpt_ae)
   have hF_eq (m : ℕ) : H_mod.spectralPVM.integral (F m) v = cfc (modBump m) H_mod v := by
     rw [H_mod.integral_spectralPVM, cfc_modBump_eq_borel hH_sa m]
   have h1_eq :
@@ -976,7 +976,7 @@ private lemma ae_fiberDelta_eq_disintOp_aux (sk : CountableSkeleton K N)
     have hcomm : Commute (sk.z n) H_mod := (hH_comm n).symm
     have hspec := ((H_mod.forall_commute_borelCalculus_iff (sk.z n)).mpr hcomm
       (BoundedBorelFunction.ofContinuousMap
-        ⟨fun z : spectrum ℂ H_mod ↦ (g z.1.re : ℂ), by fun_prop⟩)).eq
+        ⟨fun z : spectrum ℂ H_mod ↦ (g z.val.re : ℂ), by fun_prop⟩)).eq
     rw [cfc_eq_borelCalculus hH_sa g hg]
     exact hspec.symm
   have hcl_cont (m : ℕ) : Continuous (clampedModLog (ε m)) := by

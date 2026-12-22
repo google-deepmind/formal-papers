@@ -45,6 +45,11 @@ their canonical piece-by-piece and direct-sum `R`-linear equivalences when `U` i
 - `DirectSum.nonvacuous_quotientDecomposeLinearEquiv_intProd`: non-vacuity witness on `ℤ × ℤ`
   modulo `2ℤ × 3ℤ` exercising both `decomposeSubmoduleLinearEquiv` and
   `quotientDecomposeLinearEquiv`.
+
+## References
+
+* Ismail Laraiedh, Sergei Silvestrov, *Admissible Hom-Novikov-Poisson and Hom-Gelfand-Dorfman
+  color Hom-algebras*, arXiv:2205.03723 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,8 +86,8 @@ theorem mem_homogeneousPiece_iff {ℳ : ι → Submodule R M} {U : Submodule S M
 `U` and the intersection `(U.restrictScalars R) ⊓ ℳ i` inside `M`. -/
 def homogeneousPieceEquiv (ℳ : ι → Submodule R M) (U : Submodule S M) (i : ι) :
     U.homogeneousPiece ℳ i ≃ₗ[R] ↥(U.restrictScalars R ⊓ ℳ i) where
-  toFun u := ⟨(u : M), ⟨u.1.2, mem_homogeneousPiece_iff.mp u.2⟩⟩
-  invFun x := ⟨⟨(x : M), x.2.1⟩, mem_homogeneousPiece_iff.mpr x.2.2⟩
+  toFun u := ⟨(u : M), ⟨u.val.property, mem_homogeneousPiece_iff.mp u.property⟩⟩
+  invFun x := ⟨⟨(x : M), x.property.1⟩, mem_homogeneousPiece_iff.mpr x.property.2⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -148,7 +153,7 @@ private def quotientHomogeneousPieceTo (ℳ : ι → Submodule R M) (U : Submodu
     (ℳ i ⧸ (U.restrictScalars R).comap (ℳ i).subtype) →ₗ[R] quotientHomogeneousPiece ℳ U i :=
   ((U.restrictScalars R).comap (ℳ i).subtype).liftQ
     (((U.mkQ.restrictScalars R).comp (ℳ i).subtype).codRestrict
-      (quotientHomogeneousPiece ℳ U i) fun x ↦ ⟨x, x.2, rfl⟩)
+      (quotientHomogeneousPiece ℳ U i) fun x ↦ ⟨x, x.property, rfl⟩)
     fun _ hx ↦ LinearMap.mem_ker.mpr <| Subtype.ext <| (Submodule.Quotient.mk_eq_zero U).mpr hx
 
 /-- Canonical `R`-linear equivalence between `ℳ i ⧸ ((U.restrictScalars R).comap (ℳ i).subtype)`
@@ -204,7 +209,7 @@ theorem isInternal_homogeneousPiece (U : Submodule S M) (hU : SetLike.IsHomogene
   TauCeti.DirectSum.isInternal_comap ℳ (Submodule.homogeneousPiece ℳ U)
     (U.subtype.restrictScalars R) Subtype.val_injective
     (fun _ _ ↦ Submodule.mem_homogeneousPiece_iff)
-    fun i u ↦ ⟨⟨(decompose ℳ (u : M) i : M), hU i u.2⟩, rfl⟩
+    fun i u ↦ ⟨⟨(decompose ℳ (u : M) i : M), hU i u.property⟩, rfl⟩
 
 /-- Induced `DirectSum.Decomposition` of a homogeneous `S`-submodule `U` into its `R`-submodule
 pieces `Submodule.homogeneousPiece ℳ U`. -/
@@ -222,7 +227,7 @@ theorem coe_decompose_homogeneousPiece (U : Submodule S M)
     ((decompose (Submodule.homogeneousPiece ℳ U) u i : U) : M) =
       (decompose ℳ (u : M) i : M) :=
   TauCeti.DirectSum.map_decompose_restrict ℳ (Submodule.homogeneousPiece ℳ U)
-    (U.subtype.restrictScalars R) (fun _ _ ↦ Submodule.mem_homogeneousPiece_iff) i u
+    (U.subtype.restrictScalars R) (fun _ _ ↦ Submodule.mem_homogeneousPiece_iff.mp) i u
 
 /-- Canonical `R`-linear equivalence `U ≃ₗ[R] ⨁ i, ↥(U.restrictScalars R ⊓ ℳ i)` induced on a
 homogeneous `S`-submodule `U` of `M`. -/
@@ -303,7 +308,8 @@ theorem isInternal_quotientHomogeneousPiece (U : Submodule S M)
     have hmU : m ∈ U := by
       simpa [LinearMap.mem_ker] using hm.1
     rw [← sum_support_decompose ℳ m]
-    refine Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem i ⟨?_, (decompose ℳ m i).2⟩
+    refine Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem i ⟨?_,
+      (decompose ℳ m i).property⟩
     simpa [LinearMap.mem_ker] using hU i hmU
   · change ⨆ i, (ℳ i).map (U.mkQ.restrictScalars R) = ⊤
     rw [← Submodule.map_iSup, (Decomposition.isInternal ℳ).submodule_iSup_eq_top,
@@ -337,7 +343,7 @@ theorem quotientDecomposeLinearEquiv_mk (U : Submodule S M)
       Submodule.Quotient.mk (decompose ℳ x i) := by
   let _ : Decomposition (Submodule.quotientHomogeneousPiece ℳ U) := Decomposition.quotient ℳ U hU
   simp only [quotientDecomposeLinearEquiv, LinearEquiv.trans_apply, coe_congrLinearEquiv,
-    lmap_apply, LinearEquiv.coe_coe, decomposeLinearEquiv_apply]
+    lmap_apply, LinearEquiv.coe_toLinearMap, decomposeLinearEquiv_apply]
   rw [LinearEquiv.symm_apply_eq]
   apply Subtype.ext
   rw [coe_decompose_quotientHomogeneousPiece_mk, Submodule.coe_quotientHomogeneousPieceEquiv_mk]

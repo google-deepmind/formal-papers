@@ -58,6 +58,12 @@ field `K`:
 - Concrete `ℚ` witnesses: `mergeSortCost_rat_witness`, `solveLinearSystem_rat_witness`,
   `solveLinearSystem_singular_rat_witness`, `vertex_or_ray_ge_ray_rat_witness`,
   `vertex_or_ray_ge_vertex_rat_witness`.
+
+## References
+
+* Aida Abiad, Stan van Hoesel, Valentin Michaux, *Optimization and complexity of inertia-type
+  bounds on the independence and chromatic numbers of graph powers*, arXiv:2605.00524 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 open scoped Matrix
@@ -654,6 +660,7 @@ theorem solveLinearSystem_eq_some {K : Type*} [Field K] [DecidableEq K] {D : ℕ
     (h : solveLinearSystem D M b = some x) : M *ᵥ x = b := by
   rw [solveLinearSystem_def, solveLinearSystemCost] at h
   set init := (List.finRange D).map (fun i ↦ (M i, b i))
+  dsimp only at h
   rcases hsw : gaussSweep (List.finRange D) [] init 0 with ⟨res, ops⟩
   rw [hsw] at h
   cases res with

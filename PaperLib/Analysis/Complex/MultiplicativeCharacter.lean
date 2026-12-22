@@ -77,6 +77,11 @@ continuous multiplicative maps on $\mathbb{C}$:
   ring endomorphisms of $\mathbb{C}$.
 * `Complex.conjNormMulChar`, `Complex.exists_continuous_mul_bij_diff_symm_not_diff`,
   `Real.exists_addMonoidHom_not_bddOn_ball`: sharpness and non-vacuity witnesses.
+
+## References
+
+* Satyajyoti Achar, Md Hasan Ali Biswas, Ramesh Manna, *Characterization of Fourier transform of
+  Hilbert space Valued functions*, arXiv:2610.36957 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -809,7 +814,7 @@ theorem eq_unit_pow_mul_norm_cpow_of_continuous_mul_injective {β : ℂ → ℂ}
       _ = exp ((k : ℂ) * (c.arg : ℂ) * I) * (‖c‖ : ℂ) ^ α := by
           rw [hk c.arg, hpos_real ‖c‖ hnorm_pos]
       _ = (c / (‖c‖ : ℂ)) ^ k * (‖c‖ : ℂ) ^ α := by
-          rw [hunit, ← exp_int_mul, mul_assoc]
+          rw [hunit, ← exp_intCast_mul, mul_assoc]
 
 /-- Every continuous multiplicative bijection `β : ℂ → ℂ` such that both `t ↦ β (t : ℂ)` and
 `t ↦ β⁻¹ (t : ℂ)` are real-differentiable at `0` is either `id` or complex conjugation

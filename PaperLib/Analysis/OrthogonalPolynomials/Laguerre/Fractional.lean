@@ -73,6 +73,12 @@ improper Weyl/Riemann–Liouville integrals and derivatives for generalized Lagu
   `Polynomial.riemannLiouvilleDeriv_half_genLaguerre_one_at_two`,
   `Polynomial.integral_Ioi_half_exp_neg_mul_genLaguerre_one_at_zero`,
   `Polynomial.iteratedDeriv_one_rpow_mul_exp_neg_mul_genLaguerre_one_at_one`.
+
+## References
+
+* Sheng Chen, Jie Shen, Li-Lian Wang, *Laguerre Functions and Their Applications to Tempered
+  Fractional Differential Equations on Infinite Intervals*, arXiv:1703.04942 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

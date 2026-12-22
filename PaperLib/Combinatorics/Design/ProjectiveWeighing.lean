@@ -116,7 +116,7 @@ private theorem card_filter_projectivization_mul_units {F : Type*} [Field F] [Fi
       Fintype.card ({ y : Projectivization F (Fin h → F) // P y.rep } × Fˣ) =
         Fintype.card { v : Fin h → F // P v } := by
     refine Fintype.card_congr (Equiv.ofBijective
-      (fun p ↦ ⟨p.2 • p.1.1.rep, (hP p.2 p.1.1.rep).mpr p.1.2⟩) ⟨?_, ?_⟩)
+      (fun p ↦ ⟨p.2 • p.1.val.rep, (hP p.2 p.1.val.rep).mpr p.1.property⟩) ⟨?_, ?_⟩)
     · rintro ⟨⟨y₁, hy₁⟩, c₁⟩ ⟨⟨y₂, hy₂⟩, c₂⟩ heq
       have hsmul : c₁ • y₁.rep = c₂ • y₂.rep := congrArg Subtype.val heq
       have hy : y₁ = y₂ := by
@@ -154,8 +154,8 @@ private theorem card_fiber_of_surjective_linearMap {F V W : Type*} [Field F]
     obtain ⟨v₀, hv₀⟩ := hf w
     rw [← Fintype.card_subtype, ← Fintype.card_subtype]
     refine Fintype.card_congr
-      { toFun := fun x ↦ ⟨x.1 - v' + v₀, by simp [x.2, hv', hv₀]⟩
-        invFun := fun y ↦ ⟨y.1 - v₀ + v', by simp [y.2, hv', hv₀]⟩
+      { toFun := fun x ↦ ⟨x.val - v' + v₀, by simp [x.property, hv', hv₀]⟩
+        invFun := fun y ↦ ⟨y.val - v₀ + v', by simp [y.property, hv', hv₀]⟩
         left_inv := fun x ↦ Subtype.ext (by simp)
         right_inv := fun y ↦ Subtype.ext (by simp) }
   have hsum := Finset.card_eq_sum_card_fiberwise

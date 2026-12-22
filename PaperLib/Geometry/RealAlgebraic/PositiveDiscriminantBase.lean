@@ -74,6 +74,11 @@ and the Bihan–Humbert–Tavenas positive $\mathcal{A}$-discriminant locus:
   `Signomial.positiveZeroLocus_binomialSupport1D_homeomorph`
 - `Signomial.not_nonempty_homeomorph_quadraticCoeff1D`,
   `Signomial.faceSharpnessCoeff2D_sharpness`
+
+## References
+
+* Elisenda Feliu, Joan Ferrer, Máté L. Telek, *Copositivity, discriminants and nonseparable
+  signed supports*, arXiv:2512.07373 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -240,11 +245,11 @@ theorem continuousOn_monomialRpow {n : ℕ} (a : Fin n → ℝ) :
 /-- Evaluation `∑ a : A, c a * x^a` of a real-exponent signomial with finite support `A`. -/
 noncomputable def signomialEval {n : ℕ} (A : Finset (Fin n → ℝ)) (c : A → ℝ)
     (x : Fin n → ℝ) : ℝ :=
-  ∑ a : A, c a * monomialRpow a.1 x
+  ∑ a : A, c a * monomialRpow a.val x
 
 /-- Definitional unfolding of `Signomial.signomialEval`. -/
 theorem signomialEval_def {n : ℕ} (A : Finset (Fin n → ℝ)) (c : A → ℝ) (x : Fin n → ℝ) :
-    signomialEval A c x = ∑ a : A, c a * monomialRpow a.1 x := by rfl
+    signomialEval A c x = ∑ a : A, c a * monomialRpow a.val x := by rfl
 
 /-- Evaluating a signomial over the empty support yields `0`. -/
 @[simp]
@@ -283,7 +288,7 @@ theorem signomialEval_neg {n : ℕ} (A : Finset (Fin n → ℝ)) (c : A → ℝ)
 /-- Smoothness (`ContDiffOn`) of `signomialEval A c` on `posOrthant n`. -/
 theorem contDiffOn_signomialEval {n : ℕ} (A : Finset (Fin n → ℝ)) (c : A → ℝ) {k : ℕ∞ω} :
     ContDiffOn ℝ k (signomialEval A c) (posOrthant n) :=
-  ContDiffOn.sum fun a _ ↦ contDiffOn_const.mul (contDiffOn_monomialRpow a.1)
+  ContDiffOn.sum fun a _ ↦ contDiffOn_const.mul (contDiffOn_monomialRpow a.val)
 
 /-- Continuity of `signomialEval A c` on `posOrthant n`. -/
 theorem continuousOn_signomialEval {n : ℕ} (A : Finset (Fin n → ℝ)) (c : A → ℝ) :
@@ -303,22 +308,22 @@ theorem signomialTruncCoeff_def {n : ℕ} (A : Finset (Fin n → ℝ)) (Γ : Set
 /-- On `a.1 ∈ Γ`, `signomialTruncCoeff A Γ c a = c a`. -/
 @[simp, grind =]
 theorem signomialTruncCoeff_of_mem {n : ℕ} {A : Finset (Fin n → ℝ)} {Γ : Set (Fin n → ℝ)}
-    (c : A → ℝ) {a : A} (ha : a.1 ∈ Γ) :
+    (c : A → ℝ) {a : A} (ha : a.val ∈ Γ) :
     signomialTruncCoeff A Γ c a = c a :=
   Set.indicator_of_mem (s := (Subtype.val ⁻¹' Γ : Set A)) ha c
 
 /-- Outside `Γ`, `signomialTruncCoeff A Γ c a = 0`. -/
 @[simp, grind =]
 theorem signomialTruncCoeff_of_notMem {n : ℕ} {A : Finset (Fin n → ℝ)} {Γ : Set (Fin n → ℝ)}
-    (c : A → ℝ) {a : A} (ha : a.1 ∉ Γ) :
+    (c : A → ℝ) {a : A} (ha : a.val ∉ Γ) :
     signomialTruncCoeff A Γ c a = 0 :=
   Set.indicator_of_notMem (s := (Subtype.val ⁻¹' Γ : Set A)) ha c
 
 /-- `if`-characterization of `Signomial.signomialTruncCoeff` at `a : A`. -/
 theorem signomialTruncCoeff_apply {n : ℕ} (A : Finset (Fin n → ℝ)) (Γ : Set (Fin n → ℝ))
-    (c : A → ℝ) (a : A) [Decidable (a.1 ∈ Γ)] :
-    signomialTruncCoeff A Γ c a = if a.1 ∈ Γ then c a else 0 := by
-  by_cases ha : a.1 ∈ Γ
+    (c : A → ℝ) (a : A) [Decidable (a.val ∈ Γ)] :
+    signomialTruncCoeff A Γ c a = if a.val ∈ Γ then c a else 0 := by
+  by_cases ha : a.val ∈ Γ
   · simp [signomialTruncCoeff_of_mem, ha]
   · simp [signomialTruncCoeff_of_notMem, ha]
 
@@ -327,7 +332,7 @@ theorem signomialTruncCoeff_of_subset {n : ℕ} {A : Finset (Fin n → ℝ)} {Γ
     (hAΓ : (A : Set (Fin n → ℝ)) ⊆ Γ) (c : A → ℝ) :
     signomialTruncCoeff A Γ c = c := by
   ext a
-  exact signomialTruncCoeff_of_mem c (hAΓ a.2)
+  exact signomialTruncCoeff_of_mem c (hAΓ a.property)
 
 /-- Truncating to `convexHull ℝ A` leaves `c` unchanged. -/
 @[simp]
@@ -346,14 +351,14 @@ theorem signomialTruncCoeff_univ {n : ℕ} (A : Finset (Fin n → ℝ)) (c : A �
 theorem signomialTruncCoeff_empty {n : ℕ} (A : Finset (Fin n → ℝ)) (c : A → ℝ) :
     signomialTruncCoeff A ∅ c = 0 := by
   ext a
-  exact signomialTruncCoeff_of_notMem c (Set.notMem_empty a.1)
+  exact signomialTruncCoeff_of_notMem c (Set.notMem_empty a.val)
 
 /-- Scalar homogeneity of `signomialTruncCoeff`. -/
 theorem signomialTruncCoeff_smul {n : ℕ} (A : Finset (Fin n → ℝ)) (Γ : Set (Fin n → ℝ))
     (r : ℝ) (c : A → ℝ) :
     signomialTruncCoeff A Γ (r • c) = r • signomialTruncCoeff A Γ c := by
   ext a
-  by_cases ha : a.1 ∈ Γ
+  by_cases ha : a.val ∈ Γ
   · simp [signomialTruncCoeff_of_mem, ha]
   · simp [signomialTruncCoeff_of_notMem, ha]
 
@@ -362,7 +367,7 @@ theorem signomialTruncCoeff_neg {n : ℕ} (A : Finset (Fin n → ℝ)) (Γ : Set
     (c : A → ℝ) :
     signomialTruncCoeff A Γ (-c) = -signomialTruncCoeff A Γ c := by
   ext a
-  by_cases ha : a.1 ∈ Γ
+  by_cases ha : a.val ∈ Γ
   · simp [signomialTruncCoeff_of_mem, ha]
   · simp [signomialTruncCoeff_of_notMem, ha]
 
@@ -371,7 +376,7 @@ theorem signomialTruncCoeff_trunc {n : ℕ} (A : Finset (Fin n → ℝ)) (Γ Δ 
     (c : A → ℝ) :
     signomialTruncCoeff A Δ (signomialTruncCoeff A Γ c) = signomialTruncCoeff A (Γ ∩ Δ) c := by
   ext a
-  by_cases hΓ : a.1 ∈ Γ <;> by_cases hΔ : a.1 ∈ Δ <;>
+  by_cases hΓ : a.val ∈ Γ <;> by_cases hΔ : a.val ∈ Δ <;>
     simp [Set.mem_inter_iff, hΓ, hΔ]
 
 /-- Evaluation `∑_{a ∈ A ∩ Γ} c_a x^a` of the `Γ`-truncated signomial. -/
@@ -388,7 +393,7 @@ theorem signomialTruncEval_def {n : ℕ} (A : Finset (Fin n → ℝ)) (Γ : Set 
 theorem signomialTruncEval_eq_sum_ite {n : ℕ} (A : Finset (Fin n → ℝ)) (Γ : Set (Fin n → ℝ))
     [DecidablePred (· ∈ Γ)] (c : A → ℝ) (x : Fin n → ℝ) :
     signomialTruncEval A Γ c x =
-      ∑ a : A, (if a.1 ∈ Γ then c a else 0) * monomialRpow a.1 x := by
+      ∑ a : A, (if a.val ∈ Γ then c a else 0) * monomialRpow a.val x := by
   rw [signomialTruncEval_def, signomialEval_def]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   rw [signomialTruncCoeff_apply]
@@ -397,7 +402,7 @@ theorem signomialTruncEval_eq_sum_ite {n : ℕ} (A : Finset (Fin n → ℝ)) (Γ
 theorem signomialTruncEval_eq_sum_filter {n : ℕ} (A : Finset (Fin n → ℝ)) (Γ : Set (Fin n → ℝ))
     [DecidablePred (· ∈ Γ)] (c : A → ℝ) (x : Fin n → ℝ) :
     signomialTruncEval A Γ c x =
-      ∑ a ∈ Finset.univ.filter (fun a : A ↦ a.1 ∈ Γ), c a * monomialRpow a.1 x := by
+      ∑ a ∈ Finset.univ.filter (fun a : A ↦ a.val ∈ Γ), c a * monomialRpow a.val x := by
   rw [signomialTruncEval_eq_sum_ite, Finset.sum_filter]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   split_ifs <;> simp
@@ -442,14 +447,14 @@ system `f_c(x) = 0` and `∑_{a ∈ A} c_a a_i x^a = 0` for all `i : Fin n`. -/
 def IsPositiveSingularZero {n : ℕ} (A : Finset (Fin n → ℝ)) (c : A → ℝ)
     (x : Fin n → ℝ) : Prop :=
   x ∈ posOrthant n ∧ signomialEval A c x = 0 ∧
-    ∀ i : Fin n, ∑ a : A, c a * a.1 i * monomialRpow a.1 x = 0
+    ∀ i : Fin n, ∑ a : A, c a * a.val i * monomialRpow a.val x = 0
 
 /-- Definitional unfolding of `Signomial.IsPositiveSingularZero`. -/
 theorem isPositiveSingularZero_def {n : ℕ} (A : Finset (Fin n → ℝ)) (c : A → ℝ)
     (x : Fin n → ℝ) :
     IsPositiveSingularZero A c x =
       (x ∈ posOrthant n ∧ signomialEval A c x = 0 ∧
-        ∀ i : Fin n, ∑ a : A, c a * a.1 i * monomialRpow a.1 x = 0) := by rfl
+        ∀ i : Fin n, ∑ a : A, c a * a.val i * monomialRpow a.val x = 0) := by rfl
 
 /-- Characterization of `Signomial.IsPositiveSingularZero`. -/
 @[simp, grind =]
@@ -457,7 +462,7 @@ theorem isPositiveSingularZero_iff {n : ℕ} {A : Finset (Fin n → ℝ)} {c : A
     {x : Fin n → ℝ} :
     IsPositiveSingularZero A c x ↔
       x ∈ posOrthant n ∧ signomialEval A c x = 0 ∧
-        ∀ i : Fin n, ∑ a : A, c a * a.1 i * monomialRpow a.1 x = 0 := Iff.rfl
+        ∀ i : Fin n, ∑ a : A, c a * a.val i * monomialRpow a.val x = 0 := Iff.rfl
 
 /-- Every positive singular zero lies in `posOrthant n`. -/
 theorem IsPositiveSingularZero.mem_posOrthant {n : ℕ} {A : Finset (Fin n → ℝ)} {c : A → ℝ}
@@ -475,8 +480,8 @@ theorem isPositiveSingularZero_smul_iff {n : ℕ} {A : Finset (Fin n → ℝ)} {
     IsPositiveSingularZero A (r • c) x ↔ IsPositiveSingularZero A c x := by
   refine and_congr_right fun _ ↦ and_congr ?_ (forall_congr' fun i ↦ ?_)
   · simp [signomialEval_smul, mul_eq_zero, hr]
-  · have hsum : (∑ a : A, (r • c) a * a.1 i * monomialRpow a.1 x) =
-        r * ∑ a : A, c a * a.1 i * monomialRpow a.1 x := by
+  · have hsum : (∑ a : A, (r • c) a * a.val i * monomialRpow a.val x) =
+        r * ∑ a : A, c a * a.val i * monomialRpow a.val x := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
       simp only [Pi.smul_apply, smul_eq_mul]
@@ -514,9 +519,10 @@ theorem hasDerivAt_update_signomialEval {n : ℕ} (A : Finset (Fin n → ℝ)) (
     {x : Fin n → ℝ} (hx : x ∈ posOrthant n) (i : Fin n) :
     HasDerivAt (fun t ↦ signomialEval A c (Function.update x i t))
       (∑ a : A, c a *
-        (a.1 i * (x i) ^ (a.1 i - 1) * ∏ j ∈ Finset.univ.erase i, (x j) ^ (a.1 j))) (x i) := by
+        (a.val i * (x i) ^ (a.val i -
+          1) * ∏ j ∈ Finset.univ.erase i, (x j) ^ (a.val j))) (x i) := by
   have hsum := HasDerivAt.sum fun (a : A) (_ : a ∈ (Finset.univ : Finset A)) ↦
-    (hasDerivAt_update_monomialRpow a.1 hx i).const_mul (c a)
+    (hasDerivAt_update_monomialRpow a.val hx i).const_mul (c a)
   convert hsum using 1
   ext t
   simp [signomialEval_def]
@@ -526,23 +532,23 @@ theorem hasDerivAt_update_signomialEval {n : ℕ} (A : Finset (Fin n → ℝ)) (
 theorem mul_deriv_update_signomialEval {n : ℕ} (A : Finset (Fin n → ℝ)) (c : A → ℝ)
     {x : Fin n → ℝ} (hx : x ∈ posOrthant n) (i : Fin n) :
     x i * deriv (fun t ↦ signomialEval A c (Function.update x i t)) (x i) =
-      ∑ a : A, c a * a.1 i * monomialRpow a.1 x := by
+      ∑ a : A, c a * a.val i * monomialRpow a.val x := by
   rw [(hasDerivAt_update_signomialEval A c hx i).deriv, Finset.mul_sum]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
-  have hpow : x i * (x i) ^ (a.1 i - 1) = (x i) ^ (a.1 i) := by
+  have hpow : x i * (x i) ^ (a.val i - 1) = (x i) ^ (a.val i) := by
     calc
-      x i * (x i) ^ (a.1 i - 1) = (x i) ^ (1 : ℝ) * (x i) ^ (a.1 i - 1) := by
+      x i * (x i) ^ (a.val i - 1) = (x i) ^ (1 : ℝ) * (x i) ^ (a.val i - 1) := by
         rw [Real.rpow_one]
-      _ = (x i) ^ (1 + (a.1 i - 1)) := (Real.rpow_add (hx i) 1 (a.1 i - 1)).symm
-      _ = (x i) ^ (a.1 i) := by ring_nf
-  have hmon : (x i) ^ (a.1 i) * ∏ j ∈ Finset.univ.erase i, (x j) ^ (a.1 j) =
-      monomialRpow a.1 x := by
-    simpa [Function.update_eq_self] using (monomialRpow_update_eq a.1 x i (x i)).symm
+      _ = (x i) ^ (1 + (a.val i - 1)) := (Real.rpow_add (hx i) 1 (a.val i - 1)).symm
+      _ = (x i) ^ (a.val i) := by ring_nf
+  have hmon : (x i) ^ (a.val i) * ∏ j ∈ Finset.univ.erase i, (x j) ^ (a.val j) =
+      monomialRpow a.val x := by
+    simpa [Function.update_eq_self] using (monomialRpow_update_eq a.val x i (x i)).symm
   calc
-    x i * (c a * (a.1 i * (x i) ^ (a.1 i - 1) * ∏ j ∈ Finset.univ.erase i, (x j) ^ (a.1 j)))
-        = c a * a.1 i * ((x i * (x i) ^ (a.1 i - 1)) *
-            ∏ j ∈ Finset.univ.erase i, (x j) ^ (a.1 j)) := by ring
-    _ = c a * a.1 i * monomialRpow a.1 x := by rw [hpow, hmon]
+    x i * (c a * (a.val i * (x i) ^ (a.val i - 1) * ∏ j ∈ Finset.univ.erase i, (x j) ^ (a.val j)))
+        = c a * a.val i * ((x i * (x i) ^ (a.val i - 1)) *
+            ∏ j ∈ Finset.univ.erase i, (x j) ^ (a.val j)) := by ring
+    _ = c a * a.val i * monomialRpow a.val x := by rw [hpow, hmon]
 
 /-- Differential characterization of `IsPositiveSingularZero` via coordinate partial derivatives. -/
 theorem isPositiveSingularZero_iff_deriv {n : ℕ} {A : Finset (Fin n → ℝ)} {c : A → ℝ}
@@ -558,12 +564,13 @@ theorem isPositiveSingularZero_signomialTruncCoeff_iff {n : ℕ} {A : Finset (Fi
     {Γ : Set (Fin n → ℝ)} [DecidablePred (· ∈ Γ)] {c : A → ℝ} {x : Fin n → ℝ} :
     IsPositiveSingularZero A (signomialTruncCoeff A Γ c) x ↔
       x ∈ posOrthant n ∧
-        (∑ a : A, (if a.1 ∈ Γ then c a else 0) * monomialRpow a.1 x = 0) ∧
-        ∀ i : Fin n, ∑ a : A, (if a.1 ∈ Γ then c a else 0) * a.1 i * monomialRpow a.1 x = 0 := by
+        (∑ a : A, (if a.val ∈ Γ then c a else 0) * monomialRpow a.val x = 0) ∧
+        ∀ i : Fin n, ∑ a : A, (if a.val ∈ Γ then c a else 0) * a.val i * monomialRpow a.val x =
+          0 := by
   rw [isPositiveSingularZero_iff, ← signomialTruncEval_def, signomialTruncEval_eq_sum_ite]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ forall_congr' fun i ↦ ?_
-  have hsum : (∑ a : A, signomialTruncCoeff A Γ c a * a.1 i * monomialRpow a.1 x) =
-      ∑ a : A, (if a.1 ∈ Γ then c a else 0) * a.1 i * monomialRpow a.1 x :=
+  have hsum : (∑ a : A, signomialTruncCoeff A Γ c a * a.val i * monomialRpow a.val x) =
+      ∑ a : A, (if a.val ∈ Γ then c a else 0) * a.val i * monomialRpow a.val x :=
     Finset.sum_congr rfl fun a _ ↦ by rw [signomialTruncCoeff_apply]
   rw [hsum]
 
@@ -572,14 +579,15 @@ theorem isPositiveSingularZero_signomialTruncCoeff_iff_filter {n : ℕ} {A : Fin
     {Γ : Set (Fin n → ℝ)} [DecidablePred (· ∈ Γ)] {c : A → ℝ} {x : Fin n → ℝ} :
     IsPositiveSingularZero A (signomialTruncCoeff A Γ c) x ↔
       x ∈ posOrthant n ∧
-        (∑ a ∈ Finset.univ.filter (fun a : A ↦ a.1 ∈ Γ), c a * monomialRpow a.1 x = 0) ∧
+        (∑ a ∈ Finset.univ.filter (fun a : A ↦ a.val ∈ Γ), c a * monomialRpow a.val x = 0) ∧
         ∀ i : Fin n,
-          ∑ a ∈ Finset.univ.filter (fun a : A ↦ a.1 ∈ Γ), c a * a.1 i * monomialRpow a.1 x = 0 := by
+          ∑ a ∈ Finset.univ.filter (fun a : A ↦ a.val ∈ Γ), c a * a.val i * monomialRpow a.val x =
+            0 := by
   rw [isPositiveSingularZero_signomialTruncCoeff_iff, ← signomialTruncEval_eq_sum_ite,
     signomialTruncEval_eq_sum_filter]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ forall_congr' fun i ↦ ?_
-  have hsum : (∑ a : A, (if a.1 ∈ Γ then c a else 0) * a.1 i * monomialRpow a.1 x) =
-      ∑ a ∈ Finset.univ.filter (fun a : A ↦ a.1 ∈ Γ), c a * a.1 i * monomialRpow a.1 x := by
+  have hsum : (∑ a : A, (if a.val ∈ Γ then c a else 0) * a.val i * monomialRpow a.val x) =
+      ∑ a ∈ Finset.univ.filter (fun a : A ↦ a.val ∈ Γ), c a * a.val i * monomialRpow a.val x := by
     rw [Finset.sum_filter]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     split_ifs <;> simp
@@ -796,7 +804,7 @@ theorem signomialEval_pos_of_pos {n : ℕ} {A : Finset (Fin n → ℝ)} (hA : A.
     {c : A → ℝ} (hc : ∀ a : A, 0 < c a) {x : Fin n → ℝ} (hx : x ∈ posOrthant n) :
     0 < signomialEval A c x := by
   obtain ⟨a₀, ha₀⟩ := hA
-  exact Finset.sum_pos' (fun a _ ↦ (mul_pos (hc a) (monomialRpow_pos a.1 hx)).le)
+  exact Finset.sum_pos' (fun a _ ↦ (mul_pos (hc a) (monomialRpow_pos a.val hx)).le)
     ⟨⟨a₀, ha₀⟩, Finset.mem_univ _, mul_pos (hc ⟨a₀, ha₀⟩) (monomialRpow_pos a₀ hx)⟩
 
 /-- If `A` is nonempty and `∀ a : A, 0 < c a`, then `positiveZeroLocus A c = ∅`. -/
@@ -818,8 +826,8 @@ theorem mem_positiveDiscriminantComplement_of_pos {n : ℕ} {A : Finset (Fin n �
   obtain ⟨a₀, ha₀A, ha₀Γ⟩ := exists_mem_of_isExposed_convexHull hΓ hne
   have hpos : 0 < signomialEval A (signomialTruncCoeff A Γ c) x := by
     refine Finset.sum_pos' (fun a _ ↦ ?_) ⟨⟨a₀, ha₀A⟩, Finset.mem_univ _, ?_⟩
-    · by_cases ha : a.1 ∈ Γ
-      · simp [ha, (mul_pos (hc a) (monomialRpow_pos a.1 hxpos)).le]
+    · by_cases ha : a.val ∈ Γ
+      · simp [ha, (mul_pos (hc a) (monomialRpow_pos a.val hxpos)).le]
       · simp [ha]
     · simp [ha₀Γ, mul_pos (hc ⟨a₀, ha₀A⟩) (monomialRpow_pos a₀ hxpos)]
   exact hpos.ne' hxzero
@@ -859,7 +867,7 @@ noncomputable def binOne1D : binomialSupport1D :=
   ⟨1, by simp [binomialSupport1D]⟩
 
 private lemma subtype_ne_of_apply_ne {n : ℕ} {A : Finset (Fin n → ℝ)} {x y : A} (i : Fin n)
-    (h : x.1 i ≠ y.1 i) : x ≠ y :=
+    (h : x.val i ≠ y.val i) : x ≠ y :=
   fun e ↦ h (congrFun (congrArg Subtype.val e) i)
 
 private lemma univ_binomialSupport1D :
@@ -902,10 +910,10 @@ theorem mem_positiveDiscriminantComplement_binomialSupport1D {c : binomialSuppor
     have hd0 := hxderiv 0
     rw [sum_binomialSupport1D] at hd0
     rw [signomialEval_binomialSupport1D] at hxzero
-    have hm0 : monomialRpow binZero1D.1 x = 1 := by simp [binZero1D, monomialRpow]
-    have hm1 : monomialRpow binOne1D.1 x = x 0 := by simp [binOne1D, monomialRpow]
-    have hb0 : binZero1D.1 0 = 0 := rfl
-    have hb1 : binOne1D.1 0 = 1 := rfl
+    have hm0 : monomialRpow binZero1D.val x = 1 := by simp [binZero1D, monomialRpow]
+    have hm1 : monomialRpow binOne1D.val x = x 0 := by simp [binOne1D, monomialRpow]
+    have hb0 : binZero1D.val 0 = 0 := rfl
+    have hb1 : binOne1D.val 0 = 1 := rfl
     rw [hm0, hm1, hb0, hb1] at hd0
     by_cases h0 : (0 : Fin 1 → ℝ) ∈ Γ <;> by_cases h1 : (1 : Fin 1 → ℝ) ∈ Γ
     · rw [signomialTruncCoeff_of_mem c (a := binZero1D) h0,
@@ -999,7 +1007,7 @@ theorem sum_quadraticSupport1D (f : quadraticSupport1D → ℝ) :
 /-- One-parameter family `c(s) = (1, -s, 1)` on `quadraticSupport1D`, representing
 `1 - s x_0 + x_0^2`. -/
 noncomputable def quadraticCoeff1D (s : ℝ) : quadraticSupport1D → ℝ :=
-  fun a ↦ if a.1 0 = 1 then -s else 1
+  fun a ↦ if a.val 0 = 1 then -s else 1
 
 @[simp]
 theorem quadraticCoeff1D_zero (s : ℝ) : quadraticCoeff1D s quadZero1D = 1 := by
@@ -1047,14 +1055,14 @@ theorem quadraticCoeff1D_mem_positiveADiscriminantUnion_iff {s : ℝ} (hs : 0 < 
     have hd0 := hxderiv 0
     rw [signomialEval_def, sum_quadraticSupport1D] at hxzero
     rw [sum_quadraticSupport1D] at hd0
-    have hm0 : monomialRpow quadZero1D.1 x = 1 := by simp [quadZero1D, monomialRpow]
-    have hm1 : monomialRpow quadOne1D.1 x = x 0 := by simp [quadOne1D, monomialRpow]
-    have hm2 : monomialRpow quadTwo1D.1 x = (x 0) ^ 2 := by
+    have hm0 : monomialRpow quadZero1D.val x = 1 := by simp [quadZero1D, monomialRpow]
+    have hm1 : monomialRpow quadOne1D.val x = x 0 := by simp [quadOne1D, monomialRpow]
+    have hm2 : monomialRpow quadTwo1D.val x = (x 0) ^ 2 := by
       simp [quadTwo1D, monomialRpow]
     rw [hm0, hm1, hm2] at hxzero hd0
-    have hq0 : quadZero1D.1 0 = 0 := rfl
-    have hq1 : quadOne1D.1 0 = 1 := rfl
-    have hq2 : quadTwo1D.1 0 = 2 := rfl
+    have hq0 : quadZero1D.val 0 = 0 := rfl
+    have hq1 : quadOne1D.val 0 = 1 := rfl
+    have hq2 : quadTwo1D.val 0 = 2 := rfl
     rw [hq0, hq1, hq2] at hd0
     by_cases h0 : (0 : Fin 1 → ℝ) ∈ Γ <;> by_cases h1 : (1 : Fin 1 → ℝ) ∈ Γ <;>
       by_cases h2 : (2 : Fin 1 → ℝ) ∈ Γ
@@ -1212,7 +1220,7 @@ theorem sum_faceSharpnessSupport2D (f : faceSharpnessSupport2D → ℝ) :
 /-- Planar one-parameter coefficient family `c(s) = (1, -s, 1, 1)` on `faceSharpnessSupport2D`,
 representing `h_s(x_0, x_1) = 1 - s x_0 + x_0^2 + x_1`. -/
 noncomputable def faceSharpnessCoeff2D (s : ℝ) : faceSharpnessSupport2D → ℝ :=
-  fun a ↦ if a.1 1 = 1 then 1 else if a.1 0 = 1 then -s else 1
+  fun a ↦ if a.val 1 = 1 then 1 else if a.val 0 = 1 then -s else 1
 
 @[simp]
 theorem faceSharpnessCoeff2D_pt00 (s : ℝ) : faceSharpnessCoeff2D s facePt00 = 1 := by
@@ -1333,21 +1341,21 @@ theorem faceSharpnessCoeff2D_two_mem_positiveADiscriminantUnion :
       refine ⟨hvP, fun y hy ↦ ?_⟩
       simp only [neg_apply, ContinuousLinearMap.proj_apply, hv0, neg_zero, neg_nonpos]
       exact hy1_nonneg y hy
-  have h00F : facePt00.1 ∈ faceSharpnessBottomFace :=
+  have h00F : facePt00.val ∈ faceSharpnessBottomFace :=
     (hmem_iff ![0, 0] (by simp [faceSharpnessSupport2D])).mpr rfl
-  have h10F : facePt10.1 ∈ faceSharpnessBottomFace :=
+  have h10F : facePt10.val ∈ faceSharpnessBottomFace :=
     (hmem_iff ![1, 0] (by simp [faceSharpnessSupport2D])).mpr rfl
-  have h20F : facePt20.1 ∈ faceSharpnessBottomFace :=
+  have h20F : facePt20.val ∈ faceSharpnessBottomFace :=
     (hmem_iff ![2, 0] (by simp [faceSharpnessSupport2D])).mpr rfl
-  have h01notF : facePt01.1 ∉ faceSharpnessBottomFace := by
+  have h01notF : facePt01.val ∉ faceSharpnessBottomFace := by
     change (![0, 1] : Fin 2 → ℝ) ∉ faceSharpnessBottomFace
     rw [hmem_iff ![0, 1] (by simp [faceSharpnessSupport2D])]
     norm_num
   have hproper : faceSharpnessBottomFace ≠
       convexHull ℝ (faceSharpnessSupport2D : Set (Fin 2 → ℝ)) := by
     intro heq
-    have h01mem : facePt01.1 ∈ faceSharpnessBottomFace :=
-      heq ▸ subset_convexHull ℝ (faceSharpnessSupport2D : Set (Fin 2 → ℝ)) facePt01.2
+    have h01mem : facePt01.val ∈ faceSharpnessBottomFace :=
+      heq ▸ subset_convexHull ℝ (faceSharpnessSupport2D : Set (Fin 2 → ℝ)) facePt01.property
     exact h01notF h01mem
   have htrunc : faceSharpnessCoeff2D 2 ∈
       truncatedSingularDiscriminant faceSharpnessSupport2D faceSharpnessBottomFace := by

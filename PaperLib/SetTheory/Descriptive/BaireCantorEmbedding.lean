@@ -42,6 +42,11 @@ Borel spaces.
   `Descriptive.exists_nontrivial_not_measurableSet_real_cantor_proj`: concrete non-vacuity and
   non-tautology witnesses on $\mathbb{N} \to \mathbb{N}$, $\mathbb{N} \to \mathrm{Bool}$, and
   $\mathbb{R}$.
+
+## References
+
+* Rafał Filipów, Adam Kwela, *Spaces not distinguishing ideal pointwise and $\sigma$-uniform
+  convergence*, arXiv:2308.09557 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,13 +85,13 @@ lemma mem_infinitelyManyTrue_iff_infinite {ω : ℕ → Bool} :
 /-- The set `infinitelyManyTrue` is a $G_\delta$ subset of Cantor space `ℕ → Bool`. -/
 theorem isGδ_infinitelyManyTrue : IsGδ infinitelyManyTrue := by
   have heq : infinitelyManyTrue =
-      ⋂ m : ℕ, ⋃ n : {n : ℕ // m ≤ n}, {ω : ℕ → Bool | ω n.1 = true} := by
+      ⋂ m : ℕ, ⋃ n : {n : ℕ // m ≤ n}, {ω : ℕ → Bool | ω n.val = true} := by
     ext ω
     simp [mem_infinitelyManyTrue_iff]
   rw [heq]
   refine IsGδ.iInter fun m ↦ (isOpen_iUnion fun n ↦ ?_).isGδ
   exact (isOpen_discrete ({true} : Set Bool)).preimage
-    (continuous_apply (A := fun _ : ℕ ↦ Bool) n.1)
+    (continuous_apply (A := fun _ : ℕ ↦ Bool) n.val)
 
 /-- The set `infinitelyManyTrue` is Borel measurable in Cantor space `ℕ → Bool`. -/
 theorem measurableSet_infinitelyManyTrue : MeasurableSet infinitelyManyTrue :=
@@ -160,10 +165,10 @@ private lemma baireTruePos_congr {α β : ℕ → ℕ} {k : ℕ} (h : ∀ i ≤ 
 @[continuity, fun_prop]
 theorem continuous_baireToCantor : Continuous baireToCantor := by
   refine continuous_pi fun n ↦ ?_
-  let proj : (ℕ → ℕ) → (Fin (n + 1) → ℕ) := fun α i ↦ α i.1
+  let proj : (ℕ → ℕ) → (Fin (n + 1) → ℕ) := fun α i ↦ α i.val
   let eval : (Fin (n + 1) → ℕ) → Bool :=
     fun v ↦ baireToCantor (fun i ↦ if h : i ≤ n then v ⟨i, Nat.lt_succ_of_le h⟩ else 0) n
-  have hproj : Continuous proj := continuous_pi fun i ↦ continuous_apply i.1
+  have hproj : Continuous proj := continuous_pi fun i ↦ continuous_apply i.val
   have heval : Continuous eval := continuous_of_discreteTopology
   have hcomp : (fun α : ℕ → ℕ ↦ baireToCantor α n) = eval ∘ proj := by
     funext α
@@ -270,26 +275,26 @@ private lemma nth_eq_of_agree_le {ω η : ℕ → Bool} (hω : ω ∈ infinitely
   exact Nat.nth_count hηm
 
 private lemma continuous_nth_infinitelyManyTrue (k : ℕ) :
-    Continuous (fun ω : infinitelyManyTrue ↦ Nat.nth (fun n ↦ ω.1 n = true) k) := by
+    Continuous (fun ω : infinitelyManyTrue ↦ Nat.nth (fun n ↦ ω.val n = true) k) := by
   refine continuous_iff_continuousAt.mpr fun ω ↦ ?_
-  let N := Nat.nth (fun n ↦ ω.1 n = true) k
-  let U : Set infinitelyManyTrue := {η | ∀ i ≤ N, η.1 i = ω.1 i}
+  let N := Nat.nth (fun n ↦ ω.val n = true) k
+  let U : Set infinitelyManyTrue := {η | ∀ i ≤ N, η.val i = ω.val i}
   have hU_open : IsOpen U := by
-    have heq : U = ⋂ i ∈ Finset.Iic N, {η : infinitelyManyTrue | η.1 i = ω.1 i} := by
+    have heq : U = ⋂ i ∈ Finset.Iic N, {η : infinitelyManyTrue | η.val i = ω.val i} := by
       ext η
       simp [U]
     rw [heq]
     refine isOpen_biInter_finset fun i _ ↦ ?_
-    have hc : Continuous (fun η : infinitelyManyTrue ↦ η.1 i) :=
-      (continuous_apply (A := fun _ : ℕ ↦ Bool) i).comp continuous_subtype_val
-    exact (isOpen_discrete ({ω.1 i} : Set Bool)).preimage hc
+    have hc : Continuous (fun η : infinitelyManyTrue ↦ η.val i) :=
+      (continuous_apply (A := fun _ : ℕ ↦ Bool) i).comp continuous_subtypeVal
+    exact (isOpen_discrete ({ω.val i} : Set Bool)).preimage hc
   have hωU : ω ∈ U := fun _ _ ↦ rfl
   refine (continuousAt_const (y := N)).congr ?_
   exact Filter.eventuallyEq_of_mem (hU_open.mem_nhds hωU) fun η hη ↦
-    (nth_eq_of_agree_le ω.2 k hη).symm
+    (nth_eq_of_agree_le ω.property k hη).symm
 
 private lemma continuous_cantorToBaire_subtype :
-    Continuous (fun ω : infinitelyManyTrue ↦ cantorToBaire ω.1) := by
+    Continuous (fun ω : infinitelyManyTrue ↦ cantorToBaire ω.val) := by
   refine continuous_pi fun k ↦ ?_
   cases k with
   | zero => exact continuous_nth_infinitelyManyTrue 0
@@ -306,9 +311,9 @@ theorem continuousOn_cantorToBaire : ContinuousOn cantorToBaire infinitelyManyTr
 and the $G_\delta$ subspace of sequences in Cantor space taking `true` infinitely often. -/
 noncomputable def baireHomeomorphInfinitelyManyTrue : (ℕ → ℕ) ≃ₜ infinitelyManyTrue where
   toFun α := ⟨baireToCantor α, baireToCantor_mem_infinitelyManyTrue α⟩
-  invFun ω := cantorToBaire ω.1
+  invFun ω := cantorToBaire ω.val
   left_inv := cantorToBaire_baireToCantor
-  right_inv ω := Subtype.ext (baireToCantor_cantorToBaire ω.2)
+  right_inv ω := Subtype.ext (baireToCantor_cantorToBaire ω.property)
   continuous_toFun := continuous_baireToCantor.subtype_mk _
   continuous_invFun := continuousOn_iff_continuous_domRestrict.mp continuousOn_cantorToBaire
 
@@ -323,7 +328,7 @@ lemma baireHomeomorphInfinitelyManyTrue_apply (α : ℕ → ℕ) :
 
 @[simp, grind =]
 lemma baireHomeomorphInfinitelyManyTrue_symm_apply (ω : infinitelyManyTrue) :
-    baireHomeomorphInfinitelyManyTrue.symm ω = cantorToBaire ω.1 := rfl
+    baireHomeomorphInfinitelyManyTrue.symm ω = cantorToBaire ω.val := rfl
 
 /-- The run-length map `baireToCantor` is a topological embedding of Baire space into Cantor
 space. -/
@@ -376,11 +381,11 @@ theorem analyticSet_iff_exists_isGδ_cantor {X : Type u} [TopologicalSpace X] [P
       rfl
   · rintro ⟨F, hF_gδ, rfl⟩
     have : PolishSpace F := hF_gδ.polishSpace
-    have heq : Prod.fst '' F = Set.range (fun p : F ↦ p.1.1) := by
+    have heq : Prod.fst '' F = Set.range (fun p : F ↦ p.val.1) := by
       ext x
       simp [mem_image, mem_range]
     rw [heq]
-    exact analyticSet_range_of_polishSpace (continuous_fst.comp continuous_subtype_val)
+    exact analyticSet_range_of_polishSpace (continuous_fst.comp continuous_subtypeVal)
 
 /-- **Analytic sets as Cantor-fiber projections of Borel sets**: in a Polish space `X` equipped
 with its Borel $\sigma$-algebra, a subset `A ⊆ X` is analytic if and only if it is the
@@ -461,11 +466,11 @@ theorem exists_not_measurableSet_subset_and_borel_cantor_proj {X : Type u} [Topo
     hι_meas.measurableSet_image.mpr hF'_meas, ?_⟩
   · intro hA_meas
     have hpre : MeasurableSet (((↑) : D → X) ⁻¹' (((↑) : D → X) '' A')) :=
-      measurable_subtype_coe hA_meas
+      measurable_subtypeVal hA_meas
     rw [preimage_image_eq A' Subtype.val_injective] at hpre
     exact hA'_not_meas hpre
   · rintro _ ⟨⟨x, ω⟩, -, rfl⟩
-    exact ⟨x.2, trivial⟩
+    exact ⟨x.property, trivial⟩
   · rw [hproj, image_image, image_image]
     rfl
 

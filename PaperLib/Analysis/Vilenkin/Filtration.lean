@@ -24,6 +24,11 @@ child-average martingale criteria, Hardy spaces $H_p(G_m)$, and Vilenkin $p$-ato
   `VilenkinHarmonic.eVilenkinHardyNorm_vilenkinIntervalAvg_le_one_of_isMeanZeroVilenkinAtom`,
   `VilenkinHarmonic.eVilenkinHardyNorm_vilenkinIntervalAvg_le_one_of_isSimpleVilenkinAtom`:
   maximal function, Hardy space $H_p(G_m)$, $p$-atoms, $H_p$ norm $\le 1$, and summability.
+
+## References
+
+* George Tephnadze, *On the maximal operators of Riesz logarithmic means of Vilenkin-Fourier
+  series*, arXiv:1410.7975 (2014) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -117,7 +122,7 @@ theorem vilenkinMeasurableSpace_eq_comap (m : ℕ → ℕ) (n : ℕ) : vilenkinM
     exact ⟨{vilenkinPrefixProj m n x}, .of_discrete, Set.ext fun _ ↦ vilenkinPrefixProj_eq_iff⟩
   · rintro _ ⟨U, _, rfl⟩
     have hpre : vilenkinPrefixProj m n ⁻¹' U =
-        ⋃ p : U, vilenkinInterval m n (vilenkinPrefixLift m n p.1) := by
+        ⋃ p : U, vilenkinInterval m n (vilenkinPrefixLift m n p.val) := by
       rw [← Set.biUnion_preimage_singleton, Set.biUnion_eq_iUnion]
       simp_rw [preimage_vilenkinPrefixProj_singleton]
     rw [hpre]; exact MeasurableSet.iUnion fun _ ↦
@@ -470,7 +475,7 @@ theorem martingale_vilenkinFiltration_iff (m : ℕ → ℕ) [∀ k, NeZero (m k)
 theorem vilenkinMartingale_const_smul_complex {m : ℕ → ℕ} {f : ℕ → VilenkinGroup m → ℂ} (c : ℂ)
     (hf : Martingale f (vilenkinFiltration m) (vilenkinMeasure m)) :
     Martingale (c • f) (vilenkinFiltration m) (vilenkinMeasure m) := by
-  refine ⟨fun n ↦ (hf.stronglyMeasurable n).const_smul c, fun i j hij ↦
+  refine ⟨fun n ↦ (hf.stronglyMeasurable n).const_smul c, fun {i j} hij ↦
     (condExp_smul c (f j) (vilenkinFiltration m i)).trans ?_⟩
   filter_upwards [hf.condExp_ae_eq hij] with x hx using congrArg (c • ·) hx
 

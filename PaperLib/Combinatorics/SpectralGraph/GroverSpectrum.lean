@@ -49,6 +49,11 @@ on finite simple graphs `G : SimpleGraph V`, together with periodicity cosine de
 - `SimpleGraph.roots_charpoly_groverMatrix_top_fin_two`,
   `SimpleGraph.card_roots_charpoly_groverMatrix_top_fin_three`,
   `SimpleGraph.not_roots_charpoly_groverMatrix_bot_fin_one`.
+
+## References
+
+* Sho Kubota, Hiroto Sekido, Kiyoto Yoshino, *Regular graphs to induce even periodic Grover
+  walks*, arXiv:2307.13227 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -267,7 +272,7 @@ private lemma toMatrix_diagonal_of_eigenvectors {ι E 𝕜 : Type*} [Fintype ι]
     smul_eq_mul, mul_one, Finsupp.single_apply, Matrix.diagonal_apply]
   by_cases hij : i = j
   · subst hij; simp
-  · simp [hij, Ne.symm hij]
+  · simp [hij]
 
 private lemma multiset_map_sign_eq_replicate {α : Type*} [Fintype α] (ε : α → ℝ)
     (hε : ∀ k : α, ε k = 1 ∨ ε k = -1) :
@@ -469,8 +474,8 @@ private noncomputable def groverWalkEigVal {V : Type*} (d : V → ℝ) :
     {v : V // d v = 1} ⊕ {v : V // d v = -1} ⊕ ({v : V // |d v| < 1} ⊕ {v : V // |d v| < 1}) →
       ℂ :=
   Sum.elim (fun _ ↦ 1) (Sum.elim (fun _ ↦ -1)
-    (Sum.elim (fun v ↦ Complex.exp (Complex.I * Real.arccos (d v.1)))
-      (fun v ↦ Complex.exp (-Complex.I * Real.arccos (d v.1)))))
+    (Sum.elim (fun v ↦ Complex.exp (Complex.I * Real.arccos (d v.val)))
+      (fun v ↦ Complex.exp (-Complex.I * Real.arccos (d v.val)))))
 
 private lemma bind_groverOrbitMultiset_eq {V : Type*} [Fintype V] (d : V → ℝ)
     (hd : ∀ v, |d v| ≤ 1) :
@@ -490,10 +495,10 @@ private lemma bind_groverOrbitMultiset_eq {V : Type*} [Fintype V] (d : V → ℝ
             rcases abs_eq (by norm_num : (0 : ℝ) ≤ 1) |>.mp habs with h | h <;> contradiction⟩)
         left_inv := fun x ↦ by
           rcases x with v | (v | v)
-          · simp [v.2]
-          · simp [v.2]; norm_num
-          · have h1 : d v.1 ≠ 1 := fun h ↦ by linarith [(abs_lt.mp v.2).2]
-            have h2 : d v.1 ≠ -1 := fun h ↦ by linarith [(abs_lt.mp v.2).1]
+          · simp [v.property]
+          · simp [v.property]; norm_num
+          · have h1 : d v.val ≠ 1 := fun h ↦ by linarith [(abs_lt.mp v.property).2]
+            have h2 : d v.val ≠ -1 := fun h ↦ by linarith [(abs_lt.mp v.property).1]
             simp [h1, h2]
         right_inv := fun v ↦ by dsimp only; split_ifs <;> rfl }
   have heq_finset : (Finset.univ : Finset V) =
@@ -503,35 +508,35 @@ private lemma bind_groverOrbitMultiset_eq {V : Type*} [Fintype V] (d : V → ℝ
   have heq : (Finset.univ : Finset V).val =
       (Finset.univ : Finset (V₁ ⊕ VNeg1 ⊕ V₀)).val.map eV := congrArg Finset.val heq_finset
   have hV_roots : Multiset.map d (Finset.univ : Finset V).val =
-      (Finset.univ : Finset V₁).val.map (fun v : V₁ ↦ d v.1) +
-      (Finset.univ : Finset VNeg1).val.map (fun v : VNeg1 ↦ d v.1) +
-      (Finset.univ : Finset V₀).val.map (fun v : V₀ ↦ d v.1) := by
+      (Finset.univ : Finset V₁).val.map (fun v : V₁ ↦ d v.val) +
+      (Finset.univ : Finset VNeg1).val.map (fun v : VNeg1 ↦ d v.val) +
+      (Finset.univ : Finset V₀).val.map (fun v : V₀ ↦ d v.val) := by
     rw [heq, val_univ_sum, val_univ_sum]
     simp only [Multiset.map_add, Multiset.map_map, Function.comp_def, eV, Equiv.coe_fn_mk,
       Sum.elim_inl, Sum.elim_inr]
     rw [← add_assoc]
   rw [hV_roots, Multiset.add_bind, Multiset.add_bind, Multiset.bind_map, Multiset.bind_map,
     Multiset.bind_map]
-  have hb₁ : (Finset.univ : Finset V₁).val.bind (fun v : V₁ ↦ groverOrbitMultiset (d v.1)) =
+  have hb₁ : (Finset.univ : Finset V₁).val.bind (fun v : V₁ ↦ groverOrbitMultiset (d v.val)) =
       (Finset.univ : Finset V₁).val.map (fun _ ↦ (1 : ℂ)) := by
-    have hfn : (fun v : V₁ ↦ groverOrbitMultiset (d v.1)) = fun _ ↦ {1} := by
-      ext1 v; simp [v.2, groverOrbitMultiset_one]
+    have hfn : (fun v : V₁ ↦ groverOrbitMultiset (d v.val)) = fun _ ↦ {1} := by
+      ext1 v; simp [v.property, groverOrbitMultiset_one]
     rw [hfn]; simp [Multiset.bind_singleton]
   have hbNeg1 :
-      (Finset.univ : Finset VNeg1).val.bind (fun v : VNeg1 ↦ groverOrbitMultiset (d v.1)) =
+      (Finset.univ : Finset VNeg1).val.bind (fun v : VNeg1 ↦ groverOrbitMultiset (d v.val)) =
         (Finset.univ : Finset VNeg1).val.map (fun _ ↦ (-1 : ℂ)) := by
-    have hfn : (fun v : VNeg1 ↦ groverOrbitMultiset (d v.1)) = fun _ ↦ {-1} := by
-      ext1 v; simp [v.2, groverOrbitMultiset_neg_one]
+    have hfn : (fun v : VNeg1 ↦ groverOrbitMultiset (d v.val)) = fun _ ↦ {-1} := by
+      ext1 v; simp [v.property, groverOrbitMultiset_neg_one]
     rw [hfn]; simp [Multiset.bind_singleton]
-  have hb₀ : (Finset.univ : Finset V₀).val.bind (fun v : V₀ ↦ groverOrbitMultiset (d v.1)) =
+  have hb₀ : (Finset.univ : Finset V₀).val.bind (fun v : V₀ ↦ groverOrbitMultiset (d v.val)) =
       (Finset.univ : Finset V₀).val.map
-          (fun v : V₀ ↦ Complex.exp (Complex.I * Real.arccos (d v.1))) +
+          (fun v : V₀ ↦ Complex.exp (Complex.I * Real.arccos (d v.val))) +
         (Finset.univ : Finset V₀).val.map
-          (fun v : V₀ ↦ Complex.exp (-Complex.I * Real.arccos (d v.1))) := by
+          (fun v : V₀ ↦ Complex.exp (-Complex.I * Real.arccos (d v.val))) := by
     induction (Finset.univ : Finset V₀).val using Multiset.induction with
     | empty => simp
     | cons a s ih =>
-      rw [Multiset.cons_bind, groverOrbitMultiset_of_abs_lt_one a.2, ih, Multiset.map_cons,
+      rw [Multiset.cons_bind, groverOrbitMultiset_of_abs_lt_one a.property, ih, Multiset.map_cons,
         Multiset.map_cons, ← Multiset.singleton_add, ← Multiset.singleton_add]
       ac_rfl
   rw [hb₁, hbNeg1, hb₀]
@@ -590,26 +595,26 @@ private structure GroverKSpan {V : Type*} [Fintype V] [DecidableEq V]
   e : {v : V // |d v| < 1} → EuclideanSpace ℝ G.Dart
   s : {v : V // |d v| < 1} → ℝ
   hs_pos : ∀ v, 0 < s v
-  hs_eq : ∀ v, s v = Real.sqrt (1 - d v.1 ^ 2)
+  hs_eq : ∀ v, s v = Real.sqrt (1 - d v.val ^ 2)
   hf_ortho : Orthonormal ℝ f
   he_ortho : Orthonormal ℝ e
   hfe : ∀ u v, inner ℝ (f u) (e v) = 0
   hS_f_abs_one : ∀ u, |d u| = 1 → Matrix.toEuclideanLin G.dartReversal (f u) = d u • f u
   hS_f_lt : ∀ u₀ : {v : V // |d v| < 1},
-    Matrix.toEuclideanLin G.dartReversal (f u₀.1) = d u₀.1 • f u₀.1 + s u₀ • e u₀
+    Matrix.toEuclideanLin G.dartReversal (f u₀.val) = d u₀.val • f u₀.val + s u₀ • e u₀
   hS_e : ∀ v : {v : V // |d v| < 1},
-    Matrix.toEuclideanLin G.dartReversal (e v) = s v • f v.1 - d v.1 • e v
+    Matrix.toEuclideanLin G.dartReversal (e v) = s v • f v.val - d v.val • e v
   hU_one : ∀ v : {v : V // d v = 1},
-    Matrix.toEuclideanLin G.groverRealMatrix (f v.1) = f v.1
+    Matrix.toEuclideanLin G.groverRealMatrix (f v.val) = f v.val
   hU_neg_one : ∀ v : {v : V // d v = -1},
-    Matrix.toEuclideanLin G.groverRealMatrix (f v.1) = -f v.1
+    Matrix.toEuclideanLin G.groverRealMatrix (f v.val) = -f v.val
   hU_f : ∀ v : {v : V // |d v| < 1},
-    Matrix.toEuclideanLin G.groverRealMatrix (f v.1) = d v.1 • f v.1 - s v • e v
+    Matrix.toEuclideanLin G.groverRealMatrix (f v.val) = d v.val • f v.val - s v • e v
   hU_e : ∀ v : {v : V // |d v| < 1},
-    Matrix.toEuclideanLin G.groverRealMatrix (e v) = s v • f v.1 + d v.1 • e v
+    Matrix.toEuclideanLin G.groverRealMatrix (e v) = s v • f v.val + d v.val • e v
   hinner_Sf : ∀ v : V, inner ℝ (f v) (Matrix.toEuclideanLin G.dartReversal (f v)) = d v
   hinner_Se : ∀ v : {v : V // |d v| < 1},
-    inner ℝ (e v) (Matrix.toEuclideanLin G.dartReversal (e v)) = -d v.1
+    inner ℝ (e v) (Matrix.toEuclideanLin G.dartReversal (e v)) = -d v.val
   hDT_zero_of_perp : ∀ {w : EuclideanSpace ℝ G.Dart},
     (∀ v : V, inner ℝ (f v) w = 0) → G.dartIncidenceᵀ *ᵥ w.ofLp = 0
 
@@ -660,35 +665,36 @@ private noncomputable def buildGroverKSpan {V : Type*} [Fintype V] [DecidableEq 
       simp only [conj_trivial, mul_zero, add_zero, zero_add]; ring
     linarith
   let V₀ := {v : V // |d v| < 1}
-  let s (v : V₀) : ℝ := Real.sqrt (1 - d v.1 ^ 2)
-  have hs_pos (v : V₀) : 0 < s v := Real.sqrt_pos.mpr (by have := abs_lt.mp v.2; nlinarith)
-  let e : V₀ → Eℝ := fun v ↦ (s v)⁻¹ • g v.1
+  let s (v : V₀) : ℝ := Real.sqrt (1 - d v.val ^ 2)
+  have hs_pos (v : V₀) : 0 < s v := Real.sqrt_pos.mpr (by have := abs_lt.mp v.property; nlinarith)
+  let e : V₀ → Eℝ := fun v ↦ (s v)⁻¹ • g v.val
   have he_ortho : Orthonormal ℝ e := by
     refine ⟨fun u ↦ norm_eq_one_of_inner_eq_one (𝕜 := ℝ) ?_, fun u v huv ↦ ?_⟩
     · dsimp only [e]
-      rw [inner_smul_left, inner_smul_right, hgg u.1 u.1, orthonormal_inner_self_one hf_ortho u.1]
-      have hsq : 1 - d u.1 * d u.1 = (s u) ^ 2 := by
-        rw [← sq, Real.sq_sqrt (le_of_lt (by have := abs_lt.mp u.2; nlinarith))]
+      rw [inner_smul_left, inner_smul_right, hgg u.val u.val, orthonormal_inner_self_one hf_ortho
+          u.val]
+      have hsq : 1 - d u.val * d u.val = (s u) ^ 2 := by
+        rw [← sq, Real.sq_sqrt (le_of_lt (by have := abs_lt.mp u.property; nlinarith))]
       simp only [conj_trivial, mul_one, hsq]; field_simp [(hs_pos u).ne']
     · dsimp only [e]
-      rw [inner_smul_left, inner_smul_right, hgg u.1 v.1,
+      rw [inner_smul_left, inner_smul_right, hgg u.val v.val,
         hf_ortho.inner_eq_zero (fun h ↦ huv (Subtype.ext h))]; simp
   have hfe (u : V) (v : V₀) : inner ℝ (f u) (e v) = 0 := by
     dsimp only [e]; rw [inner_smul_right, hfg, mul_zero]
-  have hSe (v : V₀) : Slin (e v) = s v • f v.1 - d v.1 • e v := by
-    have he_def : s v • e v = Slin (f v.1) - d v.1 • f v.1 := by
+  have hSe (v : V₀) : Slin (e v) = s v • f v.val - d v.val • e v := by
+    have he_def : s v • e v = Slin (f v.val) - d v.val • f v.val := by
       dsimp only [e]; rw [smul_smul, mul_inv_cancel₀ (hs_pos v).ne', one_smul]
-    have hSse : s v • Slin (e v) = f v.1 - d v.1 • Slin (f v.1) := by
+    have hSse : s v • Slin (e v) = f v.val - d v.val • Slin (f v.val) := by
       rw [← LinearMap.map_smul, he_def, map_sub, LinearMap.map_smul, hS_sq]
-    have hSfv : Slin (f v.1) = d v.1 • f v.1 + s v • e v := by rw [he_def]; abel
+    have hSfv : Slin (f v.val) = d v.val • f v.val + s v • e v := by rw [he_def]; abel
     rw [hSfv] at hSse
-    have hss : s v * s v = 1 - d v.1 ^ 2 := Real.mul_self_sqrt
-      (le_of_lt (by have := abs_lt.mp v.2; nlinarith))
-    have hscaled : s v • Slin (e v) = s v • (s v • f v.1 - d v.1 • e v) := by
-      calc s v • Slin (e v) = f v.1 - d v.1 • (d v.1 • f v.1 + s v • e v) := hSse
-        _ = (1 - d v.1 ^ 2) • f v.1 - (d v.1 * s v) • e v := by module
-        _ = (s v * s v) • f v.1 - (s v * d v.1) • e v := by rw [hss, mul_comm (d v.1)]
-        _ = s v • (s v • f v.1 - d v.1 • e v) := by module
+    have hss : s v * s v = 1 - d v.val ^ 2 := Real.mul_self_sqrt
+      (le_of_lt (by have := abs_lt.mp v.property; nlinarith))
+    have hscaled : s v • Slin (e v) = s v • (s v • f v.val - d v.val • e v) := by
+      calc s v • Slin (e v) = f v.val - d v.val • (d v.val • f v.val + s v • e v) := hSse
+        _ = (1 - d v.val ^ 2) • f v.val - (d v.val * s v) • e v := by module
+        _ = (s v * s v) • f v.val - (s v * d v.val) • e v := by rw [hss, mul_comm (d v.val)]
+        _ = s v • (s v • f v.val - d v.val • e v) := by module
     exact smul_right_injective Eℝ (hs_pos v).ne' hscaled
   have hDT_zero {w : Eℝ} (hw : ∀ v : V, inner ℝ (f v) w = 0) :
       G.dartIncidenceᵀ *ᵥ w.ofLp = 0 := by
@@ -715,32 +721,35 @@ private noncomputable def buildGroverKSpan {V : Type*} [Fintype V] [DecidableEq 
     have hsq : d u * d u = 1 := by nlinarith [sq_abs (d u), hu]
     have hnorm : inner ℝ (g u) (g u) = 0 := by rw [hgg u u, hsq, sub_self, zero_mul]
     exact sub_eq_zero.mp (inner_self_eq_zero.mp hnorm : Slin (f u) - d u • f u = 0)
-  have hS_lt (u₀ : V₀) : Slin (f u₀.1) = d u₀.1 • f u₀.1 + s u₀ • e u₀ := by
-    have he0 : s u₀ • e u₀ = Slin (f u₀.1) - d u₀.1 • f u₀.1 := by
+  have hS_lt (u₀ : V₀) : Slin (f u₀.val) = d u₀.val • f u₀.val + s u₀ • e u₀ := by
+    have he0 : s u₀ • e u₀ = Slin (f u₀.val) - d u₀.val • f u₀.val := by
       dsimp only [e]; rw [smul_smul, mul_inv_cancel₀ (hs_pos u₀).ne', one_smul]
     rw [he0]; abel
   refine
     { d, hd_eq := rfl, hd_le, f, e, s, hs_pos, hs_eq := fun _ ↦ rfl, hf_ortho, he_ortho, hfe,
       hS_f_abs_one := hS_abs, hS_f_lt := hS_lt, hS_e := hSe,
       hU_one := fun v ↦ by
-        have hSf : Slin (f v.1) = f v.1 := by simpa [v.2] using hS_abs v.1 (by rw [v.2, abs_one])
-        rw [hU_f_gen, v.2, hSf]; simp [two_smul]
+        have hSf : Slin (f v.val) = f v.val := by
+            simpa [v.property] using hS_abs v.val (by rw [v.property, abs_one])
+        rw [hU_f_gen, v.property, hSf]; simp [two_smul]
       hU_neg_one := fun v ↦ by
-        have hSf : Slin (f v.1) = -f v.1 := by simpa [v.2] using hS_abs v.1 (by rw [v.2]; norm_num)
-        rw [hU_f_gen, v.2, hSf]; simp [two_smul]
+        have hSf : Slin (f v.val) = -f v.val := by
+            simpa [v.property] using hS_abs v.val (by rw [v.property]; norm_num)
+        rw [hU_f_gen, v.property, hSf]; simp [two_smul]
       hU_f := fun v ↦ by rw [hU_f_gen, hS_lt v, two_mul, add_smul]; abel
       hU_e := fun v ↦ by
         rw [groverReal_toEuclideanLin_eq G (e v), hSe v]
-        have hDT_Se : G.dartIncidenceᵀ *ᵥ (s v • f v.1 - d v.1 • e v).ofLp = s v • ⇑(b v.1) := by
-          change G.dartIncidenceᵀ *ᵥ (s v • (f v.1).ofLp - d v.1 • (e v).ofLp) = _
-          rw [Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_smul, hDT_f v.1,
+        have hDT_Se : G.dartIncidenceᵀ *ᵥ (s v • f v.val - d v.val • e v).ofLp =
+            s v • ⇑(b v.val) := by
+          change G.dartIncidenceᵀ *ᵥ (s v • (f v.val).ofLp - d v.val • (e v).ofLp) = _
+          rw [Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_smul, hDT_f v.val,
             hDT_zero fun u ↦ hfe u v, smul_zero, sub_zero]
-        rw [hDT_Se, show Dlin (WithLp.toLp 2 (s v • ⇑(b v.1))) = s v • f v.1 by
+        rw [hDT_Se, show Dlin (WithLp.toLp 2 (s v • ⇑(b v.val))) = s v • f v.val by
           rw [WithLp.toLp_smul, LinearMap.map_smul], two_smul]; abel
       hinner_Sf := fun v ↦ by
         rw [hinner_DSD, hTb, inner_smul_right, orthonormal_inner_self_one b.orthonormal v, mul_one]
       hinner_Se := fun v ↦ by
-        have hfe' : inner ℝ (e v) (f v.1) = 0 := by rw [real_inner_comm, hfe v.1 v]
+        have hfe' : inner ℝ (e v) (f v.val) = 0 := by rw [real_inner_comm, hfe v.val v]
         rw [hSe v, inner_sub_right, inner_smul_right, inner_smul_right, hfe',
           orthonormal_inner_self_one he_ortho v, mul_zero, zero_sub, mul_one]
       hDT_zero_of_perp := @hDT_zero }
@@ -764,17 +773,17 @@ private structure GroverDartDecomp {V : Type*} [Fintype V] [DecidableEq V]
   ε : Fin nW₀ → ℝ
   hε : ∀ k, ε k = 1 ∨ ε k = -1
   hU_one : ∀ v : {v : V // d v = 1},
-    Matrix.toEuclideanLin G.groverRealMatrix (f v.1) = f v.1
+    Matrix.toEuclideanLin G.groverRealMatrix (f v.val) = f v.val
   hU_neg_one : ∀ v : {v : V // d v = -1},
-    Matrix.toEuclideanLin G.groverRealMatrix (f v.1) = -f v.1
+    Matrix.toEuclideanLin G.groverRealMatrix (f v.val) = -f v.val
   hU_f : ∀ v : {v : V // |d v| < 1},
-    Matrix.toEuclideanLin G.groverRealMatrix (f v.1) = d v.1 • f v.1 - s v • e v
+    Matrix.toEuclideanLin G.groverRealMatrix (f v.val) = d v.val • f v.val - s v • e v
   hU_e : ∀ v : {v : V // |d v| < 1},
-    Matrix.toEuclideanLin G.groverRealMatrix (e v) = s v • f v.1 + d v.1 • e v
+    Matrix.toEuclideanLin G.groverRealMatrix (e v) = s v • f v.val + d v.val • e v
   hU_bw₀ : ∀ k : Fin nW₀,
     Matrix.toEuclideanLin G.groverRealMatrix (bw₀ k : EuclideanSpace ℝ G.Dart) =
       (-ε k) • (bw₀ k : EuclideanSpace ℝ G.Dart)
-  hs_eq : ∀ v, s v = Real.sqrt (1 - d v.1 ^ 2)
+  hs_eq : ∀ v, s v = Real.sqrt (1 - d v.val ^ 2)
   hdim : Fintype.card G.Dart = Fintype.card V +
     (Finset.univ.filter fun u : V ↦ |d u| < 1).card + nW₀
   htrace : (∑ v : V, d v) +
@@ -806,7 +815,7 @@ private noncomputable def buildGroverDartDecomp {V : Type*} [Fintype V] [Decidab
           (K.smul_mem _ (Submodule.subset_span ⟨.inr ⟨u, hlt⟩, rfl⟩))
     | inr v =>
       dsimp only [vK, Sum.elim_inr]; rw [ks.hS_e v]
-      exact K.sub_mem (K.smul_mem _ (Submodule.subset_span ⟨.inl v.1, rfl⟩))
+      exact K.sub_mem (K.smul_mem _ (Submodule.subset_span ⟨.inl v.val, rfl⟩))
         (K.smul_mem _ (Submodule.subset_span ⟨.inr v, rfl⟩))
   have hS_inv : ∀ ⦃x : Eℝ⦄, x ∈ Kᗮ → Slin x ∈ Kᗮ := by
     intro x hx
@@ -841,7 +850,7 @@ private noncomputable def buildGroverDartDecomp {V : Type*} [Fintype V] [Decidab
       Matrix.toEuclideanLin G.groverRealMatrix (bw₀ k : Eℝ) = (-ε k) • (bw₀ k : Eℝ) := by
     have hperp : ∀ v : V, inner ℝ (ks.f v) (Slin (bw₀ k : Eℝ)) = 0 := fun v ↦ by
       rw [← hS_symm (ks.f v)]
-      exact (bw₀ k).2 (Slin (ks.f v)) (hSvK_mem (.inl v))
+      exact (bw₀ k).property (Slin (ks.f v)) (hSvK_mem (.inl v))
     rw [groverReal_toEuclideanLin_eq G, ks.hDT_zero_of_perp hperp]
     simp only [WithLp.toLp_zero, map_zero, smul_zero, zero_sub, Slin, hS_bw₀ k, neg_smul]
   let ιℝ := ιK ⊕ Fin nW₀
@@ -854,7 +863,7 @@ private noncomputable def buildGroverDartDecomp {V : Type*} [Fintype V] [Decidab
      fun k l hkl ↦ by
       dsimp only [vBW₀]; rw [← Submodule.coe_inner]; exact bw₀.orthonormal.inner_eq_zero hkl⟩
   have hvℝ : Orthonormal ℝ vℝ := orthonormal_sum_elim hvK hbw₀_orth fun i k ↦
-    (bw₀ k).2 (vK i) (Submodule.subset_span ⟨i, rfl⟩)
+    (bw₀ k).property (vK i) (Submodule.subset_span ⟨i, rfl⟩)
   have hcardℝ : Fintype.card ιℝ = Module.finrank ℝ Eℝ := by
     rw [Fintype.card_sum, ← finrank_span_eq_card hvK.linearIndependent, Fintype.card_fin]
     exact Submodule.finrank_add_finrank_orthogonal K
@@ -866,10 +875,10 @@ private noncomputable def buildGroverDartDecomp {V : Type*} [Fintype V] [Decidab
     dsimp only [Slin]
     rw [Matrix.toEuclideanLin_eq_toLin_orthonormal, Matrix.trace_toLin_eq, Matrix.trace]
     exact Finset.sum_eq_zero fun a _ ↦ by simp [Matrix.diag, a.symm_ne.symm]
-  have htrace_raw : (∑ v : V, ks.d v) + (∑ v : V₀, (-ks.d v.1)) + ∑ k : Fin nW₀, ε k = 0 := by
+  have htrace_raw : (∑ v : V, ks.d v) + (∑ v : V₀, (-ks.d v.val)) + ∑ k : Fin nW₀, ε k = 0 := by
     have h1 : (∑ v : V, ks.d v) = ∑ v : V, inner ℝ (ks.f v) (Slin (ks.f v)) :=
       Finset.sum_congr rfl fun v _ ↦ (ks.hinner_Sf v).symm
-    have h2 : (∑ v : V₀, -ks.d v.1) = ∑ v : V₀, inner ℝ (ks.e v) (Slin (ks.e v)) :=
+    have h2 : (∑ v : V₀, -ks.d v.val) = ∑ v : V₀, inner ℝ (ks.e v) (Slin (ks.e v)) :=
       Finset.sum_congr rfl fun v _ ↦ (ks.hinner_Se v).symm
     have h3 : (∑ k : Fin nW₀, ε k) = ∑ k : Fin nW₀, inner ℝ (vBW₀ k) (Slin (vBW₀ k)) :=
       Finset.sum_congr rfl fun k _ ↦ by
@@ -878,7 +887,7 @@ private noncomputable def buildGroverDartDecomp {V : Type*} [Fintype V] [Decidab
     rw [h1, h2, h3, ← hS_trace_zero, trace_eq_sum_inner_of_orthonormal hvℝ hcardℝ Slin]
     simp only [ιℝ, ιK, Fintype.sum_sum_type, vℝ, vK, Sum.elim_inl, Sum.elim_inr]
   have hV₀_neg :
-      ∑ v : V₀, (-ks.d v.1) = ∑ v ∈ Finset.univ.filter (fun u : V ↦ |ks.d u| < 1), -ks.d v :=
+      ∑ v : V₀, (-ks.d v.val) = ∑ v ∈ Finset.univ.filter (fun u : V ↦ |ks.d u| < 1), -ks.d v :=
     (Finset.sum_subtype (Finset.univ.filter fun u : V ↦ |ks.d u| < 1)
       (fun _ ↦ by simp) (fun u ↦ -ks.d u)).symm
   exact
@@ -928,14 +937,14 @@ private noncomputable def groverWalkPairVec {V : Type*} [Fintype V] [DecidableEq
     {G : SimpleGraph V} [DecidableRel G.Adj] (dec : GroverDartDecomp G) (sg : ℝ)
     (v : {v : V // |dec.d v| < 1}) : EuclideanSpace ℂ G.Dart :=
   ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ •
-    (ofRealVec (dec.f v.1) + ((sg : ℂ) * Complex.I) • ofRealVec (dec.e v))
+    (ofRealVec (dec.f v.val) + ((sg : ℂ) * Complex.I) • ofRealVec (dec.e v))
 
 private lemma groverComplex_orthonormal {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] (dec : GroverDartDecomp G) :
     Orthonormal ℂ
       (Sum.elim
-        (Sum.elim (fun v : {v : V // dec.d v = 1} ↦ ofRealVec (dec.f v.1))
-          (Sum.elim (fun v : {v : V // dec.d v = -1} ↦ ofRealVec (dec.f v.1))
+        (Sum.elim (fun v : {v : V // dec.d v = 1} ↦ ofRealVec (dec.f v.val))
+          (Sum.elim (fun v : {v : V // dec.d v = -1} ↦ ofRealVec (dec.f v.val))
             (Sum.elim (groverWalkPairVec dec 1) (groverWalkPairVec dec (-1)))))
         (fun k : Fin dec.nW₀ ↦ ofRealVec (dec.bw₀ k : EuclideanSpace ℝ G.Dart))) := by
   let V₁ := {v : V // dec.d v = 1}
@@ -948,45 +957,49 @@ private lemma groverComplex_orthonormal {V : Type*} [Fintype V] [DecidableEq V]
   have huPair_orth (sg : ℝ) (hsg : sg = 1 ∨ sg = -1) :
       Orthonormal ℂ (groverWalkPairVec dec sg) :=
     ⟨fun x ↦ norm_eq_one_of_inner_eq_one (𝕜 := ℂ)
-      (complex_pair_unit (hf_diag x.1) (he_diag x) (dec.hfe x.1 x) sg hsg),
+      (complex_pair_unit (hf_diag x.val) (he_diag x) (dec.hfe x.val x) sg hsg),
      fun x y hxy ↦ complex_pair_orth (dec.hf_ortho.inner_eq_zero fun h ↦ hxy (Subtype.ext h))
-      (dec.he_ortho.inner_eq_zero hxy) (dec.hfe x.1 y) (by rw [real_inner_comm, dec.hfe y.1 x])
+      (dec.he_ortho.inner_eq_zero hxy) (dec.hfe x.val y) (by rw [real_inner_comm, dec.hfe y.val x])
       ((sg : ℂ) * Complex.I) ((sg : ℂ) * Complex.I)⟩
-  have hOne_orth : Orthonormal ℂ (fun v : V₁ ↦ ofRealVec (dec.f v.1)) :=
-    orthonormal_ofRealVec_comp ⟨fun v ↦ dec.hf_ortho.norm_eq_one v.1,
+  have hOne_orth : Orthonormal ℂ (fun v : V₁ ↦ ofRealVec (dec.f v.val)) :=
+    orthonormal_ofRealVec_comp ⟨fun v ↦ dec.hf_ortho.norm_eq_one v.val,
       fun u v huv ↦ dec.hf_ortho.inner_eq_zero fun h ↦ huv (Subtype.ext h)⟩
-  have hNeg1_orth : Orthonormal ℂ (fun v : VNeg1 ↦ ofRealVec (dec.f v.1)) :=
-    orthonormal_ofRealVec_comp ⟨fun v ↦ dec.hf_ortho.norm_eq_one v.1,
+  have hNeg1_orth : Orthonormal ℂ (fun v : VNeg1 ↦ ofRealVec (dec.f v.val)) :=
+    orthonormal_ofRealVec_comp ⟨fun v ↦ dec.hf_ortho.norm_eq_one v.val,
       fun u v huv ↦ dec.hf_ortho.inner_eq_zero fun h ↦ huv (Subtype.ext h)⟩
   have huPM_orth :
       Orthonormal ℂ (Sum.elim (groverWalkPairVec dec 1) (groverWalkPairVec dec (-1))) :=
     orthonormal_sum_elim (huPair_orth 1 (Or.inl rfl)) (huPair_orth (-1) (Or.inr rfl)) fun x y ↦ by
       by_cases h : x = y
       · subst h; dsimp only [groverWalkPairVec]
-        exact complex_pair_pm_orth (hf_diag x.1) (he_diag x) (dec.hfe x.1 x)
+        exact complex_pair_pm_orth (hf_diag x.val) (he_diag x) (dec.hfe x.val x)
       · exact complex_pair_orth (dec.hf_ortho.inner_eq_zero fun heq ↦ h (Subtype.ext heq))
-          (dec.he_ortho.inner_eq_zero h) (dec.hfe x.1 y) (by rw [real_inner_comm, dec.hfe y.1 x])
+          (dec.he_ortho.inner_eq_zero h) (dec.hfe x.val y)
+              (by rw [real_inner_comm, dec.hfe y.val x])
           (((1 : ℝ) : ℂ) * Complex.I) (((-1 : ℝ) : ℂ) * Complex.I)
-  have hOfReal_PM {u : V} (x : V₀) (hne : u ≠ x.1) (sg : ℝ) :
+  have hOfReal_PM {u : V} (x : V₀) (hne : u ≠ x.val) (sg : ℝ) :
       inner ℂ (ofRealVec (dec.f u)) (groverWalkPairVec dec sg x) = 0 :=
     inner_ofRealVec_complex_pair_zero (dec.hf_ortho.inner_eq_zero hne) (dec.hfe u x)
       ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ((sg : ℂ) * Complex.I)
-  have hNeg1_PM : Orthonormal ℂ (Sum.elim (fun v : VNeg1 ↦ ofRealVec (dec.f v.1))
+  have hNeg1_PM : Orthonormal ℂ (Sum.elim (fun v : VNeg1 ↦ ofRealVec (dec.f v.val))
       (Sum.elim (groverWalkPairVec dec 1) (groverWalkPairVec dec (-1)))) :=
     orthonormal_sum_elim hNeg1_orth huPM_orth fun v x ↦ by
       rcases x with y | y <;>
-        exact hOfReal_PM y (fun h ↦ by linarith [v.2, (abs_lt.mp y.2).1, congrArg dec.d h]) _
+        exact hOfReal_PM y (fun h ↦ by linarith [v.property,
+            (abs_lt.mp y.property).1, congrArg dec.d h]) _
   have hvWalk_orth : Orthonormal ℂ
-      (Sum.elim (fun v : V₁ ↦ ofRealVec (dec.f v.1))
-        (Sum.elim (fun v : VNeg1 ↦ ofRealVec (dec.f v.1))
+      (Sum.elim (fun v : V₁ ↦ ofRealVec (dec.f v.val))
+        (Sum.elim (fun v : VNeg1 ↦ ofRealVec (dec.f v.val))
           (Sum.elim (groverWalkPairVec dec 1) (groverWalkPairVec dec (-1))))) :=
     orthonormal_sum_elim hOne_orth hNeg1_PM fun v j ↦ by
       rcases j with w | (y | y)
-      · have hne : v.1 ≠ w.1 := fun h ↦ by linarith [v.2, w.2, congrArg dec.d h]
+      · have hne : v.val ≠ w.val := fun h ↦ by linarith [v.property, w.property, congrArg dec.d h]
         dsimp only [Sum.elim_inl]
         rw [inner_ofRealVec, dec.hf_ortho.inner_eq_zero hne, Complex.ofReal_zero]
-      · exact hOfReal_PM y (fun h ↦ by linarith [v.2, (abs_lt.mp y.2).2, congrArg dec.d h]) 1
-      · exact hOfReal_PM y (fun h ↦ by linarith [v.2, (abs_lt.mp y.2).2, congrArg dec.d h]) (-1)
+      · exact hOfReal_PM y (fun h ↦ by linarith [v.property,
+          (abs_lt.mp y.property).2, congrArg dec.d h]) 1
+      · exact hOfReal_PM y (fun h ↦ by linarith [v.property,
+          (abs_lt.mp y.property).2, congrArg dec.d h]) (-1)
   have hvBW₀_orth :
       Orthonormal ℂ (fun k : Fin dec.nW₀ ↦ ofRealVec (dec.bw₀ k : EuclideanSpace ℝ G.Dart)) :=
     orthonormal_ofRealVec_comp
@@ -997,20 +1010,21 @@ private lemma groverComplex_orthonormal {V : Type*} [Fintype V] [DecidableEq V]
         dsimp only; rw [← Submodule.coe_inner]; exact dec.bw₀.orthonormal.inner_eq_zero hkl⟩
   exact orthonormal_sum_elim hvWalk_orth hvBW₀_orth fun i k ↦ by
     have hbw_f (u : V) : inner ℝ (dec.f u) (dec.bw₀ k : EuclideanSpace ℝ G.Dart) = 0 :=
-      (dec.bw₀ k).2 _ (dec.hK_def ▸ Submodule.subset_span ⟨.inl u, rfl⟩)
+      (dec.bw₀ k).property _ (dec.hK_def ▸ Submodule.subset_span ⟨.inl u, rfl⟩)
     have hbw_e (x : V₀) : inner ℝ (dec.e x) (dec.bw₀ k : EuclideanSpace ℝ G.Dart) = 0 :=
-      (dec.bw₀ k).2 _ (dec.hK_def ▸ Submodule.subset_span ⟨.inr x, rfl⟩)
+      (dec.bw₀ k).property _ (dec.hK_def ▸ Submodule.subset_span ⟨.inr x, rfl⟩)
     have hbw_pair (sg : ℝ) (y : V₀) :
         inner ℂ (groverWalkPairVec dec sg y)
           (ofRealVec (dec.bw₀ k : EuclideanSpace ℝ G.Dart)) = 0 := by
       rw [← inner_conj_symm]
       dsimp only [groverWalkPairVec]
-      rw [inner_ofRealVec_complex_pair_zero (by rw [real_inner_comm, hbw_f y.1])
+      rw [inner_ofRealVec_complex_pair_zero (by rw [real_inner_comm, hbw_f y.val])
         (by rw [real_inner_comm, hbw_e y]) ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ((sg : ℂ) * Complex.I),
         map_zero]
     rcases i with v | (v | (y | y))
-    · dsimp only [Sum.elim_inl]; rw [inner_ofRealVec, hbw_f v.1, Complex.ofReal_zero]
-    · dsimp only [Sum.elim_inr, Sum.elim_inl]; rw [inner_ofRealVec, hbw_f v.1, Complex.ofReal_zero]
+    · dsimp only [Sum.elim_inl]; rw [inner_ofRealVec, hbw_f v.val, Complex.ofReal_zero]
+    · dsimp only [Sum.elim_inr, Sum.elim_inl]; rw [inner_ofRealVec, hbw_f v.val,
+        Complex.ofReal_zero]
     · exact hbw_pair 1 y
     · exact hbw_pair (-1) y
 
@@ -1027,8 +1041,8 @@ private lemma groverMatrix_charpoly_roots_decomp {V : Type*} [Fintype V] [Decida
   let Eℂ := EuclideanSpace ℂ G.Dart
   let Uℂlin : Eℂ →ₗ[ℂ] Eℂ := Matrix.toEuclideanLin G.groverMatrix
   let vℂ := Sum.elim
-    (Sum.elim (fun v : V₁ ↦ ofRealVec (dec.f v.1))
-      (Sum.elim (fun v : VNeg1 ↦ ofRealVec (dec.f v.1))
+    (Sum.elim (fun v : V₁ ↦ ofRealVec (dec.f v.val))
+      (Sum.elim (fun v : VNeg1 ↦ ofRealVec (dec.f v.val))
         (Sum.elim (groverWalkPairVec dec 1) (groverWalkPairVec dec (-1)))))
     (fun k : Fin dec.nW₀ ↦ ofRealVec (dec.bw₀ k : EuclideanSpace ℝ G.Dart))
   have hvℂ : Orthonormal ℂ vℂ := groverComplex_orthonormal dec
@@ -1038,15 +1052,15 @@ private lemma groverMatrix_charpoly_roots_decomp {V : Type*} [Fintype V] [Decida
       rw [G.groverMatrix_def, toEuclideanLin_map_ofReal_ofRealVec, dec.hU_one v, one_smul]
     · dsimp only [vℂ, μℂ, groverWalkEigVal, Uℂlin, Sum.elim_inl, Sum.elim_inr]
       rw [G.groverMatrix_def, toEuclideanLin_map_ofReal_ofRealVec, dec.hU_neg_one v,
-        ← neg_one_smul ℝ (dec.f v.1), ofRealVec_smul, Complex.ofReal_neg, Complex.ofReal_one]
+        ← neg_one_smul ℝ (dec.f v.val), ofRealVec_smul, Complex.ofReal_neg, Complex.ofReal_one]
     · dsimp only [vℂ, μℂ, groverWalkEigVal, Uℂlin, Sum.elim_inl, Sum.elim_inr, groverWalkPairVec]
       simpa only [Complex.ofReal_one, one_mul, G.groverMatrix_def] using
-        groverComplex_pair_eig G.groverRealMatrix (dec.f v.1) (dec.e v) (dec.d v.1) (dec.s v)
-          (dec.hd_le v.1) (dec.hs_eq v) (dec.hU_f v) (dec.hU_e v) 1 (Or.inl rfl)
+        groverComplex_pair_eig G.groverRealMatrix (dec.f v.val) (dec.e v) (dec.d v.val) (dec.s v)
+          (dec.hd_le v.val) (dec.hs_eq v) (dec.hU_f v) (dec.hU_e v) 1 (Or.inl rfl)
     · dsimp only [vℂ, μℂ, groverWalkEigVal, Uℂlin, Sum.elim_inl, Sum.elim_inr, groverWalkPairVec]
       simpa only [Complex.ofReal_neg, Complex.ofReal_one, neg_one_mul, G.groverMatrix_def] using
-        groverComplex_pair_eig G.groverRealMatrix (dec.f v.1) (dec.e v) (dec.d v.1) (dec.s v)
-          (dec.hd_le v.1) (dec.hs_eq v) (dec.hU_f v) (dec.hU_e v) (-1) (Or.inr rfl)
+        groverComplex_pair_eig G.groverRealMatrix (dec.f v.val) (dec.e v) (dec.d v.val) (dec.s v)
+          (dec.hd_le v.val) (dec.hs_eq v) (dec.hU_f v) (dec.hU_e v) (-1) (Or.inr rfl)
     · dsimp only [vℂ, μℂ, Uℂlin, Sum.elim_inr]
       rw [G.groverMatrix_def, toEuclideanLin_map_ofReal_ofRealVec, dec.hU_bw₀ k,
         ofRealVec_smul, Complex.ofReal_neg]
@@ -1266,7 +1280,7 @@ theorem mem_roots_symNormAdjMatrix_eq_cyclotomicCos_of_pow_eq_one
       (exp_I_mul_arccos_mem_groverOrbitMultiset t)
   have hμpow : Complex.exp (Complex.I * Real.arccos t) ^ τ = 1 :=
     (G.groverMatrix_pow_eq_one_iff_forall_roots τ).mp hpow _ hμ
-  rw [← Complex.exp_nat_mul] at hμpow
+  rw [← Complex.exp_natCast_mul] at hμpow
   obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.mp hμpow
   have hk_real : (τ : ℝ) * Real.arccos t = 2 * Real.pi * k := by
     have him2 := congrArg Complex.im hk

@@ -69,6 +69,11 @@ problems `A * X ≈ B` over `ℝ` (`Matrix m n ℝ`, `Matrix m d ℝ`, `Matrix n
   `Matrix.lsBackwardErrorSq_eq_lsBinaryBackwardError_sq_of_pos`,
   `Matrix.lsBackwardErrorInftySq_eq_lsBinaryBackwardError_sq`,
   `Matrix.lsBackwardErrorInftySq_eq_lsBinaryBackwardError_sq_of_injective`.
+
+## References
+
+* Eric Hallman, *A Variational Equation and Lower Bound for the Linear Least-Squares Backward
+  Error*, arXiv:2605.09211 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

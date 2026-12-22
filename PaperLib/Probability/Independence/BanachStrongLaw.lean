@@ -157,7 +157,7 @@ private lemma map_projClosedSeparableSpan_eq_neg {ι Ω E : Type*} [MeasurableSp
     μ.map (projClosedSeparableSpan hX i) = μ.map (-projClosedSeparableSpan hX i) := by
   let Y := closedSeparableSpan hX
   have hemb : MeasurableEmbedding (Subtype.val : Y → E) :=
-    MeasurableEmbedding.subtype_coe (isClosed_closedSeparableSpan hX).measurableSet
+    MeasurableEmbedding.subtypeVal (isClosed_closedSeparableSpan hX).measurableSet
   have hm : Measurable (projClosedSeparableSpan hX i) := measurable_projClosedSeparableSpan hX i
   have hm_neg : Measurable (-projClosedSeparableSpan hX i) := by
     have : BorelSpace Y := borelSpace_submodule Y
@@ -621,7 +621,7 @@ private lemma symm_moments_secondCountable {m : ℕ} {Ω Y : Type*}
     have hslice_int : Integrable (fun ω' ↦ maxPartialNorm W (ω, ω')) μ :=
       (memLp_one_iff_integrable.mp hM_slice_Lp).congr
         (Eventually.of_forall fun ω' ↦ by simp only [maxPartialNorm_def])
-    exact (h_partial_le ω (Finset.univ.filter fun i : Fin m ↦ i.1 < k)).trans
+    exact (h_partial_le ω (Finset.univ.filter fun i : Fin m ↦ i.val < k)).trans
       (integral_mono (integrable_sum_finset _ fun i _ ↦ hWi_int i).norm hslice_int
         fun ω' ↦ norm_sum_lt_le_maxPartialNorm W (ω, ω') hk)
   have hSZ_intq : Integrable (fun ω ↦ ‖∑ i : Fin m, Z i ω‖ ^ q) μ :=
@@ -720,8 +720,8 @@ section TypePStrongLaw
 
 private lemma sum_fin_lt_eq_sum_range {α : Type*} [AddCommMonoid α] {L k : ℕ} (hk : k ≤ L)
     (f : ℕ → α) :
-    (∑ i : Fin L with i.1 < k, f i.1) = ∑ j ∈ Finset.range k, f j := by
-  refine Finset.sum_bij (fun (i : Fin L) _ ↦ i.1)
+    (∑ i : Fin L with i.val < k, f i.val) = ∑ j ∈ Finset.range k, f j := by
+  refine Finset.sum_bij (fun (i : Fin L) _ ↦ i.val)
     (fun i hi ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
     (fun _ _ _ _ h ↦ Fin.ext h)
     (fun j hj ↦ ⟨⟨j, (Finset.mem_range.mp hj).trans_le hk⟩,
@@ -767,11 +767,11 @@ theorem ae_exists_tendsto_sum_range_of_hasType {Ω E : Type*}
         ext ω; simp only [mem_iUnion, E_L, F, Set.mem_ofPred_eq]
         exact ⟨fun ⟨_, k, _, hk⟩ ↦ ⟨k, hk⟩, fun ⟨k, hk⟩ ↦ ⟨k, k, le_rfl, hk⟩⟩
       have hEL_bound : ∀ L : ℕ, ε ^ q * μ.real (E_L L) ≤ K * δ := fun L ↦ by
-        let B : Fin L → Ω → E := fun i ω ↦ X (N + i.1) ω
+        let B : Fin L → Ω → E := fun i ω ↦ X (N + i.val) ω
         have hB_ind : iIndepFun B μ :=
           hind.precomp fun _ _ h ↦ Fin.ext (Nat.add_left_cancel h)
-        have hB_Lp : ∀ i, MemLp (B i) p μ := fun i ↦ hLp (N + i.1)
-        have hB_mean : ∀ i, ∫ ω, B i ω ∂μ = 0 := fun i ↦ hmean (N + i.1)
+        have hB_Lp : ∀ i, MemLp (B i) p μ := fun i ↦ hLp (N + i.val)
+        have hB_mean : ∀ i, ∫ ω, B i ω ∂μ = 0 := fun i ↦ hmean (N + i.val)
         have hMB_intq : Integrable (fun ω ↦ (maxPartialNorm B ω) ^ q) μ :=
           ((memLp_maxPartialNorm_of_memLp hB_Lp).integrable_norm_rpow hp_ne_zero hp_ne_top).congr
             (Eventually.of_forall fun ω ↦ by
@@ -788,8 +788,8 @@ theorem ae_exists_tendsto_sum_range_of_hasType {Ω E : Type*}
           (Eventually.of_forall fun ω ↦ Real.rpow_nonneg (maxPartialNorm_nonneg B ω) q)
           hMB_intq (ε ^ q)
         rw [← hset_eq] at hmarkov
-        have hsum_tail : ∑ i : Fin L, a (N + i.1) ≤ δ := by
-          have hfin_eq : ∑ i : Fin L, a (N + i.1) =
+        have hsum_tail : ∑ i : Fin L, a (N + i.val) ≤ δ := by
+          have hfin_eq : ∑ i : Fin L, a (N + i.val) =
               ∑ k ∈ Finset.range (N + L), a k - ∑ k ∈ Finset.range N, a k := by
             rw [Finset.sum_range_add, add_sub_cancel_left]
             exact Fin.sum_univ_eq_sum_range (fun j ↦ a (N + j)) L
@@ -1130,18 +1130,18 @@ private lemma strictMono_beckBlockStart : StrictMono beckBlockStart :=
 
 private lemma beckBlock_unique {m₁ m₂ : ℕ} {j₁ : Fin (beckBlockLen m₁)}
     {j₂ : Fin (beckBlockLen m₂)}
-    (h : beckBlockStart m₁ + j₁.1 = beckBlockStart m₂ + j₂.1) : m₁ = m₂ := by
+    (h : beckBlockStart m₁ + j₁.val = beckBlockStart m₂ + j₂.val) : m₁ = m₂ := by
   rcases lt_trichotomy m₁ m₂ with hlt | rfl | hgt
   · have hle : beckBlockStart (m₁ + 1) ≤ beckBlockStart m₂ :=
       strictMono_beckBlockStart.monotone (by omega)
-    have hj : beckBlockStart m₁ + j₁.1 < beckBlockStart (m₁ + 1) := by
-      rw [beckBlockStart_succ]; exact Nat.add_lt_add_left j₁.2 _
+    have hj : beckBlockStart m₁ + j₁.val < beckBlockStart (m₁ + 1) := by
+      rw [beckBlockStart_succ]; exact Nat.add_lt_add_left j₁.isLt _
     omega
   · rfl
   · have hle : beckBlockStart (m₂ + 1) ≤ beckBlockStart m₁ :=
       strictMono_beckBlockStart.monotone (by omega)
-    have hj : beckBlockStart m₂ + j₂.1 < beckBlockStart (m₂ + 1) := by
-      rw [beckBlockStart_succ]; exact Nat.add_lt_add_left j₂.2 _
+    have hj : beckBlockStart m₂ + j₂.val < beckBlockStart (m₂ + 1) := by
+      rw [beckBlockStart_succ]; exact Nat.add_lt_add_left j₂.isLt _
     omega
 
 /-- **Beck's Converse Theorem**: if a real Banach space $E$ is not $B$-convex, then on the infinite
@@ -1171,21 +1171,21 @@ theorem exists_indep_bounded_mean_zero_not_tendsto_zero_of_not_isBConvex {E : Ty
       (beckBlockLen m : ℝ) * (3 / 4) < ‖∑ j : Fin (beckBlockLen m), θ j • v m j‖ := by
     intro m θ; have h := (hex_block m).choose_spec.2 θ; linarith
   let u : ℕ → E := fun k ↦
-    if h : ∃ m : ℕ, ∃ j : Fin (beckBlockLen m), beckBlockStart m + j.1 = k then
+    if h : ∃ m : ℕ, ∃ j : Fin (beckBlockLen m), beckBlockStart m + j.val = k then
       v h.choose h.choose_spec.choose
     else 0
   have hu_norm : ∀ k, ‖u k‖ ≤ 1 := fun k ↦ by
     dsimp only [u]; split_ifs with h
     · exact hv_norm _ _
     · simp
-  have hu_block : ∀ (m : ℕ) (j : Fin (beckBlockLen m)), u (beckBlockStart m + j.1) = v m j := by
+  have hu_block : ∀ (m : ℕ) (j : Fin (beckBlockLen m)), u (beckBlockStart m + j.val) = v m j := by
     intro m j
     dsimp only [u]
     split_ifs with h
     · have hspec := h.choose_spec.choose_spec
       have hm_eq : h.choose = m := beckBlock_unique hspec
       have heq : ∀ (m' : ℕ) (j' : Fin (beckBlockLen m')),
-          m' = m → beckBlockStart m' + j'.1 = beckBlockStart m + j.1 → v m' j' = v m j := by
+          m' = m → beckBlockStart m' + j'.val = beckBlockStart m + j.val → v m' j' = v m j := by
         rintro m' j' rfl hjj; exact congrArg (v m') (Fin.ext (Nat.add_left_cancel hjj))
       exact heq h.choose h.choose_spec.choose hm_eq hspec
     · exact absurd ⟨m, j, rfl⟩ h
@@ -1204,12 +1204,12 @@ theorem exists_indep_bounded_mean_zero_not_tendsto_zero_of_not_isBConvex {E : Ty
     let L := beckBlockLen N
     let M := beckBlockStart (N + 1)
     have hM_eq : M = s + L := beckBlockStart_succ N
-    let θ : Fin L → ℤˣ := fun j ↦ if ω (s + j.1) = 1 then 1 else -1
+    let θ : Fin L → ℤˣ := fun j ↦ if ω (s + j.val) = 1 then 1 else -1
     have hblock_eq : ∑ j ∈ Finset.range L, X (s + j) ω = ∑ j : Fin L, θ j • v N j := by
       rw [← Fin.sum_univ_eq_sum_range]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       dsimp only [X, θ]; rw [hu_block N j]
-      rcases hsign (s + j.1) with h1 | hneg1
+      rcases hsign (s + j.val) with h1 | hneg1
       · simp [h1, clampUnit_one]
       · have hne1 : (-1 : ℝ) ≠ 1 := by norm_num
         simp [hneg1, hne1, clampUnit_neg_one, Units.smul_def]
@@ -1313,14 +1313,14 @@ theorem exists_indep_bounded_mean_zero_not_tendsto_zero_lp_one :
       rw [tsum_eq_sum (s := Finset.range n)]
       · have hcoord : ∀ j ∈ Finset.range n, ‖(∑ k ∈ Finset.range n, X k ω) j‖ = 1 := by
           intro j hj
-          rw [lp.coeFn_sum, Finset.sum_apply, Finset.sum_eq_single j]
-          · simp only [X, e, lp.coeFn_smul, Pi.smul_apply, lp.single_apply_self, smul_eq_mul,
+          rw [FunLike.coe_sum, Finset.sum_apply, Finset.sum_eq_single j]
+          · simp only [X, e, FunLike.coe_smul, Pi.smul_apply, lp.single_apply_self, smul_eq_mul,
               mul_one, Real.norm_eq_abs]
             rcases hsign j with h1 | hneg1
             · simp [h1, clampUnit_one]
             · simp [hneg1, clampUnit_neg_one]
           · intro k _ hkj
-            simp only [X, e, lp.coeFn_smul, Pi.smul_apply, lp.single_apply,
+            simp only [X, e, FunLike.coe_smul, Pi.smul_apply, lp.single_apply,
               Pi.single_eq_of_ne hkj.symm, smul_zero]
           · intro hj_not; exact absurd hj hj_not
         calc ∑ j ∈ Finset.range n, ‖(∑ k ∈ Finset.range n, X k ω) j‖
@@ -1328,11 +1328,11 @@ theorem exists_indep_bounded_mean_zero_not_tendsto_zero_lp_one :
           _ = (n : ℝ) := by simp
       · intro j hj
         rw [Finset.mem_range, not_lt] at hj
-        rw [lp.coeFn_sum, Finset.sum_apply, Finset.sum_eq_zero]
+        rw [FunLike.coe_sum, Finset.sum_apply, Finset.sum_eq_zero]
         · exact norm_zero
         · intro k hk
           have hne : j ≠ k := Nat.ne_of_gt (lt_of_lt_of_le (Finset.mem_range.mp hk) hj)
-          simp only [X, e, lp.coeFn_smul, Pi.smul_apply, lp.single_apply,
+          simp only [X, e, FunLike.coe_smul, Pi.smul_apply, lp.single_apply,
             Pi.single_eq_of_ne hne, smul_zero]
     have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn
     rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hn_pos.le), hsum_norm,

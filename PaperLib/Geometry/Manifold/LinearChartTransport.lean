@@ -52,6 +52,8 @@ All results hold unconditionally under standard Lean axioms.
 
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., *Grad. Texts in Math.* **218**,
   Springer, 2012, doi:10.1007/978-1-4419-9982-5.
+* Lorenzo Mattioli, Adam Sawicki, *On the universality and membership problems for quantum
+  gates*, arXiv:2110.04210 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,9 +74,7 @@ variable {𝕜 E₁ E₂ : Type*} [NontriviallyNormedField 𝕜]
 @[expose, instance_reducible]
 noncomputable def chartedSpaceComp (L : E₁ ≃L[𝕜] E₂) (M : Type*) [TopologicalSpace M]
     [ChartedSpace E₁ M] : ChartedSpace E₂ M :=
-  let _ : ChartedSpace E₂ E₁ :=
-    L.toHomeomorph.toOpenPartialHomeomorph.singletonChartedSpace (by simp)
-  ChartedSpace.comp E₂ E₁ M
+  L.toHomeomorph.chartedSpaceComp M
 
 /-- The preferred chart at `x : M` for `chartedSpaceComp L M` applies `chartAt E₁ x` first and
 then `L`. -/
@@ -82,11 +82,8 @@ then `L`. -/
 theorem chartedSpaceComp_chartAt (L : E₁ ≃L[𝕜] E₂) {M : Type*} [TopologicalSpace M]
     [ChartedSpace E₁ M] (x : M) :
     @chartAt _ _ _ _ (chartedSpaceComp L M) x =
-      (chartAt E₁ x).trans L.toHomeomorph.toOpenPartialHomeomorph := by
-  let _ : ChartedSpace E₂ E₁ :=
-    L.toHomeomorph.toOpenPartialHomeomorph.singletonChartedSpace (by simp)
-  rw [chartAt_comp E₂ E₁ x]
-  rfl
+      (chartAt E₁ x).trans L.toHomeomorph.toOpenPartialHomeomorph :=
+  L.toHomeomorph.chartAt_chartedSpaceComp x
 
 /-- Transporting a `C^n`-manifold structure along a continuous linear equivalence `L : E₁ ≃L[𝕜] E₂`
 yields a `C^n`-manifold modeled on `E₂`. -/

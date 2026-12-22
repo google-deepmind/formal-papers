@@ -30,6 +30,11 @@ functions on `AddCircle T` (`norm_sub_circleJacksonMean_le`, `bestTrigError_le_s
 * `AddCircle.supModulus_mul_le`, `AddCircle.norm_sub_circleJacksonMean_le`,
   `AddCircle.norm_sub_circleJacksonMean_le_div`, `AddCircle.bestTrigError_le_supModulus`,
   `AddCircle.bestTrigError_le_of_lipschitzWith`: Jackson's direct theorem and Lipschitz rate.
+
+## References
+
+* Alexander Kushpel, *Optimal linear approximation and isometric extensions*, arXiv:2402.05475
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -170,17 +175,17 @@ theorem circleConv_mem_trigPolySubspace {N : ℕ} {K : C(AddCircle T, ℂ)}
   | zero =>
     convert (trigPolySubspace T N).zero_mem; ext x
     change circleConv (0 : C(AddCircle T, ℂ)) f x = 0
-    rw [ContinuousMap.coe_zero, circleConv_zero_left]; rfl
+    rw [FunLike.coe_zero, circleConv_zero_left]; rfl
   | add g₁ g₂ _ _ ih₁ ih₂ =>
     convert Submodule.add_mem _ ih₁ ih₂; ext x
     change circleConv (⇑(g₁ + g₂)) f x = circleConv g₁ f x + circleConv g₂ f x
-    simp only [circleConv_apply, ContinuousMap.coe_add, Pi.add_apply, add_smul]
+    simp only [circleConv_apply, FunLike.coe_add, Pi.add_apply, add_smul]
     exact integral_add (integrable_circleConv_slice_of_continuous_left g₁.continuous hf_int x)
       (integrable_circleConv_slice_of_continuous_left g₂.continuous hf_int x)
   | smul c g _ ih =>
     convert Submodule.smul_mem _ c ih; ext x
     change circleConv (⇑(c • g)) f x = c * circleConv g f x
-    simp only [circleConv_apply, ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul, mul_assoc,
+    simp only [circleConv_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_assoc,
       integral_const_mul]
 
 /-- **Degree bound of the Jackson operator**: `circleJacksonMean m f` has degree `≤ 2 * m - 2`. -/
@@ -382,7 +387,7 @@ theorem norm_sub_circleJacksonMean_le {m : ℕ} (hm : 1 ≤ m) {δ : ℝ} (hδ :
   rw [Pi.sub_apply, hconst, circleConv_apply] at hsub
   rw [show (f - circleJacksonMean m f) x =
     ∫ u : AddCircle T, circleJacksonKernel m u • (f x - f (x - u)) ∂haarAddCircle by
-      simpa only [ContinuousMap.sub_apply, coe_circleJacksonMean, Pi.sub_apply] using hsub.symm]
+      simpa only [sub_apply, coe_circleJacksonMean, Pi.sub_apply] using hsub.symm]
   have hJ_int : Integrable (fun u : AddCircle T ↦ (circleJacksonKernel m u).re)
       haarAddCircle := Continuous.integrable_of_hasCompactSupport (by fun_prop) (.of_compactSpace _)
   have h1_int : Integrable (fun u : AddCircle T ↦ dist u 0 * (circleJacksonKernel m u).re)

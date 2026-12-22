@@ -40,6 +40,12 @@ coordinate extractors and decoders.
   `Computability.computableInPolyTime_tupleCoord`,
   `Computability.numVerts_add_tuples_le_encode_length`,
   `Computability.computableInPolyTime_decodeFinRelInstance`.
+
+## References
+
+* Tamio-Vesa Nakajima, Zephyr Verwimp, Marcin Wrochna, Stanislav Živný, *Complexity of
+  approximate conflict-free, linearly-ordered, and nonmonochromatic hypergraph colourings*,
+  arXiv:2501.12062 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -334,12 +340,13 @@ lemma FinRelInstance.mem_toRelStruct_iff {r : ℕ} (I : FinRelInstance r)
 the flattened list of tuple coordinates in unary (`encodeUnaryNat`). -/
 def encodeFinRelInstance (r : ℕ) (I : FinRelInstance r) : List Bool :=
   encodeUnaryNat I.numVerts ++
-    I.tuples.flatMap (fun t ↦ (List.finRange r).flatMap (fun i ↦ encodeUnaryNat (t i).1))
+    I.tuples.flatMap (fun t ↦ (List.finRange r).flatMap (fun i ↦ encodeUnaryNat (t i).val))
 
 lemma encodeFinRelInstance_def (r : ℕ) (I : FinRelInstance r) :
     encodeFinRelInstance r I =
       encodeUnaryNat I.numVerts ++
-        I.tuples.flatMap (fun t ↦ (List.finRange r).flatMap (fun i ↦ encodeUnaryNat (t i).1)) := by
+        I.tuples.flatMap (fun t ↦ (List.finRange r).flatMap (fun i ↦ encodeUnaryNat
+            (t i).val)) := by
   rfl
 
 private lemma falseBefore_cons_length (b : Bool) (L : List Bool) :
@@ -387,7 +394,7 @@ theorem falseBefore_flatMap_encodeUnaryNat (ts : List ℕ) :
 private lemma encodeFinRelInstance_eq_flatMap (r : ℕ) (I : FinRelInstance r) :
     encodeFinRelInstance r I =
       encodeUnaryNat I.numVerts ++
-        (I.tuples.flatMap (fun t ↦ (List.finRange r).map (fun i ↦ (t i).1))).flatMap
+        (I.tuples.flatMap (fun t ↦ (List.finRange r).map (fun i ↦ (t i).val))).flatMap
           encodeUnaryNat := by
   rw [encodeFinRelInstance_def]
   congr 1
@@ -407,7 +414,7 @@ private lemma falseBefore_encodeFinRelInstance (r : ℕ) (I : FinRelInstance r) 
   rw [encodeFinRelInstance_eq_flatMap, falseBefore_append_self, falseBefore_encodeUnaryNat,
     falseBefore_flatMap_encodeUnaryNat]
   have hlen :
-      (I.tuples.flatMap (fun t ↦ (List.finRange r).map (fun i ↦ (t i).1))).length =
+      (I.tuples.flatMap (fun t ↦ (List.finRange r).map (fun i ↦ (t i).val))).length =
         r * I.tuples.length := by
     induction I.tuples with
     | nil => simp
@@ -454,7 +461,7 @@ theorem computableInPolyTime_numTuples {r : ℕ} (hr : 1 ≤ r) :
       Nat.mul_div_cancel_left _ (by omega)]
 
 private lemma flatMap_tupleCoord_getD {r : ℕ} (tuples : List (Fin r → ℕ)) (m : ℕ) (i : Fin r) :
-    (tuples.flatMap (fun t ↦ (List.finRange r).map (fun j ↦ t j))).getD (m * r + i.1) 0 =
+    (tuples.flatMap (fun t ↦ (List.finRange r).map (fun j ↦ t j))).getD (m * r + i.val) 0 =
       (tuples[m]?.map (fun t ↦ t i)).getD 0 := by
   induction tuples generalizing m with
   | nil => simp
@@ -465,14 +472,14 @@ private lemma flatMap_tupleCoord_getD {r : ℕ} (tuples : List (Fin r → ℕ)) 
     | zero =>
       simp only [Nat.zero_mul, Nat.zero_add, List.getElem?_cons_zero, Option.map_some,
         Option.getD_some]
-      rw [List.getD_append _ _ _ _ (by rw [hchunk_len]; exact i.2)]
+      rw [List.getD_append _ _ _ _ (by rw [hchunk_len]; exact i.isLt)]
       simp [List.getD_eq_getElem?_getD]
     | succ m' =>
-      have hge : r ≤ (m' + 1) * r + i.1 := by
+      have hge : r ≤ (m' + 1) * r + i.val := by
         rw [Nat.succ_mul]
         omega
       rw [List.getD_append_right _ _ _ _ (by rw [hchunk_len]; exact hge), hchunk_len]
-      have hidx : (m' + 1) * r + i.1 - r = m' * r + i.1 := by
+      have hidx : (m' + 1) * r + i.val - r = m' * r + i.val := by
         rw [Nat.succ_mul]
         omega
       rw [hidx, ih m']
@@ -482,7 +489,7 @@ private lemma flatMap_tupleCoord_getD {r : ℕ} (tuples : List (Fin r → ℕ)) 
 `m ≥ I.tuples.length`) is computable in polynomial time. -/
 theorem computableInPolyTime_tupleCoord {r : ℕ} (i : Fin r) :
     ComputableInPolyTime (encodeProdList (encodeFinRelInstance r) unaryUnit) unaryUnit
-      (fun p ↦ (p.1.tuples[p.2]?.map (fun t ↦ (t i).1)).getD 0) := by
+      (fun p ↦ (p.1.tuples[p.2]?.map (fun t ↦ (t i).val)).getD 0) := by
   have hp1 := computableInPolyTime_fst (encodeFinRelInstance r) unaryUnit
   have hp2 := computableInPolyTime_snd (encodeFinRelInstance r) unaryUnit
   have henc1 : ComputableInPolyTime (encodeProdList (encodeFinRelInstance r) unaryUnit)
@@ -495,18 +502,19 @@ theorem computableInPolyTime_tupleCoord {r : ℕ} (i : Fin r) :
       (fun p ↦ 1 + p.2 * r) :=
     ((computableInPolyTime_const _ unaryUnit 1).prodMk hmul).comp computableInPolyTime_add_unary
   have hidx : ComputableInPolyTime (encodeProdList (encodeFinRelInstance r) unaryUnit) unaryUnit
-      (fun p ↦ 1 + p.2 * r + i.1) :=
-    (hidx1.prodMk (computableInPolyTime_const _ unaryUnit i.1)).comp computableInPolyTime_add_unary
+      (fun p ↦ 1 + p.2 * r + i.val) :=
+    (hidx1.prodMk (computableInPolyTime_const _ unaryUnit i.val)).comp
+        computableInPolyTime_add_unary
   have htok := (henc1.prodMk hidx).comp computableInPolyTime_nthUnaryToken
   exact htok.of_eq fun p ↦ by
     dsimp only [Function.comp_apply]
     rw [encodeFinRelInstance_eq_flatMap,
-      show 1 + p.2 * r + i.1 = Nat.succ (p.2 * r + i.1) by omega,
+      show 1 + p.2 * r + i.val = Nat.succ (p.2 * r + i.val) by omega,
       nthUnaryToken_encodeUnaryNat_append]
     dsimp only
     rw [nthUnaryToken_flatMap_encodeUnaryNat]
-    have hmap : p.1.tuples.flatMap (fun t ↦ (List.finRange r).map (fun j ↦ (t j).1)) =
-        (p.1.tuples.map (fun t j ↦ (t j).1)).flatMap
+    have hmap : p.1.tuples.flatMap (fun t ↦ (List.finRange r).map (fun j ↦ (t j).val)) =
+        (p.1.tuples.map (fun t j ↦ (t j).val)).flatMap
           (fun t ↦ (List.finRange r).map (fun j ↦ t j)) := by
       rw [List.flatMap_map]
     rw [hmap, flatMap_tupleCoord_getD]
@@ -519,13 +527,13 @@ theorem numVerts_add_tuples_le_encode_length {r : ℕ} (hr : 1 ≤ r) (I : FinRe
     rw [encodeUnaryNat_def]; simp
   have h2 : I.tuples.length ≤
       (I.tuples.flatMap (fun t ↦ (List.finRange r).flatMap
-        (fun i ↦ encodeUnaryNat (t i).1))).length := by
+        (fun i ↦ encodeUnaryNat (t i).val))).length := by
     induction I.tuples with
     | nil => simp
     | cons t ts ih =>
       rw [List.length_cons, List.flatMap_cons, List.length_append]
       have hnonempty :
-          1 ≤ ((List.finRange r).flatMap (fun i ↦ encodeUnaryNat (t i).1)).length := by
+          1 ≤ ((List.finRange r).flatMap (fun i ↦ encodeUnaryNat (t i).val)).length := by
         have hmem : (⟨0, hr⟩ : Fin r) ∈ List.finRange r := List.mem_finRange _
         obtain ⟨l₁, l₂, hsplit⟩ := List.append_of_mem hmem
         rw [hsplit, List.flatMap_append, List.flatMap_cons, encodeUnaryNat_def]
@@ -543,7 +551,7 @@ def decodeFinRelInstance (r : ℕ) (bs : List Bool) : FinRelInstance r :=
   if hV : 0 < V then
     { numVerts := V
       tuples := (List.range E).map fun m i ↦
-        ⟨min (nthUnaryToken bs (1 + m * r + i.1)) (V - 1), by omega⟩ }
+        ⟨min (nthUnaryToken bs (1 + m * r + i.val)) (V - 1), by omega⟩ }
   else
     { numVerts := 0, tuples := [] }
 
@@ -568,7 +576,7 @@ theorem decodeFinRelInstance_encodeFinRelInstance {r : ℕ} (hr : 1 ≤ r) (I : 
     refine FinRelInstance.ext hV ?_
     suffices hheq : ∀ (V₀ : ℕ) (hV₀ : V₀ = nv) (hpos₀ : 0 < V₀),
         (List.map (fun m (i : Fin r) ↦
-          (⟨min (nthUnaryToken bs (1 + m * r + i.1)) (V₀ - 1), by omega⟩ : Fin V₀))
+          (⟨min (nthUnaryToken bs (1 + m * r + i.val)) (V₀ - 1), by omega⟩ : Fin V₀))
           (List.range ts.length)) ≍ ts from hheq _ hV hpos'
     rintro V₀ rfl _
     rw [heq_eq_eq]
@@ -578,17 +586,17 @@ theorem decodeFinRelInstance_encodeFinRelInstance {r : ℕ} (hr : 1 ≤ r) (I : 
     simp only
     dsimp only [bs]
     rw [encodeFinRelInstance_eq_flatMap,
-      show 1 + m * r + i.1 = Nat.succ (m * r + i.1) by omega,
+      show 1 + m * r + i.val = Nat.succ (m * r + i.val) by omega,
       nthUnaryToken_encodeUnaryNat_append]
     dsimp only
     rw [nthUnaryToken_flatMap_encodeUnaryNat]
-    have hmap : ts.flatMap (fun t ↦ (List.finRange r).map (fun j ↦ (t j).1)) =
-        (ts.map (fun t j ↦ (t j).1)).flatMap
+    have hmap : ts.flatMap (fun t ↦ (List.finRange r).map (fun j ↦ (t j).val)) =
+        (ts.map (fun t j ↦ (t j).val)).flatMap
           (fun t ↦ (List.finRange r).map (fun j ↦ t j)) := by
       rw [List.flatMap_map]
     rw [hmap, flatMap_tupleCoord_getD, List.getElem?_map, List.getElem?_eq_getElem hm2]
     simp only [Option.map_some, Option.getD_some]
-    exact Nat.min_eq_left (by have := (ts[m] i).2; omega)
+    exact Nat.min_eq_left (by have := (ts[m] i).isLt; omega)
   · have h0 : nv = 0 := by omega
     have hpos' : ¬ 0 < nthUnaryToken bs 0 := by rw [hV]; omega
     simp only [hpos', ↓reduceDIte]
@@ -633,13 +641,13 @@ theorem computableInPolyTime_decodeFinRelInstance (r : ℕ) :
   have hp2 := computableInPolyTime_snd eid unaryUnit
   have hrow := computableInPolyTime_encodeCoordList
     (ea := encodeProdList eid unaryUnit) (r := r)
-    (fun i p ↦ min (nthUnaryToken p.1 (1 + p.2 * r + i.1)) (nthUnaryToken p.1 0 - 1))
+    (fun i p ↦ min (nthUnaryToken p.1 (1 + p.2 * r + i.val)) (nthUnaryToken p.1 0 - 1))
     fun i ↦ by
       have hmul := (hp2.prodMk (computableInPolyTime_const _ unaryUnit r)).comp
         computableInPolyTime_mul_unary
       have hidx1 := ((computableInPolyTime_const _ unaryUnit 1).prodMk hmul).comp
         computableInPolyTime_add_unary
-      have hidx := (hidx1.prodMk (computableInPolyTime_const _ unaryUnit i.1)).comp
+      have hidx := (hidx1.prodMk (computableInPolyTime_const _ unaryUnit i.val)).comp
         computableInPolyTime_add_unary
       have htok := (hp1.prodMk hidx).comp computableInPolyTime_nthUnaryToken
       have hv1 := ((hp1.comp hV).prodMk (computableInPolyTime_const _ unaryUnit 1)).comp
@@ -647,7 +655,7 @@ theorem computableInPolyTime_decodeFinRelInstance (r : ℕ) :
       exact (ComputableInPolyTime.ite ((htok.prodMk hv1).comp computableInPolyTime_le_unary)
         htok hv1).of_eq fun p ↦ by
         dsimp only [Function.comp_apply]
-        by_cases h : nthUnaryToken p.1 (1 + p.2 * r + i.1) ≤ nthUnaryToken p.1 0 - 1 <;>
+        by_cases h : nthUnaryToken p.1 (1 + p.2 * r + i.val) ≤ nthUnaryToken p.1 0 - 1 <;>
           simp [h, Nat.min_def]
   have hpos_enc := ((hV.comp computableInPolyTime_encodeUnaryNat).prodMk
     (ComputableInPolyTime.build_flatMap_bool hE hrow)).comp computableInPolyTime_list_append

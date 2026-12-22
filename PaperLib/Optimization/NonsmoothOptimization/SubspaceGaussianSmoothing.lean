@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Probability.Independence.Integration
+import TauCeti.Probability.Distributions.Chi.Gaussian
 
 /-!
 # Subspace and Full-Space Nesterov–Spokoiny Gaussian Smoothing
@@ -58,6 +59,12 @@ approximation error bounds, and unbiasedness of the one-point residual-feedback 
 * `Optimization.subspaceGaussianSmooth_half_norm_sq`, `Optimization.subspaceGaussianSmoothGrad_id`,
   `Optimization.exists_euclidean_fin2_gaussianSmoothing_witness`: closed-form quadratic evaluation
   and concrete `EuclideanSpace ℝ (Fin 2)` non-vacuity witness.
+
+## References
+
+* Yi Shen, Yan Zhang, Scott Nivison, Zachary I. Bell, Michael M. Zavlanos, *Asynchronous
+  Zeroth-Order Distributed Optimization with Residual Feedback*, arXiv:2109.13866 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -377,7 +384,7 @@ theorem abs_subspaceGaussianSmooth_sub_le {L₁ : ℝ} {f : E → ℝ} {gradf : 
     _ = (μ ^ 2 / 2 * L₁) * ∫ u : F, ‖u‖ ^ 2 ∂(ProbabilityTheory.stdGaussian F) :=
         integral_const_mul _ _
     _ = μ ^ 2 / 2 * L₁ * (Module.finrank ℝ F : ℝ) := by
-        rw [ProbabilityTheory.integral_norm_sq_stdGaussian_of_inner F]
+        rw [TauCeti.Probability.integral_norm_sq_stdGaussian F]
 
 section HilbertDifferentiability
 
@@ -924,7 +931,7 @@ theorem subspaceGaussianSmooth_half_norm_sq (ι : F →ₗᵢ[ℝ] E) (μ : ℝ)
   change ∫ u : F, (‖x‖ ^ 2 / 2 + ⟪x, μ • ι u⟫ + (μ ^ 2 / 2) * ‖u‖ ^ 2)
       ∂(ProbabilityTheory.stdGaussian F) = _
   rw [integral_add h1 hsq, integral_add (integrable_const (‖x‖ ^ 2 / 2)) hin,
-    integral_const_mul, ProbabilityTheory.integral_norm_sq_stdGaussian_of_inner F,
+    integral_const_mul, TauCeti.Probability.integral_norm_sq_stdGaussian F,
     integral_const, probReal_univ, one_smul,
     integral_inner_smul_isometry_stdGaussian_eq, add_zero]
 

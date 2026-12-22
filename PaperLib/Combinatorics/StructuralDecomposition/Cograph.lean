@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.Chordal.Perfection
 public import PaperLib.Combinatorics.StructuralDecomposition.Modular
+public import TauCeti.Combinatorics.SimpleGraph.Maps
 
 import Mathlib.Basic.Finite.Sum
 
@@ -23,9 +24,8 @@ carriers across arbitrary and finite vertex types:
      complement-reducible simple graphs from subsingleton vertex types under disjoint sums
      `G ⊕g H`, complete joins `G.join H`, and graph isomorphisms `G ≃g H`, together with
      complementation closure (`SimpleGraph.IsCotree.compl`, `SimpleGraph.isCotree_compl`),
-     complement isomorphisms (`SimpleGraph.Iso.compl`), and clopen / complete-bipartite induced
-     decomposition isomorphisms (`SimpleGraph.induceComplSumIso`,
-     `SimpleGraph.induceComplJoinIso`).
+     and clopen / complete-bipartite induced decomposition isomorphisms
+     (`SimpleGraph.induceComplSumIso`, `SimpleGraph.induceComplJoinIso`).
 2. **Hereditary, self-complementary, modular-quotient, sum, and join closure
    (`prop:sd_cograph_closure`)**:
    - Base instances (`isCograph_bot`, `isCograph_top`, `isCograph_of_subsingleton`,
@@ -54,7 +54,7 @@ carriers across arbitrary and finite vertex types:
 ## Main declarations
 
 * `SimpleGraph.IsCograph`, `SimpleGraph.IsCotree`, `SimpleGraph.isCotree_compl`
-* `SimpleGraph.Iso.compl`, `SimpleGraph.induceComplSumIso`, `SimpleGraph.induceComplJoinIso`
+* `SimpleGraph.induceComplSumIso`, `SimpleGraph.induceComplJoinIso`
 * `SimpleGraph.isCograph_bot`, `SimpleGraph.isCograph_top`,
   `SimpleGraph.isCograph_of_ncard_le_three`, `SimpleGraph.Embedding.isCograph`,
   `SimpleGraph.IsModularPartition.isCograph_modularQuotient`, `SimpleGraph.isCograph_compl`,
@@ -76,7 +76,7 @@ carriers across arbitrary and finite vertex types:
 * `def:sd_cograph`: `SimpleGraph.IsCograph`, `SimpleGraph.isCograph_def`,
   `SimpleGraph.isCograph_iff`, `SimpleGraph.not_isCograph_iff`,
   `SimpleGraph.isCograph_iff_forall_four`, `SimpleGraph.instDecidableIsCograph`,
-  `SimpleGraph.Iso.compl`, `SimpleGraph.IsCotree`, `SimpleGraph.IsCotree.compl`,
+  `SimpleGraph.IsCotree`, `SimpleGraph.IsCotree.compl`,
   `SimpleGraph.isCotree_compl`, `SimpleGraph.Iso.isCotree_iff`,
   `SimpleGraph.isCotree_bot_of_subsingleton`, `SimpleGraph.isCotree_top_of_subsingleton`.
 * `prop:sd_cograph_closure`: `SimpleGraph.isCograph_bot`, `SimpleGraph.isCograph_top`,
@@ -99,6 +99,11 @@ carriers across arbitrary and finite vertex types:
   `SimpleGraph.IsCograph.chromaticNumber_eq_cliqueNum`, `SimpleGraph.IsCograph.isPerfect`,
   `SimpleGraph.isCograph_cycleGraph_four`, `SimpleGraph.not_isCograph_pathGraph_four`,
   `SimpleGraph.not_isCograph_cycleGraph_five`.
+
+## References
+
+* Neeldhara Misra, I. Vinod Reddy, *The Parameterized Complexity of Happy Colorings*,
+  arXiv:1708.03853 (2017) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -194,20 +199,6 @@ theorem isCograph_iff_forall_four :
 instance instDecidableIsCograph [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] :
     Decidable G.IsCograph :=
   decidable_of_iff' _ isCograph_iff_forall_four
-
-/-- Every graph isomorphism `G ≃g H` induces a graph isomorphism `Gᶜ ≃g Hᶜ` between graph
-complements with the same underlying bijection. -/
-def Iso.compl (e : G ≃g H) : Gᶜ ≃g Hᶜ where
-  toEquiv := e.toEquiv
-  map_rel_iff' {x y} := by
-    change Hᶜ.Adj (e x) (e y) ↔ Gᶜ.Adj x y
-    rw [compl_adj, compl_adj, e.injective.ne_iff, e.map_adj_iff]
-
-@[simp] theorem Iso.compl_apply (e : G ≃g H) (x : V) : e.compl x = e x := rfl
-
-@[simp] theorem Iso.compl_symm (e : G ≃g H) : e.compl.symm = e.symm.compl := rfl
-
-@[simp] theorem Iso.compl_symm_apply (e : G ≃g H) (y : W) : e.compl.symm y = e.symm y := rfl
 
 end Definitions
 
@@ -399,13 +390,13 @@ noncomputable def induceComplSumIso {V : Type u} (G : SimpleGraph V) (A : Set V)
 
 @[simp] theorem induceComplSumIso_apply_inl {V : Type u} (G : SimpleGraph V) (A : Set V)
     (hno : ∀ ⦃u v : V⦄, u ∈ A → v ∉ A → ¬ G.Adj u v) (u : A) :
-    induceComplSumIso G A hno (.inl u) = u.1 := by
-  classical change Equiv.Set.sumCompl A (.inl u) = u.1; simp
+    induceComplSumIso G A hno (.inl u) = u.val := by
+  classical change Equiv.Set.sumCompl A (.inl u) = u.val; simp
 
 @[simp] theorem induceComplSumIso_apply_inr {V : Type u} (G : SimpleGraph V) (A : Set V)
     (hno : ∀ ⦃u v : V⦄, u ∈ A → v ∉ A → ¬ G.Adj u v) (u : ↥Aᶜ) :
-    induceComplSumIso G A hno (.inr u) = u.1 := by
-  classical change Equiv.Set.sumCompl A (.inr u) = u.1; simp
+    induceComplSumIso G A hno (.inr u) = u.val := by
+  classical change Equiv.Set.sumCompl A (.inr u) = u.val; simp
 
 @[simp] theorem induceComplSumIso_symm_apply_of_mem {V : Type u} (G : SimpleGraph V) (A : Set V)
     (hno : ∀ ⦃u v : V⦄, u ∈ A → v ∉ A → ¬ G.Adj u v) {u : V} (hu : u ∈ A) :
@@ -434,13 +425,13 @@ noncomputable def induceComplJoinIso {V : Type u} (G : SimpleGraph V) (A : Set V
 
 @[simp] theorem induceComplJoinIso_apply_inl {V : Type u} (G : SimpleGraph V) (A : Set V)
     (hall : ∀ ⦃u v : V⦄, u ∈ A → v ∉ A → G.Adj u v) (u : A) :
-    induceComplJoinIso G A hall (.inl u) = u.1 := by
-  classical change Equiv.Set.sumCompl A (.inl u) = u.1; simp
+    induceComplJoinIso G A hall (.inl u) = u.val := by
+  classical change Equiv.Set.sumCompl A (.inl u) = u.val; simp
 
 @[simp] theorem induceComplJoinIso_apply_inr {V : Type u} (G : SimpleGraph V) (A : Set V)
     (hall : ∀ ⦃u v : V⦄, u ∈ A → v ∉ A → G.Adj u v) (u : ↥Aᶜ) :
-    induceComplJoinIso G A hall (.inr u) = u.1 := by
-  classical change Equiv.Set.sumCompl A (.inr u) = u.1; simp
+    induceComplJoinIso G A hall (.inr u) = u.val := by
+  classical change Equiv.Set.sumCompl A (.inr u) = u.val; simp
 
 @[simp] theorem induceComplJoinIso_symm_apply_of_mem {V : Type u} (G : SimpleGraph V) (A : Set V)
     (hall : ∀ ⦃u v : V⦄, u ∈ A → v ∉ A → G.Adj u v) {u : V} (hu : u ∈ A) :
@@ -451,10 +442,6 @@ noncomputable def induceComplJoinIso {V : Type u} (G : SimpleGraph V) (A : Set V
     (hall : ∀ ⦃u v : V⦄, u ∈ A → v ∉ A → G.Adj u v) {u : V} (hu : u ∉ A) :
     (induceComplJoinIso G A hall).symm u = .inr ⟨u, hu⟩ := by
   classical exact Equiv.Set.sumCompl_symm_apply_of_notMem hu
-
-private lemma compl_induce_eq {V : Type*} (G : SimpleGraph V) (S : Set V) :
-    (G.induce S)ᶜ = Gᶜ.induce S := by
-  ext ⟨u, _⟩ ⟨v, _⟩; simp [Subtype.ext_iff]
 
 private lemma exists_clopen_of_not_preconnected {W : Type*} {G : SimpleGraph W}
     (h : ¬ G.Preconnected) :
@@ -467,11 +454,11 @@ private lemma exists_clopen_of_not_preconnected {W : Type*} {G : SimpleGraph W}
 
 private lemma exists_adj_of_clopen_in_compl_singleton {W : Type*} {G : SimpleGraph W} {v₀ : W}
     (T : Set ({v₀}ᶜ : Set W)) (hTne : T.Nonempty)
-    (hnoT : ∀ ⦃x y : ({v₀}ᶜ : Set W)⦄, x ∈ T → y ∉ T → ¬ G.Adj x.1 y.1)
+    (hnoT : ∀ ⦃x y : ({v₀}ᶜ : Set W)⦄, x ∈ T → y ∉ T → ¬ G.Adj x.val y.val)
     (hconn : G.Preconnected) :
-    ∃ a : ({v₀}ᶜ : Set W), a ∈ T ∧ G.Adj a.1 v₀ := by
+    ∃ a : ({v₀}ᶜ : Set W), a ∈ T ∧ G.Adj a.val v₀ := by
   obtain ⟨a₀, ha₀⟩ := hTne
-  obtain ⟨p⟩ := hconn a₀.1 v₀
+  obtain ⟨p⟩ := hconn a₀.val v₀
   have hv₀_not : v₀ ∉ Subtype.val '' T := by rintro ⟨⟨x, hx⟩, -, hxv⟩; exact hx hxv
   obtain ⟨d, -, ⟨a, haT, ha_eq⟩, hd_snd⟩ :=
     p.exists_boundary_dart (Subtype.val '' T) ⟨a₀, ha₀, rfl⟩ hv₀_not
@@ -495,21 +482,21 @@ private lemma false_of_induce_compl_singleton_not_preconnected {W : Type*} [Nont
   have hex_out : ∃ b₀ : U, b₀ ∉ A := by
     by_contra! hall; exact hUdisc fun x y ↦ (hall x).symm.trans (hall y)
   obtain ⟨b₀, hb₀_out⟩ := hex_out
-  have hno_cross : ∀ ⦃x y : U⦄, x ∈ A → y ∉ A → ¬ G.Adj x.1 y.1 :=
+  have hno_cross : ∀ ⦃x y : U⦄, x ∈ A → y ∉ A → ¬ G.Adj x.val y.val :=
     fun x y hx hy hadj ↦ hy (hx.trans (Adj.reachable hadj))
   obtain ⟨a₀, ha₀_in, ha₀v⟩ :=
     exists_adj_of_clopen_in_compl_singleton A ⟨w, Reachable.rfl⟩ hno_cross hconn
   obtain ⟨b, hb_out, hbv⟩ := exists_adj_of_clopen_in_compl_singleton Aᶜ ⟨b₀, hb₀_out⟩
     (fun x y hx hy hadj ↦ hno_cross (not_not.mp hy) hx hadj.symm) hconn
   obtain ⟨q⟩ := ha₀_in
-  let Nv : Set U := {x : U | ¬ G.Adj v₀ x.1}
+  let Nv : Set U := {x : U | ¬ G.Adj v₀ x.val}
   obtain ⟨d, hd_mem, hd_fst, hd_snd⟩ :=
     q.exists_boundary_dart Nv hzv.2 (fun h ↦ h ha₀v.symm)
   have ha₂A : d.fst ∈ A := q.reachable_of_mem_support q.start_mem_support
     (q.dart_fst_mem_support_of_mem_darts hd_mem)
   have ha₁A : d.snd ∈ A := ha₂A.trans (Adj.reachable d.adj)
-  have hadj_a₁v : G.Adj d.snd.1 v₀ := by by_contra hnot; exact hd_snd (fun h ↦ hnot h.symm)
-  exact (isCograph_iff_forall_four.mp hG) d.fst.1 d.snd.1 v₀ b.1
+  have hadj_a₁v : G.Adj d.snd.val v₀ := by by_contra hnot; exact hd_snd (fun h ↦ hnot h.symm)
+  exact (isCograph_iff_forall_four.mp hG) d.fst.val d.snd.val v₀ b.val
     ⟨d.adj, hadj_a₁v, hbv.symm, fun h ↦ hd_fst h.symm, hno_cross ha₂A hb_out,
      hno_cross ha₁A hb_out⟩
 
@@ -533,7 +520,7 @@ private lemma seinsche_aux :
       by_contra! hboth
       rcases hind with h1 | h2
       · exact false_of_induce_compl_singleton_not_preconnected hG v₀ h1 hboth.1 hboth.2
-      · rw [compl_induce_eq] at h2
+      · rw [← induce_compl] at h2
         have hconnCC : Gᶜᶜ.Preconnected := by rw [compl_compl]; exact hboth.1
         exact false_of_induce_compl_singleton_not_preconnected hG.compl v₀ h2 hboth.2 hconnCC
     · obtain ⟨w₀, hw₀⟩ := exists_ne v₀
@@ -715,7 +702,7 @@ theorem cliqueNum_sum {V W : Type*} [Finite V] [Finite W] (G : SimpleGraph V) (H
     by_cases hL0 : s.toLeft = ∅
     · rw [hL0, Finset.card_empty, zero_add]; exact hR.card_le_cliqueNum.trans (le_max_right _ _)
     · have hR0 : s.toRight = ∅ := by
-        obtain ⟨u, hu⟩ := Finset.nonempty_iff_ne_empty.mpr hL0
+        obtain ⟨u, hu⟩ := Finset.ne_empty_iff_nonempty.mp hL0
         refine Finset.eq_empty_iff_forall_notMem.mpr fun w hw ↦
           not_adj_sum_inl_inr (G := G) (H := H) u w ?_
         exact hs.isClique (Finset.mem_toLeft.mp hu) (Finset.mem_toRight.mp hw) Sum.inl_ne_inr
@@ -828,22 +815,6 @@ theorem chromaticNumber_join {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph 
         _ ≤ ((G.join H).chromaticNumber.toNat : ℕ∞) := Nat.cast_le.mpr hmn
         _ = (G.join H).chromaticNumber := ENat.natCast_toNat htop
 
-private lemma Iso.cliqueNum_congr {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) : G.cliqueNum = H.cliqueNum := by
-  have heq : {n | ∃ s, G.IsNClique n s} = {n | ∃ t, H.IsNClique n t} := by
-    ext n
-    refine ⟨fun ⟨s, hs⟩ ↦
-      ⟨s.map e.toEmbedding.toEmbedding, ⟨?_, by simp [hs.card_eq]⟩⟩,
-      fun ⟨t, ht⟩ ↦
-      ⟨t.map e.symm.toEmbedding.toEmbedding, ⟨?_, by simp [ht.card_eq]⟩⟩⟩
-    · rw [Finset.coe_map]
-      rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hne
-      exact e.map_adj_iff.2 (hs.isClique ha hb (e.injective.ne_iff.mp hne))
-    · rw [Finset.coe_map]
-      rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hne
-      exact e.symm.map_adj_iff.2 (ht.isClique ha hb (e.symm.injective.ne_iff.mp hne))
-  simp only [cliqueNum, heq]
-
 /-- On any finite vertex type `V`, every cograph `G` has chromatic number equal to its clique
 number: `G.chromaticNumber = G.cliqueNum`. -/
 theorem IsCograph.chromaticNumber_eq_cliqueNum {V : Type u} [Finite V] {G : SimpleGraph V}
@@ -881,7 +852,7 @@ theorem IsCograph.chromaticNumber_eq_cliqueNum {V : Type u} [Finite V] {G : Simp
   | @of_iso U₁ U₂ K₁ K₂ e _ ih =>
     intro hfin
     have hfin₁ : Finite U₁ := @Finite.of_injective U₁ U₂ hfin e e.injective
-    rw [← chromaticNumber_congr e, ← e.cliqueNum_congr, ih]
+    rw [← chromaticNumber_congr e, ← cliqueNum_congr e, ih]
 
 /-- **Berge Perfection of Cographs**: every cograph `G` on an arbitrary (possibly infinite) vertex
 type `V` is Berge-perfect (`G.IsPerfect`). -/

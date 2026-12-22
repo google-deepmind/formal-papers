@@ -15,7 +15,7 @@ import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.NumberTheory.LSeries.Nonvanishing
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!
 # The Dirichlet Eta Function: Analytic Continuation, Entirety, Zeros, and Mellin Transform
@@ -668,7 +668,7 @@ private lemma hasSum_one_div_exp_add_one {t : ℝ} (ht : 0 < t) :
   have hterm : (fun n : ℕ ↦ Real.exp (-t) * (-Real.exp (-t)) ^ n) =
       fun n : ℕ ↦ (-1 : ℝ) ^ n * Real.exp (-((n : ℝ) + 1) * t) := by
     ext n
-    rw [neg_pow, mul_left_comm, ← Real.exp_nat_mul, ← Real.exp_add]
+    rw [neg_pow, mul_left_comm, ← Real.exp_natCast_mul, ← Real.exp_add]
     congr 2
     ring
   rw [hterm, hval] at hgeom

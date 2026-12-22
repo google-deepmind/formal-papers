@@ -328,7 +328,7 @@ theorem theorem_11_2_proof
   have hXY_fin : (X ∩ Y).Finite := hX_fin.inter_of_left Y
   have hc₀_sub_X : tilde c₀ ⊆ X := by
     intro n hn
-    refine ⟨π.Γ.tilde_subset_N hc₀ hn, hc₀A.1 ?_⟩
+    refine ⟨π.Γ.tilde_subset_N hc₀ hn, hc₀A.vertexSet_subset ?_⟩
     exact π.p2 c₀ hc₀ n ⟨hn, hdom ▸ π.Γ.tilde_subset_N hc₀ hn⟩
   have hI_sub : I ⊆ π.Γ.C := hcov ▸ subset_union_left
   have hJ_sub : J ⊆ π.Γ.C := hcov ▸ subset_union_right
@@ -358,7 +358,7 @@ theorem theorem_11_2_proof
   have hA_small : IsSmallWrt 𝒯 A := ⟨B, hAB⟩
   have hatt_A : (attachments G A).ncard ≤ separationOrder A B :=
     ncard_le_ncard (attachments_subset_inter_of_isSeparation hsep)
-      (G.vertexSet_finite.subset (inter_subset_left.trans hsep.1.1))
+      (G.vertexSet_finite.subset (inter_subset_left.trans hsep.left_le.vertexSet_subset))
   have hX_ne_N : X ≠ π.Γ.N := by
     intro hXN
     apply theorem_4_3_proof h𝒯 π htrue.1 hwarp
@@ -586,7 +586,7 @@ theorem normalIArcDiscRegion_no_FN
   have hIΘ : I ⊆ Θ' := fun z hz => hu' ▸ .inl hz
   have hbdΔ : discBd Δ ⊆ Δ := by
     rintro _ ⟨z, -, rfl⟩
-    exact z.2
+    exact z.property
   have hIbd : I ⊆ discBd Δ := fun z hz => hu ▸ .inr hz
   have hIΔ : I ⊆ Δ := hIbd.trans hbdΔ
   have hside : ∀ c ∈ Γ.C, c ⊆ Δ ∨ c ⊆ Δᶜ := fun c hc => cell_side hc hnorm hΔ hnb

@@ -25,6 +25,11 @@ spaces via $M_0$-convergence of scaled tail measures, building on
 3. **Light-tail and $L^p$-perturbation stability, marginals, and witnesses**:
    polynomial scale decay $n b_n^{-q} \to 0$ ($q > \alpha$), additive light-tail and $L^p$
    perturbation stability ($p > \alpha$), product marginals, and Pareto and constant witnesses.
+
+## References
+
+* Mihyun Kim, Piotr Kokoszka, *Extremal correlation coefficient for functional data*,
+  arXiv:2405.17318 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -32,6 +32,12 @@ type `I` and a Hilbert `C*`-module `E` over a (possibly non-unital) complex $C^*
 * `CStarModule.L2.single`, `CStarModule.L2.evalCLM`, `CStarModule.L2.hasSum_single`.
 * `CStarModule.L2.ofBessel`, `CStarModule.L2.hasSum_ofBessel_adjoint`,
   `CStarModule.L2.hasSum_ofBessel_comp_adjoint`.
+
+## References
+
+* Hatim Labrigui, Mohamed Rossafi, Abdeslam Touri, Nadia Assila, *Controlled $\ast$-K-operator
+  frame for $End_\mathcal{A}^\ast (\mathcal{H})$*, arXiv:2302.07847 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -73,8 +79,8 @@ variable {I A E : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrdered
 lemma norm_finset_sum_inner_le (s : Finset I) (u v : I → E) :
     ‖∑ i ∈ s, ⟪u i, v i⟫_A‖ ≤
       Real.sqrt ‖∑ i ∈ s, ⟪u i, u i⟫_A‖ * Real.sqrt ‖∑ i ∈ s, ⟪v i, v i⟫_A‖ := by
-  let uf : C⋆ᵐᵒᵈ(A, Π _ : s, E) := (WithCStarModule.equiv A _).symm fun j ↦ u j.1
-  let vf : C⋆ᵐᵒᵈ(A, Π _ : s, E) := (WithCStarModule.equiv A _).symm fun j ↦ v j.1
+  let uf : C⋆ᵐᵒᵈ(A, Π _ : s, E) := (WithCStarModule.equiv A _).symm fun j ↦ u j.val
+  let vf : C⋆ᵐᵒᵈ(A, Π _ : s, E) := (WithCStarModule.equiv A _).symm fun j ↦ v j.val
   have hcs := CStarModule.norm_inner_le (A := A) C⋆ᵐᵒᵈ(A, Π _ : s, E) (x := uf) (y := vf)
   have hinner : ⟪uf, vf⟫_A = ∑ i ∈ s, ⟪u i, v i⟫_A := by
     rw [WithCStarModule.pi_inner]
@@ -177,7 +183,7 @@ instance : SMul A (L2 I A E) where
       ((ContinuousLinearMap.mul ℂ A).flip (star a))
     have hfun : (fun i ↦ ⟪a • x i, a • x i⟫_A) = fun i ↦ φ ⟪x i, x i⟫_A := by
       ext i
-      simp [φ, inner_op_smul_left, inner_op_smul_right]
+      simp [φ, inner_smul_left, inner_smul_right]
     rw [hfun]
     exact (φ.hasSum x.summable_inner.hasSum).summable⟩
 
@@ -274,9 +280,9 @@ noncomputable instance instCStarModule : CStarModule A (L2 I A E) where
     · subst h
       change ∑' i, ⟪(0 : L2 I A E) i, (0 : L2 I A E) i⟫_A = 0
       simp
-  inner_op_smul_right {a x y} := by
+  inner_smul_right {a x y} := by
     change ∑' i, ⟪x i, a • y i⟫_A = a * ∑' i, ⟪x i, y i⟫_A
-    simp_rw [inner_op_smul_right]
+    simp_rw [inner_smul_right]
     exact ((ContinuousLinearMap.mul ℂ A a).hasSum (summable_inner_cross x y).hasSum).tsum_eq
   inner_smul_right_complex {z x y} := by
     change ∑' i, ⟪x i, (z • y) i⟫_A = z • ∑' i, ⟪x i, y i⟫_A
@@ -522,9 +528,9 @@ noncomputable instance instCompleteSpace : CompleteSpace (L2 I A E) := by
     have huN_bd : Real.sqrt ‖∑ i ∈ t, ⟪u N i, u N i⟫_A‖ < δ := by
       rw [Real.sqrt_lt' hδ_pos]
       exact hs₀ t ht
-    let uy : C⋆ᵐᵒᵈ(A, Π _ : t, E) := (WithCStarModule.equiv A _).symm fun j ↦ u N j.1 - y j.1
-    let u0 : C⋆ᵐᵒᵈ(A, Π _ : t, E) := (WithCStarModule.equiv A _).symm fun j ↦ u N j.1
-    let y0 : C⋆ᵐᵒᵈ(A, Π _ : t, E) := (WithCStarModule.equiv A _).symm fun j ↦ y j.1
+    let uy : C⋆ᵐᵒᵈ(A, Π _ : t, E) := (WithCStarModule.equiv A _).symm fun j ↦ u N j.val - y j.val
+    let u0 : C⋆ᵐᵒᵈ(A, Π _ : t, E) := (WithCStarModule.equiv A _).symm fun j ↦ u N j.val
+    let y0 : C⋆ᵐᵒᵈ(A, Π _ : t, E) := (WithCStarModule.equiv A _).symm fun j ↦ y j.val
     have hy0_eq : y0 = u0 - uy :=
       (WithCStarModule.equiv A _).injective (funext fun j ↦ by simp [y0, u0, uy])
     have hy0_norm : ‖y0‖ = Real.sqrt ‖∑ i ∈ t, ⟪y i, y i⟫_A‖ := by

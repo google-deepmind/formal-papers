@@ -3,7 +3,11 @@ module
 public import PaperLib.Analysis.ODE.PlanarEquilibrium
 
 import PaperLib.Analysis.ODE.PiecewiseSmooth
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.Topology.Algebra.Module.Equiv.Pi
 
 /-!
 # Planar Sources, Hopf Eigenvalue Crossing, and Inward Radial Trapping
@@ -64,6 +68,12 @@ negative-determinant saddles) with:
 * `ODE.hopfFamilyMatrix`, `ODE.hopfFamilyMatrix_trace`, `ODE.hopfFamilyMatrix_det`,
   `ODE.planarSource_linear_witnesses`, `ODE.planarHopf_family_witness`,
   `ODE.planarTrapping_cubic_witness`.
+
+## References
+
+* Abdullah Ahmed, Maria Cameron, Antonio Palacios, Hengyuan Qi, Samir Sahoo, *Effects of
+  Heterogeneity in Two-Cell Feedforward Networks*, arXiv:2602.12434 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,17 +87,6 @@ namespace ODE
 
 section PlanarSourceInstability
 
-private def prodFinTwoCLE : (ℝ × ℝ) ≃L[ℝ] (Fin 2 → ℝ) :=
-  ContinuousLinearEquiv.equivOfInverse
-    (ContinuousLinearMap.pi fun i : Fin 2 ↦
-      if i = 0 then ContinuousLinearMap.fst ℝ ℝ ℝ else ContinuousLinearMap.snd ℝ ℝ ℝ)
-    ((ContinuousLinearMap.proj (0 : Fin 2)).prod (ContinuousLinearMap.proj (1 : Fin 2)))
-    (fun ⟨_, _⟩ ↦ rfl) (fun y ↦ by ext i; fin_cases i <;> rfl)
-
-private lemma prodFinTwoCLE_apply_zero (p : ℝ × ℝ) : prodFinTwoCLE p 0 = p.1 := rfl
-
-private lemma prodFinTwoCLE_apply_one (p : ℝ × ℝ) : prodFinTwoCLE p 1 = p.2 := rfl
-
 private lemma prod_norm_sq_le_sum_sq (p : ℝ × ℝ) : ‖p‖ ^ 2 ≤ p.1 ^ 2 + p.2 ^ 2 := by
   change (max |p.1| |p.2|) ^ 2 ≤ p.1 ^ 2 + p.2 ^ 2
   rcases max_cases |p.1| |p.2| with ⟨hm, _⟩ | ⟨hm, _⟩ <;> rw [hm, sq_abs] <;>
@@ -98,9 +97,9 @@ private lemma sum_sq_le_two_mul_prod_norm_sq (p : ℝ × ℝ) : p.1 ^ 2 + p.2 ^ 
   nlinarith [sq_abs p.1, sq_abs p.2, abs_nonneg p.1, abs_nonneg p.2, norm_nonneg p]
 
 private lemma prod_norm_eq_mulVec (M : Matrix (Fin 2) (Fin 2) ℝ) (p : ℝ × ℝ) :
-    prodFinTwoCLE (prodMatrixCLM M p) = M *ᵥ prodFinTwoCLE p := by
-  ext i; fin_cases i <;> simp [prodFinTwoCLE_apply_zero, prodFinTwoCLE_apply_one,
-    Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+    (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (prodMatrixCLM M p) =
+      M *ᵥ (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm p := by
+  ext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
 private lemma neg_prodMatrixCLM (M : Matrix (Fin 2) (Fin 2) ℝ) :
     -(prodMatrixCLM M) = prodMatrixCLM (-M) :=
@@ -117,15 +116,16 @@ private lemma trace_transpose_mul_neg_finTwo (M : Matrix (Fin 2) (Fin 2) ℝ) :
   simp [trace_transpose_mul_self_finTwo]
 
 private lemma abs_dotProduct_mulVec_le (Q : Matrix (Fin 2) (Fin 2) ℝ) (p q : ℝ × ℝ) :
-    |prodFinTwoCLE p ⬝ᵥ (Q *ᵥ prodFinTwoCLE q)| ≤
+    |(ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm p ⬝ᵥ
+        (Q *ᵥ (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm q)| ≤
       (|Q 0 0| + |Q 0 1| + |Q 1 0| + |Q 1 1| + 1) * ‖p‖ * ‖q‖ := by
   have ht : ∀ a b c : ℝ, |a| ≤ ‖p‖ → |c| ≤ ‖q‖ → |a * (b * c)| ≤ |b| * ‖p‖ * ‖q‖ := by
     intro a b c ha hc; rw [abs_mul, abs_mul]
     nlinarith [mul_le_mul ha hc (abs_nonneg c) (norm_nonneg p), abs_nonneg b]
-  rw [show prodFinTwoCLE p ⬝ᵥ (Q *ᵥ prodFinTwoCLE q) =
+  rw [show (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm p ⬝ᵥ
+        (Q *ᵥ (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm q) =
       p.1 * (Q 0 0 * q.1) + p.1 * (Q 0 1 * q.2) + p.2 * (Q 1 0 * q.1) + p.2 * (Q 1 1 * q.2) by
-    simp [dotProduct, Matrix.mulVec, Fin.sum_univ_two, prodFinTwoCLE_apply_zero,
-      prodFinTwoCLE_apply_one]; ring]
+    simp [dotProduct, Matrix.mulVec, Fin.sum_univ_two]; ring]
   have ha1 := abs_add_le (p.1 * (Q 0 0 * q.1) + p.1 * (Q 0 1 * q.2) + p.2 * (Q 1 0 * q.1))
     (p.2 * (Q 1 1 * q.2))
   nlinarith [ht p.1 (Q 0 0) q.1 (le_max_left _ _) (le_max_left _ _),
@@ -137,25 +137,33 @@ private lemma abs_dotProduct_mulVec_le (Q : Matrix (Fin 2) (Fin 2) ℝ) (p q : �
 
 private lemma continuousOn_planarQuadForm (Q : Matrix (Fin 2) (Fin 2) ℝ) (x₀ : ℝ × ℝ)
     {x : ℝ → ℝ × ℝ} {s : Set ℝ} (hx : ContinuousOn x s) :
-    ContinuousOn (fun r ↦ prodFinTwoCLE (x r - x₀) ⬝ᵥ (Q *ᵥ prodFinTwoCLE (x r - x₀))) s :=
-  (show Continuous fun p : ℝ × ℝ ↦ prodFinTwoCLE (p - x₀) ⬝ᵥ (Q *ᵥ prodFinTwoCLE (p - x₀)) by
-    simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_two, prodFinTwoCLE_apply_zero,
-      prodFinTwoCLE_apply_one]; fun_prop).comp_continuousOn hx
+    ContinuousOn (fun r ↦ (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (x r - x₀) ⬝ᵥ
+      (Q *ᵥ (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (x r - x₀))) s :=
+  (show Continuous fun p : ℝ × ℝ ↦
+      (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (p - x₀) ⬝ᵥ
+        (Q *ᵥ (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (p - x₀)) by
+    simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_two,
+      ContinuousLinearEquiv.finTwoArrow_symm_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_fin_one]; fun_prop).comp_continuousOn hx
 
 private lemma source_quadForm_deriv {M : Matrix (Fin 2) (Fin 2) ℝ} {f : ℝ × ℝ → ℝ × ℝ}
     {x₀ : ℝ × ℝ} {x : ℝ → ℝ × ℝ} {t : ℝ} (hx : HasDerivWithinAt x (f (x t)) (Ici t) t) :
     let Q := planarHurwitzLyapunov (-M)
-    let w : ℝ → Fin 2 → ℝ := fun s ↦ prodFinTwoCLE (x s - x₀)
-    let e : Fin 2 → ℝ := prodFinTwoCLE (f (x t) - prodMatrixCLM M (x t - x₀))
+    let w : ℝ → Fin 2 → ℝ := fun s ↦ (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (x s - x₀)
+    let e : Fin 2 → ℝ :=
+      (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (f (x t) - prodMatrixCLM M (x t - x₀))
     HasDerivWithinAt (fun s ↦ w s ⬝ᵥ (Q *ᵥ w s))
       (2 * M.trace * M.det * ((x t - x₀).1 ^ 2 + (x t - x₀).2 ^ 2) + 2 * (e ⬝ᵥ (Q *ᵥ w t)))
       (Ici t) t := by
   intro Q w e
-  have hw : HasDerivWithinAt w (prodFinTwoCLE (f (x t))) (Ici t) t := by
+  have hw : HasDerivWithinAt w ((ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (f (x t)))
+      (Ici t) t := by
     simpa only [w, Function.comp_def, ContinuousLinearEquiv.coe_coe] using
-      prodFinTwoCLE.hasFDerivAt.comp_hasDerivWithinAt t (hx.sub_const x₀)
+      (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm.hasFDerivAt.comp_hasDerivWithinAt t
+        (hx.sub_const x₀)
   refine (hasDerivWithinAt_dotProduct_mulVec_finTwo Q hw).congr_deriv ?_
-  have hsplit : prodFinTwoCLE (f (x t)) = M *ᵥ w t + e := by rw [← prod_norm_eq_mulVec]; simp [e]
+  have hsplit : (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (f (x t)) = M *ᵥ w t + e := by
+    rw [← prod_norm_eq_mulVec]; simp [e]
   have hQ_id : Q * M + Mᵀ * Q = (2 * M.trace * M.det) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
     have hneg := planarHurwitzLyapunov_mul_add_transpose_mul (-M)
     change Q * (-M) + (-M)ᵀ * Q =
@@ -168,8 +176,7 @@ private lemma source_quadForm_deriv {M : Matrix (Fin 2) (Fin 2) ℝ} {f : ℝ ×
       2 * M.trace * M.det * ((x t - x₀).1 ^ 2 + (x t - x₀).2 ^ 2) := by
     rw [show (M *ᵥ w t) ⬝ᵥ (Q *ᵥ w t) + w t ⬝ᵥ (Q *ᵥ (M *ᵥ w t)) = w t ⬝ᵥ ((Q * M + Mᵀ * Q) *ᵥ w t)
       by simp [dotProduct, Matrix.mulVec, Matrix.mul_apply, Fin.sum_univ_two]; ring, hQ_id]
-    simp [dotProduct, Matrix.mulVec, Fin.sum_univ_two, w, prodFinTwoCLE_apply_zero,
-      prodFinTwoCLE_apply_one]; ring
+    simp [dotProduct, Matrix.mulVec, Fin.sum_univ_two, w]; ring
   have hsym : w t ⬝ᵥ (Q *ᵥ e) = e ⬝ᵥ (Q *ᵥ w t) := by
     have h01 : Q 0 1 = Q 1 0 := by
       simpa using congrFun (congrFun (planarHurwitzLyapunov_transpose (-M)) 1) 0
@@ -246,22 +253,27 @@ theorem exists_exit_ball_of_hasFDerivAt_source {f : ℝ × ℝ → ℝ × ℝ}
     ((Asymptotics.isLittleO_iff.mp hf'.isLittleO) (div_pos hγ (by positivity) : 0 < η))
   let δ : ℝ := ρ / 2
   have hδ : 0 < δ := half_pos hρ
-  let V : (ℝ × ℝ) → ℝ := fun p ↦ prodFinTwoCLE (p - x₀) ⬝ᵥ (Q *ᵥ prodFinTwoCLE (p - x₀))
+  let V : (ℝ × ℝ) → ℝ := fun p ↦
+    (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (p - x₀) ⬝ᵥ
+      (Q *ᵥ (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (p - x₀))
   have hV_low : ∀ p : ℝ × ℝ, M.det * ‖p - x₀‖ ^ 2 ≤ V p := fun p ↦ by
-    have hl := planarHurwitzLyapunov_quadForm_lower (-M) (prodFinTwoCLE (p - x₀))
+    have hl := planarHurwitzLyapunov_quadForm_lower (-M)
+      ((ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (p - x₀))
     rw [det_neg_finTwo] at hl
     exact (mul_le_mul_of_nonneg_left (prod_norm_sq_le_sum_sq (p - x₀)) hdet.le).trans hl
   have hV_up : ∀ p : ℝ × ℝ, V p ≤ 2 * C * ‖p - x₀‖ ^ 2 := fun p ↦ by
-    have hu := planarHurwitzLyapunov_quadForm_upper (-M) (prodFinTwoCLE (p - x₀))
+    have hu := planarHurwitzLyapunov_quadForm_upper (-M)
+      ((ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (p - x₀))
     rw [det_neg_finTwo, trace_transpose_mul_neg_finTwo] at hu
-    simp only [prodFinTwoCLE_apply_zero, prodFinTwoCLE_apply_one] at hu
+    simp only [ContinuousLinearEquiv.finTwoArrow_symm_apply, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_fin_one] at hu
     exact hu.trans ((mul_le_mul_of_nonneg_left (sum_sq_le_two_mul_prod_norm_sq _) hC.le).trans_eq
       (by ring))
   have hV_zero : V x₀ = 0 := by simp [V]
   have hV_inc : ∀ p : ℝ × ℝ, ‖p - x₀‖ < ρ →
       μ * V p ≤ 2 * M.trace * M.det * ((p - x₀).1 ^ 2 + (p - x₀).2 ^ 2) +
-        2 * (prodFinTwoCLE (f p - prodMatrixCLM M (p - x₀)) ⬝ᵥ
-          (Q *ᵥ prodFinTwoCLE (p - x₀))) := fun p hp ↦ by
+        2 * ((ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (f p - prodMatrixCLM M (p - x₀)) ⬝ᵥ
+          (Q *ᵥ (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (p - x₀))) := fun p hp ↦ by
     have hrem : ‖f p - prodMatrixCLM M (p - x₀)‖ ≤ η * ‖p - x₀‖ := by
       simpa only [hf0, sub_zero] using hρ_ball (y := p) (by rwa [dist_eq_norm])
     have h1 := (abs_le.mp (abs_dotProduct_mulVec_le Q (f p - prodMatrixCLM M (p - x₀)) (p - x₀))).1
@@ -270,7 +282,8 @@ theorem exists_exit_ball_of_hasFDerivAt_source {f : ℝ × ℝ → ℝ × ℝ}
     have h3 := mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_left hrem hB.le) (norm_nonneg (p - x₀))
     have h4 : V p / C ≤ (p - x₀).1 ^ 2 + (p - x₀).2 ^ 2 := by
-      have hu := planarHurwitzLyapunov_quadForm_upper (-M) (prodFinTwoCLE (p - x₀))
+      have hu := planarHurwitzLyapunov_quadForm_upper (-M)
+        ((ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (p - x₀))
       rw [det_neg_finTwo, trace_transpose_mul_neg_finTwo] at hu
       exact (div_le_iff₀ hC).mpr (by rw [mul_comm]; exact hu)
     have h5 : μ * V p ≤ γ * ((p - x₀).1 ^ 2 + (p - x₀).2 ^ 2) :=
@@ -430,27 +443,24 @@ theorem not_isLyapunovStable_finTwo_of_contDiffAt_source {f : (Fin 2 → ℝ) �
     (hf0 : f x₀ = 0) (hf_c1 : ContDiffAt ℝ 1 f x₀)
     (hf' : HasFDerivAt f M.mulVecLin.toContinuousLinearMap x₀)
     (htr : 0 < M.trace) (hdet : 0 < M.det) : ¬ IsLyapunovStable f x₀ := fun hstab ↦ by
-  let g : ℝ × ℝ → ℝ × ℝ := fun p ↦ prodFinTwoCLE.symm (f (prodFinTwoCLE p))
-  have hf_at : ContDiffAt ℝ 1 f (prodFinTwoCLE (prodFinTwoCLE.symm x₀)) := by
-    simpa only [ContinuousLinearEquiv.apply_symm_apply] using hf_c1
-  have hf'_at : HasFDerivAt f M.mulVecLin.toContinuousLinearMap
-      (prodFinTwoCLE (prodFinTwoCLE.symm x₀)) := by
-    simpa only [ContinuousLinearEquiv.apply_symm_apply] using hf'
-  have hg' : HasFDerivAt g (prodMatrixCLM M) (prodFinTwoCLE.symm x₀) := by
-    have hcomp := prodFinTwoCLE.symm.hasFDerivAt.comp (prodFinTwoCLE.symm x₀)
-      (hf'_at.comp (prodFinTwoCLE.symm x₀) prodFinTwoCLE.hasFDerivAt)
-    have hclm : prodMatrixCLM M = (prodFinTwoCLE.symm : (Fin 2 → ℝ) →L[ℝ] (ℝ × ℝ)).comp
-        (M.mulVecLin.toContinuousLinearMap.comp (prodFinTwoCLE : (ℝ × ℝ) →L[ℝ] (Fin 2 → ℝ))) := by
+  let e : (Fin 2 → ℝ) ≃L[ℝ] (ℝ × ℝ) := ContinuousLinearEquiv.finTwoArrow ℝ ℝ
+  let g : ℝ × ℝ → ℝ × ℝ := fun p ↦ e (f (e.symm p))
+  have hf_at : ContDiffAt ℝ 1 f (e.symm (e x₀)) := by
+    simpa only [ContinuousLinearEquiv.symm_apply_apply] using hf_c1
+  have hf'_at : HasFDerivAt f M.mulVecLin.toContinuousLinearMap (e.symm (e x₀)) := by
+    simpa only [ContinuousLinearEquiv.symm_apply_apply] using hf'
+  have hg' : HasFDerivAt g (prodMatrixCLM M) (e x₀) := by
+    have hcomp := e.hasFDerivAt.comp (e x₀) (hf'_at.comp (e x₀) e.symm.hasFDerivAt)
+    have hclm : prodMatrixCLM M = (e : (Fin 2 → ℝ) →L[ℝ] (ℝ × ℝ)).comp
+        (M.mulVecLin.toContinuousLinearMap.comp (e.symm : (ℝ × ℝ) →L[ℝ] (Fin 2 → ℝ))) := by
       refine ContinuousLinearMap.ext fun p ↦ ?_
-      ext <;> [simpa [prodFinTwoCLE] using congrFun (prod_norm_eq_mulVec M p) 0;
-               simpa [prodFinTwoCLE] using congrFun (prod_norm_eq_mulVec M p) 1]
+      ext <;> [simpa [e] using congrFun (prod_norm_eq_mulVec M p) 0;
+               simpa [e] using congrFun (prod_norm_eq_mulVec M p) 1]
     rw [hclm]; exact hcomp
   exact not_isLyapunovStable_of_contDiffAt_source
-    (by simp [g, hf0] : g (prodFinTwoCLE.symm x₀) = 0)
-    (prodFinTwoCLE.symm.contDiff.contDiffAt.comp _ (hf_at.comp _ prodFinTwoCLE.contDiff.contDiffAt))
-    hg' htr hdet <| by
-      simpa only [g, ContinuousLinearEquiv.symm_symm] using
-        (isLyapunovStable_conj_iff prodFinTwoCLE.symm f x₀).mpr hstab
+    (by simp [g, hf0] : g (e x₀) = 0)
+    (e.contDiff.contDiffAt.comp _ (hf_at.comp _ e.symm.contDiff.contDiffAt))
+    hg' htr hdet <| (isLyapunovStable_conj_iff e f x₀).mpr hstab
 
 end PlanarSourceInstability
 
@@ -704,7 +714,7 @@ theorem existsUnique_globalForwardODESol_of_inner_nonpos
   exact ⟨x, hx, fun t ht ↦ mem_closedBall_zero_iff.mp (hxK t ht), huniq⟩
 
 private noncomputable def prodEuclidCLE : (ℝ × ℝ) ≃L[ℝ] EuclideanSpace ℝ (Fin 2) :=
-  prodFinTwoCLE.trans (EuclideanSpace.equiv (Fin 2) ℝ).symm
+  (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm.trans (EuclideanSpace.equiv (Fin 2) ℝ).symm
 
 private lemma prodEuclidCLE_apply_zero (p : ℝ × ℝ) : prodEuclidCLE p 0 = p.1 := rfl
 

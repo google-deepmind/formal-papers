@@ -4,9 +4,13 @@ public import PaperLib.Analysis.NestAlgebra.SubspaceLattice
 public import PaperLib.Analysis.Spectral.LebesgueDecomposition.SelfAdjoint
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Basic
-public import TauCeti.MeasureTheory.Function.BoundedBorel
+public import TauCeti.MeasureTheory.Function.BoundedBorel.Basic
+public import TauCeti.MeasureTheory.Function.BoundedBorel.Exponential
 
 import PaperLib.Analysis.OperatorDilation.OperatorMeasure
+import Mathlib.Algebra.Order.Star.Orthogonal
+import Mathlib.Algebra.Star.Orthogonal
+import Mathlib.Analysis.InnerProductSpace.StarOrder
 import Mathlib.Topology.ContinuousMap.Weierstrass
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 
@@ -34,7 +38,7 @@ algebras:
 
 - **Projection order and infima (`StarProjection`)**: `le_iff_projLe`, `le_iff_mul_eq_left`,
   `le_iff_mul_eq_right`, `le_iff_range_le`, `le_iff_norm_apply_le`,
-  `isStarProjection_add_iff_mul_eq_zero`, `isStarProjection_sum_of_pairwise_mul_eq_zero`,
+  `add_le_of_mul_eq_zero`, `sum_le_of_pairwise_mul_eq_zero`,
   `projInf`, `projSInf`, `isGLB_projInf`, `isGLB_projSInf`, `exists_nonCommuting_projInf_fin2`.
 - **Real cutoff and spectral PVM uniqueness (`ContinuousLinearMap`)**: `realIdCutoff`,
   `realSpectralPVM_proj_compl_Icc_norm_eq_zero`, `integral_realSpectralPVM_realIdCutoff`,
@@ -42,6 +46,11 @@ algebras:
   `realSpectralPVM_integral_realIdCutoff_eq`, `integral_realIdCutoff_congr_of_proj_compl_eq_zero`.
 - **Weak-limit PVM constructor (`OperatorDilation`)**: `projValMeasureOfFiniteAdditive`,
   `projValMeasureOfFiniteAdditive_proj`.
+
+## References
+
+* Shen Jun, Wu Junde, *Spectral representation of infimum of bounded quantum observables*,
+  arXiv:0906.1028 (2009) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -129,52 +138,6 @@ theorem isStarProjection_sub_of_le {p q : H →L[𝕜] H} (hp : IsStarProjection
     (hq : IsStarProjection q) (h : p ≤ q) : IsStarProjection (q - p) :=
   ProjLe.isStarProjection_sub hp hq ((le_iff_projLe hp hq).mp h)
 
-/-- The sum `p + q` of two orthogonal projections is an orthogonal projection if and only if
-`p * q = 0`. -/
-theorem isStarProjection_add_iff_mul_eq_zero {p q : H →L[𝕜] H}
-    (hp : IsStarProjection p) (hq : IsStarProjection q) :
-    IsStarProjection (p + q) ↔ p * q = 0 := by
-  refine ⟨fun hpq ↦ ?_, fun hzero ↦ hp.add hq hzero⟩
-  have hcross : p * q + q * p = 0 := by
-    have h := hpq.isIdempotentElem.eq
-    rw [add_mul, mul_add, mul_add, hp.isIdempotentElem.eq, hq.isIdempotentElem.eq] at h
-    calc p * q + q * p = (p + p * q + (q * p + q)) - (p + q) := by abel
-      _ = 0 := by rw [h, sub_self]
-  have hpqp : p * q * p = 0 := by
-    have h2 : (2 : 𝕜) • (p * q * p) = 0 := by
-      rw [two_smul]
-      calc p * q * p + p * q * p
-          = (p * p) * q * p + p * q * (p * p) := by rw [hp.isIdempotentElem.eq]
-        _ = p * (p * q + q * p) * p := by simp only [mul_add, add_mul, mul_assoc]
-        _ = 0 := by rw [hcross, mul_zero, zero_mul]
-    exact (smul_eq_zero.mp h2).resolve_left two_ne_zero
-  have hstar_qp : star (q * p) * (q * p) = 0 := by
-    calc star (q * p) * (q * p)
-        = p * ((q * q) * p) := by
-          rw [star_mul, hp.isSelfAdjoint.star_eq, hq.isSelfAdjoint.star_eq]; simp only [mul_assoc]
-      _ = 0 := by rw [hq.isIdempotentElem.eq, ← mul_assoc, hpqp]
-  have hqp : q * p = 0 := norm_eq_zero.mp (mul_self_eq_zero.mp (by
-    rw [← CStarRing.norm_star_mul_self, hstar_qp, norm_zero]))
-  rwa [hqp, add_zero] at hcross
-
-/-- Any finite sum of pairwise orthogonal projections is an orthogonal projection. -/
-theorem isStarProjection_sum_of_pairwise_mul_eq_zero {ι : Type*} (s : Finset ι)
-    (p : ι → (H →L[𝕜] H)) (hp : ∀ i ∈ s, IsStarProjection (p i))
-    (horth : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → p i * p j = 0) :
-    IsStarProjection (∑ i ∈ s, p i) := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp [IsStarProjection.zero]
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    refine (hp a (Finset.mem_insert_self a s)).add (ih
-      (fun i hi ↦ hp i (Finset.mem_insert_of_mem hi))
-      (fun i hi j hj hij ↦ horth i (Finset.mem_insert_of_mem hi)
-        j (Finset.mem_insert_of_mem hj) hij)) ?_
-    rw [Finset.mul_sum]
-    exact Finset.sum_eq_zero fun i hi ↦ horth a (Finset.mem_insert_self a s)
-      i (Finset.mem_insert_of_mem hi) (fun h ↦ ha (h ▸ hi))
-
 /-- If `p, q, r` are orthogonal projections with `p * q = 0`, `p ≤ r`, and `q ≤ r`, then
 `p + q ≤ r`. -/
 theorem add_le_of_mul_eq_zero {p q r : H →L[𝕜] H} (hp : IsStarProjection p)
@@ -190,8 +153,11 @@ theorem sum_le_of_pairwise_mul_eq_zero {ι : Type*} (s : Finset ι) (p : ι → 
     (horth : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → p i * p j = 0)
     (hr : IsStarProjection r) (hle : ∀ i ∈ s, p i ≤ r) :
     ∑ i ∈ s, p i ≤ r := by
-  rw [le_iff_mul_eq_left (isStarProjection_sum_of_pairwise_mul_eq_zero s p hp horth) hr,
-    Finset.sum_mul]
+  have hsum : IsStarProjection (∑ i ∈ s, p i) :=
+    IsStarProjection.sum hp fun i hi j hj hij ↦
+      ((hp i hi).isSelfAdjoint.isStarOrtho_iff_mul_eq_zero (hp j hj).isSelfAdjoint).mpr
+        (horth i hi j hj hij)
+  rw [le_iff_mul_eq_left hsum hr, Finset.sum_mul]
   exact Finset.sum_congr rfl fun i hi ↦ mul_eq_self_of_le (hp i hi) hr (hle i hi)
 
 /-- The infimum orthogonal projection of an indexed family of orthogonal projections, projecting
@@ -268,11 +234,11 @@ theorem isGLB_projInf_subtype {ι : Sort*} (p : ι → (H →L[𝕜] H))
 
 /-- The infimum orthogonal projection of a set of orthogonal projections. -/
 def projSInf (s : Set (H →L[𝕜] H)) (hs : ∀ p ∈ s, IsStarProjection p) : H →L[𝕜] H :=
-  projInf (fun p : s ↦ (p : H →L[𝕜] H)) (fun p ↦ hs p.1 p.2)
+  projInf (fun p : s ↦ (p : H →L[𝕜] H)) (fun p ↦ hs p.val p.property)
 
 /-- Definitional unfolding of `StarProjection.projSInf`. -/
 theorem projSInf_def (s : Set (H →L[𝕜] H)) (hs : ∀ p ∈ s, IsStarProjection p) :
-    projSInf s hs = projInf (fun p : s ↦ (p : H →L[𝕜] H)) (fun p ↦ hs p.1 p.2) := by rfl
+    projSInf s hs = projInf (fun p : s ↦ (p : H →L[𝕜] H)) (fun p ↦ hs p.val p.property) := by rfl
 
 /-- The operator `projSInf s hs` is an orthogonal projection. -/
 @[simp]
@@ -283,23 +249,24 @@ theorem isStarProjection_projSInf (s : Set (H →L[𝕜] H))
 /-- Every member `p ∈ s` dominates `projSInf s hs` in the Loewner order. -/
 theorem projSInf_le {s : Set (H →L[𝕜] H)} (hs : ∀ p ∈ s, IsStarProjection p)
     {p : H →L[𝕜] H} (hp : p ∈ s) : projSInf s hs ≤ p :=
-  projInf_le (fun q : s ↦ (q : H →L[𝕜] H)) (fun q ↦ hs q.1 q.2) ⟨p, hp⟩
+  projInf_le (fun q : s ↦ (q : H →L[𝕜] H)) (fun q ↦ hs q.val q.property) ⟨p, hp⟩
 
 /-- An orthogonal projection `q` below every `p ∈ s` satisfies `q ≤ projSInf s hs`. -/
 theorem le_projSInf {s : Set (H →L[𝕜] H)} (hs : ∀ p ∈ s, IsStarProjection p)
     {q : H →L[𝕜] H} (hq : IsStarProjection q) (h : ∀ p ∈ s, q ≤ p) :
     q ≤ projSInf s hs :=
-  le_projInf (fun p : s ↦ (p : H →L[𝕜] H)) (fun p ↦ hs p.1 p.2) hq fun p ↦ h p.1 p.2
+  le_projInf (fun p : s ↦ (p : H →L[𝕜] H))
+      (fun p ↦ hs p.val p.property) hq fun p ↦ h p.val p.property
 
 /-- A vector `x` is fixed by `projSInf s hs` if and only if it is fixed by every `p ∈ s`. -/
 theorem projSInf_apply_eq_self_iff {s : Set (H →L[𝕜] H)} (hs : ∀ p ∈ s, IsStarProjection p)
     (x : H) : projSInf s hs x = x ↔ ∀ p ∈ s, p x = x :=
-  (projInf_apply_eq_self_iff (fun p : s ↦ (p : H →L[𝕜] H)) (fun p ↦ hs p.1 p.2) x).trans
+  (projInf_apply_eq_self_iff (fun p : s ↦ (p : H →L[𝕜] H)) (fun p ↦ hs p.val p.property) x).trans
     Subtype.forall
 
 private lemma starProjectionSet_range_mem (s : Set (H →L[𝕜] H))
     (hs : ∀ p ∈ s, IsStarProjection p) :
-    (Set.range fun p : s ↦ (⟨p.1, hs p.1 p.2⟩ : starProjectionSet (H →L[𝕜] H))) =
+    (Set.range fun p : s ↦ (⟨p.val, hs p.val p.property⟩ : starProjectionSet (H →L[𝕜] H))) =
       {q : starProjectionSet (H →L[𝕜] H) | (q : H →L[𝕜] H) ∈ s} := by
   ext ⟨q, hq⟩
   refine ⟨?_, fun hq' ↦ ⟨⟨q, hq'⟩, rfl⟩⟩
@@ -316,9 +283,10 @@ theorem isGLB_projSInf (s : Set (H →L[𝕜] H)) (hs : ∀ p ∈ s, IsStarProje
   let _ : Preorder (starProjectionSet (H →L[𝕜] H)) :=
     (starProjectionPartialOrder (H →L[𝕜] H)).toPreorder
   rw [show (⟨projSInf s hs, isStarProjection_projSInf s hs⟩ : starProjectionSet (H →L[𝕜] H)) =
-    ⟨projInf (fun p : s ↦ (p : H →L[𝕜] H)) (fun p ↦ hs p.1 p.2), isStarProjection_projInf _ _⟩
+    ⟨projInf (fun p : s ↦ (p : H →L[𝕜] H))
+        (fun p ↦ hs p.val p.property), isStarProjection_projInf _ _⟩
     from Subtype.ext (projSInf_def s hs), ← starProjectionSet_range_mem s hs]
-  exact isGLB_projInf (fun p : s ↦ (p : H →L[𝕜] H)) (fun p ↦ hs p.1 p.2)
+  exact isGLB_projInf (fun p : s ↦ (p : H →L[𝕜] H)) (fun p ↦ hs p.val p.property)
 
 /-- `projSInf s hs` is the greatest lower bound of `s` in `starProjectionSet` with respect to
 the induced Loewner `Subtype.partialOrder`. -/
@@ -326,9 +294,10 @@ theorem isGLB_projSInf_subtype (s : Set (H →L[𝕜] H)) (hs : ∀ p ∈ s, IsS
     IsGLB {q : starProjectionSet (H →L[𝕜] H) | (q : H →L[𝕜] H) ∈ s}
       ⟨projSInf s hs, isStarProjection_projSInf s hs⟩ := by
   rw [show (⟨projSInf s hs, isStarProjection_projSInf s hs⟩ : starProjectionSet (H →L[𝕜] H)) =
-    ⟨projInf (fun p : s ↦ (p : H →L[𝕜] H)) (fun p ↦ hs p.1 p.2), isStarProjection_projInf _ _⟩
+    ⟨projInf (fun p : s ↦ (p : H →L[𝕜] H))
+        (fun p ↦ hs p.val p.property), isStarProjection_projInf _ _⟩
     from Subtype.ext (projSInf_def s hs), ← starProjectionSet_range_mem s hs]
-  exact isGLB_projInf_subtype (fun p : s ↦ (p : H →L[𝕜] H)) (fun p ↦ hs p.1 p.2)
+  exact isGLB_projInf_subtype (fun p : s ↦ (p : H →L[𝕜] H)) (fun p ↦ hs p.val p.property)
 
 end HilbertProjections
 
@@ -458,9 +427,9 @@ private lemma preimage_re_compl_Icc_eq_empty (T : H →L[ℂ] H) {R : ℝ} (hR :
     iff_false, not_not]
   by_cases hH : Nontrivial H
   · exact abs_le.1 ((Complex.abs_re_le_norm (z : ℂ)).trans
-      ((spectrum.norm_le_norm_of_mem z.2).trans hR))
+      ((spectrum.norm_le_norm_of_mem z.property).trans hR))
   · have : Subsingleton H := not_nontrivial_iff_subsingleton.1 hH
-    exact False.elim (by simpa [spectrum.of_subsingleton] using z.2)
+    exact False.elim (by simpa [spectrum.of_subsingleton] using z.property)
 
 private lemma measure_compl_Icc_eq_zero_of_proj_compl_eq_zero (P : TauCeti.ProjValMeasure ℝ H)
     {R : ℝ} (hsupp : P.proj (Set.Icc (-R) R)ᶜ measurableSet_Icc.compl = 0) (ξ : H) :
@@ -499,20 +468,18 @@ theorem integral_realSpectralPVM_realIdCutoff (T : H →L[ℂ] H) (hT : IsSelfAd
   have hcomp :
       TauCeti.BoundedBorelFunction.compStarAlgHom'
           (fun z : spectrum ℂ T ↦ (z : ℂ).re)
-          (Complex.continuous_re.measurable.comp measurable_subtype_coe) (realIdCutoff R) =
-        TauCeti.BoundedBorelFunction.ofContinuousMap
-          ((ContinuousMap.id ℂ).restrict (spectrum ℂ T)) := by
+          (Complex.continuous_re.measurable.comp measurable_subtypeVal) (realIdCutoff R) =
+        T.spectrumId := by
     ext z
-    rw [TauCeti.BoundedBorelFunction.compStarAlgHom'_apply,
-      TauCeti.BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
-      ContinuousMap.id_apply, realIdCutoff_apply]
+    rw [TauCeti.BoundedBorelFunction.compStarAlgHom'_apply, T.spectrumId_apply, realIdCutoff_apply]
     by_cases hH : Nontrivial H
     · have hzIcc : (z : ℂ).re ∈ Set.Icc (-R) R := abs_le.1
-        ((Complex.abs_re_le_norm (z : ℂ)).trans ((spectrum.norm_le_norm_of_mem z.2).trans hR))
-      simpa only [Set.indicator_of_mem hzIcc] using (hT.mem_spectrum_eq_re z.2).symm
+        ((Complex.abs_re_le_norm (z : ℂ)).trans
+            ((spectrum.norm_le_norm_of_mem z.property).trans hR))
+      simpa only [Set.indicator_of_mem hzIcc] using (hT.mem_spectrum_eq_re z.property).symm
     · have : Subsingleton H := not_nontrivial_iff_subsingleton.1 hH
-      exact False.elim (by simpa [spectrum.of_subsingleton] using z.2)
-  rw [hcomp, T.borelCalculus_restrict_id]
+      exact False.elim (by simpa [spectrum.of_subsingleton] using z.property)
+  rw [hcomp, T.borelCalculus_spectrumId]
 
 /-- Integrating `realIdCutoff R` against any Borel PVM on `ℝ` produces a self-adjoint
 operator. -/
@@ -541,8 +508,7 @@ private lemma integrable_of_continuousOn_Icc (μ : Measure ℝ) [IsFiniteMeasure
 private lemma ae_realIdCutoff_pow_eq (μ : Measure ℝ) {R : ℝ} (hcompl : μ (Set.Icc (-R) R)ᶜ = 0)
     (n : ℕ) : (fun x : ℝ ↦ ((x ^ n : ℝ) : ℂ)) =ᵐ[μ] fun x ↦ (realIdCutoff R ^ n) x := by
   filter_upwards [ae_iff.mpr hcompl] with x hx
-  rw [TauCeti.BoundedBorelFunction.coe_pow, Pi.pow_apply, realIdCutoff_apply,
-    Set.indicator_of_mem hx, Complex.ofReal_pow]
+  rw [pow_apply, realIdCutoff_apply, Set.indicator_of_mem hx, Complex.ofReal_pow]
 
 private lemma abs_integral_sub_le_of_compl_eq_zero (μ : Measure ℝ) [IsFiniteMeasure μ]
     {R δ : ℝ} (hcompl : μ (Set.Icc (-R) R)ᶜ = 0) {g h : ℝ → ℝ}
@@ -658,9 +624,10 @@ private lemma proj_inter_of_finiteAdditive
       proj A hA = proj B hB := by rintro A B rfl _ _; rfl
   have hdisj : ∀ {A B : Set X} (hA : MeasurableSet A) (hB : MeasurableSet B),
       Disjoint A B → proj A hA * proj B hB = 0 := fun hA hB hAB ↦
-    (StarProjection.isStarProjection_add_iff_mul_eq_zero
-      (isStarProjection_proj _ hA) (isStarProjection_proj _ hB)).mp
-      (by rw [← proj_union _ _ hA hB hAB]; exact isStarProjection_proj _ _)
+    ((isStarProjection_proj _ hA).isSelfAdjoint.isStarOrtho_iff_mul_eq_zero
+      (isStarProjection_proj _ hB).isSelfAdjoint).mp <|
+      (isStarProjection_add_iff (isStarProjection_proj _ hA) (isStarProjection_proj _ hB)).mp
+        (by rw [← proj_union _ _ hA hB hAB]; exact isStarProjection_proj _ _)
   have h₁₂ := hB₁.inter hB₂; have h₁d := hB₁.diff hB₂; have h₂d := hB₂.diff hB₁
   have hB₁_eq : proj B₁ hB₁ = proj (B₁ ∩ B₂) h₁₂ + proj (B₁ \ B₂) h₁d := by
     rw [hcongr (Set.inter_union_sdiff B₁ B₂).symm hB₁ (h₁₂.union h₁d)]

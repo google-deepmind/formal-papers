@@ -506,7 +506,7 @@ private lemma norm_charFun_pow_le_of_sq_le {μ : Measure ℝ}
     exact (Real.sqrt_le_sqrt hsq).trans_eq (by rw [← Real.exp_half]; congr 1; ring)
   calc ‖charFun μ s‖ ^ m
       ≤ Real.exp (-(c / 2)) ^ m := pow_le_pow_left₀ (norm_nonneg _) h1 m
-    _ = Real.exp (-((m : ℝ) * c / 2)) := by rw [← Real.exp_nat_mul]; congr 1; ring
+    _ = Real.exp (-((m : ℝ) * c / 2)) := by rw [← Real.exp_natCast_mul]; congr 1; ring
 
 private lemma cstar_cubic_ge_on_sub1 {v : ℝ} (hlo : 2199 / 1000 ≤ v) (hhi : v ≤ 4) :
     272 / 100 ≤ v ^ 2 * (1 - 2 * (9917 / 100000 : ℝ) * v) := by
@@ -705,7 +705,7 @@ private lemma prawitz_I1_weighted_pow_le {μ : Measure ℝ} [IsProbabilityMeasur
   have hgauss_B : ∀ t : ℝ,
       Real.exp (-((t / Real.sqrt (n : ℝ)) ^ 2 / 2)) ^ (n - 1) ≤
         Real.exp (-((22 / 45 : ℝ) * t ^ 2)) := fun t ↦ by
-    rw [← Real.exp_nat_mul]; refine Real.exp_le_exp.mpr ?_
+    rw [← Real.exp_natCast_mul]; refine Real.exp_le_exp.mpr ?_
     rw [div_pow, Real.sq_sqrt hn_pos.le,
       show ((n - 1 : ℕ) : ℝ) * -(t ^ 2 / (n : ℝ) / 2) =
         -((((n - 1 : ℕ) : ℝ) / (n : ℝ)) / 2 * t ^ 2) by ring]
@@ -1226,7 +1226,7 @@ private lemma norm_charFun_sub_exp_tele {μ ν : Measure ℝ}
   have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
   set s : ℝ := t / Real.sqrt (n : ℝ)
   have hwn : Complex.exp (-((s : ℂ) ^ 2 / 2)) ^ n = Complex.exp (-((t : ℂ) ^ 2 / 2)) := by
-    rw [← Complex.exp_nat_mul]; congr 1
+    rw [← Complex.exp_natCast_mul]; congr 1
     have hsq : (s : ℂ) ^ 2 = (t : ℂ) ^ 2 / (n : ℂ) := by
       dsimp only [s]; push_cast; rw [div_pow]
       have : ((Real.sqrt (n : ℝ) : ℝ) : ℂ) ^ 2 = (n : ℂ) := by

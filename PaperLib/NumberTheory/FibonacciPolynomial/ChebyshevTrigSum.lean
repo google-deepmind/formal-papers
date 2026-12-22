@@ -71,6 +71,12 @@ for the Chebyshev polynomials of the first and second kinds (`Polynomial.Chebysh
   `Polynomial.Chebyshev.sum_cos_div_cosh_sub_cos`: nonvanishing of twisted discrete-circle
   denominators, the twisted and untwisted discrete-circle Chebyshev resolvent sums, and the
   hyperbolic cosine kernel sum.
+
+## References
+
+* Lejla Smajlović, Zenan Šabanac, Lamija Šćeta, *Relations between Chebyshev, Fibonacci and
+  Lucas polynomials via trigonometric sums*, arXiv:2403.12516 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -613,7 +619,7 @@ private lemma twisted_root_pow {m : ℕ} (hm : 1 ≤ m) (β : ℝ) (j : ℕ) :
     Complex.exp (2 * Real.pi * Complex.I * (j + β) / m) ^ m =
       Complex.exp (2 * Real.pi * Complex.I * β) := by
   have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [← Complex.exp_nat_mul,
+  rw [← Complex.exp_natCast_mul,
     show (m : ℂ) * (2 * Real.pi * Complex.I * ((j : ℂ) + β) / m) =
       (j : ℂ) * (2 * Real.pi * Complex.I) + 2 * Real.pi * Complex.I * β by
       field_simp [hm0],
@@ -666,7 +672,7 @@ private lemma sum_exp_int_div_eq {m : ℕ} (hm : 1 ≤ m) {d : ℤ}
   · set ω : ℂ := Complex.exp (2 * Real.pi * Complex.I * d / m)
     have hpow : ∀ j : ℕ, Complex.exp (2 * Real.pi * Complex.I * (j : ℂ) * d / m) = ω ^ j :=
       fun j ↦ by
-        rw [← Complex.exp_nat_mul]
+        rw [← Complex.exp_natCast_mul]
         congr 1
         ring
     simp_rw [hpow]
@@ -690,7 +696,7 @@ private lemma sum_exp_int_div_eq {m : ℕ} (hm : 1 ≤ m) {d : ℤ}
       · nlinarith
       · exact hd0 (zero_mul _)
       · nlinarith
-    rw [geom_sum_eq hω1, ← Complex.exp_nat_mul, mul_div_cancel₀ _ hm0,
+    rw [geom_sum_eq hω1, ← Complex.exp_natCast_mul, mul_div_cancel₀ _ hm0,
       show 2 * (Real.pi : ℂ) * Complex.I * d = d * (2 * Real.pi * Complex.I) by ring,
       Complex.exp_int_mul_two_pi_mul_I, sub_self, zero_div]
 
@@ -746,7 +752,7 @@ private lemma sum_twisted_circle_resolvent_lt {m r : ℕ} (hm : 1 ≤ m) (hr : r
                 Complex.exp (2 * Real.pi * Complex.I * (j * r : ℝ) / m) =
                 Complex.exp (-2 * Real.pi * Complex.I * (β * k) / m) *
                   Complex.exp (2 * Real.pi * Complex.I * (j : ℂ) * ((r : ℤ) - (k : ℤ)) / m) := by
-            rw [← Complex.exp_int_mul, ← Complex.exp_add, ← Complex.exp_add]
+            rw [← Complex.exp_intCast_mul, ← Complex.exp_add, ← Complex.exp_add]
             congr 1
             push_cast
             ring

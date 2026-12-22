@@ -229,7 +229,7 @@ private lemma preconnected_rect_sdiff_wide_rect {R : ℕ} {Ix Iy Jx Jy : Set (Fi
     obtain ⟨w⟩ := preconnected_rect hA hB ⟨p, hp⟩ ⟨q, hq⟩
     let φ : (Combinatorics.Grid.rectGridGraph R R).induce (A ×ˢ B) →g
         (Combinatorics.Grid.rectGridGraph R R).induce S :=
-      { toFun := fun x ↦ ⟨x.1, hsub x.2⟩, map_rel' := fun h ↦ h }
+      { toFun := fun x ↦ ⟨x.val, hsub x.property⟩, map_rel' := fun h ↦ h }
     exact ⟨w.map φ⟩
   have hsub1 : (Ix \ Jx) ×ˢ Iy ⊆ S :=
     fun p hp ↦ (hS_iff p).mpr ⟨hp.1.1, hp.2, Or.inl hp.1.2⟩
@@ -412,7 +412,7 @@ private lemma exists_trimmed_arc {u v : ℂ} (γ : _root_.Path u v) {r₀ : ℝ}
   have hS₁_ne : S₁.Nonempty := ⟨0, h0S₁⟩
   obtain ⟨t₁, ht₁S₁, ht₁max⟩ :=
     hS₁_closed.isCompact.exists_isMaxOn hS₁_ne continuous_id.continuousOn
-  have ht₁_lt1 : t₁ < 1 := lt_of_le_of_ne t₁.2.2 (fun h ↦ h1notS₁ (h ▸ ht₁S₁))
+  have ht₁_lt1 : t₁ < 1 := lt_of_le_of_ne t₁.property.2 (fun h ↦ h1notS₁ (h ▸ ht₁S₁))
   have ht₁_gt : ∀ t : unitInterval, t₁ < t → r₀ < cDist (γ t) u := by
     intro t ht
     by_contra hle; push Not at hle
@@ -427,7 +427,7 @@ private lemma exists_trimmed_arc {u v : ℂ} (γ : _root_.Path u v) {r₀ : ℝ}
     let δ : ℝ := min (ε / 2) ((1 - (t₁ : ℝ)) / 2)
     have ht1_lt1R : (t₁ : ℝ) < 1 := ht₁_lt1
     have hδpos : 0 < δ := lt_min (by linarith) (by linarith)
-    let t' : unitInterval := ⟨(t₁ : ℝ) + δ, by linarith [t₁.2.1],
+    let t' : unitInterval := ⟨(t₁ : ℝ) + δ, by linarith [t₁.property.1],
       by have : δ ≤ (1 - (t₁ : ℝ)) / 2 := min_le_right _ _; linarith⟩
     have ht'_gt : t₁ < t' := by
       change (t₁ : ℝ) < (t₁ : ℝ) + δ; linarith
@@ -439,7 +439,7 @@ private lemma exists_trimmed_arc {u v : ℂ} (γ : _root_.Path u v) {r₀ : ℝ}
     have hlt' : cDist (γ t') u < r₀ := hball ht'_ball
     exact not_lt_of_gt (ht₁_gt t' ht'_gt) hlt'
   have h0_lt_t₁ : (0 : unitInterval) < t₁ := by
-    apply lt_of_le_of_ne t₁.2.1
+    apply lt_of_le_of_ne t₁.property.1
     intro h0
     have h0' : (0 : unitInterval) = t₁ := Subtype.ext h0
     have h1 : γ t₁ = u := by rw [← h0', γ.source]
@@ -449,7 +449,7 @@ private lemma exists_trimmed_arc {u v : ℂ} (γ : _root_.Path u v) {r₀ : ℝ}
   let S₂ : Set unitInterval := {t | t₁ ≤ t ∧ cDist (γ t) v ≤ r₀}
   have hS₂_closed : IsClosed S₂ :=
     (isClosed_le continuous_const continuous_id).inter (isClosed_le hcont_v continuous_const)
-  have h1S₂ : (1 : unitInterval) ∈ S₂ := ⟨t₁.2.2, by simp [cDist, hr₀.le]⟩
+  have h1S₂ : (1 : unitInterval) ∈ S₂ := ⟨t₁.property.2, by simp [cDist, hr₀.le]⟩
   have ht₁notS₂ : t₁ ∉ S₂ := by
     intro h
     have htri := cDist_triangle u (γ t₁) v
@@ -474,8 +474,8 @@ private lemma exists_trimmed_arc {u v : ℂ} (γ : _root_.Path u v) {r₀ : ℝ}
     have ht12R : (t₁ : ℝ) < (t₂ : ℝ) := ht₁_lt_t₂
     have hδpos : 0 < δ := lt_min (by linarith) (by linarith)
     let t' : unitInterval := ⟨(t₂ : ℝ) - δ,
-      by have : δ ≤ ((t₂ : ℝ) - (t₁ : ℝ)) / 2 := min_le_right _ _; linarith [t₁.2.1],
-      by linarith [t₂.2.2]⟩
+      by have : δ ≤ ((t₂ : ℝ) - (t₁ : ℝ)) / 2 := min_le_right _ _; linarith [t₁.property.1],
+      by linarith [t₂.property.2]⟩
     have ht'_lt : t' < t₂ := by change (t₂ : ℝ) - δ < (t₂ : ℝ); linarith
     have ht1_le_t' : t₁ ≤ t' := by
       change (t₁ : ℝ) ≤ (t₂ : ℝ) - δ
@@ -488,7 +488,7 @@ private lemma exists_trimmed_arc {u v : ℂ} (γ : _root_.Path u v) {r₀ : ℝ}
     have hlt' : cDist (γ t') v < r₀ := hball ht'_ball
     exact not_lt_of_gt (ht₂_lt t' ht1_le_t' ht'_lt) hlt'
   have ht₂_lt1 : t₂ < (1 : unitInterval) := by
-    apply lt_of_le_of_ne t₂.2.2
+    apply lt_of_le_of_ne t₂.property.2
     intro h1
     have h1' : t₂ = (1 : unitInterval) := Subtype.ext h1
     have h2 : γ t₂ = v := by rw [h1', γ.target]
@@ -817,21 +817,21 @@ private lemma exists_isMinor_rectGridGraph_fin {n : ℕ} {H : SimpleGraph (Fin n
   -- Step 1: Choose r₀ > 0 separating vertices and non-incident edges
   have hpair : ∀ w₁ w₂ : Fin n, w₁ ≠ w₂ → 0 < cDist (ν w₁) (ν w₂) :=
     fun w₁ w₂ h ↦ cDist_pos_of_ne (hD.injective_vertex.ne h)
-  have hedge_v : ∀ (e : E) (w : Fin n), w ≠ e.1.1 → w ≠ e.1.2 →
-      ∃ ε : ℝ, 0 < ε ∧ ∀ t : unitInterval, ε ≤ cDist (ν w) (γ e.2.1 t) := by
+  have hedge_v : ∀ (e : E) (w : Fin n), w ≠ e.val.1 → w ≠ e.val.2 →
+      ∃ ε : ℝ, 0 < ε ∧ ∀ t : unitInterval, ε ≤ cDist (ν w) (γ e.property.1 t) := by
     intro e w hw1 hw2
-    have hdisj : Disjoint ({ν w} : Set ℂ) (range (γ e.2.1)) :=
-      Set.disjoint_singleton_left.mpr (hD.vertex_notMem_range e.2.1 hw1 hw2)
+    have hdisj : Disjoint ({ν w} : Set ℂ) (range (γ e.property.1)) :=
+      Set.disjoint_singleton_left.mpr (hD.vertex_notMem_range e.property.1 hw1 hw2)
     obtain ⟨ε, hε, hdist⟩ := exists_pos_le_cDist_of_disjoint_compact
-      isCompact_singleton (isCompact_range (γ e.2.1).continuous) hdisj
-    exact ⟨ε, hε, fun t ↦ hdist (ν w) rfl (γ e.2.1 t) ⟨t, rfl⟩⟩
+      isCompact_singleton (isCompact_range (γ e.property.1).continuous) hdisj
+    exact ⟨ε, hε, fun t ↦ hdist (ν w) rfl (γ e.property.1 t) ⟨t, rfl⟩⟩
   let r_list : Finset ℝ :=
     {1} ∪
     ((Finset.univ : Finset (Fin n × Fin n)).filter (fun p ↦ p.1 ≠ p.2)).image
       (fun p ↦ cDist (ν p.1) (ν p.2) / 3) ∪
     ((Finset.univ : Finset (E × Fin n)).filter
-      (fun p ↦ p.2 ≠ p.1.1.1 ∧ p.2 ≠ p.1.1.2)).image
-      (fun p ↦ if h : p.2 ≠ p.1.1.1 ∧ p.2 ≠ p.1.1.2 then
+      (fun p ↦ p.2 ≠ p.1.val.1 ∧ p.2 ≠ p.1.val.2)).image
+      (fun p ↦ if h : p.2 ≠ p.1.val.1 ∧ p.2 ≠ p.1.val.2 then
         (hedge_v p.1 p.2 h.1 h.2).choose / 2 else 1)
   have hr_ne : r_list.Nonempty := ⟨1, by simp [r_list]⟩
   let r₀ : ℝ := r_list.min' hr_ne
@@ -854,8 +854,8 @@ private lemma exists_isMinor_rectGridGraph_fin {n : ℕ} {H : SimpleGraph (Fin n
       exact Or.inl (Or.inr ⟨(w₁, w₂), hne, rfl⟩)
     have hle := Finset.min'_le r_list _ hmem
     linarith
-  have hr₀_edge : ∀ (e : E) (w : Fin n), w ≠ e.1.1 → w ≠ e.1.2 →
-      ∀ t : unitInterval, 2 * r₀ ≤ cDist (ν w) (γ e.2.1 t) := by
+  have hr₀_edge : ∀ (e : E) (w : Fin n), w ≠ e.val.1 → w ≠ e.val.2 →
+      ∀ t : unitInterval, 2 * r₀ ≤ cDist (ν w) (γ e.property.1 t) := by
     intro e w hw1 hw2 t
     have hmem : (hedge_v e w hw1 hw2).choose / 2 ∈ r_list := by
       simp only [r_list, Finset.mem_union, Finset.mem_image, Finset.mem_filter,
@@ -867,44 +867,45 @@ private lemma exists_isMinor_rectGridGraph_fin {n : ℕ} {H : SimpleGraph (Fin n
   -- Step 2: Trim each edge arc outside open vertex squares
   have htrim : ∀ e : E, ∃ (t₁ t₂ : unitInterval),
       t₁ < t₂ ∧ (0 : unitInterval) < t₁ ∧ t₂ < (1 : unitInterval) ∧
-      cDist (γ e.2.1 t₁) (ν e.1.1) = r₀ ∧ cDist (γ e.2.1 t₂) (ν e.1.2) = r₀ ∧
+      cDist (γ e.property.1 t₁) (ν e.val.1) = r₀ ∧ cDist (γ e.property.1 t₂) (ν e.val.2) = r₀ ∧
       (∀ t ∈ Set.Icc t₁ t₂,
-        r₀ ≤ cDist (γ e.2.1 t) (ν e.1.1) ∧ r₀ ≤ cDist (γ e.2.1 t) (ν e.1.2)) :=
-    fun e ↦ exists_trimmed_arc (γ e.2.1) hr₀_pos (by
-      have := hr₀_pair e.1.1 e.1.2 e.2.2.ne
+        r₀ ≤ cDist (γ e.property.1 t) (ν e.val.1) ∧ r₀ ≤ cDist (γ e.property.1 t) (ν e.val.2)) :=
+    fun e ↦ exists_trimmed_arc (γ e.property.1) hr₀_pos (by
+      have := hr₀_pair e.val.1 e.val.2 e.property.2.ne
       linarith)
   let t₁ : E → unitInterval := fun e ↦ (htrim e).choose
   let t₂ : E → unitInterval := fun e ↦ (htrim e).choose_spec.choose
   have htrim_spec : ∀ e : E,
       t₁ e < t₂ e ∧ (0 : unitInterval) < t₁ e ∧ t₂ e < (1 : unitInterval) ∧
-      cDist (γ e.2.1 (t₁ e)) (ν e.1.1) = r₀ ∧
-      cDist (γ e.2.1 (t₂ e)) (ν e.1.2) = r₀ ∧
+      cDist (γ e.property.1 (t₁ e)) (ν e.val.1) = r₀ ∧
+      cDist (γ e.property.1 (t₂ e)) (ν e.val.2) = r₀ ∧
       (∀ t ∈ Set.Icc (t₁ e) (t₂ e),
-        r₀ ≤ cDist (γ e.2.1 t) (ν e.1.1) ∧ r₀ ≤ cDist (γ e.2.1 t) (ν e.1.2)) :=
+        r₀ ≤ cDist (γ e.property.1 t) (ν e.val.1) ∧ r₀ ≤ cDist (γ e.property.1 t) (ν e.val.2)) :=
     fun e ↦ (htrim e).choose_spec.choose_spec
-  let α : E → Set ℂ := fun e ↦ γ e.2.1 '' Set.Icc (t₁ e) (t₂ e)
+  let α : E → Set ℂ := fun e ↦ γ e.property.1 '' Set.Icc (t₁ e) (t₂ e)
   have hα_compact : ∀ e : E, IsCompact (α e) :=
-    fun e ↦ isCompact_Icc.image (γ e.2.1).continuous
+    fun e ↦ isCompact_Icc.image (γ e.property.1).continuous
   have hα_preconn : ∀ e : E, IsPreconnected (α e) :=
-    fun e ↦ isPreconnected_Icc.image _ (γ e.2.1).continuous.continuousOn
-  have hα_sub_Ioo : ∀ e : E, α e ⊆ γ e.2.1 '' Ioo (0 : unitInterval) 1 := by
+    fun e ↦ isPreconnected_Icc.image _ (γ e.property.1).continuous.continuousOn
+  have hα_sub_Ioo : ∀ e : E, α e ⊆ γ e.property.1 '' Ioo (0 : unitInterval) 1 := by
     intro e z hz
     rcases hz with ⟨t, ht, rfl⟩
     have hs := htrim_spec e
     exact ⟨t, ⟨lt_of_lt_of_le hs.2.1 ht.1, lt_of_le_of_lt ht.2 hs.2.2.1⟩, rfl⟩
   have hα_disj : ∀ e₁ e₂ : E, e₁ ≠ e₂ → Disjoint (α e₁) (α e₂) := by
     intro e₁ e₂ hne
-    have hsne : s(e₁.1.1, e₁.1.2) ≠ s(e₂.1.1, e₂.1.2) := by
+    have hsne : s(e₁.val.1, e₁.val.2) ≠ s(e₂.val.1, e₂.val.2) := by
       intro heq
       rcases Sym2.eq_iff.mp heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · exact hne (Subtype.ext (Prod.ext h1 h2))
-      · exact not_lt.mpr (h2 ▸ e₂.2.2.le) (h1 ▸ e₁.2.2)
-    exact (hD.disjoint_image_Ioo e₁.2.1 e₂.2.1 hsne).mono (hα_sub_Ioo e₁) (hα_sub_Ioo e₂)
+      · exact not_lt.mpr (h2 ▸ e₂.property.2.le) (h1 ▸ e₁.property.2)
+    exact (hD.disjoint_image_Ioo e₁.property.1 e₂.property.1 hsne).mono (hα_sub_Ioo e₁)
+        (hα_sub_Ioo e₂)
   have hα_out : ∀ (e : E) (w : Fin n) (z : ℂ), z ∈ α e → r₀ ≤ cDist z (ν w) := by
     rintro e w _ ⟨t, ht, rfl⟩
-    by_cases h1 : w = e.1.1
+    by_cases h1 : w = e.val.1
     · subst h1; exact ((htrim_spec e).2.2.2.2.2 t ht).1
-    · by_cases h2 : w = e.1.2
+    · by_cases h2 : w = e.val.2
       · subst h2; exact ((htrim_spec e).2.2.2.2.2 t ht).2
       · rw [cDist_comm]; linarith [hr₀_edge e w h1 h2 t]
   -- Step 3: Choose δ > 0 separating distinct trimmed arcs (and ≤ r₀)
@@ -1046,19 +1047,19 @@ private lemma exists_isMinor_rectGridGraph_fin {n : ℕ} {H : SimpleGraph (Fin n
     fun _ z _ ↦ snap_localCluster_preconnected hη_pos h10η hr₀_pair z
   have hN_conn : ∀ e : E, ((Combinatorics.Grid.rectGridGraph R R).induce (N e)).Connected := by
     intro e
-    have ht1_mem : γ e.2.1 (t₁ e) ∈ α e :=
+    have ht1_mem : γ e.property.1 (t₁ e) ∈ α e :=
       ⟨t₁ e, ⟨le_rfl, (htrim_spec e).1.le⟩, rfl⟩
-    obtain ⟨g₀, hg₀⟩ := hL_nonempty e (γ e.2.1 (t₁ e)) ht1_mem
-    have hg₀N : g₀ ∈ N e := ⟨hg₀.1, γ e.2.1 (t₁ e), ht1_mem, hg₀.2⟩
+    obtain ⟨g₀, hg₀⟩ := hL_nonempty e (γ e.property.1 (t₁ e)) ht1_mem
+    have hg₀N : g₀ ∈ N e := ⟨hg₀.1, γ e.property.1 (t₁ e), ht1_mem, hg₀.2⟩
     rw [connected_iff]
     refine ⟨?_, ⟨⟨g₀, hg₀N⟩⟩⟩
     intro x y
     let U : Set ℂ :=
       ⋃ (q : N e) (_ : ((Combinatorics.Grid.rectGridGraph R R).induce (N e)).Reachable x q),
-        {z : ℂ | cDist (p q.1) z < 2 * η}
+        {z : ℂ | cDist (p q.val) z < 2 * η}
     let V : Set ℂ :=
       ⋃ (q : N e) (_ : ¬ ((Combinatorics.Grid.rectGridGraph R R).induce (N e)).Reachable x q),
-        {z : ℂ | cDist (p q.1) z < 2 * η}
+        {z : ℂ | cDist (p q.val) z < 2 * η}
     have hUopen : IsOpen U := isOpen_iUnion fun q ↦ isOpen_iUnion fun _ ↦
       isOpen_lt (continuous_cDist.comp (continuous_const.prodMk continuous_id)) continuous_const
     have hVopen : IsOpen V := isOpen_iUnion fun q ↦ isOpen_iUnion fun _ ↦
@@ -1074,20 +1075,20 @@ private lemma exists_isMinor_rectGridGraph_fin {n : ℕ} {H : SimpleGraph (Fin n
       refine Set.disjoint_left.mpr fun z ⟨hzα, hzU⟩ ⟨_, hzV⟩ ↦ ?_
       obtain ⟨q₁, hq₁r, hq₁d⟩ := Set.mem_iUnion₂.mp hzU
       obtain ⟨q₂, hq₂nr, hq₂d⟩ := Set.mem_iUnion₂.mp hzV
-      have hq₁L : q₁.1 ∈ {g | (∀ w : Fin n, g ∉ B w) ∧ cDist (p g) z < 2 * η} :=
-        ⟨q₁.2.1, hq₁d⟩
-      have hq₂L : q₂.1 ∈ {g | (∀ w : Fin n, g ∉ B w) ∧ cDist (p g) z < 2 * η} :=
-        ⟨q₂.2.1, hq₂d⟩
-      obtain ⟨w⟩ := hL_preconn e z hzα ⟨q₁.1, hq₁L⟩ ⟨q₂.1, hq₂L⟩
+      have hq₁L : q₁.val ∈ {g | (∀ w : Fin n, g ∉ B w) ∧ cDist (p g) z < 2 * η} :=
+        ⟨q₁.property.1, hq₁d⟩
+      have hq₂L : q₂.val ∈ {g | (∀ w : Fin n, g ∉ B w) ∧ cDist (p g) z < 2 * η} :=
+        ⟨q₂.property.1, hq₂d⟩
+      obtain ⟨w⟩ := hL_preconn e z hzα ⟨q₁.val, hq₁L⟩ ⟨q₂.val, hq₂L⟩
       let φ : (Combinatorics.Grid.rectGridGraph R R).induce
             {g | (∀ w : Fin n, g ∉ B w) ∧ cDist (p g) z < 2 * η} →g
           (Combinatorics.Grid.rectGridGraph R R).induce (N e) :=
-        { toFun := fun g ↦ ⟨g.1, g.2.1, z, hzα, g.2.2⟩, map_rel' := fun h ↦ h }
+        { toFun := fun g ↦ ⟨g.val, g.property.1, z, hzα, g.property.2⟩, map_rel' := fun h ↦ h }
       have hreach12 : ((Combinatorics.Grid.rectGridGraph R R).induce (N e)).Reachable q₁ q₂ :=
         ⟨w.map φ⟩
       exact hq₂nr (hq₁r.trans hreach12)
-    obtain ⟨zx, hzxα, hzxd⟩ := x.2.2
-    obtain ⟨zy, hzyα, hzyd⟩ := y.2.2
+    obtain ⟨zx, hzxα, hzxd⟩ := x.property.2
+    obtain ⟨zy, hzyα, hzyd⟩ := y.property.2
     have hU_ne : (α e ∩ U).Nonempty :=
       ⟨zx, hzxα, Set.mem_iUnion₂.mpr ⟨x, Reachable.refl x, hzxd⟩⟩
     by_contra hnr
@@ -1105,7 +1106,7 @@ private lemma exists_isMinor_rectGridGraph_fin {n : ℕ} {H : SimpleGraph (Fin n
     exact ⟨g_in, hgin, g_out, ⟨hgout_notB, z, hzα, hgout_d⟩, hadj⟩
   -- Step 5: Assemble the minor model M w := B w ∪ ⋃_{e : e.1.1 = w} N e
   let M_branch : Fin n → Set (Fin R × Fin R) :=
-    fun w ↦ B w ∪ ⋃ (e : E) (_ : e.1.1 = w), N e
+    fun w ↦ B w ∪ ⋃ (e : E) (_ : e.val.1 = w), N e
   refine ⟨R, M_branch, ?_, ?_, ?_, ?_⟩
   · intro w
     obtain ⟨g, hg⟩ := hB_nonempty w
@@ -1121,7 +1122,7 @@ private lemma exists_isMinor_rectGridGraph_fin {n : ℕ} {H : SimpleGraph (Fin n
       obtain ⟨wk⟩ := (hB_conn w).preconnected ⟨g, hg⟩ ⟨g₀, hg₀⟩
       let φ : (Combinatorics.Grid.rectGridGraph R R).induce (B w) →g
           (Combinatorics.Grid.rectGridGraph R R).induce (M_branch w) :=
-        { toFun := fun x ↦ ⟨x.1, Or.inl x.2⟩, map_rel' := fun h ↦ h }
+        { toFun := fun x ↦ ⟨x.val, Or.inl x.property⟩, map_rel' := fun h ↦ h }
       exact ⟨wk.map φ⟩
     have hall_to_g₀ : ∀ x : M_branch w,
         ((Combinatorics.Grid.rectGridGraph R R).induce (M_branch w)).Reachable
@@ -1130,14 +1131,14 @@ private lemma exists_isMinor_rectGridGraph_fin {n : ℕ} {H : SimpleGraph (Fin n
       rcases hg with hgB | hgN
       · exact hB_to_g₀ g hgB
       · obtain ⟨e, hew, hgNe⟩ := Set.mem_iUnion₂.mp hgN
-        have hmem_t1 : γ e.2.1 (t₁ e) ∈ α e :=
+        have hmem_t1 : γ e.property.1 (t₁ e) ∈ α e :=
           ⟨t₁ e, ⟨le_rfl, (htrim_spec e).1.le⟩, rfl⟩
-        have hdist_t1 : cDist (γ e.2.1 (t₁ e)) (ν w) = r₀ := hew ▸ (htrim_spec e).2.2.2.1
+        have hdist_t1 : cDist (γ e.property.1 (t₁ e)) (ν w) = r₀ := hew ▸ (htrim_spec e).2.2.2.1
         obtain ⟨g_in, hginB, g_out, hgoutN, hadj⟩ := hAdj_boundary e w _ hmem_t1 hdist_t1
         obtain ⟨wk⟩ := (hN_conn e).preconnected ⟨g, hgNe⟩ ⟨g_out, hgoutN⟩
         let φ : (Combinatorics.Grid.rectGridGraph R R).induce (N e) →g
             (Combinatorics.Grid.rectGridGraph R R).induce (M_branch w) :=
-          { toFun := fun x ↦ ⟨x.1, Or.inr (Set.mem_iUnion₂.mpr ⟨e, hew, x.2⟩)⟩
+          { toFun := fun x ↦ ⟨x.val, Or.inr (Set.mem_iUnion₂.mpr ⟨e, hew, x.property⟩)⟩
             map_rel' := fun h ↦ h }
         have h1 : ((Combinatorics.Grid.rectGridGraph R R).induce (M_branch w)).Reachable
             ⟨g, Or.inr (Set.mem_iUnion₂.mpr ⟨e, hew, hgNe⟩)⟩
@@ -1159,21 +1160,21 @@ private lemma exists_isMinor_rectGridGraph_fin {n : ℕ} {H : SimpleGraph (Fin n
     · obtain ⟨e₁, he₁, hg1⟩ := Set.mem_iUnion₂.mp hN1
       obtain ⟨e₂, he₂, hg2⟩ := Set.mem_iUnion₂.mp hN2
       have hene : e₁ ≠ e₂ := fun h ↦
-        hne (he₁.symm.trans ((congrArg (fun e : E ↦ e.1.1) h).trans he₂))
+        hne (he₁.symm.trans ((congrArg (fun e : E ↦ e.val.1) h).trans he₂))
       exact Set.disjoint_left.mp (hN_disj e₁ e₂ hene) hg1 hg2
   · intro u v hadj
     rcases lt_or_gt_of_ne hadj.ne with hlt | hgt
     · let e : E := ⟨(u, v), hadj, hlt⟩
-      have hmem_t2 : γ e.2.1 (t₂ e) ∈ α e :=
+      have hmem_t2 : γ e.property.1 (t₂ e) ∈ α e :=
         ⟨t₂ e, ⟨(htrim_spec e).1.le, le_rfl⟩, rfl⟩
-      have hdist_t2 : cDist (γ e.2.1 (t₂ e)) (ν v) = r₀ := (htrim_spec e).2.2.2.2.1
+      have hdist_t2 : cDist (γ e.property.1 (t₂ e)) (ν v) = r₀ := (htrim_spec e).2.2.2.2.1
       obtain ⟨g_in, hginB, g_out, hgoutN, hgrid⟩ := hAdj_boundary e v _ hmem_t2 hdist_t2
       exact ⟨g_out, Or.inr (Set.mem_iUnion₂.mpr ⟨e, rfl, hgoutN⟩),
         g_in, Or.inl hginB, hgrid.symm⟩
     · let e : E := ⟨(v, u), hadj.symm, hgt⟩
-      have hmem_t2 : γ e.2.1 (t₂ e) ∈ α e :=
+      have hmem_t2 : γ e.property.1 (t₂ e) ∈ α e :=
         ⟨t₂ e, ⟨(htrim_spec e).1.le, le_rfl⟩, rfl⟩
-      have hdist_t2 : cDist (γ e.2.1 (t₂ e)) (ν u) = r₀ := (htrim_spec e).2.2.2.2.1
+      have hdist_t2 : cDist (γ e.property.1 (t₂ e)) (ν u) = r₀ := (htrim_spec e).2.2.2.2.1
       obtain ⟨g_in, hginB, g_out, hgoutN, hgrid⟩ := hAdj_boundary e u _ hmem_t2 hdist_t2
       exact ⟨g_in, Or.inl hginB, g_out,
         Or.inr (Set.mem_iUnion₂.mpr ⟨e, rfl, hgoutN⟩), hgrid⟩

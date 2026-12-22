@@ -47,6 +47,11 @@ counterexamples:
   `Nat.not_div_log_sub_two_lt_primeCounting_fifty_five_add_one`: concrete counterexamples at
   $N = 55$ showing $\neg \bigl(\frac{55}{\log 55 - 2} < \pi(55)\bigr)$ and
   $\neg \bigl(\frac{55}{\log 55 - 2} < \pi(55) + 1\bigr)$.
+
+## References
+
+* Michael Blank, *Are prime numbers and quadratic residues random?*, arXiv:2403.04490 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,11 +65,11 @@ namespace ExplicitPrimeBounds
 
 private lemma pow_le_exp_nat {a : ℝ} (ha : 0 ≤ a) (k : ℕ) (h : a ≤ Real.exp 1) :
     a ^ k ≤ Real.exp (k : ℝ) := by
-  rw [← mul_one (k : ℝ), Real.exp_nat_mul]; exact pow_le_pow_left₀ ha h k
+  rw [← mul_one (k : ℝ), Real.exp_natCast_mul]; exact pow_le_pow_left₀ ha h k
 
 private lemma exp_nat_le_pow {b : ℝ} (k : ℕ) (h : Real.exp 1 ≤ b) :
     Real.exp (k : ℝ) ≤ b ^ k := by
-  rw [← mul_one (k : ℝ), Real.exp_nat_mul]; exact pow_le_pow_left₀ (Real.exp_pos 1).le h k
+  rw [← mul_one (k : ℝ), Real.exp_natCast_mul]; exact pow_le_pow_left₀ (Real.exp_pos 1).le h k
 
 private lemma log_two_pow_le (k : ℕ) :
     Real.log ((2 ^ k : ℕ) : ℝ) ≤ (k : ℝ) * 693148 / 10 ^ 6 := by
@@ -791,7 +796,7 @@ private lemma regime2_term3b_le {L r η : ℝ} (hr1 : 1 ≤ r)
       (Real.log (T1 / (2 * Real.pi * Real.exp 1)) + 4 / 3) +
       (20 * Real.log T1 + 92) / T1 ^ 4 ≤ (135 / 100 : ℝ) * r * Real.exp (-36 * r) := by
     have hT3 : (T1 ^ 3)⁻¹ = Real.exp (-36 * r) := by
-      simp only [T1, ← Real.exp_nat_mul, ← Real.exp_neg]; congr 1; ring
+      simp only [T1, ← Real.exp_natCast_mul, ← Real.exp_neg]; congr 1; ring
     have hsum : (4 / 3 : ℝ) * r / T1 ^ 3 + (1 / 100 : ℝ) * r / T1 ^ 3 ≤
         (135 / 100 : ℝ) * r * Real.exp (-36 * r) := by
       rw [← hT3, show (4 / 3 : ℝ) * r / T1 ^ 3 + (1 / 100 : ℝ) * r / T1 ^ 3 =
@@ -945,7 +950,7 @@ private lemma psi_upper_regime2 {x : ℝ} (hx : 750000 ≤ x) (hu : 2000 ≤ Rea
   have hker : ((2 + 2 * η) / η) ^ 3 ≤ 9 * Real.exp ((51 / 2 : ℝ) * r) := by
     have hnum : (2 + 2 * η) ^ 3 ≤ 9 := by nlinarith [sq_nonneg η, hη0, hη1]
     have hinv : (η⁻¹) ^ 3 = Real.exp ((51 / 2 : ℝ) * r) := by
-      simp only [η, ← Real.exp_neg, ← Real.exp_nat_mul]; congr 1; ring
+      simp only [η, ← Real.exp_neg, ← Real.exp_natCast_mul]; congr 1; ring
     rw [div_pow, div_eq_mul_inv, ← inv_pow, hinv]
     exact mul_le_mul_of_nonneg_right hnum (Real.exp_pos _).le
   have hlogT1 : Real.log T1 = 12 * r := Real.log_exp (12 * r)

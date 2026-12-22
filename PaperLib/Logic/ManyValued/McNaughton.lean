@@ -37,6 +37,18 @@ zero loci into compact rational convex polyhedra.
   `McNaughton.IsMcNaughtonWithConstituents.exists_polyhedral_cover_of_cubeZeroLocus`: rational
   convex polyhedra cut out by integer affine forms, polyhedral linearity cell covers, and
   polyhedral zero-locus decompositions.
+
+## References
+
+* R. McNaughton (1951), A theorem about infinite-valued sentential logics, J. Symbolic Logic
+  16(1), 1-13 — missing foundational definition of McNaughton functions in docstring and
+  annotations.
+* R. L. O. Cignoli, I. M. L. D'Ottaviano, and D. Mundici (2000), Algebraic Foundations of
+  Many-Valued Reasoning, Kluwer — missing standard textbook reference for McNaughton functions,
+  Gamma/group evaluation, and rational polyhedral zero loci.
+* D. Mundici (1994), A constructive proof of McNaughton's theorem in infinite-valued logic, J.
+  Symbolic Logic 59(2), 596-602 — missing classical reference for polyhedral linearity cell
+  decompositions.
 -/
 
 @[expose] public section
@@ -526,7 +538,7 @@ def proj (i : Fin n) : McNaughtonFun n where
   isMcNaughton' := ⟨(IntAffineForm.varForm i).sharp,
     ⟨_, IsMcNaughtonWithConstituents.sharp (IntAffineForm.varForm i)⟩, fun x ↦ by
       rw [IntAffineForm.sharp_apply, IntAffineForm.evalReal_varForm,
-        min_eq_right (x i).2.2, max_eq_right (x i).2.1]⟩
+        min_eq_right (x i).property.2, max_eq_right (x i).property.1]⟩
 
 /-- Evaluation of the coordinate projection `proj i` at `x` equals `x i`. -/
 @[simp, grind =] theorem proj_apply (i : Fin n) (x : Fin n → unitInterval) :
@@ -753,7 +765,7 @@ private lemma eq_at_endpoints_of_eq_at_midpoint {H : Finset (IntAffineForm n)}
   let seg (t : ℝ) : Fin n → ℝ := (1 - (cl t : ℝ)) • x + (cl t : ℝ) • y
   have hseg_cont : Continuous seg := by fun_prop
   have hseg_cell (t : ℝ) : seg t ∈ PolyhedronOfForms (orderingCellForms H B) :=
-    PolyhedronOfForms.convex _ hx hy (sub_nonneg.mpr (cl t).2.2) (cl t).2.1
+    PolyhedronOfForms.convex _ hx hy (sub_nonneg.mpr (cl t).property.2) (cl t).property.1
       (sub_add_cancel 1 (cl t : ℝ))
   have hseg_eval (g : IntAffineForm n) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
       g.evalReal (seg t) = (1 - t) * g.evalReal x + t * g.evalReal y := by

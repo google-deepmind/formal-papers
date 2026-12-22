@@ -3,11 +3,11 @@ module
 public import PaperLib.Combinatorics.Hypergraph.Berge
 public import PaperLib.Combinatorics.Hypergraph.Linear
 public import PaperLib.Combinatorics.Hypergraph.LinearBerge
+public import PaperLib.Combinatorics.Hypergraph.LinearTuran
 public import PaperLib.Combinatorics.Hypergraph.SpectralTensor
 public import PaperLib.Combinatorics.SpectralGraph.SpectralRadius
 public import Mathlib.Combinatorics.SimpleGraph.CompleteMultipartite
 public import Mathlib.Combinatorics.SimpleGraph.Copy
-import PaperLib.Combinatorics.Hypergraph.LinearTuran
 import PaperLib.LinearAlgebra.NonnegativeTensor.PerronFrobenius
 import Mathlib.Analysis.MeanInequalities
 
@@ -33,6 +33,8 @@ This module establishes two fundamental bridges between a linear `r`-uniform hyp
 
 - G. Gao, A. Chang, and Y. Hou, *Spectral radius on linear $r$-graphs without expanded
   $K_{r+1}$*, SIAM J. Discrete Math. 36 (2022), no. 2, 1000–1011.
+* Jiang Zhou, Changjiang Bu, *Spectral characterizations of local structures of graphs and
+  hypergraphs*, arXiv:2512.00896 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -452,12 +454,12 @@ private lemma isExpansionCore_extend {V : Type*} [DecidableEq V] {r k : ℕ}
 private lemma embeds_expansionHypergraph_top_of_isExpansionCore {V : Type*} [DecidableEq V]
     {r : ℕ} (hr : 2 ≤ r) {H : UniformHypergraph r V} (hlin : H.IsLinear)
     {v : Fin (r + 1) → V} (hv : IsExpansionCore H v) :
-    (expansionHypergraph (⊤ : SimpleGraph (Fin (r + 1))) r hr).Embeds H := by
+    (graphExpansion (⊤ : SimpleGraph (Fin (r + 1))) r hr).Embeds H := by
   let G : SimpleGraph (Fin (r + 1)) := ⊤
-  have hne_finset : ∀ eG : G.edgeSet, eG.1.toFinset.Nonempty := by
+  have hne_finset : ∀ eG : G.edgeSet, eG.val.toFinset.Nonempty := by
     rintro ⟨s, _⟩; induction s using Sym2.ind with | _ a b => exact ⟨a, by simp⟩
-  let lo : G.edgeSet → Fin (r + 1) := fun eG ↦ eG.1.toFinset.min' (hne_finset eG)
-  let hi : G.edgeSet → Fin (r + 1) := fun eG ↦ eG.1.toFinset.max' (hne_finset eG)
+  let lo : G.edgeSet → Fin (r + 1) := fun eG ↦ eG.val.toFinset.min' (hne_finset eG)
+  let hi : G.edgeSet → Fin (r + 1) := fun eG ↦ eG.val.toFinset.max' (hne_finset eG)
   have hlo_lt_hi : ∀ eG : G.edgeSet, lo eG < hi eG := by
     rintro ⟨s, hs⟩
     induction s using Sym2.ind with
@@ -466,7 +468,7 @@ private lemma embeds_expansionHypergraph_top_of_isExpansionCore {V : Type*} [Dec
         (SimpleGraph.top_adj a b).mp (G.mem_edgeSet.mp hs) ?_
       exact le_antisymm ((le_max' _ a (by simp)).trans (hEq.symm.le.trans (min'_le _ b (by simp))))
         ((le_max' _ b (by simp)).trans (hEq.symm.le.trans (min'_le _ a (by simp))))
-  have htoFinset_eq : ∀ eG : G.edgeSet, eG.1.toFinset = {lo eG, hi eG} := by
+  have htoFinset_eq : ∀ eG : G.edgeSet, eG.val.toFinset = {lo eG, hi eG} := by
     rintro ⟨s, hs⟩
     induction s using Sym2.ind with
     | _ a b =>
@@ -480,7 +482,7 @@ private lemma embeds_expansionHypergraph_top_of_isExpansionCore {V : Type*} [Dec
       exact (eq_of_subset_of_card_le hsub (by omega)).symm
   have hpairs_inj : Function.Injective fun eG : G.edgeSet ↦ (lo eG, hi eG) := fun e₁ e₂ hEq ↦ by
     rcases Prod.mk.inj hEq with ⟨hlo, hhi⟩
-    have hset : e₁.1.toFinset = e₂.1.toFinset := by
+    have hset : e₁.val.toFinset = e₂.val.toFinset := by
       rw [htoFinset_eq e₁, htoFinset_eq e₂, hlo, hhi]
     exact Subtype.ext (Sym2.ext fun x ↦ by
       simpa only [Sym2.mem_toFinset] using iff_of_eq (congrArg (x ∈ ·) hset))
@@ -496,7 +498,7 @@ private lemma embeds_expansionHypergraph_top_of_isExpansionCore {V : Type*} [Dec
       card_pair (hv.inj.ne (hlo_lt_hi eG).ne)]
   let ePriv : ∀ eG : G.edgeSet, Fin (r - 2) ≃ privOf eG :=
     fun eG ↦ (equivFinOfCardEq (hpriv_card eG)).symm
-  let f : Fin (r + 1) ⊕ G.edgeSet × Fin (r - 2) → V := Sum.elim v fun p ↦ (ePriv p.1 p.2).1
+  let f : Fin (r + 1) ⊕ G.edgeSet × Fin (r - 2) → V := Sum.elim v fun p ↦ (ePriv p.1 p.2).val
   have hnot_core : ∀ (i : Fin (r + 1)) (eG : G.edgeSet), v i ∉ privOf eG := fun i eG hmem ↦ by
     rcases mem_sdiff.mp hmem with ⟨hmem_e, hnot_end⟩
     rcases hv.priv (lo eG) (hi eG) i (hlo_lt_hi eG) (edgeOf eG) (hlin.uniqueEdge_mem _)
@@ -510,12 +512,12 @@ private lemma embeds_expansionHypergraph_top_of_isExpansionCore {V : Type*} [Dec
       | inl j => exact congrArg Sum.inl (hv.inj hxy)
       | inr q =>
         dsimp only [f, Sum.elim] at hxy
-        exact (hnot_core i q.1 (hxy ▸ (ePriv q.1 q.2).2)).elim
+        exact (hnot_core i q.1 (hxy ▸ (ePriv q.1 q.2).property)).elim
     | inr p =>
       cases y with
       | inl j =>
         dsimp only [f, Sum.elim] at hxy
-        exact (hnot_core j p.1 (hxy.symm ▸ (ePriv p.1 p.2).2)).elim
+        exact (hnot_core j p.1 (hxy.symm ▸ (ePriv p.1 p.2).property)).elim
       | inr q =>
         dsimp only [f, Sum.elim] at hxy
         have hpq : p.1 = q.1 := by
@@ -524,13 +526,13 @@ private lemma embeds_expansionHypergraph_top_of_isExpansionCore {V : Type*} [Dec
             (hpairs_inj.ne hne) (edgeOf p.1) (hlin.uniqueEdge_mem _) (hlin.left_mem_uniqueEdge _)
             (hlin.right_mem_uniqueEdge _) (edgeOf q.1) (hlin.uniqueEdge_mem _)
             (hlin.left_mem_uniqueEdge _) (hlin.right_mem_uniqueEdge _)
-          exact disjoint_left.mp hdisj (ePriv p.1 p.2).2 (hxy ▸ (ePriv q.1 q.2).2)
+          exact disjoint_left.mp hdisj (ePriv p.1 p.2).property (hxy ▸ (ePriv q.1 q.2).property)
         rcases p with ⟨e₁, i₁⟩; rcases q with ⟨e₂, i₂⟩; dsimp only at hpq hxy; subst hpq
         have hi_eq : i₁ = i₂ := (ePriv e₁).injective (Subtype.ext hxy)
         rw [hi_eq]
   · intro E hE
-    rcases mem_edges_expansionHypergraph_iff.mp hE with ⟨eG, rfl⟩
-    have himg : (eG.1.toFinset.map Function.Embedding.inl ∪
+    rcases mem_edges_graphExpansion_iff.mp hE with ⟨eG, rfl⟩
+    have himg : (eG.val.toFinset.map Function.Embedding.inl ∪
         univ.map ⟨fun i : Fin (r - 2) ↦ Sum.inr (eG, i),
           fun _ _ h ↦ (Prod.ext_iff.mp (Sum.inr.inj h)).2⟩).image f = edgeOf eG := by
       ext z
@@ -542,7 +544,7 @@ private lemma embeds_expansionHypergraph_top_of_isExpansionCore {V : Type*} [Dec
           rcases (by simpa using ha : a = lo eG ∨ a = hi eG) with rfl | rfl
           · exact hlin.left_mem_uniqueEdge _
           · exact hlin.right_mem_uniqueEdge _
-        · exact (mem_sdiff.mp (ePriv eG i).2).1
+        · exact (mem_sdiff.mp (ePriv eG i).property).1
       · intro hz
         by_cases hEnd : z ∈ ({v (lo eG), v (hi eG)} : Finset V)
         · left
@@ -580,10 +582,10 @@ theorem embeds_expansionHypergraph_top_of_dense_parts
     (hD_miss : ∀ (i j : Fin (r + 1 - m)), i < j → ∀ z ∈ D i,
       #((D j).filter fun w ↦ ¬ H.primalGraph.Adj z w) ≤ dMiss)
     (hD_card : ∀ i : Fin (r + 1 - m), r * dMiss + (r + 1) ^ 5 < #(D i)) :
-    (expansionHypergraph (⊤ : SimpleGraph (Fin (r + 1))) r hr).Embeds H := by
+    (graphExpansion (⊤ : SimpleGraph (Fin (r + 1))) r hr).Embeds H := by
   have hind : ∀ (s : ℕ) (hs : s ≤ r + 1 - m),
       ∃ v : Fin (m + s) → V, IsExpansionCore H v ∧
-        (∀ a : Fin m, v ⟨a.1, by omega⟩ = core a) ∧
+        (∀ a : Fin m, v ⟨a.val, by omega⟩ = core a) ∧
         (∀ (i : ℕ) (hi : i < s), v ⟨m + i, by omega⟩ ∈ D ⟨i, by omega⟩) := by
     intro s; induction s with
     | zero =>
@@ -594,25 +596,25 @@ theorem embeds_expansionHypergraph_top_of_dense_parts
       obtain ⟨v, hv, hhead, htail⟩ := ih (by omega)
       let js : Fin (r + 1 - m) := ⟨s, by omega⟩
       let M : Finset V := univ.biUnion fun i : Fin s ↦
-        (D js).filter fun w ↦ ¬ H.primalGraph.Adj (v ⟨m + i.1, by omega⟩) w
+        (D js).filter fun w ↦ ¬ H.primalGraph.Adj (v ⟨m + i.val, by omega⟩) w
       have hM_card : #M ≤ r * dMiss :=
         card_biUnion_le.trans <| (sum_le_sum fun i _ ↦
-          hD_miss ⟨i.1, by omega⟩ js i.2 _ (htail i.1 i.2)).trans <| by
+          hD_miss ⟨i.val, by omega⟩ js i.isLt _ (htail i.val i.isLt)).trans <| by
             simpa using Nat.mul_le_mul_right dMiss (by omega : s ≤ r)
       have hM_adj : ∀ w ∈ D js, w ∉ M → ∀ i : Fin (m + s), H.primalGraph.Adj (v i) w := by
         intro w hwD hwM i
-        by_cases him : i.1 < m
-        · rw [show v i = core ⟨i.1, him⟩ by simpa using hhead ⟨i.1, him⟩]
-          exact hD_core js ⟨i.1, him⟩ w hwD
+        by_cases him : i.val < m
+        · rw [show v i = core ⟨i.val, him⟩ by simpa using hhead ⟨i.val, him⟩]
+          exact hD_core js ⟨i.val, him⟩ w hwD
         · by_contra hna; apply hwM
-          let idx : Fin s := ⟨i.1 - m, by omega⟩
+          let idx : Fin s := ⟨i.val - m, by omega⟩
           refine mem_biUnion.mpr ⟨idx, mem_univ idx, mem_filter.mpr ⟨hwD, ?_⟩⟩
-          have heq : (⟨m + idx.1, by omega⟩ : Fin (m + s)) = i := by ext; simp [idx]; omega
+          have heq : (⟨m + idx.val, by omega⟩ : Fin (m + s)) = i := by ext; simp [idx]; omega
           simpa [heq] using hna
       obtain ⟨w, hwD, hv'⟩ := isExpansionCore_extend (by omega) hlin hv hM_adj
         (lt_of_le_of_lt (Nat.add_le_add_right hM_card _) (hD_card js))
       refine ⟨Fin.snoc v w, hv', fun a ↦ ?_, fun i hi ↦ ?_⟩
-      · have h1 : (⟨a.1, by omega⟩ : Fin (m + s + 1)) = Fin.castSucc ⟨a.1, by omega⟩ := rfl
+      · have h1 : (⟨a.val, by omega⟩ : Fin (m + s + 1)) = Fin.castSucc ⟨a.val, by omega⟩ := rfl
         rw [h1, Fin.snoc_castSucc]; exact hhead a
       · by_cases his : i < s
         · have h1 : (⟨m + i, by omega⟩ : Fin (m + s + 1)) = Fin.castSucc ⟨m + i, by omega⟩ := rfl
@@ -631,7 +633,7 @@ equipartite graph `K_{r + 1}((r + 1)^5 + 1)`. -/
 theorem not_completeEquipartiteGraph_isContained_primalGraph
     {V : Type*} [DecidableEq V] {r : ℕ} (hr : 2 ≤ r)
     {H : UniformHypergraph r V} (hlin : H.IsLinear)
-    (hfree : ¬ (expansionHypergraph (⊤ : SimpleGraph (Fin (r + 1))) r hr).Embeds H) :
+    (hfree : ¬ (graphExpansion (⊤ : SimpleGraph (Fin (r + 1))) r hr).Embeds H) :
     (SimpleGraph.completeEquipartiteGraph (r + 1) ((r + 1) ^ 5 + 1)).Free H.primalGraph := by
   rintro ⟨c⟩
   let t := (r + 1) ^ 5 + 1

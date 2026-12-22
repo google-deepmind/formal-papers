@@ -32,6 +32,11 @@ pencil `K(z)` that is invertible (`1 - K(0)` coercive) at `z = 0`.
 
 Foundational results proved under standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Jue Wang, Yujie Wang, Lei Zhang, Enxi Zheng, *Near-field reconstruction of periodic structures
+  with superimposed illumination*, arXiv:2404.07763 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -575,12 +580,12 @@ private lemma isUnit_one_sub_layerSpectrumPencil_zero {f g : ℝ → ℝ} {Λ : 
           (layerCellOpens hf.continuous hg.continuous Λ))‖ ^ 2 +
         ‖MagneticSchrodinger.ComplexW12.imGrad (u : MagneticSchrodinger.ComplexW12 volume
           (layerCellOpens hf.continuous hg.continuous Λ))‖ ^ 2 := by
-      change ‖u.1‖ ^ 2 = _
-      rw [show J u = MagneticSchrodinger.ComplexW12.toLp u.1 from
+      change ‖u.val‖ ^ 2 = _
+      rw [show J u = MagneticSchrodinger.ComplexW12.toLp u.val from
           layerPeriodicValL_apply hf.continuous hg.continuous Λ u,
         MagneticSchrodinger.ComplexW12.norm_toLp_sq, MagneticSchrodinger.ComplexW12.norm_sq_eq,
-        TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.1.re,
-        TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.1.im,
+        TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.val.re,
+        TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.val.im,
         ← MagneticSchrodinger.ComplexW12.reGrad_apply,
         ← MagneticSchrodinger.ComplexW12.imGrad_apply]
       ring
@@ -677,7 +682,7 @@ theorem discreteTopology_isLayerDirichletEigenvalue {f g : ℝ → ℝ} {Λ : �
       subst h
       exact ⟨⟨by linarith, by linarith⟩, fun hbad ↦ hbad.2 rfl⟩
   rw [← hpre]
-  exact hopen_U.preimage continuous_subtype_val
+  exact hopen_U.preimage continuous_subtypeVal
 
 /-- Every nondegenerate compact interval `[a, b]` (`a < b`) contains a wavenumber avoiding the
 quasi-periodic Dirichlet spectrum of the periodic layer strip `layerStrip f g`. -/

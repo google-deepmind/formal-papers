@@ -39,6 +39,11 @@ Specifically, we prove:
 - `PNat.commPowSolutions`, `PNat.commPowSolutions_def`, `PNat.mem_commPowSolutions_iff`,
   `PNat.commPowSolutions_eq_union`: decomposition of the solution set in
   $\mathbb{N}+ \times \mathbb{N}+$.
+
+## References
+
+* Konstantine Zelator, *Five Exponential Diophantine Equations and Mayhem Problem M429*,
+  arXiv:1112.3862 (2011) (source licensed under CC BY 3.0).
 -/
 
 public section

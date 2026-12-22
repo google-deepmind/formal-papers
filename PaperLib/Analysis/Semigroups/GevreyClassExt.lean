@@ -50,6 +50,11 @@ criterion for Gevrey regularity is proved in the companion module
   `lp.not_unitaryDiagSemigroup_isGevrey` — concrete infinite-dimensional
   diagonal `ℓ²(ℕ; ℂ)` hypothesis-sharpness witness failing immediate differentiability and Gevrey
   regularity.
+
+## References
+
+* Matteo Caggio, Filippo Dell'Oro, *Gevrey regularity for the Euler-Bernoulli beam equation with
+  localized structural damping*, arXiv:2212.07110 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -845,12 +850,13 @@ theorem IsImmediatelyNormContinuous.resolvent_bounded_halfPlane_of_complexSpectr
     {S : StronglyContinuousSemigroup X} (hcont : S.IsImmediatelyNormContinuous)
     (hS : S.IsComplexLinear) {σ : ℝ}
     (hσ : complexSpectralBound (S.complexGenerator hS) < (σ : EReal)) :
-    {z : ℂ | σ ≤ z.re} ⊆ (S.complexGenerator hS).resolventSet ∧
+    {z : ℂ | σ ≤ z.re} ⊆ (S.complexGenerator hS).continuousResolventSet ∧
       ∃ K : ℝ, ∀ z : ℂ, σ ≤ z.re →
         ‖LinearPMap.resolvent (S.complexGenerator hS) z‖ ≤ K := by
   set A := S.complexGenerator hS
-  have hmem : {z : ℂ | σ ≤ z.re} ⊆ A.resolventSet := fun z hz ↦
-    mem_resolventSet_of_complexSpectralBound_lt (hσ.trans_le (EReal.coe_le_coe_iff.mpr hz))
+  have hmem : {z : ℂ | σ ≤ z.re} ⊆ A.continuousResolventSet := fun z hz ↦
+    mem_continuousResolventSet_of_complexSpectralBound_lt
+      (hσ.trans_le (EReal.coe_le_coe_iff.mpr hz))
   rcases S.existsGrowthBound with ⟨ω₁, M₁, hb₁⟩
   set a₀ : ℝ := max ω₁ σ + 1
   have ha₀_ω : ω₁ + 1 ≤ a₀ := by dsimp only [a₀]; linarith [le_max_left ω₁ σ]
@@ -875,7 +881,7 @@ theorem IsImmediatelyNormContinuous.resolvent_bounded_halfPlane_of_complexSpectr
     exact (hKc_out hnot).le
   let rect : Set ℂ := Set.Icc σ a₀ ×ℂ Set.Icc (-B₀) B₀
   have hrect_comp : IsCompact rect := isCompact_Icc.reProdIm isCompact_Icc
-  have hrect_sub : rect ⊆ A.resolventSet := fun z hz ↦ hmem hz.1.1
+  have hrect_sub : rect ⊆ A.continuousResolventSet := fun z hz ↦ hmem hz.1.1
   obtain ⟨M_rect, hM_rect⟩ := hrect_comp.exists_bound_of_continuousOn
     ((LinearPMap.analyticOnNhd_resolvent A).continuousOn.mono hrect_sub)
   refine ⟨hmem, max (max M₁ 1) M_rect, fun z hz ↦ ?_⟩
@@ -887,8 +893,8 @@ theorem IsImmediatelyNormContinuous.resolvent_bounded_halfPlane_of_complexSpectr
   · rcases le_or_gt B₀ |z.im| with him_hi | him_lo
     · set w : ℂ := (a₀ : ℂ) + (z.im : ℂ) * Complex.I
       have hw_re : ω₁ < w.re := by simp [w, ha₀_gt]
-      have hw_mem : w ∈ A.resolventSet :=
-        S.mem_resolventSet_complexGenerator hS hb₁ hw_re
+      have hw_mem : w ∈ A.continuousResolventSet :=
+        S.mem_continuousResolventSet_complexGenerator hS hb₁ hw_re
       have hzw_norm : ‖z - w‖ = a₀ - z.re := by
         have hzw : z - w = ((z.re - a₀ : ℝ) : ℂ) := by
           apply Complex.ext <;> simp [w]
@@ -936,7 +942,7 @@ theorem IsImmediatelyNormContinuous.complexSpectralBound_lt_zero_of_spectrum_sub
   obtain ⟨B₁, hB₁⟩ := hKc_comp.isBounded.subset_closedBall 0
   set B₀ : ℝ := max B₁ 1 + 1
   have hB₀_pos : 0 < B₀ := by dsimp only [B₀]; positivity
-  have himag_mem : ∀ b : ℝ, (b : ℂ) * Complex.I ∈ A.resolventSet := fun b ↦ by
+  have himag_mem : ∀ b : ℝ, (b : ℂ) * Complex.I ∈ A.continuousResolventSet := fun b ↦ by
     by_contra hnot
     have hlt := hspec _ ((A.mem_spectrum_iff _).mpr hnot)
     simp at hlt
@@ -961,8 +967,8 @@ theorem IsImmediatelyNormContinuous.complexSpectralBound_lt_zero_of_spectrum_sub
         linarith [le_max_left B₁ 1]
       set w : ℂ := (a₀ : ℂ) + (z.im : ℂ) * Complex.I
       have hw_re : ω₁ < w.re := by simp [w, ha₀_ω]
-      have hw_mem : w ∈ A.resolventSet :=
-        S.mem_resolventSet_complexGenerator hS hb₁ hw_re
+      have hw_mem : w ∈ A.continuousResolventSet :=
+        S.mem_continuousResolventSet_complexGenerator hS hb₁ hw_re
       have hzw_norm : ‖z - w‖ = a₀ - z.re := by
         have hzw : z - w = ((z.re - a₀ : ℝ) : ℂ) := by apply Complex.ext <;> simp [w]
         rw [hzw, Complex.norm_real, Real.norm_eq_abs, abs_of_neg (by linarith), neg_sub]
@@ -975,9 +981,9 @@ theorem IsImmediatelyNormContinuous.complexSpectralBound_lt_zero_of_spectrum_sub
           _ = 1 / 2 := by field_simp [show a₀ + 1 ≠ 0 by linarith]
           _ < 1 := by norm_num
       exact (A.mem_spectrum_iff z).mp hz
-        (TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one hw_mem hmul_lt)
+        (TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one hw_mem hmul_lt)
     · set w : ℂ := (z.im : ℂ) * Complex.I
-      have hw_mem : w ∈ A.resolventSet := himag_mem z.im
+      have hw_mem : w ∈ A.continuousResolventSet := himag_mem z.im
       have hzw_norm : ‖z - w‖ = -z.re := by
         have hzw : z - w = (z.re : ℂ) := by apply Complex.ext <;> simp [w]
         rw [hzw, Complex.norm_real, Real.norm_eq_abs, abs_of_neg hz_neg]
@@ -992,7 +998,7 @@ theorem IsImmediatelyNormContinuous.complexSpectralBound_lt_zero_of_spectrum_sub
           _ = 1 / 2 := by field_simp [hM'_pos.ne']
           _ < 1 := by norm_num
       exact (A.mem_spectrum_iff z).mp hz
-        (TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one hw_mem hmul_lt)
+        (TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one hw_mem hmul_lt)
   have hle_eps : complexSpectralBound A ≤ ((-ε : ℝ) : EReal) := by
     rw [complexSpectralBound_def, sSup_le_iff]
     rintro _ ⟨z, hz, rfl⟩
@@ -1238,6 +1244,7 @@ theorem not_unitaryDiagSemigroup_isImmediatelyDifferentiable :
       change (S.realOperator t x) n = _
       rw [S.realOperator_def, ContractionSemigroup.toStronglyContinuousSemigroup_apply,
         unitaryDiagContractionSemigroup_apply, Real.coe_toNNReal t ht.le]
+      rfl
     have hsc_deriv : HasDerivAt
         (fun t : ℝ ↦ Complex.exp (((t * ((n : ℝ) + 1) : ℝ) : ℂ) * Complex.I) *
           (((n : ℝ) + 1)⁻¹ : ℂ))

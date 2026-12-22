@@ -26,6 +26,11 @@ relative to a chosen element `g = Fin.last n` at infinity.
   `Fin (n + 1)` (`2 ≤ n`) so that `slopeLt` is transitive and invariant under parallelism `parG` and
   `Fin n`'s standard order agrees with the asymptotic order at $x = -\infty$.
 - `LineArrangement.exists_normalizedSortedChirotope_id3`: concrete `Fin 3` non-vacuity witness.
+
+## References
+
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

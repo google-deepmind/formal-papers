@@ -72,12 +72,18 @@ spaces:
   `NumericalAnalysis.isEAVFStep_neg_iff_of_swap`,
   `NumericalAnalysis.isEAVFStep_neg_iff_of_isSymmetricTwoPointDiscreteGradient`,
   `NumericalAnalysis.exists_isEAVFStep_conservation_fin_two`.
+
+## References
+
+* Lu Li, *A new symmetric linearly implicit exponential integrator preserving polynomial
+  invariants or Lyapunov functions for conservative or dissipative systems*, arXiv:2104.12118
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 open Filter MeasureTheory NormedSpace
-open scoped Matrix Topology
+open scoped InnerProductSpace Matrix Topology
 
 open PaperLib
 
@@ -151,13 +157,13 @@ variable {n : Type*} [Fintype n]
 
 /-- A real square matrix `J` is *quadratically nonpositive* (dissipative as a structure matrix)
 if $x^{\mathsf{T}} J x \le 0$ for all $x \in \mathbb{R}^n$, without requiring symmetry of `J`. -/
-def IsQuadNonpos (J : Matrix n n ℝ) : Prop := ∀ x : n → ℝ, dotProduct x (J *ᵥ x) ≤ 0
+@[expose] def IsQuadNonpos (J : Matrix n n ℝ) : Prop := ∀ x : n → ℝ, dotProduct x (J *ᵥ x) ≤ 0
 
 /-- Definitional formula for `Matrix.IsQuadNonpos`. -/
 theorem isQuadNonpos_def (J : Matrix n n ℝ) :
     J.IsQuadNonpos = ∀ x : n → ℝ, dotProduct x (J *ᵥ x) ≤ 0 := by rfl
 
-@[simp, grind =] theorem isQuadNonpos_iff {J : Matrix n n ℝ} :
+@[grind =] theorem isQuadNonpos_iff {J : Matrix n n ℝ} :
     J.IsQuadNonpos ↔ ∀ x : n → ℝ, dotProduct x (J *ᵥ x) ≤ 0 := Iff.rfl
 
 /-- Skew-symmetric matrices have vanishing quadratic form $x^{\mathsf{T}} J x = 0$. -/
@@ -256,7 +262,8 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- Exact affine-forced exponential-$\varphi_1$ flow solving $z'(t) = J(M z(t) + g)$ from
 $z(0) = y$: $\Phi_{J, M, g}(t, y) = \exp(t J M) y + t \, \varphi_1(t J M) (J g)$. -/
-noncomputable def expPhiAffineFlow (J M : Matrix n n ℝ) (y g : n → ℝ) (t : ℝ) : n → ℝ :=
+@[expose] noncomputable def expPhiAffineFlow
+    (J M : Matrix n n ℝ) (y g : n → ℝ) (t : ℝ) : n → ℝ :=
   NormedSpace.exp (t • (J * M)) *ᵥ y + t • (phiSeries 1 (t • (J * M)) *ᵥ (J *ᵥ g))
 
 /-- Definitional formula for `expPhiAffineFlow`. -/
@@ -485,56 +492,80 @@ variable {n : Type*} [Fintype n]
 /-- Two-point discrete gradient predicate over an arbitrary finite index type `n`:
 $(y - x)^{\mathsf{T}} \overline{\nabla} U(x, y) = U(y) - U(x)$ and
 $\overline{\nabla} U(x, x) = \nabla U(x)$. -/
-def IsTwoPointDiscreteGradient (U : (n → ℝ) → ℝ) (gradU : (n → ℝ) → (n → ℝ))
+@[expose] def IsTwoPointDiscreteGradient (U : (n → ℝ) → ℝ) (gradU : (n → ℝ) → (n → ℝ))
     (dg : (n → ℝ) → (n → ℝ) → (n → ℝ)) : Prop :=
-  (∀ x y : n → ℝ, dotProduct (y - x) (dg x y) = U y - U x) ∧ (∀ x : n → ℝ, dg x x = gradU x)
+  PaperLib.NumericalAnalysis.IsHilbertTwoPointDiscreteGrad
+    (fun u : EuclideanSpace ℝ n ↦ U u.ofLp)
+    (fun u : EuclideanSpace ℝ n ↦ WithLp.toLp 2 (gradU u.ofLp))
+    (fun u v : EuclideanSpace ℝ n ↦ WithLp.toLp 2 (dg u.ofLp v.ofLp))
+
+private lemma inner_toLp_sub (a x y : n → ℝ) :
+    ⟪WithLp.toLp 2 a, WithLp.toLp 2 y - WithLp.toLp 2 x⟫_ℝ = dotProduct (y - x) a := by
+  simp [PiLp.inner_apply, dotProduct, mul_comm]
+
+@[grind =] theorem isTwoPointDiscreteGradient_iff {U : (n → ℝ) → ℝ}
+    {gradU : (n → ℝ) → (n → ℝ)} {dg : (n → ℝ) → (n → ℝ) → (n → ℝ)} :
+    IsTwoPointDiscreteGradient U gradU dg ↔
+      (∀ x y : n → ℝ, dotProduct (y - x) (dg x y) = U y - U x) ∧
+        (∀ x : n → ℝ, dg x x = gradU x) := by
+  refine ⟨fun h ↦ ⟨fun x y ↦ ?_, fun x ↦ ?_⟩, fun ⟨hsec, hcon⟩ ↦ ⟨fun u v ↦ ?_, fun u ↦ ?_⟩⟩
+  · simpa only [inner_toLp_sub] using h.1 (WithLp.toLp 2 x) (WithLp.toLp 2 y)
+  · exact congrArg WithLp.ofLp (h.2 (WithLp.toLp 2 x))
+  · have hi := inner_toLp_sub (dg u.ofLp v.ofLp) u.ofLp v.ofLp
+    rw [WithLp.toLp_ofLp, WithLp.toLp_ofLp] at hi
+    rw [hi]
+    exact hsec u.ofLp v.ofLp
+  · exact congrArg (WithLp.toLp 2) (hcon u.ofLp)
 
 /-- Definitional formula for `IsTwoPointDiscreteGradient`. -/
 theorem isTwoPointDiscreteGradient_def (U : (n → ℝ) → ℝ) (gradU : (n → ℝ) → (n → ℝ))
     (dg : (n → ℝ) → (n → ℝ) → (n → ℝ)) : IsTwoPointDiscreteGradient U gradU dg =
       ((∀ x y : n → ℝ, dotProduct (y - x) (dg x y) = U y - U x) ∧
-        (∀ x : n → ℝ, dg x x = gradU x)) := by rfl
-
-@[simp, grind =] theorem isTwoPointDiscreteGradient_iff {U : (n → ℝ) → ℝ}
-    {gradU : (n → ℝ) → (n → ℝ)} {dg : (n → ℝ) → (n → ℝ) → (n → ℝ)} :
-    IsTwoPointDiscreteGradient U gradU dg ↔
-      (∀ x y : n → ℝ, dotProduct (y - x) (dg x y) = U y - U x) ∧
-        (∀ x : n → ℝ, dg x x = gradU x) := Iff.rfl
+        (∀ x : n → ℝ, dg x x = gradU x)) :=
+  propext isTwoPointDiscreteGradient_iff
 
 /-- Secant identity $(y - x)^{\mathsf{T}} \overline{\nabla} U(x, y) = U(y) - U(x)$ for a
 two-point discrete gradient. -/
 theorem IsTwoPointDiscreteGradient.secant {U : (n → ℝ) → ℝ} {gradU : (n → ℝ) → (n → ℝ)}
     {dg : (n → ℝ) → (n → ℝ) → (n → ℝ)} (hdg : IsTwoPointDiscreteGradient U gradU dg)
-    (x y : n → ℝ) : dotProduct (y - x) (dg x y) = U y - U x := hdg.1 x y
+    (x y : n → ℝ) : dotProduct (y - x) (dg x y) = U y - U x :=
+  (isTwoPointDiscreteGradient_iff.mp hdg).1 x y
 
 /-- Diagonal consistency $\overline{\nabla} U(x, x) = \nabla U(x)$ for a two-point discrete
 gradient. -/
 theorem IsTwoPointDiscreteGradient.consistent {U : (n → ℝ) → ℝ} {gradU : (n → ℝ) → (n → ℝ)}
     {dg : (n → ℝ) → (n → ℝ) → (n → ℝ)} (hdg : IsTwoPointDiscreteGradient U gradU dg)
-    (x : n → ℝ) : dg x x = gradU x := hdg.2 x
+    (x : n → ℝ) : dg x x = gradU x :=
+  (isTwoPointDiscreteGradient_iff.mp hdg).2 x
 
 /-- Bridge from `NumericalAnalysis.IsDiscreteGradient` on `Fin m → ℝ` to
 `NumericalAnalysis.IsTwoPointDiscreteGradient`. -/
 theorem IsDiscreteGradient.isTwoPointDiscreteGradient {m : ℕ} {H : (Fin m → ℝ) → ℝ}
     {dg : (Fin m → ℝ) → (Fin m → ℝ) → Fin m → ℝ} (hdg : IsDiscreteGradient H dg) :
     IsTwoPointDiscreteGradient H (Dynamics.grad H) dg :=
-  ⟨fun x y ↦ by rw [dotProduct_comm]; exact hdg.meanValue x y, hdg.consistent⟩
+  hdg.isHilbertTwoPointDiscreteGrad
 
 /-- Symmetric two-point discrete gradient predicate: `IsTwoPointDiscreteGradient` plus swap
 symmetry $\overline{\nabla} U(y, x) = \overline{\nabla} U(x, y)$. -/
-def IsSymmetricTwoPointDiscreteGradient (U : (n → ℝ) → ℝ) (gradU : (n → ℝ) → (n → ℝ))
+@[expose] def IsSymmetricTwoPointDiscreteGradient (U : (n → ℝ) → ℝ) (gradU : (n → ℝ) → (n → ℝ))
     (dg : (n → ℝ) → (n → ℝ) → (n → ℝ)) : Prop :=
-  IsTwoPointDiscreteGradient U gradU dg ∧ ∀ x y : n → ℝ, dg y x = dg x y
+  PaperLib.NumericalAnalysis.IsSymmetricHilbertTwoPointDiscreteGrad
+    (fun u : EuclideanSpace ℝ n ↦ U u.ofLp)
+    (fun u : EuclideanSpace ℝ n ↦ WithLp.toLp 2 (gradU u.ofLp))
+    (fun u v : EuclideanSpace ℝ n ↦ WithLp.toLp 2 (dg u.ofLp v.ofLp))
+
+@[grind =] theorem isSymmetricTwoPointDiscreteGradient_iff {U : (n → ℝ) → ℝ}
+    {gradU : (n → ℝ) → (n → ℝ)} {dg : (n → ℝ) → (n → ℝ) → (n → ℝ)} :
+    IsSymmetricTwoPointDiscreteGradient U gradU dg ↔
+      IsTwoPointDiscreteGradient U gradU dg ∧ ∀ x y : n → ℝ, dg y x = dg x y :=
+  ⟨fun h ↦ ⟨h.1, fun x y ↦ congrArg WithLp.ofLp (h.2 (WithLp.toLp 2 x) (WithLp.toLp 2 y))⟩,
+   fun ⟨h1, h2⟩ ↦ ⟨h1, fun u v ↦ congrArg (WithLp.toLp 2) (h2 u.ofLp v.ofLp)⟩⟩
 
 /-- Definitional formula for `IsSymmetricTwoPointDiscreteGradient`. -/
 theorem isSymmetricTwoPointDiscreteGradient_def (U : (n → ℝ) → ℝ) (gradU : (n → ℝ) → (n → ℝ))
     (dg : (n → ℝ) → (n → ℝ) → (n → ℝ)) : IsSymmetricTwoPointDiscreteGradient U gradU dg =
-      (IsTwoPointDiscreteGradient U gradU dg ∧ ∀ x y : n → ℝ, dg y x = dg x y) := by rfl
-
-@[simp, grind =] theorem isSymmetricTwoPointDiscreteGradient_iff {U : (n → ℝ) → ℝ}
-    {gradU : (n → ℝ) → (n → ℝ)} {dg : (n → ℝ) → (n → ℝ) → (n → ℝ)} :
-    IsSymmetricTwoPointDiscreteGradient U gradU dg ↔
-      IsTwoPointDiscreteGradient U gradU dg ∧ ∀ x y : n → ℝ, dg y x = dg x y := Iff.rfl
+      (IsTwoPointDiscreteGradient U gradU dg ∧ ∀ x y : n → ℝ, dg y x = dg x y) :=
+  propext isSymmetricTwoPointDiscreteGradient_iff
 
 /-- Underlying `IsTwoPointDiscreteGradient` witness of a symmetric two-point discrete gradient. -/
 theorem IsSymmetricTwoPointDiscreteGradient.toTwoPointDiscreteGradient {U : (n → ℝ) → ℝ}
@@ -546,31 +577,29 @@ theorem IsSymmetricTwoPointDiscreteGradient.toTwoPointDiscreteGradient {U : (n �
 two-point discrete gradient. -/
 theorem IsSymmetricTwoPointDiscreteGradient.swap {U : (n → ℝ) → ℝ} {gradU : (n → ℝ) → (n → ℝ)}
     {dg : (n → ℝ) → (n → ℝ) → (n → ℝ)} (hdg : IsSymmetricTwoPointDiscreteGradient U gradU dg)
-    (x y : n → ℝ) : dg y x = dg x y := hdg.2 x y
+    (x y : n → ℝ) : dg y x = dg x y :=
+  (isSymmetricTwoPointDiscreteGradient_iff.mp hdg).2 x y
 
-/-- Quispel–McLaren Average Vector Field (AVF) discrete gradient:
+/-- Quispel–McLaren Average Vector Field (AVF) discrete gradient, factored onto
+`PaperLib.NumericalAnalysis.avfChord`:
 $\overline{\nabla}_{\mathrm{AVF}} U(x, y) = \int_0^1 \nabla U((1 - \xi) x + \xi y)\,d\xi$. -/
-noncomputable def avfDiscreteGradient (gradU : (n → ℝ) → (n → ℝ)) (x y : n → ℝ) : n → ℝ :=
-  ∫ ξ in (0 : ℝ)..1, gradU ((1 - ξ) • x + ξ • y)
+@[expose] noncomputable def avfDiscreteGradient (gradU : (n → ℝ) → (n → ℝ))
+    (x y : n → ℝ) : n → ℝ :=
+  PaperLib.NumericalAnalysis.avfChord gradU x y
 
 /-- Definitional formula for `avfDiscreteGradient`. -/
 theorem avfDiscreteGradient_def (gradU : (n → ℝ) → (n → ℝ)) (x y : n → ℝ) :
-    avfDiscreteGradient gradU x y = ∫ ξ in (0 : ℝ)..1, gradU ((1 - ξ) • x + ξ • y) := by rfl
+    avfDiscreteGradient gradU x y = ∫ ξ in (0 : ℝ)..1, gradU ((1 - ξ) • x + ξ • y) :=
+  PaperLib.NumericalAnalysis.avfChord_apply gradU x y
 
 @[simp, grind =] theorem avfDiscreteGradient_self (gradU : (n → ℝ) → (n → ℝ)) (x : n → ℝ) :
-    avfDiscreteGradient gradU x x = gradU x := by
-  have hconst : (fun ξ : ℝ ↦ gradU ((1 - ξ) • x + ξ • x)) = fun _ ↦ gradU x := by
-    ext ξ; congr 1; rw [← add_smul, sub_add_cancel, one_smul]
-  rw [avfDiscreteGradient_def, hconst, intervalIntegral.integral_const, sub_zero, one_smul]
+    avfDiscreteGradient gradU x x = gradU x :=
+  PaperLib.NumericalAnalysis.avfChord_self gradU x
 
 /-- Symmetry of the Quispel–McLaren AVF discrete gradient under swapping endpoints. -/
 theorem avfDiscreteGradient_swap (gradU : (n → ℝ) → (n → ℝ)) (x y : n → ℝ) :
-    avfDiscreteGradient gradU y x = avfDiscreteGradient gradU x y := by
-  rw [avfDiscreteGradient_def, avfDiscreteGradient_def]
-  have hsub := intervalIntegral.integral_comp_sub_left
-    (fun ξ : ℝ ↦ gradU ((1 - ξ) • y + ξ • x)) (1 : ℝ) (a := (0 : ℝ)) (b := (1 : ℝ))
-  simp only [sub_self, sub_zero] at hsub
-  rw [← hsub]; refine intervalIntegral.integral_congr fun ξ _ ↦ ?_; rw [sub_sub_cancel, add_comm]
+    avfDiscreteGradient gradU y x = avfDiscreteGradient gradU x y :=
+  PaperLib.NumericalAnalysis.avfChord_comm gradU x y
 
 /-- Compatibility of `avfDiscreteGradient (Dynamics.grad H)` with `avgDiscreteGradient H` on
 `Fin m → ℝ` whenever `Dynamics.grad H` is continuous. -/
@@ -578,16 +607,11 @@ theorem avfDiscreteGradient_grad_eq_avgDiscreteGradient {m : ℕ} {H : (Fin m �
     (hcont : Continuous (Dynamics.grad H)) (x y : Fin m → ℝ) :
     avfDiscreteGradient (Dynamics.grad H) x y = avgDiscreteGradient H x y := by
   ext i
-  let γ : ℝ → Fin m → ℝ := fun ξ ↦ (1 - ξ) • x + ξ • y
-  have hγ : Continuous γ :=
-    ((continuous_const.sub continuous_id).smul continuous_const).add
-      (continuous_id.smul continuous_const)
-  have hint : IntervalIntegrable (fun ξ ↦ Dynamics.grad H (γ ξ)) volume 0 1 :=
-    (hcont.comp hγ).intervalIntegrable 0 1
-  have hcomm :=
-    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin m ↦ ℝ) i).intervalIntegral_comp_comm hint
-  simpa only [avfDiscreteGradient_def, avgDiscreteGradient_apply, Dynamics.grad_apply,
-    ContinuousLinearMap.proj_apply, γ] using hcomm.symm
+  have hint : IntervalIntegrable
+      (fun ξ : ℝ ↦ Dynamics.grad H ((1 - ξ) • x + ξ • y)) volume 0 1 :=
+    (hcont.comp (by fun_prop)).intervalIntegrable 0 1
+  simpa only [avfDiscreteGradient, avgDiscreteGradient_apply, Dynamics.grad_apply] using
+    PaperLib.NumericalAnalysis.avfChord_pi_apply hint i
 
 /-- If `gradU` is continuous and `∀ x, HasFDerivAt U (Dynamics.dotProductCLM (gradU x)) x`, then
 `avfDiscreteGradient gradU` is a symmetric two-point discrete gradient for `(U, gradU)`. -/
@@ -595,31 +619,37 @@ theorem isSymmetricTwoPointDiscreteGradient_avf {U : (n → ℝ) → ℝ} {gradU
     (hcont : Continuous gradU)
     (hU : ∀ x : n → ℝ, HasFDerivAt U (Dynamics.dotProductCLM (gradU x)) x) :
     IsSymmetricTwoPointDiscreteGradient U gradU (avfDiscreteGradient gradU) := by
-  refine ⟨⟨fun x y ↦ ?_, avfDiscreteGradient_self gradU⟩, avfDiscreteGradient_swap gradU⟩
-  let γ : ℝ → n → ℝ := fun ξ ↦ (1 - ξ) • x + ξ • y
-  have hγ_cont : Continuous γ :=
-    ((continuous_const.sub continuous_id).smul continuous_const).add
-      (continuous_id.smul continuous_const)
-  have hγ_deriv : ∀ ξ : ℝ, HasDerivAt γ (y - x) ξ := fun ξ ↦ by
-    rw [show γ = fun r ↦ x + r • (y - x) from funext fun r ↦ by
-      ext i; simp only [γ, Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]; ring]
-    simpa using ((hasDerivAt_id ξ).smul_const (y - x)).const_add x
-  have hU_deriv : ∀ ξ ∈ Set.uIcc (0 : ℝ) 1,
-      HasDerivAt (fun r ↦ U (γ r)) (dotProduct (y - x) (gradU (γ ξ))) ξ := fun ξ _ ↦ by
-    rw [dotProduct_comm]
-    exact Dynamics.hasDerivAt_comp_of_hasFDerivAt_dotProductCLM (hγ_deriv ξ) (hU (γ ξ))
-  have hint_g : IntervalIntegrable (fun ξ ↦ gradU (γ ξ)) volume 0 1 :=
-    (hcont.comp hγ_cont).intervalIntegrable 0 1
-  have hint_dot : IntervalIntegrable (fun ξ ↦ dotProduct (y - x) (gradU (γ ξ))) volume 0 1 := by
-    rw [show (fun ξ ↦ dotProduct (y - x) (gradU (γ ξ))) =
-        fun ξ ↦ Dynamics.dotProductCLM (y - x) (gradU (γ ξ)) from
-      funext fun ξ ↦ (Dynamics.dotProductCLM_apply (y - x) _).symm]
-    exact ((Dynamics.dotProductCLM (y - x)).continuous.comp (hcont.comp hγ_cont)).intervalIntegrable
-      0 1
-  have hcomm := (Dynamics.dotProductCLM (y - x)).intervalIntegral_comp_comm hint_g
-  simp only [Dynamics.dotProductCLM_apply] at hcomm
-  rw [avfDiscreteGradient_def]; dsimp only [γ] at hcomm
-  rw [← hcomm, intervalIntegral.integral_eq_sub_of_hasDerivAt hU_deriv hint_dot]; simp [γ]
+  let e : EuclideanSpace ℝ n ≃L[ℝ] (n → ℝ) := EuclideanSpace.equiv n ℝ
+  have hcontₑ : Continuous (fun u : EuclideanSpace ℝ n ↦ WithLp.toLp 2 (gradU u.ofLp)) :=
+    e.symm.continuous.comp (hcont.comp e.continuous)
+  have hUₑ : ∀ u : EuclideanSpace ℝ n,
+      HasFDerivAt (fun w : EuclideanSpace ℝ n ↦ U w.ofLp)
+        (innerSL ℝ (WithLp.toLp 2 (gradU u.ofLp))) u := fun u ↦ by
+    refine ((hU u.ofLp).comp u e.toContinuousLinearMap.hasFDerivAt).congr_fderiv ?_
+    ext v
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      Dynamics.dotProductCLM_apply, innerSL_apply_apply, PiLp.inner_apply, RCLike.inner_apply,
+      conj_trivial, dotProduct, e]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    simp [mul_comm]
+  have hhilb :=
+    PaperLib.NumericalAnalysis.isSymmetricHilbertTwoPointDiscreteGrad_avfChord_of_hasFDerivAt
+      hcontₑ hUₑ
+  refine ⟨⟨fun u v ↦ ?_, fun u ↦ ?_⟩, fun u v ↦ ?_⟩
+  · have hcomp : WithLp.toLp 2 (PaperLib.NumericalAnalysis.avfChord gradU u.ofLp v.ofLp) =
+        PaperLib.NumericalAnalysis.avfChord
+          (fun w : EuclideanSpace ℝ n ↦ WithLp.toLp 2 (gradU w.ofLp)) u v := by
+      have hint : IntervalIntegrable
+          (fun ξ : ℝ ↦ gradU ((1 - ξ) • u.ofLp + ξ • v.ofLp)) volume 0 1 :=
+        (hcont.comp (by fun_prop)).intervalIntegrable 0 1
+      have hcomm := (e.symm.toContinuousLinearMap.intervalIntegral_comp_comm hint).symm
+      rw [PaperLib.NumericalAnalysis.avfChord_apply, PaperLib.NumericalAnalysis.avfChord_apply]
+      simpa [e] using hcomm
+    dsimp only [avfDiscreteGradient]
+    rw [hcomp]
+    exact hhilb.1.1 u v
+  · exact congrArg (WithLp.toLp 2) (avfDiscreteGradient_self gradU u.ofLp)
+  · exact congrArg (WithLp.toLp 2) (avfDiscreteGradient_swap gradU u.ofLp v.ofLp)
 
 end TwoPointDiscreteGradient
 
@@ -628,7 +658,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- One-step Exponential Average Vector Field (EAVF) predicate:
 $y_1 = \exp(h J M) y_0 + h \, \varphi_1(h J M) (J \, \overline{\nabla} U(y_0, y_1))$. -/
-def IsEAVFStep (J M : Matrix n n ℝ) (dg : (n → ℝ) → (n → ℝ) → (n → ℝ)) (h : ℝ)
+@[expose] def IsEAVFStep (J M : Matrix n n ℝ) (dg : (n → ℝ) → (n → ℝ) → (n → ℝ)) (h : ℝ)
     (y₀ y₁ : n → ℝ) : Prop :=
   y₁ = expPhiAffineFlow J M y₀ (dg y₀ y₁) h
 

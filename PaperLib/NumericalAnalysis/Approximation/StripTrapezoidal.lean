@@ -34,6 +34,12 @@ The proof combines:
   bound `‖τ * ∑' k : ℤ, f (k * τ) - ∫ t : ℝ, f t‖ ≤ 2 * M / (Real.exp (2 * Real.pi * d / τ) - 1)`.
 * `Approximation.abs_tsum_sub_integral_le_of_strip`: real-valued specialization.
 * `Approximation.gaussian_tsum_sub_sqrt_pi_le`: nontrivial concrete Gaussian witness.
+
+## References
+
+* Cheng Cheng, Baixiang Wu, Jun Xian, *Stable phase retrieval from short-time linear canonical
+  transforms of signals in Gaussian shift-invariant spaces*, arXiv:2605.07842 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -793,7 +799,7 @@ theorem tsum_sub_integral_le_of_strip_unit {f : ℂ → ℂ} {d M : ℝ} (hd : 0
     · have h1 := norm_fourier_le_of_strip hd hf_diff hf_int hf_L1 hf_decay hm
       have hpow : Real.exp (-(2 * Real.pi * |(m : ℝ)| * d)) = q ^ Int.natAbs m := by
         dsimp [q]
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         congr 1
         have habs : |(m : ℝ)| = (Int.natAbs m : ℝ) := by
           rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]

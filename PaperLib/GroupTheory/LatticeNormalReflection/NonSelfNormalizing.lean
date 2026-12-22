@@ -50,6 +50,11 @@ distinct-class lower-bound techniques for finite groups.
   `Group.card_le_nonSelfNormalizingClassCount_of_injOn_natCard`,
   `Group.card_le_nonSelfNormalizingClassCountIn_of_pairwise_not_mem_orbit`, and
   `Group.card_le_nonSelfNormalizingClassCountIn_of_injOn_natCard`.
+
+## References
+
+* Maria Loukaki, *Groups with 5 nontrivial conjugacy classes of non self-normalizing subgroups
+  are solvable*, arXiv:2502.14480 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

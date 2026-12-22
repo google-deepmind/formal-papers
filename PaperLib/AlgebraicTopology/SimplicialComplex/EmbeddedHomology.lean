@@ -91,6 +91,8 @@ and theorems are proved unconditionally under standard Lean axioms (`propext`, `
   Section 2.1, ISBN 0-521-79540-0.
 * C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge Studies in Advanced
   Mathematics **38**, Cambridge University Press, 1994, `doi:10.1017/cbo9781139644136`.
+* Shiquan Ren, Chong Wang, Chengyuan Wu, Jie Wu, *On The Discrete Morse Functions for
+  Hypergraphs*, arXiv:2108.02384 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -114,41 +116,43 @@ variable {V : Type u}
 
 /-- Bundled `n`-dimensional cells of a precomplex `K`: faces `σ ∈ K` of cardinality `n + 1`. -/
 abbrev OrderedCell (K : PreAbstractSimplicialComplex V) (n : ℕ) : Type u :=
-  {σ : TauCeti.SetLike.Face K // σ.1.card = n + 1}
+  {σ : TauCeti.SetLike.Face K // σ.val.card = n + 1}
 
 namespace OrderedCell
 
 /-- Two `n`-cells of `K` with the same underlying vertex set are equal. -/
 @[ext] theorem ext {K : PreAbstractSimplicialComplex V} {n : ℕ} {c d : K.OrderedCell n}
-    (h : c.1.1 = d.1.1) : c = d :=
+    (h : c.val.val = d.val.val) : c = d :=
   Subtype.ext (Subtype.ext h)
 
 /-- Canonical embedding of `n`-cells of `K` into `RealizationCell` of `⊤`. -/
 @[expose] def toTopCell {K : PreAbstractSimplicialComplex V} {n : ℕ} (c : K.OrderedCell n) :
     AbstractSimplicialComplex.RealizationCell (⊤ : AbstractSimplicialComplex V) n :=
-  ⟨⟨c.1.1, TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr (K.isRelLowerSet_faces c.1.2).1⟩, c.2⟩
+  ⟨⟨c.val.val, TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr
+      (K.isRelLowerSet_faces c.val.property).1⟩, c.property⟩
 
 /-- Definitional equation for `PreAbstractSimplicialComplex.OrderedCell.toTopCell`. -/
 theorem toTopCell_def {K : PreAbstractSimplicialComplex V} {n : ℕ} (c : K.OrderedCell n) :
     c.toTopCell =
-      ⟨⟨c.1.1, TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr (K.isRelLowerSet_faces c.1.2).1⟩,
-        c.2⟩ :=
+      ⟨⟨c.val.val, TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr
+          (K.isRelLowerSet_faces c.val.property).1⟩,
+        c.property⟩ :=
   rfl
 
 /-- `OrderedCell.toTopCell` preserves the underlying finite vertex set. -/
 @[simp, grind =] theorem toTopCell_val {K : PreAbstractSimplicialComplex V} {n : ℕ}
-    (c : K.OrderedCell n) : c.toTopCell.1.1 = c.1.1 :=
+    (c : K.OrderedCell n) : c.toTopCell.val.val = c.val.val :=
   rfl
 
 /-- `OrderedCell.toTopCell` is injective in every dimension `n`. -/
 theorem toTopCell_injective {K : PreAbstractSimplicialComplex V} {n : ℕ} :
     Function.Injective (toTopCell (K := K) (n := n)) :=
-  fun _ _ h ↦ ext (congrArg (fun d ↦ d.1.1) h)
+  fun _ _ h ↦ ext (congrArg (fun d ↦ d.val.val) h)
 
 /-- The void precomplex `⊥` has no `n`-cells in any dimension `n`. -/
 @[expose] instance instIsEmptyBot {n : ℕ} :
     IsEmpty ((⊥ : PreAbstractSimplicialComplex V).OrderedCell n) :=
-  ⟨fun c ↦ c.1.2⟩
+  ⟨fun c ↦ c.val.property⟩
 
 section LinearOrder
 
@@ -156,23 +160,23 @@ variable [LinearOrder V] {K : PreAbstractSimplicialComplex V} {n : ℕ}
 
 /-- The `j`-th codimension-one face of an `(n + 1)`-cell `c` of `K` in increasing vertex order. -/
 @[expose] def face (c : K.OrderedCell (n + 1)) (j : Fin (n + 2)) : K.OrderedCell n :=
-  ⟨⟨(c.toTopCell.face j).1.1,
-    (K.isRelLowerSet_faces c.1.2).2 (c.toTopCell.face_val_subset j)
-      (Finset.card_pos.mp ((c.toTopCell.face j).2.trans_gt (Nat.zero_lt_succ n)))⟩,
-    (c.toTopCell.face j).2⟩
+  ⟨⟨(c.toTopCell.face j).val.val,
+    (K.isRelLowerSet_faces c.val.property).2 (c.toTopCell.face_val_subset j)
+      (Finset.card_pos.mp ((c.toTopCell.face j).property.trans_gt (Nat.zero_lt_succ n)))⟩,
+    (c.toTopCell.face j).property⟩
 
 /-- Definitional equation for `PreAbstractSimplicialComplex.OrderedCell.face`. -/
 theorem face_def (c : K.OrderedCell (n + 1)) (j : Fin (n + 2)) :
     c.face j =
-      ⟨⟨(c.toTopCell.face j).1.1,
-        (K.isRelLowerSet_faces c.1.2).2 (c.toTopCell.face_val_subset j)
-          (Finset.card_pos.mp ((c.toTopCell.face j).2.trans_gt (Nat.zero_lt_succ n)))⟩,
-        (c.toTopCell.face j).2⟩ :=
+      ⟨⟨(c.toTopCell.face j).val.val,
+        (K.isRelLowerSet_faces c.val.property).2 (c.toTopCell.face_val_subset j)
+          (Finset.card_pos.mp ((c.toTopCell.face j).property.trans_gt (Nat.zero_lt_succ n)))⟩,
+        (c.toTopCell.face j).property⟩ :=
   rfl
 
 /-- Underlying vertex set of the `j`-th codimension-one face of `c`. -/
 @[simp, grind =] theorem face_val (c : K.OrderedCell (n + 1)) (j : Fin (n + 2)) :
-    (c.face j).1.1 = c.1.1.erase (c.toTopCell.vertexEmbedding j) :=
+    (c.face j).val.val = c.val.val.erase (c.toTopCell.vertexEmbedding j) :=
   c.toTopCell.face_val j
 
 /-- `OrderedCell.toTopCell` commutes with taking the `j`-th codimension-one face. -/
@@ -399,16 +403,16 @@ private theorem image_eq_of_mem_support_tupleChain_comp (φ : SimplicialMap K L)
     {d : AbstractSimplicialComplex.RealizationCell (⊤ : AbstractSimplicialComplex W) n}
     (hd : d ∈ (TauCeti.OrderedSimplicialChain.tupleChain
       (K := (⊤ : AbstractSimplicialComplex W)) R (φ ∘ c.toTopCell.vertexEmbedding)).support) :
-    d.1.1 = c.1.1.image φ := by
+    d.val.val = c.val.val.image φ := by
   let g : Fin (n + 1) → W := φ ∘ c.toTopCell.vertexEmbedding
   have hd_ne : TauCeti.OrderedSimplicialChain.tupleChain
       (K := (⊤ : AbstractSimplicialComplex W)) R g d ≠ 0 := Finsupp.mem_support_iff.mp hd
   by_cases hinj : Function.Injective g
-  · have himg : Finset.univ.image g = c.1.1.image φ := by
+  · have himg : Finset.univ.image g = c.val.val.image φ := by
       rw [← Finset.image_image, c.toTopCell.image_vertexEmbedding, OrderedCell.toTopCell_val]
     have hgTop : Finset.univ.image g ∈ (⊤ : AbstractSimplicialComplex W) :=
       himg ▸ TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr
-        (L.isRelLowerSet_faces (φ.map_face c.1.2)).1
+        (L.isRelLowerSet_faces (φ.map_face c.val.property)).1
     obtain ⟨d₀, σ, hgd₀⟩ :=
       AbstractSimplicialComplex.RealizationCell.exists_eq_vertexEmbedding_comp hinj hgTop
     rw [hgd₀, TauCeti.OrderedSimplicialChain.tupleChain_vertexEmbedding_comp] at hd_ne
@@ -434,7 +438,7 @@ private theorem image_eq_of_mem_support_tupleChain_comp (φ : SimplicialMap K L)
     refine Finsupp.mapDomain_comapDomain OrderedCell.toTopCell OrderedCell.toTopCell_injective _
       fun d hd ↦ ?_
     have hd_eq := image_eq_of_mem_support_tupleChain_comp R φ c (Finset.mem_coe.mp hd)
-    exact ⟨⟨⟨d.1.1, hd_eq ▸ φ.map_face c.1.2⟩, d.2⟩,
+    exact ⟨⟨⟨d.val.val, hd_eq ▸ φ.map_face c.val.property⟩, d.property⟩,
       AbstractSimplicialComplex.RealizationCell.ext rfl⟩
   exact DFunLike.congr_fun h x
 
@@ -442,11 +446,11 @@ private theorem image_eq_of_mem_support_tupleChain_comp (φ : SimplicialMap K L)
 `c.1.1.image φ`. -/
 theorem support_map_single_subset (φ : SimplicialMap K L) {n : ℕ}
     (c : K.OrderedCell n) (r : R) {d : L.OrderedCell n}
-    (hd : d ∈ (map R φ n (Finsupp.single c r)).support) : d.1.1 = c.1.1.image φ := by
+    (hd : d ∈ (map R φ n (Finsupp.single c r)).support) : d.val.val = c.val.val.image φ := by
   have hne : toTopChain (map R φ n (Finsupp.single c r)) d.toTopCell ≠ 0 := by
     rw [toTopChain_apply_toTopCell]; exact Finsupp.mem_support_iff.mp hd
   rw [toTopChain_map, toTopChain_single, TauCeti.OrderedSimplicialChain.map_single,
-    Finsupp.smul_apply, smul_eq_mul] at hne
+    smul_apply, smul_eq_mul] at hne
   exact image_eq_of_mem_support_tupleChain_comp R φ c
     (Finsupp.mem_support_iff.mpr (right_ne_zero_of_mul hne))
 
@@ -524,9 +528,9 @@ abbrev SimplicialHomology {V : Type u} [LinearOrder V] (K : PreAbstractSimplicia
         cases n with
         | zero => exact LinearMap.mem_ker.mpr rfl
         | succ m =>
-          have hz : OrderedChain.boundary K R m z.1 = 0 := LinearMap.mem_ker.mp z.2
+          have hz : OrderedChain.boundary K R m z.val = 0 := LinearMap.mem_ker.mp z.property
           exact LinearMap.mem_ker.mpr (by
-            change OrderedChain.boundary L R m (OrderedChain.map R φ (m + 1) z.1) = 0
+            change OrderedChain.boundary L R m (OrderedChain.map R φ (m + 1) z.val) = 0
             rw [OrderedChain.boundary_map_apply, hz, map_zero]))
     (by
       rintro ⟨z, hz⟩ ⟨w, rfl⟩; refine ⟨OrderedChain.map R φ (n + 1) w, ?_⟩
@@ -553,7 +557,7 @@ theorem simplicialHomologyMap_comp {V : Type u₁} {W : Type u₂} {U : Type u�
   refine LinearMap.ext fun q ↦ ?_; rcases Submodule.Quotient.mk_surjective _ q with ⟨z, rfl⟩
   rw [simplicialHomologyMap, simplicialHomologyMap, simplicialHomologyMap, LinearMap.comp_apply,
     Submodule.mapQ_apply, Submodule.mapQ_apply, Submodule.mapQ_apply]
-  congr 1; exact Subtype.ext (OrderedChain.map_comp_apply R ψ φ n z.1)
+  congr 1; exact Subtype.ext (OrderedChain.map_comp_apply R ψ φ n z.val)
 
 /-- The simplicial homology of the void precomplex `⊥` vanishes in every degree `n`. -/
 theorem subsingleton_simplicialHomology_bot {V : Type u} [LinearOrder V]
@@ -567,7 +571,8 @@ theorem subsingleton_simplicialHomology_bot {V : Type u} [LinearOrder V]
     (A : AbstractSimplicialComplex V) (R : Type v) [Ring R] (n : ℕ) :
     A.toPreAbstractSimplicialComplex.SimplicialHomology R n ≃ₗ[R] A.SimplicialHomology R n := by
   let cellEqv (k : ℕ) : A.toPreAbstractSimplicialComplex.OrderedCell k ≃ A.RealizationCell k :=
-    ⟨fun c ↦ ⟨⟨c.1.1, c.1.2⟩, c.2⟩, fun c ↦ ⟨⟨c.1.1, c.1.2⟩, c.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun c ↦ ⟨⟨c.val.val, c.val.property⟩, c.property⟩, fun c ↦ ⟨⟨c.val.val, c.val.property⟩,
+        c.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   have hface : ∀ {k : ℕ} (c : A.toPreAbstractSimplicialComplex.OrderedCell (k + 1))
       (j : Fin (k + 2)), cellEqv k (c.face j) = (cellEqv (k + 1) c).face j := fun c j ↦ by
     have hve : ⇑c.toTopCell.vertexEmbedding = ⇑(cellEqv _ c).vertexEmbedding := by
@@ -579,7 +584,7 @@ theorem subsingleton_simplicialHomology_bot {V : Type u} [LinearOrder V]
       simpa only [Finset.coe_image, Finset.coe_univ, Set.image_univ] using
         congrArg (fun s : Finset V ↦ (s : Set V)) himg
     apply AbstractSimplicialComplex.RealizationCell.ext
-    change (c.face j).1.1 = ((cellEqv _ c).face j).1.1
+    change (c.face j).val.val = ((cellEqv _ c).face j).val.val
     rw [OrderedCell.face_val, AbstractSimplicialComplex.RealizationCell.face_val, hve]; rfl
   let eC (k : ℕ) : A.toPreAbstractSimplicialComplex.OrderedChain R k ≃ₗ[R]
       TauCeti.OrderedSimplicialChain A R k := Finsupp.domLCongr (cellEqv k)
@@ -589,7 +594,7 @@ theorem subsingleton_simplicialHomology_bot {V : Type u} [LinearOrder V]
     have h : (eC k).toLinearMap.comp (OrderedChain.boundary _ R k) =
         (TauCeti.OrderedSimplicialChain.boundary R k).comp (eC (k + 1)).toLinearMap := by
       refine Finsupp.lhom_ext' fun c ↦ LinearMap.ext_ring ?_
-      simp only [eC, LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.lsingle_apply,
+      simp only [eC, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lsingle_apply,
         OrderedChain.boundary_single, Finsupp.domLCongr_single,
         TauCeti.OrderedSimplicialChain.boundary_single, map_sum, map_smul, hface]
     exact DFunLike.congr_fun h x
@@ -603,11 +608,11 @@ theorem subsingleton_simplicialHomology_bot {V : Type u} [LinearOrder V]
       exact ⟨fun hz ↦ by rw [hz, map_zero], fun hz ↦ (eC m).injective (by rw [hz, map_zero])⟩
   let eKer : LinearMap.ker (OrderedChain.outBoundary A.toPreAbstractSimplicialComplex R n) ≃ₗ[R]
       LinearMap.ker (A.orderedOutBoundary R n) :=
-    { toFun := fun z ↦ ⟨eC n z.1, (hker n z.1).mp z.2⟩
+    { toFun := fun z ↦ ⟨eC n z.val, (hker n z.val).mp z.property⟩
       invFun := fun z ↦
-        ⟨(eC n).symm z.1, (hker n _).mpr (by rw [(eC n).apply_symm_apply]; exact z.2)⟩
-      left_inv := fun z ↦ Subtype.ext ((eC n).symm_apply_apply z.1)
-      right_inv := fun z ↦ Subtype.ext ((eC n).apply_symm_apply z.1)
+        ⟨(eC n).symm z.val, (hker n _).mpr (by rw [(eC n).apply_symm_apply]; exact z.property)⟩
+      left_inv := fun z ↦ Subtype.ext ((eC n).symm_apply_apply z.val)
+      right_inv := fun z ↦ Subtype.ext ((eC n).apply_symm_apply z.val)
       map_add' := fun _ _ ↦ Subtype.ext (map_add (eC n) _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul (eC n) _ _) }
   refine Submodule.Quotient.equiv _ _ eKer ?_; ext ⟨y, hy⟩
@@ -843,14 +848,14 @@ abbrev SubchainHomology (n : ℕ) : Type (max u v) :=
     {C₁ C₂ : ∀ n : ℕ, Submodule R (K.OrderedChain R n)}
     (h : ∀ n : ℕ, C₁ n ≤ C₂ n) (n : ℕ) (z : K.SubchainCycles C₁ n) :
     subchainInclusionHomologyMap h n (Submodule.Quotient.mk z) =
-      Submodule.Quotient.mk ⟨z.1, ⟨h n z.2.1, z.2.2⟩⟩ :=
+      Submodule.Quotient.mk ⟨z.val, ⟨h n z.property.1, z.property.2⟩⟩ :=
   rfl
 
 /-- Reflexive inclusion `C ≤ C` induces the identity on `SubchainHomology`. -/
 @[simp] theorem subchainInclusionHomologyMap_refl {K : PreAbstractSimplicialComplex V}
     (C : ∀ n : ℕ, Submodule R (K.OrderedChain R n)) (n : ℕ) :
     subchainInclusionHomologyMap (fun k ↦ le_refl (C k)) n = LinearMap.id :=
-  LinearMap.ext fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl
+  LinearMap.ext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
 
 /-- Transitive inclusions compose functorially under `subchainInclusionHomologyMap`. -/
 theorem subchainInclusionHomologyMap_trans {K : PreAbstractSimplicialComplex V}
@@ -858,7 +863,7 @@ theorem subchainInclusionHomologyMap_trans {K : PreAbstractSimplicialComplex V}
     (h₁₂ : ∀ k : ℕ, C₁ k ≤ C₂ k) (h₂₃ : ∀ k : ℕ, C₂ k ≤ C₃ k) (n : ℕ) :
     subchainInclusionHomologyMap (fun k ↦ (h₁₂ k).trans (h₂₃ k)) n =
       (subchainInclusionHomologyMap h₂₃ n).comp (subchainInclusionHomologyMap h₁₂ n) :=
-  LinearMap.ext fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl
+  LinearMap.ext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
 
 /-- Homology `H_n(\mathrm{Inf}_*(D))` of the infimum sub-chain complex associated to `D`. -/
 abbrev InfHomology (n : ℕ) : Type (max u v) := K.SubchainHomology (K.infChainSubmodule D) n
@@ -897,20 +902,20 @@ theorem bijective_subchainInclusionHomologyMap_inf_sup (n : ℕ) :
     rw [infChainSubmodule_succ]
     refine ⟨hwD, ?_⟩
     change OrderedChain.boundary K R n w ∈ D n
-    rw [hzb]; exact K.infChainSubmodule_le D n z.2.1
+    rw [hzb]; exact K.infChainSubmodule_le D n z.property.1
   · -- Step 2: Surjectivity — split `w = d + ∂v ∈ D_n + ∂D_{n+1}` and lift `[d]`.
     intro q; rcases Submodule.Quotient.mk_surjective _ q with ⟨w, rfl⟩
-    have hwS : w.1 ∈ K.supChainSubmodule D n := w.2.1
+    have hwS : w.val ∈ K.supChainSubmodule D n := w.property.1
     rw [supChainSubmodule_eq] at hwS
     obtain ⟨d, hd, _, ⟨v, hv, rfl⟩, hdv⟩ := Submodule.mem_sup.mp hwS
     have hdKer : d ∈ LinearMap.ker (OrderedChain.outBoundary K R n) := by
-      have hsub := sub_mem w.2.2 (OrderedChain.boundary_le_ker_outBoundary K R n ⟨v, rfl⟩)
+      have hsub := sub_mem w.property.2 (OrderedChain.boundary_le_ker_outBoundary K R n ⟨v, rfl⟩)
       rwa [← hdv, add_sub_cancel_right] at hsub
     refine ⟨Submodule.Quotient.mk ⟨d, mem_subchainCycles_infChainSubmodule K D hd hdKer⟩, ?_⟩
     rw [subchainInclusionHomologyMap_mk, Submodule.Quotient.eq, Submodule.mem_comap,
       Submodule.coe_subtype]
     refine Submodule.mem_map.mpr ⟨-v, K.le_supChainSubmodule D (n + 1) (neg_mem hv), ?_⟩
-    change OrderedChain.boundary K R n (-v) = d - w.1
+    change OrderedChain.boundary K R n (-v) = d - w.val
     rw [map_neg, ← hdv, sub_add_cancel_left]
 
 /-- **Bressan–Li–Ren–Wu canonical homology isomorphism**
@@ -945,12 +950,12 @@ carrying `C_K` into `C_L` degreewise. -/
     K.SubchainHomology C_K n →ₗ[R] L.SubchainHomology C_L n :=
   Submodule.mapQ _ _
     (((OrderedChain.map R φ n).comp (K.SubchainCycles C_K n).subtype).codRestrict
-      (L.SubchainCycles C_L n) fun z ↦ ⟨hφ n (Submodule.mem_map_of_mem z.2.1), by
+      (L.SubchainCycles C_L n) fun z ↦ ⟨hφ n (Submodule.mem_map_of_mem z.property.1), by
         cases n with
         | zero => rfl
         | succ m =>
-          have hz : OrderedChain.boundary K R m z.1 = 0 := z.2.2
-          change OrderedChain.boundary L R m (OrderedChain.map R φ (m + 1) z.1) = 0
+          have hz : OrderedChain.boundary K R m z.val = 0 := z.property.2
+          change OrderedChain.boundary L R m (OrderedChain.map R φ (m + 1) z.val) = 0
           rw [OrderedChain.boundary_map_apply, hz, map_zero]⟩)
     (by
       rintro ⟨z, hz⟩ ⟨w, hw, rfl⟩
@@ -977,7 +982,7 @@ theorem subchainSimplicialHomologyMap_comp (ψ : SimplicialMap L P) (φ : Simpli
   refine LinearMap.ext fun q ↦ ?_; rcases Submodule.Quotient.mk_surjective _ q with ⟨z, rfl⟩
   rw [subchainSimplicialHomologyMap, subchainSimplicialHomologyMap, subchainSimplicialHomologyMap,
     LinearMap.comp_apply, Submodule.mapQ_apply, Submodule.mapQ_apply, Submodule.mapQ_apply]
-  congr 1; exact Subtype.ext (OrderedChain.map_comp_apply R ψ φ n z.1)
+  congr 1; exact Subtype.ext (OrderedChain.map_comp_apply R ψ φ n z.val)
 
 /-- Naturality between `subchainInclusionHomologyMap` and `subchainSimplicialHomologyMap`. -/
 theorem subchainInclusionHomologyMap_comp_subchainSimplicialHomologyMap
@@ -988,7 +993,7 @@ theorem subchainInclusionHomologyMap_comp_subchainSimplicialHomologyMap
     (hφ₂ : ∀ k : ℕ, (C_K₂ k).map (OrderedChain.map R φ k) ≤ C_L₂ k) (n : ℕ) :
     (subchainInclusionHomologyMap hL n).comp (subchainSimplicialHomologyMap φ hφ₁ n) =
       (subchainSimplicialHomologyMap φ hφ₂ n).comp (subchainInclusionHomologyMap hK n) :=
-  LinearMap.ext fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl
+  LinearMap.ext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
 
 /-- A simplicial map carrying `D_K` into `D_L` carries `infChainSubmodule D_K` into
 `infChainSubmodule D_L`. -/
@@ -1065,7 +1070,8 @@ variable {V : Type u} [LinearOrder V] (K : PreAbstractSimplicialComplex V) (R : 
       K.SimplicialHomology R n := by
   let eCyc : K.SubchainCycles (fun k ↦ (⊤ : Submodule R (K.OrderedChain R k))) n ≃ₗ[R]
       LinearMap.ker (OrderedChain.outBoundary K R n) :=
-    { toFun := fun z ↦ ⟨z.1, z.2.2⟩, invFun := fun z ↦ ⟨z.1, Submodule.mem_top, z.2⟩
+    { toFun := fun z ↦ ⟨z.val, z.property.2⟩, invFun :=
+        fun z ↦ ⟨z.val, Submodule.mem_top, z.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   refine Submodule.Quotient.equiv _ _ eCyc ?_; ext ⟨y, hy⟩

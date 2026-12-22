@@ -34,6 +34,11 @@ spherical projection deficit positivity, and perimeter-threshold sharpness witne
 - `InnerProductGeometry.sphericalTriangleAngle_pi_div_three_lt_pi_div_two`,
   `InnerProductGeometry.not_isSphericalTriangleSides_three_pi_div_four`,
   `InnerProductGeometry.exists_exp_scale_lt_pi_not_isSphericalTriangleSides`: concrete witnesses.
+
+## References
+
+* Roman Prosanov, *Dual metrics on the boundary of strictly polyhedral hyperbolic 3-manifolds*,
+  arXiv:2203.16971 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -162,8 +167,8 @@ linearly independent unit vectors `A, B, C` on `Metric.sphere (0 : EuclideanSpac
 theorem IsSphericalTriangleSides.exists_sphere_triangle {a b c : ℝ}
     (h : IsSphericalTriangleSides a b c) :
     ∃ A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-      0 < EuclideanSpace.tripleProd A.1 B.1 C.1 ∧ LinearIndependent ℝ ![A.1, B.1, C.1] ∧
-      angle B.1 C.1 = a ∧ angle C.1 A.1 = b ∧ angle A.1 B.1 = c := by
+      0 < EuclideanSpace.tripleProd A.val B.val C.val ∧ LinearIndependent ℝ ![A.val, B.val, C.val] ∧
+      angle B.val C.val = a ∧ angle C.val A.val = b ∧ angle A.val B.val = c := by
   have ⟨ha₀, hb₀, hc₀, _, _, _, _⟩ := h; have ⟨ha₁, hb₁, hc₁⟩ := h.lt_pi
   have ⟨hs, hsa, hsb, hsc⟩ := semiperim_factors_mem_Ioo h
   have hcos_c : cos c ∈ Ioo (-1 : ℝ) 1 :=
@@ -188,8 +193,8 @@ theorem IsSphericalTriangleSides.exists_sphere_triangle {a b c : ℝ}
 theorem isSphericalTriangleSides_iff_exists_sphere_triangle {a b c : ℝ} :
     IsSphericalTriangleSides a b c ↔
       ∃ A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-        LinearIndependent ℝ ![A.1, B.1, C.1] ∧
-        angle B.1 C.1 = a ∧ angle C.1 A.1 = b ∧ angle A.1 B.1 = c := by
+        LinearIndependent ℝ ![A.val, B.val, C.val] ∧
+        angle B.val C.val = a ∧ angle C.val A.val = b ∧ angle A.val B.val = c := by
   refine ⟨fun h ↦ ?_, fun ⟨A, B, C, hli, ha, hb, hc⟩ ↦ ha ▸ hb ▸ hc ▸ .of_linearIndependent hli⟩
   obtain ⟨A, B, C, _, hli, ha, hb, hc⟩ := h.exists_sphere_triangle
   exact ⟨A, B, C, hli, ha, hb, hc⟩
@@ -254,21 +259,21 @@ theorem cos_sphericalTriangleAngle {a b c : ℝ} (h : IsSphericalTriangleSides a
 `sphericalTriangleAngle (angle B.1 C.1) (angle C.1 A.1) (angle A.1 B.1)`. -/
 theorem sphericalAngle_eq_sphericalTriangleAngle {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] {A B C : Metric.sphere (0 : E) 1}
-    (hli : LinearIndependent ℝ ![A.1, B.1, C.1]) :
+    (hli : LinearIndependent ℝ ![A.val, B.val, C.val]) :
     sphericalAngle A C B =
-      sphericalTriangleAngle (angle B.1 C.1) (angle C.1 A.1) (angle A.1 B.1) := by
+      sphericalTriangleAngle (angle B.val C.val) (angle C.val A.val) (angle A.val B.val) := by
   have hsides := IsSphericalTriangleSides.of_linearIndependent hli
   have ⟨ha₀, hb₀, _, _, _, _, _⟩ := hsides; have ⟨ha₁, hb₁, _⟩ := hsides.lt_pi
-  have hsab : 0 < sin (angle B.1 C.1) * sin (angle C.1 A.1) :=
+  have hsab : 0 < sin (angle B.val C.val) * sin (angle C.val A.val) :=
     mul_pos (sin_pos_of_pos_of_lt_pi ha₀ ha₁) (sin_pos_of_pos_of_lt_pi hb₀ hb₁)
-  have hlaw := (spherical_law_of_cosines A.1 B.1 C.1 (mem_sphere_zero_iff_norm.mp A.2)
-    (mem_sphere_zero_iff_norm.mp B.2) (mem_sphere_zero_iff_norm.mp C.2) hli
-    (angle B.1 C.1) (angle C.1 A.1) (angle A.1 B.1)
+  have hlaw := (spherical_law_of_cosines A.val B.val C.val (mem_sphere_zero_iff_norm.mp A.property)
+    (mem_sphere_zero_iff_norm.mp B.property) (mem_sphere_zero_iff_norm.mp C.property) hli
+    (angle B.val C.val) (angle C.val A.val) (angle A.val B.val)
     (sphericalAngle B A C) (sphericalAngle C B A) (sphericalAngle A C B)
-    rfl (angle_comm C.1 A.1) rfl (sphericalAngle_def B A C)
+    rfl (angle_comm C.val A.val) rfl (sphericalAngle_def B A C)
     (by rw [sphericalAngle_comm, sphericalAngle_def]) (sphericalAngle_def A C B)).2.2.1
-  have hquot : (cos (angle A.1 B.1) - cos (angle B.1 C.1) * cos (angle C.1 A.1)) /
-      (sin (angle B.1 C.1) * sin (angle C.1 A.1)) = cos (sphericalAngle A C B) := by
+  have hquot : (cos (angle A.val B.val) - cos (angle B.val C.val) * cos (angle C.val A.val)) /
+      (sin (angle B.val C.val) * sin (angle C.val A.val)) = cos (sphericalAngle A C B) := by
     rw [div_eq_iff hsab.ne']; linarith
   rw [sphericalTriangleAngle_def, hquot,
     arccos_cos (sphericalAngle_def A C B ▸ angle_nonneg _ _)
@@ -844,8 +849,9 @@ theorem not_isSphericalTriangleSides_three_pi_div_four :
     0 < 3 * π / 4 ∧ 3 * π / 4 < π ∧
     ¬ IsSphericalTriangleSides (3 * π / 4) (3 * π / 4) (3 * π / 4) ∧
     (¬ ∃ A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-        LinearIndependent ℝ ![A.1, B.1, C.1] ∧
-        angle B.1 C.1 = 3 * π / 4 ∧ angle C.1 A.1 = 3 * π / 4 ∧ angle A.1 B.1 = 3 * π / 4) ∧
+        LinearIndependent ℝ ![A.val, B.val, C.val] ∧
+        angle B.val C.val = 3 * π / 4 ∧ angle C.val A.val = 3 * π / 4 ∧
+            angle A.val B.val = 3 * π / 4) ∧
     (cos (3 * π / 4) - cos (3 * π / 4) * cos (3 * π / 4)) /
       (sin (3 * π / 4) * sin (3 * π / 4)) < -1 := by
   have hnot : ¬ IsSphericalTriangleSides (3 * π / 4) (3 * π / 4) (3 * π / 4) := by

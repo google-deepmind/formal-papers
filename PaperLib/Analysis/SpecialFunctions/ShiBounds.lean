@@ -35,6 +35,11 @@ $\mathrm{Shi}(x) = \int_0^x \mathrm{sinhc}(t)\,dt$.
   for $x \ge 0$ (and in particular for $x \ge 2$).
 * `Real.three_le_hyperbolicSineIntegral_six_div_six`: concrete superlinear-growth witness
   $3 \le \mathrm{Shi}(6)/6$.
+
+## References
+
+* Rafael Abreu, Stephanie Durand, Jochen Kamm, Christine Thomas, Monika Pandey, *The
+  Complex-Step Integral Transform*, arXiv:2512.09459 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -783,7 +783,7 @@ private lemma pramanikSeeger_quad_step {m : ℕ} (hm : 1 ≤ m) {p A : ℝ}
     rw [eq_zero_of_support_fourier_eq_empty (f τ) hempty]; rfl
   by_cases hSne_empty : S_ne = ∅
   · rw [hsum_eq, hSne_empty, Finset.sum_empty, eLpNorm_zero]; exact bot_le
-  obtain ⟨τ_star, hτ_star⟩ := Finset.nonempty_iff_ne_empty.mpr hSne_empty
+  obtain ⟨τ_star, hτ_star⟩ := Finset.ne_empty_iff_nonempty.mp hSne_empty
   have hτ_star_ne := (Finset.mem_filter.mp hτ_star).2
   have hτ_star_Sa := (Finset.mem_filter.mp hτ_star).1
   obtain ⟨ξ_star, hξ_star⟩ := hτ_star_ne
@@ -1006,7 +1006,7 @@ private lemma pramanikSeeger_quad_step {m : ℕ} (hm : 1 ≤ m) {p A : ℝ}
     let F_b := S_ne.filter (fun τ ↦ b_map τ = b)
     by_cases hFb : F_b = ∅
     · simp [F_b, hFb]
-    obtain ⟨τ₀, hτ₀⟩ := Finset.nonempty_iff_ne_empty.mpr hFb
+    obtain ⟨τ₀, hτ₀⟩ := Finset.ne_empty_iff_nonempty.mp hFb
     have hτ₀_Sne : τ₀ ∈ S_ne := (Finset.mem_filter.mp hτ₀).1
     have hτ₀_b : b_map τ₀ = b := (Finset.mem_filter.mp hτ₀).2
     obtain ⟨y₀, _, hy₀_c, hy₀_b⟩ := hb_map τ₀ hτ₀_Sne

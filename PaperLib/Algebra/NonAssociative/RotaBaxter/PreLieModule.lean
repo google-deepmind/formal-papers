@@ -27,9 +27,14 @@ This module defines left pre-Lie bimodules (`IsLeftPreLieModule`) over arbitrary
   `LeftPreLieAlgebra.varthetaDual`, `LeftPreLieAlgebra.isLeftPreLieModule_dual`,
   `LeftPreLieAlgebra.instIsLeftPreLieModuleDual`: trivial, adjoint, and dual left pre-Lie
   bimodules.
+
+## References
+
+* Jun Jiang, Yunhe Sheng, *Representations and cohomologies of relative Rota-Baxter Lie algebras
+  and applications*, arXiv:2108.08294 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace LeftPreLieAlgebra
 
@@ -63,7 +68,7 @@ theorem isLeftPreLieModule_def {R A W : Type*} [CommRing R] [LeftPreLieRing A]
   ⟨fun h ↦ ⟨h.map_lie_theta, h.compat⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
 
 /-- Simplification characterization of `IsLeftPreLieModule theta vartheta`. -/
-@[simp, grind =]
+@[grind =]
 theorem isLeftPreLieModule_iff {R A W : Type*} [CommRing R] [LeftPreLieRing A]
     [LeftPreLieAlgebra R A] [AddCommGroup W] [Module R W]
     (theta vartheta : A →ₗ[R] Module.End R W) :
@@ -79,7 +84,7 @@ variable {R A W : Type*} [CommRing R] [LeftPreLieRing A] [LeftPreLieAlgebra R A]
 
 /-- Left action `theta` of a left pre-Lie module bundled as a Lie algebra homomorphism into
 `Module.End R W`. -/
-def IsLeftPreLieModule.toLieHom (theta vartheta : A →ₗ[R] Module.End R W)
+@[expose] def IsLeftPreLieModule.toLieHom (theta vartheta : A →ₗ[R] Module.End R W)
     [h : IsLeftPreLieModule theta vartheta] : A →ₗ⁅R⁆ Module.End R W :=
   { theta with map_lie' := fun {x y} ↦ h.map_lie_theta x y }
 
@@ -92,7 +97,7 @@ theorem IsLeftPreLieModule.toLieHom_apply (theta vartheta : A →ₗ[R] Module.E
 
 /-- Difference action `theta - vartheta` of a left pre-Lie module as a Lie algebra homomorphism
 into `Module.End R W`. -/
-def IsLeftPreLieModule.diffLieHom (theta vartheta : A →ₗ[R] Module.End R W)
+@[expose] def IsLeftPreLieModule.diffLieHom (theta vartheta : A →ₗ[R] Module.End R W)
     [h : IsLeftPreLieModule theta vartheta] : A →ₗ⁅R⁆ Module.End R W where
   toFun x := theta x - vartheta x
   map_add' x y := by simp only [map_add]; abel
@@ -161,7 +166,7 @@ instance instIsLeftPreLieModuleAdjoint :
   isLeftPreLieModule_adjoint
 
 /-- Dual left pre-Lie action `x ↦ -(theta x - vartheta x).dualMap` on `Module.Dual R W`. -/
-def thetaDual (theta vartheta : A →ₗ[R] Module.End R W) :
+@[expose] def thetaDual (theta vartheta : A →ₗ[R] Module.End R W) :
     A →ₗ[R] Module.End R (Module.Dual R W) where
   toFun x := -(theta x - vartheta x).dualMap
   map_add' x y := by ext f w; simp [sub_eq_add_neg]; abel
@@ -180,7 +185,7 @@ theorem thetaDual_apply_eq (theta vartheta : A →ₗ[R] Module.End R W) (x : A)
   rfl
 
 /-- Dual right pre-Lie action `x ↦ (vartheta x).dualMap` on `Module.Dual R W`. -/
-def varthetaDual (vartheta : A →ₗ[R] Module.End R W) :
+@[expose] def varthetaDual (vartheta : A →ₗ[R] Module.End R W) :
     A →ₗ[R] Module.End R (Module.Dual R W) where
   toFun x := (vartheta x).dualMap
   map_add' x y := by ext f w; simp

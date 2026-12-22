@@ -122,7 +122,7 @@ theorem summable_abateWhittAliasingTerm_of_exp_bound {f : ℝ → ℝ} {a x γ C
   refine (mul_le_mul_of_nonneg_left ((hf _ htk).trans (mul_le_mul_of_nonneg_right
     (le_max_left C 0) (exp_nonneg _))) (exp_nonneg _)).trans_eq ?_
   dsimp [r]; rw [mul_left_comm, ← exp_add, mul_assoc (max C 0), mul_assoc (max C 0),
-    ← exp_nat_mul, ← exp_add, ← exp_add]; congr 2; push_cast; ring
+    ← exp_natCast_mul, ← exp_add, ← exp_add]; congr 2; push_cast; ring
 
 private lemma aestronglyMeasurable_of_hasDeriv_right {f f' : ℝ → ℝ} (hcont : ContinuousOn f (Ioi 0))
     (hderiv : ∀ t > 0, HasDerivWithinAt f (f' t) (Ioi t) t) :
@@ -301,7 +301,7 @@ theorem summable_abateWhittTerm_of_hasDeriv_right {f f' : ℝ → ℝ} {a x γ C
     abs_tsum_le_div_one_sub hr0 hr1 fun m ↦ by
       have hpos : 0 < 2 * (m : ℝ) * x + u := add_pos_of_nonneg_of_pos (by positivity) hu.1
       refine (hg'_bound _ hpos).trans (mul_le_mul_of_nonneg_left ?_ (by dsimp [C₁, C₀]; positivity))
-      dsimp [r]; rw [← exp_nat_mul]; exact exp_le_exp.mpr (by nlinarith [hu.1])
+      dsimp [r]; rw [← exp_natCast_mul]; exact exp_le_exp.mpr (by nlinarith [hu.1])
   have hQ_int : IntervalIntegrable Q volume 0 (2 * x) :=
     (intervalIntegrable_iff_integrableOn_Ioc_of_le (by positivity)).mpr hQ_fold
   have hQ2_int : IntervalIntegrable (fun u ↦ Q u ^ 2) volume 0 (2 * x) := by
@@ -432,7 +432,7 @@ theorem hasSum_abateWhittAliasingTerm_of_hasDeriv_right {f f' : ℝ → ℝ} {a 
       rw [Real.norm_eq_abs]; refine (damped_deriv_bound hw_pos hf hf').trans ?_
       have hrp : M₀ * r ^ m =
           C₁ * exp (-(σ - γ) * (x / 2) + (m : ℝ) * (-2 * (σ - γ) * x)) := by
-        dsimp [M₀, r, δ]; rw [mul_assoc, ← exp_nat_mul, ← exp_add]
+        dsimp [M₀, r, δ]; rw [mul_assoc, ← exp_natCast_mul, ← exp_add]
       rw [hrp]; exact mul_le_mul_of_nonneg_left (exp_le_exp.mpr (by nlinarith [hw.1]))
         (by positivity)
     simpa [Real.norm_eq_abs] using
@@ -443,7 +443,7 @@ theorem hasSum_abateWhittAliasingTerm_of_hasDeriv_right {f f' : ℝ → ℝ} {a 
     refine hmaj.of_norm_bounded fun m ↦ ?_
     have hpos : 0 < 2 * (m : ℝ) * x + u := by linarith [show 0 ≤ 2 * (m : ℝ) * x by positivity]
     rw [Real.norm_eq_abs]; refine (damped_val_bound hpos hf).trans ?_
-    dsimp [r, δ]; rw [← exp_nat_mul, mul_assoc (max C 0), ← exp_add]
+    dsimp [r, δ]; rw [← exp_natCast_mul, mul_assoc (max C 0), ← exp_add]
     exact mul_le_mul_of_nonneg_left (exp_le_exp.mpr (by nlinarith)) (le_max_right C 0)
   let K : ℝ := M₀ / (1 - r)
   have hG_lip : ∀ {u v : ℝ}, x / 2 ≤ u → u ≤ v → v ≤ 3 * x / 2 →
@@ -531,7 +531,7 @@ theorem tsum_abateWhittAliasingTerm_le_exp_div {f : ℝ → ℝ} {a x : ℝ} (ha
     have htk : 0 < (2 * ((k + 1 : ℕ) : ℝ) + 1) * x := by positivity
     rw [abateWhittAliasingTerm_def]
     refine (mul_le_of_le_one_right (exp_nonneg _) (h1 _ htk)).trans_eq ?_
-    rw [← exp_nat_mul, ← exp_add]; congr 1; push_cast; ring
+    rw [← exp_natCast_mul, ← exp_add]; congr 1; push_cast; ring
   exact (Summable.tsum_le_tsum hle (summable_abateWhittAliasingTerm_of_unit_bounds ha hx h0 h1)
     hgeom).trans_eq (by rw [tsum_mul_left, tsum_geometric_of_lt_one hr0 hr1]; ring)
 
@@ -585,7 +585,7 @@ theorem abateWhittDisc_exp_neg_mul_sub {a x β : ℝ} (hx : 0 < x) (hβ : 0 < a 
   have hr0 : 0 ≤ r := exp_nonneg _; have hr1 : r < 1 := exp_lt_one_iff.mpr (by linarith)
   have hterm : (abateWhittAliasingTerm (fun t ↦ exp (-β * t)) a x) =
       fun k : ℕ ↦ exp (-(a + 3 * β * x)) * r ^ k := by
-    ext k; rw [abateWhittAliasingTerm_def]; dsimp [r]; rw [← exp_add, ← exp_nat_mul, ← exp_add]
+    ext k; rw [abateWhittAliasingTerm_def]; dsimp [r]; rw [← exp_add, ← exp_natCast_mul, ← exp_add]
     congr 1; push_cast; ring
   rw [hterm, tsum_mul_left, tsum_geometric_of_lt_one hr0 hr1]; ring
 

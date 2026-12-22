@@ -35,6 +35,11 @@ $\mathfrak{gl}(m|n)$, $\mathfrak{sl}(m|n)$, and $\mathfrak{osp}(V, F)$ over comm
 
 - Standard textbook references: V. G. Kac, *Lie superalgebras*, Adv. Math. 26 (1977), 8–96;
   S.-J. Cheng and W. Wang, *Dualities and Representations of Lie Superalgebras*, AMS (2012).
+
+## References
+
+* Junseo Ko, *Odd nilpotent element and $\mathfrak{osp}(1|2)$-subalgebra in
+  $\mathfrak{gl}(m|n)$*, arXiv:2510.21477 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -448,8 +453,8 @@ end Subalgebra
 @[instance_reducible]
 instance instLieSuperalgebraHomogeneousSubmodule {R M : Type*} [CommRing R] [AddCommGroup M]
     [Module R M] (ℳ : ZMod 2 → Submodule R M) [DirectSum.Decomposition ℳ] :
-    LieSuperalgebra R (TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ ℳ) :=
-  ofGradedAlgebra (TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ ℳ)
+    LieSuperalgebra R (LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ ℳ) :=
+  ofGradedAlgebra (LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ ℳ)
 section Modules
 /-- A graded module over a Lie superalgebra `(L, ℒ)` is an internally `ZMod 2`-graded `R`-module
 `(M, ℳ)` equipped with a Lie superalgebra homomorphism `ℒ →ₗₛ[R] End_R(M)`. -/
@@ -458,7 +463,7 @@ class Module (R : Type*) {L : Type*} [CommRing R] [AddCommGroup L] [_root_.Modul
     {M : Type*} [AddCommGroup M] [_root_.Module R M] (ℳ : ZMod 2 → Submodule R M)
     [DirectSum.Decomposition ℳ] where
   /-- Representation homomorphism into the endomorphism Lie superalgebra of `(M, ℳ)`. -/
-  toHom : ℒ →ₗₛ[R] TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ ℳ
+  toHom : ℒ →ₗₛ[R] LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ ℳ
 section ModuleAPI
 variable {R L M : Type*} [CommRing R] [AddCommGroup L] [_root_.Module R L]
 variable (ℒ : ZMod 2 → Submodule R L) [DirectSum.Decomposition ℒ] [LieSuperalgebra R ℒ]
@@ -486,7 +491,7 @@ theorem act_smul_right (x : L) (r : R) (m : M) :
 /-- Action of a homogeneous element `x ∈ ℒ i` on `m ∈ ℳ j` lands in `ℳ (i + j)`. -/
 theorem act_mem {i j : ZMod 2} {x : L} {m : M} (hx : x ∈ ℒ i) (hm : m ∈ ℳ j) :
     act ℒ ℳ x m ∈ ℳ (i + j) := by
-  have hhom := TauCeti.LinearMap.mem_homogeneousSubmodule.mp
+  have hhom := LinearMap.mem_homogeneousSubmodule.mp
     ((Module.toHom (R := R) (ℒ := ℒ) (ℳ := ℳ)).map_mem hx)
   rw [add_comm]; exact hhom.map_mem hm
 /-- Module superbracket identity: `[x, y] · m = x · (y · m) - (-1)^{ij} y · (x · m)`. -/
@@ -546,15 +551,16 @@ restricted superbracket. -/
 def evenLieRingOfSelf (ℒ : ZMod 2 → Submodule R L) [DirectSum.Decomposition ℒ]
     [LieSuperalgebra R ℒ] (hself : ∀ x ∈ ℒ 0, bracket ℒ x x = 0) : LieRing ↥(ℒ 0) where
   bracket x y := ⟨bracket ℒ (x : L) (y : L), by
-    simpa only [zero_add] using bracket_mem_grading (ℒ := ℒ) x.2 y.2⟩
+    simpa only [zero_add] using bracket_mem_grading (ℒ := ℒ) x.property y.property⟩
   add_lie _ _ _ := Subtype.ext (by simp)
   lie_add _ _ _ := Subtype.ext (by simp)
-  lie_self x := Subtype.ext (hself x x.2)
+  lie_self x := Subtype.ext (hself x x.property)
   leibniz_lie x y z := Subtype.ext <| by
     change bracket ℒ (x : L) (bracket ℒ (y : L) (z : L)) =
       bracket ℒ (bracket ℒ (x : L) (y : L)) (z : L) +
         bracket ℒ (y : L) (bracket ℒ (x : L) (z : L))
-    simpa only [koszulSign_zero_left, one_smul] using bracket_jacobi (ℒ := ℒ) (z : L) x.2 y.2
+    simpa only [koszulSign_zero_left, one_smul] using bracket_jacobi (ℒ :=
+        ℒ) (z : L) x.property y.property
 /-- The ordinary `LieAlgebra R ↥(ℒ 0)` structure induced by `evenLieRingOfSelf`. -/
 @[instance_reducible]
 def evenLieAlgebraOfSelf (ℒ : ZMod 2 → Submodule R L) [DirectSum.Decomposition ℒ]
@@ -673,13 +679,13 @@ instance instDecompositionBlockMatrixGrading : DirectSum.Decomposition (blockMat
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
       rcases eq_zero_or_eq_one i with rfl | rfl
-      · have hy := mem_blockMatrixGrading_zero_iff.mp y.2
+      · have hy := mem_blockMatrixGrading_zero_iff.mp y.property
         rw [show p₀ (y : Matrix (m ⊕ n) (m ⊕ n) R) = y from Subtype.ext <| by
             ext (_ | _) (_ | _) <;> simp [p₀, toBlocks₁₁, toBlocks₂₂, hy.1, hy.2],
           show p₁ (y : Matrix (m ⊕ n) (m ⊕ n) R) = 0 from Subtype.ext <| by
             ext (_ | _) (_ | _) <;> simp [p₁, toBlocks₁₂, toBlocks₂₁, hy.1, hy.2],
           map_zero, add_zero]
-      · have hy := mem_blockMatrixGrading_one_iff.mp y.2
+      · have hy := mem_blockMatrixGrading_one_iff.mp y.property
         rw [show p₀ (y : Matrix (m ⊕ n) (m ⊕ n) R) = 0 from Subtype.ext <| by
             ext (_ | _) (_ | _) <;> simp [p₀, toBlocks₁₁, toBlocks₂₂, hy.1, hy.2],
           show p₁ (y : Matrix (m ⊕ n) (m ⊕ n) R) = y from Subtype.ext <| by
@@ -828,16 +834,16 @@ instance instLieSuperalgebraBlockMatrix : LieSuperalgebra R (blockMatrixGrading 
 `End_R ((m → R) × (n → R))` with `prodGrading`. -/
 def glMatrixEquivEnd :
     blockMatrixGrading R m n ≃ₗₛ[R]
-      TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R)
+      LinearMap.homogeneousSubmodule (R := R) (S := R)
         (prodGrading R (m → R) (n → R)) (prodGrading R (m → R) (n → R)) :=
   let eLin : Matrix (m ⊕ n) (m ⊕ n) R ≃ₗ[R] _root_.Module.End R ((m → R) × (n → R)) :=
     (Matrix.toLin' (R := R) (n := m ⊕ n)).trans (sumFunProdEquiv R m n).symm.conj
   have hmem : ∀ ⦃i : ZMod 2⦄ ⦃M : Matrix (m ⊕ n) (m ⊕ n) R⦄,
       M ∈ blockMatrixGrading R m n i →
-      eLin M ∈ TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R)
+      eLin M ∈ LinearMap.homogeneousSubmodule (R := R) (S := R)
         (prodGrading R (m → R) (n → R)) (prodGrading R (m → R) (n → R)) i := by
     intro i M hM
-    rw [TauCeti.LinearMap.mem_homogeneousSubmodule, TauCeti.LinearMap.isHomogeneous_def]
+    rw [LinearMap.mem_homogeneousSubmodule, LinearMap.isHomogeneous_def]
     intro j v hv
     rcases eq_zero_or_eq_one i with rfl | rfl <;> rcases eq_zero_or_eq_one j with rfl | rfl
     · rw [zero_add, mem_prodGrading_zero_iff]; rw [mem_prodGrading_zero_iff] at hv
@@ -860,13 +866,13 @@ def glMatrixEquivEnd :
     map_mem' := hmem
     map_bracket' := fun A B ↦ by
       change eLin (bracket (blockMatrixGrading R m n) A B) =
-        bracket (TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R)
+        bracket (LinearMap.homogeneousSubmodule (R := R) (S := R)
           (prodGrading R (m → R) (n → R)) (prodGrading R (m → R) (n → R))) (eLin A) (eLin B)
       have hmul : ∀ X Y : Matrix (m ⊕ n) (m ⊕ n) R, eLin (X * Y) = eLin X * eLin Y := fun X Y ↦
-        LinearMap.ext fun v ↦ by simp [eLin, _root_.Module.End.mul_eq_comp, Matrix.toLin'_mul]
+        LinearMap.ext fun v ↦ by simp [eLin, _root_.Module.End.mul_eq_comp]
       have hhom : ∀ {p q : ZMod 2}, eLin (bracket (blockMatrixGrading R m n)
             (proj (blockMatrixGrading R m n) p A) (proj (blockMatrixGrading R m n) q B)) =
-          bracket (TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R)
+          bracket (LinearMap.homogeneousSubmodule (R := R) (S := R)
               (prodGrading R (m → R) (n → R)) (prodGrading R (m → R) (n → R)))
             (eLin (proj (blockMatrixGrading R m n) p A))
             (eLin (proj (blockMatrixGrading R m n) q B)) := fun {p q} ↦ by
@@ -1090,25 +1096,28 @@ def evenLieEquivProd :
   let _ := gradedAlgebraEvenLieAlgebra (blockMatrixGrading R m n)
   let _ := LieRing.ofAssociativeRing (A := Matrix m m R)
   let _ := LieRing.ofAssociativeRing (A := Matrix n n R)
-  { toFun := fun M ↦ (M.1.toBlocks₁₁, M.1.toBlocks₂₂)
+  { toFun := fun M ↦ (M.val.toBlocks₁₁, M.val.toBlocks₂₂)
     invFun := fun p ↦ ⟨Matrix.fromBlocks p.1 0 0 p.2, by simp⟩
     map_add' := fun _ _ ↦ by ext <;> rfl
     map_smul' := fun _ _ ↦ by ext <;> simp [toBlocks₁₁, toBlocks₂₂]
     left_inv := fun M ↦ Subtype.ext <| by
-      have hM := mem_blockMatrixGrading_zero_iff.mp M.2
+      have hM := mem_blockMatrixGrading_zero_iff.mp M.property
       ext (_ | _) (_ | _) <;> simp [toBlocks₁₁, toBlocks₂₂, hM.1, hM.2]
     right_inv := fun _ ↦ by ext <;> rfl
     map_lie' := fun {A B} ↦ by
-      have hA := mem_blockMatrixGrading_zero_iff.mp A.2
-      have hB := mem_blockMatrixGrading_zero_iff.mp B.2
+      have hA := mem_blockMatrixGrading_zero_iff.mp A.property
+      have hB := mem_blockMatrixGrading_zero_iff.mp B.property
       have hbr : ((⁅A, B⁆ : ↥(blockMatrixGrading R m n 0)) : Matrix (m ⊕ n) (m ⊕ n) R) =
-          Matrix.fromBlocks (A.1.toBlocks₁₁ * B.1.toBlocks₁₁ - B.1.toBlocks₁₁ * A.1.toBlocks₁₁)
-            0 0 (A.1.toBlocks₂₂ * B.1.toBlocks₂₂ - B.1.toBlocks₂₂ * A.1.toBlocks₂₂) := by
-        change (ofGradedAlgebra (blockMatrixGrading R m n)).bracket A.1 B.1 = _
-        rw [ofGradedAlgebra_bracket_apply_of_mem _ A.2 B.2, supercommutator_zero_left,
-          show (A : Matrix (m ⊕ n) (m ⊕ n) R) = Matrix.fromBlocks A.1.toBlocks₁₁ 0 0 A.1.toBlocks₂₂
+          Matrix.fromBlocks (A.val.toBlocks₁₁ * B.val.toBlocks₁₁ -
+              B.val.toBlocks₁₁ * A.val.toBlocks₁₁)
+            0 0 (A.val.toBlocks₂₂ * B.val.toBlocks₂₂ - B.val.toBlocks₂₂ * A.val.toBlocks₂₂) := by
+        change (ofGradedAlgebra (blockMatrixGrading R m n)).bracket A.val B.val = _
+        rw [ofGradedAlgebra_bracket_apply_of_mem _ A.property B.property, supercommutator_zero_left,
+          show (A : Matrix (m ⊕ n) (m ⊕ n) R) =
+              Matrix.fromBlocks A.val.toBlocks₁₁ 0 0 A.val.toBlocks₂₂
             from by ext (_ | _) (_ | _) <;> simp [toBlocks₁₁, toBlocks₂₂, hA.1, hA.2],
-          show (B : Matrix (m ⊕ n) (m ⊕ n) R) = Matrix.fromBlocks B.1.toBlocks₁₁ 0 0 B.1.toBlocks₂₂
+          show (B : Matrix (m ⊕ n) (m ⊕ n) R) =
+              Matrix.fromBlocks B.val.toBlocks₁₁ 0 0 B.val.toBlocks₂₂
             from by ext (_ | _) (_ | _) <;> simp [toBlocks₁₁, toBlocks₂₂, hB.1, hB.2],
           Matrix.fromBlocks_multiply, Matrix.fromBlocks_multiply, fromBlocks_sub]
         simp [Matrix.mul_zero, Matrix.zero_mul]
@@ -1120,7 +1129,7 @@ def evenLieEquivProd :
     let _ := gradedAlgebraEvenLieAlgebra (blockMatrixGrading R m n)
     let _ := LieRing.ofAssociativeRing (A := Matrix m m R)
     let _ := LieRing.ofAssociativeRing (A := Matrix n n R)
-    evenLieEquivProd R m n M = (M.1.toBlocks₁₁, M.1.toBlocks₂₂) := rfl
+    evenLieEquivProd R m n M = (M.val.toBlocks₁₁, M.val.toBlocks₂₂) := rfl
 theorem evenLieEquivProd_symm_apply (p : Matrix m m R × Matrix n n R) :
     let _ := gradedAlgebraEvenLieRing (blockMatrixGrading R m n)
     let _ := gradedAlgebraEvenLieAlgebra (blockMatrixGrading R m n)
@@ -1191,7 +1200,7 @@ private lemma osp_add_mem {ℳ : ZMod 2 → Submodule R M} [DirectSum.Decomposit
       h1, h2, add_zero]
 private lemma osp_supercommutator_mem {ℳ : ZMod 2 → Submodule R M} [DirectSum.Decomposition ℳ]
     {F : LinearMap.BilinForm R M} {s t : ZMod 2} {u v : M →ₗ[R] M}
-    (hu : TauCeti.LinearMap.IsHomogeneous u ℳ ℳ s) (hv : TauCeti.LinearMap.IsHomogeneous v ℳ ℳ t)
+    (hu : LinearMap.IsHomogeneous u ℳ ℳ s) (hv : LinearMap.IsHomogeneous v ℳ ℳ t)
     (huf : ∀ (i : ZMod 2) (x y : M), x ∈ ℳ i → F (u x) y + koszulSign s i • F x (u y) = 0)
     (hvf : ∀ (i : ZMod 2) (x y : M), x ∈ ℳ i → F (v x) y + koszulSign t i • F x (v y) = 0) :
     ∀ (w i : ZMod 2) (x y : M), x ∈ ℳ i →
@@ -1230,14 +1239,14 @@ consisting of linear endomorphisms whose parity-`s` homogeneous parts satisfy
 `F (g_s x) y + (-1)^{si} F x (g_s y) = 0` for all `x ∈ ℳ i` and `y : M`. -/
 def ospSubalgebra (ℳ : ZMod 2 → Submodule R M) [DirectSum.Decomposition ℳ]
     (F : LinearMap.BilinForm R M) :
-    Subalgebra R (TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ ℳ) where
+    Subalgebra R (LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ ℳ) where
   toSubmodule :=
     { carrier := {g : M →ₗ[R] M | ∀ (s i : ZMod 2) (x y : M), x ∈ ℳ i →
         F (homogeneousPart ℳ ℳ s g x) y +
           koszulSign s i • F x (homogeneousPart ℳ ℳ s g y) = 0}
       zero_mem' := fun s i x y _ ↦ by
         rw [homogeneousPart_eq_zero_of_isHomogeneous_ne ℳ ℳ
-          (TauCeti.LinearMap.isHomogeneous_zero ℳ ℳ (s + 1))
+          (LinearMap.isHomogeneous_zero ℳ ℳ (s + 1))
           (by rcases eq_zero_or_eq_one s with rfl | rfl <;> decide)]; simp
       add_mem' := fun hf hg ↦ by exact osp_add_mem hf hg
       smul_mem' := fun r {g} hg s i x y hx ↦ by
@@ -1256,16 +1265,16 @@ def ospSubalgebra (ℳ : ZMod 2 → Submodule R M) [DirectSum.Decomposition ℳ]
         (isHomogeneous_homogeneousPart ℳ ℳ t g) hst]; simp
   bracket_mem' := fun {f g} hf hg ↦ by
     have hbr : ∀ (p q : ZMod 2),
-        bracket (TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ ℳ)
+        bracket (LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ ℳ)
           (homogeneousPart ℳ ℳ p f) (homogeneousPart ℳ ℳ q g) ∈
           {h : M →ₗ[R] M | ∀ (s i : ZMod 2) (x y : M), x ∈ ℳ i →
             F (homogeneousPart ℳ ℳ s h x) y +
               koszulSign s i • F x (homogeneousPart ℳ ℳ s h y) = 0} := fun p q ↦ by
         change (ofGradedAlgebra _).bracket _ _ ∈ _
         rw [ofGradedAlgebra_bracket_apply_of_mem _
-          (TauCeti.LinearMap.mem_homogeneousSubmodule (R := R) (S := R).mpr
+          (LinearMap.mem_homogeneousSubmodule (R := R) (S := R).mpr
             (isHomogeneous_homogeneousPart ℳ ℳ p f))
-          (TauCeti.LinearMap.mem_homogeneousSubmodule (R := R) (S := R).mpr
+          (LinearMap.mem_homogeneousSubmodule (R := R) (S := R).mpr
             (isHomogeneous_homogeneousPart ℳ ℳ q g))]
         exact osp_supercommutator_mem (isHomogeneous_homogeneousPart ℳ ℳ p f)
           (isHomogeneous_homogeneousPart ℳ ℳ q g) (fun i x y hx ↦ hf p i x y hx)
@@ -1285,7 +1294,7 @@ def ospSubalgebra (ℳ : ZMod 2 → Submodule R M) [DirectSum.Decomposition ℳ]
 parity `s`. -/
 theorem mem_ospSubalgebra_of_mem {ℳ : ZMod 2 → Submodule R M}
     [DirectSum.Decomposition ℳ] {F : LinearMap.BilinForm R M}
-    {s : ZMod 2} {g : M →ₗ[R] M} (hg : TauCeti.LinearMap.IsHomogeneous g ℳ ℳ s) :
+    {s : ZMod 2} {g : M →ₗ[R] M} (hg : LinearMap.IsHomogeneous g ℳ ℳ s) :
     g ∈ ospSubalgebra ℳ F ↔
       ∀ (i : ZMod 2) (x y : M), x ∈ ℳ i → F (g x) y = -(koszulSign s i • F x (g y)) := by
   rw [mem_ospSubalgebra_iff]
@@ -1300,7 +1309,7 @@ theorem mem_ospSubalgebra_of_mem {ℳ : ZMod 2 → Submodule R M}
 `y ∈ ℳ j`, and `i + s ≠ j`. -/
 theorem IsEvenSupersymmetricBilin.osp_apply_mem_zero {ℳ : ZMod 2 → Submodule R M}
     {F : LinearMap.BilinForm R M} [IsEvenSupersymmetricBilin ℳ F]
-    {s i j : ZMod 2} {g : M →ₗ[R] M} (hg : TauCeti.LinearMap.IsHomogeneous g ℳ ℳ s)
+    {s i j : ZMod 2} {g : M →ₗ[R] M} (hg : LinearMap.IsHomogeneous g ℳ ℳ s)
     (hij : i + s ≠ j) {x y : M} (hx : x ∈ ℳ i) (hy : y ∈ ℳ j) : F (g x) y = 0 :=
   IsEvenSupersymmetricBilin.even hij (hg.map_mem hx) hy
 end OrthoSymplectic
@@ -1374,14 +1383,14 @@ def ospOneTwoOddElem : (ℚ × (Fin 2 → ℚ)) →ₗ[ℚ] (ℚ × (Fin 2 → �
 theorem osp_one_two_witness :
     let ℳ := prodGrading ℚ ℚ (Fin 2 → ℚ)
     ospOneTwoOddElem ∈ ospSubalgebra ℳ ospOneTwoBilin ∧ ospOneTwoOddElem ≠ 0 ∧
-      bracket (TauCeti.LinearMap.homogeneousSubmodule (R := ℚ) (S := ℚ) ℳ ℳ)
+      bracket (LinearMap.homogeneousSubmodule (R := ℚ) (S := ℚ) ℳ ℳ)
         ospOneTwoOddElem ospOneTwoOddElem ∈ ospSubalgebra ℳ ospOneTwoBilin ∧
-      bracket (TauCeti.LinearMap.homogeneousSubmodule (R := ℚ) (S := ℚ) ℳ ℳ)
+      bracket (LinearMap.homogeneousSubmodule (R := ℚ) (S := ℚ) ℳ ℳ)
         ospOneTwoOddElem ospOneTwoOddElem ≠ 0 ∧
       proj ℳ 0 ∉ ospSubalgebra ℳ ospOneTwoBilin := by
   let ℳ := prodGrading ℚ ℚ (Fin 2 → ℚ)
-  have hhom : TauCeti.LinearMap.IsHomogeneous ospOneTwoOddElem ℳ ℳ 1 := by
-    rw [TauCeti.LinearMap.isHomogeneous_def]; intro i x hx
+  have hhom : LinearMap.IsHomogeneous ospOneTwoOddElem ℳ ℳ 1 := by
+    rw [LinearMap.isHomogeneous_def]; intro i x hx
     rcases eq_zero_or_eq_one i with rfl | rfl
     · rw [zero_add, mem_prodGrading_one_iff]; rw [mem_prodGrading_zero_iff] at hx
       simp [ospOneTwoOddElem, hx]
@@ -1397,17 +1406,17 @@ theorem osp_one_two_witness :
   have hne : ospOneTwoOddElem ≠ 0 := fun h0 ↦ by
     have := congrArg Prod.fst (LinearMap.congr_fun h0 (0, fun _ ↦ 1))
     simp [ospOneTwoOddElem] at this
-  have hbr_ne : bracket (TauCeti.LinearMap.homogeneousSubmodule (R := ℚ) (S := ℚ) ℳ ℳ)
+  have hbr_ne : bracket (LinearMap.homogeneousSubmodule (R := ℚ) (S := ℚ) ℳ ℳ)
       ospOneTwoOddElem ospOneTwoOddElem ≠ 0 := fun h0 ↦ by
-    have hmem1 := TauCeti.LinearMap.mem_homogeneousSubmodule (R := ℚ) (S := ℚ).mpr hhom
+    have hmem1 := LinearMap.mem_homogeneousSubmodule (R := ℚ) (S := ℚ).mpr hhom
     have hval := LinearMap.congr_fun h0 (0, fun _ ↦ 1)
     change (ofGradedAlgebra _).bracket ospOneTwoOddElem ospOneTwoOddElem (0, fun _ ↦ 1) = 0 at hval
     rw [ofGradedAlgebra_bracket_apply_of_mem _ hmem1 hmem1, supercommutator_one_one,
       LinearMap.add_apply, _root_.Module.End.mul_eq_comp, LinearMap.comp_apply] at hval
     have h1 := congrArg (fun p : ℚ × (Fin 2 → ℚ) ↦ p.2 1) hval; simp [ospOneTwoOddElem] at h1
   have hnot : proj ℳ 0 ∉ ospSubalgebra ℳ ospOneTwoBilin := fun h0 ↦ by
-    have hp0 : TauCeti.LinearMap.IsHomogeneous (proj ℳ 0) ℳ ℳ 0 := by
-      rw [TauCeti.LinearMap.isHomogeneous_def]; intro i x hx
+    have hp0 : LinearMap.IsHomogeneous (proj ℳ 0) ℳ ℳ 0 := by
+      rw [LinearMap.isHomogeneous_def]; intro i x hx
       rcases eq_zero_or_eq_one i with rfl | rfl
       · rw [add_zero, proj_of_mem_same _ hx]; exact hx
       · rw [add_zero, proj_of_mem_ne _ hx (by decide)]; exact Submodule.zero_mem _
@@ -1457,7 +1466,7 @@ instance instIsIrreducibleGlOneOne :
               (fun _ : Fin 1 ↦ (1 : ℚ), (0 : Fin 1 → ℚ)) =
             ((0 : Fin 1 → ℚ), (fun _ : Fin 1 ↦ (1 : ℚ))) from by
             change glMatrixEquivEnd ℚ (Fin 1) (Fin 1) _ _ = _
-            ext i <;> simp [Matrix.mulVec, dotProduct, Matrix.single_apply, Fin.eq_zero i]] at ha
+            ext i <;> simp [Matrix.single_mulVec, Fin.eq_zero i]] at ha
         exact hbasis he ho
       · push Not at hv1
         have hv2 : v.2 0 ≠ 0 := fun h2 ↦ hv0 (by ext i <;> simp [Fin.eq_zero i, hv1, h2])
@@ -1473,7 +1482,7 @@ instance instIsIrreducibleGlOneOne :
               ((0 : Fin 1 → ℚ), (fun _ : Fin 1 ↦ (1 : ℚ))) =
             (fun _ : Fin 1 ↦ (1 : ℚ), (0 : Fin 1 → ℚ)) from by
             change glMatrixEquivEnd ℚ (Fin 1) (Fin 1) _ _ = _
-            ext i <;> simp [Matrix.mulVec, dotProduct, Matrix.single_apply, Fin.eq_zero i]] at ha
+            ext i <;> simp [Matrix.single_mulVec, Fin.eq_zero i]] at ha
         exact hbasis he ho
 end ConcreteWitnesses
 end LieSuperalgebra

@@ -9,6 +9,7 @@ import PaperLib.Combinatorics.GraphMinor.LinkCyclePeripheral
 import PaperLib.Combinatorics.GraphMinor.CyclicSplitEscape
 import PaperLib.Combinatorics.GraphMinor.SplitSlideEscape
 import PaperLib.Combinatorics.GraphMinor.UncontractibleFourConnected
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Preservation
 
 /-!
 # Four-Split Contraction Escape for Planar and Non-Planar Graphs
@@ -24,6 +25,11 @@ This module proves the single-step contraction-escape reductions
   4-connected contraction reduction toward `SimpleGraph.cyclePowerGraph 6 2`.
 * `PaperLib.Combinatorics.GraphMinor.exists_nonplanar_fourConnectedChain_step`: single-step
   non-planar 4-connected contraction reduction toward `completeGraph (Fin 5)`.
+
+## References
+
+* Linsong Wei, Yuqi Xu, Weihua Yang, Yunxia Zhang, *A characterization of 4-connected graphs
+  with no $K_{3,3}+v$-minor*, arXiv:2310.12283 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -37,8 +43,8 @@ open _root_.SimpleGraph
 section EscapeBranches
 
 private def bipartiteSixOrd' : Fin 3 ⊕ Fin 3 → ℕ
-  | .inl i => i.1
-  | .inr j => j.1 + 3
+  | .inl i => i.val
+  | .inr j => j.val + 3
 
 private lemma bipartiteSixOrd'_injective : Function.Injective bipartiteSixOrd' := by
   rintro (i | j) (i' | j') h <;> dsimp only [bipartiteSixOrd'] at h
@@ -55,11 +61,11 @@ private lemma escape_of_hasArcConfinedEscape {U : Type*} [Finite U] {H : SimpleG
     (d₀ : (H.induce ({v₀}ᶜ : Set U)).Dart)
     (hnd : (faceWalkList MH d₀).Nodup) (hlen : 3 ≤ (faceWalkList MH d₀).length)
     {d : ℕ} {emb : Fin d → Fin (faceWalkList MH d₀).length} (hemb : StrictMono emb)
-    (hsurj_N : ∀ w : ({v₀}ᶜ : Set U), H.Adj v₀ w.1 →
-      ∃ i : Fin d, (faceWalkList MH d₀)[(emb i).1]'((emb i).2) = w)
+    (hsurj_N : ∀ w : ({v₀}ᶜ : Set U), H.Adj v₀ w.val →
+      ∃ i : Fin d, (faceWalkList MH d₀)[(emb i).val]'((emb i).isLt) = w)
     {sP sQ : Finset (Fin d)}
-    (hsP_iff : ∀ i : Fin d, i ∈ sP ↔ ((faceWalkList MH d₀)[(emb i).1]'((emb i).2)).1 ∈ P)
-    (hsQ_iff : ∀ i : Fin d, i ∈ sQ ↔ ((faceWalkList MH d₀)[(emb i).1]'((emb i).2)).1 ∈ Q)
+    (hsP_iff : ∀ i : Fin d, i ∈ sP ↔ ((faceWalkList MH d₀)[(emb i).val]'((emb i).isLt)).val ∈ P)
+    (hsQ_iff : ∀ i : Fin d, i ∈ sQ ↔ ((faceWalkList MH d₀)[(emb i).val]'((emb i).isLt)).val ∈ Q)
     (hesc : HasArcConfinedEscape sP sQ) :
     ∃ x₀ ∈ P, (splitSlide H v₀ P Q x₀).IsVertexConnected 4 ∧
       ¬ (splitSlide H v₀ P Q x₀).IsTopologicallyPlanar ∧
@@ -69,15 +75,16 @@ private lemma escape_of_hasArcConfinedEscape {U : Type*} [Finite U] {H : SimpleG
   let L := faceWalkList MH d₀
   let m := L.length
   have hm_len : (faceWalkList MH d₀).length = m := rfl
-  have hne_v₀ : ∀ z : ({v₀}ᶜ : Set U), z.1 ≠ v₀ := fun z h ↦ z.2 (Set.mem_singleton_iff.mpr h)
+  have hne_v₀ : ∀ z : ({v₀}ᶜ : Set U), z.val ≠ v₀ :=
+      fun z h ↦ z.property (Set.mem_singleton_iff.mpr h)
   let H₀ := H.induce ({v₀}ᶜ : Set U)
-  let cyc : Fin m → ({v₀}ᶜ : Set U) := fun k ↦ L[k.1]'k.2
+  let cyc : Fin m → ({v₀}ᶜ : Set U) := fun k ↦ L[k.val]'k.isLt
   have hcyc_inj : Function.Injective cyc := fun a b h ↦ Fin.ext (hnd.getElem_inj_iff.mp h)
   have hm0 : 0 < m := by omega
   have hsub_mod : ∀ a b : ℕ, b ≤ a → a < m → (a + m - b) % m = a - b := fun a b _ _ ↦ by
     rw [show a + m - b = m + (a - b) by omega, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
   have hmod_lt : ∀ a : ℕ, a < m → a % m = a := fun _ ha ↦ Nat.mod_eq_of_lt ha
-  have hcyc_adj : ∀ k : Fin m, H₀.Adj (cyc k) (cyc ⟨(k.1 + 1) % m, Nat.mod_lt _ hm0⟩) :=
+  have hcyc_adj : ∀ k : Fin m, H₀.Adj (cyc k) (cyc ⟨(k.val + 1) % m, Nat.mod_lt _ hm0⟩) :=
     fun k ↦ faceWalk_adj_mod MH d₀ hnd hlen k
   let u₀ := emb i₀; let u₁ := emb i₁; let u₂ := emb i₂; let u₃ := emb i₃
   have hc01 : 0 < cycDist u₀ u₁ := by
@@ -85,11 +92,11 @@ private lemma escape_of_hasArcConfinedEscape {U : Type*} [Finite U] {H : SimpleG
     rwa [cycDist_self] at h
   have hc12 : cycDist u₀ u₁ < cycDist u₀ u₂ := cycDist_strictMono_map hemb hd12
   have hc23 : cycDist u₀ u₂ < cycDist u₀ u₃ := cycDist_strictMono_map hemb hd23
-  have hu₀P : (cyc u₀).1 ∈ P := (hsP_iff i₀).mp hi₀P
-  have hu₁Q : (cyc u₁).1 ∈ Q := (hsQ_iff i₁).mp hi₁Q
-  have hu₂P : (cyc u₂).1 ∈ P := (hsP_iff i₂).mp hi₂P
-  have hu₃Q : (cyc u₃).1 ∈ Q := (hsQ_iff i₃).mp hi₃Q
-  obtain ⟨x₀, hx₀_eq⟩ : ∃ x₀ : U, (cyc u₀).1 = x₀ := ⟨(cyc u₀).1, rfl⟩
+  have hu₀P : (cyc u₀).val ∈ P := (hsP_iff i₀).mp hi₀P
+  have hu₁Q : (cyc u₁).val ∈ Q := (hsQ_iff i₁).mp hi₁Q
+  have hu₂P : (cyc u₂).val ∈ P := (hsP_iff i₂).mp hi₂P
+  have hu₃Q : (cyc u₃).val ∈ Q := (hsQ_iff i₃).mp hi₃Q
+  obtain ⟨x₀, hx₀_eq⟩ : ∃ x₀ : U, (cyc u₀).val = x₀ := ⟨(cyc u₀).val, rfl⟩
   have hx₀P : x₀ ∈ P := hx₀_eq ▸ hu₀P
   have hx₀_ne_v₀ : x₀ ≠ v₀ := hx₀_eq ▸ hne_v₀ (cyc u₀)
   let H' := splitSlide H v₀ P Q x₀
@@ -110,7 +117,7 @@ private lemma escape_of_hasArcConfinedEscape {U : Type*} [Finite U] {H : SimpleG
         (H'.induce Sᶜ).Reachable p q := by
       intro p q r; induction r with
       | nil => exact .refl _
-      | @cons s t _ hst _ ih => exact (hedge hst s.2 t.2).trans ih
+      | @cons s t _ hst _ ih => exact (hedge hst s.property t.property).trans ih
     exact hwalk w
   have hv₀_edge : ∀ {z : U}, H.Adj v₀ z → (hv₀ : v₀ ∈ Sᶜ) → (hz : z ∈ Sᶜ) →
       (H'.induce Sᶜ).Reachable ⟨v₀, hv₀⟩ ⟨z, hz⟩ := by
@@ -133,11 +140,11 @@ private lemma escape_of_hasArcConfinedEscape {U : Type*} [Finite U] {H : SimpleG
         have hS'2 : S'.ncard ≤ 2 := by
           dsimp only [S']; rw [Set.ncard_sdiff_singleton_of_mem hx₀_in_S]; omega
         obtain ⟨p₀, hp₀_eq⟩ := hsurj_N ⟨z, Set.notMem_singleton_iff.mpr hzv⟩ hvz
-        have hp₀_val : (cyc (emb p₀)).1 = z := congrArg Subtype.val hp₀_eq
+        have hp₀_val : (cyc (emb p₀)).val = z := congrArg Subtype.val hp₀_eq
         have hp₀P : p₀ ∈ sP := (hsP_iff p₀).mpr (hp₀_val ▸ hzP)
         have hp₀Q : p₀ ∉ sQ := fun h ↦ hznotQ (hp₀_val ▸ (hsQ_iff p₀).mp h)
         have hp₀_ne : p₀ ≠ i₀ := fun h ↦ hzx₀ (hp₀_val.symm.trans ((by rw [h] :
-          (cyc (emb p₀)).1 = (cyc u₀).1).trans hx₀_eq))
+          (cyc (emb p₀)).val = (cyc u₀).val).trans hx₀_eq))
         obtain ⟨hle1, hle3⟩ := hconf p₀ hp₀P hp₀Q hp₀_ne
         have hp₀_ne_i1 : p₀ ≠ i₁ := fun h ↦ hp₀Q (h ▸ hi₁Q)
         have hp₀_ne_i3 : p₀ ≠ i₃ := fun h ↦ hp₀Q (h ▸ hi₃Q)
@@ -149,12 +156,12 @@ private lemma escape_of_hasArcConfinedEscape {U : Type*} [Finite U] {H : SimpleG
         have hc_1p : cycDist u₀ u₁ < cycDist u₀ u_p := cycDist_strictMono_map hemb hlt1p
         have hc_p3 : cycDist u₀ u_p < cycDist u₀ u₃ := cycDist_strictMono_map hemb hltp3
         have hlt_u3 : cycDist u₀ u₃ < m := hm_len ▸ cycDist_lt u₀ u₃
-        let u_p' : Fin m := ⟨(u_p.1 + 1) % m, Nat.mod_lt _ hm0⟩
-        let u₃' : Fin m := ⟨(u₃.1 + 1) % m, Nat.mod_lt _ hm0⟩
+        let u_p' : Fin m := ⟨(u_p.val + 1) % m, Nat.mod_lt _ hm0⟩
+        let u₃' : Fin m := ⟨(u₃.val + 1) % m, Nat.mod_lt _ hm0⟩
         have hd_up' : cycDist u₀ u_p' = cycDist u₀ u_p + 1 := by
-          have hsum : (u₀.1 + (cycDist u₀ u_p + 1)) % m = u_p'.1 := by
+          have hsum : (u₀.val + (cycDist u₀ u_p + 1)) % m = u_p'.val := by
             dsimp only [u_p']
-            rw [← add_assoc, Nat.add_mod (u₀.1 + cycDist u₀ u_p), shift_cycDist_val u₀ u_p,
+            rw [← add_assoc, Nat.add_mod (u₀.val + cycDist u₀ u_p), shift_cycDist_val u₀ u_p,
               Nat.mod_eq_of_lt (by omega : 1 < m)]
           have hs := cycDist_shift u₀ (k := cycDist u₀ u_p + 1) (by omega)
           convert hs using 2; exact Fin.ext hsum.symm
@@ -188,9 +195,9 @@ private lemma escape_of_hasArcConfinedEscape {U : Type*} [Finite U] {H : SimpleG
               · rw [hmod_lt _ (by omega)] at hj; omega
             · rw [hpu0, cycDist_rel u₀ u_p k, hsub_mod _ _ (by omega) (by omega)]; omega
           · have hd_u3' : cycDist u₀ u₃' = cycDist u₀ u₃ + 1 := by
-              have hsum : (u₀.1 + (cycDist u₀ u₃ + 1)) % m = u₃'.1 := by
+              have hsum : (u₀.val + (cycDist u₀ u₃ + 1)) % m = u₃'.val := by
                 dsimp only [u₃']
-                rw [← add_assoc, Nat.add_mod (u₀.1 + cycDist u₀ u₃), shift_cycDist_val u₀ u₃,
+                rw [← add_assoc, Nat.add_mod (u₀.val + cycDist u₀ u₃), shift_cycDist_val u₀ u₃,
                   Nat.mod_eq_of_lt (by omega : 1 < m)]
               have hs := cycDist_shift u₀ (k := cycDist u₀ u₃ + 1) (by omega)
               convert hs using 2; exact Fin.ext hsum.symm
@@ -215,9 +222,9 @@ private lemma escape_of_hasArcConfinedEscape {U : Type*} [Finite U] {H : SimpleG
           · have hAr : A_right = cycleArc cyc u_p u₃' := by simp [A_right, hlast]
             rw [hAr]
             have hne : u_p ≠ u₃' := fun h ↦ by
-              have hsum : (u₀.1 + (cycDist u₀ u₃ + 1)) % m = u₃'.1 := by
+              have hsum : (u₀.val + (cycDist u₀ u₃ + 1)) % m = u₃'.val := by
                 dsimp only [u₃']
-                rw [← add_assoc, Nat.add_mod (u₀.1 + cycDist u₀ u₃), shift_cycDist_val u₀ u₃,
+                rw [← add_assoc, Nat.add_mod (u₀.val + cycDist u₀ u₃), shift_cycDist_val u₀ u₃,
                   Nat.mod_eq_of_lt (by omega : 1 < m)]
               have hs := cycDist_shift u₀ (k := cycDist u₀ u₃ + 1) (by omega)
               have hd3' : cycDist u₀ u₃' = cycDist u₀ u₃ + 1 := by
@@ -228,27 +235,27 @@ private lemma escape_of_hasArcConfinedEscape {U : Type*} [Finite U] {H : SimpleG
         by_cases hdj_L : Disjoint (Subtype.val '' A_left) S
         · have hsubL : Subtype.val '' A_left ⊆ Sᶜ := Set.disjoint_left.mp hdj_L
           let fL : H'.induce (Subtype.val '' A_left) →g H'.induce Sᶜ :=
-            { toFun := fun w ↦ ⟨w.1, hsubL w.2⟩, map_rel' := id }
-          have hu1_L : (cyc u₁).1 ∈ Subtype.val '' A_left :=
+            { toFun := fun w ↦ ⟨w.val, hsubL w.property⟩, map_rel' := id }
+          have hu1_L : (cyc u₁).val ∈ Subtype.val '' A_left :=
             ⟨cyc u₁, (hmem_left u₁).mpr ⟨le_rfl, hc_1p.le⟩, rfl⟩
           have hz_L : z ∈ Subtype.val '' A_left :=
             ⟨cyc u_p, (hmem_left u_p).mpr ⟨hc_1p.le, le_rfl⟩, hp₀_val⟩
-          have hv_u1 : (H'.induce Sᶜ).Adj ⟨v₀, hv₀⟩ ⟨(cyc u₁).1, hsubL hu1_L⟩ :=
+          have hv_u1 : (H'.induce Sᶜ).Adj ⟨v₀, hv₀⟩ ⟨(cyc u₁).val, hsubL hu1_L⟩ :=
             splitSlide_adj_iff.mpr ⟨(hne_v₀ (cyc u₁)).symm, Or.inl ⟨rfl, Or.inr hu₁Q⟩⟩
           exact (Adj.reachable hv_u1).trans
-            (Reachable.map fL (hconn_L.preconnected ⟨(cyc u₁).1, hu1_L⟩ ⟨z, hz_L⟩))
+            (Reachable.map fL (hconn_L.preconnected ⟨(cyc u₁).val, hu1_L⟩ ⟨z, hz_L⟩))
         · by_cases hdj_R : Disjoint (Subtype.val '' A_right) S
           · have hsubR : Subtype.val '' A_right ⊆ Sᶜ := Set.disjoint_left.mp hdj_R
             let fR : H'.induce (Subtype.val '' A_right) →g H'.induce Sᶜ :=
-              { toFun := fun w ↦ ⟨w.1, hsubR w.2⟩, map_rel' := id }
-            have hu3_R : (cyc u₃).1 ∈ Subtype.val '' A_right :=
+              { toFun := fun w ↦ ⟨w.val, hsubR w.property⟩, map_rel' := id }
+            have hu3_R : (cyc u₃).val ∈ Subtype.val '' A_right :=
               ⟨cyc u₃, (hmem_right u₃).mpr ⟨hc_p3.le, le_rfl⟩, rfl⟩
             have hz_R : z ∈ Subtype.val '' A_right :=
               ⟨cyc u_p, (hmem_right u_p).mpr ⟨le_rfl, hc_p3.le⟩, hp₀_val⟩
-            have hv_u3 : (H'.induce Sᶜ).Adj ⟨v₀, hv₀⟩ ⟨(cyc u₃).1, hsubR hu3_R⟩ :=
+            have hv_u3 : (H'.induce Sᶜ).Adj ⟨v₀, hv₀⟩ ⟨(cyc u₃).val, hsubR hu3_R⟩ :=
               splitSlide_adj_iff.mpr ⟨(hne_v₀ (cyc u₃)).symm, Or.inl ⟨rfl, Or.inr hu₃Q⟩⟩
             exact (Adj.reachable hv_u3).trans
-              (Reachable.map fR (hconn_R.preconnected ⟨(cyc u₃).1, hu3_R⟩ ⟨z, hz_R⟩))
+              (Reachable.map fR (hconn_R.preconnected ⟨(cyc u₃).val, hu3_R⟩ ⟨z, hz_R⟩))
           · obtain ⟨s₁, ⟨w₁, hw₁L, rfl⟩, hs₁S⟩ := Set.not_disjoint_iff.mp hdj_L
             obtain ⟨s₂, ⟨w₂, hw₂R, rfl⟩, hs₂S⟩ := Set.not_disjoint_iff.mp hdj_R
             obtain ⟨k₁, _, rfl⟩ := id hw₁L
@@ -258,40 +265,41 @@ private lemma escape_of_hasArcConfinedEscape {U : Type*} [Finite U] {H : SimpleG
                 (obtain ⟨k₂, _, rfl⟩ := hw₂R; exact ⟨k₂, rfl⟩)
             obtain ⟨k₂, rfl⟩ := hk₂_rng
             have hk₂_bd := (hmem_right k₂).mp hw₂R
-            have hs1_ne_x0 : (cyc k₁).1 ≠ x₀ := fun h ↦ by
+            have hs1_ne_x0 : (cyc k₁).val ≠ x₀ := fun h ↦ by
               have hk := hcyc_inj (Subtype.ext (h.trans hx₀_eq.symm))
               rw [hk, cycDist_self] at hk₁_bd; omega
-            have hs2_ne_x0 : (cyc k₂).1 ≠ x₀ := fun h ↦ by
+            have hs2_ne_x0 : (cyc k₂).val ≠ x₀ := fun h ↦ by
               have hk := hcyc_inj (Subtype.ext (h.trans hx₀_eq.symm))
               rw [hk, cycDist_self] at hk₂_bd; omega
-            have hs1_ne_z : (cyc k₁).1 ≠ z := fun h ↦ hz (h ▸ hs₁S)
-            have hs2_ne_z : (cyc k₂).1 ≠ z := fun h ↦ hz (h ▸ hs₂S)
+            have hs1_ne_z : (cyc k₁).val ≠ z := fun h ↦ hz (h ▸ hs₁S)
+            have hs2_ne_z : (cyc k₂).val ≠ z := fun h ↦ hz (h ▸ hs₂S)
             have hk1_ne_up : k₁ ≠ u_p := fun h ↦ hs1_ne_z (h ▸ hp₀_val)
             have hk2_ne_up : k₂ ≠ u_p := fun h ↦ hs2_ne_z (h ▸ hp₀_val)
             have hk1_lt : cycDist u₀ k₁ < cycDist u₀ u_p :=
               lt_of_le_of_ne hk₁_bd.2 fun h ↦ hk1_ne_up (cycDist_inj_right u₀ h)
             have hk2_gt : cycDist u₀ u_p < cycDist u₀ k₂ :=
               lt_of_le_of_ne hk₂_bd.1 fun h ↦ hk2_ne_up (cycDist_inj_right u₀ h).symm
-            have hs12_ne : (cyc k₁).1 ≠ (cyc k₂).1 := fun h ↦ by
+            have hs12_ne : (cyc k₁).val ≠ (cyc k₂).val := fun h ↦ by
               have hk := hcyc_inj (Subtype.ext h); rw [hk] at hk1_lt; omega
-            have hpair_sub : ({(cyc k₁).1, (cyc k₂).1} : Set U) ⊆ S' := by
+            have hpair_sub : ({(cyc k₁).val, (cyc k₂).val} : Set U) ⊆ S' := by
               rintro t (rfl | rfl)
               · exact ⟨hs₁S, hs1_ne_x0⟩
               · exact ⟨hs₂S, hs2_ne_x0⟩
-            have hpair_card : ({(cyc k₁).1, (cyc k₂).1} : Set U).ncard = 2 := Set.ncard_pair hs12_ne
-            have hS'_eq : S' = {(cyc k₁).1, (cyc k₂).1} :=
+            have hpair_card : ({(cyc k₁).val, (cyc k₂).val} : Set U).ncard = 2 :=
+                Set.ncard_pair hs12_ne
+            have hS'_eq : S' = {(cyc k₁).val, (cyc k₂).val} :=
               (Set.eq_of_subset_of_ncard_le hpair_sub (by omega) (Set.toFinite _)).symm
             have hKext_sub : Subtype.val '' ((Set.range cyc)ᶜ : Set ({v₀}ᶜ : Set U)) ⊆ Sᶜ := by
               rintro _ ⟨w, hwK, rfl⟩ hwS
-              by_cases hwx : w.1 = x₀
+              by_cases hwx : w.val = x₀
               · exact hwK ⟨u₀, Subtype.ext (hx₀_eq.trans hwx.symm)⟩
-              · have hwS' : w.1 ∈ S' := ⟨hwS, hwx⟩
+              · have hwS' : w.val ∈ S' := ⟨hwS, hwx⟩
                 rw [hS'_eq] at hwS'
                 rcases hwS' with h1 | h2
                 · exact hwK ⟨k₁, Subtype.ext h1.symm⟩
                 · exact hwK ⟨k₂, Subtype.ext h2.symm⟩
             have hQ_er_ncard : 3 ≤ (Q \ {x₀}).ncard := by
-              let g : Fin d → U := fun i ↦ (cyc (emb i)).1
+              let g : Fin d → U := fun i ↦ (cyc (emb i)).val
               have hg_inj : Function.Injective g :=
                 Subtype.val_injective.comp (hcyc_inj.comp hemb.injective)
               have himg_sub : g '' (sQ.erase i₀ : Set (Fin d)) ⊆ Q \ {x₀} := by
@@ -311,23 +319,24 @@ private lemma escape_of_hasArcConfinedEscape {U : Type*} [Finite U] {H : SimpleG
             obtain ⟨kq, hkqK, hadj_kq⟩ := exists_adj_compl_link hH4 MH d₀ hnd hlen (emb iq)
             let fK : H'.induce (Subtype.val '' ((Set.range cyc)ᶜ : Set ({v₀}ᶜ : Set U))) →g
                 H'.induce Sᶜ :=
-              { toFun := fun w ↦ ⟨w.1, hKext_sub w.2⟩, map_rel' := id }
+              { toFun := fun w ↦ ⟨w.val, hKext_sub w.property⟩, map_rel' := id }
             have hconn_K := connected_splitSlide_image_of_induce (P := P) (Q := Q) (x₀ := x₀)
               (connected_induce_compl_link hH4 MH d₀ hnd hlen)
             have h1 : (H'.induce Sᶜ).Adj ⟨v₀, hv₀⟩ ⟨q_star, hq_Sc⟩ :=
               splitSlide_adj_iff.mpr ⟨hqv.symm, Or.inl ⟨rfl, Or.inr hqQ⟩⟩
-            have h2 : (H'.induce Sᶜ).Adj ⟨q_star, hq_Sc⟩ ⟨kq.1, hKext_sub ⟨kq, hkqK, rfl⟩⟩ := by
-              have hq_eq : (cyc (emb iq)).1 = q_star := congrArg Subtype.val hiq
-              change H'.Adj q_star kq.1
+            have h2 : (H'.induce Sᶜ).Adj ⟨q_star, hq_Sc⟩ ⟨kq.val, hKext_sub ⟨kq, hkqK, rfl⟩⟩ := by
+              have hq_eq : (cyc (emb iq)).val = q_star := congrArg Subtype.val hiq
+              change H'.Adj q_star kq.val
               rw [← hq_eq]
               exact splitSlide_adj_iff.mpr
                 ⟨H.ne_of_adj hadj_kq, Or.inr (Or.inr ⟨hne_v₀ (cyc (emb iq)), hne_v₀ kq,
                   Or.inl hadj_kq⟩)⟩
             have h3 : (H'.induce Sᶜ).Reachable
-                ⟨kq.1, hKext_sub ⟨kq, hkqK, rfl⟩⟩ ⟨kz.1, hKext_sub ⟨kz, hkzK, rfl⟩⟩ :=
-              Reachable.map fK (hconn_K.preconnected ⟨kq.1, kq, hkqK, rfl⟩ ⟨kz.1, kz, hkzK, rfl⟩)
-            have h4 : (H'.induce Sᶜ).Adj ⟨kz.1, hKext_sub ⟨kz, hkzK, rfl⟩⟩ ⟨z, hz⟩ := by
-              change H'.Adj kz.1 z
+                ⟨kq.val, hKext_sub ⟨kq, hkqK, rfl⟩⟩ ⟨kz.val, hKext_sub ⟨kz, hkzK, rfl⟩⟩ :=
+              Reachable.map fK (hconn_K.preconnected ⟨kq.val, kq, hkqK, rfl⟩ ⟨kz.val, kz, hkzK,
+                  rfl⟩)
+            have h4 : (H'.induce Sᶜ).Adj ⟨kz.val, hKext_sub ⟨kz, hkzK, rfl⟩⟩ ⟨z, hz⟩ := by
+              change H'.Adj kz.val z
               rw [← hp₀_val]
               exact splitSlide_adj_iff.mpr
                 ⟨(H.ne_of_adj hadj_kz).symm, Or.inr (Or.inr ⟨hne_v₀ kz, hne_v₀ (cyc u_p),
@@ -352,19 +361,20 @@ private lemma connected_contractProj_image {W : Type*} {G : SimpleGraph W}
   obtain ⟨w⟩ := hT.preconnected ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩
   have hwalk : ∀ {a b : T}, (G.induce T).Walk a b →
       ((G.contractEdge e).induce (contractProj e '' T)).Reachable
-        ⟨contractProj e a.1, a.1, a.2, rfl⟩ ⟨contractProj e b.1, b.1, b.2, rfl⟩ := by
+        ⟨contractProj e a.val, a.val, a.property, rfl⟩ ⟨contractProj e b.val, b.val, b.property,
+            rfl⟩ := by
     intro a b r; induction r with
     | nil => exact .refl _
     | @cons s t _ hst _ ih =>
-      by_cases heq : contractProj e s.1 = contractProj e t.1
-      · have hsub_eq : (⟨contractProj e s.1, s.1, s.2, rfl⟩ : ↥(contractProj e '' T)) =
-            ⟨contractProj e t.1, t.1, t.2, rfl⟩ := Subtype.ext heq
+      by_cases heq : contractProj e s.val = contractProj e t.val
+      · have hsub_eq : (⟨contractProj e s.val, s.val, s.property, rfl⟩ : ↥(contractProj e '' T)) =
+            ⟨contractProj e t.val, t.val, t.property, rfl⟩ := Subtype.ext heq
         exact hsub_eq ▸ ih
-      · have hadj : (G.contractEdge e).Adj (contractProj e s.1) (contractProj e t.1) :=
-          contractEdge_adj_iff.mpr ⟨heq, s.1, t.1, hst, rfl, rfl⟩
+      · have hadj : (G.contractEdge e).Adj (contractProj e s.val) (contractProj e t.val) :=
+          contractEdge_adj_iff.mpr ⟨heq, s.val, t.val, hst, rfl, rfl⟩
         exact (Adj.reachable (G := (G.contractEdge e).induce (contractProj e '' T))
-          (u := ⟨contractProj e s.1, s.1, s.2, rfl⟩)
-          (v := ⟨contractProj e t.1, t.1, t.2, rfl⟩) hadj).trans ih
+          (u := ⟨contractProj e s.val, s.val, s.property, rfl⟩)
+          (v := ⟨contractProj e t.val, t.val, t.property, rfl⟩) hadj).trans ih
   exact hwalk w
 
 private lemma mem_cycleArc_step_of_ne_end {W : Type*} {m : ℕ} (_hm : 0 < m)
@@ -374,8 +384,8 @@ private lemma mem_cycleArc_step_of_ne_end {W : Type*} {m : ℕ} (_hm : 0 < m)
   obtain ⟨j, hj, hjr⟩ := hr₁
   cases hc_inj hjr
   have hlt_b : cycDist a b < m := cycDist_lt a b
-  have hsum : (a.1 + (cycDist a r₁ + 1)) % m = r₂.1 := by
-    rw [← add_assoc, Nat.add_mod (a.1 + cycDist a r₁), shift_cycDist_val a r₁,
+  have hsum : (a.val + (cycDist a r₁ + 1)) % m = r₂.val := by
+    rw [← add_assoc, Nat.add_mod (a.val + cycDist a r₁), shift_cycDist_val a r₁,
       ← hstep, Nat.mod_eq_of_lt (cycDist_lt r₁ r₂), shift_cycDist_val r₁ r₂]
   have hs := cycDist_shift a (k := cycDist a r₁ + 1) (by omega)
   have hd_r₂ : cycDist a r₂ = cycDist a r₁ + 1 := by
@@ -391,11 +401,11 @@ private lemma escape_of_hasEightPointAlternation {U : Type*} [Finite U] {H : Sim
     (d₀ : (H.induce ({v₀}ᶜ : Set U)).Dart)
     (hnd : (faceWalkList MH d₀).Nodup) (hlen : 3 ≤ (faceWalkList MH d₀).length)
     {d : ℕ} {emb : Fin d → Fin (faceWalkList MH d₀).length} (hemb : StrictMono emb)
-    (hsurj_N : ∀ w : ({v₀}ᶜ : Set U), H.Adj v₀ w.1 →
-      ∃ i : Fin d, (faceWalkList MH d₀)[(emb i).1]'((emb i).2) = w)
+    (hsurj_N : ∀ w : ({v₀}ᶜ : Set U), H.Adj v₀ w.val →
+      ∃ i : Fin d, (faceWalkList MH d₀)[(emb i).val]'((emb i).isLt) = w)
     {sA sB : Finset (Fin d)}
-    (hsA_iff : ∀ i : Fin d, i ∈ sA ↔ ((faceWalkList MH d₀)[(emb i).1]'((emb i).2)).1 ∈ A)
-    (hsB_iff : ∀ i : Fin d, i ∈ sB ↔ ((faceWalkList MH d₀)[(emb i).1]'((emb i).2)).1 ∈ B)
+    (hsA_iff : ∀ i : Fin d, i ∈ sA ↔ ((faceWalkList MH d₀)[(emb i).val]'((emb i).isLt)).val ∈ A)
+    (hsB_iff : ∀ i : Fin d, i ∈ sB ↔ ((faceWalkList MH d₀)[(emb i).val]'((emb i).isLt)).val ∈ B)
     (h8 : HasEightPointAlternation sA sB) :
     let G₀ := H.fourSplit v₀ A B
     ∃ u₁ u₂ : ({z : U // z ≠ v₀} ⊕ Bool), G₀.Adj u₁ u₂ ∧
@@ -408,16 +418,16 @@ private lemma escape_of_hasEightPointAlternation {U : Type*} [Finite U] {H : Sim
   let m := L.length
   have hm_len : (faceWalkList MH d₀).length = m := rfl
   let H₀ := H.induce ({v₀}ᶜ : Set U)
-  let cyc : Fin m → ({v₀}ᶜ : Set U) := fun k ↦ L[k.1]'k.2
+  let cyc : Fin m → ({v₀}ᶜ : Set U) := fun k ↦ L[k.val]'k.isLt
   have hcyc_inj : Function.Injective cyc := fun a b h ↦ Fin.ext (hnd.getElem_inj_iff.mp h)
   have hm0 : 0 < m := by omega
   have hsub_mod : ∀ a b : ℕ, b ≤ a → a < m → (a + m - b) % m = a - b := fun a b _ _ ↦ by
     rw [show a + m - b = m + (a - b) by omega, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
   have hmod_lt : ∀ a : ℕ, a < m → a % m = a := fun _ ha ↦ Nat.mod_eq_of_lt ha
-  have hcyc_adj : ∀ k : Fin m, H₀.Adj (cyc k) (cyc ⟨(k.1 + 1) % m, Nat.mod_lt _ hm0⟩) :=
+  have hcyc_adj : ∀ k : Fin m, H₀.Adj (cyc k) (cyc ⟨(k.val + 1) % m, Nat.mod_lt _ hm0⟩) :=
     fun k ↦ faceWalk_adj_mod MH d₀ hnd hlen k
   obtain ⟨hsAB4, hsBA4⟩ := four_le_sdiff_of_hasEightPointAlternation h8
-  let g : Fin d → U := fun i ↦ (cyc (emb i)).1
+  let g : Fin d → U := fun i ↦ (cyc (emb i)).val
   have hg_inj : Function.Injective g := Subtype.val_injective.comp (hcyc_inj.comp hemb.injective)
   have hcard_map : ∀ (s : Finset (Fin d)) (S : Set U),
       (∀ i, i ∈ s ↔ g i ∈ S) → S ⊆ H.neighborSet v₀ → s.card = S.ncard := fun s S hiff hS ↦ by
@@ -450,15 +460,15 @@ private lemma escape_of_hasEightPointAlternation {U : Type*} [Finite U] {H : Sim
     hH4.fourSplit_of_ncard hA hB hAB (by omega) (by omega)
   have hdeg_false : 5 ≤ (G₀.neighborSet (.inr false)).ncard := by
     let φA : {x : U // x ∈ A} → G₀.neighborSet (.inr false) := fun x ↦
-      ⟨.inl ⟨x.1, (H.ne_of_adj (hA x.2)).symm⟩, fourSplit_adj_inr_false_inl.mpr x.2⟩
+      ⟨.inl ⟨x.val, (H.ne_of_adj (hA x.property)).symm⟩, fourSplit_adj_inr_false_inl.mpr x.property⟩
     have hφA_inj : Function.Injective φA := fun x y h ↦
       Subtype.ext (congrArg (fun z : G₀.neighborSet (.inr false) ↦
-        match z.1 with | .inl w => w.1 | .inr _ => v₀) h)
+        match z.val with | .inl w => w.val | .inr _ => v₀) h)
     have hsub : insert (.inr true) (Subtype.val '' Set.range φA) ⊆
         G₀.neighborSet (.inr false) := by
       rintro w (rfl | ⟨_, ⟨x, rfl⟩, rfl⟩)
       · exact fourSplit_adj_inr_inr.mpr (by decide)
-      · exact (φA x).2
+      · exact (φA x).property
     have hnot : (.inr true : {z : U // z ≠ v₀} ⊕ Bool) ∉ Subtype.val '' Set.range φA := by
       rintro ⟨_, ⟨x, rfl⟩, h⟩; simp [φA] at h
     have hc := Set.ncard_le_ncard hsub (Set.toFinite _)
@@ -468,15 +478,15 @@ private lemma escape_of_hasEightPointAlternation {U : Type*} [Finite U] {H : Sim
     omega
   have hdeg_true : 5 ≤ (G₀.neighborSet (.inr true)).ncard := by
     let φB : {x : U // x ∈ B} → G₀.neighborSet (.inr true) := fun x ↦
-      ⟨.inl ⟨x.1, (H.ne_of_adj (hB x.2)).symm⟩, fourSplit_adj_inr_true_inl.mpr x.2⟩
+      ⟨.inl ⟨x.val, (H.ne_of_adj (hB x.property)).symm⟩, fourSplit_adj_inr_true_inl.mpr x.property⟩
     have hφB_inj : Function.Injective φB := fun x y h ↦
       Subtype.ext (congrArg (fun z : G₀.neighborSet (.inr true) ↦
-        match z.1 with | .inl w => w.1 | .inr _ => v₀) h)
+        match z.val with | .inl w => w.val | .inr _ => v₀) h)
     have hsub : insert (.inr false) (Subtype.val '' Set.range φB) ⊆
         G₀.neighborSet (.inr true) := by
       rintro w (rfl | ⟨_, ⟨x, rfl⟩, rfl⟩)
       · exact fourSplit_adj_inr_inr.mpr (by decide)
-      · exact (φB x).2
+      · exact (φB x).property
     have hnot : (.inr false : {z : U // z ≠ v₀} ⊕ Bool) ∉ Subtype.val '' Set.range φB := by
       rintro ⟨_, ⟨x, rfl⟩, h⟩; simp [φB] at h
     have hc := Set.ncard_le_ncard hsub (Set.toFinite _)
@@ -488,10 +498,10 @@ private lemma escape_of_hasEightPointAlternation {U : Type*} [Finite U] {H : Sim
       ((G₀.neighborSet (.inr false) ∪ G₀.neighborSet (.inr true)) \
         {.inr false, .inr true}).ncard := by
     let ψ : {x : U // x ∈ H.neighborSet v₀} → ({z : U // z ≠ v₀} ⊕ Bool) :=
-      fun x ↦ .inl ⟨x.1, (H.ne_of_adj x.2).symm⟩
+      fun x ↦ .inl ⟨x.val, (H.ne_of_adj x.property).symm⟩
     have hψ_inj : Function.Injective ψ := fun x y h ↦
       Subtype.ext (congrArg (fun z : {w : U // w ≠ v₀} ⊕ Bool ↦
-        match z with | .inl w => w.1 | .inr _ => v₀) h)
+        match z with | .inl w => w.val | .inr _ => v₀) h)
     have hsub : Set.range ψ ⊆
         (G₀.neighborSet (.inr false) ∪ G₀.neighborSet (.inr true)) \ {.inr false, .inr true} := by
       rintro _ ⟨⟨x, hx⟩, rfl⟩
@@ -510,15 +520,15 @@ private lemma escape_of_hasEightPointAlternation {U : Type*} [Finite U] {H : Sim
       ∀ (sP sQ : Finset (Fin d)),
         (∀ i, i ∈ sP ↔ g i ∈ P) → (∀ i, i ∈ sQ ↔ g i ∈ Q) →
         HasEightPointAlternation sP sQ →
-        ∀ {x : {z : U // z ≠ v₀}}, x.1 ∈ P →
-        (G₀.contractEdge e' ≃g splitSlide H v₀ P Q x.1) →
+        ∀ {x : {z : U // z ≠ v₀}}, x.val ∈ P →
+        (G₀.contractEdge e' ≃g splitSlide H v₀ P Q x.val) →
         ¬ (G₀.contractEdge e').IsTopologicallyPlanar ∧
           ∃ z, 5 ≤ ((G₀.contractEdge e').neighborSet z).ncard := by
     intro e' P Q hPQ sP sQ hP_iff hQ_iff h8PQ x hxP isoC
     have hP_sub : P ⊆ H.neighborSet v₀ := hPQ.elim (fun h ↦ h.1 ▸ hA) (fun h ↦ h.1 ▸ hB)
     have hQ_sub : Q ⊆ H.neighborSet v₀ := hPQ.elim (fun h ↦ h.2 ▸ hB) (fun h ↦ h.2 ▸ hA)
-    obtain ⟨i₀, hi₀_eq⟩ := hsurj_N ⟨x.1, Set.notMem_singleton_iff.mpr x.2⟩ (hP_sub hxP)
-    have hgi₀ : g i₀ = x.1 := congrArg Subtype.val hi₀_eq
+    obtain ⟨i₀, hi₀_eq⟩ := hsurj_N ⟨x.val, Set.notMem_singleton_iff.mpr x.property⟩ (hP_sub hxP)
+    have hgi₀ : g i₀ = x.val := congrArg Subtype.val hi₀_eq
     obtain ⟨i₁, i₂, i₃, ⟨_, hi₁Q, hi₂P, hi₃Q, d01, d12, d23⟩⟩ :=
       exists_altQuad_of_eightPointAlternation h8PQ ((hP_iff i₀).mpr (hgi₀ ▸ hxP))
     have hc01 : 0 < cycDist (emb i₀) (emb i₁) := by
@@ -528,8 +538,8 @@ private lemma escape_of_hasEightPointAlternation {U : Type*} [Finite U] {H : Sim
       hP_sub hQ_sub MH d₀ hnd hlen hgi₀ hxP ((hQ_iff i₁).mp hi₁Q)
       ((hP_iff i₂).mp hi₂P) ((hQ_iff i₃).mp hi₃Q)
       hc01 (cycDist_strictMono_map hemb d12) (cycDist_strictMono_map hemb d23)
-    refine ⟨fun hp ↦ hnp (isoC.isTopologicallyPlanar_iff.mp hp), isoC.symm x.1, ?_⟩
-    rw [iso_ncard_neighborSet isoC.symm x.1]; exact h5
+    refine ⟨fun hp ↦ hnp (isoC.isTopologicallyPlanar_iff.mp hp), isoC.symm x.val, ?_⟩
+    rw [iso_ncard_neighborSet isoC.symm x.val]; exact h5
   refine ⟨u₁, u₂, hadj, hC4, ?_⟩
   rcases u₁ with x | (_ | _) <;> rcases u₂ with y | (_ | _)
   · -- Non-incident edge `e = s(.inl x, .inl y)` in `H₀`
@@ -538,17 +548,17 @@ private lemma escape_of_hasEightPointAlternation {U : Type*} [Finite U] {H : Sim
     have hxy : H₀.Adj x y := fourSplit_adj_inl_inl.mp hadj
     have hdeg5_C : ∃ z, 5 ≤ (C.neighborSet z).ncard := by
       have hdeg_side : ∀ (b : Bool) (P : Set U) (_ : P ⊆ H.neighborSet v₀)
-          (_ : ∀ z : {w : U // w ≠ v₀}, z.1 ∈ P → G₀.Adj (.inr b) (.inl z)),
-          (¬ (x.1 ∈ P ∧ y.1 ∈ P) → 4 ≤ P.ncard →
+          (_ : ∀ z : {w : U // w ≠ v₀}, z.val ∈ P → G₀.Adj (.inr b) (.inl z)),
+          (¬ (x.val ∈ P ∧ y.val ∈ P) → 4 ≤ P.ncard →
             5 ≤ (C.neighborSet (contractProj e (.inr b))).ncard) ∧
-          (x.1 ∈ P ∧ y.1 ∈ P → 6 ≤ P.ncard →
+          (x.val ∈ P ∧ y.val ∈ P → 6 ≤ P.ncard →
             5 ≤ (C.neighborSet (contractProj e (.inr b))).ncard) := by
         intro b P hP_sub hpadj
         let fnP : {w : U // w ∈ P} → ({w : U // w ≠ v₀} ⊕ Bool) :=
-          fun z ↦ .inl ⟨z.1, (H.ne_of_adj (hP_sub z.2)).symm⟩
+          fun z ↦ .inl ⟨z.val, (H.ne_of_adj (hP_sub z.property)).symm⟩
         have hfnP_inj : Function.Injective fnP := fun z₁ z₂ h ↦
           Subtype.ext (congrArg (fun u : {w : U // w ≠ v₀} ⊕ Bool ↦
-            match u with | .inl w => w.1 | .inr _ => v₀) h)
+            match u with | .inl w => w.val | .inr _ => v₀) h)
         let SP : Set ({z : U // z ≠ v₀} ⊕ Bool) := insert (.inr (!b)) (Set.range fnP)
         have hSP_card : SP.ncard = P.ncard + 1 := by
           have hnot : (.inr (!b) : {z : U // z ≠ v₀} ⊕ Bool) ∉ Set.range fnP := by
@@ -567,10 +577,10 @@ private lemma escape_of_hasEightPointAlternation {U : Type*} [Finite U] {H : Sim
             · rcases Sym2.eq_iff.mp hpair with ⟨h1, _⟩ | ⟨h1, _⟩ <;> simp at h1
           exact contractEdge_adj_iff.mpr ⟨hne_proj, .inr b, w, hadj_bw, rfl, rfl⟩
         have hmem_fnP : ∀ w : {z : U // z ≠ v₀}, (.inl w : {z : U // z ≠ v₀} ⊕ Bool) ∈ SP ↔
-            w.1 ∈ P := fun w ↦ by
+            w.val ∈ P := fun w ↦ by
           simp only [SP, Set.mem_insert_iff, reduceCtorEq, false_or, Set.mem_range, fnP]
-          exact ⟨fun ⟨z, hz⟩ ↦ by cases Sum.inl.inj hz; exact z.2,
-            fun hw ↦ ⟨⟨w.1, hw⟩, rfl⟩⟩
+          exact ⟨fun ⟨z, hz⟩ ↦ by cases Sum.inl.inj hz; exact z.property,
+            fun hw ↦ ⟨⟨w.val, hw⟩, rfl⟩⟩
         refine ⟨fun hnot_both hP4 ↦ ?_, fun ⟨_, hyP⟩ hP6 ↦ ?_⟩
         · have hinj_on : Set.InjOn (contractProj e) SP := fun w₁ hw₁ w₂ hw₂ heq ↦ by
             rcases contractProj_eq_iff.mp heq with rfl | hpair
@@ -595,21 +605,21 @@ private lemma escape_of_hasEightPointAlternation {U : Type*} [Finite U] {H : Sim
             (Set.image_mono Set.sdiff_subset).trans himg_sub
           have hc := Set.ncard_le_ncard hsub' (Set.toFinite _)
           rw [hinj_on'.ncard_image, hSP'_card] at hc; omega
-      by_cases hnotA : ¬ (x.1 ∈ A ∧ y.1 ∈ A)
+      by_cases hnotA : ¬ (x.val ∈ A ∧ y.val ∈ A)
       · exact ⟨_, (hdeg_side false A hA
           (fun _ hz ↦ fourSplit_adj_inr_false_inl.mpr hz)).1 hnotA hA4⟩
-      · by_cases hnotB : ¬ (x.1 ∈ B ∧ y.1 ∈ B)
+      · by_cases hnotB : ¬ (x.val ∈ B ∧ y.val ∈ B)
         · exact ⟨_, (hdeg_side true B hB
             (fun _ hz ↦ fourSplit_adj_inr_true_inl.mpr hz)).1 hnotB hB4⟩
         · push Not at hnotA hnotB
-          have hxy_ne : x.1 ≠ y.1 := H.ne_of_adj hxy
+          have hxy_ne : x.val ≠ y.val := H.ne_of_adj hxy
           have hA6 : 6 ≤ A.ncard := by
-            have hdj : Disjoint (A \ B) ({x.1, y.1} : Set U) := by
+            have hdj : Disjoint (A \ B) ({x.val, y.val} : Set U) := by
               rw [Set.disjoint_left]
               rintro z ⟨_, hzB⟩ (rfl | rfl)
               · exact hzB hnotB.1
               · exact hzB hnotB.2
-            have hsub : (A \ B) ∪ {x.1, y.1} ⊆ A := by
+            have hsub : (A \ B) ∪ {x.val, y.val} ⊆ A := by
               refine Set.union_subset Set.sdiff_subset ?_
               rintro z (rfl | rfl)
               · exact hnotA.1
@@ -664,17 +674,17 @@ private lemma escape_of_hasEightPointAlternation {U : Type*} [Finite U] {H : Sim
           rw [cycDist_rel ra₁ ra₂, cycDist_rel ra₁ ra₂,
             hsub_mod _ _ (by omega) (by omega), hsub_mod _ _ (by omega) (by omega)]; omega
     let toSplitSub : ({v₀}ᶜ : Set U) → {z : U // z ≠ v₀} :=
-      fun w ↦ ⟨w.1, Set.notMem_singleton_iff.mp w.2⟩
+      fun w ↦ ⟨w.val, Set.notMem_singleton_iff.mp w.property⟩
     have htoSplitSub_inj : Function.Injective toSplitSub :=
       fun a b h ↦ Subtype.ext (congrArg Subtype.val h)
-    let x' : ({v₀}ᶜ : Set U) := ⟨x.1, Set.notMem_singleton_iff.mpr x.2⟩
-    let y' : ({v₀}ᶜ : Set U) := ⟨y.1, Set.notMem_singleton_iff.mpr y.2⟩
+    let x' : ({v₀}ᶜ : Set U) := ⟨x.val, Set.notMem_singleton_iff.mpr x.property⟩
+    let y' : ({v₀}ᶜ : Set U) := ⟨y.val, Set.notMem_singleton_iff.mpr y.property⟩
     have hxy' : H₀.Adj x' y' := hxy
     have hex_quad : ∃ u₀ u₁ u₂ u₃ : Fin m,
         (u₀ = ra₁ ∨ u₀ = ra₂) ∧ (u₁ = rb₁ ∨ u₁ = rb₂) ∧
         (u₂ = ra₃ ∨ u₂ = ra₄) ∧ (u₃ = rb₃ ∨ u₃ = rb₄) ∧
         (let J : Fin 4 → Set ({v₀}ᶜ : Set U) := fun s ↦
-          match s.1 with
+          match s.val with
           | 0 => cycleArc cyc u₀ u₁
           | 1 => cycleArc cyc u₁ u₂
           | 2 => cycleArc cyc u₂ u₃
@@ -683,8 +693,10 @@ private lemma escape_of_hasEightPointAlternation {U : Type*} [Finite U] {H : Sim
       by_cases hxy_rng : x' ∈ Set.range cyc ∧ y' ∈ Set.range cyc
       · obtain ⟨⟨kx, hkx⟩, ⟨ky, hky⟩⟩ := hxy_rng
         have hadj_kxy : H₀.Adj (cyc kx) (cyc ky) := hkx.symm ▸ hky.symm ▸ hxy'
-        have hchord :=
-          link_cycle_chordless (hH4.induce_compl_singleton v₀) MH d₀ hnd hlen kx ky hadj_kxy
+        have hH₀3 : H₀.IsVertexConnected 3 :=
+          IsVertexConnected.induce_compl (Set.finite_singleton v₀)
+            (by rwa [Set.encard_singleton, show (1 : ENat) + 3 = 4 by decide])
+        have hchord := link_cycle_chordless hH₀3 MH d₀ hnd hlen kx ky hadj_kxy
         have hex_step : ∃ r₁ r₂ : Fin m, cycDist r₁ r₂ = 1 ∧
             ((kx = r₁ ∧ ky = r₂) ∨ (ky = r₁ ∧ kx = r₂)) := by
           rcases hchord with hd1 | hdm
@@ -763,23 +775,23 @@ private lemma escape_of_hasEightPointAlternation {U : Type*} [Finite U] {H : Sim
     obtain ⟨d01, d02, d03, d12, d13, d23⟩ :=
       disjoint_cycleArc_quad (c := cyc) hcyc_inj hc01 hc12 hc23
     let J : Fin 4 → Set ({v₀}ᶜ : Set U) := fun s ↦
-      match s.1 with
+      match s.val with
       | 0 => cycleArc cyc u₀ u₁
       | 1 => cycleArc cyc u₁ u₂
       | 2 => cycleArc cyc u₂ u₃
       | _ => cycleArc cyc u₃ u₀
     let J_inl : Fin 4 → Set ({z : U // z ≠ v₀} ⊕ Bool) :=
       fun s ↦ (fun w ↦ Sum.inl (toSplitSub w)) '' J s
-    have hu₀A : (cyc u₀).1 ∈ A := hu₀_or.elim
+    have hu₀A : (cyc u₀).val ∈ A := hu₀_or.elim
       (fun h ↦ h ▸ (hsA_iff a₁).mp (Finset.mem_sdiff.mp ha₁).1)
       (fun h ↦ h ▸ (hsA_iff a₂).mp (Finset.mem_sdiff.mp ha₂).1)
-    have hu₁B : (cyc u₁).1 ∈ B := hu₁_or.elim
+    have hu₁B : (cyc u₁).val ∈ B := hu₁_or.elim
       (fun h ↦ h ▸ (hsB_iff b₁).mp (Finset.mem_sdiff.mp hb₁).1)
       (fun h ↦ h ▸ (hsB_iff b₂).mp (Finset.mem_sdiff.mp hb₂).1)
-    have hu₂A : (cyc u₂).1 ∈ A := hu₂_or.elim
+    have hu₂A : (cyc u₂).val ∈ A := hu₂_or.elim
       (fun h ↦ h ▸ (hsA_iff a₃).mp (Finset.mem_sdiff.mp ha₃).1)
       (fun h ↦ h ▸ (hsA_iff a₄).mp (Finset.mem_sdiff.mp ha₄).1)
-    have hu₃B : (cyc u₃).1 ∈ B := hu₃_or.elim
+    have hu₃B : (cyc u₃).val ∈ B := hu₃_or.elim
       (fun h ↦ h ▸ (hsB_iff b₃).mp (Finset.mem_sdiff.mp hb₃).1)
       (fun h ↦ h ▸ (hsB_iff b₄).mp (Finset.mem_sdiff.mp hb₄).1)
     have hne01 : u₀ ≠ u₁ := fun h ↦ by rw [h, cycDist_self] at hc01; omega
@@ -834,7 +846,7 @@ private lemma escape_of_hasEightPointAlternation {U : Type*} [Finite U] {H : Sim
       have hG₀_conn : (G₀.induce (J_inl s)).Connected := by
         obtain ⟨⟨w₀, hw₀⟩⟩ := hH₀_conn.nonempty
         let f : H₀.induce (J s) →g G₀.induce (J_inl s) :=
-          { toFun := fun z ↦ ⟨.inl (toSplitSub z.1), z.1, z.2, rfl⟩
+          { toFun := fun z ↦ ⟨.inl (toSplitSub z.val), z.val, z.property, rfl⟩
             map_rel' := fun hab ↦ fourSplit_adj_inl_inl.mpr hab }
         rw [connected_iff]
         refine ⟨fun ⟨_, a, ha, rfl⟩ ⟨_, b, hb, rfl⟩ ↦
@@ -955,11 +967,11 @@ private lemma escape_of_hasEightPointAlternation {U : Type*} [Finite U] {H : Sim
         exact ⟨q, hq, p, hp, hpq.symm⟩
       · simp at hadj_m
   · -- `u₁ = .inl x`, `u₂ = .inr false`
-    have hxA : x.1 ∈ A := fourSplit_adj_inl_inr_false.mp hadj
+    have hxA : x.val ∈ A := fourSplit_adj_inl_inr_false.mp hadj
     exact hinc A B (Or.inl ⟨rfl, rfl⟩) sA sB hsA_iff hsB_iff h8 hxA
-      (fourSplitIncidentContractIso x.2 hxA)
+      (fourSplitIncidentContractIso x.property hxA)
   · -- `u₁ = .inl x`, `u₂ = .inr true`
-    have hxB : x.1 ∈ B := fourSplit_adj_inl_inr_true.mp hadj
+    have hxB : x.val ∈ B := fourSplit_adj_inl_inr_true.mp hadj
     let isoSw := isoContractEdge (H.fourSplitSwapIso v₀ A B) (.inl x) (.inr true)
     have hsw_pair :
         s(H.fourSplitSwapIso v₀ A B (.inl x), H.fourSplitSwapIso v₀ A B (.inr true)) =
@@ -967,18 +979,18 @@ private lemma escape_of_hasEightPointAlternation {U : Type*} [Finite U] {H : Sim
     let isoSw' : G₀.contractEdge s(.inl x, .inr true) ≃g
         (H.fourSplit v₀ B A).contractEdge s(.inl x, .inr false) := hsw_pair ▸ isoSw
     exact hinc B A (Or.inr ⟨rfl, rfl⟩) sB sA hsB_iff hsA_iff (hasEightPointAlternation_symm h8)
-      hxB (isoSw'.trans (fourSplitIncidentContractIso x.2 hxB))
+      hxB (isoSw'.trans (fourSplitIncidentContractIso x.property hxB))
   · -- `u₁ = .inr false`, `u₂ = .inl y`
-    have hyA : y.1 ∈ A := fourSplit_adj_inr_false_inl.mp hadj
+    have hyA : y.val ∈ A := fourSplit_adj_inr_false_inl.mp hadj
     have hsw : s((.inr false : {z : U // z ≠ v₀} ⊕ Bool), .inl y) = s(.inl y, .inr false) :=
       Sym2.eq_swap
     rw [hsw]
     exact hinc A B (Or.inl ⟨rfl, rfl⟩) sA sB hsA_iff hsB_iff h8 hyA
-      (fourSplitIncidentContractIso y.2 hyA)
+      (fourSplitIncidentContractIso y.property hyA)
   · exact (G₀.loopless.irrefl _ hadj).elim
   · exact (hne_split rfl).elim
   · -- `u₁ = .inr true`, `u₂ = .inl y`
-    have hyB : y.1 ∈ B := fourSplit_adj_inr_true_inl.mp hadj
+    have hyB : y.val ∈ B := fourSplit_adj_inr_true_inl.mp hadj
     have hsw : s((.inr true : {z : U // z ≠ v₀} ⊕ Bool), .inl y) = s(.inl y, .inr true) :=
       Sym2.eq_swap
     rw [hsw]
@@ -989,7 +1001,7 @@ private lemma escape_of_hasEightPointAlternation {U : Type*} [Finite U] {H : Sim
     let isoSw' : G₀.contractEdge s(.inl y, .inr true) ≃g
         (H.fourSplit v₀ B A).contractEdge s(.inl y, .inr false) := hsw_pair ▸ isoSw
     exact hinc B A (Or.inr ⟨rfl, rfl⟩) sB sA hsB_iff hsA_iff (hasEightPointAlternation_symm h8)
-      hyB (isoSw'.trans (fourSplitIncidentContractIso y.2 hyB))
+      hyB (isoSw'.trans (fourSplitIncidentContractIso y.property hyB))
   · exact (hne_split Sym2.eq_swap).elim
   · exact (G₀.loopless.irrefl _ hadj).elim
 
@@ -1016,25 +1028,25 @@ private lemma exists_escape_of_planar_base_nonplanar_split {U V : Type*} [Finite
   obtain ⟨MH, d₀, hnd, hlen, hcov⟩ := exists_link_faceWalk hH3 MG v₀
   let L := faceWalkList MH d₀
   let m := L.length
-  let cyc : Fin m → ({v₀}ᶜ : Set U) := fun k ↦ L[k.1]'k.2
+  let cyc : Fin m → ({v₀}ᶜ : Set U) := fun k ↦ L[k.val]'k.isLt
   have hcyc_inj : Function.Injective cyc := fun a b h ↦ Fin.ext (hnd.getElem_inj_iff.mp h)
   have _ : Fintype (Fin m) := inferInstance
-  let SN : Finset (Fin m) := Finset.univ.filter fun k : Fin m ↦ H.Adj v₀ (cyc k).1
+  let SN : Finset (Fin m) := Finset.univ.filter fun k : Fin m ↦ H.Adj v₀ (cyc k).val
   let d := SN.card
   let embIso : Fin d ≃o SN := SN.orderIsoOfFin rfl
-  let emb : Fin d → Fin m := fun i ↦ (embIso i).1
+  let emb : Fin d → Fin m := fun i ↦ (embIso i).val
   have hemb : StrictMono emb := fun _ _ hij ↦ embIso.strictMono hij
-  have hsurj_N : ∀ w : ({v₀}ᶜ : Set U), H.Adj v₀ w.1 → ∃ i : Fin d, cyc (emb i) = w := by
+  have hsurj_N : ∀ w : ({v₀}ᶜ : Set U), H.Adj v₀ w.val → ∃ i : Fin d, cyc (emb i) = w := by
     intro w hw
     obtain ⟨k, hk, hkw⟩ := List.getElem_of_mem (hcov w hw)
     have hkSN : (⟨k, hk⟩ : Fin m) ∈ SN :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-        change H.Adj v₀ ((faceWalkList MH d₀)[k]'hk).1; rw [hkw]; exact hw⟩
+        change H.Adj v₀ ((faceWalkList MH d₀)[k]'hk).val; rw [hkw]; exact hw⟩
     refine ⟨embIso.symm ⟨⟨k, hk⟩, hkSN⟩, ?_⟩
     have heq : emb (embIso.symm ⟨⟨k, hk⟩, hkSN⟩) = ⟨k, hk⟩ :=
       congrArg Subtype.val (embIso.apply_symm_apply _)
     rw [heq]; exact hkw
-  let g : Fin d → U := fun i ↦ (cyc (emb i)).1
+  let g : Fin d → U := fun i ↦ (cyc (emb i)).val
   have hg_inj : Function.Injective g := Subtype.val_injective.comp (hcyc_inj.comp hemb.injective)
   have hcard_map : ∀ (s : Finset (Fin d)) (S : Set U),
       (∀ i, i ∈ s ↔ g i ∈ S) → S ⊆ H.neighborSet v₀ → s.card = S.ncard := fun s S hiff hS ↦ by
@@ -1054,16 +1066,17 @@ private lemma exists_escape_of_planar_base_nonplanar_split {U V : Type*} [Finite
   have hsB3 : 3 ≤ sB.card := by rw [hcard_map sB B hsB_iff hB]; exact hB3
   have hd4 : 4 ≤ d := by
     have huniv := hcard_map Finset.univ (H.neighborSet v₀)
-      (fun i ↦ ⟨fun _ ↦ (Finset.mem_filter.mp (embIso i).2).2, fun _ ↦ Finset.mem_univ _⟩)
+      (fun i ↦ ⟨fun _ ↦ (Finset.mem_filter.mp (embIso i).property).2, fun _ ↦ Finset.mem_univ _⟩)
       Set.Subset.rfl
     rw [Finset.card_univ, Fintype.card_fin] at huniv
     exact huniv ▸ hH4.le_ncard_neighborSet v₀
   have hsAB : sA ∪ sB = Finset.univ := by
     ext i; simp only [Finset.mem_union, hsA_iff, hsB_iff, Finset.mem_univ, iff_true]
-    have hv : g i ∈ H.neighborSet v₀ := (Finset.mem_filter.mp (embIso i).2).2
+    have hv : g i ∈ H.neighborSet v₀ := (Finset.mem_filter.mp (embIso i).property).2
     change g i ∈ A ∪ B; rwa [hAB]
   have hH₀_conn : (H.induce ({v₀}ᶜ : Set U)).Connected :=
-    (hH4.induce_compl_singleton v₀).connected (by decide)
+    (IsVertexConnected.induce_compl (l := 3) (Set.finite_singleton v₀)
+      (by rwa [Set.encard_singleton, show (1 : ENat) + 3 = 4 by decide])).connected (by decide)
   have hnot_sep_d : ¬ ∃ p₀ q₀ : Fin d, p₀ ≠ q₀ ∧
       (∀ a ∈ sA, InCyclicArc d p₀ q₀ a) ∧ (∀ b ∈ sB, InCyclicArc d q₀ p₀ b) := by
     rintro ⟨p₀, q₀, hpq₀, hA_d, hB_d⟩
@@ -1074,7 +1087,7 @@ private lemma exists_escape_of_planar_base_nonplanar_split {U V : Type*} [Finite
       have hak : emb a = k := hcyc_inj ha_eq
       rw [← hak, inCyclicArc_iff_cycDist]
       have harc := inCyclicArc_iff_cycDist.mp (hA_d a ((hsA_iff a).mpr
-        (by rw [show g a = (cyc k).1 from congrArg Subtype.val ha_eq]; exact hkA)))
+        (by rw [show g a = (cyc k).val from congrArg Subtype.val ha_eq]; exact hkA)))
       rcases lt_or_eq_of_le harc with hlt | heq
       · exact (cycDist_strictMono_map hemb hlt).le
       · rw [cycDist_inj_right p₀ heq]
@@ -1083,7 +1096,7 @@ private lemma exists_escape_of_planar_base_nonplanar_split {U V : Type*} [Finite
       have hbk : emb b = k := hcyc_inj hb_eq
       rw [← hbk, inCyclicArc_iff_cycDist]
       have harc := inCyclicArc_iff_cycDist.mp (hB_d b ((hsB_iff b).mpr
-        (by rw [show g b = (cyc k).1 from congrArg Subtype.val hb_eq]; exact hkB)))
+        (by rw [show g b = (cyc k).val from congrArg Subtype.val hb_eq]; exact hkB)))
       rcases lt_or_eq_of_le harc with hlt | heq
       · exact (cycDist_strictMono_map hemb hlt).le
       · rw [cycDist_inj_right q₀ heq]
@@ -1236,16 +1249,16 @@ private lemma isTopologicallyPlanar_cyclePowerSix :
       have hs2 : 2 * S1ᶜ.card ≤ ∑ i ∈ S1ᶜ, (B i).ncard := by
         simpa [mul_comm] using Finset.sum_le_sum hge2
       omega
-    let pk : S1 → Fin 6 := fun i ↦ (hB.nonempty i.1).some
-    have hpk_mem : ∀ i : S1, pk i ∈ B i.1 := fun i ↦ (hB.nonempty i.1).some_mem
-    have hB1 : ∀ i : S1, B i.1 = {pk i} := fun i ↦
-      (Set.ncard_eq_one.mp (Finset.mem_filter.mp i.2).2).elim fun z hz ↦ by
+    let pk : S1 → Fin 6 := fun i ↦ (hB.nonempty i.val).some
+    have hpk_mem : ∀ i : S1, pk i ∈ B i.val := fun i ↦ (hB.nonempty i.val).some_mem
+    have hB1 : ∀ i : S1, B i.val = {pk i} := fun i ↦
+      (Set.ncard_eq_one.mp (Finset.mem_filter.mp i.property).2).elim fun z hz ↦ by
         have hzp : pk i = z := by simpa [hz] using hpk_mem i
         rw [hz, hzp]
     obtain ⟨i, j, hij, hmod⟩ := Fintype.exists_ne_map_eq_of_card_lt
       (fun k : S1 ↦ (⟨(pk k).val % 3, Nat.mod_lt _ (by decide)⟩ : Fin 3))
       (by rw [Fintype.card_fin, Fintype.card_coe]; omega)
-    have hij_v : i.1 ≠ j.1 := fun h ↦ hij (Subtype.ext h)
+    have hij_v : i.val ≠ j.val := fun h ↦ hij (Subtype.ext h)
     obtain ⟨u, hu, v, hv, hadj⟩ := hB.exists_adj hij_v
     rw [hB1 i, Set.mem_singleton_iff] at hu; rw [hB1 j, Set.mem_singleton_iff] at hv
     subst hu hv

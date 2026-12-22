@@ -63,6 +63,11 @@ mutually local formal fields:
   `VertexAlgebra.vermaField_isLocalOfOrder`,
   `VertexAlgebra.vermaField_ncoeff_natCast`.
 - `VertexAlgebra.nontrivial_vermaModule_zero_derivation_complex`.
+
+## References
+
+* Masahiko Miyamoto, *Rationality of holomorphic vertex operator algebras*, arXiv:2303.12268
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -155,7 +160,7 @@ private lemma eq_of_le_of_isCompl_of_sup_eq_top {K M : Type*} [Field K] [AddComm
       have hqA : q ∈ A := by
         have := A.sub_mem hx (hPA hp)
         rwa [add_sub_cancel_left] at this
-      exact Submodule.disjoint_def.mp hAB.1 q hqA (hQB hq)
+      exact Submodule.disjoint_def.mp hAB.disjoint q hqA (hQB hq)
     simpa [hq0] using hp
   · have hmem : x ∈ P ⊔ Q := by rw [hPQ]; trivial
     rcases Submodule.mem_sup.mp hmem with ⟨p, hp, q, hq, rfl⟩
@@ -163,7 +168,7 @@ private lemma eq_of_le_of_isCompl_of_sup_eq_top {K M : Type*} [Field K] [AddComm
       have hpB : p ∈ B := by
         have := B.sub_mem hx (hQB hq)
         rwa [add_sub_cancel_right] at this
-      exact Submodule.disjoint_def.mp hAB.1 p (hPA hp) hpB
+      exact Submodule.disjoint_def.mp hAB.disjoint p (hPA hp) hpB
     simpa [hp0] using hq
 
 private lemma coe_modeLiePos_and_nonpos {K V : Type*} [Field K] [CharZero K] [AddCommGroup V]
@@ -228,7 +233,7 @@ private def posWeight (hgr : A.IsGradingRestricted L0 weight) :
 
 private lemma mem_posWeight_succ_iff (hgr : A.IsGradingRestricted L0 weight) (n : ℕ)
     (x : modeLiePos hgr) :
-    x ∈ posWeight hgr (n + 1) ↔ x.1 ∈ modeLieWeight hgr (n + 1 : ℤ) := Iff.rfl
+    x ∈ posWeight hgr (n + 1) ↔ x.val ∈ modeLieWeight hgr (n + 1 : ℤ) := Iff.rfl
 
 private lemma isInternal_posWeight (hgr : A.IsGradingRestricted L0 weight) :
     DirectSum.IsInternal (posWeight hgr) := by
@@ -249,10 +254,10 @@ private lemma isInternal_posWeight (hgr : A.IsGradingRestricted L0 weight) :
             (j + 1 : ℤ) (by omega)
       have hdisj := Submodule.disjoint_def.mp
         (iSupIndep_def.mp (isInternal_modeLieWeight hgr).submodule_iSupIndep (i + 1 : ℤ))
-      exact Subtype.ext (hdisj x.1 hx₁ (hle hx₂))
-  · have hx : x.1 ∈ ⨆ (d : ℤ) (_ : 0 < d), modeLieWeight hgr d :=
-      (coe_modeLiePos_and_nonpos hgr).1 ▸ x.2
-    have hmem : x.1 ∈ (⨆ n : ℕ, posWeight hgr n).map (modeLiePos hgr).toSubmodule.subtype := by
+      exact Subtype.ext (hdisj x.val hx₁ (hle hx₂))
+  · have hx : x.val ∈ ⨆ (d : ℤ) (_ : 0 < d), modeLieWeight hgr d :=
+      (coe_modeLiePos_and_nonpos hgr).1 ▸ x.property
+    have hmem : x.val ∈ (⨆ n : ℕ, posWeight hgr n).map (modeLiePos hgr).toSubmodule.subtype := by
       refine Submodule.iSup_induction
         (p := fun d ↦ ⨆ (_ : 0 < d), modeLieWeight hgr d)
         (motive := fun y ↦
@@ -306,7 +311,7 @@ private lemma homogeneousSubmodule_posWeight_zero (hgr : A.IsGradingRestricted L
     rcases a with ⟨i, y⟩
     dsimp only at hl
     obtain rfl : i = 0 := hl.1
-    have hy0 : (y : modeLiePos hgr) = 0 := by simpa [posWeight] using y.2
+    have hy0 : (y : modeLiePos hgr) = 0 := by simpa [posWeight] using y.property
     simp [hy0]
 
 variable (hgr : A.IsGradingRestricted L0 weight) (Z : Type*)
@@ -441,7 +446,8 @@ theorem vermaProj_of_mem_eq {d : ℕ} {u : VermaModule hgr Z} (hu : u ∈ vermaG
   rintro _ ⟨x, z, hx, rfl⟩
   apply VermaModule.ext
   change TensorProduct.map _ LinearMap.id (x ⊗ₜ[K] z) = x ⊗ₜ[K] z
-  simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearMap.id_apply, LinearEquiv.coe_coe]
+  simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearMap.id_apply,
+      LinearEquiv.coe_toLinearMap]
   congr 1
   rw [DirectSum.decomposeLinearEquiv_apply_coe
       (TauCeti.UniversalEnvelopingAlgebra.homogeneousSubmodule (posWeight hgr)) d ⟨x, hx⟩,
@@ -459,7 +465,8 @@ theorem vermaProj_of_mem_ne {i d : ℕ} (h : i ≠ d) {u : VermaModule hgr Z}
   rintro _ ⟨x, z, hx, rfl⟩
   apply VermaModule.ext
   change TensorProduct.map _ LinearMap.id (x ⊗ₜ[K] z) = 0
-  simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearMap.id_apply, LinearEquiv.coe_coe]
+  simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearMap.id_apply,
+      LinearEquiv.coe_toLinearMap]
   have h0 : ((DirectSum.component K ℕ
       (fun j ↦ TauCeti.UniversalEnvelopingAlgebra.homogeneousSubmodule (posWeight hgr) j) d)
         (DirectSum.decomposeLinearEquiv
@@ -848,7 +855,7 @@ private lemma vermaRep_ι_word_mem_vermaGrad (l : List (Σ i, posWeight hgr i)) 
     simp only [List.map_cons, List.sum_cons, List.prod_cons, Nat.cast_add]
     cases i with
     | zero =>
-      have hg0 : (g : modeLiePos hgr) = 0 := by simpa [posWeight] using g.2
+      have hg0 : (g : modeLiePos hgr) = 0 := by simpa [posWeight] using g.property
       simp [hg0, verma_mk_zero]
     | succ i =>
       set x' := (t.map (fun s ↦ UniversalEnvelopingAlgebra.ι K (s.2 : modeLiePos hgr))).prod
@@ -875,7 +882,7 @@ private lemma vermaRep_ι_word_mem_vermaGrad (l : List (Σ i, posWeight hgr i)) 
           hcomm, map_add, map_mul, LinearMap.add_apply, mul_apply_eq_comp]
       have hbr_mem : ⁅y, ((g : modeLiePos hgr) : ModeLieAlgebra A)⁆ ∈
           modeLieWeight hgr (e + ((i + 1 : ℕ) : ℤ)) :=
-        lie_mem_modeLieWeight hgr hy g.2
+        lie_mem_modeLieWeight hgr hy g.property
       obtain ⟨hih_neg, hih_pos⟩ := ih hy
       obtain ⟨hbr_neg, hbr_pos⟩ := ih hbr_mem
       refine ⟨fun hlt ↦ ?_, fun r hr ↦ ?_⟩
@@ -885,7 +892,7 @@ private lemma vermaRep_ι_word_mem_vermaGrad (l : List (Σ i, posWeight hgr i)) 
         by_cases hlt : e + ((t.map Sigma.fst).sum : ℤ) < 0
         · rw [hih_neg hlt, map_zero]; exact Submodule.zero_mem _
         · set d' := (e + ((t.map Sigma.fst).sum : ℤ)).toNat
-          have hmem := vermaRep_ι_pos_mem_vermaGrad hgr Z g.2 (hih_pos d' (by omega))
+          have hmem := vermaRep_ι_pos_mem_vermaGrad hgr Z g.property (hih_pos d' (by omega))
           rwa [show i + 1 + d' = r by omega] at hmem
 
 /-- **Graded action of `ModeLieAlgebra A` on `VermaModule hgr Z`**: a homogeneous Lie element of
@@ -959,7 +966,7 @@ theorem vermaGrad_succ_le_span {d : ℕ} (hd : 1 ≤ d) :
       simp only [List.map_cons, List.sum_cons, List.prod_cons] at hl ⊢
       cases i with
       | zero =>
-        have hg0 : (g : modeLiePos hgr) = 0 := by simpa [posWeight] using g.2
+        have hg0 : (g : modeLiePos hgr) = 0 := by simpa [posWeight] using g.property
         simp [hg0, verma_mk_zero]
       | succ i =>
         set d' := (t.map Sigma.fst).sum
@@ -970,7 +977,7 @@ theorem vermaGrad_succ_le_span {d : ℕ} (hd : 1 ≤ d) :
             (TauCeti.UniversalEnvelopingAlgebra.prod_mem_homogeneousSubmodule (posWeight hgr) t) z
         rw [← vermaRep_ι_pos hgr Z (g : modeLiePos hgr) _ z]
         have hgmem : ((g : modeLiePos hgr) : ModeLieAlgebra A) ∈
-            modeLieWeight hgr ((i + 1 : ℕ) : ℤ) := g.2
+            modeLieWeight hgr ((i + 1 : ℕ) : ℤ) := g.property
         rw [modeLieWeight_eq_span] at hgmem
         refine Submodule.span_induction
           (p := fun w _ ↦ vermaRep hgr Z (UniversalEnvelopingAlgebra.ι K w) u' ∈ S)
@@ -1016,24 +1023,24 @@ theorem vermaLift_vermaRep {M : Type*} [AddCommGroup M] [Module K M] (W : Formal
       UniversalEnvelopingAlgebra.lift K (modeLieHom W) u (vermaLift hgr Z W f v) := by
   let ρW := UniversalEnvelopingAlgebra.lift K (modeLieHom W)
   have hnonpos_gen : ∀ (y : modeLieNonpos hgr) (z : Z),
-      modeLieHom W y.1 (f z) = f (modeLieNonposToZhuHom hgr y • z) := fun y z ↦ by
+      modeLieHom W y.val (f z) = f (modeLieNonposToZhuHom hgr y • z) := fun y z ↦ by
     let E : Submodule K (modeLieNonpos hgr) :=
-      { carrier := { x | modeLieHom W x.1 (f z) = f (modeLieNonposToZhuHom hgr x • z) }
+      { carrier := { x | modeLieHom W x.val (f z) = f (modeLieNonposToZhuHom hgr x • z) }
         zero_mem' := by simp
         add_mem' := fun {x₁ x₂} h₁ h₂ ↦ by
-          change modeLieHom W (x₁.1 + x₂.1) (f z) =
+          change modeLieHom W (x₁.val + x₂.val) (f z) =
             f (modeLieNonposToZhuHom hgr (x₁ + x₂) • z)
           rw [map_add, LinearMap.add_apply, map_add, add_smul, map_add, h₁, h₂]
         smul_mem' := fun r {x} hx ↦ by
-          change modeLieHom W (r • x.1) (f z) =
+          change modeLieHom W (r • x.val) (f z) =
             f (modeLieNonposToZhuHom hgr (r • x) • z)
           rw [map_smul, LinearMap.smul_apply, map_smul (modeLieNonposToZhuHom hgr), smul_assoc,
             map_smul, hx] }
     suffices htop : (⊤ : Submodule K (modeLieNonpos hgr)) ≤ E from htop Submodule.mem_top
     intro x _
-    have hx : x.1 ∈ ⨆ (d : ℤ) (_ : d ≤ 0), modeLieWeight hgr d :=
-      (coe_modeLiePos_and_nonpos hgr).2 ▸ x.2
-    have hmem : x.1 ∈ E.map (modeLieNonpos hgr).toSubmodule.subtype := by
+    have hx : x.val ∈ ⨆ (d : ℤ) (_ : d ≤ 0), modeLieWeight hgr d :=
+      (coe_modeLiePos_and_nonpos hgr).2 ▸ x.property
+    have hmem : x.val ∈ E.map (modeLieNonpos hgr).toSubmodule.subtype := by
       refine Submodule.iSup_induction (p := fun d ↦ ⨆ (_ : d ≤ 0), modeLieWeight hgr d)
         (motive := fun w ↦ w ∈ E.map (modeLieNonpos hgr).toSubmodule.subtype) hx
         (fun d w hw ↦ Submodule.iSup_induction (p := fun _ : d ≤ 0 ↦ modeLieWeight hgr d)

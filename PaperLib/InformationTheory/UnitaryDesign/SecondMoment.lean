@@ -3,8 +3,9 @@ module
 public import PaperLib.InformationTheory.QuantumEntropy.Gibbs
 public import PaperLib.InformationTheory.UnitaryDesign.HaarTwirl
 
-import Mathlib.Data.Matrix.PEquiv
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.LinearAlgebra.Matrix.Permutation
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -28,6 +29,12 @@ Horodecki 2016).
   `Matrix.haarTensorTwirl_two_of_card_le_one`, `Matrix.haarTensorTwirl_two_of_mul_swapTensor`,
   `Matrix.haarTensorTwirl_two_piKronecker_vecMulVec`: Schur–Weyl two-copy commutant, Weingarten
   second-moment formula, and symmetric/pure-state twirl `((|d|(|d| + 1))⁻¹) • (1 + swapTensor d)`.
+
+## References
+
+* Chinonso Onah, Roman Firt, Kristel Michielsen, *Empirical Quantum Advantage in Constrained
+  Optimization from Encoded Unitary Designs*, arXiv:2511.14296 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -264,7 +271,7 @@ trace. -/
       ((U : Matrix d d ℂ) * O * (U : Matrix d d ℂ)ᴴ).trace) = fun _ ↦ O.trace := by
     funext U
     rw [trace_mul_comm, ← Matrix.mul_assoc, ← star_eq_conjTranspose,
-      Unitary.star_mul_self_of_mem U.2, Matrix.one_mul]
+      Unitary.star_mul_self_of_mem U.property, Matrix.one_mul]
   rw [hfun, integral_const, probReal_univ, one_smul]
 
 /-- `k`-fold tensor twirling against any probability measure on `Matrix.unitaryGroup d ℂ` preserves
@@ -279,7 +286,7 @@ trace. -/
         (piKronecker (fun _ : Fin k ↦ (U : Matrix d d ℂ)))ᴴ).trace) = fun _ ↦ O.trace := by
     funext U
     have hU : (U : Matrix d d ℂ)ᴴ * (U : Matrix d d ℂ) = 1 := by
-      rw [← star_eq_conjTranspose]; exact Unitary.star_mul_self_of_mem U.2
+      rw [← star_eq_conjTranspose]; exact Unitary.star_mul_self_of_mem U.property
     refine trace_conj_of_conjTranspose_mul_self ?_ O
     rw [piKronecker_conjTranspose, piKronecker_mul]; simp [hU]
   rw [hfun, integral_const, probReal_univ, one_smul]
@@ -465,7 +472,7 @@ theorem IsApproxUnitaryDesign.one_of_two [Nonempty d] {ε : ℝ}
       congr 1; funext r; fin_cases r
       · rfl
       · change (U : Matrix d d ℂ) * 1 * (U : Matrix d d ℂ)ᴴ = 1
-        rw [Matrix.mul_one, ← star_eq_conjTranspose]; exact Unitary.mul_star_self_of_mem U.2
+        rw [Matrix.mul_one, ← star_eq_conjTranspose]; exact Unitary.mul_star_self_of_mem U.property
     rw [hconj, hE_proj]
   refine ⟨hμ.1, hμ.2.1, fun O ↦ ?_⟩
   let e := Equiv.funUnique (Fin 1) d
@@ -537,7 +544,7 @@ theorem commute_haarTensorTwirl_unitary (k : ℕ) (O : Matrix (Fin k → d) (Fin
   have hVK : VKᴴ * VK = 1 := by
     simp only [VK, piKronecker_conjTranspose, piKronecker_mul]
     have hV' : (V : Matrix d d ℂ)ᴴ * (V : Matrix d d ℂ) = 1 := by
-      rw [← star_eq_conjTranspose]; exact Unitary.star_mul_self_of_mem V.2
+      rw [← star_eq_conjTranspose]; exact Unitary.star_mul_self_of_mem V.property
     simp [hV']
   calc
     haarTensorTwirl k O * VK = (VK * haarTensorTwirl k O * VKᴴ) * VK := by
@@ -567,16 +574,6 @@ private lemma phaseDiag_mem_unitaryGroup (r : d) :
   ext a b; by_cases hab : a = b
   · subst hab; by_cases har : a = r <;> simp [har]
   · simp [diagonal_apply_ne _ hab, one_apply_ne hab]
-
-private lemma permMatrix_mem_unitary (π : Equiv.Perm d) :
-    (π.toPEquiv.toMatrix : Matrix d d ℂ) ∈ Matrix.unitaryGroup d ℂ := by
-  rw [mem_unitaryGroup_iff]
-  have hstar : star (π.toPEquiv.toMatrix : Matrix d d ℂ) =
-      (π.symm.toPEquiv.toMatrix : Matrix d d ℂ) := by
-    rw [star_eq_conjTranspose, Equiv.toPEquiv_symm, PEquiv.toMatrix_symm]
-    ext a b; simp [PEquiv.toMatrix_apply]
-  rw [hstar, ← PEquiv.toMatrix_trans, ← Equiv.toPEquiv_trans, Equiv.self_trans_symm,
-    Equiv.toPEquiv_refl, PEquiv.toMatrix_refl]
 
 private lemma householderTwo_mem_unitaryGroup {a₀ b₀ : d} (hab : a₀ ≠ b₀) :
     let v : d → ℂ := fun x ↦ if x = a₀ then 1 else if x = b₀ then 2 else 0
@@ -657,19 +654,20 @@ theorem commute_forall_unitaryGroup_two_iff {M : Matrix (Fin 2 → d) (Fin 2 →
       have hsupp := supp_of_commute_phase hM
       have hperm : ∀ (π : Equiv.Perm d) (σ τ : Fin 2 → d), M (π ∘ σ) (π ∘ τ) = M σ τ := by
         intro π σ τ
-        let Uπ : Matrix.unitaryGroup d ℂ := ⟨_, permMatrix_mem_unitary π⟩
+        let Uπ : Matrix.unitaryGroup d ℂ := Matrix.permutationUnitary (R := ℂ) π⁻¹
         let π₂ : Equiv.Perm (Fin 2 → d) := Equiv.arrowCongr (Equiv.refl (Fin 2)) π
         have hπ₂ : piKronecker (fun _ : Fin 2 ↦ (Uπ : Matrix d d ℂ)) =
-            (π₂.toPEquiv.toMatrix : Matrix (Fin 2 → d) (Fin 2 → d) ℂ) := by
+            (Matrix.permMatrixHom (R := ℂ) π₂⁻¹ : Matrix (Fin 2 → d) (Fin 2 → d) ℂ) := by
           ext x y
-          simp only [Uπ, π₂, piKronecker_apply, Fin.prod_univ_two, PEquiv.toMatrix_apply,
-            Option.mem_def, Equiv.toPEquiv_apply, Option.some.injEq, funext_iff,
-            Fin.forall_fin_two, Equiv.arrowCongr_apply, Equiv.refl_symm, Function.comp_apply,
-            Equiv.coe_refl, id_eq]
-          by_cases h0 : π (x 0) = y 0 <;> by_cases h1 : π (x 1) = y 1 <;> simp [h0, h1]
-        have hEq := hM Uπ
-        rw [hπ₂, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv] at hEq
-        simpa [π₂, Equiv.arrowCongr, Function.comp_def] using congrArg (fun X ↦ X σ (π₂ τ)) hEq
+          rw [Matrix.permMatrixHom_apply, ← Matrix.coe_permutationUnitary]
+          simp only [Uπ, piKronecker_apply, Fin.prod_univ_two,
+            Matrix.coe_permutationUnitary_apply, inv_inv]
+          have hxy : y = π₂ x ↔ y 0 = π (x 0) ∧ y 1 = π (x 1) := by
+            rw [funext_iff, Fin.forall_fin_two]; rfl
+          by_cases h0 : y 0 = π (x 0) <;> by_cases h1 : y 1 = π (x 1) <;> simp [hxy, h0, h1]
+        have hEq := congrArg (fun X ↦ X σ (π₂ τ)) (hM Uπ)
+        rw [hπ₂, Matrix.permMatrixHom_mul_apply, Matrix.mul_permMatrixHom_apply] at hEq
+        simpa [π₂, Equiv.arrowCongr, Function.comp_def] using hEq
       let c₀ : ℂ := M ![a₀, a₀] ![a₀, a₀]
       let α : ℂ := M ![a₀, b₀] ![a₀, b₀]
       let β : ℂ := M ![a₀, b₀] ![b₀, a₀]

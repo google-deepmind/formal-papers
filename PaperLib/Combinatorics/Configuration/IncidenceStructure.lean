@@ -46,6 +46,11 @@ This module develops four reusable combinatorial-geometry primitives on point-li
   `Configuration.card_le_maxEquinumerousIncidenceFree_of_isPolarityCoclique`.
 - Concrete `[Nontrivial]` positive and negative witnesses on the cyclic Fano plane
   `(ZMod 7, FanoCyclicLine)` with `fanoPolarity` and on `(ZMod 4, ZModFourCycleLine)`.
+
+## References
+
+* Sam Spiro, Sam Adriaensen, Sam Mattheus, *Incidence-free sets and edge domination in incidence
+  graphs*, arXiv:2211.14339 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -122,10 +127,11 @@ theorem IsIncidenceType.card_points_mul_eq [Finite P] [Finite L]
       (lam := lam)] at hmul
 
 private def pointedIncidenceEquiv (p₀ : P) :
-    (Σ q : {q : P // q ≠ p₀}, {l : L // p₀ ∈ l ∧ q.1 ∈ l}) ≃
-      (Σ l : {l : L // p₀ ∈ l}, {q : P // q ∈ l.1 ∧ q ≠ p₀}) :=
-  ⟨fun x ↦ ⟨⟨x.2.1, x.2.2.1⟩, ⟨x.1.1, x.2.2.2, x.1.2⟩⟩,
-    fun y ↦ ⟨⟨y.2.1, y.2.2.2⟩, ⟨y.1.1, y.1.2, y.2.2.1⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    (Σ q : {q : P // q ≠ p₀}, {l : L // p₀ ∈ l ∧ q.val ∈ l}) ≃
+      (Σ l : {l : L // p₀ ∈ l}, {q : P // q ∈ l.val ∧ q ≠ p₀}) :=
+  ⟨fun x ↦ ⟨⟨x.2.val, x.2.property.1⟩, ⟨x.1.val, x.2.property.2, x.1.property⟩⟩,
+    fun y ↦ ⟨⟨y.2.val, y.2.property.2⟩, ⟨y.1.val, y.1.property, y.2.property.1⟩⟩, fun _ ↦ rfl, fun
+        _ ↦ rfl⟩
 
 private lemma natCard_puncturedLine [Finite P] (p₀ : P) {l : L} (hl : p₀ ∈ l) :
     Nat.card {q : P // q ∈ l ∧ q ≠ p₀} = pointCount P l - 1 := by
@@ -133,8 +139,8 @@ private lemma natCard_puncturedLine [Finite P] (p₀ : P) {l : L} (hl : p₀ ∈
   cases nonempty_fintype P
   rw [Nat.card_eq_fintype_card, pointCount, Nat.card_eq_fintype_card,
     ← Fintype.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ l) (· ≠ p₀)),
-    Fintype.card_subtype_compl fun x : {q : P // q ∈ l} ↦ x.1 = p₀]
-  have h1 : Fintype.card {x : {q : P // q ∈ l} // x.1 = p₀} = 1 := by
+    Fintype.card_subtype_compl fun x : {q : P // q ∈ l} ↦ x.val = p₀]
+  have h1 : Fintype.card {x : {q : P // q ∈ l} // x.val = p₀} = 1 := by
     convert Fintype.card_subtype_eq (⟨p₀, hl⟩ : {q : P // q ∈ l}) using 2
     simp [Subtype.ext_iff]
   rw [h1]
@@ -150,19 +156,19 @@ theorem IsIncidenceType.r_mul_pred_le [Finite P] [Finite L]
     (v := v) (b := b) (k := k) (r := r) (lam := lam)
   have hcongr := Fintype.card_congr (pointedIncidenceEquiv (L := L) p₀)
   rw [Fintype.card_sigma, Fintype.card_sigma] at hcongr
-  have hright : ∑ l : {l : L // p₀ ∈ l}, Fintype.card {q : P // q ∈ l.1 ∧ q ≠ p₀} =
+  have hright : ∑ l : {l : L // p₀ ∈ l}, Fintype.card {q : P // q ∈ l.val ∧ q ≠ p₀} =
       r * (k - 1) := by
     have hfib : ∀ l : {l : L // p₀ ∈ l},
-        Fintype.card {q : P // q ∈ l.1 ∧ q ≠ p₀} = k - 1 := fun l ↦ by
-      rw [← Nat.card_eq_fintype_card, natCard_puncturedLine p₀ l.2, ht.pointCount_eq l.1]
+        Fintype.card {q : P // q ∈ l.val ∧ q ≠ p₀} = k - 1 := fun l ↦ by
+      rw [← Nat.card_eq_fintype_card, natCard_puncturedLine p₀ l.property, ht.pointCount_eq l.val]
     simp_rw [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul]
     rw [← Nat.card_eq_fintype_card, ← lineCount, ht.lineCount_eq p₀]
-  have hleft : ∑ q : {q : P // q ≠ p₀}, Fintype.card {l : L // p₀ ∈ l ∧ q.1 ∈ l} ≤
+  have hleft : ∑ q : {q : P // q ≠ p₀}, Fintype.card {l : L // p₀ ∈ l ∧ q.val ∈ l} ≤
       (v - 1) * lam := by
-    calc ∑ q : {q : P // q ≠ p₀}, Fintype.card {l : L // p₀ ∈ l ∧ q.1 ∈ l}
+    calc ∑ q : {q : P // q ≠ p₀}, Fintype.card {l : L // p₀ ∈ l ∧ q.val ∈ l}
         ≤ ∑ _q : {q : P // q ≠ p₀}, lam := Finset.sum_le_sum fun q _ ↦ by
           rw [← Nat.card_eq_fintype_card, ← pairLineCount_def]
-          exact IsIncidenceType.pairLineCount_le (v := v) (b := b) (k := k) (r := r) q.2.symm
+          exact IsIncidenceType.pairLineCount_le (v := v) (b := b) (k := k) (r := r) q.property.symm
       _ = (Fintype.card P - 1) * lam := by
           rw [Finset.sum_const, Finset.card_univ, smul_eq_mul,
             Fintype.card_subtype_compl, Fintype.card_subtype_eq]
@@ -651,10 +657,11 @@ lemma IsMaximalArc.card_inter_eq_of_mem [Finite P] {S : Set P} {n : ℕ}
   exact (hS.2 l).resolve_left hpos.ne'
 
 private def arcPointedFlagEquiv (S : Finset P) (p₀ : P) :
-    (Σ q : {q : P // q ∈ S ∧ q ≠ p₀}, {l : L // p₀ ∈ l ∧ q.1 ∈ l}) ≃
-      (Σ l : {l : L // p₀ ∈ l}, {q : P // q ∈ S ∧ q ∈ l.1 ∧ q ≠ p₀}) :=
-  ⟨fun x ↦ ⟨⟨x.2.1, x.2.2.1⟩, ⟨x.1.1, x.1.2.1, x.2.2.2, x.1.2.2⟩⟩,
-    fun y ↦ ⟨⟨y.2.1, y.2.2.1, y.2.2.2.2⟩, ⟨y.1.1, y.1.2, y.2.2.2.1⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    (Σ q : {q : P // q ∈ S ∧ q ≠ p₀}, {l : L // p₀ ∈ l ∧ q.val ∈ l}) ≃
+      (Σ l : {l : L // p₀ ∈ l}, {q : P // q ∈ S ∧ q ∈ l.val ∧ q ≠ p₀}) :=
+  ⟨fun x ↦ ⟨⟨x.2.val, x.2.property.1⟩, ⟨x.1.val, x.1.property.1, x.2.property.2, x.1.property.2⟩⟩,
+    fun y ↦ ⟨⟨y.2.val, y.2.property.1, y.2.property.2.2⟩, ⟨y.1.val, y.1.property,
+        y.2.property.2.1⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 private lemma natCard_puncturedArcInter [Finite P] {S : Finset P} {p₀ : P} {l : L}
     (hp₀S : p₀ ∈ S) (hp₀l : p₀ ∈ l) :
@@ -664,12 +671,12 @@ private lemma natCard_puncturedArcInter [Finite P] {S : Finset P} {p₀ : P} {l 
   cases nonempty_fintype P
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
   let e : {q : P // q ∈ S ∧ q ∈ l ∧ q ≠ p₀} ≃
-      {x : {q : P // q ∈ (S : Set P) ∧ q ∈ l} // x.1 ≠ p₀} :=
-    ⟨fun x ↦ ⟨⟨x.1, x.2.1, x.2.2.1⟩, x.2.2.2⟩,
-      fun y ↦ ⟨y.1.1, y.1.2.1, y.1.2.2, y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      {x : {q : P // q ∈ (S : Set P) ∧ q ∈ l} // x.val ≠ p₀} :=
+    ⟨fun x ↦ ⟨⟨x.val, x.property.1, x.property.2.1⟩, x.property.2.2⟩,
+      fun y ↦ ⟨y.val.val, y.val.property.1, y.val.property.2, y.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [Fintype.card_congr e,
-    Fintype.card_subtype_compl fun x : {q : P // q ∈ (S : Set P) ∧ q ∈ l} ↦ x.1 = p₀]
-  have h1 : Fintype.card {x : {q : P // q ∈ (S : Set P) ∧ q ∈ l} // x.1 = p₀} = 1 := by
+    Fintype.card_subtype_compl fun x : {q : P // q ∈ (S : Set P) ∧ q ∈ l} ↦ x.val = p₀]
+  have h1 : Fintype.card {x : {q : P // q ∈ (S : Set P) ∧ q ∈ l} // x.val = p₀} = 1 := by
     convert Fintype.card_subtype_eq (⟨p₀, hp₀S, hp₀l⟩ : {q : P // q ∈ (S : Set P) ∧ q ∈ l})
       using 2
     simp [Subtype.ext_iff]
@@ -686,25 +693,25 @@ theorem IsMaximalArc.card_sub_one_mul_eq_of_isPointRegular [Finite P] [Finite L]
   have hp₀ : p₀ ∈ S := Finset.mem_coe.mp hp₀S
   have hcongr := Fintype.card_congr (arcPointedFlagEquiv (L := L) S p₀)
   rw [Fintype.card_sigma, Fintype.card_sigma] at hcongr
-  have hleft : ∑ q : {q : P // q ∈ S ∧ q ≠ p₀}, Fintype.card {l : L // p₀ ∈ l ∧ q.1 ∈ l} =
+  have hleft : ∑ q : {q : P // q ∈ S ∧ q ≠ p₀}, Fintype.card {l : L // p₀ ∈ l ∧ q.val ∈ l} =
       (S.card - 1) * lam := by
     have hfib : ∀ q : {q : P // q ∈ S ∧ q ≠ p₀},
-        Fintype.card {l : L // p₀ ∈ l ∧ q.1 ∈ l} = lam := fun q ↦ by
+        Fintype.card {l : L // p₀ ∈ l ∧ q.val ∈ l} = lam := fun q ↦ by
       rw [← Nat.card_eq_fintype_card, ← pairLineCount_def]
-      exact IsPairwiseBalanced.pairLineCount_eq (m := lam) q.2.2.symm
+      exact IsPairwiseBalanced.pairLineCount_eq (m := lam) q.property.2.symm
     have hcardS : Fintype.card {q : P // q ∈ S ∧ q ≠ p₀} = S.card - 1 := by
       have he : {q : P // q ∈ S ∧ q ≠ p₀} ≃ {q : P // q ∈ S.erase p₀} :=
-        ⟨fun q ↦ ⟨q.1, Finset.mem_erase.mpr ⟨q.2.2, q.2.1⟩⟩,
-          fun q ↦ ⟨q.1, (Finset.mem_erase.mp q.2).2, (Finset.mem_erase.mp q.2).1⟩,
+        ⟨fun q ↦ ⟨q.val, Finset.mem_erase.mpr ⟨q.property.2, q.property.1⟩⟩,
+          fun q ↦ ⟨q.val, (Finset.mem_erase.mp q.property).2, (Finset.mem_erase.mp q.property).1⟩,
           fun _ ↦ rfl, fun _ ↦ rfl⟩
       rw [Fintype.card_congr he, Fintype.card_coe, Finset.card_erase_of_mem hp₀]
     simp_rw [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul, hcardS]
-  have hright : ∑ l : {l : L // p₀ ∈ l}, Fintype.card {q : P // q ∈ S ∧ q ∈ l.1 ∧ q ≠ p₀} =
+  have hright : ∑ l : {l : L // p₀ ∈ l}, Fintype.card {q : P // q ∈ S ∧ q ∈ l.val ∧ q ≠ p₀} =
       r * (n - 1) := by
     have hfib : ∀ l : {l : L // p₀ ∈ l},
-        Fintype.card {q : P // q ∈ S ∧ q ∈ l.1 ∧ q ≠ p₀} = n - 1 := fun l ↦ by
-      rw [← Nat.card_eq_fintype_card, natCard_puncturedArcInter hp₀ l.2,
-        hS.card_inter_eq_of_mem hp₀S l.2]
+        Fintype.card {q : P // q ∈ S ∧ q ∈ l.val ∧ q ≠ p₀} = n - 1 := fun l ↦ by
+      rw [← Nat.card_eq_fintype_card, natCard_puncturedArcInter hp₀ l.property,
+        hS.card_inter_eq_of_mem hp₀S l.property]
     simp_rw [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul]
     rw [← Nat.card_eq_fintype_card, ← lineCount, IsPointRegular.lineCount_eq (L := L) (r := r) p₀]
   exact hleft.symm.trans (hcongr.trans hright)
@@ -730,11 +737,13 @@ theorem IsMaximalArc.card_sub_one_mul_eq [Finite P] [Finite L] {k lam : ℕ}
     exact hS.card_sub_one_mul_eq_of_isPointRegular
 
 private def externalSecantFlagEquiv (S : Finset P) (q : P) :
-    (Σ p : {p : P // p ∈ S}, {l : L // p.1 ∈ l ∧ q ∈ l}) ≃
+    (Σ p : {p : P // p ∈ S}, {l : L // p.val ∈ l ∧ q ∈ l}) ≃
       (Σ l : {l : L // l ∉ dualArc P L (S : Set P) ∧ q ∈ l},
-        {p : P // p ∈ (S : Set P) ∧ p ∈ l.1}) :=
-  ⟨fun x ↦ ⟨⟨x.2.1, fun hda ↦ hda x.1.1 x.1.2 x.2.2.1, x.2.2.2⟩, ⟨x.1.1, x.1.2, x.2.2.1⟩⟩,
-    fun y ↦ ⟨⟨y.2.1, y.2.2.1⟩, ⟨y.1.1, y.2.2.2, y.1.2.2⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+        {p : P // p ∈ (S : Set P) ∧ p ∈ l.val}) :=
+  ⟨fun x ↦ ⟨⟨x.2.val, fun hda ↦ hda x.1.val x.1.property x.2.property.1, x.2.property.2⟩,
+      ⟨x.1.val, x.1.property, x.2.property.1⟩⟩,
+    fun y ↦ ⟨⟨y.2.val, y.2.property.1⟩, ⟨y.1.val, y.2.property.2, y.1.property.2⟩⟩, fun _ ↦ rfl,
+        fun _ ↦ rfl⟩
 
 /-- Secant-line count through an exterior point `q ∉ S` of a maximal `n`-arc `S` in a finite
 `lam`-pairwise balanced configuration:
@@ -747,18 +756,20 @@ theorem IsMaximalArc.secantLineCount_of_notMem [Finite P] [Finite L] {lam : ℕ}
   cases nonempty_fintype P; cases nonempty_fintype L
   have hcongr := Fintype.card_congr (externalSecantFlagEquiv (L := L) S q)
   rw [Fintype.card_sigma, Fintype.card_sigma] at hcongr
-  have hleft : ∑ p : {p : P // p ∈ S}, Fintype.card {l : L // p.1 ∈ l ∧ q ∈ l} = S.card * lam := by
-    have hfib : ∀ p : {p : P // p ∈ S}, Fintype.card {l : L // p.1 ∈ l ∧ q ∈ l} = lam := fun p ↦ by
+  have hleft : ∑ p : {p : P // p ∈ S}, Fintype.card {l : L // p.val ∈ l ∧
+      q ∈ l} = S.card * lam := by
+    have hfib : ∀ p : {p : P // p ∈ S}, Fintype.card {l : L // p.val ∈ l ∧ q ∈ l} = lam :=
+        fun p ↦ by
       rw [← Nat.card_eq_fintype_card, ← pairLineCount_def]
-      exact IsPairwiseBalanced.pairLineCount_eq (m := lam) (fun h ↦ hq (h ▸ p.2))
+      exact IsPairwiseBalanced.pairLineCount_eq (m := lam) (fun h ↦ hq (h ▸ p.property))
     simp_rw [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_coe]
   have hright : ∑ l : {l : L // l ∉ dualArc P L (S : Set P) ∧ q ∈ l},
-      Fintype.card {p : P // p ∈ (S : Set P) ∧ p ∈ l.1} =
+      Fintype.card {p : P // p ∈ (S : Set P) ∧ p ∈ l.val} =
         n * Nat.card {l : L // l ∉ dualArc P L (S : Set P) ∧ q ∈ l} := by
     have hfib : ∀ l : {l : L // l ∉ dualArc P L (S : Set P) ∧ q ∈ l},
-        Fintype.card {p : P // p ∈ (S : Set P) ∧ p ∈ l.1} = n := fun l ↦ by
-      have hex : ∃ p ∈ (S : Set P), p ∈ l.1 := by
-        by_contra hno; push Not at hno; exact l.2.1 hno
+        Fintype.card {p : P // p ∈ (S : Set P) ∧ p ∈ l.val} = n := fun l ↦ by
+      have hex : ∃ p ∈ (S : Set P), p ∈ l.val := by
+        by_contra hno; push Not at hno; exact l.property.1 hno
       obtain ⟨p, hpS, hpl⟩ := hex
       rw [← Nat.card_eq_fintype_card]
       exact hS.card_inter_eq_of_mem hpS hpl
@@ -783,7 +794,7 @@ theorem IsMaximalArc.dualArc_lineCount_of_notMem_of_isPointRegular [Finite P] [F
       ← IsPointRegular.lineCount_eq (L := L) (r := r) q, pairLineCount_def, lineCount,
       Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
     exact Fintype.card_le_of_injective
-      (fun l : {l : L // p₀ ∈ l ∧ q ∈ l} ↦ (⟨l.1, l.2.2⟩ : {l : L // q ∈ l}))
+      (fun l : {l : L // p₀ ∈ l ∧ q ∈ l} ↦ (⟨l.val, l.property.2⟩ : {l : L // q ∈ l}))
       (fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : {l : L // q ∈ l} → L) h))
   rcases Nat.eq_zero_or_pos r with rfl | hrpos
   · have hlam0 : lam = 0 := Nat.eq_zero_of_le_zero hlam_le
@@ -792,7 +803,7 @@ theorem IsMaximalArc.dualArc_lineCount_of_notMem_of_isPointRegular [Finite P] [F
         rw [lineCount, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
         exact Fintype.card_le_of_injective
           (fun l : {l : L // l ∈ dualArc P L (S : Set P) ∧ q ∈ l} ↦
-            (⟨l.1, l.2.2⟩ : {l : L // q ∈ l}))
+            (⟨l.val, l.property.2⟩ : {l : L // q ∈ l}))
           (fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : {l : L // q ∈ l} → L) h))
       rw [IsPointRegular.lineCount_eq (L := L) (r := 0) q] at hle
       exact Nat.eq_zero_of_le_zero hle
@@ -811,12 +822,13 @@ theorem IsMaximalArc.dualArc_lineCount_of_notMem_of_isPointRegular [Finite P] [F
         Nat.card {l : L // l ∉ dualArc P L (S : Set P) ∧ q ∈ l} = r := by
       have he : ({l : L // l ∈ dualArc P L (S : Set P) ∧ q ∈ l} ⊕
           {l : L // l ∉ dualArc P L (S : Set P) ∧ q ∈ l}) ≃ {l : L // q ∈ l} :=
-        { toFun := Sum.elim (fun x ↦ ⟨x.1, x.2.2⟩) (fun x ↦ ⟨x.1, x.2.2⟩)
+        { toFun := Sum.elim (fun x ↦ ⟨x.val, x.property.2⟩) (fun x ↦ ⟨x.val, x.property.2⟩)
           invFun := fun l ↦
-            if h : l.1 ∈ dualArc P L (S : Set P) then Sum.inl ⟨l.1, h, l.2⟩
-            else Sum.inr ⟨l.1, h, l.2⟩
-          left_inv := fun x ↦ by cases x with | inl y => simp [y.2.1] | inr y => simp [y.2.1]
-          right_inv := fun l ↦ by by_cases h : l.1 ∈ dualArc P L (S : Set P) <;> simp [h] }
+            if h : l.val ∈ dualArc P L (S : Set P) then Sum.inl ⟨l.val, h, l.property⟩
+            else Sum.inr ⟨l.val, h, l.property⟩
+          left_inv := fun x ↦ by cases x with | inl y => simp [y.property.1] | inr y => simp
+              [y.property.1]
+          right_inv := fun l ↦ by by_cases h : l.val ∈ dualArc P L (S : Set P) <;> simp [h] }
       rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← Fintype.card_sum,
         Fintype.card_congr he, ← Nat.card_eq_fintype_card, ← lineCount,
         IsPointRegular.lineCount_eq (L := L) (r := r) q]
@@ -865,14 +877,14 @@ theorem IsMaximalArc.dualArc_isMaximalArc [Finite P] [Finite L] {k lam : ℕ}
   let q : P := Dual.ofDual p
   have he : {l : Dual L // l ∈ Dual.toDual '' dualArc P L (S : Set P) ∧ l ∈ p} ≃
       {l : L // l ∈ dualArc P L (S : Set P) ∧ q ∈ l} :=
-    { toFun := fun x ↦ ⟨Dual.ofDual x.1, by
-        rcases x.2.1 with ⟨l, hl, hEq⟩
-        have h' : Dual.ofDual x.1 = l := by rw [← hEq, Dual.ofDual_toDual]
-        exact h' ▸ hl, Dual.ofDual_mem.mpr x.2.2⟩
-      invFun := fun y ↦ ⟨Dual.toDual y.1, ⟨y.1, y.2.1, rfl⟩,
-        Dual.ofDual_mem.mp (by simpa [q] using y.2.2)⟩
-      left_inv := fun x ↦ Subtype.ext (Dual.toDual_ofDual x.1)
-      right_inv := fun y ↦ Subtype.ext (Dual.ofDual_toDual y.1) }
+    { toFun := fun x ↦ ⟨Dual.ofDual x.val, by
+        rcases x.property.1 with ⟨l, hl, hEq⟩
+        have h' : Dual.ofDual x.val = l := by rw [← hEq, Dual.ofDual_toDual]
+        exact h' ▸ hl, Dual.ofDual_mem.mpr x.property.2⟩
+      invFun := fun y ↦ ⟨Dual.toDual y.val, ⟨y.val, y.property.1, rfl⟩,
+        Dual.ofDual_mem.mp (by simpa [q] using y.property.2)⟩
+      left_inv := fun x ↦ Subtype.ext (Dual.toDual_ofDual x.val)
+      right_inv := fun y ↦ Subtype.ext (Dual.ofDual_toDual y.val) }
   rw [Nat.card_congr he]
   by_cases hq : q ∈ S
   · left
@@ -892,10 +904,11 @@ theorem IsMaximalArc.dualArc_isMaximalArc [Finite P] [Finite L] {k lam : ℕ}
     rw [← hcnt, Nat.mul_div_right _ hn_pos]
 
 private def arcFlagEquiv [Fintype L] (S : Finset P) :
-    (Σ p : {p : P // p ∈ S}, {l : L // p.1 ∈ l}) ≃
-      (Σ l : {l : L // l ∈ blocksIntersecting L S}, {p : P // p ∈ (S : Set P) ∧ p ∈ l.1}) :=
-  ⟨fun x ↦ ⟨⟨x.2.1, mem_blocksIntersecting.mpr ⟨x.1.1, x.1.2, x.2.2⟩⟩, ⟨x.1.1, x.1.2, x.2.2⟩⟩,
-    fun y ↦ ⟨⟨y.2.1, y.2.2.1⟩, ⟨y.1.1, y.2.2.2⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    (Σ p : {p : P // p ∈ S}, {l : L // p.val ∈ l}) ≃
+      (Σ l : {l : L // l ∈ blocksIntersecting L S}, {p : P // p ∈ (S : Set P) ∧ p ∈ l.val}) :=
+  ⟨fun x ↦ ⟨⟨x.2.val, mem_blocksIntersecting.mpr ⟨x.1.val, x.1.property, x.2.property⟩⟩, ⟨x.1.val,
+      x.1.property, x.2.property⟩⟩,
+    fun y ↦ ⟨⟨y.2.val, y.2.property.1⟩, ⟨y.1.val, y.2.property.2⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Secant-block double counting for a maximal `n`-arc `S` in a finite `r`-point-regular
 configuration: `(blocksIntersecting L S).card * n = r * S.card`. -/
@@ -906,18 +919,18 @@ theorem IsMaximalArc.card_blocksIntersecting_mul [Finite P] [Fintype L] {r : ℕ
   cases nonempty_fintype P
   have hcongr := Fintype.card_congr (arcFlagEquiv (L := L) S)
   rw [Fintype.card_sigma, Fintype.card_sigma] at hcongr
-  have hleft : ∑ p : {p : P // p ∈ S}, Fintype.card {l : L // p.1 ∈ l} = r * S.card := by
-    have hfib : ∀ p : {p : P // p ∈ S}, Fintype.card {l : L // p.1 ∈ l} = r := fun p ↦ by
+  have hleft : ∑ p : {p : P // p ∈ S}, Fintype.card {l : L // p.val ∈ l} = r * S.card := by
+    have hfib : ∀ p : {p : P // p ∈ S}, Fintype.card {l : L // p.val ∈ l} = r := fun p ↦ by
       rw [← Nat.card_eq_fintype_card, ← lineCount, IsPointRegular.lineCount_eq (L := L) (r := r)
-        p.1]
+        p.val]
     simp_rw [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_coe]
     exact mul_comm S.card r
   have hright : ∑ l : {l : L // l ∈ blocksIntersecting L S},
-      Fintype.card {p : P // p ∈ (S : Set P) ∧ p ∈ l.1} =
+      Fintype.card {p : P // p ∈ (S : Set P) ∧ p ∈ l.val} =
         (blocksIntersecting L S).card * n := by
     have hfib : ∀ l : {l : L // l ∈ blocksIntersecting L S},
-        Fintype.card {p : P // p ∈ (S : Set P) ∧ p ∈ l.1} = n := fun l ↦ by
-      obtain ⟨p, hpS, hpl⟩ := mem_blocksIntersecting.mp l.2
+        Fintype.card {p : P // p ∈ (S : Set P) ∧ p ∈ l.val} = n := fun l ↦ by
+      obtain ⟨p, hpS, hpl⟩ := mem_blocksIntersecting.mp l.property
       rw [← Nat.card_eq_fintype_card]
       exact hS.card_inter_eq_of_mem (Finset.mem_coe.mpr hpS) hpl
     simp_rw [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_coe]

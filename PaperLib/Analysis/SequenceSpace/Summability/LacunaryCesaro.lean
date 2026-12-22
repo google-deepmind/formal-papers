@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.SequenceSpace.StatisticalConvergence.Basic
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Basic.ENNReal.Real
 public import Mathlib.Order.Interval.Finset.Nat
@@ -82,6 +83,8 @@ $\liminf_{r \to \infty} k_{r+1} / k_r$ and $\limsup_{r \to \infty} k_{r+1} / k_r
   no. 1, 43–51, `doi:10.2140/pjm.1993.160.43`.
 * J. Boos and P. Cass, *Classical and Modern Methods in Summability*, Oxford University Press
   (2000), `doi:10.1093/oso/9780198501657.001.0001`.
+* María del Pilar Romero de la Rosa, *On lacunary statistical convergence and lacunary stron
+  Ces\`aro convergence by moduli*, arXiv:2302.10218 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,7 +94,7 @@ open scoped Topology ENNReal
 
 namespace PaperLib.SequenceSpace
 
-/-! ### Private Markov and limit-uniqueness helpers -/
+/-! ### Private Markov helper -/
 
 private lemma card_filter_norm_sub_div_le {X : Type*} [SeminormedAddCommGroup X]
     (s : Finset ℕ) (x : ℕ → X) (L : X) {ε d : ℝ} (hε : 0 < ε) (hd : 0 ≤ d) :
@@ -109,47 +112,6 @@ private lemma card_filter_norm_sub_div_le {X : Type*} [SeminormedAddCommGroup X]
               fun _ _ _ ↦ norm_nonneg _
   rw [← mul_div_assoc]
   exact div_le_div_of_nonneg_right (by rw [inv_mul_eq_div, le_div_iff₀' hε]; exact hmarkov) hd
-
-private lemma eq_of_tendsto_filter_card_div_zero {X : Type*} [NormedAddCommGroup X]
-    (I : ℕ → Finset ℕ) (x : ℕ → X) {L₁ L₂ : X}
-    (hcard : ∀ᶠ n in atTop, 0 < (I n).card)
-    (h₁ : ∀ ε > 0, Tendsto (fun n : ℕ ↦
-      (((I n).filter (fun k ↦ ε < ‖x k - L₁‖)).card : ℝ) / ((I n).card : ℝ)) atTop (𝓝 0))
-    (h₂ : ∀ ε > 0, Tendsto (fun n : ℕ ↦
-      (((I n).filter (fun k ↦ ε < ‖x k - L₂‖)).card : ℝ) / ((I n).card : ℝ)) atTop (𝓝 0)) :
-    L₁ = L₂ := by
-  by_contra hne
-  let ε : ℝ := ‖L₁ - L₂‖ / 3
-  have hε : 0 < ε := div_pos (norm_pos_iff.mpr (sub_ne_zero.mpr hne)) (by norm_num)
-  have hsum : Tendsto (fun n : ℕ ↦
-      (((I n).filter (fun k ↦ ε < ‖x k - L₁‖)).card : ℝ) / ((I n).card : ℝ) +
-      (((I n).filter (fun k ↦ ε < ‖x k - L₂‖)).card : ℝ) / ((I n).card : ℝ)) atTop (𝓝 0) := by
-    simpa only [add_zero] using (h₁ ε hε).add (h₂ ε hε)
-  have hge : ∀ᶠ n in atTop, (1 : ℝ) ≤
-      (((I n).filter (fun k ↦ ε < ‖x k - L₁‖)).card : ℝ) / ((I n).card : ℝ) +
-      (((I n).filter (fun k ↦ ε < ‖x k - L₂‖)).card : ℝ) / ((I n).card : ℝ) := by
-    filter_upwards [hcard] with n hn
-    have hsub : I n ⊆ (I n).filter (fun k ↦ ε < ‖x k - L₁‖) ∪
-        (I n).filter (fun k ↦ ε < ‖x k - L₂‖) := by
-      intro k hk
-      rw [Finset.mem_union, Finset.mem_filter, Finset.mem_filter]
-      by_contra hnot
-      push Not at hnot
-      have h1 : ‖x k - L₁‖ ≤ ‖L₁ - L₂‖ / 3 := hnot.1 hk
-      have h2 : ‖x k - L₂‖ ≤ ‖L₁ - L₂‖ / 3 := hnot.2 hk
-      have htri : ‖L₁ - L₂‖ ≤ ‖x k - L₁‖ + ‖x k - L₂‖ := by
-        calc
-          ‖L₁ - L₂‖ = ‖(L₁ - x k) + (x k - L₂)‖ := by abel_nf
-          _ ≤ ‖L₁ - x k‖ + ‖x k - L₂‖ := norm_add_le _ _
-          _ = ‖x k - L₁‖ + ‖x k - L₂‖ := by rw [norm_sub_rev]
-      have hpos : 0 < ‖L₁ - L₂‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hne)
-      linarith
-    have hcard_le : (I n).card ≤ ((I n).filter (fun k ↦ ε < ‖x k - L₁‖)).card +
-        ((I n).filter (fun k ↦ ε < ‖x k - L₂‖)).card :=
-      (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
-    rw [← add_div, one_le_div (Nat.cast_pos.mpr hn)]
-    exact_mod_cast hcard_le
-  linarith [ge_of_tendsto hsum hge]
 
 /-! ### Classical strong Cesàro and statistical convergence -/
 
@@ -183,24 +145,26 @@ theorem strongCesaroSpace_def (X : Type*) [SeminormedAddCommGroup X] :
 theorem mem_strongCesaroSpace_iff {X : Type*} [SeminormedAddCommGroup X] (x : ℕ → X) :
     x ∈ strongCesaroSpace X ↔ ∃ L, TendstoStrongCesaro x L := Iff.rfl
 
-/-- A sequence $x : \mathbb{N} \to X$ is statistically convergent to $L \in X$ if for every
+/-- A sequence $x : \mathbb{N} \to X$ is statistically convergent to $L \in X$ if
+`PaperLib.Filter.IsStatisticallyConvergentTo x L` holds (equivalently, for every
 $\varepsilon > 0$, $\frac{1}{n} \#\{1 \le k \le n : \|x_k - L\| > \varepsilon\} \to 0$ as
-$n \to \infty$. -/
-@[expose] def TendstoStat {X : Type*} [SeminormedAddCommGroup X] (x : ℕ → X) (L : X) : Prop :=
-  ∀ ε > 0, Tendsto (fun n : ℕ ↦
-    (((Finset.Icc 1 n).filter (fun k ↦ ε < ‖x k - L‖)).card : ℝ) / (n : ℝ)) atTop (𝓝 0)
+$n \to \infty$). -/
+abbrev TendstoStat {X : Type*} [SeminormedAddCommGroup X] (x : ℕ → X) (L : X) : Prop :=
+  PaperLib.Filter.IsStatisticallyConvergentTo x L
 
-/-- Definitional unfolding of `PaperLib.SequenceSpace.TendstoStat`. -/
+/-- Characterization of `PaperLib.SequenceSpace.TendstoStat` via one-based strict deviation
+ratios. -/
 theorem tendstoStat_def {X : Type*} [SeminormedAddCommGroup X] (x : ℕ → X) (L : X) :
     TendstoStat x L ↔ ∀ ε > 0, Tendsto (fun n : ℕ ↦
-      (((Finset.Icc 1 n).filter (fun k ↦ ε < ‖x k - L‖)).card : ℝ) / (n : ℝ)) atTop (𝓝 0) :=
-  Iff.rfl
+      (((Finset.Icc 1 n).filter (fun k ↦ ε < ‖x k - L‖)).card : ℝ) / (n : ℝ)) atTop (𝓝 0) := by
+  simpa only [dist_eq_norm] using
+    PaperLib.Filter.isStatisticallyConvergentTo_iff_tendsto_card_filter_Icc_lt (x := x) (a := L)
 
 @[grind =]
 theorem tendstoStat_iff {X : Type*} [SeminormedAddCommGroup X] (x : ℕ → X) (L : X) :
     TendstoStat x L ↔ ∀ ε > 0, Tendsto (fun n : ℕ ↦
       (((Finset.Icc 1 n).filter (fun k ↦ ε < ‖x k - L‖)).card : ℝ) / (n : ℝ)) atTop (𝓝 0) :=
-  Iff.rfl
+  tendstoStat_def x L
 
 /-- The space $S(X)$ of statistically convergent sequences in a seminormed abelian group $X$. -/
 @[expose] def statSpace (X : Type*) [SeminormedAddCommGroup X] : Set (ℕ → X) :=
@@ -232,10 +196,11 @@ theorem TendstoStrongCesaro.of_tendsto {X : Type*} [SeminormedAddCommGroup X] {x
 
 /-- Every strong Cesàro limit is a statistical limit. -/
 theorem TendstoStrongCesaro.tendstoStat {X : Type*} [SeminormedAddCommGroup X] {x : ℕ → X} {L : X}
-    (hx : TendstoStrongCesaro x L) : TendstoStat x L := fun ε hε ↦
-  squeeze_zero (fun _ ↦ by positivity)
-    (fun n ↦ card_filter_norm_sub_div_le (Finset.Icc 1 n) x L hε (Nat.cast_nonneg n))
-    (by simpa only [mul_zero] using hx.const_mul ε⁻¹)
+    (hx : TendstoStrongCesaro x L) : TendstoStat x L :=
+  (tendstoStat_iff x L).mpr fun ε hε ↦
+    squeeze_zero (fun _ ↦ by positivity)
+      (fun n ↦ card_filter_norm_sub_div_le (Finset.Icc 1 n) x L hε (Nat.cast_nonneg n))
+      (by simpa only [mul_zero] using hx.const_mul ε⁻¹)
 
 /-- The strong Cesàro space $N(X)$ is contained in the statistical sequence space $S(X)$. -/
 theorem strongCesaroSpace_subset_statSpace {X : Type*} [SeminormedAddCommGroup X] :
@@ -250,12 +215,8 @@ variable {X : Type*} [NormedAddCommGroup X]
 
 /-- Statistical limits in a normed abelian group are unique. -/
 theorem TendstoStat.unique {x : ℕ → X} {L₁ L₂ : X}
-    (h₁ : TendstoStat x L₁) (h₂ : TendstoStat x L₂) : L₁ = L₂ := by
-  refine eq_of_tendsto_filter_card_div_zero (fun n ↦ Finset.Icc 1 n) x ?_ ?_ ?_
-  · filter_upwards [eventually_ge_atTop 1] with n hn
-    rw [Nat.card_Icc]; omega
-  · intro ε hε; simpa [Nat.card_Icc] using h₁ ε hε
-  · intro ε hε; simpa [Nat.card_Icc] using h₂ ε hε
+    (h₁ : TendstoStat x L₁) (h₂ : TendstoStat x L₂) : L₁ = L₂ :=
+  PaperLib.Filter.IsStatisticallyConvergentTo.unique h₁ h₂
 
 /-- Strong Cesàro limits in a normed abelian group are unique. -/
 theorem TendstoStrongCesaro.unique {x : ℕ → X} {L₁ L₂ : X}
@@ -637,11 +598,44 @@ variable {X : Type*} [NormedAddCommGroup X]
 theorem TendstoLacunaryStat.unique {θ : ℕ → ℕ} {x : ℕ → X} {L₁ L₂ : X}
     (hθ : IsLacunaryNatSeq θ)
     (h₁ : TendstoLacunaryStat θ x L₁) (h₂ : TendstoLacunaryStat θ x L₂) : L₁ = L₂ := by
-  refine eq_of_tendsto_filter_card_div_zero (lacunaryInterval θ) x ?_ ?_ ?_
-  · exact Eventually.of_forall fun r ↦ by
-      rw [hθ.card_lacunaryInterval r]; exact hθ.lacunaryStep_pos r
-  · intro ε hε; simpa only [hθ.card_lacunaryInterval] using h₁ ε hε
-  · intro ε hε; simpa only [hθ.card_lacunaryInterval] using h₂ ε hε
+  by_contra hne
+  let ε : ℝ := ‖L₁ - L₂‖ / 3
+  have hε : 0 < ε := div_pos (norm_pos_iff.mpr (sub_ne_zero.mpr hne)) (by norm_num)
+  have hsum : Tendsto (fun r : ℕ ↦
+      (((lacunaryInterval θ r).filter (fun k ↦ ε < ‖x k - L₁‖)).card : ℝ) /
+        (lacunaryStep θ r : ℝ) +
+      (((lacunaryInterval θ r).filter (fun k ↦ ε < ‖x k - L₂‖)).card : ℝ) /
+        (lacunaryStep θ r : ℝ)) atTop (𝓝 0) := by
+    simpa only [add_zero] using (h₁ ε hε).add (h₂ ε hε)
+  have hge : ∀ r : ℕ, (1 : ℝ) ≤
+      (((lacunaryInterval θ r).filter (fun k ↦ ε < ‖x k - L₁‖)).card : ℝ) /
+        (lacunaryStep θ r : ℝ) +
+      (((lacunaryInterval θ r).filter (fun k ↦ ε < ‖x k - L₂‖)).card : ℝ) /
+        (lacunaryStep θ r : ℝ) := fun r ↦ by
+    have hsub : lacunaryInterval θ r ⊆
+        (lacunaryInterval θ r).filter (fun k ↦ ε < ‖x k - L₁‖) ∪
+        (lacunaryInterval θ r).filter (fun k ↦ ε < ‖x k - L₂‖) := by
+      intro k hk
+      rw [Finset.mem_union, Finset.mem_filter, Finset.mem_filter]
+      by_contra hnot
+      push Not at hnot
+      have h1 : ‖x k - L₁‖ ≤ ‖L₁ - L₂‖ / 3 := hnot.1 hk
+      have h2 : ‖x k - L₂‖ ≤ ‖L₁ - L₂‖ / 3 := hnot.2 hk
+      have htri : ‖L₁ - L₂‖ ≤ ‖x k - L₁‖ + ‖x k - L₂‖ := by
+        calc
+          ‖L₁ - L₂‖ = ‖(L₁ - x k) + (x k - L₂)‖ := by abel_nf
+          _ ≤ ‖L₁ - x k‖ + ‖x k - L₂‖ := norm_add_le _ _
+          _ = ‖x k - L₁‖ + ‖x k - L₂‖ := by rw [norm_sub_rev]
+      have hpos : 0 < ‖L₁ - L₂‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hne)
+      linarith
+    have hcard_le : lacunaryStep θ r ≤
+        ((lacunaryInterval θ r).filter (fun k ↦ ε < ‖x k - L₁‖)).card +
+        ((lacunaryInterval θ r).filter (fun k ↦ ε < ‖x k - L₂‖)).card := by
+      rw [← hθ.card_lacunaryInterval r]
+      exact (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
+    rw [← add_div, one_le_div (hθ.lacunaryStep_cast_pos r)]
+    exact_mod_cast hcard_le
+  linarith [ge_of_tendsto hsum (Eventually.of_forall hge)]
 
 /-- Strong lacunary Cesàro limits in a normed abelian group are unique. -/
 theorem TendstoLacunaryCesaro.unique {θ : ℕ → ℕ} {x : ℕ → X} {L₁ L₂ : X}

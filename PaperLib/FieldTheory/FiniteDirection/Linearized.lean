@@ -312,7 +312,7 @@ private lemma redeiQuot_coeff_eq_zero_of_not_dvd {e : ℕ} {f : F → F} {R : (P
       have hev := congrArg (fun P : (Polynomial F)[X] ↦ (evalY d P).coeff i) hdecomp
       rw [hH_coeff, map_add, map_sub, map_mul, map_pow, evalY_X, evalY_C, Polynomial.coeff_add,
         Polynomial.coeff_sub, Polynomial.coeff_X_pow, Polynomial.coeff_X, Polynomial.coeff_C_mul,
-        coeff_evalY, ite_eq_right (Nat.ne_of_lt hiq), ite_eq_right (show (1 : ℕ) ≠ i by omega),
+        coeff_evalY, ite_eq_right (Nat.ne_of_lt hiq), ite_eq_right (show i ≠ 1 by omega),
         sub_self, zero_add] at hev
       exact (mul_eq_zero.mp hev.symm).resolve_left (eval_nonDirectionPoly_ne_zero hd)
     by_contra hne
@@ -490,12 +490,12 @@ theorem uniform_lineIntersectionCount_of_one_lt_pow {e : ℕ} {f : F → F}
       exact absurd (hasLineMultiplicityDvd_dvd_natCard he) hndvd
     · rw [hdecomp, Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_X_pow,
         Polynomial.coeff_X, Polynomial.coeff_C_mul, hRi, mul_zero, add_zero,
-        ite_eq_right hiq, ite_eq_right (show (1 : ℕ) ≠ i by omega), sub_self]
+        ite_eq_right hiq, ite_eq_right (show i ≠ 1 by omega), sub_self]
   have hshift_eq : ∀ b : F, ((redeiPoly (fun x ↦ f (x + b) - f b)).coeff 1) =
       (redeiPoly f).coeff 1 := by
     intro b
     rw [redeiPoly_shift]
-    have : CharP (Polynomial F) p := Polynomial.charP
+    have : CharP (Polynomial F) p := Polynomial.instCharP
     exact coeff_one_comp_X_add_C_eq hp he1 (redeiPoly f) hH_coeff _
   have hcount_shift : ∀ b : F,
       lineIntersectionCount (fun x ↦ f (x + b) - f b) d 0 =
@@ -790,7 +790,7 @@ theorem exists_linearized_image_poly {e : ℕ} {f : F → F}
         have hg_coeff := congrArg (fun P : Polynomial F ↦ P.coeff (s * k)) hg_eq
         rw [hus, Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_X_pow,
           Polynomial.coeff_X, Polynomial.coeff_C_mul, hr₀0, mul_zero, add_zero,
-          ite_eq_right (Nat.ne_of_lt hsk_lt_q), ite_eq_right (show (1 : ℕ) ≠ s * k by omega),
+          ite_eq_right (Nat.ne_of_lt hsk_lt_q), ite_eq_right (show s * k ≠ 1 by omega),
           sub_self] at hg_coeff
         have huk0 : u.coeff k = 0 := eq_zero_of_pow_eq_zero hg_coeff
         simp [huk0, hkq]
@@ -799,7 +799,7 @@ theorem exists_linearized_image_poly {e : ℕ} {f : F → F}
     exact Finset.prod_dvd_prod_of_subset S Finset.univ _ (Finset.subset_univ S)
   have hus_eq : u ^ s = Polynomial.X ^ q + w ^ s := by
     have : Fact p.Prime := ⟨hp⟩
-    have : CharP (Polynomial F) p := Polynomial.charP
+    have : CharP (Polynomial F) p := Polynomial.instCharP
     have hu_eq : u = Polynomial.X ^ (q / s) + w := by simp [w]
     rw [hu_eq, add_pow_char_pow (R := Polynomial F) _ _ p e, ← pow_mul, Nat.div_mul_cancel hsdvdq]
   have hu_dvd_X_add_ws : u ∣ (Polynomial.X + w ^ s : Polynomial F) := by
@@ -926,12 +926,11 @@ theorem exists_linearized_image_poly {e : ℕ} {f : F → F}
       have hne : (1 : ℕ) ≠ q / s := by omega
       simp only [↓reduceIte, hne, mul_zero, zero_add, sub_zero] at hc ⊢
       linear_combination -hc
-    · have hk1' : (1 : ℕ) ≠ k := Ne.symm hk1
-      by_cases hkq : k = q / s
+    · by_cases hkq : k = q / s
       · subst hkq
-        simp only [hk1, hk1', ↓reduceIte, mul_one, zero_add] at hc ⊢
+        simp only [hk1, ↓reduceIte, mul_one, zero_add] at hc ⊢
         linear_combination -hc
-      · simp only [hk1, hk1', hkq, ↓reduceIte, mul_zero, zero_add, sub_zero] at hc ⊢
+      · simp only [hk1, hkq, ↓reduceIte, mul_zero, zero_add, sub_zero] at hc ⊢
         linear_combination -hc
   have hw_supp : ∀ k : ℕ, k < q / s → w.coeff k ≠ 0 → ∃ a : ℕ, k = s ^ a := by
     intro k

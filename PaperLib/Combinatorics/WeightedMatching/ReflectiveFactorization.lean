@@ -33,6 +33,8 @@ matchings on planar graphs symmetric across a line containing `2 * w` vertices:
 
 * M. Ciucu, *Enumeration of perfect matchings in graphs with reflective symmetry*,
   J. Combin. Theory Ser. A 77 (1997), 67–97.
+* Aidan Dunkelberg, *One and Seven-Eighths Divisibility Problems of Propp*, arXiv:2609.38493
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -693,7 +695,7 @@ private lemma axisPartner_isNoncrossing [Finite V_pos] (hsymm : IsReflectiveSymm
 
 private lemma parity_ne_of_noncrossing_perfectMatching {n : ℕ}
     (σ : TauCeti.PerfectMatching (Fin n)) (hnc : σ.val.IsNoncrossingMatching) (m : Fin n) :
-    m.1 % 2 ≠ (σ.val m).1 % 2 := by
+    m.val % 2 ≠ (σ.val m).val % 2 := by
   wlog hlt : m < σ.val m generalizing m
   · have hlt' : σ.val m < σ.val (σ.val m) := by
       rw [σ.apply_apply]; exact (not_lt.mp hlt).lt_of_ne (σ.apply_ne m)
@@ -703,18 +705,18 @@ private lemma parity_ne_of_noncrossing_perfectMatching {n : ℕ}
     simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
     exact hnc.apply_mem_Ioo σ.prop.involutive hx.1 hx.2
   have heven : Even S.card := σ.prop.even_card_of_mapsTo hmaps
-  have himg : S.image Fin.val = Finset.Ioo m.1 (σ.val m).1 := by
+  have himg : S.image Fin.val = Finset.Ioo m.val (σ.val m).val := by
     ext k; simp only [S, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
       Finset.mem_Ioo, Fin.lt_def]
     exact ⟨fun ⟨x, ⟨h1, h2⟩, hx⟩ ↦ ⟨hx ▸ h1, hx ▸ h2⟩,
       fun ⟨h1, h2⟩ ↦ ⟨⟨k, h2.trans (σ.val m).isLt⟩, ⟨h1, h2⟩, rfl⟩⟩
-  have hcard : S.card = (σ.val m).1 - m.1 - 1 := by
+  have hcard : S.card = (σ.val m).val - m.val - 1 := by
     rw [← Finset.card_image_of_injective S Fin.val_injective, himg, Nat.card_Ioo]
-  obtain ⟨r, hr⟩ := heven; have hm_lt : m.1 < (σ.val m).1 := hlt; omega
+  obtain ⟨r, hr⟩ := heven; have hm_lt : m.val < (σ.val m).val := hlt; omega
 
 private lemma axisPartner_parity_ne [Finite V_pos] (hsymm : IsReflectiveSymmetric weight)
     (hEmb : HasUpperHalfPlaneEmbedding weight) {μ} (hμ : IsValidMatching weight μ)
-    (m : Fin (2 * w)) : m.1 % 2 ≠ ((axisPartner hsymm hμ).val m).1 % 2 :=
+    (m : Fin (2 * w)) : m.val % 2 ≠ ((axisPartner hsymm hμ).val m).val % 2 :=
   parity_ne_of_noncrossing_perfectMatching (axisPartner hsymm hμ)
     (axisPartner_isNoncrossing hsymm hEmb hμ) m
 
@@ -726,7 +728,7 @@ section ReducedSubgraphTheorems
 
 variable [CommRing R] {weight : EdgeWeight (V_pos ⊕ Fin (2 * w) ⊕ V_pos) R}
 
-@[reducible] private def axisEven {w : ℕ} (k : Fin w) : Fin (2 * w) := ⟨2 * k.1, by omega⟩
+@[reducible] private def axisEven {w : ℕ} (k : Fin w) : Fin (2 * w) := ⟨2 * k.val, by omega⟩
 
 private lemma axisEven_injective {w : ℕ} : Function.Injective (axisEven (w := w)) := by
   intro k₁ k₂ h; ext; have hv := congrArg Fin.val h; dsimp [axisEven] at hv; omega
@@ -944,7 +946,7 @@ private lemma keepReducedEdge_axis_of_sign
     {μ} (hμ : IsValidMatching weight μ) (hsign : signOfMatching μ = ε) (m : Fin (2 * w))
     (y : V_pos ⊕ Fin (2 * w) ⊕ V_pos) (hy : μ.val (.inr (.inl m)) = y) :
     keepReducedEdge ε (.inr (.inl m)) y = true := by
-  rcases Nat.even_or_odd m.1 with ⟨k, hk⟩ | ⟨k, hk⟩
+  rcases Nat.even_or_odd m.val with ⟨k, hk⟩ | ⟨k, hk⟩
   · have hkw : k < w := by omega
     rw [(Fin.ext (by dsimp [axisEven]; omega) : m = axisEven ⟨k, hkw⟩)] at hy ⊢
     have hk_sign : (μ.val (.inr (.inl (axisEven ⟨k, hkw⟩)))).isLeft = ε ⟨k, hkw⟩ :=

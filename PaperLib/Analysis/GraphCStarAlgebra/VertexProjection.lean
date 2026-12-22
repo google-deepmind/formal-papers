@@ -67,6 +67,11 @@ We establish:
   `DirectedGraph.isFullProjection_vertexProj_iff`,
   `DirectedGraph.twoVertexEdgelessGraph_vertexProj_witness`: ideal fullness criterion and
   disconnected two-vertex benchmark.
+
+## References
+
+* Kevin Aguyar Brix, Pete Gautam, *On strong shift equivalence for row-finite graphs and
+  C*-algebras*, arXiv:2212.05481 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,13 +192,14 @@ private lemma finsetIndicatorSum_mul_eq_of_leftSupport {E : DirectedGraph.{u}} (
 
 private noncomputable def coreLeftFun {E : DirectedGraph.{u}} (hE : E.IsRowFinite)
     (V : Set E.Vertex) (x : E.coreSpan) : E.CStarAlgebra :=
-  finsetIndicatorSum E V (exists_finset_leftSupport hE x.2).choose * x.1
+  finsetIndicatorSum E V (exists_finset_leftSupport hE x.property).choose * x.val
 
 private lemma coreLeftFun_eq_of_leftSupport {E : DirectedGraph.{u}} (hE : E.IsRowFinite)
     (V : Set E.Vertex) (x : E.coreSpan) {F : Finset E.Vertex}
-    (hF : ∀ v ∉ F, E.p v * x.1 = 0) :
-    coreLeftFun hE V x = finsetIndicatorSum E V F * x.1 :=
-  finsetIndicatorSum_mul_eq_of_leftSupport V (exists_finset_leftSupport hE x.2).choose_spec hF
+    (hF : ∀ v ∉ F, E.p v * x.val = 0) :
+    coreLeftFun hE V x = finsetIndicatorSum E V F * x.val :=
+  finsetIndicatorSum_mul_eq_of_leftSupport V
+      (exists_finset_leftSupport hE x.property).choose_spec hF
 
 private noncomputable def coreLeftCLM {E : DirectedGraph.{u}} (hE : E.IsRowFinite)
     (V : Set E.Vertex) : E.coreSpan →L[ℂ] E.CStarAlgebra :=
@@ -201,32 +207,32 @@ private noncomputable def coreLeftCLM {E : DirectedGraph.{u}} (hE : E.IsRowFinit
     { toFun := coreLeftFun hE V
       map_add' := fun x y ↦ by
         classical
-        obtain ⟨F₁, hF₁⟩ := exists_finset_leftSupport hE x.2
-        obtain ⟨F₂, hF₂⟩ := exists_finset_leftSupport hE y.2
-        have h₁ : ∀ v ∉ F₁ ∪ F₂, E.p v * x.1 = 0 :=
+        obtain ⟨F₁, hF₁⟩ := exists_finset_leftSupport hE x.property
+        obtain ⟨F₂, hF₂⟩ := exists_finset_leftSupport hE y.property
+        have h₁ : ∀ v ∉ F₁ ∪ F₂, E.p v * x.val = 0 :=
           fun v hv ↦ hF₁ v fun h ↦ hv (Finset.mem_union_left F₂ h)
-        have h₂ : ∀ v ∉ F₁ ∪ F₂, E.p v * y.1 = 0 :=
+        have h₂ : ∀ v ∉ F₁ ∪ F₂, E.p v * y.val = 0 :=
           fun v hv ↦ hF₂ v fun h ↦ hv (Finset.mem_union_right F₁ h)
-        have hxy : ∀ v ∉ F₁ ∪ F₂, E.p v * (x + y).1 = 0 := fun v hv ↦ by
-          change E.p v * (x.1 + y.1) = 0
+        have hxy : ∀ v ∉ F₁ ∪ F₂, E.p v * (x + y).val = 0 := fun v hv ↦ by
+          change E.p v * (x.val + y.val) = 0
           rw [mul_add, h₁ v hv, h₂ v hv, add_zero]
         rw [coreLeftFun_eq_of_leftSupport hE V (x + y) hxy,
           coreLeftFun_eq_of_leftSupport hE V x h₁,
           coreLeftFun_eq_of_leftSupport hE V y h₂]
-        exact mul_add _ x.1 y.1
+        exact mul_add _ x.val y.val
       map_smul' := fun c x ↦ by
-        obtain ⟨F, hF⟩ := exists_finset_leftSupport hE x.2
-        have hcx : ∀ v ∉ F, E.p v * (c • x).1 = 0 := fun v hv ↦ by
-          change E.p v * (c • x.1) = 0
+        obtain ⟨F, hF⟩ := exists_finset_leftSupport hE x.property
+        have hcx : ∀ v ∉ F, E.p v * (c • x).val = 0 := fun v hv ↦ by
+          change E.p v * (c • x.val) = 0
           rw [mul_smul_comm, hF v hv, smul_zero]
         rw [coreLeftFun_eq_of_leftSupport hE V (c • x) hcx,
           coreLeftFun_eq_of_leftSupport hE V x hF, RingHom.id_apply]
-        exact mul_smul_comm c _ x.1 }
+        exact mul_smul_comm c _ x.val }
     1 fun x ↦ by
-      let F := (exists_finset_leftSupport hE x.2).choose
+      let F := (exists_finset_leftSupport hE x.property).choose
       calc ‖coreLeftFun hE V x‖
-          = ‖finsetIndicatorSum E V F * x.1‖ := rfl
-        _ ≤ ‖finsetIndicatorSum E V F‖ * ‖x.1‖ := norm_mul_le _ _
+          = ‖finsetIndicatorSum E V F * x.val‖ := rfl
+        _ ≤ ‖finsetIndicatorSum E V F‖ * ‖x.val‖ := norm_mul_le _ _
         _ ≤ 1 * ‖x‖ := mul_le_mul_of_nonneg_right
             (isStarProjection_finsetIndicatorSum E V F).norm_le (norm_nonneg x)
 
@@ -242,9 +248,9 @@ private noncomputable def rowFiniteLeftCentralizer {E : DirectedGraph.{u}} (hE :
 
 private lemma rowFiniteLeftCentralizer_coe {E : DirectedGraph.{u}} (hE : E.IsRowFinite)
     (V : Set E.Vertex) (x : E.coreSpan) :
-    rowFiniteLeftCentralizer hE V x.1 = coreLeftFun hE V x :=
+    rowFiniteLeftCentralizer hE V x.val = coreLeftFun hE V x :=
   (coreLeftCLM hE V).extend_eq (denseRange_coreSpan_subtypeL hE)
-    isUniformEmbedding_subtype_val.isUniformInducing x
+    isUniformEmbedding_subtypeVal.isUniformInducing x
 
 private lemma star_rowFiniteLeftCentralizer_mul {E : DirectedGraph.{u}} (hE : E.IsRowFinite)
     (V : Set E.Vertex) (x y : E.CStarAlgebra) :
@@ -254,14 +260,14 @@ private lemma star_rowFiniteLeftCentralizer_mul {E : DirectedGraph.{u}} (hE : E.
   refine hd.induction_on x (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ ?_
   refine hd.induction_on y (isClosed_eq (by fun_prop) (by fun_prop)) fun w ↦ ?_
   classical
-  obtain ⟨F₁, hF₁⟩ := exists_finset_leftSupport hE u.2
-  obtain ⟨F₂, hF₂⟩ := exists_finset_leftSupport hE w.2
-  have hu : ∀ v ∉ F₁ ∪ F₂, E.p v * u.1 = 0 :=
+  obtain ⟨F₁, hF₁⟩ := exists_finset_leftSupport hE u.property
+  obtain ⟨F₂, hF₂⟩ := exists_finset_leftSupport hE w.property
+  have hu : ∀ v ∉ F₁ ∪ F₂, E.p v * u.val = 0 :=
     fun v hv ↦ hF₁ v fun h ↦ hv (Finset.mem_union_left F₂ h)
-  have hw : ∀ v ∉ F₁ ∪ F₂, E.p v * w.1 = 0 :=
+  have hw : ∀ v ∉ F₁ ∪ F₂, E.p v * w.val = 0 :=
     fun v hv ↦ hF₂ v fun h ↦ hv (Finset.mem_union_right F₁ h)
-  change star (rowFiniteLeftCentralizer hE V u.1) * w.1 =
-    star u.1 * rowFiniteLeftCentralizer hE V w.1
+  change star (rowFiniteLeftCentralizer hE V u.val) * w.val =
+    star u.val * rowFiniteLeftCentralizer hE V w.val
   rw [rowFiniteLeftCentralizer_coe hE V u, rowFiniteLeftCentralizer_coe hE V w,
     coreLeftFun_eq_of_leftSupport hE V u hu, coreLeftFun_eq_of_leftSupport hE V w hw,
     star_mul, (isStarProjection_finsetIndicatorSum E V (F₁ ∪ F₂)).isSelfAdjoint.star_eq,
@@ -300,13 +306,13 @@ private lemma vertexProj_fst_pathElem_mul_star_of_source_eq {E : DirectedGraph.{
     (E.vertexProj V).fst (E.pathElem μ * star (E.pathElem ν)) =
       if μ.range ∈ V then E.pathElem μ * star (E.pathElem ν) else 0 := by
   let z : E.coreSpan := ⟨E.pathElem μ * star (E.pathElem ν), E.pathElem_mul_star_mem_coreSpan h⟩
-  have hsupp : ∀ v ∉ ({μ.range} : Finset E.Vertex), E.p v * z.1 = 0 := by
+  have hsupp : ∀ v ∉ ({μ.range} : Finset E.Vertex), E.p v * z.val = 0 := by
     intro v hv
     rw [Finset.mem_singleton] at hv
     exact (mul_assoc _ _ _).symm.trans ((congrArg (· * _) (p_mul_pathElem_of_ne hE hv)).trans
       (zero_mul _))
   rw [vertexProj_eq_ofAdjoint hE V, DoubleCentralizer.ofAdjoint_fst]
-  change rowFiniteLeftCentralizer hE V z.1 = _
+  change rowFiniteLeftCentralizer hE V z.val = _
   rw [rowFiniteLeftCentralizer_coe hE V z, coreLeftFun_eq_of_leftSupport hE V z hsupp,
     finsetIndicatorSum, Finset.sum_singleton]
   change V.indicator E.p μ.range * (E.pathElem μ * star (E.pathElem ν)) = _

@@ -10,6 +10,7 @@ public import PaperLib.Analysis.Nevanlinna.Counting
 
 import Mathlib.Analysis.Complex.ValueDistribution.Cartan
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
+import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -69,6 +70,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   Mathematics **15**, De Gruyter, Berlin (1993), `doi:10.1515/9783110863147`.
 * Rolf Nevanlinna, *Zur Theorie der Meromorphen Funktionen*, Acta Math. (1925),
   `doi:10.1007/bf02543858`.
+* Rui-Chun Chen, Zhi-Tao Wen, *Difference "abc" theorem for entire functions and Difference
+  analogue of truncated version of Nevanlinna second main theorem*, arXiv:2405.06317 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

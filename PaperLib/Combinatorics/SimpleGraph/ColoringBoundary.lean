@@ -36,6 +36,12 @@ boundary intersection properties on connected graphs, and concrete witnesses on 
   adjacent-vertex distance bound and shortest-path boundary lemmas (alongside
   `SimpleGraph.Connected.dist_triangle` from `Mathlib.Combinatorics.SimpleGraph.Metric`).
 * Positive and negative witnesses on `pathGraph 3` and `pathGraph 4`.
+
+## References
+
+* Sahel Torkamani, Javad B. Ebrahimi, Parastoo Sadeghi, Rafael G. L. D'Oliveira, Muriel Médard,
+  *Optimal Binary Differential Privacy via Graphs*, arXiv:2310.20486 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

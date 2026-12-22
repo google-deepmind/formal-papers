@@ -3,9 +3,11 @@ module
 public import PaperLib.Dynamics.PlanarCenter.Basic
 
 import PaperLib.Dynamics.PlanarCenter.RotationalNormalForm
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.ODE.ExistUnique
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Analytic.Complexification.Neighborhood
 import TauCeti.Analysis.Analytic.Inverse
 import TauCeti.Analysis.Analytic.OfScalars
@@ -40,6 +42,11 @@ rotational normal form from a real-analytic invariant return-time function.
   `Dynamics.exists_rotationalNormalForm_of_analytic_returnTime`,
   `Dynamics.exists_analyticAt_sq_sum_one_add`,
   `Dynamics.not_rotation_invariant_fst_on_euclidean_disc`.
+
+## References
+
+* F. J. S. Nascimento, *Analytic conjugation between planar differential systems and potential
+  systems*, arXiv:2404.02036 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -143,25 +150,27 @@ private lemma picardFlowIter_props {Y_C : (Fin 2 → ℂ) → (Fin 2 → ℂ)} {
     have hnext_cont : ContinuousOn (picardFlowIter Y_C (n + 1)) D_C := by
       rw [continuousOn_iff_continuous_domRestrict]
       have hclamp : Continuous (fun q : ↥D_C × ℝ ↦
-          (((max 0 (min 1 q.2) : ℝ) : ℂ) * q.1.1.1, q.1.1.2)) :=
+          (((max 0 (min 1 q.2) : ℝ) : ℂ) * q.1.val.1, q.1.val.2)) :=
         ((Complex.continuous_ofReal.comp
           (continuous_const.max (continuous_const.min continuous_snd))).mul
-          (continuous_fst.comp (continuous_subtype_val.comp continuous_fst))).prodMk
-          (continuous_snd.comp (continuous_subtype_val.comp continuous_fst))
-      have hcmem : ∀ q : ↥D_C × ℝ, (((max 0 (min 1 q.2) : ℝ) : ℂ) * q.1.1.1, q.1.1.2) ∈ D_C :=
-        fun q ↦ hscale_D q.1.1 q.1.2 _ ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩
+          (continuous_fst.comp (continuous_subtypeVal.comp continuous_fst))).prodMk
+          (continuous_snd.comp (continuous_subtypeVal.comp continuous_fst))
+      have hcmem : ∀ q : ↥D_C × ℝ,
+          (((max 0 (min 1 q.2) : ℝ) : ℂ) * q.1.val.1, q.1.val.2) ∈ D_C :=
+        fun q ↦ hscale_D q.1.val q.1.property _
+          ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩
       have hint_cont : Continuous (fun q : ↥D_C ↦ ∫ s in (0 : ℝ)..1,
-          Y_C (picardFlowIter Y_C n (((max 0 (min 1 s) : ℝ) : ℂ) * q.1.1, q.1.2))) :=
+          Y_C (picardFlowIter Y_C n (((max 0 (min 1 s) : ℝ) : ℂ) * q.val.1, q.val.2))) :=
         intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
           (μ := volume) (f := fun (q : ↥D_C) (s : ℝ) ↦
-            Y_C (picardFlowIter Y_C n (((max 0 (min 1 s) : ℝ) : ℂ) * q.1.1, q.1.2)))
+            Y_C (picardFlowIter Y_C n (((max 0 (min 1 s) : ℝ) : ℂ) * q.val.1, q.val.2)))
           ((hYC_an.continuousOn.mono (closedBall_subset_ball hR₀_lt)).comp_continuous
             (hcont.comp_continuous hclamp hcmem)
             fun q ↦ mem_closedBall_zero_iff.mpr (hval_R₀ _ (hcmem q))) 0 1
-      have hsum_cont : Continuous (fun q : ↥D_C ↦ q.1.2 + q.1.1 • ∫ s in (0 : ℝ)..1,
-          Y_C (picardFlowIter Y_C n (((max 0 (min 1 s) : ℝ) : ℂ) * q.1.1, q.1.2))) :=
-        (continuous_snd.comp continuous_subtype_val).add
-          ((continuous_fst.comp continuous_subtype_val).smul hint_cont)
+      have hsum_cont : Continuous (fun q : ↥D_C ↦ q.val.2 + q.val.1 • ∫ s in (0 : ℝ)..1,
+          Y_C (picardFlowIter Y_C n (((max 0 (min 1 s) : ℝ) : ℂ) * q.val.1, q.val.2))) :=
+        (continuous_snd.comp continuous_subtypeVal).add
+          ((continuous_fst.comp continuous_subtypeVal).smul hint_cont)
       refine hsum_cont.congr fun q ↦ ?_
       dsimp only [Set.domRestrict, picardFlowIter]; congr 2
       refine intervalIntegral.integral_congr fun s hs ↦ ?_
@@ -386,17 +395,17 @@ private lemma exists_holomorphic_picard_flow {Y_C : (Fin 2 → ℂ) → (Fin 2 �
   have hprops := fun n ↦
     picardFlowIter_props hR₀_lt hL_nn hδ hδ_exp hYC_an hYC0 hYC_star hYC_norm n
   let U_seq : ℕ → C(↥D_C, Fin 2 → ℂ) := fun n ↦
-    ⟨fun q ↦ picardFlowIter Y_C n q.1, continuousOn_iff_continuous_domRestrict.mp (hprops n).1⟩
+    ⟨fun q ↦ picardFlowIter Y_C n q.val, continuousOn_iff_continuous_domRestrict.mp (hprops n).1⟩
   have hU_cauchy : CauchySeq U_seq := by
     set C_B : ℝ := 4 * R₀ * Real.exp ((2 * L + 1) * T_max)
     refine cauchySeq_of_le_geometric_two (C := C_B) fun n ↦ ?_
     rw [ContinuousMap.dist_le (by positivity)]; intro q; rw [dist_comm, dist_eq_norm]
     have hb := picardFlowIter_bielecki_diff hR₀_pos hR₀_lt hL_nn hδ hδ_exp
-      hYC_an hYC0 hYC_star hYC_norm hYC_lip n q.1 q.2
-    calc ‖picardFlowIter Y_C (n + 1) q.1 - picardFlowIter Y_C n q.1‖
+      hYC_an hYC0 hYC_star hYC_norm hYC_lip n q.val q.property
+    calc ‖picardFlowIter Y_C (n + 1) q.val - picardFlowIter Y_C n q.val‖
         ≤ (2 * R₀) * (1 / 2 : ℝ) ^ n * Real.exp ((2 * L + 1) * T_max) :=
           hb.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr
-            (mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.mp q.2.1) (by positivity)))
+            (mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.mp q.property.1) (by positivity)))
             (by positivity))
       _ = C_B / 2 / 2 ^ n := by dsimp [C_B]; rw [one_div, inv_pow]; ring
   obtain ⟨U_lim, hU_tendsto⟩ := cauchySeq_tendsto_of_complete hU_cauchy
@@ -444,7 +453,7 @@ private lemma exists_holomorphic_picard_flow {Y_C : (Fin 2 → ℂ) → (Fin 2 �
      hp.2⟩
   have hu_cont_D : ContinuousOn u_lim D_C :=
     continuousOn_iff_continuous_domRestrict.mpr
-      (U_lim.continuous.congr fun q ↦ by simp [Set.domRestrict, u_lim, q.2])
+      (U_lim.continuous.congr fun q ↦ by simp [Set.domRestrict, u_lim, q.property])
   have hint_lim : IntervalIntegrable (fun s : ℝ ↦ Y_C (u_lim ((s : ℂ) * p.1, p.2))) volume 0 1 :=
     ((hYC_an.continuousOn.mono (closedBall_subset_ball hR₀_lt)).comp
       (hu_cont_D.comp ((Complex.continuous_ofReal.mul continuous_const).prodMk
@@ -720,20 +729,20 @@ private lemma localFlow_eq_integralCurve_on_Ioo {Y : ℝ × ℝ → ℝ × ℝ} 
     ∀ t ∈ Ioo (-a) a, Ψ (t, q) = γ t := by
   rw [isPlanarIntegralCurveIn_iff] at hγ
   let I : Set ℝ := Ioo (-a) a
-  have hΨ_c : Continuous fun t : ↥I ↦ Ψ (t.1, q) :=
+  have hΨ_c : Continuous fun t : ↥I ↦ Ψ (t.val, q) :=
     continuous_iff_continuousAt.mpr fun t ↦
-      (hΨ_ode t.1 t.2).continuousAt.comp continuous_subtype_val.continuousAt
-  have hγ_c : Continuous fun t : ↥I ↦ γ t.1 :=
-    (continuous_iff_continuousAt.mpr fun t ↦ (hγ.2.2 t).continuousAt).comp continuous_subtype_val
-  let S : Set ↥I := {t : ↥I | Ψ (t.1, q) = γ t.1}
-  have hS_open : IsOpen S := isOpen_iff_eventually.mpr fun t₀ (ht₀ : Ψ (t₀.1, q) = γ t₀.1) ↦ by
+      (hΨ_ode t.val t.property).continuousAt.comp continuous_subtypeVal.continuousAt
+  have hγ_c : Continuous fun t : ↥I ↦ γ t.val :=
+    (continuous_iff_continuousAt.mpr fun t ↦ (hγ.2.2 t).continuousAt).comp continuous_subtypeVal
+  let S : Set ↥I := {t : ↥I | Ψ (t.val, q) = γ t.val}
+  have hS_open : IsOpen S := isOpen_iff_eventually.mpr fun t₀ (ht₀ : Ψ (t₀.val, q) = γ t₀.val) ↦ by
     obtain ⟨K, V, hV_nhds, hLip⟩ :=
-      ((hY (γ t₀.1) (hγ.2.1 t₀.1)).contDiffAt (n := (1 : ℕ))).exists_lipschitzOnWith
-    have hΨV := (eventually_of_mem (isOpen_Ioo.mem_nhds t₀.2) hΨ_ode).and
-      ((hΨ_ode t₀.1 t₀.2).continuousAt.preimage_mem_nhds (ht₀ ▸ hV_nhds))
+      ((hY (γ t₀.val) (hγ.2.1 t₀.val)).contDiffAt (n := (1 : ℕ))).exists_lipschitzOnWith
+    have hΨV := (eventually_of_mem (isOpen_Ioo.mem_nhds t₀.property) hΨ_ode).and
+      ((hΨ_ode t₀.val t₀.property).continuousAt.preimage_mem_nhds (ht₀ ▸ hV_nhds))
     have hγV := (Eventually.of_forall hγ.2.2).and
-      ((hγ.2.2 t₀.1).continuousAt.preimage_mem_nhds hV_nhds)
-    exact continuous_subtype_val.continuousAt.eventually <|
+      ((hγ.2.2 t₀.val).continuousAt.preimage_mem_nhds hV_nhds)
+    exact continuous_subtypeVal.continuousAt.eventually <|
       ODE_solution_unique_of_eventually (v := fun _ ↦ Y) (s := fun _ ↦ V)
         (Eventually.of_forall fun _ ↦ hLip) hΨV hγV ht₀
   have : PreconnectedSpace ↥I := Subtype.preconnectedSpace isPreconnected_Ioo
@@ -1114,7 +1123,7 @@ theorem exists_analyticDiffeomorph_bochner_linearization
       have hstep2 : (∫ s in (0 : ℝ)..(2 * Real.pi), φ (s + θ)) =
           ∫ s in (0 : ℝ)..(2 * Real.pi), planarRotCLM (-s) (Ψ (s, q)) := by
         rw [intervalIntegral.integral_comp_add_right φ θ, zero_add, add_comm (2 * Real.pi) θ,
-          hφ_per.intervalIntegral_add_eq θ 0, zero_add]
+          Function.Periodic.intervalIntegral_add_eq hφ_per θ 0, zero_add]
         refine intervalIntegral.integral_congr fun s hs ↦ ?_
         rw [uIcc_of_le Real.two_pi_pos.le] at hs; dsimp only [φ]
         rw [hΨ_eq_γ s ⟨by linarith [hs.1, Real.two_pi_pos], by linarith [hs.2, Real.two_pi_pos]⟩]
@@ -1225,7 +1234,8 @@ theorem exists_analyticAt_sq_sum_of_rotation_invariant {Ω_ang : ℝ × ℝ → 
       simpa [g] using hΩ_rot (ξ, 0) hsq Real.pi
     have hser_eq := (FormalMultilinearSeries.ofScalars_series_eq_iff ℝ
       (fun n ↦ (-1) ^ n * c n) c).mp
-      (hneg_ser.eq_formalMultilinearSeries_of_eventually hp.hasFPowerSeriesAt hev)
+      (HasFPowerSeriesAt.eq_formalMultilinearSeries_of_eventually
+        hneg_ser hp.hasFPowerSeriesAt hev)
     intro k; have hk := congrFun hser_eq (2 * k + 1)
     simp only [pow_add, pow_mul, neg_one_sq, one_pow, pow_one, one_mul, neg_mul] at hk; linarith
   let q_ser : FormalMultilinearSeries ℝ ℝ ℝ :=

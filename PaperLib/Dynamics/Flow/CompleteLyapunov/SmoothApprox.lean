@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
+import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
@@ -22,17 +23,14 @@ approximation results on arbitrary open subsets $U \subseteq E$ of finite-dimens
 spaces under standard Lean axioms:
 
 1. **Exact derivative sign of `Real.smoothTransition`**:
-   explicit quotient derivative formula `ODE.smoothTransition_hasDerivAt`, nonnegativity
-   `ODE.smoothTransition_deriv_nonneg`, and strict-positivity / vanishing equivalences
-   `ODE.smoothTransition_deriv_pos_iff` and `ODE.smoothTransition_deriv_eq_zero_iff` on $(0, 1)$.
-2. **Global smoothness from compactly supported smooth products**:
-   `ODE.contDiff_of_tsupport_subset` and `ODE.contDiff_smul_of_tsupport_subset` promoting local
-   regularity on an open set $U$ to global regularity on $E$ when the support closure lies in $U$.
-3. **Smooth zero-one separation of disjoint relatively closed sets**:
+   explicit quotient derivative formula `ODE.smoothTransition_hasDerivAt` and strict-positivity /
+   vanishing equivalences `ODE.smoothTransition_deriv_pos_iff` and
+   `ODE.smoothTransition_deriv_eq_zero_iff` on $(0, 1)$.
+2. **Smooth zero-one separation of disjoint relatively closed sets**:
    `ODE.exists_contDiffOn_nonneg_zero_iff_mem` and `ODE.exists_contDiffOn_zero_one_separated`
    producing $C^\infty$ functions on $U$ with values in $[0, 1]$ realizing any prescribed pair of
    disjoint relatively closed sets $F_0, F_1 \subseteq U$ as exact $0$- and $1$-level sets.
-4. **Whitney $C^1$ smooth approximation on open domains**:
+3. **Whitney $C^1$ smooth approximation on open domains**:
    `ODE.exists_contDiffOn_c1_approx` approximating any $C^1$ map $f : E \to F$ on an open set
    $U \subseteq E$ within an arbitrary continuous positive tolerance $\eta : U \to (0, \infty)$ in
    both $C^0$ norm and Fréchet derivative norm simultaneously via a locally finite smooth partition
@@ -40,11 +38,15 @@ spaces under standard Lean axioms:
 
 ## Main declarations
 
-* `ODE.smoothTransition_hasDerivAt`, `ODE.smoothTransition_deriv_nonneg`,
-  `ODE.smoothTransition_deriv_pos_iff`, `ODE.smoothTransition_deriv_eq_zero_iff`
-* `ODE.contDiff_of_tsupport_subset`, `ODE.contDiff_smul_of_tsupport_subset`
+* `ODE.smoothTransition_hasDerivAt`, `ODE.smoothTransition_deriv_pos_iff`,
+  `ODE.smoothTransition_deriv_eq_zero_iff`
 * `ODE.exists_contDiffOn_nonneg_zero_iff_mem`, `ODE.exists_contDiffOn_zero_one_separated`
 * `ODE.exists_contDiffOn_c1_approx`
+
+## References
+
+* Peter Giesl, Sigurdur Hafstein, Stefan Suhr, *Existence of complete Lyapunov functions with
+  prescribed orbital derivative*, arXiv:2107.00634 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,13 +88,6 @@ theorem smoothTransition_hasDerivAt (x : ℝ) :
   convert hdiv using 1
   ring
 
-/-- Nonnegativity of `deriv Real.smoothTransition x` everywhere on $\mathbb{R}$. -/
-theorem smoothTransition_deriv_nonneg (x : ℝ) : 0 ≤ deriv Real.smoothTransition x := by
-  rw [(smoothTransition_hasDerivAt x).deriv]
-  have hg := expNegInvGlue.nonneg x
-  have hh := expNegInvGlue.nonneg (1 - x)
-  positivity
-
 /-- `deriv Real.smoothTransition x` is strictly positive if and only if $x \in (0, 1)$. -/
 theorem smoothTransition_deriv_pos_iff {x : ℝ} :
     0 < deriv Real.smoothTransition x ↔ x ∈ Ioo 0 1 := by
@@ -119,51 +114,11 @@ theorem smoothTransition_deriv_eq_zero_iff {x : ℝ} :
     deriv Real.smoothTransition x = 0 ↔ x ∉ Ioo 0 1 := by
   rw [← smoothTransition_deriv_pos_iff]
   exact ⟨fun h hlt ↦ hlt.ne' h,
-    fun hnot ↦ le_antisymm (not_lt.mp hnot) (smoothTransition_deriv_nonneg x)⟩
+    fun hnot ↦ le_antisymm (not_lt.mp hnot) (Real.smoothTransition.deriv_nonneg x)⟩
 
 end SmoothTransitionDeriv
 
-/-! ### Part 2: Global regularity from compactly supported smooth products -/
-
-section GlobalCutoffReg
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- A function that is $C^n$ on an open set $U \subseteq E$ and whose support closure is
-contained in $U$ is globally $C^n$ on $E$. -/
-theorem contDiff_of_tsupport_subset {n : WithTop ℕ∞} {U : Set E} (hU : IsOpen U) {f : E → F}
-    (hf : ContDiffOn ℝ n f U) (hf_supp : tsupport f ⊆ U) :
-    ContDiff ℝ n f := by
-  rw [contDiff_iff_contDiffAt]
-  intro x
-  by_cases hxU : x ∈ U
-  · exact hf.contDiffAt (hU.mem_nhds hxU)
-  · have hx_not : x ∉ tsupport f := fun hx_ts ↦ hxU (hf_supp hx_ts)
-    have hev : f =ᶠ[𝓝 x] 0 :=
-      eventually_of_mem ((isClosed_tsupport f).isOpen_compl.mem_nhds hx_not) fun y hy ↦
-        image_eq_zero_of_notMem_tsupport hy
-    exact contDiffAt_const.congr_of_eventuallyEq hev
-
-/-- If $\theta : E \to \mathbb{R}$ is globally $C^n$ with `tsupport θ ⊆ U` and $f : E \to F$ is
-$C^n$ on the open set $U$, then `fun x ↦ θ x • f x` is globally $C^n$ on $E$. -/
-theorem contDiff_smul_of_tsupport_subset {n : WithTop ℕ∞} {U : Set E} (hU : IsOpen U)
-    {θ : E → ℝ} (hθ : ContDiff ℝ n θ) (hθ_supp : tsupport θ ⊆ U)
-    {f : E → F} (hf : ContDiffOn ℝ n f U) :
-    ContDiff ℝ n (fun x ↦ θ x • f x) := by
-  rw [contDiff_iff_contDiffAt]
-  intro x
-  by_cases hxU : x ∈ U
-  · exact (hθ.contDiffOn.smul hf).contDiffAt (hU.mem_nhds hxU)
-  · have hx_not : x ∉ tsupport θ := fun hx_ts ↦ hxU (hθ_supp hx_ts)
-    have hev : (fun y ↦ θ y • f y) =ᶠ[𝓝 x] 0 :=
-      eventually_of_mem ((isClosed_tsupport θ).isOpen_compl.mem_nhds hx_not) fun y hy ↦ by
-        simp [image_eq_zero_of_notMem_tsupport hy]
-    exact contDiffAt_const.congr_of_eventuallyEq hev
-
-end GlobalCutoffReg
-
-/-! ### Part 3: Smooth zero-one separation of disjoint relatively closed sets -/
+/-! ### Part 2: Smooth zero-one separation of disjoint relatively closed sets -/
 
 section SmoothSeparation
 
@@ -299,7 +254,7 @@ theorem exists_contDiffOn_c1_approx {U : Set E} (hU : IsOpen U) {f : E → F}
   obtain ⟨_, χ, _, _, _, hχ_props, hχ_lf, hχ_sum, _, _, _⟩ :=
     exists_contDiffOn_proper_exhaustion hU
   have hχ_global : ∀ j, ContDiff ℝ (⊤ : ℕ∞) (χ j) := fun j ↦
-    contDiff_of_tsupport_subset hU (hχ_props j).1 (hχ_props j).2.2.2
+    (hχ_props j).1.contDiff_of_tsupport_subset hU (hχ_props j).2.2.2
   have hex_approx : ∀ j : ℕ, ∃ g_j : E → F, ContDiff ℝ (⊤ : ℕ∞) g_j ∧
       (∀ x ∈ tsupport (χ j),
         ‖g_j x - f x‖ < η x / (2 ^ (j + 2) * (1 + ‖fderiv ℝ (χ j) x‖)) ∧

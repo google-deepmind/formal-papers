@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Combinatorics.SymmetricFunction.SkewSchur
 public import PaperLib.RepresentationTheory.Symmetric.OuterInduction
+public import Mathlib.LinearAlgebra.DirectSum.Finite
 public import TauCeti.Combinatorics.Young.StandardTableau.Skew
 
 import TauCeti.RepresentationTheory.Rep.DirectSum.Character
@@ -53,6 +54,8 @@ $\mu/\mu$, $\mathrm{outer}/\bot$, and $(2, 1)/(1)$.
   Section 7.18.
 - I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Oxford University Press,
   1995, Chapter I, Section 7.
+* Yuval Roichman, *A note on polynomials for character degrees*, arXiv:2509.13190 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -280,7 +283,7 @@ into `R`. -/
 @[simp, grind =]
 theorem skewSpechtClassFunction_apply (R : Type*) [CommRing R] (inner outer : YoungDiagram)
     (σ : Equiv.Perm (Fin (outer.card - inner.card))) :
-    (skewSpechtClassFunction R inner outer).1 σ = (skewSpechtChar inner outer σ : R) := by
+    (skewSpechtClassFunction R inner outer).val σ = (skewSpechtChar inner outer σ : R) := by
   rw [skewSpechtClassFunction_def, TauCeti.ClassFunction.map_apply, FDRep.intClassFunction_apply,
     eq_intCast, ← skewSpechtChar_def]
 
@@ -407,7 +410,7 @@ private noncomputable def skewStandardOfBoundedStdWeight {inner outer : YoungDia
     (hw : S.weight = stdWeight (outer.card - inner.card)) :
     TauCeti.SkewStandardYoungTableau inner outer := by
   let f : ↥(outer.cells \ inner.cells) → Fin (outer.card - inner.card) :=
-    fun c ↦ ⟨S.1 c.1.1 c.1.2, S.entry_lt c.2⟩
+    fun c ↦ ⟨S.val c.val.1 c.val.2, S.entry_lt c.property⟩
   have hcard : Fintype.card ↥(outer.cells \ inner.cells) =
       Fintype.card (Fin (outer.card - inner.card)) := by
     rw [Fintype.card_coe, Fintype.card_fin,
@@ -424,18 +427,18 @@ private noncomputable def skewStandardOfBoundedStdWeight {inner outer : YoungDia
       row_strict' := fun a b hi hj ↦ ?_
       col_strict' := fun a b hj hi ↦ ?_ }
   · have hle : f a ≤ f b := by
-      change S.1 a.1.1 a.1.2 ≤ S.1 b.1.1 b.1.2
+      change S.val a.val.1 a.val.2 ≤ S.val b.val.1 b.val.2
       rw [hi]
-      exact S.1.row_weak hj (Finset.mem_sdiff.mp b.2).1
+      exact S.val.row_weak hj (Finset.mem_sdiff.mp b.property).1
     have hne : f a ≠ f b := fun heq ↦ hj.ne (congrArg (fun c : ↥(outer.cells \ inner.cells) ↦
-      c.1.2) (hbij.injective heq))
+      c.val.2) (hbij.injective heq))
     exact lt_of_le_of_ne hle hne
-  · change S.1 a.1.1 a.1.2 < S.1 b.1.1 b.1.2
+  · change S.val a.val.1 a.val.2 < S.val b.val.1 b.val.2
     rw [hj]
-    have ha : (a.1.1, b.1.2) ∉ inner := by
+    have ha : (a.val.1, b.val.2) ∉ inner := by
       rw [← hj]
-      exact (Finset.mem_sdiff.mp a.2).2
-    exact S.1.col_strict hi ha (Finset.mem_sdiff.mp b.2).1
+      exact (Finset.mem_sdiff.mp a.property).2
+    exact S.val.col_strict hi ha (Finset.mem_sdiff.mp b.property).1
 
 private noncomputable def boundedStdWeightOfSkewStandard {inner outer : YoungDiagram}
     (T : TauCeti.SkewStandardYoungTableau inner outer) :
@@ -454,14 +457,14 @@ private noncomputable def boundedSkewSSYTStdWeightEquiv {inner outer : YoungDiag
     {S : TauCeti.BoundedSkewSSYT (outer.card - inner.card) inner outer //
       S.weight = stdWeight (outer.card - inner.card)} ≃
       TauCeti.SkewStandardYoungTableau inner outer where
-  toFun S := skewStandardOfBoundedStdWeight h S.1 S.2
+  toFun S := skewStandardOfBoundedStdWeight h S.val S.property
   invFun := boundedStdWeightOfSkewStandard
   left_inv S := Subtype.ext <| TauCeti.BoundedSkewSSYT.ext fun i j hc ↦ by
-    change (skewStandardOfBoundedStdWeight h S.1 S.2).toSemistandard i j = S.1.1 i j
+    change (skewStandardOfBoundedStdWeight h S.val S.property).toSemistandard i j = S.val.val i j
     rw [TauCeti.SkewStandardYoungTableau.toSemistandard_apply _ ⟨(i, j), hc⟩]
     rfl
   right_inv T := TauCeti.SkewStandardYoungTableau.ext fun c ↦ Fin.ext <| by
-    change T.toSemistandard c.1.1 c.1.2 = (T c).val
+    change T.toSemistandard c.val.1 c.val.2 = (T c).val
     exact TauCeti.SkewStandardYoungTableau.toSemistandard_apply T c
 
 private lemma coeff_stdWeight_skewSchurPoly {inner outer : YoungDiagram} (h : inner ≤ outer) :
@@ -603,7 +606,7 @@ private lemma skewSpechtChar_eq_add_of_stableSkewSchur {inner outer : YoungDiagr
         TauCeti.schurPoly (Fin d) ℂ (_root_.Nat.Partition.indiscrete 2) +
           TauCeti.schurPoly (Fin d) ℂ (TauCeti.Nat.Partition.ones 2))
       (τ : Equiv.Perm (Fin m)),
-      f.1 τ =
+      f.val τ =
         (TauCeti.spechtChar (_root_.Nat.Partition.indiscrete 2) ((finCongr hm).permCongr τ) : ℂ) +
           (TauCeti.spechtChar (TauCeti.Nat.Partition.ones 2)
             ((finCongr hm).permCongr τ) : ℂ) := by
@@ -619,7 +622,7 @@ private lemma skewSpechtChar_eq_add_of_stableSkewSchur {inner outer : YoungDiagr
     rw [LinearEquiv.symm_apply_apply, map_add,
       TauCeti.stableFrobeniusCharacteristicHomogeneous_symm_stableSchur,
       TauCeti.stableFrobeniusCharacteristicHomogeneous_symm_stableSchur] at hcf
-    have hev := congrArg (fun g : TauCeti.ClassFunction ℂ (Equiv.Perm (Fin 2)) ↦ g.1 τ) hcf
+    have hev := congrArg (fun g : TauCeti.ClassFunction ℂ (Equiv.Perm (Fin 2)) ↦ g.val τ) hcf
     simpa [TauCeti.ClassFunction.ofCharacter_apply, FDRep.character_ρ,
       TauCeti.character_spechtModuleℂ_intCast] using hev
   refine Int.cast_injective (α := ℂ) ?_

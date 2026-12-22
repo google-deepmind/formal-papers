@@ -979,15 +979,15 @@ private lemma multilinearKakeya_cluster (n : ℕ) {ν ε : ℝ} (hν : 0 < ν) (
   have hunit : IsUnit M.det := isUnit_iff_ne_zero.mpr fun h0 ↦ by
     rw [h0, abs_zero] at hdet; linarith
   let eM : (Fin d → ℝ) ≃ₗ[ℝ] (Fin d → ℝ) :=
-    LinearEquiv.ofLinearMap (Matrix.toLin' M) (Matrix.toLin' M⁻¹)
+    LinearEquiv.ofLinearMap M.mulVecLin M⁻¹.mulVecLin
       (LinearMap.ext fun x ↦ by
-        simp [Matrix.toLin'_apply, Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv M hunit])
+        simp [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv M hunit])
       (LinearMap.ext fun x ↦ by
-        simp [Matrix.toLin'_apply, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul M hunit])
+        simp [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul M hunit])
   have hdet_eM :
       |LinearMap.det (eM : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ))| ≤ (d.factorial : ℝ) := by
     have hdeq : LinearMap.det (eM : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ)) = M.det :=
-      LinearMap.det_toLin' M
+      Matrix.det_mulVecLin M
     rw [hdeq]
     exact abs_det_le_factorial M fun r col ↦ by
       have hle : |v₀ col r| ≤ ‖v₀ col‖ := by

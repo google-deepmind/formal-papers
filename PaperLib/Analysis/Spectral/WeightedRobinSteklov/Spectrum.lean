@@ -5,10 +5,11 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Analysis.Spectral.CompactCoercive
 public import PaperLib.Analysis.Spectral.WeightedRobinSteklov.Basic
+public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 
 /-!
 # Weighted Robin–Steklov Discrete Spectrum, Parity Eigenfunctions, and Variational Duality
@@ -298,8 +299,8 @@ theorem exists_hilbertBasis_nat_weightedRobin
     fun u v ↦ (bilinAddSmul_apply _ _ M u v).trans <| (congrArg₂ (fun x y ↦ x + M * y)
       (weightedRobinFormL_symm hΩ w hw α u v) (weightedMassFormL_symm Ω hb w hw u v)).trans
       (bilinAddSmul_apply _ _ M v u).symm
-  obtain ⟨basis, mu, u, _, hmu_mono, hmu_tend, hJu, hBeq, -⟩ :=
-    hBM.exists_hilbertBasis_nat_forall_apply_eq_smul_inner
+  obtain ⟨basis, mu, u, hmu_mono, hmu_tend, _, hJu, hBeq, -, -⟩ :=
+    hBM.exists_hilbertBasis_nat_monotone
       (isCompactOperator_weightedValueL hΩ w hw) (denseRange_weightedValueL Ω hb w hw) hsymm
       (not_finiteDimensional_weightedL2 Ω hb w hw (dim_pos_of_isBoundedLipschitzDomain hΩ) hne)
   refine ⟨basis, fun k ↦ mu k - M, u,
@@ -1008,7 +1009,7 @@ theorem exists_eq_smul_constOneW1p_of_gradient_eq_zero
   obtain ⟨c, hc⟩ := W1p.exists_value_ae_eq_const_of_gradient_eq_zero hconn hu
   have hval : W1p.value u =ᵐ[volume.restrict (Ω : Set _)] fun _ ↦ c := hc
   have hu_eq : u = c • constOneW1p Ω hb := by
-    refine W1p.ext_value (Lp.ext ?_); rw [← W1p.valueL_apply (c • _), map_smul, W1p.valueL_apply]
+    refine W1p.ext_value (Lp.ext ?_); rw [map_smul]
     filter_upwards [hval, Lp.coeFn_smul c (W1p.value (constOneW1p Ω hb)),
       value_constOneW1p_ae Ω hb] with x h1 h2 h3
     rw [h1, h2, Pi.smul_apply, h3, smul_eq_mul, mul_one]
@@ -1110,7 +1111,7 @@ theorem exists_steklov_admissible (hne : (Ω : Set (EuclideanSpace ℝ (Fin m)))
   refine ⟨u, fun htr0 ↦ ?_, horth⟩
   have hsm_val : W1p.value (α₀ • c₁) =ᵐ[volume.restrict (Ω : Set _)]
       fun x ↦ α₀ • W1p.value c₁ x := by
-    rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply]; exact Lp.coeFn_smul α₀ (W1p.value c₁)
+    rw [map_smul]; exact Lp.coeFn_smul α₀ (W1p.value c₁)
   have hval_u : W1p.value u =ᵐ[volume.restrict (Ω : Set _)] fun x ↦ ℓ x - α₀ := by
     dsimp only [u]
     filter_upwards [W1p.value_sub_ae u_lin (α₀ • c₁), hval_lin, hsm_val,

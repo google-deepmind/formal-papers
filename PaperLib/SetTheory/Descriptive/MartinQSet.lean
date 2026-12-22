@@ -52,6 +52,8 @@ Q-set.
   North-Holland, Amsterdam, 1984, pp. 201–233, doi:10.1016/b978-0-444-86580-9.50008-2.
 - K. Kunen, *Set Theory: An Introduction to Independence Proofs*, Studies in Logic and the
   Foundations of Mathematics **102**, North-Holland, Amsterdam, 1980, ISBN 0-444-85401-0.
+* Marek Balcerzak, Ľubica Holá, Olena Karlova, Piotr Szuca, *Borel 1 type mappings and the
+  respective equi-families*, arXiv:2512.15912 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -161,7 +163,7 @@ theorem exists_uncountable_qSet_real_of_martinsAxiom_aleph_one
     exact Cardinal.aleph_one_le_continuum
   obtain ⟨B₀, _, hB₀card⟩ := Cardinal.le_mk_iff_exists_subset.mp haleph1_le
   let A₀ : Set (Set ℕ) := (Subtype.val : 𝒜 → Set ℕ) '' B₀
-  have hA₀_sub : A₀ ⊆ 𝒜 := by rintro _ ⟨a, _, rfl⟩; exact a.2
+  have hA₀_sub : A₀ ⊆ 𝒜 := by rintro _ ⟨a, _, rfl⟩; exact a.property
   have hA₀_ad : Forcing.IsAlmostDisjointFamily A₀ :=
     ⟨fun a ha ↦ hAD.1 a (hA₀_sub ha), hAD.2.mono hA₀_sub⟩
   have hA₀_card : Cardinal.mk A₀ = Cardinal.aleph 1 := by
@@ -176,7 +178,7 @@ theorem exists_uncountable_qSet_real_of_martinsAxiom_aleph_one
     simp only [ind, decide_eq_decide] at hn
     exact hn
   let e : cantorSet ≃ₜ (ℕ → Bool) := cantorSetHomeomorphNatToBool
-  let φ : Set ℕ → ℝ := fun a ↦ (e.symm (ind a)).1
+  let φ : Set ℕ → ℝ := fun a ↦ (e.symm (ind a)).val
   have hφ_inj : Function.Injective φ :=
     Subtype.val_injective.comp (e.symm.injective.comp hind_inj)
   let X : Set ℝ := φ '' A₀
@@ -187,37 +189,37 @@ theorem exists_uncountable_qSet_real_of_martinsAxiom_aleph_one
     exact not_le_of_gt Cardinal.aleph0_lt_aleph_one hle
   have hX_cantor : X ⊆ cantorSet := by
     rintro _ ⟨a, _, rfl⟩
-    exact (e.symm (ind a)).2
+    exact (e.symm (ind a)).property
   -- Step 3: For any `Y : Set X`, code `Y` by `S : Set ℕ` via Martin's Axiom.
   refine ⟨X, hX_unc, fun Y ↦ ?_⟩
-  let Y_A : Set A₀ := {a : A₀ | ⟨φ a.1, mem_image_of_mem φ a.2⟩ ∈ Y}
+  let Y_A : Set A₀ := {a : A₀ | ⟨φ a.val, mem_image_of_mem φ a.property⟩ ∈ Y}
   obtain ⟨S, hS_code⟩ := Forcing.exists_almostDisjoint_coding_of_martinsAxiom hma1 hA₀_ad
     (by simp [hA₀_card]) Y_A
   let codeOf (x : X) : A₀ :=
-    ⟨(mem_image _ _ _).mp x.2 |>.choose, (mem_image _ _ _).mp x.2 |>.choose_spec.1⟩
-  have hcodeOf_eq (x : X) : φ (codeOf x).1 = x.1 :=
-    ((mem_image _ _ _).mp x.2).choose_spec.2
-  have hx_mem_Y_iff (x : X) : x ∈ Y ↔ (S ∩ (codeOf x).1).Finite := by
+    ⟨(mem_image _ _ _).mp x.property |>.choose, (mem_image _ _ _).mp x.property |>.choose_spec.1⟩
+  have hcodeOf_eq (x : X) : φ (codeOf x).val = x.val :=
+    ((mem_image _ _ _).mp x.property).choose_spec.2
+  have hx_mem_Y_iff (x : X) : x ∈ Y ↔ (S ∩ (codeOf x).val).Finite := by
     rw [hS_code (codeOf x)]
     simp only [Y_A, Set.mem_ofPred_eq]
-    have hsub_eq : (⟨φ (codeOf x).1, mem_image_of_mem φ (codeOf x).2⟩ : X) = x :=
+    have hsub_eq : (⟨φ (codeOf x).val, mem_image_of_mem φ (codeOf x).property⟩ : X) = x :=
       Subtype.ext (hcodeOf_eq x)
     rw [hsub_eq]
   -- Step 4: Express `Yᶜ` as a countable intersection of open sets in `X`, hence `Y` is `F_σ`.
   let bitMap (m : ℕ) : X → Bool :=
-    fun x ↦ (e ⟨x.1, hX_cantor x.2⟩) m
+    fun x ↦ (e ⟨x.val, hX_cantor x.property⟩) m
   have hbitMap_cont (m : ℕ) : Continuous (bitMap m) := by
-    have h1 : Continuous (fun x : X ↦ (⟨x.1, hX_cantor x.2⟩ : cantorSet)) :=
-      continuous_subtype_val.subtype_mk _
+    have h1 : Continuous (fun x : X ↦ (⟨x.val, hX_cantor x.property⟩ : cantorSet)) :=
+      continuous_subtypeVal.subtype_mk _
     exact (continuous_apply m).comp (e.continuous.comp h1)
-  have hbit_iff (m : ℕ) (x : X) : bitMap m x = true ↔ m ∈ (codeOf x).1 := by
-    have hx_eq : (⟨x.1, hX_cantor x.2⟩ : cantorSet) = e.symm (ind (codeOf x).1) :=
+  have hbit_iff (m : ℕ) (x : X) : bitMap m x = true ↔ m ∈ (codeOf x).val := by
+    have hx_eq : (⟨x.val, hX_cantor x.property⟩ : cantorSet) = e.symm (ind (codeOf x).val) :=
       Subtype.ext (hcodeOf_eq x).symm
     simp only [bitMap, hx_eq, e.apply_symm_apply, ind, decide_eq_true_eq]
   let clopenBit (m : ℕ) : Set X := bitMap m ⁻¹' {true}
   have hclopenBit_open (m : ℕ) : IsOpen (clopenBit m) :=
     (isOpen_discrete _).preimage (hbitMap_cont m)
-  have hYc_eq : Yᶜ = ⋂ N : ℕ, ⋃ m : {m : ℕ // N ≤ m ∧ m ∈ S}, clopenBit m.1 := by
+  have hYc_eq : Yᶜ = ⋂ N : ℕ, ⋃ m : {m : ℕ // N ≤ m ∧ m ∈ S}, clopenBit m.val := by
     ext x
     simp only [mem_compl_iff, hx_mem_Y_iff, mem_iInter, mem_iUnion, clopenBit, mem_preimage,
       mem_singleton_iff, hbit_iff, Subtype.exists]
@@ -231,8 +233,8 @@ theorem exists_uncountable_qSet_real_of_martinsAxiom_aleph_one
       obtain ⟨m, ⟨hmn, hmS⟩, hma⟩ := hall (N + 1)
       exact ⟨m, ⟨hmS, hma⟩, Nat.lt_of_succ_le hmn⟩
   have hGδ : IsGδ Yᶜ :=
-    isGδ_iff_eq_iInter_nat.mpr ⟨fun N ↦ ⋃ m : {m : ℕ // N ≤ m ∧ m ∈ S}, clopenBit m.1,
-      fun N ↦ isOpen_iUnion fun m ↦ hclopenBit_open m.1, hYc_eq⟩
+    isGδ_iff_eq_iInter_nat.mpr ⟨fun N ↦ ⋃ m : {m : ℕ // N ≤ m ∧ m ∈ S}, clopenBit m.val,
+      fun N ↦ isOpen_iUnion fun m ↦ hclopenBit_open m.val, hYc_eq⟩
   simpa only [compl_compl] using isBoldfaceSigma0_compl_iff.mpr
     (isBoldfacePi0_two_iff_isGδ.mpr hGδ)
 
@@ -274,7 +276,7 @@ theorem not_isQSet_cantorSet : ¬ IsQSet cantorSet := by
       simp only [E, Set.mem_ofPred_eq, mem_iUnion]
     rw [heq]
     refine Set.countable_iUnion fun N ↦ ?_
-    let proj : {s : ℕ → Bool | ∀ n ≥ N, s n = false} → (Fin N → Bool) := fun s i ↦ s.1 i.1
+    let proj : {s : ℕ → Bool | ∀ n ≥ N, s n = false} → (Fin N → Bool) := fun s i ↦ s.val i.val
     have hinj : Function.Injective proj := by
       rintro ⟨s₁, hs₁⟩ ⟨s₂, hs₂⟩ h
       ext n

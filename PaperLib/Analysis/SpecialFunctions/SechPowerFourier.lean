@@ -62,6 +62,11 @@ $\mathbb{R}$ under standard Lean axioms:
 * `Real.integral_sq_mul_inv_cosh`, `Real.integral_sq_mul_inv_cosh_sq`,
   `Real.integral_pow_four_mul_inv_cosh_sq`.
 * `Real.integral_Ioi_cos_div_cosh_pi_half`, `Real.integral_Ioi_mul_cos_div_sinh_pi_half`.
+
+## References
+
+* S. Navarro-Obregón, L. M. Nieto, J. M. Queiruga, *Inclusion of radiation in the CCM approach
+  of the $ϕ^4$ model*, arXiv:2305.00497 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,7 +98,7 @@ private lemma inv_cosh_pow_le_two_pow_mul_exp (n : ℕ) (x : ℝ) :
         pow_le_pow_left₀ (inv_nonneg.mpr (Real.cosh_pos x).le)
           (inv_cosh_le_two_mul_exp_neg_abs x) n
     _ = (2 : ℝ) ^ n * Real.exp (-((n : ℝ) * |x|)) := by
-        rw [mul_pow, ← Real.exp_nat_mul]; ring_nf
+        rw [mul_pow, ← exp_natCast_mul]; ring_nf
 
 private lemma abs_tanh_le_one (x : ℝ) : |Real.tanh x| ≤ 1 := by
   rw [Real.tanh_eq_sinh_div_cosh, abs_div, abs_of_pos (Real.cosh_pos x),

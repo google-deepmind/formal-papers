@@ -35,6 +35,11 @@ Catalan product formula for geodesic monotone walks, and derives small-$x$ ratio
 - `Nat.Partition.one_le_monotoneWalkGenusSeries`, `Nat.Partition.monotoneWalkSeries_ne_zero`,
   `Nat.Partition.tendsto_monotoneWalkSeries_div_eq_zero`,
   `Nat.Partition.tendsto_monotoneWalkSeries_div_eq_div`.
+
+## References
+
+* Maciej Dołęga, Jonathan Novak, *Procesi's Conjecture on the Formanek-Weingarten Function is
+  False*, arXiv:2203.08714 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -649,7 +654,7 @@ private lemma apply_eq_of_stanleyBianeLabel_lt {d : ℕ} {g : Equiv.Perm (Fin d)
     (h : stanleyBianeLabel g < x.val) : g x = x := by
   by_contra hne
   have : x.val ≤ stanleyBianeLabel g := by
-    rw [stanleyBianeLabel_def]; exact Finset.le_sup (f := Fin.val) (Equiv.Perm.mem_support.mpr hne)
+    rw [stanleyBianeLabel_def]; exact Finset.le_sup (f := Fin.val) (mem_supportFinset_iff.mpr hne)
   omega
 
 private lemma prod_apply_eq_of_forall_stanleyBianeLabel_lt {d : ℕ} {x : Fin d} :
@@ -680,17 +685,19 @@ theorem monotoneWalkCount_finRotate_succ_rec {n : ℕ} (hn : 1 ≤ n) :
       let L := monotoneCayleyWalkEquivSwapSteps k 1 (σ' m) w
       let u : Fin (k + 2) := ⟨m.val, by omega⟩
       have hul : u < last := Fin.lt_def.mpr m.isLt
-      ⟨L.1 ++ [Equiv.swap u last], by simp [L.2.1], isMonotoneSwapSteps_concat.mpr
-        ⟨L.2.2.1, Equiv.Perm.swap_isSwap_iff.mpr hul.ne, fun g hg ↦ by
+      ⟨L.val ++ [Equiv.swap u last], by simp [L.property.1], isMonotoneSwapSteps_concat.mpr
+        ⟨L.property.2.1, Equiv.Perm.swap_isSwap_iff.mpr hul.ne, fun g hg ↦ by
           rw [stanleyBianeLabel_swap_of_lt hul]
-          have := stanleyBianeLabel_lt_of_isSwap ((isMonotoneSwapSteps_iff.mp L.2.2.1).1 g hg)
+          have := stanleyBianeLabel_lt_of_isSwap
+              ((isMonotoneSwapSteps_iff.mp L.property.2.1).1 g hg)
           dsimp [last]; omega⟩,
-        by rw [List.prod_append, List.prod_singleton, show L.1.prod = σ' m by simpa using L.2.2.2]
+        by rw [List.prod_append, List.prod_singleton, show L.val.prod =
+            σ' m by simpa using L.property.2.2]
            dsimp [σ', u]; rw [mul_assoc, Equiv.swap_mul_self, mul_one]⟩
   have hbij : Function.Bijective stepBij := ⟨fun ⟨m₁, w₁⟩ ⟨m₂, w₂⟩ h ↦ by
     have hL := List.append_inj (Subtype.mk.inj h)
-      ((monotoneCayleyWalkEquivSwapSteps k 1 _ w₁).2.1.trans
-        (monotoneCayleyWalkEquivSwapSteps k 1 _ w₂).2.1.symm)
+      ((monotoneCayleyWalkEquivSwapSteps k 1 _ w₁).property.1.trans
+        (monotoneCayleyWalkEquivSwapSteps k 1 _ w₂).property.1.symm)
     have hsw : Equiv.swap (⟨m₁.val, by omega⟩ : Fin (k + 2)) last =
         Equiv.swap ⟨m₂.val, by omega⟩ last := List.singleton_injective hL.2
     have hm : m₁ = m₂ := Fin.ext <| by
@@ -726,7 +733,7 @@ theorem monotoneWalkCount_finRotate_succ_rec {n : ℕ} (hn : 1 ≤ n) :
       let w := (monotoneCayleyWalkEquivSwapSteps k 1 (σ' m)).symm
         ⟨L, by simp [L, hlen_f], hmono, by rw [one_mul, hprod, hτ_eq]⟩
       refine ⟨⟨m, w⟩, Subtype.ext ?_⟩
-      have hwL : (monotoneCayleyWalkEquivSwapSteps k 1 (σ' m) w).1 = L :=
+      have hwL : (monotoneCayleyWalkEquivSwapSteps k 1 (σ' m) w).val = L :=
         congrArg Subtype.val ((monotoneCayleyWalkEquivSwapSteps k 1 (σ' m)).apply_symm_apply _)
       dsimp [stepBij]; rw [hwL, ← hτ_eq, hconcat]⟩
   rw [monotoneWalkCount_one_eq_natCard_swapSteps, ← Nat.card_congr (Equiv.ofBijective stepBij hbij),

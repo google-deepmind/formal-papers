@@ -82,6 +82,8 @@ This module develops under standard Lean axioms Grossman--Katz non-Newtonian rea
   calculus*, J. Inequal. Appl. (2012), Art. ID 228, `doi:10.1186/1029-242x-2012-228`.
 * C. Duyar and M. Erdoğan, *On non-Newtonian real number series*, IOSR Journal of Mathematics
   **12** (2016), no. 6, 34–48.
+* Nilay Değirmen, *Non-Newtonian Approach to C-Algebras*, arXiv:2107.07010 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

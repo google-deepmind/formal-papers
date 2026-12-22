@@ -47,6 +47,8 @@ loci, and the exact order of quasi-normality for bounded-degree complex polynomi
 * P. Montel, *Leçons sur les familles normales de fonctions analytiques et leurs applications*,
   Gauthier-Villars, Paris, 1927.
 * J. L. Schiff, *Normal Families*, Universitext, Springer, New York, 1993.
+* Shahar Nevo, Xuecheng Pang, *A Non explicit counterexample to a problem of quasi-normality*,
+  arXiv:1111.0841 (2011) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -596,10 +598,10 @@ private lemma glue_subseq_on_open_union_locallyFinite {f : ℕ → ℂ → OnePo
       · obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hV z hzV
         exact ⟨r / 2, half_pos hr, Or.inr ((closedBall_subset_ball (half_lt_self hr)).trans hball)⟩
     choose r hr hcb using hcov
-    obtain ⟨F, hF⟩ := hK.elim_finite_subcover (fun z : K ↦ ball z.1 (r z.1 z.2))
+    obtain ⟨F, hF⟩ := hK.elim_finite_subcover (fun z : K ↦ ball z.val (r z.val z.property))
       (fun _ ↦ isOpen_ball) fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, mem_ball_self (hr z hz)⟩
-    have hfin_piece : ∀ x : K, (E ∩ closedBall x.1 (r x.1 x.2)).Finite := fun x ↦ by
-      rcases hcb x.1 x.2 with hBU | hBV
+    have hfin_piece : ∀ x : K, (E ∩ closedBall x.val (r x.val x.property)).Finite := fun x ↦ by
+      rcases hcb x.val x.property with hBU | hBV
       · exact (hE₁_loc _ hBU (isCompact_closedBall _ _)).subset fun z hz ↦
           ⟨hEU ⟨hz.1, hBU hz.2⟩, hz.2⟩
       · exact (hE₂_loc _ hBV (isCompact_closedBall _ _)).subset fun z hz ↦

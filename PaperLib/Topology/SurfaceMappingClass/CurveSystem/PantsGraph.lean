@@ -40,7 +40,7 @@ simultaneously pairwise disjoint representatives. -/
 def IsDisjointCurveSystem (P : Finset (EssentialCurveClass X)) : Prop :=
   ∃ rep : P → Set X,
     (∀ α : P, ∃ hC : IsEssentialSimpleClosedCurve (rep α),
-      EssentialCurveClass.mk (rep α) hC = α.1) ∧
+      EssentialCurveClass.mk (rep α) hC = α.val) ∧
     Pairwise (fun α β : P ↦ Disjoint (rep α) (rep β))
 
 /-- Characterization of `IsDisjointCurveSystem`. -/
@@ -48,28 +48,29 @@ def IsDisjointCurveSystem (P : Finset (EssentialCurveClass X)) : Prop :=
     IsDisjointCurveSystem P ↔
       ∃ rep : P → Set X,
         (∀ α : P, ∃ hC : IsEssentialSimpleClosedCurve (rep α),
-          EssentialCurveClass.mk (rep α) hC = α.1) ∧
+          EssentialCurveClass.mk (rep α) hC = α.val) ∧
         Pairwise (fun α β : P ↦ Disjoint (rep α) (rep β)) := Iff.rfl
 
 /-- The empty curve system is disjoint. -/
 theorem isDisjointCurveSystem_empty :
     IsDisjointCurveSystem (∅ : Finset (EssentialCurveClass X)) :=
-  ⟨fun α ↦ (Finset.notMem_empty α.1 α.2).elim,
-    fun α ↦ (Finset.notMem_empty α.1 α.2).elim, fun α ↦ (Finset.notMem_empty α.1 α.2).elim⟩
+  ⟨fun α ↦ (Finset.notMem_empty α.val α.property).elim,
+    fun α ↦ (Finset.notMem_empty α.val α.property).elim, fun α ↦
+        (Finset.notMem_empty α.val α.property).elim⟩
 
 /-- Every singleton curve system is disjoint. -/
 theorem isDisjointCurveSystem_singleton (α : EssentialCurveClass X) :
     IsDisjointCurveSystem ({α} : Finset (EssentialCurveClass X)) := by
   obtain ⟨C, hC, rfl⟩ := EssentialCurveClass.mk_surjective α
-  exact ⟨fun _ ↦ C, fun p ↦ ⟨hC, (Finset.mem_singleton.mp p.2).symm⟩, fun p q hpq ↦
+  exact ⟨fun _ ↦ C, fun p ↦ ⟨hC, (Finset.mem_singleton.mp p.property).symm⟩, fun p q hpq ↦
     (hpq (Subtype.ext
-      ((Finset.mem_singleton.mp p.2).trans (Finset.mem_singleton.mp q.2).symm))).elim⟩
+      ((Finset.mem_singleton.mp p.property).trans (Finset.mem_singleton.mp q.property).symm))).elim⟩
 
 /-- Downward closure of disjoint curve systems under subset inclusion. -/
 theorem IsDisjointCurveSystem.subset {P Q : Finset (EssentialCurveClass X)}
     (hQ : IsDisjointCurveSystem Q) (hPQ : P ⊆ Q) : IsDisjointCurveSystem P := by
   obtain ⟨rep, hrep, hdisj⟩ := hQ
-  exact ⟨fun α ↦ rep ⟨α.1, hPQ α.2⟩, fun α ↦ hrep ⟨α.1, hPQ α.2⟩,
+  exact ⟨fun α ↦ rep ⟨α.val, hPQ α.property⟩, fun α ↦ hrep ⟨α.val, hPQ α.property⟩,
     fun _ _ hne ↦ hdisj (fun h ↦ hne (Subtype.ext (congrArg (Subtype.val : Q → _) h)))⟩
 
 /-- Distinct curves in a disjoint curve system have geometric intersection number `0`. -/
@@ -87,14 +88,14 @@ theorem IsDisjointCurveSystem.map_congr (e : X ≃ₜ Y) {P : Finset (EssentialC
     IsDisjointCurveSystem (P.map (EssentialCurveClass.congr e).toEmbedding) := by
   obtain ⟨rep, hrep, hdisj⟩ := hP
   have hpre (β : P.map (EssentialCurveClass.congr e).toEmbedding) :
-      (EssentialCurveClass.congr e).symm β.1 ∈ P := by
-    obtain ⟨α, hα, hαβ⟩ := Finset.mem_map.mp β.2
+      (EssentialCurveClass.congr e).symm β.val ∈ P := by
+    obtain ⟨α, hα, hαβ⟩ := Finset.mem_map.mp β.property
     rw [Equiv.coe_toEmbedding] at hαβ; rwa [← hαβ, Equiv.symm_apply_apply]
-  refine ⟨fun β ↦ e '' rep ⟨(EssentialCurveClass.congr e).symm β.1, hpre β⟩, fun β ↦ ?_,
+  refine ⟨fun β ↦ e '' rep ⟨(EssentialCurveClass.congr e).symm β.val, hpre β⟩, fun β ↦ ?_,
     fun _ _ hne ↦ Set.disjoint_image_of_injective e.injective (hdisj fun h ↦ hne <|
       Subtype.ext ((EssentialCurveClass.congr e).symm.injective
         (congrArg (Subtype.val : P → _) h)))⟩
-  obtain ⟨hC, hm⟩ := hrep ⟨(EssentialCurveClass.congr e).symm β.1, hpre β⟩
+  obtain ⟨hC, hm⟩ := hrep ⟨(EssentialCurveClass.congr e).symm β.val, hpre β⟩
   exact ⟨hC.image e, (EssentialCurveClass.congr_mk e _ hC).symm.trans
     (by rw [hm, Equiv.apply_symm_apply])⟩
 
@@ -176,11 +177,11 @@ variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalS
 /-- Homeomorphism transport equivalence `PantsDecomposition X ≃ PantsDecomposition Y`. -/
 noncomputable def congr (e : X ≃ₜ Y) : PantsDecomposition X ≃ PantsDecomposition Y where
   toFun P :=
-    ⟨P.1.map (EssentialCurveClass.congr e).toEmbedding,
-      (isPantsDecomposition_map_congr_iff e).mpr P.2⟩
+    ⟨P.val.map (EssentialCurveClass.congr e).toEmbedding,
+      (isPantsDecomposition_map_congr_iff e).mpr P.property⟩
   invFun Q :=
-    ⟨Q.1.map (EssentialCurveClass.congr e.symm).toEmbedding,
-      (isPantsDecomposition_map_congr_iff e.symm).mpr Q.2⟩
+    ⟨Q.val.map (EssentialCurveClass.congr e.symm).toEmbedding,
+      (isPantsDecomposition_map_congr_iff e.symm).mpr Q.property⟩
   left_inv P := Subtype.ext <| by
     ext α; simp only [Finset.mem_map, Equiv.coe_toEmbedding, ← EssentialCurveClass.congr_symm]
     refine ⟨fun ⟨_, ⟨α', hα', rfl⟩, h⟩ ↦ ?_,
@@ -194,11 +195,11 @@ noncomputable def congr (e : X ≃ₜ Y) : PantsDecomposition X ≃ PantsDecompo
 
 /-- Underlying finset of `PantsDecomposition.congr e P`. -/
 @[simp, grind =] theorem coe_congr (e : X ≃ₜ Y) (P : PantsDecomposition X) :
-    (congr e P).1 = P.1.map (EssentialCurveClass.congr e).toEmbedding := rfl
+    (congr e P).val = P.val.map (EssentialCurveClass.congr e).toEmbedding := rfl
 
 /-- Underlying finset of `(PantsDecomposition.congr e).symm Q`. -/
 @[simp, grind =] theorem coe_congr_symm (e : X ≃ₜ Y) (Q : PantsDecomposition Y) :
-    ((congr e).symm Q).1 = Q.1.map (EssentialCurveClass.congr e.symm).toEmbedding := rfl
+    ((congr e).symm Q).val = Q.val.map (EssentialCurveClass.congr e.symm).toEmbedding := rfl
 
 /-- Transport on `PantsDecomposition` preserves composition of homeomorphisms. -/
 @[simp] theorem congr_trans (e₁ : X ≃ₜ Y) (e₂ : Y ≃ₜ Z) :
@@ -221,16 +222,18 @@ end Congr
 noncomputable instance instMulActionMappingClassGroup (X : Type*) [TopologicalSpace X] :
     MulAction (Homeomorph.MappingClassGroup X) (PantsDecomposition X) where
   smul g P :=
-    ⟨P.1.map (MulAction.toPerm g).toEmbedding, (isPantsDecomposition_map_smul_iff g).mpr P.2⟩
+    ⟨P.val.map (MulAction.toPerm g).toEmbedding,
+        (isPantsDecomposition_map_smul_iff g).mpr P.property⟩
   one_smul P := Subtype.ext <| by
-    ext α; change α ∈ P.1.map (MulAction.toPerm (1 : Homeomorph.MappingClassGroup X)).toEmbedding ↔
-      α ∈ P.1
+    ext α; change α ∈ P.val.map (MulAction.toPerm
+        (1 : Homeomorph.MappingClassGroup X)).toEmbedding ↔
+      α ∈ P.val
     simp only [Finset.mem_map, Equiv.coe_toEmbedding, MulAction.toPerm_apply, one_smul,
       exists_eq_right]
   mul_smul g₁ g₂ P := Subtype.ext <| by
     ext α
-    change α ∈ P.1.map (MulAction.toPerm (g₁ * g₂)).toEmbedding ↔
-      α ∈ (P.1.map (MulAction.toPerm g₂).toEmbedding).map (MulAction.toPerm g₁).toEmbedding
+    change α ∈ P.val.map (MulAction.toPerm (g₁ * g₂)).toEmbedding ↔
+      α ∈ (P.val.map (MulAction.toPerm g₂).toEmbedding).map (MulAction.toPerm g₁).toEmbedding
     simp only [Finset.mem_map, Equiv.coe_toEmbedding, MulAction.toPerm_apply]
     exact ⟨fun ⟨β, hβ, h⟩ ↦ ⟨g₂ • β, ⟨β, hβ, rfl⟩, by rw [← mul_smul, h]⟩,
       fun ⟨_, ⟨β, hβ, rfl⟩, h⟩ ↦ ⟨β, hβ, by rw [mul_smul, h]⟩⟩
@@ -238,7 +241,7 @@ noncomputable instance instMulActionMappingClassGroup (X : Type*) [TopologicalSp
 /-- Underlying finset of `g • P` for a pants decomposition `P`. -/
 @[simp, grind =] theorem coe_smul {X : Type*} [TopologicalSpace X]
     (g : Homeomorph.MappingClassGroup X) (P : PantsDecomposition X) :
-    (g • P).1 = P.1.map (MulAction.toPerm g).toEmbedding := rfl
+    (g • P).val = P.val.map (MulAction.toPerm g).toEmbedding := rfl
 
 /-- Action of a mapping class `[f]` on `PantsDecomposition X` coincides with `congr f`. -/
 theorem smul_eq_congr {X : Type*} [TopologicalSpace X] (f : X ≃ₜ X)
@@ -258,20 +261,20 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 curves unchanged. -/
 def IsPantsSMove (P Q : PantsDecomposition X) : Prop :=
   let _ := Classical.decEq (EssentialCurveClass X)
-  ∃ α ∈ P.1, ∃ β ∈ Q.1, α ≠ β ∧ P.1.erase α = Q.1.erase β ∧ geomIntersectionNum α β = 1
+  ∃ α ∈ P.val, ∃ β ∈ Q.val, α ≠ β ∧ P.val.erase α = Q.val.erase β ∧ geomIntersectionNum α β = 1
 
 /-- Definitional unfolding of `IsPantsSMove`. -/
 theorem isPantsSMove_def (P Q : PantsDecomposition X) :
     IsPantsSMove P Q =
       (let _ := Classical.decEq (EssentialCurveClass X)
-        ∃ α ∈ P.1, ∃ β ∈ Q.1, α ≠ β ∧ P.1.erase α = Q.1.erase β ∧
+        ∃ α ∈ P.val, ∃ β ∈ Q.val, α ≠ β ∧ P.val.erase α = Q.val.erase β ∧
           geomIntersectionNum α β = 1) := rfl
 
 /-- Unpacked characterization of `IsPantsSMove`. -/
 theorem isPantsSMove_iff {P Q : PantsDecomposition X} :
     IsPantsSMove P Q ↔
-      ∃ α ∈ P.1, ∃ β ∈ Q.1, α ≠ β ∧
-        (∀ γ, (γ ∈ P.1 ∧ γ ≠ α) ↔ (γ ∈ Q.1 ∧ γ ≠ β)) ∧ geomIntersectionNum α β = 1 := by
+      ∃ α ∈ P.val, ∃ β ∈ Q.val, α ≠ β ∧
+        (∀ γ, (γ ∈ P.val ∧ γ ≠ α) ↔ (γ ∈ Q.val ∧ γ ≠ β)) ∧ geomIntersectionNum α β = 1 := by
   let _ := Classical.decEq (EssentialCurveClass X)
   refine ⟨fun ⟨α, hα, β, hβ, hne, her, hi⟩ ↦ ⟨α, hα, β, hβ, hne, fun γ ↦ by
       simpa [Finset.mem_erase, and_comm] using Finset.ext_iff.mp her γ, hi⟩,
@@ -287,7 +290,7 @@ theorem IsPantsSMove.symm {P Q : PantsDecomposition X} (h : IsPantsSMove P Q) :
 /-- Two pants decompositions connected by an $S$-move are distinct. -/
 theorem IsPantsSMove.ne {P Q : PantsDecomposition X} (h : IsPantsSMove P Q) : P ≠ Q := by
   rintro rfl; rw [isPantsSMove_iff] at h; obtain ⟨α, hα, β, hβ, hne, _, hi⟩ := h
-  rw [P.2.1.geomIntersectionNum_eq_zero hα hβ hne] at hi; exact zero_ne_one hi
+  rw [P.property.1.geomIntersectionNum_eq_zero hα hβ hne] at hi; exact zero_ne_one hi
 
 /-- Homeomorphism transport of `IsPantsSMove`. -/
 theorem IsPantsSMove.congr (e : X ≃ₜ Y) {P Q : PantsDecomposition X} (h : IsPantsSMove P Q) :
@@ -322,17 +325,18 @@ curves unchanged, such that neither `α` nor `β` admits a dual curve `δ` of in
 disjoint from the remaining curves. -/
 def IsPantsAMove (P Q : PantsDecomposition X) : Prop :=
   let _ := Classical.decEq (EssentialCurveClass X)
-  ∃ α ∈ P.1, ∃ β ∈ Q.1, α ≠ β ∧ P.1.erase α = Q.1.erase β ∧ geomIntersectionNum α β = 2 ∧
-    (∀ δ, IsDisjointCurveSystem (insert δ (P.1.erase α)) → geomIntersectionNum α δ ≠ 1) ∧
-    (∀ δ, IsDisjointCurveSystem (insert δ (Q.1.erase β)) → geomIntersectionNum β δ ≠ 1)
+  ∃ α ∈ P.val, ∃ β ∈ Q.val, α ≠ β ∧ P.val.erase α = Q.val.erase β ∧ geomIntersectionNum α β = 2 ∧
+    (∀ δ, IsDisjointCurveSystem (insert δ (P.val.erase α)) → geomIntersectionNum α δ ≠ 1) ∧
+    (∀ δ, IsDisjointCurveSystem (insert δ (Q.val.erase β)) → geomIntersectionNum β δ ≠ 1)
 
 /-- Unpacked characterization of `IsPantsAMove`. -/
 theorem isPantsAMove_iff {P Q : PantsDecomposition X} :
     IsPantsAMove P Q ↔
       let _ := Classical.decEq (EssentialCurveClass X)
-      ∃ α ∈ P.1, ∃ β ∈ Q.1, α ≠ β ∧ P.1.erase α = Q.1.erase β ∧ geomIntersectionNum α β = 2 ∧
-        (∀ δ, IsDisjointCurveSystem (insert δ (P.1.erase α)) → geomIntersectionNum α δ ≠ 1) ∧
-        (∀ δ, IsDisjointCurveSystem (insert δ (Q.1.erase β)) → geomIntersectionNum β δ ≠ 1) :=
+      ∃ α ∈ P.val, ∃ β ∈ Q.val, α ≠ β ∧ P.val.erase α = Q.val.erase β ∧
+          geomIntersectionNum α β = 2 ∧
+        (∀ δ, IsDisjointCurveSystem (insert δ (P.val.erase α)) → geomIntersectionNum α δ ≠ 1) ∧
+        (∀ δ, IsDisjointCurveSystem (insert δ (Q.val.erase β)) → geomIntersectionNum β δ ≠ 1) :=
   Iff.rfl
 
 /-- Symmetry of `IsPantsAMove`. -/
@@ -344,7 +348,7 @@ theorem IsPantsAMove.symm {P Q : PantsDecomposition X} (h : IsPantsAMove P Q) :
 /-- Two pants decompositions connected by an $A$-move are distinct. -/
 theorem IsPantsAMove.ne {P Q : PantsDecomposition X} (h : IsPantsAMove P Q) : P ≠ Q := by
   rintro rfl; obtain ⟨α, hα, β, hβ, hne, _, hi, _, _⟩ := h
-  rw [P.2.1.geomIntersectionNum_eq_zero hα hβ hne] at hi; exact (by decide : (0 : ℕ∞) ≠ 2) hi
+  rw [P.property.1.geomIntersectionNum_eq_zero hα hβ hne] at hi; exact (by decide : (0 : ℕ∞) ≠ 2) hi
 
 /-- Homeomorphism transport of `IsPantsAMove`. -/
 theorem IsPantsAMove.congr (e : X ≃ₜ Y) {P Q : PantsDecomposition X} (h : IsPantsAMove P Q) :

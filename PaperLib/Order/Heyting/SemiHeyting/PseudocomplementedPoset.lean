@@ -7,6 +7,7 @@ module
 public import Mathlib.Order.Bounds.Defs
 public import Mathlib.Order.Disjoint
 public import PaperLib.Order.Heyting.Brouwerian
+public import PaperLib.Order.Heyting.PseudocomplementedPoset
 public import PaperLib.Order.Heyting.SemiHeyting.Pseudocomplement
 public import PaperLib.Order.UpperLower.NoetherianPoset
 
@@ -14,19 +15,23 @@ public import PaperLib.Order.UpperLower.NoetherianPoset
 # Pseudocomplemented Posets
 
 This module develops unbundled `Prop`-class foundations for pseudocomplemented partially ordered
-sets (`PaperLib.Order.HasPosetPCompl`), generalizing pseudocomplemented meet-semilattices and
-pseudocomplemented lattices to arbitrary partially ordered sets with bottom element `⊥` where
-binary meets and joins need not exist. Every element `a` admits a greatest element `c` disjoint
-from `a` (`∀ x, x ≤ c ↔ Disjoint x a`), yielding a pure order-theoretic calculus for
-`PaperLib.Order.posetPCompl`, the class of `*-closed` elements (`PaperLib.Order.IsPComplClosed`),
-canonical bridges from `IsPseudocomplemented`, `PaperLib.PseudocomplementedLattice`, and
-`OrderIso`, and separating positive and negative witnesses under standard Lean axioms.
+sets (`PaperLib.Order.HasPosetPCompl`), factored onto the canonical predicate
+`Order.IsPseudocomplementedPoset` from `PaperLib.Order.Heyting.PseudocomplementedPoset` and
+generalizing pseudocomplemented meet-semilattices and pseudocomplemented lattices to arbitrary
+partially ordered sets with bottom element `⊥` where binary meets and joins need not exist. Every
+element `a` admits a greatest element `c` disjoint from `a` (`∀ x, x ≤ c ↔ Disjoint x a`),
+yielding a pure order-theoretic calculus for `PaperLib.Order.posetPCompl`, the class of `*-closed`
+elements (`PaperLib.Order.IsPComplClosed`), canonical bridges from `IsPseudocomplemented`,
+`PaperLib.PseudocomplementedLattice`, and `OrderIso`, and separating positive and negative
+witnesses under standard Lean axioms.
 
 ## Main declarations
 
-- `PaperLib.Order.HasPosetPCompl`, `PaperLib.Order.hasPosetPCompl_iff`,
-  `PaperLib.Order.hasPosetPCompl_iff_exists_isGreatest`, `PaperLib.Order.posetPCompl_unique`,
-  `PaperLib.Order.posetPCompl`, `PaperLib.Order.posetPCompl_def`,
+- `PaperLib.Order.HasPosetPCompl`,
+  `PaperLib.Order.hasPosetPCompl_iff_exists_isPseudocomplementedPoset`,
+  `PaperLib.Order.hasPosetPCompl_iff`, `PaperLib.Order.hasPosetPCompl_iff_exists_isGreatest`,
+  `PaperLib.Order.posetPCompl_unique`, `PaperLib.Order.posetPCompl`,
+  `PaperLib.Order.isPseudocomplementedPoset_posetPCompl`, `PaperLib.Order.posetPCompl_def`,
   `PaperLib.Order.le_posetPCompl_iff`, `PaperLib.Order.eq_posetPCompl_iff`,
   `PaperLib.Order.isGreatest_disjoint_posetPCompl`: unbundled definition, uniqueness, and
   Galois/greatest-element characterization of pseudocomplements on posets.
@@ -60,6 +65,8 @@ canonical bridges from `IsPseudocomplemented`, `PaperLib.PseudocomplementedLatti
   `doi:10.1007/978-3-0348-0018-1`.
 - Ivan Chajda, Helmut Länger, and Jan Paseka, *Sectionally Pseudocomplemented Posets*, Order, 38
   (2021), 527–546, `doi:10.1007/s11083-021-09555-6`.
+* Michal Botur, Ivan Chajda, Helmut Länger, *Orthogonal adjointness in posets with $0$*,
+  arXiv:2608.29732 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,16 +77,36 @@ open _root_.Order (DiscreteAntichain fin3_pseudocompl_one)
 
 /-! ### Unbundled pseudocomplemented posets -/
 
-/-- A partially ordered set `P` with bottom element `⊥` is *pseudocomplemented* if every element
-`a` admits a greatest element `c` disjoint from `a` (`∀ x, x ≤ c ↔ Disjoint x a`). -/
+/-- A partially ordered set `P` with bottom element `⊥` is *pseudocomplemented* if it admits a
+unary pseudocomplementation `star : P → P` satisfying `Order.IsPseudocomplementedPoset P star`
+(equivalently, every element `a` admits a greatest element `c` disjoint from `a`). -/
 class HasPosetPCompl (P : Type*) [PartialOrder P] [OrderBot P] : Prop where
-  /-- Every element admits a greatest disjoint element. -/
-  exists_posetPCompl : ∀ a : P, ∃ c : P, ∀ x : P, x ≤ c ↔ Disjoint x a
+  /-- `P` admits a pseudocomplementation operation satisfying `Order.IsPseudocomplementedPoset`. -/
+  exists_isPseudocomplementedPoset :
+    ∃ star : P → P, _root_.Order.IsPseudocomplementedPoset P star
+
+/-- Every element admits a greatest disjoint element. -/
+theorem HasPosetPCompl.exists_posetPCompl {P : Type*} [PartialOrder P] [OrderBot P]
+    [HasPosetPCompl P] (a : P) : ∃ c : P, ∀ x : P, x ≤ c ↔ Disjoint x a :=
+  ⟨HasPosetPCompl.exists_isPseudocomplementedPoset.choose a,
+    fun _ ↦ HasPosetPCompl.exists_isPseudocomplementedPoset.choose_spec.le_star_iff_disjoint⟩
+
+/-- Characterization of `Order.HasPosetPCompl` via `Order.IsPseudocomplementedPoset`. -/
+theorem hasPosetPCompl_iff_exists_isPseudocomplementedPoset {P : Type*} [PartialOrder P]
+    [OrderBot P] :
+    HasPosetPCompl P ↔ ∃ star : P → P, _root_.Order.IsPseudocomplementedPoset P star :=
+  ⟨fun ⟨h⟩ ↦ h, fun h ↦ ⟨h⟩⟩
 
 /-- Characterization of `Order.HasPosetPCompl` via existence of pseudocomplements. -/
 theorem hasPosetPCompl_iff {P : Type*} [PartialOrder P] [OrderBot P] :
-    HasPosetPCompl P ↔ ∀ a : P, ∃ c : P, ∀ x : P, x ≤ c ↔ Disjoint x a :=
-  ⟨fun ⟨h⟩ ↦ h, fun h ↦ ⟨h⟩⟩
+    HasPosetPCompl P ↔ ∀ a : P, ∃ c : P, ∀ x : P, x ≤ c ↔ Disjoint x a := by
+  rw [hasPosetPCompl_iff_exists_isPseudocomplementedPoset]
+  constructor
+  · rintro ⟨star, hstar⟩ a
+    exact ⟨star a, fun _ ↦ hstar.le_star_iff_disjoint⟩
+  · intro h
+    refine ⟨fun a ↦ (h a).choose, _root_.Order.isPseudocomplementedPoset_iff_disjoint.mpr ?_⟩
+    exact fun a x ↦ (h a).choose_spec x
 
 section PartialOrderBot
 
@@ -99,7 +126,7 @@ theorem hasPosetPCompl_iff_exists_isGreatest :
 /-- Uniqueness of pseudocomplements in any partially ordered set with bottom element `⊥`. -/
 theorem posetPCompl_unique {a c₁ c₂ : P} (h₁ : ∀ x : P, x ≤ c₁ ↔ Disjoint x a)
     (h₂ : ∀ x : P, x ≤ c₂ ↔ Disjoint x a) : c₁ = c₂ :=
-  eq_of_forall_le_iff fun x ↦ (h₁ x).trans (h₂ x).symm
+  _root_.Order.isPseudocomplementedPoset_unique_at h₁ h₂
 
 section PseudocomplementedPoset
 
@@ -107,64 +134,68 @@ variable [HasPosetPCompl P]
 
 /-- The pseudocomplement of an element `a` in a pseudocomplemented poset with `⊥`. -/
 noncomputable def posetPCompl (a : P) : P :=
-  (HasPosetPCompl.exists_posetPCompl a).choose
+  HasPosetPCompl.exists_isPseudocomplementedPoset.choose a
+
+/-- `Order.posetPCompl` satisfies the canonical predicate `Order.IsPseudocomplementedPoset`. -/
+theorem isPseudocomplementedPoset_posetPCompl :
+    _root_.Order.IsPseudocomplementedPoset P (posetPCompl : P → P) :=
+  HasPosetPCompl.exists_isPseudocomplementedPoset.choose_spec
 
 /-- Definitional unfolding of `Order.posetPCompl`. -/
 theorem posetPCompl_def (a : P) :
-    posetPCompl a = (HasPosetPCompl.exists_posetPCompl a).choose := by
-  rfl
+    posetPCompl a = (HasPosetPCompl.exists_posetPCompl a).choose :=
+  posetPCompl_unique (fun _ ↦ isPseudocomplementedPoset_posetPCompl.le_star_iff_disjoint)
+    (HasPosetPCompl.exists_posetPCompl a).choose_spec
 
 /-- Fundamental adjunction characterizing `Order.posetPCompl a`:
 `x ≤ posetPCompl a ↔ Disjoint x a`. -/
 @[simp, grind =]
 theorem le_posetPCompl_iff {x a : P} : x ≤ posetPCompl a ↔ Disjoint x a :=
-  (HasPosetPCompl.exists_posetPCompl a).choose_spec x
+  isPseudocomplementedPoset_posetPCompl.le_star_iff_disjoint
 
 /-- Equality characterization for `Order.posetPCompl a`. -/
 theorem eq_posetPCompl_iff {a c : P} : c = posetPCompl a ↔ ∀ x : P, x ≤ c ↔ Disjoint x a :=
-  ⟨fun h _ ↦ h ▸ le_posetPCompl_iff,
-    fun h ↦ posetPCompl_unique h fun _ ↦ le_posetPCompl_iff⟩
+  isPseudocomplementedPoset_posetPCompl.eq_star_iff_disjoint
 
 /-- `Order.posetPCompl a` is the greatest element of `{x : P | Disjoint x a}`. -/
 theorem isGreatest_disjoint_posetPCompl (a : P) :
     IsGreatest {x : P | Disjoint x a} (posetPCompl a) :=
-  ⟨le_posetPCompl_iff.mp le_rfl, fun _ hx ↦ le_posetPCompl_iff.mpr hx⟩
+  isPseudocomplementedPoset_posetPCompl.isGreatest_disjoint a
 
 /-! ### Calculus without lattice meets or joins -/
 
 /-- Every element is disjoint from its poset pseudocomplement on the right. -/
 @[simp]
 theorem disjoint_self_posetPCompl (a : P) : Disjoint a (posetPCompl a) :=
-  (le_posetPCompl_iff.mp le_rfl).symm
+  isPseudocomplementedPoset_posetPCompl.disjoint_self_star a
 
 /-- Every element is disjoint from its poset pseudocomplement on the left. -/
 @[simp]
 theorem disjoint_posetPCompl_self (a : P) : Disjoint (posetPCompl a) a :=
-  le_posetPCompl_iff.mp le_rfl
+  isPseudocomplementedPoset_posetPCompl.disjoint_star_self a
 
 /-- Poset pseudocomplementation reverses order: `a ≤ b → posetPCompl b ≤ posetPCompl a`. -/
 theorem posetPCompl_anti {a b : P} (hab : a ≤ b) : posetPCompl b ≤ posetPCompl a :=
-  le_posetPCompl_iff.mpr ((disjoint_posetPCompl_self b).mono_right hab)
+  isPseudocomplementedPoset_posetPCompl.antitone hab
 
 /-- Poset pseudocomplementation `Order.posetPCompl` is antitone. -/
 theorem posetPCompl_antitone : Antitone (posetPCompl : P → P) :=
-  fun _ _ hab ↦ posetPCompl_anti hab
+  isPseudocomplementedPoset_posetPCompl.antitone
 
 /-- Every element lies below its double poset pseudocomplement. -/
 theorem le_posetPCompl_posetPCompl (a : P) : a ≤ posetPCompl (posetPCompl a) :=
-  le_posetPCompl_iff.mpr (disjoint_self_posetPCompl a)
+  isPseudocomplementedPoset_posetPCompl.le_star_star a
 
 /-- Contraposition symmetry for `Order.posetPCompl`:
 `a ≤ posetPCompl b ↔ b ≤ posetPCompl a`. -/
-theorem le_posetPCompl_comm {a b : P} : a ≤ posetPCompl b ↔ b ≤ posetPCompl a := by
-  simp only [le_posetPCompl_iff, disjoint_comm]
+theorem le_posetPCompl_comm {a b : P} : a ≤ posetPCompl b ↔ b ≤ posetPCompl a :=
+  isPseudocomplementedPoset_posetPCompl.le_star_comm
 
 /-- Triple poset pseudocomplementation collapses to single poset pseudocomplementation. -/
 @[simp]
 theorem posetPCompl_pcompl_pcompl (a : P) :
     posetPCompl (posetPCompl (posetPCompl a)) = posetPCompl a :=
-  (posetPCompl_anti (le_posetPCompl_posetPCompl a)).antisymm
-    (le_posetPCompl_posetPCompl (posetPCompl a))
+  isPseudocomplementedPoset_posetPCompl.star_star_star a
 
 section OrderTop
 
@@ -173,13 +204,12 @@ variable [OrderTop P]
 /-- In a bounded pseudocomplemented poset, `posetPCompl ⊥ = ⊤`. -/
 @[simp]
 theorem posetPCompl_bot : posetPCompl (⊥ : P) = ⊤ :=
-  (eq_posetPCompl_iff.mpr fun _ ↦ by simp only [le_top, disjoint_bot_right]).symm
+  isPseudocomplementedPoset_posetPCompl.star_bot
 
 /-- In a bounded pseudocomplemented poset, `posetPCompl ⊤ = ⊥`. -/
 @[simp]
 theorem posetPCompl_top : posetPCompl (⊤ : P) = ⊥ :=
-  (eq_posetPCompl_iff.mpr fun _ ↦
-    ⟨fun h _ ha _ ↦ ha.trans h, fun h ↦ h le_rfl le_top⟩).symm
+  isPseudocomplementedPoset_posetPCompl.star_top
 
 end OrderTop
 
@@ -228,8 +258,9 @@ end PartialOrderBot
 pseudocomplemented poset (`Order.HasPosetPCompl`). -/
 instance (priority := 100) hasPosetPCompl_of_isPseudocomplemented {L : Type*}
     [SemilatticeInf L] [OrderBot L] [IsPseudocomplemented L] : HasPosetPCompl L where
-  exists_posetPCompl a := ⟨pseudocompl a, fun x ↦ by
-    simpa only [disjoint_iff] using (le_pseudocompl_iff (x := x) (a := a))⟩
+  exists_isPseudocomplementedPoset := ⟨pseudocompl,
+    _root_.Order.isPseudocomplementedPoset_iff_disjoint.mpr fun a x ↦ by
+      simpa only [disjoint_iff] using (le_pseudocompl_iff (x := x) (a := a))⟩
 
 /-- In a pseudocomplemented meet-semilattice with bottom, `Order.posetPCompl` coincides with
 `pseudocompl`. -/
@@ -243,9 +274,10 @@ Declared as a `theorem` rather than a global `instance` to avoid typeclass diamo
 `IsPseudocomplemented`. -/
 theorem hasPosetPCompl_of_pseudocomplementedLattice (A : Type*)
     [PseudocomplementedLattice A] : HasPosetPCompl A where
-  exists_posetPCompl a := ⟨PseudocomplementedLattice.pcompl a, fun _ ↦ by
-    rw [disjoint_iff]
-    exact PseudocomplementedLattice.le_pcompl_iff_inf_eq_bot⟩
+  exists_isPseudocomplementedPoset := ⟨PseudocomplementedLattice.pcompl,
+    _root_.Order.isPseudocomplementedPoset_iff_disjoint.mpr fun _ _ ↦ by
+      rw [disjoint_iff]
+      exact PseudocomplementedLattice.le_pcompl_iff_inf_eq_bot⟩
 
 /-- In a `PseudocomplementedLattice`, the poset pseudocomplement under
 `Order.hasPosetPCompl_of_pseudocomplementedLattice` coincides with
@@ -262,30 +294,11 @@ section OrderIsoTransfer
 
 variable {P Q : Type*} [PartialOrder P] [OrderBot P] [PartialOrder Q] [OrderBot Q]
 
-private lemma map_bot_of_orderIso (e : P ≃o Q) : e ⊥ = ⊥ := by
-  refine le_bot_iff.mp ?_
-  calc
-    e ⊥ ≤ e (e.symm ⊥) := e.monotone bot_le
-    _ = ⊥ := e.apply_symm_apply ⊥
-
-private lemma disjoint_map_iff_of_orderIso (e : P ≃o Q) {x y : P} :
-    Disjoint (e x) (e y) ↔ Disjoint x y := by
-  constructor
-  · intro h z hzx hzy
-    have hle : e z ≤ ⊥ := h (e.monotone hzx) (e.monotone hzy)
-    rw [← map_bot_of_orderIso e, e.le_iff_le] at hle
-    exact hle
-  · intro h w hwx hwy
-    have hle : e.symm w ≤ ⊥ := h (e.symm_apply_le.mpr hwx) (e.symm_apply_le.mpr hwy)
-    rw [← e.apply_symm_apply w, ← map_bot_of_orderIso e, e.le_iff_le]
-    exact hle
-
 /-- Transfer `Order.HasPosetPCompl` forward along an order isomorphism `P ≃o Q`. -/
 theorem hasPosetPCompl_of_orderIso [HasPosetPCompl P] (e : P ≃o Q) :
     HasPosetPCompl Q where
-  exists_posetPCompl a := ⟨e (posetPCompl (e.symm a)), fun x ↦ by
-    rw [← e.symm_apply_le, le_posetPCompl_iff, ← disjoint_map_iff_of_orderIso e,
-      e.apply_symm_apply, e.apply_symm_apply]⟩
+  exists_isPseudocomplementedPoset :=
+    ⟨_, (isPseudocomplementedPoset_posetPCompl (P := P)).orderIso e⟩
 
 /-- `Order.HasPosetPCompl` is invariant under order isomorphism. -/
 theorem hasPosetPCompl_iff_of_orderIso (e : P ≃o Q) :
@@ -296,10 +309,9 @@ theorem hasPosetPCompl_iff_of_orderIso (e : P ≃o Q) :
 /-- Every order isomorphism between pseudocomplemented posets preserves `Order.posetPCompl`. -/
 @[simp, grind =]
 theorem map_posetPCompl_of_orderIso [HasPosetPCompl P] [HasPosetPCompl Q]
-    (e : P ≃o Q) (a : P) : e (posetPCompl a) = posetPCompl (e a) := by
-  refine eq_posetPCompl_iff.mpr fun y ↦ ?_
-  rw [← e.symm_apply_le, le_posetPCompl_iff, ← disjoint_map_iff_of_orderIso e,
-    e.apply_symm_apply]
+    (e : P ≃o Q) (a : P) : e (posetPCompl a) = posetPCompl (e a) :=
+  (isPseudocomplementedPoset_posetPCompl (P := P)).map_star_of_orderIso
+    (isPseudocomplementedPoset_posetPCompl (P := Q)) e a
 
 end OrderIsoTransfer
 

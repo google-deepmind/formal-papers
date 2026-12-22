@@ -37,6 +37,11 @@ measure `N` with intensity `dt ⊗ e^{-z} dz` on `(0, ∞) × ℝ`.
 - `ProbabilityTheory.lintegral_firstExceedTime_prod_Ioc_canonical`: downward strip induction
   factorizing the joint Laplace–PGF transform of `firstExceedTime (a 0)` and the grid record-value
   counts.
+
+## References
+
+* Boyuan Zhao, *On record behaviours of returns for interval maps*, arXiv:2610.39928 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,7 +152,7 @@ lemma recordValueMeasureLoc_Ioc_ae_natCast {Ω : Type*} [MeasurableSpace Ω]
         have hge_f := (firstExceedTime_ge_iff b (N ω) p.1).mpr h0'
         rw [hs] at hge_f
         have hle_s : (s : ℝ) ≤ (p.1 : ℝ) := hs_lt.le
-        have hge_s : (p.1 : ℝ) ≤ (s : ℝ) := (ENNReal.ofReal_le_ofReal_iff s.2.le).mp hge_f
+        have hge_s : (p.1 : ℝ) ≤ (s : ℝ) := (ENNReal.ofReal_le_ofReal_iff s.property.le).mp hge_f
         exact (not_le_of_gt (show (s : ℝ) < p.1 from hs_lt)) hge_s
       have hsub_q : Iio p.1 ×ˢ Ioi b ⊆ blockingQuadrant p := fun q hq ↦
         (mem_blockingQuadrant (p := p) (q := q)).mpr ⟨hq.1, le_trans hp_z.2 hq.2.le⟩
@@ -162,7 +167,7 @@ lemma recordValueMeasureLoc_Ioc_ae_natCast {Ω : Type*} [MeasurableSpace Ω]
 private lemma EReal_exp_neg_pow_eq_ofReal_exp {x : ℝ≥0∞} (hx : x ≠ ∞) (k : ℕ) :
     EReal.exp (-(x : EReal)) ^ k = ENNReal.ofReal (Real.exp (-((k : ℝ) * x.toReal))) := by
   rw [← ENNReal.ofReal_toReal hx, EReal.coe_ennreal_ofReal, ← EReal.coe_neg, EReal.exp_coe,
-    ← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_nat_mul,
+    ← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul,
     max_eq_left ENNReal.toReal_nonneg, ENNReal.toReal_ofReal ENNReal.toReal_nonneg]
   congr 2; ring
 
@@ -170,7 +175,7 @@ private lemma EReal_exp_neg_pow_eq_ofReal_exp {x : ℝ≥0∞} (hx : x ≠ ∞) 
 lemma EReal_exp_neg_natCast_pow (m k : ℕ) :
     EReal.exp (-((m : ℝ≥0∞) : EReal)) ^ k = ENNReal.ofReal ((Real.exp (-(k : ℝ))) ^ m) := by
   rw [EReal_exp_neg_pow_eq_ofReal_exp (ENNReal.natCast_ne_top m) k, ENNReal.toReal_natCast,
-    ← Real.exp_nat_mul]
+    ← Real.exp_natCast_mul]
   congr 2; ring
 
 /-- Mixed negative-exponential moment of a Poisson random variable cast into `ℝ≥0∞`. -/
@@ -382,11 +387,11 @@ theorem lintegral_firstExceedTime_prod_Ioc_canonical {Ω : Type*} [MeasurableSpa
       let g : Measure (Set.Ioi (0 : ℝ) × ℝ) × Measure (Set.Ioi (0 : ℝ) × ℝ) → ℝ≥0∞ := fun p ↦
         if 0 < (firstExceedTime b p.2).toReal then
           ⨅ (q : {q : ℚ × ℚ // 0 < q.1 ∧ q.1 < q.2}),
-            if (q.1.1 : ℝ) < (firstExceedTime b p.2).toReal ∧
-                (firstExceedTime b p.2).toReal < (q.1.2 : ℝ) then
-              p.1 (Ioo ⟨(q.1.1 : ℝ), show (0 : ℝ) < (q.1.1 : ℝ) by exact_mod_cast q.2.1⟩
-                ⟨(q.1.2 : ℝ), show (0 : ℝ) < (q.1.2 : ℝ) by
-                  exact_mod_cast lt_trans q.2.1 q.2.2⟩ ×ˢ Ioc a₀ b)
+            if (q.val.1 : ℝ) < (firstExceedTime b p.2).toReal ∧
+                (firstExceedTime b p.2).toReal < (q.val.2 : ℝ) then
+              p.1 (Ioo ⟨(q.val.1 : ℝ), show (0 : ℝ) < (q.val.1 : ℝ) by exact_mod_cast q.property.1⟩
+                ⟨(q.val.2 : ℝ), show (0 : ℝ) < (q.val.2 : ℝ) by
+                  exact_mod_cast lt_trans q.property.1 q.property.2⟩ ×ˢ Ioc a₀ b)
             else ∞
         else 0
       have hm_s : Measurable fun p : Measure (Set.Ioi (0 : ℝ) × ℝ) ×
@@ -407,14 +412,15 @@ theorem lintegral_firstExceedTime_prod_Ioc_canonical {Ω : Type*} [MeasurableSpa
         by_cases hs : 0 < (firstExceedTime b η).toReal
         · let s : ℝ := (firstExceedTime b η).toReal
           have hbound (q : {q : ℚ × ℚ // 0 < q.1 ∧ q.1 < q.2})
-              (hq : (q.1.1 : ℝ) < s ∧ s < (q.1.2 : ℝ)) :
+              (hq : (q.val.1 : ℝ) < s ∧ s < (q.val.2 : ℝ)) :
               ∫⁻ ξ, g (ξ, η) ∂P.map (fun ω ↦ (N ω).restrict S_strip) ≤
                 ENNReal.ofReal
-                  (((q.1.2 : ℝ) - (q.1.1 : ℝ)) * (Real.exp (-a₀) - Real.exp (-b))) := by
+                  (((q.val.2 : ℝ) - (q.val.1 : ℝ)) * (Real.exp (-a₀) - Real.exp (-b))) := by
             let q₁ : Set.Ioi (0 : ℝ) :=
-              ⟨(q.1.1 : ℝ), show (0 : ℝ) < (q.1.1 : ℝ) by exact_mod_cast q.2.1⟩
+              ⟨(q.val.1 : ℝ), show (0 : ℝ) < (q.val.1 : ℝ) by exact_mod_cast q.property.1⟩
             let q₂ : Set.Ioi (0 : ℝ) :=
-              ⟨(q.1.2 : ℝ), show (0 : ℝ) < (q.1.2 : ℝ) by exact_mod_cast lt_trans q.2.1 q.2.2⟩
+              ⟨(q.val.2 : ℝ), show (0 : ℝ) <
+                  (q.val.2 : ℝ) by exact_mod_cast lt_trans q.property.1 q.property.2⟩
             have hle : ∀ ξ, g (ξ, η) ≤ ξ (Ioo q₁ q₂ ×ˢ Ioc a₀ b) := fun ξ ↦ by
               dsimp only [g]
               rw [ite_eq_left hs]
@@ -441,7 +447,7 @@ theorem lintegral_firstExceedTime_prod_Ioc_canonical {Ω : Type*} [MeasurableSpa
             calc timeLebesgue (Ioo q₁ q₂) * ENNReal.ofReal (Real.exp (-a₀) - Real.exp (-b))
                 ≤ ENNReal.ofReal ((q₂ : ℝ) - (q₁ : ℝ)) *
                     ENNReal.ofReal (Real.exp (-a₀) - Real.exp (-b)) := by gcongr
-              _ = ENNReal.ofReal (((q.1.2 : ℝ) - (q.1.1 : ℝ)) *
+              _ = ENNReal.ofReal (((q.val.2 : ℝ) - (q.val.1 : ℝ)) *
                     (Real.exp (-a₀) - Real.exp (-b))) :=
                   (ENNReal.ofReal_mul (sub_nonneg.mpr (le_of_lt (lt_trans hq.1 hq.2)))).symm
           refine le_antisymm ?_ zero_le
@@ -482,8 +488,8 @@ theorem lintegral_firstExceedTime_prod_Ioc_canonical {Ω : Type*} [MeasurableSpa
           firstExceedTime_restrict_Ioi b (N ω)
         simp only [g, hrew_f, hs, ↓reduceIte]
         refine le_iInf fun q ↦ ?_
-        by_cases hq : (q.1.1 : ℝ) < (firstExceedTime b (N ω)).toReal ∧
-            (firstExceedTime b (N ω)).toReal < (q.1.2 : ℝ)
+        by_cases hq : (q.val.1 : ℝ) < (firstExceedTime b (N ω)).toReal ∧
+            (firstExceedTime b (N ω)).toReal < (q.val.2 : ℝ)
         · simp only [hq, true_and, ↓reduceIte]
           rw [Measure.restrict_apply (measurableSet_Ioo.prod measurableSet_Ioc)]
           refine measure_mono fun p hp ↦ ?_
@@ -519,8 +525,9 @@ theorem lintegral_firstExceedTime_prod_Ioc_canonical {Ω : Type*} [MeasurableSpa
           (if hs : 0 < p.2 then p.1.restrict (Iio ⟨p.2, hs⟩ ×ˢ Ioc a₀ b) else 0) E) =
           fun p ↦ if 0 < p.2 then
             ⨆ (q : {q : ℚ // 0 < q}),
-              if (q.1 : ℝ) < p.2 then
-                p.1 (E ∩ (Iio ⟨(q.1 : ℝ), show (0 : ℝ) < (q.1 : ℝ) by exact_mod_cast q.2⟩ ×ˢ
+              if (q.val : ℝ) < p.2 then
+                p.1 (E ∩ (Iio ⟨(q.val : ℝ), show (0 : ℝ) <
+                    (q.val : ℝ) by exact_mod_cast q.property⟩ ×ˢ
                   Ioc a₀ b))
               else 0
           else 0 := by
@@ -569,10 +576,10 @@ theorem lintegral_firstExceedTime_prod_Ioc_canonical {Ω : Type*} [MeasurableSpa
             exact measure_mono (Set.inter_subset_inter_right E
               (Set.prod_mono (Iio_subset_Iio (show _ ≤ (q : ℝ) from hq1.le)) Subset.rfl))
           · refine iSup_le fun q ↦ ?_
-            by_cases hqs : (q.1 : ℝ) < s
+            by_cases hqs : (q.val : ℝ) < s
             · simp only [hqs, ↓reduceIte]
               exact measure_mono (Set.inter_subset_inter_right E
-                (Set.prod_mono (Iio_subset_Iio (show (q.1 : ℝ) ≤ s from hqs.le)) Subset.rfl))
+                (Set.prod_mono (Iio_subset_Iio (show (q.val : ℝ) ≤ s from hqs.le)) Subset.rfl))
             · simp [hqs]
         · simp [hs]
       rw [hsup_eq]

@@ -57,6 +57,8 @@ sequence-subspace carrier `PaperLib.SchauderBasis.CoordSeqSpace B` associated wi
   `doi:10.1007/978-0-8176-8224-8`.
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, 2nd ed., Springer, 2016,
   `doi:10.1007/978-3-319-31557-7`.
+* K. Mahesh Krishna, *Improving Casazza-Kalton-Christensen-van Eijndhoven Perturbation with
+  Applications*, arXiv:2109.02127 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,7 +209,7 @@ private lemma grunblumCoord_coe_span {τ : ℕ → X} {b : ℝ} (hnez : ∀ n, �
     grunblumCoord hnez hbound k (y : X) =
       (Module.Basis.span (linearIndependent_of_grunblum hnez hbound)).repr y k := by
   have hext := (grunblumSpanCoord hnez hbound k).extend_eq
-    (denseRange_span_subtypeL hspan) isUniformEmbedding_subtype_val.isUniformInducing y
+    (denseRange_span_subtypeL hspan) isUniformEmbedding_subtypeVal.isUniformInducing y
   simpa [grunblumCoord, grunblumSpanCoord] using hext
 
 private lemma norm_sum_grunblumCoord_le {τ : ℕ → X} {b : ℝ}
@@ -252,8 +254,7 @@ noncomputable def ofGrunblum {τ : ℕ → X} {b : ℝ} (hnez : ∀ n, τ n ≠ 
     simp only [y, Module.Basis.repr_self, Finsupp.single_apply, Pi.single_apply]
     by_cases hij : i = j
     · subst hij; simp
-    · have hji : j ≠ i := Ne.symm hij
-      simp [hij, hji]
+    · simp [hij]
   expansion x := by
     rw [HasSum, SummationFilter.conditional_filter_eq_map_range, tendsto_map'_iff]
     let Q : ℕ → X →L[𝕜] X := fun n ↦

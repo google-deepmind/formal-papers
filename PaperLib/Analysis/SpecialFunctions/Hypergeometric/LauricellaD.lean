@@ -74,6 +74,12 @@ hypergeometric function $F_D^{(n)}$ in arbitrary finite index types `σ` (`[Fint
   `Hypergeometric.incompleteEulerReal_neg_arg_witness`,
   `Hypergeometric.not_intervalIntegrable_lauricellaDEulerReal_a_zero`,
   `Hypergeometric.not_integrable_and_not_summable_lauricellaD_boundary_one`.
+
+## References
+
+* Mohsen Fathi, J. R. Villanueva, Thiago R. P. Caramês, Alejandro Morales-Díaz, *Null geodesics
+  around a black hole with weakly coupled global monopole charge*, arXiv:2409.17031 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -541,8 +547,7 @@ theorem intervalIntegrable_lauricellaDEulerRealIntegrand {σ : Type*} [Fintype �
       (fun t : ℝ ↦ t ^ (a - 1) * (1 - t) ^ (c - a - 1) * ∏ i, (1 - ξ i * t) ^ (-b i))
       volume 0 1 := by
   have hca : 0 < c - a := sub_pos.mpr hac
-  have hbeta := TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hca
-    (Set.left_mem_Icc.mpr zero_le_one) (Set.right_mem_Icc.mpr zero_le_one)
+  have hbeta := TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hca (u := 0) (v := 1)
   have hcont : ContinuousOn (fun t : ℝ ↦ ∏ i : σ, (1 - ξ i * t) ^ (-b i)) (Set.uIcc 0 1) := by
     refine continuousOn_finset_prod fun i _ ↦ ?_
     refine continuousOn_of_forall_continuousAt fun t ht ↦ ?_
@@ -1059,9 +1064,8 @@ theorem integral_cpow_mul_one_sub_cpow_mul_prod_eq_lauricellaDEuler {σ : Type*}
             (s : ℂ) ^ (a - 1) * (1 - (w : ℂ) * (s : ℂ)) ^ (c - a - 1) *
               ∏ i : σ, (1 - ((w : ℂ) * z i) * (s : ℂ)) ^ (-b i) := by
       rw [← intervalIntegral.integral_const_mul]
-      refine intervalIntegral.integral_congr fun s hs ↦ ?_
-      rw [Set.uIcc_of_le zero_le_one] at hs
-      rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hw_pos.le hs.1 (a - 1)]
+      refine intervalIntegral.integral_congr fun s _ ↦ ?_
+      rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow hw_pos.le (s : ℂ) (a - 1)]
       have hprod : (∏ i : σ, (1 - z i * ((w : ℂ) * (s : ℂ))) ^ (-b i)) =
           ∏ i : σ, (1 - ((w : ℂ) * z i) * (s : ℂ)) ^ (-b i) :=
         prod_congr rfl fun i _ ↦ by ring_nf

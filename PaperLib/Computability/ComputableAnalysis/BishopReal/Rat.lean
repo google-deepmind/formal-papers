@@ -42,6 +42,11 @@ and full equivalence congruence and ordered-ring laws modulo `≈ᵣ`, under sta
   `BishopReal.BishopRat.invOfPos_mul_equiv`, `BishopReal.BishopRat.add_equiv_congr`,
   `BishopReal.BishopRat.mul_equiv_congr`, `BishopReal.BishopRat.le_equiv_congr`,
   `BishopReal.BishopRat.lt_equiv_congr`.
+
+## References
+
+* Douglas S. Bridges, *Monotone convergence theorems equivalent to Markov's principle*,
+  arXiv:2606.08863 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

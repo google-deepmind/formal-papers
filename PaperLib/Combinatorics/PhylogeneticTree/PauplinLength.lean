@@ -6,7 +6,10 @@ public import PaperLib.Combinatorics.SimpleGraph.TreeSplitting
 public import PaperLib.Combinatorics.WeightedGraph.Metric
 
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Unrooted Binary Trees, Topological Kraft Identities, and Pauplin's Tree-Length Formula
@@ -50,6 +53,12 @@ All declarations in this module hold under standard Lean axioms.
   `SimpleGraph.card_leafFinset_doubleStar_two_two`,
   `SimpleGraph.not_isUnrootedBinaryTree_starGraph_fin_four`,
   `SimpleGraph.sum_two_zpow_neg_dist_erase_starGraph_fin_four`
+
+## References
+
+* Matthew J. Penn, Neil Scheidwasser, Mark P. Khurana, Christl A. Donnelly, David A. Duchêne, et
+  al., *Generalised Bayesian distance-based phylogenetics for the genomics era*,
+  arXiv:2502.04067 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

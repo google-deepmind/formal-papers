@@ -109,18 +109,18 @@ private lemma line_dichotomy_of_invariant_hom
         have _ : Subsingleton ↥(H ⊓ f.ker) := (Nat.card_eq_one_iff_unique.mp h1).1
         exact congrArg Subtype.val (Subsingleton.elim (⟨x, hx⟩ : ↥(H ⊓ f.ker)) 0)
       · have hinf_eq_H : H ⊓ f.ker = H := le_antisymm inf_le_left fun x hx ↦ by
-          let inc : ↥(H ⊓ f.ker) → H := fun y ↦ ⟨y.1, y.2.1⟩
+          let inc : ↥(H ⊓ f.ker) → H := fun y ↦ ⟨y.val, y.property.1⟩
           have hinj : Function.Injective inc := fun _ _ hab ↦
-            Subtype.ext (congrArg (fun z : H ↦ z.1) hab)
+            Subtype.ext (congrArg (fun z : H ↦ z.val) hab)
           obtain ⟨y, hy⟩ := (hinj.bijective_of_nat_card_le (by rw [hp_eq, hH_card])).2 ⟨x, hx⟩
-          have hyx : y.1 = x := congrArg (fun z : H ↦ z.1) hy; exact hyx ▸ y.2
+          have hyx : y.val = x := congrArg (fun z : H ↦ z.val) hy; exact hyx ▸ y.property
         have hH_le_K : H ≤ f.ker := by rw [← hinf_eq_H]; exact inf_le_right
         apply hHK; apply le_antisymm hH_le_K; intro x hx
-        let inc : H → f.ker := fun y ↦ ⟨y.1, hH_le_K y.2⟩
+        let inc : H → f.ker := fun y ↦ ⟨y.val, hH_le_K y.property⟩
         have hinj : Function.Injective inc := fun _ _ hab ↦
-          Subtype.ext (congrArg (fun z : f.ker ↦ z.1) hab)
+          Subtype.ext (congrArg (fun z : f.ker ↦ z.val) hab)
         obtain ⟨y, hy⟩ := (hinj.bijective_of_nat_card_le (by rw [hH_card, hK_card])).2 ⟨x, hx⟩
-        have hyx : y.1 = x := congrArg (fun z : f.ker ↦ z.1) hy; exact hyx ▸ y.2
+        have hyx : y.val = x := congrArg (fun z : f.ker ↦ z.val) hy; exact hyx ▸ y.property
     intro g x hx
     have hmem : act g x - x ∈ H ⊓ f.ker :=
       ⟨H.sub_mem (hH_inv g x hx) hx, show f (act g x - x) = 0 by rw [map_sub, hf_triv, sub_self]⟩
@@ -161,17 +161,17 @@ private noncomputable def addEquivOfNatCardEq
 private lemma isUnit_valSubring_iff_valuation_eq_one
     {L : Type u} [Field L] [ValuativeRel L]
     (a : ↥(ValuativeRel.valuation L).valuationSubring) :
-    IsUnit a ↔ ValuativeRel.valuation L a.1 = 1 := by
+    IsUnit a ↔ ValuativeRel.valuation L a.val = 1 := by
   constructor
   · rintro ⟨u, hu⟩
-    have hu' : IsUnit (⟨a.1, a.2⟩ : ↥(ValuativeRel.valuation L).integer) :=
-      isUnit_iff_exists_inv.mpr ⟨⟨u.inv.1, u.inv.2⟩, Subtype.ext (by simp [← hu])⟩
+    have hu' : IsUnit (⟨a.val, a.property⟩ : ↥(ValuativeRel.valuation L).integer) :=
+      isUnit_iff_exists_inv.mpr ⟨⟨u.inv.val, u.inv.property⟩, Subtype.ext (by simp [← hu])⟩
     exact (Valuation.Integers.isUnit_iff_valuation_eq_one
       (Valuation.integer.integers (ValuativeRel.valuation L))).mp hu'
   · intro hv
     obtain ⟨u, hu⟩ := (Valuation.Integers.isUnit_iff_valuation_eq_one
       (Valuation.integer.integers (ValuativeRel.valuation L))).mpr hv
-    exact isUnit_iff_exists_inv.mpr ⟨⟨u.inv.1, u.inv.2⟩, Subtype.ext (by simp [← hu])⟩
+    exact isUnit_iff_exists_inv.mpr ⟨⟨u.inv.val, u.inv.property⟩, Subtype.ext (by simp [← hu])⟩
 
 private def pointCast {F : Type*} [Field F] [DecidableEq F]
     {W₁ W₂ : WeierstrassCurve.Affine F} (h : W₁ = W₂) : W₁.Point ≃+ W₂.Point :=
@@ -260,25 +260,27 @@ private def ringOfIntegersToValSubring
     {K L : Type u} [Field K] [ValuativeRel K] [Field L] [ValuativeRel L]
     [Algebra K L] [ValuativeExtension K L] :
     ↥(ValuativeRel.valuation K).integer →+* ↥(ValuativeRel.valuation L).valuationSubring where
-  toFun a := ⟨algebraMap K L a.1, (ValuativeExtension.valuation_algebraMap_le_one_iff a.1).mpr a.2⟩
+  toFun a :=
+    ⟨algebraMap K L a.val,
+      (ValuativeExtension.valuation_algebraMap_le_one_iff a.val).mpr a.property⟩
   map_one' := Subtype.ext (map_one _)
-  map_mul' a b := Subtype.ext (map_mul _ a.1 b.1)
+  map_mul' a b := Subtype.ext (map_mul _ a.val b.val)
   map_zero' := Subtype.ext (map_zero _)
-  map_add' a b := Subtype.ext (map_add _ a.1 b.1)
+  map_add' a b := Subtype.ext (map_add _ a.val b.val)
 
 private lemma isLocalHom_ringOfIntegersToValSubring
     {K L : Type u} [Field K] [ValuativeRel K] [Field L] [ValuativeRel L]
     [Algebra K L] [ValuativeExtension K L] :
     IsLocalHom (ringOfIntegersToValSubring (K := K) (L := L)) := ⟨fun a ha ↦ by
-  have hv : ValuativeRel.valuation L (algebraMap K L a.1) = 1 :=
+  have hv : ValuativeRel.valuation L (algebraMap K L a.val) = 1 :=
     (isUnit_valSubring_iff_valuation_eq_one (ringOfIntegersToValSubring a)).mp ha
-  have ha_ne : a.1 ≠ 0 := fun h0 ↦ by rw [h0, map_zero, map_zero] at hv; exact zero_ne_one hv
-  have hinv : ValuativeRel.valuation K a.1⁻¹ ≤ 1 :=
-    (ValuativeExtension.valuation_algebraMap_le_one_iff a.1⁻¹).mp
+  have ha_ne : a.val ≠ 0 := fun h0 ↦ by rw [h0, map_zero, map_zero] at hv; exact zero_ne_one hv
+  have hinv : ValuativeRel.valuation K a.val⁻¹ ≤ 1 :=
+    (ValuativeExtension.valuation_algebraMap_le_one_iff a.val⁻¹).mp
       (by rw [map_inv₀ (algebraMap K L), map_inv₀, hv, inv_one])
   rw [map_inv₀] at hinv
   exact (Valuation.Integers.isUnit_iff_valuation_eq_one
-    (Valuation.integer.integers (ValuativeRel.valuation K))).mpr (le_antisymm a.2
+    (Valuation.integer.integers (ValuativeRel.valuation K))).mpr (le_antisymm a.property
       ((inv_le_one₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr ha_ne))).mp hinv))⟩
 
 private lemma local_prime_properties_rat
@@ -294,8 +296,7 @@ private lemma local_prime_properties_rat
     have hmax_int : (Ideal.span {(p : ℤ)}).IsMaximal :=
       PrincipalIdealRing.isMaximal_of_irreducible (Nat.prime_iff_prime_int.mp hp).irreducible
     have hmap_span : Ideal.map e.toRingHom (Ideal.span {(p : 𝓞 ℚ)}) = Ideal.span {(p : ℤ)} := by
-      rw [Ideal.map_span, Set.image_singleton, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
-        map_natCast]
+      rw [Ideal.map_span, Set.image_singleton, map_natCast]
     have heq_int : Ideal.map e.toRingHom v.asIdeal =
         Ideal.map e.toRingHom (Ideal.span {(p : 𝓞 ℚ)}) :=
       ((hmax_int.eq_of_le (Ideal.map_isPrime_of_equiv e).ne_top
@@ -400,19 +401,19 @@ private lemma isInteger_adicCompletion_iff_localization
       (by rw [hmul, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr x.den_nz)])).trans hnum_den
   · rintro ⟨r, hr⟩
     obtain ⟨⟨a, s⟩, hs_eq⟩ := IsLocalization.mk'_surjective v.asIdeal.primeCompl r
-    have hx_eq : x = algebraMap (𝓞 ℚ) ℚ a / algebraMap (𝓞 ℚ) ℚ s.1 := by
+    have hx_eq : x = algebraMap (𝓞 ℚ) ℚ a / algebraMap (𝓞 ℚ) ℚ s.val := by
       rw [← hr, ← hs_eq]
       have hmulQ := congrArg (algebraMap (Localization.AtPrime v.asIdeal) ℚ)
         (IsLocalization.mk'_spec' (Localization.AtPrime v.asIdeal) a s)
       simp only [map_mul, ← IsScalarTower.algebraMap_apply] at hmulQ
-      have hs0 : algebraMap (𝓞 ℚ) ℚ s.1 ≠ 0 := by
+      have hs0 : algebraMap (𝓞 ℚ) ℚ s.val ≠ 0 := by
         rw [Ne, map_eq_zero_iff _ (IsFractionRing.injective (𝓞 ℚ) ℚ)]
-        exact nonZeroDivisors.ne_zero (Ideal.primeCompl_le_nonZeroDivisors v.asIdeal s.2)
+        exact nonZeroDivisors.ne_zero (Ideal.primeCompl_le_nonZeroDivisors v.asIdeal s.property)
       exact eq_div_of_mul_eq hs0 (by rw [mul_comm]; exact hmulQ)
     have hval : (v.valuation ℚ) x ≤ 1 := by
       rw [hx_eq, map_div₀, IsDedekindDomain.HeightOneSpectrum.valuation_of_algebraMap,
         IsDedekindDomain.HeightOneSpectrum.valuation_of_algebraMap,
-        IsDedekindDomain.HeightOneSpectrum.intValuation_eq_one_iff.mpr s.2, div_one]
+        IsDedekindDomain.HeightOneSpectrum.intValuation_eq_one_iff.mpr s.property, div_one]
       exact IsDedekindDomain.HeightOneSpectrum.intValuation_le_one v a
     exact ⟨⟨algebraMap ℚ K x, hmem_iff.mpr hval⟩, rfl⟩
 
@@ -483,10 +484,10 @@ private lemma natCard_torsionBy_of_divisionField_map_le
   have hf_inj := WeierstrassCurve.Affine.Point.map_injective (W' := W.toAffine) M.val
   let hmap : AddSubgroup.torsionBy (W.baseChange M).toAffine.Point (p : ℤ) →+
       AddSubgroup.torsionBy (W.baseChange Ω).toAffine.Point (p : ℤ) :=
-    { toFun := fun P ↦ ⟨f P.1, AddSubgroup.torsionBy.nsmul_iff.mpr (by
-        rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp P.2, map_zero])⟩
+    { toFun := fun P ↦ ⟨f P.val, AddSubgroup.torsionBy.nsmul_iff.mpr (by
+        rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp P.property, map_zero])⟩
       map_zero' := Subtype.ext (map_zero f)
-      map_add' := fun P Q ↦ Subtype.ext (map_add f P.1 Q.1) }
+      map_add' := fun P Q ↦ Subtype.ext (map_add f P.val Q.val) }
   have hmap_surj : Function.Surjective hmap := by
     intro ⟨Q, hQ⟩
     let j := (separableClosure L Ω).val
@@ -614,11 +615,11 @@ private lemma wild_inertia_of_tateCurve
       (TauCeti.normalizedNormedField_isUltrametricDist K) q hq
     ∀ (H : AddSubgroup (E.torsionPoints K p)), H ≠ ⊥ → H ≠ ⊤ →
       (∀ σ : TauCeti.inertiaSubgroup K, ∀ P ∈ H,
-        Multiplicative.toAdd (E.modPGaloisRep K p σ.1) P ∈ H) →
+        Multiplicative.toAdd (E.modPGaloisRep K p σ.val) P ∈ H) →
       (∀ σ : TauCeti.inertiaSubgroup K, ∀ P ∈ H,
-        Multiplicative.toAdd (E.modPGaloisRep K p σ.1) P = P) ∨
+        Multiplicative.toAdd (E.modPGaloisRep K p σ.val) P = P) ∨
       (∀ σ : TauCeti.inertiaSubgroup K, ∀ P : E.torsionPoints K p,
-        Multiplicative.toAdd (E.modPGaloisRep K p σ.1) P - P ∈ H) := by
+        Multiplicative.toAdd (E.modPGaloisRep K p σ.val) P - P ∈ H) := by
   intro E H hH_bot hH_top hH_inv
   let N_K : NormedField K := TauCeti.normalizedNormedField K
   have hCS_K : CompleteSpace K := TauCeti.normalizedNormedField_completeSpace K
@@ -676,11 +677,11 @@ private lemma wild_inertia_of_tateCurve
     (IsPrimitiveRoot.map_iff_of_injective M.val.injective).mp hζ_prim
   let hmap : Submodule.torsionBy ℤ (E.baseChange M).toAffine.Point (p : ℤ) →+
       E.torsionPoints K p :=
-    { toFun := fun P ↦ ⟨WeierstrassCurve.Affine.Point.map (W' := E.toAffine) M.val P.1,
+    { toFun := fun P ↦ ⟨WeierstrassCurve.Affine.Point.map (W' := E.toAffine) M.val P.val,
         AddSubgroup.torsionBy.nsmul_iff.mpr (by
-          rw [← map_nsmul, ← natCast_zsmul]; exact (congrArg _ P.2).trans (map_zero _))⟩
+          rw [← map_nsmul, ← natCast_zsmul]; exact (congrArg _ P.property).trans (map_zero _))⟩
       map_zero' := Subtype.ext (map_zero _)
-      map_add' := fun P Q ↦ Subtype.ext (map_add _ P.1 Q.1) }
+      map_add' := fun P Q ↦ Subtype.ext (map_add _ P.val Q.val) }
   have hcard_Ω := natCard_torsionPoints_eq E hp.ne_zero
   let e_all : Submodule.torsionBy ℤ (E.baseChange M).toAffine.Point (p : ℤ) ≃+
       E.torsionPoints K p :=
@@ -724,31 +725,31 @@ private lemma wild_inertia_of_tateCurve
     rw [hbot, AddSubgroup.mem_bot] at hmem
     exact hQ_ne (e_all.injective (by simpa using hmem))
   have hexp_triv : ∀ (σ : TauCeti.inertiaSubgroup K) (P : E.torsionPoints K p),
-      expHom (Multiplicative.toAdd (E.modPGaloisRep K p σ.1) P) = expHom P := by
+      expHom (Multiplicative.toAdd (E.modPGaloisRep K p σ.val) P) = expHom P := by
     intro σ P; obtain ⟨Q, rfl⟩ := e_all.surjective P
-    let σM : Gal(M/K) := σ.1.restrictNormal M
+    let σM : Gal(M/K) := σ.val.restrictNormal M
     have hcont : @Continuous M M N_M.toUniformSpace.toTopologicalSpace
         N_M.toUniformSpace.toTopologicalSpace σM :=
       @AlgEquiv.continuous_of_valuativeExtension K _ _ _ _ M _ _ _ _ _
         (TauCeti.algebraicExtensionNormedFieldTopology K M)
         (TauCeti.algebraicExtension_isValuativeTopology K M) σM
-    have hact_eq : Multiplicative.toAdd (E.modPGaloisRep K p σ.1) (e_all Q) =
+    have hact_eq : Multiplicative.toAdd (E.modPGaloisRep K p σ.val) (e_all Q) =
         e_all (TauCeti.torsionByMap (p : ℤ)
           (WeierstrassCurve.Affine.Point.map (W' := E.toAffine) σM.toAlgHom).toIntLinearMap Q) := by
       apply Subtype.ext; rw [WeierstrassCurve.coe_modPGaloisRep_apply]
       have h1 : ((e_all Q : E.torsionPoints K p) : (E.baseChange Ω).toAffine.Point) =
-          WeierstrassCurve.Affine.Point.map (W' := E.toAffine) M.val Q.1 := rfl
+          WeierstrassCurve.Affine.Point.map (W' := E.toAffine) M.val Q.val := rfl
       have h2 : ((e_all (TauCeti.torsionByMap (p : ℤ)
           (WeierstrassCurve.Affine.Point.map (W' := E.toAffine) σM.toAlgHom).toIntLinearMap Q) :
           E.torsionPoints K p) : (E.baseChange Ω).toAffine.Point) =
           WeierstrassCurve.Affine.Point.map (W' := E.toAffine) M.val
-            (WeierstrassCurve.Affine.Point.map (W' := E.toAffine) σM.toAlgHom Q.1) := by
+            (WeierstrassCurve.Affine.Point.map (W' := E.toAffine) σM.toAlgHom Q.val) := by
         change WeierstrassCurve.Affine.Point.map (W' := E.toAffine) M.val
-          (TauCeti.torsionByMap (p : ℤ) _ Q).1 = _
+          (TauCeti.torsionByMap (p : ℤ) _ Q).val = _
         rw [TauCeti.coe_torsionByMap_apply]; rfl
       rw [h1, h2, WeierstrassCurve.Affine.Point.map_map, WeierstrassCurve.Affine.Point.map_map]
-      have hcomp : σ.1.toAlgHom.comp M.val = M.val.comp σM.toAlgHom :=
-        AlgHom.ext fun x ↦ (σ.1.restrictNormal_commutes M x).symm
+      have hcomp : σ.val.toAlgHom.comp M.val = M.val.comp σM.toAlgHom :=
+        AlgHom.ext fun x ↦ (σ.val.restrictNormal_commutes M x).symm
       rw [hcomp]
     rw [hact_eq]
     change tateExp (e_all.symm (e_all _)) = tateExp (e_all.symm (e_all Q))
@@ -757,7 +758,7 @@ private lemma wild_inertia_of_tateCurve
       hCS_M hU_M _ q hq p M N_M hNA_KM hCS_M hU_M _ σM.toAlgHom hcont Q
   exact line_dichotomy_of_invariant_hom hp hcard_Ω
     (fun (σ : TauCeti.inertiaSubgroup K) ↦
-      (Multiplicative.toAdd (E.modPGaloisRep K p σ.1)).toAddMonoidHom)
+      (Multiplicative.toAdd (E.modPGaloisRep K p σ.val)).toAddMonoidHom)
     H hH_bot hH_top hH_inv expHom hker_bot hker_top hexp_triv
 
 private lemma wild_inertia_of_hasMultiplicativeReduction
@@ -769,11 +770,11 @@ private lemma wild_inertia_of_hasMultiplicativeReduction
     (hW_mult : W.HasMultiplicativeReduction ↥(ValuativeRel.valuation K).integer)
     (H : AddSubgroup (W.torsionPoints K p)) (hH_bot : H ≠ ⊥) (hH_top : H ≠ ⊤)
     (hH_inv : ∀ σ : TauCeti.inertiaSubgroup K, ∀ P ∈ H,
-      Multiplicative.toAdd (W.modPGaloisRep K p σ.1) P ∈ H) :
+      Multiplicative.toAdd (W.modPGaloisRep K p σ.val) P ∈ H) :
     (∀ σ : TauCeti.inertiaSubgroup K, ∀ P ∈ H,
-      Multiplicative.toAdd (W.modPGaloisRep K p σ.1) P = P) ∨
+      Multiplicative.toAdd (W.modPGaloisRep K p σ.val) P = P) ∨
     (∀ σ : TauCeti.inertiaSubgroup K, ∀ P : W.torsionPoints K p,
-      Multiplicative.toAdd (W.modPGaloisRep K p σ.1) P - P ∈ H) := by
+      Multiplicative.toAdd (W.modPGaloisRep K p σ.val) P - P ∈ H) := by
   let _ : NormedField K := TauCeti.normalizedNormedField K
   have _ : CompleteSpace K := TauCeti.normalizedNormedField_completeSpace K
   have _ : IsUltrametricDist K := TauCeti.normalizedNormedField_isUltrametricDist K
@@ -817,17 +818,17 @@ private lemma wild_inertia_of_hasMultiplicativeReduction
       (E.baseChange (AlgebraicClosure K)).toAffine) hCW)
     refine dichotomy_of_equiv
       (fun σ : TauCeti.inertiaSubgroup K ↦
-        (Multiplicative.toAdd (W.modPGaloisRep K p σ.1)).toAddMonoidHom)
+        (Multiplicative.toAdd (W.modPGaloisRep K p σ.val)).toAddMonoidHom)
       (fun σ : TauCeti.inertiaSubgroup K ↦
-        (Multiplicative.toAdd (E_q.modPGaloisRep K p σ.1)).toAddMonoidHom)
+        (Multiplicative.toAdd (E_q.modPGaloisRep K p σ.val)).toAddMonoidHom)
       (AddEquiv.torsionByCongr (e_vc.symm.trans e_cast) (p : ℤ)) (fun σ P ↦ Subtype.ext (by
         rw [AddEquiv.coe_toAddMonoidHom, AddEquiv.coe_toAddMonoidHom,
           AddEquiv.torsionByCongr_apply_coe, WeierstrassCurve.coe_modPGaloisRep_apply,
           WeierstrassCurve.coe_modPGaloisRep_apply, AddEquiv.torsionByCongr_apply_coe]
-        change e_cast (e_vc.symm (WeierstrassCurve.Affine.Point.map σ.1.toAlgHom P.1)) =
-          WeierstrassCurve.Affine.Point.map σ.1.toAlgHom (e_cast (e_vc.symm P.1))
+        change e_cast (e_vc.symm (WeierstrassCurve.Affine.Point.map σ.val.toAlgHom P.val)) =
+          WeierstrassCurve.Affine.Point.map σ.val.toAlgHom (e_cast (e_vc.symm P.val))
         rw [← WeierstrassCurve.map_pointEquivVariableChange_symm]
-        exact (congrArg e_cast (map_pointCast hCW σ.1.toAlgHom (e_vc.symm P.1))).trans
+        exact (congrArg e_cast (map_pointCast hCW σ.val.toAlgHom (e_vc.symm P.val))).trans
           (e_cast.apply_symm_apply _)))
       hH_bot hH_top hH_inv (wild_inertia_of_tateCurve hp q hq)
   · have _ : Algebra.IsSeparable K ↥L := inferInstance
@@ -846,24 +847,26 @@ private lemma wild_inertia_of_hasMultiplicativeReduction
     let e_tw := WeierstrassCurve.quadraticTwistPointEquiv (↥L) E_q (AlgebraicClosure K)
     refine dichotomy_of_equiv
       (fun σ : TauCeti.inertiaSubgroup K ↦
-        (Multiplicative.toAdd (W.modPGaloisRep K p σ.1)).toAddMonoidHom)
+        (Multiplicative.toAdd (W.modPGaloisRep K p σ.val)).toAddMonoidHom)
       (fun σ : TauCeti.inertiaSubgroup K ↦
-        (Multiplicative.toAdd (E_q.modPGaloisRep K p σ.1)).toAddMonoidHom)
+        (Multiplicative.toAdd (E_q.modPGaloisRep K p σ.val)).toAddMonoidHom)
       (AddEquiv.torsionByCongr ((e_vc.symm.trans e_cast).trans e_tw) (p : ℤ))
       (fun σ P ↦ Subtype.ext (by
         rw [AddEquiv.coe_toAddMonoidHom, AddEquiv.coe_toAddMonoidHom,
           AddEquiv.torsionByCongr_apply_coe, WeierstrassCurve.coe_modPGaloisRep_apply,
           WeierstrassCurve.coe_modPGaloisRep_apply, AddEquiv.torsionByCongr_apply_coe]
         let σL : AlgebraicClosure K →ₐ[↥L] AlgebraicClosure K :=
-          { σ.1.toRingHom with commutes' := fun x ↦
-              (IntermediateField.mem_fixingSubgroup_iff L σ.1).mp (hfixL σ.2) x.1 x.2 }
-        change e_tw (e_cast (e_vc.symm (WeierstrassCurve.Affine.Point.map σ.1.toAlgHom P.1))) =
-          WeierstrassCurve.Affine.Point.map σ.1.toAlgHom (e_tw (e_cast (e_vc.symm P.1)))
+          { σ.val.toRingHom with
+            commutes' := fun x ↦
+              (IntermediateField.mem_fixingSubgroup_iff L σ.val).mp (hfixL σ.property)
+                x.val x.property }
+        change e_tw (e_cast (e_vc.symm (WeierstrassCurve.Affine.Point.map σ.val.toAlgHom P.val))) =
+          WeierstrassCurve.Affine.Point.map σ.val.toAlgHom (e_tw (e_cast (e_vc.symm P.val)))
         rw [← WeierstrassCurve.map_pointEquivVariableChange_symm,
-          (congrArg e_cast (map_pointCast hCW σ.1.toAlgHom (e_vc.symm P.1))).trans
+          (congrArg e_cast (map_pointCast hCW σ.val.toAlgHom (e_vc.symm P.val))).trans
             (e_cast.apply_symm_apply _)]
         exact WeierstrassCurve.quadraticTwistPointEquiv_map E_q (AlgebraicClosure K) σL
-          (e_cast (e_vc.symm P.1))))
+          (e_cast (e_vc.symm P.val))))
       hH_bot hH_top hH_inv (wild_inertia_of_tateCurve hp q hq)
 
 /-! ### Section 4: Case 2 — Good ordinary reduction -/
@@ -893,11 +896,11 @@ private lemma reductionHom_map_eq_of_mem_ramZero
       ValuativeRel.valuation F (σF x) ≤ 1 ↔ ValuativeRel.valuation F x ≤ 1 := by
     intro x; constructor
     · intro h
-      have h1 := (σF⁻¹ • (⟨σF x, h⟩ : ↥(ValuativeRel.valuation F).integer)).2
-      have hval : (σF⁻¹ • (⟨σF x, h⟩ : ↥(ValuativeRel.valuation F).integer)).1 = x :=
+      have h1 := (σF⁻¹ • (⟨σF x, h⟩ : ↥(ValuativeRel.valuation F).integer)).property
+      have hval : (σF⁻¹ • (⟨σF x, h⟩ : ↥(ValuativeRel.valuation F).integer)).val = x :=
         σF.symm_apply_apply x
       rwa [← hval]
-    · intro h; exact (σF • (⟨x, h⟩ : ↥(ValuativeRel.valuation F).integer)).2
+    · intro h; exact (σF • (⟨x, h⟩ : ↥(ValuativeRel.valuation F).integer)).property
   have hσF_res : ∀ (x : F) (hx : ValuativeRel.valuation F x ≤ 1),
       IsLocalRing.residue O_F ⟨σF x, (hσF_le x).mpr hx⟩ = IsLocalRing.residue O_F ⟨x, hx⟩ := by
     intro x hx
@@ -925,7 +928,7 @@ private lemma reductionHom_map_eq_of_mem_ramZero
         by_contra hy_gt; push Not at hy_gt
         have heq := hxy.1; rw [WeierstrassCurve.Affine.equation_iff] at heq
         let vF := ValuativeRel.valuation F
-        have ha_le : ∀ a : O_F, vF (algebraMap O_F F a) ≤ 1 := fun a ↦ a.2
+        have ha_le : ∀ a : O_F, vF (algebraMap O_F F a) ≤ 1 := fun a ↦ a.property
         have hcoef : (W.baseChange F).a₁ = algebraMap O_F F W_int_F.a₁ ∧
             (W.baseChange F).a₂ = algebraMap O_F F W_int_F.a₂ ∧
             (W.baseChange F).a₃ = algebraMap O_F F W_int_F.a₃ ∧
@@ -937,16 +940,16 @@ private lemma reductionHom_map_eq_of_mem_ramZero
           have h1 : vF (x ^ 3) ≤ 1 := by rw [map_pow]; exact pow_le_one₀ zero_le hx
           have h2 : vF ((W.baseChange F).a₂ * x ^ 2) ≤ 1 := by
             rw [map_mul, map_pow, hcoef.2.1]
-            exact mul_le_one' (ha_le _) (pow_le_one₀ zero_le hx)
+            exact mul_le_one (ha_le _) (pow_le_one₀ zero_le hx)
           have h3 : vF ((W.baseChange F).a₄ * x) ≤ 1 := by
-            rw [map_mul, hcoef.2.2.2.1]; exact mul_le_one' (ha_le _) hx
+            rw [map_mul, hcoef.2.2.2.1]; exact mul_le_one (ha_le _) hx
           have h4 : vF (W.baseChange F).a₆ ≤ 1 := by rw [hcoef.2.2.2.2]; exact ha_le _
           exact (vF.map_add _ _).trans (max_le ((vF.map_add _ _).trans (max_le
             ((vF.map_add _ _).trans (max_le h1 h2)) h3)) h4)
         have hlt1 : vF ((W.baseChange F).a₁ * x * y) < vF (y ^ 2) := by
           rw [map_mul, map_mul, map_pow, sq, hcoef.1]
           exact mul_lt_mul_of_lt_of_le_of_nonneg_of_pos
-            ((mul_le_one' (ha_le _) hx).trans_lt hy_gt) le_rfl zero_le (zero_le.trans_lt hy_gt)
+            ((mul_le_one (ha_le _) hx).trans_lt hy_gt) le_rfl zero_le (zero_le.trans_lt hy_gt)
         have hlt2 : vF ((W.baseChange F).a₃ * y) < vF (y ^ 2) := by
           rw [map_mul, map_pow, sq, hcoef.2.2.1]
           exact mul_lt_mul_of_lt_of_le_of_nonneg_of_pos
@@ -1072,15 +1075,15 @@ private lemma ker_reductionHom_torsionBy_ne_bot_of_isOrdinary
   have hself : W_red_F.toAffine = (W_red_F.baseChange k_F).toAffine :=
     (congrArg WeierstrassCurve.toAffine (WeierstrassCurve.map_id W_red_F)).symm
   let intoKer : AddSubgroup.torsionBy (W.baseChange F).toAffine.Point (p : ℤ) → φp.ker :=
-    fun Q ↦ ⟨pointCast hself (redF Q.1), by
-      have hQ0 : (p : ℤ) • Q.1 = 0 := by
-        rw [natCast_zsmul]; exact AddSubgroup.torsionBy.nsmul_iff.mp Q.2
+    fun Q ↦ ⟨pointCast hself (redF Q.val), by
+      have hQ0 : (p : ℤ) • Q.val = 0 := by
+        rw [natCast_zsmul]; exact AddSubgroup.torsionBy.nsmul_iff.mp Q.property
       rw [TauCeti.Isogeny.mem_ker_mulByIntIsogenyOfNeZero_iff, ← map_zsmul, ← map_zsmul,
         hQ0, map_zero, map_zero]⟩
   have hinj : Function.Injective intoKer := fun P Q h ↦ by
     have hmem : P - Q ∈ (redF.comp
         (AddSubgroup.torsionBy (W.baseChange F).toAffine.Point (p : ℤ)).subtype).ker := by
-      rw [AddMonoidHom.mem_ker]; change redF (P - Q).1 = 0
+      rw [AddMonoidHom.mem_ker]; change redF (P - Q).val = 0
       rw [AddSubgroup.coe_sub, map_sub, sub_eq_zero]
       exact (pointCast hself).injective (congrArg Subtype.val h)
     rw [hbot, AddSubgroup.mem_bot, sub_eq_zero] at hmem; exact hmem
@@ -1144,12 +1147,12 @@ private lemma ker_reductionHom_torsionBy_ne_top_of_isOrdinary
   have hc_le : ∀ n, @Norm.norm F N_F.toNorm (c n) ≤ 1 := fun n ↦ by
     rw [TauCeti.normalizedNormedField_norm_def]
     exact_mod_cast (TauCeti.mem_integer_iff_normalizedAbsoluteValue_le_one _).mp
-      ((W_int_F.formalGroup.nsmulSeries p).coeff n).2
+      ((W_int_F.formalGroup.nsmulSeries p).coeff n).property
   have hc_lt : ∀ n < p, @Norm.norm F N_F.toNorm (c n) < 1 := fun n hn ↦ by
     have hmem_mK := (IsLocalRing.residue_eq_zero_iff _).mp (hcoeff.2.2.1 n (by simpa using hn))
     have hval_lt_K : ValuativeRel.valuation K
         (algebraMap O_K K ((W_int.formalGroup.nsmulSeries p).coeff n)) < 1 :=
-      lt_of_le_of_ne ((W_int.formalGroup.nsmulSeries p).coeff n).2 fun h1 ↦
+      lt_of_le_of_ne ((W_int.formalGroup.nsmulSeries p).coeff n).property fun h1 ↦
         ((IsLocalRing.mem_maximalIdeal _).mp hmem_mK)
           ((Valuation.Integers.isUnit_iff_valuation_eq_one
             (Valuation.integer.integers (ValuativeRel.valuation K))).mpr h1)
@@ -1170,13 +1173,13 @@ private lemma ker_reductionHom_torsionBy_ne_top_of_isOrdinary
   let redF := WeierstrassCurve.Affine.Point.reductionHom (W := (W.baseChange F).toAffine)
     (ValuativeRel.valuation F)
   let toRoot : AddSubgroup.torsionBy (W.baseChange F).toAffine.Point (p : ℤ) → F := fun Q ↦
-    zOf ⟨castF Q.1, by
-      refine ⟨by rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp Q.2, map_zero], ?_⟩
-      have hred0 : redF Q.1 = 0 :=
+    zOf ⟨castF Q.val, by
+      refine ⟨by rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp Q.property, map_zero], ?_⟩
+      have hred0 : redF Q.val = 0 :=
         (htop ▸ trivial : Q ∈ (redF.comp
           (AddSubgroup.torsionBy (W.baseChange F).toAffine.Point (p : ℤ)).subtype).ker)
       rcases (WeierstrassCurve.Affine.Point.reductionHom_eq_zero_iff
-          (ValuativeRel.valuation F) Q.1).mp hred0 with h0 | hgt
+          (ValuativeRel.valuation F) Q.val).mp hred0 with h0 | hgt
       · left; rw [h0, map_zero]
       · right; rwa [pointCast_xCoord]⟩
   have htoRoot_inj : Function.Injective toRoot := fun P Q h ↦
@@ -1209,11 +1212,11 @@ private lemma wild_inertia_of_good_ordinary
       ((W.integralModel O_K).map (IsLocalRing.residue O_K)).IsOrdinary p))
     (H : AddSubgroup (W.torsionPoints K p)) (hH_bot : H ≠ ⊥) (hH_top : H ≠ ⊤)
     (hH_inv : ∀ σ : TauCeti.inertiaSubgroup K, ∀ P ∈ H,
-      Multiplicative.toAdd (W.modPGaloisRep K p σ.1) P ∈ H) :
+      Multiplicative.toAdd (W.modPGaloisRep K p σ.val) P ∈ H) :
     (∀ σ : TauCeti.inertiaSubgroup K, ∀ P ∈ H,
-      Multiplicative.toAdd (W.modPGaloisRep K p σ.1) P = P) ∨
+      Multiplicative.toAdd (W.modPGaloisRep K p σ.val) P = P) ∨
     (∀ σ : TauCeti.inertiaSubgroup K, ∀ P : W.torsionPoints K p,
-      Multiplicative.toAdd (W.modPGaloisRep K p σ.1) P - P ∈ H) := by
+      Multiplicative.toAdd (W.modPGaloisRep K p σ.val) P - P ∈ H) := by
   let O_K := ↥(ValuativeRel.valuation K).integer
   have _ : Fact p.Prime := ⟨hp⟩; have _ : NeZero p := ⟨hp.ne_zero⟩
   have _ : W.IsIntegral O_K := isIntegral_of_hasGoodReduction hgood
@@ -1252,11 +1255,11 @@ private lemma wild_inertia_of_good_ordinary
       ((WeierstrassCurve.baseChange_integralModel_eq O_F (W.baseChange F)).trans hW_F_eq)
   have _ : ((W.baseChange F).integralModel O_F).IsElliptic := hmodel_eq.symm ▸ hW_int_F_ell
   let hmap : AddSubgroup.torsionBy (W.baseChange F).toAffine.Point (p : ℤ) →+ W.torsionPoints K p :=
-    { toFun := fun P ↦ ⟨WeierstrassCurve.Affine.Point.map (W' := W.toAffine) F.val P.1,
+    { toFun := fun P ↦ ⟨WeierstrassCurve.Affine.Point.map (W' := W.toAffine) F.val P.val,
         AddSubgroup.torsionBy.nsmul_iff.mpr (by
-          rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp P.2, map_zero])⟩
+          rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp P.property, map_zero])⟩
       map_zero' := Subtype.ext (map_zero _)
-      map_add' := fun P Q ↦ Subtype.ext (map_add _ P.1 Q.1) }
+      map_add' := fun P Q ↦ Subtype.ext (map_add _ P.val Q.val) }
   have hmap_inj : Function.Injective hmap := fun _ _ h ↦ Subtype.ext
     (WeierstrassCurve.Affine.Point.map_injective (W' := W.toAffine) F.val (congrArg Subtype.val h))
   have hcard_Ω := natCard_torsionPoints_eq W hp.ne_zero
@@ -1270,26 +1273,26 @@ private lemma wild_inertia_of_good_ordinary
     redF.comp (AddSubgroup.torsionBy (W.baseChange F).toAffine.Point (p : ℤ)).subtype
   let f : W.torsionPoints K p →+ _ := redTor.comp e_tor.symm.toAddMonoidHom
   have hf_triv : ∀ (σ : TauCeti.inertiaSubgroup K) (P : W.torsionPoints K p),
-      f (Multiplicative.toAdd (W.modPGaloisRep K p σ.1) P) = f P := by
+      f (Multiplicative.toAdd (W.modPGaloisRep K p σ.val) P) = f P := by
     intro σ P; obtain ⟨Q, rfl⟩ := e_tor.surjective P
-    let σF : Gal(F/K) := σ.1.restrictNormal F
-    have hact_eq : Multiplicative.toAdd (W.modPGaloisRep K p σ.1) (e_tor Q) =
-        e_tor ⟨WeierstrassCurve.Affine.Point.map (W' := W.toAffine) σF.toAlgHom Q.1,
+    let σF : Gal(F/K) := σ.val.restrictNormal F
+    have hact_eq : Multiplicative.toAdd (W.modPGaloisRep K p σ.val) (e_tor Q) =
+        e_tor ⟨WeierstrassCurve.Affine.Point.map (W' := W.toAffine) σF.toAlgHom Q.val,
           AddSubgroup.torsionBy.nsmul_iff.mpr (by
-            rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp Q.2, map_zero])⟩ := by
+            rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp Q.property, map_zero])⟩ := by
       apply Subtype.ext; rw [WeierstrassCurve.coe_modPGaloisRep_apply]
-      change WeierstrassCurve.Affine.Point.map (W' := W.toAffine) σ.1.toAlgHom
-          (WeierstrassCurve.Affine.Point.map (W' := W.toAffine) F.val Q.1) =
+      change WeierstrassCurve.Affine.Point.map (W' := W.toAffine) σ.val.toAlgHom
+          (WeierstrassCurve.Affine.Point.map (W' := W.toAffine) F.val Q.val) =
         WeierstrassCurve.Affine.Point.map (W' := W.toAffine) F.val
-          (WeierstrassCurve.Affine.Point.map (W' := W.toAffine) σF.toAlgHom Q.1)
+          (WeierstrassCurve.Affine.Point.map (W' := W.toAffine) σF.toAlgHom Q.val)
       rw [WeierstrassCurve.Affine.Point.map_map, WeierstrassCurve.Affine.Point.map_map,
-        show σ.1.toAlgHom.comp F.val = F.val.comp σF.toAlgHom from
-          AlgHom.ext fun x ↦ (σ.1.restrictNormal_commutes F x).symm]
+        show σ.val.toAlgHom.comp F.val = F.val.comp σF.toAlgHom from
+          AlgHom.ext fun x ↦ (σ.val.restrictNormal_commutes F x).symm]
     rw [hact_eq]
-    change redF (e_tor.symm (e_tor _)).1 = redF (e_tor.symm (e_tor Q)).1
+    change redF (e_tor.symm (e_tor _)).val = redF (e_tor.symm (e_tor Q)).val
     rw [e_tor.symm_apply_apply, e_tor.symm_apply_apply]
     exact reductionHom_map_eq_of_mem_ramZero (K := K) (F := F) W W_int_F hW_F_eq σF
-      (TauCeti.restrictNormal_mem_lowerRamificationGroup_zero F σ.2) Q.1
+      (TauCeti.restrictNormal_mem_lowerRamificationGroup_zero F σ.property) Q.val
   have hker_bot : f.ker ≠ ⊥ := fun hbot ↦
     ker_reductionHom_torsionBy_ne_bot_of_isOrdinary (K := K) (F := F) hp W hgood hord
       hmodel_eq hcard_F (eq_bot_iff.mpr fun Q hQ ↦ by
@@ -1306,7 +1309,7 @@ private lemma wild_inertia_of_good_ordinary
         change redTor (e_tor.symm (e_tor Q)) = 0 at hmem; rwa [e_tor.symm_apply_apply] at hmem)
   exact line_dichotomy_of_invariant_hom hp hcard_Ω
     (fun σ : TauCeti.inertiaSubgroup K ↦
-      (Multiplicative.toAdd (W.modPGaloisRep K p σ.1)).toAddMonoidHom)
+      (Multiplicative.toAdd (W.modPGaloisRep K p σ.val)).toAddMonoidHom)
     H hH_bot hH_top hH_inv f hker_bot hker_top hf_triv
 
 /-! ### Section 5: Main theorem -/
@@ -1321,7 +1324,7 @@ private lemma exists_galois_equiv_adicCompletion
     let W : WeierstrassCurve K := (C • E).baseChange K
     ∃ (resGal : Field.absoluteGaloisGroup K →* Field.absoluteGaloisGroup F)
       (e_loc : E.torsionPoints F p ≃+ W.torsionPoints K p),
-      (∀ σ : TauCeti.inertiaSubgroup K, resGal σ.1 = WeierstrassCurve.restrictInertiaHom F v σ) ∧
+      (∀ σ : TauCeti.inertiaSubgroup K, resGal σ.val = WeierstrassCurve.restrictInertiaHom F v σ) ∧
       (∀ (σ : Field.absoluteGaloisGroup K) (P : E.torsionPoints F p),
         e_loc (Multiplicative.toAdd (E.modPGaloisRep F p (resGal σ)) P) =
           Multiplicative.toAdd (W.modPGaloisRep K p σ) (e_loc P)) := by
@@ -1339,9 +1342,9 @@ private lemma exists_galois_equiv_adicCompletion
     ((σ : Gal(AlgebraicClosure K/K)).restrictScalarsHom F).restrictNormal_commutes
       (AlgebraicClosure F) x
   have hres_inert : ∀ σ : TauCeti.inertiaSubgroup K,
-      resGal σ.1 = WeierstrassCurve.restrictInertiaHom F v σ := fun σ ↦
+      resGal σ.val = WeierstrassCurve.restrictInertiaHom F v σ := fun σ ↦
     AlgEquiv.ext fun x ↦ ι.injective
-      ((hres_comm σ.1 x).trans (WeierstrassCurve.restrictInertiaHom_commutes F v σ x).symm)
+      ((hres_comm σ.val x).trans (WeierstrassCurve.restrictInertiaHom_commutes F v σ x).symm)
   let e_vc := E.pointEquivVariableChange (AlgebraicClosure F) C
   have hbase_eq : ((C • E).baseChange (AlgebraicClosure K)).toAffine =
       (W.baseChange (AlgebraicClosure K)).toAffine := by congr 1
@@ -1354,29 +1357,30 @@ private lemma exists_galois_equiv_adicCompletion
       (WeierstrassCurve.Affine.Point.map_injective (W' := (C • E).toAffine) ι)).comp
       e_vc.symm.injective
   let htor_map : E.torsionPoints F p →+ W.torsionPoints K p :=
-    { toFun := fun P ↦ ⟨map_ι P.1, AddSubgroup.torsionBy.nsmul_iff.mpr (by
-        rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp P.2, map_zero])⟩
+    { toFun := fun P ↦ ⟨map_ι P.val, AddSubgroup.torsionBy.nsmul_iff.mpr (by
+        rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp P.property, map_zero])⟩
       map_zero' := Subtype.ext (map_zero map_ι)
-      map_add' := fun P Q ↦ Subtype.ext (map_add map_ι P.1 Q.1) }
+      map_add' := fun P Q ↦ Subtype.ext (map_add map_ι P.val Q.val) }
   let e_loc : E.torsionPoints F p ≃+ W.torsionPoints K p :=
     addEquivOfNatCardEq hp htor_map
       (fun _ _ h ↦ Subtype.ext (hmap_ι_inj (congrArg Subtype.val h)))
       (natCard_torsionPoints_eq E hp.ne_zero) (natCard_torsionPoints_eq W hp.ne_zero)
   refine ⟨resGal, e_loc, hres_inert, fun σ P ↦ Subtype.ext ?_⟩
   change pointCast hbase_eq (WeierstrassCurve.Affine.Point.map (W' := (C • E).toAffine) ι
-      (e_vc.symm ((Multiplicative.toAdd (E.modPGaloisRep F p (resGal σ)) P).1))) =
-    (Multiplicative.toAdd (W.modPGaloisRep K p σ) (e_loc P)).1
+      (e_vc.symm ((Multiplicative.toAdd (E.modPGaloisRep F p (resGal σ)) P).val))) =
+    (Multiplicative.toAdd (W.modPGaloisRep K p σ) (e_loc P)).val
   rw [WeierstrassCurve.coe_modPGaloisRep_apply F E p (resGal σ) P,
     WeierstrassCurve.coe_modPGaloisRep_apply K W p σ (e_loc P)]
   change pointCast hbase_eq (WeierstrassCurve.Affine.Point.map (W' := (C • E).toAffine) ι
-      (e_vc.symm (WeierstrassCurve.Affine.Point.map (W' := E.toAffine) (resGal σ).toAlgHom P.1))) =
+      (e_vc.symm
+        (WeierstrassCurve.Affine.Point.map (W' := E.toAffine) (resGal σ).toAlgHom P.val))) =
     WeierstrassCurve.Affine.Point.map (W' := W.toAffine) σ.toAlgHom
       (pointCast hbase_eq (WeierstrassCurve.Affine.Point.map (W' := (C • E).toAffine) ι
-        (e_vc.symm P.1)))
+        (e_vc.symm P.val)))
   rw [← WeierstrassCurve.map_pointEquivVariableChange_symm, WeierstrassCurve.Affine.Point.map_map,
     show ι.comp (resGal σ).toAlgHom = (σ.toAlgHom.restrictScalars F).comp ι from
       AlgHom.ext fun x ↦ hres_comm σ x, ← WeierstrassCurve.Affine.Point.map_map]
-  generalize (WeierstrassCurve.Affine.Point.map (W' := (C • E).toAffine) ι (e_vc.symm P.1)) = Q
+  generalize (WeierstrassCurve.Affine.Point.map (W' := (C • E).toAffine) ι (e_vc.symm P.val)) = Q
   cases Q with
   | zero =>
     change pointCast hbase_eq (WeierstrassCurve.Affine.Point.map (W' := (C • E).toAffine)
@@ -1431,25 +1435,26 @@ theorem wild_inertia_trivial_on_sub_or_quot
       Multiplicative.toAdd (W.modPGaloisRep K p σ) Q ∈ H_loc := by
     rintro σ _ ⟨P, hP, rfl⟩; exact ⟨_, hH_inv (resGal σ) P hP, he_comm σ P⟩
   have hloc_dich : (∀ σ : TauCeti.inertiaSubgroup K, ∀ Q ∈ H_loc,
-      Multiplicative.toAdd (W.modPGaloisRep K p σ.1) Q = Q) ∨
+      Multiplicative.toAdd (W.modPGaloisRep K p σ.val) Q = Q) ∨
       (∀ σ : TauCeti.inertiaSubgroup K, ∀ Q : W.torsionPoints K p,
-        Multiplicative.toAdd (W.modPGaloisRep K p σ.1) Q - Q ∈ H_loc) := by
+        Multiplicative.toAdd (W.modPGaloisRep K p σ.val) Q - Q ∈ H_loc) := by
     rcases hred with hgood | hmult
     · let O_K := ↥(ValuativeRel.valuation K).integer
       have _ : W.IsIntegral O_K := isIntegral_of_hasGoodReduction hgood
       by_cases hord : ((W.integralModel O_K).map (IsLocalRing.residue O_K)).IsOrdinary p
       · exact wild_inertia_of_good_ordinary hp W hgood hord H_loc hH_loc_bot hH_loc_top
-          (fun σ ↦ hH_loc_inv σ.1)
+          (fun σ ↦ hH_loc_inv σ.val)
       · exact False.elim (not_isSupersingular_of_galoisInvariant_torsionSubgroup hp hp_unif
           W hgood H_loc hH_loc_bot hH_loc_top hH_loc_inv
           ((WeierstrassCurve.not_isOrdinary).mp hord))
     · exact wild_inertia_of_hasMultiplicativeReduction hp hp3 W hmult H_loc hH_loc_bot hH_loc_top
-        (fun σ ↦ hH_loc_inv σ.1)
+        (fun σ ↦ hH_loc_inv σ.val)
   rcases hloc_dich with hL | hR
   · left; intro σ P hP
-    exact e_loc.injective (by rw [← hres_inert σ, he_comm σ.1 P]; exact hL σ (e_loc P) ⟨P, hP, rfl⟩)
+    exact e_loc.injective
+      (by rw [← hres_inert σ, he_comm σ.val P]; exact hL σ (e_loc P) ⟨P, hP, rfl⟩)
   · right; intro σ P
-    have hmem := hR σ (e_loc P); rw [← he_comm σ.1 P, ← map_sub, hres_inert σ] at hmem
+    have hmem := hR σ (e_loc P); rw [← he_comm σ.val P, ← map_sub, hres_inert σ] at hmem
     obtain ⟨Q, hQ, hQP⟩ := hmem; exact (e_loc.injective hQP) ▸ hQ
 
 end PaperLib.NumberTheory

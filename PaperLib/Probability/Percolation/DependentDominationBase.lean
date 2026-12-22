@@ -61,6 +61,11 @@ theorems and specializes them to `SimpleGraph.natLineGraph` and
   single-step conditional quantile thinning.
 - `ProbabilityTheory.lssPreThinFactor`, `ProbabilityTheory.lssPreThinField`,
   `ProbabilityTheory.lssPreThin_openLower`: division-free pre-thinning cylinder bound.
+
+## References
+
+* Lucas Leproult, Maria Eulália Vares, *Critical oriented percolation enhanced along random
+  supercritical horizontal lines*, arXiv:2610.18312 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,10 +122,10 @@ def IsCondGraphDependent {V Ω : Type*} (G : SimpleGraph V) (mG : MeasurableSpac
     [m0 : MeasurableSpace Ω] (Y : V → Ω → Bool) (P : Measure Ω) : Prop :=
   (∀ v : V, Measurable (Y v)) ∧
     ∀ (v : V) (S : Finset V), v ∉ S → (∀ u ∈ S, ¬G.Adj v u) → ∀ η : S → Bool,
-      P[Set.indicator ({ω | Y v ω = false} ∩ {ω | ∀ u : S, Y u.1 ω = η u}) (1 : Ω → ℝ) | mG]
+      P[Set.indicator ({ω | Y v ω = false} ∩ {ω | ∀ u : S, Y u.val ω = η u}) (1 : Ω → ℝ) | mG]
         =ᵐ[P]
       P[Set.indicator {ω | Y v ω = false} (1 : Ω → ℝ) | mG] *
-        P[Set.indicator {ω | ∀ u : S, Y u.1 ω = η u} (1 : Ω → ℝ) | mG]
+        P[Set.indicator {ω | ∀ u : S, Y u.val ω = η u} (1 : Ω → ℝ) | mG]
 
 /-- Unfolding characterization of `IsCondGraphDependent`. -/
 @[simp, grind =]
@@ -129,10 +134,10 @@ theorem isCondGraphDependent_iff {V Ω : Type*} (G : SimpleGraph V) (mG : Measur
     IsCondGraphDependent G mG Y P ↔
       (∀ v : V, Measurable (Y v)) ∧
         ∀ (v : V) (S : Finset V), v ∉ S → (∀ u ∈ S, ¬G.Adj v u) → ∀ η : S → Bool,
-          P[Set.indicator ({ω | Y v ω = false} ∩ {ω | ∀ u : S, Y u.1 ω = η u}) (1 : Ω → ℝ) | mG]
+          P[Set.indicator ({ω | Y v ω = false} ∩ {ω | ∀ u : S, Y u.val ω = η u}) (1 : Ω → ℝ) | mG]
             =ᵐ[P]
           P[Set.indicator {ω | Y v ω = false} (1 : Ω → ℝ) | mG] *
-            P[Set.indicator {ω | ∀ u : S, Y u.1 ω = η u} (1 : Ω → ℝ) | mG] := Iff.rfl
+            P[Set.indicator {ω | ∀ u : S, Y u.val ω = η u} (1 : Ω → ℝ) | mG] := Iff.rfl
 
 /-- Unconditional $G$-dependence of a Boolean random field $Y : V \to \Omega \to \mathrm{Bool}$
 under `P`: every coordinate `Y v` is measurable and `Y v` is independent of `(Y u)_{u ∈ S}`
@@ -141,7 +146,7 @@ def IsGraphDependent {V Ω : Type*} [MeasurableSpace Ω] (G : SimpleGraph V)
     (Y : V → Ω → Bool) (P : Measure Ω) : Prop :=
   (∀ v : V, Measurable (Y v)) ∧
     ∀ (v : V) (S : Finset V), v ∉ S → (∀ u ∈ S, ¬G.Adj v u) →
-      IndepFun (Y v) (fun ω (u : S) ↦ Y u.1 ω) P
+      IndepFun (Y v) (fun ω (u : S) ↦ Y u.val ω) P
 
 /-- Unfolding characterization of `IsGraphDependent`. -/
 @[simp, grind =]
@@ -150,7 +155,7 @@ theorem isGraphDependent_iff {V Ω : Type*} [MeasurableSpace Ω] (G : SimpleGrap
     IsGraphDependent G Y P ↔
       (∀ v : V, Measurable (Y v)) ∧
         ∀ (v : V) (S : Finset V), v ∉ S → (∀ u ∈ S, ¬G.Adj v u) →
-          IndepFun (Y v) (fun ω (u : S) ↦ Y u.1 ω) P := Iff.rfl
+          IndepFun (Y v) (fun ω (u : S) ↦ Y u.val ω) P := Iff.rfl
 
 /-- Every unconditionally $G$-dependent Boolean field under a probability measure `P` is
 conditionally $G$-dependent given the trivial $\sigma$-algebra `⊥`. -/
@@ -162,23 +167,23 @@ theorem IsGraphDependent.isCondGraphDependent_bot {V Ω : Type*} [MeasurableSpac
   have hind := hY.2 v S hvS hadj
   have hm1 : MeasurableSet {ω | Y v ω = false} :=
     (measurableSet_singleton false).preimage (hY.1 v)
-  have hmS : Measurable (fun ω (u : S) ↦ Y u.1 ω) :=
-    measurable_pi_iff.mpr fun u ↦ hY.1 u.1
-  have hpreS : {ω | ∀ u : S, Y u.1 ω = η u} = (fun ω (u : S) ↦ Y u.1 ω) ⁻¹' {η} := by
+  have hmS : Measurable (fun ω (u : S) ↦ Y u.val ω) :=
+    measurable_pi_iff.mpr fun u ↦ hY.1 u.val
+  have hpreS : {ω | ∀ u : S, Y u.val ω = η u} = (fun ω (u : S) ↦ Y u.val ω) ⁻¹' {η} := by
     ext ω; simp [funext_iff]
-  have hm2 : MeasurableSet {ω | ∀ u : S, Y u.1 ω = η u} := by
+  have hm2 : MeasurableSet {ω | ∀ u : S, Y u.val ω = η u} := by
     rw [hpreS]; exact (measurableSet_singleton η).preimage hmS
-  have hmul : P ({ω | Y v ω = false} ∩ {ω | ∀ u : S, Y u.1 ω = η u}) =
-      P {ω | Y v ω = false} * P {ω | ∀ u : S, Y u.1 ω = η u} := by
+  have hmul : P ({ω | Y v ω = false} ∩ {ω | ∀ u : S, Y u.val ω = η u}) =
+      P {ω | Y v ω = false} * P {ω | ∀ u : S, Y u.val ω = η u} := by
     rw [hpreS]
     exact hind.measure_inter_preimage_eq_mul {false} {η}
       (measurableSet_singleton false) (measurableSet_singleton η)
   rw [condExp_bot, condExp_bot, condExp_bot]
   refine Eventually.of_forall fun _ ↦ ?_
-  change ∫ x, Set.indicator ({ω | Y v ω = false} ∩ {ω | ∀ u : S, Y u.1 ω = η u})
+  change ∫ x, Set.indicator ({ω | Y v ω = false} ∩ {ω | ∀ u : S, Y u.val ω = η u})
       (fun _ ↦ (1 : ℝ)) x ∂P =
     (∫ x, Set.indicator {ω | Y v ω = false} (fun _ ↦ (1 : ℝ)) x ∂P) *
-      (∫ x, Set.indicator {ω | ∀ u : S, Y u.1 ω = η u} (fun _ ↦ (1 : ℝ)) x ∂P)
+      (∫ x, Set.indicator {ω | ∀ u : S, Y u.val ω = η u} (fun _ ↦ (1 : ℝ)) x ∂P)
   rw [integral_indicator (hm1.inter hm2), integral_indicator hm1, integral_indicator hm2]
   simp only [setIntegral_const, smul_eq_mul, mul_one, measureReal_def, hmul, ENNReal.toReal_mul]
 
@@ -191,13 +196,13 @@ section ConditionalQuantileAndPreThinning
 /-- Finite cylinder event `{ω | ∀ u : S, Z u.1 ω = η u}` of a Boolean family `Z` on `S`. -/
 def boolCylEvent {V Ω : Type*} (Z : V → Ω → Bool) (S : Finset V) (η : S → Bool) :
     Set Ω :=
-  {ω | ∀ u : S, Z u.1 ω = η u}
+  {ω | ∀ u : S, Z u.val ω = η u}
 
 /-- Membership characterization for finite Boolean cylinder events `boolCylEvent`. -/
 @[simp]
 theorem mem_boolCylEvent {V Ω : Type*} {Z : V → Ω → Bool} {S : Finset V} {η : S → Bool}
     {ω : Ω} :
-    ω ∈ boolCylEvent Z S η ↔ ∀ u : S, Z u.1 ω = η u :=
+    ω ∈ boolCylEvent Z S η ↔ ∀ u : S, Z u.val ω = η u :=
   Iff.rfl
 
 /-- Every finite Boolean cylinder event `boolCylEvent Z S η` is measurable whenever all
@@ -205,11 +210,11 @@ coordinates `Z u` for `u ∈ S` are `m`-measurable. -/
 theorem measurableSet_boolCylEvent {V Ω : Type*} {m : MeasurableSpace Ω}
     {Z : V → Ω → Bool} (S : Finset V) (hZ : ∀ u ∈ S, Measurable[m] (Z u)) (η : S → Bool) :
     MeasurableSet[m] (boolCylEvent Z S η) := by
-  have heq : boolCylEvent Z S η = ⋂ u ∈ S.attach, {ω | Z u.1 ω = η u} := by
+  have heq : boolCylEvent Z S η = ⋂ u ∈ S.attach, {ω | Z u.val ω = η u} := by
     ext ω; simp [boolCylEvent]
   rw [heq]
   exact @Finset.measurableSet_biInter Ω S m _ S.attach fun u _ ↦
-    (measurableSet_singleton (η u)).preimage (hZ u.1 u.2)
+    (measurableSet_singleton (η u)).preimage (hZ u.val u.property)
 
 /-- Every finite Boolean cylinder event supported on `S ⊆ T` is measurable with respect to
 `TauCeti.Probability.blockSigma Z T`. -/
@@ -349,7 +354,7 @@ theorem forall_measurableSet_sup_blockSigma_bool {V Ω : Type*} {mG : Measurable
   have hpart : E = ⋃ η : S → Bool, (E ∩ boolCylEvent Z S η) := by
     ext ω
     simp only [mem_iUnion, mem_inter_iff]
-    exact ⟨fun hω ↦ ⟨fun u ↦ Z u.1 ω, hω, fun _ ↦ rfl⟩, fun ⟨_, hω, _⟩ ↦ hω⟩
+    exact ⟨fun hω ↦ ⟨fun u ↦ Z u.val ω, hω, fun _ ↦ rfl⟩, fun ⟨_, hω, _⟩ ↦ hω⟩
   have hdisj : Pairwise (Function.onFun Disjoint fun η : S → Bool ↦ E ∩ boolCylEvent Z S η) := by
     intro η₁ η₂ hne
     rw [Function.onFun, Set.disjoint_left]
@@ -543,8 +548,8 @@ theorem quantileThin_step_measure {Ω : Type*} {mK : MeasurableSpace Ω}
         P (E ∩ {ω | ψ ω = b}) =
           P E * (if b then ENNReal.ofReal (p : ℝ) else ENNReal.ofReal (1 - (p : ℝ))) := by
   intro ψ
-  have hp0 : 0 ≤ (p : ℝ) := p.2.1
-  have hp1 : (p : ℝ) ≤ 1 := p.2.2
+  have hp0 : 0 ≤ (p : ℝ) := p.property.1
+  have hp1 : (p : ℝ) ≤ 1 := p.property.2
   have hle : ∀ ω, ψ ω ≤ Z ω := by
     intro ω; simp only [ψ]; cases Z ω <;> simp
   have hθ_mK : Measurable[mK] (quantileThinThreshold mK P Z (p : ℝ)) :=
@@ -565,7 +570,7 @@ theorem quantileThin_step_measure {Ω : Type*} {mK : MeasurableSpace Ω}
     have hpair_all : Measurable[mK ⊔ MeasurableSpace.comap Z inferInstance ⊔
         MeasurableSpace.comap W inferInstance]
         (fun ω ↦ ((W ω : ℝ), quantileThinThreshold mK P Z (p : ℝ) ω)) :=
-      (measurable_subtype_coe.comp hW_all).prodMk hθ_all
+      (measurable_subtypeVal.comp hW_all).prodMk hθ_all
     have hlt_set : MeasurableSet[mK ⊔ MeasurableSpace.comap Z inferInstance ⊔
         MeasurableSpace.comap W inferInstance]
         {ω | (W ω : ℝ) < quantileThinThreshold mK P Z (p : ℝ) ω} :=
@@ -604,8 +609,8 @@ theorem quantileThin_step_measure {Ω : Type*} {mK : MeasurableSpace Ω}
       tauto
     let S_lt : Set (unitInterval × unitInterval) := {z | (z.2 : ℝ) < (z.1 : ℝ)}
     have hS_lt_meas : MeasurableSet S_lt :=
-      measurableSet_lt (measurable_subtype_coe.comp measurable_snd)
-        (measurable_subtype_coe.comp measurable_fst)
+      measurableSet_lt (measurable_subtypeVal.comp measurable_snd)
+        (measurable_subtypeVal.comp measurable_fst)
     have hmap_eval : P (E' ∩ {ω | (W ω : ℝ) < (θI ω : ℝ)}) =
         ((P.restrict E').map (fun ω ↦ (θI ω, W ω))) S_lt := by
       rw [Measure.map_apply (hθI_0.prodMk hW) hS_lt_meas, Measure.restrict_apply, Set.inter_comm]
@@ -619,7 +624,7 @@ theorem quantileThin_step_measure {Ω : Type*} {mK : MeasurableSpace Ω}
       rw [hpre, unitInterval.volume_Iio]
     simp_rw [hslice]
     rw [lintegral_map (f := fun x : unitInterval ↦ ENNReal.ofReal (x : ℝ))
-      (ENNReal.measurable_ofReal.comp measurable_subtype_coe) hθI_0]
+      (ENNReal.measurable_ofReal.comp measurable_subtypeVal) hθI_0]
     let q := P[{ω | Z ω = true}.indicator (1 : Ω → ℝ) | mK]
     have hq_le1 : q ≤ᵐ[P] fun _ ↦ (1 : ℝ) := by
       refine condExp_le_nonneg_const zero_le_one (Eventually.of_forall fun ω ↦ ?_)
@@ -635,10 +640,10 @@ theorem quantileThin_step_measure {Ω : Type*} {mK : MeasurableSpace Ω}
         have hdiv_nn : 0 ≤ (p : ℝ) / q ω := div_nonneg hp0 hq_pos.le
         rw [max_eq_right hdiv_nn, min_eq_right hdiv_le1, div_mul_cancel₀ _ hq_pos.ne']
     have hθ_int : Integrable (fun ω ↦ (θI ω : ℝ)) P :=
-      Integrable.of_mem_Icc 0 1 (measurable_subtype_coe.comp hθI_0).aemeasurable
-        (Eventually.of_forall fun ω ↦ (θI ω).2)
+      Integrable.of_mem_Icc 0 1 (measurable_subtypeVal.comp hθI_0).aemeasurable
+        (Eventually.of_forall fun ω ↦ (θI ω).property)
     rw [← ofReal_integral_eq_lintegral_ofReal hθ_int.integrableOn
-      (Eventually.of_forall fun ω ↦ (θI ω).2.1)]
+      (Eventually.of_forall fun ω ↦ (θI ω).property.1)]
     have hset_int : ∫ ω in E', (θI ω : ℝ) ∂P =
         ∫ ω in E, (θI ω : ℝ) * {ω' | Z ω' = true}.indicator (1 : Ω → ℝ) ω ∂P := by
       have heq_ind : ∀ ω, (θI ω : ℝ) * {ω' | Z ω' = true}.indicator (1 : Ω → ℝ) ω =
@@ -651,15 +656,15 @@ theorem quantileThin_step_measure {Ω : Type*} {mK : MeasurableSpace Ω}
     have hprod_int : Integrable (fun ω ↦ (θI ω : ℝ) *
         {ω' | Z ω' = true}.indicator (1 : Ω → ℝ) ω) P := by
       refine Integrable.of_mem_Icc 0 1
-        ((measurable_subtype_coe.comp hθI_0).mul
+        ((measurable_subtypeVal.comp hθI_0).mul
           (measurable_const.indicator ((measurableSet_singleton true).preimage hZ))).aemeasurable
         (Eventually.of_forall fun ω ↦ ⟨?_, ?_⟩)
-      · exact mul_nonneg (θI ω).2.1 (Set.indicator_nonneg (fun _ _ ↦ zero_le_one) ω)
-      · by_cases hω : Z ω = true <;> simp [hω, (θI ω).2.2]
+      · exact mul_nonneg (θI ω).property.1 (Set.indicator_nonneg (fun _ _ ↦ zero_le_one) ω)
+      · by_cases hω : Z ω = true <;> simp [hω, (θI ω).property.2]
     have hpul : P[fun ω ↦ (θI ω : ℝ) * {ω' | Z ω' = true}.indicator (1 : Ω → ℝ) ω | mK] =ᵐ[P]
         fun ω ↦ (θI ω : ℝ) * q ω :=
       condExp_mul_of_aestronglyMeasurable_left
-        (measurable_subtype_coe.comp hθI_mK).stronglyMeasurable.aestronglyMeasurable
+        (measurable_subtypeVal.comp hθI_mK).stronglyMeasurable.aestronglyMeasurable
         hprod_int (integrable_indicator_one ((measurableSet_singleton true).preimage hZ))
     have hint_p : ∫ ω in E', (θI ω : ℝ) ∂P = (p : ℝ) * P.real E := by
       rw [hset_int, ← setIntegral_condExp hmK hprod_int hE,
@@ -912,7 +917,7 @@ theorem lssPreThin_openLower {V Ω : Type*} {mG : MeasurableSpace Ω} [m0 : Meas
       let S₀ : Finset V := S.filter fun u ↦ ¬G.Adj v u
       have hS₁_sub : S₁ ⊆ S := Finset.filter_subset _ S
       have hS₀_sub : S₀ ⊆ S := Finset.filter_subset _ S
-      let η₀ : S₀ → Bool := fun u ↦ η ⟨u.1, hS₀_sub u.2⟩
+      let η₀ : S₀ → Bool := fun u ↦ η ⟨u.val, hS₀_sub u.property⟩
       have hS₁_card_le : S₁.card ≤ Δ := by
         have hsub_nbhd : (S₁ : Set V) ⊆ G.neighborSet v :=
           fun u hu ↦ (Finset.mem_filter.mp (Finset.mem_coe.mp hu)).2
@@ -934,7 +939,7 @@ theorem lssPreThin_openLower {V Ω : Type*} {mG : MeasurableSpace Ω} [m0 : Meas
           intro ω
           refine Set.indicator_le_indicator_of_subset ?_ (fun _ ↦ zero_le_one) ω
           rintro ω' ⟨⟨hαv, hYv⟩, hZS⟩
-          exact ⟨hαv, hYv, fun u ↦ hZS ⟨u.1, hS₀_sub u.2⟩⟩
+          exact ⟨hαv, hYv, fun u ↦ hZS ⟨u.val, hS₀_sub u.property⟩⟩
         have hmono1 : P[Set.indicator Ev_α1 (1 : Ω → ℝ) | mG] ≤ᵐ[P]
             P[Set.indicator F_top (1 : Ω → ℝ) | mG] :=
           condExp_mono (integrable_indicator_one hm_Ev1) (integrable_indicator_one hm_Ftop)
@@ -958,18 +963,18 @@ theorem lssPreThin_openLower {V Ω : Type*} {mG : MeasurableSpace Ω} [m0 : Meas
           hind_vS₀ hmA_v hmB_S₀
         rw [hα_true_prob v] at hpul_v
         let A_α : (S₀ → Bool) → Set Ω := fun ξ ↦
-          {ω | ∀ u : S₀, (α u.1 ω && ξ u) = η₀ u}
+          {ω | ∀ u : S₀, (α u.val ω && ξ u) = η₀ u}
         have hm_Aα : ∀ ξ : S₀ → Bool,
             MeasurableSet[TauCeti.Probability.blockSigma α (S₀ : Set V)] (A_α ξ) := by
           intro ξ
-          have heq : A_α ξ = ⋂ u ∈ S₀.attach, {ω | (α u.1 ω && ξ u) = η₀ u} := by
+          have heq : A_α ξ = ⋂ u ∈ S₀.attach, {ω | (α u.val ω && ξ u) = η₀ u} := by
             ext ω; simp [A_α]
           rw [heq]
           exact @Finset.measurableSet_biInter Ω S₀
             (TauCeti.Probability.blockSigma α (S₀ : Set V)) _ S₀.attach fun u _ ↦
             (measurableSet_singleton (η₀ u)).preimage
               ((measurable_of_countable fun b : Bool ↦ b && ξ u).comp
-                (TauCeti.Probability.measurable_blockSigma_of_mem u.2))
+                (TauCeti.Probability.measurable_blockSigma_of_mem u.property))
         have hm_Aα0 : ∀ ξ, MeasurableSet (A_α ξ) :=
           fun ξ ↦ TauCeti.Probability.blockSigma_le (S₀ : Set V) (fun u _ ↦ hα_meas u) _ (hm_Aα ξ)
         have hm_Yξ_GY : ∀ ξ : S₀ → Bool, MeasurableSet[mG ⊔ mY ()] (boolCylEvent Y S₀ ξ) := by
@@ -987,7 +992,7 @@ theorem lssPreThin_openLower {V Ω : Type*} {mG : MeasurableSpace Ω} [m0 : Meas
             ∑ ξ : S₀ → Bool, Set.indicator (A_α ξ ∩ boolCylEvent Y S₀ ξ) (1 : Ω → ℝ) := by
           ext ω
           rw [Finset.sum_apply]
-          let ξ_ω : S₀ → Bool := fun u ↦ Y u.1 ω
+          let ξ_ω : S₀ → Bool := fun u ↦ Y u.val ω
           have huniq : ∀ ξ : S₀ → Bool, ξ ≠ ξ_ω → ω ∉ A_α ξ ∩ boolCylEvent Y S₀ ξ := by
             rintro ξ hne ⟨_, hYξ⟩
             exact hne (funext fun u ↦ (hYξ u).symm)
@@ -1070,7 +1075,7 @@ theorem lssPreThin_openLower {V Ω : Type*} {mG : MeasurableSpace Ω} [m0 : Meas
         have hZS₀_nn : 0 ≤ᵐ[P] P[Set.indicator (boolCylEvent Z S₀ η₀) (1 : Ω → ℝ) | mG] :=
           condExp_nonneg (Eventually.of_forall fun ω ↦
             Set.indicator_nonneg (fun _ _ ↦ zero_le_one) ω)
-        have hδ_nn : 0 ≤ δ := lssThreshold_nonneg Δ p.2.2
+        have hδ_nn : 0 ≤ δ := lssThreshold_nonneg Δ p.property.2
         refine hmono1.trans ?_
         filter_upwards [hpul_v,
           condExp_congr_ae (Eventually.of_forall (congrFun hdecomp_YvZS₀)),
@@ -1130,7 +1135,7 @@ theorem lssPreThin_openLower {V Ω : Type*} {mG : MeasurableSpace Ω} [m0 : Meas
         by_cases hadj : G.Adj v u <;> simp [hadj]
       let T_B : Finset V := S₀ ∪ B
       have hTB_sub_S : T_B ⊆ S := Finset.union_subset hS₀_sub hB_sub_S
-      let η_TB : T_B → Bool := fun u ↦ η ⟨u.1, hTB_sub_S u.2⟩
+      let η_TB : T_B → Bool := fun u ↦ η ⟨u.val, hTB_sub_S u.property⟩
       have hA_TB_disj : Disjoint A T_B :=
         Finset.disjoint_union_right.mpr
           ⟨(hS₀_S₁_disj.mono_right hA_sub_S₁).symm, hAB_disj⟩
@@ -1177,7 +1182,7 @@ theorem lssPreThin_openLower {V Ω : Type*} {mG : MeasurableSpace Ω} [m0 : Meas
       have hLowerB : ∀ (B' : Finset V) (hB' : B' ⊆ B),
           ((1 - γ') ^ B'.card) • P[Set.indicator (boolCylEvent Z S₀ η₀) (1 : Ω → ℝ) | mG] ≤ᵐ[P]
             P[Set.indicator (boolCylEvent Z (S₀ ∪ B')
-              (fun u ↦ η ⟨u.1, Finset.union_subset hS₀_sub (hB'.trans hB_sub_S) u.2⟩))
+              (fun u ↦ η ⟨u.val, Finset.union_subset hS₀_sub (hB'.trans hB_sub_S) u.property⟩))
               (1 : Ω → ℝ) | mG] := by
         intro B'
         induction B' using Finset.cons_induction with
@@ -1186,8 +1191,8 @@ theorem lssPreThin_openLower {V Ω : Type*} {mG : MeasurableSpace Ω} [m0 : Meas
           simp only [Finset.card_empty, pow_zero, one_smul]
           have heq_set : boolCylEvent Z S₀ η₀ =
               boolCylEvent Z (S₀ ∪ ∅)
-                (fun u ↦ η ⟨u.1, Finset.union_subset hS₀_sub (Finset.empty_subset B |>.trans
-                  hB_sub_S) u.2⟩) := by
+                (fun u ↦ η ⟨u.val, Finset.union_subset hS₀_sub (Finset.empty_subset B |>.trans
+                  hB_sub_S) u.property⟩) := by
             ext ω; simp [boolCylEvent, η₀]
           rw [heq_set]
         | cons b s hbs ihB =>
@@ -1207,11 +1212,11 @@ theorem lssPreThin_openLower {V Ω : Type*} {mG : MeasurableSpace Ω} [m0 : Meas
             rw [← hScard]
             exact Finset.card_lt_card
               (Finset.ssubset_iff_of_subset hTs_sub_S |>.mpr ⟨b, hbS, hb_not_Ts⟩)
-          let η_Ts : T_s → Bool := fun u ↦ η ⟨u.1, hTs_sub_S u.2⟩
+          let η_Ts : T_s → Bool := fun u ↦ η ⟨u.val, hTs_sub_S u.property⟩
           have h_ih_b := ih T_s.card hTs_card_lt T_s rfl η_Ts b hb_not_Ts
           let T_next : Finset V := S₀ ∪ Finset.cons b s hbs
           have hTnext_sub_S : T_next ⊆ S := Finset.union_subset hS₀_sub (hbsB.trans hB_sub_S)
-          let η_next : T_next → Bool := fun u ↦ η ⟨u.1, hTnext_sub_S u.2⟩
+          let η_next : T_next → Bool := fun u ↦ η ⟨u.val, hTnext_sub_S u.property⟩
           have hpart_ind : Set.indicator (boolCylEvent Z T_s η_Ts) (1 : Ω → ℝ) =
               Set.indicator ({ω | Z b ω = false} ∩ boolCylEvent Z T_s η_Ts) (1 : Ω → ℝ) +
                 Set.indicator (boolCylEvent Z T_next η_next) (1 : Ω → ℝ) := by

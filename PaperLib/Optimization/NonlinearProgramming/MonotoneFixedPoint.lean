@@ -46,6 +46,11 @@ every orbit `x (k + 1) = S (x k)` initialized at `x 0 ∈ K` satisfies:
   `Optimization.tendsto_dist_succ_zero_of_strictMono`, `Optimization.meyer_monotone_convergence`.
 - `Optimization.tendsto_of_isolated_mem_clusterSet_strictMono`,
   `Optimization.tendsto_of_unique_fixedPt_strictMono`.
+
+## References
+
+* Brayan M. Shali, Henk J. van Waarde, *Kernel-based identification of nonlinear
+  port-Hamiltonian systems*, arXiv:2606.12163 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

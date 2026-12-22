@@ -1,9 +1,9 @@
 module
 
 public import PaperLib.MeasureTheory.Geometric.GrassmannianMeasure
+public import TauCeti.RepresentationTheory.Compact.Haar
 
 import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Reflection
-import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Euclidean Linear Grassmannians and $\mathrm{SO}(n)$ Haar Invariance
@@ -14,9 +14,7 @@ $\mathrm{O}(n)$- and $\mathrm{SO}(n)$-invariant Haar probability theory and uniq
 
 ## Main declarations
 
-- `MeasureTheory.specialOrthogonalHaarProbMeasure`,
-  `MeasureTheory.eq_specialOrthogonalHaarProbMeasure_of_isMulLeftInvariant`,
-  `MeasureTheory.specialOrthogonalToOrthogonal`,
+- `MeasureTheory.specialOrthogonalToOrthogonal`,
   `MeasureTheory.specialOrthogonalToLinearIsometryEquiv`
 - `EuclideanSpace.Grassmannian`, `EuclideanSpace.Grassmannian.stdCoord`,
   `EuclideanSpace.Grassmannian.starProjection`,
@@ -29,8 +27,14 @@ $\mathrm{O}(n)$- and $\mathrm{SO}(n)$-invariant Haar probability theory and uniq
   `EuclideanSpace.Grassmannian.orthAct`, `EuclideanSpace.Grassmannian.rotAct`,
   `EuclideanSpace.Grassmannian.exists_rotAct_eq`, `EuclideanSpace.Grassmannian.probMeasure`,
   `EuclideanSpace.Grassmannian.eq_probMeasure_of_orthInvariant`,
-  `EuclideanSpace.Grassmannian.probMeasure_eq_map_specialOrthogonalHaarProbMeasure`,
+  `EuclideanSpace.Grassmannian.probMeasure_eq_map_haarProb`,
   `EuclideanSpace.Grassmannian.eq_probMeasure_of_rotInvariant`
+
+## References
+
+* Emil Dare, Markus Kiderlen, Christoph Thäle, *A Blaschke–Petkantschin formula for linear and
+  affine subspaces with application to intersection probabilities*, arXiv:2404.14253 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -40,7 +44,7 @@ noncomputable section
 open Module Topology MeasureTheory
 open scoped InnerProductSpace ENNReal Matrix ProbabilityTheory
 
-/-! ### 1. Normalized Haar Probability Measure on $\mathrm{SO}(n)$ -/
+/-! ### 1. Borel Structure and Inclusion Maps on $\mathrm{SO}(n)$ -/
 
 namespace MeasureTheory
 
@@ -64,58 +68,14 @@ scoped instance instMeasurableMul₂SpecialOrthogonalGroup :
 scoped instance instMeasurableInvSpecialOrthogonalGroup :
     MeasurableInv (Matrix.specialOrthogonalGroup (Fin n) ℝ) := ⟨continuous_inv.measurable⟩
 
-/-- Normalized Haar probability measure on `Matrix.specialOrthogonalGroup (Fin n) ℝ`. -/
-@[expose] def specialOrthogonalHaarProbMeasure :
-    Measure (Matrix.specialOrthogonalGroup (Fin n) ℝ) :=
-  Measure.haarMeasure
-    (⊤ : TopologicalSpace.PositiveCompacts (Matrix.specialOrthogonalGroup (Fin n) ℝ))
-
-/-- Definitional unfolding of `MeasureTheory.specialOrthogonalHaarProbMeasure`. -/
-theorem specialOrthogonalHaarProbMeasure_def :
-    specialOrthogonalHaarProbMeasure n = Measure.haarMeasure
-      (⊤ : TopologicalSpace.PositiveCompacts (Matrix.specialOrthogonalGroup (Fin n) ℝ)) := rfl
-
-/-- `specialOrthogonalHaarProbMeasure n` is a Haar measure on $\mathrm{SO}(n)$. -/
-instance instIsHaarMeasureSpecialOrthogonalHaarProbMeasure :
-    (specialOrthogonalHaarProbMeasure n).IsHaarMeasure := by
-  rw [specialOrthogonalHaarProbMeasure_def]; infer_instance
-
-/-- `specialOrthogonalHaarProbMeasure n` is a probability measure on $\mathrm{SO}(n)$. -/
-instance instIsProbabilityMeasureSpecialOrthogonalHaarProbMeasure :
-    IsProbabilityMeasure (specialOrthogonalHaarProbMeasure n) where
-  measure_univ := by
-    rw [specialOrthogonalHaarProbMeasure_def, ← TopologicalSpace.PositiveCompacts.coe_top
-      (α := Matrix.specialOrthogonalGroup (Fin n) ℝ)]; exact Measure.haarMeasure_self
-
-/-- `specialOrthogonalHaarProbMeasure n` is left-invariant on $\mathrm{SO}(n)$. -/
-instance instIsMulLeftInvariantSpecialOrthogonalHaarProbMeasure :
-    (specialOrthogonalHaarProbMeasure n).IsMulLeftInvariant := inferInstance
-
-/-- `specialOrthogonalHaarProbMeasure n` is right-invariant on $\mathrm{SO}(n)$. -/
-instance instIsMulRightInvariantSpecialOrthogonalHaarProbMeasure :
-    (specialOrthogonalHaarProbMeasure n).IsMulRightInvariant :=
-  Measure.isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure _
-
-/-- `specialOrthogonalHaarProbMeasure n` is inversion-invariant on $\mathrm{SO}(n)$. -/
-instance instIsInvInvariantSpecialOrthogonalHaarProbMeasure :
-    (specialOrthogonalHaarProbMeasure n).IsInvInvariant :=
-  Measure.isInvInvariant_of_isHaarMeasure_of_isFiniteMeasure _
-
-/-- Any left-invariant probability measure on $\mathrm{SO}(n)$ equals
-`specialOrthogonalHaarProbMeasure n`. -/
-theorem eq_specialOrthogonalHaarProbMeasure_of_isMulLeftInvariant
-    (ν : Measure (Matrix.specialOrthogonalGroup (Fin n) ℝ))
-    [ν.IsMulLeftInvariant] [IsProbabilityMeasure ν] : ν = specialOrthogonalHaarProbMeasure n :=
-  Measure.isMulLeftInvariant_eq_of_measure_univ_eq ν (specialOrthogonalHaarProbMeasure n) (by simp)
-
 /-- Subgroup inclusion homomorphism $\mathrm{SO}(n) \to \mathrm{O}(n)$. -/
 @[expose] def specialOrthogonalToOrthogonal :
     Matrix.specialOrthogonalGroup (Fin n) ℝ →* Matrix.orthogonalGroup (Fin n) ℝ :=
-  ⟨⟨fun g ↦ ⟨g.1, g.2.1⟩, rfl⟩, fun _ _ ↦ rfl⟩
+  ⟨⟨fun g ↦ ⟨g.val, g.property.1⟩, rfl⟩, fun _ _ ↦ rfl⟩
 
 /-- Definitional unfolding of `MeasureTheory.specialOrthogonalToOrthogonal`. -/
 theorem specialOrthogonalToOrthogonal_def (g : Matrix.specialOrthogonalGroup (Fin n) ℝ) :
-    specialOrthogonalToOrthogonal n g = ⟨g.1, g.2.1⟩ := rfl
+    specialOrthogonalToOrthogonal n g = ⟨g.val, g.property.1⟩ := rfl
 
 @[simp, grind =] theorem coe_specialOrthogonalToOrthogonal
     (g : Matrix.specialOrthogonalGroup (Fin n) ℝ) :
@@ -129,7 +89,7 @@ theorem specialOrthogonalToOrthogonal_injective :
 
 /-- `specialOrthogonalToOrthogonal n` is continuous. -/
 @[continuity, fun_prop] theorem continuous_specialOrthogonalToOrthogonal :
-    Continuous (specialOrthogonalToOrthogonal n) := continuous_induced_rng.2 continuous_subtype_val
+    Continuous (specialOrthogonalToOrthogonal n) := continuous_induced_rng.2 continuous_subtypeVal
 
 /-- `specialOrthogonalToOrthogonal n` is Borel measurable. -/
 @[fun_prop] theorem measurable_specialOrthogonalToOrthogonal :
@@ -228,13 +188,14 @@ theorem stdCoord_def (n q : ℕ) (hq : q ≤ n) : stdCoord n q hq =
 /-- Rank-zero Grassmannian `Grassmannian n 0` is a subsingleton (`{⊥}`). -/
 theorem subsingleton_zero (n : ℕ) : Subsingleton (Grassmannian n 0) :=
   ⟨fun L₁ L₂ ↦ Grassmannian.ext <|
-    (Submodule.finrank_eq_zero.mp L₁.2).trans (Submodule.finrank_eq_zero.mp L₂.2).symm⟩
+    (Submodule.finrank_eq_zero.mp L₁.finrank_eq).trans
+        (Submodule.finrank_eq_zero.mp L₂.finrank_eq).symm⟩
 
 /-- Top-rank Grassmannian `Grassmannian n n` is a subsingleton (`{⊤}`). -/
 theorem subsingleton_self (n : ℕ) : Subsingleton (Grassmannian n n) :=
   ⟨fun L₁ L₂ ↦ Grassmannian.ext <|
-    (Submodule.eq_top_of_finrank_eq (by rw [L₁.2, finrank_euclideanSpace_fin])).trans
-      (Submodule.eq_top_of_finrank_eq (by rw [L₂.2, finrank_euclideanSpace_fin])).symm⟩
+    (Submodule.eq_top_of_finrank_eq (by rw [L₁.finrank_eq, finrank_euclideanSpace_fin])).trans
+      (Submodule.eq_top_of_finrank_eq (by rw [L₂.finrank_eq, finrank_euclideanSpace_fin])).symm⟩
 
 end Basic
 
@@ -286,18 +247,19 @@ variable (n q : ℕ)
 @[expose] def equivProjectionGrassmannian :
     Grassmannian n q ≃ MeasureTheory.projectionGrassmannian (EuclideanSpace ℝ (Fin n)) q where
   toFun := toProjectionGrassmannian
-  invFun P := ⟨LinearMap.range P.1.toLinearMap,
-    MeasureTheory.finrank_range_of_mem_projectionGrassmannian P.2⟩
+  invFun P := ⟨LinearMap.range P.val.toLinearMap,
+    MeasureTheory.finrank_range_of_mem_projectionGrassmannian P.property⟩
   left_inv L := Grassmannian.ext (Submodule.range_starProjection L.toSubmodule)
   right_inv P := Subtype.ext
-    (MeasureTheory.starProjection_range_eq_self_of_mem_projectionGrassmannian P.2)
+    (MeasureTheory.starProjection_range_eq_self_of_mem_projectionGrassmannian P.property)
 
 @[simp, grind =] theorem equivProjectionGrassmannian_apply (L : Grassmannian n q) :
     equivProjectionGrassmannian n q L = L.toProjectionGrassmannian := rfl
 
 @[simp, grind =] theorem toSubmodule_equivProjectionGrassmannian_symm_apply
     (P : MeasureTheory.projectionGrassmannian (EuclideanSpace ℝ (Fin n)) q) :
-    ((equivProjectionGrassmannian n q).symm P).toSubmodule = LinearMap.range P.1.toLinearMap := rfl
+    ((equivProjectionGrassmannian n q).symm P).toSubmodule =
+        LinearMap.range P.val.toLinearMap := rfl
 
 /-- Operator-norm metric space structure on `Grassmannian n q`, induced via
 `toProjectionGrassmannian`. -/
@@ -320,7 +282,7 @@ theorem dist_eq {n q : ℕ} (L₁ L₂ : Grassmannian n q) :
 @[continuity, fun_prop] theorem continuous_starProjection :
     Continuous (starProjection :
       Grassmannian n q → EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)) :=
-  continuous_subtype_val.comp (continuous_toProjectionGrassmannian n q)
+  continuous_subtypeVal.comp (continuous_toProjectionGrassmannian n q)
 
 /-- Homeomorphism `Grassmannian n q ≃ₜ projectionGrassmannian (EuclideanSpace ℝ (Fin n)) q`. -/
 @[expose] def homeomorphProjectionGrassmannian :
@@ -458,9 +420,9 @@ theorem toProjectionGrassmannian_orthComplEquiv (hq : q ≤ n) (L : Grassmannian
 def mapLinearIsometryEquiv (U : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n)) :
     Grassmannian n q ≃ₜ Grassmannian n q where
   toFun L := ⟨L.toSubmodule.map U.toLinearMap,
-    (LinearEquiv.finrank_map_eq U.toLinearEquiv L.toSubmodule).trans L.2⟩
+    (LinearEquiv.finrank_map_eq U.toLinearEquiv L.toSubmodule).trans L.finrank_eq⟩
   invFun L := ⟨L.toSubmodule.map U.symm.toLinearMap,
-    (LinearEquiv.finrank_map_eq U.symm.toLinearEquiv L.toSubmodule).trans L.2⟩
+    (LinearEquiv.finrank_map_eq U.symm.toLinearEquiv L.toSubmodule).trans L.finrank_eq⟩
   left_inv L := Grassmannian.ext <| by ext x; simp
   right_inv L := Grassmannian.ext <| by ext x; simp
   continuous_toFun := continuous_induced_rng.2 <| continuous_induced_rng.2 <|
@@ -618,26 +580,27 @@ theorem exists_rotAct_eq (hn : 2 ≤ n) (L₁ L₂ : Grassmannian n q) :
     ∃ g : Matrix.specialOrthogonalGroup (Fin n) ℝ, rotAct g L₁ = L₂ := by
   obtain ⟨Q, hQ⟩ := exists_orthAct_eq L₁ L₂
   have hdet_sq : (Q : Matrix (Fin n) (Fin n) ℝ).det * (Q : Matrix (Fin n) (Fin n) ℝ).det = 1 := by
-    have h := congrArg Matrix.det ((Matrix.mem_orthogonalGroup_iff (Fin n) ℝ).1 Q.2)
+    have h := congrArg Matrix.det ((Matrix.mem_orthogonalGroup_iff (Fin n) ℝ).1 Q.property)
     rwa [Matrix.det_mul, Matrix.det_transpose, Matrix.det_one] at h
   rcases mul_self_eq_one_iff.1 hdet_sq with hdet | hdet
-  · exact ⟨⟨Q.1, Q.2, hdet⟩, hQ⟩
+  · exact ⟨⟨Q.val, Q.property, hdet⟩, hQ⟩
   · have hq : q ≤ n := L₁.le_dim
     have hv_exists : ∃ v : EuclideanSpace ℝ (Fin n),
         ‖v‖ = 1 ∧ (v ∈ L₁.toSubmodule ∨ v ∈ L₁.toSubmoduleᗮ) := by
       rcases (by omega : 1 ≤ q ∨ 1 ≤ n - q) with hq1 | hnq1
       · let b := stdOrthonormalBasis ℝ L₁.toSubmodule; have hdim := L₁.finrank_eq
-        exact ⟨(b ⟨0, by omega⟩).1, b.orthonormal.1 _, Or.inl (b _).2⟩
+        exact ⟨(b ⟨0, by omega⟩).val, b.orthonormal.1 _, Or.inl (b _).property⟩
       · let b := stdOrthonormalBasis ℝ L₁.toSubmoduleᗮ
         have horth : Module.finrank ℝ L₁.toSubmoduleᗮ = n - q := by
           rw [finrank_orthogonal_eq, L₁.finrank_eq]
-        exact ⟨(b ⟨0, by omega⟩).1, b.orthonormal.1 _, Or.inr (b _).2⟩
+        exact ⟨(b ⟨0, by omega⟩).val, b.orthonormal.1 _, Or.inr (b _).property⟩
     obtain ⟨v, hv_norm, hv_mem⟩ := hv_exists
     obtain ⟨R, hR_det, hR_fix⟩ := exists_reflection_fixing_of_unit L₁ hv_norm hv_mem
     have hQR_det : ((Q * R : Matrix.orthogonalGroup (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ).det =
-        1 := by change (Q.1 * R.1).det = 1; rw [Matrix.det_mul, hdet, hR_det]; norm_num
-    exact ⟨⟨(Q * R).1, (Q * R).2, hQR_det⟩, by change orthAct (Q * R) L₁ = L₂; rw [orthAct_mul,
-      hR_fix, hQ]⟩
+        1 := by change (Q.val * R.val).det = 1; rw [Matrix.det_mul, hdet, hR_det]; norm_num
+    exact ⟨⟨(Q * R).val, (Q * R).property, hQR_det⟩, by
+      change orthAct (Q * R) L₁ = L₂
+      rw [orthAct_mul, hR_fix, hQ]⟩
 end Actions
 
 /-! ### Canonical Invariant Probability Measure on `Grassmannian n q` -/
@@ -743,11 +706,11 @@ theorem eq_probMeasure_of_orthInvariant (hq : q ≤ n)
   calc μ = (μ.map e).map e.symm := by rw [Measure.map_map (by fun_prop) (by fun_prop)]; simp
     _ = probMeasure n q hq := by rw [hmap, probMeasure_def]
 
-private lemma eq_map_specialOrthogonalHaarProbMeasure_of_rotInvariant
+private lemma eq_map_haarProb_of_rotInvariant
     (hn : 2 ≤ n) (L₀ : Grassmannian n q) (μ : Measure (Grassmannian n q)) [IsProbabilityMeasure μ]
     (hinv : ∀ g : Matrix.specialOrthogonalGroup (Fin n) ℝ, μ.map (rotAct g) = μ) :
-    μ = (MeasureTheory.specialOrthogonalHaarProbMeasure n).map (fun g ↦ rotAct g L₀) := by
-  let γ := MeasureTheory.specialOrthogonalHaarProbMeasure n
+    μ = (TauCeti.haarProb (Matrix.specialOrthogonalGroup (Fin n) ℝ)).map (fun g ↦ rotAct g L₀) := by
+  let γ := TauCeti.haarProb (Matrix.specialOrthogonalGroup (Fin n) ℝ)
   ext s hs; let ind : Grassmannian n q → ℝ≥0∞ := s.indicator (fun _ ↦ (1 : ℝ≥0∞))
   have hind : Measurable ind := measurable_const.indicator hs
   let F : Matrix.specialOrthogonalGroup (Fin n) ℝ × Grassmannian n q → ℝ≥0∞ :=
@@ -776,11 +739,12 @@ private lemma eq_map_specialOrthogonalHaarProbMeasure_of_rotInvariant
   rw [hLHS, hRHS] at hfub; exact hfub
 
 /-- For $2 \le n$ and $q \le n$, `probMeasure n q hq` coincides with the pushforward of
-`specialOrthogonalHaarProbMeasure n` along `g ↦ rotAct g L₀` for any basepoint `L₀`. -/
-theorem probMeasure_eq_map_specialOrthogonalHaarProbMeasure
+`TauCeti.haarProb (Matrix.specialOrthogonalGroup (Fin n) ℝ)` along `g ↦ rotAct g L₀` for any
+basepoint `L₀`. -/
+theorem probMeasure_eq_map_haarProb
     (hn : 2 ≤ n) (hq : q ≤ n) (L₀ : Grassmannian n q) : probMeasure n q hq =
-      (MeasureTheory.specialOrthogonalHaarProbMeasure n).map (fun g ↦ rotAct g L₀) :=
-  eq_map_specialOrthogonalHaarProbMeasure_of_rotInvariant hn L₀ (probMeasure n q hq)
+      (TauCeti.haarProb (Matrix.specialOrthogonalGroup (Fin n) ℝ)).map (fun g ↦ rotAct g L₀) :=
+  eq_map_haarProb_of_rotInvariant hn L₀ (probMeasure n q hq)
     fun g ↦ (measurePreserving_rotAct hq g).map_eq
 
 /-- Uniqueness under $\mathrm{SO}(n)$: for $2 \le n$ and $q \le n$, any $\mathrm{SO}(n)$-invariant
@@ -789,8 +753,8 @@ theorem eq_probMeasure_of_rotInvariant (hn : 2 ≤ n) (hq : q ≤ n)
     (μ : Measure (Grassmannian n q)) [IsProbabilityMeasure μ]
     (hinv : ∀ g : Matrix.specialOrthogonalGroup (Fin n) ℝ, μ.map (rotAct g) = μ) :
     μ = probMeasure n q hq :=
-  (eq_map_specialOrthogonalHaarProbMeasure_of_rotInvariant hn (stdCoord n q hq) μ hinv).trans
-    (probMeasure_eq_map_specialOrthogonalHaarProbMeasure hn hq (stdCoord n q hq)).symm
+  (eq_map_haarProb_of_rotInvariant hn (stdCoord n q hq) μ hinv).trans
+    (probMeasure_eq_map_haarProb hn hq (stdCoord n q hq)).symm
 
 end Measure
 

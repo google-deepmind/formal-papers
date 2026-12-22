@@ -89,6 +89,12 @@ normal-equation splittings:
   `Matrix.tendsto_splittingStep_kaczmarzPrecond_iterate`,
   `Matrix.kaczmarz_zero_diag_nonHermitian_fin_two`,
   `Matrix.exists_kaczmarz_zero_diag_nonHermitian_fin_two`.
+
+## References
+
+* Ahsan Ali, James Brannick, Karsten Kahl, Oliver A. Krzysik, Jacob B. Schroder, et al.,
+  *Generalized Optimal AMG Convergence Theory for Nonsymmetric and Indefinite Problems*,
+  arXiv:2401.11146 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.PDE.ParabolicContinuation.Defs
 
+import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 
 /-!

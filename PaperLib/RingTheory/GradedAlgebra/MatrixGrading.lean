@@ -123,7 +123,7 @@ def toAddSubgroupDecomposition {R : Type*} [CommRing R] [Algebra R A]
     | zero => simp
     | of i z =>
       dsimp only
-      rw [DirectSum.coeAddMonoidHom_of, DirectSum.decompose_of_mem 𝒜 z.2, DirectSum.map_of]
+      rw [DirectSum.coeAddMonoidHom_of, DirectSum.decompose_of_mem 𝒜 z.property, DirectSum.map_of]
       rfl
     | add x y hx hy =>
       dsimp only at hx hy ⊢
@@ -180,7 +180,8 @@ private lemma decompose_mul_mem_twoSided [AddMonoid ι] {𝒜 : ι → Submodule
   rw [DirectSum.decompose_sum, DFinsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum]
   refine sum_mem fun j _ ↦ ?_
   have hij : (DirectSum.decompose 𝒜 a i : A) * (DirectSum.decompose 𝒜 b j : A) ∈ 𝒜 (i + j) :=
-    SetLike.mul_mem_graded (DirectSum.decompose 𝒜 a i).2 (DirectSum.decompose 𝒜 b j).2
+    SetLike.mul_mem_graded (DirectSum.decompose 𝒜 a i).property
+      (DirectSum.decompose 𝒜 b j).property
   by_cases hdeg : i + j = g
   · subst hdeg; rw [DirectSum.decompose_of_mem_same 𝒜 hij]; exact h i j
   · rw [DirectSum.decompose_of_mem_ne 𝒜 hij hdeg]; exact I.zero_mem
@@ -300,8 +301,8 @@ instance instDecompositionRatTrivialGrading : DirectSum.Decomposition ratTrivial
       · subst hg; rfl
       · have hz : z = 0 := by
           apply Subtype.ext
-          set x : ℚ := z.1
-          have hmem : x ∈ ratTrivialGrading g := z.2
+          set x : ℚ := z.val
+          have hmem : x ∈ ratTrivialGrading g := z.property
           rw [ratTrivialGrading, ite_eq_right_iff.mpr (fun h ↦ absurd h hg),
             Submodule.mem_bot] at hmem
           exact hmem
@@ -364,8 +365,8 @@ instance instDecompositionRatProdTrivialGrading :
       · subst hg; rfl
       · have hz : z = 0 := by
           apply Subtype.ext
-          set x : ℚ × ℚ := z.1
-          have hmem : x ∈ ratProdTrivialGrading g := z.2
+          set x : ℚ × ℚ := z.val
+          have hmem : x ∈ ratProdTrivialGrading g := z.property
           rw [ratProdTrivialGrading_ne_zero hg, Submodule.mem_bot] at hmem
           exact hmem
         subst hz
@@ -548,7 +549,8 @@ noncomputable def matrixGradingDecompose {t : ℕ} [DecidableEq G]
         (DirectSum.decompose 𝒟 (M i j)).sum fun h dh ↦
           DirectSum.of (fun g ↦ matrixGrading 𝒟 γ g)
             (Additive.ofMul (γ i * Additive.toMul h * (γ j)⁻¹))
-            ⟨Matrix.single i j (dh : D), single_mem_matrixGrading 𝒟 γ (h := Additive.toMul h) dh.2⟩
+            ⟨Matrix.single i j (dh : D),
+              single_mem_matrixGrading 𝒟 γ (h := Additive.toMul h) dh.property⟩
       map_zero' := by
         refine Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun j _ ↦ ?_
         rw [Matrix.zero_apply, DirectSum.decompose_zero, DFinsupp.sum_zero_index]
@@ -558,7 +560,7 @@ noncomputable def matrixGradingDecompose {t : ℕ} [DecidableEq G]
             DirectSum.of (fun g ↦ matrixGrading 𝒟 γ g)
               (Additive.ofMul (γ i * Additive.toMul h * (γ j)⁻¹))
               ⟨Matrix.single i j ((0 : 𝒟 h) : D),
-                single_mem_matrixGrading 𝒟 γ (h := Additive.toMul h) (0 : 𝒟 h).2⟩ = 0 := by
+                single_mem_matrixGrading 𝒟 γ (h := Additive.toMul h) (0 : 𝒟 h).property⟩ = 0 := by
           intro i j h
           rw [show (⟨Matrix.single i j ((0 : 𝒟 h) : D), _⟩ :
             matrixGrading 𝒟 γ (Additive.ofMul (γ i * Additive.toMul h * (γ j)⁻¹))) = 0 from
@@ -609,21 +611,21 @@ noncomputable instance instDecompositionMatrixGrading {t : ℕ} [DecidableEq G]
       rw [DirectSum.coeAddMonoidHom_of]
       simp only [matrixGradingDecompose, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
       have hentry : ∀ i j : Fin t,
-          (DirectSum.decompose 𝒟 (M.1 i j)).sum (fun h dh ↦
+          (DirectSum.decompose 𝒟 (M.val i j)).sum (fun h dh ↦
             DirectSum.of (fun g' ↦ matrixGrading 𝒟 γ g')
               (Additive.ofMul (γ i * Additive.toMul h * (γ j)⁻¹))
               ⟨Matrix.single i j (dh : D),
-                single_mem_matrixGrading 𝒟 γ (h := Additive.toMul h) dh.2⟩) =
+                single_mem_matrixGrading 𝒟 γ (h := Additive.toMul h) dh.property⟩) =
           DirectSum.of (fun g' ↦ matrixGrading 𝒟 γ g') g
-            ⟨Matrix.single i j (M.1 i j),
-              (single_mem_matrixGrading_iff 𝒟 γ i j g (M.1 i j)).mpr (M.2 i j)⟩ := by
+            ⟨Matrix.single i j (M.val i j),
+              (single_mem_matrixGrading_iff 𝒟 γ i j g (M.val i j)).mpr (M.property i j)⟩ := by
         intro i j
-        have hmem := M.2 i j
+        have hmem := M.property i j
         rw [DirectSum.decompose_of_mem 𝒟 hmem]
         have hof : DirectSum.of (fun h ↦ 𝒟 h)
-            (Additive.ofMul ((γ i)⁻¹ * Additive.toMul g * γ j)) ⟨M.1 i j, hmem⟩ =
+            (Additive.ofMul ((γ i)⁻¹ * Additive.toMul g * γ j)) ⟨M.val i j, hmem⟩ =
             DFinsupp.single (Additive.ofMul ((γ i)⁻¹ * Additive.toMul g * γ j))
-              (⟨M.1 i j, hmem⟩ : 𝒟 _) := rfl
+              (⟨M.val i j, hmem⟩ : 𝒟 _) := rfl
         rw [hof, DFinsupp.sum_single_index]
         · have hdeg : Additive.ofMul (γ i * Additive.toMul
               (Additive.ofMul ((γ i)⁻¹ * Additive.toMul g * γ j)) * (γ j)⁻¹) = g := by
@@ -631,7 +633,7 @@ noncomputable instance instDecompositionMatrixGrading {t : ℕ} [DecidableEq G]
             simp only [toMul_ofMul]
             group
           have hof_eq : ∀ {a b : Additive G} (_ : a = b) (x : matrixGrading 𝒟 γ a)
-              (y : matrixGrading 𝒟 γ b), x.1 = y.1 →
+              (y : matrixGrading 𝒟 γ b), x.val = y.val →
               DirectSum.of (fun g' ↦ matrixGrading 𝒟 γ g') a x =
                 DirectSum.of (fun g' ↦ matrixGrading 𝒟 γ g') b y := by
             rintro a _ rfl x y hxy; exact congrArg _ (Subtype.ext hxy)
@@ -642,7 +644,7 @@ noncomputable instance instDecompositionMatrixGrading {t : ℕ} [DecidableEq G]
       congr 1
       apply Subtype.ext
       simp only [AddSubmonoidClass.coe_finsetSum]
-      exact (Matrix.matrix_eq_sum_single M.1).symm
+      exact (Matrix.matrix_eq_sum_single M.val).symm
     | add _ _ hy₁ hy₂ => simp [hy₁, hy₂]
 
 /-- `GradedAlgebra` instance for the induced matrix grading `matrixGrading 𝒟 γ`. -/
@@ -670,7 +672,7 @@ theorem decompose_matrixGrading_apply {t : ℕ} [DecidableEq G]
   by_cases hg : g ∈ (DirectSum.decompose (matrixGrading 𝒟 γ) M).support
   · rw [Finset.sum_eq_single g]
     · exact (DirectSum.decompose_of_mem_same 𝒟
-        ((DirectSum.decompose (matrixGrading 𝒟 γ) M g).2 i j)).symm
+        ((DirectSum.decompose (matrixGrading 𝒟 γ) M g).property i j)).symm
     · intro g' _ hg'
       have hne : Additive.ofMul ((γ i)⁻¹ * Additive.toMul g' * γ j) ≠
           Additive.ofMul ((γ i)⁻¹ * Additive.toMul g * γ j) := fun heq ↦ hg' <| by
@@ -678,7 +680,7 @@ theorem decompose_matrixGrading_apply {t : ℕ} [DecidableEq G]
         have := Additive.ofMul.injective heq
         exact mul_left_cancel (mul_right_cancel this)
       exact DirectSum.decompose_of_mem_ne 𝒟
-        ((DirectSum.decompose (matrixGrading 𝒟 γ) M g').2 i j) hne
+        ((DirectSum.decompose (matrixGrading 𝒟 γ) M g').property i j) hne
     · intro hnot; exact absurd hg hnot
   · rw [Finset.sum_eq_zero]
     · have h0 : DirectSum.decompose (matrixGrading 𝒟 γ) M g = 0 :=
@@ -692,7 +694,7 @@ theorem decompose_matrixGrading_apply {t : ℕ} [DecidableEq G]
         have := Additive.ofMul.injective heq
         exact mul_left_cancel (mul_right_cancel this)
       exact DirectSum.decompose_of_mem_ne 𝒟
-        ((DirectSum.decompose (matrixGrading 𝒟 γ) M g').2 i j) hne
+        ((DirectSum.decompose (matrixGrading 𝒟 γ) M g').property i j) hne
 
 /-- The induced `Additive G`-grading on `Matrix (Fin t) (Fin t) K ⊗[K] D` associated with an
 `Additive G`-grading `𝒟` on `D` and a tuple `γ : Fin t → G`, defined as the pullback of
@@ -740,8 +742,8 @@ by `(matrixTensorAlgEquiv K D t).symm`. -/
 def matrixTensorPieceSymmHom {t : ℕ} (𝒟 : Additive G → Submodule K D) (γ : Fin t → G)
     (g : Additive G) :
     matrixGrading 𝒟 γ g →+ matrixTensorGrading 𝒟 γ g where
-  toFun m := ⟨(matrixTensorAlgEquiv K D t).symm m.1, by
-    rw [mem_matrixTensorGrading_iff, AlgEquiv.apply_symm_apply]; exact m.2⟩
+  toFun m := ⟨(matrixTensorAlgEquiv K D t).symm m.val, by
+    rw [mem_matrixTensorGrading_iff, AlgEquiv.apply_symm_apply]; exact m.property⟩
   map_zero' := Subtype.ext (map_zero _)
   map_add' _ _ := Subtype.ext (map_add _ _ _)
 
@@ -779,10 +781,10 @@ noncomputable instance instDecompositionMatrixTensorGrading {t : ℕ} [Decidable
     | of g z =>
       dsimp only
       rw [DirectSum.coeAddMonoidHom_of]
-      have hz : e z.1 ∈ matrixGrading 𝒟 γ g := z.2
+      have hz : e z.val ∈ matrixGrading 𝒟 γ g := z.property
       rw [DirectSum.decompose_of_mem (matrixGrading 𝒟 γ) hz, DirectSum.map_of]
       congr 1
-      exact Subtype.ext (e.symm_apply_apply z.1)
+      exact Subtype.ext (e.symm_apply_apply z.val)
     | add x y hx hy =>
       dsimp only at hx hy ⊢
       rw [map_add, map_add, DirectSum.decompose_add, map_add, hx, hy]
@@ -850,22 +852,20 @@ noncomputable def matrixGradingEquivMulSupport {t : ℕ} {𝒟 : Additive G → 
         · subst hij; simp
         · simp [hij] }
   let eAlg : Matrix (Fin t) (Fin t) D ≃ₐ[K] Matrix (Fin t) (Fin t) D :=
-    { toFun := fun M ↦ (U⁻¹ : (Matrix (Fin t) (Fin t) D)ˣ).1 * M * U.1
-      invFun := fun N ↦ U.1 * N * (U⁻¹ : (Matrix (Fin t) (Fin t) D)ˣ).1
+    { toFun := fun M ↦ (U⁻¹ : (Matrix (Fin t) (Fin t) D)ˣ).val * M * U.val
+      invFun := fun N ↦ U.val * N * (U⁻¹ : (Matrix (Fin t) (Fin t) D)ˣ).val
       left_inv := fun M ↦ by simp [mul_assoc]
       right_inv := fun N ↦ by simp [mul_assoc]
       map_mul' := fun M N ↦ by simp [mul_assoc]
       map_add' := fun M N ↦ by simp [mul_add, add_mul]
-      commutes' := fun c ↦ by
-        rw [Algebra.algebraMap_eq_smul_one, mul_smul_comm, smul_mul_assoc, mul_one]
-        simp }
+      map_smul' := fun c M ↦ by simp }
   refine { eAlg, eAlg.toAlgHom with map_mem := fun {g M} hM i j ↦ ?_ }
-  have hentry : ((U⁻¹ : (Matrix (Fin t) (Fin t) D)ˣ).1 * M * U.1) i j =
+  have hentry : ((U⁻¹ : (Matrix (Fin t) (Fin t) D)ˣ).val * M * U.val) i j =
       ((u i)⁻¹ : Dˣ) * M i j * (u j : D) := by
     change ((Matrix.diagonal fun k ↦ (((u k)⁻¹ : Dˣ) : D)) * M *
       (Matrix.diagonal fun k ↦ (u k : D))) i j = _
     simp [Matrix.diagonal_mul, Matrix.mul_diagonal]
-  change ((U⁻¹ : (Matrix (Fin t) (Fin t) D)ˣ).1 * M * U.1) i j ∈ _
+  change ((U⁻¹ : (Matrix (Fin t) (Fin t) D)ˣ).val * M * U.val) i j ∈ _
   rw [hentry]
   have h1 := SetLike.mul_mem_graded ((u i).val_inv_mem_graded (hu i)) (hM i j)
   have h2 := SetLike.mul_mem_graded h1 (hu j)
@@ -1045,8 +1045,8 @@ def matrixGradingZeroBlockEquiv [DecidableEq G] {s : ℕ}
     ↥(matrixBlockGrading 𝒟 κ γ 0) ≃ₐ[K]
       ∀ l : Fin s, Matrix (Fin (κ l)) (Fin (κ l)) ↥(𝒟 0) where
   toFun M l a b :=
-    ⟨M.1 (finSigmaFinEquiv ⟨l, a⟩) (finSigmaFinEquiv ⟨l, b⟩), by
-      have hm := M.2 (finSigmaFinEquiv ⟨l, a⟩) (finSigmaFinEquiv ⟨l, b⟩)
+    ⟨M.val (finSigmaFinEquiv ⟨l, a⟩) (finSigmaFinEquiv ⟨l, b⟩), by
+      have hm := M.property (finSigmaFinEquiv ⟨l, a⟩) (finSigmaFinEquiv ⟨l, b⟩)
       simpa [blockTuple_finSigmaFinEquiv] using hm⟩
   invFun B :=
     ⟨Matrix.of fun p q ↦
@@ -1060,23 +1060,23 @@ def matrixGradingZeroBlockEquiv [DecidableEq G] {s : ℕ}
               1 := by
             simp only [blockTuple_def, blockIndex_def, h, toMul_zero, mul_one, inv_mul_cancel]
           rw [hdeg]
-          exact (B (finSigmaFinEquiv.symm p).1 _ _).2
+          exact (B (finSigmaFinEquiv.symm p).1 _ _).property
         · exact (𝒟 _).zero_mem⟩
   left_inv M := Subtype.ext <| by
     ext p q
     change (if h : (finSigmaFinEquiv.symm p).1 = (finSigmaFinEquiv.symm q).1 then _ else 0) =
-      M.1 p q
+      M.val p q
     split_ifs with h
     · have hp : finSigmaFinEquiv ⟨(finSigmaFinEquiv.symm p).1, (finSigmaFinEquiv.symm p).2⟩ =
           p := Equiv.apply_symm_apply _ p
       have hq : finSigmaFinEquiv ⟨(finSigmaFinEquiv.symm p).1,
           Fin.cast (congrArg κ h.symm) (finSigmaFinEquiv.symm q).2⟩ = q := by
         rw [sigma_mk_finCast_eq h.symm, Equiv.apply_symm_apply]
-      change M.1 (finSigmaFinEquiv ⟨(finSigmaFinEquiv.symm p).1, (finSigmaFinEquiv.symm p).2⟩)
+      change M.val (finSigmaFinEquiv ⟨(finSigmaFinEquiv.symm p).1, (finSigmaFinEquiv.symm p).2⟩)
         (finSigmaFinEquiv ⟨(finSigmaFinEquiv.symm p).1,
-          Fin.cast (congrArg κ h.symm) (finSigmaFinEquiv.symm q).2⟩) = M.1 p q
+          Fin.cast (congrArg κ h.symm) (finSigmaFinEquiv.symm q).2⟩) = M.val p q
       rw [hp, hq]
-    · have hmem := M.2 p q
+    · have hmem := M.property p q
       have hnot : (γ (blockIndex κ p))⁻¹ * γ (blockIndex κ q) ∉ hdiv.supportSubgroup 𝒟 :=
         hdist _ _ h
       rw [IsGradedDivision.mem_supportSubgroup_iff, not_not] at hnot
@@ -1109,25 +1109,25 @@ def matrixGradingZeroBlockEquiv [DecidableEq G] {s : ℕ}
     funext l
     ext a b
     let fM : ∀ l' : Fin s, Matrix (Fin (κ l')) (Fin (κ l')) ↥(𝒟 0) := fun l' x y ↦
-      ⟨M.1 (finSigmaFinEquiv ⟨l', x⟩) (finSigmaFinEquiv ⟨l', y⟩), by
-        have hm := M.2 (finSigmaFinEquiv ⟨l', x⟩) (finSigmaFinEquiv ⟨l', y⟩)
+      ⟨M.val (finSigmaFinEquiv ⟨l', x⟩) (finSigmaFinEquiv ⟨l', y⟩), by
+        have hm := M.property (finSigmaFinEquiv ⟨l', x⟩) (finSigmaFinEquiv ⟨l', y⟩)
         simpa [blockTuple_finSigmaFinEquiv] using hm⟩
     let fN : ∀ l' : Fin s, Matrix (Fin (κ l')) (Fin (κ l')) ↥(𝒟 0) := fun l' x y ↦
-      ⟨N.1 (finSigmaFinEquiv ⟨l', x⟩) (finSigmaFinEquiv ⟨l', y⟩), by
-        have hm := N.2 (finSigmaFinEquiv ⟨l', x⟩) (finSigmaFinEquiv ⟨l', y⟩)
+      ⟨N.val (finSigmaFinEquiv ⟨l', x⟩) (finSigmaFinEquiv ⟨l', y⟩), by
+        have hm := N.property (finSigmaFinEquiv ⟨l', x⟩) (finSigmaFinEquiv ⟨l', y⟩)
         simpa [blockTuple_finSigmaFinEquiv] using hm⟩
-    change (M.1 * N.1) (finSigmaFinEquiv ⟨l, a⟩) (finSigmaFinEquiv ⟨l, b⟩) =
+    change (M.val * N.val) (finSigmaFinEquiv ⟨l, a⟩) (finSigmaFinEquiv ⟨l, b⟩) =
       (((fM * fN) l) a b : D)
     have hR : (((fM * fN) l) a b : D) =
-        ∑ c : Fin (κ l), M.1 (finSigmaFinEquiv ⟨l, a⟩) (finSigmaFinEquiv ⟨l, c⟩) *
-          N.1 (finSigmaFinEquiv ⟨l, c⟩) (finSigmaFinEquiv ⟨l, b⟩) := by
+        ∑ c : Fin (κ l), M.val (finSigmaFinEquiv ⟨l, a⟩) (finSigmaFinEquiv ⟨l, c⟩) *
+          N.val (finSigmaFinEquiv ⟨l, c⟩) (finSigmaFinEquiv ⟨l, b⟩) := by
       rw [Pi.mul_apply, Matrix.mul_apply, AddSubmonoidClass.coe_finsetSum]
       rfl
     rw [hR, Matrix.mul_apply, ← Equiv.sum_comp finSigmaFinEquiv, Fintype.sum_sigma]
     rw [Finset.sum_eq_single l]
     · intro l' _ hl'
       refine Finset.sum_eq_zero fun c _ ↦ ?_
-      have hmem := M.2 (finSigmaFinEquiv ⟨l, a⟩) (finSigmaFinEquiv ⟨l', c⟩)
+      have hmem := M.property (finSigmaFinEquiv ⟨l, a⟩) (finSigmaFinEquiv ⟨l', c⟩)
       have hnot := hdist l l' (Ne.symm hl')
       rw [IsGradedDivision.mem_supportSubgroup_iff, not_not] at hnot
       have hdeg : Additive.ofMul ((blockTuple κ γ (finSigmaFinEquiv ⟨l, a⟩))⁻¹ *
@@ -1137,18 +1137,7 @@ def matrixGradingZeroBlockEquiv [DecidableEq G] {s : ℕ}
       rw [hdeg, hnot, Submodule.mem_bot] at hmem
       rw [hmem, zero_mul]
     · intro h; exact absurd (Finset.mem_univ l) h
-  commutes' c := by
-    funext l
-    ext a b
-    change (algebraMap K (Matrix (Fin (∑ i, κ i)) (Fin (∑ i, κ i)) D) c)
-      (finSigmaFinEquiv ⟨l, a⟩) (finSigmaFinEquiv ⟨l, b⟩) =
-      ((algebraMap K (Matrix (Fin (κ l)) (Fin (κ l)) ↥(𝒟 0)) c) a b : D)
-    simp only [Algebra.algebraMap_eq_smul_one, Matrix.smul_apply, Matrix.one_apply]
-    by_cases hab : a = b
-    · subst hab; simp
-    · have hne : finSigmaFinEquiv (n := κ) ⟨l, a⟩ ≠ finSigmaFinEquiv (n := κ) ⟨l, b⟩ :=
-        fun h ↦ hab (eq_of_heq (Sigma.mk.inj (finSigmaFinEquiv.injective h)).2)
-      simp [hab, hne]
+  map_smul' _ _ := by funext l; ext a b; rfl
 
 @[simp, grind =]
 theorem matrixGradingZeroBlockEquiv_apply [DecidableEq G] {s : ℕ}
@@ -1157,7 +1146,7 @@ theorem matrixGradingZeroBlockEquiv_apply [DecidableEq G] {s : ℕ}
     (hdist : ∀ i j : Fin s, i ≠ j → (γ i)⁻¹ * γ j ∉ hdiv.supportSubgroup 𝒟)
     (M : ↥(matrixBlockGrading 𝒟 κ γ 0)) (l : Fin s) (a b : Fin (κ l)) :
     (matrixGradingZeroBlockEquiv 𝒟 hdiv κ γ hdist M l a b : D) =
-      M.1 (finSigmaFinEquiv ⟨l, a⟩) (finSigmaFinEquiv ⟨l, b⟩) := rfl
+      M.val (finSigmaFinEquiv ⟨l, a⟩) (finSigmaFinEquiv ⟨l, b⟩) := rfl
 
 end MatrixBlockGrading
 

@@ -1,6 +1,8 @@
 module
 
 public import Mathlib.Analysis.Fourier.ZMod
+import PaperLib.Combinatorics.Design.ComplementarySequence.Basic
+import PaperLib.Combinatorics.LegendrePair.Defs
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import Mathlib.Tactic.FinCases
 
@@ -9,12 +11,13 @@ import Mathlib.Tactic.FinCases
 
 Algebraic and spectral theory of binary and quaternary Legendre pairs of finite complex sequences
 under standard Lean axioms. For `A : Fin ℓ → ℂ`, we define the periodic left shift
-`LegendrePair.periodicShift`, periodic autocorrelation `LegendrePair.paf`, discrete Fourier
-transform `LegendrePair.dftWith` / `LegendrePair.dft` (bridged to `ZMod.dft`), and power spectral
-density `LegendrePair.psdWith` / `LegendrePair.psd`, and prove the Wiener–Khinchin identity, the
-odd-length theorem for binary Legendre pairs, the constant PSD-sum characterization, the
-Kotsireas–Winterhof balance normalization theorem for even lengths, the canonical open existence
-conjectures, and concrete witnesses at lengths `ℓ = 3` and `ℓ = 2`.
+`LegendrePair.periodicShift`, periodic autocorrelation `LegendrePair.paf` (backed by
+`PaperLib.ZMod.starPaf`), discrete Fourier transform `LegendrePair.dftWith` / `LegendrePair.dft`
+(backed by `ZMod.dft`), and power spectral density `LegendrePair.psdWith` / `LegendrePair.psd`
+(backed by `PaperLib.ZMod.psd`), and prove the Wiener–Khinchin identity, the odd-length theorem for
+binary Legendre pairs, the constant PSD-sum characterization, the Kotsireas–Winterhof balance
+normalization theorem for even lengths, the canonical open existence conjectures, and concrete
+witnesses at lengths `ℓ = 3` and `ℓ = 2`.
 
 ## Main declarations
 
@@ -45,6 +48,11 @@ conjectures, and concrete witnesses at lengths `ℓ = 3` and `ℓ = 2`.
   `LegendrePair.isBinaryLegendrePair_fin_three`, `LegendrePair.isQuaternaryLegendrePair_fin_two`,
   `LegendrePair.not_exists_isBinaryLegendrePair_fin_two`: open existence conjectures and concrete
   benchmark witnesses.
+
+## References
+
+* Ilias S. Kotsireas, Christoph Koutschan, Arne Winterhof, *Quaternary Legendre pairs II*,
+  arXiv:2408.16318 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,91 +100,131 @@ theorem periodicShift_add {α : Type*} {ℓ : ℕ} (A : Fin ℓ → α) (s t : �
   ext; dsimp only
   rw [Nat.mod_add_mod, add_assoc, add_comm t s]
 
-private def shiftEquiv (ℓ s : ℕ) : Fin ℓ ≃ Fin ℓ where
-  toFun j := ⟨(j.val + s) % ℓ, Nat.mod_lt _ j.pos⟩
-  invFun j := ⟨(j.val + (ℓ - s % ℓ)) % ℓ, Nat.mod_lt _ j.pos⟩
-  left_inv j := by
-    ext; dsimp only
-    have hs : s % ℓ ≤ ℓ := (Nat.mod_lt s j.pos).le
-    rw [← Nat.add_mod_mod j.val s, Nat.mod_add_mod, add_assoc, Nat.add_sub_of_le hs,
-      Nat.add_mod_right, Nat.mod_eq_of_lt j.isLt]
-  right_inv j := by
-    ext; dsimp only
-    have hs : s % ℓ ≤ ℓ := (Nat.mod_lt s j.pos).le
-    rw [← Nat.add_mod_mod _ s, Nat.mod_add_mod, add_assoc, Nat.sub_add_cancel hs,
-      Nat.add_mod_right, Nat.mod_eq_of_lt j.isLt]
-
 /-- Periodic autocorrelation function of a complex sequence `A : Fin ℓ → ℂ` at lag `s : ℕ`,
 defined by `∑ j : Fin ℓ, A j * star (A ((j + s) mod ℓ))`. -/
 noncomputable def paf {ℓ : ℕ} (A : Fin ℓ → ℂ) (s : ℕ) : ℂ :=
-  ∑ j : Fin ℓ, A j * star (A ⟨(j.val + s) % ℓ, Nat.mod_lt _ j.pos⟩)
+  match ℓ with
+  | 0 => 0
+  | m + 1 =>
+    PaperLib.ZMod.starPaf (fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x))
+      (s : ZMod (m + 1))
 
 theorem paf_def {ℓ : ℕ} (A : Fin ℓ → ℂ) (s : ℕ) :
-    paf A s = ∑ j : Fin ℓ, A j * star (A ⟨(j.val + s) % ℓ, Nat.mod_lt _ j.pos⟩) := by rfl
+    paf A s = ∑ j : Fin ℓ, A j * star (A ⟨(j.val + s) % ℓ, Nat.mod_lt _ j.pos⟩) := by
+  cases ℓ with
+  | zero => simp [paf]
+  | succ m =>
+    let s' : Fin (m + 1) := ⟨s % (m + 1), Nat.mod_lt s (Nat.succ_pos m)⟩
+    have hs' : ZMod.finEquiv (m + 1) s' = (s : ZMod (m + 1)) := by
+      rw [← ZMod.natCast_zmod_val (ZMod.finEquiv (m + 1) s')]
+      change ((s'.val : ℕ) : ZMod (m + 1)) = (s : ZMod (m + 1))
+      exact ZMod.natCast_mod s (m + 1)
+    change PaperLib.ZMod.starPaf (fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x))
+      (s : ZMod (m + 1)) = _
+    rw [← hs', PaperLib.ZMod.starPaf_comp_finEquiv_symm]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    congr 3
+    ext
+    exact Nat.add_mod_mod j.val s (m + 1)
 
 theorem paf_eq_sum_periodicShift {ℓ : ℕ} (A : Fin ℓ → ℂ) (s : ℕ) :
-    paf A s = ∑ j : Fin ℓ, A j * star (periodicShift A s j) := by rfl
+    paf A s = ∑ j : Fin ℓ, A j * star (periodicShift A s j) := by
+  simpa only [periodicShift_apply] using paf_def A s
 
 /-- Periodic autocorrelation depends on the lag `s` only modulo `ℓ`. -/
 theorem paf_mod {ℓ : ℕ} (A : Fin ℓ → ℂ) (s : ℕ) :
     paf A (s % ℓ) = paf A s := by
-  rw [paf_eq_sum_periodicShift, periodicShift_mod, ← paf_eq_sum_periodicShift]
-
-private lemma mul_star_self_eq_norm_sq (z : ℂ) : z * star z = (‖z‖ : ℂ) ^ 2 := by
-  rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-  push_cast; rfl
+  cases ℓ with
+  | zero => simp [paf]
+  | succ m =>
+    change PaperLib.ZMod.starPaf (fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x))
+        ((s % (m + 1) : ℕ) : ZMod (m + 1)) =
+      PaperLib.ZMod.starPaf (fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x))
+        (s : ZMod (m + 1))
+    rw [ZMod.natCast_mod]
 
 /-- At lag `0`, the periodic autocorrelation equals the sum of squared norms of the entries. -/
 theorem paf_zero {ℓ : ℕ} (A : Fin ℓ → ℂ) :
     paf A 0 = ∑ j : Fin ℓ, (‖A j‖ : ℂ) ^ 2 := by
-  rw [paf_eq_sum_periodicShift, periodicShift_zero]
-  exact Finset.sum_congr rfl fun j _ ↦ mul_star_self_eq_norm_sq (A j)
+  cases ℓ with
+  | zero => simp [paf]
+  | succ m =>
+    change PaperLib.ZMod.starPaf (fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x)) 0 = _
+    rw [PaperLib.ZMod.starPaf_zero_complex]
+    exact Fintype.sum_equiv (ZMod.finEquiv (m + 1)).symm.toEquiv _ _ fun _ ↦ rfl
 
 /-- For a sequence of unit-norm complex numbers, `paf A 0 = ℓ`. -/
 theorem paf_zero_of_norm_eq_one {ℓ : ℕ} {A : Fin ℓ → ℂ} (hA : ∀ j, ‖A j‖ = 1) :
     paf A 0 = ℓ := by
-  simp [paf_zero, hA]
+  cases ℓ with
+  | zero => simp [paf]
+  | succ m =>
+    change PaperLib.ZMod.starPaf (fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x)) 0 =
+      ((m + 1 : ℕ) : ℂ)
+    exact PaperLib.ZMod.starPaf_zero_of_norm_eq_one fun x ↦ hA _
 
 /-- Complementary-lag conjugate symmetry `paf A (ℓ - s) = star (paf A s)` for `s ≤ ℓ`. -/
 theorem paf_sub {ℓ : ℕ} (A : Fin ℓ → ℂ) {s : ℕ} (hs : s ≤ ℓ) :
     paf A (ℓ - s) = star (paf A s) := by
-  rw [paf_def, paf_def, star_sum]
-  symm
-  refine Fintype.sum_equiv (shiftEquiv ℓ s) _ _ fun j ↦ ?_
-  simp only [star_mul', star_star, mul_comm (star (A j))]
-  have hidx : (⟨((shiftEquiv ℓ s j).val + (ℓ - s)) % ℓ, Nat.mod_lt _ (shiftEquiv ℓ s j).pos⟩ :
-      Fin ℓ) = j := by
-    ext; simp only [shiftEquiv, Equiv.coe_fn_mk]
-    rw [Nat.mod_add_mod, add_assoc, Nat.add_sub_of_le hs, Nat.add_mod_right,
-      Nat.mod_eq_of_lt j.isLt]
-  rw [hidx]; rfl
+  cases ℓ with
+  | zero => simp [paf]
+  | succ m =>
+    change PaperLib.ZMod.starPaf (fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x))
+        ((m + 1 - s : ℕ) : ZMod (m + 1)) =
+      star (PaperLib.ZMod.starPaf (fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x))
+        (s : ZMod (m + 1)))
+    have hcast : ((m + 1 - s : ℕ) : ZMod (m + 1)) = -(s : ZMod (m + 1)) := by
+      rw [Nat.cast_sub hs, ZMod.natCast_self, zero_sub]
+    rw [hcast, PaperLib.ZMod.starPaf_neg]
 
 /-- Scaling a sequence by a unit-norm scalar leaves its periodic autocorrelation unchanged. -/
 theorem paf_smul_of_norm_eq_one {ℓ : ℕ} {u : ℂ} (hu : ‖u‖ = 1) (A : Fin ℓ → ℂ) (s : ℕ) :
     paf (u • A) s = paf A s := by
-  simp only [paf_def, Pi.smul_apply, smul_eq_mul, star_mul']
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  calc u * A j * (star u * star (A ⟨(j.val + s) % ℓ, Nat.mod_lt _ j.pos⟩))
-      = (u * star u) * (A j * star (A ⟨(j.val + s) % ℓ, Nat.mod_lt _ j.pos⟩)) := by ring
-    _ = A j * star (A ⟨(j.val + s) % ℓ, Nat.mod_lt _ j.pos⟩) := by
-        rw [mul_star_self_eq_norm_sq, hu, Complex.ofReal_one, one_pow, one_mul]
+  cases ℓ with
+  | zero => simp [paf]
+  | succ m =>
+    change PaperLib.ZMod.starPaf
+        (u • fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x)) (s : ZMod (m + 1)) =
+      PaperLib.ZMod.starPaf (fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x))
+        (s : ZMod (m + 1))
+    exact PaperLib.ZMod.starPaf_smul_of_norm_eq_one hu _ _
 
 /-- Conjugating a sequence conjugates its periodic autocorrelation at every lag. -/
 theorem paf_conj {ℓ : ℕ} (A : Fin ℓ → ℂ) (s : ℕ) :
     paf (star A) s = star (paf A s) := by
-  simp [paf_def, star_sum]
+  cases ℓ with
+  | zero => simp [paf]
+  | succ m =>
+    change PaperLib.ZMod.starPaf
+        (star fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x)) (s : ZMod (m + 1)) =
+      star (PaperLib.ZMod.starPaf (fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x))
+        (s : ZMod (m + 1)))
+    exact PaperLib.ZMod.starPaf_conj _ _
 
 /-- Periodic autocorrelation is invariant under periodic left shifts. -/
 theorem paf_periodicShift {ℓ : ℕ} (A : Fin ℓ → ℂ) (t s : ℕ) :
     paf (periodicShift A t) s = paf A s := by
-  simp only [paf_def, periodicShift_apply]
-  refine Fintype.sum_equiv (shiftEquiv ℓ t) _ _ fun j ↦ ?_
-  have hidx1 : (⟨(j.val + t) % ℓ, Nat.mod_lt _ j.pos⟩ : Fin ℓ) = shiftEquiv ℓ t j := rfl
-  have hidx2 : (⟨((j.val + s) % ℓ + t) % ℓ, Nat.mod_lt _ j.pos⟩ : Fin ℓ) =
-      ⟨((shiftEquiv ℓ t j).val + s) % ℓ, Nat.mod_lt _ (shiftEquiv ℓ t j).pos⟩ := by
-    ext; simp only [shiftEquiv, Equiv.coe_fn_mk]
-    rw [Nat.mod_add_mod, Nat.mod_add_mod, add_assoc, add_comm s t, ← add_assoc]
-  rw [hidx1, hidx2]
+  cases ℓ with
+  | zero => simp [paf]
+  | succ m =>
+    change PaperLib.ZMod.starPaf
+        (fun x : ZMod (m + 1) ↦ periodicShift A t ((ZMod.finEquiv (m + 1)).symm x))
+        (s : ZMod (m + 1)) =
+      PaperLib.ZMod.starPaf (fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x))
+        (s : ZMod (m + 1))
+    have hfn :
+        (fun x : ZMod (m + 1) ↦ periodicShift A t ((ZMod.finEquiv (m + 1)).symm x)) =
+          ZMod.cyclicTranslate (-(t : ZMod (m + 1)))
+            (fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x)) := by
+      ext x
+      rw [periodicShift_apply, ZMod.cyclicTranslate_apply, sub_neg_eq_add]
+      congr 1
+      ext
+      change (((ZMod.finEquiv (m + 1)).symm x).val + t) % (m + 1) =
+        ((ZMod.finEquiv (m + 1)).symm (x + (t : ZMod (m + 1)))).val
+      change (x.val + t) % (m + 1) = (x + (t : ZMod (m + 1))).val
+      rw [ZMod.val_add, ZMod.val_natCast, Nat.add_mod_mod]
+    rw [hfn, PaperLib.ZMod.starPaf_cyclicTranslate]
 
 /-! ### Discrete Fourier transform, power spectral density, and Wiener–Khinchin identity -/
 
@@ -209,7 +257,7 @@ theorem norm_primRoot (ℓ : ℕ) : ‖primRoot ℓ‖ = 1 := by
 /-- Raising `primRoot (d * k)` to the `k`-th power (`0 < k`) yields `primRoot d`. -/
 theorem primRoot_mul_pow (d : ℕ) {k : ℕ} (hk : 0 < k) :
     primRoot (d * k) ^ k = primRoot d := by
-  rw [primRoot_def, primRoot_def, ← Complex.exp_nat_mul]
+  rw [primRoot_def, primRoot_def, ← Complex.exp_natCast_mul]
   congr 1
   have hkC : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hk.ne'
   push_cast; field_simp [hkC]
@@ -233,10 +281,18 @@ theorem dftWith_def {ℓ : ℕ} (ζ : ℂ) (A : Fin ℓ → ℂ) (s : ℕ) :
 
 /-- Discrete Fourier transform of `A : Fin ℓ → ℂ` with respect to `primRoot ℓ`. -/
 noncomputable def dft {ℓ : ℕ} (A : Fin ℓ → ℂ) (s : ℕ) : ℂ :=
-  dftWith (primRoot ℓ) A s
+  match ℓ with
+  | 0 => 0
+  | m + 1 =>
+    ZMod.dft (fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x)) (-(s : ZMod (m + 1)))
 
 theorem dft_def {ℓ : ℕ} (A : Fin ℓ → ℂ) (s : ℕ) :
-    dft A s = dftWith (primRoot ℓ) A s := by rfl
+    dft A s = dftWith (primRoot ℓ) A s := by
+  cases ℓ with
+  | zero => simp [dft, dftWith]
+  | succ m =>
+    rw [dftWith_def, primRoot_def]
+    exact PaperLib.ZMod.dft_comp_finEquiv_symm_neg_nat A s
 
 @[simp]
 theorem dftWith_zero {ℓ : ℕ} (ζ : ℂ) (A : Fin ℓ → ℂ) :
@@ -259,8 +315,14 @@ theorem dftWith_mod {ℓ : ℕ} {ζ : ℂ} (hζ : ζ ^ ℓ = 1) (A : Fin ℓ →
   rw [mul_comm j.val (s % ℓ), pow_mul_mod_eq hζ, mul_comm s j.val]
 
 theorem dft_mod {ℓ : ℕ} (A : Fin ℓ → ℂ) (s : ℕ) :
-    dft A (s % ℓ) = dft A s :=
-  dftWith_mod (primRoot_pow_eq_one ℓ) A s
+    dft A (s % ℓ) = dft A s := by
+  cases ℓ with
+  | zero => simp [dft]
+  | succ m =>
+    change ZMod.dft (fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x))
+        (-((s % (m + 1) : ℕ) : ZMod (m + 1))) =
+      ZMod.dft (fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x)) (-(s : ZMod (m + 1)))
+    rw [ZMod.natCast_mod]
 
 theorem dftWith_smul {ℓ : ℕ} (ζ u : ℂ) (A : Fin ℓ → ℂ) (s : ℕ) :
     dftWith ζ (u • A) s = u * dftWith ζ A s := by
@@ -268,8 +330,8 @@ theorem dftWith_smul {ℓ : ℕ} (ζ u : ℂ) (A : Fin ℓ → ℂ) (s : ℕ) :
   exact Finset.sum_congr rfl fun _ _ ↦ mul_assoc _ _ _
 
 theorem dft_smul {ℓ : ℕ} (u : ℂ) (A : Fin ℓ → ℂ) (s : ℕ) :
-    dft (u • A) s = u * dft A s :=
-  dftWith_smul (primRoot ℓ) u A s
+    dft (u • A) s = u * dft A s := by
+  rw [dft_def, dft_def, dftWith_smul]
 
 /-- At frequency `ℓ / 2` for positive even `ℓ`, `dft A (ℓ / 2)` is the alternating sum of `A`. -/
 theorem dft_half_of_even {ℓ : ℕ} (hℓ : 0 < ℓ) (hEven : Even ℓ) (A : Fin ℓ → ℂ) :
@@ -282,20 +344,8 @@ theorem dft_half_of_even {ℓ : ℕ} (hℓ : 0 < ℓ) (hEven : Even ℓ) (A : Fi
 `-(s : ZMod ℓ)`. -/
 theorem dft_eq_zmodDft {ℓ : ℕ} [NeZero ℓ] (A : Fin ℓ → ℂ) (s : ℕ) :
     dft A s = ZMod.dft (fun x : ZMod ℓ ↦ A ⟨x.val, x.val_lt⟩) (-(s : ZMod ℓ)) := by
-  rw [dft_def, dftWith_def, ZMod.dft_apply]
-  let e : Fin ℓ ≃ ZMod ℓ :=
-    { toFun := fun j ↦ (j.val : ZMod ℓ)
-      invFun := fun x ↦ ⟨x.val, x.val_lt⟩
-      left_inv := fun j ↦ by ext; simp [ZMod.val_natCast, Nat.mod_eq_of_lt j.isLt]
-      right_inv := fun x ↦ ZMod.natCast_zmod_val x }
-  refine Fintype.sum_equiv e _ _ fun j ↦ ?_
-  have hj : (⟨(e j).val, (e j).val_lt⟩ : Fin ℓ) = j := by
-    ext; simp [e, ZMod.val_natCast, Nat.mod_eq_of_lt j.isLt]
-  rw [hj, smul_eq_mul, mul_comm (ZMod.stdAddChar _)]
-  congr 1
-  have hcast : -((e j) * -(s : ZMod ℓ)) = (((j.val * s : ℕ) : ℤ) : ZMod ℓ) := by simp [e]
-  rw [hcast, ZMod.stdAddChar_coe, primRoot_def, ← Complex.exp_nat_mul]
-  congr 1; push_cast; ring
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne ℓ)
+  rfl
 
 /-- Power spectral density of `A : Fin ℓ → ℂ` with respect to `ζ : ℂ` at frequency `s : ℕ`,
 defined as `‖dftWith ζ A s‖ ^ 2`. -/
@@ -307,17 +357,32 @@ theorem psdWith_def {ℓ : ℕ} (ζ : ℂ) (A : Fin ℓ → ℂ) (s : ℕ) :
 
 /-- Power spectral density of `A : Fin ℓ → ℂ` at frequency `s : ℕ`, defined as `‖dft A s‖ ^ 2`. -/
 noncomputable def psd {ℓ : ℕ} (A : Fin ℓ → ℂ) (s : ℕ) : ℝ :=
-  psdWith (primRoot ℓ) A s
+  match ℓ with
+  | 0 => 0
+  | m + 1 =>
+    PaperLib.ZMod.psd (fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x))
+      (-(s : ZMod (m + 1)))
 
 theorem psd_def {ℓ : ℕ} (A : Fin ℓ → ℂ) (s : ℕ) :
-    psd A s = psdWith (primRoot ℓ) A s := by rfl
+    psd A s = psdWith (primRoot ℓ) A s := by
+  cases ℓ with
+  | zero => simp [psd, psdWith, dftWith]
+  | succ m =>
+    rw [psdWith_def, ← dft_def]
+    exact PaperLib.ZMod.psd_apply _ _
 
 theorem psd_eq_norm_dft_sq {ℓ : ℕ} (A : Fin ℓ → ℂ) (s : ℕ) :
-    psd A s = ‖dft A s‖ ^ 2 := by rfl
+    psd A s = ‖dft A s‖ ^ 2 := by
+  cases ℓ with
+  | zero => simp [psd, dft]
+  | succ m => exact PaperLib.ZMod.psd_apply _ _
 
 theorem psdWith_nonneg {ℓ : ℕ} (ζ : ℂ) (A : Fin ℓ → ℂ) (s : ℕ) : 0 ≤ psdWith ζ A s := sq_nonneg _
 
-theorem psd_nonneg {ℓ : ℕ} (A : Fin ℓ → ℂ) (s : ℕ) : 0 ≤ psd A s := sq_nonneg _
+theorem psd_nonneg {ℓ : ℕ} (A : Fin ℓ → ℂ) (s : ℕ) : 0 ≤ psd A s := by
+  cases ℓ with
+  | zero => simp [psd]
+  | succ m => exact PaperLib.ZMod.psd_nonneg _ _
 
 @[simp]
 theorem psdWith_zero {ℓ : ℕ} (ζ : ℂ) (A : Fin ℓ → ℂ) :
@@ -331,36 +396,37 @@ theorem psdWith_mod {ℓ : ℕ} {ζ : ℂ} (hζ : ζ ^ ℓ = 1) (A : Fin ℓ →
     psdWith ζ A (s % ℓ) = psdWith ζ A s := by
   rw [psdWith_def, dftWith_mod hζ, ← psdWith_def]
 
-theorem psd_mod {ℓ : ℕ} (A : Fin ℓ → ℂ) (s : ℕ) : psd A (s % ℓ) = psd A s :=
-  psdWith_mod (primRoot_pow_eq_one ℓ) A s
+theorem psd_mod {ℓ : ℕ} (A : Fin ℓ → ℂ) (s : ℕ) : psd A (s % ℓ) = psd A s := by
+  rw [psd_def, psd_def, psdWith_mod (primRoot_pow_eq_one ℓ)]
 
 theorem psdWith_smul_of_norm_eq_one {ℓ : ℕ} {u : ℂ} (hu : ‖u‖ = 1) (ζ : ℂ) (A : Fin ℓ → ℂ)
     (s : ℕ) : psdWith ζ (u • A) s = psdWith ζ A s := by
   rw [psdWith_def, dftWith_smul, norm_mul, hu, one_mul, ← psdWith_def]
 
 theorem psd_smul_of_norm_eq_one {ℓ : ℕ} {u : ℂ} (hu : ‖u‖ = 1) (A : Fin ℓ → ℂ) (s : ℕ) :
-    psd (u • A) s = psd A s :=
-  psdWith_smul_of_norm_eq_one hu (primRoot ℓ) A s
+    psd (u • A) s = psd A s := by
+  cases ℓ with
+  | zero => simp [psd]
+  | succ m =>
+    change PaperLib.ZMod.psd
+        (u • fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x)) (-(s : ZMod (m + 1))) =
+      PaperLib.ZMod.psd (fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x))
+        (-(s : ZMod (m + 1)))
+    exact PaperLib.ZMod.psd_smul_of_norm_eq_one hu _ _
 
 /-- At complementary frequency `ℓ - s` (`s ≤ ℓ`), `psd A (ℓ - s)` equals `psd (star A) s`. -/
 theorem psd_sub_eq_psd_conj {ℓ : ℕ} (A : Fin ℓ → ℂ) {s : ℕ} (hs : s ≤ ℓ) :
     psd A (ℓ - s) = psd (star A) s := by
-  rw [psd_def, psd_def, psdWith_def, psdWith_def]
-  have hmul : primRoot ℓ * star (primRoot ℓ) = 1 := by
-    rw [mul_star_self_eq_norm_sq, norm_primRoot, Complex.ofReal_one, one_pow]
-  have hdft : dftWith (primRoot ℓ) A (ℓ - s) = star (dftWith (primRoot ℓ) (star A) s) := by
-    simp only [dftWith_def, Pi.star_apply, star_sum, star_mul', star_star]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    congr 1
-    calc primRoot ℓ ^ (j.val * (ℓ - s))
-        = (primRoot ℓ ^ (j.val * (ℓ - s)) * primRoot ℓ ^ (j.val * s)) *
-            star (primRoot ℓ) ^ (j.val * s) := by
-            rw [mul_assoc, ← mul_pow, hmul, one_pow, mul_one]
-      _ = (primRoot ℓ ^ ℓ) ^ j.val * star (primRoot ℓ) ^ (j.val * s) := by
-            rw [← pow_add, ← left_distrib, Nat.sub_add_cancel hs, mul_comm j.val ℓ, pow_mul]
-      _ = star (primRoot ℓ ^ (j.val * s)) := by
-            rw [primRoot_pow_eq_one, one_pow, one_mul, star_pow]
-  rw [hdft, norm_star]
+  cases ℓ with
+  | zero => simp [psd]
+  | succ m =>
+    change PaperLib.ZMod.psd (fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x))
+        (-((m + 1 - s : ℕ) : ZMod (m + 1))) =
+      PaperLib.ZMod.psd (star fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x))
+        (-(s : ZMod (m + 1)))
+    have hcast : -((m + 1 - s : ℕ) : ZMod (m + 1)) = -(-(s : ZMod (m + 1))) := by
+      rw [Nat.cast_sub hs, ZMod.natCast_self, zero_sub, neg_neg]
+    rw [hcast, PaperLib.ZMod.psd_neg_eq_psd_star]
 
 /-- Wiener–Khinchin identity in `star ζ` form: for `ζ ^ ℓ = 1` and `‖ζ‖ = 1`,
 `psdWith ζ A s = ∑ j : Fin ℓ, paf A j * (star ζ) ^ (j * s)`. -/
@@ -368,19 +434,21 @@ theorem psdWith_eq_sum_paf_inv {ℓ : ℕ} {ζ : ℂ} (hζ1 : ζ ^ ℓ = 1) (hζ
     (A : Fin ℓ → ℂ) (s : ℕ) :
     ((psdWith ζ A s : ℝ) : ℂ) = ∑ j : Fin ℓ, paf A j.val * (star ζ) ^ (j.val * s) := by
   have hmul : ζ * star ζ = 1 := by
-    rw [mul_star_self_eq_norm_sq, hζnorm, Complex.ofReal_one, one_pow]
+    rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, hζnorm, one_pow,
+      Complex.ofReal_one]
   have hstar1 : (star ζ) ^ ℓ = 1 := by rw [← star_pow, hζ1, star_one]
-  rw [psdWith_def, Complex.ofReal_pow, ← mul_star_self_eq_norm_sq, dftWith_def, star_sum,
-    Finset.sum_mul]
+  rw [psdWith_def, Complex.ofReal_pow, ← Complex.mul_conj', ← Complex.star_def, dftWith_def,
+    star_sum, Finset.sum_mul]
   simp only [Finset.mul_sum]
   have hreindex : ∀ k : Fin ℓ,
       (∑ m : Fin ℓ, A k * ζ ^ (k.val * s) * star (A m * ζ ^ (m.val * s))) =
       ∑ j : Fin ℓ, A k * star (A ⟨(k.val + j.val) % ℓ, Nat.mod_lt _ k.pos⟩) *
         (star ζ) ^ (j.val * s) := fun k ↦ by
+    have : NeZero ℓ := ⟨k.pos.ne'⟩
     symm
-    refine Fintype.sum_equiv (shiftEquiv ℓ k.val) _ _ fun j ↦ ?_
-    have hidx : shiftEquiv ℓ k.val j = ⟨(k.val + j.val) % ℓ, Nat.mod_lt _ k.pos⟩ := by
-      ext; simp only [shiftEquiv, Equiv.coe_fn_mk, add_comm]
+    refine Fintype.sum_equiv (Equiv.addLeft k) _ _ fun j ↦ ?_
+    dsimp only [Equiv.coe_addLeft]
+    have hidx : k + j = ⟨(k.val + j.val) % ℓ, Nat.mod_lt _ k.pos⟩ := rfl
     rw [hidx, star_mul', star_pow]
     have hexp : (star ζ) ^ ((⟨(k.val + j.val) % ℓ, Nat.mod_lt _ k.pos⟩ : Fin ℓ).val * s) =
         (star ζ) ^ (k.val * s) * (star ζ) ^ (j.val * s) := by
@@ -412,57 +480,111 @@ theorem psdWith_eq_sum_star_paf {ℓ : ℕ} {ζ : ℂ} (hζ1 : ζ ^ ℓ = 1) (h�
 
 /-- Wiener–Khinchin identity for `psd A s` in `star (paf A j)` form. -/
 theorem psd_eq_sum_star_paf {ℓ : ℕ} (A : Fin ℓ → ℂ) (s : ℕ) :
-    ((psd A s : ℝ) : ℂ) = ∑ j : Fin ℓ, star (paf A j.val) * primRoot ℓ ^ (j.val * s) :=
-  psdWith_eq_sum_star_paf (primRoot_pow_eq_one ℓ) (norm_primRoot ℓ) A s
+    ((psd A s : ℝ) : ℂ) = ∑ j : Fin ℓ, star (paf A j.val) * primRoot ℓ ^ (j.val * s) := by
+  rw [psd_def]
+  exact psdWith_eq_sum_star_paf (primRoot_pow_eq_one ℓ) (norm_primRoot ℓ) A s
 
 /-- Wiener–Khinchin identity for `psd A s` in `star (primRoot ℓ)` form. -/
 theorem psd_eq_sum_paf_inv {ℓ : ℕ} (A : Fin ℓ → ℂ) (s : ℕ) :
-    ((psd A s : ℝ) : ℂ) = ∑ j : Fin ℓ, paf A j.val * (star (primRoot ℓ)) ^ (j.val * s) :=
-  psdWith_eq_sum_paf_inv (primRoot_pow_eq_one ℓ) (norm_primRoot ℓ) A s
+    ((psd A s : ℝ) : ℂ) = ∑ j : Fin ℓ, paf A j.val * (star (primRoot ℓ)) ^ (j.val * s) := by
+  rw [psd_def]
+  exact psdWith_eq_sum_paf_inv (primRoot_pow_eq_one ℓ) (norm_primRoot ℓ) A s
 
 /-! ### Legendre pairs, binary Legendre pairs, and the odd-length theorem -/
 
 /-- Two sequences `A, B : Fin ℓ → ℂ` form a Legendre pair of length `ℓ` if
 `paf A s + paf B s = -2` for all lags `1 ≤ s ≤ ℓ / 2`. -/
 def IsLegendrePair {ℓ : ℕ} (A B : Fin ℓ → ℂ) : Prop :=
-  ∀ s : ℕ, 1 ≤ s → s ≤ ℓ / 2 → paf A s + paf B s = -2
+  match ℓ with
+  | 0 => True
+  | m + 1 =>
+    PaperLib.ZMod.IsComplementaryStarPAF
+      (fun x : ZMod (m + 1) ↦ A ((ZMod.finEquiv (m + 1)).symm x))
+      (fun x : ZMod (m + 1) ↦ B ((ZMod.finEquiv (m + 1)).symm x)) (-2)
+
+@[grind =]
+theorem isLegendrePair_iff {ℓ : ℕ} {A B : Fin ℓ → ℂ} :
+    IsLegendrePair A B ↔ ∀ s : ℕ, 1 ≤ s → s ≤ ℓ / 2 → paf A s + paf B s = -2 := by
+  cases ℓ with
+  | zero =>
+    constructor
+    · intro _ s hs1 hs2
+      omega
+    · intro _
+      trivial
+  | succ m =>
+    let A' : ZMod (m + 1) → ℂ := fun x ↦ A ((ZMod.finEquiv (m + 1)).symm x)
+    let B' : ZMod (m + 1) → ℂ := fun x ↦ B ((ZMod.finEquiv (m + 1)).symm x)
+    change PaperLib.ZMod.IsComplementaryStarPAF A' B' (-2) ↔
+      ∀ s : ℕ, 1 ≤ s → s ≤ (m + 1) / 2 → paf A s + paf B s = -2
+    constructor
+    · intro h s hs1 hs2
+      have hne : (s : ZMod (m + 1)) ≠ 0 := by
+        intro h0
+        have hdvd := (ZMod.natCast_eq_zero_iff s (m + 1)).mp h0
+        exact absurd (Nat.le_of_dvd hs1 hdvd) (by omega)
+      exact h (s : ZMod (m + 1)) hne
+    · intro h t ht
+      have hpos : 1 ≤ t.val := Nat.one_le_iff_ne_zero.mpr fun h0 ↦ by
+        apply ht
+        rw [← ZMod.natCast_zmod_val t, h0, Nat.cast_zero]
+      have hpafA : PaperLib.ZMod.starPaf A' t = paf A t.val := by
+        change PaperLib.ZMod.starPaf A' t = PaperLib.ZMod.starPaf A' (t.val : ZMod (m + 1))
+        rw [ZMod.natCast_zmod_val]
+      have hpafB : PaperLib.ZMod.starPaf B' t = paf B t.val := by
+        change PaperLib.ZMod.starPaf B' t = PaperLib.ZMod.starPaf B' (t.val : ZMod (m + 1))
+        rw [ZMod.natCast_zmod_val]
+      rw [hpafA, hpafB]
+      by_cases hle : t.val ≤ (m + 1) / 2
+      · exact h t.val hpos hle
+      · have hlt : t.val < m + 1 := t.val_lt
+        have hsub : m + 1 - (m + 1 - t.val) = t.val := by omega
+        calc paf A t.val + paf B t.val
+            = paf A (m + 1 - (m + 1 - t.val)) + paf B (m + 1 - (m + 1 - t.val)) := by rw [hsub]
+          _ = star (paf A (m + 1 - t.val) + paf B (m + 1 - t.val)) := by
+              rw [paf_sub A (by omega), paf_sub B (by omega), star_add]
+          _ = -2 := by rw [h (m + 1 - t.val) (by omega) (by omega)]; simp
 
 theorem isLegendrePair_def {ℓ : ℕ} (A B : Fin ℓ → ℂ) :
-    IsLegendrePair A B = ∀ s : ℕ, 1 ≤ s → s ≤ ℓ / 2 → paf A s + paf B s = -2 := by rfl
-
-@[simp, grind =]
-theorem isLegendrePair_iff {ℓ : ℕ} {A B : Fin ℓ → ℂ} :
-    IsLegendrePair A B ↔ ∀ s : ℕ, 1 ≤ s → s ≤ ℓ / 2 → paf A s + paf B s = -2 := Iff.rfl
+    IsLegendrePair A B = ∀ s : ℕ, 1 ≤ s → s ≤ ℓ / 2 → paf A s + paf B s = -2 :=
+  propext isLegendrePair_iff
 
 theorem IsLegendrePair.symm {ℓ : ℕ} {A B : Fin ℓ → ℂ} (h : IsLegendrePair A B) :
-    IsLegendrePair B A := fun s hs1 hs2 ↦ by rw [add_comm, h s hs1 hs2]
+    IsLegendrePair B A := by
+  cases ℓ with
+  | zero => trivial
+  | succ m => exact PaperLib.ZMod.IsComplementaryStarPAF.symm h
 
 /-- A Legendre pair satisfies `paf A s + paf B s = -2` across the full range `1 ≤ s < ℓ`. -/
 theorem IsLegendrePair.paf_add_eq_neg_two_of_lt {ℓ : ℕ} {A B : Fin ℓ → ℂ}
     (h : IsLegendrePair A B) {s : ℕ} (hs1 : 1 ≤ s) (hsℓ : s < ℓ) :
     paf A s + paf B s = -2 := by
-  by_cases hs2 : s ≤ ℓ / 2
-  · exact h s hs1 hs2
-  · have hsub : ℓ - (ℓ - s) = s := by omega
-    have hle : ℓ - s ≤ ℓ := by omega
-    calc paf A s + paf B s
-        = paf A (ℓ - (ℓ - s)) + paf B (ℓ - (ℓ - s)) := by rw [hsub]
-      _ = star (paf A (ℓ - s) + paf B (ℓ - s)) := by rw [paf_sub A hle, paf_sub B hle, star_add]
-      _ = -2 := by rw [h (ℓ - s) (by omega) (by omega)]; simp
+  have hℓ0 : ℓ ≠ 0 := by omega
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hℓ0
+  have hne : (s : ZMod (m + 1)) ≠ 0 := by
+    intro h0
+    have hdvd := (ZMod.natCast_eq_zero_iff s (m + 1)).mp h0
+    exact absurd (Nat.le_of_dvd hs1 hdvd) (by omega)
+  exact h (s : ZMod (m + 1)) hne
 
 /-- Equivalence between the half-range (`1 ≤ s ≤ ℓ / 2`) and full-range (`1 ≤ s < ℓ`)
 definitions of `LegendrePair.IsLegendrePair`. -/
 theorem isLegendrePair_iff_forall_lt {ℓ : ℕ} {A B : Fin ℓ → ℂ} :
     IsLegendrePair A B ↔ ∀ s : ℕ, 1 ≤ s → s < ℓ → paf A s + paf B s = -2 :=
-  ⟨fun h _ hs1 hsℓ ↦ h.paf_add_eq_neg_two_of_lt hs1 hsℓ, fun h s hs1 _ ↦ h s hs1 (by omega)⟩
+  ⟨fun h _ hs1 hsℓ ↦ h.paf_add_eq_neg_two_of_lt hs1 hsℓ,
+   fun h ↦ isLegendrePair_iff.mpr fun s hs1 _ ↦ h s hs1 (by omega)⟩
 
 theorem IsLegendrePair.smul_left {ℓ : ℕ} {u : ℂ} (hu : ‖u‖ = 1) {A B : Fin ℓ → ℂ}
-    (h : IsLegendrePair A B) : IsLegendrePair (u • A) B := fun s hs1 hs2 ↦ by
-  rw [paf_smul_of_norm_eq_one hu, h s hs1 hs2]
+    (h : IsLegendrePair A B) : IsLegendrePair (u • A) B := by
+  cases ℓ with
+  | zero => trivial
+  | succ m => exact PaperLib.ZMod.IsComplementaryStarPAF.smul_left hu h
 
 theorem IsLegendrePair.smul_right {ℓ : ℕ} {u : ℂ} (hu : ‖u‖ = 1) {A B : Fin ℓ → ℂ}
-    (h : IsLegendrePair A B) : IsLegendrePair A (u • B) := fun s hs1 hs2 ↦ by
-  rw [paf_smul_of_norm_eq_one hu, h s hs1 hs2]
+    (h : IsLegendrePair A B) : IsLegendrePair A (u • B) := by
+  cases ℓ with
+  | zero => trivial
+  | succ m => exact PaperLib.ZMod.IsComplementaryStarPAF.smul_right hu h
 
 private lemma one_le_val_of_mem_erase_zero {ℓ : ℕ} {hℓ : 0 < ℓ} {j : Fin ℓ}
     (hj : j ∈ Finset.univ.erase (⟨0, hℓ⟩ : Fin ℓ)) : 1 ≤ j.val :=
@@ -511,26 +633,6 @@ private lemma psdWith_add_eq_of_norm_eq_one {ℓ : ℕ} {ζ : ℂ} (hζ : IsPrim
     sum_erase_zero_pow_eq_neg_one hℓ hzs_pow hzs_ne]
   ring
 
-private lemma psd_zero_add_eq_two_of_norm_eq_one {ℓ : ℕ} (hℓ : 0 < ℓ) {A B : Fin ℓ → ℂ}
-    (hA : ∀ j, ‖A j‖ = 1) (hB : ∀ j, ‖B j‖ = 1) (hLP : IsLegendrePair A B) :
-    psd A 0 + psd B 0 = 2 := by
-  apply Complex.ofReal_injective
-  push_cast
-  rw [psd_eq_sum_paf_inv A 0, psd_eq_sum_paf_inv B 0, ← Finset.sum_add_distrib]
-  let z0 : Fin ℓ := ⟨0, hℓ⟩
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ z0)]
-  have hz0 : paf A z0.val * star (primRoot ℓ) ^ (z0.val * 0) +
-      paf B z0.val * star (primRoot ℓ) ^ (z0.val * 0) = 2 * (ℓ : ℂ) := by
-    simp [z0, paf_zero_of_norm_eq_one hA, paf_zero_of_norm_eq_one hB, two_mul]
-  have herase : ∀ j ∈ Finset.univ.erase z0,
-      paf A j.val * star (primRoot ℓ) ^ (j.val * 0) +
-        paf B j.val * star (primRoot ℓ) ^ (j.val * 0) = -2 := fun j hj ↦ by
-    simpa using hLP.paf_add_eq_neg_two_of_lt (one_le_val_of_mem_erase_zero hj) j.isLt
-  rw [hz0, Finset.sum_congr rfl herase, Finset.sum_const,
-    Finset.card_erase_of_mem (Finset.mem_univ z0), Finset.card_univ, Fintype.card_fin,
-    nsmul_eq_mul, Nat.cast_sub hℓ]
-  push_cast; ring
-
 /-- The binary alphabet `{-1, 1} ⊆ ℂ`, constructed without `DecidableEq ℂ`. -/
 noncomputable def binaryAlphabet : Finset ℂ :=
   ({-1, 1} : Finset ℤ).map ⟨Int.cast, Int.cast_injective⟩
@@ -561,7 +663,7 @@ theorem isBinaryLegendrePair_def {ℓ : ℕ} (A B : Fin ℓ → ℂ) :
     IsBinaryLegendrePair A B =
       ((∀ j, A j ∈ binaryAlphabet) ∧ (∀ j, B j ∈ binaryAlphabet) ∧ IsLegendrePair A B) := by rfl
 
-@[simp, grind =]
+@[grind =]
 theorem isBinaryLegendrePair_iff {ℓ : ℕ} {A B : Fin ℓ → ℂ} :
     IsBinaryLegendrePair A B ↔
       (∀ j, A j ∈ binaryAlphabet) ∧ (∀ j, B j ∈ binaryAlphabet) ∧ IsLegendrePair A B := Iff.rfl
@@ -569,43 +671,36 @@ theorem isBinaryLegendrePair_iff {ℓ : ℕ} {A B : Fin ℓ → ℂ} :
 theorem IsBinaryLegendrePair.symm {ℓ : ℕ} {A B : Fin ℓ → ℂ} (h : IsBinaryLegendrePair A B) :
     IsBinaryLegendrePair B A := ⟨h.2.1, h.1, h.2.2.symm⟩
 
-private lemma exists_int_sum_of_mem_binaryAlphabet {ℓ : ℕ} {A : Fin ℓ → ℂ}
-    (hA : ∀ j, A j ∈ binaryAlphabet) :
-    ∃ a : ℤ, ∑ j, A j = (a : ℂ) ∧ Int.ModEq 2 a ℓ := by
-  classical
-  let f : Fin ℓ → ℤ := fun j ↦ if A j = 1 then 1 else -1
-  refine ⟨∑ j, f j, ?_, ?_⟩
-  · push_cast
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rcases mem_binaryAlphabet_iff.mp (hA j) with hj | hj <;> simp [f, hj]
-  · rw [Int.ModEq, Finset.sum_int_mod]
-    have h1 : ∀ j ∈ (Finset.univ : Finset (Fin ℓ)), f j % 2 = 1 := fun j _ ↦ by
-      by_cases hj : A j = 1 <;> simp [f, hj]
-    rw [Finset.sum_congr rfl h1]
-    simp
-
 /-- Every binary Legendre pair of positive length `ℓ` necessarily has odd length. -/
 theorem IsBinaryLegendrePair.odd_length {ℓ : ℕ} {A B : Fin ℓ → ℂ}
     (hℓ : 0 < ℓ) (h : IsBinaryLegendrePair A B) : Odd ℓ := by
-  obtain ⟨a, ha, hamod⟩ := exists_int_sum_of_mem_binaryAlphabet h.1
-  obtain ⟨b, hb, _⟩ := exists_int_sum_of_mem_binaryAlphabet h.2.1
-  have hpsd0 := psd_zero_add_eq_two_of_norm_eq_one hℓ
-    (fun j ↦ norm_eq_one_of_mem_binaryAlphabet (h.1 j))
-    (fun j ↦ norm_eq_one_of_mem_binaryAlphabet (h.2.1 j)) h.2.2
-  rw [psd_zero, psd_zero, ha, hb, Complex.norm_intCast, Complex.norm_intCast, sq_abs, sq_abs]
-    at hpsd0
-  have hab : a ^ 2 + b ^ 2 = 2 := by exact_mod_cast hpsd0
-  have ha_bdd : -1 ≤ a ∧ a ≤ 1 := by constructor <;> nlinarith [sq_nonneg b]
-  have hb_bdd : -1 ≤ b ∧ b ≤ 1 := by constructor <;> nlinarith [sq_nonneg a]
-  have ha_odd : a = -1 ∨ a = 1 := by
-    rcases (by omega : a = -1 ∨ a = 0 ∨ a = 1) with rfl | rfl | rfl
-    · exact Or.inl rfl
-    · exfalso; rcases (by omega : b = -1 ∨ b = 0 ∨ b = 1) with rfl | rfl | rfl <;> norm_num at hab
-    · exact Or.inr rfl
-  have hmod1 : (ℓ : ℤ) % 2 = 1 := by
-    rw [Int.ModEq] at hamod
-    rcases ha_odd with rfl | rfl <;> simpa using hamod.symm
-  exact Nat.odd_iff.mpr (by omega)
+  classical
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hℓ.ne'
+  let A' : ZMod (m + 1) → ℤ := fun x ↦ if A ((ZMod.finEquiv (m + 1)).symm x) = 1 then 1 else -1
+  let B' : ZMod (m + 1) → ℤ := fun x ↦ if B ((ZMod.finEquiv (m + 1)).symm x) = 1 then 1 else -1
+  have hA'_pm : ∀ x, A' x = 1 ∨ A' x = -1 := fun x ↦ by
+    by_cases hx : A ((ZMod.finEquiv (m + 1)).symm x) = 1 <;> simp [A', hx]
+  have hB'_pm : ∀ x, B' x = 1 ∨ B' x = -1 := fun x ↦ by
+    by_cases hx : B ((ZMod.finEquiv (m + 1)).symm x) = 1 <;> simp [B', hx]
+  have hA'_cast : (fun x ↦ (A' x : ℂ)) = fun x ↦ A ((ZMod.finEquiv (m + 1)).symm x) := by
+    ext x
+    rcases mem_binaryAlphabet_iff.mp (h.1 ((ZMod.finEquiv (m + 1)).symm x)) with hx | hx <;>
+      norm_num [A', hx]
+  have hB'_cast : (fun x ↦ (B' x : ℂ)) = fun x ↦ B ((ZMod.finEquiv (m + 1)).symm x) := by
+    ext x
+    rcases mem_binaryAlphabet_iff.mp (h.2.1 ((ZMod.finEquiv (m + 1)).symm x)) with hx | hx <;>
+      norm_num [B', hx]
+  have hZ : PaperLib.ZMod.IsLegendrePair A' B' := by
+    refine ⟨hA'_pm, hB'_pm, fun s hs ↦ ?_⟩
+    have hC := h.2.2 s hs
+    rw [← hA'_cast, ← hB'_cast] at hC
+    have hpafC (X : ZMod (m + 1) → ℤ) :
+        PaperLib.ZMod.starPaf (fun x ↦ (X x : ℂ)) s = ((PaperLib.ZMod.paf X s : ℤ) : ℂ) := by
+      simp only [PaperLib.ZMod.starPaf_apply, PaperLib.ZMod.paf_apply, star_intCast, Int.cast_sum,
+        Int.cast_mul]
+    rw [hpafC A', hpafC B'] at hC
+    exact Int.cast_injective (α := ℂ) (by simpa using hC)
+  exact hZ.odd_length
 
 /-! ### Quaternary Legendre pairs, PSD-test characterization, and balance normalization -/
 
@@ -669,7 +764,7 @@ theorem isQuaternaryLegendrePair_def {ℓ : ℕ} (A B : Fin ℓ → ℂ) :
       ((∀ j, A j ∈ quaternaryAlphabet) ∧ (∀ j, B j ∈ quaternaryAlphabet) ∧
         IsLegendrePair A B) := by rfl
 
-@[simp, grind =]
+@[grind =]
 theorem isQuaternaryLegendrePair_iff {ℓ : ℕ} {A B : Fin ℓ → ℂ} :
     IsQuaternaryLegendrePair A B ↔
       (∀ j, A j ∈ quaternaryAlphabet) ∧ (∀ j, B j ∈ quaternaryAlphabet) ∧
@@ -708,8 +803,14 @@ theorem IsQuaternaryLegendrePair.psdWith_add_eq {ℓ : ℕ} {ζ : ℂ} (hζ : Is
 /-- Constant PSD-sum theorem: `psd A s + psd B s = 2 * ℓ + 2` for every `1 ≤ s < ℓ`. -/
 theorem IsQuaternaryLegendrePair.psd_add_eq {ℓ : ℕ} {A B : Fin ℓ → ℂ}
     (h : IsQuaternaryLegendrePair A B) {s : ℕ} (hs1 : 1 ≤ s) (hsℓ : s < ℓ) :
-    psd A s + psd B s = 2 * (ℓ : ℝ) + 2 :=
-  h.psdWith_add_eq (isPrimitiveRoot_primRoot (by omega)) hs1 hsℓ
+    psd A s + psd B s = 2 * (ℓ : ℝ) + 2 := by
+  have hℓ0 : ℓ ≠ 0 := by omega
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hℓ0
+  have hne : -(s : ZMod (m + 1)) ≠ 0 := neg_ne_zero.mpr fun h0 ↦
+    absurd (Nat.le_of_dvd hs1 ((ZMod.natCast_eq_zero_iff s (m + 1)).mp h0)) (by omega)
+  exact PaperLib.ZMod.IsComplementaryStarPAF.psd_add_psd_of_norm_eq_one
+    (fun x ↦ norm_eq_one_of_mem_quaternaryAlphabet (h.1 _))
+    (fun x ↦ norm_eq_one_of_mem_quaternaryAlphabet (h.2.1 _)) h.2.2 hne
 
 /-- PSD-test upper bound: `psd A s ≤ 2 * ℓ + 2` and `psd B s ≤ 2 * ℓ + 2` for `1 ≤ s < ℓ`. -/
 theorem IsQuaternaryLegendrePair.psd_le {ℓ : ℕ} {A B : Fin ℓ → ℂ}
@@ -721,10 +822,12 @@ theorem IsQuaternaryLegendrePair.psd_le {ℓ : ℕ} {A B : Fin ℓ → ℂ}
 /-- Zero-frequency PSD identity: `psd A 0 + psd B 0 = 2` for positive length `ℓ`. -/
 theorem IsQuaternaryLegendrePair.psd_zero_add_eq_two {ℓ : ℕ} {A B : Fin ℓ → ℂ}
     (hℓ : 0 < ℓ) (h : IsQuaternaryLegendrePair A B) :
-    psd A 0 + psd B 0 = 2 :=
-  psd_zero_add_eq_two_of_norm_eq_one hℓ
-    (fun j ↦ norm_eq_one_of_mem_quaternaryAlphabet (h.1 j))
-    (fun j ↦ norm_eq_one_of_mem_quaternaryAlphabet (h.2.1 j)) h.2.2
+    psd A 0 + psd B 0 = 2 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hℓ.ne'
+  simp only [psd, Nat.cast_zero, neg_zero]
+  exact PaperLib.ZMod.IsComplementaryStarPAF.psd_zero_add_psd_zero_of_norm_eq_one
+    (fun x ↦ norm_eq_one_of_mem_quaternaryAlphabet (h.1 _))
+    (fun x ↦ norm_eq_one_of_mem_quaternaryAlphabet (h.2.1 _)) h.2.2
 
 /-- Spectral characterization of quaternary Legendre pairs via `psd A s + psd B s = 2 * ℓ + 2`
 for all `1 ≤ s < ℓ`. -/
@@ -732,87 +835,25 @@ theorem isQuaternaryLegendrePair_iff_psd_add_eq {ℓ : ℕ} {A B : Fin ℓ → �
     (hA : ∀ j, A j ∈ quaternaryAlphabet) (hB : ∀ j, B j ∈ quaternaryAlphabet) :
     IsQuaternaryLegendrePair A B ↔
       ∀ s : ℕ, 1 ≤ s → s < ℓ → psd A s + psd B s = 2 * (ℓ : ℝ) + 2 := by
-  refine ⟨fun h _ hs1 hsℓ ↦ h.psd_add_eq hs1 hsℓ, fun hpsd ↦ ⟨hA, hB, ?_⟩⟩
-  rw [isLegendrePair_iff_forall_lt]
-  intro k hk1 hkℓ
-  have hℓ : 0 < ℓ := by omega
-  have hζ : IsPrimitiveRoot (primRoot ℓ) ℓ := isPrimitiveRoot_primRoot hℓ
-  have hmul : star (primRoot ℓ) * primRoot ℓ = 1 := by
-    rw [mul_comm, mul_star_self_eq_norm_sq, norm_primRoot, Complex.ofReal_one, one_pow]
-  have horth : ∀ m < ℓ,
-      (∑ s : Fin ℓ, ((psd A s.val + psd B s.val : ℝ) : ℂ) * primRoot ℓ ^ (m * s.val)) =
-      (ℓ : ℂ) * (paf A m + paf B m) := fun m hmℓ ↦ by
-    have hstep : ∀ s : Fin ℓ, ((psd A s.val + psd B s.val : ℝ) : ℂ) * primRoot ℓ ^ (m * s.val) =
-        ∑ j : Fin ℓ, (paf A j.val + paf B j.val) *
-          (star (primRoot ℓ) ^ j.val * primRoot ℓ ^ m) ^ s.val := fun s ↦ by
-      push_cast
-      rw [psd_eq_sum_paf_inv A s.val, psd_eq_sum_paf_inv B s.val, ← Finset.sum_add_distrib,
-        Finset.sum_mul]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [← add_mul, mul_assoc, mul_pow, ← pow_mul, ← pow_mul]
-    simp_rw [hstep]
-    rw [Finset.sum_comm]
-    let zm : Fin ℓ := ⟨m, hmℓ⟩
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ zm)]
-    have hzm_val : zm.val = m := rfl
-    have hzm : (∑ s : Fin ℓ, (paf A zm.val + paf B zm.val) *
-        (star (primRoot ℓ) ^ zm.val * primRoot ℓ ^ m) ^ s.val) =
-        (ℓ : ℂ) * (paf A m + paf B m) := by
-      rw [hzm_val, ← mul_pow, hmul, one_pow]
-      simp; ring
-    have herase : ∀ j ∈ Finset.univ.erase zm,
-        (∑ s : Fin ℓ, (paf A j.val + paf B j.val) *
-          (star (primRoot ℓ) ^ j.val * primRoot ℓ ^ m) ^ s.val) = 0 := fun j hj ↦ by
-      rw [← Finset.mul_sum]
-      let r : ℂ := star (primRoot ℓ) ^ j.val * primRoot ℓ ^ m
-      have hrℓ : r ^ ℓ = 1 := by
-        dsimp only [r]
-        rw [mul_pow, ← pow_mul, mul_comm j.val ℓ, pow_mul, ← star_pow, primRoot_pow_eq_one,
-          star_one, one_pow, one_mul, ← pow_mul, mul_comm m ℓ, pow_mul, primRoot_pow_eq_one,
-          one_pow]
-      have hrne : r ≠ 1 := fun hr1 ↦ by
-        have heqpow : primRoot ℓ ^ m = primRoot ℓ ^ j.val := by
-          calc primRoot ℓ ^ m
-              = (primRoot ℓ * star (primRoot ℓ)) ^ j.val * primRoot ℓ ^ m := by
-                  rw [mul_comm (primRoot ℓ), hmul, one_pow, one_mul]
-            _ = primRoot ℓ ^ j.val * r := by dsimp only [r]; rw [mul_pow, mul_assoc]
-            _ = primRoot ℓ ^ j.val := by rw [hr1, mul_one]
-        exact (Finset.mem_erase.mp hj).1 (Fin.ext (hζ.pow_inj j.isLt hmℓ heqpow.symm))
-      rw [sum_fin_pow_of_pow_eq_one hrℓ, ite_eq_right_iff.mpr fun h ↦ absurd h hrne, mul_zero]
-    rw [hzm, Finset.sum_eq_zero herase, add_zero]
-  let z0 : Fin ℓ := ⟨0, hℓ⟩
-  have hpsd0 : ((psd A 0 + psd B 0 : ℝ) : ℂ) = 2 := by
-    have h0 := horth 0 hℓ
-    simp only [zero_mul, pow_zero, mul_one, paf_zero_of_norm_eq_one
-      (fun j ↦ norm_eq_one_of_mem_quaternaryAlphabet (hA j)),
-      paf_zero_of_norm_eq_one (fun j ↦ norm_eq_one_of_mem_quaternaryAlphabet (hB j))] at h0
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ z0)] at h0
-    have herase0 : ∀ s ∈ Finset.univ.erase z0,
-        ((psd A s.val + psd B s.val : ℝ) : ℂ) = 2 * (ℓ : ℂ) + 2 := fun s hs ↦ by
-      exact_mod_cast hpsd s.val (one_le_val_of_mem_erase_zero hs) s.isLt
-    rw [Finset.sum_congr rfl herase0, Finset.sum_const,
-      Finset.card_erase_of_mem (Finset.mem_univ z0), Finset.card_univ, Fintype.card_fin,
-      nsmul_eq_mul, Nat.cast_sub hℓ] at h0
-    have hz0_val : z0.val = 0 := rfl
-    rw [hz0_val] at h0; push_cast at h0 ⊢; linear_combination h0
-  have hk := horth k hkℓ
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ z0)] at hk
-  have hk_z0 : ((psd A z0.val + psd B z0.val : ℝ) : ℂ) * primRoot ℓ ^ (k * z0.val) = 2 := by
-    simpa [z0] using hpsd0
-  have herasek : ∀ s ∈ Finset.univ.erase z0,
-      ((psd A s.val + psd B s.val : ℝ) : ℂ) * primRoot ℓ ^ (k * s.val) =
-      (2 * (ℓ : ℂ) + 2) * (primRoot ℓ ^ k) ^ s.val := fun s hs ↦ by
-    have hval : ((psd A s.val + psd B s.val : ℝ) : ℂ) = 2 * (ℓ : ℂ) + 2 := by
-      exact_mod_cast hpsd s.val (one_le_val_of_mem_erase_zero hs) s.isLt
-    rw [hval, pow_mul]
-  have hzk_ne : primRoot ℓ ^ k ≠ 1 := fun h1 ↦
-    not_le.mpr hkℓ (Nat.le_of_dvd hk1 (hζ.dvd_of_pow_eq_one k h1))
-  have hzk_pow : (primRoot ℓ ^ k) ^ ℓ = 1 := by
-    rw [← pow_mul, mul_comm, pow_mul, primRoot_pow_eq_one, one_pow]
-  rw [hk_z0, Finset.sum_congr rfl herasek, ← Finset.mul_sum,
-    sum_erase_zero_pow_eq_neg_one hℓ hzk_pow hzk_ne] at hk
-  apply mul_left_cancel₀ (Nat.cast_ne_zero.mpr hℓ.ne' : (ℓ : ℂ) ≠ 0)
-  linear_combination -hk
+  cases ℓ with
+  | zero =>
+    constructor
+    · intro _ s hs1 hsℓ
+      omega
+    · intro _
+      exact ⟨hA, hB, trivial⟩
+  | succ m =>
+    have hnormA : ∀ x : ZMod (m + 1), ‖A ((ZMod.finEquiv (m + 1)).symm x)‖ = 1 :=
+      fun x ↦ norm_eq_one_of_mem_quaternaryAlphabet (hA _)
+    have hnormB : ∀ x : ZMod (m + 1), ‖B ((ZMod.finEquiv (m + 1)).symm x)‖ = 1 :=
+      fun x ↦ norm_eq_one_of_mem_quaternaryAlphabet (hB _)
+    refine ⟨fun h _ hs1 hsℓ ↦ h.psd_add_eq hs1 hsℓ, fun hpsd ↦ ⟨hA, hB, ?_⟩⟩
+    refine (PaperLib.ZMod.isComplementaryStarPAF_neg_two_iff_psd hnormA hnormB).mpr fun k hk ↦ ?_
+    have hk_neg : (-k).val ≠ 0 := fun h0 ↦
+      hk (neg_eq_zero.mp (by rw [← ZMod.natCast_zmod_val (-k), h0, Nat.cast_zero]))
+    have hs1 : 1 ≤ (-k).val := Nat.one_le_iff_ne_zero.mpr hk_neg
+    have hval := hpsd (-k).val hs1 (-k).val_lt
+    simpa [psd, ZMod.natCast_zmod_val] using hval
 
 /-- Every quaternary sequence sum decomposes as `(u : ℂ) + (v : ℂ) * I` for integers `u, v : ℤ`
 satisfying `u + v ≡ ℓ (mod 2)`. -/
@@ -840,62 +881,25 @@ theorem exists_int_sum_of_mem_quaternaryAlphabet {ℓ : ℕ} {A : Fin ℓ → �
       Finset.sum_congr rfl fun j _ ↦ (hspec j).2]
     simp
 
-private lemma norm_sq_int_add_mul_I (u v : ℤ) :
-    ‖(u : ℂ) + (v : ℂ) * Complex.I‖ ^ 2 = ((u ^ 2 + v ^ 2 : ℤ) : ℝ) := by
-  rw [← Complex.normSq_eq_norm_sq]
-  have h : (u : ℂ) + (v : ℂ) * Complex.I = ⟨(u : ℝ), (v : ℝ)⟩ := by apply Complex.ext <;> simp
-  rw [h, Complex.normSq_mk]; push_cast; ring
+private lemma isQuaternarySeq_of_mem_quaternaryAlphabet {ℓ : ℕ} {A : Fin ℓ → ℂ}
+    (hA : ∀ j, A j ∈ quaternaryAlphabet) : Combinatorics.IsQuaternarySeq A := fun j ↦ by
+  rcases mem_quaternaryAlphabet_iff.mp (hA j) with h | h | h | h
+  · exact Or.inl h
+  · exact Or.inr (Or.inr (Or.inl h))
+  · exact Or.inr (Or.inl h)
+  · exact Or.inr (Or.inr (Or.inr h))
 
-/-- For a positive even-length quaternary Legendre pair `(A, B)`, one sequence has sum `0` and
-the other has sum of squared norm `2`. -/
-theorem IsQuaternaryLegendrePair.sum_zero_or_norm_sq_two {ℓ : ℕ} {A B : Fin ℓ → ℂ}
-    (hℓ : 0 < ℓ) (hEven : Even ℓ) (h : IsQuaternaryLegendrePair A B) :
-    (∑ j, A j = 0 ∧ ‖∑ j, B j‖ ^ 2 = 2) ∨ (‖∑ j, A j‖ ^ 2 = 2 ∧ ∑ j, B j = 0) := by
-  obtain ⟨u₁, v₁, hsumA, hmodA⟩ := exists_int_sum_of_mem_quaternaryAlphabet h.1
-  obtain ⟨u₂, v₂, hsumB, _⟩ := exists_int_sum_of_mem_quaternaryAlphabet h.2.1
-  have hpsd0 := h.psd_zero_add_eq_two hℓ
-  rw [psd_zero, psd_zero, hsumA, hsumB, norm_sq_int_add_mul_I, norm_sq_int_add_mul_I] at hpsd0
-  have hsq : (u₁ ^ 2 + v₁ ^ 2) + (u₂ ^ 2 + v₂ ^ 2) = 2 := by exact_mod_cast hpsd0
-  rcases hEven with ⟨m, rfl⟩
-  have heven1 : (u₁ ^ 2 + v₁ ^ 2) % 2 = 0 := by
-    have hm : (u₁ + v₁) % 2 = 0 := by rw [Int.ModEq] at hmodA; omega
-    obtain ⟨q, hq⟩ : 2 ∣ u₁ + v₁ := Int.dvd_iff_emod_eq_zero.mpr hm
-    have hid : u₁ ^ 2 + v₁ ^ 2 = 2 * (2 * q * q - u₁ * v₁) := by
-      calc u₁ ^ 2 + v₁ ^ 2 = (u₁ + v₁) * (u₁ + v₁) - 2 * (u₁ * v₁) := by ring
-        _ = 2 * (2 * q * q - u₁ * v₁) := by rw [hq]; ring
-    rw [hid]; omega
-  have hn1 : 0 ≤ u₁ ^ 2 + v₁ ^ 2 := by positivity
-  have hn2 : 0 ≤ u₂ ^ 2 + v₂ ^ 2 := by positivity
-  rcases (by omega : u₁ ^ 2 + v₁ ^ 2 = 0 ∨ u₁ ^ 2 + v₁ ^ 2 = 2) with h0 | h2
-  · left
-    have hu1 : u₁ = 0 := by nlinarith [sq_nonneg v₁]
-    have hv1 : v₁ = 0 := by nlinarith [sq_nonneg u₁]
-    exact ⟨by simp [hsumA, hu1, hv1],
-      by rw [hsumB, norm_sq_int_add_mul_I]; exact_mod_cast (by omega : u₂ ^ 2 + v₂ ^ 2 = 2)⟩
-  · right
-    have hu2 : u₂ = 0 := by nlinarith [sq_nonneg v₂]
-    have hv2 : v₂ = 0 := by nlinarith [sq_nonneg u₂]
-    exact ⟨by rw [hsumA, norm_sq_int_add_mul_I]; exact_mod_cast h2, by simp [hsumB, hu2, hv2]⟩
-
-private lemma exists_unit_smul_sum_eq_one_add_I {ℓ : ℕ} {C : Fin ℓ → ℂ}
-    (hC : ∀ j, C j ∈ quaternaryAlphabet) (hnorm : ‖∑ j, C j‖ ^ 2 = 2) :
-    ∃ u ∈ quaternaryAlphabet, ∑ j, (u • C) j = 1 + Complex.I := by
-  obtain ⟨a, b, hsum, _⟩ := exists_int_sum_of_mem_quaternaryAlphabet hC
-  rw [hsum, norm_sq_int_add_mul_I] at hnorm
-  have hab : a ^ 2 + b ^ 2 = 2 := by exact_mod_cast hnorm
-  have ha_bdd : -1 ≤ a ∧ a ≤ 1 := by constructor <;> nlinarith [sq_nonneg b]
-  have hb_bdd : -1 ≤ b ∧ b ≤ 1 := by constructor <;> nlinarith [sq_nonneg a]
-  have hcases : (a = 1 ∧ b = 1) ∨ (a = -1 ∧ b = 1) ∨ (a = -1 ∧ b = -1) ∨ (a = 1 ∧ b = -1) := by
-    rcases (by omega : a = -1 ∨ a = 0 ∨ a = 1) with rfl | rfl | rfl <;>
-      rcases (by omega : b = -1 ∨ b = 0 ∨ b = 1) with rfl | rfl | rfl
-    all_goals first | decide | norm_num at hab
-  have hsmul : ∀ u : ℂ, ∑ j, (u • C) j = u * ∑ j, C j := fun u ↦ by
-    simp [Pi.smul_apply, Finset.mul_sum]
-  rcases hcases with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · exact ⟨1, by simp, by rw [hsmul, hsum]; push_cast; ring⟩
-  · exact ⟨-Complex.I, by simp, by rw [hsmul, hsum]; push_cast; linear_combination -Complex.I_sq⟩
-  · exact ⟨-1, by simp, by rw [hsmul, hsum]; push_cast; ring⟩
-  · exact ⟨Complex.I, by simp, by rw [hsmul, hsum]; push_cast; linear_combination -Complex.I_sq⟩
+private lemma isQuaternaryLegendrePair_to_combinatorics {ℓ : ℕ} {A B : Fin ℓ → ℂ}
+    (h : IsQuaternaryLegendrePair A B) : Combinatorics.IsLegendrePair A B := by
+  refine ⟨isQuaternarySeq_of_mem_quaternaryAlphabet h.1,
+    isQuaternarySeq_of_mem_quaternaryAlphabet h.2.1, fun u hu ↦ ?_⟩
+  have h1 : 1 ≤ u.val := Nat.one_le_iff_ne_zero.mpr hu
+  have hpaf : ∀ C : Fin ℓ → ℂ, Combinatorics.periodicAutocorr C u = paf C u.val := fun C ↦ by
+    rw [Combinatorics.periodicAutocorr_eq_sum, paf_def]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rfl
+  rw [hpaf A, hpaf B]
+  exact h.2.2.paf_add_eq_neg_two_of_lt h1 u.isLt
 
 /-- Balance normalization theorem (Kotsireas–Winterhof): up to swapping `A` and `B` and scaling
 the second sequence by `u ∈ {1, -1, I, -I}`, every positive even-length quaternary Legendre pair
@@ -906,11 +910,35 @@ theorem IsQuaternaryLegendrePair.exists_balanced {ℓ : ℕ} {A B : Fin ℓ → 
       ((A' = A ∧ B' = u • B) ∨ (A' = B ∧ B' = u • A)) ∧
       IsQuaternaryLegendrePair A' B' ∧
       ∑ j, A' j = 0 ∧ ∑ j, B' j = 1 + Complex.I := by
-  rcases h.sum_zero_or_norm_sq_two hℓ hEven with ⟨hA0, hB2⟩ | ⟨hA2, hB0⟩
-  · obtain ⟨u, hu, hBsum⟩ := exists_unit_smul_sum_eq_one_add_I h.2.1 hB2
-    exact ⟨A, u • B, u, hu, Or.inl ⟨rfl, rfl⟩, h.smul_right hu, hA0, hBsum⟩
-  · obtain ⟨u, hu, hAsum⟩ := exists_unit_smul_sum_eq_one_add_I h.1 hA2
-    exact ⟨B, u • A, u, hu, Or.inr ⟨rfl, rfl⟩, h.symm.smul_right hu, hB0, hAsum⟩
+  obtain ⟨u, hu, hcases⟩ := Combinatorics.exists_phase_sum_eq_of_isLegendrePair_even hℓ hEven
+    (isQuaternaryLegendrePair_to_combinatorics h)
+  have huq : u ∈ quaternaryAlphabet := by
+    rcases hu with rfl | rfl | rfl | rfl <;> simp
+  rcases hcases with ⟨hA', hB0⟩ | ⟨hB', hA0⟩
+  · exact ⟨B, u • A, u, huq, Or.inr ⟨rfl, rfl⟩, h.symm.smul_right huq, hB0, hA'⟩
+  · exact ⟨A, u • B, u, huq, Or.inl ⟨rfl, rfl⟩, h.smul_right huq, hA0, hB'⟩
+
+/-- For a positive even-length quaternary Legendre pair `(A, B)`, one sequence has sum `0` and
+the other has sum of squared norm `2`. -/
+theorem IsQuaternaryLegendrePair.sum_zero_or_norm_sq_two {ℓ : ℕ} {A B : Fin ℓ → ℂ}
+    (hℓ : 0 < ℓ) (hEven : Even ℓ) (h : IsQuaternaryLegendrePair A B) :
+    (∑ j, A j = 0 ∧ ‖∑ j, B j‖ ^ 2 = 2) ∨ (‖∑ j, A j‖ ^ 2 = 2 ∧ ∑ j, B j = 0) := by
+  obtain ⟨A', B', u, hu, hAB, _, hA'0, hB'1⟩ := h.exists_balanced hℓ hEven
+  have hunorm : ‖u‖ = 1 := norm_eq_one_of_mem_quaternaryAlphabet hu
+  have hnorm1I : ‖(1 + Complex.I : ℂ)‖ ^ 2 = 2 := by
+    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+    norm_num
+  rcases hAB with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · left
+    refine ⟨hA'0, ?_⟩
+    have hsum : ∑ j, (u • B) j = u * ∑ j, B j := by simp [Pi.smul_apply, Finset.mul_sum]
+    rw [← hB'1, hsum, norm_mul, hunorm, one_mul] at hnorm1I
+    exact hnorm1I
+  · right
+    refine ⟨?_, hA'0⟩
+    have hsum : ∑ j, (u • A) j = u * ∑ j, A j := by simp [Pi.smul_apply, Finset.mul_sum]
+    rw [← hB'1, hsum, norm_mul, hunorm, one_mul] at hnorm1I
+    exact hnorm1I
 
 /-! ### Open existence conjectures and concrete benchmark witnesses -/
 
@@ -923,7 +951,7 @@ theorem binaryLegendrePairConjecture_def :
     BinaryLegendrePairConjecture =
       ∀ ℓ : ℕ, Odd ℓ → ∃ A B : Fin ℓ → ℂ, IsBinaryLegendrePair A B := by rfl
 
-@[simp, grind =]
+@[grind =]
 theorem binaryLegendrePairConjecture_iff :
     BinaryLegendrePairConjecture ↔
       ∀ ℓ : ℕ, Odd ℓ → ∃ A B : Fin ℓ → ℂ, IsBinaryLegendrePair A B := Iff.rfl
@@ -937,7 +965,7 @@ theorem evenQuaternaryLegendrePairConjecture_def :
     EvenQuaternaryLegendrePairConjecture =
       ∀ ℓ : ℕ, 0 < ℓ → Even ℓ → ∃ A B : Fin ℓ → ℂ, IsQuaternaryLegendrePair A B := by rfl
 
-@[simp, grind =]
+@[grind =]
 theorem evenQuaternaryLegendrePairConjecture_iff :
     EvenQuaternaryLegendrePairConjecture ↔
       ∀ ℓ : ℕ, 0 < ℓ → Even ℓ → ∃ A B : Fin ℓ → ℂ, IsQuaternaryLegendrePair A B := Iff.rfl
@@ -956,7 +984,8 @@ theorem exists_quaternaryLegendrePair_of_conjectures
 /-- Concrete binary Legendre pair `![1, 1, -1]` and `![1, -1, 1]` of odd length `ℓ = 3`. -/
 theorem isBinaryLegendrePair_fin_three :
     IsBinaryLegendrePair (![1, 1, -1] : Fin 3 → ℂ) (![1, -1, 1] : Fin 3 → ℂ) := by
-  refine ⟨fun j ↦ by fin_cases j <;> simp, fun j ↦ by fin_cases j <;> simp, fun s hs1 hs2 ↦ ?_⟩
+  refine ⟨fun j ↦ by fin_cases j <;> simp, fun j ↦ by fin_cases j <;> simp,
+    isLegendrePair_iff.mpr fun s hs1 hs2 ↦ ?_⟩
   obtain rfl : s = 1 := by omega
   simp [paf_def, Fin.sum_univ_three]; norm_num
 
@@ -966,7 +995,8 @@ theorem isQuaternaryLegendrePair_fin_two :
     IsQuaternaryLegendrePair (![1, -1] : Fin 2 → ℂ) (![1, Complex.I] : Fin 2 → ℂ) ∧
       ∑ j, (![1, -1] : Fin 2 → ℂ) j = 0 ∧
       ∑ j, (![1, Complex.I] : Fin 2 → ℂ) j = 1 + Complex.I := by
-  refine ⟨⟨fun j ↦ by fin_cases j <;> simp, fun j ↦ by fin_cases j <;> simp, fun s hs1 hs2 ↦ ?_⟩,
+  refine ⟨⟨fun j ↦ by fin_cases j <;> simp, fun j ↦ by fin_cases j <;> simp,
+    isLegendrePair_iff.mpr fun s hs1 hs2 ↦ ?_⟩,
     by simp [Fin.sum_univ_two], by simp [Fin.sum_univ_two]⟩
   obtain rfl : s = 1 := by omega
   simp [paf_def, Fin.sum_univ_two]; norm_num

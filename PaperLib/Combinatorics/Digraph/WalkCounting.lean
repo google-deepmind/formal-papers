@@ -43,6 +43,11 @@ with powers of the directed adjacency matrix `adjMatrix D R`:
   `Digraph.Iso.card_finsetWalkLength_eq`
 - `Digraph.finThreeCycle`, `Digraph.adjMatrix_pow_three_finThreeCycle_self`,
   `Digraph.adjMatrix_pow_two_finThreeCycle_self`, `Digraph.finsetWalkLength_bot`
+
+## References
+
+* C. Mendes Araújo, Faustino Maciala, Pedro Patrício, *Drazin Inverses and Walk Structure of
+  Oriented Dutch Windmill Graphs*, arXiv:2603.15543 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -310,7 +315,7 @@ theorem adjMatrix_pow_apply_ne_zero_iff_exists_arrowWalk (D : Digraph V) (R : Ty
     [Semiring R] [CharZero R] (k : ℕ) (u v : V) :
     (adjMatrix D R ^ k) u v ≠ 0 ↔ ∃ p : TauCeti.ArrowWalk D.AdjHom u v, p.length = k := by
   rw [D.adjMatrix_pow_apply_eq_card_finsetWalkLength R k u v, ne_eq, Nat.cast_eq_zero,
-    Finset.card_eq_zero, ← ne_eq, ← Finset.nonempty_iff_ne_empty]
+    Finset.card_eq_zero, ← ne_eq, Finset.ne_empty_iff_nonempty]
   exact ⟨fun ⟨p, hp⟩ ↦ ⟨p, mem_finsetWalkLength_iff.mp hp⟩,
     fun ⟨p, hp⟩ ↦ ⟨p, mem_finsetWalkLength_iff.mpr hp⟩⟩
 
@@ -394,21 +399,21 @@ noncomputable def Iso.mapArrowWalkLengthEquiv {D : Digraph V} {E : Digraph W} (�
     (k : ℕ) (s t : V) :
     {p : TauCeti.ArrowWalk D.AdjHom s t // p.length = k} ≃
       {q : TauCeti.ArrowWalk E.AdjHom (φ s) (φ t) // q.length = k} where
-  toFun p := ⟨Iso.mapArrowWalkEquiv φ s t p.1, by simp [p.2]⟩
-  invFun q := ⟨(Iso.mapArrowWalkEquiv φ s t).symm q.1, by
+  toFun p := ⟨Iso.mapArrowWalkEquiv φ s t p.val, by simp [p.property]⟩
+  invFun q := ⟨(Iso.mapArrowWalkEquiv φ s t).symm q.val, by
     have hq := congrArg (TauCeti.ArrowWalk.length (Q := E.AdjHom))
-      ((Iso.mapArrowWalkEquiv φ s t).apply_symm_apply q.1)
+      ((Iso.mapArrowWalkEquiv φ s t).apply_symm_apply q.val)
     rw [Iso.mapArrowWalkEquiv_apply, Hom.length_mapArrowWalk] at hq
-    exact hq.trans q.2⟩
-  left_inv p := Subtype.ext ((Iso.mapArrowWalkEquiv φ s t).symm_apply_apply p.1)
-  right_inv q := Subtype.ext ((Iso.mapArrowWalkEquiv φ s t).apply_symm_apply q.1)
+    exact hq.trans q.property⟩
+  left_inv p := Subtype.ext ((Iso.mapArrowWalkEquiv φ s t).symm_apply_apply p.val)
+  right_inv q := Subtype.ext ((Iso.mapArrowWalkEquiv φ s t).apply_symm_apply q.val)
 
 /-- Forward coercion evaluation for `Digraph.Iso.mapArrowWalkLengthEquiv`. -/
 @[simp] theorem Iso.coe_mapArrowWalkLengthEquiv_apply {D : Digraph V} {E : Digraph W}
     (φ : D.Iso E) (k : ℕ) {s t : V}
     (p : {p : TauCeti.ArrowWalk D.AdjHom s t // p.length = k}) :
     (Iso.mapArrowWalkLengthEquiv φ k s t p : TauCeti.ArrowWalk E.AdjHom (φ s) (φ t)) =
-      Iso.mapArrowWalkEquiv φ s t p.1 :=
+      Iso.mapArrowWalkEquiv φ s t p.val :=
   rfl
 
 /-- Inverse coercion evaluation for `Digraph.Iso.mapArrowWalkLengthEquiv`. -/
@@ -416,7 +421,7 @@ noncomputable def Iso.mapArrowWalkLengthEquiv {D : Digraph V} {E : Digraph W} (�
     (φ : D.Iso E) (k : ℕ) {s t : V}
     (q : {q : TauCeti.ArrowWalk E.AdjHom (φ s) (φ t) // q.length = k}) :
     ((Iso.mapArrowWalkLengthEquiv φ k s t).symm q : TauCeti.ArrowWalk D.AdjHom s t) =
-      (Iso.mapArrowWalkEquiv φ s t).symm q.1 :=
+      (Iso.mapArrowWalkEquiv φ s t).symm q.val :=
   rfl
 
 /-- Matrix reindexing along a digraph isomorphism `φ : D.Iso E` sends `D.adjMatrix R` to

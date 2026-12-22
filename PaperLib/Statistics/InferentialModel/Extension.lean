@@ -56,6 +56,11 @@ marginalization for possibilistic inferential models, building on
   `ProbabilityTheory.conjugateCapacity_possibilityMeasure_marginalContour`,
   `ProbabilityTheory.IsPossibilityContour.marginalContour`,
   `ProbabilityTheory.marginalContour_comp`.
+
+## References
+
+* Leonardo Cella, Ryan Martin, *Direct and approximately valid probabilistic inference on a
+  class of statistical functionals*, arXiv:2112.10232 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

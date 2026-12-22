@@ -51,6 +51,11 @@ everywhere with translates `(· + c) '' A^*` and `(· + c) '' B^*` of their symm
   `MeasureTheory.exists_lintegral_indicator_riesz_fin2_eq_witness`,
   `MeasureTheory.exists_lintegral_indicator_riesz_fin2_strict_shifted`,
   `MeasureTheory.exists_lintegral_indicator_riesz_fin2_flat_kernel_counterexample`.
+
+## References
+
+* Xavier Cabre, Gyula Csató, Albert Mas, *Existence and symmetry of periodic nonlocal-CMC
+  surfaces via variational methods*, arXiv:2210.15590 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -193,7 +198,7 @@ private lemma superlevel_radial_ae_eq_ball_or_univ {E : Type*} [NormedAddCommGro
       rw [ball_zero, show U = ∅ from eq_empty_iff_forall_notMem.2 fun x hx ↦ by
         have : ‖x‖ ∈ S := ⟨norm_nonneg x, hg x ▸ hx⟩; simp [hS_empty] at this]⟩
   · by_cases hS_bdd : BddAbove S
-    · obtain ⟨r₀, hr₀⟩ := nonempty_iff_ne_empty.2 hS_empty; let R := sSup S
+    · obtain ⟨r₀, hr₀⟩ := ne_empty_iff_nonempty.1 hS_empty; let R := sSup S
       have hsub2 : U ⊆ closedBall (0 : E) R := fun x hx ↦
         mem_closedBall_zero_iff.2 (le_csSup hS_bdd ⟨norm_nonneg x, hg x ▸ hx⟩)
       refine Or.inr ⟨R, hr₀.1.trans (le_csSup hS_bdd hr₀), (ae_eq_of_subset_of_measure_ge
@@ -730,7 +735,7 @@ private lemma measurable_add_smul_line {E P : Type*} [NormedAddCommGroup E]
     [MeasurableSpace P] (e : E) {u : P → (ℝ ∙ e)ᗮ} {v : P → ℝ}
     (hu : Measurable u) (hv : Measurable v) :
     Measurable (fun q ↦ (u q : E) + v q • e) :=
-  (continuous_subtype_val.measurable.comp hu).add (hv.smul_const e)
+  (continuous_subtypeVal.measurable.comp hu).add (hv.smul_const e)
 
 private lemma slice_lintegral_eq_and_aemeasurable {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]

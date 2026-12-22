@@ -32,6 +32,12 @@ performance and efficiency profiles.
   `MonotoneEquation.perfProfile`, `MonotoneEquation.solverEfficiency`,
   `MonotoneEquation.meanEfficiency`, `MonotoneEquation.perfProfile_fin2_witness`,
   `MonotoneEquation.meanEfficiency_fin2_witness`.
+
+## References
+
+* Vinícius R. Máximo, Jean-François Cordeau, Mariá C. V. Nascimento, *AILS-II: An Adaptive
+  Iterated Local Search Heuristic for the Large-scale Capacitated Vehicle Routing Problem*,
+  arXiv:2205.12082 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

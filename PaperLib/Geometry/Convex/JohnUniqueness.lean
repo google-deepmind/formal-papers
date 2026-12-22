@@ -5,6 +5,7 @@ public import PaperLib.Geometry.Convex.NonSymmetricJohn
 
 import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -47,9 +48,14 @@ space, and derives the quadratic-form characterization and irreducibility coroll
 - **Uniqueness, inclusion & irreducibility**: `Convex.IsJohnEllipsoid.eq_of_isJohnEllipsoid`,
   `Convex.existsUnique_isJohnEllipsoid`, `Convex.IsJohnEllipsoid.subset_closedBall_finrank_mul`,
   `Convex.IsJohnEllipsoid.exists_eq_closedBall_zero_of_isIrreducible`.
+
+## References
+
+* Junjie Shan, *The $L_{p}$ Dual Minkowski Problem for Group-Invariant Convex Bodies*,
+  arXiv:2507.13233 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter InnerProductSpace MeasureTheory Metric Module Set Topology
 open scoped InnerProductSpace Pointwise RealInnerProductSpace
@@ -64,6 +70,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- An affine ellipsoid in a real normed space `E`: the image of `Metric.closedBall (0 : E) 1`
 under an affine equivalence `e : E ≃ᵃ[ℝ] E`. -/
+@[expose]
 def IsEllipsoid (S : Set E) : Prop :=
   ∃ e : E ≃ᵃ[ℝ] E, S = e '' closedBall (0 : E) 1
 
@@ -536,6 +543,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- `S` is a **John ellipsoid** of `K` if an affine equivalence `e` sends `K` into affine John
 position (`IsAffineJohnPosition (e '' K)`) and maps `S` onto the closed unit ball
 (`S = e.symm '' closedBall 0 1`). -/
+@[expose]
 def IsJohnEllipsoid (K S : Set E) : Prop :=
   ∃ e : E ≃ᵃ[ℝ] E, IsAffineJohnPosition (e '' K) ∧ S = e.symm '' closedBall (0 : E) 1
 
@@ -927,8 +935,9 @@ private theorem exists_pos_diag_image_closedBall_eq (T : E ≃ₗ[ℝ] E) :
   have hV_det : |(V.toLinearEquiv : E →ₗ[ℝ] E).det| = 1 := by
     have hle (W : E ≃ₗᵢ[ℝ] E) : |(W.toLinearEquiv : E →ₗ[ℝ] E).det| ≤ 1 := by
       have : |(W.toContinuousLinearEquiv : E →L[ℝ] E).det| ≤
-          ‖(W.toContinuousLinearEquiv : E →L[ℝ] E)‖ ^ finrank ℝ E :=
-        ContinuousLinearMap.abs_det_le_opNorm_pow _
+          ‖(W.toContinuousLinearEquiv : E →L[ℝ] E)‖ ^ finrank ℝ E := by
+        simpa [Real.norm_eq_abs] using
+          ContinuousLinearMap.norm_det_le_opNorm_pow (W.toContinuousLinearEquiv : E →L[ℝ] E)
       have hop : ‖(W.toContinuousLinearEquiv : E →L[ℝ] E)‖ ≤ 1 :=
         ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by simp [W.norm_map]
       exact this.trans ((pow_le_pow_left₀ (norm_nonneg _) hop _).trans_eq (one_pow _))
@@ -1175,11 +1184,11 @@ theorem IsJohnEllipsoid.eq_of_isJohnEllipsoid {K S₁ S₂ : Set E} (hK_conv : C
               exact b.orthonormal.2 hj
             simp [hj, hju]
         rw [LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis, hLj, map_smul,
-          Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, ← OrthonormalBasis.coe_toBasis,
+          FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, ← OrthonormalBasis.coe_toBasis,
           b.toBasis.repr_self, Finsupp.single_apply]
         by_cases hij : i = j
         · subst hij; simp
-        · simp [hij, Ne.symm hij]
+        · simp [hij]
       rw [hmat, Matrix.det_diagonal, Finset.prod_ite_eq']
       simp
     have hL_le := he₁.abs_det_le_one hL_maps

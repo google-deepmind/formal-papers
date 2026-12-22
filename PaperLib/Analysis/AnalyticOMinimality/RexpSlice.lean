@@ -67,15 +67,15 @@ lemma evalExpPoly_specializeLeftExpPoly {n k r : ℕ} (hr : r ≤ k) (x : Fin n 
       · simp only [MvPolynomial.aeval_X, Sum.elim_inr, Fin.addCases_left, evalExpPoly_C,
           evalExpPoly_X_inr]
         congr 1
-        have hidx : (⟨(Fin.castAdd r i).1,
-            lt_of_lt_of_le (Fin.castAdd r i).2 (Nat.add_le_add_left hr n)⟩ : Fin (n + k)) =
+        have hidx : (⟨(Fin.castAdd r i).val,
+            lt_of_lt_of_le (Fin.castAdd r i).isLt (Nat.add_le_add_left hr n)⟩ : Fin (n + k)) =
             Fin.castAdd k i := by ext; rfl
         rw [hidx, Fin.append_left]
       · simp only [MvPolynomial.aeval_X, Sum.elim_inr, Fin.addCases_right, evalExpPoly_X_inr]
         congr 1
-        have hidx : (⟨(Fin.natAdd n j).1,
-            lt_of_lt_of_le (Fin.natAdd n j).2 (Nat.add_le_add_left hr n)⟩ : Fin (n + k)) =
-            Fin.natAdd n ⟨j.1, lt_of_lt_of_le j.2 hr⟩ := by ext; simp
+        have hidx : (⟨(Fin.natAdd n j).val,
+            lt_of_lt_of_le (Fin.natAdd n j).isLt (Nat.add_le_add_left hr n)⟩ : Fin (n + k)) =
+            Fin.natAdd n ⟨j.val, lt_of_lt_of_le j.isLt hr⟩ := by ext; simp
         rw [hidx, Fin.append_right]
 
 lemma totalDegree_specializeLeftExpPoly_le {n k r : ℕ} (x : Fin n → ℝ)
@@ -124,7 +124,7 @@ lemma partialExpPoly_specializeLeftExpPoly {n k : ℕ} (x : Fin n → ℝ) (j : 
     rw [hmul, partialExpPoly_mul, partialExpPoly_mul, hadd, hmul, hmul, ihp]
     have hX : partialExpPoly j (specializeLeftExpPoly x (MvPolynomial.X s)) =
         specializeLeftExpPoly x (partialExpPoly (Fin.natAdd n j) (MvPolynomial.X s)) := by
-      have hnat : (⟨(Fin.natAdd n j).1, lt_of_lt_of_le (Fin.natAdd n j).2 le_rfl⟩ :
+      have hnat : (⟨(Fin.natAdd n j).val, lt_of_lt_of_le (Fin.natAdd n j).isLt le_rfl⟩ :
           Fin (n + k)) = Fin.natAdd n j := by ext; rfl
       rcases s with idx | idx
       · refine Fin.addCases (fun i ↦ ?_) (fun j' ↦ ?_) idx
@@ -435,11 +435,11 @@ private lemma isLexLt_trichotomous {m : ℕ} (a b : Fin m → ℝ) :
   · have hex : ∃ j : ℕ, ∃ hj : j < m, a ⟨j, hj⟩ ≠ b ⟨j, hj⟩ := by
       by_contra hall
       push Not at hall
-      exact heq (funext fun j ↦ hall j.1 j.2)
+      exact heq (funext fun j ↦ hall j.val j.isLt)
     let j₀ := Nat.find hex
     obtain ⟨hj₀, hne⟩ := Nat.find_spec hex
     have hprev : ∀ i : Fin m, i < ⟨j₀, hj₀⟩ → a i = b i := fun i hi ↦ by
-      by_contra hnei; exact Nat.find_min hex hi ⟨i.2, hnei⟩
+      by_contra hnei; exact Nat.find_min hex hi ⟨i.isLt, hnei⟩
     rcases lt_or_gt_of_ne hne with hlt | hgt
     · exact Or.inl ⟨⟨j₀, hj₀⟩, hprev, hlt⟩
     · exact Or.inr (Or.inr ⟨⟨j₀, hj₀⟩, fun i hi ↦ (hprev i hi).symm, hgt⟩)

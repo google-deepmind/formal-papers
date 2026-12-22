@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.InformationTheory.Entropy.Conditional
+public import PaperLib.InformationTheory.RateDistortion.BitMeasures
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import TauCeti.Probability.ProbabilityMassFunction.Finite
 
@@ -9,9 +10,10 @@ import TauCeti.InformationTheory.KullbackLeibler.Finite
 /-!
 # Base-2 Information Measures, Side-Information Gain, and Conditional Data Processing
 
-Discrete base-2 Kullback–Leibler divergence, base-2 mutual and conditional mutual information,
-side-information chain-rule decompositions, strict side-information gain, and the conditional data
-processing inequality.
+Discrete base-2 Kullback–Leibler divergence, base-2 mutual and conditional mutual information
+(factored onto `InformationTheory.bitMutualInfoRV` and `InformationTheory.bitCondMutualInfoRV` via
+`.toReal`), side-information chain-rule decompositions, strict side-information gain, and the
+conditional data processing inequality.
 
 ## Main declarations
 
@@ -22,11 +24,13 @@ processing inequality.
   `PaperLib.InformationTheory.pmfKLDivBase2_nonneg`,
   `PaperLib.InformationTheory.pmfKLDivBase2_eq_zero_iff`.
 - `PaperLib.InformationTheory.mutualInfoRVBase2`,
+  `PaperLib.InformationTheory.mutualInfoRVBase2_eq_toReal_bitMutualInfoRV`,
   `PaperLib.InformationTheory.mutualInfoRVBase2_def`,
   `PaperLib.InformationTheory.mutualInfoRVBase2_nonneg`,
   `PaperLib.InformationTheory.mutualInfoRVBase2_comm`,
   `PaperLib.InformationTheory.condMutualInfoRVBase2`,
   `PaperLib.InformationTheory.condMutualInfoRVBase2_def`,
+  `PaperLib.InformationTheory.condMutualInfoRVBase2_eq_div`,
   `PaperLib.InformationTheory.condMutualInfoRVBase2_nonneg`,
   `PaperLib.InformationTheory.condMutualInfoRVBase2_comm`.
 - `PaperLib.InformationTheory.toReal_mutualInfoRV_prod_eq_add`,
@@ -39,6 +43,11 @@ processing inequality.
   `PaperLib.InformationTheory.mutualInfoRVBase2_le_prod`,
   `PaperLib.InformationTheory.condMutualInfoRVReal_comp_le`,
   `PaperLib.InformationTheory.condMutualInfoRVBase2_comp_le`.
+
+## References
+
+* Philipp Mohr, Gerhard Bauch, *Memory-Assisted Quantized LDPC Decoding*, arXiv:2408.07437
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -135,23 +144,28 @@ theorem pmfKLDivBase2_eq_zero_iff [Fintype α] {p q : PMF α} (hsub : p.support 
 
 section MutualInfoBase2
 
-variable [MeasurableSpace Ω] [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSpace Z]
+variable [MeasurableSpace Ω] [MeasurableSpace X] [MeasurableSpace Y]
 
-/-- Base-2 mutual information $I_{P,2}(U; V) = I_P(U; V)_{\mathbb{R}} / \ln 2$ of two random
+/-- Base-2 mutual information $I_{P,2}(U; V) = I_{P,\mathrm{bits}}(U; V)_{\mathbb{R}}$ of two random
 variables `U` and `V` under `P`. -/
 @[expose]
 def mutualInfoRVBase2 (U : Ω → X) (V : Ω → Y) (P : Measure Ω) : ℝ :=
-  (mutualInfoRV U V P).toReal / Real.log 2
+  (bitMutualInfoRV U V P).toReal
 
-/-- Definitional unfolding of `mutualInfoRVBase2`. -/
+/-- Bridge between `mutualInfoRVBase2` and `(bitMutualInfoRV U V P).toReal`. -/
+lemma mutualInfoRVBase2_eq_toReal_bitMutualInfoRV (U : Ω → X) (V : Ω → Y) (P : Measure Ω) :
+    mutualInfoRVBase2 U V P = (bitMutualInfoRV U V P).toReal := rfl
+
+/-- Definitional unfolding of `mutualInfoRVBase2` in terms of `mutualInfoRV`. -/
 lemma mutualInfoRVBase2_def (U : Ω → X) (V : Ω → Y) (P : Measure Ω) :
-    mutualInfoRVBase2 U V P = (mutualInfoRV U V P).toReal / Real.log 2 := rfl
+    mutualInfoRVBase2 U V P = (mutualInfoRV U V P).toReal / Real.log 2 :=
+  toReal_bitMutualInfoRV U V P
 
 /-- Base-2 mutual information under the zero measure vanishes. -/
 @[simp, grind =]
 theorem mutualInfoRVBase2_zero (U : Ω → X) (V : Ω → Y) :
     mutualInfoRVBase2 U V (0 : Measure Ω) = 0 := by
-  simp [mutualInfoRVBase2_def, mutualInfoRV_def]
+  rw [mutualInfoRVBase2_eq_toReal_bitMutualInfoRV, bitMutualInfoRV_zero, ENNReal.toReal_zero]
 
 /-- Base-2 mutual information of a constant random variable on the left vanishes. -/
 @[simp]
@@ -175,67 +189,91 @@ theorem mutualInfoRVBase2_const_right [Finite X] [Finite Y]
 /-- Base-2 mutual information is nonnegative. -/
 theorem mutualInfoRVBase2_nonneg (U : Ω → X) (V : Ω → Y) (P : Measure Ω) :
     0 ≤ mutualInfoRVBase2 U V P :=
-  div_nonneg ENNReal.toReal_nonneg (Real.log_pos (by norm_num)).le
+  ENNReal.toReal_nonneg
 
 /-- Base-2 mutual information is symmetric in its two random-variable arguments. -/
 theorem mutualInfoRVBase2_comm {U : Ω → X} {V : Ω → Y} {P : Measure Ω} [IsProbabilityMeasure P]
     (hU : AEMeasurable U P) (hV : AEMeasurable V P) :
     mutualInfoRVBase2 U V P = mutualInfoRVBase2 V U P := by
-  rw [mutualInfoRVBase2_def, mutualInfoRV_comm hU hV, mutualInfoRVBase2_def]
+  rw [mutualInfoRVBase2_eq_toReal_bitMutualInfoRV, mutualInfoRVBase2_eq_toReal_bitMutualInfoRV,
+    bitMutualInfoRV_comm hU hV]
 
 /-- Base-2 conditional mutual information
-$I_{P,2}(U; V \mid W) = I_{P,\mathbb{R}}(U; V \mid W) / \ln 2$. -/
+$I_{P,2}(U; V \mid W) = I_{P,\mathrm{bits}}(U; V \mid W)_{\mathbb{R}}$. -/
 @[expose]
-def condMutualInfoRVBase2 [Fintype X] [Fintype Y] [Fintype Z]
+def condMutualInfoRVBase2 [Fintype Z]
     (U : Ω → X) (V : Ω → Y) (W : Ω → Z) (P : Measure Ω) : ℝ :=
-  condMutualInfoRVReal U V W P / Real.log 2
+  (bitCondMutualInfoRV U V W P).toReal
 
 /-- Definitional unfolding of `condMutualInfoRVBase2`. -/
-lemma condMutualInfoRVBase2_def [Fintype X] [Fintype Y] [Fintype Z]
+lemma condMutualInfoRVBase2_def [Fintype Z]
     (U : Ω → X) (V : Ω → Y) (W : Ω → Z) (P : Measure Ω) :
-    condMutualInfoRVBase2 U V W P = condMutualInfoRVReal U V W P / Real.log 2 := rfl
+    condMutualInfoRVBase2 U V W P = (bitCondMutualInfoRV U V W P).toReal := rfl
+
+/-- Bridge between `condMutualInfoRVBase2` and `condMutualInfoRVReal / Real.log 2`. -/
+theorem condMutualInfoRVBase2_eq_div [MeasurableSpace Z] [Fintype X] [Fintype Y] [Fintype Z]
+    [MeasurableSingletonClass X] [MeasurableSingletonClass Y] [MeasurableSingletonClass Z]
+    {U : Ω → X} {V : Ω → Y} {W : Ω → Z} {P : Measure Ω} [IsFiniteMeasure P]
+    (hU : AEMeasurable U P) (hV : AEMeasurable V P) (hW : AEMeasurable W P) :
+    condMutualInfoRVBase2 U V W P = condMutualInfoRVReal U V W P / Real.log 2 :=
+  toReal_bitCondMutualInfoRV_eq_div hU hV hW
 
 /-- Base-2 conditional mutual information under the zero measure vanishes. -/
 @[simp, grind =]
-theorem condMutualInfoRVBase2_zero [Fintype X] [Fintype Y] [Fintype Z]
+theorem condMutualInfoRVBase2_zero [Fintype Z]
     (U : Ω → X) (V : Ω → Y) (W : Ω → Z) :
     condMutualInfoRVBase2 U V W (0 : Measure Ω) = 0 := by
-  simp [condMutualInfoRVBase2_def, condMutualInfoRVReal_def, condEntropyRVReal_def]
+  rw [condMutualInfoRVBase2_def, bitCondMutualInfoRV_zero, ENNReal.toReal_zero]
 
 section CondMutualInfoBase2Props
 
-variable [Fintype X] [Fintype Y] [Fintype Z]
-  [MeasurableSingletonClass X] [MeasurableSingletonClass Y] [MeasurableSingletonClass Z]
+variable [MeasurableSpace Z] [Finite X] [Finite Y] [Fintype Z]
 
 /-- Base-2 conditional mutual information with a constant first argument vanishes. -/
 @[simp]
-theorem condMutualInfoRVBase2_const_left (c : X) {V : Ω → Y} {W : Ω → Z} {P : Measure Ω}
+theorem condMutualInfoRVBase2_const_left [MeasurableSingletonClass X] [MeasurableSingletonClass Y]
+    [MeasurableSingletonClass Z] (c : X) {V : Ω → Y} {W : Ω → Z} {P : Measure Ω}
     [IsProbabilityMeasure P] (hV : AEMeasurable V P) (hW : AEMeasurable W P) :
     condMutualInfoRVBase2 (fun _ : Ω ↦ c) V W P = 0 := by
-  rw [condMutualInfoRVBase2_def, condMutualInfoRVReal_eq_cond_sub aemeasurable_const hV hW,
+  let _ : Fintype X := Fintype.ofFinite X; let _ : Fintype Y := Fintype.ofFinite Y
+  rw [condMutualInfoRVBase2_eq_div aemeasurable_const hV hW,
+    condMutualInfoRVReal_eq_cond_sub aemeasurable_const hV hW,
     condEntropyRVReal_const_left c hW, condEntropyRVReal_const_left c (hV.prodMk hW),
     sub_zero, zero_div]
 
 /-- Base-2 conditional mutual information with a constant second argument vanishes. -/
 @[simp]
-theorem condMutualInfoRVBase2_const_right {U : Ω → X} (c : Y) {W : Ω → Z} {P : Measure Ω}
+theorem condMutualInfoRVBase2_const_right [MeasurableSingletonClass X] [MeasurableSingletonClass Y]
+    [MeasurableSingletonClass Z] {U : Ω → X} (c : Y) {W : Ω → Z} {P : Measure Ω}
     [IsProbabilityMeasure P] (hU : AEMeasurable U P) (hW : AEMeasurable W P) :
     condMutualInfoRVBase2 U (fun _ : Ω ↦ c) W P = 0 := by
-  rw [condMutualInfoRVBase2_def, condMutualInfoRVReal_comm hU aemeasurable_const hW,
-    ← condMutualInfoRVBase2_def, condMutualInfoRVBase2_const_left c hU hW]
+  let _ : Fintype X := Fintype.ofFinite X; let _ : Fintype Y := Fintype.ofFinite Y
+  rw [condMutualInfoRVBase2_eq_div hU aemeasurable_const hW,
+    condMutualInfoRVReal_comm hU aemeasurable_const hW,
+    ← condMutualInfoRVBase2_eq_div aemeasurable_const hU hW,
+    condMutualInfoRVBase2_const_left c hU hW]
 
 /-- Base-2 conditional mutual information is nonnegative. -/
-theorem condMutualInfoRVBase2_nonneg {U : Ω → X} {V : Ω → Y} {W : Ω → Z} {P : Measure Ω}
+theorem condMutualInfoRVBase2_nonneg [MeasurableSingletonClass X] [MeasurableSingletonClass Y]
+    [MeasurableSingletonClass Z] {U : Ω → X} {V : Ω → Y} {W : Ω → Z} {P : Measure Ω}
     [IsProbabilityMeasure P] (hU : AEMeasurable U P) (hV : AEMeasurable V P)
-    (hW : AEMeasurable W P) : 0 ≤ condMutualInfoRVBase2 U V W P :=
-  div_nonneg (condMutualInfoRVReal_nonneg hU hV hW) (Real.log_pos (by norm_num)).le
+    (hW : AEMeasurable W P) : 0 ≤ condMutualInfoRVBase2 U V W P := by
+  let _ : Fintype X := Fintype.ofFinite X; let _ : Fintype Y := Fintype.ofFinite Y
+  rw [condMutualInfoRVBase2_eq_div hU hV hW]
+  exact div_nonneg (condMutualInfoRVReal_nonneg hU hV hW) (Real.log_pos (by norm_num)).le
 
 /-- Base-2 conditional mutual information is symmetric in its first two random-variable
 arguments. -/
-theorem condMutualInfoRVBase2_comm {U : Ω → X} {V : Ω → Y} {W : Ω → Z} {P : Measure Ω}
+theorem condMutualInfoRVBase2_comm [MeasurableSingletonClass X] [MeasurableSingletonClass Y]
+    [MeasurableSingletonClass Z] {U : Ω → X} {V : Ω → Y} {W : Ω → Z} {P : Measure Ω}
     (hU : AEMeasurable U P) (hV : AEMeasurable V P) (hW : AEMeasurable W P) :
     condMutualInfoRVBase2 U V W P = condMutualInfoRVBase2 V U W P := by
-  rw [condMutualInfoRVBase2_def, condMutualInfoRVReal_comm hU hV hW, condMutualInfoRVBase2_def]
+  let _ : Fintype X := Fintype.ofFinite X; let _ : Fintype Y := Fintype.ofFinite Y
+  by_cases hfin : IsFiniteMeasure P
+  · rw [condMutualInfoRVBase2_eq_div hU hV hW, condMutualInfoRVReal_comm hU hV hW,
+      condMutualInfoRVBase2_eq_div hV hU hW]
+  · rw [condMutualInfoRVBase2_def, condMutualInfoRVBase2_def,
+      bitCondMutualInfoRV_comm_of_aemeasurable hU hV]
 
 end CondMutualInfoBase2Props
 
@@ -287,26 +325,6 @@ theorem toReal_mutualInfoRV_prod_eq_add_swap {U : Ω → X} {V : Ω → T} {W : 
   linarith [toReal_mutualInfoRV_eq_sub_condEntropyRVReal hU (hV.prodMk hW),
     toReal_mutualInfoRV_eq_sub_condEntropyRVReal hU hW, condMutualInfoRVReal_eq_cond_sub hU hV hW]
 
-/-- **Base-2 side-information chain rule**:
-$I_{P,2}(X; T, S) = I_{P,2}(X; T) + I_{P,2}(X; S \mid T)$. -/
-theorem mutualInfoRVBase2_prod_eq_add {U : Ω → X} {V : Ω → T} {W : Ω → S} {P : Measure Ω}
-    [IsProbabilityMeasure P] (hU : AEMeasurable U P) (hV : AEMeasurable V P)
-    (hW : AEMeasurable W P) :
-    mutualInfoRVBase2 U (fun ω ↦ (V ω, W ω)) P =
-      mutualInfoRVBase2 U V P + condMutualInfoRVBase2 U W V P := by
-  rw [mutualInfoRVBase2_def, mutualInfoRVBase2_def, condMutualInfoRVBase2_def,
-    toReal_mutualInfoRV_prod_eq_add hU hV hW, add_div]
-
-/-- **Swapped base-2 side-information chain rule**:
-$I_{P,2}(X; T, S) = I_{P,2}(X; S) + I_{P,2}(X; T \mid S)$. -/
-theorem mutualInfoRVBase2_prod_eq_add_swap {U : Ω → X} {V : Ω → T} {W : Ω → S} {P : Measure Ω}
-    [IsProbabilityMeasure P] (hU : AEMeasurable U P) (hV : AEMeasurable V P)
-    (hW : AEMeasurable W P) :
-    mutualInfoRVBase2 U (fun ω ↦ (V ω, W ω)) P =
-      mutualInfoRVBase2 U W P + condMutualInfoRVBase2 U V W P := by
-  rw [mutualInfoRVBase2_def, mutualInfoRVBase2_def, condMutualInfoRVBase2_def,
-    toReal_mutualInfoRV_prod_eq_add_swap hU hV hW, add_div]
-
 /-- **Strict side-information gain**: if $0 < I_{P,\mathbb{R}}(X; S \mid T)$, then
 $I_P(X; T)_{\mathbb{R}} < I_P(X; T, S)_{\mathbb{R}}$. -/
 theorem toReal_mutualInfoRV_lt_prod_of_pos {U : Ω → X} {V : Ω → T} {W : Ω → S} {P : Measure Ω}
@@ -315,15 +333,38 @@ theorem toReal_mutualInfoRV_lt_prod_of_pos {U : Ω → X} {V : Ω → T} {W : Ω
     (mutualInfoRV U V P).toReal < (mutualInfoRV U (fun ω ↦ (V ω, W ω)) P).toReal := by
   linarith [toReal_mutualInfoRV_prod_eq_add hU hV hW]
 
+end FintypeSideInfo
+
+/-- **Base-2 side-information chain rule**:
+$I_{P,2}(X; T, S) = I_{P,2}(X; T) + I_{P,2}(X; S \mid T)$. -/
+theorem mutualInfoRVBase2_prod_eq_add [Finite X] [Fintype T] [Finite S]
+    {U : Ω → X} {V : Ω → T} {W : Ω → S} {P : Measure Ω} [IsProbabilityMeasure P]
+    (hU : AEMeasurable U P) (hV : AEMeasurable V P) (hW : AEMeasurable W P) :
+    mutualInfoRVBase2 U (fun ω ↦ (V ω, W ω)) P =
+      mutualInfoRVBase2 U V P + condMutualInfoRVBase2 U W V P := by
+  let _ : Fintype X := Fintype.ofFinite X; let _ : Fintype S := Fintype.ofFinite S
+  rw [mutualInfoRVBase2_def, mutualInfoRVBase2_def, condMutualInfoRVBase2_eq_div hU hW hV,
+    toReal_mutualInfoRV_prod_eq_add hU hV hW, add_div]
+
+/-- **Swapped base-2 side-information chain rule**:
+$I_{P,2}(X; T, S) = I_{P,2}(X; S) + I_{P,2}(X; T \mid S)$. -/
+theorem mutualInfoRVBase2_prod_eq_add_swap [Finite X] [Finite T] [Fintype S]
+    {U : Ω → X} {V : Ω → T} {W : Ω → S} {P : Measure Ω} [IsProbabilityMeasure P]
+    (hU : AEMeasurable U P) (hV : AEMeasurable V P) (hW : AEMeasurable W P) :
+    mutualInfoRVBase2 U (fun ω ↦ (V ω, W ω)) P =
+      mutualInfoRVBase2 U W P + condMutualInfoRVBase2 U V W P := by
+  let _ : Fintype X := Fintype.ofFinite X; let _ : Fintype T := Fintype.ofFinite T
+  rw [mutualInfoRVBase2_def, mutualInfoRVBase2_def, condMutualInfoRVBase2_eq_div hU hV hW,
+    toReal_mutualInfoRV_prod_eq_add_swap hU hV hW, add_div]
+
 /-- **Base-2 strict side-information gain**: if $0 < I_{P,2}(X; S \mid T)$, then
 $I_{P,2}(X; T) < I_{P,2}(X; T, S)$. -/
-theorem mutualInfoRVBase2_lt_prod_of_pos {U : Ω → X} {V : Ω → T} {W : Ω → S} {P : Measure Ω}
-    [IsProbabilityMeasure P] (hU : AEMeasurable U P) (hV : AEMeasurable V P)
-    (hW : AEMeasurable W P) (hpos : 0 < condMutualInfoRVBase2 U W V P) :
+theorem mutualInfoRVBase2_lt_prod_of_pos [Finite X] [Fintype T] [Finite S]
+    {U : Ω → X} {V : Ω → T} {W : Ω → S} {P : Measure Ω} [IsProbabilityMeasure P]
+    (hU : AEMeasurable U P) (hV : AEMeasurable V P) (hW : AEMeasurable W P)
+    (hpos : 0 < condMutualInfoRVBase2 U W V P) :
     mutualInfoRVBase2 U V P < mutualInfoRVBase2 U (fun ω ↦ (V ω, W ω)) P := by
   linarith [mutualInfoRVBase2_prod_eq_add hU hV hW]
-
-end FintypeSideInfo
 
 /-- **Side-information monotonicity**: adding side information $S$ cannot decrease mutual
 information about $X$: $I_P(X; T)_{\mathbb{R}} \le I_P(X; T, S)_{\mathbb{R}}$. -/
@@ -339,17 +380,16 @@ theorem toReal_mutualInfoRV_le_prod [Finite X] [Finite T] [Finite S]
 theorem mutualInfoRVBase2_le_prod [Finite X] [Finite T] [Finite S]
     {U : Ω → X} {V : Ω → T} {W : Ω → S} {P : Measure Ω} [IsProbabilityMeasure P]
     (hU : AEMeasurable U P) (hV : AEMeasurable V P) (hW : AEMeasurable W P) :
-    mutualInfoRVBase2 U V P ≤ mutualInfoRVBase2 U (fun ω ↦ (V ω, W ω)) P :=
-  div_le_div_of_nonneg_right (toReal_mutualInfoRV_le_prod hU hV hW) (Real.log_pos (by norm_num)).le
-
-section CondDPI
-
-variable [Fintype X] [Fintype Y] [Fintype T] [Fintype S]
+    mutualInfoRVBase2 U V P ≤ mutualInfoRVBase2 U (fun ω ↦ (V ω, W ω)) P := by
+  rw [mutualInfoRVBase2_def, mutualInfoRVBase2_def]
+  exact div_le_div_of_nonneg_right (toReal_mutualInfoRV_le_prod hU hV hW)
+    (Real.log_pos (by norm_num)).le
 
 /-- **Conditional data processing inequality**: post-processing the second variable by any
 measurable map $f : Y \to T$ cannot increase conditional mutual information given $S$:
 $I_{P,\mathbb{R}}(X; f(Y) \mid S) \le I_{P,\mathbb{R}}(X; Y \mid S)$. -/
-theorem condMutualInfoRVReal_comp_le {U : Ω → X} {V : Ω → Y} {W : Ω → S} {P : Measure Ω}
+theorem condMutualInfoRVReal_comp_le [Fintype X] [Fintype Y] [Fintype T] [Fintype S]
+    {U : Ω → X} {V : Ω → Y} {W : Ω → S} {P : Measure Ω}
     [IsProbabilityMeasure P] (hU : AEMeasurable U P) (hV : AEMeasurable V P)
     (hW : AEMeasurable W P) {f : Y → T} (hf : Measurable f) :
     condMutualInfoRVReal U (f ∘ V) W P ≤ condMutualInfoRVReal U V W P := by
@@ -360,14 +400,17 @@ theorem condMutualInfoRVReal_comp_le {U : Ω → X} {V : Ω → Y} {W : Ω → S
 
 /-- **Base-2 conditional data processing inequality**:
 $I_{P,2}(X; f(Y) \mid S) \le I_{P,2}(X; Y \mid S)$. -/
-theorem condMutualInfoRVBase2_comp_le {U : Ω → X} {V : Ω → Y} {W : Ω → S} {P : Measure Ω}
+theorem condMutualInfoRVBase2_comp_le [Finite X] [Finite Y] [Finite T] [Fintype S]
+    {U : Ω → X} {V : Ω → Y} {W : Ω → S} {P : Measure Ω}
     [IsProbabilityMeasure P] (hU : AEMeasurable U P) (hV : AEMeasurable V P)
     (hW : AEMeasurable W P) {f : Y → T} (hf : Measurable f) :
-    condMutualInfoRVBase2 U (f ∘ V) W P ≤ condMutualInfoRVBase2 U V W P :=
-  div_le_div_of_nonneg_right (condMutualInfoRVReal_comp_le hU hV hW hf)
+    condMutualInfoRVBase2 U (f ∘ V) W P ≤ condMutualInfoRVBase2 U V W P := by
+  let _ : Fintype X := Fintype.ofFinite X; let _ : Fintype Y := Fintype.ofFinite Y
+  let _ : Fintype T := Fintype.ofFinite T
+  rw [condMutualInfoRVBase2_eq_div hU (hf.comp_aemeasurable hV) hW,
+    condMutualInfoRVBase2_eq_div hU hV hW]
+  exact div_le_div_of_nonneg_right (condMutualInfoRVReal_comp_le hU hV hW hf)
     (Real.log_pos (by norm_num)).le
-
-end CondDPI
 
 end SideInformationAndDPI
 

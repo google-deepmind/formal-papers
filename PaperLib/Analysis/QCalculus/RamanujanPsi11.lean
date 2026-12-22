@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.MacdonaldPolynomialsAt.QPochhammer
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import PaperLib.Analysis.QCalculus.AnalyticBailey
 import PaperLib.Analysis.QCalculus.QBinomial
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
@@ -34,6 +35,12 @@ non-vacuity and cancellation witnesses.
   `QCalculus.tsum_ramanujan_psi11_witness`, `QCalculus.tsum_bilateral_lambert_witness`,
   `QCalculus.tsum_ramanujan_psi11_zero_witness`, `QCalculus.tsum_bilateral_lambert_zero_witness`,
   `QCalculus.not_summable_bilateral_lambert_at_one`.
+
+## References
+
+* Shruthi C. Bhat, B. R. Srivatsa Kumar, *On Ramanujan's Continued Fractions of Orders Five,
+  Ten, and Twenty and Associated Lambert Series Identities*, arXiv:2601.10752 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

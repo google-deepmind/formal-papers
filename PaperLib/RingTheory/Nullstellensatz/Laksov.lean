@@ -55,6 +55,11 @@ Nullstellensatz (when `IsRealClosed K`).
   `MvPolynomial.kRadical_span_X_sq_sub_two_eq_top_rat`: separating witnesses showing that
   quasi-anisotropy is strictly weaker than anisotropy over `ℝ` and that `Ideal.IsRadical` is
   strictly weaker than `MvPolynomial.IsKRadical` over `ℚ`.
+
+## References
+
+* Zhengheng Bao, Zinovy Reichstein, *A non-commutative Nullstellensatz*, arXiv:2108.03306 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

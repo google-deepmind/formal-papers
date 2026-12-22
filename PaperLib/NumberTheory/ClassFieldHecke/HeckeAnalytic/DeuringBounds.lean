@@ -7,7 +7,8 @@ module
 public import PaperLib.NumberTheory.ClassFieldHecke.HeckeAnalytic.DeuringSieve
 public import PaperLib.NumberTheory.ClassFieldHecke.HeckeAnalytic.HadamardDeriv
 
-import TauCeti.NumberTheory.LFunctions.Hecke.Primitive
+import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Basic
+import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Rat
 
 /-!
 # Analytical Bounds for Deuring–Heilbronn Zero Repulsion
@@ -106,20 +107,20 @@ theorem turan_powerSum_exp_lower_bound {N Nmax : ℕ} (hN1 : 1 ≤ N) (hNle : N 
     rw [Real.log_inv, mul_neg] at hmul
     calc Real.exp (-(Nmax : ℝ)) ≤ Real.exp ((N : ℝ) * Real.log x) :=
           Real.exp_le_exp.mpr (by linarith)
-      _ = (Real.exp (Real.log x)) ^ N := by rw [← Real.exp_nat_mul]
+      _ = (Real.exp (Real.log x)) ^ N := by rw [← Real.exp_natCast_mul]
       _ = x ^ N := by rw [Real.exp_log hxpos]
   have hden_le : 24 * Real.exp 1 * 11 ≤ Real.exp 10 := by
     have h2e : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
     have he3 : Real.exp 1 < 3 := Real.exp_one_lt_d9.trans (by norm_num)
     have hpow : (2 : ℝ) ^ (10 : ℕ) ≤ Real.exp 10 :=
-      (pow_le_pow_left₀ (by norm_num) h2e 10).trans_eq (by rw [← Real.exp_nat_mul]; norm_num)
+      (pow_le_pow_left₀ (by norm_num) h2e 10).trans_eq (by rw [← Real.exp_natCast_mul]; norm_num)
     norm_num at hpow; linarith
   have hconst : Real.exp (-10 * (Nmax : ℝ)) ≤ (1 / (24 * Real.exp 1 * 11)) ^ N := by
     have hbase : Real.exp (-10 : ℝ) ≤ 1 / (24 * Real.exp 1 * 11) := by
       rw [Real.exp_neg, one_div]; exact inv_anti₀ (by positivity) hden_le
     calc Real.exp (-10 * (Nmax : ℝ))
         ≤ Real.exp (-10 * (N : ℝ)) := Real.exp_le_exp.mpr (by linarith)
-      _ = (Real.exp (-10 : ℝ)) ^ N := by rw [← Real.exp_nat_mul]; congr 1; ring
+      _ = (Real.exp (-10 : ℝ)) ^ N := by rw [← Real.exp_natCast_mul]; congr 1; ring
       _ ≤ (1 / (24 * Real.exp 1 * 11)) ^ N := pow_le_pow_left₀ (Real.exp_pos _).le hbase N
   have hbase_le : x * (1 / (24 * Real.exp 1 * 11)) ≤
       (N : ℝ) / (24 * Real.exp 1 * (((10 * Nmax : ℕ) : ℝ) + (N : ℝ))) := by
@@ -151,7 +152,7 @@ theorem small_error_crushed_by_exp {Nmax k : ℕ} (hN16 : 16 ≤ Nmax) (hk : 10 
   have hpow : (1 / 10 : ℝ) ^ k ≤ Real.exp (-20 * (Nmax : ℝ)) :=
     ((pow_le_pow_of_le_one (by norm_num) (by norm_num) hk).trans
       (pow_le_pow_left₀ (by norm_num) h10_exp _)).trans_eq
-      (by rw [← Real.exp_nat_mul]; congr 1; push_cast; ring)
+      (by rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring)
   have hmul : 8 * (Nmax : ℝ) * (1 / 10 : ℝ) ^ k ≤ Real.exp (-11 * (Nmax : ℝ)) :=
     (mul_le_mul h8N hpow (by positivity) (Real.exp_pos _).le).trans_eq
       (by rw [← Real.exp_add]; congr 1; ring)
@@ -164,7 +165,7 @@ theorem four_pow_k_add_one_mul_le_exp {Nmax k : ℕ} (hk : k + 1 ≤ 11 * Nmax) 
     have h2 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
     rw [show (2 : ℝ) = 1 + 1 by norm_num, Real.exp_add]; nlinarith
   have h1 : (4 : ℝ) ^ (k + 1) ≤ Real.exp (2 * ((k + 1 : ℕ) : ℝ)) :=
-    (pow_le_pow_left₀ (by norm_num) he2 _).trans_eq (by rw [← Real.exp_nat_mul]; congr 1; ring)
+    (pow_le_pow_left₀ (by norm_num) he2 _).trans_eq (by rw [← Real.exp_natCast_mul]; congr 1; ring)
   have h2 : ((k + 1 : ℕ) : ℝ) ≤ Real.exp ((k + 1 : ℕ) : ℝ) :=
     le_trans (by linarith) (Real.add_one_le_exp ((k + 1 : ℕ) : ℝ))
   calc (4 : ℝ) ^ (k + 1) * ((k + 1 : ℕ) : ℝ)
@@ -357,11 +358,11 @@ theorem zeta_prime_pow_tsum_le {K : Type} [Field K] [NumberField K]
   obtain ⟨hsum1, heq1⟩ := re_neg_logDeriv_LSeries_eq_tsum (1 : TauCeti.UnitaryIdealWeight K) hre
   have hterm_eq (pe : HeightOneSpectrum (𝓞 K) × ℕ) :
       Real.log (Ideal.absNorm pe.1.asIdeal) *
-        (((1 : TauCeti.UnitaryIdealWeight K).1 pe.1.asIdeal /
+        (((1 : TauCeti.UnitaryIdealWeight K).val pe.1.asIdeal /
           (Ideal.absNorm pe.1.asIdeal : ℂ) ^ (σ : ℂ)) ^ (pe.2 + 1)).re =
       Real.log (Ideal.absNorm pe.1.asIdeal) /
         (Ideal.absNorm pe.1.asIdeal : ℝ) ^ (((pe.2 + 1 : ℕ) : ℝ) * σ) := by
-    have h1w : (1 : TauCeti.UnitaryIdealWeight K).1 pe.1.asIdeal = 1 := by
+    have h1w : (1 : TauCeti.UnitaryIdealWeight K).val pe.1.asIdeal = 1 := by
       change (1 : TauCeti.MultiplicativeIdealWeight K) pe.1.asIdeal = 1
       rw [TauCeti.MultiplicativeIdealWeight.one_apply, ite_eq_right pe.1.ne_bot]
     rw [h1w, ← Complex.ofReal_one, ← Complex.ofReal_natCast,
@@ -376,7 +377,7 @@ theorem zeta_prime_pow_tsum_le {K : Type} [Field K] [NumberField K]
         (1 : RayClassCharacter 𝔪)).character.toUnitaryIdealWeight =
         (1 : TauCeti.UnitaryIdealWeight K) by
       rw [PrimitiveRayClassCharacter.of_one, PrimitiveRayClassCharacter.character_one,
-        RayClassCharacter.toUnitaryIdealWeight_one_modulus_one]] at heul
+        RayClassCharacter.toUnitaryIdealWeight_one]] at heul
   have hre_diff := (le_abs_self _).trans ((Complex.abs_re_le_norm _).trans heul)
   rw [Complex.sub_re] at hre_diff
   have hpole : (((σ : ℂ) - 1)⁻¹).re = (σ - 1)⁻¹ := by
@@ -387,31 +388,31 @@ theorem zeta_prime_pow_tsum_le {K : Type} [Field K] [NumberField K]
 private lemma rayClassCharacter_prime_comb_norm_le {K : Type} [Field K] [NumberField K]
     {𝔪 : Modulus K} {χ₁ : RayClassCharacter 𝔪} (hsq : χ₁ ^ 2 = 1) (χ : RayClassCharacter 𝔪)
     (𝔭 : HeightOneSpectrum (𝓞 K)) :
-    ‖if χ₁ = 1 then χ.toUnitaryIdealWeight.1 𝔭.asIdeal
-      else χ.toUnitaryIdealWeight.1 𝔭.asIdeal + (χ * χ₁).toUnitaryIdealWeight.1 𝔭.asIdeal‖ ≤
+    ‖if χ₁ = 1 then χ.toUnitaryIdealWeight.val 𝔭.asIdeal
+      else χ.toUnitaryIdealWeight.val 𝔭.asIdeal + (χ * χ₁).toUnitaryIdealWeight.val 𝔭.asIdeal‖ ≤
       if χ₁ = 1 then (1 : ℝ) else 1 + (χ₁.toMultiplicativeIdealWeight 𝔭.asIdeal).re := by
   by_cases h1 : χ₁ = 1
   · simp only [ite_eq_left h1]; exact χ.toUnitaryIdealWeight.norm_le_one 𝔭.asIdeal
   · simp only [ite_eq_right h1]
     have hmul (ψ₁ ψ₂ : RayClassCharacter 𝔪) :
-        (ψ₁ * ψ₂).toUnitaryIdealWeight.1 𝔭.asIdeal =
-        ψ₁.toUnitaryIdealWeight.1 𝔭.asIdeal * ψ₂.toUnitaryIdealWeight.1 𝔭.asIdeal := by
+        (ψ₁ * ψ₂).toUnitaryIdealWeight.val 𝔭.asIdeal =
+        ψ₁.toUnitaryIdealWeight.val 𝔭.asIdeal * ψ₂.toUnitaryIdealWeight.val 𝔭.asIdeal := by
       rw [RayClassCharacter.val_toUnitaryIdealWeight, RayClassCharacter.val_toUnitaryIdealWeight,
         RayClassCharacter.val_toUnitaryIdealWeight,
         RayClassCharacter.toMultiplicativeIdealWeight_mul,
         TauCeti.MultiplicativeIdealWeight.mul_apply]
-    rw [hmul χ χ₁, show χ.toUnitaryIdealWeight.1 𝔭.asIdeal +
-        χ.toUnitaryIdealWeight.1 𝔭.asIdeal * χ₁.toUnitaryIdealWeight.1 𝔭.asIdeal =
-        χ.toUnitaryIdealWeight.1 𝔭.asIdeal * (1 + χ₁.toUnitaryIdealWeight.1 𝔭.asIdeal) by ring,
+    rw [hmul χ χ₁, show χ.toUnitaryIdealWeight.val 𝔭.asIdeal +
+        χ.toUnitaryIdealWeight.val 𝔭.asIdeal * χ₁.toUnitaryIdealWeight.val 𝔭.asIdeal =
+        χ.toUnitaryIdealWeight.val 𝔭.asIdeal * (1 + χ₁.toUnitaryIdealWeight.val 𝔭.asIdeal) by ring,
       norm_mul, ← RayClassCharacter.val_toUnitaryIdealWeight]
     by_cases h𝔭 : 𝔭 ∈ 𝔪.support
-    · have hzero (ψ : RayClassCharacter 𝔪) : ψ.toUnitaryIdealWeight.1 𝔭.asIdeal = 0 := by
+    · have hzero (ψ : RayClassCharacter 𝔪) : ψ.toUnitaryIdealWeight.val 𝔭.asIdeal = 0 := by
         rw [RayClassCharacter.val_toUnitaryIdealWeight,
           ← TauCeti.MultiplicativeIdealWeight.mem_badPrimes,
           RayClassCharacter.badPrimes_toMultiplicativeIdealWeight]
         exact h𝔭
       rw [hzero χ, hzero χ₁]; simp
-    · have hsq_val : (χ₁.toUnitaryIdealWeight.1 𝔭.asIdeal) ^ 2 = 1 := by
+    · have hsq_val : (χ₁.toUnitaryIdealWeight.val 𝔭.asIdeal) ^ 2 = 1 := by
         rw [sq, ← hmul χ₁ χ₁, ← sq, hsq, RayClassCharacter.val_toUnitaryIdealWeight,
           RayClassCharacter.toMultiplicativeIdealWeight_apply_of_isPrimeTo _
             (Ideal.isPrimeTo_asIdeal_iff.mpr (by simpa using h𝔭)),
@@ -481,7 +482,7 @@ private lemma dirichlet_finset_small_le {K : Type} [Field K] [NumberField K]
             (Real.pow_div_factorial_le_exp _ (Nat.cast_nonneg k) k) (pow_nonneg (by norm_num) k)
         _ = (Real.exp 1 / 100) ^ k := by
             rw [show Real.exp (k : ℝ) = (Real.exp 1) ^ k by
-              rw [← Real.exp_nat_mul, mul_one], ← mul_pow]; congr 1; ring
+              rw [← Real.exp_natCast_mul, mul_one], ← mul_pow]; congr 1; ring
         _ ≤ (1 / 10 : ℝ) ^ k :=
             pow_le_pow_left₀ (div_nonneg (Real.exp_pos 1).le (by norm_num)) (by linarith) k
     rw [show dirTermNorm coeff α k pe = (‖coeff pe‖ * (2 * α) * (u ^ k / (k.factorial : ℝ))) *
@@ -857,9 +858,9 @@ theorem dirichlet_kth_deriv_bound {K : Type} [Field K] [NumberField K]
   have heq2 := (iteratedDeriv_neg_logDeriv_LSeries_eq_tsum_dh
     (χ * χ₁).toUnitaryIdealWeight hs₀_gt1 k).2
   let coeff : HeightOneSpectrum (𝓞 K) × ℕ → ℂ := fun pe ↦
-    if χ₁ = 1 then χ.toUnitaryIdealWeight.1 pe.1.asIdeal ^ (pe.2 + 1)
-    else χ.toUnitaryIdealWeight.1 pe.1.asIdeal ^ (pe.2 + 1) +
-      (χ * χ₁).toUnitaryIdealWeight.1 pe.1.asIdeal ^ (pe.2 + 1)
+    if χ₁ = 1 then χ.toUnitaryIdealWeight.val pe.1.asIdeal ^ (pe.2 + 1)
+    else χ.toUnitaryIdealWeight.val pe.1.asIdeal ^ (pe.2 + 1) +
+      (χ * χ₁).toUnitaryIdealWeight.val pe.1.asIdeal ^ (pe.2 + 1)
   let term : HeightOneSpectrum (𝓞 K) × ℕ → ℂ := fun pe ↦
     coeff pe / ((Ideal.absNorm pe.1.asIdeal : ℂ) ^ s₀) ^ (pe.2 + 1) *
       (Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ) *
@@ -887,12 +888,12 @@ theorem dirichlet_kth_deriv_bound {K : Type} [Field K] [NumberField K]
     by_cases h1 : χ₁ = 1
     · exact hsum1.congr fun pe ↦ by simp only [term, coeff, ite_eq_left h1, div_pow]
     · refine (hsum1.add hsum2).of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun pe ↦ ?_
-      rw [show term pe = ((χ.toUnitaryIdealWeight.1 pe.1.asIdeal /
+      rw [show term pe = ((χ.toUnitaryIdealWeight.val pe.1.asIdeal /
             (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s₀) ^ (pe.2 + 1) *
             (Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ) *
             (((pe.2 + 1 : ℕ) : ℂ) * (Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ)) ^ k /
             (k.factorial : ℂ)) +
-          (((χ * χ₁).toUnitaryIdealWeight.1 pe.1.asIdeal /
+          (((χ * χ₁).toUnitaryIdealWeight.val pe.1.asIdeal /
             (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s₀) ^ (pe.2 + 1) *
             (Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ) *
             (((pe.2 + 1 : ℕ) : ℂ) * (Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ)) ^ k /
@@ -920,7 +921,7 @@ theorem dirichlet_kth_deriv_bound {K : Type} [Field K] [NumberField K]
     · norm_num
     · rw [← RayClassCharacter.val_toUnitaryIdealWeight]
       have hre := (le_abs_self _).trans
-        (Complex.abs_re_le_norm (χ₁.toUnitaryIdealWeight.1 𝔭.asIdeal))
+        (Complex.abs_re_le_norm (χ₁.toUnitaryIdealWeight.val 𝔭.asIdeal))
       linarith [hre, χ₁.toUnitaryIdealWeight.norm_le_one 𝔭.asIdeal]
   calc (2 * α) ^ (k + 1) * ‖if χ₁ = 1 then Jk χ else Jk χ + Jk (χ * χ₁)‖
       ≤ (2 * α) ^ (k + 1) * ∑' pe, ‖term pe‖ := by

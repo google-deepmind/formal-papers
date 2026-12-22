@@ -491,17 +491,17 @@ theorem exists_isTropicalBasis_and_not_rat :
     have hsupp_lin : (X 0 + X 1 : MvPolynomial (Fin 2) ℚ).support = {e₀, e₁} := by
       ext m
       simp only [mem_support_iff, AddMonoidAlgebra.coeff_add,
-        Finsupp.add_apply, coeff_X, Finset.mem_insert, Finset.mem_singleton,
+        add_apply, coeff_X, Finset.mem_insert, Finset.mem_singleton,
         e₀, e₁]
       by_cases hm0 : m = Finsupp.single 0 1
       · subst hm0
-        rw [ite_eq_left rfl, ite_eq_right single_zero_ne_single_one.symm, add_zero]
+        rw [ite_eq_left rfl, ite_eq_right single_zero_ne_single_one, add_zero]
         exact ⟨fun _ ↦ Or.inl rfl, fun _ ↦ one_ne_zero⟩
       · by_cases hm1 : m = Finsupp.single 1 1
         · subst hm1
-          rw [ite_eq_right single_zero_ne_single_one, ite_eq_left rfl, zero_add]
+          rw [ite_eq_right single_zero_ne_single_one.symm, ite_eq_left rfl, zero_add]
           exact ⟨fun _ ↦ Or.inr rfl, fun _ ↦ one_ne_zero⟩
-        · rw [ite_eq_right (Ne.symm hm0), ite_eq_right (Ne.symm hm1), add_zero]
+        · rw [ite_eq_right hm0, ite_eq_right hm1, add_zero]
           exact ⟨fun h ↦ absurd rfl h, fun h ↦ False.elim (h.elim hm0 hm1)⟩
     rw [mem_tropBendingLocus_iff, hsupp_lin] at hψ_lin
     have h0_eq := hψ_lin e₀ (by simp)
@@ -574,25 +574,26 @@ theorem exists_isTropicalBasis_and_not_rat :
           {Finsupp.single 0 1, Finsupp.single 1 1, 0} := by
       intro c hc; ext m
       simp only [mem_support_iff, AddMonoidAlgebra.coeff_add,
-        Finsupp.add_apply, coeff_X, coeff_C_mul, coeff_one, Finset.mem_insert,
+        add_apply, coeff_X, coeff_C_mul, coeff_one, Finset.mem_insert,
         Finset.mem_singleton]
       by_cases hm0 : m = Finsupp.single 0 1
       · subst hm0
-        rw [ite_eq_left rfl, ite_eq_right single_zero_ne_single_one.symm,
-          ite_eq_right (single_ne_zero_fin_two 0).symm, mul_zero, add_zero, add_zero]
+        rw [ite_eq_left rfl, ite_eq_right single_zero_ne_single_one,
+          ite_eq_right (single_ne_zero_fin_two 0), mul_zero, add_zero, add_zero]
         exact ⟨fun _ ↦ Or.inl rfl, fun _ ↦ one_ne_zero⟩
       · by_cases hm1 : m = Finsupp.single 1 1
         · subst hm1
-          rw [ite_eq_right single_zero_ne_single_one, ite_eq_left rfl,
-            ite_eq_right (single_ne_zero_fin_two 1).symm, mul_one, zero_add, add_zero]
+          rw [ite_eq_right single_zero_ne_single_one.symm, ite_eq_left rfl,
+            ite_eq_right (single_ne_zero_fin_two 1), mul_one, zero_add, add_zero]
           exact ⟨fun _ ↦ Or.inr (Or.inl rfl), fun _ ↦ hc⟩
         · by_cases hmz : m = 0
           · subst hmz
-            rw [ite_eq_right (single_ne_zero_fin_two 0), ite_eq_right (single_ne_zero_fin_two 1),
-              ite_eq_left rfl, mul_zero, add_zero, zero_add]
+            rw [ite_eq_right (single_ne_zero_fin_two 0).symm,
+              ite_eq_right (single_ne_zero_fin_two 1).symm, ite_eq_left rfl, mul_zero,
+              add_zero, zero_add]
             exact ⟨fun _ ↦ Or.inr (Or.inr rfl), fun _ ↦ one_ne_zero⟩
-          · rw [ite_eq_right (Ne.symm hm0), ite_eq_right (Ne.symm hm1),
-              ite_eq_right (Ne.symm hmz), mul_zero, add_zero, add_zero]
+          · rw [ite_eq_right hm0, ite_eq_right hm1, ite_eq_right hmz,
+              mul_zero, add_zero, add_zero]
             exact ⟨fun h ↦ absurd rfl h, fun h ↦ False.elim (h.elim hm0 fun h' ↦ h'.elim hm1 hmz)⟩
     have hbends : ∀ (c : ℚ), c ≠ 0 →
         ψ ∈ tropBendingLocus (MinTropical (WithTop ℤ)) (X 0 + C c * X 1 + 1) := by

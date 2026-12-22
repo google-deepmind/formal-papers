@@ -33,6 +33,12 @@ terminal far-edge API, and small-parameter benchmarks under standard Lean axioms
 - `lollipopGraphOneIsoPath`, `lollipopGraphTwoIsoPath`, `lollipopGraphOneOneIsoTop`,
   `lollipopGraphTwoOneIsoPathThree`, `lollipopGraphTwoTwoIsoPathFour`,
   `not_nonempty_iso_lollipopGraph_pathGraph_of_three_le`
+
+## References
+
+* Connor Albright, Kimberly P. Hadaway, Ari Holcombe Pomerance, Joel Jeffries, Kate J. Lorenzen,
+  et al., *On the Edge Derivative of the Normalized Laplacian with Applications to Kemeny's
+  Constant*, arXiv:2211.01495 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,8 +55,8 @@ def lollipopGraph (r s : ℕ) : SimpleGraph (Fin r ⊕ Fin s) where
     match u, v with
     | .inl a, .inl b => a ≠ b
     | .inr i, .inr j => (pathGraph s).Adj i j
-    | .inl a, .inr i => a.1 + 1 = r ∧ i.1 = 0
-    | .inr i, .inl a => a.1 + 1 = r ∧ i.1 = 0
+    | .inl a, .inr i => a.val + 1 = r ∧ i.val = 0
+    | .inr i, .inl a => a.val + 1 = r ∧ i.val = 0
   symm := ⟨fun u v h ↦ by
     rcases u with a | i <;> rcases v with b | j <;> first | exact h.symm | exact h⟩
   loopless := ⟨fun u h ↦ by
@@ -64,8 +70,8 @@ theorem lollipopGraph_def (r s : ℕ) :
       match u, v with
       | .inl a, .inl b => a ≠ b
       | .inr i, .inr j => (pathGraph s).Adj i j
-      | .inl a, .inr i => a.1 + 1 = r ∧ i.1 = 0
-      | .inr i, .inl a => a.1 + 1 = r ∧ i.1 = 0 := by rfl
+      | .inl a, .inr i => a.val + 1 = r ∧ i.val = 0
+      | .inr i, .inl a => a.val + 1 = r ∧ i.val = 0 := by rfl
 
 @[simp, grind =] theorem lollipopGraph_adj_inl_inl {r s : ℕ} {a b : Fin r} :
     (lollipopGraph r s).Adj (.inl a) (.inl b) ↔ a ≠ b := by rfl
@@ -74,17 +80,17 @@ theorem lollipopGraph_def (r s : ℕ) :
     (lollipopGraph r s).Adj (.inr i) (.inr j) ↔ (pathGraph s).Adj i j := by rfl
 
 @[simp, grind =] theorem lollipopGraph_adj_inl_inr {r s : ℕ} {a : Fin r} {i : Fin s} :
-    (lollipopGraph r s).Adj (.inl a) (.inr i) ↔ a.1 + 1 = r ∧ i.1 = 0 := by rfl
+    (lollipopGraph r s).Adj (.inl a) (.inr i) ↔ a.val + 1 = r ∧ i.val = 0 := by rfl
 
 @[simp, grind =] theorem lollipopGraph_adj_inr_inl {r s : ℕ} {i : Fin s} {a : Fin r} :
-    (lollipopGraph r s).Adj (.inr i) (.inl a) ↔ a.1 + 1 = r ∧ i.1 = 0 := by rfl
+    (lollipopGraph r s).Adj (.inr i) (.inl a) ↔ a.val + 1 = r ∧ i.val = 0 := by rfl
 
 /-- Decidable adjacency relation for `SimpleGraph.lollipopGraph`. -/
 instance instDecidableRelLollipopGraphAdj (r s : ℕ) : DecidableRel (lollipopGraph r s).Adj
   | .inl a, .inl b => inferInstanceAs (Decidable (a ≠ b))
   | .inr i, .inr j => inferInstanceAs (Decidable ((pathGraph s).Adj i j))
-  | .inl a, .inr i => inferInstanceAs (Decidable (a.1 + 1 = r ∧ i.1 = 0))
-  | .inr i, .inl a => inferInstanceAs (Decidable (a.1 + 1 = r ∧ i.1 = 0))
+  | .inl a, .inr i => inferInstanceAs (Decidable (a.val + 1 = r ∧ i.val = 0))
+  | .inr i, .inl a => inferInstanceAs (Decidable (a.val + 1 = r ∧ i.val = 0))
 
 /-! ### 2. Isomorphism with Barbell Graphs and Connectivity -/
 
@@ -94,10 +100,10 @@ def lollipopGraphIsoBarbellGraph {r s : ℕ} (_hr : 1 ≤ r) (hs : 1 ≤ s) :
     lollipopGraph r s ≃g barbellGraph r (s - 1) 1 where
   toFun
     | .inl a => .inl a.rev
-    | .inr i => if hi : i.1 < s - 1 then .inr (.inl ⟨i.1, hi⟩) else .inr (.inr 0)
+    | .inr i => if hi : i.val < s - 1 then .inr (.inl ⟨i.val, hi⟩) else .inr (.inr 0)
   invFun
     | .inl a => .inl a.rev
-    | .inr (.inl j) => .inr ⟨j.1, by omega⟩
+    | .inr (.inl j) => .inr ⟨j.val, by omega⟩
     | .inr (.inr _) => .inr ⟨s - 1, by omega⟩
   left_inv
     | .inl _ => by simp
@@ -110,7 +116,7 @@ def lollipopGraphIsoBarbellGraph {r s : ℕ} (_hr : 1 ≤ r) (hs : 1 ≤ s) :
     | .inr (.inl j) => by
         dsimp only; split_ifs with hj
         · rfl
-        · exact absurd j.2 hj
+        · exact absurd j.isLt hj
     | .inr (.inr _) => by
         dsimp only; split_ifs with hlt
         · omega
@@ -120,35 +126,36 @@ def lollipopGraphIsoBarbellGraph {r s : ℕ} (_hr : 1 ≤ r) (hs : 1 ≤ s) :
     · simp [Fin.rev_injective.ne_iff]
     · split_ifs with hj
       · simp only [barbellGraph_adj_inl_inr_inl, lollipopGraph_adj_inl_inr, Fin.val_rev]
-        have := a.2; omega
+        have := a.isLt; omega
       · simp only [barbellGraph_adj_inl_inr_inr, lollipopGraph_adj_inl_inr, Fin.val_rev,
-          Fin.val_zero, and_true]; have := a.2; have := j.2; omega
+          Fin.val_zero, and_true]; have := a.isLt; have := j.isLt; omega
     · split_ifs with hi
       · simp only [barbellGraph_adj_inr_inl_inl, lollipopGraph_adj_inr_inl, Fin.val_rev]
-        have := b.2; omega
+        have := b.isLt; omega
       · simp only [barbellGraph_adj_inr_inr_inl, lollipopGraph_adj_inr_inl, Fin.val_rev,
-          Fin.val_zero, and_true]; have := b.2; have := i.2; omega
+          Fin.val_zero, and_true]; have := b.isLt; have := i.isLt; omega
     · split_ifs with hi hj hj
       · simp [pathGraph_adj]
       · simp only [barbellGraph_adj_inr_inl_inr_inr, Fin.val_zero, and_true,
-          lollipopGraph_adj_inr_inr, pathGraph_adj]; have := j.2; omega
+          lollipopGraph_adj_inr_inr, pathGraph_adj]; have := j.isLt; omega
       · simp only [barbellGraph_adj_inr_inr_inr_inl, Fin.val_zero, and_true,
-          lollipopGraph_adj_inr_inr, pathGraph_adj]; have := i.2; omega
+          lollipopGraph_adj_inr_inr, pathGraph_adj]; have := i.isLt; omega
       · simp only [barbellGraph_adj_inr_inr_inr_inr, ne_eq, not_true_eq_false,
-          lollipopGraph_adj_inr_inr, pathGraph_adj, false_iff]; have := i.2; have := j.2; omega
+          lollipopGraph_adj_inr_inr, pathGraph_adj, false_iff]; have := i.isLt; have :=
+              j.isLt; omega
 
 @[simp, grind =] theorem lollipopGraphIsoBarbellGraph_apply_inl {r s : ℕ} (hr : 1 ≤ r)
     (hs : 1 ≤ s) (a : Fin r) : lollipopGraphIsoBarbellGraph hr hs (.inl a) = .inl a.rev := by rfl
 
 @[simp, grind =] theorem lollipopGraphIsoBarbellGraph_apply_inr_of_lt {r s : ℕ} (hr : 1 ≤ r)
-    (hs : 1 ≤ s) {i : Fin s} (hi : i.1 < s - 1) :
-    lollipopGraphIsoBarbellGraph hr hs (.inr i) = .inr (.inl ⟨i.1, hi⟩) := by
+    (hs : 1 ≤ s) {i : Fin s} (hi : i.val < s - 1) :
+    lollipopGraphIsoBarbellGraph hr hs (.inr i) = .inr (.inl ⟨i.val, hi⟩) := by
   simp [lollipopGraphIsoBarbellGraph, hi]
 
 @[simp, grind =] theorem lollipopGraphIsoBarbellGraph_apply_inr_of_eq {r s : ℕ} (hr : 1 ≤ r)
-    (hs : 1 ≤ s) {i : Fin s} (hi : i.1 + 1 = s) :
+    (hs : 1 ≤ s) {i : Fin s} (hi : i.val + 1 = s) :
     lollipopGraphIsoBarbellGraph hr hs (.inr i) = .inr (.inr 0) := by
-  simp [lollipopGraphIsoBarbellGraph, show ¬ i.1 < s - 1 by omega]
+  simp [lollipopGraphIsoBarbellGraph, show ¬ i.val < s - 1 by omega]
 
 /-- `lollipopGraph r s` is connected whenever `1 ≤ r` and `1 ≤ s`. -/
 theorem connected_lollipopGraph {r s : ℕ} (hr : 1 ≤ r) (hs : 1 ≤ s) :
@@ -170,32 +177,32 @@ private lemma card_filter_sum_eq {α β : Type*} [Fintype α] [Fintype β]
   simp only [Finset.card_filter, Fintype.sum_sum_type]
 
 private lemma card_filter_fin_val_eq {n k : ℕ} :
-    (Finset.univ.filter (fun i : Fin n ↦ i.1 = k)).card = if k < n then 1 else 0 := by
+    (Finset.univ.filter (fun i : Fin n ↦ i.val = k)).card = if k < n then 1 else 0 := by
   split_ifs with hk
-  · rw [show Finset.univ.filter (fun i : Fin n ↦ i.1 = k) = {⟨k, hk⟩} by ext; simp [Fin.ext_iff],
+  · rw [show Finset.univ.filter (fun i : Fin n ↦ i.val = k) = {⟨k, hk⟩} by ext; simp [Fin.ext_iff],
       Finset.card_singleton]
-  · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]; intro i _ hi; exact hk (hi ▸ i.2)
+  · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]; intro i _ hi; exact hk (hi ▸ i.isLt)
 
 private lemma card_filter_pathGraph_adj {s : ℕ} (i : Fin s) :
     (Finset.univ.filter (fun j : Fin s ↦ (pathGraph s).Adj i j)).card =
-      (if 1 ≤ i.1 then 1 else 0) + (if i.1 + 1 < s then 1 else 0) := by
+      (if 1 ≤ i.val then 1 else 0) + (if i.val + 1 < s then 1 else 0) := by
   have hpart : Finset.univ.filter (fun j : Fin s ↦ (pathGraph s).Adj i j) =
-      Finset.univ.filter (fun j : Fin s ↦ j.1 + 1 = i.1) ∪
-        Finset.univ.filter (fun j : Fin s ↦ i.1 + 1 = j.1) := by
+      Finset.univ.filter (fun j : Fin s ↦ j.val + 1 = i.val) ∪
+        Finset.univ.filter (fun j : Fin s ↦ i.val + 1 = j.val) := by
     ext; simp [pathGraph_adj, or_comm]
   rw [hpart, Finset.card_union_of_disjoint (Finset.disjoint_filter.mpr fun _ _ _ _ ↦ by omega)]
-  have hleft : (Finset.univ.filter (fun j : Fin s ↦ j.1 + 1 = i.1)).card =
-      if 1 ≤ i.1 then 1 else 0 := by
+  have hleft : (Finset.univ.filter (fun j : Fin s ↦ j.val + 1 = i.val)).card =
+      if 1 ≤ i.val then 1 else 0 := by
     split_ifs with hi1
-    · rw [Finset.filter_congr (q := fun j : Fin s ↦ j.1 = i.1 - 1) (fun _ _ ↦ by omega),
-        card_filter_fin_val_eq, ite_eq_left_iff.mpr fun h ↦ absurd (by omega : i.1 - 1 < s) h]
+    · rw [Finset.filter_congr (q := fun j : Fin s ↦ j.val = i.val - 1) (fun _ _ ↦ by omega),
+        card_filter_fin_val_eq, ite_eq_left_iff.mpr fun h ↦ absurd (by omega : i.val - 1 < s) h]
     · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]; intro _ _; omega
-  rw [hleft, Finset.filter_congr (q := fun j : Fin s ↦ j.1 = i.1 + 1) (fun _ _ ↦ eq_comm),
+  rw [hleft, Finset.filter_congr (q := fun j : Fin s ↦ j.val = i.val + 1) (fun _ _ ↦ eq_comm),
     card_filter_fin_val_eq]
 
 /-- Exact degree of any clique vertex `.inl a` in `lollipopGraph r s`. -/
 theorem degree_lollipopGraph_inl {r s : ℕ} (a : Fin r) :
-    (lollipopGraph r s).degree (.inl a) = (r - 1) + if a.1 + 1 = r ∧ 1 ≤ s then 1 else 0 := by
+    (lollipopGraph r s).degree (.inl a) = (r - 1) + if a.val + 1 = r ∧ 1 ≤ s then 1 else 0 := by
   rw [← card_neighborFinset_eq_degree,
     show (lollipopGraph r s).neighborFinset (.inl a) =
       Finset.univ.filter (fun v ↦ (lollipopGraph r s).Adj (.inl a) v) by ext; simp,
@@ -203,56 +210,56 @@ theorem degree_lollipopGraph_inl {r s : ℕ} (a : Fin r) :
     show Finset.univ.filter (fun b : Fin r ↦ (lollipopGraph r s).Adj (.inl a) (.inl b)) =
       Finset.univ.erase a by ext; simp [ne_comm],
     Finset.card_erase_of_mem (Finset.mem_univ a), Finset.card_fin]
-  by_cases ha : a.1 + 1 = r
+  by_cases ha : a.val + 1 = r
   · simp only [lollipopGraph_adj_inl_inr, ha, true_and, card_filter_fin_val_eq]
     split_ifs <;> omega
   · simp [lollipopGraph_adj_inl_inr, ha]
 
 /-- Any non-bridge clique vertex (`a.1 + 1 < r`) in `lollipopGraph r s` has degree `r - 1`. -/
-theorem degree_lollipopGraph_inl_of_lt {r s : ℕ} {a : Fin r} (ha : a.1 + 1 < r) :
+theorem degree_lollipopGraph_inl_of_lt {r s : ℕ} {a : Fin r} (ha : a.val + 1 < r) :
     (lollipopGraph r s).degree (.inl a) = r - 1 := by
   rw [degree_lollipopGraph_inl]; split_ifs <;> omega
 
 /-- When `1 ≤ s`, the bridge clique vertex (`a.1 + 1 = r`) has degree `r`. -/
-theorem degree_lollipopGraph_inl_of_eq {r s : ℕ} {a : Fin r} (ha : a.1 + 1 = r) (hs : 1 ≤ s) :
+theorem degree_lollipopGraph_inl_of_eq {r s : ℕ} {a : Fin r} (ha : a.val + 1 = r) (hs : 1 ≤ s) :
     (lollipopGraph r s).degree (.inl a) = r := by
   rw [degree_lollipopGraph_inl]; split_ifs <;> omega
 
 /-- Exact degree of any path vertex `.inr i` in `lollipopGraph r s`. -/
 theorem degree_lollipopGraph_inr {r s : ℕ} (i : Fin s) :
     (lollipopGraph r s).degree (.inr i) =
-      (if 1 ≤ r ∧ i.1 = 0 then 1 else 0) +
-        (if 1 ≤ i.1 then 1 else 0) + (if i.1 + 1 < s then 1 else 0) := by
+      (if 1 ≤ r ∧ i.val = 0 then 1 else 0) +
+        (if 1 ≤ i.val then 1 else 0) + (if i.val + 1 < s then 1 else 0) := by
   rw [← card_neighborFinset_eq_degree,
     show (lollipopGraph r s).neighborFinset (.inr i) =
       Finset.univ.filter (fun v ↦ (lollipopGraph r s).Adj (.inr i) v) by ext; simp,
     card_filter_sum_eq]
   have hinl : (Finset.univ.filter
       (fun a : Fin r ↦ (lollipopGraph r s).Adj (.inr i) (.inl a))).card =
-      if 1 ≤ r ∧ i.1 = 0 then 1 else 0 := by
-    by_cases hi0 : i.1 = 0
+      if 1 ≤ r ∧ i.val = 0 then 1 else 0 := by
+    by_cases hi0 : i.val = 0
     · simp only [lollipopGraph_adj_inr_inl, hi0, and_true]; split_ifs with hr
-      · rw [Finset.filter_congr (q := fun a : Fin r ↦ a.1 = r - 1)
-            (fun a _ ↦ by have := a.2; omega),
+      · rw [Finset.filter_congr (q := fun a : Fin r ↦ a.val = r - 1)
+            (fun a _ ↦ by have := a.isLt; omega),
           card_filter_fin_val_eq, ite_eq_left_iff.mpr fun h ↦ absurd (by omega : r - 1 < r) h]
-      · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]; intro a _; have := a.2; omega
+      · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]; intro a _; have := a.isLt; omega
     · simp [lollipopGraph_adj_inr_inl, hi0]
   rw [hinl, show (Finset.univ.filter
       (fun j : Fin s ↦ (lollipopGraph r s).Adj (.inr i) (.inr j))).card = _ from
       by simpa only [lollipopGraph_adj_inr_inr] using card_filter_pathGraph_adj i, add_assoc]
 
 /-- When `1 ≤ r`, every non-leaf path vertex (`i.1 + 1 < s`) has degree `2`. -/
-theorem degree_lollipopGraph_inr_of_lt {r s : ℕ} (hr : 1 ≤ r) {i : Fin s} (hi : i.1 + 1 < s) :
+theorem degree_lollipopGraph_inr_of_lt {r s : ℕ} (hr : 1 ≤ r) {i : Fin s} (hi : i.val + 1 < s) :
     (lollipopGraph r s).degree (.inr i) = 2 := by
   rw [degree_lollipopGraph_inr]; split_ifs <;> omega
 
 /-- When `1 ≤ r`, the terminal path vertex (`i.1 + 1 = s`) has degree `1`. -/
-theorem degree_lollipopGraph_inr_of_eq {r s : ℕ} (hr : 1 ≤ r) {i : Fin s} (hi : i.1 + 1 = s) :
+theorem degree_lollipopGraph_inr_of_eq {r s : ℕ} (hr : 1 ≤ r) {i : Fin s} (hi : i.val + 1 = s) :
     (lollipopGraph r s).degree (.inr i) = 1 := by
   rw [degree_lollipopGraph_inr]; split_ifs <;> omega
 
 /-- When `2 ≤ s`, the leaf path vertex (`i.1 + 1 = s`) has degree `1`. -/
-theorem degree_lollipopGraph_inr_leaf {r s : ℕ} (hs : 2 ≤ s) {i : Fin s} (hi : i.1 + 1 = s) :
+theorem degree_lollipopGraph_inr_leaf {r s : ℕ} (hs : 2 ≤ s) {i : Fin s} (hi : i.val + 1 = s) :
     (lollipopGraph r s).degree (.inr i) = 1 := by
   rw [degree_lollipopGraph_inr]; split_ifs <;> omega
 
@@ -266,8 +273,8 @@ theorem card_edgeFinset_lollipopGraph {r s : ℕ} (hr : 1 ≤ r) (hs : 1 ≤ s) 
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ aLast),
       degree_lollipopGraph_inl_of_eq (by dsimp [aLast]; omega) hs,
       Finset.sum_congr rfl fun a ha ↦ degree_lollipopGraph_inl_of_lt (by
-        have hne : a.1 ≠ r - 1 := fun h ↦ (Finset.mem_erase.mp ha).1 (Fin.ext h)
-        have := a.2; omega),
+        have hne : a.val ≠ r - 1 := fun h ↦ (Finset.mem_erase.mp ha).1 (Fin.ext h)
+        have := a.isLt; omega),
       Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ aLast), Finset.card_fin,
       smul_eq_mul]
     rcases r with _ | r'
@@ -278,8 +285,8 @@ theorem card_edgeFinset_lollipopGraph {r s : ℕ} (hr : 1 ≤ r) (hs : 1 ≤ s) 
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ iLast),
       degree_lollipopGraph_inr_of_eq hr (by dsimp [iLast]; omega),
       Finset.sum_congr rfl fun i hi ↦ degree_lollipopGraph_inr_of_lt hr (by
-        have hne : i.1 ≠ s - 1 := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
-        have := i.2; omega),
+        have hne : i.val ≠ s - 1 := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
+        have := i.isLt; omega),
       Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ iLast), Finset.card_fin,
       smul_eq_mul]
     omega
@@ -310,23 +317,23 @@ instance instDecidableRelLollipopGraphFinAdj (r s : ℕ) :
 `{0, ..., r - 1}` form a clique and `{r - 1, r, ..., r + s - 1}` forms an induced path. -/
 theorem lollipopGraphFin_adj_val {r s : ℕ} (u v : Fin (r + s)) :
     (lollipopGraphFin r s).Adj u v ↔
-      (u ≠ v ∧ u.1 < r ∧ v.1 < r) ∨
-        (r ≤ u.1 + 1 ∧ u.1 + 1 = v.1) ∨ (r ≤ v.1 + 1 ∧ v.1 + 1 = u.1) := by
+      (u ≠ v ∧ u.val < r ∧ v.val < r) ∨
+        (r ≤ u.val + 1 ∧ u.val + 1 = v.val) ∨ (r ≤ v.val + 1 ∧ v.val + 1 = u.val) := by
   obtain ⟨x, rfl⟩ := finSumFinEquiv.surjective u
   obtain ⟨y, rfl⟩ := finSumFinEquiv.surjective v
   rw [lollipopGraphFin_adj, finSumFinEquiv.symm_apply_apply, finSumFinEquiv.symm_apply_apply,
     ne_eq, finSumFinEquiv.apply_eq_iff_eq]
   rcases x with a | i <;> rcases y with b | j
   · simp only [lollipopGraph_adj_inl_inl, ne_eq, Sum.inl.injEq, Fin.ext_iff,
-      finSumFinEquiv_apply_left, Fin.val_castAdd]; have := a.2; have := b.2; omega
+      finSumFinEquiv_apply_left, Fin.val_castAdd]; have := a.isLt; have := b.isLt; omega
   · simp only [lollipopGraph_adj_inl_inr, Sum.inl_ne_inr, not_false_eq_true, true_and,
       finSumFinEquiv_apply_left, Fin.val_castAdd, finSumFinEquiv_apply_right, Fin.val_natAdd]
-    have := a.2; have := j.2; omega
+    have := a.isLt; have := j.isLt; omega
   · simp only [lollipopGraph_adj_inr_inl, Sum.inr_ne_inl, not_false_eq_true, true_and,
       finSumFinEquiv_apply_left, Fin.val_castAdd, finSumFinEquiv_apply_right, Fin.val_natAdd]
-    have := b.2; have := i.2; omega
+    have := b.isLt; have := i.isLt; omega
   · simp only [lollipopGraph_adj_inr_inr, pathGraph_adj, Sum.inr.injEq, Fin.ext_iff,
-      finSumFinEquiv_apply_right, Fin.val_natAdd]; have := i.2; have := j.2; omega
+      finSumFinEquiv_apply_right, Fin.val_natAdd]; have := i.isLt; have := j.isLt; omega
 
 /-- Canonical isomorphism `lollipopGraph r s ≃g lollipopGraphFin r s` via `finSumFinEquiv`. -/
 def lollipopGraphIsoFin (r s : ℕ) : lollipopGraph r s ≃g lollipopGraphFin r s where

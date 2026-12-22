@@ -18,7 +18,8 @@ import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Topology.Algebra.Polynomial
-import TauCeti.RingTheory.PowerSeries.Geometric
+import TauCeti.RingTheory.PowerSeries.Geometric.Basic
+import TauCeti.RingTheory.PowerSeries.Geometric.Subst
 import TauCeti.RingTheory.PowerSeries.OpenDisc.Eval
 
 /-!
@@ -1052,14 +1053,14 @@ theorem hasNaturalBoundary_mahlerSeries : mahlerSeries.HasNaturalBoundary := by
   let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I * (j : ℂ) / (2 ^ m : ℂ))
   have hζ_mem : ζ ∈ U := hball_U (by simpa [Metric.mem_ball, dist_eq_norm] using hζ_close)
   have hζ_pow : ζ ^ (2 ^ m) = 1 := by
-    simp only [ζ, ← Complex.exp_nat_mul]
+    simp only [ζ, ← Complex.exp_natCast_mul]
     have hpow_ne : ((2 ^ m : ℕ) : ℂ) ≠ 0 := by exact_mod_cast (pow_ne_zero m (by decide : 2 ≠ 0))
     have hexp : ((2 ^ m : ℕ) : ℂ) * (2 * Real.pi * Complex.I * (j : ℂ) / (2 ^ m : ℂ)) =
         (j : ℂ) * (2 * Real.pi * Complex.I) := by
       have hcast : ((2 ^ m : ℕ) : ℂ) = (2 ^ m : ℂ) := by norm_cast
       rw [hcast]
       field_simp [hcast ▸ hpow_ne]
-    rw [hexp, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow]
+    rw [hexp, Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow]
   have hζ_norm : ‖ζ‖ = 1 := by
     have hpow : ‖ζ‖ ^ (2 ^ m) = 1 := by rw [← norm_pow, hζ_pow, norm_one]
     exact (pow_eq_one_iff_of_nonneg (norm_nonneg ζ) (by positivity)).mp hpow

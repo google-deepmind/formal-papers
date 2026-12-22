@@ -835,8 +835,7 @@ theorem nodalOriginIdeal_def (k : Type u) [Field k] :
     (nodalOriginIdeal k).comap (TauCeti.NodeAlgebra.mk (0 : k) : MvPolynomial (Fin 2) k →+* _) =
       (maximalIdeal k).comap (constantCoeff : MvPolynomial (Fin 2) k →+* k) := by
   let q : MvPolynomial (Fin 2) k →+* TauCeti.NodeAlgebra k 0 := TauCeti.NodeAlgebra.mk (0 : k)
-  rw [show nodalOriginIdeal k = ((maximalIdeal k).comap constantCoeff).map q from
-      (Ideal.map_coe _ _).symm,
+  rw [show nodalOriginIdeal k = ((maximalIdeal k).comap constantCoeff).map q from rfl,
     Ideal.comap_map_of_surjective' q (TauCeti.NodeAlgebra.mk_surjective 0)]
   rw [show RingHom.ker q = Ideal.span {X 0 * X 1 - C (0 : k)} from TauCeti.NodeAlgebra.ker_mk 0,
     sup_eq_left, Ideal.span_singleton_le_iff_mem]
@@ -859,7 +858,9 @@ theorem isCohenMacaulay_localization_nodalOriginIdeal (k : Type u) [Field k] :
 theorem ringKrullDim_localization_nodalOriginIdeal (k : Type u) [Field k] :
     ringKrullDim (Localization.AtPrime (nodalOriginIdeal k)) = 1 := by
   let _ : (((maximalIdeal k).comap (constantCoeff : MvPolynomial (Fin 2) k →+* k)).map
-      (TauCeti.NodeAlgebra.mk (0 : k))).IsPrime := (instIsMaximalNodalOriginIdeal k).isPrime
+      (TauCeti.NodeAlgebra.mk (0 : k) :
+        MvPolynomial (Fin 2) k →+* TauCeti.NodeAlgebra k 0)).IsPrime :=
+    (instIsMaximalNodalOriginIdeal k).isPrime
   have h := TauCeti.ringKrullDim_localization_quotient_X_mul_X_sub_C (R := k) (0 : k)
   rw [ringKrullDim_eq_zero_of_field, zero_add] at h; exact h
 
@@ -898,7 +899,9 @@ theorem isRegular_add_localization_nodalOriginIdeal (k : Type u) [Field k] :
 theorem spanFinrank_maximalIdeal_localization_nodalOriginIdeal (k : Type u) [Field k] :
     (maximalIdeal (Localization.AtPrime (nodalOriginIdeal k))).spanFinrank = 2 := by
   let _ : (((maximalIdeal k).comap (constantCoeff : MvPolynomial (Fin 2) k →+* k)).map
-      (TauCeti.NodeAlgebra.mk (0 : k))).IsPrime := (instIsMaximalNodalOriginIdeal k).isPrime
+      (TauCeti.NodeAlgebra.mk (0 : k) :
+        MvPolynomial (Fin 2) k →+* TauCeti.NodeAlgebra k 0)).IsPrime :=
+    (instIsMaximalNodalOriginIdeal k).isPrime
   have h := TauCeti.spanFinrank_maximalIdeal_localization_quotient_X_mul_X_sub_C (R := k) (0 : k)
     (zero_mem _)
   rw [ringKrullDim_eq_zero_of_field, zero_add] at h; exact_mod_cast h

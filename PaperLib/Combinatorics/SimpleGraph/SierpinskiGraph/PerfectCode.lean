@@ -56,6 +56,11 @@ classical Sierpiński graphs `((⊤ : SimpleGraph (Fin p)).sierpinskiGraph m)` o
   `SimpleGraph.card_sierpinskiEvenAlmostCode`,
   `SimpleGraph.card_eq_of_isPerfectCode_sierpinskiGraph_top_odd`,
   `SimpleGraph.card_sierpinskiOddPerfectCode`.
+
+## References
+
+* Qingcheng Zeng, Yumei Xue, Cheng Zeng, Dehui Wang, *Secure Domination in Odd-order Sierpinski
+  Graphs*, arXiv:2610.28222 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

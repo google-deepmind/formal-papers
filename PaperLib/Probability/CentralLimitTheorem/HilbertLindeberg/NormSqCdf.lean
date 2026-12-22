@@ -34,6 +34,11 @@ satisfies Pólya uniform Kolmogorov CDF convergence for Hilbert-space Lindeberg 
   squared-norm CDF on `[0, ∞)`.
 * `ProbabilityTheory.tendsto_sSup_abs_measureReal_norm_sq_le_hilbertGaussian`: uniform Kolmogorov
   CDF convergence for squared norms of Hilbert Lindeberg arrays.
+
+## References
+
+* Bruno Ebner, Daniel Hlubinka, *A goodness-of-fit test for the Zeta distribution with unknown
+  parameter*, arXiv:2512.24128 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -41,6 +41,12 @@ its open-box `@[megatheorem_corollary]`.
 - `PaperLib.MeasureTheory.kmrr_exists_folner_progressive_system`,
   `PaperLib.MeasureTheory.exists_folner_progressive_open_box_system`:
   Kra–Moreira–Richter–Robertson (2026) `megatheorem` and open-box `@[megatheorem_corollary]`.
+
+## References
+
+* Shisheng Li, Yong Su, *Solutions to several problems on infinite sumset configurations*,
+  arXiv:2610.39637 (2026) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2610.39637): https://github.com/daizisheng/kmrr25.
 -/
 
 public section

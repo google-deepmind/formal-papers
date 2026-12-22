@@ -47,6 +47,12 @@ feasibility, and establishes the two-sided Vajda–Binette sandwich.
   `InformationTheory.exists_isReversePinskerPair_sharp_witness`: sharp three-point attainment on
   `Fin 3`, exact feasibility characterization, exact evaluation and finiteness of
   `reversePinskerUpper`, two-sided Vajda–Binette sandwich, and non-vacuity sharpness witness.
+
+## References
+
+* Michele Caprio, *Refined Pinsker's and reverse Pinsker's inequalities for probability
+  distributions of different dimensions*, arXiv:2203.00500 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -41,6 +41,8 @@ groups, and canonical finite and infinite examples of 2-valued groups.
   80–116, DOI `10.1070/sm1971v013n01abeh001030`.
 * V. M. Buchstaber, *n-valued groups: theory and applications*, Moscow Math. J. **6** (2006),
   57–84, DOI `10.17323/1609-4514-2006-6-1-57-84`.
+* Mikhail Kornev, *$n$-valued Coset Groups and Dynamics*, arXiv:2401.12718 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

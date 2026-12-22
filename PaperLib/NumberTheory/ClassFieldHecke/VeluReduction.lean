@@ -160,7 +160,7 @@ private theorem reductionHom_inj_on_torsion
     rw [← WeierstrassCurve.Affine.Point.reductionHom_apply (valuation K) P₁ hmem₁,
       ← WeierstrassCurve.Affine.Point.reductionHom_apply (valuation K) P₂ hmem₂]
     exact heq
-  exact congrArg (fun z ↦ z.1.1) (eTor.injective hx)
+  exact congrArg (fun z ↦ z.val.val) (eTor.injective hx)
 
 /-- Stage 1: Over the unramified `N`-division field `L / K` (`N = c.natAbs`), a prime-to-`p`
 quadratic endomorphism `φ` factors as `variableChangeIsogeny D ∘ veluIsogeny Φ` with `Φ` an
@@ -182,7 +182,7 @@ private theorem exists_velu_over_unramified.{u}
       φ.map (algebraMap K L) = Hom.ofIsogeny ψL ∧
       (Isogeny.variableChangeIsogeny D hD).comp
         (WeierstrassCurve.Affine.veluIsogeny (W⁄L).toAffine ψL.ker) = ψL ∧
-      (∀ R : ψL.ker, c.natAbs • R.1 = 0) := by
+      (∀ R : ψL.ker, c.natAbs • R.val = 0) := by
   classical
   set N : ℕ := c.natAbs
   have ⟨hdeg, hφ_ne⟩ := degree_eq_of_quadratic hdisc φ hφ
@@ -227,7 +227,7 @@ private theorem exists_velu_over_unramified.{u}
   have _ : Algebra.IsSeparable ψs.fieldPullback.fieldRange
       ((W⁄L).toAffine.map (algebraMap L (SeparableClosure K))).FunctionField :=
     isSeparable_of_degree_ne_zero ψs (by rwa [hψs_deg])
-  have hψs_tor : ∀ P : ψs.ker, N • P.1 = 0 := fun ⟨P, hP⟩ ↦ by
+  have hψs_tor : ∀ P : ψs.ker, N • P.val = 0 := fun ⟨P, hP⟩ ↦ by
     let Qs := (WeierstrassCurve.Affine.Point.equivBaseChangeSelf _).symm P
     have hQs_ker : (Hom.ofIsogeny ψs).pointMap Qs = 0 := by
       rw [Hom.pointMap_ofIsogeny_eq_toPointHom, ← Isogeny.mem_ker_iff_toPointHom_eq_zero]
@@ -241,9 +241,9 @@ private theorem exists_velu_over_unramified.{u}
       ((W⁄L).toAffine.map (algebraMap L (SeparableClosure K)))) hpt.symm
     simpa [Qs] using this
   let fker : ψL.ker → ψs.ker := fun P ↦
-    ⟨mapAlongSelfHom (W⁄L).toAffine (algebraMap L (SeparableClosure K)) P.1,
+    ⟨mapAlongSelfHom (W⁄L).toAffine (algebraMap L (SeparableClosure K)) P.val,
       (mem_ker_map_iff ψL (algebraMap L (SeparableClosure K))
-        ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf (W⁄L).toAffine).symm P.1)).mp
+        ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf (W⁄L).toAffine).symm P.val)).mp
         (by simp)⟩
   have hψL_ker_card : Nat.card ψL.ker = ψL.degree := by
     have hcard_s : Nat.card ψs.ker = N := by rw [ψs.card_ker_eq_degree, hψs_deg]
@@ -281,7 +281,7 @@ private theorem exists_velu_over_unramified.{u}
   obtain ⟨D, ⟨hD, hfac⟩, -⟩ :=
     WeierstrassCurve.Affine.existsUnique_variableChangeIsogeny_comp_veluIsogeny_eq
       ψL hψL_ker_card
-  have hΦ_tor : ∀ R : ψL.ker, N • R.1 = 0 := fun R ↦ by
+  have hΦ_tor : ∀ R : ψL.ker, N • R.val = 0 := fun R ↦ by
     apply mapAlongSelfHom_injective (W⁄L).toAffine (algebraMap L (SeparableClosure K))
     rw [map_nsmul, map_zero]
     exact hψs_tor (fker R)
@@ -302,52 +302,52 @@ private lemma exists_velu_ker_equiv_baseChange
     (eΦ : Φ ≃ Φ_res)
     (heΦ : ∀ R : Φ,
       WeierstrassCurve.Affine.Point.reductionHom (valuation K)
-        ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf W.toAffine).symm R.1) =
+        ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf W.toAffine).symm R.val) =
       (WeierstrassCurve.Affine.Point.equivBaseChangeSelf
-        (W.reduction 𝒪[K]).toAffine).symm (eΦ R).1) :
+        (W.reduction 𝒪[K]).toAffine).symm (eΦ R).val) :
     ∃ (eΦL : ↥(Φ.map (mapAlongSelfHom W.toAffine (algebraMap K L))) ≃
         ↥(Φ_res.map
           (mapAlongSelfHom (W.reduction 𝒪[K]).toAffine (algebraMap 𝓀[K] 𝓀[L])))),
       ∀ R,
         AddEquiv.cast (M := fun E : WeierstrassCurve 𝓀[L] ↦ E.toAffine.Point) hred
           (WeierstrassCurve.Affine.Point.reductionHom (valuation L)
-            ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf (W⁄L).toAffine).symm R.1)) =
+            ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf (W⁄L).toAffine).symm R.val)) =
         (WeierstrassCurve.Affine.Point.equivBaseChangeSelf
-          ((W.reduction 𝒪[K])⁄𝓀[L]).toAffine).symm (eΦL R).1 := by
+          ((W.reduction 𝒪[K])⁄𝓀[L]).toAffine).symm (eΦL R).val := by
   let f1 : Φ → Φ.map (mapAlongSelfHom W.toAffine (algebraMap K L)) :=
-    fun R ↦ ⟨mapAlongSelfHom W.toAffine (algebraMap K L) R.1, ⟨R.1, R.2, rfl⟩⟩
+    fun R ↦ ⟨mapAlongSelfHom W.toAffine (algebraMap K L) R.val, ⟨R.val, R.property, rfl⟩⟩
   have hf1_bij : Function.Bijective f1 :=
     ⟨fun R₁ R₂ h ↦ Subtype.ext (mapAlongSelfHom_injective _ _ (congrArg Subtype.val h)),
      by rintro ⟨_, R, hR, rfl⟩; exact ⟨⟨R, hR⟩, rfl⟩⟩
   let e1 := Equiv.ofBijective f1 hf1_bij
   let f2 : Φ_res → Φ_res.map
       (mapAlongSelfHom (W.reduction 𝒪[K]).toAffine (algebraMap 𝓀[K] 𝓀[L])) :=
-    fun R ↦ ⟨mapAlongSelfHom (W.reduction 𝒪[K]).toAffine (algebraMap 𝓀[K] 𝓀[L]) R.1,
-      ⟨R.1, R.2, rfl⟩⟩
+    fun R ↦ ⟨mapAlongSelfHom (W.reduction 𝒪[K]).toAffine (algebraMap 𝓀[K] 𝓀[L]) R.val,
+      ⟨R.val, R.property, rfl⟩⟩
   have hf2_bij : Function.Bijective f2 :=
     ⟨fun R₁ R₂ h ↦ Subtype.ext (mapAlongSelfHom_injective _ _ (congrArg Subtype.val h)),
      by rintro ⟨_, R, hR, rfl⟩; exact ⟨⟨R, hR⟩, rfl⟩⟩
   let e2 := Equiv.ofBijective f2 hf2_bij
   refine ⟨(e1.symm.trans eΦ).trans e2, fun R ↦ ?_⟩
   obtain ⟨R₀, rfl⟩ := e1.surjective R
-  have hL : (WeierstrassCurve.Affine.Point.equivBaseChangeSelf (W⁄L).toAffine).symm (e1 R₀).1 =
-      ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf W.toAffine).symm R₀.1).mapAlong
+  have hL : (WeierstrassCurve.Affine.Point.equivBaseChangeSelf (W⁄L).toAffine).symm (e1 R₀).val =
+      ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf W.toAffine).symm R₀.val).mapAlong
         (algebraMap K L) (algebraMap K L).injective := by
     change (WeierstrassCurve.Affine.Point.equivBaseChangeSelf
         (W.toAffine.map (algebraMap K L))).symm
-        (mapAlongSelfHom W.toAffine (algebraMap K L) R₀.1) = _
+        (mapAlongSelfHom W.toAffine (algebraMap K L) R₀.val) = _
     rw [mapAlongSelfHom_apply, AddEquiv.symm_apply_apply]
   have hR : (WeierstrassCurve.Affine.Point.equivBaseChangeSelf
         ((W.reduction 𝒪[K])⁄𝓀[L]).toAffine).symm
-          (((e1.symm.trans eΦ).trans e2) (e1 R₀)).1 =
+          (((e1.symm.trans eΦ).trans e2) (e1 R₀)).val =
       ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf
-        (W.reduction 𝒪[K]).toAffine).symm (eΦ R₀).1).mapAlong
+        (W.reduction 𝒪[K]).toAffine).symm (eΦ R₀).val).mapAlong
         (algebraMap 𝓀[K] 𝓀[L]) (algebraMap 𝓀[K] 𝓀[L]).injective := by
     simp only [Equiv.trans_apply, Equiv.symm_apply_apply]
     change (WeierstrassCurve.Affine.Point.equivBaseChangeSelf
         ((W.reduction 𝒪[K]).toAffine.map (algebraMap 𝓀[K] 𝓀[L]))).symm
         (mapAlongSelfHom (W.reduction 𝒪[K]).toAffine (algebraMap 𝓀[K] 𝓀[L])
-          (eΦ R₀).1) = _
+          (eΦ R₀).val) = _
     rw [mapAlongSelfHom_apply, AddEquiv.symm_apply_apply]
   rw [hL, hR, reductionHom_mapAlong_eq W hred, heΦ R₀]; rfl
 
@@ -513,7 +513,7 @@ private theorem exists_reduced_velu_model.{u}
     [(W.reduction 𝒪[L]).IsElliptic]
     {N : ℕ} (hNL : (N : 𝓀[L]) ≠ 0)
     (Φ : AddSubgroup (W.toAffine⁄L).toAffine.Point) [Finite Φ]
-    (hΦ_tor : ∀ R : Φ, N • R.1 = 0)
+    (hΦ_tor : ∀ R : Φ, N • R.val = 0)
     (D : VariableChange L)
     (hD : D • WeierstrassCurve.Affine.veluCurve W.toAffine Φ = W.toAffine) :
     ∃ (L' : Type u) (_ : Field L') (_ : ValuativeRel L') (_ : TopologicalSpace L')
@@ -526,7 +526,7 @@ private theorem exists_reduced_velu_model.{u}
       (eΦ' : ↥(Φ.map (mapAlongSelfHom W.toAffine (algebraMap L L'))) ≃
         ↥(Φ_res.map
           (mapAlongSelfHom (W.reduction 𝒪[L]).toAffine (algebraMap 𝓀[L] 𝓀[L'])))),
-      (∀ R : Φ_res, N • R.1 = 0) ∧
+      (∀ R : Φ_res, N • R.val = 0) ∧
       D_int.baseChange L' = D.baseChange L' ∧
       (D_int.map (residue 𝒪[L'])) •
         ((WeierstrassCurve.Affine.veluCurve
@@ -537,9 +537,9 @@ private theorem exists_reduced_velu_model.{u}
           (W.reduction_baseChange 𝒪[L] 𝒪[L'] algebraMap_comp_algebraMap_integerRing)
           (WeierstrassCurve.Affine.Point.reductionHom (valuation L')
             ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf
-              (W⁄L').toAffine).symm R.1)) =
+              (W⁄L').toAffine).symm R.val)) =
         (WeierstrassCurve.Affine.Point.equivBaseChangeSelf
-          ((W.reduction 𝒪[L])⁄𝓀[L']).toAffine).symm (eΦ' R).1) := by
+          ((W.reduction 𝒪[L])⁄𝓀[L']).toAffine).symm (eΦ' R).val) := by
   let V : WeierstrassCurve L := WeierstrassCurve.Affine.veluCurve W.toAffine Φ
   have hV_ell : V.IsElliptic := WeierstrassCurve.Affine.isElliptic_veluCurve W.toAffine Φ
   let Wres : WeierstrassCurve 𝓀[L] := W.reduction 𝒪[L]
@@ -551,7 +551,7 @@ private theorem exists_reduced_velu_model.{u}
   let Φ_res : AddSubgroup (Wres.toAffine⁄𝓀[L]).toAffine.Point := Φ.map redSelf
   have hΦ_res_fin : Finite Φ_res := Set.Finite.to_subtype
     ((Set.finite_coe_iff.mp (inferInstance : Finite Φ)).image redSelf)
-  have hΦ_res_tor : ∀ R : Φ_res, N • R.1 = 0 := by
+  have hΦ_res_tor : ∀ R : Φ_res, N • R.val = 0 := by
     rintro ⟨_, R, hR, rfl⟩
     rw [← map_nsmul, hΦ_tor ⟨R, hR⟩, map_zero]
   let V_res : WeierstrassCurve 𝓀[L] := WeierstrassCurve.Affine.veluCurve Wres.toAffine Φ_res
@@ -592,7 +592,7 @@ private theorem exists_reduced_velu_model.{u}
       (WeierstrassCurve.Affine.fieldPullback_veluIsogeny_genericX _ _)
       (WeierstrassCurve.Affine.fieldPullback_veluIsogeny_genericY _ _)
   let eΦ_L : Φ ≃ Φ_res := Equiv.ofBijective
-    (fun R : Φ ↦ (⟨redSelf R.1, ⟨R.1, R.2, rfl⟩⟩ : Φ_res))
+    (fun R : Φ ↦ (⟨redSelf R.val, ⟨R.val, R.property, rfl⟩⟩ : Φ_res))
     ⟨fun R₁ R₂ h ↦ by
       have h1 := (WeierstrassCurve.Affine.Point.equivBaseChangeSelf Wres.toAffine).injective
         (congrArg Subtype.val h)
@@ -604,8 +604,8 @@ private theorem exists_reduced_velu_model.{u}
      by rintro ⟨_, R, hR, rfl⟩; exact ⟨⟨R, hR⟩, rfl⟩⟩
   have heΦ_L : ∀ R : Φ,
       WeierstrassCurve.Affine.Point.reductionHom (valuation L)
-        ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf W.toAffine).symm R.1) =
-      (WeierstrassCurve.Affine.Point.equivBaseChangeSelf Wres.toAffine).symm (eΦ_L R).1 :=
+        ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf W.toAffine).symm R.val) =
+      (WeierstrassCurve.Affine.Point.equivBaseChangeSelf Wres.toAffine).symm (eΦ_L R).val :=
     fun R ↦ (AddEquiv.symm_apply_apply _ _).symm
   obtain ⟨eΦ', heΦ'⟩ := exists_velu_ker_equiv_baseChange W hWL'_red Φ Φ_res eΦ_L heΦ_L
   have h5_exists : ∀ i : Fin 5, ∃ xV yV : 𝒪[L'],
@@ -683,8 +683,8 @@ private lemma reductionHom_comm_velu_variableChange
     (heΦ : ∀ R : Φ,
       AddEquiv.cast (M := fun E : WeierstrassCurve 𝓀[M] ↦ E.toAffine.Point) hred
         (WeierstrassCurve.Affine.Point.reductionHom (valuation M)
-          ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf W.toAffine).symm R.1)) =
-      (WeierstrassCurve.Affine.Point.equivBaseChangeSelf Wres.toAffine).symm (eΦ R).1)
+          ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf W.toAffine).symm R.val)) =
+      (WeierstrassCurve.Affine.Point.equivBaseChangeSelf Wres.toAffine).symm (eΦ R).val)
     (ψ_V : Isogeny W.toAffine V.toAffine)
     (hψV_X : ψ_V.fieldPullback V.toAffine.genericX = W.toAffine.veluX Φ)
     (hψV_Y : ψ_V.fieldPullback V.toAffine.genericY = W.toAffine.veluY Φ)
@@ -768,9 +768,9 @@ private lemma reductionHom_comm_velu_variableChange
           with h1 | h1
         · exact hφQ_ne' h1
         · rw [← hx'_val] at h1
-          exact h1.not_ge ((Valuation.mem_integer_iff (valuation M) _).1 x'_int.2)
+          exact h1.not_ge ((Valuation.mem_integer_iff (valuation M) _).1 x'_int.property)
       have hred_coords := (reductionHom_coords_of_ne_zero hred_φQ_ne).2.2.2
-        (by rw [← hx'_val]; exact x'_int.2) (by rw [← hy'_val]; exact y'_int.2)
+        (by rw [← hx'_val]; exact x'_int.property) (by rw [← hy'_val]; exact y'_int.property)
       rcases hLHS : redM (φ.pointMap Q) with _ | ⟨x₁, y₁, h₁⟩
       · rw [← WeierstrassCurve.Affine.Point.zero_def] at hLHS
         dsimp only [redM, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom] at hLHS
@@ -839,21 +839,21 @@ private theorem torsion_card_contradiction.{u}
   let ιM : 𝓀[M] →ₐ[𝓀[K']] kbar := IsAlgClosed.lift
   let fpt : AddSubgroup.torsionBy (W⁄M).toAffine.Point ℓ →
       ((W.reduction 𝒪[K']).toAffine.map (algebraMap 𝓀[K'] kbar)).Point :=
-    fun Q ↦ WeierstrassCurve.Affine.Point.map ιM (redM Q.1)
+    fun Q ↦ WeierstrassCurve.Affine.Point.map ιM (redM Q.val)
   have hfpt_inj : Function.Injective fpt := fun Q₁ Q₂ h ↦ Subtype.ext <|
-    reductionHom_inj_on_torsion (W⁄M) hℓM ((AddSubgroup.torsionBy.nsmul_iff).1 Q₁.2)
-      ((AddSubgroup.torsionBy.nsmul_iff).1 Q₂.2)
+    reductionHom_inj_on_torsion (W⁄M) hℓM ((AddSubgroup.torsionBy.nsmul_iff).1 Q₁.property)
+      ((AddSubgroup.torsionBy.nsmul_iff).1 Q₂.property)
       (eWM.injective (WeierstrassCurve.Affine.Point.map_injective ιM h))
   have hfpt_mem : ∀ Q, fpt Q ∈ {P |
       ((φ_res.map (algebraMap 𝓀[K'] kbar)) ^ 2 -
         b • (φ_res.map (algebraMap 𝓀[K'] kbar)) + c • 1).pointMap P =
         (0 : Hom _ _).pointMap P} := fun Q ↦ by
     simp only [Set.mem_ofPred_eq, Hom.zero_pointMap]
-    have hpm := Hom.pointMap_map_algebraMap_map (φ_res ^ 2 - b • φ_res + c • 1) ιM (redM Q.1)
+    have hpm := Hom.pointMap_map_algebraMap_map (φ_res ^ 2 - b • φ_res + c • 1) ιM (redM Q.val)
     dsimp only [fpt]
     rw [← map_quadratic_eq (algebraMap 𝓀[K'] kbar) φ_res b c, hpm,
       map_quadratic_eq (algebraMap 𝓀[K'] 𝓀[M]) φ_res b c,
-      hkill_M Q.1 ((AddSubgroup.torsionBy.nsmul_iff).1 Q.2)]
+      hkill_M Q.val ((AddSubgroup.torsionBy.nsmul_iff).1 Q.property)]
     rfl
   have hfin_tor : Finite (AddSubgroup.torsionBy (W⁄M).toAffine.Point ℓ) :=
     Nat.finite_of_card_ne_zero (by
@@ -888,10 +888,10 @@ private theorem quadratic_relation_of_reduced_velu.{u}
     (eΦ : Φ ≃ Φ_res)
     (heΦ : ∀ R : Φ,
       WeierstrassCurve.Affine.Point.reductionHom (valuation K')
-        ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf W.toAffine).symm R.1) =
+        ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf W.toAffine).symm R.val) =
       (WeierstrassCurve.Affine.Point.equivBaseChangeSelf
-        (W.reduction 𝒪[K']).toAffine).symm (eΦ R).1)
-    {N : ℕ} (hN_pos : 0 < N) (hΦ_res_tor : ∀ R : Φ_res, N • R.1 = 0)
+        (W.reduction 𝒪[K']).toAffine).symm (eΦ R).val)
+    {N : ℕ} (hN_pos : 0 < N) (hΦ_res_tor : ∀ R : Φ_res, N • R.val = 0)
     (ψ_V : Isogeny W.toAffine V.toAffine)
     (hψV_X : ψ_V.fieldPullback V.toAffine.genericX = W.toAffine.veluX Φ)
     (hψV_Y : ψ_V.fieldPullback V.toAffine.genericY = W.toAffine.veluY Φ)
@@ -1051,7 +1051,7 @@ private theorem quadratic_relation_of_reduced_velu.{u}
         g.comp (Hom.ofIsogeny ψ_VresM))
       (congrArg Hom.ofIsogeny (hv hDr' hD_resM hD_intM_res.symm))
   obtain ⟨eΦM, heΦM⟩ := exists_velu_ker_equiv_baseChange W hWM_red Φ Φ_res eΦ heΦ
-  have hΦ_resM_tor : ∀ R : Φ_resM, N • R.1 = 0 := by
+  have hΦ_resM_tor : ∀ R : Φ_resM, N • R.val = 0 := by
     rintro ⟨_, R, hR, rfl⟩
     change N • mapAlongSelfHom (W.reduction 𝒪[K']).toAffine (algebraMap 𝓀[K'] 𝓀[M]) R = 0
     rw [← map_nsmul, hΦ_res_tor ⟨R, hR⟩, map_zero]
@@ -1213,7 +1213,7 @@ public theorem exists_reduced_endomorphism_of_goodReduction.{u}
         (Φ_r : AddSubgroup (E.toAffine⁄𝓀[L']).toAffine.Point) [Finite Φ_r]
         (e_r : Φ' ≃ Φ_r)
         (hDr : (D_int.map (residue 𝒪[L'])) • (V_res⁄𝓀[L']).toAffine = E.toAffine),
-        (∀ R : Φ_r, c.natAbs • R.1 = 0) →
+        (∀ R : Φ_r, c.natAbs • R.val = 0) →
         ψ_r.fieldPullback (V_res⁄𝓀[L']).toAffine.genericX = E.toAffine.veluX Φ_r →
         ψ_r.fieldPullback (V_res⁄𝓀[L']).toAffine.genericY = E.toAffine.veluY Φ_r →
         (∀ R : Φ',
@@ -1222,9 +1222,9 @@ public theorem exists_reduced_endomorphism_of_goodReduction.{u}
               (hWL'_red.trans hE.symm)
               (WeierstrassCurve.Affine.Point.reductionHom (valuation L')
                 ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf
-                  ((W⁄L)⁄L').toAffine).symm R.1))) =
+                  ((W⁄L)⁄L').toAffine).symm R.val))) =
           AddEquiv.cast (M := fun U : WeierstrassCurve 𝓀[L'] ↦ U.toAffine.Point) hE
-            ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf E.toAffine).symm (e_r R).1)) →
+            ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf E.toAffine).symm (e_r R).val)) →
         E = ((W⁄L)⁄L').reduction 𝒪[L'] →
         ∃ φ_red : Hom (((W⁄L)⁄L').reduction 𝒪[L']).toAffine
           (((W⁄L)⁄L').reduction 𝒪[L']).toAffine,
@@ -1234,9 +1234,9 @@ public theorem exists_reduced_endomorphism_of_goodReduction.{u}
       have he' : ∀ R : Φ',
           WeierstrassCurve.Affine.Point.reductionHom (valuation L')
             ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf
-              ((W⁄L)⁄L').toAffine).symm R.1) =
+              ((W⁄L)⁄L').toAffine).symm R.val) =
           (WeierstrassCurve.Affine.Point.equivBaseChangeSelf
-            (((W⁄L)⁄L').reduction 𝒪[L']).toAffine).symm (e_r R).1 := fun R ↦ by
+            (((W⁄L)⁄L').reduction 𝒪[L']).toAffine).symm (e_r R).val := fun R ↦ by
         have h1 := (AddEquiv.cast (M := fun U : WeierstrassCurve 𝓀[L'] ↦ U.toAffine.Point)
           hE).injective (he R)
         have hself : hWL'_red.trans hE.symm = rfl := rfl
@@ -1252,9 +1252,9 @@ public theorem exists_reduced_endomorphism_of_goodReduction.{u}
               (hWL'_red.trans hE)
               (WeierstrassCurve.Affine.Point.reductionHom (valuation L')
                 ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf
-                  ((W⁄L)⁄L').toAffine).symm R.1))) =
+                  ((W⁄L)⁄L').toAffine).symm R.val))) =
           (WeierstrassCurve.Affine.Point.equivBaseChangeSelf (Wres⁄𝓀[L']).toAffine).symm
-            (eΦ' R).1) →
+            (eΦ' R).val) →
         E = ((W⁄L)⁄L').reduction 𝒪[L'] →
         ∃ φ_red : Hom (((W⁄L)⁄L').reduction 𝒪[L']).toAffine
           (((W⁄L)⁄L').reduction 𝒪[L']).toAffine,
@@ -1262,7 +1262,7 @@ public theorem exists_reduced_endomorphism_of_goodReduction.{u}
       rintro E rfl hDr he heq
       have hEll : (Wres⁄𝓀[L']).IsElliptic := by
         rw [WeierstrassCurve.baseChange]; infer_instance
-      have htor' : ∀ R : Φ_res', c.natAbs • R.1 = 0 := by
+      have htor' : ∀ R : Φ_res', c.natAbs • R.val = 0 := by
         rintro ⟨_, R, hR, rfl⟩
         change c.natAbs • mapAlongSelfHom Wres.toAffine (algebraMap 𝓀[L] 𝓀[L']) R = 0
         rw [← map_nsmul, hΦ_res_tor ⟨R, hR⟩, map_zero]

@@ -51,6 +51,13 @@ $(\mathrm{sub})$, and $(\mathrm{mix})$, and bounded morphisms (`IsKripkeBoundedM
   `MultiModal.IsKripkeBoundedMorphism.satisfies_iff`,
   `MultiModal.IsKripkeBoundedMorphism.logic_subset_of_surjective`: bounded morphisms and modal
   invariance.
+
+## References
+
+* Rajab Aghamov, Andrey Kudinov, Maik Thanh Nguyen, Jakob Piribauer (2026), On Modal Logics of
+  Full Products of Neighborhood Frames, arXiv:2606.31852 (CC-BY-4.0) — originating paper
+  introducing the (mix) interaction axiom, (sub)/(mix) equivalence over S4^3, mix-augmented
+  filtrations, and FMP for trimodal K/D/T + (mix)
 -/
 
 @[expose] public section

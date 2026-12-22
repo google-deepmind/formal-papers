@@ -26,6 +26,11 @@ are proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.soun
   `LieSuperalgebra.SuperEquiv.trans`, `LieSuperalgebra.SuperEquiv.instGroup`,
   `LieSuperalgebra.SuperEquiv.parityAut`, `LieSuperalgebra.IsLocalSuperderivation`,
   `LieSuperalgebra.IsLocalSuperautomorphism`, `LieSuperalgebra.IsTwoLocalSuperautomorphism`.
+
+## References
+
+* Qingyan Wu, Shoulan Gao, Dong Liu, Chang Ye, *Local derivations and local automorphisms on the
+  super Virasoro algebras*, arXiv:2302.05837 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,7 +212,7 @@ on `L ⧸ I` via `quotientGrading ℒ I`, descending `proj ℒ i` through `I.map
     (DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun y ↦ by
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
-      obtain ⟨x, hx, hxy⟩ := (mem_quotientGrading_iff).mp y.2
+      obtain ⟨x, hx, hxy⟩ := (mem_quotientGrading_iff).mp y.property
       have hk : ∀ {k : ZMod 2}, k ≠ i → p k (y : L ⧸ I) = 0 := fun hki ↦ Subtype.ext <| by
         change I.mapQ I (proj ℒ _) _ (y : L ⧸ I) = 0
         rw [← hxy, Submodule.mapQ_apply, proj_of_mem_ne ℒ hx hki.symm, Submodule.Quotient.mk_zero]
@@ -533,7 +538,7 @@ private lemma isLieSuperderivation_conj {ℒ₁ : ZMod 2 → Submodule R L}
     {D : L →ₗ[R] L} (hD : IsLieSuperderivation ℒ₁ d D) :
     IsLieSuperderivation ℒ₂ d (φ.toLinearEquiv.conj D) := by
   rw [isLieSuperderivation_iff]
-  refine ⟨TauCeti.LinearMap.isHomogeneous_def.mpr fun i y hy ↦ ?_, fun i y hy z ↦ ?_⟩
+  refine ⟨LinearMap.isHomogeneous_def.mpr fun i y hy ↦ ?_, fun i y hy z ↦ ?_⟩
   · change φ (D (φ.symm y)) ∈ ℒ₂ _; exact φ.map_mem (hD.map_mem (φ.symm.map_mem hy))
   · change φ (D (φ.symm (bracket ℒ₂ y z))) =
       bracket ℒ₂ (φ (D (φ.symm y))) z + koszulSign d i • bracket ℒ₂ y (φ (D (φ.symm z)))
@@ -737,7 +742,7 @@ theorem superHeisenberg_strict_localSuperderivation_rat :
   have hbr : ∀ a b : ℚ × ℚ, bracket (prodGrading ℚ ℚ ℚ) a b = (a.2 * b.2, 0) := fun _ _ ↦ rfl
   have heven : IsLieSuperderivation (prodGrading ℚ ℚ ℚ) 0 heisenbergHalfDeriv :=
     (isLieSuperderivation_iff (prodGrading ℚ ℚ ℚ)).mpr
-      ⟨TauCeti.LinearMap.isHomogeneous_def.mpr fun i u hu ↦ by
+      ⟨LinearMap.isHomogeneous_def.mpr fun i u hu ↦ by
         rcases eq_zero_or_eq_one i with rfl | rfl <;>
           simp [heisenbergHalfDeriv, (mem_prodGrading_zero_iff ℚ ℚ ℚ).mp,
             (mem_prodGrading_one_iff ℚ ℚ ℚ).mp, hu],

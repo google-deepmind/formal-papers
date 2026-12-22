@@ -20,6 +20,8 @@ Hedberg--Welland geometric-mean domination and open-endedness of $\mathcal{A}(p,
   **51** (1975), 143--148.
 - X. B. Hao, S. Yang, and B. D. Li, *Estimates of discrete Riesz potentials on discrete weighted
   Lebesgue spaces*, Ann. Funct. Anal. **15** (2024), 51.
+* Xiong Hu, Xuebing Hao, Baode Li, *Endpoint estimates of discrete fractional operators on
+  discrete weighted Lebesgue spaces*, arXiv:2412.19402 (2024) (source licensed under CC BY 4.0).
 -/
 
 open scoped ENNReal NNReal

@@ -19,6 +19,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -1084,7 +1085,7 @@ private lemma integrable_pearsonIVPDFReal_of_measure {a s : ℝ} {f : ℝ → �
     Integrable f (pearsonIVMeasure a s) ↔ Integrable (fun x ↦ pearsonIVPDFReal a s x * f x) := by
   rw [pearsonIVMeasure_def, show pearsonIVPDF a s = fun x ↦ ENNReal.ofReal (pearsonIVPDFReal a s x)
     from funext (pearsonIVPDF_apply a s)]
-  have h := TauCeti.Probability.integrable_withDensity_ofReal_iff (μ := volume) (g := f)
+  have h := TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff (μ := volume) (g := f)
     (measurable_pearsonIVPDFReal a s).aemeasurable (ae_of_all _ (pearsonIVPDFReal_nonneg a s))
   simpa only [smul_eq_mul] using h
 
@@ -1093,7 +1094,7 @@ private lemma integral_pearsonIVMeasure_eq {a s : ℝ} (f : ℝ → ℝ) :
   rw [pearsonIVMeasure_def, show pearsonIVPDF a s = fun x ↦ ENNReal.ofReal (pearsonIVPDFReal a s x)
     from funext (pearsonIVPDF_apply a s)]
   simpa only [smul_eq_mul] using
-    TauCeti.Probability.integral_withDensity_ofReal
+    TauCeti.MeasureTheory.integral_withDensity_ofReal
       (measurable_pearsonIVPDFReal a s).aemeasurable
       (ae_of_all _ (pearsonIVPDFReal_nonneg a s)) f
 

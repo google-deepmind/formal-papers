@@ -48,6 +48,11 @@ with a one-form $\alpha \in \Omega^1(M)$:
   `TauCeti.SmoothForm.IsContactForm.eval₂_symplectizationForm_reeb_right`,
   `TauCeti.SmoothForm.IsContactForm.eval₂_symplectizationForm_reeb_left`,
   `TauCeti.SmoothForm.eval₂_symplectizationForm_translation`.
+
+## References
+
+* Urs Frauenfelder, *V-shaped action functional with delay*, arXiv:2206.06735 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -213,9 +218,9 @@ theorem eval₂_symplectizationForm_apply (α : SmoothForm I M ℝ 1) (p : ℝ �
     (symplectizationForm α).eval₂ p v w =
       Real.exp p.1 *
         (NormedSpace.fromTangentSpace p.1 (Manifold.tangentSpaceProdEquiv p v).1 *
-            α.1 p.2 ![(Manifold.tangentSpaceProdEquiv p w).2] -
+            α.val p.2 ![(Manifold.tangentSpaceProdEquiv p w).2] -
           NormedSpace.fromTangentSpace p.1 (Manifold.tangentSpaceProdEquiv p w).1 *
-            α.1 p.2 ![(Manifold.tangentSpaceProdEquiv p v).2] +
+            α.val p.2 ![(Manifold.tangentSpaceProdEquiv p v).2] +
           (mextDerivₗ I 1 α).eval₂ p.2 (Manifold.tangentSpaceProdEquiv p v).2
             (Manifold.tangentSpaceProdEquiv p w).2) := by
   rw [symplectizationForm_def, eval₂_mextDerivₗ_symplectization]
@@ -240,8 +245,8 @@ $e^r \alpha(w_2)$. -/
 theorem eval₂_symplectizationForm_liouville_left (α : SmoothForm I M ℝ 1) (p : ℝ × M)
     (w : TangentSpace (𝓘(ℝ).prod I) p) :
     (symplectizationForm α).eval₂ p (symplectizationLiouvilleField p) w =
-      Real.exp p.1 * α.1 p.2 ![(Manifold.tangentSpaceProdEquiv p w).2] := by
-  have hα0 : α.1 p.2 ![(0 : TangentSpace I p.2)] = 0 := (α.1 p.2).map_coord_zero 0 rfl
+      Real.exp p.1 * α.val p.2 ![(Manifold.tangentSpaceProdEquiv p w).2] := by
+  have hα0 : α.val p.2 ![(0 : TangentSpace I p.2)] = 0 := (α.val p.2).map_coord_zero 0 rfl
   rw [eval₂_symplectizationForm_apply, tangentSpaceProdEquiv_symplectizationLiouvilleField,
     ContinuousLinearEquiv.apply_symm_apply, hα0, SmoothBundleForm.eval₂_zero_left]
   simp
@@ -251,7 +256,7 @@ $-e^r \alpha(v_2)$. -/
 theorem eval₂_symplectizationForm_liouville_right (α : SmoothForm I M ℝ 1) (p : ℝ × M)
     (v : TangentSpace (𝓘(ℝ).prod I) p) :
     (symplectizationForm α).eval₂ p v (symplectizationLiouvilleField p) =
-      -(Real.exp p.1 * α.1 p.2 ![(Manifold.tangentSpaceProdEquiv p v).2]) := by
+      -(Real.exp p.1 * α.val p.2 ![(Manifold.tangentSpaceProdEquiv p v).2]) := by
   rw [SmoothBundleForm.eval₂_swap, eval₂_symplectizationForm_liouville_left]
 
 /-- Contracting `symplectizationForm α` with `symplectizationReebField α` on the right gives

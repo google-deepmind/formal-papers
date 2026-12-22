@@ -47,6 +47,11 @@ Lipschitz bounds for rescaled Softplus two-layer neural network classes on $[0, 
   `SoftplusNetwork.uniformRestrict`,
   `SoftplusNetwork.lipschitzOnWith_uniformRestrict_sq`,
   `SoftplusNetwork.lipschitzOnWith_uniformRestrict_energyDensity`.
+
+## References
+
+* Nikola B. Kovachki, Samuel Lanthaler, Hrushikesh Mhaskar, *Data Complexity Estimates for
+  Operator Learning*, arXiv:2405.15992 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -678,14 +683,14 @@ theorem abs_energyDensity_eval_rescaledSoftplus_sub_le {τ B Vmax : ℝ} (hτ : 
 /-- Restriction of a function on `EuclideanSpace ℝ (Fin d)` to `unitClosedCube d` inside the
 canonical uniform-metric space `unitClosedCube d →ᵤ ℝ`. -/
 def uniformRestrict (d : ℕ) (f : EuclideanSpace ℝ (Fin d) → ℝ) : unitClosedCube d →ᵤ ℝ :=
-  UniformFun.ofFun (fun x : unitClosedCube d ↦ f x.1)
+  UniformFun.ofFun (fun x : unitClosedCube d ↦ f x.val)
 
 /-- Definitional expansion of `SoftplusNetwork.uniformRestrict`. -/
 theorem uniformRestrict_def (d : ℕ) (f : EuclideanSpace ℝ (Fin d) → ℝ) :
-    uniformRestrict d f = UniformFun.ofFun (fun x : unitClosedCube d ↦ f x.1) := rfl
+    uniformRestrict d f = UniformFun.ofFun (fun x : unitClosedCube d ↦ f x.val) := rfl
 
 @[simp, grind =] theorem uniformRestrict_toFun (d : ℕ) (f : EuclideanSpace ℝ (Fin d) → ℝ)
-    (x : unitClosedCube d) : UniformFun.toFun (uniformRestrict d f) x = f x.1 := rfl
+    (x : unitClosedCube d) : UniformFun.toFun (uniformRestrict d f) x = f x.val := rfl
 
 /-- Lipschitz continuity on `admissibleParams d m (2 * B) (4 * B) 1` of $p \mapsto u_p^2$ into
 `unitClosedCube d →ᵤ ℝ` with constant `sqLipschitzConst B`. -/
@@ -697,12 +702,12 @@ theorem lipschitzOnWith_uniformRestrict_sq {τ B : ℝ} (hτ : 1 ≤ τ) (hB : 0
   have heq : (fun p : TwoLayerNetParams d m ↦
         uniformRestrict d (fun x ↦ (eval (Real.rescaledSoftplus τ) p x) ^ 2)) =
       fun p ↦ UniformFun.ofFun (fun x : unitClosedCube d ↦
-        (eval (Real.rescaledSoftplus τ) p x.1) ^ 2) := rfl
+        (eval (Real.rescaledSoftplus τ) p x.val) ^ 2) := rfl
   rw [heq, UniformFun.lipschitzOnWith_ofFun_iff]
   intro x
   refine lipschitzOnWith_iff_dist_le_mul.mpr fun p hp p' hp' ↦ ?_
   rw [Real.dist_eq, Real.coe_toNNReal _ (sqLipschitzConst_nonneg hB)]
-  exact abs_sq_eval_rescaledSoftplus_sub_le hτ hp hp' x.2
+  exact abs_sq_eval_rescaledSoftplus_sub_le hτ hp hp' x.property
 
 /-- Lipschitz continuity on `admissibleParams d m (2 * B) (4 * B) 1` of
 $p \mapsto \|\nabla u_p\|^2 + V u_p^2$ into `unitClosedCube d →ᵤ ℝ` with constant
@@ -721,13 +726,13 @@ theorem lipschitzOnWith_uniformRestrict_energyDensity {τ B Vmax : ℝ} (hτ : 1
           ‖gradient (eval (Real.rescaledSoftplus τ) p) x‖ ^ 2 +
             V x * (eval (Real.rescaledSoftplus τ) p x) ^ 2)) =
       fun p ↦ UniformFun.ofFun (fun x : unitClosedCube d ↦
-        ‖gradient (eval (Real.rescaledSoftplus τ) p) x.1‖ ^ 2 +
-          V x.1 * (eval (Real.rescaledSoftplus τ) p x.1) ^ 2) := rfl
+        ‖gradient (eval (Real.rescaledSoftplus τ) p) x.val‖ ^ 2 +
+          V x.val * (eval (Real.rescaledSoftplus τ) p x.val) ^ 2) := rfl
   rw [heq, UniformFun.lipschitzOnWith_ofFun_iff]
   intro x
   refine lipschitzOnWith_iff_dist_le_mul.mpr fun p hp p' hp' ↦ ?_
   rw [Real.dist_eq, Real.coe_toNNReal _ (energyLipschitzConst_nonneg hB (by linarith) hVmax)]
-  exact abs_energyDensity_eval_rescaledSoftplus_sub_le hτ hV hp hp' x.2
+  exact abs_energyDensity_eval_rescaledSoftplus_sub_le hτ hV hp hp' x.property
 
 end ParameterLipschitz
 

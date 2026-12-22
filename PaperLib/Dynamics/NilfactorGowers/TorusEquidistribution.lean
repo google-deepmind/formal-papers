@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Dynamics.NilfactorGowers.WeylDichotomy
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import TauCeti.Analysis.Fourier.Fejer
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.Floor
@@ -23,9 +24,9 @@ torus $\mathbb{R}^d/\mathbb{Z}^d$:
 * `AddCircle.unitCubeMeasure`: product Lebesgue probability measure on $(0, 1]^d$,
 * `AddCircle.measurePreserving_lowerTriangularFract`: lower-triangular fractional-part
   skew-product maps $x_r \mapsto \{x_r + H_r(x_0, \dots, x_{r-1})\}$ preserve `unitCubeMeasure d`,
-* `AddCircle.fejerWeight`, `AddCircle.fejerKernel`, `AddCircle.fejerConv1D`,
-  `AddCircle.fejerKernelMulti`, `AddCircle.fejerConvMulti`: explicit 1D and $d$-dimensional Fejér
-  kernels and convolutions with rational-power Lipschitz approximation bounds,
+* `AddCircle.fejerWeight`, `AddCircle.fejerConv1D`, `AddCircle.fejerKernelMulti`,
+  `AddCircle.fejerConvMulti`: explicit 1D and $d$-dimensional Fejér convolutions built on
+  `TauCeti.fejerKernel` with rational-power Lipschitz approximation bounds,
 * `AddCircle.torus_coord_dichotomy`: quantitative $d$-dimensional polynomial torus
   equidistribution dichotomy via $d$-dimensional Fejér approximation and
   `AddCircle.weyl_one_dim_dichotomy`.
@@ -37,7 +38,7 @@ torus $\mathbb{R}^d/\mathbb{Z}^d$:
   `AddCircle.integral_unitCubeMeasure_shift_periodic`,
   `AddCircle.integral_unitCubeMeasure_sub_periodic`,
   `AddCircle.integral_charExp_int_Ioc`, `AddCircle.integral_charExp_unitCube`.
-* `AddCircle.fejerWeight`, `AddCircle.fejerKernel`, `AddCircle.fejerConv1D`,
+* `AddCircle.fejerWeight`, `AddCircle.fejerConv1D`,
   `AddCircle.fejerKernelMulti`, `AddCircle.fejerConvMulti`,
   `AddCircle.fejerKernel_fourier`, `AddCircle.integral_fejerKernel`,
   `AddCircle.fejerKernel_le_tail`, `AddCircle.norm_fejerConv1D_sub_le`,
@@ -185,8 +186,8 @@ theorem measurePreserving_lowerTriangularFract :
         H_base j y₁ = H_base j y₂ := by
       apply hH_dep j.castSucc (embed y₁) (embed y₂)
       intro k hk
-      have hk_lt : k.1 < d := lt_trans hk j.2
-      let i : Fin d := ⟨k.1, hk_lt⟩
+      have hk_lt : k.val < d := lt_trans hk j.isLt
+      let i : Fin d := ⟨k.val, hk_lt⟩
       have hk_eq : k = i.castSucc := Fin.ext rfl
       rw [hk_eq, hembed_lt, hembed_lt]
       exact hy i hk
@@ -206,14 +207,14 @@ theorem measurePreserving_lowerTriangularFract :
       have hH_eq_last : H (Fin.last d) x = h_last (e x).2 := by
         apply hH_dep (Fin.last d) x (embed (e x).2)
         intro k hk
-        let i : Fin d := ⟨k.1, hk⟩
+        let i : Fin d := ⟨k.val, hk⟩
         have hk_eq : k = i.castSucc := Fin.ext rfl
         rw [hk_eq, hembed_lt, he_snd]
       have hH_eq_cast (j : Fin d) : H j.castSucc x = H_base j (e x).2 := by
         apply hH_dep j.castSucc x (embed (e x).2)
         intro k hk
-        have hk_lt : k.1 < d := lt_trans hk j.2
-        let i : Fin d := ⟨k.1, hk_lt⟩
+        have hk_lt : k.val < d := lt_trans hk j.isLt
+        let i : Fin d := ⟨k.val, hk_lt⟩
         have hk_eq : k = i.castSucc := Fin.ext rfl
         rw [hk_eq, hembed_lt, he_snd]
       refine Fin.lastCases ?_ (fun j ↦ ?_) r
@@ -428,99 +429,52 @@ theorem fejerWeight_le_one (K : ℕ) (k : ℤ) : fejerWeight K k ≤ 1 := by
   have : 0 ≤ (k.natAbs : ℝ) / (K : ℝ) := by positivity
   linarith
 
-/-- One-dimensional Fejér kernel $F_K(t) = K^{-1} \left|\sum_{m=0}^{K-1} e(m t)\right|^2$. -/
-noncomputable def fejerKernel (K : ℕ) (t : ℝ) : ℝ :=
-  (K : ℝ)⁻¹ * ‖∑ m ∈ Finset.range K, charExp (((m : ℝ) * t : ℝ) : AddCircle (1 : ℝ))‖ ^ 2
-
-lemma fejerKernel_def (K : ℕ) (t : ℝ) :
-    fejerKernel K t =
-      (K : ℝ)⁻¹ * ‖∑ m ∈ Finset.range K, charExp (((m : ℝ) * t : ℝ) : AddCircle (1 : ℝ))‖ ^ 2 :=
-  rfl
-
-@[simp]
-theorem fejerKernel_zero_order (t : ℝ) : fejerKernel 0 t = 0 := by
-  simp [fejerKernel_def]
-
-theorem fejerKernel_nonneg (K : ℕ) (t : ℝ) : 0 ≤ fejerKernel K t := by
-  rw [fejerKernel_def]; positivity
-
-theorem continuous_fejerKernel (K : ℕ) : Continuous (fejerKernel K) := by
-  unfold fejerKernel
-  refine continuous_const.mul ((continuous_finsetSum _ fun m _ ↦ ?_).norm.pow 2)
-  exact continuous_charExp.comp (continuous_quotient_mk'.comp (continuous_const.mul continuous_id))
-
-private lemma fiber_card_sub_range (K : ℕ) {k : ℤ} (hk : k ∈ Finset.Ioo (-(K : ℤ)) (K : ℤ)) :
-    ((Finset.range K ×ˢ Finset.range K).filter
-      (fun p : ℕ × ℕ ↦ (p.1 : ℤ) - (p.2 : ℤ) = k)).card = K - k.natAbs := by
-  have hkb := Finset.mem_Ioo.mp hk
-  rw [← Finset.card_range (K - k.natAbs)]
-  by_cases hkn : 0 ≤ k
-  · have hka : (k.natAbs : ℤ) = k := Int.natAbs_of_nonneg hkn
-    refine Finset.card_bij (fun (p : ℕ × ℕ) _ ↦ p.2) (fun p hp ↦ ?_)
-      (fun p₁ hp₁ p₂ hp₂ heq ↦ ?_) (fun n hn ↦ ?_)
-    · simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hp ⊢; omega
-    · simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hp₁ hp₂
-      exact Prod.ext (by omega) heq
-    · simp only [Finset.mem_range] at hn
-      refine ⟨(n + k.natAbs, n), ?_, rfl⟩
-      simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range]; omega
-  · push Not at hkn
-    have hka : (k.natAbs : ℤ) = -k := Int.ofNat_natAbs_of_nonpos hkn.le
-    refine Finset.card_bij (fun (p : ℕ × ℕ) _ ↦ p.1) (fun p hp ↦ ?_)
-      (fun p₁ hp₁ p₂ hp₂ heq ↦ ?_) (fun m hm ↦ ?_)
-    · simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hp ⊢; omega
-    · simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hp₁ hp₂
-      exact Prod.ext heq (by omega)
-    · simp only [Finset.mem_range] at hm
-      refine ⟨(m, m + k.natAbs), ?_, rfl⟩
-      simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range]; omega
+private lemma fourier_one_eq_charExp (k : ℤ) (t : ℝ) :
+    AddCircle.fourier (T := (1 : ℝ)) k (t : AddCircle (1 : ℝ)) =
+      charExp (((k : ℝ) * t : ℝ) : AddCircle (1 : ℝ)) := by
+  rw [AddCircle.fourier_coe_apply, charExp_def]
+  congr 1; push_cast; ring
 
 /-- Exact Fourier expansion of the 1D Fejér kernel $F_K(t) = \sum_{|k| < K} (1 - |k|/K) e(k t)$. -/
 theorem fejerKernel_fourier (K : ℕ) (hK : 1 ≤ K) (t : ℝ) :
-    (fejerKernel K t : ℂ) = ∑ k ∈ Finset.Ioo (-(K : ℤ)) (K : ℤ),
-      (fejerWeight K k : ℂ) * charExp (((k : ℝ) * t : ℝ) : AddCircle (1 : ℝ)) := by
+    (TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) : ℂ) =
+      ∑ k ∈ Finset.Ioo (-(K : ℤ)) (K : ℤ),
+        (fejerWeight K k : ℂ) * charExp (((k : ℝ) * t : ℝ) : AddCircle (1 : ℝ)) := by
   have hKpos : (0 : ℝ) < K := by positivity
-  rw [fejerKernel_def, Complex.ofReal_mul, Complex.ofReal_inv, Complex.ofReal_natCast,
-    ← Complex.normSq_eq_norm_sq, ← Complex.mul_conj, starRingEnd_apply, star_sum,
-    Finset.sum_mul_sum, ← Finset.sum_product']
-  have hterm (p : ℕ × ℕ) :
-      charExp (((p.1 : ℝ) * t : ℝ) : AddCircle (1 : ℝ)) *
-          star (charExp (((p.2 : ℝ) * t : ℝ) : AddCircle (1 : ℝ))) =
-        charExp (((((p.1 : ℤ) - (p.2 : ℤ) : ℤ) : ℝ) * t : ℝ) : AddCircle (1 : ℝ)) := by
-    rw [← charExp_sub, ← QuotientAddGroup.mk_sub]; congr 2; push_cast; ring
-  simp_rw [hterm]
-  have hmaps : ∀ p ∈ Finset.range K ×ˢ Finset.range K,
-      (p.1 : ℤ) - (p.2 : ℤ) ∈ Finset.Ioo (-(K : ℤ)) (K : ℤ) := fun p hp ↦ by
-    simp only [Finset.mem_product, Finset.mem_range, Finset.mem_Ioo] at hp ⊢; omega
-  rw [← Finset.sum_fiberwise_of_maps_to hmaps, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  have hconst : ∑ p ∈ (Finset.range K ×ˢ Finset.range K).filter
-      (fun p ↦ (p.1 : ℤ) - (p.2 : ℤ) = k),
-        charExp (((((p.1 : ℤ) - (p.2 : ℤ) : ℤ) : ℝ) * t : ℝ) : AddCircle (1 : ℝ)) =
-      ((K - k.natAbs : ℕ) : ℂ) * charExp (((k : ℝ) * t : ℝ) : AddCircle (1 : ℝ)) := by
-    have h1 : ∑ p ∈ (Finset.range K ×ˢ Finset.range K).filter
-        (fun p ↦ (p.1 : ℤ) - (p.2 : ℤ) = k),
-          charExp (((((p.1 : ℤ) - (p.2 : ℤ) : ℤ) : ℝ) * t : ℝ) : AddCircle (1 : ℝ)) =
-        ∑ _p ∈ (Finset.range K ×ˢ Finset.range K).filter
-          (fun p ↦ (p.1 : ℤ) - (p.2 : ℤ) = k),
-            charExp (((k : ℝ) * t : ℝ) : AddCircle (1 : ℝ)) :=
-      Finset.sum_congr rfl fun p hp ↦ by rw [(Finset.mem_filter.mp hp).2]
-    rw [h1, Finset.sum_const, fiber_card_sub_range K hk, nsmul_eq_mul]
-  rw [hconst, ← mul_assoc]
+  have hKne : (K : ℂ) ≠ 0 := by exact_mod_cast hKpos.ne'
+  have hsum := TauCeti.sum_Icc_max_sub_abs_mul_fourier
+    (T := (1 : ℝ)) (M := K) (K := K) le_rfl (t : AddCircle (1 : ℝ))
+  have hsub : Finset.Ioo (-(K : ℤ)) (K : ℤ) ⊆ Finset.Icc (-(K : ℤ)) (K : ℤ) :=
+    Finset.Ioo_subset_Icc_self
+  have hrestrict :
+      ∑ n ∈ Finset.Icc (-(K : ℤ)) (K : ℤ),
+          ((max (0 : ℝ) ((K : ℝ) - |(n : ℝ)|) : ℝ) : ℂ) *
+            AddCircle.fourier (T := (1 : ℝ)) n (t : AddCircle (1 : ℝ)) =
+        ∑ n ∈ Finset.Ioo (-(K : ℤ)) (K : ℤ),
+          ((max (0 : ℝ) ((K : ℝ) - |(n : ℝ)|) : ℝ) : ℂ) *
+            AddCircle.fourier (T := (1 : ℝ)) n (t : AddCircle (1 : ℝ)) := by
+    refine (Finset.sum_subset hsub fun n hn hnot ↦ ?_).symm
+    have hnb := Finset.mem_Icc.mp hn
+    have hle : (K : ℝ) ≤ |(n : ℝ)| := by
+      rw [Finset.mem_Ioo] at hnot
+      have habs : n = -(K : ℤ) ∨ n = (K : ℤ) := by omega
+      rcases habs with rfl | rfl <;> simp [abs_of_pos hKpos]
+    simp [max_eq_left (sub_nonpos.mpr hle)]
+  rw [hrestrict] at hsum
+  apply mul_left_cancel₀ hKne
+  rw [← hsum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [← mul_assoc, fourier_one_eq_charExp]
   congr 1
-  have hka : k.natAbs ≤ K := by
-    have := Finset.mem_Ioo.mp hk; omega
-  rw [fejerWeight_def, max_eq_right (by
-    have : (k.natAbs : ℝ) / (K : ℝ) ≤ 1 := (div_le_one hKpos).mpr (by exact_mod_cast hka)
-    linarith)]
-  rw [Nat.cast_sub hka]
-  push_cast
-  field_simp [(by exact_mod_cast hKpos.ne' : (K : ℂ) ≠ 0)]
+  have h1 : (K : ℝ) * fejerWeight K k = max (0 : ℝ) ((K : ℝ) - |(k : ℝ)|) := by
+    rw [fejerWeight_def, mul_max_of_nonneg _ _ hKpos.le, mul_zero, mul_sub, mul_one,
+      mul_div_cancel₀ _ hKpos.ne', Nat.cast_natAbs, Int.cast_abs]
+  exact_mod_cast h1.symm
 
 /-- Normalization of the 1D Fejér kernel: $\int_0^1 F_K(t)\,dt = 1$ for $K \ge 1$. -/
 theorem integral_fejerKernel (K : ℕ) (hK : 1 ≤ K) :
-    ∫ t in Set.Ioc (0 : ℝ) 1, fejerKernel K t = 1 := by
-  have hC : ∫ t in Set.Ioc (0 : ℝ) 1, (fejerKernel K t : ℂ) = 1 := by
+    ∫ t in Set.Ioc (0 : ℝ) 1, TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) = 1 := by
+  have hC : ∫ t in Set.Ioc (0 : ℝ) 1, (TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) : ℂ) = 1 := by
     simp_rw [fejerKernel_fourier K hK]
     rw [integral_finsetSum]
     · simp_rw [integral_const_mul, integral_charExp_int_Ioc]
@@ -533,10 +487,12 @@ theorem integral_fejerKernel (K : ℕ) (hK : 1 ≤ K) :
     · intro k _
       exact (continuous_const.mul (continuous_charExp.comp
         (continuous_quotient_mk'.comp (continuous_const.mul continuous_id)))).integrableOn_Ioc
-  have hint : IntegrableOn (fejerKernel K) (Set.Ioc (0 : ℝ) 1) volume :=
-    (continuous_fejerKernel K).integrableOn_Ioc
+  have hint : IntegrableOn (fun t : ℝ ↦ TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)))
+      (Set.Ioc (0 : ℝ) 1) volume :=
+    ((TauCeti.continuous_fejerKernel K).comp continuous_quotient_mk').integrableOn_Ioc
   have hcomm := Complex.ofRealCLM.integral_comp_comm hint
-  change ∫ t in Set.Ioc (0 : ℝ) 1, Complex.ofRealCLM (fejerKernel K t) = 1 at hC
+  change ∫ t in Set.Ioc (0 : ℝ) 1,
+    Complex.ofRealCLM (TauCeti.fejerKernel K (t : AddCircle (1 : ℝ))) = 1 at hC
   rw [hcomm] at hC
   exact Complex.ofReal_injective (by simpa using hC)
 
@@ -544,59 +500,61 @@ theorem integral_fejerKernel (K : ℕ) (hK : 1 ≤ K) :
 whenever $t \notin \mathbb{Z}$. -/
 theorem fejerKernel_le_tail {K : ℕ} (hK : 1 ≤ K) {t : ℝ}
     (ht : (t : AddCircle (1 : ℝ)) ≠ 0) :
-    fejerKernel K t ≤ 1 / (4 * (K : ℝ) * ‖(t : AddCircle (1 : ℝ))‖ ^ 2) := by
-  have hshift : ‖∑ m ∈ Finset.range K, charExp (((m : ℝ) * t : ℝ) : AddCircle (1 : ℝ))‖ =
-      ‖∑ m ∈ Finset.Icc 1 K, charExp (m • (t : AddCircle (1 : ℝ)))‖ := by
-    have hsum : ∑ m ∈ Finset.Icc 1 K, charExp (m • (t : AddCircle (1 : ℝ))) =
-        charExp (t : AddCircle (1 : ℝ)) *
-          ∑ m ∈ Finset.range K, charExp (((m : ℝ) * t : ℝ) : AddCircle (1 : ℝ)) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_nbij (fun m ↦ m - 1) (fun m hm ↦ ?_) (fun m₁ hm₁ m₂ hm₂ heq ↦ ?_)
-        (fun m hm ↦ ?_) (fun m hm ↦ ?_)
-      · simp only [Finset.mem_Icc, Finset.mem_range] at hm ⊢; omega
-      · simp only [Finset.mem_coe, Finset.mem_Icc] at hm₁ hm₂; dsimp only at heq; omega
-      · simp only [Finset.mem_coe, Finset.mem_range] at hm
-        exact ⟨m + 1, by simp only [Finset.mem_coe, Finset.mem_Icc]; omega,
-          by dsimp only; omega⟩
-      · simp only [Finset.mem_Icc] at hm
-        rw [← charExp_add, ← QuotientAddGroup.mk_nsmul, nsmul_eq_mul, ← QuotientAddGroup.mk_add]
-        congr 2; rw [Nat.cast_sub hm.1]; push_cast; ring
-    rw [hsum, norm_mul, norm_charExp, one_mul]
-  rw [fejerKernel_def, hshift]
-  have hgeo := (norm_sum_charExp_nsmul_le K (t : AddCircle (1 : ℝ))).2 ht
+    TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) ≤
+      1 / (4 * (K : ℝ) * ‖(t : AddCircle (1 : ℝ))‖ ^ 2) := by
   have hKpos : (0 : ℝ) < K := by positivity
   have htn_pos : 0 < ‖(t : AddCircle (1 : ℝ))‖ := norm_pos_iff.mpr ht
-  calc (K : ℝ)⁻¹ * ‖∑ m ∈ Finset.Icc 1 K, charExp (m • (t : AddCircle (1 : ℝ)))‖ ^ 2
-    _ ≤ (K : ℝ)⁻¹ * (1 / (2 * ‖(t : AddCircle (1 : ℝ))‖)) ^ 2 := by
-        gcongr
+  have hf1 : AddCircle.fourier (T := (1 : ℝ)) 1 (t : AddCircle (1 : ℝ)) =
+      charExp (t : AddCircle (1 : ℝ)) := by
+    simpa using fourier_one_eq_charExp 1 t
+  have hden : 4 * ‖(t : AddCircle (1 : ℝ))‖ ≤
+      ‖AddCircle.fourier (T := (1 : ℝ)) 1 (t : AddCircle (1 : ℝ)) - 1‖ := by
+    rw [hf1, norm_sub_rev]
+    exact four_mul_norm_le_norm_one_sub_charExp (t : AddCircle (1 : ℝ))
+  have hne : AddCircle.fourier (T := (1 : ℝ)) 1 (t : AddCircle (1 : ℝ)) ≠ 1 := fun h1 ↦ by
+    rw [h1, sub_self, norm_zero] at hden
+    linarith
+  have hle := TauCeti.fejerKernel_le (T := (1 : ℝ)) K (t : AddCircle (1 : ℝ)) hne
+  have hsq : (4 * ‖(t : AddCircle (1 : ℝ))‖) ^ 2 ≤
+      ‖AddCircle.fourier (T := (1 : ℝ)) 1 (t : AddCircle (1 : ℝ)) - 1‖ ^ 2 :=
+    pow_le_pow_left₀ (by positivity) hden 2
+  calc TauCeti.fejerKernel K (t : AddCircle (1 : ℝ))
+    _ ≤ (4 / (K : ℝ)) / ‖AddCircle.fourier (T := (1 : ℝ)) 1 (t : AddCircle (1 : ℝ)) - 1‖ ^ 2 := hle
+    _ ≤ (4 / (K : ℝ)) / (4 * ‖(t : AddCircle (1 : ℝ))‖) ^ 2 :=
+        div_le_div_of_nonneg_left (by positivity) (by positivity) hsq
     _ = 1 / (4 * (K : ℝ) * ‖(t : AddCircle (1 : ℝ))‖ ^ 2) := by
-        field_simp [hKpos.ne', htn_pos.ne']; ring
+        field_simp [hKpos.ne', htn_pos.ne']
 
 /-- One-dimensional Fejér convolution $(F_K * g)(x) = \int_0^1 F_K(t) g(x - t)\,dt$. -/
 noncomputable def fejerConv1D (K : ℕ) (g : ℝ → ℂ) (x : ℝ) : ℂ :=
-  ∫ t in Set.Ioc (0 : ℝ) 1, (fejerKernel K t : ℂ) * g (x - t)
+  ∫ t in Set.Ioc (0 : ℝ) 1, (TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) : ℂ) * g (x - t)
 
 lemma fejerConv1D_def (K : ℕ) (g : ℝ → ℂ) (x : ℝ) :
-    fejerConv1D K g x = ∫ t in Set.Ioc (0 : ℝ) 1, (fejerKernel K t : ℂ) * g (x - t) := rfl
+    fejerConv1D K g x =
+      ∫ t in Set.Ioc (0 : ℝ) 1,
+        (TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) : ℂ) * g (x - t) := rfl
 
 @[simp]
 theorem fejerConv1D_zero_order (g : ℝ → ℂ) (x : ℝ) : fejerConv1D 0 g x = 0 := by
-  simp [fejerConv1D_def]
+  simp [fejerConv1D_def, TauCeti.fejerKernel_zero]
 
 private lemma integral_fejerKernel_mul_min_le {K : ℕ} (hK : 1 ≤ K) {B L η : ℝ}
     (hB : 0 ≤ B) (hL : 0 ≤ L) (hη : 0 < η) :
     ∫ t in Set.Ioc (0 : ℝ) 1,
-        fejerKernel K t * min (2 * B) (L * ‖(t : AddCircle (1 : ℝ))‖) ≤
+        TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) *
+          min (2 * B) (L * ‖(t : AddCircle (1 : ℝ))‖) ≤
       L * η + B / (2 * (K : ℝ) * η ^ 2) := by
   have hpt (t : ℝ) :
-      fejerKernel K t * min (2 * B) (L * ‖(t : AddCircle (1 : ℝ))‖) ≤
-        fejerKernel K t * (L * η) + B / (2 * (K : ℝ) * η ^ 2) := by
+      TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) *
+          min (2 * B) (L * ‖(t : AddCircle (1 : ℝ))‖) ≤
+        TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) * (L * η) + B / (2 * (K : ℝ) * η ^ 2) := by
     by_cases ht : ‖(t : AddCircle (1 : ℝ))‖ < η
     · have h1 : min (2 * B) (L * ‖(t : AddCircle (1 : ℝ))‖) ≤ L * η :=
         (min_le_right _ _).trans (mul_le_mul_of_nonneg_left ht.le hL)
-      have h2 : fejerKernel K t * min (2 * B) (L * ‖(t : AddCircle (1 : ℝ))‖) ≤
-          fejerKernel K t * (L * η) :=
-        mul_le_mul_of_nonneg_left h1 (fejerKernel_nonneg K t)
+      have h2 : TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) *
+            min (2 * B) (L * ‖(t : AddCircle (1 : ℝ))‖) ≤
+          TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) * (L * η) :=
+        mul_le_mul_of_nonneg_left h1 (TauCeti.fejerKernel_nonneg K _)
       have h3 : 0 ≤ B / (2 * (K : ℝ) * η ^ 2) := by positivity
       linarith
     · push Not at ht
@@ -606,35 +564,42 @@ private lemma integral_fejerKernel_mul_min_le {K : ℕ} (hK : 1 ≤ K) {B L η :
       have hsq : η ^ 2 ≤ ‖(t : AddCircle (1 : ℝ))‖ ^ 2 :=
         pow_le_pow_left₀ hη.le ht 2
       have hKpos : (0 : ℝ) < K := by positivity
-      have hfk : fejerKernel K t ≤ 1 / (4 * (K : ℝ) * η ^ 2) :=
+      have hfk : TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) ≤ 1 / (4 * (K : ℝ) * η ^ 2) :=
         htail.trans (one_div_le_one_div_of_le (by positivity) (by gcongr))
-      have h1 : fejerKernel K t * min (2 * B) (L * ‖(t : AddCircle (1 : ℝ))‖) ≤
+      have h1 : TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) *
+            min (2 * B) (L * ‖(t : AddCircle (1 : ℝ))‖) ≤
           (1 / (4 * (K : ℝ) * η ^ 2)) * (2 * B) :=
         mul_le_mul hfk (min_le_left _ _)
           (le_min (by positivity) (mul_nonneg hL (norm_nonneg _))) (by positivity)
       have h2 : (1 / (4 * (K : ℝ) * η ^ 2)) * (2 * B) = B / (2 * (K : ℝ) * η ^ 2) := by
         field_simp [hKpos.ne', hη.ne']; ring
-      have h3 : 0 ≤ fejerKernel K t * (L * η) :=
-        mul_nonneg (fejerKernel_nonneg K t) (by positivity)
+      have h3 : 0 ≤ TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) * (L * η) :=
+        mul_nonneg (TauCeti.fejerKernel_nonneg K _) (by positivity)
       linarith
+  have hcont_fk : Continuous (fun t : ℝ ↦ TauCeti.fejerKernel K (t : AddCircle (1 : ℝ))) :=
+    (TauCeti.continuous_fejerKernel K).comp continuous_quotient_mk'
   have hcont_lhs : Continuous (fun t : ℝ ↦
-      fejerKernel K t * min (2 * B) (L * ‖(t : AddCircle (1 : ℝ))‖)) :=
-    (continuous_fejerKernel K).mul
+      TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) *
+        min (2 * B) (L * ‖(t : AddCircle (1 : ℝ))‖)) :=
+    hcont_fk.mul
       (continuous_const.min (continuous_const.mul (continuous_norm.comp continuous_quotient_mk')))
   have hcont_rhs : Continuous (fun t : ℝ ↦
-      fejerKernel K t * (L * η) + B / (2 * (K : ℝ) * η ^ 2)) :=
-    ((continuous_fejerKernel K).mul continuous_const).add continuous_const
+      TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) * (L * η) + B / (2 * (K : ℝ) * η ^ 2)) :=
+    (hcont_fk.mul continuous_const).add continuous_const
   calc ∫ t in Set.Ioc (0 : ℝ) 1,
-        fejerKernel K t * min (2 * B) (L * ‖(t : AddCircle (1 : ℝ))‖)
+        TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) *
+          min (2 * B) (L * ‖(t : AddCircle (1 : ℝ))‖)
     _ ≤ ∫ t in Set.Ioc (0 : ℝ) 1,
-          (fejerKernel K t * (L * η) + B / (2 * (K : ℝ) * η ^ 2)) :=
+          (TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) * (L * η) +
+            B / (2 * (K : ℝ) * η ^ 2)) :=
         setIntegral_mono_on hcont_lhs.integrableOn_Ioc hcont_rhs.integrableOn_Ioc
           measurableSet_Ioc (fun t _ ↦ hpt t)
-    _ = (∫ t in Set.Ioc (0 : ℝ) 1, fejerKernel K t) * (L * η) +
+    _ = (∫ t in Set.Ioc (0 : ℝ) 1, TauCeti.fejerKernel K (t : AddCircle (1 : ℝ))) * (L * η) +
           B / (2 * (K : ℝ) * η ^ 2) := by
-        rw [integral_add (f := fun t ↦ fejerKernel K t * (L * η))
+        rw [integral_add
+          (f := fun t : ℝ ↦ TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) * (L * η))
           (g := fun _ ↦ B / (2 * (K : ℝ) * η ^ 2))
-          ((continuous_fejerKernel K).mul continuous_const).integrableOn_Ioc
+          (hcont_fk.mul continuous_const).integrableOn_Ioc
           continuous_const.integrableOn_Ioc, integral_mul_const, setIntegral_const]
         simp
     _ = L * η + B / (2 * (K : ℝ) * η ^ 2) := by
@@ -650,35 +615,44 @@ theorem norm_fejerConv1D_sub_le {K : ℕ} (hK : 1 ≤ K) {g : ℝ → ℂ} {B L 
     (hg_lip : ∀ x y, ‖g x - g y‖ ≤ L * ‖((x - y : ℝ) : AddCircle (1 : ℝ))‖)
     (x : ℝ) :
     ‖fejerConv1D K g x - g x‖ ≤ L * η + B / (2 * (K : ℝ) * η ^ 2) := by
-  have h1 : g x = ∫ t in Set.Ioc (0 : ℝ) 1, (fejerKernel K t : ℂ) * g x := by
+  have hcont_fk : Continuous (fun t : ℝ ↦ TauCeti.fejerKernel K (t : AddCircle (1 : ℝ))) :=
+    (TauCeti.continuous_fejerKernel K).comp continuous_quotient_mk'
+  have h1 : g x = ∫ t in Set.Ioc (0 : ℝ) 1,
+      (TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) : ℂ) * g x := by
     rw [integral_mul_const]
-    have hI : ∫ t in Set.Ioc (0 : ℝ) 1, (fejerKernel K t : ℂ) = 1 := by
-      have hint : IntegrableOn (fejerKernel K) (Set.Ioc (0 : ℝ) 1) volume :=
-        (continuous_fejerKernel K).integrableOn_Ioc
+    have hI : ∫ t in Set.Ioc (0 : ℝ) 1,
+        (TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) : ℂ) = 1 := by
+      have hint : IntegrableOn (fun t : ℝ ↦ TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)))
+          (Set.Ioc (0 : ℝ) 1) volume := hcont_fk.integrableOn_Ioc
       have hcomm := Complex.ofRealCLM.integral_comp_comm hint
-      change ∫ t in Set.Ioc (0 : ℝ) 1, Complex.ofRealCLM (fejerKernel K t) = 1
+      change ∫ t in Set.Ioc (0 : ℝ) 1,
+        Complex.ofRealCLM (TauCeti.fejerKernel K (t : AddCircle (1 : ℝ))) = 1
       rw [hcomm, integral_fejerKernel K hK]; simp
     rw [hI, one_mul]
-  have hint1 : IntegrableOn (fun t : ℝ ↦ (fejerKernel K t : ℂ) * g (x - t)) (Set.Ioc (0 : ℝ) 1) :=
-    ((Complex.continuous_ofReal.comp (continuous_fejerKernel K)).mul
+  have hint1 : IntegrableOn (fun t : ℝ ↦
+      (TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) : ℂ) * g (x - t)) (Set.Ioc (0 : ℝ) 1) :=
+    ((Complex.continuous_ofReal.comp hcont_fk).mul
       (hg_cont.comp (continuous_const.sub continuous_id))).integrableOn_Ioc
-  have hint2 : IntegrableOn (fun t : ℝ ↦ (fejerKernel K t : ℂ) * g x) (Set.Ioc (0 : ℝ) 1) :=
-    ((Complex.continuous_ofReal.comp (continuous_fejerKernel K)).mul
-      continuous_const).integrableOn_Ioc
+  have hint2 : IntegrableOn (fun t : ℝ ↦
+      (TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) : ℂ) * g x) (Set.Ioc (0 : ℝ) 1) :=
+    ((Complex.continuous_ofReal.comp hcont_fk).mul continuous_const).integrableOn_Ioc
   rw [fejerConv1D_def, h1, ← integral_sub hint1 hint2]
   simp_rw [← mul_sub]
   refine (norm_integral_le_integral_norm _).trans ?_
-  have hcont_n : Continuous (fun t : ℝ ↦ ‖(fejerKernel K t : ℂ) * (g (x - t) - g x)‖) :=
-    ((Complex.continuous_ofReal.comp (continuous_fejerKernel K)).mul
+  have hcont_n : Continuous (fun t : ℝ ↦
+      ‖(TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) : ℂ) * (g (x - t) - g x)‖) :=
+    ((Complex.continuous_ofReal.comp hcont_fk).mul
       ((hg_cont.comp (continuous_const.sub continuous_id)).sub continuous_const)).norm
   have hcont_m : Continuous (fun t : ℝ ↦
-      fejerKernel K t * min (2 * B) (L * ‖(t : AddCircle (1 : ℝ))‖)) :=
-    (continuous_fejerKernel K).mul
+      TauCeti.fejerKernel K (t : AddCircle (1 : ℝ)) *
+        min (2 * B) (L * ‖(t : AddCircle (1 : ℝ))‖)) :=
+    hcont_fk.mul
       (continuous_const.min (continuous_const.mul (continuous_norm.comp continuous_quotient_mk')))
   refine (setIntegral_mono_on hcont_n.integrableOn_Ioc hcont_m.integrableOn_Ioc
     measurableSet_Ioc fun t _ ↦ ?_).trans (integral_fejerKernel_mul_min_le hK hB hL hη)
-  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (fejerKernel_nonneg K t)]
-  refine mul_le_mul_of_nonneg_left (le_min ?_ ?_) (fejerKernel_nonneg K t)
+  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
+    abs_of_nonneg (TauCeti.fejerKernel_nonneg K _)]
+  refine mul_le_mul_of_nonneg_left (le_min ?_ ?_) (TauCeti.fejerKernel_nonneg K _)
   · calc ‖g (x - t) - g x‖ ≤ ‖g (x - t)‖ + ‖g x‖ := norm_sub_le _ _
       _ ≤ B + B := add_le_add (hg_bdd _) (hg_bdd _)
       _ = 2 * B := by ring
@@ -747,26 +721,28 @@ theorem fejerConv1D_fourier {K : ℕ} (hK : 1 ≤ K) {g : ℝ → ℂ}
 
 /-- Multi-dimensional product Fejér kernel $F_{d, K}(t) = \prod_{r=0}^{d-1} F_K(t_r)$. -/
 noncomputable def fejerKernelMulti (d K : ℕ) (t : Fin d → ℝ) : ℝ :=
-  ∏ r : Fin d, fejerKernel K (t r)
+  ∏ r : Fin d, TauCeti.fejerKernel K (t r : AddCircle (1 : ℝ))
 
 lemma fejerKernelMulti_def (d K : ℕ) (t : Fin d → ℝ) :
-    fejerKernelMulti d K t = ∏ r : Fin d, fejerKernel K (t r) := rfl
+    fejerKernelMulti d K t = ∏ r : Fin d, TauCeti.fejerKernel K (t r : AddCircle (1 : ℝ)) := rfl
 
 @[simp]
 theorem fejerKernelMulti_zero_dim (K : ℕ) (t : Fin 0 → ℝ) : fejerKernelMulti 0 K t = 1 := by
   simp [fejerKernelMulti_def]
 
 theorem fejerKernelMulti_nonneg (d K : ℕ) (t : Fin d → ℝ) : 0 ≤ fejerKernelMulti d K t :=
-  Finset.prod_nonneg fun r _ ↦ fejerKernel_nonneg K (t r)
+  Finset.prod_nonneg fun _ _ ↦ TauCeti.fejerKernel_nonneg K _
 
 theorem continuous_fejerKernelMulti (d K : ℕ) : Continuous (fejerKernelMulti d K) :=
-  continuous_finsetProd _ fun r _ ↦ (continuous_fejerKernel K).comp (continuous_apply r)
+  continuous_finsetProd _ fun r _ ↦
+    ((TauCeti.continuous_fejerKernel K).comp continuous_quotient_mk').comp (continuous_apply r)
 
 theorem integral_fejerKernelMulti (d K : ℕ) (hK : 1 ≤ K) :
     ∫ t, fejerKernelMulti d K t ∂unitCubeMeasure d = 1 := by
   rw [unitCubeMeasure_def]
   simp_rw [fejerKernelMulti_def]
-  rw [integral_fintype_prod_eq_prod]
+  rw [integral_fintype_prod_eq_prod
+    (f := fun _ (u : ℝ) ↦ TauCeti.fejerKernel K (u : AddCircle (1 : ℝ)))]
   simp [integral_fejerKernel K hK]
 
 /-- Multi-dimensional Fejér convolution
@@ -899,15 +875,17 @@ theorem norm_fejerConvMulti_sub_le {d K : ℕ} (hK : 1 ≤ K) {g : (Fin d → �
         L * η + B / (2 * (K : ℝ) * η ^ 2) := by
     classical
     let φ : Fin d → ℝ → ℝ := fun j u ↦
-      if j = r then fejerKernel K u * min (2 * B) (L * ‖(u : AddCircle (1 : ℝ))‖)
-      else fejerKernel K u
+      if j = r then
+        TauCeti.fejerKernel K (u : AddCircle (1 : ℝ)) * min (2 * B) (L * ‖(u : AddCircle (1 : ℝ))‖)
+      else TauCeti.fejerKernel K (u : AddCircle (1 : ℝ))
     have hprod_eq (t : Fin d → ℝ) :
         fejerKernelMulti d K t * min (2 * B) (L * ‖(t r : AddCircle (1 : ℝ))‖) =
           ∏ j : Fin d, φ j (t j) := by
       rw [fejerKernelMulti_def, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ r),
         ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ r)]
-      have hrest : ∏ j ∈ Finset.univ.erase r, fejerKernel K (t j) =
-          ∏ j ∈ Finset.univ.erase r, φ j (t j) :=
+      have hrest :
+          ∏ j ∈ Finset.univ.erase r, TauCeti.fejerKernel K (t j : AddCircle (1 : ℝ)) =
+            ∏ j ∈ Finset.univ.erase r, φ j (t j) :=
         Finset.prod_congr rfl fun j hj ↦ by
           have hne : j ≠ r := (Finset.mem_erase.mp hj).1
           simp only [φ, hne, ↓reduceIte]

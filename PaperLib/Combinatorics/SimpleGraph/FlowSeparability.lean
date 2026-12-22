@@ -33,6 +33,11 @@ $\mathcal{F}(G) = \mathcal{F}(G_0) \oplus_\perp \mathcal{F}(G_1)$).
   `SimpleGraph.not_exists_nontrivial_isOrthogonalFlowSplit_completeGraph_fin_three`,
   `SimpleGraph.not_exists_nontrivial_isOrthogonalFlowSplit_completeGraph_fin_four`,
   `SimpleGraph.bowtieGraph`, `SimpleGraph.exists_nontrivial_isOrthogonalFlowSplit_bowtieGraph`.
+
+## References
+
+* Joe Boninger, Joshua Evan Greene, *Special Alternating Knots are Band Prime*, arXiv:2310.19648
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,10 +135,10 @@ private lemma isCycle_append_ear_path {H : SimpleGraph V} (hHG : H ≤ G) {U : S
         exact (List.nodup_cons.mp hnd).1 hyP
 
 private lemma walkSignedChain_eq_pm_toFlow {u : V} (c : G.Walk u u) (hc : c.IsCycle) :
-    (fun e : G.edgeFinset ↦ walkSignedChain c e.1) = (SimpleCycle.ofWalk c hc).toFlow ∨
-      (fun e : G.edgeFinset ↦ walkSignedChain c e.1) = -(SimpleCycle.ofWalk c hc).toFlow := by
+    (fun e : G.edgeFinset ↦ walkSignedChain c e.val) = (SimpleCycle.ofWalk c hc).toFlow ∨
+      (fun e : G.edgeFinset ↦ walkSignedChain c e.val) = -(SimpleCycle.ofWalk c hc).toFlow := by
   let γ : SimpleCycle G := SimpleCycle.ofWalk c hc
-  let f : G.edgeFinset → ℤ := fun e ↦ walkSignedChain c e.1
+  let f : G.edgeFinset → ℤ := fun e ↦ walkSignedChain c e.val
   change f = γ.toFlow ∨ f = -γ.toFlow
   have h3 := γ.three_le_length
   have hpos : 0 < γ.edges.card := by
@@ -142,20 +147,20 @@ private lemma walkSignedChain_eq_pm_toFlow {u : V} (c : G.Walk u u) (hc : c.IsCy
   obtain ⟨e_a_raw, he_a⟩ := Finset.card_pos.mp hpos
   let e_a : G.edgeFinset := ⟨e_a_raw, G.mem_edgeFinset.mpr (γ.edges_subset_edgeSet he_a)⟩
   have hmul := fun e : G.edgeFinset ↦
-    cycleSignedBoundary_mul_eq_walkSignedChain_mul hc rfl e_a.1 e.1
+    cycleSignedBoundary_mul_eq_walkSignedChain_mul hc rfl e_a.val e.val
   have h1 : γ.toFlow e_a * γ.toFlow e_a = 1 := by
     rw [γ.toFlow_mul_self e_a, ite_eq_left_iff.mpr fun h ↦ (h he_a).elim]
   have h2 : f e_a * f e_a = 1 :=
     walkSignedChain_mul_self_of_isTrail_of_mem hc.isTrail
-      ((SimpleCycle.mem_edges_ofWalk_iff c hc e_a.1).mp he_a)
+      ((SimpleCycle.mem_edges_ofWalk_iff c hc e_a.val).mp he_a)
   have hsq : γ.toFlow e_a * f e_a = 1 ∨ γ.toFlow e_a * f e_a = -1 :=
     mul_self_eq_one_iff.mp (by
       calc (γ.toFlow e_a * f e_a) * (γ.toFlow e_a * f e_a)
           = (γ.toFlow e_a * γ.toFlow e_a) * (f e_a * f e_a) := by ring
         _ = 1 := by rw [h1, h2, mul_one])
   have hne : f e_a ≠ 0 :=
-    (walkSignedChain_ne_zero_iff_of_isTrail hc.isTrail e_a.1).mpr
-      ((SimpleCycle.mem_edges_ofWalk_iff c hc e_a.1).mp he_a)
+    (walkSignedChain_ne_zero_iff_of_isTrail hc.isTrail e_a.val).mpr
+      ((SimpleCycle.mem_edges_ofWalk_iff c hc e_a.val).mp he_a)
   rcases hsq with hpos1 | hneg1
   · left
     ext e
@@ -210,14 +215,14 @@ private lemma ear_extension_flows_le {L₀ L₁ : Submodule ℤ (G.edgeFinset �
     change x ∈ (P_ind.map (Embedding.induce (G := H) U).toHom).support at hx
     rw [Walk.support_map] at hx
     obtain ⟨y, _, rfl⟩ := List.mem_map.mp hx
-    exact y.2
+    exact y.property
   obtain ⟨w_ind, hw_adj, heP_ind_mem⟩ : ∃ (w : U) (_ : (H.induce U).Adj ⟨v, hvU⟩ w),
       s(⟨v, hvU⟩, w) ∈ P_ind.edges := by
     cases hP_eq : P_ind with
     | nil => exact (huv rfl).elim
     | @cons _ w _ hvw rest => exact ⟨w, hvw, by simp⟩
   let eP_ind : Sym2 U := s(⟨v, hvU⟩, w_ind)
-  let eP : Sym2 V := s(v, w_ind.1)
+  let eP : Sym2 V := s(v, w_ind.val)
   have heP_P : eP ∈ P.edges := by
     change eP ∈ (P_ind.map (Embedding.induce (G := H) U).toHom).edges
     rw [Walk.edges_map]
@@ -238,7 +243,7 @@ private lemma ear_extension_flows_le {L₀ L₁ : Submodule ℤ (G.edgeFinset �
     change x ∈ (Q_ind.map (Embedding.induce (G := H) U).toHom).support at hx
     rw [Walk.support_map] at hx
     obtain ⟨y, _, rfl⟩ := List.mem_map.mp hx
-    exact y.2
+    exact y.property
   have heP_not_Q : eP ∉ Q.edges := by
     intro hmem
     change eP ∈ (Q_ind.map (Embedding.induce (G := H) U).toHom).edges at hmem
@@ -263,8 +268,8 @@ private lemma ear_extension_flows_le {L₀ L₁ : Submodule ℤ (G.edgeFinset �
     isCycle_append_ear_path hHG huv R hR_path hR_int hR_edges Q hQ_path hQ_verts
   let γ₁ : SimpleCycle G := SimpleCycle.ofWalk c₁ hc₁
   let γ₂ : SimpleCycle G := SimpleCycle.ofWalk c₂ hc₂
-  let f₁ : G.edgeFinset → ℤ := fun e ↦ walkSignedChain c₁ e.1
-  let f₂ : G.edgeFinset → ℤ := fun e ↦ walkSignedChain c₂ e.1
+  let f₁ : G.edgeFinset → ℤ := fun e ↦ walkSignedChain c₁ e.val
+  let f₂ : G.edgeFinset → ℤ := fun e ↦ walkSignedChain c₂ e.val
   have hf₁_eq_pm : f₁ = γ₁.toFlow ∨ f₁ = -γ₁.toFlow := walkSignedChain_eq_pm_toFlow c₁ hc₁
   have hf₂_eq_pm : f₂ = γ₂.toFlow ∨ f₂ = -γ₂.toFlow := walkSignedChain_eq_pm_toFlow c₂ hc₂
   have hf₁_flow : f₁ ∈ G.flowSpace := by
@@ -292,23 +297,23 @@ private lemma ear_extension_flows_le {L₀ L₁ : Submodule ℤ (G.edgeFinset �
     rw [mem_subgraphFlowSubmodule_iff]
     refine ⟨G.flowSpace.sub_mem hf₁_flow hf₂_flow, fun e hne ↦ ?_⟩
     have hval : (f₁ - f₂) e =
-        walkSignedChain (P.map (Hom.ofLE hHG)) e.1 -
-          walkSignedChain (Q.map (Hom.ofLE hHG)) e.1 := by
+        walkSignedChain (P.map (Hom.ofLE hHG)) e.val -
+          walkSignedChain (Q.map (Hom.ofLE hHG)) e.val := by
       simp only [Pi.sub_apply, f₁, f₂, c₁, c₂, walkSignedChain_append]
       ring
     rw [hval] at hne
     by_contra he_not_H
-    have he_not_P : e.1 ∉ (P.map (Hom.ofLE hHG)).edges := by
+    have he_not_P : e.val ∉ (P.map (Hom.ofLE hHG)).edges := by
       intro hmem
       rw [Walk.edges_map] at hmem
       obtain ⟨e', he', heq⟩ := List.mem_map.mp hmem
-      have he_eq : e' = e.1 := by simpa [Hom.coe_ofLE] using heq
+      have he_eq : e' = e.val := by simpa [Hom.coe_ofLE] using heq
       exact he_not_H (H.mem_edgeFinset.mpr (he_eq ▸ P.edges_subset_edgeSet he'))
-    have he_not_Q : e.1 ∉ (Q.map (Hom.ofLE hHG)).edges := by
+    have he_not_Q : e.val ∉ (Q.map (Hom.ofLE hHG)).edges := by
       intro hmem
       rw [Walk.edges_map] at hmem
       obtain ⟨e', he', heq⟩ := List.mem_map.mp hmem
-      have he_eq : e' = e.1 := by simpa [Hom.coe_ofLE] using heq
+      have he_eq : e' = e.val := by simpa [Hom.coe_ofLE] using heq
       exact he_not_H (H.mem_edgeFinset.mpr (he_eq ▸ Q.edges_subset_edgeSet he'))
     rw [walkSignedChain_eq_zero_of_notMem_edges he_not_P,
       walkSignedChain_eq_zero_of_notMem_edges he_not_Q, sub_self] at hne
@@ -374,33 +379,33 @@ private lemma ear_extension_flows_le {L₀ L₁ : Submodule ℤ (G.edgeFinset �
   have hg'_e₀ : g' e₀ = 0 := by
     simp only [g', Pi.sub_apply, Pi.smul_apply, smul_eq_mul, coeff]
     rcases hf₁_e₀ with h1 | h1 <;> rw [h1] <;> ring
-  have hg'_supp_H' : ∀ e : G.edgeFinset, g' e ≠ 0 → e.1 ∈ H'.edgeSet := by
+  have hg'_supp_H' : ∀ e : G.edgeFinset, g' e ≠ 0 → e.val ∈ H'.edgeSet := by
     intro e hne
     by_contra he_not
     apply hne
     have hge : g e = 0 := by_contra fun h ↦
       he_not (by
         have hm := hg_supp e h
-        rwa [@mem_edgeFinset V H' e.1 H'.fintypeEdgeSet] at hm)
+        rwa [@mem_edgeFinset V H' e.val H'.fintypeEdgeSet] at hm)
     have hf₁e : f₁ e = 0 := by
       apply walkSignedChain_eq_zero_of_notMem_edges
       intro hmem
       apply he_not
       rw [Walk.edges_append, List.mem_append] at hmem
       rcases hmem with heR | heP
-      · have hR_edge : e.1 ∈ R.toSubgraph.spanningCoe.edgeSet := by
-          induction he_val : e.1 using Sym2.ind with
+      · have hR_edge : e.val ∈ R.toSubgraph.spanningCoe.edgeSet := by
+          induction he_val : e.val using Sym2.ind with
           | _ a b =>
             exact R.adj_toSubgraph_iff_mem_edges.mpr (he_val ▸ heR)
         exact edgeSet_mono le_sup_right hR_edge
       · rw [Walk.edges_map, List.mem_map] at heP
         obtain ⟨e', he', heq⟩ := heP
-        have hHedge : e.1 ∈ H.edgeSet := by
-          have : e' = e.1 := by simpa [Hom.coe_ofLE] using heq
+        have hHedge : e.val ∈ H.edgeSet := by
+          have : e' = e.val := by simpa [Hom.coe_ofLE] using heq
           exact this ▸ P.edges_subset_edgeSet he'
         exact edgeSet_mono le_sup_left hHedge
     simp [g', hge, hf₁e]
-  have hg'_zero_on_R : ∀ e : G.edgeFinset, e.1 ∈ R.edges → g' e = 0 := by
+  have hg'_zero_on_R : ∀ e : G.edgeFinset, e.val ∈ R.edges → g' e = 0 := by
     suffices ∀ (k : ℕ) {a : V} (p : G.Walk a v), p.length = k → p.IsPath →
         (∀ x ∈ p.support, x ∈ R.support) →
         (∀ x ∈ p.support, x ≠ a → x ≠ v → x ∉ U) →
@@ -408,7 +413,7 @@ private lemma ear_extension_flows_le {L₀ L₁ : Submodule ℤ (G.edgeFinset �
           ∀ y, H'.Adj x y → s(x, y) ∈ p.edges) →
         (∀ (m : V) (ham : G.Adj a m) (rest : G.Walk m v), p = Walk.cons ham rest →
           g' ⟨s(a, m), G.mem_edgeFinset.mpr ham⟩ = 0) →
-        ∀ e : G.edgeFinset, e.1 ∈ p.edges → g' e = 0 by
+        ∀ e : G.edgeFinset, e.val ∈ p.edges → g' e = 0 by
       refine this R.length R rfl hR_path (fun _ h ↦ h)
         (fun x hx hxu hxv hxU ↦ (hR_int x hx hxU).elim hxu hxv)
         (fun e he x hxe hxu hxv y hxy ↦ ?_) ?_
@@ -464,15 +469,15 @@ private lemma ear_extension_flows_le {L₀ L₁ : Submodule ℤ (G.edgeFinset �
               exact hm_not rest'.end_mem_support
             have hm_sum := (G.mem_flowSpace_iff_forall_sum_eq_zero g').mp hg'_flow m
             let emn : G.edgeFinset := ⟨s(m, n), G.mem_edgeFinset.mpr hmn⟩
-            have hsingle : (∑ e' : G.edgeFinset, vertexIncidenceSign m e'.1 * g' e') =
-                vertexIncidenceSign m emn.1 * g' emn := by
+            have hsingle : (∑ e' : G.edgeFinset, vertexIncidenceSign m e'.val * g' e') =
+                vertexIncidenceSign m emn.val * g' emn := by
               refine Finset.sum_eq_single emn (fun e' _ hne ↦ ?_)
                 (fun habs ↦ (habs (Finset.mem_univ _)).elim)
-              by_cases hme' : m ∈ e'.1
+              by_cases hme' : m ∈ e'.val
               · by_cases hge'0 : g' e' = 0
                 · rw [hge'0, mul_zero]
                 · exfalso
-                  have he'_H' : e'.1 ∈ H'.edgeSet := hg'_supp_H' e' hge'0
+                  have he'_H' : e'.val ∈ H'.edgeSet := hg'_supp_H' e' hge'0
                   obtain ⟨y, hy_eq⟩ := Sym2.mem_iff_exists.mp hme'
                   have hmy : H'.Adj m y := H'.mem_edgeSet.mp (hy_eq ▸ he'_H')
                   have hmy_in := hdeg s(a, m) (by simp) m (Sym2.mem_mk_right a m) hma hmv y hmy
@@ -496,18 +501,19 @@ private lemma ear_extension_flows_le {L₀ L₁ : Submodule ℤ (G.edgeFinset �
     apply hH_le
     rw [mem_subgraphFlowSubmodule_iff]
     refine ⟨hg'_flow, fun e hne ↦ ?_⟩
-    have heH' : e.1 ∈ H'.edgeSet := hg'_supp_H' e hne
-    induction he_val : e.1 using Sym2.ind with
+    have heH' : e.val ∈ H'.edgeSet := hg'_supp_H' e hne
+    induction he_val : e.val using Sym2.ind with
     | _ a b =>
       have hab_H' : H'.Adj a b := H'.mem_edgeSet.mp (he_val ▸ heH')
       rcases hab_H' with hH_ab | hR_ab
       · exact H.mem_edgeFinset.mpr (he_val ▸ H.mem_edgeSet.mpr hH_ab)
       · exfalso
         have heR : s(a, b) ∈ R.edges := R.adj_toSubgraph_iff_mem_edges.mp hR_ab
-        have he_sub : e = ⟨s(a, b), G.mem_edgeFinset.mpr (he_val ▸ G.mem_edgeFinset.mp e.2)⟩ :=
+        have he_sub : e =
+            ⟨s(a, b), G.mem_edgeFinset.mpr (he_val ▸ G.mem_edgeFinset.mp e.property)⟩ :=
           Subtype.ext he_val
         exact hne (he_sub ▸ hg'_zero_on_R
-          ⟨s(a, b), G.mem_edgeFinset.mpr (he_val ▸ G.mem_edgeFinset.mp e.2)⟩ heR)
+          ⟨s(a, b), G.mem_edgeFinset.mpr (he_val ▸ G.mem_edgeFinset.mp e.property)⟩ heR)
   have hg_eq : g = g' + coeff • f₁ := by simp [g']
   rw [hg_eq]
   exact L₀.add_mem hg'_in_L₀ (L₀.smul_mem coeff hf₁_in_L₀)
@@ -548,7 +554,7 @@ private lemma block_flows_le_or_le {L₀ L₁ : Submodule ℤ (G.edgeFinset → 
     let Good (H : SimpleGraph V) (U : Set V) : Prop :=
       U ⊆ B ∧ H ≤ GB ∧ (∀ x y, H.Adj x y → x ∈ U ∧ y ∈ U) ∧
         (H.induce U).IsVertexConnected 2 ∧
-        ∀ f ∈ G.flowSpace, (∀ e : G.edgeFinset, f e ≠ 0 → e.1 ∈ H.edgeSet) → f ∈ M₀
+        ∀ f ∈ G.flowSpace, (∀ e : G.edgeFinset, f e ≠ 0 → e.val ∈ H.edgeSet) → f ∈ M₀
     let H₀ : SimpleGraph V := c₀.toSubgraph.spanningCoe
     let U₀ : Set V := {x | x ∈ c₀.support}
     have hH₀_le_GB : H₀ ≤ GB :=
@@ -585,8 +591,8 @@ private lemma block_flows_le_or_le {L₀ L₁ : Submodule ℤ (G.edgeFinset → 
         exact ⟨c₀.mem_verts_toSubgraph.mp hxy.fst_mem, c₀.mem_verts_toSubgraph.mp hxy.snd_mem⟩
       · have h2 := hc₀.isVertexConnected_two_toSubgraph
         let eIso : c₀.toSubgraph.coe ≃g H₀.induce U₀ :=
-          { toFun := fun x ↦ ⟨x.1, c₀.mem_verts_toSubgraph.mp x.2⟩
-            invFun := fun x ↦ ⟨x.1, c₀.mem_verts_toSubgraph.mpr x.2⟩
+          { toFun := fun x ↦ ⟨x.val, c₀.mem_verts_toSubgraph.mp x.property⟩
+            invFun := fun x ↦ ⟨x.val, c₀.mem_verts_toSubgraph.mpr x.property⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl
             map_rel_iff' := by
@@ -595,11 +601,11 @@ private lemma block_flows_le_or_le {L₀ L₁ : Submodule ℤ (G.edgeFinset → 
               exact ⟨fun h ↦ h, fun h ↦ h⟩ }
         exact (Iso.isVertexConnected_iff eIso).mpr h2
       · intro f hf hsupp
-        have hsupp_γ₀ : ∀ e : G.edgeFinset, f e ≠ 0 → e.1 ∈ γ₀.edges := by
+        have hsupp_γ₀ : ∀ e : G.edgeFinset, f e ≠ 0 → e.val ∈ γ₀.edges := by
           intro e hne
           have heH₀ := hsupp e hne
           rw [SimpleCycle.mem_edges_ofWalk_iff]
-          induction he_val : e.1 using Sym2.ind with
+          induction he_val : e.val using Sym2.ind with
           | _ a b =>
             have hab_H₀ : H₀.Adj a b := H₀.mem_edgeSet.mp (he_val ▸ heH₀)
             have hab : s(a, b) ∈ c₀.edges := Walk.adj_toSubgraph_iff_mem_edges.mp hab_H₀
@@ -622,7 +628,7 @@ private lemma block_flows_le_or_le {L₀ L₁ : Submodule ℤ (G.edgeFinset → 
         have hf'_ea : f' e_a = 0 := by
           simp only [f', Pi.sub_apply, Pi.smul_apply, smul_eq_mul, c]
           rcases hγe with h1 | h1 <;> rw [h1] <;> ring
-        have hf'_supp : ∀ e : G.edgeFinset, f' e ≠ 0 → e.1 ∈ γ₀.edges := by
+        have hf'_supp : ∀ e : G.edgeFinset, f' e ≠ 0 → e.val ∈ γ₀.edges := by
           intro e hne
           by_contra he_not
           apply hne
@@ -697,7 +703,7 @@ private lemma block_flows_le_or_le {L₀ L₁ : Submodule ℤ (G.edgeFinset → 
             refine hH'_le_M₀ ((mem_subgraphFlowSubmodule_iff (sup_le (hHGB.trans hGB_le)
               (fun _ _ (h : R.toSubgraph.Adj _ _) ↦ h.adj_sub))).mpr ⟨hf, fun e he ↦ ?_⟩)
             have hh := hsupp e he
-            rwa [← @mem_edgeFinset V (H ⊔ R.toSubgraph.spanningCoe) e.1
+            rwa [← @mem_edgeFinset V (H ⊔ R.toSubgraph.spanningCoe) e.val
               (H ⊔ R.toSubgraph.spanningCoe).fintypeEdgeSet] at hh
         have hcard_lt : edgeCard H < edgeCard H' := by
           refine Finset.card_lt_card ((Finset.ssubset_iff_of_subset fun e he ↦ ?_).mpr
@@ -730,11 +736,11 @@ private lemma block_flows_le_or_le {L₀ L₁ : Submodule ℤ (G.edgeFinset → 
         obtain ⟨z_out, hzB, hzNotU⟩ := hB_diff_U
         obtain ⟨p_uz⟩ := hB.connected.preconnected ⟨u₀_U, hUB hu₀U⟩ ⟨z_out, hzB⟩
         obtain ⟨d, _, hd_in, hd_out⟩ := p_uz.exists_boundary_dart
-          {x : B | x.1 ∈ U} hu₀U hzNotU
-        let u : V := d.fst.1
-        let w : V := d.snd.1
+          {x : B | x.val ∈ U} hu₀U hzNotU
+        let u : V := d.fst.val
+        let w : V := d.snd.val
         have huU : u ∈ U := hd_in
-        have hwB : w ∈ B := d.snd.2
+        have hwB : w ∈ B := d.snd.property
         have hwNotU : w ∉ U := hd_out
         have huwG : G.Adj u w := induce_adj.mp d.adj
         obtain ⟨u₁, hu₁U, hu₁u⟩ := hU_nontriv.exists_ne u
@@ -837,7 +843,7 @@ private lemma block_flows_le_or_le {L₀ L₁ : Submodule ℤ (G.edgeFinset → 
                 Or.inr (Walk.mem_support_of_mem_edges hmemR (Sym2.mem_mk_right a b))⟩
           · have hR_le_H' : ∀ a b, R.toSubgraph.Adj a b → H'.Adj a b := fun _ _ hab ↦ Or.inr hab
             let RH'2 : H'.Walk u v := R.mapToSubgraph.map
-              ⟨fun x ↦ x.1, fun {a b} hab ↦ hR_le_H' a.1 b.1 hab⟩
+              ⟨fun x ↦ x.val, fun {a b} hab ↦ hR_le_H' a.val b.val hab⟩
             have hRH'_sup_eq : RH'2.support = R.support := by
               have h1 : (R.mapToSubgraph.map R.toSubgraph.hom).support = R.support :=
                 congrArg Walk.support R.map_mapToSubgraph_hom
@@ -859,11 +865,11 @@ private lemma block_flows_le_or_le {L₀ L₁ : Submodule ℤ (G.edgeFinset → 
                   rw [Walk.edges_cons, List.mem_cons] at h2
                   rcases h2 with h_eq | h_q1
                   · rcases Sym2.eq_iff.mp h_eq with ⟨_, hb⟩ | ⟨ha, _⟩
-                    · exact hwNotU (hb ▸ b.2)
-                    · exact hwNotU (ha ▸ a.2)
-                  · have ha := hq₁_int a.1 (q₁.fst_mem_support_of_mem_edges h_q1) a.2
-                    have hb := hq₁_int b.1 (q₁.snd_mem_support_of_mem_edges h_q1) b.2
-                    have hab_G : G.Adj a.1 b.1 :=
+                    · exact hwNotU (hb ▸ b.property)
+                    · exact hwNotU (ha ▸ a.property)
+                  · have ha := hq₁_int a.val (q₁.fst_mem_support_of_mem_edges h_q1) a.property
+                    have hb := hq₁_int b.val (q₁.snd_mem_support_of_mem_edges h_q1) b.property
+                    have hab_G : G.Adj a.val b.val :=
                       G.mem_edgeSet.mp (q₁.edges_subset_edgeSet h_q1)
                     rw [ha, hb] at hab_G
                     exact G.loopless.irrefl v hab_G
@@ -894,7 +900,7 @@ private lemma block_flows_le_or_le {L₀ L₁ : Submodule ℤ (G.edgeFinset → 
             refine hH'_le_M₀ ((mem_subgraphFlowSubmodule_iff
               (sup_le hHGB hR_le_GB |>.trans hGB_le)).mpr ⟨hf, fun e he ↦ ?_⟩)
             have hh := hsupp e he
-            rwa [← @mem_edgeFinset V (H ⊔ R.toSubgraph.spanningCoe) e.1
+            rwa [← @mem_edgeFinset V (H ⊔ R.toSubgraph.spanningCoe) e.val
               (H ⊔ R.toSubgraph.spanningCoe).fintypeEdgeSet] at hh
         have hcard_lt : edgeCard H < edgeCard H' := by
           refine Finset.card_lt_card ((Finset.ssubset_iff_of_subset fun e he ↦ ?_).mpr
@@ -924,27 +930,28 @@ private lemma exists_isBlock_support_subset_of_isCycle [Finite V] {u : V} (c : G
   have hcut_sub : ∀ x, ¬c.toSubgraph.coe.IsCutVertex x := (isVertexConnected_two_iff.mp h2).2.2
   have : Nonempty S := ⟨⟨u, c.start_mem_support⟩⟩
   let φ : c.toSubgraph.coe →g G.induce S :=
-    ⟨fun y ↦ ⟨y.1, c.mem_verts_toSubgraph.mp y.2⟩, fun {y z} hyz ↦ hyz.adj_sub⟩
+    ⟨fun y ↦ ⟨y.val, c.mem_verts_toSubgraph.mp y.property⟩, fun {y z} hyz ↦ hyz.adj_sub⟩
   have hconn : (G.induce S).Connected := by
     refine ⟨fun a b ↦ ?_⟩
     have hreach := hconn_sub.preconnected
-      ⟨a.1, c.mem_verts_toSubgraph.mpr a.2⟩
-      ⟨b.1, c.mem_verts_toSubgraph.mpr b.2⟩
+      ⟨a.val, c.mem_verts_toSubgraph.mpr a.property⟩
+      ⟨b.val, c.mem_verts_toSubgraph.mpr b.property⟩
     exact hreach.map φ
   have hcut : ∀ x, ¬(G.induce S).IsCutVertex x := by
     intro x hx
-    apply hcut_sub ⟨x.1, c.mem_verts_toSubgraph.mpr x.2⟩
+    apply hcut_sub ⟨x.val, c.mem_verts_toSubgraph.mpr x.property⟩
     rw [isCutVertex_iff_exists_forall_walk_mem_support] at hx ⊢
     obtain ⟨a, b, hax, hbx, _, hall⟩ := hx
-    refine ⟨⟨a.1, c.mem_verts_toSubgraph.mpr a.2⟩, ⟨b.1, c.mem_verts_toSubgraph.mpr b.2⟩,
-      fun h ↦ hax (Subtype.ext (congrArg (fun z : c.toSubgraph.verts ↦ z.1) h)),
-      fun h ↦ hbx (Subtype.ext (congrArg (fun z : c.toSubgraph.verts ↦ z.1) h)),
+    refine ⟨⟨a.val, c.mem_verts_toSubgraph.mpr a.property⟩, ⟨b.val, c.mem_verts_toSubgraph.mpr
+        b.property⟩,
+      fun h ↦ hax (Subtype.ext (congrArg (fun z : c.toSubgraph.verts ↦ z.val) h)),
+      fun h ↦ hbx (Subtype.ext (congrArg (fun z : c.toSubgraph.verts ↦ z.val) h)),
       hconn_sub.preconnected _ _, fun p ↦ ?_⟩
     have hp := hall (p.map φ)
     rw [Walk.support_map, List.mem_map] at hp
     obtain ⟨y, hy, hyx⟩ := hp
-    have : y = ⟨x.1, c.mem_verts_toSubgraph.mpr x.2⟩ :=
-      Subtype.ext (show y.1 = x.1 from congrArg Subtype.val hyx)
+    have : y = ⟨x.val, c.mem_verts_toSubgraph.mpr x.property⟩ :=
+      Subtype.ext (show y.val = x.val from congrArg Subtype.val hyx)
     exact this ▸ hy
   obtain ⟨B, hB, hSB⟩ := exists_isBlock_superset hconn hcut
   exact ⟨B, hB, fun x hx ↦ hSB hx⟩
@@ -976,7 +983,8 @@ lemma isSeparableWedgeAt_iff (v : V) (G₀ G₁ : SimpleGraph V)
         G.IsOrthogonalFlowSplit (G.subgraphFlowSubmodule G₀ h₀)
           (G.subgraphFlowSubmodule G₁ h₁) ∧
         G.subgraphFlowSubmodule G₀ h₀ ≠ ⊥ ∧ G.subgraphFlowSubmodule G₁ h₁ ≠ ⊥ :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8⟩,
+  ⟨fun h ↦ ⟨h.le_left, h.le_right, h.sup_eq, h.edge_disjoint, h.meet_at, h.flow_split,
+      h.nontrivial_left, h.nontrivial_right⟩,
    fun ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ ↦ ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩⟩
 
 /-- **Bacher–de la Harpe–Nagnibeda Cut-Vertex Theorem** (`[bhpn97, Proposition 4]`, core): if the
@@ -1017,12 +1025,12 @@ theorem IsOrthogonalFlowSplit.exists_isCutVertex_of_connected
           (inducedSpanningSubgraph_le G B₀) := by
       rw [mem_subgraphFlowSubmodule_iff]
       refine ⟨(SimpleCycle.ofWalk c₀ hc₀).toFlow_mem_flowSpace, fun e he ↦ ?_⟩
-      have hec₀ : e.1 ∈ c₀.edges :=
-        (SimpleCycle.mem_edges_ofWalk_iff c₀ hc₀ e.1).mp
+      have hec₀ : e.val ∈ c₀.edges :=
+        (SimpleCycle.mem_edges_ofWalk_iff c₀ hc₀ e.val).mp
           ((SimpleCycle.toFlow_ne_zero_iff _ e).mp he)
       rw [SimpleGraph.mem_edgeFinset]
       have hsub := c₀.edges_subset_edgeSet hec₀
-      induction he_val : e.1 using Sym2.ind with
+      induction he_val : e.val using Sym2.ind with
       | _ a b =>
         have hec₀' : s(a, b) ∈ c₀.edges := he_val ▸ hec₀
         exact ⟨G.mem_edgeSet.mp (he_val ▸ hsub),
@@ -1033,12 +1041,12 @@ theorem IsOrthogonalFlowSplit.exists_isCutVertex_of_connected
           (inducedSpanningSubgraph_le G B₀) := by
       rw [mem_subgraphFlowSubmodule_iff]
       refine ⟨(SimpleCycle.ofWalk c₁ hc₁).toFlow_mem_flowSpace, fun e he ↦ ?_⟩
-      have hec₁ : e.1 ∈ c₁.edges :=
-        (SimpleCycle.mem_edges_ofWalk_iff c₁ hc₁ e.1).mp
+      have hec₁ : e.val ∈ c₁.edges :=
+        (SimpleCycle.mem_edges_ofWalk_iff c₁ hc₁ e.val).mp
           ((SimpleCycle.toFlow_ne_zero_iff _ e).mp he)
       rw [SimpleGraph.mem_edgeFinset]
       have hsub := c₁.edges_subset_edgeSet hec₁
-      induction he_val : e.1 using Sym2.ind with
+      induction he_val : e.val using Sym2.ind with
       | _ a b =>
         have hec₁' : s(a, b) ∈ c₁.edges := he_val ▸ hec₁
         exact ⟨G.mem_edgeSet.mp (he_val ▸ hsub),
@@ -1055,10 +1063,10 @@ theorem IsOrthogonalFlowSplit.exists_isCutVertex_of_connected
     (Iso.connected_iff (G.induceUnivIso)).mpr hconn
   have hcut_univ : ∀ x, ¬(G.induce Set.univ).IsCutVertex x := by
     intro x hx
-    apply hno x.1
+    apply hno x.val
     rw [isCutVertex_iff_exists_forall_walk_mem_support] at hx ⊢
     obtain ⟨a, b, hax, hbx, hreach, hall⟩ := hx
-    refine ⟨a.1, b.1, fun h ↦ hax (Subtype.ext h), fun h ↦ hbx (Subtype.ext h),
+    refine ⟨a.val, b.val, fun h ↦ hax (Subtype.ext h), fun h ↦ hbx (Subtype.ext h),
       hreach.map (Embedding.induce Set.univ).toHom, fun p ↦ ?_⟩
     have hp := hall (p.induce Set.univ fun _ _ ↦ Set.mem_univ _)
     rw [Walk.support_induce, List.mem_attachWith] at hp
@@ -1121,8 +1129,9 @@ theorem exists_isSeparableWedgeAt_of_isCutVertex_of_bridgeless
     · left
       rw [mem_subgraphFlowSubmodule_iff]
       refine ⟨(SimpleCycle.ofWalk c hc).toFlow_mem_flowSpace, fun e he ↦ ?_⟩
-      have hec : e.1 ∈ c.edges :=
-        (SimpleCycle.mem_edges_ofWalk_iff c hc e.1).mp ((SimpleCycle.toFlow_ne_zero_iff _ e).mp he)
+      have hec : e.val ∈ c.edges :=
+        (SimpleCycle.mem_edges_ofWalk_iff c hc e.val).mp
+            ((SimpleCycle.toFlow_ne_zero_iff _ e).mp he)
       obtain ⟨x₀, hx₀c, hx₀C₀⟩ := hexC₀
       have hall_C₀ : ∀ y ∈ c.support, y ≠ v → y ∈ C₀ := by
         intro y hyc hyv
@@ -1146,7 +1155,7 @@ theorem exists_isSeparableWedgeAt_of_isCutVertex_of_bridgeless
             have hvq' : v ∈ (qc.support.map c.toSubgraph.hom) := hsup ▸ hvq
             obtain ⟨z, hz, hzv⟩ := List.mem_map.mp hvq'
             have hzv' : z = ⟨v, c.mem_verts_toSubgraph.mpr hv_c⟩ :=
-              Subtype.ext (show z.1 = v from hzv)
+              Subtype.ext (show z.val = v from hzv)
             exact hqc (hzv' ▸ hz)
           · obtain ⟨qc⟩ := hconn_c.preconnected
               ⟨x₀, c.mem_verts_toSubgraph.mpr hx₀c⟩ ⟨y, c.mem_verts_toSubgraph.mpr hyc⟩
@@ -1155,7 +1164,7 @@ theorem exists_isSeparableWedgeAt_of_isCutVertex_of_bridgeless
             have hsup := Walk.support_map c.toSubgraph.hom qc
             have hvq' : v ∈ (qc.support.map c.toSubgraph.hom) := hsup ▸ hvq
             obtain ⟨z, _, hzv⟩ := List.mem_map.mp hvq'
-            exact hv_c (hzv ▸ c.mem_verts_toSubgraph.mp z.2)
+            exact hv_c (hzv ▸ c.mem_verts_toSubgraph.mp z.property)
         refine ⟨hyv, hx₀C₀.2.choose.append q, ?_⟩
         rw [Walk.mem_support_append_iff]
         rintro (h1 | h2)
@@ -1163,7 +1172,7 @@ theorem exists_isSeparableWedgeAt_of_isCutVertex_of_bridgeless
         · exact hq h2
       rw [SimpleGraph.mem_edgeFinset]
       have hsub := c.edges_subset_edgeSet hec
-      induction he_val : e.1 using Sym2.ind with
+      induction he_val : e.val using Sym2.ind with
       | _ x y =>
         have hec' : s(x, y) ∈ c.edges := he_val ▸ hec
         have hxy : G.Adj x y := G.mem_edgeSet.mp (he_val ▸ hsub)
@@ -1178,11 +1187,12 @@ theorem exists_isSeparableWedgeAt_of_isCutVertex_of_bridgeless
       push Not at hexC₀
       rw [mem_subgraphFlowSubmodule_iff]
       refine ⟨(SimpleCycle.ofWalk c hc).toFlow_mem_flowSpace, fun e he ↦ ?_⟩
-      have hec : e.1 ∈ c.edges :=
-        (SimpleCycle.mem_edges_ofWalk_iff c hc e.1).mp ((SimpleCycle.toFlow_ne_zero_iff _ e).mp he)
+      have hec : e.val ∈ c.edges :=
+        (SimpleCycle.mem_edges_ofWalk_iff c hc e.val).mp
+            ((SimpleCycle.toFlow_ne_zero_iff _ e).mp he)
       rw [SimpleGraph.mem_edgeFinset]
       have hsub := c.edges_subset_edgeSet hec
-      induction he_val : e.1 using Sym2.ind with
+      induction he_val : e.val using Sym2.ind with
       | _ x y =>
         have hec' : s(x, y) ∈ c.edges := he_val ▸ hec
         exact ⟨G.mem_edgeSet.mp (he_val ▸ hsub),
@@ -1338,12 +1348,13 @@ theorem not_exists_nontrivial_isOrthogonalFlowSplit_completeGraph_fin_four :
 /-- The *bowtie graph* on `Fin 5`: two triangles `{0, 1, 2}` and `{2, 3, 4}` wedged at
 vertex `2`. -/
 def bowtieGraph : SimpleGraph (Fin 5) where
-  Adj u v := u ≠ v ∧ ((u.1 ≤ 2 ∧ v.1 ≤ 2) ∨ (2 ≤ u.1 ∧ 2 ≤ v.1))
+  Adj u v := u ≠ v ∧ ((u.val ≤ 2 ∧ v.val ≤ 2) ∨ (2 ≤ u.val ∧ 2 ≤ v.val))
   symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm, h.imp And.symm And.symm⟩⟩
   loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩
 
 instance instDecidableRelBowtieGraphAdj : DecidableRel bowtieGraph.Adj :=
-  fun u v ↦ inferInstanceAs (Decidable (u ≠ v ∧ ((u.1 ≤ 2 ∧ v.1 ≤ 2) ∨ (2 ≤ u.1 ∧ 2 ≤ v.1))))
+  fun u v ↦ inferInstanceAs (Decidable (u ≠ v ∧ ((u.val ≤ 2 ∧ v.val ≤ 2) ∨ (2 ≤ u.val ∧
+      2 ≤ v.val))))
 
 /-- Vertex `2` is a cut-vertex of the bowtie graph separating `{0, 1}` from `{3, 4}`. -/
 theorem isCutVertex_bowtieGraph_two : bowtieGraph.IsCutVertex (2 : Fin 5) := by
@@ -1353,7 +1364,8 @@ theorem isCutVertex_bowtieGraph_two : bowtieGraph.IsCutVertex (2 : Fin 5) := by
     have h24 : bowtieGraph.Adj 2 4 := by decide
     exact h02.reachable.trans h24.reachable
   · intro p
-    suffices ∀ {a b : Fin 5} (q : bowtieGraph.Walk a b), a.1 < 2 → 2 < b.1 → (2 : Fin 5) ∈ q.support
+    suffices ∀ {a b : Fin 5} (q : bowtieGraph.Walk a b), a.val < 2 → 2 < b.val →
+        (2 : Fin 5) ∈ q.support
       from this p (by decide) (by decide)
     intro a b q
     induction q with
@@ -1363,9 +1375,9 @@ theorem isCutVertex_bowtieGraph_two : bowtieGraph.IsCutVertex (2 : Fin 5) := by
       by_cases hm2 : m = 2
       · subst hm2
         exact List.mem_cons_of_mem _ rest.start_mem_support
-      · have hm_lt : m.1 < 2 := by
+      · have hm_lt : m.val < 2 := by
           rcases ham.2 with ⟨_, hm⟩ | ⟨ha2, _⟩
-          · have : m.1 ≠ 2 := fun h ↦ hm2 (Fin.ext h)
+          · have : m.val ≠ 2 := fun h ↦ hm2 (Fin.ext h)
             omega
           · omega
         exact List.mem_cons_of_mem _ (ih hm_lt hb)

@@ -1,7 +1,7 @@
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import PaperLib.Computability.QueryComplexity.QuantumComplexity
-import CslibFrontier.Foundations.LinearAlgebra.Matrix.EuclideanOpNorm
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Matrix.PosDef
@@ -11,73 +11,30 @@ import Mathlib.Analysis.Matrix.Spectrum
 # General Adversary Semidefinite Duality and Reichardt's Reflection Theorem
 
 This module proves strong semidefinite programming duality for the Høyer–Lee–Špalek negative-weight
-quantum adversary bound $\mathrm{ADV}^{\pm}(f)$ (`Cslib.Quantum.generalAdversary`) and constructs
-the Reichardt / Lee–Mittal–Reichardt–Špalek–Szegedy alternating-reflection quantum query algorithm
-showing $Q_2(f) = \Theta(\mathrm{ADV}^{\pm}(f))$ for every total Boolean function
+quantum adversary bound $\mathrm{ADV}^{\pm}(f)$ (`PaperLib.QuantumQuery.generalAdversary`) and
+constructs the Reichardt / Lee–Mittal–Reichardt–Špalek–Szegedy alternating-reflection quantum query
+algorithm showing $Q_2(f) = \Theta(\mathrm{ADV}^{\pm}(f))$ for every total Boolean function
 $f : \{0, 1\}^N \to \{0, 1\}$ under standard Lean axioms.
 
-Given a dual adversary solution $\{v_{x, i}\}_{x, i} \subset \mathbb{R}^D$ of weight $W \ge 1$ with
-$\sum_i \|v_{x, i}\|^2 \le W$ and $\sum_{i : x_i \ne y_i} \langle v_{x, i}, v_{y, i}\rangle = 1$
-whenever $f(x) \ne f(y)$, we form on $\mathcal{H} = \mathbb{C} \oplus
-(\mathbb{C}^N \otimes \mathbb{C}^2 \otimes \mathbb{C}^D)$ the negative-input witness states
-$|\varphi_y\rangle = |0\rangle + \alpha \sum_i |i, y_i, v_{y, i}\rangle$ (for $f(y) = 0$) and the
-one-query unitary $V_x = R_x R_K$, where $R_K$ reflects through
-$K = \mathrm{span}\{|\varphi_y\rangle : f(y) = 0\}$ and $R_x$ reflects through the basis coordinates
-consistent with $x$:
-
-* When $f(x) = 0$, $V_x |\varphi_x\rangle = |\varphi_x\rangle$, so every Cesàro average
-  $A_T |0\rangle = \frac{1}{T} \sum_{t < T} V_x^t |0\rangle$ satisfies
-  $\langle \varphi_x, A_T |0\rangle\rangle = 1$ and $\|A_T |0\rangle\|^2 \ge \|\varphi_x\|^{-2}
-  \ge 1 - \varepsilon$.
-* When $f(x) = 1$, the positive witness $|w_x\rangle = |0\rangle - \alpha^{-1} \sum_i
-  |i, \neg x_i, v_{x, i}\rangle$ lies in $K^\perp$ and satisfies
-  $(I - V_x)|w_x\rangle = 2|0\rangle$, so telescoping gives $\|A_T |0\rangle\| \le \|w_x\| / T$.
-
-Preparing a coherent uniform clock register over $t \in \{0, \dots, T - 1\}$ executes $A_T
-|0\rangle$
-using $T - 1 = O(W / \varepsilon)$ controlled phase queries, yielding $Q_2(f) \le
-3\,\mathrm{ADV}^{\pm}(f)$.
-
 ## Main definitions
-
-* `PaperLib.QuantumQuery.DualAdversary`: feasible dual solution of the general adversary
-  semidefinite program for a (partial or total) Boolean function $(P, f)$.
-* `PaperLib.QuantumQuery.psdFactor`: real Gram-factorization vectors of a positive semidefinite
-  real matrix via the spectral theorem.
+* `PaperLib.QuantumQuery.DualAdversary`, `PaperLib.QuantumQuery.psdFactor`.
 
 ## Main results
-
-* `PaperLib.QuantumQuery.DualAdversary.generalAdversary_le`: weak SDP duality
-  $\mathrm{ADV}^{\pm}(P, f) \le W$.
-* `PaperLib.QuantumQuery.exists_dualAdversary_eq_generalAdversary`: strong SDP duality attaining
-  $W = \mathrm{ADV}^{\pm}(P, f)$ for every Boolean function on a promise domain.
-* `PaperLib.QuantumQuery.isQuantumComputable_of_dualAdversary`: alternating-reflection algorithm
-  computing $f$ within error $\varepsilon \in (0, 1/2)$ using $O(W / \varepsilon)$ queries.
-* `PaperLib.QuantumQuery.queryComplexity_le_mul_generalAdversary`:
-  $Q_\varepsilon(f) \le (\sqrt{2} / \varepsilon)\,\mathrm{ADV}^{\pm}(f)$ for $0 < \varepsilon <
-  1/2$.
-* `PaperLib.QuantumQuery.boundedQueryComplexity_le_three_mul_generalAdversary`:
-  $Q_2(f) \le 3\,\mathrm{ADV}^{\pm}(f)$.
-* `PaperLib.QuantumQuery.boundedQueryComplexity_generalAdversary_bounds`:
+* `PaperLib.QuantumQuery.DualAdversary.generalAdversary_le`,
+  `PaperLib.QuantumQuery.exists_dualAdversary_eq_generalAdversary`: weak and strong SDP duality.
+* `PaperLib.QuantumQuery.isQuantumComputable_of_dualAdversary`,
+  `PaperLib.QuantumQuery.queryComplexity_le_mul_generalAdversary`,
+  `PaperLib.QuantumQuery.boundedQueryComplexity_le_three_mul_generalAdversary`,
+  `PaperLib.QuantumQuery.boundedQueryComplexity_generalAdversary_bounds`: alternating-reflection
+  upper bound $Q_2(f) \le 3\,\mathrm{ADV}^{\pm}(f)$ and tightness
   $\frac{1}{36}\,\mathrm{ADV}^{\pm}(f) \le Q_2(f) \le 3\,\mathrm{ADV}^{\pm}(f)$.
 
 ## References
-
-* P. Høyer, T. Lee, and R. Špalek, *Negative weights make adversaries stronger*, Proceedings of
-  the 39th Annual ACM Symposium on Theory of Computing (STOC 2007), 526–535,
-  doi:10.1145/1250790.1250867.
-* B. W. Reichardt, *Span programs and quantum query complexity: The general adversary bound is
-  nearly tight for every Boolean function*, Proceedings of the 50th Annual IEEE Symposium on
-  Foundations of Computer Science (FOCS 2009), 544–551, doi:10.1109/FOCS.2009.55.
-* B. W. Reichardt, *Reflections for quantum query algorithms*, Proceedings of the 22nd Annual
-  ACM-SIAM Symposium on Discrete Algorithms (SODA 2011), 560–569, doi:10.1137/1.9781611973082.44.
-* T. Lee, R. Mittal, B. W. Reichardt, R. Špalek, and M. Szegedy, *Quantum query complexity of
-  state conversion*, Proceedings of the 52nd Annual IEEE Symposium on Foundations of Computer
-  Science (FOCS 2011), 344–353, doi:10.1109/FOCS.2011.75.
-
-## Tags
-
-quantum query complexity, negative-weight adversary, semidefinite duality, span program, reflections
+* P. Høyer, T. Lee, and R. Špalek, *STOC 2007*, 526–535, doi:10.1145/1250790.1250867.
+* B. W. Reichardt, *FOCS 2009*, 544–551, doi:10.1109/FOCS.2009.55.
+* B. W. Reichardt, *SODA 2011*, 560–569, doi:10.1137/1.9781611973082.44.
+* T. Lee, R. Mittal, B. W. Reichardt, R. Špalek, and M. Szegedy, *FOCS 2011*, 344–353,
+  doi:10.1109/FOCS.2011.75.
 -/
 
 public section
@@ -86,19 +43,82 @@ namespace PaperLib
 
 namespace QuantumQuery
 
-open Finset Matrix Cslib Cslib.BitString Cslib.Quantum
+open Finset Matrix
 open scoped RealInnerProductSpace
-
+private lemma ket_apply {α : Type*} [DecidableEq α] (a b : α) :
+    (ket a).ofLp b = if b = a then 1 else 0 := by
+  by_cases h : b = a; · subst h; simp [ket, EuclideanSpace.single]
+  · simp [ket, EuclideanSpace.single, h]
+private lemma real_norm_sq_eq {ι : Type*} [Fintype ι] (z : EuclideanSpace ℝ ι) :
+    ‖z‖ ^ 2 = ∑ a : ι, z.ofLp a ^ 2 := by simp [EuclideanSpace.norm_sq_eq]
+private lemma sum_sq_le_one_of_norm_le_one {ι : Type*} [Fintype ι] {z : EuclideanSpace ℝ ι}
+    (hz : ‖z‖ ≤ 1) : ∑ a : ι, z.ofLp a ^ 2 ≤ 1 := by
+  rw [← real_norm_sq_eq]; nlinarith [norm_nonneg z]
+private lemma opNorm_toEuclideanCLM_le_of_inner {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (A : Matrix ι ι ℝ) {C : ℝ} (hC : 0 ≤ C)
+    (h : ∀ u v : EuclideanSpace ℝ ι, ‖u‖ ≤ 1 → ‖v‖ ≤ 1 →
+      inner ℝ u (Matrix.toEuclideanCLM (𝕜 := ℝ) A v) ≤ C) :
+    ‖Matrix.toEuclideanCLM (𝕜 := ℝ) A‖ ≤ C := by
+  refine ContinuousLinearMap.opNorm_le_bound _ hC fun v ↦ ?_
+  by_cases hv : v = 0; · simp [hv]
+  have hv0 : 0 < ‖v‖ := norm_pos_iff.2 hv
+  let v' : EuclideanSpace ℝ ι := ‖v‖⁻¹ • v
+  have hv' : ‖v'‖ ≤ 1 := by simp [v', norm_smul, inv_mul_cancel₀ hv0.ne']
+  let w := Matrix.toEuclideanCLM (𝕜 := ℝ) A v'
+  have hw : ‖w‖ ≤ C := by
+    by_cases hw0 : w = 0; · simpa [hw0] using hC
+    have hwpos : 0 < ‖w‖ := norm_pos_iff.2 hw0
+    have hin := h (‖w‖⁻¹ • w) v' (by simp [norm_smul, inv_mul_cancel₀ hwpos.ne']) hv'
+    rwa [show inner ℝ (‖w‖⁻¹ • w) w = ‖w‖ by
+      simp only [inner_smul_left, RCLike.conj_to_real, real_inner_self_eq_norm_sq, sq, ← mul_assoc,
+        inv_mul_cancel₀ hwpos.ne', one_mul]] at hin
+  rw [show Matrix.toEuclideanCLM (𝕜 := ℝ) A v = ‖v‖ • w by
+    simp [w, v', map_smul, smul_smul, mul_inv_cancel₀ hv0.ne'],
+    norm_smul, Real.norm_of_nonneg hv0.le, mul_comm]
+  exact mul_le_mul_of_nonneg_right hw hv0.le
+private lemma isHermitian_diffMatrix {N : ℕ} (i : Fin N)
+    {Γ : Matrix (BitString N) (BitString N) ℝ} (hΓ : Γ.IsHermitian) :
+    (diffMatrix i Γ).IsHermitian := by
+  ext x y; simp only [conjTranspose_apply, diffMatrix, of_apply, star_trivial]
+  by_cases h : x i = y i; · simp [h]
+  · simp only [ne_eq, h, Ne.symm h, not_false_eq_true, ↓reduceIte]
+    simpa [conjTranspose_apply, star_trivial] using congrFun (congrFun hΓ.eq x) y
+private lemma specNorm_eq_opNorm {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {M : Matrix ι ι ℝ} (hM : M.IsHermitian) :
+    specNorm M = ‖Matrix.toEuclideanCLM (𝕜 := ℝ) M‖ := by
+  set T := Matrix.toEuclideanCLM (𝕜 := ℝ) M
+  have heig (i : ι) : T (hM.eigenvectorBasis i) = hM.eigenvalues i • hM.eigenvectorBasis i := by
+    ext x; simpa [T, Matrix.ofLp_toEuclideanCLM] using congrFun (hM.mulVec_eigenvectorBasis i) x
+  refine le_antisymm ?_ ?_
+  · simp only [specNorm, hM, ↓reduceDIte]
+    rcases isEmpty_or_nonempty ι with hE | hNE; · simp
+    refine ciSup_le fun i ↦ ?_
+    have hn : ‖hM.eigenvectorBasis i‖ = 1 := hM.eigenvectorBasis.orthonormal.1 i
+    calc |hM.eigenvalues i| = ‖T (hM.eigenvectorBasis i)‖ := by
+            rw [heig, norm_smul, Real.norm_eq_abs, hn, mul_one]
+      _ ≤ ‖T‖ := by simpa [hn] using T.le_opNorm (hM.eigenvectorBasis i)
+  · refine T.opNorm_le_bound (specNorm_nonneg M) fun x ↦ ?_
+    refine (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (specNorm_nonneg M) (norm_nonneg _))).1 ?_
+    have hrepr : ∀ i : ι, (hM.eigenvectorBasis.repr (T x)).ofLp i =
+        hM.eigenvalues i * (hM.eigenvectorBasis.repr x).ofLp i := fun i ↦ by
+      conv_lhs => rw [← hM.eigenvectorBasis.sum_repr x]
+      simp [map_sum, map_smul, heig, smul_smul, mul_comm, Pi.single_apply]
+    rw [← hM.eigenvectorBasis.repr.norm_map (T x), ← hM.eigenvectorBasis.repr.norm_map x,
+      real_norm_sq_eq, mul_pow, real_norm_sq_eq, Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ ↦ ?_
+    rw [hrepr, mul_pow]
+    have hle : |hM.eigenvalues i| ≤ specNorm M := by
+      simp only [specNorm, hM, ↓reduceDIte]
+      exact le_ciSup (f := fun k : ι ↦ |hM.eigenvalues k|) (Set.finite_range _).bddAbove i
+    exact mul_le_mul_of_nonneg_right
+      (by simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hle 2) (sq_nonneg _)
 /-! ### Real Gram factorization of positive semidefinite matrices -/
-
 section PSDFactor
-
 /-- Real Gram-factorization vectors of a positive semidefinite matrix `A : Matrix ι ι ℝ`, defined
 from its spectral decomposition `A = U · diag(λ) · Uᵀ` by `g k i = √(λ_k) · U_{i, k}`. -/
 noncomputable def psdFactor {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Matrix ι ι ℝ}
     (hA : A.PosSemidef) (k i : ι) : ℝ :=
   √(hA.isHermitian.eigenvalues k) * (hA.isHermitian.eigenvectorUnitary : Matrix ι ι ℝ) i k
-
 /-- The Gram inner products of `psdFactor hA` recover every entry of `A`. -/
 theorem sum_psdFactor_mul {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Matrix ι ι ℝ}
     (hA : A.PosSemidef) (i j : ι) :
@@ -112,13 +132,9 @@ theorem sum_psdFactor_mul {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Matrix
   dsimp only [psdFactor]
   conv_rhs => rw [← Real.mul_self_sqrt (hA.eigenvalues_nonneg k)]
   ring
-
 end PSDFactor
-
 /-! ### Dual adversary structure and weak/strong SDP duality -/
-
 section DualSDP
-
 /-- A feasible solution to the dual semidefinite program of the general adversary bound
 `ADV±(P, f)`: real vectors `vec x i ∈ ℝ^D` of total squared norm at most `weight` on each valid
 input `x`, whose inner products across disagreeing coordinates sum to `1` whenever `f x ≠ f y`. -/
@@ -137,7 +153,6 @@ structure DualAdversary {N : ℕ} (P : BitString N → Prop) (f : BitString N �
   inner-product sum equal to `1`. -/
   sum_inner_eq_one : ∀ x y, P x → P y → f x = true → f y = false →
     ∑ i with x i ≠ y i, ∑ d : D, vec x i d * vec y i d = 1
-
 /-- By symmetry of the real inner product, `sum_inner_eq_one` holds whenever `f x ≠ f y`. -/
 theorem DualAdversary.sum_inner_of_ne {N : ℕ} {P : BitString N → Prop} {f : BitString N → Bool}
     {D : Type*} [Fintype D] (w : DualAdversary P f D) {x y : BitString N}
@@ -145,15 +160,12 @@ theorem DualAdversary.sum_inner_of_ne {N : ℕ} {P : BitString N → Prop} {f : 
     ∑ i with x i ≠ y i, ∑ d : D, w.vec x i d * w.vec y i d = 1 := by
   cases hfx : f x <;> cases hfy : f y
   · exact (hxy (hfx.trans hfy.symm)).elim
-  · rw [← w.sum_inner_eq_one y x hy hx hfy hfx]
-    have hfilt : (univ.filter fun i : Fin N ↦ x i ≠ y i) =
-        univ.filter fun i : Fin N ↦ y i ≠ x i := by
-      ext i; simp [ne_comm]
-    rw [hfilt]
+  · rw [← w.sum_inner_eq_one y x hy hx hfy hfx,
+      show (univ.filter fun i : Fin N ↦ x i ≠ y i) = univ.filter fun i : Fin N ↦ y i ≠ x i by
+        ext i; simp [ne_comm]]
     exact sum_congr rfl fun i _ ↦ sum_congr rfl fun d _ ↦ mul_comm _ _
   · exact w.sum_inner_eq_one x y hx hy hfx hfy
   · exact (hxy (hfx.trans hfy.symm)).elim
-
 /-- Any dual adversary for a function taking two distinct values on `P` has `1 ≤ w.weight`. -/
 theorem DualAdversary.one_le_weight {N : ℕ} {P : BitString N → Prop} {f : BitString N → Bool}
     {D : Type*} [Fintype D] (w : DualAdversary P f D) {x y : BitString N}
@@ -175,7 +187,6 @@ theorem DualAdversary.one_le_weight {N : ℕ} {P : BitString N → Prop} {f : Bi
         exact mul_le_mul (Real.sqrt_le_sqrt (w.sum_sq_le x hx))
           (Real.sqrt_le_sqrt (w.sum_sq_le y hy)) (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
     _ = w.weight := Real.mul_self_sqrt w.weight_nonneg
-
 /-- Core bilinear factorization bound: if `Γ` is supported on pairs with `P x`, `P y`, and
 `f x ≠ f y`, then a dual adversary `w` gives `‖Γ‖ ≤ w.weight · max_i ‖Γ ∘ D_i‖`. -/
 theorem DualAdversary.opNorm_le_weight_mul {N : ℕ} {P : BitString N → Prop}
@@ -188,7 +199,7 @@ theorem DualAdversary.opNorm_le_weight_mul {N : ℕ} {P : BitString N → Prop}
         (Matrix.of fun a b ↦ if π a i ≠ π b i then Γ a b else 0)‖ ≤ K) :
     ‖Matrix.toEuclideanCLM (𝕜 := ℝ) Γ‖ ≤ w.weight * K := by
   classical
-  refine Matrix.opNorm_toEuclideanCLM_le_of_inner Γ (mul_nonneg w.weight_nonneg hK)
+  refine opNorm_toEuclideanCLM_le_of_inner Γ (mul_nonneg w.weight_nonneg hK)
     fun u v hu hv ↦ ?_
   let uSlice (p : Fin N × D) : EuclideanSpace ℝ κ :=
     WithLp.toLp 2 fun a ↦ if P (π a) then u.ofLp a * w.vec (π a) p.1 p.2 else 0
@@ -226,7 +237,7 @@ theorem DualAdversary.opNorm_le_weight_mul {N : ℕ} {P : BitString N → Prop}
       (zSlice : Fin N × D → EuclideanSpace ℝ κ)
       (hzs : ∀ p a, (zSlice p).ofLp a = if P (π a) then z.ofLp a * w.vec (π a) p.1 p.2 else 0) :
       ∑ p : Fin N × D, ‖zSlice p‖ ^ 2 ≤ w.weight := by
-    simp only [EuclideanSpace.real_norm_sq_eq, hzs]
+    simp only [real_norm_sq_eq, hzs]
     rw [sum_comm]
     calc ∑ a : κ, ∑ p : Fin N × D, (if P (π a) then z.ofLp a * w.vec (π a) p.1 p.2 else 0) ^ 2
         ≤ ∑ a : κ, z.ofLp a ^ 2 * w.weight := sum_le_sum fun a _ ↦ by
@@ -238,7 +249,7 @@ theorem DualAdversary.opNorm_le_weight_mul {N : ℕ} {P : BitString N → Prop}
             exact mul_nonneg (sq_nonneg (z.ofLp a)) w.weight_nonneg
       _ = (∑ a : κ, z.ofLp a ^ 2) * w.weight := (sum_mul _ _ _).symm
       _ ≤ 1 * w.weight := mul_le_mul_of_nonneg_right
-          ((EuclideanSpace.norm_le_one_iff_sum_sq_le_one z).1 hz) w.weight_nonneg
+          (sum_sq_le_one_of_norm_le_one hz) w.weight_nonneg
       _ = w.weight := one_mul _
   rw [hdecomp]
   calc ∑ p : Fin N × D, inner ℝ (uSlice p) (Matrix.toEuclideanCLM (𝕜 := ℝ) (M p.1) (vSlice p))
@@ -260,19 +271,15 @@ theorem DualAdversary.opNorm_le_weight_mul {N : ℕ} {P : BitString N → Prop}
           (Real.sqrt_le_sqrt (hnorm_sum v hv vSlice fun _ _ ↦ rfl))
           (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)) hK
     _ = w.weight * K := by rw [Real.mul_self_sqrt w.weight_nonneg, mul_comm]
-
 /-- **Weak SDP duality**: every feasible dual adversary `w` upper-bounds `ADV±(P, f)`. -/
 theorem DualAdversary.generalAdversary_le {N : ℕ} {P : BitString N → Prop}
     {f : BitString N → Bool} {D : Type*} [Fintype D] (w : DualAdversary P f D) :
     generalAdversary P f ≤ w.weight := by
-  refine (generalAdversary_le_iff w.weight_nonneg).2 fun Γ _ hΓ ↦
-    w.opNorm_le_weight_mul (fun x ↦ x) Γ hΓ (maxDiffNorm_nonneg Γ) fun i ↦ ?_
-  have heq : (Matrix.of fun a b : BitString N ↦ if a i ≠ b i then Γ a b else 0) =
-      Γ.hadamard (diffMatrix i) := by
-    ext a b; simp [Matrix.hadamard_apply, diffMatrix_apply]
-  rw [heq]
-  exact norm_toEuclideanCLM_hadamard_le_maxDiffNorm Γ i
-
+  refine (generalAdversary_le_iff w.weight_nonneg).2 fun Γ hΓ hdiff ↦ ?_
+  rw [specNorm_eq_opNorm hΓ.1]
+  simpa [mul_one] using w.opNorm_le_weight_mul (fun x ↦ x) Γ hΓ.2 zero_le_one fun i ↦ by
+    simpa [diffMatrix] using
+      (specNorm_eq_opNorm (isHermitian_diffMatrix i hΓ.1)).symm.trans_le (hdiff i)
 private theorem one_le_generalAdversary_of_pair {N : ℕ} {P : BitString N → Prop}
     {f : BitString N → Bool} {x₁ x₀ : BitString N}
     (h₁ : P x₁) (hf₁ : f x₁ = true) (h₀ : P x₀) (hf₀ : f x₀ = false) :
@@ -280,65 +287,68 @@ private theorem one_le_generalAdversary_of_pair {N : ℕ} {P : BitString N → P
   have hne : x₁ ≠ x₀ := fun h ↦ by simp [h, hf₀] at hf₁
   let Γ : Matrix (BitString N) (BitString N) ℝ :=
     Matrix.of fun x y ↦ if (x = x₁ ∧ y = x₀) ∨ (x = x₀ ∧ y = x₁) then 1 else 0
-  have hsym : Γ.IsSymm := Matrix.ext fun x y ↦ by
-    simp only [Γ, transpose_apply, of_apply]
+  have hsym : Γ.IsHermitian := Matrix.ext fun x y ↦ by
+    simp only [Γ, conjTranspose_apply, of_apply, star_trivial]
     have hiff : ((y = x₁ ∧ x = x₀) ∨ (y = x₀ ∧ x = x₁)) ↔
         ((x = x₁ ∧ y = x₀) ∨ (x = x₀ ∧ y = x₁)) := by tauto
     simp only [hiff]
-  have hadv : IsAdversaryMatrix P f Γ := fun x y hxy ↦ by
+  have hadv : IsAdversaryMatrix P f Γ := ⟨hsym, fun x y hxy ↦ by
     simp only [Γ, of_apply, ne_eq, ite_eq_right_iff, one_ne_zero, imp_false,
       Classical.not_not] at hxy
     rcases hxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact ⟨h₁, h₀, by simp [hf₁, hf₀]⟩
-    · exact ⟨h₀, h₁, by simp [hf₁, hf₀]⟩
-  have hrow (x : BitString N) : ∑ y, |Γ x y| ≤ 1 := by
-    by_cases hx1 : x = x₁
-    · rw [hx1]
-      have hsub : ∑ y, |Γ x₁ y| = |Γ x₁ x₀| :=
-        sum_eq_single x₀ (fun y _ hy ↦ by simp [Γ, hy, hne]) (by simp)
-      rw [hsub]; simp [Γ]
-    · by_cases hx0 : x = x₀
-      · rw [hx0]
-        have hne' : x₀ ≠ x₁ := hne.symm
-        have hsub : ∑ y, |Γ x₀ y| = |Γ x₀ x₁| :=
-          sum_eq_single x₁ (fun y _ hy ↦ by simp [Γ, hy, hne']) (by simp)
-        rw [hsub]; simp [Γ]
-      · simp [Γ, hx1, hx0]
-  have hmd : maxDiffNorm Γ ≤ 1 := (maxDiffNorm_le_iff zero_le_one).2 fun i ↦ by
-    have hbound (x : BitString N) : ∑ y, |(Γ.hadamard (diffMatrix i)) x y| ≤ 1 :=
-      (sum_le_sum fun y _ ↦ by
-        simp only [hadamard_apply, diffMatrix_apply]
-        split_ifs <;> simp [abs_nonneg]).trans (hrow x)
-    have hcol (y : BitString N) : ∑ x, |(Γ.hadamard (diffMatrix i)) x y| ≤ 1 :=
-      (sum_le_sum fun x _ ↦ by
-        simp only [hadamard_apply, diffMatrix_apply, hsym.apply y x]
-        split_ifs <;> simp [abs_nonneg]).trans (hrow y)
-    exact (Matrix.opNorm_toEuclideanCLM_le_sqrt _ zero_le_one zero_le_one hbound hcol).trans_eq
-      (by simp)
-  have hnorm : 1 ≤ ‖Matrix.toEuclideanCLM (𝕜 := ℝ) Γ‖ := by
-    simpa [Γ] using Matrix.abs_entry_le_norm_toEuclideanCLM Γ x₁ x₀
-  have hpos : 0 < maxDiffNorm Γ := lt_of_le_of_ne (maxDiffNorm_nonneg Γ) fun h0 ↦ by
-    have hzero := eq_zero_of_maxDiffNorm_eq_zero hadv h0.symm
-    have : Γ x₁ x₀ = 0 := by simp [hzero]
-    simp [Γ] at this
-  exact ((one_le_div hpos).2 (hmd.trans hnorm)).trans (le_generalAdversary hsym hadv)
-
+    · exact ⟨h₀, h₁, by simp [hf₁, hf₀]⟩⟩
+  have hdiff (i : Fin N) : specNorm (diffMatrix i Γ) ≤ 1 := by
+    rw [specNorm_eq_opNorm (isHermitian_diffMatrix i hsym)]
+    refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ ?_
+    rw [one_mul]
+    refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+    rw [real_norm_sq_eq, real_norm_sq_eq]
+    have hrow (x : BitString N) : ((Matrix.toEuclideanCLM (𝕜 := ℝ) (diffMatrix i Γ) v).ofLp x) ^ 2
+        ≤ if x = x₁ then v.ofLp x₀ ^ 2 else if x = x₀ then v.ofLp x₁ ^ 2 else 0 := by
+      simp only [Matrix.ofLp_toEuclideanCLM, mulVec, dotProduct]
+      by_cases hx1 : x = x₁
+      · subst hx1
+        rw [sum_eq_single x₀ (fun y _ hy ↦ by simp [diffMatrix, Γ, hy, hne]) (by simp)]
+        simp only [↓reduceIte, diffMatrix, Γ, of_apply, true_and]
+        split_ifs <;> simp [sq_nonneg]
+      · by_cases hx0 : x = x₀
+        · subst hx0
+          rw [sum_eq_single x₁ (fun y _ hy ↦ by simp [diffMatrix, Γ, hy, hne.symm]) (by simp)]
+          simp only [hx1, ↓reduceIte, diffMatrix, Γ, of_apply, true_and, or_true]
+          split_ifs <;> simp [sq_nonneg]
+        · simp [diffMatrix, Γ, hx1, hx0]
+    calc ∑ x, ((Matrix.toEuclideanCLM (𝕜 := ℝ) (diffMatrix i Γ) v).ofLp x) ^ 2
+        ≤ ∑ x, (if x = x₁ then v.ofLp x₀ ^ 2 else if x = x₀ then v.ofLp x₁ ^ 2 else 0) :=
+          sum_le_sum fun x _ ↦ hrow x
+      _ = v.ofLp x₀ ^ 2 + v.ofLp x₁ ^ 2 := by
+          rw [← sum_subset (subset_univ ({x₁, x₀} : Finset (BitString N))) fun x _ hx ↦ by
+            simp only [mem_insert, mem_singleton, not_or] at hx; simp [hx.1, hx.2],
+            sum_pair hne]
+          simp [hne.symm]
+      _ ≤ ∑ x, v.ofLp x ^ 2 := by
+          rw [← sum_pair (f := fun x ↦ v.ofLp x ^ 2) hne.symm]
+          exact sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _
+  have hnorm : 1 ≤ specNorm Γ := by
+    rw [specNorm_eq_opNorm hsym]
+    open scoped Matrix.Norms.L2Operator in
+    have hle := Matrix.norm_apply_le_l2_opNorm Γ x₁ x₀
+    simpa [Matrix.l2_opNorm_toEuclideanCLM, Γ] using hle
+  exact hnorm.trans
+    (((generalAdversary_le_iff (generalAdversary_nonneg P f)).1 le_rfl) Γ hadv hdiff)
 private theorem posSemidef_smul {ι : Type*} [Finite ι] {A : Matrix ι ι ℝ}
     (hA : A.PosSemidef) {c : ℝ} (hc : 0 ≤ c) : (c • A).PosSemidef := by
   cases nonempty_fintype ι
   refine Matrix.posSemidef_iff_dotProduct_mulVec.2 ⟨?_, fun x ↦ ?_⟩
   · ext i j
-    have h := congrArg (fun M : Matrix ι ι ℝ ↦ M i j) hA.isHermitian
-    simpa [conjTranspose_apply] using congrArg (c * ·) h
-  · have heq : star x ⬝ᵥ ((c • A) *ᵥ x) = c * (star x ⬝ᵥ (A *ᵥ x)) := by
+    simpa [conjTranspose_apply] using congrArg (c * ·)
+      (congrArg (fun M : Matrix ι ι ℝ ↦ M i j) hA.isHermitian)
+  · rw [show star x ⬝ᵥ ((c • A) *ᵥ x) = c * (star x ⬝ᵥ (A *ᵥ x)) by
       simp only [dotProduct, mulVec, Matrix.smul_apply, smul_eq_mul, star_trivial, mul_sum]
-      exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
-    rw [heq]
+      exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring]
     exact mul_nonneg hc (hA.dotProduct_mulVec_nonneg x)
-
 private theorem posSemidef_abs_entry_le {ι : Type*} [Finite ι] {A : Matrix ι ι ℝ}
-    (hA : A.PosSemidef) {C : ℝ} (hdiag : ∀ z, A z z ≤ C) (z₁ z₂ : ι) :
-    |A z₁ z₂| ≤ C := by
+    (hA : A.PosSemidef) {C : ℝ} (hdiag : ∀ z, A z z ≤ C) (z₁ z₂ : ι) : |A z₁ z₂| ≤ C := by
   classical
   cases nonempty_fintype ι
   have hsym : A z₂ z₁ = A z₁ z₂ := by
@@ -359,26 +369,23 @@ private theorem posSemidef_abs_entry_le {ι : Type*} [Finite ι] {A : Matrix ι 
             simp only [mem_insert, mem_singleton, not_or] at hz; exact hf z hz.1 hz.2,
             sum_pair heq]
         simp only [dotProduct, mulVec, star_trivial]
-        rw [hpair _ fun z hz1 hz2 ↦ by simp [v, hz1, hz2]]
-        rw [hpair (fun z ↦ A z₁ z * v z) fun z hz1 hz2 ↦ by simp [v, hz1, hz2],
+        rw [hpair _ fun z hz1 hz2 ↦ by simp [v, hz1, hz2],
+          hpair (fun z ↦ A z₁ z * v z) fun z hz1 hz2 ↦ by simp [v, hz1, hz2],
           hpair (fun z ↦ A z₂ z * v z) fun z hz1 hz2 ↦ by simp [v, hz1, hz2]]
         have heq' : z₂ ≠ z₁ := Ne.symm heq
-        simp only [v, ↓reduceIte, heq', hsym]
-        ring
+        simp only [v, ↓reduceIte, heq', hsym]; ring
       rwa [heval] at hv
     have hp := hquad 1; have hm := hquad (-1); have h1 := hdiag z₁; have h2 := hdiag z₂
     exact abs_le.2 ⟨by linarith, by linarith⟩
-
 private theorem posSemidef_vecMulVec {ι : Type*} [Finite ι] (w : ι → ℝ) :
     (Matrix.vecMulVec w w).PosSemidef := by
   cases nonempty_fintype ι
   refine Matrix.posSemidef_iff_dotProduct_mulVec.2 ⟨?_, fun x ↦ ?_⟩
   · ext i j; simp [vecMulVec_apply, mul_comm]
-  · have heq : star x ⬝ᵥ (Matrix.vecMulVec w w *ᵥ x) = (∑ i, x i * w i) ^ 2 := by
+  · rw [show star x ⬝ᵥ (Matrix.vecMulVec w w *ᵥ x) = (∑ i, x i * w i) ^ 2 by
       simp only [dotProduct, mulVec, vecMulVec_apply, star_trivial, sq, sum_mul, mul_sum]
-      exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
-    rw [heq]; exact sq_nonneg _
-
+      exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring]
+    exact sq_nonneg _
 /-- **Strong SDP duality for the general adversary bound** (Høyer–Lee–Špalek 2007; Reichardt 2009):
 for every Boolean function `f : BitString N → Bool` and promise domain `P`, there exists a finite
 dimension `k` and a feasible dual adversary `w : DualAdversary P f (Fin k)` attaining
@@ -407,7 +414,7 @@ theorem exists_dualAdversary_eq_generalAdversary {N : ℕ} (P : BitString N → 
         (∀ i, (R i).PosSemidef) ∧
         (∀ z, ∑ i : Fin N, R i z z ≤ p.2 z) ∧
         (∀ (x : X₁) (y : X₀),
-          p.1 x y = ∑ i with x.1 i ≠ y.1 i, R i (Sum.inl x) (Sum.inr y))}
+          p.1 x y = ∑ i with x.val i ≠ y.val i, R i (Sum.inl x) (Sum.inr y))}
     have hconv : Convex ℝ cone := by
       rintro ⟨M₁, c₁⟩ ⟨R₁, hR₁, hd₁, hm₁⟩ ⟨M₂, c₂⟩ ⟨R₂, hR₂, hd₂, hm₂⟩ a b ha hb -
       refine ⟨fun i ↦ a • R₁ i + b • R₂ i,
@@ -484,7 +491,7 @@ theorem exists_dualAdversary_eq_generalAdversary {N : ℕ} (P : BitString N → 
           ((tendsto_pi_nhds.1 (tendsto_pi_nhds.1
             (continuous_fst.continuousAt.tendsto.comp htend) x)) y).comp hφmono.tendsto_atTop
         refine tendsto_nhds_unique hm_tend ?_
-        have hsum_t := tendsto_sum (univ.filter fun i : Fin N ↦ x.1 i ≠ y.1 i)
+        have hsum_t := tendsto_sum (univ.filter fun i : Fin N ↦ x.val i ≠ y.val i)
           fun i _ ↦ hentry i (Sum.inl x) (Sum.inr y)
         simpa only [fun k ↦ hRmat (φ k) x y] using hsum_t
     -- Step 2: Show `(1, fun _ ↦ W) ∈ cone` by Hahn–Banach separation.
@@ -555,10 +562,10 @@ theorem exists_dualAdversary_eq_generalAdversary {N : ℕ} (P : BitString N → 
           mul_one, mul_zero, sum_ite_eq', mem_univ, ↓reduceIte] at h
         linarith
       have hrank1 (i₀ : Fin N) (w : Z → ℝ) :
-          ∑ x : X₁, ∑ y : X₀, (if x.1 i₀ ≠ y.1 i₀ then B x y else 0) *
+          ∑ x : X₁, ∑ y : X₀, (if x.val i₀ ≠ y.val i₀ then B x y else 0) *
             w (Sum.inl x) * w (Sum.inr y) ≤ ∑ z : Z, d z * w z ^ 2 := by
         let M : X₁ → X₀ → ℝ := fun x y ↦
-          if x.1 i₀ ≠ y.1 i₀ then w (Sum.inl x) * w (Sum.inr y) else 0
+          if x.val i₀ ≠ y.val i₀ then w (Sum.inl x) * w (Sum.inr y) else 0
         let c : Z → ℝ := fun z ↦ w z ^ 2
         have hmem : (M, c) ∈ cone := by
           refine ⟨fun i ↦ if i = i₀ then Matrix.vecMulVec w w else 0,
@@ -571,7 +578,7 @@ theorem exists_dualAdversary_eq_generalAdversary {N : ℕ} (P : BitString N → 
         have h := hLnonpos _ hmem
         rw [hLeval] at h
         have hrewrite : ∑ x, ∑ y, B x y * M x y =
-            ∑ x, ∑ y, (if x.1 i₀ ≠ y.1 i₀ then B x y else 0) *
+            ∑ x, ∑ y, (if x.val i₀ ≠ y.val i₀ then B x y else 0) *
               w (Sum.inl x) * w (Sum.inr y) :=
           sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ by
             simp only [M]; split_ifs <;> ring
@@ -603,15 +610,14 @@ theorem exists_dualAdversary_eq_generalAdversary {N : ℕ} (P : BitString N → 
         by_cases hs1 : P₁ s
         · have hs0 : ¬P₀ s := hP_disj hs1
           by_cases ht0 : P₀ t
-          · have ht1 : ¬P₁ t := fun h ↦ hP_disj h ht0
-            simp [hs1, ht0, ht1]
+          · have ht1 : ¬P₁ t := fun h ↦ hP_disj h ht0; simp [hs1, ht0, ht1]
           · by_cases ht1 : P₁ t <;> simp [hs1, hs0, ht0, ht1]
         · by_cases hs0 : P₀ s
-          · by_cases ht1 : P₁ t
-            · simp [hs1, hs0, ht1]
-            · simp [hs1, hs0, ht1]
+          · by_cases ht1 : P₁ t <;> simp [hs1, hs0, ht1]
           · by_cases ht1 : P₁ t <;> by_cases ht0 : P₀ t <;> simp [hs1, hs0, ht1, ht0]
-      have hadv : IsAdversaryMatrix P f Γ := fun s t hne ↦ by
+      have hsymH : Γ.IsHermitian := by
+        rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial]; exact hsym
+      have hadv : IsAdversaryMatrix P f Γ := ⟨hsymH, fun s t hne ↦ by
         simp only [Γ, of_apply, entry] at hne
         by_cases hs1 : P₁ s
         · simp only [hs1, ↓reduceDIte] at hne
@@ -624,24 +630,24 @@ theorem exists_dualAdversary_eq_generalAdversary {N : ℕ} (P : BitString N → 
             by_cases ht1 : P₁ t
             · exact ⟨hs0.1, ht1.1, by rw [hs0.2, ht1.2]; decide⟩
             · simp [ht1] at hne
-          · simp [hs0] at hne
+          · simp [hs0] at hne⟩
       have hsub_sum (q : BitString N → Prop) [DecidablePred q] (h : BitString N → ℝ) :
-          ∑ x : {s : BitString N // q s}, h x.1 = ∑ s with q s, h s := by
+          ∑ x : {s : BitString N // q s}, h x.val = ∑ s with q s, h s := by
         rw [← sum_attach (univ.filter q)]
         exact Fintype.sum_equiv (Equiv.subtypeEquivRight fun s ↦ by simp) _ _ fun _ ↦ rfl
       have hsum_pair (g : BitString N → BitString N → ℝ)
           (hg : ∀ s t, ¬(P₁ s ∧ P₀ t) → ¬(P₀ s ∧ P₁ t) → g s t = 0) :
           ∑ s, ∑ t, g s t =
-            (∑ x : X₁, ∑ y : X₀, g x.1 y.1) + ∑ x : X₁, ∑ y : X₀, g y.1 x.1 := by
-        have h1 : ∑ x : X₁, ∑ y : X₀, g x.1 y.1 =
+            (∑ x : X₁, ∑ y : X₀, g x.val y.val) + ∑ x : X₁, ∑ y : X₀, g y.val x.val := by
+        have h1 : ∑ x : X₁, ∑ y : X₀, g x.val y.val =
             ∑ s, ∑ t, if P₁ s then if P₀ t then g s t else 0 else 0 := by
-          rw [hsub_sum P₁ (fun s ↦ ∑ y : X₀, g s y.1), sum_filter]
+          rw [hsub_sum P₁ (fun s ↦ ∑ y : X₀, g s y.val), sum_filter]
           refine sum_congr rfl fun s _ ↦ ?_
           rw [hsub_sum P₀ (fun t ↦ g s t), sum_filter]
           split_ifs <;> simp
-        have h2 : ∑ x : X₁, ∑ y : X₀, g y.1 x.1 =
+        have h2 : ∑ x : X₁, ∑ y : X₀, g y.val x.val =
             ∑ s, ∑ t, if P₀ s then if P₁ t then g s t else 0 else 0 := by
-          rw [hsub_sum P₁ (fun t ↦ ∑ y : X₀, g y.1 t), sum_filter]
+          rw [hsub_sum P₁ (fun t ↦ ∑ y : X₀, g y.val t), sum_filter]
           refine (sum_congr rfl fun t _ ↦ ?_).trans sum_comm
           rw [hsub_sum P₀ (fun s ↦ g s t), sum_filter]
           by_cases ht : P₁ t <;> simp [ht]
@@ -657,33 +663,33 @@ theorem exists_dualAdversary_eq_generalAdversary {N : ℕ} (P : BitString N → 
           · simp [hs1, hs0, hg s t]
       have hΓ_zero (s t : BitString N) (h1 : ¬(P₁ s ∧ P₀ t)) (h2 : ¬(P₀ s ∧ P₁ t)) :
           Γ s t = 0 := Classical.byContradiction fun hne ↦ by
-        obtain ⟨hsP, htP, hfne⟩ := hadv s t hne
+        obtain ⟨hsP, htP, hfne⟩ := hadv.2 s t hne
         cases hfs : f s <;> cases hft : f t
         exacts [hfne (hfs.trans hft.symm), h2 ⟨⟨hsP, hfs⟩, ⟨htP, hft⟩⟩,
           h1 ⟨⟨hsP, hfs⟩, ⟨htP, hft⟩⟩, hfne (hfs.trans hft.symm)]
-      have hmd : maxDiffNorm Γ ≤ 1 := (maxDiffNorm_le_iff zero_le_one).2 fun i₀ ↦ by
-        refine Matrix.opNorm_toEuclideanCLM_le_of_inner _ zero_le_one fun α β hα hβ ↦ ?_
+      have hdiff (i₀ : Fin N) : specNorm (diffMatrix i₀ Γ) ≤ 1 := by
+        rw [specNorm_eq_opNorm (isHermitian_diffMatrix i₀ hsymH)]
+        refine opNorm_toEuclideanCLM_le_of_inner _ zero_le_one fun α β hα hβ ↦ ?_
         have boundOne (p q : EuclideanSpace ℝ (BitString N)) :
             ∑ x : X₁, ∑ y : X₀,
-              p.ofLp x.1 * ((Γ.hadamard (diffMatrix i₀)) x.1 y.1 * q.ofLp y.1) ≤
-              (1 / 2) * ((∑ x : X₁, p.ofLp x.1 ^ 2) + ∑ y : X₀, q.ofLp y.1 ^ 2) := by
+              p.ofLp x.val * (diffMatrix i₀ Γ x.val y.val * q.ofLp y.val) ≤
+              (1 / 2) * ((∑ x : X₁, p.ofLp x.val ^ 2) + ∑ y : X₀, q.ofLp y.val ^ 2) := by
           let w : Z → ℝ := Sum.elim
-            (fun x ↦ p.ofLp x.1 / √(d' (Sum.inl x)))
-            (fun y ↦ q.ofLp y.1 / √(d' (Sum.inr y)))
+            (fun x ↦ p.ofLp x.val / √(d' (Sum.inl x)))
+            (fun y ↦ q.ofLp y.val / √(d' (Sum.inr y)))
           have hlhs : ∑ x : X₁, ∑ y : X₀,
-              p.ofLp x.1 * ((Γ.hadamard (diffMatrix i₀)) x.1 y.1 * q.ofLp y.1) =
+              p.ofLp x.val * (diffMatrix i₀ Γ x.val y.val * q.ofLp y.val) =
               (1 / 2) * ∑ x : X₁, ∑ y : X₀,
-                (if x.1 i₀ ≠ y.1 i₀ then B x y else 0) * w (Sum.inl x) * w (Sum.inr y) := by
+                (if x.val i₀ ≠ y.val i₀ then B x y else 0) * w (Sum.inl x) * w (Sum.inr y) := by
             rw [mul_sum]
             refine sum_congr rfl fun x _ ↦ ?_
             rw [mul_sum]
             refine sum_congr rfl fun y _ ↦ ?_
-            have hΓxy : Γ x.1 y.1 = entryVal x y := by simp [Γ, entry, x.2, y.2]
-            simp only [hadamard_apply, diffMatrix_apply, hΓxy, entryVal, w, Sum.elim_inl,
-              Sum.elim_inr]
+            have hΓxy : Γ x.val y.val = entryVal x y := by simp [Γ, entry, x.property, y.property]
+            simp only [diffMatrix, of_apply, hΓxy, entryVal, w, Sum.elim_inl, Sum.elim_inr]
             split_ifs <;> ring
           have hrhs : ∑ z : Z, d z * w z ^ 2 ≤
-              (∑ x : X₁, p.ofLp x.1 ^ 2) + ∑ y : X₀, q.ofLp y.1 ^ 2 := by
+              (∑ x : X₁, p.ofLp x.val ^ 2) + ∑ y : X₀, q.ofLp y.val ^ 2 := by
             rw [Fintype.sum_sum_type]
             refine add_le_add (sum_le_sum fun x _ ↦ ?_) (sum_le_sum fun y _ ↦ ?_)
             · have hpos := hd'_pos (Sum.inl x)
@@ -699,24 +705,24 @@ theorem exists_dualAdversary_eq_generalAdversary {N : ℕ} (P : BitString N → 
           rw [hlhs]
           exact mul_le_mul_of_nonneg_left ((hrank1 i₀ w).trans hrhs) (by norm_num)
         have hnorm_split (r : EuclideanSpace ℝ (BitString N)) (hr1 : ‖r‖ ≤ 1) :
-            (∑ x : X₁, r.ofLp x.1 ^ 2) + ∑ y : X₀, r.ofLp y.1 ^ 2 ≤ 1 := by
+            (∑ x : X₁, r.ofLp x.val ^ 2) + ∑ y : X₀, r.ofLp y.val ^ 2 ≤ 1 := by
           have hdisj : Disjoint (univ.filter P₁) (univ.filter P₀) :=
             disjoint_filter.2 fun _ _ ↦ hP_disj
           rw [hsub_sum P₁ fun a ↦ r.ofLp a ^ 2, hsub_sum P₀ fun a ↦ r.ofLp a ^ 2,
             ← sum_union hdisj]
           exact (sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ ↦ sq_nonneg _).trans
-            ((EuclideanSpace.norm_le_one_iff_sum_sq_le_one r).1 hr1)
+            (sum_sq_le_one_of_norm_le_one hr1)
         rw [Matrix.inner_toEuclideanCLM]
         simp only [dotProduct, mulVec, mul_sum]
-        rw [hsum_pair _ fun s t h1 h2 ↦ by simp [hadamard_apply, hΓ_zero s t h1 h2]]
+        rw [hsum_pair _ fun s t h1 h2 ↦ by simp [diffMatrix, hΓ_zero s t h1 h2]]
         have hswap : ∑ x : X₁, ∑ y : X₀,
-            α.ofLp y.1 * ((Γ.hadamard (diffMatrix i₀)) y.1 x.1 * β.ofLp x.1) =
+            α.ofLp y.val * (diffMatrix i₀ Γ y.val x.val * β.ofLp x.val) =
             ∑ x : X₁, ∑ y : X₀,
-              β.ofLp x.1 * ((Γ.hadamard (diffMatrix i₀)) x.1 y.1 * α.ofLp y.1) :=
+              β.ofLp x.val * (diffMatrix i₀ Γ x.val y.val * α.ofLp y.val) :=
           sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ by
-            have h2 : diffMatrix i₀ y.1 x.1 = diffMatrix i₀ x.1 y.1 := by
-              simp [diffMatrix_apply, ne_comm]
-            simp only [hadamard_apply, hsym.apply x.1 y.1, h2]; ring
+            have h2 : diffMatrix i₀ Γ y.val x.val = diffMatrix i₀ Γ x.val y.val := by
+              simp only [diffMatrix, of_apply, hsym.apply x.val y.val, ne_comm]
+            rw [h2]; ring
         rw [hswap]
         linarith [boundOne α β, boundOne β α, hnorm_split α hα, hnorm_split β hβ]
       -- Test `Γ` on `v_s = √(d' s)` to deduce `W < ‖Γ‖ ≤ W`.
@@ -725,17 +731,17 @@ theorem exists_dualAdversary_eq_generalAdversary {N : ℕ} (P : BitString N → 
         else if hs0 : P₀ s then √(d' (Sum.inr ⟨s, hs0⟩))
         else 0
       have hv_sq : ‖v‖ ^ 2 = ∑ z : Z, d' z := by
-        rw [EuclideanSpace.real_norm_sq_eq, Fintype.sum_sum_type]
+        rw [real_norm_sq_eq, Fintype.sum_sum_type]
         have h1 : ∑ x : X₁, d' (Sum.inl x) = ∑ a with P₁ a, v.ofLp a ^ 2 := by
-          trans ∑ x : X₁, v.ofLp x.1 ^ 2
+          trans ∑ x : X₁, v.ofLp x.val ^ 2
           · refine sum_congr rfl fun x _ ↦ ?_
-            simp [v, x.2, Real.sq_sqrt (hd'_pos (Sum.inl x)).le]
+            simp [v, x.property, Real.sq_sqrt (hd'_pos (Sum.inl x)).le]
           · exact hsub_sum P₁ fun a ↦ v.ofLp a ^ 2
         have h2 : ∑ y : X₀, d' (Sum.inr y) = ∑ a with P₀ a, v.ofLp a ^ 2 := by
-          trans ∑ y : X₀, v.ofLp y.1 ^ 2
+          trans ∑ y : X₀, v.ofLp y.val ^ 2
           · refine sum_congr rfl fun y _ ↦ ?_
-            have hnot1 : ¬P₁ y.1 := fun h ↦ hP_disj h y.2
-            simp [v, hnot1, y.2, Real.sq_sqrt (hd'_pos (Sum.inr y)).le]
+            have hnot1 : ¬P₁ y.val := fun h ↦ hP_disj h y.property
+            simp [v, hnot1, y.property, Real.sq_sqrt (hd'_pos (Sum.inr y)).le]
           · exact hsub_sum P₀ fun a ↦ v.ofLp a ^ 2
         have hdisj : Disjoint (univ.filter P₁) (univ.filter P₀) :=
           disjoint_filter.2 fun _ _ ↦ hP_disj
@@ -750,15 +756,16 @@ theorem exists_dualAdversary_eq_generalAdversary {N : ℕ} (P : BitString N → 
         simp only [dotProduct, mulVec, mul_sum]
         rw [hsum_pair _ fun s t h1 h2 ↦ by simp [hΓ_zero s t h1 h2]]
         have heval (x : X₁) (y : X₀) :
-            v.ofLp x.1 * (Γ x.1 y.1 * v.ofLp y.1) = (1 / 2) * B x y ∧
-            v.ofLp y.1 * (Γ y.1 x.1 * v.ofLp x.1) = (1 / 2) * B x y := by
-          have hy_not1 : ¬P₁ y.1 := fun h ↦ hP_disj h y.2
+            v.ofLp x.val * (Γ x.val y.val * v.ofLp y.val) = (1 / 2) * B x y ∧
+            v.ofLp y.val * (Γ y.val x.val * v.ofLp x.val) = (1 / 2) * B x y := by
+          have hy_not1 : ¬P₁ y.val := fun h ↦ hP_disj h y.property
           have hsx : √(d' (Sum.inl x)) ≠ 0 := (Real.sqrt_pos.2 (hd'_pos _)).ne'
           have hsy : √(d' (Sum.inr y)) ≠ 0 := (Real.sqrt_pos.2 (hd'_pos _)).ne'
-          have hΓ1 : Γ x.1 y.1 = entryVal x y := by simp [Γ, entry, x.2, y.2]
-          have hΓ2 : Γ y.1 x.1 = entryVal x y := by simp [Γ, entry, hy_not1, x.2, y.2]
-          have hvx : v.ofLp x.1 = √(d' (Sum.inl x)) := by simp [v, x.2]
-          have hvy : v.ofLp y.1 = √(d' (Sum.inr y)) := by simp [v, hy_not1, y.2]
+          have hΓ1 : Γ x.val y.val = entryVal x y := by simp [Γ, entry, x.property, y.property]
+          have hΓ2 : Γ y.val x.val = entryVal x y := by
+            simp [Γ, entry, hy_not1, x.property, y.property]
+          have hvx : v.ofLp x.val = √(d' (Sum.inl x)) := by simp [v, x.property]
+          have hvy : v.ofLp y.val = √(d' (Sum.inr y)) := by simp [v, hy_not1, y.property]
           rw [hvx, hvy, hΓ1, hΓ2]
           dsimp only [entryVal]
           constructor <;> field_simp
@@ -769,9 +776,9 @@ theorem exists_dualAdversary_eq_generalAdversary {N : ℕ} (P : BitString N → 
         (real_inner_le_norm _ _).trans <|
           (mul_le_mul_of_nonneg_left ((Matrix.toEuclideanCLM (𝕜 := ℝ) Γ).le_opNorm v)
             (norm_nonneg _)).trans_eq (by rw [← hv_sq]; ring)
-      have hΓle : ‖Matrix.toEuclideanCLM (𝕜 := ℝ) Γ‖ ≤ W :=
-        (((generalAdversary_le_iff hW0).1 le_rfl) Γ hsym hadv).trans
-          ((mul_le_mul_of_nonneg_left hmd hW0).trans_eq (mul_one W))
+      have hΓle : ‖Matrix.toEuclideanCLM (𝕜 := ℝ) Γ‖ ≤ W := by
+        rw [← specNorm_eq_opNorm hsymH]
+        exact ((generalAdversary_le_iff hW0).1 le_rfl) Γ hadv hdiff
       nlinarith
     -- Step 3: Extract real vectors from the PSD witness matrices `R i`.
     obtain ⟨R, hRpsd, hRdiag, hRmat⟩ := hmem_target
@@ -807,31 +814,23 @@ theorem exists_dualAdversary_eq_generalAdversary {N : ℕ} (P : BitString N → 
     refine ⟨0, DualAdversary.mk (fun _ _ d ↦ d.elim0) 0 le_rfl (fun _ _ ↦ by simp)
       (fun x y hx hy hfx hfy ↦ (hpair ⟨x, y, hx, hfx, hy, hfy⟩).elim),
       (generalAdversary_eq_zero_of_subsingleton hconst).symm⟩
-
 end DualSDP
-
 /-! ### Reichardt / LMRSS alternating-reflection quantum query algorithm -/
-
 section ReflectionAlgorithm
-
 private noncomputable def clockVec (T : ℕ) : EuclideanSpace ℂ (Fin T) :=
   WithLp.toLp 2 fun _ ↦ (((√(T : ℝ))⁻¹ : ℝ) : ℂ)
-
 private noncomputable def householderStep {T : ℕ} (v φ : EuclideanSpace ℂ (Fin T)) :
     EuclideanSpace ℂ (Fin T) :=
   φ - ((2 : ℂ) * (inner ℂ v φ / ((‖v‖ : ℂ) ^ 2))) • v
-
 private theorem householderStep_invol {T : ℕ} (v φ : EuclideanSpace ℂ (Fin T)) :
     householderStep v (householderStep v φ) = φ := by
-  by_cases hv : v = 0
-  · simp [householderStep, hv]
-  · have hv2 : (‖v‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 hv)
-    have hvv : inner ℂ v v = (‖v‖ : ℂ) ^ 2 := inner_self_eq_norm_sq_to_K v
-    simp only [householderStep, inner_sub_right, inner_smul_right, hvv, sub_sub, ← add_smul]
-    rw [show (2 : ℂ) * (inner ℂ v φ / (‖v‖ : ℂ) ^ 2) + 2 * ((inner ℂ v φ -
-      2 * (inner ℂ v φ / (‖v‖ : ℂ) ^ 2) * (‖v‖ : ℂ) ^ 2) / (‖v‖ : ℂ) ^ 2) = 0 by
-        field_simp; ring, zero_smul, sub_zero]
-
+  by_cases hv : v = 0; · simp [householderStep, hv]
+  have hv2 : (‖v‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 hv)
+  have hvv : inner ℂ v v = (‖v‖ : ℂ) ^ 2 := inner_self_eq_norm_sq_to_K v
+  simp only [householderStep, inner_sub_right, inner_smul_right, hvv, sub_sub, ← add_smul]
+  rw [show (2 : ℂ) * (inner ℂ v φ / (‖v‖ : ℂ) ^ 2) + 2 * ((inner ℂ v φ -
+    2 * (inner ℂ v φ / (‖v‖ : ℂ) ^ 2) * (‖v‖ : ℂ) ^ 2) / (‖v‖ : ℂ) ^ 2) = 0 by
+      field_simp; ring, zero_smul, sub_zero]
 /-- Householder involution `φ ↦ φ - (2 ⟨v, φ⟩ / ‖v‖²) v` as a linear isometric equivalence. -/
 private noncomputable def householderIso {T : ℕ} (v : EuclideanSpace ℂ (Fin T)) :
     EuclideanSpace ℂ (Fin T) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin T) where
@@ -845,64 +844,52 @@ private noncomputable def householderIso {T : ℕ} (v : EuclideanSpace ℂ (Fin 
   left_inv := householderStep_invol v
   right_inv := householderStep_invol v
   norm_map' φ := by
-    by_cases hv : v = 0
-    · simp [householderStep, hv]
-    · refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-      have hv2 : (‖v‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 hv)
-      have hzv : inner ℂ φ v = starRingEnd ℂ (inner ℂ v φ) := (inner_conj_symm φ v).symm
-      have hvv : inner ℂ v v = (‖v‖ : ℂ) ^ 2 := inner_self_eq_norm_sq_to_K v
-      have h0 : inner ℂ (householderStep v φ) (householderStep v φ) = inner ℂ φ φ := by
-        simp only [householderStep, inner_sub_left, inner_sub_right, inner_smul_left,
-          inner_smul_right, map_mul, map_div₀, map_ofNat, map_pow, Complex.conj_ofReal, hzv, hvv]
-        field_simp; ring
-      rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at h0
-      exact_mod_cast h0
-
+    by_cases hv : v = 0; · simp [householderStep, hv]
+    refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+    have hv2 : (‖v‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 hv)
+    have hzv : inner ℂ φ v = starRingEnd ℂ (inner ℂ v φ) := (inner_conj_symm φ v).symm
+    have hvv : inner ℂ v v = (‖v‖ : ℂ) ^ 2 := inner_self_eq_norm_sq_to_K v
+    have h0 : inner ℂ (householderStep v φ) (householderStep v φ) = inner ℂ φ φ := by
+      simp only [householderStep, inner_sub_left, inner_sub_right, inner_smul_left,
+        inner_smul_right, map_mul, map_div₀, map_ofNat, map_pow, Complex.conj_ofReal, hzv, hvv]
+      field_simp; ring
+    rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at h0; exact_mod_cast h0
 private theorem householderIso_swap {T : ℕ} {u e : EuclideanSpace ℂ (Fin T)} {r : ℝ}
     (hu : ‖u‖ = 1) (he : ‖e‖ = 1) (hr : inner ℂ u e = (r : ℂ)) :
     householderIso (u - e) u = e := by
-  change householderStep (u - e) u = e
-  dsimp only [householderStep]
-  by_cases heq : u = e
-  · simp [heq]
-  · have hre : inner ℂ e u = (r : ℂ) :=
-      (inner_conj_symm e u).symm.trans (by rw [hr, Complex.conj_ofReal])
-    have huu : inner ℂ u u = 1 := by rw [inner_self_eq_norm_sq_to_K, hu]; simp
-    have hee : inner ℂ e e = 1 := by rw [inner_self_eq_norm_sq_to_K, he]; simp
-    have hv_sq : (‖u - e‖ : ℂ) ^ 2 = 2 - 2 * (r : ℂ) := by
-      have h : inner ℂ (u - e) (u - e) = 2 - 2 * (r : ℂ) := by
-        simp only [inner_sub_left, inner_sub_right, huu, hee, hr, hre]; ring
-      rwa [inner_self_eq_norm_sq_to_K] at h
-    have hvu : inner ℂ (u - e) u = 1 - (r : ℂ) := by rw [inner_sub_left, huu, hre]
-    have hv2_ne : (‖u - e‖ : ℂ) ^ 2 ≠ 0 :=
-      pow_ne_zero 2 (Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 (sub_ne_zero.2 heq)))
-    rw [show (2 : ℂ) * (inner ℂ (u - e) u / (‖u - e‖ : ℂ) ^ 2) = 1 by
-      rw [mul_div_assoc', div_eq_iff hv2_ne, hv_sq, hvu]; ring, one_smul, sub_sub_cancel]
-
+  change householderStep (u - e) u = e; dsimp only [householderStep]
+  by_cases heq : u = e; · simp [heq]
+  have hre : inner ℂ e u = (r : ℂ) :=
+    (inner_conj_symm e u).symm.trans (by rw [hr, Complex.conj_ofReal])
+  have huu : inner ℂ u u = 1 := by rw [inner_self_eq_norm_sq_to_K, hu]; simp
+  have hee : inner ℂ e e = 1 := by rw [inner_self_eq_norm_sq_to_K, he]; simp
+  have hv_sq : (‖u - e‖ : ℂ) ^ 2 = 2 - 2 * (r : ℂ) := by
+    have h : inner ℂ (u - e) (u - e) = 2 - 2 * (r : ℂ) := by
+      simp only [inner_sub_left, inner_sub_right, huu, hee, hr, hre]; ring
+    rwa [inner_self_eq_norm_sq_to_K] at h
+  have hvu : inner ℂ (u - e) u = 1 - (r : ℂ) := by rw [inner_sub_left, huu, hre]
+  have hv2_ne : (‖u - e‖ : ℂ) ^ 2 ≠ 0 :=
+    pow_ne_zero 2 (Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 (sub_ne_zero.2 heq)))
+  rw [show (2 : ℂ) * (inner ℂ (u - e) u / (‖u - e‖ : ℂ) ^ 2) = 1 by
+    rw [mul_div_assoc', div_eq_iff hv2_ne, hv_sq, hvu]; ring, one_smul, sub_sub_cancel]
 private noncomputable def zeroVec {T : ℕ} (hT : 0 < T) : EuclideanSpace ℂ (Fin T) :=
   WithLp.toLp 2 fun t ↦ if t = ⟨0, hT⟩ then 1 else 0
-
 private theorem norm_clockVec {T : ℕ} (hT : 0 < T) : ‖clockVec T‖ = 1 := by
   have hTpos : (0 : ℝ) < T := Nat.cast_pos.2 hT
-  refine (sq_eq_sq₀ (norm_nonneg _) zero_le_one).1 ?_
-  rw [EuclideanSpace.norm_sq_eq]
+  refine (sq_eq_sq₀ (norm_nonneg _) zero_le_one).1 ?_; rw [EuclideanSpace.norm_sq_eq]
   have hterm (t : Fin T) : ‖(clockVec T).ofLp t‖ ^ 2 = (T : ℝ)⁻¹ := by
     simp only [clockVec, Complex.norm_real, Real.norm_eq_abs, sq_abs, inv_pow,
       Real.sq_sqrt hTpos.le]
   simp only [hterm, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul,
     mul_inv_cancel₀ hTpos.ne', one_pow]
-
 private theorem norm_zeroVec {T : ℕ} (hT : 0 < T) : ‖zeroVec hT‖ = 1 :=
   (sq_eq_sq₀ (norm_nonneg _) zero_le_one).1 <| by
     rw [EuclideanSpace.norm_sq_eq,
-      sum_eq_single ⟨0, hT⟩ (fun t _ ht ↦ by simp [zeroVec, ht]) (by simp)]
-    simp [zeroVec]
-
+      sum_eq_single ⟨0, hT⟩ (fun t _ ht ↦ by simp [zeroVec, ht]) (by simp)]; simp [zeroVec]
 private theorem inner_zeroVec_left {T : ℕ} (hT : 0 < T) (ψ : EuclideanSpace ℂ (Fin T)) :
     inner ℂ (zeroVec hT) ψ = ψ.ofLp ⟨0, hT⟩ := by
   rw [PiLp.inner_apply, sum_eq_single ⟨0, hT⟩ (fun t _ ht ↦ by simp [zeroVec, ht]) (by simp)]
   simp [zeroVec]
-
 private theorem exists_clockUnitary {T : ℕ} (hT : 0 < T) :
     ∃ L : EuclideanSpace ℂ (Fin T) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin T),
       ∀ φ, (L φ).ofLp ⟨0, hT⟩ = ∑ t : Fin T, (((√(T : ℝ))⁻¹ : ℝ) : ℂ) * φ.ofLp t := by
@@ -914,7 +901,6 @@ private theorem exists_clockUnitary {T : ℕ} (hT : 0 < T) :
   refine ⟨L, fun φ ↦ ?_⟩
   rw [← inner_zeroVec_left hT (L φ), ← hswap, L.inner_map_map, PiLp.inner_apply]
   exact sum_congr rfl fun t _ ↦ by simp [clockVec, mul_comm]
-
 /-- Apply a linear isometric equivalence on `Fin T` fiberwise on `Fin T × B`. -/
 private noncomputable def liftClock {T : ℕ} {B : Type*} [Fintype B]
     (L : EuclideanSpace ℂ (Fin T) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin T)) :
@@ -924,8 +910,7 @@ private noncomputable def liftClock {T : ℕ} {B : Type*} [Fintype B]
   map_add' Ψ₁ Ψ₂ := by
     ext ⟨t, b⟩
     have h : (WithLp.toLp 2 fun s ↦ (Ψ₁ + Ψ₂).ofLp (s, b)) =
-        (WithLp.toLp 2 fun s ↦ Ψ₁.ofLp (s, b)) + (WithLp.toLp 2 fun s ↦ Ψ₂.ofLp (s, b)) := by
-      ext s; rfl
+        (WithLp.toLp 2 fun s ↦ Ψ₁.ofLp (s, b)) + (WithLp.toLp 2 fun s ↦ Ψ₂.ofLp (s, b)) := rfl
     change (L (WithLp.toLp 2 fun s ↦ (Ψ₁ + Ψ₂).ofLp (s, b))).ofLp t =
       (L (WithLp.toLp 2 fun s ↦ Ψ₁.ofLp (s, b))).ofLp t +
         (L (WithLp.toLp 2 fun s ↦ Ψ₂.ofLp (s, b))).ofLp t
@@ -933,14 +918,12 @@ private noncomputable def liftClock {T : ℕ} {B : Type*} [Fintype B]
   map_smul' c Ψ := by
     ext ⟨t, b⟩
     have h : (WithLp.toLp 2 fun s ↦ (c • Ψ).ofLp (s, b)) =
-        c • (WithLp.toLp 2 fun s ↦ Ψ.ofLp (s, b)) := by ext s; rfl
+        c • (WithLp.toLp 2 fun s ↦ Ψ.ofLp (s, b)) := rfl
     change (L (WithLp.toLp 2 fun s ↦ (c • Ψ).ofLp (s, b))).ofLp t =
       c * (L (WithLp.toLp 2 fun s ↦ Ψ.ofLp (s, b))).ofLp t
     rw [h, map_smul, PiLp.smul_apply, smul_eq_mul]
-  left_inv Ψ := by
-    ext ⟨t, b⟩; exact congrArg (fun φ ↦ φ.ofLp t) (L.symm_apply_apply _)
-  right_inv Ψ := by
-    ext ⟨t, b⟩; exact congrArg (fun φ ↦ φ.ofLp t) (L.apply_symm_apply _)
+  left_inv Ψ := by ext ⟨t, b⟩; exact congrArg (fun φ ↦ φ.ofLp t) (L.symm_apply_apply _)
+  right_inv Ψ := by ext ⟨t, b⟩; exact congrArg (fun φ ↦ φ.ofLp t) (L.apply_symm_apply _)
   norm_map' Ψ := (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 <| by
     rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
     change ∑ p : Fin T × B, ‖(L (WithLp.toLp 2 fun s ↦ Ψ.ofLp (s, p.2))).ofLp p.1‖ ^ 2 =
@@ -951,7 +934,6 @@ private noncomputable def liftClock {T : ℕ} {B : Type*} [Fintype B]
     refine sum_congr rfl fun b _ ↦ ?_
     have hn := congrArg (· ^ 2) (L.norm_map (WithLp.toLp 2 fun s ↦ Ψ.ofLp (s, b)))
     rwa [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq] at hn
-
 /-- Apply a linear isometric equivalence on `B` conditionally on `act t = true`. -/
 private noncomputable def condFiber {T : ℕ} {B : Type*} [Fintype B] (act : Fin T → Bool)
     (L : EuclideanSpace ℂ B ≃ₗᵢ[ℂ] EuclideanSpace ℂ B) :
@@ -963,40 +945,35 @@ private noncomputable def condFiber {T : ℕ} {B : Type*} [Fintype B] (act : Fin
   map_add' Ψ₁ Ψ₂ := by
     ext ⟨t, b⟩
     have h : (WithLp.toLp 2 fun b' ↦ (Ψ₁ + Ψ₂).ofLp (t, b')) =
-        (WithLp.toLp 2 fun b' ↦ Ψ₁.ofLp (t, b')) +
-        (WithLp.toLp 2 fun b' ↦ Ψ₂.ofLp (t, b')) := by ext b'; rfl
+        (WithLp.toLp 2 fun b' ↦ Ψ₁.ofLp (t, b')) + (WithLp.toLp 2 fun b' ↦ Ψ₂.ofLp (t, b')) := rfl
     change (if act t then (L (WithLp.toLp 2 fun b' ↦ (Ψ₁ + Ψ₂).ofLp (t, b'))).ofLp b
         else (Ψ₁ + Ψ₂).ofLp (t, b)) =
       (if act t then (L (WithLp.toLp 2 fun b' ↦ Ψ₁.ofLp (t, b'))).ofLp b else Ψ₁.ofLp (t, b)) +
       (if act t then (L (WithLp.toLp 2 fun b' ↦ Ψ₂.ofLp (t, b'))).ofLp b else Ψ₂.ofLp (t, b))
-    cases act t
-    · rfl
+    cases act t; · rfl
     · simp only [↓reduceIte]; rw [h, map_add, PiLp.add_apply]
   map_smul' c Ψ := by
     ext ⟨t, b⟩
     have h : (WithLp.toLp 2 fun b' ↦ (c • Ψ).ofLp (t, b')) =
-        c • (WithLp.toLp 2 fun b' ↦ Ψ.ofLp (t, b')) := by ext b'; rfl
+        c • (WithLp.toLp 2 fun b' ↦ Ψ.ofLp (t, b')) := rfl
     change (if act t then (L (WithLp.toLp 2 fun b' ↦ (c • Ψ).ofLp (t, b'))).ofLp b
         else (c • Ψ).ofLp (t, b)) =
       c * (if act t then (L (WithLp.toLp 2 fun b' ↦ Ψ.ofLp (t, b'))).ofLp b else Ψ.ofLp (t, b))
-    cases act t
-    · rfl
+    cases act t; · rfl
     · simp only [↓reduceIte]; rw [h, map_smul, PiLp.smul_apply, smul_eq_mul]
   left_inv Ψ := by
     ext ⟨t, b⟩
     change (if act t then (L.symm (WithLp.toLp 2 fun b' ↦
         if act t then (L (WithLp.toLp 2 fun b'' ↦ Ψ.ofLp (t, b''))).ofLp b'
         else Ψ.ofLp (t, b'))).ofLp b else if act t then _ else Ψ.ofLp (t, b)) = Ψ.ofLp (t, b)
-    cases act t
-    · rfl
+    cases act t; · rfl
     · simp only [↓reduceIte]; exact congrArg (fun φ ↦ φ.ofLp b) (L.symm_apply_apply _)
   right_inv Ψ := by
     ext ⟨t, b⟩
     change (if act t then (L (WithLp.toLp 2 fun b' ↦
         if act t then (L.symm (WithLp.toLp 2 fun b'' ↦ Ψ.ofLp (t, b''))).ofLp b'
         else Ψ.ofLp (t, b'))).ofLp b else if act t then _ else Ψ.ofLp (t, b)) = Ψ.ofLp (t, b)
-    cases act t
-    · rfl
+    cases act t; · rfl
     · simp only [↓reduceIte]; exact congrArg (fun φ ↦ φ.ofLp b) (L.apply_symm_apply _)
   norm_map' Ψ := by
     refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
@@ -1006,12 +983,10 @@ private noncomputable def condFiber {T : ℕ} {B : Type*} [Fintype B] (act : Fin
       ∑ p : Fin T × B, ‖Ψ.ofLp p‖ ^ 2
     rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
     refine sum_congr rfl fun t _ ↦ ?_
-    cases h : act t
-    · simp only [h, Bool.false_eq_true, ↓reduceIte]
+    cases h : act t; · simp only [h, Bool.false_eq_true, ↓reduceIte]
     · simp only [h, ↓reduceIte]
       have hn := congrArg (· ^ 2) (L.norm_map (WithLp.toLp 2 fun b' ↦ Ψ.ofLp (t, b')))
       rwa [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq] at hn
-
 private def reflEmb {N T : ℕ} {D : Type*} (i₀ : Fin N) (act : Fin T → Bool) :
     (Fin T × Option (Fin N × Bool × D)) ↪ Fin N × Bool × (Fin T × (Unit ⊕ (Bool × D))) where
   toFun
@@ -1023,7 +998,6 @@ private def reflEmb {N T : ℕ} {D : Type*} (i₀ : Fin N) (act : Fin T → Bool
     · simp at h
     · simp at h
     · simp only [Prod.mk.injEq, Sum.inr.injEq] at h; obtain ⟨rfl, -, rfl, rfl, rfl⟩ := h; rfl
-
 private noncomputable def diagIso {ι : Type*} [Fintype ι] (sgn : ι → Bool) :
     EuclideanSpace ℂ ι ≃ₗᵢ[ℂ] EuclideanSpace ℂ ι where
   toFun ψ := WithLp.toLp 2 fun p ↦ (if sgn p then -1 else 1) * ψ.ofLp p
@@ -1041,7 +1015,6 @@ private noncomputable def diagIso {ι : Type*} [Fintype ι] (sgn : ι → Bool) 
     refine sum_congr rfl fun p _ ↦ ?_
     change ‖(if sgn p then (-1 : ℂ) else 1) * ψ.ofLp p‖ ^ 2 = ‖ψ.ofLp p‖ ^ 2
     rw [norm_mul]; split_ifs <;> simp
-
 /-- **Alternating-reflection quantum query algorithm from a dual adversary**
 (Reichardt 2011; Lee–Mittal–Reichardt–Špalek–Szegedy 2011): given a dual adversary `w` for a
 non-constant total Boolean function `f : BooleanFunction N` and an error bound `0 < ε < 1/2`,
@@ -1110,9 +1083,10 @@ theorem isQuantumComputable_of_dualAdversary {N : ℕ} {f : BooleanFunction N} {
       _ = (1 - ε)⁻¹ := by rw [hα_sq]; field_simp; ring
   have hw_norm (x : BitString N) : ‖wPos x‖ ^ 2 ≤ 1 + (1 - ε) / ε * W ^ 2 := by
     rw [EuclideanSpace.norm_sq_eq, Fintype.sum_option]
-    have hnone : (wPos x).ofLp none = 1 := by simp [wPos, ψ₀, μPos]
+    have hnone : (wPos x).ofLp none = 1 := by simp [wPos, ψ₀, μPos, ket_apply]
     have hsome (i : Fin N) (b : Bool) (d : D) :
-        (wPos x).ofLp (some (i, b, d)) = -(μPos x).ofLp (some (i, b, d)) := by simp [wPos, ψ₀]
+        (wPos x).ofLp (some (i, b, d)) = -(μPos x).ofLp (some (i, b, d)) := by
+      simp [wPos, ψ₀, ket_apply]
     simp only [hnone, norm_one, one_pow, Fintype.sum_prod_type, hsome, norm_neg, Fintype.sum_bool,
       μPos]
     have hsum : ∑ i : Fin N, (∑ d : D, ‖(if true = !x i then ((α⁻¹ * w.vec x i d : ℝ) : ℂ)
@@ -1129,7 +1103,7 @@ theorem isQuantumComputable_of_dualAdversary {N : ℕ} {f : BooleanFunction N} {
       inner ℂ (φNeg y) (wPos x) = 0 := by
     rw [PiLp.inner_apply, Fintype.sum_option]
     have h0 : inner ℂ ((φNeg y).ofLp none) ((wPos x).ofLp none) = 1 := by
-      simp [φNeg, wPos, ψ₀, μPos]
+      simp [φNeg, wPos, ψ₀, μPos, ket_apply]
     have hrest : ∑ p : Fin N × Bool × D,
         inner ℂ ((φNeg y).ofLp (some p)) ((wPos x).ofLp (some p)) = -1 := by
       simp only [Fintype.sum_prod_type, Fintype.sum_bool, wPos, PiLp.sub_apply, ψ₀, ket_apply,
@@ -1188,10 +1162,10 @@ theorem isQuantumComputable_of_dualAdversary {N : ℕ} {f : BooleanFunction N} {
     ext p
     rcases p with _ | ⟨i, b, d⟩
     · change (if false then -1 else 1) * (-wPos x).ofLp none = (wPos x - (2 : ℂ) • ψ₀).ofLp none
-      simp [wPos, ψ₀, μPos]; ring
+      simp [wPos, ψ₀, μPos, ket_apply]; ring
     · change (if decide (b ≠ x i) then -1 else 1) * (-wPos x).ofLp (some (i, b, d)) =
         (wPos x - (2 : ℂ) • ψ₀).ofLp (some (i, b, d))
-      cases b <;> cases hx : x i <;> simp [wPos, ψ₀, μPos, hx]
+      cases b <;> cases hx : x i <;> simp [wPos, ψ₀, μPos, ket_apply, hx]
   -- Step 3: Bound the Cesàro average `cesaro x = T⁻¹ • ∑_{t < T} Vx x^[t] ψ₀` on both cases.
   let cesaro (x : BitString N) : EuclideanSpace ℂ B :=
     ((T : ℂ)⁻¹) • ∑ t ∈ range T, ((Vx x)^[t]) ψ₀
@@ -1245,7 +1219,7 @@ theorem isQuantumComputable_of_dualAdversary {N : ℕ} {f : BooleanFunction N} {
           div_le_div₀ (by positivity) (hw_norm x) (by positivity) hT_sq
       _ = ε := by dsimp [R_val]; field_simp
   -- Step 4: Implement `cesaro x` in `Q = T - 1` phase queries on `State N W_alg`.
-  let act (s : ℕ) : Fin T → Bool := fun t ↦ decide (s < t.1)
+  let act (s : ℕ) : Fin T → Bool := fun t ↦ decide (s < t.val)
   let idle : Fin T → Bool := fun _ ↦ false
   let zFix (a : Fin T → Bool) :
       EuclideanSpace ℂ (Fin T × B) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin T × B) :=
@@ -1288,36 +1262,36 @@ theorem isQuantumComputable_of_dualAdversary {N : ℕ} {f : BooleanFunction N} {
       rw [← mul_assoc]
       cases a t <;> cases b <;> cases x i <;> simp
   let stage (x : BitString N) (s : ℕ) : EuclideanSpace ℂ (Fin T × B) :=
-    WithLp.toLp 2 fun (t, b) ↦ (((√(T : ℝ))⁻¹ : ℝ) : ℂ) * (((Vx x)^[min s t.1]) ψ₀).ofLp b
+    WithLp.toLp 2 fun (t, b) ↦ (((√(T : ℝ))⁻¹ : ℝ) : ℂ) * (((Vx x)^[min s t.val]) ψ₀).ofLp b
   have hstage_step (x : BitString N) (s : ℕ) :
       condFiber (act s) (Rx x) (condFiber (act s) K.reflection (stage x s)) =
         stage x (s + 1) := by
     ext ⟨t, b⟩
-    by_cases hlt : s < t.1
+    by_cases hlt : s < t.val
     · have ha : act s t = true := decide_eq_true hlt
-      have hmin1 : min s t.1 = s := Nat.min_eq_left hlt.le
-      have hmin2 : min (s + 1) t.1 = s + 1 := Nat.min_eq_left (by omega)
+      have hmin1 : min s t.val = s := Nat.min_eq_left hlt.le
+      have hmin2 : min (s + 1) t.val = s + 1 := Nat.min_eq_left (by omega)
       have hslice : (WithLp.toLp 2 fun b' ↦
           (condFiber (act s) K.reflection (stage x s)).ofLp (t, b')) =
           (((√(T : ℝ))⁻¹ : ℝ) : ℂ) • K.reflection (((Vx x)^[s]) ψ₀) := by
         ext b'
         change (if act s t then (K.reflection (WithLp.toLp 2 fun b'' ↦
-            (((√(T : ℝ))⁻¹ : ℝ) : ℂ) * (((Vx x)^[min s t.1]) ψ₀).ofLp b'')).ofLp b'
+            (((√(T : ℝ))⁻¹ : ℝ) : ℂ) * (((Vx x)^[min s t.val]) ψ₀).ofLp b'')).ofLp b'
           else _) = _
         have hsm : (WithLp.toLp 2 fun b'' ↦
             (((√(T : ℝ))⁻¹ : ℝ) : ℂ) * (((Vx x)^[s]) ψ₀).ofLp b'') =
             (((√(T : ℝ))⁻¹ : ℝ) : ℂ) • (((Vx x)^[s]) ψ₀) := rfl
         simp only [ha, ↓reduceIte, hmin1, hsm, map_smul, PiLp.smul_apply]
       change (if act s t then (Rx x _).ofLp b else _) =
-        (((√(T : ℝ))⁻¹ : ℝ) : ℂ) * (((Vx x)^[min (s + 1) t.1]) ψ₀).ofLp b
+        (((√(T : ℝ))⁻¹ : ℝ) : ℂ) * (((Vx x)^[min (s + 1) t.val]) ψ₀).ofLp b
       simp only [ha, ↓reduceIte]
       rw [hslice, map_smul, PiLp.smul_apply, smul_eq_mul, hmin2, Function.iterate_succ_apply']
       rfl
     · have ha : act s t = false := decide_eq_false hlt
-      have hmin1 : min s t.1 = t.1 := Nat.min_eq_right (by omega)
-      have hmin2 : min (s + 1) t.1 = t.1 := Nat.min_eq_right (by omega)
+      have hmin1 : min s t.val = t.val := Nat.min_eq_right (by omega)
+      have hmin2 : min (s + 1) t.val = t.val := Nat.min_eq_right (by omega)
       change (if act s t then _ else if act s t then _ else (stage x s).ofLp (t, b)) =
-        (((√(T : ℝ))⁻¹ : ℝ) : ℂ) * (((Vx x)^[min (s + 1) t.1]) ψ₀).ofLp b
+        (((√(T : ℝ))⁻¹ : ℝ) : ℂ) * (((Vx x)^[min (s + 1) t.val]) ψ₀).ofLp b
       simp [ha, stage, hmin1, hmin2]
   obtain ⟨clkU, hclkU⟩ := exists_clockUnitary hTpos
   let W_alg := Fin T × (Unit ⊕ (Bool × D))
@@ -1388,10 +1362,10 @@ theorem isQuantumComputable_of_dualAdversary {N : ℕ} {f : BooleanFunction N} {
       rw [← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg T),
         Complex.ofReal_inv, Complex.ofReal_natCast]
     have hlhs : ∑ t : Fin T, (((√(T : ℝ))⁻¹ : ℝ) : ℂ) * (stage x Q).ofLp (t, b) =
-        (T : ℂ)⁻¹ * ∑ t : Fin T, (((Vx x)^[t.1]) ψ₀).ofLp b := by
+        (T : ℂ)⁻¹ * ∑ t : Fin T, (((Vx x)^[t.val]) ψ₀).ofLp b := by
       rw [mul_sum]
       refine sum_congr rfl fun t _ ↦ ?_
-      have hmin : min Q t.1 = t.1 := Nat.min_eq_right (by omega)
+      have hmin : min Q t.val = t.val := Nat.min_eq_right (by omega)
       simp only [stage, hmin, ← mul_assoc, hsq_inv]
     rw [hlhs, Fin.sum_univ_eq_sum_range (fun t ↦ (((Vx x)^[t]) ψ₀).ofLp b) T]
     simp [cesaro, Finset.sum_apply]
@@ -1400,14 +1374,13 @@ theorem isQuantumComputable_of_dualAdversary {N : ℕ} {f : BooleanFunction N} {
   rw [measureProb_compl, norm_run, hinit_norm, one_pow, hprob_zero]
   have hnn : 0 ≤ ‖cesaro x‖ ^ 2 := sq_nonneg _
   have hle1 : ‖cesaro x‖ ^ 2 ≤ 1 := by
-    rw [← hprob_zero]
-    exact (measureProb_le_measureProb_univ _ _).trans_eq (by rw [measureProb_univ, norm_run,
-      hinit_norm, one_pow])
+    rw [← hprob_zero, measureProb]
+    exact (sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _).trans_eq
+      (by rw [← EuclideanSpace.norm_sq_eq, norm_run, hinit_norm, one_pow])
   cases hfx : f x
   · simp only [bitVal_false, sub_zero]; exact abs_le.2 ⟨by linarith,
     by linarith [hcesaro_false hfx]⟩
   · simp only [bitVal_true]; exact abs_le.2 ⟨by linarith [hcesaro_true hfx], by linarith⟩
-
 /-- **Reichardt's reflection upper bound for general bounded error `ε ∈ (0, 1/2)`**:
 `Q_ε(f) ≤ (√2 / ε) · ADV±(f)`. -/
 theorem queryComplexity_le_mul_generalAdversary {N : ℕ} {ε : ℝ} (hε0 : 0 < ε) (hε : ε < 1 / 2)
@@ -1444,14 +1417,12 @@ theorem queryComplexity_le_mul_generalAdversary {N : ℕ} {ε : ℝ} (hε0 : 0 <
         Nat.cast_one]; linarith [Nat.ceil_lt_add_one hr_pos.le]
       _ ≤ √2 / ε * generalAdversary (fun _ ↦ True) f := hw ▸ hr_le
   · have hconst : ∃ b, ∀ x, f x = b :=
-      if hex : ∃ x, f x = true then
-        ⟨true, fun x ↦ Classical.byContradiction fun h ↦
-          hpair ⟨hex.choose, x, hex.choose_spec, Bool.eq_false_iff.2 h⟩⟩
+      if hex : ∃ x, f x = true then ⟨true, fun x ↦ Classical.byContradiction fun h ↦
+        hpair ⟨hex.choose, x, hex.choose_spec, Bool.eq_false_iff.2 h⟩⟩
       else ⟨false, fun x ↦ Bool.eq_false_iff.2 fun h ↦ hex ⟨x, h⟩⟩
     obtain ⟨b, hb⟩ := hconst
     rw [queryComplexity_eq_zero_of_forall_eq ε b hb, Nat.cast_zero]
     exact mul_nonneg (by positivity) (generalAdversary_nonneg _ _)
-
 /-- **Reichardt's reflection upper bound for `Q_2(f)`** (Reichardt 2011, Theorem 1.4):
 `Q_2(f) ≤ 3 · ADV±(f)` for every total Boolean function `f : BooleanFunction N`. -/
 theorem boundedQueryComplexity_le_three_mul_generalAdversary {N : ℕ} (f : BooleanFunction N) :
@@ -1472,18 +1443,16 @@ theorem boundedQueryComplexity_le_three_mul_generalAdversary {N : ℕ} (f : Bool
       Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith [sq_nonneg (w.weight - 1)]⟩
     have hceil_pos : 1 ≤ ⌈r⌉₊ := Nat.one_le_iff_ne_zero.2 (Nat.ceil_pos.2 hr_pos).ne'
     calc (boundedQueryComplexity f : ℝ) ≤ ((⌈r⌉₊ - 1 : ℕ) : ℝ) := by exact_mod_cast hq_le
-      _ ≤ r := by rw [Nat.cast_sub hceil_pos,
-        Nat.cast_one]; linarith [Nat.ceil_lt_add_one hr_pos.le]
+      _ ≤ r := by
+        rw [Nat.cast_sub hceil_pos, Nat.cast_one]; linarith [Nat.ceil_lt_add_one hr_pos.le]
       _ ≤ 3 * generalAdversary (fun _ ↦ True) f := hw ▸ hr_le
   · have hconst : ∃ b, ∀ x, f x = b :=
-      if hex : ∃ x, f x = true then
-        ⟨true, fun x ↦ Classical.byContradiction fun h ↦
-          hpair ⟨hex.choose, x, hex.choose_spec, Bool.eq_false_iff.2 h⟩⟩
+      if hex : ∃ x, f x = true then ⟨true, fun x ↦ Classical.byContradiction fun h ↦
+        hpair ⟨hex.choose, x, hex.choose_spec, Bool.eq_false_iff.2 h⟩⟩
       else ⟨false, fun x ↦ Bool.eq_false_iff.2 fun h ↦ hex ⟨x, h⟩⟩
     obtain ⟨b, hb⟩ := hconst
     rw [boundedQueryComplexity, queryComplexity_eq_zero_of_forall_eq _ b hb, Nat.cast_zero]
     exact mul_nonneg (by norm_num) (generalAdversary_nonneg _ _)
-
 /-- **Tightness of the general adversary bound `Q_2(f) = Θ(ADV±(f))`** (Høyer–Lee–Špalek 2007;
 Reichardt 2009, 2011): `(1 / 36) · ADV±(f) ≤ Q_2(f) ≤ 3 · ADV±(f)`. -/
 theorem boundedQueryComplexity_generalAdversary_bounds {N : ℕ} (f : BooleanFunction N) :
@@ -1491,7 +1460,6 @@ theorem boundedQueryComplexity_generalAdversary_bounds {N : ℕ} (f : BooleanFun
       (boundedQueryComplexity f : ℝ) ≤ 3 * generalAdversary (fun _ ↦ True) f :=
   ⟨by linarith [generalAdversary_le_thirty_six_mul_boundedQueryComplexity f],
     boundedQueryComplexity_le_three_mul_generalAdversary f⟩
-
 end ReflectionAlgorithm
 end QuantumQuery
 end PaperLib

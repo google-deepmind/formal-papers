@@ -69,6 +69,12 @@ autoregressive causal invariance:
   `NeuralNetwork.SequenceTransformer.eval_causal_congr`,
   `NeuralNetwork.SequenceTransformer.evalSigmoid_causal_congr`.
 - `NeuralNetwork.exists_sequenceTransformer_evalSigmoid_causal_invariant`.
+
+## References
+
+* Gage MacLin, Venanzio Cichella, Andrew Patterson, Irene Gregory, *Real-Time Optimal Control
+  via Transformer Networks and Bernstein Polynomials*, arXiv:2511.15588 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

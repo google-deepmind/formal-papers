@@ -31,6 +31,12 @@ with homogeneous Neumann boundary conditions:
    `discrete_gronwall_const_step_le`.
 4. **Non-vacuity and sharpness witnesses** for the `2 × 2` staggered grid, discrete IBP, and
    diagonally dominant M-matrices.
+
+## References
+
+* Dianming Hou, Zhonghua Qiao, Lili Ju, *A linear doubly stabilized Crank-Nicolson scheme for
+  the Allen-Cahn equation with a general mobility*, arXiv:2310.19663 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -79,17 +85,17 @@ theorem neumannCellCoord_mem_Ioo {M : ℕ} {LΩ : ℝ} (hLΩ : 0 < LΩ) (i : Fin
 @[expose]
 noncomputable def staggeredGradX (M : ℕ) (h : ℝ) (U : Fin M × Fin M → ℝ) :
     Fin (M + 1) × Fin M → ℝ :=
-  fun p ↦ if hi : 0 < p.1.1 ∧ p.1.1 < M then
-    (U (⟨p.1.1, hi.2⟩, p.2) - U (⟨p.1.1 - 1, by omega⟩, p.2)) / h else 0
+  fun p ↦ if hi : 0 < p.1.val ∧ p.1.val < M then
+    (U (⟨p.1.val, hi.2⟩, p.2) - U (⟨p.1.val - 1, by omega⟩, p.2)) / h else 0
 
 theorem staggeredGradX_def (M : ℕ) (h : ℝ) (U : Fin M × Fin M → ℝ) :
-    staggeredGradX M h U = fun p ↦ if hi : 0 < p.1.1 ∧ p.1.1 < M then
-      (U (⟨p.1.1, hi.2⟩, p.2) - U (⟨p.1.1 - 1, by omega⟩, p.2)) / h else 0 := rfl
+    staggeredGradX M h U = fun p ↦ if hi : 0 < p.1.val ∧ p.1.val < M then
+      (U (⟨p.1.val, hi.2⟩, p.2) - U (⟨p.1.val - 1, by omega⟩, p.2)) / h else 0 := rfl
 
 @[simp, grind =] theorem staggeredGradX_apply (M : ℕ) (h : ℝ) (U : Fin M × Fin M → ℝ)
     (p : Fin (M + 1) × Fin M) :
-    staggeredGradX M h U p = if hi : 0 < p.1.1 ∧ p.1.1 < M then
-      (U (⟨p.1.1, hi.2⟩, p.2) - U (⟨p.1.1 - 1, by omega⟩, p.2)) / h else 0 := rfl
+    staggeredGradX M h U p = if hi : 0 < p.1.val ∧ p.1.val < M then
+      (U (⟨p.1.val, hi.2⟩, p.2) - U (⟨p.1.val - 1, by omega⟩, p.2)) / h else 0 := rfl
 
 @[simp] theorem staggeredGradX_add (M : ℕ) (h : ℝ) (U V : Fin M × Fin M → ℝ) :
     staggeredGradX M h (U + V) = staggeredGradX M h U + staggeredGradX M h V := by
@@ -110,17 +116,17 @@ theorem staggeredGradX_def (M : ℕ) (h : ℝ) (U : Fin M × Fin M → ℝ) :
 @[expose]
 noncomputable def staggeredGradY (M : ℕ) (h : ℝ) (U : Fin M × Fin M → ℝ) :
     Fin M × Fin (M + 1) → ℝ :=
-  fun p ↦ if hj : 0 < p.2.1 ∧ p.2.1 < M then
-    (U (p.1, ⟨p.2.1, hj.2⟩) - U (p.1, ⟨p.2.1 - 1, by omega⟩)) / h else 0
+  fun p ↦ if hj : 0 < p.2.val ∧ p.2.val < M then
+    (U (p.1, ⟨p.2.val, hj.2⟩) - U (p.1, ⟨p.2.val - 1, by omega⟩)) / h else 0
 
 theorem staggeredGradY_def (M : ℕ) (h : ℝ) (U : Fin M × Fin M → ℝ) :
-    staggeredGradY M h U = fun p ↦ if hj : 0 < p.2.1 ∧ p.2.1 < M then
-      (U (p.1, ⟨p.2.1, hj.2⟩) - U (p.1, ⟨p.2.1 - 1, by omega⟩)) / h else 0 := rfl
+    staggeredGradY M h U = fun p ↦ if hj : 0 < p.2.val ∧ p.2.val < M then
+      (U (p.1, ⟨p.2.val, hj.2⟩) - U (p.1, ⟨p.2.val - 1, by omega⟩)) / h else 0 := rfl
 
 @[simp, grind =] theorem staggeredGradY_apply (M : ℕ) (h : ℝ) (U : Fin M × Fin M → ℝ)
     (p : Fin M × Fin (M + 1)) :
-    staggeredGradY M h U p = if hj : 0 < p.2.1 ∧ p.2.1 < M then
-      (U (p.1, ⟨p.2.1, hj.2⟩) - U (p.1, ⟨p.2.1 - 1, by omega⟩)) / h else 0 := rfl
+    staggeredGradY M h U p = if hj : 0 < p.2.val ∧ p.2.val < M then
+      (U (p.1, ⟨p.2.val, hj.2⟩) - U (p.1, ⟨p.2.val - 1, by omega⟩)) / h else 0 := rfl
 
 @[simp] theorem staggeredGradY_add (M : ℕ) (h : ℝ) (U V : Fin M × Fin M → ℝ) :
     staggeredGradY M h (U + V) = staggeredGradY M h U + staggeredGradY M h V := by
@@ -235,27 +241,28 @@ private lemma neumannLaplacian1D_mulVec_eq_staggered (M : ℕ) (h : ℝ) (x : Fi
   have hM : 0 < M := Nat.zero_lt_of_lt i.isLt
   let f : ℤ → ℝ := fun r ↦
     x ⟨min r.toNat (M - 1), Nat.lt_of_le_of_lt (Nat.min_le_right _ _) (Nat.sub_lt hM zero_lt_one)⟩
-  have hf_fin : ∀ j : Fin M, f (j.1 : ℤ) = x j := fun j ↦ by
-    dsimp [f]; congr 1; ext; simp [Nat.min_eq_left (by omega : j.1 ≤ M - 1)]
+  have hf_fin : ∀ j : Fin M, f (j.val : ℤ) = x j := fun j ↦ by
+    dsimp [f]; congr 1; ext; simp [Nat.min_eq_left (by omega : j.val ≤ M - 1)]
   have hf_neg1 : f (-1) = f 0 := rfl
   have hf_M : f (M : ℤ) = f ((M : ℤ) - 1) := by
     dsimp [f]; congr 1; ext
     simp only [show ((M : ℤ) - 1).toNat = M - 1 by omega]
     omega
   have h1d : (Matrix.neumannLaplacian1D M *ᵥ x) i =
-      2 * f (i.1 : ℤ) - f ((i.1 : ℤ) - 1) - f ((i.1 : ℤ) + 1) := by
+      2 * f (i.val : ℤ) - f ((i.val : ℤ) - 1) - f ((i.val : ℤ) + 1) := by
     have hmul : Matrix.neumannLaplacian1D M *ᵥ x =
         (Matrix.neumannDiffMatrix M)ᵀ *ᵥ (Matrix.neumannDiffMatrix M *ᵥ x) := by
       rw [Matrix.neumannLaplacian1D_eq_diff_transpose_mul_diff, Matrix.mulVec_mulVec]
     have hdiff : ∀ r : Fin (M - 1),
-        (Matrix.neumannDiffMatrix M *ᵥ x) r = f ((r.1 : ℤ) + 1) - f (r.1 : ℤ) := fun r ↦ by
-      rw [Matrix.neumannDiffMatrix_mulVec, ← hf_fin ⟨r.1 + 1, by omega⟩, ← hf_fin ⟨r.1, by omega⟩]
+        (Matrix.neumannDiffMatrix M *ᵥ x) r = f ((r.val : ℤ) + 1) - f (r.val : ℤ) := fun r ↦ by
+      rw [Matrix.neumannDiffMatrix_mulVec, ← hf_fin ⟨r.val +
+          1, by omega⟩, ← hf_fin ⟨r.val, by omega⟩]
       push_cast; rfl
     have htr : ∀ w : Fin (M - 1) → ℝ, ((Matrix.neumannDiffMatrix M)ᵀ *ᵥ w) i =
-        (if h1 : 0 < i.1 then w ⟨i.1 - 1, by omega⟩ else 0) -
-          (if h2 : i.1 + 1 < M then w ⟨i.1, by omega⟩ else 0) := fun w ↦ by
+        (if h1 : 0 < i.val then w ⟨i.val - 1, by omega⟩ else 0) -
+          (if h2 : i.val + 1 < M then w ⟨i.val, by omega⟩ else 0) := fun w ↦ by
       have hpt : ∀ r : Fin (M - 1), Matrix.neumannDiffMatrix M r i * w r =
-          (if i.1 = r.1 + 1 then w r else 0) - (if i.1 = r.1 then w r else 0) := fun r ↦ by
+          (if i.val = r.val + 1 then w r else 0) - (if i.val = r.val then w r else 0) := fun r ↦ by
         simp only [Matrix.neumannDiffMatrix_apply]; split_ifs <;> try omega
         all_goals ring
       simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply]
@@ -263,41 +270,42 @@ private lemma neumannLaplacian1D_mulVec_eq_staggered (M : ℕ) (h : ℝ) (x : Fi
       congr 1
       · split_ifs with h1
         · have heq : ∀ r : Fin (M - 1),
-              (if i.1 = r.1 + 1 then w r else 0) = if r = ⟨i.1 - 1, by omega⟩ then w r else 0 :=
+              (if i.val = r.val + 1 then w r else 0) = if r =
+                  ⟨i.val - 1, by omega⟩ then w r else 0 :=
             fun r ↦ by simp only [Fin.ext_iff]; split_ifs <;> first | rfl | omega
           simp_rw [heq, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
         · exact Finset.sum_eq_zero fun r _ ↦ by split_ifs <;> [omega; rfl]
       · split_ifs with h2
         · have heq : ∀ r : Fin (M - 1),
-              (if i.1 = r.1 then w r else 0) = if r = ⟨i.1, by omega⟩ then w r else 0 :=
+              (if i.val = r.val then w r else 0) = if r = ⟨i.val, by omega⟩ then w r else 0 :=
             fun r ↦ by simp only [Fin.ext_iff]; split_ifs <;> first | rfl | omega
           simp_rw [heq, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
         · exact Finset.sum_eq_zero fun r _ ↦ by split_ifs <;> [omega; rfl]
     rw [hmul, htr]
-    have ha : (if h1 : 0 < i.1 then (Matrix.neumannDiffMatrix M *ᵥ x) ⟨i.1 - 1, by omega⟩
-        else 0) = f (i.1 : ℤ) - f ((i.1 : ℤ) - 1) := by
+    have ha : (if h1 : 0 < i.val then (Matrix.neumannDiffMatrix M *ᵥ x) ⟨i.val - 1, by omega⟩
+        else 0) = f (i.val : ℤ) - f ((i.val : ℤ) - 1) := by
       split_ifs with h1
-      · rw [hdiff, show (((i.1 - 1 : ℕ) : ℤ) + 1) = (i.1 : ℤ) by omega,
-          show ((i.1 - 1 : ℕ) : ℤ) = (i.1 : ℤ) - 1 by omega]
-      · rw [show i.1 = 0 by omega, Nat.cast_zero, zero_sub, hf_neg1, sub_self]
-    have hb : (if h2 : i.1 + 1 < M then (Matrix.neumannDiffMatrix M *ᵥ x) ⟨i.1, by omega⟩
-        else 0) = f ((i.1 : ℤ) + 1) - f (i.1 : ℤ) := by
+      · rw [hdiff, show (((i.val - 1 : ℕ) : ℤ) + 1) = (i.val : ℤ) by omega,
+          show ((i.val - 1 : ℕ) : ℤ) = (i.val : ℤ) - 1 by omega]
+      · rw [show i.val = 0 by omega, Nat.cast_zero, zero_sub, hf_neg1, sub_self]
+    have hb : (if h2 : i.val + 1 < M then (Matrix.neumannDiffMatrix M *ᵥ x) ⟨i.val, by omega⟩
+        else 0) = f ((i.val : ℤ) + 1) - f (i.val : ℤ) := by
       split_ifs with h2
       · rw [hdiff]
-      · rw [show (i.1 : ℤ) + 1 = (M : ℤ) by omega, show (i.1 : ℤ) = (M : ℤ) - 1 by omega,
+      · rw [show (i.val : ℤ) + 1 = (M : ℤ) by omega, show (i.val : ℤ) = (M : ℤ) - 1 by omega,
           hf_M, sub_self]
     rw [ha, hb]; ring
   have hstep : ∀ k : Fin (M + 1),
-      (if hk : 0 < k.1 ∧ k.1 < M then (x ⟨k.1, hk.2⟩ - x ⟨k.1 - 1, by omega⟩) / h else 0) =
-        (f (k.1 : ℤ) - f ((k.1 : ℤ) - 1)) / h := fun k ↦ by
+      (if hk : 0 < k.val ∧ k.val < M then (x ⟨k.val, hk.2⟩ - x ⟨k.val - 1, by omega⟩) / h else 0) =
+        (f (k.val : ℤ) - f ((k.val : ℤ) - 1)) / h := fun k ↦ by
     split_ifs with hk
-    · rw [← hf_fin ⟨k.1, hk.2⟩, ← hf_fin ⟨k.1 - 1, by omega⟩]; congr 2; rw [Nat.cast_pred hk.1]
-    · rcases (by have := k.isLt; omega : k.1 = 0 ∨ k.1 = M) with hk0 | hkM
+    · rw [← hf_fin ⟨k.val, hk.2⟩, ← hf_fin ⟨k.val - 1, by omega⟩]; congr 2; rw [Nat.cast_pred hk.1]
+    · rcases (by have := k.isLt; omega : k.val = 0 ∨ k.val = M) with hk0 | hkM
       · rw [hk0, Nat.cast_zero, zero_sub, hf_neg1, sub_self, zero_div]
       · rw [hkM, hf_M, sub_self, zero_div]
   rw [Matrix.smul_mulVec, Pi.smul_apply, smul_eq_mul, h1d, hstep i.succ, hstep i.castSucc,
     Fin.val_succ, Fin.val_castSucc, Nat.cast_add, Nat.cast_one,
-    show (i.1 : ℤ) + 1 - 1 = (i.1 : ℤ) by ring]
+    show (i.val : ℤ) + 1 - 1 = (i.val : ℤ) by ring]
   ring
 
 /-- The matrix-vector product `neumannLaplacian2DMatrix M h *ᵥ U` equals
@@ -341,7 +349,7 @@ theorem neumannLaplacian2DMatrix_diag_ge (M : ℕ) (h : ℝ) (p : Fin M × Fin M
   have h1d : ∀ i : Fin M, -2 / h ^ 2 ≤ -(1 / h ^ 2) * Matrix.neumannLaplacian1D M i i := fun i ↦ by
     simp only [Matrix.neumannLaplacian1D_apply, ite_true]
     have hh : 0 ≤ 1 / h ^ 2 := by positivity
-    have hle : (if M ≤ 1 then (0 : ℝ) else if i.1 = 0 ∨ i.1 + 1 = M then 1 else 2) ≤ 2 := by
+    have hle : (if M ≤ 1 then (0 : ℝ) else if i.val = 0 ∨ i.val + 1 = M then 1 else 2) ≤ 2 := by
       split_ifs <;> norm_num
     nlinarith [show -2 / h ^ 2 = -(1 / h ^ 2) * 2 by ring]
   rw [neumannLaplacian2DMatrix_apply]; simp only [ite_true]
@@ -417,19 +425,19 @@ theorem cellInner_zero_right (M : ℕ) (h : ℝ) (U : Fin M × Fin M → ℝ) :
 /-- Homogeneous Neumann cell-to-edge averaging operator in `x`. -/
 @[expose]
 noncomputable def edgeAvgX (M : ℕ) (U : Fin M × Fin M → ℝ) : Fin (M + 1) × Fin M → ℝ :=
-  fun p ↦ if _h0 : p.1.1 = 0 then U (⟨0, Nat.zero_lt_of_lt p.2.isLt⟩, p.2)
-    else if hM : p.1.1 < M then (U (⟨p.1.1, hM⟩, p.2) + U (⟨p.1.1 - 1, by omega⟩, p.2)) / 2
+  fun p ↦ if _h0 : p.1.val = 0 then U (⟨0, Nat.zero_lt_of_lt p.2.isLt⟩, p.2)
+    else if hM : p.1.val < M then (U (⟨p.1.val, hM⟩, p.2) + U (⟨p.1.val - 1, by omega⟩, p.2)) / 2
     else U (⟨M - 1, Nat.sub_lt (Nat.zero_lt_of_lt p.2.isLt) zero_lt_one⟩, p.2)
 
 theorem edgeAvgX_def (M : ℕ) (U : Fin M × Fin M → ℝ) :
-    edgeAvgX M U = fun p ↦ if _h0 : p.1.1 = 0 then U (⟨0, Nat.zero_lt_of_lt p.2.isLt⟩, p.2)
-      else if hM : p.1.1 < M then (U (⟨p.1.1, hM⟩, p.2) + U (⟨p.1.1 - 1, by omega⟩, p.2)) / 2
+    edgeAvgX M U = fun p ↦ if _h0 : p.1.val = 0 then U (⟨0, Nat.zero_lt_of_lt p.2.isLt⟩, p.2)
+      else if hM : p.1.val < M then (U (⟨p.1.val, hM⟩, p.2) + U (⟨p.1.val - 1, by omega⟩, p.2)) / 2
       else U (⟨M - 1, Nat.sub_lt (Nat.zero_lt_of_lt p.2.isLt) zero_lt_one⟩, p.2) := rfl
 
 @[simp, grind =] theorem edgeAvgX_apply (M : ℕ) (U : Fin M × Fin M → ℝ)
     (p : Fin (M + 1) × Fin M) :
-    edgeAvgX M U p = if _h0 : p.1.1 = 0 then U (⟨0, Nat.zero_lt_of_lt p.2.isLt⟩, p.2)
-      else if hM : p.1.1 < M then (U (⟨p.1.1, hM⟩, p.2) + U (⟨p.1.1 - 1, by omega⟩, p.2)) / 2
+    edgeAvgX M U p = if _h0 : p.1.val = 0 then U (⟨0, Nat.zero_lt_of_lt p.2.isLt⟩, p.2)
+      else if hM : p.1.val < M then (U (⟨p.1.val, hM⟩, p.2) + U (⟨p.1.val - 1, by omega⟩, p.2)) / 2
       else U (⟨M - 1, Nat.sub_lt (Nat.zero_lt_of_lt p.2.isLt) zero_lt_one⟩, p.2) := rfl
 
 @[simp] theorem edgeAvgX_add (M : ℕ) (U V : Fin M × Fin M → ℝ) :
@@ -450,19 +458,19 @@ theorem edgeAvgX_def (M : ℕ) (U : Fin M × Fin M → ℝ) :
 /-- Homogeneous Neumann cell-to-edge averaging operator in `y`. -/
 @[expose]
 noncomputable def edgeAvgY (M : ℕ) (U : Fin M × Fin M → ℝ) : Fin M × Fin (M + 1) → ℝ :=
-  fun p ↦ if _h0 : p.2.1 = 0 then U (p.1, ⟨0, Nat.zero_lt_of_lt p.1.isLt⟩)
-    else if hM : p.2.1 < M then (U (p.1, ⟨p.2.1, hM⟩) + U (p.1, ⟨p.2.1 - 1, by omega⟩)) / 2
+  fun p ↦ if _h0 : p.2.val = 0 then U (p.1, ⟨0, Nat.zero_lt_of_lt p.1.isLt⟩)
+    else if hM : p.2.val < M then (U (p.1, ⟨p.2.val, hM⟩) + U (p.1, ⟨p.2.val - 1, by omega⟩)) / 2
     else U (p.1, ⟨M - 1, Nat.sub_lt (Nat.zero_lt_of_lt p.1.isLt) zero_lt_one⟩)
 
 theorem edgeAvgY_def (M : ℕ) (U : Fin M × Fin M → ℝ) :
-    edgeAvgY M U = fun p ↦ if _h0 : p.2.1 = 0 then U (p.1, ⟨0, Nat.zero_lt_of_lt p.1.isLt⟩)
-      else if hM : p.2.1 < M then (U (p.1, ⟨p.2.1, hM⟩) + U (p.1, ⟨p.2.1 - 1, by omega⟩)) / 2
+    edgeAvgY M U = fun p ↦ if _h0 : p.2.val = 0 then U (p.1, ⟨0, Nat.zero_lt_of_lt p.1.isLt⟩)
+      else if hM : p.2.val < M then (U (p.1, ⟨p.2.val, hM⟩) + U (p.1, ⟨p.2.val - 1, by omega⟩)) / 2
       else U (p.1, ⟨M - 1, Nat.sub_lt (Nat.zero_lt_of_lt p.1.isLt) zero_lt_one⟩) := rfl
 
 @[simp, grind =] theorem edgeAvgY_apply (M : ℕ) (U : Fin M × Fin M → ℝ)
     (p : Fin M × Fin (M + 1)) :
-    edgeAvgY M U p = if _h0 : p.2.1 = 0 then U (p.1, ⟨0, Nat.zero_lt_of_lt p.1.isLt⟩)
-      else if hM : p.2.1 < M then (U (p.1, ⟨p.2.1, hM⟩) + U (p.1, ⟨p.2.1 - 1, by omega⟩)) / 2
+    edgeAvgY M U p = if _h0 : p.2.val = 0 then U (p.1, ⟨0, Nat.zero_lt_of_lt p.1.isLt⟩)
+      else if hM : p.2.val < M then (U (p.1, ⟨p.2.val, hM⟩) + U (p.1, ⟨p.2.val - 1, by omega⟩)) / 2
       else U (p.1, ⟨M - 1, Nat.sub_lt (Nat.zero_lt_of_lt p.1.isLt) zero_lt_one⟩) := rfl
 
 @[simp] theorem edgeAvgY_add (M : ℕ) (U V : Fin M × Fin M → ℝ) :
@@ -484,29 +492,29 @@ theorem edgeAvgY_def (M : ℕ) (U : Fin M × Fin M → ℝ) :
 @[expose]
 noncomputable def edgeInnerX (M : ℕ) (h : ℝ) (Ux Vx : Fin (M + 1) × Fin M → ℝ) : ℝ :=
   h ^ 2 * ∑ p : Fin (M + 1) × Fin M,
-    (if p.1.1 = 0 ∨ p.1.1 = M then (1 / 2 : ℝ) else 1) * (Ux p * Vx p)
+    (if p.1.val = 0 ∨ p.1.val = M then (1 / 2 : ℝ) else 1) * (Ux p * Vx p)
 
 theorem edgeInnerX_def (M : ℕ) (h : ℝ) (Ux Vx : Fin (M + 1) × Fin M → ℝ) :
     edgeInnerX M h Ux Vx = h ^ 2 * ∑ p : Fin (M + 1) × Fin M,
-      (if p.1.1 = 0 ∨ p.1.1 = M then (1 / 2 : ℝ) else 1) * (Ux p * Vx p) := rfl
+      (if p.1.val = 0 ∨ p.1.val = M then (1 / 2 : ℝ) else 1) * (Ux p * Vx p) := rfl
 
 @[simp, grind =] theorem edgeInnerX_apply (M : ℕ) (h : ℝ) (Ux Vx : Fin (M + 1) × Fin M → ℝ) :
     edgeInnerX M h Ux Vx = h ^ 2 * ∑ p : Fin (M + 1) × Fin M,
-      (if p.1.1 = 0 ∨ p.1.1 = M then (1 / 2 : ℝ) else 1) * (Ux p * Vx p) := rfl
+      (if p.1.val = 0 ∨ p.1.val = M then (1 / 2 : ℝ) else 1) * (Ux p * Vx p) := rfl
 
 /-- Quadrature-weighted discrete $L^2_h$ inner product on `y`-edges `Fin M × Fin (M + 1)`. -/
 @[expose]
 noncomputable def edgeInnerY (M : ℕ) (h : ℝ) (Uy Vy : Fin M × Fin (M + 1) → ℝ) : ℝ :=
   h ^ 2 * ∑ p : Fin M × Fin (M + 1),
-    (if p.2.1 = 0 ∨ p.2.1 = M then (1 / 2 : ℝ) else 1) * (Uy p * Vy p)
+    (if p.2.val = 0 ∨ p.2.val = M then (1 / 2 : ℝ) else 1) * (Uy p * Vy p)
 
 theorem edgeInnerY_def (M : ℕ) (h : ℝ) (Uy Vy : Fin M × Fin (M + 1) → ℝ) :
     edgeInnerY M h Uy Vy = h ^ 2 * ∑ p : Fin M × Fin (M + 1),
-      (if p.2.1 = 0 ∨ p.2.1 = M then (1 / 2 : ℝ) else 1) * (Uy p * Vy p) := rfl
+      (if p.2.val = 0 ∨ p.2.val = M then (1 / 2 : ℝ) else 1) * (Uy p * Vy p) := rfl
 
 @[simp, grind =] theorem edgeInnerY_apply (M : ℕ) (h : ℝ) (Uy Vy : Fin M × Fin (M + 1) → ℝ) :
     edgeInnerY M h Uy Vy = h ^ 2 * ∑ p : Fin M × Fin (M + 1),
-      (if p.2.1 = 0 ∨ p.2.1 = M then (1 / 2 : ℝ) else 1) * (Uy p * Vy p) := rfl
+      (if p.2.val = 0 ∨ p.2.val = M then (1 / 2 : ℝ) else 1) * (Uy p * Vy p) := rfl
 
 /-- Combined staggered vector-field inner product
 `edgeInnerX M h F.1 G.1 + edgeInnerY M h F.2 G.2`. -/
@@ -557,12 +565,12 @@ theorem gradInner_smul_left (M : ℕ) (h c : ℝ)
   simp only [gradInner_apply, edgeInnerX_apply, edgeInnerY_apply, Prod.smul_fst, Prod.smul_snd,
     Pi.smul_apply, smul_eq_mul]
   have hx : ∀ p : Fin (M + 1) × Fin M,
-      (if p.1.1 = 0 ∨ p.1.1 = M then (1 / 2 : ℝ) else 1) * (c * F.1 p * G.1 p) =
-        c * ((if p.1.1 = 0 ∨ p.1.1 = M then (1 / 2 : ℝ) else 1) * (F.1 p * G.1 p)) :=
+      (if p.1.val = 0 ∨ p.1.val = M then (1 / 2 : ℝ) else 1) * (c * F.1 p * G.1 p) =
+        c * ((if p.1.val = 0 ∨ p.1.val = M then (1 / 2 : ℝ) else 1) * (F.1 p * G.1 p)) :=
     fun _ ↦ by ring
   have hy : ∀ p : Fin M × Fin (M + 1),
-      (if p.2.1 = 0 ∨ p.2.1 = M then (1 / 2 : ℝ) else 1) * (c * F.2 p * G.2 p) =
-        c * ((if p.2.1 = 0 ∨ p.2.1 = M then (1 / 2 : ℝ) else 1) * (F.2 p * G.2 p)) :=
+      (if p.2.val = 0 ∨ p.2.val = M then (1 / 2 : ℝ) else 1) * (c * F.2 p * G.2 p) =
+        c * ((if p.2.val = 0 ∨ p.2.val = M then (1 / 2 : ℝ) else 1) * (F.2 p * G.2 p)) :=
     fun _ ↦ by ring
   simp_rw [hx, hy, ← Finset.mul_sum]; ring
 
@@ -608,13 +616,13 @@ theorem gradNormSq_def (M : ℕ) (h : ℝ) (U : Fin M × Fin M → ℝ) :
   rw [gradNormSq_def, gradInner_apply, edgeInnerX_apply, edgeInnerY_apply]
   congr 1
   · congr 1; refine Finset.sum_congr rfl fun p _ ↦ ?_; dsimp only
-    by_cases hp : p.1.1 = 0 ∨ p.1.1 = M
-    · have hnot : ¬ (0 < p.1.1 ∧ p.1.1 < M) := by omega
+    by_cases hp : p.1.val = 0 ∨ p.1.val = M
+    · have hnot : ¬ (0 < p.1.val ∧ p.1.val < M) := by omega
       rw [staggeredGradX_apply, dite_eq_right hnot, mul_zero, mul_zero, zero_pow two_ne_zero]
     · rw [ite_eq_right hp, one_mul, sq]
   · congr 1; refine Finset.sum_congr rfl fun p _ ↦ ?_; dsimp only
-    by_cases hp : p.2.1 = 0 ∨ p.2.1 = M
-    · have hnot : ¬ (0 < p.2.1 ∧ p.2.1 < M) := by omega
+    by_cases hp : p.2.val = 0 ∨ p.2.val = M
+    · have hnot : ¬ (0 < p.2.val ∧ p.2.val < M) := by omega
       rw [staggeredGradY_apply, dite_eq_right hnot, mul_zero, mul_zero, zero_pow two_ne_zero]
     · rw [ite_eq_right hp, one_mul, sq]
 
@@ -762,9 +770,9 @@ theorem edgeInnerX_edgeAvgX_self_le (M : ℕ) (h : ℝ) (U : Fin M × Fin M → 
   rw [Fintype.sum_prod_type_right, Fintype.sum_prod_type_right]
   refine Finset.sum_le_sum fun j _ ↦ ?_
   let u : Fin M → ℝ := fun i ↦ U (i, j)
-  let t1 : Fin (M + 1) → ℝ := fun i ↦ if hi : i.1 < M then (1 / 2 : ℝ) * u ⟨i.1, hi⟩ ^ 2 else 0
+  let t1 : Fin (M + 1) → ℝ := fun i ↦ if hi : i.val < M then (1 / 2 : ℝ) * u ⟨i.val, hi⟩ ^ 2 else 0
   let t2 : Fin (M + 1) → ℝ := fun i ↦
-    if hi : 0 < i.1 then (1 / 2 : ℝ) * u ⟨i.1 - 1, by omega⟩ ^ 2 else 0
+    if hi : 0 < i.val then (1 / 2 : ℝ) * u ⟨i.val - 1, by omega⟩ ^ 2 else 0
   have ht1 : (∑ i : Fin (M + 1), t1 i) = (1 / 2 : ℝ) * ∑ i : Fin M, u i ^ 2 := by
     rw [Fin.sum_univ_castSucc, Finset.mul_sum,
       show t1 (Fin.last M) = 0 from dite_eq_right (lt_irrefl M), add_zero]
@@ -772,31 +780,31 @@ theorem edgeInnerX_edgeAvgX_self_le (M : ℕ) (h : ℝ) (U : Fin M × Fin M → 
   have ht2 : (∑ i : Fin (M + 1), t2 i) = (1 / 2 : ℝ) * ∑ i : Fin M, u i ^ 2 := by
     rw [Fin.sum_univ_succ, Finset.mul_sum,
       show t2 0 = 0 from dite_eq_right (lt_irrefl 0), zero_add]
-    exact Finset.sum_congr rfl fun i _ ↦ dite_eq_left (Nat.succ_pos i.1)
+    exact Finset.sum_congr rfl fun i _ ↦ dite_eq_left (Nat.succ_pos i.val)
   have hpt : ∀ i : Fin (M + 1),
-      (if i.1 = 0 ∨ i.1 = M then (1 / 2 : ℝ) else 1) *
+      (if i.val = 0 ∨ i.val = M then (1 / 2 : ℝ) else 1) *
           (edgeAvgX M U (i, j) * edgeAvgX M U (i, j)) ≤ t1 i + t2 i := fun i ↦ by
     have hM_pos : 0 < M := Nat.zero_lt_of_lt j.isLt
     simp only [edgeAvgX_apply]
-    by_cases h0 : i.1 = 0
-    · have hlt : i.1 < M := h0 ▸ hM_pos
+    by_cases h0 : i.val = 0
+    · have hlt : i.val < M := h0 ▸ hM_pos
       rw [ite_eq_left (Or.inl h0), dite_eq_left h0]
       dsimp only [t1, t2]
-      rw [dite_eq_left hlt, dite_eq_right (by omega : ¬ (0 < i.1)), add_zero,
-        show (⟨0, hM_pos⟩ : Fin M) = ⟨i.1, hlt⟩ from Fin.ext h0.symm]
-      linarith [sq_nonneg (u ⟨i.1, hlt⟩)]
-    · by_cases hiM : i.1 < M
-      · rw [ite_eq_right (by omega : ¬ (i.1 = 0 ∨ i.1 = M)), one_mul,
+      rw [dite_eq_left hlt, dite_eq_right (by omega : ¬ (0 < i.val)), add_zero,
+        show (⟨0, hM_pos⟩ : Fin M) = ⟨i.val, hlt⟩ from Fin.ext h0.symm]
+      linarith [sq_nonneg (u ⟨i.val, hlt⟩)]
+    · by_cases hiM : i.val < M
+      · rw [ite_eq_right (by omega : ¬ (i.val = 0 ∨ i.val = M)), one_mul,
           dite_eq_right h0, dite_eq_left hiM]
         dsimp only [t1, t2]; rw [dite_eq_left hiM, dite_eq_left (Nat.pos_of_ne_zero h0)]
-        linarith [sq_nonneg (u ⟨i.1, hiM⟩ - u ⟨i.1 - 1, by omega⟩)]
-      · have hi_eq : i.1 = M := by omega
+        linarith [sq_nonneg (u ⟨i.val, hiM⟩ - u ⟨i.val - 1, by omega⟩)]
+      · have hi_eq : i.val = M := by omega
         rw [ite_eq_left (Or.inr hi_eq), dite_eq_right h0, dite_eq_right hiM]
         dsimp only [t1, t2]
-        rw [dite_eq_right hiM, dite_eq_left (by omega : 0 < i.1), zero_add,
+        rw [dite_eq_right hiM, dite_eq_left (by omega : 0 < i.val), zero_add,
           show (⟨M - 1, Nat.sub_lt hM_pos zero_lt_one⟩ : Fin M) =
-            ⟨i.1 - 1, by omega⟩ from Fin.ext (by simp [hi_eq])]
-        linarith [sq_nonneg (u ⟨i.1 - 1, by omega⟩)]
+            ⟨i.val - 1, by omega⟩ from Fin.ext (by simp [hi_eq])]
+        linarith [sq_nonneg (u ⟨i.val - 1, by omega⟩)]
   calc _ ≤ ∑ i : Fin (M + 1), (t1 i + t2 i) := Finset.sum_le_sum fun i _ ↦ hpt i
     _ = (∑ i : Fin (M + 1), t1 i) + ∑ i : Fin (M + 1), t2 i := Finset.sum_add_distrib
     _ = ∑ i : Fin M, u i ^ 2 := by rw [ht1, ht2]; ring
@@ -809,32 +817,33 @@ private lemma sum_staggered_ibp_1d {M : ℕ} (h : ℝ) (hh : h ≠ 0) (u v : Fin
             (u ⟨i.castSucc, hi.2⟩ - u ⟨(i.castSucc : ℕ) - 1, by omega⟩) / h else 0)) / h) *
           v i) =
       h ^ 2 * ∑ k : Fin (M + 1),
-        (if k.1 = 0 ∨ k.1 = M then (1 / 2 : ℝ) else 1) *
-          ((if hk : 0 < k.1 ∧ k.1 < M then
-              (u ⟨k.1, hk.2⟩ - u ⟨k.1 - 1, by omega⟩) / h else 0) *
-           (if hk : 0 < k.1 ∧ k.1 < M then
-              (v ⟨k.1, hk.2⟩ - v ⟨k.1 - 1, by omega⟩) / h else 0)) := by
+        (if k.val = 0 ∨ k.val = M then (1 / 2 : ℝ) else 1) *
+          ((if hk : 0 < k.val ∧ k.val < M then
+              (u ⟨k.val, hk.2⟩ - u ⟨k.val - 1, by omega⟩) / h else 0) *
+           (if hk : 0 < k.val ∧ k.val < M then
+              (v ⟨k.val, hk.2⟩ - v ⟨k.val - 1, by omega⟩) / h else 0)) := by
   let a : Fin (M + 1) → ℝ := fun k ↦
-    if hk : 0 < k.1 ∧ k.1 < M then (u ⟨k.1, hk.2⟩ - u ⟨k.1 - 1, by omega⟩) / h else 0
-  let t2 : Fin (M + 1) → ℝ := fun k ↦ if hk : 0 < k.1 then a k * v ⟨k.1 - 1, by omega⟩ else 0
-  let t1 : Fin (M + 1) → ℝ := fun k ↦ if hk : k.1 < M then a k * v ⟨k.1, hk⟩ else 0
+    if hk : 0 < k.val ∧ k.val < M then (u ⟨k.val, hk.2⟩ - u ⟨k.val - 1, by omega⟩) / h else 0
+  let t2 : Fin (M + 1) → ℝ := fun k ↦ if hk : 0 < k.val then a k * v ⟨k.val - 1, by omega⟩ else 0
+  let t1 : Fin (M + 1) → ℝ := fun k ↦ if hk : k.val < M then a k * v ⟨k.val, hk⟩ else 0
   have ht2 : (∑ k : Fin (M + 1), t2 k) = ∑ i : Fin M, a i.succ * v i := by
     rw [Fin.sum_univ_succ, show t2 0 = 0 from dite_eq_right (lt_irrefl 0), zero_add]
-    exact Finset.sum_congr rfl fun i _ ↦ dite_eq_left (Nat.succ_pos i.1)
+    exact Finset.sum_congr rfl fun i _ ↦ dite_eq_left (Nat.succ_pos i.val)
   have ht1 : (∑ k : Fin (M + 1), t1 k) = ∑ i : Fin M, a i.castSucc * v i := by
     rw [Fin.sum_univ_castSucc, show t1 (Fin.last M) = 0 from dite_eq_right (lt_irrefl M), add_zero]
     exact Finset.sum_congr rfl fun i _ ↦ dite_eq_left i.isLt
   have hibp : (∑ i : Fin M, (a i.succ - a i.castSucc) * v i) =
       -∑ k : Fin (M + 1),
-        if hk : 0 < k.1 ∧ k.1 < M then a k * (v ⟨k.1, hk.2⟩ - v ⟨k.1 - 1, by omega⟩) else 0 := by
+        if hk : 0 < k.val ∧
+            k.val < M then a k * (v ⟨k.val, hk.2⟩ - v ⟨k.val - 1, by omega⟩) else 0 := by
     rw [show (∑ i : Fin M, (a i.succ - a i.castSucc) * v i) =
         ∑ k : Fin (M + 1), (t2 k - t1 k) by simp_rw [sub_mul, Finset.sum_sub_distrib, ht2, ht1],
       ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     dsimp [t2, t1]
-    by_cases hk : 0 < k.1 ∧ k.1 < M
+    by_cases hk : 0 < k.val ∧ k.val < M
     · rw [dite_eq_left hk, dite_eq_left hk.1, dite_eq_left hk.2]; ring
-    · rcases (by omega : k.1 = 0 ∨ k.1 = M) with hk0 | hkM
+    · rcases (by omega : k.val = 0 ∨ k.val = M) with hk0 | hkM
       · have hk_eq : k = 0 := Fin.ext hk0
         subst hk_eq; simp [a]
       · have hk_eq : k = Fin.last M := Fin.ext hkM
@@ -845,27 +854,29 @@ private lemma sum_staggered_ibp_1d {M : ℕ} (h : ℝ) (hh : h ≠ 0) (u v : Fin
   change -(h ^ 2 * ∑ i : Fin M, ((a i.succ - a i.castSucc) / h) * v i) = _
   rw [hdiv, hibp]
   have h1 : -(h ^ 2 * ((1 / h) * -∑ k : Fin (M + 1),
-        if hk : 0 < k.1 ∧ k.1 < M then a k * (v ⟨k.1, hk.2⟩ - v ⟨k.1 - 1, by omega⟩) else 0)) =
+        if hk : 0 < k.val ∧
+            k.val < M then a k * (v ⟨k.val, hk.2⟩ - v ⟨k.val - 1, by omega⟩) else 0)) =
       h * ∑ k : Fin (M + 1),
-        if hk : 0 < k.1 ∧ k.1 < M then a k * (v ⟨k.1, hk.2⟩ - v ⟨k.1 - 1, by omega⟩) else 0 := by
+        if hk : 0 < k.val ∧
+            k.val < M then a k * (v ⟨k.val, hk.2⟩ - v ⟨k.val - 1, by omega⟩) else 0 := by
     field_simp
   rw [h1, Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  by_cases hk : 0 < k.1 ∧ k.1 < M
-  · have hor : ¬ (k.1 = 0 ∨ k.1 = M) := by omega
-    have ha_k : a k = (u ⟨k.1, hk.2⟩ - u ⟨k.1 - 1, by omega⟩) / h := dite_eq_left hk
-    have hu_k : (if hk' : 0 < k.1 ∧ k.1 < M then
-        (u ⟨k.1, hk'.2⟩ - u ⟨k.1 - 1, by omega⟩) / h else 0) =
-        (u ⟨k.1, hk.2⟩ - u ⟨k.1 - 1, by omega⟩) / h := dite_eq_left hk
-    have hv_k : (if hk' : 0 < k.1 ∧ k.1 < M then
-        (v ⟨k.1, hk'.2⟩ - v ⟨k.1 - 1, by omega⟩) / h else 0) =
-        (v ⟨k.1, hk.2⟩ - v ⟨k.1 - 1, by omega⟩) / h := dite_eq_left hk
+  by_cases hk : 0 < k.val ∧ k.val < M
+  · have hor : ¬ (k.val = 0 ∨ k.val = M) := by omega
+    have ha_k : a k = (u ⟨k.val, hk.2⟩ - u ⟨k.val - 1, by omega⟩) / h := dite_eq_left hk
+    have hu_k : (if hk' : 0 < k.val ∧ k.val < M then
+        (u ⟨k.val, hk'.2⟩ - u ⟨k.val - 1, by omega⟩) / h else 0) =
+        (u ⟨k.val, hk.2⟩ - u ⟨k.val - 1, by omega⟩) / h := dite_eq_left hk
+    have hv_k : (if hk' : 0 < k.val ∧ k.val < M then
+        (v ⟨k.val, hk'.2⟩ - v ⟨k.val - 1, by omega⟩) / h else 0) =
+        (v ⟨k.val, hk.2⟩ - v ⟨k.val - 1, by omega⟩) / h := dite_eq_left hk
     rw [dite_eq_left hk, ite_eq_right hor, one_mul, ha_k, hu_k, hv_k]
     field_simp
-  · have hu_k : (if hk' : 0 < k.1 ∧ k.1 < M then
-        (u ⟨k.1, hk'.2⟩ - u ⟨k.1 - 1, by omega⟩) / h else 0) = 0 := dite_eq_right hk
-    have hv_k : (if hk' : 0 < k.1 ∧ k.1 < M then
-        (v ⟨k.1, hk'.2⟩ - v ⟨k.1 - 1, by omega⟩) / h else 0) = 0 := dite_eq_right hk
+  · have hu_k : (if hk' : 0 < k.val ∧ k.val < M then
+        (u ⟨k.val, hk'.2⟩ - u ⟨k.val - 1, by omega⟩) / h else 0) = 0 := dite_eq_right hk
+    have hv_k : (if hk' : 0 < k.val ∧ k.val < M then
+        (v ⟨k.val, hk'.2⟩ - v ⟨k.val - 1, by omega⟩) / h else 0) = 0 := dite_eq_right hk
     rw [dite_eq_right hk, hu_k, hv_k]; simp
 
 /-- **Discrete integration by parts** for the 2D cell-centered staggered Neumann Laplacian. -/
@@ -887,7 +898,7 @@ theorem cellInner_neg_neumannLaplacian2DApply_eq_gradInner
     have hx : -(h ^ 2 * ∑ j : Fin M, ∑ i : Fin M, ((staggeredGradX M h U (i.succ, j) -
           staggeredGradX M h U (i.castSucc, j)) / h) * V (i, j)) =
         h ^ 2 * ∑ p : Fin (M + 1) × Fin M,
-          (if p.1.1 = 0 ∨ p.1.1 = M then (1 / 2 : ℝ) else 1) *
+          (if p.1.val = 0 ∨ p.1.val = M then (1 / 2 : ℝ) else 1) *
             (staggeredGradX M h U p * staggeredGradX M h V p) := by
       rw [Fintype.sum_prod_type_right, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_neg_distrib]
       exact Finset.sum_congr rfl fun j _ ↦
@@ -895,7 +906,7 @@ theorem cellInner_neg_neumannLaplacian2DApply_eq_gradInner
     have hy : -(h ^ 2 * ∑ i : Fin M, ∑ j : Fin M, ((staggeredGradY M h U (i, j.succ) -
           staggeredGradY M h U (i, j.castSucc)) / h) * V (i, j)) =
         h ^ 2 * ∑ p : Fin M × Fin (M + 1),
-          (if p.2.1 = 0 ∨ p.2.1 = M then (1 / 2 : ℝ) else 1) *
+          (if p.2.val = 0 ∨ p.2.val = M then (1 / 2 : ℝ) else 1) *
             (staggeredGradY M h U p * staggeredGradY M h V p) := by
       rw [Fintype.sum_prod_type, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_neg_distrib]
       exact Finset.sum_congr rfl fun i _ ↦
@@ -1132,7 +1143,7 @@ theorem neumannLaplacian2DApply_two_unitImpulse :
 
 /-- Concrete `2 × 2` discrete integration-by-parts witness on `[0, 1]^2`. -/
 theorem discrete_ibp_two_witness :
-    let U : Fin 2 × Fin 2 → ℝ := fun p ↦ (p.1.1 : ℝ);
+    let U : Fin 2 × Fin 2 → ℝ := fun p ↦ (p.1.val : ℝ);
     -cellInner 2 (1 / 2) (neumannLaplacian2DApply 2 (1 / 2) U) U = 2 ∧
       gradNormSq 2 (1 / 2) U = 2 ∧
       cellNormSq 2 (1 / 2) (fun _ ↦ 1) = 1 := by

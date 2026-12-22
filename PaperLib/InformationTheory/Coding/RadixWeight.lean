@@ -39,6 +39,11 @@ arbitrary field $F$ of prime characteristic $p$.
 * `InformationTheory.radixWeightFactor_witness_zmod_three_four`,
   `InformationTheory.radixWeightFactor_witness_stride_zmod_five`: concrete non-vacuity and
   sharpness witnesses over `ZMod 3` and `ZMod 5`.
+
+## References
+
+* Junru Ma, Jinquan Luo, *MDS Symbol-Pair Codes from Repeated-Root Cyclic Codes*,
+  arXiv:2012.05050 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,8 +171,8 @@ private lemma support_C_mul_eq {F : Type*} [Field F] {c : F} (hc : c ≠ 0) (f :
 theorem card_support_X_sub_one_pow_eq_radixWeightFactor {F : Type*} [Field F] (p : ℕ) [CharP F p]
     [hp : Fact p.Prime] (t : ℕ) :
     ((X - 1 : F[X]) ^ t).support.card = radixWeightFactor p t := by
-  have hp_pos : 0 < p := hp.1.pos
-  have hp_two : 2 ≤ p := hp.1.two_le
+  have hp_pos : 0 < p := hp.out.pos
+  have hp_two : 2 ≤ p := hp.out.two_le
   induction t using Nat.strong_induction_on with
   | ind t ih =>
     rcases Nat.eq_zero_or_pos t with rfl | ht_pos
@@ -323,8 +328,8 @@ theorem add_one_le_card_support_of_X_sub_one_pow_dvd {F : Type*} [Field F] {p : 
 theorem radixWeightFactor_le_card_support_of_X_sub_one_pow_mul {F : Type*} [Field F] (p : ℕ)
     [CharP F p] [hp : Fact p.Prime] (t : ℕ) {v : F[X]} (hv : ¬ (X - 1 ∣ v)) :
     radixWeightFactor p t ≤ ((X - 1) ^ t * v).support.card := by
-  have hp_pos : 0 < p := hp.1.pos
-  have hp_two : 2 ≤ p := hp.1.two_le
+  have hp_pos : 0 < p := hp.out.pos
+  have hp_two : 2 ≤ p := hp.out.two_le
   induction t using Nat.strong_induction_on generalizing v with
   | ind t ih =>
     rcases Nat.eq_zero_or_pos t with rfl | ht_pos
@@ -409,7 +414,7 @@ theorem radixWeightFactor_le_card_support_of_X_sub_one_pow_dvd_of_not_dvd {F : T
 theorem radixWeightFactor_le_card_support_of_X_sub_one_pow_dvd {F : Type*} [Field F] {p t : ℕ}
     [CharP F p] [hp : Fact p.Prime] (ht : t < p) {f : F[X]} (hf0 : f ≠ 0) (hfdeg : f.natDegree < p)
     (hdvd : (X - 1) ^ t ∣ f) : radixWeightFactor p t ≤ f.support.card := by
-  rw [radixWeightFactor_of_lt hp.1.two_le ht]
+  rw [radixWeightFactor_of_lt hp.out.two_le ht]
   exact add_one_le_card_support_of_X_sub_one_pow_dvd ht hf0 hfdeg hdvd
 
 /-- For `t < n`, `hammingNorm (TauCeti.polyToCodeword n ((X - 1) ^ t)) = radixWeightFactor p t`.
@@ -480,9 +485,9 @@ end RadixWeightFactor
 
 section Witnesses
 
-local instance instFactPrimeThree : Fact (Nat.Prime 3) := ⟨by decide⟩
+private local instance instFactPrimeThree : Fact (Nat.Prime 3) := ⟨by decide⟩
 
-local instance instFactPrimeFive : Fact (Nat.Prime 5) := ⟨by decide⟩
+private local instance instFactPrimeFive : Fact (Nat.Prime 5) := ⟨by decide⟩
 
 /-- Non-vacuity and sharpness witness over `ZMod 3`: for `t = 4`, `radixWeightFactor 3 4 = 4`,
 the polynomial `(X - 1)^4` over `ZMod 3` has exact support cardinality `4`, and the codeword

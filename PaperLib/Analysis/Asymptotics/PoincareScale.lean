@@ -2,7 +2,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Asymptotics
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import TauCeti.Analysis.Asymptotics.AsymptoticExpansion
+public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
@@ -852,17 +852,17 @@ abbrev HadamardExponent : Type :=
 
 /-- Concrete Hadamard power-logarithm scale $B_{(\alpha, \beta)}(x) = x^\alpha (\log x)^\beta$. -/
 noncomputable def hadamardScale (p : HadamardExponent) (x : ℝ) : ℝ :=
-  x ^ (ofLex p.1).1 * (Real.log x) ^ (ofLex p.1).2
+  x ^ (ofLex p.val).1 * (Real.log x) ^ (ofLex p.val).2
 
 /-- Evaluation formula for the Hadamard power-logarithm basis function `hadamardScale p x`. -/
 @[simp, grind =]
 lemma hadamardScale_apply (p : HadamardExponent) (x : ℝ) :
-    hadamardScale p x = x ^ (ofLex p.1).1 * (Real.log x) ^ (ofLex p.1).2 := rfl
+    hadamardScale p x = x ^ (ofLex p.val).1 * (Real.log x) ^ (ofLex p.val).2 := rfl
 
 /-- Definitional unfolding of `hadamardScale` as a function of $(p, x)$. -/
 lemma hadamardScale_def :
     hadamardScale = fun (p : HadamardExponent) (x : ℝ) ↦
-      x ^ (ofLex p.1).1 * (Real.log x) ^ (ofLex p.1).2 := rfl
+      x ^ (ofLex p.val).1 * (Real.log x) ^ (ofLex p.val).2 := rfl
 
 /-- The Hadamard power-logarithm family `hadamardScale` is an ordered infinite asymptotic scale on
 $\mathbb{R}$ along `atTop`. -/
@@ -876,9 +876,9 @@ theorem isInfiniteAsymptoticScale_hadamardScale :
         mul_nonneg (Real.rpow_nonneg (zero_lt_one.trans hx).le _)
           (Real.rpow_nonneg (Real.log_pos hx).le _)
     have htop : Tendsto (hadamardScale p) atTop atTop := by
-      rcases p.2 with hp₁ | ⟨hp₁, hp₂⟩
-      · obtain ⟨N, hN⟩ := exists_nat_gt (-(ofLex p.1).2)
-        let a := (ofLex p.1).1 / 2
+      rcases p.property with hp₁ | ⟨hp₁, hp₂⟩
+      · obtain ⟨N, hN⟩ := exists_nat_gt (-(ofLex p.val).2)
+        let a := (ofLex p.val).1 / 2
         have ha : 0 < a := half_pos hp₁
         have hdom : ∀ᶠ x : ℝ in atTop, x ^ a ≤ hadamardScale p x := by
           filter_upwards [eventually_gt_atTop (Real.exp 1),
@@ -888,7 +888,7 @@ theorem isInfiniteAsymptoticScale_hadamardScale :
           have hlog0 : 0 < Real.log x := zero_lt_one.trans hlog1
           rw [one_mul, Real.norm_of_nonneg (Real.rpow_nonneg hlog0.le _),
             Real.norm_of_nonneg (Real.rpow_nonneg hx0.le _)] at hbd
-          have hlog_inv : (Real.log x) ^ (-(N : ℝ)) ≤ (Real.log x) ^ (ofLex p.1).2 :=
+          have hlog_inv : (Real.log x) ^ (-(N : ℝ)) ≤ (Real.log x) ^ (ofLex p.val).2 :=
             Real.rpow_le_rpow_of_exponent_le hlog1.le (by linarith)
           have hge1 : 1 ≤ x ^ a * (Real.log x) ^ (-(N : ℝ)) := by
             rw [← mul_le_mul_iff_left₀ (Real.rpow_pos_of_pos hlog0 (N : ℝ)), one_mul, mul_assoc,
@@ -897,21 +897,21 @@ theorem isInfiniteAsymptoticScale_hadamardScale :
           calc x ^ a = x ^ a * 1 := (mul_one _).symm
             _ ≤ x ^ a * (x ^ a * (Real.log x) ^ (-(N : ℝ))) :=
               mul_le_mul_of_nonneg_left hge1 (Real.rpow_nonneg hx0.le _)
-            _ ≤ x ^ a * (x ^ a * (Real.log x) ^ (ofLex p.1).2) := by gcongr
+            _ ≤ x ^ a * (x ^ a * (Real.log x) ^ (ofLex p.val).2) := by gcongr
             _ = hadamardScale p x := by
               rw [hadamardScale_apply, ← mul_assoc, ← Real.rpow_add hx0, add_halves]
         exact tendsto_atTop_mono' atTop hdom (tendsto_rpow_atTop ha)
       · exact ((tendsto_rpow_atTop hp₂).comp hlog).congr' <|
           (eventually_gt_atTop (1 : ℝ)).mono fun x _ ↦ by simp [hadamardScale, hp₁]
     exact htop.congr' (hnonneg.mono fun x hx ↦ (Real.norm_of_nonneg hx).symm)
-  · have hlex : Prod.Lex (· < ·) (· < ·) (ofLex p.1) (ofLex q.1) := hlt
+  · have hlex : Prod.Lex (· < ·) (· < ·) (ofLex p.val) (ofLex q.val) := hlt
     have hq_ne : ∀ᶠ x : ℝ in atTop, hadamardScale q x = 0 → hadamardScale p x = 0 :=
       (eventually_gt_atTop (1 : ℝ)).mono fun x hx h0 ↦
         absurd h0 (mul_pos (Real.rpow_pos_of_pos (zero_lt_one.trans hx) _)
           (Real.rpow_pos_of_pos (Real.log_pos hx) _)).ne'
     rcases Prod.lex_iff.mp hlex with h₁ | ⟨h₁_eq, h₂⟩
     · refine isLittleO_of_tendsto' hq_ne <|
-        ((isLittleO_log_rpow_rpow_atTop ((ofLex p.1).2 - (ofLex q.1).2)
+        ((isLittleO_log_rpow_rpow_atTop ((ofLex p.val).2 - (ofLex q.val).2)
           (sub_pos.mpr h₁)).tendsto_div_nhds_zero).congr' ?_
       filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
       have hx0 := zero_lt_one.trans hx

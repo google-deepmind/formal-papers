@@ -505,7 +505,7 @@ end FiniteDim
 
 /-- Action of `O⁺(V)` on `hyperboloid V`. -/
 instance : MulAction (OrthochronousLorentz V) (hyperboloid V) where
-  smul g p := ⟨g (p : ℝ × V), g.map_mem_hyperboloid p.2⟩
+  smul g p := ⟨g (p : ℝ × V), g.map_mem_hyperboloid p.property⟩
   one_smul _ := Subtype.ext rfl
   mul_smul _ _ _ := Subtype.ext rfl
 
@@ -524,18 +524,18 @@ theorem continuous_smul_hyperboloid :
     Continuous (fun p : OrthochronousLorentz V × hyperboloid V ↦ p.1 • p.2) := by
   refine Continuous.subtype_mk ?_ _
   exact ((isBoundedBilinearMap_apply (E := ℝ × V) (F := ℝ × V)).continuous.comp
-    (continuous_toCLM.prodMap continuous_subtype_val))
+    (continuous_toCLM.prodMap continuous_subtypeVal))
 
 /-- For `θ ∈ Metric.sphere (0 : V) 1`, the lightlike vector `(1, θ)` maps to a vector with
 strictly positive time coordinate under any `g ∈ O⁺(V)`. -/
 theorem lightlike_time_pos (g : OrthochronousLorentz V) (θ : Metric.sphere (0 : V) 1) :
     0 < (g (1, (θ : V))).1 := by
-  have hθ : ‖(θ : V)‖ = 1 := mem_sphere_zero_iff_norm.mp θ.2
+  have hθ : ‖(θ : V)‖ = 1 := mem_sphere_zero_iff_norm.mp θ.property
   exact g.map_time_pos_of_norm_le zero_lt_one (by simp [hθ])
 
 theorem norm_smul_sphere_aux (g : OrthochronousLorentz V) (θ : Metric.sphere (0 : V) 1) :
     ‖((g (1, (θ : V))).1)⁻¹ • (g (1, (θ : V))).2‖ = 1 := by
-  have hθ : ‖(θ : V)‖ = 1 := mem_sphere_zero_iff_norm.mp θ.2
+  have hθ : ‖(θ : V)‖ = 1 := mem_sphere_zero_iff_norm.mp θ.property
   have hq : minkowskiNormSq (g (1, (θ : V))) = 0 := by
     rw [g.minkowskiNormSq_map, minkowskiNormSq_def, hθ]
     ring
@@ -590,7 +590,7 @@ theorem continuous_smul_sphere :
   have hact : Continuous (fun p : OrthochronousLorentz V × Metric.sphere (0 : V) 1 ↦
       p.1 (1, (p.2 : V))) :=
     (isBoundedBilinearMap_apply (E := ℝ × V) (F := ℝ × V)).continuous.comp
-      (continuous_toCLM.prodMap (continuous_const.prodMk continuous_subtype_val))
+      (continuous_toCLM.prodMap (continuous_const.prodMk continuous_subtypeVal))
   exact ((continuous_fst.comp hact).inv₀ fun p ↦ (p.1.lightlike_time_pos p.2).ne').smul
     (continuous_snd.comp hact)
 

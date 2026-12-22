@@ -51,6 +51,11 @@ witnesses.
 * `InformationTheory.isDifferentiallyPrivate_gaussianMechanism_witness`,
   `InformationTheory.not_isDifferentiallyPrivate_gaussianMechanism_zero_delta`: positive and
   negative witnesses illustrating non-vacuity and essentiality of $\delta > 0$.
+
+## References
+
+* Egor Shulgin, Sarit Khirirat, Peter Richtárik, *Smoothed Normalization for Efficient
+  Distributed Private Optimization*, arXiv:2502.13482 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -60,6 +60,12 @@ Reusable sum-of-squares (SOS) exactness theory on the Boolean hypercube `{0, 1}^
   `Optimization.SumOfSquares.isHypercubeIdealSOS_hypercubeIndicator_fin_two`,
   `Optimization.SumOfSquares.not_isHypercubeIdealSOS_neg_X_zero_fin_two`,
   `Optimization.SumOfSquares.not_isConstrainedHypercubeSOS_deg_zero_fin_two`.
+
+## References
+
+* Adam Kurpisz, Aaron Potechin, Elias Wirth, *SoS Certification for Symmetric Quadratic
+  Functions and Its Connection to Constrained Boolean Hypercube Optimization*, arXiv:2107.04100
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -410,7 +416,7 @@ private lemma isMultilinear_prod_boolFactor {σ : Type*} (b : σ → Bool) :
     rw [Finset.prod_insert ha]
     refine ⟨fun ν hν i ↦ ?_, fun ν hν j hj ↦ ?_⟩
     · rcases Finset.mem_add.mp (support_mul _ _ hν) with ⟨α, hα, β, hβ, rfl⟩
-      rw [Finsupp.add_apply]
+      rw [add_apply]
       rcases hℓ_supp α hα with rfl | rfl
       · simpa using ih_ml β hβ i
       · by_cases hi : i = a
@@ -420,7 +426,7 @@ private lemma isMultilinear_prod_boolFactor {σ : Type*} (b : σ → Bool) :
     · rcases Finset.mem_add.mp (support_mul _ _ hν) with ⟨α, hα, β, hβ, rfl⟩
       have hja : j ≠ a := fun h ↦ hj (h ▸ Finset.mem_insert_self a T)
       have hjT : j ∉ T := fun h ↦ hj (Finset.mem_insert_of_mem h)
-      rw [Finsupp.add_apply, ih_supp β hβ j hjT, add_zero]
+      rw [add_apply, ih_supp β hβ j hjT, add_zero]
       rcases hℓ_supp α hα with rfl | rfl
       · rfl
       · simp [Finsupp.single_eq_of_ne hja]
@@ -584,30 +590,37 @@ theorem exists_multilinear_add_hypercubeIdeal {σ : Type*} [Fintype σ]
         monomial μ (1 : ℝ) = m_ml + ∑ i : σ, r i * (X i ^ 2 - X i) :=
     fun μ _ ↦ exists_multilinear_monomial_add_hypercubeIdeal μ.degree μ rfl
   choose m_ml r_μ hm_ml hm_deg hr_deg h_eq using fun μ (hμ : μ ∈ p.support) ↦ hterm μ hμ
-  let p_ml : MvPolynomial σ ℝ := ∑ μ ∈ p.support.attach, C (p.coeff μ.1) * m_ml μ.1 μ.2
-  let r : σ → MvPolynomial σ ℝ := fun i ↦ ∑ μ ∈ p.support.attach, C (p.coeff μ.1) * r_μ μ.1 μ.2 i
-  have hdeg_le : ∀ μ : p.support, μ.1.degree ≤ p.totalDegree := fun μ ↦ le_totalDegree μ.2
-  refine ⟨p_ml, r, IsMultilinear.sum fun μ _ ↦ (hm_ml μ.1 μ.2).C_mul _, ?_, fun i ↦ ?_, ?_⟩
+  let p_ml : MvPolynomial σ ℝ :=
+    ∑ μ ∈ p.support.attach, C (p.coeff μ.val) * m_ml μ.val μ.property
+  let r : σ → MvPolynomial σ ℝ := fun i ↦
+    ∑ μ ∈ p.support.attach, C (p.coeff μ.val) * r_μ μ.val μ.property i
+  have hdeg_le : ∀ μ : p.support, μ.val.degree ≤ p.totalDegree :=
+    fun μ ↦ le_totalDegree μ.property
+  refine ⟨p_ml, r, IsMultilinear.sum fun μ _ ↦ (hm_ml μ.val μ.property).C_mul _,
+    ?_, fun i ↦ ?_, ?_⟩
   · refine totalDegree_finsetSum_le fun μ _ ↦ (totalDegree_mul _ _).trans ?_
     rw [totalDegree_C, zero_add]
-    exact (hm_deg μ.1 μ.2).trans (hdeg_le μ)
+    exact (hm_deg μ.val μ.property).trans (hdeg_le μ)
   · refine totalDegree_finsetSum_le fun μ _ ↦ (totalDegree_mul _ _).trans ?_
     rw [totalDegree_C, zero_add]
-    exact (hr_deg μ.1 μ.2 i).trans (Nat.sub_le_sub_right (hdeg_le μ) 2)
-  · have hp_as_sum : p = ∑ μ ∈ p.support.attach, C (p.coeff μ.1) * monomial μ.1 (1 : ℝ) := by
+    exact (hr_deg μ.val μ.property i).trans (Nat.sub_le_sub_right (hdeg_le μ) 2)
+  · have hp_as_sum :
+        p = ∑ μ ∈ p.support.attach, C (p.coeff μ.val) * monomial μ.val (1 : ℝ) := by
       calc
         p = ∑ μ ∈ p.support, monomial μ (p.coeff μ) := p.as_sum
-        _ = ∑ μ ∈ p.support.attach, monomial μ.1 (p.coeff μ.1) := (Finset.sum_attach _ _).symm
-        _ = ∑ μ ∈ p.support.attach, C (p.coeff μ.1) * monomial μ.1 (1 : ℝ) :=
+        _ = ∑ μ ∈ p.support.attach, monomial μ.val (p.coeff μ.val) :=
+            (Finset.sum_attach _ _).symm
+        _ = ∑ μ ∈ p.support.attach, C (p.coeff μ.val) * monomial μ.val (1 : ℝ) :=
             Finset.sum_congr rfl fun μ _ ↦ by rw [C_mul_monomial, mul_one]
     have hideal : ∑ i : σ, r i * (X i ^ 2 - X i) =
-        ∑ μ ∈ p.support.attach, C (p.coeff μ.1) * ∑ i : σ, r_μ μ.1 μ.2 i * (X i ^ 2 - X i) := by
+        ∑ μ ∈ p.support.attach,
+          C (p.coeff μ.val) * ∑ i : σ, r_μ μ.val μ.property i * (X i ^ 2 - X i) := by
       simp_rw [r, Finset.sum_mul, Finset.mul_sum]
       rw [Finset.sum_comm]
       exact Finset.sum_congr rfl fun μ _ ↦ Finset.sum_congr rfl fun i _ ↦ by ring
     rw [hp_as_sum, hideal, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun μ _ ↦ ?_
-    rw [← mul_add, ← h_eq μ.1 μ.2]
+    rw [← mul_add, ← h_eq μ.val μ.property]
 
 /-- **Boolean Hypercube Lagrange Reduction**: every polynomial `p : MvPolynomial σ ℝ` over
 `[Fintype σ]` equals its Boolean Lagrange interpolant

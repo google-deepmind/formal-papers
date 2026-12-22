@@ -47,6 +47,12 @@ $$\zeta\!\left(\tfrac{1}{2}\right) = -1 - \frac{1}{2} \int_1^\infty \{t\}\, t^{-
 - `RiemannZeta.riemannZeta_one_half_eq`, `RiemannZeta.riemannZeta_one_half_eq_real`,
   `RiemannZeta.riemannZeta_one_half_re_eq`, `RiemannZeta.riemannZeta_one_half_im_eq`:
   evaluation and reality of $\zeta(1/2)$ via the fractional-part integral.
+
+## References
+
+* Walter Bridges, Kathrin Bringmann, Johann Franke, *On the number of irreducible
+  representations of $\mathfrak{su}(3)$*, arXiv:2308.02319 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -418,7 +424,7 @@ private lemma isPreconnected_re_pos_diff_one :
       (∀ t : ℝ, t ∈ Set.Icc 0 1 → (1 - t) • a + t • b ∈ U) → JoinedIn U a b := by
     intro a b hmem
     refine ⟨⟨⟨fun t ↦ (1 - (t : ℝ)) • a + (t : ℝ) • b, by fun_prop⟩,
-      by simp, by simp⟩, fun t ↦ hmem t t.2⟩
+      by simp, by simp⟩, fun t ↦ hmem t t.property⟩
   have hre_seg : ∀ (t : ℝ) (a b : ℂ), ((1 - t) • a + t • b).re = (1 - t) * a.re + t * b.re := by
     intro t a b
     simp [Complex.real_smul]

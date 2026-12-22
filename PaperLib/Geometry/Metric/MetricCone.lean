@@ -35,6 +35,11 @@ the truncated angular distance `Metric.coneAngle` and the Euclidean law-of-cosin
 - `Metric.dist_ray_ray_eq_add_of_pi_le_dist`, `Metric.exists_tripod_witness_euclideanPlane`,
   `Metric.exists_nonTripod_witness_real`, `Metric.coneScale_neg_one_witness`:
   nontrivial tripod, non-tripod, and negative-scaling sharpness witnesses.
+
+## References
+
+* Christine Breiner, Jiewon Park, *Quantitative Rigidity Using Colding's Monotonicity Formulas
+  for Ricci Curvature*, arXiv:2506.08317 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -700,7 +705,7 @@ lemma dist_vertex_coneScale {t : ℝ} (ht : 0 ≤ t) (x : MetricCone Y) :
 /-- For $t : \mathbb{R}_{\ge 0}$, `Metric.coneScale t` is $t$-Lipschitz. -/
 lemma lipschitzWith_coneScale (t : ℝ≥0) :
     LipschitzWith t (coneScale (t : ℝ) : MetricCone Y → MetricCone Y) :=
-  LipschitzWith.of_dist_le_mul fun x₁ x₂ ↦ (dist_coneScale t.2 x₁ x₂).le
+  LipschitzWith.of_dist_le_mul fun x₁ x₂ ↦ (dist_coneScale t.val_nonneg x₁ x₂).le
 
 end ConeScale
 

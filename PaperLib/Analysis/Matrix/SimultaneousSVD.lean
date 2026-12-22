@@ -38,6 +38,12 @@ matrices `X Y : Matrix m n ℝ` (Lewis 1995, Theorem 2.2):
 - `Matrix.singularValuesVec_diagRect_of_nonneg_antitone`
 - `Matrix.exists_svd_diagRect_eq_of_inner_eq_sum_singularValuesVec`
 - `Matrix.inner_eq_inner_singularValuesVec_iff`
+
+## References
+
+* Rossen Nenov, Daniel Haider, Peter Balazs, *(Almost) Smooth Sailing: Towards Numerical
+  Stability of Neural Networks Through Differentiable Regularization of the Condition Number*,
+  arXiv:2410.00169 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -157,8 +163,8 @@ private lemma exists_orthogonalGroup_col_zero {k : ℕ} {u : Fin (k + 1) → ℝ
       (fun _ : Fin (k + 1) ↦ uE)) := by
     rw [orthonormal_iff_ite]
     intro i j
-    have hi : i.1 = 0 := Set.mem_singleton_iff.1 i.2
-    have hj : j.1 = 0 := Set.mem_singleton_iff.1 j.2
+    have hi : i.val = 0 := Set.mem_singleton_iff.1 i.property
+    have hj : j.val = 0 := Set.mem_singleton_iff.1 j.property
     have hij : i = j := Subtype.ext (hi.trans hj.symm)
     subst hij
     simp [huE_norm]
@@ -208,13 +214,13 @@ private lemma singularValues_border_zero {m₀ n₀ : ℕ}
       (toEuclideanLin (M.submatrix Fin.succ Fin.succ)).singularValues k ≤ c) :
     (toEuclideanLin M).singularValues 0 = c ∧
     ∀ k : Fin (min m₀ n₀),
-      (toEuclideanLin M).singularValues (k.1 + 1) =
+      (toEuclideanLin M).singularValues (k.val + 1) =
         (toEuclideanLin (M.submatrix Fin.succ Fin.succ)).singularValues k := by
   let B : Matrix (Fin m₀) (Fin n₀) ℝ := M.submatrix Fin.succ Fin.succ
   let DB := canonicalFullSVD B
   have hDB := isFullSVD_canonicalFullSVD B
   let sFull : Fin (min (m₀ + 1) (n₀ + 1)) → ℝ := fun i ↦
-    if h : i.1 = 0 then c else DB.s ⟨i.1 - 1, by omega⟩
+    if h : i.val = 0 then c else DB.s ⟨i.val - 1, by omega⟩
   have hsFull_nn : ∀ i, 0 ≤ sFull i := fun i ↦ by
     dsimp [sFull]; split_ifs with h
     · exact hc
@@ -225,10 +231,10 @@ private lemma singularValues_border_zero {m₀ n₀ : ℕ}
     split_ifs with hj hi hi
     · exact le_rfl
     · exfalso; exact hi (Nat.eq_zero_of_le_zero (by have := Fin.le_def.1 hij; omega))
-    · have hlt : j.1 - 1 < min m₀ n₀ := by omega
-      rw [hDB.singularValues_eq ⟨j.1 - 1, hlt⟩]
-      exact hB_le ⟨j.1 - 1, hlt⟩
-    · have hle : (⟨i.1 - 1, by omega⟩ : Fin (min m₀ n₀)) ≤ ⟨j.1 - 1, by omega⟩ := by
+    · have hlt : j.val - 1 < min m₀ n₀ := by omega
+      rw [hDB.singularValues_eq ⟨j.val - 1, hlt⟩]
+      exact hB_le ⟨j.val - 1, hlt⟩
+    · have hle : (⟨i.val - 1, by omega⟩ : Fin (min m₀ n₀)) ≤ ⟨j.val - 1, by omega⟩ := by
         rw [Fin.le_def]
         dsimp only
         have := Fin.le_def.1 hij
@@ -273,9 +279,9 @@ private lemma singularValues_border_zero {m₀ n₀ : ℕ}
   refine ⟨?_, fun k ↦ ?_⟩
   · have h0 := hD.singularValues_eq ⟨0, Nat.lt_min.2 ⟨Nat.succ_pos m₀, Nat.succ_pos n₀⟩⟩
     simpa [D, sFull] using h0.symm
-  · have hk := hD.singularValues_eq ⟨k.1 + 1, by omega⟩
+  · have hk := hD.singularValues_eq ⟨k.val + 1, by omega⟩
     have hBk := hDB.singularValues_eq k
-    have hk' : (toEuclideanLin M).singularValues (k.1 + 1) = DB.s k := by
+    have hk' : (toEuclideanLin M).singularValues (k.val + 1) = DB.s k := by
       simpa [D, sFull] using hk.symm
     exact hk'.trans hBk
 
@@ -297,26 +303,26 @@ private lemma sum_top_level_eq_one_of_doublySubstochastic {r : ℕ} (hr : 0 < r)
   let sB := Finset.univ.filter fun j : Fin r ↦ t j = t i0
   have h0A : i0 ∈ sA := Finset.mem_filter.2 ⟨Finset.mem_univ _, rfl⟩
   let ds : Fin r → ℝ := fun k ↦
-    if h : k.1 + 1 < r then s k - s ⟨k.1 + 1, h⟩ else s k
+    if h : k.val + 1 < r then s k - s ⟨k.val + 1, h⟩ else s k
   let dt : Fin r → ℝ := fun l ↦
-    if h : l.1 + 1 < r then t l - t ⟨l.1 + 1, h⟩ else t l
+    if h : l.val + 1 < r then t l - t ⟨l.val + 1, h⟩ else t l
   have hds_nn : ∀ k : Fin r, 0 ≤ ds k := fun k ↦ by
     dsimp [ds]; split_ifs with h
-    · exact sub_nonneg.2 (hs_anti (show k ≤ ⟨k.1 + 1, h⟩ from Nat.le_succ k.1))
+    · exact sub_nonneg.2 (hs_anti (show k ≤ ⟨k.val + 1, h⟩ from Nat.le_succ k.val))
     · exact hs_nn k
   have hdt_nn : ∀ l : Fin r, 0 ≤ dt l := fun l ↦ by
     dsimp [dt]; split_ifs with h
-    · exact sub_nonneg.2 (ht_anti (show l ≤ ⟨l.1 + 1, h⟩ from Nat.le_succ l.1))
+    · exact sub_nonneg.2 (ht_anti (show l ≤ ⟨l.val + 1, h⟩ from Nat.le_succ l.val))
     · exact ht_nn l
   have hs_tele : ∀ i : Fin r, s i = ∑ k ∈ Finset.univ.filter (fun k : Fin r ↦ i ≤ k), ds k := by
     intro i
-    suffices ∀ d : ℕ, ∀ i : Fin r, r - 1 - i.1 = d →
-        s i = ∑ k ∈ Finset.univ.filter (fun k : Fin r ↦ i ≤ k), ds k from this (r - 1 - i.1) i rfl
+    suffices ∀ d : ℕ, ∀ i : Fin r, r - 1 - i.val = d →
+        s i = ∑ k ∈ Finset.univ.filter (fun k : Fin r ↦ i ≤ k), ds k from this (r - 1 - i.val) i rfl
     intro d
     induction d with
     | zero =>
       intro i hi
-      have hlast : ¬(i.1 + 1 < r) := by omega
+      have hlast : ¬(i.val + 1 < r) := by omega
       have hfilt : Finset.univ.filter (fun k : Fin r ↦ i ≤ k) = {i} := by
         ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
         constructor
@@ -325,8 +331,8 @@ private lemma sum_top_level_eq_one_of_doublySubstochastic {r : ℕ} (hr : 0 < r)
       rw [hfilt, Finset.sum_singleton]; simp [ds, hlast]
     | succ d ih =>
       intro i hi
-      have hlt : i.1 + 1 < r := by omega
-      let i' : Fin r := ⟨i.1 + 1, hlt⟩
+      have hlt : i.val + 1 < r := by omega
+      let i' : Fin r := ⟨i.val + 1, hlt⟩
       have hfilt : Finset.univ.filter (fun k : Fin r ↦ i ≤ k) =
           insert i (Finset.univ.filter (fun k : Fin r ↦ i' ≤ k)) := by
         ext k
@@ -339,13 +345,13 @@ private lemma sum_top_level_eq_one_of_doublySubstochastic {r : ℕ} (hr : 0 < r)
       simp [ds, hlt, i']
   have ht_tele : ∀ j : Fin r, t j = ∑ l ∈ Finset.univ.filter (fun l : Fin r ↦ j ≤ l), dt l := by
     intro j
-    suffices ∀ d : ℕ, ∀ j : Fin r, r - 1 - j.1 = d →
-        t j = ∑ l ∈ Finset.univ.filter (fun l : Fin r ↦ j ≤ l), dt l from this (r - 1 - j.1) j rfl
+    suffices ∀ d : ℕ, ∀ j : Fin r, r - 1 - j.val = d →
+        t j = ∑ l ∈ Finset.univ.filter (fun l : Fin r ↦ j ≤ l), dt l from this (r - 1 - j.val) j rfl
     intro d
     induction d with
     | zero =>
       intro j hj
-      have hlast : ¬(j.1 + 1 < r) := by omega
+      have hlast : ¬(j.val + 1 < r) := by omega
       have hfilt : Finset.univ.filter (fun l : Fin r ↦ j ≤ l) = {j} := by
         ext l; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
         constructor
@@ -354,8 +360,8 @@ private lemma sum_top_level_eq_one_of_doublySubstochastic {r : ℕ} (hr : 0 < r)
       rw [hfilt, Finset.sum_singleton]; simp [dt, hlast]
     | succ d ih =>
       intro j hj
-      have hlt : j.1 + 1 < r := by omega
-      let j' : Fin r := ⟨j.1 + 1, hlt⟩
+      have hlt : j.val + 1 < r := by omega
+      let j' : Fin r := ⟨j.val + 1, hlt⟩
       have hfilt : Finset.univ.filter (fun l : Fin r ↦ j ≤ l) =
           insert j (Finset.univ.filter (fun l : Fin r ↦ j' ≤ l)) := by
         ext l
@@ -369,27 +375,27 @@ private lemma sum_top_level_eq_one_of_doublySubstochastic {r : ℕ} (hr : 0 < r)
   let Bsum : Fin r → Fin r → ℝ := fun k l ↦
     ∑ i ∈ Finset.univ.filter (fun i : Fin r ↦ i ≤ k),
       ∑ j ∈ Finset.univ.filter (fun j : Fin r ↦ j ≤ l), W i j
-  have hBsum_le : ∀ k l : Fin r, Bsum k l ≤ (min (k.1 + 1) (l.1 + 1) : ℝ) := fun k l ↦ by
-    have hcard_le : ∀ a : Fin r, (Finset.univ.filter (fun i : Fin r ↦ i ≤ a)).card = a.1 + 1 := by
+  have hBsum_le : ∀ k l : Fin r, Bsum k l ≤ (min (k.val + 1) (l.val + 1) : ℝ) := fun k l ↦ by
+    have hcard_le : ∀ a : Fin r, (Finset.univ.filter (fun i : Fin r ↦ i ≤ a)).card = a.val + 1 := by
       intro a
       have heq_s : Finset.univ.filter (fun i : Fin r ↦ i ≤ a) =
-          (Finset.range (a.1 + 1)).attach.map
-            ⟨fun x ↦ ⟨x.1, Nat.lt_of_lt_of_le (Finset.mem_range.1 x.2) a.2⟩,
+          (Finset.range (a.val + 1)).attach.map
+            ⟨fun x ↦ ⟨x.val, Nat.lt_of_lt_of_le (Finset.mem_range.1 x.property) a.isLt⟩,
               fun x y hxy ↦ Subtype.ext (by simpa [Fin.ext_iff] using hxy)⟩ := by
         ext i
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
           Finset.mem_attach, Subtype.exists,
           Finset.mem_range, Fin.le_iff_val_le_val, Fin.ext_iff]
         constructor
-        · intro hi; exact ⟨i.1, Nat.lt_succ_of_le hi, rfl⟩
+        · intro hi; exact ⟨i.val, Nat.lt_succ_of_le hi, rfl⟩
         · rintro ⟨m, hm, rfl⟩; exact Nat.lt_succ_iff.1 hm
       rw [heq_s, Finset.card_map, Finset.card_attach, Finset.card_range]
-    have hle1 : Bsum k l ≤ (k.1 + 1 : ℝ) := by
+    have hle1 : Bsum k l ≤ (k.val + 1 : ℝ) := by
       have h1 : Bsum k l ≤ ∑ i ∈ Finset.univ.filter (fun i : Fin r ↦ i ≤ k), (1 : ℝ) :=
         Finset.sum_le_sum fun i _ ↦
           (Finset.sum_le_univ_sum_of_nonneg (fun j ↦ hW.nonneg i j)).trans (hW.sum_row_le i)
       simpa [hcard_le k] using h1
-    have hle2 : Bsum k l ≤ (l.1 + 1 : ℝ) := by
+    have hle2 : Bsum k l ≤ (l.val + 1 : ℝ) := by
       have h1 : Bsum k l ≤ ∑ j ∈ Finset.univ.filter (fun j : Fin r ↦ j ≤ l), (1 : ℝ) := by
         calc Bsum k l
             = ∑ j ∈ Finset.univ.filter (fun j : Fin r ↦ j ≤ l),
@@ -434,7 +440,7 @@ private lemma sum_top_level_eq_one_of_doublySubstochastic {r : ℕ} (hr : 0 < r)
           · simp [hik, Finset.sum_filter]
           · simp [hik]
   have hRHS : ∑ a : Fin r, s a * t a =
-      ∑ k : Fin r, ∑ l : Fin r, ds k * dt l * (min (k.1 + 1) (l.1 + 1) : ℝ) := by
+      ∑ k : Fin r, ∑ l : Fin r, ds k * dt l * (min (k.val + 1) (l.val + 1) : ℝ) := by
     have h1 : ∀ a : Fin r, s a * t a =
         ∑ k : Fin r, ∑ l : Fin r, if a ≤ k ∧ a ≤ l then ds k * dt l else 0 := fun a ↦ by
       rw [hs_tele a, ht_tele a, Finset.sum_mul]
@@ -452,11 +458,11 @@ private lemma sum_top_level_eq_one_of_doublySubstochastic {r : ℕ} (hr : 0 < r)
     rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_comm]
     congr 1
     have hcard_min : (Finset.univ.filter fun a : Fin r ↦ a ≤ k ∧ a ≤ l).card =
-        min (k.1 + 1) (l.1 + 1) := by
+        min (k.val + 1) (l.val + 1) := by
       have heq_s : Finset.univ.filter (fun a : Fin r ↦ a ≤ k ∧ a ≤ l) =
-          (Finset.range (min (k.1 + 1) (l.1 + 1))).attach.map
-            ⟨fun x ↦ ⟨x.1, lt_of_lt_of_le (Finset.mem_range.1 x.2)
-                ((min_le_left _ _).trans k.2)⟩,
+          (Finset.range (min (k.val + 1) (l.val + 1))).attach.map
+            ⟨fun x ↦ ⟨x.val, lt_of_lt_of_le (Finset.mem_range.1 x.property)
+                ((min_le_left _ _).trans k.isLt)⟩,
               fun x y hxy ↦ Subtype.ext (by simpa [Fin.ext_iff] using hxy)⟩ := by
         ext a
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
@@ -464,7 +470,7 @@ private lemma sum_top_level_eq_one_of_doublySubstochastic {r : ℕ} (hr : 0 < r)
           Finset.mem_range, Fin.le_iff_val_le_val, Fin.ext_iff]
         constructor
         · rintro ⟨hak, hal⟩
-          exact ⟨a.1, lt_min (Nat.lt_succ_of_le hak) (Nat.lt_succ_of_le hal), rfl⟩
+          exact ⟨a.val, lt_min (Nat.lt_succ_of_le hak) (Nat.lt_succ_of_le hal), rfl⟩
         · rintro ⟨m, hm, rfl⟩
           exact ⟨Nat.lt_succ_iff.1 (lt_of_lt_of_le hm (min_le_left _ _)),
             Nat.lt_succ_iff.1 (lt_of_lt_of_le hm (min_le_right _ _))⟩
@@ -472,18 +478,18 @@ private lemma sum_top_level_eq_one_of_doublySubstochastic {r : ℕ} (hr : 0 < r)
     rw [hcard_min, Nat.cast_min, Nat.cast_add, Nat.cast_add, Nat.cast_one]
   rw [hLHS, hRHS] at heq
   have hterm_eq : ∀ k l : Fin r,
-      ds k * dt l * Bsum k l = ds k * dt l * (min (k.1 + 1) (l.1 + 1) : ℝ) := by
+      ds k * dt l * Bsum k l = ds k * dt l * (min (k.val + 1) (l.val + 1) : ℝ) := by
     have hdiff0 : ∑ k : Fin r, ∑ l : Fin r,
-        ds k * dt l * ((min (k.1 + 1) (l.1 + 1) : ℝ) - Bsum k l) = 0 := by
+        ds k * dt l * ((min (k.val + 1) (l.val + 1) : ℝ) - Bsum k l) = 0 := by
       have hsub : ∀ k l : Fin r,
-          ds k * dt l * ((min (k.1 + 1) (l.1 + 1) : ℝ) - Bsum k l) =
-            ds k * dt l * (min (k.1 + 1) (l.1 + 1) : ℝ) - ds k * dt l * Bsum k l := fun _ _ ↦ by
+          ds k * dt l * ((min (k.val + 1) (l.val + 1) : ℝ) - Bsum k l) =
+            ds k * dt l * (min (k.val + 1) (l.val + 1) : ℝ) - ds k * dt l * Bsum k l := fun _ _ ↦ by
         ring
       simp_rw [hsub, Finset.sum_sub_distrib]
       linarith
     intro k l
     have hnn : ∀ a : Fin r, 0 ≤ ∑ b : Fin r,
-        ds a * dt b * ((min (a.1 + 1) (b.1 + 1) : ℝ) - Bsum a b) := fun a ↦
+        ds a * dt b * ((min (a.val + 1) (b.val + 1) : ℝ) - Bsum a b) := fun a ↦
       Finset.sum_nonneg fun b _ ↦
         mul_nonneg (mul_nonneg (hds_nn a) (hdt_nn b)) (sub_nonneg.2 (hBsum_le a b))
     have hk0 := (Finset.sum_eq_zero_iff_of_nonneg fun a _ ↦ hnn a).mp hdiff0 k (Finset.mem_univ k)
@@ -503,7 +509,7 @@ private lemma sum_top_level_eq_one_of_doublySubstochastic {r : ℕ} (hr : 0 < r)
     constructor
     · intro hi; exact Finset.le_max' sA i (Finset.mem_filter.2 ⟨Finset.mem_univ _, hi⟩)
     · intro hik
-      exact le_antisymm (hs_anti (Nat.zero_le i.1))
+      exact le_antisymm (hs_anti (Nat.zero_le i.val))
         ((Finset.mem_filter.1 hkA_mem).2 ▸ hs_anti hik)
   have hsB_eq : sB = Finset.univ.filter (fun j : Fin r ↦ j ≤ lB) := by
     ext j
@@ -511,47 +517,51 @@ private lemma sum_top_level_eq_one_of_doublySubstochastic {r : ℕ} (hr : 0 < r)
     constructor
     · intro hj; exact Finset.le_max' sB j (Finset.mem_filter.2 ⟨Finset.mem_univ _, hj⟩)
     · intro hjl
-      exact le_antisymm (ht_anti (Nat.zero_le j.1))
+      exact le_antisymm (ht_anti (Nat.zero_le j.val))
         ((Finset.mem_filter.1 hlB_mem).2 ▸ ht_anti hjl)
   have hds_pos : 0 < ds kA := by
     dsimp [ds]
     split_ifs with h
-    · have hne : s ⟨kA.1 + 1, h⟩ ≠ s i0 := fun heq_s ↦ by
-        have hle := Finset.le_max' sA ⟨kA.1 + 1, h⟩ (Finset.mem_filter.2 ⟨Finset.mem_univ _, heq_s⟩)
-        exact absurd hle (not_le.2 (Nat.lt_succ_self kA.1))
-      have hle : s ⟨kA.1 + 1, h⟩ ≤ s kA := hs_anti (show kA ≤ ⟨kA.1 + 1, h⟩ from Nat.le_succ kA.1)
+    · have hne : s ⟨kA.val + 1, h⟩ ≠ s i0 := fun heq_s ↦ by
+        have hle := Finset.le_max' sA ⟨kA.val +
+            1, h⟩ (Finset.mem_filter.2 ⟨Finset.mem_univ _, heq_s⟩)
+        exact absurd hle (not_le.2 (Nat.lt_succ_self kA.val))
+      have hle : s ⟨kA.val + 1, h⟩ ≤ s kA :=
+          hs_anti (show kA ≤ ⟨kA.val + 1, h⟩ from Nat.le_succ kA.val)
       have hskA : s kA = s i0 := (Finset.mem_filter.1 hkA_mem).2
       exact sub_pos.2 (lt_of_le_of_ne hle (hskA.symm ▸ hne))
     · rwa [(Finset.mem_filter.1 hkA_mem).2]
   have hdt_pos : 0 < dt lB := by
     dsimp [dt]
     split_ifs with h
-    · have hne : t ⟨lB.1 + 1, h⟩ ≠ t i0 := fun heq_t ↦ by
-        have hle := Finset.le_max' sB ⟨lB.1 + 1, h⟩ (Finset.mem_filter.2 ⟨Finset.mem_univ _, heq_t⟩)
-        exact absurd hle (not_le.2 (Nat.lt_succ_self lB.1))
-      have hle : t ⟨lB.1 + 1, h⟩ ≤ t lB := ht_anti (show lB ≤ ⟨lB.1 + 1, h⟩ from Nat.le_succ lB.1)
+    · have hne : t ⟨lB.val + 1, h⟩ ≠ t i0 := fun heq_t ↦ by
+        have hle := Finset.le_max' sB ⟨lB.val +
+            1, h⟩ (Finset.mem_filter.2 ⟨Finset.mem_univ _, heq_t⟩)
+        exact absurd hle (not_le.2 (Nat.lt_succ_self lB.val))
+      have hle : t ⟨lB.val + 1, h⟩ ≤ t lB :=
+          ht_anti (show lB ≤ ⟨lB.val + 1, h⟩ from Nat.le_succ lB.val)
       have htlB : t lB = t i0 := (Finset.mem_filter.1 hlB_mem).2
       exact sub_pos.2 (lt_of_le_of_ne hle (htlB.symm ▸ hne))
     · rwa [(Finset.mem_filter.1 hlB_mem).2]
-  have hcard_fn : ∀ a : Fin r, (Finset.univ.filter (fun i : Fin r ↦ i ≤ a)).card = a.1 + 1 := by
+  have hcard_fn : ∀ a : Fin r, (Finset.univ.filter (fun i : Fin r ↦ i ≤ a)).card = a.val + 1 := by
     intro a
     have heq_s : Finset.univ.filter (fun i : Fin r ↦ i ≤ a) =
-        (Finset.range (a.1 + 1)).attach.map
-          ⟨fun x ↦ ⟨x.1, Nat.lt_of_lt_of_le (Finset.mem_range.1 x.2) a.2⟩,
+        (Finset.range (a.val + 1)).attach.map
+          ⟨fun x ↦ ⟨x.val, Nat.lt_of_lt_of_le (Finset.mem_range.1 x.property) a.isLt⟩,
             fun x y hxy ↦ Subtype.ext (by simpa [Fin.ext_iff] using hxy)⟩ := by
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
         Finset.mem_attach, Subtype.exists,
         Finset.mem_range, Fin.le_iff_val_le_val, Fin.ext_iff]
       constructor
-      · intro hi; exact ⟨i.1, Nat.lt_succ_of_le hi, rfl⟩
+      · intro hi; exact ⟨i.val, Nat.lt_succ_of_le hi, rfl⟩
       · rintro ⟨m, hm, rfl⟩; exact Nat.lt_succ_iff.1 hm
     rw [heq_s, Finset.card_map, Finset.card_attach, Finset.card_range]
-  have hcA : sA.card = kA.1 + 1 := hsA_eq ▸ hcard_fn kA
-  have hcB : sB.card = lB.1 + 1 := hsB_eq ▸ hcard_fn lB
+  have hcA : sA.card = kA.val + 1 := hsA_eq ▸ hcard_fn kA
+  have hcB : sB.card = lB.val + 1 := hsB_eq ▸ hcard_fn lB
   have hcard' : sA.card ≤ sB.card := hcard
-  have hkA_le_lB : kA.1 ≤ lB.1 := by omega
-  have hBsum_eq : Bsum kA lB = (kA.1 + 1 : ℝ) := by
+  have hkA_le_lB : kA.val ≤ lB.val := by omega
+  have hBsum_eq : Bsum kA lB = (kA.val + 1 : ℝ) := by
     have h := mul_left_cancel₀ (mul_pos hds_pos hdt_pos).ne' (hterm_eq kA lB)
     rwa [min_eq_left (by exact_mod_cast Nat.succ_le_succ hkA_le_lB)] at h
   have hrow_le : ∀ i ∈ sA, ∑ j ∈ sB, W i j ≤ 1 := fun i _ ↦
@@ -915,7 +925,7 @@ private lemma exists_simultaneous_fullSVD_fin :
               intro M0 k
               have h0_le : (toEuclideanLin (M0.submatrix Fin.succ Fin.succ)).singularValues k ≤
                   (toEuclideanLin (M0.submatrix Fin.succ Fin.succ)).singularValues 0 :=
-                LinearMap.singularValues_antitone _ (Nat.zero_le k.1)
+                LinearMap.singularValues_antitone _ (Nat.zero_le k.val)
               refine h0_le.trans ?_
               rw [← LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero,
                 ← LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero]
@@ -994,12 +1004,12 @@ private lemma exists_simultaneous_fullSVD_fin :
                 rw [hcast, Fin.sum_univ_succ]
                 congr 1
                 refine Finset.sum_congr rfl fun k _ ↦ ?_
-                have hxk : (toEuclideanLin X).singularValues (k.1 + 1) =
+                have hxk : (toEuclideanLin X).singularValues (k.val + 1) =
                     (toEuclideanLin X').singularValues k := by
-                  rw [← hXt_sv (k.1 + 1), hX'_sv.2 k]
-                have hyk : (toEuclideanLin Y).singularValues (k.1 + 1) =
+                  rw [← hXt_sv (k.val + 1), hX'_sv.2 k]
+                have hyk : (toEuclideanLin Y).singularValues (k.val + 1) =
                     (toEuclideanLin Y').singularValues k := by
-                  rw [← hYt_sv (k.1 + 1), hY'_sv.2 k]
+                  rw [← hYt_sv (k.val + 1), hY'_sv.2 k]
                 simp only [Fin.val_succ, hxk, hyk]
               linarith
             obtain ⟨U', V', hU'_mem, hV'_mem, hX'_eq, hY'_eq⟩ :=
@@ -1017,7 +1027,7 @@ private lemma exists_simultaneous_fullSVD_fin :
                 (hrow : ∀ j : Fin n₀, Mt 0 j.succ = 0)
                 (hcol : ∀ i : Fin m₀, Mt i.succ 0 = 0)
                 (hsub_sv : ∀ k : Fin (min m₀ n₀),
-                  (toEuclideanLin M0).singularValues (k.1 + 1) =
+                  (toEuclideanLin M0).singularValues (k.val + 1) =
                     (toEuclideanLin (Mt.submatrix Fin.succ Fin.succ)).singularValues k)
                 (hsub_eval : Mt.submatrix Fin.succ Fin.succ =
                   (FullSVD.mk U' (fun k : Fin (min m₀ n₀) ↦
@@ -1056,7 +1066,7 @@ private lemma exists_simultaneous_fullSVD_fin :
                     congr 1
                     simp only [FullSVD.sigmaMatrix_apply, Fin.val_succ, Nat.add_right_cancel_iff]
                     split_ifs with h
-                    · exact hsub_sv ⟨a'.1, Nat.lt_min.2 ⟨a'.2, h ▸ b'.2⟩⟩
+                    · exact hsub_sv ⟨a'.val, Nat.lt_min.2 ⟨a'.isLt, h ▸ b'.isLt⟩⟩
                     · rfl
                 simp_rw [hrow_mul]
                 refine Fin.cases ?_ (fun i' ↦ ?_) i <;> refine Fin.cases ?_ (fun j' ↦ ?_) j
@@ -1145,7 +1155,7 @@ theorem exists_svd_diagRect_eq_of_inner_eq_sum_singularValuesVec [DecidableEq m]
       ext i j
       simp only [D, Matrix.submatrix_apply, FullSVD.sigmaMatrix_apply, diagRect_apply]
       split_ifs with h
-      · exact hsv_sub A ⟨(eM i : ℕ), Nat.lt_min.2 ⟨(eM i).2, h ▸ (eN j).2⟩⟩
+      · exact hsv_sub A ⟨(eM i : ℕ), Nat.lt_min.2 ⟨(eM i).isLt, h ▸ (eN j).isLt⟩⟩
       · rfl
     have hA_sub : A = (A.submatrix eM.symm eN.symm).submatrix eM eN := by
       ext i j; simp [eM, eN]

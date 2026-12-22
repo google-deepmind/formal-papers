@@ -23,6 +23,7 @@ import TauCeti.Geometry.Lie.Exponential.Classification
 import TauCeti.Geometry.Lie.Exponential.Units.Compatibility
 import TauCeti.Geometry.Lie.Functor
 import TauCeti.Geometry.Lie.Subgroup.Commutative
+import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Homotopy.Path
 
 /-!
@@ -32,8 +33,9 @@ This module develops structural tools for maximal compact subgroups and abelian-
 splitting in finite-dimensional complex Lie groups `[LieGroup 𝓘(ℂ, E) ω G]` under standard Lean
 axioms:
 
-1. **Maximal Compact Subgroups & Kernel-`ℂ` Rigidity**: `LieGroup.IsMaximalCompactSubgroup`,
-   invariance under topological group isomorphisms, triviality of compact subgroups of
+1. **Maximal Compact Subgroups & Kernel-`ℂ` Rigidity**:
+   `LieGroup.maximal_isCompact_map_continuousMulEquiv` (preserving
+   `Maximal (fun L : Subgroup G ↦ IsCompact (L : Set G))`), triviality of compact subgroups of
    `Multiplicative E`, and `K ≃ₜ* K.map (QuotientGroup.mk' H)` when `H ≃ ℂ`.
 2. **Smallest Complex Integral Subgroup & Stein Torus Rigidity**:
    `LieGroup.complexSpanLieSubalgebra`, `LieGroup.complexSpanIntegralSubgroup`, commutativity
@@ -43,6 +45,11 @@ axioms:
 3. **Connectedness & Simple Connectedness Lifting**: lifting `ConnectedSpace` and
    `SimplyConnectedSpace` from `B₁ ≤ G ⧸ N` to `B₁.comap (QuotientGroup.mk' N)` across a normal
    complex Lie subgroup `N ≃ₜ* Multiplicative ℂ`.
+
+## References
+
+* Oleg Aristov, *The structure of the linearizer of a connected complex Lie group*,
+  arXiv:2203.04145 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,45 +65,22 @@ namespace LieGroup
 
 section MaximalCompactSubgroups
 
-/-- A subgroup `K ≤ G` is a *maximal compact subgroup* if `K` is compact and coincides with every
-compact subgroup containing it. -/
-def IsMaximalCompactSubgroup {G : Type*} [TopologicalSpace G] [Group G] (K : Subgroup G) : Prop :=
-  IsCompact (K : Set G) ∧ ∀ L : Subgroup G, IsCompact (L : Set G) → K ≤ L → L = K
-
-/-- Definitional unfolding of `LieGroup.IsMaximalCompactSubgroup`. -/
-theorem isMaximalCompactSubgroup_def {G : Type*} [TopologicalSpace G] [Group G] (K : Subgroup G) :
-    IsMaximalCompactSubgroup K = (IsCompact (K : Set G) ∧
-      ∀ L : Subgroup G, IsCompact (L : Set G) → K ≤ L → L = K) := by rfl
-
-/-- Characterization of `LieGroup.IsMaximalCompactSubgroup`. -/
-@[simp, grind =]
-theorem isMaximalCompactSubgroup_iff {G : Type*} [TopologicalSpace G] [Group G] {K : Subgroup G} :
-    IsMaximalCompactSubgroup K ↔
-      IsCompact (K : Set G) ∧ ∀ L : Subgroup G, IsCompact (L : Set G) → K ≤ L → L = K :=
-  Iff.rfl
-
-/-- A maximal compact subgroup is compact. -/
-theorem IsMaximalCompactSubgroup.isCompact {G : Type*} [TopologicalSpace G] [Group G]
-    {K : Subgroup G} (hK : IsMaximalCompactSubgroup K) : IsCompact (K : Set G) := hK.1
-
-/-- In a Hausdorff topological group, a maximal compact subgroup is closed. -/
-theorem IsMaximalCompactSubgroup.isClosed {G : Type*} [TopologicalSpace G] [Group G] [T2Space G]
-    {K : Subgroup G} (hK : IsMaximalCompactSubgroup K) : IsClosed (K : Set G) := hK.1.isClosed
-
 /-- Maximal compact subgroups are preserved by topological group isomorphisms. -/
-theorem IsMaximalCompactSubgroup.map_continuousMulEquiv {G G' : Type*}
+theorem maximal_isCompact_map_continuousMulEquiv {G G' : Type*}
     [TopologicalSpace G] [Group G] [TopologicalSpace G'] [Group G']
-    (e : G ≃ₜ* G') {K : Subgroup G} (hK : IsMaximalCompactSubgroup K) :
-    IsMaximalCompactSubgroup (K.map e.toMulEquiv.toMonoidHom) := by
-  refine ⟨by simpa [Subgroup.coe_map] using hK.1.image e.continuous, fun L hL hKL ↦ ?_⟩
+    (e : G ≃ₜ* G') {K : Subgroup G}
+    (hK : Maximal (fun L : Subgroup G ↦ IsCompact (L : Set G)) K) :
+    Maximal (fun L : Subgroup G' ↦ IsCompact (L : Set G'))
+      (K.map e.toMulEquiv.toMonoidHom) := by
+  refine ⟨by simpa [Subgroup.coe_map] using hK.1.image e.continuous, fun L hL hKL y hy ↦ ?_⟩
   let L₀ : Subgroup G := L.comap e.toMulEquiv.toMonoidHom
   have himg : (L₀ : Set G) = e.symm '' (L : Set G') := Set.ext fun x ↦
     ⟨fun hx ↦ ⟨e x, hx, e.symm_apply_apply x⟩,
      fun ⟨y, hy, hyx⟩ ↦ hyx ▸ (show e (e.symm y) ∈ L by rwa [e.apply_symm_apply])⟩
-  have heq := hK.2 L₀ (himg ▸ hL.image e.continuous_invFun) fun x hx ↦
-    hKL (Subgroup.mem_map_of_mem _ hx)
-  ext y; exact ⟨fun hy ↦ ⟨e.symm y, heq ▸ (show e (e.symm y) ∈ L by rwa [e.apply_symm_apply]),
-    e.apply_symm_apply y⟩, fun hy ↦ hKL hy⟩
+  have hle : L₀ ≤ K := hK.2
+    (by dsimp only; rw [himg]; exact hL.image e.continuous_invFun)
+    fun x hx ↦ hKL (Subgroup.mem_map_of_mem _ hx)
+  exact ⟨e.symm y, hle (show e (e.symm y) ∈ L by rwa [e.apply_symm_apply]), e.apply_symm_apply y⟩
 
 /-- Every compact subgroup of `Multiplicative E` over a real normed space `E` is trivial. -/
 theorem eq_bot_of_isCompact_multiplicative {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -157,19 +141,19 @@ def continuousMulEquivMapOfKerMultiplicativeComplex {E G : Type*}
     t2Space_of_complexLieGroup (E := E ⧸ hH.modelSubmodule) (n := ω) (G := G ⧸ H)
   let _ : CompactSpace K := isCompact_iff_compactSpace.mp hK
   let φ : K →* K.map (QuotientGroup.mk' H) :=
-    { toFun := fun x ↦ ⟨QuotientGroup.mk' H x.1, Subgroup.mem_map_of_mem _ x.2⟩
+    { toFun := fun x ↦ ⟨QuotientGroup.mk' H x.val, Subgroup.mem_map_of_mem _ x.property⟩
       map_one' := Subtype.ext (map_one _), map_mul' := fun _ _ ↦ Subtype.ext (map_mul _ _ _) }
   have hbij : Function.Bijective φ := ⟨fun x y hxy ↦ Subtype.ext <| by
-    have hmk : QuotientGroup.mk' H x.1 = QuotientGroup.mk' H y.1 :=
+    have hmk : QuotientGroup.mk' H x.val = QuotientGroup.mk' H y.val :=
       congrArg (fun z : K.map (QuotientGroup.mk' H) ↦ (z : G ⧸ H)) hxy
-    have hbot : x.1⁻¹ * y.1 ∈ K ⊓ H := ⟨K.mul_mem (K.inv_mem x.2) y.2,
+    have hbot : x.val⁻¹ * y.val ∈ K ⊓ H := ⟨K.mul_mem (K.inv_mem x.property) y.property,
       (QuotientGroup.eq_one_iff _).mp <| by
         rw [← QuotientGroup.mk'_apply, map_mul, map_inv, hmk, inv_mul_cancel]⟩
     rw [disjoint_ker_of_complexLieEquiv_multiplicative hH hK e, Subgroup.mem_bot] at hbot
     exact eq_of_inv_mul_eq_one hbot, fun ⟨_, hq⟩ ↦ let ⟨x, hx, hx'⟩ := Subgroup.mem_map.mp hq
       ⟨⟨x, hx⟩, Subtype.ext hx'⟩⟩
   let hcont : Continuous (Equiv.ofBijective φ hbij) :=
-    (QuotientGroup.continuous_mk.comp continuous_subtype_val).subtype_mk _
+    (QuotientGroup.continuous_mk.comp continuous_subtypeVal).subtype_mk _
   { toEquiv := Equiv.ofBijective φ hbij, map_mul' := φ.map_mul
     continuous_toFun := hcont, continuous_invFun := hcont.continuous_symm_of_equiv_compact_to_t2 }
 
@@ -182,7 +166,7 @@ theorem continuousMulEquivMapOfKerMultiplicativeComplex_apply {E G : Type*}
     (e : let _ := hH.chartedSpace; ComplexLieEquiv hH.modelSubmodule H ℂ (Multiplicative ℂ))
     {K : Subgroup G} (hK : IsCompact (K : Set G)) (x : K) :
     ((continuousMulEquivMapOfKerMultiplicativeComplex hH e hK x :
-        K.map (QuotientGroup.mk' H)) : G ⧸ H) = QuotientGroup.mk' H x.1 := by rfl
+        K.map (QuotientGroup.mk' H)) : G ⧸ H) = QuotientGroup.mk' H x.val := by rfl
 
 end MaximalCompactSubgroups
 
@@ -330,7 +314,7 @@ theorem connectedSpace_complexSpanIntegralSubgroup {E G : Type*} [NormedAddCommG
     rw [complexSpanIntegralSubgroup_def, Subgroup.closure_le]
     rintro _ ⟨X, hX, rfl⟩; exact ⟨_, hgen X hX, rfl⟩
   have huniv : connectedComponent (1 : H) = Set.univ := Set.eq_univ_iff_forall.mpr fun x ↦
-    let ⟨y, hy, hyx⟩ := hH_le x.2; (Subtype.ext hyx).symm ▸ hy
+    let ⟨y, hy, hyx⟩ := hH_le x.property; (Subtype.ext hyx).symm ▸ hy
   exact { toPreconnectedSpace := ⟨huniv ▸ isPreconnected_connectedComponent⟩, toNonempty := ⟨1⟩ }
 
 /-- The complex dimension of `complexSpanLieSubalgebra E G K` is at most the real dimension of
@@ -356,17 +340,17 @@ theorem finrank_complexSpanLieSubalgebra_le {E G : Type*} [NormedAddCommGroup E]
   let d := Module.finrank ℝ S_R; let b := Module.finBasis ℝ S_R
   let r := realificationDerivationEquiv (E := E) (G := G)
   let Φ : (Fin d → ℂ) →ₗ[ℂ] GroupLieAlgebra 𝓘(ℂ, E) G :=
-    Fintype.linearCombination ℂ fun i ↦ r.symm (b i).1
+    Fintype.linearCombination ℂ fun i ↦ r.symm (b i).val
   have hle : (complexSpanLieSubalgebra E G K).toSubmodule ≤ LinearMap.range Φ := by
     rw [complexSpanLieSubalgebra_toSubmodule, Submodule.span_le]
     rintro _ ⟨D, hD, rfl⟩
-    have hDval : D = ∑ i : Fin d, b.repr ⟨D, hD⟩ i • (b i).1 := by
+    have hDval : D = ∑ i : Fin d, b.repr ⟨D, hD⟩ i • (b i).val := by
       have hs := congrArg Subtype.val (b.sum_repr ⟨D, hD⟩).symm
       rw [Submodule.coe_sum] at hs; simpa only [SetLike.val_smul] using hs
     refine ⟨fun i ↦ (b.repr ⟨D, hD⟩ i : ℂ), ?_⟩
     rw [Fintype.linearCombination_apply]; conv_rhs => rw [hDval, map_sum]
     exact Finset.sum_congr rfl fun i _ ↦ by
-      rw [map_smul]; exact algebraMap_smul ℂ ((b.repr ⟨D, hD⟩) i) (r.symm (b i).1)
+      rw [map_smul]; exact algebraMap_smul ℂ ((b.repr ⟨D, hD⟩) i) (r.symm (b i).val)
   exact (Submodule.finrank_mono hle).trans
     ((LinearMap.finrank_range_le Φ).trans_eq (Module.finrank_fin_fun ℂ))
 
@@ -411,17 +395,6 @@ theorem isMulCommutative_complexSpanIntegralSubgroup_of_isMulCommutative {E G : 
       ← complexLieExp_add_of_lie_eq_zero (by rw [← lie_skew Y X, hXY, neg_zero]), add_comm]
   rw [complexSpanIntegralSubgroup_def]; exact Subgroup.isMulCommutative_closure hcomm
 
-private lemma isClosed_of_locallyCompactSpace {G' : Type*}
-    [TopologicalSpace G'] [Group G'] [IsTopologicalGroup G'] [T2Space G']
-    (H : Subgroup G') [LocallyCompactSpace H] : IsClosed (H : Set G') := by
-  obtain ⟨C, hC_comp, hC_nhds⟩ := exists_compact_mem_nhds (1 : H)
-  rw [nhds_induced, Filter.mem_comap] at hC_nhds; obtain ⟨U, hU_nhds, hU_sub⟩ := hC_nhds
-  exact H.isClosed_of_isLocallyClosedAt H.one_mem
-    (isLocallyClosedAt_iff_exists_isClosed_eventuallyEqSet.mpr
-      ⟨Subtype.val '' C, (hC_comp.image continuous_subtype_val).isClosed,
-        Filter.eventuallyEqSet_iff.mpr <| Filter.mem_of_superset hU_nhds fun x hxU ↦
-          ⟨fun hxH ↦ ⟨⟨x, hxH⟩, hU_sub hxU, rfl⟩, fun ⟨y, _, hyx⟩ ↦ hyx ▸ y.2⟩⟩)
-
 private lemma lieExp_real_map_complex {E G E' G' : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace G] [ChartedSpace E G] [Group G] [LieGroup 𝓘(ℂ, E) ω G]
@@ -458,7 +431,7 @@ theorem map_complexSpanIntegralSubgroup_eq {E G E' G' : Type*}
     [TopologicalSpace G'] [ChartedSpace E' G'] [Group G'] [LieGroup 𝓘(ℂ, E') ω G']
     (f : G →* G') (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f)
     {K : Subgroup G} (hK : IsClosed (K : Set G)) {K' : Subgroup G'}
-    (e : K ≃ₜ* K') (he : ∀ x : K, (e x : G') = f x.1) :
+    (e : K ≃ₜ* K') (he : ∀ x : K, (e x : G') = f x.val) :
     (complexSpanIntegralSubgroup E G K).map f = complexSpanIntegralSubgroup E' G' K' := by
   let _ : LieGroup 𝓘(ℝ, E) ∞ G := lieGroup_real_infty
   let _ : LieGroup 𝓘(ℝ, E') ∞ G' := lieGroup_real_infty
@@ -474,7 +447,7 @@ theorem map_complexSpanIntegralSubgroup_eq {E G E' G' : Type*}
   let _ : LocallyCompactSpace G := locallyCompactSpace_of_complexLieGroup (E := E) (G := G)
   let _ : LocallyCompactSpace K := hK.isClosedEmbedding_subtypeVal.locallyCompactSpace
   let _ : LocallyCompactSpace K' := e.symm.toHomeomorph.isOpenEmbedding.locallyCompactSpace
-  have hK' : IsClosed (K' : Set G') := isClosed_of_locallyCompactSpace K'
+  have hK' : IsClosed (K' : Set G') := K'.isClosed_of_weaklyLocallyCompactSpace
   let r := realificationDerivationEquiv (E := E) (G := G)
   let r' := realificationDerivationEquiv (E := E') (G := G')
   let df := complexLieHomOfHolomorphic f hf
@@ -487,7 +460,7 @@ theorem map_complexSpanIntegralSubgroup_eq {E G E' G' : Type*}
       rw [SetLike.mem_coe, mem_lieSubalgebraOfSubgroup hK']; intro t
       have htK := lieExp_smul_mem_of_mem_lieSubalgebraOfSubgroup hK hD t
       rw [lieExp_real_map_complex f hf D t, ← he ⟨lieExp (I := 𝓘(ℝ, E)) (t • D), htK⟩]
-      exact (e ⟨lieExp (I := 𝓘(ℝ, E)) (t • D), htK⟩).2
+      exact (e ⟨lieExp (I := 𝓘(ℝ, E)) (t • D), htK⟩).property
     · rw [complexSpanLieSubalgebra_toSubmodule, Submodule.span_le]
       rintro _ ⟨D', hD', rfl⟩
       have hK'_mem (t : ℝ) := lieExp_smul_mem_of_mem_lieSubalgebraOfSubgroup hK' hD' t
@@ -501,7 +474,7 @@ theorem map_complexSpanIntegralSubgroup_eq {E G E' G' : Type*}
             rw [show (⟨oneParameterSubgroup (I := 𝓘(ℝ, E')) D' (s * t), h1p _⟩ : K') =
                 ⟨_, h1p s⟩ * ⟨_, h1p t⟩ from Subtype.ext (map_mul _ s t),
               map_mul, Subgroup.coe_mul]
-          continuous_toFun := continuous_subtype_val.comp (e.symm.continuous.comp
+          continuous_toFun := continuous_subtypeVal.comp (e.symm.continuous.comp
             ((oneParameterSubgroup (I := 𝓘(ℝ, E')) D').continuous.subtype_mk _)) }
       obtain ⟨D, hD_eq⟩ := oneParameterSubgroup_surjective (I := 𝓘(ℝ, E)) (G := G) γ
       have hD_val (t : ℝ) : lieExp (I := 𝓘(ℝ, E)) (t • D) =
@@ -511,7 +484,7 @@ theorem map_complexSpanIntegralSubgroup_eq {E G E' G' : Type*}
           (congrArg (fun k : K ↦ (k : G)) <| congrArg e.symm <|
             Subtype.ext (oneParameterSubgroup_apply D' (Multiplicative.ofAdd t)))
       have hD : D ∈ lieSubalgebraOfSubgroup (I := 𝓘(ℝ, E)) K :=
-        (mem_lieSubalgebraOfSubgroup hK).mpr fun t ↦ (hD_val t).symm ▸ (e.symm _).2
+        (mem_lieSubalgebraOfSubgroup hK).mpr fun t ↦ (hD_val t).symm ▸ (e.symm _).property
       refine ⟨r.symm D, Submodule.subset_span ⟨D, hD, rfl⟩, r'.injective ?_⟩
       rw [r'.apply_symm_apply]; apply oneParameterSubgroup_injective (I := 𝓘(ℝ, E')) (G := G')
       ext t; obtain ⟨t, rfl⟩ := Multiplicative.ofAdd.surjective t
@@ -647,7 +620,7 @@ private lemma finrank_lieSubalgebra_comap_eq {E G : Type*}
     (hA.isClosedEmbedding_subtypeVal.isCompact_preimage hK).isClosed
   have hK_closed : IsClosed (K : Set G) := hK.isClosed
   let ιA : ContMDiffMonoidMorphism 𝓘(ℝ, hA.modelSubmodule) 𝓘(ℝ, E) ∞ A G :=
-    ({ toMonoidHom := A.subtype, continuous_toFun := continuous_subtype_val } :
+    ({ toMonoidHom := A.subtype, continuous_toFun := continuous_subtypeVal } :
       A →ₜ* G).toContMDiffMonoidMorphism 𝓘(ℝ, hA.modelSubmodule) 𝓘(ℝ, E)
   have hιA_exp (Y : LeftInvariantDerivation 𝓘(ℝ, hA.modelSubmodule) A) (t : ℝ) :
       lieExp (I := 𝓘(ℝ, E)) (t • lieMap ιA Y) =
@@ -656,40 +629,42 @@ private lemma finrank_lieSubalgebra_comap_eq {E G : Type*}
       ContinuousMonoidHom.coe_toContMDiffMonoidMorphism]; rfl
   let ψ : lieSubalgebraOfSubgroup (I := 𝓘(ℝ, hA.modelSubmodule)) K_A →ₗ[ℝ]
       lieSubalgebraOfSubgroup (I := 𝓘(ℝ, E)) K :=
-    { toFun := fun Y ↦ ⟨lieMap ιA Y.1, (mem_lieSubalgebraOfSubgroup hK_closed).mpr fun t ↦
-        hιA_exp Y.1 t ▸ lieExp_smul_mem_of_mem_lieSubalgebraOfSubgroup hKA_closed Y.2 t⟩
+    { toFun := fun Y ↦ ⟨lieMap ιA Y.val, (mem_lieSubalgebraOfSubgroup hK_closed).mpr fun t ↦
+        hιA_exp Y.val t ▸ lieExp_smul_mem_of_mem_lieSubalgebraOfSubgroup hKA_closed Y.property t⟩
       map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul _ _ _) }
   have hψ_inj : Function.Injective ψ := fun _ _ hY ↦ Subtype.ext <|
     ContMDiffMonoidMorphism.lieMap_injective_of_mfderiv_injective ιA (by
-      rw [mfderiv_congr (ContinuousMonoidHom.coe_toContMDiffMonoidMorphism _)]
-      exact TauCeti.injective_mfderiv_restrictScalars ℝ (hA.injective_mfderiv_subtypeVal 1))
+      have hιA_coe : (ιA : A → G) = Subtype.val := by ext; simp [ιA]; rfl
+      have h := TauCeti.injective_mfderiv_restrictScalars ℝ (hA.injective_mfderiv_subtypeVal 1)
+      rw [modelWithCornersSelf_restrictScalars, modelWithCornersSelf_restrictScalars] at h
+      rwa [mfderiv_congr hιA_coe])
       (congrArg Subtype.val hY)
   have hψ_surj : Function.Surjective ψ := fun D ↦ by
-    have hD_mem (t : Multiplicative ℝ) : oneParameterSubgroup (I := 𝓘(ℝ, E)) D.1 t ∈ A :=
-      Multiplicative.ofAdd.surjective t |>.elim fun u hu ↦ hu ▸ (oneParameterSubgroup_apply D.1
+    have hD_mem (t : Multiplicative ℝ) : oneParameterSubgroup (I := 𝓘(ℝ, E)) D.val t ∈ A :=
+      Multiplicative.ofAdd.surjective t |>.elim fun u hu ↦ hu ▸ (oneParameterSubgroup_apply D.val
         (Multiplicative.ofAdd u) ▸ hKA (lieExp_smul_mem_of_mem_lieSubalgebraOfSubgroup hK_closed
-          D.2 u))
+          D.property u))
     let γ : ContinuousMonoidHom (Multiplicative ℝ) A :=
-      { toFun := fun t ↦ ⟨oneParameterSubgroup (I := 𝓘(ℝ, E)) D.1 t, hD_mem t⟩
+      { toFun := fun t ↦ ⟨oneParameterSubgroup (I := 𝓘(ℝ, E)) D.val t, hD_mem t⟩
         map_one' := Subtype.ext (map_one _), map_mul' := fun s t ↦ Subtype.ext (map_mul _ s t)
-        continuous_toFun := (oneParameterSubgroup (I := 𝓘(ℝ, E)) D.1).continuous.subtype_mk _ }
+        continuous_toFun := (oneParameterSubgroup (I := 𝓘(ℝ, E)) D.val).continuous.subtype_mk _ }
     obtain ⟨Y, hY_spec⟩ :=
       oneParameterSubgroup_surjective (I := 𝓘(ℝ, hA.modelSubmodule)) (G := A) γ
     have hY_val (t : ℝ) : ((lieExp (I := 𝓘(ℝ, hA.modelSubmodule)) (t • Y) : A) : G) =
-        lieExp (I := 𝓘(ℝ, E)) (t • D.1) :=
+        lieExp (I := 𝓘(ℝ, E)) (t • D.val) :=
       (oneParameterSubgroup_apply Y (Multiplicative.ofAdd t) ▸ congrArg (fun φ :
           ContinuousMonoidHom (Multiplicative ℝ) A ↦
           (φ (Multiplicative.ofAdd t) : G)) hY_spec).trans
-        (oneParameterSubgroup_apply D.1 (Multiplicative.ofAdd t))
+        (oneParameterSubgroup_apply D.val (Multiplicative.ofAdd t))
     refine ⟨⟨Y, (mem_lieSubalgebraOfSubgroup hKA_closed).mpr fun t ↦
         show ((lieExp (I := 𝓘(ℝ, hA.modelSubmodule)) (t • Y) : A) : G) ∈ K from
-          hY_val t ▸ lieExp_smul_mem_of_mem_lieSubalgebraOfSubgroup hK_closed D.2 t⟩,
+          hY_val t ▸ lieExp_smul_mem_of_mem_lieSubalgebraOfSubgroup hK_closed D.property t⟩,
       Subtype.ext <| oneParameterSubgroup_injective (I := 𝓘(ℝ, E)) (G := G) <|
         DFunLike.ext _ _ fun t ↦ ?_⟩
     obtain ⟨t, rfl⟩ := Multiplicative.ofAdd.surjective t
     rw [oneParameterSubgroup_apply, oneParameterSubgroup_apply,
-      show (ψ ⟨Y, _⟩).1 = lieMap ιA Y from rfl, hιA_exp, hY_val t]
+      show (ψ ⟨Y, _⟩).val = lieMap ιA Y from rfl, hιA_exp, hY_val t]
   exact (LinearEquiv.ofBijective ψ ⟨hψ_inj, hψ_surj⟩).finrank_eq.symm
 
 private lemma torus_coord_data {E G : Type*}
@@ -715,7 +690,7 @@ private lemma torus_coord_data {E G : Type*}
       (∀ Y ∈ lieSubalgebraOfSubgroup (I := 𝓘(ℝ, hA.modelSubmodule)) (K.comap A.subtype),
         ∀ i : Fin a, (coord i Y).re = 0) ∧
       (∀ (Y : lieSubalgebraOfSubgroup (I := 𝓘(ℝ, hA.modelSubmodule)) (K.comap A.subtype)) i,
-        Φ_A Y i = (coord i Y.1).im) ∧
+        Φ_A Y i = (coord i Y.val).im) ∧
       Function.Injective Φ_A ∧
       Module.finrank ℝ (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, E)) K) =
         Module.finrank ℝ (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, hA.modelSubmodule))
@@ -767,13 +742,13 @@ private lemma torus_coord_data {E G : Type*}
     rw [div_mul_cancel₀ _ hne, Real.exp_log (by positivity)] at hcontra
     linarith [le_max_left R 0]
   let Φ_A : lieSubalgebraOfSubgroup (I := 𝓘(ℝ, hA.modelSubmodule)) K_A →ₗ[ℝ] (Fin a → ℝ) :=
-    { toFun := fun Y i ↦ (coord i Y.1).im
+    { toFun := fun Y i ↦ (coord i Y.val).im
       map_add' := fun _ _ ↦ funext fun i ↦ by rw [Submodule.coe_add, map_add]; rfl
       map_smul' := fun r Y ↦ funext fun i ↦ by
         rw [SetLike.val_smul, map_smul, Complex.real_smul]; simp }
   have hΦ_A_inj : Function.Injective Φ_A := fun Y₁ Y₂ hY ↦ Subtype.ext <| by
-    rw [← sub_eq_zero]; let Y := Y₁.1 - Y₂.1
-    have hY_mem := (lieSubalgebraOfSubgroup K_A).sub_mem Y₁.2 Y₂.2
+    rw [← sub_eq_zero]; let Y := Y₁.val - Y₂.val
+    have hY_mem := (lieSubalgebraOfSubgroup K_A).sub_mem Y₁.property Y₂.property
     have hcoord0 (i : Fin a) : coord i Y = 0 := Complex.ext (hre_zero Y hY_mem i)
       (by have h12 := congrFun hY i; dsimp [Φ_A] at h12; simp [Y, map_sub, h12])
     refine oneParameterSubgroup_injective (I := 𝓘(ℝ, hA.modelSubmodule)) (G := A)
@@ -853,7 +828,7 @@ theorem exp_I_smul_mem_image_of_isCompact_pi_units_prod_multiplicative
       let _ : BoundarylessManifold 𝓘(ℝ, E) G := ContMDiffMul.boundarylessManifold
       a + b ≤ Module.finrank ℝ (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, E)) K))
     (y : Fin a → ℝ) :
-    ∃ k : A, k.1 ∈ K ∧ ∀ i : Fin a,
+    ∃ k : A, k.val ∈ K ∧ ∀ i : Fin a,
       ((e k).1 i : ℂ) = Complex.exp (Complex.I * (y i : ℂ)) := by
   let _ : LieGroup 𝓘(ℝ, E) ∞ G := lieGroup_real_infty
   let _ : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
@@ -876,10 +851,10 @@ theorem exp_I_smul_mem_image_of_isCompact_pi_units_prod_multiplicative
     (hfin_eq.symm.trans ha_eq.symm).trans (Module.finrank_fin_fun ℝ).symm
   obtain ⟨Y, hY_eq⟩ :=
     ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin_eq').mp hΦ_inj) y
-  refine ⟨lieExp (I := 𝓘(ℝ, hA.modelSubmodule)) Y.1,
-    lieExp_mem_of_mem_lieSubalgebraOfSubgroup hKA_closed Y.2, fun i ↦ ?_⟩
-  have hexp1 := hcoord_exp i Y.1 1; rw [one_smul, Complex.ofReal_one, one_mul] at hexp1
-  exact hexp1.trans (congrArg Complex.exp (Complex.ext (by simp [hre_zero Y.1 Y.2 i])
+  refine ⟨lieExp (I := 𝓘(ℝ, hA.modelSubmodule)) Y.val,
+    lieExp_mem_of_mem_lieSubalgebraOfSubgroup hKA_closed Y.property, fun i ↦ ?_⟩
+  have hexp1 := hcoord_exp i Y.val 1; rw [one_smul, Complex.ofReal_one, one_mul] at hexp1
+  exact hexp1.trans (congrArg Complex.exp (Complex.ext (by simp [hre_zero Y.val Y.property i])
     (by simp [(hΦ_eq Y i).symm.trans (congrFun hY_eq i)])))
 
 /-- Under the hypotheses of `eq_zero_and_eq_finrank_of_isCompact_pi_units_prod_multiplicative`,
@@ -1031,10 +1006,10 @@ theorem connectedSpace_comap_of_connected {G : Type*} [TopologicalSpace G] [Grou
     [IsTopologicalGroup G] {N : Subgroup G} [N.Normal] [ConnectedSpace N]
     (B₁ : Subgroup (G ⧸ N)) [ConnectedSpace B₁] :
     ConnectedSpace (B₁.comap (QuotientGroup.mk' N)) := by
-  let π := QuotientGroup.mk' N; let B := B₁.comap π; let p : B → B₁ := fun b ↦ ⟨π b.1, b.2⟩
-  have hmem_B (b : B) (n : N) : b.1 * n.1 ∈ B := by
-    change π (b.1 * n.1) ∈ B₁; rw [map_mul, QuotientGroup.mk'_apply, QuotientGroup.mk'_apply,
-      (QuotientGroup.eq_one_iff n.1).mpr n.2, mul_one]; exact b.2
+  let π := QuotientGroup.mk' N; let B := B₁.comap π; let p : B → B₁ := fun b ↦ ⟨π b.val, b.property⟩
+  have hmem_B (b : B) (n : N) : b.val * n.val ∈ B := by
+    change π (b.val * n.val) ∈ B₁; rw [map_mul, QuotientGroup.mk'_apply, QuotientGroup.mk'_apply,
+      (QuotientGroup.eq_one_iff n.val).mpr n.property, mul_one]; exact b.property
   have hp_surj : Function.Surjective p := fun ⟨q, hq⟩ ↦
     let ⟨g, hg⟩ := QuotientGroup.mk'_surjective N q
     ⟨⟨g, show π g ∈ B₁ from hg.symm ▸ hq⟩, Subtype.ext hg⟩
@@ -1042,37 +1017,37 @@ theorem connectedSpace_comap_of_connected {G : Type*} [TopologicalSpace G] [Grou
   by_cases hUne : U = ∅
   · exact Or.inl hUne
   right
-  have hU_sat : ∀ b ∈ U, ∀ n : N, (⟨b.1 * n.1, hmem_B b n⟩ : B) ∈ U := fun b hbU n ↦
-    (isConnected_range ((continuous_const.mul continuous_subtype_val).subtype_mk _ :
-      Continuous fun m : N ↦ (⟨b.1 * m.1, hmem_B b m⟩ : B))).isPreconnected.subset_isClopen
+  have hU_sat : ∀ b ∈ U, ∀ n : N, (⟨b.val * n.val, hmem_B b n⟩ : B) ∈ U := fun b hbU n ↦
+    (isConnected_range ((continuous_const.mul continuous_subtypeVal).subtype_mk _ :
+      Continuous fun m : N ↦ (⟨b.val * m.val, hmem_B b m⟩ : B))).isPreconnected.subset_isClopen
       hU ⟨b, ⟨1, Subtype.ext (by simp)⟩, hbU⟩ ⟨n, rfl⟩
   have himg_open (V : Set B) (hV : IsOpen V) : IsOpen (p '' V) := by
     obtain ⟨O, hO_open, hO_eq⟩ := isOpen_induced_iff.mp hV
-    let O' : Set G := ⋃ n : N, (fun x ↦ x * n.1) '' O
+    let O' : Set G := ⋃ n : N, (fun x ↦ x * n.val) '' O
     have hπO'_open : IsOpen (π '' O') := QuotientGroup.isOpenMap_coe _
-      (isOpen_iUnion fun n ↦ (Homeomorph.mulRight n.1).isOpenMap O hO_open)
+      (isOpen_iUnion fun n ↦ (Homeomorph.mulRight n.val).isOpenMap O hO_open)
     have himg_eq : p '' V = Subtype.val ⁻¹' (π '' O') := by
-      ext ⟨q, hq⟩; refine ⟨fun ⟨b, hbV, hbp⟩ ↦ ⟨b.1, Set.mem_iUnion.mpr
-        ⟨1, b.1, (by rw [← hO_eq] at hbV; exact hbV), by simp⟩, congrArg Subtype.val hbp⟩,
+      ext ⟨q, hq⟩; refine ⟨fun ⟨b, hbV, hbp⟩ ↦ ⟨b.val, Set.mem_iUnion.mpr
+        ⟨1, b.val, (by rw [← hO_eq] at hbV; exact hbV), by simp⟩, congrArg Subtype.val hbp⟩,
         fun ⟨_, hx, hxq⟩ ↦ ?_⟩
       rcases Set.mem_iUnion.mp hx with ⟨n, x, hxO, rfl⟩
-      have hπx : π (x * n.1) = π x := by simp [π, QuotientGroup.mk'_apply]
+      have hπx : π (x * n.val) = π x := by simp [π, QuotientGroup.mk'_apply]
       exact ⟨⟨x, show π x ∈ B₁ by rw [← hπx, hxq]; exact hq⟩,
         by rw [← hO_eq]; exact hxO, Subtype.ext (by dsimp [p]; rw [← hπx, hxq])⟩
-    exact himg_eq ▸ hπO'_open.preimage continuous_subtype_val
+    exact himg_eq ▸ hπO'_open.preimage continuous_subtypeVal
   have hdisj : Disjoint (p '' U) (p '' Uᶜ) :=
     Set.disjoint_left.mpr fun _ ⟨b₁, hb₁, h1⟩ ⟨b₂, hb₂, h2⟩ ↦ by
-      have hker : b₁.1⁻¹ * b₂.1 ∈ N := by
+      have hker : b₁.val⁻¹ * b₂.val ∈ N := by
         rw [← QuotientGroup.eq_one_iff, ← QuotientGroup.mk'_apply, map_mul, map_inv,
-          show QuotientGroup.mk' N b₁.1 = (p b₁ : G ⧸ N) from rfl,
-          show QuotientGroup.mk' N b₂.1 = (p b₂ : G ⧸ N) from rfl,
+          show QuotientGroup.mk' N b₁.val = (p b₁ : G ⧸ N) from rfl,
+          show QuotientGroup.mk' N b₂.val = (p b₂ : G ⧸ N) from rfl,
           congrArg Subtype.val (h1.trans h2.symm), inv_mul_cancel]
       exact hb₂ ((Subtype.ext (by simp) :
-        (⟨b₁.1 * (b₁.1⁻¹ * b₂.1), _⟩ : B) = b₂) ▸ hU_sat b₁ hb₁ ⟨_, hker⟩)
+        (⟨b₁.val * (b₁.val⁻¹ * b₂.val), _⟩ : B) = b₂) ▸ hU_sat b₁ hb₁ ⟨_, hker⟩)
   have hc : (p '' U)ᶜ = p '' Uᶜ := Set.ext fun q ↦
     ⟨fun hq ↦ let ⟨b, hbq⟩ := hp_surj q; ⟨b, fun hbU ↦ hq ⟨b, hbU, hbq⟩, hbq⟩,
       fun hq h1 ↦ Set.disjoint_left.mp hdisj h1 hq⟩
-  obtain ⟨b, hbU⟩ := Set.nonempty_iff_ne_empty.mpr hUne
+  obtain ⟨b, hbU⟩ := Set.ne_empty_iff_nonempty.mp hUne
   have hpU_univ := (isClopen_iff.mp ⟨isOpen_compl_iff.mp (hc ▸ himg_open Uᶜ
     hU.isClosed.isOpen_compl), himg_open U hU.isOpen⟩).resolve_left
     (Set.Nonempty.ne_empty ⟨p b, b, hbU, rfl⟩)
@@ -1112,7 +1087,7 @@ private lemma exists_localSection_cover {E G X : Type*}
   choose U s hU_open hU_mem hs_diff hs_sec using fun x : X ↦
     hN.exists_holomorphic_localSection (f x : G ⧸ N)
   obtain ⟨δ, hδ, hleb⟩ := lebesgue_number_lemma_of_metric isCompact_univ
-    (fun x ↦ (hU_open x).preimage (continuous_subtype_val.comp f.continuous))
+    (fun x ↦ (hU_open x).preimage (continuous_subtypeVal.comp f.continuous))
     (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, hU_mem x⟩)
   obtain ⟨m, hm⟩ := exists_nat_one_div_lt hδ
   exact ⟨U, s, m + 1, δ, Nat.succ_pos m, by simpa using hm,
@@ -1124,9 +1099,9 @@ private lemma exists_path_lift_of_ker_multiplicative {E G : Type*}
     [TopologicalSpace G] [ChartedSpace E G] [Group G] [LieGroup 𝓘(ℂ, E) ω G]
     {N : Subgroup G} [N.Normal] (hN : IsComplexLieSubgroup E N)
     (B₁ : Subgroup (G ⧸ N)) (p : C(unitInterval, B₁)) (b₀ : B₁.comap (QuotientGroup.mk' N))
-    (hb₀ : QuotientGroup.mk' N b₀.1 = (p 0 : G ⧸ N)) :
+    (hb₀ : QuotientGroup.mk' N b₀.val = (p 0 : G ⧸ N)) :
     ∃ q : C(unitInterval, B₁.comap (QuotientGroup.mk' N)),
-      q 0 = b₀ ∧ ∀ t : unitInterval, QuotientGroup.mk' N (q t).1 = (p t : G ⧸ N) := by
+      q 0 = b₀ ∧ ∀ t : unitInterval, QuotientGroup.mk' N (q t).val = (p t : G ⧸ N) := by
   let _ := topologicalGroup_of_lieGroup 𝓘(ℂ, E) ω (G := G); let _ := hN.quotientChartedSpace
   let π := QuotientGroup.mk' N; let B := B₁.comap π
   obtain ⟨U, s, M, δ, hM, hM_lt, hUs, hleb⟩ := exists_localSection_cover hN B₁ p
@@ -1140,9 +1115,9 @@ private lemma exists_path_lift_of_ker_multiplicative {E G : Type*}
         by dsimp [divPt]; linarith⟩) hM_lt⟩ : ∃ x₀ : unitInterval, ∀ t : unitInterval,
         (i : ℝ) / M ≤ (t : ℝ) → (t : ℝ) ≤ ((i + 1 : ℕ) : ℝ) / M → (p t : G ⧸ N) ∈ U x₀)
   have hstep (i : ℕ) (hi : i < M) (bStart : B)
-      (hbStart : π bStart.1 = (p (divPt M hM i hi.le) : G ⧸ N)) : ∃ f : C(unitInterval, B),
+      (hbStart : π bStart.val = (p (divPt M hM i hi.le) : G ⧸ N)) : ∃ f : C(unitInterval, B),
         f (divPt M hM i hi.le) = bStart ∧ ∀ t : unitInterval, (i : ℝ) / M ≤ (t : ℝ) →
-          (t : ℝ) ≤ ((i + 1 : ℕ) : ℝ) / M → π (f t).1 = (p t : G ⧸ N) := by
+          (t : ℝ) ≤ ((i + 1 : ℕ) : ℝ) / M → π (f t).val = (p t : G ⧸ N) := by
     let lo : ℝ := (i : ℝ) / M; let hiR : ℝ := ((i + 1 : ℕ) : ℝ) / M
     have hlohi : lo ≤ hiR := div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_succ i) hMpos.le
     have hhi1 : hiR ≤ 1 := div_le_one_of_le₀ (by exact_mod_cast hi) hMpos.le
@@ -1157,38 +1132,39 @@ private lemma exists_path_lift_of_ker_multiplicative {E G : Type*}
     let sec : unitInterval → G := fun t ↦ s (idx i hi) (p (clamp t) : G ⧸ N)
     have hsec_mk (t : unitInterval) : π (sec t) = (p (clamp t) : G ⧸ N) :=
       (hUs (idx i hi)).2.2.2 _ (hclamp_in t)
-    let n₀ : G := (sec (divPt M hM i hi.le))⁻¹ * bStart.1
+    let n₀ : G := (sec (divPt M hM i hi.le))⁻¹ * bStart.val
     have hπ_n₀ : π n₀ = 1 := by
       have hc : clamp (divPt M hM i hi.le) = divPt M hM i hi.le :=
         Subtype.ext (by rw [hclamp_coe]; simp [divPt, lo, min_eq_right hlohi])
-      rw [show n₀ = (sec (divPt M hM i hi.le))⁻¹ * bStart.1 from rfl, map_mul, map_inv, hsec_mk,
+      rw [show n₀ = (sec (divPt M hM i hi.le))⁻¹ * bStart.val from rfl, map_mul, map_inv, hsec_mk,
         hc, hbStart, inv_mul_cancel]
     have hsec_cont : Continuous sec := (hUs (idx i hi)).2.2.1.comp_continuous
-      (continuous_subtype_val.comp (p.continuous.comp (continuous_projIcc.comp
-        (continuous_const.max (continuous_const.min continuous_subtype_val))))) hclamp_in
+      (continuous_subtypeVal.comp (p.continuous.comp (continuous_projIcc.comp
+        (continuous_const.max (continuous_const.min continuous_subtypeVal))))) hclamp_in
     have hmem (t : unitInterval) : sec t * n₀ ∈ B := by
-      change π (sec t * n₀) ∈ B₁; rw [map_mul, hπ_n₀, mul_one, hsec_mk]; exact (p (clamp t)).2
+      change π (sec t * n₀) ∈ B₁; rw [map_mul, hπ_n₀, mul_one, hsec_mk]; exact (p
+          (clamp t)).property
     refine ⟨⟨fun t ↦ ⟨sec t * n₀, hmem t⟩, (hsec_cont.mul continuous_const).subtype_mk hmem⟩,
       Subtype.ext (by simp [n₀]), fun t hlo hhi ↦ ?_⟩
     have hct : clamp t = t := Subtype.ext (by rw [hclamp_coe, min_eq_right hhi, max_eq_right hlo])
     change π (sec t * n₀) = (p t : G ⧸ N); rw [map_mul, hπ_n₀, mul_one, hsec_mk, hct]
   have hchain : ∀ (k : ℕ) (hk : k ≤ M), ∃ q : C(unitInterval, B),
-      q 0 = b₀ ∧ ∀ t : unitInterval, (t : ℝ) ≤ (k : ℝ) / M → π (q t).1 = (p t : G ⧸ N) := by
+      q 0 = b₀ ∧ ∀ t : unitInterval, (t : ℝ) ≤ (k : ℝ) / M → π (q t).val = (p t : G ⧸ N) := by
     intro k; induction k with
     | zero =>
       intro _; refine ⟨ContinuousMap.const unitInterval b₀, rfl, fun t ht ↦ ?_⟩
-      rw [show t = 0 from Subtype.ext (le_antisymm (by simpa using ht) t.2.1)]; exact hb₀
+      rw [show t = 0 from Subtype.ext (le_antisymm (by simpa using ht) t.property.1)]; exact hb₀
     | succ k ih =>
       intro hk; obtain ⟨q_k, hqk0, hqk_mk⟩ := ih (Nat.le_of_succ_le hk)
       let t₀ := divPt M hM k (Nat.le_of_succ_le hk)
       obtain ⟨f, hf_start, hf_mk⟩ := hstep k hk (q_k t₀) (hqk_mk t₀ (le_rfl))
-      refine ⟨⟨_, Continuous.if_le q_k.continuous f.continuous continuous_subtype_val
+      refine ⟨⟨_, Continuous.if_le q_k.continuous f.continuous continuous_subtypeVal
           continuous_const (fun t ht ↦ by rw [show t = t₀ from Subtype.ext ht, hf_start])⟩,
         by simpa [div_nonneg (Nat.cast_nonneg k) hMpos.le] using hqk0, fun t ht ↦ ?_⟩
       dsimp only [ContinuousMap.coe_mk]; split_ifs with hle
       exacts [hqk_mk t hle, hf_mk t (le_of_not_ge hle) ht]
   obtain ⟨q, hq0, hq_mk⟩ := hchain M le_rfl
-  exact ⟨q, hq0, fun t ↦ hq_mk t (le_trans t.2.2 (by rw [div_self hMpos.ne']))⟩
+  exact ⟨q, hq0, fun t ↦ hq_mk t (le_trans t.property.2 (by rw [div_self hMpos.ne']))⟩
 
 private lemma exists_path_lift_with_endpoints {E G : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
@@ -1196,27 +1172,29 @@ private lemma exists_path_lift_with_endpoints {E G : Type*}
     {N : Subgroup G} [N.Normal] (hN : IsComplexLieSubgroup E N)
     (eN : N ≃ₜ* Multiplicative ℂ) (B₁ : Subgroup (G ⧸ N))
     (p : C(unitInterval, B₁)) (b₀ b₁ : B₁.comap (QuotientGroup.mk' N))
-    (hb₀ : QuotientGroup.mk' N b₀.1 = (p 0 : G ⧸ N))
-    (hb₁ : QuotientGroup.mk' N b₁.1 = (p 1 : G ⧸ N)) :
-    ∃ q : Path b₀ b₁, ∀ t : unitInterval, QuotientGroup.mk' N (q t).1 = (p t : G ⧸ N) := by
+    (hb₀ : QuotientGroup.mk' N b₀.val = (p 0 : G ⧸ N))
+    (hb₁ : QuotientGroup.mk' N b₁.val = (p 1 : G ⧸ N)) :
+    ∃ q : Path b₀ b₁, ∀ t : unitInterval, QuotientGroup.mk' N (q t).val = (p t : G ⧸ N) := by
   let _ := topologicalGroup_of_lieGroup 𝓘(ℂ, E) ω (G := G)
   let π := QuotientGroup.mk' N; let B := B₁.comap π
   have hN_sub_B (n : N) : (n : G) ∈ B := by
-    change π n.1 ∈ B₁; rw [QuotientGroup.mk'_apply, (QuotientGroup.eq_one_iff n.1).mpr n.2]; simp
+    change π n.val ∈ B₁; rw [QuotientGroup.mk'_apply,
+        (QuotientGroup.eq_one_iff n.val).mpr n.property]; simp
   obtain ⟨q₀, hq₀, hq₀_mk⟩ := exists_path_lift_of_ker_multiplicative hN B₁ p b₀ hb₀
-  have hn_mem : (q₀ 1).1⁻¹ * b₁.1 ∈ N := by
+  have hn_mem : (q₀ 1).val⁻¹ * b₁.val ∈ N := by
     rw [← QuotientGroup.eq_one_iff, ← QuotientGroup.mk'_apply, map_mul, map_inv, hq₀_mk 1, hb₁,
       inv_mul_cancel]
-  let z : ℂ := Multiplicative.toAdd (eN ⟨(q₀ 1).1⁻¹ * b₁.1, hn_mem⟩)
+  let z : ℂ := Multiplicative.toAdd (eN ⟨(q₀ 1).val⁻¹ * b₁.val, hn_mem⟩)
   let nCorr : unitInterval → N := fun t ↦ eN.symm (Multiplicative.ofAdd ((t : ℝ) • z))
-  refine ⟨⟨⟨fun t ↦ q₀ t * ⟨(nCorr t).1, hN_sub_B (nCorr t)⟩,
-      ((continuous_subtype_val.comp q₀.continuous).mul (continuous_subtype_val.comp
+  refine ⟨⟨⟨fun t ↦ q₀ t * ⟨(nCorr t).val, hN_sub_B (nCorr t)⟩,
+      ((continuous_subtypeVal.comp q₀.continuous).mul (continuous_subtypeVal.comp
         (eN.symm.continuous.comp (continuous_ofAdd.comp
-          (continuous_subtype_val.smul continuous_const))))).subtype_mk _⟩,
+          (continuous_subtypeVal.smul continuous_const))))).subtype_mk _⟩,
     Subtype.ext (by simp [nCorr, hq₀]),
-    Subtype.ext (by change (q₀ 1).1 * (nCorr 1).1 = b₁.1; simp [nCorr, z])⟩, fun t ↦ ?_⟩
-  change π ((q₀ t).1 * (nCorr t).1) = (p t : G ⧸ N)
-  rw [map_mul, hq₀_mk t, QuotientGroup.mk'_apply, (QuotientGroup.eq_one_iff _).mpr (nCorr t).2,
+    Subtype.ext (by change (q₀ 1).val * (nCorr 1).val = b₁.val; simp [nCorr, z])⟩, fun t ↦ ?_⟩
+  change π ((q₀ t).val * (nCorr t).val) = (p t : G ⧸ N)
+  rw [map_mul, hq₀_mk t, QuotientGroup.mk'_apply, (QuotientGroup.eq_one_iff _).mpr
+      (nCorr t).property,
     mul_one]
 
 private lemma homotopy_of_subsquare_lift {G : Type*} [TopologicalSpace G] [Group G]
@@ -1227,10 +1205,10 @@ private lemma homotopy_of_subsquare_lift {G : Type*} [TopologicalSpace G] [Group
     (hF_in : ∀ p : unitInterval × unitInterval, (F_sq p : G ⧸ N) ∈ U)
     {a₀₀ a₀₁ a₁₀ a₁₁ : B₁.comap (QuotientGroup.mk' N)}
     (p₀ : Path a₀₀ a₀₁) (p₁ : Path a₁₀ a₁₁) (α₀ : Path a₀₀ a₁₀) (α₁ : Path a₀₁ a₁₁)
-    (hp₀ : ∀ t, QuotientGroup.mk' N (p₀ t).1 = (F_sq (0, t) : G ⧸ N))
-    (hp₁ : ∀ t, QuotientGroup.mk' N (p₁ t).1 = (F_sq (1, t) : G ⧸ N))
-    (hα₀ : ∀ u, QuotientGroup.mk' N (α₀ u).1 = (F_sq (u, 0) : G ⧸ N))
-    (hα₁ : ∀ u, QuotientGroup.mk' N (α₁ u).1 = (F_sq (u, 1) : G ⧸ N)) :
+    (hp₀ : ∀ t, QuotientGroup.mk' N (p₀ t).val = (F_sq (0, t) : G ⧸ N))
+    (hp₁ : ∀ t, QuotientGroup.mk' N (p₁ t).val = (F_sq (1, t) : G ⧸ N))
+    (hα₀ : ∀ u, QuotientGroup.mk' N (α₀ u).val = (F_sq (u, 0) : G ⧸ N))
+    (hα₁ : ∀ u, QuotientGroup.mk' N (α₁ u).val = (F_sq (u, 1) : G ⧸ N)) :
     (p₀.trans α₁).Homotopic (α₀.trans p₁) := by
   let π := QuotientGroup.mk' N; let B := B₁.comap π
   let γ₁ : Path a₀₀ a₁₁ := p₀.trans α₁; let γ₂ : Path a₀₀ a₁₁ := α₀.trans p₁
@@ -1241,69 +1219,70 @@ private lemma homotopy_of_subsquare_lift {G : Type*} [TopologicalSpace G] [Group
   let c₂Fun : unitInterval → unitInterval × unitInterval :=
     fun v ↦ if (v : ℝ) ≤ 1 / 2 then (proj2 v, 0) else (1, proj2s v)
   have hp2 : Continuous proj2 :=
-    continuous_projIcc.comp (continuous_const.mul continuous_subtype_val)
+    continuous_projIcc.comp (continuous_const.mul continuous_subtypeVal)
   have hp2s : Continuous proj2s :=
-    continuous_projIcc.comp ((continuous_const.mul continuous_subtype_val).sub continuous_const)
+    continuous_projIcc.comp ((continuous_const.mul continuous_subtypeVal).sub continuous_const)
   have hc₁_cont : Continuous c₁Fun := Continuous.if_le (continuous_const.prodMk hp2)
-    (hp2s.prodMk continuous_const) continuous_subtype_val continuous_const
+    (hp2s.prodMk continuous_const) continuous_subtypeVal continuous_const
     (fun v hv ↦ by ext <;> simp [proj2, proj2s, hv])
   have hc₂_cont : Continuous c₂Fun := Continuous.if_le (hp2.prodMk continuous_const)
-    (continuous_const.prodMk hp2s) continuous_subtype_val continuous_const
+    (continuous_const.prodMk hp2s) continuous_subtypeVal continuous_const
     (fun v hv ↦ by ext <;> simp [proj2, proj2s, hv])
   have htrans_mk {x y z : B} (q₁ : Path x y) (q₂ : Path y z)
       (c g₁ g₂ : unitInterval → unitInterval × unitInterval)
       (hc_def : ∀ v, c v = if (v : ℝ) ≤ 1 / 2 then g₁ (proj2 v) else g₂ (proj2s v))
-      (hq₁ : ∀ t, π (q₁ t).1 = (F_sq (g₁ t) : G ⧸ N))
-      (hq₂ : ∀ t, π (q₂ t).1 = (F_sq (g₂ t) : G ⧸ N)) (v : unitInterval) :
-      π ((q₁.trans q₂) v).1 = (F_sq (c v) : G ⧸ N) := by
+      (hq₁ : ∀ t, π (q₁ t).val = (F_sq (g₁ t) : G ⧸ N))
+      (hq₂ : ∀ t, π (q₂ t).val = (F_sq (g₂ t) : G ⧸ N)) (v : unitInterval) :
+      π ((q₁.trans q₂) v).val = (F_sq (c v) : G ⧸ N) := by
     by_cases hv : (v : ℝ) ≤ 1 / 2
-    · let t₀ : unitInterval := ⟨2 * (v : ℝ), by linarith [v.2.1], by linarith⟩
+    · let t₀ : unitInterval := ⟨2 * (v : ℝ), by linarith [v.property.1], by linarith⟩
       rw [Path.trans_apply_of_eq_two_mul q₁ q₂ t₀ rfl, hq₁ t₀, hc_def,
         ite_eq_left_iff.mpr fun h ↦ absurd hv h,
-        show proj2 v = t₀ from Set.projIcc_of_mem zero_le_one t₀.2]
-    · let u₀ : unitInterval := ⟨2 * (v : ℝ) - 1, by linarith, by linarith [v.2.2]⟩
+        show proj2 v = t₀ from Set.projIcc_of_mem zero_le_one t₀.property]
+    · let u₀ : unitInterval := ⟨2 * (v : ℝ) - 1, by linarith, by linarith [v.property.2]⟩
       rw [Path.trans_apply_of_eq_two_mul_sub_one q₁ q₂ u₀ rfl, hq₂ u₀, hc_def,
         ite_eq_right_iff.mpr fun h ↦ absurd h hv,
-        show proj2s v = u₀ from Set.projIcc_of_mem zero_le_one u₀.2]
+        show proj2s v = u₀ from Set.projIcc_of_mem zero_le_one u₀.property]
   have hc₁_mk := htrans_mk p₀ α₁ c₁Fun (fun t ↦ (0, t)) (fun u ↦ (u, 1)) (fun _ ↦ rfl) hp₀ hα₁
   have hc₂_mk := htrans_mk α₀ p₁ c₂Fun (fun u ↦ (u, 0)) (fun t ↦ (1, t)) (fun _ ↦ rfl) hα₀ hp₁
   let H_sq : unitInterval × unitInterval → unitInterval × unitInterval := fun ⟨u, v⟩ ↦
     (Set.Icc.convexComb (c₁Fun v).1 (c₂Fun v).1 u, Set.Icc.convexComb (c₁Fun v).2 (c₂Fun v).2 u)
   have hcc_cont (f g : unitInterval → unitInterval) (hf : Continuous f) (hg : Continuous g) :
       Continuous fun p : unitInterval × unitInterval ↦ Set.Icc.convexComb (f p.2) (g p.2) p.1 :=
-    (((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
-      (continuous_subtype_val.comp (hf.comp continuous_snd))).add
-      ((continuous_subtype_val.comp continuous_fst).mul
-        (continuous_subtype_val.comp (hg.comp continuous_snd)))).subtype_mk _
+    (((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
+      (continuous_subtypeVal.comp (hf.comp continuous_snd))).add
+      ((continuous_subtypeVal.comp continuous_fst).mul
+        (continuous_subtypeVal.comp (hg.comp continuous_snd)))).subtype_mk _
   have hH_cont : Continuous H_sq := Continuous.prodMk
     (hcc_cont _ _ (continuous_fst.comp hc₁_cont) (continuous_fst.comp hc₂_cont))
     (hcc_cont _ _ (continuous_snd.comp hc₁_cont) (continuous_snd.comp hc₂_cont))
   have hn_mem (c : unitInterval → unitInterval × unitInterval) (γ : Path a₀₀ a₁₁)
-      (hc_mk : ∀ v, π (γ v).1 = (F_sq (c v) : G ⧸ N)) (v : unitInterval) :
-      (s (F_sq (c v) : G ⧸ N))⁻¹ * (γ v).1 ∈ N := by
+      (hc_mk : ∀ v, π (γ v).val = (F_sq (c v) : G ⧸ N)) (v : unitInterval) :
+      (s (F_sq (c v) : G ⧸ N))⁻¹ * (γ v).val ∈ N := by
     rw [← QuotientGroup.eq_one_iff, ← QuotientGroup.mk'_apply, map_mul, map_inv, hc_mk v,
       QuotientGroup.mk'_apply, hs_sec _ (hF_in _), inv_mul_cancel]
   have hn_cont (c : unitInterval → unitInterval × unitInterval) (hc : Continuous c)
-      (γ : Path a₀₀ a₁₁) (hmk : ∀ v, π (γ v).1 = (F_sq (c v) : G ⧸ N)) : Continuous fun v ↦
-      Multiplicative.toAdd (eN ⟨(s (F_sq (c v) : G ⧸ N))⁻¹ * (γ v).1, hn_mem c γ hmk v⟩) :=
+      (γ : Path a₀₀ a₁₁) (hmk : ∀ v, π (γ v).val = (F_sq (c v) : G ⧸ N)) : Continuous fun v ↦
+      Multiplicative.toAdd (eN ⟨(s (F_sq (c v) : G ⧸ N))⁻¹ * (γ v).val, hn_mem c γ hmk v⟩) :=
     continuous_toAdd.comp (eN.continuous.comp (((hs_cont.comp_continuous
-      (continuous_subtype_val.comp (F_sq.continuous.comp hc))
-      (fun v ↦ hF_in _)).inv.mul (continuous_subtype_val.comp γ.continuous)).subtype_mk _))
+      (continuous_subtypeVal.comp (F_sq.continuous.comp hc))
+      (fun v ↦ hF_in _)).inv.mul (continuous_subtypeVal.comp γ.continuous)).subtype_mk _))
   let n₁ : unitInterval → N := fun v ↦ ⟨_, hn_mem c₁Fun γ₁ hc₁_mk v⟩
   let n₂ : unitInterval → N := fun v ↦ ⟨_, hn_mem c₂Fun γ₂ hc₂_mk v⟩
   let zFun : unitInterval × unitInterval → ℂ := fun ⟨u, v⟩ ↦
     (1 - (u : ℝ)) • Multiplicative.toAdd (eN (n₁ v)) + (u : ℝ) • Multiplicative.toAdd (eN (n₂ v))
-  have hz_cont : Continuous zFun := ((continuous_const.sub (continuous_subtype_val.comp
+  have hz_cont : Continuous zFun := ((continuous_const.sub (continuous_subtypeVal.comp
       continuous_fst)).smul ((hn_cont c₁Fun hc₁_cont γ₁ hc₁_mk).comp continuous_snd)).add
-    ((continuous_subtype_val.comp continuous_fst).smul
+    ((continuous_subtypeVal.comp continuous_fst).smul
       ((hn_cont c₂Fun hc₂_cont γ₂ hc₂_mk).comp continuous_snd))
   let K : unitInterval × unitInterval → B := fun p ↦
-    ⟨s (F_sq (H_sq p) : G ⧸ N) * (eN.symm (Multiplicative.ofAdd (zFun p))).1, by
+    ⟨s (F_sq (H_sq p) : G ⧸ N) * (eN.symm (Multiplicative.ofAdd (zFun p))).val, by
       change π (s (F_sq (H_sq p) : G ⧸ N) * _) ∈ B₁
       rw [map_mul, QuotientGroup.mk'_apply, hs_sec _ (hF_in _), QuotientGroup.mk'_apply,
-        (QuotientGroup.eq_one_iff _).mpr (eN.symm _).2, mul_one]; exact (F_sq (H_sq p)).2⟩
-  have hK_cont : Continuous K := ((hs_cont.comp_continuous (continuous_subtype_val.comp
-      (F_sq.continuous.comp hH_cont)) (fun p ↦ hF_in _)).mul (continuous_subtype_val.comp
+        (QuotientGroup.eq_one_iff _).mpr (eN.symm _).property, mul_one]; exact (F_sq
+            (H_sq p)).property⟩
+  have hK_cont : Continuous K := ((hs_cont.comp_continuous (continuous_subtypeVal.comp
+      (F_sq.continuous.comp hH_cont)) (fun p ↦ hF_in _)).mul (continuous_subtypeVal.comp
         (eN.symm.continuous.comp (continuous_ofAdd.comp hz_cont)))).subtype_mk _
   have hp2s1 : proj2s 1 = 1 := Subtype.ext (by simp only [proj2s, Set.Icc.coe_one]; norm_num)
   have hc₁_1 : c₁Fun 1 = (1, 1) := by
@@ -1311,12 +1290,12 @@ private lemma homotopy_of_subsquare_lift {G : Type*} [TopologicalSpace G] [Group
   have hc₂_1 : c₂Fun 1 = (1, 1) := by
     dsimp only [c₂Fun]; rw [ite_eq_right_iff.mpr (by simp; norm_num), hp2s1]
   have h_end (u v₀ : unitInterval) (pt : unitInterval × unitInterval) (hc1 : c₁Fun v₀ = pt)
-      (hc2 : c₂Fun v₀ = pt) (hγ : γ₁ v₀ = γ₂ v₀) : (K (u, v₀) : G) = (γ₁ v₀).1 := by
+      (hc2 : c₂Fun v₀ = pt) (hγ : γ₁ v₀ = γ₂ v₀) : (K (u, v₀) : G) = (γ₁ v₀).val := by
     have hn12 : n₂ v₀ = n₁ v₀ := Subtype.ext (by simp [n₁, n₂, hc1, hc2, hγ])
     have hz : zFun (u, v₀) = Multiplicative.toAdd (eN (n₁ v₀)) := by
       dsimp only [zFun]; rw [hn12, ← add_smul, sub_add_cancel, one_smul]
-    change s (F_sq (H_sq (u, v₀)) : G ⧸ N) * (eN.symm (Multiplicative.ofAdd (zFun (u, v₀)))).1 =
-      (γ₁ v₀).1
+    change s (F_sq (H_sq (u, v₀)) : G ⧸ N) * (eN.symm (Multiplicative.ofAdd (zFun (u, v₀)))).val =
+      (γ₁ v₀).val
     rw [show H_sq (u, v₀) = pt by ext <;> simp [H_sq, hc1, hc2], hz, ofAdd_toAdd,
       eN.symm_apply_apply]; simp [n₁, hc1]
   have hH0 (v : unitInterval) : H_sq (0, v) = c₁Fun v := by ext <;> simp [H_sq]
@@ -1338,11 +1317,12 @@ theorem simplyConnectedSpace_comap_of_ker_multiplicative {E G : Type*}
     (eN : N ≃ₜ* Multiplicative ℂ) (B₁ : Subgroup (G ⧸ N)) [SimplyConnectedSpace B₁] :
     SimplyConnectedSpace (B₁.comap (QuotientGroup.mk' N)) := by
   let _ := topologicalGroup_of_lieGroup 𝓘(ℂ, E) ω (G := G); let _ := hN.quotientChartedSpace
-  let π := QuotientGroup.mk' N; let B := B₁.comap π; have hπ1 : π (1 : B).1 = 1 := by simp
-  let π_B : C(B, B₁) := ⟨fun b ↦ ⟨π b.1, b.2⟩,
-    (QuotientGroup.continuous_mk.comp continuous_subtype_val).subtype_mk _⟩
+  let π := QuotientGroup.mk' N; let B := B₁.comap π; have hπ1 : π (1 : B).val = 1 := by simp
+  let π_B : C(B, B₁) := ⟨fun b ↦ ⟨π b.val, b.property⟩,
+    (QuotientGroup.continuous_mk.comp continuous_subtypeVal).subtype_mk _⟩
   have hN_sub_B (n : N) : (n : G) ∈ B := by
-    change π n.1 ∈ B₁; rw [QuotientGroup.mk'_apply, (QuotientGroup.eq_one_iff n.1).mpr n.2]; simp
+    change π n.val ∈ B₁; rw [QuotientGroup.mk'_apply,
+        (QuotientGroup.eq_one_iff n.val).mpr n.property]; simp
   have hpath_conn : PathConnectedSpace B := ⟨⟨1⟩, fun a b ↦
     let ⟨p₁⟩ := PathConnectedSpace.joined (π_B a) (π_B b)
     ⟨(exists_path_lift_with_endpoints hN eN B₁ p₁.toContinuousMap a b
@@ -1357,7 +1337,7 @@ theorem simplyConnectedSpace_comap_of_ker_multiplicative {E G : Type*}
   obtain ⟨U, s, M, δ₀, hM, hM_lt, hUs, hleb⟩ := exists_localSection_cover hN B₁ F.toContinuousMap
   have hMpos : (0 : ℝ) < M := Nat.cast_pos.mpr hM
   let part : unitInterval.Partition M :=
-    { t := fun k ↦ divPt M hM k.1 (Nat.lt_succ_iff.mp k.2)
+    { t := fun k ↦ divPt M hM k.val (Nat.lt_succ_iff.mp k.isLt)
       mono := fun _ _ hkl ↦ div_le_div_of_nonneg_right (by exact_mod_cast hkl) hMpos.le
       t_zero := Subtype.ext (by simp [divPt])
       t_last := Subtype.ext (by simp [divPt, hMpos.ne']) }
@@ -1376,7 +1356,7 @@ theorem simplyConnectedSpace_comap_of_ker_multiplicative {E G : Type*}
       rw [Metric.mem_ball, Prod.dist_eq, Subtype.dist_eq, Subtype.dist_eq, Real.dist_eq,
         Real.dist_eq]; exact lt_of_le_of_lt (max_le (hbd i u) (hbd j v)) hM_lt⟩
   have hcol : ∀ (k : ℕ) (hk : k ≤ M), ∃ p_k : Path (1 : B) 1,
-      (∀ t : unitInterval, π (p_k t).1 = (F (divPt M hM k hk, t) : G ⧸ N)) ∧ δ.Homotopic p_k := by
+      (∀ t : unitInterval, π (p_k t).val = (F (divPt M hM k hk, t) : G ⧸ N)) ∧ δ.Homotopic p_k := by
     intro k; induction k with
     | zero =>
       intro hk; refine ⟨δ, fun t ↦ ?_, Path.Homotopic.refl δ⟩
@@ -1400,7 +1380,7 @@ theorem simplyConnectedSpace_comap_of_ker_multiplicative {E G : Type*}
         if hj0 : j = 0 then (Path.refl (1 : B)).cast (by simp [hj0]) (by simp [hj0])
         else if hjM : j = Fin.last M then (Path.refl (1 : B)).cast (by simp [hjM]) (by simp [hjM])
         else α₀ j
-      have hα_mk (j : Fin (M + 1)) (s : unitInterval) : π (α j s).1 = (F (Set.Icc.convexComb
+      have hα_mk (j : Fin (M + 1)) (s : unitInterval) : π (α j s).val = (F (Set.Icc.convexComb
           (part.t i_fin.castSucc) (part.t i_fin.succ) s, part.t j) : G ⧸ N) := by
         dsimp only [α]; split_ifs with hj0 hjM
         · rw [Path.cast_coe, Path.refl_apply, hπ1, hj0, part.t_zero]
@@ -1432,15 +1412,16 @@ theorem simplyConnectedSpace_comap_of_ker_multiplicative {E G : Type*}
       exact ⟨p_next, hp_next_mk, hδ_pk.trans ((Path.Homotopic.trans_refl p_k).symm.trans
         (htrans.trans (Path.Homotopic.refl_trans p_next)))⟩
   obtain ⟨p_M, hp_M_mk, hδ_pM⟩ := hcol M le_rfl
-  have hp_M_N (t : unitInterval) : (p_M t).1 ∈ N := (QuotientGroup.eq_one_iff (p_M t).1).mp <| by
+  have hp_M_N (t : unitInterval) : (p_M t).val ∈ N :=
+      (QuotientGroup.eq_one_iff (p_M t).val).mp <| by
     have hmk := hp_M_mk t
     rwa [show divPt M hM M le_rfl = 1 from Subtype.ext (by simp [divPt, hMpos.ne']),
       congrArg Subtype.val (F.apply_one t)] at hmk
   let K_M : unitInterval × unitInterval → B := fun ⟨u, t⟩ ↦ ⟨(eN.symm (Multiplicative.ofAdd
-    ((1 - (u : ℝ)) • Multiplicative.toAdd (eN ⟨(p_M t).1, hp_M_N t⟩)))).1, hN_sub_B _⟩
-  have hK_M_cont : Continuous K_M := (continuous_subtype_val.comp (eN.symm.continuous.comp
-    (continuous_ofAdd.comp ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)
-      ).smul (continuous_toAdd.comp (eN.continuous.comp ((continuous_subtype_val.comp
+    ((1 - (u : ℝ)) • Multiplicative.toAdd (eN ⟨(p_M t).val, hp_M_N t⟩)))).val, hN_sub_B _⟩
+  have hK_M_cont : Continuous K_M := (continuous_subtypeVal.comp (eN.symm.continuous.comp
+    (continuous_ofAdd.comp ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)
+      ).smul (continuous_toAdd.comp (eN.continuous.comp ((continuous_subtypeVal.comp
         (p_M.continuous.comp continuous_snd)).subtype_mk _))))))).subtype_mk _
   exact hδ_pM.trans (Path.homotopic_of_continuous_square K_M hK_M_cont
     (fun t ↦ Subtype.ext (by simp [K_M])) (fun t ↦ Subtype.ext (by simp [K_M]))

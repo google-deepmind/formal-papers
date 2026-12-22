@@ -82,6 +82,9 @@ specialization to orthogonally (`hv`-)convex planar lattice polyominoes:
   doi:10.1021/ci00025a030.
 - R. Hammack, W. Imrich, and S. Klavžar, *Handbook of Product Graphs*, 2nd ed., CRC Press,
   2011, doi:10.1201/b10959.
+* S. Prabhu, Sandi Klavžar, M. Anitha, M. Arulperumjothi, Paul Manuel, *Wiener and Average
+  Distance of Irregular Square-Cell Configuration*, arXiv:2604.08992 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -155,11 +158,11 @@ theorem not_isPartialCube_completeGraph_fin_three : ¬ IsPartialCube (⊤ : Simp
 /-- The *Djoković–Winkler relation* `Θ` on `G.edgeSet`: `e₁ = s(w, x)` and `e₂ = s(y, z)` satisfy
 `djokovicWinkler G e₁ e₂` if `G.dist w y + G.dist x z ≠ G.dist w z + G.dist x y`. -/
 @[expose] def djokovicWinkler {V : Type*} (G : SimpleGraph V) (e₁ e₂ : G.edgeSet) : Prop :=
-  ∃ w x y z : V, e₁.1 = s(w, x) ∧ e₂.1 = s(y, z) ∧
+  ∃ w x y z : V, e₁.val = s(w, x) ∧ e₂.val = s(y, z) ∧
     G.dist w y + G.dist x z ≠ G.dist w z + G.dist x y
 
 theorem djokovicWinkler_def {V : Type*} (G : SimpleGraph V) (e₁ e₂ : G.edgeSet) :
-    djokovicWinkler G e₁ e₂ = (∃ w x y z : V, e₁.1 = s(w, x) ∧ e₂.1 = s(y, z) ∧
+    djokovicWinkler G e₁ e₂ = (∃ w x y z : V, e₁.val = s(w, x) ∧ e₂.val = s(y, z) ∧
       G.dist w y + G.dist x z ≠ G.dist w z + G.dist x y) := rfl
 
 private lemma dist_cross_ne_congr {V : Type*} (G : SimpleGraph V) {w x y z w' x' y' z' : V}
@@ -171,7 +174,7 @@ private lemma dist_cross_ne_congr {V : Type*} (G : SimpleGraph V) {w x y z w' x'
 
 /-- Universal endpoint-ordering characterization of `PaperLib.SimpleGraph.djokovicWinkler`. -/
 theorem djokovicWinkler_forall {V : Type*} {G : SimpleGraph V} {e₁ e₂ : G.edgeSet} :
-    djokovicWinkler G e₁ e₂ ↔ ∀ w x y z : V, e₁.1 = s(w, x) → e₂.1 = s(y, z) →
+    djokovicWinkler G e₁ e₂ ↔ ∀ w x y z : V, e₁.val = s(w, x) → e₂.val = s(y, z) →
       G.dist w y + G.dist x z ≠ G.dist w z + G.dist x y := by
   refine ⟨fun ⟨w₀, x₀, y₀, z₀, he₁, he₂, hne⟩ w x y z hw hy ↦
     dist_cross_ne_congr G (he₁.symm.trans hw) (he₂.symm.trans hy) hne, fun h ↦ ?_⟩
@@ -266,7 +269,7 @@ theorem thetaClassEdgeSet_subset_edgeSet {V : Type*} (G : SimpleGraph V) (F : Th
 
 /-- Every `Θ*`-class `F : ThetaClass G` has a nonempty underlying edge set. -/
 theorem nonempty_thetaClassEdgeSet {V : Type*} (G : SimpleGraph V) (F : ThetaClass G) :
-    (thetaClassEdgeSet G F).Nonempty := Quotient.inductionOn F fun e ↦ ⟨e.1, e.2, rfl⟩
+    (thetaClassEdgeSet G F).Nonempty := Quotient.inductionOn F fun e ↦ ⟨e.val, e.property, rfl⟩
 end PartialCubeAndTheta
 
 /-! ### 2. Flipped-Coordinate Characterization, `Θ* = Θ`, and Convex Two-Component Split -/
@@ -276,7 +279,7 @@ variable {V : Type*} {G : SimpleGraph V} {n : ℕ} {f : V → (Fin n → Bool)}
 unique coordinate in `Fin n`, independent of endpoint ordering. -/
 theorem IsIsometricEmbedding.existsUnique_hypercubeEdgeCoord
     (hf : IsIsometricEmbedding G (hypercubeGraph n) f) (e : G.edgeSet) :
-    ∃! i : Fin n, ∀ u v : V, e.1 = s(u, v) → f u i ≠ f v i := by
+    ∃! i : Fin n, ∀ u v : V, e.val = s(u, v) → f u i ≠ f v i := by
   rcases e with ⟨a, ha⟩; induction a using Sym2.ind with | _ u₀ v₀ =>
   obtain ⟨i, hne, huniq⟩ :=
     hypercubeGraph_adj_iff_existsUnique.mp (hf.adj_iff.mp (G.mem_edgeSet.mp ha))
@@ -294,7 +297,7 @@ theorem IsIsometricEmbedding.existsUnique_hypercubeEdgeCoord
 /-- The coordinate `hf.hypercubeEdgeCoord e` differs across the endpoints of `e`. -/
 theorem IsIsometricEmbedding.hypercubeEdgeCoord_spec
     (hf : IsIsometricEmbedding G (hypercubeGraph n) f) (e : G.edgeSet) {u v : V}
-    (huv : e.1 = s(u, v)) : f u (hf.hypercubeEdgeCoord e) ≠ f v (hf.hypercubeEdgeCoord e) :=
+    (huv : e.val = s(u, v)) : f u (hf.hypercubeEdgeCoord e) ≠ f v (hf.hypercubeEdgeCoord e) :=
   (hf.existsUnique_hypercubeEdgeCoord e).choose_spec.1 u v huv
 
 /-- Uniqueness characterization of `IsIsometricEmbedding.hypercubeEdgeCoord`. -/
@@ -308,7 +311,7 @@ theorem IsIsometricEmbedding.hypercubeEdgeCoord_eq_iff
 /-- Every coordinate `j ≠ hf.hypercubeEdgeCoord e` agrees across the endpoints of `e`. -/
 theorem IsIsometricEmbedding.apply_eq_of_ne_hypercubeEdgeCoord
     (hf : IsIsometricEmbedding G (hypercubeGraph n) f) {e : G.edgeSet} {u v : V}
-    (huv : e.1 = s(u, v)) {j : Fin n} (hj : j ≠ hf.hypercubeEdgeCoord e) : f u j = f v j := by
+    (huv : e.val = s(u, v)) {j : Fin n} (hj : j ≠ hf.hypercubeEdgeCoord e) : f u j = f v j := by
   by_contra hne; rcases e with ⟨a, ha⟩; dsimp only at huv; subst huv
   exact hj ((hf.hypercubeEdgeCoord_eq_iff ha j).mpr hne).symm
 
@@ -518,8 +521,11 @@ theorem IsIsometricEmbedding.reachable_deleteEdges_thetaClassEdgeSet_iff
   · intro heq; set b := f u (hf.thetaClassCoord F)
     obtain ⟨p⟩ := ((hf.isGeodesicallyConvexSet_fiber (hf.thetaClassCoord F) b).preconnected_induce
       (hf.preconnected (preconnected_hypercubeGraph n))) ⟨u, rfl⟩ ⟨v, heq.symm⟩
-    exact (p.map { toFun := Subtype.val, map_rel' := fun {x y} hxy ↦
-      (hf.deleteEdges_thetaClassEdgeSet_adj_iff F).mpr ⟨hxy, x.2.trans y.2.symm⟩ }).reachable
+    exact (p.map
+      { toFun := Subtype.val
+        map_rel' := fun {x y} hxy ↦
+          (hf.deleteEdges_thetaClassEdgeSet_adj_iff F).mpr
+            ⟨hxy, x.property.trans y.property.symm⟩ }).reachable
 
 /-- Canonical equivalence `(G.deleteEdges (thetaClassEdgeSet G F)).ConnectedComponent ≃ Bool`. -/
 @[expose] noncomputable def IsIsometricEmbedding.deleteEdgesThetaClassComponentEquivBool
@@ -730,9 +736,9 @@ theorem IsHVConvex.isIsometricEmbedding_gridThermometerEmb {P : Finset (ℤ × �
     (hHV : IsHVConvex P) (hP : IsPolyomino P) {x₀ y₀ : ℤ} {W H : ℕ}
     (hBound : ∀ v ∈ P, x₀ ≤ v.1 ∧ v.1 ≤ x₀ + W ∧ y₀ ≤ v.2 ∧ v.2 ≤ y₀ + H) :
     IsIsometricEmbedding (polyominoGraph P) (SimpleGraph.hypercubeGraph (W + H))
-      (fun u : P ↦ gridThermometerEmb x₀ y₀ W H u.1) := fun u v ↦ by
+      (fun u : P ↦ gridThermometerEmb x₀ y₀ W H u.val) := fun u v ↦ by
   rw [hHV.polyominoGraph_edist_eq hP u v,
-    edist_hypercubeGraph_gridThermometerEmb (hBound u.1 u.2) (hBound v.1 v.2)]
+    edist_hypercubeGraph_gridThermometerEmb (hBound u.val u.property) (hBound v.val v.property)]
 
 /-- **Orthogonally Convex Polyominoes are Partial Cubes**: every `hv`-convex polyomino `P` has a
 partial-cube contact graph `polyominoGraph P`. -/
@@ -775,41 +781,43 @@ theorem vertStepCut_def (P : Finset (ℤ × ℤ)) (b : ℤ) : vertStepCut P b =
 /-- Endpoint characterization of `PaperLib.Combinatorics.Grid.horizStepCut`. -/
 theorem mem_horizStepCut_iff {P : Finset (ℤ × ℤ)} {a : ℤ} {u v : P} :
     s(u, v) ∈ horizStepCut P a ↔
-      (polyominoGraph P).Adj u v ∧ decide (a < u.1.1) ≠ decide (a < v.1.1) := by
+      (polyominoGraph P).Adj u v ∧ decide (a < u.val.1) ≠ decide (a < v.val.1) := by
   rw [horizStepCut_def, Set.mem_ofPred_eq]; constructor
   · rintro ⟨y, ha, ha', he⟩; rcases Sym2.eq_iff.mp he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
       exact ⟨polyominoGraph_adj.mpr (by rw [gridGraphZ2_adj]; dsimp only; omega),
         by simp only [ne_eq, decide_eq_decide]; omega⟩
   · rintro ⟨hadj, hdec⟩; rw [polyominoGraph_adj, gridGraphZ2_adj] at hadj
     simp only [ne_eq, decide_eq_decide] at hdec
-    rcases (by omega : (u.1.1 = a ∧ v.1.1 = a + 1 ∧ u.1.2 = v.1.2) ∨
-        (v.1.1 = a ∧ u.1.1 = a + 1 ∧ u.1.2 = v.1.2)) with ⟨hu₁, hv₁, hy⟩ | ⟨hv₁, hu₁, hy⟩
-    · have hu : u.1 = (a, u.1.2) := Prod.ext hu₁ rfl
-      have hv : v.1 = (a + 1, u.1.2) := Prod.ext hv₁ hy.symm
-      exact ⟨u.1.2, hu ▸ u.2, hv ▸ v.2, by congr 1 <;> exact Subtype.ext (by assumption)⟩
-    · have hv : v.1 = (a, u.1.2) := Prod.ext hv₁ hy.symm
-      have hu : u.1 = (a + 1, u.1.2) := Prod.ext hu₁ rfl
-      refine ⟨u.1.2, hv ▸ v.2, hu ▸ u.2, ?_⟩
+    rcases (by omega : (u.val.1 = a ∧ v.val.1 = a + 1 ∧ u.val.2 = v.val.2) ∨
+        (v.val.1 = a ∧ u.val.1 = a + 1 ∧ u.val.2 = v.val.2)) with ⟨hu₁, hv₁, hy⟩ | ⟨hv₁, hu₁, hy⟩
+    · have hu : u.val = (a, u.val.2) := Prod.ext hu₁ rfl
+      have hv : v.val = (a + 1, u.val.2) := Prod.ext hv₁ hy.symm
+      exact ⟨u.val.2, hu ▸ u.property, hv ▸ v.property,
+        by congr 1 <;> exact Subtype.ext (by assumption)⟩
+    · have hv : v.val = (a, u.val.2) := Prod.ext hv₁ hy.symm
+      have hu : u.val = (a + 1, u.val.2) := Prod.ext hu₁ rfl
+      refine ⟨u.val.2, hv ▸ v.property, hu ▸ u.property, ?_⟩
       rw [Sym2.eq_swap]; congr 1 <;> exact Subtype.ext (by assumption)
 
 /-- Endpoint characterization of `PaperLib.Combinatorics.Grid.vertStepCut`. -/
 theorem mem_vertStepCut_iff {P : Finset (ℤ × ℤ)} {b : ℤ} {u v : P} :
     s(u, v) ∈ vertStepCut P b ↔
-      (polyominoGraph P).Adj u v ∧ decide (b < u.1.2) ≠ decide (b < v.1.2) := by
+      (polyominoGraph P).Adj u v ∧ decide (b < u.val.2) ≠ decide (b < v.val.2) := by
   rw [vertStepCut_def, Set.mem_ofPred_eq]; constructor
   · rintro ⟨x, hb, hb', he⟩; rcases Sym2.eq_iff.mp he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
       exact ⟨polyominoGraph_adj.mpr (by rw [gridGraphZ2_adj]; dsimp only; omega),
         by simp only [ne_eq, decide_eq_decide]; omega⟩
   · rintro ⟨hadj, hdec⟩; rw [polyominoGraph_adj, gridGraphZ2_adj] at hadj
     simp only [ne_eq, decide_eq_decide] at hdec
-    rcases (by omega : (u.1.2 = b ∧ v.1.2 = b + 1 ∧ u.1.1 = v.1.1) ∨
-        (v.1.2 = b ∧ u.1.2 = b + 1 ∧ u.1.1 = v.1.1)) with ⟨hu₂, hv₂, hx⟩ | ⟨hv₂, hu₂, hx⟩
-    · have hu : u.1 = (u.1.1, b) := Prod.ext rfl hu₂
-      have hv : v.1 = (u.1.1, b + 1) := Prod.ext hx.symm hv₂
-      exact ⟨u.1.1, hu ▸ u.2, hv ▸ v.2, by congr 1 <;> exact Subtype.ext (by assumption)⟩
-    · have hv : v.1 = (u.1.1, b) := Prod.ext hx.symm hv₂
-      have hu : u.1 = (u.1.1, b + 1) := Prod.ext rfl hu₂
-      refine ⟨u.1.1, hv ▸ v.2, hu ▸ u.2, ?_⟩
+    rcases (by omega : (u.val.2 = b ∧ v.val.2 = b + 1 ∧ u.val.1 = v.val.1) ∨
+        (v.val.2 = b ∧ u.val.2 = b + 1 ∧ u.val.1 = v.val.1)) with ⟨hu₂, hv₂, hx⟩ | ⟨hv₂, hu₂, hx⟩
+    · have hu : u.val = (u.val.1, b) := Prod.ext rfl hu₂
+      have hv : v.val = (u.val.1, b + 1) := Prod.ext hx.symm hv₂
+      exact ⟨u.val.1, hu ▸ u.property, hv ▸ v.property,
+        by congr 1 <;> exact Subtype.ext (by assumption)⟩
+    · have hv : v.val = (u.val.1, b) := Prod.ext hx.symm hv₂
+      have hu : u.val = (u.val.1, b + 1) := Prod.ext rfl hu₂
+      refine ⟨u.val.1, hv ▸ v.property, hu ▸ u.property, ?_⟩
       rw [Sym2.eq_swap]; congr 1 <;> exact Subtype.ext (by assumption)
 
 /-- Every edge in `horizStepCut P a` is an edge of `polyominoGraph P`. -/
@@ -917,15 +925,15 @@ theorem IsHVConvex.card_thetaClass_polyominoGraph {P : Finset (ℤ × ℤ)} (hHV
     Nat.card_fin]
 
 private lemma mem_projX_of_walk {P : Finset (ℤ × ℤ)} {x : ℤ} {a b : P}
-    (q : (polyominoGraph P).Walk a b) (hax : a.1.1 ≤ x) (hxb : x ≤ b.1.1) : x ∈ projX P := by
+    (q : (polyominoGraph P).Walk a b) (hax : a.val.1 ≤ x) (hxb : x ≤ b.val.1) : x ∈ projX P := by
   induction q with
   | nil => exact le_antisymm hxb hax ▸ mem_projX.mpr ⟨_, Subtype.prop _⟩
   | @cons u c _ hadj _ ih =>
-    have : (u.1.1 - c.1.1).natAbs + (u.1.2 - c.1.2).natAbs = 1 := by
+    have : (u.val.1 - c.val.1).natAbs + (u.val.2 - c.val.2).natAbs = 1 := by
       rwa [polyominoGraph_adj, gridGraphZ2_adj] at hadj
-    by_cases hcx : c.1.1 ≤ x
+    by_cases hcx : c.val.1 ≤ x
     · exact ih hcx hxb
-    · exact (by omega : x = u.1.1) ▸ mem_projX.mpr ⟨u.1.2, u.2⟩
+    · exact (by omega : x = u.val.1) ▸ mem_projX.mpr ⟨u.val.2, u.property⟩
 
 private lemma projX_eq_Icc_of_isPolyomino {P : Finset (ℤ × ℤ)} (hP : IsPolyomino P) :
     ∃ (xMin : ℤ) (W : ℕ), projX P = Finset.Icc xMin (xMin + W) := by

@@ -71,6 +71,8 @@ results are proved under standard Lean axioms.
   Computing, 2009, doi:10.1007/s00200-009-0101-9.
 - Bernd Sturmfels, *Gröbner Bases and Convex Polytopes*, American Mathematical Society, Providence,
   RI, 1995, doi:10.1090/ulect/008.
+* Jan Snellman, *Generating functions for borders*, arXiv:0710.5415 (2007) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -81,11 +83,11 @@ section ClampingPartition
 
 private lemma finite_Iic_finsupp {σ : Type*} (c : σ →₀ ℕ) : (Set.Iic c).Finite := by
   classical
-  let φ : (σ →₀ ℕ) → (↥c.support → ℕ) := fun α i ↦ α i.1
-  have hpi : (Set.pi Set.univ fun i : c.support ↦ {n : ℕ | n ≤ c i.1}).Finite :=
-    Set.Finite.pi fun i ↦ Set.finite_le_nat (c i.1)
+  let φ : (σ →₀ ℕ) → (↥c.support → ℕ) := fun α i ↦ α i.val
+  have hpi : (Set.pi Set.univ fun i : c.support ↦ {n : ℕ | n ≤ c i.val}).Finite :=
+    Set.Finite.pi fun i ↦ Set.finite_le_nat (c i.val)
   have himg : (φ '' Set.Iic c).Finite := by
-    refine hpi.subset ?_; rintro _ ⟨α, hα, rfl⟩ i _; exact hα i.1
+    refine hpi.subset ?_; rintro _ ⟨α, hα, rfl⟩ i _; exact hα i.val
   refine himg.of_finite_image fun α hα β hβ heq ↦ ?_
   ext j
   by_cases hj : j ∈ c.support
@@ -107,28 +109,28 @@ private lemma exists_clamped_conePartition {σ : Type*} [Fintype σ]
   have hB_fin : (Set.Iic c ∩ E).Finite := (finite_Iic_finsupp c).subset Set.inter_subset_left
   let B : Finset (σ →₀ ℕ) := hB_fin.toFinset
   let e : Fin B.card ≃ ↥B := B.equivFin.symm
-  let u : Fin B.card → (σ →₀ ℕ) := fun j ↦ (e j).1
+  let u : Fin B.card → (σ →₀ ℕ) := fun j ↦ (e j).val
   refine ⟨B.card, u, Subtype.val_injective.comp e.injective, ?_, ?_⟩
   · ext α; refine ⟨?_, fun hα ↦ ⟨e.symm ⟨α, hB_fin.mem_toFinset.mpr hα⟩, ?_⟩⟩
-    · rintro ⟨j, rfl⟩; exact hB_fin.mem_toFinset.mp (e j).2
-    · change (e (e.symm ⟨α, _⟩)).1 = α; simp
+    · rintro ⟨j, rfl⟩; exact hB_fin.mem_toFinset.mp (e j).property
+    · change (e (e.symm ⟨α, _⟩)).val = α; simp
   · refine MvPolynomial.isExponentConePartition_iff.mpr ⟨?_, ?_⟩
     · intro j γ hγ
       exact hE_upper (MvPolynomial.memExponentCone_iff.mp hγ).1
-        (hB_fin.mem_toFinset.mp (e j).2).2
+        (hB_fin.mem_toFinset.mp (e j).property).2
     · intro γ hγ
       have hu₀B : γ ⊓ c ∈ B :=
         hB_fin.mem_toFinset.mpr ⟨Set.mem_Iic.mpr inf_le_right, hclamp γ hγ⟩
       let j₀ : Fin B.card := e.symm ⟨γ ⊓ c, hu₀B⟩
       have hj₀_eq : u j₀ = γ ⊓ c := by
-        change (e (e.symm ⟨γ ⊓ c, hu₀B⟩)).1 = γ ⊓ c; simp
+        change (e (e.symm ⟨γ ⊓ c, hu₀B⟩)).val = γ ⊓ c; simp
       refine ⟨j₀, MvPolynomial.memExponentCone_iff.mpr ⟨hj₀_eq ▸ inf_le_left, fun k hk ↦ ?_⟩, ?_⟩
       · rw [hj₀_eq, Finsupp.inf_apply] at hk
         refine Finset.mem_filter.mpr ⟨Finset.mem_univ k, ?_⟩
         rw [hj₀_eq, Finsupp.inf_apply]; omega
       · intro j hj
         obtain ⟨hj_le, hj_dir⟩ := MvPolynomial.memExponentCone_iff.mp hj
-        have hj_le_c : u j ≤ c := (hB_fin.mem_toFinset.mp (e j).2).1
+        have hj_le_c : u j ≤ c := (hB_fin.mem_toFinset.mp (e j).property).1
         have huj_eq : u j = γ ⊓ c := by
           ext i; rw [Finsupp.inf_apply]
           refine le_antisymm (le_min (hj_le i) (hj_le_c i)) ?_
@@ -452,7 +454,7 @@ theorem boundingBox_le_expandedBoundingBox (O : LowerSet (σ →₀ ℕ)) :
 @[simp, grind =] theorem mem_expandedBoundingBox_iff {O : LowerSet (σ →₀ ℕ)} {α : σ →₀ ℕ} :
     α ∈ O.expandedBoundingBox ↔ ∀ i : σ, α i ≤ O.extremeCorner i + 1 := by
   rw [expandedBoundingBox_def, LowerSet.mem_Iic_iff, Finsupp.le_def]
-  simp [Finsupp.add_apply]
+  simp [add_apply]
 
 /-- Every finite lower set `O` is contained in `O.expandedBoundingBox`. -/
 theorem le_expandedBoundingBox_of_finite {O : LowerSet (σ →₀ ℕ)}
@@ -485,9 +487,9 @@ theorem mem_freeDirections_expandedBoundingBox_iff {O : LowerSet (σ →₀ ℕ)
   · by_contra hne
     apply hnot; intro k
     by_cases hk : k = i
-    · subst hk; rw [Finsupp.add_apply, Finsupp.single_eq_same]; have := hu' k; omega
-    · rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hk, add_zero]; exact hu' k
-  · have := hmem i; rw [Finsupp.add_apply, Finsupp.single_eq_same, heq] at this; omega
+    · subst hk; rw [add_apply, Finsupp.single_eq_same]; have := hu' k; omega
+    · rw [add_apply, Finsupp.single_eq_of_ne hk, add_zero]; exact hu' k
+  · have := hmem i; rw [add_apply, Finsupp.single_eq_same, heq] at this; omega
 
 /-- At every point `u ∈ O.boundingBox`, `O.expandedBoundingBox.freeDirections u` is empty. -/
 theorem freeDirections_expandedBoundingBox_eq_empty_of_mem_boundingBox {O : LowerSet (σ →₀ ℕ)}
@@ -547,7 +549,7 @@ theorem exists_conePartition_univ_expandedBoundingBox (O : LowerSet (σ →₀ �
   have hu_box : ∀ j : Fin m, u j ∈ O.expandedBoundingBox := fun j ↦
     mem_expandedBoundingBox_iff.mpr fun i ↦ by
       have hmem : u j ∈ Set.Iic c ∩ Set.univ := hu_range ▸ ⟨j, rfl⟩
-      simpa [c, Finsupp.add_apply] using hmem.1 i
+      simpa [c, add_apply] using hmem.1 i
   obtain ⟨j₀, hj₀⟩ : c ∈ Set.range u := hu_range ▸ ⟨Set.mem_Iic.mpr le_rfl, Set.mem_univ _⟩
   have hj₀_univ : O.expandedBoundingBox.freeDirections (u j₀) = Finset.univ := by
     rw [freeDirections_expandedBoundingBox_eq_filter (hu_box j₀)]; ext i; simp [hj₀, c]
@@ -556,7 +558,7 @@ theorem exists_conePartition_univ_expandedBoundingBox (O : LowerSet (σ →₀ �
   · rw [hu_range, Set.inter_univ, coe_expandedBoundingBox]
   · have hi := (mem_freeDirections_expandedBoundingBox_iff (hu_box j)).mp
       (hj ▸ Finset.mem_univ i)
-    simpa [c, Finsupp.add_apply] using hi
+    simpa [c, add_apply] using hi
 
 /-- **Riquier–Janet complement cone partition of a finite lower set.** If `O : LowerSet (σ →₀ ℕ)`
 is finite in finitely many variables, then `(O.expandedBoundingBox : Set _) \ (O : Set _)` indexes
@@ -576,14 +578,14 @@ theorem exists_conePartition_compl_expandedBoundingBox {O : LowerSet (σ →₀ 
     have hle : γ ⊓ c ≤ O.extremeCorner := le_boundingBox_of_finite hO_fin hmem
     have hEq : γ ⊓ c = γ := by
       ext i; have hi := hle i; rw [Finsupp.inf_apply] at hi ⊢
-      have hci : c i = O.extremeCorner i + 1 := by simp [c, Finsupp.add_apply]
+      have hci : c i = O.extremeCorner i + 1 := by simp [c, add_apply]
       rw [hci] at hi ⊢; omega
     rwa [← hEq]
   obtain ⟨m, u, hu_inj, hu_range, hP⟩ := exists_clamped_conePartition O.lower'.compl c hclamp
   have hu_box : ∀ j : Fin m, u j ∈ O.expandedBoundingBox := fun j ↦
     mem_expandedBoundingBox_iff.mpr fun i ↦ by
       have hmem : u j ∈ Set.Iic c ∩ (O : Set (σ →₀ ℕ))ᶜ := hu_range ▸ ⟨j, rfl⟩
-      simpa [c, Finsupp.add_apply] using hmem.1 i
+      simpa [c, add_apply] using hmem.1 i
   refine ⟨m, u, hu_inj, ?_, isExponentConePartition_freeDirections hu_box hP⟩
   rw [Set.sdiff_eq, coe_expandedBoundingBox]
   exact hu_range

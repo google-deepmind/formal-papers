@@ -128,15 +128,19 @@ private lemma induce_support_compl_eq_bot (G : SimpleGraph V) : G.induce G.suppo
 
 private def induceCongr (G : SimpleGraph V) {A B : Set V} (h : A = B) :
     G.induce A ≃g G.induce B :=
-  ⟨⟨fun x ↦ ⟨x.1, h ▸ x.2⟩, fun x ↦ ⟨x.1, h.symm ▸ x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩, Iff.rfl⟩
+  ⟨⟨fun x ↦ ⟨x.val, h ▸ x.property⟩, fun x ↦ ⟨x.val, h.symm ▸ x.property⟩, fun _ ↦ rfl, fun _ ↦
+    rfl⟩,
+    Iff.rfl⟩
 
 private def induceSubtypeIso (G : SimpleGraph V) {S T : Set V} (hST : S ⊆ T) :
     (G.induce T).induce (Subtype.val ⁻¹' S) ≃g G.induce S :=
-  ⟨⟨fun x ↦ ⟨x.1.1, x.2⟩, fun x ↦ ⟨⟨x.1, hST x.2⟩, x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩, Iff.rfl⟩
+  ⟨⟨fun x ↦ ⟨x.val.val, x.property⟩, fun x ↦ ⟨⟨x.val, hST x.property⟩, x.property⟩, fun _ ↦ rfl,
+    fun _ ↦ rfl⟩, Iff.rfl⟩
 
 private def induceCommIso (G : SimpleGraph V) (S T : Set V) :
     (G.induce S).induce (Subtype.val ⁻¹' T) ≃g (G.induce T).induce (Subtype.val ⁻¹' S) :=
-  ⟨⟨fun x ↦ ⟨⟨x.1.1, x.2⟩, x.1.2⟩, fun x ↦ ⟨⟨x.1.1, x.2⟩, x.1.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
+  ⟨⟨fun x ↦ ⟨⟨x.val.val, x.property⟩, x.val.property⟩, fun x ↦ ⟨⟨x.val.val, x.property⟩,
+    x.val.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
     Iff.rfl⟩
 
 private lemma isCycle_induce_of_isCycle {S : Set V} {u : V} {w : G.Walk u u}
@@ -213,16 +217,17 @@ private lemma IsCompClosed.mem_support_of_mem {S : Set V} (hS : G.IsCompClosed S
     · exact ih (hS hu hadj) x hx'
 
 private lemma IsCompClosed.reachable_induce_iff {S : Set V} (hS : G.IsCompClosed S) (u v : S) :
-    (G.induce S).Reachable u v ↔ G.Reachable u.1 v.1 :=
-  ⟨fun h ↦ h.map (Embedding.induce S).toHom, fun ⟨p⟩ ↦ ⟨p.induce S (hS.mem_support_of_mem u.2 p)⟩⟩
+    (G.induce S).Reachable u v ↔ G.Reachable u.val v.val :=
+  ⟨fun h ↦ h.map (Embedding.induce S).toHom,
+    fun ⟨p⟩ ↦ ⟨p.induce S (hS.mem_support_of_mem u.property p)⟩⟩
 
 /-- For a component-closed set `S`, the connected components of `G.induce S` correspond bijectively
 to the connected components of `G` whose supports lie inside `S`. -/
 def IsCompClosed.induceConnectedComponentEquiv {S : Set V} (hS : G.IsCompClosed S) :
     (G.induce S).ConnectedComponent ≃ {c : G.ConnectedComponent // c.supp ⊆ S} where
-  toFun d := ⟨d.map (Embedding.induce S).toHom, d.ind fun u ↦ hS.supp_subset u.2⟩
+  toFun d := ⟨d.map (Embedding.induce S).toHom, d.ind fun u ↦ hS.supp_subset u.property⟩
   invFun c :=
-    c.1.recOn (motive := fun c' ↦ c'.supp ⊆ S → (G.induce S).ConnectedComponent)
+    c.val.recOn (motive := fun c' ↦ c'.supp ⊆ S → (G.induce S).ConnectedComponent)
       (fun v hv ↦ (G.induce S).connectedComponentMk ⟨v, hv rfl⟩)
       (fun u v p _ ↦ by
         have hcast : ∀ {c₁ c₂ : G.ConnectedComponent} (h : c₁ = c₂)
@@ -233,15 +238,15 @@ def IsCompClosed.induceConnectedComponentEquiv {S : Set V} (hS : G.IsCompClosed 
         have hu : u ∈ S := hv (ConnectedComponent.sound p.reachable)
         exact ConnectedComponent.sound ((hS.reachable_induce_iff ⟨u, hu⟩ ⟨v, hv rfl⟩).mpr
           p.reachable))
-      c.2
+      c.property
   left_inv d := d.ind fun _ ↦ rfl
   right_inv := fun ⟨c, hc⟩ ↦ c.ind (fun _ _ ↦ rfl) hc
 
 @[simp]
 theorem IsCompClosed.induceConnectedComponentEquiv_mk {S : Set V} (hS : G.IsCompClosed S)
     (u : S) :
-    (hS.induceConnectedComponentEquiv ((G.induce S).connectedComponentMk u)).1 =
-      G.connectedComponentMk u.1 := rfl
+    (hS.induceConnectedComponentEquiv ((G.induce S).connectedComponentMk u)).val =
+      G.connectedComponentMk u.val := rfl
 
 @[simp]
 theorem IsCompClosed.induceConnectedComponentEquiv_symm_mk {S : Set V} (hS : G.IsCompClosed S)
@@ -253,13 +258,13 @@ theorem IsCompClosed.induceConnectedComponentEquiv_symm_mk {S : Set V} (hS : G.I
 connected component of `G`. -/
 theorem IsCompClosed.supp_induceConnectedComponentEquiv {S : Set V} (hS : G.IsCompClosed S)
     (d : (G.induce S).ConnectedComponent) :
-    Subtype.val '' d.supp = (hS.induceConnectedComponentEquiv d).1.supp := by
+    Subtype.val '' d.supp = (hS.induceConnectedComponentEquiv d).val.supp := by
   refine d.ind fun u ↦ ?_
   ext v
   simp only [Set.mem_image, ConnectedComponent.mem_supp_iff,
     induceConnectedComponentEquiv_mk, ConnectedComponent.eq]
   refine ⟨fun ⟨w, hwu, hwv⟩ ↦ hwv ▸ (hS.reachable_induce_iff w u).mp hwu, fun hvu ↦ ?_⟩
-  have hv : v ∈ S := hS.reachable_mem u.2 hvu.symm
+  have hv : v ∈ S := hS.reachable_mem u.property hvu.symm
   exact ⟨⟨v, hv⟩, (hS.reachable_induce_iff ⟨v, hv⟩ u).mpr hvu, rfl⟩
 
 /-- A graph is acyclic if and only if its induced subgraphs on a component-closed set `S` and its
@@ -383,7 +388,7 @@ vertex set. -/
 theorem IsFeedbackVertexSet.preimage {F : Type*} [FunLike F V W] [HomClass F G H]
     (f : F) (hf : Function.Injective f) {S : Set W} (hS : H.IsFeedbackVertexSet S) :
     G.IsFeedbackVertexSet (f ⁻¹' S) :=
-  hS.comap ⟨fun u ↦ ⟨f u.1, u.2⟩, fun hadj ↦ map_rel f hadj⟩
+  hS.comap ⟨fun u ↦ ⟨f u.val, u.property⟩, fun hadj ↦ map_rel f hadj⟩
     fun _ _ h ↦ Subtype.ext (hf (congrArg Subtype.val h))
 
 @[simp]
@@ -593,15 +598,15 @@ theorem IsVertexCover.isFeedbackVertexSet_sdiff_singleton {C : Set V}
   classical
   rw [isFeedbackVertexSet_iff]
   refine isAcyclic_of_forall_adj_le_eq
-    (f := fun v : ((C \ {x})ᶜ : Set V) ↦ if v.1 = x then (0 : ℕ) else 1) ?_
+    (f := fun v : ((C \ {x})ᶜ : Set V) ↦ if v.val = x then (0 : ℕ) else 1) ?_
   intro v u w hvu hvw hu hw
-  have hinc : ∀ a b : ((C \ {x})ᶜ : Set V), G.Adj a.1 b.1 → a.1 = x ∨ b.1 = x := by
+  have hinc : ∀ a b : ((C \ {x})ᶜ : Set V), G.Adj a.val b.val → a.val = x ∨ b.val = x := by
     intro a b hab
     rcases hC hab with ha | hb
-    · left; by_contra hax; exact a.2 ⟨ha, hax⟩
-    · right; by_contra hbx; exact b.2 ⟨hb, hbx⟩
-  by_cases hv : v.1 = x
-  · have hux : u.1 ≠ x := fun h ↦ hvu.ne (Subtype.ext (hv.trans h.symm))
+    · left; by_contra hax; exact a.property ⟨ha, hax⟩
+    · right; by_contra hbx; exact b.property ⟨hb, hbx⟩
+  by_cases hv : v.val = x
+  · have hux : u.val ≠ x := fun h ↦ hvu.ne (Subtype.ext (hv.trans h.symm))
     simp [hv, hux] at hu
   · exact Subtype.ext (((hinc v u hvu).resolve_left hv).trans
       ((hinc v w hvw).resolve_left hv).symm)
@@ -730,8 +735,8 @@ theorem feedbackVertexNum_completeGraph_fin_four :
       omega
     obtain ⟨t, ht_sub, ht_card⟩ := Finset.exists_subset_card_eq hcard_compl
     let emb : {x // x ∈ t} ↪ (Sᶜ : Set (Fin 4)) :=
-      ⟨fun x ↦ ⟨x.1, by have hx := ht_sub x.2; simpa using hx⟩,
-        fun _ _ h ↦ Subtype.ext (congrArg (fun z : (Sᶜ : Set (Fin 4)) ↦ z.1) h)⟩
+      ⟨fun x ↦ ⟨x.val, by have hx := ht_sub x.property; simpa using hx⟩,
+        fun _ _ h ↦ Subtype.ext (congrArg (fun z : (Sᶜ : Set (Fin 4)) ↦ z.val) h)⟩
     let u : Finset (Sᶜ : Set (Fin 4)) := t.attach.map emb
     exact hS.cliqueFree_three u ⟨fun _ _ _ _ hab ↦ Subtype.coe_ne_coe.mpr hab, by simp [u, ht_card]⟩
 

@@ -50,6 +50,12 @@ weight `exp (-x)` (`α = 0`), together with the exponentially scaled quadrature 
 * `Quadrature.gaussLaguerre_witness_one`,
   `Quadrature.integral_poly_mul_exp_neg_ne_sum_gaussLaguerreWeight_sharp`: explicit `n = 1`
   witness and degree-`2 * n` quadrature sharpness.
+
+## References
+
+* Xiao Yue, Sotiris A. Tegos, Panagiotis D. Diamantoulakis, Zheng Ma, George K. Karagiannidis,
+  *On the Ergodic Rate of Cognitive Radio Inspired Uplink Multiple Access*, arXiv:2204.05825
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

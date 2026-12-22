@@ -6,13 +6,31 @@ public import TauCeti.Analysis.Contour.Residue.Basic
 
 import PaperLib.NumberTheory.LSeries.Uncompleted
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
 import TauCeti.NumberTheory.DirichletCharacter.Even
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Bounds
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Box
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ChangeLevel
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.CoefficientBound
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ExceptionalPole
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Horizontal
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.LeftContour
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Local
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.PoleRemoved
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.PowerLevel
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Principal
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Repulsion
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ResidueClass
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.SafeHeight
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Taylor
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Truncation
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ZeroFreeRegion
 
 /-!
 # Truncated Explicit Formula for Primitive Dirichlet $L$-Functions
@@ -360,8 +378,7 @@ private lemma rect_contour_shift_explicitIntegrand {q : ℕ} [NeZero q]
       · linarith
   have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous
     (isOpen_Ioo.reProdIm isOpen_Ioo) hF_diff
-    (fun s _ _ ↦ meromorphicAt_explicitIntegrand hne hx_pos s)
-    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr)
+    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr).absolutelyContinuousOnInterval
     (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t)) (by simp)
     (fun t _ ↦ hfront_off _ (Complex.rectBoundary_mem_frontier t))
     (TauCeti.Contour.isNullHomologous_rectBoundary hRect_sub)
@@ -410,7 +427,9 @@ private lemma rect_contour_shift_explicitIntegrand {q : ℕ} [NeZero q]
   have hrect_int := Complex.integral_rectBoundary (hF_diff.continuousOn.mono fun s hs ↦
     ⟨hRect_sub ((Complex.isClosed_rectangle z_bl w_tr).frontier_subset hs), hfront_off s hs⟩)
   rw [hz_re, hw_re, hz_im, hw_im] at hrect_int
-  rw [hrect_int, hsum_res] at hres
+  rw [hrect_int] at hres
+  simp only [smul_eq_mul] at hres
+  rw [hsum_res] at hres
   rw [intervalIntegral.integral_congr (g := fun y : ℝ ↦ F ((c : ℂ) + (y : ℂ) * I)) fun t _ ↦ by
     simp only [F, TauCeti.perronIntegrand_def, mul_div_assoc]]
   have h2piI_ne : (2 * (π : ℂ) * I) ≠ 0 :=
@@ -430,7 +449,7 @@ private lemma rect_contour_shift_explicitIntegrand {q : ℕ} [NeZero q]
         2 * (π : ℂ) * I * (TauCeti.Contour.residue F 0 -
           ∑ ρ ∈ dirichletZeroFinset χ (-T') T',
             (dirichletZeroOrder χ ρ : ℂ) * ((x : ℂ) ^ ρ / ρ)) := by
-      simpa only [smul_eq_mul, ofReal_neg, ofReal_div, ofReal_one, ofReal_ofNat] using hres
+      simpa only [ofReal_neg, ofReal_div, ofReal_one, ofReal_ofNat] using hres
     linear_combination hres'
   have hmul := congrArg (fun u ↦ (2 * (π : ℂ) * I)⁻¹ * u) hI_right
   have hlhs : (2 * (π : ℂ) * I)⁻¹ * (I * ∫ y in (-T')..T', F ((c : ℂ) + (y : ℂ) * I)) =
@@ -474,7 +493,7 @@ private lemma norm_horizontal_explicitIntegrand_le {q : ℕ} [NeZero q]
     have hlog2_gt : (1 / 2 : ℝ) < Real.log 2 := by
       rw [Real.lt_log_iff_exp_lt (by norm_num)]
       have hsq : (Real.exp (1 / 2 : ℝ)) ^ 2 < (2 : ℝ) ^ 2 := by
-        rw [← Real.exp_nat_mul]; norm_num; linarith [Real.exp_one_lt_d9]
+        rw [← Real.exp_natCast_mul]; norm_num; linarith [Real.exp_one_lt_d9]
       nlinarith [Real.exp_pos (1 / 2 : ℝ)]
     have : 1 / Real.log 2 ≤ 2 := by rw [div_le_iff₀ hlog2]; linarith
     linarith

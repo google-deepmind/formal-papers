@@ -72,6 +72,12 @@ without replacement (`S.powersetCard b`) from
   `ProbabilityTheory.integral_uniformOn_piFinset_var_lt_sym`.
 * `ProbabilityTheory.exists_nontrivial_batchSampling_variance_ordering`,
   `ProbabilityTheory.exists_nontrivial_batchSampling_uniformOn_ordering`.
+
+## References
+
+* Marco Boresta, Alberto De Santis, Stefano Lucidi, *On the Batch Size Selection in Stochastic
+  Gradient Methods Using No-Replacement Sampling*, arXiv:2506.08758 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -290,12 +296,12 @@ variable {α E : Type*}
 when `b = 0`). -/
 noncomputable def symMiniBatchAvg [AddCommMonoid E] [Module ℝ E]
     (v : α → E) {b : ℕ} (m : Sym α b) : E :=
-  (b : ℝ)⁻¹ • (m.1.map v).sum
+  (b : ℝ)⁻¹ • (m.val.map v).sum
 
 /-- Definitional expansion of `ProbabilityTheory.symMiniBatchAvg`. -/
 theorem symMiniBatchAvg_def [AddCommMonoid E] [Module ℝ E]
     (v : α → E) {b : ℕ} (m : Sym α b) :
-    symMiniBatchAvg v m = (b : ℝ)⁻¹ • (m.1.map v).sum := rfl
+    symMiniBatchAvg v m = (b : ℝ)⁻¹ • (m.val.map v).sum := rfl
 
 /-- For batch size `b = 0`, `ProbabilityTheory.symMiniBatchAvg` equals `0`. -/
 @[simp, grind =]
@@ -314,7 +320,7 @@ vectors. -/
 theorem symMiniBatchAvg_const [AddCommMonoid E] [Module ℝ E]
     {b : ℕ} (hb : 1 ≤ b) (c : E) (m : Sym α b) : symMiniBatchAvg (fun _ ↦ c) m = c := by
   have hb_ne : (b : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [symMiniBatchAvg_def, Multiset.map_const', m.2, Multiset.sum_replicate,
+  rw [symMiniBatchAvg_def, Multiset.map_const', m.property, Multiset.sum_replicate,
     ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, inv_mul_cancel₀ hb_ne, one_smul]
 
 /-- Additivity of `ProbabilityTheory.symMiniBatchAvg` in the vector family. -/
@@ -324,7 +330,7 @@ theorem symMiniBatchAvg_add [AddCommMonoid E] [Module ℝ E]
     symMiniBatchAvg (fun r ↦ v r + w r) m = symMiniBatchAvg v m + symMiniBatchAvg w m := by
   simp only [symMiniBatchAvg_def, ← smul_add]
   congr 1
-  induction m.1 using Multiset.induction_on with
+  induction m.val using Multiset.induction_on with
   | empty => simp
   | cons a s ih => simp [ih, add_assoc, add_left_comm]
 
@@ -335,7 +341,7 @@ theorem symMiniBatchAvg_sub [AddCommGroup E] [Module ℝ E]
     symMiniBatchAvg (fun r ↦ v r - w r) m = symMiniBatchAvg v m - symMiniBatchAvg w m := by
   simp only [symMiniBatchAvg_def, ← smul_sub]
   congr 1
-  induction m.1 using Multiset.induction_on with
+  induction m.val using Multiset.induction_on with
   | empty => simp
   | cons a s ih => simp only [Multiset.map_cons, Multiset.sum_cons, ih]; abel
 
@@ -346,7 +352,7 @@ theorem symMiniBatchAvg_smul [AddCommMonoid E] [Module ℝ E]
     symMiniBatchAvg (fun r ↦ c • v r) m = c • symMiniBatchAvg v m := by
   rw [symMiniBatchAvg_def, symMiniBatchAvg_def, smul_comm]
   congr 1
-  induction m.1 using Multiset.induction_on with
+  induction m.val using Multiset.induction_on with
   | empty => simp
   | cons a s ih => simp [ih, smul_add]
 
@@ -375,7 +381,7 @@ private lemma card_sym_eq_choose_aux {α : Type*} [DecidableEq α] (S : Finset �
 private lemma sum_multiset_map_eq_sum_count {α E : Type*} [DecidableEq α]
     [AddCommMonoid E] [Module ℝ E] {S : Finset α} {b : ℕ} {m : Sym α b} (hm : m ∈ S.sym b)
     (v : α → E) :
-    (m.1.map v).sum = ∑ r ∈ S, (Multiset.count r (m : Multiset α) : ℝ) • v r := by
+    (m.val.map v).sum = ∑ r ∈ S, (Multiset.count r (m : Multiset α) : ℝ) • v r := by
   have hsub : (m : Multiset α).toFinset ⊆ S := by
     simpa using Multiset.toFinset_subset.mpr fun x hx ↦ Finset.mem_sym_iff.mp hm x hx
   have h0 : ∀ r ∈ S, r ∉ (m : Multiset α).toFinset →
@@ -438,11 +444,11 @@ private lemma sum_sym_insert_decomp {α : Type*} [DecidableEq α] {S : Finset α
   let S' := S.erase r
   let e : (insert r S').sym b ≃ Σ i : Fin (b + 1), S'.sym (b - i) :=
     Finset.symInsertEquiv (Finset.notMem_erase r S)
-  have h1 : ∑ m ∈ S.sym b, g m = ∑ m : ↥((insert r S').sym b), g m.1 := by
+  have h1 : ∑ m ∈ S.sym b, g m = ∑ m : ↥((insert r S').sym b), g m.val := by
     conv_lhs => rw [← Finset.insert_erase hr]
     exact (Finset.sum_coe_sort ((insert r S').sym b) g).symm
-  have h2 : ∑ m : ↥((insert r S').sym b), g m.1 =
-      ∑ x : (Σ i : Fin (b + 1), ↥(S'.sym (b - i))), g (e.symm x).1 :=
+  have h2 : ∑ m : ↥((insert r S').sym b), g m.val =
+      ∑ x : (Σ i : Fin (b + 1), ↥(S'.sym (b - i))), g (e.symm x).val :=
     Fintype.sum_equiv e _ _ fun m ↦ by simp [e]
   rw [h1, h2, Fintype.sum_sigma]
   exact Finset.sum_congr rfl fun i _ ↦
@@ -623,7 +629,7 @@ theorem symMiniBatchAvg_sym_eq {α E : Type*} [DecidableEq α] [AddCommMonoid E]
   have hidR : (#S : ℝ) * (Nat.choose (#S + b - 1) #S : ℝ) =
       (b : ℝ) * (Nat.choose (#S + b - 1) b : ℝ) := by
     exact_mod_cast choose_sym_mean_identity hS hb
-  have hsum : ∑ m ∈ S.sym b, (m.1.map v).sum =
+  have hsum : ∑ m ∈ S.sym b, (m.val.map v).sum =
       (Nat.choose (#S + b - 1) #S : ℝ) • ∑ r ∈ S, v r := by
     rw [Finset.sum_congr rfl fun m hm ↦ sum_multiset_map_eq_sum_count hm v, Finset.sum_comm,
       Finset.smul_sum]

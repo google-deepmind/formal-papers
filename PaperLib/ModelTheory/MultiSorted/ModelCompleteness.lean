@@ -209,10 +209,10 @@ noncomputable def MSTheory.IsModelComplete.toElementaryEmbedding {T : L.MSTheory
     have hN₀ : N₀ ⊨ T := fun ψ hψ ↦ (gN.map_sentence ψ).mpr (hN ψ hψ)
     let fSub : EM.Carrier ↪[L] EN.Carrier :=
       { toEmbedding := fun s ↦
-          ⟨fun x ↦ ⟨f s x.1, hYEN s ⟨x.1, x.2, rfl⟩⟩,
+          ⟨fun x ↦ ⟨f s x.val, hYEN s ⟨x.val, x.property, rfl⟩⟩,
             fun x₁ x₂ h ↦ Subtype.ext (f.injective s (Subtype.ext_iff.mp h))⟩
-        map_fun' := fun fn xs ↦ Subtype.ext (f.map_fun fn fun i ↦ (xs i).1)
-        map_rel' := fun R xs ↦ f.map_rel R fun i ↦ (xs i).1 }
+        map_fun' := fun fn xs ↦ Subtype.ext (f.map_fun fn fun i ↦ (xs i).val)
+        map_rel' := fun R xs ↦ f.map_rel R fun i ↦ (xs i).val }
     let f₀ : M₀ ↪[L] N₀ :=
       ((Equiv.ofEquiv eN).toEmbedding.comp fSub).comp (Equiv.ofEquiv eM).symm.toEmbedding
     let v₀ : ∀ s, BVar Δ s → M₀ s := fun s u ↦ eM s ⟨v s u, hXEM s ⟨u, rfl⟩⟩
@@ -224,7 +224,7 @@ noncomputable def MSTheory.IsModelComplete.toElementaryEmbedding {T : L.MSTheory
       have h1 : (eM s).symm (eM s ⟨v s u, hXEM s ⟨u, rfl⟩⟩) = ⟨v s u, hXEM s ⟨u, rfl⟩⟩ :=
         (eM s).symm_apply_apply _
       have h2 : gN s (f₀ s (v₀ s u)) =
-          ((eN s).symm (eN s (fSub s ((eM s).symm (eM s ⟨v s u, hXEM s ⟨u, rfl⟩⟩))))).1 := rfl
+          ((eN s).symm (eN s (fSub s ((eM s).symm (eM s ⟨v s u, hXEM s ⟨u, rfl⟩⟩))))).val := rfl
       rw [h2, h1, (eN s).symm_apply_apply]; rfl
     rw [← hvN, gN.map_formula φ (fun s u ↦ f₀ s (v₀ s u)), h₀, ← gM.map_formula φ v₀, hvM]
 

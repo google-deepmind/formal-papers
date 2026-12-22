@@ -49,6 +49,9 @@ contractive extension of a pair of mutually adjoint partial operators on closed 
   (1978), 311–328.
 * P. R. Halmos, *Normal dilations and extensions of operators*, Summa Brasil. Math. 2 (1950),
   125–134.
+* Michael A. Dritschel, Alejandra Maestripieri, James Rovnyak, *Hermitian indices and
+  factorization of selfadjoint operators on a Kreĭn space*, arXiv:2601.22366 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -497,14 +500,14 @@ theorem exists_contraction_extension_and_adjoint
       _ = 1 := by norm_num
   · have hx : e₁ (x : E₁) = WithLp.toLp 2 (x, 0) := by
       apply WithLp.ofLp_injective 2
-      ext <;> simp [e₁, Submodule.starProjection_orthogonal_apply_eq_zero x.2]
+      ext <;> simp [e₁, Submodule.starProjection_orthogonal_apply_eq_zero x.property]
     have hblk : blockOp A B C D (WithLp.toLp 2 (x, (0 : ↥M₁ᗮ))) = e₂ (G₁ x) := by
       apply WithLp.ofLp_injective 2
       ext <;> simp [e₂, A, C, Submodule.adjoint_subtypeL]
     simp [G, hx, hblk]
   · have hy : e₂ (y : E₂) = WithLp.toLp 2 (y, 0) := by
       apply WithLp.ofLp_injective 2
-      ext <;> simp [e₂, Submodule.starProjection_orthogonal_apply_eq_zero y.2]
+      ext <;> simp [e₂, Submodule.starProjection_orthogonal_apply_eq_zero y.property]
     have hGadj : G.adjoint =
         (e₁.symm : WithLp 2 (↥M₁ × ↥M₁ᗮ) →L[𝕜] E₁) ∘L
           blockOp A.adjoint C.adjoint B.adjoint D.adjoint ∘L

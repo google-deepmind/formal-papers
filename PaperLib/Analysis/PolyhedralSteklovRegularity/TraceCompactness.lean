@@ -12,8 +12,9 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
-import TauCeti.MeasureTheory.Function.AEEqOfIntegralContinuous
+import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
@@ -206,11 +207,11 @@ theorem W1p.norm_halfSpaceTrace_sq_le_young (a : ℝ) {ε : ℝ} (hε : 0 < ε)
       ((W1p.hyperplaneTrace (p := 2) ENNReal.ofNat_ne_top a).continuous.norm).rpow_const
         fun _ ↦ Or.inr zero_le_two
   have hc1 : Continuous fun w ↦ ‖W1p.value (R w)‖ ^ 2 := by
-    simpa only [ContinuousLinearMap.comp_apply, W1p.valueL_apply, Real.rpow_two] using
-      ((W1p.valueL.comp R).continuous.norm).rpow_const fun _ ↦ Or.inr zero_le_two
+    simpa only [ContinuousLinearMap.comp_apply, Real.rpow_two] using
+      ((W1p.value.comp R).continuous.norm).rpow_const fun _ ↦ Or.inr zero_le_two
   have hc2 : Continuous fun w ↦ ‖W1p.gradient (R w)‖ ^ 2 := by
-    simpa only [ContinuousLinearMap.comp_apply, W1p.gradientL_apply, Real.rpow_two] using
-      ((W1p.gradientL.comp R).continuous.norm).rpow_const fun _ ↦ Or.inr zero_le_two
+    simpa only [ContinuousLinearMap.comp_apply, Real.rpow_two] using
+      ((W1p.gradient.comp R).continuous.norm).rpow_const fun _ ↦ Or.inr zero_le_two
   have hwhole : ∀ w : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ 2,
       ‖W1p.hyperplaneTrace (p := 2) ENNReal.ofNat_ne_top a w‖ ^ 2 ≤
         ε⁻¹ * ‖W1p.value (R w)‖ ^ 2 + ε * ‖W1p.gradient (R w)‖ ^ 2 := fun w ↦
@@ -230,8 +231,8 @@ theorem W1p.norm_halfSpaceTrace_sq_le_mul (a : ℝ)
       2 * ‖W1p.value u‖ * ‖W1p.gradient u‖ := by
   rcases eq_or_lt_of_le (norm_nonneg (W1p.value u)) with hv0 | hvpos
   · have hu0 : u = 0 := W1p.ext_value <| by
-      rw [norm_eq_zero.mp hv0.symm, ← W1p.valueL_apply, map_zero]
-    rw [hu0, map_zero, norm_zero, zero_pow two_ne_zero, ← W1p.valueL_apply, map_zero,
+      rw [norm_eq_zero.mp hv0.symm, map_zero]
+    rw [hu0, map_zero, norm_zero, zero_pow two_ne_zero, map_zero,
       norm_zero, mul_zero, zero_mul]
   · rcases eq_or_lt_of_le (norm_nonneg (W1p.gradient u)) with hg0 | hgpos
     · rw [← hg0, mul_zero]
@@ -403,7 +404,9 @@ theorem not_finiteDimensional_lp_frontier [Nontrivial E]
     (measurableSet_frontier_inter_preimage_normalCylinder _ e a b).inter
       (e.measurable_snd_apply (hBopen k).measurableSet)
   have hfinF := frontier_euclideanHausdorffMeasure_lt_top hΩ hb
-  refine L2.not_finiteDimensional_of_pairwise_disjoint hAmeas (fun k ↦ ?_) (fun k ↦ ?_) ?_
+  refine not_finiteDimensional_Lp_of_pairwise_disjoint hAmeas (fun k ↦ ?_) (fun k ↦ ?_) ?_
+  · rw [Measure.restrict_apply (hAmeas k)]
+    exact ((measure_mono inter_subset_right).trans_lt hfinF).ne
   · rw [Measure.restrict_apply (hAmeas k),
       inter_eq_left.2 (inter_subset_left.trans inter_subset_left)]
     have himg : (fun y ↦ e.symm (normalGraphEmbedding φ y)) '' B k ⊆ A k := by
@@ -417,8 +420,6 @@ theorem not_finiteDimensional_lp_frontier [Nontrivial E]
     have h0' := measure_mono_null himg h0
     rw [hc.euclideanHausdorffMeasure_image_boundaryParametrization_eq_zero_iff] at h0'
     exact ((hBopen k).measure_pos volume (hBne k)).ne' h0'
-  · rw [Measure.restrict_apply (hAmeas k)]
-    exact ((measure_mono inter_subset_right).trans_lt hfinF).ne
   · intro j k hjk
     have hdisjB : Disjoint (B j) (B k) := by
       wlog hlt : j < k generalizing j k
@@ -588,14 +589,14 @@ theorem W1p.isCompactOperator_frontierTrace
     (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) :
     IsCompactOperator (W1p.frontierTrace (p := 2) ENNReal.ofNat_ne_top hΩ hb) := by
   obtain ⟨C, _, hC⟩ := W1p.exists_norm_frontierTrace_le_mul_rpow hΩ hb
-  have hK := W1p.isCompactOperator_valueL_of_isLipschitzDomainWith (p := 2) hΩ hb
+  have hK := W1p.isCompactOperator_value_of_isLipschitzDomainWith (p := 2) hΩ hb
   refine hK.of_norm_le_mul_rpow_mul_rpow
-    (T₀ := (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).toLinearMap)
+    (T₀ := (W1p.value (mu := volume) (Omega := Ω) (p := 2)).toLinearMap)
     (ContinuousLinearMap.id ℝ (W1p volume Ω 2))
     (T := (W1p.frontierTrace (p := 2) ENNReal.ofNat_ne_top hΩ hb).toLinearMap)
     (C := C) (θ := 1 / 2) (by norm_num) (by norm_num) fun u ↦ ?_
   have hsub : (1 : ℝ) - 1 / 2 = 1 / 2 := by ring
-  simpa only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.id_apply, W1p.valueL_apply, hsub]
+  simpa only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.id_apply, hsub]
     using hC u
 
 /-- **Dense range of the Sobolev boundary trace operator**

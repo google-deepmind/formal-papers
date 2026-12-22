@@ -37,6 +37,12 @@ without extra hypotheses:
   `Matrix.posSemidef_riccatiStep`, `Matrix.posSemidef_riccatiIter`,
   `Matrix.posSemidef_riccatiStep_sub_riccatiStep`, `Matrix.posSemidef_riccatiIter_succ_sub`,
   `Matrix.steinLinearMap_of_dare`, `Matrix.sum_stageCost_eq_of_dare`.
+
+## References
+
+* Jalal Arabneydi, Mohammad M. Baharloo, Amir G. Aghdam, *Optimal Distributed Control for
+  Leader-Follower Networks: A Scalable Design*, arXiv:2012.00239 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

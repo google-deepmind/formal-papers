@@ -45,6 +45,8 @@ decompositions on open subsets of the target support, all under standard Lean ax
 - Tue Tjur, *Probability based on Radon measures*, John Wiley & Sons, 1980.
 - V. I. Bogachev, *Measure Theory*, Springer-Verlag, Berlin, 2007,
   doi:10.1007/978-3-540-34514-5, ISBN 978-3-540-34513-8.
+* Jason Cantarella, Tetsuo Deguchi, Clayton Shonkwiler, Erica Uehara, *Random graph embeddings
+  with general edge potentials*, arXiv:2205.09049 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -487,13 +489,13 @@ private lemma iUnion_disjointCoverPieces {Y : Type*} {K : Set Y} {n : ℕ} {W : 
   classical
   have hex : ∃ m : ℕ, ∃ hm : m < n, y ∈ W ⟨m, hm⟩ := by
     obtain ⟨k, hk⟩ := mem_iUnion.mp (hcov hyK)
-    exact ⟨k.1, k.2, hk⟩
+    exact ⟨k.val, k.isLt, hk⟩
   let m := Nat.find hex
   obtain ⟨hm, hym⟩ := Nat.find_spec hex
   refine mem_iUnion.mpr ⟨⟨m, hm⟩, ⟨hyK, hym⟩, ?_⟩
   rw [mem_iUnion₂]
   rintro ⟨j, hj_lt, hyj⟩
-  exact Nat.find_min hex hj_lt ⟨j.2, hyj⟩
+  exact Nat.find_min hex hj_lt ⟨j.isLt, hyj⟩
 
 private lemma setIntegral_isCompact_eq_of_forall_isTjurCondProb {X Y : Type*}
     [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
@@ -522,7 +524,7 @@ private lemma setIntegral_isCompact_eq_of_forall_isTjurCondProb {X Y : Type*}
       ∀ B : Set Y, MeasurableSet B → B ⊆ K ∩ V →
         |∫ x in t ⁻¹' B, f x ∂μ - ∫ z in B, Φ z ∂(μ.map t)| ≤
           2 * δ * (μ.map t).real B := fun p ↦ by
-    have hpU : (p : Y) ∈ U := hKU p.2
+    have hpU : (p : Y) ∈ U := hKU p.property
     obtain ⟨W₁, hW₁_open, hpW₁, hW₁U⟩ := continuousOn_iff.mp (hcont f) p hpU
       (Metric.ball (Φ p) δ) Metric.isOpen_ball (Metric.mem_ball_self hδ)
     obtain ⟨W₂, hW₂_open, hpW₂, hW₂_cond⟩ :=
@@ -666,7 +668,7 @@ theorem isTjurDecomposition_of_forall_isTjurCondProb {X Y : Type*}
   have : LocallyCompactSpace U := hU.locallyCompactSpace
   let E : CompactExhaustion U := CompactExhaustion.choice U
   let K : ℕ → Set Y := fun m ↦ Subtype.val '' E m
-  have hK_comp : ∀ m, IsCompact (K m) := fun m ↦ (E.isCompact m).image continuous_subtype_val
+  have hK_comp : ∀ m, IsCompact (K m) := fun m ↦ (E.isCompact m).image continuous_subtypeVal
   have hK_meas : ∀ m, MeasurableSet (K m) := fun m ↦ (hK_comp m).isClosed.measurableSet
   have hKU : ∀ m, K m ⊆ U := fun m ↦ Subtype.coe_image_subset U (E m)
   let Φ : Y → ℝ := fun y ↦ ∫ x, f x ∂fam y

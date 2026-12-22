@@ -80,6 +80,12 @@ embedding theorem for $\mathcal{A}_m(\mathbb{R}^n)$ under standard Lean axioms:
   `MeasureTheory.exists_almgrenEmbedding`.
 - `MeasureTheory.unorderedTuple_finTwo_real_sortEmbed_witness`,
   `MeasureTheory.unorderedTuple_finTwo_euclidean_witness`.
+
+## References
+
+* David Bate, Ana Lucía García Pulido, *Bi-Lipschitz embeddings of the space of unordered
+  $m$-tuples with a partial transportation metric*, arXiv:2212.01280 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -891,7 +897,7 @@ private lemma almgren_bad_grid_card_le {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m)
   have hk₀_abs : 1 / Real.sqrt n ≤ |u k₀| := by
     have hrt := Real.sqrt_le_sqrt hk₀
     rwa [one_div, Real.sqrt_inv, Real.sqrt_sq_eq_abs, ← one_div] at hrt
-  let πOff : (Fin n → Fin L) → ({k : Fin n // k ≠ k₀} → Fin L) := fun a k ↦ a k.1
+  let πOff : (Fin n → Fin L) → ({k : Fin n // k ≠ k₀} → Fin L) := fun a k ↦ a k.val
   have hinj : Set.InjOn πOff (B : Set (Fin n → Fin L)) := by
     intro a ha a' ha' hπ
     have haB : |inner ℝ v (almgrenGridVec n m a)| < δ * ‖v‖ := (Finset.mem_filter.1 ha).2

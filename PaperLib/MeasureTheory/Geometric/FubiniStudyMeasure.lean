@@ -2,9 +2,10 @@ module
 
 public import PaperLib.InformationTheory.QuantumEntropy.Gibbs
 public import PaperLib.Topology.ComplexProjectiveSpace.FubiniStudy.Basic
-public import PaperLib.Topology.ComplexProjectiveSpace.Projectivization
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
+public import TauCeti.LinearAlgebra.Projectivization.HermitianProjector
+public import TauCeti.Topology.ComplexProjectiveSpace.Projectivization
 public import TauCeti.Topology.Instances.Matrix
 
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
@@ -12,7 +13,9 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Prod
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.Matrix.MeasurableSpace
+import TauCeti.Geometry.RealAlgebraic.HermitianProjectorEmbedding
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
@@ -20,39 +23,42 @@ import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 This module constructs the normalized Haar probability measure on the unitary group $U(n)$, its
 pushforward Fubini–Study probability and dimension-scaled measures on
-`TauCeti.ComplexProjectiveSpace n`, the rank-one pure-state projection matrix
-`TauCeti.ComplexProjectiveSpace.pureStateMatrix`, and the exact first- and second-moment matrix
-integrals over $\mathbb{CP}^n$.
+`TauCeti.ComplexProjectiveSpace n`, quantum density-matrix and overlap properties of the rank-one
+Hermitian projector `p ↦ (homeomorphProjectivization n p).hermitianProjector`, and the exact first-
+and second-moment matrix integrals over $\mathbb{CP}^n$.
 
 ## Main declarations
 
 * `MeasureTheory.unitaryHaarProbMeasure`, `MeasureTheory.unitaryHaarProbMeasure_def`,
   `MeasureTheory.eq_unitaryHaarProbMeasure_of_isMulLeftInvariant`: normalized Haar probability
   measure on `Matrix.unitaryGroup (Fin n) ℂ` and left-invariance uniqueness.
-* `TauCeti.ComplexProjectiveSpace.pureStateMatrix`,
-  `TauCeti.ComplexProjectiveSpace.pureStateMatrix_def`,
-  `TauCeti.ComplexProjectiveSpace.toEuclideanCLM_pureStateMatrix`,
-  `TauCeti.ComplexProjectiveSpace.pureStateMatrix_mk_apply`,
-  `TauCeti.ComplexProjectiveSpace.isDensityMatrix_pureStateMatrix`,
-  `TauCeti.ComplexProjectiveSpace.pureStateMatrix_smul`,
-  `TauCeti.ComplexProjectiveSpace.trace_pureStateMatrix_mul`,
-  `TauCeti.ComplexProjectiveSpace.re_trace_pureStateMatrix_mul_eq_zero_iff`: rank-one pure-state
-  density matrix $|\psi\rangle\langle\psi|$ on $\mathbb{CP}^n$, unitary covariance, overlap square
-  formula, and projective orthogonality characterization.
+* `TauCeti.ComplexProjectiveSpace.hermitianProjector_homeomorphProjectivization_mk_apply`,
+  `continuous_hermitianProjector_homeomorphProjectivization`,
+  `isDensityMatrix_hermitianProjector_homeomorphProjectivization`,
+  `trace_hermitianProjector_homeomorphProjectivization_mul`,
+  `re_trace_hermitianProjector_homeomorphProjectivization_mul_eq_zero_iff`:
+  entrywise formula, continuity, quantum density-matrix property, overlap square formula, and
+  projective orthogonality characterization for the rank-one projector
+  `Projectivization.hermitianProjector ∘ homeomorphProjectivization n`.
 * `MeasureTheory.fubiniStudyProbMeasure`, `MeasureTheory.fubiniStudyProbMeasure_def`,
   `MeasureTheory.measurePreserving_smul_fubiniStudyProbMeasure`,
   `MeasureTheory.eq_fubiniStudyProbMeasure_of_unitaryInvariant`,
   `MeasureTheory.fubiniStudyMeasure`, `MeasureTheory.fubiniStudyMeasure_def`,
   `MeasureTheory.fubiniStudyMeasure_univ`: canonical $U(n + 1)$-invariant Fubini–Study probability
   measure on $\mathbb{CP}^n$, its uniqueness, and the $(n + 1)$-scaled Fubini–Study volume measure.
-* `MeasureTheory.integral_pureStateMatrix_fubiniStudyProbMeasure`,
-  `MeasureTheory.integral_pureStateMatrix_fubiniStudyMeasure`,
-  `MeasureTheory.integral_trace_mul_smul_pureStateMatrix_fubiniStudyProbMeasure`,
-  `MeasureTheory.integral_trace_mul_smul_pureStateMatrix_fubiniStudyMeasure`: first-moment
+* `MeasureTheory.integral_hermitianProjector_fubiniStudyProbMeasure`,
+  `MeasureTheory.integral_hermitianProjector_fubiniStudyMeasure`,
+  `MeasureTheory.integral_trace_mul_smul_hermitianProjector_fubiniStudyProbMeasure`,
+  `MeasureTheory.integral_trace_mul_smul_hermitianProjector_fubiniStudyMeasure`: first-moment
   resolution of the identity $\int_{\mathbb{CP}^n} |\psi\rangle\langle\psi|\,\mathrm{d}\mu_\psi =
   I_{n+1}$ and second-moment identity
   $\int_{\mathbb{CP}^n} \mathrm{Tr}(A |\psi\rangle\langle\psi|)\,|\psi\rangle\langle\psi|\,
   \mathrm{d}\mu_\psi = \frac{1}{n + 2}(A + \mathrm{Tr}(A) I_{n+1})$.
+
+## References
+
+* Dorje C. Brody, Rishindra Melanathuru, *Decoherence from universal tomographic measurements*,
+  arXiv:2511.07369 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,11 +148,6 @@ end MeasureTheory
 
 namespace TauCeti.ComplexProjectiveSpace
 
-/-- `ComplexProjectiveSpace n` is second-countable as an open quotient of the unit sphere. -/
-scoped instance instSecondCountableTopology (n : ℕ) :
-    SecondCountableTopology (ComplexProjectiveSpace n) :=
-  (isOpenQuotientMap_mk n).secondCountableTopology
-
 /-- Scoped Borel `σ`-algebra on `ComplexProjectiveSpace n`. -/
 scoped instance instMeasurableSpace (n : ℕ) :
     MeasurableSpace (ComplexProjectiveSpace n) :=
@@ -157,161 +158,113 @@ scoped instance instBorelSpace (n : ℕ) :
     BorelSpace (ComplexProjectiveSpace n) :=
   ⟨rfl⟩
 
-/-- The rank-one pure-state projection matrix $|\psi\rangle\langle\psi| \in M_{n+1}(\mathbb{C})$
-associated to a ray `p : ComplexProjectiveSpace n`, defined as the matrix in the standard basis of
-the tautological orthogonal projection `lineProjection p`. -/
-def pureStateMatrix {n : ℕ} (p : ComplexProjectiveSpace n) :
-    Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ :=
-  (Matrix.toEuclideanCLM (n := Fin (n + 1)) (𝕜 := ℂ)).symm (lineProjection p)
-
-/-- Definitional unfolding of `TauCeti.ComplexProjectiveSpace.pureStateMatrix`. -/
-theorem pureStateMatrix_def {n : ℕ} (p : ComplexProjectiveSpace n) :
-    pureStateMatrix p =
-      (Matrix.toEuclideanCLM (n := Fin (n + 1)) (𝕜 := ℂ)).symm (lineProjection p) := by
-  rfl
-
-/-- Applying `Matrix.toEuclideanCLM` to `pureStateMatrix p` recovers `lineProjection p`. -/
+/-- Explicit entry formula for `(homeomorphProjectivization n ·).hermitianProjector` on a
+unit-sphere representative:
+`(homeomorphProjectivization n (mk n v)).hermitianProjector i j = v.1 i * star (v.1 j)`. -/
 @[simp]
-theorem toEuclideanCLM_pureStateMatrix {n : ℕ} (p : ComplexProjectiveSpace n) :
-    Matrix.toEuclideanCLM (n := Fin (n + 1)) (𝕜 := ℂ) (pureStateMatrix p) = lineProjection p := by
-  exact StarAlgEquiv.apply_symm_apply _ _
-
-/-- Explicit entry formula on a unit-sphere representative:
-`pureStateMatrix (mk n v) i j = v.1 i * star (v.1 j)`. -/
-@[simp]
-theorem pureStateMatrix_mk_apply {n : ℕ}
+theorem hermitianProjector_homeomorphProjectivization_mk_apply {n : ℕ}
     (v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) (i j : Fin (n + 1)) :
-    pureStateMatrix (mk n v) i j =
+    (homeomorphProjectivization n (mk n v)).hermitianProjector i j =
       (v : EuclideanSpace ℂ (Fin (n + 1))) i * star ((v : EuclideanSpace ℂ (Fin (n + 1))) j) := by
-  have happ := congrArg (fun u : EuclideanSpace ℂ (Fin (n + 1)) ↦ u i)
-    (congrArg (fun L : EuclideanSpace ℂ (Fin (n + 1)) →L[ℂ] EuclideanSpace ℂ (Fin (n + 1)) ↦
-      L (EuclideanSpace.single j 1)) (toEuclideanCLM_pureStateMatrix (mk n v)))
-  rw [Matrix.toEuclideanCLM_apply_apply] at happ
-  have hlhs : (∑ k : Fin (n + 1),
-      pureStateMatrix (mk n v) i k * (EuclideanSpace.single j (1 : ℂ)) k) =
-      pureStateMatrix (mk n v) i j := by
-    rw [Finset.sum_eq_single j]
-    · simp
-    · intro k _ hkj
-      simp [hkj]
-    · intro hj
-      exact absurd (Finset.mem_univ j) hj
-  rw [hlhs, lineProjection_mk_apply] at happ
-  simpa [EuclideanSpace.inner_single_right, PiLp.smul_apply, smul_eq_mul, mul_comm] using happ
+  rw [homeomorphProjectivization_mk, Projectivization.hermitianProjector_mk,
+    rankOneHermitianProjector_apply, EuclideanSpace.star_dotProduct_self_eq_norm_sq,
+    norm_eq_of_mem_sphere v]
+  simp
 
-/-- Continuity of `p ↦ pureStateMatrix p` on `ComplexProjectiveSpace n`. -/
+/-- Continuity of `p ↦ (homeomorphProjectivization n p).hermitianProjector` on
+`ComplexProjectiveSpace n`. -/
 @[fun_prop]
-theorem continuous_pureStateMatrix (n : ℕ) :
-    Continuous (pureStateMatrix (n := n)) :=
-  Matrix.continuous_toEuclideanCLM_symm.comp continuous_lineProjection
+theorem continuous_hermitianProjector_homeomorphProjectivization (n : ℕ) :
+    Continuous (fun p : ComplexProjectiveSpace n ↦
+      (homeomorphProjectivization n p).hermitianProjector) :=
+  Projectivization.continuous_hermitianProjector.comp (homeomorphProjectivization n).continuous
 
-/-- Every pure-state matrix `pureStateMatrix p` is Hermitian. -/
-theorem isHermitian_pureStateMatrix {n : ℕ} (p : ComplexProjectiveSpace n) :
-    (pureStateMatrix p).IsHermitian := by
-  induction p using ComplexProjectiveSpace.inductionOn with
-  | h v =>
-    ext i j
-    simp [pureStateMatrix_mk_apply, mul_comm]
-
-/-- Every pure-state matrix `pureStateMatrix p` has unit trace. -/
-@[simp]
-theorem trace_pureStateMatrix {n : ℕ} (p : ComplexProjectiveSpace n) :
-    (pureStateMatrix p).trace = 1 := by
-  induction p using ComplexProjectiveSpace.inductionOn with
-  | h v =>
-    simp only [Matrix.trace, Matrix.diag_apply, pureStateMatrix_mk_apply, RCLike.star_def,
-      mul_comm _ ((starRingEnd ℂ) _), RCLike.conj_mul]
-    have hnorm : ∑ i : Fin (n + 1), ‖(v : EuclideanSpace ℂ (Fin (n + 1))) i‖ ^ 2 = 1 := by
-      have hv1 : ‖(v : EuclideanSpace ℂ (Fin (n + 1)))‖ ^ 2 = 1 := by
-        rw [norm_eq_of_mem_sphere v, one_pow]
-      rwa [EuclideanSpace.norm_sq_eq] at hv1
-    norm_cast
-    exact congrArg Complex.ofReal hnorm
-
-/-- Every pure-state matrix `pureStateMatrix p` is idempotent (`P * P = P`). -/
-@[simp]
-theorem pureStateMatrix_mul_self {n : ℕ} (p : ComplexProjectiveSpace n) :
-    pureStateMatrix p * pureStateMatrix p = pureStateMatrix p := by
-  induction p using ComplexProjectiveSpace.inductionOn with
-  | h v =>
-    have hv : ∑ k : Fin (n + 1),
-        (v : EuclideanSpace ℂ (Fin (n + 1))) k * star (v.1 k) = 1 := by
-      have htr := trace_pureStateMatrix (mk n v)
-      simp only [Matrix.trace, Matrix.diag_apply, pureStateMatrix_mk_apply] at htr
-      exact htr
-    ext i j
-    simp only [Matrix.mul_apply, pureStateMatrix_mk_apply]
-    calc ∑ k : Fin (n + 1), v.1 i * star (v.1 k) * (v.1 k * star (v.1 j))
-        = v.1 i * star (v.1 j) * ∑ k : Fin (n + 1), v.1 k * star (v.1 k) := by
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun k _ ↦ by ring
-      _ = v.1 i * star (v.1 j) := by rw [hv, mul_one]
-
-/-- Every pure-state matrix `pureStateMatrix p` is positive semidefinite. -/
-theorem posSemidef_pureStateMatrix {n : ℕ} (p : ComplexProjectiveSpace n) :
-    (pureStateMatrix p).PosSemidef := by
-  have h : (pureStateMatrix p)ᴴ * pureStateMatrix p = pureStateMatrix p := by
-    rw [(isHermitian_pureStateMatrix p).eq, pureStateMatrix_mul_self]
-  rw [← h]
-  exact Matrix.posSemidef_conjTranspose_mul_self (pureStateMatrix p)
-
-/-- Every pure-state matrix `pureStateMatrix p` is a quantum density matrix. -/
-theorem isDensityMatrix_pureStateMatrix {n : ℕ} (p : ComplexProjectiveSpace n) :
-    (pureStateMatrix p).IsDensityMatrix := by
-  rw [Matrix.isDensityMatrix_iff]
-  exact ⟨posSemidef_pureStateMatrix p, trace_pureStateMatrix p⟩
-
-/-- Unitary conjugation equivariance: `pureStateMatrix (U • p) = U * pureStateMatrix p * Uᴴ`. -/
-theorem pureStateMatrix_smul {n : ℕ} (U : Matrix.unitaryGroup (Fin (n + 1)) ℂ)
+/-- Every rank-one projector `(homeomorphProjectivization n p).hermitianProjector` is Hermitian. -/
+theorem isHermitian_hermitianProjector_homeomorphProjectivization {n : ℕ}
     (p : ComplexProjectiveSpace n) :
-    pureStateMatrix (U • p) =
-      (U : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) * pureStateMatrix p *
-        (U : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)ᴴ := by
-  induction p using ComplexProjectiveSpace.inductionOn with
-  | h v =>
-    rw [smul_mk]
-    ext i j
-    rw [pureStateMatrix_mk_apply]
-    have hv : ((Matrix.UnitaryGroup.toLinearIsometryEquiv U • v :
-        sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
-        EuclideanSpace ℂ (Fin (n + 1))) =
-        Matrix.UnitaryGroup.toLinearIsometryEquiv U v.1 :=
-      LinearIsometryEquiv.coe_smul_unitSphere _ _
-    rw [hv, Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
-    simp only [Matrix.mulVec, dotProduct, Matrix.mul_apply, Matrix.conjTranspose_apply,
-      pureStateMatrix_mk_apply, Finset.sum_mul, Finset.mul_sum, star_sum, star_mul]
-    refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
-    ring
+    (homeomorphProjectivization n p).hermitianProjector.IsHermitian :=
+  (mem_hermitianProjectorLocus.mp
+    (Projectivization.hermitianProjector_mem_hermitianProjectorLocus _)).1.isSelfAdjoint
+
+/-- Every rank-one projector `(homeomorphProjectivization n p).hermitianProjector` has unit
+trace. -/
+@[simp]
+theorem trace_hermitianProjector_homeomorphProjectivization {n : ℕ}
+    (p : ComplexProjectiveSpace n) :
+    (homeomorphProjectivization n p).hermitianProjector.trace = 1 :=
+  (mem_hermitianProjectorLocus.mp
+    (Projectivization.hermitianProjector_mem_hermitianProjectorLocus _)).2
+
+/-- Every rank-one projector `(homeomorphProjectivization n p).hermitianProjector` is idempotent
+(`P * P = P`). -/
+@[simp]
+theorem hermitianProjector_homeomorphProjectivization_mul_self {n : ℕ}
+    (p : ComplexProjectiveSpace n) :
+    (homeomorphProjectivization n p).hermitianProjector *
+        (homeomorphProjectivization n p).hermitianProjector =
+      (homeomorphProjectivization n p).hermitianProjector :=
+  (mem_hermitianProjectorLocus.mp
+    (Projectivization.hermitianProjector_mem_hermitianProjectorLocus _)).1.isIdempotentElem
+
+/-- Every rank-one projector `(homeomorphProjectivization n p).hermitianProjector` is positive
+semidefinite. -/
+theorem posSemidef_hermitianProjector_homeomorphProjectivization {n : ℕ}
+    (p : ComplexProjectiveSpace n) :
+    (homeomorphProjectivization n p).hermitianProjector.PosSemidef := by
+  have h : (homeomorphProjectivization n p).hermitianProjectorᴴ *
+      (homeomorphProjectivization n p).hermitianProjector =
+      (homeomorphProjectivization n p).hermitianProjector := by
+    rw [(isHermitian_hermitianProjector_homeomorphProjectivization p).eq,
+      hermitianProjector_homeomorphProjectivization_mul_self]
+  rw [← h]
+  exact Matrix.posSemidef_conjTranspose_mul_self _
+
+/-- Every rank-one projector `(homeomorphProjectivization n p).hermitianProjector` is a quantum
+density matrix. -/
+theorem isDensityMatrix_hermitianProjector_homeomorphProjectivization {n : ℕ}
+    (p : ComplexProjectiveSpace n) :
+    (homeomorphProjectivization n p).hermitianProjector.IsDensityMatrix := by
+  rw [Matrix.isDensityMatrix_iff]
+  exact ⟨posSemidef_hermitianProjector_homeomorphProjectivization p,
+    trace_hermitianProjector_homeomorphProjectivization p⟩
 
 /-- Expectation trace formula on a unit-sphere representative:
-`(A * pureStateMatrix (mk n v)).trace = ⟪v, A.toEuclideanLin v⟫_ℂ`. -/
-theorem trace_mul_pureStateMatrix_mk {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)
+`(A * (homeomorphProjectivization n (mk n v)).hermitianProjector).trace =
+⟪v, A.toEuclideanLin v⟫_ℂ`. -/
+theorem trace_mul_hermitianProjector_homeomorphProjectivization_mk {n : ℕ}
+    (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)
     (v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
-    (A * pureStateMatrix (mk n v)).trace =
+    (A * (homeomorphProjectivization n (mk n v)).hermitianProjector).trace =
       inner ℂ (v : EuclideanSpace ℂ (Fin (n + 1)))
         (A.toEuclideanLin (v : EuclideanSpace ℂ (Fin (n + 1)))) := by
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, pureStateMatrix_mk_apply,
-    PiLp.inner_apply, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, RCLike.inner_apply,
-    RCLike.star_def]
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply,
+    hermitianProjector_homeomorphProjectivization_mk_apply, PiLp.inner_apply,
+    Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, RCLike.inner_apply, RCLike.star_def]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans
-    (Finset.sum_mul Finset.univ (fun j ↦ A i j * v.1 j) _).symm
+    (Finset.sum_mul Finset.univ (fun j ↦ A i j * v.val j) _).symm
   ring
 
-/-- Trace overlap identity: `(pureStateMatrix p * pureStateMatrix q).trace = (innerNorm p q)^2`. -/
-theorem trace_pureStateMatrix_mul {n : ℕ} (p q : ComplexProjectiveSpace n) :
-    (pureStateMatrix p * pureStateMatrix q).trace = ((innerNorm p q : ℝ) ^ 2 : ℂ) := by
+/-- Trace overlap identity:
+`((homeomorphProjectivization n p).hermitianProjector *
+(homeomorphProjectivization n q).hermitianProjector).trace = (innerNorm p q)^2`. -/
+theorem trace_hermitianProjector_homeomorphProjectivization_mul {n : ℕ}
+    (p q : ComplexProjectiveSpace n) :
+    ((homeomorphProjectivization n p).hermitianProjector *
+        (homeomorphProjectivization n q).hermitianProjector).trace =
+      ((innerNorm p q : ℝ) ^ 2 : ℂ) := by
   induction p using ComplexProjectiveSpace.inductionOn with
   | h v =>
     induction q using ComplexProjectiveSpace.inductionOn with
     | h w =>
       rw [innerNorm_mk]
-      simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, pureStateMatrix_mk_apply]
+      simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply,
+        hermitianProjector_homeomorphProjectivization_mk_apply]
       have hsum : (∑ i : Fin (n + 1), ∑ j : Fin (n + 1),
-          ((v : EuclideanSpace ℂ (Fin (n + 1))) i * star (v.1 j)) *
-            ((w : EuclideanSpace ℂ (Fin (n + 1))) j * star (w.1 i))) =
-          star (inner ℂ (v : EuclideanSpace ℂ (Fin (n + 1))) w.1) *
-            inner ℂ (v : EuclideanSpace ℂ (Fin (n + 1))) w.1 := by
+          ((v : EuclideanSpace ℂ (Fin (n + 1))) i * star (v.val j)) *
+            ((w : EuclideanSpace ℂ (Fin (n + 1))) j * star (w.val i))) =
+          star (inner ℂ (v : EuclideanSpace ℂ (Fin (n + 1))) w.val) *
+            inner ℂ (v : EuclideanSpace ℂ (Fin (n + 1))) w.val := by
         simp only [PiLp.inner_apply, RCLike.inner_apply, RCLike.star_def, map_sum, map_mul,
           RingHomCompTriple.comp_apply, RingHom.id_apply, Finset.sum_mul, Finset.mul_sum]
         rw [Finset.sum_comm]
@@ -321,17 +274,26 @@ theorem trace_pureStateMatrix_mul {n : ℕ} (p q : ComplexProjectiveSpace n) :
       norm_cast
 
 /-- Real-part trace overlap formula:
-`RCLike.re (pureStateMatrix p * pureStateMatrix q).trace = innerNorm p q ^ 2`. -/
-theorem re_trace_pureStateMatrix_mul {n : ℕ} (p q : ComplexProjectiveSpace n) :
-    RCLike.re (pureStateMatrix p * pureStateMatrix q).trace = innerNorm p q ^ 2 := by
-  rw [trace_pureStateMatrix_mul]
+`RCLike.re ((homeomorphProjectivization n p).hermitianProjector *
+(homeomorphProjectivization n q).hermitianProjector).trace = innerNorm p q ^ 2`. -/
+theorem re_trace_hermitianProjector_homeomorphProjectivization_mul {n : ℕ}
+    (p q : ComplexProjectiveSpace n) :
+    RCLike.re ((homeomorphProjectivization n p).hermitianProjector *
+        (homeomorphProjectivization n q).hermitianProjector).trace =
+      innerNorm p q ^ 2 := by
+  rw [trace_hermitianProjector_homeomorphProjectivization_mul]
   norm_cast
 
 /-- Two rays `p, q : ComplexProjectiveSpace n` are projectively orthogonal if and only if
-`RCLike.re (pureStateMatrix p * pureStateMatrix q).trace = 0`. -/
-theorem re_trace_pureStateMatrix_mul_eq_zero_iff {n : ℕ} {p q : ComplexProjectiveSpace n} :
-    RCLike.re (pureStateMatrix p * pureStateMatrix q).trace = 0 ↔ IsOrthogonal p q := by
-  rw [re_trace_pureStateMatrix_mul, sq_eq_zero_iff, isOrthogonal_iff]
+`RCLike.re ((homeomorphProjectivization n p).hermitianProjector *
+(homeomorphProjectivization n q).hermitianProjector).trace = 0`. -/
+theorem re_trace_hermitianProjector_homeomorphProjectivization_mul_eq_zero_iff {n : ℕ}
+    {p q : ComplexProjectiveSpace n} :
+    RCLike.re ((homeomorphProjectivization n p).hermitianProjector *
+        (homeomorphProjectivization n q).hermitianProjector).trace = 0 ↔
+      IsOrthogonal p q := by
+  rw [re_trace_hermitianProjector_homeomorphProjectivization_mul, sq_eq_zero_iff,
+    isOrthogonal_iff]
 
 end TauCeti.ComplexProjectiveSpace
 
@@ -491,16 +453,16 @@ private lemma continuous_sum_fn {X ι : Type*} [TopologicalSpace X] (s : Finset 
 private lemma continuous_unitary_entry {m : ℕ} (r s : Fin m) :
     Continuous fun U : Matrix.unitaryGroup (Fin m) ℂ ↦
       (U : Matrix (Fin m) (Fin m) ℂ) r s :=
-  (continuous_apply s).comp ((continuous_apply r).comp continuous_subtype_val)
+  (continuous_apply s).comp ((continuous_apply r).comp continuous_subtypeVal)
 
-private lemma pureStateMatrix_orbitBasePoint_apply {n : ℕ}
+private lemma hermitianProjector_orbitBasePoint_apply {n : ℕ}
     (U : Matrix.unitaryGroup (Fin (n + 1)) ℂ) (i j : Fin (n + 1)) :
-    TauCeti.ComplexProjectiveSpace.pureStateMatrix
-        (U • TauCeti.ComplexProjectiveSpace.basePoint n) i j =
+    (TauCeti.ComplexProjectiveSpace.homeomorphProjectivization n
+        (U • TauCeti.ComplexProjectiveSpace.basePoint n)).hermitianProjector i j =
       (U : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) i 0 *
         star ((U : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) j 0) := by
   rw [TauCeti.ComplexProjectiveSpace.basePoint_def, TauCeti.ComplexProjectiveSpace.smul_mk,
-    TauCeti.ComplexProjectiveSpace.pureStateMatrix_mk_apply,
+    TauCeti.ComplexProjectiveSpace.hermitianProjector_homeomorphProjectivization_mk_apply,
     LinearIsometryEquiv.coe_smul_unitSphere,
     Matrix.UnitaryGroup.toLinearIsometryEquiv_single]
   rfl
@@ -570,7 +532,7 @@ private lemma unitary_col_zero_norm_sum {n : ℕ}
     ∑ i : Fin (n + 1),
       (U : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) i 0 *
         star ((U : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) i 0) = 1 := by
-  have hU := Matrix.mem_unitaryGroup_iff'.mp U.2
+  have hU := Matrix.mem_unitaryGroup_iff'.mp U.property
   have h00 := congrFun (congrFun hU 0) 0
   simp only [Matrix.star_eq_conjTranspose, Matrix.mul_apply, Matrix.conjTranspose_apply,
     Matrix.one_apply_eq] at h00
@@ -633,35 +595,39 @@ private lemma integral_col_two_point {n : ℕ} (i j : Fin (n + 1)) :
 /-- **First Fubini–Study moment (probability normalization)**:
 $\int_{\mathbb{CP}^n} |\psi\rangle\langle\psi|\,\mathrm{d}\mu_{\rm FS,prob}(\psi) =
 \frac{1}{n + 1} I_{n+1}$. -/
-theorem integral_pureStateMatrix_fubiniStudyProbMeasure (n : ℕ) :
-    ∫ p, TauCeti.ComplexProjectiveSpace.pureStateMatrix p ∂fubiniStudyProbMeasure n =
+theorem integral_hermitianProjector_fubiniStudyProbMeasure (n : ℕ) :
+    ∫ p, (TauCeti.ComplexProjectiveSpace.homeomorphProjectivization n p).hermitianProjector
+        ∂fubiniStudyProbMeasure n =
       ((n + 1 : ℂ)⁻¹) • (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) := by
-  have hint : Integrable (TauCeti.ComplexProjectiveSpace.pureStateMatrix (n := n))
+  have hint : Integrable
+      (fun p ↦ (TauCeti.ComplexProjectiveSpace.homeomorphProjectivization n p).hermitianProjector)
       (fubiniStudyProbMeasure n) :=
-    (TauCeti.ComplexProjectiveSpace.continuous_pureStateMatrix n).integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)
+    (TauCeti.ComplexProjectiveSpace.continuous_hermitianProjector_homeomorphProjectivization
+      n).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   ext i j
   rw [integral_matrix_apply hint i j]
   let g : TauCeti.ComplexProjectiveSpace n → ℂ :=
-    fun p ↦ TauCeti.ComplexProjectiveSpace.pureStateMatrix p i j
+    fun p ↦ (TauCeti.ComplexProjectiveSpace.homeomorphProjectivization n p).hermitianProjector i j
   have hg : Continuous g :=
     (continuous_apply j).comp
-      ((continuous_apply i).comp (TauCeti.ComplexProjectiveSpace.continuous_pureStateMatrix n))
+      ((continuous_apply i).comp
+        (TauCeti.ComplexProjectiveSpace.continuous_hermitianProjector_homeomorphProjectivization n))
   change ∫ p, g p ∂fubiniStudyProbMeasure n = _
   rw [fubiniStudyProbMeasure_def,
     integral_map (measurable_orbitBasePoint n).aemeasurable hg.measurable.aestronglyMeasurable]
-  simp_rw [g, pureStateMatrix_orbitBasePoint_apply]
+  simp_rw [g, hermitianProjector_orbitBasePoint_apply]
   rw [integral_col_two_point i j]
   simp only [Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
   split_ifs <;> ring
 
 /-- **Resolution of the identity under the scaled Fubini–Study measure**:
 $\int_{\mathbb{CP}^n} |\psi\rangle\langle\psi|\,\mathrm{d}\mu_\psi = I_{n+1}$. -/
-theorem integral_pureStateMatrix_fubiniStudyMeasure (n : ℕ) :
-    ∫ p, TauCeti.ComplexProjectiveSpace.pureStateMatrix p ∂fubiniStudyMeasure n =
+theorem integral_hermitianProjector_fubiniStudyMeasure (n : ℕ) :
+    ∫ p, (TauCeti.ComplexProjectiveSpace.homeomorphProjectivization n p).hermitianProjector
+        ∂fubiniStudyMeasure n =
       (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) := by
   rw [fubiniStudyMeasure_def, integral_smul_measure,
-    integral_pureStateMatrix_fubiniStudyProbMeasure]
+    integral_hermitianProjector_fubiniStudyProbMeasure]
   ext i j
   simp only [ENNReal.toReal_natCast, Matrix.smul_apply, Matrix.one_apply]
   rw [Complex.real_smul, smul_eq_mul]
@@ -1204,19 +1170,25 @@ private lemma integral_col_four_point {n : ℕ} (i j k l : Fin (n + 1)) :
 `A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ`,
 $\int_{\mathbb{CP}^n} \mathrm{Tr}(A |\psi\rangle\langle\psi|)\,|\psi\rangle\langle\psi|\,
 \mathrm{d}\mu_{\rm FS,prob}(\psi) = \frac{1}{(n + 1)(n + 2)}(A + \mathrm{Tr}(A) I_{n+1})$. -/
-theorem integral_trace_mul_smul_pureStateMatrix_fubiniStudyProbMeasure (n : ℕ)
+theorem integral_trace_mul_smul_hermitianProjector_fubiniStudyProbMeasure (n : ℕ)
     (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) :
-    ∫ p, (A * TauCeti.ComplexProjectiveSpace.pureStateMatrix p).trace •
-        TauCeti.ComplexProjectiveSpace.pureStateMatrix p ∂fubiniStudyProbMeasure n =
+    ∫ p, (A * (TauCeti.ComplexProjectiveSpace.homeomorphProjectivization n p).hermitianProjector
+        ).trace •
+        (TauCeti.ComplexProjectiveSpace.homeomorphProjectivization n p).hermitianProjector
+        ∂fubiniStudyProbMeasure n =
       (((n + 1 : ℂ) * (n + 2 : ℂ))⁻¹) •
         (A + A.trace • (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)) := by
   let F : TauCeti.ComplexProjectiveSpace n → Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ :=
-    fun p ↦ (A * TauCeti.ComplexProjectiveSpace.pureStateMatrix p).trace •
-      TauCeti.ComplexProjectiveSpace.pureStateMatrix p
-  have hP := TauCeti.ComplexProjectiveSpace.continuous_pureStateMatrix n
+    fun p ↦ (A * (TauCeti.ComplexProjectiveSpace.homeomorphProjectivization n p).hermitianProjector
+        ).trace •
+      (TauCeti.ComplexProjectiveSpace.homeomorphProjectivization n p).hermitianProjector
+  have hP := TauCeti.ComplexProjectiveSpace.continuous_hermitianProjector_homeomorphProjectivization
+    n
   have hF_cont : Continuous F := by
     have htr : Continuous
-        (fun p ↦ (A * TauCeti.ComplexProjectiveSpace.pureStateMatrix p).trace) := by
+        (fun p ↦ (A *
+          (TauCeti.ComplexProjectiveSpace.homeomorphProjectivization n p).hermitianProjector
+        ).trace) := by
       simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply]
       refine continuous_sum_fn _ fun r _ ↦ continuous_sum_fn _ fun s _ ↦
         continuous_const.mul ((continuous_apply r).comp ((continuous_apply s).comp hP))
@@ -1240,7 +1212,7 @@ theorem integral_trace_mul_smul_pureStateMatrix_fubiniStudyProbMeasure (n : ℕ)
         ∑ k : Fin (n + 1), ∑ l : Fin (n + 1), term k l U := by
     intro U
     simp only [g, F, term, Matrix.smul_apply, smul_eq_mul, Matrix.trace, Matrix.diag_apply,
-      Matrix.mul_apply, pureStateMatrix_orbitBasePoint_apply, Finset.sum_mul]
+      Matrix.mul_apply, hermitianProjector_orbitBasePoint_apply, Finset.sum_mul]
     refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
     ring
   simp_rw [hexpand]
@@ -1301,13 +1273,15 @@ theorem integral_trace_mul_smul_pureStateMatrix_fubiniStudyProbMeasure (n : ℕ)
 `A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ`,
 $\int_{\mathbb{CP}^n} \mathrm{Tr}(A |\psi\rangle\langle\psi|)\,|\psi\rangle\langle\psi|\,
 \mathrm{d}\mu_\psi = \frac{1}{n + 2}(A + \mathrm{Tr}(A) I_{n+1})$. -/
-theorem integral_trace_mul_smul_pureStateMatrix_fubiniStudyMeasure (n : ℕ)
+theorem integral_trace_mul_smul_hermitianProjector_fubiniStudyMeasure (n : ℕ)
     (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) :
-    ∫ p, (A * TauCeti.ComplexProjectiveSpace.pureStateMatrix p).trace •
-        TauCeti.ComplexProjectiveSpace.pureStateMatrix p ∂fubiniStudyMeasure n =
+    ∫ p, (A * (TauCeti.ComplexProjectiveSpace.homeomorphProjectivization n p).hermitianProjector
+        ).trace •
+        (TauCeti.ComplexProjectiveSpace.homeomorphProjectivization n p).hermitianProjector
+        ∂fubiniStudyMeasure n =
       ((n + 2 : ℂ)⁻¹) • (A + A.trace • (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)) := by
   rw [fubiniStudyMeasure_def, integral_smul_measure,
-    integral_trace_mul_smul_pureStateMatrix_fubiniStudyProbMeasure]
+    integral_trace_mul_smul_hermitianProjector_fubiniStudyProbMeasure]
   ext i j
   simp only [ENNReal.toReal_natCast, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply]
   rw [Complex.real_smul, smul_eq_mul, smul_eq_mul, smul_eq_mul]

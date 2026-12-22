@@ -372,7 +372,7 @@ theorem IsExtensionClosedVariety.regularWreathProduct (hC : IsExtensionClosedVar
     fun a ↦ ⟨RegularWreathProduct.inl a, rfl⟩
   let e : (A → H) ≃* (RegularWreathProduct.rightHom (D := H) (Q := A)).ker :=
     { toFun := fun u ↦ ⟨⟨u, 1⟩, rfl⟩
-      invFun := fun k ↦ k.1.left
+      invFun := fun k ↦ k.val.left
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨_, a⟩, ha⟩ ↦ by
         change a = 1 at ha
@@ -530,17 +530,17 @@ theorem kerProfiniteGrp_def {G H : ProfiniteGrp.{u}} (f : G ⟶ H) :
 /-- The canonical continuous inclusion `kerProfiniteGrp f ⟶ G`. -/
 def kerInclusion {G H : ProfiniteGrp.{u}} (f : G ⟶ H) : kerProfiniteGrp f ⟶ G :=
   ProfiniteGrp.ofHom (X := kerProfiniteGrp f) (Y := G)
-    ⟨(kerClosedSubgroup f).toSubgroup.subtype, continuous_subtype_val⟩
+    ⟨(kerClosedSubgroup f).toSubgroup.subtype, continuous_subtypeVal⟩
 
 @[simp, grind =]
 theorem kerInclusion_apply {G H : ProfiniteGrp.{u}} (f : G ⟶ H) (k : kerProfiniteGrp f) :
-    kerInclusion f k = k.1 := rfl
+    kerInclusion f k = k.val := rfl
 
 @[simp]
 theorem kerInclusion_comp_self {G H : ProfiniteGrp.{u}} (f : G ⟶ H) :
     kerInclusion f ≫ f = trivialHom (kerProfiniteGrp f) H := by
   ext k
-  exact k.2
+  exact k.property
 
 section ProCClosure
 
@@ -598,7 +598,7 @@ theorem isProC_ofClosedSubgroup (hC : IsExtensionClosedVariety C)
     (QuotientGroup.mk' N.toSubgroup).comp K.toSubgroup.subtype
   have hle : f.ker ≤ M.toSubgroup := by
     intro k hk
-    change QuotientGroup.mk (s := N.toSubgroup) k.1 = 1 at hk
+    change QuotientGroup.mk (s := N.toSubgroup) k.val = 1 at hk
     rw [QuotientGroup.eq_one_iff] at hk
     exact (Set.ext_iff.mp hUeq k).mp (hNU hk)
   exact hC.quotient_of_ker_le M.toSubgroup f hle (hG N)
@@ -669,8 +669,8 @@ theorem isProC_of_surjective_of_isProC_ker (hC : IsExtensionClosedVariety C)
       fun k ↦ by
         rw [MonoidHom.mem_ker]
         simp only [q, MonoidHom.comp_apply, QuotientGroup.map_mk']
-        have hk : f k.1 = 1 := k.2
-        change QuotientGroup.mk (s := V_on.toSubgroup) (f k.1) = 1
+        have hk : f k.val = 1 := k.property
+        change QuotientGroup.mk (s := V_on.toSubgroup) (f k.val) = 1
         rw [hk]
         rfl
   have hgsurj : Function.Surjective g := by
@@ -695,7 +695,7 @@ theorem isProC_of_surjective_of_isProC_ker (hC : IsExtensionClosedVariety C)
     rw [MonoidHom.mem_ker]
     apply Subtype.ext
     simp only [g, MonoidHom.codRestrict_apply, MonoidHom.comp_apply, Subgroup.coe_one]
-    exact (QuotientGroup.eq_one_iff k.1).mpr hk
+    exact (QuotientGroup.eq_one_iff k.val).mpr hk
   have hqkerC : C (FiniteGrp.of q.ker) :=
     hC.of_surjective (QuotientGroup.lift UK.toSubgroup g hgker)
       (QuotientGroup.lift_surjective_of_surjective UK.toSubgroup g hgsurj hgker) (hK UK)
@@ -710,12 +710,12 @@ theorem isProC_pi (hC : IsExtensionClosedVariety C) {ι : Type u}
   have hMopen : IsOpen MS := M.isOpen
   rw [isOpen_pi_iff] at hMopen
   rcases hMopen 1 M.one_mem with ⟨I, u, hu, huM⟩
-  have hN : ∀ i : I, ∃ N : OpenNormalSubgroup (β i.1), (N : Set (β i.1)) ⊆ u i.1 :=
+  have hN : ∀ i : I, ∃ N : OpenNormalSubgroup (β i.val), (N : Set (β i.val)) ⊆ u i.val :=
     fun i ↦ ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
-      (hu i.1 i.2).1 (hu i.1 i.2).2
+      (hu i.val i.property).1 (hu i.val i.property).2
   choose N hNU using hN
-  let f : (ProfiniteGrp.pi β) →* (∀ i : I, β i.1 ⧸ (N i).toSubgroup) :=
-    { toFun := fun x i ↦ QuotientGroup.mk (x i.1)
+  let f : (ProfiniteGrp.pi β) →* (∀ i : I, β i.val ⧸ (N i).toSubgroup) :=
+    { toFun := fun x i ↦ QuotientGroup.mk (x i.val)
       map_one' := funext fun _ ↦ rfl
       map_mul' := fun _ _ ↦ funext fun _ ↦ rfl }
   have hle : f.ker ≤ M.toSubgroup := by
@@ -724,7 +724,7 @@ theorem isProC_pi (hC : IsExtensionClosedVariety C) {ι : Type u}
     intro i hi
     have hq : QuotientGroup.mk (s := (N ⟨i, hi⟩).toSubgroup) (x i) = 1 := congrFun hx ⟨i, hi⟩
     exact hNU ⟨i, hi⟩ ((QuotientGroup.eq_one_iff (x i)).mp hq)
-  exact hC.quotient_of_ker_le M.toSubgroup f hle (hC.pi h1 fun i ↦ hβ i.1 (N i))
+  exact hC.quotient_of_ker_le M.toSubgroup f hle (hC.pi h1 fun i ↦ hβ i.val (N i))
 
 /-- Binary Cartesian products of pro-`C` groups are pro-`C`. -/
 theorem isProC_prod (hC : IsExtensionClosedVariety C) {G H : ProfiniteGrp.{u}}
@@ -735,7 +735,7 @@ theorem isProC_prod (hC : IsExtensionClosedVariety C) {G H : ProfiniteGrp.{u}}
   have hkerIso : G ≅ kerProfiniteGrp sndHom :=
     ContinuousMulEquiv.toProfiniteGrpIso
       { toFun := fun g ↦ ⟨(g, 1), rfl⟩
-        invFun := fun k ↦ k.1.1
+        invFun := fun k ↦ k.val.1
         left_inv := fun _ ↦ rfl
         right_inv := fun ⟨⟨_, h⟩, hh⟩ ↦ by
           change h = 1 at hh
@@ -746,7 +746,7 @@ theorem isProC_prod (hC : IsExtensionClosedVariety C) {G H : ProfiniteGrp.{u}}
           change (g₁ * g₂, (1 : H)) = (g₁ * g₂, 1 * 1)
           simp only [mul_one]
         continuous_toFun := (continuous_id.prodMk continuous_const).subtype_mk _
-        continuous_invFun := continuous_fst.comp continuous_subtype_val }
+        continuous_invFun := continuous_fst.comp continuous_subtypeVal }
   exact isProC_of_surjective_of_isProC_ker hC sndHom Prod.snd_surjective
     ((isProC_congr hC hkerIso).mp hG) hH
 
@@ -798,7 +798,7 @@ identifying the kernel of the top projection `wreath H A ⟶ A` with the base pr
 def kerWreathRightHomIso (H A : ProfiniteGrp.{u}) [DiscreteTopology A] :
     kerProfiniteGrp (wreathRightHom H A) ≅ ProfiniteGrp.pi (fun _ : A ↦ H) :=
   ContinuousMulEquiv.toProfiniteGrpIso
-    { toFun := fun k ↦ k.1.left
+    { toFun := fun k ↦ k.val.left
       invFun := fun f ↦ ⟨⟨f, 1⟩, rfl⟩
       left_inv := fun ⟨⟨_, a⟩, ha⟩ ↦ by
         change a = 1 at ha
@@ -811,19 +811,19 @@ def kerWreathRightHomIso (H A : ProfiniteGrp.{u}) [DiscreteTopology A] :
         funext a
         change f₁ a * f₂ ((1 : A)⁻¹ * a) = f₁ a * f₂ a
         rw [inv_one, one_mul]
-      continuous_toFun := RegularWreathProduct.continuous_left.comp continuous_subtype_val
+      continuous_toFun := RegularWreathProduct.continuous_left.comp continuous_subtypeVal
       continuous_invFun :=
         (RegularWreathProduct.continuous_mk continuous_id continuous_const).subtype_mk _ }
 
 @[simp, grind =]
 theorem kerWreathRightHomIso_hom_apply (H A : ProfiniteGrp.{u}) [DiscreteTopology A]
     (k : kerProfiniteGrp (wreathRightHom H A)) (a : A) :
-    (kerWreathRightHomIso H A).hom k a = k.1.left a := rfl
+    (kerWreathRightHomIso H A).hom k a = k.val.left a := rfl
 
 @[simp, grind =]
 theorem kerWreathRightHomIso_inv_apply (H A : ProfiniteGrp.{u}) [DiscreteTopology A]
     (f : ProfiniteGrp.pi (fun _ : A ↦ H)) :
-    ((kerWreathRightHomIso H A).inv f).1 = ⟨f, 1⟩ := rfl
+    ((kerWreathRightHomIso H A).inv f).val = ⟨f, 1⟩ := rfl
 
 /-- Functorial profinite morphism `wreath H₁ A ⟶ wreath H₂ A` induced by `ψ : H₁ ⟶ H₂`. -/
 def wreathMapLeft {H₁ H₂ : ProfiniteGrp.{u}} (A : ProfiniteGrp.{u}) [DiscreteTopology A]

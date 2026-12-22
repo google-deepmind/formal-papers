@@ -64,6 +64,11 @@ and $(q + 1)$-regular trees ($q \ge 1$):
   `SimpleGraph.spectrum_adjOpCLM_regularTreeGraph_one`,
   `SimpleGraph.norm_adjOpCLM_regularTreeGraph_one`,
   `SimpleGraph.spectrum_adjOpCLM_regularTreeGraph_one_ne_Icc`.
+
+## References
+
+* Amar Bašić, Lejla Smajlović, Zenan Šabanac, *Discrete Space-Time Wave Kernels on Regular
+  Trees*, arXiv:2606.27083 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -298,7 +303,7 @@ theorem adjOpCLM_def {d : ℕ} (hreg : G.IsRegularOfDegree d) :
 theorem adjOpCLM_apply {d : ℕ} (hreg : G.IsRegularOfDegree d)
     (f : lp (fun _ : V ↦ ℝ) 2) (x : V) :
     (G.adjOpCLM hreg f : V → ℝ) x = G.adjOp f x := by
-  rw [adjOpCLM_def, smul_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+  rw [adjOpCLM_def, smul_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     G.graphMeanOpCLM_apply, G.adjOp_eq_degree_mul_graphMeanOp hreg]
 
 /-- The bounded unnormalized combinatorial Laplacian $\Delta_G = d I - A_G$ on
@@ -318,8 +323,8 @@ theorem combLaplacianCLM_def {d : ℕ} (hreg : G.IsRegularOfDegree d) :
 theorem combLaplacianCLM_apply {d : ℕ} (hreg : G.IsRegularOfDegree d)
     (f : lp (fun _ : V ↦ ℝ) 2) (x : V) :
     (G.combLaplacianCLM hreg f : V → ℝ) x = G.combLaplacian f x := by
-  rw [combLaplacianCLM_def, sub_apply, smul_apply, ContinuousLinearMap.id_apply, lp.coeFn_sub,
-    Pi.sub_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, G.adjOpCLM_apply,
+  rw [combLaplacianCLM_def, sub_apply, smul_apply, ContinuousLinearMap.id_apply, FunLike.coe_sub,
+    Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, G.adjOpCLM_apply,
     G.combLaplacian_of_isRegularOfDegree hreg]
 
 /-- Bridge identity identifying `combLaplacianCLM` with `(d : ℝ) • graphLaplacianCLM` on
@@ -346,7 +351,7 @@ theorem genCombLaplacianCLM_apply {d : ℕ} (hreg : G.IsRegularOfDegree d) (a b 
     (f : lp (fun _ : V ↦ ℝ) 2) (x : V) :
     (G.genCombLaplacianCLM hreg a b f : V → ℝ) x = G.genCombLaplacian a b f x := by
   rw [genCombLaplacianCLM_def, sub_apply, smul_apply, smul_apply, ContinuousLinearMap.id_apply,
-    lp.coeFn_sub, Pi.sub_apply, lp.coeFn_smul, lp.coeFn_smul, Pi.smul_apply, Pi.smul_apply,
+    FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, FunLike.coe_smul, Pi.smul_apply, Pi.smul_apply,
     smul_eq_mul, smul_eq_mul, G.combLaplacianCLM_apply, G.genCombLaplacian_def]
 
 /-- At `(a, b) = (0, 1)`, `genCombLaplacianCLM` equals `combLaplacianCLM`. -/
@@ -364,8 +369,8 @@ theorem genCombLaplacianCLM_eq_algebraMap_sub_smul_adjOpCLM {d : ℕ}
         b • G.adjOpCLM hreg := by
   ext f x
   rw [G.genCombLaplacianCLM_apply hreg, G.genCombLaplacian_of_isRegularOfDegree hreg, sub_apply,
-    Algebra.algebraMap_eq_smul_one, smul_apply, smul_apply, one_apply_eq_self, lp.coeFn_sub,
-    Pi.sub_apply, lp.coeFn_smul, lp.coeFn_smul, Pi.smul_apply, Pi.smul_apply, smul_eq_mul,
+    Algebra.algebraMap_eq_smul_one, smul_apply, smul_apply, one_apply_eq_self, FunLike.coe_sub,
+    Pi.sub_apply, FunLike.coe_smul, FunLike.coe_smul, Pi.smul_apply, Pi.smul_apply, smul_eq_mul,
     smul_eq_mul, G.adjOpCLM_apply]
 
 /-- Trivial degree bound `‖G.adjOpCLM hreg‖ ≤ d` on any `d`-regular simple graph. -/
@@ -874,7 +879,7 @@ private lemma radialApproxVec_residual_sq_le {V : Type*} {G : SimpleGraph V} [G.
   have hr_apply (x : V) : (r : V → ℝ) x = radialResProfile q θ N (G.vertexLength o x) := by
     have hrx : (r : V → ℝ) x = G.adjOp (fun y ↦ radialTruncProfile q θ N (G.vertexLength o y)) x -
         lam * radialTruncProfile q θ N (G.vertexLength o x) := by
-      simp only [r, lp.coeFn_sub, Pi.sub_apply, adjOpCLM_apply, lp.coeFn_smul, Pi.smul_apply,
+      simp only [r, FunLike.coe_sub, Pi.sub_apply, adjOpCLM_apply, FunLike.coe_smul, Pi.smul_apply,
         smul_eq_mul, hu_eq]
     rw [hrx]
     rcases eq_or_ne x o with rfl | hxo
@@ -1001,7 +1006,7 @@ theorem spectrum_adjOpCLM {V : Type*} (G : SimpleGraph V) [G.LocallyFinite] (hG 
       (two_mul_sqrt_mul_cos_mem_approximatePointSpectrum G hG hq hreg
         (Real.arccos_pos.mpr ht_lt) (Real.arccos_lt_pi.mpr ht_gt))
   rw [← closure_Ioo (by linarith : (-2 * Real.sqrt q) ≠ 2 * Real.sqrt q)]
-  exact (spectrum.isClosed (G.adjOpCLM hreg)).closure_subset_iff.mpr hIoo
+  exact (spectrum.isClosed ℝ (G.adjOpCLM hreg)).closure_subset_iff.mpr hIoo
 
 /-- On any $(q + 1)$-regular tree with $q \ge 1$, the $\ell^2 \to \ell^2$ operator norm of
 `SimpleGraph.adjOpCLM` equals $2\sqrt{q}$. -/
@@ -1341,14 +1346,13 @@ theorem spectrum_adjOpCLM_regularTreeGraph_one :
         ((algebraMap ℝ (lp (fun _ : RegularTreeVertex 1 ↦ ℝ) 2 →L[ℝ]
           lp (fun _ : RegularTreeVertex 1 ↦ ℝ) 2) μ - T) f : _ → ℝ) w =
           μ * f w - (T f : _ → ℝ) w := by
-      rw [sub_apply, Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_eq_self, lp.coeFn_sub,
-        Pi.sub_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+      rw [sub_apply, Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_eq_self, FunLike.coe_sub,
+        Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     have heval_inv (f : lp (fun _ : RegularTreeVertex 1 ↦ ℝ) 2) (w : RegularTreeVertex 1) :
         (invOp f : _ → ℝ) w = (μ ^ 2 - 1)⁻¹ * (μ * f w + (T f : _ → ℝ) w) := by
       rw [show invOp = (μ ^ 2 - 1)⁻¹ • (algebraMap ℝ _ μ + T) from rfl, smul_apply, add_apply,
-        Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_eq_self, lp.coeFn_smul,
-        Pi.smul_apply, smul_eq_mul, lp.coeFn_add, Pi.add_apply, lp.coeFn_smul, Pi.smul_apply,
-        smul_eq_mul]
+        Algebra.algebraMap_eq_smul_one, smul_apply, smul_apply, one_apply_eq_self, smul_eq_mul,
+        FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     have hmul1 : (algebraMap ℝ _ μ - T) * invOp = 1 := by
       ext f w
       rw [mul_apply_eq_comp, one_apply_eq_self, heval_alg, heval_inv]

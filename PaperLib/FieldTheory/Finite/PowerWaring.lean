@@ -3,6 +3,8 @@ module
 public import PaperLib.NumberTheory.GaussSum.JacobiSum
 public import Mathlib.NumberTheory.MulChar.Lemmas
 
+import TauCeti.LinearAlgebra.Matrix.RationalCanonicalFormFinTwo
+
 /-!
 # Diagonal Power Equations and Two-Power Waring Representations over Finite Fields
 
@@ -34,10 +36,10 @@ Waring theorem:
    distinct $k$-th powers whenever $(k - 1)^4 + 6k < q$
    (`FiniteField.exists_pow_add_pow_eq_and_ne`).
 3. **$2 \times 2$ regular semisimple decompositions and matrix Waring theorem (`Matrix`)**:
-   over an arbitrary field $F$, every nonscalar $2 \times 2$ matrix $Z$ is conjugate to its
-   companion matrix (`Matrix.exists_conj_companion_fin_two`) and decomposes as a sum of conjugates
-   of $\mathrm{diag}(a_1, a_2)$ and $\mathrm{diag}(b_1, b_2)$ whenever $a_1 \neq a_2$,
-   $b_1 \neq b_2$, and $\mathrm{tr}(Z) = (a_1 + a_2) + (b_1 + b_2)$
+   over an arbitrary field $F$, via `TauCeti.exists_det_ne_zero_mul_eq_mul_companionFinTwo`,
+   every nonscalar $2 \times 2$ matrix $Z$ decomposes as a sum of conjugates of
+   $\mathrm{diag}(a_1, a_2)$ and $\mathrm{diag}(b_1, b_2)$ whenever $a_1 \neq a_2$, $b_1 \neq b_2$,
+   and $\mathrm{tr}(Z) = (a_1 + a_2) + (b_1 + b_2)$
    (`Matrix.exists_conj_diagonal_add_conj_diagonal_eq_fin_two`). Combining this with Small's
    theorem and its distinct-power refinement establishes that every $2 \times 2$ matrix over a
    finite field $F$ is a sum of two $k$-th powers whenever $(k - 1)^4 + 6k < |F|$
@@ -62,16 +64,19 @@ Waring theorem:
   expansion, and refined Weil archimedean error bound.
 * `FiniteField.exists_pow_add_pow_eq`, `FiniteField.exists_pow_add_pow_eq_and_ne`: Small's
   two-$k$-th-power Waring theorem and its distinct-power refinement over finite fields.
-* `Matrix.exists_conj_companion_fin_two`,
-  `Matrix.exists_conj_diagonal_add_conj_diagonal_eq_fin_two`,
-  `Matrix.exists_pow_add_pow_eq_fin_two`: $2 \times 2$ companion conjugation, regular semisimple
-  additive decomposition over arbitrary fields, and the $2 \times 2$ finite-field matrix Waring
-  theorem.
+* `Matrix.exists_conj_diagonal_add_conj_diagonal_eq_fin_two`,
+  `Matrix.exists_pow_add_pow_eq_fin_two`: $2 \times 2$ regular semisimple additive decomposition
+  over arbitrary fields and the $2 \times 2$ finite-field matrix Waring theorem.
 * `FiniteField.twoPowRepCount_zmod_five_pow_four_three`,
   `FiniteField.not_exists_pow_four_add_pow_four_eq_three_zmod_five`,
   `FiniteField.exists_sq_add_sq_eq_zmod_five`, `FiniteField.twoPowRepCount_zmod_five_sq_one`,
   `Matrix.exists_sq_add_sq_eq_fin_two_zmod_seventeen`: sharpness and positive `[Nontrivial]`
   witnesses over `ZMod 5` and `ZMod 17`.
+
+## References
+
+* Krishna Kishore, Sunil Kumar Mallick, *Matrix Waring Problem-III*, arXiv:2610.17698 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -231,7 +236,7 @@ theorem orderPowChar_apply_zpow_gen {e : ℕ} (he : 1 ≤ e) (hdvd : e ∣ Nat.c
     simp only [orderPowChar, MulChar.ofUnitHom_eq, MulChar.equivToUnitHom_symm_coe, map_zpow,
       monoidHomOfForallMemZpowers_apply_gen]
   rw [h1, Units.val_zpow_eq_zpow_val]
-  simp only [orderPowRoot, Units.val_mk0, ← Complex.exp_int_mul]; congr 1; ring
+  simp only [orderPowRoot, Units.val_mk0, ← Complex.exp_intCast_mul]; congr 1; ring
 
 /-- Value of `orderPowChar` on any natural-number power `g ^ j` of the generator `g : Fˣ`. -/
 theorem orderPowChar_apply_pow_gen {e : ℕ} (he : 1 ≤ e) (hdvd : e ∣ Nat.card F - 1)
@@ -252,7 +257,7 @@ theorem orderPowChar_pow_eq_one {e : ℕ} (he : 1 ≤ e) (hdvd : e ∣ Nat.card 
   · obtain ⟨j, hj⟩ := Subgroup.mem_zpowers_iff.mp (hg (Units.mk0 x hx))
     have hx_eq : x = ((g ^ j : Fˣ) : F) := (congrArg Units.val hj).symm
     rw [hx_eq, MulChar.pow_apply_coe, MulChar.one_apply_coe,
-      orderPowChar_apply_zpow_gen he hdvd hg j, ← Complex.exp_nat_mul]
+      orderPowChar_apply_zpow_gen he hdvd hg j, ← Complex.exp_natCast_mul]
     have he_ne : (e : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     have harg : (e : ℂ) * (2 * Real.pi * (j : ℂ) / (e : ℂ) * Complex.I) =
         (j : ℂ) * (2 * Real.pi * Complex.I) := by field_simp [he_ne]
@@ -290,7 +295,7 @@ theorem orderPowChar_apply_eq_one_iff {e : ℕ} (he : 1 ≤ e) (hdvd : e ∣ Nat
     have hv_eq : v = ((g ^ j : Fˣ) : F) := (congrArg Units.val hj).symm
     rw [hv_eq, orderPowChar_apply_zpow_gen he hdvd hg j] at h1
     have hpow : Complex.exp (2 * Real.pi * Complex.I / (e : ℂ)) ^ j = 1 := by
-      rw [← Complex.exp_int_mul]; convert h1 using 2; ring
+      rw [← Complex.exp_intCast_mul]; convert h1 using 2; ring
     obtain ⟨m, hm⟩ := (hprim.zpow_eq_one_iff_dvd j).mp hpow
     refine ⟨((g ^ m : Fˣ) : F), ?_⟩
     rw [← Units.val_pow_eq_pow_val, ← zpow_natCast (g ^ m) e, ← zpow_mul, mul_comm, ← hm, hv_eq]
@@ -318,18 +323,18 @@ theorem natCard_pow_fiber_of_exists {e : ℕ} (he : 1 ≤ e) (hdvd : e ∣ Nat.c
   have hgm_pow : (g ^ m) ^ e = 1 := by
     rw [← pow_mul, mul_comm, hem, ← hord]; exact pow_orderOf_eq_one g
   let φ : Fin e → {u : F // u ^ e = v} := fun r ↦
-    ⟨((w * g ^ (m * r.1) : Fˣ) : F), by
-      have hpow : (w * g ^ (m * r.1) : Fˣ) ^ e = Units.mk0 v hv := by
-        rw [mul_pow, pow_mul, ← pow_mul, mul_comm r.1 e, pow_mul, hgm_pow, one_pow, mul_one]
+    ⟨((w * g ^ (m * r.val) : Fˣ) : F), by
+      have hpow : (w * g ^ (m * r.val) : Fˣ) ^ e = Units.mk0 v hv := by
+        rw [mul_pow, pow_mul, ← pow_mul, mul_comm r.val e, pow_mul, hgm_pow, one_pow, mul_one]
         exact Units.ext (by rw [Units.val_pow_eq_pow_val, Units.val_mk0, Units.val_mk0, hu₀])
       exact (Units.val_pow_eq_pow_val _ e).symm.trans (congrArg Units.val hpow)⟩
   have hbij : Function.Bijective φ := by
     refine ⟨fun r₁ r₂ h ↦ ?_, fun ⟨u, hu⟩ ↦ ?_⟩
-    · have hg_eq : g ^ (m * r₁.1) = g ^ (m * r₂.1) :=
+    · have hg_eq : g ^ (m * r₁.val) = g ^ (m * r₂.val) :=
         mul_left_cancel (Units.ext (congrArg Subtype.val h))
       have hmod := pow_eq_pow_iff_modEq.mp hg_eq
-      have hlt (r : Fin e) : m * r.1 < orderOf g := by
-        rw [hord, ← hem, mul_comm e m]; exact Nat.mul_lt_mul_of_pos_left r.2 hm_pos
+      have hlt (r : Fin e) : m * r.val < orderOf g := by
+        rw [hord, ← hem, mul_comm e m]; exact Nat.mul_lt_mul_of_pos_left r.isLt hm_pos
       rw [Nat.ModEq, Nat.mod_eq_of_lt (hlt r₁), Nat.mod_eq_of_lt (hlt r₂)] at hmod
       exact Fin.ext (Nat.eq_of_mul_eq_mul_left hm_pos hmod)
     · have hu_ne : u ≠ 0 := fun h0 ↦ hv (by rw [← hu, h0, zero_pow (by omega)])
@@ -727,7 +732,7 @@ theorem exists_pow_add_pow_eq_and_ne {F : Type*} [Field F] [Finite F] {k : ℕ} 
   have hS_card : S.card = twoPowRepCount F e a :=
     (twoPowRepCount_eq_card_filter F e a).symm
   have hne : (S \ Seq).Nonempty := by
-    rw [nonempty_iff_ne_empty]
+    rw [← ne_empty_iff_nonempty]
     intro hemp
     have hsub : S ⊆ Seq := sdiff_eq_empty_iff_subset.mp hemp
     have hle : S.card ≤ Seq.card := card_le_card hsub
@@ -753,59 +758,23 @@ section MatrixFinTwoWaring
 namespace Matrix
 
 private lemma conj_eq_of_mul_eq {F : Type*} [Field F] {n : Type*} [Fintype n] [DecidableEq n]
-    (g : GeneralLinearGroup n F) {A B : Matrix n n F} (hmul : g.1 * A = B * g.1) :
-    g.1 * A * g⁻¹.1 = B := by
-  have hg_inv : g.1 * g⁻¹.1 = 1 := by
+    (g : GeneralLinearGroup n F) {A B : Matrix n n F} (hmul : g.val * A = B * g.val) :
+    g.val * A * g⁻¹.val = B := by
+  have hg_inv : g.val * g⁻¹.val = 1 := by
     simpa only [Units.val_mul, Units.val_one] using congrArg Units.val (mul_inv_cancel g)
-  calc g.1 * A * g⁻¹.1
-    _ = (B * g.1) * g⁻¹.1 := by rw [hmul]
-    _ = B * (g.1 * g⁻¹.1) := mul_assoc B g.1 g⁻¹.1
+  calc g.val * A * g⁻¹.val
+    _ = (B * g.val) * g⁻¹.val := by rw [hmul]
+    _ = B * (g.val * g⁻¹.val) := mul_assoc B g.val g⁻¹.val
     _ = B := by rw [hg_inv, mul_one]
 
 private lemma conj_mul_eq {F : Type*} [Field F] {n : Type*} [Fintype n] [DecidableEq n]
     (g₁ g₂ : GeneralLinearGroup n F) (M : Matrix n n F) :
-    (g₁ * g₂).1 * M * (g₁ * g₂)⁻¹.1 = g₁.1 * (g₂.1 * M * g₂⁻¹.1) * g₁⁻¹.1 := by
-  have hmul : (g₁ * g₂).1 = g₁.1 * g₂.1 := rfl
-  have hinv : (g₁ * g₂)⁻¹.1 = g₂⁻¹.1 * g₁⁻¹.1 :=
+    (g₁ * g₂).val * M * (g₁ * g₂)⁻¹.val = g₁.val * (g₂.val * M * g₂⁻¹.val) * g₁⁻¹.val := by
+  have hmul : (g₁ * g₂).val = g₁.val * g₂.val := rfl
+  have hinv : (g₁ * g₂)⁻¹.val = g₂⁻¹.val * g₁⁻¹.val :=
     congrArg Units.val (_root_.mul_inv_rev g₁ g₂)
   rw [hmul, hinv]
   simp only [mul_assoc]
-
-private lemma conj_companion_of_cyclic_vec {F : Type*} [Field F]
-    (Z : Matrix (Fin 2) (Fin 2) F) (v₀ : Fin 2 → F)
-    (hdet : (Matrix.of ![![v₀ 0, (Z *ᵥ v₀) 0], ![v₀ 1, (Z *ᵥ v₀) 1]]).det ≠ 0) :
-    ∃ g : GeneralLinearGroup (Fin 2) F,
-      g.1 * Matrix.of ![![0, -Z.det], ![1, Z.trace]] * g⁻¹.1 = Z := by
-  let P : Matrix (Fin 2) (Fin 2) F :=
-    Matrix.of ![![v₀ 0, (Z *ᵥ v₀) 0], ![v₀ 1, (Z *ᵥ v₀) 1]]
-  refine ⟨GeneralLinearGroup.mkOfDetNeZero P hdet, conj_eq_of_mul_eq _ ?_⟩
-  ext i j
-  rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_two]
-  fin_cases i <;> fin_cases j <;>
-    simp [P, mulVec, dotProduct, det_fin_two, trace_fin_two] <;>
-    ring
-
-/-- Over an arbitrary field `F`, every nonscalar `2 × 2` matrix `Z` is conjugate in `GL₂(F)` to
-its companion matrix `[[0, -det Z], [1, tr Z]]`. -/
-theorem exists_conj_companion_fin_two {F : Type*} [Field F] (Z : Matrix (Fin 2) (Fin 2) F)
-    (hns : ¬ ∃ c : F, Z = scalar (Fin 2) c) :
-    ∃ g : GeneralLinearGroup (Fin 2) F,
-      g.1 * Matrix.of ![![0, -Z.det], ![1, Z.trace]] * g⁻¹.1 = Z := by
-  by_cases h10 : Z 1 0 ≠ 0
-  · refine conj_companion_of_cyclic_vec Z ![1, 0] ?_
-    simpa [det_fin_two, mulVec, dotProduct] using h10
-  · push Not at h10
-    by_cases h01 : Z 0 1 ≠ 0
-    · refine conj_companion_of_cyclic_vec Z ![0, 1] ?_
-      simpa [det_fin_two, mulVec, dotProduct] using neg_ne_zero.mpr h01
-    · push Not at h01
-      have hdiag : Z 0 0 ≠ Z 1 1 := fun heq ↦ hns ⟨Z 0 0, by
-        ext i j; fin_cases i <;> fin_cases j <;> simp [scalar_apply, h10, h01, heq]⟩
-      refine conj_companion_of_cyclic_vec Z ![1, 1] ?_
-      have hdet : (Matrix.of ![![(![(1 : F), 1]) 0, (Z *ᵥ ![1, 1]) 0],
-          ![(![(1 : F), 1]) 1, (Z *ᵥ ![1, 1]) 1]]).det = Z 1 1 - Z 0 0 := by
-        simp [det_fin_two, mulVec, dotProduct, h10, h01]
-      exact hdet ▸ sub_ne_zero.mpr hdiag.symm
 
 /-- **$2 \times 2$ regular semisimple additive decomposition** over an arbitrary field `F`: if
 `Z : Matrix (Fin 2) (Fin 2) F` is nonscalar and `a₁ ≠ a₂`, `b₁ ≠ b₂` satisfy the trace condition
@@ -816,9 +785,15 @@ theorem exists_conj_diagonal_add_conj_diagonal_eq_fin_two {F : Type*} [Field F]
     {a₁ a₂ b₁ b₂ : F} (ha : a₁ ≠ a₂) (hb : b₁ ≠ b₂)
     (htr : Z.trace = (a₁ + a₂) + (b₁ + b₂)) :
     ∃ g₁ g₂ : GeneralLinearGroup (Fin 2) F,
-      (g₁.1 * diagonal ![a₁, a₂] * g₁⁻¹.1) + (g₂.1 * diagonal ![b₁, b₂] * g₂⁻¹.1) = Z := by
-  obtain ⟨gP, hgP⟩ := exists_conj_companion_fin_two Z hns
+      (g₁.val * diagonal ![a₁, a₂] * g₁⁻¹.val) + (g₂.val * diagonal ![b₁, b₂] * g₂⁻¹.val) = Z := by
+  obtain ⟨P, hP_det, hP_mul⟩ := TauCeti.exists_det_ne_zero_mul_eq_mul_companionFinTwo
+    (fun ⟨c, hc⟩ ↦ hns ⟨c, hc.symm⟩)
+  let gP : GeneralLinearGroup (Fin 2) F := GeneralLinearGroup.mkOfDetNeZero P hP_det
   set Z' : Matrix (Fin 2) (Fin 2) F := Matrix.of ![![0, -Z.det], ![1, Z.trace]]
+  have hgP : gP.val * Z' * gP⁻¹.val = Z := by
+    refine conj_eq_of_mul_eq gP ?_
+    change P * Z' = Z * P
+    rw [hP_mul, TauCeti.companionFinTwo_def]
   set r : F := a₁ * a₂ - Z.det + b₁ * (Z.trace - b₂)
   set Y' : Matrix (Fin 2) (Fin 2) F := Matrix.of ![![b₁, r], ![0, b₂]]
   set X' : Matrix (Fin 2) (Fin 2) F := Z' - Y'
@@ -827,7 +802,7 @@ theorem exists_conj_diagonal_add_conj_diagonal_eq_fin_two {F : Type*} [Field F]
     have : Q.det = b₂ - b₁ := by simp [Q, det_fin_two]
     exact this ▸ sub_ne_zero.mpr hb.symm
   let gQ : GeneralLinearGroup (Fin 2) F := GeneralLinearGroup.mkOfDetNeZero Q hQ_det
-  have hY'_eq : gQ.1 * diagonal ![b₁, b₂] * gQ⁻¹.1 = Y' := by
+  have hY'_eq : gQ.val * diagonal ![b₁, b₂] * gQ⁻¹.val = Y' := by
     refine conj_eq_of_mul_eq gQ ?_
     ext i j
     rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_two]
@@ -840,7 +815,7 @@ theorem exists_conj_diagonal_add_conj_diagonal_eq_fin_two {F : Type*} [Field F]
       ring
     exact this ▸ sub_ne_zero.mpr ha
   let gR : GeneralLinearGroup (Fin 2) F := GeneralLinearGroup.mkOfDetNeZero R hR_det
-  have hX'_eq : gR.1 * diagonal ![a₁, a₂] * gR⁻¹.1 = X' := by
+  have hX'_eq : gR.val * diagonal ![a₁, a₂] * gR⁻¹.val = X' := by
     refine conj_eq_of_mul_eq gR ?_
     ext i j
     rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_two]
@@ -850,18 +825,18 @@ theorem exists_conj_diagonal_add_conj_diagonal_eq_fin_two {F : Type*} [Field F]
 
 private lemma conj_pow_eq {F : Type*} [Field F] {n : Type*} [Fintype n] [DecidableEq n]
     (g : GeneralLinearGroup n F) (M : Matrix n n F) (k : ℕ) :
-    (g.1 * M * g⁻¹.1) ^ k = g.1 * M ^ k * g⁻¹.1 := by
-  have hg_inv : g⁻¹.1 * g.1 = 1 := by
+    (g.val * M * g⁻¹.val) ^ k = g.val * M ^ k * g⁻¹.val := by
+  have hg_inv : g⁻¹.val * g.val = 1 := by
     simpa only [Units.val_mul, Units.val_one] using congrArg Units.val (inv_mul_cancel g)
-  have hg_inv' : g.1 * g⁻¹.1 = 1 := by
+  have hg_inv' : g.val * g⁻¹.val = 1 := by
     simpa only [Units.val_mul, Units.val_one] using congrArg Units.val (mul_inv_cancel g)
   induction k with
   | zero => rw [pow_zero, pow_zero, mul_one, hg_inv']
   | succ k ih =>
     rw [pow_succ, ih, pow_succ]
-    calc g.1 * M ^ k * g⁻¹.1 * (g.1 * M * g⁻¹.1)
-      _ = g.1 * M ^ k * (g⁻¹.1 * g.1) * M * g⁻¹.1 := by simp only [mul_assoc]
-      _ = g.1 * (M ^ k * M) * g⁻¹.1 := by rw [hg_inv, mul_one]; simp only [mul_assoc]
+    calc g.val * M ^ k * g⁻¹.val * (g.val * M * g⁻¹.val)
+      _ = g.val * M ^ k * (g⁻¹.val * g.val) * M * g⁻¹.val := by simp only [mul_assoc]
+      _ = g.val * (M ^ k * M) * g⁻¹.val := by rw [hg_inv, mul_one]; simp only [mul_assoc]
 
 /-- **$2 \times 2$ finite-field matrix Waring theorem**: over any finite field `F`, if `1 ≤ k` and
 `(k - 1) ^ 4 + 6 * k < |F|`, then every `2 × 2` matrix `Z : Matrix (Fin 2) (Fin 2) F` is a sum of
@@ -891,7 +866,7 @@ theorem exists_pow_add_pow_eq_fin_two {F : Type*} [Field F] [Finite F] {k : ℕ}
       rw [h0pow, add_zero, hxy_sum, add_sub_cancel]
     obtain ⟨g₁, g₂, hdecomp⟩ := exists_conj_diagonal_add_conj_diagonal_eq_fin_two Z hsc
       (by rw [h0pow]; exact hw0) hxy_ne htr
-    refine ⟨g₁.1 * diagonal ![w, 0] * g₁⁻¹.1, g₂.1 * diagonal ![x, y] * g₂⁻¹.1, ?_⟩
+    refine ⟨g₁.val * diagonal ![w, 0] * g₁⁻¹.val, g₂.val * diagonal ![x, y] * g₂⁻¹.val, ?_⟩
     rw [conj_pow_eq, conj_pow_eq, diagonal_pow, diagonal_pow]
     have hd1 : (![w, (0 : F)] ^ k) = ![w ^ k, (0 : F) ^ k] := by
       ext i

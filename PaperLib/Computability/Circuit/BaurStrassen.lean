@@ -63,6 +63,8 @@ and `4` gates for binary multiplication), while preserving the weighted derivati
 - X. Chen, N. Kayal, and A. Wigderson, *Partial Derivatives in Arithmetic Complexity and Beyond*,
   Foundations and Trends in Theoretical Computer Science **6** (2010),
   `doi:10.1561/9781601984814`.
+* Thi Xuan Vu, *Computing Polynomial Representation in Subrings of Multivariate Polynomial
+  Rings*, arXiv:2504.21708 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -1122,7 +1122,7 @@ theorem exists_shell_chaining_bound {I : Type*} [Fintype I] [Nonempty I] {m : �
     intro q hq
     have hss_pos : (0 : ℝ) < sStar q := Nat.cast_pos.mpr (hsStar_pos q hq)
     refine (Real.log_le_log (by positivity) ?_).trans hqmax_log
-    have hq_lt : (q : ℕ) < qmax := q.2
+    have hq_lt : (q : ℕ) < qmax := q.isLt
     have hpow_le : (2 : ℝ) ^ (q : ℕ) ≤ (2 : ℝ) ^ qmax :=
       pow_le_pow_right₀ one_le_two hq_lt.le
     rcases min_cases m (2 * sqNat q) with ⟨heq, _⟩ | ⟨heq, _⟩
@@ -1297,7 +1297,7 @@ theorem exists_shell_chaining_bound {I : Type*} [Fintype I] [Nonempty I] {m : �
   let incTerm : Fin J → Fin qmax → (Fin m → ℤˣ) → ℝ := fun j q ε ↦
     if hq : active q then
       Real.sqrt ((2 : ℝ) ^ (q : ℕ)) *
-        ((Fq q).sup' hq.1 fun w ↦ |Z (proj q hq (j.1 + 1) w) ε - Z (proj q hq j.1 w) ε|)
+        ((Fq q).sup' hq.1 fun w ↦ |Z (proj q hq (j.val + 1) w) ε - Z (proj q hq j.val w) ε|)
     else 0
   let D : Fin J → (Fin m → ℤˣ) → ℝ := fun j ε ↦
     (Finset.univ : Finset (Fin qmax)).sup' hqmax_ne (fun q ↦ incTerm j q ε)
@@ -1309,7 +1309,7 @@ theorem exists_shell_chaining_bound {I : Type*} [Fintype I] [Nonempty I] {m : �
     · obtain ⟨w0, hw0⟩ := hq.1
       exact mul_nonneg (Real.sqrt_nonneg _)
         ((abs_nonneg _).trans (Finset.le_sup' (f := fun w ↦
-          |Z (proj q hq (j.1 + 1) w) ε - Z (proj q hq j.1 w) ε|) hw0))
+          |Z (proj q hq (j.val + 1) w) ε - Z (proj q hq j.val w) ε|) hw0))
     · exact le_refl 0
   have hB_nn : ∀ ε, 0 ≤ B ε := fun ε ↦
     (hbaseTerm_nn ⟨0, hqmax_pos⟩ ε).trans
@@ -1333,10 +1333,10 @@ theorem exists_shell_chaining_bound {I : Type*} [Fintype I] [Nonempty I] {m : �
           refine Finset.sup'_le hq.1 _ fun w hw ↦ ?_
           have htelesc : Z (proj q hq J w) ε =
               Z (proj q hq 0 w) ε +
-                ∑ j : Fin J, (Z (proj q hq (j.1 + 1) w) ε - Z (proj q hq j.1 w) ε) := by
+                ∑ j : Fin J, (Z (proj q hq (j.val + 1) w) ε - Z (proj q hq j.val w) ε) := by
             have htel : ∀ n : ℕ, Z (proj q hq n w) ε =
                 Z (proj q hq 0 w) ε +
-                  ∑ j : Fin n, (Z (proj q hq (j.1 + 1) w) ε - Z (proj q hq j.1 w) ε) := by
+                  ∑ j : Fin n, (Z (proj q hq (j.val + 1) w) ε - Z (proj q hq j.val w) ε) := by
               intro n
               induction n with
               | zero => simp
@@ -1355,22 +1355,22 @@ theorem exists_shell_chaining_bound {I : Type*} [Fintype I] [Nonempty I] {m : �
             rw [Finset.mem_singleton.mp h1, Finset.mem_singleton.mp h2]
           have habs_le : |Z (proj q hq J w) ε| ≤
               |Z (proj q hq 0 hq.1.choose) ε| +
-                ∑ j : Fin J, |Z (proj q hq (j.1 + 1) w) ε - Z (proj q hq j.1 w) ε| := by
+                ∑ j : Fin J, |Z (proj q hq (j.val + 1) w) ε - Z (proj q hq j.val w) ε| := by
             rw [htelesc, h0_eq]
             exact (abs_add_le _ _).trans (add_le_add le_rfl (Finset.abs_sum_le_sum_abs _ _))
           calc Real.sqrt ((2 : ℝ) ^ (q : ℕ)) * |Z (proj q hq J w) ε|
               ≤ Real.sqrt ((2 : ℝ) ^ (q : ℕ)) * (|Z (proj q hq 0 hq.1.choose) ε| +
-                  ∑ j : Fin J, |Z (proj q hq (j.1 + 1) w) ε - Z (proj q hq j.1 w) ε|) :=
+                  ∑ j : Fin J, |Z (proj q hq (j.val + 1) w) ε - Z (proj q hq j.val w) ε|) :=
                 mul_le_mul_of_nonneg_left habs_le (Real.sqrt_nonneg _)
             _ = baseTerm q ε + ∑ j : Fin J, Real.sqrt ((2 : ℝ) ^ (q : ℕ)) *
-                  |Z (proj q hq (j.1 + 1) w) ε - Z (proj q hq j.1 w) ε| := by
+                  |Z (proj q hq (j.val + 1) w) ε - Z (proj q hq j.val w) ε| := by
                 simp only [baseTerm, hq, ↓reduceDIte, mul_add, Finset.mul_sum]
             _ ≤ baseTerm q ε + ∑ j : Fin J, incTerm j q ε := by
                 refine add_le_add le_rfl (Finset.sum_le_sum fun j _ ↦ ?_)
                 simp only [incTerm, hq, ↓reduceDIte]
                 exact mul_le_mul_of_nonneg_left
                   (Finset.le_sup' (f := fun u ↦
-                    |Z (proj q hq (j.1 + 1) u) ε - Z (proj q hq j.1 u) ε|) hw)
+                    |Z (proj q hq (j.val + 1) u) ε - Z (proj q hq j.val u) ε|) hw)
                   (Real.sqrt_nonneg _)
         refine hM_le.trans (add_le_add ?_ (Finset.sum_le_sum fun j _ ↦ ?_))
         · exact Finset.le_sup' (f := fun q' ↦ baseTerm q' ε) (Finset.mem_univ q)
@@ -1407,7 +1407,7 @@ theorem exists_shell_chaining_bound {I : Type*} [Fintype I] [Nonempty I] {m : �
     fun j ↦ shell_inc_L2_bound hm hqmax_pos hk hδ_pos hδ_half ht_ge ht_le hR_ge hqmax_card
       Fq (fun q w hw ↦ (Finset.mem_filter.mp hw).2) active (fun _ hq ↦ hq.1)
       sStar hsStar_pos hsStar_le_m hsStar_le_two hcard_union hlog_ratio
-      eps (fun _ ↦ rfl) net proj hnet_spec j.1 hqmax_ne (D j) (fun _ ↦ rfl)
+      eps (fun _ ↦ rfl) net proj hnet_spec j.val hqmax_ne (D j) (fun _ ↦ rfl)
   calc Real.sqrt (𝔼 ε : Fin m → ℤˣ,
           (Finset.univ : Finset (Fin qmax)).sup' hqmax_ne
             (fun q ↦ (2 : ℝ) ^ (q : ℕ) * (Mtilde q ε) ^ 2))

@@ -25,6 +25,11 @@ vector-valued $L^p(T)$ spaces (`hT.lpSpace p`) and $E^u$-valued norms (`hT.lpNor
   `VectorLattice.ConditionalRieszTriple.lpNorm_nonneg`,
   `VectorLattice.ConditionalRieszTriple.lpNorm_one_of_nonneg`,
   `VectorLattice.ConditionalRieszTriple.lpNorm_one_eq_extCondExp_abs`
+
+## References
+
+* Youssef Azouzi, Marwa Masmoudi, *Some characterizations of ergodicity in Riesz spaces*,
+  arXiv:2312.12454 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,10 +107,10 @@ theorem ConditionalRieszTriple.lpNorm_nonneg (hT : ConditionalRieszTriple E e T)
 /-- For `0 ≤ f` in `hT.l1Space`, `hT.lpNorm 1 f = (hT.extCondExp f).1`. -/
 theorem ConditionalRieszTriple.lpNorm_one_of_nonneg (hT : ConditionalRieszTriple E e T)
     {f : ↥hT.l1Space} (hf : 0 ≤ f) :
-    hT.lpNorm 1 f.1 = (hT.extCondExp f).1 := by
-  have hf0 : (0 : UniversalCompletion e hT.nonneg_unit) ≤ f.1 := hf
-  have hf_cone : f.1 ∈ hT.l1Cone := by
-    have h2 := f.2
+    hT.lpNorm 1 f.val = (hT.extCondExp f).val := by
+  have hf0 : (0 : UniversalCompletion e hT.nonneg_unit) ≤ f.val := hf
+  have hf_cone : f.val ∈ hT.l1Cone := by
+    have h2 := f.property
     rw [ConditionalRieszTriple.mem_l1Space_iff, abs_of_nonneg hf0] at h2
     exact h2
   dsimp only [ConditionalRieszTriple.lpNorm]
@@ -116,11 +121,11 @@ theorem ConditionalRieszTriple.lpNorm_one_of_nonneg (hT : ConditionalRieszTriple
 /-- For every `f : ↥hT.l1Space`, `hT.lpNorm 1 f.1 = (hT.extCondExp |f|).1`. -/
 theorem ConditionalRieszTriple.lpNorm_one_eq_extCondExp_abs (hT : ConditionalRieszTriple E e T)
     (f : ↥hT.l1Space) :
-    hT.lpNorm 1 f.1 = (hT.extCondExp |f|).1 := by
+    hT.lpNorm 1 f.val = (hT.extCondExp |f|).val := by
   have h := ConditionalRieszTriple.lpNorm_one_of_nonneg hT (abs_nonneg f)
-  have habs_val : (|f| : ↥hT.l1Space).1 = |f.1| := rfl
+  have habs_val : (|f| : ↥hT.l1Space).val = |f.val| := rfl
   rw [habs_val] at h
-  have hnorm_abs : hT.lpNorm 1 |f.1| = hT.lpNorm 1 f.1 := by
+  have hnorm_abs : hT.lpNorm 1 |f.val| = hT.lpNorm 1 f.val := by
     dsimp only [ConditionalRieszTriple.lpNorm]
     rw [abs_abs]
   exact hnorm_abs.symm.trans h

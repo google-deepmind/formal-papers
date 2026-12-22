@@ -9,6 +9,7 @@ import Mathlib.Algebra.Central.End
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.LinearAlgebra.LinearMap.BaseChange
 import TauCeti.RingTheory.Semisimple.DoubleCentralizer
+import TauCeti.RingTheory.Semisimple.Schur
 
 /-!
 # Schur-Split Simple Modules, Central Characters, and External Tensor Simplicity
@@ -604,8 +605,8 @@ private theorem mem_range_tensorPairMap_subtype_iff {ι : Type*} [Finite ι] [De
   | tmul v w =>
     rw [TauCeti.BialgebraModule.tensorPairMap_tmul, LinearMap.id_apply, Submodule.coe_subtype,
       TensorProduct.equivFinsuppOfBasisLeft_apply_tmul_apply]
-    exact (W₀.restrictScalars k).smul_mem (b.repr v i) w.2
-  | add x y hx hy => rw [map_add, map_add, Finsupp.add_apply]; exact W₀.add_mem hx hy
+    exact (W₀.restrictScalars k).smul_mem (b.repr v i) w.property
+  | add x y hx hy => rw [map_add, map_add, add_apply]; exact W₀.add_mem hx hy
 
 private theorem matrixUnit_smul_decompose {ι : Type*} [Finite ι] [DecidableEq ι]
     (b : Module.Basis ι k V) {a : A} {i j : ι}
@@ -763,7 +764,7 @@ private theorem tensorEndAlgHom_bijective (hV : IsSchurSplit k A V) :
     let g : Module.End B W :=
       { toFun := g_fun
         map_add' := fun w₁ w₂ ↦ by simp only [g_fun, TensorProduct.tmul_add, map_add,
-          Finsupp.add_apply]
+          add_apply]
         map_smul' := fun c w ↦ by
           have hc : b i₀ ⊗ₜ[k] g_fun (c • w) = b i₀ ⊗ₜ[k] (c • g_fun w) := by
             calc

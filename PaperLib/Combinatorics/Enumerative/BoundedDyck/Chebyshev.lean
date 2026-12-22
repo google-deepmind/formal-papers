@@ -66,6 +66,8 @@ positivity on $[0, 1/4]$ as well as the Cassini and Wronskian derivative identit
 - C. Krattenthaler, *Permutations with restricted patterns and Dyck paths*,
   Adv. in Appl. Math. 27 (2001), 510--530.
 - G. Szegő, *Orthogonal Polynomials*, AMS Colloquium Publications 23, 1939.
+* Ewa J. Infeld, *Counting Restricted Dyck Paths Through Random Walks*, arXiv:1510.05627 (2015)
+  (source licensed under CC0 1.0).
 -/
 
 public section

@@ -45,6 +45,8 @@ $(\delta_d)_*(\gamma) = (\varepsilon_{d - 1})_*(\gamma^d)$, contradicting $\pi_3
   2014, ISBN 978-0-691-16185-3, `doi:10.23943/princeton/9780691161853.001.0001`.
 * John M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Graduate Texts in Mathematics **218**,
   Springer, New York, 2012, `doi:10.1007/978-1-4419-9982-5`.
+* Michael Sebek, *Computing Left Eigenvalues of Quaternion Matrices*, arXiv:2603.00018 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,28 +66,28 @@ private abbrev S3 := Metric.sphere (0 : ℍ[ℝ]) 1
 
 private theorem map_coe_mul_map_coe_local {m n p : Type*} [Fintype n] (M : Matrix m n ℝ)
     (N : Matrix n p ℝ) :
-    M.map Quaternion.coe * N.map Quaternion.coe = (M * N).map Quaternion.coe :=
+    M.map ((↑) : ℝ → ℍ[ℝ]) * N.map ((↑) : ℝ → ℍ[ℝ]) = (M * N).map ((↑) : ℝ → ℍ[ℝ]) :=
   _root_.Matrix.ext fun i k ↦ by
     simp only [_root_.Matrix.mul_apply, map_apply, ← Quaternion.algebraMap_def, map_sum, map_mul]
 
-private theorem spGroup_coe_inv {d : ℕ} (U : SpGroup d) : (U⁻¹).1 = star U.1 := by
-  have h1 : (U⁻¹).1 * U.1 = 1 := Subtype.ext_iff.mp (inv_mul_cancel U)
-  calc (U⁻¹).1 = (U⁻¹).1 * (U.1 * star U.1) := by rw [U.2.2, mul_one]
-    _ = ((U⁻¹).1 * U.1) * star U.1 := (_root_.Matrix.mul_assoc _ _ _).symm
-    _ = star U.1 := by rw [h1, one_mul]
+private theorem spGroup_coe_inv {d : ℕ} (U : SpGroup d) : (U⁻¹).val = star U.val := by
+  have h1 : (U⁻¹).val * U.val = 1 := Subtype.ext_iff.mp (inv_mul_cancel U)
+  calc (U⁻¹).val = (U⁻¹).val * (U.val * star U.val) := by rw [U.property.2, mul_one]
+    _ = ((U⁻¹).val * U.val) * star U.val := (_root_.Matrix.mul_assoc _ _ _).symm
+    _ = star U.val := by rw [h1, one_mul]
 
 private theorem continuousInv_spGroup (d : ℕ) : ContinuousInv (SpGroup d) where
   continuous_inv := by
     rw [continuous_induced_rng]
-    exact (continuous_star.comp continuous_subtype_val).congr fun U ↦ (spGroup_coe_inv U).symm
+    exact (continuous_star.comp continuous_subtypeVal).congr fun U ↦ (spGroup_coe_inv U).symm
 
 private theorem s3_star_mul_self (q : S3) : star (q : ℍ[ℝ]) * (q : ℍ[ℝ]) = 1 := by
   rw [Quaternion.star_mul_self, ← Quaternion.coe_one, Quaternion.coe_inj,
-    Quaternion.normSq_eq_norm_mul_self, mem_sphere_zero_iff_norm.mp q.2, one_mul]
+    Quaternion.normSq_eq_norm_mul_self, mem_sphere_zero_iff_norm.mp q.property, one_mul]
 
 private theorem s3_mul_star_self (q : S3) : (q : ℍ[ℝ]) * star (q : ℍ[ℝ]) = 1 := by
   simpa using s3_star_mul_self ⟨star (q : ℍ[ℝ]), by
-    rw [mem_sphere_zero_iff_norm, norm_star]; exact mem_sphere_zero_iff_norm.mp q.2⟩
+    rw [mem_sphere_zero_iff_norm, norm_star]; exact mem_sphere_zero_iff_norm.mp q.property⟩
 
 private theorem diagonal_mem_spGroup {d : ℕ} {f : Fin d → ℍ[ℝ]} (hf : ∀ i, ‖f i‖ = 1) :
     diagonal f ∈ SpGroup d := by
@@ -117,10 +119,10 @@ private theorem isUnit_scalarMulDiag {d : ℕ} {r : ℝ} (hr : r ≠ 0) (q : S3)
 
 private def scalarDiagSp (d : ℕ) : C(S3, SpGroup d) where
   toFun q := ⟨diagonal fun _ : Fin d ↦ (q : ℍ[ℝ]),
-    diagonal_mem_spGroup fun _ ↦ mem_sphere_zero_iff_norm.mp q.2⟩
+    diagonal_mem_spGroup fun _ ↦ mem_sphere_zero_iff_norm.mp q.property⟩
   continuous_toFun := Continuous.subtype_mk (continuous_matrix fun i j ↦ by
     by_cases hij : i = j
-    · subst hij; simpa using continuous_subtype_val
+    · subst hij; simpa using continuous_subtypeVal
     · simpa [diagonal_apply_ne _ hij] using continuous_const) _
 
 private theorem scalarDiagSp_s3Base (d : ℕ) : scalarDiagSp d s3Base = 1 :=
@@ -162,14 +164,16 @@ private theorem homotopyGroup_map_normalize_eq_of_free_homotopy {d : ℕ}
   | h γ =>
     rw [HomotopyGroup.map_mk, HomotopyGroup.map_mk]
     refine Quotient.sound (GenLoop.homotopic_of_continuousMap
-      ⟨fun p ↦ Ht (p.1, γ.1 p.2),
-        Ht.continuous.comp (continuous_fst.prodMk (γ.1.continuous.comp continuous_snd))⟩
+      ⟨fun p ↦ Ht (p.1, γ.val p.2),
+        Ht.continuous.comp (continuous_fst.prodMk (γ.val.continuous.comp continuous_snd))⟩
       (fun x ↦ by
         rw [GenLoop.map_apply]
-        change (H (0, s3Base))⁻¹ * H (0, γ.1 x) = (H.curry 0 s3Base)⁻¹ * H.curry 0 (γ.1 x); rfl)
+        change (H (0, s3Base))⁻¹ * H (0, γ.val x) =
+          (H.curry 0 s3Base)⁻¹ * H.curry 0 (γ.val x); rfl)
       (fun x ↦ by
         rw [GenLoop.map_apply]
-        change (H (1, s3Base))⁻¹ * H (1, γ.1 x) = (H.curry 1 s3Base)⁻¹ * H.curry 1 (γ.1 x); rfl)
+        change (H (1, s3Base))⁻¹ * H (1, γ.val x) =
+          (H.curry 1 s3Base)⁻¹ * H.curry 1 (γ.val x); rfl)
       (fun t z hz ↦ by simp [Ht, GenLoop.boundary γ z hz, inv_mul_cancel]))
 
 private def gsDiagSubHomotopy {d : ℕ} (A : Matrix (Fin d) (Fin d) ℍ[ℝ])
@@ -182,7 +186,7 @@ private def gsDiagSubHomotopy {d : ℕ} (A : Matrix (Fin d) (Fin d) ℍ[ℝ])
     ((continuous_matrix fun i j ↦ by
       by_cases hij : i = j
       · subst hij; simp only [diagonal_apply_eq]
-        exact f.continuous.smul (continuous_subtype_val.comp continuous_snd)
+        exact f.continuous.smul (continuous_subtypeVal.comp continuous_snd)
       · simpa [diagonal_apply_ne _ hij] using continuous_const).sub
         (g.continuous.smul continuous_const)) _)
 
@@ -196,7 +200,7 @@ private theorem homotopyGroup_scalarDiagSp_eq_one_of_empty {d : ℕ}
     rw [mem_quatLeftSpectrum_iff_not_isUnit, not_not] at hnot; simpa [neg_sub] using hnot.neg
   set R : ℝ := A.quatSpectralNorm + 1
   have hR_pos : 0 < R := by linarith [quatSpectralNorm_nonneg A]
-  have ht : Continuous fun p : I × S3 ↦ (p.1 : ℝ) := continuous_subtype_val.comp continuous_fst
+  have ht : Continuous fun p : I × S3 ↦ (p.1 : ℝ) := continuous_subtypeVal.comp continuous_fst
   -- Step 2: construct the three Gram-Schmidt-retracted homotopies from `M(0)` to `δ_d`.
   let H1 := gsDiagSubHomotopy A ⟨fun p ↦ (p.1 : ℝ) * R, ht.mul continuous_const⟩
     (ContinuousMap.const _ 1) fun p ↦ by simpa using hM_unit (((p.1 : ℝ) * R) • (p.2 : ℍ[ℝ]))
@@ -204,22 +208,22 @@ private theorem homotopyGroup_scalarDiagSp_eq_one_of_empty {d : ℕ}
       IsUnit (diagonal (fun _ : Fin d ↦ R • (p.2 : ℍ[ℝ])) - (p.1 : ℝ) • A) := fun p ↦ by
     obtain ⟨uD, huD⟩ := isUnit_scalarMulDiag (d := d) hR_pos.ne' p.2
     let Dinv : Matrix (Fin d) (Fin d) ℍ[ℝ] := diagonal fun _ ↦ R⁻¹ • star (p.2 : ℍ[ℝ])
-    have hDDinv : uD.1 * Dinv = 1 := by
+    have hDDinv : uD.val * Dinv = 1 := by
       rw [huD, diagonal_mul_diagonal]; refine _root_.Matrix.ext fun i j ↦ ?_
       by_cases hij : i = j
       · subst hij; simp only [diagonal_apply_eq, one_apply_eq]
         rw [smul_mul_smul_comm, mul_inv_cancel₀ hR_pos.ne', s3_mul_star_self p.2, one_smul]
       · simp [hij, one_apply_ne hij]
-    rw [← huD, show uD.1 - (p.1 : ℝ) • A = uD.1 * (1 - Dinv * ((p.1 : ℝ) • A)) by
+    rw [← huD, show uD.val - (p.1 : ℝ) • A = uD.val * (1 - Dinv * ((p.1 : ℝ) • A)) by
       rw [mul_sub, mul_one, ← _root_.Matrix.mul_assoc, hDDinv, one_mul]]
     refine uD.isUnit.mul (isUnit_one_sub_of_quatSpectralNorm_lt_one ?_)
     have hDinv_norm : Dinv.quatSpectralNorm ≤ R⁻¹ := by
       rw [quatSpectralNorm_diagonal, pi_norm_le_iff_of_nonneg (inv_nonneg.mpr hR_pos.le)]
       intro i; rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hR_pos.le), norm_star,
-        mem_sphere_zero_iff_norm.mp p.2.2, mul_one]
+        mem_sphere_zero_iff_norm.mp p.2.property, mul_one]
     have hsA_norm : ((p.1 : ℝ) • A).quatSpectralNorm ≤ A.quatSpectralNorm := by
-      rw [quatSpectralNorm_smul, abs_of_nonneg p.1.2.1]
-      exact mul_le_of_le_one_left (quatSpectralNorm_nonneg A) p.1.2.2
+      rw [quatSpectralNorm_smul, abs_of_nonneg p.1.property.1]
+      exact mul_le_of_le_one_left (quatSpectralNorm_nonneg A) p.1.property.2
     calc (Dinv * ((p.1 : ℝ) • A)).quatSpectralNorm
           ≤ Dinv.quatSpectralNorm * ((p.1 : ℝ) • A).quatSpectralNorm :=
             quatSpectralNorm_mul_le _ _
@@ -232,8 +236,8 @@ private theorem homotopyGroup_scalarDiagSp_eq_one_of_empty {d : ℕ}
       ((continuous_const.sub ht).mul continuous_const).add ht⟩
     (ContinuousMap.const _ 0) fun p ↦ by
       simpa using isUnit_scalarMulDiag (d := d) (r := (1 - (p.1 : ℝ)) * R + (p.1 : ℝ)) (by
-        have h1 : 0 ≤ (1 - (p.1 : ℝ)) * R := mul_nonneg (sub_nonneg.mpr p.1.2.2) hR_pos.le
-        rcases eq_or_lt_of_le p.1.2.1 with h0 | hpos
+        have h1 : 0 ≤ (1 - (p.1 : ℝ)) * R := mul_nonneg (sub_nonneg.mpr p.1.property.2) hR_pos.le
+        rcases eq_or_lt_of_le p.1.property.1 with h0 | hpos
         · simp [← h0, hR_pos.ne']
         · linarith) p.2
   -- Step 3: match the endpoints of `H1`, `H2`, `H3` and transport triviality on `π₃`.
@@ -249,11 +253,11 @@ private theorem homotopyGroup_scalarDiagSp_eq_one_of_empty {d : ℕ}
     ContinuousMap.ext fun q ↦
       Subtype.ext (_root_.Matrix.ext fun i j ↦ by simp [H2, H3, gsDiagSubHomotopy])
   have h31 : H3.curry 1 = scalarDiagSp d := ContinuousMap.ext fun q ↦ by
-    have hunit : IsUnit (scalarDiagSp d q).1 := by
+    have hunit : IsUnit (scalarDiagSp d q).val := by
       simpa [scalarDiagSp] using isUnit_scalarMulDiag (d := d) one_ne_zero q
-    have hq : (H3.curry 1) q = quatGramSchmidtRetract d ⟨(scalarDiagSp d q).1, hunit⟩ :=
+    have hq : (H3.curry 1) q = quatGramSchmidtRetract d ⟨(scalarDiagSp d q).val, hunit⟩ :=
       Subtype.ext (_root_.Matrix.ext fun i j ↦ by simp [H3, gsDiagSubHomotopy, scalarDiagSp])
-    rw [hq]; exact quatGramSchmidtRetract_of_mem_unitary (scalarDiagSp d q).2 hunit
+    rw [hq]; exact quatGramSchmidtRetract_of_mem_unitary (scalarDiagSp d q).property hunit
   have h0_one : HomotopyGroup.map (normalizeSphereMap (H1.curry 0))
       (normalizeSphereMap_s3Base (H1.curry 0)) a = 1 := by
     rw [HomotopyGroup.map_congr h10 (normalizeSphereMap_s3Base _) rfl]
@@ -263,7 +267,8 @@ private theorem homotopyGroup_scalarDiagSp_eq_one_of_empty {d : ℕ}
       HomotopyGroup.map (scalarDiagSp d) (scalarDiagSp_s3Base d) a :=
     HomotopyGroup.map_congr (by
       rw [h31]; refine ContinuousMap.ext fun q ↦ Subtype.ext (_root_.Matrix.ext fun i j ↦ ?_)
-      change ((scalarDiagSp d s3Base)⁻¹ * scalarDiagSp d q).1 i j = (scalarDiagSp d q).1 i j
+      change ((scalarDiagSp d s3Base)⁻¹ * scalarDiagSp d q).val i j =
+        (scalarDiagSp d q).val i j
       rw [scalarDiagSp_s3Base, inv_one, one_mul]) _ _ a
   rw [← h_end, ← homotopyGroup_map_normalize_eq_of_free_homotopy H3 a,
     HomotopyGroup.map_congr (congr_arg normalizeSphereMap h23).symm
@@ -278,11 +283,11 @@ private theorem homotopyGroup_scalarDiagSp_eq_one_of_empty {d : ℕ}
 private def slotSp (d : ℕ) (r : Fin d) : C(S3, SpGroup d) where
   toFun q := ⟨diagonal fun i ↦ if i = r then (q : ℍ[ℝ]) else 1,
     diagonal_mem_spGroup fun i ↦ by
-      by_cases hi : i = r <;> simp [hi, mem_sphere_zero_iff_norm.mp q.2]⟩
+      by_cases hi : i = r <;> simp [hi, mem_sphere_zero_iff_norm.mp q.property]⟩
   continuous_toFun := Continuous.subtype_mk (continuous_matrix fun i j ↦ by
     by_cases hij : i = j
     · subst hij; by_cases hir : i = r
-      · subst hir; simpa using continuous_subtype_val
+      · subst hir; simpa using continuous_subtypeVal
       · simpa [hir] using continuous_const
     · simpa [diagonal_apply_ne _ hij] using continuous_const) _
 
@@ -294,21 +299,21 @@ private theorem slotSp_s3Base (d : ℕ) (r : Fin d) : slotSp d r s3Base = 1 :=
 
 private def s3HomeoSpOne : S3 ≃ₜ SpGroup 1 where
   toFun := slotSp 1 0
-  invFun U := ⟨U.1 0 0, by
+  invFun U := ⟨U.val 0 0, by
     rw [mem_sphere_zero_iff_norm]
-    have h := congr_fun (congr_fun U.2.1 0) 0
+    have h := congr_fun (congr_fun U.property.1 0) 0
     rw [star_eq_conjTranspose, _root_.Matrix.mul_apply, Finset.univ_unique,
       Finset.sum_singleton] at h
     simp only [conjTranspose_apply, one_apply_eq, Quaternion.star_mul_self,
       ← Quaternion.coe_one, Quaternion.coe_inj, Quaternion.normSq_eq_norm_mul_self] at h
-    change ‖U.1 0 0‖ * ‖U.1 0 0‖ = 1 at h; nlinarith [norm_nonneg (U.1 0 0)]⟩
+    change ‖U.val 0 0‖ * ‖U.val 0 0‖ = 1 at h; nlinarith [norm_nonneg (U.val 0 0)]⟩
   left_inv q := Subtype.ext (by simp [slotSp])
   right_inv U := Subtype.ext (_root_.Matrix.ext fun i j ↦ by
     fin_cases i; fin_cases j; simp [slotSp])
   continuous_toFun := (slotSp 1 0).continuous_toFun
   continuous_invFun := by
     rw [continuous_induced_rng]
-    exact (continuous_apply_apply (0 : Fin 1) (0 : Fin 1)).comp continuous_subtype_val
+    exact (continuous_apply_apply (0 : Fin 1) (0 : Fin 1)).comp continuous_subtypeVal
 
 private theorem injective_homotopyGroupMap_slotSp_zero_one :
     Function.Injective
@@ -435,9 +440,10 @@ private theorem rotReal_mul_transpose {d : ℕ} {r s : Fin d} (hrs : r ≠ s) (�
         · by_cases hij : i = j <;> simp [rotReal, hir, his, hjr, hjs, hij]
 
 private def rotSp {d : ℕ} {r s : Fin d} (hrs : r ≠ s) (θ : ℝ) : SpGroup d :=
-  ⟨(rotReal r s θ).map Quaternion.coe, by
+  ⟨(rotReal r s θ).map ((↑) : ℝ → ℍ[ℝ]), by
     rw [Unitary.mem_iff, star_eq_conjTranspose]
-    have hconj : ((rotReal r s θ).map Quaternion.coe)ᴴ = (rotReal r s θ)ᵀ.map Quaternion.coe :=
+    have hconj : ((rotReal r s θ).map ((↑) : ℝ → ℍ[ℝ]))ᴴ =
+        (rotReal r s θ)ᵀ.map ((↑) : ℝ → ℍ[ℝ]) :=
       _root_.Matrix.ext fun i j ↦ by simp
     have h1 : rotReal r s (-θ) * rotReal r s θ = 1 := by
       simpa [rotReal_transpose hrs (-θ)] using rotReal_mul_transpose hrs (-θ)
@@ -454,10 +460,10 @@ private theorem rotSp_conj_slotSp_pi_div_two {d : ℕ} {r s : Fin d} (hrs : r �
     rotSp hrs (Real.pi / 2) * slotSp d s q * (rotSp hrs (Real.pi / 2))⁻¹ = slotSp d r q := by
   rw [mul_inv_eq_iff_eq_mul]
   refine Subtype.ext (_root_.Matrix.ext fun i j ↦ ?_)
-  change ((rotReal r s (Real.pi / 2)).map Quaternion.coe *
+  change ((rotReal r s (Real.pi / 2)).map ((↑) : ℝ → ℍ[ℝ]) *
       diagonal (fun k ↦ if k = s then (q : ℍ[ℝ]) else 1)) i j =
     (diagonal (fun k ↦ if k = r then (q : ℍ[ℝ]) else 1) *
-      (rotReal r s (Real.pi / 2)).map Quaternion.coe) i j
+      (rotReal r s (Real.pi / 2)).map ((↑) : ℝ → ℍ[ℝ])) i j
   rw [_root_.Matrix.mul_diagonal, _root_.Matrix.diagonal_mul, map_apply]
   by_cases hir : i = r <;> by_cases his : i = s <;> by_cases hjr : j = r <;> by_cases hjs : j = s
   all_goals first
@@ -471,7 +477,7 @@ private theorem homotopyGroup_map_slotSp_eq {d : ℕ} (r s : Fin d) :
   rcases eq_or_ne r s with rfl | hrs
   · rfl
   · have : ContinuousInv (SpGroup d) := continuousInv_spGroup d
-    have h_coe : Continuous (Quaternion.coe : ℝ → ℍ[ℝ]) :=
+    have h_coe : Continuous ((↑) : ℝ → ℍ[ℝ]) :=
       (Algebra.linearMap ℝ ℍ[ℝ]).continuous_of_finiteDimensional
     let γ : I → SpGroup d := fun t ↦ rotSp hrs (Real.pi / 2 * (t : ℝ))
     have hγ_cont : Continuous γ := Continuous.subtype_mk (continuous_matrix fun i j ↦
@@ -508,15 +514,15 @@ private theorem homotopyGroup_map_slotSp_eq {d : ℕ} (r s : Fin d) :
     | h α =>
       rw [HomotopyGroup.map_mk, HomotopyGroup.map_mk]
       refine Quotient.sound (GenLoop.homotopic_of_continuousMap
-        ⟨fun p ↦ H (p.1, α.1 p.2),
-          H.continuous.comp (continuous_fst.prodMk (α.1.continuous.comp continuous_snd))⟩
-        (fun z ↦ by rw [GenLoop.map_apply]; change H.curry 0 (α.1 z) = _; rw [h0]; rfl)
-        (fun z ↦ by rw [GenLoop.map_apply]; change H.curry 1 (α.1 z) = _; rw [h1]; rfl)
+        ⟨fun p ↦ H (p.1, α.val p.2),
+          H.continuous.comp (continuous_fst.prodMk (α.val.continuous.comp continuous_snd))⟩
+        (fun z ↦ by rw [GenLoop.map_apply]; change H.curry 0 (α.val z) = _; rw [h0]; rfl)
+        (fun z ↦ by rw [GenLoop.map_apply]; change H.curry 1 (α.val z) = _; rw [h1]; rfl)
         (fun t z hz ↦ by simp [GenLoop.boundary α z hz, hbase t]))
 
 private def pwMulLoop {N G : Type*} [TopologicalSpace G] [Group G] [IsTopologicalGroup G]
     (α β : Ω^ N G 1) : Ω^ N G 1 :=
-  ⟨⟨fun t ↦ α.1 t * β.1 t, α.1.continuous.mul β.1.continuous⟩,
+  ⟨⟨fun t ↦ α.val t * β.val t, α.val.continuous.mul β.val.continuous⟩,
     fun t ht ↦ by simp [GenLoop.boundary α t ht, GenLoop.boundary β t ht]⟩
 
 private theorem pwMulLoop_transAt_const_eq {N G : Type*} [DecidableEq N] [TopologicalSpace G]
@@ -526,14 +532,14 @@ private theorem pwMulLoop_transAt_const_eq {N G : Type*} [DecidableEq N] [Topolo
   refine GenLoop.ext _ _ fun t ↦ ?_
   change (GenLoop.transAt i GenLoop.const α) t * (GenLoop.transAt i β GenLoop.const) t =
     (GenLoop.transAt i β α) t
-  have ht := (t i).2
+  have ht := (t i).property
   by_cases h : (t i : ℝ) ≤ 1 / 2
-  · have ha : (⟨2 * (t i : ℝ), ⟨by linarith [ht.1], by linarith⟩⟩ : I).1 = 2 * t i := rfl
+  · have ha : (⟨2 * (t i : ℝ), ⟨by linarith [ht.1], by linarith⟩⟩ : I).val = 2 * t i := rfl
     rw [GenLoop.transAt_apply_of_le i GenLoop.const α h ha,
       GenLoop.transAt_apply_of_le i β GenLoop.const h ha,
       GenLoop.transAt_apply_of_le i β α h ha]; simp
   · push Not at h
-    have ha : (⟨2 * (t i : ℝ) - 1, ⟨by linarith, by linarith [ht.2]⟩⟩ : I).1 = 2 * t i - 1 := rfl
+    have ha : (⟨2 * (t i : ℝ) - 1, ⟨by linarith, by linarith [ht.2]⟩⟩ : I).val = 2 * t i - 1 := rfl
     rw [GenLoop.transAt_apply_of_lt i GenLoop.const α h ha,
       GenLoop.transAt_apply_of_lt i β GenLoop.const h ha,
       GenLoop.transAt_apply_of_lt i β α h ha]; simp
@@ -579,8 +585,8 @@ private theorem homotopyGroup_map_mulSphereMap {d : ℕ} {f g : C(S3, SpGroup d)
         (fun t z hz ↦ by
           change K1 (t, z) * K2 (t, z) = 1
           rw [K1.eq_fst t hz, K2.eq_fst t hz,
-            (GenLoop.transAt (0 : Fin 3) GenLoop.const α).2 z hz,
-            (GenLoop.transAt (0 : Fin 3) β GenLoop.const).2 z hz, mul_one]))
+            (GenLoop.transAt (0 : Fin 3) GenLoop.const α).property z hz,
+            (GenLoop.transAt (0 : Fin 3) β GenLoop.const).property z hz, mul_one]))
     have heq : GenLoop.map (mulSphereMap f g) (mulSphereMap_s3Base hf hg) γ = pwMulLoop α β :=
       GenLoop.ext _ _ fun t ↦ Subtype.ext (_root_.Matrix.ext fun i j ↦ by
         simp [α, β, GenLoop.map_apply, pwMulLoop, mulSphereMap])
@@ -599,20 +605,20 @@ private theorem prodFirstSlots_s3Base (d : ℕ) :
 
 private theorem prodFirstSlots_apply_val (d : ℕ) :
     ∀ (k : ℕ) (hk : k ≤ d) (q : S3),
-      (prodFirstSlots d k hk q).1 =
-        diagonal fun i : Fin d ↦ if i.1 < k then (q : ℍ[ℝ]) else 1
+      (prodFirstSlots d k hk q).val =
+        diagonal fun i : Fin d ↦ if i.val < k then (q : ℍ[ℝ]) else 1
   | 0, _, _ => _root_.Matrix.ext fun i j ↦ by by_cases hij : i = j <;> simp [prodFirstSlots, hij]
   | k + 1, hk, q => by
     have ih := prodFirstSlots_apply_val d k (Nat.le_of_succ_le hk) q
-    change (prodFirstSlots d k (Nat.le_of_succ_le hk) q).1 * (slotSp d ⟨k, hk⟩ q).1 = _
+    change (prodFirstSlots d k (Nat.le_of_succ_le hk) q).val * (slotSp d ⟨k, hk⟩ q).val = _
     rw [ih]; dsimp [slotSp]; rw [diagonal_mul_diagonal]; congr 1; funext i
-    by_cases hik : i.1 < k
+    by_cases hik : i.val < k
     · have hne : i ≠ ⟨k, hk⟩ := fun h ↦ by have := congr_arg Fin.val h; dsimp at this; omega
       simp [hik, Nat.lt_succ_of_lt hik, hne]
     · by_cases heq : i = ⟨k, hk⟩
       · subst heq; simp
-      · have hval : i.1 ≠ k := fun h ↦ heq (Fin.ext h)
-        have hik1 : ¬ i.1 < k + 1 := by omega
+      · have hval : i.val ≠ k := fun h ↦ heq (Fin.ext h)
+        have hik1 : ¬ i.val < k + 1 := by omega
         simp [hik, hik1, heq]
 
 private theorem homotopyGroup_map_prodFirstSlots (m : ℕ) :

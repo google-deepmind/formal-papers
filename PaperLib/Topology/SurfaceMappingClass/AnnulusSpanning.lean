@@ -198,54 +198,54 @@ theorem isCompact_unitSquare : IsCompact unitSquare := by
 private def unitSquareHomeomorphClosedBall : unitSquare ≃ₜ closedBall (0 : ℂ) 1 := by
   let _ : CompactSpace unitSquare := isCompact_iff_compactSpace.mp isCompact_unitSquare
   exact Continuous.homeoOfEquivCompactToT2 (f :=
-    { toFun := fun z ↦ ⟨sqToBallMap z.1, sqToBallMap_mem_closedBall z.2⟩
-      invFun := fun w ↦ ⟨ballToSqMap w.1, ballToSqMap_mem_unitSquare w.2⟩
-      left_inv := fun z ↦ Subtype.ext (ballToSqMap_sqToBallMap z.1)
-      right_inv := fun w ↦ Subtype.ext (sqToBallMap_ballToSqMap w.1) })
-    ((continuous_sqToBallMap.comp continuous_subtype_val).subtype_mk _)
+    { toFun := fun z ↦ ⟨sqToBallMap z.val, sqToBallMap_mem_closedBall z.property⟩
+      invFun := fun w ↦ ⟨ballToSqMap w.val, ballToSqMap_mem_unitSquare w.property⟩
+      left_inv := fun z ↦ Subtype.ext (ballToSqMap_sqToBallMap z.val)
+      right_inv := fun w ↦ Subtype.ext (sqToBallMap_ballToSqMap w.val) })
+    ((continuous_sqToBallMap.comp continuous_subtypeVal).subtype_mk _)
 
 private lemma norm_unitSquareHomeomorphClosedBall_eq_one_iff (z : unitSquare) :
-    ‖(unitSquareHomeomorphClosedBall z : ℂ)‖ = 1 ↔ z.1 ∈ unitSquareBoundarySet := by
-  change ‖sqToBallMap z.1‖ = 1 ↔ z.1 ∈ unitSquare ∧
-    (z.1.re = 0 ∨ z.1.re = 1 ∨ z.1.im = 0 ∨ z.1.im = 1)
+    ‖(unitSquareHomeomorphClosedBall z : ℂ)‖ = 1 ↔ z.val ∈ unitSquareBoundarySet := by
+  change ‖sqToBallMap z.val‖ = 1 ↔ z.val ∈ unitSquare ∧
+    (z.val.re = 0 ∨ z.val.re = 1 ∨ z.val.im = 0 ∨ z.val.im = 1)
   rw [norm_sqToBallMap]
-  have hz := mem_unitSquare_iff.mp z.2
-  have h1 : |(sqShift z.1).re| ≤ 1 := by
+  have hz := mem_unitSquare_iff.mp z.property
+  have h1 : |(sqShift z.val).re| ≤ 1 := by
     rw [sqShift_re, abs_le]; constructor <;> linarith [hz.1.1, hz.1.2]
-  have h2 : |(sqShift z.1).im| ≤ 1 := by
+  have h2 : |(sqShift z.val).im| ≤ 1 := by
     rw [sqShift_im, abs_le]; constructor <;> linarith [hz.2.1, hz.2.2]
   have ha : ∀ x : ℝ, x ∈ Icc (0 : ℝ) 1 → (|2 * x - 1| = 1 ↔ x = 0 ∨ x = 1) :=
     fun x _ ↦ ⟨fun h ↦ (eq_or_eq_neg_of_abs_eq h).elim (fun h' ↦ Or.inr (by linarith))
       (fun h' ↦ Or.inl (by linarith)), by rintro (rfl | rfl) <;> norm_num⟩
   constructor
-  · intro hmax; unfold sqInfNorm at hmax; refine ⟨z.2, ?_⟩
-    rcases max_choice |(sqShift z.1).re| |(sqShift z.1).im| with hm | hm
+  · intro hmax; unfold sqInfNorm at hmax; refine ⟨z.property, ?_⟩
+    rcases max_choice |(sqShift z.val).re| |(sqShift z.val).im| with hm | hm
     · rw [hm, sqShift_re] at hmax
-      exact ((ha z.1.re hz.1).mp hmax).elim Or.inl (Or.inr ∘ Or.inl)
+      exact ((ha z.val.re hz.1).mp hmax).elim Or.inl (Or.inr ∘ Or.inl)
     · rw [hm, sqShift_im] at hmax
-      exact ((ha z.1.im hz.2).mp hmax).elim
+      exact ((ha z.val.im hz.2).mp hmax).elim
         (Or.inr ∘ Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr ∘ Or.inr)
   · rintro ⟨_, h | h | h | h⟩
     · exact le_antisymm (max_le h1 h2)
-        (le_max_of_le_left (by rw [sqShift_re]; exact ((ha z.1.re hz.1).mpr (Or.inl h)).ge))
+        (le_max_of_le_left (by rw [sqShift_re]; exact ((ha z.val.re hz.1).mpr (Or.inl h)).ge))
     · exact le_antisymm (max_le h1 h2)
-        (le_max_of_le_left (by rw [sqShift_re]; exact ((ha z.1.re hz.1).mpr (Or.inr h)).ge))
+        (le_max_of_le_left (by rw [sqShift_re]; exact ((ha z.val.re hz.1).mpr (Or.inr h)).ge))
     · exact le_antisymm (max_le h1 h2)
-        (le_max_of_le_right (by rw [sqShift_im]; exact ((ha z.1.im hz.2).mpr (Or.inl h)).ge))
+        (le_max_of_le_right (by rw [sqShift_im]; exact ((ha z.val.im hz.2).mpr (Or.inl h)).ge))
     · exact le_antisymm (max_le h1 h2)
-        (le_max_of_le_right (by rw [sqShift_im]; exact ((ha z.1.im hz.2).mpr (Or.inr h)).ge))
+        (le_max_of_le_right (by rw [sqShift_im]; exact ((ha z.val.im hz.2).mpr (Or.inr h)).ge))
 
 theorem mem_unitSquare_of_bot (s : I) : ((s : ℝ) : ℂ) ∈ unitSquare := by
-  rw [mem_unitSquare_iff]; exact ⟨s.2, by simp⟩
+  rw [mem_unitSquare_iff]; exact ⟨s.property, by simp⟩
 
 theorem mem_unitSquare_of_top (s : I) : ((s : ℝ) : ℂ) + Complex.I ∈ unitSquare := by
-  rw [mem_unitSquare_iff]; exact ⟨by simp [s.2], by simp⟩
+  rw [mem_unitSquare_iff]; exact ⟨by simp [s.property], by simp⟩
 
 theorem mem_unitSquare_of_lft (t : I) : ((t : ℝ) : ℂ) * Complex.I ∈ unitSquare := by
-  rw [mem_unitSquare_iff]; exact ⟨by simp, by simp [t.2]⟩
+  rw [mem_unitSquare_iff]; exact ⟨by simp, by simp [t.property]⟩
 
 theorem mem_unitSquare_of_rgt (t : I) : 1 + ((t : ℝ) : ℂ) * Complex.I ∈ unitSquare := by
-  rw [mem_unitSquare_iff]; exact ⟨by simp, by simp [t.2]⟩
+  rw [mem_unitSquare_iff]; exact ⟨by simp, by simp [t.property]⟩
 
 /-- **Four-sided Jordan domain parametrization**: given four injective planar paths forming the
 sides of a Jordan curve `J`, produces a homeomorphism `unitSquare ≃ₜ filledHull J` matching the
@@ -264,7 +264,7 @@ theorem exists_homeomorph_unitSquare_filledHull_fourSides
       (∀ s : I, (G ⟨(s : ℝ) + Complex.I, mem_unitSquare_of_top s⟩ : ℂ) = top s) ∧
       (∀ t : I, (G ⟨(t : ℝ) * Complex.I, mem_unitSquare_of_lft t⟩ : ℂ) = lft t) ∧
       (∀ t : I, (G ⟨1 + (t : ℝ) * Complex.I, mem_unitSquare_of_rgt t⟩ : ℂ) = rgt t) ∧
-      (∀ z : unitSquare, z.1 ∈ openUnitSquare →
+      (∀ z : unitSquare, z.val ∈ openUnitSquare →
         (G z : ℂ) ∈ jordanInside (range bot ∪ range top ∪ range lft ∪ range rgt)) := by
   classical
   set J := range bot ∪ range top ∪ range lft ∪ range rgt
@@ -274,7 +274,7 @@ theorem exists_homeomorph_unitSquare_filledHull_fourSides
     else if z.im = 1 then top (clamp z.re)
     else if z.re = 0 then lft (clamp z.im)
     else rgt (clamp z.im)
-  have hclamp : ∀ t : I, clamp (t : ℝ) = t := fun t ↦ projIcc_of_mem zero_le_one t.2
+  have hclamp : ∀ t : I, clamp (t : ℝ) = t := fun t ↦ projIcc_of_mem zero_le_one t.property
   have hbdy_bot : ∀ s : I, bdyFun (s : ℝ) = bot s := fun s ↦ by
     simp [bdyFun, hclamp]
   have hbdy_top : ∀ s : I, bdyFun ((s : ℝ) + Complex.I) = top s := fun s ↦ by
@@ -474,60 +474,61 @@ theorem exists_homeomorph_unitSquare_filledHull_fourSides
   let eD : closedBall (0 : ℂ) 1 ≃ₜ filledHull J :=
     (e.image (closedBall 0 1)).trans (Homeomorph.setCongr heD)
   let QS : unitSquareBoundarySet ≃ₜ Metric.sphere (0 : ℂ) 1 :=
-    { toFun := fun z ↦ ⟨(unitSquareHomeomorphClosedBall ⟨z.1, z.2.1⟩ : ℂ),
+    { toFun := fun z ↦ ⟨(unitSquareHomeomorphClosedBall ⟨z.val, z.property.1⟩ : ℂ),
         mem_sphere_zero_iff_norm.mpr
-          ((norm_unitSquareHomeomorphClosedBall_eq_one_iff ⟨z.1, z.2.1⟩).mpr z.2)⟩
+          ((norm_unitSquareHomeomorphClosedBall_eq_one_iff ⟨z.val, z.property.1⟩).mpr z.property)⟩
       invFun := fun u ↦
-        ⟨(unitSquareHomeomorphClosedBall.symm ⟨u.1, sphere_subset_closedBall u.2⟩ : ℂ),
+        ⟨(unitSquareHomeomorphClosedBall.symm ⟨u.val, sphere_subset_closedBall u.property⟩ : ℂ),
           (norm_unitSquareHomeomorphClosedBall_eq_one_iff _).mp (by
             have := congrArg Subtype.val
               (unitSquareHomeomorphClosedBall.apply_symm_apply
-                ⟨u.1, sphere_subset_closedBall u.2⟩)
-            rw [this]; exact mem_sphere_zero_iff_norm.mp u.2)⟩
+                ⟨u.val, sphere_subset_closedBall u.property⟩)
+            rw [this]; exact mem_sphere_zero_iff_norm.mp u.property)⟩
       left_inv := fun z ↦ Subtype.ext (by
         dsimp only
         exact congrArg Subtype.val
-          (unitSquareHomeomorphClosedBall.symm_apply_apply ⟨z.1, z.2.1⟩))
+          (unitSquareHomeomorphClosedBall.symm_apply_apply ⟨z.val, z.property.1⟩))
       right_inv := fun u ↦ Subtype.ext (by
         dsimp only
         exact congrArg Subtype.val
-          (unitSquareHomeomorphClosedBall.apply_symm_apply ⟨u.1, sphere_subset_closedBall u.2⟩))
+          (unitSquareHomeomorphClosedBall.apply_symm_apply ⟨u.val, sphere_subset_closedBall
+              u.property⟩))
       continuous_toFun :=
-        (continuous_subtype_val.comp
+        (continuous_subtypeVal.comp
           (unitSquareHomeomorphClosedBall.continuous.comp
-            (continuous_subtype_val.subtype_mk
-              fun z : unitSquareBoundarySet ↦ z.2.1))).subtype_mk _
+            (continuous_subtypeVal.subtype_mk
+              fun z : unitSquareBoundarySet ↦ z.property.1))).subtype_mk _
       continuous_invFun :=
-        (continuous_subtype_val.comp
+        (continuous_subtypeVal.comp
           (unitSquareHomeomorphClosedBall.symm.continuous.comp
-            (continuous_subtype_val.subtype_mk fun u : Metric.sphere (0 : ℂ) 1 ↦
-              sphere_subset_closedBall u.2))).subtype_mk _ }
+            (continuous_subtypeVal.subtype_mk fun u : Metric.sphere (0 : ℂ) 1 ↦
+              sphere_subset_closedBall u.property))).subtype_mk _ }
   let circPerm : Metric.sphere (0 : ℂ) 1 ≃ₜ Metric.sphere (0 : ℂ) 1 :=
     (QS.symm.trans B).trans eS.symm
   let coneD : closedBall (0 : ℂ) 1 ≃ₜ closedBall (0 : ℂ) 1 :=
-    { toFun := fun w ↦ ⟨circPerm.sphereCone w.1,
+    { toFun := fun w ↦ ⟨circPerm.sphereCone w.val,
         mem_closedBall_zero_iff.mpr (by
-          rw [circPerm.norm_sphereCone_apply]; exact mem_closedBall_zero_iff.mp w.2)⟩
-      invFun := fun w ↦ ⟨circPerm.sphereCone.symm w.1,
+          rw [circPerm.norm_sphereCone_apply]; exact mem_closedBall_zero_iff.mp w.property)⟩
+      invFun := fun w ↦ ⟨circPerm.sphereCone.symm w.val,
         mem_closedBall_zero_iff.mpr (by
           rw [circPerm.sphereCone_symm, circPerm.symm.norm_sphereCone_apply]
-          exact mem_closedBall_zero_iff.mp w.2)⟩
-      left_inv := fun w ↦ Subtype.ext (circPerm.sphereCone.symm_apply_apply w.1)
-      right_inv := fun w ↦ Subtype.ext (circPerm.sphereCone.apply_symm_apply w.1)
-      continuous_toFun := (circPerm.sphereCone.continuous.comp continuous_subtype_val).subtype_mk _
+          exact mem_closedBall_zero_iff.mp w.property)⟩
+      left_inv := fun w ↦ Subtype.ext (circPerm.sphereCone.symm_apply_apply w.val)
+      right_inv := fun w ↦ Subtype.ext (circPerm.sphereCone.apply_symm_apply w.val)
+      continuous_toFun := (circPerm.sphereCone.continuous.comp continuous_subtypeVal).subtype_mk _
       continuous_invFun :=
-        (circPerm.sphereCone.symm.continuous.comp continuous_subtype_val).subtype_mk _ }
+        (circPerm.sphereCone.symm.continuous.comp continuous_subtypeVal).subtype_mk _ }
   let G : unitSquare ≃ₜ filledHull J := (unitSquareHomeomorphClosedBall.trans coneD).trans eD
-  have hG_bdy : ∀ (z : unitSquare) (hz : z.1 ∈ unitSquareBoundarySet),
-      (G z : ℂ) = bdyFun z.1 := by
+  have hG_bdy : ∀ (z : unitSquare) (hz : z.val ∈ unitSquareBoundarySet),
+      (G z : ℂ) = bdyFun z.val := by
     intro z hz
-    change e (coneD (unitSquareHomeomorphClosedBall z) : ℂ) = bdyFun z.1
+    change e (coneD (unitSquareHomeomorphClosedBall z) : ℂ) = bdyFun z.val
     have h1 : (coneD (unitSquareHomeomorphClosedBall z) : ℂ) =
-        (circPerm (QS ⟨z.1, hz⟩) : ℂ) :=
-      circPerm.sphereCone_apply_coe (QS ⟨z.1, hz⟩)
+        (circPerm (QS ⟨z.val, hz⟩) : ℂ) :=
+      circPerm.sphereCone_apply_coe (QS ⟨z.val, hz⟩)
     rw [h1]
     exact congrArg Subtype.val
-      (show eS (circPerm (QS ⟨z.1, hz⟩)) = B ⟨z.1, hz⟩ by simp [circPerm])
+      (show eS (circPerm (QS ⟨z.val, hz⟩)) = B ⟨z.val, hz⟩ by simp [circPerm])
   refine ⟨G,
     fun s ↦ (hG_bdy _ ⟨mem_unitSquare_of_bot s, Or.inr (Or.inr (Or.inl (by simp)))⟩).trans
       (hbdy_bot s),
@@ -538,11 +539,11 @@ theorem exists_homeomorph_unitSquare_filledHull_fourSides
       (hbdy_rgt t),
     fun z hzopen ↦ ?_⟩
   rw [mem_openUnitSquare_iff] at hzopen
-  have hnot_bdy : z.1 ∉ unitSquareBoundarySet := by
+  have hnot_bdy : z.val ∉ unitSquareBoundarySet := by
     rintro ⟨_, h | h | h | h⟩ <;> linarith [hzopen.1.1, hzopen.1.2, hzopen.2.1, hzopen.2.2]
   have hnorm_lt : ‖(unitSquareHomeomorphClosedBall z : ℂ)‖ < 1 := by
     have hle : ‖(unitSquareHomeomorphClosedBall z : ℂ)‖ ≤ 1 :=
-      mem_closedBall_zero_iff.mp (unitSquareHomeomorphClosedBall z).2
+      mem_closedBall_zero_iff.mp (unitSquareHomeomorphClosedBall z).property
     exact lt_of_le_of_ne hle fun h ↦
       hnot_bdy ((norm_unitSquareHomeomorphClosedBall_eq_one_iff z).mp h)
   have hcone_lt : ‖(coneD (unitSquareHomeomorphClosedBall z) : ℂ)‖ < 1 := by
@@ -723,7 +724,7 @@ theorem exists_jordanCurve_annulus_crossing_spanning
           have := mem_sphere_zero_iff_norm.mp (hα_1 k)
           rw [mem_closedAnnulus_iff, this]; exact ⟨hr₁₂.le, le_rfl⟩
         · have ho := mem_openAnnulus_iff.mp
-            (hα_open k t ⟨lt_of_le_of_ne t.2.1 (Ne.symm h0), lt_of_le_of_ne t.2.2 h1⟩)
+            (hα_open k t ⟨lt_of_le_of_ne t.property.1 (Ne.symm h0), lt_of_le_of_ne t.property.2 h1⟩)
           rw [mem_closedAnnulus_iff]; exact ⟨ho.1.le, ho.2.le⟩
     have hlift : ∀ k : Fin p, ∃ α' : C(I, ℂ),
         (∀ t, annulusMap r₁ r₂ (α' t) = α k t) ∧
@@ -752,7 +753,7 @@ theorem exists_jordanCurve_annulus_crossing_spanning
       rw [Finset.card_image_of_injective _ hlift_inj_re0, Finset.card_fin]
     let e_ord : Fin p ≃o S_re := S_re.orderIsoOfFin hcard
     have hperm_ex : ∀ j : Fin p, ∃ k : Fin p, (lift0 k 0).re = (e_ord j : ℝ) := fun j ↦
-      Finset.mem_image.mp (e_ord j).2 |>.imp fun k hk ↦ hk.2
+      Finset.mem_image.mp (e_ord j).property |>.imp fun k hk ↦ hk.2
     let perm : Fin p → Fin p := fun j ↦ (hperm_ex j).choose
     have hperm_re : ∀ j : Fin p, (lift0 (perm j) 0).re = (e_ord j : ℝ) :=
       fun j ↦ (hperm_ex j).choose_spec
@@ -893,13 +894,13 @@ theorem exists_jordanCurve_annulus_crossing_spanning
         by_contra h0; by_cases h1 : t = 1
         · subst h1; linarith [hβ1 n]
         · have ho := hβ_open n t
-            ⟨lt_of_le_of_ne t.2.1 (Ne.symm h0), lt_of_le_of_ne t.2.2 h1⟩
+            ⟨lt_of_le_of_ne t.property.1 (Ne.symm h0), lt_of_le_of_ne t.property.2 h1⟩
           linarith [ho.1]
       have hβ_eq1 : ∀ (n : ℤ) (t : I), (β n t).im = 1 → t = 1 := fun n t ht ↦ by
         by_contra h1; by_cases h0 : t = 0
         · subst h0; linarith [hβ0 n]
         · have ho := hβ_open n t
-            ⟨lt_of_le_of_ne t.2.1 (Ne.symm h0), lt_of_le_of_ne t.2.2 h1⟩
+            ⟨lt_of_le_of_ne t.property.1 (Ne.symm h0), lt_of_le_of_ne t.property.2 h1⟩
           linarith [ho.2]
       have hbl : range bot ∩ range lft = {β k 0} := by
         ext z; simp only [mem_inter_iff, mem_singleton_iff, bot, lft, segPath_range]
@@ -944,8 +945,8 @@ theorem exists_jordanCurve_annulus_crossing_spanning
         have heq : {z : ℂ | ∃ hz : z ∈ unitSquare, (G ⟨z, hz⟩ : ℂ) ∈ K} =
             Subtype.val '' ((fun w : unitSquare ↦ (G w : ℂ)) ⁻¹' K) := by ext z; simp
         rw [heq]
-        exact (hK.preimage (continuous_subtype_val.comp G.continuous)).isCompact.image
-          continuous_subtype_val
+        exact (hK.preimage (continuous_subtypeVal.comp G.continuous)).isCompact.image
+          continuous_subtypeVal
       have hB_sq_comp : IsCompact B_sq := hsq_comp Btilde hBtilde_cl
       have hT_sq_comp : IsCompact T_sq := hsq_comp Ttilde hTtilde_cl
       have hbot_sq : ∀ x ∈ Icc (0 : ℝ) 1, (x : ℂ) ∈ B_sq := fun x hx ↦ by
@@ -993,8 +994,8 @@ theorem exists_jordanCurve_annulus_crossing_spanning
         by_contra hne0; by_cases h1 : t = 1
         · rw [h1] at hGz; exact disjoint_left.mp hdisj hGz (houter (hα_1 _))
         · exact hα_B _ t
-            ⟨lt_of_le_of_ne t.2.1 (Ne.symm fun h ↦ hne0 (congrArg Subtype.val h)),
-             lt_of_le_of_ne t.2.2 h1⟩ hGz
+            ⟨lt_of_le_of_ne t.property.1 (Ne.symm fun h ↦ hne0 (congrArg Subtype.val h)),
+             lt_of_le_of_ne t.property.2 h1⟩ hGz
       have hT_side : ∀ z ∈ T_sq, z.re = 0 ∨ z.re = 1 → z.im = 1 := by
         rintro z ⟨hz, hGz⟩ hre
         obtain ⟨n, hn⟩ := hside_eq z hz hre
@@ -1005,8 +1006,8 @@ theorem exists_jordanCurve_annulus_crossing_spanning
         by_contra hne1; by_cases h0 : t = 0
         · rw [h0] at hGz; exact disjoint_left.mp hdisj (hinner (hα_0 _)) hGz
         · exact hα_T _ t
-            ⟨lt_of_le_of_ne t.2.1 (Ne.symm h0),
-             lt_of_le_of_ne t.2.2 fun h ↦ hne1 (congrArg Subtype.val h)⟩ hGz
+            ⟨lt_of_le_of_ne t.property.1 (Ne.symm h0),
+             lt_of_le_of_ne t.property.2 fun h ↦ hne1 (congrArg Subtype.val h)⟩ hGz
       have hdisj_sq : Disjoint B_sq (T_sq ∪ ∅) := by
         rw [union_empty, disjoint_left]
         rintro z ⟨hz, hB⟩ ⟨_, hT⟩; exact disjoint_left.mp hdisj hB hT
@@ -1021,12 +1022,12 @@ theorem exists_jordanCurve_annulus_crossing_spanning
         · by_cases h1 : t = 1
           · subst h1; rw [δ.target]; exact mem_unitSquare_of_rgt mid
           · have ho := mem_openUnitSquare_iff.mp
-              (hδ_open t ⟨lt_of_le_of_ne t.2.1 (Ne.symm h0), lt_of_le_of_ne t.2.2 h1⟩)
+              (hδ_open t ⟨lt_of_le_of_ne t.property.1 (Ne.symm h0), lt_of_le_of_ne t.property.2 h1⟩)
             rw [mem_unitSquare_iff]
             exact ⟨⟨ho.1.1.le, ho.1.2.le⟩, ⟨ho.2.1.le, ho.2.2.le⟩⟩
       let η : Path (β k mid) (β ((k : ℤ) + 1) mid) :=
         { toFun := fun t ↦ (G ⟨δ t, hδ_sq t⟩ : ℂ)
-          continuous_toFun := continuous_subtype_val.comp
+          continuous_toFun := continuous_subtypeVal.comp
             (G.continuous.comp (δ.continuous.subtype_mk hδ_sq))
           source' := by
             have h0 : (⟨δ 0, hδ_sq 0⟩ : unitSquare) =
@@ -1067,7 +1068,8 @@ theorem exists_jordanCurve_annulus_crossing_spanning
         · subst h1; rw [(η k hk).target]
           exact subset_filledHull (by rw [stripQuadBdy_def]; exact Or.inr (mem_range_self mid))
         · exact jordanInside_subset_filledHull _
-            (hη_open k hk t ⟨lt_of_le_of_ne t.2.1 (Ne.symm h0), lt_of_le_of_ne t.2.2 h1⟩)
+            (hη_open k hk t ⟨lt_of_le_of_ne t.property.1
+                (Ne.symm h0), lt_of_le_of_ne t.property.2 h1⟩)
     have hη_meet : ∀ k l hk hl, k < l →
         range (η k hk) ∩ range (η l hl) ⊆
           if l = k + 1 then {β ((k + 1 : ℕ) : ℤ) mid} else ∅ := by
@@ -1087,7 +1089,7 @@ theorem exists_jordanCurve_annulus_crossing_spanning
         have hs01 : s = 0 ∨ s = 1 := by
           by_contra h; push Not at h
           exact hnot_in (hη_open k hk s
-            ⟨lt_of_le_of_ne s.2.1 (Ne.symm h.1), lt_of_le_of_ne s.2.2 h.2⟩)
+            ⟨lt_of_le_of_ne s.property.1 (Ne.symm h.1), lt_of_le_of_ne s.property.2 h.2⟩)
         rcases hs01 with rfl | rfl
         · exfalso
           rw [(η k hk).source] at hmem_k hmem_l
@@ -1121,7 +1123,7 @@ theorem exists_jordanCurve_annulus_crossing_spanning
             (hβ_bot k.val ((k.val : ℤ) + 1) (by omega))
             (hβ_top k.val ((k.val : ℤ) + 1) (by omega))
             (hη_open k.val k.isLt s
-              ⟨lt_of_le_of_ne s.2.1 (Ne.symm h0), lt_of_le_of_ne s.2.2 h1⟩)
+              ⟨lt_of_le_of_ne s.property.1 (Ne.symm h0), lt_of_le_of_ne s.property.2 h1⟩)
     have hβp_eq : β (p : ℤ) mid = β 0 mid + (1 : ℝ) := by
       have := hβ_shift 0 1 mid; simpa using this
     let γ : Path (annulusMap r₁ r₂ (β 0 mid)) (annulusMap r₁ r₂ (β 0 mid)) :=
@@ -1196,7 +1198,7 @@ theorem exists_jordanCurve_annulus_crossing_spanning
             have hu01 : u = 0 ∨ u = 1 := by
               by_contra h; push Not at h
               exact hnot_in (hu ▸ hη_open k.val k.isLt u
-                ⟨lt_of_le_of_ne u.2.1 (Ne.symm h.1), lt_of_le_of_ne u.2.2 h.2⟩)
+                ⟨lt_of_le_of_ne u.property.1 (Ne.symm h.1), lt_of_le_of_ne u.property.2 h.2⟩)
             rcases hu01 with rfl | rfl
             · exfalso
               have hsub := hquad.2.2 hadj ⟨hmem_k, hmem_lm⟩
@@ -1236,7 +1238,7 @@ theorem exists_jordanCurve_annulus_crossing_spanning
               have hvin : η_all t ∈
                   jordanInside (stripQuadBdy (β (l.val : ℤ)) (β ((l.val : ℤ) + 1))) :=
                 hv ▸ hη_open l.val l.isLt v
-                  ⟨lt_of_le_of_ne v.2.1 (Ne.symm h.1), lt_of_le_of_ne v.2.2 h.2⟩
+                  ⟨lt_of_le_of_ne v.property.1 (Ne.symm h.1), lt_of_le_of_ne v.property.2 h.2⟩
               rw [htr, ← image_jordanInside_homeomorph] at hnot_in
               exact hnot_in ⟨η_all t, hvin, hshift_eq.symm⟩
             rcases hv01 with rfl | rfl
@@ -1326,7 +1328,7 @@ theorem exists_jordanCurve_annulus_crossing_spanning
         · by_cases h1 : s = 1
           · subst h1; rw [hβ1]; norm_num
           · exact (hβ_open j₀.val s
-              ⟨lt_of_le_of_ne s.2.1 (Ne.symm h0), lt_of_le_of_ne s.2.2 h1⟩).1.le
+              ⟨lt_of_le_of_ne s.property.1 (Ne.symm h0), lt_of_le_of_ne s.property.2 h1⟩).1.le
       obtain ⟨him, m, hre⟩ :=
         (annulusMap_eq_iff hr₁ hr₁₂ (hη_all_im t).1.le hs_im).mp hmap_eq
       have hshift_eq : η_all t = β ((j₀.val : ℤ) + m * (p : ℤ)) s := by
@@ -1339,7 +1341,7 @@ theorem exists_jordanCurve_annulus_crossing_spanning
         by_contra hnot; push Not at hnot
         have hin : η_all t ∈ jordanInside (stripQuadBdy (β k.val) (β ((k.val : ℤ) + 1))) :=
           hu ▸ hη_open k.val k.isLt u
-            ⟨lt_of_le_of_ne u.2.1 (Ne.symm hnot.1), lt_of_le_of_ne u.2.2 hnot.2⟩
+            ⟨lt_of_le_of_ne u.property.1 (Ne.symm hnot.1), lt_of_le_of_ne u.property.2 hnot.2⟩
         set n : ℤ := (j₀.val : ℤ) + m * (p : ℤ)
         by_cases hnk : n = k.val
         · exact (mem_jordanInside_iff.mp hin).2 (by

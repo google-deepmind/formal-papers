@@ -668,8 +668,8 @@ private lemma tendsto_truncation_self {d : ℕ} {s : ℝ} (hs : 0 ≤ s) (w : Sp
     rw [← tsum_subtype_eq_of_support_subset
       (s := (SpectralBarron.freqBox d N : Set (Fin d → ℕ))ᶜ)]
     · refine tsum_congr fun k ↦ ?_
-      have hk : k.1 ∉ SpectralBarron.freqBox d N := k.2
-      rw [hdiff k.1, ite_eq_right hk, abs_neg]
+      have hk : k.val ∉ SpectralBarron.freqBox d N := k.property
+      rw [hdiff k.val, ite_eq_right hk, abs_neg]
     · intro k hk
       simp only [Function.mem_support, ne_eq, hdiff] at hk
       by_contra hmem
@@ -791,10 +791,10 @@ theorem inner_gradient_toW1p_eq_inner_negLaplacian {d : ℕ} {s : ℝ} (hs : 0 �
         ⟪SpectralBarron.toL2 d s
             (SpectralBarron.negLaplacian d hs (SpectralBarron.truncation d hs2 le_rfl N w)),
           uVal⟫_ℝ := fun N ↦ by
-    rw [truncation_eq_sum_single hs2 N w, map_sum, ← TauCeti.W1p.gradientL_apply, map_sum,
+    rw [truncation_eq_sum_single hs2 N w, map_sum, map_sum,
       sum_inner, map_sum, map_sum, sum_inner]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp only [map_smul, TauCeti.W1p.gradientL_apply, real_inner_smul_left, hsingle k]
+    simp only [map_smul, real_inner_smul_left, hsingle k]
   have hlim_l : Tendsto (fun N : ℕ ↦
         ⟪TauCeti.W1p.gradient
             (SpectralBarron.toW1p d hs1 (SpectralBarron.truncation d hs2 le_rfl N w)),
@@ -803,9 +803,8 @@ theorem inner_gradient_toW1p_eq_inner_negLaplacian {d : ℕ} {s : ℝ} (hs : 0 �
       (𝓝 ⟪TauCeti.W1p.gradient (SpectralBarron.toW1p d hs1 w),
         TauCeti.W1p.gradient u⟫_ℝ) := by
     have hcont : Continuous (fun v : SpectralBarron d (s + 2) ↦
-        ⟪TauCeti.W1p.gradient (SpectralBarron.toW1p d hs1 v), TauCeti.W1p.gradient u⟫_ℝ) := by
-      simp_rw [← TauCeti.W1p.gradientL_apply]
-      exact ((TauCeti.W1p.gradientL.comp (SpectralBarron.toW1p d hs1)).continuous).inner
+        ⟪TauCeti.W1p.gradient (SpectralBarron.toW1p d hs1 v), TauCeti.W1p.gradient u⟫_ℝ) :=
+      ((TauCeti.W1p.gradient.comp (SpectralBarron.toW1p d hs1)).continuous).inner
         continuous_const
     exact (hcont.tendsto w).comp (tendsto_truncation_self hs2 w)
   have hlim_r : Tendsto (fun N : ℕ ↦
@@ -917,60 +916,60 @@ private def mixedSinCosModeLp {d : ℕ} (i : Fin d) (k : Fin d → ℕ) : L2Cube
   (memLp_mixedSinCosMode i k).toLp (mixedSinCosMode i k)
 
 private lemma orthonormal_mixedSinCosModeLp {d : ℕ} (i : Fin d) :
-    Orthonormal ℝ (fun k : {k : Fin d → ℕ // k i ≠ 0} ↦ mixedSinCosModeLp i k.1) := by
+    Orthonormal ℝ (fun k : {k : Fin d → ℕ // k i ≠ 0} ↦ mixedSinCosModeLp i k.val) := by
   rw [orthonormal_iff_ite]
   intro k m
   rw [L2.inner_def]
   have hcongr : ∫ x in SpectralBarron.unitOpenCube d,
-        ⟪mixedSinCosModeLp i k.1 x, mixedSinCosModeLp i m.1 x⟫_ℝ =
+        ⟪mixedSinCosModeLp i k.val x, mixedSinCosModeLp i m.val x⟫_ℝ =
       ∫ x in SpectralBarron.unitOpenCube d,
-        mixedSinCosMode i k.1 x * mixedSinCosMode i m.1 x := by
+        mixedSinCosMode i k.val x * mixedSinCosMode i m.val x := by
     refine integral_congr_ae ?_
-    filter_upwards [(memLp_mixedSinCosMode i k.1).coeFn_toLp,
-      (memLp_mixedSinCosMode i m.1).coeFn_toLp] with x hx1 hx2
+    filter_upwards [(memLp_mixedSinCosMode i k.val).coeFn_toLp,
+      (memLp_mixedSinCosMode i m.val).coeFn_toLp] with x hx1 hx2
     unfold mixedSinCosModeLp
     rw [RCLike.inner_apply, conj_trivial, hx1, hx2, mul_comm]
   rw [hcongr]
   let f : Fin d → ℝ → ℝ := fun j t ↦
-    ((if k.1 j = 0 then (1 : ℝ) else Real.sqrt 2) *
-      (if m.1 j = 0 then (1 : ℝ) else Real.sqrt 2)) *
-    (if j = i then Real.sin (π * (k.1 j : ℝ) * t) * Real.sin (π * (m.1 j : ℝ) * t)
-      else Real.cos (π * (k.1 j : ℝ) * t) * Real.cos (π * (m.1 j : ℝ) * t))
+    ((if k.val j = 0 then (1 : ℝ) else Real.sqrt 2) *
+      (if m.val j = 0 then (1 : ℝ) else Real.sqrt 2)) *
+    (if j = i then Real.sin (π * (k.val j : ℝ) * t) * Real.sin (π * (m.val j : ℝ) * t)
+      else Real.cos (π * (k.val j : ℝ) * t) * Real.cos (π * (m.val j : ℝ) * t))
   have hprod : ∀ x : EuclideanSpace ℝ (Fin d),
-      mixedSinCosMode i k.1 x * mixedSinCosMode i m.1 x = ∏ j : Fin d, f j (x j) := fun x ↦ by
+      mixedSinCosMode i k.val x * mixedSinCosMode i m.val x = ∏ j : Fin d, f j (x j) := fun x ↦ by
     unfold mixedSinCosMode
     dsimp only [f]
     rw [SpectralBarron.cosineModeNormFactor_eq_prod, SpectralBarron.cosineModeNormFactor_eq_prod,
       Finset.prod_mul_distrib, Finset.prod_mul_distrib]
     have hsplit1 := (Finset.mul_prod_erase Finset.univ
       (fun j : Fin d ↦ if j = i then
-          Real.sin (π * (k.1 j : ℝ) * x j) * Real.sin (π * (m.1 j : ℝ) * x j)
-        else Real.cos (π * (k.1 j : ℝ) * x j) * Real.cos (π * (m.1 j : ℝ) * x j))
+          Real.sin (π * (k.val j : ℝ) * x j) * Real.sin (π * (m.val j : ℝ) * x j)
+        else Real.cos (π * (k.val j : ℝ) * x j) * Real.cos (π * (m.val j : ℝ) * x j))
       (Finset.mem_univ i)).symm
     rw [hsplit1, ite_eq_left rfl]
     have herase : ∏ j ∈ Finset.univ.erase i,
-        (if j = i then Real.sin (π * (k.1 j : ℝ) * x j) * Real.sin (π * (m.1 j : ℝ) * x j)
-          else Real.cos (π * (k.1 j : ℝ) * x j) * Real.cos (π * (m.1 j : ℝ) * x j)) =
-        (∏ j ∈ Finset.univ.erase i, Real.cos (π * (k.1 j : ℝ) * x j)) *
-          (∏ j ∈ Finset.univ.erase i, Real.cos (π * (m.1 j : ℝ) * x j)) := by
+        (if j = i then Real.sin (π * (k.val j : ℝ) * x j) * Real.sin (π * (m.val j : ℝ) * x j)
+          else Real.cos (π * (k.val j : ℝ) * x j) * Real.cos (π * (m.val j : ℝ) * x j)) =
+        (∏ j ∈ Finset.univ.erase i, Real.cos (π * (k.val j : ℝ) * x j)) *
+          (∏ j ∈ Finset.univ.erase i, Real.cos (π * (m.val j : ℝ) * x j)) := by
       rw [← Finset.prod_mul_distrib]
       exact Finset.prod_congr rfl fun j hj ↦ ite_eq_right (Finset.ne_of_mem_erase hj)
     rw [herase]; ring
   simp_rw [hprod]
   rw [SpectralBarron.setIntegral_unitOpenCube_prod f]
   have hcoord : ∀ j : Fin d,
-      ∫ t in Ioo (0 : ℝ) 1, f j t = if k.1 j = m.1 j then 1 else 0 := fun j ↦ by
+      ∫ t in Ioo (0 : ℝ) 1, f j t = if k.val j = m.val j then 1 else 0 := fun j ↦ by
     dsimp only [f]
     rw [integral_const_mul]
     by_cases hji : j = i
     · subst hji
-      simp only [↓reduceIte, k.2, m.2, Real.mul_self_sqrt zero_le_two]
-      rw [setIntegral_Ioo_zero_one_sin_mul_sin m.2]
+      simp only [↓reduceIte, k.property, m.property, Real.mul_self_sqrt zero_le_two]
+      rw [setIntegral_Ioo_zero_one_sin_mul_sin m.property]
       split_ifs <;> norm_num
     · simp only [ite_eq_right hji, setIntegral_Ioo_zero_one_cos_mul_cos]
-      by_cases hkm : k.1 j = m.1 j
+      by_cases hkm : k.val j = m.val j
       · rw [hkm, ite_eq_left rfl, ite_eq_left rfl]
-        by_cases hm0 : m.1 j = 0
+        by_cases hm0 : m.val j = 0
         · simp [hm0]
         · simp [hm0, Real.mul_self_sqrt zero_le_two]
       · simp [hkm]
@@ -978,7 +977,7 @@ private lemma orthonormal_mixedSinCosModeLp {d : ℕ} (i : Fin d) :
   by_cases hkm : k = m
   · subst hkm; simp
   · rw [ite_eq_right hkm]
-    have ⟨j, hj⟩ : ∃ j : Fin d, k.1 j ≠ m.1 j := by
+    have ⟨j, hj⟩ : ∃ j : Fin d, k.val j ≠ m.val j := by
       by_contra hall; push Not at hall
       exact hkm (Subtype.ext (funext hall))
     exact Finset.prod_eq_zero (Finset.mem_univ j) (ite_eq_right hj)
@@ -1013,46 +1012,46 @@ theorem sum_freq_sq_mul_inner_cosineHilbertBasis_sq_le {d : ℕ} (u : H1Cube d)
     classical
     let Ff : Finset (Fin d → ℕ) := F.filter fun k ↦ k i ≠ 0
     let emb : {k // k ∈ Ff} ↪ {k : Fin d → ℕ // k i ≠ 0} :=
-      ⟨fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩,
+      ⟨fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩,
         fun a b h ↦ Subtype.ext (by simpa using congrArg Subtype.val h)⟩
     let Fpos : Finset {k : Fin d → ℕ // k i ≠ 0} := Ff.attach.map emb
     have hbessel :=
       (orthonormal_mixedSinCosModeLp i).sum_inner_products_le (s := Fpos) (gradCoord i)
     have hterm : ∀ k : {k : Fin d → ℕ // k i ≠ 0},
-        ‖⟪mixedSinCosModeLp i k.1, gradCoord i⟫_ℝ‖ ^ 2 =
-          (π * (k.1 i : ℝ)) ^ 2 *
-            ⟪uVal, SpectralBarron.cosineHilbertBasis d k.1⟫_ℝ ^ 2 := fun k ↦ by
-      have hinner_m : -(π * (k.1 i : ℝ)) * ⟪mixedSinCosModeLp i k.1, gradCoord i⟫_ℝ =
-          (π * (k.1 i : ℝ)) ^ 2 *
-            ⟪uVal, SpectralBarron.cosineHilbertBasis d k.1⟫_ℝ := by
-        have h1 : -(π * (k.1 i : ℝ)) * ⟪mixedSinCosModeLp i k.1, gradCoord i⟫_ℝ =
-            SpectralBarron.cosineModeNormFactor k.1 *
+        ‖⟪mixedSinCosModeLp i k.val, gradCoord i⟫_ℝ‖ ^ 2 =
+          (π * (k.val i : ℝ)) ^ 2 *
+            ⟪uVal, SpectralBarron.cosineHilbertBasis d k.val⟫_ℝ ^ 2 := fun k ↦ by
+      have hinner_m : -(π * (k.val i : ℝ)) * ⟪mixedSinCosModeLp i k.val, gradCoord i⟫_ℝ =
+          (π * (k.val i : ℝ)) ^ 2 *
+            ⟪uVal, SpectralBarron.cosineHilbertBasis d k.val⟫_ℝ := by
+        have h1 : -(π * (k.val i : ℝ)) * ⟪mixedSinCosModeLp i k.val, gradCoord i⟫_ℝ =
+            SpectralBarron.cosineModeNormFactor k.val *
               ∫ x in SpectralBarron.unitOpenCube d,
-                (∇ (SpectralBarron.cosineMode k.1) x i) * (TauCeti.W1p.gradient u x i) := by
+                (∇ (SpectralBarron.cosineMode k.val) x i) * (TauCeti.W1p.gradient u x i) := by
           rw [L2.inner_def, ← integral_const_mul, ← integral_const_mul]
           refine integral_congr_ae ?_
-          filter_upwards [(memLp_mixedSinCosMode i k.1).coeFn_toLp, hgradCoord_ae i]
+          filter_upwards [(memLp_mixedSinCosMode i k.val).coeFn_toLp, hgradCoord_ae i]
             with x hx1 hx2
           unfold mixedSinCosModeLp
           rw [RCLike.inner_apply, conj_trivial, hx1, hx2, SpectralBarron.gradient_cosineMode_apply]
           unfold mixedSinCosMode; ring
-        have h2 : ⟪uVal, SpectralBarron.cosineHilbertBasis d k.1⟫_ℝ =
-            SpectralBarron.cosineModeNormFactor k.1 *
+        have h2 : ⟪uVal, SpectralBarron.cosineHilbertBasis d k.val⟫_ℝ =
+            SpectralBarron.cosineModeNormFactor k.val *
               ∫ x in SpectralBarron.unitOpenCube d,
-                SpectralBarron.cosineMode k.1 x * TauCeti.W1p.value u x := by
+                SpectralBarron.cosineMode k.val x * TauCeti.W1p.value u x := by
           rw [L2.inner_def, ← integral_const_mul]
           refine integral_congr_ae ?_
-          filter_upwards [SpectralBarron.coeFn_cosineHilbertBasis k.1] with x hx
+          filter_upwards [SpectralBarron.coeFn_cosineHilbertBasis k.val] with x hx
           rw [RCLike.inner_apply, conj_trivial, hx, SpectralBarron.normCosineMode_apply]
-          change _ = _ * (SpectralBarron.cosineMode k.1 x * uVal x); ring
-        rw [h1, h2, setIntegral_gradient_cosineMode_coord_mul u k.1 i]; ring
-      have hne : (π * (k.1 i : ℝ)) ≠ 0 :=
-        mul_ne_zero Real.pi_ne_zero (Nat.cast_ne_zero.mpr k.2)
-      have heq_inner : -⟪mixedSinCosModeLp i k.1, gradCoord i⟫_ℝ =
-          (π * (k.1 i : ℝ)) * ⟪uVal, SpectralBarron.cosineHilbertBasis d k.1⟫_ℝ := by
+          change _ = _ * (SpectralBarron.cosineMode k.val x * uVal x); ring
+        rw [h1, h2, setIntegral_gradient_cosineMode_coord_mul u k.val i]; ring
+      have hne : (π * (k.val i : ℝ)) ≠ 0 :=
+        mul_ne_zero Real.pi_ne_zero (Nat.cast_ne_zero.mpr k.property)
+      have heq_inner : -⟪mixedSinCosModeLp i k.val, gradCoord i⟫_ℝ =
+          (π * (k.val i : ℝ)) * ⟪uVal, SpectralBarron.cosineHilbertBasis d k.val⟫_ℝ := by
         apply mul_left_cancel₀ hne; linarith
       rw [Real.norm_eq_abs, sq_abs, ← neg_sq, heq_inner, mul_pow]
-    have hsum_eq : ∑ k ∈ Fpos, ‖⟪mixedSinCosModeLp i k.1, gradCoord i⟫_ℝ‖ ^ 2 =
+    have hsum_eq : ∑ k ∈ Fpos, ‖⟪mixedSinCosModeLp i k.val, gradCoord i⟫_ℝ‖ ^ 2 =
         ∑ k ∈ F, (π * (k i : ℝ)) ^ 2 *
           ⟪uVal, SpectralBarron.cosineHilbertBasis d k⟫_ℝ ^ 2 := by
       simp_rw [hterm]
@@ -1060,8 +1059,8 @@ theorem sum_freq_sq_mul_inner_cosineHilbertBasis_sq_le {d : ℕ} (u : H1Cube d)
       rw [Finset.sum_map]
       have hsum_attach :
           ∑ x ∈ Ff.attach,
-              (π * ((emb x).1 i : ℝ)) ^ 2 *
-                ⟪uVal, SpectralBarron.cosineHilbertBasis d (emb x).1⟫_ℝ ^ 2 =
+              (π * ((emb x).val i : ℝ)) ^ 2 *
+                ⟪uVal, SpectralBarron.cosineHilbertBasis d (emb x).val⟫_ℝ ^ 2 =
             ∑ k ∈ Ff, (π * (k i : ℝ)) ^ 2 *
               ⟪uVal, SpectralBarron.cosineHilbertBasis d k⟫_ℝ ^ 2 :=
         Finset.sum_attach Ff (fun k ↦
@@ -1101,7 +1100,7 @@ theorem sum_freq_sq_mul_inner_cosineHilbertBasis_sq_le {d : ℕ} (u : H1Cube d)
 
 /-- The Sobolev value embedding $H^1((0, 1)^d) \to L^2((0, 1)^d)$ typed with `H1Cube`/`L2Cube`. -/
 private abbrev valueLCube (d : ℕ) : H1Cube d →L[ℝ] L2Cube d :=
-  TauCeti.W1p.valueL (mu := volume) (Omega := SpectralBarron.unitOpenCubeOpens d) (p := 2)
+  TauCeti.W1p.value (mu := volume) (Omega := SpectralBarron.unitOpenCubeOpens d) (p := 2)
 
 /-- Finite-rank cosine projection on $H^1((0, 1)^d) \to L^2((0, 1)^d)$ onto `freqBox d N`. -/
 private def cosineProjL (d N : ℕ) : H1Cube d →L[ℝ] L2Cube d :=
@@ -1118,8 +1117,7 @@ private lemma cosineProjL_apply (d N : ℕ) (u : H1Cube d) :
   rw [sum_apply]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply]
-  congr 2
-  exact TauCeti.W1p.valueL_apply u
+  rfl
 
 private lemma isCompactOperator_cosineProjL (d N : ℕ) :
     IsCompactOperator (cosineProjL d N) := by
@@ -1150,7 +1148,7 @@ private lemma inner_cosineHilbertBasis_sub_cosineProjL (d N : ℕ) (u : H1Cube d
   let e := SpectralBarron.cosineHilbertBasis d
   let uVal : L2Cube d := TauCeti.W1p.value u
   rw [sub_apply, cosineProjL_apply, inner_sub_right, inner_sum]
-  have hval : valueLCube d u = uVal := TauCeti.W1p.valueL_apply u
+  have hval : valueLCube d u = uVal := rfl
   rw [hval]
   have hterm : ∀ m ∈ SpectralBarron.freqBox d N,
       ⟪e k, ⟪e m, uVal⟫_ℝ • e m⟫_ℝ = if k = m then ⟪e k, uVal⟫_ℝ else 0 :=
@@ -1228,11 +1226,11 @@ private lemma opNorm_valueL_sub_cosineProjL_le (d N : ℕ) :
       (norm_nonneg u)]
 
 /-- **Rellich–Kondrachov compactness on the unit cube $(0, 1)^d$**: for every dimension
-$d \in \mathbb{N}$, the Sobolev value embedding `W1p.valueL : H1Cube d →L[ℝ] L2Cube d` is a
+$d \in \mathbb{N}$, the Sobolev value embedding `W1p.value : H1Cube d →L[ℝ] L2Cube d` is a
 compact operator. -/
 theorem isCompactOperator_valueL_unitOpenCube (d : ℕ) :
     IsCompactOperator
-      (TauCeti.W1p.valueL (mu := volume) (Omega := SpectralBarron.unitOpenCubeOpens d)
+      (TauCeti.W1p.value (mu := volume) (Omega := SpectralBarron.unitOpenCubeOpens d)
         (p := 2)) := by
   have htend : Tendsto (cosineProjL d) atTop (𝓝 (valueLCube d)) := by
     rw [tendsto_iff_norm_sub_tendsto_zero]
@@ -1244,22 +1242,20 @@ theorem isCompactOperator_valueL_unitOpenCube (d : ℕ) :
     exact opNorm_valueL_sub_cosineProjL_le d N
   exact isCompactOperator_of_tendsto htend (Eventually.of_forall (isCompactOperator_cosineProjL d))
 
-/-- The Sobolev value map `W1p.valueL : H1Cube d →L[ℝ] L2Cube d` has dense range in
+/-- The Sobolev value map `W1p.value : H1Cube d →L[ℝ] L2Cube d` has dense range in
 $L^2((0, 1)^d)$. -/
 theorem denseRange_valueL_unitOpenCube (d : ℕ) :
     DenseRange
-      (TauCeti.W1p.valueL (mu := volume) (Omega := SpectralBarron.unitOpenCubeOpens d)
+      (TauCeti.W1p.value (mu := volume) (Omega := SpectralBarron.unitOpenCubeOpens d)
         (p := 2)) := by
   refine (SpectralBarron.dense_range_toL2 d 1).mono ?_
   rintro _ ⟨w, rfl⟩
-  refine ⟨SpectralBarron.toW1p d le_rfl w, ?_⟩
-  rw [TauCeti.W1p.valueL_apply]
-  exact SpectralBarron.value_toW1p le_rfl w
+  exact ⟨SpectralBarron.toW1p d le_rfl w, SpectralBarron.value_toW1p le_rfl w⟩
 
-/-- The Sobolev value map `W1p.valueL : H1Cube d →L[ℝ] L2Cube d` is nonzero (witnessed by the
+/-- The Sobolev value map `W1p.value : H1Cube d →L[ℝ] L2Cube d` is nonzero (witnessed by the
 constant function $1$). -/
 theorem valueL_unitOpenCube_ne_zero (d : ℕ) :
-    TauCeti.W1p.valueL (mu := volume) (Omega := SpectralBarron.unitOpenCubeOpens d)
+    TauCeti.W1p.value (mu := volume) (Omega := SpectralBarron.unitOpenCubeOpens d)
       (p := 2) ≠ 0 := by
   intro h0
   have h1 : TauCeti.W1p.value
@@ -1267,7 +1263,7 @@ theorem valueL_unitOpenCube_ne_zero (d : ℕ) :
       0 := by
     have h := DFunLike.congr_fun h0
       (TauCeti.W1p.const (mu := volume) (Omega := SpectralBarron.unitOpenCubeOpens d) (p := 2) 1)
-    rw [TauCeti.W1p.valueL_apply, zero_apply] at h
+    rw [zero_apply] at h
     exact h
   rw [TauCeti.W1p.value_const] at h1
   have hnorm := congrArg norm h1

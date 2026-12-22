@@ -460,7 +460,7 @@ theorem exists_formsLeonardPair_and_not_conjTranspose :
   let M : Matrix (Fin 2) (Fin 2) ℂ := Matrix.diagonal ![1, -1]
   let Mstar : Matrix (Fin 2) (Fin 2) ℂ :=
     Matrix.tridiagonalMatrix (fun _ ↦ (1 / 4 : ℂ)) (fun _ ↦ 0) (fun _ ↦ 4) 2
-  refine ⟨Matrix.toLin' M, Matrix.toLin' Mstar, ?_, ?_⟩
+  refine ⟨M.mulVecLin, Mstar.mulVecLin, ?_, ?_⟩
   · let P : Matrix (Fin 2) (Fin 2) ℂ :=
       Matrix.of fun i j : Fin 2 ↦
         if j = 0 then (if i = 0 then 4 else 1)
@@ -478,12 +478,12 @@ theorem exists_formsLeonardPair_and_not_conjTranspose :
       fin_cases i <;> fin_cases j <;>
         simp [P, Pinv, Matrix.mul_apply, Fin.sum_univ_two] <;> norm_num
     let eP : (Fin 2 → ℂ) ≃ₗ[ℂ] (Fin 2 → ℂ) :=
-      LinearEquiv.ofLinearMap (Matrix.toLin' P) (Matrix.toLin' Pinv)
-        (by rw [← Matrix.toLin'_mul, hPP, Matrix.toLin'_one])
-        (by rw [← Matrix.toLin'_mul, hPinvP, Matrix.toLin'_one])
+      LinearEquiv.ofLinearMap P.mulVecLin Pinv.mulVecLin
+        (by rw [← Matrix.mulVecLin_mul, hPP, Matrix.mulVecLin_one])
+        (by rw [← Matrix.mulVecLin_mul, hPinvP, Matrix.mulVecLin_one])
     let b₁ : Module.Basis (Fin 2) ℂ (Fin 2 → ℂ) := b₀.map eP
     have htoMat : ∀ X : Matrix (Fin 2) (Fin 2) ℂ,
-        LinearMap.toMatrix b₁ b₁ (Matrix.toLin' X) = Pinv * X * P := by
+        LinearMap.toMatrix b₁ b₁ X.mulVecLin = Pinv * X * P := by
       intro X
       ext i j
       fin_cases i <;> fin_cases j <;>
@@ -507,13 +507,13 @@ theorem exists_formsLeonardPair_and_not_conjTranspose :
             Matrix.tridiagonalMatrix_apply] <;> norm_num
       rw [hval]
       exact Matrix.isDiag_diagonal _
-    · rw [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin',
+    · rw [LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin,
         Matrix.isIrredTridiagonal_tridiagonalMatrix_iff]
       exact ⟨fun _ _ ↦ by norm_num, fun _ _ ↦ by norm_num⟩
-    · rw [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin']
+    · rw [LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin]
       exact Matrix.isDiag_diagonal _
-  · rw [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin',
-      LinearMap.toMatrix'_toLin']
+  · rw [LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin,
+      Matrix.toMatrix'_mulVecLin]
     intro hEq
     have h01 := congr_fun (congr_fun hEq 0) 1
     simp [M, Mstar, Matrix.conjTranspose_apply, Matrix.tridiagonalMatrix_apply] at h01

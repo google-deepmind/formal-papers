@@ -31,6 +31,13 @@ max a b]` enclosure for upwind-perturbed inverse logarithmic interface fluxes.
 * `Real.inv_logMean_inv_one_exp`, `Real.harmonicMean_lt_inv_logMean_inv_lt_sqrt_mul_one_four`,
   `Real.inv_logMean_inv_upwind_strict_Ioo_witness`: concrete evaluation, strict chain separation,
   and strict interior upwind-enclosure witnesses.
+
+## References
+
+* Marco Artiano, Kieran Ricardo, Oswald Knoth, Peter Spichtinger, Hendrik Ranocha,
+  *Entropy-Stable and Well-Balanced Discontinuous Galerkin Methods for the Compressible Euler
+  Equations in Vector-Invariant Form*, arXiv:2610.05820 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

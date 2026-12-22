@@ -8,6 +8,7 @@ public import Mathlib.GroupTheory.Subgroup.Simple
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 
+import Mathlib.Data.Nat.Prime.Factorial
 import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Projectivization.PSL.Simple
@@ -63,6 +64,11 @@ $\mathrm{St}_2(\mathbb{F}_2) \cong D_\infty$.
   `PaperLib.Algebra.KTheory.UnstableSteinbergGroup.not_injective_toSLModTwo_two`: isomorphism
   `St_n(\mathbb{F}_2) ≃* SL_n(\mathbb{F}_2)` for $n \ge 3$, simplicity and cardinality of
   `St_n(\mathbb{F}_2)`, and non-injectivity witness at $n = 2$.
+
+## References
+
+* Reemon Spector, *On the Smallest Non-trivial Action of SAut(Fn) for Small n*, arXiv:2108.13152
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -574,12 +580,12 @@ private def permLiftSpec : (m : ℕ) → {G : Type*} → [Group G] →
 private def wPerm {n : ℕ} (hn : 3 ≤ n) :
     Equiv.Perm (Fin n) →* UnstableSteinbergGroup n (ZMod 2) :=
   (permLiftSpec n (wGen (n := n)) (fun hij ↦ wGen_symm hn hij) wGen_mul_self
-    (fun hij hab ↦ wGen_conj_wGen hn hij hab)).1
+    (fun hij hab ↦ wGen_conj_wGen hn hij hab)).val
 
 private lemma wPerm_swap {n : ℕ} (hn : 3 ≤ n) {i j : Fin n} (hij : i ≠ j) :
     wPerm hn (Equiv.swap i j) = wGen hij :=
   (permLiftSpec n (wGen (n := n)) (fun hij ↦ wGen_symm hn hij) wGen_mul_self
-    (fun hij hab ↦ wGen_conj_wGen hn hij hab)).2 hij
+    (fun hij hab ↦ wGen_conj_wGen hn hij hab)).property hij
 
 private lemma wPerm_conj_xGen {n : ℕ} (hn : 3 ≤ n) (σ : Equiv.Perm (Fin n))
     {i j : Fin n} (hij : i ≠ j) :
@@ -645,8 +651,8 @@ private lemma finite_and_card_le_sup_of_normalizes {G : Type*} [Group G] {H K : 
     (hH : Finite H) (hK : Finite K) (hnorm : ∀ u ∈ H, ∀ a ∈ K, u * a * u⁻¹ ∈ K) :
     Finite (↥(H ⊔ K)) ∧ Nat.card (↥(H ⊔ K)) ≤ Nat.card H * Nat.card K := by
   let prodMap : H × K → ↥(H ⊔ K) :=
-    fun ⟨u, a⟩ ↦ ⟨u.1 * a.1, (H ⊔ K).mul_mem (Subgroup.mem_sup_left u.2)
-      (Subgroup.mem_sup_right a.2)⟩
+    fun ⟨u, a⟩ ↦ ⟨u.val * a.val, (H ⊔ K).mul_mem (Subgroup.mem_sup_left u.property)
+      (Subgroup.mem_sup_right a.property)⟩
   have hsurj : Function.Surjective prodMap := by
     rintro ⟨g, hg⟩; obtain ⟨u, hu, a, ha, rfl⟩ := mul_mem_subgroup_sup_of_normalizes hnorm hg
     exact ⟨⟨⟨u, hu⟩, ⟨a, ha⟩⟩, rfl⟩
@@ -847,9 +853,9 @@ private lemma mem_toSLModTwo_upperSubgroup_of_support {n : ℕ} {S : Finset (Fin
           show (1 : ZMod 2) + 1 = 0 by decide, Matrix.SpecialLinearGroup.transvection_coeff_zero]
       have hM'_entry (r c : Fin n) :
           M' r c = if c = j₀ then M r j₀ + M r i₀ else M r c := by
-        change (M.1 * Matrix.transvection i₀ j₀ (1 : ZMod 2)) r c = _; split_ifs with hcj
+        change (M.val * Matrix.transvection i₀ j₀ (1 : ZMod 2)) r c = _; split_ifs with hcj
         · subst hcj; simp [Matrix.mul_transvection_apply_same]
-        · exact Matrix.mul_transvection_apply_of_ne i₀ j₀ r c hcj (1 : ZMod 2) M.1
+        · exact Matrix.mul_transvection_apply_of_ne i₀ j₀ r c hcj (1 : ZMod 2) M.val
       have hM_upper (r c : Fin n) (hrc : c < r) : M r c = 0 := by
         by_contra hne'; exact absurd (lt_trans hrc (hS.1 (r, c) (hsupp r c hrc.ne' hne')))
           (lt_irrefl c)
@@ -939,13 +945,14 @@ private lemma card_upperSubgroup_eq {n : ℕ} {S : Finset (Fin n × Fin n)} (hS 
 
 private lemma mul_upperSupport {n : ℕ} {S : Finset (Fin n × Fin n)} (hS : IsTransUpper S)
     {M₁ M₂ : Matrix.SpecialLinearGroup (Fin n) (ZMod 2)}
-    (h1 : (∀ i, M₁.1 i i = 1) ∧ (∀ i j, i ≠ j → M₁.1 i j ≠ 0 → (i, j) ∈ S))
-    (h2 : (∀ i, M₂.1 i i = 1) ∧ (∀ i j, i ≠ j → M₂.1 i j ≠ 0 → (i, j) ∈ S)) :
-    (∀ i, (M₁ * M₂).1 i i = 1) ∧ (∀ i j, i ≠ j → (M₁ * M₂).1 i j ≠ 0 → (i, j) ∈ S) := by
+    (h1 : (∀ i, M₁.val i i = 1) ∧ (∀ i j, i ≠ j → M₁.val i j ≠ 0 → (i, j) ∈ S))
+    (h2 : (∀ i, M₂.val i i = 1) ∧ (∀ i j, i ≠ j → M₂.val i j ≠ 0 → (i, j) ∈ S)) :
+    (∀ i, (M₁ * M₂).val i i = 1) ∧ (∀ i j, i ≠ j → (M₁ * M₂).val i j ≠ 0 → (i, j) ∈ S) := by
   have hupper (M : Matrix.SpecialLinearGroup (Fin n) (ZMod 2))
-      (hs : ∀ a b, a ≠ b → M.1 a b ≠ 0 → (a, b) ∈ S) {a b : Fin n} (hba : b < a) : M.1 a b = 0 := by
+      (hs : ∀ a b, a ≠ b → M.val a b ≠ 0 →
+        (a, b) ∈ S) {a b : Fin n} (hba : b < a) : M.val a b = 0 := by
     by_contra hne; exact absurd (lt_trans hba (hS.1 (a, b) (hs a b hba.ne' hne))) (lt_irrefl b)
-  have hmul (a b : Fin n) : (M₁ * M₂).1 a b = ∑ k : Fin n, M₁.1 a k * M₂.1 k b := by
+  have hmul (a b : Fin n) : (M₁ * M₂).val a b = ∑ k : Fin n, M₁.val a k * M₂.val k b := by
     rw [Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply]
   refine ⟨fun i ↦ ?_, fun a b hab hne ↦ ?_⟩
   · rw [hmul, Finset.sum_eq_single i]
@@ -955,7 +962,7 @@ private lemma mul_upperSupport {n : ℕ} {S : Finset (Fin n × Fin n)} (hS : IsT
       · rw [hupper M₂ h2.2 hgt, mul_zero]
     · intro hi; exact absurd (Finset.mem_univ i) hi
   · rw [hmul] at hne
-    obtain ⟨k, hk⟩ : ∃ k : Fin n, M₁.1 a k * M₂.1 k b ≠ 0 := by
+    obtain ⟨k, hk⟩ : ∃ k : Fin n, M₁.val a k * M₂.val k b ≠ 0 := by
       by_contra! hz; exact hne (Finset.sum_eq_zero fun k _ ↦ hz k)
     by_cases hak : a = k
     · subst hak; exact h2.2 a b hab (right_ne_zero_of_mul hk)
@@ -982,8 +989,8 @@ private lemma toSLModTwo_upperSubgroup_support {n : ℕ} {S : Finset (Fin n × F
       exact ⟨Submonoid.subset_closure ⟨i, j, hlt, hmem, rfl⟩,
         by rw [xGen_inv]; exact Submonoid.subset_closure ⟨i, j, hlt, hmem, rfl⟩⟩
     exact (hle hu).1
-  suffices h : ∀ x ∈ Submonoid.closure S₀, (∀ i, (toSLModTwo n x).1 i i = 1) ∧
-      (∀ i j, i ≠ j → (toSLModTwo n x).1 i j ≠ 0 → (i, j) ∈ S) from h u hsub_mon
+  suffices h : ∀ x ∈ Submonoid.closure S₀, (∀ i, (toSLModTwo n x).val i i = 1) ∧
+      (∀ i j, i ≠ j → (toSLModTwo n x).val i j ≠ 0 → (i, j) ∈ S) from h u hsub_mon
   intro x hx
   induction hx using Submonoid.closure_induction with
   | mem g hg =>
@@ -1030,7 +1037,7 @@ private lemma toSLModTwo_injOn_upperAll (n : ℕ) :
   have : Finite (upperSubgroup (upperAll n)) :=
     (finite_and_card_le_upperSubgroup (isTransUpper_upperAll n)).1
   let toUpperVec : upperSubgroup (upperAll n) → (upperAll n → ZMod 2) :=
-    fun u p ↦ toSLModTwo n u.1 p.1.1 p.1.2
+    fun u p ↦ toSLModTwo n u.val p.val.1 p.val.2
   have hsurj : Function.Surjective toUpperVec := fun v ↦ by
     obtain ⟨u, hu, hu_eq⟩ := mem_toSLModTwo_upperSubgroup_of_support (isTransUpper_upperAll n)
       (upperMat (upperAll n) (isTransUpper_upperAll n) v)
@@ -1071,16 +1078,16 @@ private lemma upperSubgroup_inv_inf_nonInv_eq_bot {n : ℕ} (σ : Equiv.Perm (Fi
 private lemma subgroup_mul_inj_of_inf_bot {G : Type*} [Group G] {H K L : Subgroup G}
     (hHL : H ≤ L) (hKL : K ≤ L) (hinf : H ⊓ K = ⊥) :
     Function.Injective (fun (p : H × K) ↦
-      (⟨p.1.1 * p.2.1, L.mul_mem (hHL p.1.2) (hKL p.2.2)⟩ : L)) := by
+      (⟨p.1.val * p.2.val, L.mul_mem (hHL p.1.property) (hKL p.2.property)⟩ : L)) := by
   rintro ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ h
-  have heq : a₁.1 * b₁.1 = a₂.1 * b₂.1 := congrArg Subtype.val h
-  have hmem : a₂.1⁻¹ * a₁.1 = b₂.1 * b₁.1⁻¹ := by
-    calc a₂.1⁻¹ * a₁.1 = a₂.1⁻¹ * (a₁.1 * b₁.1) * b₁.1⁻¹ := by group
-      _ = a₂.1⁻¹ * (a₂.1 * b₂.1) * b₁.1⁻¹ := by rw [heq]
-      _ = b₂.1 * b₁.1⁻¹ := by group
-  have hbot : a₂.1⁻¹ * a₁.1 ∈ (⊥ : Subgroup G) := by
-    rw [← hinf]; refine ⟨H.mul_mem (H.inv_mem a₂.2) a₁.2, ?_⟩
-    rw [hmem]; exact K.mul_mem b₂.2 (K.inv_mem b₁.2)
+  have heq : a₁.val * b₁.val = a₂.val * b₂.val := congrArg Subtype.val h
+  have hmem : a₂.val⁻¹ * a₁.val = b₂.val * b₁.val⁻¹ := by
+    calc a₂.val⁻¹ * a₁.val = a₂.val⁻¹ * (a₁.val * b₁.val) * b₁.val⁻¹ := by group
+      _ = a₂.val⁻¹ * (a₂.val * b₂.val) * b₁.val⁻¹ := by rw [heq]
+      _ = b₂.val * b₁.val⁻¹ := by group
+  have hbot : a₂.val⁻¹ * a₁.val ∈ (⊥ : Subgroup G) := by
+    rw [← hinf]; refine ⟨H.mul_mem (H.inv_mem a₂.property) a₁.property, ?_⟩
+    rw [hmem]; exact K.mul_mem b₂.property (K.inv_mem b₁.property)
   rw [Subgroup.mem_bot, inv_mul_eq_one] at hbot
   have ha : a₁ = a₂ := Subtype.ext hbot.symm; subst ha
   have hb : b₁ = b₂ := Subtype.ext (mul_left_cancel heq); subst hb; rfl
@@ -1112,16 +1119,18 @@ private lemma upperSubgroup_eq_mul_inv_nonInv {n : ℕ} (σ : Equiv.Perm (Fin n)
       card_upperSubgroup_eq (isTransUpper_upperAll n), ← pow_add, hcard_eq]
   have hinf := upperSubgroup_inv_inf_nonInv_eq_bot σ
   let m₁ : upperSubgroup (invSet σ) × upperSubgroup (nonInvSet σ) → upperSubgroup (upperAll n) :=
-    fun ⟨a, b⟩ ↦ ⟨a.1 * b.1, (upperSubgroup (upperAll n)).mul_mem (hsub1 a.2) (hsub2 b.2)⟩
+    fun ⟨a, b⟩ ↦ ⟨a.val * b.val,
+      (upperSubgroup (upperAll n)).mul_mem (hsub1 a.property) (hsub2 b.property)⟩
   let m₂ : upperSubgroup (nonInvSet σ) × upperSubgroup (invSet σ) → upperSubgroup (upperAll n) :=
-    fun ⟨b, a⟩ ↦ ⟨b.1 * a.1, (upperSubgroup (upperAll n)).mul_mem (hsub2 b.2) (hsub1 a.2)⟩
+    fun ⟨b, a⟩ ↦ ⟨b.val * a.val,
+      (upperSubgroup (upperAll n)).mul_mem (hsub2 b.property) (hsub1 a.property)⟩
   obtain ⟨⟨a, b⟩, hab⟩ := ((Nat.bijective_iff_injective_and_card m₁).mpr
     ⟨subgroup_mul_inj_of_inf_bot hsub1 hsub2 hinf, hcard_prod⟩).2 ⟨u, hu⟩
   obtain ⟨⟨b', a'⟩, hba⟩ := ((Nat.bijective_iff_injective_and_card m₂).mpr
     ⟨subgroup_mul_inj_of_inf_bot hsub2 hsub1 (by rw [inf_comm]; exact hinf),
       by rw [Nat.card_prod, mul_comm, ← Nat.card_prod, hcard_prod]⟩).2 ⟨u, hu⟩
-  exact ⟨⟨a.1, a.2, b.1, b.2, congrArg Subtype.val hab⟩,
-    ⟨b'.1, b'.2, a'.1, a'.2, congrArg Subtype.val hba⟩⟩
+  exact ⟨⟨a.val, a.property, b.val, b.property, congrArg Subtype.val hab⟩,
+    ⟨b'.val, b'.property, a'.val, a'.property, congrArg Subtype.val hba⟩⟩
 
 /-! ### Bruhat decomposition and $q$-factorial identity -/
 
@@ -1391,7 +1400,8 @@ private lemma card_upperAll_eq (n : ℕ) : (upperAll n).card = ∑ i : Fin n, i.
 injective. -/
 theorem toSLModTwo_injective {n : ℕ} (hn : 3 ≤ n) : Function.Injective (toSLModTwo n) := by
   let P := Σ σ : Equiv.Perm (Fin n), upperSubgroup (invSet σ⁻¹) × upperSubgroup (upperAll n)
-  let bruhatMap : P → UnstableSteinbergGroup n (ZMod 2) := fun ⟨σ, u1, v⟩ ↦ u1.1 * wPerm hn σ * v.1
+  let bruhatMap : P → UnstableSteinbergGroup n (ZMod 2) :=
+    fun ⟨σ, u1, v⟩ ↦ u1.val * wPerm hn σ * v.val
   have hsurj : Function.Surjective bruhatMap := by
     intro g; obtain ⟨σ, u, hu, v, hv, rfl⟩ := BruhatSet_eq_univ hn ▸ Set.mem_univ g
     obtain ⟨u1, hu1, u2, hu2, hu_eq⟩ := (upperSubgroup_eq_mul_inv_nonInv σ⁻¹ hu).1

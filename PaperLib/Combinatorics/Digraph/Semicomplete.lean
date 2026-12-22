@@ -67,6 +67,11 @@ at least one directed arc) on arbitrary and finite vertex types, building on
   `Digraph.IsTournament.exists_finset_induce_isStronglyConnected`,
   `Digraph.IsSemicomplete.exists_finset_induce_isStronglyConnected`,
   `Digraph.IsSemicomplete.exists_tournament_containsCopy_isStronglyConnected`
+
+## References
+
+* Daniel Iľkovič, *$L_2$ Turán Problems for Small Tournaments and Stability*, arXiv:2609.05042
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -657,26 +662,27 @@ theorem IsSemicomplete.exists_spanning_isTournament_isStronglyConnected [Fintype
   obtain ⟨xs, hlen, hnodup, hchain⟩ := exists_hamiltonian_base_list hD (by omega) hstrong v₀
   let cyc : List V := v₀ :: xs
   have hcyc_len : cyc.length = n := hlen
-  let f : Fin n → V := fun i ↦ cyc[i.1]'(i.2.trans_eq hcyc_len.symm)
+  let f : Fin n → V := fun i ↦ cyc[i.val]'(i.isLt.trans_eq hcyc_len.symm)
   have hf_inj : Injective f := fun i j hij ↦ Fin.ext (Fin.mk.inj
     ((List.nodup_iff_injective_getElem.mp hnodup)
-      (a₁ := ⟨i.1, i.2.trans_eq hcyc_len.symm⟩) (a₂ := ⟨j.1, j.2.trans_eq hcyc_len.symm⟩) hij))
+      (a₁ := ⟨i.val, i.isLt.trans_eq hcyc_len.symm⟩) (a₂ :=
+          ⟨j.val, j.isLt.trans_eq hcyc_len.symm⟩) hij))
   let σ : Fin n ≃ V := Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr
     ⟨hf_inj, Fintype.card_fin n⟩)
-  have hσ_apply : ∀ i : Fin n, σ i = cyc[i.1]'(i.2.trans_eq hcyc_len.symm) := fun _ ↦ rfl
-  let next : Fin n → Fin n := fun i ↦ if hi : i.1 + 1 < n then ⟨i.1 + 1, hi⟩ else ⟨0, by omega⟩
+  have hσ_apply : ∀ i : Fin n, σ i = cyc[i.val]'(i.isLt.trans_eq hcyc_len.symm) := fun _ ↦ rfl
+  let next : Fin n → Fin n := fun i ↦ if hi : i.val + 1 < n then ⟨i.val + 1, hi⟩ else ⟨0, by omega⟩
   have hchain_cyc : (cyc ++ [v₀]).IsChain D.Adj := hchain
   have hlen_app : (cyc ++ [v₀]).length = n + 1 := by simp [hcyc_len]
   have hcyc_next_adj : ∀ i : Fin n, D.Adj (σ i) (σ (next i)) := fun i ↦ by
-    have hget := List.isChain_iff_getElem.mp hchain_cyc i.1 (by omega)
-    have hleft : (cyc ++ [v₀])[i.1]'(by omega) = σ i := by
-      rw [List.getElem_append_left (i.2.trans_eq hcyc_len.symm), hσ_apply]
-    by_cases hi : i.1 + 1 < n
-    · have hright : (cyc ++ [v₀])[i.1 + 1]'(by omega) = σ (next i) := by
+    have hget := List.isChain_iff_getElem.mp hchain_cyc i.val (by omega)
+    have hleft : (cyc ++ [v₀])[i.val]'(by omega) = σ i := by
+      rw [List.getElem_append_left (i.isLt.trans_eq hcyc_len.symm), hσ_apply]
+    by_cases hi : i.val + 1 < n
+    · have hright : (cyc ++ [v₀])[i.val + 1]'(by omega) = σ (next i) := by
         simp only [next, hi, ↓reduceDIte]
         rw [List.getElem_append_left (hi.trans_eq hcyc_len.symm), hσ_apply]
       rwa [hleft, hright] at hget
-    · have hright : (cyc ++ [v₀])[i.1 + 1]'(by omega) = σ (next i) := by
+    · have hright : (cyc ++ [v₀])[i.val + 1]'(by omega) = σ (next i) := by
         simp only [next, hi, ↓reduceDIte]; rw [List.getElem_append_right (by omega)]
         simp [hσ_apply, cyc]
       rwa [hleft, hright] at hget
@@ -684,9 +690,9 @@ theorem IsSemicomplete.exists_spanning_isTournament_isStronglyConnected [Fintype
   have hCAdj_le : ∀ {x y : V}, CAdj x y → D.Adj x y := fun {x y} hxy ↦ by
     have h := hcyc_next_adj (σ.symm x); rwa [hxy, σ.apply_symm_apply, σ.apply_symm_apply] at h
   have hCAdj_asymm : ∀ {x y : V}, CAdj x y → ¬ CAdj y x := fun {x y} hxy hyx ↦ by
-    have h1 : (next (σ.symm x)).1 = (σ.symm y).1 := congrArg Fin.val hxy
-    have h2 : (next (σ.symm y)).1 = (σ.symm x).1 := congrArg Fin.val hyx
-    have hi := (σ.symm x).2; have hj := (σ.symm y).2
+    have h1 : (next (σ.symm x)).val = (σ.symm y).val := congrArg Fin.val hxy
+    have h2 : (next (σ.symm y)).val = (σ.symm x).val := congrArg Fin.val hyx
+    have hi := (σ.symm x).isLt; have hj := (σ.symm y).isLt
     dsimp only [next] at h1 h2; split_ifs at h1 h2 <;> simp only at h1 h2 <;> omega
   let T : Digraph V := ⟨fun x y ↦ CAdj x y ∨
     (¬ CAdj x y ∧ ¬ CAdj y x ∧ D.Adj x y ∧ (¬ D.Adj y x ∨ σ.symm x < σ.symm y))⟩
@@ -733,8 +739,8 @@ theorem IsSemicomplete.exists_spanning_isTournament_isStronglyConnected [Fintype
           (ih (m + 1) hlt (by omega))
   refine ⟨T, hTD, hT_tour, fun x y ↦ ?_⟩
   rw [← σ.apply_symm_apply x, ← σ.apply_symm_apply y]
-  exact (hreach_back (n - (σ.symm x).1) (σ.symm x).1 (σ.symm x).2 (by omega)).trans
-    (hreach_fwd (σ.symm y).1 (σ.symm y).2)
+  exact (hreach_back (n - (σ.symm x).val) (σ.symm x).val (σ.symm x).isLt (by omega)).trans
+    (hreach_fwd (σ.symm y).val (σ.symm y).isLt)
 
 /-- **Vertex-pancyclicity of strongly connected semicomplete digraphs**: in a strongly connected
 finite semicomplete digraph on at least `3` vertices, every vertex `v` belongs to a simple directed
@@ -796,21 +802,21 @@ private lemma finset_induce_isStronglyConnected_of_isCycle {D : Digraph V}
     exact (List.mem_cons.mp hw).elim (fun h ↦ h ▸ Finset.mem_coe.mpr hvS)
       fun hwt ↦ Finset.mem_coe.mpr (List.mem_toFinset.mpr hwt)
   refine ⟨S, hvS, hcard, fun x y ↦ ?_⟩
-  obtain ⟨p₁, p₂, hp⟩ := @Quiver.Path.exists_eq_comp_of_mem_vertices V ⟨D.AdjHom⟩ v v c x.1
-    (List.mem_of_mem_tail (List.mem_toFinset.mp x.2))
+  obtain ⟨p₁, p₂, hp⟩ := @Quiver.Path.exists_eq_comp_of_mem_vertices V ⟨D.AdjHom⟩ v v c x.val
+    (List.mem_of_mem_tail (List.mem_toFinset.mp x.property))
   have hsub₂ : ∀ w ∈ TauCeti.ArrowWalk.vertices (Q := D.AdjHom) p₂, w ∈ (S : Set V) := fun w hw ↦
     hmem_c w (by
       rw [hp, TauCeti.ArrowWalk.vertices_comp (Q := D.AdjHom) p₁ p₂]
       exact List.mem_append_right _ hw)
-  obtain ⟨q₁, r₂, hq⟩ := @Quiver.Path.exists_eq_comp_of_mem_vertices V ⟨D.AdjHom⟩ v v c y.1
-    (List.mem_of_mem_tail (List.mem_toFinset.mp y.2))
+  obtain ⟨q₁, r₂, hq⟩ := @Quiver.Path.exists_eq_comp_of_mem_vertices V ⟨D.AdjHom⟩ v v c y.val
+    (List.mem_of_mem_tail (List.mem_toFinset.mp y.property))
   have hsub₁ : ∀ w ∈ TauCeti.ArrowWalk.vertices (Q := D.AdjHom) q₁, w ∈ (S : Set V) := fun w hw ↦ by
-    have hw_split : w ∈ (@Quiver.Path.vertices V ⟨D.AdjHom⟩ v y.1 q₁).dropLast ++ [y.1] := by
-      rw [@Quiver.Path.dropLast_append_end_eq V ⟨D.AdjHom⟩ v y.1 q₁]; exact hw
+    have hw_split : w ∈ (@Quiver.Path.vertices V ⟨D.AdjHom⟩ v y.val q₁).dropLast ++ [y.val] := by
+      rw [@Quiver.Path.dropLast_append_end_eq V ⟨D.AdjHom⟩ v y.val q₁]; exact hw
     refine hmem_c w ?_; rw [hq, TauCeti.ArrowWalk.vertices_comp (Q := D.AdjHom) q₁ r₂]
     exact (List.mem_append.mp hw_split).elim (List.mem_append_left _) fun hy' ↦
       List.mem_append_right _ ((List.mem_singleton.mp hy') ▸
-        @Quiver.Path.start_mem_vertices V ⟨D.AdjHom⟩ y.1 v r₂)
+        @Quiver.Path.start_mem_vertices V ⟨D.AdjHom⟩ y.val v r₂)
   refine reflTransGen_induce_iff.mpr ⟨TauCeti.ArrowWalk.comp (Q := D.AdjHom) p₂ q₁, fun w hw ↦ ?_⟩
   rw [TauCeti.ArrowWalk.vertices_comp (Q := D.AdjHom)] at hw
   exact (List.mem_append.mp hw).elim (fun hw₂ ↦ hsub₂ w (List.dropLast_subset _ hw₂)) (hsub₁ w)

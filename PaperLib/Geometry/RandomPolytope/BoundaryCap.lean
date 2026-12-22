@@ -30,6 +30,12 @@ Taylor approximations, and bi-Lipschitz tangential projections for boundary caps
   `ConvexBody.capProj`, `ConvexBody.capProj_def`, `ConvexBody.lipschitzWith_capProj`,
   `ConvexBody.IsC2Plus.boundaryCap_biLipschitz_proj`.
 - **Non-vacuity witness** (`ConvexBody`): `ConvexBody.boundaryCap_unitBall_two_witness`.
+
+## References
+
+* Joscha Prochno, Carsten Schütt, Mathias Sonnleitner, Elisabeth M. Werner, *Random
+  approximation of convex bodies in Hausdorff metric*, arXiv:2404.02870 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -196,7 +202,8 @@ theorem IsC2Plus.exists_tangentialHessian_spectral_bounds {K : ConvexBody E} (hK
     rw [coe_tangentialHessian_eq hKdiff
       (fun y _ hc ↦ K.innerSupportFun_smul_of_nonneg y hc) (sphere_val_ne_zero'' u) v]
     exact ((fderiv ℝ (gradient K.innerSupportFun) (u : E)).le_opNorm _).trans
-      (mul_le_mul_of_nonneg_right ((isMaxOn_iff.mp hu_m_max u.1 u.2).trans (le_max_right _ _))
+      (mul_le_mul_of_nonneg_right ((isMaxOn_iff.mp hu_m_max u.val u.property).trans
+          (le_max_right _ _))
         (norm_nonneg _))
   have hupp : ⟪tangentialHessian K.innerSupportFun (u : E) v, v⟫ ≤ lam_max * ‖(v : E)‖ ^ 2 := by
     change ⟪(tangentialHessian K.innerSupportFun (u : E) v : E), (v : E)⟫ ≤ _
@@ -215,10 +222,10 @@ theorem IsC2Plus.exists_tangentialHessian_spectral_bounds {K : ConvexBody E} (hK
       rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hv_pos.le),
         inv_mul_cancel₀ hv_pos.ne']
     have huw : ⟪(u : E), w⟫ = 0 := by
-      rw [real_inner_smul_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.2,
+      rw [real_inner_smul_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.property,
         mul_zero]
-    have hmin := isMinOn_iff.mp hp_min (u.1, w) ⟨⟨u.2, hw_sph⟩, huw⟩
-    have hscale : φ (u.1, w) * ‖(v : E)‖ ^ 2 =
+    have hmin := isMinOn_iff.mp hp_min (u.val, w) ⟨⟨u.property, hw_sph⟩, huw⟩
+    have hscale : φ (u.val, w) * ‖(v : E)‖ ^ 2 =
         ⟪fderiv ℝ (gradient K.innerSupportFun) (u : E) (v : E), (v : E)⟫ := by
       dsimp only [φ, w]; rw [map_smul, real_inner_smul_left, real_inner_smul_right]
       field_simp [hv_pos.ne']
@@ -502,7 +509,7 @@ theorem IsC2Plus.boundaryCap_tangent_taylor {K : ConvexBody E} (hK : K.IsC2Plus)
         rw [hw_eq, inner_sub_left, real_inner_self_eq_norm_sq, hu, one_pow]; module
       have hinner0 : ⟪(w_perp : E), ⟪v - u, u⟫ • u⟫ = 0 := by
         rw [real_inner_smul_right,
-          Submodule.mem_orthogonal_singleton_iff_inner_left.mp w_perp.2, mul_zero]
+          Submodule.mem_orthogonal_singleton_iff_inner_left.mp w_perp.property, mul_zero]
       have hsq' := congrArg (fun z : E ↦ ‖z‖ ^ 2)
         (show v - u = (w_perp : E) + ⟪v - u, u⟫ • u by rw [← horth_u]; abel)
       rw [norm_add_sq_real, hinner0, mul_zero, add_zero, norm_smul, mul_pow, Real.norm_eq_abs, hu,
@@ -570,7 +577,7 @@ theorem IsC2Plus.boundaryCap_tangent_taylor {K : ConvexBody E} (hK : K.IsC2Plus)
       rw [hHu_eq]
       refine Subtype.ext ?_
       change (ℝ ∙ u)ᗮ.starProjection (T w_perp : E) = (T w_perp : E)
-      exact (ℝ ∙ u)ᗮ.starProjection_eq_self_iff.mpr (T w_perp).2
+      exact (ℝ ∙ u)ᗮ.starProjection_eq_self_iff.mpr (T w_perp).property
     have hdiff_norm : ‖(gradient K.innerSupportFun v - gradient K.innerSupportFun u) -
         fderiv ℝ (gradient K.innerSupportFun) u (v - u)‖ ≤ (ε / 4) * ‖v - u‖ := by
       have hconst : fderiv ℝ (gradient K.innerSupportFun) u (v - u) =
@@ -648,7 +655,8 @@ theorem IsC2Plus.boundaryCap_tangent_taylor {K : ConvexBody E} (hK : K.IsC2Plus)
         rw [hw_eq, inner_sub_left, real_inner_self_eq_norm_sq, hu, one_pow]; module
       conv_lhs => rw [hsplit]
       rw [inner_add_right, real_inner_smul_right,
-        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (T w_perp).2, mul_zero, add_zero]
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp
+            (T w_perp).property, mul_zero, add_zero]
       rfl
     have hconst_int : ∫ t in (0 : ℝ)..1, t * ⟪T w_perp, w_perp⟫ =
         (1 / 2 : ℝ) * ⟪T w_perp, w_perp⟫ := by
@@ -743,7 +751,7 @@ private lemma norm_sq_eq_norm_capProj_sq_add_inner_sq (K : ConvexBody E) {u : E}
     rw [hsp]; abel
   have horth : ⟪H.starProjection (x - y), ⟪x - y, u⟫ • u⟫ = 0 := by
     rw [← hproj_sub, real_inner_smul_right,
-      Submodule.mem_orthogonal_singleton_iff_inner_left.mp (K.capProj u x - K.capProj u y).2,
+      Submodule.mem_orthogonal_singleton_iff_inner_left.mp (K.capProj u x - K.capProj u y).property,
       mul_zero]
   calc ‖x - y‖ ^ 2
       = ‖(H.starProjection (x - y) : E) + ⟪x - y, u⟫ • u‖ ^ 2 := by rw [← hsplit]
@@ -888,21 +896,23 @@ end CapProj
 
 section Witnesses
 
-/-- Active witness on `ConvexBody.unitBall 2`: for `u = e₀`, `u` lies in
-`(unitBall 2).boundaryCap u (1 / 2)` while `-u` does not. -/
+/-- Active witness on `ConvexBody.closedUnitBall (EuclideanSpace ℝ (Fin 2))`: for `u = e₀`, `u`
+lies in `(closedUnitBall (EuclideanSpace ℝ (Fin 2))).boundaryCap u (1 / 2)` while `-u` does not. -/
 theorem boundaryCap_unitBall_two_witness :
     let u : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
-    u ∈ (unitBall 2).boundaryCap u (1 / 2) ∧
-      -u ∉ (unitBall 2).boundaryCap u (1 / 2) := by
+    u ∈ (closedUnitBall (EuclideanSpace ℝ (Fin 2))).boundaryCap u (1 / 2) ∧
+      -u ∉ (closedUnitBall (EuclideanSpace ℝ (Fin 2))).boundaryCap u (1 / 2) := by
   dsimp only
   let u : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
   have hu : ‖u‖ = 1 := by simp [u]
-  have hfr : u ∈ frontier (unitBall 2 : Set (EuclideanSpace ℝ (Fin 2))) := by
-    rw [coe_unitBall, frontier_closedBall 0 one_ne_zero, mem_sphere_zero_iff_norm]; exact hu
+  have hfr : u ∈ frontier
+      (closedUnitBall (EuclideanSpace ℝ (Fin 2)) : Set (EuclideanSpace ℝ (Fin 2))) := by
+    rw [coe_closedUnitBall, frontier_closedBall 0 one_ne_zero, mem_sphere_zero_iff_norm]
+    exact hu
   refine ⟨⟨hfr, ?_⟩, fun hmem ↦ ?_⟩
-  · rw [mem_ofPred_eq, innerSupportFun_unitBall, real_inner_self_eq_norm_sq, hu]; norm_num
-  · rw [mem_boundaryCap_iff, innerSupportFun_unitBall, inner_neg_left, real_inner_self_eq_norm_sq,
-      hu] at hmem
+  · rw [mem_ofPred_eq, innerSupportFun_closedUnitBall, real_inner_self_eq_norm_sq, hu]; norm_num
+  · rw [mem_boundaryCap_iff, innerSupportFun_closedUnitBall, inner_neg_left,
+      real_inner_self_eq_norm_sq, hu] at hmem
     norm_num at hmem
 
 end Witnesses

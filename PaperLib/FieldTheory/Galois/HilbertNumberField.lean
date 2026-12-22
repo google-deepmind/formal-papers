@@ -5,7 +5,12 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import PaperLib.FieldTheory.Galois.HilbertIrreducibilityRat
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.RingTheory.AdjoinRoot
-import TauCeti.Algebra.Polynomial.Bivariate
+import TauCeti.Algebra.Polynomial.Bivariate.Basic
+import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
+import TauCeti.Algebra.Polynomial.Bivariate.PowerGraphs
+import TauCeti.Algebra.Polynomial.Bivariate.SchwartzZippel
+import TauCeti.Algebra.Polynomial.Bivariate.Specialization
+import TauCeti.Algebra.Polynomial.Bivariate.Vanishing
 
 /-!
 # Hilbert's Irreducibility Theorem over Number Fields
@@ -179,12 +184,12 @@ private lemma exists_poly_aeval_eq_of_adjoin_top {K L : Type*} [Field K] [Field 
     ∃ U : Polynomial K, aeval θ U = z := by
   let pb : PowerBasis K K⟮θ⟯ := IntermediateField.adjoin.powerBasis hθ_int
   let z' : K⟮θ⟯ := ⟨z, by rw [htop]; trivial⟩
-  let U : Polynomial K := ∑ k : Fin pb.dim, monomial k.1 (pb.basis.repr z' k)
+  let U : Polynomial K := ∑ k : Fin pb.dim, monomial k.val (pb.basis.repr z' k)
   refine ⟨U, ?_⟩
   have h1 : aeval pb.gen U = z' := by
     dsimp only [U]
     rw [map_sum]
-    have hsum : ∑ k : Fin pb.dim, aeval pb.gen (monomial k.1 (pb.basis.repr z' k)) =
+    have hsum : ∑ k : Fin pb.dim, aeval pb.gen (monomial k.val (pb.basis.repr z' k)) =
         ∑ k : Fin pb.dim, pb.basis.repr z' k • pb.basis k := by
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [aeval_monomial, Algebra.smul_def, PowerBasis.coe_basis]
@@ -192,137 +197,154 @@ private lemma exists_poly_aeval_eq_of_adjoin_top {K L : Type*} [Field K] [Field 
   have h2 := congrArg Subtype.val h1
   simpa [pb, IntermediateField.adjoin.powerBasis_gen] using h2
 
-/-- Specialization of HIT to `M₀ = AdjoinRoot m` (`Type 0`) for monic irreducible `m ∈ ℚ[X]`. -/
-private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic : m.Monic)
-    [hm : Fact (Irreducible m)]
-    (F : (AdjoinRoot m)[X][Y]) (hF_monic : F.Monic)
-    (hF_irr : Irreducible (F.map (algebraMap (AdjoinRoot m)[X] (RatFunc (AdjoinRoot m)))))
-    (Q : (AdjoinRoot m)[X]) (hQ : Q ≠ 0) :
-    ∃ a : ℚ, Q.eval (algebraMap ℚ (AdjoinRoot m) a) ≠ 0 ∧
-      Irreducible (F.map (evalRingHom (algebraMap ℚ (AdjoinRoot m) a))) := by
-  classical
+private noncomputable def adjoinRootCoordPoly {m : Polynomial ℚ} [hm : Fact (Irreducible m)]
+    (p : (AdjoinRoot m)[X]) (i : Fin m.natDegree) : ℚ[X] :=
+  let pbM : PowerBasis ℚ (AdjoinRoot m) := AdjoinRoot.powerBasis hm.out.ne_zero
+  let hn_dim : pbM.dim = m.natDegree := AdjoinRoot.powerBasis_dim hm.out.ne_zero
+  ∑ k ∈ Finset.range (p.natDegree + 1),
+    monomial k (pbM.basis.repr (p.coeff k) (i.cast hn_dim.symm))
+
+private lemma eq_sum_adjoinRootCoordPoly {m : Polynomial ℚ} [hm : Fact (Irreducible m)]
+    (p : (AdjoinRoot m)[X]) :
+    p = ∑ i : Fin m.natDegree,
+      (adjoinRootCoordPoly p i).map (algebraMap ℚ (AdjoinRoot m)) *
+        C (AdjoinRoot.root m ^ i.val) := by
   let M₀ : Type := AdjoinRoot m
   let α : M₀ := AdjoinRoot.root m
   let pbM : PowerBasis ℚ M₀ := AdjoinRoot.powerBasis hm.out.ne_zero
   let n : ℕ := m.natDegree
   have hn_dim : pbM.dim = n := AdjoinRoot.powerBasis_dim hm.out.ne_zero
-  have hn_pos : 1 ≤ n := by
-    by_contra h0
-    have hdeg0 : m.natDegree = 0 := by omega
-    exact hm.out.not_isUnit (by
-      rw [Polynomial.eq_one_of_monic_natDegree_zero hm_monic hdeg0]; exact isUnit_one)
-  set d : ℕ := F.natDegree
-  have hd_pos : 1 ≤ d := by
-    by_contra h0
-    have hd0 : d = 0 := by omega
-    have hF1 : F = 1 := Polynomial.eq_one_of_monic_natDegree_zero hF_monic hd0
-    exact hF_irr.not_isUnit (by rw [hF1, Polynomial.map_one]; exact isUnit_one)
-  -- Express any polynomial `p ∈ M₀[X]` in the `ℚ`-basis `1, α, ..., α^{n-1}`
-  let coordPoly : M₀[X] → Fin n → ℚ[X] := fun p i ↦
-    ∑ k ∈ Finset.range (p.natDegree + 1),
-      monomial k (pbM.basis.repr (p.coeff k) (i.cast hn_dim.symm))
-  have hcoord_eq : ∀ p : M₀[X],
-      p = ∑ i : Fin n, (coordPoly p i).map (algebraMap ℚ M₀) * C (α ^ i.1) := fun p ↦ by
-    ext k
-    rw [coeff_finset_sum_eq]
-    by_cases hk : k ≤ p.natDegree
-    · have hsum_i : ∑ i : Fin n, ((coordPoly p i).map (algebraMap ℚ M₀) * C (α ^ i.1)).coeff k =
+  ext k
+  rw [coeff_finset_sum_eq]
+  by_cases hk : k ≤ p.natDegree
+  · have hsum_i :
+        ∑ i : Fin n,
+          ((adjoinRootCoordPoly p i).map (algebraMap ℚ M₀) * C (α ^ i.val)).coeff k =
           ∑ i : Fin pbM.dim, pbM.basis.repr (p.coeff k) i • pbM.basis i := by
-        refine (Finset.sum_equiv (finCongr hn_dim.symm) (fun _ ↦ by simp) (fun i _ ↦ ?_))
-        rw [coeff_mul_C, coeff_map]
-        dsimp only [coordPoly]
-        rw [coeff_finset_sum_eq, Finset.sum_eq_single k]
-        · rw [coeff_monomial, Finsupp.single_eq_same, Algebra.smul_def, finCongr_apply]
-          congr 1
-          rw [PowerBasis.coe_basis]
-          rfl
-        · intro j _ hne; rw [coeff_monomial, Finsupp.single_eq_of_ne hne.symm]
-        · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
-      rw [hsum_i, pbM.basis.sum_repr]
-    · rw [coeff_eq_zero_of_natDegree_lt (by omega)]
-      symm
-      refine Finset.sum_eq_zero fun i _ ↦ ?_
+      refine (Finset.sum_equiv (finCongr hn_dim.symm) (fun _ ↦ by simp) (fun i _ ↦ ?_))
       rw [coeff_mul_C, coeff_map]
-      dsimp only [coordPoly]
-      rw [coeff_finset_sum_eq, Finset.sum_eq_zero (fun j hj ↦ by
-        rw [Finset.mem_range] at hj
-        rw [coeff_monomial, Finsupp.single_eq_of_ne (by omega)]), map_zero, zero_mul]
-  -- Pick a nonzero `ℚ[X]` coordinate `Q_nz` of `Q`
-  have hQ_nz_ex : ∃ i₀ : Fin n, coordPoly Q i₀ ≠ 0 := by
-    by_contra hall
-    push Not at hall
-    apply hQ
-    rw [hcoord_eq Q]
+      dsimp only [adjoinRootCoordPoly]
+      rw [coeff_finset_sum_eq, Finset.sum_eq_single k]
+      · rw [coeff_monomial, Finsupp.single_eq_same, Algebra.smul_def, finCongr_apply]
+        congr 1
+        rw [PowerBasis.coe_basis]
+        rfl
+      · intro j _ hne; rw [coeff_monomial, Finsupp.single_eq_of_ne hne.symm]
+      · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
+    rw [hsum_i, pbM.basis.sum_repr]
+  · rw [coeff_eq_zero_of_natDegree_lt (by omega)]
+    symm
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [hall i, Polynomial.map_zero, zero_mul]
-  obtain ⟨i₀, hQ_nz⟩ := hQ_nz_ex
-  -- Build the field tower `RatFunc ℚ ↪ RatFunc M₀ ↪ L := AdjoinRoot F_RF`
-  set F_RF : Polynomial (RatFunc M₀) := F.map (algebraMap M₀[X] (RatFunc M₀))
-  have hF_RF_monic : F_RF.Monic := hF_monic.map _
-  have hF_RF_deg : F_RF.natDegree = d := hF_monic.natDegree_map _
-  let _ : Fact (Irreducible F_RF) := ⟨hF_irr⟩
-  let L : Type := AdjoinRoot F_RF
-  let y : L := AdjoinRoot.root F_RF
-  let pbL : PowerBasis (RatFunc M₀) L := AdjoinRoot.powerBasis hF_irr.ne_zero
-  have hd_dim : pbL.dim = d := (AdjoinRoot.powerBasis_dim hF_irr.ne_zero).trans hF_RF_deg
-  let ι₀ : ℚ[X] →+* M₀[X] := Polynomial.mapRingHom (algebraMap ℚ M₀)
+    rw [coeff_mul_C, coeff_map]
+    dsimp only [adjoinRootCoordPoly]
+    rw [coeff_finset_sum_eq, Finset.sum_eq_zero (fun j hj ↦ by
+      rw [Finset.mem_range] at hj
+      rw [coeff_monomial, Finsupp.single_eq_of_ne (by omega)]), map_zero, zero_mul]
+
+private lemma exists_adjoinRootCoordPoly_ne_zero {m : Polynomial ℚ} [hm : Fact (Irreducible m)]
+    {Q : (AdjoinRoot m)[X]} (hQ : Q ≠ 0) :
+    ∃ i₀ : Fin m.natDegree, adjoinRootCoordPoly Q i₀ ≠ 0 := by
+  by_contra hall
+  push Not at hall
+  apply hQ
+  rw [eq_sum_adjoinRootCoordPoly Q]
+  refine Finset.sum_eq_zero fun i _ ↦ ?_
+  rw [hall i, Polynomial.map_zero, zero_mul]
+
+private noncomputable def ratFuncAdjoinRootRingHom (m : Polynomial ℚ) [hm : Fact (Irreducible m)] :
+    RatFunc ℚ →+* RatFunc (AdjoinRoot m) :=
+  let ι₀ : ℚ[X] →+* (AdjoinRoot m)[X] := Polynomial.mapRingHom (algebraMap ℚ (AdjoinRoot m))
   have hι₀_inj : Function.Injective ι₀ :=
-    Polynomial.map_injective _ (algebraMap ℚ M₀).injective
+    Polynomial.map_injective _ (algebraMap ℚ (AdjoinRoot m)).injective
   have hι₀_nzd : ∀ x : nonZeroDivisors ℚ[X],
-      IsUnit (((algebraMap M₀[X] (RatFunc M₀)).comp ι₀) x) := fun x ↦ by
-    have hx0 : (x : ℚ[X]) ≠ 0 := nonZeroDivisors.ne_zero x.2
+      IsUnit (((algebraMap (AdjoinRoot m)[X] (RatFunc (AdjoinRoot m))).comp ι₀) x) := fun x ↦ by
+    have hx0 : (x : ℚ[X]) ≠ 0 := nonZeroDivisors.ne_zero x.property
     have hιx0 : ι₀ x ≠ 0 := (map_ne_zero_iff ι₀ hι₀_inj).mpr hx0
-    exact IsUnit.mk0 _ ((map_ne_zero_iff _ (IsFractionRing.injective M₀[X] (RatFunc M₀))).mpr hιx0)
-  let ι_RF : RatFunc ℚ →+* RatFunc M₀ := IsLocalization.lift hι₀_nzd
-  have hι_RF_poly : ∀ p : ℚ[X],
-      ι_RF (algebraMap ℚ[X] (RatFunc ℚ) p) = algebraMap M₀[X] (RatFunc M₀) (ι₀ p) := fun p ↦
-    IsLocalization.lift_eq hι₀_nzd p
-  let _ : Algebra (RatFunc ℚ) (RatFunc M₀) := ι_RF.toAlgebra
-  have hι_RF_rat : ∀ r : ℚ,
-      ι_RF (algebraMap ℚ (RatFunc ℚ) r) = algebraMap M₀ (RatFunc M₀) (algebraMap ℚ M₀ r) := by
-    intro r
-    rw [IsScalarTower.algebraMap_apply ℚ ℚ[X] (RatFunc ℚ), hι_RF_poly,
-      IsScalarTower.algebraMap_apply M₀ M₀[X] (RatFunc M₀)]
-    congr 1
-    simp [ι₀]
-  -- Show `RatFunc M₀ = (RatFunc ℚ)⟮α_RF⟯` and `finrank (RatFunc ℚ) (RatFunc M₀) = n`
+    exact IsUnit.mk0 _ ((map_ne_zero_iff _
+      (IsFractionRing.injective (AdjoinRoot m)[X] (RatFunc (AdjoinRoot m)))).mpr hιx0)
+  IsLocalization.lift hι₀_nzd
+
+private lemma ratFuncAdjoinRootRingHom_poly (m : Polynomial ℚ) [hm : Fact (Irreducible m)]
+    (p : ℚ[X]) :
+    ratFuncAdjoinRootRingHom m (algebraMap ℚ[X] (RatFunc ℚ) p) =
+      algebraMap (AdjoinRoot m)[X] (RatFunc (AdjoinRoot m))
+        (p.map (algebraMap ℚ (AdjoinRoot m))) :=
+  IsLocalization.lift_eq _ p
+
+private lemma ratFuncAdjoinRootRingHom_rat (m : Polynomial ℚ) [hm : Fact (Irreducible m)]
+    (r : ℚ) :
+    ratFuncAdjoinRootRingHom m (algebraMap ℚ (RatFunc ℚ) r) =
+      algebraMap (AdjoinRoot m) (RatFunc (AdjoinRoot m)) (algebraMap ℚ (AdjoinRoot m) r) := by
+  rw [IsScalarTower.algebraMap_apply ℚ ℚ[X] (RatFunc ℚ), ratFuncAdjoinRootRingHom_poly,
+    IsScalarTower.algebraMap_apply (AdjoinRoot m) (AdjoinRoot m)[X] (RatFunc (AdjoinRoot m))]
+  congr 1
+  simp
+
+@[instance_reducible]
+private noncomputable def ratFuncAdjoinRootAlgebra (m : Polynomial ℚ) [hm : Fact (Irreducible m)] :
+    Algebra (RatFunc ℚ) (RatFunc (AdjoinRoot m)) :=
+  (ratFuncAdjoinRootRingHom m).toAlgebra
+
+private lemma ratFuncAdjoinRoot_aeval_root (m : Polynomial ℚ) [hm : Fact (Irreducible m)] :
+    letI : Algebra (RatFunc ℚ) (RatFunc (AdjoinRoot m)) := ratFuncAdjoinRootAlgebra m
+    aeval (algebraMap (AdjoinRoot m) (RatFunc (AdjoinRoot m)) (AdjoinRoot.root m))
+      (m.map (algebraMap ℚ (RatFunc ℚ))) = 0 := by
+  let _ : Algebra (RatFunc ℚ) (RatFunc (AdjoinRoot m)) := ratFuncAdjoinRootAlgebra m
+  rw [aeval_def, Polynomial.eval₂_map]
+  have hcomp : (algebraMap (RatFunc ℚ) (RatFunc (AdjoinRoot m))).comp (algebraMap ℚ (RatFunc ℚ)) =
+      (algebraMap (AdjoinRoot m) (RatFunc (AdjoinRoot m))).comp (algebraMap ℚ (AdjoinRoot m)) :=
+    RingHom.ext fun r ↦ ratFuncAdjoinRootRingHom_rat m r
+  rw [hcomp]
+  change eval₂
+    ((algebraMap (AdjoinRoot m) (RatFunc (AdjoinRoot m))).comp (algebraMap ℚ (AdjoinRoot m)))
+    (algebraMap (AdjoinRoot m) (RatFunc (AdjoinRoot m)) (AdjoinRoot.root m)) m = 0
+  rw [← Polynomial.hom_eval₂,
+    Subsingleton.elim (algebraMap ℚ (AdjoinRoot m)) (AdjoinRoot.of m),
+    AdjoinRoot.eval₂_root, map_zero]
+
+private lemma ratFuncAdjoinRoot_tower_props {m : Polynomial ℚ} (hm_monic : m.Monic)
+    [hm : Fact (Irreducible m)] :
+    letI : Algebra (RatFunc ℚ) (RatFunc (AdjoinRoot m)) := ratFuncAdjoinRootAlgebra m
+    FiniteDimensional (RatFunc ℚ) (RatFunc (AdjoinRoot m)) ∧
+    Module.finrank (RatFunc ℚ) (RatFunc (AdjoinRoot m)) = m.natDegree ∧
+    LinearIndependent (RatFunc ℚ)
+      (fun i : Fin m.natDegree ↦
+        (algebraMap (AdjoinRoot m) (RatFunc (AdjoinRoot m)) (AdjoinRoot.root m)) ^ i.val) := by
+  classical
+  let _ : Algebra (RatFunc ℚ) (RatFunc (AdjoinRoot m)) := ratFuncAdjoinRootAlgebra m
+  let M₀ : Type := AdjoinRoot m
+  let α : M₀ := AdjoinRoot.root m
+  let pbM : PowerBasis ℚ M₀ := AdjoinRoot.powerBasis hm.out.ne_zero
+  let n : ℕ := m.natDegree
+  have hn_dim : pbM.dim = n := AdjoinRoot.powerBasis_dim hm.out.ne_zero
   let α_RF : RatFunc M₀ := algebraMap M₀ (RatFunc M₀) α
-  let α_L : L := algebraMap (RatFunc M₀) L α_RF
-  have hα_RF_root : aeval α_RF (m.map (algebraMap ℚ (RatFunc ℚ))) = 0 := by
-    rw [aeval_def, Polynomial.eval₂_map]
-    have hcomp : (algebraMap (RatFunc ℚ) (RatFunc M₀)).comp (algebraMap ℚ (RatFunc ℚ)) =
-        (algebraMap M₀ (RatFunc M₀)).comp (algebraMap ℚ M₀) :=
-      RingHom.ext fun r ↦ hι_RF_rat r
-    rw [hcomp]
-    change eval₂ ((algebraMap M₀ (RatFunc M₀)).comp (algebraMap ℚ M₀))
-      (algebraMap M₀ (RatFunc M₀) α) m = 0
-    rw [← Polynomial.hom_eval₂]
-    dsimp only [M₀, α]
-    rw [Subsingleton.elim (algebraMap ℚ (AdjoinRoot m)) (AdjoinRoot.of m),
-      AdjoinRoot.eval₂_root, map_zero]
+  have hα_RF_root : aeval α_RF (m.map (algebraMap ℚ (RatFunc ℚ))) = 0 :=
+    ratFuncAdjoinRoot_aeval_root m
   have hα_RF_int : IsIntegral (RatFunc ℚ) α_RF :=
     ⟨m.map (algebraMap ℚ (RatFunc ℚ)), hm_monic.map _, hα_RF_root⟩
   have hRF_top : (RatFunc ℚ)⟮α_RF⟯ = ⊤ := by
     rw [eq_top_iff]
     intro x _
     have hpoly_mem : ∀ p : M₀[X], algebraMap M₀[X] (RatFunc M₀) p ∈ (RatFunc ℚ)⟮α_RF⟯ := fun p ↦ by
-      rw [hcoord_eq p, map_sum]
+      rw [eq_sum_adjoinRootCoordPoly p, map_sum]
       refine sum_mem fun i _ ↦ ?_
       rw [map_mul]
       refine mul_mem ?_ ?_
-      · have : algebraMap M₀[X] (RatFunc M₀) ((coordPoly p i).map (algebraMap ℚ M₀)) =
-            algebraMap (RatFunc ℚ) (RatFunc M₀) (algebraMap ℚ[X] (RatFunc ℚ) (coordPoly p i)) :=
-          (hι_RF_poly (coordPoly p i)).symm
+      · have : algebraMap M₀[X] (RatFunc M₀)
+              ((adjoinRootCoordPoly p i).map (algebraMap ℚ M₀)) =
+            algebraMap (RatFunc ℚ) (RatFunc M₀)
+              (algebraMap ℚ[X] (RatFunc ℚ) (adjoinRootCoordPoly p i)) :=
+          (ratFuncAdjoinRootRingHom_poly m (adjoinRootCoordPoly p i)).symm
         rw [this]
         exact IntermediateField.algebraMap_mem _ _
-      · have : algebraMap M₀[X] (RatFunc M₀) (C (α ^ i.1)) = α_RF ^ i.1 := by
+      · have : algebraMap M₀[X] (RatFunc M₀) (C (α ^ i.val)) = α_RF ^ i.val := by
           rw [← Polynomial.algebraMap_eq,
             ← IsScalarTower.algebraMap_apply M₀ M₀[X] (RatFunc M₀), map_pow]
         rw [this]
         exact pow_mem (IntermediateField.mem_adjoin_simple_self _ _) _
     rw [← RatFunc.num_div_denom x]
     exact div_mem (hpoly_mem x.num) (hpoly_mem x.denom)
-  have hlin_ind : LinearIndependent (RatFunc ℚ) (fun i : Fin n ↦ α_RF ^ i.1) := by
+  have hlin_ind : LinearIndependent (RatFunc ℚ) (fun i : Fin n ↦ α_RF ^ i.val) := by
     rw [Fintype.linearIndependent_iff]
     intro r hr
     let d_r : ℚ[X] := ∏ i : Fin n, (r i).denom
@@ -341,19 +363,21 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
       conv_rhs => arg 2; rw [← RatFunc.num_div_denom (r i)]
       rw [mul_div_cancel₀ _ hd0]
     choose p hp using hclear
-    have hsum0 : ∑ i : Fin n, ι₀ (p i) * C (α ^ i.1) = 0 := by
+    have hsum0 : ∑ i : Fin n, (p i).map (algebraMap ℚ M₀) * C (α ^ i.val) = 0 := by
       apply IsFractionRing.injective M₀[X] (RatFunc M₀)
       rw [map_zero, map_sum]
-      have hterm : ∀ i : Fin n, algebraMap M₀[X] (RatFunc M₀) (ι₀ (p i) * C (α ^ i.1)) =
-          algebraMap (RatFunc ℚ) (RatFunc M₀) (algebraMap ℚ[X] (RatFunc ℚ) d_r) *
-            (r i • α_RF ^ i.1) := fun i ↦ by
-        rw [map_mul, ← hι_RF_poly, hp i,
-          show algebraMap M₀[X] (RatFunc M₀) (C (α ^ i.1)) = α_RF ^ i.1 by
+      have hterm : ∀ i : Fin n,
+          algebraMap M₀[X] (RatFunc M₀) ((p i).map (algebraMap ℚ M₀) * C (α ^ i.val)) =
+            algebraMap (RatFunc ℚ) (RatFunc M₀) (algebraMap ℚ[X] (RatFunc ℚ) d_r) *
+              (r i • α_RF ^ i.val) := fun i ↦ by
+        rw [map_mul, ← ratFuncAdjoinRootRingHom_poly, hp i,
+          show algebraMap M₀[X] (RatFunc M₀) (C (α ^ i.val)) = α_RF ^ i.val by
             rw [← Polynomial.algebraMap_eq,
               ← IsScalarTower.algebraMap_apply M₀ M₀[X] (RatFunc M₀), map_pow],
           Algebra.smul_def]
-        change ι_RF (algebraMap ℚ[X] (RatFunc ℚ) d_r * r i) * α_RF ^ i.1 =
-          ι_RF (algebraMap ℚ[X] (RatFunc ℚ) d_r) * (ι_RF (r i) * α_RF ^ i.1)
+        change ratFuncAdjoinRootRingHom m (algebraMap ℚ[X] (RatFunc ℚ) d_r * r i) * α_RF ^ i.val =
+          ratFuncAdjoinRootRingHom m (algebraMap ℚ[X] (RatFunc ℚ) d_r) *
+            (ratFuncAdjoinRootRingHom m (r i) * α_RF ^ i.val)
         rw [map_mul, mul_assoc]
       simp_rw [hterm]
       rw [← Finset.mul_sum, hr, mul_zero]
@@ -366,9 +390,7 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
       have hsum_pb : ∑ j : Fin pbM.dim, (p (j.cast hn_dim)).coeff k • pbM.basis j = 0 := by
         rw [← hk]
         refine (Finset.sum_equiv (finCongr hn_dim) (fun _ ↦ by simp) (fun j _ ↦ ?_))
-        rw [coeff_mul_C, finCongr_apply,
-          show ι₀ (p (j.cast hn_dim)) = (p (j.cast hn_dim)).map (algebraMap ℚ M₀) from rfl,
-          coeff_map, Algebra.smul_def, PowerBasis.coe_basis]
+        rw [coeff_mul_C, finCongr_apply, coeff_map, Algebra.smul_def, PowerBasis.coe_basis]
         rfl
       have := hlin hsum_pb (i.cast hn_dim.symm)
       simpa using this
@@ -378,28 +400,70 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
     have hd_ne : algebraMap ℚ[X] (RatFunc ℚ) d_r ≠ 0 :=
       (map_ne_zero_iff _ (IsFractionRing.injective ℚ[X] (RatFunc ℚ))).mpr hd_r_ne
     exact (mul_eq_zero.mp hmul0).resolve_left hd_ne
+  have hfin_adjoin : FiniteDimensional (RatFunc ℚ) (RatFunc ℚ)⟮α_RF⟯ :=
+    IntermediateField.adjoin.finiteDimensional hα_RF_int
   have hfin_RF : FiniteDimensional (RatFunc ℚ) (RatFunc M₀) := by
-    have h1 : FiniteDimensional (RatFunc ℚ) (RatFunc ℚ)⟮α_RF⟯ :=
-      IntermediateField.adjoin.finiteDimensional hα_RF_int
-    let eTop : (RatFunc ℚ)⟮α_RF⟯ ≃ₗ[RatFunc ℚ] RatFunc M₀ :=
-      (IntermediateField.equivOfEq hRF_top).toLinearEquiv.trans
-        IntermediateField.topEquiv.toLinearEquiv
-    exact Module.Finite.equiv eTop
+    rw [hRF_top] at hfin_adjoin
+    exact Module.Finite.equiv
+      (IntermediateField.topEquiv (F := RatFunc ℚ) (E := RatFunc M₀)).toLinearEquiv
   have hfinrank_RF : Module.finrank (RatFunc ℚ) (RatFunc M₀) = n := by
     have hge : n ≤ Module.finrank (RatFunc ℚ) (RatFunc M₀) := by
       simpa using hlin_ind.fintype_card_le_finrank
     have hle : Module.finrank (RatFunc ℚ) (RatFunc M₀) ≤ n := by
-      let eTop : (RatFunc ℚ)⟮α_RF⟯ ≃ₗ[RatFunc ℚ] RatFunc M₀ :=
-        (IntermediateField.equivOfEq hRF_top).toLinearEquiv.trans
-          IntermediateField.topEquiv.toLinearEquiv
-      rw [← eTop.finrank_eq, IntermediateField.adjoin.finrank hα_RF_int]
+      rw [← IntermediateField.finrank_top' (F := RatFunc ℚ) (E := RatFunc M₀), ← hRF_top,
+        IntermediateField.adjoin.finrank hα_RF_int]
       have hdvd := minpoly.dvd (RatFunc ℚ) α_RF hα_RF_root
       have hne : m.map (algebraMap ℚ (RatFunc ℚ)) ≠ 0 := (hm_monic.map _).ne_zero
       calc (minpoly (RatFunc ℚ) α_RF).natDegree
           ≤ (m.map (algebraMap ℚ (RatFunc ℚ))).natDegree := natDegree_le_of_dvd hdvd hne
         _ = n := hm_monic.natDegree_map _
     omega
-  let _ : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
+  exact ⟨hfin_RF, hfinrank_RF, hlin_ind⟩
+
+private lemma exists_primitive_relation_polys {m : Polynomial ℚ} (hm_monic : m.Monic)
+    [hm : Fact (Irreducible m)]
+    (F : (AdjoinRoot m)[X][Y]) (hF_monic : F.Monic)
+    (hF_irr : Irreducible (F.map (algebraMap (AdjoinRoot m)[X] (RatFunc (AdjoinRoot m))))) :
+    ∃ (G : ℚ[X][Y]) (q₁ q₂ q₃ : ℚ[X]) (P₁ P₂ : ℚ[X][Y])
+      (rPoly : Fin m.natDegree → Fin F.natDegree → ℚ[X]),
+      G.Monic ∧
+      G.natDegree = m.natDegree * F.natDegree ∧
+      Irreducible (G.map (algebraMap ℚ[X] (RatFunc ℚ))) ∧
+      q₁ ≠ 0 ∧ q₂ ≠ 0 ∧ q₃ ≠ 0 ∧
+      G ∣ (∑ k ∈ Finset.range (m.natDegree + 1),
+            C (C (m.coeff k) * q₁ ^ (m.natDegree - k)) * P₁ ^ k) ∧
+      G ∣ (∑ j ∈ Finset.range (F.natDegree + 1),
+            (∑ i : Fin m.natDegree,
+              C (adjoinRootCoordPoly (F.coeff j) i * q₁ ^ (m.natDegree - i.val)) * P₁ ^ i.val) *
+              (C (q₂ ^ (F.natDegree - j)) * P₂ ^ j)) ∧
+      G ∣ (C (q₃ * q₁ ^ m.natDegree * q₂ ^ F.natDegree) * X -
+            ∑ i : Fin m.natDegree, ∑ j : Fin F.natDegree,
+              C (rPoly i j * q₁ ^ (m.natDegree - i.val) * q₂ ^ (F.natDegree - j.val)) *
+                (P₁ ^ i.val * P₂ ^ j.val)) := by
+  classical
+  let M₀ : Type := AdjoinRoot m
+  let α : M₀ := AdjoinRoot.root m
+  let n : ℕ := m.natDegree
+  have hn_pos : 1 ≤ n := by
+    by_contra h0
+    have hdeg0 : m.natDegree = 0 := by omega
+    exact hm.out.not_isUnit (by
+      rw [Polynomial.eq_one_of_monic_natDegree_zero hm_monic hdeg0]; exact isUnit_one)
+  set d : ℕ := F.natDegree
+  set F_RF : Polynomial (RatFunc M₀) := F.map (algebraMap M₀[X] (RatFunc M₀))
+  have hF_RF_deg : F_RF.natDegree = d := hF_monic.natDegree_map _
+  have : Fact (Irreducible F_RF) := ⟨hF_irr⟩
+  let L : Type := AdjoinRoot F_RF
+  let y : L := AdjoinRoot.root F_RF
+  let pbL : PowerBasis (RatFunc M₀) L := AdjoinRoot.powerBasis hF_irr.ne_zero
+  have hd_dim : pbL.dim = d := (AdjoinRoot.powerBasis_dim hF_irr.ne_zero).trans hF_RF_deg
+  let _ : Algebra (RatFunc ℚ) (RatFunc M₀) := ratFuncAdjoinRootAlgebra m
+  let α_RF : RatFunc M₀ := algebraMap M₀ (RatFunc M₀) α
+  let α_L : L := algebraMap (RatFunc M₀) L α_RF
+  have hα_RF_root : aeval α_RF (m.map (algebraMap ℚ (RatFunc ℚ))) = 0 :=
+    ratFuncAdjoinRoot_aeval_root m
+  obtain ⟨hfin_RF, hfinrank_RF, hlin_ind⟩ := ratFuncAdjoinRoot_tower_props hm_monic
+  have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
   let bRF : Module.Basis (Fin n) (RatFunc ℚ) (RatFunc M₀) :=
     basisOfLinearIndependentOfCardEqFinrank hlin_ind (by rw [Fintype.card_fin, hfinrank_RF])
   have hfin_L_M : FiniteDimensional (RatFunc M₀) L := pbL.finite
@@ -408,7 +472,6 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
     rw [pbL.finrank, hd_dim]
   have hfinrank_L : Module.finrank (RatFunc ℚ) L = n * d := by
     rw [← Module.finrank_mul_finrank (RatFunc ℚ) (RatFunc M₀) L, hfinrank_RF, hfinrank_L_M]
-  -- Primitive element `θ` of `L / RatFunc ℚ` and integral scaled generator `θ'`
   obtain ⟨θ, hθ_top⟩ := Field.exists_primitive_element (RatFunc ℚ) L
   have hθ_int : IsIntegral (RatFunc ℚ) θ := Algebra.IsIntegral.isIntegral θ
   set P : Polynomial (RatFunc ℚ) := minpoly (RatFunc ℚ) θ
@@ -416,10 +479,8 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
   have hP_irr : Irreducible P := minpoly.irreducible hθ_int
   set D : ℕ := P.natDegree
   have hD_eq : D = n * d := by
-    let eTop : (RatFunc ℚ)⟮θ⟯ ≃ₗ[RatFunc ℚ] L :=
-      (IntermediateField.equivOfEq hθ_top).toLinearEquiv.trans
-        IntermediateField.topEquiv.toLinearEquiv
-    rw [← hfinrank_L, ← eTop.finrank_eq, IntermediateField.adjoin.finrank hθ_int]
+    rw [← hfinrank_L, ← IntermediateField.finrank_top' (F := RatFunc ℚ) (E := L), ← hθ_top,
+      IntermediateField.adjoin.finrank hθ_int]
   set φ : ℚ[X] →+* RatFunc ℚ := algebraMap ℚ[X] (RatFunc ℚ)
   have hφ_inj : Function.Injective φ := IsFractionRing.injective ℚ[X] (RatFunc ℚ)
   let cP : ℚ[X] := ∏ j ∈ Finset.range (D + 1), (P.coeff j).denom
@@ -430,8 +491,7 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
     rcases eq_or_ne j D with rfl | hne
     · refine ⟨1, ?_⟩
       rw [Nat.sub_self, pow_zero, one_mul, map_one, hP_monic.coeff_natDegree]
-    · have h1 : 1 ≤ D - j := by omega
-      have hdvd : (P.coeff j).denom ∣ cP :=
+    · have hdvd : (P.coeff j).denom ∣ cP :=
         Finset.dvd_prod_of_mem _ (Finset.mem_range.mpr (by omega))
       rcases hdvd with ⟨r, hr⟩
       refine ⟨cP ^ (D - j - 1) * (r * (P.coeff j).num), ?_⟩
@@ -502,7 +562,6 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
     exact mul_mem (IntermediateField.algebraMap_mem _ _)
       (IntermediateField.mem_adjoin_simple_self _ _)
   have hθ'_int : IsIntegral (RatFunc ℚ) θ' := Algebra.IsIntegral.isIntegral θ'
-  -- Express `α_L`, `y` as polynomials in `θ'` and clear denominators in `ℚ[X]`
   obtain ⟨U₁, hU₁⟩ := exists_poly_aeval_eq_of_adjoin_top hθ'_int hθ'_top α_L
   obtain ⟨U₂, hU₂⟩ := exists_poly_aeval_eq_of_adjoin_top hθ'_int hθ'_top y
   obtain ⟨q₁, P₁, hq₁_ne, hP₁_map⟩ := lift_clear_denom_ratFunc U₁
@@ -511,11 +570,10 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
     rw [hP₁_map, map_mul, aeval_C, hU₁]
   have hP₂_ev : aeval θ' (P₂.map φ) = algebraMap (RatFunc ℚ) L (φ q₂) * y := by
     rw [hP₂_map, map_mul, aeval_C, hU₂]
-  -- Express `θ'` in the `RatFunc ℚ`-basis `{α_L^i * y^j}` of `L` and clear denominators
   let u : Fin n → Fin d → RatFunc ℚ := fun i j ↦
     bRF.repr (pbL.basis.repr θ' (j.cast hd_dim.symm)) i
   have hθ'_span : θ' = ∑ i : Fin n, ∑ j : Fin d,
-      (algebraMap (RatFunc ℚ) L (u i j)) * (α_L ^ i.1 * y ^ j.1) := by
+      (algebraMap (RatFunc ℚ) L (u i j)) * (α_L ^ i.val * y ^ j.val) := by
     have h1 : θ' = ∑ j : Fin pbL.dim, pbL.basis.repr θ' j • pbL.basis j :=
       (pbL.basis.sum_repr θ').symm
     have h2 : ∀ j : Fin pbL.dim, pbL.basis.repr θ' j =
@@ -527,14 +585,17 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
             pbL.basis.repr θ' (j.cast hd_dim.symm) • pbL.basis (j.cast hd_dim.symm) :=
           Finset.sum_equiv (finCongr hd_dim) (fun _ ↦ by simp) (fun j _ ↦ by simp [finCongr_apply])
       _ = ∑ j : Fin d, ∑ i : Fin n,
-            (algebraMap (RatFunc ℚ) L (u i j)) * (α_L ^ i.1 * y ^ j.1) := by
+            (algebraMap (RatFunc ℚ) L (u i j)) * (α_L ^ i.val * y ^ j.val) := by
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           rw [h2 (j.cast hd_dim.symm), Finset.sum_smul]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          rw [Algebra.smul_def, Algebra.smul_def, map_mul, mul_assoc, PowerBasis.coe_basis]
-          dsimp only [u, bRF, α_L, y, pbL]
-          rw [coe_basisOfLinearIndependentOfCardEqFinrank, map_pow, AdjoinRoot.powerBasis_gen]
-          simp [IsScalarTower.algebraMap_apply (RatFunc ℚ) (RatFunc M₀) L]
+          rw [Algebra.smul_def, Algebra.smul_def, map_mul, mul_assoc, PowerBasis.coe_basis,
+            IsScalarTower.algebraMap_apply (RatFunc ℚ) (RatFunc M₀) L]
+          dsimp only
+          rw [show bRF i = α_RF ^ i.val from
+              congrFun (coe_basisOfLinearIndependentOfCardEqFinrank hlin_ind _) i,
+            map_pow, AdjoinRoot.powerBasis_gen]
+          rfl
       _ = _ := Finset.sum_comm
   let q₃ : ℚ[X] := ∏ i : Fin n, ∏ j : Fin d, (u i j).denom
   have hq₃_ne : q₃ ≠ 0 :=
@@ -553,7 +614,6 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
     conv_rhs => arg 2; rw [← RatFunc.num_div_denom (u i j)]
     rw [mul_div_cancel₀ _ hd0]
   choose rPoly hrPoly using hr_ex
-  -- Build the 3 clearing-denominator polynomials `A₁, A₂, A₃ ∈ ℚ[X][Y]` and prove `G ∣ A_k`
   let A₁ : ℚ[X][Y] :=
     ∑ k ∈ Finset.range (n + 1), C (C (m.coeff k) * q₁ ^ (n - k)) * P₁ ^ k
   have hA₁_dvd : G ∣ A₁ := by
@@ -585,14 +645,15 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
     rw [hm0, mul_zero]
   let A₂ : ℚ[X][Y] :=
     ∑ j ∈ Finset.range (d + 1),
-      (∑ i : Fin n, C (coordPoly (F.coeff j) i * q₁ ^ (n - i.1)) * P₁ ^ i.1) *
+      (∑ i : Fin n, C (adjoinRootCoordPoly (F.coeff j) i * q₁ ^ (n - i.val)) * P₁ ^ i.val) *
         (C (q₂ ^ (d - j)) * P₂ ^ j)
   have hA₂_dvd : G ∣ A₂ := by
     refine dvd_in_poly_of_aeval_zero_monic hG_monic hG_irr hθ'_root A₂ ?_
     dsimp only [A₂]
     rw [Polynomial.map_sum, map_sum]
     have hterm : ∀ j ∈ Finset.range (d + 1),
-        aeval θ' (((∑ i : Fin n, C (coordPoly (F.coeff j) i * q₁ ^ (n - i.1)) * P₁ ^ i.1) *
+        aeval θ' (((∑ i : Fin n,
+            C (adjoinRootCoordPoly (F.coeff j) i * q₁ ^ (n - i.val)) * P₁ ^ i.val) *
             (C (q₂ ^ (d - j)) * P₂ ^ j)).map φ) =
           algebraMap (RatFunc ℚ) L (φ q₁) ^ n * algebraMap (RatFunc ℚ) L (φ q₂) ^ d *
             (algebraMap (RatFunc M₀) L (F_RF.coeff j) * y ^ j) := by
@@ -600,22 +661,21 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
       rw [Finset.mem_range] at hj
       rw [Polynomial.map_mul, map_mul, Polynomial.map_sum, map_sum]
       have hinner : ∑ i : Fin n,
-          aeval θ' ((C (coordPoly (F.coeff j) i * q₁ ^ (n - i.1)) * P₁ ^ i.1).map φ) =
+          aeval θ' ((C (adjoinRootCoordPoly (F.coeff j) i * q₁ ^ (n - i.val)) *
+            P₁ ^ i.val).map φ) =
           algebraMap (RatFunc ℚ) L (φ q₁) ^ n *
             algebraMap (RatFunc M₀) L (F_RF.coeff j) := by
         have hFcoeff : F_RF.coeff j =
-            ∑ i : Fin n, algebraMap (RatFunc ℚ) (RatFunc M₀) (φ (coordPoly (F.coeff j) i)) *
-              α_RF ^ i.1 := by
+            ∑ i : Fin n,
+              algebraMap (RatFunc ℚ) (RatFunc M₀) (φ (adjoinRootCoordPoly (F.coeff j) i)) *
+                α_RF ^ i.val := by
           dsimp only [F_RF]
           rw [coeff_map]
-          conv_lhs => rw [hcoord_eq (F.coeff j)]
+          conv_lhs => rw [eq_sum_adjoinRootCoordPoly (F.coeff j)]
           rw [map_sum]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          rw [map_mul]
-          change algebraMap M₀[X] (RatFunc M₀) (ι₀ (coordPoly (F.coeff j) i)) *
-            algebraMap M₀[X] (RatFunc M₀) (C (α ^ i.1)) = _
-          rw [← hι_RF_poly,
-            show algebraMap M₀[X] (RatFunc M₀) (C (α ^ i.1)) = α_RF ^ i.1 by
+          rw [map_mul, ← ratFuncAdjoinRootRingHom_poly,
+            show algebraMap M₀[X] (RatFunc M₀) (C (α ^ i.val)) = α_RF ^ i.val by
               rw [← Polynomial.algebraMap_eq,
                 ← IsScalarTower.algebraMap_apply M₀ M₀[X] (RatFunc M₀), map_pow]]
           rfl
@@ -625,9 +685,9 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
           map_pow, hP₁_ev, mul_pow,
           ← IsScalarTower.algebraMap_apply (RatFunc ℚ) (RatFunc M₀) L]
         have hpow : algebraMap (RatFunc ℚ) L (φ q₁) ^ n =
-            algebraMap (RatFunc ℚ) L (φ q₁) ^ (n - i.1) *
-              algebraMap (RatFunc ℚ) L (φ q₁) ^ i.1 := by
-          rw [← pow_add, Nat.sub_add_cancel (le_of_lt i.2)]
+            algebraMap (RatFunc ℚ) L (φ q₁) ^ (n - i.val) *
+              algebraMap (RatFunc ℚ) L (φ q₁) ^ i.val := by
+          rw [← pow_add, Nat.sub_add_cancel (le_of_lt i.isLt)]
         rw [hpow]
         ring
       have hright : aeval θ' ((C (q₂ ^ (d - j)) * P₂ ^ j).map φ) =
@@ -649,7 +709,7 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
   let A₃ : ℚ[X][Y] :=
     C (q₃ * q₁ ^ n * q₂ ^ d) * X -
       ∑ i : Fin n, ∑ j : Fin d,
-        C (rPoly i j * q₁ ^ (n - i.1) * q₂ ^ (d - j.1)) * (P₁ ^ i.1 * P₂ ^ j.1)
+        C (rPoly i j * q₁ ^ (n - i.val) * q₂ ^ (d - j.val)) * (P₁ ^ i.val * P₂ ^ j.val)
   have hA₃_dvd : G ∣ A₃ := by
     refine dvd_in_poly_of_aeval_zero_monic hG_monic hG_irr hθ'_root A₃ ?_
     change aeval θ' (A₃.map φ) = 0
@@ -667,30 +727,56 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
     simp only [Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow, map_mul, aeval_C,
       map_pow, hP₁_ev, hP₂_ev, mul_pow, hrPoly i j]
     have hpow₁ : algebraMap (RatFunc ℚ) L (φ q₁) ^ n =
-        algebraMap (RatFunc ℚ) L (φ q₁) ^ (n - i.1) *
-          algebraMap (RatFunc ℚ) L (φ q₁) ^ i.1 := by
-      rw [← pow_add, Nat.sub_add_cancel (le_of_lt i.2)]
+        algebraMap (RatFunc ℚ) L (φ q₁) ^ (n - i.val) *
+          algebraMap (RatFunc ℚ) L (φ q₁) ^ i.val := by
+      rw [← pow_add, Nat.sub_add_cancel (le_of_lt i.isLt)]
     have hpow₂ : algebraMap (RatFunc ℚ) L (φ q₂) ^ d =
-        algebraMap (RatFunc ℚ) L (φ q₂) ^ (d - j.1) *
-          algebraMap (RatFunc ℚ) L (φ q₂) ^ j.1 := by
-      rw [← pow_add, Nat.sub_add_cancel (le_of_lt j.2)]
+        algebraMap (RatFunc ℚ) L (φ q₂) ^ (d - j.val) *
+          algebraMap (RatFunc ℚ) L (φ q₂) ^ j.val := by
+      rw [← pow_add, Nat.sub_add_cancel (le_of_lt j.isLt)]
     rw [hpow₁, hpow₂]
     ring
-  -- Apply HIT over `ℚ` with `R = q₁ * q₂ * q₃ * coordPoly Q i₀`
-  let R : ℚ[X] := q₁ * q₂ * q₃ * coordPoly Q i₀
+  exact ⟨G, q₁, q₂, q₃, P₁, P₂, rPoly, hG_monic, hG_deg.trans hD_eq, hG_irr, hq₁_ne, hq₂_ne,
+    hq₃_ne, hA₁_dvd, hA₂_dvd, hA₃_dvd⟩
+
+/-- Specialization of HIT to `M₀ = AdjoinRoot m` (`Type 0`) for monic irreducible `m ∈ ℚ[X]`. -/
+private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic : m.Monic)
+    [hm : Fact (Irreducible m)]
+    (F : (AdjoinRoot m)[X][Y]) (hF_monic : F.Monic)
+    (hF_irr : Irreducible (F.map (algebraMap (AdjoinRoot m)[X] (RatFunc (AdjoinRoot m)))))
+    (Q : (AdjoinRoot m)[X]) (hQ : Q ≠ 0) :
+    ∃ a : ℚ, Q.eval (algebraMap ℚ (AdjoinRoot m) a) ≠ 0 ∧
+      Irreducible (F.map (evalRingHom (algebraMap ℚ (AdjoinRoot m) a))) := by
+  classical
+  let M₀ : Type := AdjoinRoot m
+  let α : M₀ := AdjoinRoot.root m
+  let pbM : PowerBasis ℚ M₀ := AdjoinRoot.powerBasis hm.out.ne_zero
+  let n : ℕ := m.natDegree
+  have hn_dim : pbM.dim = n := AdjoinRoot.powerBasis_dim hm.out.ne_zero
+  have hn_pos : 1 ≤ n := by
+    by_contra h0
+    have hdeg0 : m.natDegree = 0 := by omega
+    exact hm.out.not_isUnit (by
+      rw [Polynomial.eq_one_of_monic_natDegree_zero hm_monic hdeg0]; exact isUnit_one)
+  set d : ℕ := F.natDegree
+  obtain ⟨i₀, hQ_nz⟩ := exists_adjoinRootCoordPoly_ne_zero hQ
+  obtain ⟨G, q₁, q₂, q₃, P₁, P₂, rPoly, hG_monic, hG_deg, hG_irr, hq₁_ne, hq₂_ne, hq₃_ne,
+    hA₁_dvd, hA₂_dvd, hA₃_dvd⟩ := exists_primitive_relation_polys hm_monic F hF_monic hF_irr
+  let R : ℚ[X] := q₁ * q₂ * q₃ * adjoinRootCoordPoly Q i₀
   have hR_ne : R ≠ 0 := mul_ne_zero (mul_ne_zero (mul_ne_zero hq₁_ne hq₂_ne) hq₃_ne) hQ_nz
   obtain ⟨a, hRa, hGa_irr⟩ := exists_irreducible_eval_rat G hG_monic hG_irr R hR_ne
   have hq₁a : q₁.eval a ≠ 0 := fun h0 ↦ hRa (by simp [R, h0])
   have hq₂a : q₂.eval a ≠ 0 := fun h0 ↦ hRa (by simp [R, h0])
   have hq₃a : q₃.eval a ≠ 0 := fun h0 ↦ hRa (by simp [R, h0])
-  have hQia : (coordPoly Q i₀).eval a ≠ 0 := fun h0 ↦ hRa (by simp [R, h0])
+  have hQia : (adjoinRootCoordPoly Q i₀).eval a ≠ 0 := fun h0 ↦ hRa (by simp [R, h0])
   refine ⟨a, ?_, ?_⟩
   · -- Show `Q.eval (algebraMap ℚ M₀ a) ≠ 0`
     intro hQ0
-    rw [hcoord_eq Q, eval_finset_sum_eq] at hQ0
+    rw [eq_sum_adjoinRootCoordPoly Q, eval_finset_sum_eq] at hQ0
     have hlin := Fintype.linearIndependent_iff.mp pbM.basis.linearIndependent
-      (fun j : Fin pbM.dim ↦ (coordPoly Q (j.cast hn_dim)).eval a)
-    have hsum0 : ∑ j : Fin pbM.dim, (coordPoly Q (j.cast hn_dim)).eval a • pbM.basis j = 0 := by
+      (fun j : Fin pbM.dim ↦ (adjoinRootCoordPoly Q (j.cast hn_dim)).eval a)
+    have hsum0 :
+        ∑ j : Fin pbM.dim, (adjoinRootCoordPoly Q (j.cast hn_dim)).eval a • pbM.basis j = 0 := by
       rw [← hQ0]
       refine (Finset.sum_equiv (finCongr hn_dim) (fun _ ↦ by simp) (fun j _ ↦ ?_))
       rw [eval_mul, Polynomial.eval_map_apply, eval_C, Algebra.smul_def, PowerBasis.coe_basis]
@@ -699,13 +785,12 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
     exact hQia (by simpa using this)
   · -- Show `F.map (evalRingHom (algebraMap ℚ M₀ a))` is irreducible over `M₀`
     set Ga : Polynomial ℚ := G.map (evalRingHom a)
-    have hGa_monic : Ga.Monic := hG_monic.map _
-    have hGa_deg : Ga.natDegree = D := (hG_monic.natDegree_map _).trans hG_deg
-    let _ : Fact (Irreducible Ga) := ⟨hGa_irr⟩
+    have hGa_deg : Ga.natDegree = n * d := (hG_monic.natDegree_map _).trans hG_deg
+    have : Fact (Irreducible Ga) := ⟨hGa_irr⟩
     let La : Type := AdjoinRoot Ga
     let β : La := AdjoinRoot.root Ga
     let pbLa : PowerBasis ℚ La := AdjoinRoot.powerBasis hGa_irr.ne_zero
-    have hLa_finrank : Module.finrank ℚ La = D := by
+    have hLa_finrank : Module.finrank ℚ La = n * d := by
       rw [pbLa.finrank, AdjoinRoot.powerBasis_dim hGa_irr.ne_zero, hGa_deg]
     have heval_zero_of_dvd : ∀ A : ℚ[X][Y], G ∣ A → aeval β (A.map (evalRingHom a)) = 0 := by
       rintro A ⟨W, rfl⟩
@@ -728,8 +813,7 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
       dsimp only [y₀]; rw [← mul_assoc, mul_inv_cancel₀ hq₂_La, one_mul]
     -- `m(α₀) = 0`, giving `ι : M₀ →ₐ[ℚ] La` with `ι α = α₀`
     have hm_α₀ : aeval α₀ m = 0 := by
-      have h0 := heval_zero_of_dvd A₁ hA₁_dvd
-      dsimp only [A₁] at h0
+      have h0 := heval_zero_of_dvd _ hA₁_dvd
       rw [Polynomial.map_sum, map_sum] at h0
       have hterm : ∀ k ∈ Finset.range (n + 1),
           aeval β ((C (C (m.coeff k) * q₁ ^ (n - k)) * P₁ ^ k).map (evalRingHom a)) =
@@ -752,11 +836,11 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
     have hFa_monic : Fa.Monic := hF_monic.map _
     have hFa_deg : Fa.natDegree = d := hF_monic.natDegree_map _
     have hFa_y₀ : (Fa.map ι.toRingHom).eval y₀ = 0 := by
-      have h0 := heval_zero_of_dvd A₂ hA₂_dvd
-      dsimp only [A₂] at h0
+      have h0 := heval_zero_of_dvd _ hA₂_dvd
       rw [Polynomial.map_sum, map_sum] at h0
       have hterm : ∀ j ∈ Finset.range (d + 1),
-          aeval β (((∑ i : Fin n, C (coordPoly (F.coeff j) i * q₁ ^ (n - i.1)) * P₁ ^ i.1) *
+          aeval β (((∑ i : Fin n,
+              C (adjoinRootCoordPoly (F.coeff j) i * q₁ ^ (n - i.val)) * P₁ ^ i.val) *
               (C (q₂ ^ (d - j)) * P₂ ^ j)).map (evalRingHom a)) =
             algebraMap ℚ La (q₁.eval a) ^ n * algebraMap ℚ La (q₂.eval a) ^ d *
               (ι (Fa.coeff j) * y₀ ^ j) := by
@@ -764,14 +848,15 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
         rw [Finset.mem_range] at hj
         rw [Polynomial.map_mul, map_mul, Polynomial.map_sum, map_sum]
         have hinner : ∑ i : Fin n,
-            aeval β ((C (coordPoly (F.coeff j) i * q₁ ^ (n - i.1)) * P₁ ^ i.1).map
+            aeval β ((C (adjoinRootCoordPoly (F.coeff j) i * q₁ ^ (n - i.val)) * P₁ ^ i.val).map
               (evalRingHom a)) =
             algebraMap ℚ La (q₁.eval a) ^ n * ι (Fa.coeff j) := by
           have hFac : ι (Fa.coeff j) =
-              ∑ i : Fin n, algebraMap ℚ La ((coordPoly (F.coeff j) i).eval a) * α₀ ^ i.1 := by
+              ∑ i : Fin n,
+                algebraMap ℚ La ((adjoinRootCoordPoly (F.coeff j) i).eval a) * α₀ ^ i.val := by
             dsimp only [Fa]
             rw [coeff_map, coe_evalRingHom]
-            conv_lhs => rw [hcoord_eq (F.coeff j)]
+            conv_lhs => rw [eq_sum_adjoinRootCoordPoly (F.coeff j)]
             rw [eval_finset_sum_eq, map_sum]
             refine Finset.sum_congr rfl fun i _ ↦ ?_
             rw [eval_mul, Polynomial.eval_map_apply, eval_C, map_mul, map_pow, hι_α,
@@ -781,9 +866,9 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
           simp only [Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow, map_mul, aeval_C,
             map_pow, hP₁a, mul_pow, coe_evalRingHom]
           have hpow : algebraMap ℚ La (q₁.eval a) ^ n =
-              algebraMap ℚ La (q₁.eval a) ^ (n - i.1) *
-                algebraMap ℚ La (q₁.eval a) ^ i.1 := by
-            rw [← pow_add, Nat.sub_add_cancel (le_of_lt i.2)]
+              algebraMap ℚ La (q₁.eval a) ^ (n - i.val) *
+                algebraMap ℚ La (q₁.eval a) ^ i.val := by
+            rw [← pow_add, Nat.sub_add_cancel (le_of_lt i.isLt)]
           rw [hpow]
           ring
         have hright : aeval β ((C (q₂ ^ (d - j)) * P₂ ^ j).map (evalRingHom a)) =
@@ -802,10 +887,9 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
       simpa [coeff_map] using hsum0
     -- `β ∈ ι(M₀)⟮y₀⟯`, hence `[ι(M₀)⟮y₀⟯ : ι(M₀)] = d`, so `Fa` is irreducible over `M₀`
     let _ : Algebra M₀ La := ι.toRingHom.toAlgebra
-    let _ : IsScalarTower ℚ M₀ La := IsScalarTower.of_algebraMap_eq fun r ↦ (ι.commutes r).symm
+    have : IsScalarTower ℚ M₀ La := IsScalarTower.of_algebraMap_eq fun r ↦ (ι.commutes r).symm
     have hβ_mem : β ∈ M₀⟮y₀⟯ := by
-      have h0 := heval_zero_of_dvd A₃ hA₃_dvd
-      dsimp only [A₃] at h0
+      have h0 := heval_zero_of_dvd _ hA₃_dvd
       rw [Polynomial.map_sub, map_sub, sub_eq_zero, Polynomial.map_mul, Polynomial.map_C,
         Polynomial.map_X, map_mul, aeval_C, aeval_X, coe_evalRingHom, eval_mul, eval_mul,
         eval_pow, eval_pow, map_mul, map_mul, map_pow, map_pow] at h0
@@ -815,7 +899,7 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
       have hβ_eq : β = (algebraMap ℚ La (q₃.eval a) * algebraMap ℚ La (q₁.eval a) ^ n *
           algebraMap ℚ La (q₂.eval a) ^ d)⁻¹ *
           aeval β ((∑ i : Fin n, ∑ j : Fin d,
-            C (rPoly i j * q₁ ^ (n - i.1) * q₂ ^ (d - j.1)) * (P₁ ^ i.1 * P₂ ^ j.1)).map
+            C (rPoly i j * q₁ ^ (n - i.val) * q₂ ^ (d - j.val)) * (P₁ ^ i.val * P₂ ^ j.val)).map
               (evalRingHom a)) := by
         rw [← h0, ← mul_assoc, inv_mul_cancel₀ hden_ne, one_mul]
       rw [hβ_eq]
@@ -857,16 +941,14 @@ private lemma exists_irreducible_eval_adjoinRoot {m : Polynomial ℚ} (hm_monic 
     have hM₀_finrank : Module.finrank ℚ M₀ = n := by rw [pbM.finrank, hn_dim]
     have hLa_M₀_finrank : Module.finrank M₀ La = d := by
       have hmul := Module.finrank_mul_finrank ℚ M₀ La
-      rw [hM₀_finrank, hLa_finrank, hD_eq] at hmul
+      rw [hM₀_finrank, hLa_finrank] at hmul
       exact mul_left_cancel₀ (by omega : n ≠ 0) hmul
     have hy₀_aeval : aeval y₀ Fa = 0 := by
       rw [aeval_def, ← Polynomial.eval_map]; exact hFa_y₀
     have hy₀_int : IsIntegral M₀ y₀ := ⟨Fa, hFa_monic, hy₀_aeval⟩
     have hmin_deg : (minpoly M₀ y₀).natDegree = d := by
-      let eTop : M₀⟮y₀⟯ ≃ₗ[M₀] La :=
-        (IntermediateField.equivOfEq hM₀y₀_top).toLinearEquiv.trans
-          IntermediateField.topEquiv.toLinearEquiv
-      rw [← IntermediateField.adjoin.finrank hy₀_int, eTop.finrank_eq, hLa_M₀_finrank]
+      rw [← IntermediateField.adjoin.finrank hy₀_int, hM₀y₀_top,
+        IntermediateField.finrank_top', hLa_M₀_finrank]
     have hFa_eq_min : Fa = minpoly M₀ y₀ := by
       rcases minpoly.dvd M₀ y₀ hy₀_aeval with ⟨W, hW⟩
       have hW_ne : W ≠ 0 := fun h0 ↦ hFa_monic.ne_zero (by rw [hW, h0, mul_zero])
@@ -923,12 +1005,13 @@ theorem exists_irreducible_eval_of_finiteDimensional_rat
         IsUnit (((algebraMap (AdjoinRoot m)[X] (RatFunc (AdjoinRoot m))).comp
           ePoly.toRingHom) y) := fun y ↦
       IsUnit.mk0 _ ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr
-        ((map_ne_zero_iff ePoly.toRingHom ePoly.injective).mpr (nonZeroDivisors.ne_zero y.2)))
+        ((map_ne_zero_iff ePoly.toRingHom ePoly.injective).mpr
+            (nonZeroDivisors.ne_zero y.property)))
     have hmem' : ∀ y : nonZeroDivisors (AdjoinRoot m)[X],
         IsUnit (((algebraMap M[X] (RatFunc M)).comp ePoly.symm.toRingHom) y) := fun y ↦
       IsUnit.mk0 _ ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr
         ((map_ne_zero_iff ePoly.symm.toRingHom ePoly.symm.injective).mpr
-          (nonZeroDivisors.ne_zero y.2)))
+          (nonZeroDivisors.ne_zero y.property)))
     let fRF : RatFunc M →+* RatFunc (AdjoinRoot m) := IsLocalization.lift hmem
     let gRF : RatFunc (AdjoinRoot m) →+* RatFunc M := IsLocalization.lift hmem'
     have hfg : fRF.comp gRF = RingHom.id _ := by

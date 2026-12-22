@@ -3,7 +3,10 @@ module
 public import PaperLib.Analysis.Normed.BanachLattice.Operators.Disjointness
 public import PaperLib.Analysis.Normed.BanachLattice.Operators.PhillipsLemma
 
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Property `(d)`, Dedekind $\sigma$-Completeness, and Weak*-Continuous Lattice Operations
@@ -42,6 +45,11 @@ order-continuous-norm / weak*-continuous lattice-operations equivalences on top 
   `BanachLattice.hasWeakStarSeqContinuousLatticeOps_iff_abs_isWeakStarNullSeq`,
   `BanachLattice.hasWeakStarSeqContinuousLatticeOps_iff_hasLimitedOrderIntervals`,
   `BanachLattice.hasWeakStarSeqContinuousLatticeOps_iff_forall_isAlmostOrderBoundedSet`
+
+## References
+
+* Safak Alpay, Svetlana Gorokhova, *On limited and almost limited operators between Banach
+  lattices*, arXiv:2402.09123 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -306,8 +314,8 @@ private lemma exists_component_split_of_countable_isLUB
     nlinarith
   have : Infinite I := hI.to_subtype
   let embI : ℕ ↪ I := Infinite.natEmbedding I
-  let idx : Fin N → ℕ := fun r ↦ (embI r).1
-  have hidx_mem (r : Fin N) : idx r ∈ I := (embI r).2
+  let idx : Fin N → ℕ := fun r ↦ (embI r).val
+  have hidx_mem (r : Fin N) : idx r ∈ I := (embI r).property
   have hidx_inj : Function.Injective idx := fun r s h ↦
     Fin.ext (embI.injective (Subtype.ext h))
   let δ : ℝ := (α - β) / (8 * (N : ℝ) ^ 2)
@@ -562,26 +570,27 @@ theorem exists_subseq_disjoint_isComponent_of_countable_isLUB
     rw [this]; exact hgt n⟩
   have hnext (j : ℕ) (st : State j) :
       ∃ (n_star : ℕ) (c_star : E) (st' : State (j + 1)),
-        n_star ∈ st.1.2 ∧ IsComponent st.1.1 c_star ∧ st'.1.1 ≤ st.1.1 ∧
-        c_star ⊓ st'.1.1 = 0 ∧ st'.1.2 ⊆ st.1.2 ∧ (∀ n ∈ st'.1.2, n_star < n) ∧
+        n_star ∈ st.val.2 ∧ IsComponent st.val.1 c_star ∧ st'.val.1 ≤ st.val.1 ∧
+        c_star ⊓ st'.val.1 = 0 ∧ st'.val.2 ⊆ st.val.2 ∧ (∀ n ∈ st'.val.2, n_star < n) ∧
         αSeq (j + 1) < OrderedDual.ofOrderedDual |f n_star| c_star := by
     obtain ⟨n_star, c_star, ω', I', hnI, hc_comp, hω'_comp, hdisj, hI'I, hlt_I', hI'inf,
         hc_gt, hω'_gt⟩ :=
-      exists_component_split_of_countable_isLUB hσ hf_disj st.2.1.1 st.2.2.1 (hα_lt j) st.2.2.2
+      exists_component_split_of_countable_isLUB hσ hf_disj st.property.1.1 st.property.2.1
+          (hα_lt j) st.property.2.2
         hf_bdd
-    exact ⟨n_star, c_star, ⟨(ω', I'), st.2.1.trans hω'_comp, hI'inf, hω'_gt⟩,
+    exact ⟨n_star, c_star, ⟨(ω', I'), st.property.1.trans hω'_comp, hI'inf, hω'_gt⟩,
       hnI, hc_comp, hω'_comp.2.1, hdisj, hI'I, hlt_I', hc_gt⟩
   choose nxtIdx nxtComp nxtState hnxt_mem hnxt_comp hnxt_le hnxt_disj _ hnxt_lt
     hnxt_gt using hnext
   let stSeq : ∀ j : ℕ, State j := Nat.rec state0 fun j st ↦ nxtState j st
   let nSeq : ℕ → ℕ := fun j ↦ nxtIdx j (stSeq j)
   let cSeq : ℕ → E := fun j ↦ nxtComp j (stSeq j)
-  have hω_antitone : Antitone (fun j ↦ (stSeq j).1.1) :=
+  have hω_antitone : Antitone (fun j ↦ (stSeq j).val.1) :=
     antitone_nat_of_succ_le fun j ↦ hnxt_le j (stSeq j)
   have hn_strict : StrictMono nSeq := strictMono_nat_of_lt_succ fun j ↦
     hnxt_lt j (stSeq j) (nSeq (j + 1)) (hnxt_mem (j + 1) (stSeq (j + 1)))
   have hc_comp (j : ℕ) : IsComponent u (cSeq j) :=
-    (stSeq j).2.1.trans (hnxt_comp j (stSeq j))
+    (stSeq j).property.1.trans (hnxt_comp j (stSeq j))
   have hc_disj : IsDisjointSeq cSeq := by
     suffices hlt : ∀ {i j : ℕ}, i < j → cSeq i ⊓ cSeq j = 0 by
       intro i j hij
@@ -591,7 +600,7 @@ theorem exists_subseq_disjoint_isComponent_of_countable_isLUB
       · exact (hij rfl).elim
       · rw [inf_comm]; exact hlt h
     intro i j hij
-    have hle_j : cSeq j ≤ (stSeq (i + 1)).1.1 :=
+    have hle_j : cSeq j ≤ (stSeq (i + 1)).val.1 :=
       (hnxt_comp j (stSeq j)).2.1.trans (hω_antitone (Nat.succ_le_of_lt hij))
     exact le_antisymm ((inf_le_inf_left _ hle_j).trans_eq (hnxt_disj i (stSeq i)))
       (le_inf (hc_comp i).1 (hc_comp j).1)
@@ -828,7 +837,7 @@ instance instHasPropertyDOfHasOrderContinuousNorm [CompleteSpace E]
       (Finset.mem_range.mpr (Nat.lt_succ_of_lt (Finset.mem_range.mp hk)))
   have hs_bdd : BddAbove (range s) := ⟨b, by
     rintro _ ⟨n, rfl⟩
-    exact Finset.sup'_le (hne n) _ fun k _ ↦ hb (seq k).2⟩
+    exact Finset.sup'_le (hne n) _ fun k _ ↦ hb (seq k).property⟩
   obtain ⟨u, hu⟩ := tendsto_of_monotone_bddAbove_of_hasOrderContinuousNorm hs_mono hs_bdd
   refine ⟨u, ⟨fun x hx ↦ ?_, fun y hy ↦ ?_⟩⟩
   · obtain ⟨k, hk⟩ := hseq_surj ⟨x, hx⟩
@@ -839,7 +848,7 @@ instance instHasPropertyDOfHasOrderContinuousNorm [CompleteSpace E]
     have hslub := isLUB_of_tendsto_atTop hs_mono hu
     exact hkx.trans (hslub.1 ⟨k, rfl⟩)
   · exact le_of_tendsto hu (Eventually.of_forall fun n ↦
-      Finset.sup'_le (hne n) _ fun k _ ↦ hy (seq k).2)
+      Finset.sup'_le (hne n) _ fun k _ ↦ hy (seq k).property)
 
 /-! #### Limited order intervals, Property `(d)`, and weak*-continuous lattice operations -/
 

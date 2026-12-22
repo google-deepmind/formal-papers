@@ -27,8 +27,7 @@ corner `AlgHom`s; permanence properties; and the Heisenberg obstruction for `MvP
 - `TwoSidedIdeal.asIdeal_ker`, `TwoSidedIdeal.pow_zero_eq_top`,
   `TwoSidedIdeal.map_mem_pow_of_mapsTo`, `TwoSidedIdeal.pow_eq_span_list_prod`,
   `TwoSidedIdeal.sq_eq_bot_iff`, `TwoSidedIdeal.isNilpotent_iff_asIdeal`,
-  `TwoSidedIdeal.isNilpotent_iff`, `TwoSidedIdeal.Quotient.mkAlgHom`,
-  `TwoSidedIdeal.Quotient.ker_mkAlgHom`, `TwoSidedIdeal.Quotient.liftAlgHom`,
+  `TwoSidedIdeal.isNilpotent_iff`, `TwoSidedIdeal.Quotient.liftAlgHom`,
   `TwoSidedIdeal.Quotient.factorAlgHom`, `AlgHom.twoSidedKerSquareLift`.
 - `Algebra.freePresentation`, `Algebra.freePresentationKer`, `Algebra.freeSquareZeroPresentation`,
   `Algebra.IsQuasiFree`, `Algebra.IsQuasiFree.exists_lift`, `Algebra.IsQuasiFree.lift`,
@@ -39,7 +38,7 @@ corner `AlgHom`s; permanence properties; and the Heisenberg obstruction for `MvP
   `TauCeti.BimoduleDerivation.trivSqZeroExtLiftEquiv`,
   `TauCeti.BimoduleDerivation.trivSqZeroExtSectionEquiv`.
 - `isIdempotentElem_three_mul_sq_sub_two_mul_cube`, `isIdempotentElem_lift_of_ker_sq_eq_bot`,
-  `exists_isIdempotentElem_lift_of_ker_sq_eq_bot`, `IsIdempotentElem.cornerAlgHom`,
+  `exists_isIdempotentElem_lift_of_ker_sq_eq_bot`,
   `IsIdempotentElem.ker_cornerAlgHom_sq_eq_bot`, `IsIdempotentElem.algHomOfMapOne`,
   `IsIdempotentElem.prodCornerAlgHom`, `Algebra.isQuasiFree_mvPolynomial_iff`,
   `Algebra.isQuasiFree_int_mvPolynomial_fin_one`,
@@ -55,14 +54,6 @@ open scoped TensorProduct
 namespace TwoSidedIdeal
 section Ring
 variable {P Q : Type*} [Ring P] [Ring Q]
-
-/-- Two two-sided ideals are equal iff their underlying left ideals are equal. -/
-@[simp, grind =] theorem asIdeal_inj {I J : TwoSidedIdeal P} : I.asIdeal = J.asIdeal ↔ I = J :=
-  asIdeal_injective.eq_iff
-
-/-- Inclusion of two-sided ideals coincides with inclusion of their underlying left ideals. -/
-@[simp, grind =] theorem asIdeal_le_asIdeal {I J : TwoSidedIdeal P} :
-    I.asIdeal ≤ J.asIdeal ↔ I ≤ J := Iff.rfl
 
 /-- The left ideal underlying `TwoSidedIdeal.ker f` is `RingHom.ker f`. -/
 @[simp, grind =] theorem asIdeal_ker (f : P →+* Q) : (ker f).asIdeal = RingHom.ker f := by
@@ -128,33 +119,11 @@ variable {P : Type*} [Ring P]
 @[simp, grind =] theorem ker_mkRingHom (I : TwoSidedIdeal P) :
     TwoSidedIdeal.ker (mkRingHom I) = I := by ext x; simp [TwoSidedIdeal.mem_ker]
 
-/-- Canonical surjective `R`-algebra quotient map `P →ₐ[R] P ⧸ I` by a two-sided ideal `I`. -/
-def mkAlgHom (R : Type*) [CommSemiring R] [Algebra R P] (I : TwoSidedIdeal P) : P →ₐ[R] P ⧸ I :=
-  { mkRingHom I with
-    commutes' := fun r ↦ (congrFun (coe_mkRingHom I) (algebraMap R P r)).trans
-      (idealQuotientMk_asIdeal_eq_mk I (algebraMap R P r)).symm }
-
 variable {R B : Type*} [CommSemiring R] [Algebra R P]
 
-/-- Underlying ring homomorphism of `TwoSidedIdeal.Quotient.mkAlgHom R I` is `mkRingHom I`. -/
-@[simp, grind =] theorem coe_ringHom_mkAlgHom (I : TwoSidedIdeal P) :
-    (mkAlgHom R I : P →+* P ⧸ I) = mkRingHom I := (rfl)
-
-/-- Coercion of `TwoSidedIdeal.Quotient.mkAlgHom R I` to a function is `mk I`. -/
-@[simp, grind =] theorem coe_mkAlgHom (I : TwoSidedIdeal P) : ⇑(mkAlgHom R I) = mk I :=
-  funext fun x ↦ congrFun (coe_mkRingHom I) x
-
-/-- The two-sided kernel of `mkAlgHom R I` is `I`. -/
-theorem ker_mkAlgHom (I : TwoSidedIdeal P) :
-    TwoSidedIdeal.ker (mkAlgHom R I : P →+* P ⧸ I) = I := by simp
-
-/-- `TwoSidedIdeal.Quotient.mkAlgHom` is surjective. -/
-theorem mkAlgHom_surjective (I : TwoSidedIdeal P) : Function.Surjective (mkAlgHom R I) := by
-  rw [coe_mkAlgHom]; exact mk_surjective I
-
-/-- `R`-algebra homomorphisms out of `P ⧸ I` are determined by composition with `mkAlgHom R I`. -/
+/-- `R`-algebra homomorphisms out of `P ⧸ I` are determined by composition with `mkₐ R I`. -/
 @[ext] theorem algHom_ext [Semiring B] [Algebra R B] {I : TwoSidedIdeal P} ⦃f g : P ⧸ I →ₐ[R] B⦄
-    (h : f.comp (mkAlgHom R I) = g.comp (mkAlgHom R I)) : f = g :=
+    (h : f.comp (mkₐ R I) = g.comp (mkₐ R I)) : f = g :=
   AlgHom.ext <| Quotient.forall.mpr fun a ↦ by simpa using DFunLike.congr_fun h a
 
 section Lift
@@ -175,9 +144,9 @@ def liftAlgHom (I : TwoSidedIdeal P) (f : P →ₐ[R] B) (hf : ∀ a ∈ I, f a 
     (hf : ∀ a ∈ I, f a = 0) (a : P) : liftAlgHom I f hf (mk I a) = f a :=
   lift_mk I f.toNonUnitalRingHom hf a
 
-/-- Precomposing `TwoSidedIdeal.Quotient.liftAlgHom I f hf` with `mkAlgHom R I` yields `f`. -/
-@[simp, grind =] theorem liftAlgHom_comp_mkAlgHom (I : TwoSidedIdeal P) (f : P →ₐ[R] B)
-    (hf : ∀ a ∈ I, f a = 0) : (liftAlgHom I f hf).comp (mkAlgHom R I) = f := by ext a; simp
+/-- Precomposing `TwoSidedIdeal.Quotient.liftAlgHom I f hf` with `mkₐ R I` yields `f`. -/
+@[simp, grind =] theorem liftAlgHom_comp_mkₐ (I : TwoSidedIdeal P) (f : P →ₐ[R] B)
+    (hf : ∀ a ∈ I, f a = 0) : (liftAlgHom I f hf).comp (mkₐ R I) = f := by ext a; simp
 
 /-- `liftAlgHom I f hf` is surjective whenever `f` is surjective. -/
 theorem liftAlgHom_surjective_of_surjective {I : TwoSidedIdeal P} {f : P →ₐ[R] B}
@@ -187,22 +156,21 @@ end Lift
 
 /-- Canonical `R`-algebra homomorphism `P ⧸ I →ₐ[R] P ⧸ J` for `I ≤ J`. -/
 def factorAlgHom {I J : TwoSidedIdeal P} (h : I ≤ J) : P ⧸ I →ₐ[R] P ⧸ J :=
-  liftAlgHom I (mkAlgHom R J) fun _ hx ↦ by simp [h hx]
+  liftAlgHom I (mkₐ R J) fun _ hx ↦ by simp [h hx]
 
 /-- Evaluating `TwoSidedIdeal.Quotient.factorAlgHom h` on `mk I a` yields `mk J a`. -/
 @[simp, grind =] theorem factorAlgHom_mk {I J : TwoSidedIdeal P} (h : I ≤ J) (a : P) :
     factorAlgHom (R := R) h (mk I a) = mk J a :=
-  (liftAlgHom_mk I (mkAlgHom R J) _ a).trans (congrFun (coe_mkAlgHom J) a)
+  (liftAlgHom_mk I (mkₐ R J) _ a).trans (congrFun (coe_mkₐ J) a)
 
-/-- Precomposing `TwoSidedIdeal.Quotient.factorAlgHom h` with `mkAlgHom R I` yields
-`mkAlgHom R J`. -/
-@[simp, grind =] theorem factorAlgHom_comp_mkAlgHom {I J : TwoSidedIdeal P} (h : I ≤ J) :
-    (factorAlgHom (R := R) h).comp (mkAlgHom R I) = mkAlgHom R J := liftAlgHom_comp_mkAlgHom _ _ _
+/-- Precomposing `TwoSidedIdeal.Quotient.factorAlgHom h` with `mkₐ R I` yields `mkₐ R J`. -/
+@[simp, grind =] theorem factorAlgHom_comp_mkₐ {I J : TwoSidedIdeal P} (h : I ≤ J) :
+    (factorAlgHom (R := R) h).comp (mkₐ R I) = mkₐ R J := liftAlgHom_comp_mkₐ _ _ _
 
 /-- `factorAlgHom h` is surjective for any `I ≤ J`. -/
 theorem factorAlgHom_surjective {I J : TwoSidedIdeal P} (h : I ≤ J) :
     Function.Surjective (factorAlgHom (R := R) h) :=
-  liftAlgHom_surjective_of_surjective _ (mkAlgHom_surjective J)
+  liftAlgHom_surjective_of_surjective _ (mkₐ_surjective J)
 end Quotient
 end TwoSidedIdeal
 
@@ -227,10 +195,10 @@ theorem twoSidedKerSquareLift_def (π : P →ₐ[R] A) :
   TwoSidedIdeal.Quotient.liftAlgHom_mk _ _ _ x
 
 /-- Precomposing `π.twoSidedKerSquareLift` with the quotient map recovers `π`. -/
-@[simp, grind =] theorem twoSidedKerSquareLift_comp_mkAlgHom (π : P →ₐ[R] A) :
+@[simp, grind =] theorem twoSidedKerSquareLift_comp_mkₐ (π : P →ₐ[R] A) :
     π.twoSidedKerSquareLift.comp
-      (TwoSidedIdeal.Quotient.mkAlgHom R (TwoSidedIdeal.ker (π : P →+* A) ^ 2)) = π :=
-  TwoSidedIdeal.Quotient.liftAlgHom_comp_mkAlgHom _ _ _
+      (TwoSidedIdeal.Quotient.mkₐ R (TwoSidedIdeal.ker (π : P →+* A) ^ 2)) = π :=
+  TwoSidedIdeal.Quotient.liftAlgHom_comp_mkₐ _ _ _
 
 /-- `π.twoSidedKerSquareLift` is surjective whenever `π` is surjective. -/
 theorem twoSidedKerSquareLift_surjective {π : P →ₐ[R] A} (hπ : Function.Surjective π) :
@@ -333,7 +301,7 @@ private theorem descend_ker_sq {P : Type w} {E : Type w₁} {B : Type w₂}
     rwa [hsq, TwoSidedIdeal.mem_bot] at hw'
   refine ⟨TwoSidedIdeal.Quotient.liftAlgHom (TwoSidedIdeal.ker (π : P →+* A) ^ 2) Φ hvanish,
     TwoSidedIdeal.Quotient.algHom_ext <| AlgHom.ext fun x ↦ ?_⟩
-  simp only [AlgHom.comp_apply, TwoSidedIdeal.Quotient.coe_mkAlgHom,
+  simp only [AlgHom.comp_apply, TwoSidedIdeal.Quotient.coe_mkₐ,
     TwoSidedIdeal.Quotient.liftAlgHom_mk, AlgHom.twoSidedKerSquareLift_mk]
   exact DFunLike.congr_fun hΦ x
 
@@ -399,7 +367,7 @@ private theorem exists_lift_of_ker_pow_eq_bot [IsQuasiFree R A] {B : Type w₂}
     (by rw [pow_one] at hm; rw [hm]; exact TwoSidedIdeal.asIdeal_injective (by simp)) f
   | n + 2, E, _, _, p, hp, hm, f => by
     let K := TwoSidedIdeal.ker p.toRingHom; let I := K ^ (n + 1)
-    let q : E →ₐ[R] E ⧸ I := TwoSidedIdeal.Quotient.mkAlgHom R I
+    let q : E →ₐ[R] E ⧸ I := TwoSidedIdeal.Quotient.mkₐ R I
     let pbar : E ⧸ I →ₐ[R] B := TwoSidedIdeal.Quotient.liftAlgHom I p fun _ hx ↦
       (TwoSidedIdeal.mem_ker p.toRingHom).mp (TwoSidedIdeal.pow_le_self (Nat.succ_ne_zero n) hx)
     have hker_pbar : TwoSidedIdeal.ker pbar.toRingHom ^ (n + 1) = ⊥ := by
@@ -418,17 +386,19 @@ private theorem exists_lift_of_ker_pow_eq_bot [IsQuasiFree R A] {B : Type w₂}
         calc p.toRingHom (σ v) = pbar (q (σ v)) := by simp [pbar, q]
           _ = pbar v := by rw [hσ]
           _ = 0 := (TwoSidedIdeal.mem_ker pbar.toRingHom).mp (hlu v hv)
-      rw [hmap, ← map_list_prod q, TwoSidedIdeal.Quotient.coe_mkAlgHom]
+      rw [hmap, ← map_list_prod q, TwoSidedIdeal.Quotient.coe_mkₐ]
       exact TwoSidedIdeal.Quotient.eq_zero_iff_mem.mpr hmemI
     obtain ⟨f', hf'⟩ := exists_lift_of_ker_pow_eq_bot (n + 1) pbar
       (TwoSidedIdeal.Quotient.liftAlgHom_surjective_of_surjective _ hp) hker_pbar f
     have hq_sq : TwoSidedIdeal.ker q.toRingHom ^ 2 = ⊥ := by
-      rw [AlgHom.toRingHom_eq_coe, TwoSidedIdeal.Quotient.ker_mkAlgHom]
+      have hker_q : TwoSidedIdeal.ker q.toRingHom = I := by
+        ext x; simp [q, TwoSidedIdeal.mem_ker]
+      rw [hker_q]
       change (K ^ (n + 1)) ^ 2 = ⊥; rw [sq, ← pow_add]
       exact le_bot_iff.mp
         (hm ▸ TwoSidedIdeal.pow_anti (I := K) (by omega : n + 2 ≤ (n + 1) + (n + 1)))
-    obtain ⟨g, hg⟩ := exists_lift q (TwoSidedIdeal.Quotient.mkAlgHom_surjective I) hq_sq f'
-    have hpbar_q : pbar.comp q = p := TwoSidedIdeal.Quotient.liftAlgHom_comp_mkAlgHom I p _
+    obtain ⟨g, hg⟩ := exists_lift q (TwoSidedIdeal.Quotient.mkₐ_surjective I) hq_sq f'
+    have hpbar_q : pbar.comp q = p := TwoSidedIdeal.Quotient.liftAlgHom_comp_mkₐ I p _
     exact ⟨g, by rw [← hpbar_q, AlgHom.comp_assoc, hg, hf']⟩
 
 section NilpotentLift
@@ -618,14 +588,14 @@ def trivSqZeroExtLiftEquiv :
   toFun D := ⟨liftAlgHomOfPullback φ M D, by ext a; simp [liftAlgHomOfPullback]⟩
   invFun ψ :=
     { toLinearMap := (PullbackBimodule.of φ M).toLinearMap ∘ₗ
-        (sndHom B M).restrictScalars R ∘ₗ ψ.1.toLinearMap
+        (sndHom B M).restrictScalars R ∘ₗ ψ.val.toLinearMap
       map_one_eq_zero' := by simp
       leibniz' := fun a₁ a₂ ↦ by
-        simp [map_mul ψ.1, show fst (ψ.1 a₁) = φ a₁ from DFunLike.congr_fun ψ.2 a₁,
-          show fst (ψ.1 a₂) = φ a₂ from DFunLike.congr_fun ψ.2 a₂] }
+        simp [map_mul ψ.val, show fst (ψ.val a₁) = φ a₁ from DFunLike.congr_fun ψ.property a₁,
+          show fst (ψ.val a₂) = φ a₂ from DFunLike.congr_fun ψ.property a₂] }
   left_inv D := by ext a; rw [← BimoduleDerivation.coe_toLinearMap]; simp [liftAlgHomOfPullback]
   right_inv ψ := Subtype.ext <| AlgHom.ext fun a ↦ TrivSqZeroExt.ext
-    (by simpa [liftAlgHomOfPullback] using (DFunLike.congr_fun ψ.2 a).symm)
+    (by simpa [liftAlgHomOfPullback] using (DFunLike.congr_fun ψ.property a).symm)
     (by simp [liftAlgHomOfPullback])
 
 /-- Explicit formula for `trivSqZeroExtLiftEquiv φ M D` evaluated on `a : A`. -/
@@ -649,7 +619,7 @@ theorem trivSqZeroExtLiftEquiv_apply (D : BimoduleDerivation R A (PullbackBimodu
 /-- Evaluation of `(trivSqZeroExtLiftEquiv φ M).symm ψ` on `a : A`. -/
 @[simp, grind =] theorem trivSqZeroExtLiftEquiv_symm_apply
     (ψ : {ψ : A →ₐ[R] TrivSqZeroExt B M // (fstHom R B M).comp ψ = φ}) (a : A) :
-    (trivSqZeroExtLiftEquiv φ M).symm ψ a = PullbackBimodule.of φ M (snd (ψ.1 a)) := by
+    (trivSqZeroExtLiftEquiv φ M).symm ψ a = PullbackBimodule.of φ M (snd (ψ.val a)) := by
   rw [← BimoduleDerivation.coe_toLinearMap]; rfl
 end LiftEquiv
 
@@ -667,14 +637,14 @@ def trivSqZeroExtSectionEquiv :
         (inrHom A M).restrictScalars R ∘ₗ D.toLinearMap) (by simp)
       (fun a₁ a₂ ↦ by ext <;> simp [D.leibniz a₁ a₂]), by ext a; simp⟩
   invFun ψ :=
-    { toLinearMap := (sndHom A M).restrictScalars R ∘ₗ ψ.1.toLinearMap
+    { toLinearMap := (sndHom A M).restrictScalars R ∘ₗ ψ.val.toLinearMap
       map_one_eq_zero' := by simp
       leibniz' := fun a₁ a₂ ↦ by
-        simp [map_mul ψ.1, show fst (ψ.1 a₁) = a₁ from DFunLike.congr_fun ψ.2 a₁,
-          show fst (ψ.1 a₂) = a₂ from DFunLike.congr_fun ψ.2 a₂] }
+        simp [map_mul ψ.val, show fst (ψ.val a₁) = a₁ from DFunLike.congr_fun ψ.property a₁,
+          show fst (ψ.val a₂) = a₂ from DFunLike.congr_fun ψ.property a₂] }
   left_inv D := by ext a; rw [← coe_toLinearMap]; simp
   right_inv ψ := Subtype.ext <| AlgHom.ext fun a ↦ TrivSqZeroExt.ext
-    (by simpa using (DFunLike.congr_fun ψ.2 a).symm) (by simp)
+    (by simpa using (DFunLike.congr_fun ψ.property a).symm) (by simp)
 
 variable {R A M}
 
@@ -696,7 +666,7 @@ theorem trivSqZeroExtSectionEquiv_apply (D : BimoduleDerivation R A M) (a : A) :
 /-- Evaluation of `(trivSqZeroExtSectionEquiv R A M).symm ψ` on `a : A`. -/
 @[simp, grind =] theorem trivSqZeroExtSectionEquiv_symm_apply
     (ψ : {ψ : A →ₐ[R] TrivSqZeroExt A M // (fstHom R A M).comp ψ = AlgHom.id R A}) (a : A) :
-    (trivSqZeroExtSectionEquiv R A M).symm ψ a = snd (ψ.1 a) := by
+    (trivSqZeroExtSectionEquiv R A M).symm ψ a = snd (ψ.val a) := by
   rw [← coe_toLinearMap]; rfl
 end SectionEquiv
 end BimoduleDerivation
@@ -732,27 +702,6 @@ theorem exists_isIdempotentElem_lift_of_ker_sq_eq_bot {E B : Type*} [Ring E] [Ri
   exact ⟨3 * x ^ 2 - 2 * x ^ 3, isIdempotentElem_lift_of_ker_sq_eq_bot p hsq hb hx⟩
 
 namespace IsIdempotentElem
-section CornerAlgHom
-variable {R E B : Type*} [CommSemiring R] [Semiring E] [Semiring B] [Algebra R E] [Algebra R B]
-  {e : E} (he : IsIdempotentElem e)
-
-/-- Restriction of `p : E →ₐ[R] B` to `he.Corner →ₐ[R] (he.map p.toNonUnitalRingHom).Corner`. -/
-def cornerAlgHom (p : E →ₐ[R] B) : he.Corner →ₐ[R] (he.map p.toNonUnitalRingHom).Corner :=
-  { he.cornerMap p.toNonUnitalRingHom with
-    commutes' := fun r ↦ Subtype.ext <| by
-      change (he.cornerMap p.toNonUnitalRingHom (algebraMap R he.Corner r)).1 =
-        (algebraMap R (he.map p.toNonUnitalRingHom).Corner r).1
-      rw [he.val_cornerMap, Corner.val_algebraMap, Corner.val_algebraMap]; exact map_smul p r e }
-
-/-- Underlying element of `he.cornerAlgHom p x` equals `p x.1`. -/
-@[simp, grind =] theorem val_cornerAlgHom (p : E →ₐ[R] B) (x : he.Corner) :
-    (he.cornerAlgHom p x).1 = p x.1 := he.val_cornerMap p.toNonUnitalRingHom x
-
-/-- A surjective `R`-algebra homomorphism restricts to a surjective map on every corner. -/
-theorem cornerAlgHom_surjective (p : E →ₐ[R] B) (hp : Function.Surjective p) :
-    Function.Surjective (he.cornerAlgHom p) := he.cornerMap_surjective p.toNonUnitalRingHom hp
-end CornerAlgHom
-
 section AlgHomOfMapOne
 variable {R A E : Type*} [CommSemiring R] [Semiring A] [Semiring E] [Algebra R A] [Algebra R E]
   {e : E} (he : IsIdempotentElem e)
@@ -767,43 +716,44 @@ def algHomOfMapOne (φ : A →ₗ[R] E) (h1 : φ 1 = e) (hmul : ∀ x y : A, φ 
   map_zero' := Subtype.ext (map_zero φ)
   map_add' x y := Subtype.ext (map_add φ x y)
   commutes' r := Subtype.ext <| by
-    change φ (algebraMap R A r) = (algebraMap R he.Corner r).1
+    change φ (algebraMap R A r) = (algebraMap R he.Corner r).val
     rw [Algebra.algebraMap_eq_smul_one, map_smul, h1, Corner.val_algebraMap]
 
 /-- Underlying element of `he.algHomOfMapOne φ h1 hmul a` equals `φ a`. -/
 @[simp, grind =] theorem val_algHomOfMapOne_apply (φ : A →ₗ[R] E) (h1 : φ 1 = e)
     (hmul : ∀ x y : A, φ (x * y) = φ x * φ y) (a : A) :
-    (he.algHomOfMapOne φ h1 hmul a).1 = φ a := (rfl)
+    (he.algHomOfMapOne φ h1 hmul a).val = φ a := (rfl)
 end AlgHomOfMapOne
 
-/-- Corner restriction `he.cornerAlgHom p` preserves square-zero kernel. -/
+/-- Corner restriction `he.cornerAlgHom he' p h` preserves square-zero kernel. -/
 theorem ker_cornerAlgHom_sq_eq_bot {R E B : Type*} [CommSemiring R] [Ring E] [Ring B]
-    [Algebra R E] [Algebra R B] {e : E} (he : IsIdempotentElem e) (p : E →ₐ[R] B)
+    [Algebra R E] [Algebra R B] {e : E} {e' : B} (he : IsIdempotentElem e)
+    (he' : IsIdempotentElem e') (p : E →ₐ[R] B) (h : p e = e')
     (hsq : TwoSidedIdeal.ker p.toRingHom ^ 2 = ⊥) :
-    TwoSidedIdeal.ker (he.cornerAlgHom p).toRingHom ^ 2 = ⊥ := by
+    TwoSidedIdeal.ker (he.cornerAlgHom he' p h).toRingHom ^ 2 = ⊥ := by
   rw [TwoSidedIdeal.sq_eq_bot_iff]; intro x hx y hy; rw [TwoSidedIdeal.mem_ker] at hx hy
-  have hx' : x.1 ∈ TwoSidedIdeal.ker p.toRingHom := (TwoSidedIdeal.mem_ker p.toRingHom).mpr <| by
-    have h := congrArg Subtype.val hx
-    change (he.cornerAlgHom p x).1 = 0 at h; rwa [he.val_cornerAlgHom] at h
-  have hy' : y.1 ∈ TwoSidedIdeal.ker p.toRingHom := (TwoSidedIdeal.mem_ker p.toRingHom).mpr <| by
-    have h := congrArg Subtype.val hy
-    change (he.cornerAlgHom p y).1 = 0 at h; rwa [he.val_cornerAlgHom] at h
-  exact Subtype.ext ((TwoSidedIdeal.sq_eq_bot_iff _).mp hsq x.1 hx' y.1 hy')
+  have hx' : x.val ∈ TwoSidedIdeal.ker p.toRingHom := (TwoSidedIdeal.mem_ker p.toRingHom).mpr <| by
+    have hx0 := congrArg Subtype.val hx
+    change (he.cornerAlgHom he' p h x).val = 0 at hx0; rwa [he.val_cornerAlgHom_apply] at hx0
+  have hy' : y.val ∈ TwoSidedIdeal.ker p.toRingHom := (TwoSidedIdeal.mem_ker p.toRingHom).mpr <| by
+    have hy0 := congrArg Subtype.val hy
+    change (he.cornerAlgHom he' p h y).val = 0 at hy0; rwa [he.val_cornerAlgHom_apply] at hy0
+  exact Subtype.ext ((TwoSidedIdeal.sq_eq_bot_iff _).mp hsq x.val hx' y.val hy')
 
 /-- Combine maps into complementary corners `he.Corner` and `he.one_sub.Corner` on `A₁ × A₂`. -/
 def prodCornerAlgHom {R A₁ A₂ E : Type*} [CommSemiring R] [Semiring A₁] [Semiring A₂] [Ring E]
     [Algebra R A₁] [Algebra R A₂] [Algebra R E] {e : E} (he : IsIdempotentElem e)
     (g₁ : A₁ →ₐ[R] he.Corner) (g₂ : A₂ →ₐ[R] he.one_sub.Corner) : A₁ × A₂ →ₐ[R] E :=
   AlgHom.ofLinearMap
-    { toFun := fun a ↦ (g₁ a.1).1 + (g₂ a.2).1
+    { toFun := fun a ↦ (g₁ a.1).val + (g₂ a.2).val
       map_add' := fun a b ↦ by simp only [Prod.fst_add, Prod.snd_add, map_add, Corner.val_add]; abel
       map_smul' := fun r a ↦ by simp [smul_add] }
     (by simp [add_sub_cancel])
     (fun a b ↦ by
-      have h12 : (g₁ a.1).1 * (g₂ b.2).1 = 0 := by
+      have h12 : (g₁ a.1).val * (g₂ b.2).val = 0 := by
         rw [← he.corner_val_mul (g₁ a.1), ← he.one_sub.mul_corner_val (g₂ b.2), mul_assoc,
           ← mul_assoc e, he.mul_one_sub_self, zero_mul, mul_zero]
-      have h21 : (g₂ a.2).1 * (g₁ b.1).1 = 0 := by
+      have h21 : (g₂ a.2).val * (g₁ b.1).val = 0 := by
         rw [← he.one_sub.corner_val_mul (g₂ a.2), ← he.mul_corner_val (g₁ b.1), mul_assoc,
           ← mul_assoc (1 - e), he.one_sub_mul_self, zero_mul, mul_zero]
       simp only [LinearMap.coe_mk, AddHom.coe_mk, Prod.fst_mul, Prod.snd_mul, map_mul,
@@ -813,7 +763,7 @@ def prodCornerAlgHom {R A₁ A₂ E : Type*} [CommSemiring R] [Semiring A₁] [S
 @[simp, grind =] theorem prodCornerAlgHom_apply {R A₁ A₂ E : Type*} [CommSemiring R]
     [Semiring A₁] [Semiring A₂] [Ring E] [Algebra R A₁] [Algebra R A₂] [Algebra R E] {e : E}
     (he : IsIdempotentElem e) (g₁ : A₁ →ₐ[R] he.Corner) (g₂ : A₂ →ₐ[R] he.one_sub.Corner)
-    (a : A₁ × A₂) : he.prodCornerAlgHom g₁ g₂ a = (g₁ a.1).1 + (g₂ a.2).1 := (rfl)
+    (a : A₁ × A₂) : he.prodCornerAlgHom g₁ g₂ a = (g₁ a.1).val + (g₂ a.2).val := (rfl)
 end IsIdempotentElem
 
 /-! ### Examples and permanence properties of quasi-free algebras -/
@@ -880,15 +830,18 @@ instance instIsQuasiFreeProd (R : Type u) (A₁ : Type v) (A₂ : Type w) [CommR
     (he.one_sub.map p.toNonUnitalRingHom).algHomOfMapOne (f.toLinearMap ∘ₗ LinearMap.inr R A₁ A₂)
       hpe_sub.symm fun x y ↦
         (congrArg f (by ext <;> simp : ((0 : A₁), x * y) = (0, x) * (0, y))).trans (map_mul f _ _)
-  obtain ⟨g₁, hg₁⟩ := exists_lift (he.cornerAlgHom p) (he.cornerAlgHom_surjective p hp)
-    (he.ker_cornerAlgHom_sq_eq_bot p hsq) f₁
-  obtain ⟨g₂, hg₂⟩ := exists_lift (he.one_sub.cornerAlgHom p)
-    (he.one_sub.cornerAlgHom_surjective p hp) (he.one_sub.ker_cornerAlgHom_sq_eq_bot p hsq) f₂
+  obtain ⟨g₁, hg₁⟩ := exists_lift (he.cornerAlgHom (he.map p.toNonUnitalRingHom) p rfl)
+    (he.cornerAlgHom_surjective (he.map p.toNonUnitalRingHom) rfl hp)
+    (he.ker_cornerAlgHom_sq_eq_bot (he.map p.toNonUnitalRingHom) p rfl hsq) f₁
+  obtain ⟨g₂, hg₂⟩ := exists_lift
+    (he.one_sub.cornerAlgHom (he.one_sub.map p.toNonUnitalRingHom) p rfl)
+    (he.one_sub.cornerAlgHom_surjective (he.one_sub.map p.toNonUnitalRingHom) rfl hp)
+    (he.one_sub.ker_cornerAlgHom_sq_eq_bot (he.one_sub.map p.toNonUnitalRingHom) p rfl hsq) f₂
   refine ⟨he.prodCornerAlgHom g₁ g₂, AlgHom.ext fun ⟨a₁, a₂⟩ ↦ ?_⟩
   have h1 := congrArg Subtype.val (DFunLike.congr_fun hg₁ a₁)
   have h2 := congrArg Subtype.val (DFunLike.congr_fun hg₂ a₂)
-  rw [AlgHom.comp_apply, he.val_cornerAlgHom] at h1
-  rw [AlgHom.comp_apply, he.one_sub.val_cornerAlgHom] at h2
+  rw [AlgHom.comp_apply, he.val_cornerAlgHom_apply] at h1
+  rw [AlgHom.comp_apply, he.one_sub.val_cornerAlgHom_apply] at h2
   rw [AlgHom.comp_apply, IsIdempotentElem.prodCornerAlgHom_apply, map_add, h1, h2]
   exact (map_add f (a₁, 0) (0, a₂)).symm.trans (congrArg f (by ext <;> simp))
 
@@ -936,10 +889,10 @@ private def heisenbergSubalgebra (R : Type*) [CommRing R] :
 
 private def heisenbergProj (R : Type*) [CommRing R] :
     heisenbergSubalgebra R →ₐ[R] TrivSqZeroExt R (R × R) where
-  toFun M := TrivSqZeroExt.inl (M.1 0 0) + TrivSqZeroExt.inr (M.1 0 1, M.1 1 2)
+  toFun M := TrivSqZeroExt.inl (M.val 0 0) + TrivSqZeroExt.inr (M.val 0 1, M.val 1 2)
   map_one' := by ext <;> simp
   map_mul' M N := by
-    rcases M.2 with ⟨h1, _, _, h4, _⟩; rcases N.2 with ⟨k1, k2, k3, k4, k5⟩
+    rcases M.property with ⟨h1, _, _, h4, _⟩; rcases N.property with ⟨k1, k2, k3, k4, k5⟩
     ext
     · simp [Subalgebra.coe_mul, Matrix.mul_apply, Fin.sum_univ_three, k1, k2]
     · simp [Subalgebra.coe_mul, Matrix.mul_apply, Fin.sum_univ_three, k4, k3, mul_comm]
@@ -958,7 +911,7 @@ private lemma heisenbergProj_surjective : Function.Surjective (heisenbergProj R)
 
 private lemma heisenbergProj_coords (M : heisenbergSubalgebra R) {c a b : R}
     (h : heisenbergProj R M = TrivSqZeroExt.inl c + TrivSqZeroExt.inr (a, b)) :
-    M.1 0 0 = c ∧ M.1 0 1 = a ∧ M.1 1 2 = b :=
+    M.val 0 0 = c ∧ M.val 0 1 = a ∧ M.val 1 2 = b :=
   ⟨by simpa [heisenbergProj] using congrArg TrivSqZeroExt.fst h,
    by simpa [heisenbergProj] using congrArg (fun x ↦ (TrivSqZeroExt.snd x).1) h,
    by simpa [heisenbergProj] using congrArg (fun x ↦ (TrivSqZeroExt.snd x).2) h⟩
@@ -969,7 +922,7 @@ private lemma heisenbergProj_sq_zero {M N : heisenbergSubalgebra R}
     heisenbergProj_coords M (c := 0) (a := 0) (b := 0) (hM.trans (by ext <;> simp))
   obtain ⟨n00, n01, n12⟩ :=
     heisenbergProj_coords N (c := 0) (a := 0) (b := 0) (hN.trans (by ext <;> simp))
-  rcases M.2 with ⟨m10, m20, m21, m11, m22⟩; rcases N.2 with ⟨n10, n20, n21, n11, n22⟩
+  rcases M.property with ⟨m10, m20, m21, m11, m22⟩; rcases N.property with ⟨n10, n20, n21, n11, n22⟩
   apply Subtype.ext; ext r s; fin_cases r <;> fin_cases s <;>
     simp [Subalgebra.coe_mul, Matrix.mul_apply, Fin.sum_univ_three, m00, m01, m12, m10, m20, m21,
       m11, m22, n00, n01, n12, n10, n20, n21, n11, n22]
@@ -990,13 +943,13 @@ theorem isQuasiFree_mvPolynomial_iff (R σ : Type*) [CommRing R] [Nontrivial R] 
     (by simpa [Mi, f] using DFunLike.congr_fun hg (MvPolynomial.X i))
   obtain ⟨aj, bj, cj⟩ := heisenbergProj_coords Mj (c := 0) (a := 0) (b := 1)
     (by simpa [Mj, f, hij.symm] using DFunLike.congr_fun hg (MvPolynomial.X j))
-  rcases Mi.2 with ⟨_, _, _, _, di⟩; rcases Mj.2 with ⟨_, _, _, _, dj⟩
-  have hentry := congrArg (fun M : heisenbergSubalgebra R ↦ M.1 0 2)
+  rcases Mi.property with ⟨_, _, _, _, di⟩; rcases Mj.property with ⟨_, _, _, _, dj⟩
+  have hentry := congrArg (fun M : heisenbergSubalgebra R ↦ M.val 0 2)
     (show Mi * Mj = Mj * Mi by
       simp only [Mi, Mj, ← map_mul, mul_comm (MvPolynomial.X i) (MvPolynomial.X j)])
-  have hlhs : (Mi * Mj).1 0 2 = 1 := by
+  have hlhs : (Mi * Mj).val 0 2 = 1 := by
     simp [Subalgebra.coe_mul, Matrix.mul_apply, Fin.sum_univ_three, ai, bi, cj, dj, aj]
-  have hrhs : (Mj * Mi).1 0 2 = 0 := by
+  have hrhs : (Mj * Mi).val 0 2 = 0 := by
     simp [Subalgebra.coe_mul, Matrix.mul_apply, Fin.sum_univ_three, aj, bj, ci, di, ai]
   rw [hlhs, hrhs] at hentry; exact one_ne_zero hentry
 

@@ -386,7 +386,9 @@ private theorem isPi_two_exists_or_domStage {α : Type*} [Primcodable α]
   have hM : IsPi ∅ 0 fun w : α × ℕ ↦
       x w.1 ∈ (Denumerable.ofNat Code (e₁ w.1)).domStage w.2 ∨
         x w.1 ∈ (Denumerable.ofNat Code (e₂ w.1)).domStage w.2 :=
-    isPi_zero_iff.2 (isSigma_zero_empty_iff_computablePred.2 (computablePred_or h1 h2))
+    isPi_zero_iff.2
+      (TauCeti.ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred.2
+        (computablePred_or h1 h2))
   exact (isSigma_succ_iff.2
     ⟨fun w : α × ℕ ↦ x w.1 ∈ (Denumerable.ofNat Code (e₁ w.1)).domStage w.2 ∨
       x w.1 ∈ (Denumerable.ofNat Code (e₂ w.1)).domStage w.2, hM, fun _ ↦ Iff.rfl⟩).pi_succ
@@ -405,7 +407,7 @@ private theorem isPi_two_forall_not_and_domStage {α : Type*} [Primcodable α]
   have hM : IsSigma ∅ 0 fun w : α × ℕ ↦
       ¬ (x w.1 ∈ (Denumerable.ofNat Code (e₁ w.1)).domStage w.2.unpair.1 ∧
         x w.1 ∈ (Denumerable.ofNat Code (e₂ w.1)).domStage w.2.unpair.2) :=
-    isSigma_zero_empty_iff_computablePred.2 (h1.and h2).not
+    TauCeti.ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred.2 (h1.and h2).not
   have hpi1 : IsPi ∅ 1 fun a : α ↦
       ∀ k : ℕ, ¬ (x a ∈ (Denumerable.ofNat Code (e₁ a)).domStage k.unpair.1 ∧
         x a ∈ (Denumerable.ofNat Code (e₂ a)).domStage k.unpair.2) :=
@@ -429,12 +431,14 @@ private theorem isPi_two_forall_imp_exists_domStage {α : Type*} [Primcodable α
       Computable.snd
   have h1 : IsSigma ∅ 1 fun w : α × ℕ ↦
       ¬ (x w.1 ∈ (Denumerable.ofNat Code (e₁ w.1)).domStage w.2) :=
-    (isSigma_zero_empty_iff_computablePred.2 hP.not).one_of_zero
+    (TauCeti.ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred.2 hP.not).one_of_zero
   have h2 : IsSigma ∅ 1 fun w : α × ℕ ↦
       ∃ t : ℕ, x w.1 ∈ (Denumerable.ofNat Code (e₂ w.1)).domStage t :=
     isSigma_succ_iff.2
       ⟨fun z : (α × ℕ) × ℕ ↦ x z.1.1 ∈ (Denumerable.ofNat Code (e₂ z.1.1)).domStage z.2,
-        isPi_zero_iff.2 (isSigma_zero_empty_iff_computablePred.2 hQ), fun _ ↦ Iff.rfl⟩
+        isPi_zero_iff.2
+          (TauCeti.ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred.2 hQ),
+        fun _ ↦ Iff.rfl⟩
   have himp : IsSigma ∅ 1 fun w : α × ℕ ↦
       x w.1 ∈ (Denumerable.ofNat Code (e₁ w.1)).domStage w.2 →
         ∃ t : ℕ, x w.1 ∈ (Denumerable.ofNat Code (e₂ w.1)).domStage t :=

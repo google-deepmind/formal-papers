@@ -40,9 +40,14 @@ lemma.
   `Separation.fish_lub`, `Separation.fish_glb`,
   `Separation.fishSharpnessSet`, `Separation.isSepClosed_fishSharpnessSet`,
   `Separation.exists_nested_isLUB_areCrossing`.
+
+## References
+
+* Christian Elbracht, Jay Lilian Kneip, *A canonical tree-of-tangles theorem for structurally
+  submodular separation systems*, arXiv:2009.02091 (2020) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Separation
 
@@ -54,14 +59,14 @@ variable {α : Type*} [PartialOrder α] [SepInvolution α]
 /-- Oriented separations `a` and `b` *point towards each other* if `a ≤ sepInv b`. -/
 def PointsTowards (a b : α) : Prop := a ≤ sepInv b
 
-theorem pointsTowards_def (a b : α) : PointsTowards a b = (a ≤ sepInv b) := rfl
+theorem pointsTowards_def (a b : α) : PointsTowards a b = (a ≤ sepInv b) := by rfl
 
 @[simp, grind =] theorem pointsTowards_iff {a b : α} : PointsTowards a b ↔ a ≤ sepInv b := Iff.rfl
 
 /-- Oriented separations `a` and `b` *point away from each other* if `sepInv a ≤ b`. -/
 def PointsAway (a b : α) : Prop := sepInv a ≤ b
 
-theorem pointsAway_def (a b : α) : PointsAway a b = (sepInv a ≤ b) := rfl
+theorem pointsAway_def (a b : α) : PointsAway a b = (sepInv a ≤ b) := by rfl
 
 @[simp, grind =] theorem pointsAway_iff {a b : α} : PointsAway a b ↔ sepInv a ≤ b := Iff.rfl
 
@@ -77,7 +82,8 @@ def IsRegularTreeSet (N : Set (UnorientedSep α)) : Prop :=
   IsTreeSet N ∧ ∀ ⦃r⦄, r ∈ N → ∀ ⦃a⦄, a ∈ r → ¬ IsDegenerate a
 
 theorem isRegularTreeSet_def (N : Set (UnorientedSep α)) :
-    IsRegularTreeSet N = (IsTreeSet N ∧ ∀ ⦃r⦄, r ∈ N → ∀ ⦃a⦄, a ∈ r → ¬ IsDegenerate a) := rfl
+    IsRegularTreeSet N = (IsTreeSet N ∧ ∀ ⦃r⦄, r ∈ N → ∀ ⦃a⦄, a ∈ r → ¬ IsDegenerate a) := by
+  rfl
 
 theorem isRegularTreeSet_iff {N : Set (UnorientedSep α)} :
     IsRegularTreeSet N ↔ IsTreeSet N ∧ ∀ ⦃r⦄, r ∈ N → ∀ ⦃a⦄, a ∈ r → ¬ IsDegenerate a := Iff.rfl
@@ -515,7 +521,7 @@ def fishSharpnessSet : Set (Set (Fin 5)) :=
 theorem fishSharpnessSet_def :
     fishSharpnessSet =
       {∅, Set.univ, {0}, {1, 2, 3, 4}, {1}, {0, 2, 3, 4}, {0, 2}, {1, 3, 4}, {0, 1, 3},
-        {2, 4}} :=
+        {2, 4}} := by
   rfl
 
 private lemma compl_eq_of_fin5 {A B : Set (Fin 5)}

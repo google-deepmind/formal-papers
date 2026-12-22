@@ -39,6 +39,11 @@ monomials and Kronecker powers on canonical `Matrix` carriers:
 - `Matrix.monomialVec`, `Matrix.monomialIndices`, `Matrix.monomialExponents`,
   `Matrix.monomialVec_eq_prod`, `Matrix.strictMono_lex_monomialIndices`,
   `Matrix.monomialExponents_injective`, `Matrix.monomialVec_eq_prod_pow`.
+
+## References
+
+* Laurent Burlion, Rick Schieni, Ilya Kolmanovsky, *A Reference Governor for linear systems with
+  polynomial constraints*, arXiv:2110.06329 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

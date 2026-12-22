@@ -33,6 +33,12 @@ arbitrary base-point shifts and arbitrarily large multipliers) from forward-orbi
   `UnitAddTorus.not_exists_int_abs_mul_zero_sub_half_lt`,
   `UnitAddTorus.not_exists_nat_abs_mul_zero_sub_half_lt`,
   `UnitAddTorus.not_exists_int_abs_mul_diag_sqrt_two_sub_lt`
+
+## References
+
+* Antonio Linero Bas, Víctor Mañosa, Daniel Nieves Roldán, *On the accumulation points of
+  non-periodic orbits of a difference equation of fourth order*, arXiv:2306.12061 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

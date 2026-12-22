@@ -1,16 +1,19 @@
 module
 
+public import PaperLib.NumericalAnalysis.TimeIntegration.ButcherTree
 public import PaperLib.NumericalAnalysis.TimeIntegration.Relaxation.AnalyticOrder
+public import PaperLib.NumericalAnalysis.TimeIntegration.SDIRK
 
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 
 /-!
 # Order-Three and Order-Four Analytic Butcher Order Theory and Classical RK4
 
-Classical order-4 algebraic Butcher conditions (`ButcherTableau.IsClassicalOrderFour`), higher
-iterated derivatives of autonomized ODE flows, stage-increment asymptotic expansions up to order 4,
-sufficiency of classical order-3 and order-4 Butcher conditions for `HasOrder 3` and `HasOrder 4`,
-and the classical 4-stage explicit RK4 Butcher tableau (`ButcherTableau.rk4Tableau`).
+Classical order-4 algebraic Butcher conditions (`ButcherTableau.IsClassicalOrderFour`, aliased to
+`ButcherTableau.IsOrderFour`), higher iterated derivatives of autonomized ODE flows,
+stage-increment asymptotic expansions up to order 4, sufficiency of classical order-3 and order-4
+Butcher conditions for `HasOrder 3` and `HasOrder 4`, and the classical 4-stage explicit RK4 Butcher
+tableau (`ButcherTableau.rk4Tableau`, aliased to `classicRK4Tableau`).
 
 ## Main declarations
 
@@ -26,6 +29,11 @@ and the classical 4-stage explicit RK4 Butcher tableau (`ButcherTableau.rk4Table
   `ButcherTableau.not_shuOsherRK3Tableau_isClassicalOrderFour`,
   `ButcherTableau.shuOsherRK3Tableau_hasOrder_three`, `ButcherTableau.rk4Tableau_hasOrder_three`,
   `ButcherTableau.rk4Tableau_hasOrder_four`.
+
+## References
+
+* Abhijit Biswas, David I. Ketcheson, *Multiple-Relaxation Runge Kutta Methods for Conservative
+  Dynamical Systems*, arXiv:2302.05235 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -39,16 +47,11 @@ namespace ButcherTableau
 section OrderFour
 variable {s : ℕ}
 
-/-- Classical order-4 Butcher tree conditions for an `s`-stage tableau: `IsOrderThree` together
-with the four order-4 tree equations `∑ b_i c_i^3 = 1/4`, `∑ b_i c_i a_{ij} c_j = 1/8`,
-`∑ b_i a_{ij} c_j^2 = 1/12`, and `∑ b_i a_{ij} a_{jk} c_k = 1/24`. -/
-@[expose] def IsClassicalOrderFour (T : ButcherTableau s) : Prop :=
-  T.IsOrderThree ∧
-    (∑ i : Fin s, T.weights i * T.nodes i ^ 3) = 1 / 4 ∧
-    (∑ i : Fin s, ∑ j : Fin s, T.weights i * T.nodes i * T.matrix i j * T.nodes j) = 1 / 8 ∧
-    (∑ i : Fin s, ∑ j : Fin s, T.weights i * T.matrix i j * T.nodes j ^ 2) = 1 / 12 ∧
-    (∑ i : Fin s, ∑ j : Fin s, ∑ k : Fin s,
-      T.weights i * T.matrix i j * T.matrix j k * T.nodes k) = 1 / 24
+/-- Classical order-4 Butcher tree conditions for an `s`-stage tableau, reusing canonical
+`ButcherTableau.IsOrderFour`: `IsOrderThree` together with the four order-4 tree equations
+`∑ b_i c_i^3 = 1/4`, `∑ b_i c_i a_{ij} c_j = 1/8`, `∑ b_i a_{ij} c_j^2 = 1/12`, and
+`∑ b_i a_{ij} a_{jk} c_k = 1/24`. -/
+abbrev IsClassicalOrderFour (T : ButcherTableau s) : Prop := T.IsOrderFour
 
 /-- Definitional unfolding of `ButcherTableau.IsClassicalOrderFour`. -/
 lemma isClassicalOrderFour_def (T : ButcherTableau s) :
@@ -57,28 +60,28 @@ lemma isClassicalOrderFour_def (T : ButcherTableau s) :
       (∑ i : Fin s, ∑ j : Fin s, T.weights i * T.nodes i * T.matrix i j * T.nodes j) = 1 / 8 ∧
       (∑ i : Fin s, ∑ j : Fin s, T.weights i * T.matrix i j * T.nodes j ^ 2) = 1 / 12 ∧
       (∑ i : Fin s, ∑ j : Fin s, ∑ k : Fin s,
-        T.weights i * T.matrix i j * T.matrix j k * T.nodes k) = 1 / 24) := by rfl
+        T.weights i * T.matrix i j * T.matrix j k * T.nodes k) = 1 / 24) := rfl
 
 /-- Characterization of `ButcherTableau.IsClassicalOrderFour`. -/
-@[simp, grind =] lemma isClassicalOrderFour_iff {T : ButcherTableau s} :
+lemma isClassicalOrderFour_iff {T : ButcherTableau s} :
     T.IsClassicalOrderFour ↔ T.IsOrderThree ∧
       (∑ i : Fin s, T.weights i * T.nodes i ^ 3) = 1 / 4 ∧
       (∑ i : Fin s, ∑ j : Fin s, T.weights i * T.nodes i * T.matrix i j * T.nodes j) = 1 / 8 ∧
       (∑ i : Fin s, ∑ j : Fin s, T.weights i * T.matrix i j * T.nodes j ^ 2) = 1 / 12 ∧
       (∑ i : Fin s, ∑ j : Fin s, ∑ k : Fin s,
-        T.weights i * T.matrix i j * T.matrix j k * T.nodes k) = 1 / 24 := by exact Iff.rfl
+        T.weights i * T.matrix i j * T.matrix j k * T.nodes k) = 1 / 24 := Iff.rfl
 
 /-- Every classically order-4 Butcher tableau satisfies the order-3 Butcher conditions. -/
 theorem IsClassicalOrderFour.isOrderThree {T : ButcherTableau s} (h : T.IsClassicalOrderFour) :
-    T.IsOrderThree := h.1
+    T.IsOrderThree := IsOrderFour.isOrderThree h
 
 /-- Every classically order-4 Butcher tableau satisfies the order-2 Butcher conditions. -/
 theorem IsClassicalOrderFour.isOrderTwo {T : ButcherTableau s} (h : T.IsClassicalOrderFour) :
-    T.IsOrderTwo := h.1.1
+    T.IsOrderTwo := IsOrderFour.isOrderTwo h
 
 /-- Every classically order-4 Butcher tableau satisfies the order-1 Butcher condition. -/
 theorem IsClassicalOrderFour.isOrderOne {T : ButcherTableau s} (h : T.IsClassicalOrderFour) :
-    T.IsOrderOne := h.1.1.1
+    T.IsOrderOne := IsOrderFour.isOrderOne h
 
 end OrderFour
 
@@ -505,73 +508,69 @@ section CanonicalOrderFourWitnesses
 
 /-- The classical 4-stage explicit fourth-order Runge–Kutta (RK4) Butcher tableau with
 `A = [[0, 0, 0, 0], [1/2, 0, 0, 0], [0, 1/2, 0, 0], [0, 0, 1, 0]]`, `b = (1/6, 1/3, 1/3, 1/6)`,
-and `c = (0, 1/2, 1/2, 1)`. -/
-noncomputable def rk4Tableau : ButcherTableau 4 where
-  matrix := Matrix.of fun i j ↦
-    match i.1, j.1 with | 1, 0 => 1 / 2 | 2, 1 => 1 / 2 | 3, 2 => 1 | _, _ => 0
-  weights := fun i ↦ match i.1 with | 0 => 1 / 6 | 1 => 1 / 3 | 2 => 1 / 3 | _ => 1 / 6
-  nodes := fun i ↦ match i.1 with | 0 => 0 | 1 => 1 / 2 | 2 => 1 / 2 | _ => 1
+and `c = (0, 1/2, 1/2, 1)`, reusing canonical `classicRK4Tableau`. -/
+noncomputable abbrev rk4Tableau : ButcherTableau 4 := classicRK4Tableau
 
 /-- Definitional unfolding of `ButcherTableau.rk4Tableau`. -/
 lemma rk4Tableau_def :
     rk4Tableau =
       ⟨Matrix.of fun i j ↦
-          match i.1, j.1 with | 1, 0 => 1 / 2 | 2, 1 => 1 / 2 | 3, 2 => 1 | _, _ => 0,
-        fun i ↦ match i.1 with | 0 => 1 / 6 | 1 => 1 / 3 | 2 => 1 / 3 | _ => 1 / 6,
-        fun i ↦ match i.1 with | 0 => 0 | 1 => 1 / 2 | 2 => 1 / 2 | _ => 1⟩ := by rfl
+          match i.val, j.val with | 1, 0 => 1 / 2 | 2, 1 => 1 / 2 | 3, 2 => 1 | _, _ => 0,
+        fun i ↦ match i.val with | 0 => 1 / 6 | 1 => 1 / 3 | 2 => 1 / 3 | _ => 1 / 6,
+        fun i ↦ match i.val with | 0 => 0 | 1 => 1 / 2 | 2 => 1 / 2 | _ => 1⟩ := rfl
 
 /-- Strictly upper/diagonal entries `(i ≤ j)` of `rk4Tableau.matrix` vanish. -/
-@[simp, grind =] lemma rk4Tableau_matrix_of_le {i j : Fin 4} (hij : i ≤ j) :
-    rk4Tableau.matrix i j = 0 := by fin_cases i <;> fin_cases j <;> simp_all [rk4Tableau]
+lemma rk4Tableau_matrix_of_le {i j : Fin 4} (hij : i ≤ j) :
+    rk4Tableau.matrix i j = 0 := classicRK4Tableau_isExplicit i j hij
 
 /-- Entry `(1, 0)` of `rk4Tableau.matrix` equals `1 / 2`. -/
-@[simp, grind =] lemma rk4Tableau_matrix_one_zero : rk4Tableau.matrix 1 0 = 1 / 2 := by rfl
+lemma rk4Tableau_matrix_one_zero : rk4Tableau.matrix 1 0 = 1 / 2 := rfl
 
 /-- Entry `(2, 0)` of `rk4Tableau.matrix` equals `0`. -/
-@[simp, grind =] lemma rk4Tableau_matrix_two_zero : rk4Tableau.matrix 2 0 = 0 := by rfl
+lemma rk4Tableau_matrix_two_zero : rk4Tableau.matrix 2 0 = 0 := rfl
 
 /-- Entry `(2, 1)` of `rk4Tableau.matrix` equals `1 / 2`. -/
-@[simp, grind =] lemma rk4Tableau_matrix_two_one : rk4Tableau.matrix 2 1 = 1 / 2 := by rfl
+lemma rk4Tableau_matrix_two_one : rk4Tableau.matrix 2 1 = 1 / 2 := rfl
 
 /-- Entry `(3, 0)` of `rk4Tableau.matrix` equals `0`. -/
-@[simp, grind =] lemma rk4Tableau_matrix_three_zero : rk4Tableau.matrix 3 0 = 0 := by rfl
+lemma rk4Tableau_matrix_three_zero : rk4Tableau.matrix 3 0 = 0 := rfl
 
 /-- Entry `(3, 1)` of `rk4Tableau.matrix` equals `0`. -/
-@[simp, grind =] lemma rk4Tableau_matrix_three_one : rk4Tableau.matrix 3 1 = 0 := by rfl
+lemma rk4Tableau_matrix_three_one : rk4Tableau.matrix 3 1 = 0 := rfl
 
 /-- Entry `(3, 2)` of `rk4Tableau.matrix` equals `1`. -/
-@[simp, grind =] lemma rk4Tableau_matrix_three_two : rk4Tableau.matrix 3 2 = 1 := by rfl
+lemma rk4Tableau_matrix_three_two : rk4Tableau.matrix 3 2 = 1 := rfl
 
 /-- Weight `0` of `rk4Tableau` equals `1 / 6`. -/
-@[simp, grind =] lemma rk4Tableau_weights_zero : rk4Tableau.weights 0 = 1 / 6 := by rfl
+lemma rk4Tableau_weights_zero : rk4Tableau.weights 0 = 1 / 6 := rfl
 
 /-- Weight `1` of `rk4Tableau` equals `1 / 3`. -/
-@[simp, grind =] lemma rk4Tableau_weights_one : rk4Tableau.weights 1 = 1 / 3 := by rfl
+lemma rk4Tableau_weights_one : rk4Tableau.weights 1 = 1 / 3 := rfl
 
 /-- Weight `2` of `rk4Tableau` equals `1 / 3`. -/
-@[simp, grind =] lemma rk4Tableau_weights_two : rk4Tableau.weights 2 = 1 / 3 := by rfl
+lemma rk4Tableau_weights_two : rk4Tableau.weights 2 = 1 / 3 := rfl
 
 /-- Weight `3` of `rk4Tableau` equals `1 / 6`. -/
-@[simp, grind =] lemma rk4Tableau_weights_three : rk4Tableau.weights 3 = 1 / 6 := by rfl
+lemma rk4Tableau_weights_three : rk4Tableau.weights 3 = 1 / 6 := rfl
 
 /-- Node `0` of `rk4Tableau` equals `0`. -/
-@[simp, grind =] lemma rk4Tableau_nodes_zero : rk4Tableau.nodes 0 = 0 := by rfl
+lemma rk4Tableau_nodes_zero : rk4Tableau.nodes 0 = 0 := rfl
 
 /-- Node `1` of `rk4Tableau` equals `1 / 2`. -/
-@[simp, grind =] lemma rk4Tableau_nodes_one : rk4Tableau.nodes 1 = 1 / 2 := by rfl
+lemma rk4Tableau_nodes_one : rk4Tableau.nodes 1 = 1 / 2 := rfl
 
 /-- Node `2` of `rk4Tableau` equals `1 / 2`. -/
-@[simp, grind =] lemma rk4Tableau_nodes_two : rk4Tableau.nodes 2 = 1 / 2 := by rfl
+lemma rk4Tableau_nodes_two : rk4Tableau.nodes 2 = 1 / 2 := rfl
 
 /-- Node `3` of `rk4Tableau` equals `1`. -/
-@[simp, grind =] lemma rk4Tableau_nodes_three : rk4Tableau.nodes 3 = 1 := by rfl
+lemma rk4Tableau_nodes_three : rk4Tableau.nodes 3 = 1 := rfl
 
 /-- The classical RK4 tableau is node-consistent. -/
-theorem rk4Tableau_isNodeConsistent : rk4Tableau.IsNodeConsistent := by
-  rw [isNodeConsistent_iff]; intro i; fin_cases i <;> norm_num [Fin.sum_univ_four]
+theorem rk4Tableau_isNodeConsistent : rk4Tableau.IsNodeConsistent :=
+  classicRK4Tableau_isNodeConsistent
 
 /-- The classical RK4 tableau is explicit. -/
-theorem rk4Tableau_isExplicit : rk4Tableau.IsExplicit := fun _ _ hij ↦ rk4Tableau_matrix_of_le hij
+theorem rk4Tableau_isExplicit : rk4Tableau.IsExplicit := classicRK4Tableau_isExplicit
 
 /-- The classical RK4 tableau satisfies all classical order-4 Butcher conditions. -/
 theorem rk4Tableau_isClassicalOrderFour : rk4Tableau.IsClassicalOrderFour := by

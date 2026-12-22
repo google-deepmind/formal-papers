@@ -19,7 +19,7 @@ import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.NumberTheory.AbelSummation
-import TauCeti.Analysis.SpecialFunctions.LogIntegral
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
 
 /-!
 # Saffari's Asymptotic Expansion for the Summatory Function of $\omega(n)$
@@ -44,6 +44,12 @@ axioms via the Prime Number Theorem with arbitrary logarithmic power saving:
 - `ArithmeticFunction.sum_primesLE_div_asymptotic_expansion`
 - `ArithmeticFunction.sum_cardDistinctFactors_asymptotic_expansion`
 - `ArithmeticFunction.avg_cardDistinctFactors_asymptotic_expansion`
+
+## References
+
+* Mehdi Hassani, Mohammadreza Esfandiari, *On the geometric mean of the values of positive
+  multiplicative arithmetical functions*, arXiv:2210.04605 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -273,21 +279,6 @@ theorem saffariCoeff_one : saffariCoeff 1 = Real.eulerMascheroniConstant - 1 := 
 
 /-! ### Part 2: Sharp PNT error for Mertens' second sum -/
 
-private lemma hasDerivAt_logIntegral {t : ℝ} (ht : 1 < t) :
-    HasDerivAt TauCeti.Real.logIntegral (Real.log t)⁻¹ t := by
-  have hcontOn : ContinuousOn (fun u : ℝ ↦ (Real.log u)⁻¹) (Set.Ioi (1 : ℝ)) := by
-    simpa [pow_one] using TauCeti.Real.continuousOn_inv_log_pow 1
-  have hint : IntervalIntegrable (fun u : ℝ ↦ (Real.log u)⁻¹) volume (2 : ℝ) t := by
-    simpa [pow_one] using TauCeti.Real.intervalIntegrable_inv_log_pow 1 one_lt_two ht
-  have hmeas : AEStronglyMeasurable (fun u : ℝ ↦ (Real.log u)⁻¹)
-      (volume.restrict (Set.Ioi (1 : ℝ))) :=
-    hcontOn.aestronglyMeasurable measurableSet_Ioi
-  have hd := intervalIntegral.integral_hasDerivAt_right hint
-    (AEStronglyMeasurable.stronglyMeasurableAtFilter_of_mem hmeas (Ioi_mem_nhds ht))
-    (hcontOn.continuousAt (Ioi_mem_nhds ht))
-  simpa [show (fun x ↦ ∫ u in (2 : ℝ)..x, (Real.log u)⁻¹) = TauCeti.Real.logIntegral from
-    (funext TauCeti.Real.logIntegral_def).symm] using hd
-
 private lemma sum_indicator_prime_eq_primeCounting (t : ℝ) :
     ∑ k ∈ Finset.Icc 0 ⌊t⌋₊, (if k.Prime then (1 : ℝ) else 0) = (⌊t⌋₊.primeCounting : ℝ) := by
   rw [← Finset.sum_filter, ← Nat.primesLE_eq_filter_Icc_zero, Finset.sum_const, nsmul_eq_mul,
@@ -340,12 +331,13 @@ private lemma logIntegral_div_add_integral {x : ℝ} (hx : 2 ≤ x) :
       (Real.hasDerivAt_log hlogt).comp t (Real.hasDerivAt_log ht0)
     have h2 : HasDerivAt (fun u : ℝ ↦ TauCeti.Real.logIntegral u / u)
         (((Real.log t)⁻¹ * t - TauCeti.Real.logIntegral t * 1) / t ^ 2) t :=
-      (hasDerivAt_logIntegral ht1).fun_div (hasDerivAt_id t) ht0
+      (TauCeti.Real.hasDerivAt_logIntegral ht1).fun_div (hasDerivAt_id t) ht0
     convert h1.sub h2 using 1
     field_simp
     ring
-  have hcont_li : ContinuousOn TauCeti.Real.logIntegral (Set.Icc (2 : ℝ) x) := fun t ht ↦
-    (hasDerivAt_logIntegral (one_lt_two.trans_le ht.1)).continuousAt.continuousWithinAt
+  have hcont_li : ContinuousOn TauCeti.Real.logIntegral (Set.Icc (2 : ℝ) x) :=
+    TauCeti.Real.differentiableOn_logIntegral.continuousOn.mono
+      fun _ ht ↦ one_lt_two.trans_le ht.1
   have hint : IntervalIntegrable (fun t : ℝ ↦ TauCeti.Real.logIntegral t / t ^ 2)
       volume (2 : ℝ) x := by
     refine ContinuousOn.intervalIntegrable ?_; rw [Set.uIcc_of_le hx]
@@ -415,8 +407,8 @@ theorem exists_abs_mertensSecondSum_sub_log_log_sub_meisselMertensConstant_le (A
     simpa [E, TauCeti.Real.logIntegral_def] using hPNT t ht
   have hE_meas :
       AEStronglyMeasurable (fun t : ℝ ↦ E t / t ^ 2) (volume.restrict (Set.Ioi (1 : ℝ))) := by
-    have hm2 : ContinuousOn TauCeti.Real.logIntegral (Set.Ioi (1 : ℝ)) := fun t ht ↦
-      (hasDerivAt_logIntegral ht).continuousAt.continuousWithinAt
+    have hm2 : ContinuousOn TauCeti.Real.logIntegral (Set.Ioi (1 : ℝ)) :=
+      TauCeti.Real.differentiableOn_logIntegral.continuousOn
     have hmul : AEStronglyMeasurable (fun t : ℝ ↦ E t * (t ^ 2)⁻¹)
         (volume.restrict (Set.Ioi (1 : ℝ))) :=
       (measurable_primeCounting_floor.aestronglyMeasurable.restrict.sub
@@ -445,8 +437,9 @@ theorem exists_abs_mertensSecondSum_sub_log_log_sub_meisselMertensConstant_le (A
         (∫ t in Set.Ioc (2 : ℝ) x, (⌊t⌋₊.primeCounting : ℝ) / t ^ 2) -
           (∫ t in Set.Ioc (2 : ℝ) x, TauCeti.Real.logIntegral t / t ^ 2) =
         ∫ t in Set.Ioc (2 : ℝ) x, E t / t ^ 2 := by
-      have hcont_li : ContinuousOn TauCeti.Real.logIntegral (Set.Icc (2 : ℝ) x) := fun _ ht ↦
-        (hasDerivAt_logIntegral (one_lt_two.trans_le ht.1)).continuousAt.continuousWithinAt
+      have hcont_li : ContinuousOn TauCeti.Real.logIntegral (Set.Icc (2 : ℝ) x) :=
+        TauCeti.Real.differentiableOn_logIntegral.continuousOn.mono
+          fun _ ht ↦ one_lt_two.trans_le ht.1
       have hi2 : IntegrableOn (fun t : ℝ ↦ TauCeti.Real.logIntegral t / t ^ 2)
           (Set.Ioc (2 : ℝ) x) :=
         (hcont_li.div (continuousOn_id.pow 2) fun t ht ↦ by
@@ -808,7 +801,7 @@ private lemma abs_head_primeCounting_sub_logIntegral_le {r n K : ℕ} {C_pnt : �
     have hu_pos : 0 < u := zero_lt_one.trans_le hu.1
     have ht1 : 1 < (n : ℝ) / u :=
       one_lt_two.trans_le (hnK.trans (div_le_div_of_nonneg_left hn_pos.le hu_pos hu.2))
-    exact ((hasDerivAt_logIntegral ht1).continuousAt.comp
+    exact ((TauCeti.Real.hasDerivAt_logIntegral ht1).continuousAt.comp
       (continuousAt_const.div continuousAt_id hu_pos.ne')).continuousWithinAt
   have hint_inv : IntervalIntegrable (fun u : ℝ ↦ u⁻¹) volume (1 : ℝ) (K : ℝ) := by
     refine ContinuousOn.intervalIntegrable ?_; rw [Set.uIcc_of_le hK_ge1]
@@ -871,7 +864,7 @@ private lemma euler_maclaurin_logIntegral_div {n K : ℕ} (hK1 : 1 ≤ K)
       convert (hasDerivAt_inv hu_pos.ne').const_mul (n : ℝ) using 1
       · ext v; exact div_eq_mul_inv (n : ℝ) v
       · ring
-    exact ((hasDerivAt_logIntegral ht1).comp u hdiv).congr_deriv
+    exact ((TauCeti.Real.hasDerivAt_logIntegral ht1).comp u hdiv).congr_deriv
       (by dsimp [dg]; rw [Real.log_div hn_pos.ne' hu_pos.ne']; ring)
   have hg_cont : ContinuousOn g (Set.Icc (1 : ℝ) (K : ℝ)) := fun u hu ↦
     (hg_deriv u hu).continuousAt.continuousWithinAt

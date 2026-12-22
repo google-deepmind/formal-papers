@@ -53,6 +53,11 @@ and Bose–Mesner primitive idempotent bases $(E, P, Q)$ for finite distance-reg
   `SimpleGraph.IsDistanceRegular.exists_isBoseMesnerBasis`
 - `SimpleGraph.exists_isBoseMesnerBasis_top_fin_three`,
   `SimpleGraph.exists_isBoseMesnerBasis_cycleGraph_four`
+
+## References
+
+* Janoš Vidali, *Using symbolic computation to prove nonexistence of distance-regular graphs*,
+  arXiv:1803.10797 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1108,30 +1113,30 @@ theorem IsDistanceRegular.exists_isBoseMesnerBasis [Fintype V] {G : SimpleGraph 
   have hA : A.IsHermitian := by
     ext u v; simp [A, Matrix.conjTranspose_apply, distMatrix_apply, edist_comm]
   let S : Finset ℝ := Finset.univ.image hA.eigenvalues
-  have hproj_lin : LinearIndependent ℝ (fun θ : S ↦ spectralProj hA θ.1) := by
+  have hproj_lin : LinearIndependent ℝ (fun θ : S ↦ spectralProj hA θ.val) := by
     rw [Fintype.linearIndependent_iff]
     intro c hsum θ
-    have hmul : (∑ θ' : S, c θ' • spectralProj hA θ'.1) * spectralProj hA θ.1 = 0 := by
+    have hmul : (∑ θ' : S, c θ' • spectralProj hA θ'.val) * spectralProj hA θ.val = 0 := by
       rw [hsum, Matrix.zero_mul]
     rw [Finset.sum_mul, Finset.sum_eq_single θ] at hmul
     · rw [Matrix.smul_mul, spectralProj_mul hA, ite_eq_left rfl] at hmul
-      exact (smul_eq_zero.mp hmul).resolve_right (spectralProj_ne_zero hA θ.2)
+      exact (smul_eq_zero.mp hmul).resolve_right (spectralProj_ne_zero hA θ.property)
     · intro θ' _ hne
-      have hne' : θ'.1 ≠ θ.1 := fun h ↦ hne (Subtype.ext h)
+      have hne' : θ'.val ≠ θ.val := fun h ↦ hne (Subtype.ext h)
       rw [Matrix.smul_mul, spectralProj_mul hA, ite_eq_right hne', smul_zero]
     · intro hm; exact (hm (Finset.mem_univ θ)).elim
   have hdist_lin : LinearIndependent ℝ (fun j : Fin (ρ + 1) ↦ G.distMatrix j.val) := by
     rw [Fintype.linearIndependent_iff]
     intro c hsum
     exact (hG.connected.distMatrix_linear_eq_zero_iff hG.diam_eq c).mp hsum
-  have hspan_eq : Submodule.span ℝ (Set.range fun θ : S ↦ spectralProj hA θ.1) =
+  have hspan_eq : Submodule.span ℝ (Set.range fun θ : S ↦ spectralProj hA θ.val) =
       Submodule.span ℝ (Set.range fun j : Fin (ρ + 1) ↦ G.distMatrix j.val) := by
     refine le_antisymm ?_ ?_
     · rw [Submodule.span_le]
       rintro _ ⟨θ, rfl⟩
-      obtain ⟨p, hp⟩ := exists_poly_spectralProj hA θ.2
+      obtain ⟨p, hp⟩ := exists_poly_spectralProj hA θ.property
       obtain ⟨c, hc⟩ := exists_coeffs_aeval_distMatrix hG p
-      change spectralProj hA θ.1 ∈
+      change spectralProj hA θ.val ∈
         Submodule.span ℝ (Set.range fun j : Fin (ρ + 1) ↦ G.distMatrix j.val)
       rw [← hp, hc]
       exact Submodule.sum_mem _ fun j _ ↦
@@ -1139,7 +1144,7 @@ theorem IsDistanceRegular.exists_isBoseMesnerBasis [Fintype V] {G : SimpleGraph 
     · rw [Submodule.span_le]
       rintro _ ⟨j, rfl⟩
       obtain ⟨q, hq⟩ := exists_poly_distMatrix hG (Nat.lt_succ_iff.mp j.isLt)
-      change G.distMatrix j.val ∈ Submodule.span ℝ (Set.range fun θ : S ↦ spectralProj hA θ.1)
+      change G.distMatrix j.val ∈ Submodule.span ℝ (Set.range fun θ : S ↦ spectralProj hA θ.val)
       rw [hq, aeval_eq_sum_spectralProj hA, ← Finset.sum_coe_sort S]
       exact Submodule.sum_mem _ fun θ _ ↦
         Submodule.smul_mem _ _ (Submodule.subset_span ⟨θ, rfl⟩)
@@ -1153,10 +1158,10 @@ theorem IsDistanceRegular.exists_isBoseMesnerBasis [Fintype V] {G : SimpleGraph 
   have hSDcard : SD.card = ρ + 1 := by
     rw [Finset.card_image_of_injective _ OrderDual.toDual.injective, hScard]
   let φ : Fin (ρ + 1) ≃o SD := SD.orderIsoOfFin hSDcard
-  let θ_seq : Fin (ρ + 1) → ℝ := fun i ↦ OrderDual.ofDual (φ i).1
+  let θ_seq : Fin (ρ + 1) → ℝ := fun i ↦ OrderDual.ofDual (φ i).val
   have hθ_mem : ∀ i : Fin (ρ + 1), θ_seq i ∈ S := by
     intro i
-    obtain ⟨θ, hθ, heq⟩ := Finset.mem_image.mp (φ i).2
+    obtain ⟨θ, hθ, heq⟩ := Finset.mem_image.mp (φ i).property
     simpa [θ_seq, ← heq] using hθ
   have hθ_anti : ∀ {i j : Fin (ρ + 1)}, i < j → θ_seq j < θ_seq i := by
     intro i j hij

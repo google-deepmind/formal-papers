@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Topology.Order.OrderClosed
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Winding.Number.Degree
 import TauCeti.Analysis.Contour.Winding.Number.Reparam
 
@@ -59,6 +60,12 @@ invertible matrix loops `C(UnitAddCircle, Matrix (Fin k) (Fin k) ℂ)`:
   `Toeplitz.unitCircleWinding_mul_fourier_one_sub`, `Toeplitz.unitCircleWinding_laurentQuad`.
 - `Toeplitz.exists_homotopy_fourier_of_unitCircleWinding`,
   `Toeplitz.exists_gl_homotopy_diagonal_fourier`, `Toeplitz.exists_gl_homotopy_diagonal_det`.
+
+## References
+
+* Habib Ammari, Silvio Barandun, Yannick De Bruijn, Ping Liu, Clemens Thalhammer, *Spectra and
+  pseudo-spectra of tridiagonal $k$-Toeplitz matrices and the topological origin of the
+  non-Hermitian skin effect*, arXiv:2401.12626 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,7 +107,7 @@ def unitCircleDirPath (φ : C(UnitAddCircle, ℂ)) (hφ : ∀ t, φ t ≠ 0) :
     div_norm_mem_circle (hφ ((t : ℝ) : UnitAddCircle))⟩
   continuous_toFun := by
     have hcont : Continuous (fun t : I ↦ φ ((t : ℝ) : UnitAddCircle)) :=
-      φ.continuous.comp ((AddCircle.continuous_mk' 1).comp continuous_subtype_val)
+      φ.continuous.comp ((AddCircle.continuous_mk' 1).comp continuous_subtypeVal)
     exact Continuous.subtype_mk
       (hcont.div (Complex.continuous_ofReal.comp hcont.norm) fun t ↦
         Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (hφ ((t : ℝ) : UnitAddCircle)))) _
@@ -161,14 +168,15 @@ theorem unitCircleWinding_eq_of_argLift (φ : C(UnitAddCircle, ℂ)) (hφ : ∀ 
     unitCircleWinding φ hφ = n := by
   rw [unitCircleWinding_def]
   refine Circle.degree_eq_of_sub_eq (unitCircleDirPath φ hφ)
-    (θ := fun t : I ↦ θ t) (hθ.comp_continuous continuous_subtype_val fun t ↦ t.2) (fun t ↦ ?_)
+    (θ := fun t : I ↦ θ t) (hθ.comp_continuous continuous_subtypeVal fun t ↦ t.property)
+      (fun t ↦ ?_)
     (by simpa [mul_comm] using hn)
   apply Circle.ext
   rw [Circle.coe_exp, coe_unitCircleDirPath_apply]
   have hnorm : (‖φ ((t : ℝ) : UnitAddCircle)‖ : ℂ) ≠ 0 :=
     Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (hφ ((t : ℝ) : UnitAddCircle)))
   rw [eq_div_iff hnorm, mul_comm]
-  exact (hlift t t.2).symm
+  exact (hlift t t.property).symm
 
 /-- Pointwise equal nowhere-vanishing continuous loops have equal winding numbers. -/
 theorem unitCircleWinding_congr {φ ψ : C(UnitAddCircle, ℂ)}
@@ -186,19 +194,19 @@ theorem unitCircleWinding_const {c : ℂ} (hc : c ≠ 0) :
   simp [ContinuousMap.const_apply]
 
 private lemma fourier_unitAddCircle_ne_zero (n : ℤ) (t : UnitAddCircle) :
-    fourier (T := 1) n t ≠ 0 := by
+    AddCircle.fourier (T := 1) n t ≠ 0 := by
   obtain ⟨x, -, rfl⟩ := exists_mem_Ico_zero_one t
-  rw [fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply]
   exact Complex.exp_ne_zero _
 
 /-- The `n`-th Fourier character `t ↦ e^{2π i n t}` on `UnitAddCircle` has winding number `n`. -/
 @[simp]
 theorem unitCircleWinding_fourier (n : ℤ)
-    (hn : ∀ t : UnitAddCircle, fourier (T := 1) n t ≠ 0) :
-    unitCircleWinding (fourier (T := 1) n) hn = n := by
+    (hn : ∀ t : UnitAddCircle, AddCircle.fourier (T := 1) n t ≠ 0) :
+    unitCircleWinding (AddCircle.fourier (T := 1) n) hn = n := by
   refine unitCircleWinding_eq_of_argLift _ _
     (θ := fun t : ℝ ↦ 2 * Real.pi * (n : ℝ) * t) (by fun_prop) (fun t _ ↦ ?_) (by ring)
-  rw [fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply]
   have h_arg : 2 * (Real.pi : ℂ) * Complex.I * (n : ℂ) * (t : ℂ) / (1 : ℝ) =
       ((2 * Real.pi * (n : ℝ) * t : ℝ) : ℂ) * Complex.I := by
     push_cast
@@ -215,7 +223,7 @@ theorem unitCircleWinding_mul {φ ψ : C(UnitAddCircle, ℂ)}
   obtain ⟨θ₂, hθ₂_cont, hθ₂_lift, hθ₂_end⟩ := exists_argLift_unitCircle ψ hψ
   refine unitCircleWinding_eq_of_argLift _ _ (θ := fun t ↦ θ₁ t + θ₂ t) (hθ₁_cont.add hθ₂_cont)
     (fun t ht ↦ ?_) (by push_cast; linarith)
-  simp only [ContinuousMap.mul_apply, norm_mul, Complex.ofReal_mul, Complex.ofReal_add, add_mul,
+  simp only [mul_apply, norm_mul, Complex.ofReal_mul, Complex.ofReal_add, add_mul,
     Complex.exp_add]
   linear_combination (hθ₁_lift t ht) * ψ (t : UnitAddCircle) +
     ((‖φ (t : UnitAddCircle)‖ : ℂ) * Complex.exp ((θ₁ t : ℂ) * Complex.I)) * (hθ₂_lift t ht)
@@ -227,7 +235,7 @@ private lemma prod_continuousMap_apply {ι : Type*} (s : Finset ι)
   induction s using Finset.induction with
   | empty => rfl
   | insert a s ha ih =>
-    rw [Finset.prod_insert ha, ContinuousMap.mul_apply, ih, Finset.prod_insert ha]
+    rw [Finset.prod_insert ha, mul_apply, ih, Finset.prod_insert ha]
 
 /-- The winding number of a finite pointwise product of nowhere-vanishing loops is the sum of
 their winding numbers. -/
@@ -314,7 +322,7 @@ theorem unitCircleWinding_eq_of_homotopy (H : C(unitInterval × UnitAddCircle, �
   rw [unitCircleWinding_def, unitCircleWinding_def]
   have hcont : Continuous (fun st : I × I ↦ H (st.1, ((st.2 : ℝ) : UnitAddCircle))) :=
     H.continuous.comp (continuous_fst.prodMk
-      ((AddCircle.continuous_mk' 1).comp (continuous_subtype_val.comp continuous_snd)))
+      ((AddCircle.continuous_mk' 1).comp (continuous_subtypeVal.comp continuous_snd)))
   have hmem (st : I × I) :
       H (st.1, ((st.2 : ℝ) : UnitAddCircle)) /
         (‖H (st.1, ((st.2 : ℝ) : UnitAddCircle))‖ : ℂ) ∈ Submonoid.unitSphere ℂ :=
@@ -364,7 +372,7 @@ theorem unitCircleWinding_eq_contour_windingNumber (φ : C(UnitAddCircle, ℂ))
   have hγ₀_diff : ContDiff ℝ 1 γ₀ := hγ.comp (contDiff_const.mul contDiff_id)
   let Γ : Path (γ 0) (γ 0) :=
     { toFun := fun t : I ↦ γ₀ t
-      continuous_toFun := hγ₀_diff.continuous.comp continuous_subtype_val
+      continuous_toFun := hγ₀_diff.continuous.comp continuous_subtypeVal
       source' := by simp [γ₀]
       target' := by simpa [γ₀] using hclosed }
   have hΓ_eqOn : Set.EqOn Γ.extend γ₀ (Set.Icc 0 1) := fun t ht ↦ Path.extend_apply Γ ht
@@ -372,7 +380,7 @@ theorem unitCircleWinding_eq_contour_windingNumber (φ : C(UnitAddCircle, ℂ))
     (TauCeti.IsPiecewiseC1On.of_contDiffOn hγ₀_diff.contDiffOn).congr
       (by rw [Set.uIcc_of_le zero_le_one]; exact hΓ_eqOn)
   have hdeg := TauCeti.Contour.windingNumber_eq_degree_of_eq_div_norm Γ
-    (unitCircleDirPath φ hφ) hΓ_pw (fun t ↦ havoid_all _) fun t ↦ by
+    (unitCircleDirPath φ hφ) hΓ_pw.absolutelyContinuousOnInterval fun t ↦ by
       rw [coe_unitCircleDirPath_apply, hφγ t]
       rfl
   have hcongr : TauCeti.Contour.windingNumber Γ.extend 0 1 w =
@@ -384,9 +392,6 @@ theorem unitCircleWinding_eq_contour_windingNumber (φ : C(UnitAddCircle, ℂ))
       TauCeti.Contour.windingNumber γ 0 (2 * Real.pi) w := by
     have h := TauCeti.Contour.windingNumber_comp_mul_add (γ := γ) (a := 0) (b := 1) (z₀ := w)
       (r := 2 * Real.pi) (s := 0)
-      (fun u _ ↦ (hγ.differentiable one_ne_zero).differentiableAt)
-      (hγ.continuous_deriv le_rfl).continuousOn
-      (fun u _ ↦ havoid_all u)
     simp only [add_zero, mul_zero, mul_one] at h
     exact h
   rw [unitCircleWinding_def, ← hdeg, hcongr, hreparam]
@@ -395,13 +400,13 @@ theorem unitCircleWinding_eq_contour_windingNumber (φ : C(UnitAddCircle, ℂ))
 `‖z₀‖ ≠ R`): equals `1` if `‖z₀‖ < R` and `0` if `R < ‖z₀‖`. -/
 theorem unitCircleWinding_mul_fourier_one_sub {R : ℝ} {z₀ : ℂ} (hR : 0 < R)
     (hz₀ : ‖z₀‖ ≠ R)
-    (h : ∀ t : UnitAddCircle, (R : ℂ) * fourier (T := 1) 1 t - z₀ ≠ 0) :
+    (h : ∀ t : UnitAddCircle, (R : ℂ) * AddCircle.fourier (T := 1) 1 t - z₀ ≠ 0) :
     unitCircleWinding
-      ⟨fun t ↦ (R : ℂ) * fourier (T := 1) 1 t - z₀, by fun_prop⟩ h =
+      ⟨fun t ↦ (R : ℂ) * AddCircle.fourier (T := 1) 1 t - z₀, by fun_prop⟩ h =
       if ‖z₀‖ < R then 1 else 0 := by
-  have hnorm_fourier (t : UnitAddCircle) : ‖(R : ℂ) * fourier (T := 1) 1 t‖ = R := by
+  have hnorm_fourier (t : UnitAddCircle) : ‖(R : ℂ) * AddCircle.fourier (T := 1) 1 t‖ = R := by
     obtain ⟨x, -, rfl⟩ := exists_mem_Ico_zero_one t
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hR.le, fourier_coe_apply]
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hR.le, AddCircle.fourier_coe_apply]
     have h_arg : 2 * (Real.pi : ℂ) * Complex.I * ((1 : ℤ) : ℂ) * (x : ℂ) / (1 : ℝ) =
         ((2 * Real.pi * x : ℝ) : ℂ) * Complex.I := by
       push_cast; ring
@@ -409,23 +414,25 @@ theorem unitCircleWinding_mul_fourier_one_sub {R : ℝ} {z₀ : ℂ} (hR : 0 < R
   rcases lt_or_gt_of_ne hz₀ with hlt | hgt
   · simp only [hlt, ↓reduceIte]
     let H : C(I × UnitAddCircle, ℂ) :=
-      ⟨fun p ↦ (R : ℂ) * fourier (T := 1) 1 p.2 - ((1 - (p.1 : ℝ) : ℝ) : ℂ) * z₀, by fun_prop⟩
+      ⟨fun p ↦ (R : ℂ) * AddCircle.fourier (T :=
+        1) 1 p.2 - ((1 - (p.1 : ℝ) : ℝ) : ℂ) * z₀, by fun_prop⟩
     have hH : ∀ p, H p ≠ 0 := by
       intro p hp
-      have heq : (R : ℂ) * fourier (T := 1) 1 p.2 = ((1 - (p.1 : ℝ) : ℝ) : ℂ) * z₀ :=
+      have heq : (R : ℂ) * AddCircle.fourier (T := 1) 1 p.2 = ((1 - (p.1 : ℝ) : ℝ) : ℂ) * z₀ :=
         sub_eq_zero.mp hp
       have hn := congrArg Norm.norm heq
       rw [hnorm_fourier p.2, norm_mul, Complex.norm_real,
-        Real.norm_of_nonneg (sub_nonneg.mpr p.1.2.2)] at hn
+        Real.norm_of_nonneg (sub_nonneg.mpr p.1.property.2)] at hn
       have hle : (1 - (p.1 : ℝ)) * ‖z₀‖ ≤ 1 * ‖z₀‖ :=
-        mul_le_mul_of_nonneg_right (by linarith [p.1.2.1]) (norm_nonneg z₀)
+        mul_le_mul_of_nonneg_right (by linarith [p.1.property.1]) (norm_nonneg z₀)
       linarith
     have hhom := unitCircleWinding_eq_of_homotopy H hH
-    have h0 : unitCircleWinding ⟨fun t ↦ (R : ℂ) * fourier (T := 1) 1 t - z₀, by fun_prop⟩ h =
+    have h0 : unitCircleWinding ⟨fun t ↦ (R : ℂ) * AddCircle.fourier (T :=
+      1) 1 t - z₀, by fun_prop⟩ h =
         unitCircleWinding (H.curry 0) (fun t ↦ by simpa using hH (0, t)) :=
       unitCircleWinding_congr _ _ fun t ↦ by simp [H]
     have h1 : unitCircleWinding (H.curry 1) (fun t ↦ by simpa using hH (1, t)) =
-        unitCircleWinding ((R : ℂ) • fourier (T := 1) 1)
+        unitCircleWinding ((R : ℂ) • AddCircle.fourier (T := 1) 1)
           (fun t ↦ mul_ne_zero (Complex.ofReal_ne_zero.mpr hR.ne')
             (fourier_unitAddCircle_ne_zero 1 t)) :=
       unitCircleWinding_congr _ _ fun t ↦ by simp [H]
@@ -435,20 +442,21 @@ theorem unitCircleWinding_mul_fourier_one_sub {R : ℝ} {z₀ : ℂ} (hR : 0 < R
   · simp only [not_lt.mpr hgt.le, ↓reduceIte]
     have hz₀_ne : -z₀ ≠ 0 := neg_ne_zero.mpr (norm_pos_iff.mp (hR.trans hgt))
     let H : C(I × UnitAddCircle, ℂ) :=
-      ⟨fun p ↦ ((1 - (p.1 : ℝ) : ℝ) : ℂ) * ((R : ℂ) * fourier (T := 1) 1 p.2) - z₀,
+      ⟨fun p ↦ ((1 - (p.1 : ℝ) : ℝ) : ℂ) * ((R : ℂ) * AddCircle.fourier (T := 1) 1 p.2) - z₀,
         by fun_prop⟩
     have hH : ∀ p, H p ≠ 0 := by
       intro p hp
-      have heq : z₀ = ((1 - (p.1 : ℝ) : ℝ) : ℂ) * ((R : ℂ) * fourier (T := 1) 1 p.2) :=
+      have heq : z₀ = ((1 - (p.1 : ℝ) : ℝ) : ℂ) * ((R : ℂ) * AddCircle.fourier (T := 1) 1 p.2) :=
         (sub_eq_zero.mp hp).symm
       have hn := congrArg Norm.norm heq
-      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (sub_nonneg.mpr p.1.2.2),
+      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (sub_nonneg.mpr p.1.property.2),
         hnorm_fourier p.2] at hn
       have hle : (1 - (p.1 : ℝ)) * R ≤ 1 * R :=
-        mul_le_mul_of_nonneg_right (by linarith [p.1.2.1]) hR.le
+        mul_le_mul_of_nonneg_right (by linarith [p.1.property.1]) hR.le
       linarith
     have hhom := unitCircleWinding_eq_of_homotopy H hH
-    have h0 : unitCircleWinding ⟨fun t ↦ (R : ℂ) * fourier (T := 1) 1 t - z₀, by fun_prop⟩ h =
+    have h0 : unitCircleWinding ⟨fun t ↦ (R : ℂ) * AddCircle.fourier (T :=
+      1) 1 t - z₀, by fun_prop⟩ h =
         unitCircleWinding (H.curry 0) (fun t ↦ by simpa using hH (0, t)) :=
       unitCircleWinding_congr _ _ fun t ↦ by simp [H]
     have h1 : unitCircleWinding (H.curry 1) (fun t ↦ by simpa using hH (1, t)) =
@@ -466,42 +474,44 @@ theorem unitCircleWinding_laurentQuad {A B c z₁ z₂ : ℂ} {R : ℝ} (hR : 0 
     (hz₁ : ‖z₁‖ ≠ R) (hz₂ : ‖z₂‖ ≠ R)
     (ψ : C(UnitAddCircle, ℂ))
     (hψ_eq : ∀ t : UnitAddCircle,
-      ψ t = A * ((R : ℂ) * fourier (T := 1) 1 t) +
-        B * ((R : ℂ) * fourier (T := 1) 1 t)⁻¹ + c)
+      ψ t = A * ((R : ℂ) * AddCircle.fourier (T := 1) 1 t) +
+        B * ((R : ℂ) * AddCircle.fourier (T := 1) 1 t)⁻¹ + c)
     (hψ : ∀ t, ψ t ≠ 0) :
     unitCircleWinding ψ hψ =
       (if ‖z₁‖ < R then (1 : ℤ) else 0) + (if ‖z₂‖ < R then 1 else 0) - 1 := by
   have hRc : (R : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hR.ne'
   have hAR : A * (R : ℂ)⁻¹ ≠ 0 := mul_ne_zero hA (inv_ne_zero hRc)
   have hfourier_inv (t : UnitAddCircle) :
-      (fourier (T := 1) 1 t)⁻¹ = fourier (T := 1) (-1) t := by
+      (AddCircle.fourier (T := 1) 1 t)⁻¹ = AddCircle.fourier (T := 1) (-1) t := by
     obtain ⟨x, -, rfl⟩ := exists_mem_Ico_zero_one t
-    rw [fourier_coe_apply, fourier_coe_apply, ← Complex.exp_neg]
+    rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply, ← Complex.exp_neg]
     congr 1; push_cast; ring
   have hψ_prod (t : UnitAddCircle) :
-      ψ t = (A * (R : ℂ)⁻¹) * fourier (T := 1) (-1) t *
-        ((R : ℂ) * fourier (T := 1) 1 t - z₁) *
-        ((R : ℂ) * fourier (T := 1) 1 t - z₂) := by
-    have hz : (R : ℂ) * fourier (T := 1) 1 t ≠ 0 :=
+      ψ t = (A * (R : ℂ)⁻¹) * AddCircle.fourier (T := 1) (-1) t *
+        ((R : ℂ) * AddCircle.fourier (T := 1) 1 t - z₁) *
+        ((R : ℂ) * AddCircle.fourier (T := 1) 1 t - z₂) := by
+    have hz : (R : ℂ) * AddCircle.fourier (T := 1) 1 t ≠ 0 :=
       mul_ne_zero hRc (fourier_unitAddCircle_ne_zero 1 t)
     rw [hψ_eq t, hfac _ hz, mul_inv, hfourier_inv t]
     ring
-  let φ₁ : C(UnitAddCircle, ℂ) := ⟨fun t ↦ (R : ℂ) * fourier (T := 1) 1 t - z₁, by fun_prop⟩
-  let φ₂ : C(UnitAddCircle, ℂ) := ⟨fun t ↦ (R : ℂ) * fourier (T := 1) 1 t - z₂, by fun_prop⟩
+  let φ₁ : C(UnitAddCircle, ℂ) := ⟨fun t ↦ (R : ℂ) * AddCircle.fourier (T :=
+    1) 1 t - z₁, by fun_prop⟩
+  let φ₂ : C(UnitAddCircle, ℂ) := ⟨fun t ↦ (R : ℂ) * AddCircle.fourier (T :=
+    1) 1 t - z₂, by fun_prop⟩
   have hφ₁ : ∀ t, φ₁ t ≠ 0 := fun t ht ↦ by
     have h0 := hψ_prod t
-    change (R : ℂ) * fourier (T := 1) 1 t - z₁ = 0 at ht
+    change (R : ℂ) * AddCircle.fourier (T := 1) 1 t - z₁ = 0 at ht
     rw [ht, mul_zero, zero_mul] at h0
     exact hψ t h0
   have hφ₂ : ∀ t, φ₂ t ≠ 0 := fun t ht ↦ by
     have h0 := hψ_prod t
-    change (R : ℂ) * fourier (T := 1) 1 t - z₂ = 0 at ht
+    change (R : ℂ) * AddCircle.fourier (T := 1) 1 t - z₂ = 0 at ht
     rw [ht, mul_zero] at h0
     exact hψ t h0
-  have hprod_ne (t : UnitAddCircle) : (fourier (T := 1) (-1) * φ₁ * φ₂) t ≠ 0 :=
+  have hprod_ne (t : UnitAddCircle) : (AddCircle.fourier (T := 1) (-1) * φ₁ * φ₂) t ≠ 0 :=
     mul_ne_zero (mul_ne_zero (fourier_unitAddCircle_ne_zero (-1) t) (hφ₁ t)) (hφ₂ t)
   have hcongr : unitCircleWinding ψ hψ =
-      unitCircleWinding ((A * (R : ℂ)⁻¹) • (fourier (T := 1) (-1) * φ₁ * φ₂))
+      unitCircleWinding ((A * (R : ℂ)⁻¹) • (AddCircle.fourier (T := 1) (-1) * φ₁ * φ₂))
         (fun t ↦ mul_ne_zero hAR (hprod_ne t)) :=
     unitCircleWinding_congr _ _ fun t ↦ by
       rw [hψ_prod t]
@@ -524,7 +534,7 @@ theorem exists_homotopy_fourier_of_unitCircleWinding (φ : C(UnitAddCircle, ℂ)
     ∃ H : C(unitInterval × UnitAddCircle, ℂ),
       (∀ p, H p ≠ 0) ∧
       (∀ t, H (0, t) = φ t) ∧
-      (∀ t, H (1, t) = fourier (T := 1) (unitCircleWinding φ hφ) t) := by
+      (∀ t, H (1, t) = AddCircle.fourier (T := 1) (unitCircleWinding φ hφ) t) := by
   set w : ℤ := unitCircleWinding φ hφ
   obtain ⟨θ, hθ_cont, hθ_lift, hθ_end⟩ := exists_argLift_unitCircle φ hφ
   let α₀ : ℝ → ℝ := fun x ↦ θ x - 2 * Real.pi * (w : ℝ) * x
@@ -538,7 +548,7 @@ theorem exists_homotopy_fourier_of_unitCircleWinding (φ : C(UnitAddCircle, ℂ)
   let L : UnitAddCircle → ℂ := fun t ↦ (Real.log ‖φ t‖ : ℂ) + (α t : ℂ) * Complex.I
   have hL_cont : Continuous L := by unfold L; fun_prop
   let H : C(I × UnitAddCircle, ℂ) :=
-    ⟨fun p ↦ Complex.exp (((1 - (p.1 : ℝ) : ℝ) : ℂ) * L p.2) * fourier (T := 1) w p.2,
+    ⟨fun p ↦ Complex.exp (((1 - (p.1 : ℝ) : ℝ) : ℂ) * L p.2) * AddCircle.fourier (T := 1) w p.2,
       by fun_prop⟩
   refine ⟨H, fun p ↦ mul_ne_zero (Complex.exp_ne_zero _) (fourier_unitAddCircle_ne_zero w p.2),
     ?_, fun t ↦ by simp [H]⟩
@@ -549,14 +559,15 @@ theorem exists_homotopy_fourier_of_unitCircleWinding (φ : C(UnitAddCircle, ℂ)
     AddCircle.liftIco_zero_coe_apply (p := (1 : ℝ)) hx
   have hnorm_pos : 0 < ‖φ (x : UnitAddCircle)‖ := norm_pos_iff.mpr (hφ _)
   change Complex.exp (((1 - (0 : ℝ) : ℝ) : ℂ) * L (x : UnitAddCircle)) *
-      fourier (T := 1) w (x : UnitAddCircle) = φ (x : UnitAddCircle)
-  simp only [sub_zero, Complex.ofReal_one, one_mul, L, hα_apply, Complex.exp_add, fourier_coe_apply]
-  rw [← Complex.ofReal_exp, Real.exp_log hnorm_pos, mul_assoc, ← Complex.exp_add]
+      AddCircle.fourier (T := 1) w (x : UnitAddCircle) = φ (x : UnitAddCircle)
+  simp only [sub_zero, Complex.ofReal_one, one_mul, L, hα_apply, Complex.exp_add]
+  rw [← Complex.ofReal_exp, Real.exp_log hnorm_pos, AddCircle.fourier_coe_apply, mul_assoc,
+    ← Complex.exp_add]
   have h_exp : ((θ x - 2 * Real.pi * (w : ℝ) * x : ℝ) : ℂ) * Complex.I +
       2 * (Real.pi : ℂ) * Complex.I * (w : ℂ) * (x : ℂ) / 1 =
       (θ x : ℂ) * Complex.I := by
     push_cast; ring
-  rw [h_exp, ← hθ_lift x hx_icc]
+  rw [Complex.ofReal_one, h_exp, ← hθ_lift x hx_icc]
 
 /-! #### Internal $\mathrm{GL}_k(\mathbb{C})$ loop homotopy infrastructure -/
 
@@ -594,7 +605,7 @@ private lemma glLoopHomotopic_trans {k : ℕ}
     refine Continuous.if_le
       (H₁.continuous.comp ((hleft_cont.comp continuous_fst).prodMk continuous_snd))
       (H₂.continuous.comp ((hright_cont.comp continuous_fst).prodMk continuous_snd))
-      (continuous_subtype_val.comp continuous_fst) continuous_const fun p hp ↦ ?_
+      (continuous_subtypeVal.comp continuous_fst) continuous_const fun p hp ↦ ?_
     have h_l : leftI p.1 = 1 := Subtype.ext (by simp [leftI, hp])
     have h_r : rightI p.1 = 0 := Subtype.ext (by simp [rightI, hp])
     rw [h_l, h_r, h₁1 p.2, h₂0 p.2]
@@ -711,7 +722,7 @@ private lemma exists_sphere_loop_homotopy_const {n : ℕ} (hn : 1 ≤ n)
   let γ : Path (u 0) (u 0) :=
     { toFun := fun x : I ↦ u ((x : ℝ) : UnitAddCircle)
       continuous_toFun := u.continuous.comp ((AddCircle.continuous_mk' 1).comp
-        continuous_subtype_val)
+        continuous_subtypeVal)
       source' := by simp
       target' := by simp [coe_one_unitAddCircle] }
   obtain ⟨F₁⟩ := hloops (u 0) γ
@@ -759,7 +770,7 @@ private lemma exists_sphere_loop_homotopy_const {n : ℕ} (hn : 1 ≤ n)
     refine Continuous.if_le
       (G₁.continuous.comp ((hleft_cont.comp continuous_fst).prodMk continuous_snd))
       (ppath.continuous.comp (hright_cont.comp continuous_fst))
-      (continuous_subtype_val.comp continuous_fst) continuous_const fun p hp ↦ ?_
+      (continuous_subtypeVal.comp continuous_fst) continuous_const fun p hp ↦ ?_
     have hl : leftI p.1 = 1 := Subtype.ext (by simp [leftI, hp])
     have hr : rightI p.1 = 0 := Subtype.ext (by simp [rightI, hp])
     rw [hl, hr, hG₁1 p.2, ppath.source]
@@ -780,10 +791,10 @@ private lemma exists_gl_homotopy_transport_sphere {n : ℕ} (hn : 1 ≤ n)
     (e₀ : Metric.sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
     ∃ P : C(UnitAddCircle, Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ),
       GlLoopHomotopic (ContinuousMap.const UnitAddCircle 1) P ∧
-      ∀ t, P t *ᵥ (u t).1.ofLp = e₀.1.ofLp := by
+      ∀ t, P t *ᵥ (u t).val.ofLp = e₀.val.ofLp := by
   obtain ⟨G, hG0, hG1⟩ := exists_sphere_loop_homotopy_const hn u e₀
   have hG_cont : Continuous (fun p : I × UnitAddCircle ↦ (G p : EuclideanSpace ℂ (Fin (n + 1)))) :=
-    continuous_subtype_val.comp G.continuous
+    continuous_subtypeVal.comp G.continuous
   obtain ⟨δ, hδ_pos, hδ⟩ := Metric.uniformContinuous_iff.mp
     (CompactSpace.uniformContinuous_of_continuous hG_cont) 1 one_pos
   obtain ⟨M₀, hM₀⟩ := exists_nat_one_div_lt hδ_pos
@@ -812,7 +823,7 @@ private lemma exists_gl_homotopy_transport_sphere {n : ℕ} (hn : 1 ≤ n)
   have hchain : ∀ j ≤ M,
       ∃ P : C(UnitAddCircle, Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ),
         GlLoopHomotopic (ContinuousMap.const UnitAddCircle 1) P ∧
-        ∀ t, P t *ᵥ (u t).1.ofLp = (G (node j, t)).1.ofLp := by
+        ∀ t, P t *ᵥ (u t).val.ofLp = (G (node j, t)).val.ofLp := by
     intro j
     induction j with
     | zero =>
@@ -829,31 +840,31 @@ private lemma exists_gl_homotopy_transport_sphere {n : ℕ} (hn : 1 ≤ n)
       have hP_det (t : UnitAddCircle) : (P t).det ≠ 0 := by
         rw [← hHP_1 t]; exact hHP_det (1, t)
       let S : C(I × UnitAddCircle, Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) :=
-        ⟨fun p ↦ rankOneShear (G (node j, p.2)).1 (G (node (j + 1), p.2)).1 (p.1 : ℝ) * P p.2,
+        ⟨fun p ↦ rankOneShear (G (node j, p.2)).val (G (node (j + 1), p.2)).val (p.1 : ℝ) * P p.2,
           (continuous_rankOneShear
-            (continuous_subtype_val.comp
+            (continuous_subtypeVal.comp
               (G.continuous.comp (continuous_const.prodMk continuous_snd)))
-            (continuous_subtype_val.comp
+            (continuous_subtypeVal.comp
               (G.continuous.comp (continuous_const.prodMk continuous_snd)))
-            (continuous_subtype_val.comp continuous_fst)).mul
+            (continuous_subtypeVal.comp continuous_fst)).mul
             (P.continuous.comp continuous_snd)⟩
       let P' : C(UnitAddCircle, Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) := S.curry 1
       have hPP' : GlLoopHomotopic P P' := by
         refine ⟨S, fun p ↦ ?_, fun t ↦ ?_, fun t ↦ by simp [P']⟩
-        · change (rankOneShear (G (node j, p.2)).1 (G (node (j + 1), p.2)).1 (p.1 : ℝ) *
+        · change (rankOneShear (G (node j, p.2)).val (G (node (j + 1), p.2)).val (p.1 : ℝ) *
               P p.2).det ≠ 0
           rw [Matrix.det_mul]
           exact mul_ne_zero
             (det_rankOneShear_ne_zero
-              (mem_sphere_zero_iff_norm.mp (G (node j, p.2)).2)
-              (hstep_close j hj_lt p.2) p.1.2.1 p.1.2.2)
+              (mem_sphere_zero_iff_norm.mp (G (node j, p.2)).property)
+              (hstep_close j hj_lt p.2) p.1.property.1 p.1.property.2)
             (hP_det p.2)
         · simp [S, rankOneShear_zero]
       refine ⟨P', glLoopHomotopic_trans hP_hom hPP', fun t ↦ ?_⟩
-      have hP't : P' t = rankOneShear (G (node j, t)).1 (G (node (j + 1), t)).1 1 * P t := by
+      have hP't : P' t = rankOneShear (G (node j, t)).val (G (node (j + 1), t)).val 1 * P t := by
         simp [P', S]
       rw [hP't, ← Matrix.mulVec_mulVec, hP_act t,
-        rankOneShear_one_mulVec (mem_sphere_zero_iff_norm.mp (G (node j, t)).2)]
+        rankOneShear_one_mulVec (mem_sphere_zero_iff_norm.mp (G (node j, t)).property)]
   obtain ⟨P, hP_hom, hP_act⟩ := hchain M le_rfl
   have hnM : node M = 1 := Subtype.ext (by simp [node, hM_pos.ne'])
   refine ⟨P, hP_hom, fun t ↦ ?_⟩
@@ -934,7 +945,7 @@ private lemma glLoopHomotopic_diagonal_fourier_aux (m : ℕ) :
       (hf : ∀ t, (f t).det ≠ 0),
       GlLoopHomotopic f
         (diagLastLoop m
-          (fourier (T := 1)
+          (AddCircle.fourier (T := 1)
             (unitCircleWinding ⟨fun s ↦ (f s).det, f.continuous.matrix_det⟩ hf))) := by
   induction m with
   | zero =>
@@ -987,7 +998,7 @@ private lemma glLoopHomotopic_diagonal_fourier_aux (m : ℕ) :
       exact mul_ne_zero (hHP_det p) (hf p.2)
     have hf₁_col0 (t : UnitAddCircle) (i : Fin (n + 1)) :
         f₁ t i 0 = if i = 0 then (‖col0E t‖ : ℂ) else 0 := by
-      have hv : (fun a : Fin (n + 1) ↦ f t a 0) = (‖col0E t‖ : ℂ) • (u t).1.ofLp := by
+      have hv : (fun a : Fin (n + 1) ↦ f t a 0) = (‖col0E t‖ : ℂ) • (u t).val.ofLp := by
         ext a
         have hpos : (‖col0E t‖ : ℂ) ≠ 0 :=
           Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (hcol0_ne t))
@@ -1040,9 +1051,9 @@ private lemma glLoopHomotopic_diagonal_fourier_aux (m : ℕ) :
       rw [hrest, add_zero, hsub]
       have h00_pos : 0 < (1 - (p.1 : ℝ)) * ‖col0E p.2‖ + (p.1 : ℝ) := by
         have hpos : 0 < ‖col0E p.2‖ := norm_pos_iff.mpr (hcol0_ne p.2)
-        rcases p.1.2.1.eq_or_lt with hs0 | hs0
+        rcases p.1.property.1.eq_or_lt with hs0 | hs0
         · simpa [← hs0] using hpos
-        · linarith [mul_nonneg (sub_nonneg.mpr p.1.2.2) hpos.le]
+        · linarith [mul_nonneg (sub_nonneg.mpr p.1.property.2) hpos.le]
       have h00 : H₂ p 0 0 = (((1 - (p.1 : ℝ)) * ‖col0E p.2‖ + (p.1 : ℝ) : ℝ) : ℂ) := by
         change ((1 - (p.1 : ℝ) : ℝ) : ℂ) * f₁ p.2 0 0 +
           ((p.1 : ℝ) : ℂ) * liftBlockOne (g p.2) 0 0 = _
@@ -1063,7 +1074,7 @@ private lemma glLoopHomotopic_diagonal_fourier_aux (m : ℕ) :
       ⟨fun p ↦ liftBlockOne (Hg p), continuous_liftBlockOne.comp Hg.continuous⟩
     have hf₂_end : GlLoopHomotopic f₂
         (diagLastLoop n
-          (fourier (T := 1)
+          (AddCircle.fourier (T := 1)
             (unitCircleWinding ⟨fun s ↦ (f s).det, f.continuous.matrix_det⟩ hf))) := by
       refine ⟨H₃, fun p ↦ ?_, fun t ↦ ?_, fun t ↦ ?_⟩
       · simpa [H₃, det_liftBlockOne] using hHg_det p
@@ -1086,7 +1097,7 @@ theorem exists_gl_homotopy_diagonal_fourier {k : ℕ} (hk : 0 < k)
       (∀ t, H (0, t) = f t) ∧
       (∀ t, H (1, t) = Matrix.diagonal (fun i : Fin k ↦
         if i = ⟨k - 1, Nat.sub_lt hk Nat.one_pos⟩ then
-          fourier (T := 1)
+          AddCircle.fourier (T := 1)
             (unitCircleWinding ⟨fun s ↦ (f s).det, f.continuous.matrix_det⟩ hf) t
         else 1)) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
@@ -1108,7 +1119,7 @@ theorem exists_gl_homotopy_diagonal_det {k : ℕ} (hk : 0 < k)
   have hhom₁ := glLoopHomotopic_diagonal_fourier_aux m f hf
   obtain ⟨h, hh_ne, hh0, hh1⟩ := exists_homotopy_fourier_of_unitCircleWinding fdet hf
   have hhom₂ : GlLoopHomotopic (diagLastLoop m fdet)
-      (diagLastLoop m (fourier (T := 1) (unitCircleWinding fdet hf))) := by
+      (diagLastLoop m (AddCircle.fourier (T := 1) (unitCircleWinding fdet hf))) := by
     let lastIdx : Fin (m + 1) := ⟨m, Nat.lt_succ_self m⟩
     let Hd : C(I × UnitAddCircle, Matrix (Fin (m + 1)) (Fin (m + 1)) ℂ) :=
       ⟨fun p ↦ Matrix.diagonal (fun i : Fin (m + 1) ↦ if i = lastIdx then h p else 1), by

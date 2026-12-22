@@ -22,14 +22,7 @@ together with concrete separation and sharpness witnesses.
 * `SimpleGraph.edgeReachability`: local edge connectivity `λ(u, v) : ℕ∞` between two vertices `u`
   and `v`, defined as the supremum of natural thresholds `k` at which `u` and `v` are
   `k`-edge-reachable.
-* `SimpleGraph.edgeReachability_def`, `SimpleGraph.isEdgeReachable_iff_le_edgeReachability`,
-  `SimpleGraph.isEdgeReachable_enat_iff_le_edgeReachability`, `SimpleGraph.edgeReachability_comm`,
-  `SimpleGraph.edgeReachability_self`, `SimpleGraph.edgeReachability_mono`,
-  `SimpleGraph.edgeReachability_le_degree`,
-  `SimpleGraph.edgeConnectivity_eq_iInf_edgeReachability`,
-  `SimpleGraph.edgeConnectivity_le_edgeReachability`, `SimpleGraph.Iso.isEdgeReachable_iff`,
-  `SimpleGraph.Iso.edgeReachability_eq`, `SimpleGraph.edgeReachability_ofSimpleGraph`: core API
-  and Layer 2 multigraph bridge.
+* `SimpleGraph.edgeReachability_def`: definitional expansion of `SimpleGraph.edgeReachability`.
 * `SimpleGraph.upperEdgeConnectivity`: upper edge connectivity `λ⁺(G) : ℕ∞`, the supremum of
   `G.edgeReachability u v` over all pairs of distinct vertices `u ≠ v`.
 * `SimpleGraph.upperEdgeConnectivity_def`,
@@ -83,21 +76,6 @@ theorem edgeReachability_def (G : SimpleGraph V) (u v : V) :
     G.edgeReachability u v = ⨆ (k : ℕ) (_ : G.IsEdgeReachable k u v), (k : ℕ∞) :=
   le_antisymm (edgeReachability_le_iff.mpr fun k hk ↦ le_iSup₂_of_le k hk le_rfl)
     (iSup₂_le fun _ hk ↦ isEdgeReachable_iff_le_edgeReachability.mp hk)
-
-/-- Local edge reachability records exactly the `ℕ∞` thresholds at which two vertices are
-edge-reachable. -/
-theorem isEdgeReachable_enat_iff_le_edgeReachability {k : ℕ∞} :
-    G.IsEdgeReachable k u v ↔ k ≤ G.edgeReachability u v :=
-  isEdgeReachable_iff_le_edgeReachability
-
-/-- Local edge reachability in the multigraph `Graph.ofSimpleGraph G` coincides with
-`SimpleGraph.edgeReachability` in `G`. -/
-@[simp]
-theorem edgeReachability_ofSimpleGraph (G : SimpleGraph V) (u v : V) :
-    (Graph.ofSimpleGraph G).edgeReachability u v = G.edgeReachability u v :=
-  ENat.eq_of_forall_natCast_le_iff fun _ ↦ by
-    rw [← Graph.isEdgeReachable_iff_le_edgeReachability,
-      ← isEdgeReachable_iff_le_edgeReachability, Graph.isEdgeReachable_ofSimpleGraph_iff]
 
 end EdgeReachability
 
@@ -258,7 +236,7 @@ private theorem ofSimpleGraphCapacity_unitPairCapacity :
     G.ofSimpleGraphCapacity G.unitPairCapacity = fun _ ↦ (1 : ℕ) := by
   funext e
   rw [ofSimpleGraphCapacity_apply, unitPairCapacity_of_mem G]
-  simpa [Graph.edgeSet_ofSimpleGraph] using e.2
+  simpa [Graph.edgeSet_ofSimpleGraph] using e.property
 
 /-- The multigraph unit-capacity cut function of `Graph.ofSimpleGraph G` agrees with
 `TauCeti.pairCutCapacity G.unitPairCapacity`. -/
@@ -275,45 +253,27 @@ theorem edgeReachability_eq_pairMinimumValue [Fintype V] {u v : V} (hne : u ≠ 
     G.edgeReachability u v =
       ((TauCeti.TerminalCut.pairMinimumValue
         (TauCeti.pairCutCapacity G.unitPairCapacity) u v : ℕ) : ℕ∞) := by
-  let eV : V ≃ (Graph.ofSimpleGraph G).vertexSet :=
-    { toFun := G.toOfSimpleGraphVertex
-      invFun := Subtype.val
-      left_inv := fun x ↦ G.toOfSimpleGraphVertex_val x
-      right_inv := fun x ↦ Subtype.ext (G.toOfSimpleGraphVertex_val x.1) }
+  let eV : V ≃ (Graph.ofSimpleGraph G).vertexSet := G.ofSimpleGraphVertexEquiv
   have hfg : ∀ S : Finset V,
       (Graph.ofSimpleGraph G).edgeCutCapacity (fun _ ↦ (1 : ℕ)) (S.map eV.toEmbedding) =
         TauCeti.pairCutCapacity G.unitPairCapacity S := by
     intro S
-    have hS : S.map eV.toEmbedding = G.toOfSimpleGraphFinset S := by
-      ext x
-      have hx : x = G.toOfSimpleGraphVertex x.1 :=
-        Subtype.ext (G.toOfSimpleGraphVertex_val x.1).symm
-      rw [hx, G.mem_toOfSimpleGraphFinset, Finset.mem_map]
-      constructor
-      · rintro ⟨a, haS, ha⟩
-        have hEq : a = x.1 := by
-          simpa [eV, toOfSimpleGraphVertex_val] using congrArg Subtype.val ha
-        rwa [← hEq]
-      · intro hxS
-        exact ⟨x.1, hxS, rfl⟩
-    rw [hS]
+    rw [← G.toOfSimpleGraphFinset_eq_map S]
     exact G.edgeCutCapacity_one_ofSimpleGraph_eq_pairCutCapacity S
-  have hne' : G.toOfSimpleGraphVertex u ≠ G.toOfSimpleGraphVertex v := fun h ↦
-    hne (by simpa only [toOfSimpleGraphVertex_val] using congrArg Subtype.val h)
+  have hne' : eV u ≠ eV v := eV.injective.ne hne
   have hmin :
       TauCeti.TerminalCut.pairMinimumValue
-          ((Graph.ofSimpleGraph G).edgeCutCapacity fun _ ↦ (1 : ℕ))
-          (G.toOfSimpleGraphVertex u) (G.toOfSimpleGraphVertex v) =
+          ((Graph.ofSimpleGraph G).edgeCutCapacity fun _ ↦ (1 : ℕ)) (eV u) (eV v) =
         TauCeti.TerminalCut.pairMinimumValue
           (TauCeti.pairCutCapacity G.unitPairCapacity) u v := by
     rw [TauCeti.TerminalCut.pairMinimumValue_of_ne _ hne',
       TauCeti.TerminalCut.pairMinimumValue_of_ne _ hne]
     simpa [eV] using TauCeti.TerminalCut.minimumValue_map eV hfg (A := {u}) (B := {v})
       (Finset.disjoint_singleton.mpr hne)
-  rw [← G.edgeReachability_ofSimpleGraph u v]
+  rw [← Graph.edgeReachability_ofSimpleGraph G u v]
   have hgraph := (Graph.ofSimpleGraph G).edgeReachability_eq_pairMinimumValue
-    (s := G.toOfSimpleGraphVertex u) (t := G.toOfSimpleGraphVertex v) hne'
-  rw [G.toOfSimpleGraphVertex_val, G.toOfSimpleGraphVertex_val] at hgraph
+    (s := eV u) (t := eV v) hne'
+  rw [G.ofSimpleGraphVertexEquiv_apply_val, G.ofSimpleGraphVertexEquiv_apply_val] at hgraph
   rw [hgraph, hmin]
 
 /-- For a finite simple graph, local edge reachability between distinct vertices is at most `k`
@@ -507,9 +467,9 @@ private def contractSet {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph
   Adj p q :=
     match p, q with
     | none, none => False
-    | none, some y => ∃ x ∈ A, G.Adj x y.1
-    | some y, none => ∃ x ∈ A, G.Adj y.1 x
-    | some y₁, some y₂ => G.Adj y₁.1 y₂.1
+    | none, some y => ∃ x ∈ A, G.Adj x y.val
+    | some y, none => ∃ x ∈ A, G.Adj y.val x
+    | some y₁, some y₂ => G.Adj y₁.val y₂.val
   symm := ⟨fun p q h ↦ by
     cases p <;> cases q
     · exact h
@@ -519,22 +479,22 @@ private def contractSet {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph
   loopless := ⟨fun p ↦ by
     cases p with
     | none => exact id
-    | some y => exact G.loopless.irrefl y.1⟩
+    | some y => exact G.loopless.irrefl y.val⟩
 
 private theorem contractSet_adj_none_none {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (A : Finset V) : ¬ (contractSet G A).Adj none none := id
 
 private theorem contractSet_adj_none_some {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (A : Finset V) (y : (Aᶜ : Finset V)) :
-    (contractSet G A).Adj none (some y) ↔ ∃ x ∈ A, G.Adj x y.1 := Iff.rfl
+    (contractSet G A).Adj none (some y) ↔ ∃ x ∈ A, G.Adj x y.val := Iff.rfl
 
 private theorem contractSet_adj_some_none {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (A : Finset V) (y : (Aᶜ : Finset V)) :
-    (contractSet G A).Adj (some y) none ↔ ∃ x ∈ A, G.Adj y.1 x := Iff.rfl
+    (contractSet G A).Adj (some y) none ↔ ∃ x ∈ A, G.Adj y.val x := Iff.rfl
 
 private theorem contractSet_adj_some_some {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (A : Finset V) (y₁ y₂ : (Aᶜ : Finset V)) :
-    (contractSet G A).Adj (some y₁) (some y₂) ↔ G.Adj y₁.1 y₂.1 := Iff.rfl
+    (contractSet G A).Adj (some y₁) (some y₂) ↔ G.Adj y₁.val y₂.val := Iff.rfl
 
 private theorem degree_contractSet_none {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (A : Finset V)
@@ -543,14 +503,14 @@ private theorem degree_contractSet_none {V : Type*} [Fintype V] [DecidableEq V]
   rw [← card_neighborFinset_eq_degree]
   refine Finset.card_bij (fun (p : Option (Aᶜ : Finset V)) hp ↦
     match p, hp with
-    | some y, _ => y.1
+    | some y, _ => y.val
     | none, hp => absurd ((mem_neighborFinset _ _ _).mp hp) (contractSet_adj_none_none G A))
     ?_ ?_ ?_
   · intro p hp
     cases p with
     | none => exact absurd ((mem_neighborFinset _ _ _).mp hp) (contractSet_adj_none_none G A)
     | some y =>
-      exact Finset.mem_filter.mpr ⟨y.2,
+      exact Finset.mem_filter.mpr ⟨y.property,
         (contractSet_adj_none_some G A y).mp ((mem_neighborFinset _ _ _).mp hp)⟩
   · intro p₁ hp₁ p₂ hp₂ heq
     cases p₁ with
@@ -568,17 +528,17 @@ private theorem degree_contractSet_some {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (A : Finset V)
     [DecidableRel (contractSet G A).Adj] (y : (Aᶜ : Finset V)) :
     (contractSet G A).degree (some y) =
-      #(G.neighborFinset y.1 ∩ Aᶜ) + if ∃ x ∈ A, G.Adj x y.1 then 1 else 0 := by
+      #(G.neighborFinset y.val ∩ Aᶜ) + if ∃ x ∈ A, G.Adj x y.val then 1 else 0 := by
   classical
   rw [← card_neighborFinset_eq_degree]
   let N := (contractSet G A).neighborFinset (some y)
-  have hmem_none : none ∈ N ↔ ∃ x ∈ A, G.Adj x y.1 := by
+  have hmem_none : none ∈ N ↔ ∃ x ∈ A, G.Adj x y.val := by
     rw [mem_neighborFinset, contractSet_adj_some_none]
-    exact exists_congr fun x ↦ and_congr_right fun _ ↦ G.adj_comm y.1 x
-  have herase : #(N.erase none) = #(G.neighborFinset y.1 ∩ Aᶜ) := by
+    exact exists_congr fun x ↦ and_congr_right fun _ ↦ G.adj_comm y.val x
+  have herase : #(N.erase none) = #(G.neighborFinset y.val ∩ Aᶜ) := by
     refine Finset.card_bij (fun (p : Option (Aᶜ : Finset V)) hp ↦
       match p, hp with
-      | some z, _ => z.1
+      | some z, _ => z.val
       | none, hp => absurd rfl (Finset.mem_erase.mp hp).1) ?_ ?_ ?_
     · intro p hp
       cases p with
@@ -586,7 +546,7 @@ private theorem degree_contractSet_some {V : Type*} [Fintype V] [DecidableEq V]
       | some z =>
         have hmem := (contractSet_adj_some_some G A y z).mp
           ((mem_neighborFinset _ _ _).mp (Finset.mem_erase.mp hp).2)
-        exact Finset.mem_inter.mpr ⟨(G.mem_neighborFinset y.1 z.1).mpr hmem, z.2⟩
+        exact Finset.mem_inter.mpr ⟨(G.mem_neighborFinset y.val z.val).mpr hmem, z.property⟩
     · intro p₁ hp₁ p₂ hp₂ heq
       cases p₁ with
       | none => exact absurd rfl (Finset.mem_erase.mp hp₁).1
@@ -598,26 +558,26 @@ private theorem degree_contractSet_some {V : Type*} [Fintype V] [DecidableEq V]
       obtain ⟨hzN, hzc⟩ := Finset.mem_inter.mp hz
       refine ⟨some ⟨z, hzc⟩, Finset.mem_erase.mpr ⟨Option.some_ne_none _, ?_⟩, rfl⟩
       exact (mem_neighborFinset _ _ _).mpr
-        ((contractSet_adj_some_some G A y ⟨z, hzc⟩).mpr ((G.mem_neighborFinset y.1 z).mp hzN))
+        ((contractSet_adj_some_some G A y ⟨z, hzc⟩).mpr ((G.mem_neighborFinset y.val z).mp hzN))
   rw [card_eq_card_erase_add_ite N none, herase]
   simp only [hmem_none]
 
 private theorem degree_le_degree_contractSet_some_add {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (A : Finset V)
     [DecidableRel (contractSet G A).Adj] (y : (Aᶜ : Finset V)) :
-    G.degree y.1 + (if ∃ x ∈ A, G.Adj x y.1 then 1 else 0) =
-      (contractSet G A).degree (some y) + #(G.neighborFinset y.1 ∩ A) := by
-  rw [degree_contractSet_some, degree_eq_card_inter_add_card_inter_compl G y.1 A]
+    G.degree y.val + (if ∃ x ∈ A, G.Adj x y.val then 1 else 0) =
+      (contractSet G A).degree (some y) + #(G.neighborFinset y.val ∩ A) := by
+  rw [degree_contractSet_some, degree_eq_card_inter_add_card_inter_compl G y.val A]
   omega
 
 /-- Lifting a set `C ⊇ A` to `Option (Aᶜ : Finset V)` by sending `A` to `none` and `C ∩ Aᶜ` to
 `some`. -/
 private def liftCut {V : Type*} [Fintype V] [DecidableEq V] (A C : Finset V) :
     Finset (Option (Aᶜ : Finset V)) :=
-  insert none (((Finset.univ : Finset (Aᶜ : Finset V)).filter (fun y ↦ y.1 ∈ C)).image some)
+  insert none (((Finset.univ : Finset (Aᶜ : Finset V)).filter (fun y ↦ y.val ∈ C)).image some)
 
 private theorem mem_liftCut_some {V : Type*} [Fintype V] [DecidableEq V] (A C : Finset V)
-    (y : (Aᶜ : Finset V)) : some y ∈ liftCut A C ↔ y.1 ∈ C := by
+    (y : (Aᶜ : Finset V)) : some y ∈ liftCut A C ↔ y.val ∈ C := by
   simp [liftCut]
 
 private theorem pairCutCapacity_contractSet_le {V : Type*} [Fintype V] [DecidableEq V]
@@ -634,7 +594,7 @@ private theorem pairCutCapacity_contractSet_le {V : Type*} [Fintype V] [Decidabl
         ∑ y ∈ Cᶜ, if hy : y ∈ Aᶜ then #(G'.neighborFinset (some ⟨y, hy⟩) ∩ S') else 0 := by
     refine Finset.sum_bij (fun p hp ↦
       match p, hp with
-      | some y, _ => y.1
+      | some y, _ => y.val
       | none, hp => absurd (Finset.mem_insert_self none _) (Finset.mem_compl.mp hp)) ?_ ?_ ?_ ?_
     · intro p hp
       cases p with
@@ -657,14 +617,14 @@ private theorem pairCutCapacity_contractSet_le {V : Type*} [Fintype V] [Decidabl
     · intro p hp
       cases p with
       | none => exact absurd (Finset.mem_insert_self none _) (Finset.mem_compl.mp hp)
-      | some y => simp [y.2]
+      | some y => simp [y.property]
   rw [hsum_eq]
   refine Finset.sum_le_sum fun y hy ↦ ?_
   have hyA : y ∈ Aᶜ := Finset.mem_compl.mpr fun hA ↦ (Finset.mem_compl.mp hy) (hAC hA)
   simp only [hyA, ↓reduceDIte]
   let N' := G'.neighborFinset (some ⟨y, hyA⟩) ∩ S'
   have h1 : #(N'.erase none) ≤ #(G.neighborFinset y ∩ (C \ A)) := by
-    refine Finset.card_le_card_of_injOn (fun p ↦ match p with | none => y | some z => z.1) ?_ ?_
+    refine Finset.card_le_card_of_injOn (fun p ↦ match p with | none => y | some z => z.val) ?_ ?_
     · intro p hp
       cases p with
       | none => exact absurd rfl (Finset.mem_erase.mp hp).1
@@ -672,8 +632,8 @@ private theorem pairCutCapacity_contractSet_le {V : Type*} [Fintype V] [Decidabl
         obtain ⟨hpN, hpS'⟩ := Finset.mem_inter.mp (Finset.mem_erase.mp hp).2
         have hadj := (contractSet_adj_some_some G A ⟨y, hyA⟩ z).mp
           ((G'.mem_neighborFinset _ _).mp hpN)
-        exact Finset.mem_inter.mpr ⟨(G.mem_neighborFinset y z.1).mpr hadj,
-          Finset.mem_sdiff.mpr ⟨(mem_liftCut_some A C z).mp hpS', Finset.mem_compl.mp z.2⟩⟩
+        exact Finset.mem_inter.mpr ⟨(G.mem_neighborFinset y z.val).mpr hadj,
+          Finset.mem_sdiff.mpr ⟨(mem_liftCut_some A C z).mp hpS', Finset.mem_compl.mp z.property⟩⟩
     · intro p₁ hp₁ p₂ hp₂ heq
       cases p₁ with
       | none => exact absurd rfl (Finset.mem_erase.mp hp₁).1
@@ -758,15 +718,15 @@ private theorem upperEdgeConnectivity_contractSet_le
         (S := ({none}ᶜ : Finset (Option (Aᶜ : Finset V)))) _ (by simp) (by simp)).trans
         (by rwa [TauCeti.pairCutCapacity_compl])
     | some y₂ =>
-      have hne12 : y₁.1 ≠ y₂.1 := fun h ↦ hpq (congrArg some (Subtype.ext h))
-      obtain ⟨path, hpath, -⟩ := hT.isTree.existsUnique_path y₁.1 y₂.1
+      have hne12 : y₁.val ≠ y₂.val := fun h ↦ hpq (congrArg some (Subtype.ext h))
+      obtain ⟨path, hpath, -⟩ := hT.isTree.existsUnique_path y₁.val y₂.val
       obtain ⟨e, he_mem, -⟩ := hT.exists_weight_eq hne12 hpath
       induction e using Sym2.ind with | _ c d =>
         have hcd : T.Adj c d := path.adj_of_mem_edges he_mem
-        have hsep : ∃ c' d' : V, T.Adj c' d' ∧ y₁.1 ∈ T.edgeSide c' d' ∧
-            y₂.1 ∉ T.edgeSide c' d' ∧
+        have hsep : ∃ c' d' : V, T.Adj c' d' ∧ y₁.val ∈ T.edgeSide c' d' ∧
+            y₂.val ∉ T.edgeSide c' d' ∧
             TauCeti.pairCutCapacity G.unitPairCapacity (T.edgeSide c' d') ≤ k := by
-          have hside := (hT.isTree.connected.preconnected c y₁.1).mem_edgeSide_or_mem_edgeSide
+          have hside := (hT.isTree.connected.preconnected c y₁.val).mem_edgeSide_or_mem_edgeSide
             (v := d)
           rcases hside with hy1 | hy1
           · exact ⟨c, d, hcd, hy1,
@@ -778,8 +738,8 @@ private theorem upperEdgeConnectivity_contractSet_le
               by rw [hT.apply_edgeSide hcd.symm]; exact hT_edge_le hcd.symm⟩
         obtain ⟨c', d', hcd', hy1D, hy2D, hcutD⟩ := hsep
         let D := T.edgeSide c' d'
-        have hy1D' : y₁.1 ∈ D := hy1D
-        have hy2D' : y₂.1 ∉ D := hy2D
+        have hy1D' : y₁.val ∈ D := hy1D
+        have hy2D' : y₂.val ∉ D := hy2D
         have hAD_or : A ⊆ D ∨ A ⊆ Dᶜ := by
           by_contra hneither
           push Not at hneither
@@ -787,8 +747,8 @@ private theorem upperEdgeConnectivity_contractSet_le
             simpa [Finset.not_subset] using hneither
           exact hT.isTree.not_crosses_edgeSide hab hcd' (Finset.crosses_def.mpr
             ⟨⟨x₂, hx₂A, hx₂Dc⟩, ⟨x₁, hx₁A, hx₁D⟩,
-              ⟨y₁.1, hy1D', Finset.mem_compl.mp y₁.2⟩,
-              ⟨y₂.1, Finset.mem_compl.mp y₂.2, hy2D'⟩⟩)
+              ⟨y₁.val, hy1D', Finset.mem_compl.mp y₁.property⟩,
+              ⟨y₂.val, Finset.mem_compl.mp y₂.property, hy2D'⟩⟩)
         rcases hAD_or with hAD | hADc
         · exact (TauCeti.TerminalCut.pairMinimumValue_le _ ((mem_liftCut_some A D y₁).mpr hy1D')
             (mt (mem_liftCut_some A D y₂).mp hy2D')).trans
@@ -997,38 +957,38 @@ private theorem sum_max_degree_compl_le_of_contractSet_ih
         (∑ y : (Aᶜ : Finset V), max k ((contractSet H A).degree (some y))) +
           TauCeti.pairCutCapacity H.unitPairCapacity A := by
     have hpt : ∀ y : (Aᶜ : Finset V),
-        max k (H.degree y.1) + (if ∃ x ∈ A, H.Adj x y.1 then 1 else 0) ≤
-          max k ((contractSet H A).degree (some y)) + #(H.neighborFinset y.1 ∩ A) := by
+        max k (H.degree y.val) + (if ∃ x ∈ A, H.Adj x y.val then 1 else 0) ≤
+          max k ((contractSet H A).degree (some y)) + #(H.neighborFinset y.val ∩ A) := by
       intro y
       have hdeg := degree_le_degree_contractSet_some_add H A y
-      by_cases hex : ∃ x ∈ A, H.Adj x y.1
+      by_cases hex : ∃ x ∈ A, H.Adj x y.val
       · simp only [hex, ↓reduceIte] at hdeg ⊢
         obtain ⟨x, hxA, hxy⟩ := hex
-        have hpos : 1 ≤ #(H.neighborFinset y.1 ∩ A) := Finset.card_pos.mpr
-          ⟨x, Finset.mem_inter.mpr ⟨(H.mem_neighborFinset y.1 x).mpr hxy.symm, hxA⟩⟩
-        rcases le_total k (H.degree y.1) with h1 | h1
+        have hpos : 1 ≤ #(H.neighborFinset y.val ∩ A) := Finset.card_pos.mpr
+          ⟨x, Finset.mem_inter.mpr ⟨(H.mem_neighborFinset y.val x).mpr hxy.symm, hxA⟩⟩
+        rcases le_total k (H.degree y.val) with h1 | h1
         · rw [max_eq_right h1]; have := le_max_right k ((contractSet H A).degree (some y)); omega
         · rw [max_eq_left h1]; have := le_max_left k ((contractSet H A).degree (some y)); omega
       · simp only [hex, ↓reduceIte] at hdeg ⊢
-        have hzero : #(H.neighborFinset y.1 ∩ A) = 0 := by
+        have hzero : #(H.neighborFinset y.val ∩ A) = 0 := by
           rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
           intro x hx
           obtain ⟨hxy, hxA⟩ := Finset.mem_inter.mp hx
-          exact hex ⟨x, hxA, ((H.mem_neighborFinset y.1 x).mp hxy).symm⟩
+          exact hex ⟨x, hxA, ((H.mem_neighborFinset y.val x).mp hxy).symm⟩
         rw [hzero, add_zero, add_zero] at hdeg ⊢
         rw [hdeg]
     have hsum_pt := Finset.sum_le_sum (s := (Finset.univ : Finset (Aᶜ : Finset V)))
       fun y _ ↦ hpt y
     rw [Finset.sum_add_distrib, Finset.sum_add_distrib] at hsum_pt
-    have hl1 : ∑ y : (Aᶜ : Finset V), max k (H.degree y.1) = ∑ y ∈ Aᶜ, max k (H.degree y) :=
+    have hl1 : ∑ y : (Aᶜ : Finset V), max k (H.degree y.val) = ∑ y ∈ Aᶜ, max k (H.degree y) :=
       Finset.sum_coe_sort Aᶜ (fun y ↦ max k (H.degree y))
     have hl2 :
-        (∑ y : (Aᶜ : Finset V), if ∃ x ∈ A, H.Adj x y.1 then 1 else 0) =
+        (∑ y : (Aᶜ : Finset V), if ∃ x ∈ A, H.Adj x y.val then 1 else 0) =
           (contractSet H A).degree none := by
       rw [Finset.sum_coe_sort Aᶜ (fun y ↦ if ∃ x ∈ A, H.Adj x y then 1 else 0),
         ← Finset.card_filter, hdeg_none_eq]
     have hr2 :
-        ∑ y : (Aᶜ : Finset V), #(H.neighborFinset y.1 ∩ A) =
+        ∑ y : (Aᶜ : Finset V), #(H.neighborFinset y.val ∩ A) =
           TauCeti.pairCutCapacity H.unitPairCapacity A := by
       rw [Finset.sum_coe_sort Aᶜ (fun y ↦ #(H.neighborFinset y ∩ A)), hm_eq]
     rwa [hl1, hl2, hr2] at hsum_pt

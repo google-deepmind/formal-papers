@@ -5,13 +5,13 @@ public import PaperLib.Probability.StochasticCalculus.MultiIto
 
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.Elementary
 import PaperLib.Probability.StochasticCalculus.LevyCharacterization.ExponentialMartingale
-import PaperLib.Probability.StochasticCalculus.MultidimItoFormula.Approx
 import PaperLib.Probability.StochasticCalculus.StochasticExpSDE
 import PaperLib.Probability.StochasticIntegration.Elementary
 import Mathlib.Probability.ConditionalExpectation
 import Mathlib.Probability.Independence.Integration
 import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.Probability.BrownianMotion.Integral.Elementary
+import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 import TauCeti.Probability.Finance.SimpleStrategy.Approximation
 
 /-!
@@ -24,7 +24,7 @@ This module proves three foundational tools for multidimensional filtered Browni
    Itô integral `hW.itoIntegral H` is indistinguishable from
    `indepMultiIto hB (fun i s ω ↦ α i * H s ω)`.
 2. **Pulling `L²` `ℱ u`-measurable prefactors inside Itô integrals over `(u, v]`**: extends
-   `itoIntegral_indicator_Ioc_mul_ae_eq` from bounded to square-integrable prefactors whenever the
+   `IsItoIntegral.indicator_Ioi_bdd_mul` from bounded to square-integrable prefactors whenever the
    product integrand is `BrownianIntegrable` and the product terminal value belongs to `L²(P)`.
 3. **Multidimensional grid exponential representation**: every deterministic multidimensional
    exponential martingale `multiGridExp B τ θ n` on `[0, T]` equals `1 + indepMultiIto hB G T`
@@ -41,6 +41,12 @@ This module proves three foundational tools for multidimensional filtered Browni
   `ProbabilityTheory.stronglyMeasurable_multiGridExp`
 * `ProbabilityTheory.IsFilteredIndepPreBrownian.memLp_two_multiGridExp`,
   `ProbabilityTheory.IsFilteredIndepPreBrownian.multiGridExp_eq_one_add_indepMultiIto`
+
+## References
+
+* Shaolin Ji, Shige Peng, Ying Peng, Xichuan Zhang, *A Novel Control Method for Solving
+  High-Dimensional Hamiltonian Systems Through Deep Neural Networks*, arXiv:2111.02636 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +80,7 @@ theorem IsFilteredIndepPreBrownian.linearCombination_isFilteredPreBrownianReal
       (hB.coord_isFilteredPreBrownianReal i).eval_zero_ae_eq_zero] with ω hω
     simp [W, hω]
   refine (isFilteredPreBrownianReal_iff_forall_martingale_levyComplexExp hadp h0).mpr fun θ ↦ ?_
-  refine ⟨hadp.stronglyAdapted_levyComplexExp θ, fun s t hst ↦ ?_⟩
+  refine ⟨hadp.stronglyAdapted_levyComplexExp θ, fun {s t} hst ↦ ?_⟩
   let fY : ι → ℝ → ℂ := fun i x ↦
     Complex.exp (Complex.I * (θ * α i) * x + (1 / 2 : ℂ) * (θ * α i) ^ 2 * ((t : ℝ) - s))
   let Y : ι → Ω → ℂ := fun i ω ↦ fY i (B i t ω - B i s ω)
@@ -304,6 +310,66 @@ private lemma tendsto_eLpNorm_two_of_tendsto_integral_sq {α : Type*} [Measurabl
     simpa [Function.comp_def, Real.sqrt_zero] using (Real.continuous_sqrt.tendsto 0).comp htend
   simpa [Function.comp_def] using (ENNReal.continuous_ofReal.tendsto 0).comp hsqrt
 
+private lemma isItoIntegral_itoIntegral {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ} {W H : ℝ≥0 → Ω → ℝ}
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hc : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω))
+    (hH : BrownianIntegrable ℱ P H) :
+    IsItoIntegral ℱ P W H (hW.itoIntegral H) := by
+  have := (hW.hasLaw_eval 0).isProbabilityMeasure
+  refine ⟨hH.isStronglyPredictable, hW.ae_continuous_itoIntegral hc hH, fun t ↦ ?_⟩
+  obtain ⟨n, τ, a, C, -, hτ, ha, hb, herr⟩ := hH.exists_seq_simpleHolding_tendsto_eLpNorm
+  have ha₂ (m j : ℕ) (hj : j < n m) : MemLp (a m j) 2 P :=
+    MemLp.of_bound ((ha m j hj).mono (ℱ.le _)).aestronglyMeasurable (C m) (.of_forall (hb m j hj))
+  refine ⟨n, τ, a, fun m ↦ (hτ m).monotoneOn, ha, fun ε hε ↦ ?_,
+    tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero
+      ((hW.isBrownianItoIntegral_itoIntegral hc hH).tendsto_simpleGains t n τ a
+        (fun m ↦ (hτ m).monotoneOn) ha ha₂ (herr t))⟩
+  let δ : ℝ≥0∞ := min ε 1
+  have hδ0 : δ ≠ 0 := (lt_min hε zero_lt_one).ne'
+  have hδ_top : δ ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right _ _)
+  have hsq : Tendsto (fun m ↦ eLpNorm
+      (fun p : ℝ≥0 × Ω ↦ simpleHolding (τ m) (n m) (a m) p.1 p.2 - H p.1 p.2) 2
+        ((timeMeasure t).prod P) ^ 2) atTop (𝓝 0) := by
+    simpa only [sq, mul_zero] using ENNReal.Tendsto.mul (herr t) (Or.inr ENNReal.zero_ne_top)
+      (herr t) (Or.inr ENNReal.zero_ne_top)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa only [mul_zero] using
+      ENNReal.Tendsto.const_mul hsq (Or.inr (ENNReal.inv_ne_top.mpr hδ0)))
+    (fun _ ↦ zero_le) fun m ↦ ?_
+  have hsub_sp : IsStronglyPredictable ℱ (fun s ω ↦ simpleHolding (τ m) (n m) (a m) s ω - H s ω) :=
+    (brownianIntegrable_simpleHolding (ha m) (ha₂ m)).isStronglyPredictable.sub
+      hH.isStronglyPredictable
+  have hmeas : Measurable (fun p : ℝ≥0 × Ω ↦
+      ‖simpleHolding (τ m) (n m) (a m) p.1 p.2 - H p.1 p.2‖ₑ ^ 2) :=
+    ((hsub_sp.mono ℱ.predictable_le_prod).measurable.eNorm).pow_const 2
+  have hle_set :
+      P {ω | ε ≤ ∫⁻ s, ‖simpleHolding (τ m) (n m) (a m) s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t} ≤
+      P {ω | δ ≤ ∫⁻ s, ‖simpleHolding (τ m) (n m) (a m) s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t} :=
+    measure_mono fun _ hω ↦ (min_le_left ε 1).trans hω
+  have hmarkov :
+      δ * P {ω | δ ≤ ∫⁻ s, ‖simpleHolding (τ m) (n m) (a m) s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t} ≤
+      ∫⁻ ω, (∫⁻ s, ‖simpleHolding (τ m) (n m) (a m) s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t) ∂P :=
+    mul_meas_ge_le_lintegral₀ (hmeas.lintegral_prod_left').aemeasurable δ
+  have hprod_eq :
+      ∫⁻ ω, (∫⁻ s, ‖simpleHolding (τ m) (n m) (a m) s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t) ∂P =
+      eLpNorm (fun p : ℝ≥0 × Ω ↦ simpleHolding (τ m) (n m) (a m) p.1 p.2 - H p.1 p.2) 2
+        ((timeMeasure t).prod P) ^ 2 := by
+    have hsm : AEStronglyMeasurable
+        (fun p : ℝ≥0 × Ω ↦ simpleHolding (τ m) (n m) (a m) p.1 p.2 - H p.1 p.2)
+        ((timeMeasure t).prod P) :=
+      (hsub_sp.mono ℱ.predictable_le_prod).aestronglyMeasurable
+    rw [← lintegral_prod_symm _ hmeas.aemeasurable,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hsm]
+    simp only [ENNReal.toReal_ofNat, ← ENNReal.rpow_natCast, Nat.cast_ofNat, ← ENNReal.rpow_mul,
+      show (1 / 2 : ℝ) * 2 = 1 by norm_num, ENNReal.rpow_one]
+  calc P {ω | ε ≤ ∫⁻ s, ‖simpleHolding (τ m) (n m) (a m) s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t}
+      ≤ δ⁻¹ * (δ * P {ω | δ ≤ ∫⁻ s, ‖simpleHolding (τ m) (n m) (a m) s ω - H s ω‖ₑ ^ 2
+          ∂timeMeasure t}) := by
+        rw [← mul_assoc, ENNReal.inv_mul_cancel hδ0 hδ_top, one_mul]; exact hle_set
+    _ ≤ δ⁻¹ * eLpNorm (fun p : ℝ≥0 × Ω ↦ simpleHolding (τ m) (n m) (a m) p.1 p.2 - H p.1 p.2) 2
+          ((timeMeasure t).prod P) ^ 2 := by
+        rw [← hprod_eq]; exact mul_le_mul_right hmarkov _
+
 /-- Pulling an `L²(P)` `ℱ u`-measurable prefactor `a` inside an Itô integral over `(u, v]`,
 assuming the product integrand is `BrownianIntegrable ℱ P` and `a * (I(σ)_v - I(σ)_u) ∈ L²(P)`. -/
 theorem itoIntegral_indicator_Ioc_mul_ae_eq_of_memLp
@@ -327,10 +393,42 @@ theorem itoIntegral_indicator_Ioc_mul_ae_eq_of_memLp
   have haR_bdd (R : ℕ) (ω : Ω) : |aR R ω| ≤ (R : ℝ) :=
     abs_le.mpr ⟨le_max_left _ _, max_le (by linarith [Nat.cast_nonneg (α := ℝ) R])
       (min_le_left _ _)⟩
-  have hGR_bi (R : ℕ) : BrownianIntegrable ℱ P (GR R) :=
-    brownianIntegrable_indicator_Ioc_mul v (haR_sm R) (Nat.cast_nonneg R) (haR_bdd R) hσ
-  have hGR_eq (R : ℕ) : hW.itoIntegral (GR R) T =ᵐ[P] fun ω ↦ aR R ω * ΔI ω :=
-    hW.itoIntegral_indicator_Ioc_mul_ae_eq hc huv hvT (haR_sm R) (Nat.cast_nonneg R) (haR_bdd R) hσ
+  have hGR_bi (R : ℕ) : BrownianIntegrable ℱ P (GR R) := by
+    have h1p : IsStronglyPredictable ℱ (fun s ω ↦ (Ioc u v).indicator (fun _ ↦ aR R ω) s) :=
+      (brownianIntegrable_indicator_Ioc (P := P) (haR_sm R)
+        (MemLp.of_bound ((haR_sm R).mono (ℱ.le u)).aestronglyMeasurable R
+          (.of_forall fun ω ↦ by simpa [Real.norm_eq_abs] using haR_bdd R ω))).isStronglyPredictable
+    have htp : IsStronglyPredictable ℱ (GR R) := by
+      rw [show GR R = fun s ω ↦ (Ioc u v).indicator (fun _ ↦ aR R ω) s * σ s ω by
+        ext s ω; by_cases hs : s ∈ Ioc u v <;> simp [GR, hs]]
+      exact h1p.mul hσ.isStronglyPredictable
+    refine ⟨htp, fun S ↦ ((hσ.memLp S).const_mul (R : ℝ)).mono
+      (htp.mono ℱ.predictable_le_prod).aestronglyMeasurable (.of_forall fun p ↦ ?_)⟩
+    change |(Ioc u v).indicator (fun _ ↦ aR R p.2 * σ p.1 p.2) p.1| ≤ |(R : ℝ) * σ p.1 p.2|
+    have hR0 : (0 : ℝ) ≤ R := Nat.cast_nonneg R
+    rw [abs_mul, abs_of_nonneg hR0]
+    by_cases hs : p.1 ∈ Ioc u v
+    · rw [indicator_of_mem hs, abs_mul]
+      exact mul_le_mul_of_nonneg_right (haR_bdd R p.2) (abs_nonneg _)
+    · rw [indicator_of_notMem hs, abs_zero]; positivity
+  let σv : ℝ≥0 → Ω → ℝ := fun s ω ↦ if s ≤ v then σ s ω else 0
+  have hσv_ito : IsItoIntegral ℱ P W σv (hW.itoIntegral σv) :=
+    isItoIntegral_itoIntegral hW hc (hσ.ite_le_const v)
+  have hσv_ind := hW.itoIntegral_indicator_Iic_indist hc hσ v
+  have hGR_eq (R : ℕ) : hW.itoIntegral (GR R) T =ᵐ[P] fun ω ↦ aR R ω * ΔI ω := by
+    have h1 := hσv_ito.indicator_Ioi_bdd_mul hW (haR_sm R)
+      ⟨R, fun ω ↦ by simpa [Real.norm_eq_abs] using haR_bdd R ω⟩
+    have hGR_eq_Ioi : GR R = fun s ω ↦ (Ioi u).indicator (fun r ↦ aR R ω * σv r ω) s := by
+      ext s ω; dsimp only [GR, σv]
+      by_cases hs1 : u < s <;> by_cases hs2 : s ≤ v <;> simp [Set.mem_Ioc, Set.mem_Ioi, hs1, hs2]
+    rw [← hGR_eq_Ioi] at h1
+    have hind := isItoIntegral_unique hW (isItoIntegral_itoIntegral hW hc (hGR_bi R)) h1
+    filter_upwards [hind.ae_eq_eval T, hσv_ind.ae_eq_eval T, hσv_ind.ae_eq_eval u] with ω hω hT hu
+    have hmin_uT : min u T = u := min_eq_left (huv.trans hvT)
+    have hmin_Tv : min T v = v := min_eq_right hvT
+    have hmin_uv : min u v = u := min_eq_left huv
+    dsimp only [ΔI]
+    rw [hω, hmin_uT, hT, hu, hmin_Tv, hmin_uv]
   let f : ℕ → Ω → ℝ := fun R ↦ hW.itoIntegral (GR R) T
   have hf_lp (R : ℕ) : MemLp (f R) 2 P := hW.memLp_itoIntegral hc (hGR_bi R) T
   have hprod_ae (R : ℕ) : MemLp (fun q : ℝ≥0 × Ω ↦ (GR R q.1 q.2 - G q.1 q.2)) 2
@@ -591,9 +689,8 @@ private lemma brownianIntegrable_stochasticExp_mul_of_bdd {W : ℝ≥0 → Ω �
   have hpred : IsStronglyPredictable ℱ (fun s ω ↦ hW.stochasticExp H s ω * H s ω) :=
     (hW.isStronglyPredictable_stochasticExp hH_pred).mul hH_pred
   refine ⟨hpred, fun u ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
-  change eLpNorm (Function.uncurry fun s ω ↦ hW.stochasticExp H s ω * H s ω) 2
-    ((timeMeasure u).prod P) < ∞
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def,
+    memLp_iff_eLpNorm_of_ne_zero two_ne_zero]
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
     (hpred.mono ℱ.predictable_le_prod).aestronglyMeasurable]
   have hqv (s : ℝ≥0) (hs : s ≤ u) : ∀ᵐ ω ∂P, itoQuadVar H s ω ≤ K ^ 2 * (u : ℝ) :=
@@ -843,8 +940,8 @@ private lemma exists_indepMultiIto_mul_stepExp
     exact h1p.mul hHprod_bi.isStronglyPredictable
   have hMH_bi : BrownianIntegrable ℱ P MH := by
     refine ⟨hMH_pred, fun S' ↦ ?_⟩
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
-    change eLpNorm (Function.uncurry MH) 2 ((timeMeasure S').prod P) < ∞
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def,
+      memLp_iff_eLpNorm_of_ne_zero two_ne_zero]
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
       (hMH_pred.mono ℱ.predictable_le_prod).aestronglyMeasurable]
     let C : ℝ := (∫ ω, M ω ^ 2 ∂P) * (r ^ 2 * Real.exp (r ^ 2 * (b : ℝ)))

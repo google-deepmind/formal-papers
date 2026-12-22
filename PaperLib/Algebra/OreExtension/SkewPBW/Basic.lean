@@ -3,8 +3,6 @@ module
 public import Mathlib.Data.List.OfFn
 public import Mathlib.LinearAlgebra.Basis.Defs
 
-import Mathlib.Tactic.Abel
-
 /-!
 # Skew Poincaré–Birkhoff–Witt Extensions: Core Structure and Basic API
 
@@ -19,11 +17,11 @@ Foundational structure and basic API for skew Poincaré–Birkhoff–Witt (SPBW)
   `var : Fin n → A`, unique left-coefficient PBW monomial representation
   `existsUnique_finsupp_sum`, variable–scalar skew commutation `comm_var_scalar`, and
   variable–variable skew commutation `comm_var_var`.
-- `SkewPBWExtension.monomial`, `SkewPBWExtension.monomialPrefix`,
-  `SkewPBWExtension.monomialSuffix`, `SkewPBWExtension.coeff`, `SkewPBWExtension.leftModule`,
-  `SkewPBWExtension.monomialBasis`: standard ordered monomials `x₁^{α₁} ⋯ xₙ^{αₙ}`,
-  prefix/suffix factorizations, left-coefficient extraction, left `R`-module structure, and free
-  `R`-basis.
+- `SkewPBWExtension.orderedMonomial`, `SkewPBWExtension.monomial`,
+  `SkewPBWExtension.monomialPrefix`, `SkewPBWExtension.monomialSuffix`, `SkewPBWExtension.coeff`,
+  `SkewPBWExtension.leftModule`, `SkewPBWExtension.monomialBasis`: standard ordered monomials
+  `x₁^{α₁} ⋯ xₙ^{αₙ}`, prefix/suffix factorizations, left-coefficient extraction, left `R`-module
+  structure, and free `R`-basis.
 - `SkewPBWExtension.sigma`, `SkewPBWExtension.delta`, `SkewPBWExtension.var_mul_toRingHom`,
   `SkewPBWExtension.sigma_injective`, `SkewPBWExtension.delta_mul`, `SkewPBWExtension.delta_one`,
   `SkewPBWExtension.sigma_delta_unique`: canonical injective ring endomorphisms `σᵢ : R →+* R`
@@ -32,6 +30,11 @@ Foundational structure and basic API for skew Poincaré–Birkhoff–Witt (SPBW)
   `SkewPBWExtension.IsBijective`, `SkewPBWExtension.IsDerivationType`,
   `SkewPBWExtension.IsEndomorphismType`: commutation coefficients `d_{i,j}` and structural
   subclasses of SPBW extensions.
+
+## References
+
+* Karol Herrera, Sebastián Higuera, Andrés Rubiano, *On the annihilator condition for skew PBW
+  extensions*, arXiv:2509.09220 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,6 +71,234 @@ structure SkewPBWExtension (R : Type u) (A : Type v) [Ring R] [Ring A] (n : ℕ)
 
 namespace SkewPBWExtension
 
+section OrderedMonomial
+
+private theorem finRange_split {n : ℕ} (j : Fin n) :
+    List.finRange n =
+      (List.finRange n).take j.val ++ [j] ++ (List.finRange n).drop (j.val + 1) := by
+  have hlt : j.val < (List.finRange n).length := by simp
+  have h1 := List.take_append_drop j.val (List.finRange n)
+  have h2 := List.drop_eq_getElem_cons hlt
+  simp only [List.getElem_finRange] at h2
+  rw [h2] at h1
+  simpa [List.append_assoc] using h1.symm
+
+private theorem lt_of_mem_take_finRange {n : ℕ} {j k : Fin n}
+    (hk : k ∈ (List.finRange n).take j.val) : k < j := by
+  rcases List.mem_iff_getElem.mp hk with ⟨m, hm, rfl⟩
+  rw [List.getElem_take, List.getElem_finRange]
+  exact Fin.lt_def.mpr (lt_of_lt_of_le hm (List.length_take_le j.val (List.finRange n)))
+
+private theorem gt_of_mem_drop_finRange {n : ℕ} {j k : Fin n}
+    (hk : k ∈ (List.finRange n).drop (j.val + 1)) : j < k := by
+  rcases List.mem_iff_getElem.mp hk with ⟨m, hm, rfl⟩
+  rw [List.getElem_drop, List.getElem_finRange]
+  change j.val < j.val + 1 + m
+  omega
+
+/-- The standard ordered monomial `x 0 ^ α 0 * ⋯ * x (n - 1) ^ α (n - 1)` for a family of
+generators `x : Fin n → M` in an arbitrary monoid `M`. -/
+@[expose]
+def orderedMonomial {M : Type*} [Monoid M] {n : ℕ} (x : Fin n → M) (α : Fin n → ℕ) : M :=
+  (List.ofFn fun i : Fin n ↦ x i ^ α i).prod
+
+/-- Definitional unfolding of `SkewPBWExtension.orderedMonomial`. -/
+theorem orderedMonomial_def {M : Type*} [Monoid M] {n : ℕ} (x : Fin n → M) (α : Fin n → ℕ) :
+    orderedMonomial x α = (List.ofFn fun i : Fin n ↦ x i ^ α i).prod := by
+  rw [orderedMonomial]
+
+/-- Expression of `orderedMonomial x α` as a product over `List.finRange n`. -/
+theorem orderedMonomial_eq_finRange_prod {M : Type*} [Monoid M] {n : ℕ}
+    (x : Fin n → M) (α : Fin n → ℕ) :
+    orderedMonomial x α = ((List.finRange n).map fun i : Fin n ↦ x i ^ α i).prod := by
+  rw [orderedMonomial, List.ofFn_eq_map]
+
+/-- Expression of `orderedMonomial x α` as a left fold over `List.finRange n`. -/
+theorem orderedMonomial_eq_foldl {M : Type*} [Monoid M] {n : ℕ}
+    (x : Fin n → M) (α : Fin n → ℕ) :
+    orderedMonomial x α = (List.finRange n).foldl (fun acc i ↦ acc * x i ^ α i) 1 := by
+  rw [orderedMonomial_eq_finRange_prod, List.prod_eq_foldl, List.foldl_map]
+
+private theorem orderedMonomial_split_at {M : Type*} [Monoid M] {n : ℕ}
+    (x : Fin n → M) (α : Fin n → ℕ) (j : Fin n) :
+    orderedMonomial x α =
+      (((List.finRange n).take j.val).map fun k ↦ x k ^ α k).prod * x j ^ α j *
+        (((List.finRange n).drop (j.val + 1)).map fun k ↦ x k ^ α k).prod := by
+  rw [orderedMonomial_eq_finRange_prod]
+  conv_lhs => rw [finRange_split j]
+  rw [List.map_append, List.map_append, List.prod_append, List.prod_append]
+  simp
+
+/-- The ordered monomial of the zero multi-index is `1`. -/
+@[simp]
+theorem orderedMonomial_zero {M : Type*} [Monoid M] {n : ℕ} (x : Fin n → M) :
+    orderedMonomial x 0 = 1 := by
+  rw [orderedMonomial_eq_finRange_prod]
+  exact List.prod_eq_one fun a ha ↦ by rcases List.mem_map.mp ha with ⟨i, _, rfl⟩; simp
+
+/-- The ordered monomial of a single-index multi-index `Pi.single i k` is `x i ^ k`. -/
+@[simp]
+theorem orderedMonomial_single {M : Type*} [Monoid M] {n : ℕ}
+    (x : Fin n → M) (i : Fin n) (k : ℕ) :
+    orderedMonomial x (Pi.single i k) = x i ^ k := by
+  rw [orderedMonomial_split_at x _ i,
+    List.prod_eq_one (fun a ha ↦ by
+      rcases List.mem_map.mp ha with ⟨j, hj, rfl⟩
+      simp [Pi.single_eq_of_ne (ne_of_lt (lt_of_mem_take_finRange hj))]),
+    List.prod_eq_one (fun a ha ↦ by
+      rcases List.mem_map.mp ha with ⟨j, hj, rfl⟩
+      simp [Pi.single_eq_of_ne (ne_of_gt (gt_of_mem_drop_finRange hj))])]
+  simp
+
+/-- The ordered monomial of `Pi.single i 1` is `x i`. -/
+theorem orderedMonomial_single_one {M : Type*} [Monoid M] {n : ℕ}
+    (x : Fin n → M) (i : Fin n) :
+    orderedMonomial x (Pi.single i 1) = x i := by
+  rw [orderedMonomial_single, pow_one]
+
+/-- Splitting an ordered monomial in `n + 1` variables at the last coordinate. -/
+theorem orderedMonomial_split_last {M : Type*} [Monoid M] {n : ℕ}
+    (x : Fin (n + 1) → M) (α : Fin (n + 1) → ℕ) :
+    orderedMonomial x α =
+      orderedMonomial (fun i : Fin n ↦ x i.castSucc) (fun i ↦ α i.castSucc) *
+        x (Fin.last n) ^ α (Fin.last n) := by
+  rw [orderedMonomial_def, orderedMonomial_def, List.ofFn_succ', List.concat_eq_append,
+    List.prod_append, List.prod_cons, List.prod_nil, mul_one]
+
+/-- Ordered monomial product formula when the support of `α` precedes the support of `β`. -/
+theorem orderedMonomial_add_of_le {M : Type*} [Monoid M] {n : ℕ} (x : Fin n → M)
+    {α β : Fin n → ℕ} (h : ∀ a b : Fin n, α a ≠ 0 → β b ≠ 0 → a ≤ b) :
+    orderedMonomial x (α + β) = orderedMonomial x α * orderedMonomial x β := by
+  classical
+  by_cases hα : α = 0
+  · subst hα; simp
+  · have hne : (Finset.univ.filter fun a : Fin n ↦ α a ≠ 0).Nonempty := by
+      rcases Function.ne_iff.mp hα with ⟨a, ha⟩
+      exact ⟨a, Finset.mem_filter.mpr ⟨Finset.mem_univ a, ha⟩⟩
+    let i := (Finset.univ.filter fun a : Fin n ↦ α a ≠ 0).max' hne
+    have hi : α i ≠ 0 := (Finset.mem_filter.mp (Finset.max'_mem _ hne)).2
+    have hα_gt : ∀ k : Fin n, i < k → α k = 0 := fun k hk ↦ by
+      by_contra hne'
+      exact absurd (Finset.le_max' _ k (Finset.mem_filter.mpr ⟨Finset.mem_univ k, hne'⟩))
+        (not_le_of_gt hk)
+    have hβ_lt : ∀ k : Fin n, k < i → β k = 0 := fun k hk ↦ by
+      by_contra hne'
+      exact absurd (h i k hi hne') (not_le_of_gt hk)
+    have hpre_sum : (((List.finRange n).take i.val).map fun k ↦ x k ^ (α + β) k) =
+        ((List.finRange n).take i.val).map fun k ↦ x k ^ α k :=
+      List.map_congr_left fun k hk ↦ by
+        simp [Pi.add_apply, hβ_lt k (lt_of_mem_take_finRange hk)]
+    have hpre_β : (((List.finRange n).take i.val).map fun k ↦ x k ^ β k).prod = 1 :=
+      List.prod_eq_one fun a ha ↦ by
+        rcases List.mem_map.mp ha with ⟨k, hk, rfl⟩
+        simp [hβ_lt k (lt_of_mem_take_finRange hk)]
+    have hsuf_sum : (((List.finRange n).drop (i.val + 1)).map fun k ↦ x k ^ (α + β) k) =
+        ((List.finRange n).drop (i.val + 1)).map fun k ↦ x k ^ β k :=
+      List.map_congr_left fun k hk ↦ by
+        simp [Pi.add_apply, hα_gt k (gt_of_mem_drop_finRange hk)]
+    have hsuf_α : (((List.finRange n).drop (i.val + 1)).map fun k ↦ x k ^ α k).prod = 1 :=
+      List.prod_eq_one fun a ha ↦ by
+        rcases List.mem_map.mp ha with ⟨k, hk, rfl⟩
+        simp [hα_gt k (gt_of_mem_drop_finRange hk)]
+    rw [orderedMonomial_split_at x (α + β) i, orderedMonomial_split_at x α i,
+      orderedMonomial_split_at x β i, hpre_sum, hpre_β, hsuf_sum, hsuf_α]
+    simp [Pi.add_apply, pow_add, mul_assoc]
+
+/-- For `i < j`, `orderedMonomial x (Pi.single i 1 + Pi.single j 1) = x i * x j`. -/
+theorem orderedMonomial_pair_of_lt {M : Type*} [Monoid M] {n : ℕ}
+    (x : Fin n → M) {i j : Fin n} (hij : i < j) :
+    orderedMonomial x (Pi.single i 1 + Pi.single j 1) = x i * x j := by
+  rw [orderedMonomial_add_of_le x, orderedMonomial_single, orderedMonomial_single, pow_one,
+    pow_one]
+  intro a b ha hb
+  rcases eq_or_ne a i with rfl | hai
+  · rcases eq_or_ne b j with rfl | hbj
+    · exact hij.le
+    · simp [hbj] at hb
+  · simp [hai] at ha
+
+/-- Left multiplication by `x j` preserves ordered monomials when all coordinates `< j` vanish.
+-/
+theorem orderedMonomial_mul_left_of_le {M : Type*} [Monoid M] {n : ℕ}
+    (x : Fin n → M) {α : Fin n → ℕ} {j : Fin n} (h : ∀ k < j, α k = 0) :
+    x j * orderedMonomial x α = orderedMonomial x (α + Pi.single j 1) := by
+  rw [add_comm α (Pi.single j 1), orderedMonomial_add_of_le x, orderedMonomial_single, pow_one]
+  intro a b ha hb
+  rcases eq_or_ne a j with rfl | haj
+  · by_contra hlt
+    exact absurd (h b (lt_of_not_ge hlt)) hb
+  · simp [haj] at ha
+
+/-- Right multiplication by `x j ^ m` preserves ordered monomials when all coordinates `> j`
+vanish. -/
+theorem orderedMonomial_mul_right_pow_of_ge {M : Type*} [Monoid M] {n : ℕ}
+    (x : Fin n → M) {α : Fin n → ℕ} {j : Fin n} (h : ∀ k, j < k → α k = 0) (m : ℕ) :
+    orderedMonomial x α * x j ^ m = orderedMonomial x (α + Pi.single j m) := by
+  rw [orderedMonomial_add_of_le x, orderedMonomial_single]
+  intro a b ha hb
+  rcases eq_or_ne b j with rfl | hbj
+  · by_contra hlt
+    exact absurd (h a (lt_of_not_ge hlt)) ha
+  · simp [hbj] at hb
+
+/-- Right multiplication by `x i ^ m` merges into coordinate `i` when `x i ^ m` commutes with
+all later generators `x k` (`i < k`). -/
+theorem orderedMonomial_mul_right_pow_of_commute {M : Type*} [Monoid M] {n : ℕ}
+    (x : Fin n → M) (α : Fin n → ℕ) (i : Fin n) (m : ℕ)
+    (hcomm : ∀ k, i < k → Commute (x k) (x i ^ m)) :
+    orderedMonomial x α * x i ^ m = orderedMonomial x (α + Pi.single i m) := by
+  let α' : Fin n → ℕ := α + Pi.single i m
+  have hL : (((List.finRange n).take i.val).map fun k ↦ x k ^ α k) =
+      (((List.finRange n).take i.val).map fun k ↦ x k ^ α' k) :=
+    List.map_congr_left fun k hk ↦ by
+      simp [α', Pi.single_eq_of_ne (ne_of_lt (lt_of_mem_take_finRange hk))]
+  have hR : (((List.finRange n).drop (i.val + 1)).map fun k ↦ x k ^ α k) =
+      (((List.finRange n).drop (i.val + 1)).map fun k ↦ x k ^ α' k) :=
+    List.map_congr_left fun k hk ↦ by
+      simp [α', Pi.single_eq_of_ne (ne_of_gt (gt_of_mem_drop_finRange hk))]
+  have hc : Commute (((List.finRange n).drop (i.val + 1)).map fun k ↦ x k ^ α k).prod (x i ^ m) :=
+    Commute.list_prod_left _ _ fun a ha ↦ by
+      rcases List.mem_map.mp ha with ⟨k, hk, rfl⟩
+      exact (hcomm k (gt_of_mem_drop_finRange hk)).pow_left _
+  change _ = orderedMonomial x α'
+  rw [orderedMonomial_split_at x α i, orderedMonomial_split_at x α' i, mul_assoc, hc.eq,
+    ← mul_assoc, hL, hR]
+  simp [α', Pi.add_apply, pow_add, mul_assoc]
+
+/-- Any nonzero exponent vector `α : Fin n → ℕ` splits off its least nonzero coordinate as
+`orderedMonomial x α = x i * orderedMonomial x β`. -/
+theorem peel_left_orderedMonomial {M : Type*} [Monoid M] {n : ℕ} (x : Fin n → M)
+    {α : Fin n → ℕ} (hα : α ≠ 0) :
+    ∃ (i : Fin n) (β : Fin n → ℕ), (∀ k < i, β k = 0) ∧ α = β + Pi.single i 1 ∧
+      (∑ k : Fin n, α k) = (∑ k : Fin n, β k) + 1 ∧
+      orderedMonomial x α = x i * orderedMonomial x β := by
+  classical
+  have hne : (Finset.univ.filter fun k : Fin n ↦ α k ≠ 0).Nonempty := by
+    rcases Function.ne_iff.mp hα with ⟨k, hk⟩
+    exact ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk⟩⟩
+  let i := (Finset.univ.filter fun k : Fin n ↦ α k ≠ 0).min' hne
+  have hi : α i ≠ 0 := (Finset.mem_filter.mp (Finset.min'_mem _ hne)).2
+  let β : Fin n → ℕ := Function.update α i (α i - 1)
+  have hβ_lt : ∀ k < i, β k = 0 := fun k hk ↦ by
+    have hki : k ≠ i := ne_of_lt hk
+    simp only [β, Function.update_of_ne hki]
+    by_contra hknz
+    exact absurd (Finset.min'_le _ k (Finset.mem_filter.mpr ⟨Finset.mem_univ k, hknz⟩))
+      (not_le_of_gt hk)
+  have hα_eq : α = β + Pi.single i 1 := by
+    ext k
+    by_cases hk : k = i
+    · subst hk; simp only [β, Pi.add_apply, Function.update_self, Pi.single_eq_same]; omega
+    · simp [β, Function.update_of_ne hk, Pi.single_eq_of_ne hk]
+  have hdeg : (∑ k : Fin n, α k) = (∑ k : Fin n, β k) + 1 := by
+    conv_lhs => rw [hα_eq]
+    simp [Finset.sum_add_distrib]
+  refine ⟨i, β, hβ_lt, hα_eq, hdeg, ?_⟩
+  conv_lhs => rw [hα_eq]
+  exact (orderedMonomial_mul_left_of_le x hβ_lt).symm
+
+end OrderedMonomial
+
 section MonomialsAndCoeffs
 
 variable {R : Type u} {A : Type v} [Ring R] [Ring A] {n : ℕ}
@@ -75,17 +306,22 @@ variable {R : Type u} {A : Type v} [Ring R] [Ring A] {n : ℕ}
 /-- The standard ordered monomial `var 0 ^ α 0 * ⋯ * var (n - 1) ^ α (n - 1)` associated with
 multi-index `α : Fin n → ℕ`. -/
 def monomial (E : SkewPBWExtension R A n) (α : Fin n → ℕ) : A :=
-  (List.ofFn fun i : Fin n ↦ E.var i ^ α i).prod
+  orderedMonomial E.var α
 
 /-- Definitional unfolding of `SkewPBWExtension.monomial`. -/
 theorem monomial_def (E : SkewPBWExtension R A n) (α : Fin n → ℕ) :
     E.monomial α = (List.ofFn fun i : Fin n ↦ E.var i ^ α i).prod := by
+  rw [monomial, orderedMonomial_def]
+
+/-- Characterization of `SkewPBWExtension.monomial` via `orderedMonomial`. -/
+theorem monomial_eq_orderedMonomial (E : SkewPBWExtension R A n) (α : Fin n → ℕ) :
+    E.monomial α = orderedMonomial E.var α := by
   rw [monomial]
 
 /-- Expression of `E.monomial α` as a product over `List.finRange n`. -/
 theorem monomial_eq_finRange_prod (E : SkewPBWExtension R A n) (α : Fin n → ℕ) :
     E.monomial α = ((List.finRange n).map fun i : Fin n ↦ E.var i ^ α i).prod := by
-  rw [monomial, List.ofFn_eq_map]
+  rw [monomial, orderedMonomial_eq_finRange_prod]
 
 /-- The prefix product `var 0 ^ α 0 * ⋯ * var (k - 1) ^ α (k - 1)` of a standard monomial. -/
 def monomialPrefix (E : SkewPBWExtension R A n) (α : Fin n → ℕ) (k : ℕ) : A :=
@@ -155,112 +391,27 @@ theorem monomial_eq_prefix_mul_pow_mul_suffix (E : SkewPBWExtension R A n)
     E.monomial α = E.monomialPrefix α k.val * E.var k ^ α k * E.monomialSuffix α (k.val + 1) := by
   rw [← E.monomialPrefix_mul_monomialSuffix α k.val, E.monomialSuffix_eq_pow_mul α k, mul_assoc]
 
-private theorem prod_map_eq_one_of_forall {ι : Type*} (l : List ι) (f : ι → A)
-    (hf : ∀ i ∈ l, f i = 1) : (l.map f).prod = 1 := by
-  induction l with
-  | nil => simp
-  | cons x xs ih =>
-    simp only [List.map_cons, List.prod_cons]
-    rw [hf x (by simp), one_mul, ih (fun i hi ↦ hf i (by simp [hi]))]
-
 /-- The standard monomial of the zero multi-index is `1`. -/
 @[simp, grind =]
-theorem monomial_zero (E : SkewPBWExtension R A n) : E.monomial 0 = 1 := by
-  rw [monomial_eq_finRange_prod]
-  exact prod_map_eq_one_of_forall _ _ (fun i _ ↦ by simp)
+theorem monomial_zero (E : SkewPBWExtension R A n) : E.monomial 0 = 1 :=
+  orderedMonomial_zero E.var
 
 /-- The standard monomial of a single-index multi-index `Pi.single i k` is `E.var i ^ k`. -/
 @[simp, grind =]
 theorem monomial_single (E : SkewPBWExtension R A n) (i : Fin n) (k : ℕ) :
-    E.monomial (Pi.single i k) = E.var i ^ k := by
-  rw [E.monomial_eq_prefix_mul_pow_mul_suffix (Pi.single i k) i]
-  have hpre : E.monomialPrefix (Pi.single i k) i.val = 1 := by
-    refine prod_map_eq_one_of_forall _ _ fun j hj ↦ ?_
-    rw [List.mem_take_iff_getElem] at hj
-    rcases hj with ⟨m, hm, rfl⟩
-    simp at hm
-    have hne : (⟨m, by omega⟩ : Fin n) ≠ i := fun h ↦ by
-      have := congr_arg Fin.val h
-      simp at this
-      omega
-    simp [hne]
-  have hsuf : E.monomialSuffix (Pi.single i k) (i.val + 1) = 1 := by
-    refine prod_map_eq_one_of_forall _ _ fun j hj ↦ ?_
-    rw [List.mem_drop_iff_getElem] at hj
-    rcases hj with ⟨m, hm, rfl⟩
-    simp at hm
-    have hne : (⟨i.val + 1 + m, by omega⟩ : Fin n) ≠ i := fun h ↦ by
-      have := congr_arg Fin.val h
-      simp at this
-      omega
-    simp [hne]
-  rw [hpre, hsuf, one_mul, mul_one, Pi.single_eq_same]
+    E.monomial (Pi.single i k) = E.var i ^ k :=
+  orderedMonomial_single E.var i k
 
 /-- The standard monomial of `Pi.single i 1` is `E.var i`. -/
 theorem monomial_single_one (E : SkewPBWExtension R A n) (i : Fin n) :
-    E.monomial (Pi.single i 1) = E.var i := by
-  rw [monomial_single, pow_one]
+    E.monomial (Pi.single i 1) = E.var i :=
+  orderedMonomial_single_one E.var i
 
 /-- For `i < j`, the standard monomial of `Pi.single i 1 + Pi.single j 1` is `E.var i * E.var j`.
 -/
 theorem monomial_pair_of_lt (E : SkewPBWExtension R A n) {i j : Fin n} (hij : i < j) :
-    E.monomial (Pi.single i 1 + Pi.single j 1) = E.var i * E.var j := by
-  let α : Fin n → ℕ := Pi.single i 1 + Pi.single j 1
-  rw [E.monomial_eq_prefix_mul_pow_mul_suffix α i]
-  have hpre : E.monomialPrefix α i.val = 1 := by
-    refine prod_map_eq_one_of_forall _ _ fun m hm ↦ ?_
-    rw [List.mem_take_iff_getElem] at hm
-    rcases hm with ⟨t, ht, rfl⟩
-    simp at ht
-    have hmi : (⟨t, by omega⟩ : Fin n) ≠ i := fun h ↦ by
-      have := congr_arg Fin.val h; simp at this; omega
-    have hmj : (⟨t, by omega⟩ : Fin n) ≠ j := fun h ↦ by
-      have := congr_arg Fin.val h; simp at this; omega
-    simp [α, hmi, hmj]
-  have hsuf : E.monomialSuffix α (i.val + 1) = E.var j := by
-    let f : Fin n → A := fun m ↦ E.var m ^ α m
-    change (((List.finRange n).drop (i.val + 1)).map f).prod = E.var j
-    have hsplit : (List.finRange n).drop (i.val + 1) =
-        ((List.finRange n).drop (i.val + 1)).take (j.val - (i.val + 1)) ++
-          (List.finRange n).drop j.val := by
-      conv_lhs =>
-        rw [← List.take_append_drop (j.val - (i.val + 1)) ((List.finRange n).drop (i.val + 1))]
-      rw [List.drop_drop]
-      have hadd : i.val + 1 + (j.val - (i.val + 1)) = j.val := by omega
-      rw [hadd]
-    have hjlt : j.val < (List.finRange n).length := by simp
-    rw [hsplit, List.drop_eq_getElem_cons hjlt, List.map_append, List.prod_append,
-      List.map_cons, List.prod_cons]
-    have hmid : ((((List.finRange n).drop (i.val + 1)).take (j.val - (i.val + 1))).map f).prod =
-        1 := by
-      refine prod_map_eq_one_of_forall _ _ fun m hm ↦ ?_
-      rw [List.mem_take_iff_getElem] at hm
-      rcases hm with ⟨t, ht, rfl⟩
-      simp at ht
-      simp only [List.getElem_drop, List.getElem_finRange]
-      have hmi : (⟨i.val + 1 + t, by omega⟩ : Fin n) ≠ i := fun h ↦ by
-        have := congr_arg Fin.val h; simp at this; omega
-      have hmj : (⟨i.val + 1 + t, by omega⟩ : Fin n) ≠ j := fun h ↦ by
-        have := congr_arg Fin.val h; simp at this; omega
-      simp [f, α, hmi, hmj]
-    have htail : (((List.finRange n).drop (j.val + 1)).map f).prod = 1 := by
-      refine prod_map_eq_one_of_forall _ _ fun m hm ↦ ?_
-      rw [List.mem_drop_iff_getElem] at hm
-      rcases hm with ⟨t, ht, rfl⟩
-      simp at ht
-      have hmi : (⟨j.val + 1 + t, by omega⟩ : Fin n) ≠ i := fun h ↦ by
-        have := congr_arg Fin.val h; simp at this; omega
-      have hmj : (⟨j.val + 1 + t, by omega⟩ : Fin n) ≠ j := fun h ↦ by
-        have := congr_arg Fin.val h; simp at this; omega
-      simp [f, α, hmi, hmj]
-    have hfj : f (List.finRange n)[j.val] = E.var j := by
-      have hij' : j ≠ i := ne_of_gt hij
-      simp [f, α, hij']
-    rw [hmid, htail, hfj, one_mul, mul_one]
-  have hai : α i = 1 := by
-    have hij' : i ≠ j := ne_of_lt hij
-    simp [α, hij']
-  rw [hpre, hsuf, hai, pow_one, one_mul]
+    E.monomial (Pi.single i 1 + Pi.single j 1) = E.var i * E.var j :=
+  orderedMonomial_pair_of_lt E.var hij
 
 /-- The finitely supported left-coefficient function of `f : A` in the standard monomial basis.
 -/
@@ -422,12 +573,12 @@ private theorem sigma_delta_coeff_eq (E : SkewPBWExtension R A n) (i : Fin n) {r
   have h0 := congr_arg (fun x ↦ E.coeff x 0) h
   have hne : (Pi.single i 1 : Fin n → ℕ) ≠ 0 := single_var_ne_zero i
   simp only [coeff_add, coeff_mul_toRingHom_left, coeff_var, coeff_toRingHom,
-    Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+    FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
     Finsupp.single_apply] at h1 h0
   have h1' : (E.coeff (E.var i * E.toRingHom r)) (Pi.single i 1) = c := by
-    simpa [hne.symm] using h1
+    simpa using h1
   have h0' : (E.coeff (E.var i * E.toRingHom r)) 0 = b := by
-    simpa [hne] using h0
+    simpa [hne.symm] using h0
   exact ⟨h1'.symm, h0'.symm⟩
 
 /-- The canonical injective ring endomorphism `σᵢ : R →+* R` associated with indeterminate `i`.
@@ -603,7 +754,7 @@ private theorem commCoeff_eq_of_lt (E : SkewPBWExtension R A n) {i j : Fin n} (h
   have hne0 := pair_ne_zero i j
   have hne1 := pair_ne_single i j
   simp only [coeff_add, coeff_toRingHom_mul_monomial, coeff_toRingHom,
-    Finsupp.coe_add, Pi.add_apply] at hc
+    FunLike.coe_add, Pi.add_apply] at hc
   rw [E.coeff_sum_single_var r _ hne1, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne hne0, add_zero, add_zero] at hc
   exact hc
@@ -663,12 +814,12 @@ theorem exists_left_inv_commCoeff (E : SkewPBWExtension R A n) (i j : Fin n) (hi
             ∑ k : Fin n, E.toRingHom (d' * r k + s k) * E.var k) := by
         simp only [mul_add, ← mul_assoc, ← map_mul, Finset.mul_sum]
         simp only [map_add, add_mul, Finset.sum_add_distrib]
-        abel
+        simp only [add_assoc, add_left_comm, add_comm]
   have hc := congr_arg (fun x ↦ E.coeff x (Pi.single i 1 + Pi.single j 1)) hcomb
   have hne0 := pair_ne_zero i j
   have hne1 := pair_ne_single i j
   simp only [coeff_monomial, coeff_add, coeff_toRingHom_mul_monomial, coeff_toRingHom,
-    Finsupp.coe_add, Pi.add_apply] at hc
+    FunLike.coe_add, Pi.add_apply] at hc
   rw [E.coeff_sum_single_var _ _ hne1, Finsupp.single_eq_same, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne hne0, add_zero, add_zero] at hc
   exact ⟨d', hc.symm⟩

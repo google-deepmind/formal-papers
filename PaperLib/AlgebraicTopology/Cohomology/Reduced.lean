@@ -525,7 +525,7 @@ def reducedSingularCohomology₀Equiv (x₀ : X) :
       ({c : ZerothHomotopy X // c ≠ ZerothHomotopy.mk x₀} → (R ⟶ M)) :=
   let s := (biprod.inr ≫ (X.singularCohomology₀SplitIso R k M x₀).inv).hom
   LinearEquiv.ofLinearMap
-    { toFun β c := X.singularCohomology₀Equiv R k M (s β) c.1
+    { toFun β c := X.singularCohomology₀Equiv R k M (s β) c.val
       map_add' _ _ := by ext; simp
       map_smul' _ _ := by ext; simp }
     ((X.reducedSingularCohomologyπ R k M 0).hom.comp
@@ -551,14 +551,14 @@ def reducedSingularCohomology₀Equiv (x₀ : X) :
         exact ConcreteCategory.congr_hom
           (X.inr_singularCohomology₀SplitIso_inv_comp_eval R k M x₀) β
       have hfun : extendZeroByBasepoint R k M x₀
-          (fun c ↦ X.singularCohomology₀Equiv R k M (s β) c.1) =
+          (fun c ↦ X.singularCohomology₀Equiv R k M (s β) c.val) =
             X.singularCohomology₀Equiv R k M (s β) := by
         ext c
         by_cases hc : c = ZerothHomotopy.mk x₀
         · subst hc; exact (dite_eq_left rfl).trans hβ.symm
         · exact dite_eq_right hc
       change X.reducedSingularCohomologyπ R k M 0 ((X.singularCohomology₀Equiv R k M).symm
-        (extendZeroByBasepoint R k M x₀ fun c ↦ X.singularCohomology₀Equiv R k M (s β) c.1)) = β
+        (extendZeroByBasepoint R k M x₀ fun c ↦ X.singularCohomology₀Equiv R k M (s β) c.val)) = β
       rw [hfun, LinearEquiv.symm_apply_apply]
       exact ConcreteCategory.congr_hom (X.inr_singularCohomology₀SplitIso_inv_comp_π R k M x₀) β)
 
@@ -568,10 +568,10 @@ difference between `α` on path component `c` and `α` at the basepoint `x₀`. 
     (α : X.singularCohomology R k M 0)
     (c : {c : ZerothHomotopy X // c ≠ ZerothHomotopy.mk x₀}) :
     reducedSingularCohomology₀Equiv R k M x₀ (X.reducedSingularCohomologyπ R k M 0 α) c =
-      X.singularCohomology₀Equiv R k M α c.1 - X.singularCohomology₀Eval R k M x₀ α := by
+      X.singularCohomology₀Equiv R k M α c.val - X.singularCohomology₀Eval R k M x₀ α := by
   change X.singularCohomology₀Equiv R k M
     ((biprod.inr ≫ (X.singularCohomology₀SplitIso R k M x₀).inv)
-      (X.reducedSingularCohomologyπ R k M 0 α)) c.1 = _
+      (X.reducedSingularCohomologyπ R k M 0 α)) c.val = _
   rw [inr_splitIso_inv_π_apply R k M x₀ α, map_sub, Pi.sub_apply,
     TopCat.singularCohomology₀Equiv_singularCohomology₀η]
 

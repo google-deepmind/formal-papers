@@ -64,6 +64,12 @@ one-dimensional open intervals:
   `MeasureTheory.setIntegral_frontier_euclideanInterval`,
   `MeasureTheory.integral_trace_fderiv_euclideanInterval`,
   `MeasureTheory.integral_inner_gradient_add_mul_trace_euclideanInterval`.
+
+## References
+
+* Angèle Bouley, Claudio Landim, *Thermodynamics of Nonequilibrium Driven Diffusive Systems in
+  Mild Contact with Boundary Reservoirs*, arXiv:2112.01091 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -162,7 +168,7 @@ private lemma setAverage_polarDensity_mono_opens_eventually {u : E → ℝ}
   let BΩ : Set Ω := ((↑) : Ω → E) ⁻¹' closedBall x r
   let SΩ : Set Ω := ((↑) : Ω → E) ⁻¹' (U : Set E)
   have hBΩ_m : MeasurableSet BΩ :=
-    (isClosed_closedBall.preimage continuous_subtype_val).measurableSet
+    (isClosed_closedBall.preimage continuous_subtypeVal).measurableSet
   have hBΩ_sub : BΩ ⊆ SΩ := fun z hz ↦ hcb_sub hz
   have hι_pre : ι ⁻¹' BΩ = BU := rfl
   have hmeas_eq : variationMeasure μ U u BU = variationMeasure μ Ω u BΩ := by
@@ -242,10 +248,6 @@ theorem reducedBoundary_eq_frontier_of_finrank_eq_zero (h0 : finrank ℝ E = 0)
     reducedBoundary volume (⊤ : Opens (WithLp 2 (ℝ × E))) Ω = frontier Ω := by
   let W := WithLp 2 (ℝ × E)
   have hsub : Subsingleton E := finrank_zero_iff.mp h0
-  have hdim1 : 1 ≤ finrank ℝ W := by
-    rw [(WithLp.prodContinuousLinearEquiv 2 ℝ ℝ E).toLinearEquiv.finrank_eq,
-      finrank_prod, finrank_self]
-    omega
   refine Subset.antisymm reducedBoundary_subset_frontier fun x hxfr ↦ ?_
   obtain ⟨_, hΩchart⟩ := (Set.isLipschitzDomainWith_iff ..).1 hΩ
   obtain ⟨e, φ, a, b, hex, hchart⟩ := (Set.isLipschitzDomainAtWith_iff ..).1 (hΩchart x hxfr)
@@ -260,8 +262,9 @@ theorem reducedBoundary_eq_frontier_of_finrank_eq_zero (h0 : finrank ℝ E = 0)
     rw [e.apply_symm_apply, dist_zero_left, ← sq_eq_sq₀ (norm_nonneg _) hr.le,
       WithLp.prod_norm_sq_eq_of_L2]
     simp [r, abs_of_pos ha]
-  have hxc_rb : x ∈ reducedBoundary volume (⊤ : Opens W) (ball c r) :=
-    reducedBoundary_ball hdim1 c hr ▸ hxsph
+  have hxc_rb : x ∈ reducedBoundary volume (⊤ : Opens W) (ball c r) := by
+    rw [reducedBoundary_ball hr]
+    exact hxsph
   let U : Opens W := ⟨ball x r, isOpen_ball⟩
   have hagree : Ω =ᵐ[volume.restrict U] ball c r := by
     refine ae_restrict_of_forall_mem U.isOpen.measurableSet fun z hz ↦ ?_
@@ -601,7 +604,7 @@ theorem IsBoundedLipschitzDomain.reducedBoundary_ae_eq_frontier {d : ℕ}
   have hrb_pre : TauCeti.reducedBoundary volume (⊤ : Opens (EuclideanSpace ℝ (Fin d))) Ω =
       e ⁻¹' TauCeti.reducedBoundary volume (⊤ : Opens Y) (e '' Ω) := by
     ext x
-    have htop : Opens.comap (e : C(EuclideanSpace ℝ (Fin d), Y)) (⊤ : Opens Y) = ⊤ := by ext; simp
+    have htop : Opens.comap (ContinuousMap.ofClass e) (⊤ : Opens Y) = ⊤ := by ext; simp
     have hpre : e ⁻¹' (e '' Ω) = Ω := e.injective.preimage_image Ω
     have hm := (TauCeti.mem_reducedBoundary_preimage_lie e e.measurePreserving
       (Ω := (⊤ : Opens Y)) (s := e '' Ω) (x := x))
@@ -839,10 +842,8 @@ theorem reducedBoundary_euclideanInterval {a b : ℝ} (hab : a < b) :
     TauCeti.reducedBoundary volume (⊤ : Opens (EuclideanSpace ℝ (Fin 1)))
         (euclideanInterval a b) =
       {EuclideanSpace.single (0 : Fin 1) a, EuclideanSpace.single (0 : Fin 1) b} := by
-  have h1 : 1 ≤ finrank ℝ (EuclideanSpace ℝ (Fin 1)) := by
-    rw [finrank_euclideanSpace_fin]
   have hr : 0 < (b - a) / 2 := half_pos (sub_pos.mpr hab)
-  rw [euclideanInterval_eq_ball, TauCeti.reducedBoundary_ball h1 _ hr, ← frontier_ball _ hr.ne',
+  rw [euclideanInterval_eq_ball, TauCeti.reducedBoundary_ball hr, ← frontier_ball _ hr.ne',
     ← euclideanInterval_eq_ball, frontier_euclideanInterval hab]
 
 /-- At the left endpoint of `MeasureTheory.euclideanInterval a b` (`a < b`), the measure-theoretic
@@ -851,10 +852,8 @@ theorem outerNormal_euclideanInterval_left {a b : ℝ} (hab : a < b) :
     TauCeti.outerNormal volume (⊤ : Opens (EuclideanSpace ℝ (Fin 1)))
         (euclideanInterval a b) (EuclideanSpace.single (0 : Fin 1) a) =
       -EuclideanSpace.single (0 : Fin 1) 1 := by
-  have h1 : 1 ≤ finrank ℝ (EuclideanSpace ℝ (Fin 1)) := by
-    rw [finrank_euclideanSpace_fin]
   have hr : 0 < (b - a) / 2 := half_pos (sub_pos.mpr hab)
-  rw [euclideanInterval_eq_ball, TauCeti.outerNormal_ball_eq_of_mem_sphere h1 hr]
+  rw [euclideanInterval_eq_ball, TauCeti.outerNormal_ball hr]
   · ext i
     obtain rfl := Subsingleton.elim i 0
     simp only [PiLp.smul_apply, PiLp.sub_apply, PiLp.single_apply, ↓reduceIte, PiLp.neg_apply,
@@ -872,10 +871,8 @@ theorem outerNormal_euclideanInterval_right {a b : ℝ} (hab : a < b) :
     TauCeti.outerNormal volume (⊤ : Opens (EuclideanSpace ℝ (Fin 1)))
         (euclideanInterval a b) (EuclideanSpace.single (0 : Fin 1) b) =
       EuclideanSpace.single (0 : Fin 1) 1 := by
-  have h1 : 1 ≤ finrank ℝ (EuclideanSpace ℝ (Fin 1)) := by
-    rw [finrank_euclideanSpace_fin]
   have hr : 0 < (b - a) / 2 := half_pos (sub_pos.mpr hab)
-  rw [euclideanInterval_eq_ball, TauCeti.outerNormal_ball_eq_of_mem_sphere h1 hr]
+  rw [euclideanInterval_eq_ball, TauCeti.outerNormal_ball hr]
   · ext i
     obtain rfl := Subsingleton.elim i 0
     simp only [PiLp.smul_apply, PiLp.sub_apply, PiLp.single_apply, ↓reduceIte, smul_eq_mul]

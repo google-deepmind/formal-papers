@@ -1,9 +1,11 @@
 module
 
 public import Mathlib.Algebra.Field.MinimalAxioms
+public import Mathlib.Algebra.Order.Hom.Ring
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Order.Defs.LinearOrder
 
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -22,18 +24,28 @@ following Grossman–Katz (1972) and Türkmen–Başar (2012).
 
 * `GeometricCalculus.GeometricReal`: subtype `{x : ℝ // 0 < x}` equipped with its geometric
   ordered field structure (`0_G = 1`, `1_G = e`, `x ⊕ y = x * y`, `x ⊙ y = exp (log x * log y)`),
-  field isomorphism `GeometricReal.expRingEquiv : ℝ ≃+* GeometricReal`, and geometric absolute
-  value `GeometricReal.gabs`.
+  field and ordered-ring isomorphisms `GeometricReal.expRingEquiv : ℝ ≃+* GeometricReal`,
+  `GeometricReal.expOrderRingIso : ℝ ≃+*o GeometricReal`, homeomorphism `GeometricReal.expHomeo`,
+  densely normed `ℝ`-algebra structure, limit transfer lemmas (`GeometricReal.tendsto_nhds_iff`,
+  `GeometricReal.tendsto_iff`), and geometric absolute values `GeometricReal.gabs` (in `ℝ(G)`)
+  and `GeometricReal.geomAbs` (in `ℝ`).
 * `GeometricCalculus.GeometricComplex`: exponential-cover carrier for $\mathbb{C}(G)$ with
-  `ofComplex` ($e_G$) and `toComplex` ($\log_G$), field structure (`Field`, `NormedField`,
-  `CompleteSpace`), isomorphism `GeometricComplex.ofComplexRingEquiv : ℂ ≃+* GeometricComplex`,
-  geometric modulus `GeometricComplex.gnorm : GeometricComplex → GeometricReal`, and real
-  embedding `GeometricComplex.ofGeometricReal : GeometricReal →+* GeometricComplex`.
+  `ofComplex` ($e_G$) and `toComplex` ($\log_G$), complete densely normed field and normed
+  `ℝ`- and `GeometricReal`-algebra structures, isomorphism
+  `GeometricComplex.ofComplexRingEquiv : ℂ ≃+* GeometricComplex`, homeomorphism
+  `GeometricComplex.expComplexHomeo`, geometric modulus
+  `GeometricComplex.gnorm : GeometricComplex → GeometricReal` and `GeometricComplex.geomAbs`,
+  and real embedding `GeometricComplex.ofGeometricReal : GeometricReal →+* GeometricComplex`.
 * `GeometricCalculus.GeometricComplex.one_le_val_gnorm`, `val_gnorm_eq_one_iff`,
   `gnorm_le_one_iff`, `gnorm_neg`, `gnorm_add_le`, `gnorm_mul`, `tendsto_val_gnorm_sub_one_iff`.
+
+## References
+
+* Saubhagyalaxmi Singh, *New Generalized Geometric Difference Sequence Spaces*, arXiv:2211.00284
+  (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Topology
 
@@ -59,12 +71,15 @@ instance : CoeOut GeometricReal ℝ where
 
 theorem val_mk (x : ℝ) (hx : 0 < x) : (⟨x, hx⟩ : GeometricReal).val = x := rfl
 
+/-- Injectivity of `GeometricReal.val`. -/
+theorem val_injective : Function.Injective GeometricReal.val := fun _ _ h ↦ GeometricReal.ext h
+
 /-- Embed an ordinary real number into $\mathbb{R}(G)$ via $t \mapsto e^t$. -/
-noncomputable def ofReal (t : ℝ) : GeometricReal :=
+@[expose] noncomputable def ofReal (t : ℝ) : GeometricReal :=
   ⟨Real.exp t, Real.exp_pos t⟩
 
 /-- Extract the ordinary real logarithm $\ln x$ of a geometric real number $x \in \mathbb{R}(G)$. -/
-noncomputable def toReal (x : GeometricReal) : ℝ :=
+@[expose] noncomputable def toReal (x : GeometricReal) : ℝ :=
   Real.log x.val
 
 /-- Definitional formula for `GeometricReal.ofReal`. -/
@@ -85,7 +100,7 @@ theorem ofReal_toReal (x : GeometricReal) : ofReal (toReal x) = x := by
   ext; exact Real.exp_log x.pos
 
 /-- Equiv between `ℝ` and `GeometricReal` given by `exp` and `log`. -/
-noncomputable def equivReal : ℝ ≃ GeometricReal where
+@[expose] noncomputable def equivReal : ℝ ≃ GeometricReal where
   toFun := ofReal
   invFun := toReal
   left_inv := toReal_ofReal
@@ -117,6 +132,10 @@ theorem le_iff_val_le {x y : GeometricReal} : x ≤ y ↔ x.val ≤ y.val := Iff
 @[simp, grind =]
 theorem lt_iff_val_lt {x y : GeometricReal} : x < y ↔ x.val < y.val := Iff.rfl
 
+theorem val_le_val {x y : GeometricReal} : x.val ≤ y.val ↔ x ≤ y := Iff.rfl
+
+theorem val_lt_val {x y : GeometricReal} : x.val < y.val ↔ x < y := Iff.rfl
+
 @[grind =]
 theorem ofReal_le_ofReal {s t : ℝ} : ofReal s ≤ ofReal t ↔ s ≤ t := Real.exp_le_exp
 
@@ -144,7 +163,8 @@ instance : Add GeometricReal := ⟨fun x y ↦ ⟨x.val * y.val, mul_pos x.pos y
 noncomputable instance : Neg GeometricReal := ⟨fun x ↦ ⟨x.val⁻¹, inv_pos.2 x.pos⟩⟩
 
 /-- Geometric multiplication `x ⊙ y = exp (log x * log y)`. -/
-noncomputable instance : Mul GeometricReal := ⟨fun x y ↦ ofReal (toReal x * toReal y)⟩
+noncomputable instance : Mul GeometricReal :=
+  ⟨fun x y ↦ ofReal (toReal x * toReal y)⟩
 
 /-- Geometric reciprocal `x⁻¹_G = exp ((log x)⁻¹)`. -/
 noncomputable instance : Inv GeometricReal := ⟨fun x ↦ ofReal (toReal x)⁻¹⟩
@@ -164,6 +184,9 @@ theorem val_neg (x : GeometricReal) : (-x).val = x.val⁻¹ := rfl
 @[simp, grind =]
 theorem val_mul (x y : GeometricReal) :
     (x * y).val = Real.exp (Real.log x.val * Real.log y.val) := rfl
+
+@[simp, grind =]
+theorem val_inv (x : GeometricReal) : (x⁻¹).val = Real.exp (Real.log x.val)⁻¹ := rfl
 
 @[simp, grind =]
 theorem toReal_zero : toReal 0 = 0 := Real.log_one
@@ -216,6 +239,27 @@ theorem toReal_div (x y : GeometricReal) : toReal (x / y) = toReal x / toReal y 
   rw [div_eq_mul_inv, toReal_mul, toReal_inv, div_eq_mul_inv]
 
 @[simp, grind =]
+theorem val_div (x y : GeometricReal) :
+    (x / y).val = Real.exp (Real.log x.val / Real.log y.val) := by
+  rw [div_eq_mul_inv, val_mul, val_inv, Real.log_exp, div_eq_mul_inv]
+
+@[simp, grind =]
+theorem val_sum {ι : Type*} (s : Finset ι) (f : ι → GeometricReal) :
+    (∑ k ∈ s, f k).val = ∏ k ∈ s, (f k).val := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, val_add, ih]
+
+/-- Finite geometric sums add in logarithmic `toReal` coordinates. -/
+theorem toReal_sum {ι : Type*} (s : Finset ι) (f : ι → GeometricReal) :
+    (∑ k ∈ s, f k).toReal = ∑ k ∈ s, (f k).toReal := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, toReal_add, ih]
+
+@[simp, grind =]
 theorem ofReal_zero : ofReal 0 = 0 := by ext; simp
 
 @[simp, grind =]
@@ -246,7 +290,7 @@ theorem ofReal_div (s t : ℝ) : ofReal (s / t) = ofReal s / ofReal t := by
   apply toReal_injective; simp
 
 /-- Ring isomorphism `ℝ ≃+* GeometricReal` given by `t ↦ exp t`. -/
-noncomputable def expRingEquiv : ℝ ≃+* GeometricReal where
+@[expose] noncomputable def expRingEquiv : ℝ ≃+* GeometricReal where
   toFun := ofReal
   invFun := toReal
   left_inv := toReal_ofReal
@@ -259,6 +303,22 @@ theorem expRingEquiv_apply (t : ℝ) : expRingEquiv t = ofReal t := rfl
 
 @[simp, grind =]
 theorem expRingEquiv_symm_apply (x : GeometricReal) : expRingEquiv.symm x = toReal x := rfl
+
+/-- Ordered-ring isomorphism `ℝ ≃+*o GeometricReal` given by `t ↦ exp t`. -/
+@[expose] noncomputable def expOrderRingIso : ℝ ≃+*o GeometricReal where
+  toFun := ofReal
+  invFun := toReal
+  left_inv := toReal_ofReal
+  right_inv := ofReal_toReal
+  map_mul' := ofReal_mul
+  map_add' := ofReal_add
+  map_le_map_iff' := ofReal_le_ofReal
+
+@[simp, grind =]
+theorem expOrderRingIso_apply (t : ℝ) : expOrderRingIso t = ofReal t := rfl
+
+@[simp, grind =]
+theorem expOrderRingIso_symm_apply (x : GeometricReal) : expOrderRingIso.symm x = toReal x := rfl
 
 /-- `GeometricReal` is a strictly ordered ring under its geometric field operations and inherited
 real order. -/
@@ -282,8 +342,29 @@ instance : IsStrictOrderedRing GeometricReal where
     rw [← toReal_le_toReal]
     simp
 
+/-- Geometric real scalar multiplication `(r : ℝ) • x = ⟨x.val ^ r, _⟩`. -/
+noncomputable instance : SMul ℝ GeometricReal :=
+  ⟨fun r x ↦ ⟨x.val ^ r, Real.rpow_pos_of_pos x.pos r⟩⟩
+
+@[simp, grind =]
+theorem val_smul (r : ℝ) (x : GeometricReal) : (r • x).val = x.val ^ r := rfl
+
+@[simp, grind =]
+theorem toReal_smul (r : ℝ) (x : GeometricReal) : (r • x).toReal = r * x.toReal := by
+  simp [toReal_def, Real.log_rpow x.pos]
+
+/-- `ℝ`-algebra structure on `GeometricReal` with `algebraMap ℝ GeometricReal = ofReal`. -/
+noncomputable instance : Algebra ℝ GeometricReal where
+  smul := (· • ·)
+  algebraMap := expRingEquiv.toRingHom
+  commutes' _ _ := mul_comm _ _
+  smul_def' _ _ := toReal_injective (by simp)
+
+@[simp, grind =]
+theorem algebraMap_apply (r : ℝ) : algebraMap ℝ GeometricReal r = ofReal r := rfl
+
 /-- Geometric absolute value $|x|^G = \max(x, x^{-1}) = \exp(|\ln x|) \in \mathbb{R}(G)$. -/
-noncomputable def gabs (x : GeometricReal) : GeometricReal :=
+@[expose] noncomputable def gabs (x : GeometricReal) : GeometricReal :=
   ofReal |toReal x|
 
 /-- Definitional formula for `GeometricReal.gabs`. -/
@@ -346,7 +427,26 @@ noncomputable instance : NormedField GeometricReal :=
 @[simp, grind =]
 theorem norm_eq_abs_toReal (x : GeometricReal) : ‖x‖ = |toReal x| := rfl
 
+@[grind =]
+theorem norm_ofReal (r : ℝ) : ‖ofReal r‖ = |r| := by simp
+
 theorem dist_eq_abs_toReal_sub (x y : GeometricReal) : dist x y = |toReal x - toReal y| := rfl
+
+@[simp, grind =]
+theorem dist_ofReal (r s : ℝ) : dist (ofReal r) (ofReal s) = dist r s := by
+  simp [dist_eq_abs_toReal_sub, Real.dist_eq]
+
+/-- Densely normed field instance on `GeometricReal`. -/
+noncomputable instance : DenselyNormedField GeometricReal where
+  lt_norm_lt x _ hx hxy :=
+    let ⟨r, hr⟩ := exists_between hxy
+    ⟨ofReal r, by simpa [norm_ofReal, abs_of_nonneg (hx.trans_lt hr.1).le] using hr⟩
+
+/-- Normed `ℝ`-algebra structure on `GeometricReal`. -/
+noncomputable instance : NormedAlgebra ℝ GeometricReal where
+  norm_smul_le r x := by
+    rw [norm_eq_abs_toReal, toReal_smul, abs_mul, Real.norm_eq_abs]
+    exact le_rfl
 
 /-- `toReal : GeometricReal → ℝ` is an isometry. -/
 theorem isometry_toReal : Isometry toReal :=
@@ -367,6 +467,107 @@ theorem continuous_toReal : Continuous toReal :=
 /-- `ofReal : ℝ → GeometricReal` is continuous. -/
 theorem continuous_ofReal : Continuous ofReal :=
   isometry_ofReal.continuous
+
+/-- Homeomorphism `ℝ ≃ₜ GeometricReal` given by `ofReal` and `toReal`. -/
+@[expose] noncomputable def expHomeo : ℝ ≃ₜ GeometricReal where
+  toEquiv := equivReal
+  continuous_toFun := continuous_ofReal
+  continuous_invFun := continuous_toReal
+
+@[simp, grind =]
+theorem expHomeo_apply (r : ℝ) : expHomeo r = ofReal r := rfl
+
+@[simp, grind =]
+theorem expHomeo_symm_apply (x : GeometricReal) : expHomeo.symm x = x.toReal := rfl
+
+/-- Convergence in `GeometricReal` holds for any filter iff the underlying positive reals converge
+in `ℝ`. -/
+theorem tendsto_nhds_iff {β : Type*} {F : Filter β} {u : β → GeometricReal} {l : GeometricReal} :
+    Tendsto u F (𝓝 l) ↔ Tendsto (fun n ↦ (u n).val) F (𝓝 l.val) := by
+  constructor
+  · intro h
+    have hlog : Tendsto (fun n ↦ (u n).toReal) F (𝓝 l.toReal) :=
+      (continuous_toReal.tendsto l).comp h
+    have hexp : Tendsto (fun n ↦ Real.exp (u n).toReal) F (𝓝 (Real.exp l.toReal)) :=
+      (Real.continuous_exp.tendsto l.toReal).comp hlog
+    simpa only [toReal_def, Real.exp_log (pos _)] using hexp
+  · intro h
+    have hlog : Tendsto (fun n ↦ (u n).toReal) F (𝓝 l.toReal) :=
+      ((Real.continuousAt_log l.pos.ne').tendsto).comp h
+    have hexp : Tendsto (fun n ↦ ofReal (u n).toReal) F (𝓝 (ofReal l.toReal)) :=
+      (continuous_ofReal.tendsto l.toReal).comp hlog
+    simpa only [ofReal_toReal] using hexp
+
+/-- Convergence of sequences in `GeometricReal` along `atTop` holds iff the underlying
+positive reals converge in `ℝ`. -/
+theorem tendsto_iff {ι : Type*} [Preorder ι] {u : ι → GeometricReal} {l : GeometricReal} :
+    Tendsto u atTop (𝓝 l) ↔ Tendsto (fun n ↦ (u n).val) atTop (𝓝 l.val) :=
+  tendsto_nhds_iff
+
+/-- Order preservation under limits in `GeometricReal`: if `f → a` and eventually `f ≤ b`, then
+`a ≤ b`. -/
+theorem le_of_tendsto {β : Type*} {F : Filter β} [NeBot F] {f : β → GeometricReal}
+    {a b : GeometricReal} (lim : Tendsto f F (𝓝 a)) (h : ∀ᶠ c in F, f c ≤ b) : a ≤ b :=
+  val_le_val.1 (_root_.le_of_tendsto (tendsto_nhds_iff.1 lim) (h.mono fun _ hc ↦ val_le_val.2 hc))
+
+/-- Dual order preservation under limits in `GeometricReal`: if `f → a` and eventually `b ≤ f`,
+then `b ≤ a`. -/
+theorem ge_of_tendsto {β : Type*} {F : Filter β} [NeBot F] {f : β → GeometricReal}
+    {a b : GeometricReal} (lim : Tendsto f F (𝓝 a)) (h : ∀ᶠ c in F, b ≤ f c) : b ≤ a :=
+  val_le_val.1 (_root_.ge_of_tendsto (tendsto_nhds_iff.1 lim) (h.mono fun _ hc ↦ val_le_val.2 hc))
+
+/-- Two-sequence limit comparison in `GeometricReal`. -/
+theorem le_of_tendsto_of_tendsto {β : Type*} {F : Filter β} [NeBot F] {f g : β → GeometricReal}
+    {a b : GeometricReal} (hf : Tendsto f F (𝓝 a)) (hg : Tendsto g F (𝓝 b))
+    (h : ∀ᶠ c in F, f c ≤ g c) : a ≤ b :=
+  val_le_val.1 (_root_.le_of_tendsto_of_tendsto (tendsto_nhds_iff.1 hf) (tendsto_nhds_iff.1 hg)
+    (h.mono fun _ hc ↦ val_le_val.2 hc))
+
+/-- Geometric absolute value `|x|_G = max x.val x.val⁻¹` in `ℝ`. -/
+@[expose] noncomputable def geomAbs (x : GeometricReal) : ℝ := max x.val x.val⁻¹
+
+theorem geomAbs_def (x : GeometricReal) : x.geomAbs = max x.val x.val⁻¹ := rfl
+
+theorem geomAbs_eq_val_gabs (x : GeometricReal) : x.geomAbs = (gabs x).val :=
+  (gabs_eq_max x).symm
+
+/-- Identity `|x|_G = exp ‖x‖`. -/
+theorem geomAbs_eq_exp_norm (x : GeometricReal) : x.geomAbs = Real.exp ‖x‖ := by
+  rw [geomAbs_eq_val_gabs, val_gabs, norm_eq_abs_toReal, toReal_def]
+
+/-- Every geometric absolute value satisfies `1 ≤ |x|_G`. -/
+theorem one_le_geomAbs (x : GeometricReal) : 1 ≤ x.geomAbs := by
+  rw [geomAbs_eq_exp_norm]
+  exact Real.one_le_exp (norm_nonneg x)
+
+/-- Positivity of the geometric absolute value `0 < |x|_G`. -/
+theorem geomAbs_pos (x : GeometricReal) : 0 < x.geomAbs :=
+  zero_lt_one.trans_le (one_le_geomAbs x)
+
+@[simp] theorem geomAbs_zero : (0 : GeometricReal).geomAbs = 1 := by simp [geomAbs_def]
+
+@[simp]
+theorem geomAbs_neg (x : GeometricReal) : (-x).geomAbs = x.geomAbs := by
+  simp [geomAbs_eq_exp_norm]
+
+/-- Geometric triangle inequality `|x ⊕ y|_G ≤ |x|_G * |y|_G`. -/
+theorem geomAbs_add_le (x y : GeometricReal) : (x + y).geomAbs ≤ x.geomAbs * y.geomAbs := by
+  rw [geomAbs_eq_exp_norm, geomAbs_eq_exp_norm, geomAbs_eq_exp_norm, ← Real.exp_add]
+  exact Real.exp_le_exp.2 (norm_add_le x y)
+
+/-- Multiplicativity formula `|x ⊙ y|_G = exp (log |x|_G * log |y|_G)`. -/
+theorem geomAbs_mul (x y : GeometricReal) :
+    (x * y).geomAbs = Real.exp (Real.log x.geomAbs * Real.log y.geomAbs) := by
+  simp [geomAbs_eq_exp_norm, norm_mul]
+
+/-- Power-form multiplicativity formula `|x ⊙ y|_G = |x|_G ^ (log |y|_G)`. -/
+theorem geomAbs_mul_eq_rpow (x y : GeometricReal) :
+    (x * y).geomAbs = x.geomAbs ^ Real.log y.geomAbs := by
+  rw [geomAbs_mul, Real.rpow_def_of_pos (geomAbs_pos x)]
+
+@[simp]
+theorem geomAbs_ofReal (r : ℝ) : (ofReal r).geomAbs = Real.exp |r| := by
+  simp [geomAbs_eq_exp_norm]
 
 /-- Geometric convergence of a sequence in `ℝ(G)`: `|x_n ⊖ L|^G → 1` in `ℝ` iff `x_n → L` in
 `GeometricReal`. -/
@@ -404,7 +605,7 @@ structure GeometricComplex where
 namespace GeometricComplex
 
 /-- Map an ordinary complex number $z \in \mathbb{C}$ to $e_G(z) \in \mathbb{C}(G)$. -/
-def ofComplex (z : ℂ) : GeometricComplex := ⟨z⟩
+@[expose] def ofComplex (z : ℂ) : GeometricComplex := ⟨z⟩
 
 /-- Definitional formula for `GeometricComplex.ofComplex`. -/
 theorem ofComplex_def (z : ℂ) : ofComplex z = ⟨z⟩ := rfl
@@ -416,7 +617,7 @@ theorem toComplex_ofComplex (z : ℂ) : (ofComplex z).toComplex = z := rfl
 theorem ofComplex_toComplex (x : GeometricComplex) : ofComplex x.toComplex = x := rfl
 
 /-- Bijection `ℂ ≃ GeometricComplex` given by `ofComplex` and `toComplex`. -/
-def equivComplex : ℂ ≃ GeometricComplex where
+@[expose] def equivComplex : ℂ ≃ GeometricComplex where
   toFun := ofComplex
   invFun := toComplex
   left_inv := toComplex_ofComplex
@@ -523,8 +724,19 @@ theorem ofComplex_inv (z : ℂ) : ofComplex z⁻¹ = (ofComplex z)⁻¹ := rfl
 theorem ofComplex_div (z w : ℂ) : ofComplex (z / w) = ofComplex z / ofComplex w :=
   toComplex_injective (by simp)
 
+/-- The geometric imaginary unit `i_G = e_G(i)`. -/
+@[expose] def I : GeometricComplex := ofComplex Complex.I
+
+@[simp, grind =]
+theorem toComplex_I : I.toComplex = Complex.I := rfl
+
+@[simp, grind =]
+theorem I_sq : I ^ 2 = -1 := by
+  apply toComplex_injective
+  simp [pow_two]
+
 /-- Ring isomorphism `ℂ ≃+* GeometricComplex` given by `ofComplex` ($e_G$). -/
-def ofComplexRingEquiv : ℂ ≃+* GeometricComplex where
+@[expose] def ofComplexRingEquiv : ℂ ≃+* GeometricComplex where
   toFun := ofComplex
   invFun := toComplex
   left_inv := toComplex_ofComplex
@@ -552,7 +764,7 @@ theorem toComplex_pow (x : GeometricComplex) (n : ℕ) : (x ^ n).toComplex = x.t
   map_pow ofComplexRingEquiv.symm.toRingHom x n
 
 /-- Canonical embedding of the geometric real field `ℝ(G)` into `ℂ(G)`. -/
-noncomputable def ofGeometricReal : GeometricReal →+* GeometricComplex where
+@[expose] noncomputable def ofGeometricReal : GeometricReal →+* GeometricComplex where
   toFun r := ofComplex (GeometricReal.toReal r)
   map_one' := by simp
   map_mul' x y := by simp
@@ -563,8 +775,50 @@ noncomputable def ofGeometricReal : GeometricReal →+* GeometricComplex where
 theorem toComplex_ofGeometricReal (r : GeometricReal) :
     (ofGeometricReal r).toComplex = (GeometricReal.toReal r : ℂ) := rfl
 
+/-- Real scalar multiplication on `GeometricComplex`. -/
+noncomputable instance : SMul ℝ GeometricComplex := ⟨fun r z ↦ ofComplex (r • z.toComplex)⟩
+
+@[simp, grind =]
+theorem toComplex_smul_real (r : ℝ) (z : GeometricComplex) :
+    (r • z).toComplex = r • z.toComplex := rfl
+
+/-- `GeometricReal`-scalar multiplication on `GeometricComplex`. -/
+noncomputable instance : SMul GeometricReal GeometricComplex :=
+  ⟨fun x z ↦ ofComplex (x.toReal • z.toComplex)⟩
+
+@[simp, grind =]
+theorem toComplex_smul_geometricReal (x : GeometricReal) (z : GeometricComplex) :
+    (x • z).toComplex = x.toReal • z.toComplex := rfl
+
+/-- `GeometricReal`-algebra structure on `GeometricComplex` via `ofGeometricReal`. -/
+noncomputable instance : Algebra GeometricReal GeometricComplex where
+  smul := (· • ·)
+  algebraMap := ofGeometricReal
+  commutes' _ _ := mul_comm _ _
+  smul_def' x z := toComplex_injective (by simp [Complex.real_smul])
+
+@[simp, grind =]
+theorem algebraMap_geometricReal_apply (x : GeometricReal) :
+    algebraMap GeometricReal GeometricComplex x = ofGeometricReal x := rfl
+
+/-- `ℝ`-algebra structure on `GeometricComplex` via `r ↦ ofGeometricReal (GeometricReal.ofReal r)`.
+-/
+noncomputable instance : Algebra ℝ GeometricComplex where
+  smul := (· • ·)
+  algebraMap := ofGeometricReal.comp GeometricReal.expRingEquiv.toRingHom
+  commutes' _ _ := mul_comm _ _
+  smul_def' r z := toComplex_injective (by simp [Complex.real_smul])
+
+@[simp, grind =]
+theorem algebraMap_real_apply (r : ℝ) :
+    algebraMap ℝ GeometricComplex r = ofGeometricReal (GeometricReal.ofReal r) := rfl
+
+/-- Scalar tower compatibility `ℝ → GeometricReal → GeometricComplex`. -/
+instance : IsScalarTower ℝ GeometricReal GeometricComplex where
+  smul_assoc r x z := toComplex_injective (by simp [mul_smul])
+
 /-- Geometric modulus $|x|^G = \exp(\|\log_G x\|) \in \mathbb{R}(G)$. -/
-noncomputable def gnorm (x : GeometricComplex) : GeometricReal :=
+@[expose] noncomputable def gnorm (x : GeometricComplex) : GeometricReal :=
   GeometricReal.ofReal ‖x.toComplex‖
 
 /-- Definitional formula for `GeometricComplex.gnorm`. -/
@@ -647,8 +901,36 @@ noncomputable instance : NormedField GeometricComplex :=
 @[simp, grind =]
 theorem norm_eq_norm_toComplex (x : GeometricComplex) : ‖x‖ = ‖x.toComplex‖ := rfl
 
+@[simp, grind =]
+theorem norm_ofComplex (z : ℂ) : ‖ofComplex z‖ = ‖z‖ := rfl
+
+@[grind =]
+theorem norm_ofGeometricReal (x : GeometricReal) : ‖ofGeometricReal x‖ = ‖x‖ := by
+  rw [norm_eq_norm_toComplex, toComplex_ofGeometricReal, Complex.norm_real, Real.norm_eq_abs,
+    GeometricReal.norm_eq_abs_toReal]
+
 theorem dist_eq_dist_toComplex (x y : GeometricComplex) : dist x y = dist x.toComplex y.toComplex :=
   rfl
+
+@[simp, grind =]
+theorem dist_ofComplex (z w : ℂ) : dist (ofComplex z) (ofComplex w) = dist z w := rfl
+
+/-- Densely normed field instance on `GeometricComplex`. -/
+noncomputable instance : DenselyNormedField GeometricComplex where
+  lt_norm_lt x y hx hxy :=
+    let ⟨z, hz⟩ := DenselyNormedField.lt_norm_lt (α := ℂ) x y hx hxy
+    ⟨ofComplex z, by simpa using hz⟩
+
+/-- Normed `GeometricReal`-algebra structure on `GeometricComplex`. -/
+noncomputable instance : NormedAlgebra GeometricReal GeometricComplex where
+  norm_smul_le x z := by
+    rw [norm_eq_norm_toComplex, toComplex_smul_geometricReal, norm_smul, Real.norm_eq_abs,
+      ← GeometricReal.norm_eq_abs_toReal, norm_eq_norm_toComplex]
+
+/-- Normed `ℝ`-algebra structure on `GeometricComplex`. -/
+noncomputable instance : NormedAlgebra ℝ GeometricComplex where
+  norm_smul_le r z := by
+    rw [norm_eq_norm_toComplex, toComplex_smul_real, norm_smul, norm_eq_norm_toComplex]
 
 /-- `toComplex : GeometricComplex → ℂ` is an isometry. -/
 theorem isometry_toComplex : Isometry GeometricComplex.toComplex :=
@@ -670,6 +952,48 @@ theorem continuous_toComplex : Continuous toComplex :=
 /-- `ofComplex : ℂ → GeometricComplex` is continuous. -/
 theorem continuous_ofComplex : Continuous ofComplex :=
   isometry_ofComplex.continuous
+
+/-- Homeomorphism `ℂ ≃ₜ GeometricComplex` given by `ofComplex` and `toComplex`. -/
+@[expose] noncomputable def expComplexHomeo : ℂ ≃ₜ GeometricComplex where
+  toEquiv := equivComplex
+  continuous_toFun := continuous_ofComplex
+  continuous_invFun := continuous_toComplex
+
+@[simp, grind =]
+theorem expComplexHomeo_apply (z : ℂ) : expComplexHomeo z = ofComplex z := rfl
+
+@[simp, grind =]
+theorem expComplexHomeo_symm_apply (z : GeometricComplex) :
+    expComplexHomeo.symm z = z.toComplex := rfl
+
+/-- Geometric complex absolute value `|z|_G = exp ‖z‖` in `ℝ`. -/
+@[expose] noncomputable def geomAbs (z : GeometricComplex) : ℝ := Real.exp ‖z‖
+
+theorem geomAbs_def (z : GeometricComplex) : z.geomAbs = Real.exp ‖z‖ := rfl
+
+theorem geomAbs_eq_val_gnorm (z : GeometricComplex) : z.geomAbs = (gnorm z).val := rfl
+
+/-- Every geometric complex absolute value satisfies `1 ≤ |z|_G`. -/
+theorem one_le_geomAbs (z : GeometricComplex) : 1 ≤ z.geomAbs := by
+  rw [geomAbs_def]
+  exact Real.one_le_exp (norm_nonneg z)
+
+/-- Positivity of the geometric complex absolute value `0 < |z|_G`. -/
+theorem geomAbs_pos (z : GeometricComplex) : 0 < z.geomAbs :=
+  zero_lt_one.trans_le (one_le_geomAbs z)
+
+@[simp] theorem geomAbs_zero : (0 : GeometricComplex).geomAbs = 1 := by simp [geomAbs_def]
+
+@[simp] theorem geomAbs_neg (z : GeometricComplex) : (-z).geomAbs = z.geomAbs := by
+  simp [geomAbs_def]
+
+/-- Geometric triangle inequality `|z ⊕ w|_G ≤ |z|_G * |w|_G` on `GeometricComplex`. -/
+theorem geomAbs_add_le (z w : GeometricComplex) : (z + w).geomAbs ≤ z.geomAbs * w.geomAbs := by
+  rw [geomAbs_def, geomAbs_def, geomAbs_def, ← Real.exp_add]
+  exact Real.exp_le_exp.2 (norm_add_le z w)
+
+@[simp] theorem geomAbs_ofComplex (z : ℂ) : (ofComplex z).geomAbs = Real.exp ‖z‖ := by
+  simp [geomAbs_def]
 
 /-- Geometric limit equivalence: $|x_i \ominus L|^G \to 1$ in $\mathbb{R}$ if and only if
 $x_i \to L$ in `GeometricComplex` (equivalently `x_i.toComplex → L.toComplex` in `ℂ`). -/

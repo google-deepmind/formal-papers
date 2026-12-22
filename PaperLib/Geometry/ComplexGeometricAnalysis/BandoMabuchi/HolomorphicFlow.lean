@@ -282,12 +282,12 @@ theorem continuous_of_continuous_toRealDiffHom [CompactSpace M]
           (by rw [← extChartAt_source 𝓘(ℂ, E) y]; exact hz_src)).comp (z : E)
           (((g p).contMDiff.contMDiffAt).comp (z : E)
             ((contMDiffOn_extChartAt_symm (I := 𝓘(ℂ, E)) (x := x)).contMDiffAt
-              ((isOpen_extChartAt_target x).mem_nhds z.2)))
+              ((isOpen_extChartAt_target x).mem_nhds z.property)))
       exact (contMDiffAt_iff_contDiffAt.mp hcmd).of_le (by simp)
     have hopenT : IsOpen (extChartAt 𝓘(ℂ, E) x).target := isOpen_extChartAt_target x
     have hopenT' : IsOpen (extChartAt 𝓘(ℝ, E) x).target := isOpen_extChartAt_target x
-    have hz' : (z : E) ∈ (extChartAt 𝓘(ℝ, E) x).target := z.2
-    rw [iteratedFDerivWithin_of_isOpen m hopenT z.2,
+    have hz' : (z : E) ∈ (extChartAt 𝓘(ℝ, E) x).target := z.property
+    rw [iteratedFDerivWithin_of_isOpen m hopenT z.property,
       iteratedFDerivWithin_of_isOpen m hopenT' hz', ← hpre, mem_preimage]
     change (ContinuousMultilinearMap.restrictScalars ℝ ∘
       iteratedFDeriv ℂ m (extChartAt 𝓘(ℂ, E) y ∘ ⇑(g p) ∘

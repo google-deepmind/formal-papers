@@ -621,7 +621,7 @@ theorem IsEnvelopingMomentumMap.mem_center_derivationInvariants_of_mem_center
     (⟨F z, hF.map_mem_derivationInvariants_of_mem_center hz⟩ : ρ.derivationInvariants) ∈
       Subalgebra.center R ρ.derivationInvariants :=
   Subalgebra.mem_center_iff.mpr fun b ↦
-    Subtype.ext ((hF.commute_of_mem_derivationInvariants z b.2).symm.eq)
+    Subtype.ext ((hF.commute_of_mem_derivationInvariants z b.property).symm.eq)
 
 /-- Quantum Harish-Chandra center homomorphism induced by an enveloping momentum map `F`:
 restriction of `F` from the center `Z(U(L))` into the center `Z(A^L)` of the `L`-invariant
@@ -633,11 +633,12 @@ def IsEnvelopingMomentumMap.harishChandraCenterHom
     Subalgebra.center R (UniversalEnvelopingAlgebra R L) →ₐ[R]
       Subalgebra.center R ρ.derivationInvariants :=
   ((F.comp (Subalgebra.center R (UniversalEnvelopingAlgebra R L)).val).codRestrict
-    ρ.derivationInvariants fun z ↦ hF.map_mem_derivationInvariants_of_mem_center z.2).codRestrict
+    ρ.derivationInvariants fun z ↦
+      hF.map_mem_derivationInvariants_of_mem_center z.property).codRestrict
       (Subalgebra.center R ρ.derivationInvariants) fun z ↦
         Subalgebra.mem_center_iff.mpr fun b ↦
           Subtype.ext ((hF.commute_of_mem_derivationInvariants (z : UniversalEnvelopingAlgebra R L)
-            b.2).symm.eq)
+            b.property).symm.eq)
 
 /-- Definitional characterization of `AlgHom.IsEnvelopingMomentumMap.harishChandraCenterHom`. -/
 theorem IsEnvelopingMomentumMap.harishChandraCenterHom_def
@@ -647,11 +648,11 @@ theorem IsEnvelopingMomentumMap.harishChandraCenterHom_def
     hF.harishChandraCenterHom =
       ((F.comp (Subalgebra.center R (UniversalEnvelopingAlgebra R L)).val).codRestrict
         ρ.derivationInvariants
-          fun z ↦ hF.map_mem_derivationInvariants_of_mem_center z.2).codRestrict
+          fun z ↦ hF.map_mem_derivationInvariants_of_mem_center z.property).codRestrict
         (Subalgebra.center R ρ.derivationInvariants) fun z ↦
           Subalgebra.mem_center_iff.mpr fun b ↦
             Subtype.ext ((hF.commute_of_mem_derivationInvariants
-              (z : UniversalEnvelopingAlgebra R L) b.2).symm.eq) :=
+              (z : UniversalEnvelopingAlgebra R L) b.property).symm.eq) :=
   (rfl)
 
 /-- Coercion to `A` of `AlgHom.IsEnvelopingMomentumMap.harishChandraCenterHom`. -/

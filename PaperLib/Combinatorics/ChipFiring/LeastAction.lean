@@ -51,6 +51,11 @@ graphs `G : SimpleGraph V`:
   `SimpleGraph.IsBorrowingBingeSeq.firingVector_eq`,
   `SimpleGraph.IsBorrowingBingeSeq.target_eq`,
   `SimpleGraph.exists_isBorrowingBingeSeq_of_exists_isEffectiveDivisor`.
+
+## References
+
+* Marine Cases-Thomas, *On a question of Matt Baker regarding the dollar game*, arXiv:2308.12787
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -52,6 +52,9 @@ on `[0, 1]` for all `d ≥ 2` under standard Lean axioms.
 * P. Mattila, *Geometry of Sets and Measures in Euclidean Spaces*, Cambridge University Press,
   1995, DOI `10.1017/cbo9780511623813`.
 * H. Sagan, *Space-Filling Curves*, Springer, 1994, DOI `10.1007/978-1-4612-0871-6`.
+* Michael Griebel, Marc Alexander Schweitzer, Lukas Troska, *A Dimension-Oblivious Domain
+  Decomposition Method Based on Space-Filling Curves*, arXiv:2110.11211 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -77,7 +80,7 @@ private lemma norm_le_sqrt_dim_mul_of_abs_le {d : ℕ} {v : EuclideanSpace ℝ (
   simpa [Real.sqrt_sq (norm_nonneg _), Real.sqrt_mul (Nat.cast_nonneg d), Real.sqrt_sq hB] using
     Real.sqrt_le_sqrt hsq
 
-/-! ### Unit-interval clamping (`\label{def:hc_continuous}`) -/
+/-! ### Unit-interval clamping -/
 
 /-- Clamps a real parameter `t` to `[0, 1]` via `min (max t 0) 1`. -/
 def unitClamp (t : ℝ) : ℝ := min (max t 0) 1
@@ -119,7 +122,7 @@ theorem abs_unitClamp_sub_le (x y : ℝ) : |unitClamp x - unitClamp y| ≤ |x - 
 @[fun_prop, continuity] theorem continuous_unitClamp : Continuous unitClamp := by
   rw [funext unitClamp_def]; exact (continuous_id.max continuous_const).min continuous_const
 
-/-! ### Discrete cell index `ι_{d, n}` (`\label{def:hc_continuous}`) -/
+/-! ### Discrete cell index `ι_{d, n}` -/
 
 /-- Level-`n` discrete cell index `min ⌊2 ^ (d * n) * unitClamp t⌋₊ (2 ^ (d * n) - 1)`. -/
 noncomputable def hilbertCellIndex (d n : ℕ) (t : ℝ) : Fin (2 ^ (d * n)) :=
@@ -133,7 +136,7 @@ lemma hilbertCellIndex_def (d n : ℕ) (t : ℝ) :
           (Nat.sub_lt (Nat.two_pow_pos _) Nat.one_pos)⟩ := by rfl
 
 @[simp, grind =] lemma val_hilbertCellIndex (d n : ℕ) (t : ℝ) :
-    (hilbertCellIndex d n t).1 = min ⌊(2 : ℝ) ^ (d * n) * unitClamp t⌋₊ (2 ^ (d * n) - 1) := by
+    (hilbertCellIndex d n t).val = min ⌊(2 : ℝ) ^ (d * n) * unitClamp t⌋₊ (2 ^ (d * n) - 1) := by
   rfl
 
 @[simp, grind =] lemma hilbertCellIndex_unitClamp (d n : ℕ) (t : ℝ) :
@@ -142,7 +145,7 @@ lemma hilbertCellIndex_def (d n : ℕ) (t : ℝ) :
 @[simp, grind =] lemma hilbertCellIndex_zero (d n : ℕ) : hilbertCellIndex d n 0 = 0 := by ext; simp
 
 @[grind =] lemma val_hilbertCellIndex_one (d n : ℕ) :
-    (hilbertCellIndex d n 1).1 = 2 ^ (d * n) - 1 := by
+    (hilbertCellIndex d n 1).val = 2 ^ (d * n) - 1 := by
   rw [val_hilbertCellIndex, unitClamp_one, mul_one,
     show (2 : ℝ) ^ (d * n) = ((2 ^ (d * n) : ℕ) : ℝ) by push_cast; rfl, Nat.floor_natCast]
   exact Nat.min_eq_right (Nat.sub_le _ _)
@@ -174,17 +177,18 @@ theorem hilbertCellIndex_of_mem_Ico {d n : ℕ} (p : Fin (2 ^ (d * n))) {t : ℝ
     (ht : t ∈ Set.Ico ((p : ℝ) / (2 : ℝ) ^ (d * n)) (((p : ℝ) + 1) / (2 : ℝ) ^ (d * n))) :
     hilbertCellIndex d n t = p := by
   have hpos : (0 : ℝ) < (2 : ℝ) ^ (d * n) := by positivity
-  have hp_le : (p : ℝ) + 1 ≤ (2 : ℝ) ^ (d * n) := by exact_mod_cast (p.2 : p.1 + 1 ≤ 2 ^ (d * n))
+  have hp_le : (p : ℝ) + 1 ≤ (2 : ℝ) ^ (d * n) := by
+      exact_mod_cast (p.isLt : p.val + 1 ≤ 2 ^ (d * n))
   have ht0 : 0 ≤ t := le_trans (div_nonneg (Nat.cast_nonneg _) hpos.le) ht.1
   ext
   rw [val_hilbertCellIndex, unitClamp_of_mem_Icc ⟨ht0, ht.2.le.trans ((div_le_one hpos).mpr hp_le)⟩,
     (Nat.floor_eq_iff (mul_nonneg hpos.le ht0)).mpr
       ⟨by linarith [(div_le_iff₀ hpos).mp ht.1], by linarith [(lt_div_iff₀ hpos).mp ht.2]⟩]
-  exact Nat.min_eq_left (Nat.le_sub_one_of_lt p.2)
+  exact Nat.min_eq_left (Nat.le_sub_one_of_lt p.isLt)
 
 /-- Coarse-graining quotient law for `hilbertCellIndex` across levels `n ≤ m`. -/
 theorem val_hilbertCellIndex_div {d n m : ℕ} (hnm : n ≤ m) (t : ℝ) :
-    (hilbertCellIndex d m t).1 / 2 ^ (d * (m - n)) = (hilbertCellIndex d n t).1 := by
+    (hilbertCellIndex d m t).val / 2 ^ (d * (m - n)) = (hilbertCellIndex d n t).val := by
   set u := unitClamp t
   have hu0 : 0 ≤ u := unitClamp_nonneg t
   have hu1 : u ≤ 1 := unitClamp_le_one t
@@ -194,7 +198,7 @@ theorem val_hilbertCellIndex_div {d n m : ℕ} (hnm : n ≤ m) (t : ℝ) :
     rw [← Nat.pow_add, ← Nat.mul_add, Nat.sub_add_cancel hnm]
   rcases eq_or_lt_of_le hu1 with hu_eq | hu_lt
   · rw [← hilbertCellIndex_unitClamp d m t, ← hilbertCellIndex_unitClamp d n t]
-    change (hilbertCellIndex d m u).1 / M = (hilbertCellIndex d n u).1
+    change (hilbertCellIndex d m u).val / M = (hilbertCellIndex d n u).val
     rw [hu_eq, val_hilbertCellIndex_one, val_hilbertCellIndex_one]
     have hN_pos : 1 ≤ 2 ^ (d * n) := Nat.one_le_two_pow
     have hdecomp : 2 ^ (d * m) - 1 = M * (2 ^ (d * n) - 1) + (M - 1) := by
@@ -226,7 +230,7 @@ theorem val_hilbertCellIndex_div {d n m : ℕ} (hnm : n ≤ m) (t : ℝ) :
 
 /-- Dividing the level-`(n + 1)` cell index by `2 ^ d` recovers the level-`n` cell index. -/
 @[grind =] theorem val_hilbertCellIndex_succ_div (d n : ℕ) (t : ℝ) :
-    (hilbertCellIndex d (n + 1) t).1 / 2 ^ d = (hilbertCellIndex d n t).1 := by
+    (hilbertCellIndex d (n + 1) t).val / 2 ^ d = (hilbertCellIndex d n t).val := by
   simpa using val_hilbertCellIndex_div (d := d) (Nat.le_succ n) t
 
 private lemma hilbertCellIndex_sub_le_one {d n : ℕ} {x y : ℝ}
@@ -303,7 +307,7 @@ theorem hilbertSubcube_subset_unitCube (d n : ℕ) (p : Fin (2 ^ (d * n))) :
   obtain ⟨hlo, hhi⟩ := mem_hilbertSubcube.mp hz j
   have hpos : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
   have hc_le : (hilbertDiscrete d n p j : ℝ) + 1 ≤ (2 : ℝ) ^ n := by
-    exact_mod_cast ((hilbertDiscrete d n p j).2 : (hilbertDiscrete d n p j).1 + 1 ≤ 2 ^ n)
+    exact_mod_cast ((hilbertDiscrete d n p j).isLt : (hilbertDiscrete d n p j).val + 1 ≤ 2 ^ n)
   exact ⟨le_trans (div_nonneg (Nat.cast_nonneg _) hpos.le) hlo,
     hhi.trans ((div_le_one hpos).mpr hc_le)⟩
 
@@ -319,17 +323,17 @@ lemma hilbertCurve_def (d : ℕ) (t : ℝ) :
     hilbertCurve d t = Filter.limUnder Filter.atTop fun n ↦ hilbertCurveApprox d n t := by rfl
 
 /-! ### Uniform convergence, subcube containment, and continuity
-(`\label{thm:hc_continuous_surjective}`(i)–(ii)) -/
+( (i)–(ii)) -/
 
 private lemma val_hilbertDiscrete_cellIndex_div {d n m : ℕ} (hnm : n ≤ m) (t : ℝ) (j : Fin d) :
-    (hilbertDiscrete d m (hilbertCellIndex d m t) j).1 / 2 ^ (m - n) =
-      (hilbertDiscrete d n (hilbertCellIndex d n t) j).1 := by
+    (hilbertDiscrete d m (hilbertCellIndex d m t) j).val / 2 ^ (m - n) =
+      (hilbertDiscrete d n (hilbertCellIndex d n t) j).val := by
   have hdiv := hilbertDiscrete_div_two_pow hnm (hilbertCellIndex d m t) j
   have hk_eq :
-      (⟨(hilbertCellIndex d m t).1 / 2 ^ (d * (m - n)), by
+      (⟨(hilbertCellIndex d m t).val / 2 ^ (d * (m - n)), by
         rw [Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _), ← Nat.pow_add, ← Nat.mul_add,
           Nat.add_sub_of_le hnm]
-        exact (hilbertCellIndex d m t).2⟩ : Fin (2 ^ (d * n))) = hilbertCellIndex d n t :=
+        exact (hilbertCellIndex d m t).isLt⟩ : Fin (2 ^ (d * n))) = hilbertCellIndex d n t :=
     Fin.ext (val_hilbertCellIndex_div hnm t)
   rwa [hk_eq] at hdiv
 
@@ -342,8 +346,8 @@ theorem norm_hilbertCurveApprox_succ_sub (d n : ℕ) (t : ℝ) :
         (1 / (2 * (2 : ℝ) ^ (n + 1))) ^ 2 := fun j ↦ by
     rw [PiLp.sub_apply, hilbertCurveApprox_apply, hilbertCurveApprox_apply, Real.norm_eq_abs,
       sq_abs]
-    set a := (hilbertDiscrete d (n + 1) (hilbertCellIndex d (n + 1) t) j).1
-    set b := (hilbertDiscrete d n (hilbertCellIndex d n t) j).1
+    set a := (hilbertDiscrete d (n + 1) (hilbertCellIndex d (n + 1) t) j).val
+    set b := (hilbertDiscrete d n (hilbertCellIndex d n t) j).val
     have hdiv : a / 2 = b := by
       simpa [show n + 1 - n = 1 by omega] using
         val_hilbertDiscrete_cellIndex_div (Nat.le_succ n) t j
@@ -397,8 +401,8 @@ theorem tendstoUniformly_hilbertCurveApprox (d : ℕ) :
 theorem hilbertCurveApprox_mem_hilbertSubcube {d n m : ℕ} (hnm : n ≤ m) (t : ℝ) :
     hilbertCurveApprox d m t ∈ hilbertSubcube d n (hilbertCellIndex d n t) := by
   refine mem_hilbertSubcube.mpr fun j ↦ ?_; rw [hilbertCurveApprox_apply]
-  set A := (hilbertDiscrete d m (hilbertCellIndex d m t) j).1
-  set B := (hilbertDiscrete d n (hilbertCellIndex d n t) j).1
+  set A := (hilbertDiscrete d m (hilbertCellIndex d m t) j).val
+  set B := (hilbertDiscrete d n (hilbertCellIndex d n t) j).val
   have hdiv : A / 2 ^ (m - n) = B := val_hilbertDiscrete_cellIndex_div hnm t j
   have hdm := (Nat.div_add_mod A (2 ^ (m - n))).symm
   have hrem := Nat.mod_lt A (Nat.two_pow_pos (m - n)); rw [hdiv] at hdm
@@ -439,24 +443,24 @@ private lemma norm_sub_le_of_mem_adjacent_hilbertSubcubes {d n : ℕ}
     (hzx : zx ∈ hilbertSubcube d n px) (hzy : zy ∈ hilbertSubcube d n py) :
     ‖zx - zy‖ ≤ Real.sqrt (d + 3) / (2 : ℝ) ^ n := by
   let δ : Fin d → ℤ := fun j ↦
-    |((hilbertDiscrete d n px j).1 : ℤ) - ((hilbertDiscrete d n py j).1 : ℤ)|
+    |((hilbertDiscrete d n px j).val : ℤ) - ((hilbertDiscrete d n py j).val : ℤ)|
   have hδ_nonneg : ∀ j, 0 ≤ δ j := fun j ↦ abs_nonneg _
   have hsum_le : ∑ j : Fin d, δ j ≤ 1 := by
     by_cases hd0 : d = 0
     · subst hd0; simp
     · have hd1 : 1 ≤ d := Nat.pos_of_ne_zero hd0
-      have hcases : px.1 = py.1 ∨ px.1 = py.1 + 1 ∨ py.1 = px.1 + 1 := by
+      have hcases : px.val = py.val ∨ px.val = py.val + 1 ∨ py.val = px.val + 1 := by
         rw [abs_le] at hadj; omega
       rcases hcases with heq | hxy | hyx
       · have hp : px = py := Fin.ext heq; dsimp only [δ]; simp [hp]
-      · have hk : py.1 + 1 < 2 ^ (d * n) := by rw [← hxy]; exact px.2
-        have hp : px = ⟨py.1 + 1, hk⟩ := Fin.ext hxy; dsimp only [δ]; rw [hp]
+      · have hk : py.val + 1 < 2 ^ (d * n) := by rw [← hxy]; exact px.isLt
+        have hp : px = ⟨py.val + 1, hk⟩ := Fin.ext hxy; dsimp only [δ]; rw [hp]
         exact le_of_eq (sum_abs_hilbertDiscrete_succ_sub hd1 hk)
-      · have hk : px.1 + 1 < 2 ^ (d * n) := by rw [← hyx]; exact py.2
-        have hpy : py = ⟨px.1 + 1, hk⟩ := Fin.ext hyx
+      · have hk : px.val + 1 < 2 ^ (d * n) := by rw [← hyx]; exact py.isLt
+        have hpy : py = ⟨px.val + 1, hk⟩ := Fin.ext hyx
         have hswap : ∑ j : Fin d, δ j =
-            ∑ j : Fin d, |((hilbertDiscrete d n ⟨px.1 + 1, hk⟩ j).1 : ℤ) -
-              ((hilbertDiscrete d n ⟨px.1, lt_trans (Nat.lt_succ_self _) hk⟩ j).1 : ℤ)| :=
+            ∑ j : Fin d, |((hilbertDiscrete d n ⟨px.val + 1, hk⟩ j).val : ℤ) -
+              ((hilbertDiscrete d n ⟨px.val, lt_trans (Nat.lt_succ_self _) hk⟩ j).val : ℤ)| :=
           Finset.sum_congr rfl fun j _ ↦ by dsimp only [δ]; rw [hpy, abs_sub_comm]
         rw [hswap]; exact le_of_eq (sum_abs_hilbertDiscrete_succ_sub hd1 hk)
   have hcoord : ∀ j : Fin d, ‖(zx - zy) j‖ ^ 2 ≤ (((δ j : ℝ) + 1) / (2 : ℝ) ^ n) ^ 2 := fun j ↦ by
@@ -570,23 +574,23 @@ theorem image_hilbertCurve_dyadicInterval (d n : ℕ) (p : Fin (2 ^ (d * n))) :
     let r : Fin d → ℕ := fun j ↦ min ⌊((2 ^ k : ℕ) : ℝ) * y j⌋₊ (2 ^ k - 1)
     have hr_lt : ∀ j, r j < 2 ^ k := fun j ↦
       lt_of_le_of_lt (Nat.min_le_right _ _) (Nat.sub_lt (Nat.two_pow_pos k) Nat.one_pos)
-    let x : Fin d → Fin (2 ^ m) := fun j ↦ ⟨2 ^ k * (hilbertDiscrete d n p j).1 + r j, by
-      have hc : (hilbertDiscrete d n p j).1 + 1 ≤ 2 ^ n := (hilbertDiscrete d n p j).2
+    let x : Fin d → Fin (2 ^ m) := fun j ↦ ⟨2 ^ k * (hilbertDiscrete d n p j).val + r j, by
+      have hc : (hilbertDiscrete d n p j).val + 1 ≤ 2 ^ n := (hilbertDiscrete d n p j).isLt
       have hrj := hr_lt j
-      have hmul : 2 ^ k * ((hilbertDiscrete d n p j).1 + 1) ≤ 2 ^ m :=
+      have hmul : 2 ^ k * ((hilbertDiscrete d n p j).val + 1) ≤ 2 ^ m :=
         (Nat.mul_le_mul_left _ hc).trans_eq (by rw [← Nat.pow_add, add_comm])
-      have : 2 ^ k * ((hilbertDiscrete d n p j).1 + 1) =
-          2 ^ k * (hilbertDiscrete d n p j).1 + 2 ^ k := by ring
+      have : 2 ^ k * ((hilbertDiscrete d n p j).val + 1) =
+          2 ^ k * (hilbertDiscrete d n p j).val + 2 ^ k := by ring
       omega⟩
-    have hx_mem : ∀ j : Fin d, 2 ^ (m - n) * (hilbertDiscrete d n p j).1 ≤ (x j).1 ∧
-        (x j).1 < 2 ^ (m - n) * ((hilbertDiscrete d n p j).1 + 1) := fun j ↦ by
+    have hx_mem : ∀ j : Fin d, 2 ^ (m - n) * (hilbertDiscrete d n p j).val ≤ (x j).val ∧
+        (x j).val < 2 ^ (m - n) * ((hilbertDiscrete d n p j).val + 1) := fun j ↦ by
       rw [Nat.add_sub_cancel_left n k]; have hrj := hr_lt j
-      have : 2 ^ k * ((hilbertDiscrete d n p j).1 + 1) =
-          2 ^ k * (hilbertDiscrete d n p j).1 + 2 ^ k := by ring
+      have : 2 ^ k * ((hilbertDiscrete d n p j).val + 1) =
+          2 ^ k * (hilbertDiscrete d n p j).val + 2 ^ k := by ring
       exact ⟨Nat.le_add_right _ _, by dsimp only [x]; omega⟩
     obtain ⟨s, -, hs_eq⟩ := (hilbertDiscrete_subcube_bijOn hnm p).surjOn hx_mem
     set qk : Fin (2 ^ (d * m)) :=
-      ⟨p.1 * 2 ^ (d * (m - n)) + s.1, hilbertDiscrete_subcube_index_lt hnm p s⟩
+      ⟨p.val * 2 ^ (d * (m - n)) + s.val, hilbertDiscrete_subcube_index_lt hnm p s⟩
     have hqk_eq : hilbertDiscrete d m qk = x := hs_eq
     set tk : ℝ := ((qk : ℝ) + 1 / 2) / (2 : ℝ) ^ (d * m)
     have hpos_dm : (0 : ℝ) < (2 : ℝ) ^ (d * m) := by positivity
@@ -595,12 +599,12 @@ theorem image_hilbertCurve_dyadicInterval (d n : ℕ) (p : Fin (2 ^ (d * n))) :
       have hpow_dm : (2 : ℝ) ^ (d * m) = (2 : ℝ) ^ (d * n) * (2 : ℝ) ^ (d * (m - n)) := by
         rw [← pow_add, ← mul_add, Nat.add_sub_of_le hnm]
       have hq_lo : (p : ℝ) * (2 : ℝ) ^ (d * (m - n)) ≤ (qk : ℝ) := by
-        exact_mod_cast (Nat.le_add_right (p.1 * 2 ^ (d * (m - n))) s.1)
+        exact_mod_cast (Nat.le_add_right (p.val * 2 ^ (d * (m - n))) s.val)
       have hq_hi : (qk : ℝ) + 1 ≤ ((p : ℝ) + 1) * (2 : ℝ) ^ (d * (m - n)) := by
-        have hs_lt : s.1 + 1 ≤ 2 ^ (d * (m - n)) := s.2
-        have : (p.1 + 1) * 2 ^ (d * (m - n)) = p.1 * 2 ^ (d * (m - n)) + 2 ^ (d * (m - n)) := by
+        have hs_lt : s.val + 1 ≤ 2 ^ (d * (m - n)) := s.isLt
+        have : (p.val + 1) * 2 ^ (d * (m - n)) = p.val * 2 ^ (d * (m - n)) + 2 ^ (d * (m - n)) := by
           ring
-        exact_mod_cast (by omega : p.1 * 2 ^ (d * (m - n)) + s.1 + 1 ≤ _)
+        exact_mod_cast (by omega : p.val * 2 ^ (d * (m - n)) + s.val + 1 ≤ _)
       exact ⟨(div_le_div_iff₀ hpos_dn hpos_dm).mpr (by rw [hpow_dm]; nlinarith),
         (div_le_div_iff₀ hpos_dm hpos_dn).mpr (by rw [hpow_dm]; nlinarith)⟩
     have htk_sub : hilbertCurve d tk ∈ hilbertSubcube d m qk :=
@@ -643,7 +647,7 @@ theorem surjOn_hilbertCurve_Icc (d : ℕ) :
       {z : EuclideanSpace ℝ (Fin d) | ∀ j, z j ∈ Set.Icc 0 1} := by
   rw [Set.SurjOn, image_hilbertCurve_Icc]
 
-/-! ### Boundary values and `d = 1` smoothness (`\label{thm:hc_continuous_surjective}`) -/
+/-! ### Boundary values and `d = 1` smoothness -/
 
 private lemma eq_of_abs_le_inv_two_pow {a b : ℝ} (h : ∀ n : ℕ, |a - b| ≤ 1 / (2 : ℝ) ^ n) :
     a = b :=
@@ -661,20 +665,20 @@ private lemma eq_of_abs_le_inv_two_pow {a b : ℝ} (h : ∀ n : ℕ, |a - b| ≤
 
 /-- For `d ≥ 1`, at `t = 1` the continuous Hilbert curve terminates at `(0, ..., 0, 1)`. -/
 theorem hilbertCurve_one_apply {d : ℕ} (hd : 1 ≤ d) (j : Fin d) :
-    hilbertCurve d 1 j = if j.1 = d - 1 then 1 else 0 := by
+    hilbertCurve d 1 j = if j.val = d - 1 then 1 else 0 := by
   refine eq_of_abs_le_inv_two_pow fun n ↦ ?_
   have hmem := mem_hilbertSubcube.mp (hilbertCurve_mem_hilbertSubcube_cellIndex d n 1) j
   have hidx : hilbertCellIndex d n 1 =
       ⟨2 ^ (d * n) - 1, Nat.sub_lt (Nat.two_pow_pos _) Nat.one_pos⟩ :=
     Fin.ext (val_hilbertCellIndex_one d n)
   rw [hidx] at hmem; obtain ⟨hlo, hhi⟩ := hmem
-  change ((hilbertDiscrete d n _ j).1 : ℝ) / (2 : ℝ) ^ n ≤ _ at hlo
-  change _ ≤ (((hilbertDiscrete d n _ j).1 : ℝ) + 1) / (2 : ℝ) ^ n at hhi
+  change ((hilbertDiscrete d n _ j).val : ℝ) / (2 : ℝ) ^ n ≤ _ at hlo
+  change _ ≤ (((hilbertDiscrete d n _ j).val : ℝ) + 1) / (2 : ℝ) ^ n at hhi
   rw [hilbertDiscrete_last (n := n) hd j] at hlo hhi
-  have htarget : (if j.1 = d - 1 then (1 : ℝ) else 0) ∈
-      Set.Icc (((if j.1 = d - 1 then 2 ^ n - 1 else 0 : ℕ) : ℝ) / (2 : ℝ) ^ n)
-        ((((if j.1 = d - 1 then 2 ^ n - 1 else 0 : ℕ) : ℝ) + 1) / (2 : ℝ) ^ n) := by
-    by_cases hj : j.1 = d - 1
+  have htarget : (if j.val = d - 1 then (1 : ℝ) else 0) ∈
+      Set.Icc (((if j.val = d - 1 then 2 ^ n - 1 else 0 : ℕ) : ℝ) / (2 : ℝ) ^ n)
+        ((((if j.val = d - 1 then 2 ^ n - 1 else 0 : ℕ) : ℝ) + 1) / (2 : ℝ) ^ n) := by
+    by_cases hj : j.val = d - 1
     · simp only [hj, ↓reduceIte]
       have h1 : ((2 ^ n - 1 : ℕ) : ℝ) + 1 = (2 : ℝ) ^ n := by
         exact_mod_cast Nat.sub_add_cancel (Nat.one_le_two_pow (n := n))
@@ -715,7 +719,7 @@ theorem differentiableAt_hilbertCurve_one {t : ℝ} (ht : t ∈ Set.Ioo 0 1) :
   (differentiableOn_hilbertCurve_one t (Set.Ioo_subset_Icc_self ht)).differentiableAt
     (Icc_mem_nhds ht.1 ht.2)
 
-/-! ### Zumbusch `1 / d`-Hölder bound and optimality (`\label{thm:hc_holder_optimal}`) -/
+/-! ### Zumbusch `1 / d`-Hölder bound and optimality -/
 
 /-- Zumbusch's `1 / d`-Hölder locality bound for `hilbertCurve d` on `[0, 1]`. -/
 theorem norm_hilbertCurve_sub_le_of_mem_Icc {d : ℕ} (hd : 1 ≤ d) {x y : ℝ}
@@ -798,7 +802,7 @@ theorem not_exists_holder_gt_inv_dim_surjOn {d : ℕ} (hd : 1 ≤ d) {α C : ℝ
       WithLp.toLp 2 fun j ↦ (g j : ℝ) / (2 * (K : ℝ))
     have hv_mem : ∀ g : G, v g ∈ f '' Set.Icc 0 1 := fun g ↦ hsurj fun j ↦
       ⟨div_nonneg (Nat.cast_nonneg _) (by positivity), (div_le_one (by positivity)).mpr
-        (by exact_mod_cast (Nat.le_of_lt_succ (g j).2 : (g j).1 ≤ 2 * K))⟩
+        (by exact_mod_cast (Nat.le_of_lt_succ (g j).isLt : (g j).val ≤ 2 * K))⟩
     choose τ hτ_mem hτ_eq using hv_mem
     set M := K ^ d; have hM_pos : 1 ≤ M := Nat.one_le_pow d K hK
     let bin : G → Fin M := fun g ↦ ⟨min ⌊(M : ℝ) * τ g⌋₊ (M - 1),
@@ -820,9 +824,9 @@ theorem not_exists_holder_gt_inv_dim_surjOn {d : ℕ} (hd : 1 ≤ d) {α C : ℝ
       exact (le_div_iff₀' hM_real_pos).mpr hM_dist
     obtain ⟨j₀, hj₀⟩ := Function.ne_iff.mp hne
     have hcoord_ge : 1 / (2 * (K : ℝ)) ≤ ‖v g₁ - v g₂‖ := by
-      have hne_val : (g₁ j₀).1 ≠ (g₂ j₀).1 := fun h ↦ hj₀ (Fin.ext h)
+      have hne_val : (g₁ j₀).val ≠ (g₂ j₀).val := fun h ↦ hj₀ (Fin.ext h)
       have hdiff_ge : (1 : ℝ) ≤ |(g₁ j₀ : ℝ) - (g₂ j₀ : ℝ)| := by
-        exact_mod_cast (by rw [le_abs]; omega : (1 : ℤ) ≤ |((g₁ j₀).1 : ℤ) - ((g₂ j₀).1 : ℤ)|)
+        exact_mod_cast (by rw [le_abs]; omega : (1 : ℤ) ≤ |((g₁ j₀).val : ℤ) - ((g₂ j₀).val : ℤ)|)
       refine (div_le_div_of_nonneg_right hdiff_ge (by positivity)).trans
         ((le_of_eq ?_).trans (PiLp.norm_apply_le (v g₁ - v g₂) j₀))
       rw [PiLp.sub_apply, Real.norm_eq_abs]; dsimp only [v, PiLp.toLp_apply]
@@ -856,7 +860,7 @@ theorem not_exists_holder_gt_inv_dim_surjOn {d : ℕ} (hd : 1 ≤ d) {α C : ℝ
   linarith
 
 /-! ### Nowhere differentiability and `d = 1` sharpness
-(`\label{thm:hc_nowhere_diff}`, `\label{rem:hc_dim_one_sharp}`) -/
+-/
 
 /-- For `d ≥ 2` and `t ∈ [0, 1]`, `hilbertCurve d` is not differentiable within `[0, 1]` at `t`. -/
 theorem not_differentiableWithinAt_hilbertCurve_Icc {d : ℕ} (hd : 2 ≤ d) {t : ℝ}
@@ -906,7 +910,7 @@ theorem not_differentiableWithinAt_hilbertCurve_Icc {d : ℕ} (hd : 2 ≤ d) {t 
   rw [← image_hilbertCurve_dyadicInterval d n p] at hz_mem; obtain ⟨τ, hτ_dyadic, hτ_eq⟩ := hz_mem
   have hτ_Icc : τ ∈ Set.Icc 0 1 :=
     ⟨le_trans (div_nonneg (Nat.cast_nonneg _) hpos_dn.le) hτ_dyadic.1,
-      hτ_dyadic.2.trans ((div_le_one hpos_dn).mpr (by exact_mod_cast (p.2 : p.1 + 1 ≤ _)))⟩
+      hτ_dyadic.2.trans ((div_le_one hpos_dn).mpr (by exact_mod_cast (p.isLt : p.val + 1 ≤ _)))⟩
   have hτ_dist_le : |τ - t| ≤ 1 / (2 : ℝ) ^ (d * n) :=
     (abs_sub_le_of_mem_Icc hτ_dyadic ht_dyadic).trans_eq (by ring)
   have hinv_dn_le : 1 / (2 : ℝ) ^ (d * n) ≤ (1 / 2 : ℝ) ^ n := by

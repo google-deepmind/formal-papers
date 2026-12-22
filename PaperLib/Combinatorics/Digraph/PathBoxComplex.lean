@@ -41,6 +41,11 @@ law on `invariantSubmodule`, and lifts the cross product to the `ℤ`-graded cha
   `PathHomology.invariantBoundary_invariantCrossProduct_zero_succ`,
   `PathHomology.invariantBoundary_invariantCrossProduct_succ_succ`
 - `PathHomology.PathComplex.chainCast`, `PathHomology.chainCrossProduct`
+
+## References
+
+* Alexander Grigor'yan, Yong Lin, Shing-Tung Yau, *Torsion of digraphs and path complexes*,
+  arXiv:2012.07302 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,16 +74,16 @@ private theorem countBefore_succ {r : ℕ} (s : Finset (Fin r)) (k : Fin r) :
     countBefore s k.succ = countBefore s k.castSucc + if k ∈ s then 1 else 0 := by
   classical
   by_cases hk : k ∈ s
-  · have heq : s.filter (fun t : Fin r ↦ (t : ℕ) < k.1 + 1) =
-        insert k (s.filter fun t : Fin r ↦ (t : ℕ) < k.1) := by
+  · have heq : s.filter (fun t : Fin r ↦ (t : ℕ) < k.val + 1) =
+        insert k (s.filter fun t : Fin r ↦ (t : ℕ) < k.val) := by
       ext t; simp only [Finset.mem_filter, Finset.mem_insert]
       exact ⟨fun ⟨ht, h⟩ ↦ (Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp h)).elim
         (fun hlt ↦ Or.inr ⟨ht, hlt⟩) fun h' ↦ Or.inl (Fin.ext h'),
         by rintro (rfl | ⟨ht, hlt⟩); exacts [⟨hk, Nat.lt_succ_self _⟩, ⟨ht, by omega⟩]⟩
     simp only [countBefore, Fin.val_succ, Fin.val_castSucc, heq, hk, ↓reduceIte]
     exact Finset.card_insert_of_notMem (by simp)
-  · have heq : s.filter (fun t : Fin r ↦ (t : ℕ) < k.1 + 1) =
-        s.filter fun t : Fin r ↦ (t : ℕ) < k.1 := by
+  · have heq : s.filter (fun t : Fin r ↦ (t : ℕ) < k.val + 1) =
+        s.filter fun t : Fin r ↦ (t : ℕ) < k.val := by
       ext t; simp only [Finset.mem_filter]
       exact ⟨fun ⟨ht, h⟩ ↦ ⟨ht, (Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp h)).elim id
         fun h' ↦ absurd (Fin.ext h' ▸ ht) hk⟩, fun ⟨ht, h⟩ ↦ ⟨ht, by omega⟩⟩
@@ -145,13 +150,13 @@ private theorem card_compl_xStepFinset {r : ℕ} (z : RegularPath (X × Y) r) :
   rw [Finset.card_compl, Fintype.card_fin, projRightLen_def, projLeftLen_def]
 
 private theorem step_isStepLike_dropLast {r : ℕ} {z : RegularPath (X × Y) (r + 1)}
-    (hz : z.1.IsStepLike) : z.dropLast.1.IsStepLike := by
+    (hz : z.val.IsStepLike) : z.dropLast.val.IsStepLike := by
   rw [ElementaryPath.isStepLike_iff] at hz ⊢; intro k
   simpa only [RegularPath.dropLast_coe, ElementaryPath.dropLast_apply, Fin.succ_castSucc]
     using hz k.castSucc
 
 private theorem step_isStepLike_dropFirst {r : ℕ} {z : RegularPath (X × Y) (r + 1)}
-    (hz : z.1.IsStepLike) : z.dropFirst.1.IsStepLike := by
+    (hz : z.val.IsStepLike) : z.dropFirst.val.IsStepLike := by
   rw [ElementaryPath.isStepLike_iff] at hz ⊢; intro k
   simpa only [RegularPath.dropFirst_coe, ElementaryPath.dropFirst_apply, Fin.succ_castSucc]
     using hz k.succ
@@ -175,9 +180,9 @@ private theorem countBefore_dropLast_aux {r : ℕ} (s : Finset (Fin (r + 1))) (s
     (fun _ _ _ _ h ↦ Fin.castSucc_injective r h) ?_
   · intro k hk; simp only [Finset.mem_filter] at hk ⊢; exact ⟨(hs k).mp hk.1, hk.2⟩
   · intro t ht; simp only [Finset.mem_filter, Fin.val_castSucc] at ht
-    have hlt : t.1 < r := lt_of_lt_of_le ht.2 (Nat.lt_succ_iff.mp m.2)
-    have hcast : (⟨t.1, hlt⟩ : Fin r).castSucc = t := Fin.ext rfl
-    exact ⟨⟨t.1, hlt⟩, Finset.mem_filter.mpr ⟨(hs _).mpr (by rw [hcast]; exact ht.1), ht.2⟩,
+    have hlt : t.val < r := lt_of_lt_of_le ht.2 (Nat.lt_succ_iff.mp m.isLt)
+    have hcast : (⟨t.val, hlt⟩ : Fin r).castSucc = t := Fin.ext rfl
+    exact ⟨⟨t.val, hlt⟩, Finset.mem_filter.mpr ⟨(hs _).mpr (by rw [hcast]; exact ht.1), ht.2⟩,
       hcast⟩
 
 private theorem countBefore_shift_aux {r : ℕ} (s : Finset (Fin (r + 1))) (s' : Finset (Fin r))
@@ -246,7 +251,7 @@ private theorem stepRightCount_dropFirst {r : ℕ} (z : RegularPath (X × Y) (r 
     stepRightCount z m.succ = stepRightCount z.dropFirst m +
       if (0 : Fin (r + 1)) ∈ xStepFinset z then 0 else 1 := by
   rw [stepRightCount_def, stepRightCount_def, stepLeftCount_dropFirst, Fin.val_succ]
-  have hle : stepLeftCount z.dropFirst m ≤ m.1 := by
+  have hle : stepLeftCount z.dropFirst m ≤ m.val := by
     rw [stepLeftCount_eq_countBefore]; exact countBefore_le_val _ _
   split_ifs <;> omega
 
@@ -261,13 +266,13 @@ private theorem projLeftLen_dropFirst {r : ℕ} (z : RegularPath (X × Y) (r + 1
 
 private theorem regPath_eq_comp_of_count {W : Type*} {r p q : ℕ} {γ₁ : RegularPath W p}
     {γ₂ : RegularPath W q} (s : Finset (Fin r)) (hs : s.card = p) (g : Fin (p + 1) → Fin (q + 1))
-    (off : ℕ) (hg : ∀ i : Fin (p + 1), (g i).1 = i.1 + off)
+    (off : ℕ) (hg : ∀ i : Fin (p + 1), (g i).val = i.val + off)
     (hmatch : ∀ m : Fin (r + 1), ∃ (h₁ : countBefore s m < p + 1)
       (h₂ : countBefore s m + off < q + 1),
-      γ₁.1 ⟨countBefore s m, h₁⟩ = γ₂.1 ⟨countBefore s m + off, h₂⟩) :
-    γ₁.1 = γ₂.1 ∘ g := by
+      γ₁.val ⟨countBefore s m, h₁⟩ = γ₂.val ⟨countBefore s m + off, h₂⟩) :
+    γ₁.val = γ₂.val ∘ g := by
   ext i
-  obtain ⟨m, hm⟩ := exists_countBefore_eq s i.1 (by rw [hs]; exact Nat.lt_succ_iff.mp i.2)
+  obtain ⟨m, hm⟩ := exists_countBefore_eq s i.val (by rw [hs]; exact Nat.lt_succ_iff.mp i.isLt)
   obtain ⟨h₁, h₂, hval⟩ := hmatch m
   have hi1 : (⟨countBefore s m, h₁⟩ : Fin (p + 1)) = i := Fin.ext hm
   have hi2 : g i = ⟨countBefore s m + off, h₂⟩ := Fin.ext (by simp [hg i, hm])
@@ -277,19 +282,19 @@ private theorem regPath_eq_comp_of_count {W : Type*} {r p q : ℕ} {γ₁ : Regu
 step-like and its left and right projections are allowed in `PX` and `PY`. -/
 def RegularPath.IsBoxOf (PX : PathComplex X) (PY : PathComplex Y) {r : ℕ}
     (z : RegularPath (X × Y) r) : Prop :=
-  ∃ hz : z.1.IsStepLike,
+  ∃ hz : z.val.IsStepLike,
     projLeft z hz ∈ PX.allowed (projLeftLen z) ∧
       projRight z hz ∈ PY.allowed (projRightLen z)
 
 theorem RegularPath.isBoxOf_def (PX : PathComplex X) (PY : PathComplex Y) {r : ℕ}
     (z : RegularPath (X × Y) r) :
-    z.IsBoxOf PX PY = ∃ hz : z.1.IsStepLike,
+    z.IsBoxOf PX PY = ∃ hz : z.val.IsStepLike,
       projLeft z hz ∈ PX.allowed (projLeftLen z) ∧
         projRight z hz ∈ PY.allowed (projRightLen z) := by rfl
 
 @[grind =] theorem RegularPath.isBoxOf_iff (PX : PathComplex X) (PY : PathComplex Y) {r : ℕ}
     (z : RegularPath (X × Y) r) :
-    z.IsBoxOf PX PY ↔ ∃ hz : z.1.IsStepLike,
+    z.IsBoxOf PX PY ↔ ∃ hz : z.val.IsStepLike,
       projLeft z hz ∈ PX.allowed (projLeftLen z) ∧
         projRight z hz ∈ PY.allowed (projRightLen z) := by rfl
 
@@ -298,10 +303,10 @@ theorem RegularPath.isBoxOf_def (PX : PathComplex X) (PY : PathComplex Y) {r : �
     (z.cast h).IsBoxOf PX PY ↔ z.IsBoxOf PX PY := by subst h; simp
 
 private theorem projLeft_eq_comp_of_dropLast {r q : ℕ} {z : RegularPath (X × Y) (r + 1)}
-    (hz : z.1.IsStepLike) (hzL : z.dropLast.1.IsStepLike)
+    (hz : z.val.IsStepLike) (hzL : z.dropLast.val.IsStepLike)
     (g : Fin (projLeftLen z.dropLast + 1) → Fin (q + 1)) (hq : projLeftLen z = q)
-    (hg : ∀ i, (g i).1 = i.1) :
-    (projLeft z.dropLast hzL).1 = ((projLeft z hz).cast hq).1 ∘ g := by
+    (hg : ∀ i, (g i).val = i.val) :
+    (projLeft z.dropLast hzL).val = ((projLeft z hz).cast hq).val ∘ g := by
   subst hq
   refine regPath_eq_comp_of_count (xStepFinset z.dropLast) (projLeftLen_def _).symm g 0 hg
     fun m ↦ ?_
@@ -311,13 +316,13 @@ private theorem projLeft_eq_comp_of_dropLast {r q : ℕ} {z : RegularPath (X × 
     rw [stepLeftCount_dropLast]; exact Nat.lt_succ_of_le hle, ?_⟩
   rw [projLeft_stepLeftCount, RegularPath.cast_rfl, RegularPath.dropLast_coe,
     ElementaryPath.dropLast_apply, ← projLeft_stepLeftCount z hz m.castSucc]
-  exact congrArg (projLeft z hz).1 (Fin.ext (by simp [stepLeftCount_dropLast]))
+  exact congrArg (projLeft z hz).val (Fin.ext (by simp [stepLeftCount_dropLast]))
 
 private theorem projRight_eq_comp_of_dropLast {r q : ℕ} {z : RegularPath (X × Y) (r + 1)}
-    (hz : z.1.IsStepLike) (hzL : z.dropLast.1.IsStepLike)
+    (hz : z.val.IsStepLike) (hzL : z.dropLast.val.IsStepLike)
     (g : Fin (projRightLen z.dropLast + 1) → Fin (q + 1)) (hq : projRightLen z = q)
-    (hg : ∀ i, (g i).1 = i.1) :
-    (projRight z.dropLast hzL).1 = ((projRight z hz).cast hq).1 ∘ g := by
+    (hg : ∀ i, (g i).val = i.val) :
+    (projRight z.dropLast hzL).val = ((projRight z hz).cast hq).val ∘ g := by
   subst hq
   refine regPath_eq_comp_of_count (xStepFinset z.dropLast)ᶜ (card_compl_xStepFinset _) g 0 hg
     fun m ↦ ?_
@@ -327,14 +332,14 @@ private theorem projRight_eq_comp_of_dropLast {r q : ℕ} {z : RegularPath (X ×
     rw [stepRightCount_dropLast]; exact Nat.lt_succ_of_le hle, ?_⟩
   rw [projRight_stepRightCount, RegularPath.cast_rfl, RegularPath.dropLast_coe,
     ElementaryPath.dropLast_apply, ← projRight_stepRightCount z hz m.castSucc]
-  exact congrArg (projRight z hz).1 (Fin.ext (by simp [stepRightCount_dropLast]))
+  exact congrArg (projRight z hz).val (Fin.ext (by simp [stepRightCount_dropLast]))
 
 private theorem projLeft_eq_comp_of_dropFirst {r q : ℕ} {z : RegularPath (X × Y) (r + 1)}
-    (hz : z.1.IsStepLike) (hzF : z.dropFirst.1.IsStepLike)
+    (hz : z.val.IsStepLike) (hzF : z.dropFirst.val.IsStepLike)
     (g : Fin (projLeftLen z.dropFirst + 1) → Fin (q + 1)) (off : ℕ)
-    (hq : projLeftLen z = q) (hg : ∀ i, (g i).1 = i.1 + off)
+    (hq : projLeftLen z = q) (hg : ∀ i, (g i).val = i.val + off)
     (hoff : ∀ m, stepLeftCount z m.succ = stepLeftCount z.dropFirst m + off) :
-    (projLeft z.dropFirst hzF).1 = ((projLeft z hz).cast hq).1 ∘ g := by
+    (projLeft z.dropFirst hzF).val = ((projLeft z hz).cast hq).val ∘ g := by
   subst hq
   refine regPath_eq_comp_of_count (xStepFinset z.dropFirst) (projLeftLen_def _).symm g off hg
     fun m ↦ ?_
@@ -344,14 +349,14 @@ private theorem projLeft_eq_comp_of_dropFirst {r q : ℕ} {z : RegularPath (X ×
     rw [← hoff m]; exact Nat.lt_succ_of_le hle, ?_⟩
   rw [projLeft_stepLeftCount, RegularPath.cast_rfl, RegularPath.dropFirst_coe,
     ElementaryPath.dropFirst_apply, ← projLeft_stepLeftCount z hz m.succ]
-  exact congrArg (projLeft z hz).1 (Fin.ext (by simp [hoff m]))
+  exact congrArg (projLeft z hz).val (Fin.ext (by simp [hoff m]))
 
 private theorem projRight_eq_comp_of_dropFirst {r q : ℕ} {z : RegularPath (X × Y) (r + 1)}
-    (hz : z.1.IsStepLike) (hzF : z.dropFirst.1.IsStepLike)
+    (hz : z.val.IsStepLike) (hzF : z.dropFirst.val.IsStepLike)
     (g : Fin (projRightLen z.dropFirst + 1) → Fin (q + 1)) (off : ℕ)
-    (hq : projRightLen z = q) (hg : ∀ i, (g i).1 = i.1 + off)
+    (hq : projRightLen z = q) (hg : ∀ i, (g i).val = i.val + off)
     (hoff : ∀ m, stepRightCount z m.succ = stepRightCount z.dropFirst m + off) :
-    (projRight z.dropFirst hzF).1 = ((projRight z hz).cast hq).1 ∘ g := by
+    (projRight z.dropFirst hzF).val = ((projRight z hz).cast hq).val ∘ g := by
   subst hq
   refine regPath_eq_comp_of_count (xStepFinset z.dropFirst)ᶜ (card_compl_xStepFinset _) g off hg
     fun m ↦ ?_
@@ -361,14 +366,14 @@ private theorem projRight_eq_comp_of_dropFirst {r q : ℕ} {z : RegularPath (X �
     rw [← hoff m]; exact Nat.lt_succ_of_le hle, ?_⟩
   rw [projRight_stepRightCount, RegularPath.cast_rfl, RegularPath.dropFirst_coe,
     ElementaryPath.dropFirst_apply, ← projRight_stepRightCount z hz m.succ]
-  exact congrArg (projRight z hz).1 (Fin.ext (by simp [hoff m]))
+  exact congrArg (projRight z hz).val (Fin.ext (by simp [hoff m]))
 
 /-- Dropping the last vertex preserves box-product allowedness. -/
 theorem RegularPath.IsBoxOf.dropLast {PX : PathComplex X} {PY : PathComplex Y} {r : ℕ}
     {z : RegularPath (X × Y) (r + 1)} (hzBox : z.IsBoxOf PX PY) :
     z.dropLast.IsBoxOf PX PY := by
   obtain ⟨hz, hx, hy⟩ := hzBox
-  have hzL : z.dropLast.1.IsStepLike := step_isStepLike_dropLast hz
+  have hzL : z.dropLast.val.IsStepLike := step_isStepLike_dropLast hz
   have hlen := projLeftLen_dropLast z
   have hr1 := projLeftLen_add_projRightLen z
   have hr2 := projLeftLen_add_projRightLen z.dropLast
@@ -405,7 +410,7 @@ theorem RegularPath.IsBoxOf.dropFirst {PX : PathComplex X} {PY : PathComplex Y} 
     {z : RegularPath (X × Y) (r + 1)} (hzBox : z.IsBoxOf PX PY) :
     z.dropFirst.IsBoxOf PX PY := by
   obtain ⟨hz, hx, hy⟩ := hzBox
-  have hzF : z.dropFirst.1.IsStepLike := step_isStepLike_dropFirst hz
+  have hzF : z.dropFirst.val.IsStepLike := step_isStepLike_dropFirst hz
   have hlen := projLeftLen_dropFirst z
   have hr1 := projLeftLen_add_projRightLen z
   have hr2 := projLeftLen_add_projRightLen z.dropFirst
@@ -488,15 +493,15 @@ theorem pathComplex_boxProd [Nonempty X] [Nonempty Y] (GX : Digraph X)
   rw [Digraph.mem_pathComplex_allowed_iff, PathComplex.mem_boxProd_allowed_iff,
     RegularPath.isBoxOf_iff]
   refine ⟨fun h ↦ ?_, ?_⟩
-  · have hz : z.1.IsStepLike := ElementaryPath.isStepLike_iff.mpr fun k ↦ by
+  · have hz : z.val.IsStepLike := ElementaryPath.isStepLike_iff.mpr fun k ↦ by
       rcases (GX.boxProd_adj GY _ _).mp (h k) with ⟨_, hy⟩ | ⟨hx, _⟩
       exacts [Or.inr hy, Or.inl hx]
     refine ⟨hz, Digraph.mem_pathComplex_allowed_iff.mpr fun i ↦ ?_,
       Digraph.mem_pathComplex_allowed_iff.mpr fun j ↦ ?_⟩
-    · obtain ⟨k, hk, hcnt⟩ := exists_mem_countBefore_eq (xStepFinset z) i.1
+    · obtain ⟨k, hk, hcnt⟩ := exists_mem_countBefore_eq (xStepFinset z) i.val
         (by simpa only [projLeftLen_def] using i.isLt)
       rw [← stepLeftCount_eq_countBefore] at hcnt
-      have hsucc : stepLeftCount z k.succ = i.1 + 1 := by
+      have hsucc : stepLeftCount z k.succ = i.val + 1 := by
         rw [stepLeftCount_eq_countBefore, countBefore_succ,
           ite_eq_left_iff.mpr (fun h' ↦ absurd hk h'), ← stepLeftCount_eq_countBefore, hcnt]
       have hi0 : (⟨stepLeftCount z k.castSucc,
@@ -509,10 +514,10 @@ theorem pathComplex_boxProd [Nonempty X] [Nonempty Y] (GX : Digraph X)
       rcases (GX.boxProd_adj GY _ _).mp (h k) with ⟨hadj, _⟩ | ⟨_, hadj⟩
       · exact hadj
       · exact absurd ((mem_xStepFinset_iff.mp hk)) (hGY.ne_of_adj hadj)
-    · obtain ⟨k, hk, hcnt⟩ := exists_mem_countBefore_eq (xStepFinset z)ᶜ j.1
+    · obtain ⟨k, hk, hcnt⟩ := exists_mem_countBefore_eq (xStepFinset z)ᶜ j.val
         (by simpa only [card_compl_xStepFinset] using j.isLt)
       rw [← stepRightCount_eq_countBefore_compl] at hcnt
-      have hsucc : stepRightCount z k.succ = j.1 + 1 := by
+      have hsucc : stepRightCount z k.succ = j.val + 1 := by
         rw [stepRightCount_eq_countBefore_compl, countBefore_succ,
           ite_eq_left_iff.mpr (fun h' ↦ absurd hk h'),
           ← stepRightCount_eq_countBefore_compl, hcnt]
@@ -535,7 +540,7 @@ theorem pathComplex_boxProd [Nonempty X] [Nonempty Y] (GX : Digraph X)
         rw [projLeftLen_def, stepLeftCount_eq_countBefore]
         exact countBefore_lt_card_of_mem hk
       let i : Fin (projLeftLen z) := ⟨stepLeftCount z k.castSucc, hlt⟩
-      have hsucc : stepLeftCount z k.succ = i.1 + 1 := by
+      have hsucc : stepLeftCount z k.succ = i.val + 1 := by
         rw [stepLeftCount_eq_countBefore, countBefore_succ,
           ite_eq_left_iff.mpr (fun h' ↦ absurd hk h'), ← stepLeftCount_eq_countBefore]
       have hi0 : (⟨stepLeftCount z k.castSucc,
@@ -554,7 +559,7 @@ theorem pathComplex_boxProd [Nonempty X] [Nonempty Y] (GX : Digraph X)
           rw [← card_compl_xStepFinset, stepRightCount_eq_countBefore_compl]
           exact countBefore_lt_card_of_mem hk'
         let j : Fin (projRightLen z) := ⟨stepRightCount z k.castSucc, hlt⟩
-        have hsucc : stepRightCount z k.succ = j.1 + 1 := by
+        have hsucc : stepRightCount z k.succ = j.val + 1 := by
           rw [stepRightCount_eq_countBefore_compl, countBefore_succ,
             ite_eq_left_iff.mpr (fun h' ↦ absurd hk' h'),
             ← stepRightCount_eq_countBefore_compl]
@@ -587,10 +592,10 @@ theorem RegularPathSpace.cast_mem_allowedSubmodule_iff {P : PathComplex V}
 /-- Linear equivalence reindexing `P.invariantSubmodule R p` along `h : p = q`. -/
 noncomputable def PathComplex.invariantCast (P : PathComplex V) (R : Type*) [CommRing R]
     {p q : ℕ} (h : p = q) : P.invariantSubmodule R p ≃ₗ[R] P.invariantSubmodule R q where
-  toFun v := ⟨RegularPathSpace.cast R h v.1,
-    (RegularPathSpace.cast_mem_invariantSubmodule_iff h).mpr v.2⟩
-  invFun w := ⟨RegularPathSpace.cast R h.symm w.1,
-    (RegularPathSpace.cast_mem_invariantSubmodule_iff h.symm).mpr w.2⟩
+  toFun v := ⟨RegularPathSpace.cast R h v.val,
+    (RegularPathSpace.cast_mem_invariantSubmodule_iff h).mpr v.property⟩
+  invFun w := ⟨RegularPathSpace.cast R h.symm w.val,
+    (RegularPathSpace.cast_mem_invariantSubmodule_iff h.symm).mpr w.property⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' _ _ := Subtype.ext (map_smul _ _ _)
   left_inv v := Subtype.ext (by simp)
@@ -598,7 +603,7 @@ noncomputable def PathComplex.invariantCast (P : PathComplex V) (R : Type*) [Com
 
 @[simp, grind =] theorem PathComplex.invariantCast_coe (P : PathComplex V) (R : Type*)
     [CommRing R] {p q : ℕ} (h : p = q) (v : P.invariantSubmodule R p) :
-    (P.invariantCast R h v : RegularPathSpace R V q) = RegularPathSpace.cast R h v.1 := by rfl
+    (P.invariantCast R h v : RegularPathSpace R V q) = RegularPathSpace.cast R h v.val := by rfl
 
 @[simp] theorem PathComplex.invariantCast_rfl (P : PathComplex V) (R : Type*) [CommRing R]
     (p : ℕ) : P.invariantCast R (rfl : p = p) = LinearEquiv.refl R _ := by
@@ -690,19 +695,20 @@ noncomputable def invariantCrossProduct (PX : PathComplex X) (PY : PathComplex Y
     PX.invariantSubmodule R p →ₗ[R] PY.invariantSubmodule R q →ₗ[R]
       (PX.boxProd PY).invariantSubmodule R (p + q) where
   toFun u :=
-    { toFun := fun v ↦ ⟨crossProduct R p q u.1 v.1, crossProduct_mem_invariantSubmodule u.2 v.2⟩
-      map_add' := fun v₁ v₂ ↦ Subtype.ext (map_add (crossProduct R p q u.1) v₁.1 v₂.1)
-      map_smul' := fun r v ↦ Subtype.ext (map_smul (crossProduct R p q u.1) r v.1) }
+    { toFun := fun v ↦
+        ⟨crossProduct R p q u.val v.val, crossProduct_mem_invariantSubmodule u.property v.property⟩
+      map_add' := fun v₁ v₂ ↦ Subtype.ext (map_add (crossProduct R p q u.val) v₁.val v₂.val)
+      map_smul' := fun r v ↦ Subtype.ext (map_smul (crossProduct R p q u.val) r v.val) }
   map_add' u₁ u₂ := LinearMap.ext fun v ↦
-    Subtype.ext (LinearMap.congr_fun (map_add (crossProduct R p q) u₁.1 u₂.1) v.1)
+    Subtype.ext (LinearMap.congr_fun (map_add (crossProduct R p q) u₁.val u₂.val) v.val)
   map_smul' r u := LinearMap.ext fun v ↦
-    Subtype.ext (LinearMap.congr_fun (map_smul (crossProduct R p q) r u.1) v.1)
+    Subtype.ext (LinearMap.congr_fun (map_smul (crossProduct R p q) r u.val) v.val)
 
 @[simp, grind =] theorem invariantCrossProduct_coe (PX : PathComplex X) (PY : PathComplex Y)
     (R : Type*) [CommRing R] {p q : ℕ} (u : PX.invariantSubmodule R p)
     (v : PY.invariantSubmodule R q) :
     (invariantCrossProduct PX PY R p q u v : RegularPathSpace R (X × Y) (p + q)) =
-      crossProduct R p q u.1 v.1 := by rfl
+      crossProduct R p q u.val v.val := by rfl
 
 /-- Graded Leibniz boundary identity on `invariantCrossProduct` in bidegree `(p + 1, 0)`. -/
 theorem invariantBoundary_invariantCrossProduct_succ_zero (PX : PathComplex X)

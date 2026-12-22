@@ -49,6 +49,12 @@ ring of integers `𝓞 (IntermediateField.adjoin ℚ {ξ})`:
 - Witnesses: `Real.goldenRatio_periodUnit_witness`,
   `Real.two_add_sqrt_five_isPurelyPeriodicWith_one`,
   `Real.two_add_sqrt_five_multiplier_witness`.
+
+## References
+
+* Kevin Calderon, Nikita Kalinin, *Weighted error-sum identities for periodic continued
+  fractions and their generalizations*, arXiv:2601.07862 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -146,7 +152,7 @@ theorem existsUnique_multiplierMatrix {ξ : ℝ} (hξ : Irrational ξ)
     (x : multiplierSubring ξ) :
     ∃! M : Matrix (Fin 2) (Fin 2) ℤ,
       M.map (Int.cast : ℤ → ℝ) *ᵥ ![1, ξ] = (x : ℝ) • ![1, ξ] := by
-  obtain ⟨⟨m, n, h1⟩, ⟨r, s, h2⟩⟩ := mem_multiplierSubring_iff.mp x.2
+  obtain ⟨⟨m, n, h1⟩, ⟨r, s, h2⟩⟩ := mem_multiplierSubring_iff.mp x.property
   let M : Matrix (Fin 2) (Fin 2) ℤ := Matrix.of fun i j ↦ match i, j with
     | 0, 0 => m | 0, 1 => n | 1, 0 => r | 1, 1 => s
   refine ⟨M, ?_, fun N hN ↦ ?_⟩
@@ -344,8 +350,8 @@ noncomputable def multiplierToIntRing {ξ : ℝ} (h : IsQuadraticIrrational ξ) 
     multiplierSubring ξ →+* 𝓞 (IntermediateField.adjoin ℚ ({ξ} : Set ℝ)) where
   toFun x :=
     let xK : IntermediateField.adjoin ℚ ({ξ} : Set ℝ) :=
-      ⟨(x : ℝ), mem_adjoin_of_mem_multiplierSubring x.2⟩
-    let hi := isIntegral_int_of_mem_multiplierSubring h.irrational x.2
+      ⟨(x : ℝ), mem_adjoin_of_mem_multiplierSubring x.property⟩
+    let hi := isIntegral_int_of_mem_multiplierSubring h.irrational x.property
     ⟨xK, by
       obtain ⟨P, hP_monic, hP_eval⟩ := hi
       refine ⟨P, hP_monic, Subtype.ext ?_⟩

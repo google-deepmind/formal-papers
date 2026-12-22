@@ -431,18 +431,18 @@ private lemma exists_quasiconvex_path_in_isCkHolderJordanDomain {α : ℝ} {D : 
       obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hJ.isOpen y hy.1
       refine ⟨r, hr, fun z hz ↦ ⟨hball hz, ?_⟩⟩
       obtain ⟨n, pts, h0, hlast, hsegs⟩ := hy.2
-      let pts' : Fin (n + 2) → ℂ := fun k ↦ if hk : k.1 ≤ n then pts ⟨k.1, by omega⟩ else z
+      let pts' : Fin (n + 2) → ℂ := fun k ↦ if hk : k.val ≤ n then pts ⟨k.val, by omega⟩ else z
       refine ⟨n + 1, pts', ?_, ?_, fun i ↦ ?_⟩
       · simp [pts', h0]
       · simp [pts']
-      · by_cases hi : i.1 < n
-        · have h1 : pts' i.castSucc = pts ⟨i.1, by omega⟩ := by
+      · by_cases hi : i.val < n
+        · have h1 : pts' i.castSucc = pts ⟨i.val, by omega⟩ := by
             dsimp [pts']; exact dite_eq_left (by omega)
-          have h2 : pts' i.succ = pts ⟨i.1 + 1, by omega⟩ := by
+          have h2 : pts' i.succ = pts ⟨i.val + 1, by omega⟩ := by
             dsimp [pts']; exact dite_eq_left (by omega)
           rw [h1, h2]
-          exact hsegs ⟨i.1, hi⟩
-        · have hieq : i.1 = n := by omega
+          exact hsegs ⟨i.val, hi⟩
+        · have hieq : i.val = n := by omega
           have h1 : pts' i.castSucc = y := by
             dsimp [pts']; rw [ite_eq_left (by omega)]; convert hlast using 2; ext; exact hieq
           have h2 : pts' i.succ = z := by
@@ -455,18 +455,18 @@ private lemma exists_quasiconvex_path_in_isCkHolderJordanDomain {α : ℝ} {D : 
       obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hJ.isOpen y hy.1
       refine ⟨r, hr, fun z hz ↦ ⟨hball hz, fun hzU ↦ hy.2 ⟨hy.1, ?_⟩⟩⟩
       obtain ⟨n, pts, h0, hlast, hsegs⟩ := hzU.2
-      let pts' : Fin (n + 2) → ℂ := fun k ↦ if hk : k.1 ≤ n then pts ⟨k.1, by omega⟩ else y
+      let pts' : Fin (n + 2) → ℂ := fun k ↦ if hk : k.val ≤ n then pts ⟨k.val, by omega⟩ else y
       refine ⟨n + 1, pts', ?_, ?_, fun i ↦ ?_⟩
       · simp [pts', h0]
       · simp [pts']
-      · by_cases hi : i.1 < n
-        · have h1 : pts' i.castSucc = pts ⟨i.1, by omega⟩ := by
+      · by_cases hi : i.val < n
+        · have h1 : pts' i.castSucc = pts ⟨i.val, by omega⟩ := by
             dsimp [pts']; exact dite_eq_left (by omega)
-          have h2 : pts' i.succ = pts ⟨i.1 + 1, by omega⟩ := by
+          have h2 : pts' i.succ = pts ⟨i.val + 1, by omega⟩ := by
             dsimp [pts']; exact dite_eq_left (by omega)
           rw [h1, h2]
-          exact hsegs ⟨i.1, hi⟩
-        · have hieq : i.1 = n := by omega
+          exact hsegs ⟨i.val, hi⟩
+        · have hieq : i.val = n := by omega
           have h1 : pts' i.castSucc = z := by
             dsimp [pts']; rw [ite_eq_left (by omega)]; convert hlast using 2; ext; exact hieq
           have h2 : pts' i.succ = y := by
@@ -490,7 +490,7 @@ private lemma exists_quasiconvex_path_in_isCkHolderJordanDomain {α : ℝ} {D : 
     exact ⟨∑ i : Fin n, ‖pts i.succ - pts i.castSucc‖,
       Finset.sum_nonneg fun _ _ ↦ norm_nonneg _, n, pts, h0, hlast, hsegs, le_rfl⟩
   choose L_pair hL_nonneg hL_path using hpair_len
-  let L_max : ℝ := ∑ p ∈ (Sfin ×ˢ Sfin).attach, L_pair p.1 p.2
+  let L_max : ℝ := ∑ p ∈ (Sfin ×ˢ Sfin).attach, L_pair p.val p.property
   let K : ℝ := max 48 ((L_max + 48 * s₁) / s₁)
   have hK_pos : 0 < K := lt_of_lt_of_le (by norm_num) (le_max_left _ _)
   refine ⟨K, hK_pos, fun w₁ hw₁ w₂ hw₂ ↦ ?_⟩
@@ -515,14 +515,14 @@ private lemma exists_quasiconvex_path_in_isCkHolderJordanDomain {α : ℝ} {D : 
     dsimp only at h20 h2l
     obtain ⟨n₃, pts₃, h30, h3l, hs3, hl3⟩ := hlocal p₂ (hSD hp₂S) w₂ hw₂ hp₂_w₂
     have hL_le_max : L_pair (p₁, p₂) (Finset.mem_product.mpr ⟨hp₁_fin, hp₂_fin⟩) ≤ L_max :=
-      Finset.single_le_sum (f := fun p : {x // x ∈ Sfin ×ˢ Sfin} ↦ L_pair p.1 p.2)
-        (fun p _ ↦ hL_nonneg p.1 p.2)
+      Finset.single_le_sum (f := fun p : {x // x ∈ Sfin ×ˢ Sfin} ↦ L_pair p.val p.property)
+        (fun p _ ↦ hL_nonneg p.val p.property)
         (Finset.mem_attach _ ⟨(p₁, p₂), Finset.mem_product.mpr ⟨hp₁_fin, hp₂_fin⟩⟩)
     let N : ℕ := n₁ + n₂ + n₃
     let pts : Fin (N + 1) → ℂ := fun k ↦
-      if h1 : k.1 ≤ n₁ then pts₁ ⟨k.1, by omega⟩
-      else if h2 : k.1 ≤ n₁ + n₂ then pts₂ ⟨k.1 - n₁, by omega⟩
-      else pts₃ ⟨k.1 - n₁ - n₂, by omega⟩
+      if h1 : k.val ≤ n₁ then pts₁ ⟨k.val, by omega⟩
+      else if h2 : k.val ≤ n₁ + n₂ then pts₂ ⟨k.val - n₁, by omega⟩
+      else pts₃ ⟨k.val - n₁ - n₂, by omega⟩
     have hpts_0 : pts 0 = w₁ := by dsimp [pts]; simp [h10]
     have hpts_last : pts (Fin.last N) = w₂ := by
       dsimp [pts, N]
@@ -539,99 +539,99 @@ private lemma exists_quasiconvex_path_in_isCkHolderJordanDomain {α : ℝ} {D : 
       · rw [dite_eq_right (by omega), dite_eq_right (by omega)]
         convert h3l using 2; ext; dsimp; omega
     have hseg_all : ∀ i : Fin N, segment ℝ (pts i.castSucc) (pts i.succ) ⊆ D := fun i ↦ by
-      by_cases hi1 : i.1 < n₁
-      · have ha : pts i.castSucc = pts₁ ⟨i.1, by omega⟩ := by
+      by_cases hi1 : i.val < n₁
+      · have ha : pts i.castSucc = pts₁ ⟨i.val, by omega⟩ := by
           dsimp [pts]; exact dite_eq_left (by omega)
-        have hb : pts i.succ = pts₁ ⟨i.1 + 1, by omega⟩ := by
+        have hb : pts i.succ = pts₁ ⟨i.val + 1, by omega⟩ := by
           dsimp [pts]; exact dite_eq_left (by omega)
-        rw [ha, hb]; exact hs1 ⟨i.1, hi1⟩
-      · by_cases hi2 : i.1 < n₁ + n₂
-        · have ha : pts i.castSucc = pts₂ ⟨i.1 - n₁, by omega⟩ := by
+        rw [ha, hb]; exact hs1 ⟨i.val, hi1⟩
+      · by_cases hi2 : i.val < n₁ + n₂
+        · have ha : pts i.castSucc = pts₂ ⟨i.val - n₁, by omega⟩ := by
             dsimp [pts]
-            by_cases heq : i.1 = n₁
+            by_cases heq : i.val = n₁
             · rw [dite_eq_left (by omega)]
-              have h1e : pts₁ ⟨i.1, by omega⟩ = p₁ := by convert h1l using 2; ext; exact heq
-              have h2e : pts₂ ⟨i.1 - n₁, by omega⟩ = p₁ := by
+              have h1e : pts₁ ⟨i.val, by omega⟩ = p₁ := by convert h1l using 2; ext; exact heq
+              have h2e : pts₂ ⟨i.val - n₁, by omega⟩ = p₁ := by
                 convert h20 using 2; ext; dsimp; omega
               rw [h1e, h2e]
             · rw [dite_eq_right (by omega), dite_eq_left (by omega)]
-          have hb : pts i.succ = pts₂ ⟨i.1 - n₁ + 1, by omega⟩ := by
+          have hb : pts i.succ = pts₂ ⟨i.val - n₁ + 1, by omega⟩ := by
             dsimp [pts]; rw [dite_eq_right (by omega), dite_eq_left (by omega)]
             congr 1; ext; dsimp; omega
-          rw [ha, hb]; exact hs2 ⟨i.1 - n₁, by omega⟩
-        · have ha : pts i.castSucc = pts₃ ⟨i.1 - n₁ - n₂, by omega⟩ := by
+          rw [ha, hb]; exact hs2 ⟨i.val - n₁, by omega⟩
+        · have ha : pts i.castSucc = pts₃ ⟨i.val - n₁ - n₂, by omega⟩ := by
             dsimp [pts]
-            by_cases heq1 : i.1 = n₁
+            by_cases heq1 : i.val = n₁
             · have hn20 : n₂ = 0 := by omega
               rw [dite_eq_left (by omega)]
-              have h1e : pts₁ ⟨i.1, by omega⟩ = p₁ := by convert h1l using 2; ext; exact heq1
+              have h1e : pts₁ ⟨i.val, by omega⟩ = p₁ := by convert h1l using 2; ext; exact heq1
               have hp12 : p₁ = p₂ := by
                 rw [← h20, ← h2l]; congr 1; ext; simp [hn20]
-              have h3e : pts₃ ⟨i.1 - n₁ - n₂, by omega⟩ = p₂ := by
+              have h3e : pts₃ ⟨i.val - n₁ - n₂, by omega⟩ = p₂ := by
                 convert h30 using 2; ext; dsimp; omega
               rw [h1e, hp12, h3e]
-            · by_cases heq2 : i.1 = n₁ + n₂
+            · by_cases heq2 : i.val = n₁ + n₂
               · rw [dite_eq_right (by omega), dite_eq_left (by omega)]
-                have h2e : pts₂ ⟨i.1 - n₁, by omega⟩ = p₂ := by
+                have h2e : pts₂ ⟨i.val - n₁, by omega⟩ = p₂ := by
                   convert h2l using 2; ext; dsimp; omega
-                have h3e : pts₃ ⟨i.1 - n₁ - n₂, by omega⟩ = p₂ := by
+                have h3e : pts₃ ⟨i.val - n₁ - n₂, by omega⟩ = p₂ := by
                   convert h30 using 2; ext; dsimp; omega
                 rw [h2e, h3e]
               · rw [dite_eq_right (by omega), dite_eq_right (by omega)]
-          have hb : pts i.succ = pts₃ ⟨i.1 - n₁ - n₂ + 1, by omega⟩ := by
+          have hb : pts i.succ = pts₃ ⟨i.val - n₁ - n₂ + 1, by omega⟩ := by
             dsimp [pts]; rw [dite_eq_right (by omega), dite_eq_right (by omega)]
             congr 1; ext; dsimp; omega
-          rw [ha, hb]; exact hs3 ⟨i.1 - n₁ - n₂, by omega⟩
+          rw [ha, hb]; exact hs3 ⟨i.val - n₁ - n₂, by omega⟩
     have hlen_all : (∑ i : Fin N, ‖pts i.succ - pts i.castSucc‖) ≤
         (∑ i : Fin n₁, ‖pts₁ i.succ - pts₁ i.castSucc‖) +
         (∑ i : Fin n₂, ‖pts₂ i.succ - pts₂ i.castSucc‖) +
         (∑ i : Fin n₃, ‖pts₃ i.succ - pts₃ i.castSucc‖) := by
       have hsplit : ∀ (a b : ℕ) (g : Fin (a + b) → ℝ),
           ∑ i : Fin (a + b), g i =
-            (∑ i : Fin a, g ⟨i.1, by omega⟩) + ∑ j : Fin b, g ⟨a + j.1, by omega⟩ :=
+            (∑ i : Fin a, g ⟨i.val, by omega⟩) + ∑ j : Fin b, g ⟨a + j.val, by omega⟩ :=
         fun a b g ↦ Fin.sum_univ_add g
       rw [hsplit (n₁ + n₂) n₃, hsplit n₁ n₂]
       gcongr with i _ j _ j _
       · refine le_of_eq ?_
-        have ha : pts ⟨i.1, by omega⟩ = pts₁ i.castSucc := by
+        have ha : pts ⟨i.val, by omega⟩ = pts₁ i.castSucc := by
           dsimp [pts]; exact dite_eq_left (by omega)
-        have hb : pts ⟨i.1 + 1, by omega⟩ = pts₁ i.succ := by
+        have hb : pts ⟨i.val + 1, by omega⟩ = pts₁ i.succ := by
           dsimp [pts]; exact dite_eq_left (by omega)
-        change ‖pts ⟨i.1 + 1, _⟩ - pts ⟨i.1, _⟩‖ = _; rw [ha, hb]
+        change ‖pts ⟨i.val + 1, _⟩ - pts ⟨i.val, _⟩‖ = _; rw [ha, hb]
       · refine le_of_eq ?_
-        have ha : pts ⟨n₁ + j.1, by omega⟩ = pts₂ j.castSucc := by
+        have ha : pts ⟨n₁ + j.val, by omega⟩ = pts₂ j.castSucc := by
           dsimp [pts]
-          by_cases hj : j.1 = 0
+          by_cases hj : j.val = 0
           · rw [dite_eq_left (by omega)]
-            have h1e : pts₁ ⟨n₁ + j.1, by omega⟩ = p₁ := by convert h1l using 2; ext; dsimp; omega
+            have h1e : pts₁ ⟨n₁ + j.val, by omega⟩ = p₁ := by convert h1l using 2; ext; dsimp; omega
             have h2e : pts₂ j.castSucc = p₁ := by convert h20 using 2; ext; exact hj
             rw [h1e, h2e]
           · rw [dite_eq_right (by omega), dite_eq_left (by omega)]; congr 1; ext; dsimp; omega
-        have hb : pts ⟨n₁ + j.1 + 1, by omega⟩ = pts₂ j.succ := by
+        have hb : pts ⟨n₁ + j.val + 1, by omega⟩ = pts₂ j.succ := by
           dsimp [pts]; rw [dite_eq_right (by omega), dite_eq_left (by omega)]
           congr 1; ext; dsimp; omega
-        change ‖pts ⟨n₁ + j.1 + 1, _⟩ - pts ⟨n₁ + j.1, _⟩‖ = _; rw [ha, hb]
+        change ‖pts ⟨n₁ + j.val + 1, _⟩ - pts ⟨n₁ + j.val, _⟩‖ = _; rw [ha, hb]
       · refine le_of_eq ?_
-        have ha : pts ⟨n₁ + n₂ + j.1, by omega⟩ = pts₃ j.castSucc := by
+        have ha : pts ⟨n₁ + n₂ + j.val, by omega⟩ = pts₃ j.castSucc := by
           dsimp [pts]
-          by_cases hj : j.1 = 0
+          by_cases hj : j.val = 0
           · by_cases hn2 : n₂ = 0
             · rw [dite_eq_left (by omega)]
-              have h1e : pts₁ ⟨n₁ + n₂ + j.1, by omega⟩ = p₁ := by
+              have h1e : pts₁ ⟨n₁ + n₂ + j.val, by omega⟩ = p₁ := by
                 convert h1l using 2; ext; dsimp; omega
               have hp12 : p₁ = p₂ := by rw [← h20, ← h2l]; congr 1; ext; simp [hn2]
               have h3e : pts₃ j.castSucc = p₂ := by convert h30 using 2; ext; exact hj
               rw [h1e, hp12, h3e]
             · rw [dite_eq_right (by omega), dite_eq_left (by omega)]
-              have h2e : pts₂ ⟨n₁ + n₂ + j.1 - n₁, by omega⟩ = p₂ := by
+              have h2e : pts₂ ⟨n₁ + n₂ + j.val - n₁, by omega⟩ = p₂ := by
                 convert h2l using 2; ext; dsimp; omega
               have h3e : pts₃ j.castSucc = p₂ := by convert h30 using 2; ext; exact hj
               rw [h2e, h3e]
           · rw [dite_eq_right (by omega), dite_eq_right (by omega)]; congr 1; ext; dsimp; omega
-        have hb : pts ⟨n₁ + n₂ + j.1 + 1, by omega⟩ = pts₃ j.succ := by
+        have hb : pts ⟨n₁ + n₂ + j.val + 1, by omega⟩ = pts₃ j.succ := by
           dsimp [pts]; rw [dite_eq_right (by omega), dite_eq_right (by omega)]
           congr 1; ext; dsimp; omega
-        change ‖pts ⟨n₁ + n₂ + j.1 + 1, _⟩ - pts ⟨n₁ + n₂ + j.1, _⟩‖ = _; rw [ha, hb]
+        change ‖pts ⟨n₁ + n₂ + j.val + 1, _⟩ - pts ⟨n₁ + n₂ + j.val, _⟩‖ = _; rw [ha, hb]
     refine ⟨N, pts, hpts_0, hpts_last, hseg_all, ?_⟩
     have hK_ge : (L_max + 48 * s₁) / s₁ ≤ K := le_max_right _ _
     have hK_mul : L_max + 48 * s₁ ≤ K * s₁ := (div_le_iff₀ hs₁_pos).mp hK_ge

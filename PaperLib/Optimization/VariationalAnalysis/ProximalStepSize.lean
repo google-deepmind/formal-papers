@@ -26,6 +26,12 @@ explicit quadratic evaluation formulas, and `[Nontrivial]` non-vacuity and sharp
   `exists_nontrivial_not_toReal_proximalOp_add_le_zero`,
   `exists_nontrivial_not_toReal_proximalOp_add_le`,
   `exists_nontrivial_not_proximal_stepSize_mono`.
+
+## References
+
+* Jiaming Liang, Renato D. C. Monteiro, *A unified analysis of a class of proximal bundle
+  methods for solving hybrid convex composite optimization problems*, arXiv:2110.01084 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

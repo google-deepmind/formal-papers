@@ -3,6 +3,9 @@ module
 public import PaperLib.Combinatorics.GraphMinor.InfiniteEnds.CanonicalTree
 public import PaperLib.Combinatorics.GraphMinor.InfiniteEnds.Rays
 public import PaperLib.Combinatorics.GraphMinor.InfiniteEnds.Tangles
+public import Mathlib.Combinatorics.SimpleGraph.Metric
+
+import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
 # One-Ended Locally Finite Vertex-Transitive Graph Structure
@@ -10,10 +13,11 @@ public import PaperLib.Combinatorics.GraphMinor.InfiniteEnds.Tangles
 Under standard Lean axioms, structural foundations for locally finite, vertex-transitive,
 one-ended simple graphs:
 
-1. **Metric balls, König ray construction, and unique infinite component**: finiteness of graph
-   balls (`SimpleGraph.finite_graphBall`), existence of a ray from any vertex in an infinite
-   connected locally finite graph (`SimpleGraph.exists_ray_of_inf_conn`), and the unique
-   infinite component `SimpleGraph.uniqueInfiniteComp` of $G - S$ for every finite $S \subseteq V$.
+1. **Metric balls, König ray construction, and unique infinite component**: containment of finite
+   sets in graph balls (`SimpleGraph.exists_subset_ball_of_finite`), existence of a ray from any
+   vertex in an infinite connected locally finite graph (`SimpleGraph.exists_ray_of_inf_conn`), and
+   the unique infinite component `SimpleGraph.uniqueInfiniteComp` of $G - S$ for every finite
+   $S \subseteq V$.
 2. **Bounded cut-off lemma** (`SimpleGraph.exists_bounded_cutoff_of_isOneEnded`): for every $k$,
    there is $M$ such that deleting any finite set $S$ of size $\le k$ cuts off at most $M$ vertices
    outside `SimpleGraph.uniqueInfiniteComp`.
@@ -23,8 +27,8 @@ one-ended simple graphs:
 
 ## Main declarations
 
-* `SimpleGraph.lfInduce`, `SimpleGraph.graphBall`, `SimpleGraph.finite_graphBall`,
-  `SimpleGraph.exists_subset_graphBall_of_finite`
+* `SimpleGraph.lfInduce`, `SimpleGraph.adj_mem_ball_add_one`,
+  `SimpleGraph.exists_subset_ball_of_finite`
 * `SimpleGraph.exists_ray_of_inf_conn`
 * `SimpleGraph.uniqueInfiniteComp`, `SimpleGraph.uniqueInfiniteComp_infinite`,
   `SimpleGraph.uniqueInfiniteComp_connected`, `SimpleGraph.finite_compl_union_uniqueInfiniteComp`
@@ -50,79 +54,35 @@ noncomputable def lfInduce (G : SimpleGraph V) [G.LocallyFinite] (S : Set V) :
     (G.induce S).LocallyFinite := fun v ↦ by
   classical
   have hinj : Function.Injective
-      (fun w : (G.induce S).neighborSet v ↦ (⟨w.1.1, w.2⟩ : G.neighborSet v.1)) := by
+      (fun w : (G.induce S).neighborSet v ↦ (⟨w.val.val, w.property⟩ : G.neighborSet v.val)) := by
     intro a b h
-    have h1 : a.1.1 = b.1.1 := congrArg (Subtype.val : G.neighborSet v.1 → V) h
+    have h1 : a.val.val = b.val.val := congrArg (Subtype.val : G.neighborSet v.val → V) h
     exact Subtype.ext (Subtype.ext h1)
   let _ : Finite ((G.induce S).neighborSet v) := Finite.of_injective _ hinj
   exact Fintype.ofFinite _
 
-/-- The closed combinatorial ball of radius `r` around `v` in `G`. -/
-def graphBall (G : SimpleGraph V) (v : V) (r : ℕ) : Set V :=
-  {w : V | ∃ p : G.Walk v w, p.length ≤ r}
-
-/-- Definitional expansion of `SimpleGraph.graphBall`. -/
-lemma graphBall_def (G : SimpleGraph V) (v : V) (r : ℕ) :
-    G.graphBall v r = {w : V | ∃ p : G.Walk v w, p.length ≤ r} := rfl
-
-/-- Membership characterization of `SimpleGraph.graphBall`. -/
-@[simp, grind =]
-lemma mem_graphBall_iff {G : SimpleGraph V} {v w : V} {r : ℕ} :
-    w ∈ G.graphBall v r ↔ ∃ p : G.Walk v w, p.length ≤ r := Iff.rfl
-
-/-- Every vertex belongs to its own ball of any radius. -/
-theorem self_mem_graphBall (G : SimpleGraph V) (v : V) (r : ℕ) : v ∈ G.graphBall v r :=
-  ⟨.nil, Nat.zero_le r⟩
-
-/-- Graph balls are monotone in the radius. -/
-theorem graphBall_mono {G : SimpleGraph V} {v : V} {r₁ r₂ : ℕ} (h : r₁ ≤ r₂) :
-    G.graphBall v r₁ ⊆ G.graphBall v r₂ :=
-  fun _ ⟨p, hp⟩ ↦ ⟨p, hp.trans h⟩
-
-/-- Every neighbor of a vertex in `G.graphBall v r` lies in `G.graphBall v (r + 1)`. -/
-theorem adj_mem_graphBall_succ {G : SimpleGraph V} {v x y : V} {r : ℕ}
-    (hx : x ∈ G.graphBall v r) (hxy : G.Adj x y) : y ∈ G.graphBall v (r + 1) := by
-  rcases hx with ⟨p, hp⟩
-  refine ⟨p.concat hxy, ?_⟩
-  rw [Walk.length_concat]
-  exact Nat.add_le_add_right hp 1
-
-/-- In a locally finite graph, every closed ball `G.graphBall v r` is finite. -/
-theorem finite_graphBall (G : SimpleGraph V) [G.LocallyFinite] (v : V) (r : ℕ) :
-    (G.graphBall v r).Finite := by
-  induction r with
-  | zero =>
-    have hsub : G.graphBall v 0 ⊆ {v} := by
-      rintro w ⟨p, hp⟩
-      cases p with
-      | nil => exact Set.mem_singleton v
-      | cons _ _ => simp at hp
-    exact (Set.finite_singleton v).subset hsub
-  | succ r ih =>
-    have hsub : G.graphBall v (r + 1) ⊆
-        G.graphBall v r ∪ ⋃ x ∈ G.graphBall v r, G.neighborSet x := by
-      rintro w ⟨p, hp⟩
-      cases p with
-      | nil => exact .inl ⟨.nil, Nat.zero_le r⟩
-      | @cons _ u _ hvu q =>
-        have hlen : (Walk.cons hvu q).dropLast.length ≤ r := by
-          have := Walk.length_dropLast (Walk.cons hvu q)
-          simp only [Walk.length_cons] at hp this
-          omega
-        refine .inr (Set.mem_biUnion ⟨(Walk.cons hvu q).dropLast, hlen⟩ ?_)
-        exact (Walk.cons hvu q).adj_penultimate (by simp)
-    refine (ih.union (ih.biUnion fun x _ ↦ ?_)).subset hsub
-    exact (G.neighborFinset x).finite_toSet.subset fun y hy ↦ by
-      simpa [mem_neighborFinset] using hy
+/-- Every neighbor of a vertex in `G.ball v r` lies in `G.ball v (r + 1)`. -/
+theorem adj_mem_ball_add_one {G : SimpleGraph V} {v x y : V} {r : ENat}
+    (hx : x ∈ G.ball v r) (hxy : G.Adj x y) : y ∈ G.ball v (r + 1) := by
+  rw [mem_ball] at hx ⊢
+  calc G.edist y v ≤ G.edist y x + G.edist x v := G.edist_triangle
+    _ = 1 + G.edist x v := by rw [edist_eq_one_iff_adj.mpr hxy.symm]
+    _ = G.edist x v + 1 := add_comm _ _
+    _ < r + 1 := WithTop.add_lt_add_right ENat.one_ne_top hx
 
 /-- In any connected graph, every finite subset is contained in a ball around any base vertex. -/
-theorem exists_subset_graphBall_of_finite {G : SimpleGraph V} (hconn : G.Connected)
-    (v₀ : V) {S : Set V} (hS : S.Finite) : ∃ r : ℕ, S ⊆ G.graphBall v₀ r := by
+theorem exists_subset_ball_of_finite {G : SimpleGraph V} (hconn : G.Connected)
+    (v₀ : V) {S : Set V} (hS : S.Finite) : ∃ r : ℕ, S ⊆ G.ball v₀ r := by
   classical
   let f : V → ℕ := fun w ↦ (hconn.preconnected v₀ w).some.length
   have hfin : (f '' S).Finite := hS.image f
   rcases hfin.bddAbove with ⟨r, hr⟩
-  refine ⟨r, fun w hw ↦ ⟨(hconn.preconnected v₀ w).some, hr ⟨w, hw, rfl⟩⟩⟩
+  refine ⟨r + 1, fun w hw ↦ mem_ball.mpr ?_⟩
+  rw [edist_comm]
+  have h1 : G.edist v₀ w ≤ f w := edist_le (hconn.preconnected v₀ w).some
+  have h2 : (f w : ENat) < ((r + 1 : ℕ) : ENat) :=
+    Nat.cast_lt.mpr (Nat.lt_succ_of_le (hr ⟨w, hw, rfl⟩))
+  exact h1.trans_lt h2
 
 /-- Every connected component of `G - K` is connected as an induced subgraph of `G`. -/
 theorem connected_induce_componentCompl {G : SimpleGraph V} {K : Set V}
@@ -137,22 +97,15 @@ theorem connected_induce_componentCompl {G : SimpleGraph V} {K : Set V}
   refine ⟨(p.map (Embedding.induce Kᶜ).toHom).induce (C : Set V) fun z hz ↦ ?_⟩
   rw [Walk.support_map] at hz
   obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hz
-  refine ⟨w.2, ?_⟩
+  refine ⟨w.property, ?_⟩
   have hreach : (G.induce Kᶜ).Reachable ⟨x, hxK⟩ w := ⟨p.takeUntil w hw⟩
   exact (ConnectedComponent.sound hreach).symm.trans hCx
-
-/-- If `u ∈ C` for a component `C : G.ComponentCompl K` and `G.Adj u v` with `v ∉ K`, then
-`v ∈ C`. -/
-theorem mem_componentCompl_of_adj {G : SimpleGraph V} {K : Set V} {C : G.ComponentCompl K}
-    {u v : V} (hu : u ∈ C) (hv : v ∉ K) (huv : G.Adj u v) : v ∈ C := by
-  obtain ⟨huK, hCu⟩ := hu
-  exact ⟨hv, (G.componentComplMk_eq_of_adj huK hv huv).symm.trans hCu⟩
 
 /-- No edge of `G` connects a vertex in `C : G.ComponentCompl K` to a vertex outside `K ∪ C`. -/
 theorem not_adj_of_mem_componentCompl_of_notMem {G : SimpleGraph V} {K : Set V}
     {C : G.ComponentCompl K} {u v : V} (hu : u ∈ C) (hvK : v ∉ K) (hvC : v ∉ C) :
     ¬ G.Adj u v :=
-  fun huv ↦ hvC (mem_componentCompl_of_adj hu hvK huv)
+  fun huv ↦ hvC (C.mem_of_adj _ _ hu hvK huv)
 
 private lemma exists_neighbor_infinite_componentCompl {G : SimpleGraph V} [G.LocallyFinite]
     {K : Set V} {C : G.ComponentCompl K} (hC_inf : (C : Set V).Infinite) {v : V} (hv : v ∈ C) :
@@ -175,19 +128,19 @@ private lemma exists_neighbor_infinite_componentCompl {G : SimpleGraph V} [G.Loc
     | nil => exact absurd rfl hxv
     | @cons _ w _ hvw tail =>
       rw [hq] at hq_path
-      have hw_ne_v : w.1 ≠ v := (show G.Adj v w.1 from hvw).ne.symm
-      have hwK' : w.1 ∉ K' := fun h ↦
-        h.elim w.2.1 fun heq ↦ hw_ne_v (Set.mem_singleton_iff.mp heq)
-      refine Set.mem_biUnion (show w.1 ∈ S from ⟨hvw, hwK'⟩) ?_
+      have hw_ne_v : w.val ≠ v := (show G.Adj v w.val from hvw).ne.symm
+      have hwK' : w.val ∉ K' := fun h ↦
+        h.elim w.property.1 fun heq ↦ hw_ne_v (Set.mem_singleton_iff.mp heq)
+      refine Set.mem_biUnion (show w.val ∈ S from ⟨hvw, hwK'⟩) ?_
       simp only [compOf, dite_eq_left hwK']
       refine ⟨hxK', ?_⟩
-      have hreach : (G.induce K'ᶜ).Reachable ⟨w.1, hwK'⟩ ⟨x, hxK'⟩ := by
+      have hreach : (G.induce K'ᶜ).Reachable ⟨w.val, hwK'⟩ ⟨x, hxK'⟩ := by
         refine ⟨(tail.map (Embedding.induce (C : Set V)).toHom).induce K'ᶜ fun z hz ↦ ?_⟩
         rw [Walk.support_map] at hz
         obtain ⟨a, ha_tail, rfl⟩ := List.mem_map.mp hz
         intro haK'
         rcases haK' with haK | hav
-        · exact a.2.1 haK
+        · exact a.property.1 haK
         · have ha_eq : a = ⟨v, hv⟩ := Subtype.ext (Set.mem_singleton_iff.mp hav)
           exact ((Walk.cons_isPath_iff _ _).mp hq_path).2 (ha_eq ▸ ha_tail)
       exact (ConnectedComponent.sound hreach).symm
@@ -204,7 +157,7 @@ private lemma exists_neighbor_infinite_componentCompl {G : SimpleGraph V} [G.Loc
 the starting vertex of a ray. -/
 theorem exists_ray_of_inf_conn {G : SimpleGraph V} [G.LocallyFinite]
     (hconn : G.Connected) [Infinite V] (v₀ : V) :
-    ∃ r : G.Ray, r.1 0 = v₀ := by
+    ∃ r : G.Ray, r.val 0 = v₀ := by
   classical
   let State (n : ℕ) :=
     { d : Fin (n + 1) → V //
@@ -227,17 +180,17 @@ theorem exists_ray_of_inf_conn {G : SimpleGraph V} [G.LocallyFinite]
     rw [hfull]
     exact Set.infinite_univ
   have hstep : ∀ n (s : State n),
-      { s' : State (n + 1) // ∀ i : Fin (n + 1), s'.1 i.castSucc = s.1 i } := by
+      { s' : State (n + 1) // ∀ i : Fin (n + 1), s'.val i.castSucc = s.val i } := by
     intro n s
-    let d := s.1
-    have hd0 : d 0 = v₀ := s.2.1
-    have hdinj : Function.Injective d := s.2.2.1
-    have hdadj : ∀ i : Fin n, G.Adj (d i.castSucc) (d i.succ) := s.2.2.2.1
+    let d := s.val
+    have hd0 : d 0 = v₀ := s.property.1
+    have hdinj : Function.Injective d := s.property.2.1
+    have hdadj : ∀ i : Fin n, G.Adj (d i.castSucc) (d i.succ) := s.property.2.2.1
     have hlast : d (Fin.last n) ∉ ({x | ∃ i : Fin n, d i.castSucc = x} : Set V) :=
-      s.2.2.2.2.choose
+      s.property.2.2.2.choose
     have hinf : ((G.componentComplMk hlast :
         G.ComponentCompl {x | ∃ i : Fin n, d i.castSucc = x}) : Set V).Infinite :=
-      s.2.2.2.2.choose_spec
+      s.property.2.2.2.choose_spec
     let K : Set V := {x | ∃ i : Fin n, d i.castSucc = x}
     let C : G.ComponentCompl K := G.componentComplMk hlast
     have hvC : d (Fin.last n) ∈ C := G.componentComplMk_mem hlast
@@ -300,11 +253,11 @@ theorem exists_ray_of_inf_conn {G : SimpleGraph V} [G.LocallyFinite]
         rintro S _ rfl x _ rfl _ _; rfl
       rw [hset hK' (by simp [d'] : d' (Fin.last (n + 1)) = w) _ hwK']
       exact hwinf
-  let seq : ∀ n, State n := Nat.rec h0 fun n s ↦ (hstep n s).1
-  have hcompat : ∀ n (i : Fin (n + 1)), (seq (n + 1)).1 i.castSucc = (seq n).1 i :=
-    fun n i ↦ (hstep n (seq n)).2 i
+  let seq : ∀ n, State n := Nat.rec h0 fun n s ↦ (hstep n s).val
+  have hcompat : ∀ n (i : Fin (n + 1)), (seq (n + 1)).val i.castSucc = (seq n).val i :=
+    fun n i ↦ (hstep n (seq n)).property i
   have hcompat_le : ∀ {m n : ℕ} (h : m ≤ n) (i : Fin (m + 1)),
-      (seq n).1 (Fin.castLE (Nat.add_le_add_right h 1) i) = (seq m).1 i := by
+      (seq n).val (Fin.castLE (Nat.add_le_add_right h 1) i) = (seq m).val i := by
     intro m n h
     induction h with
     | refl => intro i; rfl
@@ -312,20 +265,20 @@ theorem exists_ray_of_inf_conn {G : SimpleGraph V} [G.LocallyFinite]
       intro i
       have := hcompat k (Fin.castLE (Nat.add_le_add_right hmk 1) i)
       simpa using this.trans (ih i)
-  let rfun : ℕ → V := fun n ↦ (seq n).1 (Fin.last n)
-  refine ⟨⟨rfun, ?_, ?_⟩, (seq 0).2.1⟩
+  let rfun : ℕ → V := fun n ↦ (seq n).val (Fin.last n)
+  refine ⟨⟨rfun, ?_, ?_⟩, (seq 0).property.1⟩
   · intro m n hmn
     wlog hle : m ≤ n generalizing m n
     · exact (this hmn.symm (le_of_not_ge hle)).symm
-    have h1 : (seq n).1 (Fin.castLE (Nat.add_le_add_right hle 1) (Fin.last m)) = rfun m :=
+    have h1 : (seq n).val (Fin.castLE (Nat.add_le_add_right hle 1) (Fin.last m)) = rfun m :=
       hcompat_le hle (Fin.last m)
-    have h2 : (seq n).1 (Fin.castLE (Nat.add_le_add_right hle 1) (Fin.last m)) =
-        (seq n).1 (Fin.last n) := h1.trans hmn
-    have hfin := (seq n).2.2.1 h2
+    have h2 : (seq n).val (Fin.castLE (Nat.add_le_add_right hle 1) (Fin.last m)) =
+        (seq n).val (Fin.last n) := h1.trans hmn
+    have hfin := (seq n).property.2.1 h2
     exact congrArg Fin.val hfin
   · intro n
-    have hprev : (seq (n + 1)).1 (Fin.last n).castSucc = rfun n := hcompat n (Fin.last n)
-    have hadj := (seq (n + 1)).2.2.2.1 (Fin.last n)
+    have hprev : (seq (n + 1)).val (Fin.last n).castSucc = rfun n := hcompat n (Fin.last n)
+    have hadj := (seq (n + 1)).property.2.2.1 (Fin.last n)
     simpa [rfun, hprev] using hadj
 
 /-- Every one-ended simple graph has an infinite vertex type. -/
@@ -364,7 +317,7 @@ theorem uniqueInfiniteComp_infinite {G : SimpleGraph V} (h1 : G.IsOneEnded)
     | h r => exact ⟨r, rfl⟩
   obtain ⟨r, hr⟩ := hrep
   obtain ⟨N, hN⟩ := r.eventually_mem_endComponent hS
-  have hsub : Set.range (fun k : ℕ ↦ r.1 (N + k)) ⊆ uniqueInfiniteComp G h1 S hS := by
+  have hsub : Set.range (fun k : ℕ ↦ r.val (N + k)) ⊆ uniqueInfiniteComp G h1 S hS := by
     rintro _ ⟨k, rfl⟩
     rw [uniqueInfiniteComp_def, ← hr, GraphEnd.endComponent_toEnd]
     exact hN (N + k) (Nat.le_add_right N k)
@@ -385,12 +338,12 @@ theorem componentCompl_eq_uniqueInfiniteComp_of_infinite {G : SimpleGraph V} [G.
   let _ : (G.induce (C : Set V)).LocallyFinite := lfInduce G (C : Set V)
   obtain ⟨⟨v₀, hv₀⟩⟩ := hC_conn.nonempty
   obtain ⟨rC, -⟩ := exists_ray_of_inf_conn (G := G.induce (C : Set V)) hC_conn ⟨v₀, hv₀⟩
-  let r : G.Ray := ⟨fun n ↦ (rC.1 n).1,
+  let r : G.Ray := ⟨fun n ↦ (rC.val n).val,
     fun a b hab ↦ rC.injective (Subtype.ext hab),
     fun n ↦ rC.adj n⟩
   have hrend : r.endComponent hS = C := by
     rw [Ray.endComponent_eq_iff]
-    exact ⟨0, fun n _ ↦ (rC.1 n).2⟩
+    exact ⟨0, fun n _ ↦ (rC.val n).property⟩
   have heq : r.toEnd = (Classical.choice h1).default := (Classical.choice h1).uniq r.toEnd
   have hcomp_eq : C = (Classical.choice h1).default.endComponent hS := by
     rw [← hrend, ← GraphEnd.endComponent_toEnd r hS, heq]
@@ -431,7 +384,7 @@ theorem finite_compl_union_uniqueInfiniteComp {G : SimpleGraph V} [G.LocallyFini
         have hCU := componentCompl_eq_uniqueInfiniteComp_of_infinite h1 hS C hC_inf
         have hxmem : x ∈ uniqueInfiniteComp G h1 S hS := hCU ▸ G.componentComplMk_mem hxS
         exact hxU hxmem
-      obtain ⟨s₀, hs₀⟩ := Set.nonempty_iff_ne_empty.mpr hSemp
+      obtain ⟨s₀, hs₀⟩ := Set.ne_empty_iff_nonempty.mp hSemp
       obtain ⟨p⟩ := hconn.preconnected x s₀
       have hex_edge : ∃ w ∈ (C : Set V), ∃ s ∈ S, G.Adj w s := by
         suffices ∀ {a b : V} (q : G.Walk a b), a ∈ C → b ∈ S →
@@ -444,7 +397,7 @@ theorem finite_compl_union_uniqueInfiniteComp {G : SimpleGraph V} [G.LocallyFini
           intro huC hzS
           by_cases hvS : v ∈ S
           · exact ⟨u, huC, v, hvS, huv⟩
-          · exact ih (mem_componentCompl_of_adj huC hvS huv) hzS
+          · exact ih (C.mem_of_adj _ _ huC hvS huv) hzS
       obtain ⟨w, hwC, s, hsS, hws⟩ := hex_edge
       have hwS : w ∉ S := hwC.1
       have hwN : w ∈ N := ⟨Set.mem_biUnion hsS hws.symm, hwS⟩
@@ -478,7 +431,7 @@ theorem subset_uniqueInfiniteComp_of_connected {G : SimpleGraph V} (h1 : G.IsOne
     refine ⟨(p.map (Embedding.induce A).toHom).induce Sᶜ fun z hz ↦ ?_⟩
     rw [Walk.support_map] at hz
     obtain ⟨w, -, rfl⟩ := List.mem_map.mp hz
-    exact Set.disjoint_left.mp hdisj w.2
+    exact Set.disjoint_left.mp hdisj w.property
   exact ⟨hxS, (ConnectedComponent.sound hreach).symm.trans haU.2⟩
 
 /-- Every infinite connected subset of `G - S` is contained in `uniqueInfiniteComp G h1 S hS`. -/
@@ -497,7 +450,7 @@ theorem subset_uniqueInfiniteComp_of_infinite_connected {G : SimpleGraph V} [G.L
       refine ⟨(p.map (Embedding.induce A).toHom).induce Sᶜ fun z hz ↦ ?_⟩
       rw [Walk.support_map] at hz
       obtain ⟨w, -, rfl⟩ := List.mem_map.mp hz
-      exact Set.disjoint_left.mp hdisj w.2
+      exact Set.disjoint_left.mp hdisj w.property
     exact ⟨hxS, (ConnectedComponent.sound hreach).symm⟩
   have hCU := componentCompl_eq_uniqueInfiniteComp_of_infinite h1 hS C (hinf.mono hAC)
   exact hCU ▸ hAC
@@ -505,7 +458,7 @@ theorem subset_uniqueInfiniteComp_of_infinite_connected {G : SimpleGraph V} [G.L
 /-- In a vertex-transitive locally finite graph, every vertex has the same degree. -/
 theorem degree_eq_of_isVertexTransitive {G : SimpleGraph V} [G.LocallyFinite]
     (hvt : G.IsVertexTransitive) (u v : V) : G.degree u = G.degree v := by
-  obtain ⟨e, he⟩ := hvt u v
+  obtain ⟨e, he⟩ := isVertexTransitive_iff.mp hvt u v
   rw [← he]
   exact (e.degree_eq u).symm
 
@@ -562,19 +515,23 @@ or the sequence eventually leaves every ball around `v₀`. -/
 private lemma subseq_const_or_escape {G : SimpleGraph V} [G.LocallyFinite] (v₀ : V)
     (x : ℕ → V) :
     (∃ (w : V) (g : ℕ → ℕ), StrictMono g ∧ ∀ j, x (g j) = w) ∨
-      (∀ r : ℕ, ∃ N : ℕ, ∀ n ≥ N, x n ∉ G.graphBall v₀ r) := by
+      (∀ r : ℕ, ∃ N : ℕ, ∀ n ≥ N, x n ∉ G.ball v₀ r) := by
   classical
-  by_cases hbdd : ∃ r : ℕ, {n : ℕ | x n ∈ G.graphBall v₀ r}.Infinite
+  by_cases hbdd : ∃ r : ℕ, {n : ℕ | x n ∈ G.ball v₀ r}.Infinite
   · left
     obtain ⟨r, hr_inf⟩ := hbdd
     obtain ⟨h, hh_mono, hh_mem⟩ := exists_strictMono_of_infinite hr_inf
+    have hball_fin : (G.ball v₀ r).Finite :=
+      SimpleGraph.finite_ball
+        (fun v ↦ (G.neighborFinset v).finite_toSet.subset fun y hy ↦ by
+          simpa [mem_neighborFinset] using hy) v₀ r
     obtain ⟨w, g', hg'_mono, hg'_eq⟩ :=
-      exists_const_subseq_of_finite (finite_graphBall G v₀ r) (fun j ↦ x (h j)) hh_mem
+      exists_const_subseq_of_finite hball_fin (fun j ↦ x (h j)) hh_mem
     exact ⟨w, h ∘ g', hh_mono.comp hg'_mono, hg'_eq⟩
   · right
     push Not at hbdd
     intro r
-    have hfin : {n : ℕ | x n ∈ G.graphBall v₀ r}.Finite := hbdd r
+    have hfin : {n : ℕ | x n ∈ G.ball v₀ r}.Finite := hbdd r
     obtain ⟨N, hN⟩ := hfin.bddAbove
     exact ⟨N + 1, fun n hn hmem ↦ by have := hN hmem; omega⟩
 
@@ -585,7 +542,7 @@ private lemma exists_stabilized_subseq {G : SimpleGraph V} [G.LocallyFinite] (v�
       StrictMono g ∧ T.Finite ∧
       (∀ w ∈ T, ∀ j, ∃ i : Fin k, f (g j) i = w) ∧
       (∀ r : ℕ, ∃ J : ℕ, ∀ j ≥ J, ∀ i : Fin k,
-        f (g j) i ∈ G.graphBall v₀ r → f (g j) i ∈ T) := by
+        f (g j) i ∈ G.ball v₀ r → f (g j) i ∈ T) := by
   induction k with
   | zero =>
     exact ⟨id, ∅, strictMono_id, Set.finite_empty, fun _ h ↦ h.elim,
@@ -693,13 +650,13 @@ theorem exists_bounded_cutoff_of_isOneEnded {G : SimpleGraph V} [G.LocallyFinite
             exact Nat.mul_le_mul_right d hT_card
     let compT : V → Set V := fun w ↦
       if hw : w ∉ T then ((G.componentComplMk hw : G.ComponentCompl T) : Set V) else ∅
-    have hwalk_U : ∀ {a b : (Tᶜ : Set V)} (q : (G.induce Tᶜ).Walk a b), a.1 ∈ U → b.1 ∈ U := by
+    have hwalk_U : ∀ {a b : (Tᶜ : Set V)} (q : (G.induce Tᶜ).Walk a b), a.val ∈ U → b.val ∈ U := by
       intro a b q
       induction q with
       | nil => exact id
       | @cons u v z huv tail ih =>
         intro huU
-        exact ih ((hU_closed u.1 huU v.1 huv).resolve_right v.2)
+        exact ih ((hU_closed u.val huU v.val huv).resolve_right v.property)
     have hW_cov : W ⊆ ⋃ w ∈ NT, compT w := by
       intro x hxW
       have hxS : x ∉ S := fun h ↦ hxW (.inl h)
@@ -724,7 +681,7 @@ theorem exists_bounded_cutoff_of_isOneEnded {G : SimpleGraph V} [G.LocallyFinite
           intro haC hbU
           by_cases hcT : c ∈ T
           · exact ⟨a, haC, c, hcT, hac⟩
-          · exact ih (mem_componentCompl_of_adj haC hcT hac) hbU
+          · exact ih (C.mem_of_adj _ _ haC hcT hac) hbU
       obtain ⟨w, hwC, t, htT, hwt⟩ := hex_edge
       have hwT : w ∉ T := hwC.1
       have hwU : w ∉ U := Set.disjoint_left.mp hCU_disj hwC
@@ -802,7 +759,7 @@ theorem exists_bounded_cutoff_of_isOneEnded {G : SimpleGraph V} [G.LocallyFinite
       intro b hb y hby
       by_cases hyT : y ∈ T
       · exact .inr ⟨hyT, b, hb, hby.symm⟩
-      · exact .inl (mem_componentCompl_of_adj hb hyT hby)
+      · exact .inl (C₀.mem_of_adj _ _ hb hyT hby)
     obtain ⟨u₀, hu₀⟩ := (uniqueInfiniteComp_infinite h1 hS_fin).nonempty
     have hu₀_not_Sstar : u₀ ∉ Sstar := fun h ↦
       Set.disjoint_left.mp hU_disj_T (hSstar_sub h) hu₀
@@ -816,7 +773,7 @@ theorem exists_bounded_cutoff_of_isOneEnded {G : SimpleGraph V} [G.LocallyFinite
         refine ⟨(p.map (Embedding.induce U).toHom).induce Sstarᶜ fun z hz ↦ ?_⟩
         rw [Walk.support_map] at hz
         obtain ⟨a, -, rfl⟩ := List.mem_map.mp hz
-        exact fun h ↦ Set.disjoint_left.mp hU_disj_T (hSstar_sub h) a.2
+        exact fun h ↦ Set.disjoint_left.mp hU_disj_T (hSstar_sub h) a.property
       exact ⟨huSstar, (ConnectedComponent.sound hreach).symm⟩
     have hB_disj_Sstar : Disjoint Sstar B := by
       rw [Set.disjoint_left]
@@ -827,14 +784,14 @@ theorem exists_bounded_cutoff_of_isOneEnded {G : SimpleGraph V} [G.LocallyFinite
       intro x hxB hxUstar
       obtain ⟨p⟩ := ConnectedComponent.exact hxUstar.2
       suffices ∀ {a b : (Sstarᶜ : Set V)} (q : (G.induce Sstarᶜ).Walk a b),
-          a.1 ∈ B → b.1 ∈ B from
+          a.val ∈ B → b.val ∈ B from
         Set.disjoint_left.mp (hB_eq ▸ hcomp_disj_U w₀ hw₀NT) (this p hxB) hu₀
       intro a b q
       induction q with
       | nil => exact id
       | @cons u v z huv tail ih =>
         intro huB
-        exact ih ((hB_closed u.1 huB v.1 huv).resolve_right v.2)
+        exact ih ((hB_closed u.val huB v.val huv).resolve_right v.property)
     have hSstar_nonempty : Sstar.Nonempty := by
       obtain ⟨p⟩ := hconn.preconnected w₀ u₀
       suffices ∀ {a b : V} (q : G.Walk a b), a ∈ B → b ∈ Ustar → Sstar.Nonempty from
@@ -856,7 +813,7 @@ theorem exists_bounded_cutoff_of_isOneEnded {G : SimpleGraph V} [G.LocallyFinite
     · intro u hu y huy
       by_cases hyS : y ∈ Sstar
       · exact .inr hyS
-      · exact .inl (mem_componentCompl_of_adj hu hyS huy)
+      · exact .inl (C_U.mem_of_adj _ _ hu hyS huy)
     · intro s hs
       refine ⟨hs.2, ?_⟩
       obtain ⟨u, huU, hsu⟩ := hs.1.2
@@ -872,12 +829,12 @@ theorem exists_bounded_cutoff_of_isOneEnded {G : SimpleGraph V} [G.LocallyFinite
     intro n
     obtain ⟨Sn, Bn, Un, hSfin, hScard, hBfin, hBgt, hBconn, hUinf, hUconn,
       hSB, hSU, hBU, hBcl, hUcl, hSadj, ⟨s₀, hs₀⟩⟩ := hex_comp n
-    obtain ⟨e, he⟩ := hvt s₀ v₀
+    obtain ⟨e, he⟩ := isVertexTransitive_iff.mp hvt s₀ v₀
     let mapB : G.induce Bn →g G.induce (e '' Bn) :=
-      { toFun := fun x ↦ ⟨e x.1, x.1, x.2, rfl⟩
+      { toFun := fun x ↦ ⟨e x.val, x.val, x.property, rfl⟩
         map_rel' := fun {x y} h ↦ e.map_rel_iff.mpr h }
     let mapU : G.induce Un →g G.induce (e '' Un) :=
-      { toFun := fun x ↦ ⟨e x.1, x.1, x.2, rfl⟩
+      { toFun := fun x ↦ ⟨e x.val, x.val, x.property, rfl⟩
         map_rel' := fun {x y} h ↦ e.map_rel_iff.mpr h }
     refine ⟨e '' Sn, e '' Bn, e '' Un, hSfin.image e, ?_, ⟨s₀, hs₀, he⟩,
       hBfin.image e, ?_, ?_, hUinf.image e.injective.injOn, ?_,
@@ -936,19 +893,19 @@ theorem exists_bounded_cutoff_of_isOneEnded {G : SimpleGraph V} [G.LocallyFinite
     let fs := hfin.toFinset
     have hfs_card : fs.card ≤ k := by rwa [← Set.ncard_eq_toFinset_card _ hfin]
     let e := fs.equivFin
-    refine ⟨fun i ↦ if hi : i.1 < fs.card then (e.symm ⟨i.1, hi⟩).1 else v₀, ?_⟩
+    refine ⟨fun i ↦ if hi : i.val < fs.card then (e.symm ⟨i.val, hi⟩).val else v₀, ?_⟩
     ext x
     simp only [Set.mem_range]
     constructor
     · rintro ⟨i, rfl⟩
       split_ifs with hi
-      · exact hfin.mem_toFinset.mp (e.symm ⟨i.1, hi⟩).2
+      · exact hfin.mem_toFinset.mp (e.symm ⟨i.val, hi⟩).property
       · exact (hspec (g₀ j)).2.2.1
     · intro hx
       have hx' : x ∈ fs := hfin.mem_toFinset.mpr hx
       let idx := e ⟨x, hx'⟩
-      refine ⟨⟨idx.1, lt_of_lt_of_le idx.2 hfs_card⟩, ?_⟩
-      simp only [dite_eq_left idx.2]
+      refine ⟨⟨idx.val, lt_of_lt_of_le idx.isLt hfs_card⟩, ?_⟩
+      simp only [dite_eq_left idx.isLt]
       exact congrArg Subtype.val (e.symm_apply_apply ⟨x, hx'⟩)
   let fEnum (j : ℕ) : Fin k → V := (henum j).choose
   have hfEnum (j : ℕ) : Set.range (fEnum j) = Sn (g₀ j) := (henum j).choose_spec
@@ -977,13 +934,15 @@ theorem exists_bounded_cutoff_of_isOneEnded {G : SimpleGraph V} [G.LocallyFinite
     intro heq
     obtain ⟨p⟩ := ConnectedComponent.exact heq
     let q : G.Walk b₀ u₀ := p.map (Embedding.induce Tᶜ).toHom
-    have hball : ∀ z ∈ q.support, z ∈ G.graphBall v₀ (q.length + 1) := by
+    have hball : ∀ z ∈ q.support, z ∈ G.ball v₀ ((q.length + 2 : ℕ) : ENat) := by
       intro z hz
       have hlen : (q.takeUntil z hz).length ≤ q.length := Walk.length_takeUntil_le_length q hz
-      refine ⟨Walk.cons hb₀_adj (q.takeUntil z hz), ?_⟩
-      simp only [Walk.length_cons]
-      omega
-    obtain ⟨J, hJ⟩ := hT_esc (q.length + 1)
+      rw [mem_ball, edist_comm]
+      have hed := G.edist_le (Walk.cons hb₀_adj (q.takeUntil z hz))
+      simp only [Walk.length_cons] at hed
+      have hlt : ((q.takeUntil z hz).length + 1 : ℕ) < q.length + 2 := by omega
+      exact hed.trans_lt (Nat.cast_lt.mpr hlt)
+    obtain ⟨J, hJ⟩ := hT_esc (q.length + 2)
     have hq_avoids : ∀ z ∈ q.support, z ∉ Sn (g J) := by
       intro z hz hzS
       rw [← hfEnum (g₁ J)] at hzS
@@ -992,8 +951,8 @@ theorem exists_bounded_cutoff_of_isOneEnded {G : SimpleGraph V} [G.LocallyFinite
       have hz' : fEnum (g₁ J) i ∈ (p.map (Embedding.induce Tᶜ).toHom).support := hz
       rw [Walk.support_map] at hz'
       obtain ⟨a, -, ha⟩ := List.mem_map.mp hz'
-      change a.1 = fEnum (g₁ J) i at ha
-      exact a.2 (ha.symm ▸ hzT)
+      change a.val = fEnum (g₁ J) i at ha
+      exact a.property (ha.symm ▸ hzT)
     have hstay : ∀ {a c : V} (w : G.Walk a c),
         a ∈ Bn (g J) → (∀ z ∈ w.support, z ∉ Sn (g J)) → c ∈ Bn (g J) := by
       intro a c w
@@ -1021,7 +980,7 @@ theorem exists_bounded_cutoff_of_isOneEnded {G : SimpleGraph V} [G.LocallyFinite
         refine ⟨(p.map (Embedding.induce (Bn (g m))).toHom).induce Tᶜ fun z hz ↦ ?_⟩
         rw [Walk.support_map] at hz
         obtain ⟨a, -, rfl⟩ := List.mem_map.mp hz
-        exact fun h ↦ Set.disjoint_left.mp (hspec (g m)).2.2.2.2.2.2.2.2.1 (hT_sub m h) a.2
+        exact fun h ↦ Set.disjoint_left.mp (hspec (g m)).2.2.2.2.2.2.2.2.1 (hT_sub m h) a.property
       exact ⟨hxT, (ConnectedComponent.sound hreach).symm⟩
     have hle := Set.ncard_le_ncard hsub hfin
     have hgt : m < (Bn (g m)).ncard := (hg_mono.id_le m).trans_lt (hspec (g m)).2.2.2.2.1
@@ -1036,7 +995,7 @@ theorem exists_bounded_cutoff_of_isOneEnded {G : SimpleGraph V} [G.LocallyFinite
         refine ⟨(p.map (Embedding.induce (Un (g 0))).toHom).induce Tᶜ fun z hz ↦ ?_⟩
         rw [Walk.support_map] at hz
         obtain ⟨a, -, rfl⟩ := List.mem_map.mp hz
-        exact fun h ↦ Set.disjoint_left.mp (hspec (g 0)).2.2.2.2.2.2.2.2.2.1 (hT_sub 0 h) a.2
+        exact fun h ↦ Set.disjoint_left.mp (hspec (g 0)).2.2.2.2.2.2.2.2.2.1 (hT_sub 0 h) a.property
       exact ⟨hxT, (ConnectedComponent.sound hreach).symm⟩
     exact (hspec (g 0)).2.2.2.2.2.2.1.mono hsub
   have hCb_eq := componentCompl_eq_uniqueInfiniteComp_of_infinite h1 hT_fin Cb hCb_inf
@@ -1103,8 +1062,8 @@ rays avoiding `F`. -/
 theorem exists_disjoint_rays_avoiding {G : SimpleGraph V} [G.LocallyFinite]
     (hvt : G.IsVertexTransitive) (h1 : G.IsOneEnded) (F : Set V) (hF : F.Finite) (N : ℕ) :
     ∃ R : Fin N → G.Ray,
-      (∀ i n, (R i).1 n ∉ F) ∧
-      Pairwise (fun i j ↦ Disjoint (Set.range (R i).1) (Set.range (R j).1)) := by
+      (∀ i n, (R i).val n ∉ F) ∧
+      Pairwise (fun i j ↦ Disjoint (Set.range (R i).val) (Set.range (R j).val)) := by
   classical
   have hconn : G.Connected := hvt.connected_of_isOneEnded h1
   let _ : Infinite V := infinite_of_isOneEnded h1
@@ -1131,9 +1090,9 @@ theorem exists_disjoint_rays_avoiding {G : SimpleGraph V} [G.LocallyFinite]
     let Afin : Finset W := (hA₀_fin.preimage Subtype.val_injective.injOn).toFinset
     have hL_fin : L.Finite := (layerSet_finite hD₀_fin (m + 1)).sdiff
     let Bfin : Finset W := (hL_fin.preimage Subtype.val_injective.injOn).toFinset
-    have hmemA : ∀ x : W, x ∈ Afin ↔ x.1 ∈ A₀ := fun x ↦ by
+    have hmemA : ∀ x : W, x ∈ Afin ↔ x.val ∈ A₀ := fun x ↦ by
       simp [Afin, Set.Finite.mem_toFinset]
-    have hmemB : ∀ x : W, x ∈ Bfin ↔ x.1 ∈ L := fun x ↦ by
+    have hmemB : ∀ x : W, x ∈ Bfin ↔ x.val ∈ L := fun x ↦ by
       simp [Bfin, L, Set.Finite.mem_toFinset]
     have hmenger := (forall_exists_walk_iff_exists_paths (G := G.induce W) Afin Bfin N).mp
     have hcond : ∀ X : Finset W, X.card < N →
@@ -1178,7 +1137,7 @@ theorem exists_disjoint_rays_avoiding {G : SimpleGraph V} [G.LocallyFinite]
         have hv' : v ∈ (pU.map (Embedding.induce U).toHom).support := hv
         rw [Walk.support_map] at hv'
         obtain ⟨y, -, rfl⟩ := List.mem_map.mp hv'
-        exact y.2
+        exact y.property
       -- Find the first vertex of `q` outside `layerSet G D₀ m`.
       have hfirst : ∀ {u v : V} (w : G.Walk u v), u ∈ layerSet G D₀ m → v ∉ layerSet G D₀ m →
           (∀ y ∈ w.support, y ∈ U) →
@@ -1207,9 +1166,9 @@ theorem exists_disjoint_rays_avoiding {G : SimpleGraph V} [G.LocallyFinite]
         r.induce W fun y hy ↦ ⟨(hr y hy).1, fun hyF ↦
           Set.disjoint_left.mp (uniqueInfiniteComp_disjoint h1 hS_fin) (.inl hyF) (hr y hy).2⟩,
         fun v hv hvX ↦ ?_⟩
-      have hv_supp : v.1 ∈ r.support := by
+      have hv_supp : v.val ∈ r.support := by
         have hsupp : ∀ {x y : V} (w : G.Walk x y) (hw : ∀ z ∈ w.support, z ∈ W),
-            ∀ u ∈ (w.induce W hw).support, u.1 ∈ w.support := by
+            ∀ u ∈ (w.induce W hw).support, u.val ∈ w.support := by
           intro x y w hw u hu
           induction w with
           | nil =>
@@ -1222,10 +1181,10 @@ theorem exists_disjoint_rays_avoiding {G : SimpleGraph V} [G.LocallyFinite]
             · exact List.mem_cons_of_mem _ (ih _ hu)
         exact hsupp r _ v hv
       exact Set.disjoint_left.mp (uniqueInfiniteComp_disjoint h1 hS_fin)
-        (.inr ⟨v, hvX, rfl⟩) (hr v.1 hv_supp).2
+        (.inr ⟨v, hvX, rfl⟩) (hr v.val hv_supp).2
     obtain ⟨aW, bW, PW, haW, hbW, hPW_path, -, hPW_disj⟩ := hmenger hcond
     let ι : G.induce W →g G := { toFun := Subtype.val, map_rel' := id }
-    refine ⟨fun i ↦ (aW i).1, fun i ↦ (bW i).1,
+    refine ⟨fun i ↦ (aW i).val, fun i ↦ (bW i).val,
       fun i ↦ (PW i).map ι,
       fun i ↦ (hmemA _).mp (haW i),
       fun i ↦ (hmemB _).mp (hbW i),
@@ -1235,7 +1194,7 @@ theorem exists_disjoint_rays_avoiding {G : SimpleGraph V} [G.LocallyFinite]
     · dsimp only at hz
       rw [Walk.support_map] at hz
       obtain ⟨y, -, rfl⟩ := List.mem_map.mp hz
-      exact y.2.2
+      exact y.property.2
     · dsimp only
       rw [List.disjoint_left]
       intro z hz₁ hz₂
@@ -1259,7 +1218,7 @@ theorem exists_disjoint_rays_avoiding {G : SimpleGraph V} [G.LocallyFinite]
   let State (t : ℕ) :=
     { d : (Fin (t + 1) → Fin N → V) × Set ℕ //
       d.2.Infinite ∧
-      ∀ m ∈ d.2, t ≤ m ∧ ∀ k : Fin (t + 1), ∀ i : Fin N, (PP m i).getVert k.1 = d.1 k i }
+      ∀ m ∈ d.2, t ≤ m ∧ ∀ k : Fin (t + 1), ∀ i : Fin N, (PP m i).getVert k.val = d.1 k i }
   have hA₀N_fin : ({f : Fin N → V | ∀ i, f i ∈ A₀} : Set (Fin N → V)).Finite := by
     simpa [Set.pi] using Set.Finite.pi fun (_ : Fin N) ↦ hA₀_fin
   have h0 : State 0 := by
@@ -1272,31 +1231,31 @@ theorem exists_disjoint_rays_avoiding {G : SimpleGraph V} [G.LocallyFinite]
     refine ⟨(fun _ ↦ f₀, Set.range g), Set.infinite_range_of_injective hg_mono.injective, ?_⟩
     rintro _ ⟨j, rfl⟩
     refine ⟨Nat.zero_le _, fun k i ↦ ?_⟩
-    have hk : k.1 = 0 := by omega
+    have hk : k.val = 0 := by omega
     rw [hk]
     exact congrFun (hg_eq j) i
   have hstep : ∀ t (s : State t),
-      { s' : State (t + 1) // ∀ k : Fin (t + 1), s'.1.1 k.castSucc = s.1.1 k } := by
+      { s' : State (t + 1) // ∀ k : Fin (t + 1), s'.val.1 k.castSucc = s.val.1 k } := by
     intro t s
-    let S' : Set ℕ := {m ∈ s.1.2 | t + 1 ≤ m}
+    let S' : Set ℕ := {m ∈ s.val.2 | t + 1 ≤ m}
     have hS'_inf : S'.Infinite := by
-      have hsub : s.1.2 \ Set.Iio (t + 1) ⊆ S' := fun m ⟨hm, hge⟩ ↦ ⟨hm, not_lt.mp hge⟩
-      exact (s.2.1.sdiff (Set.finite_Iio (t + 1))).mono hsub
+      have hsub : s.val.2 \ Set.Iio (t + 1) ⊆ S' := fun m ⟨hm, hge⟩ ↦ ⟨hm, not_lt.mp hge⟩
+      exact (s.property.1.sdiff (Set.finite_Iio (t + 1))).mono hsub
     have hexg := exists_strictMono_of_infinite hS'_inf
     let g := hexg.choose
     have hg_mono := hexg.choose_spec.1
     have hg_mem := hexg.choose_spec.2
-    let nbrs : Set (Fin N → V) := {f | ∀ i, f i ∈ G.neighborSet (s.1.1 (Fin.last t) i)}
+    let nbrs : Set (Fin N → V) := {f | ∀ i, f i ∈ G.neighborSet (s.val.1 (Fin.last t) i)}
     have hnbrs_fin : nbrs.Finite := by
-      have hfin : ∀ i : Fin N, (G.neighborSet (s.1.1 (Fin.last t) i)).Finite := fun i ↦ by
+      have hfin : ∀ i : Fin N, (G.neighborSet (s.val.1 (Fin.last t) i)).Finite := fun i ↦ by
         rw [← coe_neighborFinset]; exact (G.neighborFinset _).finite_toSet
       simpa [nbrs, Set.pi] using Set.Finite.pi hfin
     have hstep_mem : ∀ j, (fun i ↦ (PP (g j) i).getVert (t + 1)) ∈ nbrs := by
       intro j i
       have hmS := (hg_mem j).1
       have htm : t + 1 ≤ g j := (hg_mem j).2
-      have hprev : (PP (g j) i).getVert t = s.1.1 (Fin.last t) i :=
-        (s.2.2 (g j) hmS).2 (Fin.last t) i
+      have hprev : (PP (g j) i).getVert t = s.val.1 (Fin.last t) i :=
+        (s.property.2 (g j) hmS).2 (Fin.last t) i
       rw [← hprev]
       exact (PP (g j) i).adj_getVert_succ (lt_of_lt_of_le (by omega) (hPlen (g j) i))
     have hex := exists_const_subseq_of_finite hnbrs_fin
@@ -1305,12 +1264,12 @@ theorem exists_disjoint_rays_avoiding {G : SimpleGraph V} [G.LocallyFinite]
     let g₂ := hex.choose_spec.choose
     have hg₂_mono := hex.choose_spec.choose_spec.1
     have hg₂_eq := hex.choose_spec.choose_spec.2
-    let r' : Fin (t + 2) → Fin N → V := Fin.snoc s.1.1 fnext
+    let r' : Fin (t + 2) → Fin N → V := Fin.snoc s.val.1 fnext
     refine ⟨⟨(r', Set.range (g ∘ g₂)),
       Set.infinite_range_of_injective (hg_mono.comp hg₂_mono).injective, ?_⟩,
       fun k ↦ by simp [r']⟩
     rintro _ ⟨j, rfl⟩
-    have hmS : g (g₂ j) ∈ s.1.2 := (hg_mem (g₂ j)).1
+    have hmS : g (g₂ j) ∈ s.val.2 := (hg_mem (g₂ j)).1
     refine ⟨(hg_mem (g₂ j)).2, fun k i ↦ ?_⟩
     induction k using Fin.lastCases with
     | last =>
@@ -1318,12 +1277,12 @@ theorem exists_disjoint_rays_avoiding {G : SimpleGraph V} [G.LocallyFinite]
       exact congrFun (hg₂_eq j) i
     | cast k' =>
       simp only [r', Fin.snoc_castSucc, Fin.val_castSucc]
-      exact (s.2.2 (g (g₂ j)) hmS).2 k' i
-  let seq : ∀ t, State t := Nat.rec h0 fun t s ↦ (hstep t s).1
-  have hcompat : ∀ t (k : Fin (t + 1)), (seq (t + 1)).1.1 k.castSucc = (seq t).1.1 k :=
-    fun t k ↦ (hstep t (seq t)).2 k
+      exact (s.property.2 (g (g₂ j)) hmS).2 k' i
+  let seq : ∀ t, State t := Nat.rec h0 fun t s ↦ (hstep t s).val
+  have hcompat : ∀ t (k : Fin (t + 1)), (seq (t + 1)).val.1 k.castSucc = (seq t).val.1 k :=
+    fun t k ↦ (hstep t (seq t)).property k
   have hcompat_le : ∀ {s t : ℕ} (h : s ≤ t) (k : Fin (s + 1)),
-      (seq t).1.1 (Fin.castLE (Nat.add_le_add_right h 1) k) = (seq s).1.1 k := by
+      (seq t).val.1 (Fin.castLE (Nat.add_le_add_right h 1) k) = (seq s).val.1 k := by
     intro s t h
     induction h with
     | refl => intro k; rfl
@@ -1331,20 +1290,20 @@ theorem exists_disjoint_rays_avoiding {G : SimpleGraph V} [G.LocallyFinite]
       intro k
       have := hcompat u (Fin.castLE (Nat.add_le_add_right hsu 1) k)
       simpa using this.trans (ih k)
-  let rfun (i : Fin N) (t : ℕ) : V := (seq t).1.1 (Fin.last t) i
-  have hmatch : ∀ {s t : ℕ} (hst : s ≤ t) (m : ℕ), m ∈ (seq t).1.2 →
+  let rfun (i : Fin N) (t : ℕ) : V := (seq t).val.1 (Fin.last t) i
+  have hmatch : ∀ {s t : ℕ} (hst : s ≤ t) (m : ℕ), m ∈ (seq t).val.2 →
       ∀ i : Fin N, (PP m i).getVert s = rfun i s := by
     intro s t hst m hm i
     let k : Fin (t + 1) := Fin.castLE (Nat.add_le_add_right hst 1) (Fin.last s)
-    have h1' : (PP m i).getVert s = (seq t).1.1 k i := (seq t).2.2 m hm |>.2 k i
-    have h2' : (seq t).1.1 k i = rfun i s := congrFun (hcompat_le hst (Fin.last s)) i
+    have h1' : (PP m i).getVert s = (seq t).val.1 k i := (seq t).property.2 m hm |>.2 k i
+    have h2' : (seq t).val.1 k i = rfun i s := congrFun (hcompat_le hst (Fin.last s)) i
     exact h1'.trans h2'
   refine ⟨fun i ↦ ⟨rfun i, ?_, ?_⟩, ?_, ?_⟩
   · intro s t hst
     wlog hle : s ≤ t generalizing s t
     · exact (this hst.symm (le_of_not_ge hle)).symm
-    obtain ⟨m, hm⟩ := (seq t).2.1.nonempty
-    have htm : t ≤ m := ((seq t).2.2 m hm).1
+    obtain ⟨m, hm⟩ := (seq t).property.1.nonempty
+    have htm : t ≤ m := ((seq t).property.2 m hm).1
     have hlen : t < (PP m i).length := lt_of_le_of_lt htm (hPlen m i)
     rw [← hmatch hle m hm i, ← hmatch le_rfl m hm i] at hst
     have hnodup : (PP m i).support.Nodup := ((hPspec m).2.2.1 i).support_nodup
@@ -1360,13 +1319,13 @@ theorem exists_disjoint_rays_avoiding {G : SimpleGraph V} [G.LocallyFinite]
       exact this
     exact heq_idx
   · intro t
-    obtain ⟨m, hm⟩ := (seq (t + 1)).2.1.nonempty
-    have htm : t + 1 ≤ m := ((seq (t + 1)).2.2 m hm).1
+    obtain ⟨m, hm⟩ := (seq (t + 1)).property.1.nonempty
+    have htm : t + 1 ≤ m := ((seq (t + 1)).property.2 m hm).1
     rw [← hmatch (Nat.le_succ t) m hm i, ← hmatch (t := t + 1) le_rfl m hm i]
     exact (PP m i).adj_getVert_succ (lt_of_lt_of_le (by omega) (hPlen m i))
   · intro i t
     change rfun i t ∉ F
-    obtain ⟨m, hm⟩ := (seq t).2.1.nonempty
+    obtain ⟨m, hm⟩ := (seq t).property.1.nonempty
     rw [← hmatch le_rfl m hm i]
     exact (hPspec m).2.2.2.1 i _ (Walk.getVert_mem_support (PP m i) t)
   · intro i j hij
@@ -1374,7 +1333,7 @@ theorem exists_disjoint_rays_avoiding {G : SimpleGraph V} [G.LocallyFinite]
     rintro _ ⟨s, rfl⟩ ⟨t, heq⟩
     change rfun j t = rfun i s at heq
     let u := max s t
-    obtain ⟨m, hm⟩ := (seq u).2.1.nonempty
+    obtain ⟨m, hm⟩ := (seq u).property.1.nonempty
     have hs : rfun i s ∈ (PP m i).support := by
       rw [← hmatch (le_max_left s t) m hm i]
       exact Walk.getVert_mem_support (PP m i) s

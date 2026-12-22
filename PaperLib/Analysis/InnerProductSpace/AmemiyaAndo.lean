@@ -67,6 +67,11 @@ non-commuting projection witnesses, and two-dimensional hypothesis-sharpness cou
   `PaperLib.EuclideanSpace.negIdSeq`,
   `PaperLib.EuclideanSpace.not_exists_tendsto_leftProd_negIdSeq`: positive non-commuting plane
   witness in $\mathbb{R}^3$ and sharpness counterexamples in $\mathbb{R}^2$.
+
+## References
+
+* J. Pascal Gollin, Kevin Hendrey, Hao Huang, Tony Huynh, Bojan Mohar, et al., *Sharing tea on a
+  graph*, arXiv:2405.15353 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

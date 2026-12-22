@@ -44,6 +44,11 @@ axioms.
 * `Lorentzian.two_apply_leviCivitaConnection_eq`,
   `Lorentzian.leviCivitaConnection_self_eq_zero_of_coordVec`: Koszul formula for the Levi-Civita
   connection on `U` and coordinate-basis geodesic criterion $\nabla_l l = 0$.
+
+## References
+
+* Govind Menon, Rakshak Adhikari, *Further Results on Null and Force-free Electromagnetic
+  Fields*, arXiv:2603.14046 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,13 +71,13 @@ subset `U : Opens (EuclideanSpace ℝ (Fin n))` with `EuclideanSpace ℝ (Fin n)
 def tangentCoordEquiv (U : Opens (EuclideanSpace ℝ (Fin n))) (x : U) :
     TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
   (tangentSpaceOpenEquiv (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) x).trans
-    (NormedSpace.fromTangentSpace x.1)
+    (NormedSpace.fromTangentSpace x.val)
 
 /-- Explicit composite definition of `tangentCoordEquiv`. -/
 theorem tangentCoordEquiv_def (U : Opens (EuclideanSpace ℝ (Fin n))) (x : U) :
     tangentCoordEquiv U x =
       (tangentSpaceOpenEquiv (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) x).trans
-        (NormedSpace.fromTangentSpace x.1) := by
+        (NormedSpace.fromTangentSpace x.val) := by
   rfl
 
 /-- Right-inverse identity for `tangentCoordEquiv U x`. -/
@@ -110,25 +115,25 @@ theorem contMDiff_tangentSection_of_contDiffOn
     (v : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
     (hv : ContDiffOn ℝ ∞ v U) :
     ContMDiff 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, EuclideanSpace ℝ (Fin n)).tangent ∞
-      (T% (fun x : U ↦ (tangentCoordEquiv U x).symm (v x.1))) := by
+      (T% (fun x : U ↦ (tangentCoordEquiv U x).symm (v x.val))) := by
   intro x₀
   rw [contMDiffAt_section_iff]
   let e := trivializationAt (EuclideanSpace ℝ (Fin n))
     (TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) : U → Type _) x₀
   have hev : (fun y : U ↦
-      (e ⟨y, (tangentCoordEquiv U y).symm (v y.1)⟩).2) =ᶠ[𝓝 x₀]
-      fun y : U ↦ v y.1 := by
+      (e ⟨y, (tangentCoordEquiv U y).symm (v y.val)⟩).2) =ᶠ[𝓝 x₀]
+      fun y : U ↦ v y.val := by
     filter_upwards [
       e.open_baseSet.mem_nhds
         (FiberBundle.mem_baseSet_trivializationAt'
           (F := EuclideanSpace ℝ (Fin n))
           (E := TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) x₀),
       symmL_open_eq_tangentCoordEquiv_symm U x₀] with y hy hsymm
-    rw [← hsymm (v y.1), e.symmL_apply (R := ℝ) hy, e.apply_mk_symm hy]
+    rw [← hsymm (v y.val), e.symmL_apply (R := ℝ) hy, e.apply_mk_symm hy]
   refine ContMDiffAt.congr_of_eventuallyEq ?_ hev
-  have hv_at : ContDiffAt ℝ ∞ v x₀.1 := hv.contDiffAt (U.isOpen.mem_nhds x₀.2)
+  have hv_at : ContDiffAt ℝ ∞ v x₀.val := hv.contDiffAt (U.isOpen.mem_nhds x₀.property)
   exact hv_at.contMDiffAt.comp x₀
-    (contMDiff_subtype_val (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin n)))).contMDiffAt
+    (contMDiff_subtypeVal (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin n)))).contMDiffAt
 
 /-- Smooth vector field on `U : Opens (EuclideanSpace ℝ (Fin n))` with coordinate components
 `v : Fin n → EuclideanSpace ℝ (Fin n) → ℝ`. -/
@@ -138,7 +143,7 @@ def mkCoordVecField (U : Opens (EuclideanSpace ℝ (Fin n)))
     Cₛ^∞⟮𝓘(ℝ, EuclideanSpace ℝ (Fin n)); EuclideanSpace ℝ (Fin n),
       fun x : U ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x⟯ :=
   ⟨fun x ↦ (tangentCoordEquiv U x).symm
-      (∑ i : Fin n, v i x.1 • EuclideanSpace.single i (1 : ℝ)),
+      (∑ i : Fin n, v i x.val • EuclideanSpace.single i (1 : ℝ)),
     contMDiff_tangentSection_of_contDiffOn U
       (fun y ↦ ∑ i : Fin n, v i y • EuclideanSpace.single i (1 : ℝ))
       (ContDiffOn.sum fun i _ ↦ (hv i).smul contDiffOn_const)⟩
@@ -148,14 +153,14 @@ theorem tangentCoordEquiv_mkCoordVecField (U : Opens (EuclideanSpace ℝ (Fin n)
     (v : Fin n → EuclideanSpace ℝ (Fin n) → ℝ)
     (hv : ∀ i, ContDiffOn ℝ ∞ (v i) U) (x : U) :
     tangentCoordEquiv U x (mkCoordVecField U v hv x) =
-      ∑ i : Fin n, v i x.1 • EuclideanSpace.single i (1 : ℝ) := by
+      ∑ i : Fin n, v i x.val • EuclideanSpace.single i (1 : ℝ) := by
   exact tangentCoordEquiv_apply_symm U x _
 
 @[simp]
 theorem mkCoordVecField_apply (U : Opens (EuclideanSpace ℝ (Fin n)))
     (v : Fin n → EuclideanSpace ℝ (Fin n) → ℝ)
     (hv : ∀ i, ContDiffOn ℝ ∞ (v i) U) (x : U) (j : Fin n) :
-    tangentCoordEquiv U x (mkCoordVecField U v hv x) j = v j x.1 := by
+    tangentCoordEquiv U x (mkCoordVecField U v hv x) j = v j x.val := by
   rw [tangentCoordEquiv_mkCoordVecField]
   simp [WithLp.ofLp_sum, WithLp.ofLp_smul, Pi.single_apply]
 
@@ -225,27 +230,28 @@ theorem hasFDerivAt_of_coord_hasDerivAt {F : EuclideanSpace ℝ (Fin n) → ℝ}
 /-- Directional derivative of a function `f : U → ℝ` along a tangent vector `v` in terms of the
 coordinate partial derivatives of an ambient extension `F : EuclideanSpace ℝ (Fin n) → ℝ`. -/
 theorem mvfderiv_coord_eq_sum_partial (U : Opens (EuclideanSpace ℝ (Fin n)))
-    {f : U → ℝ} {F : EuclideanSpace ℝ (Fin n) → ℝ} (hfF : ∀ x : U, f x = F x.1)
-    {x : U} (hF : DifferentiableAt ℝ F x.1) {df : Fin n → ℝ}
+    {f : U → ℝ} {F : EuclideanSpace ℝ (Fin n) → ℝ} (hfF : ∀ x : U, f x = F x.val)
+    {x : U} (hF : DifferentiableAt ℝ F x.val) {df : Fin n → ℝ}
     (hpart : ∀ i : Fin n,
-      HasDerivAt (fun t : ℝ ↦ F (x.1 + t • EuclideanSpace.single i (1 : ℝ))) (df i) 0)
+      HasDerivAt (fun t : ℝ ↦ F (x.val + t • EuclideanSpace.single i (1 : ℝ))) (df i) 0)
     (v : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x) :
     mvfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) f x v =
       ∑ i : Fin n, tangentCoordEquiv U x v i * df i := by
   have hf_eq : f = F ∘ Subtype.val := funext hfF
   have hd : HasFDerivAt F
-      (∑ i : Fin n, df i • (EuclideanSpace.proj i : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ)) x.1 :=
+      (∑ i : Fin n, df i • (EuclideanSpace.proj i : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ)) x.val :=
     hasFDerivAt_of_coord_hasDerivAt hF hpart
-  have hmf : HasMFDerivAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, ℝ) F x.1
+  have hmf : HasMFDerivAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, ℝ) F x.val
       (∑ i : Fin n, df i • (EuclideanSpace.proj i : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ)) :=
     hd.hasMFDerivAt
   have hsub : HasMFDerivAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, EuclideanSpace ℝ (Fin n))
       (Subtype.val : U → EuclideanSpace ℝ (Fin n)) x
       (tangentSpaceOpenEquiv (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) x).toContinuousLinearMap := by
     rw [← mfderiv_subtype_val]
-    exact (contMDiff_subtype_val.mdifferentiableAt one_ne_zero).hasMFDerivAt
-  rw [hf_eq, mvfderiv_apply_eq_mfderiv_apply, (hmf.comp x hsub).mfderiv,
-    ContinuousLinearMap.comp_apply]
+    exact (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero).hasMFDerivAt
+  rw [hf_eq, _root_.mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    (hmf.comp x hsub).mfderiv, ContinuousLinearMap.comp_apply,
+    NormedSpace.fromTangentSpace_apply]
   change (∑ i : Fin n, df i • (EuclideanSpace.proj i : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ))
     (tangentCoordEquiv U x v) = _
   simp only [sum_apply, smul_apply, EuclideanSpace.coe_proj, smul_eq_mul, mul_comm]
@@ -257,25 +263,25 @@ theorem mlieBracket_coord_component (U : Opens (EuclideanSpace ℝ (Fin n)))
       fun x : U ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x⟯)
     {x : U}
     {X₀ Y₀ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
-    (hX₀ : ∀ y : U, tangentCoordEquiv U y (X y) = X₀ y.1)
-    (hY₀ : ∀ y : U, tangentCoordEquiv U y (Y y) = Y₀ y.1)
-    (hXdiff : ∀ j, DifferentiableAt ℝ (fun p ↦ X₀ p j) x.1)
-    (hYdiff : ∀ j, DifferentiableAt ℝ (fun p ↦ Y₀ p j) x.1)
+    (hX₀ : ∀ y : U, tangentCoordEquiv U y (X y) = X₀ y.val)
+    (hY₀ : ∀ y : U, tangentCoordEquiv U y (Y y) = Y₀ y.val)
+    (hXdiff : ∀ j, DifferentiableAt ℝ (fun p ↦ X₀ p j) x.val)
+    (hYdiff : ∀ j, DifferentiableAt ℝ (fun p ↦ Y₀ p j) x.val)
     {dX dY : Fin n → Fin n → ℝ}
     (hdX : ∀ j i, HasDerivAt
-      (fun t : ℝ ↦ X₀ (x.1 + t • EuclideanSpace.single i (1 : ℝ)) j) (dX j i) 0)
+      (fun t : ℝ ↦ X₀ (x.val + t • EuclideanSpace.single i (1 : ℝ)) j) (dX j i) 0)
     (hdY : ∀ j i, HasDerivAt
-      (fun t : ℝ ↦ Y₀ (x.1 + t • EuclideanSpace.single i (1 : ℝ)) j) (dY j i) 0)
+      (fun t : ℝ ↦ Y₀ (x.val + t • EuclideanSpace.single i (1 : ℝ)) j) (dY j i) 0)
     (j : Fin n) :
     tangentCoordEquiv U x
       (mlieBracket 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) X Y x) j =
-      ∑ i : Fin n, (X₀ x.1 i * dY j i - Y₀ x.1 i * dX j i) := by
+      ∑ i : Fin n, (X₀ x.val i * dY j i - Y₀ x.val i * dX j i) := by
   let _ : IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (minSmoothness ℝ 2) U :=
     IsManifold.of_le le_top
-  let coordj : U → ℝ := fun y ↦ y.1 j
+  let coordj : U → ℝ := fun y ↦ y.val j
   have hcoordj_sm : ContMDiff 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, ℝ) ∞ coordj :=
     (EuclideanSpace.proj j : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ).contMDiff.comp
-      contMDiff_subtype_val
+      contMDiff_subtypeVal
   have hcoordj_mvf : ∀ (y : U)
       (w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) y),
       mvfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) coordj y w =
@@ -284,7 +290,7 @@ theorem mlieBracket_coord_component (U : Opens (EuclideanSpace ℝ (Fin n)))
     change mvfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n))
       (EuclideanSpace.proj j ∘ Subtype.val) y w = _
     have hp : HasMFDerivAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, ℝ)
-        (EuclideanSpace.proj j : EuclideanSpace ℝ (Fin n) → ℝ) y.1
+        (EuclideanSpace.proj j : EuclideanSpace ℝ (Fin n) → ℝ) y.val
         (EuclideanSpace.proj j) :=
       (EuclideanSpace.proj j : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ).hasFDerivAt.hasMFDerivAt
     have hsub : HasMFDerivAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n))
@@ -292,18 +298,19 @@ theorem mlieBracket_coord_component (U : Opens (EuclideanSpace ℝ (Fin n)))
         (Subtype.val : U → EuclideanSpace ℝ (Fin n)) y
         (tangentSpaceOpenEquiv (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) y).toContinuousLinearMap := by
       rw [← mfderiv_subtype_val]
-      exact (contMDiff_subtype_val.mdifferentiableAt one_ne_zero).hasMFDerivAt
-    rw [mvfderiv_apply_eq_mfderiv_apply, (hp.comp y hsub).mfderiv]
+      exact (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero).hasMFDerivAt
+    rw [_root_.mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, (hp.comp y hsub).mfderiv,
+      NormedSpace.fromTangentSpace_apply]
     rfl
   rw [← hcoordj_mvf x]
   rw [mvfderiv_mlieBracket (hcoordj_sm x) (by simp)
     ((X.contMDiff.mdifferentiable (by simp)).mdifferentiableAt)
     ((Y.contMDiff.mdifferentiable (by simp)).mdifferentiableAt)]
   have hY_eq : (fun y : U ↦ mvfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) coordj y (Y y)) =
-      fun y : U ↦ Y₀ y.1 j := funext fun y ↦
+      fun y : U ↦ Y₀ y.val j := funext fun y ↦
     (hcoordj_mvf y (Y y)).trans (congrArg (fun u : EuclideanSpace ℝ (Fin n) ↦ u j) (hY₀ y))
   have hX_eq : (fun y : U ↦ mvfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) coordj y (X y)) =
-      fun y : U ↦ X₀ y.1 j := funext fun y ↦
+      fun y : U ↦ X₀ y.val j := funext fun y ↦
     (hcoordj_mvf y (X y)).trans (congrArg (fun u : EuclideanSpace ℝ (Fin n) ↦ u j) (hX₀ y))
   rw [hY_eq, hX_eq]
   rw [mvfderiv_coord_eq_sum_partial U (fun _ ↦ rfl) (hYdiff j) (hdY j) (X x),
@@ -391,7 +398,7 @@ private theorem restrictOpenTangentSpaceBilinear_coordTangentBilin
     (U : Opens (EuclideanSpace ℝ (Fin n))) (x : U)
     (v w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x) :
     restrictOpenTangentSpaceBilinear (fun y ↦ coordTangentBilin (M y) y) U x v w =
-      coordBilin (M x.1) (tangentCoordEquiv U x v) (tangentCoordEquiv U x w) := by
+      coordBilin (M x.val) (tangentCoordEquiv U x v) (tangentCoordEquiv U x w) := by
   rw [restrictOpenTangentSpaceBilinear_apply, coordTangentBilin_apply]
   rfl
 
@@ -412,19 +419,19 @@ def mkCoordMetric (U : Opens (EuclideanSpace ℝ (Fin n)))
         rw [contMDiffAt_section_iff]
         let e₀ := trivializationAt (EuclideanSpace ℝ (Fin n))
           (TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) :
-            EuclideanSpace ℝ (Fin n) → Type _) x₀.1
+            EuclideanSpace ℝ (Fin n) → Type _) x₀.val
         have heq : (fun y : EuclideanSpace ℝ (Fin n) ↦
             ContinuousLinearMap.inCoordinates (EuclideanSpace ℝ (Fin n))
               (TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)))
               (EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ)
               (fun y ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) y →L[ℝ]
                 Bundle.Trivial (EuclideanSpace ℝ (Fin n)) ℝ y)
-              x₀.1 y x₀.1 y (coordTangentBilin (M y) y)) =
+              x₀.val y x₀.val y (coordTangentBilin (M y) y)) =
             fun y ↦ coordBilin (M y) := by
           funext y
           ext v w
           rw [← tangentBilinFormInCoordinates_def,
-            tangentBilinFormInCoordinates_apply x₀.1 (by simp)]
+            tangentBilinFormInCoordinates_apply x₀.val (by simp)]
           have hv : e₀.symm y v = (NormedSpace.fromTangentSpace (𝕜 := ℝ) y).symm v := by
             have hyb : y ∈ e₀.baseSet := by simp [e₀]
             rw [← e₀.symmL_apply (R := ℝ) hyb, TangentBundle.symmL_model_space]
@@ -437,9 +444,9 @@ def mkCoordMetric (U : Opens (EuclideanSpace ℝ (Fin n)))
             (NormedSpace.fromTangentSpace y).apply_symm_apply,
             (NormedSpace.fromTangentSpace y).apply_symm_apply]
         simp only [hom_trivializationAt_apply, heq]
-        have hM_sm : ContDiffAt ℝ ∞ (fun y ↦ coordBilin (M y)) x₀.1 := by
+        have hM_sm : ContDiffAt ℝ ∞ (fun y ↦ coordBilin (M y)) x₀.val := by
           refine ContDiffAt.sum fun i _ ↦ ContDiffAt.sum fun j _ ↦ ?_
-          exact ((hM i j).contDiffAt (U.isOpen.mem_nhds x₀.2)).smul contDiffAt_const
+          exact ((hM i j).contDiffAt (U.isOpen.mem_nhds x₀.property)).smul contDiffAt_const
         exact hM_sm.contMDiffAt⟩
   symm x := by
     constructor
@@ -448,7 +455,7 @@ def mkCoordMetric (U : Opens (EuclideanSpace ℝ (Fin n)))
       restrictOpenTangentSpaceBilinear (fun y ↦ coordTangentBilin (M y) y) U x w v
     rw [restrictOpenTangentSpaceBilinear_coordTangentBilin,
       restrictOpenTangentSpaceBilinear_coordTangentBilin]
-    exact (isSymm_coordBilin (hsymm x.1 x.2)).eq _ _
+    exact (isSymm_coordBilin (hsymm x.val x.property)).eq _ _
   nondegenerate x := by
     have hsep : ∀ v : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x,
         (∀ w, restrictOpenTangentSpaceBilinear (fun y ↦ coordTangentBilin (M y) y) U x v w = 0) →
@@ -456,7 +463,8 @@ def mkCoordMetric (U : Opens (EuclideanSpace ℝ (Fin n)))
       intro v hv
       apply (tangentCoordEquiv U x).injective
       rw [map_zero]
-      refine (nondegenerate_coordBilin (hnond x.1 x.2)).1 (tangentCoordEquiv U x v) fun w ↦ ?_
+      refine (nondegenerate_coordBilin (hnond x.val x.property)).1
+        (tangentCoordEquiv U x v) fun w ↦ ?_
       have hvw := hv ((tangentCoordEquiv U x).symm w)
       rwa [restrictOpenTangentSpaceBilinear_coordTangentBilin,
         tangentCoordEquiv_apply_symm] at hvw
@@ -464,7 +472,7 @@ def mkCoordMetric (U : Opens (EuclideanSpace ℝ (Fin n)))
     have hvw := hw v
     change restrictOpenTangentSpaceBilinear (fun y ↦ coordTangentBilin (M y) y) U x v w = 0 at hvw
     rw [restrictOpenTangentSpaceBilinear_coordTangentBilin] at hvw ⊢
-    exact ((isSymm_coordBilin (hsymm x.1 x.2)).eq _ _).trans hvw
+    exact ((isSymm_coordBilin (hsymm x.val x.property)).eq _ _).trans hvw
 
 @[simp]
 theorem mkCoordMetric_apply (U : Opens (EuclideanSpace ℝ (Fin n)))
@@ -475,8 +483,8 @@ theorem mkCoordMetric_apply (U : Opens (EuclideanSpace ℝ (Fin n)))
     (x : U) (v w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x) :
     mkCoordMetric U M hM hsymm hnond x v w =
       ∑ i : Fin n, ∑ j : Fin n,
-        M x.1 i j * (tangentCoordEquiv U x v i) * (tangentCoordEquiv U x w j) := by
-  rw [← coordBilin_apply (M x.1), ← restrictOpenTangentSpaceBilinear_coordTangentBilin M U x v w]
+        M x.val i j * (tangentCoordEquiv U x v i) * (tangentCoordEquiv U x w j) := by
+  rw [← coordBilin_apply (M x.val), ← restrictOpenTangentSpaceBilinear_coordTangentBilin M U x v w]
   rfl
 
 /-- Standard coordinate top-degree form $dx^0 \wedge \dots \wedge dx^{n-1}$ on `U`. -/
@@ -502,7 +510,7 @@ def coordVolumeForm (U : Opens (EuclideanSpace ℝ (Fin n))) :
 their coordinate components. -/
 theorem coordVolumeForm_apply_eq (U : Opens (EuclideanSpace ℝ (Fin n))) (x : U)
     (v : Fin n → TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x) :
-    (coordVolumeForm U).1 x v =
+    (coordVolumeForm U).val x v =
       (PiLp.basisFun 2 ℝ (Fin n)).det (fun i ↦ tangentCoordEquiv U x (v i)) := by
   dsimp only [coordVolumeForm]
   rw [ContinuousAlternatingMap.compContinuousLinearMap_apply,
@@ -513,7 +521,7 @@ theorem coordVolumeForm_apply_eq (U : Opens (EuclideanSpace ℝ (Fin n))) (x : U
 to `1`. -/
 @[simp]
 theorem coordVolumeForm_apply_coordVec (U : Opens (EuclideanSpace ℝ (Fin n))) (x : U) :
-    (coordVolumeForm U).1 x (fun i ↦ coordVec U i x) = 1 := by
+    (coordVolumeForm U).val x (fun i ↦ coordVec U i x) = 1 := by
   rw [coordVolumeForm_apply_eq]
   have hb : (fun i : Fin n ↦ tangentCoordEquiv U x (coordVec U i x)) =
       PiLp.basisFun 2 ℝ (Fin n) := by
@@ -524,7 +532,7 @@ theorem coordVolumeForm_apply_coordVec (U : Opens (EuclideanSpace ℝ (Fin n))) 
 
 /-- The coordinate volume form `coordVolumeForm U` is everywhere nonzero on `U`. -/
 theorem coordVolumeForm_ne_zero (U : Opens (EuclideanSpace ℝ (Fin n))) (x : U) :
-    (coordVolumeForm U).1 x ≠ 0 := by
+    (coordVolumeForm U).val x ≠ 0 := by
   intro h0
   have h1 := coordVolumeForm_apply_coordVec U x
   rw [h0] at h1
@@ -533,13 +541,13 @@ theorem coordVolumeForm_ne_zero (U : Opens (EuclideanSpace ℝ (Fin n))) (x : U)
 /-- Canonical coordinate orientation of `U : Opens (EuclideanSpace ℝ (Fin n))`. -/
 def coordOrientation (U : Opens (EuclideanSpace ℝ (Fin n))) :
     Orientation 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) U (Fin n) :=
-  Orientation.ofTopForm (by simp) (coordVolumeForm U).1
+  Orientation.ofTopForm (by simp) (coordVolumeForm U).val
     ((coordVolumeForm U).isSmoothForm.of_le (by simp)) (coordVolumeForm_ne_zero U)
 
 /-- Unfolded definition of `coordOrientation U` in terms of `coordVolumeForm U`. -/
 theorem coordOrientation_def (U : Opens (EuclideanSpace ℝ (Fin n))) :
     coordOrientation U =
-      Orientation.ofTopForm (by simp) (coordVolumeForm U).1
+      Orientation.ofTopForm (by simp) (coordVolumeForm U).val
         ((coordVolumeForm U).isSmoothForm.of_le (by simp)) (coordVolumeForm_ne_zero U) := by
   rfl
 

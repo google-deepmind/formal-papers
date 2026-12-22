@@ -68,6 +68,12 @@ enjoying the metric approximation property.
   `TauCeti.hasApproximationProperty_lp_one_real`,
   `TauCeti.hasMetricApproximationProperty_continuousMap_closedUnitBall_lp_one_real`:
   infinite-dimensional witnesses on `C(unitInterval, ℝ)` and `lp (fun _ : ℕ ↦ ℝ) 1`.
+
+## References
+
+* Vladimir Kadets, Artur Kulykov, Olha Shevchenko, *Connection between the Riemann integrability
+  of a multi-valued function and of its convex hull*, arXiv:2105.10681 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -181,7 +187,7 @@ theorem hasMetricApproximationProperty_continuousMap :
   have hη : 0 < ε / 3 := by positivity
   obtain ⟨t, ht⟩ := hA.elim_finite_subcover (fun f : A ↦ ball (f : C(K, 𝕜)) (ε / 3))
     (fun _ ↦ isOpen_ball) (fun g hg ↦ mem_iUnion.mpr ⟨⟨g, hg⟩, mem_ball_self hη⟩)
-  let F : t → C(K, 𝕜) := fun i ↦ (i : A).1
+  let F : t → C(K, 𝕜) := fun i ↦ (i : A).val
   obtain ⟨s, ρ, hρ⟩ := ContinuousMap.exists_partitionOfUnity_norm_sum_smul_sub_le F hη
   let P : C(K, 𝕜) →L[𝕜] C(K, 𝕜) := ContinuousMap.partitionOfUnityCLM s ρ
   have hP_norm : ‖P‖ ≤ 1 := ContinuousMap.norm_partitionOfUnityCLM_le_one s ρ
@@ -279,17 +285,17 @@ the Banach space `C(WeakDual.closedUnitBall 𝕜 E, 𝕜)` of weak-star continuo
 closed dual unit ball, sending `x : E` to `φ ↦ (φ : WeakDual 𝕜 E) x`. -/
 noncomputable def evalClosedUnitBallₗᵢ : E →ₗᵢ[𝕜] C(closedUnitBall 𝕜 E, 𝕜) where
   toFun x := ⟨fun φ ↦ (φ : WeakDual 𝕜 E) x,
-    (WeakDual.eval_continuous x).comp continuous_subtype_val⟩
+    WeakDual.continuous_eval continuous_subtypeVal x⟩
   map_add' x y := by ext φ; exact map_add (φ : WeakDual 𝕜 E) x y
   map_smul' c x := by ext φ; exact map_smul (φ : WeakDual 𝕜 E) c x
   norm_map' x := by
     let F : C(closedUnitBall 𝕜 E, 𝕜) :=
-      ⟨fun φ ↦ (φ : WeakDual 𝕜 E) x, (WeakDual.eval_continuous x).comp continuous_subtype_val⟩
+      ⟨fun φ ↦ (φ : WeakDual 𝕜 E) x, WeakDual.continuous_eval continuous_subtypeVal x⟩
     change ‖F‖ = ‖x‖
     apply le_antisymm
     · refine (ContinuousMap.norm_le F (norm_nonneg x)).mpr fun φ ↦ ?_
       have hφ : ‖WeakDual.toStrongDual (φ : WeakDual 𝕜 E)‖ ≤ 1 :=
-        mem_closedUnitBall_iff.mp φ.2
+        mem_closedUnitBall_iff.mp φ.property
       calc ‖F φ‖ = ‖(WeakDual.toStrongDual (φ : WeakDual 𝕜 E)) x‖ := rfl
         _ ≤ ‖WeakDual.toStrongDual (φ : WeakDual 𝕜 E)‖ * ‖x‖ :=
             (WeakDual.toStrongDual (φ : WeakDual 𝕜 E)).le_opNorm x
@@ -309,7 +315,7 @@ on `WeakDual.closedUnitBall 𝕜 E`. -/
 theorem evalClosedUnitBallₗᵢ_def (x : E) :
     evalClosedUnitBallₗᵢ 𝕜 E x =
       ⟨fun φ ↦ (φ : WeakDual 𝕜 E) x,
-        (WeakDual.eval_continuous x).comp continuous_subtype_val⟩ := by
+        WeakDual.continuous_eval continuous_subtypeVal x⟩ := by
   rfl
 
 variable {𝕜 E} in

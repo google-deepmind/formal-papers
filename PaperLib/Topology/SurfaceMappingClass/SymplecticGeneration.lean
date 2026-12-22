@@ -2,6 +2,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Transvection
 
+import TauCeti.Data.Fin.Sum
 import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.SumRootGeneration
 import TauCeti.LinearAlgebra.SymplecticGroup.BlockSucc
@@ -189,6 +190,8 @@ theorem finite_elementaryTransvectionSet (m : ℕ) : (elementaryTransvectionSet 
       fun _ ⟨i, j, ⟨_, hg⟩⟩ ↦ ⟨(i, j), hg.symm⟩
 
 section IntegralGeneration
+
+open Fin (finSumFinEquiv_inl_ne_inr finSumFinEquiv_inr_ne_inl)
 
 private lemma coe_mulEquivGLSymplectic_symm (m : ℕ) (R : Type*) [CommRing R]
     (N : GLSymplectic (Fin m) R) :
@@ -577,7 +580,7 @@ private lemma inl_dotProduct_JFin_mulVec {m : ℕ} (i : Fin m) (w : Fin (m + m) 
 private lemma mulVec_dotProduct_JFin_mulVec {m : ℕ} (B : GLSymplecticFin m ℤ)
     (u w : Fin (m + m) → ℤ) :
     act B u ⬝ᵥ (JFin m ℤ *ᵥ act B w) = u ⬝ᵥ (JFin m ℤ *ᵥ w) := by
-  have hBJ : (toMat B)ᵀ * JFin m ℤ * toMat B = JFin m ℤ := GLSymplecticFin.mem_iff'.mp B.2
+  have hBJ : (toMat B)ᵀ * JFin m ℤ * toMat B = JFin m ℤ := GLSymplecticFin.mem_iff'.mp B.property
   calc (toMat B *ᵥ u) ⬝ᵥ (JFin m ℤ *ᵥ (toMat B *ᵥ w))
       = (toMat B *ᵥ u) ⬝ᵥ ((JFin m ℤ * toMat B) *ᵥ w) := by rw [mulVec_mulVec]
     _ = ((toMat B *ᵥ u) ᵥ* (JFin m ℤ * toMat B)) ⬝ᵥ w := dotProduct_mulVec _ _ _

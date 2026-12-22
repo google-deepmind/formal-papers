@@ -481,12 +481,12 @@ theorem IsAcylindrical.isBounded_orbit_of_forall_not_isLoxodromic [IsAcylindrica
       rcases Nat.lt_succ_iff_lt_or_eq.mp hij with hlt | rfl
       · linarith [ih hlt, hseq_mono k, dist_nonneg (x := o) (y := (seq k).1 • o), hR, hδ.nonneg]
       · exact hseq_mono i
-  let z : X := (seq (N + 1)).2.1
+  let z : X := (seq (N + 1)).2.val
   let g_top : G := (seq (N + 1)).1
-  have hz_dist : dist o z = dist o (g_top • o) / 2 := (seq (N + 1)).2.2.1
-  have hz_tgt : dist z (g_top • o) = dist o (g_top • o) / 2 := (seq (N + 1)).2.2.2.1
-  have hz_gp : Metric.gromovProduct z o (g_top • o) = 0 := (seq (N + 1)).2.2.2.2.1
-  have hz_fix : dist z (g_top • z) ≤ 6 * δ := (seq (N + 1)).2.2.2.2.2
+  have hz_dist : dist o z = dist o (g_top • o) / 2 := (seq (N + 1)).2.property.1
+  have hz_tgt : dist z (g_top • o) = dist o (g_top • o) / 2 := (seq (N + 1)).2.property.2.1
+  have hz_gp : Metric.gromovProduct z o (g_top • o) = 0 := (seq (N + 1)).2.property.2.2.1
+  have hz_fix : dist z (g_top • z) ≤ 6 * δ := (seq (N + 1)).2.property.2.2.2
   obtain ⟨γtop, hγtop⟩ := TauCeti.IsGeodesicSpace.exists_isGeodesicSegment o z
   let t₁ : ℝ := dist o ((seq N).1 • o) + 4 * δ + 1
   let t₂ : ℝ := t₁ + R
@@ -509,9 +509,9 @@ theorem IsAcylindrical.isBounded_orbit_of_forall_not_isLoxodromic [IsAcylindrica
       (seq k).1 ∈ coarseDoubleStabilizer G (26 * δ) (γtop s₁) (γtop s₂) := fun k hk ↦ by
     have hk_le : k ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
     set a : G := (seq k).1
-    set xk : X := (seq k).2.1
-    have hxk_d : dist o xk = dist o (a • o) / 2 := (seq k).2.2.1
-    have hxk_fix : dist xk (a • xk) ≤ 6 * δ := (seq k).2.2.2.2.2
+    set xk : X := (seq k).2.val
+    have hxk_d : dist o xk = dist o (a • o) / 2 := (seq k).2.property.1
+    have hxk_fix : dist xk (a • xk) ≤ 6 * δ := (seq k).2.property.2.2.2
     have ha_le_N : dist o (a • o) ≤ dist o ((seq N).1 • o) := by
       rcases eq_or_lt_of_le hk_le with rfl | hlt
       · exact le_rfl
@@ -1180,14 +1180,14 @@ loxodromic element) or finite. -/
 theorem IsAcylindrical.pairStabilizer_virtuallyCyclic_or_finite [IsAcylindrical G X] {o : X}
     {p q : Metric.GromovBoundary o} (hpq : p ≠ q) :
     (Group.IsVirtuallyCyclic (pairStabilizer G o p q) ∧
-        ∃ g : pairStabilizer G o p q, IsLoxodromic X g.1) ∨
+        ∃ g : pairStabilizer G o p q, IsLoxodromic X g.val) ∨
       Finite (pairStabilizer G o p q) := by
   classical
   obtain ⟨δ, hδ⟩ := Metric.IsGromovHyperbolic.exists_isGromovHyperbolicWith (X := X)
   obtain ⟨C, hC, hshift⟩ := exists_lineShift (G := G) hδ
   obtain ⟨ℓ, hℓ, hℓp, hℓq⟩ := hδ.exists_quasiGeodesicLine_between hpq
   let H₀ : Subgroup (pairStabilizer G o p q) :=
-    { carrier := {h : pairStabilizer G o p q | h.1 • p = p ∧ h.1 • q = q}
+    { carrier := {h : pairStabilizer G o p q | h.val • p = p ∧ h.val • q = q}
       mul_mem' := fun {a b} ha hb ↦
         ⟨by simp [mul_smul, ha.1, hb.1], by simp [mul_smul, ha.2, hb.2]⟩
       one_mem' := ⟨one_smul G p, one_smul G q⟩
@@ -1195,31 +1195,32 @@ theorem IsAcylindrical.pairStabilizer_virtuallyCyclic_or_finite [IsAcylindrical 
         ⟨inv_smul_eq_iff.mpr ha.1.symm, inv_smul_eq_iff.mpr ha.2.symm⟩ }
   have hcoset : ∀ x y : pairStabilizer G o p q, x ∉ H₀ → y ∉ H₀ → x⁻¹ * y ∈ H₀ := by
     intro x y hx hy
-    rcases mem_pairStabilizer_iff_or.mp x.2 with ⟨hx1, hx2⟩ | ⟨hx1, hx2⟩
+    rcases mem_pairStabilizer_iff_or.mp x.property with ⟨hx1, hx2⟩ | ⟨hx1, hx2⟩
     · exact absurd ⟨hx1, hx2⟩ hx
-    · rcases mem_pairStabilizer_iff_or.mp y.2 with ⟨hy1, hy2⟩ | ⟨hy1, hy2⟩
+    · rcases mem_pairStabilizer_iff_or.mp y.property with ⟨hy1, hy2⟩ | ⟨hy1, hy2⟩
       · exact absurd ⟨hy1, hy2⟩ hy
-      · change (x⁻¹ * y).1 • p = p ∧ (x⁻¹ * y).1 • q = q
+      · change (x⁻¹ * y).val • p = p ∧ (x⁻¹ * y).val • q = q
         rw [Subgroup.coe_mul, Subgroup.coe_inv, mul_smul, mul_smul, hy1, hy2]
         exact ⟨inv_smul_eq_iff.mpr hx1.symm, inv_smul_eq_iff.mpr hx2.symm⟩
   have hcoset_set : ∀ (S : Set H₀), S.Finite →
       ((Subtype.val '' S : Set (pairStabilizer G o p q)) ∪
         if h : ∃ x₀ : pairStabilizer G o p q, x₀ ∉ H₀ then
-          (fun b : H₀ ↦ h.choose * b.1) '' S
+          (fun b : H₀ ↦ h.choose * b.val) '' S
         else ∅).Finite := fun S hS ↦ by
     refine (hS.image Subtype.val).union ?_
     split_ifs <;> [exact hS.image _; exact Set.finite_empty]
-  have hH₀_shift : ∀ h : H₀, ∃ s : ℝ, ∀ t : ℝ, dist (h.1.1 • ℓ t) (ℓ (s + t)) ≤ C :=
-    fun h ↦ hshift o ℓ hℓ h.1.1 (by rw [hℓp]; exact h.2.1) (by rw [hℓq]; exact h.2.2)
-  have hinj_H₀ : Function.Injective (fun b : H₀ ↦ b.1.1) :=
+  have hH₀_shift : ∀ h : H₀, ∃ s : ℝ, ∀ t : ℝ, dist (h.val.val • ℓ t) (ℓ (s + t)) ≤ C :=
+    fun h ↦ hshift o ℓ hℓ h.val.val (by rw [hℓp]; exact h.property.1)
+        (by rw [hℓq]; exact h.property.2)
+  have hinj_H₀ : Function.Injective (fun b : H₀ ↦ b.val.val) :=
     fun _ _ hab ↦ Subtype.ext (Subtype.ext hab)
-  by_cases hlox : ∃ g₀ : H₀, IsLoxodromic X g₀.1.1
+  by_cases hlox : ∃ g₀ : H₀, IsLoxodromic X g₀.val.val
   · left
     obtain ⟨g', hg'⟩ := hlox
-    have hdir : ∃ g₀ : H₀, ∃ hg₀ : IsLoxodromic X g₀.1.1,
+    have hdir : ∃ g₀ : H₀, ∃ hg₀ : IsLoxodromic X g₀.val.val,
         hg₀.posFix o = p ∧ hg₀.negFix o = q := by
-      have hp_fix : p ∈ boundaryFixSet o g'.1.1 := g'.2.1
-      have hq_fix : q ∈ boundaryFixSet o g'.1.1 := g'.2.2
+      have hp_fix : p ∈ boundaryFixSet o g'.val.val := g'.property.1
+      have hq_fix : q ∈ boundaryFixSet o g'.val.val := g'.property.2
       rw [hg'.boundaryFixSet_eq_pair o] at hp_fix hq_fix
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp_fix hq_fix
       rcases hp_fix with hgp | hgp <;> rcases hq_fix with hgq | hgq
@@ -1228,7 +1229,7 @@ theorem IsAcylindrical.pairStabilizer_virtuallyCyclic_or_finite [IsAcylindrical 
       · exact ⟨g'⁻¹, hg'.inv, (hg'.posFix_inv o).trans hgp.symm, (hg'.negFix_inv o).trans hgq.symm⟩
       · exact absurd (hgp.trans hgq.symm) hpq
     obtain ⟨g₀, hg₀, hg₀_pos, hg₀_neg⟩ := hdir
-    refine ⟨?_, ⟨g₀.1, hg₀⟩⟩
+    refine ⟨?_, ⟨g₀.val, hg₀⟩⟩
     obtain ⟨w, Step, hStep, hw_dist, hw_step, hw_top, hw_bot⟩ :=
       exists_zpow_lineShift_of_isLoxodromic hδ hC hℓ hg₀
         (hg₀_pos.trans hℓp.symm) (hg₀_neg.trans hℓq.symm) (hshift o ℓ hℓ)
@@ -1240,53 +1241,53 @@ theorem IsAcylindrical.pairStabilizer_virtuallyCyclic_or_finite [IsAcylindrical 
       rw [inv_one, one_mul, zero_sub, abs_neg, abs_of_nonneg (by linarith [hδ.nonneg])] at hlo
       linarith
     obtain ⟨hfin, _⟩ := hbound (ℓ 0) (ℓ (R + 20 * δ)) hdist_xy
-    let S : Set H₀ := {b : H₀ | b.1.1 ∈ coarseDoubleStabilizer G C_unif (ℓ 0) (ℓ (R + 20 * δ))}
+    let S : Set H₀ := {b : H₀ | b.val.val ∈ coarseDoubleStabilizer G C_unif (ℓ 0) (ℓ (R + 20 * δ))}
     have hS_fin : S.Finite := hfin.preimage hinj_H₀.injOn
     have hH₀_cov : ∀ h : H₀, ∃ b ∈ S, ∃ m : ℤ, h = b * (g₀ ^ m) := fun h ↦ by
       obtain ⟨sh, hsh⟩ := hH₀_shift h⁻¹
       obtain ⟨m, hm⟩ := exists_int_shift_close hStep hw_step hw_top hw_bot sh
       let b : H₀ := h * (g₀ ^ m)
-      have hb_line : ∀ t : ℝ, dist (b.1.1 • ℓ t) (ℓ t) ≤ C_unif := fun t ↦ by
-        have h1 : dist (h.1.1⁻¹ • ℓ t) (ℓ (sh + t)) ≤ C := hsh t
+      have hb_line : ∀ t : ℝ, dist (b.val.val • ℓ t) (ℓ t) ≤ C_unif := fun t ↦ by
+        have h1 : dist (h.val.val⁻¹ • ℓ t) (ℓ (sh + t)) ≤ C := hsh t
         have h2 : dist (ℓ (sh + t)) (ℓ (w m + t)) ≤ Step + 20 * δ := by
           have hd := hℓ.dist_le (sh + t) (w m + t)
           rw [show (sh + t) - (w m + t) = -(w m - sh) by ring, abs_neg, one_mul] at hd; linarith
-        have h3 : dist ((g₀ ^ m).1.1 • ℓ t) (ℓ (w m + t)) ≤ C := hw_dist m t
-        have heq_dist : dist (b.1.1 • ℓ t) (ℓ t) =
-            dist ((g₀ ^ m).1.1 • ℓ t) (h.1.1⁻¹ • ℓ t) := by
-          have heq_b : b.1.1 = h.1.1 * (g₀ ^ m).1.1 := rfl
-          rw [heq_b, mul_smul, ← dist_smul h.1.1⁻¹ _ _, inv_smul_smul, dist_comm]
+        have h3 : dist ((g₀ ^ m).val.val • ℓ t) (ℓ (w m + t)) ≤ C := hw_dist m t
+        have heq_dist : dist (b.val.val • ℓ t) (ℓ t) =
+            dist ((g₀ ^ m).val.val • ℓ t) (h.val.val⁻¹ • ℓ t) := by
+          have heq_b : b.val.val = h.val.val * (g₀ ^ m).val.val := rfl
+          rw [heq_b, mul_smul, ← dist_smul h.val.val⁻¹ _ _, inv_smul_smul, dist_comm]
         rw [heq_dist]; dsimp only [C_unif]
-        linarith [dist_triangle4 ((g₀ ^ m).1.1 • ℓ t) (ℓ (w m + t)) (ℓ (sh + t))
-          (h.1.1⁻¹ • ℓ t), dist_comm (ℓ (w m + t)) (ℓ (sh + t)),
-          dist_comm (h.1.1⁻¹ • ℓ t) (ℓ (sh + t))]
+        linarith [dist_triangle4 ((g₀ ^ m).val.val • ℓ t) (ℓ (w m + t)) (ℓ (sh + t))
+          (h.val.val⁻¹ • ℓ t), dist_comm (ℓ (w m + t)) (ℓ (sh + t)),
+          dist_comm (h.val.val⁻¹ • ℓ t) (ℓ (sh + t))]
       exact ⟨b, ⟨by simpa only [dist_comm] using hb_line 0,
           by simpa only [dist_comm] using hb_line (R + 20 * δ)⟩,
         -m, by simp only [b, mul_assoc, ← zpow_add, add_neg_cancel, zpow_zero, mul_one]⟩
-    let g₁ : pairStabilizer G o p q := g₀.1
+    let g₁ : pairStabilizer G o p q := g₀.val
     let F : Set (pairStabilizer G o p q) :=
       (Subtype.val '' S) ∪ if h : ∃ x₀ : pairStabilizer G o p q, x₀ ∉ H₀ then
-        (fun b : H₀ ↦ h.choose * b.1) '' S else ∅
+        (fun b : H₀ ↦ h.choose * b.val) '' S else ∅
     have hquot_fin : Finite (pairStabilizer G o p q ⧸ Subgroup.zpowers g₁) := by
       have huniv : (Set.univ : Set (pairStabilizer G o p q ⧸ Subgroup.zpowers g₁)) ⊆
           QuotientGroup.mk '' F := fun q' _ ↦ by
         obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective q'
         by_cases hu : u ∈ H₀
         · obtain ⟨b, hbS, m, hm⟩ := hH₀_cov ⟨u, hu⟩
-          have heq_u : u = b.1 * g₁ ^ m := by
+          have heq_u : u = b.val * g₁ ^ m := by
             simpa only [g₁, Subgroup.coe_mul, Subgroup.coe_zpow] using congrArg Subtype.val hm
-          exact ⟨b.1, Or.inl ⟨b, hbS, rfl⟩, QuotientGroup.eq.mpr
+          exact ⟨b.val, Or.inl ⟨b, hbS, rfl⟩, QuotientGroup.eq.mpr
             ⟨m, by simp only [heq_u, inv_mul_cancel_left]⟩⟩
         · have hex0 : ∃ x₀ : pairStabilizer G o p q, x₀ ∉ H₀ := ⟨u, hu⟩
           obtain ⟨b, hbS, m, hm⟩ :=
             hH₀_cov ⟨hex0.choose⁻¹ * u, hcoset hex0.choose u hex0.choose_spec hu⟩
-          have heq_u : u = (hex0.choose * b.1) * g₁ ^ m := by
-            have hmul : hex0.choose⁻¹ * u = b.1 * g₁ ^ m := by
+          have heq_u : u = (hex0.choose * b.val) * g₁ ^ m := by
+            have hmul : hex0.choose⁻¹ * u = b.val * g₁ ^ m := by
               simpa only [g₁, Subgroup.coe_mul, Subgroup.coe_zpow] using congrArg Subtype.val hm
             calc u = hex0.choose * (hex0.choose⁻¹ * u) := (mul_inv_cancel_left hex0.choose u).symm
-              _ = hex0.choose * (b.1 * g₁ ^ m) := by rw [hmul]
-              _ = (hex0.choose * b.1) * g₁ ^ m := (mul_assoc _ _ _).symm
-          exact ⟨hex0.choose * b.1,
+              _ = hex0.choose * (b.val * g₁ ^ m) := by rw [hmul]
+              _ = (hex0.choose * b.val) * g₁ ^ m := (mul_assoc _ _ _).symm
+          exact ⟨hex0.choose * b.val,
             Or.inr (by simp only [hex0, ↓reduceDIte]; exact ⟨b, hbS, rfl⟩),
             QuotientGroup.eq.mpr ⟨m, by simp only [heq_u, inv_mul_cancel_left]⟩⟩
       exact Set.finite_univ_iff.mp (((hcoset_set S hS_fin).image QuotientGroup.mk).subset huniv)
@@ -1313,7 +1314,7 @@ theorem IsAcylindrical.pairStabilizer_virtuallyCyclic_or_finite [IsAcylindrical 
     have huniv : (Set.univ : Set (pairStabilizer G o p q)) ⊆
         (Subtype.val '' (Set.univ : Set H₀)) ∪
           if h : ∃ x₀ : pairStabilizer G o p q, x₀ ∉ H₀ then
-            (fun b : H₀ ↦ h.choose * b.1) '' (Set.univ : Set H₀) else ∅ := fun u _ ↦ by
+            (fun b : H₀ ↦ h.choose * b.val) '' (Set.univ : Set H₀) else ∅ := fun u _ ↦ by
       by_cases hu : u ∈ H₀
       · exact Or.inl ⟨⟨u, hu⟩, Set.mem_univ _, rfl⟩
       · have hex0 : ∃ x₀ : pairStabilizer G o p q, x₀ ∉ H₀ := ⟨u, hu⟩
@@ -1357,7 +1358,7 @@ theorem finite_pairStabilizer_of_finite {G X : Type*} [Group G] [Finite G]
     [PseudoMetricSpace X] [MulAction G X] [IsIsometricSMul G X] [Metric.IsGromovHyperbolic X]
     (o : X) (p q : Metric.GromovBoundary o) :
     Finite (pairStabilizer G o p q) ∧
-      ¬ ∃ g : pairStabilizer G o p q, IsLoxodromic X g.1 :=
+      ¬ ∃ g : pairStabilizer G o p q, IsLoxodromic X g.val :=
   ⟨Subtype.finite, fun ⟨⟨g, _⟩, hg⟩ ↦ hg.not_isOfFinOrder (isOfFinOrder_of_finite g)⟩
 
 /-- Explicit non-vacuous second-branch witness on $\mathbb{R}$: under the trivial isometric action
@@ -1367,7 +1368,7 @@ theorem exists_dist_pair_finite_pairStabilizer_real :
     ∃ (G : Type) (_ : Group G) (_ : MulAction G ℝ) (_ : IsIsometricSMul G ℝ)
       (p q : Metric.GromovBoundary (0 : ℝ)), p ≠ q ∧
       Finite (pairStabilizer G (0 : ℝ) p q) ∧
-      ¬ ∃ g : pairStabilizer G (0 : ℝ) p q, IsLoxodromic ℝ g.1 := by
+      ¬ ∃ g : pairStabilizer G (0 : ℝ) p q, IsLoxodromic ℝ g.val := by
   let instMA : MulAction (Equiv.Perm (Fin 2)) ℝ :=
     { smul := fun _ x ↦ x, one_smul := fun _ ↦ rfl, mul_smul := fun _ _ _ ↦ rfl }
   let instIso : IsIsometricSMul (Equiv.Perm (Fin 2)) ℝ :=

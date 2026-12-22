@@ -890,7 +890,7 @@ private lemma exists_dyadicStage_step {D : M → ℝ≥0∞}
     dsimp only [M_y]; linarith
   have hy_lt : ∀ i : Fin (n + 1), ‖y i‖ < M_y := fun i ↦ by
     have hle : ‖y i‖ ≤ ∑ j : Fin (n + 1), ‖y j‖ :=
-      Finset.single_le_sum (f := fun j : Fin (n + 1) ↦ ‖y j.1‖)
+      Finset.single_le_sum (f := fun j : Fin (n + 1) ↦ ‖y j.val‖)
         (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ i)
     dsimp only [M_y]; linarith
   set η : ℝ := (2 : ℝ)⁻¹ ^ (n + 1)

@@ -38,6 +38,11 @@ the equal-variance hypothesis.
 * `ProbabilityTheory.measureReal_iInf_iSup_real_gt_le_pi_gaussianReal`
 * `ProbabilityTheory.gordon_minimax_two_by_two_witness`
 * `ProbabilityTheory.exists_variance_mismatch_violates_gordon_minimax`
+
+## References
+
+* Mihailo Stojnic, *Capacity of the treelike sign perceptrons neural networks with one hidden
+  layer – RDT based upper bounds*, arXiv:2312.08244 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

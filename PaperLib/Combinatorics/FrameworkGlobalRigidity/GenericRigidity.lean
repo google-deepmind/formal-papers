@@ -141,9 +141,9 @@ theorem IsGenericConfig.inGeneralPosition {ι : Type*} {d : ℕ} {p : ι → Euc
     by_cases ha : a.val = 0 <;> by_cases hb : b.val = 0 <;> simp [colFn, ha, hb] at hab <;>
       exact Fin.ext (by omega)
   let A : Matrix (Fin k) (Fin k) (MvPolynomial (ι × Fin d) ℚ) := Matrix.of fun a b ↦
-    match colFn b with | none => 1 | some r => MvPolynomial.X ((e.symm a).1, r)
+    match colFn b with | none => 1 | some r => MvPolynomial.X ((e.symm a).val, r)
   let q₀ : ι × Fin d → ℚ := fun x ↦
-    if ∃ a : Fin k, (e.symm a).1 = x.1 ∧ colFn a = some x.2 then 1 else 0
+    if ∃ a : Fin k, (e.symm a).val = x.1 ∧ colFn a = some x.2 then 1 else 0
   have hAq₀_tri : (A.map (MvPolynomial.eval q₀)).IsLowerTriangular := fun a b hab ↦ by
     have hab' : a < b := OrderDual.toDual_lt_toDual.mp hab
     have hcb : colFn b = some ⟨b.val - 1, by omega⟩ := by simp [colFn, show b.val ≠ 0 by omega]
@@ -179,7 +179,7 @@ theorem IsGenericConfig.inGeneralPosition {ι : Type*} {d : ℕ} {p : ι → Euc
         (0 : EuclideanSpace ℝ (Fin d)), Finset.weightedVSubOfPoint_apply] at hr
       simp only [vsub_eq_sub, sub_zero, PiLp.zero_apply, WithLp.ofLp_sum, Finset.sum_apply,
         WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul] at hr
-      simpa [φ] using (e.symm.sum_comp fun i : s ↦ w i * p i.1 r).trans hr
+      simpa [φ] using (e.symm.sum_comp fun i : s ↦ w i * p i.val r).trans hr
   exact fun i ↦ by
     simpa using Fintype.linearIndependent_iff.mp hli_rows (fun a ↦ w (e.symm a)) hsum (e i)
 
@@ -258,13 +258,13 @@ theorem linearIndepOn_undirectedRigidityRow_of_isGenericConfig {ι : Type*} [Fin
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have heval_ker : LinearMap.ker evalCoord = ⊥ := LinearMap.ker_eq_bot.mpr (evalCoord_injective d)
   let A : Matrix I (ι × Fin d) (MvPolynomial (ι × Fin d) ℚ) :=
-    Matrix.of fun e x ↦ symRigidityEntry d e.1 x
+    Matrix.of fun e x ↦ symRigidityEntry d e.val x
   let φ_q := (MvPolynomial.aeval (R := ℚ) (fun y : ι × Fin d ↦ q y.1 y.2)).toRingHom
   let φ_p := (MvPolynomial.aeval (R := ℚ) (fun y : ι × Fin d ↦ p y.1 y.2)).toRingHom
-  have hrow_q : (A.map φ_q).row = evalCoord ∘ fun e : I ↦ undirectedRigidityRow q e.1 :=
-    funext₂ fun e x ↦ aeval_symRigidityEntry q e.1 x
-  have hrow_p : (A.map φ_p).row = evalCoord ∘ fun e : I ↦ undirectedRigidityRow p e.1 :=
-    funext₂ fun e x ↦ aeval_symRigidityEntry p e.1 x
+  have hrow_q : (A.map φ_q).row = evalCoord ∘ fun e : I ↦ undirectedRigidityRow q e.val :=
+    funext₂ fun e x ↦ aeval_symRigidityEntry q e.val x
+  have hrow_p : (A.map φ_p).row = evalCoord ∘ fun e : I ↦ undirectedRigidityRow p e.val :=
+    funext₂ fun e x ↦ aeval_symRigidityEntry p e.val x
   obtain ⟨c, hc⟩ := Matrix.linearIndependent_row_iff_exists_det_submatrix_ne_zero.mp
     (hrow_q ▸ (LinearMap.linearIndependent_iff evalCoord heval_ker).mpr hq)
   rw [Matrix.submatrix_map, ← RingHom.mapMatrix_apply, ← RingHom.map_det] at hc
@@ -367,14 +367,14 @@ private lemma sum_stress_edge_pair {ι V : Type*} [Fintype ι] [NormedAddCommGro
     ∑ i : ι, ∑ j : ι,
         (if h : G.Adj i j then c ⟨s(i, j), G.mem_edgeSet.mpr h⟩ else 0) *
           ⟪p i - p j, u i - u j⟫_ℝ =
-      2 * ∑ e : G.edgeSet, c e * EuclideanGeometry.undirectedRigidityRow p e.1 u := by
+      2 * ∑ e : G.edgeSet, c e * EuclideanGeometry.undirectedRigidityRow p e.val u := by
   classical
-  let f : G.edgeSet → ℝ := fun e ↦ c e * EuclideanGeometry.undirectedRigidityRow p e.1 u
+  let f : G.edgeSet → ℝ := fun e ↦ c e * EuclideanGeometry.undirectedRigidityRow p e.val u
   have h1 : ∑ i : ι, ∑ j : ι,
         (if h : G.Adj i j then c ⟨s(i, j), G.mem_edgeSet.mpr h⟩ else 0) *
           ⟪p i - p j, u i - u j⟫_ℝ =
       ∑ e : G.edgeSet, ∑ ij : ι × ι,
-        if G.Adj ij.1 ij.2 ∧ s(ij.1, ij.2) = e.1 then f e else 0 := by
+        if G.Adj ij.1 ij.2 ∧ s(ij.1, ij.2) = e.val then f e else 0 := by
     rw [← Fintype.sum_prod_type', Finset.sum_comm (s := Finset.univ) (t := Finset.univ)]
     refine Finset.sum_congr rfl fun ij _ ↦ ?_
     by_cases h : G.Adj ij.1 ij.2
@@ -405,7 +405,7 @@ private lemma finrank_span_undirectedRigidityRow_and_stress {ι V : Type*} [Fint
       Nat.card G.edgeSet := by
   classical
   let R₀ : (ι → V) →ₗ[ℝ] (G.edgeSet → ℝ) :=
-    LinearMap.pi fun e : G.edgeSet ↦ EuclideanGeometry.undirectedRigidityRow p e.1
+    LinearMap.pi fun e : G.edgeSet ↦ EuclideanGeometry.undirectedRigidityRow p e.val
   have hker : LinearMap.ker (EuclideanGeometry.asimowRothRigidityMap G p) = LinearMap.ker R₀ := by
     ext u; simp only [LinearMap.mem_ker, funext_iff, EuclideanGeometry.asimowRothRigidityMap_apply,
       LinearMap.pi_apply, Pi.zero_apply, Subtype.forall, Prod.forall, Sym2.forall,
@@ -419,7 +419,8 @@ private lemma finrank_span_undirectedRigidityRow_and_stress {ι V : Type*} [Fint
   let W : Submodule ℝ (EuclideanSpace ℝ G.edgeSet) :=
     Submodule.map eL2.symm.toLinearEquiv.toLinearMap (LinearMap.range R₀)
   have hmem_W_orth : ∀ x : EuclideanSpace ℝ G.edgeSet, x ∈ Wᗮ ↔
-      ∀ u : ι → V, ∑ e : G.edgeSet, x e * EuclideanGeometry.undirectedRigidityRow p e.1 u = 0 := by
+      ∀ u : ι → V, ∑ e : G.edgeSet, x e * EuclideanGeometry.undirectedRigidityRow p e.val u =
+          0 := by
     intro x; rw [Submodule.mem_orthogonal]; refine ⟨fun hx u ↦ ?_, ?_⟩
     · simpa [eL2, R₀, PiLp.inner_apply, RCLike.inner_apply, conj_trivial, mul_comm] using
         hx (eL2.symm (R₀ u)) (Submodule.mem_map_of_mem ⟨u, rfl⟩)
@@ -439,22 +440,22 @@ private lemma finrank_span_undirectedRigidityRow_and_stress {ι V : Type*} [Fint
     exact forall_congr' fun u ↦ by rw [sum_stress_edge_pair G p u (fun e ↦ x e)]; simp
   let fromStress (ω : EuclideanGeometry.equilibriumStressSubmodule G p) :
       EuclideanSpace ℝ G.edgeSet :=
-    WithLp.toLp 2 fun e ↦ Sym2.lift ⟨fun i j ↦ ω.1 i j, fun i j ↦ ω.2.1.symm i j⟩ e.1
-  have hright : ∀ ω, toStress (fromStress ω) = ω.1 := fun ω ↦ funext₂ fun i j ↦ by
-    by_cases h : G.Adj i j <;> simp [toStress, fromStress, h, ω.2.1.eq_zero_of_not_adj]
+    WithLp.toLp 2 fun e ↦ Sym2.lift ⟨fun i j ↦ ω.val i j, fun i j ↦ ω.property.1.symm i j⟩ e.val
+  have hright : ∀ ω, toStress (fromStress ω) = ω.val := fun ω ↦ funext₂ fun i j ↦ by
+    by_cases h : G.Adj i j <;> simp [toStress, fromStress, h, ω.property.1.eq_zero_of_not_adj]
   let stressEquiv : Wᗮ ≃ₗ[ℝ] EuclideanGeometry.equilibriumStressSubmodule G p :=
-    { toFun := fun x ↦ ⟨toStress x.1, (htoStress_eq x.1).mpr x.2⟩
+    { toFun := fun x ↦ ⟨toStress x.val, (htoStress_eq x.val).mpr x.property⟩
       map_add' := fun _ _ ↦ Subtype.ext <| funext₂ fun i j ↦ by
         by_cases h : G.Adj i j <;> simp [toStress, h]
       map_smul' := fun _ _ ↦ Subtype.ext <| funext₂ fun i j ↦ by
         by_cases h : G.Adj i j <;> simp [toStress, h]
-      invFun := fun ω ↦ ⟨fromStress ω, (htoStress_eq _).mp (hright ω ▸ ω.2)⟩
+      invFun := fun ω ↦ ⟨fromStress ω, (htoStress_eq _).mp (hright ω ▸ ω.property)⟩
       left_inv := fun x ↦ Subtype.ext <| by
         ext ⟨e, he⟩; induction e using Sym2.inductionOn with | _ i j =>
         simp [toStress, fromStress, G.mem_edgeSet.mp he]
       right_inv := fun ω ↦ Subtype.ext (hright ω) }
   let Ψ : (EuclideanSpace ℝ G.edgeSet) →ₗ[ℝ] ((ι → V) →ₗ[ℝ] ℝ) :=
-    { toFun := fun x ↦ ∑ e : G.edgeSet, x e • EuclideanGeometry.undirectedRigidityRow p e.1
+    { toFun := fun x ↦ ∑ e : G.edgeSet, x e • EuclideanGeometry.undirectedRigidityRow p e.val
       map_add' := fun _ _ ↦ by simp only [PiLp.add_apply, add_smul, Finset.sum_add_distrib]
       map_smul' := fun _ _ ↦ by
         simp only [PiLp.smul_apply, smul_eq_mul, mul_smul, ← Finset.smul_sum, RingHom.id_apply] }
@@ -466,7 +467,7 @@ private lemma finrank_span_undirectedRigidityRow_and_stress {ι V : Type*} [Fint
   have hrangeΨ : LinearMap.range Ψ =
       Submodule.span ℝ (EuclideanGeometry.undirectedRigidityRow p '' G.edgeSet) :=
     le_antisymm (by rintro _ ⟨x, rfl⟩; exact Submodule.sum_mem _ fun e _ ↦
-        Submodule.smul_mem _ _ (Submodule.subset_span ⟨e.1, e.2, rfl⟩))
+        Submodule.smul_mem _ _ (Submodule.subset_span ⟨e.val, e.property, rfl⟩))
       (Submodule.span_le.mpr <| by rintro _ ⟨e, he, rfl⟩; exact ⟨EuclideanSpace.single ⟨e, he⟩ 1, by
         simp [Ψ, EuclideanSpace.single]⟩)
   have horth := W.finrank_add_finrank_orthogonal
@@ -581,20 +582,21 @@ theorem Iso.rigidityRank_eq {ι κ : Type*} [Finite ι] [Finite κ] {G : SimpleG
   let R_G := EuclideanGeometry.asimowRothRigidityMap G (p ∘ σ)
   let R_H := EuclideanGeometry.asimowRothRigidityMap H p
   let kerEquiv : LinearMap.ker R_G ≃ₗ[ℝ] LinearMap.ker R_H :=
-    { toFun := fun u ↦ ⟨u.1 ∘ σ.symm,
+    { toFun := fun u ↦ ⟨u.val ∘ σ.symm,
         (EuclideanGeometry.mem_infinitesimalFlexSubmodule_iff (G := H) (p := p)).mpr
           fun a b hab ↦ by
             simpa [Function.comp_apply, σ.apply_symm_apply] using
-              (EuclideanGeometry.mem_infinitesimalFlexSubmodule_iff (G := G) (p := p ∘ σ)).mp u.2
+              (EuclideanGeometry.mem_infinitesimalFlexSubmodule_iff (G := G) (p :=
+                  p ∘ σ)).mp u.property
                 (σ.symm a) (σ.symm b) (σ.map_rel_iff.mp (by simpa [σ.apply_symm_apply] using hab))⟩
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
-      invFun := fun v ↦ ⟨v.1 ∘ σ,
+      invFun := fun v ↦ ⟨v.val ∘ σ,
         (EuclideanGeometry.mem_infinitesimalFlexSubmodule_iff (G := G) (p := p ∘ σ)).mpr
           fun a b hab ↦
-            (EuclideanGeometry.mem_infinitesimalFlexSubmodule_iff (G := H) (p := p)).mp v.2
+            (EuclideanGeometry.mem_infinitesimalFlexSubmodule_iff (G := H) (p := p)).mp v.property
               (σ a) (σ b) (σ.map_rel_iff.mpr hab)⟩
-      left_inv := fun u ↦ Subtype.ext <| funext fun i ↦ congrArg u.1 (σ.symm_apply_apply i)
-      right_inv := fun v ↦ Subtype.ext <| funext fun j ↦ congrArg v.1 (σ.apply_symm_apply j) }
+      left_inv := fun u ↦ Subtype.ext <| funext fun i ↦ congrArg u.val (σ.symm_apply_apply i)
+      right_inv := fun v ↦ Subtype.ext <| funext fun j ↦ congrArg v.val (σ.apply_symm_apply j) }
   have hrnG := LinearMap.finrank_range_add_finrank_ker R_G
   have hrnH := LinearMap.finrank_range_add_finrank_ker R_H
   simp only [Module.finrank_pi_fintype, finrank_euclideanSpace_fin, Finset.sum_const,
@@ -667,11 +669,12 @@ theorem isRigidityIndep_of_card_le [Fintype ι] (G : SimpleGraph ι) {d : ℕ}
         hω.2 i, neg_zero]
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), hω.1.diag_eq_zero i, zero_smul,
       zero_add] at h0
-    have hsum : ∑ k : {x : ι // x ≠ i}, ω i k.1 • (p k.1 - p i) = 0 := by
-      rw [← h0]; exact Finset.sum_bij (fun k _ ↦ k.1)
-        (fun k _ ↦ Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
+    have hsum : ∑ k : {x : ι // x ≠ i}, ω i k.val • (p k.val - p i) = 0 := by
+      rw [← h0]; exact Finset.sum_bij (fun k _ ↦ k.val)
+        (fun k _ ↦ Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩)
+            (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun k hk ↦ ⟨⟨k, (Finset.mem_erase.mp hk).1⟩, Finset.mem_univ _, rfl⟩) fun _ _ ↦ rfl
-    exact Fintype.linearIndependent_iff.mp hli (fun k ↦ ω i k.1) hsum ⟨j, hij⟩
+    exact Fintype.linearIndependent_iff.mp hli (fun k ↦ ω i k.val) hsum ⟨j, hij⟩
 
 /-- Downward monotonicity of $\mathcal{R}_d$-independence along spanning subgraphs $G \le H$. -/
 theorem IsRigidityIndep.mono [Finite ι] {G H : SimpleGraph ι} (hle : G ≤ H) {d : ℕ}
@@ -692,10 +695,10 @@ noncomputable def Iso.rigidityMatroidIso {κ : Type*} [Finite ι] [Finite κ] {G
     {H : SimpleGraph κ} (σ : G ≃g H) (d : ℕ) :
     (G.rigidityMatroid d).Iso (H.rigidityMatroid d) :=
   let eEq : (G.rigidityMatroid d).E ≃ (H.rigidityMatroid d).E :=
-    { toFun := fun x ↦ ⟨Sym2.map σ x.1, (H.rigidityMatroid_ground d).symm ▸
-        (σ.mapEdgeSet ⟨x.1, (G.rigidityMatroid_ground d) ▸ x.2⟩).2⟩
-      invFun := fun y ↦ ⟨Sym2.map σ.symm y.1, (G.rigidityMatroid_ground d).symm ▸
-        (σ.symm.mapEdgeSet ⟨y.1, (H.rigidityMatroid_ground d) ▸ y.2⟩).2⟩
+    { toFun := fun x ↦ ⟨Sym2.map σ x.val, (H.rigidityMatroid_ground d).symm ▸
+        (σ.mapEdgeSet ⟨x.val, (G.rigidityMatroid_ground d) ▸ x.property⟩).property⟩
+      invFun := fun y ↦ ⟨Sym2.map σ.symm y.val, (G.rigidityMatroid_ground d).symm ▸
+        (σ.symm.mapEdgeSet ⟨y.val, (H.rigidityMatroid_ground d) ▸ y.property⟩).property⟩
       left_inv := fun ⟨e, he⟩ ↦ Subtype.ext (by
         induction e using Sym2.inductionOn with | _ a b =>
         simp [σ.symm_apply_apply])
@@ -714,8 +717,8 @@ noncomputable def Iso.rigidityMatroidIso {κ : Type*} [Finite ι] [Finite κ] {G
         G.rigidityMatroid_indep_iff_of_isGenericConfig hpσ,
         H.rigidityMatroid_indep_iff_of_isGenericConfig hp]
       refine and_congr
-        ⟨fun _ _ ⟨y, _, hy⟩ ↦ hy ▸ (H.rigidityMatroid_ground d) ▸ y.2,
-          fun _ _ ⟨x, _, hx⟩ ↦ hx ▸ (G.rigidityMatroid_ground d) ▸ x.2⟩ ?_
+        ⟨fun _ _ ⟨y, _, hy⟩ ↦ hy ▸ (H.rigidityMatroid_ground d) ▸ y.property,
+          fun _ _ ⟨x, _, hx⟩ ↦ hx ▸ (G.rigidityMatroid_ground d) ▸ x.property⟩ ?_
       let Φ : (ι → EuclideanSpace ℝ (Fin d)) ≃ₗ[ℝ] (κ → EuclideanSpace ℝ (Fin d)) :=
         { toFun := fun u j ↦ u (σ.symm j)
           map_add' := fun _ _ ↦ rfl
@@ -747,13 +750,13 @@ noncomputable def Iso.rigidityMatroidIso {κ : Type*} [Finite ι] [Finite κ] {G
         simp only [Set.mem_image, Subtype.exists]
         constructor
         · rintro ⟨_, ⟨a, ha, ⟨b, hb, hI, hba⟩, rfl⟩, rfl⟩
-          have hval : (eEq ⟨a, ha⟩).1 = b := by
-            have := congrArg (fun z ↦ (eEq z).1) hba
+          have hval : (eEq ⟨a, ha⟩).val = b := by
+            have := congrArg (fun z ↦ (eEq z).val) hba
             simpa only [Equiv.apply_symm_apply] using this.symm
           exact ⟨b, hb, hI, hval.symm⟩
         · rintro ⟨b, hb, hI, rfl⟩
-          refine ⟨(eEq.symm ⟨b, hb⟩).1,
-            ⟨_, (eEq.symm ⟨b, hb⟩).2, ⟨b, hb, hI, rfl⟩, rfl⟩, ?_⟩
+          refine ⟨(eEq.symm ⟨b, hb⟩).val,
+            ⟨_, (eEq.symm ⟨b, hb⟩).property, ⟨b, hb, hI, rfl⟩, rfl⟩, ?_⟩
           exact congrArg Subtype.val (eEq.apply_symm_apply ⟨b, hb⟩)
       rw [hcomp, Ψ.toLinearMap.linearIndepOn_iff_of_injOn Ψ.injective.injOn, ← himg]
       exact ⟨fun h ↦ h.image_of_comp _ _,
@@ -1120,9 +1123,9 @@ private lemma sub_notMem_span_of_inGeneralPosition {p : ι → EuclideanSpace �
   have hli := (affineIndependent_iff_linearIndependent_vsub ℝ p w₀).mp
     (hp.affineIndependent_of_card_le hcard)
   have himg : (fun w : ι ↦ p w - p w₀) '' (W' : Set ι) =
-      (fun k : {x : ι // x ≠ w₀} ↦ p k.1 -ᵥ p w₀) '' {k | k.1 ∈ W'} :=
+      (fun k : {x : ι // x ≠ w₀} ↦ p k.val -ᵥ p w₀) '' {k | k.val ∈ W'} :=
     Set.ext fun _ ↦ ⟨fun ⟨w, hw, h⟩ ↦ ⟨⟨w, fun heq ↦ hw₀W' (heq ▸ hw)⟩, hw, h⟩,
-      fun ⟨k, hk, h⟩ ↦ ⟨k.1, hk, h⟩⟩
+      fun ⟨k, hk, h⟩ ↦ ⟨k.val, hk, h⟩⟩
   rw [himg]; exact hli.notMem_span_image (x := ⟨z, hzw₀⟩) hzW'
 
 /-- Small-graph generic global rigidity: on at most $d + 1$ vertices, a generic framework $(G, p)$
@@ -1261,7 +1264,7 @@ theorem exists_isEquilibriumStress_top_posSemidef_rank_stressMatrix
         fun y hy ↦ ⟨y, Cᗮ.starProjection_eq_self_iff.mpr hy⟩
     have horth := Submodule.finrank_add_finrank_orthogonal C
     rw [finrank_euclideanSpace, hC_dim] at horth
-    rw [Matrix.rank, hr1, LinearEquiv.finrank_map_eq, hrange_π]; omega
+    rw [← Matrix.finrank_range_mulVecLin, hr1, LinearEquiv.finrank_map_eq, hrange_π]; omega
   exact ⟨ω, hω_eq, hmat_eq ▸ hM_psd, hmat_eq ▸ hrank⟩
 
 /-- Generic complete-graph maximal-rank equilibrium stress on $|\iota| \ge d + 1$ vertices. -/

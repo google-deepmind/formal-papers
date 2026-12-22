@@ -41,6 +41,11 @@ Hermiticity, conjugation, nilpotency, and $2 \times 2$ basis decomposition ident
 * `Matrix.pauliVec_eq_zero_iff`, `Matrix.pauliVec_sq_eq_zero_iff`,
   `Matrix.exists_smul_one_add_pauliVec`, `Matrix.exists_pauliVec_of_trace_eq_zero`: vanishing,
   nilpotency, and complete Pauli basis expansion for $2 \times 2$ complex matrices.
+
+## References
+
+* Marcus Stålhammar, Cristiane Morais Smith, *Fractal Nodal Band Structures*, arXiv:2304.09188
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

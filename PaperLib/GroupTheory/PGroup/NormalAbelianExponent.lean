@@ -2,7 +2,6 @@ module
 
 public import PaperLib.GroupTheory.PGroup.AgemoOhm
 public import PaperLib.GroupTheory.PGroup.Frattini
-public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Nat.Factorization.Basic
 public import Mathlib.Data.Nat.ModEq
 public import Mathlib.GroupTheory.Exponent
@@ -14,28 +13,30 @@ import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
-import TauCeti.GroupTheory.Commutator
+import TauCeti.Data.Nat.Choose.Factorization
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
 
 /-!
 # Alperin's Theorem, Berkovich's Counting Congruence, and Rank–Automorphism Bounds for $p$-Groups
 
-This module develops four interrelated structural results for finite $p$-groups ($p$ prime),
+This module develops three interrelated structural results for finite $p$-groups ($p$ prime),
 concerning abelian subgroups of bounded prime-power exponent, counting congruences modulo $p$,
 and upper bounds on minimum generator rank and the $p$-part of the automorphism group:
 
-1. **Binomial divisibility for prime powers**: whenever $p$ is prime and $2 < p^s$, we have
-   $p \mid \binom{p^s}{2}$, enabling power-expansion arguments in nilpotency class $2$.
-2. **Alperin's theorem (1964)**: if $A \trianglelefteq G$ is a normal subgroup of a finite
+1. **Alperin's theorem (1964)**: if $A \trianglelefteq G$ is a normal subgroup of a finite
    $p$-group $G$ and $2 < p^s$, then any abelian subgroup $B > A$ of exponent dividing $p^s$
    (equivalently, any element $x \in C_G(A) \setminus A$ with $x^{p^s} = 1$ when $A$ is abelian
    of exponent dividing $p^s$) yields a normal abelian subgroup $W \trianglelefteq G$ of order
    $p \cdot |A|$ with $A < W$ and $\exp(W) \mid p^s$. Consequently, every maximal normal abelian
    subgroup $A \trianglelefteq G$ of exponent dividing $p^s$ (or equal to $p^s$) satisfies
    $\Omega_s(C_G(A)) = A$.
-3. **Berkovich's counting theorem (1998)**: if $G$ is a finite $p$-group, $2 < p^k$, and $A < B$
+2. **Berkovich's counting theorem (1998)**: if $G$ is a finite $p$-group, $2 < p^k$, and $A < B$
    with $B$ abelian of exponent dividing $p^k$, then the number of abelian subgroups $T > A$ of
    order $p \cdot |A|$ and exponent dividing $p^k$ is congruent to $1 \pmod p$.
-4. **Rank and automorphism $p$-part bounds**: a finite abelian $p$-group $A$ of order $p^r$ and
+3. **Rank and automorphism $p$-part bounds**: a finite abelian $p$-group $A$ of order $p^r$ and
    exponent $p^s$ satisfies $s \le r$ and $d(A) \le r - s + 1$; for any finite $p$-group $G$ of
    order $p^r$ and rank $d = d(G)$, $2 v_p(|\mathrm{GL}_d(\mathbb{F}_p)|) = d(d - 1)$ and
    $2 v_p(|\mathrm{Aut}(G)|) \le d(2r - d - 1)$.
@@ -44,7 +45,6 @@ All results are proved under standard Lean axioms.
 
 ## Main declarations
 
-- `IsPGroup.prime_dvd_pow_choose_two`: $p \mid \binom{p^s}{2}$ for prime $p$ with $2 < p^s$.
 - `IsPGroup.exists_normal_abelian_exponent_dvd_of_lt_abelian`,
   `IsPGroup.exists_normal_abelian_exponent_dvd_of_exists_centralizer`: Alperin's existence theorem
   for normal abelian extensions of index $p$ and exponent dividing $p^s$.
@@ -59,6 +59,11 @@ All results are proved under standard Lean axioms.
 - `IsPGroup.two_mul_factorization_gl_eq`, `IsPGroup.two_mul_factorization_mulAut_le`: exact
   $p$-adic valuation of $|\mathrm{GL}_d(\mathbb{F}_p)|$ and Hall's upper bound
   $2 v_p(|\mathrm{Aut}(G)|) \le d(2r - d - 1)$.
+
+## References
+
+* Stefanos Aivazidis, Maria Loukaki, *Subgroup congruences for groups of prime power order*,
+  arXiv:2201.07504 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,28 +76,6 @@ universe u
 
 variable {G : Type u} [Group G] {p : ℕ}
 
-/-! ### Arithmetic helper -/
-
-/-- If `p` is prime and `2 < p ^ s`, then `p ∣ (p ^ s).choose 2`. -/
-theorem prime_dvd_pow_choose_two {p s : ℕ} (hp : p.Prime) (hs : 2 < p ^ s) :
-    p ∣ (p ^ s).choose 2 := by
-  have h2mul : 2 * (p ^ s).choose 2 = p ^ s * (p ^ s - 1) := by
-    rw [Nat.choose_two_right, Nat.mul_div_cancel' (Nat.even_mul_pred_self (p ^ s)).two_dvd]
-  by_cases hp2 : p = 2
-  · subst hp2
-    have h2s : 2 ≤ s := by
-      by_contra hlt
-      have : 2 ^ s ≤ 2 ^ 1 := Nat.pow_le_pow_right (by omega) (by omega)
-      omega
-    rcases (by simpa using Nat.pow_dvd_pow 2 h2s : 4 ∣ 2 ^ s) with ⟨m, hm⟩
-    have h4 : 2 * (2 ^ s).choose 2 = 2 * (2 * (m * (2 ^ s - 1))) := by
-      rw [h2mul, hm]; ring
-    exact ⟨m * (2 ^ s - 1), by omega⟩
-  · have hs0 : s ≠ 0 := by rintro rfl; simp at hs
-    have hcop : p.Coprime 2 := hp.coprime_iff_not_dvd.2 fun h ↦
-      hp2 ((Nat.prime_two.eq_one_or_self_of_dvd p h).resolve_left hp.ne_one)
-    exact hcop.dvd_of_dvd_mul_left (h2mul ▸ dvd_mul_of_dvd_left (dvd_pow_self p hs0) _)
-
 /-! ### Private subgroup and commutator utilities -/
 
 private lemma comm_of_isMulCommutative {H : Subgroup G} [hH : IsMulCommutative ↥H]
@@ -102,8 +85,8 @@ private lemma comm_of_isMulCommutative {H : Subgroup G} [hH : IsMulCommutative �
 private lemma natCard_subgroupOf_eq {H K : Subgroup G} (hHK : H ≤ K) :
     Nat.card ↥(H.subgroupOf K) = Nat.card ↥H :=
   Nat.card_congr
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, hHK y.2⟩, y.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, hHK y.property⟩, y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -127,21 +110,22 @@ private lemma subgroupOf_lt_of_lt {A B M : Subgroup G} (hAB : A < B) (hBM : B �
 
 private lemma isMulCommutative_of_le {H K : Subgroup G} (hHK : H ≤ K)
     [IsMulCommutative ↥K] : IsMulCommutative ↥H :=
-  ⟨⟨fun a b ↦ Subtype.ext (comm_of_isMulCommutative (hHK a.2) (hHK b.2))⟩⟩
+  ⟨⟨fun a b ↦ Subtype.ext (comm_of_isMulCommutative (hHK a.property) (hHK b.property))⟩⟩
 
 private lemma isMulCommutative_subgroupOf {H K : Subgroup G} [IsMulCommutative ↥H] :
     IsMulCommutative ↥(H.subgroupOf K) :=
-  ⟨⟨fun a b ↦ Subtype.ext (Subtype.ext (comm_of_isMulCommutative a.2 b.2))⟩⟩
+  ⟨⟨fun a b ↦ Subtype.ext (Subtype.ext (comm_of_isMulCommutative a.property b.property))⟩⟩
 
 private lemma exponent_dvd_of_le {H K : Subgroup G} {n : ℕ} (hHK : H ≤ K)
     (hK : Monoid.exponent ↥K ∣ n) : Monoid.exponent ↥H ∣ n := by
   rw [Monoid.exponent_dvd_iff_forall_pow_eq_one] at hK ⊢
-  exact fun x ↦ Subtype.ext (by simpa using congrArg Subtype.val (hK ⟨x.1, hHK x.2⟩))
+  exact fun x ↦ Subtype.ext (by simpa using congrArg Subtype.val (hK ⟨x.val, hHK x.property⟩))
 
 private lemma exponent_subgroupOf_dvd {H K : Subgroup G} {n : ℕ}
     (hH : Monoid.exponent ↥H ∣ n) : Monoid.exponent ↥(H.subgroupOf K) ∣ n := by
   rw [Monoid.exponent_dvd_iff_forall_pow_eq_one] at hH ⊢
-  exact fun x ↦ Subtype.ext (Subtype.ext (by simpa using congrArg Subtype.val (hH ⟨x.1.1, x.2⟩)))
+  exact fun x ↦
+    Subtype.ext (Subtype.ext (by simpa using congrArg Subtype.val (hH ⟨x.val.val, x.property⟩)))
 
 private lemma pow_eq_one_of_exponent_dvd {H : Subgroup G} {n : ℕ}
     (hH : Monoid.exponent ↥H ∣ n) {x : G} (hx : x ∈ H) : x ^ n = 1 := by
@@ -181,7 +165,7 @@ private lemma isMulCommutative_of_central_index_prime [Finite G] [hp : Fact p.Pr
     (QuotientGroup.mk' (A.subgroupOf W)) ?_
   intro z hz
   rw [QuotientGroup.ker_mk'] at hz
-  exact Subgroup.mem_center_iff.mpr fun w ↦ Subtype.ext (hWcent w.2 z.1 hz).symm
+  exact Subgroup.mem_center_iff.mpr fun w ↦ Subtype.ext (hWcent w.property z.val hz).symm
 
 private lemma commutatorElement_mul_left_of_commute {a b v : G}
     (hca : Commute a ⁅b, v⁆) (hcab : Commute ⁅a, v⁆ ⁅b, v⁆) :
@@ -215,7 +199,7 @@ private lemma exists_normal_abelian_exponent_dvd_aux [hp : Fact p.Prime] {s : �
       IsPGroup.exists_normal_step_of_lt (hG.to_subgroup B) hAB_sub
     let B' : Subgroup G := K_B.map B.subtype
     have hAB'le : A ≤ B' := fun a ha ↦ ⟨⟨a, hAB.le ha⟩, hAK_B ha, rfl⟩
-    have hB'leB : B' ≤ B := by rintro _ ⟨x, _, rfl⟩; exact x.2
+    have hB'leB : B' ≤ B := by rintro _ ⟨x, _, rfl⟩; exact x.property
     have hB'card : Nat.card ↥B' = p * Nat.card ↥A := by
       rw [natCard_map_subtype, hKB_card, natCard_subgroupOf_eq hAB.le]
     have hAB' : A < B' := lt_of_le_of_card_eq_prime_mul hAB'le hB'card
@@ -244,14 +228,14 @@ private lemma exists_normal_abelian_exponent_dvd_aux [hp : Fact p.Prime] {s : �
         IsPGroup.exists_normal_step_commutator_le_of_lt (hG.to_subgroup M) hAW_M
       let A₁ : Subgroup G := K_M.map M.subtype
       have hAA₁_le : A ≤ A₁ := fun a ha ↦ ⟨⟨a, hAM ha⟩, hAK_M ha, rfl⟩
-      have hA₁M : A₁ ≤ M := by rintro _ ⟨x, _, rfl⟩; exact x.2
+      have hA₁M : A₁ ≤ M := by rintro _ ⟨x, _, rfl⟩; exact x.property
       have hA₁card : Nat.card ↥A₁ = p * Nat.card ↥A := by
         rw [natCard_map_subtype, hKM_card, natCard_subgroupOf_eq hAM]
       have hAA₁ : A < A₁ := lt_of_le_of_card_eq_prime_mul hAA₁_le hA₁card
       have hA₁comm : IsMulCommutative ↥A₁ := by
         have : IsMulCommutative ↥K_M := isMulCommutative_of_le hKW_M
         refine ⟨⟨fun a b ↦ ?_⟩⟩
-        rcases a.2 with ⟨x, hx, hxa⟩; rcases b.2 with ⟨y, hy, hyb⟩
+        rcases a.property with ⟨x, hx, hxa⟩; rcases b.property with ⟨y, hy, hyb⟩
         apply Subtype.ext
         simpa [← hxa, ← hyb] using congrArg Subtype.val (comm_of_isMulCommutative hx hy)
       have hA₁pow_s : ∀ x ∈ A₁, x ^ (p ^ s) = 1 := by
@@ -281,7 +265,7 @@ private lemma exists_normal_abelian_exponent_dvd_aux [hp : Fact p.Prime] {s : �
         rwa [← map_pow, ← MonoidHom.mem_ker, QuotientGroup.ker_mk'] at hpow
       -- Step 6: Form E = ⨆ i : Fin p, A₁^(g^i) and establish its class-2 and exponent properties.
       let Aconj : ℕ → Subgroup G := fun k ↦ A₁.map (MulAut.conj (g ^ k)).toMonoidHom
-      let E : Subgroup G := ⨆ i : Fin p, Aconj i.1
+      let E : Subgroup G := ⨆ i : Fin p, Aconj i.val
       have hA_le_conj : ∀ k, A ≤ Aconj k := fun k a ha ↦
         ⟨(g ^ k)⁻¹ * a * g ^ k, hAA₁_le (hAnorm.conj_mem' a ha (g ^ k)), by
           rw [MulEquiv.coe_toMonoidHom, MulAut.conj_apply]; group⟩
@@ -323,16 +307,16 @@ private lemma exists_normal_abelian_exponent_dvd_aux [hp : Fact p.Prime] {s : �
         simpa [inv_inv] using hM_norm_A₁ (g ^ p)⁻¹ (M.inv_mem hgp_mem) x hx
       have hconj_succ : ∀ k, ∀ x ∈ Aconj k, g * x * g⁻¹ ∈ Aconj (k + 1) := by
         rintro k _ ⟨a, ha, rfl⟩; exact ⟨a, ha, by simp [MulAut.conj_apply, pow_succ', mul_assoc]⟩
-      have hA₁_le_E : A₁ ≤ E := hconj_zero ▸ le_iSup (fun i : Fin p ↦ Aconj i.1) ⟨0, hp.out.pos⟩
+      have hA₁_le_E : A₁ ≤ E := hconj_zero ▸ le_iSup (fun i : Fin p ↦ Aconj i.val) ⟨0, hp.out.pos⟩
       have hAE : A < E := lt_of_lt_of_le hAA₁ hA₁_le_E
-      have hEM : E ≤ M := iSup_le fun i ↦ hconj_le_M i.1
-      have hEcent : E ≤ Subgroup.centralizer (A : Set G) := iSup_le fun i ↦ hconj_cent i.1
+      have hEM : E ≤ M := iSup_le fun i ↦ hconj_le_M i.val
+      have hEcent : E ≤ Subgroup.centralizer (A : Set G) := iSup_le fun i ↦ hconj_cent i.val
       have hEM_comm : ∀ u ∈ E, ∀ m ∈ M, ⁅u, m⁆ ∈ A := by
         let Ncomm : Subgroup G :=
           (Subgroup.centralizer (M.map (QuotientGroup.mk' A) : Set (G ⧸ A))).comap
             (QuotientGroup.mk' A)
         have hE_le_Ncomm : E ≤ Ncomm := iSup_le fun i x hx _ ⟨m, hm, hmEq⟩ ↦
-          hmEq ▸ (QuotientGroup.commute_mk_iff.mpr (hconj_M_comm i.1 x hx m hm)).symm
+          hmEq ▸ (QuotientGroup.commute_mk_iff.mpr (hconj_M_comm i.val x hx m hm)).symm
         exact fun u hu m hm ↦ QuotientGroup.commute_mk_iff.mp
           (hE_le_Ncomm hu (QuotientGroup.mk' A m) ⟨m, hm, rfl⟩).symm
       have hEE_comm : ∀ u ∈ E, ∀ v ∈ E, ⁅u, v⁆ ∈ A := fun u hu v hv ↦ hEM_comm u hu v (hEM hv)
@@ -359,10 +343,10 @@ private lemma exists_normal_abelian_exponent_dvd_aux [hp : Fact p.Prime] {s : �
               exact ⟨E.inv_mem haE, by
                 rw [eq_inv_of_mul_eq_one_right hsplit.symm, inv_pow, hap, inv_one]⟩ }
         have hE_le_Hv : E ≤ H_v := iSup_le fun i x hx ↦ by
-          have hxE : x ∈ E := le_iSup (fun j : Fin p ↦ Aconj j.1) i hx
+          have hxE : x ∈ E := le_iSup (fun j : Fin p ↦ Aconj j.val) i hx
           refine ⟨hxE, ?_⟩
           rw [Commute.commutatorElement_pow_left (hE_comm_central x hxE v hv x hxE) p]
-          exact commutatorElement_eq_one_iff_commute.mpr (hEcent hv _ (hconj_pow_p i.1 x hx))
+          exact commutatorElement_eq_one_iff_commute.mpr (hEcent hv _ (hconj_pow_p i.val x hx))
         exact (hE_le_Hv hu).2
       -- Show every u ∈ E satisfies u ^ (p ^ s) = 1.
       have hE_pow_s : ∀ u ∈ E, u ^ (p ^ s) = 1 := by
@@ -373,12 +357,13 @@ private lemma exists_normal_abelian_exponent_dvd_aux [hp : Fact p.Prime] {s : �
               rw [Commute.mul_pow_eq_pow_mul_pow_mul_commutatorElement_pow_choose_two
                 (hE_comm_central b hbE a haE a haE) (hE_comm_central b hbE a haE b hbE),
                 hap, hbp, one_mul, one_mul]
-              rcases prime_dvd_pow_choose_two hp.out hs with ⟨t, ht⟩
+              rcases Nat.dvd_choose_of_lt_pow_factorization (n := p ^ s) (i := 2) (by decide)
+                (by rwa [hp.out.factorization_pow, Finsupp.single_eq_same]) with ⟨t, ht⟩
               rw [ht, pow_mul, hE_comm_pow_p b hbE a haE, one_pow]
             one_mem' := ⟨E.one_mem, one_pow _⟩
             inv_mem' := fun ⟨haE, hap⟩ ↦ ⟨E.inv_mem haE, by rw [inv_pow, hap, inv_one]⟩ }
         have hE_le_Hexp : E ≤ H_exp := iSup_le fun i x hx ↦
-          ⟨le_iSup (fun j : Fin p ↦ Aconj j.1) i hx, hconj_pow_s i.1 x hx⟩
+          ⟨le_iSup (fun j : Fin p ↦ Aconj j.val) i hx, hconj_pow_s i.val x hx⟩
         exact fun u hu ↦ (hE_le_Hexp hu).2
       -- Step 7: Show E.Normal by verifying M and g normalize E.
       have hM_le_normE : M ≤ Subgroup.normalizer (E : Set G) := by
@@ -387,8 +372,9 @@ private lemma exists_normal_abelian_exponent_dvd_aux [hp : Fact p.Prime] {s : �
           refine iSup_le fun i x hx ↦ ?_
           have hEq : (MulAut.conj m').toMonoidHom x = ⁅x, m'⁆⁻¹ * x := by
             simp [commutatorElement_def, mul_assoc]
-          exact le_iSup (fun j : Fin p ↦ Aconj j.1) i <|
-            hEq ▸ (Aconj i.1).mul_mem (hA_le_conj i.1 (A.inv_mem (hconj_M_comm i.1 x hx m' hm'))) hx
+          exact le_iSup (fun j : Fin p ↦ Aconj j.val) i <|
+            hEq ▸ (Aconj i.val).mul_mem
+              (hA_le_conj i.val (A.inv_mem (hconj_M_comm i.val x hx m' hm'))) hx
         intro m hm
         rw [Subgroup.mem_normalizer_iff]
         refine fun x ↦ ⟨fun hx ↦ hmap_le m hm ⟨x, hx, rfl⟩, fun hx ↦ ?_⟩
@@ -398,11 +384,11 @@ private lemma exists_normal_abelian_exponent_dvd_aux [hp : Fact p.Prime] {s : �
         have hmap_le : E.map (MulAut.conj g).toMonoidHom ≤ E := by
           rw [Subgroup.map_le_iff_le_comap]
           refine iSup_le fun i x hx ↦ ?_
-          have hx1 := hconj_succ i.1 x hx
-          by_cases hlt : i.1 + 1 < p
-          · exact le_iSup (fun j : Fin p ↦ Aconj j.1) ⟨i.1 + 1, hlt⟩ hx1
-          · rw [show i.1 + 1 = p by omega, hconj_p, ← hconj_zero] at hx1
-            exact le_iSup (fun j : Fin p ↦ Aconj j.1) ⟨0, hp.out.pos⟩ hx1
+          have hx1 := hconj_succ i.val x hx
+          by_cases hlt : i.val + 1 < p
+          · exact le_iSup (fun j : Fin p ↦ Aconj j.val) ⟨i.val + 1, hlt⟩ hx1
+          · rw [show i.val + 1 = p by omega, hconj_p, ← hconj_zero] at hx1
+            exact le_iSup (fun j : Fin p ↦ Aconj j.val) ⟨0, hp.out.pos⟩ hx1
         have hmap_eq : E.map (MulAut.conj g).toMonoidHom = E :=
           Subgroup.eq_of_le_of_card_ge hmap_le
             (le_of_eq (Nat.card_congr
@@ -420,7 +406,7 @@ private lemma exists_normal_abelian_exponent_dvd_aux [hp : Fact p.Prime] {s : �
       refine ⟨W, hWnorm, lt_of_le_of_card_eq_prime_mul hAW_le hWcard,
         isMulCommutative_of_central_index_prime hAW_le (hWE_le.trans hEcent) hWcard, hWcard, ?_⟩
       rw [Monoid.exponent_dvd_iff_forall_pow_eq_one]
-      exact fun w ↦ Subtype.ext (by simpa using hE_pow_s w.1 (hWE_le w.2))
+      exact fun w ↦ Subtype.ext (by simpa using hE_pow_s w.val (hWE_le w.property))
 
 /-- **Alperin's theorem** (subgroup form): if `G` is a finite `p`-group, `2 < p ^ s`, `A ◁ G`,
 and `A < B` for an abelian subgroup `B` of exponent dividing `p ^ s`, then there exists a normal
@@ -465,7 +451,7 @@ theorem exists_normal_abelian_exponent_dvd_of_exists_centralizer
       exact Subgroup.closure_induction (p := fun w _ ↦ Commute w u)
         (fun w hw ↦ (hcomm_gen u hu w hw).symm) (Commute.one_left u)
         (fun _ _ _ _ h1 h2 ↦ h1.mul_left h2) (fun _ _ h1 ↦ h1.inv_left) hv
-    exact ⟨⟨fun a b ↦ Subtype.ext (hB_le b.2 a.1 a.2)⟩⟩
+    exact ⟨⟨fun a b ↦ Subtype.ext (hB_le b.property a.val a.property)⟩⟩
   have hBexp : Monoid.exponent ↥B ∣ p ^ s := by
     rw [Monoid.exponent_dvd_iff_forall_pow_eq_one]
     have hB_le : B ≤
@@ -480,7 +466,7 @@ theorem exists_normal_abelian_exponent_dvd_of_exists_centralizer
         (fun a ha ↦ ⟨Subgroup.mem_sup_left ha, pow_eq_one_of_exponent_dvd hAexp ha⟩) ?_
       rw [Subgroup.zpowers_le]
       exact ⟨Subgroup.mem_sup_right (Subgroup.mem_zpowers x), hxpow⟩
-    exact fun b ↦ Subtype.ext (by simpa using (hB_le b.2).2)
+    exact fun b ↦ Subtype.ext (by simpa using (hB_le b.property).2)
   exact exists_normal_abelian_exponent_dvd_of_lt_abelian hG hs hAB hBexp
 
 /-- **Alperin's theorem** (maximal normal abelian subgroup of exponent dividing `p ^ s`):
@@ -527,7 +513,7 @@ private lemma card_subtype_ne_one [Finite G] {S : Set G} (h1 : (1 : G) ∈ S) :
   classical
   have : Fintype ↥S := Fintype.ofFinite _
   have h1card : Fintype.card {x : ↥S // (x : G) = 1} = 1 :=
-    Fintype.card_eq_one_iff.mpr ⟨⟨⟨1, h1⟩, rfl⟩, fun x ↦ Subtype.ext (Subtype.ext x.2)⟩
+    Fintype.card_eq_one_iff.mpr ⟨⟨⟨1, h1⟩, rfl⟩, fun x ↦ Subtype.ext (Subtype.ext x.property)⟩
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_subtype_compl, h1card]
 
 /-- **Berkovich's theorem** (1998): if `G` is a finite `p`-group, `2 < p ^ k`, and `A < B` with
@@ -545,7 +531,7 @@ theorem card_abelian_index_prime_exponent_dvd_modEq_one
   have hA_le_C : A ≤ C := hAB.le.trans hB_le_C
   let A_C : Subgroup ↥C := A.subgroupOf C
   have hAC_center : A_C ≤ Subgroup.center ↥C := fun a ha ↦
-    Subgroup.mem_center_iff.mpr fun c ↦ Subtype.ext (c.2 a.1 ha).symm
+    Subgroup.mem_center_iff.mpr fun c ↦ Subtype.ext (c.property a.val ha).symm
   have : A_C.Normal := Subgroup.normal_of_le_center hAC_center
   have : IsMulCommutative ↥(B.subgroupOf C) := isMulCommutative_subgroupOf
   obtain ⟨N₀, hN₀norm, hAN₀, _, _, hN₀exp⟩ :=
@@ -600,7 +586,8 @@ theorem card_abelian_index_prime_exponent_dvd_modEq_one
       exact A_C.mul_mem (A_C.mul_mem hxp hyp_mem) (A_C.pow_mem (hy_comm_mem x) _)
     · rw [Commute.mul_pow_eq_pow_mul_pow_mul_commutatorElement_pow_choose_two hcx hcy,
         hxpk, hypk, one_mul, one_mul]
-      rcases prime_dvd_pow_choose_two hp.out hk with ⟨t, ht⟩
+      rcases Nat.dvd_choose_of_lt_pow_factorization (n := p ^ k) (i := 2) (by decide)
+        (by rwa [hp.out.factorization_pow, Finsupp.single_eq_same]) with ⟨t, ht⟩
       rw [ht, pow_mul, hy_comm_pow_p x, one_pow]
   have hpow_ybar : ∀ n : ℕ, ∀ q ∈ Sbar, ybar ^ n * q ∈ Sbar := fun n ↦ by
     induction n with
@@ -608,7 +595,7 @@ theorem card_abelian_index_prime_exponent_dvd_modEq_one
     | succ n ihn => intro q hq; rw [pow_succ', mul_assoc]; exact hmul_ybar _ (ihn q hq)
   let H_y : Subgroup Q := Subgroup.zpowers ybar
   have hHy_smul_mem : ∀ h : ↥H_y, ∀ q ∈ Sbar, (h : Q) * q ∈ Sbar := fun h q hq ↦ by
-    rcases h.2 with ⟨r, hr⟩
+    rcases h.property with ⟨r, hr⟩
     dsimp only at hr
     have hmod : ybar ^ r = ybar ^ (r % (p : ℤ)).toNat := by
       have hp0 : (0 : ℤ) < p := Nat.cast_pos.mpr hp.out.pos
@@ -622,9 +609,9 @@ theorem card_abelian_index_prime_exponent_dvd_modEq_one
     rw [← hr, hmod]
     exact hpow_ybar _ q hq
   let _ : MulAction ↥H_y ↥Sbar :=
-    { smul := fun h q ↦ ⟨(h : Q) * q.1, hHy_smul_mem h q.1 q.2⟩
-      one_smul := fun q ↦ Subtype.ext (one_mul q.1)
-      mul_smul := fun h₁ h₂ q ↦ Subtype.ext (mul_assoc (h₁ : Q) (h₂ : Q) q.1) }
+    { smul := fun h q ↦ ⟨(h : Q) * q.val, hHy_smul_mem h q.val q.property⟩
+      one_smul := fun q ↦ Subtype.ext (one_mul q.val)
+      mul_smul := fun h₁ h₂ q ↦ Subtype.ext (mul_assoc (h₁ : Q) (h₂ : Q) q.val) }
   have hp_dvd_Sbar : p ∣ Nat.card ↥Sbar := by
     have : Fintype ↥H_y := Fintype.ofFinite _
     have : Fintype ↥Sbar := Fintype.ofFinite _
@@ -633,7 +620,7 @@ theorem card_abelian_index_prime_exponent_dvd_modEq_one
         Fintype.card (MulAction.orbit ↥H_y (Quotient.out ω)) = p := fun ω ↦ by
       have hstab : Fintype.card ↥(MulAction.stabilizer ↥H_y (Quotient.out ω)) = 1 :=
         Fintype.card_eq_one_iff.mpr ⟨1, fun g ↦ Subtype.ext (Subtype.ext <|
-          mul_right_cancel ((congrArg Subtype.val g.2).trans (one_mul _).symm))⟩
+          mul_right_cancel ((congrArg Subtype.val g.property).trans (one_mul _).symm))⟩
       have heq := MulAction.card_orbit_mul_card_stabilizer_eq_card_group ↥H_y (Quotient.out ω)
       have hHy_card : Fintype.card ↥H_y = p := by
         rw [← Nat.card_eq_fintype_card]
@@ -664,13 +651,13 @@ theorem card_abelian_index_prime_exponent_dvd_modEq_one
     have hHq_card : Nat.card ↥Hq = p * Nat.card ↥A_C := by
       have hmul := Subgroup.card_eq_card_quotient_mul_card_subgroup (A_C.subgroupOf Hq)
       let φ : ↥Hq →* Subgroup.zpowers (π x) :=
-        MonoidHom.codRestrict (π.comp Hq.subtype) _ fun z ↦ z.2
+        MonoidHom.codRestrict (π.comp Hq.subtype) _ fun z ↦ z.property
       have hsurj : Function.Surjective φ := fun ⟨u, hu⟩ ↦ by
         obtain ⟨z, rfl⟩ := QuotientGroup.mk'_surjective A_C u; exact ⟨⟨z, hu⟩, rfl⟩
       have hker : φ.ker = A_C.subgroupOf Hq := by
         ext z
         rw [MonoidHom.mem_ker, Subtype.ext_iff]
-        change π z.1 = 1 ↔ z.1 ∈ A_C
+        change π z.val = 1 ↔ z.val ∈ A_C
         rw [← MonoidHom.mem_ker, QuotientGroup.ker_mk']
       have heq := Nat.card_congr (QuotientGroup.quotientKerEquivOfSurjective φ hsurj).toEquiv
       rw [hker, Nat.card_zpowers, hq_ord] at heq
@@ -684,7 +671,7 @@ theorem card_abelian_index_prime_exponent_dvd_modEq_one
       isMulCommutative_of_central_index_prime hAC_le_Hq
         (fun z _ a ha ↦ (Subgroup.mem_center_iff.mp (hAC_center ha) z).symm) hHq_card
     have hΦ_comm : IsMulCommutative ↥(Φ (π x)) := ⟨⟨fun u v ↦ by
-      rcases u.2 with ⟨a, ha, hau⟩; rcases v.2 with ⟨b, hb, hbv⟩
+      rcases u.property with ⟨a, ha, hau⟩; rcases v.property with ⟨b, hb, hbv⟩
       apply Subtype.ext
       simpa [← hau, ← hbv] using congrArg Subtype.val (comm_of_isMulCommutative ha hb)⟩⟩
     have hΦ_exp : Monoid.exponent ↥(Φ (π x)) ∣ p ^ k := by
@@ -703,7 +690,7 @@ theorem card_abelian_index_prime_exponent_dvd_modEq_one
         mul_comm, zpow_mul, zpow_natCast, hxpk, one_zpow, hA_pow_k _ hdiff, mul_one]
     exact ⟨hΦ_comm, lt_of_le_of_card_eq_prime_mul hA_le_Φ hΦ_card, hΦ_card, hΦ_exp⟩
   -- For each T ∈ 𝒯, the fiber {q ∈ Sbar' | Φ q = T} has cardinality p - 1.
-  have hfiber_card : ∀ T : ↥𝒯, Nat.card {q : ↥Sbar' | Φ q.1 = T.1} = p - 1 := by
+  have hfiber_card : ∀ T : ↥𝒯, Nat.card {q : ↥Sbar' | Φ q.val = T.val} = p - 1 := by
     rintro ⟨T, hTcomm, hAT, hTcard, hTexp⟩
     have hT_le_C : T ≤ C := fun t ht a ha ↦ comm_of_isMulCommutative (hAT.le ha) ht
     set T_C : Subgroup ↥C := T.subgroupOf C
@@ -716,12 +703,12 @@ theorem card_abelian_index_prime_exponent_dvd_modEq_one
       have hquot : Nat.card (↥T_C ⧸ A_C.subgroupOf T_C) = p :=
         Nat.eq_of_mul_eq_mul_right Nat.card_pos hmul.symm
       let φ : ↥T_C →* Q_T :=
-        MonoidHom.codRestrict (π.comp T_C.subtype) Q_T fun z ↦ ⟨z.1, z.2, rfl⟩
+        MonoidHom.codRestrict (π.comp T_C.subtype) Q_T fun z ↦ ⟨z.val, z.property, rfl⟩
       have hsurj : Function.Surjective φ := by rintro ⟨_, z, hz, rfl⟩; exact ⟨⟨z, hz⟩, rfl⟩
       have hker : φ.ker = A_C.subgroupOf T_C := by
         ext z
         rw [MonoidHom.mem_ker, Subtype.ext_iff]
-        change π z.1 = 1 ↔ z.1 ∈ A_C
+        change π z.val = 1 ↔ z.val ∈ A_C
         rw [← MonoidHom.mem_ker, QuotientGroup.ker_mk']
       have heq := Nat.card_congr (QuotientGroup.quotientKerEquivOfSurjective φ hsurj).toEquiv
       rw [hker, hquot] at heq; exact heq.symm
@@ -731,25 +718,26 @@ theorem card_abelian_index_prime_exponent_dvd_modEq_one
       exact h
     have hTC_map : T_C.map C.subtype = T := by
       ext x; exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ⟨⟨x, hT_le_C hx⟩, hx, rfl⟩⟩
-    have hbij : {q : ↥Sbar' | Φ q.1 = T} ≃ {u : ↥Q_T // (u : Q) ≠ 1} :=
-      { toFun := fun q ↦ ⟨⟨q.1.1, by
-          have hHq_eq : (Subgroup.zpowers q.1.1).comap π = T_C :=
-            Subgroup.map_injective Subtype.val_injective (q.2.trans hTC_map.symm)
-          have hmem : q.1.1 ∈ ((Subgroup.zpowers q.1.1).comap π).map π := by
+    have hbij : {q : ↥Sbar' | Φ q.val = T} ≃ {u : ↥Q_T // (u : Q) ≠ 1} :=
+      { toFun := fun q ↦ ⟨⟨q.val.val, by
+          have hHq_eq : (Subgroup.zpowers q.val.val).comap π = T_C :=
+            Subgroup.map_injective Subtype.val_injective (q.property.trans hTC_map.symm)
+          have hmem : q.val.val ∈ ((Subgroup.zpowers q.val.val).comap π).map π := by
             rw [Subgroup.map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective A_C)]
-            exact Subgroup.mem_zpowers q.1.1
-          rwa [hHq_eq] at hmem⟩, q.1.2.2⟩
-        invFun := fun u ↦ ⟨⟨u.1.1, by
-          rcases u.1.2 with ⟨z, hz, hzq⟩
-          refine ⟨⟨z, hzq, ?_, ?_⟩, u.2⟩
-          · have hpow := hQT_pow u.1
+            exact Subgroup.mem_zpowers q.val.val
+          rwa [hHq_eq] at hmem⟩, q.val.property.2⟩
+        invFun := fun u ↦ ⟨⟨u.val.val, by
+          rcases u.val.property with ⟨z, hz, hzq⟩
+          refine ⟨⟨z, hzq, ?_, ?_⟩, u.property⟩
+          · have hpow := hQT_pow u.val
             rwa [← hzq, ← map_pow, ← MonoidHom.mem_ker, QuotientGroup.ker_mk'] at hpow
           · exact Subtype.ext (by simpa using pow_eq_one_of_exponent_dvd hTexp hz)⟩, by
-          have hu_ord : orderOf (u.1 : Q) = p := orderOf_eq_prime_of_pow u.2 (hQT_pow u.1)
-          have hzeq : Subgroup.zpowers (u.1 : Q) = Q_T :=
-            Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr u.1.2)
+          have hu_ord : orderOf (u.val : Q) = p :=
+            orderOf_eq_prime_of_pow u.property (hQT_pow u.val)
+          have hzeq : Subgroup.zpowers (u.val : Q) = Q_T :=
+            Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr u.val.property)
               (by rw [Nat.card_zpowers, hu_ord, hQT_card])
-          change ((Subgroup.zpowers (u.1 : Q)).comap π).map C.subtype = T
+          change ((Subgroup.zpowers (u.val : Q)).comap π).map C.subtype = T
           rw [hzeq, Subgroup.comap_map_eq_self (by rwa [QuotientGroup.ker_mk']), hTC_map]⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl) }
@@ -759,7 +747,7 @@ theorem card_abelian_index_prime_exponent_dvd_modEq_one
   have hSbar'_card : Nat.card ↥Sbar' = (p - 1) * Nat.card ↥𝒯 := by
     have : Fintype ↥Sbar' := Fintype.ofFinite _
     have : Fintype ↥𝒯 := Fintype.ofFinite _
-    let f : ↥Sbar' → ↥𝒯 := fun q ↦ ⟨Φ q.1, hΦ_mem q.1 q.2⟩
+    let f : ↥Sbar' → ↥𝒯 := fun q ↦ ⟨Φ q.val, hΦ_mem q.val q.property⟩
     rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← Finset.card_univ,
       Finset.card_eq_sum_card_fiberwise (f := f) (t := Finset.univ) (fun _ _ ↦ Finset.mem_univ _)]
     have hterm : ∀ T : ↥𝒯, ({q ∈ (Finset.univ : Finset ↥Sbar') | f q = T}).card = p - 1 :=
@@ -768,16 +756,18 @@ theorem card_abelian_index_prime_exponent_dvd_modEq_one
       rw [Nat.card_eq_fintype_card] at hT
       rw [← hT, ← Fintype.card_coe]
       exact Fintype.card_congr
-        { toFun := fun q ↦ ⟨q.1, by simpa [f, Subtype.ext_iff] using (Finset.mem_filter.mp q.2).2⟩
-          invFun := fun q ↦ ⟨q.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Subtype.ext q.2⟩⟩
+        { toFun := fun q ↦
+            ⟨q.val, by simpa [f, Subtype.ext_iff] using (Finset.mem_filter.mp q.property).2⟩
+          invFun := fun q ↦
+            ⟨q.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Subtype.ext q.property⟩⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
     simp_rw [hterm, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm]
   have hSbar_card : Nat.card ↥Sbar = 1 + (p - 1) * Nat.card ↥𝒯 := by
     have h1_mem : (1 : Q) ∈ Sbar := ⟨1, map_one π, by simp, one_pow _⟩
     have heq : ↥Sbar' ≃ {q : ↥Sbar // (q : Q) ≠ 1} :=
-      { toFun := fun q ↦ ⟨⟨q.1, q.2.1⟩, q.2.2⟩
-        invFun := fun q ↦ ⟨q.1.1, q.1.2, q.2⟩
+      { toFun := fun q ↦ ⟨⟨q.val, q.property.1⟩, q.property.2⟩
+        invFun := fun q ↦ ⟨q.val.val, q.val.property, q.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     have hne : Nat.card ↥Sbar' = Nat.card ↥Sbar - 1 := by
@@ -865,22 +855,18 @@ theorem two_mul_factorization_gl_eq {p : ℕ} [hp : Fact p.Prime] (d : ℕ) :
     simpa [Nat.card_zmod] using Matrix.card_GL_field (n := d) (𝔽 := ZMod p)
   rw [hcard]
   have hne : ∀ i ∈ (Finset.univ : Finset (Fin d)), p ^ d - p ^ (i : ℕ) ≠ 0 := fun i _ ↦ by
-    have := Nat.pow_lt_pow_right hp.out.one_lt i.2; omega
-  rw [Nat.factorization_prod hne]
-  change 2 * Finsupp.applyAddHom p (∑ i : Fin d, (p ^ d - p ^ (i : ℕ)).factorization) = _
-  rw [map_sum]
-  have hterm : ∀ i : Fin d,
-      Finsupp.applyAddHom p (p ^ d - p ^ (i : ℕ)).factorization = i.1 := fun i ↦ by
-    change (p ^ d - p ^ (i : ℕ)).factorization p = i.1
-    have hsub : p ^ d - p ^ (i : ℕ) = p ^ (i : ℕ) * (p ^ (d - i.1) - 1) := by
-      rw [Nat.mul_sub_left_distrib, mul_one, ← pow_add, Nat.add_sub_of_le i.2.le]
-    have hcop_ne : p ^ (d - i.1) - 1 ≠ 0 := by
-      have := one_lt_pow₀ hp.out.one_lt (show d - i.1 ≠ 0 by omega); omega
-    have hnot_dvd : ¬ p ∣ p ^ (d - i.1) - 1 := fun hdvd ↦ hp.out.not_dvd_one <|
+    have := Nat.pow_lt_pow_right hp.out.one_lt i.isLt; omega
+  rw [Nat.factorization_prod_apply hne]
+  have hterm : ∀ i : Fin d, (p ^ d - p ^ (i : ℕ)).factorization p = i.val := fun i ↦ by
+    have hsub : p ^ d - p ^ (i : ℕ) = p ^ (i : ℕ) * (p ^ (d - i.val) - 1) := by
+      rw [Nat.mul_sub_left_distrib, mul_one, ← pow_add, Nat.add_sub_of_le i.isLt.le]
+    have hcop_ne : p ^ (d - i.val) - 1 ≠ 0 := by
+      have := one_lt_pow₀ hp.out.one_lt (show d - i.val ≠ 0 by omega); omega
+    have hnot_dvd : ¬ p ∣ p ^ (d - i.val) - 1 := fun hdvd ↦ hp.out.not_dvd_one <|
       (Nat.dvd_sub_iff_right (Nat.one_le_pow _ _ hp.out.pos)
         (dvd_pow_self p (by omega))).mp hdvd
     rw [hsub, Nat.factorization_mul (pow_ne_zero _ hp.out.ne_zero) hcop_ne,
-      Finsupp.add_apply, hp.out.factorization_pow, Finsupp.single_eq_same,
+      add_apply, hp.out.factorization_pow, Finsupp.single_eq_same,
       Nat.factorization_eq_zero_of_not_dvd hnot_dvd, add_zero]
   simp_rw [hterm]
   rw [Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ i) d, mul_comm, Finset.sum_range_id_mul_two]
@@ -907,7 +893,7 @@ theorem two_mul_factorization_mulAut_le [Finite G] [hp : Fact p.Prime] (hG : IsP
       ((p ^ (r - d)) ^ d * Nat.card (Matrix.GeneralLinearGroup (Fin d) (ZMod p))).factorization p :=
     (Nat.factorization_le_iff_dvd (Nat.card_pos (α := MulAut G)).ne' hrhs_ne).mpr hdvd p
   rw [Nat.factorization_mul (pow_ne_zero _ (pow_ne_zero _ hp.out.ne_zero)) hgl_pos.ne',
-    Finsupp.add_apply, ← pow_mul, hp.out.factorization_pow, Finsupp.single_eq_same] at hfac_le
+    add_apply, ← pow_mul, hp.out.factorization_pow, Finsupp.single_eq_same] at hfac_le
   have h2le : 2 * (Nat.card (MulAut G)).factorization p ≤
       2 * ((r - d) * d) + d * (d - 1) := by
     have hgl := two_mul_factorization_gl_eq (p := p) d

@@ -12,6 +12,7 @@ public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.GammaRatioAfe
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.Quotient
@@ -110,13 +111,6 @@ theorem sin_pi_div_four_ne_zero_of_abs_re_lt_two {w : ℂ} (hre : |w.re| < 2) (h
   have hne : ((Real.pi / 4 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
   exact hw ((_root_.mul_eq_zero.mp hw0).resolve_left hne)
 
-private lemma abs_sinh_eq_sinh_abs (y : ℝ) : |Real.sinh y| = Real.sinh |y| := by
-  rcases le_or_gt 0 y with hy | hy
-  · rw [abs_of_nonneg hy, abs_of_nonneg (Real.sinh_nonneg_iff.mpr hy)]
-  · have hsy : Real.sinh y < 0 := by
-      rw [← Real.sinh_zero]; exact Real.sinh_strictMono hy
-    rw [abs_of_neg hy, Real.sinh_neg, abs_of_neg hsy]
-
 private lemma exp_div_four_le_sinh {u : ℝ} (hu : 1 / 2 ≤ u) :
     Real.exp u / 4 ≤ Real.sinh u := by
   rw [Real.sinh_eq]
@@ -145,7 +139,7 @@ private lemma norm_afeKernel_le_pi_of_im_ge_two {x y : ℝ} (hy : 2 ≤ |y|) :
     calc Real.exp (Real.pi / 4 * |y|) / 4
         ≤ Real.sinh (Real.pi / 4 * |y|) := exp_div_four_le_sinh hu
       _ = |Real.sinh (Real.pi / 4 * y)| := by
-          rw [abs_sinh_eq_sinh_abs, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < Real.pi / 4)]
+          rw [Real.abs_sinh, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < Real.pi / 4)]
       _ ≤ ‖Complex.sin (((Real.pi / 4 * x : ℝ) : ℂ) + ((Real.pi / 4 * y : ℝ) : ℂ) * I)‖ :=
           abs_sinh_le_norm_sin _ _
   have hexp_le : Real.exp (Real.pi / 4 * y) ≤ Real.exp (Real.pi / 4 * |y|) :=
@@ -440,7 +434,7 @@ private lemma norm_completedRiemannZeta_strip_le {z : ℂ} (hlo : (1 / 2 : ℝ) 
       have he := Real.exp_one_lt_d9
       have hexp_half : Real.exp (1 / 2 : ℝ) ≤ 2 := by
         have hsq' : Real.exp (1 / 2 : ℝ) ^ 2 = Real.exp 1 := by
-          rw [← Real.exp_nat_mul]; norm_num
+          rw [← Real.exp_natCast_mul]; norm_num
         nlinarith [Real.exp_pos (1 / 2 : ℝ)]
       have hexp25 : Real.exp (5 / 2 : ℝ) = Real.exp 1 * Real.exp 1 * Real.exp (1 / 2 : ℝ) := by
         rw [← Real.exp_add, ← Real.exp_add]; norm_num
@@ -855,34 +849,6 @@ theorem hardyZ_add_pole_eq_integral (t : ℝ) :
         (differentiableAt_completedZeta hsw0 hsw1).comp w
           ((differentiableAt_const s).add differentiableAt_id)
       exact (hΛd.mul (analyticAt_afeKernel hre hw0).differentiableAt).differentiableWithinAt
-    have hH_mero : ∀ p ∈ S, p ∈ U → MeromorphicAt H p := by
-      intro p hp _
-      simp only [S, Finset.mem_insert, Finset.mem_singleton] at hp
-      rcases hp with rfl | rfl | rfl
-      · have hH_div : H = fun w ↦ (completedRiemannZeta (s + w) *
-            Complex.exp (-I * ((Real.pi / 4 : ℝ) : ℂ) * w) * ((Real.pi / 4 : ℝ) : ℂ)) /
-            Complex.sin (((Real.pi / 4 : ℝ) : ℂ) * w) := by
-          funext w; dsimp only [H]; rw [afeKernel_def, mellinKernel4_def]; ring
-        rw [hH_div]
-        have hopen : IsOpen {w : ℂ | s + w ≠ 0 ∧ s + w ≠ 1} :=
-          (isOpen_ne.preimage (continuous_const.add continuous_id)).inter
-            (isOpen_ne.preimage (continuous_const.add continuous_id))
-        have hdiff : DifferentiableOn ℂ (fun w ↦ completedRiemannZeta (s + w))
-            {w : ℂ | s + w ≠ 0 ∧ s + w ≠ 1} := fun w hw ↦
-          ((differentiableAt_completedZeta hw.1 hw.2).comp w
-            ((differentiableAt_const s).add differentiableAt_id)).differentiableWithinAt
-        have hΛ_an : AnalyticAt ℂ (fun w ↦ completedRiemannZeta (s + w)) 0 :=
-          hdiff.analyticAt (hopen.mem_nhds ⟨by simpa, by simpa⟩)
-        have hsin_an : AnalyticAt ℂ (fun w ↦ Complex.sin (((Real.pi / 4 : ℝ) : ℂ) * w)) 0 :=
-          (Complex.differentiable_sin.comp ((differentiable_const _).mul differentiable_id)
-            |>.differentiableOn).analyticAt (isOpen_univ.mem_nhds trivial)
-        exact ((hΛ_an.mul (analyticAt_const.mul analyticAt_id).cexp).mul
-          analyticAt_const).meromorphicAt.div hsin_an.meromorphicAt
-      · exact (meromorphicAt_completedZeta_add s (1 - s)).mul
-          (analyticAt_afeKernel (by simp [s]; norm_num)
-            (fun h0 ↦ hs_ne1 (sub_eq_zero.mp h0).symm)).meromorphicAt
-      · exact (meromorphicAt_completedZeta_add s (-s)).mul
-          (analyticAt_afeKernel (by simp [s]; norm_num) (neg_ne_zero.mpr hs_ne0)).meromorphicAt
     have hmem_int : ∀ p ∈ S, p ∈ Set.Ioo z₀.re w₀.re ×ℂ Set.Ioo z₀.im w₀.im := by
       intro p hp
       simp only [S, Finset.mem_insert, Finset.mem_singleton] at hp
@@ -911,8 +877,8 @@ theorem hardyZ_add_pole_eq_integral (t : ℝ) :
         fun hS ↦ hoff w hS hw⟩
     have hcont_fr : ContinuousOn H (frontier (Complex.Rectangle z₀ w₀)) :=
       hH_diff.continuousOn.mono hfr_sub
-    have hres_thm := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU hH_diff hH_mero
-      (Complex.isPiecewiseC1On_rectBoundary z₀ w₀)
+    have hres_thm := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU hH_diff
+      (Complex.isPiecewiseC1On_rectBoundary z₀ w₀).absolutelyContinuousOnInterval
       (fun u _ ↦ hrect_U (Complex.rectBoundary_mem_rectangle u))
       (by simp)
       (fun u _ hS ↦ hoff _ hS (Complex.rectBoundary_mem_frontier u))
@@ -923,10 +889,10 @@ theorem hardyZ_add_pole_eq_integral (t : ℝ) :
     have hne01 : (0 : ℂ) ≠ 1 - s := fun h0 ↦ hs_ne1 (sub_eq_zero.mp h0.symm).symm
     have hne02 : (0 : ℂ) ≠ -s := fun h0 ↦ hs_ne0 (neg_eq_zero.mp h0.symm)
     have hne12 : 1 - s ≠ -s := fun h0 ↦ one_ne_zero (by linear_combination h0 : (1 : ℂ) = 0)
-    have hsum_res : ∑ p ∈ S, TauCeti.Contour.windingNumber (Complex.rectBoundary z₀ w₀) 0 4 p *
+    have hsum_res : ∑ p ∈ S, TauCeti.Contour.windingNumber (Complex.rectBoundary z₀ w₀) 0 4 p •
         TauCeti.Contour.residue H p =
         completedRiemannZeta s + afeKernel (1 - s) - afeKernel (-s) := by
-      rw [Finset.sum_congr rfl (fun p hp ↦ by rw [hwind p hp, one_mul])]
+      rw [Finset.sum_congr rfl (fun p hp ↦ by rw [hwind p hp, one_smul])]
       dsimp only [S]
       rw [Finset.sum_insert (by simp [hne01, hne02]), Finset.sum_insert (by simp [hne12]),
         Finset.sum_singleton, hres0, hres1, hres2]
@@ -963,8 +929,9 @@ theorem hardyZ_add_pole_eq_integral (t : ℝ) :
         funext v; rw [Complex.add_conj]
       rw [hre_fun, intervalIntegral.integral_ofReal, intervalIntegral.integral_const_mul]
       push_cast; ring
+    simp only [smul_eq_mul] at hres_thm
     rw [← hres_thm]
-    simp only [smul_eq_mul, Complex.ofReal_neg, Complex.ofReal_one]
+    simp only [Complex.ofReal_neg, Complex.ofReal_one]
     have hre_cast : ∀ x : ℝ, (x : ℂ) + -(R : ℂ) * I = (x : ℂ) + ((-R : ℝ) : ℂ) * I := fun x ↦ by
       push_cast; ring
     simp_rw [hre_cast]
@@ -1152,7 +1119,7 @@ theorem hardyZ_add_pole_eq_tsum {t : ℝ} (ht : 0 < t) :
     let s : ℂ := (1 / 2 : ℂ) + (t : ℂ) * I
     hardyZ t + 2 * (afeKernel (1 - s)).re / ‖Complex.Gammaℝ s‖ =
       2 * (∑' n : ℕ, if n = 0 then (0 : ℝ) else
-        (Complex.exp ((riemannSiegelTheta t : ℂ) * I) * (n : ℂ) ^ (-s) *
+        (Complex.exp ((RiemannSiegel.theta t : ℂ) * I) * (n : ℂ) ^ (-s) *
           (((2 * Real.pi : ℝ) : ℂ)⁻¹ *
             ∫ v : ℝ, ((Real.sqrt (t / (2 * Real.pi)) / (n : ℝ) : ℝ) : ℂ) ^ (1 + (v : ℂ) * I) *
               gammaRatio4 t (1 + (v : ℂ) * I) * mellinKernel4 (1 + (v : ℂ) * I))).re) := by
@@ -1161,7 +1128,7 @@ theorem hardyZ_add_pole_eq_tsum {t : ℝ} (ht : 0 < t) :
   congr 1
   set F : ℕ → ℝ → ℂ := fun n v ↦
     if n = 0 then 0 else
-      Complex.exp ((riemannSiegelTheta t : ℂ) * I) * (n : ℂ) ^ (-s) *
+      Complex.exp ((RiemannSiegel.theta t : ℂ) * I) * (n : ℂ) ^ (-s) *
         (((Real.sqrt (t / (2 * Real.pi)) / (n : ℝ) : ℝ) : ℂ) ^ (1 + (v : ℂ) * I) *
           gammaRatio4 t (1 + (v : ℂ) * I) * mellinKernel4 (1 + (v : ℂ) * I))
   have hX_pos : 0 < Real.sqrt (t / (2 * Real.pi)) := Real.sqrt_pos.mpr (by positivity)
@@ -1177,10 +1144,27 @@ theorem hardyZ_add_pole_eq_tsum {t : ℝ} (ht : 0 < t) :
     have hΛ := completedZeta_eq_tsum_of_one_lt_re hre
     rw [← Complex.Gammaℝ_def] at hΛ
     have hfactor : completedRiemannZeta (s + w) / (‖Complex.Gammaℝ s‖ : ℝ) * afeKernel w =
-        (Complex.exp ((riemannSiegelTheta t : ℂ) * I) *
+        (Complex.exp ((RiemannSiegel.theta t : ℂ) * I) *
           ((Real.sqrt (t / (2 * Real.pi)) : ℝ) : ℂ) ^ w *
           gammaRatio4 t w * mellinKernel4 w) * ∑' n : ℕ, 1 / (n : ℂ) ^ (s + w) := by
-      rw [hΛ, afeKernel_def, exp_riemannSiegelTheta_mul_I t]
+      have hexp_th : Complex.exp ((RiemannSiegel.theta t : ℂ) * I) =
+          Complex.Gammaℝ s / (‖Complex.Gammaℝ s‖ : ℂ) := by
+        set z : ℂ := (1 / 4 : ℂ) + (t / 2 : ℂ) * I
+        have hs2 : s / 2 = z := by dsimp [s, z]; ring
+        have hz_slit : z ∈ Complex.slitPlane :=
+          Complex.mem_slitPlane_iff.mpr (Or.inl (by simp [z]))
+        set u : ℂ := (Real.log Real.pi : ℂ) * (-s / 2) + TauCeti.logGamma z
+        have hGR : Complex.Gammaℝ s = Complex.exp u := by
+          rw [Complex.Gammaℝ_def,
+            Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_pos.ne'),
+            ← Complex.ofReal_log Real.pi_pos.le, hs2, ← TauCeti.exp_logGamma hz_slit,
+            ← Complex.exp_add]
+        have hu_im : u.im = RiemannSiegel.theta t := by
+          rw [RiemannSiegel.theta_def]
+          simp [u, s, z]; ring
+        rw [hGR, Complex.norm_exp, Complex.ofReal_exp, ← Complex.exp_sub]
+        congr 1; apply Complex.ext <;> simp [hu_im]
+      rw [hΛ, afeKernel_def, hexp_th]
       have hGR_rat := gammaℝ_ratio_mul_exp_eq_of_pos ht v
       have h1 : Complex.Gammaℝ (s + w) / (‖Complex.Gammaℝ s‖ : ℝ) *
           Complex.exp (-I * ((Real.pi / 4 : ℝ) : ℂ) * w) =

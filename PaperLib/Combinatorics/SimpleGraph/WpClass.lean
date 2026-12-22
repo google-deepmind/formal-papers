@@ -33,6 +33,11 @@ canonical Mathlib `SimpleGraph` carriers and establishes its deletion and order 
   `SimpleGraph.IsWpGraph.deleteVertices_isWellCovered_of_card`,
   `SimpleGraph.isWpGraph_iff_forall_deleteVertices_card`,
   `SimpleGraph.IsWpGraph.mul_indepNum_le_card`, `SimpleGraph.IsWpGraph.not_isIsolated`.
+
+## References
+
+* Do Trong Hoang, Vadim E. Levit, Eugen Mandrescu, *Structural properties and characterizations
+  of $\mathbf{W}_{p}$ class*, arXiv:2509.03847 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -96,12 +101,12 @@ lemma IsWpGraph.nonempty {G : SimpleGraph V} {p : ℕ} (h : G.IsWpGraph p) : Non
 theorem IsWpGraph.anti {G : SimpleGraph V} {p q : ℕ} (hq : 1 ≤ q) (hqp : q ≤ p)
     (hp : G.IsWpGraph p) : G.IsWpGraph q := by
   refine ⟨hq, hqp.trans hp.le_natCard, fun A hAind hAdisj ↦ ?_⟩
-  let A' : Fin p → Finset V := fun i ↦ if h : i.1 < q then A ⟨i.1, h⟩ else ∅
+  let A' : Fin p → Finset V := fun i ↦ if h : i.val < q then A ⟨i.val, h⟩ else ∅
   have hA'ind : ∀ i, G.IsIndepSet (A' i : Set V) := by
     intro i
     dsimp only [A']
     split_ifs with h
-    · exact hAind ⟨i.1, h⟩
+    · exact hAind ⟨i.val, h⟩
     · simp
   have hA'disj : Pairwise (Disjoint on A') := by
     intro i j hij
@@ -116,7 +121,7 @@ theorem IsWpGraph.anti {G : SimpleGraph V} {p q : ℕ} (hq : 1 ≤ q) (hqp : q �
   · exact hS'disj (fun h ↦ hij (Fin.castLE_injective hqp h))
   · have hsub := hS'sub (Fin.castLE hqp i)
     dsimp only [A', Fin.val_castLE] at hsub
-    rwa [dite_eq_left i.2] at hsub
+    rwa [dite_eq_left i.isLt] at hsub
 
 private lemma Iso.isWpGraph_imp {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) {p : ℕ} (hG : G.IsWpGraph p) : H.IsWpGraph p := by
@@ -148,8 +153,8 @@ private lemma Iso.isWpGraph_imp {G : SimpleGraph V} {H : SimpleGraph W}
       rcases Finset.mem_map.mp (Finset.mem_coe.mp hb) with ⟨v, hv, rfl⟩
       simp only [Equiv.coe_toEmbedding, RelIso.coe_fn_toEquiv] at hab ⊢
       rw [e.map_rel_iff]
-      exact (hS'max i).1 hu hv (fun h ↦ hab (congrArg e h))
-    · rw [Finset.card_map, (hS'max i).2, G.indepNum_congr e]
+      exact (hS'max i).isIndepSet hu hv (fun h ↦ hab (congrArg e h))
+    · rw [Finset.card_map, (hS'max i).card_eq, G.indepNum_congr e]
   · rw [Function.onFun, Finset.disjoint_left]
     intro x hx1 hx2
     rcases Finset.mem_map.mp hx1 with ⟨u, hu, rfl⟩
@@ -176,8 +181,8 @@ theorem isWpGraph_one_iff_isWellCovered [Finite V] [Nonempty V] (G : SimpleGraph
   · rintro ⟨-, -, h⟩ A hA
     obtain ⟨S, hSmax, -, hAS⟩ :=
       h (fun _ ↦ A) (fun _ ↦ hA) (fun i j hij ↦ (hij (Subsingleton.elim i j)).elim)
-    refine ⟨S 0, ⟨(hSmax 0).1, fun T hT ↦ ?_⟩, hAS 0⟩
-    rw [(hSmax 0).2]
+    refine ⟨S 0, ⟨(hSmax 0).isIndepSet, fun T hT ↦ ?_⟩, hAS 0⟩
+    rw [(hSmax 0).card_eq]
     exact hT.card_le_indepNum
   · intro hwc
     refine ⟨le_rfl, @Nat.card_pos V _ _, fun A hA _ ↦ ?_⟩
@@ -227,7 +232,7 @@ theorem isWpGraph_completeGraph [Finite V] {p : ℕ} (hp1 : 1 ≤ p) (hpV : p �
             ext i; simp [emptyIdx]
           rw [heq_f]
           refine Finset.sum_congr rfl fun i hi ↦ ?_
-          have hne_i : (A i).Nonempty := Finset.nonempty_iff_ne_empty.mpr (by
+          have hne_i : (A i).Nonempty := Finset.ne_empty_iff_nonempty.mp (by
             simpa [emptyIdx] using hi)
           have := hcard_le1 i
           have := hne_i.card_pos
@@ -241,12 +246,12 @@ theorem isWpGraph_completeGraph [Finite V] {p : ℕ} (hp1 : 1 ≤ p) (hpV : p �
   let eIdx : emptyIdx ≃ W₀ :=
     Fintype.equivOfCardEq (by simp [hW₀_card])
   let S : Fin p → Finset V := fun i ↦
-    if h : A i = ∅ then {(eIdx ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, h⟩⟩).1} else A i
+    if h : A i = ∅ then {(eIdx ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, h⟩⟩).val} else A i
   refine ⟨S, fun i ↦ ?_, fun i j hij ↦ ?_, fun i ↦ ?_⟩
   · dsimp only [S]
     split_ifs with h
     · exact ⟨by simp, by simp [hα]⟩
-    · have hne_i : (A i).Nonempty := Finset.nonempty_iff_ne_empty.mpr h
+    · have hne_i : (A i).Nonempty := Finset.ne_empty_iff_nonempty.mp h
       have := hcard_le1 i
       have := hne_i.card_pos
       exact ⟨hAind i, by omega⟩
@@ -259,12 +264,12 @@ theorem isWpGraph_completeGraph [Finite V] {p : ℕ} (hp1 : 1 ≤ p) (hpV : p �
       exact hij (congrArg Subtype.val heq)
     · rw [Finset.disjoint_singleton_left]
       intro hmem
-      have hw := (eIdx ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩).2
+      have hw := (eIdx ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩).property
       have hnot := (Finset.mem_sdiff.mp (hW₀_sub hw)).2
       exact hnot (Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ j, hmem⟩)
     · rw [Finset.disjoint_singleton_right]
       intro hmem
-      have hw := (eIdx ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj2⟩⟩).2
+      have hw := (eIdx ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj2⟩⟩).property
       have hnot := (Finset.mem_sdiff.mp (hW₀_sub hw)).2
       exact hnot (Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, hmem⟩)
     · exact hAdisj hij
@@ -289,6 +294,19 @@ section DeletionAndBounds
 
 variable {V : Type*}
 
+private lemma embedding_indepNum_le {U W : Type*} [Finite W] {G₁ : SimpleGraph U}
+    {G₂ : SimpleGraph W} (f : G₁ ↪g G₂) : G₁.indepNum ≤ G₂.indepNum := by
+  classical
+  have : Finite U := Finite.of_injective f f.injective
+  obtain ⟨s, hs⟩ := G₁.exists_isNIndepSet_indepNum
+  have hind : G₂.IsIndepSet (s.map f.toEmbedding : Set W) := by
+    intro _ hx _ hy hne hadj
+    simp only [Finset.coe_map, Set.mem_image, Finset.mem_coe] at hx hy
+    rcases hx with ⟨a, ha, rfl⟩
+    rcases hy with ⟨b, hb, rfl⟩
+    exact hs.isIndepSet ha hb (ne_of_apply_ne f hne) (f.map_rel_iff.mp hadj)
+  simpa [hs.card_eq] using hind.card_le_indepNum
+
 /-- If $G \in \mathbf{W}_p$ ($p \ge 2$), then for every $v : V$, $G - v \in \mathbf{W}_{p-1}$ and
 $\alpha(G - v) = \alpha(G)$. -/
 theorem IsWpGraph.deleteVertex [Finite V] {G : SimpleGraph V} {p : ℕ} (hp : 2 ≤ p)
@@ -308,7 +326,7 @@ theorem IsWpGraph.deleteVertex [Finite V] {G : SimpleGraph V} {p : ℕ} (hp : 2 
     have := hG.le_natCard
     omega
   have hind_le : (G.deleteVertex v).indepNum ≤ G.indepNum :=
-    SimpleGraph.Embedding.indepNum_le (⟨embV, Iff.rfl⟩ : G.deleteVertex v ↪g G)
+    embedding_indepNum_le (⟨embV, Iff.rfl⟩ : G.deleteVertex v ↪g G)
   have hlift : ∀ A : Fin (p - 1) → Finset {x : V // x ≠ v},
       (∀ i, (G.deleteVertex v).IsIndepSet (A i : Set {x : V // x ≠ v})) →
       Pairwise (Disjoint on A) →
@@ -318,7 +336,7 @@ theorem IsWpGraph.deleteVertex [Finite V] {G : SimpleGraph V} {p : ℕ} (hp : 2 
         ∀ i, A i ⊆ S i := by
     intro A hAind hAdisj
     let A' : Fin p → Finset V := fun i ↦
-      if h : i.1 < p - 1 then (A ⟨i.1, h⟩).map embV else {v}
+      if h : i.val < p - 1 then (A ⟨i.val, h⟩).map embV else {v}
     have hA'ind : ∀ i, G.IsIndepSet (A' i : Set V) := by
       intro i
       dsimp only [A']
@@ -326,7 +344,7 @@ theorem IsWpGraph.deleteVertex [Finite V] {G : SimpleGraph V} {p : ℕ} (hp : 2 
       · intro a ha b hb hab
         rcases Finset.mem_map.mp (Finset.mem_coe.mp ha) with ⟨u, hu, rfl⟩
         rcases Finset.mem_map.mp (Finset.mem_coe.mp hb) with ⟨w, hw, rfl⟩
-        exact hAind ⟨i.1, h⟩ hu hw (fun h' ↦ hab (congrArg Subtype.val h'))
+        exact hAind ⟨i.val, h⟩ hu hw (fun h' ↦ hab (congrArg Subtype.val h'))
       · simp
     have hA'disj : Pairwise (Disjoint on A') := by
       intro i j hij
@@ -336,19 +354,19 @@ theorem IsWpGraph.deleteVertex [Finite V] {G : SimpleGraph V} {p : ℕ} (hp : 2 
         intro x hx1 hx2
         rcases Finset.mem_map.mp hx1 with ⟨u, hu, rfl⟩
         rcases Finset.mem_map.mp hx2 with ⟨w, hw, hw_eq⟩
-        have huw : u = w := Subtype.ext (hw_eq.symm : u.1 = w.1)
+        have huw : u = w := Subtype.ext (hw_eq.symm : u.val = w.val)
         subst huw
         exact Finset.disjoint_left.mp
-          (hAdisj (fun h : (⟨i.1, hi⟩ : Fin (p - 1)) = ⟨j.1, hj1⟩ ↦
+          (hAdisj (fun h : (⟨i.val, hi⟩ : Fin (p - 1)) = ⟨j.val, hj1⟩ ↦
             hij (Fin.ext (congrArg (Fin.val : Fin (p - 1) → ℕ) h)))) hu hw
       · rw [Finset.disjoint_singleton_right]
         simp only [Finset.mem_map, not_exists, not_and]
         intro u _ huv
-        exact u.2 huv
+        exact u.property huv
       · rw [Finset.disjoint_singleton_left]
         simp only [Finset.mem_map, not_exists, not_and]
         intro u _ huv
-        exact u.2 huv
+        exact u.property huv
       · exfalso
         apply hij
         apply Fin.ext
@@ -360,43 +378,43 @@ theorem IsWpGraph.deleteVertex [Finite V] {G : SimpleGraph V} {p : ℕ} (hp : 2 
       dsimp only [A', lastIdx] at hsub
       rw [dite_eq_right (fun h ↦ (lt_irrefl _ h).elim)] at hsub
       exact Finset.singleton_subset_iff.mp hsub
-    have hv_not : ∀ i : Fin (p - 1), v ∉ S' ⟨i.1, by omega⟩ := by
+    have hv_not : ∀ i : Fin (p - 1), v ∉ S' ⟨i.val, by omega⟩ := by
       intro i hv_mem
-      have hne : (⟨i.1, by omega⟩ : Fin p) ≠ lastIdx := by
+      have hne : (⟨i.val, by omega⟩ : Fin p) ≠ lastIdx := by
         intro h
         have := congrArg Fin.val h
         dsimp only [lastIdx] at this
         omega
       exact Finset.disjoint_left.mp (hS'disj hne) hv_mem hv_in_last
     let S : Fin (p - 1) → Finset {x : V // x ≠ v} := fun i ↦
-      (S' ⟨i.1, by omega⟩).subtype (fun x ↦ x ≠ v)
+      (S' ⟨i.val, by omega⟩).subtype (fun x ↦ x ≠ v)
     refine ⟨S, fun i ↦ ?_, fun i j hij ↦ ?_, fun i ↦ ?_⟩
     · refine ⟨fun a ha b hb hab ↦ ?_, ?_⟩
       · rw [Finset.mem_coe, Finset.mem_subtype] at ha hb
-        exact (hS'max ⟨i.1, by omega⟩).1 ha hb (fun h ↦ hab (Subtype.ext h))
+        exact (hS'max ⟨i.val, by omega⟩).isIndepSet ha hb (fun h ↦ hab (Subtype.ext h))
       · dsimp only [S]
-        rw [Finset.card_subtype, Finset.filter_true_of_mem, (hS'max ⟨i.1, by omega⟩).2]
+        rw [Finset.card_subtype, Finset.filter_true_of_mem, (hS'max ⟨i.val, by omega⟩).card_eq]
         intro x hx hxv
         exact hv_not i (hxv ▸ hx)
     · rw [Function.onFun, Finset.disjoint_left]
       intro x hx1 hx2
       rw [Finset.mem_subtype] at hx1 hx2
       exact Finset.disjoint_left.mp
-        (hS'disj (fun h : (⟨i.1, by omega⟩ : Fin p) = ⟨j.1, by omega⟩ ↦
+        (hS'disj (fun h : (⟨i.val, by omega⟩ : Fin p) = ⟨j.val, by omega⟩ ↦
           hij (Fin.ext (congrArg (Fin.val : Fin p → ℕ) h)))) hx1 hx2
     · intro x hx
       rw [Finset.mem_subtype]
-      have hx' : x.1 ∈ A' ⟨i.1, by omega⟩ := by
+      have hx' : x.val ∈ A' ⟨i.val, by omega⟩ := by
         dsimp only [A']
-        rw [dite_eq_left i.2]
+        rw [dite_eq_left i.isLt]
         exact Finset.mem_map.mpr ⟨x, hx, rfl⟩
-      exact hS'sub ⟨i.1, by omega⟩ hx'
+      exact hS'sub ⟨i.val, by omega⟩ hx'
   obtain ⟨S₀, hS₀max, -, -⟩ :=
     hlift (fun _ ↦ ∅) (fun _ ↦ by simp) (fun _ _ _ ↦ Finset.disjoint_empty_left _)
   have hα_eq : (G.deleteVertex v).indepNum = G.indepNum := by
     refine le_antisymm hind_le ?_
-    rw [← (hS₀max ⟨0, by omega⟩).2]
-    exact (hS₀max ⟨0, by omega⟩).1.card_le_indepNum
+    rw [← (hS₀max ⟨0, by omega⟩).card_eq]
+    exact (hS₀max ⟨0, by omega⟩).isIndepSet.card_le_indepNum
   refine ⟨⟨hp1, hp1_card, fun A hAind hAdisj ↦ ?_⟩, hα_eq⟩
   obtain ⟨S, hSmax, hSdisj, hSsub⟩ := hlift A hAind hAdisj
   refine ⟨S, fun i ↦ ?_, hSdisj, hSsub⟩
@@ -430,8 +448,8 @@ private lemma deleteVertices_isWellCovered_of_card_aux :
       subst hvA
       obtain ⟨hGv, hαv⟩ := hG.deleteVertex hp v
       let eSingle : G.deleteVertices (({v} : Finset V) : Set V) ≃g G.deleteVertex v :=
-        { toFun := fun x ↦ ⟨x.1, by simpa using x.2⟩
-          invFun := fun x ↦ ⟨x.1, by simpa using x.2⟩
+        { toFun := fun x ↦ ⟨x.val, by simpa using x.property⟩
+          invFun := fun x ↦ ⟨x.val, by simpa using x.property⟩
           left_inv := fun ⟨_, _⟩ ↦ rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl
           map_rel_iff' := Iff.rfl }
@@ -457,17 +475,17 @@ private lemma deleteVertices_isWellCovered_of_card_aux :
       obtain ⟨hwc', hα'⟩ := ih (G.deleteVertex v) hm2 hGv A' hA'card
       let eDel : (G.deleteVertex v).deleteVertices (A' : Set {x : V // x ≠ v}) ≃g
           G.deleteVertices (A : Set V) :=
-        { toFun := fun x ↦ ⟨x.1.1, by
-            have hx1 := x.1.2
-            have hx2 := x.2
+        { toFun := fun x ↦ ⟨x.val.val, by
+            have hx1 := x.val.property
+            have hx2 := x.property
             simp only [Set.mem_compl_iff, Finset.mem_coe,
               Finset.mem_subtype, Finset.mem_erase, A'] at hx1 hx2 ⊢
             intro hmem
-            by_cases hxv : x.1.1 = v
+            by_cases hxv : x.val.val = v
             · exact hx1 hxv
             · exact hx2 ⟨hxv, hmem⟩⟩
-          invFun := fun x ↦ ⟨⟨x.1, fun h ↦ x.2 (h ▸ hvA)⟩, by
-            have hx := x.2
+          invFun := fun x ↦ ⟨⟨x.val, fun h ↦ x.property (h ▸ hvA)⟩, by
+            have hx := x.property
             simp only [Set.mem_compl_iff, Finset.mem_coe, Finset.mem_subtype,
               Finset.mem_erase, A'] at hx ⊢
             exact fun h ↦ hx h.2⟩
@@ -495,15 +513,15 @@ private lemma not_isIsolated_of_indepNum_deleteVertex_eq [Finite V] {G : SimpleG
   have hv_not : v ∉ N.map emb := by
     simp only [Finset.mem_map, Function.Embedding.coeFn_mk, not_exists, not_and, emb]
     intro u _ huv
-    exact u.2 huv
+    exact u.property huv
   have hins : G.IsIndepSet ((insert v (N.map emb) : Finset V) : Set V) := by
     intro a ha b hb hab
     rw [Finset.coe_insert] at ha hb
     simp only [Finset.coe_map, Function.Embedding.coeFn_mk, emb] at ha hb
     rcases ha with rfl | ⟨u, hu, rfl⟩ <;> rcases hb with rfl | ⟨w, hw, rfl⟩
     · exact (hab rfl).elim
-    · exact fun h ↦ hiso w.1 h
-    · exact fun h ↦ hiso u.1 h.symm
+    · exact fun h ↦ hiso w.val h
+    · exact fun h ↦ hiso u.val h.symm
     · exact hN.isIndepSet hu hw (fun h ↦ hab (congrArg Subtype.val h))
   have hle := hins.card_le_indepNum
   rw [Finset.card_insert_of_notMem hv_not, Finset.card_map,
@@ -564,8 +582,8 @@ private lemma exists_augment_of_forall_deleteVertex [Finite V] [Nonempty V] {G :
             refine ⟨fun a ha b hb hab ↦ ?_, fun x hx ↦ ?_⟩
             · rw [Finset.mem_coe, Finset.mem_subtype] at ha hb
               exact hS.1 ha hb (fun h ↦ hab (Subtype.ext h))
-            · have hxS : x.1 ∉ S := fun hmem ↦ hx (Finset.mem_subtype.mpr hmem)
-              obtain ⟨y, hyS, hyx⟩ := hS.2 x.1 hxS
+            · have hxS : x.val ∉ S := fun hmem ↦ hx (Finset.mem_subtype.mpr hmem)
+              obtain ⟨y, hyS, hyx⟩ := hS.2 x.val hxS
               have hyv : y ≠ v := fun h ↦ hvS (h ▸ hyS)
               exact ⟨⟨y, hyv⟩, Finset.mem_subtype.mpr hyS, hyx⟩
           have hwc_v : (G.deleteVertex v).IsWellCovered :=
@@ -587,7 +605,7 @@ private lemma exists_augment_of_forall_deleteVertex [Finite V] [Nonempty V] {G :
           (Nat.card_pos_iff.mp (by omega)).1
         exact (isWellCovered_deleteVertex_iff hwc (hnot_iso v)).mp
           ((isWpGraph_one_iff_isWellCovered (G.deleteVertex v)).mp (hdel v).1)
-      let i₁ : Fin 2 := ⟨1 - i₀.1, by omega⟩
+      let i₁ : Fin 2 := ⟨1 - i₀.val, by omega⟩
       have hi₁_ne : i₁ ≠ i₀ := by
         intro h
         have := congrArg Fin.val h
@@ -656,7 +674,7 @@ private lemma exists_augment_of_forall_deleteVertex [Finite V] [Nonempty V] {G :
           rw [Finset.mem_coe, Finset.mem_subtype] at ha hb
           exact hBind i₀ ha hb (fun h ↦ hab (Subtype.ext h))
         let A_v : Fin m → Finset {x : V // x ≠ v} := fun k ↦
-          if k.1 = 0 then B0_v else ∅
+          if k.val = 0 then B0_v else ∅
         obtain ⟨S_v, hS_v_max, -, hS_v_sub⟩ := hGv_wp.2.2 A_v
           (fun k ↦ by
             dsimp only [A_v]
@@ -676,7 +694,7 @@ private lemma exists_augment_of_forall_deleteVertex [Finite V] [Nonempty V] {G :
           dsimp only [A_v, k0] at hsub
           rwa [ite_eq_left rfl] at hsub
         have hS0_card : (S_v k0).card = G.indepNum := by
-          rw [(hS_v_max k0).2, hGv_α]
+          rw [(hS_v_max k0).card_eq, hGv_α]
         have hB0_v_card : B0_v.card = (B i₀).card := by
           have hfilt : (B i₀).filter (fun x ↦ x ≠ v) = B i₀ :=
             Finset.filter_true_of_mem fun x hx (h : x = v) ↦ hvB0 (h ▸ hx)
@@ -685,8 +703,8 @@ private lemma exists_augment_of_forall_deleteVertex [Finite V] [Nonempty V] {G :
           rw [Finset.card_sdiff_of_subset hB0_sub_S0, hS0_card, hB0_v_card]
           omega : 0 < (S_v k0 \ B0_v).card)
         rcases Finset.mem_sdiff.mp hu_sub with ⟨huS0, huB0v⟩
-        have hu_not_B0 : u_sub.1 ∉ B i₀ := fun hmem ↦ huB0v (Finset.mem_subtype.mpr hmem)
-        refine ⟨u_sub.1, fun j ↦ ?_, ?_⟩
+        have hu_not_B0 : u_sub.val ∉ B i₀ := fun hmem ↦ huB0v (Finset.mem_subtype.mpr hmem)
+        refine ⟨u_sub.val, fun j ↦ ?_, ?_⟩
         · by_cases hji : j = i₀
           · subst hji; exact hu_not_B0
           · rw [hall_empty j hji]
@@ -696,10 +714,10 @@ private lemma exists_augment_of_forall_deleteVertex [Finite V] [Nonempty V] {G :
           · exact (hab rfl).elim
           · have hbS0 : ⟨b, fun h ↦ hvB0 (h ▸ hb)⟩ ∈ S_v k0 :=
               hB0_sub_S0 (Finset.mem_subtype.mpr hb)
-            exact (hS_v_max k0).1 huS0 hbS0 (fun h ↦ hab (congrArg Subtype.val h))
+            exact (hS_v_max k0).isIndepSet huS0 hbS0 (fun h ↦ hab (congrArg Subtype.val h))
           · have haS0 : ⟨a, fun h ↦ hvB0 (h ▸ ha)⟩ ∈ S_v k0 :=
               hB0_sub_S0 (Finset.mem_subtype.mpr ha)
-            exact (hS_v_max k0).1 haS0 huS0 (fun h ↦ hab (congrArg Subtype.val h))
+            exact (hS_v_max k0).isIndepSet haS0 huS0 (fun h ↦ hab (congrArg Subtype.val h))
           · exact hBind i₀ ha hb hab
       · push Not at hall_empty
         obtain ⟨i₁, hi₁_ne, hi₁_ne_empty⟩ := hall_empty
@@ -729,8 +747,8 @@ private lemma exists_augment_of_forall_deleteVertex [Finite V] [Nonempty V] {G :
           · simp only [S_G, Finset.coe_map, Set.mem_image, Finset.mem_coe] at ha hb
             rcases ha with ⟨u, hu, rfl⟩
             rcases hb with ⟨w, hw, rfl⟩
-            exact (hS_v_max k).1 hu hw (fun h ↦ hab (congrArg Subtype.val h))
-          · rw [Finset.card_map, (hS_v_max k).2, hGv_α]
+            exact (hS_v_max k).isIndepSet hu hw (fun h ↦ hab (congrArg Subtype.val h))
+          · rw [Finset.card_map, (hS_v_max k).card_eq, hGv_α]
         have hSG_disj : Pairwise (Disjoint on S_G) := by
           intro k l hkl
           rw [Function.onFun, Finset.disjoint_left]
@@ -738,7 +756,7 @@ private lemma exists_augment_of_forall_deleteVertex [Finite V] [Nonempty V] {G :
           simp only [S_G, Finset.mem_map] at hx1 hx2
           rcases hx1 with ⟨u, hu, rfl⟩
           rcases hx2 with ⟨w, hw, hw_eq⟩
-          have huw : u = w := Subtype.ext (hw_eq.symm : u.1 = w.1)
+          have huw : u = w := Subtype.ext (hw_eq.symm : u.val = w.val)
           subst huw
           exact Finset.disjoint_left.mp (hS_v_disj hkl) hu hw
         have hSG_sup : ∀ k, B (i₁.succAbove k) ⊆ S_G k := by
@@ -767,11 +785,11 @@ private lemma exists_augment_of_forall_deleteVertex [Finite V] [Nonempty V] {G :
                 exact huB0
               · intro huBk
                 exact Finset.disjoint_left.mp (hSG_disj hkk0) (hSG_sup k huBk) huSG0
-          · exact (hSG_max k₀).1.mono (Set.insert_subset huSG0 hB0_sub_SG0)
+          · exact (hSG_max k₀).isIndepSet.mono (Set.insert_subset huSG0 hB0_sub_SG0)
         · rw [Finset.not_nonempty_iff_eq_empty] at hex
           have hsub_B1 : S_G k₀ \ B i₀ ⊆ B i₁ := Finset.sdiff_eq_empty_iff_subset.mp hex
           obtain ⟨w, hw⟩ := Finset.card_pos.mp (by
-            rw [Finset.card_sdiff_of_subset hB0_sub_SG0, (hSG_max k₀).2]
+            rw [Finset.card_sdiff_of_subset hB0_sub_SG0, (hSG_max k₀).card_eq]
             omega : 0 < (S_G k₀ \ B i₀).card)
           have hwB1 : w ∈ B i₁ := hsub_B1 hw
           rcases Finset.mem_sdiff.mp hw with ⟨hwSG0, hwB0⟩
@@ -796,8 +814,8 @@ private lemma exists_augment_of_forall_deleteVertex [Finite V] [Nonempty V] {G :
             have hTG_ind : G.IsIndepSet (T_G k : Set V) := by
               dsimp only [T_G]
               split_ifs
-              · exact (hSG_max k₀).1.mono (Finset.coe_subset.mpr (Finset.erase_subset _ _))
-              · exact (hSG_max k).1
+              · exact (hSG_max k₀).isIndepSet.mono (Finset.coe_subset.mpr (Finset.erase_subset _ _))
+              · exact (hSG_max k).isIndepSet
             exact hTG_ind ha hb (fun h ↦ hab (Subtype.ext h))
           have hTw_disj : Pairwise (Disjoint on T_w) := by
             intro k l hkl
@@ -819,8 +837,8 @@ private lemma exists_augment_of_forall_deleteVertex [Finite V] [Nonempty V] {G :
             · simp only [R_G, Finset.coe_map, Set.mem_image, Finset.mem_coe] at ha hb
               rcases ha with ⟨u, hu, rfl⟩
               rcases hb with ⟨z, hz, rfl⟩
-              exact (hR_w_max k).1 hu hz (fun h ↦ hab (congrArg Subtype.val h))
-            · rw [Finset.card_map, (hR_w_max k).2, hGw_α]
+              exact (hR_w_max k).isIndepSet hu hz (fun h ↦ hab (congrArg Subtype.val h))
+            · rw [Finset.card_map, (hR_w_max k).card_eq, hGw_α]
           have hRG_disj : Pairwise (Disjoint on R_G) := by
             intro k l hkl
             rw [Function.onFun, Finset.disjoint_left]
@@ -828,7 +846,7 @@ private lemma exists_augment_of_forall_deleteVertex [Finite V] [Nonempty V] {G :
             simp only [R_G, Finset.mem_map] at hx1 hx2
             rcases hx1 with ⟨u, hu, rfl⟩
             rcases hx2 with ⟨z, hz, hz_eq⟩
-            have huz : u = z := Subtype.ext (hz_eq.symm : u.1 = z.1)
+            have huz : u = z := Subtype.ext (hz_eq.symm : u.val = z.val)
             subst huz
             exact Finset.disjoint_left.mp (hR_w_disj hkl) hu hz
           have hTG_sub_RG : ∀ k, T_G k ⊆ R_G k := by
@@ -842,20 +860,21 @@ private lemma exists_augment_of_forall_deleteVertex [Finite V] [Nonempty V] {G :
               have h1 := hTG_sub_RG k
               dsimp only [T_G] at h1
               rwa [ite_eq_right hk] at h1
-            exact (Finset.eq_of_subset_of_card_le hsub (by rw [(hRG_max k).2, (hSG_max k).2])).symm
+            exact (Finset.eq_of_subset_of_card_le hsub (by rw [(hRG_max k).card_eq,
+                (hSG_max k).card_eq])).symm
           have hTG0_sub_RG0 : (S_G k₀).erase w ⊆ R_G k₀ := by
             have h1 := hTG_sub_RG k₀
             dsimp only [T_G] at h1
             rwa [ite_eq_left rfl] at h1
           obtain ⟨u, hu⟩ := Finset.card_pos.mp (by
-            rw [Finset.card_sdiff_of_subset hTG0_sub_RG0, (hRG_max k₀).2,
-              Finset.card_erase_of_mem hwSG0, (hSG_max k₀).2]
+            rw [Finset.card_sdiff_of_subset hTG0_sub_RG0, (hRG_max k₀).card_eq,
+              Finset.card_erase_of_mem hwSG0, (hSG_max k₀).card_eq]
             omega : 0 < (R_G k₀ \ (S_G k₀).erase w).card)
           rcases Finset.mem_sdiff.mp hu with ⟨huRG0, hu_not_erase⟩
           have hu_ne_w : u ≠ w := by
             simp only [R_G, Finset.mem_map] at huRG0
             rcases huRG0 with ⟨u_sub, _, rfl⟩
-            exact u_sub.2
+            exact u_sub.property
           have hu_not_SG0 : u ∉ S_G k₀ := fun huSG0 ↦
             hu_not_erase (Finset.mem_erase.mpr ⟨hu_ne_w, huSG0⟩)
           have hu_not_B0 : u ∉ B i₀ := fun huB0 ↦ hu_not_SG0 (hB0_sub_SG0 huB0)
@@ -870,15 +889,15 @@ private lemma exists_augment_of_forall_deleteVertex [Finite V] [Nonempty V] {G :
                 · subst hbw
                   exact hBind i₁ huB1 hwB1 hab
                 · have hb_er : b ∈ (S_G k₀).erase w := Finset.mem_erase.mpr ⟨hbw, hb⟩
-                  exact (hRG_max k₀).1 huRG0 (hTG0_sub_RG0 hb_er) hab
+                  exact (hRG_max k₀).isIndepSet huRG0 (hTG0_sub_RG0 hb_er) hab
               · by_cases haw : a = w
                 · subst haw
                   exact hBind i₁ hwB1 huB1 hab
                 · have ha_er : a ∈ (S_G k₀).erase w := Finset.mem_erase.mpr ⟨haw, ha⟩
-                  exact (hRG_max k₀).1 (hTG0_sub_RG0 ha_er) huRG0 hab
-              · exact (hSG_max k₀).1 ha hb hab
+                  exact (hRG_max k₀).isIndepSet (hTG0_sub_RG0 ha_er) huRG0 hab
+              · exact (hSG_max k₀).isIndepSet ha hb hab
             have hle := hins_SG0.card_le_indepNum
-            rw [Finset.card_insert_of_notMem hu_not_SG0, (hSG_max k₀).2] at hle
+            rw [Finset.card_insert_of_notMem hu_not_SG0, (hSG_max k₀).card_eq] at hle
             omega
           have hB0_sub_RG0 : B i₀ ⊆ R_G k₀ := by
             intro x hx
@@ -896,7 +915,7 @@ private lemma exists_augment_of_forall_deleteVertex [Finite V] [Nonempty V] {G :
                   rw [hRG_eq_SG k hkk0]
                   exact hSG_sup k huBk
                 exact Finset.disjoint_left.mp (hRG_disj hkk0) huRGk huRG0
-          · exact (hRG_max k₀).1.mono (Set.insert_subset huRG0 hB0_sub_RG0)
+          · exact (hRG_max k₀).isIndepSet.mono (Set.insert_subset huRG0 hB0_sub_RG0)
 
 /-- **Single-vertex deletion characterization**: For a nonempty finite graph `G` and $p \ge 2$,
 $G \in \mathbf{W}_p$ if and only if $G - v \in \mathbf{W}_{p-1}$ and $\alpha(G - v) = \alpha(G)$
@@ -1040,8 +1059,8 @@ private lemma isWpGraph_iff_forall_deleteVertices_card_aux :
     · subst hm
       obtain ⟨hwc, hα⟩ := hdel {v} (by simp)
       let eSingle : G.deleteVertex v ≃g G.deleteVertices (({v} : Finset V) : Set V) :=
-        { toFun := fun x ↦ ⟨x.1, by simpa using x.2⟩
-          invFun := fun x ↦ ⟨x.1, by simpa using x.2⟩
+        { toFun := fun x ↦ ⟨x.val, by simpa using x.property⟩
+          invFun := fun x ↦ ⟨x.val, by simpa using x.property⟩
           left_inv := fun ⟨_, _⟩ ↦ rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl
           map_rel_iff' := Iff.rfl }
@@ -1058,50 +1077,50 @@ private lemma isWpGraph_iff_forall_deleteVertices_card_aux :
         have hv_not_map : v ∉ B₀.map ⟨Subtype.val, Subtype.val_injective⟩ := by
           simp only [Finset.mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
           intro u _ huv
-          exact u.2 huv
+          exact u.property huv
         have hB₀_card : B₀_full.card = m := by
           rw [Finset.card_insert_of_notMem hv_not_map, Finset.card_map, hB₀]
           omega
         obtain ⟨_, hαB₀⟩ := hdel B₀_full hB₀_card
         refine le_antisymm ?_ ?_
-        · exact SimpleGraph.Embedding.indepNum_le (⟨⟨Subtype.val, Subtype.val_injective⟩, Iff.rfl⟩ :
+        · exact embedding_indepNum_le (⟨⟨Subtype.val, Subtype.val_injective⟩, Iff.rfl⟩ :
             G.deleteVertex v ↪g G)
         · rw [← hαB₀]
           let emb2 : G.deleteVertices (B₀_full : Set V) ↪g G.deleteVertex v :=
-            ⟨⟨fun x ↦ ⟨x.1, fun h ↦ x.2 (Finset.mem_coe.mpr
+            ⟨⟨fun x ↦ ⟨x.val, fun h ↦ x.property (Finset.mem_coe.mpr
                 (Finset.mem_insert.mpr (Or.inl (Set.mem_singleton_iff.mp h))))⟩,
-              fun x y h ↦ Subtype.ext (congrArg (fun z : {x : V // x ≠ v} ↦ z.1) h)⟩,
+              fun x y h ↦ Subtype.ext (congrArg (fun z : {x : V // x ≠ v} ↦ z.val) h)⟩,
               Iff.rfl⟩
-          exact SimpleGraph.Embedding.indepNum_le emb2
+          exact embedding_indepNum_le emb2
       refine ⟨(ih (G.deleteVertex v) hm2 (by omega)).mpr fun B hBcard ↦ ?_, hαv⟩
       let B_full : Finset V := insert v (B.map ⟨Subtype.val, Subtype.val_injective⟩)
       have hv_not_map : v ∉ B.map ⟨Subtype.val, Subtype.val_injective⟩ := by
         simp only [Finset.mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
         intro u _ huv
-        exact u.2 huv
+        exact u.property huv
       have hB_full_card : B_full.card = m := by
         rw [Finset.card_insert_of_notMem hv_not_map, Finset.card_map, hBcard]
         omega
       obtain ⟨hwcB, hαB⟩ := hdel B_full hB_full_card
       let eB : (G.deleteVertex v).deleteVertices (B : Set {x : V // x ≠ v}) ≃g
           G.deleteVertices (B_full : Set V) :=
-        { toFun := fun x ↦ ⟨x.1.1, by
-            have hx1 := x.1.2
-            have hx2 := x.2
+        { toFun := fun x ↦ ⟨x.val.val, by
+            have hx1 := x.val.property
+            have hx2 := x.property
             simp only [Set.mem_compl_iff, Finset.mem_coe,
               Finset.mem_insert, Finset.mem_map, Function.Embedding.coeFn_mk, not_or,
               not_exists, not_and, B_full] at hx1 hx2 ⊢
             exact ⟨hx1, fun u huB huv ↦ hx2 (Subtype.ext huv ▸ huB)⟩⟩
-          invFun := fun x ↦ ⟨⟨x.1, by
-            have hx := x.2
+          invFun := fun x ↦ ⟨⟨x.val, by
+            have hx := x.property
             simp only [Set.mem_compl_iff, Finset.mem_coe, Finset.mem_insert, not_or,
               B_full] at hx ⊢
             exact hx.1⟩, by
-            have hx := x.2
+            have hx := x.property
             simp only [Set.mem_compl_iff, Finset.mem_coe, Finset.mem_insert, Finset.mem_map,
               Function.Embedding.coeFn_mk, not_or, not_exists, not_and, B_full] at hx ⊢
             intro hB
-            exact hx.2 ⟨x.1, _⟩ hB rfl⟩
+            exact hx.2 ⟨x.val, _⟩ hB rfl⟩
           left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl
           map_rel_iff' := Iff.rfl }
@@ -1131,7 +1150,7 @@ theorem IsWpGraph.mul_indepNum_le_card [Finite V] {G : SimpleGraph V} {p : ℕ}
   have huniv_le := Finset.card_le_univ (Finset.univ.biUnion S)
   rw [Finset.card_biUnion (fun i _ j _ hij ↦ hSdisj hij)] at huniv_le
   have hsum : ∑ i : Fin p, (S i).card = p * G.indepNum := by
-    simp [fun i ↦ (hSmax i).2]
+    simp [fun i ↦ (hSmax i).card_eq]
   rw [hsum, ← Nat.card_eq_fintype_card] at huniv_le
   exact huniv_le
 

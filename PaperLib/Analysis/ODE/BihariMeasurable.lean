@@ -63,6 +63,11 @@ functions to concave Osgood moduli, integrable $L^1$ weights, and measurable bou
   `ODE.not_continuousOn_invSqrtWeight`, `ODE.eq_zero_on_Icc_of_le_integral_invSqrt_mul_osgood`,
   `ODE.eq_zero_on_Icc_of_le_invSqrt_mul_integral_osgood`, `ODE.concaveOn_two_mul_sqrt_max`,
   `ODE.exists_ne_zero_of_le_integral_two_mul_sqrt_max`.
+
+## References
+
+* Anas Dheyab Khalaf, Xiangjun Wang, *Stochastic Volterra integral equations with jumps and
+  non-Lipschitz coefficients*, arXiv:2009.06449 (2020) (source licensed under CC0 1.0).
 -/
 
 public section

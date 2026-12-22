@@ -34,6 +34,11 @@ finite-support polynomial forms, prove the converse via evaluation at geometric 
   `Complex.forall_re_pos_iff_leverenz_tsum_nonneg`: converse and full Leverenz equivalence.
 - `Complex.leverenz_tsum_nonneg_cayleyCaratheodoryKernel`,
   `Complex.exists_not_leverenz_nonneg_one_add_three_mul`: positive and negative witnesses.
+
+## References
+
+* Milutin Obradović, Nikola Tuneski, *On a conjecture for the fifth coefficients for the class
+  ${\mathcal U}(\lambda)$*, arXiv:2011.08700 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -244,11 +249,11 @@ end TaylorHelpers
 section ForwardHelpers
 
 private lemma fourier_natCast_eq_pow {T : ℝ} (m : ℕ) (x : AddCircle T) :
-    fourier (m : ℤ) x = (fourier (T := T) 1 x) ^ m := by
+    AddCircle.fourier (m : ℤ) x = (AddCircle.fourier (T := T) 1 x) ^ m := by
   induction m with
   | zero => simp
   | succ m hm =>
-      rw [Nat.cast_succ, fourier_add, hm, pow_succ]
+      rw [Nat.cast_succ, AddCircle.fourier_add, hm, pow_succ]
 
 private lemma summable_norm_mul_pow_of_hasSum_ball {u : ℕ → ℂ} {g : ℂ → ℂ}
     (hg : ∀ w ∈ Metric.ball (0 : ℂ) 1, HasSum (fun k : ℕ ↦ u k * w ^ k) (g w))
@@ -284,73 +289,75 @@ private lemma integrable_addCircle_of_continuous {E : Type*} [NormedAddCommGroup
 
 private lemma fourierCoeff_tsum_nat_mul {u : ℕ → ℂ}
     (hu : Summable (fun m : ℕ ↦ ‖u m‖)) {f g : AddCircle (1 : ℝ) → ℂ}
-    (hf : ∀ x, f x = ∑' m : ℕ, u m * fourier (m : ℤ) x) (hg : Continuous g) (k : ℤ) :
-    fourierCoeff (f * g) k = ∑' m : ℕ, u m * fourierCoeff g (k - m) := by
+    (hf : ∀ x, f x = ∑' m : ℕ, u m * AddCircle.fourier (m : ℤ) x) (hg : Continuous g) (k : ℤ) :
+    AddCircle.fourierCoeff (f * g) k = ∑' m : ℕ, u m * AddCircle.fourierCoeff g (k - m) := by
   have hint_m : ∀ m : ℕ, Integrable
-      (fun x : AddCircle (1 : ℝ) ↦ u m * (fourier (-(k - (m : ℤ))) x * g x))
+      (fun x : AddCircle (1 : ℝ) ↦ u m * (AddCircle.fourier (-(k - (m : ℤ))) x * g x))
       AddCircle.haarAddCircle := fun m ↦
     integrable_addCircle_of_continuous
-      (continuous_const.mul ((map_continuous (fourier (-(k - (m : ℤ))))).mul hg))
+      (continuous_const.mul ((map_continuous (AddCircle.fourier (-(k - (m : ℤ))))).mul hg))
   have hint_norm : Summable (fun m : ℕ ↦ ∫ x : AddCircle (1 : ℝ),
-      ‖u m * (fourier (-(k - (m : ℤ))) x * g x)‖ ∂AddCircle.haarAddCircle) := by
+      ‖u m * (AddCircle.fourier (-(k - (m : ℤ))) x * g x)‖ ∂AddCircle.haarAddCircle) := by
     have hnorm_eq : ∀ m : ℕ, (∫ x : AddCircle (1 : ℝ),
-        ‖u m * (fourier (-(k - (m : ℤ))) x * g x)‖ ∂AddCircle.haarAddCircle) =
+        ‖u m * (AddCircle.fourier (-(k - (m : ℤ))) x * g x)‖ ∂AddCircle.haarAddCircle) =
         ‖u m‖ * ∫ x : AddCircle (1 : ℝ), ‖g x‖ ∂AddCircle.haarAddCircle := fun m ↦ by
-      simp_rw [norm_mul, fourier_apply, Circle.norm_coe, one_mul, integral_const_mul]
+      simp_rw [norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul, integral_const_mul]
     simp_rw [hnorm_eq]
     exact hu.mul_right _
   calc
-    fourierCoeff (f * g) k
-        = ∫ x : AddCircle (1 : ℝ), fourier (-k) x * ((∑' m : ℕ, u m * fourier (m : ℤ) x) * g x)
+    AddCircle.fourierCoeff (f * g) k
+        = ∫ x : AddCircle (1 : ℝ), AddCircle.fourier (-k) x * ((∑' m : ℕ, u m * AddCircle.fourier
+            (m : ℤ) x) * g x)
             ∂AddCircle.haarAddCircle := by
-          simp_rw [fourierCoeff, Pi.mul_apply, smul_eq_mul, hf]
-    _ = ∫ x : AddCircle (1 : ℝ), ∑' m : ℕ, u m * (fourier (-(k - (m : ℤ))) x * g x)
+          simp_rw [AddCircle.fourierCoeff, Pi.mul_apply, smul_eq_mul, hf]
+    _ = ∫ x : AddCircle (1 : ℝ), ∑' m : ℕ, u m * (AddCircle.fourier (-(k - (m : ℤ))) x * g x)
           ∂AddCircle.haarAddCircle := by
         refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
         dsimp only
-        have hsm : Summable (fun m : ℕ ↦ u m * fourier (m : ℤ) x) :=
-          Summable.of_norm (by simpa [norm_mul, fourier_apply, Circle.norm_coe] using hu)
+        have hsm : Summable (fun m : ℕ ↦ u m * AddCircle.fourier (m : ℤ) x) :=
+          Summable.of_norm (by simpa [norm_mul, AddCircle.fourier_apply, Circle.norm_coe] using hu)
         rw [← mul_assoc, ← tsum_mul_left, ← tsum_mul_right]
         refine tsum_congr fun m ↦ ?_
-        rw [show -(k - (m : ℤ)) = -k + (m : ℤ) by ring, fourier_add]
+        rw [show -(k - (m : ℤ)) = -k + (m : ℤ) by ring, AddCircle.fourier_add]
         ring
-    _ = ∑' m : ℕ, ∫ x : AddCircle (1 : ℝ), u m * (fourier (-(k - (m : ℤ))) x * g x)
+    _ = ∑' m : ℕ, ∫ x : AddCircle (1 : ℝ), u m * (AddCircle.fourier (-(k - (m : ℤ))) x * g x)
           ∂AddCircle.haarAddCircle :=
         (integral_tsum_of_summable_integral_norm hint_m hint_norm).symm
-    _ = ∑' m : ℕ, u m * fourierCoeff g (k - m) := by
+    _ = ∑' m : ℕ, u m * AddCircle.fourierCoeff g (k - m) := by
         refine tsum_congr fun m ↦ ?_
         rw [integral_const_mul]
         rfl
 
 private lemma l2_integral_eq_tsum_fourierCoeff {f : AddCircle (1 : ℝ) → ℂ} (hf : Continuous f) :
-    Summable (fun i : ℤ ↦ ‖fourierCoeff f i‖ ^ 2) ∧
-      ∑' i : ℤ, ‖fourierCoeff f i‖ ^ 2 =
+    Summable (fun i : ℤ ↦ ‖AddCircle.fourierCoeff f i‖ ^ 2) ∧
+      ∑' i : ℤ, ‖AddCircle.fourierCoeff f i‖ ^ 2 =
         ∫ x : AddCircle (1 : ℝ), ‖f x‖ ^ 2 ∂AddCircle.haarAddCircle := by
   let F : C(AddCircle (1 : ℝ), ℂ) := ⟨f, hf⟩
   let FLp := ContinuousMap.toLp (E := ℂ) 2 AddCircle.haarAddCircle ℂ F
-  have hsum : Summable (fun i : ℤ ↦ ‖fourierCoeff f i‖ ^ 2) :=
-    (hasSum_sq_fourierCoeff FLp).summable.congr fun i ↦ by rw [fourierCoeff_toLp F i]; rfl
+  have hsum : Summable (fun i : ℤ ↦ ‖AddCircle.fourierCoeff f i‖ ^ 2) :=
+    (AddCircle.hasSum_sq_fourierCoeff FLp).summable.congr fun i ↦ by
+      rw [AddCircle.fourierCoeff_toLp F i]; rfl
   have hint_eq : ∫ x : AddCircle (1 : ℝ), ‖FLp x‖ ^ 2 ∂AddCircle.haarAddCircle =
       ∫ x : AddCircle (1 : ℝ), ‖f x‖ ^ 2 ∂AddCircle.haarAddCircle := by
     refine integral_congr_ae ?_
     filter_upwards [F.coeFn_toLp (p := 2) (𝕜 := ℂ) AddCircle.haarAddCircle] with x hx
     rw [hx]; rfl
-  have htsum : ∑' i : ℤ, ‖fourierCoeff f i‖ ^ 2 =
+  have htsum : ∑' i : ℤ, ‖AddCircle.fourierCoeff f i‖ ^ 2 =
       ∫ x : AddCircle (1 : ℝ), ‖f x‖ ^ 2 ∂AddCircle.haarAddCircle := by
-    rw [← hint_eq, ← tsum_sq_fourierCoeff FLp]
-    exact tsum_congr fun i ↦ by rw [fourierCoeff_toLp F i]; rfl
+    rw [← hint_eq, ← AddCircle.tsum_sq_fourierCoeff FLp]
+    exact tsum_congr fun i ↦ by rw [AddCircle.fourierCoeff_toLp F i]; rfl
   exact ⟨hsum, htsum⟩
 
 private lemma fourierCoeff_and_l2_tsum_neg_nat {v : ℕ → ℂ}
     (hv : Summable (fun m : ℕ ↦ ‖v m‖)) {f : AddCircle (1 : ℝ) → ℂ}
-    (hf : ∀ x, f x = ∑' m : ℕ, v m * fourier (-(m : ℤ)) x) :
+    (hf : ∀ x, f x = ∑' m : ℕ, v m * AddCircle.fourier (-(m : ℤ)) x) :
     Continuous f ∧
-      (∀ n : ℤ, fourierCoeff f n = if n ≤ 0 then v n.natAbs else 0) ∧
+      (∀ n : ℤ, AddCircle.fourierCoeff f n = if n ≤ 0 then v n.natAbs else 0) ∧
       ∫ x : AddCircle (1 : ℝ), ‖f x‖ ^ 2 ∂AddCircle.haarAddCircle = ∑' m : ℕ, ‖v m‖ ^ 2 := by
   have hf_cont : Continuous f := by
-    rw [show f = fun x ↦ ∑' m : ℕ, v m * fourier (-(m : ℤ)) x from funext hf]
+    rw [show f = fun x ↦ ∑' m : ℕ, v m * AddCircle.fourier (-(m : ℤ)) x from funext hf]
     refine continuous_tsum (fun m ↦ continuous_const.mul (map_continuous _)) hv fun m x ↦ ?_
-    rw [norm_mul, fourier_apply, Circle.norm_coe, mul_one]
+    rw [norm_mul, AddCircle.fourier_apply, Circle.norm_coe, mul_one]
   let c : ℤ → ℂ := fun n ↦ if n ≤ 0 then v n.natAbs else 0
   have hinj : Function.Injective (fun m : ℕ ↦ -(m : ℤ)) :=
     fun a b h ↦ Int.ofNat.inj (neg_inj.mp h)
@@ -362,16 +369,18 @@ private lemma fourierCoeff_and_l2_tsum_neg_nat {v : ℕ → ℂ}
   have hc_norm : Summable (fun n : ℤ ↦ ‖c n‖) := by
     rw [← hinj.summable_iff fun n hn ↦ by simp [hc_zero n hn]]
     exact hv.congr fun m ↦ by dsimp; rw [hc_neg]
-  have hf_sum : ∀ x : AddCircle (1 : ℝ), HasSum (fun i : ℤ ↦ fourier i x • c i) (f x) := by
+  have hf_sum : ∀ x : AddCircle (1 : ℝ), HasSum (fun i : ℤ ↦ AddCircle.fourier i x • c i)
+      (f x) := by
     intro x
     rw [← hinj.hasSum_iff fun i hi ↦ by simp [hc_zero i hi], hf x]
-    have hsm : Summable (fun m : ℕ ↦ v m * fourier (-(m : ℤ)) x) :=
-      Summable.of_norm (by simpa [norm_mul, fourier_apply, Circle.norm_coe] using hv)
+    have hsm : Summable (fun m : ℕ ↦ v m * AddCircle.fourier (-(m : ℤ)) x) :=
+      Summable.of_norm (by simpa [norm_mul, AddCircle.fourier_apply, Circle.norm_coe] using hv)
     refine hsm.hasSum.congr_fun fun m ↦ ?_
     rw [Function.comp_apply, hc_neg, smul_eq_mul, mul_comm]
-  have hfc : fourierCoeff f = c := fourierCoeff_eq_of_hasSum_of_summable_norm hf_sum hc_norm
+  have hfc : AddCircle.fourierCoeff f = c :=
+      AddCircle.fourierCoeff_eq_of_hasSum_of_summable_norm hf_sum hc_norm
   have hl2 := (l2_integral_eq_tsum_fourierCoeff hf_cont).2
-  have htsum_eq : ∑' i : ℤ, ‖fourierCoeff f i‖ ^ 2 = ∑' m : ℕ, ‖v m‖ ^ 2 := by
+  have htsum_eq : ∑' i : ℤ, ‖AddCircle.fourierCoeff f i‖ ^ 2 = ∑' m : ℕ, ‖v m‖ ^ 2 := by
     simp_rw [hfc]
     have hsupp : Function.support (fun i : ℤ ↦ ‖c i‖ ^ 2) ⊆ Set.range (fun m : ℕ ↦ -(m : ℤ)) := by
       intro i hi
@@ -460,10 +469,12 @@ private lemma tsum_fourier_nat_of_hasSum_ball {u : ℕ → ℂ} {g : ℂ → ℂ
     {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1) :
     Summable (fun m : ℕ ↦ ‖u m * (ρ : ℂ) ^ m‖) ∧
       ∀ x : AddCircle (1 : ℝ),
-        g ((ρ : ℂ) * fourier 1 x) = ∑' m : ℕ, (u m * (ρ : ℂ) ^ m) * fourier (m : ℤ) x := by
+        g ((ρ : ℂ) * AddCircle.fourier 1 x) =
+            ∑' m : ℕ, (u m * (ρ : ℂ) ^ m) * AddCircle.fourier (m : ℤ) x := by
   refine ⟨summable_norm_mul_pow_of_hasSum_ball hg hρ0 hρ1, fun x ↦ ?_⟩
-  have hx : (ρ : ℂ) * fourier 1 x ∈ Metric.ball (0 : ℂ) 1 := by
-    rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hρ0, fourier_apply,
+  have hx : (ρ : ℂ) * AddCircle.fourier 1 x ∈ Metric.ball (0 : ℂ) 1 := by
+    rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hρ0,
+        AddCircle.fourier_apply,
       Circle.norm_coe, mul_one]
     exact hρ1
   refine (hg _ hx).tsum_eq.symm.trans (tsum_congr fun m ↦ ?_)
@@ -473,16 +484,17 @@ private lemma tsum_fourier_nat_of_hasSum_ball {u : ℕ → ℂ} {g : ℂ → ℂ
 private lemma fourierCoeff_tsum_nat_mul_neg_nat {u z : ℕ → ℂ} {ρ : ℝ} (hρ0 : 0 < ρ)
     {f Z : AddCircle (1 : ℝ) → ℂ}
     (hf_u : Summable (fun m : ℕ ↦ ‖u m * (ρ : ℂ) ^ m‖))
-    (hf : ∀ x, f x = ∑' m : ℕ, (u m * (ρ : ℂ) ^ m) * fourier (m : ℤ) x)
+    (hf : ∀ x, f x = ∑' m : ℕ, (u m * (ρ : ℂ) ^ m) * AddCircle.fourier (m : ℤ) x)
     (hZ_cont : Continuous Z)
-    (hZ_coeff : ∀ n : ℤ, fourierCoeff Z n =
+    (hZ_coeff : ∀ n : ℤ, AddCircle.fourierCoeff Z n =
       if n ≤ 0 then z n.natAbs * (ρ : ℂ) ^ (-(n.natAbs : ℤ)) else 0)
     (j : ℕ) :
-    fourierCoeff (f * Z) (-(j : ℤ)) = (∑' m : ℕ, u m * z (m + j)) * (ρ : ℂ) ^ (-(j : ℤ)) := by
+    AddCircle.fourierCoeff (f * Z) (-(j : ℤ)) =
+        (∑' m : ℕ, u m * z (m + j)) * (ρ : ℂ) ^ (-(j : ℤ)) := by
   have hρ_ne : (ρ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hρ0.ne'
   rw [fourierCoeff_tsum_nat_mul hf_u hf hZ_cont (-(j : ℤ))]
   have hterm : ∀ m : ℕ,
-      u m * (ρ : ℂ) ^ m * fourierCoeff Z (-(j : ℤ) - (m : ℤ)) =
+      u m * (ρ : ℂ) ^ m * AddCircle.fourierCoeff Z (-(j : ℤ) - (m : ℤ)) =
         (u m * z (m + j)) * (ρ : ℂ) ^ (-(j : ℤ)) := fun m ↦ by
     have hle : -(j : ℤ) - (m : ℤ) ≤ 0 := by omega
     have habs : (-(j : ℤ) - (m : ℤ)).natAbs = m + j := by
@@ -518,27 +530,31 @@ private lemma leverenz_rho_ineq {p : ℂ → ℂ} (hp : IsNormalizedCaratheodory
   have hψ_diff : DifferentiableOn ℂ ψ (Metric.ball 0 1) :=
     (_root_.Complex.differentiableOn_dslope
       (isOpen_ball.mem_nhds (mem_ball_self one_pos))).mpr hω.differentiableOn
-  have hw_mem : ∀ x : AddCircle (1 : ℝ), (ρ : ℂ) * fourier 1 x ∈ Metric.ball (0 : ℂ) 1 := fun x ↦ by
-    rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hρ0.le, fourier_apply,
+  have hw_mem : ∀ x : AddCircle (1 : ℝ), (ρ : ℂ) * AddCircle.fourier 1 x ∈ Metric.ball
+      (0 : ℂ) 1 := fun x ↦ by
+    rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hρ0.le,
+        AddCircle.fourier_apply,
       Circle.norm_coe, mul_one]
     exact hρ1
-  let P_plus : AddCircle (1 : ℝ) → ℂ := fun x ↦ p ((ρ : ℂ) * fourier 1 x) + 1
-  let Q_plus : AddCircle (1 : ℝ) → ℂ := fun x ↦ q ((ρ : ℂ) * fourier 1 x)
-  let Ψ : AddCircle (1 : ℝ) → ℂ := fun x ↦ ψ ((ρ : ℂ) * fourier 1 x)
+  let P_plus : AddCircle (1 : ℝ) → ℂ := fun x ↦ p ((ρ : ℂ) * AddCircle.fourier 1 x) + 1
+  let Q_plus : AddCircle (1 : ℝ) → ℂ := fun x ↦ q ((ρ : ℂ) * AddCircle.fourier 1 x)
+  let Ψ : AddCircle (1 : ℝ) → ℂ := fun x ↦ ψ ((ρ : ℂ) * AddCircle.fourier 1 x)
   let Z_minus : AddCircle (1 : ℝ) → ℂ :=
-    fun x ↦ ∑' m : ℕ, z m * (ρ : ℂ) ^ (-(m : ℤ)) * fourier (-(m : ℤ)) x
+    fun x ↦ ∑' m : ℕ, z m * (ρ : ℂ) ^ (-(m : ℤ)) * AddCircle.fourier (-(m : ℤ)) x
   let G_neg : AddCircle (1 : ℝ) → ℂ :=
-    fun x ↦ ∑' j : ℕ, leverenzPosTerm a z j * (ρ : ℂ) ^ (-(j : ℤ)) * fourier (-(j : ℤ)) x
+    fun x ↦ ∑' j : ℕ, leverenzPosTerm a z j * (ρ : ℂ) ^ (-(j : ℤ)) * AddCircle.fourier (-(j : ℤ)) x
   let G_pos : AddCircle (1 : ℝ) → ℂ := fun x ↦ P_plus x * Z_minus x - G_neg x
   have hz_sum := summable_norm_mul_zpow_neg hr0 hrρ hz
   have hG_sum := summable_norm_mul_zpow_neg hr0 hrρ hM
   obtain ⟨hZ_cont, hZ_coeff, _⟩ := fourierCoeff_and_l2_tsum_neg_nat hz_sum fun _ ↦ rfl
   obtain ⟨hG_cont, hG_coeff, hG_l2⟩ := fourierCoeff_and_l2_tsum_neg_nat hG_sum fun _ ↦ rfl
   have hP_cont : Continuous P_plus :=
-    (hp_diff.continuousOn.comp_continuous (continuous_const.mul (map_continuous (fourier 1)))
+    (hp_diff.continuousOn.comp_continuous (continuous_const.mul (map_continuous
+        (AddCircle.fourier 1)))
       hw_mem).add continuous_const
   have hΨ_cont : Continuous Ψ :=
-    hψ_diff.continuousOn.comp_continuous (continuous_const.mul (map_continuous (fourier 1))) hw_mem
+    hψ_diff.continuousOn.comp_continuous (continuous_const.mul (map_continuous
+        (AddCircle.fourier 1))) hw_mem
   have hGpos_cont : Continuous G_pos := (hP_cont.mul hZ_cont).sub hG_cont
   obtain ⟨hP_u, hP_exp⟩ := tsum_fourier_nat_of_hasSum_ball
     (fun _ hw ↦ hasSum_add_one_taylor hp_diff hp0 hw) hρ0.le hρ1
@@ -551,7 +567,8 @@ private lemma leverenz_rho_ineq {p : ℂ → ℂ} (hp : IsNormalizedCaratheodory
       dsimp [cψ]
       ring) hρ0.le hρ1
   have hPZ_coeff : ∀ j : ℕ,
-      fourierCoeff (P_plus * Z_minus) (-(j : ℤ)) = leverenzPosTerm a z j * (ρ : ℂ) ^ (-(j : ℤ)) :=
+      AddCircle.fourierCoeff (P_plus * Z_minus) (-(j : ℤ)) =
+          leverenzPosTerm a z j * (ρ : ℂ) ^ (-(j : ℤ)) :=
     fun j ↦ by
       rw [fourierCoeff_tsum_nat_mul_neg_nat hρ0 hP_u hP_exp hZ_cont hZ_coeff j]
       have hbz_sum : Summable (fun m : ℕ ↦ b m * z (m + j)) := by
@@ -566,33 +583,34 @@ private lemma leverenz_rho_ineq {p : ℂ → ℂ} (hp : IsNormalizedCaratheodory
       have hb0 : b 0 = 2 := rfl
       have hbs : ∀ k : ℕ, b (k + 1) = a (k + 1) := fun k ↦ ite_eq_right (Nat.succ_ne_zero k)
       simp_rw [hb0, hbs, zero_add]
-  have hGpos_coeff : ∀ n : ℤ, n ≤ 0 → fourierCoeff G_pos n = 0 := fun n hn ↦ by
-    rw [show G_pos = P_plus * Z_minus - G_neg from rfl, sub_eq_add_neg, fourierCoeff.add
+  have hGpos_coeff : ∀ n : ℤ, n ≤ 0 → AddCircle.fourierCoeff G_pos n = 0 := fun n hn ↦ by
+    rw [show G_pos = P_plus * Z_minus - G_neg from rfl, sub_eq_add_neg, AddCircle.fourierCoeff_add
       (integrable_addCircle_of_continuous (hP_cont.mul hZ_cont))
       (integrable_addCircle_of_continuous hG_cont).neg]
-    have hneg_coeff : fourierCoeff (-G_neg) n = -fourierCoeff G_neg n := by
+    have hneg_coeff : AddCircle.fourierCoeff (-G_neg) n = -AddCircle.fourierCoeff G_neg n := by
       rw [show (-G_neg : AddCircle (1 : ℝ) → ℂ) = fun x ↦ (-1 : ℂ) * G_neg x from
-        funext fun _ ↦ by simp, fourierCoeff.const_mul]; ring
+        funext fun _ ↦ by simp, AddCircle.fourierCoeff_const_mul]; ring
     rw [Pi.add_apply, hneg_coeff, ← sub_eq_add_neg,
       show n = -(n.natAbs : ℤ) from by rw [Int.ofNat_natAbs_of_nonpos hn, neg_neg],
       hPZ_coeff n.natAbs, hG_coeff (-(n.natAbs : ℤ)), ite_eq_left (show -(n.natAbs : ℤ) ≤ 0 by
         omega), Int.natAbs_neg, Int.natAbs_natCast, sub_self]
   have hΨGneg_coeff : ∀ j : ℕ,
-      fourierCoeff (Ψ * G_neg) (-(j : ℤ)) = leverenzNegTerm a z j * (ρ : ℂ) ^ (-(j : ℤ)) :=
+      AddCircle.fourierCoeff (Ψ * G_neg) (-(j : ℤ)) =
+          leverenzNegTerm a z j * (ρ : ℂ) ^ (-(j : ℤ)) :=
     fun j ↦ by
-      have hQZ : fourierCoeff (Q_plus * Z_minus) (-(j : ℤ)) =
+      have hQZ : AddCircle.fourierCoeff (Q_plus * Z_minus) (-(j : ℤ)) =
           leverenzNegTerm a z j * (ρ : ℂ) ^ (-(j : ℤ)) := by
         rw [fourierCoeff_tsum_nat_mul_neg_nat hρ0 hQ_u hQ_exp hZ_cont hZ_coeff j,
           leverenzNegTerm_def]
-      have hΨGpos : fourierCoeff (Ψ * G_pos) (-(j : ℤ)) = 0 := by
+      have hΨGpos : AddCircle.fourierCoeff (Ψ * G_pos) (-(j : ℤ)) = 0 := by
         rw [fourierCoeff_tsum_nat_mul hΨ_u hΨ_exp hGpos_cont (-(j : ℤ))]
-        have h0 : ∀ m : ℕ, fourierCoeff G_pos (-(j : ℤ) - (m : ℤ)) = 0 :=
+        have h0 : ∀ m : ℕ, AddCircle.fourierCoeff G_pos (-(j : ℤ) - (m : ℤ)) = 0 :=
           fun m ↦ hGpos_coeff _ (by omega)
         simp [h0]
       have hdecomp : Q_plus * Z_minus = Ψ * G_neg + Ψ * G_pos := funext fun x ↦ by
         simp only [Pi.mul_apply, Pi.add_apply, Q_plus, Ψ, G_pos, P_plus]
         dsimp only [q]; rw [hq_rel _ (hw_mem x)]; ring
-      have hfc := congrFun (fourierCoeff.add
+      have hfc := congrFun (AddCircle.fourierCoeff_add
         (integrable_addCircle_of_continuous (hΨ_cont.mul hG_cont))
         (integrable_addCircle_of_continuous (hΨ_cont.mul hGpos_cont))) (-(j : ℤ))
       rw [← hdecomp, hQZ, Pi.add_apply, hΨGpos, add_zero] at hfc
@@ -601,7 +619,7 @@ private lemma leverenz_rho_ineq {p : ℂ → ℂ} (hp : IsNormalizedCaratheodory
   have hinj : Function.Injective (fun j : ℕ ↦ -(j : ℤ)) :=
     fun i j h ↦ Int.ofNat.inj (neg_inj.mp h)
   have hneg_le_F : ∑' j : ℕ, ‖leverenzNegTerm a z j * (ρ : ℂ) ^ (-(j : ℤ))‖ ^ 2 ≤
-      ∑' i : ℤ, ‖fourierCoeff (Ψ * G_neg) i‖ ^ 2 := by
+      ∑' i : ℤ, ‖AddCircle.fourierCoeff (Ψ * G_neg) i‖ ^ 2 := by
     have hsub_sum : Summable (fun j : ℕ ↦ ‖leverenzNegTerm a z j * (ρ : ℂ) ^ (-(j : ℤ))‖ ^ 2) :=
       (hF_summable.comp_injective hinj).congr fun j ↦ by
         rw [Function.comp_apply, ← hΨGneg_coeff j]

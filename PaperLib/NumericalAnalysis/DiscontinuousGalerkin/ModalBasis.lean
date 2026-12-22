@@ -50,6 +50,11 @@ Zhang–Shu pointwise positivity-preserving scaling limiters for concave functio
   `pointwisePositivityParam_eq_one_of_forall_le`, `pointwisePositivityLimiter_spec`,
   `pointwisePositivityParam_witness_fin2`, `pointwisePositivityParam_unactivated_witness_fin2`,
   `pointwisePositivityParam_nonconcave_counterexample`, `vandermonde_qr_witness_fin2`.
+
+## References
+
+* Andrew Giuliani, *A two-dimensional stabilized discontinuous Galerkin method on curvilinear
+  embedded boundary grids*, arXiv:2102.01857 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -284,7 +289,8 @@ theorem finrank_restrictDegree_fin2 (p : ℕ) :
   change Module.finrank ℝ (MvPolynomial.restrictSupport ℝ s) = (p + 1) ^ 2
   rw [Module.finrank_eq_nat_card_basis (MvPolynomial.basisRestrictSupport ℝ s)]
   let e : s ≃ Fin (p + 1) × Fin (p + 1) :=
-    { toFun := fun n ↦ (⟨n.1 0, Nat.lt_succ_of_le (n.2 0)⟩, ⟨n.1 1, Nat.lt_succ_of_le (n.2 1)⟩)
+    { toFun := fun n ↦ (⟨n.val 0, Nat.lt_succ_of_le (n.property 0)⟩, ⟨n.val 1, Nat.lt_succ_of_le
+        (n.property 1)⟩)
       invFun := fun ab ↦ ⟨Finsupp.single 0 ab.1.val + Finsupp.single 1 ab.2.val,
         fun i ↦ by fin_cases i <;> simp <;> omega⟩
       left_inv := fun n ↦ Subtype.ext <| Finsupp.ext fun i ↦ by fin_cases i <;> simp

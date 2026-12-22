@@ -56,6 +56,11 @@ rooted planar binary trees (`BinaryTree Unit`) underlying Richard Thompson's gro
   `BinaryTree.supTree`, `BinaryTree.supTree_minimal`,
   `BinaryTree.exists_tree_of_pairwise_incomparable`,
   `BinaryTree.exists_unique_tree_of_cone_partition`.
+
+## References
+
+* James Belk, Collin Bleak, Martyn Quick, Rachel Skipper, *The Maximality of $T$ in Thompson's
+  group $V$*, arXiv:2409.12621 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -358,11 +363,11 @@ theorem nodup_leaves (t : BinaryTree Unit) : t.leaves.Nodup :=
 
 /-- The `i`-th leaf address of `t : BinaryTree Unit` in left-to-right order. -/
 def leafAddr (t : BinaryTree Unit) (i : Fin t.numLeaves) : List Bool :=
-  t.leaves[i.1]'(by rw [t.length_leaves]; exact i.2)
+  t.leaves[i.val]'(by rw [t.length_leaves]; exact i.isLt)
 
 /-- Definitional expansion of `BinaryTree.leafAddr`. -/
 theorem leafAddr_def (t : BinaryTree Unit) (i : Fin t.numLeaves) :
-    t.leafAddr i = t.leaves[i.1]'(by rw [t.length_leaves]; exact i.2) := rfl
+    t.leafAddr i = t.leaves[i.val]'(by rw [t.length_leaves]; exact i.isLt) := rfl
 
 /-- The unique leaf of `.nil` has empty address `[]`. -/
 @[simp, grind =] theorem leafAddr_nil (i : Fin (.nil : BinaryTree Unit).numLeaves) :
@@ -372,26 +377,27 @@ theorem leafAddr_def (t : BinaryTree Unit) (i : Fin t.numLeaves) :
 
 /-- For `i < l.numLeaves`, leaf `i` of `l △ r` prepends `false` to leaf `i` of `l`. -/
 theorem leafAddr_node_left {l r : BinaryTree Unit} {i : Fin (l △ r).numLeaves}
-    (hi : i.1 < l.numLeaves) : (l △ r).leafAddr i = false :: l.leafAddr ⟨i.1, hi⟩ := by
-  have hlen : i.1 < (l.leaves.map (false :: ·)).length := by simp [hi]
+    (hi : i.val < l.numLeaves) : (l △ r).leafAddr i = false :: l.leafAddr ⟨i.val, hi⟩ := by
+  have hlen : i.val < (l.leaves.map (false :: ·)).length := by simp [hi]
   simp only [leafAddr, leaves_node]; rw [List.getElem_append_left hlen, List.getElem_map]
 
 /-- For `l.numLeaves ≤ i`, leaf `i` of `l △ r` prepends `true` to leaf `i - l.numLeaves` of `r`. -/
 theorem leafAddr_node_right {l r : BinaryTree Unit} {i : Fin (l △ r).numLeaves}
-    (hi : l.numLeaves ≤ i.1) : (l △ r).leafAddr i =
-      true :: r.leafAddr ⟨i.1 - l.numLeaves, by have := i.2; simp at this; omega⟩ := by
-  have hlen : (l.leaves.map (false :: ·)).length ≤ i.1 := by simp [hi]
+    (hi : l.numLeaves ≤ i.val) : (l △ r).leafAddr i =
+      true :: r.leafAddr ⟨i.val - l.numLeaves, by have := i.isLt; simp at this; omega⟩ := by
+  have hlen : (l.leaves.map (false :: ·)).length ≤ i.val := by simp [hi]
   simp only [leafAddr, leaves_node]; rw [List.getElem_append_right hlen, List.getElem_map]; simp
 
 /-- Left-subtree `Fin.castAdd` specialization of `BinaryTree.leafAddr_node_left`. -/
 @[simp] theorem leafAddr_node_castAdd (l r : BinaryTree Unit) (i : Fin l.numLeaves) :
-    (l △ r).leafAddr (Fin.castAdd r.numLeaves i) = false :: l.leafAddr i := leafAddr_node_left i.2
+    (l △ r).leafAddr (Fin.castAdd r.numLeaves i) = false :: l.leafAddr i :=
+      leafAddr_node_left i.isLt
 
 /-- Right-subtree `Fin.natAdd` specialization of `BinaryTree.leafAddr_node_right`. -/
 @[simp] theorem leafAddr_node_natAdd (l r : BinaryTree Unit) (j : Fin r.numLeaves) :
     (l △ r).leafAddr (Fin.natAdd l.numLeaves j) = true :: r.leafAddr j := by
   simpa using leafAddr_node_right (l := l) (r := r) (i := Fin.natAdd l.numLeaves j)
-    (Nat.le_add_right l.numLeaves j.1)
+    (Nat.le_add_right l.numLeaves j.val)
 
 /-- Every `t.leafAddr i` belongs to `t.leaves`. -/
 theorem leafAddr_mem_leaves (t : BinaryTree Unit) (i : Fin t.numLeaves) :
@@ -417,8 +423,8 @@ order on `Fin t.numLeaves` and `PiNat.AddrLt`. -/
 @[simp] theorem addrLt_leafAddr_iff {t : BinaryTree Unit} {i j : Fin t.numLeaves} :
     PiNat.AddrLt (t.leafAddr i) (t.leafAddr j) ↔ i < j := by
   have hlt : ∀ {a b : Fin t.numLeaves}, a < b → PiNat.AddrLt (t.leafAddr a) (t.leafAddr b) :=
-    fun {a b} hab ↦ List.pairwise_iff_getElem.mp t.pairwise_addrLt_leaves a.1 b.1
-      (by simp [a.2]) (by simp [b.2]) hab
+    fun {a b} hab ↦ List.pairwise_iff_getElem.mp t.pairwise_addrLt_leaves a.val b.val
+      (by simp [a.isLt]) (by simp [b.isLt]) hab
   refine ⟨fun h ↦ ?_, hlt⟩
   rcases lt_trichotomy i j with hij | rfl | hji
   · exact hij
@@ -634,16 +640,17 @@ theorem isClopen_preimage_leafIdx (t : BinaryTree Unit) (i : Fin t.numLeaves) :
 def graftAtLeaf : (t : BinaryTree Unit) → Fin t.numLeaves → BinaryTree Unit → BinaryTree Unit
   | .nil, _, sub => sub
   | .node _ l r, i, sub =>
-    if h : i.1 < l.numLeaves then (l.graftAtLeaf ⟨i.1, h⟩ sub) △ r
-    else l △ (r.graftAtLeaf ⟨i.1 - l.numLeaves, by have := i.2; simp at this; omega⟩ sub)
+    if h : i.val < l.numLeaves then (l.graftAtLeaf ⟨i.val, h⟩ sub) △ r
+    else l △ (r.graftAtLeaf ⟨i.val - l.numLeaves, by have := i.isLt; simp at this; omega⟩ sub)
 
 /-- Definitional expansion of `BinaryTree.graftAtLeaf`. -/
 theorem graftAtLeaf_def (t : BinaryTree Unit) (i : Fin t.numLeaves) (sub : BinaryTree Unit) :
     t.graftAtLeaf i sub = match t, i with
       | .nil, _ => sub
       | .node _ l r, i =>
-        if h : i.1 < l.numLeaves then (l.graftAtLeaf ⟨i.1, h⟩ sub) △ r
-        else l △ (r.graftAtLeaf ⟨i.1 - l.numLeaves, by have := i.2; simp at this; omega⟩ sub) := by
+        if h : i.val < l.numLeaves then (l.graftAtLeaf ⟨i.val, h⟩ sub) △ r
+        else l △ (r.graftAtLeaf
+          ⟨i.val - l.numLeaves, by have := i.isLt; simp at this; omega⟩ sub) := by
   cases t <;> rfl
 
 /-- Grafting `sub` at the unique leaf of `.nil` returns `sub`. -/
@@ -652,27 +659,27 @@ theorem graftAtLeaf_def (t : BinaryTree Unit) (i : Fin t.numLeaves) (sub : Binar
 
 /-- Grafting at a leaf index `i < l.numLeaves` of `l △ r` grafts inside `l`. -/
 theorem graftAtLeaf_node_left {l r : BinaryTree Unit} {i : Fin (l △ r).numLeaves}
-    (hi : i.1 < l.numLeaves) (sub : BinaryTree Unit) :
-    (l △ r).graftAtLeaf i sub = (l.graftAtLeaf ⟨i.1, hi⟩ sub) △ r := dite_eq_left hi
+    (hi : i.val < l.numLeaves) (sub : BinaryTree Unit) :
+    (l △ r).graftAtLeaf i sub = (l.graftAtLeaf ⟨i.val, hi⟩ sub) △ r := dite_eq_left hi
 
 /-- Grafting at a leaf index `l.numLeaves ≤ i` of `l △ r` grafts inside `r`. -/
 theorem graftAtLeaf_node_right {l r : BinaryTree Unit} {i : Fin (l △ r).numLeaves}
-    (hi : l.numLeaves ≤ i.1) (sub : BinaryTree Unit) : (l △ r).graftAtLeaf i sub =
-      l △ (r.graftAtLeaf ⟨i.1 - l.numLeaves, by have := i.2; simp at this; omega⟩ sub) :=
+    (hi : l.numLeaves ≤ i.val) (sub : BinaryTree Unit) : (l △ r).graftAtLeaf i sub =
+      l △ (r.graftAtLeaf ⟨i.val - l.numLeaves, by have := i.isLt; simp at this; omega⟩ sub) :=
   dite_eq_right (not_lt.mpr hi)
 
 /-- `Fin.castAdd` specialization of `BinaryTree.graftAtLeaf_node_left`. -/
 @[simp] theorem graftAtLeaf_node_castAdd (l r : BinaryTree Unit) (i : Fin l.numLeaves)
     (sub : BinaryTree Unit) :
     (l △ r).graftAtLeaf (Fin.castAdd r.numLeaves i) sub = (l.graftAtLeaf i sub) △ r :=
-  graftAtLeaf_node_left i.2 sub
+  graftAtLeaf_node_left i.isLt sub
 
 /-- `Fin.natAdd` specialization of `BinaryTree.graftAtLeaf_node_right`. -/
 @[simp] theorem graftAtLeaf_node_natAdd (l r : BinaryTree Unit) (j : Fin r.numLeaves)
     (sub : BinaryTree Unit) :
     (l △ r).graftAtLeaf (Fin.natAdd l.numLeaves j) sub = l △ (r.graftAtLeaf j sub) := by
   simpa using graftAtLeaf_node_right (l := l) (r := r) (i := Fin.natAdd l.numLeaves j)
-    (Nat.le_add_right l.numLeaves j.1) sub
+    (Nat.le_add_right l.numLeaves j.val) sub
 
 /-- Grafting `.nil` at any leaf of `t` leaves `t` unchanged. -/
 @[simp] theorem graftAtLeaf_nil_right (t : BinaryTree Unit) (i : Fin t.numLeaves) :
@@ -680,7 +687,7 @@ theorem graftAtLeaf_node_right {l r : BinaryTree Unit} {i : Fin (l △ r).numLea
   induction t using BinaryTree.unitRecOn with
   | base => rfl
   | ind l r ihl ihr =>
-    by_cases h : i.1 < l.numLeaves
+    by_cases h : i.val < l.numLeaves
     · simp [graftAtLeaf_node_left h, ihl]
     · simp [graftAtLeaf_node_right (le_of_not_gt h), ihr]
 
@@ -692,7 +699,7 @@ theorem graftAtLeaf_node_right {l r : BinaryTree Unit} {i : Fin (l △ r).numLea
   | base => simp
   | ind l r ihl ihr =>
     have hl_pos := l.numLeaves_pos; have hr_pos := r.numLeaves_pos
-    by_cases h : i.1 < l.numLeaves
+    by_cases h : i.val < l.numLeaves
     · rw [graftAtLeaf_node_left h, numLeaves, ihl]; simp only [numLeaves]; omega
     · rw [graftAtLeaf_node_right (le_of_not_gt h), numLeaves, ihr]; simp only [numLeaves]; omega
 
@@ -706,30 +713,31 @@ theorem numLeaves_graftAtLeaf_eq_add_numNodes (t : BinaryTree Unit) (i : Fin t.n
 `sub.leaves` prefixed with `t.leafAddr i`. -/
 theorem leaves_graftAtLeaf (t : BinaryTree Unit) (i : Fin t.numLeaves) (sub : BinaryTree Unit) :
     (t.graftAtLeaf i sub).leaves =
-      t.leaves.take i.1 ++ sub.leaves.map (t.leafAddr i ++ ·) ++ t.leaves.drop (i.1 + 1) := by
+      t.leaves.take i.val ++ sub.leaves.map (t.leafAddr i ++ ·) ++ t.leaves.drop (i.val + 1) := by
   induction t using BinaryTree.unitRecOn with
   | base =>
-    have hi0 : i.1 = 0 := by simpa using i.2
+    have hi0 : i.val = 0 := by simpa using i.isLt
     rw [graftAtLeaf_nil, leafAddr_nil, leaves_nil, hi0]; simp
   | ind l r ihl ihr =>
-    by_cases h : i.1 < l.numLeaves
+    by_cases h : i.val < l.numLeaves
     · rw [graftAtLeaf_node_left h, leaves_node, ihl, leafAddr_node_left h]
-      have hlen_le : i.1 ≤ (l.leaves.map (false :: ·)).length := by simp [h.le]
-      have hlen_succ : i.1 + 1 ≤ (l.leaves.map (false :: ·)).length := by simp; omega
+      have hlen_le : i.val ≤ (l.leaves.map (false :: ·)).length := by simp [h.le]
+      have hlen_succ : i.val + 1 ≤ (l.leaves.map (false :: ·)).length := by simp; omega
       simp only [leaves_node]
       rw [List.take_append_of_le_length hlen_le, List.drop_append_of_le_length hlen_succ,
         ← List.map_take, ← List.map_drop]
       simp [List.map_append, List.map_map, List.append_assoc, Function.comp_def]
-    · have hle : l.numLeaves ≤ i.1 := le_of_not_gt h
+    · have hle : l.numLeaves ≤ i.val := le_of_not_gt h
       rw [graftAtLeaf_node_right hle, leaves_node, ihr, leafAddr_node_right hle]
-      have htake_eq : (l △ r).leaves.take i.1 =
-          l.leaves.map (false :: ·) ++ (r.leaves.take (i.1 - l.numLeaves)).map (true :: ·) := by
-        have hk : i.1 = (l.leaves.map (false :: ·)).length + (i.1 - l.numLeaves) := by simp; omega
+      have htake_eq : (l △ r).leaves.take i.val =
+          l.leaves.map (false :: ·) ++ (r.leaves.take (i.val - l.numLeaves)).map (true :: ·) := by
+        have hk : i.val = (l.leaves.map (false :: ·)).length + (i.val - l.numLeaves) := by
+          simp; omega
         conv_lhs => rw [leaves_node, hk]
         simp [List.take_append, List.map_take]
-      have hdrop_eq : (l △ r).leaves.drop (i.1 + 1) =
-          (r.leaves.drop (i.1 - l.numLeaves + 1)).map (true :: ·) := by
-        have hk : i.1 + 1 = (l.leaves.map (false :: ·)).length + (i.1 - l.numLeaves + 1) := by
+      have hdrop_eq : (l △ r).leaves.drop (i.val + 1) =
+          (r.leaves.drop (i.val - l.numLeaves + 1)).map (true :: ·) := by
+        have hk : i.val + 1 = (l.leaves.map (false :: ·)).length + (i.val - l.numLeaves + 1) := by
           simp; omega
         conv_lhs => rw [leaves_node, hk]
         simp [List.drop_append, List.map_drop]
@@ -752,45 +760,45 @@ theorem splitLeaf_def (t : BinaryTree Unit) (i : Fin t.numLeaves) :
 /-- Explicit leaf-list formula for `BinaryTree.splitLeaf`: leaf `i` is replaced by the pair
 `t.leafAddr i ++ [false]` and `t.leafAddr i ++ [true]`. -/
 theorem leaves_splitLeaf (t : BinaryTree Unit) (i : Fin t.numLeaves) :
-    (t.splitLeaf i).leaves = t.leaves.take i.1 ++
-      [t.leafAddr i ++ [false], t.leafAddr i ++ [true]] ++ t.leaves.drop (i.1 + 1) := by
+    (t.splitLeaf i).leaves = t.leaves.take i.val ++
+      [t.leafAddr i ++ [false], t.leafAddr i ++ [true]] ++ t.leaves.drop (i.val + 1) := by
   simpa [splitLeaf] using t.leaves_graftAtLeaf i (.nil △ .nil)
 
 /-- Strictly before the split index `i`, `t.splitLeaf i` preserves leaf addresses. -/
 theorem leafAddr_splitLeaf_of_lt {t : BinaryTree Unit} {i : Fin t.numLeaves}
-    {k : Fin (t.splitLeaf i).numLeaves} (hk : k.1 < i.1) :
-    (t.splitLeaf i).leafAddr k = t.leafAddr ⟨k.1, lt_trans hk i.2⟩ := by
-  have htake_len : (t.leaves.take i.1).length = i.1 :=
-    List.length_take_of_le (by rw [t.length_leaves]; exact i.2.le)
+    {k : Fin (t.splitLeaf i).numLeaves} (hk : k.val < i.val) :
+    (t.splitLeaf i).leafAddr k = t.leafAddr ⟨k.val, lt_trans hk i.isLt⟩ := by
+  have htake_len : (t.leaves.take i.val).length = i.val :=
+    List.length_take_of_le (by rw [t.length_leaves]; exact i.isLt.le)
   rw [leafAddr_def]; simp only [leaves_splitLeaf, List.append_assoc]
   rw [List.getElem_append_left (by omega), List.getElem_take]; rfl
 
 /-- At the split index `i`, `t.splitLeaf i` has left child address `t.leafAddr i ++ [false]`. -/
 @[simp] theorem leafAddr_splitLeaf_left (t : BinaryTree Unit) (i : Fin t.numLeaves)
-    (h : i.1 < (t.splitLeaf i).numLeaves) :
-    (t.splitLeaf i).leafAddr ⟨i.1, h⟩ = t.leafAddr i ++ [false] := by
-  have htake_len : (t.leaves.take i.1).length = i.1 :=
-    List.length_take_of_le (by rw [t.length_leaves]; exact i.2.le)
+    (h : i.val < (t.splitLeaf i).numLeaves) :
+    (t.splitLeaf i).leafAddr ⟨i.val, h⟩ = t.leafAddr i ++ [false] := by
+  have htake_len : (t.leaves.take i.val).length = i.val :=
+    List.length_take_of_le (by rw [t.length_leaves]; exact i.isLt.le)
   rw [leafAddr_def]; simp only [leaves_splitLeaf, List.append_assoc]
   rw [List.getElem_append_right (by omega)]; simp [htake_len]
 
 /-- At index `i + 1`, `t.splitLeaf i` has right child address `t.leafAddr i ++ [true]`. -/
 @[simp] theorem leafAddr_splitLeaf_right (t : BinaryTree Unit) (i : Fin t.numLeaves)
-    (h : i.1 + 1 < (t.splitLeaf i).numLeaves) :
-    (t.splitLeaf i).leafAddr ⟨i.1 + 1, h⟩ = t.leafAddr i ++ [true] := by
-  have htake_len : (t.leaves.take i.1).length = i.1 :=
-    List.length_take_of_le (by rw [t.length_leaves]; exact i.2.le)
+    (h : i.val + 1 < (t.splitLeaf i).numLeaves) :
+    (t.splitLeaf i).leafAddr ⟨i.val + 1, h⟩ = t.leafAddr i ++ [true] := by
+  have htake_len : (t.leaves.take i.val).length = i.val :=
+    List.length_take_of_le (by rw [t.length_leaves]; exact i.isLt.le)
   rw [leafAddr_def]; simp only [leaves_splitLeaf, List.append_assoc]
   rw [List.getElem_append_right (by omega)]; simp
 
 /-- Strictly above `i + 1`, `t.splitLeaf i` shifts leaf indices up by `1`. -/
 theorem leafAddr_splitLeaf_of_gt {t : BinaryTree Unit} {i : Fin t.numLeaves}
-    {k : Fin (t.splitLeaf i).numLeaves} (hk : i.1 + 1 < k.1) : (t.splitLeaf i).leafAddr k =
-      t.leafAddr ⟨k.1 - 1, by have hk2 := k.2.trans_eq (t.numLeaves_splitLeaf i); omega⟩ := by
-  have htake_len : (t.leaves.take i.1).length = i.1 :=
-    List.length_take_of_le (by rw [t.length_leaves]; exact i.2.le)
-  have hleft_len : (t.leaves.take i.1 ++
-      [t.leafAddr i ++ [false], t.leafAddr i ++ [true]]).length = i.1 + 2 := by simp [htake_len]
+    {k : Fin (t.splitLeaf i).numLeaves} (hk : i.val + 1 < k.val) : (t.splitLeaf i).leafAddr k =
+      t.leafAddr ⟨k.val - 1, by have hk2 := k.isLt.trans_eq (t.numLeaves_splitLeaf i); omega⟩ := by
+  have htake_len : (t.leaves.take i.val).length = i.val :=
+    List.length_take_of_le (by rw [t.length_leaves]; exact i.isLt.le)
+  have hleft_len : (t.leaves.take i.val ++
+      [t.leafAddr i ++ [false], t.leafAddr i ++ [true]]).length = i.val + 2 := by simp [htake_len]
   rw [leafAddr_def]; simp only [leaves_splitLeaf]
   rw [List.getElem_append_right (by omega), List.getElem_drop]
   dsimp only [leafAddr] at hleft_len ⊢; congr 1; omega

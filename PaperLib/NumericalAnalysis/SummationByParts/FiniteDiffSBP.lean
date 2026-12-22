@@ -14,19 +14,19 @@ Reusable finite-difference summation-by-parts (SBP) operators on uniform grids a
 simultaneous-approximation-term (SAT) boundary regularization on canonical Mathlib carriers
 (`Matrix (Fin N) (Fin N) ℝ`, `Fin N → ℝ`, `Matrix (Fin (N + 1)) (Fin (N + 1)) ℝ`):
 
-1. **Uniform grids** (`\label{def:sbp-uniform-grid}`): `uniformGridStep` with endpoint formulas,
+1. **Uniform grids**: `uniformGridStep` with endpoint formulas,
    strict monotonicity, and `IsClosedGrid` certificates.
-2. **General `N`-node `SBP121` (`N ≥ 2`)** (`\label{def:sbp-121}`,
-   `\label{thm:sbp-121-properties}`): `sbp121Weights`, `sbp121Diff`, positivity, weight sum,
+2. **General `N`-node `SBP121` (`N ≥ 2`)** (
+ ): `sbp121Weights`, `sbp121Diff`, positivity, weight sum,
    SBP identity (`sbp121_sbp_eq`), affine FSBP exactness (`isFSBPOperator_sbp121`), nonzero `(0, 1)`
    entry, and truncated kernel `eq_const_of_sbp121Diff_init_zero`.
-3. **General `N`-node `SBP242` (`N ≥ 8`)** (`\label{def:sbp-242}`,
-   `\label{thm:sbp-242-properties}`): `sbp242Weights`, `sbp242LeftEntry`, `sbp242Diff`,
+3. **General `N`-node `SBP242` (`N ≥ 8`)** (
+ ): `sbp242Weights`, `sbp242LeftEntry`, `sbp242Diff`,
    positivity, weight sum, SBP identity (`sbp242_sbp_eq`), quadratic FSBP exactness
    (`isFSBPOperator_sbp242`), interior degree 3–4 exactness, nonzero `(0, 1)` entry, and truncated
    kernel `eq_const_of_sbp242Diff_init_zero`.
-4. **1D SAT regularization and spectral positivity** (`\label{def:sbp-sat-1d}`,
-   `\label{thm:sbp-sat-spectral}`): `satPenaltyMatrix`, `satDiffLinear`, `satDiffAffine`,
+4. **1D SAT regularization and spectral positivity** (
+ ): `satPenaltyMatrix`, `satDiffLinear`, `satDiffAffine`,
    `satAffineBlockMatrix`, real-part eigenvalue formula and spectral non-negativity/positivity
    (`satDiffLinear_eigenvalue_re_formula`, `satDiffLinear_eigenvalue_re_nonneg`,
    `satDiffLinear_sbp121_eigenvalue_re_pos`), `satDiffLinear_ker_eq_bot`, and invertibility
@@ -60,6 +60,12 @@ simultaneous-approximation-term (SAT) boundary regularization on canonical Mathl
   `isFSBPOperator_sbp242_nine`, `not_isFSBPOperator_sbp121_polySubmodule_two`,
   `not_isFSBPOperator_sbp242_polySubmodule_three`, `not_isUnit_det_satDiffLinear_zero`,
   `satDiffLinear_neg_eigenvalue_witness`, `sbp121Diff_row_zero_vanish_nonconst`.
+
+## References
+
+* A. Rothkopf, W. A. Horowitz, J. Nordström, *Exact symmetry conservation and automatic mesh
+  refinement in discrete initial boundary value problems*, arXiv:2404.18676 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -73,14 +79,14 @@ open scoped Matrix Polynomial
 section UniformGrids
 
 /-- Step-parameterized uniform `N`-node grid starting at `a` with spacing `Δ`. -/
-def uniformGridStep (a Δ : ℝ) (N : ℕ) (i : Fin N) : ℝ := a + (i.1 : ℝ) * Δ
+def uniformGridStep (a Δ : ℝ) (N : ℕ) (i : Fin N) : ℝ := a + (i.val : ℝ) * Δ
 
 theorem uniformGridStep_def (a Δ : ℝ) (N : ℕ) :
-    uniformGridStep a Δ N = fun i ↦ a + (i.1 : ℝ) * Δ := rfl
+    uniformGridStep a Δ N = fun i ↦ a + (i.val : ℝ) * Δ := rfl
 
 @[simp, grind =]
 theorem uniformGridStep_apply (a Δ : ℝ) (N : ℕ) (i : Fin N) :
-    uniformGridStep a Δ N i = a + (i.1 : ℝ) * Δ := rfl
+    uniformGridStep a Δ N i = a + (i.val : ℝ) * Δ := rfl
 
 /-- The initial node of `uniformGridStep a Δ N` is `a` when `0 < N`. -/
 theorem uniformGridStep_zero (a Δ : ℝ) {N : ℕ} (hN : 0 < N) :
@@ -112,37 +118,40 @@ section SBP121
 /-- Composite trapezoidal quadrature weights `p_0 = p_{N-1} = Δ / 2` and `p_i = Δ` in the
 interior for the second-order `SBP121` operator on `N` nodes. -/
 noncomputable def sbp121Weights (Δ : ℝ) (N : ℕ) : Fin N → ℝ :=
-  fun i ↦ if i.1 = 0 ∨ i.1 = N - 1 then Δ / 2 else Δ
+  fun i ↦ if i.val = 0 ∨ i.val = N - 1 then Δ / 2 else Δ
 
 theorem sbp121Weights_def (Δ : ℝ) (N : ℕ) :
-    sbp121Weights Δ N = fun i ↦ if i.1 = 0 ∨ i.1 = N - 1 then Δ / 2 else Δ := rfl
+    sbp121Weights Δ N = fun i ↦ if i.val = 0 ∨ i.val = N - 1 then Δ / 2 else Δ := rfl
 
 @[simp, grind =]
 theorem sbp121Weights_apply (Δ : ℝ) (N : ℕ) (i : Fin N) :
-    sbp121Weights Δ N i = if i.1 = 0 ∨ i.1 = N - 1 then Δ / 2 else Δ := rfl
+    sbp121Weights Δ N i = if i.val = 0 ∨ i.val = N - 1 then Δ / 2 else Δ := rfl
 
 /-- Second-order `SBP121` differentiation matrix on `N` nodes with step `Δ`:
 `(-1/Δ, 1/Δ)` at `0` and `N - 1`, and `(-1/(2Δ), 0, 1/(2Δ))` at interior nodes `0 < i < N - 1`. -/
 noncomputable def sbp121Diff (Δ : ℝ) (N : ℕ) : Matrix (Fin N) (Fin N) ℝ :=
   Matrix.of fun i j ↦
-    if i.1 = 0 then if j.1 = 0 then -1 / Δ else if j.1 = 1 then 1 / Δ else 0
-    else if i.1 = N - 1 then if j.1 + 1 = N - 1 then -1 / Δ else if j.1 = N - 1 then 1 / Δ else 0
-    else if j.1 + 1 = i.1 then -1 / (2 * Δ) else if j.1 = i.1 + 1 then 1 / (2 * Δ) else 0
+    if i.val = 0 then if j.val = 0 then -1 / Δ else if j.val = 1 then 1 / Δ else 0
+    else if i.val = N - 1 then if j.val + 1 = N - 1 then -1 / Δ else if j.val =
+        N - 1 then 1 / Δ else 0
+    else if j.val + 1 = i.val then -1 / (2 * Δ) else if j.val = i.val + 1 then 1 / (2 * Δ) else 0
 
 theorem sbp121Diff_def (Δ : ℝ) (N : ℕ) :
     sbp121Diff Δ N = Matrix.of fun i j ↦
-      if i.1 = 0 then if j.1 = 0 then -1 / Δ else if j.1 = 1 then 1 / Δ else 0
-      else if i.1 = N - 1 then
-        if j.1 + 1 = N - 1 then -1 / Δ else if j.1 = N - 1 then 1 / Δ else 0
-      else if j.1 + 1 = i.1 then -1 / (2 * Δ) else if j.1 = i.1 + 1 then 1 / (2 * Δ) else 0 := rfl
+      if i.val = 0 then if j.val = 0 then -1 / Δ else if j.val = 1 then 1 / Δ else 0
+      else if i.val = N - 1 then
+        if j.val + 1 = N - 1 then -1 / Δ else if j.val = N - 1 then 1 / Δ else 0
+      else if j.val + 1 = i.val then -1 / (2 * Δ) else if j.val =
+          i.val + 1 then 1 / (2 * Δ) else 0 := rfl
 
 @[simp, grind =]
 theorem sbp121Diff_apply (Δ : ℝ) (N : ℕ) (i j : Fin N) :
     sbp121Diff Δ N i j =
-      if i.1 = 0 then if j.1 = 0 then -1 / Δ else if j.1 = 1 then 1 / Δ else 0
-      else if i.1 = N - 1 then
-        if j.1 + 1 = N - 1 then -1 / Δ else if j.1 = N - 1 then 1 / Δ else 0
-      else if j.1 + 1 = i.1 then -1 / (2 * Δ) else if j.1 = i.1 + 1 then 1 / (2 * Δ) else 0 := rfl
+      if i.val = 0 then if j.val = 0 then -1 / Δ else if j.val = 1 then 1 / Δ else 0
+      else if i.val = N - 1 then
+        if j.val + 1 = N - 1 then -1 / Δ else if j.val = N - 1 then 1 / Δ else 0
+      else if j.val + 1 = i.val then -1 / (2 * Δ) else if j.val =
+          i.val + 1 then 1 / (2 * Δ) else 0 := rfl
 
 /-- Strict positivity of all `SBP121` quadrature weights when `0 < Δ`. -/
 theorem sbp121Weights_pos {Δ : ℝ} (hΔ : 0 < Δ) (N : ℕ) (i : Fin N) :
@@ -166,14 +175,14 @@ theorem sbp121Weights_sum (Δ : ℝ) {N : ℕ} (hN : 2 ≤ N) :
 
 private lemma stiffnessMatrix_sbp121_apply {Δ : ℝ} (hΔ : Δ ≠ 0) {N : ℕ} (i j : Fin N) :
     stiffnessMatrix (sbp121Weights Δ N) (sbp121Diff Δ N) i j =
-      if i.1 = 0 then if j.1 = 0 then -2⁻¹ else if j.1 = 1 then 2⁻¹ else 0
-      else if i.1 = N - 1 then
-        if j.1 + 1 = N - 1 then -2⁻¹ else if j.1 = N - 1 then 2⁻¹ else 0
-      else if j.1 + 1 = i.1 then -2⁻¹ else if j.1 = i.1 + 1 then 2⁻¹ else 0 := by
+      if i.val = 0 then if j.val = 0 then -2⁻¹ else if j.val = 1 then 2⁻¹ else 0
+      else if i.val = N - 1 then
+        if j.val + 1 = N - 1 then -2⁻¹ else if j.val = N - 1 then 2⁻¹ else 0
+      else if j.val + 1 = i.val then -2⁻¹ else if j.val = i.val + 1 then 2⁻¹ else 0 := by
   rw [stiffnessMatrix_apply, sbp121Weights_apply, sbp121Diff_apply]
-  by_cases hi0 : i.1 = 0
+  by_cases hi0 : i.val = 0
   · simp only [hi0, true_or, ↓reduceIte]; split_ifs <;> field_simp; ring
-  · by_cases hiN : i.1 = N - 1
+  · by_cases hiN : i.val = N - 1
     · simp only [hiN, or_true, ↓reduceIte]; split_ifs <;> field_simp <;> ring
     · simp only [hi0, hiN, or_self, ↓reduceIte]; split_ifs <;> field_simp; ring
 
@@ -187,13 +196,13 @@ theorem sbp121_sbp_eq (Δ : ℝ) {N : ℕ} (hN : 2 ≤ N) (hΔ : Δ ≠ 0) :
     stiffnessMatrix_sbp121_apply hΔ j i, sbpBoundaryOp_apply_of_two_le hN i j]
   by_cases hij : i = j
   · subst hij
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · simp [hi0]; norm_num
-    · by_cases hiN : i.1 = N - 1
+    · by_cases hiN : i.val = N - 1
       · have hN0 : N - 1 ≠ 0 := by omega
         simp [hiN, hN0]; norm_num
       · simp [hi0, hiN]
-  · have hval : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+  · have hval : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
     simp only [hij, ↓reduceIte]
     split_ifs <;> first | (norm_num; done) | omega
 
@@ -212,8 +221,8 @@ private lemma sbp121Diff_mulVec_row_zero (Δ : ℝ) {N : ℕ} (hN : 2 ≤ N) (u 
     (fun h ↦ by have := congrArg Fin.val h; simp at this)]
   · simp [sbp121Diff_apply]; ring
   · intro j hj0 hj1
-    have h0 : j.1 ≠ 0 := fun h ↦ hj0 (Fin.ext h)
-    have h1 : j.1 ≠ 1 := fun h ↦ hj1 (Fin.ext h)
+    have h0 : j.val ≠ 0 := fun h ↦ hj0 (Fin.ext h)
+    have h1 : j.val ≠ 1 := fun h ↦ hj1 (Fin.ext h)
     simp [sbp121Diff_apply, h0, h1]
 
 private lemma sbp121Diff_mulVec_row_last (Δ : ℝ) {N : ℕ} (hN : 2 ≤ N) (u : Fin N → ℝ) :
@@ -224,28 +233,28 @@ private lemma sbp121Diff_mulVec_row_last (Δ : ℝ) {N : ℕ} (hN : 2 ≤ N) (u 
     (b := ⟨N - 1, by omega⟩) (fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega)]
   · simp [sbp121Diff_apply, h0N, show N - 2 + 1 = N - 1 by omega]; ring
   · intro j hj2 hj1
-    have h2 : j.1 + 1 ≠ N - 1 := fun h ↦ hj2 (Fin.ext (by dsimp; omega))
-    have h1 : j.1 ≠ N - 1 := fun h ↦ hj1 (Fin.ext h)
+    have h2 : j.val + 1 ≠ N - 1 := fun h ↦ hj2 (Fin.ext (by dsimp; omega))
+    have h1 : j.val ≠ N - 1 := fun h ↦ hj1 (Fin.ext h)
     simp [sbp121Diff_apply, h0N, h2, h1]
 
 private lemma sbp121Diff_mulVec_row_interior (Δ : ℝ) {N : ℕ} {i : Fin N}
-    (hi0 : 0 < i.1) (hiN : i.1 < N - 1) (u : Fin N → ℝ) :
-    (sbp121Diff Δ N *ᵥ u) i = (u ⟨i.1 + 1, by omega⟩ - u ⟨i.1 - 1, by omega⟩) / (2 * Δ) := by
-  have hi0' : i.1 ≠ 0 := hi0.ne'; have hiN' : i.1 ≠ N - 1 := hiN.ne
-  rw [Matrix.mulVec, dotProduct, sum_two_entries (a := ⟨i.1 - 1, by omega⟩)
-    (b := ⟨i.1 + 1, by omega⟩) (fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega)]
-  · simp [sbp121Diff_apply, hi0', hiN', show i.1 - 1 + 1 = i.1 by omega,
-      show i.1 + 1 + 1 ≠ i.1 by omega]; ring
+    (hi0 : 0 < i.val) (hiN : i.val < N - 1) (u : Fin N → ℝ) :
+    (sbp121Diff Δ N *ᵥ u) i = (u ⟨i.val + 1, by omega⟩ - u ⟨i.val - 1, by omega⟩) / (2 * Δ) := by
+  have hi0' : i.val ≠ 0 := hi0.ne'; have hiN' : i.val ≠ N - 1 := hiN.ne
+  rw [Matrix.mulVec, dotProduct, sum_two_entries (a := ⟨i.val - 1, by omega⟩)
+    (b := ⟨i.val + 1, by omega⟩) (fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega)]
+  · simp [sbp121Diff_apply, hi0', hiN', show i.val - 1 + 1 = i.val by omega,
+      show i.val + 1 + 1 ≠ i.val by omega]; ring
   · intro j hjm hjp
-    have hm : j.1 + 1 ≠ i.1 := fun h ↦ hjm (Fin.ext (by dsimp; omega))
-    have hp : j.1 ≠ i.1 + 1 := fun h ↦ hjp (Fin.ext h)
+    have hm : j.val + 1 ≠ i.val := fun h ↦ hjm (Fin.ext (by dsimp; omega))
+    have hp : j.val ≠ i.val + 1 := fun h ↦ hjp (Fin.ext h)
     simp [sbp121Diff_apply, hi0', hiN', hm, hp]
 
 private lemma sbp121Diff_mulVec_apply (Δ : ℝ) {N : ℕ} (hN : 2 ≤ N) (u : Fin N → ℝ) (i : Fin N) :
     (sbp121Diff Δ N *ᵥ u) i =
-      if hi0 : i.1 = 0 then (u ⟨1, by omega⟩ - u ⟨0, by omega⟩) / Δ
-      else if hiN : i.1 = N - 1 then (u ⟨N - 1, by omega⟩ - u ⟨N - 2, by omega⟩) / Δ
-      else (u ⟨i.1 + 1, by have := i.isLt; omega⟩ - u ⟨i.1 - 1, by omega⟩) / (2 * Δ) := by
+      if hi0 : i.val = 0 then (u ⟨1, by omega⟩ - u ⟨0, by omega⟩) / Δ
+      else if hiN : i.val = N - 1 then (u ⟨N - 1, by omega⟩ - u ⟨N - 2, by omega⟩) / Δ
+      else (u ⟨i.val + 1, by have := i.isLt; omega⟩ - u ⟨i.val - 1, by omega⟩) / (2 * Δ) := by
   have hiLt := i.isLt
   split_ifs with hi0 hiN
   · exact Eq.trans (congrArg (sbp121Diff Δ N *ᵥ u) (Fin.ext hi0))
@@ -299,7 +308,7 @@ theorem sbp121Diff_zero_one_ne_zero {Δ : ℝ} (hΔ : Δ ≠ 0) {N : ℕ} (hN : 
 /-- **Truncated kernel theorem for `SBP121`**: if `2 ≤ N`, `Δ ≠ 0`, and `(sbp121Diff Δ N *ᵥ u) i`
 vanishes on all rows `i.1 < N - 1`, then `u` is constant. -/
 theorem eq_const_of_sbp121Diff_init_zero {Δ : ℝ} (hΔ : Δ ≠ 0) {N : ℕ} (hN : 2 ≤ N)
-    {u : Fin N → ℝ} (hu : ∀ i : Fin N, i.1 < N - 1 → (sbp121Diff Δ N *ᵥ u) i = 0) :
+    {u : Fin N → ℝ} (hu : ∀ i : Fin N, i.val < N - 1 → (sbp121Diff Δ N *ᵥ u) i = 0) :
     ∀ i : Fin N, u i = u ⟨0, by omega⟩ := by
   have hstep : ∀ k : ℕ, (hk : k < N) → u ⟨k, hk⟩ = u ⟨0, by omega⟩ := by
     intro k; induction k using Nat.strong_induction_on with | ind k ih =>
@@ -315,7 +324,7 @@ theorem eq_const_of_sbp121Diff_init_zero {Δ : ℝ} (hΔ : Δ ≠ 0) {N : ℕ} (
         have hsub : u ⟨m + 2, hk⟩ - u ⟨m, by omega⟩ = 0 :=
           hm.resolve_right (mul_ne_zero two_ne_zero hΔ)
         linarith [ih m (by omega) (by omega)]
-  exact fun i ↦ hstep i.1 i.2
+  exact fun i ↦ hstep i.val i.isLt
 
 end SBP121
 
@@ -327,16 +336,16 @@ section SBP242
 boundary weights `(17/48, 59/48, 43/48, 49/48) * Δ` mirrored at both ends and `Δ` in the
 interior. -/
 noncomputable def sbp242Weights (Δ : ℝ) (N : ℕ) : Fin N → ℝ := fun i ↦
-  (match min i.1 (N - 1 - i.1) with
+  (match min i.val (N - 1 - i.val) with
    | 0 => 17 / 48 | 1 => 59 / 48 | 2 => 43 / 48 | 3 => 49 / 48 | _ => 1) * Δ
 
 theorem sbp242Weights_def (Δ : ℝ) (N : ℕ) : sbp242Weights Δ N = fun i ↦
-    (match min i.1 (N - 1 - i.1) with
+    (match min i.val (N - 1 - i.val) with
      | 0 => 17 / 48 | 1 => 59 / 48 | 2 => 43 / 48 | 3 => 49 / 48 | _ => 1) * Δ := rfl
 
 @[simp, grind =]
 theorem sbp242Weights_apply (Δ : ℝ) (N : ℕ) (i : Fin N) : sbp242Weights Δ N i =
-    (match min i.1 (N - 1 - i.1) with
+    (match min i.val (N - 1 - i.val) with
      | 0 => 17 / 48 | 1 => 59 / 48 | 2 => 43 / 48 | 3 => 49 / 48 | _ => 1) * Δ := rfl
 
 /-- Left `4 × 6` unscaled boundary stencil of the Strand/Mattsson fourth-order `SBP242`
@@ -359,23 +368,23 @@ theorem sbp242LeftEntry_def (r c : ℕ) : sbp242LeftEntry r c = match r, c with
 boundary rows `0..3` from `sbp242LeftEntry`, interior stencil `(1/12, -2/3, 0, 2/3, -1/12) / Δ`,
 and anti-centrosymmetric right rows `D (N - 1 - r) (N - 1 - c) = -D r c`. -/
 noncomputable def sbp242Diff (Δ : ℝ) (N : ℕ) : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun i j ↦
-  (if i.1 < 4 then sbp242LeftEntry i.1 j.1
-   else if N - 4 ≤ i.1 then -sbp242LeftEntry (N - 1 - i.1) (N - 1 - j.1)
-   else if j.1 + 2 = i.1 then 1 / 12 else if j.1 + 1 = i.1 then -2 / 3
-   else if j.1 = i.1 + 1 then 2 / 3 else if j.1 = i.1 + 2 then -1 / 12 else 0) / Δ
+  (if i.val < 4 then sbp242LeftEntry i.val j.val
+   else if N - 4 ≤ i.val then -sbp242LeftEntry (N - 1 - i.val) (N - 1 - j.val)
+   else if j.val + 2 = i.val then 1 / 12 else if j.val + 1 = i.val then -2 / 3
+   else if j.val = i.val + 1 then 2 / 3 else if j.val = i.val + 2 then -1 / 12 else 0) / Δ
 
 theorem sbp242Diff_def (Δ : ℝ) (N : ℕ) : sbp242Diff Δ N = Matrix.of fun i j ↦
-    (if i.1 < 4 then sbp242LeftEntry i.1 j.1
-     else if N - 4 ≤ i.1 then -sbp242LeftEntry (N - 1 - i.1) (N - 1 - j.1)
-     else if j.1 + 2 = i.1 then 1 / 12 else if j.1 + 1 = i.1 then -2 / 3
-     else if j.1 = i.1 + 1 then 2 / 3 else if j.1 = i.1 + 2 then -1 / 12 else 0) / Δ := rfl
+    (if i.val < 4 then sbp242LeftEntry i.val j.val
+     else if N - 4 ≤ i.val then -sbp242LeftEntry (N - 1 - i.val) (N - 1 - j.val)
+     else if j.val + 2 = i.val then 1 / 12 else if j.val + 1 = i.val then -2 / 3
+     else if j.val = i.val + 1 then 2 / 3 else if j.val = i.val + 2 then -1 / 12 else 0) / Δ := rfl
 
 @[simp, grind =]
 theorem sbp242Diff_apply (Δ : ℝ) (N : ℕ) (i j : Fin N) : sbp242Diff Δ N i j =
-    (if i.1 < 4 then sbp242LeftEntry i.1 j.1
-     else if N - 4 ≤ i.1 then -sbp242LeftEntry (N - 1 - i.1) (N - 1 - j.1)
-     else if j.1 + 2 = i.1 then 1 / 12 else if j.1 + 1 = i.1 then -2 / 3
-     else if j.1 = i.1 + 1 then 2 / 3 else if j.1 = i.1 + 2 then -1 / 12 else 0) / Δ := rfl
+    (if i.val < 4 then sbp242LeftEntry i.val j.val
+     else if N - 4 ≤ i.val then -sbp242LeftEntry (N - 1 - i.val) (N - 1 - j.val)
+     else if j.val + 2 = i.val then 1 / 12 else if j.val + 1 = i.val then -2 / 3
+     else if j.val = i.val + 1 then 2 / 3 else if j.val = i.val + 2 then -1 / 12 else 0) / Δ := rfl
 
 private def sbp242Weight48Z (k : ℕ) : ℤ :=
   match k with | 0 => 17 | 1 => 59 | 2 => 43 | 3 => 49 | _ => 48
@@ -388,22 +397,22 @@ private def sbp242Q96Z (r c : ℕ) : ℤ := match r, c with
 private def sbp242ColLt4Z (i j : ℕ) : ℤ :=
   if i = 4 then (if j = 2 then 8 else if j = 3 then -64 else 0) else (if j = 3 then 8 else 0)
 
-private lemma sbp242_lt4_lt6_z : ∀ (i : Fin 4) (j : Fin 6), sbp242Q96Z i.1 j.1 +
-    (if j.1 < 4 then sbp242Q96Z j.1 i.1 else sbp242ColLt4Z j.1 i.1) =
-    if i.1 = 0 ∧ j.1 = 0 then -96 else 0 := by decide
+private lemma sbp242_lt4_lt6_z : ∀ (i : Fin 4) (j : Fin 6), sbp242Q96Z i.val j.val +
+    (if j.val < 4 then sbp242Q96Z j.val i.val else sbp242ColLt4Z j.val i.val) =
+    if i.val = 0 ∧ j.val = 0 then -96 else 0 := by decide
 
 private lemma sbp242_col_lt4_z : ∀ (N' : Fin 2) (i0 : Fin 2) (j0 : Fin 4),
-    let Nv := N'.1 + 8; let iv := i0.1 + 4
-    Nv - 4 ≤ iv → -sbp242Q96Z (Nv - 1 - iv) (Nv - 1 - j0.1) = sbp242ColLt4Z iv j0.1 := by decide
+    let Nv := N'.val + 8; let iv := i0.val + 4
+    Nv - 4 ≤ iv → -sbp242Q96Z (Nv - 1 - iv) (Nv - 1 - j0.val) = sbp242ColLt4Z iv j0.val := by decide
 
 private lemma sbp242_poly_z : ∀ (d : Fin 3) (r : Fin 4),
-    ∑ k : Fin 6, sbp242Q96Z r.1 k.1 * (k.1 : ℤ) ^ d.1 = 2 * sbp242Weight48Z r.1 *
-      (if d.1 = 0 then 0 else if d.1 = 1 then 1 else 2 * (r.1 : ℤ)) := by decide
+    ∑ k : Fin 6, sbp242Q96Z r.val k.val * (k.val : ℤ) ^ d.val = 2 * sbp242Weight48Z r.val *
+      (if d.val = 0 then 0 else if d.val = 1 then 1 else 2 * (r.val : ℤ)) := by decide
 
 private lemma sbp242Weights_eq_z (Δ : ℝ) (N : ℕ) (i : Fin N) :
-    sbp242Weights Δ N i = ((sbp242Weight48Z (min i.1 (N - 1 - i.1)) : ℝ) / 48) * Δ := by
+    sbp242Weights Δ N i = ((sbp242Weight48Z (min i.val (N - 1 - i.val)) : ℝ) / 48) * Δ := by
   rw [sbp242Weights_apply]
-  rcases min i.1 (N - 1 - i.1) with _ | _ | _ | _ | k <;> simp [sbp242Weight48Z]
+  rcases min i.val (N - 1 - i.val) with _ | _ | _ | _ | k <;> simp [sbp242Weight48Z]
 
 private lemma sbp242LeftEntry_eq_z {r : ℕ} (hr : r < 4) (c : ℕ) :
     sbp242LeftEntry r c = (sbp242Q96Z r c : ℝ) / (2 * (sbp242Weight48Z r : ℝ)) := by
@@ -412,31 +421,32 @@ private lemma sbp242LeftEntry_eq_z {r : ℕ} (hr : r < 4) (c : ℕ) :
       simp [sbp242LeftEntry_def, sbp242Q96Z, sbp242Weight48Z] <;> norm_num)
 
 private lemma sbp242Weights_symm (Δ : ℝ) {N : ℕ} (i : Fin N) :
-    sbp242Weights Δ N ⟨N - 1 - i.1, by omega⟩ = sbp242Weights Δ N i := by
+    sbp242Weights Δ N ⟨N - 1 - i.val, by omega⟩ = sbp242Weights Δ N i := by
   have := i.isLt
-  simp only [sbp242Weights_apply, show N - 1 - (N - 1 - i.1) = i.1 by omega, min_comm]
+  simp only [sbp242Weights_apply, show N - 1 - (N - 1 - i.val) = i.val by omega, min_comm]
 
 private lemma sbp242Diff_anticentrosym (Δ : ℝ) {N : ℕ} (hN : 8 ≤ N) (i j : Fin N) :
-    sbp242Diff Δ N ⟨N - 1 - i.1, by omega⟩ ⟨N - 1 - j.1, by omega⟩ = -sbp242Diff Δ N i j := by
+    sbp242Diff Δ N ⟨N - 1 - i.val, by omega⟩ ⟨N - 1 - j.val, by omega⟩ = -sbp242Diff Δ N i j := by
   have hiLt := i.isLt; have hjLt := j.isLt; simp only [sbp242Diff_apply]
-  by_cases hiL : i.1 < 4
-  · simp [hiL, show ¬ (N - 1 - i.1 < 4) by omega, show N - 4 ≤ N - 1 - i.1 by omega,
-      show N - 1 - (N - 1 - i.1) = i.1 by omega, show N - 1 - (N - 1 - j.1) = j.1 by omega, neg_div]
-  · by_cases hiR : N - 4 ≤ i.1
-    · simp [hiL, hiR, show N - 1 - i.1 < 4 by omega, neg_div]
-    · simp only [hiL, hiR, show ¬ (N - 1 - i.1 < 4) by omega,
-        show ¬ (N - 4 ≤ N - 1 - i.1) by omega, ↓reduceIte]
-      have c1 : (N - 1 - j.1 + 2 = N - 1 - i.1) ↔ (j.1 = i.1 + 2) := by omega
-      have c2 : (N - 1 - j.1 + 1 = N - 1 - i.1) ↔ (j.1 = i.1 + 1) := by omega
-      have c3 : (N - 1 - j.1 = N - 1 - i.1 + 1) ↔ (j.1 + 1 = i.1) := by omega
-      have c4 : (N - 1 - j.1 = N - 1 - i.1 + 2) ↔ (j.1 + 2 = i.1) := by omega
+  by_cases hiL : i.val < 4
+  · simp [hiL, show ¬ (N - 1 - i.val < 4) by omega, show N - 4 ≤ N - 1 - i.val by omega,
+      show N - 1 - (N - 1 - i.val) = i.val by omega, show N - 1 - (N - 1 - j.val) =
+          j.val by omega, neg_div]
+  · by_cases hiR : N - 4 ≤ i.val
+    · simp [hiL, hiR, show N - 1 - i.val < 4 by omega, neg_div]
+    · simp only [hiL, hiR, show ¬ (N - 1 - i.val < 4) by omega,
+        show ¬ (N - 4 ≤ N - 1 - i.val) by omega, ↓reduceIte]
+      have c1 : (N - 1 - j.val + 2 = N - 1 - i.val) ↔ (j.val = i.val + 2) := by omega
+      have c2 : (N - 1 - j.val + 1 = N - 1 - i.val) ↔ (j.val = i.val + 1) := by omega
+      have c3 : (N - 1 - j.val = N - 1 - i.val + 1) ↔ (j.val + 1 = i.val) := by omega
+      have c4 : (N - 1 - j.val = N - 1 - i.val + 2) ↔ (j.val + 2 = i.val) := by omega
       simp only [c1, c2, c3, c4]; split_ifs <;> first | (ring; done) | omega
 
 /-- Strict positivity of all `SBP242` quadrature weights when `0 < Δ`. -/
 theorem sbp242Weights_pos {Δ : ℝ} (hΔ : 0 < Δ) (N : ℕ) (i : Fin N) :
     0 < sbp242Weights Δ N i := by
   rw [sbp242Weights_apply]; refine mul_pos ?_ hΔ
-  rcases min i.1 (N - 1 - i.1) with _ | _ | _ | _ | k <;> norm_num
+  rcases min i.val (N - 1 - i.val) with _ | _ | _ | _ | k <;> norm_num
 
 /-- Sum of all `SBP242` quadrature weights equals `(N - 1) * Δ` for `8 ≤ N`. -/
 theorem sbp242Weights_sum (Δ : ℝ) {N : ℕ} (hN : 8 ≤ N) :
@@ -448,13 +458,13 @@ theorem sbp242Weights_sum (Δ : ℝ) {N : ℕ} (hN : 8 ≤ N) :
   have hcorr : ∑ i : Fin (m + 8), (sbp242Weights Δ (m + 8) i - Δ) =
       ∑ i ∈ bdy, (sbp242Weights Δ (m + 8) i - Δ) := by
     refine (Finset.sum_subset (Finset.subset_univ bdy) fun i _ hi ↦ ?_).symm
-    have h4 : 4 ≤ min i.1 (m + 8 - 1 - i.1) := by
+    have h4 : 4 ≤ min i.val (m + 8 - 1 - i.val) := by
       by_contra hlt; push Not at hlt; apply hi
-      rcases (by omega : i.1 = 0 ∨ i.1 = 1 ∨ i.1 = 2 ∨ i.1 = 3 ∨
-          i.1 = m + 4 ∨ i.1 = m + 5 ∨ i.1 = m + 6 ∨ i.1 = m + 7) with
+      rcases (by omega : i.val = 0 ∨ i.val = 1 ∨ i.val = 2 ∨ i.val = 3 ∨
+          i.val = m + 4 ∨ i.val = m + 5 ∨ i.val = m + 6 ∨ i.val = m + 7) with
         h | h | h | h | h | h | h | h <;> simp [bdy, Fin.ext_iff, h]
     rw [sbp242Weights_eq_z]
-    rcases hmin : min i.1 (m + 8 - 1 - i.1) with _ | _ | _ | _ | k <;>
+    rcases hmin : min i.val (m + 8 - 1 - i.val) with _ | _ | _ | _ | k <;>
       first | omega | simp [sbp242Weight48Z]
   have hsplit : ∑ i : Fin (m + 8), sbp242Weights Δ (m + 8) i =
       (∑ _i : Fin (m + 8), Δ) + ∑ i : Fin (m + 8), (sbp242Weights Δ (m + 8) i - Δ) := by
@@ -473,43 +483,46 @@ theorem sbp242Weights_sum (Δ : ℝ) {N : ℕ} (hN : 8 ≤ N) :
 
 private lemma sbp242_stiffness_anticentrosym {Δ : ℝ} {N : ℕ} (hN : 8 ≤ N) (i j : Fin N) :
     stiffnessMatrix (sbp242Weights Δ N) (sbp242Diff Δ N)
-        ⟨N - 1 - i.1, by omega⟩ ⟨N - 1 - j.1, by omega⟩ =
+        ⟨N - 1 - i.val, by omega⟩ ⟨N - 1 - j.val, by omega⟩ =
       -stiffnessMatrix (sbp242Weights Δ N) (sbp242Diff Δ N) i j := by
   rw [stiffnessMatrix_apply, stiffnessMatrix_apply, sbp242Weights_symm Δ i,
     sbp242Diff_anticentrosym Δ hN i j]; ring
 
 private lemma sbp242_stiffness_lt4 {Δ : ℝ} (hΔ : Δ ≠ 0) {N : ℕ} (hN : 8 ≤ N)
-    {i : Fin N} (hi : i.1 < 4) (j : Fin N) :
-    stiffnessMatrix (sbp242Weights Δ N) (sbp242Diff Δ N) i j = (sbp242Q96Z i.1 j.1 : ℝ) / 96 := by
+    {i : Fin N} (hi : i.val < 4) (j : Fin N) :
+    stiffnessMatrix (sbp242Weights Δ N) (sbp242Diff Δ N) i j =
+        (sbp242Q96Z i.val j.val : ℝ) / 96 := by
   rw [stiffnessMatrix_apply, sbp242Weights_eq_z, sbp242Diff_apply, sbp242LeftEntry_eq_z hi]
-  have hw0 : (sbp242Weight48Z i.1 : ℝ) ≠ 0 := by
-    rcases (by omega : i.1 = 0 ∨ i.1 = 1 ∨ i.1 = 2 ∨ i.1 = 3) with h | h | h | h <;>
+  have hw0 : (sbp242Weight48Z i.val : ℝ) ≠ 0 := by
+    rcases (by omega : i.val = 0 ∨ i.val = 1 ∨ i.val = 2 ∨ i.val = 3) with h | h | h | h <;>
       simp [h, sbp242Weight48Z]
-  simp only [hi, ↓reduceIte, show min i.1 (N - 1 - i.1) = i.1 by omega]; field_simp; ring
+  simp only [hi, ↓reduceIte, show min i.val (N - 1 - i.val) = i.val by omega]; field_simp; ring
 
 private lemma sbp242_stiffness_col_lt4 {Δ : ℝ} (hΔ : Δ ≠ 0) {N : ℕ} (hN : 8 ≤ N)
-    {i j : Fin N} (hj : j.1 < 4) (hi4 : 4 ≤ i.1) (hi6 : i.1 < 6) :
+    {i j : Fin N} (hj : j.val < 4) (hi4 : 4 ≤ i.val) (hi6 : i.val < 6) :
     stiffnessMatrix (sbp242Weights Δ N) (sbp242Diff Δ N) i j =
-      (sbp242ColLt4Z i.1 j.1 : ℝ) / 96 := by
-  by_cases hiR : N - 4 ≤ i.1
-  · let i' : Fin N := ⟨N - 1 - i.1, by omega⟩; let j' : Fin N := ⟨N - 1 - j.1, by omega⟩
+      (sbp242ColLt4Z i.val j.val : ℝ) / 96 := by
+  by_cases hiR : N - 4 ≤ i.val
+  · let i' : Fin N := ⟨N - 1 - i.val, by omega⟩; let j' : Fin N := ⟨N - 1 - j.val, by omega⟩
     have hanti := sbp242_stiffness_anticentrosym (Δ := Δ) hN i' j'
-    have heqi : (⟨N - 1 - i'.1, by omega⟩ : Fin N) = i := Fin.ext (by dsimp [i']; omega)
-    have heqj : (⟨N - 1 - j'.1, by omega⟩ : Fin N) = j := Fin.ext (by dsimp [j']; omega)
+    have heqi : (⟨N - 1 - i'.val, by omega⟩ : Fin N) = i := Fin.ext (by dsimp [i']; omega)
+    have heqj : (⟨N - 1 - j'.val, by omega⟩ : Fin N) = j := Fin.ext (by dsimp [j']; omega)
     rw [heqi, heqj] at hanti
     rw [hanti, sbp242_stiffness_lt4 hΔ hN (by dsimp [i']; omega) j']
-    have hres := sbp242_col_lt4_z ⟨N - 8, by omega⟩ ⟨i.1 - 4, by omega⟩ ⟨j.1, hj⟩ (by dsimp; omega)
-    rw [show N - 8 + 8 = N by omega, show i.1 - 4 + 4 = i.1 by omega] at hres
-    have hcast : -(sbp242Q96Z (N - 1 - i.1) (N - 1 - j.1) : ℝ) = (sbp242ColLt4Z i.1 j.1 : ℝ) := by
+    have hres := sbp242_col_lt4_z ⟨N - 8, by omega⟩ ⟨i.val -
+        4, by omega⟩ ⟨j.val, hj⟩ (by dsimp; omega)
+    rw [show N - 8 + 8 = N by omega, show i.val - 4 + 4 = i.val by omega] at hres
+    have hcast : -(sbp242Q96Z (N - 1 - i.val) (N - 1 - j.val) : ℝ) =
+        (sbp242ColLt4Z i.val j.val : ℝ) := by
       exact_mod_cast hres
     dsimp [i', j']; linarith
   · rw [stiffnessMatrix_apply, sbp242Weights_eq_z, sbp242Diff_apply]
-    have hm : min i.1 (N - 1 - i.1) = 4 ∨ 5 ≤ min i.1 (N - 1 - i.1) := by omega
-    have hw48 : sbp242Weight48Z (min i.1 (N - 1 - i.1)) = 48 := by
-      rcases hmin : min i.1 (N - 1 - i.1) with _ | _ | _ | _ | k <;> first | omega | rfl
-    simp only [show ¬ (i.1 < 4) by omega, hiR, ↓reduceIte, hw48, Int.cast_ofNat]
-    have h45 : i.1 = 4 ∨ i.1 = 5 := by omega
-    have hj' : j.1 = 0 ∨ j.1 = 1 ∨ j.1 = 2 ∨ j.1 = 3 := by omega
+    have hm : min i.val (N - 1 - i.val) = 4 ∨ 5 ≤ min i.val (N - 1 - i.val) := by omega
+    have hw48 : sbp242Weight48Z (min i.val (N - 1 - i.val)) = 48 := by
+      rcases hmin : min i.val (N - 1 - i.val) with _ | _ | _ | _ | k <;> first | omega | rfl
+    simp only [show ¬ (i.val < 4) by omega, hiR, ↓reduceIte, hw48, Int.cast_ofNat]
+    have h45 : i.val = 4 ∨ i.val = 5 := by omega
+    have hj' : j.val = 0 ∨ j.val = 1 ∨ j.val = 2 ∨ j.val = 3 := by omega
     rcases h45 with h | h <;> rcases hj' with h' | h' | h' | h' <;>
       simp [h, h', sbp242ColLt4Z] <;> field_simp <;> norm_num
 
@@ -519,41 +532,43 @@ private lemma sbp242Q96Z_eq_zero_of_ge_six {r c : ℕ} (hr : r < 4) (hc : 6 ≤ 
   rcases (by omega : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3) with rfl | rfl | rfl | rfl <;> rfl
 
 private lemma sbp242_sbp_lt4 {Δ : ℝ} (hΔ : Δ ≠ 0) {N : ℕ} (hN : 8 ≤ N)
-    {i : Fin N} (hi : i.1 < 4) (j : Fin N) :
+    {i : Fin N} (hi : i.val < 4) (j : Fin N) :
     stiffnessMatrix (sbp242Weights Δ N) (sbp242Diff Δ N) i j +
         stiffnessMatrix (sbp242Weights Δ N) (sbp242Diff Δ N) j i =
       sbpBoundaryOp N i j := by
-  by_cases hj6 : j.1 < 6
+  by_cases hj6 : j.val < 6
   · rw [sbp242_stiffness_lt4 hΔ hN hi j, sbpBoundaryOp_apply_of_two_le (by omega)]
     have hlhs : stiffnessMatrix (sbp242Weights Δ N) (sbp242Diff Δ N) j i =
-        ((if j.1 < 4 then sbp242Q96Z j.1 i.1 else sbp242ColLt4Z j.1 i.1 : ℤ) : ℝ) / 96 := by
+        ((if j.val < 4 then sbp242Q96Z j.val i.val
+          else sbp242ColLt4Z j.val i.val : ℤ) : ℝ) / 96 := by
       split_ifs with hj4
       · exact sbp242_stiffness_lt4 hΔ hN hj4 i
       · exact sbp242_stiffness_col_lt4 hΔ hN hi (by omega) hj6
-    have hz : sbp242Q96Z i.1 j.1 +
-        (if j.1 < 4 then sbp242Q96Z j.1 i.1 else sbp242ColLt4Z j.1 i.1) =
-        if i.1 = 0 ∧ j.1 = 0 then (-96 : ℤ) else 0 := sbp242_lt4_lt6_z ⟨i.1, hi⟩ ⟨j.1, hj6⟩
-    have hcast : (sbp242Q96Z i.1 j.1 : ℝ) +
-        ((if j.1 < 4 then sbp242Q96Z j.1 i.1 else sbp242ColLt4Z j.1 i.1 : ℤ) : ℝ) =
-        ((if i.1 = 0 ∧ j.1 = 0 then (-96 : ℤ) else 0 : ℤ) : ℝ) := by exact_mod_cast hz
+    have hz : sbp242Q96Z i.val j.val +
+        (if j.val < 4 then sbp242Q96Z j.val i.val else sbp242ColLt4Z j.val i.val) =
+        if i.val = 0 ∧ j.val = 0 then (-96 : ℤ) else 0 := sbp242_lt4_lt6_z ⟨i.val, hi⟩ ⟨j.val, hj6⟩
+    have hcast : (sbp242Q96Z i.val j.val : ℝ) +
+        ((if j.val < 4 then sbp242Q96Z j.val i.val else sbp242ColLt4Z j.val i.val : ℤ) : ℝ) =
+        ((if i.val = 0 ∧ j.val = 0 then (-96 : ℤ) else 0 : ℤ) : ℝ) := by exact_mod_cast hz
     rw [hlhs, ← add_div, hcast]
     by_cases hij : i = j
-    · subst hij; by_cases hi0 : i.1 = 0
+    · subst hij; by_cases hi0 : i.val = 0
       · simp [hi0]
-      · simp [hi0, show i.1 ≠ N - 1 by omega]
-    · simp [hij, show ¬ (i.1 = 0 ∧ j.1 = 0) from fun ⟨h1, h2⟩ ↦ hij (Fin.ext (by omega))]
+      · simp [hi0, show i.val ≠ N - 1 by omega]
+    · simp [hij, show ¬ (i.val = 0 ∧ j.val = 0) from fun ⟨h1, h2⟩ ↦ hij (Fin.ext (by omega))]
   · have hne : i ≠ j := fun h ↦ by have := congrArg Fin.val h; omega
     have hQji0 : stiffnessMatrix (sbp242Weights Δ N) (sbp242Diff Δ N) j i = 0 := by
       rw [stiffnessMatrix_apply, sbp242Diff_apply]
-      simp only [show ¬ (j.1 < 4) by omega, ↓reduceIte]
-      by_cases hjR : N - 4 ≤ j.1
+      simp only [show ¬ (j.val < 4) by omega, ↓reduceIte]
+      by_cases hjR : N - 4 ≤ j.val
       · have hjLt := j.isLt
-        have hzero : sbp242LeftEntry (N - 1 - j.1) (N - 1 - i.1) = 0 := by
+        have hzero : sbp242LeftEntry (N - 1 - j.val) (N - 1 - i.val) = 0 := by
           rw [sbp242LeftEntry_eq_z (by omega)]
-          have hc : 5 < N - 1 - i.1 ∨ (N - 1 - j.1 = 0 ∧ 3 < N - 1 - i.1) ∨
-              (N - 1 - j.1 = 1 ∧ 2 < N - 1 - i.1) ∨ (N - 1 - j.1 = 2 ∧ 4 < N - 1 - i.1) := by
+          have hc : 5 < N - 1 - i.val ∨ (N - 1 - j.val = 0 ∧ 3 < N - 1 - i.val) ∨
+              (N - 1 - j.val = 1 ∧ 2 < N - 1 - i.val) ∨ (N - 1 - j.val = 2 ∧
+                  4 < N - 1 - i.val) := by
             omega
-          have hq0 : sbp242Q96Z (N - 1 - j.1) (N - 1 - i.1) = 0 := by
+          have hq0 : sbp242Q96Z (N - 1 - j.val) (N - 1 - i.val) = 0 := by
             rcases hc with h | ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩
             · exact sbp242Q96Z_eq_zero_of_ge_six (by omega) (by omega)
             · simp only [sbp242Q96Z, h0]; split <;> first | rfl | omega
@@ -561,23 +576,23 @@ private lemma sbp242_sbp_lt4 {Δ : ℝ} (hΔ : Δ ≠ 0) {N : ℕ} (hN : 8 ≤ N
             · simp only [sbp242Q96Z, h0]; split <;> first | rfl | omega
           simp [hq0]
         simp [hjR, hzero]
-      · simp [hjR, show ¬ (i.1 + 2 = j.1) by omega, show ¬ (i.1 + 1 = j.1) by omega,
-          show ¬ (i.1 = j.1 + 1) by omega, show ¬ (i.1 = j.1 + 2) by omega]
+      · simp [hjR, show ¬ (i.val + 2 = j.val) by omega, show ¬ (i.val + 1 = j.val) by omega,
+          show ¬ (i.val = j.val + 1) by omega, show ¬ (i.val = j.val + 2) by omega]
     rw [sbp242_stiffness_lt4 hΔ hN hi j, sbp242Q96Z_eq_zero_of_ge_six hi (by omega), Int.cast_zero,
       zero_div, hQji0, add_zero, sbpBoundaryOp_apply_of_ne (by omega) hne]
 
 private lemma sbpBoundaryOp_anticentrosym {N : ℕ} (hN : 2 ≤ N) (i j : Fin N) :
-    sbpBoundaryOp N ⟨N - 1 - i.1, by omega⟩ ⟨N - 1 - j.1, by omega⟩ = -sbpBoundaryOp N i j := by
+    sbpBoundaryOp N ⟨N - 1 - i.val, by omega⟩ ⟨N - 1 - j.val, by omega⟩ = -sbpBoundaryOp N i j := by
   have hiLt := i.isLt; have hjLt := j.isLt
   rw [sbpBoundaryOp_apply_of_two_le hN, sbpBoundaryOp_apply_of_two_le hN]
   by_cases hij : i = j
   · subst hij
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · simp [hi0, show N - 1 ≠ 0 by omega]
-    · by_cases hiL : i.1 = N - 1
+    · by_cases hiL : i.val = N - 1
       · simp [hiL, show N - 1 ≠ 0 by omega]
-      · simp [hi0, hiL, show N - 1 - i.1 ≠ 0 by omega, show N - 1 - i.1 ≠ N - 1 by omega]
-  · have hne : (⟨N - 1 - i.1, by omega⟩ : Fin N) ≠ ⟨N - 1 - j.1, by omega⟩ := fun h ↦
+      · simp [hi0, hiL, show N - 1 - i.val ≠ 0 by omega, show N - 1 - i.val ≠ N - 1 by omega]
+  · have hne : (⟨N - 1 - i.val, by omega⟩ : Fin N) ≠ ⟨N - 1 - j.val, by omega⟩ := fun h ↦
       hij (Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega))
     simp [hij, hne]
 
@@ -588,56 +603,59 @@ theorem sbp242_sbp_eq (Δ : ℝ) {N : ℕ} (hN : 8 ≤ N) (hΔ : Δ ≠ 0) :
       sbpBoundaryOp N := by
   ext i j; have hiLt := i.isLt; have hjLt := j.isLt
   rw [Matrix.add_apply, Matrix.transpose_apply]
-  by_cases hi4 : i.1 < 4
+  by_cases hi4 : i.val < 4
   · exact sbp242_sbp_lt4 hΔ hN hi4 j
-  · by_cases hiR : N - 4 ≤ i.1
-    · have hi' : N - 1 - i.1 < 4 := by omega
-      have hsub := sbp242_sbp_lt4 hΔ hN (i := ⟨N - 1 - i.1, by omega⟩) hi'
-        ⟨N - 1 - j.1, by omega⟩
+  · by_cases hiR : N - 4 ≤ i.val
+    · have hi' : N - 1 - i.val < 4 := by omega
+      have hsub := sbp242_sbp_lt4 hΔ hN (i := ⟨N - 1 - i.val, by omega⟩) hi'
+        ⟨N - 1 - j.val, by omega⟩
       rw [sbp242_stiffness_anticentrosym hN i j, sbp242_stiffness_anticentrosym hN j i,
         sbpBoundaryOp_anticentrosym (by omega) i j] at hsub
       linarith
-    · by_cases hj4 : j.1 < 4
+    · by_cases hj4 : j.val < 4
       · rw [add_comm, sbp242_sbp_lt4 hΔ hN hj4 i,
           sbpBoundaryOp_apply_of_ne (by omega) (fun h ↦ by subst h; exact hi4 hj4),
           sbpBoundaryOp_apply_of_ne (by omega) (fun h ↦ by subst h; exact hi4 hj4)]
-      · by_cases hjR : N - 4 ≤ j.1
-        · have hj' : N - 1 - j.1 < 4 := by omega
-          have hsub := sbp242_sbp_lt4 hΔ hN (i := ⟨N - 1 - j.1, by omega⟩) hj'
-            ⟨N - 1 - i.1, by omega⟩
+      · by_cases hjR : N - 4 ≤ j.val
+        · have hj' : N - 1 - j.val < 4 := by omega
+          have hsub := sbp242_sbp_lt4 hΔ hN (i := ⟨N - 1 - j.val, by omega⟩) hj'
+            ⟨N - 1 - i.val, by omega⟩
           rw [sbp242_stiffness_anticentrosym hN j i, sbp242_stiffness_anticentrosym hN i j,
             sbpBoundaryOp_anticentrosym (by omega) j i,
             sbpBoundaryOp_apply_of_ne (by omega) (fun h ↦ by subst h; exact hiR hjR)] at hsub
           rw [sbpBoundaryOp_apply_of_ne (by omega) (fun h ↦ by subst h; exact hiR hjR)]
           linarith
-        · have hint : ∀ a b : Fin N, 4 ≤ a.1 → a.1 < N - 4 →
+        · have hint : ∀ a b : Fin N, 4 ≤ a.val → a.val < N - 4 →
               stiffnessMatrix (sbp242Weights Δ N) (sbp242Diff Δ N) a b =
-                if b.1 + 2 = a.1 then 1 / 12 else if b.1 + 1 = a.1 then -2 / 3
-                else if b.1 = a.1 + 1 then 2 / 3 else if b.1 = a.1 + 2 then -1 / 12 else 0 :=
+                if b.val + 2 = a.val then 1 / 12 else if b.val + 1 = a.val then -2 / 3
+                else if b.val = a.val + 1 then 2 / 3 else if b.val =
+                    a.val + 2 then -1 / 12 else 0 :=
             fun a b haL haR ↦ by
               rw [stiffnessMatrix_apply, sbp242Weights_eq_z, sbp242Diff_apply]
-              have hw48 : sbp242Weight48Z (min a.1 (N - 1 - a.1)) = 48 := by
-                rcases hmin : min a.1 (N - 1 - a.1) with _ | _ | _ | _ | k <;> first | omega | rfl
-              simp only [show ¬ (a.1 < 4) by omega, show ¬ (N - 4 ≤ a.1) by omega, ↓reduceIte,
+              have hw48 : sbp242Weight48Z (min a.val (N - 1 - a.val)) = 48 := by
+                rcases hmin : min a.val (N - 1 -
+                    a.val) with _ | _ | _ | _ | k <;> first | omega | rfl
+              simp only [show ¬ (a.val < 4) by omega, show ¬ (N - 4 ≤ a.val) by omega, ↓reduceIte,
                 hw48, Int.cast_ofNat]
               split_ifs <;> field_simp
           rw [hint i j (by omega) (by omega), hint j i (by omega) (by omega),
             sbpBoundaryOp_apply_of_two_le (by omega) i j]
           by_cases h : i = j
-          · subst h; simp [show i.1 ≠ 0 by omega, show i.1 ≠ N - 1 by omega]
-          · have hval : i.1 ≠ j.1 := fun heq ↦ h (Fin.ext heq)
+          · subst h; simp [show i.val ≠ 0 by omega, show i.val ≠ N - 1 by omega]
+          · have hval : i.val ≠ j.val := fun heq ↦ h (Fin.ext heq)
             simp only [h, ↓reduceIte]; split_ifs <;> first | (norm_num; done) | omega
 
 private lemma sbp242Diff_mulVec_lt4 (Δ : ℝ) {N : ℕ} (hN : 8 ≤ N)
-    {i : Fin N} (hi : i.1 < 4) (u : Fin N → ℝ) :
-    (sbp242Diff Δ N *ᵥ u) i = (∑ k : Fin 6, sbp242LeftEntry i.1 k.1 * u ⟨k.1, by omega⟩) / Δ := by
-  let s : Finset (Fin N) := Finset.univ.image (fun k : Fin 6 ↦ ⟨k.1, by omega⟩)
+    {i : Fin N} (hi : i.val < 4) (u : Fin N → ℝ) :
+    (sbp242Diff Δ N *ᵥ u) i =
+        (∑ k : Fin 6, sbp242LeftEntry i.val k.val * u ⟨k.val, by omega⟩) / Δ := by
+  let s : Finset (Fin N) := Finset.univ.image (fun k : Fin 6 ↦ ⟨k.val, by omega⟩)
   rw [Matrix.mulVec, dotProduct]
   have hsub : ∑ j : Fin N, sbp242Diff Δ N i j * u j = ∑ j ∈ s, sbp242Diff Δ N i j * u j := by
     refine (Finset.sum_subset (Finset.subset_univ s) fun j _ hj ↦ ?_).symm
-    have hj6 : 6 ≤ j.1 := by
+    have hj6 : 6 ≤ j.val := by
       by_contra hlt; push Not at hlt
-      exact hj (Finset.mem_image.mpr ⟨⟨j.1, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+      exact hj (Finset.mem_image.mpr ⟨⟨j.val, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
     simp [sbp242Diff_apply, hi, sbp242LeftEntry_eq_z hi, sbp242Q96Z_eq_zero_of_ge_six hi hj6]
   rw [hsub, Finset.sum_image (fun a _ b _ hab ↦ Fin.ext (by simpa [Fin.ext_iff] using hab)),
     Finset.sum_div]
@@ -645,112 +663,114 @@ private lemma sbp242Diff_mulVec_lt4 (Δ : ℝ) {N : ℕ} (hN : 8 ≤ N)
   simp [sbp242Diff_apply, hi, div_mul_eq_mul_div]
 
 private lemma sbp242Diff_mulVec_interior (Δ : ℝ) {N : ℕ} {i : Fin N}
-    (hiL : 4 ≤ i.1) (hiR : i.1 + 4 < N) (u : Fin N → ℝ) :
+    (hiL : 4 ≤ i.val) (hiR : i.val + 4 < N) (u : Fin N → ℝ) :
     (sbp242Diff Δ N *ᵥ u) i =
-      ((1 / 12 : ℝ) * u ⟨i.1 - 2, by omega⟩ - (2 / 3 : ℝ) * u ⟨i.1 - 1, by omega⟩ +
-        (2 / 3 : ℝ) * u ⟨i.1 + 1, by omega⟩ - (1 / 12 : ℝ) * u ⟨i.1 + 2, by omega⟩) / Δ := by
-  have hi4 : ¬ (i.1 < 4) := by omega
-  have hiN : ¬ (N - 4 ≤ i.1) := by omega
+      ((1 / 12 : ℝ) * u ⟨i.val - 2, by omega⟩ - (2 / 3 : ℝ) * u ⟨i.val - 1, by omega⟩ +
+        (2 / 3 : ℝ) * u ⟨i.val + 1, by omega⟩ - (1 / 12 : ℝ) * u ⟨i.val + 2, by omega⟩) / Δ := by
+  have hi4 : ¬ (i.val < 4) := by omega
+  have hiN : ¬ (N - 4 ≤ i.val) := by omega
   let s : Finset (Fin N) :=
-    {⟨i.1 - 2, by omega⟩, ⟨i.1 - 1, by omega⟩, ⟨i.1 + 1, by omega⟩, ⟨i.1 + 2, by omega⟩}
+    {⟨i.val - 2, by omega⟩, ⟨i.val - 1, by omega⟩, ⟨i.val + 1, by omega⟩, ⟨i.val + 2, by omega⟩}
   rw [Matrix.mulVec, dotProduct]
   have hsub : ∑ j : Fin N, sbp242Diff Δ N i j * u j = ∑ j ∈ s, sbp242Diff Δ N i j * u j := by
     refine (Finset.sum_subset (Finset.subset_univ s) fun j _ hj ↦ ?_).symm
     simp only [s, Finset.mem_insert, Finset.mem_singleton, Fin.ext_iff] at hj; push Not at hj
-    simp [sbp242Diff_apply, hi4, hiN, show j.1 + 2 ≠ i.1 by omega, show j.1 + 1 ≠ i.1 by omega,
-      show j.1 ≠ i.1 + 1 by omega, show j.1 ≠ i.1 + 2 by omega]
+    simp [sbp242Diff_apply, hi4, hiN, show j.val + 2 ≠ i.val by omega, show j.val +
+        1 ≠ i.val by omega,
+      show j.val ≠ i.val + 1 by omega, show j.val ≠ i.val + 2 by omega]
   rw [hsub]; dsimp only [s]
   rw [Finset.sum_insert (by simp [Fin.ext_iff]; omega),
     Finset.sum_insert (by simp [Fin.ext_iff]; omega),
     Finset.sum_insert (by simp [Fin.ext_iff]), Finset.sum_singleton]
-  simp only [sbp242Diff_apply, hi4, hiN, ↓reduceIte, show i.1 - 2 + 2 = i.1 by omega,
-    show i.1 - 1 + 2 ≠ i.1 by omega, show i.1 - 1 + 1 = i.1 by omega,
-    show i.1 + 1 + 2 ≠ i.1 by omega, show i.1 + 1 + 1 ≠ i.1 by omega,
-    show i.1 + 2 + 2 ≠ i.1 by omega, show i.1 + 2 ≠ i.1 + 1 by omega]
+  simp only [sbp242Diff_apply, hi4, hiN, ↓reduceIte, show i.val - 2 + 2 = i.val by omega,
+    show i.val - 1 + 2 ≠ i.val by omega, show i.val - 1 + 1 = i.val by omega,
+    show i.val + 1 + 2 ≠ i.val by omega, show i.val + 1 + 1 ≠ i.val by omega,
+    show i.val + 2 + 2 ≠ i.val by omega, show i.val + 2 ≠ i.val + 1 by omega]
   ring
 
 private lemma sbp242Diff_mulVec_reverse (Δ : ℝ) {N : ℕ} (hN : 8 ≤ N) (u : Fin N → ℝ) (i : Fin N) :
-    (sbp242Diff Δ N *ᵥ u) ⟨N - 1 - i.1, by omega⟩ =
-      -(sbp242Diff Δ N *ᵥ (fun k ↦ u ⟨N - 1 - k.1, by omega⟩)) i := by
+    (sbp242Diff Δ N *ᵥ u) ⟨N - 1 - i.val, by omega⟩ =
+      -(sbp242Diff Δ N *ᵥ (fun k ↦ u ⟨N - 1 - k.val, by omega⟩)) i := by
   let e : Fin N ≃ Fin N :=
-    { toFun := fun k ↦ ⟨N - 1 - k.1, by omega⟩, invFun := fun k ↦ ⟨N - 1 - k.1, by omega⟩,
+    { toFun := fun k ↦ ⟨N - 1 - k.val, by omega⟩, invFun := fun k ↦ ⟨N - 1 - k.val, by omega⟩,
       left_inv := fun k ↦ Fin.ext (by have := k.isLt; dsimp; omega),
       right_inv := fun k ↦ Fin.ext (by have := k.isLt; dsimp; omega) }
   rw [Matrix.mulVec, dotProduct, ← e.sum_comp, Matrix.mulVec, dotProduct, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  change sbp242Diff Δ N ⟨N - 1 - i.1, _⟩ ⟨N - 1 - k.1, _⟩ * u ⟨N - 1 - k.1, _⟩ =
-    -(sbp242Diff Δ N i k * u ⟨N - 1 - k.1, _⟩)
+  change sbp242Diff Δ N ⟨N - 1 - i.val, _⟩ ⟨N - 1 - k.val, _⟩ * u ⟨N - 1 - k.val, _⟩ =
+    -(sbp242Diff Δ N i k * u ⟨N - 1 - k.val, _⟩)
   rw [sbp242Diff_anticentrosym Δ hN i k, neg_mul]
 
 private lemma sbp242Diff_mulVec_index_pow (Δ : ℝ) {N : ℕ} (hN : 8 ≤ N) (hΔ : Δ ≠ 0) :
     (sbp242Diff Δ N *ᵥ (fun _ ↦ 1) = 0) ∧
-    (sbp242Diff Δ N *ᵥ (fun j : Fin N ↦ (j.1 : ℝ)) = fun _ ↦ 1 / Δ) ∧
-    (sbp242Diff Δ N *ᵥ (fun j : Fin N ↦ (j.1 : ℝ) ^ 2) = fun i ↦ 2 * (i.1 : ℝ) / Δ) := by
-  have hlt4 : ∀ d : ℕ, d ≤ 2 → ∀ i : Fin N, i.1 < 4 →
-      (sbp242Diff Δ N *ᵥ (fun j : Fin N ↦ (j.1 : ℝ) ^ d)) i =
-        (if d = 0 then 0 else if d = 1 then 1 else 2 * (i.1 : ℝ)) / Δ := by
+    (sbp242Diff Δ N *ᵥ (fun j : Fin N ↦ (j.val : ℝ)) = fun _ ↦ 1 / Δ) ∧
+    (sbp242Diff Δ N *ᵥ (fun j : Fin N ↦ (j.val : ℝ) ^ 2) = fun i ↦ 2 * (i.val : ℝ) / Δ) := by
+  have hlt4 : ∀ d : ℕ, d ≤ 2 → ∀ i : Fin N, i.val < 4 →
+      (sbp242Diff Δ N *ᵥ (fun j : Fin N ↦ (j.val : ℝ) ^ d)) i =
+        (if d = 0 then 0 else if d = 1 then 1 else 2 * (i.val : ℝ)) / Δ := by
     intro d hd i hi; rw [sbp242Diff_mulVec_lt4 Δ hN hi]
-    have hw0 : (2 * (sbp242Weight48Z i.1 : ℝ)) ≠ 0 := by
-      rcases (by omega : i.1 = 0 ∨ i.1 = 1 ∨ i.1 = 2 ∨ i.1 = 3) with h | h | h | h <;>
+    have hw0 : (2 * (sbp242Weight48Z i.val : ℝ)) ≠ 0 := by
+      rcases (by omega : i.val = 0 ∨ i.val = 1 ∨ i.val = 2 ∨ i.val = 3) with h | h | h | h <;>
         simp [h, sbp242Weight48Z]
-    have hcast : ∑ k : Fin 6, (sbp242Q96Z i.1 k.1 : ℝ) * (k.1 : ℝ) ^ d =
-        ((∑ k : Fin 6, sbp242Q96Z i.1 k.1 * (k.1 : ℤ) ^ d : ℤ) : ℝ) := by push_cast; rfl
-    have hnum : ∑ k : Fin 6, sbp242LeftEntry i.1 k.1 * ((k.1 : ℝ) ^ d) =
-        if d = 0 then 0 else if d = 1 then 1 else 2 * (i.1 : ℝ) := by
+    have hcast : ∑ k : Fin 6, (sbp242Q96Z i.val k.val : ℝ) * (k.val : ℝ) ^ d =
+        ((∑ k : Fin 6, sbp242Q96Z i.val k.val * (k.val : ℤ) ^ d : ℤ) : ℝ) := by push_cast; rfl
+    have hnum : ∑ k : Fin 6, sbp242LeftEntry i.val k.val * ((k.val : ℝ) ^ d) =
+        if d = 0 then 0 else if d = 1 then 1 else 2 * (i.val : ℝ) := by
       simp_rw [sbp242LeftEntry_eq_z hi, div_mul_eq_mul_div, ← Finset.sum_div]
-      rw [hcast, sbp242_poly_z ⟨d, by omega⟩ ⟨i.1, hi⟩]
+      rw [hcast, sbp242_poly_z ⟨d, by omega⟩ ⟨i.val, hi⟩]
       dsimp only; push_cast; exact mul_div_cancel_left₀ _ hw0
     rw [hnum]
   have hrev_eq : ∀ (u : Fin N → ℝ) (i : Fin N),
       (sbp242Diff Δ N *ᵥ u) i =
-        -(sbp242Diff Δ N *ᵥ (fun k ↦ u ⟨N - 1 - k.1, by omega⟩)) ⟨N - 1 - i.1, by omega⟩ := by
+        -(sbp242Diff Δ N *ᵥ (fun k ↦ u ⟨N - 1 - k.val, by omega⟩)) ⟨N - 1 - i.val, by omega⟩ := by
     intro u i; have hiLt := i.isLt
-    have hrev := sbp242Diff_mulVec_reverse Δ hN u ⟨N - 1 - i.1, by omega⟩
-    rw [show (⟨N - 1 - (N - 1 - i.1), by omega⟩ : Fin N) = i from Fin.ext (by dsimp; omega)] at hrev
+    have hrev := sbp242Diff_mulVec_reverse Δ hN u ⟨N - 1 - i.val, by omega⟩
+    rw [show (⟨N - 1 - (N - 1 - i.val), by omega⟩ : Fin N) =
+        i from Fin.ext (by dsimp; omega)] at hrev
     exact hrev
   have h1 : sbp242Diff Δ N *ᵥ (fun _ ↦ 1) = 0 := by
     ext i; have := i.isLt
-    by_cases hiL : i.1 < 4
+    by_cases hiL : i.val < 4
     · simpa using hlt4 0 (by omega) i hiL
-    · by_cases hiR : N - 4 ≤ i.1
-      · have hi' : N - 1 - i.1 < 4 := by omega
-        rw [hrev_eq]; have h0 := hlt4 0 (by omega) ⟨N - 1 - i.1, by omega⟩ hi'
+    · by_cases hiR : N - 4 ≤ i.val
+      · have hi' : N - 1 - i.val < 4 := by omega
+        rw [hrev_eq]; have h0 := hlt4 0 (by omega) ⟨N - 1 - i.val, by omega⟩ hi'
         simp only [pow_zero] at h0; simp [h0]
       · rw [sbp242Diff_mulVec_interior Δ (by omega) (by omega)]; norm_num
-  have hx : sbp242Diff Δ N *ᵥ (fun j : Fin N ↦ (j.1 : ℝ)) = fun _ ↦ 1 / Δ := by
+  have hx : sbp242Diff Δ N *ᵥ (fun j : Fin N ↦ (j.val : ℝ)) = fun _ ↦ 1 / Δ := by
     ext i; have := i.isLt
-    by_cases hiL : i.1 < 4
+    by_cases hiL : i.val < 4
     · simpa using hlt4 1 (by omega) i hiL
-    · by_cases hiR : N - 4 ≤ i.1
-      · have hi' : N - 1 - i.1 < 4 := by omega
+    · by_cases hiR : N - 4 ≤ i.val
+      · have hi' : N - 1 - i.val < 4 := by omega
         rw [hrev_eq]
-        have hfun : (fun k : Fin N ↦ ((N - 1 - k.1 : ℕ) : ℝ)) =
-            ((N - 1 : ℕ) : ℝ) • (fun _ ↦ 1) - (fun k : Fin N ↦ (k.1 : ℝ)) := by
-          ext k; simp [Nat.cast_sub (by omega : k.1 ≤ N - 1)]
+        have hfun : (fun k : Fin N ↦ ((N - 1 - k.val : ℕ) : ℝ)) =
+            ((N - 1 : ℕ) : ℝ) • (fun _ ↦ 1) - (fun k : Fin N ↦ (k.val : ℝ)) := by
+          ext k; simp [Nat.cast_sub (by omega : k.val ≤ N - 1)]
         rw [hfun, Matrix.mulVec_sub, Matrix.mulVec_smul, h1, smul_zero, zero_sub, Pi.neg_apply,
           neg_neg]
-        simpa using hlt4 1 (by omega) ⟨N - 1 - i.1, by omega⟩ hi'
+        simpa using hlt4 1 (by omega) ⟨N - 1 - i.val, by omega⟩ hi'
       · rw [sbp242Diff_mulVec_interior Δ (by omega) (by omega), Nat.cast_sub (by omega),
           Nat.cast_sub (by omega), Nat.cast_add, Nat.cast_add]; norm_num; ring
-  have hx2 : sbp242Diff Δ N *ᵥ (fun j : Fin N ↦ (j.1 : ℝ) ^ 2) = fun i ↦ 2 * (i.1 : ℝ) / Δ := by
+  have hx2 : sbp242Diff Δ N *ᵥ (fun j : Fin N ↦ (j.val : ℝ) ^ 2) = fun i ↦ 2 * (i.val : ℝ) / Δ := by
     ext i; have := i.isLt
-    by_cases hiL : i.1 < 4
+    by_cases hiL : i.val < 4
     · simpa using hlt4 2 (by omega) i hiL
-    · by_cases hiR : N - 4 ≤ i.1
-      · have hi' : N - 1 - i.1 < 4 := by omega
+    · by_cases hiR : N - 4 ≤ i.val
+      · have hi' : N - 1 - i.val < 4 := by omega
         rw [hrev_eq]
-        have hfun : (fun k : Fin N ↦ ((N - 1 - k.1 : ℕ) : ℝ) ^ 2) =
+        have hfun : (fun k : Fin N ↦ ((N - 1 - k.val : ℕ) : ℝ) ^ 2) =
             (((N - 1 : ℕ) : ℝ) ^ 2) • (fun _ ↦ 1) -
-              (2 * ((N - 1 : ℕ) : ℝ)) • (fun k : Fin N ↦ (k.1 : ℝ)) +
-              (fun k : Fin N ↦ (k.1 : ℝ) ^ 2) := by
+              (2 * ((N - 1 : ℕ) : ℝ)) • (fun k : Fin N ↦ (k.val : ℝ)) +
+              (fun k : Fin N ↦ (k.val : ℝ) ^ 2) := by
           ext k; simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, mul_one]
           rw [Nat.cast_sub (by omega)]; ring
         rw [hfun, Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_smul,
           h1, smul_zero, zero_sub, Pi.add_apply, Pi.neg_apply, Pi.smul_apply,
-          smul_eq_mul, congrFun hx ⟨N - 1 - i.1, by omega⟩]
-        have hL2 := hlt4 2 (by omega) ⟨N - 1 - i.1, by omega⟩ hi'
+          smul_eq_mul, congrFun hx ⟨N - 1 - i.val, by omega⟩]
+        have hL2 := hlt4 2 (by omega) ⟨N - 1 - i.val, by omega⟩ hi'
         simp only [OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one] at hL2
-        rw [hL2, Nat.cast_sub (by omega : i.1 ≤ N - 1), Nat.cast_sub (by omega : 1 ≤ N)]
+        rw [hL2, Nat.cast_sub (by omega : i.val ≤ N - 1), Nat.cast_sub (by omega : 1 ≤ N)]
         field_simp; ring
       · rw [sbp242Diff_mulVec_interior Δ (by omega) (by omega), Nat.cast_sub (by omega),
           Nat.cast_sub (by omega), Nat.cast_add, Nat.cast_add]; norm_num; ring
@@ -766,7 +786,7 @@ theorem sbp242Diff_mulVec_one (Δ : ℝ) {N : ℕ} (hN : 8 ≤ N) :
 /-- `SBP242` differentiates `uniformGridStep a Δ N` to `1` when `8 ≤ N` and `Δ ≠ 0`. -/
 theorem sbp242Diff_mulVec_uniformGridStep (a Δ : ℝ) {N : ℕ} (hN : 8 ≤ N) (hΔ : Δ ≠ 0) :
     sbp242Diff Δ N *ᵥ uniformGridStep a Δ N = fun _ ↦ 1 := by
-  have hgrid : uniformGridStep a Δ N = a • (fun _ ↦ 1) + Δ • (fun j : Fin N ↦ (j.1 : ℝ)) := by
+  have hgrid : uniformGridStep a Δ N = a • (fun _ ↦ 1) + Δ • (fun j : Fin N ↦ (j.val : ℝ)) := by
     ext j; simp [uniformGridStep_apply, mul_comm]
   rw [hgrid, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul,
     sbp242Diff_mulVec_one Δ hN, (sbp242Diff_mulVec_index_pow Δ hN hΔ).2.1]
@@ -778,8 +798,8 @@ theorem sbp242Diff_mulVec_sq (a Δ : ℝ) {N : ℕ} (hN : 8 ≤ N) (hΔ : Δ ≠
     sbp242Diff Δ N *ᵥ (fun i ↦ (uniformGridStep a Δ N i) ^ 2) =
       fun i ↦ 2 * uniformGridStep a Δ N i := by
   have hgrid : (fun j : Fin N ↦ (uniformGridStep a Δ N j) ^ 2) =
-      (a ^ 2) • (fun _ ↦ 1) + (2 * a * Δ) • (fun j : Fin N ↦ (j.1 : ℝ)) +
-        (Δ ^ 2) • (fun j : Fin N ↦ (j.1 : ℝ) ^ 2) := by
+      (a ^ 2) • (fun _ ↦ 1) + (2 * a * Δ) • (fun j : Fin N ↦ (j.val : ℝ)) +
+        (Δ ^ 2) • (fun j : Fin N ↦ (j.val : ℝ) ^ 2) := by
     ext j; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, uniformGridStep_apply]; ring
   have ⟨h1, hx, hx2⟩ := sbp242Diff_mulVec_index_pow Δ hN hΔ
   rw [hgrid, Matrix.mulVec_add, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul,
@@ -822,7 +842,7 @@ theorem isFSBPOperator_sbp242 (a : ℝ) {Δ : ℝ} (hΔ : 0 < Δ) {N : ℕ} (hN 
 /-- Interior cubic exactness of `SBP242`: for `4 ≤ i.1` and `i.1 + 4 < N`, `sbp242Diff Δ N`
 differentiates `t ↦ t ^ 3` on `uniformGridStep a Δ N` exactly at node `i`. -/
 theorem sbp242Diff_mulVec_pow_three_interior (a Δ : ℝ) {N : ℕ} (hΔ : Δ ≠ 0)
-    {i : Fin N} (hiL : 4 ≤ i.1) (hiR : i.1 + 4 < N) :
+    {i : Fin N} (hiL : 4 ≤ i.val) (hiR : i.val + 4 < N) :
     (sbp242Diff Δ N *ᵥ (fun j ↦ (uniformGridStep a Δ N j) ^ 3)) i =
       3 * (uniformGridStep a Δ N i) ^ 2 := by
   rw [sbp242Diff_mulVec_interior Δ hiL hiR]; simp only [uniformGridStep_apply]
@@ -832,7 +852,7 @@ theorem sbp242Diff_mulVec_pow_three_interior (a Δ : ℝ) {N : ℕ} (hΔ : Δ �
 /-- Interior quartic exactness of `SBP242`: for `4 ≤ i.1` and `i.1 + 4 < N`, `sbp242Diff Δ N`
 differentiates `t ↦ t ^ 4` on `uniformGridStep a Δ N` exactly at node `i`. -/
 theorem sbp242Diff_mulVec_pow_four_interior (a Δ : ℝ) {N : ℕ} (hΔ : Δ ≠ 0)
-    {i : Fin N} (hiL : 4 ≤ i.1) (hiR : i.1 + 4 < N) :
+    {i : Fin N} (hiL : 4 ≤ i.val) (hiR : i.val + 4 < N) :
     (sbp242Diff Δ N *ᵥ (fun j ↦ (uniformGridStep a Δ N j) ^ 4)) i =
       4 * (uniformGridStep a Δ N i) ^ 3 := by
   rw [sbp242Diff_mulVec_interior Δ hiL hiR]; simp only [uniformGridStep_apply]
@@ -842,46 +862,46 @@ theorem sbp242Diff_mulVec_pow_four_interior (a Δ : ℝ) {N : ℕ} (hΔ : Δ ≠
 /-- The `(0, 1)` entry of `sbp242Diff Δ N` is nonzero for `8 ≤ N` and `Δ ≠ 0`. -/
 theorem sbp242Diff_zero_one_ne_zero {Δ : ℝ} (hΔ : Δ ≠ 0) {N : ℕ} (hN : 8 ≤ N) :
     sbp242Diff Δ N ⟨0, by omega⟩ ⟨1, by omega⟩ ≠ 0 := by
-  simp only [sbp242Diff_apply, show (⟨0, by omega⟩ : Fin N).1 < 4 from by simp, ↓reduceIte,
+  simp only [sbp242Diff_apply, show (⟨0, by omega⟩ : Fin N).val < 4 from by simp, ↓reduceIte,
     sbp242LeftEntry_def]; norm_num [hΔ]
 
 private lemma sbp242_row0_sum (f : ∀ k < 6, ℝ) :
-    ∑ k : Fin 6, sbp242LeftEntry 0 k.1 * f k.1 k.2 = (-24 / 17) * f 0 (by decide) +
+    ∑ k : Fin 6, sbp242LeftEntry 0 k.val * f k.val k.isLt = (-24 / 17) * f 0 (by decide) +
       (59 / 34) * f 1 (by decide) + (-4 / 17) * f 2 (by decide) + (-3 / 34) * f 3 (by decide) := by
   rw [Fin.sum_univ_six]; simp [sbp242LeftEntry_def]
 
 private lemma sbp242_row1_sum (f : ∀ k < 6, ℝ) :
-    ∑ k : Fin 6, sbp242LeftEntry 1 k.1 * f k.1 k.2 =
+    ∑ k : Fin 6, sbp242LeftEntry 1 k.val * f k.val k.isLt =
       (-1 / 2) * f 0 (by decide) + (1 / 2) * f 2 (by decide) := by
   rw [Fin.sum_univ_six]; simp [sbp242LeftEntry_def]
 
 private lemma sbp242_row2_sum (f : ∀ k < 6, ℝ) :
-    ∑ k : Fin 6, sbp242LeftEntry 2 k.1 * f k.1 k.2 = (4 / 43) * f 0 (by decide) +
+    ∑ k : Fin 6, sbp242LeftEntry 2 k.val * f k.val k.isLt = (4 / 43) * f 0 (by decide) +
       (-59 / 86) * f 1 (by decide) + (59 / 86) * f 3 (by decide) + (-4 / 43) * f 4 (by decide) := by
   rw [Fin.sum_univ_six]; simp [sbp242LeftEntry_def]
 
 private lemma sbp242_row3_sum (f : ∀ k < 6, ℝ) :
-    ∑ k : Fin 6, sbp242LeftEntry 3 k.1 * f k.1 k.2 = (3 / 98) * f 0 (by decide) +
+    ∑ k : Fin 6, sbp242LeftEntry 3 k.val * f k.val k.isLt = (3 / 98) * f 0 (by decide) +
       (-59 / 98) * f 2 (by decide) + (32 / 49) * f 4 (by decide) + (-4 / 49) * f 5 (by decide) := by
   rw [Fin.sum_univ_six]; simp [sbp242LeftEntry_def]
 
 private lemma sbp242_row_lt4_eq_zero {Δ : ℝ} (hΔ : Δ ≠ 0) {N : ℕ} (hN : 8 ≤ N)
     {w : Fin N → ℝ} (r : ℕ) (hr : r < 4)
     (hrow : (sbp242Diff Δ N *ᵥ w) ⟨r, by omega⟩ = 0) :
-    ∑ k : Fin 6, sbp242LeftEntry r k.1 * w ⟨k.1, by omega⟩ = 0 := by
+    ∑ k : Fin 6, sbp242LeftEntry r k.val * w ⟨k.val, by omega⟩ = 0 := by
   rw [sbp242Diff_mulVec_lt4 Δ hN (i := ⟨r, by omega⟩) hr, div_eq_zero_iff] at hrow
   exact hrow.resolve_right hΔ
 
 private lemma sbp242_row_rev_eq_zero {Δ : ℝ} (hΔ : Δ ≠ 0) {N : ℕ} (hN : 8 ≤ N)
     {w : Fin N → ℝ} (r : ℕ) (hr : r < 4)
     (hrow : (sbp242Diff Δ N *ᵥ w) ⟨N - 1 - r, by omega⟩ = 0) :
-    ∑ k : Fin 6, sbp242LeftEntry r k.1 * w ⟨N - 1 - k.1, by omega⟩ = 0 := by
+    ∑ k : Fin 6, sbp242LeftEntry r k.val * w ⟨N - 1 - k.val, by omega⟩ = 0 := by
   rw [sbp242Diff_mulVec_reverse Δ hN w ⟨r, by omega⟩, neg_eq_zero] at hrow
   exact sbp242_row_lt4_eq_zero hΔ hN r hr hrow
 
 private lemma sbp242Diff_init_zero_pos_false {Δ : ℝ} (hΔ : Δ ≠ 0) {N : ℕ} (hN : 8 ≤ N)
     {w : Fin N → ℝ} (hw0 : w ⟨0, by omega⟩ = 0)
-    (hw : ∀ i : Fin N, i.1 < N - 1 → (sbp242Diff Δ N *ᵥ w) i = 0)
+    (hw : ∀ i : Fin N, i.val < N - 1 → (sbp242Diff Δ N *ᵥ w) i = 0)
     (hw1 : 0 < w ⟨1, by omega⟩) : False := by
   have h0 := sbp242_row_lt4_eq_zero hΔ hN 0 (by decide) (hw ⟨0, by omega⟩ (by dsimp; omega))
   have h1 := sbp242_row_lt4_eq_zero hΔ hN 1 (by decide) (hw ⟨1, by omega⟩ (by dsimp; omega))
@@ -950,11 +970,11 @@ private lemma sbp242Diff_init_zero_pos_false {Δ : ℝ} (hΔ : Δ ≠ 0) {N : �
 /-- **Truncated kernel theorem for `SBP242`**: if `8 ≤ N`, `Δ ≠ 0`, and `(sbp242Diff Δ N *ᵥ u) i`
 vanishes on all rows `i.1 < N - 1`, then `u` is constant. -/
 theorem eq_const_of_sbp242Diff_init_zero {Δ : ℝ} (hΔ : Δ ≠ 0) {N : ℕ} (hN : 8 ≤ N)
-    {u : Fin N → ℝ} (hu : ∀ i : Fin N, i.1 < N - 1 → (sbp242Diff Δ N *ᵥ u) i = 0) :
+    {u : Fin N → ℝ} (hu : ∀ i : Fin N, i.val < N - 1 → (sbp242Diff Δ N *ᵥ u) i = 0) :
     ∀ i : Fin N, u i = u ⟨0, by omega⟩ := by
   let w : Fin N → ℝ := fun i ↦ u i - u ⟨0, by omega⟩
   have hw0 : w ⟨0, by omega⟩ = 0 := sub_self _
-  have hw_eq : ∀ i : Fin N, i.1 < N - 1 → (sbp242Diff Δ N *ᵥ w) i = 0 := fun i hi ↦ by
+  have hw_eq : ∀ i : Fin N, i.val < N - 1 → (sbp242Diff Δ N *ᵥ w) i = 0 := fun i hi ↦ by
     have hlin : w = u - (u ⟨0, by omega⟩) • (fun _ ↦ (1 : ℝ)) := by ext j; simp [w]
     rw [hlin, Matrix.mulVec_sub, Matrix.mulVec_smul, sbp242Diff_mulVec_one Δ hN, smul_zero,
       sub_zero]; exact hu i hi
@@ -1007,9 +1027,9 @@ theorem eq_const_of_sbp242Diff_init_zero {Δ : ℝ} (hΔ : Δ ≠ 0) {N : ℕ} (
       hf 3 (by omega), hf 4 (by omega), hwNm1, hw_lt (N - 4) (by omega),
       hw_lt (N - 5) (by omega)] at h2; linarith
   intro i; have := i.isLt; refine sub_eq_zero.mp ?_
-  by_cases hi : i.1 ≤ N - 3
-  · simpa using hw_lt i.1 hi
-  · rcases (by omega : i.1 = N - 2 ∨ i.1 = N - 1) with h | h
+  by_cases hi : i.val ≤ N - 3
+  · simpa using hw_lt i.val hi
+  · rcases (by omega : i.val = N - 2 ∨ i.val = N - 1) with h | h
     · exact (Fin.ext h : i = ⟨N - 2, by omega⟩) ▸ hwNm2
     · exact (Fin.ext h : i = ⟨N - 1, by omega⟩) ▸ hwNm1
 
@@ -1023,14 +1043,14 @@ section SATRegularization
 nonzero `(0, 0)` entry `σ₀ / p_0`. -/
 noncomputable def satPenaltyMatrix {N : ℕ} (σ₀ : ℝ) (p : Fin N → ℝ) :
     Matrix (Fin N) (Fin N) ℝ :=
-  Matrix.of fun i j ↦ if i.1 = 0 ∧ j.1 = 0 then σ₀ / p i else 0
+  Matrix.of fun i j ↦ if i.val = 0 ∧ j.val = 0 then σ₀ / p i else 0
 
 theorem satPenaltyMatrix_def {N : ℕ} (σ₀ : ℝ) (p : Fin N → ℝ) :
-    satPenaltyMatrix σ₀ p = Matrix.of fun i j ↦ if i.1 = 0 ∧ j.1 = 0 then σ₀ / p i else 0 := rfl
+    satPenaltyMatrix σ₀ p = Matrix.of fun i j ↦ if i.val = 0 ∧ j.val = 0 then σ₀ / p i else 0 := rfl
 
 @[simp, grind =]
 theorem satPenaltyMatrix_apply {N : ℕ} (σ₀ : ℝ) (p : Fin N → ℝ) (i j : Fin N) :
-    satPenaltyMatrix σ₀ p i j = if i.1 = 0 ∧ j.1 = 0 then σ₀ / p i else 0 := rfl
+    satPenaltyMatrix σ₀ p i j = if i.val = 0 ∧ j.val = 0 then σ₀ / p i else 0 := rfl
 
 /-- Linear part `D + σ₀ P⁻¹ E₀` of the left-boundary SAT-regularized SBP differentiation matrix. -/
 noncomputable def satDiffLinear {N : ℕ} (σ₀ : ℝ) (p : Fin N → ℝ)
@@ -1096,11 +1116,11 @@ theorem satAffineBlockMatrix_mulVec_snoc {N : ℕ} (σ₀ : ℝ) (p : Fin N → 
 
 private lemma satPenaltyMatrix_mulVec_apply {N : ℕ} (hN : 0 < N) (σ₀ : ℝ) (p u : Fin N → ℝ)
     (i : Fin N) :
-    (satPenaltyMatrix σ₀ p *ᵥ u) i = if i.1 = 0 then (σ₀ / p i) * u ⟨0, hN⟩ else 0 := by
-  rw [Matrix.mulVec, dotProduct]; by_cases hi : i.1 = 0
+    (satPenaltyMatrix σ₀ p *ᵥ u) i = if i.val = 0 then (σ₀ / p i) * u ⟨0, hN⟩ else 0 := by
+  rw [Matrix.mulVec, dotProduct]; by_cases hi : i.val = 0
   · simp only [hi, ↓reduceIte]; rw [Finset.sum_eq_single ⟨0, hN⟩]
     · simp [satPenaltyMatrix_apply, hi]
-    · intro j _ hj; simp [satPenaltyMatrix_apply, show j.1 ≠ 0 from fun h ↦ hj (Fin.ext h)]
+    · intro j _ hj; simp [satPenaltyMatrix_apply, show j.val ≠ 0 from fun h ↦ hj (Fin.ext h)]
     · intro hmem; exact absurd (Finset.mem_univ _) hmem
   · simp only [hi, ↓reduceIte]
     exact Finset.sum_eq_zero fun j _ ↦ by simp [satPenaltyMatrix_apply, hi]
@@ -1113,7 +1133,7 @@ private lemma dotProduct_diagonal_satPenaltyMatrix {N : ℕ} (hN : 2 ≤ N) (σ�
   · rw [satPenaltyMatrix_mulVec_apply (by omega)]; simp only [↓reduceIte]
     field_simp [hp ⟨0, by omega⟩]
   · intro i _ hi; rw [satPenaltyMatrix_mulVec_apply (by omega)]
-    simp [show i.1 ≠ 0 from fun h ↦ hi (Fin.ext h)]
+    simp [show i.val ≠ 0 from fun h ↦ hi (Fin.ext h)]
   · intro hmem; exact absurd (Finset.mem_univ _) hmem
 
 private lemma satDiffLinear_dotProduct_diagonal_mulVec {N : ℕ} (hN : 2 ≤ N) (σ₀ : ℝ)
@@ -1226,12 +1246,12 @@ theorem satDiffLinear_sbp121_eigenvalue_re_pos {Δ σ₀ : ℝ} (hΔ : 0 < Δ) (
     linarith [mul_nonneg (by norm_num : (0 : ℝ) ≤ 2⁻¹) (sq_nonneg ‖v ⟨N - 1, by omega⟩‖)]
   have hlast : v ⟨N - 1, by omega⟩ = 0 :=
     norm_eq_zero.mp (sq_eq_zero_iff.mp ((mul_eq_zero.mp hlast_sq).resolve_left (by norm_num)))
-  have hD_re_im : ∀ i : Fin N, 0 < i.1 →
+  have hD_re_im : ∀ i : Fin N, 0 < i.val →
       (sbp121Diff Δ N *ᵥ fun j ↦ (v j).re) i = (μ * v i).re ∧
       (sbp121Diff Δ N *ᵥ fun j ↦ (v j).im) i = (μ * v i).im := fun i hi0 ↦ by
     have hrow := congrFun hv_eq i
     simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, satDiffLinear_apply,
-      satPenaltyMatrix_apply, show i.1 ≠ 0 from hi0.ne', false_and, ↓reduceIte, add_zero,
+      satPenaltyMatrix_apply, show i.val ≠ 0 from hi0.ne', false_and, ↓reduceIte, add_zero,
       Pi.smul_apply, smul_eq_mul] at hrow
     have hre := congrArg Complex.re hrow; have him := congrArg Complex.im hrow
     simp only [Complex.re_sum, Complex.im_sum, Complex.re_ofReal_mul, Complex.im_ofReal_mul]
@@ -1270,7 +1290,7 @@ theorem satDiffLinear_sbp121_eigenvalue_re_pos {Δ σ₀ : ℝ} (hΔ : 0 < Δ) (
         exact Complex.ext hr0 hi0
   exact hv.2 (funext fun j ↦ by
     have := j.isLt
-    simpa [show N - 1 - (N - 1 - j.1) = j.1 by omega] using hvanish (N - 1 - j.1) (by omega))
+    simpa [show N - 1 - (N - 1 - j.val) = j.val by omega] using hvanish (N - 1 - j.val) (by omega))
 
 /-- **Kernel triviality for SAT-regularized null-space-consistent SBP operators**: for `2 ≤ N`,
 `σ₀ ≠ 0`, nonzero weights `p`, `Q + Qᵀ = E_N`, `D *ᵥ 1 = 0`, and `ker D ⊆ span{1}`,
@@ -1281,7 +1301,8 @@ theorem satDiffLinear_ker_eq_bot {N : ℕ} (hN : 2 ≤ N) {σ₀ : ℝ} (hσ : �
     (h1 : D *ᵥ (fun _ ↦ 1) = 0)
     (hker : ∀ u : Fin N → ℝ, D *ᵥ u = 0 → ∀ i : Fin N, u i = u ⟨0, by omega⟩) :
     LinearMap.ker (Matrix.toLin' (satDiffLinear σ₀ p D)) = ⊥ := by
-  rw [Matrix.ker_toLin'_eq_bot_iff]; intro u hu
+  change (satDiffLinear σ₀ p D).mulVecLin.ker = ⊥
+  rw [Matrix.ker_mulVecLin_eq_bot_iff]; intro u hu
   have hQ1 : stiffnessMatrix p D *ᵥ (fun _ ↦ 1) = 0 := by
     rw [stiffnessMatrix_def, ← Matrix.mulVec_mulVec, h1, Matrix.mulVec_zero]
   have hlin1 : (fun _ : Fin N ↦ (1 : ℝ)) ⬝ᵥ
@@ -1316,7 +1337,7 @@ private lemma isUnit_det_of_ker_toLin'_eq_bot {N : ℕ} {M : Matrix (Fin N) (Fin
     (hker : LinearMap.ker (Matrix.toLin' M) = ⊥) : IsUnit M.det := by
   rw [isUnit_iff_ne_zero]; intro hdet
   obtain ⟨v, hv_ne, hv_eq⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet
-  exact hv_ne ((Matrix.ker_toLin'_eq_bot_iff.mp hker) v hv_eq)
+  exact hv_ne ((Matrix.ker_mulVecLin_eq_bot_iff.mp hker) v hv_eq)
 
 /-- Invertibility (`IsUnit det`) of the 1D SAT-regularized `SBP121` matrix for `2 ≤ N`, `Δ ≠ 0`,
 and `σ₀ ≠ 0`. -/
@@ -1337,7 +1358,7 @@ theorem isUnit_det_satDiffLinear_sbp242 {Δ σ₀ : ℝ} (hΔ : Δ ≠ 0) (hσ :
     (sbp242_sbp_eq Δ hN hΔ) (sbp242Diff_mulVec_one Δ hN)
     (fun u hu ↦ eq_const_of_sbp242Diff_init_zero hΔ hN (fun i _ ↦ congrFun hu i)))
   intro i; rw [sbp242Weights_apply]
-  rcases min i.1 (N - 1 - i.1) with _ | _ | _ | _ | k <;> simp [hΔ]
+  rcases min i.val (N - 1 - i.val) with _ | _ | _ | _ | k <;> simp [hΔ]
 
 end SATRegularization
 
@@ -1411,8 +1432,8 @@ theorem satDiffLinear_neg_eigenvalue_witness :
       (sbp121Weights 1 2) (sbp121Diff 1 2)).map Complex.ofReal)) (-2 : ℂ) := by
     rw [Module.End.mem_eigenspace_iff]; ext i
     fin_cases i <;>
-      simp [v, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
-        satDiffLinear_apply, sbp121Diff_apply, satPenaltyMatrix_apply, sbp121Weights_apply] <;>
+      simp [v, Matrix.mulVec, dotProduct, Fin.sum_univ_two, satDiffLinear_apply, sbp121Diff_apply,
+        satPenaltyMatrix_apply, sbp121Weights_apply] <;>
       norm_num
   rw [hbot, Submodule.mem_bot] at hv_mem; have h0 := congrFun hv_mem 0; simp [v] at h0
 

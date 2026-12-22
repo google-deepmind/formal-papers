@@ -93,7 +93,7 @@ It equals `(Γ(∑ i, α i) / ∏ i, Γ(α i)) * (1 - ∑ j, u j ^ 2) ^ (α i₀
 def symmDirichletChartPDFReal (α : ι → ℝ) (i₀ : ι) (u : {i // i ≠ i₀} → ℝ) : ℝ :=
   if ∑ j, (u j) ^ 2 < 1 then
     (Real.Gamma (∑ i, α i) / ∏ i, Real.Gamma (α i)) *
-      (1 - ∑ j, (u j) ^ 2) ^ (α i₀ - 1) * ∏ j, |u j| ^ (2 * α j.1 - 1)
+      (1 - ∑ j, (u j) ^ 2) ^ (α i₀ - 1) * ∏ j, |u j| ^ (2 * α j.val - 1)
   else 0
 
 /-- Unfolding identity for `symmDirichletChartPDFReal`. -/
@@ -101,7 +101,7 @@ theorem symmDirichletChartPDFReal_def (α : ι → ℝ) (i₀ : ι) (u : {i // i
     symmDirichletChartPDFReal α i₀ u =
       if ∑ j, (u j) ^ 2 < 1 then
         (Real.Gamma (∑ i, α i) / ∏ i, Real.Gamma (α i)) *
-          (1 - ∑ j, (u j) ^ 2) ^ (α i₀ - 1) * ∏ j, |u j| ^ (2 * α j.1 - 1)
+          (1 - ∑ j, (u j) ^ 2) ^ (α i₀ - 1) * ∏ j, |u j| ^ (2 * α j.val - 1)
       else 0 :=
   rfl
 
@@ -111,7 +111,7 @@ theorem symmDirichletChartPDFReal_of_lt (α : ι → ℝ) (i₀ : ι) {u : {i //
     (hu : ∑ j, (u j) ^ 2 < 1) :
     symmDirichletChartPDFReal α i₀ u =
       (Real.Gamma (∑ i, α i) / ∏ i, Real.Gamma (α i)) *
-        (1 - ∑ j, (u j) ^ 2) ^ (α i₀ - 1) * ∏ j, |u j| ^ (2 * α j.1 - 1) :=
+        (1 - ∑ j, (u j) ^ 2) ^ (α i₀ - 1) * ∏ j, |u j| ^ (2 * α j.val - 1) :=
   ite_eq_left hu
 
 /-- `symmDirichletChartPDFReal` vanishes outside the open unit ball. -/
@@ -133,7 +133,7 @@ theorem symmDirichletChartPDFReal_nonneg {α : ι → ℝ} (hα : ∀ i, 0 < α 
       Finset.prod_pos fun i _ ↦ Real.Gamma_pos_of_pos (hα i)
     have h1 : 0 ≤ (1 - ∑ j, (u j) ^ 2) ^ (α i₀ - 1) :=
       Real.rpow_nonneg (sub_nonneg.mpr hu.le) _
-    have h2 : 0 ≤ ∏ j : {i // i ≠ i₀}, |u j| ^ (2 * α j.1 - 1) :=
+    have h2 : 0 ≤ ∏ j : {i // i ≠ i₀}, |u j| ^ (2 * α j.val - 1) :=
       Finset.prod_nonneg fun j _ ↦ Real.rpow_nonneg (abs_nonneg _) _
     positivity
   · exact le_rfl
@@ -263,17 +263,17 @@ private theorem withDensity_dirichletChartPDF_eq_withDensity_gammaOne {α : ι �
 from `symmDirichletMeasure α` gives Lebesgue measure on `{i // i ≠ i₀} → ℝ` weighted by
 `symmDirichletChartPDFReal α i₀`. -/
 theorem map_dropCoord_symmDirichletMeasure {α : ι → ℝ} (hα : ∀ i, 0 < α i) (i₀ : ι) :
-    (symmDirichletMeasure α).map (fun u (j : {i // i ≠ i₀}) ↦ u j.1) =
+    (symmDirichletMeasure α).map (fun u (j : {i // i ≠ i₀}) ↦ u j.val) =
       volume.withDensity fun u ↦ ENNReal.ofReal (symmDirichletChartPDFReal α i₀ u) := by
   let κ := {i // i ≠ i₀}
   have _ : Nonempty ι := ⟨i₀⟩
   have _ : IsProbabilityMeasure (dirichletMeasure α) := isProbabilityMeasure_dirichletMeasure hα
   have _ : IsProbabilityMeasure (gammaMeasure (1 : ℝ) (1 / 2)) :=
     isProbabilityMeasure_gammaMeasure one_pos (by norm_num)
-  have hproj_meas : Measurable (fun u : ι → ℝ ↦ fun j : κ ↦ u j.1) :=
-    measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.1
-  have hprojE : Measurable (fun d : EuclideanSpace ℝ ι ↦ fun j : κ ↦ d j.1) :=
-    measurable_pi_iff.mpr fun j ↦ (EuclideanSpace.proj (𝕜 := ℝ) j.1).continuous.measurable
+  have hproj_meas : Measurable (fun u : ι → ℝ ↦ fun j : κ ↦ u j.val) :=
+    measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.val
+  have hprojE : Measurable (fun d : EuclideanSpace ℝ ι ↦ fun j : κ ↦ d j.val) :=
+    measurable_pi_iff.mpr fun j ↦ (EuclideanSpace.proj (𝕜 := ℝ) j.val).continuous.measurable
   have hsign_ι : Measurable (fun p : (ι → ℝ) × EuclideanSpace ℝ ι ↦
       fun i ↦ p.1 i * Real.sqrt (p.2 i)) := by fun_prop
   have hsign_κ : Measurable (fun p : (κ → ℝ) × (κ → ℝ) ↦ fun j ↦ p.1 j * Real.sqrt (p.2 j)) := by
@@ -284,13 +284,13 @@ theorem map_dropCoord_symmDirichletMeasure {α : ι → ℝ} (hα : ∀ i, 0 < �
     (dirichletChartPDFReal α i₀ t * (2 : ℝ) ^ (Fintype.card κ) * Real.exp ((∑ j, t j) / 2))
   have hw_meas : Measurable w := by unfold w; fun_prop
   have hdrop_sign : (Measure.pi fun _ : ι ↦ rademacherMeasure).map
-      (fun s (j : κ) ↦ s j.1) = μS :=
+      (fun s (j : κ) ↦ s j.val) = μS :=
     (TauCeti.measurePreserving_pi_comp_embedding (fun _ : ι ↦ rademacherMeasure)
       (Function.Embedding.subtype _)).map_eq
-  have hdrop_dir : (dirichletMeasure α).map (fun d (j : κ) ↦ d j.1) = μG1.withDensity w := by
+  have hdrop_dir : (dirichletMeasure α).map (fun d (j : κ) ↦ d j.val) = μG1.withDensity w := by
     rw [dirichletMeasure_eq_map_withDensity_dirichletChartPDF hα i₀,
       Measure.map_map hprojE measurable_dirichletChart,
-      show ((fun d : EuclideanSpace ℝ ι ↦ fun j : κ ↦ d j.1) ∘ dirichletChart i₀) = id from
+      show ((fun d : EuclideanSpace ℝ ι ↦ fun j : κ ↦ d j.val) ∘ dirichletChart i₀) = id from
         funext fun _ ↦ funext fun _ ↦ by simp,
       Measure.map_id, withDensity_dirichletChartPDF_eq_withDensity_gammaOne i₀]
   have hsq_meas : Measurable (fun u : κ → ℝ ↦ w (fun j ↦ (u j) ^ 2)) := by fun_prop
@@ -307,14 +307,15 @@ theorem map_dropCoord_symmDirichletMeasure {α : ι → ℝ} (hα : ∀ i, 0 < �
   have hprod_meas : Measurable (fun u : κ → ℝ ↦
       ∏ j, ENNReal.ofReal (symmRootGammaPDFReal 1 (u j))) := by fun_prop
   rw [symmDirichletMeasure_def, Measure.map_map hproj_meas hsign_ι,
-    show ((fun u : ι → ℝ ↦ fun j : κ ↦ u j.1) ∘
+    show ((fun u : ι → ℝ ↦ fun j : κ ↦ u j.val) ∘
       fun p : (ι → ℝ) × EuclideanSpace ℝ ι ↦ fun i ↦ p.1 i * Real.sqrt (p.2 i)) =
       (fun p : (κ → ℝ) × (κ → ℝ) ↦ fun j ↦ p.1 j * Real.sqrt (p.2 j)) ∘
-        Prod.map (fun s (j : κ) ↦ s j.1) (fun d (j : κ) ↦ d j.1) from rfl,
+        Prod.map (fun s (j : κ) ↦ s j.val) (fun d (j : κ) ↦ d j.val) from rfl,
     ← Measure.map_map hsign_κ (hproj_meas.prodMap hprojE),
     ← Measure.map_prod_map _ _ hproj_meas hprojE, hdrop_sign, hdrop_dir,
     prod_withDensity_right (μ := μS) (ν := μG1) hw_meas, withDensity_congr_ae hw_ae,
-    Measure.map_withDensity_comp hsign_κ hsq_meas, map_signSqrt_prod_gammaOne_eq_withDensity,
+    Measure.map_withDensity_comp hsign_κ.aemeasurable hsq_meas.aemeasurable,
+    map_signSqrt_prod_gammaOne_eq_withDensity,
     ← withDensity_mul (volume : Measure (κ → ℝ)) hprod_meas hsq_meas]
   refine withDensity_congr_ae ?_
   filter_upwards [ae_pi_ne_zero_volume (κ := κ)] with u hu
@@ -347,20 +348,20 @@ theorem map_dropCoord_symmDirichletMeasure {α : ι → ℝ} (hα : ∀ i, 0 < �
   · have hmem : (fun j : κ ↦ (u j) ^ 2) ∈ dirichletChartRegion i₀ :=
       (mem_dirichletChartRegion_iff (i₀ := i₀)).mpr ⟨fun j ↦ sq_pos_of_ne_zero (hu j), hball⟩
     rw [dirichletChartPDFReal_of_mem α hmem, symmDirichletChartPDFReal_of_lt α i₀ hball]
-    have hpow : (∏ j : κ, ((u j) ^ 2) ^ (α j.1 - 1)) * (∏ j : κ, |u j|) =
-        ∏ j : κ, |u j| ^ (2 * α j.1 - 1) := by
+    have hpow : (∏ j : κ, ((u j) ^ 2) ^ (α j.val - 1)) * (∏ j : κ, |u j|) =
+        ∏ j : κ, |u j| ^ (2 * α j.val - 1) := by
       rw [← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun j _ ↦ ?_
       have habs_pos : 0 < |u j| := abs_pos.mpr (hu j)
       rw [← sq_abs (u j), ← Real.rpow_natCast |u j| 2, ← Real.rpow_mul habs_pos.le,
-        show (2 : ℝ) * α j.1 - 1 = (2 : ℕ) * (α j.1 - 1) + 1 by push_cast; ring,
+        show (2 : ℝ) * α j.val - 1 = (2 : ℕ) * (α j.val - 1) + 1 by push_cast; ring,
         Real.rpow_add_one habs_pos.ne']
     calc
-      (Real.Gamma (∑ i, α i) / ∏ i, Real.Gamma (α i)) * (∏ j : κ, ((u j) ^ 2) ^ (α j.1 - 1)) *
+      (Real.Gamma (∑ i, α i) / ∏ i, Real.Gamma (α i)) * (∏ j : κ, ((u j) ^ 2) ^ (α j.val - 1)) *
           (1 - ∑ j : κ, (u j) ^ 2) ^ (α i₀ - 1) * ∏ j : κ, |u j|
           = (Real.Gamma (∑ i, α i) / ∏ i, Real.Gamma (α i)) *
               (1 - ∑ j : κ, (u j) ^ 2) ^ (α i₀ - 1) *
-              ((∏ j : κ, ((u j) ^ 2) ^ (α j.1 - 1)) * ∏ j : κ, |u j|) := by ring
+              ((∏ j : κ, ((u j) ^ 2) ^ (α j.val - 1)) * ∏ j : κ, |u j|) := by ring
       _ = _ := by rw [hpow]
   · rw [dirichletChartPDFReal_of_notMem α (fun h ↦
         hball ((mem_dirichletChartRegion_iff (i₀ := i₀)).mp h).2),
@@ -874,17 +875,17 @@ theorem map_mulVec_transpose_withDensity {A : Matrix ι ι ℝ} (hA : IsUnit A.d
         ENNReal.ofReal (Real.sqrt (Aᵀ * A).det)⁻¹ * f ((Aᵀ)⁻¹ *ᵥ y) := by
   have hAt : IsUnit Aᵀ.det := by simpa [Matrix.det_transpose] using hA
   let eLin : (ι → ℝ) ≃ₗ[ℝ] (ι → ℝ) :=
-    LinearEquiv.ofLinearMap Aᵀ.toLin' (Aᵀ)⁻¹.toLin'
-      (by rw [← Matrix.toLin'_mul, Matrix.mul_nonsing_inv _ hAt, Matrix.toLin'_one])
-      (by rw [← Matrix.toLin'_mul, Matrix.nonsing_inv_mul _ hAt, Matrix.toLin'_one])
+    LinearEquiv.ofLinearMap Aᵀ.mulVecLin (Aᵀ)⁻¹.mulVecLin
+      (by rw [← Matrix.mulVecLin_mul, Matrix.mul_nonsing_inv _ hAt, Matrix.mulVecLin_one])
+      (by rw [← Matrix.mulVecLin_mul, Matrix.nonsing_inv_mul _ hAt, Matrix.mulVecLin_one])
   let L : (ι → ℝ) ≃L[ℝ] (ι → ℝ) := eLin.toContinuousLinearEquiv
   have hL_apply : ∀ x : ι → ℝ, L x = Aᵀ *ᵥ x := fun x ↦ by
-    simp [L, eLin, Matrix.toLin'_apply]
+    simp [L, eLin, Matrix.mulVec_transpose]
   have hL_symm : ∀ y : ι → ℝ, L.symm y = (Aᵀ)⁻¹ *ᵥ y := fun y ↦ by
-    simp [L, eLin, Matrix.toLin'_apply]
+    simp [L, eLin]
   have hdet : LinearMap.det (L : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)) = A.det := by
-    have hcoe : (L : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)) = Aᵀ.toLin' := by ext x; simp [L, eLin]
-    rw [hcoe, LinearMap.det_toLin', Matrix.det_transpose]
+    have hcoe : (L : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)) = Aᵀ.mulVecLin := by ext x; simp [L, eLin]
+    rw [hcoe, Matrix.det_mulVecLin, Matrix.det_transpose]
   have hmap := Measure.map_affine_withDensity (volume : Measure (ι → ℝ)) L 0 f
   simpa only [zero_add, sub_zero, hL_apply, hL_symm, hdet, abs_inv,
     sqrt_det_transpose_mul_self] using hmap

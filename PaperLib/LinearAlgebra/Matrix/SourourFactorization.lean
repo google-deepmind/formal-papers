@@ -10,7 +10,7 @@ import Mathlib.LinearAlgebra.Matrix.Transvection
 import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Classes
 import TauCeti.LinearAlgebra.Matrix.RationalCanonicalFormFinTwo
 
 /-!
@@ -32,6 +32,11 @@ unipotent, diagonalizability corollaries and `2 × 2` witnesses over `ℚ`.
   `Matrix.isSimilar_diagonal_of_isSimilar_upperTriangular_injective`: spectral corollaries.
 - `Matrix.sourour_factorization_fin_two_witness`,
   `Matrix.not_sourour_factorization_scalar_witness`: `2 × 2` rational witnesses.
+
+## References
+
+* Kennett L. Dela Rosa, Juan Paolo C. Santos, *On commutators of unipotent matrices of index 2*,
+  arXiv:2409.13339 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -214,8 +219,8 @@ private lemma perm_rest_of_succAbove {m : ℕ} (σ : Equiv.Perm (Fin (m + 1))) :
   let e2 : Fin m ≃ {y : Fin (m + 1) // y ≠ i₀} :=
     Equiv.ofBijective (fun j ↦ ⟨σ j.succ, fun h ↦ Fin.succ_ne_zero j (σ.injective h)⟩)
       ⟨fun _ _ h ↦ Fin.succ_injective _ (σ.injective (congrArg Subtype.val h)), fun x ↦ by
-        rcases Fin.eq_zero_or_eq_succ (σ.symm x.1) with h0 | ⟨j, hj⟩
-        · exact False.elim (x.2 (by simpa [i₀] using congrArg σ h0))
+        rcases Fin.eq_zero_or_eq_succ (σ.symm x.val) with h0 | ⟨j, hj⟩
+        · exact False.elim (x.property (by simpa [i₀] using congrArg σ h0))
         · exact ⟨j, Subtype.ext (by simpa [eq_comm] using congrArg σ hj)⟩⟩
   refine ⟨e2.trans e1.symm, fun j ↦ congrArg Subtype.val (e1.apply_symm_apply (e2 j))⟩
 
@@ -399,7 +404,8 @@ private lemma exists_conj_col_zero_succ {k : ℕ} (hk : 1 ≤ k)
   let A₀ := Pinv * A * P
   have hP (j : Fin (k + 1)) : P *ᵥ Pi.basisFun K (Fin (k + 1)) j = bas j := by
     change (Matrix.toLinAlgEquiv' P) (Pi.basisFun K (Fin (k + 1)) j) = bas j
-    rw [Matrix.toLinAlgEquiv'_toMatrixAlgEquiv', LinearEquiv.coe_coe, Module.Basis.equiv_apply,
+    rw [Matrix.toLinAlgEquiv'_toMatrixAlgEquiv', LinearEquiv.coe_toLinearMap,
+        Module.Basis.equiv_apply,
       Equiv.refl_apply]
   have hPinv (j : Fin (k + 1)) : Pinv *ᵥ bas j = Pi.basisFun K (Fin (k + 1)) j := by
     rw [← hP j, Matrix.mulVec_mulVec, hiv, Matrix.one_mulVec]

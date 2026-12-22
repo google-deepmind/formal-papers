@@ -45,6 +45,12 @@ strategies over all history-dependent deterministic strategies.
 - `ProbabilityTheory.exists_nontrivial_nonstationaryMDP_strict_lt`: non-degenerate witness with
   distinct state-space cardinalities across stages and strict suboptimality of a non-greedy
   history-dependent strategy.
+
+## References
+
+* Sagar Sudhakara, Dhruva Kartik, Rahul Jain, Ashutosh Nayyar, *Optimal communication and
+  control strategies in a multi-agent MDP problem*, arXiv:2104.10923 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -339,13 +345,13 @@ lemma optTotalCost_def (ν₀ : PMF (M.State ⟨0, Nat.zero_lt_succ T⟩)) :
 the action $\mu_t(s)$ attains the Bellman minimum `optValue`. -/
 def IsBellmanGreedy (μ : M.MarkovStrategy) : Prop :=
   ∀ (t : Fin T) (s : M.State t.castSucc),
-    M.optQValue t.isLt s (μ t s) = M.optValue t.1 (Nat.le_of_lt t.isLt) s
+    M.optQValue t.isLt s (μ t s) = M.optValue t.val (Nat.le_of_lt t.isLt) s
 
 /-- Unfolding formula for `IsBellmanGreedy`. -/
 lemma isBellmanGreedy_def (μ : M.MarkovStrategy) :
     M.IsBellmanGreedy μ =
       (∀ (t : Fin T) (s : M.State t.castSucc),
-        M.optQValue t.isLt s (μ t s) = M.optValue t.1 (Nat.le_of_lt t.isLt) s) :=
+        M.optQValue t.isLt s (μ t s) = M.optValue t.val (Nat.le_of_lt t.isLt) s) :=
   rfl
 
 /-- Pointwise characterization of `IsBellmanGreedy`. -/
@@ -353,7 +359,7 @@ lemma isBellmanGreedy_def (μ : M.MarkovStrategy) :
 lemma isBellmanGreedy_iff (μ : M.MarkovStrategy) :
     M.IsBellmanGreedy μ ↔
       ∀ (t : Fin T) (s : M.State t.castSucc),
-        M.optQValue t.isLt s (μ t s) = M.optValue t.1 (Nat.le_of_lt t.isLt) s :=
+        M.optQValue t.isLt s (μ t s) = M.optValue t.val (Nat.le_of_lt t.isLt) s :=
   Iff.rfl
 
 private lemma historyCostToGoAux_toHistory (μ : M.MarkovStrategy) :
@@ -428,7 +434,7 @@ theorem optTotalCost_le_totalExpectedCost (ν₀ : PMF (M.State ⟨0, Nat.zero_l
 theorem exists_isBellmanGreedy : ∃ μ : M.MarkovStrategy, M.IsBellmanGreedy μ := by
   have hchoice :
       ∀ (t : Fin T) (s : M.State t.castSucc),
-        ∃ a : M.Action t, M.optQValue t.isLt s a = M.optValue t.1 (Nat.le_of_lt t.isLt) s := by
+        ∃ a : M.Action t, M.optQValue t.isLt s a = M.optValue t.val (Nat.le_of_lt t.isLt) s := by
     intro t s
     obtain ⟨a, _, ha⟩ :=
       Finset.exists_mem_eq_inf' Finset.univ_nonempty (M.optQValue t.isLt s)
@@ -507,7 +513,7 @@ theorem exists_markovStrategy_totalExpectedCost_le
 end NonstationaryMDP
 
 private abbrev witnessState (t : Fin 3) : Type :=
-  Fin (if t.1 = 1 then 3 else 2)
+  Fin (if t.val = 1 then 3 else 2)
 
 private noncomputable abbrev witnessNonstationaryMDP : NonstationaryMDP.{0} 2 where
   State := witnessState
@@ -516,12 +522,12 @@ private noncomputable abbrev witnessNonstationaryMDP : NonstationaryMDP.{0} 2 wh
   actionFintype _ := inferInstance
   actionNonempty _ := ⟨0⟩
   transition
-    | ⟨0, _⟩, s, a => PMF.pure ⟨(s.1 + a.1) % 3, Nat.mod_lt _ (by decide)⟩
-    | ⟨1, _⟩, s, a => PMF.pure ⟨(s.1 + a.1) % 2, Nat.mod_lt _ (by decide)⟩
+    | ⟨0, _⟩, s, a => PMF.pure ⟨(s.val + a.val) % 3, Nat.mod_lt _ (by decide)⟩
+    | ⟨1, _⟩, s, a => PMF.pure ⟨(s.val + a.val) % 2, Nat.mod_lt _ (by decide)⟩
   stageCost
-    | ⟨0, _⟩, _, a => if a.1 = 0 then 0 else 2
-    | ⟨1, _⟩, s, a => if (s.1 + a.1) % 2 = 0 then 0 else 3
-  terminalCost s := if s.1 = 0 then 0 else 1
+    | ⟨0, _⟩, _, a => if a.val = 0 then 0 else 2
+    | ⟨1, _⟩, s, a => if (s.val + a.val) % 2 = 0 then 0 else 3
+  terminalCost s := if s.val = 0 then 0 else 1
 
 /-- Non-degenerate horizon-$2$ nonstationary MDP witness with genuinely time-varying state-space
 cardinalities ($|S_0| = 2 \ne 3 = |S_1|$) where a Bellman-greedy Markovian strategy strictly
@@ -538,7 +544,7 @@ theorem exists_nontrivial_nonstationaryMDP_strict_lt :
   let ν₀ : PMF (M.State ⟨0, Nat.zero_lt_succ 2⟩) := PMF.pure s₀
   let μ₀ : M.MarkovStrategy
     | ⟨0, _⟩, _ => (0 : Fin 2)
-    | ⟨1, _⟩, s => (⟨s.1 % 2, Nat.mod_lt _ (by decide)⟩ : Fin 2)
+    | ⟨1, _⟩, s => (⟨s.val % 2, Nat.mod_lt _ (by decide)⟩ : Fin 2)
   have hcard : Fintype.card (M.State ⟨0, by decide⟩) ≠ Fintype.card (M.State ⟨1, by decide⟩) := by
     decide
   have hpure_sum : ∀ {α : Type} [Fintype α] [DecidableEq α] (x : α) (f : α → ℝ),
@@ -554,17 +560,17 @@ theorem exists_nontrivial_nonstationaryMDP_strict_lt :
   have hμ₀_step1 : ∀ s₁ : M.State ⟨1, by decide⟩, M.markovValue μ₀ 1 (by decide) s₁ = 0 :=
     fun s₁ ↦ by
       have hstep := M.markovValue_step μ₀ (by decide : 1 < 2) s₁
-      let s₂ : M.State ⟨2, by decide⟩ := ⟨(s₁.1 + s₁.1 % 2) % 2, Nat.mod_lt _ (by decide)⟩
+      let s₂ : M.State ⟨2, by decide⟩ := ⟨(s₁.val + s₁.val % 2) % 2, Nat.mod_lt _ (by decide)⟩
       have hsum : (∑ y : M.State ⟨2, by decide⟩,
           (M.transition ⟨1, by decide⟩ s₁ (μ₀ ⟨1, by decide⟩ s₁) y).toReal *
             M.markovValue μ₀ 2 le_rfl y) = M.terminalCost s₂ :=
         (hpure_sum s₂ (fun y ↦ M.markovValue μ₀ 2 le_rfl y)).trans (M.markovValue_last μ₀ s₂)
-      have hmod : (s₁.1 + s₁.1 % 2) % 2 = 0 := by omega
+      have hmod : (s₁.val + s₁.val % 2) % 2 = 0 := by omega
       have hst : M.stageCost ⟨1, by decide⟩ s₁ (μ₀ ⟨1, by decide⟩ s₁) = 0 := by
-        change (if (s₁.1 + s₁.1 % 2) % 2 = 0 then (0 : ℝ) else 3) = 0
+        change (if (s₁.val + s₁.val % 2) % 2 = 0 then (0 : ℝ) else 3) = 0
         simp [hmod]
       have hterm : M.terminalCost s₂ = 0 := by
-        change (if (s₁.1 + s₁.1 % 2) % 2 = 0 then (0 : ℝ) else 1) = 0
+        change (if (s₁.val + s₁.val % 2) % 2 = 0 then (0 : ℝ) else 1) = 0
         simp [hmod]
       linarith
   have hμ₀_cost : M.totalExpectedCost ν₀ (M.toHistory μ₀) = 0 := by
@@ -587,16 +593,16 @@ theorem exists_nontrivial_nonstationaryMDP_strict_lt :
       0 ≤ M.historyCostToGo πBad 1 (by decide) h₁ := fun h₁ ↦ by
     rw [M.historyCostToGo_step πBad (by decide : 1 < 2) h₁]
     refine add_nonneg ?_ (Finset.sum_nonneg fun s₂ _ ↦ mul_nonneg ENNReal.toReal_nonneg ?_)
-    · change 0 ≤ (if ((M.currState (by decide) h₁).1 + (πBad 1 (by decide) h₁).1) % 2 = 0
+    · change 0 ≤ (if ((M.currState (by decide) h₁).val + (πBad 1 (by decide) h₁).val) % 2 = 0
         then (0 : ℝ) else 3)
-      by_cases hpar : ((M.currState (by decide) h₁).1 + (πBad 1 (by decide) h₁).1) % 2 = 0 <;>
+      by_cases hpar : ((M.currState (by decide) h₁).val + (πBad 1 (by decide) h₁).val) % 2 = 0 <;>
         simp [hpar]
     · have hlast : M.historyCostToGo πBad (1 + 1) (by decide) (h₁, πBad 1 (by decide) h₁, s₂) =
           M.terminalCost (M.currState le_rfl (h₁, πBad 1 (by decide) h₁, s₂)) :=
         M.historyCostToGo_last πBad (h₁, πBad 1 (by decide) h₁, s₂)
       rw [hlast]
-      change 0 ≤ (if s₂.1 = 0 then (0 : ℝ) else 1)
-      by_cases hs₂ : s₂.1 = 0 <;> simp [hs₂]
+      change 0 ≤ (if s₂.val = 0 then (0 : ℝ) else 1)
+      by_cases hs₂ : s₂.val = 0 <;> simp [hs₂]
   have hπBad_pos : 0 < M.totalExpectedCost ν₀ πBad := by
     rw [hcost_pure, M.historyCostToGo_step πBad (by decide : 0 < 2)]
     have hstage : M.stageCost ⟨0, by decide⟩ (M.currState (by decide) h₀)

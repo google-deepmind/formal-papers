@@ -70,6 +70,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `doi:10.1017/cbo9781139644136`, `ISBN 0-521-43500-5`.
 * N. Bourbaki, *Lie Groups and Lie Algebras. Chapters 1–3*, Springer-Verlag, Berlin, 1998,
   `ISBN 3-540-64242-0`.
+* Qinxiu Sun, Qianwen Zhu, *Non-abelian extensions of relative Rota-Baxter Lie algebras and
+  Wells type exact sequences*, arXiv:2404.02752 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

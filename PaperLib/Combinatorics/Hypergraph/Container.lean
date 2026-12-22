@@ -58,6 +58,8 @@ This module proves the sparse-subset **hypergraph container theorem** (Balogh–
   **28** (2015), no. 3, 669–709, `doi:10.1090/S0894-0347-2014-00816-X`, MR3327533.
 - D. Saxton and A. Thomason, *Hypergraph containers*, Invent. Math. **201** (2015), no. 3,
   925–992, `doi:10.1007/s00222-015-0572-1`, MR3385638.
+* Noga Alon, Michael Krivelevich, Wojciech Samotij, *Largest subgraph from a hereditary property
+  in a random graph*, arXiv:2210.12754 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

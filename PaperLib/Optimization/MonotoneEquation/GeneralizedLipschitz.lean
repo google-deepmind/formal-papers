@@ -2,30 +2,30 @@ module
 
 public import PaperLib.Analysis.FormalizedPaper.FirmlyNonexpansive
 public import PaperLib.Optimization.FirstOrder.AffineSmoothness
+public import PaperLib.Optimization.MonotoneOperator.GeneralizedLipschitz
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Topology.MetricSpace.Holder
 
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
-import TauCeti.Analysis.ODE.Gronwall
 
 /-!
 # Generalized $(L_0, L_1)$-Lipschitz and Hölder-Continuous Operators
 
 Coordinate-free theory of generalized $(L_0, L_1)$-Lipschitz operators on arbitrary real normed
-spaces $E$ together with a real-normed-space bridge to Mathlib's `HolderWith` and concrete
-nontrivial positive and negative witnesses:
+spaces $E$ together with a real-normed-space bridge to Mathlib's `HolderWith`, a bridge to
+`MonotoneOperator.IsL0L1LipschitzOn`, and concrete nontrivial positive and negative witnesses:
 
 1. **Generalized $(L_0, L_1)$-Lipschitz operators** (`MonotoneEquation.IsL0L1Lipschitz`):
    defined via segment boundedness and the segment-supremum bound
    $\|F(x) - F(y)\| \le \bigl(L_0 + L_1 \sup_{u \in [x, y]} \|F(u)\|\bigr) \|x - y\|$, with
    monotonicity in $(L_0, L_1)$, global Lipschitz specializations, the exact equivalence at
-   $L_1 = 0$, the gradient bridge from `Optimization.IsL0L1Smooth`, and a sufficient Fréchet
-   derivative criterion (`isL0L1Lipschitz_of_hasFDerivAt`).
+   $L_1 = 0$, the gradient bridge from `Optimization.IsL0L1Smooth`, a sufficient Fréchet
+   derivative criterion (`isL0L1Lipschitz_of_hasFDerivAt`), and equivalence with
+   `MonotoneOperator.IsL0L1LipschitzOn Set.univ 1` for `L₀, L₁ ≥ 0`.
 2. **Linewise regularity, segment-maximum attainment, and Grönwall bounds**:
    for $L_0, L_1 \ge 0$, every $(L_0, L_1)$-Lipschitz operator is Lipschitz, continuous, and
-   absolutely continuous along every affine line segment, attains its segment norm supremum at some
+   absolutely continuous along every affine line segment, and (by factoring onto
+   `MonotoneOperator.IsL0L1LipschitzOn`) attains its segment norm supremum at some
    $\theta \in [0, 1]$ (`isL0L1Lipschitz_iff_exists_max`), satisfies the Grönwall growth bound
    $L_0 + L_1 \|F(y)\| \le (L_0 + L_1 \|F(x)\|) e^{L_1 \|x - y\|}$, obeys the exponential increment
    estimates $\|F(x) - F(y)\| \le (L_0 + L_1 \|F(x)\|) e^{L_1 \|x - y\|} \|x - y\|$ (for
@@ -42,15 +42,18 @@ nontrivial positive and negative witnesses:
 
 ## Main declarations
 
-- Core definition and specializations: `MonotoneEquation.IsL0L1Lipschitz`,
-  `MonotoneEquation.isL0L1Lipschitz_def`, `MonotoneEquation.isL0L1Lipschitz_iff`,
-  `MonotoneEquation.IsL0L1Lipschitz.bddAbove_norm_segment`,
+- Core definition, specializations, and `MonotoneOperator` bridge:
+  `MonotoneEquation.IsL0L1Lipschitz`, `MonotoneEquation.isL0L1Lipschitz_def`,
+  `MonotoneEquation.isL0L1Lipschitz_iff`, `MonotoneEquation.IsL0L1Lipschitz.bddAbove_norm_segment`,
   `MonotoneEquation.IsL0L1Lipschitz.norm_sub_le`, `MonotoneEquation.sSup_norm_segment_nonneg`,
   `MonotoneEquation.IsL0L1Lipschitz.mono`, `MonotoneEquation.isL0L1Lipschitz_of_norm_sub_le`,
   `MonotoneEquation.isL0L1Lipschitz_of_lipschitzWith`,
   `MonotoneEquation.isL0L1Lipschitz_zero_iff_norm_sub_le`,
   `MonotoneEquation.isL0L1Lipschitz_gradient_of_isL0L1Smooth`,
-  `MonotoneEquation.isL0L1Lipschitz_of_hasFDerivAt`.
+  `MonotoneEquation.isL0L1Lipschitz_of_hasFDerivAt`,
+  `MonotoneEquation.isL0L1Lipschitz_of_isL0L1LipschitzOn`,
+  `MonotoneEquation.IsL0L1Lipschitz.to_isL0L1LipschitzOn`,
+  `MonotoneEquation.isL0L1Lipschitz_iff_isL0L1LipschitzOn`.
 - Line regularity, segment maximum, and Grönwall bounds:
   `MonotoneEquation.IsL0L1Lipschitz.lipschitzOnWith_line`,
   `MonotoneEquation.IsL0L1Lipschitz.continuousOn_line`,
@@ -69,11 +72,17 @@ nontrivial positive and negative witnesses:
   `MonotoneEquation.isStronglyMonotoneOperator_one_sinhSaddleOp`,
   `MonotoneEquation.not_lipschitzWith_sinhSaddleOp`,
   `MonotoneEquation.isL0L1Lipschitz_sinhSaddleOp`, `MonotoneEquation.not_isL0L1Lipschitz_exp_sq`.
+
+## References
+
+* TaeHo Yoon, Sayantan Choudhury, Ezra Greenberg, Nicolas Loizou, *Polyak-Type Extragradient
+  Methods for Monotone Root-Finding Problems*, arXiv:2609.26581 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
-@[expose] public section
+public section
 
-open Filter MeasureTheory Set Topology
+open Filter Set Topology
 open scoped InnerProductSpace NNReal
 
 namespace MonotoneEquation
@@ -88,7 +97,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 is `(L₀, L₁)`-Lipschitz if `u ↦ ‖F u‖` is bounded above on every closed line segment `segment ℝ x y`
 and satisfies `‖F x - F y‖ ≤ (L₀ + L₁ * sSup ((fun u ↦ ‖F u‖) '' segment ℝ x y)) * ‖x - y‖` for all
 `x, y ∈ E`. -/
-def IsL0L1Lipschitz (L₀ L₁ : ℝ) (F : E → E) : Prop :=
+@[expose] def IsL0L1Lipschitz (L₀ L₁ : ℝ) (F : E → E) : Prop :=
   ∀ x y : E,
     BddAbove ((fun u ↦ ‖F u‖) '' segment ℝ x y) ∧
       ‖F x - F y‖ ≤ (L₀ + L₁ * sSup ((fun u ↦ ‖F u‖) '' segment ℝ x y)) * ‖x - y‖
@@ -205,6 +214,15 @@ theorem isL0L1Lipschitz_of_hasFDerivAt {L₀ L₁ : ℝ} {F : E → E} {D : E �
     (right_mem_segment ℝ x y) (left_mem_segment ℝ x y)
   exact hmvt
 
+/-- Every `1`-symmetric `(L₀, L₁)`-Lipschitz operator on `Set.univ` in the sense of
+`MonotoneOperator.IsL0L1LipschitzOn` is `MonotoneEquation.IsL0L1Lipschitz`. -/
+theorem isL0L1Lipschitz_of_isL0L1LipschitzOn {L₀ L₁ : ℝ} {F : E → E}
+    (hF : MonotoneOperator.IsL0L1LipschitzOn Set.univ 1 L₀ L₁ F) :
+    IsL0L1Lipschitz L₀ L₁ F := fun x y ↦ by
+  have hbdd := hF.bddAbove_norm_rpow_segment convex_univ (Set.mem_univ x) (Set.mem_univ y)
+  have hsub := hF.norm_sub_le (Set.mem_univ x) (Set.mem_univ y)
+  simpa only [Real.rpow_one] using And.intro hbdd hsub
+
 end CoreDefinitions
 
 section GradientBridge
@@ -280,29 +298,34 @@ theorem absolutelyContinuousOnInterval_line {L₀ L₁ : ℝ} {F : E → E} (h :
     AbsolutelyContinuousOnInterval (fun t : ℝ ↦ F (x + t • v)) a b :=
   (h.lipschitzOnWith_line hL₀ hL₁ x v a b).absolutelyContinuousOnInterval
 
+private lemma to_isL0L1LipschitzOn_segment {L₀ L₁ : ℝ} {F : E → E} (h : IsL0L1Lipschitz L₀ L₁ F)
+    (hL₀ : 0 ≤ L₀) (hL₁ : 0 ≤ L₁) (x y : E) :
+    MonotoneOperator.IsL0L1LipschitzOn (segment ℝ x y) 1 L₀ L₁ F := by
+  set M := sSup ((fun u ↦ ‖F u‖) '' segment ℝ x y)
+  have hM0 : 0 ≤ M := sSup_norm_segment_nonneg F x y
+  have hK0 : 0 ≤ L₀ + L₁ * M := add_nonneg hL₀ (mul_nonneg hL₁ hM0)
+  have hlip : LipschitzOnWith (Real.toNNReal (L₀ + L₁ * M)) F (segment ℝ x y) := by
+    refine LipschitzOnWith.of_dist_le_mul fun u hu v hv ↦ ?_
+    rw [Real.coe_toNNReal _ hK0, dist_eq_norm, dist_eq_norm]
+    have hsSup_le : sSup ((fun w ↦ ‖F w‖) '' segment ℝ u v) ≤ M :=
+      csSup_le_csSup (h.bddAbove_norm_segment x y) (nonempty_norm_segment F u v)
+        (image_mono ((convex_segment x y).segment_subset hu hv))
+    exact (h.norm_sub_le u v).trans
+      (mul_le_mul_of_nonneg_right
+        (add_le_add_right (mul_le_mul_of_nonneg_left hsSup_le hL₁) L₀) (norm_nonneg _))
+  refine MonotoneOperator.isL0L1LipschitzOn_iff.mpr
+    ⟨zero_lt_one, le_rfl, hL₀, hL₁, hlip.continuousOn, fun u _ v _ ↦ ?_⟩
+  simpa only [Real.rpow_one] using h.norm_sub_le u v
+
 /-- **Segment-maximum attainment.** For an `(L₀, L₁)`-Lipschitz operator with `0 ≤ L₀, L₁`, the
 segment norm supremum is attained at some `θ ∈ Set.Icc 0 1`. -/
 theorem exists_isMaxOn_norm_segment {L₀ L₁ : ℝ} {F : E → E} (h : IsL0L1Lipschitz L₀ L₁ F)
     (hL₀ : 0 ≤ L₀) (hL₁ : 0 ≤ L₁) (x y : E) :
     ∃ θ ∈ Icc (0 : ℝ) 1,
       ‖F (θ • x + (1 - θ) • y)‖ = sSup ((fun u ↦ ‖F u‖) '' segment ℝ x y) := by
-  have hline : ContinuousOn (fun θ : ℝ ↦ ‖F (θ • x + (1 - θ) • y)‖) (Icc 0 1) := by
-    have hcont := (h.continuousOn_line hL₀ hL₁ y (x - y) 0 1).norm
-    rw [uIcc_of_le zero_le_one] at hcont
-    refine hcont.congr fun θ _ ↦ ?_
-    congr 2
-    module
-  obtain ⟨θ, hθ, hmax⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 zero_le_one) hline
-  refine ⟨θ, hθ, le_antisymm ?_ ?_⟩
-  · refine le_csSup (h.bddAbove_norm_segment x y) ⟨θ • x + (1 - θ) • y, ?_, rfl⟩
-    exact ⟨θ, 1 - θ, hθ.1, sub_nonneg.2 hθ.2, add_sub_cancel θ 1, rfl⟩
-  · refine csSup_le (nonempty_norm_segment F x y) ?_
-    rintro _ ⟨u, hu, rfl⟩
-    obtain ⟨a, b, ha, hb, hab, rfl⟩ := hu
-    have ha1 : a ≤ 1 := by linarith
-    have hb_eq : b = 1 - a := by linarith
-    rw [hb_eq]
-    exact hmax ⟨ha, ha1⟩
+  have h1 := (h.to_isL0L1LipschitzOn_segment hL₀ hL₁ x y).exists_mem_Icc_eq_sSup
+    (convex_segment x y) (left_mem_segment ℝ x y) (right_mem_segment ℝ x y)
+  simpa only [Real.rpow_one] using h1
 
 end IsL0L1Lipschitz
 
@@ -339,66 +362,6 @@ theorem isL0L1Lipschitz_iff_exists_max {L₀ L₁ : ℝ} {F : E → E} (hL₀ : 
         exact ⟨θ, 1 - θ, hθ.1, sub_nonneg.2 hθ.2, add_sub_cancel θ 1, rfl⟩
     exact ⟨hbdd, hsSup.symm ▸ hle⟩
 
-/-- Right-hand convergence of segment norm suprema along a line for an `(L₀, L₁)`-Lipschitz
-operator with `0 ≤ L₀, L₁`. -/
-private theorem tendsto_sSup_norm_segment {L₀ L₁ : ℝ} {F : E → E} (hf : IsL0L1Lipschitz L₀ L₁ F)
-    (hL₀ : 0 ≤ L₀) (hL₁ : 0 ≤ L₁) (x v : E) (t : ℝ) :
-    Tendsto
-      (fun h : ℝ ↦ sSup ((fun u ↦ ‖F u‖) '' segment ℝ (x + (t + h) • v) (x + t • v)))
-      (𝓝[>] 0) (𝓝 ‖F (x + t • v)‖) := by
-  have hcont_on : ContinuousOn (fun s : ℝ ↦ ‖F (x + s • v)‖) (Icc (t - 1) (t + 1)) := by
-    have h := (hf.continuousOn_line hL₀ hL₁ x v (t - 1) (t + 1)).norm
-    rwa [uIcc_of_le (by linarith)] at h
-  have hcontAt : ContinuousAt (fun s : ℝ ↦ ‖F (x + s • v)‖) t :=
-    hcont_on.continuousAt (Icc_mem_nhds (by linarith) (by linarith))
-  rw [Metric.tendsto_nhds]
-  intro ε hε
-  obtain ⟨δ, hδ, hball⟩ := Metric.continuousAt_iff.1 hcontAt (ε / 2) (half_pos hε)
-  filter_upwards [Ioo_mem_nhdsGT hδ] with h ⟨hhpos, hhlt⟩
-  set z := x + t • v
-  set w := x + (t + h) • v
-  have hlo : ‖F z‖ ≤ sSup ((fun u ↦ ‖F u‖) '' segment ℝ w z) :=
-    le_csSup (hf.bddAbove_norm_segment w z) ⟨z, right_mem_segment ℝ w z, rfl⟩
-  have hhi : sSup ((fun u ↦ ‖F u‖) '' segment ℝ w z) ≤ ‖F z‖ + ε / 2 := by
-    refine csSup_le (nonempty_norm_segment F w z) ?_
-    rintro _ ⟨u, hu, rfl⟩
-    rw [segment_eq_image'] at hu
-    obtain ⟨s, ⟨hs0, hs1⟩, rfl⟩ := hu
-    have hpt : w + s • (z - w) = x + (t + (1 - s) * h) • v := by simp only [w, z]; module
-    have hdist : dist (t + (1 - s) * h) t < δ := by
-      rw [Real.dist_eq, add_sub_cancel_left, abs_of_nonneg (mul_nonneg (sub_nonneg.2 hs1) hhpos.le)]
-      exact (mul_le_of_le_one_left hhpos.le (by linarith)).trans_lt hhlt
-    change ‖F (w + s • (z - w))‖ ≤ ‖F z‖ + ε / 2
-    rw [hpt]
-    linarith [(abs_lt.1 (Real.dist_eq _ _ ▸ hball hdist)).2]
-  rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hlo)]
-  linarith
-
-/-- Shared right-slope derivative bound for scalar Lipschitz observables of `F` along a segment
-under `IsL0L1Lipschitz`. -/
-private theorem deriv_scalar_le_of_isL0L1Lipschitz {L₀ L₁ c : ℝ} {F : E → E} {κ : ℝ → ℝ}
-    (hf : IsL0L1Lipschitz L₀ L₁ F) (hL₀ : 0 ≤ L₀) (hL₁ : 0 ≤ L₁) (hc : 0 ≤ c) (x y : E) {s : ℝ}
-    (hd : DifferentiableAt ℝ κ s)
-    (hstep : ∀ h > 0,
-      κ (s + h) - κ s ≤ c * ‖F (x + (s + h) • (y - x)) - F (x + s • (y - x))‖) :
-    deriv κ s ≤ c * ‖y - x‖ * (L₀ + L₁ * ‖F (x + s • (y - x))‖) := by
-  have hlhs : Tendsto (fun h : ℝ ↦ h⁻¹ * (κ (s + h) - κ s)) (𝓝[>] 0) (𝓝 (deriv κ s)) := by
-    simpa [smul_eq_mul] using hd.hasDerivAt.tendsto_slope_zero_right
-  have htendS := tendsto_sSup_norm_segment hf hL₀ hL₁ x (y - x) s
-  have hrhs := ((htendS.const_mul L₁).const_add L₀).const_mul (c * ‖y - x‖)
-  refine le_of_tendsto_of_tendsto hlhs hrhs ?_
-  filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
-  have hsub := hf.norm_sub_le (x + (s + h) • (y - x)) (x + s • (y - x))
-  rw [show x + (s + h) • (y - x) - (x + s • (y - x)) = h • (y - x) by module,
-    norm_smul, Real.norm_eq_abs, abs_of_pos hh] at hsub
-  calc h⁻¹ * (κ (s + h) - κ s)
-      ≤ h⁻¹ * (c * ((L₀ + L₁ * sSup ((fun u ↦ ‖F u‖) ''
-          segment ℝ (x + (s + h) • (y - x)) (x + s • (y - x)))) * (h * ‖y - x‖))) := by
-        gcongr
-        exact (hstep h hh).trans (mul_le_mul_of_nonneg_left hsub hc)
-    _ = c * ‖y - x‖ * (L₀ + L₁ * sSup ((fun u ↦ ‖F u‖) ''
-          segment ℝ (x + (s + h) • (y - x)) (x + s • (y - x)))) := by field_simp [hh.ne']
-
 namespace IsL0L1Lipschitz
 
 /-- **Grönwall growth bound on local Lipschitz moduli.** For an `(L₀, L₁)`-Lipschitz operator with
@@ -407,44 +370,9 @@ namespace IsL0L1Lipschitz
 theorem localLipschitz_le_mul_exp {L₀ L₁ : ℝ} {F : E → E} (h : IsL0L1Lipschitz L₀ L₁ F)
     (hL₀ : 0 ≤ L₀) (hL₁ : 0 ≤ L₁) (x y : E) :
     L₀ + L₁ * ‖F y‖ ≤ (L₀ + L₁ * ‖F x‖) * Real.exp (L₁ * ‖x - y‖) := by
-  rcases hL₁.eq_or_lt with rfl | hL₁_pos
-  · simp
-  let g : ℝ → E := fun t ↦ F (x + t • (y - x))
-  let φ : ℝ → ℝ := fun t ↦ L₀ + L₁ * ‖g t‖
-  have hg_ac : AbsolutelyContinuousOnInterval g 0 1 :=
-    h.absolutelyContinuousOnInterval_line hL₀ hL₁ x (y - x) 0 1
-  have hφ_lip : LipschitzWith (Real.toNNReal L₁) (fun u : E ↦ L₀ + L₁ * ‖u‖) :=
-    LipschitzWith.of_dist_le_mul fun u v ↦ by
-      rw [Real.coe_toNNReal L₁ hL₁, Real.dist_eq, dist_eq_norm,
-        show L₀ + L₁ * ‖u‖ - (L₀ + L₁ * ‖v‖) = L₁ * (‖u‖ - ‖v‖) by ring, abs_mul,
-        abs_of_pos hL₁_pos]
-      exact mul_le_mul_of_nonneg_left (abs_norm_sub_norm_le u v) hL₁
-  have hφ_ac : AbsolutelyContinuousOnInterval φ 0 1 :=
-    hφ_lip.comp_absolutelyContinuousOnInterval hg_ac
-  have hφ_cont : ContinuousOn φ (Icc (0 : ℝ) 1) := by
-    simpa only [uIcc_of_le zero_le_one] using hφ_ac.continuousOn
-  have hderiv_le : ∀ᵐ s : ℝ, s ∈ uIcc (0 : ℝ) 1 → deriv φ s ≤ L₁ * ‖y - x‖ * φ s := by
-    filter_upwards [hφ_ac.ae_differentiableAt] with s hds hsI
-    exact deriv_scalar_le_of_isL0L1Lipschitz h hL₀ hL₁ hL₁ x y (hds hsI) fun r _ ↦ by
-      rw [show φ (s + r) - φ s = L₁ * (‖g (s + r)‖ - ‖g s‖) by simp only [φ]; ring]
-      exact mul_le_mul_of_nonneg_left (by linarith [norm_sub_norm_le (g (s + r)) (g s)]) hL₁
-  have hint_ineq : ∀ t ∈ Icc (0 : ℝ) 1, φ t ≤ φ 0 + (L₁ * ‖y - x‖) * ∫ s in (0 : ℝ)..t, φ s := by
-    intro t ht
-    have hsub : uIcc (0 : ℝ) t ⊆ uIcc (0 : ℝ) 1 := by
-      rw [uIcc_of_le ht.1, uIcc_of_le zero_le_one]; exact Icc_subset_Icc_right ht.2
-    have hle_int := intervalIntegral.integral_mono_ae_restrict (μ := volume) ht.1
-      (hφ_ac.mono hsub).intervalIntegrable_deriv
-      ((hφ_cont.mono (Icc_subset_Icc_right ht.2)).intervalIntegrable_of_Icc ht.1 |>.const_mul _)
-      (by
-        rw [Filter.EventuallyLE, ae_restrict_iff' measurableSet_Icc]
-        filter_upwards [hderiv_le] with s hs hsI
-        exact hs (hsub (uIcc_of_le ht.1 ▸ hsI)))
-    rw [(hφ_ac.mono hsub).integral_deriv_eq_sub, intervalIntegral.integral_const_mul] at hle_int
-    linarith
-  have hgron := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont (by positivity) hint_ineq 1
-    (right_mem_Icc.2 zero_le_one)
   rw [norm_sub_rev x y]
-  simpa [φ, g] using hgron
+  exact (h.to_isL0L1LipschitzOn_segment hL₀ hL₁ x y).localLipschitz_le_mul_exp
+    (convex_segment x y) (right_mem_segment ℝ x y) (left_mem_segment ℝ x y)
 
 /-- **Exponential increment bound (valid for all `0 ≤ L₀, L₁`).** For an `(L₀, L₁)`-Lipschitz
 operator on any real normed space `E`,
@@ -452,24 +380,9 @@ operator on any real normed space `E`,
 theorem norm_sub_le_mul_exp {L₀ L₁ : ℝ} {F : E → E} (h : IsL0L1Lipschitz L₀ L₁ F)
     (hL₀ : 0 ≤ L₀) (hL₁ : 0 ≤ L₁) (x y : E) :
     ‖F x - F y‖ ≤ (L₀ + L₁ * ‖F x‖) * Real.exp (L₁ * ‖x - y‖) * ‖x - y‖ := by
-  obtain ⟨θ, hθ, heq⟩ := h.exists_isMaxOn_norm_segment hL₀ hL₁ x y
-  set u := θ • x + (1 - θ) • y
-  have hdist_le : ‖x - u‖ ≤ ‖x - y‖ := by
-    have hsub : x - u = (1 - θ) • (x - y) := by simp only [u]; module
-    rw [hsub, norm_smul, Real.norm_of_nonneg (sub_nonneg.2 hθ.2)]
-    exact mul_le_of_le_one_left (norm_nonneg _) (by linarith [hθ.1])
-  have hmod : L₀ + L₁ * ‖F u‖ ≤ (L₀ + L₁ * ‖F x‖) * Real.exp (L₁ * ‖x - y‖) := by
-    calc L₀ + L₁ * ‖F u‖
-        ≤ (L₀ + L₁ * ‖F x‖) * Real.exp (L₁ * ‖x - u‖) := h.localLipschitz_le_mul_exp hL₀ hL₁ x u
-      _ ≤ (L₀ + L₁ * ‖F x‖) * Real.exp (L₁ * ‖x - y‖) :=
-          mul_le_mul_of_nonneg_left
-            (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hdist_le hL₁))
-            (add_nonneg hL₀ (mul_nonneg hL₁ (norm_nonneg _)))
-  calc ‖F x - F y‖
-      ≤ (L₀ + L₁ * sSup ((fun w ↦ ‖F w‖) '' segment ℝ x y)) * ‖x - y‖ := h.norm_sub_le x y
-    _ = (L₀ + L₁ * ‖F u‖) * ‖x - y‖ := by rw [heq]
-    _ ≤ (L₀ + L₁ * ‖F x‖) * Real.exp (L₁ * ‖x - y‖) * ‖x - y‖ :=
-        mul_le_mul_of_nonneg_right hmod (norm_nonneg _)
+  rw [norm_sub_rev (F x) (F y), norm_sub_rev x y]
+  exact (h.to_isL0L1LipschitzOn_segment hL₀ hL₁ x y).norm_sub_le_exp
+    (convex_segment x y) (right_mem_segment ℝ x y) (left_mem_segment ℝ x y)
 
 /-- **Sharp integrated exponential increment bound (for `0 ≤ L₀` and `0 < L₁`).** For an
 `(L₀, L₁)`-Lipschitz operator on any real normed space `E`,
@@ -477,52 +390,9 @@ theorem norm_sub_le_mul_exp {L₀ L₁ : ℝ} {F : E → E} (h : IsL0L1Lipschitz
 theorem norm_sub_le_exp_sub_one_div {L₀ L₁ : ℝ} {F : E → E} (h : IsL0L1Lipschitz L₀ L₁ F)
     (hL₀ : 0 ≤ L₀) (hL₁ : 0 < L₁) (x y : E) :
     ‖F x - F y‖ ≤ (L₀ + L₁ * ‖F x‖) * ((Real.exp (L₁ * ‖x - y‖) - 1) / L₁) := by
-  rcases eq_or_ne y x with rfl | hyx
-  · simp
-  have hyx_pos : 0 < ‖y - x‖ := norm_pos_iff.2 (sub_ne_zero.2 hyx)
-  let g : ℝ → E := fun t ↦ F (x + t • (y - x))
-  let ψ : ℝ → ℝ := fun t ↦ ‖g t - g 0‖
-  have hg_ac : AbsolutelyContinuousOnInterval g 0 1 :=
-    h.absolutelyContinuousOnInterval_line hL₀ hL₁.le x (y - x) 0 1
-  have hψ_lip : LipschitzWith 1 (fun u : E ↦ ‖u - g 0‖) :=
-    LipschitzWith.of_dist_le_mul fun u v ↦ by
-      rw [NNReal.coe_one, one_mul, Real.dist_eq, dist_eq_norm]
-      simpa only [sub_sub_sub_cancel_right] using abs_norm_sub_norm_le (u - g 0) (v - g 0)
-  have hψ_ac : AbsolutelyContinuousOnInterval ψ 0 1 :=
-    hψ_lip.comp_absolutelyContinuousOnInterval hg_ac
-  have hmono : ∫ s in (0 : ℝ)..1, deriv ψ s ≤
-      ∫ s in (0 : ℝ)..1, (L₀ + L₁ * ‖F x‖) * ‖y - x‖ * Real.exp (L₁ * ‖y - x‖ * s) := by
-    refine intervalIntegral.integral_mono_ae_restrict (μ := volume) zero_le_one
-      hψ_ac.intervalIntegrable_deriv
-      (Continuous.intervalIntegrable (by fun_prop) (0 : ℝ) (1 : ℝ)) ?_
-    rw [Filter.EventuallyLE, ae_restrict_iff' measurableSet_Icc]
-    filter_upwards [hψ_ac.ae_differentiableAt] with s hds hsI
-    have hstep1 := deriv_scalar_le_of_isL0L1Lipschitz h hL₀ hL₁.le zero_le_one x y
-      (hds (by simpa only [uIcc_of_le zero_le_one] using hsI)) fun r _ ↦ by
-        rw [one_mul]
-        simpa only [ψ, sub_sub_sub_cancel_right] using
-          norm_sub_norm_le (g (s + r) - g 0) (g s - g 0)
-    rw [one_mul] at hstep1
-    have hgron := h.localLipschitz_le_mul_exp hL₀ hL₁.le x (x + s • (y - x))
-    rw [norm_sub_rev x (x + s • (y - x)), add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
-      abs_of_nonneg hsI.1] at hgron
-    have hmul : ‖y - x‖ * (L₀ + L₁ * ‖g s‖) ≤
-        ‖y - x‖ * ((L₀ + L₁ * ‖F x‖) * Real.exp (L₁ * (s * ‖y - x‖))) :=
-      mul_le_mul_of_nonneg_left hgron (norm_nonneg _)
-    calc deriv ψ s ≤ ‖y - x‖ * (L₀ + L₁ * ‖g s‖) := hstep1
-      _ ≤ ‖y - x‖ * ((L₀ + L₁ * ‖F x‖) * Real.exp (L₁ * (s * ‖y - x‖))) := hmul
-      _ = (L₀ + L₁ * ‖F x‖) * ‖y - x‖ * Real.exp (L₁ * ‖y - x‖ * s) := by
-          rw [show L₁ * (s * ‖y - x‖) = L₁ * ‖y - x‖ * s by ring]; ring
-  have hEval : ∫ s in (0 : ℝ)..1, Real.exp (L₁ * ‖y - x‖ * s) =
-      (Real.exp (L₁ * ‖y - x‖) - 1) / (L₁ * ‖y - x‖) := by
-    rw [intervalIntegral.integral_comp_mul_left (fun r ↦ Real.exp r) (mul_pos hL₁ hyx_pos).ne',
-      integral_exp]
-    simp [div_eq_inv_mul]
-  rw [hψ_ac.integral_deriv_eq_sub, intervalIntegral.integral_const_mul, hEval] at hmono
-  have hψ1 : ψ 1 - ψ 0 = ‖F x - F y‖ := by simp [ψ, g, norm_sub_rev]
-  rw [hψ1] at hmono
-  rw [norm_sub_rev x y]
-  exact hmono.trans_eq (by field_simp [hL₁.ne', hyx_pos.ne'])
+  rw [norm_sub_rev (F x) (F y), norm_sub_rev x y]
+  exact (h.to_isL0L1LipschitzOn_segment hL₀ hL₁.le x y).norm_sub_le_exp_sub_one_div
+    (convex_segment x y) hL₁ (right_mem_segment ℝ x y) (left_mem_segment ℝ x y)
 
 /-- Every `(L₀, L₁)`-Lipschitz operator with `0 ≤ L₀, L₁` on a real normed space is globally
 continuous. -/
@@ -557,7 +427,24 @@ theorem continuous {L₀ L₁ : ℝ} {F : E → E} (h : IsL0L1Lipschitz L₀ L�
     _ < M * (ε / M) := mul_lt_mul_of_pos_left hyε hM_pos
     _ = ε := mul_div_cancel₀ ε hM_pos.ne'
 
+/-- For `0 ≤ L₀` and `0 ≤ L₁`, any `MonotoneEquation.IsL0L1Lipschitz` operator is
+`1`-symmetric `(L₀, L₁)`-Lipschitz on `Set.univ` in the sense of
+`MonotoneOperator.IsL0L1LipschitzOn`. -/
+theorem to_isL0L1LipschitzOn {L₀ L₁ : ℝ} {F : E → E} (h : IsL0L1Lipschitz L₀ L₁ F)
+    (hL₀ : 0 ≤ L₀) (hL₁ : 0 ≤ L₁) :
+    MonotoneOperator.IsL0L1LipschitzOn Set.univ 1 L₀ L₁ F := by
+  refine MonotoneOperator.isL0L1LipschitzOn_iff.mpr
+    ⟨zero_lt_one, le_rfl, hL₀, hL₁, (h.continuous hL₀ hL₁).continuousOn, fun x _ y _ ↦ ?_⟩
+  simpa only [Real.rpow_one] using h.norm_sub_le x y
+
 end IsL0L1Lipschitz
+
+/-- For `0 ≤ L₀` and `0 ≤ L₁`, `MonotoneEquation.IsL0L1Lipschitz L₀ L₁ F` is equivalent to
+`MonotoneOperator.IsL0L1LipschitzOn Set.univ 1 L₀ L₁ F`. -/
+theorem isL0L1Lipschitz_iff_isL0L1LipschitzOn {L₀ L₁ : ℝ} {F : E → E}
+    (hL₀ : 0 ≤ L₀) (hL₁ : 0 ≤ L₁) :
+    IsL0L1Lipschitz L₀ L₁ F ↔ MonotoneOperator.IsL0L1LipschitzOn Set.univ 1 L₀ L₁ F :=
+  ⟨fun h ↦ h.to_isL0L1LipschitzOn hL₀ hL₁, isL0L1Lipschitz_of_isL0L1LipschitzOn⟩
 
 end LineRegularityAndGronwall
 
@@ -598,7 +485,7 @@ section Witnesses
 
 /-- Planar hyperbolic saddle operator
 `F_ρ(y, z) = (sinh y + ρ * z, sinh z - ρ * y)` on `WithLp 2 (ℝ × ℝ)`. -/
-noncomputable def sinhSaddleOp (ρ : ℝ) (p : WithLp 2 (ℝ × ℝ)) : WithLp 2 (ℝ × ℝ) :=
+@[expose] noncomputable def sinhSaddleOp (ρ : ℝ) (p : WithLp 2 (ℝ × ℝ)) : WithLp 2 (ℝ × ℝ) :=
   WithLp.toLp 2 (Real.sinh p.fst + ρ * p.snd, Real.sinh p.snd - ρ * p.fst)
 
 /-- Definitional unfolding of `MonotoneEquation.sinhSaddleOp`. -/
@@ -710,7 +597,9 @@ theorem isL0L1Lipschitz_sinhSaddleOp (ρ : ℝ) :
     (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ ℝ).symm.toContinuousLinearMap
   let D : WithLp 2 (ℝ × ℝ) → (WithLp 2 (ℝ × ℝ) →L[ℝ] WithLp 2 (ℝ × ℝ)) := fun p ↦
     e.comp ((Real.cosh p.fst • π₁ + ρ • π₂).prod (Real.cosh p.snd • π₂ - ρ • π₁))
-  refine isL0L1Lipschitz_of_hasFDerivAt (D := D) (by positivity) (fun p ↦ ?_) (fun p ↦ ?_)
+  refine isL0L1Lipschitz_of_isL0L1LipschitzOn
+    (MonotoneOperator.isL0L1LipschitzOn_of_hasFDerivAt convex_univ zero_lt_one le_rfl
+      (by positivity) (by positivity) (J := D) (fun p _ ↦ ?_) (fun p _ ↦ ?_))
   · have h1 : HasFDerivAt (fun q : WithLp 2 (ℝ × ℝ) ↦ Real.sinh q.fst + ρ * q.snd)
         (Real.cosh p.fst • π₁ + ρ • π₂) p := by
       have hs : HasFDerivAt (fun q : WithLp 2 (ℝ × ℝ) ↦ Real.sinh (π₁ q))
@@ -793,6 +682,7 @@ theorem isL0L1Lipschitz_sinhSaddleOp (ρ : ℝ) :
         _ = ‖sinhSaddleOp ρ p‖ + |ρ| * ‖p‖ := by rw [hrVec_norm]
         _ ≤ ‖sinhSaddleOp ρ p‖ + |ρ| * ‖sinhSaddleOp ρ p‖ := by gcongr
         _ = (1 + |ρ|) * ‖sinhSaddleOp ρ p‖ := by ring
+    rw [Real.rpow_one]
     refine ContinuousLinearMap.opNorm_le_bound (D p)
       (add_nonneg (Real.sqrt_nonneg _) (mul_nonneg (by positivity) (norm_nonneg _))) fun v ↦ ?_
     calc ‖D p v‖ = ‖M₀ v + D₁ v‖ := by rw [hsplit v]
@@ -804,39 +694,9 @@ theorem isL0L1Lipschitz_sinhSaddleOp (ρ : ℝ) :
 /-- **Sharpness counterexample.** The super-exponential scalar map `x ↦ exp (x ^ 2)` on `ℝ` is not
 generalized `(L₀, L₁)`-Lipschitz for any `0 ≤ L₀` and `0 ≤ L₁`. -/
 theorem not_isL0L1Lipschitz_exp_sq {L₀ L₁ : ℝ} (hL₀ : 0 ≤ L₀) (hL₁ : 0 ≤ L₁) :
-    ¬ IsL0L1Lipschitz L₀ L₁ (fun x : ℝ ↦ Real.exp (x ^ 2)) := by
-  intro h
-  set C := 1 + L₀ + L₁
-  set x := L₁ + 2 + C
-  have hC : 1 ≤ C := by linarith
-  have hx1 : 1 ≤ x := by linarith
-  have hbound := h.norm_sub_le_mul_exp hL₀ hL₁ 0 x
-  have h1 : 1 ≤ Real.exp (x ^ 2) := Real.one_le_exp (sq_nonneg x)
-  have hlhs : Real.exp (x ^ 2) - 1 = ‖Real.exp ((0 : ℝ) ^ 2) - Real.exp (x ^ 2)‖ := by
-    rw [Real.norm_eq_abs, zero_pow two_ne_zero, Real.exp_zero, abs_sub_comm,
-      abs_of_nonneg (sub_nonneg.2 h1)]
-  have hdist : ‖(0 : ℝ) - x‖ = x := by
-    rw [zero_sub, norm_neg, Real.norm_of_nonneg (by linarith)]
-  rw [← hlhs, hdist, zero_pow two_ne_zero, Real.exp_zero, Real.norm_of_nonneg zero_le_one,
-    mul_one] at hbound
-  have hexp_ge1 : 1 ≤ x * Real.exp (L₁ * x) :=
-    one_le_mul_of_one_le_of_one_le hx1 (Real.one_le_exp (by positivity))
-  have hC_lt : C < Real.exp C := by linarith [Real.add_one_le_exp C]
-  have hx_lt : x < Real.exp x := by linarith [Real.add_one_le_exp x]
-  have hmul_lt : C * x < Real.exp (C + x) := by
-    rw [Real.exp_add]
-    exact mul_lt_mul'' hC_lt hx_lt (by linarith) (by linarith)
-  have hexp_lt : Real.exp (C + x + L₁ * x) ≤ Real.exp (x ^ 2) :=
-    Real.exp_le_exp.2 (by dsimp only [x, C]; nlinarith)
-  have hstep : 1 + (L₀ + L₁) * Real.exp (L₁ * x) * x < Real.exp (x ^ 2) := by
-    calc 1 + (L₀ + L₁) * Real.exp (L₁ * x) * x
-        ≤ x * Real.exp (L₁ * x) + (L₀ + L₁) * (x * Real.exp (L₁ * x)) := by nlinarith
-      _ = C * x * Real.exp (L₁ * x) := by dsimp only [C]; ring
-      _ < Real.exp (C + x) * Real.exp (L₁ * x) :=
-          mul_lt_mul_of_pos_right hmul_lt (Real.exp_pos _)
-      _ = Real.exp (C + x + L₁ * x) := (Real.exp_add _ _).symm
-      _ ≤ Real.exp (x ^ 2) := hexp_lt
-  linarith
+    ¬ IsL0L1Lipschitz L₀ L₁ (fun x : ℝ ↦ Real.exp (x ^ 2)) :=
+  fun h ↦ MonotoneOperator.not_isL0L1LipschitzOn_univ_exp_sq L₀ L₁
+    (h.to_isL0L1LipschitzOn hL₀ hL₁)
 
 end Witnesses
 

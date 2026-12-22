@@ -53,6 +53,11 @@ following:
   `Nat.card_abcExceptionalSet_isLittleO_two_thirds_of_blt`,
   `Nat.card_abcExceptionalSet_isLittleO_sq_of_blt`: named 2024 power-saving hypothesis and
   conditional asymptotic consequences under standard Lean axioms
+
+## References
+
+* Jared Duker Lichtman, *The $abc$ conjecture is true almost always*, arXiv:2505.13991 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

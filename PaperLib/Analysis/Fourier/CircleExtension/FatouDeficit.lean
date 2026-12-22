@@ -40,6 +40,11 @@ canonical sharp circle Fourier extension conjecture under standard Lean axioms:
   `MeasureTheory.sharpCircleFourierExtensionConjecture_iff`,
   `MeasureTheory.circleFourierExt_const_eq_sharp_bound`,
   `MeasureTheory.sharpCircleFourierExtensionConjecture_iff_ratio`.
+
+## References
+
+* Felipe Gonçalves, João Paulo Ferreira, *On a Sharp Fourier Extension Inequality on the Circle
+  with Lacunary Spectrum*, arXiv:2510.20934 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,42 +76,50 @@ private lemma tendsto_Icc_finset_atTop :
 
 private lemma partialSum_Lp_ae_eq {f : AddCircle (2 * π) → ℂ}
     (hhaar : MemLp f 2 AddCircle.haarAddCircle) (S : Finset ℤ) :
-    ((∑ k ∈ S, fourierCoeff (hhaar.toLp : AddCircle (2 * π) → ℂ) k •
-        fourierLp (T := 2 * π) 2 k : Lp ℂ 2 (AddCircle.haarAddCircle (T := 2 * π))) :
-        AddCircle (2 * π) → ℂ) =ᵐ[AddCircle.haarAddCircle] circleTrigPoly S (fourierCoeff f) := by
+    ((∑ k ∈ S, AddCircle.fourierCoeff (hhaar.toLp : AddCircle (2 * π) → ℂ) k •
+        AddCircle.fourierLp (T := 2 * π) 2 k :
+        Lp ℂ 2 (AddCircle.haarAddCircle (T := 2 * π))) :
+        AddCircle (2 * π) → ℂ) =ᵐ[AddCircle.haarAddCircle]
+      circleTrigPoly S (AddCircle.fourierCoeff f) := by
   let F := hhaar.toLp
-  have hcoeff : ∀ k : ℤ, fourierCoeff (F : AddCircle (2 * π) → ℂ) k = fourierCoeff f k :=
-    fun k ↦ congrFun (fourierCoeff_congr_ae hhaar.coeFn_toLp) k
+  have hcoeff : ∀ k : ℤ,
+      AddCircle.fourierCoeff (F : AddCircle (2 * π) → ℂ) k = AddCircle.fourierCoeff f k :=
+    fun k ↦ congrFun (AddCircle.fourierCoeff_congr_ae hhaar.coeFn_toLp) k
   have hfin_ae : ∀ᵐ w ∂AddCircle.haarAddCircle, ∀ k ∈ S,
-      ((fourierCoeff (F : AddCircle (2 * π) → ℂ) k • fourierLp (T := 2 * π) 2 k :
+      ((AddCircle.fourierCoeff (F : AddCircle (2 * π) → ℂ) k •
+          AddCircle.fourierLp (T := 2 * π) 2 k :
           Lp ℂ 2 (AddCircle.haarAddCircle (T := 2 * π))) : AddCircle (2 * π) → ℂ) w =
-        fourierCoeff f k * fourier (T := 2 * π) k w :=
+        AddCircle.fourierCoeff f k * AddCircle.fourier (T := 2 * π) k w :=
     (ae_ball_iff S.countable_toSet).mpr fun k _ ↦ by
-      filter_upwards [Lp.coeFn_smul (fourierCoeff (F : AddCircle (2 * π) → ℂ) k)
-          (fourierLp (T := 2 * π) 2 k), coeFn_fourierLp (T := 2 * π) 2 k] with w h1 h2
+      filter_upwards [Lp.coeFn_smul (AddCircle.fourierCoeff (F : AddCircle (2 * π) → ℂ) k)
+          (AddCircle.fourierLp (T := 2 * π) 2 k), AddCircle.coeFn_fourierLp (T := 2 * π) 2 k]
+        with w h1 h2
       rw [h1, Pi.smul_apply, smul_eq_mul, h2, hcoeff k]
   filter_upwards [Lp.coeFn_finsetSum S
-      (fun k ↦ fourierCoeff (F : AddCircle (2 * π) → ℂ) k • fourierLp (T := 2 * π) 2 k),
+      (fun k ↦ AddCircle.fourierCoeff (F : AddCircle (2 * π) → ℂ) k •
+        AddCircle.fourierLp (T := 2 * π) 2 k),
       hfin_ae] with w hw1 hw2
   rw [hw1, Finset.sum_apply, circleTrigPoly_apply]; exact Finset.sum_congr rfl fun k hk ↦ hw2 k hk
 
 private lemma integral_norm_sq_sub_partialSum_tendsto {f : AddCircle (2 * π) → ℂ}
     (hf : MemLp f 2 volume) :
     Tendsto (fun N : ℕ ↦ ∫ w : AddCircle (2 * π),
-        ‖f w - circleTrigPoly (Finset.Icc (-(N : ℤ)) (N : ℤ)) (fourierCoeff f) w‖ ^ 2)
+        ‖f w - circleTrigPoly (Finset.Icc (-(N : ℤ)) (N : ℤ))
+          (AddCircle.fourierCoeff f) w‖ ^ 2)
       atTop (𝓝 0) := by
   have hhaar : MemLp f 2 AddCircle.haarAddCircle := hf.haarAddCircle
   let F : Lp ℂ 2 (AddCircle.haarAddCircle (T := 2 * π)) := hhaar.toLp
   have hsub : Tendsto (fun N : ℕ ↦ F - ∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ),
-      fourierCoeff F k • fourierLp (T := 2 * π) 2 k) atTop (𝓝 (F - F)) :=
-    tendsto_const_nhds.sub ((hasSum_fourier_series_L2 F).comp tendsto_Icc_finset_atTop)
+      AddCircle.fourierCoeff F k • AddCircle.fourierLp (T := 2 * π) 2 k) atTop (𝓝 (F - F)) :=
+    tendsto_const_nhds.sub ((AddCircle.hasSum_fourier_series_L2 F).comp tendsto_Icc_finset_atTop)
   rw [sub_self] at hsub
   refine (by simpa [norm_zero] using ((hsub.norm).pow 2).const_mul (2 * π) :
       Tendsto (fun N : ℕ ↦ 2 * π * ‖F - ∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ),
-        fourierCoeff F k • fourierLp (T := 2 * π) 2 k‖ ^ 2) atTop (𝓝 0)).congr fun N ↦ ?_
+        AddCircle.fourierCoeff F k • AddCircle.fourierLp (T := 2 * π) 2 k‖ ^ 2)
+        atTop (𝓝 0)).congr fun N ↦ ?_
   let S := Finset.Icc (-(N : ℤ)) (N : ℤ)
   let G : Lp ℂ 2 (AddCircle.haarAddCircle (T := 2 * π)) :=
-    ∑ k ∈ S, fourierCoeff F k • fourierLp (T := 2 * π) 2 k
+    ∑ k ∈ S, AddCircle.fourierCoeff F k • AddCircle.fourierLp (T := 2 * π) 2 k
   have hre := congrArg (RCLike.re (K := ℂ)) (L2.inner_def (F - G) (F - G))
   rw [← integral_re (L2.integrable_inner (F - G) (F - G))] at hre
   simp only [← norm_sq_eq_re_inner] at hre
@@ -121,33 +134,34 @@ both the $L^2(\mathbb{S}^1)$ norms squared and the pointwise circle Fourier exte
 to those of `f`. -/
 theorem circleFourierExt_tendsto_of_memLp_two {f : AddCircle (2 * π) → ℂ} (hf : MemLp f 2 volume) :
     Tendsto (fun N : ℕ ↦ ∫ w : AddCircle (2 * π),
-        ‖circleTrigPoly (Finset.Icc (-(N : ℤ)) (N : ℤ)) (fourierCoeff f) w‖ ^ 2)
+        ‖circleTrigPoly (Finset.Icc (-(N : ℤ)) (N : ℤ)) (AddCircle.fourierCoeff f) w‖ ^ 2)
       atTop (𝓝 (∫ w : AddCircle (2 * π), ‖f w‖ ^ 2)) ∧
     ∀ x : EuclideanSpace ℝ (Fin 2), Tendsto (fun N : ℕ ↦ circleFourierExt
-        (circleTrigPoly (Finset.Icc (-(N : ℤ)) (N : ℤ)) (fourierCoeff f)) x)
+        (circleTrigPoly (Finset.Icc (-(N : ℤ)) (N : ℤ)) (AddCircle.fourierCoeff f)) x)
       atTop (𝓝 (circleFourierExt f x)) := by
   have hhaar : MemLp f 2 AddCircle.haarAddCircle := hf.haarAddCircle
   constructor
-  · have hsum : HasSum (fun k : ℤ ↦ ‖fourierCoeff f k‖ ^ 2)
+  · have hsum : HasSum (fun k : ℤ ↦ ‖AddCircle.fourierCoeff f k‖ ^ 2)
         (∫ w : AddCircle (2 * π), ‖f w‖ ^ 2 ∂AddCircle.haarAddCircle) := by
       have hint : (∫ w : AddCircle (2 * π), ‖(hhaar.toLp : AddCircle (2 * π) → ℂ) w‖ ^ 2
             ∂AddCircle.haarAddCircle) =
           ∫ w : AddCircle (2 * π), ‖f w‖ ^ 2 ∂AddCircle.haarAddCircle :=
         integral_congr_ae (by filter_upwards [hhaar.coeFn_toLp] with w hw; rw [hw])
-      simpa only [fourierCoeff_congr_ae hhaar.coeFn_toLp, hint] using
-        hasSum_sq_fourierCoeff hhaar.toLp
+      simpa only [AddCircle.fourierCoeff_congr_ae hhaar.coeFn_toLp, hint] using
+        AddCircle.hasSum_sq_fourierCoeff hhaar.toLp
     rw [integral_volume_eq_two_pi_mul_haar, smul_eq_mul]
     exact ((hsum.comp tendsto_Icc_finset_atTop).const_mul (2 * π)).congr fun N ↦
       (integral_norm_sq_circleTrigPoly _ _).symm
   · intro x
     have hsqrt : Tendsto (fun N : ℕ ↦ √(2 * π) * √(∫ w : AddCircle (2 * π),
-        ‖f w - circleTrigPoly (Finset.Icc (-(N : ℤ)) (N : ℤ)) (fourierCoeff f) w‖ ^ 2))
+        ‖f w - circleTrigPoly (Finset.Icc (-(N : ℤ)) (N : ℤ))
+          (AddCircle.fourierCoeff f) w‖ ^ 2))
         atTop (𝓝 0) := by
       simpa [Real.sqrt_zero] using (Real.continuous_sqrt.tendsto 0 |>.comp
         (integral_norm_sq_sub_partialSum_tendsto hf)).const_mul √(2 * π)
     rw [tendsto_iff_norm_sub_tendsto_zero]
     refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun N ↦ ?_) hsqrt
-    let fN := circleTrigPoly (Finset.Icc (-(N : ℤ)) (N : ℤ)) (fourierCoeff f)
+    let fN := circleTrigPoly (Finset.Icc (-(N : ℤ)) (N : ℤ)) (AddCircle.fourierCoeff f)
     have hadd := circleFourierExt_add (f := f - fN) (g := fN)
       ((hf.integrable one_le_two).sub (integrable_circleTrigPoly _ _))
       (integrable_circleTrigPoly _ _) x
@@ -159,19 +173,20 @@ theorem circleFourierExt_tendsto_of_memLp_two {f : AddCircle (2 * π) → ℂ} (
 private lemma lintegral_circleFourierExt_le_of_eventually
     {f : AddCircle (2 * π) → ℂ} {S : ℕ → Finset ℤ} {C d : ℝ} (hd : 0 ≤ d)
     (hext : ∀ x : EuclideanSpace ℝ (Fin 2),
-      Tendsto (fun N ↦ circleFourierExt (circleTrigPoly (S N) (fourierCoeff f)) x)
+      Tendsto (fun N ↦ circleFourierExt (circleTrigPoly (S N) (AddCircle.fourierCoeff f)) x)
         atTop (𝓝 (circleFourierExt f x)))
     (hL2 : Tendsto (fun N ↦ ∫ w : AddCircle (2 * π),
-        ‖circleTrigPoly (S N) (fourierCoeff f) w‖ ^ 2)
+        ‖circleTrigPoly (S N) (AddCircle.fourierCoeff f) w‖ ^ 2)
       atTop (𝓝 (∫ w : AddCircle (2 * π), ‖f w‖ ^ 2)))
     (hev : ∀ᶠ N in atTop,
       (∫ x : EuclideanSpace ℝ (Fin 2),
-        ‖circleFourierExt (circleTrigPoly (S N) (fourierCoeff f)) x‖ ^ 6) + d ≤
-        C * (∫ w : AddCircle (2 * π), ‖circleTrigPoly (S N) (fourierCoeff f) w‖ ^ 2) ^ 3) :
+        ‖circleFourierExt (circleTrigPoly (S N) (AddCircle.fourierCoeff f)) x‖ ^ 6) + d ≤
+        C * (∫ w : AddCircle (2 * π),
+          ‖circleTrigPoly (S N) (AddCircle.fourierCoeff f) w‖ ^ 2) ^ 3) :
     (∫⁻ x : EuclideanSpace ℝ (Fin 2), ENNReal.ofReal (‖circleFourierExt f x‖ ^ 6)) +
         ENNReal.ofReal d ≤ ENNReal.ofReal (C * (∫ w : AddCircle (2 * π), ‖f w‖ ^ 2) ^ 3) := by
   let F : ℕ → EuclideanSpace ℝ (Fin 2) → ℝ≥0∞ := fun N x ↦
-    ENNReal.ofReal (‖circleFourierExt (circleTrigPoly (S N) (fourierCoeff f)) x‖ ^ 6)
+    ENNReal.ofReal (‖circleFourierExt (circleTrigPoly (S N) (AddCircle.fourierCoeff f)) x‖ ^ 6)
   have hfatou : (∫⁻ x, ENNReal.ofReal (‖circleFourierExt f x‖ ^ 6)) ≤
       liminf (fun N ↦ ∫⁻ x, F N x) atTop := by
     simp_rw [show ∀ x, ENNReal.ofReal (‖circleFourierExt f x‖ ^ 6) = liminf (fun N ↦ F N x) atTop
@@ -180,11 +195,13 @@ private lemma lintegral_circleFourierExt_le_of_eventually
     exact lintegral_liminf_le fun N ↦ ENNReal.measurable_ofReal.comp
       (((continuous_circleFourierExt (integrable_circleTrigPoly _ _)).norm.pow 6).measurable)
   have hlim_rhs : Tendsto (fun N ↦ ENNReal.ofReal
-      (C * (∫ w : AddCircle (2 * π), ‖circleTrigPoly (S N) (fourierCoeff f) w‖ ^ 2) ^ 3 - d))
+      (C * (∫ w : AddCircle (2 * π),
+        ‖circleTrigPoly (S N) (AddCircle.fourierCoeff f) w‖ ^ 2) ^ 3 - d))
       atTop (𝓝 (ENNReal.ofReal (C * (∫ w : AddCircle (2 * π), ‖f w‖ ^ 2) ^ 3 - d))) :=
     (ENNReal.continuous_ofReal.tendsto _).comp (((hL2.pow 3).const_mul C).sub tendsto_const_nhds)
   have hle_ev : ∀ᶠ N in atTop, (∫⁻ x, F N x) ≤ ENNReal.ofReal
-      (C * (∫ w : AddCircle (2 * π), ‖circleTrigPoly (S N) (fourierCoeff f) w‖ ^ 2) ^ 3 - d) := by
+      (C * (∫ w : AddCircle (2 * π),
+        ‖circleTrigPoly (S N) (AddCircle.fourierCoeff f) w‖ ^ 2) ^ 3 - d) := by
     filter_upwards [hev] with N hN
     rw [← ofReal_integral_eq_lintegral_ofReal
       (integrable_norm_pow_six_circleFourierExt_circleTrigPoly _ _)
@@ -194,7 +211,7 @@ private lemma lintegral_circleFourierExt_le_of_eventually
     ge_of_tendsto (((hL2.pow 3).const_mul C).sub tendsto_const_nhds) <| by
       filter_upwards [hev] with N hN
       have hint_nn : 0 ≤ ∫ x : EuclideanSpace ℝ (Fin 2),
-          ‖circleFourierExt (circleTrigPoly (S N) (fourierCoeff f)) x‖ ^ 6 :=
+          ‖circleFourierExt (circleTrigPoly (S N) (AddCircle.fourierCoeff f)) x‖ ^ 6 :=
         integral_nonneg fun _ ↦ by positivity
       linarith
   calc (∫⁻ x, ENNReal.ofReal (‖circleFourierExt f x‖ ^ 6)) + ENNReal.ofReal d
@@ -221,12 +238,13 @@ theorem integral_norm_pow_six_circleFourierExt_le_of_trigPoly_deficit
         C * (∫ w : AddCircle (2 * π), ‖f w‖ ^ 2) ^ 3) ∧
       ∀ k : ℤ, k ≠ 0 →
         (∫ x : EuclideanSpace ℝ (Fin 2), ‖circleFourierExt f x‖ ^ 6) +
-          δ * ‖fourierCoeff f k‖ ^ 6 ≤ C * (∫ w : AddCircle (2 * π), ‖f w‖ ^ 2) ^ 3 := by
+          δ * ‖AddCircle.fourierCoeff f k‖ ^ 6 ≤
+            C * (∫ w : AddCircle (2 * π), ‖f w‖ ^ 2) ^ 3 := by
   classical
   let S : ℕ → Finset ℤ := fun N ↦
-    (Finset.Icc (-(N : ℤ)) (N : ℤ)).filter (fun k ↦ fourierCoeff f k ≠ 0)
-  have hfN_eq : ∀ N : ℕ, circleTrigPoly (S N) (fourierCoeff f) =
-      circleTrigPoly (Finset.Icc (-(N : ℤ)) (N : ℤ)) (fourierCoeff f) := fun N ↦ by
+    (Finset.Icc (-(N : ℤ)) (N : ℤ)).filter (fun k ↦ AddCircle.fourierCoeff f k ≠ 0)
+  have hfN_eq : ∀ N : ℕ, circleTrigPoly (S N) (AddCircle.fourierCoeff f) =
+      circleTrigPoly (Finset.Icc (-(N : ℤ)) (N : ℤ)) (AddCircle.fourierCoeff f) := fun N ↦ by
     ext w; dsimp only [S]; rw [circleTrigPoly_apply, circleTrigPoly_apply, Finset.sum_filter]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     split_ifs with h
@@ -236,17 +254,17 @@ theorem integral_norm_pow_six_circleFourierExt_le_of_trigPoly_deficit
     hspec ((mem_fourierSpectrum_iff f _).mpr (Finset.mem_filter.mp hk).2)
   obtain ⟨htend_L2, htend_ext⟩ := circleFourierExt_tendsto_of_memLp_two hf
   have hL2 : Tendsto (fun N ↦ ∫ w : AddCircle (2 * π),
-      ‖circleTrigPoly (S N) (fourierCoeff f) w‖ ^ 2)
+      ‖circleTrigPoly (S N) (AddCircle.fourierCoeff f) w‖ ^ 2)
       atTop (𝓝 (∫ w : AddCircle (2 * π), ‖f w‖ ^ 2)) := by simpa only [hfN_eq] using htend_L2
   have hext : ∀ x : EuclideanSpace ℝ (Fin 2),
-      Tendsto (fun N ↦ circleFourierExt (circleTrigPoly (S N) (fourierCoeff f)) x)
+      Tendsto (fun N ↦ circleFourierExt (circleTrigPoly (S N) (AddCircle.fourierCoeff f)) x)
         atTop (𝓝 (circleFourierExt f x)) := fun x ↦ by simpa only [hfN_eq] using htend_ext x
   have hzero_enn := lintegral_circleFourierExt_le_of_eventually (C := C) le_rfl hext hL2
     (Filter.Eventually.of_forall fun N ↦ by
       rw [add_zero]
-      have hnn : 0 ≤ δ * ∑ k ∈ (S N).erase 0, ‖fourierCoeff f k‖ ^ 6 :=
+      have hnn : 0 ≤ δ * ∑ k ∈ (S N).erase 0, ‖AddCircle.fourierCoeff f k‖ ^ 6 :=
         mul_nonneg hδ (Finset.sum_nonneg fun _ _ ↦ by positivity)
-      linarith [hpoly (S N) (hSA N) (fourierCoeff f)])
+      linarith [hpoly (S N) (hSA N) (AddCircle.fourierCoeff f)])
   simp only [ENNReal.ofReal_zero, add_zero] at hzero_enn
   have hcont_ext := continuous_circleFourierExt (hf.integrable one_le_two)
   have hint6 : Integrable (fun x : EuclideanSpace ℝ (Fin 2) ↦ ‖circleFourierExt f x‖ ^ 6) volume :=
@@ -271,19 +289,20 @@ theorem integral_norm_pow_six_circleFourierExt_le_of_trigPoly_deficit
       C * (∫ w : AddCircle (2 * π), ‖f w‖ ^ 2) ^ 3 := by
     simpa only [add_zero] using hbound_real 0 le_rfl (by simpa using hzero_enn)
   refine ⟨hmem6, hint6, hmain, fun k hk0 ↦ ?_⟩
-  by_cases hck : fourierCoeff f k = 0
+  by_cases hck : AddCircle.fourierCoeff f k = 0
   · simpa [hck] using hmain
-  · refine hbound_real (δ * ‖fourierCoeff f k‖ ^ 6) (by positivity)
+  · refine hbound_real (δ * ‖AddCircle.fourierCoeff f k‖ ^ 6) (by positivity)
       (lintegral_circleFourierExt_le_of_eventually (by positivity) hext hL2 ?_)
     filter_upwards [eventually_ge_atTop k.natAbs] with N hN
     have hkS : k ∈ (S N).erase 0 := Finset.mem_erase.mpr ⟨hk0, Finset.mem_filter.mpr
       ⟨Finset.mem_Icc.mpr (abs_le.mp (by rw [← Int.natCast_natAbs]; exact Int.ofNat_le.mpr hN)),
         hck⟩⟩
-    have hmul_le : δ * ‖fourierCoeff f k‖ ^ 6 ≤
-        δ * ∑ m ∈ (S N).erase 0, ‖fourierCoeff f m‖ ^ 6 :=
-      mul_le_mul_of_nonneg_left (Finset.single_le_sum (f := fun m : ℤ ↦ ‖fourierCoeff f m‖ ^ 6)
-        (fun _ _ ↦ by positivity) hkS) hδ
-    linarith [hpoly (S N) (hSA N) (fourierCoeff f)]
+    have hmul_le : δ * ‖AddCircle.fourierCoeff f k‖ ^ 6 ≤
+        δ * ∑ m ∈ (S N).erase 0, ‖AddCircle.fourierCoeff f m‖ ^ 6 :=
+      mul_le_mul_of_nonneg_left
+        (Finset.single_le_sum (f := fun m : ℤ ↦ ‖AddCircle.fourierCoeff f m‖ ^ 6)
+          (fun _ _ ↦ by positivity) hkS) hδ
+    linarith [hpoly (S N) (hSA N) (AddCircle.fourierCoeff f)]
 
 /-- Extremizer consequence of a positive spectral deficit: if `0 < δ` and equality holds in the
 sharp $L^6$ inequality, then every nonzero Fourier coefficient vanishes. -/
@@ -291,41 +310,43 @@ theorem fourierCoeff_eq_zero_of_circleFourierExt_eq_of_deficit
     {C δ : ℝ} (hδ : 0 < δ) {f : AddCircle (2 * π) → ℂ}
     (hdef : ∀ k : ℤ, k ≠ 0 →
       (∫ x : EuclideanSpace ℝ (Fin 2), ‖circleFourierExt f x‖ ^ 6) +
-        δ * ‖fourierCoeff f k‖ ^ 6 ≤ C * (∫ w : AddCircle (2 * π), ‖f w‖ ^ 2) ^ 3)
+        δ * ‖AddCircle.fourierCoeff f k‖ ^ 6 ≤
+          C * (∫ w : AddCircle (2 * π), ‖f w‖ ^ 2) ^ 3)
     (heq : ∫ x : EuclideanSpace ℝ (Fin 2), ‖circleFourierExt f x‖ ^ 6 =
       C * (∫ w : AddCircle (2 * π), ‖f w‖ ^ 2) ^ 3) :
-    ∀ k : ℤ, k ≠ 0 → fourierCoeff f k = 0 := fun k hk ↦ by
+    ∀ k : ℤ, k ≠ 0 → AddCircle.fourierCoeff f k = 0 := fun k hk ↦ by
   have hle := hdef k hk; rw [heq] at hle
-  have hpow : ‖fourierCoeff f k‖ ^ 6 = 0 :=
+  have hpow : ‖AddCircle.fourierCoeff f k‖ ^ 6 = 0 :=
     le_antisymm (nonpos_of_mul_nonpos_right (by linarith) hδ) (by positivity)
   exact norm_eq_zero.mp ((pow_eq_zero_iff (by norm_num : 6 ≠ 0)).mp hpow)
 
 /-- An `L²` function on `AddCircle (2 * π)` whose nonzero Fourier coefficients all vanish is
-almost everywhere equal to the constant `fourierCoeff f 0`. -/
+almost everywhere equal to the constant `AddCircle.fourierCoeff f 0`. -/
 theorem ae_eq_const_of_fourierCoeff_eq_zero {f : AddCircle (2 * π) → ℂ}
-    (hf : MemLp f 2 volume) (h0 : ∀ k : ℤ, k ≠ 0 → fourierCoeff f k = 0) :
-    f =ᵐ[volume] fun _ : AddCircle (2 * π) ↦ fourierCoeff f 0 := by
+    (hf : MemLp f 2 volume) (h0 : ∀ k : ℤ, k ≠ 0 → AddCircle.fourierCoeff f k = 0) :
+    f =ᵐ[volume] fun _ : AddCircle (2 * π) ↦ AddCircle.fourierCoeff f 0 := by
   have hhaar : MemLp f 2 AddCircle.haarAddCircle := hf.haarAddCircle
-  let c : ℂ := fourierCoeff f 0; let g : AddCircle (2 * π) → ℂ := fun _ ↦ c
+  let c : ℂ := AddCircle.fourierCoeff f 0; let g : AddCircle (2 * π) → ℂ := fun _ ↦ c
   have hsub_haar : MemLp (f - g) 2 AddCircle.haarAddCircle := hhaar.sub (memLp_const c)
-  have hcoeff_sub : ∀ k : ℤ, fourierCoeff (f - g) k = 0 := fun k ↦ by
-    have hadd := congrFun (fourierCoeff.add (hhaar.integrable one_le_two)
+  have hcoeff_sub : ∀ k : ℤ, AddCircle.fourierCoeff (f - g) k = 0 := fun k ↦ by
+    have hadd := congrFun (AddCircle.fourierCoeff_add (hhaar.integrable one_le_two)
       ((memLp_const c).neg.integrable one_le_two)) k
     rw [sub_eq_add_neg f g, hadd, Pi.add_apply,
-      show fourierCoeff (-g) k = -fourierCoeff g k by
-        simpa using fourierCoeff.const_smul g (-1 : ℂ) k,
-      congrFun (fourierCoeff_const c) k, Pi.single_apply]
+      show AddCircle.fourierCoeff (-g) k = -AddCircle.fourierCoeff g k by
+        simpa using AddCircle.fourierCoeff_const_smul g (-1 : ℂ) k,
+      congrFun (AddCircle.fourierCoeff_const c) k, Pi.single_apply]
     by_cases hk : k = 0
     · subst hk; simp [c]
     · simp [hk, h0 k hk]
   have hzero_sum : HasSum
-      (fun k : ℤ ↦ ‖fourierCoeff (hsub_haar.toLp : AddCircle (2 * π) → ℂ) k‖ ^ 2) 0 := by
-    simp_rw [fourierCoeff_congr_ae hsub_haar.coeFn_toLp, hcoeff_sub, norm_zero,
+      (fun k : ℤ ↦
+        ‖AddCircle.fourierCoeff (hsub_haar.toLp : AddCircle (2 * π) → ℂ) k‖ ^ 2) 0 := by
+    simp_rw [AddCircle.fourierCoeff_congr_ae hsub_haar.coeFn_toLp, hcoeff_sub, norm_zero,
       zero_pow (by norm_num : 2 ≠ 0)]; exact hasSum_zero
   have hae_sq := (integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
     (hsub_haar.integrable_norm_pow (by norm_num))).mp <|
       (integral_congr_ae (by filter_upwards [hsub_haar.coeFn_toLp] with w hw; rw [hw])).symm.trans
-        ((hasSum_sq_fourierCoeff hsub_haar.toLp).unique hzero_sum)
+        ((AddCircle.hasSum_sq_fourierCoeff hsub_haar.toLp).unique hzero_sum)
   rw [AddCircle.volume_eq_smul_haarAddCircle]; refine Measure.ae_smul_measure ?_ _
   filter_upwards [hae_sq] with w hw
   exact sub_eq_zero.mp (norm_eq_zero.mp
@@ -335,15 +356,15 @@ theorem ae_eq_const_of_fourierCoeff_eq_zero {f : AddCircle (2 * π) → ℂ}
 `f` attains equality in the sharp circle Fourier extension inequality. -/
 theorem integral_norm_pow_six_circleFourierExt_eq_of_fourierCoeff_eq_zero
     {f : AddCircle (2 * π) → ℂ} (hf : MemLp f 2 volume)
-    (h0 : ∀ k : ℤ, k ≠ 0 → fourierCoeff f k = 0) :
+    (h0 : ∀ k : ℤ, k ≠ 0 → AddCircle.fourierCoeff f k = 0) :
     ∫ x : EuclideanSpace ℝ (Fin 2), ‖circleFourierExt f x‖ ^ 6 =
       (2 * π) ^ 4 * (∫ r in Ioi (0 : ℝ), Real.besselJ 0 r ^ 6 * r) *
         (∫ w : AddCircle (2 * π), ‖f w‖ ^ 2) ^ 3 := by
   have hae := ae_eq_const_of_fourierCoeff_eq_zero hf h0
   have hext : ∀ x, circleFourierExt f x =
-      circleFourierExt (fun _ : AddCircle (2 * π) ↦ fourierCoeff f 0) x :=
+      circleFourierExt (fun _ : AddCircle (2 * π) ↦ AddCircle.fourierCoeff f 0) x :=
     fun x ↦ circleFourierExt_congr_ae hae x
-  have hL2 : ∫ w : AddCircle (2 * π), ‖f w‖ ^ 2 = 2 * π * ‖fourierCoeff f 0‖ ^ 2 :=
+  have hL2 : ∫ w : AddCircle (2 * π), ‖f w‖ ^ 2 = 2 * π * ‖AddCircle.fourierCoeff f 0‖ ^ 2 :=
     (integral_congr_ae (by filter_upwards [hae] with w hw; rw [hw])).trans
       (integral_norm_sq_const_addCircle _)
   simp_rw [hext]; rw [integral_norm_pow_six_circleFourierExt_const, hL2]; ring

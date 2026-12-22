@@ -26,7 +26,14 @@ discounted robust MDPs.
   `ProbabilityTheory.exists_stationary_rmdpSValue_eq_rmdpSOptValue`,
   `ProbabilityTheory.exists_det_rmdpSAValue_eq_rmdpSAOptValue`,
   `ProbabilityTheory.sSup_sInf_eq_sum_mul_rmdpSOptValue`,
-  `ProbabilityTheory.sSup_sInf_eq_sum_mul_rmdpSAOptValue`. -/
+  `ProbabilityTheory.sSup_sInf_eq_sum_mul_rmdpSAOptValue`.
+
+## References
+
+* Julien Grand-Clément, Nian Si, Shengbo Wang, *Dynamic Programming-Compatible Uncertainty Sets
+  in Robust Markov Decision Processes*, arXiv:2411.08435 (2024) (source licensed under CC BY
+  4.0).
+-/
 
 @[expose] public section
 
@@ -126,7 +133,7 @@ private lemma norm_op_sub_le_of_mono_add_const {S : Type*} [Fintype S]
 private lemma contractingWith_of_norm_sub_le {S : Type*} [Fintype S]
     {T : (S → ℝ) → (S → ℝ)} {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
     (hnorm : ∀ v w : S → ℝ, ‖T v - T w‖ ≤ γ * ‖v - w‖) : ContractingWith (⟨γ, hγ₀⟩ : ℝ≥0) T :=
-  ⟨Subtype.mk_lt_mk.mpr hγ₁, LipschitzWith.of_dist_le_mul fun v w ↦ by
+  ⟨NNReal.coe_lt_coe.mp hγ₁, LipschitzWith.of_dist_le_mul fun v w ↦ by
     change dist (T v) (T w) ≤ γ * dist v w; simpa only [dist_eq_norm] using hnorm v w⟩
 private lemma fixedPoint_le_add_const_of_op_le_add_const {S : Type*} [Fintype S]
     {T : (S → ℝ) → (S → ℝ)} {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (hmono : Monotone T)
@@ -176,7 +183,7 @@ private lemma norm_fixedPoint_le_of_norm_zero {S : Type*} [Fintype S] {T : (S �
 
 end PrivateHelpers
 
-/-! ### Bellman Operators and Basic Properties (`\label{def:dec-rmdp-bellman-ops}`) -/
+/-! ### Bellman Operators and Basic Properties -/
 
 section RewardFactorization
 variable {S A : Type*} [Fintype S]
@@ -1318,7 +1325,7 @@ theorem exists_eq_rmdpSAValue_saRectExt_of_isCompact {Ps : Set (S → A → S �
     ((heq π).trans (rmdpSABellmanOp_rmdpSAValue hPs_ne hPs r hγ₀ hγ₁ hπ))).symm⟩
 end ValueOrderingAndRectangularEvaluation
 
-/-! ### Stationary Max--Min Optimality and Reduction (`\label{thm:dec-rmdp-max-min}`) -/
+/-! ### Stationary Max--Min Optimality and Reduction -/
 
 section MaxMinOptimality
 variable {S A : Type*} [Fintype S] [Fintype A] [Nonempty A]

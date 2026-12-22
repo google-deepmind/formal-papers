@@ -19,24 +19,24 @@ characteristic (including characteristic-`2` Artin–Schreier extensions, where 
 odd-characteristic `b = 0` reduction):
 
 1. **Discriminant dichotomy and uniqueness of finite quadratic field extensions
-   (`\label{subsec:qa-finite-field}`, `\label{thm:qa-finite-frobenius-general}`)**: over any finite
+**: over any finite
    field `F` (including characteristic `2`), `QuadraticAlgebra F a b ≃ₐ[F] DualNumber F` iff
    `discr a b = 0`; when `discr a b ≠ 0`, the algebra either splits as `F × F` or is a field; and
    any two quadratic field extensions `QuadraticAlgebra F a b` and `QuadraticAlgebra F a' b'` are
    `F`-algebra isomorphic (`nonempty_algEquiv_of_isField_finite`).
-2. **General `(a, b)` Frobenius (`\label{thm:qa-finite-frobenius-general}`)**: in the inert/field
+2. **General `(a, b)` Frobenius**: in the inert/field
    regime, `FiniteField.frobeniusAlgHom = starAlgEquiv.toAlgHom`, `z ^ q = star z`,
    `(z ^ q) ^ q = z`, fixed locus `F` (`z.im = 0`), `trace z = z + z ^ q`,
    `norm z = z * z ^ q = z ^ (q + 1)`, and `b ≠ 0` in characteristic `2`; in the split regime,
    `z ^ q = z` characterizes splitting; in the ramified regime,
    `z ^ q = algebraMap F _ (e z).fst`.
-3. **Norm and trace surjectivity (`\label{thm:qa-finite-norm-trace-surjective}`)**: over a finite
+3. **Norm and trace surjectivity**: over a finite
    field `F`, `norm` and `Units.map norm` are surjective iff
    `IsReduced (QuadraticAlgebra F a b) ∨ Even (Nat.card F)`; over any field `K`, `trace` is
-   surjective iff `(2 : K) ≠ 0 ∨ b ≠ 0` (over `[CommRing R]` iff `IsCoprime 2 b`).
-4. **Unit, unitary, and `periodMatrixGroup` orders (`\label{thm:qa-finite-unit-group-cards}`)**:
+   surjective iff `(2: K) ≠ 0 ∨ b ≠ 0` (over `[CommRing R]` iff `IsCoprime 2 b`).
+4. **Unit, unitary, and `periodMatrixGroup` orders**:
    identifications and exact cardinalities across the inert, split, and ramified regimes.
-5. **Witnesses (`\label{rem:qa-finite-witnesses}`)**: Artin–Schreier `(1, 1)` over `ZMod 2`,
+5. **Witnesses**: Artin–Schreier `(1, 1)` over `ZMod 2`,
    ramified `(0, 0)` over `ZMod 2` and `ZMod 3`, inert `(-1, 0)` over `ZMod 3`, and split `(1, 0)`
    over `ZMod 5`.
 
@@ -656,12 +656,12 @@ def unitaryMulEquivOfAlgEquivDualNumber
       rw [← norm_eq_sq_fst_of_algEquiv_dualNumber e, norm_eq_one_iff_mem_unitary.mpr u.prop]⟩,
       p.2)
   invFun g :=
-    ⟨((unitsMulEquivDualNumberOfAlgEquivDualNumber e).symm (g.1.1, g.2) :
+    ⟨((unitsMulEquivDualNumberOfAlgEquivDualNumber e).symm (g.1.val, g.2) :
         QuadraticAlgebra R a b),
       norm_eq_one_iff_mem_unitary.mp (by
         rw [norm_eq_sq_fst_of_algEquiv_dualNumber e,
           coe_unitsMulEquivDualNumberOfAlgEquivDualNumber_symm_apply, e.apply_symm_apply]
-        have hsq : (g.1.1 : R) ^ 2 = 1 := by
+        have hsq : (g.1.val : R) ^ 2 = 1 := by
           simpa [Units.val_pow_eq_pow_val] using congrArg Units.val g.1.prop
         simpa using hsq)⟩
   left_inv u := Subtype.ext (congrArg Units.val
@@ -681,14 +681,14 @@ def unitaryMulEquivOfAlgEquivDualNumber
 /-- Explicit component formula for `QuadraticAlgebra.unitaryMulEquivOfAlgEquivDualNumber`. -/
 theorem unitaryMulEquivOfAlgEquivDualNumber_def
     (e : QuadraticAlgebra R a b ≃ₐ[R] DualNumber R) (u : unitary (QuadraticAlgebra R a b)) :
-    (unitaryMulEquivOfAlgEquivDualNumber e u).1.1 =
+    (unitaryMulEquivOfAlgEquivDualNumber e u).1.val =
       (unitsMulEquivDualNumberOfAlgEquivDualNumber e (Unitary.toUnits u)).1 := by rfl
 
 /-- Scalar unit coordinate of `unitaryMulEquivOfAlgEquivDualNumber e u`. -/
 @[simp, grind =]
 theorem coe_unitaryMulEquivOfAlgEquivDualNumber_fst
     (e : QuadraticAlgebra R a b ≃ₐ[R] DualNumber R) (u : unitary (QuadraticAlgebra R a b)) :
-    ((unitaryMulEquivOfAlgEquivDualNumber e u).1.1 : R) =
+    ((unitaryMulEquivOfAlgEquivDualNumber e u).1.val : R) =
       (e (u : QuadraticAlgebra R a b)).fst := by rfl
 
 /-- Infinitesimal additive coordinate of `unitaryMulEquivOfAlgEquivDualNumber e u`. -/
@@ -696,7 +696,7 @@ theorem coe_unitaryMulEquivOfAlgEquivDualNumber_fst
 theorem unitaryMulEquivOfAlgEquivDualNumber_snd
     (e : QuadraticAlgebra R a b ≃ₐ[R] DualNumber R) (u : unitary (QuadraticAlgebra R a b)) :
     Multiplicative.toAdd (unitaryMulEquivOfAlgEquivDualNumber e u).2 =
-      ↑(unitaryMulEquivOfAlgEquivDualNumber e u).1.1⁻¹ *
+      ↑(unitaryMulEquivOfAlgEquivDualNumber e u).1.val⁻¹ *
         (e (u : QuadraticAlgebra R a b)).snd := by rfl
 
 /-- Inverse formula for `unitaryMulEquivOfAlgEquivDualNumber e`. -/
@@ -705,8 +705,8 @@ theorem coe_unitaryMulEquivOfAlgEquivDualNumber_symm_apply
     (e : QuadraticAlgebra R a b ≃ₐ[R] DualNumber R)
     (u : (powMonoidHom 2 : Rˣ →* Rˣ).ker) (t : Multiplicative R) :
     ((unitaryMulEquivOfAlgEquivDualNumber e).symm (u, t) : QuadraticAlgebra R a b) =
-      e.symm (inl (u.1 : R) + inr ((u.1 : R) * Multiplicative.toAdd t)) :=
-  coe_unitsMulEquivDualNumberOfAlgEquivDualNumber_symm_apply e u.1 t
+      e.symm (inl (u.val : R) + inr ((u.val : R) * Multiplicative.toAdd t)) :=
+  coe_unitsMulEquivDualNumberOfAlgEquivDualNumber_symm_apply e u.val t
 
 end UnitAndUnitaryEquivs
 
@@ -827,7 +827,7 @@ theorem card_unitary_of_algEquiv_dualNumber_of_odd
   have h2 : (2 : F) ≠ 0 := Ring.two_ne_zero (TauCeti.FiniteField.ringChar_ne_two_of_odd_card hodd)
   have hne : (⟨-1, ker_pow_two_mem_iff.mpr (Or.inr rfl)⟩ :
       ↥(powMonoidHom 2 : Fˣ →* Fˣ).ker) ≠ 1 := fun heq ↦ by
-    have hv : (-1 : F) = 1 := congrArg (fun x : ↥(powMonoidHom 2 : Fˣ →* Fˣ).ker ↦ (x.1 : F)) heq
+    have hv : (-1 : F) = 1 := congrArg (fun x : ↥(powMonoidHom 2 : Fˣ →* Fˣ).ker ↦ (x.val : F)) heq
     exact h2 (by calc (2 : F) = 1 - (-1) := by ring
       _ = 0 := by rw [hv, sub_self])
   have hcard2 : Nat.card ↥(powMonoidHom 2 : Fˣ →* Fˣ).ker = 2 := by
@@ -873,7 +873,7 @@ theorem zmodTwo_ramified_witness :
       Nat.card (QuadraticAlgebra (ZMod 2) 0 0)ˣ = 2 := by
   let : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hd : Nonempty (QuadraticAlgebra (ZMod 2) 0 0 ≃ₐ[ZMod 2] DualNumber (ZMod 2)) :=
-    ⟨algEquivDualNumber⟩
+    ⟨algEquivDualNumber (ZMod 2)⟩
   have heven : Even (Nat.card (ZMod 2)) := by rw [Nat.card_zmod]; exact even_two
   refine ⟨(norm_surjective_of_algEquiv_dualNumber_iff hd).mpr heven, ?_, ?_, ?_⟩
   · rw [trace_surjective_iff]; decide
@@ -889,7 +889,7 @@ theorem zmodThree_ramified_witness :
       Nat.card (QuadraticAlgebra (ZMod 3) 0 0)ˣ = 6 := by
   let : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   have hd : Nonempty (QuadraticAlgebra (ZMod 3) 0 0 ≃ₐ[ZMod 3] DualNumber (ZMod 3)) :=
-    ⟨algEquivDualNumber⟩
+    ⟨algEquivDualNumber (ZMod 3)⟩
   have hodd : Odd (Nat.card (ZMod 3)) := by rw [Nat.card_zmod]; decide
   refine ⟨?_, trace_surjective_iff.mpr (Or.inl (by decide)), ?_, ?_⟩
   · rw [norm_surjective_of_algEquiv_dualNumber_iff hd, Nat.card_zmod]; decide

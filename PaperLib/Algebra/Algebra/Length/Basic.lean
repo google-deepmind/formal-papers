@@ -62,6 +62,8 @@ of algebras of length at most one.
 
 public section
 
+open scoped NonUnitalAlgEquiv
+
 namespace NonAssocAlgebra
 
 /-! ### 1. Unital subalgebra generation in nonassociative algebras -/
@@ -1073,8 +1075,8 @@ instance instNonAssocRingUnitalSubalgebra (B : NonUnitalSubalgebra F A) (h1 : (1
     NonAssocRing (UnitalSubalgebra B h1) where
   __ := (inferInstance : NonUnitalNonAssocRing B)
   one := ⟨1, h1⟩
-  one_mul x := Subtype.ext (one_mul x.1)
-  mul_one x := Subtype.ext (mul_one x.1)
+  one_mul x := Subtype.ext (one_mul x.val)
+  mul_one x := Subtype.ext (mul_one x.val)
 
 /-- `UnitalSubalgebra B h1` carries the induced `Module F` structure. -/
 instance instModuleUnitalSubalgebra (B : NonUnitalSubalgebra F A) (h1 : (1 : A) ∈ B) :
@@ -1346,10 +1348,10 @@ theorem algLength_unitalSubalgebra_le_one [FiniteDimensional F A]
   have hinj : Function.Injective ι := Subtype.val_injective
   have hmem : ι (a * b) ∈ (Submodule.span F ({1, a, b} : Set (UnitalSubalgebra B h1))).map ι := by
     rw [Submodule.map_span]
-    have himg : ι '' ({1, a, b} : Set (UnitalSubalgebra B h1)) = ({1, a.1, b.1} : Set A) := by
+    have himg : ι '' ({1, a, b} : Set (UnitalSubalgebra B h1)) = ({1, a.val, b.val} : Set A) := by
       ext x; simp [ι]; rfl
     rw [himg]
-    exact hA a.1 b.1
+    exact hA a.val b.val
   rcases Submodule.mem_map.mp hmem with ⟨u, hu, huEq⟩
   exact hinj huEq ▸ hu
 

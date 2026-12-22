@@ -69,6 +69,8 @@ retraction and shape theory:
 * M. Murayama, *On $G$-ANR's and their $G$-homotopy types*, Osaka J. Math. 20 (1983), 479–512.
 * T. tom Dieck, *Transformation Groups*, De Gruyter Studies in Mathematics, Walter de Gruyter,
   Berlin, 1987, DOI `10.1515/9783110858372`.
+* Pavel S. Gevorgyan, *Yu. M. Smirnov's General Equivariant Shape Theory*, arXiv:2307.06012
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -231,7 +233,7 @@ theorem IsEquivariantSubsetRetract.isEquivariantRetract {G : Type v} {X : Type u
     [TopologicalSpace X] [MulAction G X] {s : SubMulAction G X}
     (h : IsEquivariantSubsetRetract G s) : IsEquivariantRetract G s X := by
   obtain ⟨r, hr⟩ := h
-  refine ⟨⟨⟨Subtype.val, continuous_subtype_val⟩, fun _ _ ↦ rfl⟩, r, EquivariantMap.ext hr⟩
+  refine ⟨⟨⟨Subtype.val, continuous_subtypeVal⟩, fun _ _ ↦ rfl⟩, r, EquivariantMap.ext hr⟩
 
 /-- Any equivariant retract of a metrizable space is metrizable. -/
 theorem IsEquivariantRetract.metrizableSpace {G : Type*} {Y X : Type*} [Monoid G]
@@ -260,9 +262,9 @@ theorem IsEquivariantSubsetRetract.isClosed_of_t2Space {G : Type v} {X : Type u}
     (h : IsEquivariantSubsetRetract G s) : IsClosed (s : Set X) := by
   obtain ⟨r, hr⟩ := h
   have h_eq : (s : Set X) = {x : X | (r x : X) = x} :=
-    Set.ext fun x ↦ ⟨fun hx ↦ congrArg Subtype.val (hr ⟨x, hx⟩), fun hx ↦ hx ▸ (r x).2⟩
+    Set.ext fun x ↦ ⟨fun hx ↦ congrArg Subtype.val (hr ⟨x, hx⟩), fun hx ↦ hx ▸ (r x).property⟩
   rw [h_eq]
-  exact isClosed_eq (continuous_subtype_val.comp r.continuous) continuous_id
+  exact isClosed_eq (continuous_subtypeVal.comp r.continuous) continuous_id
 
 end Retract
 
@@ -361,7 +363,7 @@ def IsEquivariantANE (G : Type v) (Y : Type u) [Group G] [TopologicalSpace G]
       [MulAction G Z] [ContinuousSMul G Z] ⦃A : SubMulAction G Z⦄,
       IsClosed (A : Set Z) → ∀ f : EquivariantMap G A Y,
         ∃ (U : SubMulAction G Z) (_ : IsOpen (U : Set Z)) (hAU : (A : Set Z) ⊆ (U : Set Z))
-          (F : EquivariantMap G U Y), ∀ a : A, F ⟨a.1, hAU a.2⟩ = f a
+          (F : EquivariantMap G U Y), ∀ a : A, F ⟨a.val, hAU a.property⟩ = f a
 
 theorem isEquivariantANE_def (G : Type v) (Y : Type u) [Group G] [TopologicalSpace G]
     [TopologicalSpace Y] [MulAction G Y] :
@@ -371,7 +373,7 @@ theorem isEquivariantANE_def (G : Type v) (Y : Type u) [Group G] [TopologicalSpa
           [MulAction G Z] [ContinuousSMul G Z] ⦃A : SubMulAction G Z⦄,
           IsClosed (A : Set Z) → ∀ f : EquivariantMap G A Y,
             ∃ (U : SubMulAction G Z) (_ : IsOpen (U : Set Z)) (hAU : (A : Set Z) ⊆ (U : Set Z))
-              (F : EquivariantMap G U Y), ∀ a : A, F ⟨a.1, hAU a.2⟩ = f a) := rfl
+              (F : EquivariantMap G U Y), ∀ a : A, F ⟨a.val, hAU a.property⟩ = f a) := rfl
 
 @[grind =]
 theorem isEquivariantANE_iff {G : Type v} {Y : Type u} [Group G] [TopologicalSpace G]
@@ -382,7 +384,7 @@ theorem isEquivariantANE_iff {G : Type v} {Y : Type u} [Group G] [TopologicalSpa
           [MulAction G Z] [ContinuousSMul G Z] ⦃A : SubMulAction G Z⦄,
           IsClosed (A : Set Z) → ∀ f : EquivariantMap G A Y,
             ∃ (U : SubMulAction G Z) (_ : IsOpen (U : Set Z)) (hAU : (A : Set Z) ⊆ (U : Set Z))
-              (F : EquivariantMap G U Y), ∀ a : A, F ⟨a.1, hAU a.2⟩ = f a := Iff.rfl
+              (F : EquivariantMap G U Y), ∀ a : A, F ⟨a.val, hAU a.property⟩ = f a := Iff.rfl
 
 /-- A $G$-space $Y$ is an equivariant absolute extensor ($G$-AE) if it carries a continuous
 $G$-action and every continuous equivariant map $f : A \to Y$ from a closed $G$-invariant subset
@@ -394,7 +396,7 @@ def IsEquivariantAE (G : Type v) (Y : Type u) [Group G] [TopologicalSpace G]
     ∀ ⦃Z : Type (max u v)⦄ [TopologicalSpace Z] [MetrizableSpace Z]
       [MulAction G Z] [ContinuousSMul G Z] ⦃A : SubMulAction G Z⦄,
       IsClosed (A : Set Z) → ∀ f : EquivariantMap G A Y,
-        ∃ F : EquivariantMap G Z Y, ∀ a : A, F a.1 = f a
+        ∃ F : EquivariantMap G Z Y, ∀ a : A, F a.val = f a
 
 theorem isEquivariantAE_def (G : Type v) (Y : Type u) [Group G] [TopologicalSpace G]
     [TopologicalSpace Y] [MulAction G Y] :
@@ -403,7 +405,7 @@ theorem isEquivariantAE_def (G : Type v) (Y : Type u) [Group G] [TopologicalSpac
         ∀ ⦃Z : Type (max u v)⦄ [TopologicalSpace Z] [MetrizableSpace Z]
           [MulAction G Z] [ContinuousSMul G Z] ⦃A : SubMulAction G Z⦄,
           IsClosed (A : Set Z) → ∀ f : EquivariantMap G A Y,
-            ∃ F : EquivariantMap G Z Y, ∀ a : A, F a.1 = f a) := rfl
+            ∃ F : EquivariantMap G Z Y, ∀ a : A, F a.val = f a) := rfl
 
 @[grind =]
 theorem isEquivariantAE_iff {G : Type v} {Y : Type u} [Group G] [TopologicalSpace G]
@@ -413,7 +415,7 @@ theorem isEquivariantAE_iff {G : Type v} {Y : Type u} [Group G] [TopologicalSpac
         ∀ ⦃Z : Type (max u v)⦄ [TopologicalSpace Z] [MetrizableSpace Z]
           [MulAction G Z] [ContinuousSMul G Z] ⦃A : SubMulAction G Z⦄,
           IsClosed (A : Set Z) → ∀ f : EquivariantMap G A Y,
-            ∃ F : EquivariantMap G Z Y, ∀ a : A, F a.1 = f a := Iff.rfl
+            ∃ F : EquivariantMap G Z Y, ∀ a : A, F a.val = f a := Iff.rfl
 
 theorem IsEquivariantANR.continuousSMul {G : Type v} {Y : Type u} [Group G] [TopologicalSpace G]
     [TopologicalSpace Y] [MulAction G Y] (h : IsEquivariantANR G Y) : ContinuousSMul G Y := h.1
@@ -433,7 +435,7 @@ theorem IsEquivariantAR.isEquivariantANR {G : Type v} {Y : Type u} [Group G] [To
   refine ⟨h.1, h.2.1, fun Z _ _ _ _ e he ↦ ?_⟩
   obtain ⟨r, hr⟩ := h.2.2 he
   refine ⟨⊤, isOpen_univ, Set.subset_univ _,
-    ⟨⟨fun u ↦ r u.1, r.continuous.comp continuous_subtype_val⟩, fun g u ↦ r.map_smul g u.1⟩, hr⟩
+    ⟨⟨fun u ↦ r u.val, r.continuous.comp continuous_subtypeVal⟩, fun g u ↦ r.map_smul g u.val⟩, hr⟩
 
 /-- Every $G$-AE space is a $G$-ANE space. -/
 theorem IsEquivariantAE.isEquivariantANE {G : Type v} {Y : Type u} [Group G] [TopologicalSpace G]
@@ -441,7 +443,7 @@ theorem IsEquivariantAE.isEquivariantANE {G : Type v} {Y : Type u} [Group G] [To
   refine ⟨h.1, fun Z _ _ _ _ A hA f ↦ ?_⟩
   obtain ⟨F, hF⟩ := h.2 hA f
   refine ⟨⊤, isOpen_univ, Set.subset_univ _,
-    ⟨⟨fun u ↦ F u.1, F.continuous.comp continuous_subtype_val⟩, fun g u ↦ F.map_smul g u.1⟩, hF⟩
+    ⟨⟨fun u ↦ F u.val, F.continuous.comp continuous_subtypeVal⟩, fun g u ↦ F.map_smul g u.val⟩, hF⟩
 
 private def rangeSubMulAction {G Y Z : Type*} [Group G] [TopologicalSpace Y] [TopologicalSpace Z]
     [MulAction G Y] [MulAction G Z] (e : EquivariantMap G Y Z) : SubMulAction G Z where
@@ -491,7 +493,7 @@ theorem IsEquivariantANE.of_equivariantRetract {G : Type v} {X Y : Type u} [Grou
   refine ⟨hcont, fun Z _ _ _ _ A hA f ↦ ?_⟩
   obtain ⟨U, hU, hAU, F, hF⟩ := hY.2 hA (i.comp f)
   refine ⟨U, hU, hAU, r.comp F, fun a ↦ ?_⟩
-  change r (F ⟨a.1, hAU a.2⟩) = f a
+  change r (F ⟨a.val, hAU a.property⟩) = f a
   rw [hF a]
   exact congrArg (fun φ : EquivariantMap G X X ↦ φ (f a)) hri
 
@@ -506,7 +508,7 @@ theorem IsEquivariantAE.of_equivariantRetract {G : Type v} {X Y : Type u} [Group
   refine ⟨hcont, fun Z _ _ _ _ A hA f ↦ ?_⟩
   obtain ⟨F, hF⟩ := hY.2 hA (i.comp f)
   refine ⟨r.comp F, fun a ↦ ?_⟩
-  change r (F a.1) = f a
+  change r (F a.val) = f a
   rw [hF a]
   exact congrArg (fun φ : EquivariantMap G X X ↦ φ (f a)) hri
 
@@ -533,7 +535,7 @@ theorem isEquivariantANE_of_isEmpty {G : Type v} {Y : Type u} [Group G] [Topolog
   have : DiscreteTopology Y := Subsingleton.discreteTopology
   have : ContinuousSMul G Y := ⟨continuous_of_discreteTopology⟩
   refine ⟨inferInstance, fun Z _ _ _ _ A _ f ↦ ?_⟩
-  have : IsEmpty ↥(⊥ : SubMulAction G Z) := ⟨fun x ↦ x.2⟩
+  have : IsEmpty ↥(⊥ : SubMulAction G Z) := ⟨fun x ↦ x.property⟩
   refine ⟨⊥, isOpen_empty, fun z hz ↦ isEmptyElim (f ⟨z, hz⟩),
     EquivariantMap.ofIsEmpty G (⊥ : SubMulAction G Z) Y, fun a ↦ isEmptyElim (f a)⟩
 

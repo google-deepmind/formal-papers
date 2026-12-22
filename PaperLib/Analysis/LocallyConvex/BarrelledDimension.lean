@@ -54,6 +54,8 @@ This module establishes the cardinal-invariant characterization of the minimum H
 - I. Tweddle and S. A. Saxon, *The dimension of barrelled normed spaces* / Saxon–Sánchez Ruiz
   results relating the least dimension of infinite-dimensional barrelled normed spaces to
   `b` and `non(ℳ)`.
+* Damian Sobota, *A small remark on small-dimensional normed barrelled spaces*, arXiv:2511.13355
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 open Filter Set Topology
@@ -135,7 +137,7 @@ theorem of_not_isMeagre
       simpa [Metric.mem_ball, Subtype.dist_eq, dist_comm] using het
     exact hr_sub hball htT
   rw [← hpre]
-  exact continuous_subtype_val.continuousAt.preimage_mem_nhds (by simpa using hK_nhds)
+  exact continuous_subtypeVal.continuousAt.preimage_mem_nhds (by simpa using hK_nhds)
 
 end
 

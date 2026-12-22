@@ -50,6 +50,12 @@ contraction semigroup via its `L²`-complexified generator.
   `toLp_ofReal_one_mem_ker_idContraction_complexifyL2`,
   `not_idContraction_complexifyL2_lowerBound`, and
   `not_idContraction_isUniformlyExponentiallyStable`.
+
+## References
+
+* Jun Zhou, *Exponential Stability of the Linear Semigroup and the Global Attractor for a
+  Coupled Suspension Bridge System with Past History*, arXiv:2610.11027 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -374,14 +380,16 @@ theorem ContractionSemigroup.mem_resolventSet_imag_of_lowerBound
           S.toStronglyContinuousSemigroup.complexGenerator hS x‖)
     (ω : ℝ) :
     ((ω : ℂ) * Complex.I) ∈
-      LinearPMap.resolventSet (S.toStronglyContinuousSemigroup.complexGenerator hS) := by
+      LinearPMap.continuousResolventSet
+        (S.toStronglyContinuousSemigroup.complexGenerator hS) := by
   set A := S.toStronglyContinuousSemigroup.complexGenerator hS
   set σ : ℝ := c / 4
   have hσ : 0 < σ := by positivity
   set z : ℂ := (σ : ℂ) + (ω : ℂ) * Complex.I
   have hz_re : 0 < z.re := by simp [z, hσ]
-  have hz_mem : z ∈ A.resolventSet :=
-    S.toStronglyContinuousSemigroup.mem_resolventSet_complexGenerator hS S.hasGrowthBound hz_re
+  have hz_mem : z ∈ A.continuousResolventSet :=
+    S.toStronglyContinuousSemigroup.mem_continuousResolventSet_complexGenerator hS
+      S.hasGrowthBound hz_re
   have hz_lower : ∀ x : A.domain, (3 * c / 4) * ‖(x : H)‖ ≤ ‖z • (x : H) - A x‖ := by
     intro x
     have hsplit : ((ω : ℂ) * Complex.I) • (x : H) - A x =
@@ -417,7 +425,7 @@ theorem ContractionSemigroup.mem_resolventSet_imag_of_lowerBound
           dsimp only [σ]
           field_simp [hc.ne']
       _ < 1 := by norm_num
-  exact TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one hz_mem hlt
+  exact TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one hz_mem hlt
 
 /-- **Quantitative imaginary-axis resolvent bound from an a priori lower bound**: under the
 hypotheses of `ContractionSemigroup.mem_resolventSet_imag_of_lowerBound`, the resolvent satisfies

@@ -109,7 +109,10 @@ def eqLocusFieldAlgEquiv (σ : E →+* E) (hσ : Function.Involutive σ) :
   right_inv := hσ
   map_mul' := σ.map_mul
   map_add' := σ.map_add
-  commutes' k := k.2
+  map_smul' k x := by
+    change σ ((k : E) * x) = (k : E) * σ x
+    rw [map_mul, k.property]
+    rfl
 
 /-- Evaluative characterization of `RingHom.eqLocusFieldAlgEquiv`. -/
 @[simp, grind =]
@@ -153,7 +156,7 @@ theorem finrank_eqLocusField_eq_two {σ : E →+* E} (hσ : Function.Involutive 
       simpa [v, Subfield.smul_def] using hc
     have hσ01 : (c 0 : E) + (c 1 : E) * σ θ = 0 := by
       have hmap := congrArg σ h01
-      rw [map_add, map_mul, map_zero, (c 0).2, (c 1).2] at hmap
+      rw [map_add, map_mul, map_zero, (c 0).property, (c 1).property] at hmap
       exact hmap
     have hdiff : (c 1 : E) * (θ - σ θ) = 0 := by linear_combination h01 - hσ01
     have hc1 : c 1 = 0 := Subtype.ext ((mul_eq_zero.mp hdiff).resolve_right hθ_ne)
@@ -222,7 +225,7 @@ theorem relTrace_smul (σ : E →+* E) (hσ : Function.Involutive σ)
     (c : σ.eqLocusField (RingHom.id E)) (x : E) :
     σ.relTrace hσ (c • x) = c * σ.relTrace hσ x := by
   ext
-  have hc : σ (c : E) = (c : E) := c.2
+  have hc : σ (c : E) = (c : E) := c.property
   rw [coe_relTrace_apply, Subfield.coe_mul, coe_relTrace_apply, Subfield.smul_def, smul_eq_mul,
     map_mul, hc]
   ring
@@ -401,7 +404,7 @@ theorem apply_eq_pow_natCard_eqLocusField (x : E) :
       exact hθ_pow
     rw [IntermediateField.frobeniusPow_one, IntermediateField.mem_bot] at hmem
     obtain ⟨k, rfl⟩ := hmem
-    exact hθ k.2
+    exact hθ k.property
   have hσ_ne_one : σ.eqLocusFieldAlgEquiv hσ.involutive ≠ 1 :=
     (RingHom.eqLocusFieldAlgEquiv_ne_one_iff σ hσ.involutive).mpr hσ.ne_id
   have hφ_eq : φ = σ.eqLocusFieldAlgEquiv hσ.involutive :=
@@ -649,7 +652,7 @@ theorem sum_addSubgroup_eq_ite {G R : Type*} [AddGroup G] [CommRing R] [IsDomain
   split_ifs with htriv
   · refine sum_eq_card_of_eq_one ?_
     ext x
-    exact htriv x.1 x.2
+    exact htriv x.val x.property
   · refine sum_eq_zero_of_ne_one fun h1 ↦ htriv fun x hx ↦ ?_
     exact DFunLike.congr_fun h1 ⟨x, hx⟩
 

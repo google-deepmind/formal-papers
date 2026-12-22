@@ -354,7 +354,7 @@ theorem bracketingNumberL2_le_card {μ : Measure α} {ε : ℝ} {ℱ : Set (α �
 @[simp] theorem bracketingNumberL2_eq_zero_iff {μ : Measure α} {ε : ℝ} {ℱ : Set (α → ℝ)} :
     bracketingNumberL2 μ ε ℱ = 0 ↔ ℱ = ∅ := by
   refine ⟨fun h0 ↦ ?_, fun h ↦ h ▸ bracketingNumberL2_empty μ ε⟩
-  by_contra hne; obtain ⟨f, hf⟩ := nonempty_iff_ne_empty.mpr hne
+  by_contra hne; obtain ⟨f, hf⟩ := ne_empty_iff_nonempty.mp hne
   have hone : (1 : ℕ∞) ≤ bracketingNumberL2 μ ε ℱ := by
     rw [bracketingNumberL2_def]
     refine le_sInf fun _ ⟨B, hB, hEq⟩ ↦ hEq ▸ Nat.cast_le.mpr ?_
@@ -364,7 +364,7 @@ theorem bracketingNumberL2_le_card {μ : Measure α} {ε : ℝ} {ℱ : Set (α �
 /-- `bracketingNumberL2 μ ε ℱ` is strictly positive iff $\mathcal{F}$ is nonempty. -/
 theorem bracketingNumberL2_pos_iff {μ : Measure α} {ε : ℝ} {ℱ : Set (α → ℝ)} :
     0 < bracketingNumberL2 μ ε ℱ ↔ ℱ.Nonempty := by
-  rw [pos_iff_ne_zero, ne_eq, bracketingNumberL2_eq_zero_iff, nonempty_iff_ne_empty]
+  rw [pos_iff_ne_zero, ne_eq, bracketingNumberL2_eq_zero_iff]; exact ne_empty_iff_nonempty
 
 /-- `bracketingNumberL2 μ ε ℱ < ⊤` iff a finite $L^2(\mu)$ cover exists. -/
 theorem bracketingNumberL2_lt_top_iff {μ : Measure α} {ε : ℝ} {ℱ : Set (α → ℝ)} :
@@ -581,7 +581,7 @@ theorem exists_polynomial_bracketingNumberL2_of_bounded_euclidean {p : ℕ} {μ 
     have hδ_ne : δ ≠ 0 := fun h0 ↦ by
       have : 0 < ε / (2 * L) := div_pos hε.1 (by positivity)
       rw [← hδ_val, h0, NNReal.coe_zero] at this; exact lt_irrefl 0 this
-    have hvol := TauCeti.coveringNumber_le_of_subset_closedBall hδ_ne hSR
+    have hvol := TauCeti.coveringNumber_le_of_subset_closedBall (ε := δ) hSR
     rw [finrank_euclideanSpace_fin] at hvol
     have hreal : (1 + 2 * (R : ℝ) / (δ : ℝ)) ^ p ≤ C / ε ^ p := by
       have hbase : 1 + 2 * (R : ℝ) / (δ : ℝ) ≤ (1 + 4 * (R : ℝ) * L) / ε := by
@@ -744,8 +744,8 @@ theorem isSubgaussianIncrementProcess_normalizedWeightedProcess [MeasurableSpace
   refine ⟨fun g ↦ measurable_normalizedWeightedProcess n hmeas x g, fun u w ↦ ?_⟩
   let a : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 fun m : Fin n ↦
     (√(n : ℝ))⁻¹ * ((toEmpiricalL2 x).symm u (x m) - (toEmpiricalL2 x).symm w (x m))
-  have ha_norm : ‖a‖₊ = nndist u w := NNReal.coe_injective <| by
-    rw [coe_nnNorm, coe_nndist, EuclideanSpace.norm_eq,
+  have ha_norm : ‖a‖₊ = nnDist u w := NNReal.coe_injective <| by
+    rw [coe_nnNorm, coe_nnDist, EuclideanSpace.norm_eq,
       show dist u w = empiricalL2Dist x ((toEmpiricalL2 x).symm u) ((toEmpiricalL2 x).symm w) by
         simpa only [Equiv.apply_symm_apply] using
           dist_toEmpiricalL2 x ((toEmpiricalL2 x).symm u) ((toEmpiricalL2 x).symm w)]
@@ -759,7 +759,7 @@ theorem isSubgaussianIncrementProcess_normalizedWeightedProcess [MeasurableSpace
       rw [mul_pow, inv_pow, Real.sq_sqrt (Nat.cast_nonneg n)]
   have hproj :=
     (isSubgaussianVec_euclideanSpace_of_iIndepFun hindep hsubg).hasSubgaussianMGF_inner a
-  rw [show ‖a‖₊ ^ 2 * v = (NNReal.sqrt v * nndist u w) ^ 2 by
+  rw [show ‖a‖₊ ^ 2 * v = (NNReal.sqrt v * nnDist u w) ^ 2 by
     rw [ha_norm, mul_pow, NNReal.sq_sqrt, mul_comm]] at hproj
   refine hproj.congr (ae_of_all _ fun ω ↦ ?_)
   simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, a, normalizedWeightedProcess_def]
@@ -1078,7 +1078,7 @@ private lemma lintegral_sSup_abs_normalizedWeightedProcess_le :
       Finset.mem_coe, Finset.mem_range] at ht
     rcases ht with rfl | ⟨j, _, rfl⟩
     · exact ht₀
-    · exact (d j).2
+    · exact (d j).property
   have hFmono : Monotone F := fun k₁ k₂ hle t ht ↦ by
     simp only [F, Finset.mem_insert, Finset.mem_image, Finset.mem_range] at ht ⊢
     rcases ht with rfl | ⟨j, hj, rfl⟩

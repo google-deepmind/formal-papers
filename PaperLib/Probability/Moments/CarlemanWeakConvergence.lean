@@ -6,17 +6,17 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 
 import PaperLib.Probability.Moments.MultivariateNussbaum
 import Mathlib.Analysis.PSeries
+import Mathlib.MeasureTheory.Measure.Portmanteau
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import Mathlib.MeasureTheory.Measure.TightNormed
-import TauCeti.Probability.Moments.CompactDeterminacy
 
 /-!
 # Univariate Carleman Moment Determinacy and Method-of-Moments Weak Convergence
 
 This module connects Hamburger's moment problem and Carleman's divergence criterion with
 Billingsley's unbounded method of moments (weak convergence from convergence of all moments to a
-moment-determinate probability law) and its quantitative applications to convergence in probability
-for random probability measures.
+moment-determinate probability law on a closed support set $s \subseteq \mathbb{R}$) and its
+quantitative applications to convergence in probability for random probability measures.
 
 ## Main declarations
 
@@ -24,18 +24,27 @@ for random probability measures.
   univariate Carleman moment existence and uniqueness on $\mathbb{R}$ for Hankel positive
   semidefinite normalized sequences satisfying Carleman's divergence condition.
 - `ProbabilityTheory.satisfiesCarlemanSeries_of_le_pow`,
-  `ProbabilityTheory.satisfiesCarlemanSeries_of_le_two_mul_pow`:
-  polynomial-power growth criteria implying Carleman's series divergence via the harmonic series.
+  `ProbabilityTheory.satisfiesCarlemanSeries_of_le_two_mul_pow`,
+  `ProbabilityTheory.satisfiesCarlemanSeries_const_mul`:
+  polynomial-power growth and positive-scaling criteria for Carleman's series divergence.
 - `ProbabilityTheory.isHankelPosSemidef_of_tendsto_moments`:
   closure of normalized Hankel positive semidefinite moment sequences under pointwise limits.
 - `ProbabilityTheory.IsMomentDeterminate`, `ProbabilityTheory.isMomentDeterminate_def`,
-  `ProbabilityTheory.isMomentDeterminate_iff`, `ProbabilityTheory.isMomentDeterminate_of_carleman`,
+  `ProbabilityTheory.isMomentDeterminate_iff`, `ProbabilityTheory.IsMomentDeterminateOn`,
+  `ProbabilityTheory.isMomentDeterminateOn_def`, `ProbabilityTheory.isMomentDeterminateOn_iff`,
+  `ProbabilityTheory.isMomentDeterminate_iff_isMomentDeterminateOn_univ`,
+  `ProbabilityTheory.isMomentDeterminate_of_carleman`,
+  `ProbabilityTheory.isMomentDeterminate_of_not_summable_rpow`,
   `ProbabilityTheory.isMomentDeterminate_of_isCompact_support`:
-  moment determinacy for real probability measures, with Carleman and compact-support sufficiency.
-- `ProbabilityTheory.tendsto_of_tendsto_integral_pow_of_isMomentDeterminate`:
-  Billingsley's method of moments for arbitrary (not necessarily compactly supported)
-  moment-determinate probability measures on $\mathbb{R}$, proved via Prokhorov compactness and
-  uniform monomial-tail control.
+  moment determinacy for real probability measures on $\mathbb{R}$ and on arbitrary support sets
+  $s \subseteq \mathbb{R}$, with Carleman and compact-support sufficiency.
+- `ProbabilityTheory.exists_integral_pow_eq_of_tendsto_integral_pow`,
+  `ProbabilityTheory.tendsto_of_tendsto_integral_pow_of_isMomentDeterminateOn`,
+  `ProbabilityTheory.tendsto_of_tendsto_integral_pow_of_isMomentDeterminate`:
+  filter-general existence of moment-realizing cluster limits and Billingsley's method of moments
+  for arbitrary (not necessarily compactly supported) moment-determinate probability measures on
+  closed subsets $s \subseteq \mathbb{R}$, proved via Prokhorov compactness and uniform
+  monomial-tail control.
 - `ProbabilityTheory.exists_moment_ball_subset_integral_ball_of_isMomentDeterminate`:
   deterministic finite-moment neighborhood continuity for bounded continuous test functions around
   any moment-determinate law.
@@ -49,9 +58,18 @@ for random probability measures.
   `ProbabilityTheory.exists_not_isMomentDeterminate`:
   nontrivial positive (Dirac mass at $0$) and negative (Heyde's log-normal distribution) witnesses
   for `IsMomentDeterminate`.
+
+## References
+
+* T. Carleman, *Les fonctions quasi-analytiques*, Gauthier–Villars (1926).
+* J. A. Shohat and J. D. Tamarkin, *The Problem of Moments*, AMS (1943).
+* P. Billingsley, *Convergence of Probability Measures*, 2nd ed., Wiley (1999).
+* K. Schmüdgen, *The Moment Problem*, Graduate Texts in Mathematics 277, Springer (2017).
+* Angel Chavez, Jacob Waldor, *Limiting Distributions of Sums with Random Spectral Weights*,
+  arXiv:2209.11389 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set Topology BoundedContinuousFunction
 open scoped ENNReal NNReal
@@ -113,6 +131,38 @@ theorem satisfiesCarlemanSeries_of_le_two_mul_pow {m : ℕ → ℝ} {A : ℝ} (h
   satisfiesCarlemanSeries_of_le_pow (A := 2 * A) (by positivity) fun n hn ↦ by
     refine ⟨(hm n hn).1, ?_⟩
     simpa [mul_assoc, mul_left_comm, mul_comm] using (hm n hn).2
+
+/-- Scaling a sequence by a positive constant preserves Carleman's divergence condition. -/
+theorem satisfiesCarlemanSeries_const_mul {M : ℕ → ℝ} {c : ℝ} (hc : 0 < c)
+    (hM : SatisfiesCarlemanSeries M) :
+    SatisfiesCarlemanSeries (fun n : ℕ ↦ c * M n) := by
+  by_cases hzero : ∃ n : ℕ, M (n + 1) ≤ 0
+  · obtain ⟨n, hn⟩ := hzero
+    exact satisfiesCarlemanSeries_of_exists_nonpos ⟨n, mul_nonpos_of_nonneg_of_nonpos hc.le hn⟩
+  · push Not at hzero
+    refine Or.inr fun hsum ↦ ?_
+    rcases hM with ⟨n, hn⟩ | hM_not
+    · exact (hzero n).not_ge hn
+    · let A : ℝ := min c⁻¹ 1
+      have hA : 0 < A := lt_min (inv_pos.mpr hc) one_pos
+      have hle : ∀ n : ℕ, A * (M (n + 1)) ^ (-(1 : ℝ) / ((n : ℝ) + 1)) ≤
+          (c * M (n + 1)) ^ (-(1 : ℝ) / ((n : ℝ) + 1)) := fun n ↦ by
+        rw [Real.mul_rpow hc.le (hzero n).le]
+        refine mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg (hzero n).le _)
+        have hexp_ge : (-1 : ℝ) ≤ -(1 : ℝ) / ((n : ℝ) + 1) := by
+          rw [neg_div, neg_le_neg_iff]
+          exact div_le_one_of_le₀ (by linarith [Nat.cast_nonneg (α := ℝ) n]) (by positivity)
+        rcases le_or_gt c 1 with hc1 | hc1
+        · exact (min_le_right _ _).trans (Real.one_le_rpow_of_pos_of_le_one_of_nonpos hc hc1
+            (div_nonpos_of_nonpos_of_nonneg (by norm_num) (by positivity)))
+        · exact (min_le_left _ _).trans (by
+            rw [← Real.rpow_neg_one c]
+            exact Real.rpow_le_rpow_of_exponent_le hc1.le hexp_ge)
+      have hM_sum : Summable (fun n : ℕ ↦ (M (n + 1)) ^ (-(1 : ℝ) / ((n : ℝ) + 1))) := by
+        have h1 := (Summable.of_nonneg_of_le
+          (fun n ↦ mul_nonneg hA.le (Real.rpow_nonneg (hzero n).le _)) hle hsum).mul_left A⁻¹
+        simpa [← mul_assoc, inv_mul_cancel₀ hA.ne'] using h1
+      exact hM_not hM_sum
 
 /-- **Univariate Carleman moment theorem on $\mathbb{R}$**: if $m : \mathbb{N} \to \mathbb{R}$ is
 normalized ($m_0 = 1$), Hankel positive semidefinite, and satisfies Carleman's divergence condition
@@ -278,7 +328,7 @@ section MomentDeterminacyAndBillingsley
 moments are finite ($\forall k,\, x^k \in L^1(\mu)$) and every Borel probability measure $\nu$ on
 $\mathbb{R}$ having all polynomial moments finite and equal to those of $\mu$ coincides with $\mu$.
 -/
-def IsMomentDeterminate (μ : ProbabilityMeasure ℝ) : Prop :=
+@[expose] def IsMomentDeterminate (μ : ProbabilityMeasure ℝ) : Prop :=
   (∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) (μ : Measure ℝ)) ∧
     ∀ ν : ProbabilityMeasure ℝ,
       (∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) (ν : Measure ℝ) ∧
@@ -316,6 +366,76 @@ theorem IsMomentDeterminate.eq_of_forall_integral_pow_eq {μ ν : ProbabilityMea
       ∫ x : ℝ, x ^ k ∂(ν : Measure ℝ) = ∫ x : ℝ, x ^ k ∂(μ : Measure ℝ)) :
     ν = μ := hμ.2 ν hν
 
+/-- A Borel probability measure $\mu$ on $\mathbb{R}$ is *moment-determinate on $s \subseteq
+\mathbb{R}$* if $\mu(s^c) = 0$, all its polynomial moments are finite, and every Borel probability
+measure $\nu$ on $\mathbb{R}$ with $\nu(s^c) = 0$ and matching finite moments coincides with
+$\mu$. -/
+@[expose] def IsMomentDeterminateOn (s : Set ℝ) (μ : ProbabilityMeasure ℝ) : Prop :=
+  (μ : Measure ℝ) sᶜ = 0 ∧
+    (∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) (μ : Measure ℝ)) ∧
+    ∀ ν : ProbabilityMeasure ℝ, (ν : Measure ℝ) sᶜ = 0 →
+      (∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) (ν : Measure ℝ) ∧
+        ∫ x : ℝ, x ^ k ∂(ν : Measure ℝ) = ∫ x : ℝ, x ^ k ∂(μ : Measure ℝ)) →
+      ν = μ
+
+/-- Definitional unfolding of `ProbabilityTheory.IsMomentDeterminateOn`. -/
+lemma isMomentDeterminateOn_def (s : Set ℝ) (μ : ProbabilityMeasure ℝ) :
+    IsMomentDeterminateOn s μ =
+      ((μ : Measure ℝ) sᶜ = 0 ∧
+        (∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) (μ : Measure ℝ)) ∧
+        ∀ ν : ProbabilityMeasure ℝ, (ν : Measure ℝ) sᶜ = 0 →
+          (∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) (ν : Measure ℝ) ∧
+            ∫ x : ℝ, x ^ k ∂(ν : Measure ℝ) = ∫ x : ℝ, x ^ k ∂(μ : Measure ℝ)) →
+          ν = μ) := rfl
+
+/-- Characterization of `ProbabilityTheory.IsMomentDeterminateOn`. -/
+theorem isMomentDeterminateOn_iff {s : Set ℝ} {μ : ProbabilityMeasure ℝ} :
+    IsMomentDeterminateOn s μ ↔
+      (μ : Measure ℝ) sᶜ = 0 ∧
+        (∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) (μ : Measure ℝ)) ∧
+        ∀ ν : ProbabilityMeasure ℝ, (ν : Measure ℝ) sᶜ = 0 →
+          (∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) (ν : Measure ℝ) ∧
+            ∫ x : ℝ, x ^ k ∂(ν : Measure ℝ) = ∫ x : ℝ, x ^ k ∂(μ : Measure ℝ)) →
+          ν = μ := Iff.rfl
+
+/-- A probability measure that is moment-determinate on $s$ assigns zero measure to $s^c$. -/
+theorem IsMomentDeterminateOn.measure_compl_eq_zero {s : Set ℝ} {μ : ProbabilityMeasure ℝ}
+    (hμ : IsMomentDeterminateOn s μ) : (μ : Measure ℝ) sᶜ = 0 := hμ.1
+
+/-- Every polynomial monomial is integrable under a probability measure that is moment-determinate
+on $s$. -/
+theorem IsMomentDeterminateOn.integrable_pow {s : Set ℝ} {μ : ProbabilityMeasure ℝ}
+    (hμ : IsMomentDeterminateOn s μ) (k : ℕ) :
+    Integrable (fun x : ℝ ↦ x ^ k) (μ : Measure ℝ) := hμ.2.1 k
+
+/-- Two probability measures supported on $s$ with all moments matching a probability measure
+moment-determinate on $s$ coincide. -/
+theorem IsMomentDeterminateOn.eq_of_forall_integral_pow_eq {s : Set ℝ}
+    {μ ν : ProbabilityMeasure ℝ} (hμ : IsMomentDeterminateOn s μ)
+    (hνs : (ν : Measure ℝ) sᶜ = 0)
+    (hν : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) (ν : Measure ℝ) ∧
+      ∫ x : ℝ, x ^ k ∂(ν : Measure ℝ) = ∫ x : ℝ, x ^ k ∂(μ : Measure ℝ)) :
+    ν = μ := hμ.2.2 ν hνs hν
+
+/-- Moment determinacy transfers to any smaller support set carrying full $\mu$-measure. -/
+theorem IsMomentDeterminateOn.mono {s t : Set ℝ} {μ : ProbabilityMeasure ℝ}
+    (hμ : IsMomentDeterminateOn t μ) (hst : s ⊆ t) (hμs : (μ : Measure ℝ) sᶜ = 0) :
+    IsMomentDeterminateOn s μ :=
+  ⟨hμs, hμ.2.1, fun ν hνs hν ↦
+    hμ.2.2 ν (measure_mono_null (compl_subset_compl.mpr hst) hνs) hν⟩
+
+/-- Full-line moment determinacy is equivalent to moment determinacy on `Set.univ`. -/
+theorem isMomentDeterminate_iff_isMomentDeterminateOn_univ {μ : ProbabilityMeasure ℝ} :
+    IsMomentDeterminate μ ↔ IsMomentDeterminateOn Set.univ μ := by
+  simp [IsMomentDeterminate, IsMomentDeterminateOn]
+
+/-- A Hamburger moment-determinate probability measure concentrated on $s$ is moment-determinate on
+$s$. -/
+theorem IsMomentDeterminate.isMomentDeterminateOn {s : Set ℝ} {μ : ProbabilityMeasure ℝ}
+    (hμ : IsMomentDeterminate μ) (hμs : (μ : Measure ℝ) sᶜ = 0) :
+    IsMomentDeterminateOn s μ :=
+  (isMomentDeterminate_iff_isMomentDeterminateOn_univ.mp hμ).mono (subset_univ s) hμs
+
 /-- **Carleman sufficiency for moment determinacy**: if all moments of $\mu$ are finite and
 $n \mapsto \sqrt{\int x^{2n}\,d\mu}$ satisfies Carleman's divergence condition, then $\mu$ is
 moment-determinate. -/
@@ -334,6 +454,27 @@ theorem isMomentDeterminate_of_carleman {μ : ProbabilityMeasure ℝ}
   have h1 : μ = μ₀ := huniq μ fun k ↦ ⟨hint k, rfl⟩
   have h2 : ν = μ₀ := huniq ν hν
   exact h2.trans h1.symm
+
+/-- **Hamburger Carleman determinacy via divergent inverse-root series**: if all moments of $\mu$
+are finite and $\sum_{n=1}^\infty (\int x^{2n}\,d\mu)^{-1/(2n)} = \infty$, then $\mu$ is
+moment-determinate. -/
+theorem isMomentDeterminate_of_not_summable_rpow {μ : ProbabilityMeasure ℝ}
+    (hint : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) (μ : Measure ℝ))
+    (hdiv : ¬ Summable (fun n : ℕ ↦
+      (∫ x : ℝ, x ^ (2 * (n + 1)) ∂(μ : Measure ℝ)) ^ (-(1 : ℝ) / (2 * ((n : ℝ) + 1))))) :
+    IsMomentDeterminate μ := by
+  refine isMomentDeterminate_of_carleman hint (Or.inr ?_)
+  have hterm : (fun n : ℕ ↦
+      (Real.sqrt (∫ x : ℝ, x ^ (2 * (n + 1)) ∂(μ : Measure ℝ))) ^ (-(1 : ℝ) / ((n : ℝ) + 1))) =
+      fun n : ℕ ↦
+        (∫ x : ℝ, x ^ (2 * (n + 1)) ∂(μ : Measure ℝ)) ^ (-(1 : ℝ) / (2 * ((n : ℝ) + 1))) := by
+    ext n
+    have hnn : 0 ≤ ∫ x : ℝ, x ^ (2 * (n + 1)) ∂(μ : Measure ℝ) :=
+      integral_nonneg fun x ↦ (even_two_mul (n + 1)).pow_nonneg x
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_mul hnn]
+    congr 1
+    field_simp
+  rwa [hterm]
 
 /-- **Compact support implies moment determinacy**: every Borel probability measure on $\mathbb{R}$
 concentrated on a compact set $K \subseteq \mathbb{R}$ is moment-determinate. -/
@@ -548,28 +689,33 @@ private lemma integral_pow_eq_of_tendsto_ultrafilter {ι : Type*} {l : Filter ι
     simpa using (tendsto_const_nhds (x := m k)).sub hsub
   exact tendsto_nhds_unique htend_ν htend_m
 
-/-- **Billingsley's Method of Moments (Theorem 30.2)** for arbitrary moment-determinate laws on
-$\mathbb{R}$: if a sequence of Borel probability measures $\mu_n$ has eventually finite moments of
-every order converging to the moments of a moment-determinate probability measure $\mu$, then
-$\mu_n \to \mu$ weakly in `ProbabilityMeasure ℝ`. -/
-theorem tendsto_of_tendsto_integral_pow_of_isMomentDeterminate {μs : ℕ → ProbabilityMeasure ℝ}
-    {μ : ProbabilityMeasure ℝ} (hdet : IsMomentDeterminate μ)
-    (hμs : ∀ k : ℕ, ∀ᶠ n in atTop, Integrable (fun x : ℝ ↦ x ^ k) (μs n : Measure ℝ))
-    (hmom : ∀ k : ℕ, Tendsto (fun n ↦ ∫ x : ℝ, x ^ k ∂(μs n : Measure ℝ)) atTop
-      (𝓝 (∫ x : ℝ, x ^ k ∂(μ : Measure ℝ)))) :
-    Tendsto μs atTop (𝓝 μ) := by
-  -- Eventually `x ↦ x^2` is integrable and `∫ x^2 dμ_n ≤ M`.
-  let M : ℝ := (∫ x : ℝ, x ^ 2 ∂(μ : Measure ℝ)) + 1
-  have hM_pos : 0 < M := by
-    have h2_nn : 0 ≤ ∫ x : ℝ, x ^ 2 ∂(μ : Measure ℝ) := integral_nonneg fun x ↦ sq_nonneg x
-    linarith
-  have hev_M : ∀ᶠ n in atTop, Integrable (fun x : ℝ ↦ x ^ 2) (μs n : Measure ℝ) ∧
-      ∫ x : ℝ, x ^ 2 ∂(μs n : Measure ℝ) ≤ M := by
-    have hlt := (hmom 2).eventually (gt_mem_nhds (lt_add_one (∫ x : ℝ, x ^ 2 ∂(μ : Measure ℝ))))
-    filter_upwards [hμs 2, hlt] with n hint hlt
-    exact ⟨hint, hlt.le⟩
-  obtain ⟨N₀, hN₀⟩ := eventually_atTop.mp hev_M
-  let S : Set (ProbabilityMeasure ℝ) := μs '' Set.Ici N₀
+/-- Closed support is preserved under weak convergence along any nontrivial filter. -/
+private lemma measure_compl_eq_zero_of_tendsto {ι : Type*} {l : Filter ι} [NeBot l]
+    {s : Set ℝ} (hs : IsClosed s) {μs : ι → ProbabilityMeasure ℝ} {ν : ProbabilityMeasure ℝ}
+    (htend : Tendsto μs l (𝓝 ν)) (hsupp : ∀ᶠ i in l, (μs i : Measure ℝ) sᶜ = 0) :
+    (ν : Measure ℝ) sᶜ = 0 := by
+  have hport := ProbabilityMeasure.le_liminf_measure_open_of_tendsto htend hs.isOpen_compl
+  have hzero : Tendsto (fun i ↦ (μs i : Measure ℝ) sᶜ) l (𝓝 0) :=
+    tendsto_const_nhds.congr' (hsupp.mono fun i hi ↦ hi.symm)
+  rw [hzero.liminf_eq] at hport
+  exact nonpos_iff_eq_zero.mp hport
+
+/-- Eventually bounded second moments produce a compact Prokhorov closure containing `μs i`
+eventually along any filter. -/
+private lemma exists_isCompact_eventually_mem_of_tendsto_integral_sq {ι : Type*} {l : Filter ι}
+    {μs : ι → ProbabilityMeasure ℝ} {c : ℝ}
+    (h2_int : ∀ᶠ i in l, Integrable (fun x : ℝ ↦ x ^ 2) (μs i : Measure ℝ))
+    (h2_lim : Tendsto (fun i ↦ ∫ x : ℝ, x ^ 2 ∂(μs i : Measure ℝ)) l (𝓝 c)) :
+    ∃ K : Set (ProbabilityMeasure ℝ), IsCompact K ∧ ∀ᶠ i in l, μs i ∈ K := by
+  let M : ℝ := max (c + 1) 1
+  have hM_pos : 0 < M := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
+  let E : Set ι := {i | Integrable (fun x : ℝ ↦ x ^ 2) (μs i : Measure ℝ) ∧
+    ∫ x : ℝ, x ^ 2 ∂(μs i : Measure ℝ) ≤ M}
+  have hE : ∀ᶠ i in l, i ∈ E := by
+    have hlt := h2_lim.eventually (gt_mem_nhds (lt_add_one c))
+    filter_upwards [h2_int, hlt] with i hint hlt
+    exact ⟨hint, hlt.le.trans (le_max_left _ _)⟩
+  let S : Set (ProbabilityMeasure ℝ) := μs '' E
   have htight : IsTightMeasureSet {((ν : ProbabilityMeasure ℝ) : Measure ℝ) | ν ∈ S} := by
     refine isTightMeasureSet_iff_tendsto_measure_norm_gt.mpr ?_
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (g := fun _ : ℝ ↦ (0 : ℝ≥0∞))
@@ -584,28 +730,83 @@ theorem tendsto_of_tendsto_integral_pow_of_isMomentDeterminate {μs : ℕ → Pr
       simpa only [Function.comp_def, ENNReal.ofReal_zero] using hof
     · filter_upwards [eventually_gt_atTop (0 : ℝ)] with r hr
       refine iSup₂_le fun ρ hρ ↦ ?_
-      rcases hρ with ⟨ν, ⟨n, hn, rfl⟩, rfl⟩
-      have hmarkov := mul_meas_ge_le_integral_of_nonneg (μ := (μs n : Measure ℝ))
-        (f := fun x : ℝ ↦ x ^ 2) (ae_of_all _ fun x ↦ sq_nonneg x) (hN₀ n hn).1 (r ^ 2)
+      rcases hρ with ⟨ν, ⟨i, hi, rfl⟩, rfl⟩
+      have hmarkov := mul_meas_ge_le_integral_of_nonneg (μ := (μs i : Measure ℝ))
+        (f := fun x : ℝ ↦ x ^ 2) (ae_of_all _ fun x ↦ sq_nonneg x) hi.1 (r ^ 2)
       have hsub : {x : ℝ | r < ‖x‖} ⊆ {x : ℝ | r ^ 2 ≤ x ^ 2} := fun x hx ↦ by
         rw [Set.mem_ofPred_eq, Real.norm_eq_abs] at hx
         rw [Set.mem_ofPred_eq, ← sq_abs x]
         exact pow_le_pow_left₀ hr.le hx.le 2
-      have hmeas_real : (μs n : Measure ℝ).real {x : ℝ | r < ‖x‖} ≤ M / r ^ 2 := by
+      have hmeas_real : (μs i : Measure ℝ).real {x : ℝ | r < ‖x‖} ≤ M / r ^ 2 := by
         rw [le_div_iff₀ (sq_pos_of_pos hr), mul_comm]
-        calc r ^ 2 * (μs n : Measure ℝ).real {x : ℝ | r < ‖x‖}
-          _ ≤ r ^ 2 * (μs n : Measure ℝ).real {x : ℝ | r ^ 2 ≤ x ^ 2} :=
+        calc r ^ 2 * (μs i : Measure ℝ).real {x : ℝ | r < ‖x‖}
+          _ ≤ r ^ 2 * (μs i : Measure ℝ).real {x : ℝ | r ^ 2 ≤ x ^ 2} :=
               mul_le_mul_of_nonneg_left (measureReal_mono hsub) (sq_nonneg r)
-          _ ≤ ∫ x : ℝ, x ^ 2 ∂(μs n : Measure ℝ) := hmarkov
-          _ ≤ M := (hN₀ n hn).2
-      rw [← ENNReal.ofReal_toReal (measure_ne_top (μs n : Measure ℝ) _)]
+          _ ≤ ∫ x : ℝ, x ^ 2 ∂(μs i : Measure ℝ) := hmarkov
+          _ ≤ M := hi.2
+      rw [← ENNReal.ofReal_toReal (measure_ne_top (μs i : Measure ℝ) _)]
       exact ENNReal.ofReal_le_ofReal hmeas_real
-  have hcompact : IsCompact (closure S) := isCompact_closure_of_isTightMeasureSet htight
-  refine hcompact.tendsto_nhds_of_unique_mapClusterPt
-    (eventually_atTop.mpr ⟨N₀, fun n hn ↦ subset_closure ⟨n, hn, rfl⟩⟩) fun ν _ hcluster ↦ ?_
+  exact ⟨closure S, isCompact_closure_of_isTightMeasureSet htight,
+    hE.mono fun i hi ↦ subset_closure ⟨i, hi, rfl⟩⟩
+
+/-- **Existence of a limiting probability measure realizing converging moments**: if $s \subseteq
+\mathbb{R}$ is closed and probability measures $\mu_i$ eventually supported on $s$ have all
+polynomial moments eventually integrable and converging along a nontrivial filter $l$ to $m(k)$,
+then there exists a probability measure $\mu$ supported on $s$ with all moments integrable and
+equal to $m(k)$. -/
+theorem exists_integral_pow_eq_of_tendsto_integral_pow
+    {ι : Type*} {l : Filter ι} [NeBot l] {s : Set ℝ} (hs : IsClosed s)
+    {μs : ι → ProbabilityMeasure ℝ} {m : ℕ → ℝ}
+    (hμs_supp : ∀ᶠ i in l, (μs i : Measure ℝ) sᶜ = 0)
+    (hμs_int : ∀ k : ℕ, ∀ᶠ i in l, Integrable (fun x : ℝ ↦ x ^ k) (μs i : Measure ℝ))
+    (hμs_lim : ∀ k : ℕ, Tendsto (fun i ↦ ∫ x : ℝ, x ^ k ∂(μs i : Measure ℝ)) l (𝓝 (m k))) :
+    ∃ μ : ProbabilityMeasure ℝ, (μ : Measure ℝ) sᶜ = 0 ∧
+      ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) (μ : Measure ℝ) ∧
+        ∫ x : ℝ, x ^ k ∂(μ : Measure ℝ) = m k := by
+  obtain ⟨K, hK, hK_ev⟩ :=
+    exists_isCompact_eventually_mem_of_tendsto_integral_sq (hμs_int 2) (hμs_lim 2)
+  obtain ⟨μ, -, hcl⟩ := hK.exists_mapClusterPt (tendsto_principal.mpr hK_ev)
+  obtain ⟨U, hU_le, hU_tend⟩ := mapClusterPt_iff_ultrafilter.mp hcl
+  exact ⟨μ, measure_compl_eq_zero_of_tendsto hs hU_tend (hμs_supp.filter_mono hU_le),
+    integral_pow_eq_of_tendsto_ultrafilter hμs_int hμs_lim hU_le hU_tend⟩
+
+/-- **General Method of Moments (Billingsley's Theorem 30.2 on a closed support set)**: if
+$s \subseteq \mathbb{R}$ is closed, $\mu$ is moment-determinate on $s$, and probability measures
+$\mu_i$ eventually supported on $s$ have all polynomial moments eventually integrable and
+converging to the moments of $\mu$ along a filter $l$, then $\mu_i \to \mu$ weakly along $l$. -/
+theorem tendsto_of_tendsto_integral_pow_of_isMomentDeterminateOn
+    {ι : Type*} {l : Filter ι} {s : Set ℝ} (hs : IsClosed s)
+    {μs : ι → ProbabilityMeasure ℝ} {μ : ProbabilityMeasure ℝ}
+    (hμs_supp : ∀ᶠ i in l, (μs i : Measure ℝ) sᶜ = 0)
+    (hdet : IsMomentDeterminateOn s μ)
+    (hμs_int : ∀ k : ℕ, ∀ᶠ i in l, Integrable (fun x : ℝ ↦ x ^ k) (μs i : Measure ℝ))
+    (hmom : ∀ k : ℕ, Tendsto (fun i ↦ ∫ x : ℝ, x ^ k ∂(μs i : Measure ℝ)) l
+      (𝓝 (∫ x : ℝ, x ^ k ∂(μ : Measure ℝ)))) :
+    Tendsto μs l (𝓝 μ) := by
+  by_cases hl : l = ⊥
+  · simp [hl]
+  have : NeBot l := ⟨hl⟩
+  obtain ⟨K, hK, hK_ev⟩ :=
+    exists_isCompact_eventually_mem_of_tendsto_integral_sq (hμs_int 2) (hmom 2)
+  refine hK.tendsto_nhds_of_unique_mapClusterPt hK_ev fun ν _ hcluster ↦ ?_
   obtain ⟨U, hU, hU_tend⟩ := mapClusterPt_iff_ultrafilter.mp hcluster
-  have hν_mom := integral_pow_eq_of_tendsto_ultrafilter hμs hmom hU hU_tend
-  exact hdet.eq_of_forall_integral_pow_eq hν_mom
+  have hν_supp := measure_compl_eq_zero_of_tendsto hs hU_tend (hμs_supp.filter_mono hU)
+  have hν_mom := integral_pow_eq_of_tendsto_ultrafilter hμs_int hmom hU hU_tend
+  exact hdet.eq_of_forall_integral_pow_eq hν_supp hν_mom
+
+/-- **Billingsley's Method of Moments (Theorem 30.2)** for arbitrary moment-determinate laws on
+$\mathbb{R}$: if a sequence of Borel probability measures $\mu_n$ has eventually finite moments of
+every order converging to the moments of a moment-determinate probability measure $\mu$, then
+$\mu_n \to \mu$ weakly in `ProbabilityMeasure ℝ`. -/
+theorem tendsto_of_tendsto_integral_pow_of_isMomentDeterminate {μs : ℕ → ProbabilityMeasure ℝ}
+    {μ : ProbabilityMeasure ℝ} (hdet : IsMomentDeterminate μ)
+    (hμs : ∀ k : ℕ, ∀ᶠ n in atTop, Integrable (fun x : ℝ ↦ x ^ k) (μs n : Measure ℝ))
+    (hmom : ∀ k : ℕ, Tendsto (fun n ↦ ∫ x : ℝ, x ^ k ∂(μs n : Measure ℝ)) atTop
+      (𝓝 (∫ x : ℝ, x ^ k ∂(μ : Measure ℝ)))) :
+    Tendsto μs atTop (𝓝 μ) :=
+  tendsto_of_tendsto_integral_pow_of_isMomentDeterminateOn isClosed_univ
+    (Eventually.of_forall fun _ ↦ by simp)
+    (isMomentDeterminate_iff_isMomentDeterminateOn_univ.mp hdet) hμs hmom
 
 end MomentDeterminacyAndBillingsley
 

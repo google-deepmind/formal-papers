@@ -8,7 +8,12 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
+public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
+public import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
+public import TauCeti.Analysis.Convex.Subdifferential.MaxFormula
+public import TauCeti.Analysis.Convex.Subdifferential.Nonempty
+public import TauCeti.Analysis.Convex.Subdifferential.Quadratic
 
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
@@ -16,7 +21,7 @@ import Mathlib.Analysis.Normed.Module.RCLike.Real
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.StrictTangent
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.Subgradient.Image
 
 /-!
 # Legendre Duality and Parametric Laplace Potentials
@@ -129,16 +134,11 @@ theorem _root_.StrictConvexOn.continuous_gradient (hf : StrictConvexOn ℝ univ 
     (hf_diff : Differentiable ℝ f) : Continuous (gradient f) := by
   rw [continuous_iff_continuousAt]
   intro x
-  rw [Metric.continuousAt_iff]
-  intro ε hε
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 <|
-    eventually_forall_mem_subdifferential_norm_sub_le (f := fun z ↦ (f z : EReal))
-      (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _)
-      (by simpa only [EReal.toReal_coe] using (hf_diff x).hasGradientAt) (half_pos hε)
-  refine ⟨δ, hδ, fun x' hx' ↦ ?_⟩
-  have hle := hball hx' (gradient f x') (hf.gradient_mem_subdifferential (hf_diff x'))
-  rw [dist_eq_norm]
-  linarith
+  exact (tendsto_snd_subdifferentialNhds (f := fun z ↦ (f z : EReal))
+    (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _)
+    (by simpa only [EReal.toReal_coe] using (hf_diff x).hasGradientAt)).comp
+    (tendsto_subdifferentialNhds tendsto_id
+      (Eventually.of_forall fun z ↦ hf.gradient_mem_subdifferential (hf_diff z)))
 
 /-- Fenchel–Young equality for a globally strictly convex function differentiable at `x`:
 the conjugate at `y` equals `⟪x, y⟫_ℝ - f x` if and only if `gradient f x = y`. -/
@@ -241,8 +241,9 @@ theorem _root_.StrictConvexOn.range_gradient_eq_interior_effectiveDomain
   · intro y hy
     have hbot : ∀ z, fStar z ≠ ⊥ := fun z ↦
       fenchelConjugate_ne_bot (innerₗ V) (x := 0) (EReal.coe_ne_top (f 0)) z
-    obtain ⟨x, hx⟩ := nonempty_subdifferential_of_mem_interior
-      (convex_epigraph_fenchelConjugate (innerₗ V) fE) hbot hy
+    obtain ⟨x, hx⟩ := nonempty_subdifferential_of_mem_intrinsicInterior
+      (convex_epigraph_fenchelConjugate (innerₗ V) fE) (hbot y)
+      (interior_subset_intrinsicInterior (𝕜 := ℝ) hy)
     have hbiconj : fenchelConjugate (innerₗ V).flip fStar x = fE x :=
       fenchelConjugate_flip_fenchelConjugate_eq_of_mem_subdifferential (innerₗ V)
         (hf.gradient_mem_subdifferential (hf_diff x))
@@ -422,13 +423,13 @@ def _root_.StrictConvexOn.gradientHomeomorph (hf : StrictConvexOn ℝ univ f)
     (hf_diff : Differentiable ℝ f) : V ≃ₜ range (gradient f) where
   toFun x := ⟨gradient f x, ⟨x, rfl⟩⟩
   invFun y :=
-    gradient (fun z ↦ (fenchelConjugate (innerₗ V) (fun w ↦ (f w : EReal)) z).toReal) y.1
+    gradient (fun z ↦ (fenchelConjugate (innerₗ V) (fun w ↦ (f w : EReal)) z).toReal) y.val
   left_inv x := hf.gradient_fenchelConjugate_gradient hf_diff x
-  right_inv y := Subtype.ext (hf.gradient_gradient_fenchelConjugate hf_diff y.2)
+  right_inv y := Subtype.ext (hf.gradient_gradient_fenchelConjugate hf_diff y.property)
   continuous_toFun := (hf.continuous_gradient hf_diff).subtype_mk _
   continuous_invFun :=
     (continuousOn_gradient_fenchelConjugate_toReal hf hf_diff).comp_continuous
-      continuous_subtype_val fun y ↦ y.2
+      continuous_subtypeVal fun y ↦ y.property
 
 /-- The forward coercion of `StrictConvexOn.gradientHomeomorph` is `gradient f`. -/
 @[simp]
@@ -442,7 +443,7 @@ theorem _root_.StrictConvexOn.gradientHomeomorph_apply_coe (hf : StrictConvexOn 
 theorem _root_.StrictConvexOn.gradientHomeomorph_symm_apply (hf : StrictConvexOn ℝ univ f)
     (hf_diff : Differentiable ℝ f) (y : range (gradient f)) :
     (hf.gradientHomeomorph hf_diff).symm y =
-      gradient (fun z ↦ (fenchelConjugate (innerₗ V) (fun w ↦ (f w : EReal)) z).toReal) y.1 := by
+      gradient (fun z ↦ (fenchelConjugate (innerₗ V) (fun w ↦ (f w : EReal)) z).toReal) y.val := by
   rfl
 
 end FiniteDimensional

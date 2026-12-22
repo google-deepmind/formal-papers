@@ -53,6 +53,11 @@ quadratic extensions over arbitrary finite fields
   `PaperLib.FiniteField.toAddSubgroup_galoisDual_eq_traceAlternatingDual`,
   `PaperLib.FiniteField.galoisDual_le_iff_symplecticCode_le_symplecticDual`,
   `PaperLib.FiniteField.exists_quadraticExtension`.
+
+## References
+
+* Mahir Bilen Can, *MDS Stabilizer Poset Codes*, arXiv:2410.20993 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

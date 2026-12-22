@@ -26,10 +26,16 @@ $\mathrm{I}_\infty$ operator realizations.
   `StarProjection.IsTypeIIIFactor`: the five Murray–von Neumann factor types, with subtraction,
   monotonicity, finite cancellation, and pairwise disjointness.
 - `Submodule.extendedDim`, `Matrix.traceDimension`, `Matrix.isTypeInFactor_traceDimension`,
-  `lp.rightShift`, `ContinuousLinearMap.isInfiniteProjection_one_lp_two`,
+  `PaperLib.Analysis.VonNeumannAlgebra.rightShift`,
+  `ContinuousLinearMap.isInfiniteProjection_one_lp_two`,
   `ContinuousLinearMap.rangeDimension`,
   `ContinuousLinearMap.isTypeIInftyFactor_rangeDimension_lp_two`: extended subspace dimension, Type
   $\mathrm{I}_n$ and Type $\mathrm{I}_\infty$ operator realizations, and `[Nontrivial]` witnesses.
+
+## References
+
+* Felipe Dilho Alves, João Carlos Alves Barata, *The Contextual Modal Logic of a Wigner's Friend
+  Generalization*, arXiv:2603.29028 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -704,9 +710,10 @@ lemma traceDimension_def {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) :
 private lemma trace_eq_finrank_range_of_isIdempotentElem {n : ℕ} {A : Matrix (Fin n) (Fin n) ℂ}
     (hA : IsIdempotentElem A) :
     A.trace = (Module.finrank ℂ (LinearMap.range A.toLin') : ℂ) := by
-  have he : IsIdempotentElem A.toLin' := hA.map (Matrix.toLinAlgEquiv' : _ ≃ₐ[ℂ] _)
-  rw [← Matrix.trace_toLin'_eq,
-    LinearMap.IsProj.trace (LinearMap.IsIdempotentElem.isProj_range A.toLin' he)]
+  have he : IsIdempotentElem A.mulVecLin := hA.map (Matrix.toLinAlgEquiv' : _ ≃ₐ[ℂ] _)
+  rw [← Matrix.trace_mulVecLin_eq,
+    LinearMap.IsProj.trace (LinearMap.IsIdempotentElem.isProj_range A.mulVecLin he)]
+  rfl
 
 /-- For an idempotent matrix $A \in M_n(\mathbb{C})$, `traceDimension A` equals the complex rank of
 $A$. -/
@@ -948,14 +955,15 @@ namespace lp
 
 /-- The unilateral right shift linear isometry $(x_0, x_1, \dots) \mapsto (0, x_0, x_1, \dots)$ on
 $\ell^2(\mathbb{N}, \mathbb{C})$. -/
-noncomputable def rightShift : lp (fun _ : ℕ ↦ ℂ) 2 →ₗᵢ[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 where
+noncomputable def _root_.PaperLib.Analysis.VonNeumannAlgebra.rightShift : lp (fun _ : ℕ ↦
+  ℂ) 2 →ₗᵢ[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 where
   toFun x := ⟨fun | 0 => 0 | n + 1 => x n, by
     apply memℓp_gen
     have hx := (lp.memℓp x).summable (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)
     rw [← summable_nat_add_iff 1]
     simpa using hx⟩
-  map_add' x y := Subtype.ext <| funext fun | 0 => (add_zero 0).symm | _ + 1 => rfl
-  map_smul' c x := Subtype.ext <| funext fun | 0 => (smul_zero c).symm | _ + 1 => rfl
+  map_add' x y := lp.ext <| funext fun | 0 => (add_zero 0).symm | _ + 1 => rfl
+  map_smul' c x := lp.ext <| funext fun | 0 => (smul_zero c).symm | _ + 1 => rfl
   norm_map' x := by
     have h2 : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
     rw [lp.norm_eq_tsum_rpow h2, lp.norm_eq_tsum_rpow h2]
@@ -964,12 +972,16 @@ noncomputable def rightShift : lp (fun _ : ℕ ↦ ℂ) 2 →ₗᵢ[ℂ] lp (fun
     simp
 
 /-- Coordinate $0$ of `lp.rightShift x` is $0$. -/
-@[simp, grind =] lemma rightShift_apply_zero (x : lp (fun _ : ℕ ↦ ℂ) 2) :
-    rightShift x 0 = 0 := rfl
+@[simp,
+  grind =] lemma _root_.PaperLib.Analysis.VonNeumannAlgebra.rightShift_apply_zero (x : lp
+  (fun _ : ℕ ↦ ℂ) 2) :
+    PaperLib.Analysis.VonNeumannAlgebra.rightShift x 0 = 0 := rfl
 
 /-- Coordinate $n + 1$ of `lp.rightShift x` equals $x_n$. -/
-@[simp, grind =] lemma rightShift_apply_succ (x : lp (fun _ : ℕ ↦ ℂ) 2) (n : ℕ) :
-    rightShift x (n + 1) = x n := rfl
+@[simp,
+  grind =] lemma _root_.PaperLib.Analysis.VonNeumannAlgebra.rightShift_apply_succ (x : lp
+  (fun _ : ℕ ↦ ℂ) 2) (n : ℕ) :
+    PaperLib.Analysis.VonNeumannAlgebra.rightShift x (n + 1) = x n := rfl
 
 end lp
 
@@ -1002,12 +1014,18 @@ theorem isProjectionCentral {H : Type*} [NormedAddCommGroup H] [InnerProductSpac
 projection $1 \in \mathcal{B}(\ell^2(\mathbb{N}, \mathbb{C}))$ is Murray–von Neumann infinite. -/
 theorem isInfiniteProjection_one_lp_two :
     IsInfiniteProjection (1 : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2) := by
-  let S : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 := lp.rightShift.toContinuousLinearMap
+  let
+    S :
+    lp (fun _
+    : ℕ
+    ↦ ℂ)
+    2 →L[ℂ]
+    lp (fun _ : ℕ ↦ ℂ) 2 := PaperLib.Analysis.VonNeumannAlgebra.rightShift.toContinuousLinearMap
   have hS : star S * S = 1 := ext fun x ↦ ext_inner_right ℂ fun y ↦ by
     rw [mul_def, comp_apply, star_eq_adjoint, adjoint_inner_left, one_def, id_apply]
-    exact lp.rightShift.inner_map_map x y
+    exact PaperLib.Analysis.VonNeumannAlgebra.rightShift.inner_map_map x y
   have hq : IsStarProjection (S * star S) :=
-    (TauCeti.IsPartialIsometry.of_star_mul_self_eq_one hS).isStarProjection_mul_star_self
+    (IsStarPartialIsometry.of_star_mul_self_eq_one hS).isStarProjection_mul_star_self
   rw [isInfiniteProjection_iff_exists]
   refine ⟨.one _, S * star S, hq, projLe_one_right _,
     murrayVonNeumannEquiv_iff.mpr ⟨S, hS, rfl⟩, fun h ↦ ?_⟩
@@ -1047,14 +1065,14 @@ normalized partial-isometry witness of $p \sim_{\mathcal{B}(\mathcal{H})} q$. -/
 noncomputable def rangeEquivOfMurrayVonNeumannEquiv
     (hp : IsStarProjection p) (hq : IsStarProjection q) (h : MurrayVonNeumannEquiv p q) :
     LinearMap.range p.toLinearMap ≃ₗ[ℂ] LinearMap.range q.toLinearMap where
-  toFun x := ⟨h.normalizedWitness x.1, h.normalizedWitness x.1,
-    DFunLike.congr_fun (h.left_mul_normalizedWitness hq) x.1⟩
-  map_add' x y := Subtype.ext (map_add h.normalizedWitness x.1 y.1)
-  map_smul' c x := Subtype.ext (map_smul h.normalizedWitness c x.1)
-  invFun y := ⟨star h.normalizedWitness y.1, star h.normalizedWitness y.1, by
+  toFun x := ⟨h.normalizedWitness x.val, h.normalizedWitness x.val,
+    DFunLike.congr_fun (h.left_mul_normalizedWitness hq) x.val⟩
+  map_add' x y := Subtype.ext (map_add h.normalizedWitness x.val y.val)
+  map_smul' c x := Subtype.ext (map_smul h.normalizedWitness c x.val)
+  invFun y := ⟨star h.normalizedWitness y.val, star h.normalizedWitness y.val, by
     have hs := congrArg star (h.normalizedWitness_mul_right hp)
     rw [star_mul, hp.isSelfAdjoint.star_eq] at hs
-    exact DFunLike.congr_fun hs y.1⟩
+    exact DFunLike.congr_fun hs y.val⟩
   left_inv := fun ⟨_, x, rfl⟩ ↦ Subtype.ext <|
     (DFunLike.congr_fun (h.star_normalizedWitness_mul_self hp hq) (p x)).trans
       (DFunLike.congr_fun hp.isIdempotentElem.eq x)
@@ -1066,13 +1084,13 @@ noncomputable def rangeEquivOfMurrayVonNeumannEquiv
 @[simp] lemma rangeEquivOfMurrayVonNeumannEquiv_apply_coe
     (hp : IsStarProjection p) (hq : IsStarProjection q) (h : MurrayVonNeumannEquiv p q)
     (x : LinearMap.range p.toLinearMap) :
-    (rangeEquivOfMurrayVonNeumannEquiv hp hq h x : H) = h.normalizedWitness x.1 := rfl
+    (rangeEquivOfMurrayVonNeumannEquiv hp hq h x : H) = h.normalizedWitness x.val := rfl
 
 /-- Underlying vector of `(rangeEquivOfMurrayVonNeumannEquiv hp hq h).symm y`. -/
 @[simp] lemma rangeEquivOfMurrayVonNeumannEquiv_symm_apply_coe
     (hp : IsStarProjection p) (hq : IsStarProjection q) (h : MurrayVonNeumannEquiv p q)
     (y : LinearMap.range q.toLinearMap) :
-    ((rangeEquivOfMurrayVonNeumannEquiv hp hq h).symm y : H) = star h.normalizedWitness y.1 := rfl
+    ((rangeEquivOfMurrayVonNeumannEquiv hp hq h).symm y : H) = star h.normalizedWitness y.val := rfl
 
 end Complete
 
@@ -1086,12 +1104,12 @@ noncomputable def rangeAddEquivOfOrthogonal {p q : H →L[ℂ] H}
     rw [map_add, ← mul_apply_eq_comp, ← mul_apply_eq_comp, hp.eq, hpq, zero_apply, add_zero]
   have hq_add (u v : H) : q (p u + q v) = q v := by
     rw [map_add, ← mul_apply_eq_comp, ← mul_apply_eq_comp, hqp, hq.eq, zero_apply, zero_add]
-  { toFun := fun z ↦ (⟨p z.1, z.1, rfl⟩, ⟨q z.1, z.1, rfl⟩)
+  { toFun := fun z ↦ (⟨p z.val, z.val, rfl⟩, ⟨q z.val, z.val, rfl⟩)
     map_add' := fun x y ↦
-      Prod.ext (Subtype.ext (map_add p x.1 y.1)) (Subtype.ext (map_add q x.1 y.1))
+      Prod.ext (Subtype.ext (map_add p x.val y.val)) (Subtype.ext (map_add q x.val y.val))
     map_smul' := fun c x ↦
-      Prod.ext (Subtype.ext (map_smul p c x.1)) (Subtype.ext (map_smul q c x.1))
-    invFun := fun uv ↦ ⟨uv.1.1 + uv.2.1, uv.1.1 + uv.2.1, by
+      Prod.ext (Subtype.ext (map_smul p c x.val)) (Subtype.ext (map_smul q c x.val))
+    invFun := fun uv ↦ ⟨uv.1.val + uv.2.val, uv.1.val + uv.2.val, by
       rcases uv with ⟨⟨_, u, rfl⟩, ⟨_, v, rfl⟩⟩
       exact congrArg₂ (· + ·) (hp_add u v) (hq_add u v)⟩
     left_inv := fun ⟨_, x, rfl⟩ ↦ Subtype.ext (congrArg₂ (· + ·) (hp_add x x) (hq_add x x))
@@ -1102,13 +1120,14 @@ noncomputable def rangeAddEquivOfOrthogonal {p q : H →L[ℂ] H}
 @[simp] lemma rangeAddEquivOfOrthogonal_apply {p q : H →L[ℂ] H} (hp : IsIdempotentElem p)
     (hq : IsIdempotentElem q) (hpq : p * q = 0) (hqp : q * p = 0)
     (z : LinearMap.range (p.toLinearMap + q.toLinearMap)) :
-    rangeAddEquivOfOrthogonal hp hq hpq hqp z = (⟨p z.1, z.1, rfl⟩, ⟨q z.1, z.1, rfl⟩) := rfl
+    rangeAddEquivOfOrthogonal hp hq hpq hqp z =
+        (⟨p z.val, z.val, rfl⟩, ⟨q z.val, z.val, rfl⟩) := rfl
 
 /-- Underlying vector of `(rangeAddEquivOfOrthogonal hp hq hpq hqp).symm uv`. -/
 @[simp] lemma rangeAddEquivOfOrthogonal_symm_apply_coe {p q : H →L[ℂ] H} (hp : IsIdempotentElem p)
     (hq : IsIdempotentElem q) (hpq : p * q = 0) (hqp : q * p = 0)
     (uv : LinearMap.range p.toLinearMap × LinearMap.range q.toLinearMap) :
-    ((rangeAddEquivOfOrthogonal hp hq hpq hqp).symm uv : H) = uv.1.1 + uv.2.1 := rfl
+    ((rangeAddEquivOfOrthogonal hp hq hpq hqp).symm uv : H) = uv.1.val + uv.2.val := rfl
 
 end RangeEquiv
 
@@ -1144,12 +1163,12 @@ private noncomputable def lpShift {ι : Type*} [Infinite ι] :
     exact ((lp.memℓp x).summable h2pos).congr fun j ↦ by simp [hg_comp]
   exact
     { toFun := fun x ↦ ⟨g x, hg_mem x⟩
-      map_add' := fun x y ↦ Subtype.ext <| funext fun i ↦ by
+      map_add' := fun x y ↦ lp.ext <| funext fun i ↦ by
         change g (x + y) i = g x i + g y i
         by_cases h : ∃ k : ι, f k = i
         · simp only [g, h, ↓reduceDIte]; rfl
         · simp only [g, h, ↓reduceDIte, add_zero]
-      map_smul' := fun c x ↦ Subtype.ext <| funext fun i ↦ by
+      map_smul' := fun c x ↦ lp.ext <| funext fun i ↦ by
         change g (c • x) i = c * g x i
         by_cases h : ∃ k : ι, f k = i
         · simp only [g, h, ↓reduceDIte]; rfl
@@ -1206,7 +1225,7 @@ private lemma finite_range_of_isFiniteProjection {H : Type*} [NormedAddCommGroup
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have : Module.Finite ℂ (lp (fun _ : w ↦ ℂ) 2) :=
-      Module.Finite.of_injective coeLin Subtype.val_injective
+      Module.Finite.of_injective coeLin DFunLike.coe_injective
     exact hinf (Module.Finite.equiv b.repr.toLinearEquiv.symm)
   let U : K →ₗᵢ[ℂ] K :=
     b.repr.symm.toLinearIsometry.comp (lpShift.comp b.repr.toLinearIsometry)
@@ -1227,7 +1246,7 @@ private lemma finite_range_of_isFiniteProjection {H : Type*} [NormedAddCommGroup
     rw [hpx]
   have hV_left : p * V = V := ext fun x ↦ by
     rw [mul_def, comp_apply]
-    exact (hK_mem (V x)).mp (U (pK x)).2
+    exact (hK_mem (V x)).mp (U (pK x)).property
   let q : H →L[ℂ] H := V * star V
   have hq : IsStarProjection q := ⟨by
     change (V * star V) * (V * star V) = V * star V
@@ -1249,7 +1268,7 @@ private lemma finite_range_of_isFiniteProjection {H : Type*} [NormedAddCommGroup
     simp
   have hqv₀ : q v₀ = 0 := by
     rw [show q = V * star V from rfl, mul_def, comp_apply, hv₀_star, map_zero]
-  have hpv₀ : p v₀ = v₀ := (hK_mem v₀).mp (b i₀).2
+  have hpv₀ : p v₀ = v₀ := (hK_mem v₀).mp (b i₀).property
   have hv₀_eq : v₀ = 0 := by rw [← hpv₀, ← hqp_eq, hqv₀]
   have hnorm : ‖b i₀‖ = 1 := b.orthonormal.1 i₀
   have hnorm0 : ‖b i₀‖ = 0 := by change ‖v₀‖ = 0; rw [hv₀_eq, norm_zero]
@@ -1281,7 +1300,7 @@ private lemma rangeDimension_rankOne {H : Type*} [NormedAddCommGroup H] [InnerPr
     { toFun := fun c ↦ ⟨c • u, c • u, by simp [InnerProductSpace.rankOne_apply, hu]⟩
       map_add' := fun a b ↦ Subtype.ext (add_smul a b u)
       map_smul' := fun a b ↦ Subtype.ext (mul_smul a b u)
-      invFun := fun y ↦ ⟪u, y.1⟫_ℂ
+      invFun := fun y ↦ ⟪u, y.val⟫_ℂ
       left_inv := fun c ↦ by simp [inner_smul_right, hu]
       right_inv := fun ⟨_, x, rfl⟩ ↦ Subtype.ext <| by
         simp [InnerProductSpace.rankOne_apply, inner_smul_right, hu] }

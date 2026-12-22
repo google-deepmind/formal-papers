@@ -12,6 +12,7 @@ import Mathlib.Algebra.Order.Round
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Analytic
 import Mathlib.Analysis.Calculus.MeanValue
@@ -24,7 +25,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Topology.Compactness.Compact
 import TauCeti.Analysis.Complex.BranchLogRoot
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.Conformal.Rouche
 
 /-!
@@ -82,6 +83,8 @@ All results are proved under standard Lean axioms.
 - S. Beraha, J. Kahane, and N. J. Weiss, *Limits of zeroes of recursively defined families of
   polynomials*, in *Studies in Foundations and Combinatorics*, Adv. Math. Suppl. Stud., Vol. 1,
   Academic Press, 1978, pp. 213–232.
+* Bilal Ahmad Rather, *On roots of domination polynomials for friendship and book graphs*,
+  arXiv:2604.08998 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -941,7 +944,7 @@ private lemma finite_zeros_on_compact {U K : Set ℂ} {f : ℂ → ℂ} (hU_conn
   have hZ_compact : IsCompact Z := by
     rw [show Z = ((↑) : K → ℂ) '' {x : K | f x = 0} by ext z; simp [Z, and_comm]]
     exact (isClosed_singleton.preimage (hf.continuousOn.mono hKU).domRestrict).isCompact.image
-      continuous_subtype_val
+      continuous_subtypeVal
   have : CompactSpace Z := isCompact_iff_compactSpace.mp hZ_compact
   have : DiscreteTopology Z := by
     rw [discreteTopology_iff_singleton_mem_nhds]; rintro ⟨z, hzK, _⟩
@@ -1044,7 +1047,7 @@ private lemma exists_nth_root_tendsto {c₀ w₀ : ℂ} (hc₀ : c₀ ≠ 0) (hw
   refine ⟨w, fun n hn ↦ ?_, ?_⟩
   · have hn_neC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     change (exp ((a n : ℂ) + (θ n : ℂ) * I)) ^ n = c₀
-    rw [← exp_nat_mul, show (n : ℂ) * ((a n : ℂ) + (θ n : ℂ) * I) =
+    rw [← exp_natCast_mul, show (n : ℂ) * ((a n : ℂ) + (θ n : ℂ) * I) =
         ((Real.log ‖c₀‖ : ℂ) + (c₀.arg : ℂ) * I) + (k n : ℂ) * (2 * ↑Real.pi * I) by
       simp only [a, θ, ofReal_div, ofReal_add, ofReal_mul, ofReal_ofNat, ofReal_intCast,
         ofReal_natCast]; field_simp [hn_neC]; ring,

@@ -42,6 +42,15 @@ state type `X : Type u` and an action type `A : Type v` (using Mathlib's `SetRel
 - `SetRel.isApartness_compl_iff_isStrongBisimulation`,
   `SetRel.apart_iff_not_strongBisim`, `SetRel.apartRel_eq_compl_strongBisimRel`:
   Geuvers--Jacobs complement duality.
+
+## References
+
+* Rot, Junges, Beohar (2024), Relating Apartness and Branching Bisimulation Games, LNCS 14560 /
+  arXiv:2411.02977 (CC-BY-4.0) — originating paper introducing the Spoiler-winning-region to
+  apartness correspondence, reachability-game modal fixed-point formulation, and bounded-depth
+  stratifications; unattributed in all modules and JSONL files.
+* Geuvers & Jacobs (2021), LMCS 2021 — cited only informally in prose/JSONL notes without full
+  bibliographic metadata (title, year, DOI/URL).
 -/
 
 @[expose] public section

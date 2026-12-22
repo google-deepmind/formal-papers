@@ -55,6 +55,12 @@ pp. 99–111) under standard Lean axioms:
   `BooleanFunction.trace_monomial_quad_half_pow_eq_zero`,
   `BooleanFunction.trace_monomial_quad_exists_nonzero_linearStructure_of_odd`: weight-one
   additivity, half-degree vanishing, and odd-degree sharpness witnesses.
+
+## References
+
+* Alexandr Polujan, Enes Pasalic, Sadmir Kudin, Fengrong Zhang, *Bent functions satisfying the
+  dual bent condition and permutations with the $(\mathcal{A}_m)$ property*, arXiv:2310.10162
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -364,7 +370,7 @@ theorem trace_monomial_no_nonzero_linearStructure_of_popcount_ge_three {m : ℕ}
   have hfinrank : Module.finrank (ZMod 2) F = m := finrank_zmod2_of_card_eq_two_pow hcard
   have htrace_eq : ∀ y : F,
       algebraMap (ZMod 2) F (Algebra.trace (ZMod 2) F y) =
-        ∑ r : Fin m, y ^ (2 ^ r.1) := fun y ↦ by
+        ∑ r : Fin m, y ^ (2 ^ r.val) := fun y ↦ by
     have h1 := FiniteField.algebraMap_trace_eq_sum_pow (ZMod 2) F y
     rwa [hfinrank, Nat.card_eq_fintype_card, ZMod.card, Finset.sum_range] at h1
   have hs_lt : s < 2 ^ m := by
@@ -414,35 +420,36 @@ theorem trace_monomial_no_nonzero_linearStructure_of_popcount_ge_three {m : ℕ}
       | succ q ih => rw [pow_succ, pow_mul, ih, hfrob_m]
     rw [hpow_q]
   have hfrob_eFin : ∀ (x : F) (a r : Fin m),
-      (x ^ (2 ^ a.1)) ^ (2 ^ r.1) = x ^ (2 ^ (eFin.symm (eFin a + eFin r)).1) := fun x a r ↦ by
+      (x ^ (2 ^ a.val)) ^ (2 ^ r.val) = x ^ (2 ^ (eFin.symm (eFin a + eFin r)).val) :=
+    fun x a r ↦ by
     rw [← pow_mul, ← pow_add, hfrob_mod]
     congr 2
-    have h1 : ∀ z : ZMod m, (eFin.symm z).1 = z.val := fun z ↦ by
+    have h1 : ∀ z : ZMod m, (eFin.symm z).val = z.val := fun z ↦ by
       cases m with
       | zero => exact absurd rfl (NeZero.ne 0)
       | succ _ => rfl
-    have h2 : ∀ k : Fin m, eFin k = (k.1 : ZMod m) := fun k ↦ by
+    have h2 : ∀ k : Fin m, eFin k = (k.val : ZMod m) := fun k ↦ by
       cases m with
       | zero => exact absurd rfl (NeZero.ne 0)
       | succ _ =>
-        have hv : (eFin k).val = k.1 := by
+        have hv : (eFin k).val = k.val := by
           have := h1 (eFin k); rwa [eFin.symm_apply_apply] at this
         rw [← hv, ZMod.natCast_zmod_val]
     rw [h1, h2 a, h2 r, ← Nat.cast_add, ZMod.val_natCast]
-  let v : ZMod m → F := fun r ↦ c ^ (2 ^ (eFin.symm r).1)
+  let v : ZMod m → F := fun r ↦ c ^ (2 ^ (eFin.symm r).val)
   let coeff : Finset (Fin m) → F := fun A ↦
     if 1 ≤ A.card ∧ A.card < B.card then
       ∑ r : ZMod m, if A.image eFin ⊆ B.image (· + r) then v r else 0
     else 0
   have hcoeff_eval : ∀ y : F,
-      (∑ A : Finset (Fin m), coeff A * ∏ b ∈ A, y ^ (2 ^ b.1)) = 0 := by
+      (∑ A : Finset (Fin m), coeff A * ∏ b ∈ A, y ^ (2 ^ b.val)) = 0 := by
     intro y
     have htr := htr_zero y
     rw [htrace_eq] at htr
     rw [← htr]
     have hbin : (y + 1) ^ s + y ^ s + 1 =
         ∑ A ∈ ((bitSupport m s).powerset.erase ∅).erase (bitSupport m s),
-          ∏ b ∈ A, y ^ (2 ^ b.1) := by
+          ∏ b ∈ A, y ^ (2 ^ b.val) := by
       rw [add_one_pow_eq_sum_powerset_bitSupport hs_lt y]
       have hne_full : bitSupport m s ≠ ∅ := fun hemp ↦ by
         have := congrArg Finset.card hemp
@@ -451,16 +458,16 @@ theorem trace_monomial_no_nonzero_linearStructure_of_popcount_ge_three {m : ℕ}
       have hmem_full' : bitSupport m s ∈ (bitSupport m s).powerset.erase ∅ :=
         Finset.mem_erase.mpr ⟨hne_full, Finset.mem_powerset_self _⟩
       rw [← Finset.add_sum_erase _ _ hmem_empty, ← Finset.add_sum_erase _ _ hmem_full']
-      have hprod_full : ∏ b ∈ bitSupport m s, y ^ (2 ^ b.1) = y ^ s := by
+      have hprod_full : ∏ b ∈ bitSupport m s, y ^ (2 ^ b.val) = y ^ s := by
         rw [Finset.prod_pow_eq_pow_sum, sum_two_pow_bitSupport hs_lt]
       simp only [Finset.prod_empty, hprod_full]
       rw [show ∀ p q : F, (1 + (p + q)) + p + 1 = q + (p + p) + (1 + 1) from fun _ _ ↦ by ring,
         CharTwo.add_self_eq_zero, CharTwo.add_self_eq_zero, add_zero, add_zero]
     have hexp :
-        (∑ r : Fin m, (c * ((y + 1) ^ s + y ^ s + 1)) ^ (2 ^ r.1)) =
+        (∑ r : Fin m, (c * ((y + 1) ^ s + y ^ s + 1)) ^ (2 ^ r.val)) =
           ∑ r : ZMod m, ∑ A ∈ (Finset.univ : Finset (Finset (Fin m))).filter
               (fun A ↦ 1 ≤ A.card ∧ A.card < B.card ∧ A.image eFin ⊆ B.image (· + r)),
-            v r * ∏ b ∈ A, y ^ (2 ^ b.1) := by
+            v r * ∏ b ∈ A, y ^ (2 ^ b.val) := by
       rw [← Equiv.sum_comp eFin.symm]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       rw [mul_pow, hbin, sum_pow_two_pow_char_two, Finset.mul_sum]
@@ -475,7 +482,7 @@ theorem trace_monomial_no_nonzero_linearStructure_of_popcount_ge_three {m : ℕ}
         rw [Finset.mem_filter]
         refine ⟨Finset.mem_univ _, ?_, ?_, ?_⟩
         · rw [Finset.card_image_of_injective _ shift.injective]
-          exact Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hA.2.1)
+          exact Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hA.2.1)
         · rw [Finset.card_image_of_injective _ shift.injective, hB_card,
             ← card_bitSupport_eq_popcount hs_lt]
           exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hA.2.2, hA.1⟩)
@@ -568,8 +575,8 @@ theorem trace_monomial_no_nonzero_linearStructure_of_popcount_ge_three {m : ℕ}
   rw [map_zero, htrace_eq]
   set y₀ := α⁻¹ * x₀
   rw [← Equiv.sum_comp eFin.symm]
-  have hterm : ∀ r : ZMod m, (c * y₀ ^ s) ^ (2 ^ (eFin.symm r).1) =
-      v r * ∏ b ∈ B.image (· + r), y₀ ^ (2 ^ (eFin.symm b).1) := fun r ↦ by
+  have hterm : ∀ r : ZMod m, (c * y₀ ^ s) ^ (2 ^ (eFin.symm r).val) =
+      v r * ∏ b ∈ B.image (· + r), y₀ ^ (2 ^ (eFin.symm b).val) := fun r ↦ by
     rw [mul_pow, ← sum_two_pow_bitSupport hs_lt, ← Finset.prod_pow_eq_pow_sum]
     congr 1
     rw [← Finset.prod_pow, Finset.prod_image (fun _ _ _ _ h ↦ add_right_cancel h),
@@ -582,9 +589,9 @@ theorem trace_monomial_no_nonzero_linearStructure_of_popcount_ge_three {m : ℕ}
   refine Finset.sum_eq_zero fun T _ ↦ ?_
   have hconst_prod :
       (∑ i ∈ Finset.univ.filter (fun r : ZMod m ↦ B.image (· + r) = T),
-          v i * ∏ b ∈ B.image (· + i), y₀ ^ (2 ^ (eFin.symm b).1)) =
+          v i * ∏ b ∈ B.image (· + i), y₀ ^ (2 ^ (eFin.symm b).val)) =
         (∑ i ∈ Finset.univ.filter (fun r : ZMod m ↦ B.image (· + r) = T), v i) *
-          ∏ b ∈ T, y₀ ^ (2 ^ (eFin.symm b).1) := by
+          ∏ b ∈ T, y₀ ^ (2 ^ (eFin.symm b).val) := by
     rw [Finset.sum_mul]
     exact Finset.sum_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.mp hi).2]
   rw [hconst_prod]
@@ -593,7 +600,7 @@ theorem trace_monomial_no_nonzero_linearStructure_of_popcount_ge_three {m : ℕ}
     have hr₀_eq : B.image (· + r₀) = T := (Finset.mem_filter.mp hr₀).2
     have hsum_shift :
         (∑ r ∈ Finset.univ.filter (fun r : ZMod m ↦ B.image (· + r) = T), v r) =
-          (∑ t : ZMod m, if B ⊆ B.image (· + t) then v t else 0) ^ (2 ^ (eFin.symm r₀).1) := by
+          (∑ t : ZMod m, if B ⊆ B.image (· + t) then v t else 0) ^ (2 ^ (eFin.symm r₀).val) := by
       rw [← Finset.sum_filter, sum_pow_two_pow_char_two]
       refine Finset.sum_bij (fun r _ ↦ r - r₀) ?_ ?_ ?_ ?_
       · intro r hr

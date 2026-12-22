@@ -36,6 +36,11 @@ m(n - 1) + m \left(\frac{m - n\kappa}{m + n\kappa}\right)^2$ for $0 \le \kappa <
   lower bound for inhomogeneously $\kappa$-singular column vectors ($0 \le \kappa < m$).
 - `DiophantineApproximation.le_dimH_inhomSingularMat`: multi-column Hausdorff dimension lower
   bound for inhomogeneously $\kappa$-singular $m \times n$ matrices ($0 \le \kappa < m / n$).
+
+## References
+
+* Bing Li, Bo Wang, *Ramírez's problems and fibers on well approximable set of systems of affine
+  forms*, arXiv:2504.02583 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

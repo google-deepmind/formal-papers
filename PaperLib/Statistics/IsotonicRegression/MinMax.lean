@@ -43,6 +43,12 @@ and ordered interval-block reduction with adjacent-violator pooling invariance.
   `ProbabilityTheory.antitoneLSE_const_on_union_of_weightedMean_le`,
   `ProbabilityTheory.antitoneLSE_eq_of_le_succ`: interval-block reduction, canonical level-set
   blocks, directional perturbation, and adjacent-violator pooling invariance.
+
+## References
+
+* Alexander Henzi, Alexandre Moesching, Lutz Duembgen, *Accelerating the pool-adjacent-violators
+  algorithm for isotonic distributional regression*, arXiv:2006.05527 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -620,15 +626,16 @@ private lemma bound_succ_le_castSucc (P : IntervalBlockPartition m) {u v : Fin P
 
 /-- The `s`-th interval block `{j : Fin m | P.bound s.castSucc ≤ j.1 ∧ j.1 < P.bound s.succ}`. -/
 def block (P : IntervalBlockPartition m) (s : Fin P.numBlocks) : Finset (Fin m) :=
-  Finset.univ.filter fun j ↦ P.bound s.castSucc ≤ j.1 ∧ j.1 < P.bound s.succ
+  Finset.univ.filter fun j ↦ P.bound s.castSucc ≤ j.val ∧ j.val < P.bound s.succ
 
 /-- Definitional expansion of `P.block`. -/
 theorem block_def (P : IntervalBlockPartition m) (s : Fin P.numBlocks) :
-    P.block s = Finset.univ.filter fun j ↦ P.bound s.castSucc ≤ j.1 ∧ j.1 < P.bound s.succ := rfl
+    P.block s = Finset.univ.filter fun j ↦ P.bound s.castSucc ≤ j.val ∧
+        j.val < P.bound s.succ := rfl
 
 @[simp, grind =] theorem mem_block_iff (P : IntervalBlockPartition m)
     {s : Fin P.numBlocks} {j : Fin m} :
-    j ∈ P.block s ↔ P.bound s.castSucc ≤ j.1 ∧ j.1 < P.bound s.succ := by
+    j ∈ P.block s ↔ P.bound s.castSucc ≤ j.val ∧ j.val < P.bound s.succ := by
   simp only [block_def, Finset.mem_filter, Finset.mem_univ, true_and]
 
 /-- Every block `P.block s` is nonempty. -/
@@ -649,21 +656,21 @@ theorem disjoint_block (P : IntervalBlockPartition m) {s₁ s₂ : Fin P.numBloc
 /-- Every index `j : Fin m` belongs to some block `P.block s`. -/
 theorem exists_mem_block (P : IntervalBlockPartition m) (j : Fin m) :
     ∃ s : Fin P.numBlocks, j ∈ P.block s := by
-  have h0 := P.numBlocks_pos (Nat.zero_lt_of_lt j.2)
-  let S := Finset.univ.filter fun s : Fin P.numBlocks ↦ P.bound s.castSucc ≤ j.1
+  have h0 := P.numBlocks_pos (Nat.zero_lt_of_lt j.isLt)
+  let S := Finset.univ.filter fun s : Fin P.numBlocks ↦ P.bound s.castSucc ≤ j.val
   have hSne : S.Nonempty := ⟨⟨0, h0⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
     rw [show (⟨0, h0⟩ : Fin P.numBlocks).castSucc = 0 from Fin.ext rfl, P.bound_zero]
     exact Nat.zero_le _⟩⟩
   let s := S.max' hSne
   refine ⟨s, (P.mem_block_iff).mpr ⟨(Finset.mem_filter.mp (Finset.max'_mem S hSne)).2, ?_⟩⟩
   by_contra hnot; have hle := Nat.le_of_not_lt hnot
-  by_cases hs1 : s.1 + 1 < P.numBlocks
-  · let s' : Fin P.numBlocks := ⟨s.1 + 1, hs1⟩
-    exact Nat.lt_irrefl s.1 (Nat.lt_of_lt_of_le (Nat.lt_succ_self s.1)
+  by_cases hs1 : s.val + 1 < P.numBlocks
+  · let s' : Fin P.numBlocks := ⟨s.val + 1, hs1⟩
+    exact Nat.lt_irrefl s.val (Nat.lt_of_lt_of_le (Nat.lt_succ_self s.val)
       (Finset.le_max' S s' (Finset.mem_filter.mpr
         ⟨Finset.mem_univ _, by rwa [show s'.castSucc = s.succ from Fin.ext rfl]⟩)))
   · rw [show s.succ = Fin.last P.numBlocks from Fin.ext (by simp; omega), P.bound_last] at hle
-    exact absurd hle (Nat.not_le_of_gt j.2)
+    exact absurd hle (Nat.not_le_of_gt j.isLt)
 
 /-- The blocks `P.block s` partition `Finset.univ`. -/
 theorem biUnion_block_eq_univ (P : IntervalBlockPartition m) :
@@ -699,7 +706,7 @@ theorem blockOfIndex_mono (P : IntervalBlockPartition m) : Monotone P.blockOfInd
   intro i j hij; by_contra hlt; push Not at hlt
   have hi := (P.mem_block_iff).mp (P.mem_block_blockOfIndex i)
   have hj := (P.mem_block_iff).mp (P.mem_block_blockOfIndex j)
-  have := P.bound_succ_le_castSucc hlt; have hij' : i.1 ≤ j.1 := hij; omega
+  have := P.bound_succ_le_castSucc hlt; have hij' : i.val ≤ j.val := hij; omega
 
 /-- Set of vectors `f : Fin m → ℝ` constant on every block `P.block s`. -/
 def blockConstSet (P : IntervalBlockPartition m) : Set (Fin m → ℝ) :=
@@ -763,7 +770,7 @@ end IntervalBlockPartition
 
 /-- The singleton interval-block partition of `Fin m` into `m` blocks `[s, s + 1)`. -/
 def singletonIntervalBlockPartition (m : ℕ) : IntervalBlockPartition m where
-  numBlocks := m; bound t := t.1; bound_zero := rfl; bound_last := rfl
+  numBlocks := m; bound t := t.val; bound_zero := rfl; bound_last := rfl
   strictMono_bound := Fin.val_strictMono
 
 @[simp] theorem singletonIntervalBlockPartition_numBlocks (m : ℕ) :
@@ -773,14 +780,14 @@ def singletonIntervalBlockPartition (m : ℕ) : IntervalBlockPartition m where
     (singletonIntervalBlockPartition m).block s = {s} := by
   ext j; rw [(singletonIntervalBlockPartition m).mem_block_iff (s := s) (j := j),
     Finset.mem_singleton, Fin.ext_iff]
-  change s.1 ≤ j.1 ∧ j.1 < s.1 + 1 ↔ j.1 = s.1; omega
+  change s.val ≤ j.val ∧ j.val < s.val + 1 ↔ j.val = s.val; omega
 
 /-- Every `f : Fin m → ℝ` belongs to `(singletonIntervalBlockPartition m).blockConstSet`. -/
 theorem mem_singletonIntervalBlockPartition_blockConstSet {m : ℕ} (f : Fin m → ℝ) :
     f ∈ (singletonIntervalBlockPartition m).blockConstSet := fun s i hi j hj ↦ by
   rw [IntervalBlockPartition.mem_block_iff] at hi hj
-  exact congrArg f (Fin.ext (by change s.1 ≤ i.1 ∧ i.1 < s.1 + 1 at hi
-                                change s.1 ≤ j.1 ∧ j.1 < s.1 + 1 at hj; omega))
+  exact congrArg f (Fin.ext (by change s.val ≤ i.val ∧ i.val < s.val + 1 at hi
+                                change s.val ≤ j.val ∧ j.val < s.val + 1 at hj; omega))
 
 /-- Pythagorean within- and between-block decomposition of `weightedSqLoss` on `P`. -/
 theorem weightedSqLoss_expand {m : ℕ} (P : IntervalBlockPartition m)
@@ -827,7 +834,7 @@ theorem antitoneLSE_eq_expand_antitoneLSE {m : ℕ} (P : IntervalBlockPartition 
   rw [← hφ] at hloss; exact hloss.trans (weightedSqLoss_antitoneLSE_le hw hg)
 
 private lemma mem_iff_val_lt_card_of_lower {m : ℕ} {A : Finset (Fin m)}
-    (hA : ∀ i j : Fin m, i ≤ j → j ∈ A → i ∈ A) (j : Fin m) : j ∈ A ↔ j.1 < A.card := by
+    (hA : ∀ i j : Fin m, i ≤ j → j ∈ A → i ∈ A) (j : Fin m) : j ∈ A ↔ j.val < A.card := by
   constructor
   · intro hj; have hle := Finset.card_le_card (fun i hi ↦ hA i j (Finset.mem_Iic.mp hi) hj)
     rw [Fin.card_Iic] at hle; exact Nat.lt_of_succ_le hle
@@ -848,9 +855,9 @@ theorem exists_canonical_intervalBlockPartition {m : ℕ} {w : Fin m → ℝ} (h
   have hL_len : L.length = img.card := by simp only [L, List.length_reverse, Finset.length_sort]
   have hL_nodup := List.nodup_reverse.mpr (img.sort_nodup (· ≤ ·))
   have hL_pair := List.pairwise_reverse.mpr (img.pairwise_sort (· ≤ ·))
-  let d := img.card; let r : Fin d → ℝ := fun s ↦ L[s.1]'(hL_len.symm ▸ s.2)
+  let d := img.card; let r : Fin d → ℝ := fun s ↦ L[s.val]'(hL_len.symm ▸ s.isLt)
   have hr_anti : StrictAnti r := fun s₁ s₂ hlt ↦ lt_of_le_of_ne
-    (List.pairwise_iff_getElem.mp hL_pair s₁.1 s₂.1 _ _ hlt)
+    (List.pairwise_iff_getElem.mp hL_pair s₁.val s₂.val _ _ hlt)
     (fun heq ↦ absurd (Fin.ext ((hL_nodup.getElem_inj_iff).mp heq.symm)) hlt.ne)
   have hr_mem : ∀ s : Fin d, r s ∈ img := fun s ↦
     (Finset.mem_sort (· ≤ ·)).mp (List.mem_reverse.mp (List.getElem_mem _))
@@ -858,57 +865,57 @@ theorem exists_canonical_intervalBlockPartition {m : ℕ} {w : Fin m → ℝ} (h
     obtain ⟨k, hk, heq⟩ := List.mem_iff_getElem.mp
       (List.mem_reverse.mpr ((Finset.mem_sort (· ≤ ·)).mpr hξ))
     exact ⟨⟨k, Nat.lt_of_lt_of_eq hk hL_len⟩, heq⟩
-  let b : Fin (d + 1) → ℕ := fun t ↦ if h : t.1 < d then (gtFinset f (r ⟨t.1, h⟩)).card else m
+  let b : Fin (d + 1) → ℕ := fun t ↦ if h : t.val < d then (gtFinset f (r ⟨t.val, h⟩)).card else m
   have hgt_lower : ∀ ξ, ∀ i j : Fin m, i ≤ j → j ∈ gtFinset f ξ → i ∈ gtFinset f ξ :=
     fun _ _ _ hij hj ↦ mem_gtFinset_iff.mpr (lt_of_lt_of_le (mem_gtFinset_iff.mp hj) (hf_anti hij))
   have hb_zero : b 0 = 0 := by
-    dsimp only [b]; by_cases h0 : (0 : Fin (d + 1)).1 < d
+    dsimp only [b]; by_cases h0 : (0 : Fin (d + 1)).val < d
     · simp only [h0, ↓reduceDIte, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
       intro j hj; obtain ⟨s, hs⟩ := himg_mem (f j) (Finset.mem_image_of_mem f (Finset.mem_univ j))
       exact absurd (mem_gtFinset_iff.mp hj)
-        (not_lt_of_ge (hs ▸ hr_anti.antitone (Fin.le_def.mpr (Nat.zero_le s.1))))
+        (not_lt_of_ge (hs ▸ hr_anti.antitone (Fin.le_def.mpr (Nat.zero_le s.val))))
     · simp only [h0, ↓reduceDIte]; by_contra hm_pos
       exact h0 (Finset.card_pos.mpr ⟨f ⟨0, Nat.pos_of_ne_zero hm_pos⟩,
         Finset.mem_image_of_mem f (Finset.mem_univ _)⟩)
   have hb_last : b (Fin.last d) = m := by dsimp only [b]; simp
   have hb_mono : StrictMono b := fun t₁ t₂ hlt ↦ by
-    dsimp only [b]; by_cases h1 : t₁.1 < d <;> by_cases h2 : t₂.1 < d
+    dsimp only [b]; by_cases h1 : t₁.val < d <;> by_cases h2 : t₂.val < d
     · simp only [h1, h2, ↓reduceDIte]
-      have hr_lt := hr_anti (show (⟨t₁.1, h1⟩ : Fin d) < ⟨t₂.1, h2⟩ from hlt)
-      obtain ⟨j₁, _, hj₁⟩ := Finset.mem_image.mp (hr_mem ⟨t₁.1, h1⟩)
+      have hr_lt := hr_anti (show (⟨t₁.val, h1⟩ : Fin d) < ⟨t₂.val, h2⟩ from hlt)
+      obtain ⟨j₁, _, hj₁⟩ := Finset.mem_image.mp (hr_mem ⟨t₁.val, h1⟩)
       exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨fun j hj ↦
         mem_gtFinset_iff.mpr (lt_trans hr_lt (mem_gtFinset_iff.mp hj)), fun heq ↦
           absurd (mem_gtFinset_iff.mpr (hj₁.symm ▸ hr_lt))
             (by rw [← heq, mem_gtFinset_iff, hj₁]; exact lt_irrefl _)⟩)
     · simp only [h1, h2, ↓reduceDIte]
-      obtain ⟨j₁, _, hj₁⟩ := Finset.mem_image.mp (hr_mem ⟨t₁.1, h1⟩)
-      have hssub : gtFinset f (r ⟨t₁.1, h1⟩) ⊂ Finset.univ :=
+      obtain ⟨j₁, _, hj₁⟩ := Finset.mem_image.mp (hr_mem ⟨t₁.val, h1⟩)
+      have hssub : gtFinset f (r ⟨t₁.val, h1⟩) ⊂ Finset.univ :=
         Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ _, fun heq ↦ by
-          have hm : j₁ ∈ gtFinset f (r ⟨t₁.1, h1⟩) := heq.symm ▸ Finset.mem_univ j₁
+          have hm : j₁ ∈ gtFinset f (r ⟨t₁.val, h1⟩) := heq.symm ▸ Finset.mem_univ j₁
           rw [mem_gtFinset_iff, hj₁] at hm; exact lt_irrefl _ hm⟩
       simpa only [Finset.card_univ, Fintype.card_fin] using Finset.card_lt_card hssub
     · exact absurd (lt_trans (Fin.lt_def.mp hlt) h2) h1
-    · have hle : t₂.1 ≤ d := Nat.le_of_lt_succ t₂.2; have : t₁.1 < t₂.1 := hlt; omega
+    · have hle : t₂.val ≤ d := Nat.le_of_lt_succ t₂.isLt; have : t₁.val < t₂.val := hlt; omega
   let P : IntervalBlockPartition m := ⟨d, b, hb_zero, hb_last, hb_mono⟩
   have hP_block : ∀ s : Fin d, P.block s = levelFinset f (r s) := fun s ↦ by
     ext j; rw [P.mem_block_iff, mem_levelFinset_iff]
-    have hlo : P.bound s.castSucc ≤ j.1 ↔ f j ≤ r s := by
+    have hlo : P.bound s.castSucc ≤ j.val ↔ f j ≤ r s := by
       have h1 : P.bound s.castSucc = (gtFinset f (r s)).card := by
-        change b s.castSucc = _; dsimp only [b]; simp only [Fin.val_castSucc, s.2, ↓reduceDIte]
+        change b s.castSucc = _; dsimp only [b]; simp only [Fin.val_castSucc, s.isLt, ↓reduceDIte]
       rw [h1, ← not_lt, ← mem_iff_val_lt_card_of_lower (hgt_lower (r s)) j,
         mem_gtFinset_iff, not_lt]
-    have hhi : j.1 < P.bound s.succ ↔ r s ≤ f j := by
+    have hhi : j.val < P.bound s.succ ↔ r s ≤ f j := by
       obtain ⟨u, hu⟩ := himg_mem (f j) (Finset.mem_image_of_mem f (Finset.mem_univ j))
-      by_cases hs1 : s.1 + 1 < d
-      · have h1 : P.bound s.succ = (gtFinset f (r ⟨s.1 + 1, hs1⟩)).card := by
+      by_cases hs1 : s.val + 1 < d
+      · have h1 : P.bound s.succ = (gtFinset f (r ⟨s.val + 1, hs1⟩)).card := by
           change b s.succ = _; dsimp only [b]; simp only [Fin.val_succ, hs1, ↓reduceDIte]
-        rw [h1, ← mem_iff_val_lt_card_of_lower (hgt_lower (r ⟨s.1 + 1, hs1⟩)) j,
+        rw [h1, ← mem_iff_val_lt_card_of_lower (hgt_lower (r ⟨s.val + 1, hs1⟩)) j,
           mem_gtFinset_iff, ← hu]
         exact ⟨fun hlt ↦ hr_anti.antitone (Nat.le_of_lt_succ (hr_anti.lt_iff_gt.mp hlt)),
           fun hle ↦ hr_anti (Nat.lt_succ_of_le (hr_anti.le_iff_ge.mp hle))⟩
       · have hlast : s.succ = Fin.last d := Fin.ext (by simp; omega)
-        rw [hlast, P.bound_last, iff_true_intro j.2, true_iff, ← hu]
-        exact hr_anti.antitone (show u.1 ≤ s.1 from by have := u.2; omega)
+        rw [hlast, P.bound_last, iff_true_intro j.isLt, true_iff, ← hu]
+        exact hr_anti.antitone (show u.val ≤ s.val from by have := u.isLt; omega)
     rw [hlo, hhi, le_antisymm_iff]
   refine ⟨P, r, hr_anti, hP_block, fun s ↦ ?_, funext fun j ↦ ?_⟩
   · rw [hP_block s]; obtain ⟨j, _, hj⟩ := Finset.mem_image.mp (hr_mem s)
@@ -943,7 +950,7 @@ theorem blockPairPerturb_def {m : ℕ} (P : IntervalBlockPartition m) (w f : Fin
 theorem blockPairPerturb_mem_antitoneCone {m : ℕ} (P : IntervalBlockPartition m)
     {w f : Fin m → ℝ} {r : Fin P.numBlocks → ℝ} (hw : ∀ j, 0 < w j)
     (hf : f ∈ antitoneCone (id : Fin m → Fin m)) (hfr : f = P.expand r)
-    {s₁ s₂ : Fin P.numBlocks} (hs : s₂.1 = s₁.1 + 1) {t : ℝ} (ht0 : 0 ≤ t)
+    {s₁ s₂ : Fin P.numBlocks} (hs : s₂.val = s₁.val + 1) {t : ℝ} (ht0 : 0 ≤ t)
     (ht : t * (1 / setWeight w (P.block s₁) + 1 / setWeight w (P.block s₂)) ≤ r s₁ - r s₂) :
     blockPairPerturb P w f s₁ s₂ t ∈ antitoneCone (id : Fin m → Fin m) := by
   have hr_anti := mem_antitoneCone_iff_antitone.mp ((P.expand_mem_antitoneCone_iff r).mp (hfr ▸ hf))
@@ -971,11 +978,12 @@ theorem blockPairPerturb_mem_antitoneCone {m : ℕ} (P : IntervalBlockPartition 
     · by_cases hv2 : v = s₂
       · exact hu1 ▸ hv2 ▸ hgap
       · have hs2v : s₂ ≤ v := Fin.le_def.mpr (by
-          have h1 : s₁.1 < v.1 := hu1 ▸ huv_lt; have h2 : v.1 ≠ s₂.1 := fun h ↦ hv2 (Fin.ext h)
+          have h1 : s₁.val < v.val := hu1 ▸ huv_lt; have h2 : v.val ≠ s₂.val :=
+              fun h ↦ hv2 (Fin.ext h)
           omega)
         exact (h_le_r v hv2).trans ((hr_anti hs2v).trans ((hr_le s₂ hs_ne.symm).trans (hu1 ▸ hgap)))
     · by_cases hv2 : v = s₂
-      · have hus1 : u ≤ s₁ := Fin.le_def.mpr (by have h1 : u.1 < s₂.1 := hv2 ▸ huv_lt; omega)
+      · have hus1 : u ≤ s₁ := Fin.le_def.mpr (by have h1 : u.val < s₂.val := hv2 ▸ huv_lt; omega)
         exact (hv2 ▸ hgap).trans ((h_le_r s₁ hs_ne).trans ((hr_anti hus1).trans (hr_le u hu1)))
       · exact (h_le_r v hv2).trans ((hr_anti huv).trans (hr_le u hu1))
 
@@ -984,7 +992,7 @@ theorem blockPairPerturb_mem_antitoneCone {m : ℕ} (P : IntervalBlockPartition 
 theorem exists_pos_blockPairPerturb_mem_antitoneCone {m : ℕ} (P : IntervalBlockPartition m)
     {w f : Fin m → ℝ} {r : Fin P.numBlocks → ℝ} (hw : ∀ j, 0 < w j)
     (hf : f ∈ antitoneCone (id : Fin m → Fin m)) (hfr : f = P.expand r)
-    {s₁ s₂ : Fin P.numBlocks} (hs : s₂.1 = s₁.1 + 1) (hr : r s₂ < r s₁) :
+    {s₁ s₂ : Fin P.numBlocks} (hs : s₂.val = s₁.val + 1) (hr : r s₂ < r s₁) :
     ∃ δ > 0, ∀ t, 0 ≤ t → t ≤ δ →
       blockPairPerturb P w f s₁ s₂ t ∈ antitoneCone (id : Fin m → Fin m) := by
   let cW := 1 / setWeight w (P.block s₁) + 1 / setWeight w (P.block s₂)
@@ -1047,7 +1055,7 @@ theorem hasDerivAt_weightedSqLoss_blockPairPerturb {m : ℕ} (P : IntervalBlockP
 /-- Adjacent-violator pooling invariance (Fact 2). -/
 theorem antitoneLSE_const_on_union_of_weightedMean_le {m : ℕ} (P : IntervalBlockPartition m)
     {w z : Fin m → ℝ} (hw : ∀ j, 0 < w j) (hconst : antitoneLSE id w z ∈ P.blockConstSet)
-    {s₁ s₂ : Fin P.numBlocks} (hs : s₂.1 = s₁.1 + 1)
+    {s₁ s₂ : Fin P.numBlocks} (hs : s₂.val = s₁.val + 1)
     (hmean : weightedMean w z (P.block s₁) ≤ weightedMean w z (P.block s₂)) :
     ∀ i ∈ P.block s₁ ∪ P.block s₂, ∀ j ∈ P.block s₁ ∪ P.block s₂,
       antitoneLSE id w z i = antitoneLSE id w z j := by
@@ -1086,10 +1094,10 @@ theorem antitoneLSE_const_on_union_of_weightedMean_le {m : ℕ} (P : IntervalBlo
 
 /-- Singleton adjacent-violator pooling corollary. -/
 theorem antitoneLSE_eq_of_le_succ {m : ℕ} {w z : Fin m → ℝ} (hw : ∀ j, 0 < w j)
-    {i j : Fin m} (hij : j.1 = i.1 + 1) (hz : z i ≤ z j) :
+    {i j : Fin m} (hij : j.val = i.val + 1) (hz : z i ≤ z j) :
     antitoneLSE id w z i = antitoneLSE id w z j := by
   let P := singletonIntervalBlockPartition m
-  let i' : Fin P.numBlocks := ⟨i.1, i.2⟩; let j' : Fin P.numBlocks := ⟨j.1, j.2⟩
+  let i' : Fin P.numBlocks := ⟨i.val, i.isLt⟩; let j' : Fin P.numBlocks := ⟨j.val, j.isLt⟩
   have hbi : P.block i' = {i} := singletonIntervalBlockPartition_block i
   have hbj : P.block j' = {j} := singletonIntervalBlockPartition_block j
   have hmean : weightedMean w z (P.block i') ≤ weightedMean w z (P.block j') := by

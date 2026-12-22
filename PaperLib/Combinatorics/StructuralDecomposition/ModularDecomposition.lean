@@ -42,6 +42,11 @@ modular decomposition for finite simple graphs on canonical `SimpleGraph` carrie
 * `SimpleGraph.exists_prime_isModularPartition`, `SimpleGraph.exists_prime_subst_iso`,
   `SimpleGraph.unique_prime_subst_iso`, `SimpleGraph.unique_prime_isModularPartition_of_four_le`
 * `SimpleGraph.exists_firstStage_modularDecomp`
+
+## References
+
+* Robert Brignall, Michal Opler, Vincent Vatter, *Linear clique-width and modular
+  decomposition*, arXiv:2602.22089 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -282,7 +287,7 @@ private lemma disjoint_of_isMaxProperModule {V : Type*} {G : SimpleGraph V}
     Disjoint M₁ M₂ := by
   rw [Set.disjoint_iff_inter_eq_empty]
   by_contra hinter
-  have hinter_ne : (M₁ ∩ M₂).Nonempty := Set.nonempty_iff_ne_empty.mpr hinter
+  have hinter_ne : (M₁ ∩ M₂).Nonempty := Set.ne_empty_iff_nonempty.mp hinter
   have hunion_mod : G.IsModule (M₁ ∪ M₂) := h₁.1.union_of_nonempty_inter h₂.1 hinter_ne
   have hunion_ne : M₁ ∪ M₂ ≠ Set.univ := fun huniv ↦
     (not_connected_or_not_connected_compl_of_union_eq_univ h₁.1 h₂.1 h₁.2.1 h₂.2.1
@@ -341,12 +346,12 @@ private lemma exists_prime_isModularPartition_of_connected {V : Type*} [Finite V
   let _ : Fintype MSet := Fintype.ofFinite MSet
   let I : Type := Fin (Fintype.card MSet)
   let eI : I ≃ MSet := (Fintype.equivFin MSet).symm
-  let P : I → Set V := fun i ↦ (eI i).1
+  let P : I → Set V := fun i ↦ (eI i).val
   have hP : G.IsModularPartition P := by
-    refine ⟨fun i ↦ (eI i).2.2.2.1, fun i j hij ↦
-      disjoint_of_isMaxProperModule hc hcC (eI i).2 (eI j).2
+    refine ⟨fun i ↦ (eI i).property.2.2.1, fun i j hij ↦
+      disjoint_of_isMaxProperModule hc hcC (eI i).property (eI j).property
         (Subtype.coe_ne_coe.mpr (eI.injective.ne hij)),
-      ?_, fun i ↦ (eI i).2.1⟩
+      ?_, fun i ↦ (eI i).property.1⟩
     ext v
     simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
     obtain ⟨M, hM, hv⟩ := exists_isMaxProperModule_of_mem hcard v
@@ -355,7 +360,7 @@ private lemma exists_prime_isModularPartition_of_connected {V : Type*} [Finite V
     intro N hN
     by_cases hNe : N = ∅
     · subst hNe; exact Or.inr Set.subsingleton_empty
-    · obtain ⟨i₀, hi₀⟩ := Set.nonempty_iff_ne_empty.mpr hNe
+    · obtain ⟨i₀, hi₀⟩ := Set.ne_empty_iff_nonempty.mp hNe
       let U : Set V := ⋃ i ∈ N, P i
       have hU_mod : G.IsModule U := isModule_biUnion_of_isModule_modularQuotient hP hN
       have hsub_i₀ : P i₀ ⊆ U := Set.subset_biUnion_of_mem hi₀
@@ -366,7 +371,7 @@ private lemma exists_prime_isModularPartition_of_connected {V : Type*} [Finite V
         simp only [U, Set.mem_iUnion, exists_prop] at hvU
         obtain ⟨i, hiN, hvi⟩ := hvU
         exact hP.eq_of_mem hv hvi ▸ hiN
-      · have hU_eq : U = P i₀ := (eI i₀).2.2.2.2 U hU_mod hU_univ hsub_i₀
+      · have hU_eq : U = P i₀ := (eI i₀).property.2.2.2 U hU_mod hU_univ hsub_i₀
         refine Or.inr fun j hj k hk ↦ ?_
         obtain ⟨vj, hvj⟩ := hP.nonempty j
         obtain ⟨vk, hvk⟩ := hP.nonempty k
@@ -419,7 +424,7 @@ private lemma exists_prime_isModularPartition_of_connected {V : Type*} [Finite V
         · exact (hdsnd h).elim
         · exact h
       exact hadj ⟨hi₀₁, d.fst, hdfst, d.snd, hdsnd1, d.adj⟩
-  exact ⟨I, inferInstance, P, by omega, hP, hprime, fun i ↦ (eI i).2.2.1⟩
+  exact ⟨I, inferInstance, P, by omega, hP, hprime, fun i ↦ (eI i).property.2.1⟩
 
 private lemma exists_two_part_modularPartition_of_not_connected {V : Type*}
     {G : SimpleGraph V} (hdisc : ¬ G.Connected) (hne : Nonempty V) :
@@ -559,7 +564,7 @@ private lemma proper_module_subset_part_of_prime {I V : Type*} [Finite I]
     Fintype.card_pos_iff.mp (by rw [Nat.card_eq_fintype_card] at hcard; omega)
   by_cases hMe : M = ∅
   · subst hMe; exact ⟨hneI.some, Set.empty_subset _⟩
-  · obtain ⟨u₀, hu₀⟩ := Set.nonempty_iff_ne_empty.mpr hMe
+  · obtain ⟨u₀, hu₀⟩ := Set.ne_empty_iff_nonempty.mp hMe
     obtain ⟨i₀, hi₀⟩ := Set.mem_iUnion.mp (hP.iUnion_eq_univ.symm ▸ Set.mem_univ u₀)
     refine ⟨i₀, fun u hu ↦ ?_⟩
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hP.iUnion_eq_univ.symm ▸ Set.mem_univ u)
@@ -787,11 +792,11 @@ private noncomputable def modularPartitionOfSubstIso {I V : Type*} {W : I → Ty
         exact hadj
   have hfib : ∀ i : I, Nonempty (G.induce (P i) ≃g Gs i) := by
     intro i
-    have hfst : ∀ v : P i, (iso.symm v.1).1 = i := by
+    have hfst : ∀ v : P i, (iso.symm v.val).1 = i := by
       rintro ⟨v, _, ⟨w, rfl⟩, rfl⟩
       rw [iso.symm_apply_apply]
-    let toF : P i → W i := fun v ↦ (hfst v) ▸ (iso.symm v.1).2
-    have hspec : ∀ v : P i, iso ⟨i, toF v⟩ = v.1 := by
+    let toF : P i → W i := fun v ↦ (hfst v) ▸ (iso.symm v.val).2
+    have hspec : ∀ v : P i, iso ⟨i, toF v⟩ = v.val := by
       rintro ⟨v, hmem⟩
       have hfst' : (iso.symm v).1 = i := hfst ⟨v, hmem⟩
       change iso ⟨i, hfst' ▸ (iso.symm v).2⟩ = v
@@ -804,7 +809,7 @@ private noncomputable def modularPartitionOfSubstIso {I V : Type*} {W : I → Ty
     · exact Subtype.ext (hspec v)
     · have h1 := hspec ⟨iso ⟨i, w⟩, ⟨⟨i, w⟩, ⟨w, rfl⟩, rfl⟩⟩
       exact eq_of_heq (Sigma.mk.inj_iff.mp (iso.injective h1)).2
-    · change (Gs i).Adj (toF u) (toF v) ↔ G.Adj u.1 v.1
+    · change (Gs i).Adj (toF u) (toF v) ↔ G.Adj u.val v.val
       rw [← hspec u, ← hspec v, iso.map_adj_iff, subst_adj_mk_same]
   exact ⟨P, hP, hQ, hfib⟩
 
@@ -868,8 +873,8 @@ theorem unique_prime_subst_iso {I₁ I₂ V : Type*} [Fintype I₁] [Fintype I�
     obtain ⟨f₁⟩ := hfib₁ i
     obtain ⟨f₂⟩ := hfib₂ (e i)
     have hid : G.induce (P₁ i) ≃g G.induce (P₂ (e i)) :=
-      { toFun := fun x ↦ ⟨x.1, (he' i).symm ▸ x.2⟩
-        invFun := fun x ↦ ⟨x.1, (he' i) ▸ x.2⟩
+      { toFun := fun x ↦ ⟨x.val, (he' i).symm ▸ x.property⟩
+        invFun := fun x ↦ ⟨x.val, (he' i) ▸ x.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_rel_iff' := Iff.rfl }

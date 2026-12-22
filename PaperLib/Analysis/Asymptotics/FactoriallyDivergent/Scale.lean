@@ -33,6 +33,12 @@ scale dominance, $\mathbb{R}$-linearity, monomial shifts, and integer parameter-
 - `PowerSeries.isFactoriallyDivergent_sub_nat_iff`,
   `PowerSeries.X_pow_mul_asymptoticDeriv_sub_nat`, `PowerSeries.IsFactoriallyDivergent.add_nat`,
   `PowerSeries.asymptoticDeriv_add_nat`: integer parameter-shift equivalence.
+
+## References
+
+* Michael Borinsky, Gerald V. Dunne, Karen Yeats, *Tree-tubings and the combinatorics of
+  resurgent Dyson-Schwinger equations*, arXiv:2408.15883 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

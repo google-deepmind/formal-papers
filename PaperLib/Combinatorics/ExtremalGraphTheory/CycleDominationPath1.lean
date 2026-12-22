@@ -37,7 +37,7 @@ variable {V : Type u}
 private lemma mem_support_map_induce_path {G : SimpleGraph V} {s : Set V}
     {a b : s} {p : (G.induce s).Walk a b} {z : V}
     (hz : z ∈ (p.map (Embedding.induce s).toHom).support) :
-    ∃ w : s, w ∈ p.support ∧ w.1 = z := by
+    ∃ w : s, w ∈ p.support ∧ w.val = z := by
   have h : (p.map (Embedding.induce s).toHom).support =
       p.support.map (Embedding.induce s).toHom := Walk.support_map _ p
   rw [h, List.mem_map] at hz
@@ -103,9 +103,9 @@ theorem isVertexConnected_two_of_adj_components [Fintype V] {H H' : SimpleGraph 
   refine ⟨by rw [ENat.card_eq_coe_fintype_card]; exact_mod_cast hcard3, fun s hs a b ↦ ?_⟩
   by_cases hemp : s = ∅
   · subst hemp
-    obtain ⟨p⟩ := hconn a.1 b.1
+    obtain ⟨p⟩ := hconn a.val b.val
     exact hlift ⟨p.induce _ (fun _ _ ↦ by simp)⟩
-  · obtain ⟨c, hc⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+  · obtain ⟨c, hc⟩ := Set.ne_empty_iff_nonempty.mp hemp
     have hs_eq : s = {c} := by
       ext z; simp only [Set.mem_singleton_iff]
       constructor
@@ -119,7 +119,7 @@ theorem isVertexConnected_two_of_adj_components [Fintype V] {H H' : SimpleGraph 
     · subst hcv; exact hlift (hv_not_cut a b)
     · have hto_v : ∀ x : ({c}ᶜ : Set V),
           (H'.induce ({c}ᶜ : Set V)).Reachable x ⟨v, Ne.symm hcv⟩ := fun x ↦ by
-        rcases hadj_comp c x.1 hcv x.2 with hr | ⟨w, hwc, hr, hvw⟩
+        rcases hadj_comp c x.val hcv x.property with hr | ⟨w, hwc, hr, hvw⟩
         · exact hlift hr
         · exact (hlift hr).trans (Adj.reachable (show (H'.induce ({c}ᶜ : Set V)).Adj
             ⟨w, hwc⟩ ⟨v, Ne.symm hcv⟩ from hvw.symm))
@@ -145,18 +145,18 @@ theorem isVertexConnected_two_insert_of_adj_components [Fintype V] {G : SimpleGr
   by_cases hemp : s = ∅
   · subst hemp
     have hto_u : ∀ x : (∅ᶜ : Set V), (G.induce (∅ : Set V)ᶜ).Reachable x ⟨u, by simp⟩ := fun x ↦ by
-      by_cases hxu : x.1 = u
+      by_cases hxu : x.val = u
       · have : x = ⟨u, by simp⟩ := Subtype.ext hxu; rw [this]
-      · obtain ⟨p⟩ := hconn ⟨x.1, hxu⟩ ⟨a0, hua0.ne'⟩
+      · obtain ⟨p⟩ := hconn ⟨x.val, hxu⟩ ⟨a0, hua0.ne'⟩
         have h1 : (G.induce (∅ : Set V)ᶜ).Reachable x ⟨a0, by simp⟩ := by
-          have : x = ⟨x.1, by simp⟩ := Subtype.ext rfl
+          have : x = ⟨x.val, by simp⟩ := Subtype.ext rfl
           rw [this]
           exact ⟨(p.map (Embedding.induce (G := G) ({u}ᶜ : Set V)).toHom).induce _
             (fun _ _ ↦ by simp)⟩
         exact h1.trans (Adj.reachable (show (G.induce (∅ : Set V)ᶜ).Adj
           ⟨a0, by simp⟩ ⟨u, by simp⟩ from hua0.symm))
     exact (hto_u a).trans (hto_u b).symm
-  · obtain ⟨c, hc⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+  · obtain ⟨c, hc⟩ := Set.ne_empty_iff_nonempty.mp hemp
     have hs_eq : s = {c} := by
       ext z; simp only [Set.mem_singleton_iff]
       constructor
@@ -171,16 +171,17 @@ theorem isVertexConnected_two_insert_of_adj_components [Fintype V] {G : SimpleGr
     · have hlift_uc : ∀ {x y : ({u, c}ᶜ : Set V)},
           (G.induce ({u, c}ᶜ : Set V)).Reachable x y →
           (G.induce ({c}ᶜ : Set V)).Reachable
-            ⟨x.1, fun h ↦ x.2 (Or.inr h)⟩ ⟨y.1, fun h ↦ y.2 (Or.inr h)⟩ := by
+            ⟨x.val, fun h ↦ x.property (Or.inr h)⟩ ⟨y.val, fun h ↦ y.property (Or.inr h)⟩ := by
         intro x y ⟨p⟩
         induction p with
         | nil => exact Reachable.refl _
         | @cons p1 p2 p3 hp _ ih =>
           exact (Adj.reachable (show (G.induce ({c}ᶜ : Set V)).Adj
-            ⟨p1.1, fun h ↦ p1.2 (Or.inr h)⟩ ⟨p2.1, fun h ↦ p2.2 (Or.inr h)⟩ from hp)).trans ih
+            ⟨p1.val, fun h ↦ p1.property (Or.inr h)⟩ ⟨p2.val, fun h ↦ p2.property
+                (Or.inr h)⟩ from hp)).trans ih
       have hto_u : ∀ x : ({c}ᶜ : Set V),
           (G.induce ({c}ᶜ : Set V)).Reachable x ⟨u, Ne.symm hcu⟩ := fun x ↦ by
-        by_cases hxu : x.1 = u
+        by_cases hxu : x.val = u
         · have : x = ⟨u, Ne.symm hcu⟩ := Subtype.ext hxu; rw [this]
         · by_cases hpre : (G.induce ({u, c}ᶜ : Set V)).Preconnected
           · have hnbr : ∃ d : V, d ≠ c ∧ G.Adj u d := by
@@ -188,11 +189,11 @@ theorem isVertexConnected_two_insert_of_adj_components [Fintype V] {G : SimpleGr
               · exact ⟨b0, fun h ↦ hab0 (ha0c.trans h.symm), hub0⟩
               · exact ⟨a0, ha0c, hua0⟩
             rcases hnbr with ⟨d, hdc, hud⟩
-            have hxc : x.1 ≠ c := x.2
-            have h1 := hlift_uc (hpre ⟨x.1, by simp [hxu, hxc]⟩ ⟨d, by simp [hud.ne', hdc]⟩)
+            have hxc : x.val ≠ c := x.property
+            have h1 := hlift_uc (hpre ⟨x.val, by simp [hxu, hxc]⟩ ⟨d, by simp [hud.ne', hdc]⟩)
             exact h1.trans (Adj.reachable (show (G.induce ({c}ᶜ : Set V)).Adj
               ⟨d, hdc⟩ ⟨u, Ne.symm hcu⟩ from hud.symm))
-          · obtain ⟨d, hdu, hdc, hrx, hud⟩ := hadj_comp c x.1 hcu hxu x.2 hpre
+          · obtain ⟨d, hdu, hdc, hrx, hud⟩ := hadj_comp c x.val hcu hxu x.property hpre
             have h1 := hlift_uc hrx
             exact h1.trans (Adj.reachable (show (G.induce ({c}ᶜ : Set V)).Adj
               ⟨d, hdc⟩ ⟨u, Ne.symm hcu⟩ from hud.symm))
@@ -234,7 +235,7 @@ theorem exists_end_block_in_component [DecidableEq V] {H : SimpleGraph V}
     have hU_conn : (H.induce (U : Set V)).Preconnected := by
       have hto_c : ∀ x : (U : Set V),
           (H.induce (U : Set V)).Reachable x ⟨c, Finset.mem_insert_self _ _⟩ := fun x ↦ by
-        obtain ⟨p⟩ := hconn x.1 c
+        obtain ⟨p⟩ := hconn x.val c
         have hq_reach : ∀ {a b : V} (w : H.Walk a b), b = c → ∀ (haU : a ∈ U),
             (H.induce (U : Set V)).Reachable ⟨a, haU⟩ ⟨c, Finset.mem_insert_self _ _⟩ := by
           intro a b w
@@ -253,7 +254,7 @@ theorem exists_end_block_in_component [DecidableEq V] {H : SimpleGraph V}
               · have hdU : d ∈ U := Finset.mem_insert_of_mem (hK_closed a haK d had hdc)
                 exact (Adj.reachable (show (H.induce (U : Set V)).Adj
                   ⟨a, haU⟩ ⟨d, hdU⟩ from had)).trans (ihw hbc hdU)
-        exact hq_reach p rfl x.2
+        exact hq_reach p rfl x.property
       intro a b; exact (hto_c a).trans (hto_c b).symm
     by_cases hK1 : K.card = 1
     · obtain ⟨w, hKw⟩ := Finset.card_eq_one.mp hK1
@@ -267,8 +268,8 @@ theorem exists_end_block_in_component [DecidableEq V] {H : SimpleGraph V}
         cases p with
         | nil => simp at hpos
         | @cons _ e _ hce _ =>
-          have he : e.1 = w := by
-            have heU := e.2
+          have he : e.val = w := by
+            have heU := e.property
             rw [Finset.mem_coe, Finset.mem_insert, hKw, Finset.mem_singleton] at heU
             exact heU.resolve_left (fun h ↦ hce.ne (Subtype.ext h.symm))
           exact he ▸ hce
@@ -305,9 +306,9 @@ theorem exists_end_block_in_component [DecidableEq V] {H : SimpleGraph V}
             rw [ENat.card_coe_set_eq, Set.encard_coe_eq_coe_finsetCard]; exact_mod_cast hU_card3,
             fun s hs ↦ ?_⟩
           by_cases hemp : s = ∅
-          · subst hemp; intro a b; obtain ⟨p⟩ := hU_conn a.1 b.1
+          · subst hemp; intro a b; obtain ⟨p⟩ := hU_conn a.val b.val
             exact ⟨p.induce _ (fun _ _ ↦ by simp)⟩
-          · obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+          · obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hemp
             have hs_eq : s = {x} := by
               ext z; simp only [Set.mem_singleton_iff]
               constructor
@@ -327,9 +328,9 @@ theorem exists_end_block_in_component [DecidableEq V] {H : SimpleGraph V}
         -- `p, q` is NOT in `c`'s component; if `x.1 = c`, pick `p`'s component!).
         let R := ((H.induce (U : Set V)).induce ({x}ᶜ : Set _)).Reachable
         have hex_comp : ∃ r : ({x}ᶜ : Set (U : Set V)),
-            ∀ z : ({x}ᶜ : Set (U : Set V)), R r z → z.1.1 ≠ c := by
-          by_cases hxc : x.1 = c
-          · exact ⟨p, fun z _ hzc ↦ z.2 (Subtype.ext (hzc.trans hxc.symm))⟩
+            ∀ z : ({x}ᶜ : Set (U : Set V)), R r z → z.val.val ≠ c := by
+          by_cases hxc : x.val = c
+          · exact ⟨p, fun z _ hzc ↦ z.property (Subtype.ext (hzc.trans hxc.symm))⟩
           · let c_sub : ({x}ᶜ : Set (U : Set V)) :=
               ⟨⟨c, Finset.mem_insert_self _ _⟩, fun h ↦ hxc (congrArg Subtype.val h).symm⟩
             by_cases hpc : R p c_sub
@@ -345,37 +346,38 @@ theorem exists_end_block_in_component [DecidableEq V] {H : SimpleGraph V}
             R r ⟨⟨z, hzU⟩, hzx⟩
         have hK'_sub : K' ⊆ K := Finset.filter_subset _ _
         have hK'_ne : K'.Nonempty := by
-          have hrK : r.1.1 ∈ K :=
-            (Finset.mem_insert.mp r.1.2).resolve_left (hr_not_c r (Reachable.refl r))
-          exact ⟨r.1.1, Finset.mem_filter.mpr ⟨hrK, r.1.2, r.2, Reachable.refl r⟩⟩
-        have hx_not_K' : x.1 ∉ K' := fun h ↦ by
+          have hrK : r.val.val ∈ K :=
+            (Finset.mem_insert.mp r.val.property).resolve_left (hr_not_c r (Reachable.refl r))
+          exact ⟨r.val.val, Finset.mem_filter.mpr ⟨hrK, r.val.property, r.property, Reachable.refl
+              r⟩⟩
+        have hx_not_K' : x.val ∉ K' := fun h ↦ by
           obtain ⟨_, _, hzx, _⟩ := Finset.mem_filter.mp h
           exact hzx (Subtype.ext rfl)
         have hK'_lt : K'.card < K.card := by
-          by_cases hxc : x.1 = c
+          by_cases hxc : x.val = c
           · -- `x = c`, so `q` is in `K \ K'` (since `¬ R p q` and `r = p` or `r` avoids `q`!).
             -- Wait: if `x.1 = c`, `r = p`, so `q.1.1 ∈ K \ K'`!
-            have hqK : q.1.1 ∈ K := (Finset.mem_insert.mp q.1.2).resolve_left
-              (fun h ↦ q.2 (Subtype.ext (h.trans hxc.symm)))
+            have hqK : q.val.val ∈ K := (Finset.mem_insert.mp q.val.property).resolve_left
+              (fun h ↦ q.property (Subtype.ext (h.trans hxc.symm)))
             -- Check whether `q.1.1 ∈ K'` or `p.1.1 ∈ K'`: `R r p` and `R r q` cannot both hold!
-            have hnot_both : ¬ (p.1.1 ∈ K' ∧ q.1.1 ∈ K') := by
+            have hnot_both : ¬ (p.val.val ∈ K' ∧ q.val.val ∈ K') := by
               rintro ⟨hp', hq'⟩
               obtain ⟨_, _, _, hrp⟩ := Finset.mem_filter.mp hp'
               obtain ⟨_, _, _, hrq⟩ := Finset.mem_filter.mp hq'
               exact hpq (hrp.symm.trans hrq)
-            have hpK : p.1.1 ∈ K := (Finset.mem_insert.mp p.1.2).resolve_left
-              (fun h ↦ p.2 (Subtype.ext (h.trans hxc.symm)))
+            have hpK : p.val.val ∈ K := (Finset.mem_insert.mp p.val.property).resolve_left
+              (fun h ↦ p.property (Subtype.ext (h.trans hxc.symm)))
             have hex_diff : ∃ z ∈ K, z ∉ K' := by
-              by_cases hp' : p.1.1 ∈ K'
-              · exact ⟨q.1.1, hqK, fun hq' ↦ hnot_both ⟨hp', hq'⟩⟩
-              · exact ⟨p.1.1, hpK, hp'⟩
+              by_cases hp' : p.val.val ∈ K'
+              · exact ⟨q.val.val, hqK, fun hq' ↦ hnot_both ⟨hp', hq'⟩⟩
+              · exact ⟨p.val.val, hpK, hp'⟩
             rcases hex_diff with ⟨z, hzK, hzK'⟩
             exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
               ⟨hK'_sub, fun hEq ↦ hzK' (hEq ▸ hzK)⟩)
-          · have hxK : x.1 ∈ K := (Finset.mem_insert.mp x.2).resolve_left hxc
+          · have hxK : x.val ∈ K := (Finset.mem_insert.mp x.property).resolve_left hxc
             exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
               ⟨hK'_sub, fun hEq ↦ hx_not_K' (hEq ▸ hxK)⟩)
-        have hK'_closed : ∀ a ∈ K', ∀ b : V, H.Adj a b → b ≠ x.1 → b ∈ K' := by
+        have hK'_closed : ∀ a ∈ K', ∀ b : V, H.Adj a b → b ≠ x.val → b ∈ K' := by
           intro a ha b hab hbx
           obtain ⟨haK, haU, hax, hra⟩ := Finset.mem_filter.mp ha
           have hbc : b ≠ c := by
@@ -392,13 +394,13 @@ theorem exists_end_block_in_component [DecidableEq V] {H : SimpleGraph V}
               ⟨⟨a, haU⟩, hax⟩ ⟨⟨b, hbU⟩, hbx'⟩ := hab
           exact Finset.mem_filter.mpr ⟨hbK, hbU, hbx', hra.trans hadj.reachable⟩
         obtain ⟨B, c', hc'B, hB_sub, hB_ne, hB_in_K', hB_cl, hB_2c⟩ :=
-          ih x.1 K' (by omega) hK'_ne hx_not_K' hK'_closed
+          ih x.val K' (by omega) hK'_ne hx_not_K' hK'_closed
         refine ⟨B, c', hc'B, ?_, hB_ne, fun w hw hwc' ↦ hK'_sub (hB_in_K' w hw hwc'), hB_cl, hB_2c⟩
         intro z hz
         have hz' := hB_sub hz
         rw [Finset.mem_insert] at hz'
         rcases hz' with rfl | hzK'
-        · exact x.2
+        · exact x.property
         · exact Finset.mem_insert_of_mem (hK'_sub hzK')
 
 /-- **Base case `k ≤ 4` of Li & Ning (2021) Theorem 1.1** (Claim 2): in any `2`-connected finite
@@ -437,7 +439,7 @@ theorem exists_isPath_length_ge_of_le_four [Fintype V] [DecidableEq V]
     obtain ⟨p⟩ := (isVertexConnected_iff.mp h2).2 hs_lt ⟨v, hv_not_s⟩ ⟨w, hwn⟩
     cases p with
     | nil => exact hwv rfl
-    | @cons _ e _ hve _ => exact e.2 ((G.mem_neighborFinset v e.1).mpr hve)
+    | @cons _ e _ hve _ => exact e.property ((G.mem_neighborFinset v e.val).mpr hve)
   by_cases hk2 : k ≤ 2
   · obtain ⟨P, hPp, hPl⟩ :=
       exists_isPath_length_ge_of_isVertexConnected_two_except_one h2 x (d := 2) le_rfl
@@ -728,10 +730,10 @@ theorem exists_isPath_length_ge_of_le_four [Fintype V] [DecidableEq V]
             intro s t hst has hat hbs hbt hcs hct hds hdt hsa hsd
             obtain ⟨p⟩ := (isVertexConnected_iff.mp h2).2 (s := {s})
               (by rw [Set.encard_singleton]; decide) ⟨a, has⟩ ⟨t, hst.symm⟩
-            let pG : G.Walk a t := p.toPath.1.map (Embedding.induce (G := G) ({s}ᶜ : Set V)).toHom
-            have hpG_p : pG.IsPath := p.toPath.2.map Subtype.val_injective
+            let pG : G.Walk a t := p.toPath.val.map (Embedding.induce (G := G) ({s}ᶜ : Set V)).toHom
+            have hpG_p : pG.IsPath := p.toPath.property.map Subtype.val_injective
             have hs_not : s ∉ pG.support := fun h ↦ by
-              obtain ⟨z, _, hzs⟩ := mem_support_map_induce_path h; exact z.2 hzs
+              obtain ⟨z, _, hzs⟩ := mem_support_map_induce_path h; exact z.property hzs
             -- Take the LAST vertex `z` of `pG` in `{a, b, c, d}` (i.e. first of `pG.reverse`).
             let A4 : Finset V := {a, b, c, d}
             have hex : ∃ z ∈ pG.reverse.support, z ∈ A4 :=
@@ -848,11 +850,11 @@ theorem exists_isPath_length_ge_of_le_four [Fintype V] [DecidableEq V]
               hua.ne' hav hab huv_adj.ne hbu.symm hvb.ne hua.symm huv_adj hvb
         · -- `¬ G.Adj u v`: take a simple path `Q : u → v` in `G - {x, y}` (`2 ≤ Q.length`).
           obtain ⟨q⟩ := hconn_xy ⟨u, by simp [hux, huy]⟩ ⟨v, by simp [hvx, hvy]⟩
-          let Q : G.Walk u v := q.toPath.1.map (Embedding.induce (G := G) ({x, y}ᶜ : Set V)).toHom
-          have hQp : Q.IsPath := q.toPath.2.map Subtype.val_injective
+          let Q : G.Walk u v := q.toPath.val.map (Embedding.induce (G := G) ({x, y}ᶜ : Set V)).toHom
+          have hQp : Q.IsPath := q.toPath.property.map Subtype.val_injective
           have hQ_xy : ∀ z ∈ Q.support, z ≠ x ∧ z ≠ y := fun z hz ↦ by
             obtain ⟨w, _, rfl⟩ := mem_support_map_induce_path hz
-            exact ⟨fun h ↦ w.2 (Or.inl h), fun h ↦ w.2 (Or.inr h)⟩
+            exact ⟨fun h ↦ w.property (Or.inl h), fun h ↦ w.property (Or.inr h)⟩
           have hQ_len2 : 2 ≤ Q.length := by
             by_contra hlt
             have h01 : Q.length = 0 ∨ Q.length = 1 := by omega

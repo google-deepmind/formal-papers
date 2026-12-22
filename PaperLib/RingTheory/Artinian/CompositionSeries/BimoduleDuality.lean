@@ -44,6 +44,11 @@ and prove concrete duality witnesses on `ZMod 4` and `(Fin 3 → ZMod 2)`.
   `PaperLib.Module.omegaLength_add_omegaLength_rightOrthogonal`
 - `PaperLib.Submodule.leftOrthogonal_piDotPairing_pi_bot`,
   `PaperLib.Submodule.leftOrthogonal_piDotPairing_pi_univ_const`
+
+## References
+
+* Yang Xu, Haibin Kan, Guangyue Han, *A Galois Connection Approach to Wei-Type Duality
+  Theorems*, arXiv:2011.13599 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -481,8 +486,8 @@ instance instIsSimpleDualBimodule (R : Type u) [Ring R] [Ring.IsQuasiFrobenius R
       { toFun := fun φ ↦ ⟨φ (Submodule.Quotient.mk 1), fun x hx ↦ by
           rw [← smul_eq_mul, ← map_smul, ← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one,
             (Submodule.Quotient.mk_eq_zero I).mpr hx, map_zero]⟩
-        invFun := fun c ↦ I.liftQ (LinearMap.mulRight R c.1) fun x hx ↦ by
-          rw [LinearMap.mem_ker, LinearMap.mulRight_apply]; exact c.2 x hx
+        invFun := fun c ↦ I.liftQ (LinearMap.mulRight R c.val) fun x hx ↦ by
+          rw [LinearMap.mem_ker, LinearMap.mulRight_apply]; exact c.property x hx
         left_inv := fun φ ↦ LinearMap.ext fun q ↦ by
           obtain ⟨r, rfl⟩ := Submodule.Quotient.mk_surjective _ q
           change r * φ (Submodule.Quotient.mk 1) = φ (Submodule.Quotient.mk r)
@@ -510,12 +515,12 @@ instance instIsSimpleDualBimodule (R : Type u) [Ring R] [Ring.IsQuasiFrobenius R
             ← map_smul, ← Submodule.Quotient.mk_smul, hs',
             (Submodule.Quotient.mk_eq_zero J').mpr hs, map_zero]⟩
         invFun := fun c ↦ J'.liftQ
-          { toFun := fun x ↦ c.1 * x
-            map_add' := mul_add c.1
+          { toFun := fun x ↦ c.val * x
+            map_add' := mul_add c.val
             map_smul' := fun s x ↦ by
               simp only [MulOpposite.smul_eq_mul_unop, RingHom.id_apply]
-              exact (mul_assoc c.1 x s.unop).symm }
-          fun x hx ↦ by rw [LinearMap.mem_ker]; exact (Ring.mem_leftAnnihilator.mp c.2) x hx
+              exact (mul_assoc c.val x s.unop).symm }
+          fun x hx ↦ by rw [LinearMap.mem_ker]; exact (Ring.mem_leftAnnihilator.mp c.property) x hx
         left_inv := fun φ ↦ LinearMap.ext fun q ↦ by
           obtain ⟨r, rfl⟩ := Submodule.Quotient.mk_surjective _ q
           change φ (Submodule.Quotient.mk 1) * r = φ (Submodule.Quotient.mk r)
@@ -560,13 +565,13 @@ private theorem exact_subquotient_triple {R₀ M₀ : Type*} [Ring R₀] [AddCom
     ext q
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
     simp only [LinearMap.mem_ker, LinearMap.mem_range, f, g]
-    refine ⟨fun h ↦ ⟨Submodule.Quotient.mk ⟨x.1, (Submodule.Quotient.mk_eq_zero p₁₀).mp h⟩, rfl⟩,
+    refine ⟨fun h ↦ ⟨Submodule.Quotient.mk ⟨x.val, (Submodule.Quotient.mk_eq_zero p₁₀).mp h⟩, rfl⟩,
       ?_⟩
     rintro ⟨q', hq'⟩
     obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ q'
     have hsub := (Submodule.Quotient.eq p₁₀).mpr (h20 ((Submodule.Quotient.eq p₂₀).mp hq'))
     have hy0 : Submodule.Quotient.mk (p := p₁₀) (Submodule.inclusion h10 y) = 0 :=
-      (Submodule.Quotient.mk_eq_zero p₁₀).mpr y.2
+      (Submodule.Quotient.mk_eq_zero p₁₀).mpr y.property
     change Submodule.Quotient.mk (p := p₁₀) x = 0
     rw [← hsub, hy0]
 
@@ -595,9 +600,9 @@ private def orthoQuotientHom {R₁ R₂ U A B : Type*} [Ring R₁] [Ring R₂] [
     (φ : A →ₗ[R₁] B →ₗ[R₂] U) (C₁ C₂ : Submodule R₁ A) :
     ↥(orthoRight φ C₁) →ₗ[R₂] ((↥C₂ ⧸ Submodule.comap C₂.subtype C₁) →ₗ[R₁] U) where
   toFun y :=
-    (Submodule.comap C₂.subtype C₁).liftQ ((φ.flip y.1).comp C₂.subtype) fun x hx ↦ by
+    (Submodule.comap C₂.subtype C₁).liftQ ((φ.flip y.val).comp C₂.subtype) fun x hx ↦ by
       rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.flip_apply, Submodule.subtype_apply]
-      exact y.2 x.1 (Submodule.mem_comap.mp hx)
+      exact y.property x.val (Submodule.mem_comap.mp hx)
   map_add' _ _ := LinearMap.ext fun q ↦ by
     obtain ⟨⟨_, _⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ q
     simp [Submodule.liftQ_apply]
@@ -766,9 +771,9 @@ private theorem chain_orthoRight_step_length_eq_one {R₁ R₂ U : Type*} {A : T
           Submodule.comap (orthoRight φ s.head).subtype (orthoRight φ s'.last))).toNat = k := by
         omega
       rw [← ENat.natCast_toNat hfin₂, hn]
-    have hj_le : j.1 ≤ k := Nat.lt_succ_iff.mp (Nat.lt_of_lt_of_eq j.isLt hs)
+    have hj_le : j.val ≤ k := Nat.lt_succ_iff.mp (Nat.lt_of_lt_of_eq j.isLt hs)
     rcases lt_or_eq_of_le hj_le with hjlt | hjeq
-    · let j' : Fin s'.length := ⟨j.1, hjlt.trans_eq hs'len.symm⟩
+    · let j' : Fin s'.length := ⟨j.val, hjlt.trans_eq hs'len.symm⟩
       have hsub1 : s' j'.castSucc = s j.castSucc := congrArg s.toFun (Fin.ext rfl)
       have hsub2 : s' j'.succ = s j.succ := congrArg s.toFun (Fin.ext rfl)
       exact (Submodule.subquotientEquivOfEq (orthoRight φ (s j.succ))

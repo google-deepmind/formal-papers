@@ -70,6 +70,8 @@ proved unconditionally under standard Lean axioms.
   Propositions 2.1–2.2.
 * L. N. Trefethen, *Approximation Theory and Approximation Practice*, Society for Industrial and
   Applied Mathematics (SIAM), Philadelphia, PA, 2013, ISBN 978-1-61197-239-9.
+* Toby Driscoll, Yuji Nakatsukasa, Lloyd N. Trefethen, *AAA Rational Approximation on a
+  Continuum*, arXiv:2305.03677 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -90,32 +92,33 @@ section BoundaryRestriction
 
 /-- Every Fourier harmonic $e_k(t)$ on `UnitAddCircle` has Euclidean norm $1$. -/
 private lemma norm_fourier_unitAddCircle_apply (k : ℤ) (t : UnitAddCircle) :
-    ‖(fourier (T := 1) k t : ℂ)‖ = 1 := by
-  rw [fourier_apply, Circle.norm_coe]
+    ‖(AddCircle.fourier (T := 1) k t : ℂ)‖ = 1 := by
+  rw [AddCircle.fourier_apply, Circle.norm_coe]
 
 /-- Every Fourier harmonic $e_k(t)$ on `UnitAddCircle` lies on `Metric.sphere (0 : ℂ) 1`. -/
 private lemma fourier_mem_sphere (k : ℤ) (t : UnitAddCircle) :
-    (fourier (T := 1) k t : ℂ) ∈ sphere (0 : ℂ) 1 := by
+    (AddCircle.fourier (T := 1) k t : ℂ) ∈ sphere (0 : ℂ) 1 := by
   rw [mem_sphere_zero_iff_norm]
   exact norm_fourier_unitAddCircle_apply k t
 
 /-- Every Fourier harmonic $e_k(t)$ on `UnitAddCircle` lies in `Metric.closedBall (0 : ℂ) 1`. -/
 private lemma fourier_mem_closedBall (k : ℤ) (t : UnitAddCircle) :
-    (fourier (T := 1) k t : ℂ) ∈ closedBall (0 : ℂ) 1 :=
+    (AddCircle.fourier (T := 1) k t : ℂ) ∈ closedBall (0 : ℂ) 1 :=
   sphere_subset_closedBall (fourier_mem_sphere k t)
 
 /-- Every point of the Euclidean unit circle `Metric.sphere (0 : ℂ) 1` lies in the image of the
 fundamental harmonic `fourier (T := 1) 1`. -/
 theorem exists_fourier_one_eq_of_mem_sphere {z : ℂ} (hz : z ∈ sphere (0 : ℂ) 1) :
-    ∃ t : UnitAddCircle, (fourier (T := 1) 1 t : ℂ) = z := by
+    ∃ t : UnitAddCircle, (AddCircle.fourier (T := 1) 1 t : ℂ) = z := by
   let u : Circle := ⟨z, hz⟩
   refine ⟨(AddCircle.homeomorphCircle one_ne_zero).symm u, ?_⟩
-  rw [fourier_one, ← AddCircle.homeomorphCircle_apply one_ne_zero]
+  rw [AddCircle.fourier_one, ← AddCircle.homeomorphCircle_apply one_ne_zero]
   exact congrArg Subtype.val ((AddCircle.homeomorphCircle one_ne_zero).apply_symm_apply u)
 
 /-- The range of `t ↦ fourier (T := 1) 1 t` on `UnitAddCircle` is `Metric.sphere (0 : ℂ) 1`. -/
 theorem range_fourier_one :
-    Set.range (fun t : UnitAddCircle ↦ (fourier (T := 1) 1 t : ℂ)) = sphere (0 : ℂ) 1 := by
+    Set.range (fun t : UnitAddCircle ↦ (AddCircle.fourier (T :=
+        1) 1 t : ℂ)) = sphere (0 : ℂ) 1 := by
   ext z
   exact ⟨by rintro ⟨t, rfl⟩; exact fourier_mem_sphere 1 t, exists_fourier_one_eq_of_mem_sphere⟩
 
@@ -125,11 +128,11 @@ homomorphism. -/
 @[expose]
 noncomputable def diskBoundary : DiskAlgebra →ₐ[ℂ] C(UnitAddCircle, ℂ) where
   toFun f :=
-    ⟨fun t ↦ f.1 ⟨fourier (T := 1) 1 t,
-        mem_closedBall_zero_iff.mpr (by rw [fourier_apply, Circle.norm_coe])⟩,
-      f.1.continuous.comp
-        ((fourier (T := 1) 1).continuous.subtype_mk fun t ↦
-          mem_closedBall_zero_iff.mpr (by rw [fourier_apply, Circle.norm_coe]))⟩
+    ⟨fun t ↦ f.val ⟨AddCircle.fourier (T := 1) 1 t,
+        mem_closedBall_zero_iff.mpr (by rw [AddCircle.fourier_apply, Circle.norm_coe])⟩,
+      f.val.continuous.comp
+        ((AddCircle.fourier (T := 1) 1).continuous.subtype_mk fun t ↦
+          mem_closedBall_zero_iff.mpr (by rw [AddCircle.fourier_apply, Circle.norm_coe]))⟩
   map_one' := by ext t; rfl
   map_mul' _ _ := by ext t; rfl
   map_zero' := by ext t; rfl
@@ -139,25 +142,26 @@ noncomputable def diskBoundary : DiskAlgebra →ₐ[ℂ] C(UnitAddCircle, ℂ) w
 /-- Explicit pointwise formula for `Complex.diskBoundary`. -/
 lemma diskBoundary_def (f : DiskAlgebra) (t : UnitAddCircle) :
     diskBoundary f t =
-      f.1 ⟨fourier (T := 1) 1 t,
-        mem_closedBall_zero_iff.mpr (by rw [fourier_apply, Circle.norm_coe])⟩ := rfl
+      f.val ⟨AddCircle.fourier (T := 1) 1 t,
+        mem_closedBall_zero_iff.mpr (by rw [AddCircle.fourier_apply, Circle.norm_coe])⟩ := rfl
 
 @[simp, grind =]
 lemma diskBoundary_apply (f : DiskAlgebra) (t : UnitAddCircle) :
     diskBoundary f t =
-      f.1 ⟨fourier (T := 1) 1 t,
-        mem_closedBall_zero_iff.mpr (by rw [fourier_apply, Circle.norm_coe])⟩ := rfl
+      f.val ⟨AddCircle.fourier (T := 1) 1 t,
+        mem_closedBall_zero_iff.mpr (by rw [AddCircle.fourier_apply, Circle.norm_coe])⟩ := rfl
 
 /-- Restricting the coordinate generator `Complex.diskCoord` to `UnitAddCircle` yields
 `fourier 1`. -/
 @[simp, grind =]
-theorem diskBoundary_diskCoord : diskBoundary diskCoord = fourier (T := 1) 1 := by ext t; simp
+theorem diskBoundary_diskCoord : diskBoundary diskCoord = AddCircle.fourier (T := 1) 1 := by
+    ext t; simp
 
 /-- Restricting `Complex.polynomialToDiskAlgebra p` to `UnitAddCircle` evaluates `p` along
 `fourier 1`. -/
 @[grind =]
 theorem diskBoundary_polynomialToDiskAlgebra_apply (p : Polynomial ℂ) (t : UnitAddCircle) :
-    diskBoundary (polynomialToDiskAlgebra p) t = p.eval (fourier (T := 1) 1 t) := by simp
+    diskBoundary (polynomialToDiskAlgebra p) t = p.eval (AddCircle.fourier (T := 1) 1 t) := by simp
 
 /-- **Maximum modulus norm equality**: unit-circle boundary restriction preserves the uniform norm
 on $A(\mathbb{D})$. -/
@@ -170,7 +174,7 @@ theorem norm_diskBoundary (f : DiskAlgebra) : ‖diskBoundary f‖ = ‖f‖ := 
   · refine norm_le_of_forall_sphere_norm_le_diskAlgebra (norm_nonneg (diskBoundary f))
       fun z hz ↦ ?_
     obtain ⟨t, ht⟩ := exists_fourier_one_eq_of_mem_sphere (mem_sphere_zero_iff_norm.mpr hz)
-    have hzeq : z = ⟨fourier (T := 1) 1 t, fourier_mem_closedBall 1 t⟩ :=
+    have hzeq : z = ⟨AddCircle.fourier (T := 1) 1 t, fourier_mem_closedBall 1 t⟩ :=
       Subtype.ext ht.symm
     rw [hzeq, ← diskBoundary_apply]
     exact ContinuousMap.norm_coe_le_norm (diskBoundary f) t
@@ -214,7 +218,7 @@ theorem circleWindingNumber_linear_of_norm_lt_one {α : ℂ} (hα : ‖α‖ < 1
     TauCeti.circleWindingNumber
       (diskBoundary (polynomialToDiskAlgebra (Polynomial.X - Polynomial.C α))) = 1 := by
   have hpert := TauCeti.circleWindingNumber_eq_of_norm_sub_lt
-    (a := fourier (T := 1) 1)
+    (a := AddCircle.fourier (T := 1) 1)
     (b := diskBoundary (polynomialToDiskAlgebra (Polynomial.X - Polynomial.C α)))
     fun t ↦ by
       simp only [diskBoundary_polynomialToDiskAlgebra_apply, Polynomial.eval_sub,
@@ -347,7 +351,7 @@ theorem circleWindingNumber_diskBoundary_eq_zero_of_isUnit {u : DiskAlgebra} (hu
 /-- Every $u \in A(\mathbb{D})$ vanishing nowhere on `Metric.closedBall (0 : ℂ) 1` has boundary
 winding number $0$ on `UnitAddCircle`. -/
 theorem circleWindingNumber_diskBoundary_eq_zero_of_forall_closedBall_ne_zero {u : DiskAlgebra}
-    (hu : ∀ z : closedBall (0 : ℂ) 1, u.1 z ≠ 0) :
+    (hu : ∀ z : closedBall (0 : ℂ) 1, u.val z ≠ 0) :
     TauCeti.circleWindingNumber (diskBoundary u) = 0 :=
   circleWindingNumber_diskBoundary_eq_zero_of_isUnit (isUnit_diskAlgebra_iff.mpr hu)
 
@@ -405,7 +409,7 @@ theorem isUnit_polynomialToDiskAlgebra_of_forall_closedBall_ne_zero {q : Polynom
     IsUnit (polynomialToDiskAlgebra q) :=
   isUnit_diskAlgebra_iff.mpr fun z ↦ by
     rw [coe_polynomialToDiskAlgebra_apply]
-    exact hq z.1 z.2
+    exact hq z.val z.property
 
 /-- The **disk-analytic rational element** $r_{p,q} = p(z) q(z)^{-1} \in A(\mathbb{D})$ associated
 with polynomials $p, q \in \mathbb{C}[X]$ such that $q$ vanishes nowhere on
@@ -453,20 +457,20 @@ private lemma diskRational_sub_mul_polynomialToDiskAlgebra (p₁ q₁ p₂ q₂ 
 @[simp, grind =]
 lemma coe_diskRational_apply (p q : Polynomial ℂ)
     (hq : ∀ z ∈ closedBall (0 : ℂ) 1, q.eval z ≠ 0) (z : closedBall (0 : ℂ) 1) :
-    (diskRational p q hq).1 z = p.eval z.1 / q.eval z.1 := by
-  have hmul := congrArg (fun f : DiskAlgebra ↦ f.1 z)
+    (diskRational p q hq).val z = p.eval z.val / q.eval z.val := by
+  have hmul := congrArg (fun f : DiskAlgebra ↦ f.val z)
     (diskRational_mul_polynomialToDiskAlgebra p q hq)
-  change (diskRational p q hq).1 z * (polynomialToDiskAlgebra q).1 z =
-    (polynomialToDiskAlgebra p).1 z at hmul
+  change (diskRational p q hq).val z * (polynomialToDiskAlgebra q).val z =
+    (polynomialToDiskAlgebra p).val z at hmul
   rw [coe_polynomialToDiskAlgebra_apply, coe_polynomialToDiskAlgebra_apply] at hmul
-  exact eq_div_of_mul_eq (hq z.1 z.2) hmul
+  exact eq_div_of_mul_eq (hq z.val z.property) hmul
 
 /-- Boundary evaluation of `Complex.diskRational p q hq` along `fourier 1` on `UnitAddCircle`. -/
 @[grind =]
 lemma diskBoundary_diskRational_apply (p q : Polynomial ℂ)
     (hq : ∀ z ∈ closedBall (0 : ℂ) 1, q.eval z ≠ 0) (t : UnitAddCircle) :
     diskBoundary (diskRational p q hq) t =
-      p.eval (fourier (T := 1) 1 t) / q.eval (fourier (T := 1) 1 t) := by simp
+      p.eval (AddCircle.fourier (T := 1) 1 t) / q.eval (AddCircle.fourier (T := 1) 1 t) := by simp
 
 /-- Predicate characterizing **disk-analytic rational functions of type $(\mu, \nu)$** in
 $A(\mathbb{D})$: elements representable as $p(z)/q(z)$ with $q$ zero-free on
@@ -732,7 +736,8 @@ end DiskAnalyticRationalAndTrefethenBounds
 section WitnessesAndSharpness
 
 private lemma diskBoundary_polynomialToDiskAlgebra_X_pow (n : ℕ) :
-    diskBoundary (polynomialToDiskAlgebra (Polynomial.X ^ n)) = fourier (T := 1) (n : ℤ) := by
+    diskBoundary (polynomialToDiskAlgebra (Polynomial.X ^ n)) = AddCircle.fourier (T :=
+        1) (n : ℤ) := by
   induction n with
   | zero => ext t; simp
   | succ k ih =>
@@ -747,7 +752,7 @@ theorem exists_not_isDiskAnalyticRational (μ ν : ℕ) :
     ∃ r : DiskAlgebra, ¬ IsDiskAnalyticRational μ ν r := by
   refine ⟨polynomialToDiskAlgebra (Polynomial.X ^ (μ + ν + 1)), fun hr ↦ ?_⟩
   have hdiff : diskBoundary (polynomialToDiskAlgebra (Polynomial.X ^ (μ + ν + 1))) -
-      diskBoundary 0 = fourier (T := 1) (μ + ν + 1 : ℤ) := by
+      diskBoundary 0 = AddCircle.fourier (T := 1) (μ + ν + 1 : ℤ) := by
     rw [map_zero, sub_zero, ← Nat.cast_add, ← Nat.cast_add_one,
       diskBoundary_polynomialToDiskAlgebra_X_pow]
   have hne : ∀ t : UnitAddCircle,
@@ -763,10 +768,10 @@ theorem exists_not_isDiskAnalyticRational (μ ν : ℕ) :
 $\mathcal{R}_{\mu,\nu}(\overline{\mathbb{D}})$: $E_{\mu,\nu}(e_{\mu + \nu + 1}) = 1$, achieved by
 $r = 0$. -/
 theorem bestDiskRationalError_fourier_succ (μ ν : ℕ) :
-    bestDiskRationalError μ ν (fourier (T := 1) (μ + ν + 1 : ℤ)) = 1 := by
+    bestDiskRationalError μ ν (AddCircle.fourier (T := 1) (μ + ν + 1 : ℤ)) = 1 := by
   refine (bestDiskRationalError_eq_of_forall_norm_sub_eq (r := 0) (E := 1)
     (isDiskAnalyticRational_zero μ ν) ?_ fun t ↦ ?_).1
-  · simp [TauCeti.circleWindingNumber_fourier]
+  · simp
   · simp
 
 private lemma eval_nat_sub_X_ne_zero_of_one_lt {c : ℝ} (hc : 1 < c) {z : ℂ}
@@ -783,9 +788,9 @@ private lemma natDegree_C_sub_X_le_one (c : ℂ) :
   (Polynomial.natDegree_sub_le _ _).trans (max_le (by simp) Polynomial.natDegree_X_le)
 
 private lemma norm_sub_fourier_one_le {c : ℝ} (hc : 0 ≤ c) (t : UnitAddCircle) :
-    ‖(c : ℂ) - fourier (T := 1) 1 t‖ ≤ c + 1 := by
-  calc ‖(c : ℂ) - fourier (T := 1) 1 t‖
-      ≤ ‖(c : ℂ)‖ + ‖(fourier (T := 1) 1 t : ℂ)‖ := norm_sub_le _ _
+    ‖(c : ℂ) - AddCircle.fourier (T := 1) 1 t‖ ≤ c + 1 := by
+  calc ‖(c : ℂ) - AddCircle.fourier (T := 1) 1 t‖
+      ≤ ‖(c : ℂ)‖ + ‖(AddCircle.fourier (T := 1) 1 t : ℂ)‖ := norm_sub_le _ _
     _ = c + 1 := by
         rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hc, norm_fourier_unitAddCircle_apply]
 
@@ -807,7 +812,7 @@ private lemma blaschke_two_not_mem_range_polynomialToDiskAlgebra
     have hx_mem : x n ∈ closedBall (0 : ℂ) 1 := by
       rw [mem_closedBall_zero_iff, norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hpos]
       exact inv_le_one_of_one_le₀ hge1
-    have hev := congrArg (fun g : DiskAlgebra ↦ g.1 ⟨x n, hx_mem⟩) hP
+    have hev := congrArg (fun g : DiskAlgebra ↦ g.val ⟨x n, hx_mem⟩) hP
     rw [coe_polynomialToDiskAlgebra_apply, coe_diskRational_apply] at hev
     have hmul := (eq_div_iff (hq (x n) hx_mem)).mp hev
     simp only [Q, Polynomial.IsRoot.def, Polynomial.eval_sub, Polynomial.eval_mul]
@@ -827,7 +832,7 @@ private lemma blaschke_two_norm_one
         (diskRational (Polynomial.C 2 * Polynomial.X - 1)
           (Polynomial.C 2 - Polynomial.X) hq) t‖ = 1 := by
   intro t
-  set ζ : ℂ := fourier (T := 1) 1 t
+  set ζ : ℂ := AddCircle.fourier (T := 1) 1 t
   have hζ_norm : ‖ζ‖ = 1 := norm_fourier_unitAddCircle_apply 1 t
   have hζ_conj : ζ * conj ζ = 1 := by
     rw [Complex.mul_conj', hζ_norm, Complex.ofReal_one, one_pow]
@@ -910,7 +915,7 @@ theorem exists_nonpolynomial_diskRational_optimal :
   let f : C(UnitAddCircle, ℂ) := diskBoundary b ^ 3 + diskBoundary b
   have hdiff : f - diskBoundary b = diskBoundary b ^ 3 := add_sub_cancel_right _ _
   have hpow_norm : ∀ t : UnitAddCircle, ‖(f - diskBoundary b) t‖ = 1 := fun t ↦ by
-    rw [hdiff, ContinuousMap.pow_apply, norm_pow, hb_norm t, one_pow]
+    rw [hdiff, pow_apply, norm_pow, hb_norm t, one_pow]
   have hpow2_ne : ∀ t : UnitAddCircle, (diskBoundary b ^ 2) t ≠ 0 := fun t ↦
     pow_ne_zero 2 (hb_ne t)
   have hpow_wind : TauCeti.circleWindingNumber (f - diskBoundary b) = 3 := by
@@ -969,7 +974,7 @@ theorem exists_winding_two_not_near_optimal_type_one_one :
     rw [← hid]
     exact diskRational_sub_mul_polynomialToDiskAlgebra pTilde qTilde p q hqTilde hq
   have hbnd : (f - diskBoundary r) * diskBoundary (polynomialToDiskAlgebra (qTilde * q)) =
-      fourier (T := 1) 2 := by
+      AddCircle.fourier (T := 1) 2 := by
     have h1 := congrArg diskBoundary hclear
     rw [map_mul, map_sub] at h1
     exact h1.trans (diskBoundary_polynomialToDiskAlgebra_X_pow 2)
@@ -979,16 +984,17 @@ theorem exists_winding_two_not_near_optimal_type_one_one :
       (isUnit_polynomialToDiskAlgebra_of_forall_closedBall_ne_zero hq)
   have hlo : ∀ t : UnitAddCircle, (1 / 12 : ℝ) ≤ ‖(f - diskBoundary r) t‖ := fun t ↦ by
     have hev := congrArg (fun g : C(UnitAddCircle, ℂ) ↦ ‖g t‖) hbnd
-    simp only [ContinuousMap.mul_apply, norm_mul, norm_fourier_unitAddCircle_apply,
+    simp only [mul_apply, norm_mul, norm_fourier_unitAddCircle_apply,
       diskBoundary_polynomialToDiskAlgebra_apply, Polynomial.eval_mul] at hev
-    have h2 : ‖qTilde.eval (fourier (T := 1) 1 t)‖ ≤ 3 := by
+    have h2 : ‖qTilde.eval (AddCircle.fourier (T := 1) 1 t)‖ ≤ 3 := by
       simpa [qTilde] using (norm_sub_fourier_one_le (c := 2) (by norm_num) t).trans_eq (by norm_num)
-    have h3 : ‖q.eval (fourier (T := 1) 1 t)‖ ≤ 4 := by
+    have h3 : ‖q.eval (AddCircle.fourier (T := 1) 1 t)‖ ≤ 4 := by
       simpa [q] using (norm_sub_fourier_one_le (c := 3) (by norm_num) t).trans_eq (by norm_num)
     have hprod_le :
-        ‖qTilde.eval (fourier (T := 1) 1 t)‖ * ‖q.eval (fourier (T := 1) 1 t)‖ ≤ 12 := by
-      nlinarith [norm_nonneg (qTilde.eval (fourier (T := 1) 1 t)),
-        norm_nonneg (q.eval (fourier (T := 1) 1 t))]
+        ‖qTilde.eval (AddCircle.fourier (T := 1) 1 t)‖ * ‖q.eval (AddCircle.fourier (T :=
+            1) 1 t)‖ ≤ 12 := by
+      nlinarith [norm_nonneg (qTilde.eval (AddCircle.fourier (T := 1) 1 t)),
+        norm_nonneg (q.eval (AddCircle.fourier (T := 1) 1 t))]
     nlinarith [norm_nonneg ((f - diskBoundary r) t)]
   -- Step 3: deduce winding number `2`, minimum modulus `≥ 1/12`, and `E_{1,1}(f) = 0`.
   have hne : ∀ t : UnitAddCircle, (f - diskBoundary r) t ≠ 0 := fun t ht ↦ by

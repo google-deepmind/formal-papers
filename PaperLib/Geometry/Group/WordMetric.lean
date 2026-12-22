@@ -78,6 +78,11 @@ and quasi-isometric invariance across finite generating families:
   `Group.Generators.wordLength_intTwoThreeGenerators_six`,
   `Group.Generators.wordLength_intTwoThreeGenerators_six_ne`,
   `Group.Generators.not_connected_mulCayley_int_two`.
+
+## References
+
+* Anwesh Ray, *On the distribution of Alexander polynomials in certain families of closed
+  braids*, arXiv:2212.10689 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

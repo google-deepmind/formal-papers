@@ -84,17 +84,15 @@ private theorem w1p_gradient_sub {E : Type*} [NormedAddCommGroup E] [InnerProduc
     [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
     [μ.IsAddHaarMeasure] {U : Opens E} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (u v : TauCeti.W1p μ U p) :
-    TauCeti.W1p.gradient (u - v) = TauCeti.W1p.gradient u - TauCeti.W1p.gradient v := by
-  simpa only [TauCeti.W1p.gradientL_apply] using map_sub (TauCeti.W1p.gradientL (mu := μ)
-    (Omega := U) (p := p)) u v
+    TauCeti.W1p.gradient (u - v) = TauCeti.W1p.gradient u - TauCeti.W1p.gradient v :=
+  map_sub TauCeti.W1p.gradient u v
 
 private theorem w1p_value_sub {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
     [μ.IsAddHaarMeasure] {U : Opens E} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (u v : TauCeti.W1p μ U p) :
-    TauCeti.W1p.value (u - v) = TauCeti.W1p.value u - TauCeti.W1p.value v := by
-  simpa only [TauCeti.W1p.valueL_apply] using map_sub (TauCeti.W1p.valueL (mu := μ)
-    (Omega := U) (p := p)) u v
+    TauCeti.W1p.value (u - v) = TauCeti.W1p.value u - TauCeti.W1p.value v :=
+  map_sub TauCeti.W1p.value u v
 
 private theorem w1p_restrict_sub_const_value_ae {n : ℕ}
     {U₁ U₂ : Opens (EuclideanSpace ℝ (Fin n))} (hU : U₂ ≤ U₁)
@@ -552,7 +550,7 @@ private theorem exists_lipschitz_approx_of_small_energy (n : ℕ) :
       (fun x _ ↦ hη_le x) (fun x _ ↦ hgrad_le x) hη_cpt (by rw [hB₂_coe]; exact hη_ts) (gtilde i)
   let h : Fin n → TauCeti.W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin n))) 2 := fun i ↦
     (TauCeti.W1p0.extendByZeroL (le_top : B₂ ≤ ⊤)
-      ⟨_, (ClosedSubmodule.mem_toSubmodule_iff _ _).2 (hη_mem_w1p0 i)⟩).1
+      ⟨_, (ClosedSubmodule.mem_toSubmodule_iff _ _).2 (hη_mem_w1p0 i)⟩).val
   have hh_grad (i : Fin n) : ∀ᵐ x ∂volume,
       TauCeti.W1p.gradient (h i) x =
         (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) (1 / 2)).indicator

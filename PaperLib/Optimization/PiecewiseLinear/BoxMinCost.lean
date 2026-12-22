@@ -55,6 +55,11 @@ characterizations.
   `Optimization.boxMinCost_twoItem_witness`, `Optimization.boxMinCost_twoItem_epigraph_witness`,
   `Optimization.boxMinCost_threeItem_witness`,
   `Optimization.not_monotone_boxMinCost_neg_cost_witness`.
+
+## References
+
+* Jiajie Zhang, Yun Hui Lin, Gerardo Berbeglia, *Approximate Resolution of Stochastic
+  Choice-based Discrete Planning*, arXiv:2409.12436 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -29,6 +29,11 @@ satisfying $\dim_{\mathrm{H}}(A) \le \overline{\dim}_{\mathrm{MB}}(A) \le
 - `Metric.dimH_le_modifiedUpperBoxDim`, `Metric.modifiedUpperBoxDim_Icc_zero_one`: Hausdorff
   dimension lower bound $\dim_{\mathrm{H}}(A) \le \overline{\dim}_{\mathrm{MB}}(A)$ in any metric
   space and exact evaluation $\overline{\dim}_{\mathrm{MB}}([0, 1]) = 1$ on $\mathbb{R}$.
+
+## References
+
+* Maik Gröger, Sascha Troscheit, *On continuum real trees of circle maps and their graphs*,
+  arXiv:2401.08479 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

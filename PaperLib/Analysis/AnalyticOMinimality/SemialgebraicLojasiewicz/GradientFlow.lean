@@ -54,6 +54,11 @@ potentials, linear-isometry transfers to arbitrary finite-dimensional real inner
   Łojasiewicz gradient inequality at `0` for `Real.cauchyFlatExp (x 0)`.
 - `FirstOrder.Language.not_isOMinimal_realOrderSinZero_witness`: definability of `ℤ` via
   `sin (π * x) = 0` in `realExpansion Real.sinFunctionFamily` and failure of o-minimality.
+
+## References
+
+* Dohyun Kim, Hansol Park, Woojoo Shim, *Higher-order interaction model from geometric
+  measurements*, arXiv:2211.13001 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -369,7 +374,7 @@ theorem integrableOn_Ioi_norm_deriv_and_tendsto_of_gradientFlow {n : ℕ}
     have hB_bdd : BddBelow B := ⟨t₁, fun _ ht ↦ ht.1⟩
     have hB_empty : B = ∅ := by
       by_contra hB_ne'
-      have hB_ne : B.Nonempty := Set.nonempty_iff_ne_empty.2 hB_ne'
+      have hB_ne : B.Nonempty := Set.ne_empty_iff_nonempty.1 hB_ne'
       let T : ℝ := sInf B
       have hT_mem : T ∈ B := hB_closed.csInf_mem hB_ne hB_bdd
       have ht₁_not : t₁ ∉ B := fun ht₁B ↦ by linarith [ht₁B.2, hut₁_ball]
@@ -848,7 +853,7 @@ theorem exists_open_ball_trapped_of_gradientFlow_localMin {n : ℕ}
     exact hdist_cont.preimage_isClosed_of_isClosed isClosed_Ici isClosed_Ici
   have hB_empty : B = ∅ := by
     by_contra hB_ne'
-    have hB_ne : B.Nonempty := Set.nonempty_iff_ne_empty.2 hB_ne'
+    have hB_ne : B.Nonempty := Set.ne_empty_iff_nonempty.1 hB_ne'
     let T : ℝ := sInf B
     have hT_mem : T ∈ B := hB_closed.csInf_mem hB_ne hB_bdd
     have h0_not : (0 : ℝ) ∉ B := fun h0B ↦ by linarith [h0B.2, hu0_R4]

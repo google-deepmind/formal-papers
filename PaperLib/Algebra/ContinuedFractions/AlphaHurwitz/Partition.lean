@@ -83,6 +83,8 @@ Measure-theoretic and topological partition infrastructure for the $\alpha$-Hurw
   1 and Section 3.7, doi:10.1007/978-3-540-34514-5, ISBN 978-3-540-34513-8.
 * C. Kalle, F. M. Sélley, and J. M. Thuswaldner, *A finiteness condition for complex continued
   fraction algorithms*, Proc. Amer. Math. Soc. (2025).
+* Charlene Kalle, Fanni M. Sélley, Jörg M. Thuswaldner, *A finiteness condition for complex
+  continued fraction algorithms*, arXiv:2406.18689 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -737,7 +739,7 @@ theorem exists_isFinitePartition_of_orbit_frontier_subset {α : ℝ × ℝ}
     intro C₁ hC₁ C₂ hC₂ hne
     rw [Function.onFun, id_eq, Set.disjoint_iff_inter_eq_empty]
     by_contra hne_int
-    obtain ⟨x, hx₁, hx₂⟩ := Set.nonempty_iff_ne_empty.mpr hne_int
+    obtain ⟨x, hx₁, hx₂⟩ := Set.ne_empty_iff_nonempty.mp hne_int
     obtain ⟨z₁, _, rfl⟩ := (hC_mem C₁).mp hC₁
     obtain ⟨z₂, _, rfl⟩ := (hC_mem C₂).mp hC₂
     exact hne ((connectedComponentIn_eq hx₁).trans (connectedComponentIn_eq hx₂).symm)
@@ -769,7 +771,7 @@ theorem exists_isFinitePartition_of_orbit_frontier_subset {α : ℝ × ℝ}
       Set.iUnion₂_subset fun C hC ↦ hC_sq C (hatom_sub C₀ hC)⟩
   · rw [Function.onFun, id_eq, Set.disjoint_iff_inter_eq_empty]
     by_contra hne_int
-    obtain ⟨z, hz₁, hz₂⟩ := Set.nonempty_iff_ne_empty.mpr hne_int
+    obtain ⟨z, hz₁, hz₂⟩ := Set.ne_empty_iff_nonempty.mp hne_int
     obtain ⟨A₁, hA₁, rfl⟩ := Finset.mem_image.mp hP₁
     obtain ⟨A₂, hA₂, rfl⟩ := Finset.mem_image.mp hP₂
     obtain ⟨C₁, hC₁, hzC₁⟩ := Set.mem_iUnion₂.mp hz₁

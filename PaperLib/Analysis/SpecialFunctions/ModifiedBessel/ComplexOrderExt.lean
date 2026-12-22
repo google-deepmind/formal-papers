@@ -68,6 +68,12 @@ Holomorphic theory of Macdonald's modified Bessel function of the second kind
   `Complex.macdonaldK_one_half_I_ne_zero`, `Complex.macdonaldK_one_half_neg_one_add_I`,
   `Complex.macdonaldK_one_half_neg_one_add_I_ne_zero`, `Complex.macdonaldK_zero_one_eq`,
   `Complex.macdonaldK_zero_one_ne_zero`.
+
+## References
+
+* Parameshwar R. Pasnoori, *Generalized Coordinate Bethe Ansatz and Quantum Integrability of the
+  Time-Dependent Massive Thirring Model*, arXiv:2610.29998 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -365,19 +371,11 @@ private lemma re_mul_bentPath (ν : ℂ) (θ u : ℝ) :
   simp only [ofReal_re, ofReal_im]
   ring
 
-private lemma abs_tanh_lt_one (u : ℝ) : |Real.tanh u| < 1 := by
-  rw [abs_lt]
-  have h1 : 0 < 1 + Real.tanh u := by
-    rw [Real.one_add_tanh]; exact div_pos (Real.exp_pos _) (Real.cosh_pos _)
-  have h2 : 0 < 1 - Real.tanh u := by
-    rw [Real.one_sub_tanh]; exact div_pos (Real.exp_pos _) (Real.cosh_pos _)
-  exact ⟨by linarith, by linarith⟩
-
 private lemma norm_bentPath_le (θ u : ℝ) : ‖bentPath θ u‖ ≤ |u| + |θ| := by
   refine (norm_sub_le _ _).trans ?_
   rw [Complex.norm_real, Real.norm_eq_abs, norm_mul, norm_I, one_mul, Complex.norm_real,
     Real.norm_eq_abs, abs_mul]
-  linarith [mul_le_of_le_one_right (abs_nonneg θ) (abs_tanh_lt_one u).le]
+  linarith [mul_le_of_le_one_right (abs_nonneg θ) (Real.abs_tanh_lt_one u).le]
 
 private lemma norm_bentDeriv_le (θ u : ℝ) : ‖bentDeriv θ u‖ ≤ 1 + |θ| := by
   refine (norm_sub_le _ _).trans ?_
@@ -387,10 +385,6 @@ private lemma norm_bentDeriv_le (θ u : ℝ) : ‖bentDeriv θ u‖ ≤ 1 + |θ|
   have hsq : (Real.cosh u)⁻¹ ^ 2 ≤ 1 := by nlinarith [inv_nonneg.mpr (Real.cosh_pos u).le]
   exact add_le_add_right (mul_le_of_le_one_right (abs_nonneg θ) hsq) 1
 
-private lemma abs_sinh_le_cosh (u : ℝ) : |Real.sinh u| ≤ Real.cosh u := by
-  rw [← abs_of_pos (Real.cosh_pos u)]
-  exact sq_le_sq.mp (by linarith [Real.cosh_sq_sub_sinh_sq u])
-
 private lemma norm_cosh_bentPath_le (θ u : ℝ) : ‖cosh (bentPath θ u)‖ ≤ 2 * Real.cosh u := by
   rw [cosh_bentPath]
   refine (norm_sub_le _ _).trans ?_
@@ -399,7 +393,8 @@ private lemma norm_cosh_bentPath_le (θ u : ℝ) : ‖cosh (bentPath θ u)‖ �
   have h1 : Real.cosh u * |Real.cos (θ * Real.tanh u)| ≤ Real.cosh u :=
     mul_le_of_le_one_right (Real.cosh_pos u).le (Real.abs_cos_le_one _)
   have h2 : |Real.sinh u| * |Real.sin (θ * Real.tanh u)| ≤ Real.cosh u :=
-    (mul_le_of_le_one_right (abs_nonneg _) (Real.abs_sin_le_one _)).trans (abs_sinh_le_cosh u)
+    (mul_le_of_le_one_right (abs_nonneg _) (Real.abs_sin_le_one _)).trans
+      (Real.abs_sinh_lt_cosh u).le
   linarith
 
 private lemma norm_sinh_bentPath_le (θ u : ℝ) : ‖sinh (bentPath θ u)‖ ≤ 2 * Real.cosh u := by
@@ -408,7 +403,8 @@ private lemma norm_sinh_bentPath_le (θ u : ℝ) : ‖sinh (bentPath θ u)‖ �
   rw [norm_mul, norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs, Complex.norm_real,
     Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (Real.cosh_pos u)]
   have h1 : |Real.sinh u| * |Real.cos (θ * Real.tanh u)| ≤ Real.cosh u :=
-    (mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one _)).trans (abs_sinh_le_cosh u)
+    (mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one _)).trans
+      (Real.abs_sinh_lt_cosh u).le
   have h2 : Real.cosh u * |Real.sin (θ * Real.tanh u)| ≤ Real.cosh u :=
     mul_le_of_le_one_right (Real.cosh_pos u).le (Real.abs_sin_le_one _)
   linarith
@@ -417,8 +413,8 @@ private lemma abs_cosh_mul_cos_pi_div_two_tanh_le (u : ℝ) :
     |Real.cosh u * Real.cos ((Real.pi / 2) * Real.tanh u)| ≤ Real.pi / 2 := by
   wlog hu : 0 ≤ u
   · simpa [Real.cosh_neg, Real.tanh_neg, Real.cos_neg] using this (-u) (by linarith)
-  have ht0 : 0 ≤ Real.tanh u := Real.tanh_nonneg hu
-  have ht1 : Real.tanh u < 1 := (abs_lt.mp (abs_tanh_lt_one u)).2
+  have ht0 : 0 ≤ Real.tanh u := Real.tanh_nonneg_iff.mpr hu
+  have ht1 : Real.tanh u < 1 := (abs_lt.mp (Real.abs_tanh_lt_one u)).2
   have hcos_nn : 0 ≤ Real.cos ((Real.pi / 2) * Real.tanh u) :=
     Real.cos_nonneg_of_mem_Icc ⟨by nlinarith [Real.pi_pos], by nlinarith [Real.pi_pos]⟩
   rw [abs_of_nonneg (mul_nonneg (Real.cosh_pos u).le hcos_nn), ← Real.sin_pi_div_two_sub]
@@ -438,8 +434,8 @@ private lemma cosh_sub_one_le_sinh_mul_sin_pi_div_two_tanh (u : ℝ) :
   wlog hu : 0 ≤ u
   · simpa [Real.cosh_neg, Real.sinh_neg, Real.tanh_neg, Real.sin_neg] using
       this (-u) (by linarith)
-  have ht0 : 0 ≤ Real.tanh u := Real.tanh_nonneg hu
-  have ht1 : Real.tanh u ≤ 1 := (abs_tanh_lt_one u).le.trans' (le_abs_self _)
+  have ht0 : 0 ≤ Real.tanh u := Real.tanh_nonneg_iff.mpr hu
+  have ht1 : Real.tanh u ≤ 1 := (Real.abs_tanh_lt_one u).le.trans' (le_abs_self _)
   have hsin : Real.tanh u ≤ Real.sin ((Real.pi / 2) * Real.tanh u) := by
     have h := Real.mul_le_sin (by nlinarith [Real.pi_pos] : 0 ≤ (Real.pi / 2) * Real.tanh u)
       (by nlinarith [Real.pi_pos])
@@ -489,8 +485,8 @@ private lemma re_mul_cosh_bentPath_sector_ge {z : ℂ} (hzre : 0 < z.re) (hzim :
     simpa [Real.cosh_neg, Real.sinh_neg, Real.tanh_neg] using h
   rw [re_mul_cosh_bentPath]
   set α : ℝ := θ * Real.tanh u
-  have ht0 : 0 ≤ Real.tanh u := Real.tanh_nonneg hu
-  have ht1 : Real.tanh u < 1 := (abs_lt.mp (abs_tanh_lt_one u)).2
+  have ht0 : 0 ≤ Real.tanh u := Real.tanh_nonneg_iff.mpr hu
+  have ht1 : Real.tanh u < 1 := (abs_lt.mp (Real.abs_tanh_lt_one u)).2
   have hα0 : 0 ≤ α := mul_nonneg hθ0 ht0
   have hαpi2 : α ≤ Real.pi / 2 := by nlinarith [Real.pi_pos]
   have hcos_nn : 0 ≤ Real.cos α :=
@@ -542,7 +538,7 @@ private lemma norm_exp_bent_le_of_re_ge {ν z : ℂ} {θ c C₀ : ℝ} (hθ : |�
   have hvim : ν.im * (θ * Real.tanh u) ≤ |ν.im| * Real.pi := by
     calc ν.im * (θ * Real.tanh u) ≤ |ν.im * (θ * Real.tanh u)| := le_abs_self _
       _ = |ν.im| * (|θ| * |Real.tanh u|) := by rw [abs_mul, abs_mul]
-      _ ≤ |ν.im| * (Real.pi * 1) := by gcongr; exact (abs_tanh_lt_one u).le
+      _ ≤ |ν.im| * (Real.pi * 1) := by gcongr; exact (Real.abs_tanh_lt_one u).le
       _ = |ν.im| * Real.pi := by ring
   linarith
 
@@ -653,7 +649,7 @@ private lemma macdonaldKBranch_pi_div_two_eq_zero {ν z : ℂ} (hzre : 0 < z.re)
         (norm_bentDeriv_le t u).trans (by linarith [hθ_le_pi t htIcc] : 1 + |t| ≤ 1 + Real.pi)
       have hth : ‖-I * (Real.tanh u : ℂ)‖ ≤ 1 := by
         rw [norm_mul, norm_neg, norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs]
-        exact (abs_tanh_lt_one u).le
+        exact (Real.abs_tanh_lt_one u).le
       have hsz : ‖-z * sinh (bentPath t u) + ν‖ ≤ 2 * ‖z‖ * Real.exp |u| + ‖ν‖ := by
         have hs : ‖-z * sinh (bentPath t u)‖ ≤ 2 * ‖z‖ * Real.exp |u| := by
           rw [norm_mul, norm_neg]
@@ -708,7 +704,7 @@ private lemma macdonaldKBranch_pi_div_two_eq_zero {ν z : ℂ} (hzre : 0 < z.re)
         rw [norm_mul, norm_neg, norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs]]
       calc |Real.tanh u| * ‖exp (-z * cosh (bentPath θ u) + ν * bentPath θ u)‖
           ≤ 1 * Real.exp (-c * Real.cosh u + |ν.re| * |u| + (c + |ν.im| * Real.pi)) :=
-            mul_le_mul (abs_tanh_lt_one u).le
+            mul_le_mul (Real.abs_tanh_lt_one u).le
               (norm_exp_bent_le_of_re_ge (hθ_le_pi θ hθIcc) (hge θ hθIcc) u)
               (norm_nonneg _) zero_le_one
         _ = Real.exp (c + |ν.im| * Real.pi) * Real.exp (-c * Real.cosh u + |ν.re| * |u|) := by

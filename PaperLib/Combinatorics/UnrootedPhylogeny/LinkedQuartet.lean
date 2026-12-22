@@ -36,6 +36,11 @@ definitiveness theorem for finite binary unrooted phylogenetic `X`-trees over `S
   `SimpleGraph.fiveLeafGoodCert`, `SimpleGraph.isLinkedQuartetCertificate_fiveLeafGoodCert`,
   `SimpleGraph.fiveLeafBadCert`, `SimpleGraph.not_isLinkedQuartetCertificate_fiveLeafBadCert`,
   `SimpleGraph.not_definesByQuartets_range_fiveLeafBadCert`
+
+## References
+
+* Peng Li, Yangjing Long, *An Explicit $O(r\log r)$ Threshold for Attaining the Semple--Steel
+  Bound with $r$-State Characters*, arXiv:2606.06905 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,23 +77,24 @@ edge `e ∈ T.internalEdgeSet` such that:
 structure IsLinkedQuartetCertificate [DecidableEq X] (T : SimpleGraph V) (leaf : X ↪ V)
     (q : T.internalEdgeSet → Quartet X) : Prop where
   /-- Each assigned quartet distinguishes its corresponding internal edge. -/
-  distinguishes (e : T.internalEdgeSet) : T.DistinguishesEdge leaf (q e) e.1
+  distinguishes (e : T.internalEdgeSet) : T.DistinguishesEdge leaf (q e) e.val
   /-- Adjacent internal edges share exactly `3` labels. -/
-  card_inter_labels {e f : T.internalEdgeSet} (hadj : AreAdjacentEdges e.1 f.1) :
+  card_inter_labels {e f : T.internalEdgeSet} (hadj : AreAdjacentEdges e.val f.val) :
     ((q e).labels ∩ (q f).labels).card = 3
   /-- Quartet `q e` does not distinguish an adjacent internal edge `f`. -/
-  not_distinguishes_adj {e f : T.internalEdgeSet} (hadj : AreAdjacentEdges e.1 f.1) :
-    ¬T.DistinguishesEdge leaf (q e) f.1
+  not_distinguishes_adj {e f : T.internalEdgeSet} (hadj : AreAdjacentEdges e.val f.val) :
+    ¬T.DistinguishesEdge leaf (q e) f.val
 
 theorem isLinkedQuartetCertificate_def [DecidableEq X] (T : SimpleGraph V) (leaf : X ↪ V)
     (q : T.internalEdgeSet → Quartet X) :
     T.IsLinkedQuartetCertificate leaf q ↔
-      (∀ e : T.internalEdgeSet, T.DistinguishesEdge leaf (q e) e.1) ∧
-        (∀ {e f : T.internalEdgeSet}, AreAdjacentEdges e.1 f.1 →
+      (∀ e : T.internalEdgeSet, T.DistinguishesEdge leaf (q e) e.val) ∧
+        (∀ {e f : T.internalEdgeSet}, AreAdjacentEdges e.val f.val →
           ((q e).labels ∩ (q f).labels).card = 3) ∧
-        (∀ {e f : T.internalEdgeSet}, AreAdjacentEdges e.1 f.1 →
-          ¬T.DistinguishesEdge leaf (q e) f.1) :=
-  ⟨fun h ↦ ⟨h.1, @h.2, @h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+        (∀ {e f : T.internalEdgeSet}, AreAdjacentEdges e.val f.val →
+          ¬T.DistinguishesEdge leaf (q e) f.val) :=
+  ⟨fun h ↦ ⟨h.distinguishes, @h.card_inter_labels, @h.not_distinguishes_adj⟩,
+    fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 private theorem IsTree.exists_ordered_ofFour_of_distinguishesEdge {T : SimpleGraph V}
     (hT : T.IsTree) {leaf : X ↪ V} {q : Quartet X} {u v : V} (huv : T.Adj u v)
@@ -129,7 +135,7 @@ private theorem IsLinkedQuartetCertificate.adjacent_witness_structure [Decidable
     · exact huw h1
   let e_sub : T.internalEdgeSet := ⟨s(u, v), he⟩
   let f_sub : T.internalEdgeSet := ⟨s(v, w), hf⟩
-  have hadj_ef : AreAdjacentEdges e_sub.1 f_sub.1 :=
+  have hadj_ef : AreAdjacentEdges e_sub.val f_sub.val :=
     ⟨he_ne_f, v, Sym2.mem_mk_right u v, Sym2.mem_mk_left v w⟩
   obtain ⟨hdu_h, hdu_w, hdh_w, hsplit_vu, hsplit_vw⟩ :=
     htree.splitSide_three_partition huv.symm hvh hvw huh huw hhw hNv
@@ -153,7 +159,7 @@ private theorem IsLinkedQuartetCertificate.adjacent_witness_structure [Decidable
     rintro ⟨hr₁w, hr₂w⟩
     have hp_sub : htree.splitSide u v ⊆ htree.splitSide v w := fun z hz ↦ by
       rw [hsplit_vw]; exact Set.mem_insert_of_mem v (Or.inl hz)
-    have hdist_f : T.DistinguishesEdge leaf (q e_sub) f_sub.1 := by
+    have hdist_f : T.DistinguishesEdge leaf (q e_sub) f_sub.val := by
       rw [hqe_eq]
       exact htree.distinguishesEdge_ofFour_of_mem_splitSide hp hr hpr11 hpr12 hpr21 hpr22 hvw
         (hp_sub hp₁_u) (hp_sub hp₂_u) hr₁w hr₂w
@@ -162,7 +168,7 @@ private theorem IsLinkedQuartetCertificate.adjacent_witness_structure [Decidable
     rintro ⟨hs₁u, hs₂u⟩
     have hc_sub : htree.splitSide w v ⊆ htree.splitSide v u := fun z hz ↦ by
       rw [hsplit_vu]; exact Set.mem_insert_of_mem v (Or.inr hz)
-    have hdist_e : T.DistinguishesEdge leaf (q f_sub) e_sub.1 := by
+    have hdist_e : T.DistinguishesEdge leaf (q f_sub) e_sub.val := by
       rw [hqf_eq]
       exact htree.distinguishesEdge_ofFour_of_mem_splitSide hs hc' hsc11 hsc12 hsc21 hsc22 huv
         hs₁u hs₂u (hc_sub hc₁'_w) (hc_sub hc₂'_w)
@@ -521,8 +527,8 @@ private theorem IsLinkedQuartetCertificate.displaysQuartet_left_side [Finite V] 
         ¬(leaf a₁ ∈ htree.splitSide w u ∧ leaf a₂ ∈ htree.splitSide w u) := by
       intro w huw hwv ⟨ha₁w, ha₂w⟩
       have hfuw := hT.mem_internalEdgeSet_of_two_leaves_in_splitSide hu_nt huw ha ha₁w ha₂w
-      have hadj_ef : AreAdjacentEdges (⟨s(u, v), he⟩ : T.internalEdgeSet).1
-          (⟨s(u, w), hfuw⟩ : T.internalEdgeSet).1 := by
+      have hadj_ef : AreAdjacentEdges (⟨s(u, v), he⟩ : T.internalEdgeSet).val
+          (⟨s(u, w), hfuw⟩ : T.internalEdgeSet).val := by
         refine ⟨fun heq ↦ ?_, u, Sym2.mem_mk_left u v, Sym2.mem_mk_left u w⟩
         rcases Sym2.eq_iff.mp heq with ⟨_, h2⟩ | ⟨h1, _⟩
         · exact hwv h2.symm
@@ -774,8 +780,8 @@ private theorem IsLinkedQuartetCertificate.displaysQuartet_both_sides [Finite V]
         ¬(leaf a₁ ∈ htree.splitSide w u ∧ leaf a₂ ∈ htree.splitSide w u) := by
       intro w huw hwv ⟨ha₁w, ha₂w⟩
       have hfuw := hT.mem_internalEdgeSet_of_two_leaves_in_splitSide hu_nt huw ha ha₁w ha₂w
-      have hadj_ef : AreAdjacentEdges (⟨s(u, v), he⟩ : T.internalEdgeSet).1
-          (⟨s(u, w), hfuw⟩ : T.internalEdgeSet).1 := by
+      have hadj_ef : AreAdjacentEdges (⟨s(u, v), he⟩ : T.internalEdgeSet).val
+          (⟨s(u, w), hfuw⟩ : T.internalEdgeSet).val := by
         refine ⟨fun heq ↦ ?_, u, Sym2.mem_mk_left u v, Sym2.mem_mk_left u w⟩
         rcases Sym2.eq_iff.mp heq with ⟨_, h2⟩ | ⟨h1, _⟩
         · exact hwv h2.symm
@@ -917,12 +923,12 @@ instance instDecidableRelFiveLeafTreeAdj : DecidableRel fiveLeafTree.Adj := fun 
 /-- Leaf embedding `Fin 5 ↪ Fin 8` into `fiveLeafTree` sending `0, 1, 2, 3, 4` to
 `3, 4, 5, 6, 7`. -/
 def fiveLeafEmb : Fin 5 ↪ Fin 8 where
-  toFun i := ⟨i.1 + 3, by omega⟩
+  toFun i := ⟨i.val + 3, by omega⟩
   inj' i j h := Fin.ext (by have hv := congrArg Fin.val h; dsimp at hv; omega)
 
 @[simp]
-theorem fiveLeafEmb_apply (i : Fin 5) : fiveLeafEmb i = ⟨i.1 + 3, by omega⟩ := by
-  change (⟨i.1 + 3, by omega⟩ : Fin 8) = ⟨i.1 + 3, by omega⟩
+theorem fiveLeafEmb_apply (i : Fin 5) : fiveLeafEmb i = ⟨i.val + 3, by omega⟩ := by
+  change (⟨i.val + 3, by omega⟩ : Fin 8) = ⟨i.val + 3, by omega⟩
   rfl
 
 private lemma fiveLeafTree_adj_iff (u v : Fin 8) :
@@ -1230,8 +1236,8 @@ private theorem fiveLeaf_distinguishesEdge_01_bad :
 
 /-- Positive certificate on `fiveLeafTree`: `s(0, 1) ↦ 01 | 23` and `s(1, 2) ↦ 02 | 34`. -/
 noncomputable def fiveLeafGoodCert : fiveLeafTree.internalEdgeSet → Quartet (Fin 5) := fun e ↦
-  let _ : Decidable (e.1 = s(0, 1)) := Classical.propDecidable _
-  if e.1 = s(0, 1) then
+  let _ : Decidable (e.val = s(0, 1)) := Classical.propDecidable _
+  if e.val = s(0, 1) then
     Quartet.ofFour (0 : Fin 5) 1 2 3 (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide)
   else
@@ -1242,8 +1248,8 @@ noncomputable def fiveLeafGoodCert : fiveLeafTree.internalEdgeSet → Quartet (F
 `s(0, 1) ↦ 01 | 23` and `s(1, 2) ↦ 01 | 34` (violating exclusivity since `01 | 34` also
 distinguishes `s(0, 1)`). -/
 noncomputable def fiveLeafBadCert : fiveLeafTree.internalEdgeSet → Quartet (Fin 5) := fun e ↦
-  let _ : Decidable (e.1 = s(0, 1)) := Classical.propDecidable _
-  if e.1 = s(0, 1) then
+  let _ : Decidable (e.val = s(0, 1)) := Classical.propDecidable _
+  if e.val = s(0, 1) then
     Quartet.ofFour (0 : Fin 5) 1 2 3 (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide)
   else
@@ -1280,24 +1286,24 @@ theorem isLinkedQuartetCertificate_fiveLeafGoodCert :
           (by decide)) h0)
   rw [isLinkedQuartetCertificate_def]
   refine ⟨fun e ↦ ?_, fun {e f} hadj ↦ ?_, fun {e f} hadj ↦ ?_⟩
-  · rcases (fiveLeaf_mem_internalEdgeSet_iff e.1).mp e.2 with he | he
+  · rcases (fiveLeaf_mem_internalEdgeSet_iff e.val).mp e.property with he | he
     · simp only [fiveLeafGoodCert, he, ↓reduceIte]; exact fiveLeaf_distinguishesEdge_01
     · simp only [fiveLeafGoodCert, he]; exact fiveLeaf_distinguishesEdge_12_good
-  · rcases (fiveLeaf_mem_internalEdgeSet_iff e.1).mp e.2 with he | he <;>
-      rcases (fiveLeaf_mem_internalEdgeSet_iff f.1).mp f.2 with hf | hf
+  · rcases (fiveLeaf_mem_internalEdgeSet_iff e.val).mp e.property with he | he <;>
+      rcases (fiveLeaf_mem_internalEdgeSet_iff f.val).mp f.property with hf | hf
     · exact (hadj.1 (he.trans hf.symm)).elim
-    · have hne : f.1 ≠ s(0, 1) := by rw [hf]; decide
+    · have hne : f.val ≠ s(0, 1) := by rw [hf]; decide
       simp only [fiveLeafGoodCert, he, hne, ↓reduceIte]
       decide
-    · have hne : e.1 ≠ s(0, 1) := by rw [he]; decide
+    · have hne : e.val ≠ s(0, 1) := by rw [he]; decide
       simp only [fiveLeafGoodCert, hf, hne, ↓reduceIte]
       decide
     · exact (hadj.1 (he.trans hf.symm)).elim
-  · rcases (fiveLeaf_mem_internalEdgeSet_iff e.1).mp e.2 with he | he <;>
-      rcases (fiveLeaf_mem_internalEdgeSet_iff f.1).mp f.2 with hf | hf
+  · rcases (fiveLeaf_mem_internalEdgeSet_iff e.val).mp e.property with he | he <;>
+      rcases (fiveLeaf_mem_internalEdgeSet_iff f.val).mp f.property with hf | hf
     · exact (hadj.1 (he.trans hf.symm)).elim
     · simp only [fiveLeafGoodCert, he, hf, ↓reduceIte]; exact hnot_01_12
-    · have hne : e.1 ≠ s(0, 1) := by rw [he]; decide
+    · have hne : e.val ≠ s(0, 1) := by rw [he]; decide
       simp only [fiveLeafGoodCert, hne, ↓reduceIte, hf]; exact hnot_12_01
     · exact (hadj.1 (he.trans hf.symm)).elim
 
@@ -1310,10 +1316,10 @@ theorem not_isLinkedQuartetCertificate_fiveLeafBadCert :
     ⟨s(0, 1), (fiveLeaf_mem_internalEdgeSet_iff _).mpr (Or.inl rfl)⟩
   let e₁ : fiveLeafTree.internalEdgeSet :=
     ⟨s(1, 2), (fiveLeaf_mem_internalEdgeSet_iff _).mpr (Or.inr rfl)⟩
-  have hadj : AreAdjacentEdges e₁.1 e₀.1 :=
+  have hadj : AreAdjacentEdges e₁.val e₀.val :=
     ⟨by decide, 1, Sym2.mem_mk_left 1 2, Sym2.mem_mk_right 0 1⟩
   have hnot := hcert.not_distinguishes_adj hadj
-  have hne : e₁.1 ≠ s(0, 1) := by decide
+  have hne : e₁.val ≠ s(0, 1) := by decide
   simp only [fiveLeafBadCert, hne, ↓reduceIte] at hnot
   exact hnot fiveLeaf_distinguishesEdge_01_bad
 
@@ -1427,7 +1433,7 @@ theorem not_definesByQuartets_range_fiveLeafBadCert :
   intro hdef
   obtain ⟨iso⟩ := hdef.nonempty_xTreeIso hbin.toIsPhylogeneticXTree (by
     rintro q ⟨e, rfl⟩
-    by_cases he : e.1 = s(0, 1)
+    by_cases he : e.val = s(0, 1)
     · simp only [fiveLeafBadCert, he, ↓reduceIte]; exact hdisp_0123
     · simp only [fiveLeafBadCert, he, ↓reduceIte]; exact hdisp_0134)
   have hdisp_12 : fiveLeafTree.DisplaysQuartet fiveLeafEmb

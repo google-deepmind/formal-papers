@@ -220,7 +220,7 @@ class IsProperCoarseSpace (X : Type*) [TopologicalSpace X] [CoarseSpace X] : Pro
   /-- Existence of an open controlled neighborhood of `SetRel.id` in `X × X`. -/
   exists_isOpen_id_subset : ∃ U₀ : SetRel X X, IsOpen U₀ ∧ SetRel.id ⊆ U₀ ∧ IsControlled U₀
   /-- The coarse covering bornology equals the compact-inclusion bornology `Bornology.inCompact X`.
-  -/
+-/
   toBornology_eq_inCompact : toBornology X = Bornology.inCompact X
 
 /-- In a proper coarse space, a set is finitely coarsely bounded iff it is contained in a compact
@@ -598,7 +598,7 @@ theorem higsonVanishingIdeal_def (X 𝕜 : Type*) [TopologicalSpace X] [CoarseSp
 /-- `CoarseSpace.higsonVanishingIdeal X 𝕜` is norm-closed in `higsonSubalgebra X 𝕜`. -/
 instance isClosed_higsonVanishingIdeal (X 𝕜 : Type*) [TopologicalSpace X] [CoarseSpace X]
     [NormedField 𝕜] : IsClosed (higsonVanishingIdeal X 𝕜 : Set (higsonSubalgebra X 𝕜)) :=
-  (isClosed_coarseVanishingIdeal X 𝕜).preimage continuous_subtype_val
+  (isClosed_coarseVanishingIdeal X 𝕜).preimage continuous_subtypeVal
 
 /-- The norm-closed $*$-invariant ideal $C_0^{\mathcal{E}}(X, \mathbb{C})$ viewed inside the
 commutative unital $C^*$-algebra `CoarseSpace.higsonStarSubalgebra X`. -/
@@ -617,7 +617,7 @@ theorem higsonStarVanishingIdeal_def (X : Type*) [TopologicalSpace X] [CoarseSpa
 /-- `CoarseSpace.higsonStarVanishingIdeal X` is norm-closed in `higsonStarSubalgebra X`. -/
 instance isClosed_higsonStarVanishingIdeal (X : Type*) [TopologicalSpace X] [CoarseSpace X] :
     IsClosed (higsonStarVanishingIdeal X : Set (higsonStarSubalgebra X)) :=
-  (isClosed_coarseVanishingIdeal X ℂ).preimage continuous_subtype_val
+  (isClosed_coarseVanishingIdeal X ℂ).preimage continuous_subtypeVal
 
 /-- `CoarseSpace.higsonStarVanishingIdeal X` is closed under `star` inside
 `higsonStarSubalgebra X`. -/

@@ -91,7 +91,7 @@ private lemma val_freeMonoidEquivAdjanClosure {α : Type u} (R : Set (FreeMonoid
       List.map_cons, List.prod_cons]
 
 private lemma prod_map_mem_closure_of_forall {α : Type u} {R : Set (FreeMonoid α)}
-    {T : Submonoid (FreeMonoid α)} (L : List (adjanCode R)) (hL : ∀ d ∈ L, d.1 ∈ T) :
+    {T : Submonoid (FreeMonoid α)} (L : List (adjanCode R)) (hL : ∀ d ∈ L, d.val ∈ T) :
     (L.map Subtype.val).prod ∈ T := by
   induction L with
   | nil => simp only [List.map_nil, List.prod_nil]; exact T.one_mem
@@ -131,7 +131,7 @@ private lemma mem_closure_adjanCode_factorization_iff {α : Type u} (r : FreeMon
   have hprod : x = ((e.symm ⟨x, hx⟩).toList.map Subtype.val).prod := by
     rw [← val_freeMonoidEquivAdjanClosure, e.apply_symm_apply]
   rw [hprod]
-  exact prod_map_mem_closure_of_forall _ fun d hd ↦ Submonoid.subset_closure ⟨d.2, hall d hd⟩
+  exact prod_map_mem_closure_of_forall _ fun d hd ↦ Submonoid.subset_closure ⟨d.property, hall d hd⟩
 
 /-- Every list `L` of words in `FreeMonoid.adjanCode {r}` generates a submonoid satisfying
 property $(\mathcal{A})$. -/
@@ -167,13 +167,15 @@ theorem mem_adjanCode_factorization {α : Type u} (r : FreeMonoid α)
   let C₀ : Set (FreeMonoid α) := {x : FreeMonoid α | ∃ hx : x ∈ C, (⟨x, hx⟩ : C) ∈ L}
   let e := freeMonoidEquivAdjanClosure ({r} : Set (FreeMonoid α))
   have hrT : r ∈ Submonoid.closure C₀ := by
-    rw [← hL]; exact prod_map_mem_closure_of_forall L fun d hd ↦ Submonoid.subset_closure ⟨d.2, hd⟩
+    rw [← hL]; exact prod_map_mem_closure_of_forall L fun d hd ↦ Submonoid.subset_closure
+        ⟨d.property, hd⟩
   have hUT : adjanClosure ({r} : Set (FreeMonoid α)) ≤ Submonoid.closure C₀ :=
     (adjanClosure_le_iff (hasPropertyA_closure_adjanCode_factorization r L)).mpr
       (Set.singleton_subset_iff.mpr hrT)
-  have hlist := (mem_closure_adjanCode_factorization_iff r L c.1 c.2.1).mp (hUT c.2.1)
-  have heq : e (of c) = ⟨c.1, c.2.1⟩ := Subtype.ext (freeMonoidEquivAdjanClosure_of _ _)
-  have hsymm : e.symm ⟨c.1, c.2.1⟩ = of c := by rw [← heq, e.symm_apply_apply]
+  have hlist := (mem_closure_adjanCode_factorization_iff r L c.val c.property.1).mp
+      (hUT c.property.1)
+  have heq : e (of c) = ⟨c.val, c.property.1⟩ := Subtype.ext (freeMonoidEquivAdjanClosure_of _ _)
+  have hsymm : e.symm ⟨c.val, c.property.1⟩ = of c := by rw [← heq, e.symm_apply_apply]
   rw [hsymm, toList_of] at hlist; exact hlist c (List.mem_singleton_self c)
 
 private lemma exists_adjanCode_factorization {α : Type u} (r : FreeMonoid α) :
@@ -193,7 +195,7 @@ private lemma isOverlapFree_irreducibleBase {α : Type u} {T : Submonoid (FreeMo
 
 private lemma exists_max_length_mem {α : Type u} {C : Set (FreeMonoid α)}
     (L : List C) (hL : L ≠ []) :
-    ∃ cmax ∈ L, ∀ c ∈ L, c.1.toList.length ≤ cmax.1.toList.length := by
+    ∃ cmax ∈ L, ∀ c ∈ L, c.val.toList.length ≤ cmax.val.toList.length := by
   induction L with
   | nil => exact False.elim (hL rfl)
   | cons x xs ih =>
@@ -201,7 +203,7 @@ private lemma exists_max_length_mem {α : Type u} {C : Set (FreeMonoid α)}
     | nil => exact ⟨x, List.mem_cons_self .., fun c hc ↦ by rw [List.mem_singleton.mp hc]⟩
     | cons y ys =>
       obtain ⟨m, hmL, hm⟩ := ih (List.cons_ne_nil y ys)
-      by_cases hle : x.1.toList.length ≤ m.1.toList.length
+      by_cases hle : x.val.toList.length ≤ m.val.toList.length
       · refine ⟨m, List.mem_cons_of_mem _ hmL, fun c hc ↦ ?_⟩
         exact (List.mem_cons.mp hc).elim (fun h ↦ h ▸ hle) (hm c)
       · refine ⟨x, List.mem_cons_self .., fun c hc ↦ ?_⟩
@@ -210,7 +212,7 @@ private lemma exists_max_length_mem {α : Type u} {C : Set (FreeMonoid α)}
 
 private lemma length_le_prod_map_subtype_val {α : Type u} {C : Set (FreeMonoid α)}
     {L : List C} {c : C} (hc : c ∈ L) :
-    c.1.toList.length ≤ (L.map Subtype.val).prod.toList.length := by
+    c.val.toList.length ≤ (L.map Subtype.val).prod.toList.length := by
   induction L with
   | nil => exact False.elim (List.not_mem_nil hc)
   | cons x xs ih =>
@@ -269,22 +271,24 @@ private noncomputable def evalInG {α : Type u} (r : FreeMonoid α)
 private lemma evalInG_apply_adjanCode {α : Type u} (r : FreeMonoid α)
     (L_r : List (adjanCode ({r} : Set (FreeMonoid α))))
     (c : adjanCode ({r} : Set (FreeMonoid α))) :
-    evalInG r L_r ⟨c.1, c.2.1⟩ = PresentedGroup.of c := by
-  have heq : freeMonoidEquivAdjanClosure ({r} : Set (FreeMonoid α)) (of c) = ⟨c.1, c.2.1⟩ :=
+    evalInG r L_r ⟨c.val, c.property.1⟩ = PresentedGroup.of c := by
+  have heq : freeMonoidEquivAdjanClosure ({r} : Set (FreeMonoid α)) (of c) =
+      ⟨c.val, c.property.1⟩ :=
     Subtype.ext (freeMonoidEquivAdjanClosure_of _ _)
   have hsymm :
-      (freeMonoidEquivAdjanClosure ({r} : Set (FreeMonoid α))).symm ⟨c.1, c.2.1⟩ = of c := by
+      (freeMonoidEquivAdjanClosure ({r} : Set (FreeMonoid α))).symm ⟨c.val, c.property.1⟩ =
+          of c := by
     rw [← heq, MulEquiv.symm_apply_apply]
   change PresentedGroup.mk _ (FreeMonoid.lift FreeGroup.of ((freeMonoidEquivAdjanClosure _).symm
-    ⟨c.1, c.2.1⟩)) = _
+    ⟨c.val, c.property.1⟩)) = _
   rw [hsymm, FreeMonoid.lift_eval_of]; rfl
 
 private lemma evalInG_injective_of_length_lt {α : Type u} (r : FreeMonoid α)
     {L_r : List (adjanCode ({r} : Set (FreeMonoid α)))}
     {cmax : adjanCode ({r} : Set (FreeMonoid α))} (hcmax : cmax ∈ L_r)
     {u₁ u₂ : adjanClosure ({r} : Set (FreeMonoid α))}
-    (hu₁ : u₁.1.toList.length < cmax.1.toList.length)
-    (hu₂ : u₂.1.toList.length < cmax.1.toList.length)
+    (hu₁ : u₁.val.toList.length < cmax.val.toList.length)
+    (hu₂ : u₂.val.toList.length < cmax.val.toList.length)
     (heq : evalInG r L_r u₁ = evalInG r L_r u₂) : u₁ = u₂ := by
   classical
   let C := adjanCode ({r} : Set (FreeMonoid α))
@@ -297,7 +301,7 @@ private lemma evalInG_injective_of_length_lt {α : Type u} (r : FreeMonoid α)
     simpa only [List.map_map, Function.comp_def, List.map_id'] using hcmax
   have hfrei := PresentedGroup.magnus_freiheitssatz hcr hmem
   let liftAvoid : ∀ (u : adjanClosure ({r} : Set (FreeMonoid α))),
-      u.1.toList.length < cmax.1.toList.length →
+      u.val.toList.length < cmax.val.toList.length →
       {w : FreeMonoid {c : C // c ≠ cmax} //
         FreeMonoid.map Subtype.val w = (freeMonoidEquivAdjanClosure {r}).symm u} := by
     intro u hu; let wu := (freeMonoidEquivAdjanClosure ({r} : Set (FreeMonoid α))).symm u
@@ -307,13 +311,13 @@ private lemma evalInG_injective_of_length_lt {α : Type u} (r : FreeMonoid α)
     refine ⟨ofList (wu.toList.attach.map fun ⟨c, hc⟩ ↦ ⟨c, hnot c hc⟩), ?_⟩
     rw [← ofList_map, List.map_map]
     have hmap : List.map (Subtype.val ∘ fun x : {c : C // c ∈ wu.toList} ↦
-        (⟨x.1, hnot x.1 x.2⟩ : {c : C // c ≠ cmax})) wu.toList.attach = wu.toList := by
+        (⟨x.val, hnot x.val x.property⟩ : {c : C // c ≠ cmax})) wu.toList.attach = wu.toList := by
       change List.map (fun x : {c : C // c ∈ wu.toList} ↦ id (x : C)) wu.toList.attach = wu.toList
       rw [List.attach_map_val, List.map_id]
     rw [hmap, ofList_toList]
   obtain ⟨w₁, hw₁⟩ := liftAvoid u₁ hu₁; obtain ⟨w₂, hw₂⟩ := liftAvoid u₂ hu₂
   have hdiag : ∀ w : FreeMonoid {c : C // c ≠ cmax},
-      FreeGroup.lift (fun x : {c : C // c ≠ cmax} ↦ (PresentedGroup.of x.1 : AdjanGroup r L_r))
+      FreeGroup.lift (fun x : {c : C // c ≠ cmax} ↦ (PresentedGroup.of x.val : AdjanGroup r L_r))
         (FreeMonoid.lift FreeGroup.of w) =
       PresentedGroup.mk {adjanRelatorWord L_r}
         (FreeMonoid.lift FreeGroup.of (FreeMonoid.map Subtype.val w)) := by
@@ -454,8 +458,8 @@ private lemma compressU_rec {α G : Type u} (U : Submonoid (FreeMonoid α))
 private noncomputable def expandSym {α G : Type u}
     (U : Submonoid (FreeMonoid α)) (valG : U → G) (B : ℕ) : G ⊕ α → FreeMonoid α
   | Sum.inl g =>
-    @dite _ (∃ u : U, u.1 ≠ 1 ∧ u.1.toList.length < B ∧ valG u = g)
-      (Classical.propDecidable _) (fun h ↦ h.choose.1) (fun _ ↦ 1)
+    @dite _ (∃ u : U, u.val ≠ 1 ∧ u.val.toList.length < B ∧ valG u = g)
+      (Classical.propDecidable _) (fun h ↦ h.choose.val) (fun _ ↦ 1)
   | Sum.inr a => of a
 
 private noncomputable def expand {α G : Type u}
@@ -465,17 +469,17 @@ private noncomputable def expand {α G : Type u}
 
 private lemma expandSym_inl_valG {α G : Type u}
     (U : Submonoid (FreeMonoid α)) (valG : U → G) (B : ℕ)
-    (hinj : ∀ u₁ u₂ : U, u₁.1.toList.length < B → u₂.1.toList.length < B →
+    (hinj : ∀ u₁ u₂ : U, u₁.val.toList.length < B → u₂.val.toList.length < B →
       valG u₁ = valG u₂ → u₁ = u₂)
-    {u : U} (hne : u.1 ≠ 1) (hlen : u.1.toList.length < B) :
-    expandSym U valG B (Sum.inl (valG u)) = u.1 := by
-  have hex : ∃ v : U, v.1 ≠ 1 ∧ v.1.toList.length < B ∧ valG v = valG u := ⟨u, hne, hlen, rfl⟩
+    {u : U} (hne : u.val ≠ 1) (hlen : u.val.toList.length < B) :
+    expandSym U valG B (Sum.inl (valG u)) = u.val := by
+  have hex : ∃ v : U, v.val ≠ 1 ∧ v.val.toList.length < B ∧ valG v = valG u := ⟨u, hne, hlen, rfl⟩
   rw [expandSym, dite_classical_true hex]
   exact congrArg Subtype.val (hinj hex.choose u hex.choose_spec.2.1 hlen hex.choose_spec.2.2)
 
 private lemma expand_compressU {α G : Type u}
     (U : Submonoid (FreeMonoid α)) (valG : U → G) (B : ℕ)
-    (hinj : ∀ u₁ u₂ : U, u₁.1.toList.length < B → u₂.1.toList.length < B →
+    (hinj : ∀ u₁ u₂ : U, u₁.val.toList.length < B → u₂.val.toList.length < B →
       valG u₁ = valG u₂ → u₁ = u₂)
     {k : ℕ} (hk : k ≤ B) (l : List α) :
     expand U valG B (compressU U valG k l) = ofList l := by
@@ -491,7 +495,7 @@ private lemma expand_compressU {α G : Type u}
 
 private lemma expandSym_ne_one_of_mem_compressU {α G : Type u}
     (U : Submonoid (FreeMonoid α)) (valG : U → G) (B : ℕ)
-    (hinj : ∀ u₁ u₂ : U, u₁.1.toList.length < B → u₂.1.toList.length < B →
+    (hinj : ∀ u₁ u₂ : U, u₁.val.toList.length < B → u₂.val.toList.length < B →
       valG u₁ = valG u₂ → u₁ = u₂)
     {k : ℕ} (hk : k ≤ B) (l : List α) {x : G ⊕ α}
     (hx : x ∈ (compressU U valG k l).toList) :
@@ -515,7 +519,7 @@ private lemma expandSym_ne_one_of_mem_compressU {α G : Type u}
 
 private lemma expand_ne_one_of_factor_compressU {α G : Type u}
     (U : Submonoid (FreeMonoid α)) (valG : U → G) (B : ℕ)
-    (hinj : ∀ u₁ u₂ : U, u₁.1.toList.length < B → u₂.1.toList.length < B →
+    (hinj : ∀ u₁ u₂ : U, u₁.val.toList.length < B → u₂.val.toList.length < B →
       valG u₁ = valG u₂ → u₁ = u₂)
     {k : ℕ} (hk : k ≤ B) {l : List α} {A M D : FreeMonoid (G ⊕ α)}
     (hfac : compressU U valG k l = A * M * D) (hM : M ≠ 1) : expand U valG B M ≠ 1 := by
@@ -529,7 +533,7 @@ private lemma expand_ne_one_of_factor_compressU {α G : Type u}
 
 private lemma compressU_ne_inl_one {α G : Type u}
     (U : Submonoid (FreeMonoid α)) (valG : U → G) (B : ℕ) [One G] (h1 : valG 1 = 1)
-    (hinj : ∀ u₁ u₂ : U, u₁.1.toList.length < B → u₂.1.toList.length < B →
+    (hinj : ∀ u₁ u₂ : U, u₁.val.toList.length < B → u₂.val.toList.length < B →
       valG u₁ = valG u₂ → u₁ = u₂)
     {k : ℕ} (hk : k ≤ B) (hB : 0 < B) (l : List α) :
     ∀ A D : FreeMonoid (G ⊕ α), compressU U valG k l ≠ A * of (Sum.inl (1 : G)) * D := by
@@ -573,7 +577,7 @@ private lemma compressU_step_split {α G : Type u}
 
 private lemma compressU_eq_mul_split {α G : Type u}
     (U : Submonoid (FreeMonoid α)) (valG : U → G) (B : ℕ)
-    (hinj : ∀ u₁ u₂ : U, u₁.1.toList.length < B → u₂.1.toList.length < B →
+    (hinj : ∀ u₁ u₂ : U, u₁.val.toList.length < B → u₂.val.toList.length < B →
       valG u₁ = valG u₂ → u₁ = u₂)
     {k : ℕ} (hk : k ≤ B) (l : List α) (A Bw : FreeMonoid (G ⊕ α))
     (hfac : compressU U valG k l = A * Bw) :
@@ -601,7 +605,7 @@ private lemma compressU_eq_mul_split {α G : Type u}
 
 private lemma compressU_ne_mul_of_mem_U_lt {α G : Type u}
     (U : Submonoid (FreeMonoid α)) (valG : U → G) (B : ℕ)
-    (hinj : ∀ u₁ u₂ : U, u₁.1.toList.length < B → u₂.1.toList.length < B →
+    (hinj : ∀ u₁ u₂ : U, u₁.val.toList.length < B → u₂.val.toList.length < B →
       valG u₁ = valG u₂ → u₁ = u₂)
     {k : ℕ} (hk : k ≤ B) {l : List α} {A M D : FreeMonoid (G ⊕ α)}
     (hfac : compressU U valG k l = A * M * D)
@@ -627,7 +631,7 @@ private lemma compressU_ne_mul_of_mem_U_lt {α G : Type u}
 
 private lemma compressU_no_adj_inl {α G : Type u}
     (U : Submonoid (FreeMonoid α)) (valG : U → G) (B : ℕ)
-    (hinj : ∀ u₁ u₂ : U, u₁.1.toList.length < B → u₂.1.toList.length < B →
+    (hinj : ∀ u₁ u₂ : U, u₁.val.toList.length < B → u₂.val.toList.length < B →
       valG u₁ = valG u₂ → u₁ = u₂)
     {k : ℕ} (hk : k ≤ B) {l : List α} {A D : FreeMonoid (G ⊕ α)} {g₁ g₂ : G}
     (hfac : compressU U valG k l = A * (of (Sum.inl g₁) * of (Sum.inl g₂)) * D)
@@ -932,45 +936,46 @@ private lemma isConvergentSystem_adjanSRS {α G : Type u} [Monoid G] {C : Type u
 /-! ### 5. Verification, Relator Reduction, and Proof of Adjan's Overlap Code Theorem -/
 
 private lemma adjanCode_no_proper_prefix_in_closure {α : Type u} (R : Set (FreeMonoid α))
-    {c : adjanCode R} {p q : FreeMonoid α} (hpq : c.1 = p * q)
+    {c : adjanCode R} {p q : FreeMonoid α} (hpq : c.val = p * q)
     (hpU : p ∈ adjanClosure R) (hp1 : p ≠ 1) : q = 1 :=
-  (c.2.2.2 p q hpq hpU
-    (hasPropertyA_adjanClosure R 1 p q (by rw [one_mul]; exact hpU) (hpq ▸ c.2.1)).2.2).resolve_left
+  (c.property.2.2 p q hpq hpU
+    (hasPropertyA_adjanClosure R 1 p q (by rw [one_mul]; exact hpU)
+        (hpq ▸ c.property.1)).2.2).resolve_left
     hp1
 
 private lemma adjanCode_no_proper_suffix_in_closure {α : Type u} (R : Set (FreeMonoid α))
-    {c : adjanCode R} {p q : FreeMonoid α} (hpq : c.1 = p * q)
+    {c : adjanCode R} {p q : FreeMonoid α} (hpq : c.val = p * q)
     (hqU : q ∈ adjanClosure R) (hq1 : q ≠ 1) : p = 1 :=
-  (c.2.2.2 p q hpq
-    (hasPropertyA_adjanClosure R p q 1 (hpq ▸ c.2.1) (by rw [mul_one]; exact hqU)).1
+  (c.property.2.2 p q hpq
+    (hasPropertyA_adjanClosure R p q 1 (hpq ▸ c.property.1) (by rw [mul_one]; exact hqU)).1
     hqU).resolve_right hq1
 
 private lemma compressedPiece_startsWith_inr {α G : Type u}
     (r : FreeMonoid α) (valG : adjanClosure ({r} : Set (FreeMonoid α)) → G)
     (c : adjanCode ({r} : Set (FreeMonoid α))) :
     ∃ a : α, ∃ t : FreeMonoid (G ⊕ α),
-      compressU (adjanClosure {r}) valG c.1.toList.length c.1.toList = of (Sum.inr a) * t := by
-  have hcne_list : c.1.toList ≠ [] := fun h0 ↦ c.2.2.1 (FreeMonoid.ext h0)
-  have hnopref : ¬ ∃ u, compressPred (adjanClosure {r}) c.1.toList.length c.1.toList u := by
+      compressU (adjanClosure {r}) valG c.val.toList.length c.val.toList = of (Sum.inr a) * t := by
+  have hcne_list : c.val.toList ≠ [] := fun h0 ↦ c.property.2.1 (FreeMonoid.ext h0)
+  have hnopref : ¬ ∃ u, compressPred (adjanClosure {r}) c.val.toList.length c.val.toList u := by
     rintro ⟨u, hu_ne, hu_lt, ⟨t, ht⟩, hu_U⟩
-    have hsplit : c.1 = ofList u * ofList t := by rw [← ofList_toList c.1, ← ht, ofList_append]
+    have hsplit : c.val = ofList u * ofList t := by rw [← ofList_toList c.val, ← ht, ofList_append]
     have hu_ne1 : ofList u ≠ 1 := fun h1 ↦
       hu_ne (by simpa only [toList_ofList, toList_one] using congrArg toList h1)
     have ht1 : ofList t = 1 := adjanCode_no_proper_prefix_in_closure {r} hsplit hu_U hu_ne1
     have ht0 : t = [] := by simpa only [toList_ofList, toList_one] using congrArg toList ht1
     subst ht0; rw [List.append_nil] at ht; rw [ht] at hu_lt; omega
-  exact ⟨c.1.toList.head hcne_list, _, compressU_neg _ valG c.1.toList.length hcne_list hnopref⟩
+  exact ⟨c.val.toList.head hcne_list, _, compressU_neg _ valG c.val.toList.length hcne_list hnopref⟩
 
 private lemma compressedPiece_endsWith_inr {α G : Type u}
     (r : FreeMonoid α) (valG : adjanClosure ({r} : Set (FreeMonoid α)) → G)
     (c : adjanCode ({r} : Set (FreeMonoid α))) :
     ∃ a : α, ∃ p : FreeMonoid (G ⊕ α),
-      compressU (adjanClosure {r}) valG c.1.toList.length c.1.toList = p * of (Sum.inr a) := by
-  have hcne_list : c.1.toList ≠ [] := fun h0 ↦ c.2.2.1 (FreeMonoid.ext h0)
-  obtain ⟨pre, a, ha⟩ := compressU_endsWith_inr (adjanClosure {r}) valG c.1.toList.length
-    c.1.toList hcne_list fun p s hps hs_ne hs_lt hs_U ↦ by
+      compressU (adjanClosure {r}) valG c.val.toList.length c.val.toList = p * of (Sum.inr a) := by
+  have hcne_list : c.val.toList ≠ [] := fun h0 ↦ c.property.2.1 (FreeMonoid.ext h0)
+  obtain ⟨pre, a, ha⟩ := compressU_endsWith_inr (adjanClosure {r}) valG c.val.toList.length
+    c.val.toList hcne_list fun p s hps hs_ne hs_lt hs_U ↦ by
       have hp_ne : p ≠ [] := by rintro rfl; rw [List.nil_append] at hps; rw [hps] at hs_lt; omega
-      have hsplit : c.1 = ofList p * ofList s := by rw [← ofList_toList c.1, hps, ofList_append]
+      have hsplit : c.val = ofList p * ofList s := by rw [← ofList_toList c.val, hps, ofList_append]
       have hs_ne1 : ofList s ≠ 1 := fun h1 ↦
         hs_ne (by simpa only [toList_ofList, toList_one] using congrArg toList h1)
       have hp1 : ofList p = 1 := adjanCode_no_proper_suffix_in_closure {r} hsplit hs_U hs_ne1
@@ -979,7 +984,7 @@ private lemma compressedPiece_endsWith_inr {α G : Type u}
 
 private lemma freeMonoid_map_inr_prod {α G : Type u} {C : Set (FreeMonoid α)} (L : List C) :
     FreeMonoid.map (Sum.inr : α → G ⊕ α) (L.map Subtype.val).prod =
-      (L.map fun c ↦ ofList (c.1.toList.map (Sum.inr : α → G ⊕ α))).prod := by
+      (L.map fun c ↦ ofList (c.val.toList.map (Sum.inr : α → G ⊕ α))).prod := by
   induction L with
   | nil => simp
   | cons x xs ih =>
@@ -1004,9 +1009,9 @@ private lemma rewritesTo_prod_map_inl {α G : Type u} [Monoid G] {C : Type u}
 private lemma rewritesTo_prod_map_inr {α G : Type u} [Monoid G] {C : Set (FreeMonoid α)}
     (compressedPiece : C → FreeMonoid (G ⊕ α)) (pieceToG : C → G) (L : List C)
     (hL : ∀ c ∈ L, RewritesTo (adjanSRS compressedPiece pieceToG)
-      (ofList (c.1.toList.map (Sum.inr : α → G ⊕ α))) (of (Sum.inl (pieceToG c)))) :
+      (ofList (c.val.toList.map (Sum.inr : α → G ⊕ α))) (of (Sum.inl (pieceToG c)))) :
     RewritesTo (adjanSRS compressedPiece pieceToG)
-      (L.map fun c ↦ ofList (c.1.toList.map (Sum.inr : α → G ⊕ α))).prod
+      (L.map fun c ↦ ofList (c.val.toList.map (Sum.inr : α → G ⊕ α))).prod
       (L.map fun c ↦ of (Sum.inl (pieceToG c))).prod := by
   induction L with
   | nil => exact RewritesTo.refl _
@@ -1019,19 +1024,19 @@ private lemma rewritesTo_adjanSRS_pieces_and_lists {α : Type u} (r : FreeMonoid
     (L_r : List (adjanCode ({r} : Set (FreeMonoid α)))) (B : ℕ) :
     let U := adjanClosure ({r} : Set (FreeMonoid α)); let valG := evalInG r L_r
     let compressedPiece : adjanCode {r} → FreeMonoid (AdjanGroup r L_r ⊕ α) :=
-      fun c ↦ compressU U valG c.1.toList.length c.1.toList
+      fun c ↦ compressU U valG c.val.toList.length c.val.toList
     let pieceToG : adjanCode {r} → AdjanGroup r L_r := fun c ↦ PresentedGroup.of c
     let R := adjanSRS compressedPiece pieceToG
     (∀ c : adjanCode {r},
-      RewritesTo R (ofList (c.1.toList.map (Sum.inr : α → AdjanGroup r L_r ⊕ α)))
+      RewritesTo R (ofList (c.val.toList.map (Sum.inr : α → AdjanGroup r L_r ⊕ α)))
         (of (Sum.inl (pieceToG c)))) ∧
     (∀ l : List α, RewritesTo R (ofList (l.map (Sum.inr : α → AdjanGroup r L_r ⊕ α)))
       (compressU U valG B l)) := by
   intro U valG compressedPiece pieceToG R
   let e := freeMonoidEquivAdjanClosure ({r} : Set (FreeMonoid α))
   let inrG : α → AdjanGroup r L_r ⊕ α := Sum.inr
-  have hstep_from_lt : ∀ k : ℕ, (∀ c : adjanCode {r}, c.1.toList.length < k →
-        RewritesTo R (ofList (c.1.toList.map inrG)) (of (Sum.inl (pieceToG c)))) →
+  have hstep_from_lt : ∀ k : ℕ, (∀ c : adjanCode {r}, c.val.toList.length < k →
+        RewritesTo R (ofList (c.val.toList.map inrG)) (of (Sum.inl (pieceToG c)))) →
       ∀ l : List α, RewritesTo R (ofList (l.map inrG)) (compressU U valG k l) := by
     intro k hk_lt
     have hu_rew : ∀ u : List α, u ≠ [] → u.length < k → ofList u ∈ U →
@@ -1045,7 +1050,7 @@ private lemma rewritesTo_adjanSRS_pieces_and_lists {α : Type u} (r : FreeMonoid
         rintro h0; rw [h0, List.map_nil, List.prod_nil] at hLu_prod
         exact hu_ne (by simpa only [toList_ofList, toList_one] using congrArg toList hLu_prod.symm)
       have hmap_inr :
-          ofList (u.map inrG) = (L_u.map fun c ↦ ofList (c.1.toList.map inrG)).prod := by
+          ofList (u.map inrG) = (L_u.map fun c ↦ ofList (c.val.toList.map inrG)).prod := by
         rw [ofList_map, ← hLu_prod]; exact freeMonoid_map_inr_prod L_u
       have hpieces := rewritesTo_prod_map_inr compressedPiece pieceToG L_u fun c hc ↦ by
         have hlen := length_le_prod_map_subtype_val hc; rw [hLu_prod, toList_ofList] at hlen
@@ -1060,7 +1065,8 @@ private lemma rewritesTo_adjanSRS_pieces_and_lists {α : Type u} (r : FreeMonoid
         | nil => simp [ofList_nil]
         | cons x xs ih =>
           rw [ofList_cons, map_mul, map_mul]
-          have hx_eq : e (of x) = ⟨x.1, x.2.1⟩ := Subtype.ext (freeMonoidEquivAdjanClosure_of _ _)
+          have hx_eq : e (of x) = ⟨x.val, x.property.1⟩ :=
+              Subtype.ext (freeMonoidEquivAdjanClosure_of _ _)
           change valG (e (of x)) * valG (e (ofList xs)) = _
           rw [ih, hx_eq]; dsimp only [valG]; rw [evalInG_apply_adjanCode r L_r x]; rfl
       have hfold : RewritesTo R (L_u.map fun c ↦ of (Sum.inl (pieceToG c))).prod
@@ -1077,26 +1083,26 @@ private lemma rewritesTo_adjanSRS_pieces_and_lists {α : Type u} (r : FreeMonoid
       rw [show ofList (l.map inrG) = ofList (u₀.map inrG) * ofList (t.map inrG) by
         rw [← ht, List.map_append, ofList_append]]; exact RewritesTo.mul hrew_u₀ ih
     · rw [List.map_cons, ofList_cons]; exact ih.mul_left (of (Sum.inr a))
-  have hpieces_all : ∀ k : ℕ, ∀ c : adjanCode {r}, c.1.toList.length ≤ k →
-      RewritesTo R (ofList (c.1.toList.map inrG)) (of (Sum.inl (pieceToG c))) := by
+  have hpieces_all : ∀ k : ℕ, ∀ c : adjanCode {r}, c.val.toList.length ≤ k →
+      RewritesTo R (ofList (c.val.toList.map inrG)) (of (Sum.inl (pieceToG c))) := by
     intro k; induction k using Nat.strong_induction_on with
     | _ k ih =>
       intro c hck
-      have hk_lt : ∀ c' : adjanCode {r}, c'.1.toList.length < c.1.toList.length →
-          RewritesTo R (ofList (c'.1.toList.map inrG)) (of (Sum.inl (pieceToG c'))) :=
-        fun c' hc' ↦ ih c'.1.toList.length (hc'.trans_le hck) c' le_rfl
-      exact (hstep_from_lt c.1.toList.length hk_lt c.1.toList).tail
+      have hk_lt : ∀ c' : adjanCode {r}, c'.val.toList.length < c.val.toList.length →
+          RewritesTo R (ofList (c'.val.toList.map inrG)) (of (Sum.inl (pieceToG c'))) :=
+        fun c' hc' ↦ ih c'.val.toList.length (hc'.trans_le hck) c' le_rfl
+      exact (hstep_from_lt c.val.toList.length hk_lt c.val.toList).tail
         (RewriteStep.of_rule (Or.inr (Or.inr ⟨c, rfl, rfl⟩)))
   have hpieces : ∀ c : adjanCode {r},
-      RewritesTo R (ofList (c.1.toList.map inrG)) (of (Sum.inl (pieceToG c))) :=
-    fun c ↦ hpieces_all c.1.toList.length c le_rfl
+      RewritesTo R (ofList (c.val.toList.map inrG)) (of (Sum.inl (pieceToG c))) :=
+    fun c ↦ hpieces_all c.val.toList.length c le_rfl
   exact ⟨hpieces, hstep_from_lt B fun c _ ↦ hpieces c⟩
 
 private lemma rewritesTo_adjanSRS_relator_one {α : Type u} (r : FreeMonoid α) (hr : r ≠ 1)
     {L_r : List (adjanCode ({r} : Set (FreeMonoid α)))} (hL_r : (L_r.map Subtype.val).prod = r) :
     let U := adjanClosure ({r} : Set (FreeMonoid α)); let valG := evalInG r L_r
     let compressedPiece : adjanCode {r} → FreeMonoid (AdjanGroup r L_r ⊕ α) :=
-      fun c ↦ compressU U valG c.1.toList.length c.1.toList
+      fun c ↦ compressU U valG c.val.toList.length c.val.toList
     let pieceToG : adjanCode {r} → AdjanGroup r L_r := fun c ↦ PresentedGroup.of c
     RewritesTo (adjanSRS compressedPiece pieceToG) (FreeMonoid.map Sum.inr r) 1 := by
   intro U valG compressedPiece pieceToG
@@ -1104,7 +1110,7 @@ private lemma rewritesTo_adjanSRS_relator_one {α : Type u} (r : FreeMonoid α) 
     rintro rfl; rw [List.map_nil, List.prod_nil] at hL_r; exact hr hL_r.symm
   have hpieces := (rewritesTo_adjanSRS_pieces_and_lists r L_r 0).1
   have hr_map : FreeMonoid.map (Sum.inr : α → AdjanGroup r L_r ⊕ α) r =
-      (L_r.map fun c ↦ ofList (c.1.toList.map (Sum.inr : α → AdjanGroup r L_r ⊕ α))).prod :=
+      (L_r.map fun c ↦ ofList (c.val.toList.map (Sum.inr : α → AdjanGroup r L_r ⊕ α))).prod :=
     (congrArg (FreeMonoid.map (Sum.inr : α → AdjanGroup r L_r ⊕ α)) hL_r.symm).trans
       (freeMonoid_map_inr_prod L_r)
   have h1 := rewritesTo_prod_map_inr compressedPiece pieceToG L_r fun c _ ↦ hpieces c
@@ -1124,15 +1130,16 @@ private lemma rewritesTo_adjanSRS_relator_one {α : Type u} (r : FreeMonoid α) 
 private lemma adjanSRS_isConvergent_of_factorization {α : Type u} (r : FreeMonoid α)
     (L_r : List (adjanCode ({r} : Set (FreeMonoid α))))
     {cmax : adjanCode ({r} : Set (FreeMonoid α))} (hcmax_mem : cmax ∈ L_r)
-    (hBmax : ∀ d : adjanCode ({r} : Set (FreeMonoid α)), d.1.toList.length ≤ cmax.1.toList.length) :
+    (hBmax : ∀ d : adjanCode ({r} : Set (FreeMonoid α)), d.val.toList.length ≤
+        cmax.val.toList.length) :
     let U := adjanClosure ({r} : Set (FreeMonoid α)); let valG := evalInG r L_r
     let compressedPiece : adjanCode {r} → FreeMonoid (AdjanGroup r L_r ⊕ α) :=
-      fun d ↦ compressU U valG d.1.toList.length d.1.toList
+      fun d ↦ compressU U valG d.val.toList.length d.val.toList
     let pieceToG : adjanCode {r} → AdjanGroup r L_r := fun d ↦ PresentedGroup.of d
     IsConvergentSystem (adjanSRS compressedPiece pieceToG) := by
-  intro U valG compressedPiece pieceToG; let B := cmax.1.toList.length
-  have hB_pos : 0 < B := toList_length_pos_of_ne_one cmax.2.2.1
-  have hinj : ∀ u₁ u₂ : U, u₁.1.toList.length < B → u₂.1.toList.length < B →
+  intro U valG compressedPiece pieceToG; let B := cmax.val.toList.length
+  have hB_pos : 0 < B := toList_length_pos_of_ne_one cmax.property.2.1
+  have hinj : ∀ u₁ u₂ : U, u₁.val.toList.length < B → u₂.val.toList.length < B →
       valG u₁ = valG u₂ → u₁ = u₂ :=
     fun _ _ h1 h2 heq ↦ evalInG_injective_of_length_lt r hcmax_mem h1 h2 heq
   have hstarts : ∀ d : adjanCode {r}, ∃ a t, compressedPiece d = of (Sum.inr a) * t :=
@@ -1156,7 +1163,7 @@ private lemma adjanSRS_isConvergent_of_factorization {α : Type u} (r : FreeMono
         List.nil_append, List.singleton_append] at this
       injection this with h_eq; cases h_eq
     exact compressU_no_adj_inl U valG B hinj (hBmax d) hfac (Or.inr ⟨hA1, hD1, le_rfl⟩)
-  have hexp_piece : ∀ d : adjanCode {r}, expand U valG B (compressedPiece d) = d.1 := fun d ↦ by
+  have hexp_piece : ∀ d : adjanCode {r}, expand U valG B (compressedPiece d) = d.val := fun d ↦ by
     dsimp only [compressedPiece]; rw [expand_compressU U valG B hinj (hBmax d), ofList_toList]
   have hover : ∀ c₁ c₂ : adjanCode {r}, ∀ A M D : FreeMonoid (AdjanGroup r L_r ⊕ α),
       M ≠ 1 → compressedPiece c₁ = A * M → compressedPiece c₂ = M * D → A = 1 ∧ D = 1 := by
@@ -1164,7 +1171,8 @@ private lemma adjanSRS_isConvergent_of_factorization {α : Type u} (r : FreeMono
     have hM_exp := expand_ne_one_of_factor_compressU U valG B hinj (hBmax c₁)
       (show compressedPiece c₁ = A * M * 1 by rw [mul_one, h1]) hM
     obtain ⟨hA_exp, hD_exp⟩ := isOverlapFree_irreducibleBase (hasPropertyA_adjanClosure {r})
-      c₁.1 c₁.2 c₂.1 c₂.2 (expand U valG B A) (expand U valG B M) (expand U valG B D)
+      c₁.val c₁.property c₂.val c₂.property (expand U valG B A) (expand U valG B M)
+          (expand U valG B D)
       (by rw [← hexp_piece c₁, h1, map_mul]) (by rw [← hexp_piece c₂, h2, map_mul]) hM_exp
     refine ⟨?_, ?_⟩
     · by_contra hA1; exact expand_ne_one_of_factor_compressU U valG B hinj (hBmax c₁)
@@ -1174,33 +1182,35 @@ private lemma adjanSRS_isConvergent_of_factorization {α : Type u} (r : FreeMono
   have hinc : ∀ c₁ c₂ : adjanCode {r}, ∀ A D : FreeMonoid (AdjanGroup r L_r ⊕ α),
       compressedPiece c₁ = A * compressedPiece c₂ * D → A = 1 ∧ D = 1 := by
     intro c₁ c₂ A D hfac
-    have hc12 : c₁.1 = expand U valG B A * c₂.1 * expand U valG B D := by
+    have hc12 : c₁.val = expand U valG B A * c₂.val * expand U valG B D := by
       rw [← hexp_piece c₁, hfac, map_mul, map_mul, hexp_piece c₂]
     by_cases hA1 : A = 1
     · subst hA1; rw [map_one, one_mul] at hc12; rw [one_mul] at hfac; refine ⟨rfl, ?_⟩
       by_contra hD1; have hD_exp := expand_ne_one_of_factor_compressU U valG B hinj (hBmax c₁)
         (show compressedPiece c₁ = compressedPiece c₂ * D * 1 by rw [mul_one, hfac]) hD1
-      exact (isBiprefixCode_adjanCode {r}).1.2 c₂.1 c₂.2 _ hD_exp (hc12 ▸ c₁.2)
+      exact (isBiprefixCode_adjanCode {r}).1.2 c₂.val c₂.property _ hD_exp (hc12 ▸ c₁.property)
     · by_cases hD1 : D = 1
       · subst hD1; rw [map_one, mul_one] at hc12; rw [mul_one] at hfac
         have hA_exp := expand_ne_one_of_factor_compressU U valG B hinj (hBmax c₁)
           (show compressedPiece c₁ = 1 * A * compressedPiece c₂ by rw [one_mul, hfac]) hA1
-        exact False.elim ((isBiprefixCode_adjanCode {r}).2.2 c₂.1 c₂.2 _ hA_exp (hc12 ▸ c₁.2))
+        exact False.elim ((isBiprefixCode_adjanCode {r}).2.2 c₂.val c₂.property _ hA_exp
+            (hc12 ▸ c₁.property))
       · have hA_exp := expand_ne_one_of_factor_compressU U valG B hinj (hBmax c₁)
           (show compressedPiece c₁ = 1 * A * (compressedPiece c₂ * D) by
             rw [one_mul, ← mul_assoc, hfac]) hA1
         have hD_exp := expand_ne_one_of_factor_compressU U valG B hinj (hBmax c₁)
           (show compressedPiece c₁ = (A * compressedPiece c₂) * D * 1 by rw [mul_one, hfac]) hD1
-        have hc_lt : c₂.1.toList.length < c₁.1.toList.length := by
+        have hc_lt : c₂.val.toList.length < c₁.val.toList.length := by
           have h1 := congrArg (fun z : FreeMonoid α ↦ z.toList.length) hc12
           simp only [toList_mul, List.length_append] at h1
           have := toList_length_pos_of_ne_one hA_exp
           have := toList_length_pos_of_ne_one hD_exp; omega
         exact False.elim (compressU_ne_mul_of_mem_U_lt U valG B hinj (hBmax c₁) hfac
-          (by rw [hexp_piece c₂]; exact c₂.2.2.1) (by rw [hexp_piece c₂]; exact c₂.2.1)
+          (by rw [hexp_piece c₂]; exact c₂.property.2.1)
+              (by rw [hexp_piece c₂]; exact c₂.property.1)
           (by rw [hexp_piece c₂]; exact hc_lt) (hstarts c₂))
   exact isConvergentSystem_adjanSRS compressedPiece pieceToG hstarts hends
-    (fun d ↦ compressU_ne_inl_one U valG B (map_one valG) hinj (hBmax d) hB_pos d.1.toList)
+    (fun d ↦ compressU_ne_inl_one U valG B (map_one valG) hinj (hBmax d) hB_pos d.val.toList)
     hno_adj hover hinc fun c₁ c₂ h ↦ Subtype.ext (by rw [← hexp_piece c₁, ← hexp_piece c₂, h])
 
 private lemma adjanCode_singleton_min_and_inj {α : Type u} (r : FreeMonoid α) (hr : r ≠ 1) :
@@ -1212,21 +1222,21 @@ private lemma adjanCode_singleton_min_and_inj {α : Type u} (r : FreeMonoid α) 
   have hLr_ne : L_r ≠ [] := by
     rintro rfl; rw [List.map_nil, List.prod_nil] at hL_r; exact hr hL_r.symm
   obtain ⟨cmax, hcmax_mem, hcmax_max⟩ := exists_max_length_mem L_r hLr_ne
-  have hBmax : ∀ d : adjanCode {r}, d.1.toList.length ≤ cmax.1.toList.length :=
+  have hBmax : ∀ d : adjanCode {r}, d.val.toList.length ≤ cmax.val.toList.length :=
     fun d ↦ hcmax_max d (mem_adjanCode_factorization r hL_r d)
   let U := adjanClosure ({r} : Set (FreeMonoid α))
-  let G := AdjanGroup r L_r; let valG := evalInG r L_r; let B := cmax.1.toList.length
-  have hB_pos : 0 < B := toList_length_pos_of_ne_one cmax.2.2.1
-  have hinj : ∀ u₁ u₂ : U, u₁.1.toList.length < B → u₂.1.toList.length < B →
+  let G := AdjanGroup r L_r; let valG := evalInG r L_r; let B := cmax.val.toList.length
+  have hB_pos : 0 < B := toList_length_pos_of_ne_one cmax.property.2.1
+  have hinj : ∀ u₁ u₂ : U, u₁.val.toList.length < B → u₂.val.toList.length < B →
       valG u₁ = valG u₂ → u₁ = u₂ :=
     fun _ _ h1 h2 heq ↦ evalInG_injective_of_length_lt r hcmax_mem h1 h2 heq
   let compressedPiece : adjanCode {r} → FreeMonoid (G ⊕ α) :=
-    fun d ↦ compressU U valG d.1.toList.length d.1.toList
+    fun d ↦ compressU U valG d.val.toList.length d.val.toList
   let pieceToG : adjanCode {r} → G := fun d ↦ PresentedGroup.of d
   let R := adjanSRS compressedPiece pieceToG
   have hstarts : ∀ d : adjanCode {r}, ∃ a t, compressedPiece d = of (Sum.inr a) * t :=
     fun d ↦ compressedPiece_startsWith_inr r valG d
-  have hexp_piece : ∀ d : adjanCode {r}, expand U valG B (compressedPiece d) = d.1 := fun d ↦ by
+  have hexp_piece : ∀ d : adjanCode {r}, expand U valG B (compressedPiece d) = d.val := fun d ↦ by
     dsimp only [compressedPiece]; rw [expand_compressU U valG B hinj (hBmax d), ofList_toList]
   have hconv : IsConvergentSystem R :=
     adjanSRS_isConvergent_of_factorization r L_r hcmax_mem hBmax
@@ -1276,13 +1286,14 @@ private lemma adjanCode_singleton_min_and_inj {α : Type u} (r : FreeMonoid α) 
       rcases hlr with ⟨rfl, rfl⟩ | ⟨g₁, g₂, rfl, rfl⟩ | ⟨c', rfl, rfl⟩
       · exact compressU_ne_inl_one U valG B (map_one valG) hinj le_rfl hB_pos p.toList A D hfac
       · exact compressU_no_adj_inl U valG B hinj le_rfl hfac (Or.inl hp_lt_B)
-      · have hp_fac : p = expand U valG B A * c'.1 * expand U valG B D := by
+      · have hp_fac : p = expand U valG B A * c'.val * expand U valG B D := by
           rw [← hexp_p, hfac, map_mul, map_mul, hexp_piece c']
-        have hc'_lt_B : c'.1.toList.length < B := by
+        have hc'_lt_B : c'.val.toList.length < B := by
           have hlen := congrArg (fun z : FreeMonoid α ↦ z.toList.length) hp_fac
           simp only [toList_mul, List.length_append] at hlen; omega
         exact compressU_ne_mul_of_mem_U_lt U valG B hinj le_rfl hfac
-          (by rw [hexp_piece c']; exact c'.2.2.1) (by rw [hexp_piece c']; exact c'.2.1)
+          (by rw [hexp_piece c']; exact c'.property.2.1)
+              (by rw [hexp_piece c']; exact c'.property.1)
           (by rw [hexp_piece c']; exact hc'_lt_B) (hstarts c')
     have hrew_p : RewritesTo R (FreeMonoid.map (Sum.inr : α → G ⊕ α) p) w_p := by
       rw [show FreeMonoid.map (Sum.inr : α → G ⊕ α) p =
@@ -1334,7 +1345,7 @@ private lemma adjanCode_singleton_min_and_inj {α : Type u} (r : FreeMonoid α) 
         have := congrArg toList (htail.symm.trans (by rw [hwp_eq, hMg]))
         simp only [toList_mul, toList_of, List.singleton_append] at this
         injection this with h_eq; cases h_eq
-      · have hc'_split : c'.1 = expand U valG B A * expand U valG B M := by
+      · have hc'_split : c'.val = expand U valG B A * expand U valG B M := by
           rw [← hexp_piece c', hL_eq, map_mul]
         have hM_exp := expand_ne_one_of_factor_compressU U valG B hinj (hBmax c')
           (show compressedPiece c' = A * M * 1 by rw [mul_one, hL_eq]) hM_ne
@@ -1343,7 +1354,7 @@ private lemma adjanCode_singleton_min_and_inj {α : Type u} (r : FreeMonoid α) 
         have hc_split : c = expand U valG B M * (expand U valG B Q * q) := by
           rw [hcpq, hp_split, mul_assoc]
         obtain ⟨_, hMU, hQqU⟩ := hasPropertyA_adjanClosure {r} (expand U valG B A)
-          (expand U valG B M) (expand U valG B Q * q) (hc'_split ▸ c'.2.1) (hc_split ▸ hc.1)
+          (expand U valG B M) (expand U valG B Q * q) (hc'_split ▸ c'.property.1) (hc_split ▸ hc.1)
         have hQq_ne : expand U valG B Q * q ≠ 1 := fun h0 ↦ hq1 (eq_one_of_mul_eq_one h0).2
         rcases hc.2.2 (expand U valG B M) (expand U valG B Q * q) hc_split hMU hQqU with h0 | h0
         · exact hM_exp h0
@@ -1404,13 +1415,13 @@ private lemma adjanCode_singleton_min_and_inj {α : Type u} (r : FreeMonoid α) 
       · obtain ⟨a, _, ht⟩ := hstarts c'; rw [ht] at hfac
         have hm := congrArg (fun z : FreeMonoid _ ↦ Sum.inr a ∈ z.toList) hfac; simp at hm
     have hval_c : ∀ c : adjanCode {r}, (PresentedGroup.of c : G) ≠ 1 →
-        (φ (SpecialMonoid.mk {r} c.1)).val = of (Sum.inl (PresentedGroup.of c)) := by
+        (φ (SpecialMonoid.mk {r} c.val)).val = of (Sum.inl (PresentedGroup.of c)) := by
       intro c hc1; rw [SpecialMonoid.lift_mk, hcomp]
-      change (hconv.normalFormMulEquiv.symm (PresentedMonoid.mk R (FreeMonoid.map _ c.1))).val = _
+      change (hconv.normalFormMulEquiv.symm (PresentedMonoid.mk R (FreeMonoid.map _ c.val))).val = _
       rw [IsConvergentSystem.normalFormMulEquiv_symm_apply_mk, NormalFormMonoid.val_mk]
       refine (hconv.eq_normalForm_of_rewritesTo_of_isRewriteIrreducible ?_ (hirr_inl _ hc1)).symm
-      rw [show FreeMonoid.map (Sum.inr : α → G ⊕ α) c.1 =
-        ofList (c.1.toList.map (Sum.inr : α → G ⊕ α)) from by rw [ofList_map, ofList_toList]]
+      rw [show FreeMonoid.map (Sum.inr : α → G ⊕ α) c.val =
+        ofList (c.val.toList.map (Sum.inr : α → G ⊕ α)) from by rw [ofList_map, ofList_toList]]
       exact (rewritesTo_adjanSRS_pieces_and_lists r L_r B).1 c
     have hmk_nf := congrArg (fun m ↦ (φ m).val) hmk
     rw [hval_c c₁ hc1_ne, hval_c c₂ hc2_ne] at hmk_nf
@@ -1453,11 +1464,11 @@ theorem adjanCode_singleton_eq_relatorMinimalPieces {α : Type u} (r : FreeMonoi
       minInvertiblePieces (SpecialMonoid.mk ({r} : Set (FreeMonoid α))) r hr_unit := by
     refine minInvertiblePieces_unique hr_unit (fun u hu ↦ ?_) hL_r
     rcases List.mem_map.mp hu with ⟨c, _, rfl⟩
-    exact isMinimalInvertible_of_mem_adjanCode_singleton r c.2
+    exact isMinimalInvertible_of_mem_adjanCode_singleton r c.property
   ext u; rw [SpecialMonoid.mem_relatorMinimalPieces_iff]
   refine ⟨fun hu ↦ ⟨r, Set.mem_singleton r, ?_⟩, fun ⟨r', hr', hu⟩ ↦ ?_⟩
   · rw [← huniq]; exact List.mem_map.mpr ⟨⟨u, hu⟩, mem_adjanCode_factorization r hL_r ⟨u, hu⟩, rfl⟩
-  · subst hr'; rw [← huniq] at hu; rcases List.mem_map.mp hu with ⟨c, _, rfl⟩; exact c.2
+  · subst hr'; rw [← huniq] at hu; rcases List.mem_map.mp hu with ⟨c, _, rfl⟩; exact c.property
 
 end
 

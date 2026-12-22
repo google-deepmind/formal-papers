@@ -47,6 +47,11 @@ minimizer already lies in $S$.
   representer conclusion when `κ` is not monotone on `[0, ∞)`.
 - `RKHS.exists_not_mem_span_of_eval_eq_bot`: Sharpness counterexample showing failure of
   `u₀ ∈ Submodule.span ℝ (Set.range w)` over `EReal` when the data loss takes value `⊥`.
+
+## References
+
+* Mohammad Khosravi, Roy S. Smith, *Regularized Identification with Internal Positivity
+  Side-Information*, arXiv:2111.00407 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

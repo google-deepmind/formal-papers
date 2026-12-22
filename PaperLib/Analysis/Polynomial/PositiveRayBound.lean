@@ -28,6 +28,11 @@ origin bound for real algebraic polynomials controlled by $(1 + s)^N / s$ on $(0
   $|p(0)| \le e^2 N^2$ under $|p(s)| \le (1 + s)^N / s$ on $(0, \infty)$.
 - `Polynomial.abs_eval_C_one_le_add_one_div`, `Polynomial.not_forall_abs_eval_C_le_add_one_div`,
   `Polynomial.abs_eval_C_four_le_add_one_sq_div`: boundary and sharpness witnesses for $N = 1, 2$.
+
+## References
+
+* F. Nazarov, S. Petermichl, K. A. Škreb, S. Treil, *The matrix-weighted dyadic convex body
+  maximal operator is not bounded*, arXiv:2201.10337 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -200,7 +205,7 @@ private lemma eval_T_subinterval_le_exp_sq {N : ℕ} (hN : 2 ≤ N) :
   calc
     r ^ (N - 1) ≤ (Real.exp (2 / ((N - 1 : ℕ) : ℝ))) ^ (N - 1) :=
       pow_le_pow_left₀ (zero_le_one.trans hr_ge1) (hr_eq ▸ Real.add_one_le_exp _) (N - 1)
-    _ = Real.exp (((N - 1 : ℕ) : ℝ) * (2 / ((N - 1 : ℕ) : ℝ))) := (Real.exp_nat_mul _ _).symm
+    _ = Real.exp (((N - 1 : ℕ) : ℝ) * (2 / ((N - 1 : ℕ) : ℝ))) := (Real.exp_natCast_mul _ _).symm
     _ = Real.exp 2 := by rw [mul_div_cancel₀ _ hN1_pos.ne']
 
 /-- **Culiuc--Treil positive-ray origin bound**: if $p \in \mathbb{R}[X]$ satisfies

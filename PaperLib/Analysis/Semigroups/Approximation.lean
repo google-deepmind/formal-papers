@@ -62,6 +62,12 @@ continuous one-parameter semigroups (`StronglyContinuousSemigroup`) on real Bana
   `StronglyContinuousSemigroup.trotter_kato_tfae`,
   `StronglyContinuousSemigroup.tendstoUniformlyOn_realOperator_iff_tendsto_resolvent`:
   forward Kato approximation, converse Laplace convergence, and four-way Trotter–Kato equivalence.
+
+## References
+
+* Chien-Hong Cho, Hisashi Okamoto, *A discretization for the nonlinear parabolic evolution
+  equation of fractional order in space*, arXiv:2603.28155 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -139,7 +145,7 @@ private theorem tendstoUniformlyOn_apply_of_isCompact {ι : Type*} {p : Filter �
 every point of the resolvent set. -/
 theorem StronglyContinuousSemigroup.commute_realOperator_resolvent
     (S : StronglyContinuousSemigroup X) {mu : ℝ}
-    (hmu : mu ∈ LinearPMap.resolventSet S.generator) (s : ℝ) :
+    (hmu : mu ∈ LinearPMap.continuousResolventSet S.generator) (s : ℝ) :
     Commute (S.realOperator s) (LinearPMap.resolvent S.generator mu) := by
   ext y
   change S.realOperator s (LinearPMap.resolvent S.generator mu y) =
@@ -160,7 +166,7 @@ theorem StronglyContinuousSemigroup.commute_realOperator_resolvent
 generator at every point of the resolvent set. -/
 theorem StronglyContinuousSemigroup.commute_realOperator_yosidaApproximation
     (S : StronglyContinuousSemigroup X) {mu : ℝ}
-    (hmu : mu ∈ LinearPMap.resolventSet S.generator) (s : ℝ) :
+    (hmu : mu ∈ LinearPMap.continuousResolventSet S.generator) (s : ℝ) :
     Commute (S.realOperator s) (LinearPMap.yosidaApproximation S.generator mu) := by
   rw [LinearPMap.yosidaApproximation_def]
   exact ((S.commute_realOperator_resolvent hmu s).smul_right (mu ^ 2)).sub_right
@@ -253,11 +259,11 @@ theorem StronglyContinuousSemigroup.tendsto_yosidaApproximation_generator
   filter_upwards [eventually_gt_atTop ω] with mu hmu
   rw [S.resolventFun_of_lt hb hmu, ← S.generator_resolvent_eq hb hmu,
     ← LinearPMap.yosidaApproximation_apply_eq_smul_resolvent_apply
-      (S.mem_resolventSet_generator hb hmu) x']
+      (S.mem_continuousResolventSet_generator hb hmu) x']
 
 private theorem StronglyContinuousSemigroup.hasDerivWithinAt_yosida_interpolate
     (S : StronglyContinuousSemigroup X) {mu t s : ℝ}
-    (hmu : mu ∈ LinearPMap.resolventSet S.generator) (hs : 0 ≤ s) (x : S.domain) :
+    (hmu : mu ∈ LinearPMap.continuousResolventSet S.generator) (hs : 0 ≤ s) (x : S.domain) :
     HasDerivWithinAt
       (fun u : ℝ ↦ NormedSpace.exp ((t - u) • LinearPMap.yosidaApproximation S.generator mu)
         (S.realOperator u (x : X)))
@@ -309,8 +315,8 @@ private theorem StronglyContinuousSemigroup.tendstoUniformlyOn_exp_yosidaApproxi
   filter_upwards [eventually_ge_atTop (2 * max ω 0 + 1),
     Metric.tendsto_nhds.mp (S.tendsto_yosidaApproximation_generator x) (ε / C) (div_pos hε hC)]
     with mu hmu hmu_close t ht
-  have hres : mu ∈ LinearPMap.resolventSet S.generator :=
-    S.mem_resolventSet_generator hb (by linarith [le_max_left ω 0, le_max_right ω 0])
+  have hres : mu ∈ LinearPMap.continuousResolventSet S.generator :=
+    S.mem_continuousResolventSet_generator hb (by linarith [le_max_left ω 0, le_max_right ω 0])
   let Amu : X →L[ℝ] X := LinearPMap.yosidaApproximation S.generator mu
   let φ : ℝ → X := fun u ↦ NormedSpace.exp ((t - u) • Amu) (S.realOperator u (x : X))
   let φ' : ℝ → X := fun u ↦ NormedSpace.exp ((t - u) • Amu)
@@ -597,7 +603,7 @@ namespace StronglyContinuousSemigroup
 omit [CompleteSpace X] in
 private theorem exists_resolvent_resolvent_eq_of_mem_domainPow_two
     (S : StronglyContinuousSemigroup X) {mu₀ : ℝ}
-    (hres : mu₀ ∈ LinearPMap.resolventSet S.generator) {x : X}
+    (hres : mu₀ ∈ LinearPMap.continuousResolventSet S.generator) {x : X}
     (hx : x ∈ S.generator.domainPow 2) :
     ∃ z : X, LinearPMap.resolvent S.generator mu₀
       (LinearPMap.resolvent S.generator mu₀ z) = x := by
@@ -621,8 +627,8 @@ private theorem hasDerivWithinAt_kato_interpolate
         (LinearPMap.resolvent S.generator mu₀ (S.realOperator s z) -
           LinearPMap.resolvent Ti.generator mu₀ (S.realOperator s z)))
       (Ici s) s := by
-  have hresS := S.mem_resolventSet_generator hbS hmu₀
-  have hresTi := Ti.mem_resolventSet_generator hbTi hmu₀
+  have hresS := S.mem_continuousResolventSet_generator hbS hmu₀
+  have hresTi := Ti.mem_continuousResolventSet_generator hbTi hmu₀
   let R : X →L[ℝ] X := LinearPMap.resolvent S.generator mu₀
   let Ri : X →L[ℝ] X := LinearPMap.resolvent Ti.generator mu₀
   let y : X := R z
@@ -687,7 +693,7 @@ private theorem tendstoUniformlyOn_realOperator_resolvent_sq_of_tendsto_resolven
     isCompact_Icc.image (S.continuous_realOperator_apply y)
   have hunif_z := tendstoUniformlyOn_apply_of_isCompact hRi_bound hKz (fun w _ ↦ hres w)
   have hunif_y := tendstoUniformlyOn_apply_of_isCompact hRi_bound hKy (fun w _ ↦ hres w)
-  have hresS := S.mem_resolventSet_generator hbS hmu₀
+  have hresS := S.mem_continuousResolventSet_generator hbS hmu₀
   rw [Metric.tendstoUniformlyOn_iff]
   intro ε hε
   let η₁ : ℝ := ε / (3 * BT)
@@ -764,7 +770,7 @@ theorem tendstoUniformlyOn_realOperator_of_tendsto_resolvent {ι : Type*} {l : F
       (fun t : ℝ ↦ S.realOperator t x) l (Icc 0 r) := by
   rcases lt_or_ge r 0 with hr | hr
   · rw [Icc_eq_empty (not_le.mpr hr)]; exact tendstoUniformlyOn_empty
-  have hresS := S.mem_resolventSet_generator hbS hmu₀
+  have hresS := S.mem_continuousResolventSet_generator hbS hmu₀
   refine tendstoUniformlyOn_apply_of_dense (S.dense_domainPow 2)
     (s := Icc (0 : ℝ) r) (C := M * Real.exp (max ω 0 * r))
     (Eventually.of_forall fun i _ ht ↦ (hbT i).norm_le_mul_exp_max_zero_mul_of_le ht.1 ht.2)

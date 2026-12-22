@@ -41,6 +41,11 @@ Reusable Layer-3 foundations for digital homotopy theory on simple graphs (`Simp
   `isPointedStrongDigitalContractible_iff_pointedStrongHomotopyEquiv_unit`,
   `IsDigitalDeformRetraction`, `IsStrongHtpyDeformRetraction`, `IsFixedDeformRetraction`,
   `IsStrongFixedDeformRetraction`, `pathGraph_three_contractible_witness`.
+
+## References
+
+* Laurence Boxer, *Hyperspaces and Function Graphs in Digital Topology*, arXiv:2108.13310 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -54,11 +59,11 @@ section Homotopies
 variable {U V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {K : SimpleGraph U}
 
 private lemma pathGraph_adjOrEq_iff_abs {n : ℕ} {t₀ t₁ : Fin n} :
-    (pathGraph n).AdjOrEq t₀ t₁ ↔ t₀.1 ≤ t₁.1 + 1 ∧ t₁.1 ≤ t₀.1 + 1 := by
+    (pathGraph n).AdjOrEq t₀ t₁ ↔ t₀.val ≤ t₁.val + 1 ∧ t₁.val ≤ t₀.val + 1 := by
   rw [adjOrEq_iff, pathGraph_adj]
   constructor
   · rintro ((h | h) | rfl) <;> omega
-  · intro ⟨h1, h2⟩; by_cases h : t₀.1 = t₁.1
+  · intro ⟨h1, h2⟩; by_cases h : t₀.val = t₁.val
     · exact Or.inr (Fin.ext h)
     · left; omega
 
@@ -198,26 +203,26 @@ def trans (F₁ : DigitalHomotopy G H f g m₁) (F₂ : DigitalHomotopy G H g h 
   map_last' x := ((F₁.atPoint x).concat (F₂.atPoint x)).apply_last
   adj_time' := fun x {_ _} ht ↦ ((F₁.atPoint x).concat (F₂.atPoint x)).map_adjOrEq ht
   adj_space' := fun t {_ _} hx ↦ by
-    by_cases ht : t.1 ≤ m₁
+    by_cases ht : t.val ≤ m₁
     · simpa only [DigitalPath.concat_apply_le _ _ ht, atPoint_apply] using
-        F₁.adj_space ⟨t.1, Nat.lt_succ_of_le ht⟩ hx
-    · have hge : m₁ ≤ t.1 := by omega
+        F₁.adj_space ⟨t.val, Nat.lt_succ_of_le ht⟩ hx
+    · have hge : m₁ ≤ t.val := by omega
       simpa only [DigitalPath.concat_apply_ge _ _ hge, atPoint_apply] using
-        F₂.adj_space ⟨t.1 - m₁, by omega⟩ hx
+        F₂.adj_space ⟨t.val - m₁, by omega⟩ hx
 
 theorem trans_apply_le (F₁ : DigitalHomotopy G H f g m₁) (F₂ : DigitalHomotopy G H g h m₂)
-    (x : V) {t : Fin (m₁ + m₂ + 1)} (ht : t.1 ≤ m₁) :
-    (F₁.trans F₂) x t = F₁ x ⟨t.1, Nat.lt_succ_of_le ht⟩ :=
+    (x : V) {t : Fin (m₁ + m₂ + 1)} (ht : t.val ≤ m₁) :
+    (F₁.trans F₂) x t = F₁ x ⟨t.val, Nat.lt_succ_of_le ht⟩ :=
   (F₁.atPoint x).concat_apply_le (F₂.atPoint x) ht
 
 theorem trans_apply_ge (F₁ : DigitalHomotopy G H f g m₁) (F₂ : DigitalHomotopy G H g h m₂)
-    (x : V) {t : Fin (m₁ + m₂ + 1)} (ht : m₁ ≤ t.1) :
-    (F₁.trans F₂) x t = F₂ x ⟨t.1 - m₁, by omega⟩ :=
+    (x : V) {t : Fin (m₁ + m₂ + 1)} (ht : m₁ ≤ t.val) :
+    (F₁.trans F₂) x t = F₂ x ⟨t.val - m₁, by omega⟩ :=
   (F₁.atPoint x).concat_apply_ge (F₂.atPoint x) ht
 
 theorem IsPointed.trans {F₁ : DigitalHomotopy G H f g m₁} {F₂ : DigitalHomotopy G H g h m₂}
     (h₁ : F₁.IsPointed x₀ y₀) (h₂ : F₂.IsPointed x₀ y₀) : (F₁.trans F₂).IsPointed x₀ y₀ := by
-  intro t; by_cases ht : t.1 ≤ m₁
+  intro t; by_cases ht : t.val ≤ m₁
   · rw [F₁.trans_apply_le F₂ x₀ ht]; exact h₁ _
   · rw [F₁.trans_apply_ge F₂ x₀ (by omega)]; exact h₂ _
 
@@ -431,29 +436,29 @@ def trans (F₁ : StrongDigitalHomotopy G H f g m₁) (F₂ : StrongDigitalHomot
   map_last' x := ((F₁.atPoint x).concat (F₂.atPoint x)).apply_last
   adj_strong' {x₀ x₁ t₀ t₁} hx ht := by
     obtain ⟨h01, h10⟩ := pathGraph_adjOrEq_iff_abs.mp ht
-    by_cases hle : t₀.1 ≤ m₁ ∧ t₁.1 ≤ m₁
+    by_cases hle : t₀.val ≤ m₁ ∧ t₁.val ≤ m₁
     · simpa only [DigitalPath.concat_apply_le _ _ hle.1,
         DigitalPath.concat_apply_le _ _ hle.2, atPoint_apply] using
         F₁.adj_strong hx (pathGraph_adjOrEq_iff_abs.mpr ⟨h01, h10⟩)
-    · have hge : m₁ ≤ t₀.1 ∧ m₁ ≤ t₁.1 := by omega
+    · have hge : m₁ ≤ t₀.val ∧ m₁ ≤ t₁.val := by omega
       simpa only [DigitalPath.concat_apply_ge _ _ hge.1,
         DigitalPath.concat_apply_ge _ _ hge.2, atPoint_apply] using
         F₂.adj_strong hx (pathGraph_adjOrEq_iff_abs.mpr ⟨by dsimp; omega, by dsimp; omega⟩)
 
 theorem trans_apply_le (F₁ : StrongDigitalHomotopy G H f g m₁)
-    (F₂ : StrongDigitalHomotopy G H g h m₂) (x : V) {t : Fin (m₁ + m₂ + 1)} (ht : t.1 ≤ m₁) :
-    (F₁.trans F₂) x t = F₁ x ⟨t.1, Nat.lt_succ_of_le ht⟩ :=
+    (F₂ : StrongDigitalHomotopy G H g h m₂) (x : V) {t : Fin (m₁ + m₂ + 1)} (ht : t.val ≤ m₁) :
+    (F₁.trans F₂) x t = F₁ x ⟨t.val, Nat.lt_succ_of_le ht⟩ :=
   (F₁.atPoint x).concat_apply_le (F₂.atPoint x) ht
 
 theorem trans_apply_ge (F₁ : StrongDigitalHomotopy G H f g m₁)
-    (F₂ : StrongDigitalHomotopy G H g h m₂) (x : V) {t : Fin (m₁ + m₂ + 1)} (ht : m₁ ≤ t.1) :
-    (F₁.trans F₂) x t = F₂ x ⟨t.1 - m₁, by omega⟩ :=
+    (F₂ : StrongDigitalHomotopy G H g h m₂) (x : V) {t : Fin (m₁ + m₂ + 1)} (ht : m₁ ≤ t.val) :
+    (F₁.trans F₂) x t = F₂ x ⟨t.val - m₁, by omega⟩ :=
   (F₁.atPoint x).concat_apply_ge (F₂.atPoint x) ht
 
 theorem IsPointed.trans {F₁ : StrongDigitalHomotopy G H f g m₁}
     {F₂ : StrongDigitalHomotopy G H g h m₂} (h₁ : F₁.IsPointed x₀ y₀) (h₂ : F₂.IsPointed x₀ y₀) :
     (F₁.trans F₂).IsPointed x₀ y₀ := by
-  intro t; by_cases ht : t.1 ≤ m₁
+  intro t; by_cases ht : t.val ≤ m₁
   · rw [F₁.trans_apply_le F₂ x₀ ht]; exact h₁ _
   · rw [F₁.trans_apply_ge F₂ x₀ (by omega)]; exact h₂ _
 
@@ -1115,7 +1120,7 @@ theorem isFixedDeformRetraction_def (G : SimpleGraph V) (Y : Set V)
 theorem IsFixedDeformRetraction.of_homotopy {m : ℕ}
     (F : DigitalHomotopy G G (DigitalMap.id G) ((DigitalMap.subtypeVal G Y).comp r) m)
     (hfix : ∀ y ∈ Y, F.IsPointed y y) : G.IsFixedDeformRetraction Y r :=
-  ⟨isDigitalRetraction_iff.mpr fun y ↦ Subtype.ext (hfix y.1 y.2).map_last, m, F, hfix⟩
+  ⟨isDigitalRetraction_iff.mpr fun y ↦ Subtype.ext (hfix y.val y.property).map_last, m, F, hfix⟩
 
 /-- A digital map `r : DigitalMap G (G.induce Y)` is a *strong fixed digital deformation
 retraction* onto `Y` if it is a digital retraction and there is a strong digital homotopy from
@@ -1142,7 +1147,7 @@ theorem isStrongFixedDeformRetraction_def (G : SimpleGraph V) (Y : Set V)
 theorem IsStrongFixedDeformRetraction.of_homotopy {m : ℕ}
     (F : StrongDigitalHomotopy G G (DigitalMap.id G) ((DigitalMap.subtypeVal G Y).comp r) m)
     (hfix : ∀ y ∈ Y, F.IsPointed y y) : G.IsStrongFixedDeformRetraction Y r :=
-  ⟨isDigitalRetraction_iff.mpr fun y ↦ Subtype.ext (hfix y.1 y.2).map_last, m, F, hfix⟩
+  ⟨isDigitalRetraction_iff.mpr fun y ↦ Subtype.ext (hfix y.val y.property).map_last, m, F, hfix⟩
 
 theorem IsDigitalDeformRetraction.isDigitalRetraction (h : G.IsDigitalDeformRetraction Y r) :
     G.IsDigitalRetraction Y r := h.1
@@ -1214,14 +1219,14 @@ clamping `i ↦ min i 1` is a fixed (and strong fixed) deformation retraction on
 `{x : Fin 3 | x.1 ≤ 1}`. -/
 theorem pathGraph_three_contractible_witness :
     (pathGraph 3).IsPointedStrongDigitalContractible 0 ∧
-      ∃ r : DigitalMap (pathGraph 3) ((pathGraph 3).induce {x : Fin 3 | x.1 ≤ 1}),
-        (∀ i : Fin 3, (r i).1.1 = min i.1 1) ∧
-        (pathGraph 3).IsFixedDeformRetraction {x : Fin 3 | x.1 ≤ 1} r ∧
-        (pathGraph 3).IsStrongFixedDeformRetraction {x : Fin 3 | x.1 ≤ 1} r := by
+      ∃ r : DigitalMap (pathGraph 3) ((pathGraph 3).induce {x : Fin 3 | x.val ≤ 1}),
+        (∀ i : Fin 3, (r i).val.val = min i.val 1) ∧
+        (pathGraph 3).IsFixedDeformRetraction {x : Fin 3 | x.val ≤ 1} r ∧
+        (pathGraph 3).IsStrongFixedDeformRetraction {x : Fin 3 | x.val ≤ 1} r := by
   let Fcon : StrongDigitalHomotopy (pathGraph 3) (pathGraph 3)
       (DigitalMap.id (pathGraph 3)) (DigitalMap.const (pathGraph 3) (pathGraph 3) 0) 2 :=
     { pos := by decide
-      toFun x t := ⟨min x.1 (2 - t.1), by omega⟩
+      toFun x t := ⟨min x.val (2 - t.val), by omega⟩
       map_zero' x := Fin.ext (by have := x.isLt; dsimp; omega)
       map_last' x := Fin.ext (by simp)
       adj_strong' {x₀ x₁ t₀ t₁} hx ht := by
@@ -1230,31 +1235,31 @@ theorem pathGraph_three_contractible_witness :
         exact pathGraph_adjOrEq_iff_abs.mpr ⟨by dsimp; omega, by dsimp; omega⟩ }
   have hcon : (pathGraph 3).IsPointedStrongDigitalContractible 0 :=
     ⟨2, Fcon, fun t ↦ Fin.ext (by simp [Fcon])⟩
-  let r : DigitalMap (pathGraph 3) ((pathGraph 3).induce {x : Fin 3 | x.1 ≤ 1}) :=
-    ⟨fun i ↦ ⟨⟨min i.1 1, by omega⟩, by simp⟩, fun {a b} hab ↦ by
+  let r : DigitalMap (pathGraph 3) ((pathGraph 3).induce {x : Fin 3 | x.val ≤ 1}) :=
+    ⟨fun i ↦ ⟨⟨min i.val 1, by omega⟩, by simp⟩, fun {a b} hab ↦ by
       obtain ⟨h1, h2⟩ := pathGraph_adjOrEq_iff_abs.mp (adjOrEq_iff.mpr (Or.inl hab))
-      rw [adjOrEq_iff]; by_cases heq : min a.1 1 = min b.1 1
+      rw [adjOrEq_iff]; by_cases heq : min a.val 1 = min b.val 1
       · exact Or.inr (Subtype.ext (Fin.ext heq))
       · left; rw [comap_adj, Function.Embedding.coe_subtype, pathGraph_adj]; dsimp; omega⟩
   let Fret : StrongDigitalHomotopy (pathGraph 3) (pathGraph 3)
       (DigitalMap.id (pathGraph 3)) ((DigitalMap.subtypeVal (pathGraph 3)
-        {x : Fin 3 | x.1 ≤ 1}).comp r) 1 :=
+        {x : Fin 3 | x.val ≤ 1}).comp r) 1 :=
     { pos := Nat.one_pos
-      toFun x t := ⟨min x.1 (2 - t.1), by omega⟩
+      toFun x t := ⟨min x.val (2 - t.val), by omega⟩
       map_zero' x := Fin.ext (by have := x.isLt; dsimp; omega)
       map_last' x := Fin.ext (by
         simp only [DigitalMap.comp_apply, DigitalMap.subtypeVal_apply, DigitalMap.coe_mk, r]
-        have h1 : (Fin.last 1 : Fin 2).1 = 1 := rfl
+        have h1 : (Fin.last 1 : Fin 2).val = 1 := rfl
         omega)
       adj_strong' {x₀ x₁ t₀ t₁} hx ht := by
         obtain ⟨hx1, hx2⟩ := pathGraph_adjOrEq_iff_abs.mp hx
         obtain ⟨ht1, ht2⟩ := pathGraph_adjOrEq_iff_abs.mp ht
         exact pathGraph_adjOrEq_iff_abs.mpr ⟨by dsimp; omega, by dsimp; omega⟩ }
-  have hstrong : (pathGraph 3).IsStrongFixedDeformRetraction {x : Fin 3 | x.1 ≤ 1} r :=
+  have hstrong : (pathGraph 3).IsStrongFixedDeformRetraction {x : Fin 3 | x.val ≤ 1} r :=
     IsStrongFixedDeformRetraction.of_homotopy Fret fun y hy t ↦ Fin.ext (by
-      have hy1 : y.1 ≤ 1 := hy
-      have ht1 : t.1 ≤ 1 := Nat.lt_succ_iff.mp t.isLt
-      change min y.1 (2 - t.1) = y.1
+      have hy1 : y.val ≤ 1 := hy
+      have ht1 : t.val ≤ 1 := Nat.lt_succ_iff.mp t.isLt
+      change min y.val (2 - t.val) = y.val
       omega)
   exact ⟨hcon, r, fun _ ↦ rfl, hstrong.isFixedDeformRetraction, hstrong⟩
 

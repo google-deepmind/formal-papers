@@ -58,6 +58,11 @@ Analytical tools for the planar Dirichlet Mumford–Shah problem on `ℂ`:
 - `MeasureTheory.not_isMSDirichletMinimizer_sphere`,
   `MeasureTheory.ne_sphere_of_isNormalizedMSDirichletMinimizer`: non-minimality of boundary circles.
 - `MeasureTheory.not_isMSDirichletMinimizer_of_gapOpening`: local gap-opening comparison theorem.
+
+## References
+
+* Francesco Deangelis, Camillo De Lellis, Matteo Focardi, *A remark on the global minimality of
+  the cracktip*, arXiv:2610.33900 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,21 +146,25 @@ private theorem w1pTruncate_norm_gradient_ae_le {W : Opens ℂ} {M : ℝ} (hM : 
     (v : TauCeti.W1p volume W 2) :
     ∀ᵐ z ∂volume.restrict W,
       ‖TauCeti.W1p.gradient (w1pTruncate hM v) z‖ ≤ ‖TauCeti.W1p.gradient v z‖ := by
-  have hg : TauCeti.W1p.gradient (w1pTruncate hM v) =
-      TauCeti.W1p.gradient v -
-        TauCeti.W1p.gradient (TauCeti.W1p.posPartAbove (by norm_num) hM v) +
-        TauCeti.W1p.gradient (TauCeti.W1p.posPartAbove (by norm_num) hM (-v)) := by
-    simp only [w1pTruncate, TauCeti.W1p.gradient_add, TauCeti.W1p.gradient_sub]
-  have hcoe1 := Lp.coeFn_add (TauCeti.W1p.gradient v -
-      TauCeti.W1p.gradient (TauCeti.W1p.posPartAbove (by norm_num) hM v))
-    (TauCeti.W1p.gradient (TauCeti.W1p.posPartAbove (by norm_num) hM (-v)))
-  have hcoe2 := Lp.coeFn_sub (TauCeti.W1p.gradient v)
-    (TauCeti.W1p.gradient (TauCeti.W1p.posPartAbove (by norm_num) hM v))
-  filter_upwards [hcoe1, hcoe2, Lp.coeFn_neg (TauCeti.W1p.gradient v),
+  have hg :
+      ⇑(TauCeti.W1p.gradient (w1pTruncate hM v)) =ᵐ[volume.restrict W]
+        ⇑(TauCeti.W1p.gradient v) -
+          ⇑(TauCeti.W1p.gradient (TauCeti.W1p.posPartAbove (by norm_num) hM v)) +
+          ⇑(TauCeti.W1p.gradient (TauCeti.W1p.posPartAbove (by norm_num) hM (-v))) := by
+    have hadd := TauCeti.W1p.gradient_add_ae
+      (v - TauCeti.W1p.posPartAbove (by norm_num) hM v)
+      (TauCeti.W1p.posPartAbove (by norm_num) hM (-v))
+    have hsub := TauCeti.W1p.gradient_sub_ae v (TauCeti.W1p.posPartAbove (by norm_num) hM v)
+    filter_upwards [hadd, hsub] with z hz1 hz2
+    rw [w1pTruncate]
+    simp only [Pi.add_apply, Pi.sub_apply] at hz1 hz2 ⊢
+    rw [hz1, hz2]
+  filter_upwards [hg,
     TauCeti.W1p.gradient_posPartAbove_ae (by norm_num) hM v,
     TauCeti.W1p.gradient_posPartAbove_ae (by norm_num) hM (-v),
-    TauCeti.W1p.value_neg_ae v] with z hz1 hz2 hzn hg1 hg2 hvn
-  rw [hg, hz1, Pi.add_apply, hz2, Pi.sub_apply, hg1, hg2, TauCeti.W1p.gradient_neg]
+    TauCeti.W1p.gradient_neg_ae v,
+    TauCeti.W1p.value_neg_ae v] with z hz hg1 hg2 hzn hvn
+  rw [hz, Pi.add_apply, Pi.sub_apply, hg1, hg2]
   have hneg_val : TauCeti.W1p.value (-v) z = -TauCeti.W1p.value v z := hvn
   rcases lt_or_ge M (TauCeti.W1p.value v z) with hhi | hhi
   · have h2 : z ∉ {x | M < TauCeti.W1p.value (-v) x} := by
@@ -176,8 +185,10 @@ private theorem memWkpLoc_msTruncate_opens {Ω : Opens ℂ} {M : ℝ} (hM : 0 �
     (hu : TauCeti.MemWkpLoc 2 (Ω : Set ℂ) 1 u) :
     TauCeti.MemWkpLoc 2 (Ω : Set ℂ) 1 (msTruncate M u) := by
   have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨by norm_num⟩
-  refine TauCeti.memWkpLoc_one_iff_forall_w1p.2 fun W hWc hWΩ ↦ ?_
-  obtain ⟨v, hv⟩ := TauCeti.memWkpLoc_one_iff_forall_w1p.1 hu W hWc hWΩ
+  refine TauCeti.memWkpLoc_one_iff_memW1pLoc.2
+    (TauCeti.memW1pLoc_iff_forall_w1p.2 fun W hWc hWΩ ↦ ?_)
+  obtain ⟨v, hv⟩ := TauCeti.memW1pLoc_iff_forall_w1p.1
+    (TauCeti.memWkpLoc_one_iff_memW1pLoc.1 hu) W hWc hWΩ
   exact ⟨w1pTruncate hM v, w1pTruncate_value_ae hM v hv⟩
 
 private theorem norm_weakFDeriv_msTruncate_ae_le {Ω : Opens ℂ} {M : ℝ} (hM : 0 ≤ M) {u : ℂ → ℝ}
@@ -197,7 +208,7 @@ private theorem norm_weakFDeriv_msTruncate_ae_le {Ω : Opens ℂ} {M : ℝ} (hM 
     have hWc : IsCompact (closure (W : Set ℂ)) :=
       (isCompact_closedBall x (r / 2)).of_isClosed_subset isClosed_closure
         closure_ball_subset_closedBall
-    obtain ⟨v, hv, hgv⟩ := hu.exists_w1p hDu hWc hWcl
+    obtain ⟨v, hv, hgv⟩ := (TauCeti.memWkpLoc_one_iff_memW1pLoc.1 hu).exists_w1p hDu hWc hWcl
     have hDwW : Dw =ᵐ[volume.restrict W]
         fun z ↦ innerSL ℝ (TauCeti.W1p.gradient (w1pTruncate hM v) z) :=
       (hDw.mono (SetLike.coe_subset_coe.1 (subset_closure.trans hWcl))).ae_eq

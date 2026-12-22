@@ -5,7 +5,6 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Analysis.CoronaCauchyBeltrami.CauchyIntegral.Basic
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import TauCeti.MeasureTheory.Function.MetricDerivative.ConstantSpeed
 public import TauCeti.MeasureTheory.Integral.CurveIntegral.Rectifiable
@@ -63,6 +62,12 @@ theorems (`arcLengthMeasure_eq_of_absolutelyContinuousOnInterval`,
   essential-supremum bounds (`norm_contourIntegral_le_essSup`), monotone/antitone reparametrization
   invariance, orientation reversal, adjacent-interval additivity, fundamental theorem of calculus
   along BV curves, and absolutely-continuous / Lipschitz parameter formulas.
+
+## References
+
+* Maria F. Gamal', *On existence of hyperinvariant subspaces for quasinilpotent operators with a
+  nonsymmetry in the growth of the resolvent*, arXiv:2404.04348 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -468,7 +473,8 @@ theorem norm_contourIntegral_le_essSup {γ : ℝ → ℂ} {a b : ℝ} {f : ℂ �
   have hfin : IsFiniteMeasure (arcLengthMeasure γ a b) := isFiniteMeasure_arcLengthMeasure hγ
   have hmeas : AEStronglyMeasurable f (arcLengthMeasure γ a b) :=
     by_contra fun hnot ↦ hf (eLpNorm_of_not_aestronglyMeasurable hnot)
-  have hLp : MemLp f ⊤ (arcLengthMeasure γ a b) := lt_top_iff_ne_top.mpr hf
+  have hLp : MemLp f ⊤ (arcLengthMeasure γ a b) :=
+    (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).mpr (lt_top_iff_ne_top.mpr hf)
   have hint : Integrable f (arcLengthMeasure γ a b) := hLp.integrable le_top
   set M : ℝ := (eLpNorm f ⊤ (arcLengthMeasure γ a b)).toReal
   have hae_top : ∀ᵐ z ∂(arcLengthMeasure γ a b), ‖f z‖ ≤ M := by
@@ -804,7 +810,7 @@ private theorem aestronglyMeasurable_of_monotoneOn_map
   let C : Set ℝ := {u | ∃ t₁ ∈ Icc a b, ∃ t₂ ∈ Icc a b, t₁ < t₂ ∧ θ t₁ = u ∧ θ t₂ = u}
   have hC_count : C.Countable := by
     let pick : C → ℚ := fun u ↦
-      Classical.choose (exists_rat_btwn u.2.choose_spec.2.choose_spec.2.1)
+      Classical.choose (exists_rat_btwn u.property.choose_spec.2.choose_spec.2.1)
     have hpick_inj : Function.Injective pick := by
       rintro ⟨u₁, hu₁⟩ ⟨u₂, hu₂⟩ hq
       have h1 := Classical.choose_spec (exists_rat_btwn hu₁.choose_spec.2.choose_spec.2.1)

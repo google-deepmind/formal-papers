@@ -31,6 +31,11 @@ truncations and totalization artifacts on unbounded estimators. Reuses
   `fano_fin_anchor_pseudoMetric_max_risk_ge`, `fano_fin_pairwise_pseudoMetric_max_risk_ge`,
   `fano_fin_pairwise_pseudoMetric_sInf_risk_ge`: deterministic and `(PseudoE)MetricSpace` bounds.
 - `fano_fin_three_dirac_minimax_erisk_pos`, `exists_fano_rhs_gt_zero_of_alpha_neg`: witnesses.
+
+## References
+
+* Doron Cohen, Aryeh Kontorovich, Roi Weiss, *The Empirical Mean is Minimax Optimal for Local
+  Glivenko-Cantelli*, arXiv:2410.02835 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,25 +149,26 @@ theorem fano_finset_avg_klDiv_minimax_erisk_ge (hI : 2 ≤ I.card)
         ⨆ k ∈ I, ∫⁻ x, (∫⁻ y, ρ (θ k) y ∂(κ x)) ∂(ν k) := by
   let _ : MeasurableSpace {k : ι // k ∈ I} := ⊤
   have _ : DiscreteMeasurableSpace {k : ι // k ∈ I} := ⟨fun _ ↦ trivial⟩
-  let P : Kernel {k : ι // k ∈ I} X := ⟨fun k ↦ ν k.1, .of_discrete⟩
-  have _ : IsMarkovKernel P := ⟨fun k ↦ hν k.1 k.2⟩
-  let ℓ : {k : ι // k ∈ I} → Θ → ℝ≥0∞ := fun k y ↦ ρ (θ k.1) y
+  let P : Kernel {k : ι // k ∈ I} X := ⟨fun k ↦ ν k.val, .of_discrete⟩
+  have _ : IsMarkovKernel P := ⟨fun k ↦ hν k.val k.property⟩
+  let ℓ : {k : ι // k ∈ I} → Θ → ℝ≥0∞ := fun k y ↦ ρ (θ k.val) y
   let S : Finset {k : ι // k ∈ I} := Finset.univ
   have hScard : S.card = I.card := by simp [S]
   have hsepS : IsPairwiseLossSeparated ℓ (ENNReal.ofReal (α / 2)) (S : Set {k : ι // k ∈ I}) :=
     isPairwiseLossSeparated_of_symm_triangle hsymm htri fun j _ k _ hne ↦
-      hsep j.1 j.2 k.1 k.2 (fun h ↦ hne (Subtype.ext h))
+      hsep j.val j.property k.val k.property (fun h ↦ hne (Subtype.ext h))
   have hsum : ∑ k ∈ S, (klDiv (P k) Q).toReal = ∑ k ∈ I, (klDiv (ν k) Q).toReal := by
     simp only [S, P, Kernel.coe_mk]
     exact Finset.sum_coe_sort I fun k ↦ (klDiv (ν k) Q).toReal
   have hfano := fano_minimaxRisk_lower_bound (P := P) (ℓ := ℓ) (S := S) (L := α / 2)
-    (by omega) (by positivity) hsepS (fun k _ ↦ hmeas k.1 k.2) Q (fun k _ ↦ hkl k.1 k.2)
+    (by omega) (by positivity) hsepS (fun k _ ↦ hmeas k.val k.property) Q
+        (fun k _ ↦ hkl k.val k.property)
   rw [hsum, hScard] at hfano
   refine le_iInf₂ fun κ hκ ↦ hfano.trans <|
     (minimaxRisk_le_iSup_estimatorRisk ℓ P κ).trans (iSup_le fun k ↦ ?_)
-  have hrisk : estimatorRisk ℓ P κ k = ∫⁻ x, (∫⁻ y, ρ (θ k.1) y ∂(κ x)) ∂(ν k.1) := by
-    rw [estimatorRisk_def, Kernel.lintegral_comp _ _ _ (hmeas k.1 k.2)]; rfl
-  exact hrisk ▸ le_biSup (fun j ↦ ∫⁻ x, (∫⁻ y, ρ (θ j) y ∂(κ x)) ∂(ν j)) k.2
+  have hrisk : estimatorRisk ℓ P κ k = ∫⁻ x, (∫⁻ y, ρ (θ k.val) y ∂(κ x)) ∂(ν k.val) := by
+    rw [estimatorRisk_def, Kernel.lintegral_comp _ _ _ (hmeas k.val k.property)]; rfl
+  exact hrisk ▸ le_biSup (fun j ↦ ∫⁻ x, (∫⁻ y, ρ (θ j) y ∂(κ x)) ∂(ν j)) k.property
 
 /-- `Finset`-indexed anchor-measure Fano lower bound under uniform KL bound
 `klDiv (ν k) Q ≤ ENNReal.ofReal β`. -/
@@ -495,20 +501,20 @@ theorem fano_fin_three_dirac_minimax_erisk_pos :
     0 < ENNReal.ofReal ((1 / 2 : ℝ) * (1 - Real.log 2 / Real.log (3 : ℕ))) ∧
       ENNReal.ofReal ((1 / 2 : ℝ) * (1 - Real.log 2 / Real.log (3 : ℕ))) ≤
         ⨅ (κ : Kernel Bool ℝ) (_ : IsMarkovKernel κ),
-          ⨆ k : Fin 3, ∫⁻ x, (∫⁻ y, edist (k.1 : ℝ) y ∂(κ x)) ∂(Measure.dirac true) := by
+          ⨆ k : Fin 3, ∫⁻ x, (∫⁻ y, edist (k.val : ℝ) y ∂(κ x)) ∂(Measure.dirac true) := by
   have hlog3_pos : 0 < Real.log (3 : ℕ) := Real.log_pos (by norm_num)
   have hfac_pos : 0 < 1 - Real.log 2 / Real.log (3 : ℕ) := by
     rw [sub_pos, div_lt_one hlog3_pos]; exact Real.log_lt_log (by norm_num) (by norm_num)
   refine ⟨ENNReal.ofReal_pos.2 (mul_pos (by positivity) hfac_pos), ?_⟩
-  have hsep : ∀ j k : Fin 3, j ≠ k → ENNReal.ofReal 1 ≤ edist (j.1 : ℝ) (k.1 : ℝ) := by
+  have hsep : ∀ j k : Fin 3, j ≠ k → ENNReal.ofReal 1 ≤ edist (j.val : ℝ) (k.val : ℝ) := by
     intro j k hne; rw [edist_dist, Real.dist_eq]; refine ENNReal.ofReal_le_ofReal ?_
-    have : j.1 ≠ k.1 := fun h ↦ hne (Fin.ext h)
+    have : j.val ≠ k.val := fun h ↦ hne (Fin.ext h)
     fin_cases j <;> fin_cases k <;> simp_all <;> norm_num
-  have hmeas : ∀ k : Fin 3, Measurable fun y : ℝ ↦ edist (k.1 : ℝ) y :=
+  have hmeas : ∀ k : Fin 3, Measurable fun y : ℝ ↦ edist (k.val : ℝ) y :=
     fun k ↦ (continuous_const.edist continuous_id).measurable
   simpa [zero_add, max_eq_left hfac_pos.le] using fano_fin_pairwise_minimax_erisk_ge
     (X := Bool) (Θ := ℝ) (r := 3) (by omega) (ν := fun _ ↦ Measure.dirac true)
-    (θ := fun k ↦ (k.1 : ℝ)) (ρ := edist) edist_comm edist_triangle hmeas
+    (θ := fun k ↦ (k.val : ℝ)) (ρ := edist) edist_comm edist_triangle hmeas
     (α := 1) (β := 0) zero_le_one le_rfl hsep (fun _ _ _ ↦ by rw [klDiv_self]; exact zero_le)
 
 /-- Necessity of `0 ≤ α` in the unclamped real Fano inequality on nontrivial carriers (`Bool`, `ℝ`):

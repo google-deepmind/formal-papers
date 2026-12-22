@@ -46,6 +46,11 @@ calculus of Poincaré expansions under standard Lean axioms.
 - `Asymptotics.hasPoincareExpansion_log_one_add_add_sq_four`,
   `Asymptotics.hasPoincareExpansion_revert_add_sq_four`,
   `Asymptotics.not_exists_hasAllOrdersPoincareExpansion_revert_sq`: concrete examples and sharpness.
+
+## References
+
+* Abdelmalek Abdesselam, *Proof of a conjecture by Starr and log-concavity for random commuting
+  permutations*, arXiv:2506.06894 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

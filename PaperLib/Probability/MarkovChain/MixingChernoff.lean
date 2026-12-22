@@ -47,6 +47,11 @@ concentration, all under standard Lean axioms.
   `ProbabilityTheory.lazyDirectedCycleFinThree`,
   `ProbabilityTheory.exists_nonreversible_fin_three_chernoff_witness`: reversible `Fin 2` and
   genuinely non-reversible primitive `Fin 3` witnesses.
+
+## References
+
+* Parikshit Hegde, Gustavo de Veciana, Aryan Mokhtari, *Network Adaptive Federated Learning:
+  Congestion and Lossy Compression*, arXiv:2301.04430 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -414,20 +419,21 @@ private lemma quad_neg_tilt_bound {t p a b : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1
     (by dsimp only [R]; linarith) (by linarith)
 private lemma sum_range_eq_sum_stride {T : ℕ} (hT : 0 < T) (r : ℕ) (g : ℕ → ℝ) :
     ∑ k ∈ Finset.range r, g k =
-      ∑ j : Fin T, ∑ l ∈ Finset.range ((r + T - 1 - j.1) / T), g (j.1 + l * T) := by
-  have hmem (j : Fin T) (l : ℕ) : l < (r + T - 1 - j.1) / T ↔ j.1 + l * T < r := by
-    rw [Nat.lt_div_iff_mul_lt hT]; have hj := j.2; omega
+      ∑ j : Fin T, ∑ l ∈ Finset.range ((r + T - 1 - j.val) / T), g (j.val + l * T) := by
+  have hmem (j : Fin T) (l : ℕ) : l < (r + T - 1 - j.val) / T ↔ j.val + l * T < r := by
+    rw [Nat.lt_div_iff_mul_lt hT]; have hj := j.isLt; omega
   symm
   rw [← Finset.sum_sigma (s := (Finset.univ : Finset (Fin T)))
-    (t := fun j : Fin T ↦ Finset.range ((r + T - 1 - j.1) / T)) (f := fun p ↦ g (p.1.1 + p.2 * T))]
-  refine Finset.sum_bij (fun p _ ↦ p.1.1 + p.2 * T) ?_ ?_ ?_ (fun _ _ ↦ rfl)
+    (t := fun j : Fin T ↦ Finset.range ((r + T - 1 - j.val) / T)) (f :=
+        fun p ↦ g (p.1.val + p.2 * T))]
+  refine Finset.sum_bij (fun p _ ↦ p.1.val + p.2 * T) ?_ ?_ ?_ (fun _ _ ↦ rfl)
   · intro p hp; rw [Finset.mem_sigma] at hp
     exact Finset.mem_range.2 ((hmem p.1 p.2).1 (Finset.mem_range.1 hp.2))
   · intro p₁ _ p₂ _ heq
-    have hmod : p₁.1.1 = p₂.1.1 := by
+    have hmod : p₁.1.val = p₂.1.val := by
       have h1 := congrArg (· % T) heq
       rwa [Nat.add_mul_mod_self_right, Nat.add_mul_mod_self_right,
-        Nat.mod_eq_of_lt p₁.1.2, Nat.mod_eq_of_lt p₂.1.2] at h1
+        Nat.mod_eq_of_lt p₁.1.isLt, Nat.mod_eq_of_lt p₂.1.isLt] at h1
     exact Sigma.ext (Fin.ext hmod) (heq_of_eq (Nat.eq_of_mul_eq_mul_right hT (by omega)))
   · intro k hk; rw [Finset.mem_range] at hk
     refine ⟨⟨⟨k % T, Nat.mod_lt k hT⟩, k / T⟩, Finset.mem_sigma.2 ⟨Finset.mem_univ _,
@@ -450,18 +456,18 @@ private lemma integral_exp_sum_le_of_stride_mgf {V : Type*} [Countable V]
     {T : ℕ} (hT : 0 < T) (r : ℕ) {f : V → ℝ} (hf : ∀ v, f v ∈ Set.Icc (0 : ℝ) 1) {s α K : ℝ}
     (hK : 0 < K)
     (hstride : ∀ j : Fin T,
-      let m_j := (r + T - 1 - j.1) / T
-      ∫ ω, Real.exp (s * ∑ l ∈ Finset.range m_j, f (ω (j.1 + l * T)))
+      let m_j := (r + T - 1 - j.val) / T
+      ∫ ω, Real.exp (s * ∑ l ∈ Finset.range m_j, f (ω (j.val + l * T)))
           ∂TauCeti.Probability.markovChainLaw ν_meas κ ≤ K * Real.exp (α * (m_j : ℝ))) :
     ∫ ω, Real.exp ((s / (T : ℝ)) * ∑ k ∈ Finset.range r, f (ω k))
         ∂TauCeti.Probability.markovChainLaw ν_meas κ ≤ K * Real.exp (α * (r : ℝ) / (T : ℝ)) := by
   set P := TauCeti.Probability.markovChainLaw ν_meas κ
   have hT_pos : (0 : ℝ) < (T : ℝ) := Nat.cast_pos.2 hT
-  set m : Fin T → ℕ := fun j ↦ (r + T - 1 - j.1) / T
+  set m : Fin T → ℕ := fun j ↦ (r + T - 1 - j.val) / T
   set B : Fin T → ℝ := fun j ↦ K * Real.exp (α * (m j : ℝ))
   have hB_pos (j : Fin T) : 0 < B j := mul_pos hK (Real.exp_pos _)
   set Z : Fin T → (ℕ → V) → ℝ := fun j ω ↦
-    Real.exp (s * ∑ l ∈ Finset.range (m j), f (ω (j.1 + l * T)))
+    Real.exp (s * ∑ l ∈ Finset.range (m j), f (ω (j.val + l * T)))
   have hsum_m : ∑ j : Fin T, (m j : ℝ) = (r : ℝ) := by
     simpa [m] using (sum_range_eq_sum_stride hT r (fun _ ↦ (1 : ℝ))).symm
   have hpt (ω : ℕ → V) :
@@ -479,11 +485,11 @@ private lemma integral_exp_sum_le_of_stride_mgf {V : Type*} [Countable V]
       exact Finset.prod_congr rfl fun j _ ↦ Real.div_rpow (Real.exp_pos _).le (hB_pos j).le _]
     congr 1
     · calc Real.exp ((s / (T : ℝ)) * ∑ k ∈ Finset.range r, f (ω k))
-          = Real.exp (∑ j : Fin T, (s * ∑ l ∈ Finset.range (m j), f (ω (j.1 + l * T))) *
+          = Real.exp (∑ j : Fin T, (s * ∑ l ∈ Finset.range (m j), f (ω (j.val + l * T))) *
               ((1 : ℝ) / (T : ℝ))) := by
             rw [sum_range_eq_sum_stride hT r (fun k ↦ f (ω k)), Finset.mul_sum]
             congr 1; exact Finset.sum_congr rfl fun _ _ ↦ by ring
-        _ = ∏ j : Fin T, Real.exp ((s * ∑ l ∈ Finset.range (m j), f (ω (j.1 + l * T))) *
+        _ = ∏ j : Fin T, Real.exp ((s * ∑ l ∈ Finset.range (m j), f (ω (j.val + l * T))) *
               ((1 : ℝ) / (T : ℝ))) := Real.exp_sum _ _
         _ = ∏ j : Fin T, Z j ω ^ ((1 : ℝ) / (T : ℝ)) :=
             Finset.prod_congr rfl fun j _ ↦ by dsimp only [Z]; exact Real.exp_mul _ _
@@ -502,7 +508,7 @@ private lemma integral_exp_sum_le_of_stride_mgf {V : Type*} [Countable V]
               rw [Real.exp_mul, ← Real.mul_rpow hK.le (Real.exp_pos _).le]
   have hint_lhs := integrable_exp_sum_of_mem_Icc ν_meas κ hf (s / (T : ℝ)) (fun l ↦ l) r
   have hint_term (j : Fin T) : Integrable (fun ω ↦ (1 / (T : ℝ)) * (Z j ω / B j)) P :=
-    ((integrable_exp_sum_of_mem_Icc ν_meas κ hf s (fun l ↦ j.1 + l * T) (m j)).div_const
+    ((integrable_exp_sum_of_mem_Icc ν_meas κ hf s (fun l ↦ j.val + l * T) (m j)).div_const
       (B j)).const_mul _
   refine (div_le_one (mul_pos hK (Real.exp_pos _))).1 ?_
   calc (∫ ω, Real.exp ((s / (T : ℝ)) * ∑ k ∈ Finset.range r, f (ω k)) ∂P) /
@@ -1005,23 +1011,23 @@ private lemma integral_exp_sum_markov_le [DecidableEq V] [MeasurableSpace V]
       ∫ ω, Real.exp ((s / (T : ℝ)) * ∑ k ∈ Finset.range r, f (ω k)) ∂P ≤
         K * Real.exp (α * (r : ℝ) / (T : ℝ)) := by
     refine integral_exp_sum_le_of_stride_mgf ν_meas κ hT r hf hK_pos fun j ↦ ?_
-    dsimp only; set m_j := (r + T - 1 - j.1) / T
+    dsimp only; set m_j := (r + T - 1 - j.val) / T
     rcases Nat.eq_zero_or_pos m_j with hm0 | hm_pos
     · rw [hm0]; simp only [Finset.range_zero, Finset.sum_empty, mul_zero, Real.exp_zero,
         integral_const, smul_eq_mul, mul_one, Nat.cast_zero]
       have : P.real Set.univ = 1 := by simp [Measure.real]
       rw [this]; dsimp only [K]; nlinarith [Real.one_le_exp zero_le_one]
     · obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hm_pos.ne'
-      rw [hk, integral_exp_stride_eq_sum_tiltedIter ν_meas κ hκ T s hf k j.1]
+      rw [hk, integral_exp_stride_eq_sum_tiltedIter ν_meas κ hκ T s hf k j.val]
       obtain ⟨habs_j, hnorm_j⟩ :=
-        weightedL2Norm_density_vecMul_pow_le hA_nonneg hA_row hμ_nonneg hstat habs j.1
-      calc ∑ x : V, (ν_vec ᵥ* A ^ j.1) x * tiltedIter (A ^ T) s f k x
-          ≤ Real.exp (|s|) * weightedL2Norm μ (fun v ↦ (ν_vec ᵥ* A ^ j.1) v / μ v) *
+        weightedL2Norm_density_vecMul_pow_le hA_nonneg hA_row hμ_nonneg hstat habs j.val
+      calc ∑ x : V, (ν_vec ᵥ* A ^ j.val) x * tiltedIter (A ^ T) s f k x
+          ≤ Real.exp (|s|) * weightedL2Norm μ (fun v ↦ (ν_vec ᵥ* A ^ j.val) v / μ v) *
               Real.exp α ^ k :=
             sum_mul_tiltedIter_le hμ_nonneg hμ_sum habs_j hf (Real.exp_pos _).le hstep k
         _ ≤ Real.exp (|s|) * L * Real.exp (α * (k : ℝ)) := by
             rw [show Real.exp α ^ k = Real.exp (α * (k : ℝ)) by
-              rw [← Real.exp_nat_mul]; congr 1; ring]
+              rw [← exp_natCast_mul]; congr 1; ring]
             exact mul_le_mul_of_nonneg_right
               (mul_le_mul_of_nonneg_left hnorm_j (Real.exp_pos _).le) (Real.exp_pos _).le
         _ = L * (Real.exp (|s|) * Real.exp (α * (k : ℝ))) := by ring
@@ -1213,7 +1219,7 @@ theorem markovChainLaw_not_isTypicalSeq_le
     (hmix : ∃ t : ℕ, mixingDist A μ t ≤ 1 / 8) {μ_min : ℝ} (hμ_min : ∀ v : V, μ_min ≤ μ v)
     {ν : ℝ} (hν0 : 0 ≤ ν) (hν1 : ν ≤ 1) (r : ℕ) :
     let P := TauCeti.Probability.markovChainLaw ν_meas κ; let T := max 1 (mixingTime A μ (1 / 8))
-    P.real {ω | ¬ IsTypicalSeq μ ν (fun i : Fin r ↦ ω i.1)} ≤
+    P.real {ω | ¬ IsTypicalSeq μ ν (fun i : Fin r ↦ ω i.val)} ≤
       (Fintype.card V : ℝ) *
         (2 * Real.exp 1 * weightedL2Norm μ (fun v ↦ (ν_meas {v}).toReal / μ v)) *
         Real.exp (-ν ^ 2 * μ_min * (r : ℝ) / (72 * (T : ℝ))) := by
@@ -1221,22 +1227,23 @@ theorem markovChainLaw_not_isTypicalSeq_le
   have hC0 : 0 ≤ C0 := mul_nonneg (by positivity) (weightedL2Norm_nonneg _ _)
   have hT_pos : (0 : ℝ) < (T : ℝ) :=
     Nat.cast_pos.2 (lt_of_lt_of_le Nat.zero_lt_one (le_max_left 1 _))
-  have hsub : {ω : ℕ → V | ¬ IsTypicalSeq μ ν (fun i : Fin r ↦ ω i.1)} ⊆
-      ⋃ v : V, {ω : ℕ → V | ν * μ v ≤ |empiricalType (fun i : Fin r ↦ ω i.1) v - μ v|} := by
+  have hsub : {ω : ℕ → V | ¬ IsTypicalSeq μ ν (fun i : Fin r ↦ ω i.val)} ⊆
+      ⋃ v : V, {ω : ℕ → V | ν * μ v ≤ |empiricalType (fun i : Fin r ↦ ω i.val) v - μ v|} := by
     intro ω hω; simp only [Set.mem_ofPred_eq, isTypicalSeq_iff, not_forall, not_le] at hω
     obtain ⟨v, hv⟩ := hω; exact Set.mem_iUnion.2 ⟨v, hv.le⟩
-  have hch_v (v : V) : P.real {ω | ν * μ v ≤ |empiricalType (fun i : Fin r ↦ ω i.1) v - μ v|} ≤
+  have hch_v (v : V) : P.real {ω | ν * μ v ≤ |empiricalType (fun i : Fin r ↦ ω i.val) v - μ v|} ≤
       C0 * Real.exp (-ν ^ 2 * μ_min * (r : ℝ) / (72 * (T : ℝ))) := by
     let f_v : V → ℝ := fun w ↦ if w = v then 1 else 0
     have hf_v : ∀ w, f_v w ∈ Set.Icc (0 : ℝ) 1 := fun w ↦ by
       dsimp only [f_v]; split_ifs <;> norm_num
     have hmean_v : ∑ w : V, μ w * f_v w = μ v := by simp [f_v]
     have hemp_eq (ω : ℕ → V) :
-        empiricalType (fun i : Fin r ↦ ω i.1) v = (∑ k ∈ Finset.range r, f_v (ω k)) / (r : ℝ) := by
+        empiricalType (fun i : Fin r ↦ ω i.val) v =
+            (∑ k ∈ Finset.range r, f_v (ω k)) / (r : ℝ) := by
       rw [empiricalType_apply]; congr 1
-      rw [show ((Finset.univ.filter fun i : Fin r ↦ ω i.1 = v).card : ℝ) =
-        ∑ i : Fin r, f_v (ω i.1) by simp [f_v], Fin.sum_univ_eq_sum_range (fun k ↦ f_v (ω k)) r]
-    rw [show {ω : ℕ → V | ν * μ v ≤ |empiricalType (fun i : Fin r ↦ ω i.1) v - μ v|} =
+      rw [show ((Finset.univ.filter fun i : Fin r ↦ ω i.val = v).card : ℝ) =
+        ∑ i : Fin r, f_v (ω i.val) by simp [f_v], Fin.sum_univ_eq_sum_range (fun k ↦ f_v (ω k)) r]
+    rw [show {ω : ℕ → V | ν * μ v ≤ |empiricalType (fun i : Fin r ↦ ω i.val) v - μ v|} =
         {ω : ℕ → V | ν * (∑ w : V, μ w * f_v w) ≤
           |(∑ k ∈ Finset.range r, f_v (ω k)) / (r : ℝ) - ∑ w : V, μ w * f_v w|} by
       ext ω; simp only [Set.mem_ofPred_eq, hmean_v, hemp_eq]]
@@ -1249,10 +1256,10 @@ theorem markovChainLaw_not_isTypicalSeq_le
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hμ_min v) (sq_nonneg ν))
         (Nat.cast_nonneg r)
     linarith
-  calc P.real {ω | ¬ IsTypicalSeq μ ν (fun i : Fin r ↦ ω i.1)}
-      ≤ P.real (⋃ v : V, {ω | ν * μ v ≤ |empiricalType (fun i : Fin r ↦ ω i.1) v - μ v|}) :=
+  calc P.real {ω | ¬ IsTypicalSeq μ ν (fun i : Fin r ↦ ω i.val)}
+      ≤ P.real (⋃ v : V, {ω | ν * μ v ≤ |empiricalType (fun i : Fin r ↦ ω i.val) v - μ v|}) :=
         measureReal_mono hsub
-    _ ≤ ∑ v : V, P.real {ω | ν * μ v ≤ |empiricalType (fun i : Fin r ↦ ω i.1) v - μ v|} :=
+    _ ≤ ∑ v : V, P.real {ω | ν * μ v ≤ |empiricalType (fun i : Fin r ↦ ω i.val) v - μ v|} :=
         measureReal_iUnion_fintype_le _
     _ ≤ ∑ _v : V, C0 * Real.exp (-ν ^ 2 * μ_min * (r : ℝ) / (72 * (T : ℝ))) :=
         Finset.sum_le_sum fun v _ ↦ hch_v v
@@ -1273,7 +1280,7 @@ theorem markovChainLaw_typical_tail_le
     {ν : ℝ} (hν0 : 0 < ν) (hν1 : ν ≤ 1) (r : ℕ) :
     let P := TauCeti.Probability.markovChainLaw ν_meas κ
     let T := max 1 (mixingTime A μ (1 / 8)); let rate := μ_min / (72 * (T : ℝ))
-    P.real {ω | ∃ r' : ℕ, r ≤ r' ∧ ¬ IsTypicalSeq μ ν (fun i : Fin r' ↦ ω i.1)} ≤
+    P.real {ω | ∃ r' : ℕ, r ≤ r' ∧ ¬ IsTypicalSeq μ ν (fun i : Fin r' ↦ ω i.val)} ≤
       ((Fintype.card V : ℝ) *
         (2 * Real.exp 1 * weightedL2Norm μ (fun v ↦ (ν_meas {v}).toReal / μ v)) /
         (1 - Real.exp (-rate * ν ^ 2))) *
@@ -1289,7 +1296,7 @@ theorem markovChainLaw_typical_tail_le
   set q : ℝ := Real.exp (-rate * ν ^ 2)
   have hq1 : q < 1 := Real.exp_lt_one_iff.2 (by nlinarith [sq_pos_of_pos hν0])
   have h1q : 0 < 1 - q := sub_pos.2 hq1
-  let E : ℕ → Set (ℕ → V) := fun k ↦ {ω | ¬ IsTypicalSeq μ ν (fun i : Fin (r + k) ↦ ω i.1)}
+  let E : ℕ → Set (ℕ → V) := fun k ↦ {ω | ¬ IsTypicalSeq μ ν (fun i : Fin (r + k) ↦ ω i.val)}
   have hEk_bound (k : ℕ) : P.real (E k) ≤ C * Real.exp (-rate * ν ^ 2 * (r : ℝ)) * q ^ k := by
     refine (markovChainLaw_not_isTypicalSeq_le ν_meas κ hκ hμ_nonneg hμ_sum hstat habs hmix
       hμ_min hν0.le hν1 (r + k)).trans_eq ?_
@@ -1297,7 +1304,7 @@ theorem markovChainLaw_typical_tail_le
         -rate * ν ^ 2 * (r : ℝ) + (k : ℝ) * (-rate * ν ^ 2) by
       dsimp only [rate]; push_cast; field_simp [hT_pos.ne']; ring, Real.exp_add,
       show Real.exp ((k : ℝ) * (-rate * ν ^ 2)) = q ^ k by
-        dsimp only [q]; rw [← Real.exp_nat_mul]]; ring
+        dsimp only [q]; rw [← exp_natCast_mul]]; ring
   have hgeo := (hasSum_geometric_of_lt_one (Real.exp_pos _).le hq1).mul_left
     (C * Real.exp (-rate * ν ^ 2 * (r : ℝ)))
   have hsum_enn : ∑' k : ℕ, P (E k) ≤
@@ -1310,7 +1317,7 @@ theorem markovChainLaw_typical_tail_le
           (ENNReal.ofReal_tsum_of_nonneg (fun k ↦ by positivity) hgeo.summable).symm
     _ = ENNReal.ofReal ((C / (1 - q)) * Real.exp (-rate * ν ^ 2 * (r : ℝ))) := by
           rw [hgeo.tsum_eq]; congr 1; ring
-  rw [show {ω : ℕ → V | ∃ r' : ℕ, r ≤ r' ∧ ¬ IsTypicalSeq μ ν (fun i : Fin r' ↦ ω i.1)} =
+  rw [show {ω : ℕ → V | ∃ r' : ℕ, r ≤ r' ∧ ¬ IsTypicalSeq μ ν (fun i : Fin r' ↦ ω i.val)} =
       ⋃ k : ℕ, E k by
     ext ω; simp only [Set.mem_ofPred_eq, Set.mem_iUnion, E]
     exact ⟨fun ⟨r', hr', hnot⟩ ↦ ⟨r' - r, by rwa [Nat.add_sub_cancel' hr']⟩,
@@ -1330,7 +1337,7 @@ theorem markovChainLaw_typical_tail_le_of_isPrimitive [Nonempty V]
     let T := max 1 (mixingTime A μ (1 / 8))
     let μ_min := Finset.univ.inf' Finset.univ_nonempty μ; let rate := μ_min / (72 * (T : ℝ))
     0 < μ_min ∧
-      P.real {ω | ∃ r' : ℕ, r ≤ r' ∧ ¬ IsTypicalSeq μ ν (fun i : Fin r' ↦ ω i.1)} ≤
+      P.real {ω | ∃ r' : ℕ, r ≤ r' ∧ ¬ IsTypicalSeq μ ν (fun i : Fin r' ↦ ω i.val)} ≤
         ((Fintype.card V : ℝ) *
           (2 * Real.exp 1 * weightedL2Norm μ (fun v ↦ (ν_meas {v}).toReal / μ v)) /
           (1 - Real.exp (-rate * ν ^ 2))) *

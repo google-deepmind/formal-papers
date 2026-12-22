@@ -37,6 +37,12 @@ Micchelli's recurrence and the Wang--Chui--Wang smoothing cofactor theorem.
   `SimplexSpline.crossLineDegreeTwoKnots`, `SimplexSpline.exists_degree_one_cross_line_witness`,
   `SimplexSpline.exists_degree_two_cross_line_witness`: concrete nontrivial degree-$1$ ($C^0$) and
   degree-$2$ ($C^1$) cross-knotline witnesses with $m = 2$ and strictly positive value on the line.
+
+## References
+
+* Salah Eddargani, Carla Manni, Hendrik Speleers, *Quadrature rules for splines of high
+  smoothness on uniformly refined triangles*, arXiv:2412.06678 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

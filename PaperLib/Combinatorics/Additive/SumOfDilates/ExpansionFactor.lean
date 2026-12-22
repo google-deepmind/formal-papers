@@ -51,6 +51,11 @@ arithmetic-progression expansion factor $H^\circ(T)$ and the ambient expansion f
   `Matrix.circDilateExpansion_eq_dilateExpansion_companion_X_sq_sub_two`,
   `LinearMap.exists_extends_circDilateExpansion_lt_dilateExpansion`, and
   `LinearMap.exists_extends_circDilateExpansion_eq_dilateExpansion`.
+
+## References
+
+* D. Krachun, F. Petrov, *Tight lower bound on $|A+\lambda A|$ for algebraic integer $\lambda$*,
+  arXiv:2311.09399 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1275,12 +1280,14 @@ theorem circDilateExpansion_def (M : Matrix n n ℝ) :
 /-- `Matrix.dilateExpansion M` equals `(Matrix.toLin' M).dilateExpansion`. -/
 theorem dilateExpansion_eq_toLin' (M : Matrix n n ℝ) :
     M.dilateExpansion = (Matrix.toLin' M).dilateExpansion := by
-  rw [dilateExpansion_def, LinearMap.dilateExpansion_def, Matrix.charpoly_toLin']
+  change M.dilateExpansion = M.mulVecLin.dilateExpansion
+  rw [dilateExpansion_def, LinearMap.dilateExpansion_def, Matrix.charpoly_mulVecLin]
 
 /-- `Matrix.circDilateExpansion M` equals `(Matrix.toLin' M).circDilateExpansion`. -/
 theorem circDilateExpansion_eq_toLin' (M : Matrix n n ℝ) :
     M.circDilateExpansion = (Matrix.toLin' M).circDilateExpansion := by
-  rw [circDilateExpansion_def, LinearMap.circDilateExpansion_def, Matrix.charpoly_toLin']
+  change M.circDilateExpansion = M.mulVecLin.circDilateExpansion
+  rw [circDilateExpansion_def, LinearMap.circDilateExpansion_def, Matrix.charpoly_mulVecLin]
 
 /-- Every real square matrix satisfies `1 ≤ M.dilateExpansion`. -/
 theorem one_le_dilateExpansion (M : Matrix n n ℝ) : 1 ≤ M.dilateExpansion := by
@@ -1293,8 +1300,10 @@ section Witnesses
 /-- Diagonal separation witness: `diag(0, 2)` has `H(T) = 3`. -/
 theorem dilateExpansion_diag_zero_two :
     (diagonal ![0, (2 : ℝ)]).dilateExpansion = 3 := by
-  rw [dilateExpansion_eq_toLin', LinearMap.dilateExpansion_eq_dilateFactor,
-    Matrix.charpoly_toLin', charpoly_diagonal, Fin.prod_univ_two]
+  rw [show (diagonal ![0, (2 : ℝ)]).dilateExpansion =
+      (diagonal ![0, (2 : ℝ)]).mulVecLin.dilateExpansion from dilateExpansion_eq_toLin' _,
+    LinearMap.dilateExpansion_eq_dilateFactor, Matrix.charpoly_mulVecLin, charpoly_diagonal,
+    Fin.prod_univ_two]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, map_zero, sub_zero,
     Polynomial.map_mul, Polynomial.map_X, Polynomial.map_sub, Polynomial.map_C,
     Polynomial.dilateFactor_mul, Polynomial.dilateFactor_X, one_mul,
@@ -1368,8 +1377,10 @@ private lemma dilateFactor_X_sq_sub_two_complex :
 /-- Companion matrix witness for `X^2 - 2`: `H(!![0, 2; 1, 0]) = (1 + Real.sqrt 2)^2`. -/
 theorem dilateExpansion_companion_X_sq_sub_two :
     (!![(0 : ℝ), 2; 1, 0]).dilateExpansion = (1 + Real.sqrt 2) ^ 2 := by
-  rw [dilateExpansion_eq_toLin', LinearMap.dilateExpansion_eq_dilateFactor,
-    Matrix.charpoly_toLin', charpoly_companion_X_sq_sub_two]
+  rw [show (!![(0 : ℝ), 2; 1, 0]).dilateExpansion =
+      (!![(0 : ℝ), 2; 1, 0]).mulVecLin.dilateExpansion from dilateExpansion_eq_toLin' _,
+    LinearMap.dilateExpansion_eq_dilateFactor, Matrix.charpoly_mulVecLin,
+    charpoly_companion_X_sq_sub_two]
   have heq : ((Polynomial.X ^ 2 - Polynomial.C (2 : ℝ)).map (algebraMap ℝ ℂ)) =
       (Polynomial.X ^ 2 - 2 : ℤ[X]).map (algebraMap ℤ ℂ) := by
     simp [Polynomial.C_ofNat]
@@ -1405,7 +1416,7 @@ private lemma toLin'_map_extends {R S : Type*} [CommRing R] [CommRing S] (φ : R
     {d : ℕ} (M : Matrix (Fin d) (Fin d) R) (v : Fin d → R) :
     Matrix.toLin' (M.map φ) (φ ∘ v) = φ ∘ Matrix.toLin' M v := by
   ext i
-  simp [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, map_sum, map_mul]
+  simp [Matrix.mulVec, dotProduct, map_sum, map_mul]
 
 /-- Existence of an integer lattice endomorphism on `ℤ^2` strictly separating `H^\circ(T) < H(T)`
 with `H^\circ(T) = 1` and `H(T) = 3`. -/

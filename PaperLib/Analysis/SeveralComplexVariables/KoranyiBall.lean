@@ -23,6 +23,11 @@ sphere of complex inner product spaces:
 * Two-sided volume bounds `≍ δ ^ n` (`0 < δ ≤ 2`) for non-isotropic Korányi balls
   `Q(ζ, δ) = {ξ ∈ S_n : ‖1 - ⟪ζ, ξ⟫_ℂ‖ ≤ δ}` on the complex unit sphere `S_n`
   (`Complex.koranyiBall_measure_bounds`).
+
+## References
+
+* Hongxin Chen, Xuejun Zhang, *Composition Operators on $\bf H^{p,q,s}(B_{n})$ of $\bf
+  \mathbb{C}^{n}$*, arXiv:2505.08661 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -169,7 +174,7 @@ theorem koranyiBall_measure_bounds {n : ℕ} [NeZero n] :
       Set (sphere (0 : EuclideanSpace ℂ (Fin n)) 1) :=
     fun ζ t ↦ {ξ | ‖1 - ⟪(ζ : EuclideanSpace ℂ (Fin n)), (ξ : EuclideanSpace ℂ (Fin n))⟫_ℂ‖ ≤ t}
   have hQ_meas : ∀ ζ t, MeasurableSet (Q ζ t) := fun ζ t ↦
-    (isClosed_le (continuous_const.sub (continuous_const.inner continuous_subtype_val)).norm
+    (isClosed_le (continuous_const.sub (continuous_const.inner continuous_subtypeVal)).norm
       continuous_const).measurableSet
   have hkern_int : ∀ w ∈ ball (0 : EuclideanSpace ℂ (Fin n)) 1,
       Integrable (fun ξ : sphere (0 : EuclideanSpace ℂ (Fin n)) 1 ↦
@@ -178,7 +183,7 @@ theorem koranyiBall_measure_bounds {n : ℕ} [NeZero n] :
     have h1w : 0 < 1 - ‖w‖ := sub_pos.mpr (by simpa [mem_ball_zero_iff] using hw)
     refine Continuous.integrable_of_hasCompactSupport
       (Continuous.rpow_const
-        (continuous_const.sub (continuous_const.inner continuous_subtype_val)).norm
+        (continuous_const.sub (continuous_const.inner continuous_subtypeVal)).norm
         fun ξ ↦ Or.inl (h1w.trans_le
           (one_sub_norm_le_norm_one_sub_inner (norm_eq_of_mem_sphere ξ).le)).ne')
       (HasCompactSupport.of_compactSpace _)
@@ -334,8 +339,8 @@ theorem koranyiBall_measure_bounds {n : ℕ} [NeZero n] :
   have hS_meas : ∀ k, MeasurableSet (S k) := fun k ↦
     (isOpen_lt continuous_const
       (continuous_const.sub (continuous_const.inner
-        continuous_subtype_val)).norm).measurableSet.inter
-    (isClosed_le (continuous_const.sub (continuous_const.inner continuous_subtype_val)).norm
+        continuous_subtypeVal)).norm).measurableSet.inter
+    (isClosed_le (continuous_const.sub (continuous_const.inner continuous_subtypeVal)).norm
       continuous_const).measurableSet
   have hcover : ∀ ξ ∈ (Q ζ δ)ᶜ, ∃ k ∈ Finset.range N, ξ ∈ S k := by
     intro ξ hξ

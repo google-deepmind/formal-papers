@@ -4,7 +4,8 @@ public import PaperLib.Analysis.PositiveDefinite.KernelTensorPower
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 
-import PaperLib.Analysis.PositiveDefinite.Universal
+import PaperLib.Analysis.PositiveDefinite.AnalyticClosure
+import TauCeti.Analysis.Bochner.Gaussian.Basic
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 /-!
@@ -35,10 +36,10 @@ under standard Lean axioms:
 3. **Concrete positive and sharpness witnesses**:
    on `ℝ × Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1`, the tensor-product RKHS of the
    Gaussian kernel `exp (-‖x - y‖ ^ 2)` on `ℝ` and the spherical exponential kernel
-   `exp ⟪u, v⟫_ℝ` on the unit circle embeds continuously and injectively into `C₀`
-   (`RKHS.gaussianSphereExp_toZeroAtInfty_witness`), whereas the constant-one kernel on `ℝ` is
-   positive semidefinite, continuous, and bounded, yet its reproducing section at `0` fails to
-   vanish along `Filter.cocompact ℝ` (`RKHS.constOne_real_not_tendsto_cocompact`).
+   `exp ⟪u, v⟫_ℝ` on the unit circle embeds continuously and injectively into `C₀` (demonstrated
+   by an example), whereas the constant-one kernel on `ℝ` is positive semidefinite, continuous,
+   and bounded, yet its reproducing section at `0` fails to vanish along `Filter.cocompact ℝ`
+   (`RKHS.constOne_real_not_tendsto_cocompact`).
 
 ## Main declarations
 
@@ -55,7 +56,13 @@ under standard Lean axioms:
 * `RKHS.posSemidef_prod_mul`, `RKHS.ofKernelProdToZeroAtInftyCLM`,
   `RKHS.ofKernelProdToZeroAtInftyCLM_def`, `RKHS.ofKernelProdToZeroAtInftyCLM_apply`,
   `RKHS.ofKernelProdToZeroAtInftyCLM_injective`
-* `RKHS.gaussianSphereExp_toZeroAtInfty_witness`, `RKHS.constOne_real_not_tendsto_cocompact`
+* `RKHS.constOne_real_not_tendsto_cocompact`
+
+## References
+
+* Pierre-Louis Antonsanti, Joan Glaunès, Thomas Benseghir, Vincent Jugnon, Irène Kaltenmark,
+  *Partial Matching in the Space of Varifolds*, arXiv:2103.12441 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -630,7 +637,7 @@ tensor-product RKHS of the Gaussian kernel `(x, y) ↦ exp (-‖x - y‖ ^ 2)` o
 spherical exponential kernel `(u, v) ↦ exp ⟪u, v⟫_ℝ` on the unit circle embeds continuously and
 injectively into `C₀(ℝ × Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, ℝ)` with operator norm
 at most `√(Real.exp 1)` and nontrivial image. -/
-theorem gaussianSphereExp_toZeroAtInfty_witness :
+example :
     let k₁ : ℝ → ℝ → ℝ := fun x y ↦ Real.exp (-‖x - y‖ ^ 2)
     let Sph := Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1
     let k₂ : Sph → Sph → ℝ := fun u v ↦
@@ -644,8 +651,8 @@ theorem gaussianSphereExp_toZeroAtInfty_witness :
       ∃ Ψ : TensorProdSpace hpsd₁.KolmogorovSpace hpsd₂.KolmogorovSpace, L Ψ ≠ 0 := by
   intro k₁ Sph k₂
   have hpsd₁ : Matrix.PosSemidef k₁ := by
-    simpa only [neg_one_mul] using
-      TauCeti.posSemidef_exp_neg_mul_sq_dist (E := ℝ) (c := 1) zero_le_one
+    simpa only [one_mul] using
+      TauCeti.posSemidef_exp_neg_mul_sq_norm (V := ℝ) (c := 1) zero_le_one
   have hpsd₂ : Matrix.PosSemidef k₂ :=
     (TauCeti.posSemidef_of_inner_eq
       (Φ₀ := (Subtype.val : Sph → EuclideanSpace ℝ (Fin 2))) fun _ _ ↦ rfl).real_exp
@@ -656,8 +663,8 @@ theorem gaussianSphereExp_toZeroAtInfty_witness :
     change Continuous (fun q : Sph × Sph ↦
       Real.exp ⟪(q.1 : EuclideanSpace ℝ (Fin 2)), (q.2 : EuclideanSpace ℝ (Fin 2))⟫_ℝ)
     exact Real.continuous_exp.comp (Continuous.inner
-      (continuous_subtype_val.comp continuous_fst)
-      (continuous_subtype_val.comp continuous_snd))
+      (continuous_subtypeVal.comp continuous_fst)
+      (continuous_subtypeVal.comp continuous_snd))
   have hcont₁ : Continuous (fun p : ℝ × ℝ ↦ kernel hpsd₁.KolmogorovSpace p.1 p.2) := by
     have hop : (fun p : ℝ × ℝ ↦ kernel hpsd₁.KolmogorovSpace p.1 p.2) =
         fun p : ℝ × ℝ ↦ (k₁ p.1 p.2) • ContinuousLinearMap.id ℝ ℝ := by
@@ -689,7 +696,7 @@ theorem gaussianSphereExp_toZeroAtInfty_witness :
       (fun x ↦ by rw [kernel_kolmogorovSpace_apply]; simp [k₁]) (Real.exp_pos 1).le fun u ↦ ?_
     rw [kernel_kolmogorovSpace_apply]
     have hu : ⟪(u : EuclideanSpace ℝ (Fin 2)), (u : EuclideanSpace ℝ (Fin 2))⟫_ℝ = 1 := by
-      rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp u.2, one_pow]
+      rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp u.property, one_pow]
     dsimp only [k₂]
     rw [hu, Real.norm_of_nonneg (Real.exp_pos 1).le]
   · let v₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1

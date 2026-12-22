@@ -24,6 +24,11 @@ the truncated ratio bounds `max 0 (T j)` sum to at least `3 / 2`.
 - `Convex.tsintsifas_algebra_denom_pos`: positivity `0 < D j` for every `j : Fin 3`.
 - `Convex.tsintsifas_algebra_ineq`: `3 / 2 ≤ ∑ j : Fin 3, max 0 (T j)`.
 - `Convex.tsintsifas_algebra_eq_witness`: concrete equality witness `s k = 1` attaining `3 / 2`.
+
+## References
+
+* Hongyu Cheng, Amitabh Basu, *A centerpoint theorem for three planar convex bodies*,
+  arXiv:2609.32953 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

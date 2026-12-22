@@ -39,6 +39,11 @@ to the natural-logarithm measure-space API (`shannonEntropyRVReal`, `condEntropy
 - `condMutualInfoRVBits_eq_zero_iff`, `condEntropyRVBits_eq_entropyRVBits_iff`,
   `entropyRVBits_eq_logb_card_iff`, `entropyRVBits_uniformFintype`,
   `entropyRVBits_uniformFintype_bool`, `condMutualInfoRVBits_uniformFintype_bool_xor`.
+
+## References
+
+* Jonathan Ponniah, *Compress-Forward Schemes for General Networks*, arXiv:2209.10017 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

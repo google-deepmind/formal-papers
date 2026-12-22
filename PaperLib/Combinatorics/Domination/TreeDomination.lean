@@ -45,6 +45,11 @@ leaf-deletion bounds from `PaperLib.Combinatorics.Domination.Tree`).
   `SimpleGraph.not_dominationNumber_subdivideEdge_eq_pathGraph_three`,
   `SimpleGraph.IsTree.pairwise_disjoint_closedNeighborSet_of_three_le_dist`,
   `SimpleGraph.IsTree.pairwise_disjoint_closedNeighborFinset_of_three_le_dist`.
+
+## References
+
+* Chang Liu, Jianping Li, *The minimum spectral radius of graphs with a given domination
+  number*, arXiv:2212.01017 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -414,8 +419,8 @@ theorem dominationNumber_coronaK1 [Fintype V] (G : SimpleGraph V) :
     let f : V → D := fun v ↦
       if h : Sum.inl v ∈ D then ⟨Sum.inl v, h⟩ else ⟨Sum.inr v, (hcov v).resolve_left h⟩
     have hf : Function.Injective f := fun v₁ v₂ heq ↦ by
-      have hproj : ∀ v : V, Sum.elim id id (f v).1 = v := fun v ↦ by dsimp [f]; split_ifs <;> rfl
-      simpa [hproj] using congrArg (fun x : D ↦ Sum.elim id id x.1) heq
+      have hproj : ∀ v : V, Sum.elim id id (f v).val = v := fun v ↦ by dsimp [f]; split_ifs <;> rfl
+      simpa [hproj] using congrArg (fun x : D ↦ Sum.elim id id x.val) heq
     exact (Fintype.card_le_of_injective f hf).trans_eq (by rw [Fintype.card_coe, hcard])
 
 private def optionEquivFinSucc (n : ℕ) : Option (Fin n) ≃ Fin (n + 1) where
@@ -502,8 +507,8 @@ private lemma three_le_length_of_max_isPath [Fintype V] {T : SimpleGraph V}
             change q.getVert 1 = z; rw [← show q.length = 1 by omega, Walk.getVert_length]
           exact hsnd ▸ q.adj_snd (Walk.not_nil_of_ne hzc.symm)
         · have h02 : p.getVert 0 ≠ p.getVert 2 := fun heq ↦ by
-            have : (0 : ℕ) = 2 := hp.getVert_injOn (by simp only [Set.mem_ofPred_eq]; omega)
-              (by simp only [Set.mem_ofPred_eq]; omega) heq
+            have : (0 : ℕ) = 2 := hp.getVert_injOn (by omega : 0 ≤ p.length)
+              (by omega : 2 ≤ p.length) heq
             omega
           obtain ⟨u₀, hu₀c, hu₀_snd⟩ : ∃ u₀ : V, T.Adj u₀ c ∧ u₀ ≠ q.snd :=
             if h0q : p.getVert 0 = q.snd then ⟨p.getVert 2, (p.adj_getVert_succ (by omega)).symm,
@@ -567,13 +572,13 @@ private lemma isTree_induce_sdiff_leaves {T : SimpleGraph V} (hT : T.IsTree)
   suffices hreach : ∀ z : S, (T.induce S).Reachable ⟨v₂, hv₂S⟩ z from
     (hreach x).symm.trans (hreach y)
   intro z
-  obtain ⟨q, hq⟩ := hT.connected.exists_isPath v₂ z.1
+  obtain ⟨q, hq⟩ := hT.connected.exists_isPath v₂ z.val
   have hqS : ∀ u ∈ q.support, u ∈ S := by
     have hnotL : ∀ u ∈ q.support, u ∉ L := fun u hu huL ↦ by
       obtain ⟨i, hi_eq, hi_le⟩ := Walk.mem_support_iff_exists_getVert.mp hu
       have hi0 : i ≠ 0 := by rintro rfl; exact hv₂L ((Walk.getVert_zero q ▸ hi_eq) ▸ huL)
       have hil : i ≠ q.length := by
-        rintro rfl; exact z.2.2 ((Walk.getVert_length q ▸ hi_eq) ▸ huL)
+        rintro rfl; exact z.property.2 ((Walk.getVert_length q ▸ hi_eq) ▸ huL)
       have h1 : T.Adj u (q.getVert (i - 1)) := by
         have := q.adj_getVert_succ (i := i - 1) (by omega)
         rw [Nat.sub_add_cancel (by omega), hi_eq] at this; exact this.symm
@@ -587,7 +592,7 @@ private lemma isTree_induce_sdiff_leaves {T : SimpleGraph V} (hT : T.IsTree)
     have hi_eq' : q.getVert i = v₁ := hi_eq.trans huv₁
     have hi0 : i ≠ 0 := by rintro rfl; exact hv₁₂ ((Walk.getVert_zero q ▸ hi_eq').symm)
     have hil : i ≠ q.length := by
-      rintro rfl; exact z.2.1 ((Walk.getVert_length q).symm.trans hi_eq')
+      rintro rfl; exact z.property.1 ((Walk.getVert_length q).symm.trans hi_eq')
     have h1 : T.Adj v₁ (q.getVert (i - 1)) := by
       have := q.adj_getVert_succ (i := i - 1) (by omega)
       rw [Nat.sub_add_cancel (by omega), hi_eq'] at this; exact this.symm
@@ -622,7 +627,7 @@ private lemma exists_iso_coronaK1_inl_of_branch [Fintype V] {T : SimpleGraph V}
       obtain ⟨q, _⟩ := hH'.connected.exists_isPath w w'
       have hww₁ : H'.Adj w q.snd := q.adj_snd (Walk.not_nil_of_ne hw'_ne.symm)
       let Dsmall : Finset V := insert v₁
-        ((Finset.univ.erase w).image fun x : Fin n ↦ (e'.symm (.inl x)).1)
+        ((Finset.univ.erase w).image fun x : Fin n ↦ (e'.symm (.inl x)).val)
       have hDsmall_dom : T.IsDominatingSet (Dsmall : Set V) :=
         isDominatingSet_iff.mpr fun z ↦ or_iff_not_imp_left.mpr fun hz ↦ by
         simp only [Dsmall, Finset.coe_insert, Finset.coe_image, Finset.coe_erase,
@@ -632,7 +637,7 @@ private lemma exists_iso_coronaK1_inl_of_branch [Fintype V] {T : SimpleGraph V}
         · cases hze : e' ⟨z, hzS⟩ with
           | inl x =>
             by_cases hxw : x = w
-            · refine ⟨(e'.symm (.inl q.snd)).1, Finset.mem_insert_of_mem (Finset.mem_image.mpr
+            · refine ⟨(e'.symm (.inl q.snd)).val, Finset.mem_insert_of_mem (Finset.mem_image.mpr
                 ⟨q.snd, Finset.mem_erase.mpr ⟨hww₁.ne.symm, Finset.mem_univ _⟩, rfl⟩), ?_⟩
               change (T.induce S).Adj ⟨z, hzS⟩ (e'.symm (.inl q.snd))
               rw [← e'.map_rel_iff, e'.apply_symm_apply, hze, hxw]
@@ -643,7 +648,7 @@ private lemma exists_iso_coronaK1_inl_of_branch [Fintype V] {T : SimpleGraph V}
             · have hzv : z = v₂ := congrArg Subtype.val
                 (e'.injective ((hze.trans (congrArg Sum.inr hxw)).trans hy.symm))
               exact ⟨v₁, Finset.mem_insert_self _ _, hzv ▸ hv₁₂.symm⟩
-            · refine ⟨(e'.symm (.inl x)).1, Finset.mem_insert_of_mem (Finset.mem_image.mpr
+            · refine ⟨(e'.symm (.inl x)).val, Finset.mem_insert_of_mem (Finset.mem_image.mpr
                 ⟨x, Finset.mem_erase.mpr ⟨hxw, Finset.mem_univ _⟩, rfl⟩), ?_⟩
               change (T.induce S).Adj ⟨z, hzS⟩ (e'.symm (.inl x))
               rw [← e'.map_rel_iff, e'.apply_symm_apply, hze]
@@ -660,7 +665,7 @@ private lemma exists_iso_coronaK1_inl_of_branch [Fintype V] {T : SimpleGraph V}
 private lemma exists_isTree_coronaK1_attach {T : SimpleGraph V} {v₀ v₁ v₂ : V} (hv₀₁ : T.Adj v₀ v₁)
     {S : Set V} (hv₀_notS : v₀ ∉ S) (hv₁_notS : v₁ ∉ S) (hv₂S : v₂ ∈ S)
     (hS_compl : ∀ x : V, x ∉ S → x = v₁ ∨ x = v₀)
-    (hT_v1 : ∀ y : S, T.Adj v₁ y.1 ↔ y.1 = v₂) (hT_v0 : ∀ x : V, T.Adj v₀ x ↔ x = v₁)
+    (hT_v1 : ∀ y : S, T.Adj v₁ y.val ↔ y.val = v₂) (hT_v0 : ∀ x : V, T.Adj v₀ x ↔ x = v₁)
     {n : ℕ} {H' : SimpleGraph (Fin n)} (hH' : H'.IsTree)
     (e'' : T.induce S ≃g H'.coronaK1) {w : Fin n} (he'' : e'' ⟨v₂, hv₂S⟩ = .inl w) :
     ∃ H : SimpleGraph (Fin (n + 1)), H.IsTree ∧ Nonempty (T ≃g H.coronaK1) := by
@@ -683,8 +688,8 @@ private lemma exists_isTree_coronaK1_attach {T : SimpleGraph V} {v₀ v₁ v₂ 
   have hln : σ.symm (Fin.last n) = none := σ.symm_apply_eq.mpr rfl
   have hs_cast : ∀ j : Fin n, σ.symm j.castSucc = some j := fun j ↦ σ.symm_apply_eq.mpr rfl
   let invVert : Fin (n + 1) ⊕ Fin (n + 1) → V := fun
-    | .inl i => match σ.symm i with | none => v₁ | some j => (e''.symm (.inl j)).1
-    | .inr i => match σ.symm i with | none => v₀ | some j => (e''.symm (.inr j)).1
+    | .inl i => match σ.symm i with | none => v₁ | some j => (e''.symm (.inl j)).val
+    | .inr i => match σ.symm i with | none => v₀ | some j => (e''.symm (.inr j)).val
   let toVert : V → Fin (n + 1) ⊕ Fin (n + 1) := fun x ↦
     if hx : x ∈ S then Sum.map Fin.castSucc Fin.castSucc (e'' ⟨x, hx⟩)
     else if x = v₁ then .inl (Fin.last n) else .inr (Fin.last n)
@@ -692,12 +697,12 @@ private lemma exists_isTree_coronaK1_attach {T : SimpleGraph V} {v₀ v₁ v₂ 
   have hto_v0 : toVert v₀ = .inr (Fin.last n) := by simp [toVert, hv₀_notS, hv₀₁.ne]
   have hto_S : ∀ {x : V} (hx : x ∈ S),
       toVert x = Sum.map Fin.castSucc Fin.castSucc (e'' ⟨x, hx⟩) := fun hx ↦ by simp [toVert, hx]
-  have hT_adj_v1_S : ∀ y : S, T.Adj v₁ y.1 ↔
+  have hT_adj_v1_S : ∀ y : S, T.Adj v₁ y.val ↔
       H.coronaK1.Adj (.inl (Fin.last n)) (Sum.map Fin.castSucc Fin.castSucc (e'' y)) := fun y ↦ by
     rw [hT_v1 y]
     cases hy_eq : e'' y with
     | inr j =>
-      have hne1 : y.1 ≠ v₂ := fun h ↦ by
+      have hne1 : y.val ≠ v₂ := fun h ↦ by
         have h1 : e'' y = e'' ⟨v₂, hv₂S⟩ := congrArg e'' (Subtype.ext h : y = ⟨v₂, hv₂S⟩)
         rw [hy_eq, he''] at h1; cases h1
       simp [hne1, (Fin.castSucc_lt_last j).ne.symm]
@@ -707,14 +712,15 @@ private lemma exists_isTree_coronaK1_attach {T : SimpleGraph V} {v₀ v₁ v₂ 
         fun h ↦ congrArg Subtype.val
           (e''.injective ((hy_eq.trans (congrArg Sum.inl h)).trans he''.symm))⟩
   have hcross : ∀ (x : S) (y : V), y ∉ S →
-      (H.coronaK1.Adj (toVert x.1) (toVert y) ↔ T.Adj x.1 y) := fun x y hy ↦ by
+      (H.coronaK1.Adj (toVert x.val) (toVert y) ↔ T.Adj x.val y) := fun x y hy ↦ by
     rcases hS_compl y hy with hy1 | hy0
-    · rw [hy1, hto_S x.2, hto_v1, T.adj_comm, H.coronaK1.adj_comm]; exact (hT_adj_v1_S x).symm
-    · rw [hy0, hto_S x.2, hto_v0]
-      have h1 : ¬ T.Adj x.1 v₀ := fun h ↦ hv₁_notS (((hT_v0 x.1).mp h.symm) ▸ x.2)
-      have h2 : ¬ H.coronaK1.Adj (Sum.map Fin.castSucc Fin.castSucc (e'' ⟨x.1, x.2⟩))
+    · rw [hy1, hto_S x.property, hto_v1, T.adj_comm, H.coronaK1.adj_comm]; exact
+        (hT_adj_v1_S x).symm
+    · rw [hy0, hto_S x.property, hto_v0]
+      have h1 : ¬ T.Adj x.val v₀ := fun h ↦ hv₁_notS (((hT_v0 x.val).mp h.symm) ▸ x.property)
+      have h2 : ¬ H.coronaK1.Adj (Sum.map Fin.castSucc Fin.castSucc (e'' ⟨x.val, x.property⟩))
           (.inr (Fin.last n)) := by
-        cases e'' ⟨x.1, x.2⟩ with
+        cases e'' ⟨x.val, x.property⟩ with
         | inl j => simp [coronaK1_adj_inl_inr, (Fin.castSucc_lt_last j).ne]
         | inr j => simp [not_coronaK1_adj_inr_inr]
       simp [h1, h2]
@@ -724,7 +730,7 @@ private lemma exists_isTree_coronaK1_attach {T : SimpleGraph V} {v₀ v₁ v₂ 
       by_cases hx : x ∈ S
       · rw [hto_S hx]
         have hmemS : ∀ a : Fin n ⊕ Fin n,
-            invVert (Sum.map Fin.castSucc Fin.castSucc a) = (e''.symm a).1 :=
+            invVert (Sum.map Fin.castSucc Fin.castSucc a) = (e''.symm a).val :=
           fun a ↦ by rcases a with j | j <;> simp [invVert, hs_cast]
         rw [hmemS, e''.symm_apply_apply]
       · rcases hS_compl x hx with hx1 | hx0
@@ -733,11 +739,11 @@ private lemma exists_isTree_coronaK1_attach {T : SimpleGraph V} {v₀ v₁ v₂ 
     right_inv := by
       rintro (i | i) <;> refine Fin.lastCases ?_ (fun j ↦ ?_) i
       · simp [invVert, hln, hto_v1]
-      · have hj : invVert (.inl j.castSucc) = (e''.symm (.inl j)).1 := by simp [invVert, hs_cast]
-        rw [hj, hto_S (e''.symm (.inl j)).2, e''.apply_symm_apply, Sum.map_inl]
+      · have hj : invVert (.inl j.castSucc) = (e''.symm (.inl j)).val := by simp [invVert, hs_cast]
+        rw [hj, hto_S (e''.symm (.inl j)).property, e''.apply_symm_apply, Sum.map_inl]
       · simp [invVert, hln, hto_v0]
-      · have hj : invVert (.inr j.castSucc) = (e''.symm (.inr j)).1 := by simp [invVert, hs_cast]
-        rw [hj, hto_S (e''.symm (.inr j)).2, e''.apply_symm_apply, Sum.map_inr]
+      · have hj : invVert (.inr j.castSucc) = (e''.symm (.inr j)).val := by simp [invVert, hs_cast]
+        rw [hj, hto_S (e''.symm (.inr j)).property, e''.apply_symm_apply, Sum.map_inr]
     map_rel_iff' := fun {x y} ↦ by
       change H.coronaK1.Adj (toVert x) (toVert y) ↔ T.Adj x y
       by_cases hx : x ∈ S <;> by_cases hy : y ∈ S
@@ -767,8 +773,8 @@ private lemma exists_isTree_coronaK1_iso_of_dominationNumber_eq :
     obtain ⟨a, b, p, hp, hmax⟩ := Walk.exists_isPath_forall_isPath_length_le_length T
     have hp3 : 3 ≤ p.length := three_le_length_of_max_isPath hT (by omega) (by omega) hp hmax
     have hinj : ∀ {i j : ℕ}, i ≤ 3 → j ≤ 3 → i ≠ j → p.getVert i ≠ p.getVert j :=
-      fun hi hj hij h ↦ hij (hp.getVert_injOn (by simp only [Set.mem_ofPred_eq]; omega)
-        (by simp only [Set.mem_ofPred_eq]; omega) h)
+      fun hi hj hij h ↦ hij (hp.getVert_injOn (Set.mem_Iic.mpr (by omega))
+        (Set.mem_Iic.mpr (by omega)) h)
     let v₀ := p.getVert 0; let v₁ := p.getVert 1; let v₂ := p.getVert 2; let v₃ := p.getVert 3
     have hv₀₁ : T.Adj v₀ v₁ := p.adj_getVert_succ (by omega)
     have hv₁₂ : T.Adj v₁ v₂ := p.adj_getVert_succ (by omega)
@@ -814,7 +820,7 @@ private lemma exists_isTree_coronaK1_iso_of_dominationNumber_eq :
         · obtain ⟨y, hyD', hwy⟩ :=
             (isDominatingSet_iff.mp hD' ⟨w, hw.1, hwL⟩).resolve_left fun h ↦
               hw.2 ⟨w, hw.1, hwL⟩ h rfl
-          exact ⟨y.1, Finset.mem_insert_of_mem (Finset.mem_map.mpr
+          exact ⟨y.val, Finset.mem_insert_of_mem (Finset.mem_map.mpr
             ⟨y, Finset.mem_coe.mp hyD', rfl⟩), hwy⟩
       exact (T.dominationNumber_le_of_isDominatingSet hD_dom).trans
         ((Finset.card_insert_le _ _).trans_eq (by rw [Finset.card_map, hD'c]))
@@ -832,7 +838,7 @@ private lemma exists_isTree_coronaK1_iso_of_dominationNumber_eq :
       (by omega) hdom hH'_tree e'
     exact exists_isTree_coronaK1_attach hv₀₁ (show v₀ ∉ S from fun h ↦ h.2 hv₀L)
       (show v₁ ∉ S from fun h ↦ h.1 rfl) hv₂S hS_compl
-      (fun y ↦ ⟨fun h ↦ by_contra fun hy2 ↦ y.2.2 (hL_nbr y.1 h hy2), fun h ↦ h ▸ hv₁₂⟩)
+      (fun y ↦ ⟨fun h ↦ by_contra fun hy2 ↦ y.property.2 (hL_nbr y.val h hy2), fun h ↦ h ▸ hv₁₂⟩)
       (fun x ↦ ⟨fun h ↦ hL_uniq v₀ hv₀L x h, fun h ↦ h ▸ hv₀₁⟩) hH'_tree e'' he''
 
 /-- Payan–Xuong / Fink–Jacobson–Kinch–Roberts characterization of half-order domination in trees:
@@ -865,7 +871,7 @@ theorem dominationNumber_le_dominationNumber_subdivideEdge [Fintype V] {G : Simp
     {e : Sym2 V} (he : e ∈ G.edgeSet) :
     G.dominationNumber ≤ (G.subdivideEdge e).dominationNumber := by
   classical
-  induction e with | h u v =>
+  induction e with | mk u v =>
   have huv : G.Adj u v := G.mem_edgeSet.mp he
   obtain ⟨S, hS, hcard⟩ := (G.subdivideEdge s(u, v)).exists_isDominatingSet_card_eq_dominationNumber
   let S₀ : Finset V := S.preimage Sum.inl Sum.inl_injective.injOn

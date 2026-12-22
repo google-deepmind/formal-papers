@@ -37,6 +37,12 @@ convergence.
   `UnitAddTorus.contDiff_realPeriodicMollify`, `UnitAddTorus.hasDerivAt_realPeriodicMollify`,
   `UnitAddTorus.realPeriodicMollify_deriv`, `UnitAddTorus.realPeriodicMollify_self_adjoint`,
   `UnitAddTorus.tendsto_realPeriodicMollify_uniform`.
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *The Cauchy problem and continuation of periodic
+  solutions for a generalized Camassa-Holm equation*, arXiv:2202.07110 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

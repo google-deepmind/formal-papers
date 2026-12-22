@@ -73,6 +73,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
   **40** (2008), 985–994, doi:10.1112/blms/bdn080.
 * J.-P. Schneiders, *Quasi-abelian categories and sheaves*, Mémoires de la Société Mathématique de
   France **76** (1999), doi:10.24033/msmf.389.
+* Yu Liu, Panyue Zhou, *Hearts of twin cotorsion pairs revisited: integral and abelian hearts*,
+  arXiv:2306.16603 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -603,7 +605,7 @@ private lemma grp_nonempty_normalMono_iff {M N : TorsionFreeAddCommGrp} (f : M �
     let e : M.obj ≃+ f.hom.hom.range :=
       AddEquiv.ofBijective (f.hom.hom.rangeRestrict)
         ⟨fun _ _ hab ↦ hinj (congr_arg Subtype.val hab), fun ⟨_, x, rfl⟩ ↦ ⟨x, rfl⟩⟩
-    have he_apply : ∀ y : f.hom.hom.range, f.hom (e.symm y) = y.1 := fun y ↦
+    have he_apply : ∀ y : f.hom.hom.range, f.hom (e.symm y) = y.val := fun y ↦
       congr_arg Subtype.val (e.apply_symm_apply y)
     refine ⟨{
       Z := Z

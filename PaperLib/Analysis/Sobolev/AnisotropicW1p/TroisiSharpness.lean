@@ -36,6 +36,12 @@ anisotropic Sobolev embedding in dimension `N = 2` with exponents `p = (2, 2)`:
   Troisi constant.
 * `Sobolev.exists_anisotropicW1p0_tendsto_atTop`: existence of a single `u_∞ ∈ W^{1,(2,2)}_0(E)`
   whose normalized `L^q` norms diverge to `+∞` as `q → ∞`.
+
+## References
+
+* Mariia O. Savchenko, Igor I. Skrypnik, Yevgeniia A. Yevgenieva, *On the continuity of
+  solutions to the anisotropic $N$-Laplacian with $L^1$ lower order term*, arXiv:2505.03381
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1045,7 +1051,7 @@ private lemma w1p_ofExponentLE12_mem_anisotropicW1p0 {E : Opens E₂}
       change ofExp12L (W1p.ofTestFunctionₗ volume E 2 φ) ∈ w1p0Submodule volume E 1
       rw [heq]
       exact W1p.ofTestFunctionₗ_mem_w1p0Submodule φ
-    rw [← W1p.ofExponentLEL_apply]; exact hsub u2.2
+    rw [← W1p.ofExponentLEL_apply]; exact hsub u2.property
   refine memAnisotropicW1p0_iff.2 ⟨hu_mem0, memAnisotropicW1p_iff.2 ⟨fun _ ↦ by norm_num, ?_⟩⟩
   intro i
   have hmem2 : MemLp (partialDeriv i (u2 : W1p volume E 2)) (ENNReal.ofReal 2)
@@ -1088,7 +1094,7 @@ private lemma dyadicHarmonicTerm_val_norm_le {E : Opens E₂} (x₀ : E₂) {r :
     have hw_coe : (dyadicHarmonicTerm x₀ hr hball k : W1p (volume : Measure E₂) E 2) =
         harmonicCoeff k • W1p.ofTestFunctionₗ volume E 2
           (pushTestFunToOpen x₀ hr hball (dyadicTestFun k)) := rfl
-    rw [hw_coe, ← W1p.valueL_apply, map_smul, W1p.valueL_apply, norm_smul, Real.norm_eq_abs,
+    rw [hw_coe, map_smul, norm_smul, Real.norm_eq_abs,
       abs_of_nonneg (harmonicCoeff_nonneg k), pushTestFun_dyadic_val_norm x₀ hr hball hk]
     exact mul_le_of_le_one_left ha_nonneg (harmonicCoeff_le_one k)
   · have hk0 : k = 0 := by omega
@@ -1259,7 +1265,7 @@ theorem exists_anisotropicW1p0_tendsto_atTop
       have hq_inv : 0 < q⁻¹ := inv_pos.2 (by linarith)
       linarith
     have hbound := W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt
-      (p := 2) (by norm_num) hvol_E_top hpq rfl hδn u2.2
+      (p := 2) hvol_E_top hpq rfl hδn u2.property
     rw [hu_val, ← hq_enn]
     refine (hbound.trans_lt ?_).ne
     refine ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ?_) eNorm_lt_top

@@ -4,7 +4,7 @@ public import Mathlib.MeasureTheory.Covering.DensityTheorem
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
-import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Basic
+import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
 
 /-!
 # Shifted Dyadic Grids, Universal Dyadic Maximal Bounds, and Moen's Sharp $A_2$ Sparse Bound
@@ -712,7 +712,7 @@ theorem mul_volume_biUnion_shiftedCZCubes_le :
     lintegral_biUnion (to_countable _) (fun q _ => measurableSet_shiftedDyadicCube ω _ _)
       pairwiseDisjoint_shiftedCZCubes,
     ← ENNReal.tsum_mul_left]
-  exact tsum_le_tsum fun q => (mul_volume_lt_setLIntegral_of_mem_shiftedCZCubes q.2).le
+  exact tsum_le_tsum fun q => (mul_volume_lt_setLIntegral_of_mem_shiftedCZCubes q.property).le
 
 end ShiftedCZ
 
@@ -827,11 +827,11 @@ theorem mul_measure_lt_shiftedDyadicMaximalTrunc_le (ω : ι → Fin 3) (μ : Me
     lintegral_biUnion (to_countable T') (fun q _ => measurableSet_shiftedDyadicCube ω _ _) hT'disj,
     ← ENNReal.tsum_mul_left]
   refine tsum_le_tsum fun q => ?_
-  have hlt := (hT'sub q.2).2
+  have hlt := (hT'sub q.property).2
   rw [setLAverage_eq] at hlt
-  by_cases h0 : μ (shiftedDyadicCube ω q.1.1 q.1.2) = 0
+  by_cases h0 : μ (shiftedDyadicCube ω q.val.1 q.val.2) = 0
   · simp [h0]
-  · by_cases htop : μ (shiftedDyadicCube ω q.1.1 q.1.2) = ∞
+  · by_cases htop : μ (shiftedDyadicCube ω q.val.1 q.val.2) = ∞
     · rw [htop, ENNReal.div_top] at hlt
       exact absurd hlt not_lt_zero
     · exact ((ENNReal.lt_div_iff_mul_lt (.inl h0) (.inl htop)).mp hlt).le
@@ -969,14 +969,14 @@ noncomputable def sparseOpFinset (ω : ι → Fin 3) (F : Finset (ℤ × (ι →
 -/
 noncomputable def sparseOp (ω : ι → Fin 3) (𝒮 : Set (ℤ × (ι → ℤ)))
     (h : (ι → ℝ) → ℝ≥0∞) (x : ι → ℝ) : ℝ≥0∞ :=
-  ∑' q : 𝒮, (⨍⁻ y in shiftedDyadicCube ω q.1.1 q.1.2, h y ∂volume) *
-    (shiftedDyadicCube ω q.1.1 q.1.2).indicator 1 x
+  ∑' q : 𝒮, (⨍⁻ y in shiftedDyadicCube ω q.val.1 q.val.2, h y ∂volume) *
+    (shiftedDyadicCube ω q.val.1 q.val.2).indicator 1 x
 
 theorem sparseOp_def (ω : ι → Fin 3) (𝒮 : Set (ℤ × (ι → ℤ)))
     (h : (ι → ℝ) → ℝ≥0∞) (x : ι → ℝ) :
     sparseOp ω 𝒮 h x =
-      ∑' q : 𝒮, (⨍⁻ y in shiftedDyadicCube ω q.1.1 q.1.2, h y ∂volume) *
-        (shiftedDyadicCube ω q.1.1 q.1.2).indicator 1 x := rfl
+      ∑' q : 𝒮, (⨍⁻ y in shiftedDyadicCube ω q.val.1 q.val.2, h y ∂volume) *
+        (shiftedDyadicCube ω q.val.1 q.val.2).indicator 1 x := rfl
 
 theorem measurable_sparseOpFinset (ω : ι → Fin 3) (F : Finset (ℤ × (ι → ℤ)))
     (h : (ι → ℝ) → ℝ≥0∞) : Measurable (sparseOpFinset ω F h) :=
@@ -987,7 +987,7 @@ theorem measurable_sparseOp (ω : ι → Fin 3) (𝒮 : Set (ℤ × (ι → ℤ)
     Measurable (sparseOp ω 𝒮 h) :=
   measurable_tsum_ennreal fun q =>
     measurable_const.mul
-      (measurable_const.indicator (measurableSet_shiftedDyadicCube ω q.1.1 q.1.2))
+      (measurable_const.indicator (measurableSet_shiftedDyadicCube ω q.val.1 q.val.2))
 
 /-- Finite sum of `AEMeasurable` functions commutes with `lintegral`. -/
 private lemma lintegral_finset_sum_ae {α β : Type*} [MeasurableSpace α] {μ : Measure α}
@@ -1255,7 +1255,7 @@ private lemma lintegral_sq_sparseOpFinset_rpow_le (ω : ι → Fin 3) (F : Finse
   by_cases hF : F = ∅
   · subst hF
     simp [sparseOpFinset]
-  obtain ⟨q₀, hq₀⟩ := Finset.nonempty_iff_ne_empty.mpr hF
+  obtain ⟨q₀, hq₀⟩ := Finset.ne_empty_iff_nonempty.mp hF
   have hMs_ne : M_s ≠ 0 := by
     intro h0
     have hsp := hE_sparse q₀ hq₀
@@ -1414,7 +1414,7 @@ theorem lintegral_sq_sparseOp_rpow_le (ω : ι → Fin 3) (𝒮 : Set (ℤ × (�
     refine le_antisymm (iSup_le fun s => ?_) (iSup_le fun n => ?_)
     · have hcov : ∀ q ∈ s, ∃ k : ℕ, enum k = q := fun q _ => henum q
       choose idx hidx using hcov
-      set N : ℕ := s.attach.sup (fun q => idx q.1 q.2) + 1
+      set N : ℕ := s.attach.sup (fun q => idx q.val q.property) + 1
       refine le_iSup_of_le N ?_
       have hs_sub : s.image Subtype.val ⊆ F N := by
         intro q hq
@@ -1424,10 +1424,11 @@ theorem lintegral_sq_sparseOp_rpow_le (ω : ι → Fin 3) (𝒮 : Set (ℤ × (�
         refine ⟨q', ?_, rfl⟩
         rw [Finset.mem_image]
         refine ⟨idx q' hq's, Finset.mem_range.mpr ?_, hidx q' hq's⟩
-        have hle : idx q' hq's ≤ s.attach.sup (fun r => idx r.1 r.2) :=
-          Finset.le_sup (f := fun r : {r // r ∈ s} => idx r.1 r.2) (Finset.mem_attach s ⟨q', hq's⟩)
+        have hle : idx q' hq's ≤ s.attach.sup (fun r => idx r.val r.property) :=
+          Finset.le_sup (f :=
+              fun r : {r // r ∈ s} => idx r.val r.property) (Finset.mem_attach s ⟨q', hq's⟩)
         omega
-      calc ∑ q ∈ s, term q.1
+      calc ∑ q ∈ s, term q.val
           = ∑ q ∈ s.image Subtype.val, term q :=
             (Finset.sum_image (f := term) fun _ _ _ _ heq => Subtype.ext heq).symm
         _ ≤ ∑ q ∈ F N, term q := Finset.sum_le_sum_of_subset hs_sub

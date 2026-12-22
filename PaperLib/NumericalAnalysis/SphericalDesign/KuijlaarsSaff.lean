@@ -189,23 +189,23 @@ theorem exists_slab_partition (m : ℕ) {N : ℕ} (hN : 1 ≤ N) :
     have : (j : ℝ) < ((j + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.lt_succ_self j
     linarith
   let R : Fin N → Set (UnitSphere (m + 1)) := fun i ↦
-    collarCell Set.univ (β i.1) (β (i.1 + 1))
+    collarCell Set.univ (β i.val) (β (i.val + 1))
   have hclosed : ∀ i, IsClosed (R i) := fun _ ↦ isClosed_collarCell isClosed_univ _ _
   have hcover : ⋃ i, R i = Set.univ := by
     have huniv_0pi : collarCell (m := m) Set.univ 0 Real.pi = Set.univ := by
       rw [collarCell_univ_eq_slab le_rfl Real.pi_pos.le le_rfl, Real.cos_pi, Real.cos_zero]
       ext y
       simp only [mem_ofPred_eq, Set.mem_univ, iff_true]
-      exact abs_le.mp ((PiLp.norm_apply_le y.1 (Fin.last (m + 1))).trans
-        (le_of_eq (mem_sphere_zero_iff_norm.mp y.2)))
+      exact abs_le.mp ((PiLp.norm_apply_le y.val (Fin.last (m + 1))).trans
+        (le_of_eq (mem_sphere_zero_iff_norm.mp y.property)))
     rw [← huniv_0pi]
     ext y
     simp only [R, collarCell_def, Set.mem_iUnion, Set.mem_image, Set.mem_prod,
       Set.mem_univ, true_and]
     constructor
     · rintro ⟨i, ⟨u, θ⟩, hθ, rfl⟩
-      exact ⟨(u, θ), ⟨(hβ_spec i.1 i.2.le).1.1.trans hθ.1,
-        hθ.2.trans (hβ_spec (i.1 + 1) i.2).1.2⟩, rfl⟩
+      exact ⟨(u, θ), ⟨(hβ_spec i.val i.isLt.le).1.1.trans hθ.1,
+        hθ.2.trans (hβ_spec (i.val + 1) i.isLt).1.2⟩, rfl⟩
     · rintro ⟨⟨u, θ⟩, hθ, rfl⟩
       have hβ0 : β 0 = 0 := by simp [β]
       have hβN : β N = Real.pi := by simp [β, (show N ≠ 0 by omega)]
@@ -214,8 +214,8 @@ theorem exists_slab_partition (m : ℕ) {N : ℕ} (hN : 1 ≤ N) :
   have hmeas : ∀ i : Fin N, (sphereProbMeasure (m + 1)).real (R i) = (N : ℝ)⁻¹ := by
     intro i
     dsimp only [R]
-    rw [measureReal_collarSlab (hβ_spec i.1 i.2.le).1.1 (hβ_mono i.1 i.2)
-      (hβ_spec (i.1 + 1) i.2).1.2, (hβ_spec (i.1 + 1) i.2).2, (hβ_spec i.1 i.2.le).2]
+    rw [measureReal_collarSlab (hβ_spec i.val i.isLt.le).1.1 (hβ_mono i.val i.isLt)
+      (hβ_spec (i.val + 1) i.isLt).1.2, (hβ_spec (i.val + 1) i.isLt).2, (hβ_spec i.val i.isLt.le).2]
     push_cast
     ring
   refine ⟨R, isAreaRegularPartition_of_closed_cover_measureReal hN hclosed hcover hmeas, ?_⟩
@@ -243,7 +243,7 @@ private lemma rounded_cumulative_counts (m : ℕ) {N L : ℕ} (hN : 1 ≤ N) (hL
           (colatitudeCDF m (Real.pi * (((k + 1 : ℕ) : ℝ)) / ((2 * L : ℕ) : ℝ)) -
             colatitudeCDF m (Real.pi * (k : ℝ) / ((2 * L : ℕ) : ℝ)))) ≤
           ((M (k + 1) - M k : ℕ) : ℝ)) ∧
-      (∑ k : Fin (2 * L), (M (k.1 + 1) - M k.1) = N) := by
+      (∑ k : Fin (2 * L), (M (k.val + 1) - M k.val) = N) := by
   let K_nat := 2 * L
   let K : ℝ := ((2 * L : ℕ) : ℝ)
   let α : ℕ → ℝ := fun j ↦ Real.pi * (j : ℝ) / K
@@ -310,8 +310,8 @@ private lemma rounded_cumulative_counts (m : ℕ) {N L : ℕ} (hN : 1 ≤ N) (hL
       have : (3 : ℝ) ≤ ((M (k + 1) - M k : ℕ) : ℝ) := by linarith
       exact_mod_cast this
     exact ⟨hge3, by linarith⟩
-  have hm_sum : ∑ k : Fin K_nat, (M (k.1 + 1) - M k.1) = N := by
-    have htelesc : ∀ r ≤ K_nat, (∑ k : Fin r, (M (k.1 + 1) - M k.1)) = M r - M 0 := by
+  have hm_sum : ∑ k : Fin K_nat, (M (k.val + 1) - M k.val) = N := by
+    have htelesc : ∀ r ≤ K_nat, (∑ k : Fin r, (M (k.val + 1) - M k.val)) = M r - M 0 := by
       intro r
       induction r with
       | zero => intro _; simp
@@ -354,19 +354,19 @@ private lemma kuijlaarsSaff_band_grid (m : ℕ) {N L : ℕ} (hN : 1 ≤ N) (hL :
       (∀ k : Fin (2 * L), 3 ≤ m_cnt k) ∧
       (∀ k : Fin (2 * L),
         (3 / 4 : ℝ) * ((N : ℝ) *
-          (colatitudeCDF m (Real.pi * (((k.1 + 1 : ℕ) : ℝ)) / ((2 * L : ℕ) : ℝ)) -
-            colatitudeCDF m (Real.pi * (k.1 : ℝ) / ((2 * L : ℕ) : ℝ)))) ≤
+          (colatitudeCDF m (Real.pi * (((k.val + 1 : ℕ) : ℝ)) / ((2 * L : ℕ) : ℝ)) -
+            colatitudeCDF m (Real.pi * (k.val : ℝ) / ((2 * L : ℕ) : ℝ)))) ≤
           (m_cnt k : ℝ)) ∧
       β 0 = 0 ∧ β (2 * L) = Real.pi ∧
       (∀ j ≤ 2 * L, β j ∈ Set.Icc 0 Real.pi) ∧
-      (∀ k : Fin (2 * L), β k.1 ≤ β (k.1 + 1)) ∧
-      (∀ k : Fin (2 * L), colatitudeCDF m (β (k.1 + 1)) - colatitudeCDF m (β k.1) =
+      (∀ k : Fin (2 * L), β k.val ≤ β (k.val + 1)) ∧
+      (∀ k : Fin (2 * L), colatitudeCDF m (β (k.val + 1)) - colatitudeCDF m (β k.val) =
         (m_cnt k : ℝ) / (N : ℝ)) ∧
       (∀ (k : Fin (2 * L)) {θ₁ θ₂ : ℝ},
-        θ₁ ∈ Set.Icc (min (Real.pi * (k.1 : ℝ) / ((2 * L : ℕ) : ℝ)) (β k.1))
-          (max (Real.pi * (((k.1 + 1 : ℕ) : ℝ)) / ((2 * L : ℕ) : ℝ)) (β (k.1 + 1))) →
-        θ₂ ∈ Set.Icc (min (Real.pi * (k.1 : ℝ) / ((2 * L : ℕ) : ℝ)) (β k.1))
-          (max (Real.pi * (((k.1 + 1 : ℕ) : ℝ)) / ((2 * L : ℕ) : ℝ)) (β (k.1 + 1))) →
+        θ₁ ∈ Set.Icc (min (Real.pi * (k.val : ℝ) / ((2 * L : ℕ) : ℝ)) (β k.val))
+          (max (Real.pi * (((k.val + 1 : ℕ) : ℝ)) / ((2 * L : ℕ) : ℝ)) (β (k.val + 1))) →
+        θ₂ ∈ Set.Icc (min (Real.pi * (k.val : ℝ) / ((2 * L : ℕ) : ℝ)) (β k.val))
+          (max (Real.pi * (((k.val + 1 : ℕ) : ℝ)) / ((2 * L : ℕ) : ℝ)) (β (k.val + 1))) →
         θ₂ - θ₁ ≤ 3 * Real.pi / ((2 * L : ℕ) : ℝ)) := by
   obtain ⟨M, hM0, hMK, hM_le_N, hM_approx, hband_ge4, hm_ge3, hm_lb, hm_sum⟩ :=
     rounded_cumulative_counts m hN hL hK_pow
@@ -380,9 +380,9 @@ private lemma kuijlaarsSaff_band_grid (m : ℕ) {N L : ℕ} (hN : 1 ≤ N) (hL :
       dsimp [α]; rw [div_le_iff₀ hK_pos]
       have hjK : (j : ℝ) ≤ K := by dsimp [K, K_nat] at hj ⊢; exact_mod_cast hj
       nlinarith [Real.pi_pos]⟩
-  let m_cnt : Fin K_nat → ℕ := fun k ↦ M (k.1 + 1) - M k.1
-  have hm_cast : ∀ k : Fin K_nat, (m_cnt k : ℝ) = (M (k.1 + 1) : ℝ) - (M k.1 : ℝ) := fun k ↦
-    Nat.cast_sub (by have := hm_ge3 k.1 k.2; omega)
+  let m_cnt : Fin K_nat → ℕ := fun k ↦ M (k.val + 1) - M k.val
+  have hm_cast : ∀ k : Fin K_nat, (m_cnt k : ℝ) = (M (k.val + 1) : ℝ) - (M k.val : ℝ) := fun k ↦
+    Nat.cast_sub (by have := hm_ge3 k.val k.isLt; omega)
   have hqβ : ∀ j ≤ K_nat, ∃ b ∈ Set.Icc 0 Real.pi, colatitudeCDF m b = (M j : ℝ) / (N : ℝ) :=
     fun j hj ↦ exists_colatitude_quantile m
       ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast hM_le_N j hj) hN_pos.le⟩
@@ -400,15 +400,15 @@ private lemma kuijlaarsSaff_band_grid (m : ℕ) {N L : ℕ} (hN : 1 ≤ N) (hL :
     · subst hjK
       exact ⟨⟨Real.pi_pos.le, le_rfl⟩, by rw [colatitudeCDF_pi, hMK, div_self hN_pos.ne']⟩
     · exact Classical.choose_spec (hqβ j hj)
-  have hβ_mono : ∀ k : Fin K_nat, β k.1 ≤ β (k.1 + 1) := by
+  have hβ_mono : ∀ k : Fin K_nat, β k.val ≤ β (k.val + 1) := by
     intro k
-    obtain ⟨hm1, hv1⟩ := hβ_spec k.1 k.2.le
-    obtain ⟨hm2, hv2⟩ := hβ_spec (k.1 + 1) k.2
+    obtain ⟨hm1, hv1⟩ := hβ_spec k.val k.isLt.le
+    obtain ⟨hm2, hv2⟩ := hβ_spec (k.val + 1) k.isLt
     by_contra hgt; push Not at hgt
     have hlt := strictMonoOn_colatitudeCDF m hm2 hm1 hgt
     rw [hv1, hv2, div_lt_div_iff_of_pos_right hN_pos] at hlt
     have hc := hm_cast k
-    have h3 : (3 : ℝ) ≤ (m_cnt k : ℝ) := by exact_mod_cast hm_ge3 k.1 k.2
+    have h3 : (3 : ℝ) ≤ (m_cnt k : ℝ) := by exact_mod_cast hm_ge3 k.val k.isLt
     linarith
   have hβ_sandwich : ∀ j ≤ K_nat, α (j - 1) ≤ β j ∧ β j ≤ α (min K_nat (j + 1)) := by
     intro j hj
@@ -439,40 +439,41 @@ private lemma kuijlaarsSaff_band_grid (m : ℕ) {N L : ℕ} (hN : 1 ≤ N) (hL :
         by_contra hgt; push Not at hgt
         exact not_le_of_gt hF_lt
           ((strictMonoOn_colatitudeCDF m).monotoneOn (hα_mem _ hj_lt) hβm hgt.le)
-  refine ⟨m_cnt, β, hm_sum, fun k ↦ hm_ge3 k.1 k.2, fun k ↦ hm_lb k.1 k.2,
+  refine ⟨m_cnt, β, hm_sum, fun k ↦ hm_ge3 k.val k.isLt, fun k ↦ hm_lb k.val k.isLt,
     by simp [β], by
       have hL0 : L ≠ 0 := by omega
       simp [β, K_nat, hL0], fun j hj ↦ (hβ_spec j hj).1, hβ_mono,
-    fun k ↦ by rw [(hβ_spec (k.1 + 1) k.2).2, (hβ_spec k.1 k.2.le).2, ← sub_div, hm_cast k],
+    fun k ↦ by rw [(hβ_spec (k.val +
+        1) k.isLt).2, (hβ_spec k.val k.isLt.le).2, ← sub_div, hm_cast k],
     fun k θ₁ θ₂ hθ₁ hθ₂ ↦ ?_⟩
-  have hlo : α (k.1 - 1) ≤ min (α k.1) (β k.1) :=
+  have hlo : α (k.val - 1) ≤ min (α k.val) (β k.val) :=
     le_min (by
       dsimp [α]; refine div_le_div_of_nonneg_right ?_ hK_pos.le
-      have : ((k.1 - 1 : ℕ) : ℝ) ≤ (k.1 : ℝ) := by exact_mod_cast Nat.sub_le k.1 1
-      nlinarith [Real.pi_pos]) (hβ_sandwich k.1 k.2.le).1
-  have hhi : max (α (k.1 + 1)) (β (k.1 + 1)) ≤ α (k.1 + 2) := by
+      have : ((k.val - 1 : ℕ) : ℝ) ≤ (k.val : ℝ) := by exact_mod_cast Nat.sub_le k.val 1
+      nlinarith [Real.pi_pos]) (hβ_sandwich k.val k.isLt.le).1
+  have hhi : max (α (k.val + 1)) (β (k.val + 1)) ≤ α (k.val + 2) := by
     refine max_le (by dsimp [α]; refine div_le_div_of_nonneg_right ?_ hK_pos.le
                       push_cast; nlinarith [Real.pi_pos])
-      (((hβ_sandwich (k.1 + 1) k.2).2).trans ?_)
+      (((hβ_sandwich (k.val + 1) k.isLt).2).trans ?_)
     dsimp [α]; refine div_le_div_of_nonneg_right ?_ hK_pos.le
-    have : ((min K_nat (k.1 + 2) : ℕ) : ℝ) ≤ ((k.1 + 2 : ℕ) : ℝ) :=
-      by exact_mod_cast min_le_right K_nat (k.1 + 2)
+    have : ((min K_nat (k.val + 2) : ℕ) : ℝ) ≤ ((k.val + 2 : ℕ) : ℝ) :=
+      by exact_mod_cast min_le_right K_nat (k.val + 2)
     nlinarith [Real.pi_pos]
-  have hdiff_grid : α (k.1 + 2) - α (k.1 - 1) ≤ 3 * Real.pi / K := by
+  have hdiff_grid : α (k.val + 2) - α (k.val - 1) ≤ 3 * Real.pi / K := by
     dsimp only [α]
-    have hsub_idx : ((k.1 + 2 : ℕ) : ℝ) - ((k.1 - 1 : ℕ) : ℝ) ≤ 3 := by
-      by_cases hk0 : k.1 = 0
+    have hsub_idx : ((k.val + 2 : ℕ) : ℝ) - ((k.val - 1 : ℕ) : ℝ) ≤ 3 := by
+      by_cases hk0 : k.val = 0
       · simp [hk0]; norm_num
-      · have h1 : ((k.1 - 1 : ℕ) : ℝ) + 1 = (k.1 : ℝ) :=
-          by exact_mod_cast (show k.1 - 1 + 1 = k.1 by omega)
+      · have h1 : ((k.val - 1 : ℕ) : ℝ) + 1 = (k.val : ℝ) :=
+          by exact_mod_cast (show k.val - 1 + 1 = k.val by omega)
         push_cast; linarith
-    calc Real.pi * ((k.1 + 2 : ℕ) : ℝ) / K - Real.pi * ((k.1 - 1 : ℕ) : ℝ) / K
-        = Real.pi * (((k.1 + 2 : ℕ) : ℝ) - ((k.1 - 1 : ℕ) : ℝ)) / K := by ring
+    calc Real.pi * ((k.val + 2 : ℕ) : ℝ) / K - Real.pi * ((k.val - 1 : ℕ) : ℝ) / K
+        = Real.pi * (((k.val + 2 : ℕ) : ℝ) - ((k.val - 1 : ℕ) : ℝ)) / K := by ring
       _ ≤ Real.pi * 3 / K := div_le_div_of_nonneg_right (by nlinarith [Real.pi_pos]) hK_pos.le
       _ = 3 * Real.pi / K := by ring
   change θ₂ - θ₁ ≤ 3 * Real.pi / K
-  change θ₁ ∈ Set.Icc (min (α k.1) (β k.1)) (max (α (k.1 + 1)) (β (k.1 + 1))) at hθ₁
-  change θ₂ ∈ Set.Icc (min (α k.1) (β k.1)) (max (α (k.1 + 1)) (β (k.1 + 1))) at hθ₂
+  change θ₁ ∈ Set.Icc (min (α k.val) (β k.val)) (max (α (k.val + 1)) (β (k.val + 1))) at hθ₁
+  change θ₂ ∈ Set.Icc (min (α k.val) (β k.val)) (max (α (k.val + 1)) (β (k.val + 1))) at hθ₂
   linarith [hθ₁.1, hθ₂.2]
 
 private lemma caseB_rpow_cancel {m m_k N : ℕ} (hm : 1 ≤ m) (hmk : 3 ≤ m_k) (hN : 1 ≤ N)
@@ -555,34 +556,35 @@ private lemma caseB_rpow_cancel {m m_k N : ℕ} (hm : 1 ≤ m) (hmk : 3 ≤ m_k)
 private lemma collarSubdivision_isAreaRegularPartition {m N K_nat : ℕ} (hN : 1 ≤ N)
     (hK : 1 ≤ K_nat) {m_cnt : Fin K_nat → ℕ} {β : ℕ → ℝ}
     (hm_ge3 : ∀ k : Fin K_nat, 3 ≤ m_cnt k) (hβ0 : β 0 = 0) (hβK : β K_nat = Real.pi)
-    (hβ_Icc : ∀ j ≤ K_nat, β j ∈ Set.Icc 0 Real.pi) (hβ_mono : ∀ k : Fin K_nat, β k.1 ≤ β (k.1 + 1))
-    (hβ_diff_cdf : ∀ k : Fin K_nat, colatitudeCDF m (β (k.1 + 1)) - colatitudeCDF m (β k.1) =
+    (hβ_Icc : ∀ j ≤ K_nat, β j ∈ Set.Icc 0 Real.pi) (hβ_mono : ∀ k : Fin K_nat, β k.val ≤
+        β (k.val + 1))
+    (hβ_diff_cdf : ∀ k : Fin K_nat, colatitudeCDF m (β (k.val + 1)) - colatitudeCDF m (β k.val) =
       (m_cnt k : ℝ) / (N : ℝ))
     (Q : ∀ k : Fin K_nat, Fin (m_cnt k) → Set (UnitSphere m))
     (hQ : ∀ k : Fin K_nat, IsAreaRegularPartition m (m_cnt k) (Q k))
     (σv : (Σ k : Fin K_nat, Fin (m_cnt k)) ≃ Fin N) :
     IsAreaRegularPartition (m + 1) N (fun i ↦
       let kr := σv.symm i
-      collarCell (Q kr.1 kr.2) (β kr.1.1) (β (kr.1.1 + 1))) := by
+      collarCell (Q kr.1 kr.2) (β kr.1.val) (β (kr.1.val + 1))) := by
   have hN_pos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
   let R : Fin N → Set (UnitSphere (m + 1)) := fun i ↦
     let kr := σv.symm i
-    collarCell (Q kr.1 kr.2) (β kr.1.1) (β (kr.1.1 + 1))
+    collarCell (Q kr.1 kr.2) (β kr.1.val) (β (kr.1.val + 1))
   have hclosed : ∀ i, IsClosed (R i) := fun i ↦
     isClosed_collarCell ((hQ (σv.symm i).1).isClosed_cell (σv.symm i).2) _ _
   have hcover : ⋃ i, R i = Set.univ := by
     have huniv_0pi : collarCell (m := m) Set.univ 0 Real.pi = Set.univ := by
       rw [collarCell_univ_eq_slab le_rfl Real.pi_pos.le le_rfl, Real.cos_pi, Real.cos_zero]
       ext y; simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
-      exact abs_le.mp ((PiLp.norm_apply_le y.1 (Fin.last (m + 1))).trans
-        (le_of_eq (mem_sphere_zero_iff_norm.mp y.2)))
+      exact abs_le.mp ((PiLp.norm_apply_le y.val (Fin.last (m + 1))).trans
+        (le_of_eq (mem_sphere_zero_iff_norm.mp y.property)))
     rw [← huniv_0pi]; ext y
     simp only [R, collarCell_def, Set.mem_iUnion, Set.mem_image, Set.mem_prod,
       Set.mem_univ, true_and]
     constructor
     · rintro ⟨i, ⟨u, θ⟩, ⟨_, hθ⟩, rfl⟩
       set k := (σv.symm i).1
-      exact ⟨(u, θ), ⟨(hβ_Icc k.1 k.2.le).1.trans hθ.1, hθ.2.trans (hβ_Icc _ k.2).2⟩, rfl⟩
+      exact ⟨(u, θ), ⟨(hβ_Icc k.val k.isLt.le).1.trans hθ.1, hθ.2.trans (hβ_Icc _ k.isLt).2⟩, rfl⟩
     · rintro ⟨⟨u, θ⟩, hθ, rfl⟩
       obtain ⟨k_nat, hk_lt, hk_mem⟩ := exists_mem_adjacent_Icc hK hβ0 hβK hθ
       let k : Fin K_nat := ⟨k_nat, hk_lt⟩
@@ -598,7 +600,7 @@ private lemma collarSubdivision_isAreaRegularPartition {m N K_nat : ℕ} (hN : 1
     set r := (σv.symm i).2
     have hmk_pos : (0 : ℝ) < (m_cnt k : ℝ) := by have := hm_ge3 k; positivity
     rw [measureReal_collarCell ((hQ k).isClosed_cell r)
-      (hβ_Icc k.1 k.2.le).1 (hβ_mono k) (hβ_Icc _ k.2).2,
+      (hβ_Icc k.val k.isLt.le).1 (hβ_mono k) (hβ_Icc _ k.isLt).2,
       (hQ k).measureReal_eq r, hβ_diff_cdf k]
     field_simp [hmk_pos.ne', hN_pos.ne']
   exact isAreaRegularPartition_of_closed_cover_measureReal hN hclosed hcover hmeas
@@ -612,15 +614,15 @@ private lemma collarCell_diam_case_split {m N L : ℕ} (hm : 1 ≤ m) (hN : 1 �
     (hm_ge3 : ∀ k : Fin (2 * L), 3 ≤ m_cnt k)
     (hm_lb : ∀ k : Fin (2 * L),
       (3 / 4 : ℝ) * ((N : ℝ) *
-        (colatitudeCDF m (Real.pi * (((k.1 + 1 : ℕ) : ℝ)) / ((2 * L : ℕ) : ℝ)) -
-          colatitudeCDF m (Real.pi * (k.1 : ℝ) / ((2 * L : ℕ) : ℝ)))) ≤ (m_cnt k : ℝ))
+        (colatitudeCDF m (Real.pi * (((k.val + 1 : ℕ) : ℝ)) / ((2 * L : ℕ) : ℝ)) -
+          colatitudeCDF m (Real.pi * (k.val : ℝ) / ((2 * L : ℕ) : ℝ)))) ≤ (m_cnt k : ℝ))
     (hβ_Icc : ∀ j ≤ 2 * L, β j ∈ Set.Icc 0 Real.pi)
-    (hβ_mono : ∀ k : Fin (2 * L), β k.1 ≤ β (k.1 + 1))
+    (hβ_mono : ∀ k : Fin (2 * L), β k.val ≤ β (k.val + 1))
     (hspan_le : ∀ (k : Fin (2 * L)) {θ₁ θ₂ : ℝ},
-      θ₁ ∈ Set.Icc (min (Real.pi * (k.1 : ℝ) / ((2 * L : ℕ) : ℝ)) (β k.1))
-        (max (Real.pi * (((k.1 + 1 : ℕ) : ℝ)) / ((2 * L : ℕ) : ℝ)) (β (k.1 + 1))) →
-      θ₂ ∈ Set.Icc (min (Real.pi * (k.1 : ℝ) / ((2 * L : ℕ) : ℝ)) (β k.1))
-        (max (Real.pi * (((k.1 + 1 : ℕ) : ℝ)) / ((2 * L : ℕ) : ℝ)) (β (k.1 + 1))) →
+      θ₁ ∈ Set.Icc (min (Real.pi * (k.val : ℝ) / ((2 * L : ℕ) : ℝ)) (β k.val))
+        (max (Real.pi * (((k.val + 1 : ℕ) : ℝ)) / ((2 * L : ℕ) : ℝ)) (β (k.val + 1))) →
+      θ₂ ∈ Set.Icc (min (Real.pi * (k.val : ℝ) / ((2 * L : ℕ) : ℝ)) (β k.val))
+        (max (Real.pi * (((k.val + 1 : ℕ) : ℝ)) / ((2 * L : ℕ) : ℝ)) (β (k.val + 1))) →
       θ₂ - θ₁ ≤ 3 * Real.pi / ((2 * L : ℕ) : ℝ))
     {k : Fin (2 * L)} {Q_kr : Set (UnitSphere m)}
     (hdiam_Q : cellGeodesicDiam Q_kr ≤ B_m * (m_cnt k : ℝ) ^ (-(1 : ℝ) / (m : ℝ))) :
@@ -629,7 +631,7 @@ private lemma collarCell_diam_case_split {m N L : ℕ} (hm : 1 ≤ m) (hN : 1 �
     let B_caseA := (3 * Real.pi + 3 * Real.pi ^ 2 * B_m) * (3 / (4 * γ))
     let B_caseB := 3 * Real.pi * (3 / (4 * γ)) +
       (Real.pi / 2) * B_m * C_low⁻¹ * (2 * γ) ^ ((1 : ℝ) / (m : ℝ))
-    cellGeodesicDiam (collarCell Q_kr (β k.1) (β (k.1 + 1))) ≤
+    cellGeodesicDiam (collarCell Q_kr (β k.val) (β (k.val + 1))) ≤
       max B_caseA B_caseB * ((N : ℝ) ^ ((1 : ℝ) / ((m + 1 : ℕ) : ℝ)))⁻¹ := by
   intro c₀ C_low B_caseA B_caseB
   have hc₀_pos : 0 < c₀ := sphereZonalNormConst_pos (by omega)
@@ -644,10 +646,10 @@ private lemma collarCell_diam_case_split {m N L : ℕ} (hm : 1 ≤ m) (hN : 1 �
       Real.continuous_sin.continuousOn
   set S_k := Real.sin θ_star
   have hSk_nn : 0 ≤ S_k := Real.sin_nonneg_of_mem_Icc
-    ⟨(hβ_Icc k.1 k.2.le).1.trans hθ_star_mem.1, hθ_star_mem.2.trans (hβ_Icc _ k.2).2⟩
+    ⟨(hβ_Icc k.val k.isLt.le).1.trans hθ_star_mem.1, hθ_star_mem.2.trans (hβ_Icc _ k.isLt).2⟩
   have hdiam_cell := cellGeodesicDiam_collarCell_le Q_kr
-    (hβ_Icc k.1 k.2.le).1 (hβ_mono k) (hβ_Icc _ k.2).2 hSk_nn (fun θ hθ ↦ hθ_star_max hθ)
-  have hβ_diff : β (k.1 + 1) - β k.1 ≤ 3 * Real.pi / K :=
+    (hβ_Icc k.val k.isLt.le).1 (hβ_mono k) (hβ_Icc _ k.isLt).2 hSk_nn (fun θ hθ ↦ hθ_star_max hθ)
+  have hβ_diff : β (k.val + 1) - β k.val ≤ 3 * Real.pi / K :=
     hspan_le k ⟨min_le_right _ _, (hβ_mono k).trans (le_max_right _ _)⟩
       ⟨(min_le_right _ _).trans (hβ_mono k), le_max_right _ _⟩
   by_cases hSk_small : S_k ≤ 6 * Real.pi / K
@@ -665,9 +667,9 @@ private lemma collarCell_diam_case_split {m N L : ℕ} (hm : 1 ≤ m) (hN : 1 �
             refine mul_le_mul (mul_le_mul_of_nonneg_left hSk_small (by positivity))
               hQ_le (cellGeodesicDiam_nonneg _) (by positivity)
         _ = 3 * Real.pi ^ 2 * B_m * K⁻¹ := by ring
-    have htot_A : cellGeodesicDiam (collarCell Q_kr (β k.1) (β (k.1 + 1))) ≤
+    have htot_A : cellGeodesicDiam (collarCell Q_kr (β k.val) (β (k.val + 1))) ≤
         B_caseA * rN⁻¹ := by
-      calc cellGeodesicDiam (collarCell Q_kr (β k.1) (β (k.1 + 1)))
+      calc cellGeodesicDiam (collarCell Q_kr (β k.val) (β (k.val + 1)))
           ≤ (3 * Real.pi / K) + 3 * Real.pi ^ 2 * B_m * K⁻¹ :=
             hdiam_cell.trans (add_le_add hβ_diff hlat_A)
         _ = (3 * Real.pi + 3 * Real.pi ^ 2 * B_m) * K⁻¹ := by ring
@@ -677,15 +679,15 @@ private lemma collarCell_diam_case_split {m N L : ℕ} (hm : 1 ≤ m) (hN : 1 �
     exact htot_A.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
   · push Not at hSk_small
     have hSk_pos : 0 < S_k := lt_trans (by positivity) hSk_small
-    have hα_le : α k.1 ≤ α (k.1 + 1) := by
+    have hα_le : α k.val ≤ α (k.val + 1) := by
       dsimp [α]; refine div_le_div_of_nonneg_right ?_ hK_pos.le
       push_cast; nlinarith [Real.pi_pos]
-    have hsin_band : ∀ θ ∈ Set.Icc (α k.1) (α (k.1 + 1)), S_k / 2 ≤ Real.sin θ := by
+    have hsin_band : ∀ θ ∈ Set.Icc (α k.val) (α (k.val + 1)), S_k / 2 ≤ Real.sin θ := by
       intro θ hθ
-      have hθ_in : θ ∈ Set.Icc (min (α k.1) (β k.1)) (max (α (k.1 + 1)) (β (k.1 + 1))) :=
+      have hθ_in : θ ∈ Set.Icc (min (α k.val) (β k.val)) (max (α (k.val + 1)) (β (k.val + 1))) :=
         ⟨(min_le_left _ _).trans hθ.1, hθ.2.trans (le_max_left _ _)⟩
       have hstar_in : θ_star ∈
-          Set.Icc (min (α k.1) (β k.1)) (max (α (k.1 + 1)) (β (k.1 + 1))) :=
+          Set.Icc (min (α k.val) (β k.val)) (max (α (k.val + 1)) (β (k.val + 1))) :=
         ⟨(min_le_right _ _).trans hθ_star_mem.1, hθ_star_mem.2.trans (le_max_right _ _)⟩
       have habs_θ : |θ_star - θ| ≤ 3 * Real.pi / K :=
         abs_sub_le_iff.mpr ⟨hspan_le k hθ_in hstar_in, hspan_le k hstar_in hθ_in⟩
@@ -698,16 +700,16 @@ private lemma collarCell_diam_case_split {m N L : ℕ} (hm : 1 ≤ m) (hN : 1 �
         linarith
       linarith
     have hcdf_lb : c₀ * (Real.pi / K) * (S_k / 2) ^ m ≤
-        colatitudeCDF m (α (k.1 + 1)) - colatitudeCDF m (α k.1) := by
+        colatitudeCDF m (α (k.val + 1)) - colatitudeCDF m (α k.val) := by
       rw [colatitudeCDF_sub_eq]
       have hcont_s : Continuous (fun θ : ℝ ↦ (Real.sin θ) ^ m) := by fun_prop
-      have hint_lb : ∫ _ in (α k.1)..(α (k.1 + 1)), (S_k / 2) ^ m ≤
-          ∫ θ in (α k.1)..(α (k.1 + 1)), (Real.sin θ) ^ m :=
+      have hint_lb : ∫ _ in (α k.val)..(α (k.val + 1)), (S_k / 2) ^ m ≤
+          ∫ θ in (α k.val)..(α (k.val + 1)), (Real.sin θ) ^ m :=
         intervalIntegral.integral_mono_on hα_le (intervalIntegrable_const (μ := volume))
           (hcont_s.intervalIntegrable (μ := volume) _ _) fun θ hθ ↦
             pow_le_pow_left₀ (by positivity) (hsin_band θ hθ) m
       simp only [intervalIntegral.integral_const, smul_eq_mul] at hint_lb
-      have hlen : α (k.1 + 1) - α k.1 = Real.pi / K := by dsimp [α]; push_cast; ring
+      have hlen : α (k.val + 1) - α k.val = Real.pi / K := by dsimp [α]; push_cast; ring
       rw [hlen] at hint_lb
       have hmul := mul_le_mul_of_nonneg_left hint_lb hc₀_pos.le
       linarith
@@ -722,7 +724,7 @@ private lemma collarCell_diam_case_split {m N L : ℕ} (hm : 1 ≤ m) (hN : 1 �
     have hSk_prod_le : S_k * (m_cnt k : ℝ) ^ (-(1 : ℝ) / (m : ℝ)) ≤
         C_low⁻¹ * (2 * γ) ^ ((1 : ℝ) / (m : ℝ)) * rN⁻¹ :=
       caseB_rpow_cancel hm (hm_ge3 k) hN hc₀_pos hγ_pos hK_pos hSk_pos hK_le hm_Sk_lb
-    have htot_B : cellGeodesicDiam (collarCell Q_kr (β k.1) (β (k.1 + 1))) ≤
+    have htot_B : cellGeodesicDiam (collarCell Q_kr (β k.val) (β (k.val + 1))) ≤
         B_caseB * rN⁻¹ := by
       have hlat_B : (Real.pi / 2) * S_k * cellGeodesicDiam Q_kr ≤
           (Real.pi / 2) * B_m * C_low⁻¹ * (2 * γ) ^ ((1 : ℝ) / (m : ℝ)) * rN⁻¹ := by
@@ -733,12 +735,12 @@ private lemma collarCell_diam_case_split {m N L : ℕ} (hm : 1 ≤ m) (hN : 1 �
           _ ≤ (Real.pi / 2) * B_m * (C_low⁻¹ * (2 * γ) ^ ((1 : ℝ) / (m : ℝ)) * rN⁻¹) :=
               mul_le_mul_of_nonneg_left hSk_prod_le (by positivity)
           _ = (Real.pi / 2) * B_m * C_low⁻¹ * (2 * γ) ^ ((1 : ℝ) / (m : ℝ)) * rN⁻¹ := by ring
-      have hmerid_B : β (k.1 + 1) - β k.1 ≤ 3 * Real.pi * (3 / (4 * γ)) * rN⁻¹ := by
-        calc β (k.1 + 1) - β k.1 ≤ 3 * Real.pi * K⁻¹ := by rw [← div_eq_mul_inv]; exact hβ_diff
+      have hmerid_B : β (k.val + 1) - β k.val ≤ 3 * Real.pi * (3 / (4 * γ)) * rN⁻¹ := by
+        calc β (k.val + 1) - β k.val ≤ 3 * Real.pi * K⁻¹ := by rw [← div_eq_mul_inv]; exact hβ_diff
           _ ≤ 3 * Real.pi * ((3 / (4 * γ)) * rN⁻¹) :=
               mul_le_mul_of_nonneg_left hK_inv_le (by positivity)
           _ = 3 * Real.pi * (3 / (4 * γ)) * rN⁻¹ := by ring
-      calc cellGeodesicDiam (collarCell Q_kr (β k.1) (β (k.1 + 1)))
+      calc cellGeodesicDiam (collarCell Q_kr (β k.val) (β (k.val + 1)))
           ≤ 3 * Real.pi * (3 / (4 * γ)) * rN⁻¹ +
               (Real.pi / 2) * B_m * C_low⁻¹ * (2 * γ) ^ ((1 : ℝ) / (m : ℝ)) * rN⁻¹ :=
             hdiam_cell.trans (add_le_add hmerid_B hlat_B)
@@ -837,7 +839,7 @@ theorem exists_areaRegularPartition_succ {m : ℕ} (hm : 1 ≤ m) {B_m : ℝ} (h
         simpa [K_nat] using hm_sum)
     let R : Fin N → Set (UnitSphere (m + 1)) := fun i ↦
       let kr := σv.symm i
-      collarCell (Q kr.1 kr.2) (β kr.1.1) (β (kr.1.1 + 1))
+      collarCell (Q kr.1 kr.2) (β kr.1.val) (β (kr.1.val + 1))
     refine ⟨R, collarSubdivision_isAreaRegularPartition hN (by omega) hm_ge3 hβ0 hβK hβ_Icc
       hβ_mono hβ_diff_cdf Q (fun k ↦ (hQ_spec k).1) σv, ?_⟩
     rw [partitionNorm_le_iff hN, hrN_inv]

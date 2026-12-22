@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The PaperLib contributors
 -/
 module
-
 public import PaperLib.AlgebraicGeometry.FlagVarieties.Hessenberg
 public import PaperLib.AlgebraicGeometry.FlagVarieties.ParabolicBruhat
 public import PaperLib.AlgebraicGeometry.FlagVarieties.SchubertVariety
@@ -36,7 +35,9 @@ affine pavings.
   `isClosed_flagZariski_hessenbergVariety`, `isClosed_flagZariski_stdSchubertVariety`,
   `stdSchubertVariety_revPerm_mul_eq_biUnion_bruhatCell`, `isAffinePaving_bruhatCell`,
   `exists_isAffinePaving_bruhatCell`.
--/
+## References
+* Mike Cummings, Sergio Da Silva, Megumi Harada, Jenna Rajchgot, *Gröbner geometry for regular
+  nilpotent Hessenberg Schubert cells*, arXiv:2305.19335 (2023) (CC BY 4.0). -/
 
 public section
 
@@ -121,60 +122,60 @@ theorem IsAffinePaving.isLocallyClosed {X I : Type*} [TopologicalSpace X] [Linea
 
 private def subtypePreimageHomeomorphInter {X : Type*} [TopologicalSpace X] (Y S : Set X) :
     ↥(((↑) : Y → X) ⁻¹' S) ≃ₜ ↥(Y ∩ S) where
-  toFun p := ⟨p.1.1, p.1.2, p.2⟩
-  invFun q := ⟨⟨q.1, q.2.1⟩, q.2.2⟩
+  toFun p := ⟨p.val.val, p.val.property, p.property⟩
+  invFun q := ⟨⟨q.val, q.property.1⟩, q.property.2⟩
   left_inv _ := by ext; rfl
   right_inv _ := by ext; rfl
-  continuous_toFun :=
-    (continuous_subtype_val.comp continuous_subtype_val).subtype_mk fun p ↦ ⟨p.1.2, p.2⟩
-  continuous_invFun :=
-    (continuous_subtype_val.subtype_mk fun q ↦ q.2.1).subtype_mk fun q ↦ q.2.2
+  continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
 
 /-- **Subspace paving inheritance** onto any subset $Y \subseteq X$. -/
 theorem IsAffinePaving.subtype {X I : Type*} [TopologicalSpace X] [LinearOrder I]
     {C : I → Set X} (hC : IsAffinePaving K C) (Y : Set X)
     (hinter : ∀ i : {i : I // (Y ∩ C i).Nonempty}, ∃ d : ℕ,
-      Nonempty (@Homeomorph ↥(Y ∩ C i.1) (Fin d → K)
+      Nonempty (@Homeomorph ↥(Y ∩ C i.val) (Fin d → K)
         instTopologicalSpaceSubtype (affineZariskiTopology K (Fin d)))) :
     IsAffinePaving K (X := Y)
-      (fun i : {i : I // (Y ∩ C i).Nonempty} ↦ ((↑) : Y → X) ⁻¹' C i.1) := by
+      (fun i : {i : I // (Y ∩ C i).Nonempty} ↦ ((↑) : Y → X) ⁻¹' C i.val) := by
   have : Finite I := hC.finite_index
   refine ⟨Subtype.finite,
     fun i j hij ↦ (hC.pairwise_disjoint (Subtype.coe_ne_coe.mpr hij)).preimage _,
     Set.eq_univ_of_forall fun y ↦ ?_, fun i ↦ ?_, fun r ↦ ?_⟩
   · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hC.iUnion_eq_univ ▸ Set.mem_univ (y : X))
-    exact Set.mem_iUnion.mpr ⟨⟨i, ⟨y.1, y.2, hi⟩⟩, hi⟩
+    exact Set.mem_iUnion.mpr ⟨⟨i, ⟨y.val, y.property, hi⟩⟩, hi⟩
   · obtain ⟨d, ⟨e⟩⟩ := hinter i
     let _ : TopologicalSpace (Fin d → K) := affineZariskiTopology K (Fin d)
-    exact ⟨d, ⟨(subtypePreimageHomeomorphInter Y (C i.1)).trans e⟩⟩
-  · have hpre : (⋃ (j : {i : I // (Y ∩ C i).Nonempty}) (_ : j ≤ r), ((↑) : Y → X) ⁻¹' C j.1) =
-        ((↑) : Y → X) ⁻¹' (⋃ (i : I) (_ : i ≤ r.1), C i) := by
+    exact ⟨d, ⟨(subtypePreimageHomeomorphInter Y (C i.val)).trans e⟩⟩
+  · have hpre :
+        (⋃ (j : {i : I // (Y ∩ C i).Nonempty}) (_ : j ≤ r), ((↑) : Y → X) ⁻¹' C j.val) =
+        ((↑) : Y → X) ⁻¹' (⋃ (i : I) (_ : i ≤ r.val), C i) := by
       ext y; simp only [Set.mem_iUnion, Set.mem_preimage]
-      exact ⟨fun ⟨j, hjr, hy⟩ ↦ ⟨j.1, hjr, hy⟩, fun ⟨i, hir, hy⟩ ↦ ⟨⟨i, ⟨y.1, y.2, hy⟩⟩, hir, hy⟩⟩
-    rw [hpre]; exact (hC.isClosed_biUnion_le r.1).preimage continuous_subtype_val
+      exact ⟨fun ⟨j, hjr, hy⟩ ↦ ⟨j.val, hjr, hy⟩,
+        fun ⟨i, hir, hy⟩ ↦ ⟨⟨i, ⟨y.val, y.property, hy⟩⟩, hir, hy⟩⟩
+    rw [hpre]; exact (hC.isClosed_biUnion_le r.val).preimage continuous_subtypeVal
 
 /-- For closed $Y \subseteq X$, every initial union $\bigcup_{j \le r} (Y \cap C_j)$ is closed. -/
 theorem IsAffinePaving.isClosed_biUnion_inter_of_isClosed {X I : Type*} [TopologicalSpace X]
     [LinearOrder I] {C : I → Set X} (hC : IsAffinePaving K C) {Y : Set X} (hY : IsClosed Y)
     (r : {i : I // (Y ∩ C i).Nonempty}) :
-    IsClosed (⋃ (j : {i : I // (Y ∩ C i).Nonempty}) (_ : j ≤ r), Y ∩ C j.1) := by
-  have heq : (⋃ (j : {i : I // (Y ∩ C i).Nonempty}) (_ : j ≤ r), Y ∩ C j.1) =
-      Y ∩ ⋃ (i : I) (_ : i ≤ r.1), C i := by
+    IsClosed (⋃ (j : {i : I // (Y ∩ C i).Nonempty}) (_ : j ≤ r), Y ∩ C j.val) := by
+  have heq : (⋃ (j : {i : I // (Y ∩ C i).Nonempty}) (_ : j ≤ r), Y ∩ C j.val) =
+      Y ∩ ⋃ (i : I) (_ : i ≤ r.val), C i := by
     ext x; simp only [Set.mem_iUnion, Set.mem_inter_iff]
-    exact ⟨fun ⟨j, hjr, hxY, hxC⟩ ↦ ⟨hxY, j.1, hjr, hxC⟩,
+    exact ⟨fun ⟨j, hjr, hxY, hxC⟩ ↦ ⟨hxY, j.val, hjr, hxC⟩,
       fun ⟨hxY, i, hir, hxC⟩ ↦ ⟨⟨i, ⟨x, hxY, hxC⟩⟩, hir, hxY, hxC⟩⟩
-  rw [heq]; exact hY.inter (hC.isClosed_biUnion_le r.1)
+  rw [heq]; exact hY.inter (hC.isClosed_biUnion_le r.val)
 
 /-- **Closed-subvariety affine paving inheritance** with ambient closed initial unions. -/
 theorem IsAffinePaving.inter_of_isClosed {X I : Type*} [TopologicalSpace X] [LinearOrder I]
     {C : I → Set X} (hC : IsAffinePaving K C) {Y : Set X} (hY : IsClosed Y)
     (hinter : ∀ i : {i : I // (Y ∩ C i).Nonempty}, ∃ d : ℕ,
-      Nonempty (@Homeomorph ↥(Y ∩ C i.1) (Fin d → K)
+      Nonempty (@Homeomorph ↥(Y ∩ C i.val) (Fin d → K)
         instTopologicalSpaceSubtype (affineZariskiTopology K (Fin d)))) :
     IsAffinePaving K (X := Y)
-        (fun i : {i : I // (Y ∩ C i).Nonempty} ↦ ((↑) : Y → X) ⁻¹' C i.1) ∧
+        (fun i : {i : I // (Y ∩ C i).Nonempty} ↦ ((↑) : Y → X) ⁻¹' C i.val) ∧
       ∀ r : {i : I // (Y ∩ C i).Nonempty},
-        IsClosed (⋃ (j : {i : I // (Y ∩ C i).Nonempty}) (_ : j ≤ r), Y ∩ C j.1) :=
+        IsClosed (⋃ (j : {i : I // (Y ∩ C i).Nonempty}) (_ : j ≤ r), Y ∩ C j.val) :=
   ⟨hC.subtype Y hinter, hC.isClosed_biUnion_inter_of_isClosed hY⟩
 
 end AffinePaving
@@ -203,7 +204,7 @@ structure PatchIdx {n : ℕ} (w : Equiv.Perm (Fin n)) : Type where
 
 instance {n : ℕ} (w : Equiv.Perm (Fin n)) : Fintype (PatchIdx w) :=
   Fintype.ofEquiv {q : Fin n × Fin n // q.1 < q.2}
-    { toFun := fun q ↦ ⟨w q.1.2, q.1.1, by simpa using q.2⟩
+    { toFun := fun q ↦ ⟨w q.val.2, q.val.1, by simpa using q.property⟩
       invFun := fun p ↦ ⟨(p.col, w.symm p.row), p.col_lt⟩
       left_inv := fun q ↦ by ext <;> simp
       right_inv := fun p ↦ by ext <;> simp }
@@ -213,7 +214,7 @@ theorem card_patchIdx {n : ℕ} (w : Equiv.Perm (Fin n)) :
     Fintype.card (PatchIdx w) = n.choose 2 := by
   let e : PatchIdx w ≃ {q : Fin n × Fin n // q.1 < q.2} :=
     { toFun := fun p ↦ ⟨(p.col, w.symm p.row), p.col_lt⟩
-      invFun := fun q ↦ ⟨w q.1.2, q.1.1, by simpa using q.2⟩
+      invFun := fun q ↦ ⟨w q.val.2, q.val.1, by simpa using q.property⟩
       left_inv := fun p ↦ by ext <;> simp
       right_inv := fun q ↦ by ext <;> simp }
   rw [Fintype.card_congr e, Fintype.card_subtype, Fintype.card_product_filter_lt, Fintype.card_fin]
@@ -363,11 +364,7 @@ theorem eq_and_eq_of_patchGL_mul_eq {w : Equiv.Perm (Fin n)} {x x' : PatchIdx w 
     mul_left_cancel (a := TauCeti.permutationGL (k := R) w)
       (by simpa only [patchGL_def, mul_assoc] using h)
   have hu_eq : (patchLowerGL w x')⁻¹ * patchLowerGL w x = b' * b⁻¹ := by
-    calc
-      (patchLowerGL w x')⁻¹ * patchLowerGL w x =
-          (patchLowerGL w x')⁻¹ * (patchLowerGL w x * b) * b⁻¹ := by group
-      _ = (patchLowerGL w x')⁻¹ * (patchLowerGL w x' * b') * b⁻¹ := by rw [hlow_eq]
-      _ = b' * b⁻¹ := by group
+    rw [eq_mul_inv_iff_mul_eq, mul_assoc, hlow_eq, inv_mul_cancel_left]
   have hZ : (((patchLowerGL w x')⁻¹ * patchLowerGL w x : GL (Fin n) R) :
       Matrix (Fin n) (Fin n) R).BlockUnitriangular (toDual ∘ id) := by
     rw [Units.val_mul, Matrix.coe_units_inv]
@@ -529,14 +526,7 @@ private lemma isUnit_aeval_patchTransitionCoord_delta (v w : Equiv.Perm (Fin n))
   let x : PatchIdx v → A := algebraMap (MvPolynomial (PatchIdx v) R) A ∘ MvPolynomial.X
   have hrew : (TauCeti.permutationGL (k := A) v)⁻¹ * patchGL w (patchTransitionCoord R v w) =
       patchLowerGL v x * (patchTransitionBorel R v w)⁻¹ := by
-    calc
-      (TauCeti.permutationGL (k := A) v)⁻¹ * patchGL w (patchTransitionCoord R v w) =
-          (TauCeti.permutationGL (k := A) v)⁻¹ *
-            (patchGL w (patchTransitionCoord R v w) * patchTransitionBorel R v w) *
-            (patchTransitionBorel R v w)⁻¹ := by group
-      _ = (TauCeti.permutationGL (k := A) v)⁻¹ * patchGL v x *
-            (patchTransitionBorel R v w)⁻¹ := by rw [hfac]
-      _ = patchLowerGL v x * (patchTransitionBorel R v w)⁻¹ := by rw [patchGL_def]; group
+    rw [eq_mul_inv_iff_mul_eq, mul_assoc, hfac, patchGL_def, inv_mul_cancel_left]
   have hmat : (((TauCeti.permutationGL (k := A) v)⁻¹ * patchGL w (patchTransitionCoord R v w) :
       GL (Fin n) A) : Matrix (Fin n) (Fin n) A) =
       (patchLowerGL v x : Matrix (Fin n) (Fin n) A) * (1 : Matrix (Fin n) (Fin n) A) *
@@ -707,10 +697,7 @@ theorem smul_stdCompleteFlag_mem_oppBorelChart_iff (w : Equiv.Perm (Fin n)) (g :
         rw [hfac, Matrix.mul_assoc, ← coe_patchLowerGL_of_blockUnitriangular w hL, ← hb_coe,
           Units.val_mul])
     have hg_eq : g = patchGL w x * b := by
-      calc
-        g = TauCeti.permutationGL (k := K) w *
-            ((TauCeti.permutationGL (k := K) w)⁻¹ * g) := by group
-        _ = patchGL w x * b := by rw [hpg, patchGL_def, mul_assoc]
+      rw [patchGL_def, mul_assoc, ← hpg, mul_inv_cancel_left]
     exact ⟨x, by
       dsimp only; rw [hg_eq, mul_smul, (smul_stdCompleteFlag_eq_iff b).mpr
         (by rw [hb_coe]; exact hD.mul hU.blockTriangular)]⟩
@@ -721,7 +708,7 @@ theorem smul_stdCompleteFlag_mem_oppBorelChart_iff_forall_det_ne_zero (w : Equiv
     g • stdCompleteFlag K n ∈ oppBorelChart K w ↔
       ∀ k : Fin n,
         ((((TauCeti.permutationGL (k := K) w)⁻¹ * g : GL (Fin n) K) :
-          Matrix (Fin n) (Fin n) K).toSquareBlockProp fun j ↦ j ≤ k).det ≠ 0 := by
+          Matrix (Fin n) (Fin n) K).toBlock (fun j ↦ j ≤ k) (fun j ↦ j ≤ k)).det ≠ 0 := by
   rw [smul_stdCompleteFlag_mem_oppBorelChart_iff, ← isUnit_iff_ne_zero,
     isUnit_leadingBlockMinorProduct_iff]
   exact forall_congr' fun _ ↦ isUnit_iff_ne_zero
@@ -732,12 +719,12 @@ private def bruhatToPatchCoord {R : Type*} [Zero R] (w : Equiv.Perm (Fin n))
 
 private def patchToBruhatCoord {R : Type*} (w : Equiv.Perm (Fin n))
     (x : PatchIdx w → R) : Finset.univ.inversions ⇑w.symm → R := fun q ↦
-  x ⟨q.1.1, w.symm q.1.2, by simpa using (Finset.mem_inversions.mp q.2).2.2.2⟩
+  x ⟨q.val.1, w.symm q.val.2, by simpa using (Finset.mem_inversions.mp q.property).2.2.2⟩
 
 private lemma patchToBruhatCoord_bruhatToPatchCoord {R : Type*} [Zero R] (w : Equiv.Perm (Fin n))
     (c : Finset.univ.inversions ⇑w.symm → R) :
     patchToBruhatCoord w (bruhatToPatchCoord w c) = c := by
-  funext q; simp [patchToBruhatCoord, bruhatToPatchCoord, q.2]
+  funext q; simp [patchToBruhatCoord, bruhatToPatchCoord, q.property]
 
 private lemma bruhatToPatchCoord_eq_zero_of_gt {R : Type*} [Zero R] (w : Equiv.Perm (Fin n))
     (c : Finset.univ.inversions ⇑w.symm → R) {p : PatchIdx w} (hp : w p.col < p.row) :
@@ -799,7 +786,7 @@ theorem mem_bruhatCell_patchGL_iff (w : Equiv.Perm (Fin n)) (x : PatchIdx w → 
     exact fun _ hp ↦ bruhatToPatchCoord_eq_zero_of_gt w c hp
   · rw [← bruhatToPatchCoord_patchToBruhatCoord w hx, patchGL_bruhatToPatchCoord,
       ← coe_bruhatCellEquivFun_symm_apply]
-    exact ((bruhatCellEquivFun K w).symm (patchToBruhatCoord w x)).2
+    exact ((bruhatCellEquivFun K w).symm (patchToBruhatCoord w x)).property
 
 variable (K n) in
 /-- The opposite-Borel open charts $\{\mathcal{N}_w(K)\}_{w \in \mathfrak{S}_n}$ cover
@@ -818,7 +805,8 @@ section FlagZariski
 variable {K : Type*} [Field K] {n : ℕ}
 
 variable (K) in
-private abbrev zar (σ : Type*) : TopologicalSpace (σ → K) :=
+/-- Auxiliary definition `zar`. -/
+abbrev zar (σ : Type*) : TopologicalSpace (σ → K) :=
   _root_.AlgebraicGeometry.affineZariskiTopology K σ
 
 variable (K n) in
@@ -863,8 +851,7 @@ theorem continuous_flagZariski_patchGL_smul (w : Equiv.Perm (Fin n)) :
     @Continuous (PatchIdx w → K) (CompleteFlag K n (Fin n → K))
       (_root_.AlgebraicGeometry.affineZariskiTopology K (PatchIdx w)) (flagZariskiTopology K n)
       (fun x ↦ patchGL w x • stdCompleteFlag K n) := by
-  let _ : TopologicalSpace (PatchIdx w → K) := zar K (PatchIdx w)
-  let _ : TopologicalSpace (CompleteFlag K n (Fin n → K)) := flagZariskiTopology K n
+  let _ := zar K (PatchIdx w); let _ := flagZariskiTopology K n
   exact continuous_def.mpr fun _ hU ↦ hU w
 
 private lemma isOpen_affineZariski_eval_ne_zero {σ : Type*} (f : MvPolynomial σ K) :
@@ -876,13 +863,9 @@ private lemma isOpen_affineZariski_eval_ne_zero {σ : Type*} (f : MvPolynomial �
 theorem isOpen_flagZariski_oppBorelChart (w : Equiv.Perm (Fin n)) :
     @IsOpen (CompleteFlag K n (Fin n → K)) (flagZariskiTopology K n) (oppBorelChart K w) := by
   rw [isOpen_flagZariski_iff]; intro v
-  have hpre : {y : PatchIdx v → K | patchGL v y • stdCompleteFlag K n ∈ oppBorelChart K w} =
-      {y : PatchIdx v → K | MvPolynomial.eval y (patchTransitionDelta K v w) ≠ 0} := by
-    ext y
-    change patchGL v y • stdCompleteFlag K n ∈ oppBorelChart K w ↔
-      MvPolynomial.eval y (patchTransitionDelta K v w) ≠ 0
-    rw [smul_stdCompleteFlag_mem_oppBorelChart_iff, eval_patchTransitionDelta]
-  rw [hpre]; exact isOpen_affineZariski_eval_ne_zero (patchTransitionDelta K v w)
+  convert isOpen_affineZariski_eval_ne_zero (patchTransitionDelta K v w) using 1
+  ext y; simp only [Set.mem_ofPred_eq]
+  rw [smul_stdCompleteFlag_mem_oppBorelChart_iff, eval_patchTransitionDelta]
 
 private noncomputable def evalPatchTransitionAlgHom (v w : Equiv.Perm (Fin n)) (y : PatchIdx v → K)
     (hy : MvPolynomial.eval y (patchTransitionDelta K v w) ≠ 0) :
@@ -985,12 +968,10 @@ noncomputable def patchChartZariskiHomeomorph (w : Equiv.Perm (Fin n)) :
   @Homeomorph.mk _ _ (zar K (PatchIdx w))
     (@instTopologicalSpaceSubtype _ _ (flagZariskiTopology K n)) (patchChartEquiv K w)
     (by
-      let _ : TopologicalSpace (PatchIdx w → K) := zar K (PatchIdx w)
-      let _ : TopologicalSpace (CompleteFlag K n (Fin n → K)) := flagZariskiTopology K n
+      let _ := zar K (PatchIdx w); let _ := flagZariskiTopology K n
       exact (continuous_flagZariski_patchGL_smul w).subtype_mk fun x ↦ ⟨x, rfl⟩)
     (by
-      let _ : TopologicalSpace (PatchIdx w → K) := zar K (PatchIdx w)
-      let _ : TopologicalSpace (CompleteFlag K n (Fin n → K)) := flagZariskiTopology K n
+      let _ := zar K (PatchIdx w); let _ := flagZariskiTopology K n
       refine continuous_def.mpr fun U hU ↦ ?_
       have himg : (patchChartEquiv K w).symm ⁻¹' U =
           ((↑) : oppBorelChart K w → CompleteFlag K n (Fin n → K)) ⁻¹'
@@ -1000,7 +981,7 @@ noncomputable def patchChartZariskiHomeomorph (w : Equiv.Perm (Fin n)) :
             congrArg Subtype.val ((patchChartEquiv K w).apply_symm_apply q)⟩,
           fun ⟨x, hxU, hxq⟩ ↦ by simpa [show q = patchChartEquiv K w x from Subtype.ext hxq.symm]⟩
       change IsOpen ((patchChartEquiv K w).symm ⁻¹' U)
-      rw [himg]; exact (isOpen_flagZariski_image_patchGL_smul w hU).preimage continuous_subtype_val)
+      rw [himg]; exact (isOpen_flagZariski_image_patchGL_smul w hU).preimage continuous_subtypeVal)
 
 @[simp]
 theorem patchChartZariskiHomeomorph_toEquiv (w : Equiv.Perm (Fin n)) :
@@ -1027,9 +1008,9 @@ private lemma continuous_affineZariski_bruhatToPatchCoord (w : Equiv.Perm (Fin n
 private lemma continuous_affineZariski_patchToBruhatCoord (w : Equiv.Perm (Fin n)) :
     @Continuous (PatchIdx w → K) (Finset.univ.inversions ⇑w.symm → K)
       (zar K (PatchIdx w)) (zar K (Finset.univ.inversions ⇑w.symm)) (patchToBruhatCoord w) :=
-  MvPolynomial.continuous_affineZariski_comp
-    (fun q : Finset.univ.inversions ⇑w.symm ↦
-      (⟨q.1.1, w.symm q.1.2, by simpa using (Finset.mem_inversions.mp q.2).2.2.2⟩ : PatchIdx w))
+  MvPolynomial.continuous_affineZariski_comp fun q : Finset.univ.inversions ⇑w.symm ↦
+    (⟨q.val.1, w.symm q.val.2,
+      by simpa using (Finset.mem_inversions.mp q.property).2.2.2⟩ : PatchIdx w)
 
 variable (K) in
 /-- **Bruhat cell Zariski homeomorphism** $C_w \xrightarrow{\sim} K^{\mathrm{Inv}(w^{-1})}$. -/
@@ -1040,12 +1021,10 @@ noncomputable def bruhatCellZariskiHomeomorph (w : Equiv.Perm (Fin n)) :
   @Homeomorph.mk _ _ (@instTopologicalSpaceSubtype _ _ (flagZariskiTopology K n))
     (zar K (Finset.univ.inversions ⇑w.symm)) (bruhatCellEquivFun K w)
     (by
-      let _ : TopologicalSpace (CompleteFlag K n (Fin n → K)) := flagZariskiTopology K n
-      let _ : TopologicalSpace (PatchIdx w → K) := zar K (PatchIdx w)
-      let _ : TopologicalSpace (Finset.univ.inversions ⇑w.symm → K) :=
-        zar K (Finset.univ.inversions ⇑w.symm)
+      let _ := flagZariskiTopology K n; let _ := zar K (PatchIdx w)
+      let _ := zar K (Finset.univ.inversions ⇑w.symm)
       let incl : bruhatCell K w → oppBorelChart K w :=
-        fun F ↦ ⟨F.1, bruhatCell_subset_oppBorelChart w F.2⟩
+        fun F ↦ ⟨F.val, bruhatCell_subset_oppBorelChart w F.property⟩
       have hto_eq : (bruhatCellEquivFun K w :
           bruhatCell K w → (Finset.univ.inversions ⇑w.symm → K)) =
           patchToBruhatCoord w ∘ (patchChartZariskiHomeomorph K w).symm ∘ incl := by
@@ -1060,21 +1039,19 @@ noncomputable def bruhatCellZariskiHomeomorph (w : Equiv.Perm (Fin n)) :
       change Continuous (bruhatCellEquivFun K w); rw [hto_eq]
       exact (continuous_affineZariski_patchToBruhatCoord w).comp
         ((patchChartZariskiHomeomorph K w).continuous_symm.comp
-          (continuous_subtype_val.subtype_mk _)))
+          (continuous_subtypeVal.subtype_mk _)))
     (by
-      let _ : TopologicalSpace (CompleteFlag K n (Fin n → K)) := flagZariskiTopology K n
-      let _ : TopologicalSpace (PatchIdx w → K) := zar K (PatchIdx w)
-      let _ : TopologicalSpace (Finset.univ.inversions ⇑w.symm → K) :=
-        zar K (Finset.univ.inversions ⇑w.symm)
+      let _ := flagZariskiTopology K n; let _ := zar K (PatchIdx w)
+      let _ := zar K (Finset.univ.inversions ⇑w.symm)
       have hinv_eq : ((bruhatCellEquivFun K w).symm :
           (Finset.univ.inversions ⇑w.symm → K) → bruhatCell K w) =
-          fun c ↦ ⟨(patchChartZariskiHomeomorph K w (bruhatToPatchCoord w c)).1,
+          fun c ↦ ⟨(patchChartZariskiHomeomorph K w (bruhatToPatchCoord w c)).val,
             (mem_bruhatCell_patchGL_iff w _).mpr fun _ hp ↦
               bruhatToPatchCoord_eq_zero_of_gt w c hp⟩ := by
         funext c; apply Subtype.ext
         rw [coe_bruhatCellEquivFun_symm_apply, ← patchGL_bruhatToPatchCoord]; rfl
       change Continuous (bruhatCellEquivFun K w).symm; rw [hinv_eq]
-      exact (continuous_subtype_val.comp
+      exact (continuous_subtypeVal.comp
         ((patchChartZariskiHomeomorph K w).continuous.comp
           (continuous_affineZariski_bruhatToPatchCoord w))).subtype_mk _)
 
@@ -1091,16 +1068,13 @@ theorem bruhatCellZariskiHomeomorph_apply (w : Equiv.Perm (Fin n)) (F : bruhatCe
 variable (K) in
 /-- Every Bruhat cell $C_w \subseteq \mathrm{Fl}_n(K^n)$ is Zariski-homeomorphic to
 `Fin ((TauCeti.permCoxeterSystem n).length w) → K`. -/
-noncomputable def bruhatCellZariskiHomeomorphFin (w : Equiv.Perm (Fin n)) :
+@[expose] noncomputable def bruhatCellZariskiHomeomorphFin (w : Equiv.Perm (Fin n)) :
     @Homeomorph (bruhatCell K w) (Fin ((TauCeti.permCoxeterSystem n).length w) → K)
       (@instTopologicalSpaceSubtype _ _ (flagZariskiTopology K n))
       (_root_.AlgebraicGeometry.affineZariskiTopology K
         (Fin ((TauCeti.permCoxeterSystem n).length w))) := by
-  let _ : TopologicalSpace (CompleteFlag K n (Fin n → K)) := flagZariskiTopology K n
-  let _ : TopologicalSpace (Finset.univ.inversions ⇑w.symm → K) :=
-    zar K (Finset.univ.inversions ⇑w.symm)
-  let _ : TopologicalSpace (Fin ((TauCeti.permCoxeterSystem n).length w) → K) :=
-    zar K (Fin ((TauCeti.permCoxeterSystem n).length w))
+  let _ := flagZariskiTopology K n; let _ := zar K (Finset.univ.inversions ⇑w.symm)
+  let _ := zar K (Fin ((TauCeti.permCoxeterSystem n).length w))
   have hcard : Fintype.card (Finset.univ.inversions ⇑w.symm) =
       (TauCeti.permCoxeterSystem n).length w := by
     rw [Fintype.card_coe, ← (TauCeti.permCoxeterSystem n).length_inv,
@@ -1238,10 +1212,10 @@ private lemma rank_submatrix_add_finrank_inf_stdCompleteFlag
   have hker_eq : Module.finrank K (LinearMap.ker ψ) =
       Module.finrank K ↥(Wi ⊓ (stdCompleteFlag K n).subspace m) :=
     LinearEquiv.finrank_eq
-      { toFun := fun x ↦ ⟨x.1.1, x.1.2, mem_stdCompleteFlag_subspace_iff.mpr fun j hj ↦
-          congrFun x.2 ⟨j, hj⟩⟩
-        invFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, funext fun a ↦
-          mem_stdCompleteFlag_subspace_iff.mp y.2.2 a.1 a.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.val.property,
+          mem_stdCompleteFlag_subspace_iff.mpr fun j hj ↦ congrFun x.property ⟨j, hj⟩⟩
+        invFun := fun y ↦ ⟨⟨y.val, y.property.1⟩, funext fun a ↦
+          mem_stdCompleteFlag_subspace_iff.mp y.property.2 a.val a.property⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ ↦ Subtype.ext rfl
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
@@ -1250,9 +1224,9 @@ private lemma rank_submatrix_add_finrank_inf_stdCompleteFlag
     ext w; simp only [LinearMap.mem_range, Subtype.exists]
     refine ⟨?_, ?_⟩
     · rintro ⟨_, ⟨v, hv, rfl⟩, rfl⟩
-      exact ⟨fun c ↦ v c.1, funext fun a ↦
+      exact ⟨fun c ↦ v c.val, funext fun a ↦
         Fintype.sum_of_injective (Subtype.val : Ci → Fin n) Subtype.val_injective
-          (fun c : Ci ↦ G a.1 c.1 * v c.1) (fun c : Fin n ↦ G a.1 c * v c)
+          (fun c : Ci ↦ G a.val c.val * v c.val) (fun c : Fin n ↦ G a.val c * v c)
           (fun c hc ↦ by
             rw [mem_stdCompleteFlag_subspace_iff.mp hv c (not_lt.mp fun hlt ↦ hc ⟨⟨c, hlt⟩, rfl⟩),
               mul_zero]) (fun _ ↦ rfl)⟩
@@ -1261,11 +1235,12 @@ private lemma rank_submatrix_add_finrank_inf_stdCompleteFlag
       refine ⟨G *ᵥ v, ⟨v, mem_stdCompleteFlag_subspace_iff.mpr fun c hc ↦
         by simp [v, not_lt.mpr hc], rfl⟩, funext fun a ↦ ?_⟩
       exact (Fintype.sum_of_injective (Subtype.val : Ci → Fin n) Subtype.val_injective
-        (fun c : Ci ↦ G a.1 c.1 * u c) (fun c : Fin n ↦ G a.1 c * v c)
+        (fun c : Ci ↦ G a.val c.val * u c) (fun c : Fin n ↦ G a.val c * v c)
         (fun c hc ↦ by simp [v, show ¬ c.castSucc < i from fun hlt ↦ hc ⟨⟨c, hlt⟩, rfl⟩])
-        (fun c ↦ by simp [v, c.2])).symm
+        (fun c ↦ by simp [v, c.property])).symm
   have hnull := LinearMap.finrank_range_add_finrank_ker ψ
-  rwa [hrange_eq, hker_eq, (g • stdCompleteFlag K n).finrank_subspace i] at hnull
+  rwa [hrange_eq, Matrix.finrank_range_mulVecLin, hker_eq,
+    (g • stdCompleteFlag K n).finrank_subspace i] at hnull
 
 private lemma isClosed_flagZariski_finrank_inf_ge (i m : Fin (n + 1)) (r : ℕ) :
     @IsClosed (CompleteFlag K n (Fin n → K)) (flagZariskiTopology K n)
@@ -1296,12 +1271,9 @@ private lemma isClosed_flagZariski_finrank_inf_ge (i m : Fin (n + 1)) (r : ℕ) 
       fun hminors q ⟨rEmb, cEmb, hq⟩ ↦ by
         rw [hq, RingHom.map_det_submatrix, hGmap, ← submatrix_submatrix]
         exact hminors rEmb cEmb⟩
-  · have hemp : {x : PatchIdx w → K | patchGL w x • stdCompleteFlag K n ∈
-        {F : CompleteFlag K n (Fin n → K) |
-          r ≤ Module.finrank K ↥(F.subspace i ⊓ (stdCompleteFlag K n).subspace m)}} = ∅ := by
-      ext x; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-      have := rank_submatrix_add_finrank_inf_stdCompleteFlag (patchGL w x) i m; omega
-    rw [hemp]; exact isClosed_empty
+  · convert isClosed_empty using 1
+    ext x; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
+    have := rank_submatrix_add_finrank_inf_stdCompleteFlag (patchGL w x) i m; omega
 
 /-- **Zariski closedness of standard Schubert varieties.** -/
 theorem isClosed_flagZariski_stdSchubertVariety (v : Equiv.Perm (Fin n)) :
@@ -1427,7 +1399,7 @@ theorem stdCompleteFlag_mem_oppBorelChart_one_and_notMem_revPerm_three :
       (one_smul _ _).symm, smul_stdCompleteFlag_mem_oppBorelChart_iff_forall_det_ne_zero]
     intro hall; apply hall 0
     let _ : Unique {j : Fin 3 // j ≤ (0 : Fin 3)} :=
-      ⟨⟨⟨0, le_rfl⟩⟩, fun j ↦ Subtype.ext (Fin.le_zero_iff.mp j.2)⟩
+      ⟨⟨⟨0, le_rfl⟩⟩, fun j ↦ Subtype.ext (Fin.le_zero_iff.mp j.property)⟩
     rw [Matrix.det_unique]
     change (((TauCeti.permutationGL (k := ℚ) (Fin.revPerm : Equiv.Perm (Fin 3)))⁻¹ * 1 :
       GL (Fin 3) ℚ) : Matrix (Fin 3) (Fin 3) ℚ) 0 0 = 0
@@ -1460,7 +1432,7 @@ theorem exists_schubert_subvariety_affinePaving_three_rat :
         @PaperLib.AlgebraicGeometry.IsAffinePaving ℚ _ Y
           {w : Equiv.Perm (Fin 3) // (Y ∩ bruhatCell ℚ w).Nonempty}
           instTopologicalSpaceSubtype (@Subtype.instLinearOrder _ lo _)
-          (fun w ↦ ((↑) : Y → CompleteFlag ℚ 3 (Fin 3 → ℚ)) ⁻¹' bruhatCell ℚ w.1) := by
+          (fun w ↦ ((↑) : Y → CompleteFlag ℚ 3 (Fin 3 → ℚ)) ⁻¹' bruhatCell ℚ w.val) := by
   obtain ⟨lo, _, hpav⟩ := exists_isAffinePaving_bruhatCell ℚ 3
   let _ := lo; let _ := flagZariskiTopology ℚ 3; let s₀ : Equiv.Perm (Fin 3) := Equiv.swap 0 1
   let Y := stdSchubertVariety ℚ ((Fin.revPerm : Equiv.Perm (Fin 3)) * s₀)
@@ -1485,11 +1457,11 @@ theorem exists_schubert_subvariety_affinePaving_three_rat :
         Finset.mem_singleton, s₀]; revert w; decide
     rw [hdec, Finset.card_pair (by decide : (1 : Equiv.Perm (Fin 3)) ≠ s₀)]
   refine ⟨lo, hY_closed, hY_ne_univ, hcard, (hpav.inter_of_isClosed hY_closed fun w ↦ ?_).1⟩
-  have heq : Y ∩ bruhatCell ℚ w.1 = bruhatCell ℚ w.1 := Set.inter_eq_right.mpr fun F hFw ↦
-    (bruhatCell_mem_stdSchubertVariety_revPerm_mul_iff hFw).mpr ((hnonempty_iff w.1).mp w.2)
+  have heq : Y ∩ bruhatCell ℚ w.val = bruhatCell ℚ w.val := Set.inter_eq_right.mpr fun _ hFw ↦
+    (bruhatCell_mem_stdSchubertVariety_revPerm_mul_iff hFw).mpr ((hnonempty_iff _).mp w.property)
   let _ := _root_.AlgebraicGeometry.affineZariskiTopology ℚ
-    (Fin ((TauCeti.permCoxeterSystem 3).length w.1))
-  exact ⟨_, ⟨(Homeomorph.setCongr heq).trans (bruhatCellZariskiHomeomorphFin ℚ w.1)⟩⟩
+    (Fin ((TauCeti.permCoxeterSystem 3).length w.val))
+  exact ⟨_, ⟨(Homeomorph.setCongr heq).trans (bruhatCellZariskiHomeomorphFin ℚ w.val)⟩⟩
 
 end Witnesses
 

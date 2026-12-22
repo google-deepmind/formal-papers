@@ -261,9 +261,9 @@ theorem graphonOpNorm_const [IsProbabilityMeasure μ] (p : I) :
     graphonOpNorm (Graphon.const μ p) = (p : ℝ) := by
   refine le_antisymm ?_ ?_
   · have hK : ∀ x y, |(Graphon.const μ p).toSymmKernel x y| ≤ (p : ℝ) := fun x y ↦ by
-      rw [Graphon.coe_toSymmKernel, Graphon.const_apply, abs_of_nonneg p.2.1]
+      rw [Graphon.coe_toSymmKernel, Graphon.const_apply, abs_of_nonneg p.property.1]
     simpa [graphonOpNorm_def, graphonOp_def] using
-      norm_symmKernelOp_le_of_bound (Graphon.const μ p).toSymmKernel p.2.1 hK
+      norm_symmKernelOp_le_of_bound (Graphon.const μ p).toSymmKernel p.property.1 hK
   · let oneLp : Lp ℝ 2 μ := (memLp_const (1 : ℝ)).toLp (fun _ ↦ (1 : ℝ))
     have hone_norm : ‖oneLp‖ = 1 := by
       rw [Lp.norm_toLp (fun _ ↦ (1 : ℝ)) (memLp_const 1),
@@ -279,7 +279,8 @@ theorem graphonOpNorm_const [IsProbabilityMeasure μ] (p : I) :
           dsimp only; rw [Graphon.const_apply, hy, mul_one]
       rw [hInt]; simp
     have hle := (graphonOp (Graphon.const μ p)).le_opNorm oneLp
-    rw [hT_one, norm_smul, hone_norm, mul_one, Real.norm_eq_abs, abs_of_nonneg p.2.1] at hle
+    rw [hT_one, norm_smul, hone_norm, mul_one, Real.norm_eq_abs,
+      abs_of_nonneg p.property.1] at hle
     simpa [graphonOpNorm_def] using hle
 
 end IntegralOperator

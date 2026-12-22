@@ -39,6 +39,11 @@ Categorical theory of bands (`BandCat`) and small limits via compatible sections
   `BandCat.instPreservesLimitForget`, `BandCat.instPreservesLimitsOfShapeForget`,
   `BandCat.instPreservesLimitsOfSizeForget`, `BandCat.instPreservesLimitsForget`: limits and
   preservation by the forgetful functor.
+
+## References
+
+* Toshiro Hiranouchi, *Krasner Completions of Filtered Bands*, arXiv:2609.00820 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 open CategoryTheory Limits
@@ -210,7 +215,7 @@ public lemma sections_mk_apply {F : J ⥤ BandCat.{w}} (x : ∀ j : J, F.obj j)
 
 /-- Compatibility equation `(F.map u).hom (x j) = x k` for `x : Sections F` and `u : j ⟶ k`. -/
 @[simp, grind =] public lemma Sections.map_eq {F : J ⥤ BandCat.{w}} (x : Sections F) {j k : J}
-    (u : j ⟶ k) : (F.map u).hom (x j) = x k := x.2 u
+    (u : j ⟶ k) : (F.map u).hom (x j) = x k := x.property u
 
 /-- Componentwise zero section `(0)_j` in `Sections F`. -/
 public instance instZeroSections (F : J ⥤ BandCat.{w}) : Zero (Sections F) :=
@@ -222,11 +227,12 @@ public instance instOneSections (F : J ⥤ BandCat.{w}) : One (Sections F) :=
 
 /-- Componentwise multiplication `(x * y)_j = x_j * y_j` on `Sections F`. -/
 public instance instMulSections (F : J ⥤ BandCat.{w}) : Mul (Sections F) :=
-  ⟨fun x y ↦ ⟨x.1 * y.1, fun u ↦ by rw [Pi.mul_apply, Pi.mul_apply, map_mul, x.2 u, y.2 u]⟩⟩
+  ⟨fun x y ↦ ⟨x.val * y.val, fun u ↦ by rw [Pi.mul_apply, Pi.mul_apply, map_mul, x.property u,
+      y.property u]⟩⟩
 
 /-- Componentwise natural-number power `(x ^ n)_j = x_j ^ n` on `Sections F`. -/
 public instance instPowNatSections (F : J ⥤ BandCat.{w}) : Pow (Sections F) ℕ :=
-  ⟨fun x n ↦ ⟨x.1 ^ n, fun u ↦ by rw [Pi.pow_apply, Pi.pow_apply, map_pow, x.2 u]⟩⟩
+  ⟨fun x n ↦ ⟨x.val ^ n, fun u ↦ by rw [Pi.pow_apply, Pi.pow_apply, map_pow, x.property u]⟩⟩
 
 /-- Componentwise `CommMonoidWithZero` structure on `Sections F`. -/
 public noncomputable instance instCommMonoidWithZeroSections (F : J ⥤ BandCat.{w}) :
@@ -273,7 +279,7 @@ public noncomputable instance instBandSections (F : J ⥤ BandCat.{w}) :
     exact Band.mul_mem_nullSet (a j) _ (hs j)
   existsUnique_add_mem_nullSet x := by
     let cand : Sections F :=
-      ⟨fun j ↦ Band.addInv (x j), fun u ↦ by rw [(F.map u).hom.map_addInv, x.2 u]⟩
+      ⟨fun j ↦ Band.addInv (x j), fun u ↦ by rw [(F.map u).hom.map_addInv, x.property u]⟩
     refine ⟨cand, fun j ↦ ?_, fun y hy ↦ Sections.ext fun j ↦ ?_⟩
     · change ({x, cand} : Multiset (Sections F)).map (sectionsProjMonoidHom F j) ∈ Band.nullSet
       rw [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton,
@@ -430,15 +436,15 @@ public noncomputable def Sections.equivOfNatIso {F G : J ⥤ BandCat.{w}} (e : F
 /-- Bijection between `Sections F` and `(F ⋙ forget BandCat).sections`. -/
 public def sectionsEquivForgetSections (F : J ⥤ BandCat.{w}) :
     Sections F ≃ (F ⋙ forget BandCat.{w}).sections :=
-  { toFun x := ⟨x.1, fun u ↦ x.2 u⟩, invFun x := ⟨x.1, fun u ↦ x.2 u⟩,
+  { toFun x := ⟨x.val, fun u ↦ x.property u⟩, invFun x := ⟨x.val, fun u ↦ x.property u⟩,
     left_inv _ := rfl, right_inv _ := rfl }
 
 @[simp, grind =] public lemma sectionsEquivForgetSections_apply_coe (F : J ⥤ BandCat.{w})
-    (x : Sections F) (j : J) : (sectionsEquivForgetSections F x).1 j = x j := by rfl
+    (x : Sections F) (j : J) : (sectionsEquivForgetSections F x).val j = x j := by rfl
 
 @[simp, grind =] public lemma sectionsEquivForgetSections_symm_apply (F : J ⥤ BandCat.{w})
     (x : (F ⋙ forget BandCat.{w}).sections) (j : J) :
-    (sectionsEquivForgetSections F).symm x j = x.1 j := by rfl
+    (sectionsEquivForgetSections F).symm x j = x.val j := by rfl
 
 end Sections
 
@@ -513,8 +519,8 @@ public noncomputable instance instPreservesLimitForget (F : J ⥤ BandCat.{max v
           have h := congrFun (congrArg Subtype.val hxy) j
           change (sectionsProj F j) x = (sectionsProj F j) y at h
           exact h,
-        fun s ↦ ⟨⟨s.1, fun u ↦ s.2 u⟩, Subtype.ext <| funext fun j ↦ by
-          change (sectionsProj F j) ⟨s.1, fun u ↦ s.2 u⟩ = s.1 j
+        fun s ↦ ⟨⟨s.val, fun u ↦ s.property u⟩, Subtype.ext <| funext fun j ↦ by
+          change (sectionsProj F j) ⟨s.val, fun u ↦ s.property u⟩ = s.val j
           rfl⟩⟩
 
 /-- `forget BandCat.{max v u}` preserves limits of shape `J`. -/

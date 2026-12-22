@@ -9,7 +9,7 @@ public import PaperLib.Optimization.FirstOrder.ProximalMoreau.Basic
 public import PaperLib.Optimization.FirstOrder.VariableMetricProx
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.Strong
 
 /-!
@@ -63,6 +63,12 @@ and Hilbert spaces, building on `Optimization.ProxMoreau.IsClosedProperConvex`, 
 - **Non-vacuity and sharpness witnesses**:
   `Optimization.isClosedProperStrongConvex_half_norm_sq`,
   `Optimization.not_isClosedProperStrongConvex_const_of_pos`.
+
+## References
+
+* Matthew X. Burns, Jiaming Liang, *Improved Analysis of Restarted Accelerated Gradient and
+  Augmented Lagrangian Methods via Inexact Proximal Point Frameworks*, arXiv:2602.17878 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

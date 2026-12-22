@@ -34,6 +34,11 @@ $\mathcal{B}(X)/\mathcal{F}(X)$ (Berkani--Sarih 2001; Hamdan--Berkani 2024):
   `ContinuousLinearMap.IsBFredholm.isRightBFredholm`,
   `ContinuousLinearMap.isBFredholm_iff_isLeftBFredholm_and_isRightBFredholm`,
   `ContinuousLinearMap.isBFredholm_iff_isDrazinInvertible_finiteRankMk`.
+
+## References
+
+* Kai Yan, *On the spectral identities and fundamental properties of one-sided Drazin inverses
+  in Banach algebras*, arXiv:2504.18995 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,11 +62,12 @@ private lemma isLeftBFredholm_and_isRightBFredholm_of_isBFredholm {T : X →L[�
   have hTn_lower : Tn.HasClosedFiniteCoker := hTn_fred.isLowerSemiFredholm.hasClosedFiniteCoker
   have hKn_fin : FiniteDimensional 𝕜 (T.ker ⊓ (T ^ n).range : Submodule 𝕜 X) := by
     let ι : (T.ker ⊓ (T ^ n).range : Submodule 𝕜 X) →ₗ[𝕜] Tn.ker :=
-      { toFun := fun x ↦ ⟨⟨x.1, x.2.2⟩, Subtype.ext x.2.1⟩
+      { toFun := fun x ↦ ⟨⟨x.val, x.property.2⟩, Subtype.ext x.property.1⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have : FiniteDimensional 𝕜 Tn.ker := hTn_upper.finite_ker
-    exact FiniteDimensional.of_injective ι (fun a b h ↦ Subtype.ext (congrArg (fun z ↦ z.1.1) h))
+    exact FiniteDimensional.of_injective ι (fun a b h ↦ Subtype.ext (congrArg
+        (fun z ↦ z.val.val) h))
   let f : ℕ → ℕ := fun r ↦ Module.finrank 𝕜 (T.ker ⊓ (T ^ (n + r)).range : Submodule 𝕜 X)
   have hf_anti : Antitone f := fun r₁ r₂ hr ↦ by
     have hle : T.ker ⊓ (T ^ (n + r₂)).range ≤ T.ker ⊓ (T ^ (n + r₁)).range :=
@@ -122,14 +128,14 @@ private lemma isLeftBFredholm_and_isRightBFredholm_of_isBFredholm {T : X →L[�
   obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le hnm
   have hj1_eq : n + (j + 1) = m + 1 := by omega
   have hTn_pow_coe : ∀ r : ℕ, ∀ y : (T ^ n).range,
-      ((Tn ^ r) y : X) = (T ^ r) y.1 := by
+      ((Tn ^ r) y : X) = (T ^ r) y.val := by
     intro r
     induction r with
     | zero => intro y; rfl
     | succ r ihr =>
       intro y
       rw [pow_succ', ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
-      change T ((Tn ^ r) y : X) = (T ^ (r + 1)) y.1
+      change T ((Tn ^ r) y : X) = (T ^ (r + 1)) y.val
       rw [ihr, pow_succ', ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
   have hRm_closed : IsClosed ((T ^ m).range : Set X) := by
     have himg : ((T ^ m).range : Set X) = Subtype.val '' ((Tn ^ j).range : Set (T ^ n).range) := by
@@ -144,7 +150,7 @@ private lemma isLeftBFredholm_and_isRightBFredholm_of_isBFredholm {T : X →L[�
           change (T ^ j) ((T ^ n) u) = (T ^ m) u
           rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, ← pow_add,
             show j + n = m by omega]
-      · rcases z.2 with ⟨u, hu⟩
+      · rcases z.property with ⟨u, hu⟩
         refine ⟨u, ?_⟩
         rw [← hyx, ← hz, hTn_pow_coe, ← hu]
         change (T ^ m) u = (T ^ j) ((T ^ n) u)
@@ -166,7 +172,7 @@ private lemma isLeftBFredholm_and_isRightBFredholm_of_isBFredholm {T : X →L[�
           change (T ^ (j + 1)) ((T ^ n) u) = (T ^ (m + 1)) u
           rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, ← pow_add,
             show j + 1 + n = m + 1 by omega]
-      · rcases z.2 with ⟨u, hu⟩
+      · rcases z.property with ⟨u, hu⟩
         refine ⟨u, ?_⟩
         rw [← hyx, ← hz, hTn_pow_coe, ← hu]
         change (T ^ (m + 1)) u = (T ^ (j + 1)) ((T ^ n) u)
@@ -177,10 +183,10 @@ private lemma isLeftBFredholm_and_isRightBFredholm_of_isBFredholm {T : X →L[�
       (hTn_pow_upper (j + 1)).isClosed_range
   let Rm : Submodule 𝕜 X := (T ^ m).range
   let Rm1 : Submodule 𝕜 Rm := Submodule.comap Rm.subtype (T ^ (m + 1)).range
-  have hRm1_closed_sub : IsClosed (Rm1 : Set Rm) := hRm1_closed.preimage continuous_subtype_val
+  have hRm1_closed_sub : IsClosed (Rm1 : Set Rm) := hRm1_closed.preimage continuous_subtypeVal
   have hRm1_cofg : Rm1.CoFG := by
     let ι : Rm →ₗ[𝕜] (T ^ n).range :=
-      { toFun := fun y ↦ ⟨y.1, range_pow_antitone T hnm y.2⟩
+      { toFun := fun y ↦ ⟨y.val, range_pow_antitone T hnm y.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     let φ : Rm →ₗ[𝕜] ((T ^ n).range ⧸ (Tn ^ (j + 1)).range) :=
@@ -192,11 +198,11 @@ private lemma isLeftBFredholm_and_isRightBFredholm_of_isBFredholm {T : X →L[�
         ι, LinearMap.coe_mk, AddHom.coe_mk, Rm1, Submodule.mem_comap, Submodule.coe_subtype]
       refine ⟨?_, ?_⟩
       · rintro ⟨z, hz⟩
-        rcases z.2 with ⟨u, hu⟩
+        rcases z.property with ⟨u, hu⟩
         refine ⟨u, ?_⟩
-        have hz_val : ((Tn ^ (j + 1)) z : X) = y.1 := congrArg Subtype.val hz
+        have hz_val : ((Tn ^ (j + 1)) z : X) = y.val := congrArg Subtype.val hz
         rw [hTn_pow_coe, ← hu] at hz_val
-        change (T ^ (j + 1)) ((T ^ n) u) = y.1 at hz_val
+        change (T ^ (j + 1)) ((T ^ n) u) = y.val at hz_val
         rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def,
           ← pow_add, show j + 1 + n = m + 1 by omega] at hz_val
         exact hz_val
@@ -226,7 +232,7 @@ private lemma isLeftBFredholm_and_isRightBFredholm_of_isBFredholm {T : X →L[�
       have hTmu : (T ^ m) (T u) = (T ^ (m + 1)) u := by
         rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, ← pow_succ]
       rw [map_sub, hTmu]
-      change (Φ x).1 - (T ^ (m + 1)) u = 0
+      change (Φ x).val - (T ^ (m + 1)) u = 0
       rw [hu, sub_self]
     · rintro ⟨_, ⟨u, rfl⟩, z, hz, rfl⟩
       refine ⟨u, ?_⟩
@@ -301,24 +307,24 @@ private lemma isBFredholm_of_isLeftBFredholm_and_isRightBFredholm {T : X →L[�
       Set.mem_preimage]
     refine ⟨?_, ?_⟩
     · rintro ⟨z, hz⟩
-      rcases z.2 with ⟨u, hu⟩
+      rcases z.property with ⟨u, hu⟩
       refine ⟨u, ?_⟩
-      have hz_val : (Td z : X) = y.1 := congrArg Subtype.val hz
+      have hz_val : (Td z : X) = y.val := congrArg Subtype.val hz
       rw [coe_restrictRangePow_apply, ← hu] at hz_val
-      change T ((T ^ d) u) = y.1 at hz_val
+      change T ((T ^ d) u) = y.val at hz_val
       rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, ← pow_succ'] at hz_val
       exact hz_val
     · rintro ⟨u, hu⟩
       refine ⟨⟨(T ^ d) u, ⟨u, rfl⟩⟩, Subtype.ext ?_⟩
       rw [coe_restrictRangePow_apply]
-      change T ((T ^ d) u) = y.1
+      change T ((T ^ d) u) = y.val
       rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, ← pow_succ']
       exact hu
   have hTd_closed : IsClosed (Td.range : Set (T ^ d).range) :=
-    hTd_range_eq ▸ hRd1_closed.preimage continuous_subtype_val
+    hTd_range_eq ▸ hRd1_closed.preimage continuous_subtypeVal
   have hTd_ker_fin : FiniteDimensional 𝕜 Td.ker := by
     let ι : Td.ker →ₗ[𝕜] (T.ker ⊓ (T ^ d).range : Submodule 𝕜 X) :=
-      { toFun := fun y ↦ ⟨y.1.1, congrArg Subtype.val y.2, y.1.2⟩
+      { toFun := fun y ↦ ⟨y.val.val, congrArg Subtype.val y.property, y.val.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     exact FiniteDimensional.of_injective ι

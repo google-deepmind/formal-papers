@@ -37,6 +37,12 @@ J. Vancostenoble, *Mem. Amer. Math. Soc.* 239 (2016), no. 1133).
 * `MeasureTheory.DegenerateH2.tendsto_mul_bendingMoment_sq_div_zero`,
   `MeasureTheory.DegenerateH2.integral_mul_id_bendingMoment_grad_mul_weightedSecondDeriv_div_sqrt`,
   `MeasureTheory.DegenerateH2Clamped.integral_bendingMoment_gradient_mul_gradient_mulIdDeriv`
+
+## References
+
+* Ben Bakary Junior Siriki, Adama Coulibaly, *Boundary Stabilization of a Degenerate
+  Euler-Bernoulli Beam under Axial Force and Time Delay*, arXiv:2512.18179 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -372,14 +378,10 @@ def mulIdDerivW1pL :
     { toFun := mulIdDerivW1pAux (hσ := hσ)
       map_add' u v := by
         apply TauCeti.W1p.ext_value
-        rw [← TauCeti.W1p.valueL_apply (mulIdDerivW1pAux u + mulIdDerivW1pAux v), map_add,
-          TauCeti.W1p.valueL_apply, TauCeti.W1p.valueL_apply]
-        simp only [mulIdDerivW1pAux, TauCeti.W1p.value_mk, map_add]
+        simp only [map_add, mulIdDerivW1pAux, TauCeti.W1p.value_mk]
       map_smul' c u := by
         apply TauCeti.W1p.ext_value
-        rw [RingHom.id_apply, ← TauCeti.W1p.valueL_apply (c • mulIdDerivW1pAux u), map_smul,
-          TauCeti.W1p.valueL_apply]
-        simp only [mulIdDerivW1pAux, TauCeti.W1p.value_mk, map_smul] }
+        simp only [RingHom.id_apply, map_smul, mulIdDerivW1pAux, TauCeti.W1p.value_mk] }
     C fun u ↦ by
       have h1 : ‖mulIdLpL (derivL u)‖ ≤ ‖mulIdLpL‖ * ‖u‖ :=
         (mulIdLpL.le_opNorm _).trans
@@ -435,7 +437,7 @@ theorem gradient_mulIdDerivW1pL_ae (u : DegenerateH2 hσ) :
 private lemma intervalRepresentativeL_mulIdDerivW1pL_eq (u : DegenerateH2 hσ) :
     ∃ w : C(Set.Icc (0 : ℝ) 1, ℝ),
       TauCeti.W1p.intervalRepresentativeL (zero_lt_one : (0 : ℝ) < 1) (mulIdDerivW1pL u) = w ∧
-      ∀ t : Set.Icc (0 : ℝ) 1, w t = t.1 * derivRep u (max t.1 0) := by
+      ∀ t : Set.Icc (0 : ℝ) 1, w t = t.val * derivRep u (max t.val 0) := by
   let f : ℝ → ℝ := fun x ↦ x * derivRep u (max x 0)
   have hcont : ContinuousOn f (Set.Icc (0 : ℝ) 1) := by
     intro x hx
@@ -471,8 +473,8 @@ private lemma intervalRepresentativeL_mulIdDerivW1pL_eq (u : DegenerateH2 hσ) :
         exact ⟨hy1, hy2.2⟩
       refine hc_at.congr (fun y hy ↦ ?_) (by simp [f, max_eq_left hx0.le])
       simp [f, max_eq_left hy.1]
-  let w : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨fun t ↦ f t.1, hcont.comp_continuous continuous_subtype_val
-    fun t ↦ t.2⟩
+  let w : C(Set.Icc (0 : ℝ) 1, ℝ) :=
+    ⟨fun t ↦ f t.val, hcont.comp_continuous continuous_subtypeVal fun t ↦ t.property⟩
   refine ⟨w, ?_, fun _ ↦ rfl⟩
   rw [TauCeti.W1p.intervalRepresentativeL_eq_iff]
   filter_upwards [value_mulIdDerivW1pL_ae_derivRep u, ae_restrict_mem measurableSet_Ioo]

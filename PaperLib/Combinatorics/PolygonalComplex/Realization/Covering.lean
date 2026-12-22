@@ -26,6 +26,11 @@ surjectivity, corner-bijection, and `sideCount`-preservation APIs.
   `CoveringMap.mapE_surjective`, `CoveringMap.mapF_surjective`, `CoveringMap.dartCornerEquiv`,
   `CoveringMap.sideCount_mapE`, `CoveringMap.corner_bijective`, `CoveringMap.cornerEquiv`,
   `CoveringMap.ofCornerBijective`: corner, surjectivity, and side-count API.
+
+## References
+
+* Natalia S. Dergacheva, Anton A. Klyachko, *Forester's lattices and small non-Leighton
+  complexes*, arXiv:2407.06680 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,10 +61,10 @@ structure CoveringMap (C' C : PolygonalComplex.{0, 0, 0}) where
   mapE_rev : ∀ d, mapE (C'.graph.rev d) = C.graph.rev (mapE d)
   sides_mapF : ∀ f', C.sides (mapF f') = C'.sides f'
   side_mapF : ∀ (f' : C'.Face) (k : Fin (C'.sides f')),
-    mapE (C'.side f' k) = C.side (mapF f') ⟨k.1, (sides_mapF f').symm ▸ k.2⟩
+    mapE (C'.side f' k) = C.side (mapF f') ⟨k.val, (sides_mapF f').symm ▸ k.isLt⟩
   star_bijective : ∀ v' : C'.graph.V,
     Function.Bijective (fun d' : {d' : C'.graph.E // C'.graph.src d' = v'} ↦
-      (⟨mapE d'.1, (mapE_src d'.1).trans (congrArg mapV d'.2)⟩ :
+      (⟨mapE d'.val, (mapE_src d'.val).trans (congrArg mapV d'.property)⟩ :
         {d : C.graph.E // C.graph.src d = mapV v'}))
   face_lift_existsUnique : ∀ (f : C.Face) (v' : C'.graph.V),
     mapV v' = C.faceBase f →
@@ -161,7 +166,7 @@ def liftDart (v' : C'.graph.V) (d : C.graph.E) (hv : p.mapV v' = C.graph.src d) 
     {d' : C'.graph.E // C'.graph.src d' = v' ∧ p.mapE d' = d} :=
   let eqv := Equiv.ofBijective _ (p.star_bijective v')
   let s : {d' : C'.graph.E // C'.graph.src d' = v'} := eqv.symm ⟨d, hv.symm⟩
-  ⟨s.1, s.2, congrArg Subtype.val (eqv.apply_symm_apply ⟨d, hv.symm⟩)⟩
+  ⟨s.val, s.property, congrArg Subtype.val (eqv.apply_symm_apply ⟨d, hv.symm⟩)⟩
 
 theorem liftDart_unique {v' : C'.graph.V} {d'₁ d'₂ : C'.graph.E}
     (hs₁ : C'.graph.src d'₁ = v') (hs₂ : C'.graph.src d'₂ = v') (he : p.mapE d'₁ = p.mapE d'₂) :
@@ -178,9 +183,9 @@ def liftPath {C' C : PolygonalComplex.{0, 0, 0}} (p : CoveringMap C' C)
   | _, .nil, v', hv => ⟨v', .nil, ⟨hv⟩⟩
   | _, .cons γ e, v', hv =>
     let res := liftPath p γ v' hv
-    let d' := p.liftDart res.1 e.1 (res.2.2.down.trans e.2.1.symm)
-    ⟨C'.graph.tgt d'.1, res.2.1.cons ⟨d'.1, d'.2.1, rfl⟩,
-      ⟨(p.mapE_tgt d'.1).symm.trans ((congrArg C.graph.tgt d'.2.2).trans e.2.2)⟩⟩
+    let d' := p.liftDart res.1 e.val (res.2.2.down.trans e.property.1.symm)
+    ⟨C'.graph.tgt d'.val, res.2.1.cons ⟨d'.val, d'.property.1, rfl⟩,
+      ⟨(p.mapE_tgt d'.val).symm.trans ((congrArg C.graph.tgt d'.property.2).trans e.property.2)⟩⟩
 
 private theorem liftPath_darts_map {u v : C.graph.V} (γ : C.graph.Path u v)
     (v' : C'.graph.V) (hv : p.mapV v' = u) :
@@ -192,7 +197,7 @@ private theorem liftPath_darts_map {u v : C.graph.V} (γ : C.graph.Path u v)
     rw [liftPath.eq_2]
     dsimp only
     rw [SerreGraph.Path.darts_cons, SerreGraph.Path.darts_cons, List.map_append,
-      List.map_singleton, ih, (p.liftDart _ e.1 _).2.2]
+      List.map_singleton, ih, (p.liftDart _ e.val _).property.2]
 
 private theorem liftPath_unique {u' w₁' w₂' : C'.graph.V}
     (P₁ : C'.graph.Path u' w₁') (P₂ : C'.graph.Path u' w₂')
@@ -223,9 +228,10 @@ private theorem liftPath_unique {u' w₁' w₂' : C'.graph.V}
       have ⟨hinit, hlast⟩ := List.append_inj h hlen
       have hP := ih P₂ hinit
       cases hP
-      have he_eq : p.mapE e₁.1 = p.mapE e₂.1 := List.singleton_injective hlast
-      have hd_eq : e₁.1 = e₂.1 := p.liftDart_unique e₁.2.1 e₂.2.1 he_eq
-      have hw_eq : _ = _ := e₁.2.2.symm.trans ((congrArg C'.graph.tgt hd_eq).trans e₂.2.2)
+      have he_eq : p.mapE e₁.val = p.mapE e₂.val := List.singleton_injective hlast
+      have hd_eq : e₁.val = e₂.val := p.liftDart_unique e₁.property.1 e₂.property.1 he_eq
+      have hw_eq : _ = _ :=
+        e₁.property.2.symm.trans ((congrArg C'.graph.tgt hd_eq).trans e₂.property.2)
       cases hw_eq
       have he' : e₁ = e₂ := Subtype.ext hd_eq
       rw [he']
@@ -278,15 +284,16 @@ private theorem liftPath_end_eq_of_pathHomotopic {u v : C.graph.V} {γ₁ γ₂ 
     refine Eq.trans ?_ (p.liftPath_comp_fst r q v' hv).symm
     refine p.liftPath_end_congr q ?_ _ _
     set w' := (p.liftPath r v' hv).1
-    set d' := p.liftDart w' e.1 ((p.liftPath r v' hv).2.2.down.trans e.2.1.symm)
-    set d'' := p.liftDart (C'.graph.tgt d'.1) (Quiver.reverse e).1
-      (((p.mapE_tgt d'.1).symm.trans ((congrArg C.graph.tgt d'.2.2).trans e.2.2)).trans
-        (Quiver.reverse e).2.1.symm)
-    have hrev_eq : d''.1 = C'.graph.rev d'.1 := by
-      apply p.liftDart_unique d''.2.1 (C'.graph.src_rev d'.1)
-      rw [d''.2.2, p.mapE_rev, d'.2.2, C.graph.reverse_val]
-    change C'.graph.tgt d''.1 = w'
-    rw [hrev_eq, C'.graph.tgt_rev, d'.2.1]
+    set d' := p.liftDart w' e.val ((p.liftPath r v' hv).2.2.down.trans e.property.1.symm)
+    set d'' := p.liftDart (C'.graph.tgt d'.val) (Quiver.reverse e).val
+      (((p.mapE_tgt d'.val).symm.trans
+        ((congrArg C.graph.tgt d'.property.2).trans e.property.2)).trans
+        (Quiver.reverse e).property.1.symm)
+    have hrev_eq : d''.val = C'.graph.rev d'.val := by
+      apply p.liftDart_unique d''.property.1 (C'.graph.src_rev d'.val)
+      rw [d''.property.2, p.mapE_rev, d'.property.2, C.graph.reverse_val]
+    change C'.graph.tgt d''.val = w'
+    rw [hrev_eq, C'.graph.tgt_rev, d'.property.1]
   | cancel_face f r q =>
     refine (p.liftPath_comp_fst (r.comp (C.faceBoundary f)) q v' hv).trans ?_
     refine Eq.trans ?_ (p.liftPath_comp_fst r q v' hv).symm
@@ -406,19 +413,21 @@ theorem isCoveringMap_toRealization (hC : C.IsPathConnected) :
   have : DiscreteTopology F := ⟨rfl⟩
   let actFun (g : C.FundamentalGroup v₀) (v' : F) : F :=
     Quotient.liftOn g
-      (fun γ ↦ ⟨(p.liftPath γ.reverse v'.1 v'.2).1, (p.liftPath γ.reverse v'.1 v'.2).2.2.down⟩)
-      (fun γ₁ γ₂ h ↦ Subtype.ext (p.liftPath_end_eq_of_pathHomotopic h.reverse v'.1 v'.2))
+      (fun γ ↦ ⟨(p.liftPath γ.reverse v'.val v'.property).1,
+        (p.liftPath γ.reverse v'.val v'.property).2.2.down⟩)
+      (fun γ₁ γ₂ h ↦ Subtype.ext
+        (p.liftPath_end_eq_of_pathHomotopic h.reverse v'.val v'.property))
   have hact_one : ∀ v' : F, actFun 1 v' = v' := fun v' ↦ rfl
   have hact_mul : ∀ (g₁ g₂ : C.FundamentalGroup v₀) (v' : F),
       actFun (g₁ * g₂) v' = actFun g₁ (actFun g₂ v') := fun g₁ g₂ v' ↦ by
     induction g₁ using Quotient.ind with | _ γ₁ =>
     induction g₂ using Quotient.ind with | _ γ₂ =>
     apply Subtype.ext
-    change (p.liftPath (γ₁.comp γ₂).reverse v'.1 v'.2).1 =
-      (p.liftPath γ₁.reverse (p.liftPath γ₂.reverse v'.1 v'.2).1
-        (p.liftPath γ₂.reverse v'.1 v'.2).2.2.down).1
+    change (p.liftPath (γ₁.comp γ₂).reverse v'.val v'.property).1 =
+      (p.liftPath γ₁.reverse (p.liftPath γ₂.reverse v'.val v'.property).1
+        (p.liftPath γ₂.reverse v'.val v'.property).2.2.down).1
     rw [Quiver.Path.reverse_comp]
-    exact p.liftPath_comp_fst γ₂.reverse γ₁.reverse v'.1 v'.2
+    exact p.liftPath_comp_fst γ₂.reverse γ₁.reverse v'.val v'.property
   let eπ := C.fundamentalGroupRealizationEquiv hC v₀
   let _ : MulAction (_root_.FundamentalGroup C.Realization (C.realizationVert v₀)) F :=
     { smul := fun g v' ↦ actFun (eπ.symm g) v'
@@ -440,9 +449,9 @@ theorem isCoveringMap_toRealization (hC : C.IsPathConnected) :
   let ΦV (v' : C'.graph.V) : E :=
     let γ : C.graph.Path v₀ (p.mapV v') := (hC.2 v₀ (p.mapV v')).some
     (hq.monodromy (Path.Homotopic.Quotient.mk
-      ((C.serrePathToTopPath γ).map C.realizationIncl.continuous)) (fibEquiv (vBase v'))).1
+      ((C.serrePathToTopPath γ).map C.realizationIncl.continuous)) (fibEquiv (vBase v'))).val
   have hqΦV (v' : C'.graph.V) : q (ΦV v') = C.realizationVert (p.mapV v') :=
-    (hq.monodromy _ _).2
+    (hq.monodromy _ _).property
   have hΦV_transport : ∀ {u v : C.graph.V} (δ : C.graph.Path u v) (u' : C'.graph.V)
       (hu : p.mapV u' = u),
       hq.monodromy (Path.Homotopic.Quotient.mk
@@ -459,12 +468,12 @@ theorem isCoveringMap_toRealization (hC : C.IsPathConnected) :
     let loop : C.graph.Path v₀ v₀ := (γu.comp δ').comp γw.reverse
     have hact_eq : actFun (PathClass.mk loop.reverse) (vBase u') = vBase w' := by
       apply Subtype.ext
-      change (p.liftPath loop.reverse.reverse (vBase u').1 (vBase u').2).1 =
+      change (p.liftPath loop.reverse.reverse (vBase u').val (vBase u').property).1 =
         (p.liftPath γw.reverse w' rfl).1
       rw [Quiver.Path.reverse_reverse, p.liftPath_comp_fst]
       refine p.liftPath_end_congr γw.reverse ?_ _ _
       rw [p.liftPath_comp_fst]
-      have hback : (p.liftPath γu (vBase u').1 (vBase u').2).1 = u' := by
+      have hback : (p.liftPath γu (vBase u').val (vBase u').property).1 = u' := by
         rw [← p.liftPath_comp_fst γu.reverse γu u' rfl]
         exact p.liftPath_end_eq_of_pathHomotopic (PathHomotopic.reverse_comp_self γu) u' rfl
       refine (p.liftPath_end_congr δ' hback _ rfl).trans ?_
@@ -519,8 +528,8 @@ theorem isCoveringMap_toRealization (hC : C.IsPathConnected) :
     have hmon := congrArg (fun q' ↦ hq.monodromy q' (fibEquiv (vBase u'))) htrans
     rw [hq.monodromy_trans_apply, hq.monodromy_trans_apply, hloop_mon] at hmon
     have hcast_mon : ∀ {a b a' b' : C.Realization} (γ : Path.Homotopic.Quotient a b)
-        (ha : a' = a) (hb : b' = b) (e : q ⁻¹' {a'}) (e₀ : q ⁻¹' {a}) (he : e.1 = e₀.1),
-        (hq.monodromy (γ.cast ha hb) e).1 = (hq.monodromy γ e₀).1 := by
+        (ha : a' = a) (hb : b' = b) (e : q ⁻¹' {a'}) (e₀ : q ⁻¹' {a}) (he : e.val = e₀.val),
+        (hq.monodromy (γ.cast ha hb) e).val = (hq.monodromy γ e₀).val := by
       intro a b a' b' γ ha hb e e₀ he
       subst ha hb
       have he' : e = e₀ := Subtype.ext he
@@ -554,11 +563,11 @@ theorem isCoveringMap_toRealization (hC : C.IsPathConnected) :
           have hnil : (p.liftPath Quiver.Path.nil (C'.graph.src d') (p.mapE_src d').symm).1 =
               C'.graph.src d' := congrArg Sigma.fst (liftPath.eq_1 p _ _)
           set lifted := p.liftDart (p.liftPath Quiver.Path.nil (C'.graph.src d')
-            (p.mapE_src d').symm).1 (C.graph.dart (p.mapE d')).1 _
-          have hd_eq : lifted.1 = d' :=
-            p.liftDart_unique (lifted.2.1.trans hnil) rfl
-              (lifted.2.2.trans (C.graph.dart_val (p.mapE d')))
-          change C'.graph.tgt lifted.1 = _
+            (p.mapE_src d').symm).1 (C.graph.dart (p.mapE d')).val _
+          have hd_eq : lifted.val = d' :=
+            p.liftDart_unique (lifted.property.1.trans hnil) rfl
+              (lifted.property.2.trans (C.graph.dart_val (p.mapE d')))
+          change C'.graph.tgt lifted.val = _
           rw [hd_eq]
         have hpath_hom : ((C.serrePathToTopPath (C.graph.dart (p.mapE d')).toPath).map
             C.realizationIncl.continuous).Homotopic
@@ -566,27 +575,28 @@ theorem isCoveringMap_toRealization (hC : C.IsPathConnected) :
           rw [show (C.graph.dart (p.mapE d')).toPath = Quiver.Path.nil.cons _ from rfl,
             C.serrePathToTopPath_cons, C.serrePathToTopPath_nil, Path.map_trans]
           refine (Path.Homotopic.refl_trans _).trans ?_
-          have heq : ((C.dartPathTop (C.graph.dart (p.mapE d')).1).cast
-              (congrArg C.oneSkeletonVert (C.graph.dart (p.mapE d')).2.1.symm)
-              (congrArg C.oneSkeletonVert (C.graph.dart (p.mapE d')).2.2.symm)).map
+          have heq : ((C.dartPathTop (C.graph.dart (p.mapE d')).val).cast
+              (congrArg C.oneSkeletonVert (C.graph.dart (p.mapE d')).property.1.symm)
+              (congrArg C.oneSkeletonVert (C.graph.dart (p.mapE d')).property.2.symm)).map
               C.realizationIncl.continuous =
               (C.dartPathTop (p.mapE d')).map C.realizationIncl.continuous := by
             ext t
-            have hdval : (C.graph.dart (p.mapE d')).1 = p.mapE d' := C.graph.dart_val (p.mapE d')
-            change C.realizationIncl (C.dartPathTop (C.graph.dart (p.mapE d')).1 t) = _
+            have hdval : (C.graph.dart (p.mapE d')).val = p.mapE d' :=
+              C.graph.dart_val (p.mapE d')
+            change C.realizationIncl (C.dartPathTop (C.graph.dart (p.mapE d')).val t) = _
             rw [hdval]
             rfl
           rw [heq]
         have hmon_eq : (hq.monodromy (Path.Homotopic.Quotient.mk
             ((C.dartPathTop (p.mapE d')).map C.realizationIncl.continuous))
             ⟨ΦV (C'.graph.src d'),
-              (hqΦV _).trans (congrArg C.realizationVert (p.mapE_src d').symm)⟩).1 =
+              (hqΦV _).trans (congrArg C.realizationVert (p.mapE_src d').symm)⟩).val =
             Γ 1 := rfl
         have hstep_val := congrArg Subtype.val hstep
         dsimp only at hstep_val
         have hsub : ∀ {a b : C.Realization} (γ₁ γ₂ : Path.Homotopic.Quotient a b)
-            (hγ : γ₁ = γ₂) (e₁ e₂ : q ⁻¹' {a}) (he : e₁.1 = e₂.1),
-            (hq.monodromy γ₁ e₁).1 = (hq.monodromy γ₂ e₂).1 := by
+            (hγ : γ₁ = γ₂) (e₁ e₂ : q ⁻¹' {a}) (he : e₁.val = e₂.val),
+            (hq.monodromy γ₁ e₁).val = (hq.monodromy γ₂ e₂).val := by
           intro _ _ γ₁ γ₂ hγ e₁ e₂ he; subst hγ; rw [Subtype.ext he]
         have hmon2 := hsub _ _ (Quotient.sound hpath_hom)
           ⟨ΦV (C'.graph.src d'),
@@ -719,7 +729,7 @@ theorem isCoveringMap_toRealization (hC : C.IsPathConnected) :
   -- First, `ΦV` induces a bijection `{v' // p.mapV v' = v} ≃ q ⁻¹' {C.realizationVert v}`.
   have hΦV_bij : ∀ v : C.graph.V,
       Function.Bijective (fun v' : {v' : C'.graph.V // p.mapV v' = v} ↦
-        (⟨ΦV v'.1, (hqΦV v'.1).trans (congrArg C.realizationVert v'.2)⟩ :
+        (⟨ΦV v'.val, (hqΦV v'.val).trans (congrArg C.realizationVert v'.property)⟩ :
           q ⁻¹' {C.realizationVert v})) := by
     intro v
     set γv : C.graph.Path v₀ v := (hC.2 v₀ v).some
@@ -727,78 +737,79 @@ theorem isCoveringMap_toRealization (hC : C.IsPathConnected) :
       TauCeti.coveringFiberEquiv hq (Path.Homotopic.Quotient.mk
         ((C.serrePathToTopPath γv).map C.realizationIncl.continuous))
     let liftE : F ≃ {v' : C'.graph.V // p.mapV v' = v} :=
-      { toFun u' := ⟨(p.liftPath γv u'.1 u'.2).1, (p.liftPath γv u'.1 u'.2).2.2.down⟩
-        invFun v' := ⟨(p.liftPath γv.reverse v'.1 v'.2).1,
-          (p.liftPath γv.reverse v'.1 v'.2).2.2.down⟩
+      { toFun u' := ⟨(p.liftPath γv u'.val u'.property).1,
+          (p.liftPath γv u'.val u'.property).2.2.down⟩
+        invFun v' := ⟨(p.liftPath γv.reverse v'.val v'.property).1,
+          (p.liftPath γv.reverse v'.val v'.property).2.2.down⟩
         left_inv u' := Subtype.ext <| by
-          dsimp only
-          rw [← p.liftPath_comp_fst]
-          exact p.liftPath_end_eq_of_pathHomotopic (PathHomotopic.comp_reverse_self γv) u'.1 u'.2
+          dsimp only; rw [← p.liftPath_comp_fst]
+          exact p.liftPath_end_eq_of_pathHomotopic
+            (PathHomotopic.comp_reverse_self γv) u'.val u'.property
         right_inv v' := Subtype.ext <| by
-          dsimp only
-          rw [← p.liftPath_comp_fst]
-          exact p.liftPath_end_eq_of_pathHomotopic (PathHomotopic.reverse_comp_self γv) v'.1 v'.2 }
+          dsimp only; rw [← p.liftPath_comp_fst]
+          exact p.liftPath_end_eq_of_pathHomotopic
+            (PathHomotopic.reverse_comp_self γv) v'.val v'.property }
     have hcomm : (fun v' : {v' : C'.graph.V // p.mapV v' = v} ↦
-        (⟨ΦV v'.1, (hqΦV v'.1).trans (congrArg C.realizationVert v'.2)⟩ :
+        (⟨ΦV v'.val, (hqΦV v'.val).trans (congrArg C.realizationVert v'.property)⟩ :
           q ⁻¹' {C.realizationVert v})) ∘ liftE = monE ∘ fibEquiv := by
       funext u'
-      have htr := hΦV_transport γv u'.1 u'.2
-      have h0 : ΦV u'.1 = (fibEquiv u').1 := by
+      have htr := hΦV_transport γv u'.val u'.property
+      have h0 : ΦV u'.val = (fibEquiv u').val := by
         -- Directly from definition of `ΦV u'`:
-        set γ0 : C.graph.Path v₀ (p.mapV u'.1) := (hC.2 v₀ (p.mapV u'.1)).some
-        have h0eq : ΦV u'.1 = (hq.monodromy (Path.Homotopic.Quotient.mk
-            ((C.serrePathToTopPath (γ0.cast rfl u'.2)).map C.realizationIncl.continuous))
-            (fibEquiv (vBase u'.1))).1 := by
+        set γ0 : C.graph.Path v₀ (p.mapV u'.val) := (hC.2 v₀ (p.mapV u'.val)).some
+        have h0eq : ΦV u'.val = (hq.monodromy (Path.Homotopic.Quotient.mk
+            ((C.serrePathToTopPath (γ0.cast rfl u'.property)).map
+              C.realizationIncl.continuous)) (fibEquiv (vBase u'.val))).val := by
           dsimp only [ΦV]
           have hc : ∀ {a b b' : C.graph.V} (r : C.graph.Path a b) (hb : b = b')
               (e : q ⁻¹' {C.realizationVert a}),
               (hq.monodromy (Path.Homotopic.Quotient.mk
-                ((C.serrePathToTopPath (r.cast rfl hb)).map C.realizationIncl.continuous)) e).1 =
+                ((C.serrePathToTopPath (r.cast rfl hb)).map
+                  C.realizationIncl.continuous)) e).val =
               (hq.monodromy (Path.Homotopic.Quotient.mk
-                ((C.serrePathToTopPath r).map C.realizationIncl.continuous)) e).1 := by
+                ((C.serrePathToTopPath r).map C.realizationIncl.continuous)) e).val := by
             intro _ _ _ r hb e; subst hb; rfl
-          exact (hc γ0 u'.2 _).symm
+          exact (hc γ0 u'.property _).symm
         rw [h0eq]
         let g0 : _root_.FundamentalGroup C.Realization (C.realizationVert v₀) :=
           _root_.FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk
-            ((C.serrePathToTopPath (γ0.cast rfl u'.2)).map C.realizationIncl.continuous))
+            ((C.serrePathToTopPath (γ0.cast rfl u'.property)).map
+              C.realizationIncl.continuous))
         have hg0 : g0.toPath = Path.Homotopic.Quotient.mk
-            ((C.serrePathToTopPath (γ0.cast rfl u'.2)).map C.realizationIncl.continuous) := rfl
+            ((C.serrePathToTopPath (γ0.cast rfl u'.property)).map
+              C.realizationIncl.continuous) := rfl
         rw [← hg0, TauCeti.UniversalCover.monodromy_actionCoverFiberEquiv]
-        refine congrArg (fun x ↦ (fibEquiv x).1) ?_
-        have hsm : g0 • vBase u'.1 = actFun (eπ.symm g0) (vBase u'.1) := rfl
-        rw [hsm]
-        have heπ0 : eπ (PathClass.mk (γ0.cast rfl u'.2).reverse) = g0 := by
+        refine congrArg (fun x ↦ (fibEquiv x).val) ?_
+        change actFun (eπ.symm g0) (vBase u'.val) = u'
+        have heπ0 : eπ (PathClass.mk (γ0.cast rfl u'.property).reverse) = g0 := by
           rw [C.fundamentalGroupRealizationEquiv_apply, C.toTopFundamentalGroup_mk,
             Quiver.Path.reverse_reverse]
         rw [← heπ0, MulEquiv.symm_apply_apply]
         apply Subtype.ext
-        change (p.liftPath (γ0.cast rfl u'.2).reverse.reverse
-          (vBase u'.1).1 (vBase u'.1).2).1 = u'.1
+        change (p.liftPath (γ0.cast rfl u'.property).reverse.reverse
+          (vBase u'.val).val (vBase u'.val).property).1 = u'.val
         rw [Quiver.Path.reverse_reverse]
         have hcast : ∀ {a b b' : C.graph.V} (r : C.graph.Path a b) (hb : b = b')
             (x' : C'.graph.V) (hx : p.mapV x' = a),
             (p.liftPath (r.cast rfl hb) x' hx).1 = (p.liftPath r x' hx).1 := by
           intro _ _ _ r hb x' hx; subst hb; rfl
-        rw [hcast γ0 u'.2, ← p.liftPath_comp_fst γ0.reverse γ0 u'.1 rfl]
-        exact p.liftPath_end_eq_of_pathHomotopic (PathHomotopic.reverse_comp_self γ0) u'.1 rfl
-      have hfib : (⟨ΦV u'.1, (hqΦV u'.1).trans (congrArg C.realizationVert u'.2)⟩ :
+        rw [hcast γ0 u'.property, ← p.liftPath_comp_fst γ0.reverse γ0 u'.val rfl]
+        exact p.liftPath_end_eq_of_pathHomotopic
+          (PathHomotopic.reverse_comp_self γ0) u'.val rfl
+      have hfib : (⟨ΦV u'.val, (hqΦV u'.val).trans (congrArg C.realizationVert u'.property)⟩ :
           q ⁻¹' {C.realizationVert v₀}) = fibEquiv u' := Subtype.ext h0
       rw [hfib] at htr
       refine Subtype.ext ?_
-      change ΦV (liftE u').1 = (monE (fibEquiv u')).1
-      rw [TauCeti.coveringFiberEquiv_apply hq]
-      exact (congrArg Subtype.val htr).symm
+      change ΦV (liftE u').val = (monE (fibEquiv u')).val
+      rw [TauCeti.coveringFiberEquiv_apply hq]; exact (congrArg Subtype.val htr).symm
     have hbij : Function.Bijective ((monE ∘ fibEquiv) ∘ liftE.symm) :=
       (monE.bijective.comp fibEquiv.bijective).comp liftE.symm.bijective
     have hfun : (fun v' : {v' : C'.graph.V // p.mapV v' = v} ↦
-        (⟨ΦV v'.1, (hqΦV v'.1).trans (congrArg C.realizationVert v'.2)⟩ :
+        (⟨ΦV v'.val, (hqΦV v'.val).trans (congrArg C.realizationVert v'.property)⟩ :
           q ⁻¹' {C.realizationVert v})) = (monE ∘ fibEquiv) ∘ liftE.symm := by
       funext v'
       have hv := congrFun hcomm (liftE.symm v')
-      dsimp only [Function.comp_apply] at hv ⊢
-      rw [liftE.apply_symm_apply] at hv
-      exact hv
+      dsimp only [Function.comp_apply] at hv ⊢; rwa [liftE.apply_symm_apply] at hv
     rw [hfun]; exact hbij
   -- Now prove `Φ` is bijective by decomposing `C.Realization` into 0-, 1-, and 2-cells.
   have hΦ_dart : ∀ (d' : C'.graph.E) (t : I),
@@ -954,9 +965,9 @@ theorem isCoveringMap_toRealization (hC : C.IsPathConnected) :
           change C.realizationIncl (C.dartPathTop d 0) = _
           rw [(C.dartPathTop d).source]
         obtain ⟨⟨v', hv'⟩, hΦv⟩ := (hΦV_bij (C.graph.src d)).2 ⟨liftI 0, hq0⟩
-        let d' := (p.liftDart v' d hv').1
-        have hsrc' : C'.graph.src d' = v' := (p.liftDart v' d hv').2.1
-        have hmap' : p.mapE d' = d := (p.liftDart v' d hv').2.2
+        let d' := (p.liftDart v' d hv').val
+        have hsrc' : C'.graph.src d' = v' := (p.liftDart v' d hv').property.1
+        have hmap' : p.mapE d' = d := (p.liftDart v' d hv').property.2
         have hlift_eq : (ΦE d' : I → E) = liftI := by
           refine hq.eq_of_comp_eq (ΦE d').continuous liftI.continuous ?_ 0 ?_
           · funext s
@@ -1024,14 +1035,14 @@ theorem isCoveringMap_toRealization (hC : C.IsPathConnected) :
       (Equiv.symm_apply_apply _ c).symm
     let i : Topology.RelCWComplex.cell (univ : Set C.Realization) n := ce.1
     let g_c : C(Metric.closedBall (0 : Fin n → ℝ) 1, E) :=
-      ⟨fun x ↦ Topology.RelCWComplex.map (C := q ⁻¹' (univ : Set C.Realization)) n c x.1,
+      ⟨fun x ↦ Topology.RelCWComplex.map (C := q ⁻¹' (univ : Set C.Realization)) n c x.val,
         (Topology.RelCWComplex.continuousOn n c).comp_continuous
-          continuous_subtype_val (fun x ↦ x.2)⟩
+          continuous_subtypeVal (fun x ↦ x.property)⟩
     have hqg (x : Metric.closedBall (0 : Fin n → ℝ) 1) :
-        q (g_c x) = Topology.RelCWComplex.map (C := (univ : Set C.Realization)) n i x.1 := by
-      change q (Topology.RelCWComplex.map (C := q ⁻¹' (univ : Set C.Realization)) n c x.1) = _
+        q (g_c x) = Topology.RelCWComplex.map (C := (univ : Set C.Realization)) n i x.val := by
+      change q (Topology.RelCWComplex.map (C := q ⁻¹' (univ : Set C.Realization)) n c x.val) = _
       rw [hc_eq]
-      exact TauCeti.apply_map_cellPreimageEquiv_symm (univ : Set C.Realization) hq ce x.2
+      exact TauCeti.apply_map_cellPreimageEquiv_symm (univ : Set C.Realization) hq ce x.property
     have hpreconnCB : PreconnectedSpace (Metric.closedBall (0 : Fin n → ℝ) 1) :=
       isPreconnected_iff_preconnectedSpace.mp
         (convex_closedBall (0 : Fin n → ℝ) 1).isPreconnected
@@ -1162,7 +1173,7 @@ theorem isCoveringMap_toRealization (hC : C.IsPathConnected) :
         have hxu : g'_c ⟨u, hu⟩ = x := hΦ_bij.1 (hgu.symm.trans (hyu.trans rfl))
         exact ⟨⟨u, hu⟩, by simpa [Set.mem_preimage, hxu] using hxS, hyu⟩
       · rintro ⟨u, huS, rfl⟩
-        exact ⟨⟨g'_c u, huS, hg' u⟩, ⟨u.1, u.2, rfl⟩⟩
+        exact ⟨⟨g'_c u, huS, hg' u⟩, ⟨u.val, u.property, rfl⟩⟩
     rw [hset]
     have hcomp_s : IsCompact (g'_c ⁻¹' S) := (hS.preimage g'_c.continuous).isCompact
     exact (hcomp_s.image g_c.continuous).isClosed
@@ -1205,7 +1216,7 @@ theorem mapV_surjective (hC : C.IsPathConnected) [Nonempty C'.graph.V] :
 theorem mapE_surjective (hC : C.IsPathConnected) [Nonempty C'.graph.V] :
     Function.Surjective p.mapE := fun d ↦ by
   obtain ⟨v', hv'⟩ := p.mapV_surjective hC (C.graph.src d)
-  exact ⟨(p.liftDart v' d hv').1, (p.liftDart v' d hv').2.2⟩
+  exact ⟨(p.liftDart v' d hv').val, (p.liftDart v' d hv').property.2⟩
 
 /-- When `C` is path-connected and `C'` is nonempty, `p.mapF` is surjective. -/
 theorem mapF_surjective (hC : C.IsPathConnected) [Nonempty C'.graph.V] :
@@ -1217,7 +1228,7 @@ theorem mapF_surjective (hC : C.IsPathConnected) [Nonempty C'.graph.V] :
 private lemma darts_facePrefix_eq (C : PolygonalComplex.{0, 0, 0}) (f : C.Face) :
     ∀ (k : ℕ) (hk : k ≤ C.sides f),
       SerreGraph.Path.darts C.graph (C.facePrefix f k hk) =
-        List.ofFn (fun i : Fin k ↦ C.side f ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩)
+        List.ofFn (fun i : Fin k ↦ C.side f ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩)
   | 0, _ => by rw [C.facePrefix_zero, SerreGraph.Path.darts_nil]; rfl
   | k + 1, hk => by
       rw [C.facePrefix_succ, SerreGraph.Path.darts_cons,
@@ -1272,25 +1283,24 @@ def dartCornerEquiv (d' : C'.graph.E) :
       {c : C.Corner // C.outgoing c = p.mapE d'} :=
   Equiv.ofBijective
     (fun c' ↦
-      ⟨⟨p.mapF c'.1.1, ⟨c'.1.2.1, (p.sides_mapF c'.1.1).symm ▸ c'.1.2.2⟩⟩, by
-        rw [PolygonalComplex.outgoing_def]
-        dsimp only
-        rw [← p.side_mapF, ← PolygonalComplex.outgoing_def, c'.2]⟩)
+      ⟨⟨p.mapF c'.val.1, ⟨c'.val.2.val, (p.sides_mapF c'.val.1).symm ▸ c'.val.2.isLt⟩⟩, by
+        rw [PolygonalComplex.outgoing_def]; dsimp only
+        rw [← p.side_mapF, ← PolygonalComplex.outgoing_def, c'.property]⟩)
     (by
       constructor
       · rintro ⟨⟨f₁', k₁'⟩, hc₁⟩ ⟨⟨f₂', k₂'⟩, hc₂⟩ hEq
         have hEq' : (⟨p.mapF f₁', k₁'.cast (p.sides_mapF f₁').symm⟩ : C.Corner) =
             ⟨p.mapF f₂', k₂'.cast (p.sides_mapF f₂').symm⟩ := congrArg Subtype.val hEq
         have hf_eq : p.mapF f₁' = p.mapF f₂' := congrArg Sigma.fst hEq'
-        have hk_val : k₁'.1 = k₂'.1 := congrArg (fun c : C.Corner ↦ c.2.1) hEq'
-        have hk₁ : k₁'.1 ≤ C.sides (p.mapF f₁') := le_of_lt ((p.sides_mapF f₁').symm ▸ k₁'.2)
-        have hk₂ : k₂'.1 ≤ C.sides (p.mapF f₂') := le_of_lt ((p.sides_mapF f₂').symm ▸ k₂'.2)
-        have hv₁ : C'.faceVertex f₁' k₁'.1 = C'.graph.src d' := by
-          rw [C'.faceVertex_of_lt f₁' k₁'.2, ← hc₁, PolygonalComplex.outgoing_def]
-        have hv₂ : C'.faceVertex f₂' k₂'.1 = C'.graph.src d' := by
-          rw [C'.faceVertex_of_lt f₂' k₂'.2, ← hc₂, PolygonalComplex.outgoing_def]
-        have hb₁ := p.liftPath_facePrefix_reverse_fst f₁' k₁'.1 hk₁
-        have hb₂ := p.liftPath_facePrefix_reverse_fst f₂' k₂'.1 hk₂
+        have hk_val : k₁'.val = k₂'.val := congrArg (fun c : C.Corner ↦ c.2.val) hEq'
+        have hk₁ : k₁'.val ≤ C.sides (p.mapF f₁') := by rw [p.sides_mapF]; exact k₁'.isLt.le
+        have hk₂ : k₂'.val ≤ C.sides (p.mapF f₂') := by rw [p.sides_mapF]; exact k₂'.isLt.le
+        have hv₁ : C'.faceVertex f₁' k₁'.val = C'.graph.src d' := by
+          rw [C'.faceVertex_of_lt f₁' k₁'.isLt, ← hc₁, PolygonalComplex.outgoing_def]
+        have hv₂ : C'.faceVertex f₂' k₂'.val = C'.graph.src d' := by
+          rw [C'.faceVertex_of_lt f₂' k₂'.isLt, ← hc₂, PolygonalComplex.outgoing_def]
+        have hb₁ := p.liftPath_facePrefix_reverse_fst f₁' k₁'.val hk₁
+        have hb₂ := p.liftPath_facePrefix_reverse_fst f₂' k₂'.val hk₂
         have hcast_rev : ∀ {f₀ : C.Face} {m : ℕ} (hm : m ≤ C.sides f₀)
             (f₁ : C.Face) (hf : f₀ = f₁) (m₁ : ℕ) (hm₁ : m₁ ≤ C.sides f₁) (hmm : m = m₁)
             (x₁' x₂' : C'.graph.V) (hx : x₁' = x₂') (h1 h2),
@@ -1300,28 +1310,28 @@ def dartCornerEquiv (d' : C'.graph.E) :
               x₂' h2).1 := by
           rintro f₀ m hm _ rfl _ hm₁ rfl x₁' _ rfl h1 h2; rfl
         have hbase_eq : C'.faceBase f₁' = C'.faceBase f₂' :=
-          hb₁.symm.trans ((hcast_rev hk₁ (p.mapF f₂') hf_eq k₂'.1 hk₂ hk_val
-            (C'.faceVertex f₁' k₁'.1) (C'.faceVertex f₂' k₂'.1) (hv₁.trans hv₂.symm) _ _).trans hb₂)
+          hb₁.symm.trans ((hcast_rev hk₁ (p.mapF f₂') hf_eq k₂'.val hk₂ hk_val
+            (C'.faceVertex f₁' k₁'.val) (C'.faceVertex f₂' k₂'.val)
+            (hv₁.trans hv₂.symm) _ _).trans hb₂)
         obtain ⟨f', -, hf'_uniq⟩ :=
           p.face_lift_existsUnique (p.mapF f₂') (C'.faceBase f₂') (p.mapV_faceBase f₂')
         have hf'_eq : f₁' = f₂' :=
           (hf'_uniq f₁' ⟨hf_eq, hbase_eq⟩).trans (hf'_uniq f₂' ⟨rfl, rfl⟩).symm
-        subst hf'_eq
-        exact Subtype.ext (Sigma.ext rfl (heq_of_eq (Fin.ext hk_val)))
+        subst hf'_eq; exact Subtype.ext (Sigma.ext rfl (heq_of_eq (Fin.ext hk_val)))
       · rintro ⟨⟨f, k⟩, hkc⟩
-        have hk_le : k.1 ≤ C.sides f := k.2.le
-        let γ := (C.facePrefix f k.1 hk_le).cast (C.faceVertex_zero f) rfl
-        have hsrc_v : p.mapV (C'.graph.src d') = C.faceVertex f k.1 := by
-          rw [← p.mapE_src, ← hkc, PolygonalComplex.outgoing_def, C.faceVertex_of_lt f k.2]
+        have hk_le : k.val ≤ C.sides f := k.isLt.le
+        let γ := (C.facePrefix f k.val hk_le).cast (C.faceVertex_zero f) rfl
+        have hsrc_v : p.mapV (C'.graph.src d') = C.faceVertex f k.val := by
+          rw [← p.mapE_src, ← hkc, PolygonalComplex.outgoing_def, C.faceVertex_of_lt f k.isLt]
         let v₀' := (p.liftPath γ.reverse (C'.graph.src d') hsrc_v).1
         have hv₀' : p.mapV v₀' = C.faceBase f :=
           (p.liftPath γ.reverse (C'.graph.src d') hsrc_v).2.2.down
         obtain ⟨f', ⟨hf', hbf'⟩, -⟩ := p.face_lift_existsUnique f v₀' hv₀'
         subst hf'
-        have hv_eq : C'.faceVertex f' k.1 = C'.graph.src d' := by
-          have h1 : (p.liftPath γ v₀' hv₀').1 = C'.faceVertex f' k.1 :=
+        have hv_eq : C'.faceVertex f' k.val = C'.graph.src d' := by
+          have h1 : (p.liftPath γ v₀' hv₀').1 = C'.faceVertex f' k.val :=
             (p.liftPath_end_congr γ hbf'.symm hv₀' (p.mapV_faceBase f')).trans
-              (p.liftPath_facePrefix_fst f' k.1 hk_le)
+              (p.liftPath_facePrefix_fst f' k.val hk_le)
           have hcomp := p.liftPath_comp_fst γ.reverse γ (C'.graph.src d') hsrc_v
           have h2 : (p.liftPath γ v₀' hv₀').1 = C'.graph.src d' :=
             hcomp.symm.trans ((p.liftPath_end_eq_of_pathHomotopic
@@ -1330,17 +1340,11 @@ def dartCornerEquiv (d' : C'.graph.E) :
         let k' : Fin (C'.sides f') := k.cast (p.sides_mapF f')
         have hd_out : C'.outgoing ⟨f', k'⟩ = d' := by
           apply p.liftDart_unique (v' := C'.graph.src d')
-          · rw [C'.outgoing_def]
-            dsimp only
-            rw [← C'.faceVertex_of_lt f' k'.2]
-            exact hv_eq
+          · rw [C'.outgoing_def]; dsimp only; rw [← C'.faceVertex_of_lt f' k'.isLt]; exact hv_eq
           · rfl
-          · rw [PolygonalComplex.outgoing_def]
-            dsimp only
-            rw [p.side_mapF]
+          · rw [PolygonalComplex.outgoing_def]; dsimp only; rw [p.side_mapF]
             exact (PolygonalComplex.outgoing_def C ⟨p.mapF f', k⟩).symm.trans hkc
-        refine ⟨⟨⟨f', k'⟩, hd_out⟩, Subtype.ext ?_⟩
-        exact Sigma.ext rfl (heq_of_eq (Fin.ext rfl)))
+        exact ⟨⟨⟨f', k'⟩, hd_out⟩, Subtype.ext (Sigma.ext rfl (heq_of_eq (Fin.ext rfl)))⟩)
 
 /-- Combinatorial covering maps preserve `sideCount` on darts. -/
 theorem sideCount_mapE (d' : C'.graph.E) :
@@ -1362,35 +1366,33 @@ theorem cornerBijective_of_dartCornerBijective {C₁ C₂ : PolygonalComplex.{0,
     (map_src : ∀ d, C₂.graph.src (mapE d) = mapV (C₁.graph.src d))
     (map_sides : ∀ f, C₂.sides (mapF f) = C₁.sides f)
     (map_side : ∀ (f : C₁.Face) (k : Fin (C₁.sides f)),
-      mapE (C₁.side f k) = C₂.side (mapF f) ⟨k.1, (map_sides f).symm ▸ k.2⟩)
+      mapE (C₁.side f k) = C₂.side (mapF f) ⟨k.val, (map_sides f).symm ▸ k.isLt⟩)
     (hstar : ∀ v : C₁.graph.V,
       Function.Bijective (fun d : {d : C₁.graph.E // C₁.graph.src d = v} ↦
-        (⟨mapE d.1, (map_src d.1).trans (congrArg mapV d.2)⟩ :
+        (⟨mapE d.val, (map_src d.val).trans (congrArg mapV d.property)⟩ :
           {e : C₂.graph.E // C₂.graph.src e = mapV v})))
     (hdart : ∀ d : C₁.graph.E,
       Function.Bijective (fun c : {c : C₁.Corner // C₁.outgoing c = d} ↦
-        (⟨⟨mapF c.1.1, ⟨c.1.2.1, (map_sides c.1.1).symm ▸ c.1.2.2⟩⟩, by
-          rw [PolygonalComplex.outgoing_def]
-          dsimp only
-          rw [← map_side, ← PolygonalComplex.outgoing_def, c.2]⟩ :
+        (⟨⟨mapF c.val.1, ⟨c.val.2.val, (map_sides c.val.1).symm ▸ c.val.2.isLt⟩⟩, by
+          rw [PolygonalComplex.outgoing_def]; dsimp only
+          rw [← map_side, ← PolygonalComplex.outgoing_def, c.property]⟩ :
           {c' : C₂.Corner // C₂.outgoing c' = mapE d}))) :
     ∀ v : C₁.graph.V,
       Function.Bijective (fun c : {c : C₁.Corner // C₁.cornerVertex c = v} ↦
-        (⟨⟨mapF c.1.1, ⟨c.1.2.1, (map_sides c.1.1).symm ▸ c.1.2.2⟩⟩, by
-          rw [← C₂.src_outgoing, PolygonalComplex.outgoing_def]
-          dsimp only
+        (⟨⟨mapF c.val.1, ⟨c.val.2.val, (map_sides c.val.1).symm ▸ c.val.2.isLt⟩⟩, by
+          rw [← C₂.src_outgoing, PolygonalComplex.outgoing_def]; dsimp only
           rw [← map_side, map_src, ← PolygonalComplex.outgoing_def, C₁.src_outgoing]
-          exact congrArg mapV c.2⟩ :
+          exact congrArg mapV c.property⟩ :
           {c' : C₂.Corner // C₂.cornerVertex c' = mapV v})) := by
   intro v; constructor
   · rintro ⟨c₁, hv₁⟩ ⟨c₂, hv₂⟩ hEq
-    have hEq' : (⟨mapF c₁.1, ⟨c₁.2.1, (map_sides c₁.1).symm ▸ c₁.2.2⟩⟩ : C₂.Corner) =
-        ⟨mapF c₂.1, ⟨c₂.2.1, (map_sides c₂.1).symm ▸ c₂.2.2⟩⟩ := congrArg Subtype.val hEq
+    have hEq' : (⟨mapF c₁.1, ⟨c₁.2.val, (map_sides c₁.1).symm ▸ c₁.2.isLt⟩⟩ : C₂.Corner) =
+        ⟨mapF c₂.1, ⟨c₂.2.val, (map_sides c₂.1).symm ▸ c₂.2.isLt⟩⟩ := congrArg Subtype.val hEq
     have hc1 : mapE (C₁.outgoing c₁) =
-        C₂.outgoing ⟨mapF c₁.1, ⟨c₁.2.1, (map_sides c₁.1).symm ▸ c₁.2.2⟩⟩ := by
+        C₂.outgoing ⟨mapF c₁.1, ⟨c₁.2.val, (map_sides c₁.1).symm ▸ c₁.2.isLt⟩⟩ := by
       rw [PolygonalComplex.outgoing_def, PolygonalComplex.outgoing_def]; exact map_side c₁.1 c₁.2
     have hc2 : mapE (C₁.outgoing c₂) =
-        C₂.outgoing ⟨mapF c₂.1, ⟨c₂.2.1, (map_sides c₂.1).symm ▸ c₂.2.2⟩⟩ := by
+        C₂.outgoing ⟨mapF c₂.1, ⟨c₂.2.val, (map_sides c₂.1).symm ▸ c₂.2.isLt⟩⟩ := by
       rw [PolygonalComplex.outgoing_def, PolygonalComplex.outgoing_def]; exact map_side c₂.1 c₂.2
     have hout : mapE (C₁.outgoing c₁) = mapE (C₁.outgoing c₂) := by rw [hc1, hc2, hEq']
     have hd : C₁.outgoing c₁ = C₁.outgoing c₂ := congrArg Subtype.val
@@ -1403,17 +1405,17 @@ theorem cornerBijective_of_dartCornerBijective {C₁ C₂ : PolygonalComplex.{0,
   · rintro ⟨c', hv'⟩
     obtain ⟨⟨d, hds⟩, hde⟩ := (hstar v).2 ⟨C₂.outgoing c', (C₂.src_outgoing c').trans hv'⟩
     obtain ⟨⟨c, hcd⟩, hce⟩ := (hdart d).2 ⟨c', (congrArg Subtype.val hde).symm⟩
-    have hce_val : (⟨mapF c.1, ⟨c.2.1, (map_sides c.1).symm ▸ c.2.2⟩⟩ : C₂.Corner) = c' :=
+    have hce_val : (⟨mapF c.1, ⟨c.2.val, (map_sides c.1).symm ▸ c.2.isLt⟩⟩ : C₂.Corner) = c' :=
       congrArg Subtype.val hce
     exact ⟨⟨c, by rw [← C₁.src_outgoing, hcd, hds]⟩, Subtype.ext hce_val⟩
 
 /-- Local corner bijectivity at every vertex `v' : C'.graph.V` of a `CoveringMap`. -/
 theorem corner_bijective (v' : C'.graph.V) :
     Function.Bijective (fun c : {c : C'.Corner // C'.cornerVertex c = v'} ↦
-      (⟨⟨p.mapF c.1.1, ⟨c.1.2.1, (p.sides_mapF c.1.1).symm ▸ c.1.2.2⟩⟩, by
+      (⟨⟨p.mapF c.val.1, ⟨c.val.2.val, (p.sides_mapF c.val.1).symm ▸ c.val.2.isLt⟩⟩, by
         rw [← C.src_outgoing, PolygonalComplex.outgoing_def]; dsimp only
         rw [← p.side_mapF, p.mapE_src, ← PolygonalComplex.outgoing_def, C'.src_outgoing]
-        exact congrArg p.mapV c.2⟩ :
+        exact congrArg p.mapV c.property⟩ :
         {c' : C.Corner // C.cornerVertex c' = p.mapV v'})) :=
   cornerBijective_of_dartCornerBijective p.mapV p.mapE p.mapF p.mapE_src p.sides_mapF
     (fun f k ↦ p.side_mapF f k) p.star_bijective (fun d ↦ (p.dartCornerEquiv d).bijective) v'
@@ -1432,17 +1434,17 @@ def ofCornerBijective {C' C : PolygonalComplex.{0, 0, 0}}
     (mapE_rev : ∀ d, mapE (C'.graph.rev d) = C.graph.rev (mapE d))
     (sides_mapF : ∀ f', C.sides (mapF f') = C'.sides f')
     (side_mapF : ∀ (f' : C'.Face) (k : Fin (C'.sides f')),
-      mapE (C'.side f' k) = C.side (mapF f') ⟨k.1, (sides_mapF f').symm ▸ k.2⟩)
+      mapE (C'.side f' k) = C.side (mapF f') ⟨k.val, (sides_mapF f').symm ▸ k.isLt⟩)
     (star_bijective : ∀ v' : C'.graph.V,
       Function.Bijective (fun d' : {d' : C'.graph.E // C'.graph.src d' = v'} ↦
-        (⟨mapE d'.1, (mapE_src d'.1).trans (congrArg mapV d'.2)⟩ :
+        (⟨mapE d'.val, (mapE_src d'.val).trans (congrArg mapV d'.property)⟩ :
           {d : C.graph.E // C.graph.src d = mapV v'})))
     (corner_bijective : ∀ v' : C'.graph.V,
       Function.Bijective (fun c : {c : C'.Corner // C'.cornerVertex c = v'} ↦
-        (⟨⟨mapF c.1.1, ⟨c.1.2.1, (sides_mapF c.1.1).symm ▸ c.1.2.2⟩⟩, by
+        (⟨⟨mapF c.val.1, ⟨c.val.2.val, (sides_mapF c.val.1).symm ▸ c.val.2.isLt⟩⟩, by
           rw [← C.src_outgoing, PolygonalComplex.outgoing_def]; dsimp only
           rw [← side_mapF, mapE_src, ← PolygonalComplex.outgoing_def, C'.src_outgoing]
-          exact congrArg mapV c.2⟩ :
+          exact congrArg mapV c.property⟩ :
           {c' : C.Corner // C.cornerVertex c' = mapV v'}))) :
     CoveringMap C' C where
   mapV := mapV
@@ -1458,10 +1460,11 @@ def ofCornerBijective {C' C : PolygonalComplex.{0, 0, 0}}
     have hc₀ : C.cornerVertex c₀ = mapV v' := by
       rw [← C.src_outgoing, PolygonalComplex.outgoing_def, ← C.faceBase_def]; exact hv'.symm
     obtain ⟨⟨⟨f', k'⟩, hkv'⟩, himg⟩ := (corner_bijective v').2 ⟨c₀, hc₀⟩
-    have hSigma : (⟨mapF f', ⟨k'.1, (sides_mapF f').symm ▸ k'.2⟩⟩ : C.Corner) = c₀ :=
+    have hSigma : (⟨mapF f', ⟨k'.val, (sides_mapF f').symm ▸ k'.isLt⟩⟩ : C.Corner) = c₀ :=
       congrArg Subtype.val himg
     have hf' : mapF f' = f := congrArg Sigma.fst hSigma
-    have hk'_eq : k' = ⟨0, C'.sides_pos f'⟩ := Fin.ext (congrArg (fun c : C.Corner ↦ c.2.1) hSigma)
+    have hk'_eq : k' = ⟨0, C'.sides_pos f'⟩ :=
+      Fin.ext (congrArg (fun c : C.Corner ↦ c.2.val) hSigma)
     have hbf' : C'.faceBase f' = v' := by
       rw [C'.faceBase_def, ← hk'_eq]
       change C'.graph.src (C'.side (⟨f', k'⟩ : C'.Corner).1 (⟨f', k'⟩ : C'.Corner).2) = v'
@@ -1475,13 +1478,13 @@ def ofCornerBijective {C' C : PolygonalComplex.{0, 0, 0}}
       rw [← C'.faceBase_def]; exact hbf'⟩
     let F_map : {c : C'.Corner // C'.cornerVertex c = v'} →
         {c' : C.Corner // C.cornerVertex c' = mapV v'} :=
-      fun c ↦ ⟨⟨mapF c.1.1, ⟨c.1.2.1, (sides_mapF c.1.1).symm ▸ c.1.2.2⟩⟩, by
+      fun c ↦ ⟨⟨mapF c.val.1, ⟨c.val.2.val, (sides_mapF c.val.1).symm ▸ c.val.2.isLt⟩⟩, by
         rw [← C.src_outgoing, PolygonalComplex.outgoing_def]; dsimp only
         rw [← side_mapF, mapE_src, ← PolygonalComplex.outgoing_def, C'.src_outgoing]
-        exact congrArg mapV c.2⟩
+        exact congrArg mapV c.property⟩
     have himg₁₂ : F_map c₁' = F_map c₂' := Subtype.ext (Sigma.ext (hf₁'.trans hf'.symm)
       ((Fin.heq_ext_iff (congrArg C.sides (hf₁'.trans hf'.symm))).mpr rfl))
-    exact congrArg (fun c : {c : C'.Corner // C'.cornerVertex c = v'} ↦ c.1.1)
+    exact congrArg (fun c : {c : C'.Corner // C'.cornerVertex c = v'} ↦ c.val.1)
       ((corner_bijective v').1 himg₁₂)
 
 end CoveringMap

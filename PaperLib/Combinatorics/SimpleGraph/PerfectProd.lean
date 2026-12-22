@@ -19,33 +19,38 @@ import TauCeti.Combinatorics.Graph.Simple
 This module proves three foundational perfection theorems for graph products directly in Lean with
 standard axioms (avoiding any appeal to the Strong Perfect Graph Theorem):
 
-1. **Lexicographic product with an edgeless graph** (`\label{thm:sg_lex_prod_bot_perfect}`): for
-   any graph `G` and nonempty type `W`, `G.lexProd (⊥ : SimpleGraph W)` is perfect if and only if
+1. **Lexicographic product with an edgeless graph**: for
+   any graph `G` and nonempty type `W`, `G.lexProd (⊥: SimpleGraph W)` is perfect if and only if
    `G` is perfect (`SimpleGraph.isPerfect_lexProd_bot_iff`).
-2. **Cartesian product of complete graphs** (`\label{thm:sg_top_box_prod_top_perfect}`): for
-   arbitrary types `α` and `β`, `(⊤ : SimpleGraph α) □ (⊤ : SimpleGraph β)` is perfect
+2. **Cartesian product of complete graphs**: for
+   arbitrary types `α` and `β`, `(⊤: SimpleGraph α) □ (⊤: SimpleGraph β)` is perfect
    (`SimpleGraph.isPerfect_top_boxProd_top`), proved by realizing every finite induced subgraph as
    the line graph of a finite bipartite graph and applying Kőnig's edge-coloring theorem.
-3. **Tensor product of complete graphs** (`\label{thm:sg_top_tensor_prod_top_perfect}`): for
-   arbitrary types `α` and `β`, `(⊤ : SimpleGraph α).tensorProd (⊤ : SimpleGraph β)` is perfect
+3. **Tensor product of complete graphs**: for
+   arbitrary types `α` and `β`, `(⊤: SimpleGraph α).tensorProd (⊤: SimpleGraph β)` is perfect
    (`SimpleGraph.isPerfect_top_tensorProd_top`), proved via Kőnig's vertex-cover / matching minimax
    theorem on the corresponding finite bipartite graph.
 
 Concrete perfection witnesses (`K₄ □ K₄`, `K₄ × K₄`) and sharpness counterexamples (`K₃ × K₃ × K₃`,
-`C₅ □ K₂`, empty-fiber `lexProd`) are established in `\label{prop:sg_perfect_prod_witnesses}`.
+`C₅ □ K₂`, empty-fiber `lexProd`) are established in.
 
 ## Main declarations
 
 * `SimpleGraph.isPerfect_lexProd_bot_iff`, `SimpleGraph.IsPerfect.lexProd_bot`: perfection of
-  `G.lexProd (⊥ : SimpleGraph W)` for `[Nonempty W]`.
+  `G.lexProd (⊥: SimpleGraph W)` for `[Nonempty W]`.
 * `SimpleGraph.isPerfect_top_boxProd_top`, `SimpleGraph.isPerfect_completeGraph_boxProd`:
-  perfection of `(⊤ : SimpleGraph α) □ (⊤ : SimpleGraph β)`.
+  perfection of `(⊤: SimpleGraph α) □ (⊤: SimpleGraph β)`.
 * `SimpleGraph.isPerfect_top_tensorProd_top`, `SimpleGraph.isPerfect_completeGraph_tensorProd`:
-  perfection of `(⊤ : SimpleGraph α).tensorProd (⊤ : SimpleGraph β)`.
+  perfection of `(⊤: SimpleGraph α).tensorProd (⊤: SimpleGraph β)`.
 * `SimpleGraph.isPerfect_top_fin_four_boxProd`, `SimpleGraph.isPerfect_top_fin_four_tensorProd`,
   `SimpleGraph.not_isPerfect_top_fin_three_tensorPow_three`,
   `SimpleGraph.not_isPerfect_cycleGraph_five_boxProd_top_fin_two`,
   `SimpleGraph.lexProd_empty_isPerfect_witness`: witnesses and sharpness counterexamples.
+
+## References
+
+* Ján Mináč, Tung T. Nguyen, Nguyen Duy Tân, *A complete classification of perfect unitary
+  Cayley graphs*, arXiv:2409.01922 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,20 +81,20 @@ theorem IsPerfect.lexProd_bot {G : SimpleGraph V} (hG : G.IsPerfect) :
   obtain ⟨col⟩ := hcol_T
   let H := (G.lexProd (⊥ : SimpleGraph W)).induce S
   have hH_col : H.Colorable k := by
-    refine ⟨⟨fun p ↦ col ⟨p.1.1, ⟨p.1, p.2, rfl⟩⟩, fun {p q} hpq ↦ ?_⟩⟩
+    refine ⟨⟨fun p ↦ col ⟨p.val.1, ⟨p.val, p.property, rfl⟩⟩, fun {p q} hpq ↦ ?_⟩⟩
     apply col.valid
     rw [induce_adj] at hpq ⊢
     rcases lexProd_adj.mp hpq with hadj | ⟨_, hbot⟩
     · exact hadj
     · exact False.elim hbot
   have hchi_le : H.chromaticNumber ≤ k := hH_col.chromaticNumber_le
-  have hchoose : ∀ x : T, ∃ w : W, (x.1, w) ∈ S := by
+  have hchoose : ∀ x : T, ∃ w : W, (x.val, w) ∈ S := by
     rintro ⟨v, p, hp, rfl⟩
     exact ⟨p.2, hp⟩
-  let lift : T → S := fun x ↦ ⟨(x.1, (hchoose x).choose), (hchoose x).choose_spec⟩
+  let lift : T → S := fun x ↦ ⟨(x.val, (hchoose x).choose), (hchoose x).choose_spec⟩
   have hlift_inj : Function.Injective lift := by
     intro x y hxy
-    exact Subtype.ext (congrArg (fun z : S ↦ z.1.1) hxy)
+    exact Subtype.ext (congrArg (fun z : S ↦ z.val.1) hxy)
   let cS : Finset S := c.map ⟨lift, hlift_inj⟩
   have hcS_cl : H.IsClique (cS : Set S) := by
     rw [Finset.coe_map]
@@ -123,34 +128,35 @@ private def pairBipartite {α β : Type*} (S : Set (α × β)) :
     SimpleGraph ({a : α // ∃ p ∈ S, p.1 = a} ⊕ {b : β // ∃ p ∈ S, p.2 = b}) where
   Adj x y :=
     match x, y with
-    | Sum.inl a, Sum.inr b => (a.1, b.1) ∈ S
-    | Sum.inr b, Sum.inl a => (a.1, b.1) ∈ S
+    | Sum.inl a, Sum.inr b => (a.val, b.val) ∈ S
+    | Sum.inr b, Sum.inl a => (a.val, b.val) ∈ S
     | _, _ => False
   symm := ⟨fun x y h ↦ by cases x <;> cases y <;> simp_all⟩
   loopless := ⟨fun x h ↦ by cases x <;> simp_all⟩
 
 private lemma pairBipartite_adj_inl_inr {α β : Type*} (S : Set (α × β))
     (a : {a : α // ∃ p ∈ S, p.1 = a}) (b : {b : β // ∃ p ∈ S, p.2 = b}) :
-    (pairBipartite S).Adj (Sum.inl a) (Sum.inr b) ↔ (a.1, b.1) ∈ S :=
+    (pairBipartite S).Adj (Sum.inl a) (Sum.inr b) ↔ (a.val, b.val) ∈ S :=
   Iff.rfl
 
 private lemma exists_pair_of_edge {α β : Type*} {S : Set (α × β)}
     (e : (pairBipartite S).edgeSet) :
     ∃ p : S,
-      e.1 = s(Sum.inl ⟨p.1.1, ⟨p.1, p.2, rfl⟩⟩, Sum.inr ⟨p.1.2, ⟨p.1, p.2, rfl⟩⟩) := by
+      e.val = s(Sum.inl ⟨p.val.1, ⟨p.val, p.property, rfl⟩⟩, Sum.inr ⟨p.val.2, ⟨p.val, p.property,
+          rfl⟩⟩) := by
   rcases e with ⟨⟨x, y⟩, he⟩
   cases x with
   | inl a =>
     cases y with
     | inl _ => simp [pairBipartite] at he
     | inr b =>
-      have hmem : (a.1, b.1) ∈ S := he
-      exact ⟨⟨(a.1, b.1), hmem⟩, rfl⟩
+      have hmem : (a.val, b.val) ∈ S := he
+      exact ⟨⟨(a.val, b.val), hmem⟩, rfl⟩
   | inr b =>
     cases y with
     | inl a =>
-      have hmem : (a.1, b.1) ∈ S := he
-      exact ⟨⟨(a.1, b.1), hmem⟩, Sym2.eq_swap⟩
+      have hmem : (a.val, b.val) ∈ S := he
+      exact ⟨⟨(a.val, b.val), hmem⟩, Sym2.eq_swap⟩
     | inr _ => simp [pairBipartite] at he
 
 private noncomputable def edgeToPair {α β : Type*} {S : Set (α × β)}
@@ -159,8 +165,8 @@ private noncomputable def edgeToPair {α β : Type*} {S : Set (α × β)}
   exact (exists_pair_of_edge e).choose
 
 private lemma edgeToPair_spec {α β : Type*} {S : Set (α × β)} (e : (pairBipartite S).edgeSet) :
-    e.1 = s(Sum.inl ⟨(edgeToPair e).1.1, ⟨(edgeToPair e).1, (edgeToPair e).2, rfl⟩⟩,
-      Sum.inr ⟨(edgeToPair e).1.2, ⟨(edgeToPair e).1, (edgeToPair e).2, rfl⟩⟩) := by
+    e.val = s(Sum.inl ⟨(edgeToPair e).val.1, ⟨(edgeToPair e).val, (edgeToPair e).property, rfl⟩⟩,
+      Sum.inr ⟨(edgeToPair e).val.2, ⟨(edgeToPair e).val, (edgeToPair e).property, rfl⟩⟩) := by
   classical
   exact (exists_pair_of_edge e).choose_spec
 
@@ -168,21 +174,23 @@ private lemma edgeToPair_spec {α β : Type*} {S : Set (α × β)} (e : (pairBip
 private noncomputable def pairEquivEdge {α β : Type*} (S : Set (α × β)) :
     S ≃ (pairBipartite S).edgeSet where
   toFun p :=
-    ⟨s(Sum.inl ⟨p.1.1, ⟨p.1, p.2, rfl⟩⟩, Sum.inr ⟨p.1.2, ⟨p.1, p.2, rfl⟩⟩), p.2⟩
+    ⟨s(Sum.inl ⟨p.val.1, ⟨p.val, p.property, rfl⟩⟩, Sum.inr ⟨p.val.2, ⟨p.val, p.property, rfl⟩⟩),
+        p.property⟩
   invFun := edgeToPair
   left_inv p := by
     let e : (pairBipartite S).edgeSet :=
-      ⟨s(Sum.inl ⟨p.1.1, ⟨p.1, p.2, rfl⟩⟩, Sum.inr ⟨p.1.2, ⟨p.1, p.2, rfl⟩⟩), p.2⟩
+      ⟨s(Sum.inl ⟨p.val.1, ⟨p.val, p.property, rfl⟩⟩, Sum.inr ⟨p.val.2, ⟨p.val, p.property,
+          rfl⟩⟩), p.property⟩
     have hs := edgeToPair_spec e
-    have hinl : Sum.inl (⟨p.1.1, ⟨p.1, p.2, rfl⟩⟩ : {a : α // ∃ q ∈ S, q.1 = a}) ∈
-        (s(Sum.inl ⟨(edgeToPair e).1.1, ⟨(edgeToPair e).1, (edgeToPair e).2, rfl⟩⟩,
-          Sum.inr ⟨(edgeToPair e).1.2, ⟨(edgeToPair e).1, (edgeToPair e).2, rfl⟩⟩) :
+    have hinl : Sum.inl (⟨p.val.1, ⟨p.val, p.property, rfl⟩⟩ : {a : α // ∃ q ∈ S, q.1 = a}) ∈
+        (s(Sum.inl ⟨(edgeToPair e).val.1, ⟨(edgeToPair e).val, (edgeToPair e).property, rfl⟩⟩,
+          Sum.inr ⟨(edgeToPair e).val.2, ⟨(edgeToPair e).val, (edgeToPair e).property, rfl⟩⟩) :
           Sym2 ({a : α // ∃ q ∈ S, q.1 = a} ⊕ {b : β // ∃ q ∈ S, q.2 = b})) := by
       rw [← hs]
       exact Sym2.mem_mk_left _ _
-    have hinr : Sum.inr (⟨p.1.2, ⟨p.1, p.2, rfl⟩⟩ : {b : β // ∃ q ∈ S, q.2 = b}) ∈
-        (s(Sum.inl ⟨(edgeToPair e).1.1, ⟨(edgeToPair e).1, (edgeToPair e).2, rfl⟩⟩,
-          Sum.inr ⟨(edgeToPair e).1.2, ⟨(edgeToPair e).1, (edgeToPair e).2, rfl⟩⟩) :
+    have hinr : Sum.inr (⟨p.val.2, ⟨p.val, p.property, rfl⟩⟩ : {b : β // ∃ q ∈ S, q.2 = b}) ∈
+        (s(Sum.inl ⟨(edgeToPair e).val.1, ⟨(edgeToPair e).val, (edgeToPair e).property, rfl⟩⟩,
+          Sum.inr ⟨(edgeToPair e).val.2, ⟨(edgeToPair e).val, (edgeToPair e).property, rfl⟩⟩) :
           Sym2 ({a : α // ∃ q ∈ S, q.1 = a} ⊕ {b : β // ∃ q ∈ S, q.2 = b})) := by
       rw [← hs]
       exact Sym2.mem_mk_right _ _
@@ -194,8 +202,9 @@ private noncomputable def pairEquivEdge {α β : Type*} (S : Set (α × β)) :
 
 private lemma pairEquivEdge_mem_iff {α β : Type*} {S : Set (α × β)} (p : S)
     (v : {a : α // ∃ q ∈ S, q.1 = a} ⊕ {b : β // ∃ q ∈ S, q.2 = b}) :
-    v ∈ (pairEquivEdge S p).1 ↔
-      v = Sum.inl ⟨p.1.1, ⟨p.1, p.2, rfl⟩⟩ ∨ v = Sum.inr ⟨p.1.2, ⟨p.1, p.2, rfl⟩⟩ :=
+    v ∈ (pairEquivEdge S p).val ↔
+      v = Sum.inl ⟨p.val.1, ⟨p.val, p.property, rfl⟩⟩ ∨
+          v = Sum.inr ⟨p.val.2, ⟨p.val, p.property, rfl⟩⟩ :=
   Sym2.mem_iff
 
 private lemma pairBipartite_isBipartition {α β : Type*} (S : Set (α × β))
@@ -217,8 +226,8 @@ private lemma pairBipartite_isBipartition {α β : Type*} (S : Set (α × β))
     · left; exact Finset.mem_image.mpr ⟨x, Finset.mem_univ _, rfl⟩
     · right; exact Finset.mem_image.mpr ⟨x, Finset.mem_univ _, rfl⟩
   isLink {e x y} he := by
-    have hadj : (pairBipartite S).Adj x.1 y.1 :=
-      (Graph.ofSimpleGraph_adj_iff (G := pairBipartite S) x.1 y.1).mp ⟨e, he⟩
+    have hadj : (pairBipartite S).Adj x.val y.val :=
+      (Graph.ofSimpleGraph_adj_iff (G := pairBipartite S) x.val y.val).mp ⟨e, he⟩
     rcases x with ⟨a | b, hx⟩ <;> rcases y with ⟨a' | b', hy⟩
     · exact False.elim hadj
     · exact Or.inl ⟨Finset.mem_image.mpr ⟨a, Finset.mem_univ _, rfl⟩,
@@ -259,21 +268,21 @@ theorem isPerfect_top_boxProd_top :
           rw [lineGraph_adj_iff_exists] at hline
           rcases hline with ⟨hne, v, hv1, hv2⟩
           have hpq : p ≠ q := fun h ↦ hne (congrArg (pairEquivEdge S) h)
-          change ((⊤ : SimpleGraph α) □ (⊤ : SimpleGraph β)).Adj p.1 q.1
+          change ((⊤ : SimpleGraph α) □ (⊤ : SimpleGraph β)).Adj p.val q.val
           simp only [boxProd_adj, top_adj, ne_eq]
           rw [pairEquivEdge_mem_iff] at hv1 hv2
           cases v with
           | inl a =>
             rcases hv1 with hv1 | hfalse; swap; · cases hfalse
             rcases hv2 with hv2 | hfalse; swap; · cases hfalse
-            have heq1 : p.1.1 = q.1.1 :=
+            have heq1 : p.val.1 = q.val.1 :=
               (congrArg Subtype.val (Sum.inl.inj hv1)).symm.trans
                 (congrArg Subtype.val (Sum.inl.inj hv2))
             exact Or.inr ⟨fun heq2 ↦ hpq (Subtype.ext (Prod.ext heq1 heq2)), heq1⟩
           | inr b =>
             rcases hv1 with hfalse | hv1; · cases hfalse
             rcases hv2 with hfalse | hv2; · cases hfalse
-            have heq2 : p.1.2 = q.1.2 :=
+            have heq2 : p.val.2 = q.val.2 :=
               (congrArg Subtype.val (Sum.inr.inj hv1)).symm.trans
                 (congrArg Subtype.val (Sum.inr.inj hv2))
             exact Or.inl ⟨fun heq1 ↦ hpq (Subtype.ext (Prod.ext heq1 heq2)), heq2⟩
@@ -286,11 +295,11 @@ theorem isPerfect_top_boxProd_top :
           refine ⟨hne, ?_⟩
           simp only [boxProd_adj, top_adj, ne_eq] at hadj
           rcases hadj with ⟨_, heq2⟩ | ⟨_, heq1⟩
-          · refine ⟨Sum.inr ⟨p.1.2, ⟨p.1, p.2, rfl⟩⟩, ?_, ?_⟩
+          · refine ⟨Sum.inr ⟨p.val.2, ⟨p.val, p.property, rfl⟩⟩, ?_, ?_⟩
             · rw [pairEquivEdge_mem_iff]; exact Or.inr rfl
             · rw [pairEquivEdge_mem_iff]
               exact Or.inr (congrArg Sum.inr (Subtype.ext heq2))
-          · refine ⟨Sum.inl ⟨p.1.1, ⟨p.1, p.2, rfl⟩⟩, ?_, ?_⟩
+          · refine ⟨Sum.inl ⟨p.val.1, ⟨p.val, p.property, rfl⟩⟩, ?_, ?_⟩
             · rw [pairEquivEdge_mem_iff]; exact Or.inl rfl
             · rw [pairEquivEdge_mem_iff]
               exact Or.inl (congrArg Sum.inl (Subtype.ext heq1)) }
@@ -303,15 +312,16 @@ theorem isPerfect_top_boxProd_top :
     · obtain ⟨v, hv⟩ := B.exists_maximal_degree_vertex
       rw [hv]
       let mapW (w : {w // w ∈ B.neighborFinset v}) : S :=
-        (pairEquivEdge S).symm ⟨s(v, w.1), B.mem_edgeSet.2 ((B.mem_neighborFinset v w.1).1 w.2)⟩
+        (pairEquivEdge S).symm ⟨s(v, w.val), B.mem_edgeSet.2
+            ((B.mem_neighborFinset v w.val).1 w.property)⟩
       have hmapW_inj : Function.Injective mapW := by
         intro w₁ w₂ hw
-        have hsym := congrArg (fun x ↦ (pairEquivEdge S x).1) hw
+        have hsym := congrArg (fun x ↦ (pairEquivEdge S x).val) hw
         simp only [mapW, Equiv.apply_symm_apply] at hsym
-        have hmem : w₂.1 ∈ s(v, w₁.1) := by rw [hsym]; exact Sym2.mem_mk_right _ _
+        have hmem : w₂.val ∈ s(v, w₁.val) := by rw [hsym]; exact Sym2.mem_mk_right _ _
         rcases Sym2.mem_iff.mp hmem with hvw | hw12
         · exfalso
-          have hbw : B.Adj v w₂.1 := (B.mem_neighborFinset v w₂.1).1 w₂.2
+          have hbw : B.Adj v w₂.val := (B.mem_neighborFinset v w₂.val).1 w₂.property
           exact hbw.ne hvw.symm
         · exact Subtype.ext hw12.symm
       let fset : Finset S := (B.neighborFinset v).attach.map ⟨mapW, hmapW_inj⟩
@@ -323,9 +333,9 @@ theorem isPerfect_top_boxProd_top :
         obtain ⟨w₁, _, rfl⟩ := hx
         obtain ⟨w₂, _, rfl⟩ := hy
         have h_edge_ne :
-            (⟨s(v, w₁.1), B.mem_edgeSet.2 ((B.mem_neighborFinset v w₁.1).1 w₁.2)⟩ :
+            (⟨s(v, w₁.val), B.mem_edgeSet.2 ((B.mem_neighborFinset v w₁.val).1 w₁.property)⟩ :
               B.edgeSet) ≠
-            ⟨s(v, w₂.1), B.mem_edgeSet.2 ((B.mem_neighborFinset v w₂.1).1 w₂.2)⟩ := by
+            ⟨s(v, w₂.val), B.mem_edgeSet.2 ((B.mem_neighborFinset v w₂.val).1 w₂.property)⟩ := by
           intro h
           exact hne (congrArg (pairEquivEdge S).symm h)
         have hline : B.lineGraph.Adj
@@ -377,19 +387,19 @@ theorem isPerfect_top_tensorProd_top :
   let H := ((⊤ : SimpleGraph α).tensorProd (⊤ : SimpleGraph β)).induce S
   let G := Graph.ofSimpleGraph B
   have hLR := pairBipartite_isBipartition S
-  let _ : Fintype B.edgeSet := inferInstance
-  let _ : Fintype E(G) := Fintype.ofEquiv B.edgeSet (Graph.ofSimpleGraphEdgeSetEquiv B).symm
-  obtain ⟨x, hxM, hxsum⟩ := hLR.exists_isCapacitatedMatching_sum_eq_vertexCoverNum
-  have hmatch : G.IsMatching {e | x e = 1} := hxM.isMatching_setOf_eq_one
+  have : Finite E(G) := Finite.of_equiv B.edgeSet (Graph.ofSimpleGraphEdgeSetEquiv B).symm
+  obtain ⟨M, hmatch, hMcard⟩ := hLR.exists_isMatching_card_eq_vertexCoverNum
   obtain ⟨C, hCcard, hCcov⟩ := B.vertexCoverNum_exists
   have hCfin : C.Finite := Set.toFinite C
   let Cf : Finset ({a : α // ∃ p ∈ S, p.1 = a} ⊕ {b : β // ∃ p ∈ S, p.2 = b}) := hCfin.toFinset
   have hcol_H : H.Colorable Cf.card := by
     have hmem : ∀ p : S, ∃ c ∈ Cf,
-        c = Sum.inl ⟨p.1.1, ⟨p.1, p.2, rfl⟩⟩ ∨ c = Sum.inr ⟨p.1.2, ⟨p.1, p.2, rfl⟩⟩ := by
+        c = Sum.inl ⟨p.val.1, ⟨p.val, p.property, rfl⟩⟩ ∨
+          c = Sum.inr ⟨p.val.2, ⟨p.val, p.property, rfl⟩⟩ := by
       intro p
-      have hadj : B.Adj (Sum.inl ⟨p.1.1, ⟨p.1, p.2, rfl⟩⟩) (Sum.inr ⟨p.1.2, ⟨p.1, p.2, rfl⟩⟩) :=
-        p.2
+      have hadj : B.Adj (Sum.inl ⟨p.val.1, ⟨p.val, p.property, rfl⟩⟩)
+          (Sum.inr ⟨p.val.2, ⟨p.val, p.property, rfl⟩⟩) :=
+        p.property
       rcases hCcov hadj with ha | hb
       · exact ⟨_, hCfin.mem_toFinset.2 ha, Or.inl rfl⟩
       · exact ⟨_, hCfin.mem_toFinset.2 hb, Or.inr rfl⟩
@@ -404,37 +414,22 @@ theorem isPerfect_top_tensorProd_top :
     rcases (hmem p).choose_spec.2 with hp1 | hp2 <;>
       rcases (hmem q).choose_spec.2 with hq1 | hq2
     · exact hpq.1 (congrArg (fun v ↦ match v with
-        | Sum.inl a => a.1
-        | Sum.inr _ => p.1.1) (hp1.symm.trans (hce.trans hq1)))
+        | Sum.inl a => a.val
+        | Sum.inr _ => p.val.1) (hp1.symm.trans (hce.trans hq1)))
     · cases hp1.symm.trans (hce.trans hq2)
     · cases hp2.symm.trans (hce.trans hq1)
     · exact hpq.2 (congrArg (fun v ↦ match v with
-        | Sum.inr b => b.1
-        | Sum.inl _ => p.1.2) (hp2.symm.trans (hce.trans hq2)))
+        | Sum.inr b => b.val
+        | Sum.inl _ => p.val.2) (hp2.symm.trans (hce.trans hq2)))
   have hchi_le : H.chromaticNumber ≤ (Cf.card : ℕ∞) := hcol_H.chromaticNumber_le
   have hCf_eq : (Cf.card : ℕ∞) = B.vertexCoverNum := by
     rw [← hCcard, ← hCfin.coe_toFinset, Set.encard_coe_eq_coe_finsetCard]
   have htoSimple : G.toSimpleGraph.vertexCoverNum = B.vertexCoverNum :=
     vertexCoverNum_congr (Graph.toSimpleGraphOfSimpleGraphIso B)
-  let hmatch_fin : Finset E(G) := Finset.univ.filter fun e ↦ x e = 1
-  have hmatch_card : hmatch_fin.card = ∑ e : E(G), x e := by
-    have hsum1 : ∑ e : E(G), x e =
-        ∑ _e ∈ hmatch_fin, 1 + ∑ _e ∈ Finset.univ \ hmatch_fin, 0 := by
-      rw [← Finset.sum_sdiff (Finset.subset_univ hmatch_fin), add_comm]
-      congr 1
-      · refine Finset.sum_congr rfl fun e he ↦ ?_
-        exact (Finset.mem_filter.mp he).2
-      · refine Finset.sum_congr rfl fun e he ↦ ?_
-        have hne1 : x e ≠ 1 := by
-          intro h1
-          exact (Finset.mem_sdiff.mp he).2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1⟩)
-        have hle1 := hxM.apply_le_one e
-        omega
-    simpa [hmatch_fin] using hsum1.symm
   let M_S : Finset S :=
-    hmatch_fin.map ⟨fun e ↦ (pairEquivEdge S).symm ⟨e.1, e.2⟩, by
+    M.map ⟨fun e ↦ (pairEquivEdge S).symm ⟨e.val, e.property⟩, by
       intro e₁ e₂ h
-      have := congrArg (fun p ↦ (pairEquivEdge S p).1) h
+      have := congrArg (fun p ↦ (pairEquivEdge S p).val) h
       simp only [Equiv.apply_symm_apply] at this
       exact Subtype.ext this⟩
   have hM_clique : H.IsClique (M_S : Set S) := by
@@ -442,21 +437,22 @@ theorem isPerfect_top_tensorProd_top :
     rw [Finset.mem_coe, Finset.mem_map] at hp hq
     obtain ⟨e₁, he₁, rfl⟩ := hp
     obtain ⟨e₂, he₂, rfl⟩ := hq
-    have he₁_m : e₁ ∈ ({e | x e = 1} : Set E(G)) := (Finset.mem_filter.mp he₁).2
-    have he₂_m : e₂ ∈ ({e | x e = 1} : Set E(G)) := (Finset.mem_filter.mp he₂).2
+    have he₁_m : e₁ ∈ (M : Set E(G)) := he₁
+    have he₂_m : e₂ ∈ (M : Set E(G)) := he₂
     have he_ne : e₁ ≠ e₂ := fun h ↦ hne (congrArg _ h)
     have hinc_pair (e : E(G)) :
-        let p := (pairEquivEdge S).symm ⟨e.1, e.2⟩
-        G.Inc e.1 (Sum.inl ⟨p.1.1, ⟨p.1, p.2, rfl⟩⟩) ∧
-          G.Inc e.1 (Sum.inr ⟨p.1.2, ⟨p.1, p.2, rfl⟩⟩) := by
+        let p := (pairEquivEdge S).symm ⟨e.val, e.property⟩
+        G.Inc e.val (Sum.inl ⟨p.val.1, ⟨p.val, p.property, rfl⟩⟩) ∧
+          G.Inc e.val (Sum.inr ⟨p.val.2, ⟨p.val, p.property, rfl⟩⟩) := by
       intro p
-      have he_eq : e.1 = (pairEquivEdge S p).1 := by
+      have he_eq : e.val = (pairEquivEdge S p).val := by
         simp [p]
-      have hlink : G.IsLink e.1
-          (Sum.inl ⟨p.1.1, ⟨p.1, p.2, rfl⟩⟩) (Sum.inr ⟨p.1.2, ⟨p.1, p.2, rfl⟩⟩) := by
+      have hlink : G.IsLink e.val
+          (Sum.inl ⟨p.val.1, ⟨p.val, p.property, rfl⟩⟩)
+          (Sum.inr ⟨p.val.2, ⟨p.val, p.property, rfl⟩⟩) := by
         refine ⟨he_eq, ?_⟩
         rw [he_eq]
-        exact (pairEquivEdge S p).2
+        exact (pairEquivEdge S p).property
       exact ⟨hlink.inc_left, hlink.inc_right⟩
     obtain ⟨h1L, h1R⟩ := hinc_pair e₁
     obtain ⟨h2L, h2R⟩ := hinc_pair e₂
@@ -464,21 +460,21 @@ theorem isPerfect_top_tensorProd_top :
     simp only [tensorProd_adj, top_adj, ne_eq]
     refine ⟨fun hfst ↦ ?_, fun hsnd ↦ ?_⟩
     · apply he_ne
-      let p₁ := (pairEquivEdge S).symm ⟨e₁.1, e₁.2⟩
-      let p₂ := (pairEquivEdge S).symm ⟨e₂.1, e₂.2⟩
-      have hfst' : p₁.1.1 = p₂.1.1 := hfst
-      have h2L' : G.Inc e₂.1 (Sum.inl ⟨p₁.1.1, ⟨p₁.1, p₁.2, rfl⟩⟩) := by
+      let p₁ := (pairEquivEdge S).symm ⟨e₁.val, e₁.property⟩
+      let p₂ := (pairEquivEdge S).symm ⟨e₂.val, e₂.property⟩
+      have hfst' : p₁.val.1 = p₂.val.1 := hfst
+      have h2L' : G.Inc e₂.val (Sum.inl ⟨p₁.val.1, ⟨p₁.val, p₁.property, rfl⟩⟩) := by
         simpa only [hfst'] using h2L
       exact hmatch.eq_of_inc he₁_m he₂_m h1L h2L'
     · apply he_ne
-      let p₁ := (pairEquivEdge S).symm ⟨e₁.1, e₁.2⟩
-      let p₂ := (pairEquivEdge S).symm ⟨e₂.1, e₂.2⟩
-      have hsnd' : p₁.1.2 = p₂.1.2 := hsnd
-      have h2R' : G.Inc e₂.1 (Sum.inr ⟨p₁.1.2, ⟨p₁.1, p₁.2, rfl⟩⟩) := by
+      let p₁ := (pairEquivEdge S).symm ⟨e₁.val, e₁.property⟩
+      let p₂ := (pairEquivEdge S).symm ⟨e₂.val, e₂.property⟩
+      have hsnd' : p₁.val.2 = p₂.val.2 := hsnd
+      have h2R' : G.Inc e₂.val (Sum.inr ⟨p₁.val.2, ⟨p₁.val, p₁.property, rfl⟩⟩) := by
         simpa only [hsnd'] using h2R
       exact hmatch.eq_of_inc he₁_m he₂_m h1R h2R'
   have hM_card : (M_S.card : ℕ∞) = B.vertexCoverNum := by
-    rw [Finset.card_map, hmatch_card, ← htoSimple, ← hxsum]
+    rw [Finset.card_map, hMcard, htoSimple]
   have hle_clique : B.vertexCoverNum ≤ H.cliqueNum := by
     rw [← hM_card]
     exact Nat.cast_le.mpr hM_clique.card_le_cliqueNum
@@ -535,7 +531,7 @@ theorem lexProd_empty_isPerfect_witness :
     ((cycleGraph 5).lexProd (⊥ : SimpleGraph Empty)).IsPerfect ∧ ¬ (cycleGraph 5).IsPerfect := by
   refine ⟨?_, not_isPerfect_cycleGraph_of_odd_five_le (by decide) le_rfl⟩
   intro S _
-  have : IsEmpty S := ⟨fun p ↦ p.1.2.elim⟩
+  have : IsEmpty S := ⟨fun p ↦ p.val.2.elim⟩
   simp [chromaticNumber_eq_zero_of_isEmpty, cliqueNum_of_isEmpty]
 
 end WitnessesAndSharpness

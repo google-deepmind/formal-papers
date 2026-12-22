@@ -197,8 +197,8 @@ theorem isInvariantPairing_flip_iff :
 `(σ, ρ)`-invariant pairings. -/
 def invariantPairingsFlipEquiv (ρ : Representation k G V) (σ : Representation k G W) :
     invariantPairings ρ σ ≃ₗ[k] invariantPairings σ ρ where
-  toFun B := ⟨B.1.flip, mem_invariantPairings.mpr (mem_invariantPairings.mp B.2).flip⟩
-  invFun C := ⟨C.1.flip, mem_invariantPairings.mpr (mem_invariantPairings.mp C.2).flip⟩
+  toFun B := ⟨B.val.flip, mem_invariantPairings.mpr (mem_invariantPairings.mp B.property).flip⟩
+  invFun C := ⟨C.val.flip, mem_invariantPairings.mpr (mem_invariantPairings.mp C.property).flip⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -208,13 +208,13 @@ def invariantPairingsFlipEquiv (ρ : Representation k G V) (σ : Representation 
 theorem invariantPairingsFlipEquiv_def (ρ : Representation k G V) (σ : Representation k G W)
     (B : invariantPairings ρ σ) :
     invariantPairingsFlipEquiv ρ σ B =
-      ⟨B.1.flip, mem_invariantPairings.mpr (mem_invariantPairings.mp B.2).flip⟩ := (rfl)
+      ⟨B.val.flip, mem_invariantPairings.mpr (mem_invariantPairings.mp B.property).flip⟩ := (rfl)
 
 /-- The underlying bilinear pairing of `invariantPairingsFlipEquiv ρ σ B` is `B.1.flip`. -/
 @[simp, grind =]
 theorem invariantPairingsFlipEquiv_apply (ρ : Representation k G V) (σ : Representation k G W)
     (B : invariantPairings ρ σ) :
-    ((invariantPairingsFlipEquiv ρ σ B : invariantPairings σ ρ) : W →ₗ[k] V →ₗ[k] k) = B.1.flip :=
+    ((invariantPairingsFlipEquiv ρ σ B : invariantPairings σ ρ) : W →ₗ[k] V →ₗ[k] k) = B.val.flip :=
   (rfl)
 
 /-- The underlying bilinear pairing of `(invariantPairingsFlipEquiv ρ σ).symm C` is `C.1.flip`. -/
@@ -222,7 +222,7 @@ theorem invariantPairingsFlipEquiv_apply (ρ : Representation k G V) (σ : Repre
 theorem invariantPairingsFlipEquiv_symm_apply (ρ : Representation k G V) (σ : Representation k G W)
     (C : invariantPairings σ ρ) :
     (((invariantPairingsFlipEquiv ρ σ).symm C : invariantPairings ρ σ) : V →ₗ[k] W →ₗ[k] k) =
-      C.1.flip := (rfl)
+      C.val.flip := (rfl)
 
 /-- The inverse of `invariantPairingsFlipEquiv ρ σ` is `invariantPairingsFlipEquiv σ ρ`. -/
 theorem invariantPairingsFlipEquiv_symm (ρ : Representation k G V) (σ : Representation k G W) :
@@ -252,8 +252,8 @@ def invariantPairingsPullback {V' W' : Type*} [AddCommMonoid V'] [Module k V']
     (φ : IntertwiningMap ρ' ρ) (ψ : IntertwiningMap σ' σ) :
     invariantPairings ρ σ →ₗ[k] invariantPairings ρ' σ' where
   toFun B :=
-    ⟨B.1.compl₁₂ φ.toLinearMap ψ.toLinearMap,
-      mem_invariantPairings.mpr ((mem_invariantPairings.mp B.2).compl₁₂ φ ψ)⟩
+    ⟨B.val.compl₁₂ φ.toLinearMap ψ.toLinearMap,
+      mem_invariantPairings.mpr ((mem_invariantPairings.mp B.property).compl₁₂ φ ψ)⟩
   map_add' _ _ := Subtype.ext <| LinearMap.ext₂ fun _ _ ↦ rfl
   map_smul' _ _ := Subtype.ext <| LinearMap.ext₂ fun _ _ ↦ rfl
 
@@ -262,8 +262,8 @@ theorem invariantPairingsPullback_def {V' W' : Type*} [AddCommMonoid V'] [Module
     [AddCommMonoid W'] [Module k W'] {ρ' : Representation k G V'} {σ' : Representation k G W'}
     (φ : IntertwiningMap ρ' ρ) (ψ : IntertwiningMap σ' σ) (B : invariantPairings ρ σ) :
     invariantPairingsPullback φ ψ B =
-      ⟨B.1.compl₁₂ φ.toLinearMap ψ.toLinearMap,
-        mem_invariantPairings.mpr ((mem_invariantPairings.mp B.2).compl₁₂ φ ψ)⟩ := (rfl)
+      ⟨B.val.compl₁₂ φ.toLinearMap ψ.toLinearMap,
+        mem_invariantPairings.mpr ((mem_invariantPairings.mp B.property).compl₁₂ φ ψ)⟩ := (rfl)
 
 /-- The underlying bilinear pairing of `invariantPairingsPullback φ ψ B` is
 `B.1.compl₁₂ φ.toLinearMap ψ.toLinearMap`. -/
@@ -272,7 +272,7 @@ theorem invariantPairingsPullback_apply {V' W' : Type*} [AddCommMonoid V'] [Modu
     [AddCommMonoid W'] [Module k W'] {ρ' : Representation k G V'} {σ' : Representation k G W'}
     (φ : IntertwiningMap ρ' ρ) (ψ : IntertwiningMap σ' σ) (B : invariantPairings ρ σ) :
     ((invariantPairingsPullback φ ψ B : invariantPairings ρ' σ') : V' →ₗ[k] W' →ₗ[k] k) =
-      B.1.compl₁₂ φ.toLinearMap ψ.toLinearMap := (rfl)
+      B.val.compl₁₂ φ.toLinearMap ψ.toLinearMap := (rfl)
 
 /-- Pulling back invariant pairings along identity intertwining maps is the identity map. -/
 @[simp]
@@ -314,14 +314,14 @@ theorem invariantPairingsCongr_def {V' W' : Type*} [AddCommMonoid V'] [Module k 
 theorem invariantPairingsCongr_apply {V' W' : Type*} [AddCommMonoid V'] [Module k V']
     [AddCommMonoid W'] [Module k W'] {ρ' : Representation k G V'} {σ' : Representation k G W'}
     (e₁ : ρ.Equiv ρ') (e₂ : σ.Equiv σ') (B : invariantPairings ρ σ) (v' : V') (w' : W') :
-    (invariantPairingsCongr e₁ e₂ B).1 v' w' = B.1 (e₁.symm v') (e₂.symm w') := (rfl)
+    (invariantPairingsCongr e₁ e₂ B).val v' w' = B.val (e₁.symm v') (e₂.symm w') := (rfl)
 
 /-- Pointwise evaluation of `(invariantPairingsCongr e₁ e₂).symm`. -/
 @[simp, grind =]
 theorem invariantPairingsCongr_symm_apply {V' W' : Type*} [AddCommMonoid V'] [Module k V']
     [AddCommMonoid W'] [Module k W'] {ρ' : Representation k G V'} {σ' : Representation k G W'}
     (e₁ : ρ.Equiv ρ') (e₂ : σ.Equiv σ') (C : invariantPairings ρ' σ') (v : V) (w : W) :
-    ((invariantPairingsCongr e₁ e₂).symm C).1 v w = C.1 (e₁ v) (e₂ w) := (rfl)
+    ((invariantPairingsCongr e₁ e₂).symm C).val v w = C.val (e₁ v) (e₂ w) := (rfl)
 
 end Monoid
 
@@ -368,38 +368,38 @@ def invariantFormsCongr (e : ρ.Equiv ρ') :
 
 /-- Unfolding formula for the underlying form of `invariantFormsCongr e B`. -/
 theorem invariantFormsCongr_def (e : ρ.Equiv ρ') (B : invariantForms ρ) :
-    (invariantFormsCongr e B).1 = B.1.compl₁₂ e.symm.toLinearMap e.symm.toLinearMap := (rfl)
+    (invariantFormsCongr e B).val = B.val.compl₁₂ e.symm.toLinearMap e.symm.toLinearMap := (rfl)
 
 /-- Pointwise evaluation of `invariantFormsCongr`. -/
 @[simp, grind =]
 theorem invariantFormsCongr_apply (e : ρ.Equiv ρ') (B : invariantForms ρ) (x y : V') :
-    (invariantFormsCongr e B).1 x y = B.1 (e.symm x) (e.symm y) := (rfl)
+    (invariantFormsCongr e B).val x y = B.val (e.symm x) (e.symm y) := (rfl)
 
 /-- Pointwise evaluation of `(invariantFormsCongr e).symm`. -/
 @[simp, grind =]
 theorem invariantFormsCongr_symm_apply (e : ρ.Equiv ρ') (C : invariantForms ρ') (x y : V) :
-    ((invariantFormsCongr e).symm C).1 x y = C.1 (e x) (e y) := (rfl)
+    ((invariantFormsCongr e).symm C).val x y = C.val (e x) (e y) := (rfl)
 
 /-- An equivalence of representations `e : ρ ≃ ρ'` induces a `k`-linear equivalence between their
 submodules of symmetric invariant bilinear forms. -/
 def symmetricInvariantFormsCongr (e : ρ.Equiv ρ') :
     symmetricInvariantForms ρ ≃ₗ[k] symmetricInvariantForms ρ' where
   toFun B :=
-    ⟨B.1.compl₁₂ e.symm.toLinearMap e.symm.toLinearMap,
+    ⟨B.val.compl₁₂ e.symm.toLinearMap e.symm.toLinearMap,
       mem_symmetricInvariantForms.mpr
         ⟨isInvariantPairing_self_iff.mp <|
           (isInvariantPairing_self_iff.mpr
-            (mem_symmetricInvariantForms.mp B.2).1).compl₁₂
+            (mem_symmetricInvariantForms.mp B.property).1).compl₁₂
             e.symm.toIntertwiningMap e.symm.toIntertwiningMap,
-          (mem_symmetricInvariantForms.mp B.2).2.compl₁₂ e.symm.toLinearMap⟩⟩
+          (mem_symmetricInvariantForms.mp B.property).2.compl₁₂ e.symm.toLinearMap⟩⟩
   invFun C :=
-    ⟨C.1.compl₁₂ e.toLinearMap e.toLinearMap,
+    ⟨C.val.compl₁₂ e.toLinearMap e.toLinearMap,
       mem_symmetricInvariantForms.mpr
         ⟨isInvariantPairing_self_iff.mp <|
           (isInvariantPairing_self_iff.mpr
-            (mem_symmetricInvariantForms.mp C.2).1).compl₁₂
+            (mem_symmetricInvariantForms.mp C.property).1).compl₁₂
             e.toIntertwiningMap e.toIntertwiningMap,
-          (mem_symmetricInvariantForms.mp C.2).2.compl₁₂ e.toLinearMap⟩⟩
+          (mem_symmetricInvariantForms.mp C.property).2.compl₁₂ e.toLinearMap⟩⟩
   map_add' _ _ := Subtype.ext <| LinearMap.ext₂ fun _ _ ↦ rfl
   map_smul' _ _ := Subtype.ext <| LinearMap.ext₂ fun _ _ ↦ rfl
   left_inv B := Subtype.ext <| LinearMap.ext₂ fun x y ↦ by simp
@@ -407,39 +407,39 @@ def symmetricInvariantFormsCongr (e : ρ.Equiv ρ') :
 
 /-- Unfolding formula for the underlying form of `symmetricInvariantFormsCongr e B`. -/
 theorem symmetricInvariantFormsCongr_def (e : ρ.Equiv ρ') (B : symmetricInvariantForms ρ) :
-    (symmetricInvariantFormsCongr e B).1 = B.1.compl₁₂ e.symm.toLinearMap e.symm.toLinearMap :=
+    (symmetricInvariantFormsCongr e B).val = B.val.compl₁₂ e.symm.toLinearMap e.symm.toLinearMap :=
   (rfl)
 
 /-- Pointwise evaluation of `symmetricInvariantFormsCongr`. -/
 @[simp, grind =]
 theorem symmetricInvariantFormsCongr_apply (e : ρ.Equiv ρ') (B : symmetricInvariantForms ρ)
-    (x y : V') : (symmetricInvariantFormsCongr e B).1 x y = B.1 (e.symm x) (e.symm y) := (rfl)
+    (x y : V') : (symmetricInvariantFormsCongr e B).val x y = B.val (e.symm x) (e.symm y) := (rfl)
 
 /-- Pointwise evaluation of `(symmetricInvariantFormsCongr e).symm`. -/
 @[simp, grind =]
 theorem symmetricInvariantFormsCongr_symm_apply (e : ρ.Equiv ρ') (C : symmetricInvariantForms ρ')
-    (x y : V) : ((symmetricInvariantFormsCongr e).symm C).1 x y = C.1 (e x) (e y) := (rfl)
+    (x y : V) : ((symmetricInvariantFormsCongr e).symm C).val x y = C.val (e x) (e y) := (rfl)
 
 /-- An equivalence of representations `e : ρ ≃ ρ'` induces a `k`-linear equivalence between their
 submodules of alternating invariant bilinear forms. -/
 def alternatingInvariantFormsCongr (e : ρ.Equiv ρ') :
     alternatingInvariantForms ρ ≃ₗ[k] alternatingInvariantForms ρ' where
   toFun B :=
-    ⟨B.1.compl₁₂ e.symm.toLinearMap e.symm.toLinearMap,
+    ⟨B.val.compl₁₂ e.symm.toLinearMap e.symm.toLinearMap,
       mem_alternatingInvariantForms.mpr
         ⟨isInvariantPairing_self_iff.mp <|
           (isInvariantPairing_self_iff.mpr
-            (mem_alternatingInvariantForms.mp B.2).1).compl₁₂
+            (mem_alternatingInvariantForms.mp B.property).1).compl₁₂
             e.symm.toIntertwiningMap e.symm.toIntertwiningMap,
-          fun x ↦ (mem_alternatingInvariantForms.mp B.2).2 (e.symm x)⟩⟩
+          fun x ↦ (mem_alternatingInvariantForms.mp B.property).2 (e.symm x)⟩⟩
   invFun C :=
-    ⟨C.1.compl₁₂ e.toLinearMap e.toLinearMap,
+    ⟨C.val.compl₁₂ e.toLinearMap e.toLinearMap,
       mem_alternatingInvariantForms.mpr
         ⟨isInvariantPairing_self_iff.mp <|
           (isInvariantPairing_self_iff.mpr
-            (mem_alternatingInvariantForms.mp C.2).1).compl₁₂
+            (mem_alternatingInvariantForms.mp C.property).1).compl₁₂
             e.toIntertwiningMap e.toIntertwiningMap,
-          fun x ↦ (mem_alternatingInvariantForms.mp C.2).2 (e x)⟩⟩
+          fun x ↦ (mem_alternatingInvariantForms.mp C.property).2 (e x)⟩⟩
   map_add' _ _ := Subtype.ext <| LinearMap.ext₂ fun _ _ ↦ rfl
   map_smul' _ _ := Subtype.ext <| LinearMap.ext₂ fun _ _ ↦ rfl
   left_inv B := Subtype.ext <| LinearMap.ext₂ fun x y ↦ by simp
@@ -447,19 +447,20 @@ def alternatingInvariantFormsCongr (e : ρ.Equiv ρ') :
 
 /-- Unfolding formula for the underlying form of `alternatingInvariantFormsCongr e B`. -/
 theorem alternatingInvariantFormsCongr_def (e : ρ.Equiv ρ') (B : alternatingInvariantForms ρ) :
-    (alternatingInvariantFormsCongr e B).1 = B.1.compl₁₂ e.symm.toLinearMap e.symm.toLinearMap :=
+    (alternatingInvariantFormsCongr e B).val =
+      B.val.compl₁₂ e.symm.toLinearMap e.symm.toLinearMap :=
   (rfl)
 
 /-- Pointwise evaluation of `alternatingInvariantFormsCongr`. -/
 @[simp, grind =]
 theorem alternatingInvariantFormsCongr_apply (e : ρ.Equiv ρ') (B : alternatingInvariantForms ρ)
-    (x y : V') : (alternatingInvariantFormsCongr e B).1 x y = B.1 (e.symm x) (e.symm y) := (rfl)
+    (x y : V') : (alternatingInvariantFormsCongr e B).val x y = B.val (e.symm x) (e.symm y) := (rfl)
 
 /-- Pointwise evaluation of `(alternatingInvariantFormsCongr e).symm`. -/
 @[simp, grind =]
 theorem alternatingInvariantFormsCongr_symm_apply (e : ρ.Equiv ρ')
     (C : alternatingInvariantForms ρ') (x y : V) :
-    ((alternatingInvariantFormsCongr e).symm C).1 x y = C.1 (e x) (e y) := (rfl)
+    ((alternatingInvariantFormsCongr e).symm C).val x y = C.val (e x) (e y) := (rfl)
 
 /-- The block-diagonal bilinear form `B₁.prod B₂` on `V × W` is invariant for `ρ.prod σ` if and
 only if `B₁` is `ρ`-invariant and `B₂` is `σ`-invariant. -/
@@ -554,7 +555,7 @@ noncomputable def invariantPairingsEquivIntertwiningMapDual (ρ : Representation
 @[simp, grind =]
 theorem invariantPairingsEquivIntertwiningMapDual_apply_toLinearMap (ρ : Representation k G V)
     (σ : Representation k G W) (B : invariantPairings ρ σ) :
-    (invariantPairingsEquivIntertwiningMapDual ρ σ B).toLinearMap = B.1 := (rfl)
+    (invariantPairingsEquivIntertwiningMapDual ρ σ B).toLinearMap = B.val := (rfl)
 
 /-- The underlying bilinear pairing of `(invariantPairingsEquivIntertwiningMapDual ρ σ).symm f` is
 `f.toLinearMap`. -/
@@ -829,11 +830,11 @@ theorem exists_nontrivial_orthogonal_irreducible_subrepresentations :
       LinearMap.comp_apply, hw, map_neg] at heq
     have hzero : e u₀ w₀ = 0 := by linarith
     have hker : e u₀ = 0 := LinearMap.ext fun z ↦ by
-      obtain ⟨y, hy⟩ := z.2
+      obtain ⟨y, hy⟩ := z.property
       have hz : z = y • w₀ := Subtype.ext (by simp [← hy, w₀])
       rw [hz, map_smul, hzero, smul_zero, LinearMap.zero_apply]
     have hu0 : u₀ = 0 := e.toLinearEquiv.map_eq_zero_iff.mp hker
-    exact one_ne_zero (congrArg (fun z : fstAxisSubrep.toSubmodule ↦ z.1.1) hu0)
+    exact one_ne_zero (congrArg (fun z : fstAxisSubrep.toSubmodule ↦ z.val.1) hu0)
   exact ⟨unitsIntProdRepresentation, ratProdDiagForm, fstAxisSubrep, sndAxisSubrep,
     ratProdDiagForm_ne_zero, isInvariantForm_ratProdDiagForm, isIrreducible_fstAxisSubrep,
     isIrreducible_sndAxisSubrep, hne,

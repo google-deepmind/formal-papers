@@ -363,7 +363,7 @@ section MakaninInjectivity
 private def PieceBacked {α : Type u} (R : Set (FreeMonoid α)) (w : FreeMonoid α) : Prop :=
   ∃ hw : IsUnit (mk R w),
     ∀ p ∈ FreeMonoid.minInvertiblePieces (mk R) w hw,
-      ∃ p₀ : relatorMinimalPieces R, mk R p = mk R p₀.1
+      ∃ p₀ : relatorMinimalPieces R, mk R p = mk R p₀.val
 
 private lemma pieceBacked_iff_exists_list {α : Type u} {R : Set (FreeMonoid α)}
     {w : FreeMonoid α} :
@@ -371,7 +371,7 @@ private lemma pieceBacked_iff_exists_list {α : Type u} {R : Set (FreeMonoid α)
       ∃ L : List (FreeMonoid α),
         (∀ p ∈ L, FreeMonoid.IsMinimalInvertible (mk R) p) ∧
         L.prod = w ∧
-        (∀ p ∈ L, ∃ p₀ : relatorMinimalPieces R, mk R p = mk R p₀.1) := by
+        (∀ p ∈ L, ∃ p₀ : relatorMinimalPieces R, mk R p = mk R p₀.val) := by
   constructor
   · rintro ⟨hw, hL⟩
     exact ⟨FreeMonoid.minInvertiblePieces (mk R) w hw,
@@ -393,23 +393,23 @@ private lemma pieceBacked_iff_exists_list {α : Type u} {R : Set (FreeMonoid α)
 
 private noncomputable def pieceImg {α : Type u} {R : Set (FreeMonoid α)}
     {G : Type v} [Group G] (f : relatorMinimalPieces R → G) (p : FreeMonoid α) : G :=
-  @dite _ (∃ p₀ : relatorMinimalPieces R, mk R p = mk R p₀.1) (Classical.propDecidable _)
+  @dite _ (∃ p₀ : relatorMinimalPieces R, mk R p = mk R p₀.val) (Classical.propDecidable _)
     (fun h ↦ f h.choose) (fun _ ↦ 1)
 
 private lemma pieceImg_eq_of_mk_eq {α : Type u} {R : Set (FreeMonoid α)}
     {G : Type v} [Group G] {f : relatorMinimalPieces R → G}
-    (hf_eq : ∀ u v : relatorMinimalPieces R, mk R u.1 = mk R v.1 → f u = f v)
-    {p : FreeMonoid α} {p₀ : relatorMinimalPieces R} (hp : mk R p = mk R p₀.1) :
+    (hf_eq : ∀ u v : relatorMinimalPieces R, mk R u.val = mk R v.val → f u = f v)
+    {p : FreeMonoid α} {p₀ : relatorMinimalPieces R} (hp : mk R p = mk R p₀.val) :
     pieceImg f p = f p₀ := by
-  have hex : ∃ q₀ : relatorMinimalPieces R, mk R p = mk R q₀.1 := ⟨p₀, hp⟩
+  have hex : ∃ q₀ : relatorMinimalPieces R, mk R p = mk R q₀.val := ⟨p₀, hp⟩
   rw [pieceImg, dite_eq_left hex]
   exact hf_eq _ _ (hex.choose_spec.symm.trans hp)
 
 private lemma pieceImg_eq_of_mk_eq' {α : Type u} {R : Set (FreeMonoid α)}
     {G : Type v} [Group G] {f : relatorMinimalPieces R → G}
-    (hf_eq : ∀ u v : relatorMinimalPieces R, mk R u.1 = mk R v.1 → f u = f v)
+    (hf_eq : ∀ u v : relatorMinimalPieces R, mk R u.val = mk R v.val → f u = f v)
     {p q : FreeMonoid α} (hpq : mk R p = mk R q)
-    (hp : ∃ p₀ : relatorMinimalPieces R, mk R p = mk R p₀.1) :
+    (hp : ∃ p₀ : relatorMinimalPieces R, mk R p = mk R p₀.val) :
     pieceImg f p = pieceImg f q := by
   rcases hp with ⟨p₀, hp₀⟩
   rw [pieceImg_eq_of_mk_eq hf_eq hp₀, pieceImg_eq_of_mk_eq hf_eq (hpq.symm.trans hp₀)]
@@ -459,13 +459,13 @@ private lemma pieceBacked_of_mem_rel {α : Type u} {R : Set (FreeMonoid α)}
 
 private lemma list_map_attach_pieceImg {α : Type u} {R : Set (FreeMonoid α)}
     {G : Type v} [Group G] {f : relatorMinimalPieces R → G}
-    (hf_eq : ∀ u v : relatorMinimalPieces R, mk R u.1 = mk R v.1 → f u = f v)
+    (hf_eq : ∀ u v : relatorMinimalPieces R, mk R u.val = mk R v.val → f u = f v)
     (r : FreeMonoid α) (hr : r ∈ R)
     (L : List (FreeMonoid α))
     (hL : ∀ u ∈ L, u ∈ FreeMonoid.minInvertiblePieces (mk R) r
       (by rw [mk_eq_one_of_mem hr]; exact isUnit_one)) :
     (L.map (pieceImg f)).prod =
-      (L.attach.map fun u ↦ f ⟨u.1, ⟨r, hr, hL u.1 u.2⟩⟩).prod := by
+      (L.attach.map fun u ↦ f ⟨u.val, ⟨r, hr, hL u.val u.property⟩⟩).prod := by
   induction L with
   | nil => simp
   | cons a as ih =>
@@ -477,11 +477,11 @@ private lemma list_map_attach_pieceImg {α : Type u} {R : Set (FreeMonoid α)}
 
 private lemma pieceEval_of_mem_rel {α : Type u} {R : Set (FreeMonoid α)}
     {G : Type v} [Group G] {f : relatorMinimalPieces R → G}
-    (hf_eq : ∀ u v : relatorMinimalPieces R, mk R u.1 = mk R v.1 → f u = f v)
+    (hf_eq : ∀ u v : relatorMinimalPieces R, mk R u.val = mk R v.val → f u = f v)
     (hf_rel : ∀ (r : FreeMonoid α) (hr : r ∈ R),
       ((FreeMonoid.minInvertiblePieces (mk R) r
         (by rw [mk_eq_one_of_mem hr]; exact isUnit_one)).attach.map
-        fun u ↦ f ⟨u.1, ⟨r, hr, u.2⟩⟩).prod = 1)
+        fun u ↦ f ⟨u.val, ⟨r, hr, u.property⟩⟩).prod = 1)
     {r : FreeMonoid α} (hr : r ∈ R) (hr_unit : IsUnit (mk R r)) :
     pieceEval f hr_unit = 1 := by
   rw [pieceEval, list_map_attach_pieceImg hf_eq r hr _ (fun _ hu ↦ hu)]
@@ -593,7 +593,7 @@ private lemma isMinimalInvertible_subst_mid {α : Type u} {R : Set (FreeMonoid �
 
 private lemma pieceEval_rewriteStep {α : Type u} {R : Set (FreeMonoid α)}
     {G : Type v} [Group G] {f : relatorMinimalPieces R → G}
-    (hf_eq : ∀ u v : relatorMinimalPieces R, mk R u.1 = mk R v.1 → f u = f v)
+    (hf_eq : ∀ u v : relatorMinimalPieces R, mk R u.val = mk R v.val → f u = f v)
     {p l r q : FreeMonoid α} (hl1 : l ≠ 1) (hmklr : mk R l = mk R r)
     (hl_ok : PieceBacked R l) (hr_ok : PieceBacked R r)
     (heval : pieceEval f hl_ok.1 = pieceEval f hr_ok.1)
@@ -608,7 +608,7 @@ private lemma pieceEval_rewriteStep {α : Type u} {R : Set (FreeMonoid α)}
     have hL₁_min : ∀ u ∈ L₁, FreeMonoid.IsMinimalInvertible (mk R) u := fun u hu ↦
       FreeMonoid.isMinimalInvertible_of_mem_minInvertiblePieces hx_ok.1
         (hL ▸ List.mem_append_left L₂ hu)
-    have hL₁_back : ∀ u ∈ L₁, ∃ p₀ : relatorMinimalPieces R, mk R u = mk R p₀.1 := fun u hu ↦
+    have hL₁_back : ∀ u ∈ L₁, ∃ p₀ : relatorMinimalPieces R, mk R u = mk R p₀.val := fun u hu ↦
       hx_ok.2 u (hL ▸ List.mem_append_left L₂ hu)
     have hp_ok : PieceBacked R p := pieceBacked_iff_exists_list.mpr ⟨L₁, hL₁_min, hpL₁, hL₁_back⟩
     have hlq_unit : IsUnit (mk R (l * q)) := by
@@ -631,7 +631,7 @@ private lemma pieceEval_rewriteStep {α : Type u} {R : Set (FreeMonoid α)}
     have hL₂₂_min : ∀ u ∈ L₂₂, FreeMonoid.IsMinimalInvertible (mk R) u := fun u hu ↦
       FreeMonoid.isMinimalInvertible_of_mem_minInvertiblePieces hlq_unit
         (hL₂ ▸ List.mem_append_right L₂₁ hu)
-    have hL₂₂_back : ∀ u ∈ L₂₂, ∃ p₀ : relatorMinimalPieces R, mk R u = mk R p₀.1 := fun u hu ↦ by
+    have hL₂₂_back : ∀ u ∈ L₂₂, ∃ p₀ : relatorMinimalPieces R, mk R u = mk R p₀.val := fun u hu ↦ by
       have huL : u ∈ FreeMonoid.minInvertiblePieces (mk R) (p * l * q) hx_ok.1 := by
         have h1 : u ∈ FreeMonoid.minInvertiblePieces (mk R) (l * q) hlq_unit :=
           hL₂ ▸ List.mem_append_right L₂₁ hu
@@ -676,7 +676,7 @@ private lemma pieceEval_rewriteStep {α : Type u} {R : Set (FreeMonoid α)}
       have hw_mem : w ∈ FreeMonoid.minInvertiblePieces (mk R) (p * l * q) hx_ok.1 :=
         hL ▸ List.mem_append_left L₂ (List.mem_append_right L₁ (List.mem_singleton_self w))
       obtain ⟨p₀, hp₀⟩ := hx_ok.2 w hw_mem
-      have hw'_back : ∃ q₀ : relatorMinimalPieces R, mk R (a * r * m) = mk R q₀.1 :=
+      have hw'_back : ∃ q₀ : relatorMinimalPieces R, mk R (a * r * m) = mk R q₀.val :=
         ⟨p₀, by rw [map_mul, map_mul, ← hmklr, ← map_mul, ← map_mul, ← hw_split, hp₀]⟩
       let L' := L₁ ++ [a * r * m] ++ L₂
       have hL'_min : ∀ u ∈ L', FreeMonoid.IsMinimalInvertible (mk R) u := by
@@ -688,7 +688,7 @@ private lemma pieceEval_rewriteStep {α : Type u} {R : Set (FreeMonoid α)}
           · rw [List.mem_singleton.mp hu12]; exact hw'_min
         · exact FreeMonoid.isMinimalInvertible_of_mem_minInvertiblePieces hx_ok.1
             (hL ▸ List.mem_append_right (L₁ ++ [w]) hu2)
-      have hL'_back : ∀ u ∈ L', ∃ q₀ : relatorMinimalPieces R, mk R u = mk R q₀.1 := by
+      have hL'_back : ∀ u ∈ L', ∃ q₀ : relatorMinimalPieces R, mk R u = mk R q₀.val := by
         intro u hu
         rcases List.mem_append.mp hu with hu1 | hu2
         · rcases List.mem_append.mp hu1 with hu11 | hu12
@@ -717,7 +717,7 @@ private lemma pieceEval_rewriteStep {α : Type u} {R : Set (FreeMonoid α)}
 
 private lemma pieceEval_rewritesTo {α : Type u} {R : Set (FreeMonoid α)}
     {G : Type v} [Group G] {f : relatorMinimalPieces R → G}
-    (hf_eq : ∀ u v : relatorMinimalPieces R, mk R u.1 = mk R v.1 → f u = f v)
+    (hf_eq : ∀ u v : relatorMinimalPieces R, mk R u.val = mk R v.val → f u = f v)
     (T : FreeMonoid α → FreeMonoid α → Prop)
     (hT : ∀ l r, T l r →
       l ≠ 1 ∧ mk R l = mk R r ∧
@@ -735,11 +735,11 @@ private lemma pieceEval_rewritesTo {α : Type u} {R : Set (FreeMonoid α)}
 
 private lemma pieceEval_unitKB {α : Type u} [LinearOrder α] {R : Set (FreeMonoid α)}
     {G : Type v} [Group G] {f : relatorMinimalPieces R → G}
-    (hf_eq : ∀ u v : relatorMinimalPieces R, mk R u.1 = mk R v.1 → f u = f v)
+    (hf_eq : ∀ u v : relatorMinimalPieces R, mk R u.val = mk R v.val → f u = f v)
     (hf_rel : ∀ (r : FreeMonoid α) (hr : r ∈ R),
       ((FreeMonoid.minInvertiblePieces (mk R) r
         (by rw [mk_eq_one_of_mem hr]; exact isUnit_one)).attach.map
-        fun u ↦ f ⟨u.1, ⟨r, hr, u.2⟩⟩).prod = 1) :
+        fun u ↦ f ⟨u.val, ⟨r, hr, u.property⟩⟩).prod = 1) :
     ∀ l r, unitKB R l r →
       l ≠ 1 ∧ mk R l = mk R r ∧
         ∃ hl : PieceBacked R l, ∃ hr : PieceBacked R r, pieceEval f hl.1 = pieceEval f hr.1 := by
@@ -842,11 +842,11 @@ in `R` maps to `1` in `SpecialMonoid R`, then its image in any group `G` satisfy
 identifications (`mk R u.1 = mk R v.1 → f u = f v`) and relator equations is `1`. -/
 theorem eq_one_of_mk_prod_eq_one {α : Type u} (R : Set (FreeMonoid α))
     {G : Type v} [Group G] (f : relatorMinimalPieces R → G)
-    (hf_eq : ∀ u v : relatorMinimalPieces R, mk R u.1 = mk R v.1 → f u = f v)
+    (hf_eq : ∀ u v : relatorMinimalPieces R, mk R u.val = mk R v.val → f u = f v)
     (hf_rel : ∀ (r : FreeMonoid α) (hr : r ∈ R),
       ((FreeMonoid.minInvertiblePieces (mk R) r
         (by rw [mk_eq_one_of_mem hr]; exact isUnit_one)).attach.map
-        fun u ↦ f ⟨u.1, ⟨r, hr, u.2⟩⟩).prod = 1)
+        fun u ↦ f ⟨u.val, ⟨r, hr, u.property⟩⟩).prod = 1)
     (L : List (relatorMinimalPieces R))
     (hL : mk R (L.map Subtype.val).prod = 1) :
     (L.map f).prod = 1 := by
@@ -859,9 +859,9 @@ theorem eq_one_of_mk_prod_eq_one {α : Type u} (R : Set (FreeMonoid α))
   have hL_min : ∀ p ∈ L.map Subtype.val, FreeMonoid.IsMinimalInvertible (mk R) p := by
     intro p hp
     rcases List.mem_map.mp hp with ⟨u, _, rfl⟩
-    rcases u.2 with ⟨r, _, hu⟩
+    rcases u.property with ⟨r, _, hu⟩
     exact FreeMonoid.isMinimalInvertible_of_mem_minInvertiblePieces _ hu
-  have hL_back : ∀ p ∈ L.map Subtype.val, ∃ p₀ : relatorMinimalPieces R, mk R p = mk R p₀.1 := by
+  have hL_back : ∀ p ∈ L.map Subtype.val, ∃ p₀ : relatorMinimalPieces R, mk R p = mk R p₀.val := by
     intro p hp
     rcases List.mem_map.mp hp with ⟨u, _, rfl⟩
     exact ⟨u, rfl⟩

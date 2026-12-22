@@ -298,14 +298,14 @@ theorem upperIdxOfPair_injective_row {N : ℕ} (i : Fin N) :
   dsimp only at hab
   unfold upperIdxOfPair at hab
   split_ifs at hab with h1 h2 h2
-  · exact congrArg (fun p : BUpIdx N ↦ p.1.2) hab
-  · have hia : i = b := congrArg (fun p : BUpIdx N ↦ p.1.1) hab
-    have hai : a = i := congrArg (fun p : BUpIdx N ↦ p.1.2) hab
+  · exact congrArg (fun p : BUpIdx N ↦ p.val.2) hab
+  · have hia : i = b := congrArg (fun p : BUpIdx N ↦ p.val.1) hab
+    have hai : a = i := congrArg (fun p : BUpIdx N ↦ p.val.2) hab
     exact hai.trans hia
-  · have hbi : a = i := congrArg (fun p : BUpIdx N ↦ p.1.1) hab
-    have hib : i = b := congrArg (fun p : BUpIdx N ↦ p.1.2) hab
+  · have hbi : a = i := congrArg (fun p : BUpIdx N ↦ p.val.1) hab
+    have hib : i = b := congrArg (fun p : BUpIdx N ↦ p.val.2) hab
     exact hbi.trans hib
-  · exact congrArg (fun p : BUpIdx N ↦ p.1.1) hab
+  · exact congrArg (fun p : BUpIdx N ↦ p.val.1) hab
 
 /-- Symmetry of `upperIdxOfPair`. -/
 theorem upperIdxOfPair_comm {N : ℕ} (a b : Fin N) :
@@ -320,8 +320,8 @@ theorem upperIdxOfPair_comm {N : ℕ} (a b : Fin N) :
 
 private lemma upperIdxOfPair_injective_twoRows {N : ℕ} {i j : Fin N} (hij : i ≠ j) :
     Function.Injective (Sum.elim
-      (fun a : {a : Fin N // a ≠ i ∧ a ≠ j} ↦ upperIdxOfPair a.1 i)
-      (fun b : {b : Fin N // b ≠ i ∧ b ≠ j} ↦ upperIdxOfPair b.1 j)) := by
+      (fun a : {a : Fin N // a ≠ i ∧ a ≠ j} ↦ upperIdxOfPair a.val i)
+      (fun b : {b : Fin N // b ≠ i ∧ b ≠ j} ↦ upperIdxOfPair b.val j)) := by
   have hrow_inj (k : Fin N) : Function.Injective (fun a : Fin N ↦ upperIdxOfPair a k) := by
     intro a b hab
     dsimp only at hab
@@ -334,24 +334,24 @@ private lemma upperIdxOfPair_injective_twoRows {N : ℕ} {i j : Fin N} (hij : i 
   · simp only [Sum.elim_inl, Sum.elim_inr] at huv
     unfold upperIdxOfPair at huv
     split_ifs at huv with h1 h2 h2
-    · have h12 := congrArg (fun p : BUpIdx N ↦ p.1.2) huv
+    · have h12 := congrArg (fun p : BUpIdx N ↦ p.val.2) huv
       exact absurd h12 hij
-    · have h11 := congrArg (fun p : BUpIdx N ↦ p.1.1) huv
-      exact absurd h11 a.2.2
-    · have h11 := congrArg (fun p : BUpIdx N ↦ p.1.1) huv
-      exact absurd h11.symm b.2.1
-    · have h11 := congrArg (fun p : BUpIdx N ↦ p.1.1) huv
+    · have h11 := congrArg (fun p : BUpIdx N ↦ p.val.1) huv
+      exact absurd h11 a.property.2
+    · have h11 := congrArg (fun p : BUpIdx N ↦ p.val.1) huv
+      exact absurd h11.symm b.property.1
+    · have h11 := congrArg (fun p : BUpIdx N ↦ p.val.1) huv
       exact absurd h11 hij
   · simp only [Sum.elim_inl, Sum.elim_inr] at huv
     unfold upperIdxOfPair at huv
     split_ifs at huv with h1 h2 h2
-    · have h12 := congrArg (fun p : BUpIdx N ↦ p.1.2) huv
+    · have h12 := congrArg (fun p : BUpIdx N ↦ p.val.2) huv
       exact absurd h12.symm hij
-    · have h11 := congrArg (fun p : BUpIdx N ↦ p.1.1) huv
-      exact absurd h11 a.2.1
-    · have h11 := congrArg (fun p : BUpIdx N ↦ p.1.1) huv
-      exact absurd h11.symm b.2.2
-    · have h11 := congrArg (fun p : BUpIdx N ↦ p.1.1) huv
+    · have h11 := congrArg (fun p : BUpIdx N ↦ p.val.1) huv
+      exact absurd h11 a.property.1
+    · have h11 := congrArg (fun p : BUpIdx N ↦ p.val.1) huv
+      exact absurd h11.symm b.property.2
+    · have h11 := congrArg (fun p : BUpIdx N ↦ p.val.1) huv
       exact absurd h11.symm hij
   · simp only [Sum.elim_inr] at huv
     exact congrArg Sum.inr (Subtype.ext (hrow_inj j huv))
@@ -464,7 +464,7 @@ private lemma memLp_centered_normSq {N q : ℕ} (hq : 1 ≤ q) (μ : BUpIdx N �
       ((2 * q : ℕ) : ℝ≥0∞) ν := by
     have hcont : Continuous (fun x : BUpIdx N → ℂ ↦ ((‖hermMatrixOfUpper x i j‖ ^ 2 : ℝ) : ℂ)) :=
       Complex.continuous_ofReal.comp ((continuous_hermMatrixOfUpper_apply i j).norm.pow 2)
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top
       (Nat.cast_ne_zero.mpr (by omega)) (ENNReal.natCast_ne_top _) hcont.aestronglyMeasurable]
     have h4q := hA.integrable_norm_pow (by omega : 4 * q ≠ 0)
     have hlin : ∫⁻ x, ‖((‖hermMatrixOfUpper x i j‖ ^ 2 : ℝ) : ℂ)‖ₑ ^ ((2 * q : ℕ) : ℝ) ∂ν =
@@ -669,35 +669,35 @@ theorem measureReal_diagQuad_gt_le {N q : ℕ} (hN : 1 ≤ N) (hq : 1 ≤ q)
   have hD_cont : Continuous D := by dsimp only [D]; fun_prop
   -- Independence, mean zero, and moment bounds for row `i` squared entries under `y ~ ν`.
   let ξ : {a : Fin N // a ≠ i} → (BUpIdx N → ℂ) → ℂ := fun a y ↦
-    ((‖hermMatrixOfUpper y i a.1‖ ^ 2 - wignerVarianceMatrix ν i a.1 : ℝ) : ℂ)
+    ((‖hermMatrixOfUpper y i a.val‖ ^ 2 - wignerVarianceMatrix ν i a.val : ℝ) : ℂ)
   have hindep : iIndepFun ξ ν := by
     have h1 := (iIndepFun_eval_pi μ).precomp (g := fun a : {a : Fin N // a ≠ i} ↦
-        upperIdxOfPair i a.1)
+        upperIdxOfPair i a.val)
       (fun a b hab ↦ Subtype.ext (upperIdxOfPair_injective_row i hab))
     have h2 := h1.comp
-      (fun a w ↦ ((‖entryOfUpper i a.1 w‖ ^ 2 - wignerVarianceMatrix ν i a.1 : ℝ) : ℂ))
+      (fun a w ↦ ((‖entryOfUpper i a.val w‖ ^ 2 - wignerVarianceMatrix ν i a.val : ℝ) : ℂ))
       (fun a ↦ Complex.measurable_ofReal.comp
-        (((measurable_entryOfUpper i a.1).norm.pow_const 2).sub measurable_const))
+        (((measurable_entryOfUpper i a.val).norm.pow_const 2).sub measurable_const))
     refine h2.congr fun a ↦ ae_of_all ν fun y ↦ ?_
     simp only [Function.comp_apply, ξ, hermMatrixOfUpper_eq_entryOfUpper]
   have hmean : ∀ a, ∫ y, ξ a y ∂ν = 0 := fun a ↦ by
-    have hsq_int : Integrable (fun y ↦ ‖hermMatrixOfUpper y i a.1‖ ^ 2) ν := by
-      have h2 : MemLp (fun y ↦ hermMatrixOfUpper y i a.1) (2 : ℝ≥0∞) ν :=
-        (memLp_hermMatrixOfUpper μ hLp i a.1).mono_exponent (by
+    have hsq_int : Integrable (fun y ↦ ‖hermMatrixOfUpper y i a.val‖ ^ 2) ν := by
+      have h2 : MemLp (fun y ↦ hermMatrixOfUpper y i a.val) (2 : ℝ≥0∞) ν :=
+        (memLp_hermMatrixOfUpper μ hLp i a.val).mono_exponent (by
           have : (2 : ℕ) ≤ 4 * q := by omega
           exact_mod_cast this)
       exact h2.integrable_norm_pow two_ne_zero
     dsimp only [ξ]
-    refine (integral_ofReal (𝕜 := ℂ) (f := fun y ↦ ‖hermMatrixOfUpper y i a.1‖ ^ 2 -
-      wignerVarianceMatrix ν i a.1)).trans ?_
+    refine (integral_ofReal (𝕜 := ℂ) (f := fun y ↦ ‖hermMatrixOfUpper y i a.val‖ ^ 2 -
+      wignerVarianceMatrix ν i a.val)).trans ?_
     rw [integral_sub hsq_int (integrable_const _), integral_const,
       Measure.real, measure_univ, ENNReal.toReal_one, smul_eq_mul, one_mul,
       ← wignerVarianceMatrix_def, sub_self]; simp
   have hLp_ξ : ∀ a, MemLp (ξ a) (2 * q) ν := fun a ↦ by
-    simpa [ξ] using memLp_centered_normSq hq μ hLp i a.1
+    simpa [ξ] using memLp_centered_normSq hq μ hLp i a.val
   have hM_ξ : ∀ a, ∫ y, ‖ξ a y‖ ^ (2 * q) ∂ν ≤
       (2 : ℝ) ^ (2 * q) * (M + c₂ ^ (2 * q)) / (N : ℝ) ^ (2 * q) :=
-    fun a ↦ integral_norm_centered_normSq_pow_le hN hq μ hLp hM hS_hi i a.1
+    fun a ↦ integral_norm_centered_normSq_pow_le hN hq μ hLp hM hS_hi i a.val
   refine measureReal_ratio_gt_of_merge_bound hN (by positivity : 0 ≤ K0)
     (measurePreserving_mergeRow μ i) hF_cont.measurable hD_cont.measurable
     (fun _ ↦ Real.sqrt_nonneg _) (fun x hD0 ↦ ?_) (fun x ↦ ?_)
@@ -714,12 +714,12 @@ theorem measureReal_diagQuad_gt_le {N q : ℕ} (hN : 1 ≤ N) (hq : 1 ≤ q)
       rw [minorRes_hermMatrixOfUpper_mergeRow_of_mem {i} z (Finset.mem_singleton_self i) x y]
     have hF_eq (y : BUpIdx N → ℂ) :
         F (mergeRow i x y) = ∑ a : {a : Fin N // a ≠ i},
-          bMinRes (hermMatrixOfUpper x) {i} z a.1 a.1 * ξ a y := by
+          bMinRes (hermMatrixOfUpper x) {i} z a.val a.val * ξ a y := by
       dsimp only [F]
       rw [Finset.sum_subtype (Finset.univ.erase i) (p := fun a : Fin N ↦ a ≠ i)
         (fun a ↦ by simp)]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
-      rw [(hermMatrixOfUpper_mergeRow_row i x y a.1).1,
+      rw [(hermMatrixOfUpper_mergeRow_row i x y a.val).1,
         minorRes_hermMatrixOfUpper_mergeRow_of_mem {i} z (Finset.mem_singleton_self i) x y,
         mul_comm]
     by_cases hD0 : D x = 0
@@ -729,26 +729,26 @@ theorem measureReal_diagQuad_gt_le {N q : ℕ} (hN : 1 ≤ N) (hq : 1 ≤ q)
       exact bot_le
     · have hD_pos : 0 < D x := lt_of_le_of_ne (Real.sqrt_nonneg _) (Ne.symm hD0)
       let coeff : {a : Fin N // a ≠ i} → ℂ := fun a ↦
-        ((D x : ℂ)⁻¹) * bMinRes (hermMatrixOfUpper x) {i} z a.1 a.1
+        ((D x : ℂ)⁻¹) * bMinRes (hermMatrixOfUpper x) {i} z a.val a.val
       have hnorm_eq (y : BUpIdx N → ℂ) :
           (‖F (mergeRow i x y)‖ / D (mergeRow i x y)) ^ (2 * q) =
             ‖∑ a : {a : Fin N // a ≠ i}, coeff a * ξ a y‖ ^ (2 * q) := by
         rw [hD_eq y, hF_eq y]
         have hfact : ∑ a : {a : Fin N // a ≠ i}, coeff a * ξ a y =
             ((D x : ℂ)⁻¹) * ∑ a : {a : Fin N // a ≠ i},
-              bMinRes (hermMatrixOfUpper x) {i} z a.1 a.1 * ξ a y := by
+              bMinRes (hermMatrixOfUpper x) {i} z a.val a.val * ξ a y := by
           simp only [coeff, mul_assoc, Finset.mul_sum]
         rw [hfact, norm_mul, norm_inv, Complex.norm_real,
           Real.norm_of_nonneg hD_pos.le, div_eq_inv_mul]
       have hsum_coeff : ∑ a : {a : Fin N // a ≠ i}, ‖coeff a‖ ^ 2 = 1 := by
         have hsq : D x ^ 2 = ∑ a : {a : Fin N // a ≠ i},
-            ‖bMinRes (hermMatrixOfUpper x) {i} z a.1 a.1‖ ^ 2 := by
+            ‖bMinRes (hermMatrixOfUpper x) {i} z a.val a.val‖ ^ 2 := by
           rw [Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _),
             Finset.sum_subtype (Finset.univ.erase i) (p := fun a : Fin N ↦ a ≠ i)
               (fun a ↦ by simp)]
         calc ∑ a : {a : Fin N // a ≠ i}, ‖coeff a‖ ^ 2
             = (D x ^ 2)⁻¹ * ∑ a : {a : Fin N // a ≠ i},
-                ‖bMinRes (hermMatrixOfUpper x) {i} z a.1 a.1‖ ^ 2 := by
+                ‖bMinRes (hermMatrixOfUpper x) {i} z a.val a.val‖ ^ 2 := by
               rw [Finset.mul_sum]
               refine Finset.sum_congr rfl fun a _ ↦ ?_
               simp only [coeff, norm_mul, mul_pow, norm_inv, Complex.norm_real,
@@ -797,26 +797,26 @@ theorem measureReal_offDiagQuad_gt_le {N q : ℕ} (hN : 1 ≤ N) (hq : 1 ≤ q)
     continuous_minorRes_hermMatrixOfUpper_apply {i} hz a b
   have hF_cont : Continuous F := by dsimp only [F]; fun_prop
   have hD_cont : Continuous D := by dsimp only [D]; fun_prop
-  let ξ : {a : Fin N // a ≠ i} → (BUpIdx N → ℂ) → ℂ := fun a y ↦ hermMatrixOfUpper y a.1 i
+  let ξ : {a : Fin N // a ≠ i} → (BUpIdx N → ℂ) → ℂ := fun a y ↦ hermMatrixOfUpper y a.val i
   have hindep : iIndepFun ξ ν := by
     have h1 := (iIndepFun_eval_pi μ).precomp (g := fun a : {a : Fin N // a ≠ i} ↦
-        upperIdxOfPair a.1 i)
+        upperIdxOfPair a.val i)
       (fun a b hab ↦ by
         dsimp only at hab
-        rw [upperIdxOfPair_comm a.1 i, upperIdxOfPair_comm b.1 i] at hab
+        rw [upperIdxOfPair_comm a.val i, upperIdxOfPair_comm b.val i] at hab
         exact Subtype.ext (upperIdxOfPair_injective_row i hab))
-    have h2 := h1.comp (fun a w ↦ entryOfUpper a.1 i w) (fun a ↦ measurable_entryOfUpper a.1 i)
+    have h2 := h1.comp (fun a w ↦ entryOfUpper a.val i w) (fun a ↦ measurable_entryOfUpper a.val i)
     refine h2.congr fun a ↦ ae_of_all ν fun y ↦ ?_
     simp only [Function.comp_apply, ξ, hermMatrixOfUpper_eq_entryOfUpper]
   have hint1 : ∀ e : BUpIdx N, Integrable (fun w : ℂ ↦ w) (μ e) := fun e ↦
     ((hLp e).mono_exponent (by exact_mod_cast (by omega : (1 : ℕ) ≤ 4 * q))).integrable le_rfl
   have hmean_ξ : ∀ a, ∫ y, ξ a y ∂ν = 0 := fun a ↦
-    integral_hermMatrixOfUpper_eq_zero μ hmean hint1 a.1 i
+    integral_hermMatrixOfUpper_eq_zero μ hmean hint1 a.val i
   have hLp_ξ_nat : ∀ a, MemLp (ξ a) ((4 * q : ℕ) : ℝ≥0∞) ν := fun a ↦
-    memLp_hermMatrixOfUpper μ hLp a.1 i
+    memLp_hermMatrixOfUpper μ hLp a.val i
   have hLp_ξ : ∀ a, MemLp (ξ a) (4 * q) ν := fun a ↦ by simpa using hLp_ξ_nat a
   have hM_ξ : ∀ a, ∫ y, ‖ξ a y‖ ^ (4 * q) ∂ν ≤ M / (N : ℝ) ^ (2 * q) := fun a ↦ by
-    have h := integral_norm_hermMatrixOfUpper_pow_le hN (by omega : 1 ≤ 4 * q) μ hLp hM a.1 i
+    have h := integral_norm_hermMatrixOfUpper_pow_le hN (by omega : 1 ≤ 4 * q) μ hLp hM a.val i
     have hpow : (Real.sqrt N) ^ (4 * q) = (N : ℝ) ^ (2 * q) := by
       rw [show 4 * q = 2 * (2 * q) by ring, pow_mul, Real.sq_sqrt (Nat.cast_nonneg N)]
     rwa [hpow] at h
@@ -849,7 +849,7 @@ theorem measureReal_offDiagQuad_gt_le {N q : ℕ} (hN : 1 ≤ N) (hq : 1 ≤ q)
       exact bot_le
     · have hD_pos : 0 < D x := lt_of_le_of_ne (Real.sqrt_nonneg _) (Ne.symm hD0)
       let B : Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ := fun a b ↦
-        ((D x : ℂ)⁻¹) * bMinRes (hermMatrixOfUpper x) {i} z a.1 b.1
+        ((D x : ℂ)⁻¹) * bMinRes (hermMatrixOfUpper x) {i} z a.val b.val
       have hF_eq (y : BUpIdx N → ℂ) :
           ((D x : ℂ)⁻¹) * F (mergeRow i x y) = offDiagQuadForm B ξ y := by
         rw [offDiagQuadForm_def]
@@ -862,21 +862,21 @@ theorem measureReal_offDiagQuad_gt_le {N q : ℕ} (hN : 1 ≤ N) (hq : 1 ≤ q)
           (fun b hb ↦ Finset.mem_erase.mpr
             ⟨fun h ↦ (Finset.mem_erase.mp hb).1 (congrArg Subtype.val h), Finset.mem_univ _⟩)
           (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-          (fun b hb ↦ ⟨b.1, Finset.mem_erase.mpr
+          (fun b hb ↦ ⟨b.val, Finset.mem_erase.mpr
             ⟨fun h ↦ (Finset.mem_erase.mp hb).1 (Subtype.ext h),
-              Finset.mem_erase.mpr ⟨b.2, Finset.mem_univ _⟩⟩, rfl⟩)
+              Finset.mem_erase.mpr ⟨b.property, Finset.mem_univ _⟩⟩, rfl⟩)
           fun b _ ↦ ?_
-        rw [(hermMatrixOfUpper_mergeRow_row i x y a.1).1,
+        rw [(hermMatrixOfUpper_mergeRow_row i x y a.val).1,
           (hermMatrixOfUpper_mergeRow_row i x y b).2,
           minorRes_hermMatrixOfUpper_mergeRow_of_mem {i} z (Finset.mem_singleton_self i) x y]
-        have hst : star (hermMatrixOfUpper y a.1 i) = hermMatrixOfUpper y i a.1 := by
+        have hst : star (hermMatrixOfUpper y a.val i) = hermMatrixOfUpper y i a.val := by
           simpa [Matrix.conjTranspose_apply] using
-            congr_fun (congr_fun (isHermitian_hermMatrixOfUpper y) i) a.1
+            congr_fun (congr_fun (isHermitian_hermMatrixOfUpper y) i) a.val
         dsimp only [B, ξ]
         rw [hst]; ring
       have hB_sq : ∑ a : {a : Fin N // a ≠ i}, ∑ b ∈ Finset.univ.erase a, ‖B a b‖ ^ 2 = 1 := by
         have hsum_eq : ∑ a : {a : Fin N // a ≠ i}, ∑ b ∈ Finset.univ.erase a,
-            ‖bMinRes (hermMatrixOfUpper x) {i} z a.1 b.1‖ ^ 2 = D x ^ 2 := by
+            ‖bMinRes (hermMatrixOfUpper x) {i} z a.val b.val‖ ^ 2 = D x ^ 2 := by
           rw [Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _),
             Finset.sum_subtype (Finset.univ.erase i) (p := fun a : Fin N ↦ a ≠ i) (fun a ↦ by simp)]
           refine Finset.sum_congr rfl fun a _ ↦ ?_
@@ -885,13 +885,13 @@ theorem measureReal_offDiagQuad_gt_le {N q : ℕ} (hN : 1 ≤ N) (hq : 1 ≤ q)
             (fun b hb ↦ Finset.mem_erase.mpr
               ⟨fun h ↦ (Finset.mem_erase.mp hb).1 (congrArg Subtype.val h), Finset.mem_univ _⟩)
             (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-            (fun b hb ↦ ⟨b.1, Finset.mem_erase.mpr
+            (fun b hb ↦ ⟨b.val, Finset.mem_erase.mpr
               ⟨fun h ↦ (Finset.mem_erase.mp hb).1 (Subtype.ext h),
-                Finset.mem_erase.mpr ⟨b.2, Finset.mem_univ _⟩⟩, rfl⟩)
+                Finset.mem_erase.mpr ⟨b.property, Finset.mem_univ _⟩⟩, rfl⟩)
             (fun _ _ ↦ rfl)).symm
         calc ∑ a : {a : Fin N // a ≠ i}, ∑ b ∈ Finset.univ.erase a, ‖B a b‖ ^ 2
             = (D x ^ 2)⁻¹ * ∑ a : {a : Fin N // a ≠ i}, ∑ b ∈ Finset.univ.erase a,
-                ‖bMinRes (hermMatrixOfUpper x) {i} z a.1 b.1‖ ^ 2 := by
+                ‖bMinRes (hermMatrixOfUpper x) {i} z a.val b.val‖ ^ 2 := by
               rw [Finset.mul_sum]
               refine Finset.sum_congr rfl fun a _ ↦ ?_
               rw [Finset.mul_sum]
@@ -957,17 +957,17 @@ theorem bulk_mReal_bilin_gt_le {N q : ℕ} (hN : 1 ≤ N) (hq : 1 ≤ q)
   have hF_cont : Continuous F := by dsimp only [F]; fun_prop
   have hD_cont : Continuous D := by dsimp only [D]; fun_prop
   let Iij := {a : Fin N // a ≠ i ∧ a ≠ j}
-  let ξ : Iij → (BUpIdx N → ℂ) → ℂ := fun a y ↦ hermMatrixOfUpper y a.1 i
-  let η : Iij → (BUpIdx N → ℂ) → ℂ := fun b y ↦ hermMatrixOfUpper y b.1 j
+  let ξ : Iij → (BUpIdx N → ℂ) → ℂ := fun a y ↦ hermMatrixOfUpper y a.val i
+  let η : Iij → (BUpIdx N → ℂ) → ℂ := fun b y ↦ hermMatrixOfUpper y b.val j
   have hindep : iIndepFun (Sum.elim ξ η) ν := by
     have h1 := (iIndepFun_eval_pi μ).precomp (upperIdxOfPair_injective_twoRows hij)
     have h2 := h1.comp
       (fun s w ↦ match s with
-        | Sum.inl a => entryOfUpper a.1 i w
-        | Sum.inr b => entryOfUpper b.1 j w)
+        | Sum.inl a => entryOfUpper a.val i w
+        | Sum.inr b => entryOfUpper b.val j w)
       (fun s ↦ by cases s with
-        | inl a => exact measurable_entryOfUpper a.1 i
-        | inr b => exact measurable_entryOfUpper b.1 j)
+        | inl a => exact measurable_entryOfUpper a.val i
+        | inr b => exact measurable_entryOfUpper b.val j)
     refine h2.congr fun s ↦ ae_of_all ν fun y ↦ ?_
     cases s with
     | inl a => simp only [Function.comp_apply, Sum.elim_inl, ξ, hermMatrixOfUpper_eq_entryOfUpper]
@@ -975,22 +975,22 @@ theorem bulk_mReal_bilin_gt_le {N q : ℕ} (hN : 1 ≤ N) (hq : 1 ≤ q)
   have hint1 : ∀ e : BUpIdx N, Integrable (fun w : ℂ ↦ w) (μ e) := fun e ↦
     ((hLp e).mono_exponent (by exact_mod_cast (by omega : (1 : ℕ) ≤ 4 * q))).integrable le_rfl
   have hmean₁ : ∀ a, ∫ y, ξ a y ∂ν = 0 := fun a ↦
-    integral_hermMatrixOfUpper_eq_zero μ hmean hint1 a.1 i
+    integral_hermMatrixOfUpper_eq_zero μ hmean hint1 a.val i
   have hmean₂ : ∀ b, ∫ y, η b y ∂ν = 0 := fun b ↦
-    integral_hermMatrixOfUpper_eq_zero μ hmean hint1 b.1 j
+    integral_hermMatrixOfUpper_eq_zero μ hmean hint1 b.val j
   have hLp₁_nat : ∀ a, MemLp (ξ a) ((4 * q : ℕ) : ℝ≥0∞) ν := fun a ↦
-    memLp_hermMatrixOfUpper μ hLp a.1 i
+    memLp_hermMatrixOfUpper μ hLp a.val i
   have hLp₂_nat : ∀ b, MemLp (η b) ((4 * q : ℕ) : ℝ≥0∞) ν := fun b ↦
-    memLp_hermMatrixOfUpper μ hLp b.1 j
+    memLp_hermMatrixOfUpper μ hLp b.val j
   have hLp₁ : ∀ a, MemLp (ξ a) (4 * q) ν := fun a ↦ by simpa using hLp₁_nat a
   have hLp₂ : ∀ b, MemLp (η b) (4 * q) ν := fun b ↦ by simpa using hLp₂_nat b
   have hM₁ : ∀ a, ∫ y, ‖ξ a y‖ ^ (4 * q) ∂ν ≤ M / (N : ℝ) ^ (2 * q) := fun a ↦ by
-    have h := integral_norm_hermMatrixOfUpper_pow_le hN (by omega : 1 ≤ 4 * q) μ hLp hM a.1 i
+    have h := integral_norm_hermMatrixOfUpper_pow_le hN (by omega : 1 ≤ 4 * q) μ hLp hM a.val i
     have hpow : (Real.sqrt N) ^ (4 * q) = (N : ℝ) ^ (2 * q) := by
       rw [show 4 * q = 2 * (2 * q) by ring, pow_mul, Real.sq_sqrt (Nat.cast_nonneg N)]
     rwa [hpow] at h
   have hM₂ : ∀ b, ∫ y, ‖η b y‖ ^ (4 * q) ∂ν ≤ M / (N : ℝ) ^ (2 * q) := fun b ↦ by
-    have h := integral_norm_hermMatrixOfUpper_pow_le hN (by omega : 1 ≤ 4 * q) μ hLp hM b.1 j
+    have h := integral_norm_hermMatrixOfUpper_pow_le hN (by omega : 1 ≤ 4 * q) μ hLp hM b.val j
     have hpow : (Real.sqrt N) ^ (4 * q) = (N : ℝ) ^ (2 * q) := by
       rw [show 4 * q = 2 * (2 * q) by ring, pow_mul, Real.sq_sqrt (Nat.cast_nonneg N)]
     rwa [hpow] at h
@@ -1029,7 +1029,7 @@ theorem bulk_mReal_bilin_gt_le {N q : ℕ} (hN : 1 ≤ N) (hq : 1 ≤ q)
       exact bot_le
     · have hD_pos : 0 < D x := lt_of_le_of_ne (Real.sqrt_nonneg _) (Ne.symm hD0)
       let B : Iij → Iij → ℂ := fun a b ↦
-        ((D x : ℂ)⁻¹) * bMinRes (hermMatrixOfUpper x) Sij z a.1 b.1
+        ((D x : ℂ)⁻¹) * bMinRes (hermMatrixOfUpper x) Sij z a.val b.val
       have hF_eq (y : BUpIdx N → ℂ) :
           ((D x : ℂ)⁻¹) * F (mergeTwoRows i j x y) =
             ∑ a : Iij, ∑ b : Iij, star (ξ a y) * B a b * η b y := by
@@ -1038,25 +1038,25 @@ theorem bulk_mReal_bilin_gt_le {N q : ℕ} (hN : 1 ≤ N) (hq : 1 ≤ q)
         refine Finset.sum_congr rfl fun a _ ↦ ?_
         rw [Finset.mul_sum, Finset.sum_subtype Fij hmem_Fij]
         refine Finset.sum_congr rfl fun b _ ↦ ?_
-        rw [(hermMatrixOfUpper_mergeTwoRows_rows i j x y a.1).1,
-          (hermMatrixOfUpper_mergeTwoRows_rows i j x y b.1).2,
+        rw [(hermMatrixOfUpper_mergeTwoRows_rows i j x y a.val).1,
+          (hermMatrixOfUpper_mergeTwoRows_rows i j x y b.val).2,
           minorRes_hermMatrixOfUpper_mergeTwoRows_of_mem Sij z hiS hjS x y]
-        have hst : star (hermMatrixOfUpper y a.1 i) = hermMatrixOfUpper y i a.1 := by
+        have hst : star (hermMatrixOfUpper y a.val i) = hermMatrixOfUpper y i a.val := by
           simpa [Matrix.conjTranspose_apply] using
-            congr_fun (congr_fun (isHermitian_hermMatrixOfUpper y) i) a.1
+            congr_fun (congr_fun (isHermitian_hermMatrixOfUpper y) i) a.val
         dsimp only [B, ξ, η]
         rw [hst]; ring
       have hB_sq : ∑ a : Iij, ∑ b : Iij, ‖B a b‖ ^ 2 = 1 := by
         have hsum_eq : ∑ a : Iij, ∑ b : Iij,
-            ‖bMinRes (hermMatrixOfUpper x) Sij z a.1 b.1‖ ^ 2 = D x ^ 2 := by
+            ‖bMinRes (hermMatrixOfUpper x) Sij z a.val b.val‖ ^ 2 = D x ^ 2 := by
           rw [Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _),
             Finset.sum_subtype Fij hmem_Fij]
           refine Finset.sum_congr rfl fun a _ ↦
             (Finset.sum_subtype Fij hmem_Fij
-              (fun b ↦ ‖bMinRes (hermMatrixOfUpper x) Sij z a.1 b‖ ^ 2)).symm
+              (fun b ↦ ‖bMinRes (hermMatrixOfUpper x) Sij z a.val b‖ ^ 2)).symm
         calc ∑ a : Iij, ∑ b : Iij, ‖B a b‖ ^ 2
             = (D x ^ 2)⁻¹ * ∑ a : Iij, ∑ b : Iij,
-                ‖bMinRes (hermMatrixOfUpper x) Sij z a.1 b.1‖ ^ 2 := by
+                ‖bMinRes (hermMatrixOfUpper x) Sij z a.val b.val‖ ^ 2 := by
               rw [Finset.mul_sum]
               refine Finset.sum_congr rfl fun a _ ↦ ?_
               rw [Finset.mul_sum]

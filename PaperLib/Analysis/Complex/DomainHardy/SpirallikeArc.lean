@@ -56,6 +56,11 @@ all under standard Lean axioms.
   `Complex.maxAngularArcMeasure`.
 * `Complex.spiralSectorModel_eq_re_exp`, `Complex.harmonicAt_spiralSectorModel`: exponential
   real-part identity and harmonicity of the rotated logarithmic-spiral sector model.
+
+## References
+
+* Greg Markowsky, Clayton McDonald, *Complex analytic proofs of two probabilistic theorems*,
+  arXiv:2511.03872 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -128,7 +133,7 @@ theorem isStarlike_openAngleSector (θ₁ θ₂ : ℝ) : IsStarlike (openAngleSe
   rw [isStarlike_iff_smul]
   intro z hz s hs0 _
   rw [mem_openAngleSector_iff] at hz ⊢
-  rw [show (0 : ℂ) + (s : ℂ) * (z - 0) = (s : ℂ) * z by ring, Complex.arg_real_mul z hs0]
+  rw [show (0 : ℂ) + (s : ℂ) * (z - 0) = (s : ℂ) * z by ring, Complex.arg_ofReal_mul hs0 z]
   exact ⟨mul_ne_zero (Complex.ofReal_ne_zero.mpr hs0.ne') hz.1, hz.2⟩
 
 private lemma cos_pos_of_abs_lt_pi_div_two {σ : ℝ} (hσ : |σ| < Real.pi / 2) : 0 < Real.cos σ :=
@@ -213,16 +218,16 @@ theorem contractibleSpace_of_isSpirallike_of_mem {W : Set ℂ} {a : ℂ} {σ : �
     ContractibleSpace W := by
   have hcos := cos_pos_of_abs_lt_pi_div_two hσ
   refine (contractible_iff_id_nullhomotopic W).mpr ⟨⟨a, ha⟩, ⟨⟨⟨fun p : unitInterval × W ↦
-    ⟨a + (p.2.1 - a) * spiralContractionFactor σ (1 - p.1.1), ?_⟩, ?_⟩, ?_, ?_⟩⟩⟩
-  · by_cases h1 : 1 - p.1.1 ≤ 0
+    ⟨a + (p.2.val - a) * spiralContractionFactor σ (1 - p.1.val), ?_⟩, ?_⟩, ?_, ?_⟩⟩⟩
+  · by_cases h1 : 1 - p.1.val ≤ 0
     · simpa only [spiralContractionFactor, h1, ↓reduceIte, mul_zero, add_zero] using ha
-    · have ht : Real.log (1 - p.1.1) / Real.cos σ ≤ 0 :=
+    · have ht : Real.log (1 - p.1.val) / Real.cos σ ≤ 0 :=
         div_nonpos_of_nonpos_of_nonneg
-          (Real.log_nonpos (lt_of_not_ge h1).le (by linarith [p.1.2.1])) hcos.le
-      simpa only [spiralContractionFactor, h1, ↓reduceIte] using hW p.2.1 p.2.2 _ ht
-  · exact (continuous_const.add (((continuous_subtype_val.comp continuous_snd).sub
+          (Real.log_nonpos (lt_of_not_ge h1).le (by linarith [p.1.property.1])) hcos.le
+      simpa only [spiralContractionFactor, h1, ↓reduceIte] using hW p.2.val p.2.property _ ht
+  · exact (continuous_const.add (((continuous_subtypeVal.comp continuous_snd).sub
       continuous_const).mul ((continuous_spiralContractionFactor hσ).comp
-        (continuous_const.sub (continuous_subtype_val.comp continuous_fst))))).subtype_mk _
+        (continuous_const.sub (continuous_subtypeVal.comp continuous_fst))))).subtype_mk _
   · intro x; ext; simp [spiralContractionFactor, show ¬((1 : ℝ) ≤ 0) by norm_num]
   · intro x; ext; simp [spiralContractionFactor]
 

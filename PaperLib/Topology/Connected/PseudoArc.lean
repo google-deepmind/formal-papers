@@ -49,6 +49,11 @@ distinct disjoint composants on `TopologicalSpace.PseudoArc`.
   `TopologicalSpace.not_isHereditarilyIndecomposable_unitInterval`:
   hereditary indecomposability, arc-likeness, non-arcness, distinct composants of `PseudoArc`, and
   failure of hereditary indecomposability on `unitInterval`.
+
+## References
+
+* Alejandro Illanes, Benjamin Vejnar, *The hyperspace of non-blockers of singletons, all the
+  possible examples*, arXiv:2212.07077 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,19 +135,19 @@ private lemma isHereditarilyIndecomposable_of_homeomorph (hX : IsHereditarilyInd
     exact ⟨e.symm y₁, mem_image_of_mem e.symm hy₁, e.symm y₂, mem_image_of_mem e.symm hy₂,
       fun h ↦ hy (e.symm.injective h)⟩
   have hK_indec : IsIndecomposable K := hX.isIndecomposable_of_isContinuum_nontrivial hK hK_nt
-  have hto : ∀ x : K, e x.1 ∈ L := fun x ↦ by
-    rcases x.2 with ⟨y, hy, hyx⟩
+  have hto : ∀ x : K, e x.val ∈ L := fun x ↦ by
+    rcases x.property with ⟨y, hy, hyx⟩
     rw [← hyx, e.apply_symm_apply]
     exact hy
   let hKL : K ≃ₜ L :=
-    { toFun := fun x ↦ ⟨e x.1, hto x⟩
-      invFun := fun y ↦ ⟨e.symm y.1, mem_image_of_mem e.symm y.2⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
-      continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk hto
+    { toFun := fun x ↦ ⟨e x.val, hto x⟩
+      invFun := fun y ↦ ⟨e.symm y.val, mem_image_of_mem e.symm y.property⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
+      continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk hto
       continuous_invFun :=
-        (e.symm.continuous.comp continuous_subtype_val).subtype_mk
-          fun y ↦ mem_image_of_mem e.symm y.2 }
+        (e.symm.continuous.comp continuous_subtypeVal).subtype_mk
+          fun y ↦ mem_image_of_mem e.symm y.property }
   exact hKL.isIndecomposable_iff.mp hK_indec
 
 /-- Homeomorphisms preserve and reflect `TopologicalSpace.IsHereditarilyIndecomposable`. -/
@@ -515,7 +520,7 @@ private lemma tsum_half_pow_succ_eq_one : (∑' n : ℕ, (1 / 2 : ℝ) ^ (n + 1)
 private lemma abs_unitInterval_sub_le_one (a b : unitInterval) :
     |(a : ℝ) - (b : ℝ)| ≤ 1 := by
   rw [abs_sub_le_iff]
-  constructor <;> linarith [a.2.1, a.2.2, b.2.1, b.2.2]
+  constructor <;> linarith [a.property.1, a.property.2, b.property.1, b.property.2]
 
 private lemma summable_pseudoArcDist (x y : PseudoArc) :
     Summable (fun n : ℕ ↦ |(x n : ℝ) - (y n : ℝ)| / (2 : ℝ) ^ (n + 1)) := by
@@ -697,7 +702,7 @@ lemma isOpen_iff_pseudoArcDist (s : Set PseudoArc) :
         (htail.trans hpow_le).trans_lt hK
       linarith
     · refine isOpen_biInter_finset fun n _ ↦ isOpen_Iio.preimage ?_
-      exact (((continuous_subtype_val.comp (continuous_pseudoArcProj n)).sub continuous_const).abs)
+      exact (((continuous_subtypeVal.comp (continuous_pseudoArcProj n)).sub continuous_const).abs)
     · simp only [W, mem_iInter, mem_preimage, mem_Iio, sub_self, abs_zero]
       intro _ _
       exact half_pos hε
@@ -807,7 +812,7 @@ theorem surjective_pseudoArcProj (n : ℕ) : Function.Surjective (pseudoArcProj 
     ⟨pseudoArcZero, mem_univ _, rfl⟩
   have h1 : (1 : unitInterval) ∈ pseudoArcProj n '' univ :=
     ⟨pseudoArcOne, mem_univ _, rfl⟩
-  obtain ⟨x, -, hx⟩ := hord.out h0 h1 ⟨y.2.1, y.2.2⟩
+  obtain ⟨x, -, hx⟩ := hord.out h0 h1 ⟨y.property.1, y.property.2⟩
   exact ⟨x, hx⟩
 
 end MetricAndConnectedness
@@ -941,14 +946,14 @@ theorem isIndecomposable_of_isContinuum_nontrivial_pseudoArc {K : Set PseudoArc}
   obtain ⟨_, _, A', B', hA', hB', hA'_ne, hB'_ne, hcov'⟩ := isDecomposable_iff.mp hdec
   let A : Set PseudoArc := Subtype.val '' A'
   let B : Set PseudoArc := Subtype.val '' B'
-  have hA : IsContinuum A := hA'.image continuous_subtype_val.continuousOn
-  have hB : IsContinuum B := hB'.image continuous_subtype_val.continuousOn
+  have hA : IsContinuum A := hA'.image continuous_subtypeVal.continuousOn
+  have hB : IsContinuum B := hB'.image continuous_subtypeVal.continuousOn
   have hAK : A ⊆ K := by
     rintro _ ⟨x, _, rfl⟩
-    exact x.2
+    exact x.property
   have hBK : B ⊆ K := by
     rintro _ ⟨x, _, rfl⟩
-    exact x.2
+    exact x.property
   have hcov : A ∪ B = K := by
     ext x
     refine ⟨fun hx ↦ hx.elim (fun h ↦ hAK h) (fun h ↦ hBK h), fun hxK ↦ ?_⟩
@@ -961,7 +966,7 @@ theorem isIndecomposable_of_isContinuum_nontrivial_pseudoArc {K : Set PseudoArc}
     apply hA'_ne
     ext x
     simp only [mem_univ, iff_true]
-    have hx : x.1 ∈ A := hAK_eq.symm ▸ x.2
+    have hx : x.val ∈ A := hAK_eq.symm ▸ x.property
     obtain ⟨y, hyA', hyx⟩ := hx
     exact Subtype.ext hyx ▸ hyA'
   have hB_ne : B ≠ K := by
@@ -969,7 +974,7 @@ theorem isIndecomposable_of_isContinuum_nontrivial_pseudoArc {K : Set PseudoArc}
     apply hB'_ne
     ext x
     simp only [mem_univ, iff_true]
-    have hx : x.1 ∈ B := hBK_eq.symm ▸ x.2
+    have hx : x.val ∈ B := hBK_eq.symm ▸ x.property
     obtain ⟨y, hyB', hyx⟩ := hx
     exact Subtype.ext hyx ▸ hyB'
   obtain ⟨a, haK, haB⟩ : ∃ a ∈ K, a ∉ B := by

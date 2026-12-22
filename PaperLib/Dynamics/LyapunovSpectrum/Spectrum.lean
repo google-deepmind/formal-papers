@@ -38,6 +38,12 @@ $\mathbb{R}^s$.
 - `Dynamics.lyapSpectrum`, `Dynamics.lyapSpectrum_eq_sort_of_isNormalFSS`,
   `Dynamics.lyapSpectrum_eq_of_isNormalFSS`: well-definedness and uniqueness of the Lyapunov
   spectrum across all normal fundamental systems of solutions.
+
+## References
+
+* Adam Czornik, Evgenii Makarov, Michal Niezabitowski, Svetlana Popova, Vasilii Zaitsev,
+  *Lyapunov spectra behavior for linear discrete-time systems under small perturbations*,
+  arXiv:2106.14691 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -532,16 +538,16 @@ private lemma card_filter_lyapExp_le_finrank {s : ℕ}
     (Finset.univ.filter fun i ↦ lyapExp (Φ i) ≤ α).card ≤
       Module.finrank ℝ (lyapSubspace A α) := by
   set I : Finset (Fin s) := Finset.univ.filter fun i ↦ lyapExp (Φ i) ≤ α
-  have hsub : Submodule.span ℝ (Set.range fun i : I ↦ Φ i.1 1) ≤ lyapSubspace A α := by
+  have hsub : Submodule.span ℝ (Set.range fun i : I ↦ Φ i.val 1) ≤ lyapSubspace A α := by
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨⟨i, hi⟩, rfl⟩
     dsimp only
     change Φ i 1 ∈ lyapSubspace A α
     rw [mem_lyapSubspace_iff hA, ← eq_solOfInit_of_isLinearDiscreteSol hA.1 (hΦ.1 i) 1]
     exact Or.inr (Finset.mem_filter.mp hi).2
-  have hli : LinearIndependent ℝ (fun i : I ↦ Φ i.1 1) :=
+  have hli : LinearIndependent ℝ (fun i : I ↦ Φ i.val 1) :=
     ((isFSS_iff_linearIndependent_at hA.1 hΦ.1 1).mp hΦ).comp Subtype.val Subtype.val_injective
-  have hcard : I.card = Module.finrank ℝ (Submodule.span ℝ (Set.range fun i : I ↦ Φ i.1 1)) := by
+  have hcard : I.card = Module.finrank ℝ (Submodule.span ℝ (Set.range fun i : I ↦ Φ i.val 1)) := by
     rw [finrank_span_eq_card hli, Fintype.card_coe]
   exact hcard ▸ Submodule.finrank_mono hsub
 
@@ -685,8 +691,8 @@ private lemma adaptedBasis_step {s : ℕ} [NeZero s] {A : ℕ+ → Matrix (Fin s
     have hrange : Set.range v₂ = C.subtype '' Set.range bC := by ext x; simp [v₂]
     rw [hrange, ← Submodule.map_span, bC.span_eq, Submodule.map_top, Submodule.range_subtype]
   have hv₂_exp : ∀ k : Fin m₂, lyapExp (solOfInit A 1 (v₂ k)) = lam := fun k ↦
-    hexp_eq (v₂ k) (Submodule.map_subtype_le (L lam) C' (bC k).2) fun hmem ↦
-      bC.ne_zero k (Subtype.ext ((Submodule.mem_bot ℝ).mp (hdisj ▸ ⟨hmem, (bC k).2⟩)))
+    hexp_eq (v₂ k) (Submodule.map_subtype_le (L lam) C' (bC k).property) fun hmem ↦
+      bC.ne_zero k (Subtype.ext ((Submodule.mem_bot ℝ).mp (hdisj ▸ ⟨hmem, (bC k).property⟩)))
   let v : Fin (m₁ + m₂) → EuclideanSpace ℝ (Fin s) := Fin.addCases v₁ v₂
   have hv_li : LinearIndependent ℝ v := by
     refine Fintype.linearIndependent_iff.mpr fun c hc ↦ ?_
@@ -847,7 +853,8 @@ theorem isNormalFSS_iff_isIncompressibleFSS {s : ℕ} [NeZero s]
   have hΦ_eq : ∀ i, Φ i = solOfInit A 1 (b i) := fun i ↦ by
     simpa [b] using eq_solOfInit_of_isLinearDiscreteSol hA.1 (hΦ.1 i) 1
   have hW_sub : ∀ α : ℝ,
-      Submodule.span ℝ (Set.range fun i : Finset.univ.filter (fun i ↦ lyapExp (Φ i) ≤ α) ↦ b i.1) ≤
+      Submodule.span ℝ (Set.range fun i : Finset.univ.filter (fun i ↦ lyapExp (Φ i) ≤
+        α) ↦ b i.val) ≤
         lyapSubspace A α := by
     intro α; refine Submodule.span_le.mpr ?_
     rintro _ ⟨⟨i, hi⟩, rfl⟩
@@ -870,8 +877,8 @@ theorem isNormalFSS_iff_isIncompressibleFSS {s : ℕ} [NeZero s]
     set α := lyapExp x
     set I : Finset (Fin s) := Finset.univ.filter fun i ↦ lyapExp (Φ i) ≤ α
     set W : Submodule ℝ (EuclideanSpace ℝ (Fin s)) :=
-      Submodule.span ℝ (Set.range fun i : I ↦ b i.1)
-    have hli_I : LinearIndependent ℝ (fun i : I ↦ b i.1) :=
+      Submodule.span ℝ (Set.range fun i : I ↦ b i.val)
+    have hli_I : LinearIndependent ℝ (fun i : I ↦ b i.val) :=
       b.linearIndependent.comp Subtype.val Subtype.val_injective
     have hW_eq : W = lyapSubspace A α := Submodule.eq_of_le_of_finrank_eq (hW_sub α)
       (by rw [finrank_span_eq_card hli_I, Fintype.card_coe]; exact hN α)
@@ -896,7 +903,7 @@ theorem isNormalFSS_iff_isIncompressibleFSS {s : ℕ} [NeZero s]
       exact Finset.sum_congr rfl fun i _ ↦ by
         dsimp [d']; split_ifs with h
         · rfl
-        · exact absurd i.2 h
+        · exact absurd i.property h
     have hsum_sub : ∑ i : Fin s, (d' i - c i) • b i = 0 := by
       simp_rw [sub_smul, Finset.sum_sub_distrib, hd', hx1, sub_self]
     have hcoeff : ∀ i, d' i = c i := fun i ↦
@@ -909,8 +916,8 @@ theorem isNormalFSS_iff_isIncompressibleFSS {s : ℕ} [NeZero s]
   · refine le_antisymm (card_filter_lyapExp_le_finrank hA hΦ α) ?_
     set I : Finset (Fin s) := Finset.univ.filter fun i ↦ lyapExp (Φ i) ≤ α
     set W : Submodule ℝ (EuclideanSpace ℝ (Fin s)) :=
-      Submodule.span ℝ (Set.range fun i : I ↦ b i.1)
-    have hli_I : LinearIndependent ℝ (fun i : I ↦ b i.1) :=
+      Submodule.span ℝ (Set.range fun i : I ↦ b i.val)
+    have hli_I : LinearIndependent ℝ (fun i : I ↦ b i.val) :=
       b.linearIndependent.comp Subtype.val Subtype.val_injective
     rw [← (by rw [finrank_span_eq_card hli_I, Fintype.card_coe] : Module.finrank ℝ W = I.card)]
     refine Submodule.finrank_mono fun w hw ↦ ?_
@@ -925,7 +932,7 @@ theorem isNormalFSS_iff_isIncompressibleFSS {s : ℕ} [NeZero s]
         exact Finset.sum_congr rfl fun i hi ↦ by rw [solOfInit_smul, hΦ_eq i]
       have hexp_w := hInc c hc
       rw [← hsol_w] at hexp_w
-      have hw_I : w = ∑ i : I, c i.1 • b i.1 := by
+      have hw_I : w = ∑ i : I, c i.val • b i.val := by
         rw [hw_rep, Finset.sum_coe_sort I (fun i ↦ c i • b i)]
         refine (Finset.sum_subset (Finset.filter_subset _ _) fun i hi1 hi2 ↦ ?_).symm
         have hci : c i = 0 := by_contra fun hne ↦ hi2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _,
@@ -969,7 +976,7 @@ fundamental system of solutions. -/
 theorem lyapSpectrum_eq_sort_of_isNormalFSS {s : ℕ} [NeZero s]
     {A : ℕ+ → Matrix (Fin s) (Fin s) ℝ} (hA : IsLyapunovSeq A)
     {Φ : Fin s → ℕ+ → EuclideanSpace ℝ (Fin s)} (hΦ : IsFSS A Φ) (hN : IsNormalFSS A Φ) :
-    (lyapSpectrum A).1 = (fun i ↦ lyapExp (Φ i)) ∘ Tuple.sort (fun i ↦ lyapExp (Φ i)) := by
+    (lyapSpectrum A).val = (fun i ↦ lyapExp (Φ i)) ∘ Tuple.sort (fun i ↦ lyapExp (Φ i)) := by
   rw [lyapSpectrum]
   split_ifs with h
   · set Ψ := Classical.choose (exists_isNormalFSS h.2)
@@ -1001,7 +1008,7 @@ theorem lyapSpectrum_eq_of_isNormalFSS {s : ℕ} [NeZero s]
     {A : ℕ+ → Matrix (Fin s) (Fin s) ℝ} (hA : IsLyapunovSeq A)
     {Φ : Fin s → ℕ+ → EuclideanSpace ℝ (Fin s)} (hΦ : IsFSS A Φ)
     (hN : IsNormalFSS A Φ) (hmono : Monotone fun i ↦ lyapExp (Φ i)) :
-    (lyapSpectrum A).1 = fun i ↦ lyapExp (Φ i) := by
+    (lyapSpectrum A).val = fun i ↦ lyapExp (Φ i) := by
   rw [lyapSpectrum_eq_sort_of_isNormalFSS hA hΦ hN, Tuple.sort_eq_refl_iff_monotone.mpr hmono]
   rfl
 

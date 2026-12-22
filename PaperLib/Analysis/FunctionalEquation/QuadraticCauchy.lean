@@ -44,6 +44,11 @@ quadratic Cauchy functional equations on `ℝ` and `NNReal`:
   `Real.equalSplitOscillation_nonneg`, `Real.equalSplitOscillation_pos`,
   `Real.continuous_equalSplitOscillation`, `Real.equalSplitOscillation_self_eq_two_mul`,
   `Real.not_exists_mul_sq_equalSplitOscillation`: continuous log-periodic equal-split witness.
+
+## References
+
+* Marko Lela, *The Born Rule as the Unique Refinement-Stable Induced Weight on Robust Record
+  Sectors*, arXiv:2603.24619 (2026) (source licensed under CC BY 4.0).
 -/
 
 open Filter Set

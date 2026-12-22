@@ -59,6 +59,8 @@ All declarations are proved under standard Lean axioms.
 - B. Knaster and M. Reichbach, *Notion d'homogénéité et prolongements des homéomorphies*,
   Fundamenta Mathematicae 40 (1953), 180–193.
 - K. Kuratowski, *Topology*, Vol. I, Academic Press / PWN, 1966, §26.II.
+* E. Shchepin, V. Valov, *On homogeneity of Cantor cubes*, arXiv:2109.07214 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -77,12 +79,13 @@ theorem exists_disjoint_clopen_cover_compl {Y : Type*} [MetricSpace Y] [CompactS
     (hPc_ne : Pᶜ.Nonempty) :
     ∃ (y : ℕ → ↥Pᶜ) (W : ℕ → Set Y),
       (∀ n, IsClopen (W n)) ∧ Pairwise (Disjoint on W) ∧ (⋃ n, W n) = Pᶜ ∧
-        ∀ n, W n ⊆ Metric.ball (y n).1 (Metric.infDist (y n).1 P / 3) := by
+        ∀ n, W n ⊆ Metric.ball (y n).val (Metric.infDist (y n).val P / 3) := by
   classical
-  have hpos (z : ↥Pᶜ) : 0 < Metric.infDist z.1 P := (hPc.notMem_iff_infDist_pos hPne).mp z.2
+  have hpos (z : ↥Pᶜ) : 0 < Metric.infDist z.val P :=
+      (hPc.notMem_iff_infDist_pos hPne).mp z.property
   choose V hVc hzV hVball using fun z : ↥Pᶜ ↦ exists_isClopen_mem_of_isOpen
     Metric.isOpen_ball (Metric.mem_ball_self (by positivity [hpos z]) :
-      z.1 ∈ Metric.ball z.1 (Metric.infDist z.1 P / 3))
+      z.val ∈ Metric.ball z.val (Metric.infDist z.val P / 3))
   have hV_cov : (⋃ z : ↥Pᶜ, V z) = Pᶜ := Subset.antisymm
     (iUnion_subset fun z _ hx ↦ Metric.notMem_of_dist_lt_infDist
       (by linarith [Metric.mem_ball'.mp (hVball z hx), hpos z]))
@@ -113,12 +116,12 @@ private theorem exists_retraction_metric {Y : Type*} [MetricSpace Y] [CompactSpa
   · obtain ⟨y, W, hW_clopen, hW_disj, hW_union, hW_ball⟩ :=
       exists_disjoint_clopen_cover_compl hPc hPne hPc_ne
     choose p hp_mem hp_dist using fun n : ℕ ↦
-      hPc.isCompact.exists_infDist_eq_dist hPne (y n).1
+      hPc.isCompact.exists_infDist_eq_dist hPne (y n).val
     have hex_W {z : Y} (hz : z ∉ P) : ∃ n, z ∈ W n :=
       mem_iUnion.mp (hW_union.symm ▸ (hz : z ∈ Pᶜ))
     let rFun : Y → P := fun z ↦
       if hz : z ∈ P then ⟨z, hz⟩ else ⟨p (Nat.find (hex_W hz)), hp_mem _⟩
-    have hr_fix (x : P) : rFun x.1 = x := by dsimp only [rFun]; rw [dite_eq_left x.2]
+    have hr_fix (x : P) : rFun x.val = x := by dsimp only [rFun]; rw [dite_eq_left x.property]
     have hr_on_W {n : ℕ} {z : Y} (hz : z ∈ W n) : rFun z = ⟨p n, hp_mem n⟩ := by
       have hzP : z ∉ P := (hW_union ▸ subset_iUnion W n) hz
       dsimp only [rFun]; rw [dite_eq_right hzP]
@@ -134,12 +137,12 @@ private theorem exists_retraction_metric {Y : Type*} [MetricSpace Y] [CompactSpa
         rw [hrw]; exact hw.trans (by linarith)
       · obtain ⟨n, hwn⟩ := hex_W hwP
         rw [hr_on_W hwn]
-        have hyw : dist (y n).1 w < Metric.infDist (y n).1 P / 3 := by
+        have hyw : dist (y n).val w < Metric.infDist (y n).val P / 3 := by
           rw [dist_comm]; exact Metric.mem_ball.mp (hW_ball n hwn)
-        have hpy_eq : dist (p n) (y n).1 = Metric.infDist (y n).1 P := by
+        have hpy_eq : dist (p n) (y n).val = Metric.infDist (y n).val P := by
           rw [dist_comm, hp_dist n]
-        linarith [Metric.infDist_le_dist_of_mem hz (x := (y n).1),
-          dist_triangle (y n).1 w z, dist_triangle (p n) (y n).1 z]
+        linarith [Metric.infDist_le_dist_of_mem hz (x := (y n).val),
+          dist_triangle (y n).val w z, dist_triangle (p n) (y n).val z]
     · obtain ⟨n, hzn⟩ := hex_W hz
       have hconst : ∀ᶠ w in 𝓝 z, rFun w = rFun z := by
         filter_upwards [(hW_clopen n).isOpen.mem_nhds hzn] with w hw
@@ -210,7 +213,7 @@ private lemma clopen_cover_eventually_small {X : Type*} [MetricSpace X] [Compact
     {P : Set X} {y : ℕ → ↥Pᶜ} {W : ℕ → Set X}
     (hW_clopen : ∀ n, IsClopen (W n)) (hW_disj : Pairwise (Disjoint on W))
     (hW_union : (⋃ n, W n) = Pᶜ)
-    (hW_ball : ∀ n, W n ⊆ Metric.ball (y n).1 (Metric.infDist (y n).1 P / 3))
+    (hW_ball : ∀ n, W n ⊆ Metric.ball (y n).val (Metric.infDist (y n).val P / 3))
     {ε : ℝ} (hε : 0 < ε) :
     ∃ N : ℕ, ∀ n ≥ N, (∀ z ∈ W n, Metric.infDist z P < ε / 2) ∧ Metric.diam (W n) < ε := by
   let Kε : Set X := {x | ε / 2 ≤ Metric.infDist x P}
@@ -228,12 +231,12 @@ private lemma clopen_cover_eventually_small {X : Type*} [MetricSpace X] [Compact
   rcases (W n).eq_empty_or_nonempty with hWe | ⟨z, hz⟩
   · simpa [hWe]
   · have hinf_z : Metric.infDist z P < ε / 2 := not_le.mp (hdisj_K z hz)
-    have hdz : dist (y n).1 z < Metric.infDist (y n).1 P / 3 := by
+    have hdz : dist (y n).val z < Metric.infDist (y n).val P / 3 := by
       simpa [dist_comm] using Metric.mem_ball.mp (hW_ball n hz)
-    have hdiam_W : Metric.diam (W n) ≤ 2 * (Metric.infDist (y n).1 P / 3) :=
+    have hdiam_W : Metric.diam (W n) ≤ 2 * (Metric.infDist (y n).val P / 3) :=
       (Metric.diam_mono (hW_ball n) Metric.isBounded_ball).trans
-        (Metric.diam_ball (by positivity [Metric.infDist_nonneg (x := (y n).1) (s := P)]))
-    linarith [Metric.infDist_le_infDist_add_dist (x := (y n).1) (y := z) (s := P)]
+        (Metric.diam_ball (by positivity [Metric.infDist_nonneg (x := (y n).val) (s := P)]))
+    linarith [Metric.infDist_le_infDist_add_dist (x := (y n).val) (y := z) (s := P)]
 
 /-- **Knaster–Reichbach clopen decomposition lemma**: for any nonempty closed nowhere dense subset
 $P$ of a compact metric totally disconnected space $X$, the complement $P^{\mathrm{c}}$ decomposes
@@ -287,7 +290,7 @@ theorem exists_clopen_compl_decomposition_of_isNowhereDense {X : Type*} [MetricS
   have hu (k : ℕ) : u k ∈ U k := (hU_ne k).some_mem
   choose p hp using fun k ↦
     let ⟨p, hp, hdp⟩ := hPc.isCompact.exists_infDist_eq_dist hPne (u k)
-    (⟨⟨p, hp⟩, hdp⟩ : ∃ p : P, Metric.infDist (u k) P = dist (u k) p.1)
+    (⟨⟨p, hp⟩, hdp⟩ : ∃ p : P, Metric.infDist (u k) P = dist (u k) p.val)
   have hdist_tendsto : Tendsto (fun k ↦ dist (u k) (p k : X)) atTop (nhds 0) :=
     Metric.tendsto_atTop.mpr fun ε hε ↦ let ⟨N, hN⟩ := hsmall hε; ⟨N, fun k hk ↦ by
       rw [Real.dist_eq, sub_zero, abs_of_nonneg dist_nonneg, ← hp k]
@@ -303,9 +306,9 @@ theorem exists_clopen_compl_decomposition_of_isNowhereDense {X : Type*} [MetricS
     Metric.isOpen_ball.sdiff ((finite_lt_nat M).isClosed_biUnion fun j _ ↦ (hU_clopen j).isClosed)
   have hxO : (x : X) ∈ O := ⟨Metric.mem_ball_self (by positivity), fun hmem ↦ by
     obtain ⟨j, _, hxj⟩ := mem_iUnion₂.mp hmem
-    exact (hU_union ▸ mem_iUnion.mpr ⟨j, hxj⟩ : (x : X) ∈ Pᶜ) x.2⟩
+    exact (hU_union ▸ mem_iUnion.mpr ⟨j, hxj⟩ : (x : X) ∈ Pᶜ) x.property⟩
   obtain ⟨z, hzO, hzc⟩ :=
-    (isClosed_isNowhereDense_iff_compl.mp ⟨hPc, hPnd⟩).2.inter_open_nonempty O hO_open ⟨x.1, hxO⟩
+    (isClosed_isNowhereDense_iff_compl.mp ⟨hPc, hPnd⟩).2.inter_open_nonempty O hO_open ⟨x.val, hxO⟩
   obtain ⟨k, hzk⟩ := mem_iUnion.mp (hU_union.symm ▸ hzc)
   have hk_ge_M : M ≤ k := le_of_not_gt fun hlt ↦ hzO.2 (mem_iUnion₂.mpr ⟨k, hlt, hzk⟩)
   obtain ⟨hdiam_k, hdist_k⟩ := hM₀ k (le_trans (le_max_right _ _) hk_ge_M)
@@ -478,7 +481,7 @@ theorem exists_back_and_forth_equiv {X Y : Type*} [MetricSpace X] [MetricSpace Y
       (B.f.symm (B.q (Nat.find (exists_notMem_snd (B.history t)))))
       (by positivity : (0 : ℝ) < 1 / ((t / 2 : ℕ) + 1)))).2
   have hf_uc : UniformContinuous (fun x : P ↦ (f x : Y)) :=
-    CompactSpace.uniformContinuous_of_continuous (continuous_subtype_val.comp f.continuous)
+    CompactSpace.uniformContinuous_of_continuous (continuous_subtypeVal.comp f.continuous)
   refine ⟨σ, Metric.tendsto_atTop.mpr fun ε hε ↦ ?_⟩
   obtain ⟨δ, hδ, hδ_uc⟩ := Metric.uniformContinuous_iff.mp hf_uc ε hε
   obtain ⟨K₀, hK₀⟩ := exists_nat_one_div_lt (lt_min hε hδ)
@@ -506,7 +509,7 @@ theorem exists_back_and_forth_equiv {X Y : Type*} [MetricSpace X] [MetricSpace Y
 private lemma not_isOpen_singleton_of_isOpen {X : Type*} [TopologicalSpace X]
     (hX : ∀ x : X, ¬ IsOpen ({x} : Set X)) {U : Set X} (hUo : IsOpen U) (x : U) :
     ¬ IsOpen ({x} : Set U) := fun hx ↦
-  hX x.1 (image_singleton (f := Subtype.val) (a := x) ▸
+  hX x.val (image_singleton (f := Subtype.val) (a := x) ▸
     hUo.isOpenEmbedding_subtypeVal.isOpenMap _ hx)
 
 private lemma continuous_glued_extension {X Y : Type*} [MetricSpace X] [CompactSpace X]
@@ -528,7 +531,7 @@ private lemma continuous_glued_extension {X Y : Type*} [MetricSpace X] [CompactS
   by_cases hx : x ∈ P
   · refine Metric.continuousAt_iff.mpr fun ε hε ↦ ?_
     obtain ⟨δ, hδ, hδ_lt⟩ := Metric.continuousAt_iff.mp
-      ((continuous_subtype_val.comp f.continuous).continuousAt (x := ⟨x, hx⟩))
+      ((continuous_subtypeVal.comp f.continuous).continuousAt (x := ⟨x, hx⟩))
       (ε / 4) (by positivity)
     have hσ_top : Tendsto (σ : ℕ → ℕ) atTop atTop :=
       σ.injective.tendsto_cofinite.mono_left Nat.cofinite_eq_atTop.symm.le |>.mono_right
@@ -564,7 +567,7 @@ private lemma continuous_glued_extension {X Y : Type*} [MetricSpace X] [CompactS
       rw [hF_U hzn]
       have hFv : dist (h n ⟨z, hzn⟩ : Y) (v (σ n)) ≤ Metric.diam (V (σ n)) :=
         Metric.dist_le_diam_of_mem (hV_clopen (σ n)).isClosed.isCompact.isBounded
-          (h n ⟨z, hzn⟩).2 (hv (σ n))
+          (h n ⟨z, hzn⟩).property (hv (σ n))
       linarith [dist_triangle (h n ⟨z, hzn⟩ : Y) (v (σ n)) (f ⟨x, hx⟩ : Y),
         dist_triangle (v (σ n)) (q (σ n) : Y) (f ⟨x, hx⟩ : Y),
         dist_triangle (q (σ n) : Y) ((f (p n) : K) : Y) (f ⟨x, hx⟩ : Y),
@@ -572,7 +575,7 @@ private lemma continuous_glued_extension {X Y : Type*} [MetricSpace X] [CompactS
   · obtain ⟨n, hxn⟩ := hex_U hx
     refine Metric.continuousAt_iff.mpr fun ε hε ↦ ?_
     obtain ⟨δ, hδ, hδ_lt⟩ := Metric.continuousAt_iff.mp
-      ((continuous_subtype_val.comp (h n).continuous).continuousAt (x := ⟨x, hxn⟩)) ε hε
+      ((continuous_subtypeVal.comp (h n).continuous).continuousAt (x := ⟨x, hxn⟩)) ε hε
     obtain ⟨η, hη, hη_sub⟩ := Metric.isOpen_iff.mp (hU_clopen n).isOpen x hxn
     refine ⟨min δ η, lt_min hδ hη, fun z hz ↦ ?_⟩
     have hzU : z ∈ U n := hη_sub (hz.trans_le (min_le_right _ _))
@@ -584,13 +587,13 @@ private theorem exists_homeomorph_extend_metric {X Y : Type*} [MetricSpace X] [C
     (hX : ∀ x : X, ¬ IsOpen ({x} : Set X)) (hY : ∀ y : Y, ¬ IsOpen ({y} : Set Y))
     {P : Set X} {K : Set Y} (hPc : IsClosed P) (hPnd : IsNowhereDense P)
     (hKc : IsClosed K) (hKnd : IsNowhereDense K) (f : P ≃ₜ K) :
-    ∃ F : X ≃ₜ Y, ∀ x : P, F x.1 = (f x).1 := by
+    ∃ F : X ≃ₜ Y, ∀ x : P, F x.val = (f x).val := by
   classical
   rcases P.eq_empty_or_nonempty with rfl | hPne
   · obtain ⟨eX⟩ := nonempty_homeomorph_nat_bool_of_no_isolated X hX
     obtain ⟨eY⟩ := nonempty_homeomorph_nat_bool_of_no_isolated Y hY
-    exact ⟨eX.trans eY.symm, fun x ↦ False.elim x.2⟩
-  · have hKne : K.Nonempty := ⟨(f ⟨hPne.some, hPne.some_mem⟩).1, (f _).2⟩
+    exact ⟨eX.trans eY.symm, fun x ↦ False.elim x.property⟩
+  · have hKne : K.Nonempty := ⟨(f ⟨hPne.some, hPne.some_mem⟩).val, (f _).property⟩
     obtain ⟨U, u, p, hU_clopen, hU_ne, hU_disj, hU_union, hu, hU_diam, hup_dist, hp_dense⟩ :=
       exists_clopen_compl_decomposition_of_isNowhereDense hPc hPnd hPne
     obtain ⟨V, v, q, hV_clopen, hV_ne, hV_disj, hV_union, hv, hV_diam, hvq_dist, hq_dense⟩ :=
@@ -629,26 +632,28 @@ private theorem exists_homeomorph_extend_metric {X Y : Type*} [MetricSpace X] [C
       · rw [hF_P h₁, hF_P h₂] at hxeq
         exact congrArg Subtype.val (f.injective (Subtype.ext hxeq))
       · obtain ⟨n₂, hx₂⟩ := hex_U h₂; rw [hF_P h₁, hF_U hx₂] at hxeq
-        exact False.elim ((hV_sub_compl (σ n₂) (h n₂ ⟨x₂, hx₂⟩).2) (hxeq ▸ (f ⟨x₁, h₁⟩).2))
+        exact False.elim ((hV_sub_compl (σ n₂) (h n₂ ⟨x₂, hx₂⟩).property) (hxeq ▸
+            (f ⟨x₁, h₁⟩).property))
       · obtain ⟨n₁, hx₁⟩ := hex_U h₁; rw [hF_U hx₁, hF_P h₂] at hxeq
-        exact False.elim ((hV_sub_compl (σ n₁) (h n₁ ⟨x₁, hx₁⟩).2) (hxeq.symm ▸ (f ⟨x₂, h₂⟩).2))
+        exact False.elim ((hV_sub_compl (σ n₁) (h n₁ ⟨x₁, hx₁⟩).property) (hxeq.symm ▸
+            (f ⟨x₂, h₂⟩).property))
       · obtain ⟨n₁, hx₁⟩ := hex_U h₁; obtain ⟨n₂, hx₂⟩ := hex_U h₂
         rw [hF_U hx₁, hF_U hx₂] at hxeq
         have hn_eq : n₁ = n₂ := by
           by_contra hne
           exact disjoint_left.mp (hV_disj (σ.injective.ne hne))
-            (h n₁ ⟨x₁, hx₁⟩).2 (hxeq ▸ (h n₂ ⟨x₂, hx₂⟩).2)
+            (h n₁ ⟨x₁, hx₁⟩).property (hxeq ▸ (h n₂ ⟨x₂, hx₂⟩).property)
         subst hn_eq; exact congrArg Subtype.val ((h n₁).injective (Subtype.ext hxeq))
     have hF_surj : Surjective F := fun y ↦ by
       by_cases hy : y ∈ K
-      · let x := f.symm ⟨y, hy⟩; exact ⟨x.1, by rw [hF_P x.2]; simp [x]⟩
+      · let x := f.symm ⟨y, hy⟩; exact ⟨x.val, by rw [hF_P x.property]; simp [x]⟩
       · have hy' : y ∈ Kᶜ := hy
         obtain ⟨m, hym⟩ := mem_iUnion.mp (hV_union.symm ▸ hy')
         let x := (h (σ.symm m)).symm ⟨y, by simpa using hym⟩
-        exact ⟨x.1, by rw [hF_U x.2]; simp [x]⟩
+        exact ⟨x.val, by rw [hF_U x.property]; simp [x]⟩
     exact ⟨Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective F ⟨hF_inj, hF_surj⟩)
       (continuous_glued_extension hU_clopen hU_sub_compl hex_U hu hU_diam hup_dist
-        hV_clopen hv hV_diam hvq_dist hσ_tendsto hF_P hF_U), fun x ↦ hF_P x.2⟩
+        hV_clopen hv hV_diam hvq_dist hσ_tendsto hF_P hF_U), fun x ↦ hF_P x.property⟩
 
 /-- **Knaster–Reichbach Homeomorphism Extension Theorem (1953)**: any homeomorphism
 $f : P \simeq_t K$ between closed nowhere dense subsets of nonempty, compact, Hausdorff,
@@ -662,7 +667,7 @@ theorem exists_homeomorph_extend_of_isNowhereDense {X Y : Type*}
     (hX : ∀ x : X, ¬ IsOpen ({x} : Set X)) (hY : ∀ y : Y, ¬ IsOpen ({y} : Set Y))
     {P : Set X} {K : Set Y} (hPc : IsClosed P) (hPnd : IsNowhereDense P)
     (hKc : IsClosed K) (hKnd : IsNowhereDense K) (f : P ≃ₜ K) :
-    ∃ F : X ≃ₜ Y, ∀ x : P, F x.1 = (f x).1 := by
+    ∃ F : X ≃ₜ Y, ∀ x : P, F x.val = (f x).val := by
   have : MetrizableSpace X := metrizableSpace_of_t3_secondCountable X
   have : MetrizableSpace Y := metrizableSpace_of_t3_secondCountable Y
   let mX : MetricSpace X := metrizableSpaceMetric X
@@ -681,7 +686,7 @@ theorem exists_homeomorph_extend_of_metrizable_isNowhereDense {X Y : Type*}
     (hX : ∀ x : X, ¬ IsOpen ({x} : Set X)) (hY : ∀ y : Y, ¬ IsOpen ({y} : Set Y))
     {P : Set X} {K : Set Y} (hPc : IsClosed P) (hPnd : IsNowhereDense P)
     (hKc : IsClosed K) (hKnd : IsNowhereDense K) (f : P ≃ₜ K) :
-    ∃ F : X ≃ₜ Y, ∀ x : P, F x.1 = (f x).1 :=
+    ∃ F : X ≃ₜ Y, ∀ x : P, F x.val = (f x).val :=
   exists_homeomorph_extend_of_isNowhereDense hX hY hPc hPnd hKc hKnd f
 
 /-- Cantor-space specialization of the **Knaster–Reichbach Homeomorphism Extension Theorem**: any
@@ -690,7 +695,7 @@ $\mathbb{N} \to \mathrm{Bool}$ extends to a self-homeomorphism of the ambient sp
 theorem exists_homeomorph_cantor_extend_of_isNowhereDense
     {P K : Set (ℕ → Bool)} (hPc : IsClosed P) (hPnd : IsNowhereDense P)
     (hKc : IsClosed K) (hKnd : IsNowhereDense K) (f : P ≃ₜ K) :
-    ∃ F : (ℕ → Bool) ≃ₜ (ℕ → Bool), ∀ x : P, F x.1 = (f x).1 :=
+    ∃ F : (ℕ → Bool) ≃ₜ (ℕ → Bool), ∀ x : P, F x.val = (f x).val :=
   exists_homeomorph_extend_of_isNowhereDense
     not_isOpen_singleton_nat_bool not_isOpen_singleton_nat_bool hPc hPnd hKc hKnd f
 
@@ -700,7 +705,7 @@ ternary Cantor set extends to a self-homeomorphism of the ternary Cantor set. -/
 theorem exists_homeomorph_cantorSet_extend_of_isNowhereDense
     {P K : Set cantorSet} (hPc : IsClosed P) (hPnd : IsNowhereDense P)
     (hKc : IsClosed K) (hKnd : IsNowhereDense K) (f : P ≃ₜ K) :
-    ∃ F : cantorSet ≃ₜ cantorSet, ∀ x : P, F x.1 = (f x).1 := by
+    ∃ F : cantorSet ≃ₜ cantorSet, ∀ x : P, F x.val = (f x).val := by
   obtain ⟨_, _⟩ := compactSpace_and_totallyDisconnectedSpace_cantorSet
   have : Nonempty cantorSet := ⟨⟨0, zero_mem_cantorSet⟩⟩
   exact exists_homeomorph_extend_of_isNowhereDense
@@ -708,19 +713,19 @@ theorem exists_homeomorph_cantorSet_extend_of_isNowhereDense
 
 private def preimageValHomeomorph {X : Type*} [TopologicalSpace X] {U P : Set X}
     (hPU : P ⊆ U) : ↥((Subtype.val : U → X) ⁻¹' P) ≃ₜ ↥P where
-  toFun x := ⟨x.1.1, x.2⟩
-  invFun x := ⟨⟨x.1, hPU x.2⟩, x.2⟩
+  toFun x := ⟨x.val.val, x.property⟩
+  invFun x := ⟨⟨x.val, hPU x.property⟩, x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  continuous_toFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (continuous_subtype_val.subtype_mk _).subtype_mk _
+  continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
 
 private lemma isNowhereDense_preimage_val_of_isClopen {X : Type*} [TopologicalSpace X]
     {U P : Set X} (hU : IsClopen U) (hPc : IsClosed P) (hPnd : IsNowhereDense P) :
     IsNowhereDense ((Subtype.val : U → X) ⁻¹' P) := by
-  rw [(hPc.preimage continuous_subtype_val).isNowhereDense_iff]
+  rw [(hPc.preimage continuous_subtypeVal).isNowhereDense_iff]
   ext x; simp only [mem_empty_iff_false, iff_false]; intro hx
-  have hx_int : x.1 ∈ interior P := interior_maximal
+  have hx_int : x.val ∈ interior P := interior_maximal
     (by rintro _ ⟨y, hy, rfl⟩; exact interior_subset (s := (Subtype.val : U → X) ⁻¹' P) hy)
     (hU.isOpen.isOpenEmbedding_subtypeVal.isOpenMap _ isOpen_interior) ⟨x, hx, rfl⟩
   rw [hPc.isNowhereDense_iff.mp hPnd] at hx_int; exact hx_int
@@ -737,7 +742,7 @@ theorem exists_homeomorph_clopen_extend {X Y : Type*}
     (hV : IsClopen V) (hVne : V.Nonempty) (hPU : P ⊆ U) (hKV : K ⊆ V)
     (hPc : IsClosed P) (hPnd : IsNowhereDense P)
     (hKc : IsClosed K) (hKnd : IsNowhereDense K) (f : P ≃ₜ K) :
-    ∃ F : U ≃ₜ V, ∀ x : P, (F ⟨x.1, hPU x.2⟩ : Y) = (f x).1 := by
+    ∃ F : U ≃ₜ V, ∀ x : P, (F ⟨x.val, hPU x.property⟩ : Y) = (f x).val := by
   have : CompactSpace U := isCompact_iff_compactSpace.mp hU.isClosed.isCompact
   have : Nonempty U := hUne.to_subtype
   have : CompactSpace V := isCompact_iff_compactSpace.mp hV.isClosed.isCompact
@@ -746,8 +751,8 @@ theorem exists_homeomorph_clopen_extend {X Y : Type*}
   let eK := preimageValHomeomorph hKV
   obtain ⟨F, hF⟩ := exists_homeomorph_extend_of_isNowhereDense
     (not_isOpen_singleton_of_isOpen hX hU.isOpen) (not_isOpen_singleton_of_isOpen hY hV.isOpen)
-    (hPc.preimage continuous_subtype_val) (isNowhereDense_preimage_val_of_isClopen hU hPc hPnd)
-    (hKc.preimage continuous_subtype_val) (isNowhereDense_preimage_val_of_isClopen hV hKc hKnd)
+    (hPc.preimage continuous_subtypeVal) (isNowhereDense_preimage_val_of_isClopen hU hPc hPnd)
+    (hKc.preimage continuous_subtypeVal) (isNowhereDense_preimage_val_of_isClopen hV hKc hKnd)
     ((eP.trans f).trans eK.symm)
   exact ⟨F, fun x ↦ congrArg (fun z : V ↦ (z : Y)) (hF (eP.symm x))⟩
 
@@ -759,7 +764,7 @@ theorem exists_homeomorph_clopen_cantor_extend_of_subtype
     (hV : IsClopen V) (hVne : V.Nonempty)
     {P : Set U} {K : Set V} (hPc : IsClosed P) (hPnd : IsNowhereDense P)
     (hKc : IsClosed K) (hKnd : IsNowhereDense K) (f : P ≃ₜ K) :
-    ∃ F : U ≃ₜ V, ∀ x : P, F x.1 = (f x).1 := by
+    ∃ F : U ≃ₜ V, ∀ x : P, F x.val = (f x).val := by
   have : CompactSpace U := isCompact_iff_compactSpace.mp hU.isClosed.isCompact
   have : Nonempty U := hUne.to_subtype
   have : CompactSpace V := isCompact_iff_compactSpace.mp hV.isClosed.isCompact
@@ -777,7 +782,7 @@ theorem exists_homeomorph_clopen_cantor_extend
     (hV : IsClopen V) (hVne : V.Nonempty) (hPU : P ⊆ U) (hKV : K ⊆ V)
     (hPc : IsClosed P) (hPnd : IsNowhereDense P)
     (hKc : IsClosed K) (hKnd : IsNowhereDense K) (f : P ≃ₜ K) :
-    ∃ F : U ≃ₜ V, ∀ x : P, (F ⟨x.1, hPU x.2⟩ : ℕ → Bool) = (f x).1 :=
+    ∃ F : U ≃ₜ V, ∀ x : P, (F ⟨x.val, hPU x.property⟩ : ℕ → Bool) = (f x).val :=
   exists_homeomorph_clopen_extend
     not_isOpen_singleton_nat_bool not_isOpen_singleton_nat_bool
     hU hUne hV hVne hPU hKV hPc hPnd hKc hKnd f
@@ -826,7 +831,7 @@ private lemma isClosed_and_isNowhereDense_pair {X : Type*} [TopologicalSpace X] 
     IsClosed ({a, b} : Set X) ∧ IsNowhereDense ({a, b} : Set X) := by
   have hsingle (z : X) : IsNowhereDense ({z} : Set X) := by
     rw [isClosed_singleton.isNowhereDense_iff]; by_contra hne
-    obtain ⟨w, hw⟩ := nonempty_iff_ne_empty.mpr hne
+    obtain ⟨w, hw⟩ := ne_empty_iff_nonempty.mp hne
     have hwz : w = z := mem_singleton_iff.mp (interior_subset hw)
     exact hno z (Subset.antisymm interior_subset (singleton_subset_iff.mpr (hwz ▸ hw)) ▸
       isOpen_interior)
@@ -870,7 +875,7 @@ theorem exists_back_and_forth_cantorSet_witness :
         Tendsto (fun n ↦ dist ((f (p n) : K) : cantorSet) (q (σ n) : cantorSet))
           atTop (nhds 0) ∧
         (F ⟨0, zero_mem_cantorSet⟩ : ℝ) = 3 / 4 ∧ (F ⟨1 / 4, quarter_mem_cantorSet⟩ : ℝ) = 1 ∧
-        ∀ x : P, F x.1 = (f x).1 := by
+        ∀ x : P, F x.val = (f x).val := by
   let c₀ : cantorSet := ⟨0, zero_mem_cantorSet⟩
   let c₁ : cantorSet := ⟨1 / 4, quarter_mem_cantorSet⟩
   let d₀ : cantorSet := ⟨3 / 4, mem_iInter.mpr fun n ↦ (quarters_mem_preCantorSet n).2⟩
@@ -977,7 +982,7 @@ theorem not_exists_homeomorph_cantor_extend_of_isClopen :
     IsClopen P ∧ Nontrivial P ∧ Pᶜ.Nonempty ∧
       IsClosed K ∧ IsNowhereDense K ∧ Nontrivial K ∧
       Nonempty (P ≃ₜ K) ∧
-      ∀ f : P ≃ₜ K, ¬ ∃ F : (ℕ → Bool) ≃ₜ (ℕ → Bool), ∀ x : P, F x.1 = (f x).1 := by
+      ∀ f : P ≃ₜ K, ¬ ∃ F : (ℕ → Bool) ≃ₜ (ℕ → Bool), ∀ x : P, F x.val = (f x).val := by
   let P : Set (ℕ → Bool) := {x | x 0 = false}
   let K : Set (ℕ → Bool) := {x | ∀ n, x (2 * n) = false}
   have hP_clopen : IsClopen P :=
@@ -996,7 +1001,7 @@ theorem not_exists_homeomorph_cantor_extend_of_isClopen :
     (not_isOpen_singleton_of_isOpen not_isOpen_singleton_nat_bool hP_clopen.isOpen)
   let eK : (ℕ → Bool) ≃ₜ K :=
     { toFun := fun s ↦ ⟨fun i ↦ if Even i then false else s (i / 2), fun _ ↦ by simp⟩
-      invFun := fun x n ↦ x.1 (2 * n + 1)
+      invFun := fun x n ↦ x.val (2 * n + 1)
       left_inv := fun s ↦ by
         ext n
         simp [Nat.not_even_iff_odd.mpr (odd_two_mul_add_one n), show (2 * n + 1) / 2 = n by omega]
@@ -1010,12 +1015,17 @@ theorem not_exists_homeomorph_cantor_extend_of_isClopen :
         · exact continuous_const
         · exact continuous_apply (i / 2)).subtype_mk _
       continuous_invFun :=
-        continuous_pi fun n ↦ (continuous_apply (2 * n + 1)).comp continuous_subtype_val }
+        continuous_pi fun n ↦ (continuous_apply (2 * n + 1)).comp continuous_subtypeVal }
   refine ⟨hP_clopen, hPnt, ⟨fun _ ↦ true, fun h ↦ Bool.noConfusion h⟩,
     hKc, hKnd, hKnt, ⟨eP.trans eK⟩, fun f ⟨F, hF⟩ ↦ ?_⟩
   have himg : F '' P = K := by
-    ext y; refine ⟨?_, fun hyK ↦ let x := f.symm ⟨y, hyK⟩; ⟨x.1, x.2, by rw [hF x]; simp [x]⟩⟩
-    rintro ⟨x, hxP, rfl⟩; rw [hF ⟨x, hxP⟩]; exact (f ⟨x, hxP⟩).2
+    ext y
+    refine ⟨?_, fun hyK ↦ ?_⟩
+    · rintro ⟨x, hxP, rfl⟩
+      rw [hF ⟨x, hxP⟩]
+      exact (f ⟨x, hxP⟩).property
+    · let x := f.symm ⟨y, hyK⟩
+      exact ⟨x.val, x.property, by rw [hF x]; simp [x]⟩
   have hK_open : IsOpen K := himg ▸ F.isOpenMap P hP_clopen.isOpen
   have hKne : K.Nonempty := ⟨fun _ ↦ false, fun _ ↦ rfl⟩
   exact hKne.ne_empty (hK_open.interior_eq ▸ hKc.isNowhereDense_iff.mp hKnd)

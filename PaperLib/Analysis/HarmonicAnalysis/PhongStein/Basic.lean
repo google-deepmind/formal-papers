@@ -4,7 +4,7 @@ public import PaperLib.Analysis.IntegralEquation.HilbertSchmidt
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
-public import Mathlib.Data.Real.Sqrt
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
@@ -56,6 +56,12 @@ $0 < \mu \le |\partial_{xt}^2 \mathcal{S}(x, t)| \le A \mu$ throughout $J \times
   polynomial degree bound $d$, mixed-derivative ratio $A \ge 0$, and amplitude bound $C$.
 * `MeasureTheory.phongStein_L2_bound`: scale-dependent operator norm estimate
   `‖phongSteinOp S ψ lam ...‖ ≤ phongSteinConst d A C * (lam * μ) ^ (-(1 / 2 : ℝ))`.
+
+## References
+
+* Chu-hee Cho, Jin Bong Lee, Chan Woo Yang, *Sharp $L^2$ Estimates for $(2+1)$-dimensional
+  oscillatory integral operators with homogeneous binomial phases*, arXiv:2608.08683 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

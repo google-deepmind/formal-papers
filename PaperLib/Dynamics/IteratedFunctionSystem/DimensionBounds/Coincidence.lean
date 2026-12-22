@@ -45,9 +45,14 @@ arbitrary finite-dimensional real inner product spaces:
 - `Dynamics.IsContractingSimilarity.volume_wordMap_image_inner`
 - `Dynamics.satisfiesMetricSOSC_of_satisfiesOSC_inner`
 - `Dynamics.dimensions_eq_similarityDim_of_satisfiesOSC_inner`
+
+## References
+
+* Manuj Verma, Amit Priyadarshi, Saurabh Verma, *Vector-valued fractal functions: Fractal
+  dimension and Fractional calculus*, arXiv:2205.00892 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Metric Set
 open scoped ENNReal NNReal Pointwise Topology
@@ -114,23 +119,23 @@ lemma exists_compact_codingMap_of_lipschitz [MetricSpace X] [Finite ι] [Nonempt
   have hπ_range : Set.range π = K := by
     apply Subset.antisymm (range_subset_iff.mpr hπ_K)
     intro x hx
-    have hstep : ∀ z : {z : X // z ∈ K}, ∃ p : ι × {z : X // z ∈ K}, z.1 = w p.1 p.2.1 :=
+    have hstep : ∀ z : {z : X // z ∈ K}, ∃ p : ι × {z : X // z ∈ K}, z.val = w p.1 p.2.val :=
       fun z ↦ by
-        have hzK : z.1 ∈ ⋃ i : ι, w i '' K := hK_eq.symm ▸ z.2
+        have hzK : z.val ∈ ⋃ i : ι, w i '' K := hK_eq.symm ▸ z.property
         obtain ⟨i, y, hyK, hyz⟩ := mem_iUnion.mp hzK
         exact ⟨(i, ⟨y, hyK⟩), hyz.symm⟩
     choose nxt hnxt using hstep
     let z : ℕ → {z : X // z ∈ K} := fun n ↦ (fun q ↦ (nxt q).2)^[n] ⟨x, hx⟩
     let ω : ℕ → ι := fun n ↦ (nxt (z n)).1
-    have hz_step : ∀ n : ℕ, (z n).1 = w (ω n) (z (n + 1)).1 := fun n ↦ by
+    have hz_step : ∀ n : ℕ, (z n).val = w (ω n) (z (n + 1)).val := fun n ↦ by
       simpa [z, ω, Function.iterate_succ_apply'] using hnxt (z n)
-    have hrep : ∀ n : ℕ, x = wordMap w (seqRestrict ω n) (z n).1 := fun n ↦ by
+    have hrep : ∀ n : ℕ, x = wordMap w (seqRestrict ω n) (z n).val := fun n ↦ by
       induction n with
       | zero => rfl
       | succ n ih =>
         rw [seqRestrict_succ_append, wordMap_append, Function.comp_apply, wordMap_singleton,
           ← hz_step n, ih]
-    refine ⟨ω, (hπ_eq ω x fun n ↦ ⟨(z n).1, (z n).2, (hrep n).symm⟩).symm⟩
+    refine ⟨ω, (hπ_eq ω x fun n ↦ ⟨(z n).val, (z n).property, (hrep n).symm⟩).symm⟩
   have hπ_cont : Continuous π := by
     refine continuous_iff_continuousAt.mpr fun ω ↦ Metric.continuousAt_iff'.mpr fun ε hε ↦ ?_
     have htend_diam : Tendsto (fun n : ℕ ↦ ρ ^ n * Metric.diam K) atTop (𝓝 0) := by
@@ -141,7 +146,7 @@ lemma exists_compact_codingMap_of_lipschitz [MetricSpace X] [Finite ι] [Nonempt
           ⋂ k : Fin (seqRestrict ω N).length,
             (fun y : ℕ → ι ↦ y k) ⁻¹' {(seqRestrict ω N)[k]} by
         ext y; simp [PiNat.mem_wordCylinder_iff, Fin.forall_iff]]
-      exact isOpen_iInter_of_finite fun k ↦ (isOpen_discrete _).preimage (continuous_apply k.1)
+      exact isOpen_iInter_of_finite fun k ↦ (isOpen_discrete _).preimage (continuous_apply k.val)
     have hω_mem : ω ∈ PiNat.wordCylinder (seqRestrict ω N) := PiNat.mem_wordCylinder_iff.mpr
       fun k hk ↦ (seqRestrict_getElem (by simpa [length_seqRestrict] using hk)).symm
     refine Filter.mem_of_superset (hcyl_open.mem_nhds hω_mem) fun τ hτ ↦ ?_
@@ -210,7 +215,7 @@ lemma measurable_compact_codingMap_of_lipschitz [MetricSpace X] [MeasurableSpace
     rw [seqRestrict_getElem (by simpa using hk₁), List.getElem_ofFn]
   rw [hcomp]
   have hg : Measurable g := measurable_of_finite g
-  have hπn : Measurable π_n := measurable_pi_iff.mpr fun k ↦ measurable_pi_apply k.1
+  have hπn : Measurable π_n := measurable_pi_iff.mpr fun k ↦ measurable_pi_apply k.val
   exact hg.comp hπn
 
 private lemma measurable_compact_codingMap [MetricSpace X] [MeasurableSpace X] [BorelSpace X]
@@ -563,7 +568,7 @@ theorem dimH_ge_of_antilipschitz_of_satisfiesSSC [MetricSpace X] [MeasurableSpac
         Set.disjoint_left.mp (hssc.pairwise_disjoint hp) ha₀ (h ▸ hb₀),
         fun a ha b hb ↦ hmin (show (a, b) ∈ _ from ⟨ha, hb⟩)⟩
     choose d hd_pos hd_le using fun p : {p : ι × ι // p ∈ S} ↦
-      hpair p.1 (Finset.mem_filter.mp p.2).2
+      hpair p.val (Finset.mem_filter.mp p.property).2
     let c_sep : ℝ := S.attach.inf' (Finset.attach_nonempty_iff.mpr hS) d
     have hc_sep_pos : 0 < c_sep := (Finset.lt_inf'_iff _).mpr fun p _ ↦ hd_pos p
     have hc_sep_le : ∀ {i j : ι}, i ≠ j → ∀ a ∈ w i '' K, ∀ b ∈ w j '' K, c_sep ≤ dist a b :=

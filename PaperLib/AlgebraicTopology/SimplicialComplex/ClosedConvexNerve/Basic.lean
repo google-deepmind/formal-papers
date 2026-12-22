@@ -42,6 +42,11 @@ distance-threshold barycentric nerve map `closedConvexNerveMap` into
   `AbstractSimplicialComplex.closedConvexNerveMap_apply_le_of_mem`,
   `AbstractSimplicialComplex.closedConvexNerveMap_apply_lt_of_notMem`,
   `AbstractSimplicialComplex.mem_support_closedConvexNerveMap_of_mem`.
+
+## References
+
+* Nello Blaser, Morten Brun, Odin Hoff Gardaa, Lars M. Salbu, *Core Bifiltration*,
+  arXiv:2405.01214 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,24 +75,24 @@ finite subfamilies with nonempty common intersection. -/
 @[expose]
 def finsetNerveComplex (I : Finset ι) (U : ι → Set V) :
     AbstractSimplicialComplex (PreAbstractSimplicialComplex.finsetNerve I U).vertices where
-  faces := {σ | σ.Nonempty ∧ (⋂ i ∈ σ, U i.1).Nonempty}
+  faces := {σ | σ.Nonempty ∧ (⋂ i ∈ σ, U i.val).Nonempty}
   isRelLowerSet_faces := by
     rintro σ ⟨hσ, x, hx⟩
     exact ⟨hσ, fun τ hτσ hτ ↦
       ⟨hτ, x, Set.mem_iInter₂.mpr fun i hi ↦ Set.mem_iInter₂.mp hx i (hτσ hi)⟩⟩
   singleton_mem i := by
-    obtain ⟨x, hx⟩ := (mem_vertices_finsetNerve_iff.mp i.2).2
+    obtain ⟨x, hx⟩ := (mem_vertices_finsetNerve_iff.mp i.property).2
     exact ⟨Finset.singleton_nonempty i, x, by simpa using hx⟩
 
 /-- Definitional face set of `AbstractSimplicialComplex.finsetNerveComplex`. -/
 theorem finsetNerveComplex_def (I : Finset ι) (U : ι → Set V) :
-    (finsetNerveComplex I U).faces = {σ | σ.Nonempty ∧ (⋂ i ∈ σ, U i.1).Nonempty} := rfl
+    (finsetNerveComplex I U).faces = {σ | σ.Nonempty ∧ (⋂ i ∈ σ, U i.val).Nonempty} := rfl
 
 /-- Face membership characterization for `AbstractSimplicialComplex.finsetNerveComplex`. -/
 @[simp, grind =]
 theorem mem_finsetNerveComplex_iff {I : Finset ι} {U : ι → Set V}
     {σ : Finset (PreAbstractSimplicialComplex.finsetNerve I U).vertices} :
-    σ ∈ finsetNerveComplex I U ↔ σ.Nonempty ∧ (⋂ i ∈ σ, U i.1).Nonempty := Iff.rfl
+    σ ∈ finsetNerveComplex I U ↔ σ.Nonempty ∧ (⋂ i ∈ σ, U i.val).Nonempty := Iff.rfl
 
 /-- Under `[DecidableEq ι]`, `finsetNerveComplex I U` equals `(finsetNerve I U).vertexComplex`. -/
 theorem finsetNerveComplex_eq_vertexComplex [DecidableEq ι] (I : Finset ι) (U : ι → Set V) :
@@ -98,7 +103,7 @@ theorem finsetNerveComplex_eq_vertexComplex [DecidableEq ι] (I : Finset ι) (U 
   rw [mem_finsetNerveComplex_iff, PreAbstractSimplicialComplex.mem_vertexComplex,
     PreAbstractSimplicialComplex.mem_finsetNerve_iff]
   simp only [Finset.image_nonempty, Finset.image_subset_iff]
-  refine ⟨fun ⟨hne, h⟩ ↦ ⟨hne, fun i _ ↦ (mem_vertices_finsetNerve_iff.mp i.2).1,
+  refine ⟨fun ⟨hne, h⟩ ↦ ⟨hne, fun i _ ↦ (mem_vertices_finsetNerve_iff.mp i.property).1,
       by simpa [Set.biInter_image] using h⟩,
     fun ⟨hne, _, h⟩ ↦ ⟨hne, by simpa [Set.biInter_image] using h⟩⟩
 
@@ -124,20 +129,21 @@ def finsetNerveComplexInclusion [DecidableEq ι] {I J : Finset ι} {U W : ι →
     PreAbstractSimplicialComplex.SimplicialMap
       (finsetNerveComplex I U).toPreAbstractSimplicialComplex
       (finsetNerveComplex J W).toPreAbstractSimplicialComplex where
-  toFun i := ⟨i.1, mem_vertices_finsetNerve_iff.mpr ⟨hIJ (mem_vertices_finsetNerve_iff.mp i.2).1,
-    (mem_vertices_finsetNerve_iff.mp i.2).2.mono
-      (hUW i.1 (mem_vertices_finsetNerve_iff.mp i.2).1)⟩⟩
+  toFun i := ⟨i.val, mem_vertices_finsetNerve_iff.mpr ⟨hIJ
+      (mem_vertices_finsetNerve_iff.mp i.property).1,
+    (mem_vertices_finsetNerve_iff.mp i.property).2.mono
+      (hUW i.val (mem_vertices_finsetNerve_iff.mp i.property).1)⟩⟩
   map_face' σ hσ := by
     rcases mem_finsetNerveComplex_iff.mp hσ with ⟨hσne, x, hx⟩
     refine mem_finsetNerveComplex_iff.mpr ⟨hσne.image _, x, Set.mem_iInter₂.mpr fun j hj ↦ ?_⟩
     obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hj
-    exact hUW i.1 (mem_vertices_finsetNerve_iff.mp i.2).1 (Set.mem_iInter₂.mp hx i hi)
+    exact hUW i.val (mem_vertices_finsetNerve_iff.mp i.property).1 (Set.mem_iInter₂.mp hx i hi)
 
 @[simp, grind =]
 theorem finsetNerveComplexInclusion_apply_val [DecidableEq ι] {I J : Finset ι} {U W : ι → Set V}
     (hIJ : I ⊆ J) (hUW : ∀ i ∈ I, U i ⊆ W i)
     (i : (PreAbstractSimplicialComplex.finsetNerve I U).vertices) :
-    (finsetNerveComplexInclusion hIJ hUW i : ι) = i.1 := rfl
+    (finsetNerveComplexInclusion hIJ hUW i : ι) = i.val := rfl
 
 /-- `finsetNerveComplexInclusion` is injective on active vertices. -/
 theorem finsetNerveComplexInclusion_injective [DecidableEq ι] {I J : Finset ι} {U W : ι → Set V}
@@ -205,7 +211,7 @@ def finsetNerveComplexUnivHomeomorph [Fintype ι] (U : ι → Set V) (hU : ∀ i
 /-- `finsetNerveComplexUnivHomeomorph U hU` pushes coordinates forward along `Subtype.val`. -/
 theorem finsetNerveComplexUnivHomeomorph_apply_val [Fintype ι] (U : ι → Set V)
     (hU : ∀ i, (U i).Nonempty) (x : Realization (finsetNerveComplex Finset.univ U)) :
-    (finsetNerveComplexUnivHomeomorph U hU x : ι →₀ ℝ) = Finsupp.mapDomain Subtype.val x.1 := by
+    (finsetNerveComplexUnivHomeomorph U hU x : ι →₀ ℝ) = Finsupp.mapDomain Subtype.val x.val := by
   classical
   simp only [finsetNerveComplexUnivHomeomorph,
     PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph_apply,
@@ -239,7 +245,7 @@ section DistanceMap
 
 private lemma continuous_to_realization_of_finite_faces {P α : Type*} [TopologicalSpace P]
     {K : AbstractSimplicialComplex α} (hfin : K.faces.Finite) {g : P → Realization K}
-    (hg : ∀ a : α, Continuous fun p ↦ (g p).1 a) : Continuous g :=
+    (hg : ∀ a : α, Continuous fun p ↦ (g p).val a) : Continuous g :=
   (K.isClosedEmbedding_realization_coe hfin).isEmbedding.continuous_iff.mpr (continuous_pi hg)
 
 variable {ι V : Type*} [SeminormedAddCommGroup V] (I : Finset ι) (U : ι → Set V)
@@ -247,31 +253,31 @@ variable {ι V : Type*} [SeminormedAddCommGroup V] (I : Finset ι) (U : ι → S
 private abbrev ActiveV := (PreAbstractSimplicialComplex.finsetNerve I U).vertices
 
 private def faceMaxDist (σ : Finset (ActiveV I U)) (x : V) : ℝ :=
-  if hσ : σ.Nonempty then σ.sup' hσ (fun j ↦ Metric.infDist x (U j.1)) else 0
+  if hσ : σ.Nonempty then σ.sup' hσ (fun j ↦ Metric.infDist x (U j.val)) else 0
 
 private lemma continuous_faceMaxDist (σ : Finset (ActiveV I U)) :
     Continuous (faceMaxDist I U σ) := by
   unfold faceMaxDist
   split_ifs with hσ
-  · exact Continuous.finset_sup'_apply hσ fun j _ ↦ Metric.continuous_infDist_pt (U j.1)
+  · exact Continuous.finset_sup'_apply hσ fun j _ ↦ Metric.continuous_infDist_pt (U j.val)
   · exact continuous_const
 
 private lemma faceMaxDist_pos_of_empty_iInter (hU_closed : ∀ i ∈ I, IsClosed (U i))
-    {σ : Finset (ActiveV I U)} (hσ : σ.Nonempty) (hempty : (⋂ j ∈ σ, U j.1) = ∅) (x : V) :
+    {σ : Finset (ActiveV I U)} (hσ : σ.Nonempty) (hempty : (⋂ j ∈ σ, U j.val) = ∅) (x : V) :
     0 < faceMaxDist I U σ x := by
-  have hxnot : x ∉ ⋂ j ∈ σ, U j.1 := by rw [hempty]; exact Set.notMem_empty x
+  have hxnot : x ∉ ⋂ j ∈ σ, U j.val := by rw [hempty]; exact Set.notMem_empty x
   simp only [Set.mem_iInter, not_forall] at hxnot
   obtain ⟨j, hj, hxj⟩ := hxnot
-  have hj_mem := mem_vertices_finsetNerve_iff.mp j.2
-  have hpos := ((hU_closed j.1 hj_mem.1).notMem_iff_infDist_pos hj_mem.2).mp hxj
+  have hj_mem := mem_vertices_finsetNerve_iff.mp j.property
+  have hpos := ((hU_closed j.val hj_mem.1).notMem_iff_infDist_pos hj_mem.2).mp hxj
   exact hpos.trans_le (by
     unfold faceMaxDist
     simp only [hσ, ↓reduceDIte]
-    exact Finset.le_sup' (fun k ↦ Metric.infDist x (U k.1)) hj)
+    exact Finset.le_sup' (fun k ↦ Metric.infDist x (U k.val)) hj)
 
 private def badSubfamilies [Fintype (ActiveV I U)] : Finset (Finset (ActiveV I U)) := by
   classical
-  exact Finset.univ.filter fun σ ↦ σ.Nonempty ∧ (⋂ j ∈ σ, U j.1) = ∅
+  exact Finset.univ.filter fun σ ↦ σ.Nonempty ∧ (⋂ j ∈ σ, U j.val) = ∅
 
 private def coverGapRadius [Fintype (ActiveV I U)] (x : V) : ℝ :=
   let bad := badSubfamilies I U
@@ -300,8 +306,8 @@ private lemma coverGapRadius_pos [Fintype (ActiveV I U)] (hU_closed : ∀ i ∈ 
 
 private lemma exists_lt_infDist_of_empty_iInter [Fintype (ActiveV I U)]
     (hU_closed : ∀ i ∈ I, IsClosed (U i)) {σ : Finset (ActiveV I U)} (hσ : σ.Nonempty)
-    (hempty : (⋂ j ∈ σ, U j.1) = ∅) (x : V) :
-    ∃ j ∈ σ, coverGapRadius I U x < Metric.infDist x (U j.1) := by
+    (hempty : (⋂ j ∈ σ, U j.val) = ∅) (x : V) :
+    ∃ j ∈ σ, coverGapRadius I U x < Metric.infDist x (U j.val) := by
   have hbad : σ ∈ badSubfamilies I U := by
     rw [badSubfamilies, Finset.mem_filter]
     exact ⟨Finset.mem_univ _, hσ, hempty⟩
@@ -312,15 +318,15 @@ private lemma exists_lt_infDist_of_empty_iInter [Fintype (ActiveV I U)]
     exact mul_le_mul_of_nonneg_left
       ((min_le_right _ _).trans (Finset.inf'_le (fun τ ↦ faceMaxDist I U τ x) hbad)) (by norm_num)
   have hpos := faceMaxDist_pos_of_empty_iInter I U hU_closed hσ hempty x
-  have hlt : coverGapRadius I U x < σ.sup' hσ fun j ↦ Metric.infDist x (U j.1) := by
-    have hsup : faceMaxDist I U σ x = σ.sup' hσ fun j ↦ Metric.infDist x (U j.1) := by
+  have hlt : coverGapRadius I U x < σ.sup' hσ fun j ↦ Metric.infDist x (U j.val) := by
+    have hsup : faceMaxDist I U σ x = σ.sup' hσ fun j ↦ Metric.infDist x (U j.val) := by
       simp [faceMaxDist, hσ]
     linarith
-  obtain ⟨j, hj, hj_eq⟩ := Finset.exists_mem_eq_sup' hσ fun j ↦ Metric.infDist x (U j.1)
+  obtain ⟨j, hj, hj_eq⟩ := Finset.exists_mem_eq_sup' hσ fun j ↦ Metric.infDist x (U j.val)
   exact ⟨j, hj, hj_eq ▸ hlt⟩
 
 private def rawWeight [Fintype (ActiveV I U)] (j : ActiveV I U) (x : V) : ℝ :=
-  max 0 (coverGapRadius I U x - Metric.infDist x (U j.1))
+  max 0 (coverGapRadius I U x - Metric.infDist x (U j.val))
 
 private def rawTotalWeight [Fintype (ActiveV I U)] (x : V) : ℝ :=
   ∑ j : ActiveV I U, rawWeight I U j x
@@ -341,16 +347,16 @@ private def rawNerveFinsupp [Fintype (ActiveV I U)] (x : ↥(⋃ i ∈ I, U i)) 
     ActiveV I U →₀ ℝ := by
   classical
   exact Finsupp.onFinset Finset.univ
-    (fun j ↦ rawWeight I U j x.1 / rawTotalWeight I U x.1) (fun _ _ ↦ Finset.mem_univ _)
+    (fun j ↦ rawWeight I U j x.val / rawTotalWeight I U x.val) (fun _ _ ↦ Finset.mem_univ _)
 
 private lemma rawNerveFinsupp_mem_realization [Fintype (ActiveV I U)]
     (hU_closed : ∀ i ∈ I, IsClosed (U i)) (x : ↥(⋃ i ∈ I, U i)) :
     rawNerveFinsupp I U x ∈ (standardGeometricComplex (finsetNerveComplex I U)).space := by
   classical
-  have htot := rawTotalWeight_pos_of_mem_biUnion I U hU_closed x.2
+  have htot := rawTotalWeight_pos_of_mem_biUnion I U hU_closed x.property
   have hsum : (rawNerveFinsupp I U x).sum (fun _ r ↦ r) = 1 := by
     rw [Finsupp.sum_of_support_subset _ (Finset.subset_univ _) (fun _ r ↦ r) (fun _ _ ↦ rfl)]
-    change ∑ j : ActiveV I U, rawWeight I U j x.1 / rawTotalWeight I U x.1 = 1
+    change ∑ j : ActiveV I U, rawWeight I U j x.val / rawTotalWeight I U x.val = 1
     rw [← Finset.sum_div]
     exact div_self htot.ne'
   have hsupp_ne : (rawNerveFinsupp I U x).support.Nonempty := by
@@ -362,10 +368,10 @@ private lemma rawNerveFinsupp_mem_realization [Fintype (ActiveV I U)]
     refine mem_finsetNerveComplex_iff.mpr ⟨hsupp_ne, ?_⟩
     by_contra hempty
     rw [Set.not_nonempty_iff_eq_empty] at hempty
-    obtain ⟨j, hj, hlt⟩ := exists_lt_infDist_of_empty_iInter I U hU_closed hsupp_ne hempty x.1
-    have hj_w : rawWeight I U j x.1 = 0 := by rw [rawWeight, max_eq_left (by linarith)]
+    obtain ⟨j, hj, hlt⟩ := exists_lt_infDist_of_empty_iInter I U hU_closed hsupp_ne hempty x.val
+    have hj_w : rawWeight I U j x.val = 0 := by rw [rawWeight, max_eq_left (by linarith)]
     exact (Finsupp.mem_support_iff.mp hj) (by
-      change rawWeight I U j x.1 / rawTotalWeight I U x.1 = 0
+      change rawWeight I U j x.val / rawTotalWeight I U x.val = 0
       simp [hj_w])
   refine mem_realization_iff.mpr ⟨(rawNerveFinsupp I U x).support, hsupp_mem, ?_⟩
   have hsim := mem_standardSimplex_iff.mpr
@@ -382,10 +388,10 @@ private def rawClosedConvexNerveMap [Fintype (ActiveV I U)]
       fun j ↦ ?_
     have hcw (k : ActiveV I U) : Continuous (rawWeight I U k) :=
       continuous_const.max
-        ((continuous_coverGapRadius I U).sub (Metric.continuous_infDist_pt (U k.1)))
-    exact ((hcw j).comp continuous_subtype_val).div
-      ((continuous_finsetSum _ fun k _ ↦ hcw k).comp continuous_subtype_val)
-      fun x ↦ (rawTotalWeight_pos_of_mem_biUnion I U hU_closed x.2).ne'
+        ((continuous_coverGapRadius I U).sub (Metric.continuous_infDist_pt (U k.val)))
+    exact ((hcw j).comp continuous_subtypeVal).div
+      ((continuous_finsetSum _ fun k _ ↦ hcw k).comp continuous_subtypeVal)
+      fun x ↦ (rawTotalWeight_pos_of_mem_biUnion I U hU_closed x.property).ne'
 
 end DistanceMap
 
@@ -406,41 +412,44 @@ def closedConvexNerveMap (I : Finset ι) (U : ι → Set V) (hU_closed : ∀ i �
 theorem closedConvexNerveMap_apply_nonneg (I : Finset ι) (U : ι → Set V)
     (hU_closed : ∀ i ∈ I, IsClosed (U i)) (x : ↥(⋃ i ∈ I, U i))
     (j : (PreAbstractSimplicialComplex.finsetNerve I U).vertices) :
-    0 ≤ (closedConvexNerveMap I U hU_closed x).1 j := Realization.nonneg _ _ _
+    0 ≤ (closedConvexNerveMap I U hU_closed x).val j := Realization.nonneg _ _ _
 
 /-- At `x ∈ ⋃ i ∈ I, U i`, any vertex `j` with `x ∈ U j.1` maximizes the coordinates of
 `closedConvexNerveMap I U hU_closed x`. -/
 theorem closedConvexNerveMap_apply_le_of_mem (I : Finset ι) (U : ι → Set V)
     (hU_closed : ∀ i ∈ I, IsClosed (U i)) (x : ↥(⋃ i ∈ I, U i))
-    {j : (PreAbstractSimplicialComplex.finsetNerve I U).vertices} (hj : x.1 ∈ U j.1)
+    {j : (PreAbstractSimplicialComplex.finsetNerve I U).vertices} (hj : x.val ∈ U j.val)
     (w : (PreAbstractSimplicialComplex.finsetNerve I U).vertices) :
-    (closedConvexNerveMap I U hU_closed x).1 w ≤ (closedConvexNerveMap I U hU_closed x).1 j := by
+    (closedConvexNerveMap I U hU_closed x).val w ≤
+        (closedConvexNerveMap I U hU_closed x).val j := by
   have : Finite (PreAbstractSimplicialComplex.finsetNerve I U).vertices :=
     finite_finsetNerve_vertices I U
   let : Fintype (PreAbstractSimplicialComplex.finsetNerve I U).vertices := Fintype.ofFinite _
-  change rawWeight I U w x.1 / rawTotalWeight I U x.1 ≤
-    rawWeight I U j x.1 / rawTotalWeight I U x.1
-  refine div_le_div_of_nonneg_right ?_ (rawTotalWeight_pos_of_mem_biUnion I U hU_closed x.2).le
+  change rawWeight I U w x.val / rawTotalWeight I U x.val ≤
+    rawWeight I U j x.val / rawTotalWeight I U x.val
+  refine div_le_div_of_nonneg_right ?_
+      (rawTotalWeight_pos_of_mem_biUnion I U hU_closed x.property).le
   rw [rawWeight, rawWeight, Metric.infDist_zero_of_mem hj, sub_zero,
-    max_eq_right (coverGapRadius_pos I U hU_closed x.1).le]
-  exact max_le (coverGapRadius_pos I U hU_closed x.1).le (sub_le_self _ Metric.infDist_nonneg)
+    max_eq_right (coverGapRadius_pos I U hU_closed x.val).le]
+  exact max_le (coverGapRadius_pos I U hU_closed x.val).le (sub_le_self _ Metric.infDist_nonneg)
 
 /-- At `x ∈ ⋃ i ∈ I, U i`, any vertex `j` with `x ∈ U j.1` strictly beats any `w` with
 `x ∉ U w.1` in `closedConvexNerveMap I U hU_closed x`. -/
 theorem closedConvexNerveMap_apply_lt_of_notMem (I : Finset ι) (U : ι → Set V)
     (hU_closed : ∀ i ∈ I, IsClosed (U i)) (x : ↥(⋃ i ∈ I, U i))
     {j w : (PreAbstractSimplicialComplex.finsetNerve I U).vertices}
-    (hj : x.1 ∈ U j.1) (hw : x.1 ∉ U w.1) :
-    (closedConvexNerveMap I U hU_closed x).1 w < (closedConvexNerveMap I U hU_closed x).1 j := by
+    (hj : x.val ∈ U j.val) (hw : x.val ∉ U w.val) :
+    (closedConvexNerveMap I U hU_closed x).val w <
+        (closedConvexNerveMap I U hU_closed x).val j := by
   have : Finite (PreAbstractSimplicialComplex.finsetNerve I U).vertices :=
     finite_finsetNerve_vertices I U
   let : Fintype (PreAbstractSimplicialComplex.finsetNerve I U).vertices := Fintype.ofFinite _
-  change rawWeight I U w x.1 / rawTotalWeight I U x.1 <
-    rawWeight I U j x.1 / rawTotalWeight I U x.1
-  refine div_lt_div_of_pos_right ?_ (rawTotalWeight_pos_of_mem_biUnion I U hU_closed x.2)
-  have hw_mem := mem_vertices_finsetNerve_iff.mp w.2
-  have hpos := ((hU_closed w.1 hw_mem.1).notMem_iff_infDist_pos hw_mem.2).mp hw
-  have hrad := coverGapRadius_pos I U hU_closed x.1
+  change rawWeight I U w x.val / rawTotalWeight I U x.val <
+    rawWeight I U j x.val / rawTotalWeight I U x.val
+  refine div_lt_div_of_pos_right ?_ (rawTotalWeight_pos_of_mem_biUnion I U hU_closed x.property)
+  have hw_mem := mem_vertices_finsetNerve_iff.mp w.property
+  have hpos := ((hU_closed w.val hw_mem.1).notMem_iff_infDist_pos hw_mem.2).mp hw
+  have hrad := coverGapRadius_pos I U hU_closed x.val
   rw [rawWeight, rawWeight, Metric.infDist_zero_of_mem hj, sub_zero, max_eq_right hrad.le]
   exact max_lt hrad (by linarith)
 
@@ -448,15 +457,15 @@ theorem closedConvexNerveMap_apply_lt_of_notMem (I : Finset ι) (U : ι → Set 
 `closedConvexNerveMap I U hU_closed x`. -/
 theorem mem_support_closedConvexNerveMap_of_mem (I : Finset ι) (U : ι → Set V)
     (hU_closed : ∀ i ∈ I, IsClosed (U i)) (x : ↥(⋃ i ∈ I, U i))
-    {j : (PreAbstractSimplicialComplex.finsetNerve I U).vertices} (hj : x.1 ∈ U j.1) :
-    j ∈ (closedConvexNerveMap I U hU_closed x).1.support := by
+    {j : (PreAbstractSimplicialComplex.finsetNerve I U).vertices} (hj : x.val ∈ U j.val) :
+    j ∈ (closedConvexNerveMap I U hU_closed x).val.support := by
   have : Finite (PreAbstractSimplicialComplex.finsetNerve I U).vertices :=
     finite_finsetNerve_vertices I U
   let : Fintype (PreAbstractSimplicialComplex.finsetNerve I U).vertices := Fintype.ofFinite _
   rw [Finsupp.mem_support_iff]
-  change rawWeight I U j x.1 / rawTotalWeight I U x.1 ≠ 0
-  have hrad := coverGapRadius_pos I U hU_closed x.1
-  have htot := rawTotalWeight_pos_of_mem_biUnion I U hU_closed x.2
+  change rawWeight I U j x.val / rawTotalWeight I U x.val ≠ 0
+  have hrad := coverGapRadius_pos I U hU_closed x.val
+  have htot := rawTotalWeight_pos_of_mem_biUnion I U hU_closed x.property
   rw [rawWeight, Metric.infDist_zero_of_mem hj, sub_zero, max_eq_right hrad.le]
   exact (div_pos hrad htot).ne'
 

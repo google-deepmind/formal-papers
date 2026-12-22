@@ -44,6 +44,11 @@ $\mathfrak{H}[[t]]$ together with the Ihara--Kaneko--Zagier (IKZ) automorphisms 
   `MultipleZeta.hoffmanStuffle_mem_hoffmanOne`, `MultipleZeta.hoffmanStuffle_mem_hoffmanZero`:
   index/word-level stuffle and $\mathbb{Q}$-bilinear commutative associative harmonic stuffle
   product.
+
+## References
+
+* Pierre J. Clavier, Dorian Perrot, *Generalisations of multiple zeta values to rooted forests*,
+  arXiv:2202.00611 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -375,7 +380,7 @@ private lemma wordOfIndex_hoffmanPosIndexAfterY (acc : ℕ) (l : List HoffmanLet
 $[k_1, \dots, k_r] \mapsto y x^{k_1 - 1} \cdots y x^{k_r - 1}$. -/
 def hoffmanPosIndexEquiv : List ℕ+ ≃ {w : HoffmanWord // IsHoffmanOneWord w} where
   toFun ks := ⟨hoffmanWordOfIndex (ks.map PNat.val), isHoffmanOneWord_wordOfIndex _⟩
-  invFun w := hoffmanListToPosIndex w.1.toList
+  invFun w := hoffmanListToPosIndex w.val.toList
   left_inv ks := by
     cases ks with
     | nil => rfl
@@ -403,11 +408,11 @@ def hoffmanPosIndexEquiv : List ℕ+ ≃ {w : HoffmanWord // IsHoffmanOneWord w}
 
 @[simp, grind =]
 lemma hoffmanPosIndexEquiv_apply (ks : List ℕ+) :
-    (hoffmanPosIndexEquiv ks).1 = hoffmanWordOfIndex (ks.map PNat.val) := rfl
+    (hoffmanPosIndexEquiv ks).val = hoffmanWordOfIndex (ks.map PNat.val) := rfl
 
 @[simp, grind =]
 lemma hoffmanPosIndexEquiv_symm_apply (w : {w : HoffmanWord // IsHoffmanOneWord w}) :
-    hoffmanPosIndexEquiv.symm w = hoffmanListToPosIndex w.1.toList := rfl
+    hoffmanPosIndexEquiv.symm w = hoffmanListToPosIndex w.val.toList := rfl
 
 private lemma map_val_pmap_pnat {k : List ℕ} (hk : ∀ c ∈ k, 1 ≤ c) :
     (k.pmap (fun c hc ↦ (⟨c, hc⟩ : ℕ+)) hk).map PNat.val = k := by
@@ -496,20 +501,22 @@ theorem hoffmanEval_unique_on_hoffmanOne {V : Type*} [AddCommGroup V] [Module �
     g = (hoffmanEval F).comp HoffmanOne.subtype := by
   ext ⟨f, hf⟩
   have hdecomp : (⟨f, hf⟩ : HoffmanOne) =
-      ∑ w ∈ f.coeff.support.attach, f.coeff w.1 •
-        (⟨MonoidAlgebra.single w.1 1, single_mem_hoffmanOne
-            (mem_hoffmanOne_iff.mp hf w.1 (Finsupp.mem_support_iff.mp w.2)) 1⟩ : HoffmanOne) := by
+      ∑ w ∈ f.coeff.support.attach, f.coeff w.val •
+        (⟨MonoidAlgebra.single w.val 1, single_mem_hoffmanOne
+            (mem_hoffmanOne_iff.mp hf w.val
+                (Finsupp.mem_support_iff.mp w.property)) 1⟩ : HoffmanOne) := by
     apply Subtype.ext; rw [Submodule.coe_sum]; change f = _
     conv_lhs => rw [← MonoidAlgebra.sum_coeff_single f, Finsupp.sum, ← Finset.sum_attach]
     exact Finset.sum_congr rfl fun w _ ↦ by simp [MonoidAlgebra.smul_single]
   rw [hdecomp, map_sum, map_sum]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [map_smul, map_smul]; congr 1
-  have hw : IsHoffmanOneWord w.1 := mem_hoffmanOne_iff.mp hf w.1 (Finsupp.mem_support_iff.mp w.2)
-  let ks := hoffmanPosIndexEquiv.symm ⟨w.1, hw⟩
-  have hks : hoffmanWordOfIndex (ks.map PNat.val) = w.1 :=
-    congr_arg Subtype.val (hoffmanPosIndexEquiv.apply_symm_apply ⟨w.1, hw⟩)
-  have hsub : (⟨MonoidAlgebra.single w.1 1, single_mem_hoffmanOne hw 1⟩ : HoffmanOne) =
+  have hw : IsHoffmanOneWord w.val :=
+      mem_hoffmanOne_iff.mp hf w.val (Finsupp.mem_support_iff.mp w.property)
+  let ks := hoffmanPosIndexEquiv.symm ⟨w.val, hw⟩
+  have hks : hoffmanWordOfIndex (ks.map PNat.val) = w.val :=
+    congr_arg Subtype.val (hoffmanPosIndexEquiv.apply_symm_apply ⟨w.val, hw⟩)
+  have hsub : (⟨MonoidAlgebra.single w.val 1, single_mem_hoffmanOne hw 1⟩ : HoffmanOne) =
       ⟨MonoidAlgebra.single (hoffmanWordOfIndex (ks.map PNat.val)) 1,
         single_mem_hoffmanOne (isHoffmanOneWord_wordOfIndex _) 1⟩ := Subtype.ext (by simp [hks])
   rw [hsub, hg ks]; simp only [LinearMap.comp_apply, Submodule.coe_subtype]
@@ -1139,7 +1146,7 @@ def wordStuffle (u v : HoffmanWord) : List HoffmanWord :=
   if hu : IsHoffmanOneWord u then
     if hv : IsHoffmanOneWord v then
       (indexStuffle (hoffmanPosIndexEquiv.symm ⟨u, hu⟩)
-        (hoffmanPosIndexEquiv.symm ⟨v, hv⟩)).map fun ks ↦ (hoffmanPosIndexEquiv ks).1
+        (hoffmanPosIndexEquiv.symm ⟨v, hv⟩)).map fun ks ↦ (hoffmanPosIndexEquiv ks).val
     else []
   else []
 
@@ -1147,7 +1154,7 @@ lemma wordStuffle_of_isHoffmanOneWord {u v : HoffmanWord}
     (hu : IsHoffmanOneWord u) (hv : IsHoffmanOneWord v) :
     wordStuffle u v =
       (indexStuffle (hoffmanPosIndexEquiv.symm ⟨u, hu⟩)
-        (hoffmanPosIndexEquiv.symm ⟨v, hv⟩)).map fun ks ↦ (hoffmanPosIndexEquiv ks).1 := by
+        (hoffmanPosIndexEquiv.symm ⟨v, hv⟩)).map fun ks ↦ (hoffmanPosIndexEquiv ks).val := by
   simp [wordStuffle, dite_eq_left hu, dite_eq_left hv]
 
 /-- The $\mathbb{Q}$-bilinear harmonic stuffle product $* : \mathfrak{H} \to \mathfrak{H} \to
@@ -1164,12 +1171,13 @@ lemma hoffmanStuffle_single (u v : HoffmanWord) (c d : ℚ) :
   hoffmanBilinearLift_single _ u v c d
 
 lemma hoffmanStuffle_posIndex_single (ks ls : List ℕ+) :
-    hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv ks).1 1)
-        (MonoidAlgebra.single (hoffmanPosIndexEquiv ls).1 1) =
+    hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv ks).val 1)
+        (MonoidAlgebra.single (hoffmanPosIndexEquiv ls).val 1) =
       ((indexStuffle ks ls).map fun ms ↦
-        MonoidAlgebra.single (hoffmanPosIndexEquiv ms).1 (1 : ℚ)).sum := by
+        MonoidAlgebra.single (hoffmanPosIndexEquiv ms).val (1 : ℚ)).sum := by
   rw [hoffmanStuffle_single, mul_one, one_smul, wordStuffle,
-    dite_eq_left (hoffmanPosIndexEquiv ks).2, dite_eq_left (hoffmanPosIndexEquiv ls).2,
+    dite_eq_left (hoffmanPosIndexEquiv ks).property, dite_eq_left
+        (hoffmanPosIndexEquiv ls).property,
     List.map_map]
   simp only [Subtype.coe_eta, Equiv.symm_apply_apply, Function.comp_def]
 
@@ -1212,7 +1220,7 @@ theorem hoffmanStuffle_comm (f g : HoffmanAlgebra) :
       by_cases hu : IsHoffmanOneWord u
       · by_cases hv : IsHoffmanOneWord v
         · simp only [wordStuffle, dite_eq_left hu, dite_eq_left hv]
-          exact (((indexStuffle_perm _ _).map fun ks ↦ (hoffmanPosIndexEquiv ks).1).map
+          exact (((indexStuffle_perm _ _).map fun ks ↦ (hoffmanPosIndexEquiv ks).val).map
             fun w ↦ MonoidAlgebra.single w (1 : ℚ)).sum_eq
         · simp [wordStuffle, dite_eq_left hu, dite_eq_right hv]
       · by_cases hv : IsHoffmanOneWord v
@@ -1231,7 +1239,7 @@ theorem hoffmanStuffle_mem_hoffmanOne (f g : HoffmanAlgebra) :
   simp only [wordStuffle] at hw
   split_ifs at hw with hu hv
   · rcases List.mem_map.mp hw with ⟨ks, _, rfl⟩
-    exact single_mem_hoffmanOne (hoffmanPosIndexEquiv ks).2 1
+    exact single_mem_hoffmanOne (hoffmanPosIndexEquiv ks).property 1
   · simp at hw
   · simp at hw
 
@@ -1245,8 +1253,8 @@ private lemma hoffmanStuffle_of_not_one_right (f : HoffmanAlgebra) {v : HoffmanW
   rw [hoffmanStuffle_comm, hoffmanStuffle_of_not_one_left hv]
 
 private lemma single_posIndex_cons (a : ℕ+) (ks : List ℕ+) :
-    MonoidAlgebra.single (hoffmanPosIndexEquiv (a :: ks)).1 (1 : ℚ) =
-      hoffmanZ a.val * MonoidAlgebra.single (hoffmanPosIndexEquiv ks).1 1 := by
+    MonoidAlgebra.single (hoffmanPosIndexEquiv (a :: ks)).val (1 : ℚ) =
+      hoffmanZ a.val * MonoidAlgebra.single (hoffmanPosIndexEquiv ks).val 1 := by
   have hxpow : hoffmanX ^ (a.val - 1) = MonoidAlgebra.single (FreeMonoid.of .x ^ (a.val - 1)) 1 :=
     by rw [hoffmanX_def, MonoidAlgebra.single_pow, one_pow]
   rw [hoffmanPosIndexEquiv_apply, List.map_cons, hoffmanWordOfIndex_cons, hoffmanZ_def,
@@ -1254,14 +1262,14 @@ private lemma single_posIndex_cons (a : ℕ+) (ks : List ℕ+) :
     one_mul, one_mul, hoffmanPosIndexEquiv_apply]
 
 private lemma hoffmanStuffle_cons_cons_single (a b : ℕ+) (u v : List ℕ+) :
-    hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv (a :: u)).1 1)
-        (MonoidAlgebra.single (hoffmanPosIndexEquiv (b :: v)).1 1) =
-      hoffmanZ a.val * hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv u).1 1)
-          (MonoidAlgebra.single (hoffmanPosIndexEquiv (b :: v)).1 1) +
-        hoffmanZ b.val * hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv (a :: u)).1 1)
-          (MonoidAlgebra.single (hoffmanPosIndexEquiv v).1 1) +
-        hoffmanZ (a + b).val * hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv u).1 1)
-          (MonoidAlgebra.single (hoffmanPosIndexEquiv v).1 1) := by
+    hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv (a :: u)).val 1)
+        (MonoidAlgebra.single (hoffmanPosIndexEquiv (b :: v)).val 1) =
+      hoffmanZ a.val * hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv u).val 1)
+          (MonoidAlgebra.single (hoffmanPosIndexEquiv (b :: v)).val 1) +
+        hoffmanZ b.val * hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv (a :: u)).val 1)
+          (MonoidAlgebra.single (hoffmanPosIndexEquiv v).val 1) +
+        hoffmanZ (a + b).val * hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv u).val 1)
+          (MonoidAlgebra.single (hoffmanPosIndexEquiv v).val 1) := by
   simp only [hoffmanStuffle_posIndex_single, indexStuffle_cons_cons, List.map_append,
     List.sum_append]
   congr 1; · congr 1 <;>
@@ -1272,13 +1280,13 @@ private lemma hoffmanStuffle_cons_cons_single (a b : ℕ+) (u v : List ℕ+) :
 
 private lemma hoffmanStuffle_cons_left (a b : ℕ+) (u : List ℕ+) {g : HoffmanAlgebra}
     (hg : g ∈ HoffmanOne) :
-    hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv (a :: u)).1 1)
+    hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv (a :: u)).val 1)
         (hoffmanZ b.val * g) =
-      hoffmanZ a.val * hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv u).1 1)
+      hoffmanZ a.val * hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv u).val 1)
           (hoffmanZ b.val * g) +
-        hoffmanZ b.val * hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv (a :: u)).1 1)
+        hoffmanZ b.val * hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv (a :: u)).val 1)
           g +
-        hoffmanZ (a + b).val * hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv u).1 1)
+        hoffmanZ (a + b).val * hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv u).val 1)
           g := by
   rw [← MonoidAlgebra.sum_coeff_single g, Finsupp.sum]
   simp only [Finset.mul_sum, map_sum]
@@ -1286,10 +1294,10 @@ private lemma hoffmanStuffle_cons_left (a b : ℕ+) (u : List ℕ+) {g : Hoffman
   refine Finset.sum_congr rfl fun w hw ↦ ?_
   have hw1 := mem_hoffmanOne_iff.mp hg w (Finsupp.mem_support_iff.mp hw)
   let v := hoffmanPosIndexEquiv.symm ⟨w, hw1⟩
-  have hvw : (hoffmanPosIndexEquiv v).1 = w :=
+  have hvw : (hoffmanPosIndexEquiv v).val = w :=
     congr_arg Subtype.val (hoffmanPosIndexEquiv.apply_symm_apply ⟨w, hw1⟩)
   have hc : MonoidAlgebra.single w (g.coeff w) =
-      g.coeff w • MonoidAlgebra.single (hoffmanPosIndexEquiv v).1 1 := by
+      g.coeff w • MonoidAlgebra.single (hoffmanPosIndexEquiv v).val 1 := by
     rw [hvw, MonoidAlgebra.smul_single, smul_eq_mul, mul_one]
   rw [hc, mul_smul_comm, ← single_posIndex_cons b v, map_smul, map_smul, map_smul, map_smul,
     mul_smul_comm, mul_smul_comm, mul_smul_comm, ← smul_add, ← smul_add,
@@ -1298,44 +1306,46 @@ private lemma hoffmanStuffle_cons_left (a b : ℕ+) (u : List ℕ+) {g : Hoffman
 private lemma hoffmanStuffle_cons_right (a b : ℕ+) {f : HoffmanAlgebra} (hf : f ∈ HoffmanOne)
     (v : List ℕ+) :
     hoffmanStuffle (hoffmanZ a.val * f)
-        (MonoidAlgebra.single (hoffmanPosIndexEquiv (b :: v)).1 1) =
+        (MonoidAlgebra.single (hoffmanPosIndexEquiv (b :: v)).val 1) =
       hoffmanZ a.val * hoffmanStuffle f
-          (MonoidAlgebra.single (hoffmanPosIndexEquiv (b :: v)).1 1) +
+          (MonoidAlgebra.single (hoffmanPosIndexEquiv (b :: v)).val 1) +
         hoffmanZ b.val * hoffmanStuffle (hoffmanZ a.val * f)
-          (MonoidAlgebra.single (hoffmanPosIndexEquiv v).1 1) +
+          (MonoidAlgebra.single (hoffmanPosIndexEquiv v).val 1) +
         hoffmanZ (a + b).val * hoffmanStuffle f
-          (MonoidAlgebra.single (hoffmanPosIndexEquiv v).1 1) := by
+          (MonoidAlgebra.single (hoffmanPosIndexEquiv v).val 1) := by
   rw [hoffmanStuffle_comm, hoffmanStuffle_cons_left b a v hf,
-    hoffmanStuffle_comm (MonoidAlgebra.single (hoffmanPosIndexEquiv v).1 1),
-    hoffmanStuffle_comm (MonoidAlgebra.single (hoffmanPosIndexEquiv (b :: v)).1 1),
-    hoffmanStuffle_comm (MonoidAlgebra.single (hoffmanPosIndexEquiv v).1 1), add_comm b a]
+    hoffmanStuffle_comm (MonoidAlgebra.single (hoffmanPosIndexEquiv v).val 1),
+    hoffmanStuffle_comm (MonoidAlgebra.single (hoffmanPosIndexEquiv (b :: v)).val 1),
+    hoffmanStuffle_comm (MonoidAlgebra.single (hoffmanPosIndexEquiv v).val 1), add_comm b a]
   abel
 
 private lemma hoffmanStuffle_assoc_posIndex (u v w : List ℕ+) :
     hoffmanStuffle
-        (hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv u).1 1)
-          (MonoidAlgebra.single (hoffmanPosIndexEquiv v).1 1))
-        (MonoidAlgebra.single (hoffmanPosIndexEquiv w).1 1) =
-      hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv u).1 1)
-        (hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv v).1 1)
-          (MonoidAlgebra.single (hoffmanPosIndexEquiv w).1 1)) := by
+        (hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv u).val 1)
+          (MonoidAlgebra.single (hoffmanPosIndexEquiv v).val 1))
+        (MonoidAlgebra.single (hoffmanPosIndexEquiv w).val 1) =
+      hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv u).val 1)
+        (hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv v).val 1)
+          (MonoidAlgebra.single (hoffmanPosIndexEquiv w).val 1)) := by
   induction u generalizing v w with
   | nil =>
     change hoffmanStuffle (hoffmanStuffle 1 _) _ = hoffmanStuffle 1 _
-    rw [hoffmanStuffle_one_left (single_mem_hoffmanOne (hoffmanPosIndexEquiv v).2 1),
+    rw [hoffmanStuffle_one_left (single_mem_hoffmanOne (hoffmanPosIndexEquiv v).property 1),
       hoffmanStuffle_one_left (hoffmanStuffle_mem_hoffmanOne _ _)]
   | cons a u ihu =>
     induction v generalizing w with
     | nil =>
       change hoffmanStuffle (hoffmanStuffle _ 1) _ = hoffmanStuffle _ (hoffmanStuffle 1 _)
-      rw [hoffmanStuffle_one_right (single_mem_hoffmanOne (hoffmanPosIndexEquiv (a :: u)).2 1),
-        hoffmanStuffle_one_left (single_mem_hoffmanOne (hoffmanPosIndexEquiv w).2 1)]
+      rw [hoffmanStuffle_one_right (single_mem_hoffmanOne (hoffmanPosIndexEquiv
+          (a :: u)).property 1),
+        hoffmanStuffle_one_left (single_mem_hoffmanOne (hoffmanPosIndexEquiv w).property 1)]
     | cons b v ihv =>
       induction w with
       | nil =>
         change hoffmanStuffle _ 1 = hoffmanStuffle _ (hoffmanStuffle _ 1)
         rw [hoffmanStuffle_one_right (hoffmanStuffle_mem_hoffmanOne _ _),
-          hoffmanStuffle_one_right (single_mem_hoffmanOne (hoffmanPosIndexEquiv (b :: v)).2 1)]
+          hoffmanStuffle_one_right (single_mem_hoffmanOne (hoffmanPosIndexEquiv
+              (b :: v)).property 1)]
       | cons c w ihw =>
         have hmem := hoffmanStuffle_mem_hoffmanOne
         have hau := congrArg (hoffmanZ a.val * ·) (ihu (b :: v) (c :: w))
@@ -1378,11 +1388,11 @@ theorem hoffmanStuffle_assoc (f g h : HoffmanAlgebra) :
       · let ku := hoffmanPosIndexEquiv.symm ⟨u, hu⟩
         let kv := hoffmanPosIndexEquiv.symm ⟨v, hv⟩
         let kw := hoffmanPosIndexEquiv.symm ⟨w, hw⟩
-        have hku : (hoffmanPosIndexEquiv ku).1 = u :=
+        have hku : (hoffmanPosIndexEquiv ku).val = u :=
           congr_arg Subtype.val (hoffmanPosIndexEquiv.apply_symm_apply ⟨u, hu⟩)
-        have hkv : (hoffmanPosIndexEquiv kv).1 = v :=
+        have hkv : (hoffmanPosIndexEquiv kv).val = v :=
           congr_arg Subtype.val (hoffmanPosIndexEquiv.apply_symm_apply ⟨v, hv⟩)
-        have hkw : (hoffmanPosIndexEquiv kw).1 = w :=
+        have hkw : (hoffmanPosIndexEquiv kw).val = w :=
           congr_arg Subtype.val (hoffmanPosIndexEquiv.apply_symm_apply ⟨w, hw⟩)
         rw [← hku, ← hkv, ← hkw]
         exact hoffmanStuffle_assoc_posIndex ku kv kw

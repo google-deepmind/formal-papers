@@ -29,6 +29,11 @@ drift resolvent $W(\lambda, \mu)$ of a $J$-phase hypoexponential single-server q
   `ProbabilityTheory.hypoPhaseMatrix`, `ProbabilityTheory.hypoPhaseInv`,
   `ProbabilityTheory.hypoRetentionProb`, `ProbabilityTheory.hypoRateMatrix`,
   `ProbabilityTheory.hypoDriftResolvent`.
+
+## References
+
+* Karim G. Seddik, *On the Stability of Random Multiple Access with Feedback Exploitation and
+  Queue Priority*, arXiv:1401.1513 (2014) (source licensed under CC BY 3.0).
 -/
 @[expose] public section
 
@@ -149,11 +154,8 @@ lemma realSpectralRadius_nonneg (A : Matrix n n ℝ) : 0 ≤ A.realSpectralRadiu
 theorem ofReal_realSpectralRadius_eq (A : Matrix n n ℝ) : ENNReal.ofReal A.realSpectralRadius =
       spectralRadius ℂ (A.map Complex.ofRealHom : Matrix n n ℂ) := by
   classical
-  have hle : spectralRadius ℂ (A.map Complex.ofRealHom : Matrix n n ℂ) ≤
-      ((‖(A.map Complex.ofRealHom : Matrix n n ℂ)‖₊ * ‖(1 : Matrix n n ℂ)‖₊ : ℝ≥0) : ℝ≥0∞) := by
-    rw [spectralRadius_eq_of_unital]
-    exact iSup₂_le fun z hz ↦ by exact_mod_cast spectrum.norm_le_norm_mul_of_mem hz
-  exact ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.coe_ne_top hle)
+  exact ENNReal.ofReal_toReal (ne_top_of_le_ne_top eNorm_ne_top
+    (spectralRadius_le_eNorm ℂ (A.map Complex.ofRealHom : Matrix n n ℂ)))
 
 /-- Transpose invariance $\mathrm{sp}(A^\top) = \mathrm{sp}(A)$ of `Matrix.realSpectralRadius`. -/
 @[simp, grind =] theorem realSpectralRadius_transpose (A : Matrix n n ℝ) :
@@ -209,7 +211,7 @@ theorem realSpectralRadius_lt_one_of_one_sub_mul_eq_one_of_nonneg {A U : Matrix 
     (hA : ∀ i j, 0 ≤ A i j) (hAU : (1 - A) * U = 1) (hU : ∀ i j, 0 ≤ U i j) :
     A.realSpectralRadius < 1 := by
   rcases isEmpty_or_nonempty n with _ | _
-  · rw [realSpectralRadius_def, spectrum.SpectralRadius.of_subsingleton, ENNReal.toReal_zero]
+  · rw [realSpectralRadius_def, spectralRadius_of_subsingleton, ENNReal.toReal_zero]
     exact zero_lt_one
   · obtain ⟨r, hr0, hρ, v, hv0, hv_ne, hAv⟩ := Matrix.exists_mulVec_eq_smul_of_nonneg hA
     have hr_eq : A.realSpectralRadius = r := by

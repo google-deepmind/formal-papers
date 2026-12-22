@@ -22,21 +22,28 @@ rings to untwisted and Yau-twisted Hom-algebras.
   satisfying $\alpha_V(a \cdot v) = \alpha_A(a) \cdot \alpha_V(v)$ and
   $\alpha_V(v \cdot a) = \alpha_V(v) \cdot \alpha_A(a)$, together with their induced
   tensor-product `R`-linear maps `toTensor` and commutation lemmas `twist_comp_toTensor`.
-- `HomAlgebra.BimoduleAction`: paired left and right structure maps on a Hom-module `(V, α_V)`.
+- `HomAlgebra.BimoduleAction`: paired left and right structure maps on a Hom-module `(V, α_V)`,
+  together with `HomAlgebra.BimoduleAction.ofSymmetric` for commutative algebras.
 - `HomAlgebra.BimoduleAction.modAssocL`, `HomAlgebra.BimoduleAction.modAssocM`,
   `HomAlgebra.BimoduleAction.modAssocR`: the three components of the module Hom-associator
   $\mathrm{as}_{A,V}$ on $A \times A \times V$, $A \times V \times A$, and $V \times A \times A$,
   with their naturality under $\alpha_V^n$.
 - `HomAlgebra.BimoduleAction.splitNullExt`: the split null extension Hom-algebra on `A × V`.
 - `HomAlgebra.IsHomAssocLeftModule`, `HomAlgebra.IsHomAssocRightModule`,
-  `HomAlgebra.IsHomAssocBimodule`: left/right modules and bimodules over a Hom-associative
-  algebra, with the regular bimodule and Hom-associativity of the split null extension.
+  `HomAlgebra.IsHomAssocBimodule`, `HomAlgebra.isHomAssocBimodule_ofSymmetric_iff`: left/right
+  modules and bimodules over a Hom-associative algebra, the symmetric bimodule bridge from
+  `IsHomAssocLeftModule`, the regular bimodule, and Hom-associativity of the split null extension.
 - `HomAlgebra.isHomAlternative_ofNonUnitalAlg`, `HomAlgebra.isHomAlternative_ofNonUnitalAlgTwist`,
   `HomAlgebra.isHomJordan_ofNonUnitalAlg`, `HomAlgebra.isHomJordan_ofNonUnitalAlgTwist`: bridges
   from `IsAlternative` and `IsCommJordan` to untwisted and Yau-twisted Hom-algebras.
+
+## References
+
+* Sylvain Attan, *Bimodules over Hom-Jordan and Hom-alternative algebras*, arXiv:1804.00835
+  (2018) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 universe u v w
 
@@ -152,6 +159,7 @@ theorem map_twistPow (ρ : LeftAction H M) (n : ℕ) (a : A) (v : V) :
   | succ k ih => simp [ih]
 
 /-- Tensor-product linear map `A ⊗[R] V →ₗ[R] V` associated to a left structure map. -/
+@[expose]
 noncomputable def toTensor (ρ : LeftAction H M) : TensorProduct R A V →ₗ[R] V :=
   TensorProduct.lift ρ.act
 
@@ -167,6 +175,7 @@ theorem twist_comp_toTensor (ρ : LeftAction H M) :
   simp
 
 /-- The zero left structure map. -/
+@[expose]
 def zero (H : HomAlgebra R A) (M : HomModule R V) : LeftAction H M where
   act := 0
   map_twist' _ _ := by simp
@@ -175,6 +184,7 @@ def zero (H : HomAlgebra R A) (M : HomModule R V) : LeftAction H M where
 instance instInhabited : Inhabited (LeftAction H M) := ⟨LeftAction.zero H M⟩
 
 /-- Regular left structure map of a Hom-algebra `H` on its underlying Hom-module. -/
+@[expose]
 def regular (H : HomAlgebra R A) : LeftAction H H.toHomModule where
   act := H.mul
   map_twist' x y := H.map_mul x y
@@ -185,6 +195,7 @@ theorem regular_act (H : HomAlgebra R A) (x y : A) : (regular H).act x y = H.mul
 
 /-- Twisting a left structure map by `α_A^n` on the algebra factor:
 `ρ_l^(n)(a, v) = ρ_l(α_A^n(a), v)`. -/
+@[expose]
 def twistPowLeft (ρ : LeftAction H M) (n : ℕ) : LeftAction H M where
   act := ρ.act.comp (H.twistPow n)
   map_twist' a v := by
@@ -198,6 +209,7 @@ theorem twistPowLeft_act (ρ : LeftAction H M) (n : ℕ) (a : A) (v : V) :
     (ρ.twistPowLeft n).act a v = ρ.act (H.twistPow n a) v := rfl
 
 /-- Converting a left structure map to a right structure map via the swap `v ↦ a ↦ ρ(a, v)`. -/
+@[expose]
 def flip (ρ : LeftAction H M) : RightAction H M where
   act := ρ.act.flip
   map_twist' v a := ρ.map_twist a v
@@ -207,6 +219,7 @@ def flip (ρ : LeftAction H M) : RightAction H M where
 theorem flip_act (ρ : LeftAction H M) (v : V) (a : A) : ρ.flip.act v a = ρ.act a v := rfl
 
 /-- Sum of two left structure maps. -/
+@[expose]
 def add (ρ₁ ρ₂ : LeftAction H M) : LeftAction H M where
   act := ρ₁.act + ρ₂.act
   map_twist' a v := by simp
@@ -237,6 +250,7 @@ theorem map_twistPow (ρ : RightAction H M) (n : ℕ) (v : V) (a : A) :
   | succ k ih => simp [ih]
 
 /-- Tensor-product linear map `V ⊗[R] A →ₗ[R] V` associated to a right structure map. -/
+@[expose]
 noncomputable def toTensor (ρ : RightAction H M) : TensorProduct R V A →ₗ[R] V :=
   TensorProduct.lift ρ.act
 
@@ -252,6 +266,7 @@ theorem twist_comp_toTensor (ρ : RightAction H M) :
   simp
 
 /-- The zero right structure map. -/
+@[expose]
 def zero (H : HomAlgebra R A) (M : HomModule R V) : RightAction H M where
   act := 0
   map_twist' _ _ := by simp
@@ -260,6 +275,7 @@ def zero (H : HomAlgebra R A) (M : HomModule R V) : RightAction H M where
 instance instInhabited : Inhabited (RightAction H M) := ⟨RightAction.zero H M⟩
 
 /-- Regular right structure map of a Hom-algebra `H` on its underlying Hom-module. -/
+@[expose]
 def regular (H : HomAlgebra R A) : RightAction H H.toHomModule where
   act := H.mul
   map_twist' x y := H.map_mul x y
@@ -270,6 +286,7 @@ theorem regular_act (H : HomAlgebra R A) (x y : A) : (regular H).act x y = H.mul
 
 /-- Twisting a right structure map by `α_A^n` on the algebra factor:
 `ρ_r^(n)(v, a) = ρ_r(v, α_A^n(a))`. -/
+@[expose]
 def twistPowRight (ρ : RightAction H M) (n : ℕ) : RightAction H M where
   act :=
     { toFun := fun v ↦ (ρ.act v).comp (H.twistPow n)
@@ -286,6 +303,7 @@ theorem twistPowRight_act (ρ : RightAction H M) (n : ℕ) (v : V) (a : A) :
     (ρ.twistPowRight n).act v a = ρ.act v (H.twistPow n a) := rfl
 
 /-- Converting a right structure map to a left structure map via the swap `a ↦ v ↦ ρ(v, a)`. -/
+@[expose]
 def flip (ρ : RightAction H M) : LeftAction H M where
   act := ρ.act.flip
   map_twist' a v := ρ.map_twist v a
@@ -295,6 +313,7 @@ def flip (ρ : RightAction H M) : LeftAction H M where
 theorem flip_act (ρ : RightAction H M) (a : A) (v : V) : ρ.flip.act a v = ρ.act v a := rfl
 
 /-- Sum of two right structure maps. -/
+@[expose]
 def add (ρ₁ ρ₂ : RightAction H M) : RightAction H M where
   act := ρ₁.act + ρ₂.act
   map_twist' v a := by simp
@@ -320,6 +339,7 @@ namespace BimoduleAction
 variable {H : HomAlgebra R A} {M : HomModule R V}
 
 /-- The zero bimodule action. -/
+@[expose]
 def zero (H : HomAlgebra R A) (M : HomModule R V) : BimoduleAction H M where
   left := LeftAction.zero H M
   right := RightAction.zero H M
@@ -328,6 +348,7 @@ def zero (H : HomAlgebra R A) (M : HomModule R V) : BimoduleAction H M where
 instance instInhabited : Inhabited (BimoduleAction H M) := ⟨BimoduleAction.zero H M⟩
 
 /-- Regular bimodule action of `H` on itself via `H.mul` on both sides. -/
+@[expose]
 def regular (H : HomAlgebra R A) : BimoduleAction H H.toHomModule where
   left := LeftAction.regular H
   right := RightAction.regular H
@@ -342,8 +363,24 @@ theorem regular_left_act (H : HomAlgebra R A) (x y : A) :
 theorem regular_right_act (H : HomAlgebra R A) (x y : A) :
     (regular H).right.act x y = H.mul x y := rfl
 
+/-- Construct a symmetric bimodule action from a single left structure map `ρ` by taking
+`left := ρ` and `right := ρ.flip` (i.e. `v · a = a · v`). -/
+@[expose]
+def ofSymmetric (ρ : LeftAction H M) : BimoduleAction H M where
+  left := ρ
+  right := ρ.flip
+
+/-- Left action of `BimoduleAction.ofSymmetric ρ`. -/
+@[simp, grind =]
+theorem ofSymmetric_left (ρ : LeftAction H M) : (ofSymmetric ρ).left = ρ := rfl
+
+/-- Right action of `BimoduleAction.ofSymmetric ρ`. -/
+@[simp, grind =]
+theorem ofSymmetric_right (ρ : LeftAction H M) : (ofSymmetric ρ).right = ρ.flip := rfl
+
 /-- Twisting both actions of a bimodule action by `α_A^n` on the algebra factor:
 `ρ_l^(n)(a, v) = ρ_l(α_A^n(a), v)` and `ρ_r^(n)(v, a) = ρ_r(v, α_A^n(a))`. -/
+@[expose]
 def twistPow (B : BimoduleAction H M) (n : ℕ) : BimoduleAction H M where
   left := B.left.twistPowLeft n
   right := B.right.twistPowRight n
@@ -362,6 +399,7 @@ theorem twistPow_right_act (B : BimoduleAction H M) (n : ℕ) (v : V) (a : A) :
 `(a, v) ↦ B.left.act a v + B.right.act v a` on the left and
 `(v, a) ↦ B.left.act a v + B.right.act v a` on the right (i.e., `ρ_l + ρ_r ∘ τ` and
 `ρ_l ∘ τ + ρ_r`, where `τ` swaps the `A` and `V` factors). -/
+@[expose]
 def symmetrize (B : BimoduleAction H M) : BimoduleAction H M where
   left := B.left.add B.right.flip
   right := B.left.flip.add B.right
@@ -420,6 +458,7 @@ theorem map_twist (f : Hom B₁ B₂) (v : V) : f (M.twist v) = N.twist (f v) :=
   f.map_twist' v
 
 /-- Identity morphism on a bimodule action. -/
+@[expose]
 def id (B : BimoduleAction H M) : Hom B B where
   toHomModuleHom := HomModuleHom.id M
   map_left' _ _ := rfl
@@ -430,6 +469,7 @@ def id (B : BimoduleAction H M) : Hom B B where
 theorem id_apply (B : BimoduleAction H M) (v : V) : Hom.id B v = v := rfl
 
 /-- Composition of bimodule morphisms. -/
+@[expose]
 def comp (g : Hom B₂ B₃) (f : Hom B₁ B₂) : Hom B₁ B₃ where
   toHomModuleHom := g.toHomModuleHom.comp f.toHomModuleHom
   map_left' a v := by change g (f (B₁.left.act a v)) = _; simp
@@ -445,6 +485,7 @@ end Hom
 
 /-- Left-slot module Hom-associator `as_{A,V}(a, b, v) = (a * b) · α_V(v) - α_A(a) · (b · v)`
 on `A × A × V` (determined by a left structure map `ρ_l`). -/
+@[expose]
 def modAssocL (ρ : LeftAction H M) (a b : A) (v : V) : V :=
   ρ.act (H.mul a b) (M.twist v) - ρ.act (H.twist a) (ρ.act b v)
 
@@ -454,6 +495,7 @@ theorem modAssocL_def (ρ : LeftAction H M) (a b : A) (v : V) :
 
 /-- Right-slot module Hom-associator `as_{A,V}(v, a, b) = (v · a) · α_A(b) - α_V(v) · (a * b)`
 on `V × A × A` (determined by a right structure map `ρ_r`). -/
+@[expose]
 def modAssocR (ρ : RightAction H M) (v : V) (a b : A) : V :=
   ρ.act (ρ.act v a) (H.twist b) - ρ.act (M.twist v) (H.mul a b)
 
@@ -463,6 +505,7 @@ theorem modAssocR_def (ρ : RightAction H M) (v : V) (a b : A) :
 
 /-- Middle-slot module Hom-associator `as_{A,V}(a, v, b) = (a · v) · α_A(b) - α_A(a) · (v · b)`
 on `A × V × A` (determined by a bimodule action `B`). -/
+@[expose]
 def modAssocM (B : BimoduleAction H M) (a : A) (v : V) (b : A) : V :=
   B.right.act (B.left.act a v) (H.twist b) - B.left.act (H.twist a) (B.right.act v b)
 
@@ -557,6 +600,7 @@ theorem modAssocM_twistPow (B : BimoduleAction H M) (n : ℕ) (a : A) (v : V) (b
 /-- The split null extension Hom-algebra `E = (A × V, μ̃, α̃)` determined by a Hom-algebra `H`
 and a bimodule action `B` on `(V, α_V)`, with
 `μ̃((a, m), (b, n)) = (a * b, a · n + m · b)` and `α̃(a, m) = (α_A(a), α_V(m))`. -/
+@[expose]
 def splitNullExt (B : BimoduleAction H M) : HomAlgebra R (A × V) where
   twist := (H.toHomModule.prod M).twist
   mul :=
@@ -609,6 +653,16 @@ theorem splitNullExt_homAssociator_snd (B : BimoduleAction H M) (x y z : A × V)
     LinearMap.add_apply, modAssocL_def, modAssocM_def, modAssocR_def]
   abel
 
+/-- The split null extension of a commutative Hom-algebra by a symmetric bimodule action
+`ofSymmetric ρ` is commutative. -/
+instance isCommutative_splitNullExt_ofSymmetric [H.IsCommutative] (ρ : LeftAction H M) :
+    (ofSymmetric ρ).splitNullExt.IsCommutative where
+  mul_comm x y := by
+    ext
+    · exact IsCommutative.mul_comm x.1 y.1
+    · simp only [splitNullExt_mul_snd, ofSymmetric_left, ofSymmetric_right, LeftAction.flip_act,
+        add_comm]
+
 end BimoduleAction
 
 /-! ### 5. Modules and Bimodules over Hom-Associative Algebras -/
@@ -630,6 +684,14 @@ theorem IsHomAssocLeftModule.act_mul_twist {H : HomAlgebra R A} {M : HomModule R
     {ρ : LeftAction H M} [IsHomAssocLeftModule ρ] (a b : A) (v : V) :
     ρ.act (H.mul a b) (M.twist v) = ρ.act (H.twist a) (ρ.act b v) :=
   sub_eq_zero.mp (IsHomAssocLeftModule.modAssocL_eq_zero a b v)
+
+/-- Swapping `α_A(a)` and `b` in a left Hom-associative module action over a commutative
+Hom-algebra: `α_A(a) · (b · v) = α_A(b) · (a · v)`. -/
+theorem IsHomAssocLeftModule.act_comm_twist {H : HomAlgebra R A} [H.IsCommutative]
+    {M : HomModule R V} {ρ : LeftAction H M} [IsHomAssocLeftModule ρ] (a b : A) (v : V) :
+    ρ.act (H.twist a) (ρ.act b v) = ρ.act (H.twist b) (ρ.act a v) := by
+  rw [← IsHomAssocLeftModule.act_mul_twist a b v, IsCommutative.mul_comm a b,
+    IsHomAssocLeftModule.act_mul_twist b a v]
 
 /-- A right structure map `ρ` on `M` makes `M` a *right Hom-associative `H`-module* if
 `as_{A,V}(v, a, b) = 0`, i.e. `(v · a) · α_A(b) = α_V(v) · (a * b)` for all `v, a, b`. -/
@@ -677,6 +739,26 @@ theorem IsHomAssocBimodule.act_left_right_eq {H : HomAlgebra R A} {M : HomModule
     {B : BimoduleAction H M} [IsHomAssocBimodule B] (a : A) (v : V) (b : A) :
     B.right.act (B.left.act a v) (H.twist b) = B.left.act (H.twist a) (B.right.act v b) :=
   sub_eq_zero.mp (IsHomAssocBimodule.modAssocM_eq_zero a v b)
+
+/-- Over a commutative Hom-algebra `H`, a symmetric bimodule action `BimoduleAction.ofSymmetric ρ`
+is a Hom-associative bimodule if and only if `ρ` is a left Hom-associative `H`-module. -/
+theorem isHomAssocBimodule_ofSymmetric_iff {H : HomAlgebra R A} [H.IsCommutative]
+    {M : HomModule R V} (ρ : LeftAction H M) :
+    IsHomAssocBimodule (BimoduleAction.ofSymmetric ρ) ↔ IsHomAssocLeftModule ρ := by
+  refine ⟨fun h ↦ h.toIsHomAssocLeftModule, fun hl ↦ ?_⟩
+  refine ⟨hl, ⟨fun v a b ↦ ?_⟩, fun a v b ↦ ?_⟩
+  · simp only [BimoduleAction.modAssocR_def, BimoduleAction.ofSymmetric_right, LeftAction.flip_act]
+    rw [← IsHomAssocLeftModule.act_mul_twist b a v, IsCommutative.mul_comm b a, sub_self]
+  · simp only [BimoduleAction.modAssocM_def, BimoduleAction.ofSymmetric_left,
+      BimoduleAction.ofSymmetric_right, LeftAction.flip_act]
+    rw [IsHomAssocLeftModule.act_comm_twist b a v, sub_self]
+
+/-- Over a commutative Hom-algebra `H`, every left Hom-associative `H`-module `ρ` induces a
+Hom-associative bimodule `BimoduleAction.ofSymmetric ρ`. -/
+instance isHomAssocBimodule_ofSymmetric {H : HomAlgebra R A} [H.IsCommutative]
+    {M : HomModule R V} (ρ : LeftAction H M) [IsHomAssocLeftModule ρ] :
+    IsHomAssocBimodule (BimoduleAction.ofSymmetric ρ) :=
+  (isHomAssocBimodule_ofSymmetric_iff ρ).mpr inferInstance
 
 /-- A Hom-associative algebra is a Hom-associative bimodule over itself. -/
 instance isHomAssocBimodule_regular (H : HomAlgebra R A) [H.IsHomAssociative] :

@@ -24,6 +24,12 @@ filter `Filter.atTop ×ˢ Filter.atTop`.
   continuous on `[0, ∞)²` and `exp (x + y) * F x y` is bounded on `[0, ∞)²`.
 * `Quadrature.tendsto_gaussLaguerreExpQuad_prod_scaled_of_continuousOn`: rate-scaled version for
   arbitrary decay rates `0 < r₁` and `0 < r₂`.
+
+## References
+
+* Xiao Yue, Sotiris A. Tegos, Panagiotis D. Diamantoulakis, Zheng Ma, George K. Karagiannidis,
+  *On the Ergodic Rate of Cognitive Radio Inspired Uplink Multiple Access*, arXiv:2204.05825
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

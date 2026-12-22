@@ -60,8 +60,8 @@ theorem natCard_ker_powMonoidHom_of_hasEnoughRootsOfUnity {K : Type*} [Field K]
     {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity K n] :
     Nat.card (powMonoidHom (α := Kˣ) n).ker = n := by
   let e : (powMonoidHom (α := Kˣ) n).ker ≃ rootsOfUnity n K :=
-    { toFun := fun x ↦ ⟨x.1, (mem_rootsOfUnity n x.1).mpr x.2⟩
-      invFun := fun x ↦ ⟨x.1, (mem_rootsOfUnity n x.1).mp x.2⟩
+    { toFun := fun x ↦ ⟨x.val, (mem_rootsOfUnity n x.val).mpr x.property⟩
+      invFun := fun x ↦ ⟨x.val, (mem_rootsOfUnity n x.val).mp x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr e]
@@ -146,21 +146,21 @@ theorem kummerIdeleSubgroup_le_ffSIdeleSubgroup (ℓ : ℕ) (S : Finset (Place F
 omit [Finite Fq] in
 /-- Coordinate values of a finite product of `ofPlaceCompletionUnits` over `S.attach`. -/
 private theorem ideleCoordUnit_prod_ofPlaceCompletionUnits (S : Finset (Place Fq F))
-    (u : ∀ P : S, P.1.Completionˣ) (P : Place Fq F) [Decidable (P ∈ S)] :
-    ideleCoordUnit P (∏ Q ∈ S.attach, ofPlaceCompletionUnits Q.1 (u Q)) =
+    (u : ∀ P : S, P.val.Completionˣ) (P : Place Fq F) [Decidable (P ∈ S)] :
+    ideleCoordUnit P (∏ Q ∈ S.attach, ofPlaceCompletionUnits Q.val (u Q)) =
       if hP : P ∈ S then u ⟨P, hP⟩ else 1 := by
   rw [map_prod]
   by_cases hP : P ∈ S
   · rw [dite_eq_left hP, Finset.prod_eq_single ⟨P, hP⟩]
     · exact ideleCoordUnit_ofPlaceCompletionUnits_same P (u ⟨P, hP⟩)
     · intro Q _ hQP
-      exact ideleCoordUnit_ofPlaceCompletionUnits_of_ne (P := Q.1) (Q := P)
+      exact ideleCoordUnit_ofPlaceCompletionUnits_of_ne (P := Q.val) (Q := P)
         (fun h ↦ hQP (Subtype.ext h.symm)) (u Q)
     · intro h; exact absurd (Finset.mem_attach S ⟨P, hP⟩) h
   · rw [dite_eq_right hP]
     exact Finset.prod_eq_one fun Q _ ↦
-      ideleCoordUnit_ofPlaceCompletionUnits_of_ne (P := Q.1) (Q := P)
-        (fun h ↦ hP (h ▸ Q.2)) (u Q)
+      ideleCoordUnit_ofPlaceCompletionUnits_of_ne (P := Q.val) (Q := P)
+        (fun h ↦ hP (h ▸ Q.property)) (u Q)
 
 /-- The relative index `[I_S : E_S]` equals `ℓ ^ (2 * |S|)`. -/
 theorem relIndex_kummerIdeleSubgroup (hF : IsFunctionField Fq F)
@@ -170,9 +170,9 @@ theorem relIndex_kummerIdeleSubgroup (hF : IsFunctionField Fq F)
   classical
   let Es := kummerIdeleSubgroup (Fq := Fq) (F := F) ℓ S
   let Is := ffSIdeleSubgroup S
-  let G : S → Type _ := fun P ↦ P.1.Completionˣ ⧸ (powMonoidHom (α := P.1.Completionˣ) ℓ).range
+  let G : S → Type _ := fun P ↦ P.val.Completionˣ ⧸ (powMonoidHom (α := P.val.Completionˣ) ℓ).range
   let φ : Is →* ∀ P : S, G P :=
-    { toFun := fun x P ↦ QuotientGroup.mk (ideleCoordUnit P.1 x.1)
+    { toFun := fun x P ↦ QuotientGroup.mk (ideleCoordUnit P.val x.val)
       map_one' := by ext P; simp
       map_mul' := fun x y ↦ by ext P; simp [map_mul] }
   have hker : φ.ker = Es.subgroupOf Is := by
@@ -180,7 +180,7 @@ theorem relIndex_kummerIdeleSubgroup (hF : IsFunctionField Fq F)
     simp only [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, funext_iff, Pi.one_apply]
     constructor
     · intro h
-      refine ⟨x.2, fun P hPS ↦ ?_⟩
+      refine ⟨x.property, fun P hPS ↦ ?_⟩
       exact (QuotientGroup.eq_one_iff _).mp (h ⟨P, hPS⟩)
     · rintro hx ⟨P, hPS⟩
       exact (QuotientGroup.eq_one_iff _).mpr (hx.2 P hPS)
@@ -188,7 +188,7 @@ theorem relIndex_kummerIdeleSubgroup (hF : IsFunctionField Fq F)
     intro f
     choose u hu using fun P : S ↦ QuotientGroup.mk_surjective (f P)
     let x : FunctionFieldIdeleGroup Fq F :=
-      ∏ P ∈ S.attach, ofPlaceCompletionUnits P.1 (u P)
+      ∏ P ∈ S.attach, ofPlaceCompletionUnits P.val (u P)
     have hx_coord (P : Place Fq F) :
         ideleCoordUnit P x = if hP : P ∈ S then u ⟨P, hP⟩ else 1 :=
       ideleCoordUnit_prod_ofPlaceCompletionUnits S u P
@@ -198,15 +198,15 @@ theorem relIndex_kummerIdeleSubgroup (hF : IsFunctionField Fq F)
         rw [hx_coord P, dite_eq_right hPS, Units.val_one]
       rw [← ideleCoordUnit_val P x, h1, P.completionPlace.ord_one]
     refine ⟨⟨x, hxIs⟩, funext fun P ↦ ?_⟩
-    change QuotientGroup.mk (ideleCoordUnit P.1 x) = f P
-    rw [hx_coord P.1, dite_eq_left P.2, hu P]
+    change QuotientGroup.mk (ideleCoordUnit P.val x) = f P
+    rw [hx_coord P.val, dite_eq_left P.property, hu P]
   have hcard : Nat.card (Is ⧸ Es.subgroupOf Is) = ∏ P : S, Nat.card (G P) := by
     rw [← hker, Nat.card_congr (QuotientGroup.quotientKerEquivOfSurjective φ hsurj).toEquiv,
       Nat.card_pi]
   rw [Subgroup.relIndex, Subgroup.index_eq_card, hcard]
   calc ∏ P : S, Nat.card (G P)
       = ∏ _P : S, ℓ ^ 2 :=
-        Finset.prod_congr rfl fun P _ ↦ card_powerClasses_completion_eq_sq hF P.1
+        Finset.prod_congr rfl fun P _ ↦ card_powerClasses_completion_eq_sq hF P.val
     _ = (ℓ ^ 2) ^ S.card := by simp
     _ = ℓ ^ (2 * S.card) := by rw [← pow_mul]
 
@@ -223,9 +223,9 @@ theorem kummerIdeleSubgroup_le_of_open_nhd {ℓ : ℕ}
     kummerIdeleSubgroup (Fq := Fq) (F := F) ℓ S ≤ H := by
   classical
   intro x hx
-  choose u hu using fun P : S ↦ hx.2 P.1 P.2
+  choose u hu using fun P : S ↦ hx.2 P.val P.property
   let y : FunctionFieldIdeleGroup Fq F :=
-    ∏ P ∈ S.attach, ofPlaceCompletionUnits P.1 (u P)
+    ∏ P ∈ S.attach, ofPlaceCompletionUnits P.val (u P)
   have hy_coord (P : Place Fq F) :
       ideleCoordUnit P y = if hP : P ∈ S then u ⟨P, hP⟩ else 1 :=
     ideleCoordUnit_prod_ofPlaceCompletionUnits S u P
@@ -393,11 +393,11 @@ private theorem kummer_simple_unramified_of_ord_zero (hF : IsFunctionField Fq F)
   have hgenE : F⟮αE⟯ = ⊤ := by
     rw [eq_top_iff]
     intro x _
-    have hx : x.1 ∈ F⟮αE⟯.map E.val := by
+    have hx : x.val ∈ F⟮αE⟯.map E.val := by
       have hle : E ≤ F⟮αE⟯.map E.val := by
         rw [IntermediateField.adjoin_simple_le_iff]
         exact ⟨αE, IntermediateField.mem_adjoin_simple_self F αE, rfl⟩
-      exact hle x.2
+      exact hle x.property
     obtain ⟨z, hz, hzx⟩ := hx
     exact (Subtype.ext hzx : z = x) ▸ hz
   have ha_int : (a : F) ∈ P.integers := P.mem_integers_iff_ord_nonneg.mpr (by omega)
@@ -465,11 +465,11 @@ private theorem kummer_simple_finrank_completion_eq_one_of_local_pow
       have hgenE : F⟮αE⟯ = ⊤ := by
         rw [eq_top_iff]
         intro x _
-        have hx : x.1 ∈ F⟮αE⟯.map E.val := by
+        have hx : x.val ∈ F⟮αE⟯.map E.val := by
           have hsub : (F⟮α⟯ : IntermediateField F (SeparableClosure F)) ≤ F⟮αE⟯.map E.val := by
             rw [IntermediateField.adjoin_simple_le_iff]
             exact ⟨αE, IntermediateField.mem_adjoin_simple_self F αE, rfl⟩
-          exact hsub (hE ▸ x.2)
+          exact hsub (hE ▸ x.property)
         obtain ⟨z, hz, hzx⟩ := hx
         exact (Subtype.ext hzx : z = x) ▸ hz
       let eqF : IntermediateField F E :=
@@ -756,8 +756,8 @@ theorem exists_kummer_norm_le_avoiding (hF : IsFunctionField Fq F)
   let Q := ffSUnitSubgroup S ⧸ Pℓ.subgroupOf (ffSUnitSubgroup S)
   have _ : Finite Q := Subgroup.finite_quotient_of_finiteIndex
   let _ : Fintype Q := Fintype.ofFinite Q
-  let a : Q → Fˣ := fun q ↦ q.out.1
-  have ha_mem : ∀ q : Q, a q ∈ ffSUnitSubgroup S := fun q ↦ q.out.2
+  let a : Q → Fˣ := fun q ↦ q.out.val
+  have ha_mem : ∀ q : Q, a q ∈ ffSUnitSubgroup S := fun q ↦ q.out.property
   choose α hα using fun q : Q ↦ exists_kummer_root (F := F) (ℓ := ℓ) (a q)
   let E : Q → IntermediateField F (SeparableClosure F) := fun q ↦ F⟮α q⟯
   have hE_eq : ∀ q : Q,

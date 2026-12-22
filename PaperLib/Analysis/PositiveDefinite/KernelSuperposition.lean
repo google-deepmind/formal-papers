@@ -34,7 +34,7 @@ and `PaperLib.Analysis.PositiveDefinite.KernelTensorPower`:
 5. **Restriction operators and general restriction inclusions**: quotient contractions
    `RKHS.pullbackQuotCLM` and `RKHS.restrictCLM`, membership and variational norm formulas for
    `RKHS.RestrictSpace`, and bounded and closed-graph restriction inclusion theorems for arbitrary
-   subsets `S : Set X` (`RKHS.exists_clm_coe_eq_on_and_norm_le_iff_posSemidef`,
+   subsets `S: Set X` (`RKHS.exists_clm_coe_eq_on_and_norm_le_iff_posSemidef`,
    `RKHS.forall_exists_coe_eq_on_iff_exists_posSemidef`).
 6. **Positive and negative witnesses** on `Fin 2` and `ℕ`.
 
@@ -85,17 +85,17 @@ and `PaperLib.Analysis.PositiveDefinite.KernelTensorPower`:
 * `RKHS.kernelSuperposition_finTwo_witnesses`, `RKHS.kernelSuperposition_negative_witnesses`.
 
 *
-  (`\label{sec:pd-kernel-superposition}`):
-  - `\label{prop:pd-ks-hadamard-loewner-mono}`: `Matrix.PosSemidef.hadamard_mono_left`,
+:
+  - `Matrix.PosSemidef.hadamard_mono_left`,
     `Matrix.PosSemidef.hadamard_mono_right`, `Matrix.PosSemidef.hadamard_mono`,
     `Matrix.PosSemidef.hadamard_mono_of_nonneg`, `RKHS.posSemidef_mul_sub_mul`,
     `RKHS.posSemidef_schur_finset_prod_sub_finset_prod`.
-  - `\label{thm:pd-ks-kernel-superposition}`: `RKHS.norm_apply_le_re_diag_add`,
+  - `RKHS.norm_apply_le_re_diag_add`,
     `RKHS.summable_smul_of_summable_re_diag`, `RKHS.kernelSum`,
     `RKHS.posSemidef_kernelSum`, `RKHS.posSemidef_kernelSum_of_summable_re_diag`,
     `RKHS.posSemidef_kernelSum_sub_kernelSum`,
     `RKHS.posSemidef_kernelSum_sub_kernelSum_of_summable_re_diag`.
-  - `\label{thm:pd-ks-scalar-operator-bridge}`: `RKHS.positiveDefiniteKernelOperator_add`,
+  - `RKHS.positiveDefiniteKernelOperator_add`,
     `RKHS.positiveDefiniteKernelOperator_sub`, `RKHS.positiveDefiniteKernelOperator_smul`,
     `RKHS.positiveDefiniteKernelOperator_real_smul`,
     `RKHS.positiveDefiniteKernelOperator_const_one`,
@@ -105,20 +105,25 @@ and `PaperLib.Analysis.PositiveDefinite.KernelTensorPower`:
     `RKHS.exists_clm_coe_eq_and_norm_le_one_iff_posSemidef_scalar`,
     `RKHS.forall_exists_coe_eq_iff_exists_posSemidef_scalar`, `RKHS.posSemidef_const_one_add`,
     `RKHS.opNorm_inclusion_le_of_forall_coe_eq`, `RKHS.posSemidef_smul_one_add_sub_of_subset`.
-  - `\label{thm:pd-ks-tensor-contraction}`: `RKHS.opNorm_tensorProdMapCLM_le`,
+  - `RKHS.opNorm_tensorProdMapCLM_le`,
     `RKHS.opNorm_finTensorProdMapCLM_le`, `RKHS.exists_clm_coe_eq_and_norm_le_one_tensorProd`,
     `RKHS.exists_clm_coe_eq_and_norm_le_one_tensorProd_scalar`,
     `RKHS.exists_clm_coe_eq_and_norm_le_one_finTensorProd`,
     `RKHS.posSemidef_tensorProd_sub_tensorProd`.
-  - `\label{thm:pd-ks-restriction-inclusion}`: `RKHS.pullbackQuotCLM`, `RKHS.restrictCLM`,
+  - `RKHS.pullbackQuotCLM`, `RKHS.restrictCLM`,
     `RKHS.opNorm_pullbackQuotCLM_le_one`, `RKHS.opNorm_restrictCLM_le_one`,
     `RKHS.exists_coe_eq_restrictSpace_iff`, `RKHS.norm_restrictSpace_eq_sInf`,
     `RKHS.exists_clm_coe_eq_on_and_norm_le_iff_posSemidef`,
     `RKHS.exists_clm_coe_eq_on_and_norm_le_iff_posSemidef_scalar`,
     `RKHS.forall_exists_coe_eq_on_iff_exists_posSemidef`,
     `RKHS.forall_exists_coe_eq_on_iff_exists_posSemidef_scalar`.
-  - `\label{ex:pd-ks-witnesses}`:
+  -
     `RKHS.kernelSuperposition_finTwo_witnesses`, `RKHS.kernelSuperposition_negative_witnesses`.
+
+## References
+
+* Michael Gnewuch, Peter Kritzer, Klaus Ritter, *Embeddings of Reproducing Kernel Hilbert Spaces
+  with General Weights*, arXiv:2604.27160 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

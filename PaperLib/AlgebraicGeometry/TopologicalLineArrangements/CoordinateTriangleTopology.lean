@@ -16,6 +16,11 @@ arrangement in $\mathbb{P}_{\mathbb{R}}(\mathbb{R}^3)$: scale-invariant quadrati
 `coordOctant`, together with their connectedness, exact endpoint closures, disjoint open covers, and
 exact topological frontiers matching the boundary structure of
 `TauCeti.SurfaceModel.hemiOctahedron`.
+
+## References
+
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,9 +111,9 @@ lemma qNorm_pos {x : Fin 3 → ℝ} (hx : x ≠ 0) : 0 < qNorm x := by
 /-- Continuous scale-invariant quadratic coordinate ratio `[x] ↦ (x i * x j) / ‖x‖²` on
 $\mathbb{P}_{\mathbb{R}}(\mathbb{R}^3)$. -/
 noncomputable def qRatio (i j : Fin 3) : ℙ ℝ (Fin 3 → ℝ) → ℝ :=
-  Projectivization.lift (fun v ↦ (v.1 i * v.1 j) / qNorm v.1) fun v w t h ↦ by
-    have ht : t ≠ 0 := fun h0 ↦ v.2 (by rw [h, h0, zero_smul])
-    have hnw : qNorm w.1 ≠ 0 := (qNorm_pos w.2).ne'
+  Projectivization.lift (fun v ↦ (v.val i * v.val j) / qNorm v.val) fun v w t h ↦ by
+    have ht : t ≠ 0 := fun h0 ↦ v.property (by rw [h, h0, zero_smul])
+    have hnw : qNorm w.val ≠ 0 := (qNorm_pos w.property).ne'
     rw [h]
     simp only [qNorm, Pi.smul_apply, smul_eq_mul]
     field_simp [ht, hnw]
@@ -119,10 +124,10 @@ lemma qRatio_mk {x : Fin 3 → ℝ} (hx : x ≠ 0) (i j : Fin 3) :
 
 lemma continuous_qRatio (i j : Fin 3) : Continuous (qRatio i j) := by
   rw [(Projectivization.isQuotientMap_mk' (K := ℝ) (V := Fin 3 → ℝ)).continuous_iff]
-  change Continuous fun v : {v : Fin 3 → ℝ // v ≠ 0} ↦ (v.1 i * v.1 j) / qNorm v.1
-  have hcoord : ∀ k : Fin 3, Continuous fun v : {v : Fin 3 → ℝ // v ≠ 0} ↦ v.1 k :=
-    fun k ↦ (continuous_apply k).comp continuous_subtype_val
-  refine ((hcoord i).mul (hcoord j)).div ?_ fun v ↦ (qNorm_pos v.2).ne'
+  change Continuous fun v : {v : Fin 3 → ℝ // v ≠ 0} ↦ (v.val i * v.val j) / qNorm v.val
+  have hcoord : ∀ k : Fin 3, Continuous fun v : {v : Fin 3 → ℝ // v ≠ 0} ↦ v.val k :=
+    fun k ↦ (continuous_apply k).comp continuous_subtypeVal
+  refine ((hcoord i).mul (hcoord j)).div ?_ fun v ↦ (qNorm_pos v.property).ne'
   exact (((hcoord 0).pow 2).add ((hcoord 1).pow 2)).add ((hcoord 2).pow 2)
 
 lemma mem_orthogonalLine_mk_single {x : Fin 3 → ℝ} (hx : x ≠ 0) (k : Fin 3) :

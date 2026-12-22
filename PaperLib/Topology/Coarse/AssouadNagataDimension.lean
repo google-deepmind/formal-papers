@@ -566,11 +566,11 @@ theorem _root_.IsometryEquiv.assouadNagataDim_eq (e : X ≃ᵢ Y) :
 
 /-- Subspace monotonicity of `HasAssouadNagataDimLE`. -/
 theorem HasAssouadNagataDimLE.subtype {n : ℕ} (S : Set Y) (hY : HasAssouadNagataDimLE n Y) :
-    HasAssouadNagataDimLE n S := isometry_subtype_coe.hasAssouadNagataDimLE hY
+    HasAssouadNagataDimLE n S := isometry_subtypeVal.hasAssouadNagataDimLE hY
 
 /-- Subspace monotonicity of `assouadNagataDim`. -/
 theorem assouadNagataDim_subtype_le (S : Set Y) : assouadNagataDim S ≤ assouadNagataDim Y :=
-  isometry_subtype_coe.assouadNagataDim_le
+  isometry_subtypeVal.assouadNagataDim_le
 
 /-- **Quasi-isometric embedding pullback for `HasAsymptoticAssouadNagataDimLE`**. -/
 theorem IsQuasiIsometricEmbedding.hasAsymptoticAssouadNagataDimLE {L C : ℝ} {f : X → Y}
@@ -637,17 +637,17 @@ theorem _root_.IsometryEquiv.asymptoticAssouadNagataDim_eq (e : X ≃ᵢ Y) :
 /-- Subspace monotonicity of `HasAsymptoticAssouadNagataDimLE`. -/
 theorem HasAsymptoticAssouadNagataDimLE.subtype {n : ℕ} (S : Set Y)
     (hY : HasAsymptoticAssouadNagataDimLE n Y) : HasAsymptoticAssouadNagataDimLE n S :=
-  isometry_subtype_coe.hasAsymptoticAssouadNagataDimLE hY
+  isometry_subtypeVal.hasAsymptoticAssouadNagataDimLE hY
 
 /-- Subspace monotonicity of `asymptoticAssouadNagataDim`. -/
 theorem asymptoticAssouadNagataDim_subtype_le (S : Set Y) :
     asymptoticAssouadNagataDim S ≤ asymptoticAssouadNagataDim Y :=
-  isometry_subtype_coe.asymptoticAssouadNagataDim_le
+  isometry_subtypeVal.asymptoticAssouadNagataDim_le
 
 /-- The inclusion of an `R`-coarsely dense subset `S ⊆ Y` (`0 ≤ R`) is a `(1, R)`-quasi-isometry. -/
 theorem isQuasiIsometry_subtypeVal_of_forall_dist_le {S : Set Y} {R : ℝ} (hR : 0 ≤ R)
     (hS : ∀ y : Y, ∃ x ∈ S, dist x y ≤ R) : IsQuasiIsometry 1 R (Subtype.val : S → Y) :=
-  ⟨isometry_subtype_coe.isQuasiIsometricEmbedding.mono le_rfl hR, fun y ↦
+  ⟨isometry_subtypeVal.isQuasiIsometricEmbedding.mono le_rfl hR, fun y ↦
     let ⟨x, hx, hxy⟩ := hS y; ⟨⟨x, hx⟩, hxy⟩⟩
 
 /-- Every `R`-coarsely dense subset `S ⊆ Y` has `asdim_AN S = asdim_AN Y`. -/
@@ -916,7 +916,7 @@ theorem hasAssouadNagataDimLE_one_real : HasAssouadNagataDimLE 1 ℝ := by
   refine hasAssouadNagataDimLE_iff_coloring.mpr ⟨2, zero_lt_two, fun s hs ↦ ?_⟩
   let r : ℝ := 2 * s; have hr : 0 < r := by positivity
   let I : Fin 2 → ℤ → Set ℝ := fun c k ↦
-    Set.Ico ((2 * (k : ℝ) + (c.1 : ℝ)) * r) ((2 * (k : ℝ) + (c.1 : ℝ) + 1) * r)
+    Set.Ico ((2 * (k : ℝ) + (c.val : ℝ)) * r) ((2 * (k : ℝ) + (c.val : ℝ) + 1) * r)
   refine ⟨fun c ↦ Set.range (I c),
     fun c ↦ isBoundedCover_range.mpr fun k x ⟨hx₁, hx₂⟩ y ⟨hy₁, hy₂⟩ ↦ by
       rw [Real.dist_eq, abs_le]; constructor <;> nlinarith,
@@ -962,7 +962,8 @@ theorem hasAssouadNagataDimLE_one_real : HasAssouadNagataDimLE 1 ℝ := by
 @[simp] theorem asymptoticAssouadNagataDim_Icc_zero_one :
     asymptoticAssouadNagataDim (Set.Icc (0 : ℝ) 1) = 0 := by
   have hBdd : BoundedSpace (Set.Icc (0 : ℝ) 1) := boundedSpace_iff.mpr ⟨1, fun a b ↦ by
-    rw [Subtype.dist_eq]; simpa only [sub_zero] using Real.dist_le_of_mem_Icc a.2 b.2⟩
+    rw [Subtype.dist_eq]
+    simpa only [sub_zero] using Real.dist_le_of_mem_Icc a.property b.property⟩
   exact asymptoticAssouadNagataDim_of_boundedSpace
 
 /-- Separation witness between `dim_AN` and `asdim_AN`: `[0, 1]` fails `HasAssouadNagataDimLE 0`. -/

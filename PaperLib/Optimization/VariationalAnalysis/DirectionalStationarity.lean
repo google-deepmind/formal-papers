@@ -43,6 +43,11 @@ Li, So, and Ma 2020):
   `VariationalAnalysis.IsLocalMinOn.isDirStationaryOn`.
 - `VariationalAnalysis.isDirStationary_abs_zero`,
   `VariationalAnalysis.not_isDirStationary_neg_abs_one_and_isDirStationaryOn_Icc`.
+
+## References
+
+* Yixuan He, Gesine Reinert, David Wipf, Mihai Cucuringu, *Robust Angular Synchronization via
+  Directed Graph Neural Networks*, arXiv:2310.05842 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

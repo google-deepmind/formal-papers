@@ -49,6 +49,11 @@ $[0, 1) \simeq \mathbb{R}/\mathbb{Z}$:
 * `Int.bohrFinset`, `Int.card_bohrFinset_ge_pigeonhole`,
   `CircleMethod.exists_wellSpacedModOne_cover_Ico`: integer Bohr sets, pigeonhole bounds, and
   well-spaced spectrum extraction.
+
+## References
+
+* Sean Prendiville, *Solving equations in dense Sidon sets*, arXiv:2005.03484 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -865,7 +870,7 @@ theorem rpow_quarter_addEnergyFn_add_le {f g : ℤ → ℝ} {S : Finset ℤ}
   have hmix : ∀ k : ℕ, k ≤ 4 →
       ∫ t in (0 : ℝ)..1, (u t) ^ (4 - k) * (v t) ^ k ≤ A ^ (4 - k) * B ^ k := by
     intro k hk
-    let fn : Fin 4 → ℝ → ℝ := fun i ↦ if i.1 < 4 - k then u else v
+    let fn : Fin 4 → ℝ → ℝ := fun i ↦ if i.val < 4 - k then u else v
     have hfn_nn : ∀ j ∈ (Finset.univ : Finset (Fin 4)), ∀ t, 0 ≤ fn j t := fun j _ t ↦ by
       dsimp [fn]; split_ifs <;> [exact hu_nn t; exact hv_nn t]
     have hfn_cont : ∀ j ∈ (Finset.univ : Finset (Fin 4)), Continuous (fn j) := fun j _ ↦ by
@@ -875,26 +880,26 @@ theorem rpow_quarter_addEnergyFn_add_le {f g : ℤ → ℝ} {S : Finset ℤ}
         hfn_cont
     have hprod_pt : ∀ t, (∏ j : Fin 4, fn j t) = u t ^ (4 - k) * v t ^ k := fun t ↦ by
       have hfn_eq : (∏ j : Fin 4, fn j t) =
-          ∏ j : Fin 4, if j.1 < 4 - k then u t else v t := by
+          ∏ j : Fin 4, if j.val < 4 - k then u t else v t := by
         dsimp [fn]; simp only [ite_apply]
       rw [hfn_eq, Finset.prod_ite, Finset.prod_const, Finset.prod_const]
-      have hcard : #{i : Fin 4 | i.1 < 4 - k} = 4 - k := by
+      have hcard : #{i : Fin 4 | i.val < 4 - k} = 4 - k := by
         interval_cases k <;> decide
-      have hcard' : #{i : Fin 4 | ¬ i.1 < 4 - k} = k := by
+      have hcard' : #{i : Fin 4 | ¬ i.val < 4 - k} = k := by
         interval_cases k <;> decide
       rw [hcard, hcard']
     have hprod_rhs : (∏ j : Fin 4,
           (∫ t in (0 : ℝ)..1, (fn j t) ^ 4) ^ (1 / (4 : ℝ))) = A ^ (4 - k) * B ^ k := by
       have hconst : ∀ j : Fin 4,
-          (∫ t in (0 : ℝ)..1, (fn j t) ^ 4) ^ (1 / (4 : ℝ)) = if j.1 < 4 - k then A else B := by
+          (∫ t in (0 : ℝ)..1, (fn j t) ^ 4) ^ (1 / (4 : ℝ)) = if j.val < 4 - k then A else B := by
         intro j; dsimp [fn]; split_ifs <;> [exact congrArg (· ^ (1 / 4 : ℝ)) hA_eq;
           exact congrArg (· ^ (1 / 4 : ℝ)) hB_eq]
       have hconst_prod :
           (∏ j : Fin 4, (∫ t in (0 : ℝ)..1, (fn j t) ^ 4) ^ (1 / (4 : ℝ))) =
-            ∏ j : Fin 4, if j.1 < 4 - k then A else B := Finset.prod_congr rfl fun j _ ↦ hconst j
+            ∏ j : Fin 4, if j.val < 4 - k then A else B := Finset.prod_congr rfl fun j _ ↦ hconst j
       rw [hconst_prod, Finset.prod_ite, Finset.prod_const, Finset.prod_const]
-      have hcard : #{i : Fin 4 | i.1 < 4 - k} = 4 - k := by interval_cases k <;> decide
-      have hcard' : #{i : Fin 4 | ¬ i.1 < 4 - k} = k := by interval_cases k <;> decide
+      have hcard : #{i : Fin 4 | i.val < 4 - k} = 4 - k := by interval_cases k <;> decide
+      have hcard' : #{i : Fin 4 | ¬ i.val < 4 - k} = k := by interval_cases k <;> decide
       rw [hcard, hcard']
     simp_rw [hprod_pt, Finset.card_univ, Fintype.card_fin] at h_holder
     rw [Nat.cast_ofNat] at h_holder
@@ -1058,11 +1063,11 @@ theorem card_bohrFinset_ge_pigeonhole (M : ℕ) (Γ : Finset ℝ) {ρ : ℝ} (h�
       one_div_le_one_div_of_le (one_div_pos.mpr hρ) hK_ge
     simpa using h1
   let box : ℕ → (Γ → Fin K) := fun k γ ↦
-    ⟨Nat.floor (Int.fract ((γ.1 : ℝ) * k) * K), by
-      have hnonneg : 0 ≤ Int.fract ((γ.1 : ℝ) * k) * K :=
+    ⟨Nat.floor (Int.fract ((γ.val : ℝ) * k) * K), by
+      have hnonneg : 0 ≤ Int.fract ((γ.val : ℝ) * k) * K :=
         mul_nonneg (Int.fract_nonneg _) (Nat.cast_nonneg K)
-      have hlt : Int.fract ((γ.1 : ℝ) * k) * K < K := by
-        simpa using mul_lt_mul_of_pos_right (Int.fract_lt_one ((γ.1 : ℝ) * k))
+      have hlt : Int.fract ((γ.val : ℝ) * k) * K < K := by
+        simpa using mul_lt_mul_of_pos_right (Int.fract_lt_one ((γ.val : ℝ) * k))
           (Nat.cast_pos.mpr hK_pos)
       exact (Nat.floor_lt hnonneg).mpr hlt⟩
   let dom : Finset ℕ := Finset.range (M + 1)
@@ -1168,7 +1173,7 @@ theorem exists_wellSpacedModOne_cover_Ico {N : ℕ} (hN : 1 ≤ N)
     (Sspec : Set ℝ) (hS : Sspec ⊆ Set.Ico 0 1) :
     ∃ Γ : Finset ℝ,
       (∀ γ ∈ Γ, γ ∈ Sspec) ∧
-      LargeSieve.IsWellSpacedModOne (3 / (4 * (N : ℝ))) (fun i : Γ ↦ i.1) ∧
+      LargeSieve.IsWellSpacedModOne (3 / (4 * (N : ℝ))) (fun i : Γ ↦ i.val) ∧
       (∀ α ∈ Sspec, ∃ γ ∈ Γ, Real.distInt (α - γ) ≤ 1 / (N : ℝ)) := by
   classical
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
@@ -1258,7 +1263,7 @@ theorem exists_wellSpacedModOne_cover_Ico {N : ℕ} (hN : 1 ≤ N)
   refine ⟨acc.toFinset, fun γ hγ ↦ hQ_mem γ (haccQ γ (List.mem_toFinset.mp hγ)), ?_, ?_⟩
   · rw [LargeSieve.isWellSpacedModOne_iff]
     intro i j hij
-    exact hacc_ws i.1 (List.mem_toFinset.mp i.2) j.1 (List.mem_toFinset.mp j.2)
+    exact hacc_ws i.val (List.mem_toFinset.mp i.property) j.val (List.mem_toFinset.mp j.property)
       (fun heq ↦ hij (Subtype.ext heq))
   · intro α hα
     obtain ⟨q, hqQ, hαq⟩ := hQ_cover α hα

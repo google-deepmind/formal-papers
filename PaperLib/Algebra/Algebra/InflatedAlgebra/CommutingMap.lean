@@ -73,9 +73,13 @@ every commuting map on `Unitization R A` is proper.
   117–127, DOI `10.1112/s0024610700001642`.
 - M. Brešar, *Commuting maps: a survey*, Taiwanese J. Math. **8** (2004), 361–397,
   DOI `10.11650/twjm/1500407660`.
+* Hongyu Jia, Zhankui Xiao, *Commuting maps of inflated algebras*, arXiv:2605.12849 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
+
+open scoped NonUnitalAlgEquiv
 
 namespace PaperLib
 
@@ -848,21 +852,21 @@ variable (R) in
 `Fin 2 → R`. -/
 @[expose]
 def topRowLinearEquiv : topRowSubalgebra R ≃ₗ[R] (Fin 2 → R) where
-  toFun M j := M.1 0 j
+  toFun M j := M.val 0 j
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun v := ⟨_root_.Matrix.of fun i j ↦ if i = 0 then v j else 0, fun j ↦ by simp⟩
   left_inv M := by
     ext i j; fin_cases i
     · simp
-    · simpa using (M.2 j).symm
+    · simpa using (M.property j).symm
   right_inv v := by ext j; simp
 
 variable (R) in
 /-- Definitional unfolding of `PaperLib.Matrix.topRowLinearEquiv`. -/
 theorem topRowLinearEquiv_def :
     topRowLinearEquiv R =
-      { toFun := fun M j ↦ M.1 0 j
+      { toFun := fun M j ↦ M.val 0 j
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl
         invFun := fun v ↦ ⟨_root_.Matrix.of fun i j ↦ if i = 0 then v j else 0, fun j ↦ by simp⟩
@@ -872,7 +876,7 @@ theorem topRowLinearEquiv_def :
 /-- Forward evaluation of `PaperLib.Matrix.topRowLinearEquiv`. -/
 @[simp, grind =]
 theorem topRowLinearEquiv_apply (M : topRowSubalgebra R) (j : Fin 2) :
-    topRowLinearEquiv R M j = M.1 0 j := rfl
+    topRowLinearEquiv R M j = M.val 0 j := rfl
 
 /-- Inverse evaluation of `PaperLib.Matrix.topRowLinearEquiv`. -/
 @[simp, grind =]
@@ -899,9 +903,9 @@ theorem topRowBasis_apply (k i j : Fin 2) :
   simp [topRowBasis, Pi.basisFun_apply, Pi.single_apply, eq_comm]
 
 private lemma mul_val_zero_apply (M N : topRowSubalgebra R) (j : Fin 2) :
-    (M * N : topRowSubalgebra R).1 0 j = M.1 0 0 * N.1 0 j := by
-  change (M.1 * N.1) 0 j = _
-  simp [_root_.Matrix.mul_apply, Fin.sum_univ_two, N.2 j]
+    (M * N : topRowSubalgebra R).val 0 j = M.val 0 0 * N.val 0 j := by
+  change (M.val * N.val) 0 j = _
+  simp [_root_.Matrix.mul_apply, Fin.sum_univ_two, N.property j]
 
 variable (R) in
 /-- The center of `PaperLib.Matrix.topRowSubalgebra R` is trivial (`⊥`) over every commutative
@@ -913,12 +917,12 @@ theorem center_topRowSubalgebra :
   rw [NonUnitalAlgebra.mem_bot, NonUnitalSubalgebra.mem_center_iff]
   constructor
   · intro hZ
-    have h0 : Z.1 0 1 = 0 := by
-      have h := congrArg (fun X : topRowSubalgebra R ↦ X.1 0 1) (hZ (topRowBasis R 0))
+    have h0 : Z.val 0 1 = 0 := by
+      have h := congrArg (fun X : topRowSubalgebra R ↦ X.val 0 1) (hZ (topRowBasis R 0))
       rw [mul_val_zero_apply, mul_val_zero_apply] at h
       simpa using h
-    have h1 : Z.1 0 0 = 0 := by
-      have h := congrArg (fun X : topRowSubalgebra R ↦ X.1 0 1) (hZ (topRowBasis R 1))
+    have h1 : Z.val 0 0 = 0 := by
+      have h := congrArg (fun X : topRowSubalgebra R ↦ X.val 0 1) (hZ (topRowBasis R 1))
       rw [mul_val_zero_apply, mul_val_zero_apply] at h
       simpa using h.symm
     apply (topRowLinearEquiv R).injective
@@ -980,19 +984,19 @@ theorem charTwoCounterexampleMap_lie_topRowBasis_and_not_isCommutingMap :
       ¬ LinearMap.IsCommutingMap charTwoCounterexampleMap := by
   have hlie10 : ⁅topRowBasis (ZMod 2) 1, topRowBasis (ZMod 2) 0⁆ = topRowBasis (ZMod 2) 1 := by
     apply (topRowLinearEquiv (ZMod 2)).injective; ext j
-    change ((topRowBasis (ZMod 2) 1 * topRowBasis (ZMod 2) 0).1 -
-      (topRowBasis (ZMod 2) 0 * topRowBasis (ZMod 2) 1).1) 0 j = _
+    change ((topRowBasis (ZMod 2) 1 * topRowBasis (ZMod 2) 0).val -
+      (topRowBasis (ZMod 2) 0 * topRowBasis (ZMod 2) 1).val) 0 j = _
     rw [_root_.Matrix.sub_apply, mul_val_zero_apply, mul_val_zero_apply]; fin_cases j <;> simp
   have hlie01 : ⁅topRowBasis (ZMod 2) 0, topRowBasis (ZMod 2) 1⁆ = topRowBasis (ZMod 2) 1 := by
     apply (topRowLinearEquiv (ZMod 2)).injective; ext j
-    change ((topRowBasis (ZMod 2) 0 * topRowBasis (ZMod 2) 1).1 -
-      (topRowBasis (ZMod 2) 1 * topRowBasis (ZMod 2) 0).1) 0 j = _
+    change ((topRowBasis (ZMod 2) 0 * topRowBasis (ZMod 2) 1).val -
+      (topRowBasis (ZMod 2) 1 * topRowBasis (ZMod 2) 0).val) 0 j = _
     rw [_root_.Matrix.sub_apply, mul_val_zero_apply, mul_val_zero_apply]; fin_cases j <;> simp
   refine ⟨fun i j ↦ ?_, fun hcomm ↦ ?_⟩
   · fin_cases i <;> fin_cases j <;> simp [hlie10, hlie01, Ring.lie_def]
   · have h0 := hcomm (topRowBasis (ZMod 2) 0)
     rw [charTwoCounterexampleMap_topRowBasis_zero, hlie10] at h0
-    have h01 := congrArg (fun X : topRowSubalgebra (ZMod 2) ↦ X.1 0 1) h0
+    have h01 := congrArg (fun X : topRowSubalgebra (ZMod 2) ↦ X.val 0 1) h0
     simp at h01
 
 /-- Concrete improper standard commuting map witness over `ℚ`: on the nontrivial non-unital
@@ -1013,7 +1017,7 @@ theorem isStandardCommutingMap_and_isImproperCommutingMap_id_topRowSubalgebra_ra
     rwa [center_topRowSubalgebra, NonUnitalAlgebra.mem_bot] at hmem
   have hb0 := hid_eq (topRowBasis ℚ 0)
   rw [hz, zero_mul, zero_add, hμ0, _root_.LinearMap.id_apply] at hb0
-  have h00 := congrArg (fun X : topRowSubalgebra ℚ ↦ X.1 0 0) hb0
+  have h00 := congrArg (fun X : topRowSubalgebra ℚ ↦ X.val 0 0) hb0
   simp at h00
 
 end Witnesses

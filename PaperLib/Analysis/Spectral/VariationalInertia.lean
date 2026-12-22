@@ -63,6 +63,11 @@ linear involution parity decomposition with two-pointer sorted spectral merging.
   `LinearMap.BilinForm.sortedMerge_eigenvec_mem_genEigenspace`,
   `LinearMap.BilinForm.sortedMerge_eigenvec_orthonormal`,
   `LinearMap.BilinForm.sortedMerge_courantFischer_eq`.
+
+## References
+
+* Vladimir Kozlov, *Spectral properties of the Frechet derivatives of stratified steady Stokes
+  waves*, arXiv:2512.03831 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -277,21 +282,21 @@ variable {X : Type*} [AddCommGroup X] [Module ℝ X]
 variable {a : BilinForm ℝ X} {P : X →ₗ[ℝ] X} {U Y Z W : Submodule ℝ X}
 
 private lemma negDefDims_eq_of_dom_proj (hYU : Y ≤ U) (Q : U →ₗ[ℝ] X)
-    (hQY : ∀ w : U, Q w ∈ Y) (hQZ : ∀ w : U, w.1 - Q w ∈ Z)
+    (hQY : ∀ w : U, Q w ∈ Y) (hQZ : ∀ w : U, w.val - Q w ∈ Z)
     (hOrtho : a.IsSubmoduleOrtho Y Z) (hZ : a.IsNonnegOn Z) : a.negDefDims U = a.negDefDims Y := by
-  have hle : ∀ w : U, a (Q w) (Q w) ≤ a w.1 w.1 := fun w ↦ by
+  have hle : ∀ w : U, a (Q w) (Q w) ≤ a w.val w.val := fun w ↦ by
     have hpyth := hOrtho.apply_add_self (hQY w) (hQZ w)
-    rw [add_sub_cancel] at hpyth; linarith [hZ (w.1 - Q w) (hQZ w)]
+    rw [add_sub_cancel] at hpyth; linarith [hZ (w.val - Q w) (hQZ w)]
   refine Set.Subset.antisymm (fun d ⟨W, hWU, hFin, hW, hd⟩ ↦ ?_) (negDefDims_mono hYU)
   let R : W →ₗ[ℝ] X := Q.comp (Submodule.inclusion hWU)
   have hInj : Function.Injective R := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro w hw; ext
-    have hle' := hle ⟨w.1, hWU w.2⟩
-    rw [show Q ⟨w.1, hWU w.2⟩ = 0 from LinearMap.mem_ker.mp hw, map_zero] at hle'
-    exact hW.eq_zero_of_nonneg w.2 hle'
-  refine ⟨LinearMap.range R, by rintro _ ⟨w, rfl⟩; exact hQY ⟨w.1, hWU w.2⟩, inferInstance,
-    fun y ⟨w, hw⟩ hyne ↦ hw ▸ lt_of_le_of_lt (hle ⟨w.1, hWU w.2⟩)
-      (hW w.1 w.2 fun h ↦ hyne (hw ▸ by rw [show w = 0 from Subtype.ext h, map_zero])),
+    have hle' := hle ⟨w.val, hWU w.property⟩
+    rw [show Q ⟨w.val, hWU w.property⟩ = 0 from LinearMap.mem_ker.mp hw, map_zero] at hle'
+    exact hW.eq_zero_of_nonneg w.property hle'
+  refine ⟨LinearMap.range R, by rintro _ ⟨w, rfl⟩; exact hQY ⟨w.val, hWU w.property⟩, inferInstance,
+    fun y ⟨w, hw⟩ hyne ↦ hw ▸ lt_of_le_of_lt (hle ⟨w.val, hWU w.property⟩)
+      (hW w.val w.property fun h ↦ hyne (hw ▸ by rw [show w = 0 from Subtype.ext h, map_zero])),
     ((LinearEquiv.ofInjective R hInj).symm.finrank_eq).trans hd⟩
 
 section ProjSplitting
@@ -315,7 +320,8 @@ lemma eq_zero_of_proj_eq_zero_of_isNegDefOn (hWU : W ≤ U) (hZ : a.IsNonnegOn Z
 lemma ker_domRestrict_proj_eq_bot_of_isNegDefOn (hWU : W ≤ U) (hZ : a.IsNonnegOn Z)
     (hW : a.IsNegDefOn W) : LinearMap.ker (P.domRestrict W) = ⊥ := by
   rw [Submodule.eq_bot_iff]; intro w hw; ext
-  exact eq_zero_of_proj_eq_zero_of_isNegDefOn hPY hPZ hOrtho hWU hZ hW w.2 (LinearMap.mem_ker.mp hw)
+  exact eq_zero_of_proj_eq_zero_of_isNegDefOn hPY hPZ hOrtho hWU hZ hW w.property
+    (LinearMap.mem_ker.mp hw)
 
 lemma isNegDefOn_map_of_orthogonal_proj (hWU : W ≤ U) (hZ : a.IsNonnegOn Z) (hW : a.IsNegDefOn W) :
     a.IsNegDefOn (W.map P) := by
@@ -335,7 +341,8 @@ lemma finrank_map_eq_of_isNegDefOn (hWU : W ≤ U) (hZ : a.IsNonnegOn Z) (hW : a
 `a.negDefDims U = a.negDefDims Y`. -/
 theorem negDefDims_eq_of_orthogonal_proj (hYU : Y ≤ U) (hZ : a.IsNonnegOn Z) :
     a.negDefDims U = a.negDefDims Y :=
-  negDefDims_eq_of_dom_proj hYU (P.domRestrict U) (fun w ↦ hPY w.1 w.2) (fun w ↦ hPZ w.1 w.2)
+  negDefDims_eq_of_dom_proj hYU (P.domRestrict U) (fun w ↦ hPY w.val w.property)
+    (fun w ↦ hPZ w.val w.property)
     hOrtho hZ
 
 /-- Orthogonal splitting invariance of the negative inertia index under a linear projection `P`. -/
@@ -362,13 +369,13 @@ theorem negDefDims_eq_of_exists_ortho_decomp (hYU : Y ≤ U) (hDecomp : ∀ w �
     fun {w y₁ y₂} hy₁ hz₁ hy₂ hz₂ ↦ sub_eq_zero.mp <| Submodule.disjoint_def.mp hDisj (y₁ - y₂)
       (Y.sub_mem hy₁ hy₂)
       (by rw [show y₁ - y₂ = (w - y₂) - (w - y₁) by abel]; exact Z.sub_mem hz₂ hz₁)
-  let pFun : U → X := fun w ↦ (hDecomp w.1 w.2).choose
-  have hpY : ∀ w : U, pFun w ∈ Y := fun w ↦ (hDecomp w.1 w.2).choose_spec.1
-  have hpZ : ∀ w : U, w.1 - pFun w ∈ Z := fun w ↦ (hDecomp w.1 w.2).choose_spec.2
+  let pFun : U → X := fun w ↦ (hDecomp w.val w.property).choose
+  have hpY : ∀ w : U, pFun w ∈ Y := fun w ↦ (hDecomp w.val w.property).choose_spec.1
+  have hpZ : ∀ w : U, w.val - pFun w ∈ Z := fun w ↦ (hDecomp w.val w.property).choose_spec.2
   let Q : U →ₗ[ℝ] X :=
     { toFun := pFun
       map_add' := fun w₁ w₂ ↦ hUniq (hpY _) (hpZ _) (Y.add_mem (hpY w₁) (hpY w₂)) <| by
-        rw [show (w₁ + w₂).1 - (pFun w₁ + pFun w₂) = (w₁.1 - pFun w₁) + (w₂.1 - pFun w₂) by
+        rw [show (w₁ + w₂).val - (pFun w₁ + pFun w₂) = (w₁.val - pFun w₁) + (w₂.val - pFun w₂) by
           simp only [Submodule.coe_add]; abel]
         exact Z.add_mem (hpZ w₁) (hpZ w₂)
       map_smul' := fun c w ↦ hUniq (hpY _) (hpZ _) (Y.smul_mem c (hpY w)) <| by
@@ -500,7 +507,8 @@ lemma finrank_le_of_isNegDefOn_of_nonneg_on_ortho {W : Submodule ℝ X} {n : ℕ
   have hInj : Function.Injective Φ := by
     rw [← _root_.LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro w hw; ext
     have hΦ : Φ w = 0 := _root_.LinearMap.mem_ker.mp hw
-    exact hW.eq_zero_of_nonneg w.2 (hComp w.1 (hWV w.2) fun i ↦ _root_.congr_fun hΦ i)
+    exact hW.eq_zero_of_nonneg w.property (hComp w.val (hWV w.property) fun i ↦
+      _root_.congr_fun hΦ i)
   simpa [Module.finrank_pi, Fintype.card_fin] using LinearMap.finrank_le_finrank_of_injective hInj
 
 /-- Variational equality between the negative inertia index and the number of negative generalized
@@ -666,12 +674,13 @@ theorem bddAbove_subspaceRayleighSet_of_finite [Module.Finite ℝ W] (hb : b.IsP
   obtain ⟨e⟩ := FiniteDimensional.nonempty_linearEquiv_of_finrank_eq
     (by rw [Module.finrank_pi, Fintype.card_fin] :
       Module.finrank ℝ (Fin n → ℝ) = Module.finrank ℝ W)
-  have hcont : ∀ q : BilinForm ℝ X, Continuous (fun x : Fin n → ℝ ↦ q (e x).1 (e x).1) :=
+  have hcont : ∀ q : BilinForm ℝ X, Continuous (fun x : Fin n → ℝ ↦ q (e x).val (e x).val) :=
     fun q ↦ by
-      have hexp : ∀ x : Fin n → ℝ, q (e x).1 (e x).1 =
-          ∑ i : Fin n, ∑ j : Fin n, x i * (x j * q (e (Pi.single i 1)).1 (e (Pi.single j 1)).1) :=
+      have hexp : ∀ x : Fin n → ℝ, q (e x).val (e x).val =
+          ∑ i : Fin n, ∑ j : Fin n,
+            x i * (x j * q (e (Pi.single i 1)).val (e (Pi.single j 1)).val) :=
         fun x ↦ by
-          have hx : (e x).1 = ∑ i : Fin n, x i • (e (Pi.single i 1)).1 := by
+          have hx : (e x).val = ∑ i : Fin n, x i • (e (Pi.single i 1)).val := by
             conv_lhs => rw [show x = ∑ i : Fin n, x i • Pi.single i (1 : ℝ) by
               ext k; simp [Finset.sum_apply, Pi.single_apply]]
             simp [map_sum, map_smul]
@@ -680,10 +689,10 @@ theorem bddAbove_subspaceRayleighSet_of_finite [Module.Finite ℝ W] (hb : b.IsP
           rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun j _ ↦ by ring
       simp_rw [hexp]; fun_prop
-  have hf_cont : ContinuousOn (fun x : Fin n → ℝ ↦ a (e x).1 (e x).1 / b (e x).1 (e x).1)
+  have hf_cont : ContinuousOn (fun x : Fin n → ℝ ↦ a (e x).val (e x).val / b (e x).val (e x).val)
       (Metric.sphere 0 1) :=
     (hcont a).continuousOn.div (hcont b).continuousOn fun x hx ↦ ne_of_gt <|
-      hb (e x).1 (e x).2 fun h ↦ by
+      hb (e x).val (e x).property fun h ↦ by
         have hx0 : x = 0 := e.injective (by rw [map_zero]; exact Subtype.ext h)
         rw [Metric.mem_sphere, hx0, dist_self] at hx; norm_num at hx
   obtain ⟨M, hM⟩ := ((isCompact_sphere (0 : Fin n → ℝ) 1).image_of_continuousOn hf_cont).bddAbove
@@ -695,7 +704,7 @@ theorem bddAbove_subspaceRayleighSet_of_finite [Module.Finite ℝ W] (hb : b.IsP
   have hy_mem : ‖x‖⁻¹ • x ∈ Metric.sphere (0 : Fin n → ℝ) 1 := by
     rw [Metric.mem_sphere, dist_zero_right, norm_smul, Real.norm_eq_abs,
       abs_of_pos (inv_pos.mpr (norm_pos_iff.mpr hxne)), inv_mul_cancel₀ hnorm]
-  have hey : (e (‖x‖⁻¹ • x)).1 = ‖x‖⁻¹ • u := by
+  have hey : (e (‖x‖⁻¹ • x)).val = ‖x‖⁻¹ • u := by
     simp only [map_smul, SetLike.val_smul, x, LinearEquiv.apply_symm_apply]
   rw [← a.rayleighQuotient_smul b (inv_ne_zero hnorm) u, rayleighQuotient_def, ← hey]
   exact hM ⟨‖x‖⁻¹ • x, hy_mem, rfl⟩
@@ -733,12 +742,12 @@ lemma exists_submodule_le_finrank_eq {W' : Submodule ℝ X} [Module.Finite ℝ W
     (by rw [Module.finrank_pi, Fintype.card_fin] :
       Module.finrank ℝ (Fin n → ℝ) = Module.finrank ℝ W')
   let B : Module.Basis (Fin n) ℝ W' := (Pi.basisFun ℝ (Fin n)).map e
-  let f : Fin m → X := fun i ↦ (B (Fin.castLE hm i)).1
+  let f : Fin m → X := fun i ↦ (B (Fin.castLE hm i)).val
   have hli : LinearIndependent ℝ f :=
     (B.linearIndependent.comp (Fin.castLE hm) (Fin.castLE_injective hm)).map'
       W'.subtype W'.ker_subtype
   exact ⟨Submodule.span ℝ (Set.range f),
-    Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact (B (Fin.castLE hm i)).2),
+    Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact (B (Fin.castLE hm i)).property),
     Module.Finite.span_of_finite ℝ (Set.finite_range f),
     by rw [finrank_span_eq_card hli, Fintype.card_fin]⟩
 
@@ -746,7 +755,7 @@ lemma exists_submodule_le_finrank_eq {W' : Submodule ℝ X} [Module.Finite ℝ W
 lemma exists_ne_zero_of_finrank_pos (hpos : 0 < Module.finrank ℝ W) : ∃ u ∈ W, u ≠ 0 := by
   have _ : Nontrivial W := Module.nontrivial_of_finrank_pos hpos
   obtain ⟨u, hu⟩ := exists_ne (0 : W)
-  exact ⟨u.1, u.2, fun h ↦ hu (Subtype.ext h)⟩
+  exact ⟨u.val, u.property, fun h ↦ hu (Subtype.ext h)⟩
 
 /-- Sequence monotonicity of Courant–Fischer eigenvalues. -/
 theorem courantFischer_le_succ {k : ℕ} (hne : (a.courantFischerSet b V (k + 1)).Nonempty)
@@ -774,7 +783,7 @@ lemma exists_nonzero_ortho_of_lt_finrank (b : BilinForm ℝ X) {m : ℕ}
   rw [← _root_.LinearMap.ker_eq_bot] at hNotInj
   obtain ⟨w, hwKer, hwne⟩ := (Submodule.ne_bot_iff _).mp hNotInj
   have hΦ : Φ w = 0 := _root_.LinearMap.mem_ker.mp hwKer
-  exact ⟨w.1, w.2, fun h ↦ hwne (Subtype.ext h), fun i ↦ _root_.congr_fun hΦ i⟩
+  exact ⟨w.val, w.property, fun h ↦ hwne (Subtype.ext h), fun i ↦ _root_.congr_fun hΦ i⟩
 
 /-- Strict domain monotonicity criterion for Courant–Fischer eigenvalues. -/
 theorem courantFischer_lt_of_disjoint_genEigenspace (h : V₁ ≤ V₂) {k m : ℕ} (hm : m ≤ k)
@@ -1192,10 +1201,10 @@ theorem sortedMerge_courantFischer_eq (hbPos : b.IsPosDefOn V)
   have hbOrtho := isSubmoduleOrtho_evenSubmodule_oddSubmodule hb V
   refine courantFischer_eq_eigenvalue_of_b_orthonormal hbPos
     (fun _ _ hij ↦ sortedMerge_monotone hα hβ hij)
-    (fun i : Fin (k + 1) ↦ sortedMerge_eigenvec_mem_genEigenspace hR hV ha hb hu hv i.1)
+    (fun i : Fin (k + 1) ↦ sortedMerge_eigenvec_mem_genEigenspace hR hV ha hb hu hv i.val)
     (fun i j ↦ by
       simpa [Fin.ext_iff] using sortedMerge_eigenvec_orthonormal (V := V) (α := α) (β := β) hb
-        (fun r ↦ (hu r).1) (fun r ↦ (hv r).1) huOrtho hvOrtho i.1 j.1)
+        (fun r ↦ (hu r).1) (fun r ↦ (hv r).1) huOrtho hvOrtho i.val j.val)
     (fun w hw hwo ↦ ?_)
   obtain ⟨y, hy, z, hz, rfl⟩ := exists_even_odd_decomp hR hV hw
   have hyO : ∀ i < (mergeIndices α β k).1, b (u i) y = 0 := fun i hi ↦ by

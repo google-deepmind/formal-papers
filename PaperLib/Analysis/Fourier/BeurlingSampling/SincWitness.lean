@@ -25,6 +25,11 @@ tails $|x| > 3L$ by high-order $\mathrm{sinc}$ products.
 
 * `Real.exists_pw_witness_of_lowerUniformDensity_lt_two_mul`: localized $\mathrm{sinc}$-product
   witness refuting `IsPaleyWienerSamplingSet B X` whenever $D^-(X) < 2B$.
+
+## References
+
+* Matthias Wellershoff, *Injectivity of sampled Gabor phase retrieval in spaces with general
+  integrability conditions*, arXiv:2112.10136 (2021) (source licensed under CC BY 4.0).
 -/
 
 open MeasureTheory Complex Real Set Filter Topology Metric
@@ -1205,7 +1210,7 @@ private lemma exists_pw_witness_damped_tail {B_in η_gap B η_min ε_len C_rat C
           have h16 := Real.add_one_le_exp (-(1 / 6 : ℝ)); norm_num at h16
           calc (1 / 3 : ℝ) ≤ (5 / 6 : ℝ) ^ 6 := by norm_num
             _ ≤ (Real.exp (-(1 / 6 : ℝ))) ^ 6 := pow_le_pow_left₀ (by norm_num) h16 6
-            _ = Real.exp (-1) := by rw [← Real.exp_nat_mul]; congr 1; norm_num
+            _ = Real.exp (-1) := by rw [← exp_natCast_mul]; congr 1; norm_num
         have h3_le_pi : (3 : ℝ) ≤ Real.pi := by
           have hs := Real.sin_le (by positivity : (0 : ℝ) ≤ Real.pi / 6)
           rw [Real.sin_pi_div_six] at hs; linarith only [hs]
@@ -1224,7 +1229,7 @@ private lemma exists_pw_witness_damped_tail {B_in η_gap B η_min ε_len C_rat C
         have hfl : 3 * (η_gap / 2) * L - 1 ≤ (m_damp : ℝ) := by linarith only [hfl_raw]
         calc |Real.sinc (Real.pi * δ_damp * x)| ^ m_damp
             ≤ (Real.exp (-1)) ^ m_damp := pow_le_pow_left₀ (abs_nonneg _) hsinc_le_exp m_damp
-          _ = Real.exp (-(m_damp : ℝ)) := by rw [← Real.exp_nat_mul]; ring_nf
+          _ = Real.exp (-(m_damp : ℝ)) := by rw [← exp_natCast_mul]; ring_nf
           _ ≤ Real.exp (-(3 * (η_gap / 2) * L - 1)) := Real.exp_le_exp.mpr (by linarith only [hfl])
       calc ‖paleyWienerRep B_in 1 f_tot_0 (u : ℂ)‖
           = ‖paleyWienerRep B_s0 1 g_pair (x : ℂ)‖ *

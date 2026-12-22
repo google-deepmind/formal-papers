@@ -54,6 +54,11 @@ vertex-disjoint unions, and one-sphere bouquets), all strictly under standard Le
   `PreAbstractSimplicialComplex.nonempty_homotopyEquiv_sphere_of_sphereBouquet_one`: identification
   of `TopCat.sphereBouquet 1 d` with `TopCat.sphere d`.
 - Concrete witnesses on `triangleBoundary` and `diamondGraph`.
+
+## References
+
+* Henri Riihimäki, Jason P. Smith, *Avalanche homology of digraphs via sandpile dynamics*,
+  arXiv:2606.26786 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -135,13 +140,13 @@ theorem lexUnmatched_subset_faces (K : PreAbstractSimplicialComplex (Fin n)) (v 
 matching. -/
 def lexStagePairs (K : PreAbstractSimplicialComplex (Fin n)) (v : Fin n) :
     Set (Finset (Fin n) × Finset (Fin n)) :=
-  { p | v ∉ p.1 ∧ p.2 = insert v p.1 ∧ p.1 ∈ lexUnmatched K v.1 ∧ p.2 ∈ lexUnmatched K v.1 }
+  { p | v ∉ p.1 ∧ p.2 = insert v p.1 ∧ p.1 ∈ lexUnmatched K v.val ∧ p.2 ∈ lexUnmatched K v.val }
 
 /-- Definitional equation for `lexStagePairs`. -/
 theorem lexStagePairs_def (K : PreAbstractSimplicialComplex (Fin n)) (v : Fin n) :
     lexStagePairs K v =
-      { p | v ∉ p.1 ∧ p.2 = insert v p.1 ∧ p.1 ∈ lexUnmatched K v.1 ∧
-        p.2 ∈ lexUnmatched K v.1 } := by
+      { p | v ∉ p.1 ∧ p.2 = insert v p.1 ∧ p.1 ∈ lexUnmatched K v.val ∧
+        p.2 ∈ lexUnmatched K v.val } := by
   rfl
 
 /-- Membership characterization for `lexStagePairs`. -/
@@ -149,26 +154,26 @@ theorem lexStagePairs_def (K : PreAbstractSimplicialComplex (Fin n)) (v : Fin n)
 theorem mem_lexStagePairs_iff (K : PreAbstractSimplicialComplex (Fin n)) (v : Fin n)
     {α β : Finset (Fin n)} :
     (α, β) ∈ lexStagePairs K v ↔
-      v ∉ α ∧ β = insert v α ∧ α ∈ lexUnmatched K v.1 ∧ β ∈ lexUnmatched K v.1 := Iff.rfl
+      v ∉ α ∧ β = insert v α ∧ α ∈ lexUnmatched K v.val ∧ β ∈ lexUnmatched K v.val := Iff.rfl
 
 private theorem fst_notMem_lexUnmatched_succ {K : PreAbstractSimplicialComplex (Fin n)}
     {v : Fin n} {α β : Finset (Fin n)} (h : (α, β) ∈ lexStagePairs K v) :
-    α ∉ lexUnmatched K (v.1 + 1) := by
+    α ∉ lexUnmatched K (v.val + 1) := by
   obtain ⟨hvα, rfl, _, hβ⟩ := (mem_lexStagePairs_iff K v).mp h
   intro hα'
-  have hcond := ((mem_lexUnmatched_succ K v.2).mp hα').2
+  have hcond := ((mem_lexUnmatched_succ K v.isLt).mp hα').2
   simp only [hvα, ↓reduceIte] at hcond
   exact hcond hβ
 
 private theorem snd_notMem_lexUnmatched_succ {K : PreAbstractSimplicialComplex (Fin n)}
     {v : Fin n} {α β : Finset (Fin n)} (h : (α, β) ∈ lexStagePairs K v) :
-    β ∉ lexUnmatched K (v.1 + 1) := by
+    β ∉ lexUnmatched K (v.val + 1) := by
   obtain ⟨hvα, rfl, hα, _⟩ := (mem_lexStagePairs_iff K v).mp h
   intro hβ'
-  have hcond := ((mem_lexUnmatched_succ K v.2).mp hβ').2
-  have hvβ : (⟨v.1, v.2⟩ : Fin n) ∈ insert v α := Finset.mem_insert_self v α
+  have hcond := ((mem_lexUnmatched_succ K v.isLt).mp hβ').2
+  have hvβ : (⟨v.val, v.isLt⟩ : Fin n) ∈ insert v α := Finset.mem_insert_self v α
   simp only [hvβ, ↓reduceIte] at hcond
-  have herase : (insert v α).erase ⟨v.1, v.2⟩ = α := Finset.erase_insert hvα
+  have herase : (insert v α).erase ⟨v.val, v.isLt⟩ = α := Finset.erase_insert hvα
   rw [herase] at hcond
   exact hcond hα
 
@@ -181,12 +186,14 @@ def lexMatching (K : PreAbstractSimplicialComplex (Fin n)) : DiscreteVectorField
     rintro α β h
     rw [Set.mem_iUnion] at h
     obtain ⟨v, hv⟩ := h
-    exact memAug_of_mem (lexUnmatched_subset_faces K v.1 ((mem_lexStagePairs_iff K v).mp hv).2.2.1)
+    exact memAug_of_mem (lexUnmatched_subset_faces K v.val
+        ((mem_lexStagePairs_iff K v).mp hv).2.2.1)
   snd_memAug := by
     rintro α β h
     rw [Set.mem_iUnion] at h
     obtain ⟨v, hv⟩ := h
-    exact memAug_of_mem (lexUnmatched_subset_faces K v.1 ((mem_lexStagePairs_iff K v).mp hv).2.2.2)
+    exact memAug_of_mem (lexUnmatched_subset_faces K v.val
+        ((mem_lexStagePairs_iff K v).mp hv).2.2.2)
   ssubset_of_mem := by
     rintro α β h
     rw [Set.mem_iUnion] at h
@@ -207,18 +214,18 @@ def lexMatching (K : PreAbstractSimplicialComplex (Fin n)) : DiscreteVectorField
     have hv_eq : v₁ = v₂ := by
       by_contra hne
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hlt
-      · have hα₂ : α₂ ∈ lexUnmatched K (v₁.1 + 1) :=
+      · have hα₂ : α₂ ∈ lexUnmatched K (v₁.val + 1) :=
           lexUnmatched_antitone K hlt ((mem_lexStagePairs_iff K v₂).mp hv₂).2.2.1
-        have hβ₂ : β₂ ∈ lexUnmatched K (v₁.1 + 1) :=
+        have hβ₂ : β₂ ∈ lexUnmatched K (v₁.val + 1) :=
           lexUnmatched_antitone K hlt ((mem_lexStagePairs_iff K v₂).mp hv₂).2.2.2
         rcases hshare with rfl | rfl | rfl | rfl
         · exact fst_notMem_lexUnmatched_succ hv₁ hα₂
         · exact fst_notMem_lexUnmatched_succ hv₁ hβ₂
         · exact snd_notMem_lexUnmatched_succ hv₁ hα₂
         · exact snd_notMem_lexUnmatched_succ hv₁ hβ₂
-      · have hα₁ : α₁ ∈ lexUnmatched K (v₂.1 + 1) :=
+      · have hα₁ : α₁ ∈ lexUnmatched K (v₂.val + 1) :=
           lexUnmatched_antitone K hlt ((mem_lexStagePairs_iff K v₁).mp hv₁).2.2.1
-        have hβ₁ : β₁ ∈ lexUnmatched K (v₂.1 + 1) :=
+        have hβ₁ : β₁ ∈ lexUnmatched K (v₂.val + 1) :=
           lexUnmatched_antitone K hlt ((mem_lexStagePairs_iff K v₁).mp hv₁).2.2.2
         rcases hshare with rfl | rfl | rfl | rfl
         · exact fst_notMem_lexUnmatched_succ hv₂ hα₁
@@ -242,7 +249,8 @@ def lexMatching (K : PreAbstractSimplicialComplex (Fin n)) : DiscreteVectorField
 @[simp, grind =]
 theorem mem_lexMatching_iff (K : PreAbstractSimplicialComplex (Fin n)) {α β : Finset (Fin n)} :
     (α, β) ∈ lexMatching K ↔
-      ∃ v : Fin n, v ∉ α ∧ β = insert v α ∧ α ∈ lexUnmatched K v.1 ∧ β ∈ lexUnmatched K v.1 := by
+      ∃ v : Fin n, v ∉ α ∧ β = insert v α ∧ α ∈ lexUnmatched K v.val ∧
+          β ∈ lexUnmatched K v.val := by
   change (α, β) ∈ ⋃ v : Fin n, lexStagePairs K v ↔ _
   simp only [Set.mem_iUnion, mem_lexStagePairs_iff]
 
@@ -254,11 +262,11 @@ theorem lexMatching_isGradient (K : PreAbstractSimplicialComplex (Fin n)) :
   intro k γ hclosed
   have hstage : ∀ i : Fin (k + 1), ∃ v : Fin n,
       v ∉ γ.alpha i.castSucc ∧ γ.beta i = insert v (γ.alpha i.castSucc) ∧
-      γ.alpha i.castSucc ∈ lexUnmatched K v.1 ∧ γ.beta i ∈ lexUnmatched K v.1 :=
+      γ.alpha i.castSucc ∈ lexUnmatched K v.val ∧ γ.beta i ∈ lexUnmatched K v.val :=
     fun i ↦ (mem_lexMatching_iff K).mp (γ.paired i)
   choose v hv_not hv_ins hv_α hv_β using hstage
   obtain ⟨i₀, -, hi₀_min⟩ :=
-    Finset.exists_min_image (Finset.univ : Finset (Fin (k + 1))) (fun i ↦ (v i).1)
+    Finset.exists_min_image (Finset.univ : Finset (Fin (k + 1))) (fun i ↦ (v i).val)
       Finset.univ_nonempty
   set u : Fin n := v i₀
   have hu_succ : u ∈ γ.alpha i₀.succ := by
@@ -275,20 +283,20 @@ theorem lexMatching_isGradient (K : PreAbstractSimplicialComplex (Fin n)) :
     push Not at hno
     have hmono : ∀ (a b : Fin (k + 2)), a ≤ b → u ∈ γ.alpha a → u ∈ γ.alpha b := by
       intro a b hab ha
-      induction hb : b.1 generalizing b with
+      induction hb : b.val generalizing b with
       | zero =>
         have ha0 : a = b := Fin.ext (by omega)
         exact ha0 ▸ ha
       | succ m ih =>
-        by_cases hlt : a.1 < m + 1
+        by_cases hlt : a.val < m + 1
         · have hm_lt : m < k + 1 := by omega
           let j : Fin (k + 1) := ⟨m, hm_lt⟩
           have hj_prev : u ∈ γ.alpha j.castSucc := ih j.castSucc (by
-            change a.1 ≤ m; omega) rfl
+            change a.val ≤ m; omega) rfl
           have hbeq : b = j.succ := Fin.ext (by simp [j, hb])
           exact hbeq ▸ hno j hj_prev
         · have hab_eq : a = b := Fin.ext (by
-            have : a.1 ≤ b.1 := hab
+            have : a.val ≤ b.val := hab
             omega)
           exact hab_eq ▸ ha
     have hlast : u ∈ γ.alpha (Fin.last (k + 1)) :=
@@ -305,13 +313,13 @@ theorem lexMatching_isGradient (K : PreAbstractSimplicialComplex (Fin n)) :
       rw [Finset.card_insert_of_notMem hj_out, γ.card_beta_eq j, γ.card_alpha_eq j.succ]
     exact (Finset.eq_of_subset_of_card_le hsub hcard).symm
   have hvj_ne : v j ≠ u := fun h ↦ hv_not j (h ▸ hj_in)
-  have hu_lt : u.1 < (v j).1 :=
+  have hu_lt : u.val < (v j).val :=
     lt_of_le_of_ne (hi₀_min j (Finset.mem_univ j)) (Fin.val_ne_of_ne hvj_ne).symm
-  have hβj_u : γ.beta j ∈ lexUnmatched K u.1 :=
+  have hβj_u : γ.beta j ∈ lexUnmatched K u.val :=
     lexUnmatched_antitone K (le_of_lt hu_lt) (hv_β j)
-  have hαj'_u : γ.alpha j.succ ∈ lexUnmatched K u.1 := by
-    by_cases hj_last : j.1 + 1 < k + 1
-    · let j' : Fin (k + 1) := ⟨j.1 + 1, hj_last⟩
+  have hαj'_u : γ.alpha j.succ ∈ lexUnmatched K u.val := by
+    by_cases hj_last : j.val + 1 < k + 1
+    · let j' : Fin (k + 1) := ⟨j.val + 1, hj_last⟩
       have heq : γ.alpha j.succ = γ.alpha j'.castSucc := by
         congr 1
       rw [heq]
@@ -321,13 +329,13 @@ theorem lexMatching_isGradient (K : PreAbstractSimplicialComplex (Fin n)) :
       exact lexUnmatched_antitone K (hi₀_min 0 (Finset.mem_univ 0)) (hv_α 0)
   have hstage_u : (γ.alpha j.succ, γ.beta j) ∈ lexStagePairs K u :=
     (mem_lexStagePairs_iff K u).mpr ⟨hj_out, hβj_eq, hαj'_u, hβj_u⟩
-  have hnot : γ.beta j ∉ lexUnmatched K (u.1 + 1) := snd_notMem_lexUnmatched_succ hstage_u
+  have hnot : γ.beta j ∉ lexUnmatched K (u.val + 1) := snd_notMem_lexUnmatched_succ hstage_u
   exact hnot (lexUnmatched_antitone K hu_lt (hv_β j))
 
 private theorem mem_lexUnmatched_iff_not_paired_before (K : PreAbstractSimplicialComplex (Fin n))
     {m : ℕ} (hm : m ≤ n) {σ : Finset (Fin n)} :
     σ ∈ lexUnmatched K m ↔
-      σ ∈ K ∧ ∀ v : Fin n, v.1 < m →
+      σ ∈ K ∧ ∀ v : Fin n, v.val < m →
         (∀ β, (σ, β) ∉ lexStagePairs K v) ∧ (∀ α, (α, σ) ∉ lexStagePairs K v) := by
   induction m with
   | zero =>
@@ -356,7 +364,7 @@ private theorem mem_lexUnmatched_iff_not_paired_before (K : PreAbstractSimplicia
           · obtain ⟨_, hσeq, _, _⟩ := (mem_lexStagePairs_iff K u).mp h
             exact hu (hσeq ▸ Finset.mem_insert_self u α)
     · rintro ⟨hσK, hall⟩
-      have hprev : ∀ v : Fin n, v.1 < m →
+      have hprev : ∀ v : Fin n, v.val < m →
           (∀ β, (σ, β) ∉ lexStagePairs K v) ∧ (∀ α, (α, σ) ∉ lexStagePairs K v) :=
         fun v hv ↦ hall v (Nat.lt_succ_of_lt hv)
       have hσm : σ ∈ lexUnmatched K m := (ih (Nat.le_of_lt hm_lt)).mpr ⟨hσK, hprev⟩
@@ -380,7 +388,8 @@ theorem lexMatching_isCritical_iff (K : PreAbstractSimplicialComplex (Fin n))
   have hno_empty : (∅, σ) ∉ lexMatching K := by
     intro h
     obtain ⟨v, _, _, h0, _⟩ := (mem_lexMatching_iff K).mp h
-    exact Finset.not_nonempty_empty ((K.isRelLowerSet_faces (lexUnmatched_subset_faces K v.1 h0)).1)
+    exact Finset.not_nonempty_empty ((K.isRelLowerSet_faces
+        (lexUnmatched_subset_faces K v.val h0)).1)
   simp only [hno_empty, and_false, or_false, isPaired_def, isTail_def, isHead_def, not_or,
     not_exists]
   constructor
@@ -391,9 +400,9 @@ theorem lexMatching_isCritical_iff (K : PreAbstractSimplicialComplex (Fin n))
   · rintro ⟨hσK, hall⟩
     refine ⟨hσK, fun β h ↦ ?_, fun α h ↦ ?_⟩
     · obtain ⟨v, hv⟩ := (mem_lexMatching_iff K).mp h
-      exact (hall v v.2).1 β ((mem_lexStagePairs_iff K v).mpr hv)
+      exact (hall v v.isLt).1 β ((mem_lexStagePairs_iff K v).mpr hv)
     · obtain ⟨v, hv⟩ := (mem_lexMatching_iff K).mp h
-      exact (hall v v.2).2 α ((mem_lexStagePairs_iff K v).mpr hv)
+      exact (hall v v.isLt).2 α ((mem_lexStagePairs_iff K v).mpr hv)
 
 end LexicographicMatching
 
@@ -623,7 +632,7 @@ theorem exists_homotopyEquiv_sphereBouquet_of_oneDim_connected {ι : Type u} [De
     exact lt_irrefl _ hlast_lt
   have hno_empty : ∀ σ, (∅, σ) ∉ V := by
     rintro σ ⟨v, _, _, h⟩
-    exact Finset.singleton_ne_empty v (congrArg Prod.fst h).symm
+    exact (Finset.singleton_nonempty v).ne_empty (congrArg Prod.fst h).symm
   have hfinV : K.vertices.Finite := by
     have hinj : Set.InjOn (fun v : ι ↦ ({v} : Finset ι)) K.vertices :=
       fun _ _ _ _ h ↦ Finset.singleton_injective h
@@ -635,25 +644,25 @@ theorem exists_homotopyEquiv_sphereBouquet_of_oneDim_connected {ι : Type u} [De
   let Eset : Finset (Finset ι) := hfinE.toFinset
   let Tset : Finset (Finset ι) :=
     (Vset.erase r).attach.image fun (x : {a : ι // a ∈ Vset.erase r}) ↦
-      have hxV : x.1 ∈ K.vertices := hfinV.mem_toFinset.mp (Finset.mem_of_mem_erase x.2)
-      have hxr : x.1 ≠ r := Finset.ne_of_mem_erase x.2
-      ({parent x.1 hxV hxr, x.1} : Finset ι)
+      have hxV : x.val ∈ K.vertices := hfinV.mem_toFinset.mp (Finset.mem_of_mem_erase x.property)
+      have hxr : x.val ≠ r := Finset.ne_of_mem_erase x.property
+      ({parent x.val hxV hxr, x.val} : Finset ι)
   have hT_sub_E : Tset ⊆ Eset := by
     intro e he
     rw [Finset.mem_image] at he
     obtain ⟨x, _, rfl⟩ := he
-    have hxV : x.1 ∈ K.vertices := hfinV.mem_toFinset.mp (Finset.mem_of_mem_erase x.2)
-    have hxr : x.1 ≠ r := Finset.ne_of_mem_erase x.2
+    have hxV : x.val ∈ K.vertices := hfinV.mem_toFinset.mp (Finset.mem_of_mem_erase x.property)
+    have hxr : x.val ≠ r := Finset.ne_of_mem_erase x.property
     rw [Set.Finite.mem_toFinset]
     exact ⟨hparent_edge hxV hxr, Finset.card_pair (hparent_ne hxV hxr)⟩
   have hT_card : Tset.card = Vset.card - 1 := by
     rw [Finset.card_image_of_injective]
     · rw [Finset.card_attach, Finset.card_erase_of_mem (hfinV.mem_toFinset.mpr hr)]
     · intro x y hxy
-      have hxV : x.1 ∈ K.vertices := hfinV.mem_toFinset.mp (Finset.mem_of_mem_erase x.2)
-      have hxr : x.1 ≠ r := Finset.ne_of_mem_erase x.2
-      have hyV : y.1 ∈ K.vertices := hfinV.mem_toFinset.mp (Finset.mem_of_mem_erase y.2)
-      have hyr : y.1 ≠ r := Finset.ne_of_mem_erase y.2
+      have hxV : x.val ∈ K.vertices := hfinV.mem_toFinset.mp (Finset.mem_of_mem_erase x.property)
+      have hxr : x.val ≠ r := Finset.ne_of_mem_erase x.property
+      have hyV : y.val ∈ K.vertices := hfinV.mem_toFinset.mp (Finset.mem_of_mem_erase y.property)
+      have hyr : y.val ≠ r := Finset.ne_of_mem_erase y.property
       exact Subtype.ext (hpair_inj hxV hxr hyV hyr hxy)
   have hr_card : 1 ≤ Vset.card := Finset.one_le_card.mpr ⟨r, hfinV.mem_toFinset.mpr hr⟩
   have hV_le_E : Vset.card - 1 ≤ Eset.card := hT_card ▸ Finset.card_le_card hT_sub_E
@@ -701,9 +710,9 @@ theorem exists_homotopyEquiv_sphereBouquet_of_oneDim_connected {ι : Type u} [De
         refine ⟨⟨hσK, hcard⟩, fun hT ↦ ?_⟩
         rw [Finset.mem_image] at hT
         obtain ⟨x, _, rfl⟩ := hT
-        have hxV : x.1 ∈ K.vertices := hfinV.mem_toFinset.mp (Finset.mem_of_mem_erase x.2)
-        have hxr : x.1 ≠ r := Finset.ne_of_mem_erase x.2
-        exact hnh {x.1} ⟨x.1, hxV, hxr, rfl⟩
+        have hxV : x.val ∈ K.vertices := hfinV.mem_toFinset.mp (Finset.mem_of_mem_erase x.property)
+        have hxr : x.val ≠ r := Finset.ne_of_mem_erase x.property
+        exact hnh {x.val} ⟨x.val, hxV, hxr, rfl⟩
       · rintro ⟨⟨hσK, hcard⟩, hnotT⟩
         refine ⟨⟨hσK, ?_, ?_⟩, hcard⟩
         · rintro β ⟨v, _, _, h⟩
@@ -752,7 +761,7 @@ private theorem eq_of_mem_of_disjoint_vertices {ι : Type u} {κ : Type v}
 private theorem sigma_realization_ext {ι : Type u} {κ : Type v}
     {K : κ → PreAbstractSimplicialComplex ι} {i j : κ}
     {x : (K i).Realization} {y : (K j).Realization}
-    (hij : i = j) (hxy : x.1 = y.1) :
+    (hij : i = j) (hxy : x.val = y.val) :
     (⟨i, x⟩ : Σ k : κ, (K k).Realization) = ⟨j, y⟩ := by
   subst hij
   exact congrArg (Sigma.mk i) (Subtype.ext hxy)
@@ -764,15 +773,15 @@ noncomputable def realizationISupHomeomorphSigma {ι : Type u} {κ : Type v}
     (hdisj : ∀ i j, i ≠ j → Disjoint (K i).vertices (K j).vertices) :
     (⨆ i, K i).Realization ≃ₜ Σ i : κ, (K i).Realization where
   toFun x :=
-    let i := Classical.choose ((mem_iSup_iff K).mp x.2)
-    ⟨i, ⟨x.1, Classical.choose_spec ((mem_iSup_iff K).mp x.2)⟩⟩
-  invFun p := ⟨p.2.1, (mem_iSup_iff K).mpr ⟨p.1, p.2.2⟩⟩
+    let i := Classical.choose ((mem_iSup_iff K).mp x.property)
+    ⟨i, ⟨x.val, Classical.choose_spec ((mem_iSup_iff K).mp x.property)⟩⟩
+  invFun p := ⟨p.2.val, (mem_iSup_iff K).mpr ⟨p.1, p.2.property⟩⟩
   left_inv x := Subtype.ext rfl
   right_inv p := by
     obtain ⟨i, x⟩ := p
     dsimp only
-    have hj := Classical.choose_spec ((mem_iSup_iff K).mp ((mem_iSup_iff K).mpr ⟨i, x.2⟩))
-    exact sigma_realization_ext (eq_of_mem_of_disjoint_vertices hdisj hj x.2) rfl
+    have hj := Classical.choose_spec ((mem_iSup_iff K).mp ((mem_iSup_iff K).mpr ⟨i, x.property⟩))
+    exact sigma_realization_ext (eq_of_mem_of_disjoint_vertices hdisj hj x.property) rfl
   continuous_toFun := by
     have htop : (⨆ i, K i) ≤ (⊤ : AbstractSimplicialComplex ι).toPreAbstractSimplicialComplex := by
       rw [AbstractSimplicialComplex.top_toPreAbstractSimplicialComplex]
@@ -796,7 +805,7 @@ noncomputable def realizationISupHomeomorphSigma {ι : Type u} {κ : Type v}
       ((mem_iSup_iff K).mp (AbstractSimplicialComplex.support_faceInclusion_mem htop hσ y))
     exact sigma_realization_ext (eq_of_mem_of_disjoint_vertices hdisj hy_i hy_j) rfl
   continuous_invFun :=
-    continuous_sigma_iff.mpr fun i ↦ continuous_subtype_val.subtype_mk _
+    continuous_sigma_iff.mpr fun i ↦ continuous_subtypeVal.subtype_mk _
 
 /-- Evaluation of the inverse of `realizationISupHomeomorphSigma`. -/
 @[simp]
@@ -804,7 +813,7 @@ theorem realizationISupHomeomorphSigma_symm_apply {ι : Type u} {κ : Type v}
     (K : κ → PreAbstractSimplicialComplex ι)
     (hdisj : ∀ i j, i ≠ j → Disjoint (K i).vertices (K j).vertices)
     (i : κ) (x : (K i).Realization) :
-    ((realizationISupHomeomorphSigma K hdisj).symm ⟨i, x⟩).1 = x.1 := by
+    ((realizationISupHomeomorphSigma K hdisj).symm ⟨i, x⟩).val = x.val := by
   rfl
 
 /-- The geometric realization of the union `K₁ ⊔ K₂` of two vertex-disjoint simplicial
@@ -831,7 +840,7 @@ noncomputable def realizationSupHomeomorphSum {ι : Type u}
   let e₀ : (K₁ ⊔ K₂).Realization ≃ₜ (⨆ b : Bool, f b).Realization :=
     Homeomorph.setCongr (congrArg (fun P : PreAbstractSimplicialComplex ι ↦
       { x : AbstractSimplicialComplex.Realization (⊤ : AbstractSimplicialComplex ι) |
-        x.1.support ∈ P }) hsup)
+        x.val.support ∈ P }) hsup)
   let e₁ : (Σ b : Bool, (f b).Realization) ≃ₜ K₁.Realization ⊕ K₂.Realization :=
     { toFun := fun ⟨b, x⟩ ↦ match b, x with
         | true, x => Sum.inl x
@@ -855,7 +864,7 @@ noncomputable def realizationSupHomeomorphSum {ι : Type u}
 theorem realizationSupHomeomorphSum_symm_inl {ι : Type u}
     {K₁ K₂ : PreAbstractSimplicialComplex ι}
     (hdisj : Disjoint K₁.vertices K₂.vertices) (x : K₁.Realization) :
-    ((realizationSupHomeomorphSum hdisj).symm (Sum.inl x)).1 = x.1 := by
+    ((realizationSupHomeomorphSum hdisj).symm (Sum.inl x)).val = x.val := by
   rfl
 
 /-- Evaluation of the inverse of `realizationSupHomeomorphSum` on the right summand. -/
@@ -863,7 +872,7 @@ theorem realizationSupHomeomorphSum_symm_inl {ι : Type u}
 theorem realizationSupHomeomorphSum_symm_inr {ι : Type u}
     {K₁ K₂ : PreAbstractSimplicialComplex ι}
     (hdisj : Disjoint K₁.vertices K₂.vertices) (x : K₂.Realization) :
-    ((realizationSupHomeomorphSum hdisj).symm (Sum.inr x)).1 = x.1 := by
+    ((realizationSupHomeomorphSum hdisj).symm (Sum.inr x)).val = x.val := by
   rfl
 
 end DisjointUnion

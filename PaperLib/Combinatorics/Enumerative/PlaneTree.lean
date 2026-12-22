@@ -86,6 +86,8 @@ All results are proved under standard Lean axioms.
   American Mathematical Society 94 (1960), 441–451, `doi:10.1090/s0002-9947-1960-0114765-9`.
 * C. Krattenthaler, *Permutations with restricted patterns and Dyck paths*, Advances in Applied
   Mathematics 27 (2001), 510–530, `doi:10.1006/aama.2001.0747`.
+* Luz Grisales, Antoine Labelle, Rodrigo Posada, Stoyan Dimitrov, *Digraphs with exactly one
+  Eulerian tour*, arXiv:2104.10734 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -326,7 +328,7 @@ theorem fillLabelsForest_cons (u : RoseTree Unit) (us : List (RoseTree Unit)) (l
   cases u with | node lbl kids =>
     cases lbl; rcases ls with _ | ⟨a, rest⟩
     · exact absurd hl (by simp [size_node])
-    · rw [fillLabelsForest, fillLabels]; congr 1
+    · rw [fillLabelsForest, fillLabels]; dsimp only; congr 1
       exact fillLabelsForest_congr (by rw [size_node, Nat.add_comm 1, List.drop_succ_cons]) _ _
 
 /-- Mapping `shape` across `fillLabelsForest cs ls hl` recovers `cs`. -/
@@ -403,42 +405,46 @@ unlabeled plane tree shape of size `m` together with a preorder label list of le
 def equivShapeProdPreorder (α : Type*) (m : ℕ) :
     { t : RoseTree α // t.size = m } ≃
       { u : RoseTree Unit // u.size = m } × { ls : List α // ls.length = m } where
-  toFun t := (⟨shape t.1, by rw [size_shape, t.2]⟩, ⟨preorder t.1, by rw [length_preorder, t.2]⟩)
-  invFun p := ⟨fillLabels p.1.1 p.2.1 (by rw [p.1.2, p.2.2]), by rw [size_fillLabels, p.1.2]⟩
-  left_inv t := Subtype.ext (fillLabels_shape_preorder t.1 _)
+  toFun t :=
+    (⟨shape t.val, by rw [size_shape, t.property]⟩,
+     ⟨preorder t.val, by rw [length_preorder, t.property]⟩)
+  invFun p :=
+    ⟨fillLabels p.1.val p.2.val (by rw [p.1.property, p.2.property]),
+      by rw [size_fillLabels, p.1.property]⟩
+  left_inv t := Subtype.ext (fillLabels_shape_preorder t.val _)
   right_inv p := Prod.ext (Subtype.ext (shape_fillLabels _ _ _))
-    (Subtype.ext (preorder_fillLabels_of_length_eq (p.2.2.trans p.1.2.symm)))
+    (Subtype.ext (preorder_fillLabels_of_length_eq (p.2.property.trans p.1.property.symm)))
 
-/-- First component of `equivShapeProdPreorder α m t` is `shape t.1`. -/
+/-- First component of `equivShapeProdPreorder α m t` is `shape t.val`. -/
 @[simp, grind =]
 theorem equivShapeProdPreorder_fst_coe (α : Type*) (m : ℕ)
     (t : { t : RoseTree α // t.size = m }) :
-    (equivShapeProdPreorder α m t).1.1 = shape t.1 := rfl
+    (equivShapeProdPreorder α m t).1.val = shape t.val := rfl
 
-/-- Second component of `equivShapeProdPreorder α m t` is `preorder t.1`. -/
+/-- Second component of `equivShapeProdPreorder α m t` is `preorder t.val`. -/
 @[simp, grind =]
 theorem equivShapeProdPreorder_snd_coe (α : Type*) (m : ℕ)
     (t : { t : RoseTree α // t.size = m }) :
-    (equivShapeProdPreorder α m t).2.1 = preorder t.1 := rfl
+    (equivShapeProdPreorder α m t).2.val = preorder t.val := rfl
 
 /-- Underlying labeled tree reconstructed by `(equivShapeProdPreorder α m).symm`. -/
 theorem equivShapeProdPreorder_symm_coe (α : Type*) (m : ℕ)
     (u : { u : RoseTree Unit // u.size = m }) (ls : { ls : List α // ls.length = m }) :
-    ((equivShapeProdPreorder α m).symm (u, ls)).1 =
-      fillLabels u.1 ls.1 (by rw [u.2, ls.2]) := rfl
+    ((equivShapeProdPreorder α m).symm (u, ls)).val =
+      fillLabels u.val ls.val (by rw [u.property, ls.property]) := rfl
 
 /-- Underlying shape of the tree reconstructed by `(equivShapeProdPreorder α m).symm p`. -/
 @[simp, grind =]
 theorem shape_equivShapeProdPreorder_symm (α : Type*) (m : ℕ)
     (p : { u : RoseTree Unit // u.size = m } × { ls : List α // ls.length = m }) :
-    shape ((equivShapeProdPreorder α m).symm p).1 = p.1.1 := shape_fillLabels _ _ _
+    shape ((equivShapeProdPreorder α m).symm p).val = p.1.val := shape_fillLabels _ _ _
 
 /-- Preorder label list of the tree reconstructed by `(equivShapeProdPreorder α m).symm p`. -/
 @[simp, grind =]
 theorem preorder_equivShapeProdPreorder_symm (α : Type*) (m : ℕ)
     (p : { u : RoseTree Unit // u.size = m } × { ls : List α // ls.length = m }) :
-    preorder ((equivShapeProdPreorder α m).symm p).1 = p.2.1 :=
-  preorder_fillLabels_of_length_eq (p.2.2.trans p.1.2.symm)
+    preorder ((equivShapeProdPreorder α m).symm p).val = p.2.val :=
+  preorder_fillLabels_of_length_eq (p.2.property.trans p.1.property.symm)
 
 end ShapePreorderEquiv
 
@@ -591,26 +597,27 @@ theorem size_equivBinaryTree_symm (b : BinaryTree Unit) :
 @[expose]
 def equivTreesOfNumNodesEq (n : ℕ) :
     { u : RoseTree Unit // u.size = n + 1 } ≃ BinaryTree.treesOfNumNodesEq n where
-  toFun u := ⟨equivBinaryTree u.1, BinaryTree.mem_treesOfNumNodesEq.mpr
-    (by have := numNodes_equivBinaryTree_add_one u.1; omega)⟩
-  invFun b := ⟨equivBinaryTree.symm b.1,
-    by rw [size_equivBinaryTree_symm, BinaryTree.mem_treesOfNumNodesEq.mp b.2]⟩
-  left_inv u := Subtype.ext (equivBinaryTree.symm_apply_apply u.1)
-  right_inv b := Subtype.ext (equivBinaryTree.apply_symm_apply b.1)
+  toFun u := ⟨equivBinaryTree u.val, BinaryTree.mem_treesOfNumNodesEq.mpr
+    (by have := numNodes_equivBinaryTree_add_one u.val; omega)⟩
+  invFun b := ⟨equivBinaryTree.symm b.val,
+    by rw [size_equivBinaryTree_symm, BinaryTree.mem_treesOfNumNodesEq.mp b.property]⟩
+  left_inv u := Subtype.ext (equivBinaryTree.symm_apply_apply u.val)
+  right_inv b := Subtype.ext (equivBinaryTree.apply_symm_apply b.val)
 
-/-- Coercion of `equivTreesOfNumNodesEq n u` to `BinaryTree Unit` is `equivBinaryTree u.1`. -/
+/-- Coercion of `equivTreesOfNumNodesEq n u` to `BinaryTree Unit` is `equivBinaryTree u.val`. -/
 @[simp, grind =]
 theorem equivTreesOfNumNodesEq_coe (n : ℕ) (u : { u : RoseTree Unit // u.size = n + 1 }) :
-    (equivTreesOfNumNodesEq n u : BinaryTree Unit) = equivBinaryTree u.1 := rfl
+    (equivTreesOfNumNodesEq n u : BinaryTree Unit) = equivBinaryTree u.val := rfl
 
-/-- Underlying plane tree of `(equivTreesOfNumNodesEq n).symm b` is `equivBinaryTree.symm b.1`. -/
+/-- Underlying plane tree of `(equivTreesOfNumNodesEq n).symm b` is
+`equivBinaryTree.symm b.val`. -/
 @[simp, grind =]
 theorem equivTreesOfNumNodesEq_symm_coe (n : ℕ) (b : BinaryTree.treesOfNumNodesEq n) :
-    ((equivTreesOfNumNodesEq n).symm b).1 = equivBinaryTree.symm b.1 := rfl
+    ((equivTreesOfNumNodesEq n).symm b).val = equivBinaryTree.symm b.val := rfl
 
 /-- No finite rose tree has size `0`. -/
 instance instIsEmptySizeZero {α : Type*} : IsEmpty { t : RoseTree α // t.size = 0 } :=
-  ⟨fun t ↦ t.1.size_ne_zero t.2⟩
+  ⟨fun t ↦ t.val.size_ne_zero t.property⟩
 
 /-- Explicit `Fintype` structure on unlabeled rooted plane trees of size `n + 1`, transported from
 `BinaryTree.treesOfNumNodesEq n` along `PaperLib.Order.RoseTree.equivTreesOfNumNodesEq`. -/

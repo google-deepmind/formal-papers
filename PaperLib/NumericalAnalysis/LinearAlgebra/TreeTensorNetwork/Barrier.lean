@@ -52,6 +52,12 @@ Local node optimization infrastructure for tree tensor networks (`TreeTensorNetw
   `TreeTensorNetwork.kronRestMatrix`, `TreeTensorNetwork.modeMatricize_multilinearContract`.
 - `TreeTensorNetwork.posDef_barrier_witness_fin_two`,
   `TreeTensorNetwork.singular_barrier_witness_fin_two`.
+
+## References
+
+* Xun Tang, Haoxuan Chen, Lexing Ying, *Variational inference and density estimation with
+  non-negative tensor of hierarchical tucker format*, arXiv:2606.23949 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -290,7 +296,7 @@ variable {V : Type*} {T : SimpleGraph V} [Fintype V] [DecidableEq V] [DecidableR
 /-- **Single-Core Squared Residual Reduction** to `nodeQuadratic` at `nodeTensorOfSlices Gq`. -/
 theorem TreeTensor.frobeniusNorm_sq_sub_eq_nodeQuadratic (N : TreeTensor T ext n rank ℝ)
     (F : TreeTensor T ext n rankF ℝ) (hT : T.IsTree) (q : V)
-    (Gq : NodePhys ext n q → ((e : T.incidenceSet q) → Fin (rank ⟨e.1, e.2.1⟩)) → ℝ) :
+    (Gq : NodePhys ext n q → ((e : T.incidenceSet q) → Fin (rank ⟨e.val, e.property.1⟩)) → ℝ) :
     Matrix.frobeniusNorm ((N.replaceCore q Gq).eval - F.eval) ^ 2 =
       nodeQuadratic (N.incidentSelfMsgs q)
         (nodeTensorOfSlices fun p ↦
@@ -509,7 +515,7 @@ theorem hasFDerivAt_nodeBarrierGrad (M : (k : ι) → Matrix (Fin (d k)) (Fin (d
       2 * Matrix.multilinearContract (nodeLiftMat P M)
         (Matrix.tensorEuclideanEquiv.symm z) idx := fun z idx ↦ by
     rw [LinearMap.coe_toContinuousLinearMap', LinearMap.smul_apply, LinearMap.comp_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
       Matrix.multilinearContractLinearMap_apply, PiLp.smul_apply,
       Matrix.ofLp_tensorEuclideanEquiv, smul_eq_mul]
   have hL_eq : ∀ y : E, Matrix.tensorEuclideanEquiv ((2 : ℝ) • Matrix.multilinearContract
@@ -861,14 +867,14 @@ theorem not_strongConvexOn_nodeBarrierLoss_of_ker [Nonempty P]
   rw [hw_sq] at hlog_ub
   have hbar1 : logBarrier μ (Matrix.tensorEuclideanEquiv.symm xVec) =
       logBarrier μ (fun _ : (k : Option ι) → NodeMode P d k ↦ R) := by
-    congr 1; ext idx; simp [xVec, Matrix.tensorEuclideanEquiv_symm_apply]
+    congr 1
   have hbar2 : logBarrier μ (Matrix.tensorEuclideanEquiv.symm yVec) =
       logBarrier μ (fun idx ↦ R + W idx) := by
-    congr 1; ext idx; simp [yVec, xVec, wVec, Matrix.ofLp_tensorEuclideanEquiv]
+    congr 1
   have hbar3 :
       logBarrier μ (Matrix.tensorEuclideanEquiv.symm ((1 / 2 : ℝ) • xVec + (1 / 2 : ℝ) • yVec)) =
       logBarrier μ (fun idx ↦ R + W idx / 2) := by
-    rw [hmid]; congr 1; ext idx; simp [Matrix.tensorEuclideanEquiv_symm_apply]
+    rw [hmid]; congr 1
   rw [hbar1, hbar2, hbar3] at hconv
   have hR_lt : |μ| / (4 * R ^ 2) < m / 8 := by
     have hR_ge2 : 2 * |μ| / m + 2 ≤ R := le_max_right _ _
@@ -956,17 +962,17 @@ theorem nodeBarrierGrad_slice [Fintype P] [DecidableEq P]
 /-- Kronecker product matrix of all modes `e ≠ e₀` for a mode matrix family `M`. -/
 def kronRestMatrix {R : Type*} [CommSemiring R] (M : (e : ι) → Matrix (Fin (d e)) (Fin (d e)) R)
     (e₀ : ι) :
-    Matrix ((e : {e : ι // e ≠ e₀}) → Fin (d e.1)) ((e : {e : ι // e ≠ e₀}) → Fin (d e.1)) R :=
-  Matrix.of fun b b' ↦ ∏ e : {e : ι // e ≠ e₀}, M e.1 (b e) (b' e)
+    Matrix ((e : {e : ι // e ≠ e₀}) → Fin (d e.val)) ((e : {e : ι // e ≠ e₀}) → Fin (d e.val)) R :=
+  Matrix.of fun b b' ↦ ∏ e : {e : ι // e ≠ e₀}, M e.val (b e) (b' e)
 
 theorem kronRestMatrix_def {R : Type*} [CommSemiring R]
     (M : (e : ι) → Matrix (Fin (d e)) (Fin (d e)) R) (e₀ : ι) : kronRestMatrix M e₀ =
-      Matrix.of fun b b' ↦ ∏ e : {e : ι // e ≠ e₀}, M e.1 (b e) (b' e) := rfl
+      Matrix.of fun b b' ↦ ∏ e : {e : ι // e ≠ e₀}, M e.val (b e) (b' e) := rfl
 
 @[simp, grind =] theorem kronRestMatrix_apply {R : Type*} [CommSemiring R]
     (M : (e : ι) → Matrix (Fin (d e)) (Fin (d e)) R) (e₀ : ι)
-    (b b' : (e : {e : ι // e ≠ e₀}) → Fin (d e.1)) :
-    kronRestMatrix M e₀ b b' = ∏ e : {e : ι // e ≠ e₀}, M e.1 (b e) (b' e) := rfl
+    (b b' : (e : {e : ι // e ≠ e₀}) → Fin (d e.val)) :
+    kronRestMatrix M e₀ b b' = ∏ e : {e : ι // e ≠ e₀}, M e.val (b e) (b' e) := rfl
 
 /-- Selected-bond matricization identity:
 `Matrix.modeMatricize e₀ (multilinearContract M H) =`
@@ -988,7 +994,7 @@ theorem modeMatricize_multilinearContract {R : Type*} [CommSemiring R]
   have hrest : (∏ e ∈ Finset.univ.erase e₀,
         M e ((Equiv.piSplitAt e₀ (fun e ↦ Fin (d e))).symm (a, b) e)
           ((Equiv.piSplitAt e₀ (fun e ↦ Fin (d e))).symm (a', b') e)) =
-      ∏ e : {e : ι // e ≠ e₀}, M e.1 (b e) (b' e) :=
+      ∏ e : {e : ι // e ≠ e₀}, M e.val (b e) (b' e) :=
     (Finset.prod_subtype (Finset.univ.erase e₀)
       (fun e ↦ Finset.mem_erase.trans (and_iff_left (Finset.mem_univ e))) _).trans
       (Finset.prod_congr rfl fun ⟨e, he⟩ _ ↦ by simp [Equiv.piSplitAt, he])

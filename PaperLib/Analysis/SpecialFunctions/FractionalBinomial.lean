@@ -25,6 +25,11 @@ $2^{\alpha - 1}$.
 * `Real.gerholdSimonConjectureAt_one`, `Real.one_add_rpow_div_le_two_rpow_sub_one`,
   `Real.sSup_one_add_rpow_div_one_add_rpow`, `Real.exists_gt_mul_gammaChoose_sum_one_of_lt`:
   unconditional $k = 1$ theorem and sharpness of the constant $2^{\alpha - 1}$.
+
+## References
+
+* Stefan Gerhold, Thomas Simon, *A converse to the neo-classical inequality with an application
+  to the Mittag-Leffler function*, arXiv:2111.02747 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

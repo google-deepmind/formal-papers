@@ -6,7 +6,6 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Geometry.PseudoRiemannian.ConformalMetric
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Restriction
 
 import Mathlib.Geometry.Manifold.BumpFunction
@@ -54,6 +53,11 @@ arbitrary sign), and concrete Minkowski 3-space witnesses under standard Lean ax
   `isLocallyConformallyFlat_minkowskiMetric3`,
   `isLocallyConformallyFlat_minkowskiMetric3_rescale`: Minkowski 3-space flatness and local
   conformal flatness witnesses.
+
+## References
+
+* Sjors Heefer, *Berwald m-Kropina spaces of arbitrary signature: Metrizability and
+  Ricci-flatness*, arXiv:2407.00094 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,15 +137,15 @@ private lemma mdifferentiableAt_extendOpenVectorField {U : Opens M}
   let eU := trivializationAt E (TangentSpace I : U → Type _) x
   let eM := trivializationAt E (TangentSpace I : M → Type _) (x : M)
   let f₀ : U → E := fun y ↦ (eU ⟨y, Y y⟩).2
-  have hf₀ : MDiffAt f₀ x := by simpa only [mdifferentiableAt_section] using hY
+  have hf₀ : MDiffAt f₀ x := by simpa only [mdifferentiableAt_section_iff] using hY
   let f : M → E := fun z ↦ if hz : z ∈ U then f₀ ⟨z, hz⟩ else 0
   have hf : MDiffAt f (x : M) := by
     refine mdifferentiableAt_comp_subtype_val_iff.1 ?_
-    have hcomp : f ∘ (Subtype.val : U → M) = f₀ := by funext y; simp [f, y.2]
+    have hcomp : f ∘ (Subtype.val : U → M) = f₀ := by funext y; simp [f, y.property]
     rwa [hcomp]
   let Z : Π z : M, TangentSpace I z := fun z ↦ eM.symm z (f z)
   have hZ : MDiffAt (T% Z) (x : M) := by
-    rw [mdifferentiableAt_section]
+    rw [mdifferentiableAt_section_iff]
     refine hf.congr_of_eventuallyEq ?_
     filter_upwards [eM.open_baseSet.mem_nhds (mem_baseSet_trivializationAt E
       (TangentSpace I : M → Type _) (x : M))] with z hz
@@ -149,13 +153,13 @@ private lemma mdifferentiableAt_extendOpenVectorField {U : Opens M}
   have hevU : ∀ᶠ y in 𝓝 x, tangentSpaceOpenEquiv (I := I) y (Y y) = Z (y : M) := by
     filter_upwards [eU.open_baseSet.mem_nhds (mem_baseSet_trivializationAt E
       (TangentSpace I : U → Type _) x),
-      continuousAt_subtype_val.eventually (eM.open_baseSet.mem_nhds
+      continuousAt_subtypeVal.eventually (eM.open_baseSet.mem_nhds
         (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (x : M))),
       eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := I) x]
       with y hyU hyM hsymm
     have hYeq : eU.symmL ℝ y (f₀ y) = Y y := by
       simpa only [f₀, eU.symmL_apply hyU] using eU.symm_apply_apply_mk hyU (Y y)
-    have hfy : f (y : M) = f₀ y := by simp [f, y.2]
+    have hfy : f (y : M) = f₀ y := by simp [f, y.property]
     dsimp only [Z]
     rw [← hYeq, hsymm (f₀ y), hfy, eM.symmL_apply hyM]
   obtain ⟨V, hV, hVopen, hxV⟩ := mem_nhds_iff.mp hevU
@@ -191,7 +195,7 @@ def restrictCovariantDerivative
       have hcomp : extendOpenScalar U f ∘ (Subtype.val : U → M) = f := by
         classical
         funext y
-        simp [extendOpenScalar, y.2]
+        simp [extendOpenScalar, y.property]
       have hfExt : MDiffAt (extendOpenScalar U f) (x : M) := by
         refine mdifferentiableAt_comp_subtype_val_iff.1 ?_
         rwa [hcomp]
@@ -213,7 +217,7 @@ def restrictCovariantDerivative
         map_add, map_smul, extendOpenVectorField_coe]
       have hfx : extendOpenScalar U f (x : M) = f x := by
         classical
-        simp [extendOpenScalar, x.2]
+        simp [extendOpenScalar, x.property]
       rw [hfx, hderiv]
       simp only [ContinuousLinearEquiv.symm_apply_apply] }
 
@@ -235,7 +239,7 @@ theorem restrictCovariantDerivative_apply
       (tangentSpaceOpenEquiv (I := I) x).symm
         (cov Y (x : M) (tangentSpaceOpenEquiv (I := I) x v)) := by
   have hev : extendOpenVectorField U (VectorField.mpullback I I Subtype.val Y) =ᶠ[𝓝 (x : M)] Y := by
-    filter_upwards [U.isOpen.mem_nhds x.2] with z hz
+    filter_upwards [U.isOpen.mem_nhds x.property] with z hz
     rw [extendOpenVectorField_coe U _ ⟨z, hz⟩, mpullback_apply, mfderiv_subtype_val,
       ContinuousLinearMap.inverse_equiv]
     exact (tangentSpaceOpenEquiv (I := I) ⟨z, hz⟩).apply_symm_apply (Y z)
@@ -278,7 +282,7 @@ private lemma tangentSpaceOpenEquiv_mlieBracket_eq
   let φ : U → E := (extChartAt I (x : M)) ∘ (Subtype.val : U → M)
   have hφ : ContMDiffAt I 𝓘(ℝ, E) ∞ φ x :=
     (contMDiffAt_extChartAt (I := I) (x := (x : M))).comp x
-      (contMDiff_subtype_val (I := I) (U := U)).contMDiffAt
+      (contMDiff_subtypeVal (I := I) (U := U)).contMDiffAt
   have hXext := mdifferentiableAt_extendOpenVectorField hX
   have hYext := mdifferentiableAt_extendOpenVectorField hY
   have heqY : ∀ y : U, mvfderiv I φ y (Y y) =
@@ -372,7 +376,7 @@ private lemma exists_global_contMDiff_extension_of_contMDiff
   have hev_cond : ∀ᶠ y in 𝓝 x, y ∈ eU.baseSet ∧ (y : M) ∈ eM.baseSet ∧
       ∀ z : E, tangentSpaceOpenEquiv (I := I) y (eU.symmL ℝ y z) = eM.symmL ℝ (y : M) z := by
     filter_upwards [eU.open_baseSet.mem_nhds hxU,
-      continuousAt_subtype_val.eventually (eM.open_baseSet.mem_nhds hxM),
+      continuousAt_subtypeVal.eventually (eM.open_baseSet.mem_nhds hxM),
       eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := I) x]
       with y hyU hyM hsymm
     exact ⟨hyU, hyM, hsymm⟩
@@ -396,17 +400,17 @@ private lemma exists_global_contMDiff_extension_of_contMDiff
       exact contMDiffAt_const.congr_of_eventuallyEq hev0
   let G : M → E := fun z ↦ if hz : z ∈ U then gU ⟨z, hz⟩ else 0
   have hK_compact : IsCompact ((Subtype.val : U → M) '' _root_.tsupport ρ) :=
-    ρ.hasCompactSupport.isCompact.image continuous_subtype_val
+    ρ.hasCompactSupport.isCompact.image continuous_subtypeVal
   have hG_smooth : ContMDiff I 𝓘(ℝ, E) ∞ G := by
     intro z
     by_cases hz : z ∈ U
     · refine (contMDiffAt_subtype_iff (x := (⟨z, hz⟩ : U))).1 ?_
-      have hcomp : (fun y : U ↦ G y) = gU := by funext y; simp [G, y.2]
+      have hcomp : (fun y : U ↦ G y) = gU := by funext y; simp [G, y.property]
       rw [hcomp]
       exact hgU ⟨z, hz⟩
     · have hzK : z ∉ (Subtype.val : U → M) '' _root_.tsupport ρ := by
         rintro ⟨y, -, rfl⟩
-        exact hz y.2
+        exact hz y.property
       have hev0 : G =ᶠ[𝓝 z] 0 := by
         filter_upwards [hK_compact.isClosed.isOpen_compl.mem_nhds hzK] with w hw
         by_cases hwU : w ∈ U
@@ -450,7 +454,7 @@ private lemma exists_global_contMDiff_extension_of_contMDiff
     obtain ⟨hyU, hyM, hsymm⟩ := hV hyV
     have hYeq : eU.symmL ℝ y (f₀ y) = Y y := by
       simpa only [f₀, eU.symmL_apply hyU] using eU.symm_apply_apply_mk hyU (Y y)
-    have hGy : G (y : M) = f₀ y := by simp [G, y.2, gU, hρy]
+    have hGy : G (y : M) = f₀ y := by simp [G, y.property, gU, hρy]
     simp only [Z, hyM, ↓reduceIte, hGy]
     rw [← hYeq, hsymm (f₀ y)]
   obtain ⟨W, hW, hWopen, hxW⟩ := mem_nhds_iff.mp hevU
@@ -496,7 +500,7 @@ theorem contMDiffCovariantDerivative_restrictCovariantDerivative
         exact cov.isCovariantDerivativeOnUniv.congr_of_eventuallyEq
           (hZd.congr_of_eventuallyEq (hev_z.mono fun w hw ↦ congrArg (TotalSpace.mk' E w) hw))
           hZd Filter.univ_mem hev_z
-      filter_upwards [continuousAt_subtype_val.eventually hevM] with y hy
+      filter_upwards [continuousAt_subtypeVal.eventually hevM] with y hy
       refine congrArg (TotalSpace.mk' (E →L[ℝ] E)
         (E := fun w : U ↦ TangentSpace I w →L[ℝ] TangentSpace I w) y) ?_
       ext v
@@ -533,9 +537,9 @@ theorem restrictCovariantDerivative_curvatureTensor
   let XU := VectorField.mpullback I I (Subtype.val : U → M) X
   let YU := VectorField.mpullback I I (Subtype.val : U → M) Y
   let ZU := VectorField.mpullback I I (Subtype.val : U → M) Z
-  have hXU : CMDiff ∞ (T% XU) := hX.mpullback_vectorField contMDiff_subtype_val hinv le_rfl
-  have hYU : CMDiff ∞ (T% YU) := hY.mpullback_vectorField contMDiff_subtype_val hinv le_rfl
-  have hZU : CMDiff ∞ (T% ZU) := hZ.mpullback_vectorField contMDiff_subtype_val hinv le_rfl
+  have hXU : CMDiff ∞ (T% XU) := hX.mpullback_vectorField contMDiff_subtypeVal hinv le_rfl
+  have hYU : CMDiff ∞ (T% YU) := hY.mpullback_vectorField contMDiff_subtypeVal hinv le_rfl
+  have hZU : CMDiff ∞ (T% ZU) := hZ.mpullback_vectorField contMDiff_subtypeVal hinv le_rfl
   have hpulleval (W : Π z : M, TangentSpace I z) (y : U) :
       tangentSpaceOpenEquiv (I := I) y (VectorField.mpullback I I (Subtype.val : U → M) W y) =
         W (y : M) := by
@@ -557,7 +561,7 @@ theorem restrictCovariantDerivative_curvatureTensor
   have hbr : mlieBracket I XU YU x =
       VectorField.mpullback I I (Subtype.val : U → M) (mlieBracket I X Y) x :=
     (mpullback_mlieBracket (hX.mdifferentiable (by simp) (x : M))
-      (hY.mdifferentiable (by simp) (x : M)) contMDiff_subtype_val.contMDiffAt
+      (hY.mdifferentiable (by simp) (x : M)) contMDiff_subtypeVal.contMDiffAt
       (n := ∞) (by simp)).symm
   rw [← hXu, ← hYv, ← hZw, ← hXUx, ← hYUx, ← hZUx,
     (restrictCovariantDerivative cov U).curvatureTensor_apply x hXU hYU hZU,
@@ -589,7 +593,7 @@ theorem restrictCovariantDerivative_ricciTensor
       (((cov.curvatureTensor (x : M)).flip (tangentSpaceOpenEquiv (I := I) x u)).flip
         (tangentSpaceOpenEquiv (I := I) x v)) := by
     ext w
-    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearMap.flip_apply]
     have hcurv := restrictCovariantDerivative_curvatureTensor cov U x (e.symm w) u v
     have hew : tangentSpaceOpenEquiv (I := I) x (e.symm w) = w := e.apply_symm_apply w
@@ -752,7 +756,7 @@ theorem isLocallyConformallyFlat_of_global_conformal_flat
     g'.isLeviCivitaConnection_leviCivitaConnection.contMDiffCovariantDerivative le_rfl
   dsimp only at hflat
   let φU : (⊤ : Opens M) → ℝ := φ ∘ (Subtype.val : (⊤ : Opens M) → M)
-  have hφU : ContMDiff I 𝓘(ℝ) ∞ φU := hφ.comp contMDiff_subtype_val
+  have hφU : ContMDiff I 𝓘(ℝ) ∞ φU := hφ.comp contMDiff_subtypeVal
   refine ⟨⊤, trivial, φU, hφU, ?_⟩
   let gU := (g.restrictOpenTangentSpace (⊤ : Opens M)).rescale
     (fun y : (⊤ : Opens M) ↦ Real.exp (2 * φU y))
@@ -761,7 +765,7 @@ theorem isLocallyConformallyFlat_of_global_conformal_flat
   let _ : ContMDiffCovariantDerivative gU.leviCivitaConnection ∞ :=
     gU.isLeviCivitaConnection_leviCivitaConnection.contMDiffCovariantDerivative le_rfl
   have hiso : gU.IsLocalIsometry g' (Subtype.val : (⊤ : Opens M) → M) := {
-    contMDiff := contMDiff_subtype_val
+    contMDiff := contMDiff_subtypeVal
     isInvertible_mfderiv := fun y ↦
       ⟨tangentSpaceOpenEquiv (I := I) y, (mfderiv_subtype_val y).symm⟩
     apply_mfderiv := fun y v w ↦ by
@@ -826,7 +830,7 @@ theorem IsLocallyConformallyFlat.rescale
   let V : Opens M := U ⊓ ⟨{z : M | 0 < f x * f z}, hWopen⟩
   have hxV : x ∈ V := ⟨hxU, mul_self_pos.mpr (hf₀ x)⟩
   have hdiv_pos (y : V) : 0 < f (y : M) / f x := by
-    have hprod : 0 < f x * f (y : M) := y.2.2
+    have hprod : 0 < f x * f (y : M) := y.property.2
     have hsq : 0 < f x * f x := mul_self_pos.mpr (hf₀ x)
     have heq : f (y : M) / f x = (f x * f (y : M)) / (f x * f x) := by field_simp [hf₀ x]
     rw [heq]
@@ -834,7 +838,7 @@ theorem IsLocallyConformallyFlat.rescale
   let ψ : V → ℝ := fun y ↦ φ (Opens.inclusion (inf_le_left : V ≤ U) y) -
     (2 : ℝ)⁻¹ * Real.log (f (y : M) / f x)
   have hdiv_sm : ContMDiff I 𝓘(ℝ) ∞ (fun y : V ↦ f (y : M) / f x) :=
-    ((hf.comp contMDiff_subtype_val).mul contMDiff_const).congr fun y ↦ (div_eq_mul_inv _ _).symm
+    ((hf.comp contMDiff_subtypeVal).mul contMDiff_const).congr fun y ↦ (div_eq_mul_inv _ _).symm
   have hψ : ContMDiff I 𝓘(ℝ) ∞ ψ :=
     (hφ.comp (contMDiff_inclusion (inf_le_left : V ≤ U))).sub
       (contMDiff_const.mul (hdiv_sm.log fun y ↦ (hdiv_pos y).ne'))
@@ -866,10 +870,8 @@ theorem IsLocallyConformallyFlat.rescale
         exact (tangentSpaceOpenEquiv (I := I) (ι y)).apply_symm_apply _
       have hincl : tangentSpaceOpenEquiv (I := I) (ι y)
             (mfderiv I I (Opens.inclusion (inf_le_left : V ≤ U)) y v) =
-          tangentSpaceOpenEquiv (I := I) y v := by
-        have h' := tangentSpaceOpenEquiv_mfderiv_apply (I := I) (I' := I) (A := id)
-          (f := Opens.inclusion (inf_le_left : V ≤ U)) rfl v
-        simpa only [mfderiv_id, ContinuousLinearMap.id_apply] using h'
+          tangentSpaceOpenEquiv (I := I) y v :=
+        tangentSpaceOpenEquiv_mfderiv_inclusion_apply (I := I) (inf_le_left : V ≤ U) y v
       exact hev.trans hincl.symm
     apply_mfderiv := fun y v w ↦ by
       have hexp : Real.exp (2 * ψ y) * f (y : M) = f x * Real.exp (2 * φ (ι y)) := by
@@ -881,9 +883,7 @@ theorem IsLocallyConformallyFlat.rescale
           (tangentSpaceOpenEquiv (I := I) (ι y)).symm (tangentSpaceOpenEquiv (I := I) y u) := by
         apply (tangentSpaceOpenEquiv (I := I) (ι y)).injective
         rw [(tangentSpaceOpenEquiv (I := I) (ι y)).apply_symm_apply]
-        have h' := tangentSpaceOpenEquiv_mfderiv_apply (I := I) (I' := I) (A := id)
-          (f := ι) rfl u
-        simpa only [mfderiv_id, ContinuousLinearMap.id_apply] using h'
+        exact tangentSpaceOpenEquiv_mfderiv_inclusion_apply (I := I) (inf_le_left : V ≤ U) y u
       dsimp only [gU', gU, gV]
       simp only [ContMDiffNondegenerateMetric.rescale_apply,
         ContMDiffNondegenerateMetric.restrictOpenTangentSpace_apply,

@@ -24,6 +24,12 @@ asymptotics for exponential integrals $\int_a^b e(f(x))\, dx$, proved under stan
 - `CircleMethod.norm_intervalIntegral_stdExp_le_of_first_deriv`
 - `CircleMethod.norm_intervalIntegral_stdExp_le_of_second_deriv`
 - `CircleMethod.norm_intervalIntegral_stdExp_stationaryPhase_sub_le`
+
+## References
+
+* Adrian Barquero-Sanchez, Jack Heimrath, Bernd Sing, Nicolás Sirolli, Caylee Spivey, et al.,
+  *The distribution of $k$-free ideals in ray class groups*, arXiv:2608.13509 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

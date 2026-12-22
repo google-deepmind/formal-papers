@@ -799,7 +799,7 @@ private lemma sum_primes_gt_rpow_one_add_inv_log_le {x : ℝ} (hx : 3 ≤ x) {P 
         Real.rpow_le_rpow_of_nonpos (by positivity) hx_lt_p.le
           (neg_nonpos.mpr (div_nonneg zero_le_one hlogx_pos.le))
       have h2 : (x ^ (k + 1)) ^ (-(1 / Real.log x)) = (Real.exp (-1)) ^ (k + 1) := by
-        rw [Real.rpow_def_of_pos (by positivity), Real.log_pow, ← Real.exp_nat_mul]
+        rw [Real.rpow_def_of_pos (by positivity), Real.log_pow, ← Real.exp_natCast_mul]
         congr 1; field_simp [hlogx_pos.ne']
       have h3 : Real.exp (-1) ≤ 1 / 2 := by
         rw [Real.exp_neg, one_div]; exact inv_anti₀ two_pos (by linarith [Real.exp_one_gt_d9])
@@ -921,7 +921,7 @@ theorem exists_exp_sum_primesLE_eq_LFunction_one_add_inv_log :
     χ.LSeriesSummable_eulerLogCoeff hs₁_gt1
   have hz_split : z =
       (∑ p ∈ Nat.primesLE ⌊x⌋₊, (LSeries.term χ.eulerLogCoeff s₁ p - χ p / (p : ℂ))) +
-        ∑' n : ↑((Nat.primesLE ⌊x⌋₊ : Set ℕ)ᶜ), LSeries.term χ.eulerLogCoeff s₁ n.1 := by
+        ∑' n : ↑((Nat.primesLE ⌊x⌋₊ : Set ℕ)ᶜ), LSeries.term χ.eulerLogCoeff s₁ n.val := by
     dsimp only [z, LSeries]
     rw [← hsum_L.sum_add_tsum_compl (s := Nat.primesLE ⌊x⌋₊), Finset.sum_sub_distrib]; ring
   have hhead : ‖∑ p ∈ Nat.primesLE ⌊x⌋₊,
@@ -942,19 +942,19 @@ theorem exists_exp_sum_primesLE_eq_LFunction_one_add_inv_log :
     exact ((norm_sum_le _ _).trans (Finset.sum_le_sum hpt)).trans
       ((Finset.sum_div _ _ _).symm.le.trans ((div_le_iff₀ hlogx_pos).mpr (by linarith)))
   have htail : ‖∑' n : ↑((Nat.primesLE ⌊x⌋₊ : Set ℕ)ᶜ),
-      LSeries.term χ.eulerLogCoeff s₁ n.1‖ ≤ C_np + 93 := by
+      LSeries.term χ.eulerLogCoeff s₁ n.val‖ ≤ C_np + 93 := by
     have hsum_compl : Summable fun n : ↑((Nat.primesLE ⌊x⌋₊ : Set ℕ)ᶜ) ↦
-        ‖LSeries.term χ.eulerLogCoeff s₁ n.1‖ :=
+        ‖LSeries.term χ.eulerLogCoeff s₁ n.val‖ :=
       hsum_L.norm.comp_injective Subtype.val_injective
     refine (norm_tsum_le_tsum_norm hsum_compl).trans (hsum_compl.tsum_le_of_sum_le fun F ↦ ?_)
     classical
     let S : Finset ℕ := F.image Subtype.val
-    have hF_eq : ∑ u ∈ F, ‖LSeries.term χ.eulerLogCoeff s₁ u.1‖ =
+    have hF_eq : ∑ u ∈ F, ‖LSeries.term χ.eulerLogCoeff s₁ u.val‖ =
         ∑ n ∈ S, ‖LSeries.term χ.eulerLogCoeff s₁ n‖ :=
       (Finset.sum_image (f := fun n : ℕ ↦ ‖LSeries.term χ.eulerLogCoeff s₁ n‖)
         fun _ _ _ _ h ↦ Subtype.ext h).symm
     have hS_not : ∀ n ∈ S, n ∉ Nat.primesLE ⌊x⌋₊ := fun n hn ↦ by
-      obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hn; exact u.2
+      obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hn; exact u.property
     rw [hF_eq, ← Finset.sum_filter_add_sum_filter_not S Nat.Prime]
     have hP_bd : ∑ p ∈ S.filter Nat.Prime, ‖LSeries.term χ.eulerLogCoeff s₁ p‖ ≤ 93 := by
       refine (Finset.sum_le_sum fun p hp ↦ ?_).trans

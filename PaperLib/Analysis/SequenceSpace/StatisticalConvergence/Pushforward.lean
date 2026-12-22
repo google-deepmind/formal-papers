@@ -51,6 +51,8 @@ all proved under standard Lean axioms.
   `doi:10.1090/s0002-9947-1995-1260176-6`.
 * F. Móricz, *Statistical convergence of multiple sequences*, Arch. Math. **81** (2003), no. 1,
   82–89, `doi:10.1007/s00013-003-0506-9`.
+* Rasoul Abazari, *Statistical convergence in g-metric spaces*, arXiv:2103.05527 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -14,8 +14,14 @@ import Mathlib.MeasureTheory.Measure.Prod
 
 Worst-case pairwise coherence lower bounds for finite families of unit vectors in a
 finite-dimensional inner product space `H` over an `RCLike` scalar field `𝕜` (`ℝ` or `ℂ`):
-`gerzonBound`, `maxCoherence`, `welch_first_order_bound`, `orthoplex_bound`, `levenshtein_bound`,
-`exponential_coherence_bound`, and sharpness witness `maxCoherence_basisFun_fin_two`.
+`gerzonBound`, `mutualCoherence`, `maxCoherence`, `welch_first_order_bound`, `orthoplex_bound`,
+`levenshtein_bound`, `exponential_coherence_bound`, and sharpness witness
+`maxCoherence_basisFun_fin_two`.
+
+## References
+
+* K. Mahesh Krishna, *Discrete and Continuous Welch Bounds for Banach Spaces with Applications*,
+  arXiv:2201.00980 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -32,17 +38,37 @@ private lemma rcLike_finrank_real_eq_one_or_two (𝕜 : Type*) [RCLike 𝕜] :
     Module.finrank ℝ 𝕜 = 1 ∨ Module.finrank ℝ 𝕜 = 2 := by
   have := Module.finrank_pos (R := ℝ) (M := 𝕜); have := RCLike.finrank_le_two 𝕜; omega
 
-private lemma rcLike_im_eq_zero_of_finrank_eq_one {𝕜 : Type*} [RCLike 𝕜]
-    (h : Module.finrank ℝ 𝕜 = 1) (z : 𝕜) : RCLike.im z = 0 := by
-  have hI : (RCLike.I : 𝕜) = 0 := by
-    by_contra hI
-    have hli : LinearIndependent ℝ ![1, (RCLike.I : 𝕜)] := by
+private lemma rcLike_finrank_eq_two_iff_I_ne_zero (𝕜 : Type*) [RCLike 𝕜] :
+    Module.finrank ℝ 𝕜 = 2 ↔ (RCLike.I : 𝕜) ≠ 0 := by
+  refine ⟨fun h2 hI0 ↦ ?_, fun hI ↦ ?_⟩
+  · have hspan : Submodule.span ℝ {(1 : 𝕜)} = ⊤ := by
+      rw [eq_top_iff]; intro z _
+      have hz : z = (RCLike.re z) • (1 : 𝕜) := by
+        have := RCLike.re_add_im z
+        rw [hI0, mul_zero, add_zero] at this
+        simpa [RCLike.real_smul_eq_coe_mul] using this.symm
+      rw [hz]; exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton _))
+    have hle : Module.finrank ℝ 𝕜 ≤ 1 := by
+      have hcard := finrank_span_le_card (R := ℝ) ({(1 : 𝕜)} : Set 𝕜)
+      rw [hspan, finrank_top] at hcard
+      exact hcard.trans (by simp)
+    omega
+  · have hli : LinearIndependent ℝ ![1, (RCLike.I : 𝕜)] := by
       rw [LinearIndependent.pair_iff]; intro a b hab
       have ha : a = 0 := by
         simpa [RCLike.real_smul_eq_coe_mul, RCLike.I_re_ax] using congrArg RCLike.re hab
       subst ha; simp only [zero_smul, zero_add, smul_eq_zero, or_iff_left hI] at hab
       exact ⟨rfl, hab⟩
-    have hle := hli.fintype_card_le_finrank; simp [h] at hle
+    have hge := hli.fintype_card_le_finrank; simp only [Fintype.card_fin] at hge
+    have hle := RCLike.finrank_le_two 𝕜
+    omega
+
+private lemma rcLike_im_eq_zero_of_finrank_eq_one {𝕜 : Type*} [RCLike 𝕜]
+    (h : Module.finrank ℝ 𝕜 = 1) (z : 𝕜) : RCLike.im z = 0 := by
+  have hI : (RCLike.I : 𝕜) = 0 := by
+    by_contra hne
+    have h2 := (rcLike_finrank_eq_two_iff_I_ne_zero 𝕜).mpr hne
+    omega
   have hz := RCLike.re_add_im z; rw [hI, mul_zero, add_zero] at hz; rw [← hz, RCLike.ofReal_im]
 
 /-- The **Gerzon bound** `Z(d, 𝕜)`: `d ^ 2` when `Module.finrank ℝ 𝕜 = 2` and `d * (d + 1) / 2`
@@ -52,6 +78,16 @@ def gerzonBound (𝕜 : Type*) [RCLike 𝕜] (d : ℕ) : ℕ :=
 
 theorem gerzonBound_def (𝕜 : Type*) [RCLike 𝕜] (d : ℕ) :
     gerzonBound 𝕜 d = if Module.finrank ℝ 𝕜 = 2 then d ^ 2 else d * (d + 1) / 2 := by rfl
+
+@[simp low, grind =] theorem gerzonBound_of_I_eq_zero {𝕜 : Type*} [RCLike 𝕜]
+    (hI : (RCLike.I : 𝕜) = 0) (d : ℕ) : gerzonBound 𝕜 d = d * (d + 1) / 2 := by
+  have hne : Module.finrank ℝ 𝕜 ≠ 2 := fun h2 ↦
+    ((rcLike_finrank_eq_two_iff_I_ne_zero 𝕜).mp h2) hI
+  simp [gerzonBound, hne]
+
+@[simp low, grind =] theorem gerzonBound_of_I_ne_zero {𝕜 : Type*} [RCLike 𝕜]
+    (hI : (RCLike.I : 𝕜) ≠ 0) (d : ℕ) : gerzonBound 𝕜 d = d ^ 2 := by
+  simp [gerzonBound, (rcLike_finrank_eq_two_iff_I_ne_zero 𝕜).mpr hI]
 
 @[simp, grind =] theorem gerzonBound_complex (d : ℕ) : gerzonBound ℂ d = d ^ 2 := by
   simp [gerzonBound, Complex.finrank_real_complex]
@@ -73,6 +109,20 @@ theorem self_le_gerzonBound (𝕜 : Type*) [RCLike 𝕜] (d : ℕ) : d ≤ gerzo
     · simp
     · exact (Nat.le_div_iff_mul_le zero_lt_two).mpr (Nat.mul_le_mul_left (d + 1) (by omega))
 
+/-- When `1 < d`, the Gerzon bound strictly exceeds the ambient dimension `d`. -/
+theorem lt_gerzonBound (𝕜 : Type*) [RCLike 𝕜] {d : ℕ} (hd : 1 < d) :
+    d < gerzonBound 𝕜 d := by
+  unfold gerzonBound; split_ifs
+  · nlinarith
+  · have hle : d + 1 ≤ d * (d + 1) / 2 :=
+      (Nat.le_div_iff_mul_le zero_lt_two).mpr (by nlinarith)
+    omega
+
+/-- When `1 < d`, `1 < gerzonBound 𝕜 d`. -/
+theorem one_lt_gerzonBound (𝕜 : Type*) [RCLike 𝕜] {d : ℕ} (hd : 1 < d) :
+    1 < gerzonBound 𝕜 d :=
+  hd.trans (lt_gerzonBound 𝕜 hd)
+
 /-- Unified real-cast identity `Z(d, 𝕜) = d + (finrank ℝ 𝕜 / 2) * d * (d - 1)`. -/
 theorem cast_gerzonBound (𝕜 : Type*) [RCLike 𝕜] (d : ℕ) :
     (gerzonBound 𝕜 d : ℝ) =
@@ -83,48 +133,134 @@ theorem cast_gerzonBound (𝕜 : Type*) [RCLike 𝕜] (d : ℕ) :
     push_cast; ring
   · simp only [gerzonBound, h2, ↓reduceIte]; push_cast; ring
 
-variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+end GerzonAndCoherence
 
-private lemma offDiag_univ_nonempty {n : ℕ} (hn : 1 < n) :
-    (Finset.univ : Finset (Fin n)).offDiag.Nonempty :=
-  ⟨(⟨0, by omega⟩, ⟨1, by omega⟩), by simp⟩
+section MutualCoherence
+
+private lemma offDiag_image_eq {𝕜 ι H : Type*} [RCLike 𝕜] [NormedAddCommGroup H]
+    [InnerProductSpace 𝕜 H] (Φ : ι → H) :
+    (fun p : ι × ι ↦ ‖⟪Φ p.1, Φ p.2⟫_𝕜‖) '' {p : ι × ι | p.1 ≠ p.2} =
+      {t : ℝ | ∃ i j : ι, i ≠ j ∧ t = ‖⟪Φ i, Φ j⟫_𝕜‖} := by
+  ext t; simp only [Set.mem_image, Set.mem_ofPred_eq, Prod.exists]
+  exact ⟨fun ⟨a, b, hab, h⟩ ↦ ⟨a, b, hab, h.symm⟩, fun ⟨a, b, hab, h⟩ ↦ ⟨a, b, hab, h.symm⟩⟩
+
+variable {𝕜 ι H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [Fintype ι]
+variable (𝕜)
+
+/-- Mutual coherence `max_{i ≠ j} ‖⟪Φ i, Φ j⟫_𝕜‖` of `Φ : ι → H`, or `0` when
+`Fintype.card ι ≤ 1`. -/
+noncomputable def mutualCoherence (Φ : ι → H) : ℝ :=
+  if 1 < Fintype.card ι then
+    sSup ((fun p : ι × ι ↦ ‖⟪Φ p.1, Φ p.2⟫_𝕜‖) '' {p : ι × ι | p.1 ≠ p.2}) else 0
+
+/-- Definitional equation for `InnerProductSpace.mutualCoherence`. -/
+theorem mutualCoherence_def (Φ : ι → H) :
+    mutualCoherence 𝕜 Φ = if 1 < Fintype.card ι then
+      sSup ((fun p : ι × ι ↦ ‖⟪Φ p.1, Φ p.2⟫_𝕜‖) '' {p : ι × ι | p.1 ≠ p.2}) else 0 := by rfl
+
+/-- When `Fintype.card ι ≤ 1`, `InnerProductSpace.mutualCoherence 𝕜 Φ = 0`. -/
+theorem mutualCoherence_eq_zero_of_card_le_one (hι : Fintype.card ι ≤ 1) (Φ : ι → H) :
+    mutualCoherence 𝕜 Φ = 0 := by
+  rw [mutualCoherence_def, ite_eq_right_iff.mpr fun h ↦ absurd h (not_lt.mpr hι)]
+
+/-- When `1 < Fintype.card ι`, `mutualCoherence 𝕜 Φ` is the greatest off-diagonal inner norm. -/
+theorem isGreatest_norm_inner_mutualCoherence (hι : 1 < Fintype.card ι) (Φ : ι → H) :
+    IsGreatest {t : ℝ | ∃ i j : ι, i ≠ j ∧ t = ‖⟪Φ i, Φ j⟫_𝕜‖} (mutualCoherence 𝕜 Φ) := by
+  set S : Set ℝ := (fun p : ι × ι ↦ ‖⟪Φ p.1, Φ p.2⟫_𝕜‖) '' {p : ι × ι | p.1 ≠ p.2}
+  obtain ⟨i₀, j₀, hij₀⟩ := Fintype.exists_pair_of_one_lt_card hι
+  have hfin : S.Finite := Set.toFinite S
+  rw [mutualCoherence_def, ite_eq_left_iff.mpr fun h ↦ absurd hι h, ← offDiag_image_eq (𝕜 := 𝕜) Φ]
+  exact ⟨hfin.isCompact.sSup_mem ⟨_, (i₀, j₀), hij₀, rfl⟩, fun _ ht ↦ le_csSup hfin.bddAbove ht⟩
+
+/-- When `1 < Fintype.card ι`, `mutualCoherence 𝕜 Φ` is attained on some `i ≠ j`. -/
+theorem exists_ne_norm_inner_eq_mutualCoherence (hι : 1 < Fintype.card ι) (Φ : ι → H) :
+    ∃ i j : ι, i ≠ j ∧ ‖⟪Φ i, Φ j⟫_𝕜‖ = mutualCoherence 𝕜 Φ := by
+  obtain ⟨i, j, hij, heq⟩ := (isGreatest_norm_inner_mutualCoherence 𝕜 hι Φ).1
+  exact ⟨i, j, hij, heq.symm⟩
+
+/-- For any distinct indices `i ≠ j`, `‖⟪Φ i, Φ j⟫_𝕜‖ ≤ mutualCoherence 𝕜 Φ`. -/
+theorem norm_inner_le_mutualCoherence (Φ : ι → H) {i j : ι} (hij : i ≠ j) :
+    ‖⟪Φ i, Φ j⟫_𝕜‖ ≤ mutualCoherence 𝕜 Φ :=
+  (isGreatest_norm_inner_mutualCoherence 𝕜 (Fintype.one_lt_card_iff.mpr ⟨i, j, hij⟩) Φ).2
+    ⟨i, j, hij, rfl⟩
+
+/-- `InnerProductSpace.mutualCoherence 𝕜 Φ` is always nonnegative. -/
+theorem mutualCoherence_nonneg (Φ : ι → H) : 0 ≤ mutualCoherence 𝕜 Φ := by
+  by_cases hι : 1 < Fintype.card ι
+  · obtain ⟨i, j, hij⟩ := Fintype.exists_pair_of_one_lt_card hι
+    exact (norm_nonneg _).trans (norm_inner_le_mutualCoherence 𝕜 Φ hij)
+  · rw [mutualCoherence_eq_zero_of_card_le_one 𝕜 (not_lt.mp hι)]
+
+/-- When `1 < Fintype.card ι`, `mutualCoherence 𝕜 Φ ≤ r` iff `‖⟪Φ i, Φ j⟫_𝕜‖ ≤ r` for `i ≠ j`. -/
+theorem mutualCoherence_le_iff (hι : 1 < Fintype.card ι) (Φ : ι → H) {r : ℝ} :
+    mutualCoherence 𝕜 Φ ≤ r ↔ ∀ i j : ι, i ≠ j → ‖⟪Φ i, Φ j⟫_𝕜‖ ≤ r := by
+  refine ⟨fun hr i j hij ↦ (norm_inner_le_mutualCoherence 𝕜 Φ hij).trans hr, fun hr ↦ ?_⟩
+  obtain ⟨i, j, hij, heq⟩ := exists_ne_norm_inner_eq_mutualCoherence 𝕜 hι Φ
+  exact heq ▸ hr i j hij
+
+/-- When `1 < Fintype.card ι`, `r ≤ mutualCoherence 𝕜 Φ` iff some distinct pair achieves
+`r ≤ ‖⟪Φ i, Φ j⟫_𝕜‖`. -/
+theorem le_mutualCoherence_iff (hι : 1 < Fintype.card ι) (Φ : ι → H) {r : ℝ} :
+    r ≤ mutualCoherence 𝕜 Φ ↔ ∃ i j : ι, i ≠ j ∧ r ≤ ‖⟪Φ i, Φ j⟫_𝕜‖ := by
+  refine ⟨fun hr ↦ ?_, fun ⟨i, j, hij, hle⟩ ↦ hle.trans (norm_inner_le_mutualCoherence 𝕜 Φ hij)⟩
+  obtain ⟨i, j, hij, heq⟩ := exists_ne_norm_inner_eq_mutualCoherence 𝕜 hι Φ
+  exact ⟨i, j, hij, heq ▸ hr⟩
+
+end MutualCoherence
+
+section MaxCoherence
+
+variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
 variable (𝕜) in
 /-- Worst-case off-diagonal pairwise coherence `max_{j ≠ k} ‖⟪τ j, τ k⟫_𝕜‖` for `1 < n`. -/
-noncomputable def maxCoherence {n : ℕ} (hn : 1 < n) (τ : Fin n → H) : ℝ :=
-  (Finset.univ : Finset (Fin n)).offDiag.sup' (offDiag_univ_nonempty hn) fun p ↦ ‖⟪τ p.1, τ p.2⟫_𝕜‖
+@[expose] noncomputable def maxCoherence {n : ℕ} (_hn : 1 < n) (τ : Fin n → H) : ℝ :=
+  mutualCoherence 𝕜 τ
+
+variable (𝕜) in
+theorem maxCoherence_eq_mutualCoherence {n : ℕ} (_hn : 1 < n) (τ : Fin n → H) :
+    maxCoherence 𝕜 _hn τ = mutualCoherence 𝕜 τ := rfl
 
 variable (𝕜) in
 theorem maxCoherence_def {n : ℕ} (hn : 1 < n) (τ : Fin n → H) :
     maxCoherence 𝕜 hn τ = (Finset.univ : Finset (Fin n)).offDiag.sup'
-      ⟨(⟨0, by omega⟩, ⟨1, by omega⟩), by simp⟩ fun p ↦ ‖⟪τ p.1, τ p.2⟫_𝕜‖ := by rfl
+      ⟨(⟨0, by omega⟩, ⟨1, by omega⟩), by simp⟩ fun p ↦ ‖⟪τ p.1, τ p.2⟫_𝕜‖ := by
+  unfold maxCoherence
+  have hcard : 1 < Fintype.card (Fin n) := by simpa using hn
+  have hsup := isGreatest_norm_inner_mutualCoherence 𝕜 hcard τ
+  have hfin : IsGreatest {t : ℝ | ∃ i j : Fin n, i ≠ j ∧ t = ‖⟪τ i, τ j⟫_𝕜‖}
+      ((Finset.univ : Finset (Fin n)).offDiag.sup'
+        ⟨(⟨0, by omega⟩, ⟨1, by omega⟩), by simp⟩ fun p ↦ ‖⟪τ p.1, τ p.2⟫_𝕜‖) := by
+    refine ⟨?_, fun _ ⟨i, j, hij, ht⟩ ↦
+      ht ▸ Finset.le_sup' (fun p : Fin n × Fin n ↦ ‖⟪τ p.1, τ p.2⟫_𝕜‖)
+        (show (i, j) ∈ (Finset.univ : Finset (Fin n)).offDiag from
+          Finset.mem_offDiag.mpr ⟨Finset.mem_univ i, Finset.mem_univ j, hij⟩)⟩
+    obtain ⟨⟨i, j⟩, hij, heq⟩ := Finset.exists_mem_eq_sup'
+      (s := (Finset.univ : Finset (Fin n)).offDiag)
+      ⟨(⟨0, by omega⟩, ⟨1, by omega⟩), by simp⟩ (fun p ↦ ‖⟪τ p.1, τ p.2⟫_𝕜‖)
+    exact ⟨i, j, by simpa using hij, heq⟩
+  exact hsup.unique hfin
 
 /-- Every distinct pair `(j, k)` has inner-product magnitude bounded by `maxCoherence 𝕜 hn τ`. -/
 theorem norm_inner_le_maxCoherence {n : ℕ} (hn : 1 < n) (τ : Fin n → H) {j k : Fin n}
-    (hjk : j ≠ k) : ‖⟪τ j, τ k⟫_𝕜‖ ≤ maxCoherence 𝕜 hn τ := by
-  unfold maxCoherence
-  exact Finset.le_sup' (fun p : Fin n × Fin n ↦ ‖⟪τ p.1, τ p.2⟫_𝕜‖)
-    (show (j, k) ∈ (Finset.univ : Finset (Fin n)).offDiag by simp [hjk])
+    (hjk : j ≠ k) : ‖⟪τ j, τ k⟫_𝕜‖ ≤ maxCoherence 𝕜 hn τ :=
+  norm_inner_le_mutualCoherence 𝕜 τ hjk
 
 @[simp, grind =] theorem maxCoherence_le_iff {n : ℕ} (hn : 1 < n) (τ : Fin n → H) {c : ℝ} :
-    maxCoherence 𝕜 hn τ ≤ c ↔ ∀ j k, j ≠ k → ‖⟪τ j, τ k⟫_𝕜‖ ≤ c := by
-  unfold maxCoherence; rw [Finset.sup'_le_iff]
-  exact ⟨fun h j k hjk ↦ h (j, k) (by simp [hjk]), fun h ⟨j, k⟩ hm ↦ h j k (by simpa using hm)⟩
+    maxCoherence 𝕜 hn τ ≤ c ↔ ∀ j k, j ≠ k → ‖⟪τ j, τ k⟫_𝕜‖ ≤ c :=
+  mutualCoherence_le_iff 𝕜 (by simpa using hn) τ
 
 /-- `c ≤ maxCoherence 𝕜 hn τ` holds iff some distinct pair achieves `c ≤ ‖⟪τ j, τ k⟫_𝕜‖`. -/
 theorem le_maxCoherence_iff {n : ℕ} (hn : 1 < n) (τ : Fin n → H) {c : ℝ} :
-    c ≤ maxCoherence 𝕜 hn τ ↔ ∃ j k, j ≠ k ∧ c ≤ ‖⟪τ j, τ k⟫_𝕜‖ := by
-  unfold maxCoherence; rw [Finset.le_sup'_iff]
-  exact ⟨fun ⟨⟨j, k⟩, hm, hle⟩ ↦ ⟨j, k, by simpa using hm, hle⟩,
-    fun ⟨j, k, hjk, hle⟩ ↦ ⟨(j, k), by simp [hjk], hle⟩⟩
+    c ≤ maxCoherence 𝕜 hn τ ↔ ∃ j k, j ≠ k ∧ c ≤ ‖⟪τ j, τ k⟫_𝕜‖ :=
+  le_mutualCoherence_iff 𝕜 (by simpa using hn) τ
 
 variable (𝕜) in
 /-- Worst-case pairwise coherence is always nonnegative. -/
 theorem maxCoherence_nonneg {n : ℕ} (hn : 1 < n) (τ : Fin n → H) : 0 ≤ maxCoherence 𝕜 hn τ :=
-  (norm_nonneg _).trans (norm_inner_le_maxCoherence (𝕜 := 𝕜) hn τ
-    (show (⟨0, by omega⟩ : Fin n) ≠ ⟨1, by omega⟩ by intro h; injection h with h; omega))
+  mutualCoherence_nonneg 𝕜 τ
 
-end GerzonAndCoherence
+end MaxCoherence
 
 section PolynomialCoherenceBounds
 
@@ -303,7 +439,7 @@ private abbrev UpperPair (d : ℕ) := { p : Fin d × Fin d // p.1 < p.2 }
 
 private lemma sum_sq_split_upperPair {d : ℕ} (f : Fin d → Fin d → ℝ)
     (hsym : ∀ a b, f a b = f b a) : ∑ a : Fin d, ∑ b : Fin d, f a b =
-      (∑ a : Fin d, f a a) + 2 * ∑ p : UpperPair d, f p.1.1 p.1.2 := by
+      (∑ a : Fin d, f a a) + 2 * ∑ p : UpperPair d, f p.val.1 p.val.2 := by
   rw [Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ show f a b =
     (if a = b then f a b else 0) + (if a < b then f a b else 0) + (if b < a then f b a else 0) by
       rcases lt_trichotomy a b with h | rfl | h
@@ -315,7 +451,7 @@ private lemma sum_sq_split_upperPair {d : ℕ} (f : Fin d → Fin d → ℝ)
     simp
   have hlow : ∑ a : Fin d, ∑ b : Fin d, (if b < a then f b a else 0) =
       ∑ a : Fin d, ∑ b : Fin d, (if a < b then f a b else 0) := Finset.sum_comm
-  have hup : ∑ p : UpperPair d, f p.1.1 p.1.2 =
+  have hup : ∑ p : UpperPair d, f p.val.1 p.val.2 =
       ∑ a : Fin d, ∑ b : Fin d, (if a < b then f a b else 0) := by
     rw [← Finset.sum_subtype (Finset.univ.filter fun p : Fin d × Fin d ↦ p.1 < p.2)
       (fun _ ↦ by simp) (fun p ↦ f p.1 p.2), Finset.sum_filter, Fintype.sum_prod_type]
@@ -349,7 +485,7 @@ theorem orthoplex_bound [FiniteDimensional 𝕜 H] {n : ℕ}
         (WithLp.prodContinuousLinearEquiv 2 ℝ _ _).toLinearEquiv.finrank_eq, Module.finrank_prod,
         finrank_euclideanSpace_fin, finrank_euclideanSpace, finrank_euclideanSpace]
     rcases rcLike_finrank_real_eq_one_or_two 𝕜 with hfin1 | hfin2
-    · have : IsEmpty ImagIdx := ⟨fun q ↦ absurd q.2 (by omega)⟩
+    · have : IsEmpty ImagIdx := ⟨fun q ↦ absurd q.property (by omega)⟩
       rw [hdim, Fintype.card_eq_zero (α := ImagIdx), add_zero]
       simp only [gerzonBound, hfin1, OfNat.one_ne_ofNat, ↓reduceIte]; symm
       exact Nat.div_eq_of_eq_mul_left zero_lt_two (by nlinarith)
@@ -357,8 +493,8 @@ theorem orthoplex_bound [FiniteDimensional 𝕜 H] {n : ℕ}
       simp only [gerzonBound, hfin2, ↓reduceIte]; omega
   let v : Fin n → EuclideanSpace ℂ (Fin d) := fun j ↦ embedComplex 𝕜 (τ j)
   let F : Fin n → W := fun j ↦ toLp 2 (toLp 2 (fun a ↦ ‖v j a‖ ^ 2),
-    toLp 2 (toLp 2 (fun p ↦ Real.sqrt 2 * (v j p.1.1 * conj (v j p.1.2)).re),
-            toLp 2 (fun q ↦ Real.sqrt 2 * (v j q.1.1.1 * conj (v j q.1.1.2)).im)))
+    toLp 2 (toLp 2 (fun p ↦ Real.sqrt 2 * (v j p.val.1 * conj (v j p.val.2)).re),
+            toLp 2 (fun q ↦ Real.sqrt 2 * (v j q.val.val.1 * conj (v j q.val.val.2)).im)))
   let uI : W := toLp 2 (toLp 2 (fun _ ↦ 1 / Real.sqrt (d : ℝ)), 0)
   have huI : ‖uI‖ ^ 2 = 1 := by
     rw [withLp_prod_norm_sq]; simp [uI, EuclideanSpace.norm_sq_eq, Real.sq_sqrt hd_pos.le,
@@ -370,28 +506,29 @@ theorem orthoplex_bound [FiniteDimensional 𝕜 H] {n : ℕ}
   have hFinner : ∀ j k, ⟪F j, F k⟫_ℝ = ‖⟪τ j, τ k⟫_𝕜‖ ^ 2 := fun j k ↦ by
     rw [WithLp.prod_inner_apply, WithLp.prod_inner_apply]
     simp only [F, PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
-    have him_sum : ∑ q : ImagIdx, Real.sqrt 2 * (v k q.1.1.1 * conj (v k q.1.1.2)).im *
-          (Real.sqrt 2 * (v j q.1.1.1 * conj (v j q.1.1.2)).im) =
-        ∑ p : UpperPair d, Real.sqrt 2 * (v k p.1.1 * conj (v k p.1.2)).im *
-          (Real.sqrt 2 * (v j p.1.1 * conj (v j p.1.2)).im) := by
+    have him_sum : ∑ q : ImagIdx, Real.sqrt 2 * (v k q.val.val.1 * conj (v k q.val.val.2)).im *
+          (Real.sqrt 2 * (v j q.val.val.1 * conj (v j q.val.val.2)).im) =
+        ∑ p : UpperPair d, Real.sqrt 2 * (v k p.val.1 * conj (v k p.val.2)).im *
+          (Real.sqrt 2 * (v j p.val.1 * conj (v j p.val.2)).im) := by
       rcases rcLike_finrank_real_eq_one_or_two 𝕜 with hfin1 | hfin2
-      · have : IsEmpty ImagIdx := ⟨fun q ↦ absurd q.2 (by omega)⟩
+      · have : IsEmpty ImagIdx := ⟨fun q ↦ absurd q.property (by omega)⟩
         simp [v, Complex.mul_im, embedComplex_im_eq_zero hfin1]
       · exact (Equiv.subtypeUnivEquiv (α := UpperPair d) (fun _ ↦ hfin2)).sum_comp
-          (fun p ↦ Real.sqrt 2 * (v k p.1.1 * conj (v k p.1.2)).im *
-            (Real.sqrt 2 * (v j p.1.1 * conj (v j p.1.2)).im))
+          (fun p ↦ Real.sqrt 2 * (v k p.val.1 * conj (v k p.val.2)).im *
+            (Real.sqrt 2 * (v j p.val.1 * conj (v j p.val.2)).im))
     rw [him_sum, ← Finset.sum_add_distrib]
     let g : Fin d → Fin d → ℝ := fun a b ↦ ((conj (v j a) * v k a) * conj (conj (v j b) * v k b)).re
-    have hpair : ∀ p : UpperPair d, Real.sqrt 2 * (v k p.1.1 * conj (v k p.1.2)).re *
-          (Real.sqrt 2 * (v j p.1.1 * conj (v j p.1.2)).re) +
-        Real.sqrt 2 * (v k p.1.1 * conj (v k p.1.2)).im *
-          (Real.sqrt 2 * (v j p.1.1 * conj (v j p.1.2)).im) = 2 * g p.1.1 p.1.2 := fun p ↦ by
-      rw [show Real.sqrt 2 * (v k p.1.1 * conj (v k p.1.2)).re *
-            (Real.sqrt 2 * (v j p.1.1 * conj (v j p.1.2)).re) +
-          Real.sqrt 2 * (v k p.1.1 * conj (v k p.1.2)).im *
-            (Real.sqrt 2 * (v j p.1.1 * conj (v j p.1.2)).im) = (Real.sqrt 2 * Real.sqrt 2) *
-            ((v k p.1.1 * conj (v k p.1.2)).re * (v j p.1.1 * conj (v j p.1.2)).re +
-             (v k p.1.1 * conj (v k p.1.2)).im * (v j p.1.1 * conj (v j p.1.2)).im) by ring,
+    have hpair : ∀ p : UpperPair d, Real.sqrt 2 * (v k p.val.1 * conj (v k p.val.2)).re *
+          (Real.sqrt 2 * (v j p.val.1 * conj (v j p.val.2)).re) +
+        Real.sqrt 2 * (v k p.val.1 * conj (v k p.val.2)).im *
+          (Real.sqrt 2 * (v j p.val.1 * conj (v j p.val.2)).im) = 2 * g p.val.1 p.val.2 :=
+            fun p ↦ by
+      rw [show Real.sqrt 2 * (v k p.val.1 * conj (v k p.val.2)).re *
+            (Real.sqrt 2 * (v j p.val.1 * conj (v j p.val.2)).re) +
+          Real.sqrt 2 * (v k p.val.1 * conj (v k p.val.2)).im *
+            (Real.sqrt 2 * (v j p.val.1 * conj (v j p.val.2)).im) = (Real.sqrt 2 * Real.sqrt 2) *
+            ((v k p.val.1 * conj (v k p.val.2)).re * (v j p.val.1 * conj (v j p.val.2)).re +
+             (v k p.val.1 * conj (v k p.val.2)).im * (v j p.val.1 * conj (v j p.val.2)).im) by ring,
         Real.mul_self_sqrt (by norm_num)]; dsimp [g]; simp [Complex.mul_re, Complex.mul_im]; ring
     have hgsym : ∀ a b : Fin d, g a b = g b a := fun _ _ ↦ by
       dsimp [g]; simp [Complex.mul_re, Complex.mul_im]; ring

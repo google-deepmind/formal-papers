@@ -16,7 +16,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval
 
@@ -69,6 +69,12 @@ products.
   `Analysis.not_continuousAt_levelSetQuotient_sq_zero`,
   `Analysis.not_continuousAt_levelSetQuotient_nonvanishing_zero`: concrete non-vacuity and
   hypothesis-sharpness witnesses in Lean under standard Lean axioms.
+
+## References
+
+* Michel Duprez, Vanessa Lleras, Alexei Lozinski, Vincent Vigon, Lisl Weynans, *phi-FD, a second
+  order finite difference scheme for geometries defined by a level-set function: the Neumann
+  case*, arXiv:2609.28313 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -444,11 +450,11 @@ theorem contDiffAt_levelSetQuotient {U : Set E} {φ : E → ℝ} {F : E → G} {
         refine ⟨?_, hp.2⟩
         rw [mem_ball_zero_iff]
         calc ‖(t : ℝ) * p.1‖ = |(t : ℝ)| * ‖p.1‖ := by rw [norm_mul, Real.norm_eq_abs]
-          _ ≤ 1 * ‖p.1‖ := by gcongr; rw [abs_of_nonneg t.2.1]; exact t.2.2
+          _ ≤ 1 * ‖p.1‖ := by gcongr; rw [abs_of_nonneg t.property.1]; exact t.property.2
           _ < ε := by simpa using hp.1
       have hreg := TauCeti.contDiffOn_integral_smul_of_contDiffOn
         (μ := (volume : Measure I)) (g := fun _ : I ↦ (1 : ℝ)) (integrable_const 1)
-        continuous_subtype_val hW_open hInt_cd hBW
+        continuous_subtypeVal hW_open hInt_cd hBW
       refine hreg.congr fun p _ ↦ ?_
       change Q p = ∫ y : I, (1 : ℝ) • D_G ((y : ℝ) * p.1, p.2)
       simp only [one_smul]

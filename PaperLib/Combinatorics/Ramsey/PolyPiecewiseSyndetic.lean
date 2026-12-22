@@ -36,6 +36,11 @@ commutative groups, rings, thick additive subsemigroups, and `ℕ` under standar
 - Sharpness & witnesses: `Set.not_exists_poly_shift_const_one`,
   `Set.not_exists_poly_shift_singleton_zero`, `Set.exists_nonThick_addSubsemigroup_not_image`,
   `Set.exists_square_shift_isAddPiecewiseSyndeticSet_nat`.
+
+## References
+
+* Matt Bowen, *Composite Ramsey theorems via trees*, arXiv:2210.14311 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -68,7 +73,8 @@ theorem isThickSet_image_val_iff {G : Type*} [Semigroup G] {S : Subsemigroup G}
       (show (x : G) = (u : G) * (s₁ : G) by rw [hxeq, mul_assoc, ← hs₁eq])
     exact hval ▸ hxA
   · intro hA F
-    obtain ⟨g, hg⟩ := hS F; let F_S : Finset S := F.attach.image fun t ↦ ⟨t.1 * g, hg t.1 t.2⟩
+    obtain ⟨g, hg⟩ := hS F; let F_S : Finset S :=
+        F.attach.image fun t ↦ ⟨t.val * g, hg t.val t.property⟩
     obtain ⟨s, hs⟩ := hA F_S
     refine ⟨g * (s : G), fun t htF ↦ ?_⟩
     let u : S := ⟨t * g, hg t htF⟩
@@ -80,7 +86,7 @@ only if `(Subtype.val : S → G) ⁻¹' A` is thick in $S$. -/
 @[to_additive isAddThickSet_preimage_val_iff
   /-- A subset $A \subseteq G$ contained in an additively thick subsemigroup $S \le G$ is
   additively thick in $G$ if and only if `(Subtype.val : S → G) ⁻¹' A` is additively thick in $S$.
-  -/]
+-/]
 theorem isThickSet_preimage_val_iff {G : Type*} [Semigroup G] {S : Subsemigroup G}
     (hS : IsThickSet (S : Set G)) {A : Set G} (hA : A ⊆ (S : Set G)) :
     IsThickSet ((Subtype.val : S → G) ⁻¹' A) ↔ IsThickSet A := by
@@ -101,7 +107,7 @@ theorem isPiecewiseSyndeticSet_image_val_iff {G : Type*} [CommSemigroup G] {S : 
   constructor
   · intro hA; rw [isPiecewiseSyndeticSet_iff] at hA ⊢
     obtain ⟨K, ⟨k₀, hk₀⟩, hT⟩ := hA; obtain ⟨m, hm⟩ := hS K
-    let H : Finset S := K.attach.image fun k ↦ ⟨k.1 * m, hm k.1 k.2⟩
+    let H : Finset S := K.attach.image fun k ↦ ⟨k.val * m, hm k.val k.property⟩
     refine ⟨H, ⟨⟨k₀ * m, hm k₀ hk₀⟩,
       Finset.mem_image.mpr ⟨⟨k₀, hk₀⟩, Finset.mem_attach K _, rfl⟩⟩, fun F ↦ ?_⟩
     obtain ⟨g, hg⟩ := hT (insert m ((F ×ˢ K).image fun uk ↦ (uk.1 : G) * uk.2 * m * m))
@@ -247,7 +253,7 @@ theorem IsAddPiecewiseSyndeticSet.exists_poly_shift_isAddPiecewiseSyndeticSet
     intro a₀ ha₀; obtain ⟨u, d, col, hu, hd1, hdK, hc0, hcp⟩ := hmono a₀ v c
     let k : G := (col : G) + ∑ i, u i • v i
     have hk_mem : k ∈ K₀ := Finset.mem_union_left _
-      (Finset.mem_image.mpr ⟨(col.1, u), Finset.mem_product.mpr ⟨col.2, hBox hu⟩, rfl⟩)
+      (Finset.mem_image.mpr ⟨(col.val, u), Finset.mem_product.mpr ⟨col.property, hBox hu⟩, rfl⟩)
     have hka₀_T : k + a₀ ∈ T := mem_leftAddPreimageSet_iff.mp (Set.mem_iInter₂.mp ha₀ k hk_mem)
     have hka₀_Y : k + a₀ ∈ Y := by
       have hmem := hc_mem (a₀ + ∑ i, u i • v i)
@@ -258,7 +264,7 @@ theorem IsAddPiecewiseSyndeticSet.exists_poly_shift_isAddPiecewiseSyndeticSet
     rw [mem_leftAddPreimageSet_iff]
     let k' : G := (col : G) + ∑ i, (u i + (p i).eval (d : ℤ)) • v i
     have hk'_mem : k' ∈ K₀ := Finset.mem_union_right _ (Finset.mem_image.mpr
-      ⟨(col.1, u, d, p), Finset.mem_product.mpr ⟨col.2, Finset.mem_product.mpr ⟨hBox hu,
+      ⟨(col.val, u, d, p), Finset.mem_product.mpr ⟨col.property, Finset.mem_product.mpr ⟨hBox hu,
         Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨hd1, hdK⟩, hpF⟩⟩⟩, rfl⟩)
     have hk'a₀_T : k' + a₀ ∈ T := mem_leftAddPreimageSet_iff.mp (Set.mem_iInter₂.mp ha₀ k' hk'_mem)
     have hk'a₀_Y : k' + a₀ ∈ Y := by
@@ -341,7 +347,7 @@ theorem IsAddPiecewiseSyndeticSet.exists_ring_poly_shift_isAddPiecewiseSyndeticS
   classical
   let D : ℕ := F.sup fun p ↦ Finset.univ.sup fun i ↦ (p i).natDegree
   let ι' := {p : ι → Polynomial R // p ∈ F} × ι × Fin D
-  let v : ι' → R := fun t ↦ (t.1.1 t.2.1).coeff (t.2.2 : ℕ).succ * x t.2.1 ^ (t.2.2 : ℕ).succ
+  let v : ι' → R := fun t ↦ (t.1.val t.2.1).coeff (t.2.2 : ℕ).succ * x t.2.1 ^ (t.2.2 : ℕ).succ
   let toTuple (p : {q : ι → Polynomial R // q ∈ F}) : ι' → Polynomial ℤ := fun t ↦
     if t.1 = p then Polynomial.X ^ (t.2.2 : ℕ).succ else 0
   let F' : Finset (ι' → Polynomial ℤ) := F.attach.image toTuple
@@ -469,8 +475,9 @@ theorem IsAddPiecewiseSyndeticSet.exists_poly_shift_nat {A : Set ℕ}
     { carrier := {z : ℤ | (0 : ℤ) ≤ z}
       add_mem' := fun ha hb ↦ add_nonneg (Set.mem_ofPred_eq.mp ha) (Set.mem_ofPred_eq.mp hb) }
   let e : ℕ ≃+ S_nat :=
-    { toFun := fun n ↦ ⟨(n : ℤ), Int.natCast_nonneg n⟩, invFun := fun z ↦ z.1.toNat
-      left_inv := Int.toNat_natCast, right_inv := fun z ↦ Subtype.ext (Int.toNat_of_nonneg z.2)
+    { toFun := fun n ↦ ⟨(n : ℤ), Int.natCast_nonneg n⟩, invFun := fun z ↦ z.val.toNat
+      left_inv := Int.toNat_natCast, right_inv :=
+          fun z ↦ Subtype.ext (Int.toNat_of_nonneg z.property)
       map_add' := fun m n ↦ Subtype.ext (Nat.cast_add m n) }
   have hev : ∀ (p : Polynomial ℕ) (n : ℕ),
       (p.map (Nat.castRingHom ℤ)).eval (n : ℤ) = ((p.eval n : ℕ) : ℤ) := fun p n ↦ by
@@ -559,7 +566,7 @@ theorem exists_nonThick_addSubsemigroup_not_image :
     have h0 : (0 + s : ℤ) = 0 := hs 0 (by simp)
     have h1 : (1 + s : ℤ) = 0 := hs 1 (by simp); omega
   · have himg : ((Subtype.val : S → ℤ) '' (Set.univ : Set S)) = {0} := by
-      ext x; exact ⟨fun ⟨y, _, hy⟩ ↦ hy ▸ y.2, fun hx ↦ ⟨⟨0, rfl⟩, trivial, hx.symm⟩⟩
+      ext x; exact ⟨fun ⟨y, _, hy⟩ ↦ hy ▸ y.property, fun hx ↦ ⟨⟨0, rfl⟩, trivial, hx.symm⟩⟩
     rw [himg]; exact not_exists_poly_shift_singleton_zero.1
 
 /-- **Concrete nontrivial polynomial shift witness on `ℕ`**: `{n : ℕ | Even n}` is a proper

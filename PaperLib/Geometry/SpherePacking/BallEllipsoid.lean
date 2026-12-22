@@ -33,6 +33,11 @@ directional half-sums, and exact evaluation of the unit-ball integral in dimensi
   `EuclideanGeometry.ballIntegrand`, `EuclideanGeometry.setIntegral_ballIntegrand_unitBall`.
 - **Nontriviality witnesses**: `EuclideanGeometry.isPrimitiveIntVec_stdBasis`,
   `EuclideanGeometry.not_isPrimitiveIntVec_two_smul`.
+
+## References
+
+* William Verreault, *Plank theorems and their applications: a survey*, arXiv:2203.05540 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -339,17 +344,17 @@ theorem exists_admissible_primitive_ballEllipsoid (n : ℕ) {R : ℝ} (hR : 0 < 
   classical
   let Z := primitiveLatticeBall n R; let ZPos := Z.filter isLexPos
   let eVec : (z : ZPos) → EuclideanSpace ℝ (Fin n) :=
-    fun z ↦ ‖intToEuclid z.1‖⁻¹ • intToEuclid z.1
-  have hz_pos : ∀ z : ZPos, 0 < ‖intToEuclid z.1‖ := fun z ↦
-    (mem_primitiveLatticeBall_iff.mp (Finset.mem_filter.mp z.2).1).2.1
+    fun z ↦ ‖intToEuclid z.val‖⁻¹ • intToEuclid z.val
+  have hz_pos : ∀ z : ZPos, 0 < ‖intToEuclid z.val‖ := fun z ↦
+    (mem_primitiveLatticeBall_iff.mp (Finset.mem_filter.mp z.property).1).2.1
   have heVec_norm : ∀ z : ZPos, ‖eVec z‖ = 1 := fun z ↦ by
-    rw [show eVec z = ‖intToEuclid z.1‖⁻¹ • intToEuclid z.1 from rfl, norm_smul,
+    rw [show eVec z = ‖intToEuclid z.val‖⁻¹ • intToEuclid z.val from rfl, norm_smul,
       Real.norm_of_nonneg (inv_nonneg.mpr (hz_pos z).le), inv_mul_cancel₀ (hz_pos z).ne']
   let θ : (Fin n → ℤ) → ℝ := fun z ↦ √(R ^ 2 / ‖intToEuclid z‖ ^ 2 - 1)
   obtain ⟨ε, hε⟩ := InnerProductSpace.exists_signs_abs_inner_sub_ge eVec heVec_norm
-    (fun _ ↦ 0) (fun z ↦ θ z.1) (fun _ ↦ Real.sqrt_nonneg _)
+    (fun _ ↦ 0) (fun z ↦ θ z.val) (fun _ ↦ Real.sqrt_nonneg _)
   let u : EuclideanSpace ℝ (Fin n) :=
-    ∑ z : ZPos, ((if ε z then (1 : ℝ) else -1) * θ z.1) • eVec z
+    ∑ z : ZPos, ((if ε z then (1 : ℝ) else -1) * θ z.val) • eVec z
   have hnegZ : ∀ {w}, w ∈ Z → -w ∈ Z := fun {w} hw ↦ by
     simpa [Z, mem_primitiveLatticeBall_iff] using mem_primitiveLatticeBall_iff.mp hw
   have hprim_adm : ∀ z₀ : Fin n → ℤ, IsPrimitiveIntVec z₀ →
@@ -399,7 +404,7 @@ theorem exists_admissible_primitive_ballEllipsoid (n : ℕ) {R : ℝ} (hR : 0 < 
     let f : (Fin n → ℤ) → ℝ :=
       fun z ↦ (|⟪intToEuclid z, v⟫| / ‖intToEuclid z‖) * θ z
     have hle_pos : ‖u‖ ≤ ∑ z ∈ ZPos, f z := by
-      rw [huv, show u = ∑ z : ZPos, ((if ε z then (1 : ℝ) else -1) * θ z.1) • eVec z
+      rw [huv, show u = ∑ z : ZPos, ((if ε z then (1 : ℝ) else -1) * θ z.val) • eVec z
         from rfl, sum_inner, ← Finset.sum_coe_sort ZPos f]
       refine Finset.sum_le_sum fun z _ ↦ (le_abs_self _).trans_eq ?_
       dsimp only [eVec, f, θ]; rw [real_inner_smul_left, real_inner_smul_left]

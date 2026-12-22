@@ -32,6 +32,11 @@ subspace.
   `FunctionalConnections.recursive`, `FunctionalConnections.recursive_def`,
   `FunctionalConnections.apply_recursive`, `FunctionalConnections.recursive_eq_self`,
   `FunctionalConnections.recursive_idempotent`, `FunctionalConnections.range_recursive_eq`.
+
+## References
+
+* Carl Leake, *The Theory of Functional Connections on Vector Spaces*, arXiv:2302.10223 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -23,7 +23,7 @@ $\delta_2(X) \le \mathrm{dist}(X, \mathbb{C} I)$ for arbitrary finite square mat
 
 - `InnerProductSpace.exists_sphere_minimizer_complexWidth_eq_complexIndiameter`: unit-sphere
   minimizer orthogonality and exact equality $\omega(L(\overline{B})) = \delta(L(\overline{B}))
-  = 2 \|L x_0\|$ for injective real-linear maps $L : E \to \mathbb{C}$ from a two-dimensional
+  = 2 \|L x_0\|$ for injective real-linear maps $L: E \to \mathbb{C}$ from a two-dimensional
   real inner product space.
 - `Matrix.numericalRangeWidth_eq_numericalRangeIndiameter_fin_two`,
   `Matrix.numericalRangeWidth_eq_numericalRangeIndiameter_of_card_eq_two`: equality
@@ -45,9 +45,9 @@ $\delta_2(X) \le \mathrm{dist}(X, \mathbb{C} I)$ for arbitrary finite square mat
 
 ## Source correspondence
 
-- `\label{thm:an-matrix-elliptical-sphere-minimizer}`:
+-
   `InnerProductSpace.exists_sphere_minimizer_complexWidth_eq_complexIndiameter`.
-- `\label{thm:an-matrix-numrange-width-fintwo}`:
+-
   `Matrix.numericalRangeWidth_eq_numericalRangeIndiameter_fin_two`,
   `Matrix.numericalRangeWidth_eq_numericalRangeIndiameter_of_card_eq_two`,
   `Matrix.numericalRangeInradius_fin_two_const_diag`,
@@ -55,11 +55,17 @@ $\delta_2(X) \le \mathrm{dist}(X, \mathbb{C} I)$ for arbitrary finite square mat
   `Matrix.numericalRangeIndiameter_le_l2_opNorm_of_card_eq_two`,
   `Matrix.ellipticalWidth_le_l2_opNorm_sub_smul_one`,
   `Matrix.ellipticalWidth_le_infDist_scalar`.
-- `\label{thm:an-matrix-clm-elliptical-width}`:
+-
   `ContinuousLinearMap.complexWidth_numericalRange_eq_complexIndiameter`,
   `ContinuousLinearMap.complexIndiameter_numericalRange_le_opNorm`,
   `ContinuousLinearMap.complexIndiameter_compression_le_opNorm_sub_smul_one`,
   `ContinuousLinearMap.complexIndiameter_compression_le_infDist_scalar`.
+
+## References
+
+* Jean-Christophe Bourin, Eun-Young Lee, *Eigenvalue inequalities for positive block matrices
+  with the inradius of the numerical range*, arXiv:2111.15180 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

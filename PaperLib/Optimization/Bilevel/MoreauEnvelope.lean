@@ -40,6 +40,12 @@ weak-convexity sharpness example on `ℝ × ℝ`.
   `paramFenchelArgmax_eq_of_hasFDerivWithinAt`, `norm_paramFenchelArgmax_sub_le`,
   `hasFDerivAt_paramFenchelConj`, `continuous_paramFenchelConj_grad`.
 - **Sharpness**: `exists_bivariateWeaklyConvex_and_not`.
+
+## References
+
+* Xiaoning Bai, Shangzhi Zeng, Jin Zhang, Lezhi Zhang, *Alternating Gradient-Type Algorithm for
+  Bilevel Optimization with Inexact Lower-Level Solutions via Moreau Envelope-based
+  Reformulation*, arXiv:2412.18929 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

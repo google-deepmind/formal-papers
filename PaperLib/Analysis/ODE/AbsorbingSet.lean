@@ -9,7 +9,9 @@ public import Mathlib.Topology.MetricSpace.Antilipschitz
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 import PaperLib.Analysis.ODE.LyapunovComparison
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Topology.Order.Compact
 
 /-!
@@ -74,6 +76,11 @@ All results are proved in Lean with standard axioms.
   `ODE.isCoercive_and_bounded_neg_id_lpTwo_witness`, `ODE.isCoercive_two_smul_add_const_witness`,
   `ODE.not_exists_isAbsorbingSet_id_real`, `ODE.not_coercive_dissipative_id_real`,
   `ODE.not_exists_isAbsorbingSet_zero_real`.
+
+## References
+
+* Albert Alcalde, Giovanni Fantuzzi, *Data-driven discovery of polynomial ODEs with provably
+  bounded solutions*, arXiv:2604.26933 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -304,7 +311,7 @@ theorem isBounded_range_of_lyapunov_sublevel {E : Type*} [NormedAddCommGroup E]
     {v : E → ℝ} {x : ℝ → E} {c : ℝ} (hcoerc : IsCoercive v)
     (hbound : ∀ t ≥ (0 : ℝ), v (x t) ≤ c) :
     IsBounded (Set.range (fun t : {t : ℝ // 0 ≤ t} ↦ x t)) :=
-  (hcoerc.isBounded_sublevel c).subset (by rintro _ ⟨t, rfl⟩; exact hbound t.1 t.2)
+  (hcoerc.isBounded_sublevel c).subset (by rintro _ ⟨t, rfl⟩; exact hbound t.val t.property)
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 

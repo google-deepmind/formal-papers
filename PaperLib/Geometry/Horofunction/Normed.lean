@@ -1,22 +1,21 @@
 module
 
 public import PaperLib.Analysis.NormedSpace.Smoothness
-public import PaperLib.Geometry.Horofunction.Compactification
+public import PaperLib.Geometry.Horofunction.Pointwise
 public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Topology.ContinuousMap.Compact
 
 import PaperLib.Analysis.LocallyConvex.ConeSeparation
 import PaperLib.Topology.ContinuousMap.ExtremePoints
-import Mathlib.Topology.MetricSpace.PiNat
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
 /-!
 # Pointwise Metric Compactification, Normed Busemann Rays, and Walsh's Extreme-Point Theorem
 
-This module builds the bridge between the compact-open horofunction compactification in
-$C(X, \mathbb{R})$ (`Metric.HorofunctionCompactification`) and the pointwise metric
-compactification in $\mathbb{R}^X$ (`Metric.MetricCompactification`), computes Busemann functions
+This module bridges the compact-open horofunction compactification in $C(X, \mathbb{R})$
+(`Metric.HorofunctionCompactification`) and the pointwise metric compactification in $\mathbb{R}^X$
+(`Metric.MetricCompactification` / `Metric.MetricFunctionalSpace`), computes Busemann functions
 along linear rays in real seminormed spaces via directional norm tangents and the Ascoli--Mazur
 support-functional representation, and proves Walsh's theorem embedding all real extreme points of
 the dual closed unit ball into the metric compactification.
@@ -49,9 +48,14 @@ the dual closed unit ball into the metric compactification.
   `ContinuousMap.neg_eval_mem_closure_range_metricInternalMap`,
   `ContinuousMap.eval_zero_mem_closure_range_metricInternalMap_Icc`,
   `NormedSpace.zero_mem_closedBall_and_notMem_closure_range_metricInternalMap_real`.
+
+## References
+
+* Armando W. Gutiérrez, Olavi Nevanlinna, *Metric functionals and weak convergence*,
+  arXiv:2506.04154 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Function Set Topology
 
@@ -64,9 +68,9 @@ section PointwiseBridge
 variable {X : Type*} [PseudoMetricSpace X]
 
 /-- The pointwise *internal distance map* `metricInternalMap b w : X → ℝ` based at $b \in X$,
-sending $x \in X$ to $d(x, w) - d(b, w)$. -/
-def metricInternalMap (b w : X) : X → ℝ :=
-  fun x ↦ dist x w - dist b w
+sending $x \in X$ to $d(x, w) - d(b, w)$. Thin alias for `Metric.metricFunctional`. -/
+@[expose] def metricInternalMap (b w : X) : X → ℝ :=
+  metricFunctional b w
 
 /-- Definitional unfolding of `Metric.metricInternalMap`. -/
 theorem metricInternalMap_def (b w : X) :
@@ -80,161 +84,95 @@ theorem metricInternalMap_apply (b w x : X) :
 
 /-- Every internal distance map `metricInternalMap b w` vanishes at the basepoint $b$. -/
 theorem metricInternalMap_apply_base (b w : X) : metricInternalMap b w b = 0 :=
-  sub_self _
+  metricFunctional_apply_base b w
 
 /-- The *metric compactification* of a pseudometric space $X$ based at $b \in X$: the closure of
 `Set.range (metricInternalMap b)` in $X \to \mathbb{R}$ equipped with the product (pointwise)
-topology. -/
+topology, canonically `Metric.MetricFunctionalSpace b`. -/
 abbrev MetricCompactification (b : X) : Type _ :=
   closure (Set.range (metricInternalMap b))
 
-private lemma closure_range_metricInternalMap_eq_image (b : X) :
-    closure (Set.range (metricInternalMap b)) =
-      (fun f : C(X, ℝ) ↦ (f : X → ℝ)) '' closure (Set.range (horofunctionMap b)) := by
-  have hcont : Continuous (fun f : C(X, ℝ) ↦ (f : X → ℝ)) :=
-    continuous_pi fun x ↦ continuous_eval_const x
-  have himg :
-      (fun f : C(X, ℝ) ↦ (f : X → ℝ)) '' Set.range (horofunctionMap b) =
-        Set.range (metricInternalMap b) := by
-    ext f
-    simp only [Set.mem_image, Set.mem_range]
-    constructor
-    · rintro ⟨_, ⟨w, rfl⟩, rfl⟩
-      exact ⟨w, rfl⟩
-    · rintro ⟨w, rfl⟩
-      exact ⟨horofunctionMap b w, ⟨w, rfl⟩, rfl⟩
-  have hclosed :
-      IsClosed
-        ((fun f : C(X, ℝ) ↦ (f : X → ℝ)) '' closure (Set.range (horofunctionMap b))) :=
-    ((isCompact_closure_range_horofunctionMap b).image hcont).isClosed
-  refine Subset.antisymm ?_ ?_
-  · exact closure_minimal (himg ▸ Set.image_mono subset_closure) hclosed
-  · exact (image_closure_subset_closure_image hcont).trans (by rw [himg])
-
 /-- The closure of `Set.range (metricInternalMap b)` in $X \to \mathbb{R}$ is compact. -/
 theorem isCompact_closure_range_metricInternalMap (b : X) :
-    IsCompact (closure (Set.range (metricInternalMap b))) := by
-  rw [closure_range_metricInternalMap_eq_image]
-  exact (isCompact_closure_range_horofunctionMap b).image
-    (continuous_pi fun x ↦ continuous_eval_const x)
+    IsCompact (closure (Set.range (metricInternalMap b))) :=
+  isCompact_metricFunctionalSpace b
 
 /-- `MetricCompactification b` is compact in any pseudometric space $X$. -/
 instance instCompactSpaceMetricCompactification (b : X) :
     CompactSpace (MetricCompactification b) :=
-  isCompact_iff_compactSpace.mp (isCompact_closure_range_metricInternalMap b)
+  instCompactSpaceMetricFunctionalSpace b
 
 /-- A function $f : X \to \mathbb{R}$ lies in `closure (Set.range (metricInternalMap b))` if and
 only if it is continuous and lies in `closure (Set.range (horofunctionMap b))`. -/
 theorem mem_closure_range_metricInternalMap_iff {b : X} {f : X → ℝ} :
     f ∈ closure (Set.range (metricInternalMap b)) ↔
-      ∃ hf : Continuous f, (⟨f, hf⟩ : C(X, ℝ)) ∈ closure (Set.range (horofunctionMap b)) := by
-  rw [closure_range_metricInternalMap_eq_image]
-  constructor
-  · rintro ⟨g, hg, rfl⟩
-    exact ⟨g.continuous, hg⟩
-  · rintro ⟨hf, hmem⟩
-    exact ⟨⟨f, hf⟩, hmem, rfl⟩
+      ∃ hf : Continuous f, (⟨f, hf⟩ : C(X, ℝ)) ∈ closure (Set.range (horofunctionMap b)) :=
+  mem_metricFunctionalSpace_iff_mem_horofunctionCompactification
 
 /-- Canonical homeomorphism between the compact-open horofunction compactification
 `HorofunctionCompactification b` and the pointwise metric compactification
 `MetricCompactification b`. -/
-noncomputable def horofunctionCompactificationEquivMetricCompactification (b : X) :
+@[expose] noncomputable def horofunctionCompactificationEquivMetricCompactification (b : X) :
     HorofunctionCompactification b ≃ₜ MetricCompactification b :=
-  let toFun : HorofunctionCompactification b → MetricCompactification b := fun ξ ↦
-    ⟨(ξ.1 : X → ℝ), mem_closure_range_metricInternalMap_iff.mpr ⟨ξ.1.continuous, ξ.2⟩⟩
-  have hcont : Continuous toFun :=
-    ((continuous_pi fun x ↦ continuous_eval_const x).comp continuous_subtype_val).subtype_mk _
-  have hinj : Function.Injective toFun := fun _ _ h ↦
-    Subtype.ext (DFunLike.coe_injective (congrArg Subtype.val h))
-  have hsurj : Function.Surjective toFun := fun η ↦ by
-    obtain ⟨hcont', hmem⟩ := mem_closure_range_metricInternalMap_iff.mp η.2
-    exact ⟨⟨⟨η.1, hcont'⟩, hmem⟩, Subtype.ext rfl⟩
-  Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective toFun ⟨hinj, hsurj⟩) hcont
+  horofunctionCompactificationHomeomorph b
 
 @[simp, grind =]
 theorem horofunctionCompactificationEquivMetricCompactification_apply (b : X)
     (ξ : HorofunctionCompactification b) (x : X) :
-    (horofunctionCompactificationEquivMetricCompactification b ξ).1 x = ξ.1 x :=
-  rfl
+    (horofunctionCompactificationEquivMetricCompactification b ξ).val x = ξ.val x :=
+  horofunctionCompactificationHomeomorph_apply b ξ x
 
 @[simp, grind =]
 theorem horofunctionCompactificationEquivMetricCompactification_symm_apply (b : X)
     (η : MetricCompactification b) (x : X) :
-    ((horofunctionCompactificationEquivMetricCompactification b).symm η).1 x = η.1 x := by
-  have h := congrArg (fun ζ : MetricCompactification b ↦ ζ.1 x)
-    ((horofunctionCompactificationEquivMetricCompactification b).apply_symm_apply η)
-  simpa only [horofunctionCompactificationEquivMetricCompactification_apply] using h
+    ((horofunctionCompactificationEquivMetricCompactification b).symm η).val x = η.val x :=
+  horofunctionCompactificationHomeomorph_symm_apply b η x
 
 /-- Every function in `closure (Set.range (metricInternalMap b))` is $1$-Lipschitz. -/
 theorem lipschitzWith_one_of_mem_closure_range_metricInternalMap {b : X} {f : X → ℝ}
-    (hf : f ∈ closure (Set.range (metricInternalMap b))) : LipschitzWith 1 f := by
-  obtain ⟨hcont, hmem⟩ := mem_closure_range_metricInternalMap_iff.mp hf
-  exact HorofunctionCompactification.lipschitzWith_one_val ⟨⟨f, hcont⟩, hmem⟩
+    (hf : f ∈ closure (Set.range (metricInternalMap b))) : LipschitzWith 1 f :=
+  lipschitzWith_one_of_mem_metricFunctionalSpace hf
 
 /-- Every function in `closure (Set.range (metricInternalMap b))` vanishes at the basepoint $b$. -/
 theorem apply_base_of_mem_closure_range_metricInternalMap {b : X} {f : X → ℝ}
-    (hf : f ∈ closure (Set.range (metricInternalMap b))) : f b = 0 := by
-  obtain ⟨hcont, hmem⟩ := mem_closure_range_metricInternalMap_iff.mp hf
-  exact HorofunctionCompactification.val_apply_base ⟨⟨f, hcont⟩, hmem⟩
+    (hf : f ∈ closure (Set.range (metricInternalMap b))) : f b = 0 :=
+  apply_base_of_mem_metricFunctionalSpace hf
 
 /-- Pointwise bound $|f(x)| \le d(x, b)$ for every
 $f \in \overline{\mathrm{range}(\mathrm{metricInternalMap}\ b)}$. -/
 theorem abs_le_of_mem_closure_range_metricInternalMap {b : X} {f : X → ℝ}
-    (hf : f ∈ closure (Set.range (metricInternalMap b))) (x : X) : |f x| ≤ dist x b := by
-  obtain ⟨hcont, hmem⟩ := mem_closure_range_metricInternalMap_iff.mp hf
-  exact HorofunctionCompactification.abs_val_le ⟨⟨f, hcont⟩, hmem⟩ x
+    (hf : f ∈ closure (Set.range (metricInternalMap b))) (x : X) : |f x| ≤ dist x b :=
+  abs_apply_le_of_mem_metricFunctionalSpace hf x
 
 /-- Continuity of `metricInternalMap b : X → (X → ℝ)` into the product topology. -/
 @[continuity, fun_prop]
 theorem continuous_metricInternalMap (b : X) : Continuous (metricInternalMap b) :=
-  continuous_pi fun _ ↦ (continuous_const.dist continuous_id).sub
-    (continuous_const.dist continuous_id)
+  continuous_metricFunctional b
 
 /-- When $X$ is compact, `Set.range (metricInternalMap b)` is already closed in $X \to \mathbb{R}$,
 hence equals its closure. -/
 theorem closure_range_metricInternalMap_eq_range_of_isCompact [CompactSpace X] (b : X) :
     closure (Set.range (metricInternalMap b)) = Set.range (metricInternalMap b) :=
-  (isCompact_range (continuous_metricInternalMap b)).isClosed.closure_eq
+  closure_range_metricFunctional_eq_range_of_isCompact b
 
 /-- In a separable pseudometric space $X$, `MetricCompactification b` is metrizable. -/
 theorem metrizableSpace_metricCompactification [TopologicalSpace.SeparableSpace X] (b : X) :
-    TopologicalSpace.MetrizableSpace (MetricCompactification b) := by
-  have : Nonempty X := ⟨b⟩
-  let d : ℕ → X := TopologicalSpace.denseSeq X
-  refine Metric.PiNatEmbed.TopologicalSpace.MetrizableSpace.of_countable_separating
-    (fun n (η : MetricCompactification b) ↦ η.1 (d n))
-    (fun n ↦ (continuous_apply (d n)).comp continuous_subtype_val) ?_
-  intro η₁ η₂ hne
-  by_contra! h
-  apply hne
-  apply Subtype.ext
-  have h1 : Continuous η₁.1 :=
-    (lipschitzWith_one_of_mem_closure_range_metricInternalMap η₁.2).continuous
-  have h2 : Continuous η₂.1 :=
-    (lipschitzWith_one_of_mem_closure_range_metricInternalMap η₂.2).continuous
-  exact h1.ext_on (TopologicalSpace.denseRange_denseSeq X) h2
-    (Set.eqOn_range.mpr (funext h))
+    TopologicalSpace.MetrizableSpace (MetricCompactification b) :=
+  metrizableSpace_metricFunctionalSpace b
 
 /-- In a separable pseudometric space $X$, `closure (Set.range (metricInternalMap b))` is
 sequentially compact in $X \to \mathbb{R}$. -/
 theorem isSeqCompact_closure_range_metricInternalMap [TopologicalSpace.SeparableSpace X]
-    (b : X) : IsSeqCompact (closure (Set.range (metricInternalMap b))) := by
-  have hmet : TopologicalSpace.MetrizableSpace (MetricCompactification b) :=
-    metrizableSpace_metricCompactification b
-  have hseq : SeqContinuous (fun η : MetricCompactification b ↦ (η : X → ℝ)) :=
-    continuous_iff_seqContinuous.mp continuous_subtype_val
-  simpa using IsSeqCompact.range hseq
+    (b : X) : IsSeqCompact (closure (Set.range (metricInternalMap b))) :=
+  isSeqCompact_metricFunctionalSpace b
 
 /-- Every sequence in a separable pseudometric space admits a subsequence whose internal distance
 maps converge pointwise to an element of `closure (Set.range (metricInternalMap b))`. -/
 theorem exists_subseq_tendsto_metricInternalMap [TopologicalSpace.SeparableSpace X] (b : X)
     (w : ℕ → X) :
     ∃ f ∈ closure (Set.range (metricInternalMap b)), ∃ φ : ℕ → ℕ, StrictMono φ ∧
-      ∀ x : X, Tendsto (fun n ↦ metricInternalMap b (w (φ n)) x) atTop (𝓝 (f x)) := by
-  obtain ⟨f, hf, φ, hφ, hlim⟩ :=
-    (isSeqCompact_closure_range_metricInternalMap b).subseq_of_frequently_in
-      (Eventually.frequently (Eventually.of_forall fun n ↦ subset_closure ⟨w n, rfl⟩))
-  exact ⟨f, hf, φ, hφ, fun x ↦ (tendsto_pi_nhds.mp hlim x)⟩
+      ∀ x : X, Tendsto (fun n ↦ metricInternalMap b (w (φ n)) x) atTop (𝓝 (f x)) :=
+  exists_subseq_tendsto_metricFunctional b w
 
 end PointwiseBridge
 
@@ -244,7 +182,7 @@ variable {X : Type*} [MetricSpace X]
 
 /-- In a metric space $X$, `metricInternalMap b : X → (X → ℝ)` is injective. -/
 theorem injective_metricInternalMap (b : X) : Function.Injective (metricInternalMap b) :=
-  fun _ _ h ↦ injective_horofunctionMap b (ContinuousMap.ext (congrFun h))
+  injective_metricFunctional b
 
 end PointwiseInjective
 
@@ -271,10 +209,8 @@ the pointwise metric compactification `closure (Set.range (Metric.metricInternal
 theorem busemannRay_smul_mem_closure_range_metricInternalMap {u : E} (hu : ‖u‖ = 1) :
     (fun x ↦ Metric.busemannRay (fun t : ℝ ↦ t • u) x) ∈
       closure (Set.range (Metric.metricInternalMap (0 : E))) :=
-  Metric.mem_closure_range_metricInternalMap_iff.mpr
-    ⟨Metric.continuous_busemannRay (isIsometricLine_smul_of_norm_eq_one hu).isIsometricRay,
-      (Metric.busemannRayPoint (0 : E) (fun t : ℝ ↦ t • u)
-        (isIsometricLine_smul_of_norm_eq_one hu).isIsometricRay (zero_smul ℝ u)).2⟩
+  Metric.busemannRay_mem_metricFunctionalSpace
+    (isIsometricLine_smul_of_norm_eq_one hu).isIsometricRay (zero_smul ℝ u)
 
 /-- For $\|u\| = 1$, the Busemann function of $t \mapsto t \cdot u$ equals the upper directional
 norm tangent `NormedSpace.normTangentPos u (-x)`. -/
@@ -324,8 +260,8 @@ private lemma mem_closure_of_forall_finset_abs_sub_lt {X : Type*} {S : Set (X �
   intro V hV
   rw [nhds_pi, Filter.mem_pi] at hV
   obtain ⟨I, hI_fin, t, ht_nhds, hI_sub⟩ := hV
-  have hδ : ∀ i : I, ∃ δ : ℝ, 0 < δ ∧ Metric.ball (f i.1) δ ⊆ t i.1 :=
-    fun i ↦ Metric.mem_nhds_iff.mp (ht_nhds i.1)
+  have hδ : ∀ i : I, ∃ δ : ℝ, 0 < δ ∧ Metric.ball (f i.val) δ ⊆ t i.val :=
+    fun i ↦ Metric.mem_nhds_iff.mp (ht_nhds i.val)
   choose δ hδ_pos hδ_sub using hδ
   let s : Finset X := hI_fin.toFinset
   let ε : ℝ := if hne : s.Nonempty then
@@ -410,8 +346,10 @@ theorem extremePoints_dual_closedBall_subset_metricCompactification {f : StrongD
       rw [hU_eq]
       refine IsOpen.inter ?_ ?_
       · exact s.finite_toSet.isOpen_biInter fun x _ ↦
-          isOpen_Iio.preimage (((WeakDual.eval_continuous x).sub continuous_const).abs)
-      · exact isOpen_Iio.preimage (((WeakDual.eval_continuous x₀).sub continuous_const).abs)
+          isOpen_Iio.preimage
+            (((WeakDual.continuous_eval continuous_id x).sub continuous_const).abs)
+      · exact isOpen_Iio.preimage
+          (((WeakDual.continuous_eval continuous_id x₀).sub continuous_const).abs)
     have hfU : StrongDual.toWeakDual f ∈ U := by
       refine ⟨fun x _ ↦ ?_, ?_⟩
       · simpa only [StrongDual.toWeakDual_apply, sub_self, abs_zero] using hε

@@ -33,6 +33,11 @@ symmetric generating set `Σ₀ = {g : Γ | cs.chamberDist δ x₀ (g • x₀) 
 * `CoxeterSystem.swiatkowski_rankOneThickDist_witness`,
   `CoxeterSystem.swiatkowski_infiniteDihedral_witness`: thick finite and infinite thin non-vacuity
   witnesses.
+
+## References
+
+* Damian Osajda, Piotr Przytycki, *Coxeter groups are biautomatic*, arXiv:2206.07804 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -395,15 +400,16 @@ noncomputable def swiatkowskiWordFSA {δ : C → C → W}
   { edgeLabel := fun s s' ↦
       {u : List genSet | ∃ g : genSet, u = [g] ∧
         ((s.2.2.2 = false ∧ s'.2.2.2 = false ∧
-          s'.2.2.1 = (((cs.isUniformBuildingLattice_iff.mp hΓ).1 g.1).diagramEquiv).trans s.2.2.1 ∧
+          s'.2.2.1 = (((cs.isUniformBuildingLattice_iff.mp hΓ).1 g.val).diagramEquiv).trans
+              s.2.2.1 ∧
           ∃ j : B,
-            δ (swiatkowskiOrbRep Γ C x₀ s.2.1) (g.1 • swiatkowskiOrbRep Γ C x₀ s'.2.1) =
+            δ (swiatkowskiOrbRep Γ C x₀ s.2.1) (g.val • swiatkowskiOrbRep Γ C x₀ s'.2.1) =
               cs.simple j ∧
             s'.1 = D_L.step s.1 (s.2.2.1 j)) ∨
         (s.2.2.2 = false ∧ s'.2.2.2 = true ∧
           s.2.1 = q₀ ∧ s'.2.1 = q₀ ∧
           s.1 ∈ D_L.accept ∧ s'.1 = s.1 ∧ s'.2.2.1 = s.2.2.1 ∧
-          g.1 • x₀ = x₀))}
+          g.val • x₀ = x₀))}
     start := (D_L.start, q₀, Equiv.refl B, false)
     accept := {s | s.1 ∈ D_L.accept ∧ s.2.1 = q₀ ∧ s.2.2.2 = true} }
 
@@ -420,8 +426,7 @@ private lemma diagramEquiv_mul {δ : C → C → W} [cs.IsWeylBuilding δ] [None
   have h2 := (hact g₂).map_dist x y
   simp only [MulAction.toPerm_apply] at h1 h2 ⊢
   rw [mul_smul, mul_smul, h1, h2]
-  exact (DFunLike.congr_fun (cs.diagramAut_trans ((hact g₂).isDiagramAutomorphism_diagramEquiv)
-    ((hact g₁).isDiagramAutomorphism_diagramEquiv)) (δ x y)).symm
+  exact cs.diagramAut_apply_diagramAut _ _ _ _ _ (δ x y)
 
 private lemma diagramEquiv_one {δ : C → C → W} [cs.IsWeylBuilding δ] [Nonempty C]
     {Γ : Type*} [Group Γ] [MulAction Γ C] (hΓ : cs.IsUniformBuildingLattice δ Γ) :
@@ -467,20 +472,20 @@ private lemma acceptsFrom_swiatkowskiWordFSA_false {δ : C → C → W} [cs.IsWe
     intro γ₁ hθ₁
     rcases hu with ⟨g, rfl, hstep | hterm⟩
     · have hb_false : b.2.2.2 = false := hstep.2.1
-      have hθb : b.2.2.1 = (hact (γ₁ * g.1)).diagramEquiv := by
-        rw [hstep.2.2.1, hθ₁, cs.diagramEquiv_mul hΓ γ₁ g.1]
+      have hθb : b.2.2.1 = (hact (γ₁ * g.val)).diagramEquiv := by
+        rw [hstep.2.2.1, hθ₁, cs.diagramEquiv_mul hΓ γ₁ g.val]
       obtain ⟨j, hdist_step, hd_step⟩ := hstep.2.2.2
-      obtain ⟨v', p', hvlen, heval', hθc, hp', hbound'⟩ := ih hb_false hs₂ (γ₁ * g.1) hθb
+      obtain ⟨v', p', hvlen, heval', hθc, hp', hbound'⟩ := ih hb_false hs₂ (γ₁ * g.val) hθb
       refine ⟨a.2.2.1 j :: v', (γ₁ • swiatkowskiOrbRep Γ C x₀ a.2.1) :: p',
         by simp [hvlen], ?_, ?_, ?_, fun k hk ↦ ?_⟩
       · simp [DFA.evalFrom_cons, ← hd_step, heval']
       · simpa [mul_assoc] using hθc
       · refine (cs.isStrictGalleryChain_cons _ _ _ _ _ _).mpr
-          ⟨(γ₁ * g.1) • swiatkowskiOrbRep Γ C x₀ b.2.1, p', rfl, ?_, ?_⟩
+          ⟨(γ₁ * g.val) • swiatkowskiOrbRep Γ C x₀ b.2.1, p', rfl, ?_, ?_⟩
         · have hmap := (hact γ₁).map_dist (swiatkowskiOrbRep Γ C x₀ a.2.1)
-            (g.1 • swiatkowskiOrbRep Γ C x₀ b.2.1)
+            (g.val • swiatkowskiOrbRep Γ C x₀ b.2.1)
           simp only [MulAction.toPerm_apply] at hmap
-          rw [cs.simpleAdj_iff, mul_smul, hmap, hdist_step, cs.diagramAut_apply_simple, hθ₁]
+          rw [cs.simpleAdj_iff, mul_smul, hmap, hdist_step, cs.diagramAut_simple, hθ₁]
         · simpa [mul_assoc] using hp'
       · cases k with
         | zero =>
@@ -521,7 +526,7 @@ private lemma acceptsFrom_swiatkowskiWordFSA_true {δ : C → C → W}
         (s_mid : SwiatkowskiState σ_L (MulAction.orbitRel.Quotient Γ C) B),
         w = gs ++ [h] ∧ s_mid.2.2.2 = false ∧ s_mid.1 = s₂.1 ∧
         s_mid.2.1 = Quotient.mk (MulAction.orbitRel Γ C) x₀ ∧
-        s_mid.1 ∈ D_L.accept ∧ h.1 • x₀ = x₀ ∧ s₂.2.1 = s_mid.2.1 ∧
+        s_mid.1 ∈ D_L.accept ∧ h.val • x₀ = x₀ ∧ s₂.2.1 = s_mid.2.1 ∧
         (cs.swiatkowskiWordFSA hΓ x₀ D_L).AcceptsFrom s₁ s_mid gs := by
   intro _ D₀ w s₁ s₂ hs₁ hs₂ hacc
   induction hacc with
@@ -707,7 +712,7 @@ private lemma wordFSA_accepts_of_isStrictGalleryChain {δ : C → C → W} [cs.I
           rw [hr₁, hr₂]
           have hmap := (hact γ₁⁻¹).map_dist c₁ c₂
           simp only [MulAction.toPerm_apply] at hmap
-          rw [hmap, cs.simpleAdj_iff.mp hadj, cs.diagramAut_apply_simple]
+          rw [hmap, cs.simpleAdj_iff.mp hadj, cs.diagramAut_simple]
           exact congrArg cs.simple (Equiv.congr_fun hθ₁_inv j)
         have hedge : [gGen] ∈ (cs.swiatkowskiWordFSA hΓ x₀ D_L).edgeLabel
             (d₁, orbOf c₁, θ₁, false)
@@ -1181,7 +1186,7 @@ theorem isBiautomaticStructure_swiatkowski {δ : C → C → W} [cs.IsWeylBuildi
         Set.range (List.ofFn : (Fin n → genSet) → List genSet) := by
       rintro w ⟨hw, rfl⟩
       obtain ⟨_, _, _, hlen, -, -⟩ := cs.wordFSA_accepts_gallery_iff hΓ x₀ hL_geod D_L hDL w hw
-      refine ⟨fun k : Fin n ↦ w[k.1]'(by omega), ?_⟩
+      refine ⟨fun k : Fin n ↦ w[k.val]'(by omega), ?_⟩
       exact List.ext_getElem (by simpa [n] using hlen.symm)
         fun i hi1 hi2 ↦ by rw [List.getElem_ofFn]
     exact (Set.finite_range _).subset hsub
@@ -1206,10 +1211,10 @@ theorem isBiautomaticStructure_swiatkowski {δ : C → C → W} [cs.IsWeylBuildi
     have hv'_prod : cs.wordProd v' = δ x₀ (γ' • x₀) :=
       (cs.dist_eq_wordProd_of_isStrictGalleryChain_of_isReduced (hL_geod v' hv'L) hp').symm
     have hdist_yy' : cs.chamberDist δ (γ • x₀) (γ' • x₀) ≤ 2 * D₀ + 1 := by
-      have h := (hact γ).chamberDist_eq x₀ (σ.1 • x₀)
+      have h := (hact γ).chamberDist_eq x₀ (σ.val • x₀)
       simp only [MulAction.toPerm_apply] at h
       rw [hγ', mul_smul, h]
-      exact σ.2
+      exact σ.property
     have hgal := cs.chamberDist_getD_le_right hL_geod hL_surj hL_right x₀ (2 * D₀ + 1)
       hdist_yy' hvL hv_prod hp hv'L hv'_prod hp' i
     have hmax : max 1 (2 * D₀ + 1) = 2 * D₀ + 1 := by omega
@@ -1225,31 +1230,32 @@ theorem isBiautomaticStructure_swiatkowski {δ : C → C → W} [cs.IsWeylBuildi
     rw [hw'g] at hp' hb'
     let u := ((w.take i).map Subtype.val).prod
     let u' := ((w'.take i).map Subtype.val).prod
-    have hassoc : u⁻¹ * σ.1⁻¹ * u' = (σ.1 * u)⁻¹ * u' := by simp [mul_assoc]
+    have hassoc : u⁻¹ * σ.val⁻¹ * u' = (σ.val * u)⁻¹ * u' := by simp [mul_assoc]
     rw [hassoc]
-    have hwl := (cs.wordLength_le_of_swiatkowskiGenSet hΓ x₀ ((σ.1 * u)⁻¹ * u')).2
-    have hdist_u : cs.chamberDist δ x₀ (((σ.1 * u)⁻¹ * u') • x₀) =
-        cs.chamberDist δ (σ.1 • (u • x₀)) (u' • x₀) := by
-      rw [mul_smul, ← (hact (σ.1 * u)).chamberDist_eq]
+    have hwl := (cs.wordLength_le_of_swiatkowskiGenSet hΓ x₀ ((σ.val * u)⁻¹ * u')).2
+    have hdist_u : cs.chamberDist δ x₀ (((σ.val * u)⁻¹ * u') • x₀) =
+        cs.chamberDist δ (σ.val • (u • x₀)) (u' • x₀) := by
+      rw [mul_smul, ← (hact (σ.val * u)).chamberDist_eq]
       simp only [MulAction.toPerm_apply, smul_inv_smul, mul_smul]
-    have ht1 := cs.chamberDist_triangle δ (σ.1 • (u • x₀)) (σ.1 • p.getD i (γ • x₀)) (u' • x₀)
-    have ht2 := cs.chamberDist_triangle δ (σ.1 • p.getD i (γ • x₀)) (p'.getD i (γ' • x₀)) (u' • x₀)
-    have hb1 : cs.chamberDist δ (σ.1 • (u • x₀)) (σ.1 • p.getD i (γ • x₀)) ≤ D₀ := by
-      have h := (hact σ.1).chamberDist_eq (u • x₀) (p.getD i (γ • x₀))
+    have ht1 := cs.chamberDist_triangle δ (σ.val • (u • x₀)) (σ.val • p.getD i (γ • x₀)) (u' • x₀)
+    have ht2 := cs.chamberDist_triangle δ (σ.val • p.getD i (γ • x₀)) (p'.getD i (γ' • x₀))
+        (u' • x₀)
+    have hb1 : cs.chamberDist δ (σ.val • (u • x₀)) (σ.val • p.getD i (γ • x₀)) ≤ D₀ := by
+      have h := (hact σ.val).chamberDist_eq (u • x₀) (p.getD i (γ • x₀))
       simp only [MulAction.toPerm_apply] at h
       rw [h]
       exact hb i
     have hb2 : cs.chamberDist δ (p'.getD i (γ' • x₀)) (u' • x₀) ≤ D₀ := by
       rw [cs.chamberDist_comm]; exact hb' i
-    let θ := (hact σ.1).diagramEquiv
-    have hvθL : v.map θ ∈ L := hL_aut θ (hact σ.1).isDiagramAutomorphism_diagramEquiv v hvL
-    let q := p.map fun c ↦ σ.1 • c
-    have hq_gal : cs.IsStrictGalleryChain δ (v.map θ) (σ.1 • x₀) (γ' • x₀) q := by
-      have hq0 : cs.IsStrictGalleryChain δ (v.map θ) (σ.1 • x₀) (σ.1 • (γ • x₀)) q := by
+    let θ := (hact σ.val).diagramEquiv
+    have hvθL : v.map θ ∈ L := hL_aut θ (hact σ.val).isDiagramAutomorphism_diagramEquiv v hvL
+    let q := p.map fun c ↦ σ.val • c
+    have hq_gal : cs.IsStrictGalleryChain δ (v.map θ) (σ.val • x₀) (γ' • x₀) q := by
+      have hq0 : cs.IsStrictGalleryChain δ (v.map θ) (σ.val • x₀) (σ.val • (γ • x₀)) q := by
         have hlen_Aux : ∀ (v₀ : List B) (c₀ : C) (p₀ : List C),
             cs.IsStrictGalleryChain δ v₀ c₀ (γ • x₀) p₀ →
-            cs.IsStrictGalleryChain δ (v₀.map θ) (σ.1 • c₀) (σ.1 • (γ • x₀))
-              (p₀.map fun c ↦ σ.1 • c) := by
+            cs.IsStrictGalleryChain δ (v₀.map θ) (σ.val • c₀) (σ.val • (γ • x₀))
+              (p₀.map fun c ↦ σ.val • c) := by
           intro v₀
           induction v₀ with
           | nil =>
@@ -1259,14 +1265,14 @@ theorem isBiautomaticStructure_swiatkowski {δ : C → C → W} [cs.IsWeylBuildi
           | cons j v'' ihv =>
             intro c₀ p₀ hp₀
             rcases (cs.isStrictGalleryChain_cons _ _ _ _ _ _).mp hp₀ with ⟨z, tail, rfl, hxz, htail⟩
-            refine (cs.isStrictGalleryChain_cons _ _ _ _ _ _).mpr ⟨σ.1 • z, tail.map (σ.1 • ·),
+            refine (cs.isStrictGalleryChain_cons _ _ _ _ _ _).mpr ⟨σ.val • z, tail.map (σ.val • ·),
               rfl, ?_, ihv z tail htail⟩
-            have hmap := (hact σ.1).map_dist c₀ z
+            have hmap := (hact σ.val).map_dist c₀ z
             simp only [MulAction.toPerm_apply] at hmap
-            rw [cs.simpleAdj_iff, hmap, cs.simpleAdj_iff.mp hxz, cs.diagramAut_apply_simple]
+            rw [cs.simpleAdj_iff, hmap, cs.simpleAdj_iff.mp hxz, cs.diagramAut_simple]
         exact hlen_Aux v x₀ p hp
       rwa [← mul_smul, ← hγ'] at hq0
-    have hq_getD : q.getD i (γ' • x₀) = σ.1 • p.getD i (γ • x₀) := by
+    have hq_getD : q.getD i (γ' • x₀) = σ.val • p.getD i (γ • x₀) := by
       have hplen : p.length = v.length + 1 := by
         have hlen_Aux : ∀ (v₀ : List B) (c₀ : C) (p₀ : List C),
             cs.IsStrictGalleryChain δ v₀ c₀ (γ • x₀) p₀ → p₀.length = v₀.length + 1 := by
@@ -1290,12 +1296,12 @@ theorem isBiautomaticStructure_swiatkowski {δ : C → C → W} [cs.IsWeylBuildi
           rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by simp [q, hge]),
             Option.getD_none]
         rw [h1, h2, ← mul_smul, ← hγ']
-    have hvθ_prod : cs.wordProd (v.map θ) = δ (σ.1 • x₀) (γ' • x₀) :=
+    have hvθ_prod : cs.wordProd (v.map θ) = δ (σ.val • x₀) (γ' • x₀) :=
       (cs.dist_eq_wordProd_of_isStrictGalleryChain_of_isReduced (hL_geod _ hvθL) hq_gal).symm
     have hv'_prod : cs.wordProd v' = δ x₀ (γ' • x₀) :=
       (cs.dist_eq_wordProd_of_isStrictGalleryChain_of_isReduced (hL_geod v' hv'L) hp').symm
-    have hdist_xx' : cs.chamberDist δ (σ.1 • x₀) x₀ ≤ 2 * D₀ + 1 := by
-      rw [cs.chamberDist_comm]; exact σ.2
+    have hdist_xx' : cs.chamberDist δ (σ.val • x₀) x₀ ≤ 2 * D₀ + 1 := by
+      rw [cs.chamberDist_comm]; exact σ.property
     have hgal := cs.chamberDist_getD_le_left hL_geod hL_surj hL_left (γ' • x₀) (2 * D₀ + 1)
       hdist_xx' hvθL hvθ_prod hq_gal hv'L hv'_prod hp' i
     rw [hq_getD] at hgal

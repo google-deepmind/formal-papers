@@ -8,7 +8,8 @@ public import TauCeti.Analysis.Contour.Cycle.HomologyCauchy
 public import TauCeti.Analysis.Contour.Cycle.Residue
 public import TauCeti.Analysis.Contour.Winding.Number.Rectangle
 public import TauCeti.Analysis.Normed.Operator.Resolvent.Analytic
-public import TauCeti.Analysis.Normed.Operator.Resolvent.Spectrum
+public import TauCeti.Analysis.Normed.Operator.Resolvent.Spectrum.Basic
+public import TauCeti.Analysis.Normed.Operator.Resolvent.Spectrum.Parts
 import TauCeti.Analysis.Contour.Cycle.Grid
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Characterization
 
@@ -129,12 +130,12 @@ theorem IsClosed.cycleIntegral_mem_graph {A : E →ₗ.[ℂ] F} (hA : A.IsClosed
     (hfg : ∀ s ∈ Cycle.trace C, (f s, g s) ∈ A.graph) :
     (Cycle.integral f C, Cycle.integral g C) ∈ A.graph := by
   rw [Cycle.integral_eq_sum_support, Cycle.integral_eq_sum_support]
-  have hsum : (∑ γ ∈ FreeAbelianGroup.support C,
-        FreeAbelianGroup.coeff γ C • (∫ t in γ.a..γ.b, deriv γ t • f (γ t)),
-      ∑ γ ∈ FreeAbelianGroup.support C,
-        FreeAbelianGroup.coeff γ C • (∫ t in γ.a..γ.b, deriv γ t • g (γ t))) =
-      ∑ γ ∈ FreeAbelianGroup.support C,
-        (FreeAbelianGroup.coeff γ C : ℂ) •
+  have hsum : (∑ γ ∈ FreeAddCommGroup.support C,
+        FreeAddCommGroup.coeff γ C • (∫ t in γ.a..γ.b, deriv γ t • f (γ t)),
+      ∑ γ ∈ FreeAddCommGroup.support C,
+        FreeAddCommGroup.coeff γ C • (∫ t in γ.a..γ.b, deriv γ t • g (γ t))) =
+      ∑ γ ∈ FreeAddCommGroup.support C,
+        (FreeAddCommGroup.coeff γ C : ℂ) •
           (∫ t in γ.a..γ.b, deriv γ t • f (γ t), ∫ t in γ.a..γ.b, deriv γ t • g (γ t)) :=
     Prod.ext (by simp [Prod.fst_sum, Int.cast_smul_eq_zsmul])
       (by simp [Prod.snd_sum, Int.cast_smul_eq_zsmul])
@@ -175,15 +176,15 @@ theorem rieszProjection_def (A : E →ₗ.[ℂ] E) (C : Cycle) :
     A.rieszProjection C = A.rieszIntegral (fun _ ↦ 1) C := by
   rw [rieszProjection]
 
-/-- A nonzero cycle contained in `A.resolventSet` witnesses that `A` is closed. -/
+/-- A nonzero cycle contained in `A.continuousResolventSet` witnesses that `A` is closed. -/
 private theorem isClosed_of_isIn_resolventSet_of_ne_zero {A : E →ₗ.[ℂ] E} {C : Cycle}
-    (hC : C.IsIn A.resolventSet) (hC0 : C ≠ 0) : A.IsClosed := by
-  have hsupp : (FreeAbelianGroup.support C).Nonempty := by
+    (hC : C.IsIn A.continuousResolventSet) (hC0 : C ≠ 0) : A.IsClosed := by
+  have hsupp : (FreeAddCommGroup.support C).Nonempty := by
     by_contra h
-    rw [Finset.not_nonempty_iff_eq_empty, FreeAbelianGroup.support_eq_empty] at h
+    rw [Finset.not_nonempty_iff_eq_empty, FreeAddCommGroup.support_eq_empty] at h
     exact hC0 h
   obtain ⟨γ, hγ⟩ := hsupp
-  exact isClosed_of_mem_resolventSet
+  exact isClosed_of_mem_continuousResolventSet
     (Cycle.isIn_iff.mp hC (Cycle.mem_trace_iff.mpr ⟨γ, hγ, γ.a, left_mem_uIcc, rfl⟩))
 
 @[simp]
@@ -229,14 +230,15 @@ section RieszIntegral
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
 
-/-- The resolvent of `A` is continuous on the trace of any cycle lying in `A.resolventSet`. -/
+/-- The resolvent of `A` is continuous on the trace of any cycle lying in
+`A.continuousResolventSet`. -/
 private theorem continuousOn_resolvent_trace {A : E →ₗ.[ℂ] E} {C : Cycle}
-    (hC : C.IsIn A.resolventSet) :
+    (hC : C.IsIn A.continuousResolventSet) :
     ContinuousOn A.resolvent (Cycle.trace C) :=
   A.analyticOnNhd_resolvent.continuousOn.mono (Cycle.isIn_iff.mp hC)
 
 theorem rieszIntegral_add {A : E →ₗ.[ℂ] E} {φ ψ : ℂ → ℂ} {C : Cycle}
-    (hC : C.IsIn A.resolventSet) (hφ : ContinuousOn φ (Cycle.trace C))
+    (hC : C.IsIn A.continuousResolventSet) (hφ : ContinuousOn φ (Cycle.trace C))
     (hψ : ContinuousOn ψ (Cycle.trace C)) :
     A.rieszIntegral (fun s ↦ φ s + ψ s) C = A.rieszIntegral φ C + A.rieszIntegral ψ C := by
   have hR := continuousOn_resolvent_trace hC
@@ -247,7 +249,7 @@ theorem rieszIntegral_add {A : E →ₗ.[ℂ] E} {φ ψ : ℂ → ℂ} {C : Cycl
   exact Cycle.integral_add (hφ.smul hR) (hψ.smul hR)
 
 theorem rieszIntegral_sub {A : E →ₗ.[ℂ] E} {φ ψ : ℂ → ℂ} {C : Cycle}
-    (hC : C.IsIn A.resolventSet) (hφ : ContinuousOn φ (Cycle.trace C))
+    (hC : C.IsIn A.continuousResolventSet) (hφ : ContinuousOn φ (Cycle.trace C))
     (hψ : ContinuousOn ψ (Cycle.trace C)) :
     A.rieszIntegral (fun s ↦ φ s - ψ s) C = A.rieszIntegral φ C - A.rieszIntegral ψ C := by
   have hR := continuousOn_resolvent_trace hC
@@ -259,7 +261,7 @@ theorem rieszIntegral_sub {A : E →ₗ.[ℂ] E} {φ ψ : ℂ → ℂ} {C : Cycl
 
 /-- Pointwise evaluation of `A.rieszIntegral φ C` at a vector `x : E`. -/
 theorem rieszIntegral_apply {A : E →ₗ.[ℂ] E} {φ : ℂ → ℂ} {C : Cycle}
-    (hC : C.IsIn A.resolventSet) (hφ : ContinuousOn φ (Cycle.trace C)) (x : E) :
+    (hC : C.IsIn A.continuousResolventSet) (hφ : ContinuousOn φ (Cycle.trace C)) (x : E) :
     A.rieszIntegral φ C x =
       (2 * (Real.pi : ℂ) * Complex.I)⁻¹ •
         Cycle.integral (fun s ↦ φ s • A.resolvent s x) C := by
@@ -274,7 +276,7 @@ theorem rieszIntegral_apply {A : E →ₗ.[ℂ] E} {φ : ℂ → ℂ} {C : Cycle
 `(A.rieszIntegral φ C x, A.rieszIntegral (fun s ↦ s * φ s) C x - ((2πi)⁻¹ * ∮_C φ) • x)` lies in
 `A.graph`. -/
 private theorem rieszIntegral_mem_graph {A : E →ₗ.[ℂ] E} {φ : ℂ → ℂ} {C : Cycle}
-    (hC : C.IsIn A.resolventSet) (hφ : ContinuousOn φ (Cycle.trace C)) (x : E) :
+    (hC : C.IsIn A.continuousResolventSet) (hφ : ContinuousOn φ (Cycle.trace C)) (x : E) :
     (A.rieszIntegral φ C x,
       A.rieszIntegral (fun s ↦ s * φ s) C x -
         ((2 * (Real.pi : ℂ) * Complex.I)⁻¹ * Cycle.integral φ C) • x) ∈ A.graph := by
@@ -291,7 +293,7 @@ private theorem rieszIntegral_mem_graph {A : E →ₗ.[ℂ] E} {φ : ℂ → ℂ
   have hg : ContinuousOn (fun s ↦ (s * φ s) • A.resolvent s x - φ s • x) (Cycle.trace C) :=
     hg1.sub hg2
   have hpair := hA.cycleIntegral_mem_graph hf hg fun s hs ↦ by
-    have hsR : s ∈ A.resolventSet := Cycle.isIn_iff.mp hC hs
+    have hsR : s ∈ A.continuousResolventSet := Cycle.isIn_iff.mp hC hs
     have hres_graph : (A.resolvent s x, s • A.resolvent s x - x) ∈ A.graph := by
       rw [← apply_resolvent hsR x]
       exact A.mem_graph ⟨A.resolvent s x, resolvent_mem_domain hsR x⟩
@@ -311,14 +313,14 @@ private theorem rieszIntegral_mem_graph {A : E →ₗ.[ℂ] E} {φ : ℂ → ℂ
 
 /-- Every vector in the range of `A.rieszIntegral φ C` lies in `A.domain`. -/
 theorem rieszIntegral_mem_domain {A : E →ₗ.[ℂ] E} {φ : ℂ → ℂ} {C : Cycle}
-    (hC : C.IsIn A.resolventSet) (hφ : ContinuousOn φ (Cycle.trace C)) (x : E) :
+    (hC : C.IsIn A.continuousResolventSet) (hφ : ContinuousOn φ (Cycle.trace C)) (x : E) :
     A.rieszIntegral φ C x ∈ A.domain :=
   mem_domain_of_mem_graph (rieszIntegral_mem_graph hC hφ x)
 
 /-- **Action of `A` on a Dunford–Riesz contour integral:**
 `A (∮_C φ(s) R(s, A) x ds / 2πi) = (∮_C s φ(s) R(s, A) x ds / 2πi) - ((2πi)⁻¹ ∮_C φ(s) ds) • x`. -/
 theorem apply_rieszIntegral {A : E →ₗ.[ℂ] E} {φ : ℂ → ℂ} {C : Cycle}
-    (hC : C.IsIn A.resolventSet) (hφ : ContinuousOn φ (Cycle.trace C)) (x : E) :
+    (hC : C.IsIn A.continuousResolventSet) (hφ : ContinuousOn φ (Cycle.trace C)) (x : E) :
     A ⟨A.rieszIntegral φ C x, rieszIntegral_mem_domain hC hφ x⟩ =
       A.rieszIntegral (fun s ↦ s * φ s) C x -
         ((2 * (Real.pi : ℂ) * Complex.I)⁻¹ * Cycle.integral φ C) • x :=
@@ -326,14 +328,14 @@ theorem apply_rieszIntegral {A : E →ₗ.[ℂ] E} {φ : ℂ → ℂ} {C : Cycle
 
 /-- Every vector in the range of `A.rieszProjection C` lies in `A.domain`. -/
 theorem rieszProjection_mem_domain {A : E →ₗ.[ℂ] E} {C : Cycle}
-    (hC : C.IsIn A.resolventSet) (x : E) :
+    (hC : C.IsIn A.continuousResolventSet) (x : E) :
     A.rieszProjection C x ∈ A.domain :=
   rieszIntegral_mem_domain hC continuousOn_const x
 
 /-- **Action of `A` on the Riesz projection:** since `∮_C 1 ds = 0` for every contour cycle `C`,
 `A (P x) = A.rieszIntegral id C x`. -/
 theorem apply_rieszProjection {A : E →ₗ.[ℂ] E} {C : Cycle}
-    (hC : C.IsIn A.resolventSet) (x : E) :
+    (hC : C.IsIn A.continuousResolventSet) (x : E) :
     A ⟨A.rieszProjection C x, rieszProjection_mem_domain hC x⟩ =
       A.rieszIntegral id C x := by
   have h0 : Cycle.integral (fun _ : ℂ ↦ (1 : ℂ)) C = 0 :=
@@ -344,10 +346,11 @@ theorem apply_rieszProjection {A : E →ₗ.[ℂ] E} {C : Cycle}
     rieszIntegral_congr fun s _ ↦ mul_one s
   simpa only [rieszProjection_def, h0, mul_zero, zero_smul, sub_zero, hid] using h
 
-/-- The Dunford–Riesz operator commutes with `A.resolvent z` for every `z ∈ A.resolventSet`. -/
+/-- The Dunford–Riesz operator commutes with `A.resolvent z` for every
+`z ∈ A.continuousResolventSet`. -/
 theorem rieszIntegral_comm_resolvent {A : E →ₗ.[ℂ] E} {φ : ℂ → ℂ} {C : Cycle}
-    (hC : C.IsIn A.resolventSet) (hφ : ContinuousOn φ (Cycle.trace C))
-    {z : ℂ} (hz : z ∈ A.resolventSet) :
+    (hC : C.IsIn A.continuousResolventSet) (hφ : ContinuousOn φ (Cycle.trace C))
+    {z : ℂ} (hz : z ∈ A.continuousResolventSet) :
     A.rieszIntegral φ C * A.resolvent z = A.resolvent z * A.rieszIntegral φ C := by
   have hcont : ContinuousOn (fun s ↦ φ s • A.resolvent s) (Cycle.trace C) :=
     hφ.smul (continuousOn_resolvent_trace hC)
@@ -365,16 +368,16 @@ theorem rieszIntegral_comm_resolvent {A : E →ₗ.[ℂ] E} {φ : ℂ → ℂ} {
   congr 1
   exact resolvent_comm (Cycle.isIn_iff.mp hC hs) hz
 
-/-- The Riesz projection commutes with `A.resolvent z` for every `z ∈ A.resolventSet`. -/
+/-- The Riesz projection commutes with `A.resolvent z` for every `z ∈ A.continuousResolventSet`. -/
 theorem rieszProjection_comm_resolvent {A : E →ₗ.[ℂ] E} {C : Cycle}
-    (hC : C.IsIn A.resolventSet) {z : ℂ} (hz : z ∈ A.resolventSet) :
+    (hC : C.IsIn A.continuousResolventSet) {z : ℂ} (hz : z ∈ A.continuousResolventSet) :
     A.rieszProjection C * A.resolvent z = A.resolvent z * A.rieszProjection C :=
   rieszIntegral_comm_resolvent hC continuousOn_const hz
 
 /-- Two Dunford–Riesz contour operators of `A` commute with each other. -/
 theorem rieszIntegral_comm_rieszIntegral {A : E →ₗ.[ℂ] E} {φ ψ : ℂ → ℂ} {C₁ C₂ : Cycle}
-    (hC₁ : C₁.IsIn A.resolventSet) (hφ : ContinuousOn φ (Cycle.trace C₁))
-    (hC₂ : C₂.IsIn A.resolventSet) (hψ : ContinuousOn ψ (Cycle.trace C₂)) :
+    (hC₁ : C₁.IsIn A.continuousResolventSet) (hφ : ContinuousOn φ (Cycle.trace C₁))
+    (hC₂ : C₂.IsIn A.continuousResolventSet) (hψ : ContinuousOn ψ (Cycle.trace C₂)) :
     A.rieszIntegral φ C₁ * A.rieszIntegral ψ C₂ =
       A.rieszIntegral ψ C₂ * A.rieszIntegral φ C₁ := by
   have hcont : ContinuousOn (fun s ↦ ψ s • A.resolvent s) (Cycle.trace C₂) :=
@@ -395,7 +398,7 @@ theorem rieszIntegral_comm_rieszIntegral {A : E →ₗ.[ℂ] E} {φ ψ : ℂ →
 /-- The Dunford–Riesz operator commutes with `A` on `A.domain`:
 `A.rieszIntegral φ C (A x) = A (A.rieszIntegral φ C x)`. -/
 theorem rieszIntegral_apply_comm {A : E →ₗ.[ℂ] E} {φ : ℂ → ℂ} {C : Cycle}
-    (hC : C.IsIn A.resolventSet) (hφ : ContinuousOn φ (Cycle.trace C)) (x : A.domain) :
+    (hC : C.IsIn A.continuousResolventSet) (hφ : ContinuousOn φ (Cycle.trace C)) (x : A.domain) :
     A.rieszIntegral φ C (A x) =
       A ⟨A.rieszIntegral φ C (x : E), rieszIntegral_mem_domain hC hφ (x : E)⟩ := by
   have hRx : ContinuousOn (fun s ↦ A.resolvent s (x : E)) (Cycle.trace C) :=
@@ -410,14 +413,14 @@ theorem rieszIntegral_apply_comm {A : E →ₗ.[ℂ] E} {φ : ℂ → ℂ} {C : 
   have hcongr : Cycle.integral (fun s ↦ φ s • A.resolvent s (A x)) C =
       Cycle.integral (fun s ↦ (s * φ s) • A.resolvent s (x : E) - φ s • (x : E)) C := by
     refine Cycle.integral_congr fun s hs ↦ ?_
-    have hsR : s ∈ A.resolventSet := Cycle.isIn_iff.mp hC hs
+    have hsR : s ∈ A.continuousResolventSet := Cycle.isIn_iff.mp hC hs
     rw [resolvent_apply_comm hsR x, apply_resolvent hsR (x : E), smul_sub, smul_smul, mul_comm]
   rw [hcongr, Cycle.integral_sub hg1 hg2, Cycle.integral_smul_const, smul_sub, smul_smul]
 
 /-- The Riesz projection commutes with `A` on `A.domain`:
 `A.rieszProjection C (A x) = A (A.rieszProjection C x)`. -/
 theorem rieszProjection_apply_comm {A : E →ₗ.[ℂ] E} {C : Cycle}
-    (hC : C.IsIn A.resolventSet) (x : A.domain) :
+    (hC : C.IsIn A.continuousResolventSet) (x : A.domain) :
     A.rieszProjection C (A x) =
       A ⟨A.rieszProjection C (x : E), rieszProjection_mem_domain hC (x : E)⟩ :=
   rieszIntegral_apply_comm hC continuousOn_const x
@@ -431,14 +434,14 @@ section SpectralCycle
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
 
 /-- A contour cycle `C` is a **spectral cycle** for a subset `W` of the spectrum of `A` when:
-- `C` lies in `A.resolventSet`,
+- `C` lies in `A.continuousResolventSet`,
 - `W ⊆ A.spectrum` is compact and `A.spectrum \ W` is closed (so `W` is a compact clopen
   component of `A.spectrum`),
 - `C` winds once around every point of `W` and zero times around every point of
   `A.spectrum \ W`. -/
 structure IsSpectralCycle (A : E →ₗ.[ℂ] E) (W : Set ℂ) (C : Cycle) : Prop where
   /-- The trace of `C` lies in the resolvent set of `A`. -/
-  isIn_resolventSet : C.IsIn A.resolventSet
+  isIn_resolventSet : C.IsIn A.continuousResolventSet
   /-- `W` is contained in the spectrum of `A`. -/
   subset_spectrum : W ⊆ A.spectrum
   /-- `W` is compact. -/
@@ -454,10 +457,14 @@ omit [CompleteSpace E] in
 /-- Unfolding lemma for `LinearPMap.IsSpectralCycle`. -/
 theorem isSpectralCycle_iff {A : E →ₗ.[ℂ] E} {W : Set ℂ} {C : Cycle} :
     A.IsSpectralCycle W C ↔
-      C.IsIn A.resolventSet ∧ W ⊆ A.spectrum ∧ IsCompact W ∧ _root_.IsClosed (A.spectrum \ W) ∧
+      C.IsIn A.continuousResolventSet ∧ W ⊆ A.spectrum ∧ IsCompact W ∧
+        _root_.IsClosed (A.spectrum \ W) ∧
         (∀ s ∈ W, Cycle.windingNumber s C = 1) ∧
         (∀ s ∈ A.spectrum \ W, Cycle.windingNumber s C = 0) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩, fun ⟨h1, h2, h3, h4, h5, h6⟩ ↦ ⟨h1, h2, h3, h4, h5, h6⟩⟩
+  ⟨fun h ↦ ⟨h.isIn_resolventSet, h.subset_spectrum, h.isCompact, h.isClosed_sdiff,
+    h.windingNumber_eq_one, h.windingNumber_eq_zero⟩, fun ⟨h1, h2, h3, h4, h5, h6⟩ ↦ ⟨h1, h2, h3,
+      h4,
+      h5, h6⟩⟩
 
 /-- The zero cycle is a spectral cycle for the empty spectral set. -/
 theorem isSpectralCycle_empty_zero (A : E →ₗ.[ℂ] E) :
@@ -544,12 +551,12 @@ theorem isSpectralCycle_circleCycle {A : E →ₗ.[ℂ] E} {s₀ : ℂ} {r ρ : 
     exact Cycle.windingNumber_circleCycle_eq_zero_of_lt_dist hρ0.le (hρr.trans_le hnb)
 
 /-- **Rectangle spectral-cycle constructor.** If `z` is strictly below and to the left of `w`, and
-the frontier of `Complex.Rectangle z w` lies in `A.resolventSet`, then the counterclockwise
-rectangle boundary cycle `(Complex.rectPolygon z w).contourCycle` is a spectral cycle for
-`W = A.spectrum ∩ Complex.Rectangle z w`. -/
+the frontier of `Complex.Rectangle z w` lies in `A.continuousResolventSet`, then the
+counterclockwise rectangle boundary cycle `(Complex.rectPolygon z w).contourCycle` is a spectral
+cycle for `W = A.spectrum ∩ Complex.Rectangle z w`. -/
 theorem isSpectralCycle_rectPolygon_contourCycle {A : E →ₗ.[ℂ] E} {z w : ℂ}
     (hre : z.re < w.re) (him : z.im < w.im)
-    (hfr : frontier (Complex.Rectangle z w) ⊆ A.resolventSet) :
+    (hfr : frontier (Complex.Rectangle z w) ⊆ A.continuousResolventSet) :
     A.IsSpectralCycle (A.spectrum ∩ Complex.Rectangle z w)
       (Complex.rectPolygon z w).contourCycle := by
   have htrace : Cycle.trace (Complex.rectPolygon z w).contourCycle =
@@ -639,7 +646,7 @@ theorem rieszProjection_eq_of_isSpectralCycle {A : E →ₗ.[ℂ] E} {W : Set �
 /-- Auxiliary evaluation of the inner cycle integral after splitting with the resolvent identity. -/
 private theorem integral_div_sub_smul_resolvent {A : E →ₗ.[ℂ] E} {U : Set ℂ} (hU : IsOpen U)
     {ψ : ℂ → ℂ} (hψ : DifferentiableOn ℂ ψ U) {Γ₂ : Cycle} (c : ℂ) {z : ℂ}
-    (hzR : z ∈ A.resolventSet) (hΓ₂U : Γ₂.IsIn U) (hR₂ : Γ₂.IsIn A.resolventSet)
+    (hzR : z ∈ A.continuousResolventSet) (hΓ₂U : Γ₂.IsIn U) (hR₂ : Γ₂.IsIn A.continuousResolventSet)
     (hU₂ : Γ₂.IsNullHomologous U) (hz₂ : z ∉ Cycle.trace Γ₂) :
     Cycle.integral (fun w ↦ (c / (w - z)) • (ψ w • A.resolvent w)) Γ₂ =
       (2 * (Real.pi : ℂ) * Complex.I * Cycle.windingNumber z Γ₂ * ψ z) • (c • A.resolvent z) -
@@ -676,7 +683,7 @@ private theorem integral_div_sub_smul_resolvent {A : E →ₗ.[ℂ] E} {U : Set 
 private theorem integral_integral_div_sub_smul_resolvent {A : E →ₗ.[ℂ] E} {U₁ : Set ℂ}
     (hU₁ : IsOpen U₁) {φ ψ : ℂ → ℂ} {Γ₁ Γ₂ : Cycle} (hφ : DifferentiableOn ℂ φ U₁)
     (hψ : ContinuousOn ψ (Cycle.trace Γ₂))
-    (hΓ₁U : Γ₁.IsIn U₁) (hR₂ : Γ₂.IsIn A.resolventSet)
+    (hΓ₁U : Γ₁.IsIn U₁) (hR₂ : Γ₂.IsIn A.continuousResolventSet)
     (hnull₁ : Γ₁.IsNullHomologous U₁) (h₁₂ : Disjoint (Cycle.trace Γ₁) (Cycle.trace Γ₂))
     (hw₁ : ∀ w ∈ Cycle.trace Γ₂, Cycle.windingNumber w Γ₁ = 0) :
     Cycle.integral (fun z ↦ Cycle.integral (fun w ↦ (φ z / (w - z)) • (ψ w • A.resolvent w)) Γ₂)
@@ -714,7 +721,7 @@ private theorem rieszIntegral_mul_rieszIntegral_of_disjoint {A : E →ₗ.[ℂ] 
     (hU₁ : IsOpen U₁) (hU₂ : IsOpen U₂) {φ ψ : ℂ → ℂ}
     (hφ : DifferentiableOn ℂ φ U₁) (hψ : DifferentiableOn ℂ ψ U₂) {Γ₁ Γ₂ : Cycle}
     (hΓ₁U : Γ₁.IsIn U₁) (hΓ₂U : Γ₂.IsIn U₂)
-    (hR₁ : Γ₁.IsIn A.resolventSet) (hR₂ : Γ₂.IsIn A.resolventSet)
+    (hR₁ : Γ₁.IsIn A.continuousResolventSet) (hR₂ : Γ₂.IsIn A.continuousResolventSet)
     (hnull₁ : Γ₁.IsNullHomologous U₁) (hnull₂ : Γ₂.IsNullHomologous U₂)
     (h₁₂ : Disjoint (Cycle.trace Γ₁) (Cycle.trace Γ₂))
     (hw₁ : ∀ w ∈ Cycle.trace Γ₂, Cycle.windingNumber w Γ₁ = 0)

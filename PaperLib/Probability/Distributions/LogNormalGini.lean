@@ -47,6 +47,11 @@ in `[0, 1)` (and `(0, 1)` for `v ≠ 0`), and is strictly increasing in the log-
   `ProbabilityTheory.giniIndex_logNormalMeasure_location_invariant`: closed-form Gini index, range
   and boundary properties, strict monotonicity in `v`, and location invariance in `m`.
 - `ProbabilityTheory.giniIndex_logNormalMeasure_witness`: non-vacuity witness at `m = 0`, `v = 2`.
+
+## References
+
+* Scott A. McKinley, Gary A. Hoover, *Inequality and Mobility in a Minimal Model for Evolving
+  Income Distributions*, arXiv:2503.17375 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

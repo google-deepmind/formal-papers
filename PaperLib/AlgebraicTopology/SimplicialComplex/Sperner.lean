@@ -88,19 +88,19 @@ theorem isSpernerDoor_iff {ι : Type*} {d : ℕ} {c : ι → Fin (d + 1)} {ρ : 
 /-- A coloring $c : V_{d, N} \to \mathrm{Fin}(d + 1)$ is a Sperner coloring if
 $w_N(z)(c(z)) > 0$ for every cumulative grid point $z \in V_{d, N}$. -/
 def IsSpernerColoring (d N : ℕ) (c : CumulativeGridPoint d N → Fin (d + 1)) : Prop :=
-  ∀ z : CumulativeGridPoint d N, 0 < kuhnBarycentricWeight d N z.1 (c z)
+  ∀ z : CumulativeGridPoint d N, 0 < kuhnBarycentricWeight d N z.val (c z)
 
 /-- Definitional characterization of `IsSpernerColoring d N c`. -/
 theorem isSpernerColoring_def (d N : ℕ) (c : CumulativeGridPoint d N → Fin (d + 1)) :
     IsSpernerColoring d N c ↔
-      ∀ z : CumulativeGridPoint d N, 0 < kuhnBarycentricWeight d N z.1 (c z) := by rfl
+      ∀ z : CumulativeGridPoint d N, 0 < kuhnBarycentricWeight d N z.val (c z) := by rfl
 
 /-- Characterization of `IsSpernerColoring d N c`: every cumulative grid point `z` has positive
 barycentric weight in color `c z`. -/
 @[simp, grind =]
 theorem isSpernerColoring_iff {d N : ℕ} {c : CumulativeGridPoint d N → Fin (d + 1)} :
     IsSpernerColoring d N c ↔
-      ∀ z : CumulativeGridPoint d N, 0 < kuhnBarycentricWeight d N z.1 (c z) := by rfl
+      ∀ z : CumulativeGridPoint d N, 0 < kuhnBarycentricWeight d N z.val (c z) := by rfl
 
 /-- Decidability of `IsSpernerColoring d N c`. -/
 instance instDecidableIsSpernerColoring (d N : ℕ)
@@ -113,12 +113,12 @@ theorem isSpernerColoring_iff_ne_of_weight_eq_zero {d N : ℕ}
     {c : CumulativeGridPoint d N → Fin (d + 1)} :
     IsSpernerColoring d N c ↔
       ∀ (z : CumulativeGridPoint d N) (i : Fin (d + 1)),
-        kuhnBarycentricWeight d N z.1 i = 0 → c z ≠ i :=
+        kuhnBarycentricWeight d N z.val i = 0 → c z ≠ i :=
   forall_congr' fun z ↦
     ⟨fun hpos i h0 hci ↦ by rw [hci, h0] at hpos; omega,
      fun hne ↦ by
        have hnonneg := kuhnBarycentricWeight_nonneg z (c z)
-       have hnz : kuhnBarycentricWeight d N z.1 (c z) ≠ 0 := fun h0 ↦ hne (c z) h0 rfl
+       have hnz : kuhnBarycentricWeight d N z.val (c z) ≠ 0 := fun h0 ↦ hne (c z) h0 rfl
        omega⟩
 
 end Definitions
@@ -131,7 +131,7 @@ theorem ncard_facetDoors_isSpernerDoor_of_isPanchromatic {ι : Type*} {d : ℕ} 
     {c : ι → Fin (d + 1)} {σ : Finset ι} (hp : IsPanchromatic d c σ) :
     Set.ncard (PreAbstractSimplicialComplex.facetDoors (IsSpernerDoor d c) d σ) = 1 := by
   classical
-  let f : σ → Fin (d + 1) := fun x ↦ c x.1
+  let f : σ → Fin (d + 1) := fun x ↦ c x.val
   have hfsurj : Function.Surjective f := fun y ↦ by
     obtain ⟨x, hxσ, hcx⟩ := hp.exists_mem_color_eq y
     exact ⟨⟨x, hxσ⟩, hcx⟩
@@ -140,7 +140,7 @@ theorem ncard_facetDoors_isSpernerDoor_of_isPanchromatic {ι : Type*} {d : ℕ} 
     exact ((Fintype.bijective_iff_surjective_and_card f).mpr ⟨hfsurj, hcard⟩).1
   obtain ⟨x₀, hx₀⟩ := hfsurj (Fin.last d)
   suffices hset : PreAbstractSimplicialComplex.facetDoors (IsSpernerDoor d c) d σ =
-      {σ.erase x₀.1} by
+      {σ.erase x₀.val} by
     rw [hset, Set.ncard_singleton]
   ext ρ
   rw [PreAbstractSimplicialComplex.mem_facetDoors_iff, Set.mem_singleton_iff]
@@ -158,12 +158,13 @@ theorem ncard_facetDoors_isSpernerDoor_of_isPanchromatic {ι : Type*} {d : ℕ} 
     rw [hρimg, Set.mem_sdiff, Set.mem_singleton_iff] at hcx_not
     have hcx_last : c x = Fin.last d := by
       by_contra hne; exact hcx_not ⟨Set.mem_univ _, hne⟩
-    have hxx₀ : x = x₀.1 := congrArg Subtype.val
+    have hxx₀ : x = x₀.val := congrArg Subtype.val
       (hfinj (a₁ := ⟨x, hxσ⟩) (a₂ := x₀) (hcx_last.trans hx₀.symm))
     exact hxx₀ ▸ hρ_eq
   · rintro rfl
-    have hcard : (σ.erase x₀.1).card = d := by rw [Finset.card_erase_of_mem x₀.2, hp.1]; omega
-    refine ⟨Finset.erase_subset x₀.1 σ, hcard, hcard, ?_⟩
+    have hcard : (σ.erase x₀.val).card = d := by
+        rw [Finset.card_erase_of_mem x₀.property, hp.1]; omega
+    refine ⟨Finset.erase_subset x₀.val σ, hcard, hcard, ?_⟩
     ext y
     simp only [Finset.coe_erase, Set.mem_image, Set.mem_sdiff, Set.mem_singleton_iff,
       Finset.mem_coe, Set.mem_univ, true_and]
@@ -173,7 +174,7 @@ theorem ncard_facetDoors_isSpernerDoor_of_isPanchromatic {ι : Type*} {d : ℕ} 
         (hfinj (a₁ := ⟨z, hzσ⟩) (a₂ := x₀) (hlast.trans hx₀.symm)))
     · intro hy_ne
       obtain ⟨z, rfl⟩ := hfsurj y
-      exact ⟨z.1, ⟨z.2, fun hz ↦ hy_ne (Subtype.ext hz ▸ hx₀)⟩, rfl⟩
+      exact ⟨z.val, ⟨z.property, fun hz ↦ hy_ne (Subtype.ext hz ▸ hx₀)⟩, rfl⟩
 
 /-- Local Sperner door count on a non-panchromatic $d$-simplex ($1 \le d$): if $\lvert\sigma\rvert =
 d + 1$ and $\sigma$ is not $c$-panchromatic, then $\sigma$ contains either $0$ or $2$ $c$-Sperner
@@ -392,7 +393,7 @@ private lemma isSpernerDoor_image_snoc_iff {d N : ℕ}
     ext w
     simp only [Set.mem_range, Set.mem_sdiff, Set.mem_univ, Set.mem_singleton_iff, true_and]
     refine ⟨by rintro ⟨y, rfl⟩; exact Fin.castSucc_ne_last y, fun hw ↦ ?_⟩
-    exact ⟨⟨w.1, Nat.lt_of_le_of_ne (Nat.le_of_lt_succ w.isLt) (Fin.val_ne_of_ne hw)⟩, rfl⟩
+    exact ⟨⟨w.val, Nat.lt_of_le_of_ne (Nat.le_of_lt_succ w.isLt) (Fin.val_ne_of_ne hw)⟩, rfl⟩
 
 namespace PreAbstractSimplicialComplex
 
@@ -426,7 +427,7 @@ theorem odd_ncard_isPanchromatic_kuhnComplex {d N : ℕ} (hN : 1 ≤ N)
     -- Every boundary Sperner door lies in the top-weight-zero hyperplane!
     have htop_only : ∀ ρ : Finset (CumulativeGridPoint (d' + 1) N),
         (kuhnComplex (d' + 1) N).IsBoundaryRidge (d' + 1) ρ → IsSpernerDoor (d' + 1) c ρ →
-          ∀ z ∈ ρ, kuhnBarycentricWeight (d' + 1) N z.1 (Fin.last (d' + 1)) = 0 := by
+          ∀ z ∈ ρ, kuhnBarycentricWeight (d' + 1) N z.val (Fin.last (d' + 1)) = 0 := by
       intro ρ hb hdoor
       obtain ⟨i, hi⟩ := exists_weight_eq_zero_of_isBoundaryRidge_kuhnComplex hb
       by_cases hilast : i = Fin.last (d' + 1)
@@ -442,24 +443,26 @@ theorem odd_ncard_isPanchromatic_kuhnComplex {d N : ℕ} (hN : 1 ≤ N)
       {ρ : Finset (CumulativeGridPoint (d' + 1) N) |
         (kuhnComplex (d' + 1) N).IsBoundaryRidge (d' + 1) ρ ∧ IsSpernerDoor (d' + 1) c ρ} :=
       { toFun := fun σ' ↦
-          let img := kuhnTopBoundaryEquiv hN ⟨σ'.1, σ'.2.1, σ'.2.2.1⟩
-          ⟨img.1, img.2.1, (isSpernerDoor_image_snoc_iff hc).mpr σ'.2.2⟩
+          let img := kuhnTopBoundaryEquiv hN ⟨σ'.val, σ'.property.1, σ'.property.2.1⟩
+          ⟨img.val, img.property.1, (isSpernerDoor_image_snoc_iff hc).mpr σ'.property.2⟩
         invFun := fun ρ ↦
-          let pre := (kuhnTopBoundaryEquiv hN).symm ⟨ρ.1, ρ.2.1, htop_only ρ.1 ρ.2.1 ρ.2.2⟩
-          ⟨pre.1, pre.2.1, (isSpernerDoor_image_snoc_iff hc).mp (by
+          let pre := (kuhnTopBoundaryEquiv hN).symm ⟨ρ.val, ρ.property.1, htop_only ρ.val
+              ρ.property.1 ρ.property.2⟩
+          ⟨pre.val, pre.property.1, (isSpernerDoor_image_snoc_iff hc).mp (by
             have himg := congrArg Subtype.val
-              ((kuhnTopBoundaryEquiv hN).apply_symm_apply ⟨ρ.1, ρ.2.1, htop_only ρ.1 ρ.2.1 ρ.2.2⟩)
+              ((kuhnTopBoundaryEquiv hN).apply_symm_apply ⟨ρ.val, ρ.property.1, htop_only ρ.val
+                  ρ.property.1 ρ.property.2⟩)
             dsimp only [coe_kuhnTopBoundaryEquiv_apply] at himg
-            rw [himg]; exact ρ.2.2)⟩
+            rw [himg]; exact ρ.property.2)⟩
         left_inv := fun σ' ↦ Subtype.ext (by
           have h := congrArg Subtype.val
-            ((kuhnTopBoundaryEquiv hN).symm_apply_apply ⟨σ'.1, σ'.2.1, σ'.2.2.1⟩)
+            ((kuhnTopBoundaryEquiv hN).symm_apply_apply ⟨σ'.val, σ'.property.1, σ'.property.2.1⟩)
           dsimp only [coe_kuhnTopBoundaryEquiv_symm_apply, coe_kuhnTopBoundaryEquiv_apply] at h ⊢
           exact h)
         right_inv := fun ρ ↦ Subtype.ext (by
           have h := congrArg Subtype.val
             ((kuhnTopBoundaryEquiv hN).apply_symm_apply
-              ⟨ρ.1, ρ.2.1, htop_only ρ.1 ρ.2.1 ρ.2.2⟩)
+              ⟨ρ.val, ρ.property.1, htop_only ρ.val ρ.property.1 ρ.property.2⟩)
           dsimp only [coe_kuhnTopBoundaryEquiv_apply, coe_kuhnTopBoundaryEquiv_symm_apply] at h ⊢
           exact h) }
     have hncard : Set.ncard {ρ : Finset (CumulativeGridPoint (d' + 1) N) |
@@ -503,7 +506,7 @@ theorem nonempty_iInter_of_isClosed_sperner_cover {d : ℕ}
     intro m
     have hN : 1 ≤ m + 1 := Nat.succ_pos m
     have hpoint : ∀ z : CumulativeGridPoint d (m + 1),
-        ∃ i : Fin (d + 1), 0 < kuhnBarycentricWeight d (m + 1) z.1 i ∧ kuhnToSimplex z ∈ A i := by
+        ∃ i : Fin (d + 1), 0 < kuhnBarycentricWeight d (m + 1) z.val i ∧ kuhnToSimplex z ∈ A i := by
       intro z
       obtain ⟨i, hpos_real, hzA⟩ := hcover (kuhnToSimplex z) (kuhnToSimplex_mem_range_weights hN z)
       rw [kuhnToSimplex_apply, div_pos_iff_of_pos_right (by positivity)] at hpos_real
@@ -578,24 +581,24 @@ section Witnesses
 /-- Canonical minimal-positive-weight Sperner coloring $c(z) = \min\{i \mid w_N(z)(i) > 0\}$ on
 $V_{d, N}$ for $1 \le N$. -/
 def minPosColoring {d N : ℕ} (hN : 1 ≤ N) (z : CumulativeGridPoint d N) : Fin (d + 1) :=
-  Fin.find (fun i : Fin (d + 1) ↦ 0 < kuhnBarycentricWeight d N z.1 i)
+  Fin.find (fun i : Fin (d + 1) ↦ 0 < kuhnBarycentricWeight d N z.val i)
     (by
       by_contra hall; push Not at hall
-      have hzero : ∀ i : Fin (d + 1), kuhnBarycentricWeight d N z.1 i = 0 := fun i ↦
+      have hzero : ∀ i : Fin (d + 1), kuhnBarycentricWeight d N z.val i = 0 := fun i ↦
         le_antisymm (hall i) (kuhnBarycentricWeight_nonneg z i)
-      have hsum := sum_kuhnBarycentricWeight d N z.1
+      have hsum := sum_kuhnBarycentricWeight d N z.val
       simp only [hzero, Finset.sum_const_zero] at hsum; omega)
 
 /-- For every $d \in \mathbb{N}$ and $1 \le N$, `minPosColoring hN` is a Sperner coloring. -/
 theorem isSpernerColoring_minPosColoring {d N : ℕ} (hN : 1 ≤ N) :
     IsSpernerColoring d N (minPosColoring hN) :=
-  fun z ↦ Fin.find_spec (p := fun i : Fin (d + 1) ↦ 0 < kuhnBarycentricWeight d N z.1 i) _
+  fun z ↦ Fin.find_spec (p := fun i : Fin (d + 1) ↦ 0 < kuhnBarycentricWeight d N z.val i) _
 
 /-- Minimality of `minPosColoring`: if $0 < w_N(z)(j)$, then `minPosColoring hN z ≤ j`. -/
 theorem minPosColoring_le_of_pos {d N : ℕ} (hN : 1 ≤ N) {z : CumulativeGridPoint d N}
-    {j : Fin (d + 1)} (hj : 0 < kuhnBarycentricWeight d N z.1 j) :
+    {j : Fin (d + 1)} (hj : 0 < kuhnBarycentricWeight d N z.val j) :
     minPosColoring hN z ≤ j :=
-  (Fin.find_le_of_pos (p := fun i : Fin (d + 1) ↦ 0 < kuhnBarycentricWeight d N z.1 i) _) hj
+  (Fin.find_le_of_pos (p := fun i : Fin (d + 1) ↦ 0 < kuhnBarycentricWeight d N z.val i) _) hj
 
 /-- Concrete witness on $V_{1, 2}$: `minPosColoring` has a unique panchromatic $1$-simplex in
 $\mathcal{K}_{1, 2}$ (count equal to $1$). -/
@@ -629,7 +632,7 @@ theorem ncard_isPanchromatic_minPosColoring_one_two :
     · exfalso
       obtain ⟨z, hz, hcz⟩ := hp.exists_mem_color_eq 1
       obtain ⟨k, rfl⟩ := mem_gridKuhnSimplexFinset_iff.mp hz
-      have hw0 : 0 < kuhnBarycentricWeight 1 2 (gridKuhnVertex hgrid k).1 0 := by
+      have hw0 : 0 < kuhnBarycentricWeight 1 2 (gridKuhnVertex hgrid k).val 0 := by
         rw [kuhnBarycentricWeight_succ_zero, coe_gridKuhnVertex, kuhnVertex_apply, hb_eq1]
         split_ifs <;> omega
       have hle : c (gridKuhnVertex hgrid k) ≤ 0 := minPosColoring_le_of_pos hN hw0
@@ -639,7 +642,7 @@ theorem ncard_isPanchromatic_minPosColoring_one_two :
     refine ⟨PreAbstractSimplicialComplex.gridKuhnSimplexFinset_mem_kuhnComplex hb0,
       card_gridKuhnSimplexFinset hb0, ?_⟩
     have hc0 : c (gridKuhnVertex hb0 0) = 1 := by
-      have hw0 : kuhnBarycentricWeight 1 2 (gridKuhnVertex hb0 0).1 0 = 0 := by
+      have hw0 : kuhnBarycentricWeight 1 2 (gridKuhnVertex hb0 0).val 0 = 0 := by
         rw [kuhnBarycentricWeight_succ_zero, coe_gridKuhnVertex, kuhnVertex_zero]; rfl
       have hne0 : c (gridKuhnVertex hb0 0) ≠ 0 :=
         isSpernerColoring_iff_ne_of_weight_eq_zero.mp (isSpernerColoring_minPosColoring hN) _ 0 hw0
@@ -647,7 +650,7 @@ theorem ncard_isPanchromatic_minPosColoring_one_two :
       have hne_val : (c (gridKuhnVertex hb0 0) : ℕ) ≠ 0 := Fin.val_ne_zero_iff.mpr hne0
       exact Fin.ext (show (c (gridKuhnVertex hb0 0) : ℕ) = 1 by omega)
     have hc1 : c (gridKuhnVertex hb0 1) = 0 := by
-      have hw1 : 0 < kuhnBarycentricWeight 1 2 (gridKuhnVertex hb0 1).1 0 := by
+      have hw1 : 0 < kuhnBarycentricWeight 1 2 (gridKuhnVertex hb0 1).val 0 := by
         rw [kuhnBarycentricWeight_succ_zero, coe_gridKuhnVertex, kuhnVertex_apply]
         simp
       exact le_antisymm (minPosColoring_le_of_pos hN hw1) (Fin.zero_le _)

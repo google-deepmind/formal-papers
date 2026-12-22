@@ -59,8 +59,9 @@ theorem areaMeasure_eq_mixedSurfaceAreaMeasure {m : ℕ}
     (K : ConvexBody (EuclideanSpace ℝ (Fin (m + 1)))) :
     areaMeasure m K = Convex.mixedSurfaceAreaMeasure (fun _ : Fin m ↦ K) := by
   refine Convex.mixedSurfaceAreaMeasure_unique (fun _ : Fin m ↦ K) (areaMeasure m K) fun L ↦ ?_
-  have htuple : (fun i : Fin (m + 1 - 1) ↦ if i.1 < m then K else unitBall (m + 1)) =
-      fun _ : Fin m ↦ K := funext fun i ↦ ite_eq_left_iff.mpr fun h ↦ absurd i.2 h
+  have htuple : (fun i : Fin (m + 1 - 1) ↦
+      if i.val < m then K else closedUnitBall (EuclideanSpace ℝ (Fin (m + 1)))) =
+      fun _ : Fin m ↦ K := funext fun i ↦ ite_eq_left_iff.mpr fun h ↦ absurd i.isLt h
   have hint := mixedVolume_eq_inv_mul_integral_mixedAreaMeasure (Nat.le_add_left 1 m) L
     (fun _ : Fin m ↦ K)
   rw [consBody_eq_finCons, mixedVolume_eq_convex_mixedVolume, Nat.cast_add, Nat.cast_one] at hint
@@ -77,7 +78,8 @@ theorem areaMeasure_pred_eq_mixedSurfaceAreaMeasure {n : ℕ} (hn : 1 ≤ n)
       LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (finCongr (by omega : n - 1 + 1 = n))
     areaMeasure (n - 1) K =
       Measure.map (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n - 1 + 1))) 1 ↦
-        (⟨e u.1, by rw [mem_sphere_zero_iff_norm, e.norm_map, mem_sphere_zero_iff_norm.mp u.2]⟩ :
+        (⟨e u.val, by rw [mem_sphere_zero_iff_norm, e.norm_map, mem_sphere_zero_iff_norm.mp
+            u.property]⟩ :
           Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1))
         (Convex.mixedSurfaceAreaMeasure (fun _ : Fin (n - 1) ↦
           K.map e.symm.toLinearIsometry.toContinuousLinearMap)) := by
@@ -95,11 +97,11 @@ theorem areaMeasure_pred_eq_mixedSurfaceAreaMeasure {n : ℕ} (hn : 1 ≤ n)
     rw [coe_map, Set.mem_image]
     exact ⟨fun ⟨y, hy, hyx⟩ ↦ ((he_symm y).symm.trans hyx) ▸ hy, fun hx ↦ ⟨x, hx, he_symm x⟩⟩
   have hf : (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1 ↦
-      (⟨LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (finCongr rfl) u.1,
+      (⟨LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (finCongr rfl) u.val,
         by rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map,
-          mem_sphere_zero_iff_norm.mp u.2]⟩ :
+          mem_sphere_zero_iff_norm.mp u.property]⟩ :
         Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1)) = id := by
-    funext u; exact Subtype.ext (he u.1)
+    funext u; exact Subtype.ext (he u.val)
   rw [hK, hf, Measure.map_id, areaMeasure_eq_mixedSurfaceAreaMeasure]
 
 /-- Scalar centroid identity for `ConvexBody.areaMeasure`: the spherical integral of `⟪v, u⟫`
@@ -107,7 +109,7 @@ against any `k`-th area measure vanishes. -/
 @[simp]
 theorem integral_inner_areaMeasure_eq_zero {n : ℕ} (k : ℕ)
     (K : ConvexBody (EuclideanSpace ℝ (Fin n))) (v : EuclideanSpace ℝ (Fin n)) :
-    ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ⟪v, u.1⟫ ∂areaMeasure k K = 0 := by
+    ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ⟪v, u.val⟫ ∂areaMeasure k K = 0 := by
   rw [areaMeasure_def]
   exact integral_inner_mixedAreaMeasure_eq_zero _ v
 
@@ -191,14 +193,14 @@ if and only if the topological support `μ.support` is not contained in the grea
 theorem measure_inner_ne_zero_ne_zero_iff_not_support_subset {n : ℕ}
     (μ : Measure (Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1))
     (v : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    μ {u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 | ⟪u.1, v.1⟫ ≠ 0} ≠ 0 ↔
+    μ {u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 | ⟪u.val, v.val⟫ ≠ 0} ≠ 0 ↔
       ¬ (μ.support : Set (Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1)) ⊆
-        {u | ⟪u.1, v.1⟫ = 0} := by
+        {u | ⟪u.val, v.val⟫ = 0} := by
   let S := Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1
-  let H : Set S := {u : S | ⟪u.1, v.1⟫ = 0}
-  have hHc : Hᶜ = {u : S | ⟪u.1, v.1⟫ ≠ 0} := by ext u; simp [H]
+  let H : Set S := {u : S | ⟪u.val, v.val⟫ = 0}
+  have hHc : Hᶜ = {u : S | ⟪u.val, v.val⟫ ≠ 0} := by ext u; simp [H]
   have hH_closed : IsClosed H :=
-    isClosed_eq (continuous_subtype_val.inner continuous_const) continuous_const
+    isClosed_eq (continuous_subtypeVal.inner continuous_const) continuous_const
   rw [← hHc]
   refine not_congr ⟨fun h0 ↦ ?_, fun hsub ↦ ?_⟩
   · exact Measure.support_subset_of_isClosed hH_closed (mem_ae_iff.mpr h0)
@@ -210,10 +212,10 @@ of `μ` is not contained in any great subsphere `{u | ⟪u, v⟫ = 0}`. -/
 theorem forall_measure_inner_ne_zero_iff_not_exists_greatSubsphere {n : ℕ}
     (μ : Measure (Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1)) :
     (∀ v : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        μ {u | ⟪u.1, v.1⟫ ≠ 0} ≠ 0) ↔
+        μ {u | ⟪u.val, v.val⟫ ≠ 0} ≠ 0) ↔
       ¬ ∃ v : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
         (μ.support : Set (Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1)) ⊆
-          {u | ⟪u.1, v.1⟫ = 0} := by
+          {u | ⟪u.val, v.val⟫ = 0} := by
   simp_rw [measure_inner_ne_zero_ne_zero_iff_not_support_subset, not_exists]
 
 /-- Great-circle characterization on $S^2 \subset \mathbb{R}^3$: a Borel measure `μ` on $S^2$
@@ -222,15 +224,15 @@ assigns positive mass outside every equatorial great circle `{u | ⟪u, v⟫ = 0
 theorem forall_measure_inner_ne_zero_fin_three_iff
     (μ : Measure (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)) :
     (∀ v : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-        μ {u | ⟪u.1, v.1⟫ ≠ 0} ≠ 0) ↔
+        μ {u | ⟪u.val, v.val⟫ ≠ 0} ≠ 0) ↔
       ¬ ∃ W : Submodule ℝ (EuclideanSpace ℝ (Fin 3)),
-        Module.finrank ℝ W = 2 ∧ ∀ u ∈ μ.support, u.1 ∈ W := by
+        Module.finrank ℝ W = 2 ∧ ∀ u ∈ μ.support, u.val ∈ W := by
   let E3 := EuclideanSpace ℝ (Fin 3)
   rw [forall_measure_inner_ne_zero_iff_not_exists_greatSubsphere]
   refine not_congr ⟨fun ⟨v, hv⟩ ↦ ?_, fun ⟨W, hW_dim, hW_sub⟩ ↦ ?_⟩
-  · refine ⟨(ℝ ∙ v.1)ᗮ, ?_, fun u hu ↦ ?_⟩
-    · have hv_ne : v.1 ≠ 0 := fun h0 ↦ by simpa [h0] using norm_eq_of_mem_sphere v
-      have h1 := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ v.1)
+  · refine ⟨(ℝ ∙ v.val)ᗮ, ?_, fun u hu ↦ ?_⟩
+    · have hv_ne : v.val ≠ 0 := fun h0 ↦ by simpa [h0] using norm_eq_of_mem_sphere v
+      have h1 := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ v.val)
       rw [finrank_euclideanSpace_fin, finrank_span_singleton hv_ne] at h1; omega
     · rw [Submodule.mem_orthogonal_singleton_iff_inner_left]
       exact hv hu
@@ -246,8 +248,8 @@ theorem forall_measure_inner_ne_zero_fin_three_iff
       ⟨‖w‖⁻¹ • w, by rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr
         hnorm.le), inv_mul_cancel₀ hnorm.ne']⟩
     refine ⟨v, fun u hu ↦ ?_⟩
-    change ⟪u.1, ‖w‖⁻¹ • w⟫ = 0
-    rw [real_inner_smul_right, (W.mem_orthogonal w).mp hw u.1 (hW_sub u hu), mul_zero]
+    change ⟪u.val, ‖w‖⁻¹ • w⟫ = 0
+    rw [real_inner_smul_right, (W.mem_orthogonal w).mp hw u.val (hW_sub u hu), mul_zero]
 
 /-- **Necessity of non-concentration**: if `K` is a convex body in `EuclideanSpace ℝ (Fin n)`
 (`1 ≤ n`) with nonempty interior, then `areaMeasure (n - 1) K` assigns strictly positive measure to
@@ -256,28 +258,31 @@ theorem areaMeasure_inner_ne_zero_ne_zero_of_nonempty_interior {n : ℕ} (hn : 1
     {K : ConvexBody (EuclideanSpace ℝ (Fin n))}
     (hK : (interior (K : Set (EuclideanSpace ℝ (Fin n)))).Nonempty)
     (v : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    areaMeasure (n - 1) K {u | ⟪u.1, v.1⟫ ≠ 0} ≠ 0 := by
+    areaMeasure (n - 1) K {u | ⟪u.val, v.val⟫ ≠ 0} ≠ 0 := by
   let S := Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1
-  let seg : ConvexBody (EuclideanSpace ℝ (Fin n)) := symmSegment v.1
+  let seg : ConvexBody (EuclideanSpace ℝ (Fin n)) := symmSegment v.val
   let tup : Fin n → ConvexBody (EuclideanSpace ℝ (Fin n)) :=
-    fun i ↦ if i.1 + 0 + 1 < n then K else if i.1 + 0 + 1 = n then seg else unitBall n
-  have htup_eq : ∀ i : Fin n, tup i = if i.1 + 1 < n then K else seg := fun i ↦ by
+    fun i ↦ if i.val + 0 + 1 < n then K
+      else if i.val + 0 + 1 = n then seg else closedUnitBall (EuclideanSpace ℝ (Fin n))
+  have htup_eq : ∀ i : Fin n, tup i = if i.val + 1 < n then K else seg := fun i ↦ by
     dsimp only [tup, Nat.add_zero]
-    by_cases hlt : i.1 + 1 < n
+    by_cases hlt : i.val + 1 < n
     · simp [hlt]
-    · have heq : i.1 + 1 = n := by have := i.2; omega
+    · have heq : i.val + 1 = n := by have := i.isLt; omega
       simp [heq]
   let tupS : Fin n → Set (EuclideanSpace ℝ (Fin n)) := fun i ↦ (tup i : Set _)
   have hmv_pos : 0 < mixedQuermassintegral 0 K seg := by
     rw [mixedQuermassintegral_def, show (fun r : Fin n ↦
-        if r.1 + 0 + 1 < n then K else if r.1 + 0 + 1 = n then seg else unitBall n) = tup from rfl,
+        if r.val + 0 + 1 < n then K
+        else if r.val + 0 + 1 = n then seg else closedUnitBall (EuclideanSpace ℝ (Fin n))) =
+            tup from rfl,
       mixedVolume_eq_convex_mixedVolume, show (fun i ↦ (tup i : Set _)) = tupS from rfl,
       Convex.mixedVolume_pos_iff tupS (fun i ↦ (tup i).nonempty)
         (fun i ↦ (tup i).isCompact) (fun i ↦ (tup i).convex)]
     intro I
     by_cases hI : I.Nonempty
     · obtain ⟨i₀, hi₀⟩ := hI
-      by_cases hexK : ∃ i ∈ I, i.1 + 1 < n
+      by_cases hexK : ∃ i ∈ I, i.val + 1 < n
       · obtain ⟨i₁, hi₁, hlt⟩ := hexK
         have hK_top : vectorSpan ℝ (K : Set (EuclideanSpace ℝ (Fin n))) = ⊤ := by
           have haff := K.convex.interior_nonempty_iff_affineSpan_eq_top.mp hK
@@ -292,22 +297,23 @@ theorem areaMeasure_inner_ne_zero_ne_zero_of_nonempty_interior {n : ℕ} (hn : 1
       · push Not at hexK
         have hcard1 : I.card ≤ 1 := by
           refine Finset.card_le_one.mpr fun a ha b hb ↦ Fin.ext ?_
-          have ha' := hexK a ha; have hb' := hexK b hb; have := a.2; have := b.2; omega
+          have ha' := hexK a ha; have hb' := hexK b hb; have := a.isLt; have := b.isLt; omega
         refine hcard1.trans ?_
         rw [Convex.vectorSpan_finset_sum_eq_iSup I tupS (fun i _ ↦ (tup i).nonempty)]
-        have hi₀_eq : ¬ (i₀.1 + 1 < n) := Nat.not_lt.mpr (hexK i₀ hi₀)
-        have hv_ne : (2 : ℝ) • v.1 ≠ 0 := smul_ne_zero two_ne_zero
+        have hi₀_eq : ¬ (i₀.val + 1 < n) := Nat.not_lt.mpr (hexK i₀ hi₀)
+        have hv_ne : (2 : ℝ) • v.val ≠ 0 := smul_ne_zero two_ne_zero
           (fun h0 ↦ by simpa [h0] using norm_eq_of_mem_sphere v)
-        have hmem_span : (2 : ℝ) • v.1 ∈ vectorSpan ℝ (seg : Set (EuclideanSpace ℝ (Fin n))) := by
-          have h1 : v.1 ∈ (seg : Set (EuclideanSpace ℝ (Fin n))) := by
+        have hmem_span :
+            (2 : ℝ) • v.val ∈ vectorSpan ℝ (seg : Set (EuclideanSpace ℝ (Fin n))) := by
+          have h1 : v.val ∈ (seg : Set (EuclideanSpace ℝ (Fin n))) := by
             dsimp only [seg]; rw [coe_symmSegment]
-            exact ⟨1, ⟨by norm_num, le_rfl⟩, one_smul ℝ v.1⟩
-          have h2 : -v.1 ∈ (seg : Set (EuclideanSpace ℝ (Fin n))) := by
+            exact ⟨1, ⟨by norm_num, le_rfl⟩, one_smul ℝ v.val⟩
+          have h2 : -v.val ∈ (seg : Set (EuclideanSpace ℝ (Fin n))) := by
             dsimp only [seg]; rw [coe_symmSegment]
-            exact ⟨-1, ⟨le_rfl, by norm_num⟩, neg_one_smul ℝ v.1⟩
+            exact ⟨-1, ⟨le_rfl, by norm_num⟩, neg_one_smul ℝ v.val⟩
           have h := vsub_mem_vectorSpan ℝ h1 h2
-          rwa [vsub_eq_sub, sub_neg_eq_add, ← two_smul ℝ v.1] at h
-        have hspan_le : (ℝ ∙ ((2 : ℝ) • v.1)) ≤ ⨆ i ∈ I, vectorSpan ℝ (tupS i) :=
+          rwa [vsub_eq_sub, sub_neg_eq_add, ← two_smul ℝ v.val] at h
+        have hspan_le : (ℝ ∙ ((2 : ℝ) • v.val)) ≤ ⨆ i ∈ I, vectorSpan ℝ (tupS i) :=
           (Submodule.span_singleton_le_iff_mem _ _).mpr
             (Submodule.mem_iSup_of_mem i₀ (Submodule.mem_iSup_of_mem hi₀
               (by dsimp only [tupS]
@@ -317,20 +323,21 @@ theorem areaMeasure_inner_ne_zero_ne_zero_of_nonempty_interior {n : ℕ} (hn : 1
     · rw [Finset.not_nonempty_iff_eq_empty.mp hI, Finset.card_empty]; exact Nat.zero_le _
   have hint := mixedQuermassintegral_eq_inv_mul_integral_areaMeasure (i := n) hn le_rfl K seg
   rw [Nat.sub_self] at hint
-  have hint_pos : 0 < ∫ u : S, |⟪u.1, v.1⟫| ∂areaMeasure (n - 1) K := by
-    have h1 : 0 < (n : ℝ)⁻¹ * ∫ u : S, seg.innerSupportFun u.1 ∂areaMeasure (n - 1) K :=
+  have hint_pos : 0 < ∫ u : S, |⟪u.val, v.val⟫| ∂areaMeasure (n - 1) K := by
+    have h1 : 0 < (n : ℝ)⁻¹ * ∫ u : S, seg.innerSupportFun u.val ∂areaMeasure (n - 1) K :=
       hint ▸ hmv_pos
-    have heq : ∀ u : S, seg.innerSupportFun u.1 = |⟪u.1, v.1⟫| := fun u ↦ by
+    have heq : ∀ u : S, seg.innerSupportFun u.val = |⟪u.val, v.val⟫| := fun u ↦ by
       dsimp only [seg]; rw [innerSupportFun_symmSegment, real_inner_comm]
     simp_rw [heq] at h1
     exact pos_of_mul_pos_right h1 (by positivity)
-  have hcont : Continuous (fun u : S ↦ |⟪u.1, v.1⟫|) :=
-    (continuous_subtype_val.inner continuous_const).abs
+  have hcont : Continuous (fun u : S ↦ |⟪u.val, v.val⟫|) :=
+    (continuous_subtypeVal.inner continuous_const).abs
   have : CompactSpace S := isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
-  have hint_int : Integrable (fun u : S ↦ |⟪u.1, v.1⟫|) (areaMeasure (n - 1) K) :=
+  have hint_int : Integrable (fun u : S ↦ |⟪u.val, v.val⟫|) (areaMeasure (n - 1) K) :=
     hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hsupp_pos := (integral_pos_iff_support_of_nonneg (fun _ ↦ abs_nonneg _) hint_int).mp hint_pos
-  have hsupp_eq : Function.support (fun u : S ↦ |⟪u.1, v.1⟫|) = {u : S | ⟪u.1, v.1⟫ ≠ 0} := by
+  have hsupp_eq : Function.support (fun u : S ↦ |⟪u.val, v.val⟫|) =
+      {u : S | ⟪u.val, v.val⟫ ≠ 0} := by
     ext u; simp [Function.mem_support]
   rw [hsupp_eq] at hsupp_pos
   exact hsupp_pos.ne'
@@ -343,10 +350,10 @@ section PolytopeExistence
 
 private lemma halfspacePolytope_isBounded_of_balanced {n m : ℕ} (hn : 1 ≤ n)
     {u : Fin m → Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1} {a : Fin m → ℝ}
-    (ha : ∀ i, 0 < a i) (hcent : ∑ i, a i • (u i).1 = 0)
-    (hspan : ∀ v : EuclideanSpace ℝ (Fin n), v ≠ 0 → ∃ i, ⟪(u i).1, v⟫ ≠ 0) :
+    (ha : ∀ i, 0 < a i) (hcent : ∑ i, a i • (u i).val = 0)
+    (hspan : ∀ v : EuclideanSpace ℝ (Fin n), v ≠ 0 → ∃ i, ⟪(u i).val, v⟫ ≠ 0) :
     0 < m ∧ ∃ c₀ > 0, ∀ (h : Fin m → ℝ) (x : EuclideanSpace ℝ (Fin n)),
-      x ∈ Convex.halfspacePolytope (fun i ↦ (u i).1) h →
+      x ∈ Convex.halfspacePolytope (fun i ↦ (u i).val) h →
       ∀ hm : 0 < m, c₀ * ‖x‖ ≤ max 0 (Finset.univ.sup' ⟨⟨0, hm⟩, Finset.mem_univ _⟩ h) := by
   let E := EuclideanSpace ℝ (Fin n)
   let S := Metric.sphere (0 : E) 1
@@ -356,32 +363,32 @@ private lemma halfspacePolytope_isBounded_of_balanced {n m : ℕ} (hn : 1 ≤ n)
     rw [PiLp.norm_single, norm_one] at this; exact one_ne_zero this
   obtain ⟨i₀, _⟩ := hspan _ ve0_ne
   have hm_pos : 0 < m := Nat.pos_of_ne_zero fun hm0 ↦ by subst hm0; exact Fin.elim0 i₀
-  have hpos_dir : ∀ v : S, ∃ i : Fin m, 0 < ⟪(u i).1, v.1⟫ := fun v ↦ by
-    have hv_ne : v.1 ≠ 0 := fun h0 ↦ by simpa [h0] using norm_eq_of_mem_sphere v
-    obtain ⟨j, hj⟩ := hspan v.1 hv_ne
+  have hpos_dir : ∀ v : S, ∃ i : Fin m, 0 < ⟪(u i).val, v.val⟫ := fun v ↦ by
+    have hv_ne : v.val ≠ 0 := fun h0 ↦ by simpa [h0] using norm_eq_of_mem_sphere v
+    obtain ⟨j, hj⟩ := hspan v.val hv_ne
     by_contra hall; push Not at hall
-    have hsum0 : ∑ i : Fin m, a i * ⟪(u i).1, v.1⟫ = 0 := by
-      calc ∑ i : Fin m, a i * ⟪(u i).1, v.1⟫
-          = ∑ i : Fin m, ⟪a i • (u i).1, v.1⟫ :=
+    have hsum0 : ∑ i : Fin m, a i * ⟪(u i).val, v.val⟫ = 0 := by
+      calc ∑ i : Fin m, a i * ⟪(u i).val, v.val⟫
+          = ∑ i : Fin m, ⟪a i • (u i).val, v.val⟫ :=
             Finset.sum_congr rfl fun i _ ↦ (real_inner_smul_left _ _ _).symm
-        _ = ⟪∑ i : Fin m, a i • (u i).1, v.1⟫ := (sum_inner _ _ _).symm
+        _ = ⟪∑ i : Fin m, a i • (u i).val, v.val⟫ := (sum_inner _ _ _).symm
         _ = 0 := by rw [hcent, inner_zero_left]
-    have hneg : ∑ i : Fin m, a i * ⟪(u i).1, v.1⟫ < 0 := by
+    have hneg : ∑ i : Fin m, a i * ⟪(u i).val, v.val⟫ < 0 := by
       simpa using Finset.sum_lt_sum (fun i _ ↦ mul_nonpos_of_nonneg_of_nonpos (ha i).le (hall i))
         ⟨j, Finset.mem_univ j,
           mul_neg_of_pos_of_neg (ha j) (lt_of_le_of_ne (hall j) hj)⟩
     exact hneg.ne hsum0
   let f : S → ℝ := fun v ↦
-    Finset.univ.sup' ⟨⟨0, hm_pos⟩, Finset.mem_univ _⟩ (fun i : Fin m ↦ ⟪(u i).1, v.1⟫)
+    Finset.univ.sup' ⟨⟨0, hm_pos⟩, Finset.mem_univ _⟩ (fun i : Fin m ↦ ⟪(u i).val, v.val⟫)
   have hf_cont : Continuous f := by
     dsimp only [f]
     have huniv_ne : (Finset.univ : Finset (Fin m)).Nonempty := ⟨⟨0, hm_pos⟩, Finset.mem_univ _⟩
     exact Continuous.finset_sup'_apply huniv_ne fun i _ ↦
       Continuous.inner (𝕜 := ℝ) continuous_const
-        (continuous_subtype_val : Continuous (Subtype.val : S → E))
+        (continuous_subtypeVal : Continuous (Subtype.val : S → E))
   have hf_pos : ∀ v : S, 0 < f v := fun v ↦ by
     obtain ⟨i, hi⟩ := hpos_dir v
-    exact hi.trans_le (Finset.le_sup' (fun j : Fin m ↦ ⟪(u j).1, v.1⟫) (Finset.mem_univ i))
+    exact hi.trans_le (Finset.le_sup' (fun j : Fin m ↦ ⟪(u j).val, v.val⟫) (Finset.mem_univ i))
   have hS_ne : (Set.univ : Set S).Nonempty :=
     ⟨⟨EuclideanSpace.single ⟨0, hn⟩ 1,
         by rw [mem_sphere_zero_iff_norm, PiLp.norm_single, norm_one]⟩,
@@ -397,12 +404,12 @@ private lemma halfspacePolytope_isBounded_of_balanced {n m : ℕ} (hn : 1 ≤ n)
         inv_mul_cancel₀ hnorm.ne']⟩
     have hc_le : f v_min ≤ f vx := hv_min (Set.mem_univ vx)
     obtain ⟨i, _, hi_eq⟩ := Finset.exists_mem_eq_sup' ⟨⟨0, hm_pos⟩, Finset.mem_univ _⟩
-      (fun j : Fin m ↦ ⟪(u j).1, vx.1⟫)
-    have hxi : ⟪(u i).1, vx.1⟫ = ‖x‖⁻¹ * ⟪x, (u i).1⟫ := by
-      change ⟪(u i).1, ‖x‖⁻¹ • x⟫ = _
+      (fun j : Fin m ↦ ⟪(u j).val, vx.val⟫)
+    have hxi : ⟪(u i).val, vx.val⟫ = ‖x‖⁻¹ * ⟪x, (u i).val⟫ := by
+      change ⟪(u i).val, ‖x‖⁻¹ • x⟫ = _
       rw [real_inner_smul_right, real_inner_comm]
     calc f v_min * ‖x‖ ≤ f vx * ‖x‖ := mul_le_mul_of_nonneg_right hc_le hnorm.le
-      _ = ⟪x, (u i).1⟫ := by dsimp only [f]; rw [hi_eq, hxi]; field_simp [hnorm.ne']
+      _ = ⟪x, (u i).val⟫ := by dsimp only [f]; rw [hi_eq, hxi]; field_simp [hnorm.ne']
       _ ≤ h i := hx i
       _ ≤ Finset.univ.sup' ⟨⟨0, hm'⟩, Finset.mem_univ _⟩ h := Finset.le_sup' h (Finset.mem_univ i)
       _ ≤ max 0 (Finset.univ.sup' ⟨⟨0, hm'⟩, Finset.mem_univ _⟩ h) := le_max_right _ _
@@ -463,18 +470,18 @@ private lemma volumeReal_smul_set {n : ℕ} {c : ℝ} (hc : 0 ≤ c)
 
 private lemma exists_variational_minimizer {n m : ℕ} (hn : 1 ≤ n)
     {u : Fin m → Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1} {a : Fin m → ℝ}
-    (ha : ∀ i, 0 < a i) (hcent : ∑ i, a i • (u i).1 = 0)
-    (hspan : ∀ v : EuclideanSpace ℝ (Fin n), v ≠ 0 → ∃ i, ⟪(u i).1, v⟫ ≠ 0) :
+    (ha : ∀ i, 0 < a i) (hcent : ∑ i, a i • (u i).val = 0)
+    (hspan : ∀ v : EuclideanSpace ℝ (Fin n), v ≠ 0 → ∃ i, ⟪(u i).val, v⟫ ≠ 0) :
     ∃ h : Fin m → ℝ, (∀ i, 0 < h i) ∧
       (0 : EuclideanSpace ℝ (Fin n)) ∈
-        interior (Convex.halfspacePolytope (fun i ↦ (u i).1) h) ∧
-      volume.real (Convex.halfspacePolytope (fun i ↦ (u i).1) h) = 1 ∧
+        interior (Convex.halfspacePolytope (fun i ↦ (u i).val) h) ∧
+      volume.real (Convex.halfspacePolytope (fun i ↦ (u i).val) h) = 1 ∧
       0 < ∑ i, a i * h i ∧
       ∀ h' : Fin m → ℝ, (∀ i, 0 ≤ h' i) →
-        1 ≤ volume.real (Convex.halfspacePolytope (fun i ↦ (u i).1) h') →
+        1 ≤ volume.real (Convex.halfspacePolytope (fun i ↦ (u i).val) h') →
         ∑ i, a i * h i ≤ ∑ i, a i * h' i := by
   let E := EuclideanSpace ℝ (Fin n)
-  let u' : Fin m → E := fun i ↦ (u i).1
+  let u' : Fin m → E := fun i ↦ (u i).val
   let P : (Fin m → ℝ) → Set E := Convex.halfspacePolytope u'
   let Φ : (Fin m → ℝ) → ℝ := fun h ↦ ∑ i, a i * h i
   obtain ⟨hm_pos, c₀, hc₀_pos, hnorm_le⟩ :=
@@ -489,9 +496,9 @@ private lemma exists_variational_minimizer {n m : ℕ} (hn : 1 ≤ n)
   let r₀ : ℝ := max 1 ((unitBallVol n)⁻¹)
   have hr₀_pos : 0 < r₀ := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
   let h₀ : Fin m → ℝ := fun _ ↦ r₀
-  have hball_sub : (r₀ • (unitBall n : Set E)) ⊆ P h₀ := by
+  have hball_sub : (r₀ • (closedUnitBall E : Set E)) ⊆ P h₀ := by
     rintro _ ⟨x, hx, rfl⟩ i
-    have hx1 : ‖x‖ ≤ 1 := mem_unitBall.mp hx
+    have hx1 : ‖x‖ ≤ 1 := mem_closedUnitBall.mp hx
     calc ⟪r₀ • x, u' i⟫ = r₀ * ⟪x, u' i⟫ := real_inner_smul_left _ _ _
       _ ≤ r₀ * (‖x‖ * ‖u' i‖) :=
           mul_le_mul_of_nonneg_left ((le_abs_self _).trans (abs_real_inner_le_norm _ _)) hr₀_pos.le
@@ -509,8 +516,8 @@ private lemma exists_variational_minimizer {n m : ℕ} (hn : 1 ≤ n)
             (inv_mul_cancel₀ (unitBallVol_pos n).ne').symm
         _ ≤ r₀ * unitBallVol n := mul_le_mul_of_nonneg_right hr2 (unitBallVol_pos n).le
         _ ≤ r₀ ^ n * unitBallVol n := mul_le_mul_of_nonneg_right hpow (unitBallVol_pos n).le
-    have hvol_ball : volume.real (r₀ • (unitBall n : Set E)) = r₀ ^ n * unitBallVol n := by
-      rw [volumeReal_smul_set hr₀_pos.le, volume_real_unitBall_eq]
+    have hvol_ball : volume.real (r₀ • (closedUnitBall E : Set E)) = r₀ ^ n * unitBallVol n := by
+      rw [volumeReal_smul_set hr₀_pos.le, volume_real_closedUnitBall_eq]
     exact h1.trans ((hvol_ball.symm).trans_le
       (ENNReal.toReal_mono (hP_cpt h₀).measure_lt_top.ne (measure_mono hball_sub)))
   let Ω : Set (Fin m → ℝ) :=
@@ -562,19 +569,19 @@ private lemma exists_variational_minimizer {n m : ℕ} (hn : 1 ≤ n)
         (Finset.single_le_sum (fun j _ ↦ mul_nonneg (ha j).le (hh₁_mem.1 j))
           (Finset.mem_univ i)).trans hnot
       exact le_antisymm (nonpos_of_mul_nonpos_right hterm (ha i)) (hh₁_mem.1 i)
-    have hsub0 : P h₁ ⊆ (0 : ℝ) • (unitBall n : Set E) := fun x hx ↦ by
+    have hsub0 : P h₁ ⊆ (0 : ℝ) • (closedUnitBall E : Set E) := fun x hx ↦ by
       have hle := hnorm_le h₁ x hx hm_pos
       have hsup0 : Finset.univ.sup' ⟨⟨0, hm_pos⟩, Finset.mem_univ _⟩ h₁ = 0 :=
         le_antisymm (Finset.sup'_le _ _ fun i _ ↦ (hh₁_zero i).le)
           (by simpa [hh₁_zero] using Finset.le_sup' h₁ (Finset.mem_univ ⟨0, hm_pos⟩))
       rw [hsup0, max_self] at hle
       have hx0 : x = 0 := norm_le_zero_iff.mp (nonpos_of_mul_nonpos_right hle hc₀_pos)
-      exact ⟨0, mem_unitBall.mpr (by rw [norm_zero]; exact zero_le_one),
+      exact ⟨0, mem_closedUnitBall.mpr (by rw [norm_zero]; exact zero_le_one),
         (zero_smul ℝ (0 : E)).trans hx0.symm⟩
-    have hvol_smul0 : volume.real ((0 : ℝ) • (unitBall n : Set E)) = 0 := by
+    have hvol_smul0 : volume.real ((0 : ℝ) • (closedUnitBall E : Set E)) = 0 := by
       rw [volumeReal_smul_set le_rfl, zero_pow (by omega : n ≠ 0), zero_mul]
-    have hfin0 : volume ((0 : ℝ) • (unitBall n : Set E)) ≠ ⊤ := by
-      rw [zero_smul_set (unitBall n).nonempty]
+    have hfin0 : volume ((0 : ℝ) • (closedUnitBall E : Set E)) ≠ ⊤ := by
+      rw [zero_smul_set (closedUnitBall E).nonempty]
       exact isCompact_singleton.measure_lt_top.ne
     have hvol0 : volume.real (P h₁) ≤ 0 :=
       (ENNReal.toReal_mono hfin0 (measure_mono hsub0)).trans_eq hvol_smul0
@@ -649,29 +656,29 @@ private lemma innerSupportFun_eq_at_minimizer {n m : ℕ}
     {u : Fin m → Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1} {a h : Fin m → ℝ}
     (ha : ∀ i, 0 < a i) (hh_pos : ∀ i, 0 < h i)
     (h0_int : (0 : EuclideanSpace ℝ (Fin n)) ∈
-      interior (Convex.halfspacePolytope (fun i ↦ (u i).1) h))
-    (hvol1 : volume.real (Convex.halfspacePolytope (fun i ↦ (u i).1) h) = 1)
+      interior (Convex.halfspacePolytope (fun i ↦ (u i).val) h))
+    (hvol1 : volume.real (Convex.halfspacePolytope (fun i ↦ (u i).val) h) = 1)
     (hmin : ∀ h' : Fin m → ℝ, (∀ i, 0 ≤ h' i) →
-      1 ≤ volume.real (Convex.halfspacePolytope (fun i ↦ (u i).1) h') →
+      1 ≤ volume.real (Convex.halfspacePolytope (fun i ↦ (u i).val) h') →
       ∑ i, a i * h i ≤ ∑ i, a i * h' i)
     (Q : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (hQ : (Q : Set (EuclideanSpace ℝ (Fin n))) =
-      Convex.halfspacePolytope (fun i ↦ (u i).1) h) (i : Fin m) :
-    Q.innerSupportFun (u i).1 = h i := by
+      Convex.halfspacePolytope (fun i ↦ (u i).val) h) (i : Fin m) :
+    Q.innerSupportFun (u i).val = h i := by
   classical
   let P : (Fin m → ℝ) → Set (EuclideanSpace ℝ (Fin n)) :=
-    Convex.halfspacePolytope (fun j ↦ (u j).1)
-  have hle : Q.innerSupportFun (u i).1 ≤ h i :=
+    Convex.halfspacePolytope (fun j ↦ (u j).val)
+  have hle : Q.innerSupportFun (u i).val ≤ h i :=
     Q.innerSupportFun_le_iff.mpr fun x hx ↦
-      (hQ ▸ hx : x ∈ Convex.halfspacePolytope (fun j ↦ (u j).1) h) i
+      (hQ ▸ hx : x ∈ Convex.halfspacePolytope (fun j ↦ (u j).val) h) i
   refine le_antisymm hle ?_
   by_contra hlt; push Not at hlt
-  let c : ℝ := (Q.innerSupportFun (u i).1 + h i) / 2
+  let c : ℝ := (Q.innerSupportFun (u i).val + h i) / 2
   let h' : Fin m → ℝ := Function.update h i c
-  have h0Q : 0 ≤ Q.innerSupportFun (u i).1 := by
+  have h0Q : 0 ≤ Q.innerSupportFun (u i).val := by
     have h0_mem : (0 : EuclideanSpace ℝ (Fin n)) ∈ Q :=
       SetLike.mem_coe.mp (hQ.symm ▸ interior_subset h0_int)
-    have h0 := Q.inner_le_innerSupportFun (u i).1 h0_mem
+    have h0 := Q.inner_le_innerSupportFun (u i).val h0_mem
     rwa [inner_zero_left] at h0
   have hh'_nn : ∀ j, 0 ≤ h' j := fun j ↦ by
     by_cases hj : j = i
@@ -687,7 +694,7 @@ private lemma innerSupportFun_eq_at_minimizer {n m : ℕ}
     · by_cases hj : j = i
       · subst hj; simp only [h', Function.update_self]
         have hxQ : x ∈ Q := SetLike.mem_coe.mp (hQ.symm ▸ hx)
-        exact (Q.inner_le_innerSupportFun (u j).1 hxQ).trans (by dsimp [c]; linarith)
+        exact (Q.inner_le_innerSupportFun (u j).val hxQ).trans (by dsimp [c]; linarith)
       · simpa [h', Function.update_of_ne hj] using hx j
   have hmin' := hmin h' hh'_nn (by change 1 ≤ volume.real (P h'); rw [hP_eq]; exact hvol1.ge)
   have hΦ_lt : (∑ j, a j * h' j) < ∑ j, a j * h j := by
@@ -703,19 +710,19 @@ private lemma innerSupportFun_eq_at_minimizer {n m : ℕ}
 private lemma facetShadow_pos_at_minimizer {n m : ℕ} (hn : 2 ≤ n)
     {u : Fin m → Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1} {a h : Fin m → ℝ}
     (ha : ∀ i, 0 < a i) (hh_pos : ∀ i, 0 < h i)
-    (hvol1 : volume.real (Convex.halfspacePolytope (fun i ↦ (u i).1) h) = 1)
+    (hvol1 : volume.real (Convex.halfspacePolytope (fun i ↦ (u i).val) h) = 1)
     (hΦ_pos : 0 < ∑ i, a i * h i)
     (hmin : ∀ h' : Fin m → ℝ, (∀ i, 0 ≤ h' i) →
-      1 ≤ volume.real (Convex.halfspacePolytope (fun i ↦ (u i).1) h') →
+      1 ≤ volume.real (Convex.halfspacePolytope (fun i ↦ (u i).val) h') →
       ∑ i, a i * h i ≤ ∑ i, a i * h' i)
     (Q : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (hQ : (Q : Set (EuclideanSpace ℝ (Fin n))) =
-      Convex.halfspacePolytope (fun i ↦ (u i).1) h)
-    (hsupp_eq : ∀ i : Fin m, Q.innerSupportFun (u i).1 = h i) (i : Fin m) :
-    0 < volume.real (Convex.facetShadow (u i).1 (Q : Set (EuclideanSpace ℝ (Fin n)))) := by
+      Convex.halfspacePolytope (fun i ↦ (u i).val) h)
+    (hsupp_eq : ∀ i : Fin m, Q.innerSupportFun (u i).val = h i) (i : Fin m) :
+    0 < volume.real (Convex.facetShadow (u i).val (Q : Set (EuclideanSpace ℝ (Fin n)))) := by
   classical
   let E := EuclideanSpace ℝ (Fin n)
-  let u' : Fin m → E := fun j ↦ (u j).1
+  let u' : Fin m → E := fun j ↦ (u j).val
   let P : (Fin m → ℝ) → Set E := Convex.halfspacePolytope u'
   let Φ : (Fin m → ℝ) → ℝ := fun h' ↦ ∑ j, a j * h' j
   have hui : ‖u' i‖ = 1 := norm_eq_of_mem_sphere (u i)
@@ -729,7 +736,7 @@ private lemma facetShadow_pos_at_minimizer {n m : ℕ} (hn : 2 ≤ n)
   have hproj_add : ∀ (y : (ℝ ∙ u' i)ᗮ) (s : ℝ), proj ((y : E) + s • u' i) = y := fun y s ↦
     Subtype.ext <| by
       change (ℝ ∙ u' i)ᗮ.starProjection ((y : E) + s • u' i) = (y : E)
-      rw [map_add, map_smul, Submodule.starProjection_eq_self_iff.mpr y.2,
+      rw [map_add, map_smul, Submodule.starProjection_eq_self_iff.mpr y.property,
         Submodule.starProjection_orthogonalComplement_singleton_eq_zero, smul_zero, add_zero]
   let B : ℕ → Set (ℝ ∙ u' i)ᗮ := fun r ↦
     proj '' ((Q : Set E) ∩ {x : E | h i - ((r : ℝ) + 1)⁻¹ ≤ ⟪u' i, x⟫})
@@ -742,7 +749,7 @@ private lemma facetShadow_pos_at_minimizer {n m : ℕ} (hn : 2 ≤ n)
     ext y; simp only [Set.mem_iInter, B, Set.mem_image, Convex.mem_facetShadow_convexBody_iff hui]
     have hsi : Q.innerSupportFun (u' i) = h i := hsupp_eq i
     rw [hsi]
-    refine ⟨fun hy ↦ ?_, fun hy r ↦ ⟨(y : E) + h i • (u i).1, ⟨hy, ?_⟩, hproj_add y (h i)⟩⟩
+    refine ⟨fun hy ↦ ?_, fun hy r ↦ ⟨(y : E) + h i • (u i).val, ⟨hy, ?_⟩, hproj_add y (h i)⟩⟩
     · have hseq : ∀ r : ℕ, ∃ s : ℝ, h i - ((r : ℝ) + 1)⁻¹ ≤ s ∧ s ≤ h i ∧
           (y : E) + s • u' i ∈ (Q : Set E) := fun r ↦ by
         obtain ⟨x, ⟨hxQ, hxu⟩, hpx⟩ := hy r
@@ -753,11 +760,11 @@ private lemma facetShadow_pos_at_minimizer {n m : ℕ} (hn : 2 ≤ n)
           rw [← hpx]; change (ℝ ∙ u' i)ᗮ.starProjection x + s • u' i = x; rw [hs]; abel
         have hs_eq : s = ⟪u' i, x⟫ := by
           have hy0 : ⟪u' i, (y : E)⟫ = 0 :=
-            Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2
+            Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.property
           rw [← hx_decomp, inner_add_right, hy0, zero_add, real_inner_smul_right,
             real_inner_self_eq_norm_sq, hui, one_pow, mul_one]
         exact ⟨s, hs_eq ▸ hxu, hs_eq ▸ (by rw [real_inner_comm]; exact (hQ ▸ hxQ : x ∈
-          Convex.halfspacePolytope (fun j ↦ (u j).1) h) i), hx_decomp ▸ hxQ⟩
+          Convex.halfspacePolytope (fun j ↦ (u j).val) h) i), hx_decomp ▸ hxQ⟩
       choose s hs_lo hs_hi hs_mem using hseq
       have hlo_tend : Tendsto (fun r : ℕ ↦ h i - ((r : ℝ) + 1)⁻¹) atTop (𝓝 (h i)) := by
         simpa only [sub_zero, Function.comp_def] using (tendsto_const_nhds (x := h i)).sub
@@ -768,7 +775,8 @@ private lemma facetShadow_pos_at_minimizer {n m : ℕ} (hn : 2 ≤ n)
       exact Q.isCompact.isClosed.mem_of_tendsto
         (tendsto_const_nhds.add (hs_tend.smul tendsto_const_nhds)) (Eventually.of_forall hs_mem)
     · change h i - ((r : ℝ) + 1)⁻¹ ≤ ⟪u' i, (y : E) + h i • u' i⟫
-      have hy0 : ⟪u' i, (y : E)⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2
+      have hy0 : ⟪u' i, (y : E)⟫ = 0 :=
+          Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.property
       rw [inner_add_right, hy0, zero_add, real_inner_smul_right, real_inner_self_eq_norm_sq,
         hui, one_pow, mul_one]
       linarith [show (0 : ℝ) ≤ ((r : ℝ) + 1)⁻¹ by positivity]
@@ -842,7 +850,7 @@ private lemma facetShadow_pos_at_minimizer {n m : ℕ} (hn : 2 ≤ n)
               exact measure_mono fun y ⟨hyP, _⟩ ↦ ⟨(y : E) + s • u' i, ⟨hQ.symm ▸ hyP, by
                 change h i - ((r : ℝ) + 1)⁻¹ ≤ ⟪u' i, (y : E) + s • u' i⟫
                 have hy0 : ⟪u' i, (y : E)⟫ = 0 :=
-                  Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2
+                  Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.property
                 rw [inner_add_right, hy0, zero_add, real_inner_smul_right,
                   real_inner_self_eq_norm_sq, hui, one_pow, mul_one]
                 linarith [hs.1]⟩, hproj_add y s⟩
@@ -851,7 +859,7 @@ private lemma facetShadow_pos_at_minimizer {n m : ℕ} (hn : 2 ≤ n)
                 ext y; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
                 rintro ⟨hyP, hgt⟩
                 have hy0 : ⟪u' i, (y : E)⟫ = 0 :=
-                  Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2
+                  Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.property
                 rw [inner_add_right, hy0, zero_add, real_inner_smul_right,
                   real_inner_self_eq_norm_sq, hui, one_pow, mul_one] at hgt
                 have hle := hyP i
@@ -946,19 +954,20 @@ private lemma exists_strict_slice_above_minimizer {n m : ℕ}
     (hu_inj : Function.Injective u) {h : Fin m → ℝ} (hh_pos : ∀ j, 0 < h j)
     (Q : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (hQ : (Q : Set (EuclideanSpace ℝ (Fin n))) =
-      Convex.halfspacePolytope (fun j ↦ (u j).1) h)
-    (hsupp_eq : ∀ j : Fin m, Q.innerSupportFun (u j).1 = h j) (i : Fin m)
-    (hαi_pos : 0 < volume.real (Convex.facetShadow (u i).1 (Q : Set (EuclideanSpace ℝ (Fin n))))) :
-    ∃ x ∈ Convex.halfspacePolytope (fun j ↦ (u j).1) (h + Pi.single i 1),
-      h i < ⟪(u i).1, x⟫ := by
+      Convex.halfspacePolytope (fun j ↦ (u j).val) h)
+    (hsupp_eq : ∀ j : Fin m, Q.innerSupportFun (u j).val = h j) (i : Fin m)
+    (hαi_pos : 0 < volume.real (Convex.facetShadow (u i).val (Q : Set (EuclideanSpace ℝ
+        (Fin n))))) :
+    ∃ x ∈ Convex.halfspacePolytope (fun j ↦ (u j).val) (h + Pi.single i 1),
+      h i < ⟪(u i).val, x⟫ := by
   classical
   let E := EuclideanSpace ℝ (Fin n)
-  let u' : Fin m → E := fun j ↦ (u j).1
+  let u' : Fin m → E := fun j ↦ (u j).val
   have hui : ‖u' i‖ = 1 := norm_eq_of_mem_sphere (u i)
   let s : Set E := Convex.halfspacePolytope u' (h + Pi.single i 1)
   by_contra hno; push Not at hno
   let H : {j : Fin m // j ≠ i} → Set (ℝ ∙ u' i)ᗮ := fun j ↦
-    {y : (ℝ ∙ u' i)ᗮ | ⟪(y : E) + h i • u' i, u' j.1⟫ = h j.1}
+    {y : (ℝ ∙ u' i)ᗮ | ⟪(y : E) + h i • u' i, u' j.val⟫ = h j.val}
   have hcov : Convex.facetShadow (u' i) (Q : Set E) ⊆ ⋃ j : {j : Fin m // j ≠ i}, H j := by
     intro y hy
     have hsi : Q.innerSupportFun (u' i) = h i := hsupp_eq i
@@ -984,7 +993,8 @@ private lemma exists_strict_slice_above_minimizer {n m : ℕ}
       · subst hj
         simp only [Pi.add_apply, Pi.single_eq_same]
         have hy0 : ⟪(y : E), u' j⟫ = 0 := by
-          rw [real_inner_comm]; exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2
+          rw [real_inner_comm]; exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp
+              y.property
         dsimp only [x']
         rw [inner_add_left, inner_add_left, hy0, zero_add, real_inner_smul_left,
           real_inner_smul_left, real_inner_self_eq_norm_sq, hui, one_pow, mul_one, mul_one]
@@ -1001,7 +1011,8 @@ private lemma exists_strict_slice_above_minimizer {n m : ℕ}
         rw [inner_add_left, real_inner_smul_left]
         linarith [mul_le_mul_of_nonneg_left hcs hη_pos.le]
     have hx'_gt : h i < ⟪u' i, x'⟫ := by
-      have hy0 : ⟪u' i, (y : E)⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2
+      have hy0 : ⟪u' i, (y : E)⟫ = 0 :=
+          Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.property
       dsimp only [x']
       rw [inner_add_right, inner_add_right, hy0, zero_add, real_inner_smul_right,
         real_inner_smul_right, real_inner_self_eq_norm_sq, hui, one_pow, mul_one, mul_one]
@@ -1009,42 +1020,43 @@ private lemma exists_strict_slice_above_minimizer {n m : ℕ}
     exact not_lt_of_ge (hno x' hx'_s) hx'_gt
   have hH_zero : ∀ j : {j : Fin m // j ≠ i}, volume (H j) = 0 := fun j ↦ by
     let w : (ℝ ∙ u' i)ᗮ :=
-      ⟨(ℝ ∙ u' i)ᗮ.starProjection (u' j.1), Submodule.starProjection_apply_mem _ _⟩
-    have hinner_w : ∀ y : (ℝ ∙ u' i)ᗮ, ⟪(y : E), u' j.1⟫ = ⟪y, w⟫ := fun y ↦ by
-      have hsub := (ℝ ∙ u' i)ᗮ.sub_starProjection_mem_orthogonal (u' j.1)
-      have h0 : ⟪(y : E), u' j.1 - (w : E)⟫ = 0 :=
-        ((ℝ ∙ u' i)ᗮ.mem_orthogonal _).mp hsub y y.2
-      have hs := inner_sub_right (𝕜 := ℝ) (y : E) (u' j.1) (w : E)
+      ⟨(ℝ ∙ u' i)ᗮ.starProjection (u' j.val), Submodule.starProjection_apply_mem _ _⟩
+    have hinner_w : ∀ y : (ℝ ∙ u' i)ᗮ, ⟪(y : E), u' j.val⟫ = ⟪y, w⟫ := fun y ↦ by
+      have hsub := (ℝ ∙ u' i)ᗮ.sub_starProjection_mem_orthogonal (u' j.val)
+      have h0 : ⟪(y : E), u' j.val - (w : E)⟫ = 0 :=
+        ((ℝ ∙ u' i)ᗮ.mem_orthogonal _).mp hsub y y.property
+      have hs := inner_sub_right (𝕜 := ℝ) (y : E) (u' j.val) (w : E)
       rw [h0] at hs
       exact (sub_eq_zero.mp hs.symm).trans ((Submodule.coe_inner _ y w).symm)
     by_cases hw : w = 0
-    · have hproj0 : (ℝ ∙ u' i)ᗮ.starProjection (u' j.1) = 0 := congrArg Subtype.val hw
-      have hmem_span : u' j.1 ∈ ℝ ∙ u' i := by
+    · have hproj0 : (ℝ ∙ u' i)ᗮ.starProjection (u' j.val) = 0 := congrArg Subtype.val hw
+      have hmem_span : u' j.val ∈ ℝ ∙ u' i := by
         rw [← Submodule.orthogonal_orthogonal (ℝ ∙ u' i)]
-        simpa [hproj0] using (ℝ ∙ u' i)ᗮ.sub_starProjection_mem_orthogonal (u' j.1)
+        simpa [hproj0] using (ℝ ∙ u' i)ᗮ.sub_starProjection_mem_orthogonal (u' j.val)
       obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hmem_span
       have hc_abs : |c| = 1 := by
-        have hn1 := norm_eq_of_mem_sphere (u j.1)
-        change ‖u' j.1‖ = 1 at hn1
+        have hn1 := norm_eq_of_mem_sphere (u j.val)
+        change ‖u' j.val‖ = 1 at hn1
         rw [← hc, norm_smul, Real.norm_eq_abs, hui, mul_one] at hn1
         exact hn1
       rcases eq_or_eq_neg_of_abs_eq hc_abs with rfl | rfl
       · rw [one_smul] at hc
-        exact absurd (hu_inj (Subtype.ext hc.symm)) j.2
+        exact absurd (hu_inj (Subtype.ext hc.symm)) j.property
       · have hH_empty : H j = ∅ := by
           ext y; simp only [H, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
           intro heq
           have hy0 : ⟪(y : E), u' i⟫ = 0 := by
-            rw [real_inner_comm]; exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2
+            rw [real_inner_comm]; exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp
+                y.property
           rw [← hc, neg_one_smul, inner_neg_right, inner_add_left, hy0, zero_add,
             real_inner_smul_left, real_inner_self_eq_norm_sq, hui, one_pow, mul_one] at heq
-          linarith [hh_pos i, hh_pos j.1]
+          linarith [hh_pos i, hh_pos j.val]
         rw [hH_empty, measure_empty]
-    · set rhs : ℝ := h j.1 - h i * ⟪u' i, u' j.1⟫
+    · set rhs : ℝ := h j.val - h i * ⟪u' i, u' j.val⟫
       let A : AffineSubspace ℝ (ℝ ∙ u' i)ᗮ :=
         AffineSubspace.mk' (((‖w‖ ^ 2)⁻¹ * rhs) • w) (ℝ ∙ w)ᗮ
       have hH_sub : H j ⊆ (A : Set (ℝ ∙ u' i)ᗮ) := fun y hy ↦ by
-        change ⟪(y : E) + h i • u' i, u' j.1⟫ = h j.1 at hy
+        change ⟪(y : E) + h i • u' i, u' j.val⟫ = h j.val at hy
         rw [inner_add_left, hinner_w y, real_inner_smul_left] at hy
         have hyw : ⟪y, w⟫ = rhs := by dsimp only [rhs]; linarith
         dsimp only [A]
@@ -1061,7 +1073,7 @@ private lemma exists_strict_slice_above_minimizer {n m : ℕ}
       exact measure_mono_null hH_sub (Measure.addHaar_affineSubspace volume A hA_ne_top)
   have hvol0 : volume (Convex.facetShadow (u' i) (Q : Set E)) = 0 :=
     measure_mono_null hcov (measure_iUnion_null hH_zero)
-  have : volume.real (Convex.facetShadow (u i).1 (Q : Set E)) = 0 := by
+  have : volume.real (Convex.facetShadow (u i).val (Q : Set E)) = 0 := by
     change volume.real (Convex.facetShadow (u' i) (Q : Set E)) = 0
     simp [Measure.real, hvol0]
   linarith
@@ -1071,34 +1083,34 @@ private lemma facetShadow_eq_at_minimizer {n m : ℕ} (hn : 2 ≤ n)
     (hu_inj : Function.Injective u) {a h : Fin m → ℝ}
     (ha : ∀ i, 0 < a i) (hh_pos : ∀ i, 0 < h i)
     (h0_int : (0 : EuclideanSpace ℝ (Fin n)) ∈
-      interior (Convex.halfspacePolytope (fun i ↦ (u i).1) h))
-    (hvol1 : volume.real (Convex.halfspacePolytope (fun i ↦ (u i).1) h) = 1)
+      interior (Convex.halfspacePolytope (fun i ↦ (u i).val) h))
+    (hvol1 : volume.real (Convex.halfspacePolytope (fun i ↦ (u i).val) h) = 1)
     (hΦ_pos : 0 < ∑ i, a i * h i)
     (hmin : ∀ h' : Fin m → ℝ, (∀ i, 0 ≤ h' i) →
-      1 ≤ volume.real (Convex.halfspacePolytope (fun i ↦ (u i).1) h') →
+      1 ≤ volume.real (Convex.halfspacePolytope (fun i ↦ (u i).val) h') →
       ∑ i, a i * h i ≤ ∑ i, a i * h' i)
     (hbdd : ∀ h' : Fin m → ℝ,
-      Bornology.IsBounded (Convex.halfspacePolytope (fun i ↦ (u i).1) h')) :
+      Bornology.IsBounded (Convex.halfspacePolytope (fun i ↦ (u i).val) h')) :
     let E := EuclideanSpace ℝ (Fin n)
     let Q : ConvexBody E :=
-      ⟨Convex.halfspacePolytope (fun i ↦ (u i).1) h,
+      ⟨Convex.halfspacePolytope (fun i ↦ (u i).val) h,
         Convex.convex_halfspacePolytope _ h,
         Metric.isCompact_of_isClosed_isBounded (Convex.isClosed_halfspacePolytope _ h) (hbdd h),
         ⟨0, interior_subset h0_int⟩⟩
-    (∀ i : Fin m, Q.innerSupportFun (u i).1 = h i) ∧
+    (∀ i : Fin m, Q.innerSupportFun (u i).val = h i) ∧
     (∀ i : Fin m,
-      volume.real (Convex.facetShadow (u i).1 (Q : Set E)) =
+      volume.real (Convex.facetShadow (u i).val (Q : Set E)) =
         ((n : ℝ) / (∑ j, a j * h j)) * a i) := by
   classical
   let E := EuclideanSpace ℝ (Fin n)
-  let u' : Fin m → E := fun j ↦ (u j).1
+  let u' : Fin m → E := fun j ↦ (u j).val
   let P : (Fin m → ℝ) → Set E := Convex.halfspacePolytope u'
   let Φ : (Fin m → ℝ) → ℝ := fun h' ↦ ∑ j, a j * h' j
   let Q : ConvexBody E :=
     ⟨P h, Convex.convex_halfspacePolytope u' h,
       Metric.isCompact_of_isClosed_isBounded (Convex.isClosed_halfspacePolytope u' h) (hbdd h),
       ⟨0, interior_subset h0_int⟩⟩
-  have hsupp_eq : ∀ i : Fin m, Q.innerSupportFun (u i).1 = h i :=
+  have hsupp_eq : ∀ i : Fin m, Q.innerSupportFun (u i).val = h i :=
     innerSupportFun_eq_at_minimizer ha hh_pos h0_int hvol1 hmin Q rfl
   refine ⟨hsupp_eq, fun i ↦ ?_⟩
   have hui : ‖u' i‖ = 1 := norm_eq_of_mem_sphere (u i)
@@ -1133,7 +1145,8 @@ private lemma facetShadow_eq_at_minimizer {n m : ℕ} (hn : 2 ≤ n)
     · by_cases hj : j = i
       · subst hj
         have hy0 : ⟪(y : E), u' j⟫ = 0 := by
-          rw [real_inner_comm]; exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2
+          rw [real_inner_comm]; exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp
+              y.property
         rw [inner_add_left, hy0, zero_add, real_inner_smul_left, real_inner_self_eq_norm_sq,
           hui, one_pow, mul_one]
       · simpa [hj] using hy j
@@ -1238,8 +1251,8 @@ theorem exists_polytope_areaMeasure_eq {n m : ℕ} (hn : 2 ≤ n)
     {u : Fin m → Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1}
     (hu_inj : Function.Injective u) {a : Fin m → ℝ}
     (ha : ∀ i, 0 < a i)
-    (hcent : ∑ i, a i • (u i).1 = 0)
-    (hspan : ∀ v : EuclideanSpace ℝ (Fin n), v ≠ 0 → ∃ i, ⟪(u i).1, v⟫ ≠ 0) :
+    (hcent : ∑ i, a i • (u i).val = 0)
+    (hspan : ∀ v : EuclideanSpace ℝ (Fin n), v ≠ 0 → ∃ i, ⟪(u i).val, v⟫ ≠ 0) :
     ∃ K : ConvexBody (EuclideanSpace ℝ (Fin n)),
       (interior (K : Set (EuclideanSpace ℝ (Fin n)))).Nonempty ∧
       Convex.IsPolytope (K : Set (EuclideanSpace ℝ (Fin n))) ∧
@@ -1252,7 +1265,7 @@ theorem exists_polytope_areaMeasure_eq {n m : ℕ} (hn : 2 ≤ n)
   obtain ⟨hm_pos, c₀, hc₀_pos, hnorm_le⟩ :=
     halfspacePolytope_isBounded_of_balanced hn1 ha hcent hspan
   have hbdd : ∀ h' : Fin m → ℝ,
-      Bornology.IsBounded (Convex.halfspacePolytope (fun i ↦ (u i).1) h') := fun h' ↦
+      Bornology.IsBounded (Convex.halfspacePolytope (fun i ↦ (u i).val) h') := fun h' ↦
     Metric.isBounded_iff_subset_closedBall 0 |>.mpr
       ⟨(max 0 (Finset.univ.sup' ⟨⟨0, hm_pos⟩, Finset.mem_univ _⟩ h')) / c₀, fun x hx ↦ by
         rw [Metric.mem_closedBall, dist_zero_right, le_div_iff₀ hc₀_pos, mul_comm]
@@ -1262,7 +1275,7 @@ theorem exists_polytope_areaMeasure_eq {n m : ℕ} (hn : 2 ≤ n)
   obtain ⟨hsupp_eq, hfacet_eq⟩ := facetShadow_eq_at_minimizer
     (by omega : 2 ≤ d + 2) hu_inj ha hh_pos h0_int hvol1 hΦ_pos hmin hbdd
   let Q : ConvexBody E :=
-    ⟨Convex.halfspacePolytope (fun i ↦ (u i).1) h,
+    ⟨Convex.halfspacePolytope (fun i ↦ (u i).val) h,
       Convex.convex_halfspacePolytope _ h,
       Metric.isCompact_of_isClosed_isBounded (Convex.isClosed_halfspacePolytope _ h) (hbdd h),
       ⟨0, interior_subset h0_int⟩⟩
@@ -1291,7 +1304,7 @@ theorem exists_polytope_areaMeasure_eq {n m : ℕ} (hn : 2 ≤ n)
   have hsum_M_eq : (∑ r : Fin (d + 1), M r : ConvexBody E) = (((d + 1 : ℕ) : ℝ) * lam) • Q := by
     apply eq_iff_forall_innerSupportFun_sphere_eq.mpr; intro w
     have hsum_sf : ∀ s : Finset (Fin (d + 1)),
-        (∑ r ∈ s, M r).innerSupportFun w.1 = ∑ r ∈ s, (M r).innerSupportFun w.1 := fun s ↦ by
+        (∑ r ∈ s, M r).innerSupportFun w.val = ∑ r ∈ s, (M r).innerSupportFun w.val := fun s ↦ by
       induction s using Finset.induction_on with
       | empty => simp [innerSupportFun_eq_supportFun_toDual]
       | insert b t hb ih => rw [Finset.sum_insert hb, Finset.sum_insert hb, innerSupportFun_add, ih]
@@ -1300,15 +1313,15 @@ theorem exists_polytope_areaMeasure_eq {n m : ℕ} (hn : 2 ≤ n)
       innerSupportFun_smul hlam_pos.le,
       innerSupportFun_smul (mul_nonneg (Nat.cast_nonneg _) hlam_pos.le), mul_assoc]
   have hU_rep : ((∑ r : Fin (d + 1), M r : ConvexBody E) : Set E) =
-      {x : E | ∀ w ∈ U, ⟪x, w.1⟫ ≤ (∑ r : Fin (d + 1), M r).innerSupportFun w.1} := by
+      {x : E | ∀ w ∈ U, ⟪x, w.val⟫ ≤ (∑ r : Fin (d + 1), M r).innerSupportFun w.val} := by
     set c : ℝ := ((d + 1 : ℕ) : ℝ) * lam
     have hc_pos : 0 < c := mul_pos (by positivity) hlam_pos
     rw [hsum_M_eq]
     ext x
     simp only [coe_smul, Set.mem_smul_set_iff_inv_smul_mem₀ hc_pos.ne', Set.mem_ofPred_eq,
       innerSupportFun_smul hc_pos.le, U, Finset.mem_image, Finset.mem_univ, true_and]
-    change (∀ i : Fin m, ⟪c⁻¹ • x, (u i).1⟫ ≤ h i) ↔
-      ∀ w : S, (∃ i : Fin m, u i = w) → ⟪x, w.1⟫ ≤ c * Q.innerSupportFun w.1
+    change (∀ i : Fin m, ⟪c⁻¹ • x, (u i).val⟫ ≤ h i) ↔
+      ∀ w : S, (∃ i : Fin m, u i = w) → ⟪x, w.val⟫ ≤ c * Q.innerSupportFun w.val
     refine ⟨fun hx w ⟨i, hiw⟩ ↦ ?_, fun hx i ↦ ?_⟩
     · subst hiw
       have hxi := hx i
@@ -1321,17 +1334,17 @@ theorem exists_polytope_areaMeasure_eq {n m : ℕ} (hn : 2 ≤ n)
     Finset.sum_image (fun _ _ _ _ hab ↦ hu_inj hab)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   congr 2
-  have hui : ‖(u i).1‖ = 1 := mem_sphere_zero_iff_norm.mp (u i).2
+  have hui : ‖(u i).val‖ = 1 := mem_sphere_zero_iff_norm.mp (u i).property
   change Convex.mixedVolume (fun _ : Fin (d + 1) ↦
     ((Convex.facetBody hui K : ConvexBody (EuclideanSpace ℝ (Fin (d + 1)))) : Set _)) = a i
   rw [Convex.mixedVolume_const, ← Convex.volumeReal_facetShadow_eq_facetBody hui K]
-  change volume.real (Convex.facetShadow (u i).1 ((lam • Q : ConvexBody E) : Set E)) = a i
+  change volume.real (Convex.facetShadow (u i).val ((lam • Q : ConvexBody E) : Set E)) = a i
   rw [Convex.facetShadow_convexBody_smul hlam_pos.le Q hui]
-  have hvol_smul : volume.real (lam • Convex.facetShadow (u i).1 (Q : Set E)) =
-      lam ^ (d + 1) * volume.real (Convex.facetShadow (u i).1 (Q : Set E)) := by
-    have hdim : Module.finrank ℝ (ℝ ∙ (u i).1)ᗮ = d + 1 := by
-      have h1 := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ (u i).1)
-      have hne : (u i).1 ≠ 0 := fun h0 ↦ by simp [h0] at hui
+  have hvol_smul : volume.real (lam • Convex.facetShadow (u i).val (Q : Set E)) =
+      lam ^ (d + 1) * volume.real (Convex.facetShadow (u i).val (Q : Set E)) := by
+    have hdim : Module.finrank ℝ (ℝ ∙ (u i).val)ᗮ = d + 1 := by
+      have h1 := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ (u i).val)
+      have hne : (u i).val ≠ 0 := fun h0 ↦ by simp [h0] at hui
       rw [finrank_euclideanSpace_fin, finrank_span_singleton hne] at h1; omega
     rw [Measure.real, Measure.real, Measure.addHaar_smul_of_nonneg volume hlam_pos.le, hdim,
       ENNReal.toReal_mul, ENNReal.toReal_ofReal (pow_nonneg hlam_pos.le _)]

@@ -50,6 +50,11 @@ chain witness:
 ## Formalization notes
 
 None.
+
+## References
+
+* Tamara Broderick, Ali Jadbabaie, Vanessa Lin, Manuel Quintero, Arnab Sarker, et al., *Network
+  and Risk Analysis of Surety Bonds*, arXiv:2511.05691 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -283,7 +288,7 @@ lemma role_trichotomy (i : V) :
 lemma isPrincipal_of_adj {i j : V} (hadj : net.digraph.Adj j i) :
     net.IsPrincipal j := by
   rw [isPrincipal_iff]
-  exact Set.nonempty_iff_ne_empty.mp ⟨i, hadj⟩
+  exact Set.ne_empty_iff_nonempty.mpr ⟨i, hadj⟩
 
 /-- Any node `j` with strictly positive weight `w_{ij} > 0` to `i` is not a pure obligee. -/
 lemma isPrincipal_of_weight_pos {i j : V} (hw : 0 < net.weight i j) :

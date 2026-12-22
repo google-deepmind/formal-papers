@@ -38,6 +38,9 @@ exact same number `λ` of unoriented simple `g`-cycles (`SimpleGraph.SimpleCycle
 
 * R. Jajcay, G. Kiss, and Š. Miklavič, *Edge-girth-regular graphs*,
   European J. Combin. **72** (2018), 70–82.
+* Robert Jajcay, Jorik Jooken, István Porupsánszki, *On vertex-girth-regular graphs:
+  (Non-)existence, bounds and enumeration*, arXiv:2408.14557 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -390,19 +393,19 @@ private def equiv_commonNeighbors_boxProd_left {V₁ V₂ : Type*}
     {a₁ a₂ : V₁} (b : V₂) (hadj : G₁.Adj a₁ a₂) :
     ((G₁ □ G₂).commonNeighbors (a₁, b) (a₂, b)) ≃ (G₁.commonNeighbors a₁ a₂) where
   toFun z := by
-    refine ⟨z.1.1, ?_, ?_⟩
-    · rcases boxProd_adj.mp z.2.1 with ⟨h1, _⟩ | ⟨h2, ha1⟩
+    refine ⟨z.val.1, ?_, ?_⟩
+    · rcases boxProd_adj.mp z.property.1 with ⟨h1, _⟩ | ⟨h2, ha1⟩
       · exact h1
-      · rcases boxProd_adj.mp z.2.2 with ⟨_, hb2⟩ | ⟨_, ha2⟩
+      · rcases boxProd_adj.mp z.property.2 with ⟨_, hb2⟩ | ⟨_, ha2⟩
         · exact (G₂.ne_of_adj h2 hb2).elim
         · exact (hadj.ne (ha1.trans ha2.symm)).elim
-    · rcases boxProd_adj.mp z.2.2 with ⟨h1, _⟩ | ⟨h2, ha2⟩
+    · rcases boxProd_adj.mp z.property.2 with ⟨h1, _⟩ | ⟨h2, ha2⟩
       · exact h1
-      · rcases boxProd_adj.mp z.2.1 with ⟨_, hb1⟩ | ⟨_, ha1⟩
+      · rcases boxProd_adj.mp z.property.1 with ⟨_, hb1⟩ | ⟨_, ha1⟩
         · exact (G₂.ne_of_adj h2 hb1).elim
         · exact (hadj.ne (ha1.trans ha2.symm)).elim
-  invFun c := ⟨(c.1, b), boxProd_adj.mpr (.inl ⟨c.2.1, rfl⟩),
-    boxProd_adj.mpr (.inl ⟨c.2.2, rfl⟩)⟩
+  invFun c := ⟨(c.val, b), boxProd_adj.mpr (.inl ⟨c.property.1, rfl⟩),
+    boxProd_adj.mpr (.inl ⟨c.property.2, rfl⟩)⟩
   left_inv z := by
     rcases z with ⟨⟨c, d⟩, hz1, hz2⟩
     apply Subtype.ext; dsimp; refine Prod.ext rfl ?_
@@ -420,9 +423,11 @@ private def equiv_commonNeighbors_boxProd_right {V₁ V₂ : Type*}
   let hiso : G₁ □ G₂ ≃g G₂ □ G₁ := G₁.boxProdComm G₂
   let e1 : ((G₁ □ G₂).commonNeighbors (a, b₁) (a, b₂)) ≃
       ((G₂ □ G₁).commonNeighbors (hiso (a, b₁)) (hiso (a, b₂))) :=
-    { toFun := fun z ↦ ⟨hiso z.1, hiso.map_adj_iff.mpr z.2.1, hiso.map_adj_iff.mpr z.2.2⟩
+    { toFun := fun z ↦ ⟨hiso z.val, hiso.map_adj_iff.mpr z.property.1, hiso.map_adj_iff.mpr
+        z.property.2⟩
       invFun := fun z ↦
-        ⟨hiso.symm z.1, hiso.symm.map_adj_iff.mpr z.2.1, hiso.symm.map_adj_iff.mpr z.2.2⟩
+        ⟨hiso.symm z.val, hiso.symm.map_adj_iff.mpr z.property.1, hiso.symm.map_adj_iff.mpr
+            z.property.2⟩
       left_inv := fun _ ↦ by simp
       right_inv := fun _ ↦ by simp }
   e1.trans (equiv_commonNeighbors_boxProd_left (G₁ := G₂) (G₂ := G₁) a hadj)

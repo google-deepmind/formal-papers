@@ -280,7 +280,7 @@ private lemma samplePerm_one_real_eq_uniformMeasure_real (N : ℕ)
   have hset_eq : (@unitSquareSamplePerm N (unitSquareDensityMeasure (fun _ ↦ 1)) ⊤) s =
       (@Equiv.Perm.uniformMeasure (Fin N) m) s := by
     rw [hLHS, hRHS]
-    exact tsum_congr fun σ ↦ hmeas_eq σ.1
+    exact tsum_congr fun σ ↦ hmeas_eq σ.val
   simp only [@measureReal_def _ ⊤, @measureReal_def _ m, hset_eq]
 
 private lemma deuschelZeitouni_samplePerm_one_top {ε : ℝ} (hε : 0 < ε) :
@@ -343,18 +343,18 @@ private lemma card_le_lis_div_factorial_le (N k : ℕ) :
   by_cases hkN : k ≤ N
   · let S : Finset (Finset (Fin N)) := (Finset.univ : Finset (Fin N)).powersetCard k
     let f : {s // s ∈ S} → {t // t ∈ S} → Fin N → Fin N := fun s t x ↦
-      if hx : x ∈ s.1 then
-        t.1.orderEmbOfFin (Finset.mem_powersetCard.mp t.2).2
-          ((s.1.orderIsoOfFin (Finset.mem_powersetCard.mp s.2).2).symm ⟨x, hx⟩)
+      if hx : x ∈ s.val then
+        t.val.orderEmbOfFin (Finset.mem_powersetCard.mp t.property).2
+          ((s.val.orderIsoOfFin (Finset.mem_powersetCard.mp s.property).2).symm ⟨x, hx⟩)
       else x
-    have hf_inj : ∀ s t : {u // u ∈ S}, Set.InjOn (f s t) (s.1 : Set (Fin N)) := by
+    have hf_inj : ∀ s t : {u // u ∈ S}, Set.InjOn (f s t) (s.val : Set (Fin N)) := by
       intro s t x₁ hx₁ x₂ hx₂ heq
       rw [Finset.mem_coe] at hx₁ hx₂
       simp only [f, hx₁, hx₂, ↓reduceDIte, EmbeddingLike.apply_eq_iff_eq,
         Subtype.mk.injEq] at heq
       exact heq
     let G : {s // s ∈ S} × {t // t ∈ S} → Finset (Perm (Fin N)) := fun p ↦
-      Finset.univ.filter fun σ : Perm (Fin N) ↦ ∀ x ∈ p.1.1, σ x = f p.1 p.2 x
+      Finset.univ.filter fun σ : Perm (Fin N) ↦ ∀ x ∈ p.1.val, σ x = f p.1 p.2 x
     have hsub : Finset.univ.filter (fun σ : Perm (Fin N) ↦ k ≤ σ.lis) ⊆
         (S.attach ×ˢ S.attach).biUnion G := by
       intro σ hσ
@@ -368,14 +368,14 @@ private lemma card_le_lis_div_factorial_le (N k : ℕ) :
         Finset.mem_product.mpr ⟨Finset.mem_attach S s', Finset.mem_attach S t'⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ σ, fun x hx ↦ ?_⟩⟩
       let es := s.orderIsoOfFin hsk
-      have hemb : (fun r : Fin k ↦ σ (es r).1) = t.orderEmbOfFin htk :=
-        Finset.orderEmbOfFin_unique htk (fun r ↦ Finset.mem_image_of_mem σ (es r).2)
-          fun _ _ hab ↦ hu (hsu (es _).2) (hsu (es _).2) (es.strictMono hab)
+      have hemb : (fun r : Fin k ↦ σ (es r).val) = t.orderEmbOfFin htk :=
+        Finset.orderEmbOfFin_unique htk (fun r ↦ Finset.mem_image_of_mem σ (es r).property)
+          fun _ _ hab ↦ hu (hsu (es _).property) (hsu (es _).property) (es.strictMono hab)
       have happ := congrFun hemb (es.symm ⟨x, hx⟩)
       simpa [f, s', t', es, hx] using happ
     have hG_card : ∀ p ∈ S.attach ×ˢ S.attach, (G p).card = (N - k).factorial := fun p _ ↦ by
-      have h := card_filter_eqOn_finset p.1.1 (f p.1 p.2) (hf_inj p.1 p.2)
-      rw [Fintype.card_fin, (Finset.mem_powersetCard.mp p.1.2).2] at h
+      have h := card_filter_eqOn_finset p.1.val (f p.1 p.2) (hf_inj p.1 p.2)
+      rw [Fintype.card_fin, (Finset.mem_powersetCard.mp p.1.property).2] at h
       rw [← h]; congr 1; ext σ; simp [G]
     have hcard_le : (Finset.univ.filter fun σ : Perm (Fin N) ↦ k ≤ σ.lis).card ≤
         N.choose k ^ 2 * (N - k).factorial :=

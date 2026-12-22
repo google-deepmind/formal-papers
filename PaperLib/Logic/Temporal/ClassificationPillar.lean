@@ -60,7 +60,7 @@ public section
 
 namespace PaperLib.Temporal
 
-open FirstOrder FirstOrder.Language Cslib.Logic PaperLib.ModelTheory PaperLib.UniversalAlgebra
+open FirstOrder FirstOrder.Language PaperLib.ModelTheory PaperLib.UniversalAlgebra
 
 universe u v
 

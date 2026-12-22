@@ -44,6 +44,11 @@ Lie algebra.
   `TauCeti.LieAlgebra.AffineLine.frattini_ne_derivedSeries_one`,
   `TauCeti.LieAlgebra.AffineLine.not_isNilpotent`:
   sharpness witness on `TauCeti.LieAlgebra.AffineLine k` showing nilpotency cannot be dropped.
+
+## References
+
+* Peyman Niroomand, Francesco G. Russo, *Estimations of the low dimensional homology of Lie
+  algebras with large abelian ideals*, arXiv:1302.6728 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -110,7 +115,7 @@ theorem isCoatom_comap_of_surjective {L' : Type*} [LieRing L'] [LieAlgebra R L']
       refine lt_of_le_of_ne (fun y hy ↦ ?_) (fun heq ↦ ?_)
       · obtain ⟨x, rfl⟩ := hf y
         exact (LieSubalgebra.mem_map f K (f x)).mpr ⟨x, hMK.le hy, rfl⟩
-      · obtain ⟨x, hxK, hxM⟩ := IsConcreteLE.exists_of_lt hMK
+      · obtain ⟨x, hxK, hxM⟩ := exists_mem_notMem_of_lt hMK
         have hfx : f x ∈ M := heq ▸ (LieSubalgebra.mem_map f K (f x)).mpr ⟨x, hxK, rfl⟩
         exact hxM hfx
     have hmap : K.map f = ⊤ := hM.2 (K.map f) hlt
@@ -253,7 +258,7 @@ private lemma exists_span_top_quot_idealOfIsCoatom {k L : Type*} [Field k] [LieR
     ∃ q : L ⧸ idealOfIsCoatom hM,
       q ≠ 0 ∧ (⊤ : Submodule k (L ⧸ idealOfIsCoatom hM)) = k ∙ q := by
   let I := idealOfIsCoatom hM
-  obtain ⟨x, -, hxM⟩ := IsConcreteLE.exists_of_lt hM.lt_top
+  obtain ⟨x, -, hxM⟩ := exists_mem_notMem_of_lt hM.lt_top
   let q : L ⧸ I := I.mkQ x
   have hq : q ≠ 0 := fun hq0 ↦ hxM ((I.mkQ_eq_zero).mp hq0)
   let KQ : LieSubalgebra k (L ⧸ I) := LieSubalgebra.lieSpan k (L ⧸ I) {q}

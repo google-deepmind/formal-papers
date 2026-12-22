@@ -50,6 +50,11 @@ witnesses:
   `Matrix.existsUnique_posSemidef_generalizedLyapunov_mul_transpose`.
 - `Matrix.positiveLyapunov_finTwo_witness`, `Matrix.positiveLyapunov_finTwo_unstable_witness`,
   `Matrix.positiveLyapunov_finTwo_skewPerturbation_witness`.
+
+## References
+
+* Heike Faßbender, Serkan Gugercin, Till Peters, *Bilinear Quadratic Output Systems and Balanced
+  Truncation*, arXiv:2507.03684 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,7 +112,7 @@ private def matRealToHermComplexEquiv :
         change (Matrix.of fun i j : n ↦
           (⟨(M i j + M j i) / 2, (M i j - M j i) / 2⟩ : ℂ)).IsHermitian
         ext i j; simp [Matrix.conjTranspose_apply, Complex.ext_iff]; constructor <;> ring⟩
-      invFun := fun H ↦ Matrix.of fun i j ↦ (H.1 i j).re + (H.1 i j).im
+      invFun := fun H ↦ Matrix.of fun i j ↦ (H.val i j).re + (H.val i j).im
       map_add' := fun M N ↦ Subtype.ext <| by
         ext i j
         change (⟨((M i j + N i j) + (M j i + N j i)) / 2,
@@ -124,15 +129,16 @@ private def matRealToHermComplexEquiv :
         ext i j; change (M i j + M j i) / 2 + (M i j - M j i) / 2 = M i j; ring
       right_inv := fun H ↦ Subtype.ext <| by
         ext i j
-        have hji : star (H.1 j i) = H.1 i j := congrFun (congrFun H.2.eq i) j
-        have hre : (H.1 j i).re = (H.1 i j).re := by simpa using congrArg Complex.re hji
-        have him : -(H.1 j i).im = (H.1 i j).im := by simpa using congrArg Complex.im hji
-        change (⟨(((H.1 i j).re + (H.1 i j).im) + ((H.1 j i).re + (H.1 j i).im)) / 2,
-          (((H.1 i j).re + (H.1 i j).im) - ((H.1 j i).re + (H.1 j i).im)) / 2⟩ : ℂ) = H.1 i j
+        have hji : star (H.val j i) = H.val i j := congrFun (congrFun H.property.eq i) j
+        have hre : (H.val j i).re = (H.val i j).re := by simpa using congrArg Complex.re hji
+        have him : -(H.val j i).im = (H.val i j).im := by simpa using congrArg Complex.im hji
+        change (⟨(((H.val i j).re + (H.val i j).im) + ((H.val j i).re + (H.val j i).im)) / 2,
+          (((H.val i j).re + (H.val i j).im) - ((H.val j i).re + (H.val j i).im)) / 2⟩ : ℂ) =
+              H.val i j
         apply Complex.ext <;> dsimp only <;> linarith }
 
 private lemma matRealToHermComplexEquiv_apply_val (M : Matrix n n ℝ) (i j : n) :
-    (matRealToHermComplexEquiv (n := n) M).1 i j =
+    (matRealToHermComplexEquiv (n := n) M).val i j =
       ⟨(M i j + M j i) / 2, (M i j - M j i) / 2⟩ := rfl
 
 private lemma matRealToHermComplexEquiv_lyapunov (A M : Matrix n n ℝ) :
@@ -140,8 +146,8 @@ private lemma matRealToHermComplexEquiv_lyapunov (A M : Matrix n n ℝ) :
       matRealToHermComplexEquiv (n := n) (lyapunovLeftRightCLM A M) := by
   apply Subtype.ext; ext i j
   rw [matRealToHermComplexEquiv_apply_val]
-  change (A.map (algebraMap ℝ ℂ) * (matRealToHermComplexEquiv (n := n) M).1 +
-    (matRealToHermComplexEquiv (n := n) M).1 * (A.map (algebraMap ℝ ℂ))ᴴ) i j = _
+  change (A.map (algebraMap ℝ ℂ) * (matRealToHermComplexEquiv (n := n) M).val +
+    (matRealToHermComplexEquiv (n := n) M).val * (A.map (algebraMap ℝ ℂ))ᴴ) i j = _
   simp only [lyapunovLeftRightCLM_apply, Matrix.add_apply, Matrix.mul_apply, Matrix.map_apply,
     Complex.coe_algebraMap, Matrix.conjTranspose_apply, Matrix.transpose_apply,
     matRealToHermComplexEquiv_apply_val, Complex.star_def, Complex.conj_ofReal, Complex.ext_iff,
@@ -157,12 +163,12 @@ private def krausHermCLM [Fintype m] (N : m → Matrix n n ℝ) :
     ((krausCLM N).comp (matRealToHermComplexEquiv (n := n)).symm.toContinuousLinearMap)
 
 private lemma krausHermCLM_apply [Fintype m] (N : m → Matrix n n ℝ) (H : hermSubmodule n ℂ) :
-    (krausHermCLM N H).1 =
-      ∑ k : m, ((N k).map (algebraMap ℝ ℂ)) * H.1 * ((N k).map (algebraMap ℝ ℂ))ᴴ := by
+    (krausHermCLM N H).val =
+      ∑ k : m, ((N k).map (algebraMap ℝ ℂ)) * H.val * ((N k).map (algebraMap ℝ ℂ))ᴴ := by
   let M : Matrix n n ℝ := (matRealToHermComplexEquiv (n := n)).symm H
   have hHM : matRealToHermComplexEquiv (n := n) M = H :=
     (matRealToHermComplexEquiv (n := n)).apply_symm_apply H
-  have h1 : (krausHermCLM N H).1 = (matRealToHermComplexEquiv (n := n) (krausCLM N M)).1 := rfl
+  have h1 : (krausHermCLM N H).val = (matRealToHermComplexEquiv (n := n) (krausCLM N M)).val := rfl
   rw [h1, ← hHM]
   ext i j
   rw [matRealToHermComplexEquiv_apply_val]
@@ -190,14 +196,14 @@ private lemma krausHermCLM_apply [Fintype m] (N : m → Matrix n n ℝ) (H : her
     exact Finset.sum_congr rfl fun b _ ↦ by ring
 
 private lemma krausHermCLM_posSemidef [Fintype m] (N : m → Matrix n n ℝ)
-    (H : hermSubmodule n ℂ) (hH : H.1.PosSemidef) : (krausHermCLM N H).1.PosSemidef := by
+    (H : hermSubmodule n ℂ) (hH : H.val.PosSemidef) : (krausHermCLM N H).val.PosSemidef := by
   rw [krausHermCLM_apply]
   exact posSemidef_sum Finset.univ fun k _ ↦ hH.mul_mul_conjTranspose_same _
 
 private lemma matRealToHermComplexEquiv_symm_coe (X : symMatrixSubmodule n ℝ) :
-    (matRealToHermComplexEquiv (n := n) X.1).1 = X.1.map (algebraMap ℝ ℂ) := by
+    (matRealToHermComplexEquiv (n := n) X.val).val = X.val.map (algebraMap ℝ ℂ) := by
   ext i j
-  have hji : X.1 j i = X.1 i j := congrFun (congrFun X.2.eq i) j
+  have hji : X.val j i = X.val i j := congrFun (congrFun X.property.eq i) j
   rw [matRealToHermComplexEquiv_apply_val]
   simp [Complex.ext_iff, hji]
 
@@ -215,9 +221,9 @@ theorem isHurwitzOp_lyapunovLeftRightCLM_add_krausCLM_iff [Fintype m]
   have hTFAE := tfae_positiveLyapunov_sym A (krausSymMap N) (isPositiveSymOp_krausSymMap N)
   obtain ⟨Y, X, hY, hX, hEq⟩ := (hTFAE.out 4 2).mp hsym
   let Ψ := matRealToHermComplexEquiv (n := n)
-  have hXℂ : (Ψ X.1).1.PosDef := by
+  have hXℂ : (Ψ X.val).val.PosDef := by
     rw [matRealToHermComplexEquiv_symm_coe]; exact posDef_map_ofReal hX
-  have hYℂ : (Ψ Y.1).1.PosDef := by
+  have hYℂ : (Ψ Y.val).val.PosDef := by
     rw [matRealToHermComplexEquiv_symm_coe]; exact posDef_map_ofReal hY
   have hcomm (M : Matrix n n ℝ) :
       (hermLyapunovCLM ℂ A + krausHermCLM N) (Ψ M) =
@@ -225,8 +231,8 @@ theorem isHurwitzOp_lyapunovLeftRightCLM_add_krausCLM_iff [Fintype m]
     rw [add_apply, matRealToHermComplexEquiv_lyapunov,
       show krausHermCLM N (Ψ M) = Ψ (krausCLM N M) by simp [krausHermCLM, Ψ],
       ← map_add]; rfl
-  have hEqH : hermLyapunovCLM ℂ A (Ψ X.1) + krausHermCLM N (Ψ X.1) = -(Ψ Y.1) := by
-    rw [← add_apply, hcomm X.1, ← map_neg]; exact congrArg Ψ (congrArg Subtype.val hEq)
+  have hEqH : hermLyapunovCLM ℂ A (Ψ X.val) + krausHermCLM N (Ψ X.val) = -(Ψ Y.val) := by
+    rw [← add_apply, hcomm X.val, ← map_neg]; exact congrArg Ψ (congrArg Subtype.val hEq)
   exact isHurwitzOp_of_intertwine_injective Ψ.toContinuousLinearMap Ψ.injective hcomm
     (isHurwitzOp_add_of_posDef_dissipation_herm (krausHermCLM_posSemidef N) hYℂ hXℂ hEqH)
 
@@ -242,8 +248,8 @@ theorem spectralRadius_lyapunovLeftRight_inv_comp_kraus_lt_one_iff [Fintype m]
   · intro hlt
     exact (spectralRadius_le_of_intertwine_injective (symMatrixSubmodule n ℝ).subtypeL
       Subtype.val_injective fun X ↦ by
-        change Ring.inverse (lyapunovLeftRightCLM A) (krausCLM N X.1) =
-          (Ring.inverse (lyapunovSymCLM A) (krausSymCLM N X)).1
+        change Ring.inverse (lyapunovLeftRightCLM A) (krausCLM N X.val) =
+          (Ring.inverse (lyapunovSymCLM A) (krausSymCLM N X)).val
         rw [coe_ringInverse_lyapunovSymCLM_eq hA]; rfl).trans_lt hlt
   · intro hlt
     have hTFAE := tfae_positiveLyapunov_sym A (krausSymMap N) (isPositiveSymOp_krausSymMap N)
@@ -267,25 +273,25 @@ theorem spectralRadius_lyapunovLeftRight_inv_comp_kraus_lt_one_iff [Fintype m]
           (isHurwitzOp_hermLyapunovCLM_of_isHurwitzStable (𝕜 := ℂ) hA).isUnit)
       simpa [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply, one_apply_eq_self, hL]
         using hinv
-    have hW_real : (-(Ring.inverse (lyapunovLeftRightCLM A) Y.1)).PosDef := by
-      rw [ringInverse_lyapunovLeftRightCLM_eq_neg_integral hA Y.1, neg_neg]
+    have hW_real : (-(Ring.inverse (lyapunovLeftRightCLM A) Y.val)).PosDef := by
+      rw [ringInverse_lyapunovLeftRightCLM_eq_neg_integral hA Y.val, neg_neg]
       refine posDef_neg_integral_of_isControllable hA hY.posSemidef ?_
       rw [Matrix.isControllable_iff, eq_top_iff]; intro v _
       obtain ⟨w, hw⟩ := (Matrix.mulVec_surjective_iff_isUnit).mpr hY.isUnit v
-      simpa [← hw] using Matrix.mulVec_mem_reachableSubmodule A Y.1 w
-    have hW_sym : (-(Ring.inverse (lyapunovLeftRightCLM A) Y.1)).IsSymm :=
+      simpa [← hw] using Matrix.mulVec_mem_reachableSubmodule A Y.val w
+    have hW_sym : (-(Ring.inverse (lyapunovLeftRightCLM A) Y.val)).IsSymm :=
       hW_real.isHermitian.isSymm
-    have hWℂ : (-(Ring.inverse (hermLyapunovCLM ℂ A) (Ψ Y.1))).1.PosDef := by
-      rw [hcomm_inv Y.1, ← map_neg,
-        show Ψ (-(Ring.inverse (lyapunovLeftRightCLM A) Y.1)) =
-          Ψ (⟨_, hW_sym⟩ : symMatrixSubmodule n ℝ).1 from rfl,
+    have hWℂ : (-(Ring.inverse (hermLyapunovCLM ℂ A) (Ψ Y.val))).val.PosDef := by
+      rw [hcomm_inv Y.val, ← map_neg,
+        show Ψ (-(Ring.inverse (lyapunovLeftRightCLM A) Y.val)) =
+          Ψ (⟨_, hW_sym⟩ : symMatrixSubmodule n ℝ).val from rfl,
         matRealToHermComplexEquiv_symm_coe]
       exact posDef_map_ofReal hW_real
-    have hXℂ : (Ψ X.1).1.PosDef := by
+    have hXℂ : (Ψ X.val).val.PosDef := by
       rw [matRealToHermComplexEquiv_symm_coe]; exact posDef_map_ofReal hX
-    have hEqH : hermLyapunovCLM ℂ A (Ψ X.1) + krausHermCLM N (Ψ X.1) = -(Ψ Y.1) := by
+    have hEqH : hermLyapunovCLM ℂ A (Ψ X.val) + krausHermCLM N (Ψ X.val) = -(Ψ Y.val) := by
       rw [matRealToHermComplexEquiv_lyapunov,
-        show krausHermCLM N (Ψ X.1) = Ψ (krausCLM N X.1) by simp [krausHermCLM, Ψ],
+        show krausHermCLM N (Ψ X.val) = Ψ (krausCLM N X.val) by simp [krausHermCLM, Ψ],
         ← map_add, ← map_neg]
       exact congrArg Ψ (congrArg Subtype.val hEq)
     have hsrH := spectralRadius_lt_one_of_posDef_dissipation_herm hA (krausHermCLM_posSemidef N)
@@ -310,9 +316,9 @@ theorem norm_sym_inv_comp_kraus_le [Fintype m] {A : Matrix n n ℝ} (hA : A.IsHu
     ‖(Ring.inverse (lyapunovSymCLM A)).comp (krausSymCLM N)‖ ≤
       ‖(Ring.inverse (lyapunovLeftRightCLM A)).comp (krausCLM N)‖ := by
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun X ↦ ?_
-  change ‖(Ring.inverse (lyapunovSymCLM A) (krausSymCLM N X)).1‖ ≤ _
+  change ‖(Ring.inverse (lyapunovSymCLM A) (krausSymCLM N X)).val‖ ≤ _
   rw [coe_ringInverse_lyapunovSymCLM_eq hA]
-  exact ((Ring.inverse (lyapunovLeftRightCLM A)).comp (krausCLM N)).le_opNorm X.1
+  exact ((Ring.inverse (lyapunovLeftRightCLM A)).comp (krausCLM N)).le_opNorm X.val
 
 /-- **Full-space five-way Damm–Benner theorem for Kraus operators
 (`Matrix.tfae_positiveLyapunov_kraus`)**. -/
@@ -331,28 +337,28 @@ theorem tfae_positiveLyapunov_kraus [Fintype m] (A : Matrix n n ℝ) (N : m → 
   have hsym := tfae_positiveLyapunov_sym A (krausSymMap N) (isPositiveSymOp_krausSymMap N)
   have h1 : (∀ Y : Matrix n n ℝ, Y.PosDef →
         ∃ X : Matrix n n ℝ, X.PosDef ∧ lyapunovLeftRightMap A X + krausMap N X = -Y) ↔
-      (∀ Y : symMatrixSubmodule n ℝ, Y.1.PosDef →
-        ∃ X : symMatrixSubmodule n ℝ, X.1.PosDef ∧
+      (∀ Y : symMatrixSubmodule n ℝ, Y.val.PosDef →
+        ∃ X : symMatrixSubmodule n ℝ, X.val.PosDef ∧
           lyapunovSymMap A X + krausSymMap N X = -Y) :=
-    ⟨fun h Y hY ↦ let ⟨X, hX, hEq⟩ := h Y.1 hY; ⟨⟨X, hX.isHermitian.isSymm⟩, hX, Subtype.ext hEq⟩,
+    ⟨fun h Y hY ↦ let ⟨X, hX, hEq⟩ := h Y.val hY; ⟨⟨X, hX.isHermitian.isSymm⟩, hX, Subtype.ext hEq⟩,
      fun h Y hY ↦ let ⟨X, hX, hEq⟩ := h ⟨Y, hY.isHermitian.isSymm⟩ hY
-       ⟨X.1, hX, congrArg Subtype.val hEq⟩⟩
+       ⟨X.val, hX, congrArg Subtype.val hEq⟩⟩
   have h2 : (∃ Y X : Matrix n n ℝ,
         Y.PosDef ∧ X.PosDef ∧ lyapunovLeftRightMap A X + krausMap N X = -Y) ↔
-      (∃ Y X : symMatrixSubmodule n ℝ, Y.1.PosDef ∧ X.1.PosDef ∧
+      (∃ Y X : symMatrixSubmodule n ℝ, Y.val.PosDef ∧ X.val.PosDef ∧
         lyapunovSymMap A X + krausSymMap N X = -Y) :=
     ⟨fun ⟨Y, X, hY, hX, hEq⟩ ↦
         ⟨⟨Y, hY.isHermitian.isSymm⟩, ⟨X, hX.isHermitian.isSymm⟩, hY, hX, Subtype.ext hEq⟩,
-     fun ⟨Y, X, hY, hX, hEq⟩ ↦ ⟨Y.1, X.1, hY, hX, congrArg Subtype.val hEq⟩⟩
+     fun ⟨Y, X, hY, hX, hEq⟩ ↦ ⟨Y.val, X.val, hY, hX, congrArg Subtype.val hEq⟩⟩
   have h3 : (∃ Y X : Matrix n n ℝ,
         Y.PosSemidef ∧ A.IsControllable Y ∧ X.PosDef ∧
           lyapunovLeftRightMap A X + krausMap N X = -Y) ↔
       (∃ Y X : symMatrixSubmodule n ℝ,
-        Y.1.PosSemidef ∧ A.IsControllable Y.1 ∧ X.1.PosDef ∧
+        Y.val.PosSemidef ∧ A.IsControllable Y.val ∧ X.val.PosDef ∧
           lyapunovSymMap A X + krausSymMap N X = -Y) :=
     ⟨fun ⟨Y, X, hY, hc, hX, hEq⟩ ↦
         ⟨⟨Y, hY.isHermitian.isSymm⟩, ⟨X, hX.isHermitian.isSymm⟩, hY, hc, hX, Subtype.ext hEq⟩,
-     fun ⟨Y, X, hY, hc, hX, hEq⟩ ↦ ⟨Y.1, X.1, hY, hc, hX, congrArg Subtype.val hEq⟩⟩
+     fun ⟨Y, X, hY, hc, hX, hEq⟩ ↦ ⟨Y.val, X.val, hY, hc, hX, congrArg Subtype.val hEq⟩⟩
   have h4 : IsHurwitzOp (lyapunovLeftRightCLM A + krausCLM N) ↔
       IsHurwitzOp (lyapunovSymCLM A + (krausSymMap N).toContinuousLinearMap) :=
     isHurwitzOp_lyapunovLeftRightCLM_add_krausCLM_iff A N
@@ -413,7 +419,7 @@ theorem existsUnique_posSemidef_generalizedLyapunov [Fintype m] {A : Matrix n n 
   refine ⟨hex_uniq, fun X hX ↦ ?_⟩
   obtain ⟨X_sym, hX_psd, hX_eq, hX_pd⟩ := neumann_series_generalizedLyapunov_sym
     (isPositiveSymOp_krausSymMap N) hA hsr ⟨F, hF.isHermitian.isSymm⟩ hF
-  have hsame : X = X_sym.1 :=
+  have hsame : X = X_sym.val :=
     hex_uniq.unique hX (add_eq_zero_iff_eq_neg.mpr (congrArg Subtype.val hX_eq))
   rw [hsame]; exact ⟨hX_psd, hX_pd⟩
 
@@ -525,7 +531,7 @@ theorem positiveLyapunov_finTwo_unstable_witness :
     (¬ IsHurwitzOp (lyapunovSymCLM A + krausSymCLM N)) ∧
       (¬ IsHurwitzOp (lyapunovLeftRightCLM A + krausCLM N)) ∧
       (¬ ∃ Y X : symMatrixSubmodule (Fin 2) ℝ,
-        Y.1.PosDef ∧ X.1.PosDef ∧ lyapunovSymMap A X + krausSymMap N X = -Y) ∧
+        Y.val.PosDef ∧ X.val.PosDef ∧ lyapunovSymMap A X + krausSymMap N X = -Y) ∧
       (¬ ∃ Y X : Matrix (Fin 2) (Fin 2) ℝ,
         Y.PosDef ∧ X.PosDef ∧ lyapunovLeftRightMap A X + krausMap N X = -Y) ∧
       (¬ spectralRadius ℂ
@@ -538,7 +544,7 @@ theorem positiveLyapunov_finTwo_unstable_witness :
       TauCeti.Complexification.ofReal I
     have hw_ne : w ≠ 0 := fun h0 ↦ (one_ne_zero : (1 : ℝ) ≠ 0) <| by
       simpa [w, I] using
-        congrArg (fun z : TauCeti.Complexification (symMatrixSubmodule (Fin 2) ℝ) ↦ z.re.1 0 0) h0
+        congrArg (fun z : TauCeti.Complexification (symMatrixSubmodule (Fin 2) ℝ) ↦ z.re.val 0 0) h0
     have hw_eig : (lyapunovSymCLM A + krausSymCLM N).complexify w = (2 : ℂ) • w := by
       apply TauCeti.Complexification.ext <;> apply Subtype.ext <;> ext i j
       · simp [w, I, A, N]; ring
@@ -557,7 +563,7 @@ theorem positiveLyapunov_finTwo_unstable_witness :
   have hnot4_full : ¬ IsHurwitzOp (lyapunovLeftRightCLM A + krausCLM N) :=
     fun h ↦ hnot4_sym ((isHurwitzOp_lyapunovLeftRightCLM_add_krausCLM_iff A N).mp h)
   have hnot2_sym : ¬ ∃ Y X : symMatrixSubmodule (Fin 2) ℝ,
-      Y.1.PosDef ∧ X.1.PosDef ∧ lyapunovSymMap A X + krausSymMap N X = -Y :=
+      Y.val.PosDef ∧ X.val.PosDef ∧ lyapunovSymMap A X + krausSymMap N X = -Y :=
     fun h ↦ hnot4_sym ((hTFAE_sym.out 2 4).mp h)
   have hnot2_full : ¬ ∃ Y X : Matrix (Fin 2) (Fin 2) ℝ,
       Y.PosDef ∧ X.PosDef ∧ lyapunovLeftRightMap A X + krausMap N X = -Y :=
@@ -666,7 +672,8 @@ theorem positiveLyapunov_finTwo_skewPerturbation_witness :
         ⟨Module.End.mem_eigenspace_iff.mpr hw_eig, hwJ_ne⟩
     have hle : (5 : ℝ≥0∞) ≤ spectralRadius ℂ
         ((Ring.inverse (lyapunovLeftRightCLM A)).comp Φ.toContinuousLinearMap).complexify := by
-      rw [spectralRadius_eq_of_unital]; exact le_iSup₂_of_le (-5 : ℂ) hmem (by norm_num)
+      rw [spectralRadius_eq_of_unital]
+      exact le_iSup₂_of_le (-5 : ℂ) hmem (by rw [eNorm_eq_nnNorm]; norm_num)
     exact not_lt_of_ge hle (hsr.trans (by norm_num))
   exact ⟨hpos, h1, h2, h3, hnot4, hnot5⟩
 

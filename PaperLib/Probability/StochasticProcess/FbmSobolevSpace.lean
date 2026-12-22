@@ -69,6 +69,11 @@ In this module we:
   `ProbabilityTheory.FbmSobolevSpace.instNontrivial`:
   interval indicators, exact `fbmCov H` Gram inner product, explicit Fourier transform, and
   nontriviality witness.
+
+## References
+
+* Horatio Boedihardjo, Xi Geng, *On the lack of Gaussian tail for rough line integrals along
+  fractional Brownian paths*, arXiv:2206.12161 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -706,7 +711,7 @@ def ofGagliardoFinite (hH0 : 0 < H) (hH1 : H < 1 / 2)
             (∫⁻ ξ : ℝ, ENNReal.ofReal ((2 * π * ‖ξ‖) ^ (2 * (1 / 2 - H))) * ‖F ξ‖ₑ ^ 2) ≠ ⊤ :=
           fun htop ↦ hv_fin <| by
             rw [htop, ENNReal.mul_top (TauCeti.RealFracSobolev.gagliardoConst_pos (E := ℝ) _).ne']
-        rw [memLp_iff,
+        rw [memLp_iff, inhmgELpNorm_eq_eLpNorm (by norm_num),
           eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hmeas]
         simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
         have hpt : ∀ ξ : ℝ, ‖((2 * π * ‖ξ‖) ^ (1 / 2 - H) : ℝ) • F ξ‖ₑ ^ 2 =

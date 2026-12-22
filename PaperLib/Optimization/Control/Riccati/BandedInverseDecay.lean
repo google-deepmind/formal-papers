@@ -52,6 +52,12 @@ uniformly well-conditioned matrices:
   `Matrix.IsSchurStable.exists_l2_opNorm_pow_bound`
 - `Matrix.exists_isGraphBlockBanded_and_not_fin_three`,
   `Matrix.exists_hasSpatialExpDecay_and_not_fin_three`
+
+## References
+
+* Mario Sperl, Luca Saluzzi, Dante Kalise, Lars Grüne, *Separable Approximations of Optimal
+  Value Functions and Their Representation by Neural Networks*, arXiv:2502.08559 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -809,20 +815,20 @@ section Witnesses
 
 /-- Undirected `3`-vertex path digraph `0 ↔ 1 ↔ 2` on `Fin 3`. -/
 def pathDigraphFinThree : Digraph (Fin 3) where
-  Adj u v := (u.1 + 1 = v.1) ∨ (v.1 + 1 = u.1)
+  Adj u v := (u.val + 1 = v.val) ∨ (v.val + 1 = u.val)
 
 /-- Definitional formula for `Matrix.pathDigraphFinThree`. -/
 theorem pathDigraphFinThree_def :
-    pathDigraphFinThree = { Adj := fun u v ↦ (u.1 + 1 = v.1) ∨ (v.1 + 1 = u.1) } := rfl
+    pathDigraphFinThree = { Adj := fun u v ↦ (u.val + 1 = v.val) ∨ (v.val + 1 = u.val) } := rfl
 
 /-- Adjacency characterization on `Matrix.pathDigraphFinThree`. -/
 @[simp, grind =]
 lemma pathDigraphFinThree_adj_iff (u v : Fin 3) :
-    pathDigraphFinThree.Adj u v ↔ (u.1 + 1 = v.1) ∨ (v.1 + 1 = u.1) := Iff.rfl
+    pathDigraphFinThree.Adj u v ↔ (u.val + 1 = v.val) ∨ (v.val + 1 = u.val) := Iff.rfl
 
 /-- Decidable adjacency on `Matrix.pathDigraphFinThree`. -/
 instance : DecidableRel pathDigraphFinThree.Adj :=
-  fun u v ↦ instDecidableOr (p := u.1 + 1 = v.1) (q := v.1 + 1 = u.1)
+  fun u v ↦ instDecidableOr (p := u.val + 1 = v.val) (q := v.val + 1 = u.val)
 
 /-- Symmetry of `Matrix.pathDigraphFinThree`. -/
 theorem isSymmetric_pathDigraphFinThree : pathDigraphFinThree.IsSymmetric :=
@@ -1138,25 +1144,27 @@ section DiscreteGeometricConvolution
 theorem sum_sq_le_of_causal_geom_conv {N : ℕ} {a b : Fin N → ℝ} {κ μ : ℝ}
     (ha : ∀ k, 0 ≤ a k) (hμ : μ ∈ Set.Ioo (0 : ℝ) 1)
     (hconv : ∀ k : Fin N,
-      a k ≤ ∑ j : Fin N, if j.1 ≤ k.1 then κ * μ ^ (k.1 - j.1) * b j else 0) :
+      a k ≤ ∑ j : Fin N, if j.val ≤ k.val then κ * μ ^ (k.val - j.val) * b j else 0) :
     (∑ k : Fin N, (a k) ^ 2) ≤ (κ / (1 - μ)) ^ 2 * ∑ j : Fin N, (b j) ^ 2 := by
   have h1μ : 0 < 1 - μ := sub_pos.mpr hμ.2
-  have hrow : ∀ k : Fin N, (∑ j : Fin N, if j.1 ≤ k.1 then μ ^ (k.1 - j.1) else 0) ≤ 1 / (1 - μ) :=
+  have hrow : ∀ k : Fin N, (∑ j : Fin N, if j.val ≤ k.val then μ ^ (k.val - j.val) else 0) ≤
+      1 / (1 - μ) :=
     fun k ↦ by
-      have hinj : ∀ j₁ ∈ Finset.univ.filter (fun j : Fin N ↦ j.1 ≤ k.1),
-          ∀ j₂ ∈ Finset.univ.filter (fun j : Fin N ↦ j.1 ≤ k.1),
-          k.1 - j₁.1 = k.1 - j₂.1 → j₁ = j₂ := fun j₁ hj₁ j₂ hj₂ heq ↦ by
+      have hinj : ∀ j₁ ∈ Finset.univ.filter (fun j : Fin N ↦ j.val ≤ k.val),
+          ∀ j₂ ∈ Finset.univ.filter (fun j : Fin N ↦ j.val ≤ k.val),
+          k.val - j₁.val = k.val - j₂.val → j₁ = j₂ := fun j₁ hj₁ j₂ hj₂ heq ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj₁ hj₂
         exact Fin.ext (by omega)
       rw [← Finset.sum_filter, ← Finset.sum_image hinj, one_div]
       exact (Summable.sum_le_tsum _ (fun d _ ↦ pow_nonneg hμ.1.le d)
         (summable_geometric_of_lt_one hμ.1.le hμ.2)).trans_eq
         (tsum_geometric_of_lt_one hμ.1.le hμ.2)
-  have hcol : ∀ j : Fin N, (∑ k : Fin N, if j.1 ≤ k.1 then μ ^ (k.1 - j.1) else 0) ≤ 1 / (1 - μ) :=
+  have hcol : ∀ j : Fin N, (∑ k : Fin N, if j.val ≤ k.val then μ ^ (k.val - j.val) else 0) ≤
+      1 / (1 - μ) :=
     fun j ↦ by
-      have hinj : ∀ k₁ ∈ Finset.univ.filter (fun k : Fin N ↦ j.1 ≤ k.1),
-          ∀ k₂ ∈ Finset.univ.filter (fun k : Fin N ↦ j.1 ≤ k.1),
-          k₁.1 - j.1 = k₂.1 - j.1 → k₁ = k₂ := fun k₁ hk₁ k₂ hk₂ heq ↦ by
+      have hinj : ∀ k₁ ∈ Finset.univ.filter (fun k : Fin N ↦ j.val ≤ k.val),
+          ∀ k₂ ∈ Finset.univ.filter (fun k : Fin N ↦ j.val ≤ k.val),
+          k₁.val - j.val = k₂.val - j.val → k₁ = k₂ := fun k₁ hk₁ k₂ hk₂ heq ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk₁ hk₂
         exact Fin.ext (by omega)
       rw [← Finset.sum_filter, ← Finset.sum_image hinj, one_div]
@@ -1164,8 +1172,8 @@ theorem sum_sq_le_of_causal_geom_conv {N : ℕ} {a b : Fin N → ℝ} {κ μ : �
         (summable_geometric_of_lt_one hμ.1.le hμ.2)).trans_eq
         (tsum_geometric_of_lt_one hμ.1.le hμ.2)
   have hcs : ∀ k : Fin N, (a k) ^ 2 ≤ (κ ^ 2 / (1 - μ)) *
-      ∑ j : Fin N, (if j.1 ≤ k.1 then μ ^ (k.1 - j.1) else 0) * (b j) ^ 2 := fun k ↦ by
-    let w : Fin N → ℝ := fun j ↦ if j.1 ≤ k.1 then μ ^ (k.1 - j.1) else 0
+      ∑ j : Fin N, (if j.val ≤ k.val then μ ^ (k.val - j.val) else 0) * (b j) ^ 2 := fun k ↦ by
+    let w : Fin N → ℝ := fun j ↦ if j.val ≤ k.val then μ ^ (k.val - j.val) else 0
     have hw_nn : ∀ j, 0 ≤ w j := fun j ↦ by
       dsimp [w]; split_ifs <;> [exact pow_nonneg hμ.1.le _; exact le_rfl]
     have hak_le : a k ≤ κ * ∑ j : Fin N, √(w j) * (√(w j) * b j) := (hconv k).trans_eq (by
@@ -1190,7 +1198,8 @@ theorem sum_sq_le_of_causal_geom_conv {N : ℕ} {a b : Fin N → ℝ} {κ μ : �
       _ = (κ ^ 2 / (1 - μ)) * ∑ j : Fin N, w j * (b j) ^ 2 := by ring
   calc (∑ k : Fin N, (a k) ^ 2)
       ≤ (κ ^ 2 / (1 - μ)) *
-          ∑ j : Fin N, (∑ k : Fin N, if j.1 ≤ k.1 then μ ^ (k.1 - j.1) else 0) * (b j) ^ 2 := by
+          ∑ j : Fin N, (∑ k : Fin N, if j.val ≤
+              k.val then μ ^ (k.val - j.val) else 0) * (b j) ^ 2 := by
         refine (Finset.sum_le_sum fun k _ ↦ hcs k).trans_eq ?_
         rw [← Finset.mul_sum, Finset.sum_comm]
         congr 1; exact Finset.sum_congr rfl fun j _ ↦ (Finset.sum_mul _ _ _).symm
@@ -1204,22 +1213,22 @@ theorem sum_sq_le_of_causal_geom_conv {N : ℕ} {a b : Fin N → ℝ} {κ μ : �
 theorem sum_sq_le_of_anticausal_geom_conv {N : ℕ} {a b : Fin N → ℝ} {κ μ : ℝ}
     (ha : ∀ k, 0 ≤ a k) (hμ : μ ∈ Set.Ioo (0 : ℝ) 1)
     (hconv : ∀ k : Fin N,
-      a k ≤ ∑ j : Fin N, if k.1 ≤ j.1 then κ * μ ^ (j.1 - k.1) * b j else 0) :
+      a k ≤ ∑ j : Fin N, if k.val ≤ j.val then κ * μ ^ (j.val - k.val) * b j else 0) :
     (∑ k : Fin N, (a k) ^ 2) ≤ (κ / (1 - μ)) ^ 2 * ∑ j : Fin N, (b j) ^ 2 := by
   let a' : Fin N → ℝ := fun k ↦ a (Fin.rev k)
   let b' : Fin N → ℝ := fun j ↦ b (Fin.rev j)
   have hconv' : ∀ k : Fin N,
-      a' k ≤ ∑ j : Fin N, if j.1 ≤ k.1 then κ * μ ^ (k.1 - j.1) * b' j else 0 := fun k ↦ by
+      a' k ≤ ∑ j : Fin N, if j.val ≤ k.val then κ * μ ^ (k.val - j.val) * b' j else 0 := fun k ↦ by
     refine (hconv (Fin.rev k)).trans_eq
       ((Equiv.sum_comp Fin.revPerm _).symm.trans (Finset.sum_congr rfl fun j _ ↦ ?_))
-    have hk_rev : (Fin.rev k).1 = N - (k.1 + 1) := Fin.val_rev k
-    have hj_rev : (Fin.revPerm j).1 = N - (j.1 + 1) := Fin.val_rev j
-    have := k.2; have := j.2
-    by_cases hjk : j.1 ≤ k.1
-    · have hjk' : (Fin.rev k).1 ≤ (Fin.revPerm j).1 := by omega
-      have hsub : (Fin.revPerm j).1 - (Fin.rev k).1 = k.1 - j.1 := by omega
+    have hk_rev : (Fin.rev k).val = N - (k.val + 1) := Fin.val_rev k
+    have hj_rev : (Fin.revPerm j).val = N - (j.val + 1) := Fin.val_rev j
+    have := k.isLt; have := j.isLt
+    by_cases hjk : j.val ≤ k.val
+    · have hjk' : (Fin.rev k).val ≤ (Fin.revPerm j).val := by omega
+      have hsub : (Fin.revPerm j).val - (Fin.rev k).val = k.val - j.val := by omega
       simp only [hjk, hjk', ↓reduceIte, hsub]; rfl
-    · have hjk' : ¬ (Fin.rev k).1 ≤ (Fin.revPerm j).1 := by omega
+    · have hjk' : ¬ (Fin.rev k).val ≤ (Fin.revPerm j).val := by omega
       simp only [hjk, hjk', ↓reduceIte]
   have hres := sum_sq_le_of_causal_geom_conv (fun k ↦ ha _) hμ hconv'
   have hsum_a : (∑ k : Fin N, (a' k) ^ 2) = ∑ k : Fin N, (a k) ^ 2 :=
@@ -1233,58 +1242,60 @@ theorem norm_le_sum_of_forward_recurrence {n : Type*} [Fintype n] [DecidableEq n
     {N : ℕ} (F : Matrix n n ℝ) {κf μ : ℝ}
     (hFpow : ∀ m : ℕ, ‖F ^ m‖ ≤ κf * μ ^ m) (x w : Fin N → n → ℝ)
     (hrec : ∀ k : Fin N,
-      x k = w k + if hk0 : 0 < k.1 then F *ᵥ x ⟨k.1 - 1, by omega⟩ else 0) :
+      x k = w k + if hk0 : 0 < k.val then F *ᵥ x ⟨k.val - 1, by omega⟩ else 0) :
     ∀ k : Fin N,
       ‖WithLp.toLp 2 (x k)‖ ≤
-        ∑ j : Fin N, if j.1 ≤ k.1 then κf * μ ^ (k.1 - j.1) * ‖WithLp.toLp 2 (w j)‖ else 0 := by
+        ∑ j : Fin N, if j.val ≤
+            k.val then κf * μ ^ (k.val - j.val) * ‖WithLp.toLp 2 (w j)‖ else 0 := by
   have hsol : ∀ (m : ℕ) (hm : m < N),
-      x ⟨m, hm⟩ = ∑ j : Fin N, if j.1 ≤ m then (F ^ (m - j.1)) *ᵥ w j else 0 := by
+      x ⟨m, hm⟩ = ∑ j : Fin N, if j.val ≤ m then (F ^ (m - j.val)) *ᵥ w j else 0 := by
     intro m; induction m with
     | zero =>
       intro hm; rw [hrec ⟨0, hm⟩]
       simp only [lt_self_iff_false, ↓reduceDIte, add_zero]
-      have hfin : ∀ j : Fin N, j.1 ≤ 0 ↔ j = ⟨0, hm⟩ := fun j ↦
+      have hfin : ∀ j : Fin N, j.val ≤ 0 ↔ j = ⟨0, hm⟩ := fun j ↦
         ⟨fun h ↦ Fin.ext (by dsimp; omega),
           fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega⟩
       simp [hfin]
     | succ m ih =>
       intro hm; have hm_lt : m < N := Nat.lt_of_succ_lt hm
       rw [hrec ⟨m + 1, hm⟩]
-      have hpos : 0 < (⟨m + 1, hm⟩ : Fin N).1 := Nat.succ_pos m
+      have hpos : 0 < (⟨m + 1, hm⟩ : Fin N).val := Nat.succ_pos m
       simp only [hpos, ↓reduceDIte]
-      have hidx : (⟨(⟨m + 1, hm⟩ : Fin N).1 - 1, by omega⟩ : Fin N) = ⟨m, hm_lt⟩ := rfl
+      have hidx : (⟨(⟨m + 1, hm⟩ : Fin N).val - 1, by omega⟩ : Fin N) = ⟨m, hm_lt⟩ := rfl
       rw [hidx, ih hm_lt, mulVec_sum]
       have hsplit : ∀ j : Fin N,
-          (if j.1 ≤ m + 1 then (F ^ (m + 1 - j.1)) *ᵥ w j else 0) =
+          (if j.val ≤ m + 1 then (F ^ (m + 1 - j.val)) *ᵥ w j else 0) =
             (if j = ⟨m + 1, hm⟩ then w j else 0) +
-              F *ᵥ (if j.1 ≤ m then (F ^ (m - j.1)) *ᵥ w j else 0) := fun j ↦ by
-        rcases lt_trichotomy j.1 (m + 1) with hlt | heq | hgt
-        · have hj_le_m : j.1 ≤ m := Nat.lt_succ_iff.mp hlt
-          have hj_le_m1 : j.1 ≤ m + 1 := Nat.le_of_lt hlt
+              F *ᵥ (if j.val ≤ m then (F ^ (m - j.val)) *ᵥ w j else 0) := fun j ↦ by
+        rcases lt_trichotomy j.val (m + 1) with hlt | heq | hgt
+        · have hj_le_m : j.val ≤ m := Nat.lt_succ_iff.mp hlt
+          have hj_le_m1 : j.val ≤ m + 1 := Nat.le_of_lt hlt
           have hj_ne : j ≠ ⟨m + 1, hm⟩ := fun h ↦ by
             have := congrArg Fin.val h; dsimp at this; omega
-          have hexp : m + 1 - j.1 = (m - j.1) + 1 := by omega
+          have hexp : m + 1 - j.val = (m - j.val) + 1 := by omega
           simp only [hj_le_m1, hj_ne, hj_le_m, ↓reduceIte, zero_add, hexp, pow_succ',
             mulVec_mulVec]
         · have hj_eq : j = ⟨m + 1, hm⟩ := Fin.ext heq
           subst hj_eq
           have hj_not : ¬ m + 1 ≤ m := by omega
           simp [hj_not]
-        · have hj_not1 : ¬ j.1 ≤ m + 1 := by omega
-          have hj_not0 : ¬ j.1 ≤ m := by omega
+        · have hj_not1 : ¬ j.val ≤ m + 1 := by omega
+          have hj_not0 : ¬ j.val ≤ m := by omega
           have hj_ne : j ≠ ⟨m + 1, hm⟩ := fun h ↦ by
             have := congrArg Fin.val h; dsimp at this; omega
           simp [hj_not1, hj_not0, hj_ne]
       simp_rw [hsplit, Finset.sum_add_distrib]; simp
-  intro k; rw [show k = ⟨k.1, k.2⟩ from rfl, hsol k.1 k.2]
-  have htoLp : WithLp.toLp 2 (∑ j : Fin N, if j.1 ≤ k.1 then (F ^ (k.1 - j.1)) *ᵥ w j else 0) =
-      ∑ j : Fin N, WithLp.toLp 2 (if j.1 ≤ k.1 then (F ^ (k.1 - j.1)) *ᵥ w j else 0) :=
+  intro k; rw [show k = ⟨k.val, k.isLt⟩ from rfl, hsol k.val k.isLt]
+  have htoLp : WithLp.toLp 2 (∑ j : Fin N, if j.val ≤
+      k.val then (F ^ (k.val - j.val)) *ᵥ w j else 0) =
+      ∑ j : Fin N, WithLp.toLp 2 (if j.val ≤ k.val then (F ^ (k.val - j.val)) *ᵥ w j else 0) :=
     WithLp.ofLp_injective 2 (by simp)
   rw [htoLp]; refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-  by_cases hjk : j.1 ≤ k.1
+  by_cases hjk : j.val ≤ k.val
   · simp only [hjk, ↓reduceIte]
-    exact ((F ^ (k.1 - j.1)).l2_opNorm_mulVec (WithLp.toLp 2 (w j))).trans
-      (mul_le_mul_of_nonneg_right (hFpow (k.1 - j.1)) (norm_nonneg _))
+    exact ((F ^ (k.val - j.val)).l2_opNorm_mulVec (WithLp.toLp 2 (w j))).trans
+      (mul_le_mul_of_nonneg_right (hFpow (k.val - j.val)) (norm_nonneg _))
   · simp [hjk]
 
 /-- Pointwise Euclidean norm bound for an anticausal backward linear recurrence on `Fin N`. -/
@@ -1292,27 +1303,28 @@ theorem norm_le_sum_of_backward_recurrence {n : Type*} [Fintype n] [DecidableEq 
     {N : ℕ} (F : Matrix n n ℝ) {κf μ : ℝ}
     (hFpow : ∀ m : ℕ, ‖F ^ m‖ ≤ κf * μ ^ m) (lam v : Fin N → n → ℝ)
     (hrec : ∀ k : Fin N,
-      lam k = v k + if hk : k.1 + 1 < N then F *ᵥ lam ⟨k.1 + 1, hk⟩ else 0) :
+      lam k = v k + if hk : k.val + 1 < N then F *ᵥ lam ⟨k.val + 1, hk⟩ else 0) :
     ∀ k : Fin N,
       ‖WithLp.toLp 2 (lam k)‖ ≤
-        ∑ j : Fin N, if k.1 ≤ j.1 then κf * μ ^ (j.1 - k.1) * ‖WithLp.toLp 2 (v j)‖ else 0 := by
+        ∑ j : Fin N, if k.val ≤
+            j.val then κf * μ ^ (j.val - k.val) * ‖WithLp.toLp 2 (v j)‖ else 0 := by
   let x : Fin N → n → ℝ := fun k ↦ lam (Fin.rev k)
   let w : Fin N → n → ℝ := fun k ↦ v (Fin.rev k)
   have hrec' : ∀ k : Fin N,
-      x k = w k + if hk0 : 0 < k.1 then F *ᵥ x ⟨k.1 - 1, by omega⟩ else 0 := fun k ↦ by
+      x k = w k + if hk0 : 0 < k.val then F *ᵥ x ⟨k.val - 1, by omega⟩ else 0 := fun k ↦ by
     dsimp only [x, w]
     rw [hrec (Fin.rev k)]
     congr 1
-    have hk_rev : (Fin.rev k).1 = N - (k.1 + 1) := Fin.val_rev k
-    have := k.2
-    by_cases hk0 : 0 < k.1
-    · have hlt : (Fin.rev k).1 + 1 < N := by omega
+    have hk_rev : (Fin.rev k).val = N - (k.val + 1) := Fin.val_rev k
+    have := k.isLt
+    by_cases hk0 : 0 < k.val
+    · have hlt : (Fin.rev k).val + 1 < N := by omega
       simp only [hk0, hlt, ↓reduceDIte]
       congr 1
-      have heq : (⟨(Fin.rev k).1 + 1, hlt⟩ : Fin N) = Fin.rev ⟨k.1 - 1, by omega⟩ :=
+      have heq : (⟨(Fin.rev k).val + 1, hlt⟩ : Fin N) = Fin.rev ⟨k.val - 1, by omega⟩ :=
         Fin.ext (by dsimp; omega)
       rw [heq]
-    · have hnlt : ¬ (Fin.rev k).1 + 1 < N := by omega
+    · have hnlt : ¬ (Fin.rev k).val + 1 < N := by omega
       simp only [hk0, hnlt, ↓reduceDIte]
   have hfwd := norm_le_sum_of_forward_recurrence F hFpow x w hrec'
   intro k
@@ -1320,15 +1332,15 @@ theorem norm_le_sum_of_backward_recurrence {n : Type*} [Fintype n] [DecidableEq 
   rw [hk_eq]
   refine (hfwd (Fin.rev k)).trans_eq ?_
   refine (Equiv.sum_comp Fin.revPerm _).symm.trans (Finset.sum_congr rfl fun j _ ↦ ?_)
-  have hk_rev : (Fin.rev k).1 = N - (k.1 + 1) := Fin.val_rev k
-  have hj_rev : (Fin.revPerm j).1 = N - (j.1 + 1) := Fin.val_rev j
-  have := k.2; have := j.2
-  by_cases hkj : k.1 ≤ j.1
-  · have hkj' : (Fin.revPerm j).1 ≤ (Fin.rev k).1 := by omega
-    have hsub : (Fin.rev k).1 - (Fin.revPerm j).1 = j.1 - k.1 := by omega
+  have hk_rev : (Fin.rev k).val = N - (k.val + 1) := Fin.val_rev k
+  have hj_rev : (Fin.revPerm j).val = N - (j.val + 1) := Fin.val_rev j
+  have := k.isLt; have := j.isLt
+  by_cases hkj : k.val ≤ j.val
+  · have hkj' : (Fin.revPerm j).val ≤ (Fin.rev k).val := by omega
+    have hsub : (Fin.rev k).val - (Fin.revPerm j).val = j.val - k.val := by omega
     have hwj : w (Fin.revPerm j) = v j := by dsimp [w, Fin.revPerm]; rw [Fin.rev_rev]
     simp only [hkj, hkj', ↓reduceIte, hsub, hwj]
-  · have hkj' : ¬ (Fin.revPerm j).1 ≤ (Fin.rev k).1 := by omega
+  · have hkj' : ¬ (Fin.revPerm j).val ≤ (Fin.rev k).val := by omega
     simp only [hkj, hkj', ↓reduceIte]
 
 end DiscreteGeometricConvolution

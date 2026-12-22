@@ -48,6 +48,11 @@ positive-definite inverse images via symmetric square-root factorization.
   `Matrix.PosDef.exists_bauer_householder_angle_attainment`,
   `Matrix.bauerHouseholder_diagonal_four_one_witness`: exact attainment on extremal eigenvector
   pairs and concrete `2 × 2` strict-inequality witness under standard Lean axioms.
+
+## References
+
+* Lara Dalmeyer, Tim Gebbie, *Geometric insights into robust portfolio construction*,
+  arXiv:2107.06194 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -348,7 +353,7 @@ private lemma spectral_sum_quadratic_and_inv {T : Matrix ι ι ℝ} (hT : T.PosD
       hSymm.apply_eigenvectorBasis finrank_euclideanSpace i
   have heigInv : ∀ i, T⁻¹.toEuclideanLin (b i) = (hT.isHermitian.eigenvalues₀ i)⁻¹ • b i := by
     intro i
-    have : Nonempty ι := Fintype.card_pos_iff.mp (Nat.zero_lt_of_lt i.2)
+    have : Nonempty ι := Fintype.card_pos_iff.mp (Nat.zero_lt_of_lt i.isLt)
     have hpos : 0 < hT.isHermitian.eigenvalues₀ i :=
       hT.minEigenvalue_pos.trans_le (hT.isHermitian.minEigenvalue_le_eigenvalues₀ i)
     have hid : T⁻¹.toEuclideanLin (T.toEuclideanLin (b i)) = b i := by

@@ -7,7 +7,7 @@ public import TauCeti.Probability.Martingale.MaximalInequality.L2
 import PaperLib.Probability.FunctionalLimit.Donsker
 import TauCeti.MeasureTheory.MeasurableSpace.Sup
 import TauCeti.Probability.BrownianMotion.Integral.Elementary
-import TauCeti.Probability.Moments.SampleMean
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Cylindrical Brownian Families and Hilbert–Schmidt Stochastic Integrals

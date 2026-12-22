@@ -123,8 +123,9 @@ private lemma kuhnPartner_ne_self {n : ℕ} (b : Fin (n + 1) → ℤ) (π : Equi
       have hkq : k = q.castSucc.succ := (kuhnInteriorIdx_castSucc_succ h0 hlast).symm
       have hp2 : π * Equiv.swap q.castSucc q.succ = π := by
         simpa [hkq] using congrArg Prod.snd heq
-      have happ := π.injective (Equiv.congr_fun hp2 q.castSucc)
-      rw [Equiv.swap_apply_left] at happ; exact Fin.castSucc_lt_succ.ne' happ
+      have happ := Equiv.congr_fun hp2 q.castSucc
+      rw [Equiv.Perm.mul_apply, Equiv.swap_apply_left] at happ
+      exact Fin.castSucc_lt_succ.ne' (π.injective happ)
 
 private lemma kuhnVertex_kuhnPartner_succAbove {n : ℕ} (b : Fin (n + 1) → ℤ)
     (π : Equiv.Perm (Fin (n + 1))) (k : Fin (n + 2)) (j : Fin (n + 1)) :
@@ -636,7 +637,7 @@ hyperplane $\{z \in V_{n + 1, N} \mid w_N(z)(i) = 0\}$ ($i \in \mathrm{Fin}(n + 
 theorem exists_weight_eq_zero_of_isBoundaryRidge_kuhnComplex {n N : ℕ}
     {ρ : Finset (CumulativeGridPoint (n + 1) N)}
     (hb : (kuhnComplex (n + 1) N).IsBoundaryRidge (n + 1) ρ) :
-    ∃ i : Fin (n + 2), ∀ z ∈ ρ, kuhnBarycentricWeight (n + 1) N z.1 i = 0 := by
+    ∃ i : Fin (n + 2), ∀ z ∈ ρ, kuhnBarycentricWeight (n + 1) N z.val i = 0 := by
   obtain ⟨hρ, huniq_card⟩ := (isBoundaryRidge_iff_ncard_of_finite
     (finite_faces_kuhnComplex (n + 1) N)).mp hb
   obtain ⟨hρK, hρcard⟩ := isRidge_iff.mp hρ

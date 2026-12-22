@@ -72,7 +72,7 @@ monochromatic of color `i` under `c`, then `S` is monochromatic of color `i` und
 coloring `fun e ↦ c ⟨e.1.map f, ...⟩`. -/
 theorem IsUniformMono.map {V V' κ : Type*} {r : ℕ} {c : {e : Finset V // e.card = r} → κ}
     {i : κ} {S : Finset V'} (f : V' ↪ V) (hS : IsUniformMono r c i (S.map f)) :
-    IsUniformMono r (fun e ↦ c ⟨e.1.map f, (card_map f).trans e.2⟩) i S :=
+    IsUniformMono r (fun e ↦ c ⟨e.val.map f, (card_map f).trans e.property⟩) i S :=
   fun e he heS ↦ hS (e.map f) ((card_map f).trans he) (map_subset_map.mpr heS)
 
 /-- Pushforward of `Finset.IsUniformMono` along an injective embedding `f : V' ↪ V`: if `S` is
@@ -80,7 +80,7 @@ monochromatic of color `i` under the pulled-back coloring along `f`, then `S.map
 monochromatic of color `i` under `c`. -/
 theorem IsUniformMono.of_map {V V' κ : Type*} {r : ℕ} {c : {e : Finset V // e.card = r} → κ}
     {i : κ} {S : Finset V'} (f : V' ↪ V)
-    (hS : IsUniformMono r (fun e ↦ c ⟨e.1.map f, (card_map f).trans e.2⟩) i S) :
+    (hS : IsUniformMono r (fun e ↦ c ⟨e.val.map f, (card_map f).trans e.property⟩) i S) :
     IsUniformMono r c i (S.map f) := by
   classical
   intro e he heS
@@ -102,7 +102,7 @@ the pulled-back coloring along `f : V' ↪ V`. -/
 theorem isUniformMono_map_iff {V V' κ : Type*} {r : ℕ} {c : {e : Finset V // e.card = r} → κ}
     {i : κ} {S : Finset V'} (f : V' ↪ V) :
     IsUniformMono r c i (S.map f) ↔
-      IsUniformMono r (fun e ↦ c ⟨e.1.map f, (card_map f).trans e.2⟩) i S :=
+      IsUniformMono r (fun e ↦ c ⟨e.val.map f, (card_map f).trans e.property⟩) i S :=
   ⟨IsUniformMono.map f, IsUniformMono.of_map f⟩
 
 /-- Any finite subset of cardinality strictly less than `r` is vacuously `r`-uniformly
@@ -203,7 +203,7 @@ theorem IsHypergraphRamsey.of_embedding {r : ℕ} {V V' κ : Type*} {k : κ → 
     (f : V ↪ V') (h : IsHypergraphRamsey r V k) : IsHypergraphRamsey r V' k := by
   rw [isHypergraphRamsey_iff] at h ⊢
   intro c
-  obtain ⟨i, S, hScard, hSmono⟩ := h (fun e ↦ c ⟨e.1.map f, (card_map f).trans e.2⟩)
+  obtain ⟨i, S, hScard, hSmono⟩ := h (fun e ↦ c ⟨e.val.map f, (card_map f).trans e.property⟩)
   exact ⟨i, S.map f, (card_map f).trans hScard, hSmono.of_map f⟩
 
 /-- Upward functoriality of `Finset.IsHypergraphRamsey₂` along an embedding `f : V ↪ V'`. -/
@@ -294,7 +294,7 @@ theorem isHypergraphRamsey_two_iff_isEdgeRamsey_top {V κ : Type*} {k : κ → �
   refine ⟨fun hR C ↦ ?_, fun hE c ↦ ?_⟩
   · classical
     let c : {e : Finset V // e.card = 2} → κ := fun e ↦
-      let h := card_eq_two.mp e.2
+      let h := card_eq_two.mp e.property
       C ⟨s(h.choose, h.choose_spec.choose), by simpa using h.choose_spec.choose_spec.1⟩
     obtain ⟨i, S, hScard, hSmono⟩ := hR c
     refine ⟨i, ?_⟩
@@ -374,21 +374,21 @@ coloring `c` on `V`, assigning to each `r`-subset `f` of `{u : V // u ≠ v}` th
 def linkColoring {V κ : Type*} {r : ℕ} (v : V) (c : {e : Finset V // e.card = r + 1} → κ) :
     {f : Finset {u : V // u ≠ v} // f.card = r} → κ :=
   fun f ↦
-    c ⟨(f.1.map (.subtype _)).cons v (by
+    c ⟨(f.val.map (.subtype _)).cons v (by
         intro hv
         obtain ⟨u, -, huv⟩ := mem_map.mp hv
-        exact u.2 huv),
-      by rw [card_cons, card_map, f.2]⟩
+        exact u.property huv),
+      by rw [card_cons, card_map, f.property]⟩
 
 /-- Definitional equality for `Finset.linkColoring`. -/
 lemma linkColoring_def {V κ : Type*} {r : ℕ} (v : V)
     (c : {e : Finset V // e.card = r + 1} → κ) :
     linkColoring v c = fun f ↦
-      c ⟨(f.1.map (.subtype _)).cons v (by
+      c ⟨(f.val.map (.subtype _)).cons v (by
           intro hv
           obtain ⟨u, -, huv⟩ := mem_map.mp hv
-          exact u.2 huv),
-        by rw [card_cons, card_map, f.2]⟩ := by rfl
+          exact u.property huv),
+        by rw [card_cons, card_map, f.property]⟩ := by rfl
 
 /-- Evaluation of `Finset.linkColoring v c` on an `r`-element subset `f` of `{u : V // u ≠ v}`. -/
 @[simp, grind =]
@@ -423,13 +423,13 @@ theorem IsUniformMono.cons_of_linkColoring {V κ : Type*} {r : ℕ} {v : V}
       · exact (hxne rfl).elim
       · exact hxT
     have herase_subA : e.erase v ⊆ A.map (.subtype _) := herase_subT.trans hTA
-    let f : Finset {u : V // u ≠ v} := A.filter (fun u ↦ u.1 ∈ e.erase v)
+    let f : Finset {u : V // u ≠ v} := A.filter (fun u ↦ u.val ∈ e.erase v)
     have hfmap : f.map (.subtype _) = e.erase v := by
       ext x
       simp only [f, mem_map, mem_filter, Function.Embedding.coe_subtype, Subtype.exists]
       refine ⟨fun ⟨u, _, ⟨_, hue'⟩, hux⟩ ↦ hux ▸ hue', fun hxe' ↦ ?_⟩
       obtain ⟨u, huA, rfl⟩ := mem_map.mp (herase_subA hxe')
-      exact ⟨u.1, u.2, ⟨huA, hxe'⟩, rfl⟩
+      exact ⟨u.val, u.property, ⟨huA, hxe'⟩, rfl⟩
     have hfcard : f.card = r := by
       rw [← card_map (.subtype _), hfmap, herase_card]
     have hlink := hmono f hfcard (filter_subset _ A)
@@ -463,15 +463,15 @@ theorem isHypergraphRamsey_succ_of_link {r : ℕ} {V κ : Type*} [DecidableEq κ
   have hV : IsHypergraphRamsey (r + 1) {x : V // x ∈ A.map (.subtype _)}
       (Function.update k i (k i - 1)) := by
     refine IsHypergraphRamsey.of_embedding
-      ⟨fun u ↦ ⟨u.1.1, mem_map.mpr ⟨u.1, u.2, rfl⟩⟩, fun a b hab ↦ ?_⟩ hMi
+      ⟨fun u ↦ ⟨u.val.val, mem_map.mpr ⟨u.val, u.property, rfl⟩⟩, fun a b hab ↦ ?_⟩ hMi
     exact Subtype.ext (Subtype.ext (Subtype.mk.inj hab))
   obtain ⟨j, B, hBcard, hBmono⟩ := isHypergraphRamsey_iff.mp hV
-    (fun e ↦ c ⟨e.1.map (.subtype _), (card_map _).trans e.2⟩)
+    (fun e ↦ c ⟨e.val.map (.subtype _), (card_map _).trans e.property⟩)
   let T : Finset V := B.map (.subtype _)
   have hTsub : T ⊆ A.map (.subtype _) := by
     intro x hx
     obtain ⟨u, -, rfl⟩ := mem_map.mp hx
-    exact u.2
+    exact u.property
   have hTmono : IsUniformMono (r + 1) c j T := hBmono.of_map (.subtype _)
   have hTcard : T.card = Function.update k i (k i - 1) j := (card_map _).trans hBcard
   by_cases hji : j = i
@@ -480,7 +480,7 @@ theorem isHypergraphRamsey_succ_of_link {r : ℕ} {V κ : Type*} [DecidableEq κ
     have hvT : v ∉ T := by
       intro hv
       obtain ⟨u, -, huv⟩ := mem_map.mp (hTsub hv)
-      exact u.2 huv
+      exact u.property huv
     refine ⟨j, T.cons v hvT, ?_, hAmono.cons_of_linkColoring hTsub hTmono hvT⟩
     rw [card_cons, hTcard]
     exact Nat.sub_add_cancel (hk j)
@@ -514,9 +514,9 @@ theorem isHypergraphRamsey_zero_iff {N : ℕ} {κ : Type*} {k : κ → ℕ} :
     rfl
 
 private def finComplZeroEquiv (L : ℕ) : {u : Fin (L + 1) // u ≠ 0} ≃ Fin L where
-  toFun u := u.1.pred u.2
+  toFun u := u.val.pred u.property
   invFun x := ⟨x.succ, Fin.succ_ne_zero x⟩
-  left_inv u := Subtype.ext (Fin.succ_pred u.1 u.2)
+  left_inv u := Subtype.ext (Fin.succ_pred u.val u.property)
   right_inv x := Fin.pred_succ x
 
 private lemma exists_isHypergraphRamsey_aux :
@@ -702,7 +702,7 @@ theorem hypergraphRamsey_isEmpty (r : ℕ) {κ : Type*} [IsEmpty κ] (k : κ →
   · by_contra! hlt
     have hR := isHypergraphRamsey_hypergraphRamsey r k
     have hc : {e : Finset (Fin (hypergraphRamsey r k)) // e.card = r} → κ := fun e ↦ by
-      have hle : e.1.card ≤ hypergraphRamsey r k := by simpa using card_le_univ e.1
+      have hle : e.val.card ≤ hypergraphRamsey r k := by simpa using card_le_univ e.val
       omega
     obtain ⟨i, -⟩ := isHypergraphRamsey_iff.mp hR hc
     exact IsEmpty.false i
@@ -851,7 +851,7 @@ theorem hypergraphRamsey_one {κ : Type*} [Fintype κ] {k : κ → ℕ}
     have hcardX : Fintype.card X = M := by simp [X, M]
     let eX : Fin M ≃ X := (Fintype.equivFinOfCardEq hcardX).symm
     let c : {e : Finset (Fin M) // e.card = 1} → κ := fun e ↦
-      (eX (card_eq_one.mp e.2).choose).1
+      (eX (card_eq_one.mp e.property).choose).1
     obtain ⟨i, S, hScard, hSmono⟩ := isHypergraphRamsey_iff.mp hR c
     have hcol : ∀ x ∈ S, (eX x).1 = i := by
       intro x hx
@@ -900,7 +900,7 @@ theorem four_lt_hypergraphRamsey₂_three_four_four : 4 < hypergraphRamsey₂ 3 
   have hR := hypergraphRamsey₂_le_iff.mp hle
   let e₀ : Finset (Fin 4) := {0, 1, 2}
   let c : {e : Finset (Fin 4) // e.card = 3} → Fin 2 :=
-    fun e ↦ if e.1 = e₀ then 0 else 1
+    fun e ↦ if e.val = e₀ then 0 else 1
   have he₀ : e₀.card = 3 := by decide
   let e₁ : Finset (Fin 4) := {0, 1, 3}
   have he₁ : e₁.card = 3 := by decide

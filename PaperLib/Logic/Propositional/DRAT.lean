@@ -65,6 +65,22 @@ directly on `BooleanFunction.Literal k` and `BooleanFunction.evalClause`:
   `PropositionalLogic.validDRAT_and_unsat_contradictory_finOne`,
   `PropositionalLogic.validDRUPT_exhaustive_enumeration_finOne`,
   `PropositionalLogic.validDRATT_sharpness_trusted_after_rat_finOne`.
+
+## References
+
+* Curtis Bright, Amadou Keita, Brett Stevens (2025), Orthogonal Latin Squares of Order Ten with
+  Two Relations: A SAT Investigation, arXiv:2509.09633 (CC-BY-4.0) — originating paper whose
+  exhaustive-enumeration certificate setup motivated the DRUP-T/DRAT-T layer.
+* Nathan Wetzler, Marijn J. H. Heule, Warren A. Hunt Jr. (2014), DRAT-trim: Efficient Checking
+  and Trimming Using Expressive Clausal Proofs, SAT 2014 (LNCS 8561) — foundational DRAT proof
+  system paper.
+* Evgeny Goldberg, Yakov Novikov (2003), Verification of Proofs of Unsatisfiability for CNF
+  Formulas, DATE 2003; Matti Järvisalo, Marijn J. H. Heule, Armin Biere (2012), Inprocessing
+  Rules, IJCAR 2012 — RUP and RAT criteria.
+* Related mechanization: Coq: Luís Cruz-Filipe, Marijn J. H. Heule, Warren A. Hunt Jr., Matt
+  Kaufmann, Peter Schneider-Kamp (2017), Efficient Certified RAT Verification (CADE 2017)
+* Related mechanization: Isabelle/HOL: Peter Lammich (2020), Efficient Verified (UN)SAT
+  Certificate Checking (JAR 2020 / AFP GRAT)
 -/
 
 @[expose] public section

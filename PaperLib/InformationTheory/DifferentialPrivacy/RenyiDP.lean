@@ -1,25 +1,31 @@
 module
 
+public import PaperLib.InformationTheory.DifferentialPrivacy.GaussianDifferentialPrivacy.Defs
 public import PaperLib.InformationTheory.DifferentialPrivacy.Indistinguishability
 public import PaperLib.InformationTheory.Renyi.DataProcessing
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import PaperLib.InformationTheory.DifferentialPrivacy.RenyiMoments
 
 /-!
 # Rényi Differential Privacy, Composition, and the Moments Accountant
 
-This module develops measure-theoretic $(\varepsilon, \delta)$-differential privacy for general
-mechanisms $M : D \to \mathrm{Measure}\,X$, $(\alpha, \gamma)$-Rényi differential privacy (RDP),
-sequential non-adaptive composition across finite products, and the moments accountant conversion
-from RDP of order $\alpha > 1$ to $(\varepsilon, \delta)$-differential privacy.
+This module develops one-sided measure-theoretic $(\varepsilon, \delta)$-differential privacy for
+general mechanisms $M : D \to \mathrm{Measure}\,X$, $(\alpha, \gamma)$-Rényi differential privacy
+(RDP, factored onto `PaperLib.InformationTheory.IsRelRenyiDP`), sequential non-adaptive composition
+across finite products, and the moments accountant conversion from RDP of order $\alpha > 1$ to
+$(\varepsilon, \delta)$-differential privacy (delegated to
+`InformationTheory.measureReal_le_exp_add_div_of_renyiDiv_le`).
 
 ## Main declarations
 
 - `InformationTheory.IsMechanismApproxDP`, `InformationTheory.bestApproxDP`:
-  $(\varepsilon, \delta)$-approximate differential privacy and optimal $\varepsilon_M(\delta)$ for
-  measure-valued mechanisms $M : D \to \mathrm{Measure}\,X$ under an adjacency relation.
+  one-sided $(\varepsilon, \delta)$-approximate differential privacy and optimal
+  $\varepsilon_M(\delta)$ for measure-valued mechanisms $M : D \to \mathrm{Measure}\,X$ under an
+  adjacency relation (bridged to `InformationTheory.IsRelApproxDP` under symmetric adjacency).
 - `InformationTheory.IsMechanismRenyiDP`, `InformationTheory.bestRenyiDP`:
-  $(\alpha, \gamma)$-Rényi differential privacy and optimal RDP bound $\gamma_M(\alpha)$ via
+  $(\alpha, \gamma)$-Rényi differential privacy (factored onto
+  `PaperLib.InformationTheory.IsRelRenyiDP`) and optimal RDP bound $\gamma_M(\alpha)$ via
   extended-order Rényi divergence `InformationTheory.renyiDiv`.
 - `InformationTheory.IsMechanismRenyiDP.prod`, `InformationTheory.bestRenyiDP_prod_le`,
   `InformationTheory.IsMechanismRenyiDP.pi`, `InformationTheory.bestRenyiDP_pi_le`:
@@ -33,6 +39,12 @@ from RDP of order $\alpha > 1$ to $(\varepsilon, \delta)$-differential privacy.
 - `InformationTheory.exists_isMechanismRenyiDP_bool`,
   `InformationTheory.not_isMechanismRenyiDP_dirac_bool`:
   non-degenerate positive ($\log(7/3)$) and negative witnesses on `Bool`.
+
+## References
+
+* Atefeh Gilani, Juan Felipe Gomez, Shahab Asoodeh, Flavio P. Calmon, Oliver Kosut, et al.,
+  *Optimizing Noise Distributions for Differential Privacy*, arXiv:2504.14730 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,12 +96,8 @@ lemma isMechanismApproxDP_iff_isApproxIndistinguishable {Adj : D → D → Prop}
     (hSymm : ∀ ⦃d d' : D⦄, Adj d d' → Adj d' d)
     {M : D → Measure X} [∀ d, IsFiniteMeasure (M d)] {ε δ : ℝ} :
     IsMechanismApproxDP Adj M ε δ ↔
-      ∀ ⦃d d' : D⦄, Adj d d' → IsApproxIndistinguishable ε δ (M d) (M d') := by
-  refine ⟨fun h d d' hdd' ↦ ?_, fun h d d' hdd' A hA ↦
-    ((h hdd').approxIndistinguishableReal hA).le_exp_mul_add_left⟩
-  rw [isApproxIndistinguishable_iff]
-  exact ⟨measure_ne_top (M d) univ, measure_ne_top (M d') univ,
-    fun A hA ↦ ⟨h hdd' A hA, h (hSymm hdd') A hA⟩⟩
+      ∀ ⦃d d' : D⦄, Adj d d' → IsApproxIndistinguishable ε δ (M d) (M d') :=
+  (isRelApproxDP_iff_forall_measurableSet hSymm M ε δ).symm
 
 /-- The optimal privacy parameter $\varepsilon_M(\delta) = \inf\{\varepsilon \in \mathbb{R} \mid
 M \text{ is } (\varepsilon, \delta)\text{-DP}\}$. -/
@@ -125,8 +133,9 @@ lemma bddBelow_isMechanismApproxDP {Adj : D → D → Prop} {M : D → Measure X
 /-- A mechanism $M : D \to \mathrm{Measure}\,X$ is $(\alpha, \gamma)$-Rényi differentially
 private (RDP) with respect to $\mathrm{Adj}$ if $D_\alpha(M(d) \Vert M(d')) \le \gamma$ for all
 $d, d' \in D$ with $\mathrm{Adj}(d, d')$. -/
-def IsMechanismRenyiDP (Adj : D → D → Prop) (M : D → Measure X) (α : ℝ) (γ : ℝ≥0∞) : Prop :=
-  ∀ ⦃d d' : D⦄, Adj d d' → renyiDiv (ENNReal.ofReal α) (M d) (M d') ≤ γ
+@[expose] def IsMechanismRenyiDP (Adj : D → D → Prop) (M : D → Measure X) (α : ℝ) (γ : ℝ≥0∞) :
+    Prop :=
+  PaperLib.InformationTheory.IsRelRenyiDP Adj (ENNReal.ofReal α) γ M
 
 /-- Unfolding formula for `InformationTheory.IsMechanismRenyiDP`. -/
 lemma isMechanismRenyiDP_def (Adj : D → D → Prop) (M : D → Measure X) (α : ℝ) (γ : ℝ≥0∞) :
@@ -144,7 +153,7 @@ lemma isMechanismRenyiDP_iff {Adj : D → D → Prop} {M : D → Measure X} {α 
 /-- Monotonicity of `InformationTheory.IsMechanismRenyiDP` in $\gamma$. -/
 lemma IsMechanismRenyiDP.mono {Adj : D → D → Prop} {M : D → Measure X} {α : ℝ} {γ₁ γ₂ : ℝ≥0∞}
     (h : IsMechanismRenyiDP Adj M α γ₁) (hγ : γ₁ ≤ γ₂) : IsMechanismRenyiDP Adj M α γ₂ :=
-  fun _ _ hdd' ↦ (h hdd').trans hγ
+  PaperLib.InformationTheory.IsRelRenyiDP.mono h hγ
 
 /-- The optimal extended-real Rényi divergence bound
 $\gamma_M(\alpha) = \sup_{d \sim d'} D_\alpha(M(d) \Vert M(d'))$ of $M$ at order $\alpha$. -/
@@ -246,144 +255,17 @@ section MomentsAccountant
 
 variable {D X : Type*} [MeasurableSpace X]
 
-private lemma hellingerIntegral_le_of_renyiDiv_le {P Q : Measure X}
-    [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {α γ : ℝ} (hα : 1 < α) (hγ : 0 ≤ γ)
-    (hdiv : renyiDiv (ENNReal.ofReal α) P Q ≤ ENNReal.ofReal γ) :
-    P ≪ Q ∧ hellingerIntegral α P Q ≤ ENNReal.ofReal (Real.exp ((α - 1) * γ)) := by
-  have hα0 : (0 : ℝ) < α := zero_lt_one.trans hα
-  have hac : P ≪ Q := by
-    by_contra hnac
-    have hHtop : hellingerIntegral α P Q = ∞ := hellingerIntegral_of_one_lt_of_not_ac hα hnac
-    rw [renyiDiv_ofReal hα0 hα.ne', hHtop, ENNReal.log_top,
-      EReal.mul_top_of_pos (EReal.coe_pos.2 (inv_pos.2 (sub_pos.2 hα))),
-      EReal.toENNReal_top] at hdiv
-    exact absurd hdiv (not_le_of_gt ENNReal.ofReal_lt_top)
-  refine ⟨hac, ?_⟩
-  have h0 : ENNReal.ofReal α ≠ 0 := (ENNReal.ofReal_pos.2 hα0).ne'
-  have h1 : ENNReal.ofReal α ≠ 1 := fun h ↦
-    hα.ne' (by simpa [hα0.le] using congrArg ENNReal.toReal h)
-  have hexp := exp_mul_renyiDiv (μ := P) (ν := Q) h0 h1 ENNReal.ofReal_ne_top
-  rw [ENNReal.toReal_ofReal hα0.le] at hexp
-  have hdiv' : (renyiDiv (ENNReal.ofReal α) P Q : EReal) ≤
-      ((ENNReal.ofReal γ : ℝ≥0∞) : EReal) := by
-    exact_mod_cast hdiv
-  have hα1_nonneg : (0 : EReal) ≤ ((α - 1 : ℝ) : EReal) :=
-    EReal.coe_nonneg.mpr (sub_pos.mpr hα).le
-  have hmul : (((α - 1 : ℝ) : EReal) * (renyiDiv (ENNReal.ofReal α) P Q : EReal)) ≤
-      (((α - 1 : ℝ) : EReal) * ((ENNReal.ofReal γ : ℝ≥0∞) : EReal)) :=
-    mul_le_mul_of_nonneg_left hdiv' hα1_nonneg
-  have hrhs : (((α - 1 : ℝ) : EReal) * ((ENNReal.ofReal γ : ℝ≥0∞) : EReal)) =
-      (((α - 1) * γ : ℝ) : EReal) := by
-    rw [EReal.coe_ennreal_ofReal, max_eq_left hγ, EReal.coe_mul]
-  have hexp_le := EReal.exp_monotone (hmul.trans_eq hrhs)
-  rwa [hexp, EReal.exp_coe] at hexp_le
-
 /-- **Measure-level moments accountant conversion**: if probability measures $P, Q$ satisfy
 $D_\alpha(P \Vert Q) \le \gamma$ for some $\alpha > 1$ and $\gamma \ge 0$, then for any
-$\delta > 0$ and measurable set $A$,
+$\delta > 0$ and set $A$,
 $P(A) \le \exp\bigl(\gamma + \frac{\log(1/\delta)}{\alpha - 1}\bigr) Q(A) + \delta$. -/
 theorem isApproxDP_measure_of_renyiDiv_le {P Q : Measure X}
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {α γ δ : ℝ}
     (hα : 1 < α) (hγ : 0 ≤ γ) (hδ : 0 < δ)
     (hdiv : renyiDiv (ENNReal.ofReal α) P Q ≤ ENNReal.ofReal γ)
     (A : Set X) :
-    P.real A ≤ Real.exp (γ + Real.log (1 / δ) / (α - 1)) * Q.real A + δ := by
-  obtain ⟨hac, hH⟩ := hellingerIntegral_le_of_renyiDiv_le hα hγ hdiv
-  set ε : ℝ := γ + Real.log (1 / δ) / (α - 1)
-  set E : ℝ≥0∞ := ENNReal.ofReal (Real.exp ε)
-  let S₁ : Set X := {x | P.rnDeriv Q x ≤ E}
-  let S₂ : Set X := {x | E < P.rnDeriv Q x}
-  have hS₁ : MeasurableSet S₁ :=
-    measurableSet_le (Measure.measurable_rnDeriv P Q) measurable_const
-  have hS₂ : MeasurableSet S₂ :=
-    measurableSet_lt measurable_const (Measure.measurable_rnDeriv P Q)
-  have hPA : P A = ∫⁻ x in A, P.rnDeriv Q x ∂Q := (Measure.setLIntegral_rnDeriv hac A).symm
-  have hsplit : ∫⁻ x in A, P.rnDeriv Q x ∂Q ≤
-      ∫⁻ x in A ∩ S₁, P.rnDeriv Q x ∂Q + ∫⁻ x in A ∩ S₂, P.rnDeriv Q x ∂Q := by
-    have hunion : A ⊆ (A ∩ S₁) ∪ (A ∩ S₂) := by
-      intro x hxA
-      rcases le_or_gt (P.rnDeriv Q x) E with hx | hx
-      · exact Or.inl ⟨hxA, hx⟩
-      · exact Or.inr ⟨hxA, hx⟩
-    exact (lintegral_mono_set hunion).trans (lintegral_union_le _ (A ∩ S₁) (A ∩ S₂))
-  have hpart1 : ∫⁻ x in A ∩ S₁, P.rnDeriv Q x ∂Q ≤ E * Q A := by
-    calc
-      ∫⁻ x in A ∩ S₁, P.rnDeriv Q x ∂Q ≤ ∫⁻ _ in A ∩ S₁, E ∂Q :=
-        setLIntegral_mono_ae measurable_const.aemeasurable
-          (ae_of_all Q fun x hx ↦ hx.2)
-      _ = E * Q (A ∩ S₁) := by rw [setLIntegral_const, mul_comm]
-      _ ≤ E * Q A := mul_le_mul_right (measure_mono inter_subset_left) E
-  have hα0 : 0 < α := zero_lt_one.trans hα
-  have hα1_pos : 0 < α - 1 := sub_pos.mpr hα
-  have hE_pos : 0 < E := ENNReal.ofReal_pos.mpr (Real.exp_pos ε)
-  have hE_ne_top : E ≠ ∞ := ENNReal.ofReal_ne_top
-  have hE_pow_pos : 0 < E ^ (α - 1) := ENNReal.rpow_pos hE_pos hE_ne_top
-  have hE_pow_ne_top : E ^ (α - 1) ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hα1_pos.le hE_ne_top
-  have hpart2 : ∫⁻ x in A ∩ S₂, P.rnDeriv Q x ∂Q ≤ ENNReal.ofReal δ := by
-    have hpt : ∀ x ∈ A ∩ S₂,
-        P.rnDeriv Q x ≤ (E ^ (α - 1))⁻¹ * P.rnDeriv Q x ^ α := by
-      intro x hx
-      have hEx : E ≤ P.rnDeriv Q x := le_of_lt hx.2
-      have hmul_le : E ^ (α - 1) * P.rnDeriv Q x ≤ P.rnDeriv Q x ^ α := by
-        rcases eq_or_ne (P.rnDeriv Q x) ∞ with hrtop | hrtop
-        · simp [hrtop, hα0]
-        · have hrpos : 0 < P.rnDeriv Q x := lt_of_lt_of_le hE_pos hEx
-          have hrpow : E ^ (α - 1) ≤ P.rnDeriv Q x ^ (α - 1) :=
-            ENNReal.rpow_le_rpow hEx hα1_pos.le
-          calc
-            E ^ (α - 1) * P.rnDeriv Q x ≤ P.rnDeriv Q x ^ (α - 1) * P.rnDeriv Q x :=
-              mul_le_mul_left hrpow (P.rnDeriv Q x)
-            _ = P.rnDeriv Q x ^ (α - 1) * P.rnDeriv Q x ^ (1 : ℝ) := by simp
-            _ = P.rnDeriv Q x ^ ((α - 1) + 1) := by
-              rw [← ENNReal.rpow_add _ _ hrpos.ne' hrtop]
-            _ = P.rnDeriv Q x ^ α := by ring_nf
-      calc
-        P.rnDeriv Q x
-            = (E ^ (α - 1))⁻¹ * (E ^ (α - 1) * P.rnDeriv Q x) := by
-          rw [← mul_assoc, ENNReal.inv_mul_cancel hE_pow_pos.ne' hE_pow_ne_top, one_mul]
-        _ ≤ (E ^ (α - 1))⁻¹ * P.rnDeriv Q x ^ α := mul_le_mul_right hmul_le _
-    calc
-      ∫⁻ x in A ∩ S₂, P.rnDeriv Q x ∂Q
-          ≤ ∫⁻ x in A ∩ S₂, (E ^ (α - 1))⁻¹ * P.rnDeriv Q x ^ α ∂Q :=
-        setLIntegral_mono_ae
-          ((Measure.measurable_rnDeriv P Q).pow_const α |>.const_mul _).aemeasurable
-          (ae_of_all Q hpt)
-      _ = (E ^ (α - 1))⁻¹ * ∫⁻ x in A ∩ S₂, P.rnDeriv Q x ^ α ∂Q :=
-        lintegral_const_mul _ ((Measure.measurable_rnDeriv P Q).pow_const α)
-      _ ≤ (E ^ (α - 1))⁻¹ * ∫⁻ x, P.rnDeriv Q x ^ α ∂Q :=
-        mul_le_mul_right (setLIntegral_le_lintegral _ _) _
-      _ = (E ^ (α - 1))⁻¹ * hellingerIntegral α P Q := by
-        rw [hellingerIntegral_of_one_lt_of_ac hα hac]
-      _ ≤ (E ^ (α - 1))⁻¹ * ENNReal.ofReal (Real.exp ((α - 1) * γ)) :=
-        mul_le_mul_right hH _
-      _ = ENNReal.ofReal δ := by
-        have hEpow_eq : E ^ (α - 1) = ENNReal.ofReal (Real.exp ((α - 1) * ε)) := by
-          change ENNReal.ofReal (Real.exp ε) ^ (α - 1) = _
-          rw [ENNReal.ofReal_rpow_of_pos (Real.exp_pos ε), ← Real.exp_mul, mul_comm]
-        rw [hEpow_eq, ← ENNReal.ofReal_inv_of_pos (Real.exp_pos _), ← Real.exp_neg,
-          ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
-        have hexp_arg : -((α - 1) * ε) + (α - 1) * γ = Real.log δ := by
-          have hne : α - 1 ≠ 0 := hα1_pos.ne'
-          calc
-            -((α - 1) * ε) + (α - 1) * γ
-                = -((α - 1) * (γ + Real.log (1 / δ) / (α - 1))) + (α - 1) * γ := rfl
-            _ = -((α - 1) * γ + Real.log (1 / δ)) + (α - 1) * γ := by
-              rw [mul_add, mul_div_cancel₀ _ hne]
-            _ = -Real.log (1 / δ) := by ring
-            _ = Real.log δ := by rw [one_div, Real.log_inv, neg_neg]
-        rw [hexp_arg, Real.exp_log hδ]
-  have hENN : P A ≤ ENNReal.ofReal (Real.exp ε * Q.real A + δ) := by
-    have h1 : P A ≤ E * Q A + ENNReal.ofReal δ :=
-      hPA ▸ hsplit.trans (add_le_add hpart1 hpart2)
-    have hQA : Q A = ENNReal.ofReal (Q.real A) := by
-      rw [MeasureTheory.measureReal_def, ENNReal.ofReal_toReal (measure_ne_top Q A)]
-    have hE_eq : E * Q A = ENNReal.ofReal (Real.exp ε * Q.real A) := by
-      rw [hQA, ← ENNReal.ofReal_mul (Real.exp_pos ε).le]
-    rw [hE_eq,
-      ← ENNReal.ofReal_add (mul_nonneg (Real.exp_pos ε).le measureReal_nonneg) hδ.le] at h1
-    exact h1
-  exact ENNReal.toReal_le_of_le_ofReal
-    (add_nonneg (mul_nonneg (Real.exp_pos ε).le measureReal_nonneg) hδ.le) hENN
+    P.real A ≤ Real.exp (γ + Real.log (1 / δ) / (α - 1)) * Q.real A + δ :=
+  measureReal_le_exp_add_div_of_renyiDiv_le hα hγ hδ hdiv A
 
 /-- **Moments accountant conversion for $(\alpha, \gamma)$-RDP mechanisms**: if $M$ is
 $(\alpha, \gamma)$-RDP for some $\alpha > 1$ and $\gamma \ge 0$, then for any $\delta > 0$, $M$ is
@@ -428,11 +310,11 @@ $\varepsilon_M(\delta) \le \inf_{\alpha > 1} \bigl(\gamma_M(\alpha) +
 theorem bestApproxDP_le_iInf_renyiDP {Adj : D → D → Prop} {M : D → Measure X}
     [∀ d, IsProbabilityMeasure (M d)] {d₀ d₁ : D} (hadj : Adj d₀ d₁)
     {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1)
-    (hfin : ∀ α : {a : ℝ // 1 < a}, bestRenyiDP Adj M α.1 ≠ ∞) :
+    (hfin : ∀ α : {a : ℝ // 1 < a}, bestRenyiDP Adj M α.val ≠ ∞) :
     bestApproxDP Adj M δ ≤
       ⨅ α : {a : ℝ // 1 < a},
-        ((bestRenyiDP Adj M α.1).toReal + Real.log (1 / δ) / (α.1 - 1)) :=
-  le_ciInf fun α ↦ bestApproxDP_le_renyiDP hadj α.2 hδ0 hδ1 (hfin α)
+        ((bestRenyiDP Adj M α.val).toReal + Real.log (1 / δ) / (α.val - 1)) :=
+  le_ciInf fun α ↦ bestApproxDP_le_renyiDP hadj α.property hδ0 hδ1 (hfin α)
 
 end MomentsAccountant
 

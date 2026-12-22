@@ -56,6 +56,12 @@ All declarations below are in `namespace VariationalAnalysis`:
 - `HasDirFOSCMS.hasDirMSCQ`, `HasFOSCMS.hasMSCQ`.
 - `hasDirFOSCMS_coordAxesSet_quad_witness`, `hasDirMSCQ_cube_neg_one_witness`,
   `not_hasDirMSCQ_sq_zero_witness`.
+
+## References
+
+* Matúš Benko, Helmut Gfrerer, Jane J. Ye, Jin Zhang, Jinchuan Zhou, *Second-Order Optimality
+  Conditions for General Nonconvex Optimization Problems and Variational Analysis of Disjunctive
+  Systems*, arXiv:2203.10015 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -742,7 +748,7 @@ theorem HasDirFOSCMS.hasDirMSCQ {g : H₁ → H₂} {C : Set H₂} (hC : IsClose
   let X := {y : H₁ // y ∈ Metric.closedBall xBar (r / 2)}
   have : CompleteSpace X :=
     (Metric.isClosed_closedBall : IsClosed (Metric.closedBall xBar (r / 2))).completeSpace_coe
-  let φ : X → ℝ := fun y ↦ Metric.infDist (g y.1) C
+  let φ : X → ℝ := fun y ↦ Metric.infDist (g y.val) C
   have hg_cont : ContinuousOn g (Metric.closedBall xBar (r / 2)) := fun y hy ↦
     (hball_c1' y (Metric.closedBall_subset_ball (half_lt_self hr) hy)).continuousAt
       |>.continuousWithinAt
@@ -768,7 +774,7 @@ theorem HasDirFOSCMS.hasDirMSCQ {g : H₁ → H₂} {C : Set H₂} (hC : IsClose
     fun k ↦ hφ_cont.lowerSemicontinuous.exists_add_mul_dist_le_and_lt_add_mul_dist
       hφ_bdd (hγ_pos k) (x' k)
   choose z_sub hz_le hz_min using hek_step
-  let z : ℕ → H₁ := fun k ↦ (z_sub k).1
+  let z : ℕ → H₁ := fun k ↦ (z_sub k).val
   have hz_dist_x : ∀ k, dist (z k) (x (k + N₀)) ≤ Real.sqrt (N k) * ε (k + N₀) :=
     fun k ↦ by
       have h1 : γ k * dist (z k) (x (k + N₀)) ≤ ε (k + N₀) := by

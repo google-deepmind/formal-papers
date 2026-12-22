@@ -46,6 +46,12 @@ Reusable finite-alphabet coding and concentration tools for arbitrarily varying 
   `PaperLib.InformationTheory.exists_hamming_code_card_ge`.
 - `PaperLib.InformationTheory.pi_sum_ge_prob_le_chernoff`.
 - `PaperLib.InformationTheory.exists_empiricalJointType_bool_separation`.
+
+## References
+
+* Holger Boche, Rafael F. Schaefer, H. Vincent Poor, Frank H. P. Fitzek, *On the Need of
+  Neuromorphic Twins to Detect Denial-of-Service Attacks on Communication Networks*,
+  arXiv:2210.16690 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -877,7 +883,7 @@ theorem pi_sum_ge_prob_le_chernoff {K : ℕ} {α : Type*} [Fintype α] (μ : PMF
       Real.exp_sum Finset.univ (fun j ↦ Z (w j))
     simp_rw [hprod_exp]
     rw [sum_toReal_pi_mul_prod (fun _ : Fin K ↦ μ) (fun _ a ↦ Real.exp (Z a)),
-      Finset.prod_const, Finset.card_fin, Real.exp_nat_mul]
+      Finset.prod_const, Finset.card_fin, Real.exp_natCast_mul]
     exact pow_le_pow_left₀ hmgf_nn hmgf_one K
   have hmarkov :
       (∑ w : Fin K → α, if (K : ℝ) * δ ≤ ∑ j : Fin K, Z (w j) then

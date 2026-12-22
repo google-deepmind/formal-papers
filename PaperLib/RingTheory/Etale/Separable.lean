@@ -1,13 +1,19 @@
 module
 
+public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 public import Mathlib.RingTheory.Unramified.Finite
 public import TauCeti.Algebra.Algebra.Frobenius.Basic
+public import TauCeti.Algebra.Algebra.Frobenius.Coalgebra.Basic
+public import TauCeti.Algebra.Algebra.Frobenius.Coalgebra.Handle
+public import TauCeti.LinearAlgebra.PerfectPairing.Casimir
+public import TauCeti.NumberTheory.Zsqrtd.Basic
 public import TauCeti.RingTheory.Trace.Projective
 
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Smooth.Fiber
 import Mathlib.RingTheory.Smooth.Flat
+import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.RingTheory.Unramified.Diagonal
 
 /-!
@@ -23,9 +29,12 @@ equivalence, the characteristic-free trace-dual Casimir formula, and sharpness w
 * `Algebra.IsSeparabilityIdempotent.eq`, `Algebra.lmulLinear`, `Algebra.lmulSection`
 * `Algebra.tfae_isSeparableAlgebra`, `Algebra.isSeparableAlgebra_iff_formallyUnramified`
 * `Algebra.IsSeparableAlgebra.finite_of_projective`, `Algebra.tfae_etale_of_finite_of_projective`,
-  `Algebra.isSymmetricFrobeniusFunctional_projectiveTrace`, `Algebra.projectiveTraceDualEquiv`
-* `Module.Basis.etaleTraceDualBasis`, `Module.Basis.etaleCasimir`,
-  `Module.Basis.sum_mul_etaleTraceDualBasis`, `Module.Basis.isSeparabilityIdempotent_etaleCasimir`
+  `Algebra.isSymmetricFrobeniusFunctional_projectiveTrace`, `Algebra.isPerfPair_projectiveTraceForm`
+* `Algebra.handleElem_frobeniusCoalgebra_projectiveTrace`,
+  `Algebra.comul_one_frobeniusCoalgebra_eq_separabilityIdempotent`,
+  `Algebra.isSeparabilityIdempotent_casimir_projectiveTraceForm`,
+  `Module.Basis.sum_mul_traceDualBasis`,
+  `Module.Basis.isSeparabilityIdempotent_sum_tmul_traceDualBasis`
 * `Algebra.isSeparableAlgebra_int_rat_and_not_finiteType`, `GaussianInt.not_etale_int`,
   `Algebra.not_isSeparableAlgebra_rat_polynomial`
 
@@ -51,18 +60,22 @@ equivalence, the characteristic-free trace-dual Casimir formula, and sharpness w
   `Algebra.IsSeparableAlgebra.etale_of_projective`,
   `Algebra.projective_and_isSeparableAlgebra_iff_finite_and_etale`,
   `Algebra.tfae_etale_of_finite_of_projective`,
-  `Algebra.isSymmetricFrobeniusFunctional_projectiveTrace`, `Algebra.projectiveTraceDualEquiv`.
+  `Algebra.isSymmetricFrobeniusFunctional_projectiveTrace`,
+  `Algebra.isPerfPair_projectiveTraceForm`.
 * `rem:gaussian-integers-frobenius-not-etale`:
   `Algebra.isSeparableAlgebra_int_rat_and_not_finiteType`,
   `GaussianInt.isSymmetricFrobeniusFunctional_projectiveTrace`,
   `GaussianInt.not_bijective_projectiveTraceForm`, `GaussianInt.not_etale_int`,
   `Algebra.not_isSeparableAlgebra_rat_polynomial`.
-* `thm:trace-casimir-separability-idempotent`: `Module.Basis.etaleTraceDualBasis`,
-  `Module.Basis.trace_mul_etaleTraceDualBasis`, `Module.Basis.trace_mul_etaleTraceDualBasis_self`,
-  `Module.Basis.trace_mul_etaleTraceDualBasis_of_ne`, `Module.Basis.sum_repr_etaleTraceDualBasis`,
-  `Module.Basis.sum_etaleTraceDualBasis_repr`, `Module.Basis.etaleCasimir`,
-  `Module.Basis.sum_mul_etaleTraceDualBasis`, `Module.Basis.isSeparabilityIdempotent_etaleCasimir`,
-  `Module.Basis.etaleCasimir_eq_separabilityIdempotent`, `Module.Basis.etaleCasimir_eq_elem`.
+* `thm:trace-casimir-separability-idempotent`: `Algebra.isPerfPair_mul_compr₂_trace_of_etale`,
+  `Algebra.handleElem_frobeniusCoalgebra_projectiveTrace`,
+  `Algebra.isSeparabilityIdempotent_comul_one_frobeniusCoalgebra`,
+  `Algebra.comul_one_frobeniusCoalgebra_eq_separabilityIdempotent`,
+  `Algebra.casimir_projectiveTraceForm_eq_separabilityIdempotent`,
+  `Module.Basis.sum_mul_traceDualBasis`,
+  `Module.Basis.isSeparabilityIdempotent_sum_tmul_traceDualBasis`,
+  `Module.Basis.sum_tmul_traceDualBasis_eq_separabilityIdempotent`,
+  `Module.Basis.sum_tmul_traceDualBasis_eq_elem`.
 -/
 
 public section
@@ -328,7 +341,9 @@ theorem tfae_isSeparableAlgebra :
     (isSeparabilityIdempotent_separabilityIdempotent R S).isIdempotentElem_one_sub,
     ker_lmul'_eq_span_one_sub_separabilityIdempotent R S⟩
   tfae_have 4 → 1 := fun ⟨f, hf, hker⟩ ↦ ⟨⟨1 - f, by
-    rw [map_sub, map_one, RingHom.mem_ker.mp (hker ▸ Ideal.mem_span_singleton_self f), sub_zero],
+    have hf0 : Algebra.TensorProduct.lmul' R f = 0 :=
+      RingHom.mem_ker.mp (hker ▸ Ideal.mem_span_singleton_self f)
+    rw [map_sub, map_one, hf0, sub_zero],
     fun s ↦ by
       obtain ⟨u, hu⟩ := Ideal.mem_span_singleton'.mp
         (show s ⊗ₜ[R] (1 : S) - (1 : S) ⊗ₜ[R] s ∈ Ideal.span {f} by
@@ -616,7 +631,7 @@ theorem IsSeparableAlgebra.finite_of_projective (R S : Type*) [CommSemiring R] [
   have he := isSeparabilityIdempotent_separabilityIdempotent R S
   obtain ⟨n, u, v, he_eq⟩ := TensorProduct.exists_sum_tmul_eq (separabilityIdempotent R S)
   rw [he_eq] at he; obtain ⟨σ, hσ⟩ := Module.projective_def.mp ‹Module.Projective R S›
-  let f (x : S) : S →ₗ[R] R := (Finsupp.lapply x).comp σ
+  let f (x : S) : S →ₗ[R] R := (FunLike.evalLinearMap R (S →₀ R) x).comp σ
   have hintertwine (φ : S →ₗ[R] R) (s : S) :
       ∑ k : Fin n, φ (s * u k) • v k = s * ∑ k : Fin n, φ (u k) • v k := by
     let g : S ⊗[R] S →ₗ[R] S := (_root_.TensorProduct.lid R S).toLinearMap ∘ₗ φ.rTensor S
@@ -701,178 +716,245 @@ theorem isSymmetricFrobeniusFunctional_projectiveTrace [Algebra.Etale R S] :
   · exact hbij.1 (LinearMap.ext fun b ↦ by simpa using ha b)
   · exact hbij.1 (LinearMap.ext fun a ↦ by simpa [mul_comm] using hb a)
 
-/-- Canonical `R`-linear self-duality `S ≃ₗ[R] Module.Dual R S` via `projectiveTraceForm R S`. -/
-noncomputable def projectiveTraceDualEquiv [Algebra.Etale R S] : S ≃ₗ[R] Module.Dual R S :=
-  LinearEquiv.ofBijective (Algebra.projectiveTraceForm R S)
-    (Algebra.etale_iff_projectiveTraceForm_bijective.mp inferInstance)
+/-- On a finite projective étale `R`-algebra, `Algebra.projectiveTraceForm R S` is a perfect
+pairing (giving canonical self-duality `S ≃ₗ[R] Module.Dual R S` via `LinearMap.toPerfPair`). -/
+instance isPerfPair_projectiveTraceForm [Algebra.Etale R S] :
+    (Algebra.projectiveTraceForm R S).IsPerfPair where
+  bijective_left := Algebra.etale_iff_projectiveTraceForm_bijective.mp inferInstance
+  bijective_right := by
+    have hflip : LinearMap.flip (Algebra.projectiveTraceForm R S) =
+        Algebra.projectiveTraceForm R S := by
+      ext x y
+      exact Algebra.projectiveTraceForm_isSymm.eq y x
+    rw [hflip]
+    exact Algebra.etale_iff_projectiveTraceForm_bijective.mp inferInstance
 
-theorem projectiveTraceDualEquiv_def [Algebra.Etale R S] (x : S) :
-    projectiveTraceDualEquiv R S x = Algebra.projectiveTraceForm R S x := by rfl
+/-- On a finite projective étale `R`-algebra, `(LinearMap.mul R S).compr₂ (projectiveTrace R S)`
+is a perfect pairing, enabling `LinearMap.frobeniusCoalgebra` and `LinearMap.traceDualBasis`. -/
+instance isPerfPair_mul_compr₂_projectiveTrace [Algebra.Etale R S] :
+    ((LinearMap.mul R S).compr₂ (Algebra.projectiveTrace R S)).IsPerfPair := by
+  have h : (LinearMap.mul R S).compr₂ (Algebra.projectiveTrace R S) =
+      Algebra.projectiveTraceForm R S := by
+    ext x y
+    simp [Algebra.projectiveTraceForm_apply]
+  rw [h]
+  infer_instance
 
-@[simp, grind =]
-theorem projectiveTraceDualEquiv_apply [Algebra.Etale R S] (x y : S) :
-    projectiveTraceDualEquiv R S x y = Algebra.projectiveTrace R S (x * y) := by
-  rw [projectiveTraceDualEquiv_def, Algebra.projectiveTraceForm_apply]
+/-- **Characteristic-free projective Casimir contraction**: on a finite projective étale
+`R`-algebra `S`, the Frobenius handle element `Coalgebra.handleElem R S` of
+`(Algebra.projectiveTrace R S).frobeniusCoalgebra` equals `1`. -/
+theorem handleElem_frobeniusCoalgebra_projectiveTrace [Algebra.Etale R S] :
+    let _ : Coalgebra R S := (Algebra.projectiveTrace R S).frobeniusCoalgebra
+    Coalgebra.handleElem R S = 1 := by
+  let _ : Coalgebra R S := (Algebra.projectiveTrace R S).frobeniusCoalgebra
+  change Coalgebra.handleElem R S = 1
+  let ε := Algebra.projectiveTrace R S
+  let p := Algebra.projectiveTraceForm R S
+  apply p.toPerfPair.injective
+  ext y
+  rw [LinearMap.toPerfPair_apply, LinearMap.toPerfPair_apply, Algebra.projectiveTraceForm_apply,
+    Algebra.projectiveTraceForm_apply, one_mul]
+  let φ : S ⊗[R] S →ₗ[R] Module.Dual R S ⊗[R] S :=
+    _root_.TensorProduct.map p.toPerfPair.toLinearMap (LinearMap.mulLeft R y) ∘ₗ
+      (_root_.TensorProduct.comm R S S).toLinearMap
+  have hdual : dualTensorHom R S S (φ (Coalgebra.comul (R := R) (1 : S))) = Algebra.lmul R S y := by
+    ext x
+    apply p.toPerfPair.injective
+    ext u
+    rw [LinearMap.toPerfPair_apply, LinearMap.toPerfPair_apply, Algebra.projectiveTraceForm_apply,
+      Algebra.projectiveTraceForm_apply]
+    have hstep (z : S ⊗[R] S) :
+        ε (dualTensorHom R S S (φ z) x * u) = ε.traceTensorEquiv z ((u * y) ⊗ₜ[R] x) := by
+      induction z using TensorProduct.inductionOn with
+      | tmul a b =>
+        simp [φ, ε, p, LinearMap.traceTensorEquiv_tmul, Algebra.projectiveTraceForm_apply,
+          mul_left_comm, mul_comm]
+      | add z₁ z₂ h₁ h₂ => simp [map_add, add_mul, h₁, h₂]
+    rw [hstep, LinearMap.traceTensorEquiv_frobeniusCoalgebra_comul]
+    simp [ε, mul_left_comm, mul_comm]
+  have htrace := congrArg (LinearMap.projectiveTrace R S) hdual
+  rw [LinearMap.projectiveTrace_dualTensorHom] at htrace
+  have hcontract (z : S ⊗[R] S) :
+      contractLeft R S (φ z) = ε (LinearMap.mul' R S z * y) := by
+    induction z using TensorProduct.inductionOn with
+    | tmul a b =>
+      simp [φ, ε, p, Algebra.projectiveTraceForm_apply, mul_left_comm, mul_comm]
+    | add z₁ z₂ h₁ h₂ => simp [map_add, add_mul, h₁, h₂]
+  rw [hcontract, ← Coalgebra.handleElem_def, ← Algebra.projectiveTrace_apply] at htrace
+  exact htrace
 
-@[simp, grind =]
-theorem projectiveTraceDualEquiv_symm_projectiveTraceForm [Algebra.Etale R S] (x : S) :
-    (projectiveTraceDualEquiv R S).symm (Algebra.projectiveTraceForm R S x) = x :=
-  (projectiveTraceDualEquiv R S).symm_apply_apply x
+/-- **Characteristic-free projective Casimir separability**: on a finite projective étale
+`R`-algebra `S`, the Frobenius comultiplication of `1` is a separability idempotent. -/
+theorem isSeparabilityIdempotent_comul_one_frobeniusCoalgebra [Algebra.Etale R S] :
+    let _ : Coalgebra R S := (Algebra.projectiveTrace R S).frobeniusCoalgebra
+    IsSeparabilityIdempotent R (Coalgebra.comul (R := R) (1 : S)) := by
+  let _ : Coalgebra R S := (Algebra.projectiveTrace R S).frobeniusCoalgebra
+  change IsSeparabilityIdempotent R (Coalgebra.comul (R := R) (1 : S))
+  refine ⟨?_, fun s ↦ ?_⟩
+  · have hmul (z : S ⊗[R] S) : Algebra.TensorProduct.lmul' R z = LinearMap.mul' R S z := by
+      induction z using TensorProduct.inductionOn with
+      | tmul a b => simp
+      | add z₁ z₂ h₁ h₂ => simp [map_add, h₁, h₂]
+    rw [hmul, ← Coalgebra.handleElem_def]
+    exact handleElem_frobeniusCoalgebra_projectiveTrace R S
+  · have hleft (z : S ⊗[R] S) :
+        (s ⊗ₜ[R] (1 : S)) * z = (LinearMap.rTensor S (LinearMap.mulLeft R s)) z := by
+      induction z using TensorProduct.inductionOn with
+      | tmul a b => simp
+      | add z₁ z₂ h₁ h₂ => simp [mul_add, map_add, h₁, h₂]
+    have hright (z : S ⊗[R] S) :
+        ((1 : S) ⊗ₜ[R] s) * z = (LinearMap.lTensor S (LinearMap.mulRight R s)) z := by
+      induction z using TensorProduct.inductionOn with
+      | tmul a b => simp [mul_comm]
+      | add z₁ z₂ h₁ h₂ => simp [mul_add, map_add, h₁, h₂]
+    rw [hleft, hright, ← LinearMap.frobeniusCoalgebra_comul_mul_left,
+      ← LinearMap.frobeniusCoalgebra_comul_mul_right, mul_one, one_mul]
 
-@[simp, grind =]
-theorem projectiveTrace_projectiveTraceDualEquiv_symm_mul [Algebra.Etale R S]
-    (f : Module.Dual R S) (y : S) :
-    Algebra.projectiveTrace R S ((projectiveTraceDualEquiv R S).symm f * y) = f y := by
-  rw [← projectiveTraceDualEquiv_apply, LinearEquiv.apply_symm_apply]
+/-- The Frobenius comultiplication of `1` equals `Algebra.separabilityIdempotent R S`. -/
+theorem comul_one_frobeniusCoalgebra_eq_separabilityIdempotent [Algebra.Etale R S]
+    [IsSeparableAlgebra R S] :
+    let _ : Coalgebra R S := (Algebra.projectiveTrace R S).frobeniusCoalgebra
+    Coalgebra.comul (R := R) (1 : S) = separabilityIdempotent R S :=
+  (isSeparabilityIdempotent_comul_one_frobeniusCoalgebra R S).eq_separabilityIdempotent
+
+/-- The Frobenius comultiplication of `1` equals `Algebra.FormallyUnramified.elem R S`. -/
+theorem comul_one_frobeniusCoalgebra_eq_elem [Algebra.Etale R S] :
+    let _ : Coalgebra R S := (Algebra.projectiveTrace R S).frobeniusCoalgebra
+    Coalgebra.comul (R := R) (1 : S) = Algebra.FormallyUnramified.elem R S := by
+  let _ : Coalgebra R S := (Algebra.projectiveTrace R S).frobeniusCoalgebra
+  let _ : IsSeparableAlgebra R S :=
+    (isSeparableAlgebra_iff_formallyUnramified R S).mpr inferInstance
+  change Coalgebra.comul (R := R) (1 : S) = Algebra.FormallyUnramified.elem R S
+  rw [comul_one_frobeniusCoalgebra_eq_separabilityIdempotent R S, separabilityIdempotent_eq_elem]
 
 end FiniteProjective
 
-end Algebra
+/-! ### 4. Characteristic-Free Trace--Casimir Formula for Finite Free Étale Algebras -/
 
-/-! ### 4. Trace-Dual Basis and Characteristic-Free Casimir Formula -/
+section FiniteFree
+
+variable (R S : Type*) [CommRing R] [CommRing S] [Algebra R S]
+  [Module.Finite R S] [Module.Free R S] [Algebra.Etale R S]
+
+/-- On a finite free étale `R`-algebra, `(LinearMap.mul R S).compr₂ (Algebra.trace R S)` is a
+perfect pairing, enabling `LinearMap.traceDualBasis` and `LinearMap.casimir`. -/
+instance isPerfPair_mul_compr₂_trace_of_etale :
+    ((LinearMap.mul R S).compr₂ (Algebra.trace R S)).IsPerfPair := by
+  have h : (LinearMap.mul R S).compr₂ (Algebra.trace R S) = Algebra.projectiveTraceForm R S := by
+    ext x y
+    simp [Algebra.projectiveTraceForm_apply, Algebra.projectiveTrace_eq_trace]
+  rw [h]
+  infer_instance
+
+/-- On a finite free étale `R`-algebra, `Algebra.traceForm R S` is a perfect pairing. -/
+instance isPerfPair_traceForm_of_etale : (Algebra.traceForm R S).IsPerfPair := by
+  rw [← Algebra.projectiveTraceForm_eq_traceForm]
+  infer_instance
+
+/-- For a finite free étale `R`-algebra, `(Algebra.projectiveTraceForm R S).casimir` coincides with
+the Frobenius comultiplication of `1`. -/
+theorem casimir_projectiveTraceForm_eq_comul_one :
+    let _ : Coalgebra R S := (Algebra.projectiveTrace R S).frobeniusCoalgebra
+    (Algebra.projectiveTraceForm R S).casimir = Coalgebra.comul (R := R) (1 : S) := by
+  classical
+  let _ : Coalgebra R S := (Algebra.projectiveTrace R S).frobeniusCoalgebra
+  have _ : Coalgebra.IsFrobenius R S := (Algebra.projectiveTrace R S).frobeniusCoalgebra_isFrobenius
+  change (Algebra.projectiveTraceForm R S).casimir = Coalgebra.comul (R := R) (1 : S)
+  let b := Module.Free.chooseBasis R S
+  rw [LinearMap.casimir_eq_sum_tmul_leftDualBasis _ b,
+    Coalgebra.IsFrobenius.comul_one_eq_sum_traceDualBasis b]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  congr 1
+  apply (Algebra.projectiveTraceForm R S).toPerfPair.injective
+  ext y
+  rw [LinearMap.toPerfPair_apply, LinearMap.toPerfPair_apply,
+    LinearMap.apply_leftDualBasis_eq_repr, Algebra.projectiveTraceForm_apply,
+    ← LinearMap.frobeniusCoalgebra_counit (Algebra.projectiveTrace R S),
+    LinearMap.traceDualBasis_mul]
+
+/-- Multiplication sends `(Algebra.projectiveTraceForm R S).casimir` to `1`. -/
+@[simp, grind =]
+theorem lmul'_casimir_projectiveTraceForm :
+    Algebra.TensorProduct.lmul' R (Algebra.projectiveTraceForm R S).casimir = 1 := by
+  rw [casimir_projectiveTraceForm_eq_comul_one R S]
+  exact (isSeparabilityIdempotent_comul_one_frobeniusCoalgebra R S).1
+
+/-- **Characteristic-free Casimir separability**: `(Algebra.projectiveTraceForm R S).casimir` is a
+separability idempotent. -/
+theorem isSeparabilityIdempotent_casimir_projectiveTraceForm :
+    IsSeparabilityIdempotent R (Algebra.projectiveTraceForm R S).casimir := by
+  rw [casimir_projectiveTraceForm_eq_comul_one R S]
+  exact isSeparabilityIdempotent_comul_one_frobeniusCoalgebra R S
+
+/-- `(Algebra.projectiveTraceForm R S).casimir` equals `Algebra.separabilityIdempotent R S`. -/
+theorem casimir_projectiveTraceForm_eq_separabilityIdempotent [IsSeparableAlgebra R S] :
+    (Algebra.projectiveTraceForm R S).casimir = separabilityIdempotent R S :=
+  (isSeparabilityIdempotent_casimir_projectiveTraceForm R S).eq_separabilityIdempotent
+
+/-- `(Algebra.projectiveTraceForm R S).casimir` equals `Algebra.FormallyUnramified.elem R S`. -/
+theorem casimir_projectiveTraceForm_eq_elem :
+    (Algebra.projectiveTraceForm R S).casimir = Algebra.FormallyUnramified.elem R S := by
+  rw [casimir_projectiveTraceForm_eq_comul_one R S]
+  exact comul_one_frobeniusCoalgebra_eq_elem R S
+
+/-- `((LinearMap.mul R S).compr₂ (Algebra.trace R S)).casimir` coincides with
+`(Algebra.projectiveTraceForm R S).casimir`. -/
+theorem casimir_mul_compr₂_trace_eq_casimir_projectiveTraceForm :
+    ((LinearMap.mul R S).compr₂ (Algebra.trace R S)).casimir =
+      (Algebra.projectiveTraceForm R S).casimir := by
+  congr 1
+  ext x y
+  simp [Algebra.projectiveTraceForm_apply, Algebra.projectiveTrace_eq_trace]
+
+end FiniteFree
+
+end Algebra
 
 namespace Module.Basis
 
 section TraceCasimir
 
-variable {ι R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [Algebra.Etale R S]
-  [Fintype ι] (b : Module.Basis ι R S)
+variable {ι R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+  [Module.Finite R S] [Module.Free R S] [Algebra.Etale R S] [Fintype ι] (b : Module.Basis ι R S)
 
-/-- Unique `R`-basis of an étale algebra `S` dual to `b` under `Algebra.trace R S`. -/
-noncomputable def etaleTraceDualBasis : Module.Basis ι R S :=
-  let _ : DecidableEq ι := Classical.decEq ι
-  have := Module.Free.of_basis b; have := Module.Finite.of_basis b
-  b.dualBasis.map (Algebra.projectiveTraceDualEquiv R S).symm
+/-- **Characteristic-free Casimir contraction**: for any finite `R`-basis `b` of an étale
+`R`-algebra `S`, `∑ i, b i * ((Algebra.trace R S).traceDualBasis b) i = 1`. -/
+theorem sum_mul_traceDualBasis :
+    ∑ i : ι, b i * ((Algebra.trace R S).traceDualBasis b) i = 1 := by
+  let _ : Coalgebra R S := (Algebra.projectiveTrace R S).frobeniusCoalgebra
+  have _ : Coalgebra.IsFrobenius R S := (Algebra.projectiveTrace R S).frobeniusCoalgebra_isFrobenius
+  have h : Coalgebra.handleElem R S = 1 :=
+    Algebra.handleElem_frobeniusCoalgebra_projectiveTrace R S
+  rw [Coalgebra.handleElem_eq_sum_mul_traceDualBasis b] at h
+  simpa only [LinearMap.frobeniusCoalgebra_counit, Algebra.projectiveTrace_eq_trace] using h
 
-theorem etaleTraceDualBasis_def (i : ι) :
-    have := Module.Free.of_basis b; have := Module.Finite.of_basis b
-    b.etaleTraceDualBasis i = (Algebra.projectiveTraceDualEquiv R S).symm (b.coord i) := by
-  let _ : DecidableEq ι := Classical.decEq ι
-  have := Module.Free.of_basis b; have := Module.Finite.of_basis b
-  simp [etaleTraceDualBasis]
+/-- **Characteristic-free Casimir separability in basis coordinates**:
+`∑ i, b i ⊗ₜ[R] ((Algebra.trace R S).traceDualBasis b) i` is a separability idempotent. -/
+theorem isSeparabilityIdempotent_sum_tmul_traceDualBasis :
+    Algebra.IsSeparabilityIdempotent R
+      (∑ i : ι, b i ⊗ₜ[R] ((Algebra.trace R S).traceDualBasis b) i) := by
+  let _ : Coalgebra R S := (Algebra.projectiveTrace R S).frobeniusCoalgebra
+  have _ : Coalgebra.IsFrobenius R S := (Algebra.projectiveTrace R S).frobeniusCoalgebra_isFrobenius
+  have h : Algebra.IsSeparabilityIdempotent R (Coalgebra.comul (R := R) (1 : S)) :=
+    Algebra.isSeparabilityIdempotent_comul_one_frobeniusCoalgebra R S
+  rw [Coalgebra.IsFrobenius.comul_one_eq_sum_traceDualBasis b] at h
+  simpa only [LinearMap.frobeniusCoalgebra_counit, Algebra.projectiveTrace_eq_trace] using h
 
-/-- Coordinates in `b` are given by `Algebra.trace R S` against `b.etaleTraceDualBasis`. -/
-theorem repr_eq_trace_mul_etaleTraceDualBasis (x : S) (i : ι) :
-    b.repr x i = Algebra.trace R S (x * b.etaleTraceDualBasis i) := by
-  have := Module.Free.of_basis b; have := Module.Finite.of_basis b
-  rw [etaleTraceDualBasis_def, mul_comm, ← Algebra.projectiveTrace_eq_trace,
-    Algebra.projectiveTrace_projectiveTraceDualEquiv_symm_mul, Module.Basis.coord_apply]
+/-- `∑ i, b i ⊗ₜ[R] ((Algebra.trace R S).traceDualBasis b) i` equals
+`Algebra.separabilityIdempotent R S` (and hence is independent of `b`). -/
+theorem sum_tmul_traceDualBasis_eq_separabilityIdempotent [Algebra.IsSeparableAlgebra R S] :
+    ∑ i : ι, b i ⊗ₜ[R] ((Algebra.trace R S).traceDualBasis b) i =
+      Algebra.separabilityIdempotent R S :=
+  b.isSeparabilityIdempotent_sum_tmul_traceDualBasis.eq_separabilityIdempotent
 
-/-- Biorthogonality of `b` and `b.etaleTraceDualBasis` under `Algebra.trace R S`. -/
-@[simp, grind =]
-theorem trace_mul_etaleTraceDualBasis [DecidableEq ι] (i j : ι) :
-    Algebra.trace R S (b i * b.etaleTraceDualBasis j) = (Pi.single i (1 : R) : ι → R) j := by
-  rw [← repr_eq_trace_mul_etaleTraceDualBasis, Module.Basis.repr_self, Finsupp.single_apply]
-  by_cases hij : i = j <;> simp [hij]
-
-@[simp, grind =]
-theorem trace_mul_etaleTraceDualBasis_self (i : ι) :
-    Algebra.trace R S (b i * b.etaleTraceDualBasis i) = 1 := by
-  classical rw [trace_mul_etaleTraceDualBasis, Pi.single_eq_same]
-
-@[simp, grind =]
-theorem trace_mul_etaleTraceDualBasis_of_ne {i j : ι} (h : i ≠ j) :
-    Algebra.trace R S (b i * b.etaleTraceDualBasis j) = 0 := by
-  classical rw [trace_mul_etaleTraceDualBasis, Pi.single_eq_of_ne h.symm]
-
-@[simp, grind =]
-theorem trace_etaleTraceDualBasis_mul [DecidableEq ι] (i j : ι) :
-    Algebra.trace R S (b.etaleTraceDualBasis i * b j) = (Pi.single j (1 : R) : ι → R) i := by
-  rw [mul_comm, trace_mul_etaleTraceDualBasis]
-
-/-- Biorthogonality of `b` and `b.etaleTraceDualBasis` under `Algebra.projectiveTrace R S`. -/
-@[simp]
-theorem projectiveTrace_mul_etaleTraceDualBasis [DecidableEq ι] [Module.Finite R S]
-    [Module.Projective R S] (i j : ι) :
-    Algebra.projectiveTrace R S (b i * b.etaleTraceDualBasis j) =
-      (Pi.single i (1 : R) : ι → R) j := by
-  have := Module.Free.of_basis b
-  rw [Algebra.projectiveTrace_eq_trace, trace_mul_etaleTraceDualBasis]
-
-/-- Coordinates in `b.etaleTraceDualBasis` are given by `Algebra.trace R S` against `b`. -/
-@[simp, grind =]
-theorem etaleTraceDualBasis_repr_apply (x : S) (i : ι) :
-    b.etaleTraceDualBasis.repr x i = Algebra.trace R S (x * b i) := by
-  let _ : DecidableEq ι := Classical.decEq ι
-  have := Module.Free.of_basis b; have := Module.Finite.of_basis b
-  change b.dualBasis.repr (Algebra.projectiveTraceDualEquiv R S x) i = _
-  rw [Module.Basis.dualBasis_repr, Algebra.projectiveTraceDualEquiv_apply,
-    Algebra.projectiveTrace_eq_trace]
-
-/-- Trace-coordinate expansion of `x : S` along `b`. -/
-theorem sum_repr_etaleTraceDualBasis (x : S) :
-    ∑ i : ι, Algebra.trace R S (x * b.etaleTraceDualBasis i) • b i = x := by
-  simp_rw [← repr_eq_trace_mul_etaleTraceDualBasis]; exact b.sum_repr x
-
-/-- Trace-coordinate expansion of `x : S` along `b.etaleTraceDualBasis`. -/
-theorem sum_etaleTraceDualBasis_repr (x : S) :
-    ∑ i : ι, Algebra.trace R S (x * b i) • b.etaleTraceDualBasis i = x := by
-  simp_rw [← etaleTraceDualBasis_repr_apply]; exact b.etaleTraceDualBasis.sum_repr x
-
-/-- Taking the étale trace-dual basis twice recovers `b`. -/
-@[simp]
-theorem etaleTraceDualBasis_etaleTraceDualBasis :
-    b.etaleTraceDualBasis.etaleTraceDualBasis = b := by
-  classical
-  ext i; apply b.repr.injective; ext j
-  rw [repr_eq_trace_mul_etaleTraceDualBasis, b.repr_self_apply, mul_comm,
-    b.etaleTraceDualBasis.trace_mul_etaleTraceDualBasis]
-  by_cases hij : i = j <;> simp [hij]
-
-/-- The **étale Casimir element** `∑ i, b i ⊗ₜ[R] b.etaleTraceDualBasis i` in `S ⊗[R] S`. -/
-noncomputable def etaleCasimir : S ⊗[R] S := ∑ i : ι, b i ⊗ₜ[R] b.etaleTraceDualBasis i
-
-theorem etaleCasimir_def : b.etaleCasimir = ∑ i : ι, b i ⊗ₜ[R] b.etaleTraceDualBasis i := by rfl
-
-/-- **Characteristic-free Casimir contraction**: `∑ i, b i * b.etaleTraceDualBasis i = 1`. -/
-theorem sum_mul_etaleTraceDualBasis : ∑ i : ι, b i * b.etaleTraceDualBasis i = 1 := by
-  classical
-  have := Module.Free.of_basis b; have := Module.Finite.of_basis b
-  apply (Algebra.projectiveTraceDualEquiv R S).injective; ext y
-  rw [Algebra.projectiveTraceDualEquiv_apply, Algebra.projectiveTraceDualEquiv_apply, one_mul,
-    Algebra.projectiveTrace_eq_trace, mul_comm _ y, Finset.mul_sum, map_sum]
-  rw [Algebra.trace_eq_matrix_trace b, Matrix.trace]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← mul_assoc, ← repr_eq_trace_mul_etaleTraceDualBasis]
-  simp [Matrix.diag_apply, Algebra.leftMulMatrix_eq_repr_mul]
-
-/-- Multiplication sends `b.etaleCasimir` to `1`. -/
-@[simp, grind =]
-theorem lmul'_etaleCasimir : Algebra.TensorProduct.lmul' R b.etaleCasimir = 1 := by
-  simp [etaleCasimir_def, sum_mul_etaleTraceDualBasis]
-
-/-- Bimodule intertwining `(s ⊗ₜ 1) * b.etaleCasimir = (1 ⊗ₜ s) * b.etaleCasimir`. -/
-theorem tmul_one_mul_etaleCasimir (s : S) :
-    (s ⊗ₜ[R] (1 : S)) * b.etaleCasimir = ((1 : S) ⊗ₜ[R] s) * b.etaleCasimir := by
-  rw [etaleCasimir_def]; simp only [Finset.mul_sum, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-  calc ∑ i : ι, (s * b i) ⊗ₜ[R] b.etaleTraceDualBasis i
-        = ∑ i : ι, (∑ j : ι, b.repr (s * b i) j • b j) ⊗ₜ[R] b.etaleTraceDualBasis i :=
-            Finset.sum_congr rfl fun i _ ↦ by rw [b.sum_repr]
-    _ = ∑ j : ι, b j ⊗ₜ[R] ∑ i : ι, Algebra.trace R S (s * b.etaleTraceDualBasis j * b i) •
-          b.etaleTraceDualBasis i := by
-            simp_rw [repr_eq_trace_mul_etaleTraceDualBasis, TensorProduct.sum_tmul,
-              TensorProduct.smul_tmul]
-            rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun j _ ↦ ?_
-            rw [← TensorProduct.tmul_sum]; congr 1
-            exact Finset.sum_congr rfl fun i _ ↦ by rw [mul_right_comm s (b i)]
-    _ = ∑ j : ι, b j ⊗ₜ[R] (s * b.etaleTraceDualBasis j) :=
-            Finset.sum_congr rfl fun j _ ↦ by rw [sum_etaleTraceDualBasis_repr]
-
-/-- **Characteristic-free Casimir separability**: `b.etaleCasimir` is a separability idempotent. -/
-theorem isSeparabilityIdempotent_etaleCasimir : Algebra.IsSeparabilityIdempotent R b.etaleCasimir :=
-  ⟨b.lmul'_etaleCasimir, b.tmul_one_mul_etaleCasimir⟩
-
-/-- `b.etaleCasimir` equals `Algebra.separabilityIdempotent R S` (hence is independent of `b`). -/
-theorem etaleCasimir_eq_separabilityIdempotent :
-    have : Algebra.IsSeparableAlgebra R S := ⟨⟨_, b.isSeparabilityIdempotent_etaleCasimir⟩⟩
-    b.etaleCasimir = Algebra.separabilityIdempotent R S := by
-  let _ : Algebra.IsSeparableAlgebra R S := ⟨⟨_, b.isSeparabilityIdempotent_etaleCasimir⟩⟩
-  exact b.isSeparabilityIdempotent_etaleCasimir.eq_separabilityIdempotent
-
-/-- `b.etaleCasimir` equals `Algebra.FormallyUnramified.elem R S`. -/
-theorem etaleCasimir_eq_elem : b.etaleCasimir = Algebra.FormallyUnramified.elem R S := by
-  let _ : Algebra.IsSeparableAlgebra R S := ⟨⟨_, b.isSeparabilityIdempotent_etaleCasimir⟩⟩
-  rw [b.etaleCasimir_eq_separabilityIdempotent, Algebra.separabilityIdempotent_eq_elem]
+/-- `∑ i, b i ⊗ₜ[R] ((Algebra.trace R S).traceDualBasis b) i` equals
+`Algebra.FormallyUnramified.elem R S`. -/
+theorem sum_tmul_traceDualBasis_eq_elem :
+    ∑ i : ι, b i ⊗ₜ[R] ((Algebra.trace R S).traceDualBasis b) i =
+      Algebra.FormallyUnramified.elem R S := by
+  let _ : Algebra.IsSeparableAlgebra R S :=
+    ⟨⟨_, b.isSeparabilityIdempotent_sum_tmul_traceDualBasis⟩⟩
+  rw [b.sum_tmul_traceDualBasis_eq_separabilityIdempotent, Algebra.separabilityIdempotent_eq_elem]
 
 end TraceCasimir
 
@@ -882,28 +964,13 @@ end Module.Basis
 
 namespace Zsqrtd
 
-private def intBasisEquiv (d : ℤ) : ℤ√d ≃ₗ[ℤ] (Fin 2 → ℤ) where
-  toFun z := ![z.re, z.im]
-  map_add' _ _ := by ext i; fin_cases i <;> rfl
-  map_smul' _ _ := by ext i; fin_cases i <;> simp [zsmul_eq_mul]
-  invFun v := ⟨v 0, v 1⟩
-  left_inv _ := by ext <;> rfl
-  right_inv _ := by ext i; fin_cases i <;> rfl
-
-private noncomputable def intBasis (d : ℤ) : Module.Basis (Fin 2) ℤ (ℤ√d) :=
-  Module.Basis.ofEquivFun (intBasisEquiv d)
-
-/-- `ℤ√d` is free as a `ℤ`-module. -/
-instance instModuleFreeInt (d : ℤ) : Module.Free ℤ (ℤ√d) := Module.Free.of_basis (intBasis d)
-
-/-- `ℤ√d` is finitely generated as a `ℤ`-module. -/
-instance instModuleFiniteInt (d : ℤ) : Module.Finite ℤ (ℤ√d) := Module.Finite.of_basis (intBasis d)
-
 @[simp]
 theorem trace_int_apply (d : ℤ) (z : ℤ√d) : Algebra.trace ℤ (ℤ√d) z = 2 * z.re := by
-  rw [Algebra.trace_eq_matrix_trace (intBasis d), Matrix.trace_fin_two]
-  have h (i : Fin 2) : (Algebra.leftMulMatrix (intBasis d) z) i i = z.re := by
-    fin_cases i <;> simp [Algebra.leftMulMatrix_eq_repr_mul, intBasis, intBasisEquiv]
+  rw [Algebra.trace_eq_matrix_trace (Zsqrtd.basis d), Matrix.trace_fin_two]
+  have h (i : Fin 2) : (Algebra.leftMulMatrix (Zsqrtd.basis d) z) i i = z.re := by
+    fin_cases i <;>
+      simp [Algebra.leftMulMatrix_eq_repr_mul, Zsqrtd.basis_zero, Zsqrtd.basis_one,
+        Zsqrtd.basis_repr_apply_zero, Zsqrtd.basis_repr_apply_one]
   rw [h 0, h 1]; ring
 
 end Zsqrtd

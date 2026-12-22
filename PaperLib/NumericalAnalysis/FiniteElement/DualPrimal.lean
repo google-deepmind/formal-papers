@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 public import PaperLib.NumericalAnalysis.FiniteElement.StiffnessMatrix.Basic
 
 /-!
@@ -48,11 +49,10 @@ optimization:
   `Matrix.quadEnergy_lt_of_dualPrimalSaddlePoint`,
   `Matrix.quadEnergy_eq_iff_of_dualPrimalSaddlePoint`,
   `Matrix.blockDiagonal_mulVec`, `Matrix.dotProduct_blockDiagonal_mulVec`,
-  `Matrix.quadEnergy_blockDiagonal`, `Matrix.posDef_blockDiagonal_iff`,
-  `Matrix.blockDiagonal'_mulVec`, `Matrix.dotProduct_blockDiagonal'_mulVec`,
-  `Matrix.quadEnergy_blockDiagonal'`, `Matrix.posDef_blockDiagonal'_iff`,
-  `Matrix.blockDiagonal'_inv_of_posDef`, `Matrix.dualPrimalSchur_blockDiagonal'`,
-  `Matrix.dualPrimalSchurRhs_blockDiagonal'`.
+  `Matrix.quadEnergy_blockDiagonal`, `Matrix.blockDiagonal'_mulVec`,
+  `Matrix.dotProduct_blockDiagonal'_mulVec`, `Matrix.quadEnergy_blockDiagonal'`,
+  `Matrix.posDef_blockDiagonal'_iff`, `Matrix.blockDiagonal'_inv_of_posDef`,
+  `Matrix.dualPrimalSchur_blockDiagonal'`, `Matrix.dualPrimalSchurRhs_blockDiagonal'`.
 * **Harmonic spring patch & box relaxation**: `Matrix.springPatchEnergy`,
   `Matrix.springPatchEquilibriumLinearMap`,
   `Matrix.mulVec_add_eq_zero_iff_eq_springPatchEquilibrium`,
@@ -561,30 +561,6 @@ theorem quadEnergy_blockDiagonal [Fintype P] [Fintype W]
     simp only [dotProduct, Fintype.sum_prod_type_right]
   rw [hf, Finset.mul_sum, ← Finset.sum_sub_distrib]
   exact Finset.sum_congr rfl fun _ _ ↦ rfl
-
-/-- Uniform block-diagonal matrices `Matrix.blockDiagonal K` are symmetric positive definite if and
-only if every diagonal block `K p` is symmetric positive definite. -/
-theorem posDef_blockDiagonal_iff [Finite P] [Finite W] {K : P → Matrix W W ℝ} :
-    (blockDiagonal K).PosDef ↔ ∀ p : P, (K p).PosDef := by
-  cases nonempty_fintype P
-  cases nonempty_fintype W
-  constructor
-  · intro hK p
-    have he : Function.Injective (fun w : W ↦ (w, p)) := fun _ _ h ↦ (Prod.ext_iff.mp h).1
-    have hsub : (blockDiagonal K).submatrix (fun w ↦ (w, p)) (fun w ↦ (w, p)) = K p := by
-      ext i j; exact blockDiagonal_apply_eq K i j p
-    exact hsub ▸ hK.submatrix he
-  · intro hK
-    have hsym : (blockDiagonal K).IsSymm := by
-      rw [IsSymm, blockDiagonal_transpose]
-      congr 1; exact funext fun p ↦ (hK p).isHermitian.isSymm.eq
-    refine PosDef.of_dotProduct_mulVec_pos (isHermitian_iff_isSymm.mpr hsym) fun v hv ↦ ?_
-    rw [star_trivial, dotProduct_blockDiagonal_mulVec]
-    obtain ⟨⟨w₀, p₀⟩, hwp⟩ := Function.ne_iff.mp hv
-    have hv_p₀ : (fun w ↦ v (w, p₀)) ≠ 0 := fun h0 ↦ hwp (congrFun h0 w₀)
-    refine Finset.sum_pos' (fun p _ ↦ ?_) ⟨p₀, Finset.mem_univ p₀, ?_⟩
-    · simpa only [star_trivial] using (hK p).posSemidef.dotProduct_mulVec_nonneg _
-    · simpa only [star_trivial] using (hK p₀).dotProduct_mulVec_pos hv_p₀
 
 end UniformBlocks
 

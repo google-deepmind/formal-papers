@@ -80,6 +80,12 @@ witnesses:
   `Dynamics.contractingWith_kruzhkovStaticStepOp`, `Dynamics.kruzhkovStaticVal`,
   `Dynamics.kruzhkovStaticVal_isFixedPt`, `Dynamics.kruzhkovStaticVal_eq_kruzhkovVal`.
 - `Dynamics.reachAvoid1D_kruzhkov_witness`, `Dynamics.periodic_and_static_kruzhkov_witness`.
+
+## References
+
+* Viktoriya Nikitina, Sergejs Rogovs, Matthias Gerdts, *Piecewise linear value function
+  approximations in nonlinear dynamic scheduling problems with VTOLs*, arXiv:2303.03351 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -322,7 +328,7 @@ theorem reachCost_le {f : S → U → S} {ΩT : Set S} {ΩS : ℕ → Set S} {h 
 theorem reachCost_of_mem_target [Nonempty U] (f : S → U → S) (ΩT : Set S) (ΩS : ℕ → Set S)
     (h : ℝ) (k₀ : ℕ) {x₀ : S} (hx : x₀ ∈ ΩT) :
     reachCost f ΩT ΩS h k₀ x₀ = 0 := by
-  rw [← le_zero_iff]
+  rw [← nonpos_iff_eq_zero]
   have h0 : IsReachInSteps f ΩT ΩS k₀ x₀ (fun _ ↦ Classical.arbitrary U) 0 :=
     (isReachInSteps_zero_iff f ΩT ΩS k₀ x₀ _).mpr hx
   simpa using reachCost_le (h := h) h0
@@ -506,15 +512,15 @@ theorem dist_kruzhkovIndexedOp_le [Nonempty U] {I : Type*} (next : I → I) (f :
       Real.exp (-h) * dist V₁ V₂ := by
   rw [dist_eq_norm]
   refine lp.norm_le_of_forall_le (mul_nonneg (Real.exp_pos _).le dist_nonneg) fun p ↦ ?_
-  rw [lp.coeFn_sub, Pi.sub_apply, kruzhkovIndexedOp_apply, kruzhkovIndexedOp_apply,
+  rw [FunLike.coe_sub, Pi.sub_apply, kruzhkovIndexedOp_apply, kruzhkovIndexedOp_apply,
     Real.norm_eq_abs]
   refine abs_sub_le_iff.mpr ⟨indexedStep_sub_le_aux next f ΩT ΩS h (fun q ↦ ?_) p,
     indexedStep_sub_le_aux next f ΩT ΩS h (fun q ↦ ?_) p⟩
   · have hle := lp.norm_apply_le_norm ENNReal.top_ne_zero (V₁ - V₂) q
-    rwa [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, ← dist_eq_norm] at hle
+    rwa [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, ← dist_eq_norm] at hle
   · rw [abs_sub_comm]
     have hle := lp.norm_apply_le_norm ENNReal.top_ne_zero (V₁ - V₂) q
-    rwa [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, ← dist_eq_norm] at hle
+    rwa [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, ← dist_eq_norm] at hle
 
 /-- Banach contraction property `ContractingWith (Real.toNNReal (Real.exp (-h)))` for
 `Dynamics.kruzhkovIndexedOp` when `0 < h`. -/
@@ -771,7 +777,7 @@ theorem dist_kruzhkovIterLp_kruzhkovVal_le [Nonempty U] (f : S → U → S) (ΩT
   have h0 : dist (kruzhkovIterLp f ΩT ΩS hh.le 0) (kruzhkovVal f ΩT ΩS hh) ≤ 1 := by
     rw [dist_eq_norm]
     refine lp.norm_le_of_forall_le zero_le_one fun p ↦ ?_
-    rw [lp.coeFn_sub, Pi.sub_apply, kruzhkovIterLp_apply, kruzhkovIter_zero, Real.norm_eq_abs]
+    rw [FunLike.coe_sub, Pi.sub_apply, kruzhkovIterLp_apply, kruzhkovIter_zero, Real.norm_eq_abs]
     have ha := kruzhkovInit_mem_Icc ΩT p
     have hb := kruzhkovVal_mem_Icc f ΩT ΩS hh p
     exact abs_le.mpr ⟨by linarith [ha.1, hb.2], by linarith [ha.2, hb.1]⟩
@@ -800,7 +806,7 @@ private lemma tendsto_kruzhkovIter [Nonempty U] (f : S → U → S) (ΩT : Set S
   refine ((tendsto_order.mp hlim).2 ε hε).mono fun k hk ↦ ?_
   have hpt := lp.norm_apply_le_norm ENNReal.top_ne_zero
     (kruzhkovIterLp f ΩT ΩS hh.le (m + k) - kruzhkovVal f ΩT ΩS hh) p
-  rw [lp.coeFn_sub, Pi.sub_apply, kruzhkovIterLp_apply, Real.norm_eq_abs, ← dist_eq_norm,
+  rw [FunLike.coe_sub, Pi.sub_apply, kruzhkovIterLp_apply, Real.norm_eq_abs, ← dist_eq_norm,
     ← Real.dist_eq] at hpt
   rw [Nat.add_comm k m] at hk
   exact hpt.trans_lt ((dist_kruzhkovIterLp_kruzhkovVal_le f ΩT ΩS hh (m + k)).trans_lt hk)
@@ -856,7 +862,7 @@ private lemma boundedReachCost_zero_eq (f : S → U → S) [Nonempty U] (ΩT : S
   by_cases hxT : x₀ ∈ ΩT
   · rw [kruzhkovInit_of_mem hxT]
     have h0 : boundedReachCost f ΩT ΩS h 0 k₀ x₀ = 0 := by
-      rw [← le_zero_iff]
+      rw [← nonpos_iff_eq_zero]
       have hu₀ : IsReachInSteps f ΩT ΩS k₀ x₀ (fun _ ↦ Classical.arbitrary U) 0 :=
         (isReachInSteps_zero_iff f ΩT ΩS k₀ x₀ _).mpr hxT
       simpa using boundedReachCost_le (h := h) le_rfl hu₀
@@ -913,7 +919,7 @@ theorem kruzhkovIter_eq_kruzhkovTransform_bounded [Nonempty U] (f : S → U → 
     by_cases hxT : x₀ ∈ ΩT
     · rw [kruzhkovStepFun_of_mem_target hxT]
       have h0 : boundedReachCost f ΩT ΩS h (m + 1) k₀ x₀ = 0 := by
-        rw [← le_zero_iff]
+        rw [← nonpos_iff_eq_zero]
         have hu₀ : IsReachInSteps f ΩT ΩS k₀ x₀ (fun _ ↦ Classical.arbitrary U) 0 :=
           (isReachInSteps_zero_iff f ΩT ΩS k₀ x₀ _).mpr hxT
         simpa using boundedReachCost_le (h := h) (Nat.zero_le _) hu₀
@@ -1020,7 +1026,7 @@ theorem kruzhkovIndexedVal_eq_kruzhkovVal [Nonempty U] {I : Type*} (next : I →
       · rw [ite_eq_right hyT, ite_eq_left hyS, ite_eq_right hyT, ite_eq_left (hdom'.mp hyS)]
         congr 2; ext r; dsimp only
         refine ⟨fun ⟨u, hu⟩ ↦ ⟨u, ?_⟩, fun ⟨u, hu⟩ ↦ ⟨u, ?_⟩⟩ <;>
-        · dsimp only [w, w_fun] at hu ⊢; simpa only [hnext m] using hu
+        · dsimp only [w, w_fun, lp.coe_mk] at hu ⊢; simpa only [hnext m] using hu
       · rw [ite_eq_right hyT, ite_eq_right hyS, ite_eq_right hyT,
           ite_eq_right fun hm ↦ hyS (hdom'.mpr hm)]
   exact congrArg (fun V : lp (fun _ : ℕ × S ↦ ℝ) ⊤ ↦ V (n, x))
@@ -1152,10 +1158,10 @@ end FiniteReductions
 section Witnesses
 
 private lemma oneD_reach_not_one {u : ℕ → Set.Icc (-1 : ℝ) 1} :
-    5 / 2 + (u 0).1 ∉ { x : ℝ | ‖x‖ ≤ 1 } := by
-  have hu := (u 0).2.1
+    5 / 2 + (u 0).val ∉ { x : ℝ | ‖x‖ ≤ 1 } := by
+  have hu := (u 0).property.1
   rw [Set.mem_ofPred_eq, Real.norm_eq_abs, not_le]
-  linarith [le_abs_self (5 / 2 + (u 0).1)]
+  linarith [le_abs_self (5 / 2 + (u 0).val)]
 
 /-- Concrete 1D positive reach-avoid witness on `S = ℝ`, `U = [-1, 1]`, `h = 1`, target
 `ΩT = { x | ‖x‖ ≤ 1 }`, and free domain `ΩS _ = (1, 3)`: exhibits target (`0` steps, value `1`),
@@ -1163,7 +1169,7 @@ private lemma oneD_reach_not_one {u : ℕ → Set.Icc (-1 : ℝ) 1} :
 obstacle (`4`, cost `⊤`, value `0`). -/
 theorem reachAvoid1D_kruzhkov_witness :
     let U := Set.Icc (-1 : ℝ) 1
-    let f : ℝ → U → ℝ := fun x u ↦ x + u.1
+    let f : ℝ → U → ℝ := fun x u ↦ x + u.val
     let ΩT : Set ℝ := { x : ℝ | ‖x‖ ≤ 1 }
     let ΩS : ℕ → Set ℝ := fun _ ↦ Set.Ioo 1 3
     have : Nonempty U := ⟨⟨0, by norm_num, by norm_num⟩⟩

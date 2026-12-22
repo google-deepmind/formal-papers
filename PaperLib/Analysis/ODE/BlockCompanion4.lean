@@ -56,6 +56,12 @@ in `PaperLib.Analysis.ODE.QuarticRouthHurwitz`, and positive and sharpness witne
   `Matrix.isHurwitzStable_blockCompanion4_neg_one_iff`.
 * `Matrix.exists_isHurwitzStable_blockCompanion4_witnesses`,
   `Matrix.exists_not_isHurwitzStable_blockCompanion4_sharpness`.
+
+## References
+
+* Hamid Emadi, Harshvardhan Uppaluru, Hashem Ashrafiuon, Hossein Rastgoftar, *Collision-Free
+  Continuum Deformation Coordination of a Multi-Quadcopter System Using Cooperative
+  Localization*, arXiv:2111.05821 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

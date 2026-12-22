@@ -60,6 +60,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   `doi:10.1007/bf02308867`.
 * V. Strassen, *Gaussian elimination is not optimal*, Numerische Mathematik **13** (1969),
   354–356, `doi:10.1007/bf02165411`.
+* Joshua Stapleton, *A 60-Addition, Rank-23 Scheme for Exact 3x3 Matrix Multiplication*,
+  arXiv:2508.03857 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

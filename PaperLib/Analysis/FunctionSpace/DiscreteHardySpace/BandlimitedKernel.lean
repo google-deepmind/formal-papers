@@ -204,7 +204,7 @@ private lemma tsum_pow_mul_fourierInv {f : 𝓢(ℝ, ℂ)} {r R : ℝ} (hr : 0 <
   have hps := SchwartzMap.tsum_eq_tsum_fourier (𝓕⁻ (lineDeriv1 d f)) 0
   have hps' : ∑' n : ℤ, (𝓕⁻ (lineDeriv1 d f)) (n : ℝ) =
       ∑' n : ℤ, (lineDeriv1 d f) (n : ℝ) := by
-    simpa [zero_add, FourierTransform.fourier_fourierInv_eq, fourier_coe_apply] using hps
+    simpa [zero_add, FourierTransform.fourier_fourierInv_eq, AddCircle.fourier_coe_apply] using hps
   rw [hps', tsum_eq_single (0 : ℤ)]
   · rcases Nat.eq_zero_or_pos d with rfl | hd
     · simp [lineDeriv1, hf1 0 (by simpa using hr)]
@@ -297,7 +297,7 @@ private lemma shannon_exp_oneDim (x : ℝ) {ξ : ℝ} (hξ : |ξ| ≤ 3 / 8) :
   rw [hlhs] at hps
   rw [hps]
   refine tsum_congr fun m ↦ ?_
-  rw [hFfx m, fourier_coe_apply]
+  rw [hFfx m, AddCircle.fourier_coe_apply]
   congr 2
   push_cast; ring
 

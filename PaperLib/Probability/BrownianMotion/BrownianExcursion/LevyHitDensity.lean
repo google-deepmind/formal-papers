@@ -785,15 +785,16 @@ theorem lintegral_norm_add_pi_gaussianReal_fin3 {t : ℝ} (ht : 0 < t)
 /-- Time-rescaled continuous path `u ↦ W (t * u) ω` on the unit interval. -/
 def scalePath {Ω : Type*} (t : ℝ≥0) (W : ℝ≥0 → Ω → ℝ) (hcont : ∀ ω, Continuous (W · ω))
     (ω : Ω) : C(unitInterval, ℝ) :=
-  ⟨fun u ↦ W (NNReal.mk ((u : ℝ) * (t : ℝ)) (mul_nonneg u.2.1 t.coe_nonneg)) ω,
-    (hcont ω).comp (Continuous.subtype_mk (continuous_subtype_val.mul continuous_const) _)⟩
+  ⟨fun u ↦ W (NNReal.mk ((u : ℝ) * (t : ℝ)) (mul_nonneg u.property.1 t.coe_nonneg)) ω,
+    (hcont ω).comp (Nonneg.isInducing_val.continuous_iff.mpr
+      (continuous_subtypeVal.mul continuous_const))⟩
 
 /-- Pointwise evaluation of `scalePath`. -/
 @[simp]
 theorem scalePath_apply {Ω : Type*} (t : ℝ≥0) (W : ℝ≥0 → Ω → ℝ)
     (hcont : ∀ ω, Continuous (W · ω)) (ω : Ω) (u : unitInterval) :
     scalePath t W hcont ω u =
-      W (NNReal.mk ((u : ℝ) * (t : ℝ)) (mul_nonneg u.2.1 t.coe_nonneg)) ω := by rfl
+      W (NNReal.mk ((u : ℝ) * (t : ℝ)) (mul_nonneg u.property.1 t.coe_nonneg)) ω := by rfl
 
 /-- Pushforward of `stdWienerMeasure` onto the time-scaled path `u ↦ √t · γ u`. -/
 def scaledWienerPathLaw (t : ℝ≥0) : Measure C(unitInterval, ℝ) :=
@@ -816,7 +817,7 @@ theorem measurable_scalePath {Ω : Type*} [MeasurableSpace Ω] (t : ℝ≥0)
   change MeasurableSpace.comap (scalePath t W hcont) inferInstance ≤ _
   rw [hborel, MeasurableSpace.comap_iSup, iSup_le_iff]
   intro u; rw [MeasurableSpace.comap_comp]
-  exact (hmeas (NNReal.mk ((u : ℝ) * (t : ℝ)) (mul_nonneg u.2.1 t.coe_nonneg))).comap_le
+  exact (hmeas (NNReal.mk ((u : ℝ) * (t : ℝ)) (mul_nonneg u.property.1 t.coe_nonneg))).comap_le
 
 /-- A continuous pre-Brownian motion scaled to `[0, t]` has law `scaledWienerPathLaw t`. -/
 theorem map_scalePath_eq_wienerPathLaw {Ω : Type*} {mΩ : MeasurableSpace Ω}
@@ -848,7 +849,7 @@ theorem map_scalePath_eq_wienerPathLaw {Ω : Type*} {mΩ : MeasurableSpace Ω}
   rw [scaledWienerPathLaw, ← (hasLaw_unitIntervalRestrict_stdWienerMeasure hZ_pre hZ_cont).map_eq,
     Measure.map_map (measurable_const_smul s) (measurable_unitIntervalRestrict hZ_cont hZ_meas)]
   congr 1; ext ω u
-  simp only [scalePath, ContinuousMap.coe_mk, Function.comp_apply, ContinuousMap.smul_apply,
+  simp only [scalePath, ContinuousMap.coe_mk, Function.comp_apply, smul_apply,
     smul_eq_mul, unitIntervalRestrict_apply, Z]
   rw [mul_inv_cancel_left₀ hs_pos.ne']
   congr 1; ext; simp only [NNReal.coe_mk]; exact mul_comm _ _
@@ -905,16 +906,14 @@ theorem IsFilteredPreBrownianReal.measure_forall_Icc_gt_and_eval_mem
   have hB0 : ∀ ω, B 0 ω = 0 := fun ω ↦ by simp [B, h0 ω]
   have hB_filt : IsFilteredPreBrownianReal ℱ B P := by
     refine Adapted.isFilteredPreBrownianReal (fun s ↦ (hW.adapted s).neg)
-      (Eventually.of_forall hB0) (fun u v huv ↦ ?_) (fun u v huv ↦ ?_)
-    · rw [show B v - B u = -(W v - W u) by ext ω; simp [B]; ring]
-      have hdist : nndist (v : ℝ) (u : ℝ) = v - u := by
-        ext; simp [NNReal.coe_sub huv, Real.dist_eq,
-          abs_of_nonneg (sub_nonneg.mpr (NNReal.coe_le_coe.mpr huv))]
-      simpa [hdist] using gaussianReal_neg (hW.hasLaw_sub v u)
-    · rw [show B v - B u =
-      (-·) ∘ (W v - W u) by ext ω; simp [B]; ring, ← MeasurableSpace.comap_comp]
-      exact indep_of_indep_of_le_left (hW.indep_sub huv)
-        (MeasurableSpace.comap_mono measurable_neg.comap_le)
+      (fun t ↦ by
+        rw [show B t = -W t by ext ω; simp [B]]
+        simpa only [neg_zero] using gaussianReal_neg (hW.hasLaw_eval t))
+      (fun u v huv ↦ ?_)
+    rw [show B v - B u = (-·) ∘ (W v - W u) by ext ω; simp [B]; ring,
+      ← MeasurableSpace.comap_comp]
+    exact indep_of_indep_of_le_left (hW.indep_sub huv)
+      (MeasurableSpace.comap_mono measurable_neg.comap_le)
   have hB_meas : ∀ s, Measurable (B s) := fun s ↦ (hB_filt.adapted s).mono (ℱ.le s) le_rfl
   let m : ℝ := a - r
   have hm : 0 < m := sub_pos.mpr har
@@ -947,7 +946,8 @@ theorem IsFilteredPreBrownianReal.measure_forall_Icc_gt_and_eval_mem
     rw [hborel, MeasurableSpace.comap_iSup, iSup_le_iff]
     intro u; rw [MeasurableSpace.comap_comp]
     have heq : ((fun f : C(unitInterval, ℝ) ↦ f u) ∘ Φ) =
-        (fun g : ℝ≥0 → ℝ ↦ g (NNReal.mk ((u : ℝ) * (t : ℝ)) (mul_nonneg u.2.1 t.coe_nonneg))) ∘
+        (fun g : ℝ≥0 →
+            ℝ ↦ g (NNReal.mk ((u : ℝ) * (t : ℝ)) (mul_nonneg u.property.1 t.coe_nonneg))) ∘
           (fun ω s ↦ W' s ω) := rfl
     rw [heq, ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono (measurable_pi_apply _).comap_le
@@ -1010,7 +1010,7 @@ theorem IsFilteredPreBrownianReal.measure_forall_Icc_gt_and_eval_mem
     exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h1, (hval_of_le h1).1 ▸ h2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1,
       (hval_of_le h1).1.symm ▸ h2⟩⟩
   have hpre2 : (fun ω ↦ (τ ω, -Φ ω)) ⁻¹' E = {ω | 2 * m - B t ω ∈ S} := by
-    ext ω; simp only [Set.mem_preimage, Set.mem_ofPred_eq, E, ContinuousMap.neg_apply]
+    ext ω; simp only [Set.mem_preimage, Set.mem_ofPred_eq, E, neg_apply]
     refine ⟨fun ⟨h1, h2⟩ ↦ (hval_of_le h1).2 ▸ h2, fun hmem ↦ ?_⟩
     have hgt : m < B t ω := by
       have := hAr (show a - (2 * m -
@@ -1091,7 +1091,7 @@ theorem continuous_pathMin :
 theorem forall_gt_iff_lt_pathMin (g : C(unitInterval, ℝ)) (r : ℝ) :
     (∀ u : unitInterval, r < g u) ↔ r < sInf (g '' Set.Icc (0 : unitInterval) 1) := by
   have hIcc : Set.Icc (0 : unitInterval) 1 = Set.univ :=
-    Set.eq_univ_of_forall fun u ↦ ⟨u.2.1, u.2.2⟩
+    Set.eq_univ_of_forall fun u ↦ ⟨u.property.1, u.property.2⟩
   rw [hIcc, Set.image_univ]
   obtain ⟨u₀, _, hu₀⟩ := isCompact_univ.exists_isMinOn Set.univ_nonempty g.continuous.continuousOn
   have hinf : sInf (Set.range g) = g u₀ :=
@@ -1104,7 +1104,7 @@ theorem forall_gt_iff_lt_pathMin (g : C(unitInterval, ℝ)) (r : ℝ) :
 theorem forall_le_iff_le_pathMin (g : C(unitInterval, ℝ)) (r : ℝ) :
     (∀ u : unitInterval, r ≤ g u) ↔ r ≤ sInf (g '' Set.Icc (0 : unitInterval) 1) := by
   have hIcc : Set.Icc (0 : unitInterval) 1 = Set.univ :=
-    Set.eq_univ_of_forall fun u ↦ ⟨u.2.1, u.2.2⟩
+    Set.eq_univ_of_forall fun u ↦ ⟨u.property.1, u.property.2⟩
   rw [hIcc, Set.image_univ]
   obtain ⟨u₀, _, hu₀⟩ := isCompact_univ.exists_isMinOn Set.univ_nonempty g.continuous.continuousOn
   have hinf : sInf (Set.range g) = g u₀ :=
@@ -1163,7 +1163,7 @@ private lemma wienerPathLaw_forall_gt_and_eval_one {t : ℝ≥0} (ht : 0 < t) {a
         ⟨div_nonneg s.coe_nonneg (NNReal.coe_pos.mpr ht).le,
           (div_le_one (NNReal.coe_pos.mpr ht)).mpr (NNReal.coe_le_coe.mpr hs.2)⟩
       simpa [div_mul_cancel₀ _ (NNReal.coe_pos.mpr ht).ne'] using h ⟨(s : ℝ) / (t : ℝ), hmem⟩
-    · exact NNReal.coe_le_coe.mp (by simpa using mul_le_of_le_one_left t.coe_nonneg u.2.2)
+    · exact NNReal.coe_le_coe.mp (by simpa using mul_le_of_le_one_left t.coe_nonneg u.property.2)
   rw [hpre]
   exact IsFilteredPreBrownianReal.measure_forall_Icc_gt_and_eval_mem hfilt
     continuous_gluedWienerProcess gluedWienerProcess_zero ht har hA hAr
@@ -1194,10 +1194,10 @@ def concatUnitPath {p : ℝ} (hp0 : 0 < p) (_hp1 : p < 1)
   ⟨fun u ↦ if (u : ℝ) ≤ p then γ₁ (Set.projIcc (0 : ℝ) 1 zero_le_one ((u : ℝ) / p))
       else γ₁ 1 + (γ₂ (Set.projIcc (0 : ℝ) 1 zero_le_one (((u : ℝ) - p) / (1 - p))) - γ₂ 0),
     Continuous.if_le
-      (γ₁.continuous.comp (continuous_projIcc.comp (continuous_subtype_val.div_const p)))
+      (γ₁.continuous.comp (continuous_projIcc.comp (continuous_subtypeVal.div_const p)))
       (continuous_const.add ((γ₂.continuous.comp (continuous_projIcc.comp
-        ((continuous_subtype_val.sub continuous_const).div_const (1 - p)))).sub continuous_const))
-      continuous_subtype_val continuous_const fun u hu ↦ by simp [hu, div_self hp0.ne']⟩
+        ((continuous_subtypeVal.sub continuous_const).div_const (1 - p)))).sub continuous_const))
+      continuous_subtypeVal continuous_const fun u hu ↦ by simp [hu, div_self hp0.ne']⟩
 
 /-- Pointwise evaluation of `concatUnitPath`. -/
 @[simp]
@@ -1217,16 +1217,16 @@ theorem continuous_concatPath {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
   have he1 : Continuous (fun z : (C(unitInterval, ℝ) × C(unitInterval, ℝ)) × unitInterval ↦
       z.1.1 (Set.projIcc (0 : ℝ) 1 zero_le_one ((z.2 : ℝ) / p))) :=
     continuous_eval.comp ((continuous_fst.comp continuous_fst).prodMk
-      (hproj.comp ((continuous_subtype_val.comp continuous_snd).div_const p)))
+      (hproj.comp ((continuous_subtypeVal.comp continuous_snd).div_const p)))
   have he2 : Continuous (fun z : (C(unitInterval, ℝ) × C(unitInterval, ℝ)) × unitInterval ↦
       z.1.1 1 + (z.1.2 (Set.projIcc (0 : ℝ) 1 zero_le_one (((z.2 : ℝ) - p) / (1 - p))) -
         z.1.2 0)) :=
     (continuous_eval.comp ((continuous_fst.comp continuous_fst).prodMk continuous_const)).add
       ((continuous_eval.comp ((continuous_snd.comp continuous_fst).prodMk
-        (hproj.comp (((continuous_subtype_val.comp continuous_snd).sub
+        (hproj.comp (((continuous_subtypeVal.comp continuous_snd).sub
           continuous_const).div_const (1 - p))))).sub
         (continuous_eval.comp ((continuous_snd.comp continuous_fst).prodMk continuous_const)))
-  exact Continuous.if_le he1 he2 (continuous_subtype_val.comp continuous_snd) continuous_const
+  exact Continuous.if_le he1 he2 (continuous_subtypeVal.comp continuous_snd) continuous_const
     fun z hz ↦ by simp [hz, div_self hp0.ne']
 
 /-- Measurability of coordinatewise three-dimensional path concatenation. -/
@@ -1241,20 +1241,21 @@ theorem measurable_concatPath3 {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
 theorem concatPath_half_left {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (hp : p = 1 / 2)
     (γ₁ γ₂ : C(unitInterval, ℝ)) (u : unitInterval) :
     concatUnitPath hp0 hp1 γ₁ γ₂
-      ⟨(u : ℝ) / 2, ⟨by linarith [u.2.1], by linarith [u.2.2]⟩⟩ = γ₁ u := by
+      ⟨(u : ℝ) / 2, ⟨by linarith [u.property.1], by linarith [u.property.2]⟩⟩ = γ₁ u := by
   simp only [concatUnitPath, ContinuousMap.coe_mk, hp]
-  rw [ite_eq_left_iff.mpr (fun h ↦ absurd (by linarith [u.2.2]) h),
-    show (u : ℝ) / 2 / (1 / 2) = (u : ℝ) by ring, Set.projIcc_of_mem zero_le_one u.2]
+  rw [ite_eq_left_iff.mpr (fun h ↦ absurd (by linarith [u.property.2]) h),
+    show (u : ℝ) / 2 / (1 / 2) = (u : ℝ) by ring, Set.projIcc_of_mem zero_le_one u.property]
 
 /-- Evaluation of `concatUnitPath` on the right half `(1/2, 1]` when `p = 1/2`. -/
 theorem concatPath_half_right {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (hp : p = 1 / 2)
     (γ₁ γ₂ : C(unitInterval, ℝ)) (h0 : γ₂ 0 = 0) {u : unitInterval} (hu : 0 < (u : ℝ)) :
-    concatUnitPath hp0 hp1 γ₁ γ₂ ⟨(1 + (u : ℝ)) / 2, ⟨by linarith [u.2.1], by linarith [u.2.2]⟩⟩ =
+    concatUnitPath hp0 hp1 γ₁ γ₂ ⟨(1 +
+        (u : ℝ)) / 2, ⟨by linarith [u.property.1], by linarith [u.property.2]⟩⟩ =
       γ₁ 1 + γ₂ u := by
   simp only [concatUnitPath, ContinuousMap.coe_mk, hp, h0, sub_zero]
   rw [ite_eq_right_iff.mpr (fun h ↦ absurd h (by linarith)),
     show ((1 + (u : ℝ)) / 2 - 1 / 2) / (1 - 1 / 2) = (u : ℝ) by ring,
-    Set.projIcc_of_mem zero_le_one u.2]
+    Set.projIcc_of_mem zero_le_one u.property]
 
 /-- Concatenating independent `scaledWienerPathLaw t₁` and `scaledWienerPathLaw t₂` gives
 `scaledWienerPathLaw (t₁ + t₂)`. -/
@@ -1302,15 +1303,15 @@ theorem map_concatPath_wienerPathLaw {t₁ t₂ : ℝ≥0} (ht₁ : 0 < t₁) (h
     · change MeasurableSpace.comap Φ₁ inferInstance ≤ _
       rw [hborel, MeasurableSpace.comap_iSup, iSup_le_iff]
       intro u; rw [MeasurableSpace.comap_comp, IsStoppingTime.measurableSpace_const ℱ t₁]
-      have hle : NNReal.mk ((u : ℝ) * (t₁ : ℝ)) (mul_nonneg u.2.1 t₁.coe_nonneg) ≤ t₁ :=
-        NNReal.coe_le_coe.mp (by simpa using mul_le_of_le_one_left t₁.coe_nonneg u.2.2)
+      have hle : NNReal.mk ((u : ℝ) * (t₁ : ℝ)) (mul_nonneg u.property.1 t₁.coe_nonneg) ≤ t₁ :=
+        NNReal.coe_le_coe.mp (by simpa using mul_le_of_le_one_left t₁.coe_nonneg u.property.2)
       exact ((hW.adapted _).mono (ℱ.mono hle) le_rfl).comap_le
     · change MeasurableSpace.comap Φ₂ inferInstance ≤ _
       rw [hborel, MeasurableSpace.comap_iSup, iSup_le_iff]
       intro u
       have heq : ((fun f : C(unitInterval, ℝ) ↦ f u) ∘ Φ₂) =
           (fun g : ℝ≥0 → ℝ ↦ g (NNReal.mk ((u : ℝ) * (t₂ : ℝ))
-            (mul_nonneg u.2.1 t₂.coe_nonneg))) ∘ (fun ω s ↦ W₂ s ω) := rfl
+            (mul_nonneg u.property.1 t₂.coe_nonneg))) ∘ (fun ω s ↦ W₂ s ω) := rfl
       rw [MeasurableSpace.comap_comp, heq, ← MeasurableSpace.comap_comp]
       exact MeasurableSpace.comap_mono (measurable_pi_apply _).comap_le
   rw [← map_scalePath_eq_wienerPathLaw isBrownianReal_gluedWienerProcess
@@ -1327,7 +1328,7 @@ theorem map_concatPath_wienerPathLaw {t₁ t₂ : ℝ≥0} (ht₁ : 0 < t₁) (h
     add_pos (NNReal.coe_pos.mpr ht₁) (NNReal.coe_pos.mpr ht₂)
   split_ifs with hle
   · have hmem : (u : ℝ) / ((t₁ : ℝ) / ((t₁ : ℝ) + (t₂ : ℝ))) ∈ Set.Icc (0 : ℝ) 1 :=
-      ⟨div_nonneg u.2.1 hp0.le, (div_le_one hp0).mpr hle⟩
+      ⟨div_nonneg u.property.1 hp0.le, (div_le_one hp0).mpr hle⟩
     rw [Set.projIcc_of_mem zero_le_one hmem]; congr 1; ext
     simp only [NNReal.coe_mk, NNReal.coe_add]; field_simp [(NNReal.coe_pos.mpr ht₁).ne', ht12.ne']
   · have hrem : 1 - (t₁ : ℝ) / ((t₁ : ℝ) + (t₂ : ℝ)) = (t₂ : ℝ) / ((t₁ : ℝ) + (t₂ : ℝ)) := by
@@ -1335,7 +1336,7 @@ theorem map_concatPath_wienerPathLaw {t₁ t₂ : ℝ≥0} (ht₁ : 0 < t₁) (h
     have hmem : ((u : ℝ) - (t₁ : ℝ) / ((t₁ : ℝ) + (t₂ : ℝ))) /
         (1 - (t₁ : ℝ) / ((t₁ : ℝ) + (t₂ : ℝ))) ∈ Set.Icc (0 : ℝ) 1 :=
       ⟨div_nonneg (sub_nonneg.mpr (not_le.mp hle).le) (sub_pos.mpr hp1).le,
-        (div_le_one (sub_pos.mpr hp1)).mpr (by linarith [u.2.2])⟩
+        (div_le_one (sub_pos.mpr hp1)).mpr (by linarith [u.property.2])⟩
     rw [Set.projIcc_of_mem zero_le_one hmem]
     have h0' : NNReal.mk ((0 : unitInterval) * (t₂ : ℝ)) (mul_nonneg le_rfl t₂.coe_nonneg) + t₁ =
       t₁ := by
@@ -1346,7 +1347,8 @@ theorem map_concatPath_wienerPathLaw {t₁ t₂ : ℝ≥0} (ht₁ : 0 < t₁) (h
     have ha' : NNReal.mk (((u : ℝ) - (t₁ : ℝ) / ((t₁ : ℝ) + (t₂ : ℝ))) /
         (1 - (t₁ : ℝ) / ((t₁ : ℝ) + (t₂ : ℝ))) * (t₂ : ℝ))
         (mul_nonneg (Set.mem_Icc.mp hmem).1 t₂.coe_nonneg) + t₁ =
-        NNReal.mk ((u : ℝ) * ((t₁ + t₂ : ℝ≥0) : ℝ)) (mul_nonneg u.2.1 (t₁ + t₂).coe_nonneg) := by
+        NNReal.mk ((u : ℝ) * ((t₁ + t₂ : ℝ≥0) : ℝ)) (mul_nonneg u.property.1 (t₁ +
+            t₂).coe_nonneg) := by
       ext; simp only [NNReal.coe_add, NNReal.coe_mk, hrem]
       field_simp [(NNReal.coe_pos.mpr ht₂).ne', ht12.ne']; ring
     rw [h0', h1', ha']; ring
@@ -1394,14 +1396,15 @@ theorem measurable_intervalMin (s₁ s₂ : unitInterval) :
   · have hle' : (s₁ : ℝ) ≤ (s₂ : ℝ) := hle
     let r : C(unitInterval, ℝ) → C(unitInterval, ℝ) := fun e ↦
       ⟨fun u ↦ e ⟨(s₁ : ℝ) + (u : ℝ) * ((s₂ : ℝ) - (s₁ : ℝ)),
-        ⟨by nlinarith [s₁.2.1, u.2.1, hle'], by nlinarith [s₂.2.2, u.2.2, hle']⟩⟩,
+        ⟨by nlinarith [s₁.property.1, u.property.1, hle'], by nlinarith [s₂.property.2,
+            u.property.2, hle']⟩⟩,
         e.continuous.comp (Continuous.subtype_mk
-          (continuous_const.add (continuous_subtype_val.mul continuous_const)) _)⟩
+          (continuous_const.add (continuous_subtypeVal.mul continuous_const)) _)⟩
     have hr_cont : Continuous r :=
       ContinuousMap.continuous_of_continuous_uncurry _ <|
         continuous_eval.comp (continuous_fst.prodMk (Continuous.subtype_mk
           (continuous_const.add
-            ((continuous_subtype_val.comp continuous_snd).mul continuous_const)) _))
+            ((continuous_subtypeVal.comp continuous_snd).mul continuous_const)) _))
     have heq : (fun e : C(unitInterval, ℝ) ↦ sInf (e '' Set.Icc s₁ s₂)) =
         (fun g : C(unitInterval, ℝ) ↦ sInf (g '' Set.Icc (0 : unitInterval) 1)) ∘ r := by
       ext e; simp only [Function.comp_apply]; congr 1; ext y; constructor
@@ -1425,11 +1428,12 @@ theorem measurable_intervalMin (s₁ s₂ : unitInterval) :
           rw [div_mul_cancel₀ _ (sub_pos.mpr hlt).ne']; ring
       · rintro ⟨u, _, rfl⟩
         refine ⟨⟨(s₁ : ℝ) + (u : ℝ) * ((s₂ : ℝ) - (s₁ : ℝ)),
-          ⟨by nlinarith [s₁.2.1, u.2.1, hle'], by nlinarith [s₂.2.2, u.2.2, hle']⟩⟩, ⟨?_, ?_⟩, rfl⟩
+          ⟨by nlinarith [s₁.property.1, u.property.1, hle'], by nlinarith [s₂.property.2,
+              u.property.2, hle']⟩⟩, ⟨?_, ?_⟩, rfl⟩
         · change (s₁ : ℝ) ≤ (s₁ : ℝ) + (u : ℝ) * ((s₂ : ℝ) - (s₁ : ℝ))
-          nlinarith [u.2.1, hle']
+          nlinarith [u.property.1, hle']
         · change (s₁ : ℝ) + (u : ℝ) * ((s₂ : ℝ) - (s₁ : ℝ)) ≤ (s₂ : ℝ)
-          nlinarith [u.2.2, hle']
+          nlinarith [u.property.2, hle']
     rw [heq]; exact (continuous_pathMin.comp hr_cont).measurable
   · have hemp : Set.Icc s₁ s₂ = ∅ := Set.Icc_eq_empty hle
     simp only [hemp, Set.image_empty]; exact measurable_const

@@ -48,6 +48,11 @@ $\varphi_1, \dots, \varphi_k : (\iota \to \mathbb{Z}/p\mathbb{Z}) \to_{\mathbb{Z
 - `BooleanCube.equidistribution_fin_four_zmod_three_witness`,
   `BooleanCube.equidistribution_dependent_zmod_three_witness`,
   `BooleanCube.lower_bound_tight_fin_two_zmod_three_witness`: nontrivial witnesses.
+
+## References
+
+* Thomas Karam, *On the expressive power of mod-$p$ linear forms on the Boolean cube*,
+  arXiv:2309.14229 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -435,8 +440,7 @@ private lemma isMultilinear_C_mul {ι R : Type*} [CommRing R] (c : R) {P : MvPol
   · subst hc; simp at hm
   · have hsupp : (MvPolynomial.C c * P).support ⊆ P.support := by
       intro m' hm'
-      rw [MvPolynomial.mem_support_iff, ← MvPolynomial.smul_eq_C_mul, MvPolynomial.coeff_smul,
-        smul_eq_mul] at hm'
+      rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_C_mul] at hm'
       exact MvPolynomial.mem_support_iff.mpr (right_ne_zero_of_mul hm')
     exact hP m (hsupp hm) j
 
@@ -466,7 +470,7 @@ private lemma finset_sum_single_apply {ι : Type*} [DecidableEq ι] (s : Finset 
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finsupp.add_apply, ih]
+    rw [Finset.sum_insert ha, add_apply, ih]
     by_cases hja : j = a
     · subst hja; simp [ha]
     · simp [hja]
@@ -585,7 +589,7 @@ private lemma exists_subcube_eval_ne_zero {ι R : Type*} [DecidableEq ι] [CommR
       ∑ m ∈ Q.support,
         MvPolynomial.C (Q.coeff m * ∏ j ∈ m.support \ S,
           if hj : j ∈ S then (1 : R) else boolBit (z ⟨j, hj⟩)) *
-          ∏ u ∈ S.attach.filter (fun u ↦ u.1 ∈ m.support), MvPolynomial.X u := by
+          ∏ u ∈ S.attach.filter (fun u ↦ u.val ∈ m.support), MvPolynomial.X u := by
     dsimp only [R_z, f]
     conv_lhs => rw [hQ_as_prod, map_sum]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
@@ -593,11 +597,11 @@ private lemma exists_subcube_eval_ne_zero {ι R : Type*} [DecidableEq ι] [CommR
     simp only [MvPolynomial.eval₂Hom_X']
     rw [← Finset.prod_inter_mul_prod_sdiff m.support S substMap]
     have hS_part : (∏ j ∈ m.support ∩ S, substMap j) =
-        ∏ u ∈ S.attach.filter (fun u ↦ u.1 ∈ m.support), MvPolynomial.X u :=
+        ∏ u ∈ S.attach.filter (fun u ↦ u.val ∈ m.support), MvPolynomial.X u :=
       Finset.prod_bij (fun j hj ↦ ⟨j, (Finset.mem_inter.mp hj).2⟩)
         (fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, (Finset.mem_inter.mp hj).1⟩)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun u hu ↦ ⟨u.1, Finset.mem_inter.mpr ⟨(Finset.mem_filter.mp hu).2, u.2⟩, rfl⟩)
+        (fun u hu ↦ ⟨u.val, Finset.mem_inter.mpr ⟨(Finset.mem_filter.mp hu).2, u.property⟩, rfl⟩)
         fun j hj ↦ by simp [substMap, (Finset.mem_inter.mp hj).2]
     have hdiff_part : (∏ j ∈ m.support \ S, substMap j) =
         MvPolynomial.C (∏ j ∈ m.support \ S,
@@ -607,7 +611,7 @@ private lemma exists_subcube_eval_ne_zero {ι R : Type*} [DecidableEq ι] [CommR
       have hjS : j ∉ S := (Finset.mem_sdiff.mp hj).2
       simp [substMap, hjS]
     rw [hS_part, hdiff_part,
-      mul_comm (∏ u ∈ S.attach.filter (fun u ↦ u.1 ∈ m.support), MvPolynomial.X u),
+      mul_comm (∏ u ∈ S.attach.filter (fun u ↦ u.val ∈ m.support), MvPolynomial.X u),
       ← mul_assoc, ← map_mul]
   have hRz_ml : isMultilinear R_z := by
     rw [hRz_decomp]
@@ -628,7 +632,7 @@ private lemma exists_subcube_eval_ne_zero {ι R : Type*} [DecidableEq ι] [CommR
         simp [hj₀m] at hval
       · simp
     · have hdiff_empty : m₀.support \ S = ∅ := Finset.sdiff_self S
-      have hfilt_univ : S.attach.filter (fun u ↦ u.1 ∈ m₀.support) = Finset.univ := by
+      have hfilt_univ : S.attach.filter (fun u ↦ u.val ∈ m₀.support) = Finset.univ := by
         ext u; simp [S]
       rw [hdiff_empty, Finset.prod_empty, mul_one, hfilt_univ, prod_X_eq_monomial,
         MvPolynomial.coeff_C_mul, MvPolynomial.coeff_monomial]

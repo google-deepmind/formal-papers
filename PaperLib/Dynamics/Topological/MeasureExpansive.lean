@@ -65,6 +65,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Springer-Verlag, New York, 1982, `doi:10.1007/978-1-4612-5775-2`.
 - Nobuo Aoki and Koichi Hiraide, *Topological Theory of Dynamical Systems: Recent Advances*,
   North-Holland Mathematical Library **52**, North-Holland, Amsterdam, 1994.
+* C. A. Morales, *A measure-theoretic expansion exponent*, arXiv:2504.16456 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

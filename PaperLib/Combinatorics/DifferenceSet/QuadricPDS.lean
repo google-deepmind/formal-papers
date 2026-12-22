@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Zify
+import TauCeti.LinearAlgebra.QuadraticForm.CharTwo
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 
@@ -58,6 +59,11 @@ When `Q` is nondegenerate with `Module.finrank K V = 2 * m` (`1 ≤ m`) and fini
 - `Finset.isTypeIIPDS_quadricZeroFinset_of_finiteQuadricSign_eq_one`,
   `Finset.isTypeIIPDS_quadricZeroFinset_of_finiteQuadricSign_eq_neg_one`,
   `Finset.isTypeIIPDS_quadricZeroFinset_of_finrank_two_neg_one`.
+
+## References
+
+* James A. Davis, Sophie Huczynska, Laura Johnson, John Polhill, *Denniston partial difference
+  sets exist in the odd prime case*, arXiv:2311.00512 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -228,7 +234,7 @@ private lemma card_filter_eq_zero_and_polar_eq_zero {K V : Type*} [Field K] [Fin
   have : FiniteDimensional K V := Module.finite_of_finrank_pos (by omega)
   have hker : Q.polarBilin.ker = ⊥ :=
     LinearMap.BilinForm.Nondegenerate.ker_eq_bot
-      ((QuadraticMap.nondegenerate_polarBilin_iff_of_even_finrank Q ⟨m, by omega⟩).mpr hQ)
+      ((QuadraticMap.nondegenerate_polar_iff_of_even_finrank (Q := Q) ⟨m, by omega⟩).mpr hQ)
   obtain ⟨y, hyQ, hdy⟩ := QuadraticMap.exists_hyperbolicPartner hker hd hdQ
   set H : Submodule K V := Submodule.span K ({d, y} : Set V)
   set W : Submodule K V := LinearMap.BilinForm.orthogonal Q.polarBilin H
@@ -250,7 +256,7 @@ private lemma card_filter_eq_zero_and_polar_eq_zero {K V : Type*} [Field K] [Fin
     · rintro ⟨a, w⟩ haw
       rw [mem_product, mem_filter] at haw
       have hw_orth : QuadraticMap.polar Q d (w : V) = 0 :=
-        LinearMap.BilinForm.mem_orthogonal_iff.mp w.2 d hd_mem
+        LinearMap.BilinForm.mem_orthogonal_iff.mp w.property d hd_mem
       have hQv : Q (a • d + (w : V)) = 0 := by
         rw [QuadraticMap.map_add Q, QuadraticMap.map_smul, hdQ, smul_zero, zero_add,
           QuadraticMap.polar_smul_left, hw_orth, smul_zero, add_zero]
@@ -265,7 +271,7 @@ private lemma card_filter_eq_zero_and_polar_eq_zero {K V : Type*} [Field K] [Fin
         rw [sub_eq_sub_iff_add_eq_add, add_comm (w₂ : V)]
         exact heq
       have hbot : (a₁ - a₂) • d ∈ H ⊓ W :=
-        Submodule.mem_inf.mpr ⟨Submodule.smul_mem H _ hd_mem, hdiff ▸ (w₂ - w₁).2⟩
+        Submodule.mem_inf.mpr ⟨Submodule.smul_mem H _ hd_mem, hdiff ▸ (w₂ - w₁).property⟩
       rw [hcompl.disjoint.eq_bot, Submodule.mem_bot, smul_eq_zero] at hbot
       have ha : a₁ = a₂ := sub_eq_zero.mp (hbot.resolve_right hd)
       subst ha
@@ -300,11 +306,11 @@ private lemma card_filter_eq_zero_and_polar_eq_zero {K V : Type*} [Field K] [Fin
         Finset.univ := by
       rw [filter_eq_self]
       intro w _
-      have hw0 : w = 0 := Subtype.ext ((Submodule.mem_bot K).mp (hWbot ▸ w.2))
+      have hw0 : w = 0 := Subtype.ext ((Submodule.mem_bot K).mp (hWbot ▸ w.property))
       rw [hw0, map_zero]
     have hWcard : Fintype.card W = 1 := by
       rw [Fintype.card_eq_one_iff]
-      exact ⟨0, fun w ↦ Subtype.ext ((Submodule.mem_bot K).mp (hWbot ▸ w.2))⟩
+      exact ⟨0, fun w ↦ Subtype.ext ((Submodule.mem_bot K).mp (hWbot ▸ w.property))⟩
     have hε : Q.finiteQuadricSign = 1 := by
       have hge : 2 ≤ ((Finset.univ : Finset V).filter fun v ↦ Q v = 0).card := by
         have hsub : ({0, d} : Finset V) ⊆ (Finset.univ : Finset V).filter fun v ↦ Q v = 0 := by
@@ -757,7 +763,8 @@ private lemma exists_plane_of_ne_zero {K V : Type*} [Field K] [Fintype K] [AddCo
     have huQ : Q u ≠ 0 := hu'.ne_zero
     have hud : QuadraticMap.polar Q u d = 0 := by
       rw [QuadraticMap.polar_comm]
-      exact LinearMap.BilinForm.mem_orthogonal_iff.mp u'.2 d (Submodule.mem_span_singleton_self d)
+      exact LinearMap.BilinForm.mem_orthogonal_iff.mp u'.property d
+        (Submodule.mem_span_singleton_self d)
     have hdd_pol : QuadraticMap.polar Q d d = 2 * Q d := by
       rw [QuadraticMap.polar_self, nsmul_eq_mul, Nat.cast_ofNat]
     have huu_pol : QuadraticMap.polar Q u u = 2 * Q u := by
@@ -808,7 +815,7 @@ theorem addDiffCount_quadricZeroFinset_of_ne_zero {K V : Type*} [Field K] [Finty
   have : FiniteDimensional K V := Module.finite_of_finrank_pos (by omega)
   have hker : Q.polarBilin.ker = ⊥ :=
     LinearMap.BilinForm.Nondegenerate.ker_eq_bot
-      ((QuadraticMap.nondegenerate_polarBilin_iff_of_even_finrank Q ⟨m, by omega⟩).mpr hQ)
+      ((QuadraticMap.nondegenerate_polar_iff_of_even_finrank (Q := Q) ⟨m, by omega⟩).mpr hQ)
   obtain ⟨H, hd_mem, hHfin, hcompl, hHnondeg, hWnondeg, hL_card, hL0_int⟩ :=
     exists_plane_of_ne_zero Q hker hm hV hd hdQ
   set W : Submodule K V := LinearMap.BilinForm.orthogonal Q.polarBilin H
@@ -855,7 +862,7 @@ theorem addDiffCount_quadricZeroFinset_of_ne_zero {K V : Type*} [Field K] [Finty
                 rw [QuadraticMap.IsometryEquiv.prodRestrictOrthogonal_apply] at h
                 exact h
               have hw_orth : QuadraticMap.polar Q d ((eProd.symm v).2 : V) = 0 :=
-                LinearMap.BilinForm.mem_orthogonal_iff.mp (eProd.symm v).2.2 d hd_mem
+                LinearMap.BilinForm.mem_orthogonal_iff.mp (eProd.symm v).2.property d hd_mem
               rw [← hv_sum, QuadraticMap.polar_add_right, hw_orth, add_zero] at hvP
               exact hvP,
             by
@@ -873,7 +880,7 @@ theorem addDiffCount_quadricZeroFinset_of_ne_zero {K V : Type*} [Field K] [Finty
               have hsum : (eProd (h, w) : V) = (h : V) + (w : V) :=
                 QuadraticMap.IsometryEquiv.prodRestrictOrthogonal_apply Q H hcompl (h, w)
               have hw_orth : QuadraticMap.polar Q d (w : V) = 0 :=
-                LinearMap.BilinForm.mem_orthogonal_iff.mp w.2 d hd_mem
+                LinearMap.BilinForm.mem_orthogonal_iff.mp w.property d hd_mem
               rw [hsum, QuadraticMap.polar_add_right, hw_orth, add_zero]
               exact hhP⟩
         left_inv := fun ⟨v, _, _⟩ ↦ Subtype.ext (eProd.apply_symm_apply v)
@@ -887,19 +894,19 @@ theorem addDiffCount_quadricZeroFinset_of_ne_zero {K V : Type*} [Field K] [Finty
         left_inv := fun ⟨⟨_, _⟩, _, _⟩ ↦ rfl
         right_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ ↦ rfl }
     have : Finite {h : H // QuadraticMap.polar Q d h = -Q d} :=
-      Finite.of_injective (fun x ↦ (x.1 : V)) fun _ _ hxy ↦ Subtype.ext (Subtype.ext hxy)
+      Finite.of_injective (fun x ↦ (x.val : V)) fun _ _ hxy ↦ Subtype.ext (Subtype.ext hxy)
     have : Finite {h : H // QuadraticMap.polar Q d h = -Q d ∧ Q h = 0} :=
-      Finite.of_injective (fun x ↦ (x.1 : V)) fun _ _ hxy ↦ Subtype.ext (Subtype.ext hxy)
+      Finite.of_injective (fun x ↦ (x.val : V)) fun _ _ hxy ↦ Subtype.ext (Subtype.ext hxy)
     have : ∀ h : {h : H // QuadraticMap.polar Q d h = -Q d},
-        Finite {w : W // (Q.restrict W) w = -Q (h.1 : V)} := fun _ ↦
-      Finite.of_injective (fun x ↦ (x.1 : V)) fun _ _ hxy ↦ Subtype.ext (Subtype.ext hxy)
+        Finite {w : W // (Q.restrict W) w = -Q (h.val : V)} := fun _ ↦
+      Finite.of_injective (fun x ↦ (x.val : V)) fun _ _ hxy ↦ Subtype.ext (Subtype.ext hxy)
     let : Fintype {h : H // QuadraticMap.polar Q d h = -Q d} := Fintype.ofFinite _
     let : ∀ h : {h : H // QuadraticMap.polar Q d h = -Q d},
-        Fintype {w : W // (Q.restrict W) w = -Q (h.1 : V)} := fun _ ↦ Fintype.ofFinite _
+        Fintype {w : W // (Q.restrict W) w = -Q (h.val : V)} := fun _ ↦ Fintype.ofFinite _
     have hsigma_card :
         (addDiffCount (quadricZeroFinset Q) (quadricZeroFinset Q) d : ℤ) =
           ∑ h : {h : H // QuadraticMap.polar Q d h = -Q d},
-            (Nat.card {w : W // (Q.restrict W) w = -Q (h.1 : V)} : ℤ) := by
+            (Nat.card {w : W // (Q.restrict W) w = -Q (h.val : V)} : ℤ) := by
       rw [hfilter_nat, Nat.card_congr (hprod_equiv.trans hsig), Nat.card_eq_fintype_card,
         Fintype.card_sigma]
       push_cast
@@ -911,8 +918,8 @@ theorem addDiffCount_quadricZeroFinset_of_ne_zero {K V : Type*} [Field K] [Finty
     let A : ℤ := q ^ (2 * m - 3)
     let B : ℤ := εW * q ^ (m - 2)
     have hterm : ∀ h : {h : H // QuadraticMap.polar Q d h = -Q d},
-        (Nat.card {w : W // (Q.restrict W) w = -Q (h.1 : V)} : ℤ) =
-          (A - B) + if Q (h.1 : V) = 0 then q * B else 0 := by
+        (Nat.card {w : W // (Q.restrict W) w = -Q (h.val : V)} : ℤ) =
+          (A - B) + if Q (h.val : V) = 0 then q * B else 0 := by
       intro h
       split_ifs with hh0
       · rw [hh0, neg_zero]
@@ -936,10 +943,10 @@ theorem addDiffCount_quadricZeroFinset_of_ne_zero {K V : Type*} [Field K] [Finty
       rw [← Nat.card_eq_fintype_card, hL_card]
     have hL0_fin :
         (((Finset.univ : Finset {h : H // QuadraticMap.polar Q d h = -Q d}).filter
-          fun h ↦ Q (h.1 : V) = 0).card : ℤ) = 1 + ε₂ := by
+          fun h ↦ Q (h.val : V) = 0).card : ℤ) = 1 + ε₂ := by
       rw [← hL0_int]
       congr 1
-      have heq : {h : {h : H // QuadraticMap.polar Q d h = -Q d} // Q (h.1 : V) = 0} ≃
+      have heq : {h : {h : H // QuadraticMap.polar Q d h = -Q d} // Q (h.val : V) = 0} ≃
           {h : H // QuadraticMap.polar Q d h = -Q d ∧ Q h = 0} :=
         { toFun := fun ⟨⟨h, hhP⟩, hhQ⟩ ↦ ⟨h, hhP, hhQ⟩
           invFun := fun ⟨h, hhP, hhQ⟩ ↦ ⟨⟨h, hhP⟩, hhQ⟩
@@ -1262,7 +1269,7 @@ private lemma nondegenerate_mulPair (K : Type*) [Field K] :
   intro p hp
   have hker2 : (QuadraticForm.dualProd K K).polarBilin.ker = ⊥ :=
     LinearMap.BilinForm.Nondegenerate.ker_eq_bot
-      ((QuadraticMap.nondegenerate_polarBilin_iff_of_even_finrank (QuadraticForm.dualProd K K)
+      ((QuadraticMap.nondegenerate_polar_iff_of_even_finrank (Q := QuadraticForm.dualProd K K)
         ⟨1, by rw [Module.finrank_prod, Subspace.dual_finrank_eq, Module.finrank_self]⟩).mpr
         (QuadraticMap.nondegenerate_dualProd K))
   apply e.toLinearEquiv.injective

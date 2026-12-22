@@ -60,6 +60,11 @@ with positive-definite Fisher information matrix:
   `ProbabilityTheory.infoMatrix_symmAverage_posDef`,
   `ProbabilityTheory.l2CondNumber_infoMatrix_symmAverage_le`,
   `ProbabilityTheory.IsLocallyKOptimal.symmAverage`.
+
+## References
+
+* Hao-sheng Jiang, Jia-li Chen, Chong-qi Zhang, *Constructing $K-$optimal designs for different
+  Scheff\'{e} models*, arXiv:2210.07922 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,7 +97,8 @@ theorem map_apply {X Y : Type*} (σ : X → Y) (ξ : DiscreteDesign X) (y : Y) :
     ξ.map σ y = ∑ x ∈ ξ.support, @ite ℝ (σ x = y) (Classical.propDecidable _) (ξ x) 0 := by
   classical
   rw [apply_eq, map_def, Finsupp.mapDomain, Finsupp.sum_apply, Finsupp.sum, ← support_def]
-  exact Finset.sum_congr rfl fun x _ ↦ by rw [Finsupp.single_apply, apply_eq]
+  exact Finset.sum_congr rfl fun x _ ↦ by
+    rw [Finsupp.single_apply, apply_eq]; exact if_congr eq_comm rfl rfl
 
 /-- The support of a pushforward design `ξ.map σ` is contained in `ξ.support.image σ`. -/
 theorem map_support_subset {X Y : Type*} [DecidableEq Y] (σ : X → Y) (ξ : DiscreteDesign X) :

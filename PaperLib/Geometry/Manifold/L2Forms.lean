@@ -4,7 +4,10 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 public import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 
@@ -45,6 +48,11 @@ directly on `TauCeti.riemannianVolume`, `TauCeti.Manifold.integral_divergence_eq
 * `TauCeti.Manifold.hasDistributionalExtDeriv_of_contMDiff`: consistency with classical
   differentials of `C¹` complex functions via
   `TauCeti.Manifold.integral_mul_divergence_of_hasCompactSupport_right`.
+
+## References
+
+* El Maati Ouhabaz, *Weak type $(1,1)$ estimates for Riesz transforms of elliptic operators and
+  magnetic Schrödinger operators*, arXiv:2610.19469 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -338,7 +346,7 @@ theorem measurable_apply_borelOrthonormalFrame_of_continuous_section
           have h1 : Continuous (fun y : e.baseSet ↦
               (e ⟨(y : M), e.orthonormalBasis b y i⟩).2) := by
             refine continuous_snd.comp (e.continuousOn.comp_continuous hsec_cont fun y ↦ ?_)
-            rw [e.mem_source]; exact y.2
+            rw [e.mem_source]; exact y.property
           exact (continuous_apply j).comp (b.equivFun.toContinuousLinearEquiv.continuous.comp h1)
         have hlim := (hcomp.continuousAt (x := ⟨x, hx⟩)).tendsto
         rw [ContinuousWithinAt]
@@ -349,7 +357,7 @@ theorem measurable_apply_borelOrthonormalFrame_of_continuous_section
         have hnhds := hopen_sub.map_nhds_eq ⟨x, hx⟩
         rw [← hnhds, Filter.tendsto_map'_iff]
         simpa only [dite_eq_left_of_eq_true (eq_true hx)] using
-          hlim.congr fun y ↦ by simp [y.2]
+          hlim.congr fun y ↦ by simp [y.property]
       have hsum_cont : ContinuousOn (fun x : M ↦ ∑ j : Fin (Module.finrank ℝ E),
           (if hx : x ∈ e.baseSet then
             b.repr ((e ⟨x, e.orthonormalBasis b ⟨x, hx⟩ i⟩).2) j else 0) •
@@ -373,7 +381,7 @@ theorem measurable_apply_borelOrthonormalFrame_of_continuous_section
         rw [hlhs] at h2
         conv_lhs => rw [h2]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [map_smul, symmL_basis_eq_localFrame b hx j]
+        rw [map_smul, symmL_basis_eq_localFrame b j]
       conv_lhs => rw [show ((trivializationAt E (TangentSpace I) (α n)).orthonormalBasis
           (Module.finBasis ℝ E) ⟨x, hx⟩ i) = e.orthonormalBasis b ⟨x, hx⟩ i from rfl, hexp]
       rw [map_sum]
@@ -747,7 +755,8 @@ theorem HasDistributionalExtDeriv.ae_eq {u : M → ℂ}
     exact hae0.mono fun x hx ↦ sub_eq_zero.mp hx
   choose F hF hFeq using fun x : M ↦
     (trivializationAt E (TangentSpace I) x).exists_contMDiff_eventuallyEq_localFrame
-      (I := I) (Module.finBasis ℝ E) (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) x)
+      (I := I) (Module.finBasis ℝ E) le_rfl
+      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) x)
   have hW : ∀ x : M, ∃ W : Set M, IsOpen W ∧ x ∈ W ∧
       W ⊆ (trivializationAt E (TangentSpace I) x).baseSet ∧
       ∀ i, ∀ y ∈ W, F x i y =
@@ -758,7 +767,7 @@ theorem HasDistributionalExtDeriv.ae_eq {u : M → ℂ}
           (Module.finBasis ℝ E) i y :=
       Filter.eventually_and.mpr ⟨(trivializationAt E (TangentSpace I) x).open_baseSet.mem_nhds
         (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) x),
-        Filter.eventually_all.mpr (hFeq x)⟩
+        hFeq x⟩
     obtain ⟨W, hWsub, hWopen, hxW⟩ := mem_nhds_iff.mp hall
     exact ⟨W, hWopen, hxW, fun y hy ↦ (hWsub hy).1, fun i y hy ↦ (hWsub hy).2 i⟩
   choose W hWopen hxW hWbase hWF using hW
@@ -810,7 +819,7 @@ theorem hasDistributionalExtDeriv_of_contMDiff {u : M → ℂ} (hu : ContMDiff I
         (φ := Complex.imCLM) (g := u) Complex.imCLM.differentiableAt hd v |>.trans
         (by rw [Complex.imCLM.fderiv]; rfl)
     rw [h1, h2]
-    simpa [mul_comm Complex.I] using (Complex.re_add_im (mvfderiv I u x v)).symm
+    simp [mul_comm Complex.I]
   refine ⟨hu.continuous.locallyIntegrable, ?_, fun X hX hXc ↦ ?_⟩
   · have hmeas : Measurable (fun x : M ↦ WithLp.toLp 2 (fun i : Fin (Module.finrank ℝ E) ↦
         mvfderiv I u x (borelOrthonormalFrame I M x i))) := by

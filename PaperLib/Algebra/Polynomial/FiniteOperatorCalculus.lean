@@ -39,6 +39,11 @@ shift-invariant algebra, and kernel characterization of delta operators.
   `Polynomial.Rota.IsShiftInvariant.comm`: Rota expansion formula and commutativity of `𝒜_h`.
 * `Polynomial.Rota.IsDeltaOperator.apply_ne_zero_of_natDegree_pos`,
   `Polynomial.Rota.IsDeltaOperator.eq_C_of_apply_eq_zero`: kernel of delta operators.
+
+## References
+
+* Miguel A. Rodríguez, Piergiulio Tempesta, *A new discretization of the Euler equation via the
+  finite operator theory*, arXiv:2507.05040 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

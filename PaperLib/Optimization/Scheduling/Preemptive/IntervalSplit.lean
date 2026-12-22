@@ -39,6 +39,11 @@ partitioning, and idle-gap detection for preemptive single-machine schedules:
   `PreemptiveScheduling.findIdleGap_spec`, `PreemptiveScheduling.findIdleGap_eq_none_implies`,
   `PreemptiveScheduling.gapCount_eq_zero_of_covered`,
   `PreemptiveScheduling.gapCount_pos_iff_isSome`, `PreemptiveScheduling.gapCount_insert_spec`.
+
+## References
+
+* Artem Fomin, Boris Goldengorin, *An efficient model for the preemptive single machine
+  scheduling of equal-length jobs*, arXiv:2012.08152 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

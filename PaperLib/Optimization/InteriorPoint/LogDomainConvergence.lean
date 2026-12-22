@@ -32,6 +32,12 @@ method (LDIPM) for inequality-constrained convex quadratic programs on canonical
   `Optimization.InteriorPoint.longstepGuardedStopIter_spec`.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Jordan Leung, Frank Permenter, Ilya V. Kolmanovsky, *A Computationally Governed Log-domain
+  Interior-point Method for Model Predictive Control*, arXiv:2205.05648 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -1180,7 +1186,7 @@ theorem longstepGuardedIter_terminates [Fintype ιp] [Fintype ιm]
       by_cases hEmpty : good = ∅
       · rw [hEmpty, Finset.card_empty]
         exact Nat.zero_le R
-      · have hNe : good.Nonempty := Finset.nonempty_iff_ne_empty.mpr hEmpty
+      · have hNe : good.Nonempty := Finset.ne_empty_iff_nonempty.mp hEmpty
         set k_max := good.max' hNe
         have hkMaxMem : k_max ∈ good := Finset.max'_mem good hNe
         set good' := good.erase k_max

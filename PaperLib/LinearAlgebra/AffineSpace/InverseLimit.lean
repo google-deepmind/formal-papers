@@ -76,6 +76,8 @@ necessarily countable) directed preorders, proved unconditionally under standard
 - A. Grothendieck and J. Dieudonné, *Éléments de géométrie algébrique : III. Étude cohomologique
   des faisceaux cohérents, Première partie*, Publ. Math. Inst. Hautes Études Sci. **11** (1961),
   5–167, `doi:10.1007/bf02684890` (Ch. 0, §13, Mittag-Leffler condition for projective systems).
+* Tullio Ceccherini-Silberstein, Michel Coornaert, Xuan Kien Phung, *On linear shifts of finite
+  type and their endomorphisms*, arXiv:2011.14191 (2020) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -229,7 +231,7 @@ private lemma directed_image_family
     (X : ∀ i, AffineSubspace K (P i))
     (hmap : ∀ {i j : I} (hij : i ≤ j), Set.MapsTo (f hij) (X j) (X i))
     (i : I) :
-    Directed (· ≥ ·) (fun j : {j : I // i ≤ j} ↦ (X j.1).map (f j.2)) := by
+    Directed (· ≥ ·) (fun j : {j : I // i ≤ j} ↦ (X j.val).map (f j.property)) := by
   rintro ⟨j₁, hj₁⟩ ⟨j₂, hj₂⟩
   obtain ⟨k, hk₁, hk₂⟩ := exists_ge_ge j₁ j₂
   refine ⟨⟨k, hj₁.trans hk₁⟩, ?_, ?_⟩
@@ -254,18 +256,18 @@ theorem exists_image_stabilizes_of_finiteDimensional
     (i : I) :
     ∃ (j₀ : I) (hij₀ : i ≤ j₀),
       (∀ (k : I) (hjk : j₀ ≤ k), (X k).map (f (hij₀.trans hjk)) = (X j₀).map (f hij₀)) ∧
-      (⨅ j : {j : I // i ≤ j}, (X j.1).map (f j.2)) = (X j₀).map (f hij₀) := by
+      (⨅ j : {j : I // i ≤ j}, (X j.val).map (f j.property)) = (X j₀).map (f hij₀) := by
   have : Nonempty {j : I // i ≤ j} := ⟨⟨i, le_rfl⟩⟩
   have hne : ∀ j : {j : I // i ≤ j},
-      (((X j.1).map (f j.2) : AffineSubspace K (P i)) : Set (P i)).Nonempty :=
-    fun j ↦ (hX j.1).image (f j.2)
+      (((X j.val).map (f j.property) : AffineSubspace K (P i)) : Set (P i)).Nonempty :=
+    fun j ↦ (hX j.val).image (f j.property)
   have hdir := directed_image_family f f_comp X hmap i
   obtain ⟨⟨j₀, hij₀⟩, hj₀⟩ := exists_iInf_eq_of_directed hne hdir
   refine ⟨j₀, hij₀, fun k hjk ↦ le_antisymm ?_ ?_, hj₀⟩
   · rintro _ ⟨z, hz, rfl⟩
     exact ⟨f hjk z, hmap hjk hz, f_comp hij₀ hjk z⟩
   · rw [← hj₀]
-    exact iInf_le (fun j : {j : I // i ≤ j} ↦ (X j.1).map (f j.2)) ⟨k, hij₀.trans hjk⟩
+    exact iInf_le (fun j : {j : I // i ≤ j} ↦ (X j.val).map (f j.property)) ⟨k, hij₀.trans hjk⟩
 
 private lemma map_eq_self_of_id
     {Q : Type*} {W : Type*} [AddCommGroup W] [Module K W] [AddTorsor W Q]
@@ -323,30 +325,31 @@ private lemma minimal_maps_surjective
     (hMmin : ∀ Y ∈ compatibleSubsystems f X, Y ≤ M → M ≤ Y)
     {i j : I} (hij : i ≤ j) {x : P i} (hx : x ∈ M i) :
     ∃ y ∈ M j, f hij y = x := by
-  let M' : ∀ i, AffineSubspace K (P i) := fun i ↦ ⨅ j : {j : I // i ≤ j}, (M j.1).map (f j.2)
+  let M' : ∀ i, AffineSubspace K (P i) :=
+    fun i ↦ ⨅ j : {j : I // i ≤ j}, (M j.val).map (f j.property)
   have hM'_le_M : M' ≤ M := fun i ↦
-    (iInf_le (fun j : {j : I // i ≤ j} ↦ (M j.1).map (f j.2)) ⟨i, le_rfl⟩).trans_eq
+    (iInf_le (fun j : {j : I // i ≤ j} ↦ (M j.val).map (f j.property)) ⟨i, le_rfl⟩).trans_eq
       (map_eq_self_of_id (f le_rfl) (f_id i) (M i))
   have hM'𝒮 : M' ∈ compatibleSubsystems f X := by
     refine ⟨fun i ↦ (hM'_le_M i).trans (hM𝒮.1 i), fun i ↦ ?_, fun {i j} hij x hx ↦ ?_⟩
     · obtain ⟨j₀, hij₀, _, hj₀⟩ :=
         exists_image_stabilizes_of_finiteDimensional f f_comp M hM𝒮.2.1 hM𝒮.2.2 i
-      change ((⨅ j : {j : I // i ≤ j}, (M j.1).map (f j.2) :
+      change ((⨅ j : {j : I // i ≤ j}, (M j.val).map (f j.property) :
         AffineSubspace K (P i)) : Set (P i)).Nonempty
       rw [hj₀]
       exact (hM𝒮.2.1 j₀).image (f hij₀)
-    · change f hij x ∈ ⨅ k : {k : I // i ≤ k}, (M k.1).map (f k.2)
+    · change f hij x ∈ ⨅ k : {k : I // i ≤ k}, (M k.val).map (f k.property)
       rw [mem_iInf_iff]
       rintro ⟨k, hik⟩
       obtain ⟨l, hjl, hkl⟩ := exists_ge_ge j k
       have hxl : x ∈ (M l).map (f hjl) :=
-        (iInf_le (fun u : {u : I // j ≤ u} ↦ (M u.1).map (f u.2)) ⟨l, hjl⟩) hx
+        (iInf_le (fun u : {u : I // j ≤ u} ↦ (M u.val).map (f u.property)) ⟨l, hjl⟩) hx
       obtain ⟨z, hz, rfl⟩ := hxl
       refine ⟨f hkl z, hM𝒮.2.2 hkl hz, ?_⟩
       rw [f_comp hij hjl z, f_comp hik hkl z]
   have hM'_eq : M' = M := le_antisymm hM'_le_M (hMmin M' hM'𝒮 hM'_le_M)
   have hx' : x ∈ M' i := hM'_eq.symm ▸ hx
-  exact (iInf_le (fun u : {u : I // i ≤ u} ↦ (M u.1).map (f u.2)) ⟨j, hij⟩) hx'
+  exact (iInf_le (fun u : {u : I // i ≤ u} ↦ (M u.val).map (f u.property)) ⟨j, hij⟩) hx'
 
 omit [∀ i, FiniteDimensional K (V i)] in
 private lemma minimal_fiber_subsingleton

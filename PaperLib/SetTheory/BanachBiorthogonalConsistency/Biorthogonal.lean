@@ -300,7 +300,7 @@ theorem IsBiorthogonal.comp_injective {x : ι → E} {f : ι → StrongDual 𝕜
 biorthogonal system indexed by `J`. -/
 theorem IsBiorthogonal.subtype_restrict {x : ι → E} {f : ι → StrongDual 𝕜 E}
     (h : IsBiorthogonal x f) (J : Set ι) :
-    IsBiorthogonal (fun i : J ↦ x i.1) (fun i : J ↦ f i.1) :=
+    IsBiorthogonal (fun i : J ↦ x i.val) (fun i : J ↦ f i.val) :=
   h.comp_injective Subtype.val_injective
 
 /-- Rescaling `x i` by `(c i)⁻¹` and `f i` by `c i` for nonzero scalars `c i : 𝕜` preserves
@@ -464,7 +464,7 @@ theorem IsBiorthogonal.discreteTopology_range {x : ι → E} {f : ι → StrongD
   rw [discreteTopology_iff_isOpen_singleton]
   rintro ⟨_, i, rfl⟩
   have hopen : IsOpen ((Subtype.val : Set.range x → E) ⁻¹' ((f i) ⁻¹' ({0}ᶜ : Set 𝕜))) :=
-    (isOpen_compl_singleton.preimage (f i).continuous).preimage continuous_subtype_val
+    (isOpen_compl_singleton.preimage (f i).continuous).preimage continuous_subtypeVal
   convert hopen using 1
   ext ⟨_, j, rfl⟩
   simp only [Set.mem_singleton_iff, Set.mem_preimage, Set.mem_compl_iff, Subtype.ext_iff]
@@ -657,11 +657,11 @@ theorem IsBiorthogonal.exists_uncountable_unit_isBoundedBiorthogonal
     {x : ι → E} {f : ι → StrongDual 𝕜 E} (h : IsBiorthogonal x f) (hι : ¬ Countable ι) :
     ∃ (K : ℕ) (J : Set ι), 1 ≤ K ∧ ¬ J.Countable ∧
       IsBoundedBiorthogonal 1 (K : ℝ)
-        (fun i : J ↦ ((‖x i.1‖ : 𝕜)⁻¹) • x i.1)
-        (fun i : J ↦ (‖x i.1‖ : 𝕜) • f i.1) ∧
-      (∀ i : J, ‖((‖x i.1‖ : 𝕜)⁻¹) • x i.1‖ = 1) ∧
+        (fun i : J ↦ ((‖x i.val‖ : 𝕜)⁻¹) • x i.val)
+        (fun i : J ↦ (‖x i.val‖ : 𝕜) • f i.val) ∧
+      (∀ i : J, ‖((‖x i.val‖ : 𝕜)⁻¹) • x i.val‖ = 1) ∧
       ∀ i j : J, i ≠ j →
-        (K : ℝ)⁻¹ ≤ ‖((‖x i.1‖ : 𝕜)⁻¹) • x i.1 - ((‖x j.1‖ : 𝕜)⁻¹) • x j.1‖ := by
+        (K : ℝ)⁻¹ ≤ ‖((‖x i.val‖ : 𝕜)⁻¹) • x i.val - ((‖x j.val‖ : 𝕜)⁻¹) • x j.val‖ := by
   have hc_ne : ∀ i : ι, (‖x i‖ : 𝕜) ≠ 0 :=
     fun i ↦ RCLike.ofReal_ne_zero.mpr (h.norm_pos_left i).ne'
   have hunit : ∀ i : ι, ‖((‖x i‖ : 𝕜)⁻¹) • x i‖ = 1 := fun i ↦ by
@@ -681,10 +681,10 @@ theorem IsBiorthogonal.exists_uncountable_unit_isBoundedBiorthogonal
     exact hι (Set.countable_univ_iff.mp (hcover ▸ Set.countable_iUnion hall))
   obtain ⟨n, hn⟩ := hex_uncount
   have hbio_B : IsBoundedBiorthogonal 1 ((n + 1 : ℕ) : ℝ)
-      (fun i : B n ↦ ((‖x i.1‖ : 𝕜)⁻¹) • x i.1)
-      (fun i : B n ↦ (‖x i.1‖ : 𝕜) • f i.1) :=
-    ⟨hbio_all.subtype_restrict (B n), fun i ↦ (hunit i.1).le, fun i ↦ i.2⟩
-  refine ⟨n + 1, B n, Nat.succ_le_succ (Nat.zero_le n), hn, hbio_B, fun i ↦ hunit i.1,
+      (fun i : B n ↦ ((‖x i.val‖ : 𝕜)⁻¹) • x i.val)
+      (fun i : B n ↦ (‖x i.val‖ : 𝕜) • f i.val) :=
+    ⟨hbio_all.subtype_restrict (B n), fun i ↦ (hunit i.val).le, fun i ↦ i.property⟩
+  refine ⟨n + 1, B n, Nat.succ_le_succ (Nat.zero_le n), hn, hbio_B, fun i ↦ hunit i.val,
     fun i j hij ↦ hbio_B.isBiorthogonal.inv_le_norm_sub_of_norm_le (by positivity)
       (hbio_B.2.2 i) hij⟩
 

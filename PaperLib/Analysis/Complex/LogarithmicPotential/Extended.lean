@@ -41,6 +41,11 @@ supported finite Borel measures without atom-free or integrability hypotheses.
   `MeasureTheory.lowerSemicontinuous_extLogPotentialℂ`,
   `MeasureTheory.lowerSemicontinuous_extLogPotential`: unconditional extended Principle of Descent
   and lower semicontinuity.
+
+## References
+
+* Arno B. J. Kuijlaars, *Extremal polynomials on the $n$-grid*, arXiv:2301.01591 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -760,7 +765,7 @@ theorem measure_compl_eq_zero_of_tendsto_compactlySupported {ι : Type*} {l : Fi
   have : Countable t := ht_cnt.to_subtype
   refine measure_mono_null ht_cov ?_
   rw [biUnion_eq_iUnion]
-  exact measure_iUnion_null fun x ↦ (hU x.1 (ht_sub x.2)).2.2.2
+  exact measure_iUnion_null fun x ↦ (hU x.val (ht_sub x.property)).2.2.2
 
 private lemma exists_cutoff_compactlySupported_one_on (K : Set ℂ) (hK : IsCompact K) :
     ∃ χ : C_c(ℂ, ℝ), Set.EqOn χ 1 K ∧ ∀ w, χ w ∈ Set.Icc 0 1 := by
@@ -986,7 +991,7 @@ theorem extLogPotentialℂ_le_liminf_of_tendsto {ι : Type*} {l : Filter ι} [l.
     _ = Filter.liminf (fun i ↦ extLogPotentialℂ (μs i) (z i)) l := EReal.add_sub_cancel_right
 
 /-- Lower semicontinuity of `extLogPotentialℂ η` on `ℂ` for any fixed compactly supported finite
-Borel measure `η` on `ℂ` (`\label{thm:extended-principle-of-descent}(i)`). -/
+Borel measure `η` on `ℂ` (`(i)`). -/
 theorem lowerSemicontinuous_extLogPotentialℂ {η : Measure ℂ} [IsFiniteMeasure η]
     {K : Set ℂ} (hK : IsCompact K) (hη : η Kᶜ = 0) :
     LowerSemicontinuous (extLogPotentialℂ η) := by

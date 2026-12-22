@@ -220,11 +220,11 @@ private lemma sum_zmod_fourier_norm_sqF {N : ℕ} [NeZero N]
 
 private noncomputable def saDecompF {A : Type*} [NonUnitalCStarAlgebra A]
     {d : ℕ} (F : Fin d → A) : Fin (2 * d) → A := fun idx ↦
-  if h : idx.1 < d then
-    (((2⁻¹ : ℝ) : ℂ) • (F ⟨idx.1, h⟩ + star (F ⟨idx.1, h⟩)))
+  if h : idx.val < d then
+    (((2⁻¹ : ℝ) : ℂ) • (F ⟨idx.val, h⟩ + star (F ⟨idx.val, h⟩)))
   else
     (((-(2⁻¹ : ℝ) : ℂ) * Complex.I) •
-      (F ⟨idx.1 - d, by omega⟩ - star (F ⟨idx.1 - d, by omega⟩)))
+      (F ⟨idx.val - d, by omega⟩ - star (F ⟨idx.val - d, by omega⟩)))
 
 private lemma saDecompF_isSelfAdjoint {A : Type*} [NonUnitalCStarAlgebra A]
     {d : ℕ} (F : Fin d → A) (idx : Fin (2 * d)) :
@@ -240,10 +240,10 @@ private lemma saDecompF_isSelfAdjoint {A : Type*} [NonUnitalCStarAlgebra A]
 
 private lemma saDecompF_recombine {A : Type*} [NonUnitalCStarAlgebra A]
     {d : ℕ} (F : Fin d → A) (l : Fin d) :
-    F l = saDecompF F ⟨l.1, by omega⟩ + Complex.I • saDecompF F ⟨l.1 + d, by omega⟩ := by
-  have h1 : l.1 < d := l.2
-  have h2 : ¬ (l.1 + d < d) := by omega
-  have hsub : (⟨l.1 + d - d, by omega⟩ : Fin d) = l := Fin.ext (by dsimp; omega)
+    F l = saDecompF F ⟨l.val, by omega⟩ + Complex.I • saDecompF F ⟨l.val + d, by omega⟩ := by
+  have h1 : l.val < d := l.isLt
+  have h2 : ¬ (l.val + d < d) := by omega
+  have hsub : (⟨l.val + d - d, by omega⟩ : Fin d) = l := Fin.ext (by dsimp; omega)
   dsimp only [saDecompF]
   simp only [h1, h2, ↓reduceDIte, hsub, smul_smul]
   have hI : Complex.I * (-(2⁻¹ : ℝ) * Complex.I) = ((2⁻¹ : ℝ) : ℂ) := by
@@ -262,9 +262,9 @@ private lemma saDecompF_central_mul {H : Type*} [NormedAddCommGroup H] [InnerPro
   dsimp only [saDecompF]
   split_ifs with h
   · rw [mul_smul_comm, mul_add, star_mul, hc.isStarProjection.isSelfAdjoint.star_eq,
-      hc.mul_comm (star (F ⟨idx.1, h⟩))]
+      hc.mul_comm (star (F ⟨idx.val, h⟩))]
   · rw [mul_smul_comm, mul_sub, star_mul, hc.isStarProjection.isSelfAdjoint.star_eq,
-      hc.mul_comm (star (F ⟨idx.1 - d, _⟩))]
+      hc.mul_comm (star (F ⟨idx.val - d, _⟩))]
 
 private lemma rademacher_fourier_conj_eqF {A : Type*} [NonUnitalCStarAlgebra A]
     {N : ℕ} [NeZero N] (e : ZMod N → ZMod N → A)
@@ -722,7 +722,7 @@ private lemma paving_recombine_boundF {A : Type*} [NonUnitalCStarAlgebra A] [Par
     [StarOrderedRing A] (τ : A →ₚ[ℂ] ℂ) (one : A) {d : ℕ} (F : Fin d → A)
     (S : Fin (2 * d) → A)
     (hrecomb : ∀ l : Fin d,
-      one * F l * one = S ⟨l.1, by omega⟩ + Complex.I • S ⟨l.1 + d, by omega⟩)
+      one * F l * one = S ⟨l.val, by omega⟩ + Complex.I • S ⟨l.val + d, by omega⟩)
     {q : A} (hq : IsStarProjection q) (hq1 : q * one = q) (h1q : one * q = q) :
     ∑ l : Fin d, ‖τ.toGNS (q * F l * q - τ (one * F l * one) • q)‖ ^ 2 ≤
       2 * ∑ idx : Fin (2 * d), ‖τ.toGNS (q * (S idx - τ (S idx) • one) * q)‖ ^ 2 := by
@@ -734,44 +734,44 @@ private lemma paving_recombine_boundF {A : Type*} [NonUnitalCStarAlgebra A] [Par
       _ = q * (one * F l * one) * q := by simp only [mul_assoc]
   have hterm : ∀ l : Fin d,
       ‖τ.toGNS (q * F l * q - τ (one * F l * one) • q)‖ ^ 2 ≤
-        2 * ‖τ.toGNS (q * (S ⟨l.1, by omega⟩ - τ (S ⟨l.1, by omega⟩) • one) * q)‖ ^ 2 +
-          2 * ‖τ.toGNS (q * (S ⟨l.1 + d, by omega⟩ -
-            τ (S ⟨l.1 + d, by omega⟩) • one) * q)‖ ^ 2 := fun l ↦ by
+        2 * ‖τ.toGNS (q * (S ⟨l.val, by omega⟩ - τ (S ⟨l.val, by omega⟩) • one) * q)‖ ^ 2 +
+          2 * ‖τ.toGNS (q * (S ⟨l.val + d, by omega⟩ -
+            τ (S ⟨l.val + d, by omega⟩) • one) * q)‖ ^ 2 := fun l ↦ by
     have hsplit : q * F l * q - τ (one * F l * one) • q =
-        q * (S ⟨l.1, by omega⟩ - τ (S ⟨l.1, by omega⟩) • one) * q +
-          Complex.I • (q * (S ⟨l.1 + d, by omega⟩ -
-            τ (S ⟨l.1 + d, by omega⟩) • one) * q) := by
+        q * (S ⟨l.val, by omega⟩ - τ (S ⟨l.val, by omega⟩) • one) * q +
+          Complex.I • (q * (S ⟨l.val + d, by omega⟩ -
+            τ (S ⟨l.val + d, by omega⟩) • one) * q) := by
       rw [hq_eq, hq_eq, hqFq l, hrecomb l, map_add, map_smul, mul_add, add_mul, mul_smul_comm,
         smul_mul_assoc, add_smul, smul_eq_mul, mul_smul, smul_sub]
       abel
     rw [hsplit, map_add, map_smul]
-    set u := τ.toGNS (q * (S ⟨l.1, by omega⟩ - τ (S ⟨l.1, by omega⟩) • one) * q)
-    set v := τ.toGNS (q * (S ⟨l.1 + d, by omega⟩ - τ (S ⟨l.1 + d, by omega⟩) • one) * q)
+    set u := τ.toGNS (q * (S ⟨l.val, by omega⟩ - τ (S ⟨l.val, by omega⟩) • one) * q)
+    set v := τ.toGNS (q * (S ⟨l.val + d, by omega⟩ - τ (S ⟨l.val + d, by omega⟩) • one) * q)
     have htr := norm_add_le u (Complex.I • v)
     rw [norm_smul, Complex.norm_I, one_mul] at htr
     nlinarith [norm_nonneg (u + Complex.I • v), norm_nonneg u, norm_nonneg v,
       sq_nonneg (‖u‖ - ‖v‖)]
   have hsum_k : ∑ idx : Fin (2 * d), ‖τ.toGNS (q * (S idx - τ (S idx) • one) * q)‖ ^ 2 =
-      (∑ l : Fin d, ‖τ.toGNS (q * (S ⟨l.1, by omega⟩ - τ (S ⟨l.1, by omega⟩) • one) * q)‖ ^ 2) +
-        ∑ l : Fin d, ‖τ.toGNS (q * (S ⟨l.1 + d, by omega⟩ -
-          τ (S ⟨l.1 + d, by omega⟩) • one) * q)‖ ^ 2 := by
+      (∑ l : Fin d, ‖τ.toGNS (q * (S ⟨l.val, by omega⟩ - τ (S ⟨l.val, by omega⟩) • one) * q)‖ ^ 2) +
+        ∑ l : Fin d, ‖τ.toGNS (q * (S ⟨l.val + d, by omega⟩ -
+          τ (S ⟨l.val + d, by omega⟩) • one) * q)‖ ^ 2 := by
     let f : Fin (2 * d) → ℝ := fun idx ↦ ‖τ.toGNS (q * (S idx - τ (S idx) • one) * q)‖ ^ 2
     change ∑ idx : Fin (2 * d), f idx =
-      (∑ l : Fin d, f ⟨l.1, by omega⟩) + ∑ l : Fin d, f ⟨l.1 + d, by omega⟩
+      (∑ l : Fin d, f ⟨l.val, by omega⟩) + ∑ l : Fin d, f ⟨l.val + d, by omega⟩
     rw [← Equiv.sum_comp (finCongr (two_mul d)).symm f, Fin.sum_univ_add]
     refine congrArg₂ (· + ·) ?_ ?_
     · exact Finset.sum_congr rfl fun l _ ↦ congrArg f (Fin.ext rfl)
     · exact Finset.sum_congr rfl fun l _ ↦ congrArg f (Fin.ext (by dsimp; omega))
   calc ∑ l : Fin d, ‖τ.toGNS (q * F l * q - τ (one * F l * one) • q)‖ ^ 2
       ≤ ∑ l : Fin d,
-          (2 * ‖τ.toGNS (q * (S ⟨l.1, by omega⟩ - τ (S ⟨l.1, by omega⟩) • one) * q)‖ ^ 2 +
-            2 * ‖τ.toGNS (q * (S ⟨l.1 + d, by omega⟩ -
-              τ (S ⟨l.1 + d, by omega⟩) • one) * q)‖ ^ 2) :=
+          (2 * ‖τ.toGNS (q * (S ⟨l.val, by omega⟩ - τ (S ⟨l.val, by omega⟩) • one) * q)‖ ^ 2 +
+            2 * ‖τ.toGNS (q * (S ⟨l.val + d, by omega⟩ -
+              τ (S ⟨l.val + d, by omega⟩) • one) * q)‖ ^ 2) :=
         Finset.sum_le_sum fun l _ ↦ hterm l
     _ = 2 * ((∑ l : Fin d,
-            ‖τ.toGNS (q * (S ⟨l.1, by omega⟩ - τ (S ⟨l.1, by omega⟩) • one) * q)‖ ^ 2) +
-          ∑ l : Fin d, ‖τ.toGNS (q * (S ⟨l.1 + d, by omega⟩ -
-            τ (S ⟨l.1 + d, by omega⟩) • one) * q)‖ ^ 2) := by
+            ‖τ.toGNS (q * (S ⟨l.val, by omega⟩ - τ (S ⟨l.val, by omega⟩) • one) * q)‖ ^ 2) +
+          ∑ l : Fin d, ‖τ.toGNS (q * (S ⟨l.val + d, by omega⟩ -
+            τ (S ⟨l.val + d, by omega⟩) • one) * q)‖ ^ 2) := by
         rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, ← mul_add]
     _ = _ := by rw [hsum_k]
 
@@ -789,7 +789,7 @@ private lemma exists_paving_from_within_blockF {A : Type*} [NonUnitalCStarAlgebr
     {d : ℕ} (hd : 0 < d) (F : Fin d → A) (S : Fin (2 * d) → A)
     (hS1 : ∀ idx, one * S idx = S idx) (hS2 : ∀ idx, S idx * one = S idx)
     (hrecomb : ∀ l : Fin d,
-      one * F l * one = S ⟨l.1, by omega⟩ + Complex.I • S ⟨l.1 + d, by omega⟩)
+      one * F l * one = S ⟨l.val, by omega⟩ + Complex.I • S ⟨l.val + d, by omega⟩)
     {ε : ℝ}
     (hqbound : ∀ idx : Fin (2 * d),
       ∑ a : ZMod N, ‖τ.toGNS (q a * S idx * q a -
@@ -1094,7 +1094,7 @@ private lemma central_paving_Sc_spec
     let S_c : Fin (2 * d) → M := fun idx ↦ c * saDecompF F idx
     (∀ idx, c * S_c idx = S_c idx) ∧
     (∀ idx, S_c idx * c = S_c idx) ∧
-    (∀ l : Fin d, c * F l * c = S_c ⟨l.1, by omega⟩ + Complex.I • S_c ⟨l.1 + d, by omega⟩) ∧
+    (∀ l : Fin d, c * F l * c = S_c ⟨l.val, by omega⟩ + Complex.I • S_c ⟨l.val + d, by omega⟩) ∧
     (∀ idx, ∑ a : ZMod N, ‖τc.toGNS (q a * S_c idx * q a -
       (τc (q a * S_c idx * q a) / τc (q a)) • q a)‖ ^ 2 <
       (ε' / 2) / (2 * ((2 * d : ℕ) : ℝ))) ∧
@@ -1172,7 +1172,7 @@ private lemma central_paving_fourier_step
     {ε : ℝ} (hε : 0 < ε) (S_c : Fin (2 * d) → M)
     (hSc1 : ∀ idx, c * S_c idx = S_c idx) (hSc2 : ∀ idx, S_c idx * c = S_c idx)
     (hrecomb : ∀ l : Fin d,
-      c * F l * c = S_c ⟨l.1, by omega⟩ + Complex.I • S_c ⟨l.1 + d, by omega⟩)
+      c * F l * c = S_c ⟨l.val, by omega⟩ + Complex.I • S_c ⟨l.val + d, by omega⟩)
     (hqbound_c : ∀ idx, ∑ a : ZMod N, ‖τc.toGNS (q a * S_c idx * q a -
         (τc (q a * S_c idx * q a) / τc (q a)) • q a)‖ ^ 2 <
         ((ε / 2) / 2) / (2 * ((2 * d : ℕ) : ℝ)))

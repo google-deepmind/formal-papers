@@ -51,6 +51,12 @@ together with a general infinite sinc-power product `Complex.sincPowerProduct`:
 * `Complex.dyadicScale`, `Complex.dyadicExp`, `Complex.dyadicSincMultiplier`,
   `Complex.exists_dyadicSincMultiplier_type_le`, `Complex.differentiable_dyadicSincMultiplier`,
   `Complex.one_le_dyadicSincMultiplier_ofReal`, `Complex.norm_dyadicSincMultiplier_le`
+
+## References
+
+* Elias Zikkos, Gajath Gunatillake, *Hereditary completeness of Exponential systems
+  $\{e^{\lambda_n t}\}_{n=1}^{\infty}$ in their closed span in $L^2 (a, b)$ and Spectral
+  Synthesis*, arXiv:2401.01132 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -526,7 +532,7 @@ theorem hasProdUniformlyOn_sincPowerProduct_compact {r : ℕ → ℝ} {m : ℕ �
       have hpow_max : (max 1 ‖PaperLib.Complex.sinc z‖) ^ (m j) ≤ Real.exp (S * R) := by
         calc (max 1 ‖PaperLib.Complex.sinc z‖) ^ (m j)
             ≤ (Real.exp (r j * R)) ^ (m j) := pow_le_pow_left₀ (by positivity) hmax (m j)
-          _ = Real.exp ((m j : ℝ) * r j * R) := by rw [← Real.exp_nat_mul]; ring_nf
+          _ = Real.exp ((m j : ℝ) * r j * R) := by rw [← Real.exp_natCast_mul]; ring_nf
           _ ≤ Real.exp (S * R) := Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right
               (hsum.le_tsum j fun i _ ↦ mul_nonneg (Nat.cast_nonneg _) (hr0 i)) hR)
       calc ‖f j w‖ = ‖PaperLib.Complex.sinc z ^ (m j) - 1‖ := rfl
@@ -708,7 +714,7 @@ theorem norm_sincPowerProduct_le {r : ℕ → ℝ} {m : ℕ → ℕ} (hr0 : ∀ 
           pow_le_pow_left₀ (norm_nonneg _) (norm_sinc_I_mul_le (hr0 j) w) (m j)
     _ = ∏ j ∈ Finset.range N, Real.exp ((m j : ℝ) * r j * |w.re|) := by
         refine Finset.prod_congr rfl fun j _ ↦ ?_
-        rw [← Real.exp_nat_mul]; ring_nf
+        rw [← Real.exp_natCast_mul]; ring_nf
     _ = Real.exp ((∑ j ∈ Finset.range N, (m j : ℝ) * r j) * |w.re|) := by
         rw [← Real.exp_sum, Finset.sum_mul]
     _ ≤ Real.exp ((∑' j : ℕ, (m j : ℝ) * r j) * |w.re|) := by
@@ -749,7 +755,7 @@ theorem norm_sincPowerProduct_le_of_factor {r : ℕ → ℝ} {m : ℕ → ℕ} (
       _ ≤ (Real.exp (-1) * Real.exp (r j₀ * |w.re|)) ^ (m j₀) :=
           pow_le_pow_left₀ (norm_nonneg _) hs1 (m j₀)
       _ = Real.exp (-(m j₀ : ℝ)) * Real.exp ((m j₀ : ℝ) * r j₀ * |w.re|) := by
-          rw [mul_pow, ← Real.exp_nat_mul, ← Real.exp_nat_mul]
+          rw [mul_pow, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul]
           congr 2 <;> ring
   have hprod := hasProd_sincPowerProduct hr0 hsum w
   have htend : Tendsto
@@ -770,7 +776,7 @@ theorem norm_sincPowerProduct_le_of_factor {r : ℕ → ℝ} {m : ℕ → ℕ} (
       calc ‖PaperLib.Complex.sinc (Complex.I * (r j : ℂ) * w)‖ ^ (m j)
           ≤ (Real.exp (r j * |w.re|)) ^ (m j) :=
             pow_le_pow_left₀ (norm_nonneg _) (norm_sinc_I_mul_le (hr0 j) w) (m j)
-        _ = Real.exp ((m j : ℝ) * r j * |w.re|) := by rw [← Real.exp_nat_mul]; ring_nf
+        _ = Real.exp ((m j : ℝ) * r j * |w.re|) := by rw [← Real.exp_natCast_mul]; ring_nf
   have hprod_le : ∏ j ∈ Finset.range N,
       ‖(PaperLib.Complex.sinc (Complex.I * (r j : ℂ) * w)) ^ (m j)‖ ≤
         (∏ j ∈ Finset.range N, g j) *

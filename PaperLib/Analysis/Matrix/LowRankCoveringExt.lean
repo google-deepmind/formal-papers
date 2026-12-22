@@ -57,6 +57,11 @@ Euclidean operator-norm metric-entropy bounds for real matrices:
   Euclidean operator-norm covering and log-covering number bounds.
 * `Matrix.stiefel_one_one_coveringNumber`, `Matrix.closedBall_euclideanSpace_coveringNumber_ge`:
   exact evaluation on $O(1)$ and Euclidean volumetric lower bound.
+
+## References
+
+* Lan V. Truong, *On Generalisation Error Bounds for Transformers*, arXiv:2410.11500 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -266,7 +271,7 @@ theorem exists_orthonormalCols_factorization {k d : Type*} [Fintype k] [Fintype 
       ext i
       simp [U, Matrix.mul_apply, mul_comm]
     rw [heq]
-    exact V.sum_mem fun l _ ↦ V.smul_mem (A l j) (b l).2
+    exact V.sum_mem fun l _ ↦ V.smul_mem (A l j) (b l).property
   have hfac : ∀ W : Matrix k d ℝ,
       (∀ j : d, WithLp.toLp 2 (fun i : k ↦ W i j) ∈ V) →
         W = U * (Uᵀ * W) ∧ ‖Uᵀ * W‖ = ‖W‖ ∧ (Uᵀ * W).colL2L1Norm = W.colL2L1Norm := by
@@ -355,22 +360,22 @@ theorem coveringNumber_subspace_l2Op_le {k d : Type*} [Fintype k] [Fintype d] [D
   simpa [Fintype.card_fin] using coveringNumber_l2Op_closedBall_le (m := Fin r) (n := d) hBw hε
 
 private def embedCols {k r : ℕ} (_ : r ≤ k) : Matrix (Fin k) (Fin r) ℝ :=
-  Matrix.of fun i l ↦ if i.1 = l.1 then 1 else 0
+  Matrix.of fun i l ↦ if i.val = l.val then 1 else 0
 
 private lemma embedCols_isOrthonormalCols {k r : ℕ} (hrk : r ≤ k) :
     (embedCols hrk).IsOrthonormalCols := by
   rw [Matrix.isOrthonormalCols_iff]
   ext l₁ l₂
   rw [Matrix.mul_apply, Matrix.one_apply]
-  have hlt : l₁.1 < k := lt_of_lt_of_le l₁.2 hrk
-  rw [Finset.sum_eq_single ⟨l₁.1, hlt⟩]
+  have hlt : l₁.val < k := lt_of_lt_of_le l₁.isLt hrk
+  rw [Finset.sum_eq_single ⟨l₁.val, hlt⟩]
   · simp only [embedCols, Matrix.transpose_apply, Matrix.of_apply, ↓reduceIte, one_mul]
     by_cases h : l₁ = l₂
     · subst h; simp
-    · have hne : l₁.1 ≠ l₂.1 := fun heq ↦ h (Fin.ext heq)
+    · have hne : l₁.val ≠ l₂.val := fun heq ↦ h (Fin.ext heq)
       simp [h, hne]
   · intro i _ hi
-    have hne : i.1 ≠ l₁.1 := fun heq ↦ hi (Fin.ext heq)
+    have hne : i.val ≠ l₁.val := fun heq ↦ hi (Fin.ext heq)
     simp [embedCols, hne]
   · intro h
     exact absurd (Finset.mem_univ _) h
@@ -506,16 +511,16 @@ private lemma exists_inv_one_add_of_skew {k : ℕ} {M : Matrix (Fin k) (Fin k) �
     LinearEquiv.ofBijective (1 + M).mulVecLin ⟨hinj, hsurj⟩
   let N : Matrix (Fin k) (Fin k) ℝ := LinearMap.toMatrix' e.symm.toLinearMap
   have hMN : (1 + M) * N = 1 := by
-    apply Matrix.toLin'.injective
-    rw [Matrix.toLin'_mul, Matrix.toLin'_one]
+    apply Matrix.mulVecLin_injective
+    rw [Matrix.mulVecLin_mul, Matrix.mulVecLin_one]
     refine LinearMap.ext_iff.mpr fun x ↦ ?_
-    simp only [LinearMap.comp_apply, LinearMap.id_coe, id_eq, N, Matrix.toLin'_toMatrix']
+    simp only [LinearMap.comp_apply, LinearMap.id_coe, id_eq, N, LinearMap.mulVecLin_toMatrix']
     exact e.apply_symm_apply x
   have hNM : N * (1 + M) = 1 := by
-    apply Matrix.toLin'.injective
-    rw [Matrix.toLin'_mul, Matrix.toLin'_one]
+    apply Matrix.mulVecLin_injective
+    rw [Matrix.mulVecLin_mul, Matrix.mulVecLin_one]
     refine LinearMap.ext_iff.mpr fun x ↦ ?_
-    simp only [LinearMap.comp_apply, LinearMap.id_coe, id_eq, N, Matrix.toLin'_toMatrix']
+    simp only [LinearMap.comp_apply, LinearMap.id_coe, id_eq, N, LinearMap.mulVecLin_toMatrix']
     exact e.symm_apply_apply x
   have hNnorm : ‖N‖ ≤ 1 := by
     rw [l2_opNorm_def]
@@ -759,8 +764,8 @@ private lemma exists_cayley_polar_factorization {k r : ℕ} (hrk : r ≤ k)
   have hUtilde_inr : ∀ (b : Fin (k - r)) (l : Fin r), Utilde (e (Sum.inr b)) l = Ctilde b l := by
     intro b l
     rfl
-  have he_inl : ∀ a' : Fin r, (e (Sum.inl a')).1 = a'.1 := fun _ ↦ rfl
-  have he_inr : ∀ b' : Fin (k - r), (e (Sum.inr b')).1 = r + b'.1 := fun _ ↦ rfl
+  have he_inl : ∀ a' : Fin r, (e (Sum.inl a')).val = a'.val := fun _ ↦ rfl
+  have he_inr : ∀ b' : Fin (k - r), (e (Sum.inr b')).val = r + b'.val := fun _ ↦ rfl
   have hemb_inl : ∀ (a' l : Fin r),
       embedCols hrk (e (Sum.inl a')) l = (1 : Matrix (Fin r) (Fin r) ℝ) a' l := by
     intro a' l
@@ -916,16 +921,16 @@ private lemma exists_rank_le_factorization {k d r : ℕ} (h1 : 1 ≤ r) (hrd : r
         ∑ l : Fin r, D.U i (Fin.castLE hrmin l) * D.s (Fin.castLE hrmin l) *
           D.V j (Fin.castLE hrmin l) := by
       symm
-      rw [← Finset.sum_subset (s₁ := Finset.univ.filter fun l : Fin (min k d) ↦ l.1 < r)
+      rw [← Finset.sum_subset (s₁ := Finset.univ.filter fun l : Fin (min k d) ↦ l.val < r)
         (Finset.subset_univ _)]
       · refine Finset.sum_bij (fun l _ ↦ Fin.castLE hrmin l)
-          (fun l _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, l.2⟩)
+          (fun l _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, l.isLt⟩)
           (fun _ _ _ _ h ↦ Fin.castLE_injective hrmin h)
-          (fun l hl ↦ ⟨⟨l.1, (Finset.mem_filter.mp hl).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+          (fun l hl ↦ ⟨⟨l.val, (Finset.mem_filter.mp hl).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
           (fun _ _ ↦ rfl)
       · intro l _ hl
-        have hge : r ≤ l.1 := by simpa using hl
-        have hnot : ¬ (l.1 < W.rank) := by omega
+        have hge : r ≤ l.val := by simpa using hl
+        have hnot : ¬ (l.val < W.rank) := by omega
         have hnotpos : ¬ (0 < D.s l) := mt (hD.singularValues_pos_iff_lt_rank l).mp hnot
         have hs0 : D.s l = 0 := le_antisymm (le_of_not_gt hnotpos) (hD.1.2.2.1 l)
         simp [hs0]

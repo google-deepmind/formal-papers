@@ -43,6 +43,11 @@ commutative diagonal subalgebra $\mathcal{D}(E)$, and weighted circle gauge acti
 - `DirectedGraph.diagonal`, `DirectedGraph.coe_diagonal_eq_closure_span`,
   `DirectedGraph.mul_comm_of_mem_diagonal`, `DirectedGraph.weightedGaugeAction`,
   `DirectedGraph.gaugeAction`, `DirectedGraph.weightedGaugeAction_zero`: diagonal and gauge.
+
+## References
+
+* Kevin Aguyar Brix, Pete Gautam, *On strong shift equivalence for row-finite graphs and
+  C*-algebras*, arXiv:2212.05481 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -730,7 +735,7 @@ private noncomputable def freeWordEval (E : DirectedGraph.{u}) {B : Type w}
     (Sum.elim (fun v ↦ (P v : Unitization ℂ B)) (fun e ↦ (S e : Unitization ℂ B)))
 private lemma fst_freeWordEval_eq_zero {E : DirectedGraph.{u}} {B : Type w}
     [NonUnitalCStarAlgebra B] (P : E.Vertex → B) (S : E.Edge → B) (a : FreeNonUnital E) :
-    (freeWordEval E P S a.1).fst = 0 := by
+    (freeWordEval E P S a.val).fst = 0 := by
   induction a using freeNonUnital_induction with
   | p v => simp [freeWordEval, genP] | s e => simp [freeWordEval, genS] | zero => simp
   | add _ _ ih₁ ih₂ => simp [map_add, ih₁, ih₂]
@@ -739,7 +744,7 @@ private lemma fst_freeWordEval_eq_zero {E : DirectedGraph.{u}} {B : Type w}
 private noncomputable def freeEval (E : DirectedGraph.{u}) {B : Type w}
     [NonUnitalCStarAlgebra B] (P : E.Vertex → B) (S : E.Edge → B) :
     FreeNonUnital E →⋆ₙₐ[ℂ] B where
-  toFun a := (freeWordEval E P S a.1).snd
+  toFun a := (freeWordEval E P S a.val).snd
   map_zero' := by simp
   map_add' _ _ := by simp [map_add]
   map_smul' _ _ := by simp [map_smul]
@@ -881,20 +886,23 @@ private noncomputable def partialPullbackLp {ι : Type*} (p : ι → Prop)
         Finset.sum_eq_zero fun x hx ↦ by simp [fn, dite_eq_right (Finset.mem_filter.mp hx).2]
       rw [h0, add_zero]
     have h2 : ∑ x ∈ s', ‖fn ξ x‖ ^ (2 : ℝ≥0∞).toReal =
-        ∑ y ∈ s'.attach, ‖ξ (g y.1 (Finset.mem_filter.mp y.2).2)‖ ^ (2 : ℝ≥0∞).toReal := by
+        ∑ y ∈ s'.attach,
+          ‖ξ (g y.val (Finset.mem_filter.mp y.property).2)‖ ^ (2 : ℝ≥0∞).toReal := by
       rw [← Finset.sum_attach s' fun x ↦ ‖fn ξ x‖ ^ (2 : ℝ≥0∞).toReal]
-      exact Finset.sum_congr rfl fun y _ ↦ by simp [fn, dite_eq_left (Finset.mem_filter.mp y.2).2]
-    have h3 : ∑ y ∈ s'.attach, ‖ξ (g y.1 (Finset.mem_filter.mp y.2).2)‖ ^ (2 : ℝ≥0∞).toReal ≤
-        ∑ z ∈ s'.attach.image (fun y ↦ g y.1 (Finset.mem_filter.mp y.2).2),
+      exact Finset.sum_congr rfl fun y _ ↦ by
+        simp [fn, dite_eq_left (Finset.mem_filter.mp y.property).2]
+    have h3 : ∑ y ∈ s'.attach,
+          ‖ξ (g y.val (Finset.mem_filter.mp y.property).2)‖ ^ (2 : ℝ≥0∞).toReal ≤
+        ∑ z ∈ s'.attach.image (fun y ↦ g y.val (Finset.mem_filter.mp y.property).2),
           ‖ξ z‖ ^ (2 : ℝ≥0∞).toReal := by
       rw [Finset.sum_image]; exact fun y₁ _ y₂ _ heq ↦ Subtype.ext (hg _ _ _ _ heq)
     rw [h1, h2]; exact h3.trans (lp.sum_rpow_le_norm_rpow (by norm_num) ξ _)
   LinearMap.mkContinuous
     { toFun := fun ξ ↦ ⟨fn ξ, memℓp_gen' fun s ↦ by simpa using hsum ξ s⟩
       map_add' := fun _ _ ↦ by
-        ext x; simp only [lp.coeFn_add, Pi.add_apply]; by_cases h : p x <;> simp [fn, h]
+        ext x; simp only [FunLike.coe_add, Pi.add_apply]; by_cases h : p x <;> simp [fn, h]
       map_smul' := fun _ _ ↦ by
-        ext x; simp only [lp.coeFn_smul, Pi.smul_apply, RingHom.id_apply]
+        ext x; simp only [FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply]
         by_cases h : p x <;> simp [fn, h] }
     1 fun ξ ↦ by
       rw [one_mul]; exact lp.norm_le_of_forall_sum_le (by norm_num) (norm_nonneg ξ) (hsum ξ)
@@ -919,7 +927,7 @@ private noncomputable def tailIfEdge {E : DirectedGraph.{u}} (e : E.Edge) :
   | .inl ⟨⟨_, s, .cons f μ'⟩, hsrc⟩ =>
     @dite _ (f = e) (Classical.propDecidable _)
       (fun _ ↦ some (.inl ⟨⟨E.source f, s, μ'⟩, hsrc⟩)) (fun _ ↦ none)
-  | .inr ω => @dite _ (ω.1 0 = e) (Classical.propDecidable _)
+  | .inr ω => @dite _ (ω.val 0 = e) (Classical.propDecidable _)
       (fun _ ↦ some (.inr ω.tail)) (fun _ ↦ none)
 
 private lemma tailIfEdge_prepend {E : DirectedGraph.{u}} (e : E.Edge) (ω : E.BoundaryPath)
@@ -952,7 +960,7 @@ private lemma tailIfEdge_eq_some_iff {E : DirectedGraph.{u}} {e : E.Edge} {η ω
         · rw [dite_eq_left hfe] at htail; cases htail; subst hfe; exact ⟨rfl, rfl⟩
         · rw [dite_eq_right hfe] at htail; cases htail
     | inr η' =>
-      simp only [tailIfEdge] at htail; by_cases h0 : η'.1 0 = e
+      simp only [tailIfEdge] at htail; by_cases h0 : η'.val 0 = e
       · rw [dite_eq_left h0] at htail; cases htail
         refine ⟨by rw [BoundaryPath.range_inr, InfinitePath.range_tail, h0], congrArg Sum.inr ?_⟩
         ext n; cases n with | zero => exact h0.symm | succ m => rfl
@@ -1012,10 +1020,10 @@ private lemma star_boundaryShift_eq (E : DirectedGraph.{u}) (e : E.Edge) :
   rw [ContinuousLinearMap.eq_adjoint_iff]; intro ζ ξ
   change (∑' ω, ⟪boundaryShiftAdj E e ζ ω, ξ ω⟫_ℂ) = ∑' η, ⟪ζ η, E.boundaryShift e ξ η⟫_ℂ
   have hi_h : ∀ ω : Function.support (fun ω ↦ ⟪boundaryShiftAdj E e ζ ω, ξ ω⟫_ℂ),
-      E.source e = ω.1.range := fun ⟨ω, hω⟩ ↦ by
+      E.source e = ω.val.range := fun ⟨ω, hω⟩ ↦ by
     by_contra hne; apply hω; change ⟪boundaryShiftAdj E e ζ ω, ξ ω⟫_ℂ = 0
     dsimp only [boundaryShiftAdj]; rw [partialPullbackLp_apply_neg _ ζ hne, inner_zero_left]
-  refine (tsum_eq_tsum_of_ne_zero_bij (fun ω ↦ BoundaryPath.prepend e ω.1 (hi_h ω))
+  refine (tsum_eq_tsum_of_ne_zero_bij (fun ω ↦ BoundaryPath.prepend e ω.val (hi_h ω))
     (fun _ _ h ↦ Subtype.ext (BoundaryPath.prepend_injective h)) (fun η hη ↦ ?_) fun ω ↦ ?_).symm
   · by_cases hex : ∃ (ω : E.BoundaryPath) (hr : E.source e = ω.range),
         BoundaryPath.prepend e ω hr = η
@@ -1024,7 +1032,7 @@ private lemma star_boundaryShift_eq (E : DirectedGraph.{u}) (e : E.Edge) :
       rw [partialPullbackLp_apply_pos _ ζ hr]; simpa [boundaryShift_apply_prepend] using hη
     · exfalso; apply hη; simp [E.boundaryShift_apply_of_not_prepend ξ hex]
   · dsimp only [boundaryShiftAdj]
-    rw [E.boundaryShift_apply_prepend ξ ω.1 (hi_h ω), partialPullbackLp_apply_pos _ ζ (hi_h ω)]
+    rw [E.boundaryShift_apply_prepend ξ ω.val (hi_h ω), partialPullbackLp_apply_pos _ ζ (hi_h ω)]
 
 @[simp] theorem star_boundaryShift_apply_of_eq {E : DirectedGraph.{u}} {e : E.Edge}
     (ζ : lp (fun _ : E.BoundaryPath ↦ ℂ) 2) {ω : E.BoundaryPath} (h : E.source e = ω.range) :
@@ -1062,7 +1070,7 @@ theorem isCuntzKriegerFamily_boundary (E : DirectedGraph.{u}) (hE : E.IsRowFinit
     · rw [E.star_boundaryShift_apply_of_ne _ h, E.boundaryProj_apply_of_range_ne _ (Ne.symm h)]
   · ext ζ η; change E.boundaryProj v ζ η =
       (∑ e ∈ E.inFinset hE v, E.boundaryShift e * star (E.boundaryShift e)) ζ η
-    rw [FunLike.coe_sum, Finset.sum_apply, lp.coeFn_sum, Finset.sum_apply]
+    rw [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_sum, Finset.sum_apply]
     by_cases hη : η.range = v
     · rw [E.boundaryProj_apply_of_range_eq _ hη]
       obtain ⟨e₀, ω₀, h₀, hr₀, hη_eq⟩ := BoundaryPath.exists_prepend_of_not_isSource (hη ▸ hv)
@@ -1088,7 +1096,7 @@ theorem boundaryProj_ne_zero (E : DirectedGraph.{u}) (v : E.Vertex) : E.boundary
   classical
   obtain ⟨ω, hω⟩ := E.exists_boundaryPath_range v; intro hzero
   have h1 : E.boundaryProj v (lp.single 2 ω (1 : ℂ)) ω = 0 := by
-    rw [hzero, zero_apply, lp.coeFn_zero, Pi.zero_apply]
+    rw [hzero, zero_apply, FunLike.coe_zero, Pi.zero_apply]
   rw [E.boundaryProj_apply_of_range_eq _ hω, lp.single_apply_self] at h1; exact one_ne_zero h1
 /-- In $C^*(E)$ for a row-finite graph `E`, every vertex projection `E.p v` is nonzero. -/
 theorem p_ne_zero (E : DirectedGraph.{u}) (hE : E.IsRowFinite) (v : E.Vertex) : E.p v ≠ 0 := by
@@ -1204,7 +1212,7 @@ theorem mul_comm_of_mem_diagonal (E : DirectedGraph.{u}) (hE : E.IsRowFinite)
 /-- For a row-finite graph `E`, `E.diagonal` satisfies `IsMulCommutative`. -/
 theorem isMulCommutative_diagonal (E : DirectedGraph.{u}) (hE : E.IsRowFinite) :
     IsMulCommutative E.diagonal :=
-  ⟨⟨fun x y ↦ Subtype.ext (E.mul_comm_of_mem_diagonal hE x.2 y.2)⟩⟩
+  ⟨⟨fun x y ↦ Subtype.ext (E.mul_comm_of_mem_diagonal hE x.property y.property)⟩⟩
 
 private noncomputable def freeGaugeWordEnd (E : DirectedGraph.{u}) (f : E.Edge → ℤ)
     (z : Circle) : FreeWord E →⋆ₐ[ℂ] FreeWord E :=
@@ -1236,12 +1244,12 @@ private lemma freeGaugeWordEnd_mem_freeNonUnital (E : DirectedGraph.{u}) (f : E.
 
 private noncomputable def freeNonUnitalGaugeHom (E : DirectedGraph.{u}) (f : E.Edge → ℤ)
     (z : Circle) : FreeNonUnital E →⋆ₙₐ[ℂ] FreeNonUnital E where
-  toFun a := ⟨freeGaugeWordEnd E f z a.1, freeGaugeWordEnd_mem_freeNonUnital E f z a.2⟩
+  toFun a := ⟨freeGaugeWordEnd E f z a.val, freeGaugeWordEnd_mem_freeNonUnital E f z a.property⟩
   map_zero' := Subtype.ext (map_zero _)
-  map_add' a b := Subtype.ext (map_add _ a.1 b.1)
-  map_smul' c a := Subtype.ext (map_smul _ c a.1)
-  map_mul' a b := Subtype.ext (map_mul _ a.1 b.1)
-  map_star' a := Subtype.ext (map_star _ a.1)
+  map_add' a b := Subtype.ext (map_add _ a.val b.val)
+  map_smul' c a := Subtype.ext (map_smul _ c a.val)
+  map_mul' a b := Subtype.ext (map_mul _ a.val b.val)
+  map_star' a := Subtype.ext (map_star _ a.val)
 
 @[simp] private lemma freeNonUnitalGaugeHom_genP (E : DirectedGraph.{u}) (f : E.Edge → ℤ)
     (z : Circle) (v : E.Vertex) : freeNonUnitalGaugeHom E f z (genP E v) = genP E v := by
@@ -1339,7 +1347,7 @@ private lemma continuous_weightedGaugeEquiv_toCStarAlgebra (E : DirectedGraph.{u
     have heq : (fun z : Circle ↦ weightedGaugeEquiv E f z (toCStarAlgebra E (genS E e))) =
         fun z : Circle ↦ (z ^ f e) • E.s e := by ext z; exact weightedGaugeHom_s E f z e
     rw [heq]; simp_rw [Circle.smul_def, Circle.coe_zpow]
-    exact (continuous_subtype_val.zpow₀ _ (fun z ↦ Or.inl (Circle.coe_ne_zero z))).smul
+    exact (continuous_subtypeVal.zpow₀ _ (fun z ↦ Or.inl (Circle.coe_ne_zero z))).smul
       continuous_const
   | zero => simp only [map_zero]; exact continuous_const
   | add a b ih₁ ih₂ =>

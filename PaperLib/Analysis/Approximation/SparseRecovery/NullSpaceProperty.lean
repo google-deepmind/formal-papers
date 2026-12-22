@@ -64,6 +64,8 @@ infinite-dimensional redundant-frame witnesses on `lp (fun _ : ℕ ↦ 𝕜) 1` 
   DOI `10.1007/978-1-4419-7011-4`.
 * S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*,
   Springer New York, 2013, DOI `10.1007/978-0-8176-4948-7`.
+* K. Mahesh Krishna, *A Functional Version of the Sparsity Theorem*, arXiv:2510.09609 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,7 +159,7 @@ theorem isUniqueL0Solution_zero (θ : lp (fun _ : ι ↦ 𝕜) 1 →ₗ[𝕜] X)
   ⟨map_zero θ, fun d _ hne ↦ by
     have hd0 : (d : ι → 𝕜) ≠ 0 := fun h ↦ hne (lp.ext h)
     have hpos := l0Encard_pos_iff.mpr hd0
-    rw [lp.coeFn_zero, l0Encard_zero]
+    rw [FunLike.coe_zero, l0Encard_zero]
     exact hpos⟩
 
 /-- `0` is always the unique $\ell^1$-solution for `x = 0`. -/
@@ -175,8 +177,8 @@ theorem IsUniqueL0Solution.smul {θ : lp (fun _ : ι ↦ 𝕜) 1 →ₗ[𝕜] X}
     rw [map_smul, hd, inv_smul_smul₀ hr]
   have hne' : r⁻¹ • d ≠ c := fun heq ↦ hne (by rw [← heq, smul_inv_smul₀ hr])
   have hlt := h.lt_of_ne hinv hne'
-  rw [lp.coeFn_smul, l0Encard_smul_of_ne_zero (inv_ne_zero hr)] at hlt
-  rwa [lp.coeFn_smul, l0Encard_smul_of_ne_zero hr]
+  rw [FunLike.coe_smul, l0Encard_smul_of_ne_zero (inv_ne_zero hr)] at hlt
+  rwa [FunLike.coe_smul, l0Encard_smul_of_ne_zero hr]
 
 /-- Nonzero scalar multiplication preserves unique $\ell^1$-solutions. -/
 theorem IsUniqueL1Solution.smul {θ : lp (fun _ : ι ↦ 𝕜) 1 →ₗ[𝕜] X} {x : X}
@@ -461,7 +463,7 @@ private lemma redundantL1WitnessOp_apply_coord (m : ℕ) (a : lp (fun _ : ℕ �
             (fun h ↦ hj (h ▸ Finset.mem_range.mp hi))
     have hhead : a 0 * redundantL1WitnessSeq 𝕜 m 0 j =
         if j < m then ((1 / 3 : ℝ) : 𝕜) * a 0 else 0 := by
-      rw [redundantL1WitnessSeq_zero, lp.coeFn_smul, Pi.smul_apply, lp.coeFn_sum,
+      rw [redundantL1WitnessSeq_zero, FunLike.coe_smul, Pi.smul_apply, FunLike.coe_sum,
         Finset.sum_apply, hsum_ind, smul_eq_mul]
       by_cases hj : j < m
       · simp [hj, mul_comm]
@@ -531,7 +533,7 @@ lemma redundantL1WitnessKerVec_apply (m i : ℕ) :
     redundantL1WitnessKerVec 𝕜 m i =
       if i = 0 then (1 : 𝕜)
       else if i ≤ m then -(((1 / 3 : ℝ) : 𝕜)) else 0 := by
-  rw [redundantL1WitnessKerVec, lp.coeFn_sub, lp.coeFn_smul, lp.coeFn_sum, Pi.sub_apply,
+  rw [redundantL1WitnessKerVec, FunLike.coe_sub, FunLike.coe_smul, FunLike.coe_sum, Pi.sub_apply,
     Pi.smul_apply, Finset.sum_apply, smul_eq_mul]
   cases i with
   | zero =>

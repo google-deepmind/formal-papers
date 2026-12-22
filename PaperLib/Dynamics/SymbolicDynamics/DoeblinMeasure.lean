@@ -52,6 +52,11 @@ shifts `ℕ → A`:
   `SymbolicDynamics.FullShift.majoritySign`, `SymbolicDynamics.FullShift.bhsTransitionFun`,
   `SymbolicDynamics.FullShift.IsBHSRule`, `SymbolicDynamics.FullShift.HasBHSBlockDecomposition`,
   `SymbolicDynamics.FullShift.IsBHSTailSignature`.
+
+## References
+
+* Noam Berger, Diana Conache, Anders Johansson, Anders Öberg, *Doeblin measures: uniqueness and
+  mixing properties*, arXiv:2303.13891 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -176,7 +181,7 @@ theorem mem_cylinder_range_iff {n : ℕ} {x y : ℕ → A} :
       TauCeti.Probability.prefixProj A n y = TauCeti.Probability.prefixProj A n x := by
   rw [mem_cylinder]
   simp only [Finset.mem_range, funext_iff, TauCeti.Probability.prefixProj_apply]
-  exact ⟨fun h i ↦ h i.1 i.2, fun h i hi ↦ h ⟨i, hi⟩⟩
+  exact ⟨fun h i ↦ h i.val i.isLt, fun h i hi ↦ h ⟨i, hi⟩⟩
 
 /-- Cylinder set on `Finset.range n` expressed as a level set of `prefixProj A n`. -/
 theorem cylinder_range_eq_setOf_prefixProj (n : ℕ) (x : ℕ → A) :
@@ -403,7 +408,7 @@ theorem exists_prefixProj_ne [Countable A] [MeasurableSingletonClass A]
     let m := max n₁ n₂
     by_cases hcompat : ∀ (i : ℕ) (h1 : i < n₁) (h2 : i < n₂), p₁ ⟨i, h1⟩ = p₂ ⟨i, h2⟩
     · let p : Fin m → A :=
-        fun i ↦ if h1 : i.1 < n₁ then p₁ ⟨i.1, h1⟩ else p₂ ⟨i.1, by omega⟩
+        fun i ↦ if h1 : i.val < n₁ then p₁ ⟨i.val, h1⟩ else p₂ ⟨i.val, by omega⟩
       refine ⟨m, p, ?_⟩
       ext x
       simp only [mem_inter_iff, mem_ofPred_eq, funext_iff, TauCeti.Probability.prefixProj_apply]

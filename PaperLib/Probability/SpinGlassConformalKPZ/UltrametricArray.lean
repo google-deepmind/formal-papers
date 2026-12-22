@@ -176,7 +176,7 @@ private lemma ae_isUltrametricOn_arrayDepth (k : ℕ) {μ : ProbabilityMeasure O
           exact min_le_left _ _
         · by_cases huv : u = v
           · subst huv; rw [hdiag u, overlapCoord_apply]
-            exact (min_le_left _ _).trans (Q (u, w)).2.2
+            exact (min_le_left _ _).trans (Q (u, w)).property.2
           · have hm := (mem_ultrametricCone_iff.mp hQU).2 u v w huv huw (Ne.symm hwv)
             rw [hsymm v w] at hm
             simp only [overlapCoord_apply]
@@ -798,7 +798,7 @@ private lemma measureReal_arrayDepth_range_eq_crpProb (k : ℕ)
             exact MeasurableSet.iUnion fun i ↦ MeasurableSet.iUnion fun j ↦
               (MeasurableSet.of_discrete (s := {d i j}ᶜ)).preimage
                 ((quantDepth_mono _).measurable.comp
-                  (measurable_subtype_coe.comp (measurable_pi_apply (i, j))))
+                  (measurable_subtypeVal.comp (measurable_pi_apply (i, j))))
           have hψ_eq (Q : OverlapArray) :
               ψ (overlapPrincipal n Q) = Set.indicator E_S (fun _ ↦ (1 : ℝ)) Q := by
             by_cases hQ : Q ∈ E_S
@@ -823,7 +823,7 @@ private lemma measureReal_arrayDepth_range_eq_crpProb (k : ℕ)
             have hf_meas : Measurable f :=
               Measurable.ite
                 ((MeasurableSet.of_discrete (s := {x : Fin (k' + 2) | r ≤ (x : ℕ)})).preimage
-                  ((quantDepth_mono _).measurable.comp measurable_subtype_coe))
+                  ((quantDepth_mono _).measurable.comp measurable_subtypeVal))
                 measurable_const measurable_const
             have hf_eq (Q : OverlapArray) (a b : ℕ) :
                 f (Q (a, b)) = if r ≤ (arrayDepth (k' + 1) Q a b : ℕ) then 1 else 0 := by
@@ -1474,7 +1474,7 @@ theorem measureReal_arrayDepth_fin_eq_crpProb (k : ℕ)
     constructor
     · intro h u hu v hv; simp [d', hu, hv, h ⟨u, hu⟩ ⟨v, hv⟩]
     · intro h i j
-      have hij := h i.1 i.isLt j.1 j.isLt
+      have hij := h i.val i.isLt j.val j.isLt
       simpa [d', i.isLt, j.isLt] using hij
   have hrange_eq : Finset.range n = (Finset.univ : Finset (Fin n)).map Fin.valEmbedding := by
     ext u; simp [Finset.mem_range]

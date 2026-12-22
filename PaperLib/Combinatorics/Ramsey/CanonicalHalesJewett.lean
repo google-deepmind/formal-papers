@@ -56,6 +56,11 @@ rigid parameter words and combinatorial subspaces over any finite alphabet `α` 
   `Combinatorics.Subspace.exists_mono_or_rainbow_bool`: two-element monochromatic/rainbow dichotomy.
 - `Combinatorics.exists_fin3_equivColoring_canonical_not_mono_not_rainbow`: three-element witness
   admitting canonical subspaces without monochromatic or rainbow subspaces.
+
+## References
+
+* Panna Gehér, Arsenii Sagdeev, Géza Tóth, *Canonical theorems in geometric Ramsey theory*,
+  arXiv:2404.11454 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -231,49 +236,50 @@ namespace TrailingParamWord
 section ProofHelpers
 
 private def stdWord {α : Type*} (a₀ : α) (m : ℕ) : TrailingParamWord α m (4 * m + 1) where
-  idxFun p := if hp : p.1 < m then Sum.inr ⟨p.1, hp⟩ else Sum.inl a₀
-  proper e := ⟨⟨e.1, by omega⟩, by simp [e.2]⟩
+  idxFun p := if hp : p.val < m then Sum.inr ⟨p.val, hp⟩ else Sum.inl a₀
+  proper e := ⟨⟨e.val, by omega⟩, by simp [e.isLt]⟩
   rigid {e₁ e₂} _ p hp := by
-    have hlt : p.1 < m := by by_contra hnot; simp [hnot] at hp
+    have hlt : p.val < m := by by_contra hnot; simp [hnot] at hp
     simp only [hlt, ↓reduceDIte, Sum.inr.injEq] at hp
-    have h1 : p.1 = e₁.1 := congrArg Fin.val hp
-    exact ⟨⟨e₂.1, by omega⟩, by change p.1 < e₂.1; omega, by simp [e₂.2]⟩
+    have h1 : p.val = e₁.val := congrArg Fin.val hp
+    exact ⟨⟨e₂.val, by omega⟩, by change p.val < e₂.val; omega, by simp [e₂.isLt]⟩
 
 private def posLeft (m : ℕ) (i e : Fin m) : Fin (4 * m + 1) :=
-  if e.1 < i.1 then ⟨e.1, by omega⟩
+  if e.val < i.val then ⟨e.val, by omega⟩
   else if e = i then ⟨2 * m, by omega⟩
-  else ⟨2 * m + 1 + e.1, by omega⟩
+  else ⟨2 * m + 1 + e.val, by omega⟩
 
 private lemma posLeft_strictMono (m : ℕ) (i : Fin m) : StrictMono (posLeft m i) := by
   intro e₁ e₂ he
-  have h12 : e₁.1 < e₂.1 := he
+  have h12 : e₁.val < e₂.val := he
   simp only [posLeft]
   split_ifs <;> simp only [Fin.lt_def] <;> omega
 
 private def swapLeftIdx {α : Type*} {m : ℕ} (z w : Fin m → α) (i : Fin m)
     (p : Fin (4 * m + 1)) : α ⊕ Fin m :=
-  if h1 : p.1 < m then
-    if p.1 < i.1 then Sum.inr ⟨p.1, h1⟩ else Sum.inl (z ⟨p.1, h1⟩)
-  else if h2 : p.1 < 2 * m then Sum.inl (w ⟨p.1 - m, by omega⟩)
-  else if h3 : p.1 = 2 * m then Sum.inr i
-  else if h4 : p.1 < 3 * m + 1 then
-    if i.1 < p.1 - (2 * m + 1) then Sum.inr ⟨p.1 - (2 * m + 1), by omega⟩
-    else Sum.inl (z ⟨p.1 - (2 * m + 1), by omega⟩)
-  else Sum.inl (w ⟨p.1 - (3 * m + 1), by omega⟩)
+  if h1 : p.val < m then
+    if p.val < i.val then Sum.inr ⟨p.val, h1⟩ else Sum.inl (z ⟨p.val, h1⟩)
+  else if h2 : p.val < 2 * m then Sum.inl (w ⟨p.val - m, by omega⟩)
+  else if h3 : p.val = 2 * m then Sum.inr i
+  else if h4 : p.val < 3 * m + 1 then
+    if i.val < p.val - (2 * m + 1) then Sum.inr ⟨p.val - (2 * m + 1), by omega⟩
+    else Sum.inl (z ⟨p.val - (2 * m + 1), by omega⟩)
+  else Sum.inl (w ⟨p.val - (3 * m + 1), by omega⟩)
 
 private lemma swapLeftIdx_posLeft {α : Type*} {m : ℕ} (z w : Fin m → α) (i e : Fin m) :
     swapLeftIdx z w i (posLeft m i e) = Sum.inr e := by
-  by_cases hlt : e.1 < i.1
-  · simp [swapLeftIdx, posLeft, hlt, e.2]
+  by_cases hlt : e.val < i.val
+  · simp [swapLeftIdx, posLeft, hlt, e.isLt]
   · by_cases heq : e = i
     · subst heq
       have h1 : ¬ 2 * m < m := by omega
       simp [swapLeftIdx, posLeft, h1]
-    · have h1 : ¬ 2 * m + 1 + e.1 < m := by omega
-      have h2 : ¬ 2 * m + 1 + e.1 < 2 * m := by omega
-      have h3 : 2 * m + 1 + e.1 ≠ 2 * m := by omega
-      have h4 : 2 * m + 1 + e.1 < 3 * m + 1 := by omega
-      have h5 : i.1 < e.1 := Nat.lt_of_le_of_ne (Nat.not_lt.mp hlt) (fun h ↦ heq (Fin.ext h.symm))
+    · have h1 : ¬ 2 * m + 1 + e.val < m := by omega
+      have h2 : ¬ 2 * m + 1 + e.val < 2 * m := by omega
+      have h3 : 2 * m + 1 + e.val ≠ 2 * m := by omega
+      have h4 : 2 * m + 1 + e.val < 3 * m + 1 := by omega
+      have h5 : i.val < e.val :=
+          Nat.lt_of_le_of_ne (Nat.not_lt.mp hlt) (fun h ↦ heq (Fin.ext h.symm))
       simp [swapLeftIdx, posLeft, hlt, heq, h1, h2, h3, h4, h5]
 
 private def swapLeft {α : Type*} {m : ℕ} (z w : Fin m → α) (i : Fin m) :
@@ -284,52 +290,53 @@ private def swapLeft {α : Type*} {m : ℕ} (z w : Fin m → α) (i : Fin m) :
     have hpos : p = posLeft m i e₁ := by
       dsimp only [swapLeftIdx] at hp
       split_ifs at hp with h1 hlt h2 h3 h4 hgt
-      · have hval : p.1 = e₁.1 := congrArg Fin.val (Sum.inr.inj hp)
+      · have hval : p.val = e₁.val := congrArg Fin.val (Sum.inr.inj hp)
         ext; simp [posLeft, ← hval, hlt]
       · have heq : i = e₁ := Sum.inr.inj hp
         subst heq; ext; simp [posLeft, h3]
-      · have hval : p.1 - (2 * m + 1) = e₁.1 := congrArg Fin.val (Sum.inr.inj hp)
-        have hnot1 : ¬ e₁.1 < i.1 := by omega
+      · have hval : p.val - (2 * m + 1) = e₁.val := congrArg Fin.val (Sum.inr.inj hp)
+        have hnot1 : ¬ e₁.val < i.val := by omega
         have hne : e₁ ≠ i := fun h ↦ by have := congrArg Fin.val h; omega
         ext; simp [posLeft, hnot1, hne]; omega
     exact ⟨posLeft m i e₂, hpos ▸ posLeft_strictMono m i he, swapLeftIdx_posLeft z w i e₂⟩
 
 private def posRight (m : ℕ) (j e : Fin m) : Fin (4 * m + 1) :=
-  if e.1 < j.1 then ⟨m + e.1, by omega⟩
+  if e.val < j.val then ⟨m + e.val, by omega⟩
   else if e = j then ⟨2 * m, by omega⟩
-  else ⟨3 * m + 1 + e.1, by omega⟩
+  else ⟨3 * m + 1 + e.val, by omega⟩
 
 private lemma posRight_strictMono (m : ℕ) (j : Fin m) : StrictMono (posRight m j) := by
   intro e₁ e₂ he
-  have h12 : e₁.1 < e₂.1 := he
+  have h12 : e₁.val < e₂.val := he
   simp only [posRight]
   split_ifs <;> simp only [Fin.lt_def] <;> omega
 
 private def swapRightIdx {α : Type*} {m : ℕ} (z w : Fin m → α) (j : Fin m)
     (p : Fin (4 * m + 1)) : α ⊕ Fin m :=
-  if h1 : p.1 < m then Sum.inl (z ⟨p.1, h1⟩)
-  else if h2 : p.1 < 2 * m then
-    if p.1 - m < j.1 then Sum.inr ⟨p.1 - m, by omega⟩ else Sum.inl (w ⟨p.1 - m, by omega⟩)
-  else if h3 : p.1 = 2 * m then Sum.inr j
-  else if h4 : p.1 < 3 * m + 1 then Sum.inl (z ⟨p.1 - (2 * m + 1), by omega⟩)
-  else if j.1 < p.1 - (3 * m + 1) then Sum.inr ⟨p.1 - (3 * m + 1), by omega⟩
-  else Sum.inl (w ⟨p.1 - (3 * m + 1), by omega⟩)
+  if h1 : p.val < m then Sum.inl (z ⟨p.val, h1⟩)
+  else if h2 : p.val < 2 * m then
+    if p.val - m < j.val then Sum.inr ⟨p.val - m, by omega⟩ else Sum.inl (w ⟨p.val - m, by omega⟩)
+  else if h3 : p.val = 2 * m then Sum.inr j
+  else if h4 : p.val < 3 * m + 1 then Sum.inl (z ⟨p.val - (2 * m + 1), by omega⟩)
+  else if j.val < p.val - (3 * m + 1) then Sum.inr ⟨p.val - (3 * m + 1), by omega⟩
+  else Sum.inl (w ⟨p.val - (3 * m + 1), by omega⟩)
 
 private lemma swapRightIdx_posRight {α : Type*} {m : ℕ} (z w : Fin m → α) (j e : Fin m) :
     swapRightIdx z w j (posRight m j e) = Sum.inr e := by
-  by_cases hlt : e.1 < j.1
-  · have h1 : ¬ m + e.1 < m := by omega
-    have h2 : m + e.1 < 2 * m := by omega
+  by_cases hlt : e.val < j.val
+  · have h1 : ¬ m + e.val < m := by omega
+    have h2 : m + e.val < 2 * m := by omega
     simp [swapRightIdx, posRight, hlt, h1, h2]
   · by_cases heq : e = j
     · subst heq
       have h1 : ¬ 2 * m < m := by omega
       simp [swapRightIdx, posRight, h1]
-    · have h1 : ¬ 3 * m + 1 + e.1 < m := by omega
-      have h2 : ¬ 3 * m + 1 + e.1 < 2 * m := by omega
-      have h3 : 3 * m + 1 + e.1 ≠ 2 * m := by omega
-      have h4 : ¬ 3 * m + 1 + e.1 < 3 * m + 1 := by omega
-      have h5 : j.1 < e.1 := Nat.lt_of_le_of_ne (Nat.not_lt.mp hlt) (fun h ↦ heq (Fin.ext h.symm))
+    · have h1 : ¬ 3 * m + 1 + e.val < m := by omega
+      have h2 : ¬ 3 * m + 1 + e.val < 2 * m := by omega
+      have h3 : 3 * m + 1 + e.val ≠ 2 * m := by omega
+      have h4 : ¬ 3 * m + 1 + e.val < 3 * m + 1 := by omega
+      have h5 : j.val < e.val :=
+          Nat.lt_of_le_of_ne (Nat.not_lt.mp hlt) (fun h ↦ heq (Fin.ext h.symm))
       simp [swapRightIdx, posRight, hlt, heq, h1, h2, h3, h4, h5]
 
 private def swapRight {α : Type*} {m : ℕ} (z w : Fin m → α) (j : Fin m) :
@@ -340,13 +347,13 @@ private def swapRight {α : Type*} {m : ℕ} (z w : Fin m → α) (j : Fin m) :
     have hpos : p = posRight m j e₁ := by
       dsimp only [swapRightIdx] at hp
       split_ifs at hp with h1 h2 hlt h3 h4 hgt
-      · have hval : p.1 - m = e₁.1 := congrArg Fin.val (Sum.inr.inj hp)
-        have hlt' : e₁.1 < j.1 := by omega
+      · have hval : p.val - m = e₁.val := congrArg Fin.val (Sum.inr.inj hp)
+        have hlt' : e₁.val < j.val := by omega
         ext; simp [posRight, hlt']; omega
       · have heq : j = e₁ := Sum.inr.inj hp
         subst heq; ext; simp [posRight, h3]
-      · have hval : p.1 - (3 * m + 1) = e₁.1 := congrArg Fin.val (Sum.inr.inj hp)
-        have hnot1 : ¬ e₁.1 < j.1 := by omega
+      · have hval : p.val - (3 * m + 1) = e₁.val := congrArg Fin.val (Sum.inr.inj hp)
+        have hnot1 : ¬ e₁.val < j.val := by omega
         have hne : e₁ ≠ j := fun h ↦ by have := congrArg Fin.val h; omega
         ext; simp [posRight, hnot1, hne]; omega
     exact ⟨posRight m j e₂, hpos ▸ posRight_strictMono m j he, swapRightIdx_posRight z w j e₂⟩
@@ -356,91 +363,92 @@ private lemma swapLeft_eval_eq_swapRight {α : Type*} {m : ℕ} (z w : Fin m →
     swapLeft z w i (Function.update z i t) = swapRight z w j (Function.update w j t) := by
   ext p
   simp only [coe_apply, swapLeft, swapRight, swapLeftIdx, swapRightIdx]
-  by_cases h1 : p.1 < m
+  by_cases h1 : p.val < m
   · simp only [h1, ↓reduceDIte]
     split_ifs with hlt <;> simp only [Sum.elim_inr, Sum.elim_inl, _root_.id]
-    · exact Function.update_of_ne (Fin.ne_of_lt (show (⟨p.1, h1⟩ : Fin m) < i from hlt)) t z
-  · by_cases h2 : p.1 < 2 * m
+    · exact Function.update_of_ne (Fin.ne_of_lt (show (⟨p.val, h1⟩ : Fin m) < i from hlt)) t z
+  · by_cases h2 : p.val < 2 * m
     · simp only [h1, ↓reduceDIte, h2]
       split_ifs with hlt <;> simp only [Sum.elim_inr, Sum.elim_inl, _root_.id]
-      · exact (Function.update_of_ne (Fin.ne_of_lt (show (⟨p.1 - m, by omega⟩ : Fin m) < j from
+      · exact (Function.update_of_ne (Fin.ne_of_lt (show (⟨p.val - m, by omega⟩ : Fin m) < j from
           hlt)) t w).symm
-    · by_cases h3 : p.1 = 2 * m
+    · by_cases h3 : p.val = 2 * m
       · rw [h3] at h1; simp [h1, h3]
-      · by_cases h4 : p.1 < 3 * m + 1
+      · by_cases h4 : p.val < 3 * m + 1
         · simp only [h1, ↓reduceDIte, h2, h3, h4]
           split_ifs with hgt <;> simp only [Sum.elim_inr, Sum.elim_inl, _root_.id]
-          · exact Function.update_of_ne (Fin.ne_of_gt (show i < ⟨p.1 - (2 * m + 1), by omega⟩ from
+          · exact Function.update_of_ne (Fin.ne_of_gt (show i < ⟨p.val - (2 * m + 1), by omega⟩ from
               hgt)) t z
         · simp only [h1, ↓reduceDIte, h2, h3, h4]
           split_ifs with hgt <;> simp only [Sum.elim_inr, Sum.elim_inl, _root_.id]
-          · exact (Function.update_of_ne (Fin.ne_of_gt (show j < ⟨p.1 - (3 * m + 1), by omega⟩ from
+          · exact (Function.update_of_ne (Fin.ne_of_gt (show j < ⟨p.val - (3 * m +
+              1), by omega⟩ from
               hgt)) t w).symm
 
 private def shiftId {α : Type*} {m : ℕ} (a₀ : α) (i₀ : Fin m) :
     TrailingParamWord α m (4 * m + 1) where
   idxFun p :=
-    if h0 : p.1 = 0 then Sum.inr i₀
-    else if hp : p.1 ≤ m then Sum.inr ⟨p.1 - 1, by omega⟩
+    if h0 : p.val = 0 then Sum.inr i₀
+    else if hp : p.val ≤ m then Sum.inr ⟨p.val - 1, by omega⟩
     else Sum.inl a₀
-  proper e := ⟨⟨e.1 + 1, by omega⟩, by have h1 : e.1 + 1 ≤ m := e.2; simp [h1]⟩
+  proper e := ⟨⟨e.val + 1, by omega⟩, by have h1 : e.val + 1 ≤ m := e.isLt; simp [h1]⟩
   rigid {e₁ e₂} he p hp := by
-    have hq : e₂.1 + 1 ≤ m := e₂.2
-    refine ⟨⟨e₂.1 + 1, by omega⟩, ?_, by simp [hq]⟩
-    change p.1 < e₂.1 + 1
-    by_cases hp0 : p.1 = 0
+    have hq : e₂.val + 1 ≤ m := e₂.isLt
+    refine ⟨⟨e₂.val + 1, by omega⟩, ?_, by simp [hq]⟩
+    change p.val < e₂.val + 1
+    by_cases hp0 : p.val = 0
     · omega
-    · by_cases hpm : p.1 ≤ m
+    · by_cases hpm : p.val ≤ m
       · simp only [hp0, ↓reduceDIte, hpm, Sum.inr.injEq] at hp
-        have h1 : p.1 - 1 = e₁.1 := congrArg Fin.val hp
-        have hlt : e₁.1 < e₂.1 := he
+        have h1 : p.val - 1 = e₁.val := congrArg Fin.val hp
+        have hlt : e₁.val < e₂.val := he
         omega
       · simp [hp0, hpm] at hp
 
 private def shiftConst {α : Type*} {m : ℕ} (a a₀ : α) :
     TrailingParamWord α m (4 * m + 1) where
   idxFun p :=
-    if h0 : p.1 = 0 then Sum.inl a
-    else if hp : p.1 ≤ m then Sum.inr ⟨p.1 - 1, by omega⟩
+    if h0 : p.val = 0 then Sum.inl a
+    else if hp : p.val ≤ m then Sum.inr ⟨p.val - 1, by omega⟩
     else Sum.inl a₀
-  proper e := ⟨⟨e.1 + 1, by omega⟩, by have h1 : e.1 + 1 ≤ m := e.2; simp [h1]⟩
+  proper e := ⟨⟨e.val + 1, by omega⟩, by have h1 : e.val + 1 ≤ m := e.isLt; simp [h1]⟩
   rigid {e₁ e₂} he p hp := by
-    by_cases hp0 : p.1 = 0
+    by_cases hp0 : p.val = 0
     · simp [hp0] at hp
-    · by_cases hpm : p.1 ≤ m
+    · by_cases hpm : p.val ≤ m
       · simp only [hp0, ↓reduceDIte, hpm, Sum.inr.injEq] at hp
-        have h1 : p.1 - 1 = e₁.1 := congrArg Fin.val hp
-        have hlt : e₁.1 < e₂.1 := he
-        have hq : e₂.1 + 1 ≤ m := e₂.2
-        exact ⟨⟨e₂.1 + 1, by omega⟩, by change p.1 < e₂.1 + 1; omega, by simp [hq]⟩
+        have h1 : p.val - 1 = e₁.val := congrArg Fin.val hp
+        have hlt : e₁.val < e₂.val := he
+        have hq : e₂.val + 1 ≤ m := e₂.isLt
+        exact ⟨⟨e₂.val + 1, by omega⟩, by change p.val < e₂.val + 1; omega, by simp [hq]⟩
       · simp [hp0, hpm] at hp
 
 private def shiftSwap {α : Type*} {m : ℕ} (hm : 0 < m) (a a₀ : α) :
     TrailingParamWord α m (4 * m + 1) where
   idxFun p :=
-    if hp0 : p.1 = 0 then Sum.inr ⟨0, hm⟩
-    else if hp1 : p.1 = 1 then Sum.inl a
-    else if hpm : p.1 ≤ m then Sum.inr ⟨p.1 - 1, by omega⟩
+    if hp0 : p.val = 0 then Sum.inr ⟨0, hm⟩
+    else if hp1 : p.val = 1 then Sum.inl a
+    else if hpm : p.val ≤ m then Sum.inr ⟨p.val - 1, by omega⟩
     else Sum.inl a₀
   proper e := by
-    by_cases he0 : e.1 = 0
+    by_cases he0 : e.val = 0
     · exact ⟨⟨0, by omega⟩, by simp [show (⟨0, hm⟩ : Fin m) = e from Fin.ext he0.symm]⟩
-    · refine ⟨⟨e.1 + 1, by omega⟩, ?_⟩
-      have h3 : e.1 + 1 ≤ m := e.2
+    · refine ⟨⟨e.val + 1, by omega⟩, ?_⟩
+      have h3 : e.val + 1 ≤ m := e.isLt
       simp [he0, h3]
   rigid {e₁ e₂} he p hp := by
-    have hlt : e₁.1 < e₂.1 := he
-    have hne0 : e₂.1 ≠ 0 := by omega
-    have hq3 : e₂.1 + 1 ≤ m := e₂.2
-    refine ⟨⟨e₂.1 + 1, by omega⟩, ?_, by simp [hne0, hq3]⟩
-    change p.1 < e₂.1 + 1
-    by_cases hp0 : p.1 = 0
+    have hlt : e₁.val < e₂.val := he
+    have hne0 : e₂.val ≠ 0 := by omega
+    have hq3 : e₂.val + 1 ≤ m := e₂.isLt
+    refine ⟨⟨e₂.val + 1, by omega⟩, ?_, by simp [hne0, hq3]⟩
+    change p.val < e₂.val + 1
+    by_cases hp0 : p.val = 0
     · omega
-    · by_cases hp1 : p.1 = 1
+    · by_cases hp1 : p.val = 1
       · simp [hp1] at hp
-      · by_cases hpm : p.1 ≤ m
+      · by_cases hpm : p.val ≤ m
         · simp only [hp0, ↓reduceDIte, hp1, hpm, Sum.inr.injEq] at hp
-          have h1 : p.1 - 1 = e₁.1 := congrArg Fin.val hp
+          have h1 : p.val - 1 = e₁.val := congrArg Fin.val hp
           omega
         · simp [hp0, hp1, hpm] at hp
 
@@ -453,15 +461,15 @@ private lemma shiftSwap_update_eq_shiftId {α : Type*} {m : ℕ} (hm : 0 < m) (a
     shiftSwap hm (x ⟨0, hm⟩) a₀ (Function.update x ⟨0, hm⟩ (x i₀)) = shiftId a₀ i₀ x := by
   ext p
   simp only [coe_apply, shiftSwap, shiftId]
-  by_cases hp0 : p.1 = 0
+  by_cases hp0 : p.val = 0
   · simp [hp0]
-  · by_cases hp1 : p.1 = 1
+  · by_cases hp1 : p.val = 1
     · have hpm : 1 ≤ m := hm
       simp [hp1, hpm, show (⟨0, hm⟩ : Fin m) = ⟨1 - 1, by omega⟩ from rfl]
-    · by_cases hpm : p.1 ≤ m
+    · by_cases hpm : p.val ≤ m
       · simp only [hp0, ↓reduceDIte, hp1, hpm, Sum.elim_inr]
         exact Function.update_of_ne (fun h ↦ hp1 (by
-          have hval : p.1 - 1 = 0 := congrArg Fin.val h; omega)) _ x
+          have hval : p.val - 1 = 0 := congrArg Fin.val h; omega)) _ x
       · simp [hp0, hp1, hpm]
 
 private lemma shiftSwap_update_eq_shiftConst {α : Type*} {m : ℕ} (hm : 0 < m) (a₀ : α)
@@ -469,15 +477,15 @@ private lemma shiftSwap_update_eq_shiftConst {α : Type*} {m : ℕ} (hm : 0 < m)
     shiftSwap hm (x ⟨0, hm⟩) a₀ (Function.update x ⟨0, hm⟩ (y i₀)) = shiftConst (y i₀) a₀ x := by
   ext p
   simp only [coe_apply, shiftSwap, shiftConst]
-  by_cases hp0 : p.1 = 0
+  by_cases hp0 : p.val = 0
   · simp [hp0]
-  · by_cases hp1 : p.1 = 1
+  · by_cases hp1 : p.val = 1
     · have hpm : 1 ≤ m := hm
       simp [hp1, hpm, show (⟨0, hm⟩ : Fin m) = ⟨1 - 1, by omega⟩ from rfl]
-    · by_cases hpm : p.1 ≤ m
+    · by_cases hpm : p.val ≤ m
       · simp only [hp0, ↓reduceDIte, hp1, hpm, Sum.elim_inr]
         exact Function.update_of_ne (fun h ↦ hp1 (by
-          have hval : p.1 - 1 = 0 := congrArg Fin.val h; omega)) _ x
+          have hval : p.val - 1 = 0 := congrArg Fin.val h; omega)) _ x
       · simp [hp0, hp1, hpm]
 
 private lemma hybridize_eq {α : Type*} {m : ℕ} (E : (Fin m → α) → (Fin m → α) → Prop)
@@ -485,7 +493,7 @@ private lemma hybridize_eq {α : Type*} {m : ℕ} (E : (Fin m → α) → (Fin m
     (hstep : ∀ (z : Fin m → α) (i : Fin m) (a b : α),
       E (Function.update z i a) (Function.update z i b) ↔ r a b)
     (x y : Fin m → α) (hxy : ∀ i : Fin m, r (x i) (y i)) : E x y := by
-  have hprefix : ∀ k : ℕ, k ≤ m → E x (fun i ↦ if i.1 < k then y i else x i) := by
+  have hprefix : ∀ k : ℕ, k ≤ m → E x (fun i ↦ if i.val < k then y i else x i) := by
     intro k
     induction k with
     | zero => intro _; simpa using hE.refl x
@@ -493,18 +501,18 @@ private lemma hybridize_eq {α : Type*} {m : ℕ} (E : (Fin m → α) → (Fin m
       intro hk
       have ihk := ih (Nat.le_of_succ_le hk)
       let hk_fin : Fin m := ⟨k, hk⟩
-      let z : Fin m → α := fun i ↦ if i.1 < k then y i else x i
+      let z : Fin m → α := fun i ↦ if i.val < k then y i else x i
       have hz1 : Function.update z hk_fin (x hk_fin) = z := by
         ext i
         by_cases hi : i = hk_fin
         · subst hi; simp [z, hk_fin]
         · rw [Function.update_of_ne hi]
       have hz2 : Function.update z hk_fin (y hk_fin) =
-          fun i ↦ if i.1 < k + 1 then y i else x i := by
+          fun i ↦ if i.val < k + 1 then y i else x i := by
         ext i
         by_cases hi : i = hk_fin
         · subst hi; simp [hk_fin]
-        · have hne : i.1 ≠ k := fun h ↦ hi (Fin.ext h)
+        · have hne : i.val ≠ k := fun h ↦ hi (Fin.ext h)
           rw [Function.update_of_ne hi]
           simp only [z]
           split_ifs <;> first | rfl | omega
@@ -584,25 +592,25 @@ theorem exists_canonical_in_high_dimension (α : Type*) [Finite α] (m : ℕ) :
 
 private def padLeftWord {α : Type*} {m N₀ N : ℕ} (a : α) (h : N₀ ≤ N)
     (w : TrailingParamWord α m N₀) : TrailingParamWord α m N where
-  idxFun i := if hi : i.1 < N - N₀ then Sum.inl a else w.idxFun ⟨i.1 - (N - N₀), by omega⟩
+  idxFun i := if hi : i.val < N - N₀ then Sum.inl a else w.idxFun ⟨i.val - (N - N₀), by omega⟩
   proper e := by
     obtain ⟨j, hj⟩ := w.proper e
-    exact ⟨⟨N - N₀ + j.1, by omega⟩, by simp [show ¬ N - N₀ + j.1 < N - N₀ by omega, hj]⟩
+    exact ⟨⟨N - N₀ + j.val, by omega⟩, by simp [show ¬ N - N₀ + j.val < N - N₀ by omega, hj]⟩
   rigid {e₁ e₂} he i hi := by
-    have hnot : ¬ i.1 < N - N₀ := by by_contra hlt; simp [hlt] at hi
+    have hnot : ¬ i.val < N - N₀ := by by_contra hlt; simp [hlt] at hi
     simp only [hnot, ↓reduceDIte] at hi
-    obtain ⟨j₀, hj₀_lt, hj₀⟩ := w.rigid he ⟨i.1 - (N - N₀), by omega⟩ hi
-    refine ⟨⟨N - N₀ + j₀.1, by omega⟩, ?_, ?_⟩
-    · change i.1 < N - N₀ + j₀.1; change i.1 - (N - N₀) < j₀.1 at hj₀_lt; omega
-    · simp [show ¬ N - N₀ + j₀.1 < N - N₀ by omega, hj₀]
+    obtain ⟨j₀, hj₀_lt, hj₀⟩ := w.rigid he ⟨i.val - (N - N₀), by omega⟩ hi
+    refine ⟨⟨N - N₀ + j₀.val, by omega⟩, ?_, ?_⟩
+    · change i.val < N - N₀ + j₀.val; change i.val - (N - N₀) < j₀.val at hj₀_lt; omega
+    · simp [show ¬ N - N₀ + j₀.val < N - N₀ by omega, hj₀]
 
 private def padLeftFun {α : Type*} {N₀ N : ℕ} (a : α) (h : N₀ ≤ N) (u : Fin N₀ → α) : Fin N → α :=
-  fun i ↦ if hi : i.1 < N - N₀ then a else u ⟨i.1 - (N - N₀), by omega⟩
+  fun i ↦ if hi : i.val < N - N₀ then a else u ⟨i.val - (N - N₀), by omega⟩
 
 private lemma padLeftWord_apply {α : Type*} {m N₀ N : ℕ} (a : α) (h : N₀ ≤ N)
     (w : TrailingParamWord α m N₀) (x : Fin m → α) :
     padLeftWord a h w x = padLeftFun a h (w x) := by
-  ext i; by_cases hi : i.1 < N - N₀ <;> simp [padLeftWord, padLeftFun, hi]
+  ext i; by_cases hi : i.val < N - N₀ <;> simp [padLeftWord, padLeftFun, hi]
 
 /-- Threshold-monotonicity form of the Canonical Hales--Jewett theorem for parameter words:
 whenever `α` is nonempty or `0 < m`, there exists `N₀` such that every `N ≥ N₀` admits an
@@ -620,17 +628,18 @@ theorem exists_canonical_in_high_dimension_ge (α : Type*) [Finite α] (m : ℕ)
     simpa [padLeftWord_apply] using hW₀ x y
   · rw [not_nonempty_iff] at hα
     have hm : 0 < m := h.resolve_left (not_nonempty_iff.mpr hα)
-    refine ⟨m, fun N hle {κ} c ↦ ⟨⟨fun i ↦ if hi : i.1 < m then Sum.inr ⟨i.1, hi⟩
+    refine ⟨m, fun N hle {κ} c ↦ ⟨⟨fun i ↦ if hi : i.val < m then Sum.inr ⟨i.val, hi⟩
       else Sum.inr ⟨m - 1, Nat.sub_lt hm Nat.zero_lt_one⟩,
-      fun e ↦ ⟨⟨e.1, lt_of_lt_of_le e.2 hle⟩, by simp [e.2]⟩,
+      fun e ↦ ⟨⟨e.val, lt_of_lt_of_le e.isLt hle⟩, by simp [e.isLt]⟩,
       fun {e₁ e₂} he i hi ↦ by
-        by_cases hi_lt : i.1 < m
+        by_cases hi_lt : i.val < m
         · simp only [hi_lt, ↓reduceDIte, Sum.inr.injEq] at hi
-          have h1 : i.1 = e₁.1 := congrArg Fin.val hi
-          exact ⟨⟨e₂.1, lt_of_lt_of_le e₂.2 hle⟩, by change i.1 < e₂.1; omega, by simp [e₂.2]⟩
+          have h1 : i.val = e₁.val := congrArg Fin.val hi
+          exact ⟨⟨e₂.val, lt_of_lt_of_le e₂.isLt hle⟩, by change i.val < e₂.val; omega, by simp
+              [e₂.isLt]⟩
         · simp only [hi_lt, ↓reduceDIte, Sum.inr.injEq] at hi
-          have h1 : e₁.1 = m - 1 := congrArg Fin.val hi.symm
-          have hlt : e₁.1 < e₂.1 := he
+          have h1 : e₁.val = m - 1 := congrArg Fin.val hi.symm
+          have hlt : e₁.val < e₂.val := he
           omega⟩, (· = ·), eq_equivalence, fun x ↦ isEmptyElim (x ⟨0, hm⟩)⟩⟩
 
 end TrailingParamWord

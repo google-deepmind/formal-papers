@@ -36,6 +36,12 @@ activation function `Real.silu x = x * Real.sigmoid x` on `ℝ`, extending `Real
 ## Axioms
 
 All proofs use only standard Lean axioms.
+
+## References
+
+* Yameng Zhu, Weibing Deng, Ran Bi, *A Two-stage Adaptive Lifting PINN Framework for Solving
+  Viscous Approximations to Hyperbolic Conservation Laws*, arXiv:2511.04490 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

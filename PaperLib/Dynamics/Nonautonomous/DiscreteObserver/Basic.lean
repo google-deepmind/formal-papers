@@ -101,6 +101,9 @@ This module develops:
   *Linear Matrix Inequalities in System and Control Theory*,
   SIAM Studies in Applied Mathematics, Society for Industrial and Applied Mathematics, 1994,
   DOI `10.1137/1.9781611970777`.
+* Alireza Mohammadi, Mehdi Rahmati, Hafiz Malik, *Location-aware Beamforming for MIMO-enabled
+  UAV Communications: An Unknown Input Observer Approach*, arXiv:2111.10665 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -163,7 +166,7 @@ private lemma mulVec_injective_of_toEuclideanLin {𝕜 r c : Type*} [RCLike 𝕜
     Function.Injective M.mulVec := by
   intro x y hxy
   have h : M.toEuclideanLin (WithLp.toLp 2 x) = M.toEuclideanLin (WithLp.toLp 2 y) := by
-    simp only [toEuclideanLin, toLpLin_toLp, toLin'_apply, hxy]
+    simp only [toEuclideanLin, toLpLin_toLp, hxy]
   exact congrArg WithLp.ofLp (hM h)
 
 private lemma mulVec_conj_injective_of_toEuclideanLin {r c : Type*}

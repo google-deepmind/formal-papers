@@ -103,7 +103,7 @@ private theorem oddSphere_signedSym_span {K : Type*} [CommRing K] [Invertible (2
   have hx : x = (φ x : SignedSym G) := by
     simpa using (AlgHom.congr_fun hcomp x).symm
   rw [hx]
-  exact (φ x).2
+  exact (φ x).property
 
 private theorem oddSphereGenerator_ne_zero {K : Type*} [Field K] (m : ℕ) :
     SignedSym.oddSphereGenerator K m ≠ 0 := by
@@ -355,7 +355,7 @@ private theorem prodDifferential_zero_zero {K V W : Type*} [CommRing K]
     have hu := LinearMap.congr_fun h
       ((GradedTensorProduct.of K (signedSymPiece G) (signedSymPiece H)).symm
         (SignedSym.ofProd G H a))
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
       LinearMap.zero_apply] at hu
     rw [hu, map_zero]
   apply TensorProduct.ext'
@@ -363,12 +363,12 @@ private theorem prodDifferential_zero_zero {K V W : Type*} [CommRing K]
   induction x using DirectSum.Decomposition.inductionOn (signedSymPiece G) with
   | zero => simp
   | add x₁ x₂ hx₁ hx₂ =>
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.zero_apply] at hx₁ hx₂ ⊢
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.zero_apply] at hx₁ hx₂ ⊢
     rw [TensorProduct.add_tmul, map_add, map_add, hx₁, hx₂, add_zero]
   | homogeneous x =>
     change dgTensorDifferential (signedSymPiece G) (signedSymPiece H) 0 0
       ((x : SignedSym G) ᵍ⊗ₜ[K] y) = 0
-    rw [dgTensorDifferential_tmul_of_mem x.2]
+    rw [dgTensorDifferential_tmul_of_mem x.property]
     simp
 
 private noncomputable def pureExtSuccDGAlgHom {K : Type*} [CommRing K] {k : ℕ}
@@ -627,7 +627,7 @@ theorem pureEvenPolyEquiv_mem_signedSymPiece {K : Type*} [CommRing K] {p : ℕ}
   have hdeg : (∑ i ∈ d.support, (d i : ℤ) * (2 * (a i : ℤ))) = (n : ℤ) := by
     rw [← hd_wt, Finsupp.weight_apply, Finsupp.sum]
     push_cast
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [smul_eq_mul]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp
   exact hdeg ▸ hprod d.support
 
 /-- `pureEvenPolyEquiv K a` identifies weighted homogeneous polynomials of degree `n` with the
@@ -667,16 +667,16 @@ theorem pureEvenPolyEquiv_mem_signedSymPiece_iff {K : Type*} [CommRing K] {p : �
     rw [DirectSum.decompose_of_mem_ne _ hmem (by omega), hdec_sum,
       Finset.sum_eq_single m] at hdec
     · rw [DirectSum.decompose_of_mem_same _
-        (pureEvenPolyEquiv_mem_signedSymPiece a (DirectSum.decompose 𝒲 f m).2)] at hdec
+        (pureEvenPolyEquiv_mem_signedSymPiece a (DirectSum.decompose 𝒲 f m).property)] at hdec
       exact (pureEvenPolyEquiv K a).injective (by simpa using hdec.symm)
     · intro j _ hjm
       rw [DirectSum.decompose_of_mem_ne _
-        (pureEvenPolyEquiv_mem_signedSymPiece a (DirectSum.decompose 𝒲 f j).2) (by omega)]
+        (pureEvenPolyEquiv_mem_signedSymPiece a (DirectSum.decompose 𝒲 f j).property) (by omega)]
     · intro hm'; exact absurd hm hm'
   rw [hsum]
   refine Submodule.sum_mem _ fun m hm ↦ ?_
   by_cases hmn : m = n
-  · subst hmn; exact (DirectSum.decompose 𝒲 f m).2
+  · subst hmn; exact (DirectSum.decompose 𝒲 f m).property
   · rw [hcomp m hm hmn]; exact zero_mem _
 
 end PureEvenPolynomial

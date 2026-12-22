@@ -83,6 +83,8 @@ divisor-chain partition count $f(n)$, proved under standard Lean axioms:
   *Ann. of Math.* 57 (1953), 531–546, doi:10.2307/1969735.
 - P. Flajolet and R. Sedgewick, *Analytic Combinatorics*,
   Cambridge Univ. Press, 2009, doi:10.1017/cbo9780511801655.
+* Noah Lebowitz-Lockard, *On a theorem of Erdős and Loxton*, arXiv:2504.03446 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

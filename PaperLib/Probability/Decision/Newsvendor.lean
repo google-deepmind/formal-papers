@@ -63,6 +63,11 @@ inventory model on arbitrary Borel probability measures `μ : Measure ℝ` with 
   `ProbabilityTheory.isMinOn_newsvendorObj_restrict_Icc_zero_one_iff`,
   `ProbabilityTheory.existsUnique_isMinOn_newsvendorObj_restrict_Icc_zero_one`: discrete
   flat-plateau non-uniqueness and continuous uniform uniqueness witnesses.
+
+## References
+
+* Melvin Drent, Poulad Moradi, Joachim Arts, *Efficient Emission Reduction Through Dynamic
+  Supply Mode Selection*, arXiv:2207.11099 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -2,7 +2,13 @@ module
 
 public import PaperLib.GroupTheory.Amenable.Tiling
 public import Mathlib.GroupTheory.CoprodI
-public import TauCeti.GroupTheory.HNNExtension
+public import TauCeti.GroupTheory.HNNExtension.Basic
+public import TauCeti.GroupTheory.HNNExtension.Centralizer
+public import TauCeti.GroupTheory.HNNExtension.DehnTwist
+public import TauCeti.GroupTheory.HNNExtension.Double
+public import TauCeti.GroupTheory.HNNExtension.FreeFactor
+public import TauCeti.GroupTheory.HNNExtension.Map
+public import TauCeti.GroupTheory.HNNExtension.Torsion
 
 import TauCeti.GroupTheory.FreeGroup.ResiduallyP
 
@@ -53,8 +59,8 @@ private instance (G : Type u) (H : Type v) [Group G] [Group H] :
 
 private def coprodCommWord {G H : Type*} [Group G] [Group H]
     (g : {x : G // x ≠ 1}) (h : {y : H // y ≠ 1}) : G ∗ H :=
-  Monoid.Coprod.inl g.1 * Monoid.Coprod.inr h.1 *
-    (Monoid.Coprod.inl g.1)⁻¹ * (Monoid.Coprod.inr h.1)⁻¹
+  Monoid.Coprod.inl g.val * Monoid.Coprod.inr h.val *
+    (Monoid.Coprod.inl g.val)⁻¹ * (Monoid.Coprod.inr h.val)⁻¹
 
 private lemma coprodCommWord_mem_ker {G H : Type*} [Group G] [Group H]
     (g : {x : G // x ≠ 1}) (h : {y : H // y ≠ 1}) :
@@ -220,7 +226,7 @@ private lemma coprod_ker_surjective_freeGroup {G : Type u} {H : Type v} [Group G
             have h0 : toProdM (e (φ z₀ : G ∗ H)) = 1 := by
               simp only [toProdM, MonoidHom.coe_comp, Function.comp_apply,
                 MulEquiv.coe_toMonoidHom, e.symm_apply_apply]
-              exact (φ z₀).2
+              exact (φ z₀).property
             have h1 := congrArg toProdM hmul_eq
             rw [map_mul, h0, one_mul, hker] at h1; exact h1
           obtain ⟨z', hz'⟩ := ih w' hw'_len hker'
@@ -234,10 +240,10 @@ private noncomputable def coprodCommWordPsi (G : Type u) (H : Type v) [Group G] 
 private lemma coprodCommWordPsi_of {G : Type u} {H : Type v} [Group G] [Group H]
     (g : {x : G // x ≠ 1}) (h : {y : H // y ≠ 1}) :
     coprodCommWordPsi G H (FreeGroup.of (g, h)) =
-      Monoid.CoprodI.of (i := false) (ULift.up g.1 : BoolFactor G H false) *
-        Monoid.CoprodI.of (i := true) (ULift.up h.1 : BoolFactor G H true) *
-        Monoid.CoprodI.of (i := false) (ULift.up g.1⁻¹ : BoolFactor G H false) *
-        Monoid.CoprodI.of (i := true) (ULift.up h.1⁻¹ : BoolFactor G H true) := by
+      Monoid.CoprodI.of (i := false) (ULift.up g.val : BoolFactor G H false) *
+        Monoid.CoprodI.of (i := true) (ULift.up h.val : BoolFactor G H true) *
+        Monoid.CoprodI.of (i := false) (ULift.up g.val⁻¹ : BoolFactor G H false) *
+        Monoid.CoprodI.of (i := true) (ULift.up h.val⁻¹ : BoolFactor G H true) := by
   simp [coprodCommWordPsi, coprodEquivCoprodIBool, coprodCommWord]
   simp only [← map_inv]; rfl
 
@@ -246,51 +252,51 @@ private lemma coprod_comm_pos_smul {G : Type u} {H : Type v} [Group G] [Group H]
     (w : Monoid.CoprodI.Word (BoolFactor G H))
     (hcase : (∃ (g₂ : {x : G // x ≠ 1}) (h₂ : {y : H // y ≠ 1}) (w₀ : _)
         (h_fst : w₀.fstIdx ≠ some false),
-        w = Monoid.CoprodI.Word.cons (i := true) (ULift.up h₂.1 : BoolFactor G H true)
-          (Monoid.CoprodI.Word.cons (i := false) (ULift.up g₂.1 : BoolFactor G H false) w₀ h_fst
-            (fun h ↦ g₂.2 (congrArg ULift.down h)))
-          (fstIdx_cons_ne (by decide) _ _ _ _) (fun h ↦ h₂.2 (congrArg ULift.down h)) ∧
+        w = Monoid.CoprodI.Word.cons (i := true) (ULift.up h₂.val : BoolFactor G H true)
+          (Monoid.CoprodI.Word.cons (i := false) (ULift.up g₂.val : BoolFactor G H false) w₀ h_fst
+            (fun h ↦ g₂.property (congrArg ULift.down h)))
+          (fstIdx_cons_ne (by decide) _ _ _ _) (fun h ↦ h₂.property (congrArg ULift.down h)) ∧
         (g₁, h₁) ≠ (g₂, h₂)) ∨ w.fstIdx ≠ some true) :
     ∃ (w_tail : Monoid.CoprodI.Word (BoolFactor G H)) (h_fst : w_tail.fstIdx ≠ some true),
       coprodCommWordPsi G H (FreeGroup.of (g₁, h₁)) • w =
-        Monoid.CoprodI.Word.cons (i := false) (ULift.up g₁.1 : BoolFactor G H false)
-          (Monoid.CoprodI.Word.cons (i := true) (ULift.up h₁.1 : BoolFactor G H true) w_tail h_fst
-            (fun h ↦ h₁.2 (congrArg ULift.down h)))
-          (fstIdx_cons_ne (by decide) _ _ _ _) (fun h ↦ g₁.2 (congrArg ULift.down h)) := by
+        Monoid.CoprodI.Word.cons (i := false) (ULift.up g₁.val : BoolFactor G H false)
+          (Monoid.CoprodI.Word.cons (i := true) (ULift.up h₁.val : BoolFactor G H true) w_tail h_fst
+            (fun h ↦ h₁.property (congrArg ULift.down h)))
+          (fstIdx_cons_ne (by decide) _ _ _ _) (fun h ↦ g₁.property (congrArg ULift.down h)) := by
   rw [coprodCommWordPsi_of g₁ h₁, mul_assoc, mul_assoc, mul_smul, mul_smul, mul_smul]
-  have hg1_inv : (ULift.up g₁.1⁻¹ : BoolFactor G H false) ≠ 1 :=
-    fun h ↦ g₁.2 (inv_eq_one.mp (congrArg ULift.down h))
-  have hh1_inv : (ULift.up h₁.1⁻¹ : BoolFactor G H true) ≠ 1 :=
-    fun h ↦ h₁.2 (inv_eq_one.mp (congrArg ULift.down h))
+  have hg1_inv : (ULift.up g₁.val⁻¹ : BoolFactor G H false) ≠ 1 :=
+    fun h ↦ g₁.property (inv_eq_one.mp (congrArg ULift.down h))
+  have hh1_inv : (ULift.up h₁.val⁻¹ : BoolFactor G H true) ≠ 1 :=
+    fun h ↦ h₁.property (inv_eq_one.mp (congrArg ULift.down h))
   rcases hcase with ⟨g₂, h₂, w₀, h_fst, rfl, hne⟩ | h_not_true
   · rw [coprodI_of_smul_cons_same]
     by_cases hh_eq : h₁ = h₂
     · subst hh_eq
       have hg_ne : g₁ ≠ g₂ := fun hg ↦ hne (Prod.ext hg rfl)
-      have hm1 : (ULift.up h₁.1⁻¹ : BoolFactor G H true) * ULift.up h₁.1 = 1 :=
-        ULift.ext (inv_mul_cancel h₁.1)
+      have hm1 : (ULift.up h₁.val⁻¹ : BoolFactor G H true) * ULift.up h₁.val = 1 :=
+        ULift.ext (inv_mul_cancel h₁.val)
       rw [Monoid.CoprodI.Word.rcons, dite_eq_left hm1, coprodI_of_smul_cons_same]
-      have hm_ne : (ULift.up g₁.1⁻¹ : BoolFactor G H false) * ULift.up g₂.1 ≠ 1 :=
+      have hm_ne : (ULift.up g₁.val⁻¹ : BoolFactor G H false) * ULift.up g₂.val ≠ 1 :=
         fun hm ↦ hg_ne (Subtype.ext (inv_mul_eq_one.mp (congrArg ULift.down hm)))
       rw [Monoid.CoprodI.Word.rcons, dite_eq_right hm_ne]
       refine ⟨Monoid.CoprodI.Word.cons (i := false)
-          ((ULift.up g₁.1⁻¹ : BoolFactor G H false) * ULift.up g₂.1) w₀ h_fst hm_ne,
+          ((ULift.up g₁.val⁻¹ : BoolFactor G H false) * ULift.up g₂.val) w₀ h_fst hm_ne,
         fstIdx_cons_ne (by decide) _ _ _ _, ?_⟩
       simp only [Monoid.CoprodI.Word.cons_eq_smul]
-    · have hm_ne : (ULift.up h₁.1⁻¹ : BoolFactor G H true) * ULift.up h₂.1 ≠ 1 :=
+    · have hm_ne : (ULift.up h₁.val⁻¹ : BoolFactor G H true) * ULift.up h₂.val ≠ 1 :=
         fun hm ↦ hh_eq (Subtype.ext (inv_mul_eq_one.mp (congrArg ULift.down hm)))
       rw [Monoid.CoprodI.Word.rcons, dite_eq_right hm_ne]
-      refine ⟨Monoid.CoprodI.Word.cons (i := false) (ULift.up g₁.1⁻¹ : BoolFactor G H false)
+      refine ⟨Monoid.CoprodI.Word.cons (i := false) (ULift.up g₁.val⁻¹ : BoolFactor G H false)
           (Monoid.CoprodI.Word.cons (i := true)
-            ((ULift.up h₁.1⁻¹ : BoolFactor G H true) * ULift.up h₂.1)
-            (Monoid.CoprodI.Word.cons (i := false) (ULift.up g₂.1 : BoolFactor G H false) w₀
-              h_fst (fun h ↦ g₂.2 (congrArg ULift.down h)))
+            ((ULift.up h₁.val⁻¹ : BoolFactor G H true) * ULift.up h₂.val)
+            (Monoid.CoprodI.Word.cons (i := false) (ULift.up g₂.val : BoolFactor G H false) w₀
+              h_fst (fun h ↦ g₂.property (congrArg ULift.down h)))
             (fstIdx_cons_ne (by decide) _ _ _ _) hm_ne)
           (fstIdx_cons_ne (by decide) _ _ _ _) hg1_inv,
         fstIdx_cons_ne (by decide) _ _ _ _, ?_⟩
       simp only [Monoid.CoprodI.Word.cons_eq_smul]
-  · refine ⟨Monoid.CoprodI.Word.cons (i := false) (ULift.up g₁.1⁻¹ : BoolFactor G H false)
-      (Monoid.CoprodI.Word.cons (i := true) (ULift.up h₁.1⁻¹ : BoolFactor G H true) w
+  · refine ⟨Monoid.CoprodI.Word.cons (i := false) (ULift.up g₁.val⁻¹ : BoolFactor G H false)
+      (Monoid.CoprodI.Word.cons (i := true) (ULift.up h₁.val⁻¹ : BoolFactor G H true) w
         h_not_true hh1_inv)
       (fstIdx_cons_ne (by decide) _ _ _ _) hg1_inv, fstIdx_cons_ne (by decide) _ _ _ _, ?_⟩
     simp only [Monoid.CoprodI.Word.cons_eq_smul]
@@ -300,64 +306,64 @@ private lemma coprod_comm_neg_smul {G : Type u} {H : Type v} [Group G] [Group H]
     (w : Monoid.CoprodI.Word (BoolFactor G H))
     (hcase : (∃ (g₂ : {x : G // x ≠ 1}) (h₂ : {y : H // y ≠ 1}) (w₀ : _)
         (h_fst : w₀.fstIdx ≠ some true),
-        w = Monoid.CoprodI.Word.cons (i := false) (ULift.up g₂.1 : BoolFactor G H false)
-          (Monoid.CoprodI.Word.cons (i := true) (ULift.up h₂.1 : BoolFactor G H true) w₀ h_fst
-            (fun h ↦ h₂.2 (congrArg ULift.down h)))
-          (fstIdx_cons_ne (by decide) _ _ _ _) (fun h ↦ g₂.2 (congrArg ULift.down h)) ∧
+        w = Monoid.CoprodI.Word.cons (i := false) (ULift.up g₂.val : BoolFactor G H false)
+          (Monoid.CoprodI.Word.cons (i := true) (ULift.up h₂.val : BoolFactor G H true) w₀ h_fst
+            (fun h ↦ h₂.property (congrArg ULift.down h)))
+          (fstIdx_cons_ne (by decide) _ _ _ _) (fun h ↦ g₂.property (congrArg ULift.down h)) ∧
         (g₁, h₁) ≠ (g₂, h₂)) ∨ w.fstIdx ≠ some false) :
     ∃ (w_tail : Monoid.CoprodI.Word (BoolFactor G H)) (h_fst : w_tail.fstIdx ≠ some false),
       (coprodCommWordPsi G H (FreeGroup.of (g₁, h₁)))⁻¹ • w =
-        Monoid.CoprodI.Word.cons (i := true) (ULift.up h₁.1 : BoolFactor G H true)
-          (Monoid.CoprodI.Word.cons (i := false) (ULift.up g₁.1 : BoolFactor G H false) w_tail
-            h_fst (fun h ↦ g₁.2 (congrArg ULift.down h)))
-          (fstIdx_cons_ne (by decide) _ _ _ _) (fun h ↦ h₁.2 (congrArg ULift.down h)) := by
+        Monoid.CoprodI.Word.cons (i := true) (ULift.up h₁.val : BoolFactor G H true)
+          (Monoid.CoprodI.Word.cons (i := false) (ULift.up g₁.val : BoolFactor G H false) w_tail
+            h_fst (fun h ↦ g₁.property (congrArg ULift.down h)))
+          (fstIdx_cons_ne (by decide) _ _ _ _) (fun h ↦ h₁.property (congrArg ULift.down h)) := by
   have hinv : (coprodCommWordPsi G H (FreeGroup.of (g₁, h₁)))⁻¹ =
-      Monoid.CoprodI.of (i := true) (ULift.up h₁.1 : BoolFactor G H true) *
-        Monoid.CoprodI.of (i := false) (ULift.up g₁.1 : BoolFactor G H false) *
-        Monoid.CoprodI.of (i := true) (ULift.up h₁.1⁻¹ : BoolFactor G H true) *
-        Monoid.CoprodI.of (i := false) (ULift.up g₁.1⁻¹ : BoolFactor G H false) := by
+      Monoid.CoprodI.of (i := true) (ULift.up h₁.val : BoolFactor G H true) *
+        Monoid.CoprodI.of (i := false) (ULift.up g₁.val : BoolFactor G H false) *
+        Monoid.CoprodI.of (i := true) (ULift.up h₁.val⁻¹ : BoolFactor G H true) *
+        Monoid.CoprodI.of (i := false) (ULift.up g₁.val⁻¹ : BoolFactor G H false) := by
     rw [coprodCommWordPsi_of g₁ h₁]
     simp only [mul_inv_rev, mul_assoc, ← map_inv]
-    rw [show (ULift.up h₁.1⁻¹ : BoolFactor G H true)⁻¹ = ULift.up h₁.1 from
+    rw [show (ULift.up h₁.val⁻¹ : BoolFactor G H true)⁻¹ = ULift.up h₁.val from
         ULift.ext (inv_inv _),
-      show (ULift.up g₁.1⁻¹ : BoolFactor G H false)⁻¹ = ULift.up g₁.1 from
+      show (ULift.up g₁.val⁻¹ : BoolFactor G H false)⁻¹ = ULift.up g₁.val from
         ULift.ext (inv_inv _),
-      show (ULift.up h₁.1 : BoolFactor G H true)⁻¹ = ULift.up h₁.1⁻¹ from ULift.ext rfl,
-      show (ULift.up g₁.1 : BoolFactor G H false)⁻¹ = ULift.up g₁.1⁻¹ from ULift.ext rfl]
+      show (ULift.up h₁.val : BoolFactor G H true)⁻¹ = ULift.up h₁.val⁻¹ from ULift.ext rfl,
+      show (ULift.up g₁.val : BoolFactor G H false)⁻¹ = ULift.up g₁.val⁻¹ from ULift.ext rfl]
   rw [hinv, mul_smul, mul_smul, mul_smul]
-  have hg1_inv : (ULift.up g₁.1⁻¹ : BoolFactor G H false) ≠ 1 :=
-    fun h ↦ g₁.2 (inv_eq_one.mp (congrArg ULift.down h))
-  have hh1_inv : (ULift.up h₁.1⁻¹ : BoolFactor G H true) ≠ 1 :=
-    fun h ↦ h₁.2 (inv_eq_one.mp (congrArg ULift.down h))
+  have hg1_inv : (ULift.up g₁.val⁻¹ : BoolFactor G H false) ≠ 1 :=
+    fun h ↦ g₁.property (inv_eq_one.mp (congrArg ULift.down h))
+  have hh1_inv : (ULift.up h₁.val⁻¹ : BoolFactor G H true) ≠ 1 :=
+    fun h ↦ h₁.property (inv_eq_one.mp (congrArg ULift.down h))
   rcases hcase with ⟨g₂, h₂, w₀, h_fst, rfl, hne⟩ | h_not_false
   · rw [coprodI_of_smul_cons_same]
     by_cases hg_eq : g₁ = g₂
     · subst hg_eq
       have hh_ne : h₁ ≠ h₂ := fun hh ↦ hne (Prod.ext rfl hh)
-      have hm1 : (ULift.up g₁.1⁻¹ : BoolFactor G H false) * ULift.up g₁.1 = 1 :=
-        ULift.ext (inv_mul_cancel g₁.1)
+      have hm1 : (ULift.up g₁.val⁻¹ : BoolFactor G H false) * ULift.up g₁.val = 1 :=
+        ULift.ext (inv_mul_cancel g₁.val)
       rw [Monoid.CoprodI.Word.rcons, dite_eq_left hm1, coprodI_of_smul_cons_same]
-      have hm_ne : (ULift.up h₁.1⁻¹ : BoolFactor G H true) * ULift.up h₂.1 ≠ 1 :=
+      have hm_ne : (ULift.up h₁.val⁻¹ : BoolFactor G H true) * ULift.up h₂.val ≠ 1 :=
         fun hm ↦ hh_ne (Subtype.ext (inv_mul_eq_one.mp (congrArg ULift.down hm)))
       rw [Monoid.CoprodI.Word.rcons, dite_eq_right hm_ne]
       refine ⟨Monoid.CoprodI.Word.cons (i := true)
-          ((ULift.up h₁.1⁻¹ : BoolFactor G H true) * ULift.up h₂.1) w₀ h_fst hm_ne,
+          ((ULift.up h₁.val⁻¹ : BoolFactor G H true) * ULift.up h₂.val) w₀ h_fst hm_ne,
         fstIdx_cons_ne (by decide) _ _ _ _, ?_⟩
       simp only [Monoid.CoprodI.Word.cons_eq_smul]
-    · have hm_ne : (ULift.up g₁.1⁻¹ : BoolFactor G H false) * ULift.up g₂.1 ≠ 1 :=
+    · have hm_ne : (ULift.up g₁.val⁻¹ : BoolFactor G H false) * ULift.up g₂.val ≠ 1 :=
         fun hm ↦ hg_eq (Subtype.ext (inv_mul_eq_one.mp (congrArg ULift.down hm)))
       rw [Monoid.CoprodI.Word.rcons, dite_eq_right hm_ne]
-      refine ⟨Monoid.CoprodI.Word.cons (i := true) (ULift.up h₁.1⁻¹ : BoolFactor G H true)
+      refine ⟨Monoid.CoprodI.Word.cons (i := true) (ULift.up h₁.val⁻¹ : BoolFactor G H true)
           (Monoid.CoprodI.Word.cons (i := false)
-            ((ULift.up g₁.1⁻¹ : BoolFactor G H false) * ULift.up g₂.1)
-            (Monoid.CoprodI.Word.cons (i := true) (ULift.up h₂.1 : BoolFactor G H true) w₀
-              h_fst (fun h ↦ h₂.2 (congrArg ULift.down h)))
+            ((ULift.up g₁.val⁻¹ : BoolFactor G H false) * ULift.up g₂.val)
+            (Monoid.CoprodI.Word.cons (i := true) (ULift.up h₂.val : BoolFactor G H true) w₀
+              h_fst (fun h ↦ h₂.property (congrArg ULift.down h)))
             (fstIdx_cons_ne (by decide) _ _ _ _) hm_ne)
           (fstIdx_cons_ne (by decide) _ _ _ _) hh1_inv,
         fstIdx_cons_ne (by decide) _ _ _ _, ?_⟩
       simp only [Monoid.CoprodI.Word.cons_eq_smul]
-  · refine ⟨Monoid.CoprodI.Word.cons (i := true) (ULift.up h₁.1⁻¹ : BoolFactor G H true)
-      (Monoid.CoprodI.Word.cons (i := false) (ULift.up g₁.1⁻¹ : BoolFactor G H false) w
+  · refine ⟨Monoid.CoprodI.Word.cons (i := true) (ULift.up h₁.val⁻¹ : BoolFactor G H true)
+      (Monoid.CoprodI.Word.cons (i := false) (ULift.up g₁.val⁻¹ : BoolFactor G H false) w
         h_not_false hg1_inv)
       (fstIdx_cons_ne (by decide) _ _ _ _) hh1_inv, fstIdx_cons_ne (by decide) _ _ _ _, ?_⟩
     simp only [Monoid.CoprodI.Word.cons_eq_smul]
@@ -371,18 +377,18 @@ private lemma coprod_comm_word_ne {G : Type u} {H : Type v} [Group G] [Group H]
         ∃ h_fst : w_tail.fstIdx ≠ some true,
           coprodCommWordPsi G H (FreeGroup.mk L) •
             (Monoid.CoprodI.Word.empty : Monoid.CoprodI.Word _) =
-            Monoid.CoprodI.Word.cons (i := false) (ULift.up g.1 : BoolFactor G H false)
-              (Monoid.CoprodI.Word.cons (i := true) (ULift.up h.1 : BoolFactor G H true) w_tail
-                h_fst (fun h' ↦ h.2 (congrArg ULift.down h')))
-              (fstIdx_cons_ne (by decide) _ _ _ _) (fun g' ↦ g.2 (congrArg ULift.down g'))
+            Monoid.CoprodI.Word.cons (i := false) (ULift.up g.val : BoolFactor G H false)
+              (Monoid.CoprodI.Word.cons (i := true) (ULift.up h.val : BoolFactor G H true) w_tail
+                h_fst (fun h' ↦ h.property (congrArg ULift.down h')))
+              (fstIdx_cons_ne (by decide) _ _ _ _) (fun g' ↦ g.property (congrArg ULift.down g'))
       | some ((g, h), false) =>
         ∃ h_fst : w_tail.fstIdx ≠ some false,
           coprodCommWordPsi G H (FreeGroup.mk L) •
             (Monoid.CoprodI.Word.empty : Monoid.CoprodI.Word _) =
-            Monoid.CoprodI.Word.cons (i := true) (ULift.up h.1 : BoolFactor G H true)
-              (Monoid.CoprodI.Word.cons (i := false) (ULift.up g.1 : BoolFactor G H false) w_tail
-                h_fst (fun g' ↦ g.2 (congrArg ULift.down g')))
-              (fstIdx_cons_ne (by decide) _ _ _ _) (fun h' ↦ h.2 (congrArg ULift.down h'))
+            Monoid.CoprodI.Word.cons (i := true) (ULift.up h.val : BoolFactor G H true)
+              (Monoid.CoprodI.Word.cons (i := false) (ULift.up g.val : BoolFactor G H false) w_tail
+                h_fst (fun g' ↦ g.property (congrArg ULift.down g')))
+              (fstIdx_cons_ne (by decide) _ _ _ _) (fun h' ↦ h.property (congrArg ULift.down h'))
       | none => True := by
   induction L with
   | nil => exact absurd rfl hne
@@ -546,7 +552,7 @@ public theorem hasTilingProperty_coprodI {ι : Type*} {G : ι → Type*} [∀ i,
   classical
   apply hasTilingProperty_of_forall_finset_exists_subgroup
   let incl (J : Finset ι) : Monoid.CoprodI (fun j : J ↦ G j) →* Monoid.CoprodI G :=
-    Monoid.CoprodI.lift fun j ↦ Monoid.CoprodI.of (i := j.1)
+    Monoid.CoprodI.lift fun j ↦ Monoid.CoprodI.of (i := j.val)
   have hincl_inj : ∀ J : Finset ι, Function.Injective (incl J) := fun J ↦ by
     let retr : Monoid.CoprodI G →* Monoid.CoprodI (fun j : J ↦ G j) :=
       Monoid.CoprodI.lift fun i ↦ if h : i ∈ J then
@@ -555,15 +561,15 @@ public theorem hasTilingProperty_coprodI {ι : Type*} {G : ι → Type*} [∀ i,
     exact Function.LeftInverse.injective (f := incl J) (g := retr) fun x ↦ by
       induction x using Monoid.CoprodI.induction_on with
       | one => simp
-      | of j m => simp [incl, retr, j.2]
+      | of j m => simp [incl, retr, j.property]
       | mul _ _ ihx ihy => simp [map_mul, ihx, ihy]
   have hincl_mono :
       ∀ {J₁ J₂ : Finset ι}, J₁ ⊆ J₂ → (incl J₁).range ≤ (incl J₂).range := by
     rintro J₁ J₂ hsub _ ⟨x, rfl⟩
     let emb : Monoid.CoprodI (fun j : J₁ ↦ G j) →* Monoid.CoprodI (fun j : J₂ ↦ G j) :=
       Monoid.CoprodI.lift fun j ↦
-        (Monoid.CoprodI.of (M := fun k : J₂ ↦ G k) (i := ⟨j.1, hsub j.2⟩) :
-          G j.1 →* Monoid.CoprodI (fun k : J₂ ↦ G k))
+        (Monoid.CoprodI.of (M := fun k : J₂ ↦ G k) (i := ⟨j.val, hsub j.property⟩) :
+          G j.val →* Monoid.CoprodI (fun k : J₂ ↦ G k))
     refine ⟨emb x, ?_⟩
     induction x using Monoid.CoprodI.induction_on with
     | one => simp
@@ -605,9 +611,9 @@ public theorem hasTilingProperty_of_directed_union_by_int {E ι : Type*} [Group 
   have hker_tile : HasTilingProperty π.ker := by
     apply hasTilingProperty_of_forall_finset_exists_subgroup
     intro F
-    have hmem : ∀ x ∈ F, ∃ i : ι, x.1 ∈ H i := fun x _ ↦
-      (Subgroup.mem_iSup_of_directed hdir).mp (hker ▸ x.2)
-    choose idx hidx using fun x : F ↦ hmem x.1 x.2
+    have hmem : ∀ x ∈ F, ∃ i : ι, x.val ∈ H i := fun x _ ↦
+      (Subgroup.mem_iSup_of_directed hdir).mp (hker ▸ x.property)
+    choose idx hidx using fun x : F ↦ hmem x.val x.property
     obtain ⟨i₀, hi₀⟩ := hdir.finset_le (F.attach.image idx)
     let K : Subgroup π.ker := (H i₀).subgroupOf π.ker
     refine ⟨K, fun x hx ↦ hi₀ (idx ⟨x, hx⟩)

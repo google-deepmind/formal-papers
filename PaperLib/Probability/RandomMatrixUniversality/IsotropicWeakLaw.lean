@@ -36,9 +36,9 @@ private lemma card_filter_notMem {N : ℕ} (T : Finset (Fin N)) :
 
 private lemma sum_equiv_notMem {N M : ℕ} {T : Finset (Fin N)}
     (e : Fin M ≃ {a : Fin N // a ∉ T}) {E : Type*} [AddCommMonoid E] (f : Fin N → E) :
-    ∑ a : Fin M, f (e a).1 = ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i ∉ T), f i := by
-  refine Finset.sum_bij (fun (a : Fin M) _ ↦ (e a).1)
-    (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (e a).2⟩)
+    ∑ a : Fin M, f (e a).val = ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i ∉ T), f i := by
+  refine Finset.sum_bij (fun (a : Fin M) _ ↦ (e a).val)
+    (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (e a).property⟩)
     (fun a b _ _ h ↦ e.injective (Subtype.ext h))
     (fun i hi ↦ ⟨e.symm ⟨i, (Finset.mem_filter.mp hi).2⟩, Finset.mem_univ _, by simp⟩)
     (fun _ _ ↦ rfl)
@@ -97,16 +97,16 @@ theorem minor_selfConsistent_stability (hW : IsAsymptoticWignerMatrix H P c₁ c
   have hcard : Fintype.card {a : Fin N // a ∉ T} = M := by
     rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe]
   let e : Fin M ≃ {a : Fin N // a ∉ T} := (Fintype.equivFinOfCardEq hcard).symm
-  let S' : Fin M → Fin M → ℝ := fun a b ↦ wignerEntryVar H P (e a).1 (e b).1
-  let Gdiag : Fin M → ℂ := fun a ↦ minorResolvent (H ω) T z (e a).1 (e a).1
-  let Υ : Fin M → ℂ := fun a ↦ diagSchurError H P T z (e a).1 ω
-  have hS'_symm (a b : Fin M) : S' a b = S' b a := wignerEntryVar_symm hW (e a).1 (e b).1
-  have hS'_nn (a b : Fin M) : 0 ≤ S' a b := wignerEntryVar_nonneg H P (e a).1 (e b).1
+  let S' : Fin M → Fin M → ℝ := fun a b ↦ wignerEntryVar H P (e a).val (e b).val
+  let Gdiag : Fin M → ℂ := fun a ↦ minorResolvent (H ω) T z (e a).val (e a).val
+  let Υ : Fin M → ℂ := fun a ↦ diagSchurError H P T z (e a).val ω
+  have hS'_symm (a b : Fin M) : S' a b = S' b a := wignerEntryVar_symm hW (e a).val (e b).val
+  have hS'_nn (a b : Fin M) : 0 ≤ S' a b := wignerEntryVar_nonneg H P (e a).val (e b).val
   have hS'_lo (a b : Fin M) (hab : a ≠ b) : (c₁ / 2) / (M : ℝ) ≤ S' a b := by
-    have hne : (e a).1 ≠ (e b).1 := fun h ↦ hab (e.injective (Subtype.ext h))
+    have hne : (e a).val ≠ (e b).val := fun h ↦ hab (e.injective (Subtype.ext h))
     have hlo : c₁ / (N : ℝ) ≤ S' a b := by
       dsimp only [S']; rw [wignerEntryVar_def]
-      exact hWd.2.2.2.2.2.2.2.2.2.1 (e a).1 (e b).1 hne
+      exact hWd.2.2.2.2.2.2.2.2.2.1 (e a).val (e b).val hne
     have hN_le_2M : (N : ℝ) ≤ 2 * (M : ℝ) := by
       have : N ≤ 2 * M := by omega
       exact_mod_cast this
@@ -115,50 +115,50 @@ theorem minor_selfConsistent_stability (hW : IsAsymptoticWignerMatrix H P c₁ c
       nlinarith
     exact hfrac.trans hlo
   have hS'_row (a : Fin M) : |∑ b : Fin M, S' a b - 1| ≤ (c₃ + (T.card : ℝ) * c₂) / (M : ℝ) := by
-    have hsplit : ∑ i : Fin N, wignerEntryVar H P (e a).1 i =
-        (∑ b : Fin M, S' a b) + ∑ i ∈ T, wignerEntryVar H P (e a).1 i := by
+    have hsplit : ∑ i : Fin N, wignerEntryVar H P (e a).val i =
+        (∑ b : Fin M, S' a b) + ∑ i ∈ T, wignerEntryVar H P (e a).val i := by
       rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin N ↦ i ∉ T)]
       congr 1
-      · exact (sum_equiv_notMem e (fun i ↦ wignerEntryVar H P (e a).1 i)).symm
+      · exact (sum_equiv_notMem e (fun i ↦ wignerEntryVar H P (e a).val i)).symm
       · congr 1; ext i; simp
-    have hfull : |∑ i : Fin N, wignerEntryVar H P (e a).1 i - 1| ≤ c₃ / (N : ℝ) := by
+    have hfull : |∑ i : Fin N, wignerEntryVar H P (e a).val i - 1| ≤ c₃ / (N : ℝ) := by
       simp_rw [wignerEntryVar_def]
-      exact hWd.2.2.2.2.2.2.2.2.1 (e a).1
-    have hTsum_nn : 0 ≤ ∑ i ∈ T, wignerEntryVar H P (e a).1 i :=
-      Finset.sum_nonneg fun i _ ↦ wignerEntryVar_nonneg H P (e a).1 i
-    have hTsum_le : ∑ i ∈ T, wignerEntryVar H P (e a).1 i ≤ (T.card : ℝ) * c₂ / (N : ℝ) := by
-      calc ∑ i ∈ T, wignerEntryVar H P (e a).1 i
+      exact hWd.2.2.2.2.2.2.2.2.1 (e a).val
+    have hTsum_nn : 0 ≤ ∑ i ∈ T, wignerEntryVar H P (e a).val i :=
+      Finset.sum_nonneg fun i _ ↦ wignerEntryVar_nonneg H P (e a).val i
+    have hTsum_le : ∑ i ∈ T, wignerEntryVar H P (e a).val i ≤ (T.card : ℝ) * c₂ / (N : ℝ) := by
+      calc ∑ i ∈ T, wignerEntryVar H P (e a).val i
           ≤ ∑ _ ∈ T, (c₂ / (N : ℝ)) := Finset.sum_le_sum fun i _ ↦ by
-            rw [wignerEntryVar_def]; exact hWd.2.2.2.2.2.2.2.2.2.2 (e a).1 i
+            rw [wignerEntryVar_def]; exact hWd.2.2.2.2.2.2.2.2.2.2 (e a).val i
         _ = (T.card : ℝ) * c₂ / (N : ℝ) := by
             rw [Finset.sum_const, nsmul_eq_mul, mul_div_assoc]
     have hN_bd : |∑ b : Fin M, S' a b - 1| ≤ (c₃ + (T.card : ℝ) * c₂) / (N : ℝ) := by
       have hsub : ∑ b : Fin M, S' a b - 1 =
-          (∑ i : Fin N, wignerEntryVar H P (e a).1 i - 1) -
-            ∑ i ∈ T, wignerEntryVar H P (e a).1 i := by linarith
+          (∑ i : Fin N, wignerEntryVar H P (e a).val i - 1) -
+            ∑ i ∈ T, wignerEntryVar H P (e a).val i := by linarith
       rw [hsub]
-      calc |(∑ i : Fin N, wignerEntryVar H P (e a).1 i - 1) -
-              ∑ i ∈ T, wignerEntryVar H P (e a).1 i|
-          ≤ |∑ i : Fin N, wignerEntryVar H P (e a).1 i - 1| +
-              |∑ i ∈ T, wignerEntryVar H P (e a).1 i| := abs_sub _ _
+      calc |(∑ i : Fin N, wignerEntryVar H P (e a).val i - 1) -
+              ∑ i ∈ T, wignerEntryVar H P (e a).val i|
+          ≤ |∑ i : Fin N, wignerEntryVar H P (e a).val i - 1| +
+              |∑ i ∈ T, wignerEntryVar H P (e a).val i| := abs_sub _ _
         _ ≤ c₃ / (N : ℝ) + (T.card : ℝ) * c₂ / (N : ℝ) := by
             rw [abs_of_nonneg hTsum_nn]; exact add_le_add hfull hTsum_le
         _ = (c₃ + (T.card : ℝ) * c₂) / (N : ℝ) := by ring
     exact hN_bd.trans (div_le_div_of_nonneg_left (by positivity) hM_pos hM_le_N)
   have hG_ne (a : Fin M) : Gdiag a ≠ 0 :=
-    minorResolvent_self_ne_zero (hW.isHermitian ω) T hz.ne' (e a).2
+    minorResolvent_self_ne_zero (hW.isHermitian ω) T hz.ne' (e a).property
   have hschur (a : Fin M) :
       (Gdiag a)⁻¹ = -z - ∑ b : Fin M, (S' a b : ℂ) * Gdiag b + Υ a := by
-    rw [inv_minorResolvent_self_eq_selfConsistent hW T hz.ne' (e a).2 ω]
+    rw [inv_minorResolvent_self_eq_selfConsistent hW T hz.ne' (e a).property ω]
     congr 2
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : Fin N ↦ j ∉ T)]
     have h0 : ∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ ¬ j ∉ T),
-        (wignerEntryVar H P (e a).1 j : ℂ) * minorResolvent (H ω) T z j j = 0 :=
+        (wignerEntryVar H P (e a).val j : ℂ) * minorResolvent (H ω) T z j j = 0 :=
       Finset.sum_eq_zero fun j hj ↦ by
         rw [minorResolvent_apply_of_mem_left (H ω) T z
           (not_not.mp (Finset.mem_filter.mp hj).2) j, mul_zero]
     rw [h0, add_zero]
-    exact (sum_equiv_notMem e (fun j ↦ (wignerEntryVar H P (e a).1 j : ℂ) *
+    exact (sum_equiv_notMem e (fun j ↦ (wignerEntryVar H P (e a).val j : ℂ) *
       minorResolvent (H ω) T z j j)).symm
   have hM_lo1' :
       (2 * (c₁ / 2) + (c₃ + (T.card : ℝ) * c₂)) / (M : ℝ) ≤ (c₁ / 2) / 2 := by
@@ -170,9 +170,9 @@ theorem minor_selfConsistent_stability (hW : IsAsymptoticWignerMatrix H P c₁ c
     exact hN_lo2
   have hstab := generalized_wigner_selfConsistent_stability hM (half_pos hc₁) (by positivity)
     hS'_symm hS'_nn hS'_lo hS'_row hM_lo1' hM_lo2' hN_lo3 hz hE_nn hG_ne hschur
-    (fun a ↦ hΥ_bd (e a).1 (e a).2)
+    (fun a ↦ hΥ_bd (e a).val (e a).property)
     (fun a ↦ by
-      have h := hsmall (e a).1 (e a).2
+      have h := hsmall (e a).val (e a).property
       have hmin : min (c₁ / 2 / 96) (1 / 2) = min (c₁ / 192) (1 / 2) := by
         congr 1; ring
       rwa [hmin])
@@ -552,17 +552,17 @@ private lemma weak_diag_local_law_on_chain (hW : IsAsymptoticWignerMatrix H P c�
   have hM_pos : (0 : ℝ) < M := Nat.cast_pos.mpr (by omega)
   have him_mono_idx : ∀ a b : Fin (M_ch + 1), a ≤ b → (z b).im ≤ (z a).im := by
     intro a b hab
-    have : ∀ d : ℕ, ∀ (a b : Fin (M_ch + 1)), b.1 = a.1 + d → (z b).im ≤ (z a).im := by
+    have : ∀ d : ℕ, ∀ (a b : Fin (M_ch + 1)), b.val = a.val + d → (z b).im ≤ (z a).im := by
       intro d
       induction d with
       | zero =>
         intro a b h; have : a = b := Fin.ext (by omega); subst this; exact le_rfl
       | succ d ih =>
         intro a b h
-        let mid : Fin M_ch := ⟨a.1 + d, by omega⟩
+        let mid : Fin M_ch := ⟨a.val + d, by omega⟩
         have hb : b = mid.succ := Fin.ext (by simp [mid]; omega)
         rw [hb]; exact (him_anti mid).trans (ih a mid.castSucc (by simp [mid]))
-    exact this (b.1 - a.1) a b (by omega)
+    exact this (b.val - a.val) a b (by omega)
   have him_pos (k : Fin (M_ch + 1)) : 0 < (z k).im :=
     lt_of_lt_of_le (inv_pos.mpr hN_pos) (him_lo k)
   have him_le_top (k : Fin (M_ch + 1)) : (z k).im ≤ η_top := by
@@ -1213,7 +1213,7 @@ private lemma weak_resolvent_at_N
     refine hz_invN.trans ?_
     rw [him_ch]; dsimp only [η_ch]
     have hk_le : ((k : ℕ) : ℝ) / (M_ch : ℝ) ≤ 1 :=
-      (div_le_one hMch_pos).mpr (by exact_mod_cast Nat.le_of_lt_succ k.2)
+      (div_le_one hMch_pos).mpr (by exact_mod_cast Nat.le_of_lt_succ k.isLt)
     have hdiff_nn : 0 ≤ η_top - z.im := sub_nonneg.mpr hz_hi
     nlinarith
   have him_pos (k : Fin (M_ch + 1)) : 0 < (z_ch k).im :=

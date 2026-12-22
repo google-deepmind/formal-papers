@@ -36,6 +36,12 @@ second-moment verification for independent and identically distributed processes
   `InformationTheory.tendsto_toOuterMeasure_stronglyTypicalSet_pi_const`,
   `InformationTheory.exists_bool_stronglyTypicalSet_witness`,
   `InformationTheory.exists_satisfiesEmpiricalWLLN_not_stronglyTypicalSet`.
+
+## References
+
+* Amos Lapidoth, Baohua Ni, Ligong Wang, *The Equivalence of Causal and Noncausal State
+  Information on Bipartite Networks With State-Cognizant Receivers*, arXiv:2604.25504 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,14 +70,14 @@ theorem map_pi_comp_injective {I : Type u} {J : Type v} {α : J → Type w}
   have hcast : ∀ (y : ∀ j, α j) {j₁ j₂ : J} (h : j₁ = j₂),
       cast (congrArg α h) (y j₁) = y j₂ := by
     intro y j₁ j₂ h; subst h; rfl
-  let toFun : (∀ i : I, α (e i)) × (∀ j : C, α j.1) → (∀ j : J, α j) := fun zw j ↦
+  let toFun : (∀ i : I, α (e i)) × (∀ j : C, α j.val) → (∀ j : J, α j) := fun zw j ↦
     if hj : j ∈ S then
       cast (congrArg α (Classical.choose_spec (Finset.mem_image.mp hj)).2)
         (zw.1 (Classical.choose (Finset.mem_image.mp hj)))
     else zw.2 ⟨j, Finset.mem_compl.mpr hj⟩
-  let invFun : (∀ j : J, α j) → (∀ i : I, α (e i)) × (∀ j : C, α j.1) :=
-    fun y ↦ (fun i ↦ y (e i), fun j ↦ y j.1)
-  let splitEquiv : (∀ i : I, α (e i)) × (∀ j : C, α j.1) ≃ (∀ j : J, α j) :=
+  let invFun : (∀ j : J, α j) → (∀ i : I, α (e i)) × (∀ j : C, α j.val) :=
+    fun y ↦ (fun i ↦ y (e i), fun j ↦ y j.val)
+  let splitEquiv : (∀ i : I, α (e i)) × (∀ j : C, α j.val) ≃ (∀ j : J, α j) :=
     { toFun := toFun
       invFun := invFun
       left_inv := fun ⟨z, w⟩ ↦ by
@@ -93,9 +99,9 @@ theorem map_pi_comp_injective {I : Type u} {J : Type v} {α : J → Type w}
         split_ifs with hj
         · exact hcast y (Classical.choose_spec (Finset.mem_image.mp hj)).2
         · rfl }
-  have hprod : ∀ (z : ∀ i : I, α (e i)) (w : ∀ j : C, α j.1),
+  have hprod : ∀ (z : ∀ i : I, α (e i)) (w : ∀ j : C, α j.val),
       PMF.pi P (splitEquiv (z, w)) =
-        (∏ i : I, P (e i) (z i)) * PMF.pi (fun j : C ↦ P j.1) w := by
+        (∏ i : I, P (e i) (z i)) * PMF.pi (fun j : C ↦ P j.val) w := by
     intro z w; simp only [PMF.pi_apply]
     have hpart : (∏ j : J, P j (splitEquiv (z, w) j)) =
         (∏ j ∈ S, P j (splitEquiv (z, w) j)) *
@@ -109,11 +115,11 @@ theorem map_pi_comp_injective {I : Type u} {J : Type v} {α : J → Type w}
       rw [congrFun hev i]
     · rw [← Finset.prod_attach Sᶜ (fun j ↦ P j (splitEquiv (z, w) j))]
       refine Finset.prod_congr rfl fun j _ ↦ ?_
-      have hev : (fun j' : C ↦ splitEquiv (z, w) j'.1) = w :=
+      have hev : (fun j' : C ↦ splitEquiv (z, w) j'.val) = w :=
         congrArg Prod.snd (splitEquiv.left_inv (z, w))
-      exact congrArg (P j.1) (congrFun hev j)
+      exact congrArg (P j.val) (congrFun hev j)
   rw [← splitEquiv.tsum_eq, _root_.tsum_prod']
-  have hfst : ∀ (z : ∀ i : I, α (e i)) (w : ∀ j : C, α j.1),
+  have hfst : ∀ (z : ∀ i : I, α (e i)) (w : ∀ j : C, α j.val),
       (fun i : I ↦ splitEquiv (z, w) (e i)) = z := fun z w ↦
     congrArg Prod.fst (splitEquiv.left_inv (z, w))
   simp_rw [hfst, hprod]
@@ -702,7 +708,7 @@ theorem exists_satisfiesEmpiricalWLLN_not_stronglyTypicalSet :
       ∀ {n : ℕ} {δ : ℝ}, 1 ≤ n → 0 < δ →
         ((laws n).toOuterMeasure (stronglyTypicalSet p n δ)).toReal = 0 := by
   classical
-  let seq : ∀ n : ℕ, Fin n → Bool := fun n i ↦ i.1 = 0
+  let seq : ∀ n : ℕ, Fin n → Bool := fun n i ↦ i.val = 0
   let laws : ∀ n : ℕ, PMF (Fin n → Bool) := fun n ↦ PMF.pure (seq n)
   let p : PMF Bool := PMF.pure false
   have hcnt_true : ∀ {n : ℕ}, 1 ≤ n → Function.occCount (seq n) true = 1 := fun {n} hn ↦ by

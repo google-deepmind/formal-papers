@@ -49,6 +49,195 @@ namespace TauCeti.PDE
 open Filter Matrix Metric Set
 open scoped RealInnerProductSpace Topology MatrixOrder Matrix.Norms.L2Operator
 
+section SemijetCompat
+
+theorem mem_parabolicSuperjet_iff {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {Ω : Set (EuclideanSpace ℝ ι)} {S : Set (κ → ℝ)}
+    {u : EuclideanSpace ℝ ι → (κ → ℝ) → ℝ} {x₀ p : EuclideanSpace ℝ ι}
+    {t₀ a : κ → ℝ} {X : Matrix ι ι ℝ} :
+    (a, p, X) ∈ parabolicSuperjet Ω S u x₀ t₀ ↔
+      X.IsSymm ∧
+        ∀ ε > 0, ∃ δ > 0, ∀ x ∈ Ω, ∀ t ∈ S, (∀ i, t i ≤ t₀ i) →
+          ‖x - x₀‖ < δ → (∑ i, (t₀ i - t i)) < δ →
+            u x t ≤ u x₀ t₀ + (∑ i, a i * (t i - t₀ i)) + ⟪p, x - x₀⟫ +
+              (1 / 2 : ℝ) * ((x - x₀).ofLp ⬝ᵥ (X *ᵥ (x - x₀).ofLp)) +
+              ε * ((∑ i, (t₀ i - t i)) + ‖x - x₀‖ ^ 2) :=
+  Iff.rfl
+
+/-- Multi-time parabolic subjet `P^{2,-}_{Ω, S} u(x₀, t₀)` defined by negation symmetry. -/
+def parabolicSubjet {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (Ω : Set (EuclideanSpace ℝ ι)) (S : Set (κ → ℝ))
+    (u : EuclideanSpace ℝ ι → (κ → ℝ) → ℝ) (x₀ : EuclideanSpace ℝ ι) (t₀ : κ → ℝ) :
+    Set ((κ → ℝ) × EuclideanSpace ℝ ι × Matrix ι ι ℝ) :=
+  {apX | (-apX.1, -apX.2.1, -apX.2.2) ∈ parabolicSuperjet Ω S (fun x t ↦ -u x t) x₀ t₀}
+
+theorem mem_parabolicSubjet_iff_neg {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {Ω : Set (EuclideanSpace ℝ ι)} {S : Set (κ → ℝ)}
+    {u : EuclideanSpace ℝ ι → (κ → ℝ) → ℝ} {x₀ p : EuclideanSpace ℝ ι}
+    {t₀ a : κ → ℝ} {X : Matrix ι ι ℝ} :
+    (a, p, X) ∈ parabolicSubjet Ω S u x₀ t₀ ↔
+      (-a, -p, -X) ∈ parabolicSuperjet Ω S (fun x t ↦ -u x t) x₀ t₀ :=
+  Iff.rfl
+
+theorem parabolicSuperjet1_congr_nhds {ι : Type*} [Fintype ι]
+    {Ω Ω' : Set (EuclideanSpace ℝ ι)} {I I' : Set ℝ}
+    {u : EuclideanSpace ℝ ι → ℝ → ℝ} {x₀ : EuclideanSpace ℝ ι} {t₀ r : ℝ} (hr : 0 < r)
+    (hΩ : Ω ∩ Metric.ball x₀ r = Ω' ∩ Metric.ball x₀ r)
+    (hI : I ∩ {t | t ≤ t₀ ∧ t₀ - t < r} = I' ∩ {t | t ≤ t₀ ∧ t₀ - t < r}) :
+    parabolicSuperjet1 Ω I u x₀ t₀ = parabolicSuperjet1 Ω' I' u x₀ t₀ := by
+  suffices hsub : ∀ {A B : Set (EuclideanSpace ℝ ι)} {J J' : Set ℝ},
+      A ∩ Metric.ball x₀ r = B ∩ Metric.ball x₀ r →
+      J ∩ {t | t ≤ t₀ ∧ t₀ - t < r} = J' ∩ {t | t ≤ t₀ ∧ t₀ - t < r} →
+      parabolicSuperjet1 A J u x₀ t₀ ⊆ parabolicSuperjet1 B J' u x₀ t₀ from
+    Subset.antisymm (hsub hΩ hI) (hsub hΩ.symm hI.symm)
+  intro A B J J' hAB hJJ' ⟨a, p, X⟩ h
+  rw [mem_parabolicSuperjet1_iff] at h ⊢
+  refine ⟨h.1, fun ε hε ↦ ?_⟩
+  obtain ⟨δ, hδ, hbound⟩ := h.2 ε hε
+  refine ⟨min δ r, lt_min hδ hr, fun x hxB t htJ' htle hx_norm ht_diff ↦ ?_⟩
+  have hxA : x ∈ A := by
+    have hx_ball : x ∈ Metric.ball x₀ r := by
+      rw [Metric.mem_ball, dist_eq_norm]
+      exact lt_of_lt_of_le hx_norm (min_le_right δ r)
+    have hx_inter : x ∈ A ∩ Metric.ball x₀ r := by rw [hAB]; exact ⟨hxB, hx_ball⟩
+    exact hx_inter.1
+  have htJ : t ∈ J := by
+    have ht_set : t ∈ {s | s ≤ t₀ ∧ t₀ - s < r} := ⟨htle, lt_of_lt_of_le ht_diff (min_le_right δ r)⟩
+    have ht_inter : t ∈ J ∩ {s | s ≤ t₀ ∧ t₀ - s < r} := by rw [hJJ']; exact ⟨htJ', ht_set⟩
+    exact ht_inter.1
+  exact hbound x hxA t htJ htle (lt_of_lt_of_le hx_norm (min_le_left δ r))
+    (lt_of_lt_of_le ht_diff (min_le_left δ r))
+
+theorem mem_parabolicSuperjet1Closure_of_tendsto {ι : Type*} [Fintype ι]
+    {Ω : Set (EuclideanSpace ℝ ι)} {I : Set ℝ} {u : EuclideanSpace ℝ ι → ℝ → ℝ}
+    {x₀ p : EuclideanSpace ℝ ι} {t₀ a : ℝ} {X : Matrix ι ι ℝ}
+    {xSeq : ℕ → EuclideanSpace ℝ ι} {tSeq : ℕ → ℝ}
+    {aSeq : ℕ → ℝ} {pSeq : ℕ → EuclideanSpace ℝ ι} {XSeq : ℕ → Matrix ι ι ℝ}
+    (htle : ∀ k, tSeq k ≤ t₀)
+    (hjet : ∀ k, (aSeq k, pSeq k, XSeq k) ∈ parabolicSuperjet1Closure Ω I u (xSeq k) (tSeq k))
+    (hx : Tendsto xSeq atTop (𝓝 x₀)) (ht : Tendsto tSeq atTop (𝓝 t₀))
+    (hu : Tendsto (fun k ↦ u (xSeq k) (tSeq k)) atTop (𝓝 (u x₀ t₀)))
+    (ha : Tendsto aSeq atTop (𝓝 a)) (hp : Tendsto pSeq atTop (𝓝 p))
+    (hX : Tendsto XSeq atTop (𝓝 X)) :
+    (a, p, X) ∈ parabolicSuperjet1Closure Ω I u x₀ t₀ := by
+  rw [mem_parabolicSuperjet1Closure_iff]
+  have hXsymm : X.IsSymm := by
+    ext i j
+    rw [Matrix.transpose_apply]
+    have hXij : Tendsto (fun k ↦ XSeq k i j) atTop (𝓝 (X i j)) :=
+      (tendsto_pi_nhds.mp ((tendsto_pi_nhds.mp hX) i)) j
+    have hXji : Tendsto (fun k ↦ XSeq k j i) atTop (𝓝 (X j i)) :=
+      (tendsto_pi_nhds.mp ((tendsto_pi_nhds.mp hX) j)) i
+    have heq : (fun k ↦ XSeq k j i) = fun k ↦ XSeq k i j :=
+      funext fun k ↦ congr_fun (congr_fun (mem_parabolicSuperjet1Closure_iff.mp (hjet k)).1 i) j
+    exact tendsto_nhds_unique (heq ▸ hXji) hXij
+  have hchoice : ∀ k : ℕ, ∃ (y : EuclideanSpace ℝ ι) (s : ℝ) (b : ℝ)
+      (q : EuclideanSpace ℝ ι) (Y : Matrix ι ι ℝ),
+      y ∈ Ω ∧ s ∈ I ∧ s ≤ tSeq k ∧ (b, q, Y) ∈ parabolicSuperjet1 Ω I u y s ∧
+      ‖y - xSeq k‖ < 1 / ((k : ℝ) + 1) ∧
+      |s - tSeq k| < 1 / ((k : ℝ) + 1) ∧
+      |u y s - u (xSeq k) (tSeq k)| < 1 / ((k : ℝ) + 1) ∧
+      |b - aSeq k| < 1 / ((k : ℝ) + 1) ∧
+      ‖q - pSeq k‖ < 1 / ((k : ℝ) + 1) ∧
+      ∀ i j, |Y i j - XSeq k i j| < 1 / ((k : ℝ) + 1) := by
+    intro k
+    obtain ⟨_, x_k, t_k, a_k, p_k, X_k, hxΩ_k, htI_k, htle_k, hjet_k, hx_k, ht_k, hu_k,
+        ha_k, hp_k, hX_k⟩ := mem_parabolicSuperjet1Closure_iff.mp (hjet k)
+    have hεk : (0 : ℝ) < 1 / ((k : ℝ) + 1) := by positivity
+    have ev1 : ∀ᶠ m in atTop, ‖x_k m - xSeq k‖ < 1 / ((k : ℝ) + 1) := by
+      simpa only [dist_eq_norm] using (Metric.tendsto_nhds.mp hx_k) _ hεk
+    have ev2 : ∀ᶠ m in atTop, |t_k m - tSeq k| < 1 / ((k : ℝ) + 1) := by
+      simpa only [Real.dist_eq] using (Metric.tendsto_nhds.mp ht_k) _ hεk
+    have ev3 : ∀ᶠ m in atTop, |u (x_k m) (t_k m) - u (xSeq k) (tSeq k)| < 1 / ((k : ℝ) + 1) := by
+      simpa only [Real.dist_eq] using (Metric.tendsto_nhds.mp hu_k) _ hεk
+    have ev4 : ∀ᶠ m in atTop, |a_k m - aSeq k| < 1 / ((k : ℝ) + 1) := by
+      simpa only [Real.dist_eq] using (Metric.tendsto_nhds.mp ha_k) _ hεk
+    have ev5 : ∀ᶠ m in atTop, ‖p_k m - pSeq k‖ < 1 / ((k : ℝ) + 1) := by
+      simpa only [dist_eq_norm] using (Metric.tendsto_nhds.mp hp_k) _ hεk
+    have ev6 : ∀ᶠ m in atTop, ∀ i j, |X_k m i j - XSeq k i j| < 1 / ((k : ℝ) + 1) :=
+      eventually_all.mpr fun i ↦ eventually_all.mpr fun j ↦ by
+        simpa only [Real.dist_eq] using
+          (Metric.tendsto_nhds.mp ((tendsto_pi_nhds.mp ((tendsto_pi_nhds.mp hX_k) i)) j)) _ hεk
+    obtain ⟨m, hm1, hm2, hm3, hm4, hm5, hm6⟩ :=
+      (ev1.and (ev2.and (ev3.and (ev4.and (ev5.and ev6))))).exists
+    exact ⟨x_k m, t_k m, a_k m, p_k m, X_k m, hxΩ_k m, htI_k m, htle_k m, hjet_k m,
+      hm1, hm2, hm3, hm4, hm5, hm6⟩
+  choose y s b q Y hyΩ hsI hsle hqY hy_dist hs_dist hu_dist hb_dist hq_dist hY_dist using hchoice
+  have hy : Tendsto y atTop (𝓝 x₀) := by
+    rw [Metric.tendsto_nhds]
+    intro ε hε
+    obtain ⟨K, hK⟩ := exists_nat_one_div_lt (half_pos hε)
+    have hK' := Metric.tendsto_nhds.mp hx (ε / 2) (half_pos hε)
+    filter_upwards [eventually_ge_atTop K, hK'] with k hk hk'
+    have hk_lt : (1 : ℝ) / ((k : ℝ) + 1) < ε / 2 :=
+      lt_of_le_of_lt
+        (one_div_le_one_div_of_le (by positivity) (add_le_add (Nat.cast_le.mpr hk) le_rfl)) hK
+    have h1 : dist (y k) (xSeq k) < 1 / ((k : ℝ) + 1) := by rw [dist_eq_norm]; exact hy_dist k
+    linarith [dist_triangle (y k) (xSeq k) x₀]
+  have hs : Tendsto s atTop (𝓝 t₀) := by
+    rw [Metric.tendsto_nhds]
+    intro ε hε
+    obtain ⟨K, hK⟩ := exists_nat_one_div_lt (half_pos hε)
+    have hK' := Metric.tendsto_nhds.mp ht (ε / 2) (half_pos hε)
+    filter_upwards [eventually_ge_atTop K, hK'] with k hk hk'
+    have hk_lt : (1 : ℝ) / ((k : ℝ) + 1) < ε / 2 :=
+      lt_of_le_of_lt
+        (one_div_le_one_div_of_le (by positivity) (add_le_add (Nat.cast_le.mpr hk) le_rfl)) hK
+    have h1 : dist (s k) (tSeq k) < 1 / ((k : ℝ) + 1) := by rw [Real.dist_eq]; exact hs_dist k
+    linarith [dist_triangle (s k) (tSeq k) t₀]
+  have huy : Tendsto (fun k ↦ u (y k) (s k)) atTop (𝓝 (u x₀ t₀)) := by
+    rw [Metric.tendsto_nhds]
+    intro ε hε
+    obtain ⟨K, hK⟩ := exists_nat_one_div_lt (half_pos hε)
+    have hK' := Metric.tendsto_nhds.mp hu (ε / 2) (half_pos hε)
+    filter_upwards [eventually_ge_atTop K, hK'] with k hk hk'
+    have hk_lt : (1 : ℝ) / ((k : ℝ) + 1) < ε / 2 :=
+      lt_of_le_of_lt
+        (one_div_le_one_div_of_le (by positivity) (add_le_add (Nat.cast_le.mpr hk) le_rfl)) hK
+    have h1 : dist (u (y k) (s k)) (u (xSeq k) (tSeq k)) < 1 / ((k : ℝ) + 1) := by
+      rw [Real.dist_eq]; exact hu_dist k
+    linarith [dist_triangle (u (y k) (s k)) (u (xSeq k) (tSeq k)) (u x₀ t₀)]
+  have hb : Tendsto b atTop (𝓝 a) := by
+    rw [Metric.tendsto_nhds]
+    intro ε hε
+    obtain ⟨K, hK⟩ := exists_nat_one_div_lt (half_pos hε)
+    have hK' := Metric.tendsto_nhds.mp ha (ε / 2) (half_pos hε)
+    filter_upwards [eventually_ge_atTop K, hK'] with k hk hk'
+    have hk_lt : (1 : ℝ) / ((k : ℝ) + 1) < ε / 2 :=
+      lt_of_le_of_lt
+        (one_div_le_one_div_of_le (by positivity) (add_le_add (Nat.cast_le.mpr hk) le_rfl)) hK
+    have h1 : dist (b k) (aSeq k) < 1 / ((k : ℝ) + 1) := by rw [Real.dist_eq]; exact hb_dist k
+    linarith [dist_triangle (b k) (aSeq k) a]
+  have hq : Tendsto q atTop (𝓝 p) := by
+    rw [Metric.tendsto_nhds]
+    intro ε hε
+    obtain ⟨K, hK⟩ := exists_nat_one_div_lt (half_pos hε)
+    have hK' := Metric.tendsto_nhds.mp hp (ε / 2) (half_pos hε)
+    filter_upwards [eventually_ge_atTop K, hK'] with k hk hk'
+    have hk_lt : (1 : ℝ) / ((k : ℝ) + 1) < ε / 2 :=
+      lt_of_le_of_lt
+        (one_div_le_one_div_of_le (by positivity) (add_le_add (Nat.cast_le.mpr hk) le_rfl)) hK
+    have h1 : dist (q k) (pSeq k) < 1 / ((k : ℝ) + 1) := by rw [dist_eq_norm]; exact hq_dist k
+    linarith [dist_triangle (q k) (pSeq k) p]
+  have hY : Tendsto Y atTop (𝓝 X) := by
+    refine tendsto_pi_nhds.mpr fun i ↦ tendsto_pi_nhds.mpr fun j ↦ ?_
+    rw [Metric.tendsto_nhds]
+    intro ε hε
+    obtain ⟨K, hK⟩ := exists_nat_one_div_lt (half_pos hε)
+    have hK' := Metric.tendsto_nhds.mp
+      ((tendsto_pi_nhds.mp ((tendsto_pi_nhds.mp hX) i)) j) (ε / 2) (half_pos hε)
+    filter_upwards [eventually_ge_atTop K, hK'] with k hk hk'
+    have hk_lt : (1 : ℝ) / ((k : ℝ) + 1) < ε / 2 :=
+      lt_of_le_of_lt
+        (one_div_le_one_div_of_le (by positivity) (add_le_add (Nat.cast_le.mpr hk) le_rfl)) hK
+    have h1 : dist (Y k i j) (XSeq k i j) < 1 / ((k : ℝ) + 1) := by
+      rw [Real.dist_eq]; exact hY_dist k i j
+    linarith [dist_triangle (Y k i j) (XSeq k i j) (X i j)]
+  exact ⟨hXsymm, y, s, b, q, Y, hyΩ, hsI, fun k ↦ (hsle k).trans (htle k), hqY, hy, hs, huy, hb,
+    hq, hY⟩
+
+end SemijetCompat
+
 /-! ### Part 1: Space-Time Euclidean Packing and Spatial Matrix Lifting -/
 
 section SpaceTimePacking
@@ -426,7 +615,7 @@ private lemma exists_pos_isCompact_inter_closedBall_aux {E : Type*} [MetricSpace
     · rintro ⟨hyΩ, hycb⟩; exact ⟨⟨⟨y, hyΩ⟩, hUC (hball (by
         rw [mem_ball]; exact (mem_closedBall.mp hycb).trans_lt (half_lt_self hr))), rfl⟩, hycb⟩
     · rintro ⟨⟨⟨_, hzΩ⟩, _, rfl⟩, hycb⟩; exact ⟨hzΩ, hycb⟩]
-  exact (hC_comp.image continuous_subtype_val).inter_right isClosed_closedBall
+  exact (hC_comp.image continuous_subtypeVal).inter_right isClosed_closedBall
 
 private lemma exists_pos_isCompact_inter_Icc_of_ordConnected {I : Set ℝ} {t₀ : ℝ}
     (hI : I.OrdConnected) (ht₀ : t₀ ∈ I) :

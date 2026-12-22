@@ -82,6 +82,11 @@ minimum-degree and subgraph-extraction bounds for vertex-critical graphs:
   `SimpleGraph.perronMass_completeGraph_fin_three_singleton`,
   `SimpleGraph.adjSpectralRadius_pathGraph_three_lt_maxDegree`,
   `SimpleGraph.perronMass_completeGraph_fin_one_univ`
+
+## References
+
+* Hongzhang Chen, Jianxi Li, Yongtao Li, Lele Liu, Bo Ning, *An exponentially small gap of the
+  Perron vector on independent sets*, arXiv:2604.24077 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -720,14 +725,14 @@ complement induced subgraph `G.induce Sᶜ`. -/
 noncomputable def perronComplEdgeSum (G : SimpleGraph V) [DecidableRel G.Adj] (S : Set V) : ℝ := by
   classical
   exact ∑ e ∈ (G.induce (Sᶜ : Set V)).edgeFinset,
-    Sym2.lift ⟨fun u v ↦ G.perronVector u.1 * G.perronVector v.1, fun _ _ ↦ mul_comm _ _⟩ e
+    Sym2.lift ⟨fun u v ↦ G.perronVector u.val * G.perronVector v.val, fun _ _ ↦ mul_comm _ _⟩ e
 
 /-- Definitional unfolding of `SimpleGraph.perronComplEdgeSum`. -/
 theorem perronComplEdgeSum_def (G : SimpleGraph V) [DecidableRel G.Adj] (S : Set V) :
     G.perronComplEdgeSum S = by
       classical
       exact ∑ e ∈ (G.induce (Sᶜ : Set V)).edgeFinset,
-        Sym2.lift ⟨fun u v ↦ G.perronVector u.1 * G.perronVector v.1,
+        Sym2.lift ⟨fun u v ↦ G.perronVector u.val * G.perronVector v.val,
           fun _ _ ↦ mul_comm _ _⟩ e :=
   rfl
 
@@ -737,7 +742,7 @@ theorem perronComplEdgeSum_eq_sum_edgeFinset (G : SimpleGraph V) [DecidableRel G
     (S : Set V) [Fintype (G.induce (Sᶜ : Set V)).edgeSet] :
     G.perronComplEdgeSum S =
       ∑ e ∈ (G.induce (Sᶜ : Set V)).edgeFinset,
-        Sym2.lift ⟨fun u v ↦ G.perronVector u.1 * G.perronVector v.1,
+        Sym2.lift ⟨fun u v ↦ G.perronVector u.val * G.perronVector v.val,
           fun _ _ ↦ mul_comm _ _⟩ e := by
   classical
   rw [perronComplEdgeSum_def]
@@ -750,7 +755,7 @@ theorem perronComplEdgeSum_nonneg (G : SimpleGraph V) [DecidableRel G.Adj] (S : 
   rw [perronComplEdgeSum_def]
   refine Finset.sum_nonneg fun e _ ↦ ?_
   induction e using Sym2.ind with
-  | _ u v => exact mul_nonneg (G.perronVector_nonneg u.1) (G.perronVector_nonneg v.1)
+  | _ u v => exact mul_nonneg (G.perronVector_nonneg u.val) (G.perronVector_nonneg v.val)
 
 /-- For a connected finite simple graph `G`, `G.perronComplEdgeSum S = 0` if and only if the
 complement `Sᶜ` is an independent set. -/
@@ -760,10 +765,10 @@ theorem perronComplEdgeSum_eq_zero_iff {G : SimpleGraph V} [DecidableRel G.Adj]
   classical
   rw [perronComplEdgeSum_def]
   have hnn : ∀ e ∈ (G.induce (Sᶜ : Set V)).edgeFinset,
-      0 ≤ Sym2.lift ⟨fun u v ↦ G.perronVector u.1 * G.perronVector v.1,
+      0 ≤ Sym2.lift ⟨fun u v ↦ G.perronVector u.val * G.perronVector v.val,
         fun _ _ ↦ mul_comm _ _⟩ e := fun e _ ↦ by
     induction e using Sym2.ind with
-    | _ u v => exact mul_nonneg (hG.perronVector_pos u.1).le (hG.perronVector_pos v.1).le
+    | _ u v => exact mul_nonneg (hG.perronVector_pos u.val).le (hG.perronVector_pos v.val).le
   constructor
   · intro hsum u hu v hv huv hadj
     have hmem : s((⟨u, hu⟩ : (Sᶜ : Set V)), (⟨v, hv⟩ : (Sᶜ : Set V))) ∈
@@ -776,21 +781,21 @@ theorem perronComplEdgeSum_eq_zero_iff {G : SimpleGraph V} [DecidableRel G.Adj]
     refine Finset.sum_eq_zero fun e he ↦ ?_
     induction e using Sym2.ind with
     | _ u v =>
-      have hadj : G.Adj u.1 v.1 := (G.induce (Sᶜ : Set V)).mem_edgeFinset.mp he
-      exact absurd hadj (hcompl u.2 v.2 (G.ne_of_adj hadj))
+      have hadj : G.Adj u.val v.val := (G.induce (Sᶜ : Set V)).mem_edgeFinset.mp he
+      exact absurd hadj (hcompl u.property v.property (G.ne_of_adj hadj))
 
 /-- The Rayleigh quotient of the restriction of `G.perronVector` to the complement `Sᶜ` with
 respect to `(G.induce Sᶜ).adjMatrix ℝ`. -/
 noncomputable def perronComplRayleigh (G : SimpleGraph V) [DecidableRel G.Adj] (S : Set V) : ℝ := by
   classical
-  let z : (Sᶜ : Set V) → ℝ := fun v ↦ G.perronVector v.1
+  let z : (Sᶜ : Set V) → ℝ := fun v ↦ G.perronVector v.val
   exact (z ⬝ᵥ ((G.induce (Sᶜ : Set V)).adjMatrix ℝ *ᵥ z)) / (z ⬝ᵥ z)
 
 /-- Definitional unfolding of `SimpleGraph.perronComplRayleigh`. -/
 theorem perronComplRayleigh_def (G : SimpleGraph V) [DecidableRel G.Adj] (S : Set V) :
     G.perronComplRayleigh S = by
       classical
-      let z : (Sᶜ : Set V) → ℝ := fun v ↦ G.perronVector v.1
+      let z : (Sᶜ : Set V) → ℝ := fun v ↦ G.perronVector v.val
       exact (z ⬝ᵥ ((G.induce (Sᶜ : Set V)).adjMatrix ℝ *ᵥ z)) / (z ⬝ᵥ z) :=
   rfl
 
@@ -799,7 +804,7 @@ theorem perronComplRayleigh_def (G : SimpleGraph V) [DecidableRel G.Adj] (S : Se
 theorem perronComplRayleigh_eq_div (G : SimpleGraph V) [DecidableRel G.Adj] (S : Set V)
     [Fintype (Sᶜ : Set V)] [DecidableRel (G.induce (Sᶜ : Set V)).Adj] :
     G.perronComplRayleigh S =
-      let z : (Sᶜ : Set V) → ℝ := fun v ↦ G.perronVector v.1
+      let z : (Sᶜ : Set V) → ℝ := fun v ↦ G.perronVector v.val
       (z ⬝ᵥ ((G.induce (Sᶜ : Set V)).adjMatrix ℝ *ᵥ z)) / (z ⬝ᵥ z) := by
   classical
   rw [perronComplRayleigh_def]
@@ -809,7 +814,7 @@ theorem perronComplRayleigh_eq_div (G : SimpleGraph V) [DecidableRel G.Adj] (S :
 private lemma dotProduct_induce_compl_eq_two_mul_perronComplEdgeSum (G : SimpleGraph V)
     [DecidableRel G.Adj] (S : Set V) [Fintype (Sᶜ : Set V)]
     [DecidableRel (G.induce (Sᶜ : Set V)).Adj] :
-    let z : (Sᶜ : Set V) → ℝ := fun v ↦ G.perronVector v.1
+    let z : (Sᶜ : Set V) → ℝ := fun v ↦ G.perronVector v.val
     z ⬝ᵥ ((G.induce (Sᶜ : Set V)).adjMatrix ℝ *ᵥ z) = 2 * G.perronComplEdgeSum S := by
   classical
   intro z
@@ -844,30 +849,30 @@ private lemma dotProduct_induce_compl_eq_two_mul_perronComplEdgeSum (G : SimpleG
     rw [hfib, Finset.sum_pair d.symm_ne.symm]
     have hsym : d.symm.fst = b ∧ d.symm.snd = a := ⟨rfl, rfl⟩
     simp only [d, hsym, Sym2.lift_mk, z]
-    change G.perronVector a.1 * G.perronVector b.1 +
-        G.perronVector b.1 * G.perronVector a.1 =
-      2 * (G.perronVector a.1 * G.perronVector b.1)
+    change G.perronVector a.val * G.perronVector b.val +
+        G.perronVector b.val * G.perronVector a.val =
+      2 * (G.perronVector a.val * G.perronVector b.val)
     ring
 
 private lemma sum_filter_compl_eq_sum_subtype (S : Set V) [DecidablePred (· ∈ (Sᶜ : Set V))]
     [Fintype (Sᶜ : Set V)] (f : V → ℝ) :
-    ∑ v ∈ Finset.univ.filter (· ∈ (Sᶜ : Set V)), f v = ∑ v : (Sᶜ : Set V), f v.1 := by
-  refine (Finset.sum_bij (fun (v : (Sᶜ : Set V)) _ ↦ v.1)
-    (fun v _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, v.2⟩)
+    ∑ v ∈ Finset.univ.filter (· ∈ (Sᶜ : Set V)), f v = ∑ v : (Sᶜ : Set V), f v.val := by
+  refine (Finset.sum_bij (fun (v : (Sᶜ : Set V)) _ ↦ v.val)
+    (fun v _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, v.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun v hv ↦ ⟨⟨v, (Finset.mem_filter.mp hv).2⟩, Finset.mem_univ _, rfl⟩)
     fun _ _ ↦ rfl).symm
 
 private lemma dotProduct_induce_compl_self_eq_perronMass_compl (G : SimpleGraph V)
     [DecidableRel G.Adj] (S : Set V) [Fintype (Sᶜ : Set V)] :
-    let z : (Sᶜ : Set V) → ℝ := fun v ↦ G.perronVector v.1
+    let z : (Sᶜ : Set V) → ℝ := fun v ↦ G.perronVector v.val
     z ⬝ᵥ z = G.perronMass Sᶜ := by
   classical
   intro z
   rw [perronMass_def]
   let sC : Finset V := Finset.univ.filter (· ∈ (Sᶜ : Set V))
   calc z ⬝ᵥ z
-      = ∑ v : (Sᶜ : Set V), G.perronVector v.1 ^ 2 := by
+      = ∑ v : (Sᶜ : Set V), G.perronVector v.val ^ 2 := by
         refine Finset.sum_congr rfl fun v _ ↦ by simp [z, sq]
     _ = ∑ v ∈ sC, G.perronVector v ^ 2 := by
         simpa only [sC] using (sum_filter_compl_eq_sum_subtype S fun v ↦ G.perronVector v ^ 2).symm
@@ -879,13 +884,13 @@ private lemma dotProduct_induce_compl_self_eq_perronMass_compl (G : SimpleGraph 
 
 private lemma Connected.dotProduct_induce_compl_pos {G : SimpleGraph V} [DecidableRel G.Adj]
     (hG : G.Connected) {S : Set V} (hne : (Sᶜ : Set V).Nonempty) [Fintype (Sᶜ : Set V)] :
-    0 < (fun v : (Sᶜ : Set V) ↦ G.perronVector v.1) ⬝ᵥ
-      (fun v : (Sᶜ : Set V) ↦ G.perronVector v.1) := by
+    0 < (fun v : (Sᶜ : Set V) ↦ G.perronVector v.val) ⬝ᵥ
+      (fun v : (Sᶜ : Set V) ↦ G.perronVector v.val) := by
   obtain ⟨v₀, hv₀⟩ := hne
   have hsq_pos : 0 < G.perronVector v₀ * G.perronVector v₀ :=
     mul_pos (hG.perronVector_pos v₀) (hG.perronVector_pos v₀)
   exact lt_of_lt_of_le hsq_pos (Finset.single_le_sum
-    (fun w _ ↦ mul_self_nonneg (G.perronVector w.1)) (Finset.mem_univ (⟨v₀, hv₀⟩ : (Sᶜ : Set V))))
+    (fun w _ ↦ mul_self_nonneg (G.perronVector w.val)) (Finset.mem_univ (⟨v₀, hv₀⟩ : (Sᶜ : Set V))))
 
 /-- `SimpleGraph.perronComplRayleigh` is nonnegative. -/
 theorem perronComplRayleigh_nonneg (G : SimpleGraph V) [DecidableRel G.Adj] (S : Set V) :
@@ -905,7 +910,7 @@ theorem Connected.perronComplRayleigh_le_adjSpectralRadius {G : SimpleGraph V}
   classical
   rw [G.perronComplRayleigh_eq_div S]
   dsimp only
-  let z : (Sᶜ : Set V) → ℝ := fun v ↦ G.perronVector v.1
+  let z : (Sᶜ : Set V) → ℝ := fun v ↦ G.perronVector v.val
   by_cases hne : (Sᶜ : Set V).Nonempty
   · have hz_pos : 0 < z ⬝ᵥ z := hG.dotProduct_induce_compl_pos hne
     let z' : V → ℝ := fun v ↦ if v ∈ (Sᶜ : Set V) then G.perronVector v else 0
@@ -926,11 +931,11 @@ theorem Connected.perronComplRayleigh_le_adjSpectralRadius {G : SimpleGraph V}
       have hfilt : Finset.univ.filter (· ∈ sC) = sC := by ext v; simp [sC]
       rw [hfilt, sum_filter_compl_eq_sum_subtype S]
       refine Finset.sum_congr rfl fun u _ ↦ ?_
-      have hu_nS : u.1 ∉ S := u.2
-      have hsub_in : z' u.1 = z u := by simp [z', z, hu_nS]
+      have hu_nS : u.val ∉ S := u.property
+      have hsub_in : z' u.val = z u := by simp [z', z, hu_nS]
       rw [hsub_in]
       congr 1
-      have hinner_out : ∀ w : V, w ∉ sC → (if G.Adj u.1 w then (1 : ℝ) else 0) * z' w = 0 :=
+      have hinner_out : ∀ w : V, w ∉ sC → (if G.Adj u.val w then (1 : ℝ) else 0) * z' w = 0 :=
         fun w hw ↦ by
           have hwS : w ∈ S := by simpa [sC] using hw
           simp [z', hwS]
@@ -938,7 +943,7 @@ theorem Connected.perronComplRayleigh_le_adjSpectralRadius {G : SimpleGraph V}
         Finset.sum_eq_zero (fun w hw ↦ hinner_out w (Finset.mem_filter.mp hw).2), add_zero, hfilt,
         sum_filter_compl_eq_sum_subtype S]
       refine Finset.sum_congr rfl fun v _ ↦ ?_
-      have hv_nS : v.1 ∉ S := v.2
+      have hv_nS : v.val ∉ S := v.property
       simp [z', z, hv_nS]
     have hray := G.adjSpectralRadius_dotProduct_mulVec_le z'
     rw [← hquad_eq, hdot_eq] at hray
@@ -1089,7 +1094,7 @@ theorem Connected.half_sub_perronMass_ge_minEigenvalue_gap [Nontrivial V] {G : S
     let μ := ((G.induce (Sᶜ : Set V)).isSymm_adjMatrix (α := ℝ)).minEigenvalue
     μ / (4 * G.adjSpectralRadius - 2 * μ) ≤ 1 / 2 - G.perronMass S := by
   intro μ
-  let z : (Sᶜ : Set V) → ℝ := fun v ↦ G.perronVector v.1
+  let z : (Sᶜ : Set V) → ℝ := fun v ↦ G.perronVector v.val
   have hz_pos : 0 < z ⬝ᵥ z :=
     hG.dotProduct_induce_compl_pos (hG.compl_nonempty_of_isIndepSet_of_nontrivial hS)
   have hμ_le_R : μ ≤ G.perronComplRayleigh S := by
@@ -1112,10 +1117,10 @@ theorem Connected.half_sub_perronMass_eq_minEigenvalue_gap_iff [Nontrivial V] {G
     [Fintype (Sᶜ : Set V)] [DecidableRel (G.induce (Sᶜ : Set V)).Adj] :
     let μ := ((G.induce (Sᶜ : Set V)).isSymm_adjMatrix (α := ℝ)).minEigenvalue
     1 / 2 - G.perronMass S = μ / (4 * G.adjSpectralRadius - 2 * μ) ↔
-      (G.induce (Sᶜ : Set V)).adjMatrix ℝ *ᵥ (fun v : (Sᶜ : Set V) ↦ G.perronVector v.1) =
-        μ • (fun v : (Sᶜ : Set V) ↦ G.perronVector v.1) := by
+      (G.induce (Sᶜ : Set V)).adjMatrix ℝ *ᵥ (fun v : (Sᶜ : Set V) ↦ G.perronVector v.val) =
+        μ • (fun v : (Sᶜ : Set V) ↦ G.perronVector v.val) := by
   intro μ
-  let z : (Sᶜ : Set V) → ℝ := fun v ↦ G.perronVector v.1
+  let z : (Sᶜ : Set V) → ℝ := fun v ↦ G.perronVector v.val
   have hSymm := (G.induce (Sᶜ : Set V)).isSymm_adjMatrix (α := ℝ)
   have hz_pos : 0 < z ⬝ᵥ z :=
     hG.dotProduct_induce_compl_pos (hG.compl_nonempty_of_isIndepSet_of_nontrivial hS)
@@ -1226,10 +1231,10 @@ section VertexCritical
 private def isoInduceEraseCompl {V : Type*} [DecidableEq V] {G : SimpleGraph V}
     (S : Finset V) (v : (S : Set V)) :
     (G.induce (S : Set V)).induce ({v}ᶜ : Set (S : Set V)) ≃g
-      G.induce ((S.erase v.1 : Finset V) : Set V) where
-  toFun x := ⟨x.1.1, Finset.mem_erase.mpr ⟨fun h ↦ x.2 (Subtype.ext h), x.1.2⟩⟩
-  invFun y := ⟨⟨y.1, Finset.mem_of_mem_erase y.2⟩, fun h ↦
-    (Finset.mem_erase.mp y.2).1 (congrArg Subtype.val h)⟩
+      G.induce ((S.erase v.val : Finset V) : Set V) where
+  toFun x := ⟨x.val.val, Finset.mem_erase.mpr ⟨fun h ↦ x.property (Subtype.ext h), x.val.property⟩⟩
+  invFun y := ⟨⟨y.val, Finset.mem_of_mem_erase y.property⟩, fun h ↦
+    (Finset.mem_erase.mp y.property).1 (congrArg Subtype.val h)⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -1284,11 +1289,11 @@ theorem exists_isVertexCritical_induce_of_le_chromaticNumber {V : Type*} [Finite
     intro v
     rw [chromaticNumber_congr (isoInduceEraseCompl S v)]
     by_contra! hge
-    have hlt : (S.erase v.1).card < Nat.find hP := by
-      rw [Finset.card_erase_of_mem v.2, hScard]
-      have hpos : 0 < S.card := Finset.card_pos.mpr ⟨v.1, v.2⟩
+    have hlt : (S.erase v.val).card < Nat.find hP := by
+      rw [Finset.card_erase_of_mem v.property, hScard]
+      have hpos : 0 < S.card := Finset.card_pos.mpr ⟨v.val, v.property⟩
       omega
-    exact Nat.find_min hP hlt ⟨S.erase v.1, rfl, hge⟩
+    exact Nat.find_min hP hlt ⟨S.erase v.val, rfl, hge⟩
   refine ⟨(S : Set V), ?_, hdrop⟩
   cases k with
   | zero =>

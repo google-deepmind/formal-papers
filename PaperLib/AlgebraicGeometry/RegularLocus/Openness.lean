@@ -3,7 +3,6 @@ module
 public import PaperLib.AlgebraicGeometry.RegularLocus.Basic
 
 import TauCeti.RingTheory.RegularLocalRing.Smooth
-import TauCeti.RingTheory.Smooth.Field
 
 /-!
 # Openness of the regular locus and the J-conditions
@@ -17,15 +16,19 @@ rational-constant sequences in the dual numbers $\mathbb{Q}[\varepsilon]/(\varep
 
 ## Main declarations
 
-* `TauCeti.Excellence.IsJ0`, `TauCeti.Excellence.IsJ1`, `TauCeti.Excellence.IsJ2`: the conditions
+* `TauCeti.Excellence.IsJ0`, `TauCeti.Excellence.IsJ1`,
+  `PaperLib.AlgebraicGeometry.RegularLocus.IsJ2`: the conditions
   J-0 (existence of a nonempty open subset inside `regularLocus R`), J-1 (openness of
   `regularLocus R`), and J-2 (openness of `regularLocus S` for every finite-type `R`-algebra `S`),
   together with `@[simp, grind =]` characterizations `TauCeti.Excellence.isJ0_iff`,
-  `TauCeti.Excellence.isJ1_iff`, `TauCeti.Excellence.isJ2_iff`, `TauCeti.Excellence.isJ2_def`, and
-  universe-polymorphic permanence `TauCeti.Excellence.IsJ2.isJ1_of_finiteType` and
+  `TauCeti.Excellence.isJ1_iff`, `PaperLib.AlgebraicGeometry.RegularLocus.isJ2_iff`,
+  `TauCeti.Excellence.isJ2_def`, and
+  universe-polymorphic permanence `PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.isJ1_of_finiteType`
+  and
   `TauCeti.Excellence.isJ2_iff_forall_finiteType`.
 * `TauCeti.Excellence.IsJ0.of_ringEquiv`, `TauCeti.Excellence.IsJ1.of_ringEquiv`,
-  `TauCeti.Excellence.IsJ2.of_ringEquiv`, `RingEquiv.isJ0_iff`, `RingEquiv.isJ1_iff`,
+  `PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_ringEquiv`, `RingEquiv.isJ0_iff`,
+  `RingEquiv.isJ1_iff`,
   `RingEquiv.isJ2_iff`: invariance of J-0, J-1, and J-2 under ring isomorphisms.
 * `TauCeti.Excellence.IsJ1.of_isRegularRing`, `TauCeti.Excellence.IsJ1.of_isArtinianRing`,
   `TauCeti.Excellence.IsJ0.of_isJ1_of_isReduced`, `TauCeti.Excellence.not_isJ0_trivSqZeroExt`,
@@ -33,11 +36,16 @@ rational-constant sequences in the dual numbers $\mathbb{Q}[\varepsilon]/(\varep
   `TauCeti.Excellence.IsJ1.of_isLocalRing_of_krullDimLE_one`: elementary instances, dual-number
   separation of J-1/J-2 from J-0, and openness of the regular locus for reduced local rings of Krull
   dimension at most one.
-* `TauCeti.Excellence.IsJ2.toIsJ1`, `TauCeti.Excellence.IsJ2.of_finiteType`,
-  `TauCeti.Excellence.IsJ2.quotient`, `TauCeti.Excellence.IsJ2.mvPolynomial`,
-  `TauCeti.Excellence.IsJ2.polynomial`, `TauCeti.Excellence.IsJ2.of_isLocalization`,
-  `TauCeti.Excellence.IsJ2.localization`, `TauCeti.Excellence.IsJ2.of_perfectField`,
-  `TauCeti.Excellence.IsJ2.of_essFiniteType_of_perfectField`: stability of J-2 under finite-type
+* `PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.toIsJ1`,
+  `PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_finiteType`,
+  `PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.quotient`,
+  `PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.mvPolynomial`,
+  `PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.polynomial`,
+  `PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_isLocalization`,
+  `PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.localization`,
+  `PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_perfectField`,
+  `PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_essFiniteType_of_perfectField`: stability of J-2
+  under finite-type
   algebras, quotients, polynomial rings, arbitrary localizations, and algebras essentially of finite
   type over perfect fields.
 * `TauCeti.Excellence.isJ1_iff_of_span_eq_top` and `TauCeti.Excellence.isJ2_iff_of_span_eq_top`:
@@ -92,7 +100,7 @@ theorem isJ1_iff (R : Type u) [CommRing R] : IsJ1 R ↔ IsOpen (regularLocus R) 
 /-- A commutative ring `R` satisfies Grothendieck's condition *J-2* if every finite-type
 `R`-algebra `S` has open regular locus in `PrimeSpectrum S`. The class field quantifies over
 `S : Type u`; `IsJ2.isJ1_of_finiteType` extends this to finite-type `R`-algebras in any universe. -/
-class IsJ2 (R : Type u) [CommRing R] : Prop where
+class _root_.PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 (R : Type u) [CommRing R] : Prop where
   /-- Every finite-type `R`-algebra in the universe of `R` has open regular locus. -/
   isOpen_regularLocus_of_finiteType_univ (S : Type u) [CommRing S] [Algebra R S]
     [Algebra.FiniteType R S] : IsOpen (regularLocus S)
@@ -100,25 +108,32 @@ class IsJ2 (R : Type u) [CommRing R] : Prop where
 /-- Unfolded characterization of `IsJ2` in terms of openness of `regularLocus S` for finite-type
 `R`-algebras in `Type u`. -/
 theorem isJ2_def (R : Type u) [CommRing R] :
-    IsJ2 R ↔
+    PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 R ↔
       ∀ (S : Type u) [CommRing S] [Algebra R S] [Algebra.FiniteType R S],
         IsOpen (regularLocus S) :=
   ⟨fun ⟨h⟩ ↦ h, fun h ↦ ⟨h⟩⟩
 
 /-- Universe-polymorphic permanence of `IsJ2`: if `R` is J-2, then every finite-type `R`-algebra
 `S` in an arbitrary universe `Type v` is J-1. -/
-theorem IsJ2.isJ1_of_finiteType {R : Type u} [CommRing R] [IsJ2 R] (S : Type v) [CommRing S]
+theorem _root_.PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.isJ1_of_finiteType {R : Type u}
+  [CommRing R] [PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 R] (S : Type v) [CommRing S]
     [Algebra R S] [Algebra.FiniteType R S] : IsJ1 S := by
   obtain ⟨n, φ, hφ⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.mp ‹_›
   let Q := MvPolynomial (Fin n) R ⧸ RingHom.ker φ.toRingHom
-  have hQ : IsOpen (regularLocus Q) := IsJ2.isOpen_regularLocus_of_finiteType_univ (R := R) Q
+  have
+    hQ :
+    IsOpen
+    (regularLocus
+    Q) := PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.isOpen_regularLocus_of_finiteType_univ (R :=
+    R) Q
   let e : Q ≃+* S := RingHom.quotientKerEquivOfSurjective hφ
   rw [isJ1_iff, ← regularLocus_ringEquiv e]
   exact hQ.preimage (PrimeSpectrum.continuous_comap _)
 
 @[simp, grind =]
-theorem isJ2_iff (R : Type u) [CommRing R] :
-    IsJ2 R ↔ ∀ (S : Type u) [CommRing S] [Algebra R S] [Algebra.FiniteType R S], IsJ1 S := by
+theorem _root_.PaperLib.AlgebraicGeometry.RegularLocus.isJ2_iff (R : Type u) [CommRing R] :
+    PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 R ↔ ∀ (S : Type u) [CommRing S] [Algebra R S]
+      [Algebra.FiniteType R S], IsJ1 S := by
   simp_rw [isJ2_def, isJ1_iff]
 
 end JConditions
@@ -153,28 +168,32 @@ theorem _root_.RingEquiv.isJ1_iff {R : Type u} {S : Type v} [CommRing R] [CommRi
   ⟨fun _ ↦ IsJ1.of_ringEquiv e, fun _ ↦ IsJ1.of_ringEquiv e.symm⟩
 
 /-- Being J-2 is invariant under ring isomorphisms. -/
-theorem IsJ2.of_ringEquiv {R : Type u} {S : Type v} [CommRing R] [CommRing S] [IsJ2 R]
-    (e : R ≃+* S) : IsJ2 S := by
-  refine (isJ2_iff S).mpr fun T _ _ _ ↦ ?_
+theorem _root_.PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_ringEquiv {R : Type u} {S : Type v}
+  [CommRing R] [CommRing S] [PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 R]
+    (e : R ≃+* S) : PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 S := by
+  refine (PaperLib.AlgebraicGeometry.RegularLocus.isJ2_iff S).mpr fun T _ _ _ ↦ ?_
   let : Algebra R S := RingHom.toAlgebra e.toRingHom
   let : Algebra R T := RingHom.toAlgebra ((algebraMap S T).comp e.toRingHom)
   have : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   have hRS : Algebra.FiniteType R S :=
     Algebra.FiniteType.of_surjective (Algebra.ofId R S) e.surjective
   have : Algebra.FiniteType R T := Algebra.FiniteType.trans hRS inferInstance
-  exact IsJ2.isJ1_of_finiteType (R := R) T
+  exact PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.isJ1_of_finiteType (R := R) T
 
 theorem _root_.RingEquiv.isJ2_iff {R : Type u} {S : Type v} [CommRing R] [CommRing S]
-    (e : R ≃+* S) : IsJ2 R ↔ IsJ2 S :=
-  ⟨fun _ ↦ IsJ2.of_ringEquiv e, fun _ ↦ IsJ2.of_ringEquiv e.symm⟩
+    (e : R ≃+* S) : PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 R
+      ↔ PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 S :=
+  ⟨fun _ ↦ PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_ringEquiv e, fun _ ↦
+    PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_ringEquiv e.symm⟩
 
 /-- Universe-lifted characterization of `IsJ2`: `R` is J-2 if and only if every finite-type
 `R`-algebra in `Type (max u v)` is J-1. -/
 theorem isJ2_iff_forall_finiteType (R : Type u) [CommRing R] :
-    IsJ2 R ↔
+    PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 R ↔
       ∀ (S : Type (max u v)) [CommRing S] [Algebra R S] [Algebra.FiniteType R S], IsJ1 S := by
-  refine ⟨fun _ S _ _ _ ↦ IsJ2.isJ1_of_finiteType (R := R) S,
-    fun h ↦ (isJ2_iff R).mpr fun S _ _ hft ↦ ?_⟩
+  refine ⟨fun _ S _ _ _ ↦ PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.isJ1_of_finiteType (R :=
+    R) S,
+    fun h ↦ (PaperLib.AlgebraicGeometry.RegularLocus.isJ2_iff R).mpr fun S _ _ hft ↦ ?_⟩
   let e : S ≃ₐ[R] ULift.{v, u} S := ULift.algEquiv.symm
   have : Algebra.FiniteType R (ULift.{v, u} S) := Algebra.FiniteType.equiv hft e
   have : IsJ1 (ULift.{v, u} S) := h (ULift.{v, u} S)
@@ -259,38 +278,48 @@ end BasicProperties
 section Stability
 
 /-- Every J-2 commutative ring is J-1 (taking `S = R`). -/
-instance IsJ2.toIsJ1 {R : Type u} [CommRing R] [IsJ2 R] : IsJ1 R :=
-  IsJ2.isJ1_of_finiteType (R := R) R
+instance _root_.PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.toIsJ1 {R : Type u} [CommRing R]
+  [PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 R] : IsJ1 R :=
+  PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.isJ1_of_finiteType (R := R) R
 
 /-- Every finite-type algebra over a J-2 commutative ring is J-2. -/
-theorem IsJ2.of_finiteType {R : Type u} {A : Type v} [CommRing R] [CommRing A] [Algebra R A]
-    [Algebra.FiniteType R A] [IsJ2 R] : IsJ2 A := by
-  refine (isJ2_iff A).mpr fun B _ _ _ ↦ ?_
+theorem _root_.PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_finiteType {R : Type u} {A : Type v}
+  [CommRing R] [CommRing A] [Algebra R A]
+    [Algebra.FiniteType R A] [PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 R] :
+      PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 A := by
+  refine (PaperLib.AlgebraicGeometry.RegularLocus.isJ2_iff A).mpr fun B _ _ _ ↦ ?_
   let : Algebra R B := RingHom.toAlgebra ((algebraMap A B).comp (algebraMap R A))
   have : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   have : Algebra.FiniteType R B :=
     Algebra.FiniteType.trans (R := R) (S := A) inferInstance inferInstance
-  exact IsJ2.isJ1_of_finiteType (R := R) B
+  exact PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.isJ1_of_finiteType (R := R) B
 
 /-- Every quotient ring `R ⧸ I` of a J-2 commutative ring `R` is J-2. -/
-instance IsJ2.quotient {R : Type u} [CommRing R] [IsJ2 R] (I : Ideal R) : IsJ2 (R ⧸ I) :=
-  IsJ2.of_finiteType (R := R)
+instance _root_.PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.quotient {R : Type u} [CommRing R]
+  [PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 R] (I : Ideal R) :
+    PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 (R ⧸ I) :=
+  PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_finiteType (R := R)
 
 /-- Every multivariate polynomial ring in finitely many variables over a J-2 commutative ring is
 J-2. -/
-instance IsJ2.mvPolynomial {R : Type u} {σ : Type v} [CommRing R] [Finite σ] [IsJ2 R] :
-    IsJ2 (MvPolynomial σ R) :=
-  IsJ2.of_finiteType (R := R)
+instance _root_.PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.mvPolynomial {R : Type u} {σ : Type v}
+  [CommRing R] [Finite σ] [PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 R] :
+    PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 (MvPolynomial σ R) :=
+  PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_finiteType (R := R)
 
 /-- The univariate polynomial ring `Polynomial R` over a J-2 commutative ring `R` is J-2. -/
-instance IsJ2.polynomial {R : Type u} [CommRing R] [IsJ2 R] : IsJ2 (Polynomial R) :=
-  IsJ2.of_finiteType (R := R)
+instance _root_.PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.polynomial {R : Type u} [CommRing R]
+  [PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 R] : PaperLib.AlgebraicGeometry.RegularLocus.IsJ2
+    (Polynomial R) :=
+  PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_finiteType (R := R)
 
 /-- Every localization `S = M⁻¹R` of a J-2 commutative ring `R` at a multiplicative submonoid `M`
 is J-2 (without any Noetherian hypothesis on `R`). -/
-theorem IsJ2.of_isLocalization {R : Type u} [CommRing R] [IsJ2 R] (M : Submonoid R) (S : Type v)
-    [CommRing S] [Algebra R S] [IsLocalization M S] : IsJ2 S := by
-  refine (isJ2_iff S).mpr fun B _ _ _ ↦ ?_
+theorem _root_.PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_isLocalization {R : Type u}
+  [CommRing R] [PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 R] (M : Submonoid R) (S : Type v)
+    [CommRing S] [Algebra R S] [IsLocalization M S] : PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 S
+      := by
+  refine (PaperLib.AlgebraicGeometry.RegularLocus.isJ2_iff S).mpr fun B _ _ _ ↦ ?_
   classical
   obtain ⟨n, π, hπ⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.mp
     (inferInstance : Algebra.FiniteType S B)
@@ -319,81 +348,66 @@ theorem IsJ2.of_isLocalization {R : Type u} [CommRing R] [IsJ2 R] (M : Submonoid
       obtain ⟨m, hm⟩ := IsLocalization.exist_integer_multiples M Q.support fun d ↦ Q.coeff d
       choose! c hc using hm
       let P : MvPolynomial (Fin n) R := ∑ d ∈ Q.support, MvPolynomial.monomial d (c d)
-      have hιP : ι P = MvPolynomial.C (algebraMap R S m.1) * Q := by
+      have hιP : ι P = MvPolynomial.C (algebraMap R S m.val) * Q := by
         ext d
         rw [MvPolynomial.coeff_map, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_sum]
         simp_rw [MvPolynomial.coeff_monomial]
-        by_cases hd : d ∈ Q.support
-        · rw [Finset.sum_eq_single d
-              (fun d' _ hd' ↦ ite_eq_right_iff.mpr fun h ↦ absurd h hd')
-              (fun habs ↦ absurd hd habs),
-            ite_eq_left_iff.mpr fun h ↦ absurd rfl h,
-            hc d hd, Algebra.smul_def]
-        · rw [Finset.sum_eq_zero fun d' hd' ↦
-              ite_eq_right_iff.mpr fun (h : d' = d) ↦ absurd (h ▸ hd') hd,
-            MvPolynomial.notMem_support_iff.mp hd, map_zero, mul_zero]
+        rw [Finset.sum_ite_eq]
+        split_ifs with hd
+        · rw [hc d hd, Algebra.smul_def]
+        · rw [MvPolynomial.notMem_support_iff.mp hd, map_zero, mul_zero]
       refine ⟨(Ideal.Quotient.mk (RingHom.ker ψ) P,
-        ⟨algebraMap R A m.1, m.1, m.2, rfl⟩), ?_⟩
-      change π Q * φbar (Ideal.Quotient.mk _ (MvPolynomial.C m.1)) =
+        ⟨algebraMap R A m.val, m.val, m.property, rfl⟩), ?_⟩
+      change π Q * φbar (Ideal.Quotient.mk _ (MvPolynomial.C m.val)) =
         φbar (Ideal.Quotient.mk _ P)
       have hP : φbar (Ideal.Quotient.mk _ P) = π (ι P) := rfl
-      rw [hC m.1, hP, hιP, map_mul, mul_comm]
+      rw [hC m.val, hP, hιP, map_mul, mul_comm]
     · intro x y hxy
       exact ⟨1, by simp [hφinj hxy]⟩
-  have : IsJ1 A := IsJ2.isJ1_of_finiteType (R := R) A
-  rw [isJ1_iff, ← comap_preimage_regularLocus_of_isLocalization (Algebra.algebraMapSubmonoid A M) B]
+  have : IsJ1 A := PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.isJ1_of_finiteType (R := R) A
+  rw [isJ1_iff, ← Submonoid.preimage_comap_regularLocus (Algebra.algebraMapSubmonoid A M)]
   exact IsJ1.isOpen_regularLocus.preimage (PrimeSpectrum.continuous_comap _)
 
 /-- The localization `Localization M` of a J-2 commutative ring `R` is J-2. -/
-instance IsJ2.localization {R : Type u} [CommRing R] [IsJ2 R] (M : Submonoid R) :
-    IsJ2 (Localization M) :=
-  IsJ2.of_isLocalization M (Localization M)
-
-private lemma regularLocus_eq_smoothLocus_of_perfectField (k : Type u) [Field k] [PerfectField k]
-    (S : Type u) [CommRing S] [Algebra k S] [Algebra.FiniteType k S] :
-    regularLocus S = Algebra.smoothLocus k S := by
-  have : Algebra.FinitePresentation k S := Algebra.FinitePresentation.of_finiteType.mp inferInstance
-  ext p
-  have : p.asIdeal.IsPrime := p.isPrime
-  have : Algebra.EssFiniteType S (Localization.AtPrime p.asIdeal) :=
-    Algebra.EssFiniteType.of_isLocalization (Localization.AtPrime p.asIdeal) p.asIdeal.primeCompl
-  have : Algebra.EssFiniteType k (Localization.AtPrime p.asIdeal) :=
-    Algebra.EssFiniteType.comp k S (Localization.AtPrime p.asIdeal)
-  rw [mem_regularLocus]
-  change IsRegularLocalRing (Localization.AtPrime p.asIdeal) ↔
-    Algebra.FormallySmooth k (Localization.AtPrime p.asIdeal)
-  exact ⟨fun _ ↦ TauCeti.formallySmooth_of_isRegularLocalRing,
-    fun _ ↦ TauCeti.IsRegularLocalRing.of_formallySmooth (R := k)⟩
+instance _root_.PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.localization {R : Type u} [CommRing R]
+  [PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 R] (M : Submonoid R) :
+    PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 (Localization M) :=
+  PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_isLocalization M (Localization M)
 
 /-- Every perfect field is J-2: for any finite-type `k`-algebra `S`, its regular locus coincides
 with `Algebra.smoothLocus k S`, which is open. -/
-instance IsJ2.of_perfectField (k : Type u) [Field k] [PerfectField k] : IsJ2 k := by
+instance _root_.PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_perfectField (k : Type u) [Field k]
+  [PerfectField k] : PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 k := by
   refine (isJ2_def k).mpr fun S _ _ _ ↦ ?_
   have : Algebra.FinitePresentation k S := Algebra.FinitePresentation.of_finiteType.mp inferInstance
-  rw [regularLocus_eq_smoothLocus_of_perfectField k S]
+  rw [regularLocus_eq_smoothLocus k]
   exact Algebra.isOpen_smoothLocus
 
 /-- Over a perfect field `k`, the ring of dual numbers `k[ε]/(ε²)` is J-2 (even though it is not
 J-0). -/
 instance isJ2_trivSqZeroExt_of_perfectField (k : Type u) [Field k] [PerfectField k] :
-    IsJ2 (TrivSqZeroExt k k) := by
+    PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 (TrivSqZeroExt k k) := by
   have : Module.Finite k (TrivSqZeroExt k k) := inferInstanceAs (Module.Finite k (k × k))
-  exact IsJ2.of_finiteType (R := k)
+  exact PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_finiteType (R := k)
 
 /-- Every algebra essentially of finite type over a perfect field is J-2. -/
-theorem IsJ2.of_essFiniteType_of_perfectField (k : Type u) [Field k] [PerfectField k]
-    (A : Type v) [CommRing A] [Algebra k A] [Algebra.EssFiniteType k A] : IsJ2 A := by
+theorem _root_.PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_essFiniteType_of_perfectField
+  (k : Type u) [Field k] [PerfectField k]
+    (A : Type v) [CommRing A] [Algebra k A] [Algebra.EssFiniteType k A] :
+      PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 A := by
   obtain ⟨S₀, M, hft, hloc⟩ :=
     (Algebra.essFiniteType_iff_exists_subalgebra (R := k) (S := A)).mp ‹_›
-  have : IsJ2 S₀ := IsJ2.of_finiteType (R := k)
-  exact IsJ2.of_isLocalization M A
+  have
+    : PaperLib.AlgebraicGeometry.RegularLocus.IsJ2
+    S₀ := PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_finiteType (R := k)
+  exact PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_isLocalization M A
 
 /-- **Zariski locality of J-1**: if a set `t ⊆ R` generates the unit ideal, then `R` is J-1 if and
 only if `Localization.Away f` is J-1 for every `f ∈ t`. -/
 theorem isJ1_iff_of_span_eq_top {R : Type u} [CommRing R] {t : Set R} (ht : Ideal.span t = ⊤) :
     IsJ1 R ↔ ∀ f ∈ t, IsJ1 (Localization.Away f) := by
   refine ⟨fun _ f _ ↦ by
-    rw [isJ1_iff, ← comap_preimage_regularLocus_of_isLocalization (.powers f) (Localization.Away f)]
+    rw [isJ1_iff, ← Submonoid.preimage_comap_regularLocus (.powers f)]
     exact IsJ1.isOpen_regularLocus.preimage (PrimeSpectrum.continuous_comap _), fun h ↦ ?_⟩
   rw [isJ1_iff]
   have hcov : (⋃ i : t, (PrimeSpectrum.basicOpen (i : R) : Set (PrimeSpectrum R))) = Set.univ := by
@@ -411,28 +425,28 @@ theorem isJ1_iff_of_span_eq_top {R : Type u} [CommRing R] {t : Set R} (ht : Idea
       rw [← PrimeSpectrum.localization_away_comap_range (Localization.Away (i : R)) (i : R)] at hi
       obtain ⟨q, rfl⟩ := hi
       refine ⟨i, q, ?_, rfl⟩
-      rw [← comap_preimage_regularLocus_of_isLocalization (.powers (i : R))
-        (Localization.Away (i : R))]
+      rw [← Submonoid.preimage_comap_regularLocus (.powers (i : R))]
       exact hp
     · rintro ⟨i, q, hq, rfl⟩
-      rw [← comap_preimage_regularLocus_of_isLocalization (.powers (i : R))
-        (Localization.Away (i : R))] at hq
+      rw [← Submonoid.preimage_comap_regularLocus (.powers (i : R))] at hq
       exact hq
   rw [heq]
   refine isOpen_iUnion fun i ↦ ?_
   exact (PrimeSpectrum.localization_away_isOpenEmbedding (Localization.Away (i : R))
-    (i : R)).isOpenMap _ ((isJ1_iff _).mp (h i.1 i.2))
+    (i : R)).isOpenMap _ ((isJ1_iff _).mp (h i.val i.property))
 
 /-- **Zariski locality of J-2**: if a set `t ⊆ R` generates the unit ideal, then `R` is J-2 if and
 only if `Localization.Away f` is J-2 for every `f ∈ t`. -/
 theorem isJ2_iff_of_span_eq_top {R : Type u} [CommRing R] {t : Set R} (ht : Ideal.span t = ⊤) :
-    IsJ2 R ↔ ∀ f ∈ t, IsJ2 (Localization.Away f) := by
-  refine ⟨fun _ _ _ ↦ inferInstance, fun h ↦ (isJ2_iff R).mpr fun S _ _ hft ↦ ?_⟩
+    PaperLib.AlgebraicGeometry.RegularLocus.IsJ2
+      R ↔ ∀ f ∈ t, PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 (Localization.Away f) := by
+  refine ⟨fun _ _ _ ↦ inferInstance, fun h ↦ (PaperLib.AlgebraicGeometry.RegularLocus.isJ2_iff
+    R).mpr fun S _ _ hft ↦ ?_⟩
   have htS : Ideal.span (algebraMap R S '' t) = ⊤ := by
     rw [← Ideal.map_span, ht, Ideal.map_top]
   refine (isJ1_iff_of_span_eq_top htS).mpr ?_
   rintro _ ⟨f, hf, rfl⟩
-  have : IsJ2 (Localization.Away f) := h f hf
+  have : PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 (Localization.Away f) := h f hf
   let : Algebra (Localization.Away f) (Localization.Away (algebraMap R S f)) :=
     (IsLocalization.Away.map (Localization.Away f) (Localization.Away (algebraMap R S f))
       (algebraMap R S) f).toAlgebra
@@ -443,7 +457,8 @@ theorem isJ2_iff_of_span_eq_top {R : Type u} [CommRing R] {t : Set R} (ht : Idea
       (RingHom.finiteType_algebraMap.mpr hft)
   have : Algebra.FiniteType (Localization.Away f) (Localization.Away (algebraMap R S f)) :=
     RingHom.finiteType_algebraMap.mp hft'
-  exact IsJ2.isJ1_of_finiteType (R := Localization.Away f) (Localization.Away (algebraMap R S f))
+  exact PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.isJ1_of_finiteType (R :=
+    Localization.Away f) (Localization.Away (algebraMap R S f))
 
 end Stability
 
@@ -457,20 +472,20 @@ open CategoryTheory TopologicalSpace
 every affine open subscheme `U ⊆ X`. -/
 class IsJ2Scheme (X : Scheme.{u}) : Prop where
   /-- Every affine open section ring of a J-2 scheme is J-2. -/
-  isJ2_section (U : X.affineOpens) : TauCeti.Excellence.IsJ2 Γ(X, U)
+  isJ2_section (U : X.affineOpens) : PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 Γ(X, U)
 
 attribute [instance] IsJ2Scheme.isJ2_section
 
 @[simp, grind =]
 theorem isJ2Scheme_iff (X : Scheme.{u}) :
-    IsJ2Scheme X ↔ ∀ U : X.affineOpens, TauCeti.Excellence.IsJ2 Γ(X, U) :=
+    IsJ2Scheme X ↔ ∀ U : X.affineOpens, PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 Γ(X, U) :=
   ⟨fun ⟨h⟩ ↦ h, fun h ↦ ⟨h⟩⟩
 
 private lemma isOpen_regularLocus_of_forall_affineOpens (X : Scheme.{u})
     (h : ∀ U : X.affineOpens, IsOpen (TauCeti.Excellence.regularLocus Γ(X, U))) :
     IsOpen X.regularLocus := by
   have heq : X.regularLocus =
-      ⋃ U : X.affineOpens, U.2.fromSpec '' TauCeti.Excellence.regularLocus Γ(X, U) := by
+      ⋃ U : X.affineOpens, U.property.fromSpec '' TauCeti.Excellence.regularLocus Γ(X, U) := by
     ext x
     simp only [Set.mem_iUnion]
     refine ⟨fun hx ↦ ?_, ?_⟩
@@ -480,11 +495,11 @@ private lemma isOpen_regularLocus_of_forall_affineOpens (X : Scheme.{u})
       refine ⟨⟨U, hU⟩, p, ?_, rfl⟩
       rwa [← Scheme.preimage_fromSpec_regularLocus hU]
     · rintro ⟨U, p, hp, rfl⟩
-      rwa [← Scheme.preimage_fromSpec_regularLocus U.2] at hp
+      rwa [← Scheme.preimage_fromSpec_regularLocus U.property] at hp
   rw [heq]
   refine isOpen_iUnion fun U ↦ ?_
-  have : IsOpenImmersion U.2.fromSpec := U.2.isOpenImmersion_fromSpec
-  exact U.2.fromSpec.isOpenEmbedding.isOpenMap _ (h U)
+  have : IsOpenImmersion U.property.fromSpec := U.property.isOpenImmersion_fromSpec
+  exact U.property.fromSpec.isOpenEmbedding.isOpenMap _ (h U)
 
 /-- Every J-2 scheme `X` has open regular locus `X.regularLocus`. -/
 theorem IsJ2Scheme.isOpen_regularLocus (X : Scheme.{u}) [IsJ2Scheme X] :
@@ -493,37 +508,39 @@ theorem IsJ2Scheme.isOpen_regularLocus (X : Scheme.{u}) [IsJ2Scheme X] :
 
 private lemma isJ2Scheme_of_affine_cover {X : Scheme.{u}} {ι : Type*} {S : ι → X.affineOpens}
     (hS : (⨆ i, S i : X.Opens) = ⊤)
-    (hS' : ∀ i, TauCeti.Excellence.IsJ2 Γ(X, S i)) : IsJ2Scheme X := by
+    (hS' : ∀ i, PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 Γ(X, S i)) : IsJ2Scheme X := by
   refine ⟨fun U ↦ ?_⟩
   induction U using of_affine_open_cover S hS with
   | basicOpen U f hJ2 =>
     have := U.prop.isLocalization_basicOpen f
-    exact TauCeti.Excellence.IsJ2.of_isLocalization (.powers f) Γ(X, X.basicOpen f)
+    exact PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_isLocalization (.powers f) Γ(X,
+      X.basicOpen f)
   | openCover U s hs hJ2 =>
     have htop : Ideal.span (s : Set Γ(X, U)) = ⊤ := hs
     refine (TauCeti.Excellence.isJ2_iff_of_span_eq_top htop).mpr fun f hf ↦ ?_
-    have : TauCeti.Excellence.IsJ2 Γ(X, X.basicOpen f) := hJ2 ⟨f, hf⟩
+    have : PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 Γ(X, X.basicOpen f) := hJ2 ⟨f, hf⟩
     have := U.prop.isLocalization_basicOpen f
     let e := IsLocalization.algEquiv (.powers f) (Localization.Away f) Γ(X, X.basicOpen f)
-    exact TauCeti.Excellence.IsJ2.of_ringEquiv e.symm.toRingEquiv
+    exact PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_ringEquiv e.symm.toRingEquiv
   | hU i => exact hS' i
 
 /-- For any commutative ring `R`, the affine scheme `Spec R` is a J-2 scheme if and only if `R` is
 a J-2 ring. -/
 @[simp 1100]
 theorem isJ2Scheme_Spec_iff (R : CommRingCat.{u}) :
-    IsJ2Scheme (Spec R) ↔ TauCeti.Excellence.IsJ2 R := by
+    IsJ2Scheme (Spec R) ↔ PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 R := by
   refine ⟨fun h ↦ ?_, fun _ ↦ ?_⟩
-  · have : TauCeti.Excellence.IsJ2
+  · have : PaperLib.AlgebraicGeometry.RegularLocus.IsJ2
         Γ(Spec R, (⟨⊤, isAffineOpen_top (Spec R)⟩ : (Spec R).affineOpens)) :=
       h.isJ2_section ⟨⊤, isAffineOpen_top (Spec R)⟩
-    exact TauCeti.Excellence.IsJ2.of_ringEquiv (Scheme.ΓSpecIso R).commRingCatIsoToRingEquiv
+    exact PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_ringEquiv
+      (Scheme.ΓSpecIso R).commRingCatIsoToRingEquiv
   · exact isJ2Scheme_of_affine_cover (S := fun _ : Unit ↦ ⟨⊤, isAffineOpen_top (Spec R)⟩) (by simp)
-      fun _ ↦ TauCeti.Excellence.IsJ2.of_ringEquiv
+      fun _ ↦ PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_ringEquiv
         (Scheme.ΓSpecIso R).symm.commRingCatIsoToRingEquiv
 
 /-- The spectrum of a J-2 commutative ring is a J-2 scheme. -/
-instance isJ2Scheme_Spec (R : CommRingCat.{u}) [TauCeti.Excellence.IsJ2 R] :
+instance isJ2Scheme_Spec (R : CommRingCat.{u}) [PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 R] :
     IsJ2Scheme (Spec R) :=
   (isJ2Scheme_Spec_iff R).mpr ‹_›
 
@@ -531,9 +548,9 @@ instance isJ2Scheme_Spec (R : CommRingCat.{u}) [TauCeti.Excellence.IsJ2 R] :
 theorem IsJ2Scheme.of_isOpenImmersion {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f]
     [IsJ2Scheme Y] : IsJ2Scheme X where
   isJ2_section U :=
-    have : TauCeti.Excellence.IsJ2 Γ(Y, f ''ᵁ U) :=
-      IsJ2Scheme.isJ2_section ⟨f ''ᵁ U, U.2.image_of_isOpenImmersion f⟩
-    TauCeti.Excellence.IsJ2.of_ringEquiv (f.appIso U).commRingCatIsoToRingEquiv
+    have : PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 Γ(Y, f ''ᵁ U) :=
+      IsJ2Scheme.isJ2_section ⟨f ''ᵁ U, U.property.image_of_isOpenImmersion f⟩
+    PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_ringEquiv (f.appIso U).commRingCatIsoToRingEquiv
 
 /-- Every open subscheme of a J-2 scheme is a J-2 scheme. -/
 instance IsJ2Scheme.opens {X : Scheme.{u}} [IsJ2Scheme X] (U : X.Opens) : IsJ2Scheme U :=
@@ -545,7 +562,7 @@ theorem isJ2Scheme_iff_openCover {X : Scheme.{u}} (𝒰 : X.OpenCover) :
     IsJ2Scheme X ↔ ∀ i, IsJ2Scheme (𝒰.X i) := by
   refine ⟨fun _ i ↦ IsJ2Scheme.of_isOpenImmersion (𝒰.f i), fun h ↦ ?_⟩
   let fS : (Σ i : 𝒰.I₀, (𝒰.X i).affineOpens) → X.affineOpens := fun ⟨i, V⟩ ↦
-    ⟨(𝒰.f i) ''ᵁ V.1, V.2.image_of_isOpenImmersion (𝒰.f i)⟩
+    ⟨(𝒰.f i) ''ᵁ V.val, V.property.image_of_isOpenImmersion (𝒰.f i)⟩
   refine isJ2Scheme_of_affine_cover (S := fS) ?_ ?_
   · rw [eq_top_iff]
     intro x _
@@ -555,28 +572,28 @@ theorem isJ2Scheme_iff_openCover {X : Scheme.{u}} (𝒰 : X.OpenCover) :
     exact Opens.mem_iSup.mpr ⟨⟨𝒰.idx x, ⟨V, hV⟩⟩, ⟨y, hyV, hy⟩⟩
   · rintro ⟨i, V⟩
     have : IsJ2Scheme (𝒰.X i) := h i
-    have : TauCeti.Excellence.IsJ2 Γ(𝒰.X i, V) := inferInstance
-    exact TauCeti.Excellence.IsJ2.of_ringEquiv
-      ((𝒰.f i).appIso V.1).symm.commRingCatIsoToRingEquiv
+    have : PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 Γ(𝒰.X i, V) := inferInstance
+    exact PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_ringEquiv
+      ((𝒰.f i).appIso V.val).symm.commRingCatIsoToRingEquiv
 
 /-- Permanence of J-2 schemes under morphisms locally of finite type: if `f : Y ⟶ X` is locally of
 finite type and `X` is a J-2 scheme, then `Y` is a J-2 scheme. -/
 theorem IsJ2Scheme.of_locallyOfFiniteType {X Y : Scheme.{u}} (f : Y ⟶ X)
     [LocallyOfFiniteType f] [IsJ2Scheme X] : IsJ2Scheme Y := by
-  let S_idx := {p : X.affineOpens × Y.affineOpens // p.2.1 ≤ f ⁻¹ᵁ p.1.1}
-  refine isJ2Scheme_of_affine_cover (S := fun p : S_idx ↦ p.1.2) ?_ ?_
+  let S_idx := {p : X.affineOpens × Y.affineOpens // p.2.val ≤ f ⁻¹ᵁ p.1.val}
+  refine isJ2Scheme_of_affine_cover (S := fun p : S_idx ↦ p.val.2) ?_ ?_
   · rw [eq_top_iff]
     intro y _
     obtain ⟨_, ⟨U, hU, rfl⟩, hfyU, -⟩ :=
       X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f y)) isOpen_univ
     obtain ⟨_, ⟨V, hV, rfl⟩, hyV, hVU⟩ :=
-      Y.isBasis_affineOpens.exists_subset_of_mem_open hfyU (f ⁻¹ᵁ U).2
+      Y.isBasis_affineOpens.exists_subset_of_mem_open hfyU (f ⁻¹ᵁ U).is_open'
     exact Opens.mem_iSup.mpr ⟨⟨(⟨U, hU⟩, ⟨V, hV⟩), hVU⟩, hyV⟩
   · rintro ⟨⟨U, V⟩, hVU⟩
-    let : Algebra Γ(X, U) Γ(Y, V) := (f.appLE U.1 V.1 hVU).hom.toAlgebra
+    let : Algebra Γ(X, U) Γ(Y, V) := (f.appLE U.val V.val hVU).hom.toAlgebra
     have : Algebra.FiniteType Γ(X, U) Γ(Y, V) :=
-      RingHom.finiteType_algebraMap.mp (f.finiteType_appLE U.2 V.2 hVU)
-    exact TauCeti.Excellence.IsJ2.of_finiteType (R := Γ(X, U))
+      RingHom.finiteType_algebraMap.mp (f.finiteType_appLE U.property V.property hVU)
+    exact PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_finiteType (R := Γ(X, U))
 
 /-- If `f : Y ⟶ X` is locally of finite type and `X` is a J-2 scheme, then `Y.regularLocus` is
 open in `Y`. -/
@@ -631,8 +648,8 @@ private def constDual (c : ℚ) : eventuallyConstDualSubring :=
   ⟨fun _ ↦ TrivSqZeroExt.inl c, c, 0, fun _ _ ↦ rfl⟩
 
 private lemma existsUnique_eventual_val (f : eventuallyConstDualSubring) :
-    ∃! c : ℚ, ∃ N : ℕ, ∀ n ≥ N, f.1 n = TrivSqZeroExt.inl c := by
-  obtain ⟨c, N, hN⟩ := f.2
+    ∃! c : ℚ, ∃ N : ℕ, ∀ n ≥ N, f.val n = TrivSqZeroExt.inl c := by
+  obtain ⟨c, N, hN⟩ := f.property
   refine ⟨c, ⟨N, hN⟩, fun c' ⟨N', hN'⟩ ↦ ?_⟩
   have heq := (hN (max N N') (le_max_left N N')).symm.trans (hN' (max N N') (le_max_right N N'))
   exact TrivSqZeroExt.inl_injective heq.symm
@@ -644,18 +661,18 @@ private noncomputable def eventualValHom : eventuallyConstDualSubring →+* ℚ 
     obtain ⟨N₁, h₁⟩ := (existsUnique_eventual_val f).choose_spec.1
     obtain ⟨N₂, h₂⟩ := (existsUnique_eventual_val g).choose_spec.1
     refine (existsUnique_eventual_val (f * g)).choose_eq_iff.mpr ⟨max N₁ N₂, fun n hn ↦ ?_⟩
-    change f.1 n * g.1 n = _
+    change f.val n * g.val n = _
     rw [h₁ n (le_of_max_le_left hn), h₂ n (le_of_max_le_right hn), ← TrivSqZeroExt.inl_mul]
   map_zero' := (existsUnique_eventual_val 0).choose_eq_iff.mpr ⟨0, fun _ _ ↦ rfl⟩
   map_add' f g := by
     obtain ⟨N₁, h₁⟩ := (existsUnique_eventual_val f).choose_spec.1
     obtain ⟨N₂, h₂⟩ := (existsUnique_eventual_val g).choose_spec.1
     refine (existsUnique_eventual_val (f + g)).choose_eq_iff.mpr ⟨max N₁ N₂, fun n hn ↦ ?_⟩
-    change f.1 n + g.1 n = _
+    change f.val n + g.val n = _
     rw [h₁ n (le_of_max_le_left hn), h₂ n (le_of_max_le_right hn), ← TrivSqZeroExt.inl_add]
 
 private lemma eventualValHom_spec (f : eventuallyConstDualSubring) :
-    ∃ N : ℕ, ∀ n ≥ N, f.1 n = TrivSqZeroExt.inl (eventualValHom f) :=
+    ∃ N : ℕ, ∀ n ≥ N, f.val n = TrivSqZeroExt.inl (eventualValHom f) :=
   (existsUnique_eventual_val f).choose_spec.1
 
 private lemma eventualValHom_constDual (c : ℚ) : eventualValHom (constDual c) = c :=
@@ -698,13 +715,13 @@ private lemma primeInfty_mem_regularLocus :
       refine ⟨⟨u, hu_mem⟩, ?_⟩
       apply Subtype.ext
       funext n
-      change u.1 n * x.1 n = u.1 n * y.1 n
+      change u.val n * x.val n = u.val n * y.val n
       rw [← sub_eq_zero, ← mul_sub]
       by_cases hn : n < N
       · simp [u, hn]
-      · have hxy0 : (x - y).1 n = 0 := by
+      · have hxy0 : (x - y).val n = 0 := by
           rw [hN n (not_lt.mp hn), hdiff, TrivSqZeroExt.inl_zero]
-        change u.1 n * (x - y).1 n = 0
+        change u.val n * (x - y).val n = 0
         rw [hxy0, mul_zero]
   rw [mem_regularLocus_iff_of_isLocalization ℚ]
   infer_instance
@@ -714,7 +731,7 @@ private def augEvalHom (n : ℕ) : eventuallyConstDualSubring →+* ℚ :=
     ((Pi.evalRingHom (fun _ : ℕ ↦ TrivSqZeroExt ℚ ℚ) n).comp eventuallyConstDualSubring.subtype)
 
 private lemma augEvalHom_apply (n : ℕ) (f : eventuallyConstDualSubring) :
-    augEvalHom n f = (f.1 n).fst :=
+    augEvalHom n f = (f.val n).fst :=
   rfl
 
 private lemma augEvalHom_surjective (n : ℕ) : Function.Surjective (augEvalHom n) :=
@@ -737,17 +754,17 @@ private lemma primeAt_notMem_regularLocus (n : ℕ) :
     rw [pow_two]
     apply Subtype.ext
     funext m
-    change δ.1 m * δ.1 m = 0
+    change δ.val m * δ.val m = 0
     by_cases hmn : m = n <;> simp [δ, hmn]
   have hzero := algebraMap_eq_zero_of_mem_regularLocus_of_isNilpotent hreg
     (Localization.AtPrime (primeAt n).asIdeal) hδnil
   obtain ⟨⟨s, hs⟩, hsδ⟩ :=
     (IsLocalization.map_eq_zero_iff (primeAt n).asIdeal.primeCompl _ δ).mp hzero
-  have hs_ne : (s.1 n).fst ≠ 0 := hs
-  have hprod : (s.1 n * δ.1 n).snd = 0 := by
-    have hval : (s * δ).1 n = 0 := congrFun (congrArg Subtype.val hsδ) n
+  have hs_ne : (s.val n).fst ≠ 0 := hs
+  have hprod : (s.val n * δ.val n).snd = 0 := by
+    have hval : (s * δ).val n = 0 := congrFun (congrArg Subtype.val hsδ) n
     exact congrArg TrivSqZeroExt.snd hval
-  have hδn : δ.1 n = TrivSqZeroExt.inr 1 := by simp [δ]
+  have hδn : δ.val n = TrivSqZeroExt.inr 1 := by simp [δ]
   rw [hδn] at hprod
   simpa using hs_ne (by simpa using hprod)
 
@@ -784,12 +801,13 @@ theorem exists_nontrivial_not_isJ1 :
 
 /-- Non-tautology witness: there exists a nontrivial commutative ring that is not J-2. -/
 theorem exists_nontrivial_not_isJ2 :
-    ∃ (R : Type) (_ : CommRing R), Nontrivial R ∧ ¬ IsJ2 R := by
+    ∃ (R : Type) (_ : CommRing R), Nontrivial R ∧ ¬ PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 R
+      := by
   obtain ⟨R, hR, hnt, hno⟩ := exists_nontrivial_not_isJ1
   exact ⟨R, hR, hnt, fun _ ↦ hno inferInstance⟩
 
 /-- Positive non-vacuity witness: the field `ℚ` is J-2. -/
-theorem isJ2_rat : IsJ2 ℚ :=
+theorem isJ2_rat : PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 ℚ :=
   inferInstance
 
 /-- Positive non-vacuity witness: the field `ℚ` is J-0. -/

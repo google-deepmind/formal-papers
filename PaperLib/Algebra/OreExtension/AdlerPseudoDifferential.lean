@@ -20,8 +20,8 @@ residue, Lie commutator elimination, and uniqueness of Lie traces modulo total d
 
 ## Main declarations
 
-- `PseudoDiffOp.intBinom`: integer-argument binomial coefficient `\binom{n}{k}` (`n : \mathbb{Z}`,
-  `k : \mathbb{N}`), with falling-factorial, Pascal, Chu--Vandermonde, absorption, and Adler
+- `PseudoDiffOp.intBinom`: integer-argument binomial coefficient `\binom{n}{k}` (`n: \mathbb{Z}`,
+  `k: \mathbb{N}`), with falling-factorial, Pascal, Chu--Vandermonde, absorption, and Adler
   reflection identities.
 - `PseudoDiffOp`: associative ring and `R`-algebra `F((D^{-1}))` of formal pseudo-differential
   operators with upper-bounded Laurent coefficients, `C`, `D`, `DInv`, `dPow`, `DUnit`, and
@@ -39,10 +39,15 @@ residue, Lie commutator elimination, and uniqueness of Lie traces modulo total d
   between Lie traces on `PseudoDiffOp \delta` and `(F \mathbin{/} \mathrm{range}\,\delta)^*`.
 
 -:
-  `\label{def:pd-int-binom}`, `\label{thm:pd-binom-identities}`, `\label{def:pd-ring}`,
-  `\label{thm:pd-leibniz}`, `\label{thm:pd-adler-residue}`,
-  `\label{thm:pd-adler-uniqueness}` (M. Adler, *Invent. Math.* 50 (1979), 219--248; Yu. I. Manin,
+
+
+ (M. Adler, *Invent. Math.* 50 (1979), 219--248; Yu. I. Manin,
   *J. Soviet Math.* 11 (1979), 1--122; A. G. Reiman, *J. Soviet Math.* 19 (1982), 1507--1545).
+
+## References
+
+* Dimitry Leites, Irina Shchepochkina, *Supertraces on queerified algebras*, arXiv:2302.11857
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1300,11 +1305,11 @@ theorem lieTrace_eq_comp_adlerQuotientTrace (hinv : ∀ n : ℕ, 0 < n → IsUni
 `\exists x : F, δ x = 1`. -/
 def lieTraceEquivQuotDual (hinv : ∀ n : ℕ, 0 < n → IsUnit (n : R)) {x : F} (hx : δ x = 1) :
     lieTraceSubmodule δ ≃ₗ[R] ((F ⧸ LinearMap.range δ.toLinearMap) →ₗ[R] R) where
-  toFun T := Classical.choose (lieTrace_eq_comp_adlerQuotientTrace hinv hx T.2).exists
+  toFun T := Classical.choose (lieTrace_eq_comp_adlerQuotientTrace hinv hx T.property).exists
   invFun φ := ⟨φ.comp (adlerQuotientTrace δ), fun P Q ↦ by
     simp only [LinearMap.comp_apply, adlerQuotientTrace_mul_comm]⟩
   left_inv T := Subtype.ext
-    (Classical.choose_spec (lieTrace_eq_comp_adlerQuotientTrace hinv hx T.2).exists).symm
+    (Classical.choose_spec (lieTrace_eq_comp_adlerQuotientTrace hinv hx T.property).exists).symm
   right_inv φ := by
     have hu := lieTrace_eq_comp_adlerQuotientTrace hinv hx
       (fun P Q ↦ by simp only [LinearMap.comp_apply, adlerQuotientTrace_mul_comm] :
@@ -1312,20 +1317,20 @@ def lieTraceEquivQuotDual (hinv : ∀ n : ℕ, 0 < n → IsUnit (n : R)) {x : F}
           (φ.comp (adlerQuotientTrace δ)) (Q * P))
     exact hu.unique (Classical.choose_spec hu.exists) rfl
   map_add' T₁ T₂ := by
-    have hu := lieTrace_eq_comp_adlerQuotientTrace hinv hx (T₁ + T₂).2
+    have hu := lieTrace_eq_comp_adlerQuotientTrace hinv hx (T₁ + T₂).property
     refine hu.unique (Classical.choose_spec hu.exists) ?_
     ext P
     have h1 := LinearMap.congr_fun
-      (Classical.choose_spec (lieTrace_eq_comp_adlerQuotientTrace hinv hx T₁.2).exists) P
+      (Classical.choose_spec (lieTrace_eq_comp_adlerQuotientTrace hinv hx T₁.property).exists) P
     have h2 := LinearMap.congr_fun
-      (Classical.choose_spec (lieTrace_eq_comp_adlerQuotientTrace hinv hx T₂.2).exists) P
+      (Classical.choose_spec (lieTrace_eq_comp_adlerQuotientTrace hinv hx T₂.property).exists) P
     simp [h1, h2]
   map_smul' r T := by
-    have hu := lieTrace_eq_comp_adlerQuotientTrace hinv hx (r • T).2
+    have hu := lieTrace_eq_comp_adlerQuotientTrace hinv hx (r • T).property
     refine hu.unique (Classical.choose_spec hu.exists) ?_
     ext P
     have h1 := LinearMap.congr_fun
-      (Classical.choose_spec (lieTrace_eq_comp_adlerQuotientTrace hinv hx T.2).exists) P
+      (Classical.choose_spec (lieTrace_eq_comp_adlerQuotientTrace hinv hx T.property).exists) P
     simp [h1]
 
 @[simp] theorem lieTraceEquivQuotDual_symm_apply (hinv : ∀ n : ℕ, 0 < n → IsUnit (n : R))
@@ -1337,7 +1342,7 @@ def lieTraceEquivQuotDual (hinv : ∀ n : ℕ, 0 < n → IsUnit (n : R)) {x : F}
 theorem lieTraceEquivQuotDual_apply_comp (hinv : ∀ n : ℕ, 0 < n → IsUnit (n : R)) {x : F}
     (hx : δ x = 1) (T : lieTraceSubmodule δ) :
     (lieTraceEquivQuotDual hinv hx T).comp (adlerQuotientTrace δ) = (T : PseudoDiffOp δ →ₗ[R] R) :=
-  (Classical.choose_spec (lieTrace_eq_comp_adlerQuotientTrace hinv hx T.2).exists).symm
+  (Classical.choose_spec (lieTrace_eq_comp_adlerQuotientTrace hinv hx T.property).exists).symm
 
 /-- Integral-trace uniqueness over a commutative ring `R`: if `int : F →ₗ[R] R` takes value `1`
 at some `e₀ : F` and `LinearMap.ker int ≤ LinearMap.range δ.toLinearMap`, then every `R`-linear

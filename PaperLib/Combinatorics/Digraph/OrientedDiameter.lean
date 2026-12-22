@@ -63,6 +63,11 @@ subgraph orientations across distance layers:
   `SimpleGraph.not_isEdgeConnected_two_top_fin_two_and_orientedEdiam_eq_top`,
   `SimpleGraph.isEdgeConnected_two_cycleGraph_four_and_orientedDiam_eq_three`,
   `SimpleGraph.Subgraph.exists_fin_four_proper_extends_diam_le_six`
+
+## References
+
+* Garner Cochran, *Large Girth and Small Oriented Diameter Graphs*, arXiv:2201.07618 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,16 +82,16 @@ variable {V : Type*}
 private theorem nonempty_hom_iff_ofGraphOrientation_adj {G : SimpleGraph V}
     (o : (Graph.ofSimpleGraph G).Orientation)
     (x y : (Graph.ofSimpleGraph G).vertexSet) :
-    Nonempty (o.Hom x y) ↔ (Digraph.ofGraphOrientation o).Adj x.1 y.1 := by
+    Nonempty (o.Hom x y) ↔ (Digraph.ofGraphOrientation o).Adj x.val y.val := by
   rw [Digraph.ofGraphOrientation_adj]
   constructor
   · rintro ⟨a⟩
-    have hadj : G.Adj x.1 y.1 := a.adj
-    have hedge : a.edge = ⟨s(x.1, y.1), (G.mem_edgeSet).mpr hadj⟩ := Subtype.ext a.isLink.1
+    have hadj : G.Adj x.val y.val := a.adj
+    have hedge : a.edge = ⟨s(x.val, y.val), (G.mem_edgeSet).mpr hadj⟩ := Subtype.ext a.isLink.1
     exact ⟨hadj, by simpa only [hedge] using congrArg Subtype.val a.tail_eq,
       by simpa only [hedge] using congrArg Subtype.val a.head_eq⟩
   · rintro ⟨hadj, htail, hhead⟩
-    exact ⟨⟨⟨s(x.1, y.1), (G.mem_edgeSet).mpr hadj⟩, Subtype.ext htail, Subtype.ext hhead⟩⟩
+    exact ⟨⟨⟨s(x.val, y.val), (G.mem_edgeSet).mpr hadj⟩, Subtype.ext htail, Subtype.ext hhead⟩⟩
 
 private theorem isStronglyConnected_ofGraphOrientation_iff {G : SimpleGraph V}
     (o : (Graph.ofSimpleGraph G).Orientation) :
@@ -101,7 +106,7 @@ private theorem isStronglyConnected_ofGraphOrientation_iff {G : SimpleGraph V}
         (hb : b ∈ (Graph.ofSimpleGraph G).vertexSet),
         ReflTransGen (Digraph.ofGraphOrientation o).Adj a b →
         ReflTransGen (fun u v : (Graph.ofSimpleGraph G).vertexSet ↦ Nonempty (o.Hom u v))
-          ⟨a, ha⟩ ⟨b, hb⟩ from this x.2 y.2 (h x.1 y.1)
+          ⟨a, ha⟩ ⟨b, hb⟩ from this x.property y.property (h x.val y.val)
     intro a b ha hb hab
     induction hab with
     | refl => exact .refl
@@ -111,7 +116,7 @@ private theorem isStronglyConnected_ofGraphOrientation_iff {G : SimpleGraph V}
   · intro h u v
     suffices ∀ a b : (Graph.ofSimpleGraph G).vertexSet,
         ReflTransGen (fun x y : (Graph.ofSimpleGraph G).vertexSet ↦ Nonempty (o.Hom x y)) a b →
-        ReflTransGen (Digraph.ofGraphOrientation o).Adj a.1 b.1 by
+        ReflTransGen (Digraph.ofGraphOrientation o).Adj a.val b.val by
       have hu : u ∈ (Graph.ofSimpleGraph G).vertexSet := by simp
       have hv : v ∈ (Graph.ofSimpleGraph G).vertexSet := by simp
       exact this ⟨u, hu⟩ ⟨v, hv⟩ ((@Quiver.reachable_iff_reflTransGen
@@ -442,18 +447,18 @@ variable {V : Type*}
 every arc of `D_H` pushes forward to an arc of `D` on `V`. -/
 def ExtendsSubgraphOrientation {G : SimpleGraph V} (D : Digraph V) (H : G.Subgraph)
     (D_H : Digraph H.verts) : Prop :=
-  ∀ ⦃u v : H.verts⦄, D_H.Adj u v → D.Adj u.1 v.1
+  ∀ ⦃u v : H.verts⦄, D_H.Adj u v → D.Adj u.val v.val
 
 /-- Definitional unfolding of `Digraph.ExtendsSubgraphOrientation`. -/
 lemma extendsSubgraphOrientation_def {G : SimpleGraph V} (D : Digraph V) (H : G.Subgraph)
     (D_H : Digraph H.verts) :
     D.ExtendsSubgraphOrientation H D_H =
-      ∀ ⦃u v : H.verts⦄, D_H.Adj u v → D.Adj u.1 v.1 := by rfl
+      ∀ ⦃u v : H.verts⦄, D_H.Adj u v → D.Adj u.val v.val := by rfl
 
 /-- Characterization of `Digraph.ExtendsSubgraphOrientation`. -/
 @[simp, grind =] theorem extendsSubgraphOrientation_iff {G : SimpleGraph V} {D : Digraph V}
     {H : G.Subgraph} {D_H : Digraph H.verts} :
-    D.ExtendsSubgraphOrientation H D_H ↔ ∀ ⦃u v : H.verts⦄, D_H.Adj u v → D.Adj u.1 v.1 := .rfl
+    D.ExtendsSubgraphOrientation H D_H ↔ ∀ ⦃u v : H.verts⦄, D_H.Adj u v → D.Adj u.val v.val := .rfl
 
 /-- When `D` is an orientation of `G` extending an orientation `D_H` of `H.coe`, `D` and `D_H`
 agree in both directions on every edge of `H`. -/
@@ -461,7 +466,7 @@ theorem ExtendsSubgraphOrientation.adj_iff_of_adj {G : SimpleGraph V} {D : Digra
     {H : G.Subgraph} {D_H : Digraph H.verts} (hext : D.ExtendsSubgraphOrientation H D_H)
     (hD : D.IsOrientationOf G) (hDH : D_H.IsOrientationOf H.coe)
     {u v : H.verts} (huv : H.coe.Adj u v) :
-    D.Adj u.1 v.1 ↔ D_H.Adj u v :=
+    D.Adj u.val v.val ↔ D_H.Adj u v :=
   ⟨fun h ↦ (hDH.adj_or_adj_of_adj huv).resolve_right fun h' ↦
     hD.isOriented.not_adj_symm h (hext h'), fun h ↦ hext h⟩
 
@@ -469,7 +474,7 @@ theorem ExtendsSubgraphOrientation.adj_iff_of_adj {G : SimpleGraph V} {D : Digra
 of the subgraph. -/
 theorem ExtendsSubgraphOrientation.edist_le {G : SimpleGraph V} {D : Digraph V}
     {H : G.Subgraph} {D_H : Digraph H.verts} (hext : D.ExtendsSubgraphOrientation H D_H)
-    (u v : H.verts) : D.edist u.1 v.1 ≤ D_H.edist u v :=
+    (u v : H.verts) : D.edist u.val v.val ≤ D_H.edist u v :=
   Hom.edist_le ⟨Subtype.val, fun h ↦ hext h⟩ u v
 
 /-- Between vertices of `H`, a strongly connected extending orientation `D` has finite directed
@@ -477,14 +482,15 @@ distances bounded above by those in `D_H`. -/
 theorem ExtendsSubgraphOrientation.dist_le {G : SimpleGraph V} {D : Digraph V}
     {H : G.Subgraph} {D_H : Digraph H.verts} (hext : D.ExtendsSubgraphOrientation H D_H)
     (hDH_sc : D_H.IsStronglyConnected) (u v : H.verts) :
-    D.dist u.1 v.1 ≤ D_H.dist u v :=
+    D.dist u.val v.val ≤ D_H.dist u v :=
   ENat.toNat_le_toNat (hext.edist_le u v)
     (edist_ne_top_iff_reflTransGen.mpr (hDH_sc u v))
 
 /-- Transitivity of subgraph orientation extension along nested subgraphs `H₁ ≤ H₂`. -/
 theorem ExtendsSubgraphOrientation.trans_inclusion {G : SimpleGraph V} {D : Digraph V}
     {H₁ H₂ : G.Subgraph} (hle : H₁ ≤ H₂) {D₁ : Digraph H₁.verts} {D₂ : Digraph H₂.verts}
-    (h₁₂ : ∀ ⦃u v : H₁.verts⦄, D₁.Adj u v → D₂.Adj ⟨u.1, hle.1 u.2⟩ ⟨v.1, hle.1 v.2⟩)
+    (h₁₂ : ∀ ⦃u v : H₁.verts⦄, D₁.Adj u v →
+        D₂.Adj ⟨u.val, hle.1 u.property⟩ ⟨v.val, hle.1 v.property⟩)
     (h₂ : D.ExtendsSubgraphOrientation H₂ D₂) :
     D.ExtendsSubgraphOrientation H₁ D₁ :=
   fun _ _ hadj ↦ h₂ (h₁₂ hadj)
@@ -505,7 +511,7 @@ theorem exists_isOrientationOf_extends {G : SimpleGraph V} (H : G.Subgraph)
   let D : Digraph V :=
     ⟨fun x y ↦ (∃ (hx : x ∈ H.verts) (hy : y ∈ H.verts), D_H.Adj ⟨x, hx⟩ ⟨y, hy⟩) ∨
       (¬ H.Adj x y ∧ D₀.Adj x y)⟩
-  refine ⟨D, ?_, fun u v hadj ↦ .inl ⟨u.2, v.2, hadj⟩⟩
+  refine ⟨D, ?_, fun u v hadj ↦ .inl ⟨u.property, v.property, hadj⟩⟩
   rw [Digraph.isOrientationOf_iff_inf_reverse_and_sup_reverse]
   refine ⟨?_, ?_⟩ <;> ext x y
   · simp only [Digraph.inf_adj, Digraph.reverse_adj, Digraph.bot_adj, iff_false, not_and, D]
@@ -596,12 +602,12 @@ private lemma one_le_distToSet_of_notMem {D : Digraph V} {S : Set V} {w : V} (hw
 
 private lemma exists_eq_distFromSet (D : Digraph V) {S : Set V} (hS : S.Nonempty) (w : V) :
     ∃ h ∈ S, D.edist h w = distFromSet D S w :=
-  let ⟨⟨h, hh⟩, heq⟩ := have := hS.to_subtype; ENat.exists_eq_iInf fun x : S ↦ D.edist x.1 w
+  let ⟨⟨h, hh⟩, heq⟩ := have := hS.to_subtype; ENat.exists_eq_iInf fun x : S ↦ D.edist x.val w
   ⟨h, hh, heq.trans (by simp [distFromSet, iInf_subtype])⟩
 
 private lemma exists_eq_distToSet (D : Digraph V) {S : Set V} (hS : S.Nonempty) (w : V) :
     ∃ h ∈ S, D.edist w h = distToSet D S w :=
-  let ⟨⟨h, hh⟩, heq⟩ := have := hS.to_subtype; ENat.exists_eq_iInf fun x : S ↦ D.edist w x.1
+  let ⟨⟨h, hh⟩, heq⟩ := have := hS.to_subtype; ENat.exists_eq_iInf fun x : S ↦ D.edist w x.val
   ⟨h, hh, heq.trans (by simp [distToSet, iInf_subtype])⟩
 
 private lemma distFromSet_triangle (D : Digraph V) {S : Set V} (hS : S.Nonempty)
@@ -644,14 +650,14 @@ private lemma isOrientationOf_induce_of_spanningCoe {G : SimpleGraph V} (H : G.S
 
 private lemma edist_induce_eq_of_isOrientationOf_spanningCoe {G : SimpleGraph V} (H : G.Subgraph)
     {D : Digraph V} (hD : D.IsOrientationOf H.spanningCoe) (u v : H.verts) :
-    (D.induce H.verts).edist u v = D.edist u.1 v.1 := by
+    (D.induce H.verts).edist u v = D.edist u.val v.val := by
   refine le_antisymm ?_ (Digraph.Hom.edist_le ⟨Subtype.val, fun h ↦ Digraph.induce_adj.mp h⟩ u v)
   rw [Digraph.edist_def]
   refine le_iInf fun p ↦ ?_
   suffices ∀ {a b : V} (ha : a ∈ H.verts) (hb : b ∈ H.verts) (q : TauCeti.ArrowWalk D.AdjHom a b),
       ∃ q' : TauCeti.ArrowWalk (D.induce H.verts).AdjHom ⟨a, ha⟩ ⟨b, hb⟩,
         q'.length = q.length by
-    obtain ⟨q', hq'⟩ := this u.2 v.2 p
+    obtain ⟨q', hq'⟩ := this u.property v.property p
     exact hq' ▸ Digraph.edist_le_length q'
   intro a b ha hb q
   induction q with
@@ -918,12 +924,12 @@ private lemma exists_trailDigraph_sup_orientation {G G₀ : SimpleGraph V} {D' :
 private lemma exists_mem_edist_le_of_edistToSet_le {G : SimpleGraph V} {S : Set V} {z : V}
     {r : ℕ} (hz : G.edistToSet z S ≤ r) : ∃ h ∈ S, G.edist z h ≤ r := by
   have hS : S.Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     rintro rfl
     simp [SimpleGraph.edistToSet_def] at hz
   have : Nonempty S := hS.to_subtype
-  obtain ⟨⟨h, hh⟩, heq⟩ := ENat.exists_eq_iInf (fun u : S ↦ G.edist z u.1)
-  have h1 : G.edistToSet z S = ⨅ u : S, G.edist z u.1 := by
+  obtain ⟨⟨h, hh⟩, heq⟩ := ENat.exists_eq_iInf (fun u : S ↦ G.edist z u.val)
+  have h1 : G.edistToSet z S = ⨅ u : S, G.edist z u.val := by
     simp [SimpleGraph.edistToSet_def, iInf_subtype]
   exact ⟨h, hh, (heq.trans h1.symm).trans_le hz⟩
 
@@ -943,14 +949,14 @@ private lemma exists_layer_step {G : SimpleGraph V} (hG : G.IsEdgeConnected 2)
   have hG'_pre : G'.Preconnected :=
     (SimpleGraph.isEdgeConnected_two_iff_forall_preconnected.mp hG) s(v, x)
   have : Nonempty H.verts := hH_ne.to_subtype
-  obtain ⟨⟨y, hy⟩, hy_eq⟩ := ENat.exists_eq_iInf (fun u : H.verts ↦ G'.edist v u.1)
+  obtain ⟨⟨y, hy⟩, hy_eq⟩ := ENat.exists_eq_iInf (fun u : H.verts ↦ G'.edist v u.val)
   obtain ⟨Q_raw, hQ_raw⟩ := SimpleGraph.exists_walk_of_edist_ne_top
     (SimpleGraph.edist_ne_top_iff_reachable.mpr (hG'_pre v y))
   let Q := Q_raw.bypass
   have hQ_path : Q.IsPath := Q_raw.bypass_isPath
   have hQ_min : ∀ u ∈ H.verts, (Q.length : ℕ∞) ≤ G'.edist v u := fun u hu ↦
     ((Nat.cast_le.mpr Q_raw.length_bypass_le_length).trans_eq (hQ_raw.trans hy_eq)).trans
-      (iInf_le (fun z : H.verts ↦ G'.edist v z.1) ⟨u, hu⟩)
+      (iInf_le (fun z : H.verts ↦ G'.edist v z.val) ⟨u, hu⟩)
   have hQ_len_le : Q.length ≤ 2 * r :=
     bridge_deleted_shortest_length_le_two_mul hs hv_not_H hx hy Q hQ_min
   obtain ⟨v', hv', P', Q_rem, hPQ_eq, hP'_path, hP'_only⟩ :=
@@ -1053,7 +1059,8 @@ theorem exists_layer_extension [Finite V] {G : SimpleGraph V} (hG : G.IsEdgeConn
       H₁.coe.IsEdgeConnected 2 ∧
       (∀ z : V, G.edistToSet z H₁.verts ≤ r - 1) ∧
       D₁.IsOrientationOf H₁.coe ∧ D₁.IsStronglyConnected ∧
-      (∀ ⦃u v : H.verts⦄, D_H.Adj u v → D₁.Adj ⟨u.1, hle.1 u.2⟩ ⟨v.1, hle.1 v.2⟩) ∧
+      (∀ ⦃u v : H.verts⦄, D_H.Adj u v →
+          D₁.Adj ⟨u.val, hle.1 u.property⟩ ⟨v.val, hle.1 v.property⟩) ∧
       D₁.diam ≤ D_H.diam + 4 * r := by
   rcases isEmpty_or_nonempty V with hE | ⟨⟨z₀⟩⟩
   · exact ⟨H, le_rfl, D_H, fun u ↦ hE.elim u, hH, fun z ↦ hE.elim z, hDH_or, hDH_sc,
@@ -1123,20 +1130,22 @@ theorem exists_layer_extension [Finite V] {G : SimpleGraph V} (hG : G.IsEdgeConn
       rw [Digraph.ediam_le_iff]
       intro u w
       rw [edist_induce_eq_of_isOrientationOf_spanningCoe H₁ hst₁.orient u w]
-      obtain ⟨h₁, hh₁, heq₁⟩ := exists_eq_distToSet D_end hH_ne u.1
-      obtain ⟨h₂, hh₂, heq₂⟩ := exists_eq_distFromSet D_end hH_ne w.1
+      obtain ⟨h₁, hh₁, heq₁⟩ := exists_eq_distToSet D_end hH_ne u.val
+      obtain ⟨h₂, hh₂, heq₂⟩ := exists_eq_distFromSet D_end hH_ne w.val
       have hmid : D_end.edist h₁ h₂ ≤ (D_H.diam : ℕ∞) := by
         have h0 : D₀.edist h₁ h₂ = D_H.edist ⟨h₁, hh₁⟩ ⟨h₂, hh₂⟩ := by
           rw [← edist_induce_eq_of_isOrientationOf_spanningCoe H hD₀_or ⟨h₁, hh₁⟩ ⟨h₂, hh₂⟩,
             induce_pushSubgraphDigraph]
         exact ((Digraph.edist_anti hst₁.le_digraph h₁ h₂).trans_eq h0).trans
           (D_H.edist_le_ediam.trans_eq hDH_sc.natCast_diam_eq_ediam.symm)
-      have htri : D_end.edist u.1 w.1 ≤
-          distToSet D_end H.verts u.1 + (D_end.edist h₁ h₂ + distFromSet D_end H.verts w.1) := by
+      have htri : D_end.edist u.val w.val ≤
+          distToSet D_end H.verts u.val + (D_end.edist h₁ h₂ +
+              distFromSet D_end H.verts w.val) := by
         rw [← heq₁, ← heq₂]
-        exact (D_end.edist_triangle u.1 h₁ w.1).trans
-          (add_le_add le_rfl (D_end.edist_triangle h₁ h₂ w.1))
-      exact (htri.trans (add_le_add (hb_le u.1 u.2) (add_le_add hmid (ha_le w.1 w.2)))).trans_eq
+        exact (D_end.edist_triangle u.val h₁ w.val).trans
+          (add_le_add le_rfl (D_end.edist_triangle h₁ h₂ w.val))
+      exact (htri.trans (add_le_add (hb_le u.val u.property) (add_le_add hmid
+          (ha_le w.val w.property)))).trans_eq
         (by norm_cast; omega)
     have hD₁_sc : D₁.IsStronglyConnected := Digraph.isStronglyConnected_iff_ediam_ne_top.mpr
       (ne_top_of_le_ne_top (ENat.natCast_ne_top _) hediam_le)
@@ -1361,11 +1370,11 @@ theorem Subgraph.exists_fin_four_proper_extends_diam_le_six :
     have h3 : (3 : Fin 4) ∈ H.verts := h ▸ Set.mem_univ 3
     simp [H] at h3
   let ev : H.verts ≃ Fin 3 :=
-    { toFun := fun x ↦ ⟨x.1.1, by
+    { toFun := fun x ↦ ⟨x.val.val, by
         rcases x with ⟨x, hx⟩
         simp only [H, Subgraph.induce_verts, Set.mem_insert_iff, Set.mem_singleton_iff] at hx
         rcases hx with rfl | rfl | rfl <;> simp⟩
-      invFun := fun i ↦ ⟨⟨i.1, by omega⟩, by fin_cases i <;> simp [H]⟩
+      invFun := fun i ↦ ⟨⟨i.val, by omega⟩, by fin_cases i <;> simp [H]⟩
       left_inv := fun ⟨x, hx⟩ ↦ Subtype.ext (Fin.ext (by
         simp only [H, Subgraph.induce_verts, Set.mem_insert_iff, Set.mem_singleton_iff] at hx
         rcases hx with rfl | rfl | rfl <;> rfl))

@@ -57,6 +57,11 @@ $\mathrm{va}_k^\equiv(G)$ on simple graphs:
   `SimpleGraph.strongEquitableVertexArboricity_top_fin_four_zero`,
   `SimpleGraph.equitableVertexArboricity_top_fin_four_of_one_le`,
   `SimpleGraph.strongEquitableVertexArboricity_top_fin_four_of_one_le`.
+
+## References
+
+* Zhiwei Guo, Haixing Zhao, Yaping Mao, *On the equitable vertex arboricity of complete
+  tripartite graphs*, arXiv:1506.03530 (2015) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -132,18 +137,18 @@ private lemma isAcyclic_iff_forall_connectedComponent_isTree {U : Type*} (H : Si
 private lemma encard_neighborSet_induce_supp_eq (G : SimpleGraph V) (f : V → C) (i : C)
     (T : (G.induce (f ⁻¹' {i})).ConnectedComponent) (v : T.supp) :
     (((G.induce (f ⁻¹' {i})).induce T.supp).neighborSet v).encard =
-      (G.monoNeighborSet f v.1.1).encard := by
-  let φ : T.supp → V := fun x ↦ x.1.1
+      (G.monoNeighborSet f v.val.val).encard := by
+  let φ : T.supp → V := fun x ↦ x.val.val
   have hφ : Function.Injective φ := fun _ _ h ↦ Subtype.ext (Subtype.ext h)
   rw [← hφ.encard_image]
   congr 1; ext w
   simp only [φ, Set.mem_image, mem_neighborSet, induce_adj, mem_monoNeighborSet_iff]
   constructor
   · rintro ⟨x, hadj, rfl⟩
-    exact ⟨hadj, x.1.2.trans v.1.2.symm⟩
+    exact ⟨hadj, x.val.property.trans v.val.property.symm⟩
   · rintro ⟨hadj, hfw⟩
-    let u : f ⁻¹' {i} := ⟨w, hfw.trans v.1.2⟩
-    exact ⟨⟨u, T.mem_supp_of_adj_mem_supp v.2 hadj⟩, hadj, rfl⟩
+    let u : f ⁻¹' {i} := ⟨w, hfw.trans v.val.property⟩
+    exact ⟨⟨u, T.mem_supp_of_adj_mem_supp v.property hadj⟩, hadj, rfl⟩
 
 private lemma encard_le_natCast_iff_finite_and_ncard_le {α : Type*} {S : Set α} {k : ℕ} :
     S.encard ≤ (k : ℕ∞) ↔ S.Finite ∧ S.ncard ≤ k := by
@@ -171,7 +176,7 @@ theorem isTreeColoring_iff_induce_isAcyclic_and_encard_monoNeighborSet_le {G : S
     have hv := (h (f x) T).2 ⟨u, hu⟩
     rwa [encard_neighborSet_induce_supp_eq] at hv
   · rw [encard_neighborSet_induce_supp_eq]
-    exact hmono v.1.1
+    exact hmono v.val.val
 
 /-- Characterization of `SimpleGraph.IsTreeColoring` via acyclic color classes and `k`-improper
 coloring (`SimpleGraph.IsImproperColoring`). -/

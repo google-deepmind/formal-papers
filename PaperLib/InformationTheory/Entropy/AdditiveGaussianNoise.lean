@@ -43,6 +43,12 @@ univariate additive independent Gaussian noise channels on arbitrary measurable 
 * `InformationTheory.diffEntropy_gaussianReal_snr_sub`,
   `InformationTheory.toReal_diffEntropy_gaussianReal_snr_sub`.
 * `InformationTheory.exists_add_gaussianReal_mutualInfoRV_eq_half_log`.
+
+## References
+
+* Akram Entezami, Ghosheh Abed Hodtani, *Communications Performance Analysis of Wireless
+  Multiple Access Channel with Specially Correlated Sources*, arXiv:2412.16345 (2024) (source
+  licensed under CC0 1.0).
 -/
 
 public section

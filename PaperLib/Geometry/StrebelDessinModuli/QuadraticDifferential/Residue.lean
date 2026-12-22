@@ -85,23 +85,18 @@ private theorem meromorphicOrderAt_sub_mul_nonneg {f : ℂ → ℂ} {z₀ : ℂ}
     rw [show (1 : WithTop ℤ) + (k : WithTop ℤ) = ((1 + k : ℤ) : WithTop ℤ) from rfl]
     exact WithTop.coe_nonneg.mpr (by omega)
 
-/-- If `q` has order at least `-1` at `x` (in particular if `q` is holomorphic at `x` or has at
-most a simple pole), then `q.quadResidue x = 0`. -/
+/-- If `q` is meromorphic at `x` with order at least `-1` (in particular if `q` is holomorphic at
+`x` or has at most a simple pole), then `q.quadResidue x = 0`. -/
 theorem quadResidue_eq_zero_of_neg_one_le_order {q : QuadraticDifferential X} {x : X}
-    (h : (-1 : WithTop ℤ) ≤ q.order x) : q.quadResidue x = 0 := by
-  by_cases hq : q.MeromorphicAt x
-  · exact Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg
-      (meromorphicOrderAt_sub_mul_nonneg hq (order_def q x ▸ h))
-  · refine Contour.residue_of_not_meromorphicAt fun hm ↦ hq ?_
-    rw [meromorphicAt_def]
-    refine ((Contour.meromorphicAt_sub_inv (chartAt ℂ x x)).mul hm).congr ?_
-    filter_upwards [self_mem_nhdsWithin] with z hz
-    simp only [Pi.mul_apply]; exact inv_mul_cancel_left₀ (sub_ne_zero.mpr hz) _
+    (hq : q.MeromorphicAt x) (h : (-1 : WithTop ℤ) ≤ q.order x) : q.quadResidue x = 0 :=
+  Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg
+    (((analyticAt_id.sub analyticAt_const).meromorphicAt).mul hq)
+    (meromorphicOrderAt_sub_mul_nonneg hq (order_def q x ▸ h))
 
 /-- A quadratic differential holomorphic at `x` has vanishing double-pole quadratic residue. -/
 theorem HolomorphicAt.quadResidue_eq_zero {q : QuadraticDifferential X} {x : X}
     (hq : q.HolomorphicAt x) : q.quadResidue x = 0 :=
-  quadResidue_eq_zero_of_neg_one_le_order
+  quadResidue_eq_zero_of_neg_one_le_order hq.meromorphicAt
     (le_trans (show (-1 : WithTop ℤ) ≤ 0 by decide) hq.order_nonneg)
 
 /-- The zero quadratic differential has vanishing double-pole quadratic residue everywhere. -/
@@ -114,10 +109,8 @@ theorem quadResidue_zero (x : X) : (0 : QuadraticDifferential X).quadResidue x =
 theorem order_eq_neg_two_of_quadResidue_ne_zero {q : QuadraticDifferential X} {x : X}
     (hq : q.MeromorphicAt x) (hord : (-2 : WithTop ℤ) ≤ q.order x)
     (hres : q.quadResidue x ≠ 0) : q.order x = (-2 : ℤ) := by
-  have hhm : _root_.MeromorphicAt (q.coeff (chartAt ℂ x)) (chartAt ℂ x x) := hq
   rcases eq_or_ne (q.order x) ⊤ with htop | hnt
-  · exfalso; exact hres (Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg
-      (meromorphicOrderAt_sub_mul_nonneg hhm (order_def q x ▸ htop ▸ le_top)))
+  · exfalso; exact hres (quadResidue_eq_zero_of_neg_one_le_order hq (htop ▸ le_top))
   · lift q.order x to ℤ using hnt with k hk
     have hk2 : (-2 : ℤ) ≤ k :=
       WithTop.coe_le_coe.mp ((show ((-2 : ℤ) : WithTop ℤ) = (-2 : WithTop ℤ) from rfl) ▸ hord)
@@ -127,8 +120,7 @@ theorem order_eq_neg_two_of_quadResidue_ne_zero {q : QuadraticDifferential X} {x
       rw [← hk]
       change ((-1 : ℤ) : WithTop ℤ) ≤ (k : WithTop ℤ)
       exact WithTop.coe_le_coe.mpr (by omega)
-    exact hres (Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg
-      (meromorphicOrderAt_sub_mul_nonneg hhm (order_def q x ▸ hk1)))
+    exact hres (quadResidue_eq_zero_of_neg_one_le_order hq hk1)
 
 /-- **Quadratic residue of the square of a `1`-form.** If `ω` is meromorphic at `x` with at most a
 simple pole (`-1 ≤ ω.order x`), then `ω.sq.quadResidue x = (ω.residue x) ^ 2`. -/

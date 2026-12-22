@@ -31,6 +31,11 @@ Fibonacci numbers `Nat.fib` and companion Lucas numbers `Nat.lucas`.
   `SimpleGraph.cycleGraph_indepSet_witness_fin_four`,
   `SimpleGraph.cycleGraph_indepSet_sharpness_fin_one`,
   `SimpleGraph.cycleGraph_indepSet_ge_two_sharpness_fin_three`.
+
+## References
+
+* Aurora Hiveley, *Experimenting with Permutation Wordle*, arXiv:2506.23452 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -12,13 +12,14 @@ import PaperLib.Analysis.SeveralComplexVariables.PolydiscDivision
 import PaperLib.Analysis.SeveralComplexVariables.SliceFactorization
 import PaperLib.Analysis.SeveralComplexVariables.SliceRootBounds
 import Mathlib.Algebra.MvPolynomial.Funext
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.BranchLogRoot
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Meromorphic.NormalForm
-import TauCeti.Analysis.Complex.BorelCaratheodory
-import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Complex.DivisorFactorization
+import TauCeti.Analysis.Complex.GrowthOrder.Exponential
 import TauCeti.Analysis.Complex.Liouville
 import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Analysis.Meromorphic.Divisor
@@ -37,9 +38,8 @@ for entire functions of finite order.
   growth-order upper bounds (`f = O(exp ‖z‖ ^ A')` for all `A' > A`), finite-order membership,
   and multivariate transcendence on `(ι → ℂ) → ℂ` for `[Fintype ι]`, closed under ring operations,
   translations, and complex-line pullbacks into `TauCeti.OrderLE` and `TauCeti.IsFiniteOrder`.
-* `Complex.exists_polynomial_eq_exp_of_ne_zero`,
-  `Complex.exists_polynomial_mul_exp_of_mul_eq_polynomial`: univariate finite-order Hadamard
-  divisor factorizations for zero-free entire functions and factors of nonzero polynomials.
+* `Complex.exists_polynomial_mul_exp_of_mul_eq_polynomial`: univariate finite-order Hadamard
+  divisor factorization for factors of nonzero polynomials.
 * `Complex.exists_poly_eq_exp_of_ne_zero`,
   `Complex.exists_poly_mul_exp_of_mul_eq_poly`,
   `Complex.exists_poly_mul_exp_of_mul_eq_poly_mul_exp`: multivariate finite-order Hadamard
@@ -47,6 +47,12 @@ for entire functions of finite order.
 * `Complex.not_isFiniteMvOrder_cexp_comp_cexp`, `Complex.not_exists_poly_mul_exp_sin`:
   base-case and sharpness witnesses showing that finite order is essential and that transcendental
   finite-order entire functions need not admit a `Q * exp P` factorization.
+
+## References
+
+* Molla Basir Ahamed, Sanju Mandal, *Characterization of solutions of refined Fermat-type
+  functional equations in $ \mathbb{C}^n $*, arXiv:2307.05549 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -339,23 +345,6 @@ end MultivariateOrder
 
 section UnivariateFactorization
 
-/-- A zero-free univariate entire function of finite order is `exp ∘ p.eval` for some polynomial
-`p : Polynomial ℂ`. -/
-theorem exists_polynomial_eq_exp_of_ne_zero {u : ℂ → ℂ} (hu : Differentiable ℂ u)
-    (hne : ∀ z, u z ≠ 0) (hfin : TauCeti.IsFiniteOrder u) :
-    ∃ p : Polynomial ℂ, ∀ z, u z = Complex.exp (p.eval z) := by
-  have hUc : IsSimplyConnected (univ : Set ℂ) :=
-    convex_univ.isSimplyConnected univ_nonempty
-  obtain ⟨L, hLd, hLeq⟩ := TauCeti.exists_differentiableOn_eqOn_exp_comp hUc isOpen_univ
-    hu.differentiableOn (by rintro ⟨z, -, hz⟩; exact hne z hz)
-  have hL : Differentiable ℂ L := differentiableOn_univ.mp hLd
-  have hLexp : ∀ z, Complex.exp (L z) = u z := fun z ↦ hLeq (mem_univ z)
-  obtain ⟨A, _, hA⟩ := hfin.exists_nonneg
-  have hord : TauCeti.OrderLE (fun z ↦ Complex.exp (L z)) A :=
-    (isBigO_of_le _ fun z ↦ by rw [hLexp z]).orderLE hA
-  obtain ⟨p, -, hp⟩ := differentiable_exists_poly_of_cexp_orderLE hL hord
-  exact ⟨p, fun z ↦ by rw [← hLexp z, hp]⟩
-
 private lemma divisor_linear_pow_eval (w : ℂ) (m : ℕ) (z : ℂ) :
     MeromorphicOn.divisor (fun x : ℂ ↦ (Polynomial.X - Polynomial.C w).eval x ^ m) univ z =
       if z = w then (m : ℤ) else 0 := by
@@ -506,10 +495,10 @@ theorem exists_polynomial_mul_exp_of_mul_eq_polynomial {u v : ℂ → ℂ}
   have hfin_exp : TauCeti.IsFiniteOrder (fun z ↦ Complex.exp (L z)) := by
     rw [← TauCeti.isFiniteOrder_polynomial_mul_iff hq₁_ne]
     exact hfu.of_isBigO (isBigO_of_le _ fun z ↦ by rw [hu_factor z])
-  obtain ⟨p, hp⟩ := exists_polynomial_eq_exp_of_ne_zero hL.cexp
-    (fun _ ↦ Complex.exp_ne_zero _) hfin_exp
+  obtain ⟨A, hA⟩ := TauCeti.isFiniteOrder_def.mp hfin_exp
+  obtain ⟨p, -, hp⟩ := hA.exists_eq_polynomial_eval_of_cexp hL
   have hu_poly_exp : ∀ z, u z = q₁.eval z * Complex.exp (p.eval z) := fun z ↦ by
-    rw [hu_factor z, hp z]
+    rw [hu_factor z, hp]
   let g : ℂ → ℂ := fun z ↦ v z * Complex.exp (p.eval z)
   have hg_diff : Differentiable ℂ g := hv.mul p.differentiable.cexp
   have hq₁g : ∀ z, q₁.eval z * g z = q.eval z := fun z ↦ by
@@ -582,12 +571,12 @@ theorem exists_poly_eq_exp_of_ne_zero {n : ℕ} {u : (Fin n → ℂ) → ℂ}
     ∃ P : MvPolynomial (Fin n) ℂ, ∀ z, u z = Complex.exp (MvPolynomial.eval z P) := by
   obtain ⟨H, hH, hHexp⟩ := exists_differentiable_eq_cexp_of_ne_zero hu hne
   obtain ⟨A, hA0, hA⟩ := hfin.exists_nonneg
-  obtain ⟨P, hP⟩ := exists_mvPolynomial_eval_of_forall_line_poly (d := ⌊A⌋₊ + 1) hH fun z₀ v ↦ by
+  obtain ⟨P, hP⟩ := exists_mvPolynomial_eval_of_forall_line_poly (d := ⌊A⌋₊) hH fun z₀ v ↦ by
     have hline_H : Differentiable ℂ (fun t : ℂ ↦ H (z₀ + t • v)) :=
       hH.comp (differentiable_const z₀ |>.add (differentiable_id.smul_const v))
     have hline_ord : TauCeti.OrderLE (fun t : ℂ ↦ Complex.exp (H (z₀ + t • v))) A :=
       (isBigO_of_le _ fun t ↦ by rw [hHexp _]).orderLE (hA.comp_line z₀ v)
-    obtain ⟨p, hpdeg, hp⟩ := differentiable_exists_poly_of_cexp_orderLE hline_H hline_ord
+    obtain ⟨p, hpdeg, hp⟩ := hline_ord.exists_eq_polynomial_eval_of_cexp hline_H
     exact ⟨p, hpdeg, congrFun hp⟩
   exact ⟨P, fun z ↦ by rw [← hHexp z, hP z]⟩
 
@@ -853,14 +842,14 @@ theorem exists_poly_mul_exp_of_mul_eq_poly {n : ℕ} {u v : (Fin n → ℂ) → 
       have ha_low_open : IsOpen {p : (Fin n → ℂ) × ℂ | c_low / 2 < ‖(a_z p.1).eval p.2‖} :=
         isOpen_lt continuous_const (ha_eval_cont.norm)
       have hpt : ∀ t : sphere (0 : ℂ) R, ∃ ε > 0,
-          ball (w₀, t.1) ε ⊆ {p : (Fin n → ℂ) × ℂ | c_low / 2 < ‖(a_z p.1).eval p.2‖} := fun t ↦
-        Metric.isOpen_iff.mp ha_low_open (w₀, t.1) (by
-          have hle : c_low ≤ ‖(a_z w₀).eval t.1‖ := ht_isMin t.2
-          change ‖(a_z w₀).eval t_min‖ / 2 < ‖(a_z w₀).eval t.1‖
+          ball (w₀, t.val) ε ⊆ {p : (Fin n → ℂ) × ℂ | c_low / 2 < ‖(a_z p.1).eval p.2‖} :=
+        fun t ↦ Metric.isOpen_iff.mp ha_low_open (w₀, t.val) (by
+          have hle : c_low ≤ ‖(a_z w₀).eval t.val‖ := ht_isMin t.property
+          change ‖(a_z w₀).eval t_min‖ / 2 < ‖(a_z w₀).eval t.val‖
           linarith)
       choose ε hε hεsub using hpt
       obtain ⟨T, hT⟩ := (isCompact_sphere (0 : ℂ) R).elim_finite_subcover
-        (fun t : sphere (0 : ℂ) R ↦ ball t.1 (ε t / 2)) (fun _ ↦ isOpen_ball)
+        (fun t : sphere (0 : ℂ) R ↦ ball t.val (ε t / 2)) (fun _ ↦ isOpen_ball)
         (fun t ht ↦ mem_iUnion.mpr ⟨⟨t, ht⟩, mem_ball_self (half_pos (hε ⟨t, ht⟩))⟩)
       let δ : ℝ := if hTne : T.Nonempty then
         (T.image fun t ↦ ε t / 2).min' (hTne.image _) else 1

@@ -35,6 +35,11 @@ injective `K`-linear coordinate maps, and a concrete separation witness over `�
   invariance, family calculus, and injective linear pullback.
 - `Projectivization.exists_mem_and_notMem_zeroLocus_rat`: concrete positive and negative separation
   witness over `ℚ`.
+
+## References
+
+* Miguel Rodríguez Peña, *The Poincar\'e Problem for foliations on Compact Toric Orbifolds*,
+  arXiv:1904.12229 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

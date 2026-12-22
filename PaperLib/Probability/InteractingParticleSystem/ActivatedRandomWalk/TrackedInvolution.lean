@@ -32,6 +32,11 @@ In `namespace ProbabilityTheory`:
   `paddedDirFin_succ_eq_paddedDirFin_swapRoundFin`, `paddedDirFin_eq_paddedDir_of_eq_on_box`,
   `card_paddedDirFin_eq`, `card_paddedDirFin_eq_pow`, `card_paddedDirFin_ratio`.
 - **Witness**: `exists_nontrivial_sync_and_swapRoundFin_witness`.
+
+## References
+
+* Yiping Hu, *Active Phase for Activated Random Walk on $\mathbb Z^2$*, arXiv:2203.14406 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -682,8 +687,8 @@ theorem paddedDirFin_succ_eq_paddedDirFin_swapRoundFin (T n : ℕ) {t : ℕ} (ht
 theorem paddedDirFin_eq_paddedDir_of_eq_on_box (T n : ℕ)
     (dir : (Fin d → ℤ) → ℕ → Fin d × Bool) (γ : ℕ → Fin d × Bool)
     (p : ((↥(latticeBox d (2 * T)) × Fin T) → Fin d × Bool) × (Fin n → Fin d × Bool))
-    (hdir : ∀ (x : ↥(latticeBox d (2 * T))) (k : Fin T), dir x.1 k.1 = p.1 (x, k))
-    (hγ : ∀ j : Fin n, γ j.1 = p.2 j) :
+    (hdir : ∀ (x : ↥(latticeBox d (2 * T))) (k : Fin T), dir x.val k.val = p.1 (x, k))
+    (hγ : ∀ j : Fin n, γ j.val = p.2 j) :
     ∀ t ≤ T, ∀ j : Fin n,
       paddedDirFin η₀ sleep U T n t p j = paddedDir d η₀ sleep U t (dir, γ) j.val := by
   set dir₁ := extendLatticeDir p.1

@@ -106,6 +106,8 @@ All results are proved unconditionally under standard Lean axioms.
 * J. Adámek and J. Rosický, *Locally Presentable and Accessible Categories*, London Mathematical
   Society Lecture Note Series 189, Cambridge University Press, 1994,
   doi:10.1017/cbo9780511600579.
+* Calin Tataru, *Partial orders are the free conservative cocompletion of total orders*,
+  arXiv:2404.12924 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -487,7 +489,7 @@ private noncomputable def liftYonedaLeftKanTransEquiv.{u, u₃} {C : Type u} [Sm
         let j₂' : CostructuredArrow yQ P :=
           CostructuredArrow.mk (ObjectProperty.homMk (X := yQ.obj j₂.left) (Y := P) j₂.hom)
         let f' : j₁' ⟶ j₂' :=
-          CostructuredArrow.homMk (f := j₁') (f' := j₂') f.left (by
+          CostructuredArrow.homMk f.left (by
             apply ObjectProperty.hom_ext
             exact CostructuredArrow.w f)
         have hnat := α.naturality f'
@@ -505,7 +507,7 @@ private noncomputable def liftYonedaLeftKanTransEquiv.{u, u₃} {C : Type u} [Sm
         let j₂' : CostructuredArrow CategoryTheory.yoneda P.obj :=
           CostructuredArrow.mk (S := CategoryTheory.yoneda) (T := P.obj) (Y := j₂.left) j₂.hom.hom
         let f' : j₁' ⟶ j₂' :=
-          CostructuredArrow.homMk (f := j₁') (f' := j₂') f.left (by
+          CostructuredArrow.homMk f.left (by
             have hw := congrArg InducedCategory.Hom.hom (CostructuredArrow.w f)
             dsimp [j₁', j₂'] at hw ⊢
             exact hw)
@@ -694,7 +696,7 @@ instance instPreservesColimitsContinuousYoneda.{u} (C : Type u) [SmallCategory C
         { preserves := fun {_} hc ↦
             ⟨isColimitLiftYonedaMapCocone (IsContinuous C)
               (fun X ↦ isContinuousOfSize_yonedaObj X)
-              (fun P ↦ (isContinuousOfSize_iff _).mp P.2 J _ _ hc)⟩ } }
+              (fun P ↦ (isContinuousOfSize_iff _).mp P.property J _ _ hc)⟩ } }
 
 private lemma nonempty_isLimit_restrictedYoneda_mapCone.{u, u₃}
     {C : Type u} [SmallCategory C] {E : Type u₃} [Category.{u} E]
@@ -947,7 +949,7 @@ instance instIsDenseYoneda.{u} {C : Type u} [SmallCategory C] (Φ : ColimitCocon
 noncomputable def isColimitYonedaMapCocone.{u} {C : Type u} [SmallCategory C]
     (Φ : ColimitCoconeFamily C) (i : Φ.ι) :
     IsColimit (Φ.yoneda.mapCocone (Φ.cocone i)) :=
-  isColimitLiftYonedaMapCocone Φ.IsContinuous _ fun P ↦ (Φ.isContinuous_iff _).mp P.2 i
+  isColimitLiftYonedaMapCocone Φ.IsContinuous _ fun P ↦ (Φ.isContinuous_iff _).mp P.property i
 
 /-- `Φ.yoneda` preserves the colimit of `Φ.diag i` for every `i : Φ.ι`. -/
 theorem preservesColimit_yoneda.{u} {C : Type u} [SmallCategory C] (Φ : ColimitCoconeFamily C)

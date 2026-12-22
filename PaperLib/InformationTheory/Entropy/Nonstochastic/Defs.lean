@@ -54,6 +54,11 @@ brute-force guessing leakage over nonempty uncertainty spaces:
   `PaperLib.InformationTheory.guessingLeakage_dpi`,
   `PaperLib.InformationTheory.IsNonstochasticIdentifiableBase`,
   `PaperLib.InformationTheory.IsNonstochasticIdentifiable`.
+
+## References
+
+* Ni Ding, Farhad Farokhi, *Measuring Information Leakage in Non-stochastic Brute-Force
+  Guessing*, arXiv:2107.01113 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

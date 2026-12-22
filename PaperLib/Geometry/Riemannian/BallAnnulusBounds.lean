@@ -58,6 +58,11 @@ domain-authentic non-vacuity and hypothesis-sharpness witnesses.
     `TauCeti.Manifold.exists_ballAnnulusBounds_witness_flatTorus`,
     `TauCeti.Manifold.compactness_and_radius_sharpness_euclideanSpace_and_flatTorus`,
     `TauCeti.Manifold.finrank_pos_sharpness_euclideanSpace_zero`.
+
+## References
+
+* Alejandro Rodriguez Sponheimer, *A Recurrence-type Strong Borel--Cantelli Lemma for Axiom A
+  Diffeomorphisms*, arXiv:2307.12928 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -218,7 +223,7 @@ theorem exists_radialAreaDensity_le_of_compactSpace (hdim : 1 ≤ Module.finrank
             pow_le_pow_left₀ hs_pos hs_le _
         _ = Real.exp (((Module.finrank ℝ E : ℝ) - 1) * Real.sqrt κ * D) *
               t ^ (Module.finrank ℝ E - 1) := by
-            rw [mul_pow, ← Real.exp_nat_mul, Nat.cast_sub (by omega), Nat.cast_one,
+            rw [mul_pow, ← Real.exp_natCast_mul, Nat.cast_sub (by omega), Nat.cast_one,
               mul_comm (t ^ _)]
             congr 2; ring
     exact ⟨hpow1, hpow1.trans (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ ht.le htD _)
@@ -304,8 +309,9 @@ theorem riemannianVolume_annulus_le_mul_sub_of_nonneg (hdim : 1 ≤ Module.finra
   refine ENNReal.toReal_le_of_le_ofReal (mul_pos hC_pos hδ).le ?_
   rw [hpol]
   refine (lintegral_mono (g := fun _ ↦ ENNReal.ofReal (M_area * δ)) fun v ↦ ?_).trans ?_
-  · set u := tangentEquivEuclidean (I := I) x v.1
-    have hu : ‖u‖ = 1 := by rw [LinearIsometryEquiv.norm_map, mem_sphere_zero_iff_norm.mp v.2]
+  · set u := tangentEquivEuclidean (I := I) x v.val
+    have hu : ‖u‖ = 1 := by
+        rw [LinearIsometryEquiv.norm_map, mem_sphere_zero_iff_norm.mp v.property]
     rw [← lintegral_indicator measurableSet_Ioi]
     refine (lintegral_mono (g := (Ico r (r + δ)).indicator fun _ ↦ ENNReal.ofReal M_area)
       fun t ↦ ?_).trans ?_
@@ -358,8 +364,9 @@ theorem riemannianVolume_ball_le_mul_pow (hdim : 1 ≤ Module.finrank ℝ E) :
   rw [riemannianVolume_ball_eq_lintegral_radialAreaDensity (I := I) hdim x r]
   refine (lintegral_mono (g := fun _ ↦ ENNReal.ofReal (M_exp * (r ^ n / (n : ℝ))))
     fun v ↦ ?_).trans ?_
-  · set u := tangentEquivEuclidean (I := I) x v.1
-    have hu : ‖u‖ = 1 := by rw [LinearIsometryEquiv.norm_map, mem_sphere_zero_iff_norm.mp v.2]
+  · set u := tangentEquivEuclidean (I := I) x v.val
+    have hu : ‖u‖ = 1 := by
+        rw [LinearIsometryEquiv.norm_map, mem_sphere_zero_iff_norm.mp v.property]
     refine (setLIntegral_mono' measurableSet_Ioo
       (g := fun t ↦ ENNReal.ofReal (M_exp * t ^ (n - 1))) fun t ht ↦ ?_).trans ?_
     · split_ifs with hcut
@@ -636,15 +643,8 @@ theorem ball_eq_image_torusBall {n : ℕ} (x₀ : FlatRiemannian n) (r : ℝ) :
       TauCeti.Manifold.isGeodesicCurveOnFrom_add_smul c u
     have hfσ_from : TauCeti.Manifold.IsGeodesicCurveOnFrom Jn
         (ofEuclideanFlatRiemannian n ∘ σ) univ (ofEuclideanFlatRiemannian n c)
-        (mfderiv (𝓡 n) Jn (ofEuclideanFlatRiemannian n) c u) := by
-      refine ⟨hf.isGeodesicCurveOn_comp hσ_from.isGeodesicCurveOn, mem_univ 0, ?_⟩
-      have htm := TauCeti.Manifold.tangentMap_curveVelocityLiftWithin (I := 𝓡 n) (J := Jn)
-        (u := univ) (hf.mdifferentiableAt (σ 0))
-        (hσ_from.isGeodesicCurveOn.mdifferentiableOn 0 (mem_univ 0))
-        uniqueDiffWithinAt_univ.uniqueMDiffWithinAt
-      rw [TauCeti.Manifold.curveVelocityLiftWithin_apply,
-        TauCeti.Manifold.curveVelocityLiftWithin_apply, hσ_from.initial_eq] at htm
-      exact htm.symm
+        (mfderiv (𝓡 n) Jn (ofEuclideanFlatRiemannian n) c u) :=
+      hf.isGeodesicCurveOnFrom_comp hσ_from
     have h1 := (hfσ_from.eq_maximalGeodesic_of_univ 1).symm
     rw [← TauCeti.Manifold.riemannianExp_def] at h1
     simpa only [σ, Function.comp_apply, one_smul] using h1
@@ -846,13 +846,8 @@ theorem exists_ballAnnulusBounds_witness_flatTorus {n : ℕ} (hn : 1 ≤ n) :
     have hσ_from : IsGeodesicCurveOnFrom (𝓡 n) σ univ 0 e₀ := isGeodesicCurveOnFrom_add_smul 0 e₀
     have hfσ_from : IsGeodesicCurveOnFrom Jn
         (UnitAddTorus.ofEuclideanFlatRiemannian n ∘ σ) univ
-        (UnitAddTorus.ofEuclideanFlatRiemannian n 0) w₀ := by
-      refine ⟨hf.isGeodesicCurveOn_comp hσ_from.isGeodesicCurveOn, mem_univ 0, ?_⟩
-      have htm := tangentMap_curveVelocityLiftWithin (I := 𝓡 n) (J := Jn) (u := univ)
-        (hf.mdifferentiableAt (σ 0)) (hσ_from.isGeodesicCurveOn.mdifferentiableOn 0 (mem_univ 0))
-        uniqueDiffWithinAt_univ.uniqueMDiffWithinAt
-      rw [curveVelocityLiftWithin_apply, curveVelocityLiftWithin_apply, hσ_from.initial_eq] at htm
-      exact htm.symm
+        (UnitAddTorus.ofEuclideanFlatRiemannian n 0) w₀ :=
+      hf.isGeodesicCurveOnFrom_comp hσ_from
     refine ⟨w₀, fun hw0 ↦ by rw [hw0, norm_zero] at hw₀_norm; exact zero_ne_one hw₀_norm,
       (riemannianExp_def _ _).trans ((hfσ_from.eq_maximalGeodesic_of_univ 1).trans ?_)⟩
     simp only [σ, Function.comp_apply, zero_add, one_smul]; rw [hf0]; ext j

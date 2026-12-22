@@ -67,6 +67,11 @@ This module establishes:
   `ValuationSubring.standardPartHom_hyperreal_epsilon`,
   `ValuationSubring.exists_tendsto_hyperreal_eventually_standardPartHom_eq`,
   `ValuationSubring.exists_tendsto_real_not_eventually_standardPartHom_eq`
+
+## References
+
+* Matthias Keller, Anna Muranova, *Recurrence and transience for non-Archimedean and directed
+  graphs*, arXiv:2406.17344 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,7 +282,7 @@ theorem inv_mem_archimedean_of_standardPartHom_ne_zero {x : archimedean F}
   obtain ⟨u, hu⟩ := isUnit_of_standardPartHom_ne_zero hx
   have hinv : (((u⁻¹ : (archimedean F)ˣ) : archimedean F) : F) = (x : F)⁻¹ :=
     (map_units_inv (archimedean F).subtype u).trans (congrArg Inv.inv (congrArg Subtype.val hu))
-  exact hinv ▸ ((u⁻¹ : (archimedean F)ˣ) : archimedean F).2
+  exact hinv ▸ ((u⁻¹ : (archimedean F)ˣ) : archimedean F).property
 
 /-- `ValuationSubring.standardPartHom F` commutes with field inversion on elements of nonzero
 standard part. -/
@@ -313,9 +318,9 @@ theorem mem_archimedean_map {E : Type*} [Field E] [LinearOrder E] [IsStrictOrder
 `f : F →+*o E`. -/
 @[simp, grind =] theorem standardPartHom_map {E : Type*} [Field E] [LinearOrder E]
     [IsStrictOrderedRing E] (f : F →+*o E) (x : archimedean F) :
-    standardPartHom E ⟨f (x : F), mem_archimedean_map f x.2⟩ = standardPartHom F x := by
+    standardPartHom E ⟨f (x : F), mem_archimedean_map f x.property⟩ = standardPartHom F x := by
   let g : archimedean F →+*o archimedean E :=
-    { toFun := fun y ↦ ⟨f (y : F), mem_archimedean_map f y.2⟩
+    { toFun := fun y ↦ ⟨f (y : F), mem_archimedean_map f y.property⟩
       map_zero' := Subtype.ext (map_zero f)
       map_one' := Subtype.ext (map_one f)
       map_add' := fun a b ↦ Subtype.ext (map_add f (a : F) (b : F))
@@ -331,13 +336,13 @@ variable {F : Type*} [Field F] [LinearOrder F] [IsStrictOrderedRing F]
 /-- The lower rational Dedekind cut of `x : archimedean F` in `ℝ` is nonempty. -/
 theorem nonempty_ratCast_le (x : archimedean F) :
     {q : ℝ | ∃ q₀ : ℚ, (q₀ : F) ≤ (x : F) ∧ q = q₀}.Nonempty := by
-  obtain ⟨n, hn⟩ := x.2
+  obtain ⟨n, hn⟩ := x.property
   exact ⟨-(n : ℝ), -(n : ℚ), by simpa using (abs_le.mp hn).1, by simp⟩
 
 /-- The lower rational Dedekind cut of `x : archimedean F` in `ℝ` is bounded above. -/
 theorem bddAbove_ratCast_le (x : archimedean F) :
     BddAbove {q : ℝ | ∃ q₀ : ℚ, (q₀ : F) ≤ (x : F) ∧ q = q₀} := by
-  obtain ⟨n, hn⟩ := x.2
+  obtain ⟨n, hn⟩ := x.property
   refine ⟨(n : ℝ), ?_⟩
   rintro _ ⟨q₀, hq₀, rfl⟩
   have hleF : (q₀ : F) ≤ ((n : ℚ) : F) := by simpa using hq₀.trans (abs_le.mp hn).2
@@ -362,13 +367,13 @@ theorem standardPartHom_eq_sSup_rat (x : archimedean F) :
 /-- The upper rational Dedekind cut of `x : archimedean F` in `ℝ` is nonempty. -/
 theorem nonempty_le_ratCast (x : archimedean F) :
     {q : ℝ | ∃ q₀ : ℚ, (x : F) ≤ (q₀ : F) ∧ q = q₀}.Nonempty := by
-  obtain ⟨n, hn⟩ := x.2
+  obtain ⟨n, hn⟩ := x.property
   exact ⟨(n : ℝ), (n : ℚ), by simpa using (abs_le.mp hn).2, by simp⟩
 
 /-- The upper rational Dedekind cut of `x : archimedean F` in `ℝ` is bounded below. -/
 theorem bddBelow_le_ratCast (x : archimedean F) :
     BddBelow {q : ℝ | ∃ q₀ : ℚ, (x : F) ≤ (q₀ : F) ∧ q = q₀} := by
-  obtain ⟨n, hn⟩ := x.2
+  obtain ⟨n, hn⟩ := x.property
   refine ⟨-(n : ℝ), ?_⟩
   rintro _ ⟨q₀, hq₀, rfl⟩
   have hleF : ((-(n : ℚ) : ℚ) : F) ≤ (q₀ : F) := by simpa using (abs_le.mp hn).1.trans hq₀
@@ -399,7 +404,7 @@ theorem infinitesimal_sub_standardPartHom_of_orderRingHom
     ∀ n : ℕ, n ≠ 0 → |ι_F (x : F) - ι_R (standardPartHom F x)| < (n : E)⁻¹ := by
   have hr_mem : standardPartHom F x ∈ archimedean ℝ :=
     by rw [(archimedean_eq_top_iff ℝ).mpr inferInstance]; trivial
-  let yF : archimedean E := ⟨ι_F (x : F), mem_archimedean_map ι_F x.2⟩
+  let yF : archimedean E := ⟨ι_F (x : F), mem_archimedean_map ι_F x.property⟩
   let yR : archimedean E := ⟨ι_R (standardPartHom F x), mem_archimedean_map ι_R hr_mem⟩
   have hst : standardPartHom E (yF - yR) = 0 := by
     rw [map_sub, standardPartHom_map ι_F x, standardPartHom_map ι_R ⟨standardPartHom F x, hr_mem⟩,
@@ -417,7 +422,7 @@ theorem existsUnique_infinitesimal_sub_of_orderRingHom
     fun r hr ↦ ?_⟩
   have hr_mem : r ∈ archimedean ℝ :=
     by rw [(archimedean_eq_top_iff ℝ).mpr inferInstance]; trivial
-  let yF : archimedean E := ⟨ι_F (x : F), mem_archimedean_map ι_F x.2⟩
+  let yF : archimedean E := ⟨ι_F (x : F), mem_archimedean_map ι_F x.property⟩
   let yR : archimedean E := ⟨ι_R r, mem_archimedean_map ι_R hr_mem⟩
   have hzero : standardPartHom E (yF - yR) = 0 := standardPartHom_eq_zero_iff.mpr hr
   rw [map_sub, standardPartHom_map ι_F x, standardPartHom_map ι_R ⟨r, hr_mem⟩,
@@ -514,17 +519,17 @@ theorem exists_tendsto_hyperreal_eventually_standardPartHom_eq :
     ¬ Archimedean Hyperreal ∧
       (Filter.atBot : Filter {δ : archimedean Hyperreal // 0 < (δ : Hyperreal)}).NeBot ∧
       Filter.Tendsto
-        (fun δ : {δ : archimedean Hyperreal // 0 < (δ : Hyperreal)} ↦ (δ.1 : Hyperreal))
+        (fun δ : {δ : archimedean Hyperreal // 0 < (δ : Hyperreal)} ↦ (δ.val : Hyperreal))
         Filter.atBot (nhds ((0 : archimedean Hyperreal) : Hyperreal)) ∧
-      (∀ δ : {δ : archimedean Hyperreal // 0 < (δ : Hyperreal)}, (δ.1 : Hyperreal) ≠ 0) ∧
+      (∀ δ : {δ : archimedean Hyperreal // 0 < (δ : Hyperreal)}, (δ.val : Hyperreal) ≠ 0) ∧
       ∀ᶠ δ : {δ : archimedean Hyperreal // 0 < (δ : Hyperreal)} in Filter.atBot,
-        standardPartHom Hyperreal δ.1 = standardPartHom Hyperreal 0 := by
+        standardPartHom Hyperreal δ.val = standardPartHom Hyperreal 0 := by
   let _ : TopologicalSpace Hyperreal := Preorder.topology Hyperreal
   have _ : OrderTopology Hyperreal := ⟨rfl⟩
   let PosArch := {δ : archimedean Hyperreal // 0 < (δ : Hyperreal)}
   have _ : Nonempty PosArch := ⟨⟨1, zero_lt_one⟩⟩
-  have htend : Filter.Tendsto (fun δ : PosArch ↦ (δ.1 : Hyperreal)) Filter.atBot (nhds 0) := by
-    refine tendsto_order.mpr ⟨fun a ha ↦ Filter.Eventually.of_forall fun δ ↦ ha.trans δ.2,
+  have htend : Filter.Tendsto (fun δ : PosArch ↦ (δ.val : Hyperreal)) Filter.atBot (nhds 0) := by
+    refine tendsto_order.mpr ⟨fun a ha ↦ Filter.Eventually.of_forall fun δ ↦ ha.trans δ.property,
       fun b hb ↦ ?_⟩
     let c : Hyperreal := min (b / 2) 1
     have hc_pos : 0 < c := lt_min (half_pos hb) zero_lt_one
@@ -532,8 +537,8 @@ theorem exists_tendsto_hyperreal_eventually_standardPartHom_eq :
       ⟨1, by rw [abs_of_pos hc_pos, Nat.cast_one]; exact min_le_right _ _⟩
     refine Filter.eventually_atBot.mpr ⟨⟨⟨c, hc_mem⟩, hc_pos⟩, fun δ hδ ↦ ?_⟩
     have hlt_b : c < b := (min_le_left _ _).trans_lt (half_lt_self hb)
-    exact (show (δ.1 : Hyperreal) ≤ c from hδ).trans_lt hlt_b
-  exact ⟨Hyperreal.not_archimedean, inferInstance, htend, fun δ ↦ δ.2.ne',
+    exact (show (δ.val : Hyperreal) ≤ c from hδ).trans_lt hlt_b
+  exact ⟨Hyperreal.not_archimedean, inferInstance, htend, fun δ ↦ δ.property.ne',
     eventually_standardPartHom_eq_of_not_archimedean Hyperreal.not_archimedean htend⟩
 
 /-- Hypothesis-sharpness witness on `F = ℝ`: the sequence `u n = ((n : ℝ) + 1)⁻¹` in

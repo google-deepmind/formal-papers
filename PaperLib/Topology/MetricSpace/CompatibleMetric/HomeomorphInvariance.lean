@@ -232,19 +232,19 @@ noncomputable def compatibleMetricBoolIsometryEquiv :
     CompatibleMetric Bool ≃ᵢ Set.Ioi (0 : ℝ) where
   toFun d := ⟨d false true, d.dist_pos'.mpr Bool.false_ne_true⟩
   invFun r :=
-    ofDiscrete (fun a b : Bool ↦ if a = b then 0 else r.1)
+    ofDiscrete (fun a b : Bool ↦ if a = b then 0 else r.val)
       (fun a ↦ by simp)
       (fun a b h ↦ by
         by_cases hab : a = b
         · exact hab
         · simp only [hab, ↓reduceIte] at h
-          exact (r.2.ne' h).elim)
+          exact (r.property.ne' h).elim)
       (fun a b ↦ by
         by_cases hab : a = b <;> simp [hab, eq_comm])
       (fun a b c ↦ by
-        have hr0 : 0 ≤ r.1 := r.2.le
+        have hr0 : 0 ≤ r.val := r.property.le
         by_cases a = b <;> by_cases b = c <;> by_cases a = c <;> simp_all)
-      (fun a ↦ ⟨r.1, r.2, fun b hb ↦ by simp [hb.symm]⟩)
+      (fun a ↦ ⟨r.val, r.property, fun b hb ↦ by simp [hb.symm]⟩)
   left_inv d := by
     ext a b
     cases a <;> cases b

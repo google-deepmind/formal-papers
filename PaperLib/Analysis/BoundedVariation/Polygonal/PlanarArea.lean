@@ -24,6 +24,11 @@ $p$-variation (`0 < p < 2`) in both `ℝ × ℝ` and `EuclideanSpace ℝ (Fin 2)
   measure (`0 < p < 2`) in `ℝ × ℝ` and `EuclideanSpace ℝ (Fin 2)`.
 - `exists_continuous_hasFinitePVariationOn_and_volume_image_eq_zero`: non-vacuity witness on
   `EuclideanSpace ℝ (Fin 2)` for `1 ≤ p < 2`.
+
+## References
+
+* George Galvin, *An elementary proof of an isoperimetric inequality for paths with finite
+  $p$-variation*, arXiv:1801.00303 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section

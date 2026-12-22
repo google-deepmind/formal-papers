@@ -458,8 +458,8 @@ theorem IsSmoothRicciFlowOn.hasDerivAt_metricIteratedRicciNormSq_le_dim_three
         2 * covFormNormSq I M (1 + (m + 1)) (iteratedRicci I M (m + 1) x) +
         shiConst m *
           (∑ i : Fin (m + 1),
-            Real.sqrt (covFormNormSq I M (1 + i.1) (iteratedRicci I M i.1 x)) *
-              Real.sqrt (covFormNormSq I M (1 + (m - i.1)) (iteratedRicci I M (m - i.1) x))) *
+            Real.sqrt (covFormNormSq I M (1 + i.val) (iteratedRicci I M i.val x)) *
+              Real.sqrt (covFormNormSq I M (1 + (m - i.val)) (iteratedRicci I M (m - i.val) x))) *
           Real.sqrt (covFormNormSq I M (1 + m) (iteratedRicci I M m x)) := by
   classical
   let ι := Fin (finrank ℝ (TangentSpace I x))
@@ -648,8 +648,8 @@ theorem IsSmoothRicciFlowOn.hasDerivAt_metricIteratedRicciNormSq_le_dim_three
           (iteratedRicci I M m x) ≤
         2 * (ricciEvolExpr m).const *
           (∑ i : Fin (m + 1),
-            Real.sqrt (covFormNormSq I M (1 + i.1) (iteratedRicci I M i.1 x)) *
-              Real.sqrt (covFormNormSq I M (1 + (m - i.1)) (iteratedRicci I M (m - i.1) x))) *
+            Real.sqrt (covFormNormSq I M (1 + i.val) (iteratedRicci I M i.val x)) *
+              Real.sqrt (covFormNormSq I M (1 + (m - i.val)) (iteratedRicci I M (m - i.val) x))) *
           Real.sqrt (covFormNormSq I M (1 + m) (iteratedRicci I M m x)) := by
     have hcs := (le_abs_self _).trans (abs_covFormInner_le I M (1 + m)
       (evalRicciStar I M (ricciEvolExpr m) x) (iteratedRicci I M m x))
@@ -665,8 +665,8 @@ theorem IsSmoothRicciFlowOn.hasDerivAt_metricIteratedRicciNormSq_le_dim_three
             (fun k ↦ b (Function.update σ l j k)) ≤
         4 * (m + 2 : ℕ) *
           (∑ i : Fin (m + 1),
-            Real.sqrt (covFormNormSq I M (1 + i.1) (iteratedRicci I M i.1 x)) *
-              Real.sqrt (covFormNormSq I M (1 + (m - i.1)) (iteratedRicci I M (m - i.1) x))) *
+            Real.sqrt (covFormNormSq I M (1 + i.val) (iteratedRicci I M i.val x)) *
+              Real.sqrt (covFormNormSq I M (1 + (m - i.val)) (iteratedRicci I M (m - i.val) x))) *
           Real.sqrt (covFormNormSq I M (1 + m) (iteratedRicci I M m x)) := by
     have hslot :
         ∑ l : Fin (1 + m + 1), ∑ σ : Fin (1 + m + 1) → ι, ∑ j : ι,
@@ -685,12 +685,12 @@ theorem IsSmoothRicciFlowOn.hasDerivAt_metricIteratedRicciNormSq_le_dim_three
         Real.sqrt (covFormNormSq I M 1 (ricciTensorCLM I M x)) *
           Real.sqrt (covFormNormSq I M (1 + m) (iteratedRicci I M m x)) ≤
         ∑ i : Fin (m + 1),
-          Real.sqrt (covFormNormSq I M (1 + i.1) (iteratedRicci I M i.1 x)) *
-            Real.sqrt (covFormNormSq I M (1 + (m - i.1)) (iteratedRicci I M (m - i.1) x)) := by
+          Real.sqrt (covFormNormSq I M (1 + i.val) (iteratedRicci I M i.val x)) *
+            Real.sqrt (covFormNormSq I M (1 + (m - i.val)) (iteratedRicci I M (m - i.val) x)) := by
       have h0 := Finset.single_le_sum
         (f := fun i : Fin (m + 1) ↦
-          Real.sqrt (covFormNormSq I M (1 + i.1) (iteratedRicci I M i.1 x)) *
-            Real.sqrt (covFormNormSq I M (1 + (m - i.1)) (iteratedRicci I M (m - i.1) x)))
+          Real.sqrt (covFormNormSq I M (1 + i.val) (iteratedRicci I M i.val x)) *
+            Real.sqrt (covFormNormSq I M (1 + (m - i.val)) (iteratedRicci I M (m - i.val) x)))
         (fun i _ ↦ mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))
         (Finset.mem_univ (0 : Fin (m + 1)))
       simpa only [Fin.val_zero, add_zero, Nat.sub_zero, iteratedRicci_zero] using h0
@@ -704,8 +704,8 @@ theorem IsSmoothRicciFlowOn.hasDerivAt_metricIteratedRicciNormSq_le_dim_three
         Real.sqrt (covFormNormSq I M 1 (ricciTensorCLM I M x)) *
           covFormNormSq I M (1 + m) (iteratedRicci I M m x) ≤
         (∑ i : Fin (m + 1),
-          Real.sqrt (covFormNormSq I M (1 + i.1) (iteratedRicci I M i.1 x)) *
-            Real.sqrt (covFormNormSq I M (1 + (m - i.1)) (iteratedRicci I M (m - i.1) x))) *
+          Real.sqrt (covFormNormSq I M (1 + i.val) (iteratedRicci I M i.val x)) *
+            Real.sqrt (covFormNormSq I M (1 + (m - i.val)) (iteratedRicci I M (m - i.val) x))) *
           Real.sqrt (covFormNormSq I M (1 + m) (iteratedRicci I M m x)) := by
       calc Real.sqrt (covFormNormSq I M 1 (ricciTensorCLM I M x)) *
               covFormNormSq I M (1 + m) (iteratedRicci I M m x)

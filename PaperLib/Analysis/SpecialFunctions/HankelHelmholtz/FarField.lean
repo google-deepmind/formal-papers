@@ -30,6 +30,11 @@ large-argument asymptotics for `Y_n`, `H_n^{(1)}`, and `H_n^{(2)}` across all in
 * **2D outgoing far-field expansion**:
   `Complex.exists_norm_hankelH1Int_zero_dist_sub_farField_le`,
   `Complex.exists_norm_neg_quarter_I_mul_hankelH1Int_zero_dist_sub_le`.
+
+## References
+
+* Won-Kwang Park, *Application of MUSIC algorithm in real-world microwave imaging of unknown
+  anomalies from scattering matrix*, arXiv:2411.07460 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

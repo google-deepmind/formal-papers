@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.TensorPower.Form
 
 import Mathlib.Analysis.Complex.Norm
 import TauCeti.RepresentationTheory.ClassicalGroups.Rational
-import TauCeti.RepresentationTheory.ClassicalGroups.UnitaryTrick
+import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.Trick
 import TauCeti.RepresentationTheory.Symmetric.TensorAction.GeneralLinear
 
 /-!
@@ -46,6 +46,11 @@ the normalized Haar probability measure `TauCeti.haarProb (Matrix.unitaryGroup (
 * `ProbabilityTheory.weingartenFun_eq_integral_haarProb`,
   `ProbabilityTheory.weingartenFun_eq_integral_haarProb_row`: Haar expectation formulas for
   `Wg_{k, n}` when `k ≤ n`.
+
+## References
+
+* Benoît Collins, Sho Matsumoto, *Weingarten Calculus with Virtual Isometries*, arXiv:2510.21186
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -79,8 +84,8 @@ private lemma scalarUnitary_coe (n : ℕ) (c : ℂ) (hc : ‖c‖ = 1) :
 theorem integral_prod_mul_conj_unitaryGroup_haarProb_eq_zero_of_ne {n k l : ℕ} (hkl : k ≠ l)
     (i j : Fin k → Fin n) (i' j' : Fin l → Fin n) :
     ∫ U : Matrix.unitaryGroup (Fin n) ℂ,
-        (∏ r : Fin k, U.1 (i r) (j r)) *
-          (∏ s : Fin l, starRingEnd ℂ (U.1 (i' s) (j' s)))
+        (∏ r : Fin k, U.val (i r) (j r)) *
+          (∏ s : Fin l, starRingEnd ℂ (U.val (i' s) (j' s)))
         ∂TauCeti.haarProb (Matrix.unitaryGroup (Fin n) ℂ) = 0 := by
   let θ : ℝ := Real.pi / ((k : ℝ) - (l : ℝ))
   let c : ℂ := Complex.exp (Complex.I * θ)
@@ -88,15 +93,15 @@ theorem integral_prod_mul_conj_unitaryGroup_haarProb_eq_zero_of_ne {n k l : ℕ}
     simp [c]
   let W : Matrix.unitaryGroup (Fin n) ℂ := scalarUnitary n c hc
   let f : Matrix.unitaryGroup (Fin n) ℂ → ℂ := fun U ↦
-    (∏ r : Fin k, U.1 (i r) (j r)) *
-      (∏ s : Fin l, starRingEnd ℂ (U.1 (i' s) (j' s)))
+    (∏ r : Fin k, U.val (i r) (j r)) *
+      (∏ s : Fin l, starRingEnd ℂ (U.val (i' s) (j' s)))
   have hshift :
       (∫ U, f (W * U) ∂TauCeti.haarProb (Matrix.unitaryGroup (Fin n) ℂ)) =
         ∫ U, f U ∂TauCeti.haarProb (Matrix.unitaryGroup (Fin n) ℂ) :=
     integral_mul_left_eq_self f W
   have hfactor : ∀ U : Matrix.unitaryGroup (Fin n) ℂ,
       f (W * U) = (c ^ k * (starRingEnd ℂ c) ^ l) * f U := fun U ↦ by
-    have hentry : ∀ a b : Fin n, (W * U).1 a b = c * U.1 a b := fun a b ↦ by
+    have hentry : ∀ a b : Fin n, (W * U).val a b = c * U.val a b := fun a b ↦ by
       simp [W, Submonoid.coe_mul]
     simp only [f, hentry, map_mul, Finset.prod_mul_distrib, Finset.prod_const,
       Finset.card_univ, Fintype.card_fin]
@@ -104,7 +109,7 @@ theorem integral_prod_mul_conj_unitaryGroup_haarProb_eq_zero_of_ne {n k l : ℕ}
   have hphase : c ^ k * (starRingEnd ℂ c) ^ l = -1 := by
     have hstar : starRingEnd ℂ c = Complex.exp (-(Complex.I * θ)) := by
       simp [c, ← Complex.exp_conj, mul_comm]
-    rw [hstar, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add]
+    rw [hstar, ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul, ← Complex.exp_add]
     have hklR : (k : ℝ) - (l : ℝ) ≠ 0 := by
       intro h
       exact hkl (Nat.cast_injective (sub_eq_zero.mp h))
@@ -142,12 +147,12 @@ section WeingartenProof
 private def invFunEquivOrbitFun {n k : ℕ} (σ : Equiv.Perm (Fin k)) :
     {a : Fin k → Fin n // ∀ i : Fin k, a (σ.symm i) = a i} ≃
       (Quotient (Equiv.Perm.SameCycle.setoid σ) → Fin n) where
-  toFun a q := Quotient.liftOn' q a.1 fun x y hxy ↦ by
+  toFun a q := Quotient.liftOn' q a.val fun x y hxy ↦ by
     obtain ⟨m, hm⟩ := hxy
-    have hstep : ∀ z : Fin k, a.1 (σ z) = a.1 z := fun z ↦ by
-      have h := a.2 (σ z)
+    have hstep : ∀ z : Fin k, a.val (σ z) = a.val z := fun z ↦ by
+      have h := a.property (σ z)
       simpa using h.symm
-    have hzpow : ∀ z : Fin k, ∀ m : ℤ, a.1 ((σ ^ m) z) = a.1 z := by
+    have hzpow : ∀ z : Fin k, ∀ m : ℤ, a.val ((σ ^ m) z) = a.val z := by
       intro z m
       induction m using Int.induction_on with
       | zero => simp
@@ -155,7 +160,7 @@ private def invFunEquivOrbitFun {n k : ℕ} (σ : Equiv.Perm (Fin k)) :
         rw [add_comm, zpow_add, zpow_one, Equiv.Perm.mul_apply, hstep, ih]
       | pred t ih =>
         rw [sub_eq_add_neg, add_comm, zpow_add, zpow_neg_one, Equiv.Perm.mul_apply]
-        have hsymm : a.1 (σ⁻¹ ((σ ^ (-t : ℤ)) z)) = a.1 ((σ ^ (-t : ℤ)) z) := a.2 _
+        have hsymm : a.val (σ⁻¹ ((σ ^ (-t : ℤ)) z)) = a.val ((σ ^ (-t : ℤ)) z) := a.property _
         rw [hsymm, ih]
     rw [← hm, hzpow x m]
   invFun g := ⟨fun i ↦ g (Quotient.mk (Equiv.Perm.SameCycle.setoid σ) i), fun i ↦
@@ -219,7 +224,7 @@ private lemma tensorPowerForm_tensorPowerRep_basis {n k : ℕ}
     (U : Matrix.unitaryGroup (Fin n) ℂ) (i j : Fin k → Fin n) :
     TauCeti.tensorPowerForm (𝕜 := ℂ) n k (TauCeti.tensorPowerBasis ℂ n k i)
         (TauCeti.tensorPowerRep ℂ n k (Unitary.toUnits U) (TauCeti.tensorPowerBasis ℂ n k j)) =
-      ∏ r : Fin k, U.1 (i r) (j r) := by
+      ∏ r : Fin k, U.val (i r) (j r) := by
   simp only [TauCeti.tensorPowerBasis_apply, TauCeti.tensorPowerRep,
     Representation.tensorPower_apply, PiTensorProduct.map_tprod,
     TauCeti.tensorPowerForm_tprod_tprod]
@@ -231,7 +236,7 @@ private lemma tensorPowerForm_tensorPowerRep_inv_basis {n k : ℕ}
     (U : Matrix.unitaryGroup (Fin n) ℂ) (j' i' : Fin k → Fin n) :
     TauCeti.tensorPowerForm (𝕜 := ℂ) n k (TauCeti.tensorPowerBasis ℂ n k j')
         (TauCeti.tensorPowerRep ℂ n k (Unitary.toUnits U⁻¹) (TauCeti.tensorPowerBasis ℂ n k i')) =
-      ∏ r : Fin k, starRingEnd ℂ (U.1 (i' r) (j' r)) := by
+      ∏ r : Fin k, starRingEnd ℂ (U.val (i' r) (j' r)) := by
   have hstar : star (Unitary.toUnits U) = Unitary.toUnits U⁻¹ := by
     ext a b
     simp [Unitary.val_toUnits_apply]
@@ -302,20 +307,20 @@ private lemma continuous_unitaryGroup_matrix_coeff {n k : ℕ}
           ((TauCeti.tensorPowerRep ℂ n k (Unitary.toUnits U) ∘ₗ A ∘ₗ
             TauCeti.tensorPowerRep ℂ n k (Unitary.toUnits U⁻¹)) (b y)) =
           ∑ p : Fin k → Fin n, ∑ q : Fin k → Fin n,
-            (∏ r : Fin k, U.1 (x r) (p r)) * LinearMap.toMatrix b b A p q *
-              (∏ r : Fin k, starRingEnd ℂ (U.1 (y r) (q r))) := by
+            (∏ r : Fin k, U.val (x r) (p r)) * LinearMap.toMatrix b b A p q *
+              (∏ r : Fin k, starRingEnd ℂ (U.val (y r) (q r))) := by
       intro U
       have hinner : ∀ q : Fin k → Fin n,
           TauCeti.tensorPowerForm (𝕜 := ℂ) n k (b x)
             ((TauCeti.tensorPowerRep ℂ n k (Unitary.toUnits U)) (A (b q))) =
             ∑ p : Fin k → Fin n,
-              (∏ r : Fin k, U.1 (x r) (p r)) * LinearMap.toMatrix b b A p q := fun q ↦ by
+              (∏ r : Fin k, U.val (x r) (p r)) * LinearMap.toMatrix b b A p q := fun q ↦ by
         conv_lhs => arg 2; arg 2; rw [← b.sum_repr (A (b q))]
         simp only [map_sum, map_smul, smul_eq_mul, LinearMap.toMatrix_apply]
         refine Finset.sum_congr rfl fun p _ ↦ ?_
         have hp : TauCeti.tensorPowerForm (𝕜 := ℂ) n k (b x)
             (TauCeti.tensorPowerRep ℂ n k (Unitary.toUnits U) (b p)) =
-            ∏ r : Fin k, U.1 (x r) (p r) :=
+            ∏ r : Fin k, U.val (x r) (p r) :=
           tensorPowerForm_tensorPowerRep_basis U x p
         rw [hp, mul_comm]
       simp only [LinearMap.comp_apply]
@@ -326,7 +331,7 @@ private lemma continuous_unitaryGroup_matrix_coeff {n k : ℕ}
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ ?_
       have hq : b.repr (TauCeti.tensorPowerRep ℂ n k (Unitary.toUnits U⁻¹) (b y)) q =
-          ∏ r : Fin k, starRingEnd ℂ (U.1 (y r) (q r)) := by
+          ∏ r : Fin k, starRingEnd ℂ (U.val (y r) (q r)) := by
         have hmat :
             LinearMap.toMatrix b b (TauCeti.tensorPowerRep ℂ n k (Unitary.toUnits U⁻¹)) q y =
               b.repr (TauCeti.tensorPowerRep ℂ n k (Unitary.toUnits U⁻¹) (b y)) q :=
@@ -337,8 +342,8 @@ private lemma continuous_unitaryGroup_matrix_coeff {n k : ℕ}
       ring
     simp_rw [hsplit]
     refine continuous_finset_sum_c _ fun p _ ↦ continuous_finset_sum_c _ fun q _ ↦ ?_
-    have hU : ∀ r s : Fin n, Continuous fun U : Matrix.unitaryGroup (Fin n) ℂ ↦ U.1 r s :=
-      fun r s ↦ Continuous.matrix_elem continuous_subtype_val r s
+    have hU : ∀ r s : Fin n, Continuous fun U : Matrix.unitaryGroup (Fin n) ℂ ↦ U.val r s :=
+      fun r s ↦ Continuous.matrix_elem continuous_subtypeVal r s
     refine ((continuous_finset_prod_c _ fun r _ ↦ hU (x r) (p r)).mul continuous_const).mul ?_
     exact continuous_finset_prod_c _ fun r _ ↦ Complex.continuous_conj.comp (hU (y r) (q r))
   have hexpand : (fun U : Matrix.unitaryGroup (Fin n) ℂ ↦
@@ -870,7 +875,7 @@ private lemma permTensorActionAlgHom_toMonoidAlgebra_eq_zero_of_permConv_gramFun
   ext c
   have hnorm : ‖b.repr (T (b a)) c‖ = 0 := sq_eq_zero_iff.mp (hall_c c (Finset.mem_univ c))
   change (b.repr (T (b a))) c = (b.repr (0 : ⨂[ℂ]^k (Fin n → ℂ))) c
-  rw [map_zero, Finsupp.zero_apply]
+  rw [map_zero, zero_apply]
   exact norm_eq_zero.mp hnorm
 
 end WeingartenProof
@@ -888,8 +893,8 @@ theorem integral_prod_mul_conj_unitaryGroup_haarProb {n k : ℕ}
         (Weingarten.gramFun (n : ℂ)) = Weingarten.gramFun (n : ℂ))
     (i j i' j' : Fin k → Fin n) :
     ∫ U : Matrix.unitaryGroup (Fin n) ℂ,
-        (∏ r : Fin k, U.1 (i r) (j r)) *
-          (∏ r : Fin k, starRingEnd ℂ (U.1 (i' r) (j' r)))
+        (∏ r : Fin k, U.val (i r) (j r)) *
+          (∏ r : Fin k, starRingEnd ℂ (U.val (i' r) (j' r)))
         ∂TauCeti.haarProb (Matrix.unitaryGroup (Fin n) ℂ) =
       ∑ σ : Equiv.Perm (Fin k), ∑ τ : Equiv.Perm (Fin k),
         (∏ r : Fin k, if i (σ r) = i' r then (1 : ℂ) else 0) *
@@ -898,8 +903,8 @@ theorem integral_prod_mul_conj_unitaryGroup_haarProb {n k : ℕ}
   let A := rankOneBasisOp j j'
   have hint_eq :
       (∫ U : Matrix.unitaryGroup (Fin n) ℂ,
-        (∏ r : Fin k, U.1 (i r) (j r)) *
-          (∏ r : Fin k, starRingEnd ℂ (U.1 (i' r) (j' r)))
+        (∏ r : Fin k, U.val (i r) (j r)) *
+          (∏ r : Fin k, starRingEnd ℂ (U.val (i' r) (j' r)))
         ∂TauCeti.haarProb (Matrix.unitaryGroup (Fin n) ℂ)) =
       TauCeti.tensorPowerForm (𝕜 := ℂ) n k (b i) (haarConjugateAvg n k A (b i')) := by
     rw [tensorPowerForm_haarConjugateAvg A (b i) (b i')]
@@ -986,8 +991,8 @@ theorem integral_prod_mul_conj_unitaryGroup_haarProb_of_isClassFun {n k : ℕ}
         (Weingarten.gramFun (n : ℂ)) = Weingarten.gramFun (n : ℂ))
     (i j i' j' : Fin k → Fin n) :
     ∫ U : Matrix.unitaryGroup (Fin n) ℂ,
-        (∏ r : Fin k, U.1 (i r) (j r)) *
-          (∏ r : Fin k, starRingEnd ℂ (U.1 (i' r) (j' r)))
+        (∏ r : Fin k, U.val (i r) (j r)) *
+          (∏ r : Fin k, starRingEnd ℂ (U.val (i' r) (j' r)))
         ∂TauCeti.haarProb (Matrix.unitaryGroup (Fin n) ℂ) =
       ∑ σ : Equiv.Perm (Fin k), ∑ τ : Equiv.Perm (Fin k),
         (∏ r : Fin k, if i (σ r) = i' r then (1 : ℂ) else 0) *
@@ -1004,8 +1009,8 @@ for all `n, k : ℕ` (including `k > n`). -/
 theorem integral_prod_mul_conj_unitaryGroup_haarProb_weingartenFun (n k : ℕ)
     (i j i' j' : Fin k → Fin n) :
     ∫ U : Matrix.unitaryGroup (Fin n) ℂ,
-        (∏ r : Fin k, U.1 (i r) (j r)) *
-          (∏ r : Fin k, starRingEnd ℂ (U.1 (i' r) (j' r)))
+        (∏ r : Fin k, U.val (i r) (j r)) *
+          (∏ r : Fin k, starRingEnd ℂ (U.val (i' r) (j' r)))
         ∂TauCeti.haarProb (Matrix.unitaryGroup (Fin n) ℂ) =
       ∑ σ : Equiv.Perm (Fin k), ∑ τ : Equiv.Perm (Fin k),
         (∏ r : Fin k, if i (σ r) = i' r then (1 : ℂ) else 0) *
@@ -1020,8 +1025,8 @@ theorem integral_prod_mul_conj_unitaryGroup_haarProb_weingartenFun (n k : ℕ)
 theorem weingartenFun_eq_integral_haarProb {n k : ℕ} (hk : k ≤ n) (σ : Equiv.Perm (Fin k)) :
     Weingarten.weingartenFun (n : ℂ) σ =
       ∫ U : Matrix.unitaryGroup (Fin n) ℂ,
-        (∏ r : Fin k, U.1 (Fin.castLE hk r) (Fin.castLE hk r)) *
-          (∏ r : Fin k, starRingEnd ℂ (U.1 (Fin.castLE hk (σ r)) (Fin.castLE hk r)))
+        (∏ r : Fin k, U.val (Fin.castLE hk r) (Fin.castLE hk r)) *
+          (∏ r : Fin k, starRingEnd ℂ (U.val (Fin.castLE hk (σ r)) (Fin.castLE hk r)))
         ∂TauCeti.haarProb (Matrix.unitaryGroup (Fin n) ℂ) := by
   rw [integral_prod_mul_conj_unitaryGroup_haarProb_weingartenFun]
   have hinj : Function.Injective (Fin.castLE hk) := Fin.castLE_injective hk
@@ -1051,8 +1056,8 @@ theorem weingartenFun_eq_integral_haarProb {n k : ℕ} (hk : k ≤ n) (σ : Equi
 theorem weingartenFun_eq_integral_haarProb_row {n k : ℕ} (hk : k ≤ n) (π : Equiv.Perm (Fin k)) :
     Weingarten.weingartenFun (n : ℂ) π =
       ∫ U : Matrix.unitaryGroup (Fin n) ℂ,
-        (∏ r : Fin k, U.1 (Fin.castLE hk r) (Fin.castLE hk r)) *
-          (∏ r : Fin k, starRingEnd ℂ (U.1 (Fin.castLE hk r) (Fin.castLE hk (π r))))
+        (∏ r : Fin k, U.val (Fin.castLE hk r) (Fin.castLE hk r)) *
+          (∏ r : Fin k, starRingEnd ℂ (U.val (Fin.castLE hk r) (Fin.castLE hk (π r))))
         ∂TauCeti.haarProb (Matrix.unitaryGroup (Fin n) ℂ) := by
   rw [integral_prod_mul_conj_unitaryGroup_haarProb_weingartenFun]
   have hinj : Function.Injective (Fin.castLE hk) := Fin.castLE_injective hk

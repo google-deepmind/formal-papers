@@ -75,6 +75,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
   doi:10.1007/978-3-642-02431-3.
 * S. Boyd and L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004,
   doi:10.1017/cbo9780511804441.
+* Igor Cialenco, Gabriela Kováčová, *Vector-valued robust stochastic control*, arXiv:2407.00266
+  (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -146,7 +148,7 @@ def halfspaceCone (b : κ → E) : ProperCone ℝ E where
   smul_mem' c {z} ha i := by
     change 0 ≤ ⟪b i, (c : ℝ) • z⟫_ℝ
     rw [inner_smul_right]
-    exact mul_nonneg c.2 (ha i)
+    exact mul_nonneg c.val_nonneg (ha i)
   isClosed' := by
     rw [show {z : E | ∀ i, 0 ≤ ⟪b i, z⟫_ℝ} = ⋂ i, {z : E | 0 ≤ ⟪b i, z⟫_ℝ} by ext z; simp]
     exact isClosed_iInter fun i ↦
@@ -175,7 +177,7 @@ theorem innerDual_hull_eq_halfspaceCone [CompleteSpace E] [Finite κ] (b : κ �
   change 0 ≤ ⟪∑ i, (c i : ℝ) • b i, z⟫_ℝ
   rw [sum_inner]
   exact Finset.sum_nonneg fun i _ ↦ by
-    rw [real_inner_smul_left]; exact mul_nonneg (c i).2 (hz i)
+    rw [real_inner_smul_left]; exact mul_nonneg (c i).val_nonneg (hz i)
 
 /-- If `(ProperCone.innerDual (K : Set E) : Set E) = PointedCone.hull ℝ (Set.range b)`, then
 `K = ProperCone.halfspaceCone b`. -/
@@ -298,7 +300,7 @@ theorem exists_lpIsVectorSup_rightInverse_of_innerDual_eq_hull {m m₀ : Measura
     ProperCone.eq_halfspaceCone_of_innerDual_eq_hull hdual
   -- Step 1: Select `m`-strongly measurable `L¹` representatives `xRep` and define `α` and `vRep`.
   have hx_aem : ∀ θ, AEStronglyMeasurable[m] ((X θ : Lp E 1 P) : Ω → E) P :=
-    fun θ ↦ mem_lpMeas_iff_aestronglyMeasurable.mp (X θ).2
+    fun θ ↦ mem_lpMeas_iff_aestronglyMeasurable.mp (X θ).property
   let xRep : Θ → Ω → E := fun θ ↦ (hx_aem θ).mk ((X θ : Lp E 1 P) : Ω → E)
   have hx_sm : ∀ θ, StronglyMeasurable[m] (xRep θ) := fun θ ↦ (hx_aem θ).stronglyMeasurable_mk
   have hx_ae : ∀ θ, ((X θ : Lp E 1 P) : Ω → E) =ᵐ[P] xRep θ := fun θ ↦ (hx_aem θ).ae_eq_mk
@@ -838,7 +840,7 @@ theorem exists_lpMeas_orthantVsup {Ω ι Θ : Type*} [Fintype ι] [Finite Θ] [N
   classical
   let _ := Fintype.ofFinite Θ
   let hx_aem : ∀ θ, AEStronglyMeasurable[m] ((X θ : Lp (EuclideanSpace ℝ ι) 1 P) :
-      Ω → EuclideanSpace ℝ ι) P := fun θ ↦ mem_lpMeas_iff_aestronglyMeasurable.mp (X θ).2
+      Ω → EuclideanSpace ℝ ι) P := fun θ ↦ mem_lpMeas_iff_aestronglyMeasurable.mp (X θ).property
   let xRep : Θ → Ω → EuclideanSpace ℝ ι := fun θ ↦ (hx_aem θ).mk _
   let vRep : Ω → EuclideanSpace ℝ ι := fun ω ↦ PointedCone.orthantVsup (fun θ ↦ xRep θ ω)
   have hx_sm : ∀ θ, StronglyMeasurable[m] (xRep θ) := fun θ ↦ (hx_aem θ).stronglyMeasurable_mk

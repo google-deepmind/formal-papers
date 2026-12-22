@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Algebra.Polynomial.Taylor
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.Basic.Complex.Basic
 
@@ -40,9 +41,8 @@ the unconditional low-degree cases (`deg ≤ 4`) together with non-vacuity and s
   `Polynomial.CasasAlveroConjecture.casasAlveroAt`,
   `Polynomial.CasasAlveroConjecture.eq_X_sub_C_pow`: canonical open-conjecture predicate and
   conditional eliminators.
-* `Polynomial.derivative_taylor`, `Polynomial.iterate_derivative_taylor`,
-  `Polynomial.isRoot_taylor_iff`, `Polynomial.taylor_X_sub_C_pow`, `Polynomial.monic_taylor_iff`,
-  `Polynomial.coeff_eq_zero_of_isRoot_iterate_derivative_zero`,
+* `Polynomial.iterate_derivative_taylor`, `Polynomial.isRoot_taylor_iff`,
+  `Polynomial.monic_taylor_iff`, `Polynomial.coeff_eq_zero_of_isRoot_iterate_derivative_zero`,
   `Polynomial.isCasasAlvero_taylor_iff`: `Polynomial.taylor` shift invariance and coefficient
   elimination lemmas.
 * `Polynomial.eq_X_sub_C_pow_of_natDegree_zero`, `Polynomial.eq_X_sub_C_pow_of_natDegree_one`,
@@ -57,6 +57,11 @@ the unconditional low-degree cases (`deg ≤ 4`) together with non-vacuity and s
   `Polynomial.exists_monic_deg_three_root_secondDeriv_not_cube`,
   `Polynomial.not_isCasasAlvero_X_mul_X_sub_one_sq`,
   `Polynomial.not_isCasasAlvero_X_pow_three_sub_X`: non-vacuity and degree-`3` sharpness witnesses.
+
+## References
+
+* K. Mahesh Krishna, *C*-algebraic Casas-Alvero Conjecture*, arXiv:2206.09197 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -191,30 +196,18 @@ section CommRing
 
 variable {R : Type*} [CommRing R]
 
-/-- The formal derivative commutes with the Taylor shift `Polynomial.taylor r`. -/
-theorem derivative_taylor (r : R) (P : R[X]) :
-    (taylor r P).derivative = taylor r P.derivative := by
-  rw [taylor_apply, derivative_comp, derivative_X_add_C, one_mul, taylor_apply]
-
 /-- Iterated formal derivatives commute with `Polynomial.taylor r`. -/
 theorem iterate_derivative_taylor (r : R) (P : R[X]) (k : ℕ) :
     derivative^[k] (taylor r P) = taylor r (derivative^[k] P) := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    simp only [Function.iterate_succ_apply', ih, derivative_taylor]
+    simp only [Function.iterate_succ_apply', ih, ← taylor_derivative]
 
 /-- Root-shift invariance: `z` is a root of `taylor r P` iff `z + r` is a root of `P`. -/
 theorem isRoot_taylor_iff (r : R) (P : R[X]) (z : R) :
     (taylor r P).IsRoot z ↔ P.IsRoot (z + r) := by
   rw [IsRoot, IsRoot, taylor_eval]
-
-/-- Shifting `(X - C c) ^ n` by `r` yields `(X - C (c - r)) ^ n`. -/
-theorem taylor_X_sub_C_pow (r c : R) (n : ℕ) :
-    taylor r ((X - C c) ^ n) = (X - C (c - r)) ^ n := by
-  simp only [taylor_pow, map_sub, taylor_X, taylor_C]
-  congr 1
-  abel
 
 /-- `Polynomial.taylor r P` is monic iff `P` is monic. -/
 theorem monic_taylor_iff (r : R) (P : R[X]) :
@@ -348,7 +341,7 @@ theorem eq_X_sub_C_pow_of_natDegree_three {R : Type*} [CommRing R] [IsDomain R] 
     rw [isRoot_taylor_iff, sub_add_cancel]
     exact hz₁_0
   have hw1 : Q.derivative.IsRoot w := by
-    rw [derivative_taylor, isRoot_taylor_iff, sub_add_cancel]
+    rw [← taylor_derivative, isRoot_taylor_iff, sub_add_cancel]
     exact hz₁_1
   have hev0 : w ^ 3 + b * w = 0 := by
     simpa [IsRoot, hQ_eq] using hw0
@@ -420,7 +413,7 @@ theorem eq_X_sub_C_pow_of_natDegree_four {R : Type*} [CommRing R] [IsDomain R] [
     simpa [IsRoot, hQ_eq] using h
   have hw₁_1 : 4 * w₁ ^ 3 + 2 * a * w₁ + b = 0 := by
     have h : Q.derivative.IsRoot w₁ := by
-      rw [derivative_taylor, isRoot_taylor_iff, sub_add_cancel]
+      rw [← taylor_derivative, isRoot_taylor_iff, sub_add_cancel]
       exact hz₁_1
     simpa [IsRoot, hQd] using h
   have hw₂_0 : w₂ ^ 4 + a * w₂ ^ 2 + b * w₂ = 0 := by

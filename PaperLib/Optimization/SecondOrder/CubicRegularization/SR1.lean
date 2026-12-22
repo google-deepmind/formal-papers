@@ -7,6 +7,7 @@ import PaperLib.NumericalAnalysis.LinearAlgebra.Conditioning
 import PaperLib.NumericalAnalysis.LinearAlgebra.Householder
 import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Data.Matrix.ColumnRowPartitioned
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # Symmetric Rank-One Quasi-Newton Updates and Compact Spectral Representations
@@ -55,6 +56,9 @@ gradient-aligned orthogonal complement construction.
 - C. Cartis, N. I. M. Gould, and P. L. Toint, *Adaptive cubic regularisation methods for
   unconstrained optimization. Part I: motivation, convergence and numerical results*,
   Math. Program. (2009), doi:10.1007/s10107-009-0286-5.
+* Aditya Ranganath, Mukesh Singhal, Roummel Marcia, *Symmetric Rank-One Quasi-Newton Methods for
+  Deep Learning Using Cubic Regularization*, arXiv:2502.12298 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -838,7 +842,7 @@ private lemma orthonormal_cols_restricted {n k : ℕ}
     {U_par : Matrix (Fin n) (Fin k) ℝ} (hUpar : U_parᵀ * U_par = 1) :
     let s_ext : Set (Fin n) := {j : Fin n | (j : ℕ) < k}
     let v_ext : Fin n → EuclideanSpace ℝ (Fin n) := fun j ↦
-      if hj : (j : ℕ) < k then WithLp.toLp 2 (fun r ↦ U_par r ⟨j.1, hj⟩) else 0
+      if hj : (j : ℕ) < k then WithLp.toLp 2 (fun r ↦ U_par r ⟨j.val, hj⟩) else 0
     Orthonormal ℝ (s_ext.domRestrict v_ext) := by
   rw [orthonormal_iff_ite]
   rintro ⟨j₁, hj₁⟩ ⟨j₂, hj₂⟩
@@ -862,7 +866,7 @@ private lemma exists_orthogonal_extension_of_cols {n k : ℕ} (hkn : k ≤ n)
       Uᵀ * U = 1 ∧
       U * Uᵀ = 1 ∧
       U_par = U.submatrix id (Fin.castLE hkn) ∧
-      U_perp = U.submatrix id (fun j ↦ ⟨k + j.1, by omega⟩) ∧
+      U_perp = U.submatrix id (fun j ↦ ⟨k + j.val, by omega⟩) ∧
       U_par * U_parᵀ + U_perp * U_perpᵀ = 1 ∧
       ∀ j ∈ s_ext, (fun r ↦ U r j) = (v_ext j).ofLp := by
   have hcard : Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = Fintype.card (Fin n) := by simp
@@ -878,7 +882,7 @@ private lemma exists_orthogonal_extension_of_cols {n k : ℕ} (hkn : k ≤ n)
     have h := Matrix.mem_unitaryGroup_iff.mp hmem
     simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
   let U_perp : Matrix (Fin n) (Fin (n - k)) ℝ :=
-    U.submatrix id (fun j ↦ ⟨k + j.1, by omega⟩)
+    U.submatrix id (fun j ↦ ⟨k + j.val, by omega⟩)
   have hU_ext : ∀ j ∈ s_ext, (fun r ↦ U r j) = (v_ext j).ofLp := fun j hj ↦ by
     ext r
     have hentry : U r j = b j r := by simp [U, Module.Basis.toMatrix_apply]
@@ -890,13 +894,13 @@ private lemma exists_orthogonal_extension_of_cols {n k : ℕ} (hkn : k ≤ n)
     exact hi.symm
   have hperp_orth : U_perpᵀ * U_perp = 1 := by
     ext i j
-    have hij := congrFun (congrFun hUTU ⟨k + i.1, by omega⟩) ⟨k + j.1, by omega⟩
+    have hij := congrFun (congrFun hUTU ⟨k + i.val, by omega⟩) ⟨k + j.val, by omega⟩
     simpa [U_perp, Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply, Fin.ext_iff]
       using hij
   have hpar_perp : U_parᵀ * U_perp = 0 := by
     ext i j
-    have hij := congrFun (congrFun hUTU (Fin.castLE hkn i)) ⟨k + j.1, by omega⟩
-    have hne : (Fin.castLE hkn i : Fin n) ≠ ⟨k + j.1, by omega⟩ := by
+    have hij := congrFun (congrFun hUTU (Fin.castLE hkn i)) ⟨k + j.val, by omega⟩
+    have hne : (Fin.castLE hkn i : Fin n) ≠ ⟨k + j.val, by omega⟩ := by
       simp [Fin.ext_iff]
       omega
     simpa [hUpar_sub, U_perp, Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply, hne]
@@ -909,7 +913,7 @@ private lemma exists_orthogonal_extension_of_cols {n k : ℕ} (hkn : k ≤ n)
     have hUUT_rc := congrFun (congrFun hUUT r) c
     have hleft : ∀ i : Fin k, e (Sum.inl i) = Fin.castLE hkn i := fun i ↦ by
       ext; simp [e, finSumFinEquiv_apply_left]
-    have hright : ∀ j : Fin (n - k), e (Sum.inr j) = ⟨k + j.1, by omega⟩ := fun j ↦ by
+    have hright : ∀ j : Fin (n - k), e (Sum.inr j) = ⟨k + j.val, by omega⟩ := fun j ↦ by
       ext; simp [e, finSumFinEquiv_apply_right]
     simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.transpose_apply] at hUUT_rc ⊢
     rw [hUpar_sub, ← hUUT_rc, ← he_sum, Fintype.sum_sum_type]
@@ -933,7 +937,7 @@ theorem exists_partial_eigendecomp_of_compact {n k : ℕ} (hkn : k ≤ n) (δ : 
       Uᵀ * U = 1 ∧
       U * Uᵀ = 1 ∧
       U_par = U.submatrix id (Fin.castLE hkn) ∧
-      U_perp = U.submatrix id (fun j ↦ ⟨k + j.1, by omega⟩) ∧
+      U_perp = U.submatrix id (fun j ↦ ⟨k + j.val, by omega⟩) ∧
       δ • (1 : Matrix (Fin n) (Fin n) ℝ) + Ψ * M * Ψᵀ =
         δ • (1 : Matrix (Fin n) (Fin n) ℝ) + U_par * Matrix.diagonal lam_hat * U_parᵀ ∧
       δ • (1 : Matrix (Fin n) (Fin n) ℝ) + Ψ * M * Ψᵀ =
@@ -950,7 +954,7 @@ theorem exists_partial_eigendecomp_of_compact {n k : ℕ} (hkn : k ≤ n) (δ : 
   have hA_herm : A.IsHermitian := Matrix.isHermitian_iff_isSymm.mpr hA_symm
   let P : Matrix (Fin k) (Fin k) ℝ := (hA_herm.eigenvectorUnitary : Matrix (Fin k) (Fin k) ℝ)
   let lam_hat : Fin k → ℝ := hA_herm.eigenvalues
-  have hP_mem : P ∈ Matrix.unitaryGroup (Fin k) ℝ := hA_herm.eigenvectorUnitary.2
+  have hP_mem : P ∈ Matrix.unitaryGroup (Fin k) ℝ := hA_herm.eigenvectorUnitary.property
   have hPTP : Pᵀ * P = 1 := by
     have h := Matrix.mem_unitaryGroup_iff'.mp hP_mem
     simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
@@ -975,7 +979,7 @@ theorem exists_partial_eigendecomp_of_compact {n k : ℕ} (hkn : k ≤ n) (δ : 
         simp only [U_par, Matrix.transpose_mul, Matrix.mul_assoc]
   let s_ext : Set (Fin n) := {j : Fin n | (j : ℕ) < k}
   let v_ext : Fin n → EuclideanSpace ℝ (Fin n) := fun j ↦
-    if hj : (j : ℕ) < k then WithLp.toLp 2 (fun r ↦ U_par r ⟨j.1, hj⟩) else 0
+    if hj : (j : ℕ) < k then WithLp.toLp 2 (fun r ↦ U_par r ⟨j.val, hj⟩) else 0
   have hv_par : ∀ i : Fin k, v_ext (Fin.castLE hkn i) = WithLp.toLp 2 (fun r ↦ U_par r i) :=
     fun i ↦ by simp [v_ext, i.isLt]
   have hv_orth : Orthonormal ℝ (s_ext.domRestrict v_ext) :=
@@ -990,7 +994,7 @@ theorem exists_partial_eigendecomp_of_compact {n k : ℕ} (hkn : k ≤ n) (δ : 
       finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hkn))
     have hleft : ∀ i : Fin k, e (Sum.inl i) = Fin.castLE hkn i := fun i ↦ by
       ext; simp [e, finSumFinEquiv_apply_left]
-    have hright : ∀ j : Fin (n - k), e (Sum.inr j) = ⟨k + j.1, by omega⟩ := fun j ↦ by
+    have hright : ∀ j : Fin (n - k), e (Sum.inr j) = ⟨k + j.val, by omega⟩ := fun j ↦ by
       ext; simp [e, finSumFinEquiv_apply_right]
     ext r c
     have hUUT_rc : ∑ j : Fin n, U r j * U c j = (1 : Matrix (Fin n) (Fin n) ℝ) r c := by
@@ -1055,7 +1059,7 @@ theorem exists_orthonormal_complement_aligned {n k : ℕ} (hkn : k ≤ n)
       Uᵀ * U = 1 ∧
       U * Uᵀ = 1 ∧
       U_par = U.submatrix id (Fin.castLE hkn) ∧
-      U_perp = U.submatrix id (fun j ↦ ⟨k + j.1, by omega⟩) ∧
+      U_perp = U.submatrix id (fun j ↦ ⟨k + j.val, by omega⟩) ∧
       U_par * U_parᵀ + U_perp * U_perpᵀ = 1 ∧
       ∀ j : Fin (n - k), 0 < (j : ℕ) → (fun r ↦ U_perp r j) ⬝ᵥ g = 0 := by
   let g_par : Fin n → ℝ := U_par *ᵥ (U_parᵀ *ᵥ g)
@@ -1066,7 +1070,7 @@ theorem exists_orthonormal_complement_aligned {n k : ℕ} (hkn : k ≤ n)
   by_cases hg0 : g_perp = 0
   · let s_ext : Set (Fin n) := {j : Fin n | (j : ℕ) < k}
     let v_ext : Fin n → EuclideanSpace ℝ (Fin n) := fun j ↦
-      if hj : (j : ℕ) < k then WithLp.toLp 2 (fun r ↦ U_par r ⟨j.1, hj⟩) else 0
+      if hj : (j : ℕ) < k then WithLp.toLp 2 (fun r ↦ U_par r ⟨j.val, hj⟩) else 0
     have hv_par : ∀ i : Fin k, v_ext (Fin.castLE hkn i) = WithLp.toLp 2 (fun r ↦ U_par r i) :=
       fun i ↦ by simp [v_ext, i.isLt]
     have hv_orth : Orthonormal ℝ (s_ext.domRestrict v_ext) :=
@@ -1104,7 +1108,7 @@ theorem exists_orthonormal_complement_aligned {n k : ℕ} (hkn : k ≤ n)
         inv_mul_cancel₀ hg_norm_pos.ne']
     let s_ext : Set (Fin n) := {j : Fin n | (j : ℕ) ≤ k}
     let v_ext : Fin n → EuclideanSpace ℝ (Fin n) := fun j ↦
-      if hj : (j : ℕ) < k then WithLp.toLp 2 (fun r ↦ U_par r ⟨j.1, hj⟩)
+      if hj : (j : ℕ) < k then WithLp.toLp 2 (fun r ↦ U_par r ⟨j.val, hj⟩)
       else if (j : ℕ) = k then WithLp.toLp 2 u₀
       else 0
     have hs_sub : ∀ i : Fin k, Fin.castLE hkn i ∈ s_ext := fun i ↦ i.isLt.le
@@ -1139,14 +1143,14 @@ theorem exists_orthonormal_complement_aligned {n k : ℕ} (hkn : k ≤ n)
       · have hne : (⟨j₁, hj₁⟩ : s_ext) ≠ ⟨j₂, hj₂⟩ := by
           intro h
           apply Nat.ne_of_lt hj₁_lt
-          simpa [hj₂_eq] using congrArg (fun x ↦ (x.1 : ℕ)) h
+          simpa [hj₂_eq] using congrArg (fun x ↦ (x.val : ℕ)) h
         simp only [Set.domRestrict_apply, v_ext, hj₁_lt, ↓reduceDIte,
           Nat.lt_irrefl, hj₂_eq, hne, ↓reduceIte]
         exact hv_orth_u₀ ⟨j₁, hj₁_lt⟩
       · have hne : (⟨j₁, hj₁⟩ : s_ext) ≠ ⟨j₂, hj₂⟩ := by
           intro h
           apply Nat.ne_of_gt hj₂_lt
-          simpa [hj₁_eq] using congrArg (fun x ↦ (x.1 : ℕ)) h
+          simpa [hj₁_eq] using congrArg (fun x ↦ (x.val : ℕ)) h
         simp only [Set.domRestrict_apply, v_ext, hj₁_eq, Nat.lt_irrefl, ↓reduceDIte,
           hj₂_lt, hne, ↓reduceIte]
         rw [real_inner_comm]
@@ -1179,10 +1183,10 @@ theorem exists_orthonormal_complement_aligned {n k : ℕ} (hkn : k ≤ n)
       dsimp [g_par]
       rw [hcol, hUT_par, Matrix.zero_mulVec, Pi.zero_apply]
     have h2 : (fun r ↦ U_perp r j) ⬝ᵥ u₀ = 0 := by
-      have hidx_ne : (⟨k + j.1, by omega⟩ : Fin n) ≠ ⟨k, hk_lt⟩ := by
+      have hidx_ne : (⟨k + j.val, by omega⟩ : Fin n) ≠ ⟨k, hk_lt⟩ := by
         simp [Fin.ext_iff]
         omega
-      have hdot := congrFun (congrFun hUTU ⟨k + j.1, by omega⟩) ⟨k, hk_lt⟩
+      have hdot := congrFun (congrFun hUTU ⟨k + j.val, by omega⟩) ⟨k, hk_lt⟩
       simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply, hidx_ne,
         ↓reduceIte] at hdot
       rw [← hU_k, hUperp_sub]

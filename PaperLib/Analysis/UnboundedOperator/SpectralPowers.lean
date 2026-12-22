@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.UnboundedOperator.SpectralCalculus
+public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
@@ -126,17 +127,11 @@ private lemma aeval_pvm_integral (P : ProjValMeasure ℝ H) (f : BoundedBorelFun
 
 private lemma aeval_bbf_apply (f : BoundedBorelFunction ℝ) (p : ℂ[X]) (r : ℝ) :
     (Polynomial.aeval f p) r = p.eval (f r) := by
-  have hpow (k : ℕ) : (f ^ k) r = (f r) ^ k := by
-    induction k with
-    | zero => simp
-    | succ k ih => rw [pow_succ, pow_succ, BoundedBorelFunction.mul_apply, ih]
   induction p using Polynomial.induction_on' with
   | add p₁ p₂ h₁ h₂ =>
-    rw [Polynomial.aeval_add, BoundedBorelFunction.add_apply, Polynomial.eval_add, h₁, h₂]
+    rw [Polynomial.aeval_add, _root_.add_apply, Polynomial.eval_add, h₁, h₂]
   | monomial k c =>
-    simp only [Polynomial.aeval_monomial, Algebra.algebraMap_eq_smul_one,
-      BoundedBorelFunction.mul_apply, BoundedBorelFunction.smul_apply,
-      BoundedBorelFunction.one_apply, mul_one, hpow, Polynomial.eval_monomial]
+    simp [Polynomial.aeval_monomial, Algebra.algebraMap_eq_smul_one, Polynomial.eval_monomial]
 
 end Helpers
 
@@ -213,7 +208,8 @@ theorem rpow_domain_le_of_le {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B) (hB_n
 theorem norm_sq_rpow_half_eq_re_inner {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B)
     (hB_nn : B.IsNonnegative) {p : ℝ} (hp : 0 < p) (x : (B.rpow hB hB_nn p).domain) :
     ‖B.rpow hB hB_nn (p / 2)
-        ⟨(x : H), rpow_domain_le_of_le hB hB_nn (half_pos hp) (half_le_self hp.le) x.2⟩‖ ^ 2 =
+        ⟨(x : H), rpow_domain_le_of_le hB hB_nn (half_pos hp)
+            (half_le_self hp.le) x.property⟩‖ ^ 2 =
       (⟪(x : H), B.rpow hB hB_nn p x⟫_ℂ).re := by
   rw [norm_sq_rpow_apply, inner_rpow_self, integral_complex_ofReal, Complex.ofReal_re]
   refine integral_congr_ae (Eventually.of_forall fun r ↦ ?_); dsimp only
@@ -238,7 +234,9 @@ theorem tendsto_rpow_apply {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B) (hB_nn 
     (p : ℝ) (x : (B.rpow hB hB_nn p).domain) :
     Tendsto (fun n : ℕ ↦
         (B.spectralPVM hB).integral
-          (borelCutSymbol (fun r : ℝ ↦ (max r 0) ^ p) (measurable_max_zero_rpow p) n) (x : H))
+          (BoundedBorelFunction.truncate (fun r : ℝ ↦ (((max r 0) ^ p : ℝ) : ℂ))
+            (Complex.continuous_ofReal.measurable.comp (measurable_max_zero_rpow p)) (n : ℝ))
+          (x : H))
       atTop (𝓝 (B.rpow hB hB_nn p x)) :=
   tendsto_borelFunc_apply hB (measurable_max_zero_rpow p) x
 
@@ -298,7 +296,7 @@ theorem apply_eq_zero_iff_supportProj_eq_zero {B : H →ₗ.[ℂ] H} (hB : IsSel
   refine ⟨fun hBx ↦ ?_, fun hSx ↦ norm_eq_zero.mp (sq_eq_zero_iff.mp ?_)⟩
   · have hae : (fun r : ℝ ↦ r ^ 2) =ᵐ[P.diag (x : H)] 0 :=
       (integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
-        ((mem_domain_iff_integrable_sq hB (x : H)).mp x.2)).mp
+        ((mem_domain_iff_integrable_sq hB (x : H)).mp x.property)).mp
         (by rw [← norm_sq_apply_eq_integral hB x, hBx, norm_zero, zero_pow two_ne_zero])
     filter_upwards [hae] with r hr; simp [sq_eq_zero_iff.mp hr]
   · rw [norm_sq_apply_eq_integral hB x]
@@ -424,7 +422,7 @@ theorem truncate_le_smul_one {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B) {N : 
   refine pvm_integral_le (B.spectralPVM hB) (truncateSymbol N hN)
     ((N : ℂ) • (1 : BoundedBorelFunction ℝ)) (Eventually.of_forall fun r ↦
       ⟨min (max r 0) N, N, min_le_right _ _, truncateSymbol_apply N hN r, by
-        simp only [BoundedBorelFunction.smul_apply, BoundedBorelFunction.one_apply, mul_one]⟩)
+        simp only [_root_.smul_apply, _root_.one_apply, smul_eq_mul, mul_one]⟩)
 
 /-- Operator-norm bound `‖B.truncate hB N hN‖ ≤ N`. -/
 theorem norm_truncate_le {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B) {N : ℝ} (hN : 0 ≤ N) :
@@ -486,7 +484,7 @@ theorem truncate_rpow_eq_integral {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B) 
       P.integral (truncateRpowSymbol N hN p hp)‖ ≤ ε / 2 := by
     rw [← pvm_integral_sub]
     refine P.norm_integral_le (half_pos hε).le fun r ↦ ?_
-    rw [BoundedBorelFunction.sub_apply, aeval_bbf_apply, truncateSymbol_apply,
+    rw [_root_.sub_apply, aeval_bbf_apply, truncateSymbol_apply,
       truncateRpowSymbol_apply]
     set t : ℝ := min (max r 0) N
     have hmem : t ∈ Set.Icc (0 : ℝ) N := ⟨le_min (le_max_right r 0) hN, min_le_right _ _⟩
@@ -551,7 +549,7 @@ theorem norm_truncate_rpow_apply_le {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B
         rw [Real.norm_of_nonneg (sq_nonneg _)]
         exact pow_le_pow_left₀ (norm_nonneg _)
           ((truncateRpowSymbol N hN p hp).norm_coe_le_norm r) 2))
-    ((mem_rpow_domain_iff hB hB_nn p (x : H)).mp x.2) fun r ↦ ?_
+    ((mem_rpow_domain_iff hB hB_nn p (x : H)).mp x.property) fun r ↦ ?_
   have h0 : 0 ≤ min (max r 0) N := le_min (le_max_right r 0) hN
   rw [truncateRpowSymbol_apply, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg h0 p)]
   exact pow_le_pow_left₀ (Real.rpow_nonneg h0 p) (Real.rpow_le_rpow h0 (min_le_left _ _) hp.le) 2
@@ -564,7 +562,7 @@ theorem tendsto_truncate_rpow_apply {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B
       atTop (𝓝 (B.rpow hB hB_nn p x)) := by
   set P := B.spectralPVM hB; set f : ℝ → ℝ := fun r ↦ (max r 0) ^ p
   have hf : Measurable f := measurable_max_zero_rpow p
-  have hint_x := (mem_rpow_domain_iff hB hB_nn p (x : H)).mp x.2
+  have hint_x := (mem_rpow_domain_iff hB hB_nn p (x : H)).mp x.property
   rw [tendsto_iff_norm_sub_tendsto_zero]
   have hsq : Tendsto (fun N : ℕ ↦
       ‖((B.truncate hB (N : ℝ) (Nat.cast_nonneg N)) ^ p) (x : H) - B.rpow hB hB_nn p x‖ ^ 2)
@@ -572,9 +570,15 @@ theorem tendsto_truncate_rpow_apply {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B
     have hnorm_eq (N : ℕ) :
         ‖((B.truncate hB (N : ℝ) (Nat.cast_nonneg N)) ^ p) (x : H) - B.rpow hB hB_nn p x‖ ^ 2 =
           ∫ r : ℝ, ((min (max r 0) (N : ℝ)) ^ p - (max r 0) ^ p) ^ 2 ∂(P.diag (x : H)) := by
+      let cut : ℕ → BoundedBorelFunction ℝ := fun m ↦
+        BoundedBorelFunction.truncate (fun r : ℝ ↦ (f r : ℂ))
+          (Complex.continuous_ofReal.measurable.comp hf) (m : ℝ)
+      have hcut_apply (m : ℕ) (r : ℝ) :
+          cut m r = if |f r| ≤ (m : ℝ) then (f r : ℂ) else 0 := by
+        simp [cut, BoundedBorelFunction.truncate_apply, Set.indicator_apply]
       have hlim1 : Tendsto (fun m : ℕ ↦
             ‖P.integral (truncateRpowSymbol (N : ℝ) (Nat.cast_nonneg N) p hp -
-              borelCutSymbol f hf m) (x : H)‖ ^ 2)
+              cut m) (x : H)‖ ^ 2)
           atTop (𝓝 (‖((B.truncate hB (N : ℝ) (Nat.cast_nonneg N)) ^ p) (x : H) -
             B.rpow hB hB_nn p x‖ ^ 2)) :=
         (((tendsto_const_nhds.sub (tendsto_borelFunc_apply hB hf x)).norm).pow 2).congr fun m ↦ by
@@ -582,17 +586,17 @@ theorem tendsto_truncate_rpow_apply {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B
             _root_.sub_apply]
       have hlim2 : Tendsto (fun m : ℕ ↦
             ∫ r : ℝ, ‖(truncateRpowSymbol (N : ℝ) (Nat.cast_nonneg N) p hp -
-              borelCutSymbol f hf m) r‖ ^ 2 ∂(P.diag (x : H)))
+              cut m) r‖ ^ 2 ∂(P.diag (x : H)))
           atTop (𝓝 (∫ r : ℝ, ((min (max r 0) (N : ℝ)) ^ p - (max r 0) ^ p) ^ 2
             ∂(P.diag (x : H)))) := by
         refine tendsto_integral_of_dominated_convergence
           (bound := fun r : ℝ ↦ 4 * ((max r 0) ^ p) ^ 2)
           (fun m ↦ ((truncateRpowSymbol (N : ℝ) (Nat.cast_nonneg N) p hp -
-            borelCutSymbol f hf m).measurable.norm.pow_const 2).aestronglyMeasurable)
+            cut m).measurable.norm.pow_const 2).aestronglyMeasurable)
           (hint_x.const_mul 4) (fun m ↦ Eventually.of_forall fun r ↦ ?_)
           (Eventually.of_forall fun r ↦ ?_)
-        · rw [Real.norm_of_nonneg (sq_nonneg _), BoundedBorelFunction.sub_apply,
-            truncateRpowSymbol_apply, borelCutSymbol_apply]
+        · rw [Real.norm_of_nonneg (sq_nonneg _), _root_.sub_apply,
+            truncateRpowSymbol_apply, hcut_apply]
           have h0 : 0 ≤ min (max r 0) (N : ℝ) := le_min (le_max_right r 0) (Nat.cast_nonneg N)
           have hle1 := Real.rpow_le_rpow h0 (min_le_left _ _) hp.le
           have hnn1 := Real.rpow_nonneg h0 p
@@ -602,7 +606,7 @@ theorem tendsto_truncate_rpow_apply {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B
         · obtain ⟨M, hM⟩ := exists_nat_ge |f r|
           refine tendsto_atTop_of_eventually_const (i₀ := M) fun m hm ↦ ?_
           have hrm : |f r| ≤ (m : ℝ) := hM.trans (Nat.cast_le.mpr hm)
-          simp only [BoundedBorelFunction.sub_apply, truncateRpowSymbol_apply, borelCutSymbol_apply,
+          simp only [_root_.sub_apply, truncateRpowSymbol_apply, hcut_apply,
             hrm, ↓reduceIte, f]
           rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, sq_abs]
       exact tendsto_nhds_unique hlim1
@@ -645,7 +649,7 @@ omit [CompleteSpace H] in
 /-- Action of `T.addBounded A` on `x ∈ (T.addBounded A).domain`. -/
 @[simp]
 theorem addBounded_apply (T : H →ₗ.[ℂ] H) (A : H →L[ℂ] H) (x : (T.addBounded A).domain) :
-    (T.addBounded A) x = T ⟨(x : H), (addBounded_domain T A) ▸ x.2⟩ + A (x : H) := (rfl)
+    (T.addBounded A) x = T ⟨(x : H), (addBounded_domain T A) ▸ x.property⟩ + A (x : H) := (rfl)
 
 omit [CompleteSpace H] in
 /-- Equivalence between `LinearPMap.addBounded` and `TauCeti`'s `+ᵥ` bounded perturbation. -/
@@ -665,7 +669,8 @@ theorem isNonnegative_addBounded {T : H →ₗ.[ℂ] H} (hT_nn : T.IsNonnegative
     (hA_nn : 0 ≤ A) : (T.addBounded A).IsNonnegative := by
   rw [isNonnegative_iff]; intro x
   rw [addBounded_apply, inner_add_right, RCLike.re_to_complex, Complex.add_re]
-  exact add_nonneg (hT_nn.re_inner_nonneg ⟨(x : H), x.2⟩) (re_inner_nonneg_of_nonneg hA_nn (x : H))
+  exact add_nonneg (hT_nn.re_inner_nonneg ⟨(x : H), x.property⟩) (re_inner_nonneg_of_nonneg hA_nn
+      (x : H))
 
 /-- For bounded `0 ≤ A`, nonnegative self-adjoint `B`, `α : ℝ`, and `t > 0`, the negative-real
 resolvent `R_t = -(B^α + A).resolvent (-t)` maps every `x : H` into `dom(B^α)`. -/
@@ -678,7 +683,8 @@ theorem rpow_resolvent_addBounded_mem_domain {B : H →ₗ.[ℂ] H} (hB : IsSelf
     (isSelfAdjoint_of_nonneg hA_nn)
   have hS_nn := isNonnegative_addBounded (isNonnegative_rpow hB hB_nn α) hA_nn
   rw [_root_.neg_apply]
-  exact Submodule.neg_mem _ (resolvent_mem_domain (hS_nn.neg_ofReal_mem_resolventSet hS ht) x)
+  exact Submodule.neg_mem _
+    (resolvent_mem_domain (hS_nn.neg_ofReal_mem_continuousResolventSet hS ht) x)
 
 /-- For bounded `0 ≤ A`, nonnegative self-adjoint `B`, `α > 0`, and `t > 0`, the negative-real
 resolvent `R_t = -(B^α + A).resolvent (-t)` maps every `x : H` into `dom(B^(α/2))`. -/
@@ -703,14 +709,14 @@ theorem rpow_half_resolvent_addBounded_norm_sq {B : H →ₗ.[ℂ] H} (hB : IsSe
   have hS := isSelfAdjoint_addBounded (isSelfAdjoint_rpow hB hB_nn α)
     (isSelfAdjoint_of_nonneg hA_nn)
   have hS_nn := isNonnegative_addBounded (isNonnegative_rpow hB hB_nn α) hA_nn
-  have hz := hS_nn.neg_ofReal_mem_resolventSet hS ht
+  have hz := hS_nn.neg_ofReal_mem_continuousResolventSet hS ht
   have hR_sa : IsSelfAdjoint R := (hS.isSelfAdjoint_resolvent hz (by simp)).neg
   have hmem := rpow_resolvent_addBounded_mem_domain (α := α) hB hB_nn hA_nn ht x
   have hSR : S ⟨R x, hmem⟩ = x - (t : ℂ) • R x := by
     have hRx : (⟨R x, hmem⟩ : S.domain) = -⟨S.resolvent (-(t : ℂ)) x, resolvent_mem_domain hz x⟩ :=
       Subtype.ext rfl
     rw [hRx, map_neg, apply_resolvent hz x]
-    simp only [R, _root_.neg_apply, neg_sub, neg_smul, smul_neg]; rfl
+    simp only [R, S, _root_.neg_apply, neg_sub, _root_.neg_smul, _root_.smul_neg]
   have hBR : B.rpow hB hB_nn α ⟨R x, hmem⟩ = x - (t : ℂ) • R x - A (R x) := eq_sub_of_add_eq hSR
   rw [norm_sq_rpow_half_eq_re_inner hB hB_nn hα ⟨R x, hmem⟩, hBR]; congr 1
   simp only [inner_sub_right, inner_smul_right, _root_.sub_apply, _root_.smul_apply,
@@ -731,7 +737,7 @@ theorem rpow_half_resolvent_addBounded_le {B : H →ₗ.[ℂ] H} (hB : IsSelfAdj
   have hS := isSelfAdjoint_addBounded (isSelfAdjoint_rpow hB hB_nn α) hA_sa
   have hS_nn := isNonnegative_addBounded (isNonnegative_rpow hB hB_nn α) hA_nn
   have hR_sa : IsSelfAdjoint R :=
-    (hS.isSelfAdjoint_resolvent (hS_nn.neg_ofReal_mem_resolventSet hS ht) (by simp)).neg
+    (hS.isSelfAdjoint_resolvent (hS_nn.neg_ofReal_mem_continuousResolventSet hS ht) (by simp)).neg
   have hRR_sa : IsSelfAdjoint (R * R) := by
     change star (R * R) = R * R; rw [star_mul, hR_sa.star_eq]
   have hRR_nn : 0 ≤ R * R := ContinuousLinearMap.nonneg_iff_isPositive.mpr
@@ -825,15 +831,15 @@ theorem norm_rpow_half_le_norm_addBounded_sqrt {B : H →ₗ.[ℂ] H} (hB : IsSe
       (ContinuousLinearMap.nonneg_iff_isPositive.mp hA_nn).isSelfAdjoint
     let hS_nn := isNonnegative_addBounded (isNonnegative_rpow hB hB_nn α) hA_nn
     ‖B.rpow hB hB_nn (α / 2)
-        ⟨(h : H), rpow_domain_le_of_le hB hB_nn (half_pos hα) (half_le_self hα.le) h.2⟩‖ ≤
+        ⟨(h : H), rpow_domain_le_of_le hB hB_nn (half_pos hα) (half_le_self hα.le) h.property⟩‖ ≤
       ‖S.rpow hS hS_nn (1 / 2)
         ⟨(h : H), rpow_domain_le_of_le hS hS_nn (p := 1) (q := 1 / 2) (by norm_num) (by norm_num)
-          (by rw [rpow_one hS hS_nn]; exact h.2)⟩‖ := by
+          (by rw [rpow_one hS hS_nn]; exact h.property)⟩‖ := by
   intro S hS hS_nn
   refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-  have hSdom : (h : H) ∈ (S.rpow hS hS_nn 1).domain := by rw [rpow_one hS hS_nn]; exact h.2
-  have hval : S.rpow hS hS_nn 1 ⟨(h : H), hSdom⟩ = S ⟨(h : H), h.2⟩ :=
-    (LinearPMap.ext_iff.mp (rpow_one hS hS_nn)).2 (hf := hSdom) (hg := h.2)
+  have hSdom : (h : H) ∈ (S.rpow hS hS_nn 1).domain := by rw [rpow_one hS hS_nn]; exact h.property
+  have hval : S.rpow hS hS_nn 1 ⟨(h : H), hSdom⟩ = S ⟨(h : H), h.property⟩ :=
+    (LinearPMap.ext_iff.mp (rpow_one hS hS_nn)).2 (hf := hSdom) (hg := h.property)
   rw [norm_sq_rpow_half_eq_re_inner hB hB_nn hα h,
     norm_sq_rpow_half_eq_re_inner hS hS_nn zero_lt_one ⟨(h : H), hSdom⟩, hval, addBounded_apply,
     inner_add_right, Complex.add_re]

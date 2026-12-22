@@ -63,6 +63,11 @@ Calabi, *Duke Math. J.* 25, 1958). It also re-exports `PaperLib.Geometry.Riemann
   `Manifold.not_hessian_dist_le_curvatureCotangent_of_less_curvature`:
   flat Euclidean empty cut locus, exact Hessian comparison equality for arbitrary `E, p, q, X`,
   and curvature-bound sharpness for arbitrary `dim E ≥ 2` and `k > 0`.
+
+## References
+
+* Weiyang Li, Fanheng Xu, *Interior gradient estimates for mean curvature equations on
+  Riemannian manifolds*, arXiv:2610.24745 (2026) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -1452,7 +1457,8 @@ theorem not_hessian_dist_le_curvatureCotangent_of_less_curvature
   have hX_orth : inner ℝ (NormedSpace.fromTangentSpace q X) (q - p) = 0 := by
     rw [show NormedSpace.fromTangentSpace q X = (v : E) from
       ContinuousLinearEquiv.apply_symm_apply _ _]
-    exact (S.mem_orthogonal' (v : E)).mp v.2 (q - p) (Submodule.subset_span (mem_singleton _))
+    exact (S.mem_orthogonal' (v : E)).mp v.property (q - p)
+      (Submodule.subset_span (mem_singleton _))
   refine ⟨X, hX_ne, hX_orth, ?_⟩
   have heq := (hessian_dist_le_curvatureCotangent_euclideanSpace_eq p hne X).1
   have hS_pos : 0 < ‖X‖ ^ 2 - (inner ℝ (mgradient 𝓘(ℝ, E) (dist p) q) X) ^ 2 := by

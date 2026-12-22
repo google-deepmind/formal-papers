@@ -68,7 +68,8 @@ def oneReduce (G : SimpleGraph V) (v x y : V) : SimpleGraph {u : V // u ≠ v} :
   (G.addEdge x y).induce {u : V | u ≠ v}
 
 @[simp] theorem oneReduce_adj (G : SimpleGraph V) (v x y : V) (a b : {u : V // u ≠ v}) :
-    (G.oneReduce v x y).Adj a b ↔ G.Adj a.1 b.1 ∨ (a.1 ≠ b.1 ∧ s(a.1, b.1) = s(x, y)) := by
+    (G.oneReduce v x y).Adj a b ↔
+        G.Adj a.val b.val ∨ (a.val ≠ b.val ∧ s(a.val, b.val) = s(x, y)) := by
   simp [oneReduce]
 
 /-- Combinatorial characterization of a spanning planar $\mathcal{R}_2$-circuit on `V`. -/
@@ -158,13 +159,13 @@ private lemma natCard_induce_map_iso {A B : Type*}
       Nat.card (G₂.induce ((S.map f.toEquiv.toEmbedding : Finset B) : Set B)).edgeSet := by
   let eS : G₁.induce (S : Set A) ≃g
       G₂.induce ((S.map f.toEquiv.toEmbedding : Finset B) : Set B) :=
-    { toFun := fun x ↦ ⟨f x.1, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩)⟩
-      invFun := fun y ↦ ⟨f.symm y.1, by
-        obtain ⟨a, ha, hfa⟩ := Finset.mem_map.mp (Finset.mem_coe.mp y.2)
-        have : f.symm y.1 = a := by rw [← hfa]; exact f.symm_apply_apply a
+    { toFun := fun x ↦ ⟨f x.val, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩)⟩
+      invFun := fun y ↦ ⟨f.symm y.val, by
+        obtain ⟨a, ha, hfa⟩ := Finset.mem_map.mp (Finset.mem_coe.mp y.property)
+        have : f.symm y.val = a := by rw [← hfa]; exact f.symm_apply_apply a
         exact Finset.mem_coe.mpr (this ▸ ha)⟩
-      left_inv := fun x ↦ Subtype.ext (f.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (f.apply_symm_apply y.1)
+      left_inv := fun x ↦ Subtype.ext (f.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (f.apply_symm_apply y.val)
       map_rel_iff' := fun {x y} ↦ f.map_rel_iff }
   exact Nat.card_congr eS.mapEdgeSet
 
@@ -320,17 +321,17 @@ theorem sum_degree_eq_two_mul_add_cross [Fintype V] [DecidableEq V] (G : SimpleG
   rw [Finset.sum_congr rfl hsplit, Finset.sum_add_distrib]
   congr 1
   · have hhs := (G.induce (C : Set V)).sum_degrees_eq_twice_card_edges
-    have hdeg : ∀ v : C, (G.induce (C : Set V)).degree v = (G.neighborFinset v.1 ∩ C).card := by
+    have hdeg : ∀ v : C, (G.induce (C : Set V)).degree v = (G.neighborFinset v.val ∩ C).card := by
       intro v
       rw [← SimpleGraph.card_neighborFinset_eq_degree]
-      refine Finset.card_bij (fun w _ ↦ w.1) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
+      refine Finset.card_bij (fun w _ ↦ w.val) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
       · intro w hw
-        exact Finset.mem_inter.mpr ⟨(G.mem_neighborFinset v.1 w.1).mpr
-          ((SimpleGraph.mem_neighborFinset _ v w).mp hw), w.2⟩
+        exact Finset.mem_inter.mpr ⟨(G.mem_neighborFinset v.val w.val).mpr
+          ((SimpleGraph.mem_neighborFinset _ v w).mp hw), w.property⟩
       · intro u hu
         obtain ⟨hvu, huC⟩ := Finset.mem_inter.mp hu
         exact ⟨⟨u, huC⟩, (SimpleGraph.mem_neighborFinset _ v ⟨u, huC⟩).mpr
-          ((G.mem_neighborFinset v.1 u).mp hvu), rfl⟩
+          ((G.mem_neighborFinset v.val u).mp hvu), rfl⟩
     have hsum : ∑ v ∈ C, (G.neighborFinset v ∩ C).card =
         ∑ v : C, (G.induce (C : Set V)).degree v := by
       rw [← Finset.sum_coe_sort C]
@@ -508,17 +509,17 @@ theorem IsPlanarCircuit.isVertexConnected_two {G : SimpleGraph V} (hG : G.IsPlan
   let B : Finset V := Finset.univ.filter fun x ↦
     ∃ hx : x ∉ s, (G.induce (s : Set V)ᶜ).Reachable v₀ ⟨x, hx⟩
   let A : Finset V := (s ∪ B)ᶜ
-  have huA : u₀.1 ∈ A := by
+  have huA : u₀.val ∈ A := by
     simp only [A, B, Finset.mem_compl, Finset.mem_union, Finset.mem_filter, Finset.mem_univ,
       true_and]
     rintro (h1 | ⟨_, hr⟩)
-    · exact u₀.2 h1
+    · exact u₀.property h1
     · exact huv hr.symm
-  have hvB : v₀.1 ∈ B := by
+  have hvB : v₀.val ∈ B := by
     simp only [B, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact ⟨v₀.2, .rfl⟩
-  have hA_ne : A.Nonempty := ⟨u₀.1, huA⟩
-  have hB_ne : B.Nonempty := ⟨v₀.1, hvB⟩
+    exact ⟨v₀.property, .rfl⟩
+  have hA_ne : A.Nonempty := ⟨u₀.val, huA⟩
+  have hB_ne : B.Nonempty := ⟨v₀.val, hvB⟩
   have hdisj_AB : Disjoint A B := by
     rw [Finset.disjoint_left]; intro x hxA hxB
     exact (Finset.mem_compl.mp hxA) (Finset.mem_union_right _ hxB)
@@ -573,15 +574,15 @@ theorem IsPlanarCircuit.isVertexConnected_two {G : SimpleGraph V} (hG : G.IsPlan
     rw [hS12, hS12_inter, Finset.card_univ] at this
     exact this.symm
   have hS1_ne : S₁ ≠ Finset.univ := fun h ↦ by
-    have : v₀.1 ∈ S₁ := h.symm ▸ Finset.mem_univ _
+    have : v₀.val ∈ S₁ := h.symm ▸ Finset.mem_univ _
     rcases Finset.mem_union.mp this with hvA | hvs
     · exact Finset.disjoint_left.mp hdisj_AB hvA hvB
-    · exact v₀.2 hvs
+    · exact v₀.property hvs
   have hS2_ne : S₂ ≠ Finset.univ := fun h ↦ by
-    have : u₀.1 ∈ S₂ := h.symm ▸ Finset.mem_univ _
+    have : u₀.val ∈ S₂ := h.symm ▸ Finset.mem_univ _
     rcases Finset.mem_union.mp this with huB | hus
     · exact Finset.disjoint_left.mp hdisj_AB huA huB
-    · exact u₀.2 hus
+    · exact u₀.property hus
   have hApos : 1 ≤ A.card := hA_ne.card_pos
   have hBpos : 1 ≤ B.card := hB_ne.card_pos
   have hS1_le : (2 ≤ S₁.card ∧ (G.edgeFinsetOn S₁).card ≤ 2 * S₁.card - 3) ∨ S₁.card = 1 := by
@@ -870,8 +871,9 @@ theorem connected_induce_of_tree [DecidableEq V] (G : SimpleGraph V) [DecidableR
   by_contra hnot
   let A : Finset V := S.filter fun x ↦ ∃ hx : x ∈ S, (G.induce (S : Set V)).Reachable u ⟨x, hx⟩
   let B : Finset V := S \ A
-  have huA : u.1 ∈ A := Finset.mem_filter.mpr ⟨u.2, u.2, .rfl⟩
-  have hvB : v.1 ∈ B := Finset.mem_sdiff.mpr ⟨v.2, fun h ↦ hnot (Finset.mem_filter.mp h).2.2⟩
+  have huA : u.val ∈ A := Finset.mem_filter.mpr ⟨u.property, u.property, .rfl⟩
+  have hvB : v.val ∈ B :=
+      Finset.mem_sdiff.mpr ⟨v.property, fun h ↦ hnot (Finset.mem_filter.mp h).2.2⟩
   have hAS : A ⊆ S := Finset.filter_subset _ _
   have hBS : B ⊆ S := Finset.sdiff_subset
   have hdisj : Disjoint A B := disjoint_sdiff_self_right
@@ -888,10 +890,10 @@ theorem connected_induce_of_tree [DecidableEq V] (G : SimpleGraph V) [DecidableR
   rw [hunion, hcross, add_zero, htree] at hcnt
   have hcard : A.card + B.card = S.card := by
     rw [← Finset.card_union_of_disjoint hdisj, hunion]
-  have hA := hfor A ⟨u.1, huA⟩ hAS
-  have hB := hfor B ⟨v.1, hvB⟩ hBS
-  have hApos : 1 ≤ A.card := Finset.Nonempty.card_pos ⟨u.1, huA⟩
-  have hBpos : 1 ≤ B.card := Finset.Nonempty.card_pos ⟨v.1, hvB⟩
+  have hA := hfor A ⟨u.val, huA⟩ hAS
+  have hB := hfor B ⟨v.val, hvB⟩ hBS
+  have hApos : 1 ≤ A.card := Finset.Nonempty.card_pos ⟨u.val, huA⟩
+  have hBpos : 1 ≤ B.card := Finset.Nonempty.card_pos ⟨v.val, hvB⟩
   omega
 
 end PlanarCircuitBasics
@@ -913,8 +915,9 @@ theorem IsCritical.connected {G : SimpleGraph V} (hG : G.IsPlanarCircuit)
   by_contra hnot
   let A : Finset V := X.filter fun x ↦ ∃ hx : x ∈ X, (G.induce (X : Set V)).Reachable u ⟨x, hx⟩
   let B : Finset V := X \ A
-  have huA : u.1 ∈ A := Finset.mem_filter.mpr ⟨u.2, u.2, .rfl⟩
-  have hvB : v.1 ∈ B := Finset.mem_sdiff.mpr ⟨v.2, fun h ↦ hnot (Finset.mem_filter.mp h).2.2⟩
+  have huA : u.val ∈ A := Finset.mem_filter.mpr ⟨u.property, u.property, .rfl⟩
+  have hvB : v.val ∈ B :=
+      Finset.mem_sdiff.mpr ⟨v.property, fun h ↦ hnot (Finset.mem_filter.mp h).2.2⟩
   have hdisj : Disjoint A B := disjoint_sdiff_self_right
   have hunion : A ∪ B = X := Finset.union_sdiff_of_subset (Finset.filter_subset _ _)
   have hcross : (G.crossEdgeFinset A B).card = 0 := by
@@ -933,11 +936,11 @@ theorem IsCritical.connected {G : SimpleGraph V} (hG : G.IsPlanarCircuit)
   have hA1 : (2 ≤ A.card ∧ (G.edgeFinsetOn A).card ≤ 2 * A.card - 3) ∨ A.card = 1 := by
     by_cases h2 : 2 ≤ A.card
     · exact Or.inl ⟨h2, hG'.2.2 A hAne h2⟩
-    · right; have := Finset.Nonempty.card_pos ⟨u.1, huA⟩; omega
+    · right; have := Finset.Nonempty.card_pos ⟨u.val, huA⟩; omega
   have hB1 : (2 ≤ B.card ∧ (G.edgeFinsetOn B).card ≤ 2 * B.card - 3) ∨ B.card = 1 := by
     by_cases h2 : 2 ≤ B.card
     · exact Or.inl ⟨h2, hG'.2.2 B hBne h2⟩
-    · right; have := Finset.Nonempty.card_pos ⟨v.1, hvB⟩; omega
+    · right; have := Finset.Nonempty.card_pos ⟨v.val, hvB⟩; omega
   rcases hA1 with ⟨_, hA⟩ | hA <;> rcases hB1 with ⟨_, hB⟩ | hB
   · omega
   · have := card_edgeFinsetOn_eq_zero_of_card_le_one G (by omega : B.card ≤ 1); omega
@@ -970,21 +973,22 @@ theorem IsCritical.isVertexConnected_two {G : SimpleGraph V} (hG : G.IsPlanarCir
   obtain ⟨u₀, v₀, huv⟩ := hnot'
   let sV : Finset V := s.map ⟨Subtype.val, Subtype.val_injective⟩
   have hsV_sub : sV ⊆ X := by
-    intro x hx; obtain ⟨a, _, rfl⟩ := Finset.mem_map.mp hx; exact a.2
+    intro x hx; obtain ⟨a, _, rfl⟩ := Finset.mem_map.mp hx; exact a.property
   have hsV_card : sV.card ≤ 1 := by rw [Finset.card_map]; exact hs1
   let B : Finset V := (X \ sV).filter fun x ↦
     ∃ hx : x ∈ X, ∃ hns : (⟨x, hx⟩ : ↥(X : Set V)) ∉ s,
       ((G.induce (X : Set V)).induce (s : Set ↥(X : Set V))ᶜ).Reachable v₀ ⟨⟨x, hx⟩, hns⟩
   let A : Finset V := (X \ sV) \ B
-  have huA : u₀.1.1 ∈ A := by
-    refine Finset.mem_sdiff.mpr ⟨Finset.mem_sdiff.mpr ⟨u₀.1.2, fun h ↦ ?_⟩, fun h ↦ ?_⟩
+  have huA : u₀.val.val ∈ A := by
+    refine Finset.mem_sdiff.mpr ⟨Finset.mem_sdiff.mpr ⟨u₀.val.property, fun h ↦ ?_⟩, fun h ↦ ?_⟩
     · obtain ⟨a, ha, haeq⟩ := Finset.mem_map.mp h
-      exact u₀.2 (Subtype.ext haeq ▸ ha)
+      exact u₀.property (Subtype.ext haeq ▸ ha)
     · exact huv (Finset.mem_filter.mp h).2.2.2.symm
-  have hvB : v₀.1.1 ∈ B := by
-    refine Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨v₀.1.2, fun h ↦ ?_⟩, v₀.1.2, v₀.2, .rfl⟩
+  have hvB : v₀.val.val ∈ B := by
+    refine Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨v₀.val.property, fun h ↦ ?_⟩,
+        v₀.val.property, v₀.property, .rfl⟩
     obtain ⟨a, ha, haeq⟩ := Finset.mem_map.mp h
-    exact v₀.2 (Subtype.ext haeq ▸ ha)
+    exact v₀.property (Subtype.ext haeq ▸ ha)
   have hdisj_AB : Disjoint A B := disjoint_sdiff_self_left
   have hno_cross : ∀ a ∈ A, ∀ b ∈ B, ¬ G.Adj a b := by
     intro a ha b hb hadj
@@ -1006,8 +1010,8 @@ theorem IsCritical.isVertexConnected_two {G : SimpleGraph V} (hG : G.IsPlanarCir
     exact (Finset.mem_sdiff.mp (Finset.mem_filter.mp hxB).1).2 hxs
   have hS1_card : S₁.card = A.card + sV.card := Finset.card_union_of_disjoint hdisj_sVA.symm
   have hS2_card : S₂.card = B.card + sV.card := Finset.card_union_of_disjoint hdisj_sVB.symm
-  have hApos : 1 ≤ A.card := Finset.Nonempty.card_pos ⟨u₀.1.1, huA⟩
-  have hBpos : 1 ≤ B.card := Finset.Nonempty.card_pos ⟨v₀.1.1, hvB⟩
+  have hApos : 1 ≤ A.card := Finset.Nonempty.card_pos ⟨u₀.val.val, huA⟩
+  have hBpos : 1 ≤ B.card := Finset.Nonempty.card_pos ⟨v₀.val.val, hvB⟩
   have hS12 : S₁ ∪ S₂ = X := by
     ext x
     simp only [S₁, S₂, A, Finset.mem_union, Finset.mem_sdiff]

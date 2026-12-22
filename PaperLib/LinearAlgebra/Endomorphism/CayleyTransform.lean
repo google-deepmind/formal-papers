@@ -45,6 +45,11 @@ ones without power-series exponentials or logarithms:
 - `Module.End.forall_bilin_cayleyTransform_eq_iff_skewAdjoint`,
   `Module.End.forall_bilin_eq_iff_invCayleyTransform_skewAdjoint`, `Module.End.zmodFiveDotBilin`,
   `Module.End.zmodFiveSkewEndo`, `Module.End.zmodFiveNonSkewEndo`.
+
+## References
+
+* Colin J. Cotter, *Compatible finite element methods for geophysical fluid dynamics*,
+  arXiv:2302.13337 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -173,22 +178,22 @@ when $2 \in R^\times$. -/
 with `Invertible (2 : R)`, given forward by `signedReflection` and backward by `evenProj`. -/
 def idempotentInvolutionEquiv :
     {e : Module.End R M // IsIdempotentElem e} ≃ {s : Module.End R M // s * s = 1} where
-  toFun e := ⟨signedReflection e.1, signedReflection_mul_self e.2⟩
-  invFun s := ⟨evenProj s.1, isIdempotentElem_evenProj (by rw [sq, s.2])⟩
-  left_inv e := Subtype.ext (evenProj_signedReflection e.1)
-  right_inv s := Subtype.ext (signedReflection_evenProj s.1)
+  toFun e := ⟨signedReflection e.val, signedReflection_mul_self e.property⟩
+  invFun s := ⟨evenProj s.val, isIdempotentElem_evenProj (by rw [sq, s.property])⟩
+  left_inv e := Subtype.ext (evenProj_signedReflection e.val)
+  right_inv s := Subtype.ext (signedReflection_evenProj s.val)
 
 /-- Forward coercion of `idempotentInvolutionEquiv` applies `signedReflection`. -/
 @[simp, grind =]
 theorem coe_idempotentInvolutionEquiv_apply
     (e : {e : Module.End R M // IsIdempotentElem e}) :
-    (idempotentInvolutionEquiv e : Module.End R M) = signedReflection e.1 := rfl
+    (idempotentInvolutionEquiv e : Module.End R M) = signedReflection e.val := rfl
 
 /-- Inverse coercion of `idempotentInvolutionEquiv` applies `evenProj`. -/
 @[simp, grind =]
 theorem coe_idempotentInvolutionEquiv_symm_apply
     (s : {s : Module.End R M // s * s = 1}) :
-    (idempotentInvolutionEquiv.symm s : Module.End R M) = evenProj s.1 := rfl
+    (idempotentInvolutionEquiv.symm s : Module.End R M) = evenProj s.val := rfl
 
 /-- When $2 \in R^\times$ and $e$ is idempotent, the $+1$-eigenspace $\ker(s_e - 1)$ of
 `signedReflection e` equals $\mathrm{im}(e)$. -/
@@ -559,22 +564,23 @@ theorem isUnit_one_sub_invCayleyTransform (u : Module.End R M) (hu : IsUnit (1 +
 \{u \in \mathrm{End}_R(M) \mid \mathrm{IsUnit}(1 + u)\}$ when `Invertible (2 : R)`. -/
 noncomputable def cayleyTransformEquiv :
     {f : Module.End R M // IsUnit (1 - f)} ≃ {u : Module.End R M // IsUnit (1 + u)} where
-  toFun f := ⟨cayleyTransform f.1 f.2, isUnit_one_add_cayleyTransform f.1 f.2⟩
-  invFun u := ⟨invCayleyTransform u.1 u.2, isUnit_one_sub_invCayleyTransform u.1 u.2⟩
-  left_inv f := Subtype.ext (invCayleyTransform_cayleyTransform f.1 f.2 _)
-  right_inv u := Subtype.ext (cayleyTransform_invCayleyTransform u.1 u.2 _)
+  toFun f := ⟨cayleyTransform f.val f.property, isUnit_one_add_cayleyTransform f.val f.property⟩
+  invFun u := ⟨invCayleyTransform u.val u.property, isUnit_one_sub_invCayleyTransform u.val
+      u.property⟩
+  left_inv f := Subtype.ext (invCayleyTransform_cayleyTransform f.val f.property _)
+  right_inv u := Subtype.ext (cayleyTransform_invCayleyTransform u.val u.property _)
 
 /-- Forward coercion of `cayleyTransformEquiv` applies `cayleyTransform`. -/
 @[simp, grind =]
 theorem coe_cayleyTransformEquiv_apply
     (f : {f : Module.End R M // IsUnit (1 - f)}) :
-    (cayleyTransformEquiv f : Module.End R M) = cayleyTransform f.1 f.2 := rfl
+    (cayleyTransformEquiv f : Module.End R M) = cayleyTransform f.val f.property := rfl
 
 /-- Inverse coercion of `cayleyTransformEquiv` applies `invCayleyTransform`. -/
 @[simp, grind =]
 theorem coe_cayleyTransformEquiv_symm_apply
     (u : {u : Module.End R M // IsUnit (1 + u)}) :
-    (cayleyTransformEquiv.symm u : Module.End R M) = invCayleyTransform u.1 u.2 := rfl
+    (cayleyTransformEquiv.symm u : Module.End R M) = invCayleyTransform u.val u.property := rfl
 
 /-- Centralizer invariance of the Cayley transform when $2 \in R^\times$: $\mathcal{C}(f)$
 commutes with $g$ if and only if $f$ commutes with $g$. -/
@@ -654,26 +660,26 @@ theorem isUnit_one_add_of_isNilpotent_sub_one {u : Module.End R M} (hu : IsNilpo
 unipotent endomorphisms over any ring $R$ with `Invertible (2 : R)`. -/
 noncomputable def cayleyNilpotentUnipotentEquiv :
     {f : Module.End R M // IsNilpotent f} ≃ {u : Module.End R M // IsNilpotent (u - 1)} where
-  toFun f := ⟨cayleyTransform f.1 f.2.isUnit_one_sub,
-      (isNilpotent_cayleyTransform_sub_one_iff f.1 f.2.isUnit_one_sub).mpr f.2⟩
-  invFun u := ⟨invCayleyTransform u.1 (isUnit_one_add_of_isNilpotent_sub_one u.2),
-      isNilpotent_invCayleyTransform_of_isNilpotent_sub_one u.2 _⟩
-  left_inv f := Subtype.ext (invCayleyTransform_cayleyTransform f.1 f.2.isUnit_one_sub _)
-  right_inv u := Subtype.ext (cayleyTransform_invCayleyTransform u.1 _ _)
+  toFun f := ⟨cayleyTransform f.val f.property.isUnit_one_sub,
+      (isNilpotent_cayleyTransform_sub_one_iff f.val f.property.isUnit_one_sub).mpr f.property⟩
+  invFun u := ⟨invCayleyTransform u.val (isUnit_one_add_of_isNilpotent_sub_one u.property),
+      isNilpotent_invCayleyTransform_of_isNilpotent_sub_one u.property _⟩
+  left_inv f := Subtype.ext (invCayleyTransform_cayleyTransform f.val f.property.isUnit_one_sub _)
+  right_inv u := Subtype.ext (cayleyTransform_invCayleyTransform u.val _ _)
 
 /-- Forward coercion of `cayleyNilpotentUnipotentEquiv` applies `cayleyTransform`. -/
 @[simp, grind =]
 theorem coe_cayleyNilpotentUnipotentEquiv_apply
     (f : {f : Module.End R M // IsNilpotent f}) :
     (cayleyNilpotentUnipotentEquiv f : Module.End R M) =
-      cayleyTransform f.1 f.2.isUnit_one_sub := rfl
+      cayleyTransform f.val f.property.isUnit_one_sub := rfl
 
 /-- Inverse coercion of `cayleyNilpotentUnipotentEquiv` applies `invCayleyTransform`. -/
 @[simp, grind =]
 theorem coe_cayleyNilpotentUnipotentEquiv_symm_apply
     (u : {u : Module.End R M // IsNilpotent (u - 1)}) :
     (cayleyNilpotentUnipotentEquiv.symm u : Module.End R M) =
-      invCayleyTransform u.1 (isUnit_one_add_of_isNilpotent_sub_one u.2) := rfl
+      invCayleyTransform u.val (isUnit_one_add_of_isNilpotent_sub_one u.property) := rfl
 
 end CayleyInvertibleTwo
 section ZModThreeNilpotentWitness

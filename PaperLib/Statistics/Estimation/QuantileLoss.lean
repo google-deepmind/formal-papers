@@ -68,6 +68,9 @@ projections onto support subspaces, formalized under standard Lean axioms (`prop
   doi:10.2307/1913643.
 * R. Koenker, *Quantile Regression*, Econometric Society Monographs **38**, Cambridge University
   Press, Cambridge (2005), doi:10.1017/cbo9780511754098.
+* Eduard Belitser, Paulo Serra, Alexandra Vegelien, *Robust oracle estimation and uncertainty
+  quantification for possibly sparse quantiles*, arXiv:2211.10279 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 namespace PaperLib.Statistics

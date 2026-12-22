@@ -38,6 +38,11 @@ number, together with concrete sharpness and connectedness-necessity witnesses:
   `SimpleGraph.localAdjMetricDim_completeGraph_erase_edge_four`,
   `SimpleGraph.cliqueNum_triangleDisjointUnionEdge`,
   `SimpleGraph.localAdjMetricDim_triangleDisjointUnionEdge`.
+
+## References
+
+* Ali Ghalavand, Sandi Klavžar, Xueliang Li, *Intertwining local (adjacency) metric dimension
+  with the clique number of a graph*, arXiv:2507.13777 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -209,7 +214,7 @@ private lemma exists_localAdjGen_k4Sub1.{u} {V : Type u} [Fintype V]
           · exact ⟨a, Finset.mem_insert_self a _, iff_of_true had_adj hav⟩)
       (fun c' hc' hcl' ↦ by
         obtain ⟨hT, hiff⟩ := isTriComp_of_component G U c' hc' hcl'
-        have hnot_mem : Finset.univ.image (fun z : c' ↦ z.1.1) ∉ badTriples G a b c d := by
+        have hnot_mem : Finset.univ.image (fun z : c' ↦ z.val.val) ∉ badTriples G a b c d := by
           rw [hbad]
           exact Finset.notMem_empty _
         rw [mem_badTriples] at hnot_mem
@@ -221,7 +226,7 @@ private lemma exists_localAdjGen_k4Sub1.{u} {V : Type u} [Fintype V]
             x, hxT, hax hax'⟩)
       (by omega)
     exact ⟨S, hgen, hle⟩
-  · obtain ⟨T₀, hT₀_mem⟩ := Finset.nonempty_iff_ne_empty.mpr hbad
+  · obtain ⟨T₀, hT₀_mem⟩ := Finset.ne_empty_iff_nonempty.mp hbad
     obtain ⟨hT₀, hno_ab⟩ := (mem_badTriples G a b c d T₀).mp hT₀_mem
     have case2_for : ∀ (u w : V), u ≠ w → G.Adj a u → G.Adj a w → G.Adj b u → G.Adj b w →
         ¬ G.Adj u w → ({a, b, u, w} : Finset V) = {a, b, c, d} →
@@ -310,7 +315,7 @@ private lemma exists_localAdjGen_k4Sub1.{u} {V : Type u} [Fintype V]
                 (hT₀uw.closed x₃ hx₃T₀ z (fun h ↦ hzU (Finset.mem_union_left _ h)) hpz))).elim)
           (fun c' hc' hcl' ↦ by
             obtain ⟨hT', hiff⟩ := isTriComp_of_component G U₂ c' hc' hcl'
-            let T' := Finset.univ.image (fun z : c' ↦ z.1.1)
+            let T' := Finset.univ.image (fun z : c' ↦ z.val.val)
             have hT'pos : 0 < T'.card := by
               have h3 : T'.card = 3 := hT'.card_eq
               omega
@@ -517,7 +522,7 @@ private lemma exists_localAdjGen_diamondFree.{u} {V : Type u} [Fintype V]
         tauto
       by_cases h_tri_ok : ∀ c' : (G.induce {v' : V | v' ∉ U}).ConnectedComponent,
           Nat.card c' = 3 → c'.toSimpleGraph.IsClique Set.univ →
-          ∃ w ∈ SU, ∃ x : c', G.Adj w x.1.1
+          ∃ w ∈ SU, ∃ x : c', G.Adj w x.val.val
       · obtain ⟨S, _, hgen, hle⟩ := component_gluing G hcf ih U SU
           ⟨a, Finset.mem_insert_self a _⟩
           (fun p hpU hpSU q hqU hqSU hpq ↦ by
@@ -553,7 +558,7 @@ private lemma exists_localAdjGen_diamondFree.{u} {V : Type u} [Fintype V]
       · push Not at h_tri_ok
         obtain ⟨c', hc', hcl', hno_SU⟩ := h_tri_ok
         obtain ⟨hT₀, _⟩ := isTriComp_of_component G U c' hc' hcl'
-        let T₀ := Finset.univ.image (fun z : c' ↦ z.1.1)
+        let T₀ := Finset.univ.image (fun z : c' ↦ z.val.val)
         have hno_SU' : ∀ w ∈ SU, ∀ x ∈ T₀, ¬ G.Adj w x := by
           intro w hw x hx hwx
           obtain ⟨z, _, rfl⟩ := Finset.mem_image.mp hx
@@ -724,7 +729,7 @@ private lemma exists_localAdjGen_diamondFree.{u} {V : Type u} [Fintype V]
         tauto
       by_cases h_tri_ok : ∀ c' : (G.induce {v' : V | v' ∉ U}).ConnectedComponent,
           Nat.card c' = 3 → c'.toSimpleGraph.IsClique Set.univ →
-          ∃ w ∈ SU, ∃ x : c', G.Adj w x.1.1
+          ∃ w ∈ SU, ∃ x : c', G.Adj w x.val.val
       · obtain ⟨S, _, hgen, hle⟩ := component_gluing G hcf ih U SU
           ⟨a, Finset.mem_insert_self a _⟩
           (fun p hpU hpSU q hqU hqSU hpq ↦ by
@@ -746,7 +751,7 @@ private lemma exists_localAdjGen_diamondFree.{u} {V : Type u} [Fintype V]
       · push Not at h_tri_ok
         obtain ⟨c', hc', hcl', hno_SU⟩ := h_tri_ok
         obtain ⟨hT₀, _⟩ := isTriComp_of_component G U c' hc' hcl'
-        have hno_ab : ∀ x ∈ Finset.univ.image (fun z : c' ↦ z.1.1),
+        have hno_ab : ∀ x ∈ Finset.univ.image (fun z : c' ↦ z.val.val),
             ¬ G.Adj a x ∧ ¬ G.Adj b x := by
           intro x hx
           obtain ⟨z, _, rfl⟩ := Finset.mem_image.mp hx

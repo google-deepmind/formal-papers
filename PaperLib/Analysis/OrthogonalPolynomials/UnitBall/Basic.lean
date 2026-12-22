@@ -8,7 +8,12 @@ public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Jacobi Measures, Orthogonal Polynomial Submodules, and Paraboloid Lifts on the Unit Ball
@@ -37,6 +42,11 @@ paraboloid homogenization lift under standard Lean axioms.
   `UnitBallJacobi.eval_neg_of_mem_ballOrthogonalSubmodule`,
   `UnitBallJacobi.paraboloidBallLift`, `UnitBallJacobi.eval_paraboloidBallLift`,
   `UnitBallJacobi.sliceMarginalPoly`, `UnitBallJacobi.eval_sliceMarginalPoly`.
+
+## References
+
+* Yuan Xu, *Fourier orthogonal series on a paraboloid*, arXiv:2108.00247 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -967,7 +977,8 @@ def ballOrthogonalEquivLp {d : ℕ} {μ : ℝ} (hμ : -1 / 2 < μ) (n : ℕ) :
   LinearEquiv.ofBijective ((toBallLp d μ).restrict (p := ballOrthogonalSubmodule d μ n)
       (q := ballOrthogonalLpSubmodule d μ n) fun _ hx ↦ Submodule.mem_map_of_mem hx)
     ⟨fun _ _ hpq ↦ Subtype.ext (toBallLp_injective hμ (congrArg Subtype.val hpq)), fun y ↦ by
-        rcases Submodule.mem_map.mp y.2 with ⟨p, hp, hpeq⟩; exact ⟨⟨p, hp⟩, Subtype.ext hpeq⟩⟩
+        rcases Submodule.mem_map.mp y.property with ⟨p, hp, hpeq⟩; exact ⟨⟨p, hp⟩, Subtype.ext
+            hpeq⟩⟩
 
 @[simp] theorem coe_ballOrthogonalEquivLp_apply {d : ℕ} {μ : ℝ} (hμ : -1 / 2 < μ) (n : ℕ)
     (p : ballOrthogonalSubmodule d μ n) :

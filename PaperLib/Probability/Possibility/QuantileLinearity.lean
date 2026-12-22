@@ -29,6 +29,11 @@ finite-sum linearity of `parametricExpectation` ($E_\lambda$) across all $\lambd
   `ProbabilityTheory.parametricExpectation_sub_const`,
   `ProbabilityTheory.parametricExpectation_sum`: additivity, shift equivariance, and finite-sum
   linearity over `IsPossibilisticIndepFamily`.
+
+## References
+
+* Irina Georgescu, *Inventory problems and the parametric measure $m_{\lambda}$*,
+  arXiv:2408.02700 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

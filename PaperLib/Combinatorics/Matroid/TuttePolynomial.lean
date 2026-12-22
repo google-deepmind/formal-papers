@@ -23,6 +23,11 @@ Develops Tutte's corank-nullity polynomial `Matroid.tuttePoly`, the characterist
 - `Matroid.crapoBeta`, `Matroid.coeff_X_zero_tuttePoly_eq_crapoBeta`, `Matroid.crapoBeta_nonneg`,
   `Matroid.dual_crapoBeta_eq`, `Matroid.IsSeparator.crapoBeta_eq_zero`,
   `Matroid.connected_of_crapoBeta_pos`, `Matroid.unif_crapoBeta`: Crapo's beta invariant.
+
+## References
+
+* Himadri Shekhar Chakraborty, Tsuyoshi Miezaki, Chong Zheng, *Weighted Tutte-Grothendieck
+  polynomials of graphs*, arXiv:2203.14366 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -841,7 +846,7 @@ theorem coeff_X_zero_tuttePoly_eq_crapoBeta [M.Finite] [M.Nonempty] :
       have : (M ／ {e}).Nonempty := ⟨by rwa [contract_ground]⟩
       rw [tuttePoly_eq_add_of_not_isLoop_of_not_isColoop he hl hc,
         crapoBeta_eq_add_of_not_isLoop_of_not_isColoop he hl hc,
-        AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+        AddMonoidAlgebra.coeff_add, add_apply,
         ih (M ＼ {e}) (deleteElem_ncard_lt he), ih (M ／ {e}) (contractElem_ncard_lt he)]
 
 /-- Crapo's beta invariant is nonnegative for every finite matroid `M`. -/
@@ -923,7 +928,7 @@ theorem connected_of_crapoBeta_pos [M.Finite] (hβ : 0 < M.crapoBeta) : M.Connec
     intro hne
     refine Subset.antisymm hX.subset_ground (by_contra fun hnot ↦ ?_)
     obtain ⟨x, hxE, hxX⟩ := not_subset.mp hnot
-    exact hβ.ne' (hX.crapoBeta_eq_zero (nonempty_iff_ne_empty.mpr hne) ⟨x, hxE, hxX⟩)⟩
+    exact hβ.ne' (hX.crapoBeta_eq_zero (ne_empty_iff_nonempty.mp hne) ⟨x, hxE, hxX⟩)⟩
 
 private lemma unif_not_isLoop_of_pos {k n : ℕ} (hk : 1 ≤ k) (x : Fin (n + 1)) :
     ¬ (unif k (n + 1)).IsLoop x := by

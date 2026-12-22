@@ -41,6 +41,11 @@ $1 < p < \infty$:
   inequality for $1 < p \le 2$.
 - `MeasureTheory.Lp.norm_add_sq_eq_of_isBirkhoffOrthogonal_two`: Hilbert Pythagorean identity
   at $p = 2$.
+
+## References
+
+* Raymond Centner, Raymond Cheng, Christopher Felder, *Optimal Polynomial Approximants in
+  $H^p$*, arXiv:2305.16068 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

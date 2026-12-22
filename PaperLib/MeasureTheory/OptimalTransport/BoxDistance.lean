@@ -33,6 +33,11 @@ triangle inequalities for both distances.
   `MetricMeasure.orientedBoxEDist_triangle`, `MetricMeasure.orientedBoxDist_triangle`:
   bounds, symmetry, self-vanishing, and gluing triangle inequalities for symmetric and oriented
   Box distances.
+
+## References
+
+* Shigeaki Yokota, *Metrization of the Fell Topology and the Wijsman Topology for the Box Metric
+  on Closed Downward Families*, arXiv:2610.27795 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -205,7 +210,7 @@ theorem exists_map_ofProbMeasure_of_eq (X : FullProbMMSpace) {Y : Type} [MetricS
   refine ⟨hmeas, ?_⟩
   ext s hs
   have hs_val : MeasurableSet (Subtype.val '' s) :=
-    (MeasurableEmbedding.subtype_coe M.isClosed_support.measurableSet).measurableSet_image.mpr hs
+    (MeasurableEmbedding.subtypeVal M.isClosed_support.measurableSet).measurableSet_image.mpr hs
   rw [Measure.map_apply hmeas hs]
   have hpre : f ⁻¹' s = u ⁻¹' (Subtype.val '' s) := by
     ext x
@@ -310,11 +315,11 @@ $\mathrm{dis}(S) = \sup_{(x,y),(x',y')\in S} |d_X(x,x') - d_Y(y,y')|$
 of a subset $S \subseteq X \times Y$, with $\mathrm{dis}(\emptyset) = \infty$. -/
 @[expose] def setDistortion {X Y : FullProbMMSpace} (S : Set (X.carrier × Y.carrier)) : ℝ≥0∞ :=
   if S = ∅ then ∞ else
-    ⨆ (p : S) (q : S), ENNReal.ofReal |dist p.1.1 q.1.1 - dist p.1.2 q.1.2|
+    ⨆ (p : S) (q : S), ENNReal.ofReal |dist p.val.1 q.val.1 - dist p.val.2 q.val.2|
 
 theorem setDistortion_def {X Y : FullProbMMSpace} (S : Set (X.carrier × Y.carrier)) :
     setDistortion S = if S = ∅ then ∞ else
-      ⨆ (p : S) (q : S), ENNReal.ofReal |dist p.1.1 q.1.1 - dist p.1.2 q.1.2| := rfl
+      ⨆ (p : S) (q : S), ENNReal.ofReal |dist p.val.1 q.val.1 - dist p.val.2 q.val.2| := rfl
 
 @[simp]
 theorem setDistortion_empty {X Y : FullProbMMSpace} :
@@ -326,11 +331,11 @@ $\mathrm{dis}_\succ(S) = \sup_{(x,y),(x',y')\in S} (d_Y(y,y') - d_X(x,x'))$
 of a subset $S \subseteq X \times Y$, with $\mathrm{dis}_\succ(\emptyset) = 0$. -/
 @[expose] def orientedSetDistortion {X Y : FullProbMMSpace}
     (S : Set (X.carrier × Y.carrier)) : ℝ≥0∞ :=
-  ⨆ (p : S) (q : S), ENNReal.ofReal (dist p.1.2 q.1.2 - dist p.1.1 q.1.1)
+  ⨆ (p : S) (q : S), ENNReal.ofReal (dist p.val.2 q.val.2 - dist p.val.1 q.val.1)
 
 theorem orientedSetDistortion_def {X Y : FullProbMMSpace} (S : Set (X.carrier × Y.carrier)) :
     orientedSetDistortion S =
-      ⨆ (p : S) (q : S), ENNReal.ofReal (dist p.1.2 q.1.2 - dist p.1.1 q.1.1) := rfl
+      ⨆ (p : S) (q : S), ENNReal.ofReal (dist p.val.2 q.val.2 - dist p.val.1 q.val.1) := rfl
 
 @[simp]
 theorem orientedSetDistortion_empty {X Y : FullProbMMSpace} :
@@ -420,7 +425,7 @@ theorem boxEDist_le_one (X Y : FullProbMMSpace) : boxEDist X Y ≤ 1 := by
   let y₀ : Y.carrier := Classical.arbitrary Y.carrier
   have hS : IsClosed ({(x₀, y₀)} : Set (X.carrier × Y.carrier)) := isClosed_singleton
   refine (boxEDist_le_of_isClosed (prodCoupling X Y) hS).trans (max_le ?_ tsub_le_self)
-  have hne : ({(x₀, y₀)} : Set (X.carrier × Y.carrier)) ≠ ∅ := Set.singleton_ne_empty _
+  have hne : ({(x₀, y₀)} : Set (X.carrier × Y.carrier)) ≠ ∅ := (Set.singleton_nonempty _).ne_empty
   simp [setDistortion_def, hne]
 
 theorem boxEDist_ne_top (X Y : FullProbMMSpace) : boxEDist X Y ≠ ∞ :=
@@ -514,9 +519,9 @@ theorem boxEDist_comm (X Y : FullProbMMSpace) : boxEDist X Y = boxEDist Y X := b
       ⟨by rw [Measure.map_apply continuous_swap.measurable MeasurableSet.univ, Set.preimage_univ]
           exact measure_univ⟩⟩,
       ⟨by change (mπ.map Prod.swap).fst = A.space.reference
-          rw [Measure.fst_map_swap]; exact π.property.2,
+          rw [Measure.fst_map_swap]; exact π.property.snd_eq,
        by change (mπ.map Prod.swap).snd = B.space.reference
-          rw [Measure.snd_map_swap]; exact π.property.1⟩⟩
+          rw [Measure.snd_map_swap]; exact π.property.fst_eq⟩⟩
   let S' : Set (A.carrier × B.carrier) := Prod.swap ⁻¹' S
   have hS' : IsClosed S' := hS.preimage continuous_swap
   refine (boxEDist_le_of_isClosed π' hS').trans ?_
@@ -524,12 +529,12 @@ theorem boxEDist_comm (X Y : FullProbMMSpace) : boxEDist X Y = boxEDist Y X := b
     by_cases hSne : S = ∅
     · subst hSne; simp [S']
     · have hS'ne : S' ≠ ∅ := by
-        obtain ⟨⟨b, a⟩, hba⟩ := Set.nonempty_iff_ne_empty.mpr hSne
+        obtain ⟨⟨b, a⟩, hba⟩ := Set.ne_empty_iff_nonempty.mp hSne
         exact Set.Nonempty.ne_empty ⟨(a, b), hba⟩
       simp only [setDistortion_def, hSne, hS'ne, ↓reduceIte, iSup_le_iff]
       rintro ⟨⟨a₁, b₁⟩, h₁⟩ ⟨⟨a₂, b₂⟩, h₂⟩
       simpa [abs_sub_comm] using le_iSup₂ (f := fun (p : S) (q : S) ↦
-        ENNReal.ofReal |dist p.1.1 q.1.1 - dist p.1.2 q.1.2|) ⟨(b₁, a₁), h₁⟩ ⟨(b₂, a₂), h₂⟩
+        ENNReal.ofReal |dist p.val.1 q.val.1 - dist p.val.2 q.val.2|) ⟨(b₁, a₁), h₁⟩ ⟨(b₂, a₂), h₂⟩
   have hmass : (π' : Measure (A.carrier × B.carrier)) S' =
       (π : Measure (B.carrier × A.carrier)) S := by
     change (mπ.map Prod.swap) S' = mπ S
@@ -693,11 +698,13 @@ theorem boxEDist_triangle (X Y Z : FullProbMMSpace) :
     have hd1 : ENNReal.ofReal |dist x₁ x₂ - dist y₁ y₂| ≤ setDistortion S₁₂ := by
       simp only [setDistortion_def, h12_empty, ↓reduceIte]
       exact le_iSup₂ (f := fun (p : S₁₂) (q : S₁₂) ↦
-        ENNReal.ofReal |dist p.1.1 q.1.1 - dist p.1.2 q.1.2|) ⟨(x₁, y₁), hy₁_12⟩ ⟨(x₂, y₂), hy₂_12⟩
+        ENNReal.ofReal |dist p.val.1 q.val.1 -
+          dist p.val.2 q.val.2|) ⟨(x₁, y₁), hy₁_12⟩ ⟨(x₂, y₂), hy₂_12⟩
     have hd2 : ENNReal.ofReal |dist y₁ y₂ - dist z₁ z₂| ≤ setDistortion S₂₃ := by
       simp only [setDistortion_def, h23_empty, ↓reduceIte]
       exact le_iSup₂ (f := fun (p : S₂₃) (q : S₂₃) ↦
-        ENNReal.ofReal |dist p.1.1 q.1.1 - dist p.1.2 q.1.2|) ⟨(y₁, z₁), hy₁_23⟩ ⟨(y₂, z₂), hy₂_23⟩
+        ENNReal.ofReal |dist p.val.1 q.val.1 -
+          dist p.val.2 q.val.2|) ⟨(y₁, z₁), hy₁_23⟩ ⟨(y₂, z₂), hy₂_23⟩
     calc ENNReal.ofReal |dist x₁ x₂ - dist z₁ z₂|
         ≤ ENNReal.ofReal (|dist x₁ x₂ - dist y₁ y₂| + |dist y₁ y₂ - dist z₁ z₂|) :=
           ENNReal.ofReal_le_ofReal (abs_sub_le _ _ _)
@@ -761,11 +768,13 @@ theorem orientedBoxEDist_triangle (X Y Z : FullProbMMSpace) :
   have hd1 : ENNReal.ofReal (dist y₁ y₂ - dist x₁ x₂) ≤ orientedSetDistortion S₁₂ := by
     rw [orientedSetDistortion_def]
     exact le_iSup₂ (f := fun (p : S₁₂) (q : S₁₂) ↦
-      ENNReal.ofReal (dist p.1.2 q.1.2 - dist p.1.1 q.1.1)) ⟨(x₁, y₁), hy₁_12⟩ ⟨(x₂, y₂), hy₂_12⟩
+      ENNReal.ofReal (dist p.val.2 q.val.2 -
+        dist p.val.1 q.val.1)) ⟨(x₁, y₁), hy₁_12⟩ ⟨(x₂, y₂), hy₂_12⟩
   have hd2 : ENNReal.ofReal (dist z₁ z₂ - dist y₁ y₂) ≤ orientedSetDistortion S₂₃ := by
     rw [orientedSetDistortion_def]
     exact le_iSup₂ (f := fun (p : S₂₃) (q : S₂₃) ↦
-      ENNReal.ofReal (dist p.1.2 q.1.2 - dist p.1.1 q.1.1)) ⟨(y₁, z₁), hy₁_23⟩ ⟨(y₂, z₂), hy₂_23⟩
+      ENNReal.ofReal (dist p.val.2 q.val.2 -
+        dist p.val.1 q.val.1)) ⟨(y₁, z₁), hy₁_23⟩ ⟨(y₂, z₂), hy₂_23⟩
   calc ENNReal.ofReal (dist z₁ z₂ - dist x₁ x₂)
       = ENNReal.ofReal ((dist y₁ y₂ - dist x₁ x₂) + (dist z₁ z₂ - dist y₁ y₂)) := by
           congr 1; ring

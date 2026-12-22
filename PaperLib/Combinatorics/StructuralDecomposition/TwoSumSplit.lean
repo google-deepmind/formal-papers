@@ -42,8 +42,8 @@ noncomputable def isoMap (M : Matroid α) {f : α → β} (hf : InjOn f M.E) :
     let e : M.E ≃ (M.map f hf).E :=
       (Equiv.Set.imageOfInjOn f M.E hf).trans
         (Equiv.subtypeEquivRight fun _ ↦ by rw [map_ground])
-    have he_val : ∀ a : M.E, (e a).1 = f a.1 := fun _ ↦ rfl
-    have he_symm_val : ∀ c : (M.map f hf).E, f (e.symm c).1 = c.1 := fun c ↦ by
+    have he_val : ∀ a : M.E, (e a).val = f a.val := fun _ ↦ rfl
+    have he_symm_val : ∀ c : (M.map f hf).E, f (e.symm c).val = c.val := fun c ↦ by
       rw [← he_val, e.apply_symm_apply]
     refine ext_indep (by simp) fun I _ ↦ ?_
     change ((M.restrictSubtype M.E).mapEquiv e).Indep I ↔
@@ -57,7 +57,8 @@ noncomputable def isoMap (M : Matroid α) {f : α → β} (hf : InjOn f M.E) :
       constructor
       · rintro ⟨b, hb, hbI, rfl⟩
         let c : (M.map f hf).E := ⟨b, hb⟩
-        exact ⟨(e.symm c).1, ⟨(e.symm c).1, (e.symm c).2, ⟨b, hb, hbI, rfl⟩, rfl⟩, he_symm_val c⟩
+        exact ⟨(e.symm c).val, ⟨(e.symm c).val,
+            (e.symm c).property, ⟨b, hb, hbI, rfl⟩, rfl⟩, he_symm_val c⟩
       · rintro ⟨x, ⟨a, ha, ⟨c, hc, hcI, hca⟩, rfl⟩, rfl⟩
         have hfa : f a = c := by simpa only [hca] using he_symm_val ⟨c, hc⟩
         exact ⟨c, hc, hcI, hfa.symm⟩
@@ -75,7 +76,7 @@ noncomputable def isoMap (M : Matroid α) {f : α → β} (hf : InjOn f M.E) :
         · intro haJ
           have hfa : f a ∈ (↑) '' I := hJI.symm ▸ mem_image_of_mem f haJ
           obtain ⟨c, hcI, hfc⟩ := hfa
-          refine ⟨a, hJ.subset_ground haJ, ⟨c.1, c.2, hcI, ?_⟩, rfl⟩
+          refine ⟨a, hJ.subset_ground haJ, ⟨c.val, c.property, hcI, ?_⟩, rfl⟩
           apply e.injective
           rw [e.apply_symm_apply]
           exact Subtype.ext (hfc.trans (he_val ⟨a, hJ.subset_ground haJ⟩).symm)
@@ -83,14 +84,14 @@ noncomputable def isoMap (M : Matroid α) {f : α → β} (hf : InjOn f M.E) :
 
 /-- Coercion value of `isoMap` on elements of `M.E`. -/
 theorem isoMap_toEquiv_coe (M : Matroid α) {f : α → β} (hf : InjOn f M.E) (a : M.E) :
-    ((isoMap M hf).toEquiv a).1 = f a.1 := rfl
+    ((isoMap M hf).toEquiv a).val = f a.val := rfl
 
 /-- Cycle space transport under `Matroid.map`: a vector on `(M.map f hf).E` belongs to the binary
 cycle space of `M.map f hf` iff its pullback along `f` belongs to `M.binaryCycleSpace`. -/
 theorem mem_map_binaryCycleSpace_iff {M : Matroid α} [M.Finite] (hbin : M.IsBinary)
     {f : α → β} (hf : InjOn f M.E) {z : (M.map f hf).E → ZMod 2} :
     z ∈ (M.map f hf).binaryCycleSpace ↔
-      (fun e : M.E ↦ z ⟨f e.1, by rw [map_ground]; exact mem_image_of_mem f e.2⟩) ∈
+      (fun e : M.E ↦ z ⟨f e.val, by rw [map_ground]; exact mem_image_of_mem f e.property⟩) ∈
         M.binaryCycleSpace := by
   classical
   have hfin_map : (M.map f hf).Finite :=
@@ -98,7 +99,7 @@ theorem mem_map_binaryCycleSpace_iff {M : Matroid α} [M.Finite] (hbin : M.IsBin
   have : Finite M.E := M.ground_finite.to_subtype
   have : Finite (M.map f hf).E := hfin_map.ground_finite.to_subtype
   let pull : ((M.map f hf).E → ZMod 2) →ₗ[ZMod 2] (M.E → ZMod 2) :=
-    { toFun := fun w e ↦ w ⟨f e.1, by rw [map_ground]; exact mem_image_of_mem f e.2⟩
+    { toFun := fun w e ↦ w ⟨f e.val, by rw [map_ground]; exact mem_image_of_mem f e.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   let Z' : Submodule (ZMod 2) ((M.map f hf).E → ZMod 2) := M.binaryCycleSpace.comap pull
@@ -140,38 +141,38 @@ theorem mem_map_binaryCycleSpace_iff {M : Matroid α} [M.Finite] (hbin : M.IsBin
       have hw'mem : w' ∈ Z' := by change pull w' ∈ M.binaryCycleSpace; rwa [hpull]
       have hw'0 := hZ' w' hw'mem fun y hy ↦ by
         let a : M.E := (Equiv.Set.imageOfInjOn f M.E hf).symm y
-        have haJ : a.1 ∈ J := hsupp a hy
-        have hfa : f a.1 = y.1 := congr_arg Subtype.val
+        have haJ : a.val ∈ J := hsupp a hy
+        have hfa : f a.val = y.val := congr_arg Subtype.val
           ((Equiv.Set.imageOfInjOn f M.E hf).apply_symm_apply y)
         exact hfa ▸ haJ.2
       rw [← hpull, hw'0, map_zero]
     · intro hM' w hw hsupp
-      have h0 := hM' (pull w) hw fun e he ↦ ⟨e.2, hsupp _ he⟩
+      have h0 := hM' (pull w) hw fun e he ↦ ⟨e.property, hsupp _ he⟩
       ext y
       let a : M.E := (Equiv.Set.imageOfInjOn f M.E hf).symm y
-      have hfa : f a.1 = y.1 := congr_arg Subtype.val
+      have hfa : f a.val = y.val := congr_arg Subtype.val
         ((Equiv.Set.imageOfInjOn f M.E hf).apply_symm_apply y)
       have ha0 := congr_fun h0 a
-      change w ⟨f a.1, _⟩ = 0 at ha0
-      rwa [show (⟨f a.1, _⟩ : (M.map f hf).E) = y from Subtype.ext hfa] at ha0
+      change w ⟨f a.val, _⟩ = 0 at ha0
+      rwa [show (⟨f a.val, _⟩ : (M.map f hf).E) = y from Subtype.ext hfa] at ha0
   rw [binaryCycleSpace_eq_of_ofBinaryCycleSpace_eq hEq]
   rfl
 
 private lemma apply_eq_zero_of_isColoop_of_mem_binaryCycleSpace {M : Matroid α}
-    {e : M.E} (hc : M.IsColoop e.1) {z : M.E → ZMod 2} (hz : z ∈ M.binaryCycleSpace) :
+    {e : M.E} (hc : M.IsColoop e.val) {z : M.E → ZMod 2} (hz : z ∈ M.binaryCycleSpace) :
     z e = 0 := by
   classical
   refine Submodule.span_induction ?_ rfl
     (fun _ _ _ _ hx hy ↦ by simp only [Pi.add_apply, hx, hy, add_zero])
     (fun a _ _ hx ↦ by simp only [Pi.smul_apply, smul_eq_mul, hx, mul_zero]) hz
   rintro w ⟨C, hC, -, hw⟩
-  have heC : e.1 ∉ C := ((isColoop_iff_forall_notMem_isCircuit e.2).mp hc) hC
+  have heC : e.val ∉ C := ((isColoop_iff_forall_notMem_isCircuit e.property).mp hc) hC
   simp only [hw e, heC, ↓reduceIte]
 
 private lemma ofBinaryCycleSpace_eq_of_ground_eq {E₁ E₂ : Set α} [Finite E₁] [Finite E₂]
     {Z₁ : Submodule (ZMod 2) (E₁ → ZMod 2)} {Z₂ : Submodule (ZMod 2) (E₂ → ZMod 2)}
     (hE : E₁ = E₂)
-    (hZ : ∀ z : E₂ → ZMod 2, (fun e : E₁ ↦ z ⟨e.1, hE ▸ e.2⟩) ∈ Z₁ ↔ z ∈ Z₂) :
+    (hZ : ∀ z : E₂ → ZMod 2, (fun e : E₁ ↦ z ⟨e.val, hE ▸ e.property⟩) ∈ Z₁ ↔ z ∈ Z₂) :
     ofBinaryCycleSpace E₁ Z₁ = ofBinaryCycleSpace E₂ Z₂ := by
   refine ext_indep (by rw [ofBinaryCycleSpace_ground, ofBinaryCycleSpace_ground, hE]) fun I hI ↦ ?_
   rw [ofBinaryCycleSpace_ground] at hI
@@ -179,14 +180,14 @@ private lemma ofBinaryCycleSpace_eq_of_ground_eq {E₁ E₂ : Set α} [Finite E�
     and_iff_right (hE ▸ hI)]
   constructor
   · intro h1 z hz hsupp
-    have h0 := h1 (fun e : E₁ ↦ z ⟨e.1, hE ▸ e.2⟩) ((hZ z).mpr hz)
-      fun e he ↦ hsupp ⟨e.1, hE ▸ e.2⟩ he
-    ext e; exact congr_fun h0 ⟨e.1, hE.symm ▸ e.2⟩
+    have h0 := h1 (fun e : E₁ ↦ z ⟨e.val, hE ▸ e.property⟩) ((hZ z).mpr hz)
+      fun e he ↦ hsupp ⟨e.val, hE ▸ e.property⟩ he
+    ext e; exact congr_fun h0 ⟨e.val, hE.symm ▸ e.property⟩
   · intro h2 z hz hsupp
-    let z₂ : E₂ → ZMod 2 := fun e ↦ z ⟨e.1, hE.symm ▸ e.2⟩
+    let z₂ : E₂ → ZMod 2 := fun e ↦ z ⟨e.val, hE.symm ▸ e.property⟩
     have hz₂ : z₂ ∈ Z₂ := (hZ z₂).mp (by convert hz)
-    have h0 := h2 z₂ hz₂ fun e he ↦ hsupp ⟨e.1, hE.symm ▸ e.2⟩ he
-    ext e; exact congr_fun h0 ⟨e.1, hE ▸ e.2⟩
+    have h0 := h2 z₂ hz₂ fun e he ↦ hsupp ⟨e.val, hE.symm ▸ e.property⟩ he
+    ext e; exact congr_fun h0 ⟨e.val, hE ▸ e.property⟩
 
 private lemma delete_minor (M : Matroid α) (D : Set α) : M ＼ D ≤m M := ⟨∅, D, by simp⟩
 
@@ -230,7 +231,7 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
   let _ : Fintype M.E := Fintype.ofFinite M.E
   let Z : Submodule (ZMod 2) (M.E → ZMod 2) := M.binaryCycleSpace
   let Z_X : Submodule (ZMod 2) (M.E → ZMod 2) :=
-    { carrier := {z | z ∈ Z ∧ ∀ e : M.E, z e ≠ 0 → e.1 ∈ X}
+    { carrier := {z | z ∈ Z ∧ ∀ e : M.E, z e ≠ 0 → e.val ∈ X}
       add_mem' := fun {u v} hu hv ↦ ⟨Z.add_mem hu.1 hv.1, fun e hne ↦ by
         by_cases h1 : u e = 0
         · simp only [Pi.add_apply, h1, zero_add] at hne; exact hv.2 e hne
@@ -239,7 +240,7 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
       smul_mem' := fun c {u} hu ↦ ⟨Z.smul_mem c hu.1, fun e hne ↦
         hu.2 e (right_ne_zero_of_mul hne)⟩ }
   let Z_Y : Submodule (ZMod 2) (M.E → ZMod 2) :=
-    { carrier := {z | z ∈ Z ∧ ∀ e : M.E, z e ≠ 0 → e.1 ∈ Y}
+    { carrier := {z | z ∈ Z ∧ ∀ e : M.E, z e ≠ 0 → e.val ∈ Y}
       add_mem' := fun {u v} hu hv ↦ ⟨Z.add_mem hu.1 hv.1, fun e hne ↦ by
         by_cases h1 : u e = 0
         · simp only [Pi.add_apply, h1, zero_add] at hne; exact hv.2 e hne
@@ -249,7 +250,7 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
         hu.2 e (right_ne_zero_of_mul hne)⟩ }
   have hfinrank_sub : ∀ (A : Set α) (hAE : A ⊆ M.E)
       (ZA : Submodule (ZMod 2) (M.E → ZMod 2)),
-      (∀ z, z ∈ ZA ↔ z ∈ Z ∧ ∀ e : M.E, z e ≠ 0 → e.1 ∈ A) →
+      (∀ z, z ∈ ZA ↔ z ∈ Z ∧ ∀ e : M.E, z e ≠ 0 → e.val ∈ A) →
       Module.finrank (ZMod 2) ZA + M.rk A = A.ncard := by
     intro A hAE ZA hZA
     let D := M.E \ A
@@ -257,17 +258,17 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
     have : Finite (M ＼ D).E := (M ＼ D).ground_finite.to_subtype
     let lin : (M ＼ D).binaryCycleSpace →ₗ[ZMod 2] ZA :=
       { toFun := fun w ↦
-          ⟨fun e : M.E ↦ if h : e.1 ∈ (M ＼ D).E then w.1 ⟨e.1, h⟩ else 0,
-            (hZA _).mpr ⟨(mem_delete_binaryCycleSpace_iff hbin D).mp w.2, fun e hne ↦ by
-              by_cases h : e.1 ∈ (M ＼ D).E
+          ⟨fun e : M.E ↦ if h : e.val ∈ (M ＼ D).E then w.val ⟨e.val, h⟩ else 0,
+            (hZA _).mpr ⟨(mem_delete_binaryCycleSpace_iff hbin D).mp w.property, fun e hne ↦ by
+              by_cases h : e.val ∈ (M ＼ D).E
               · exact hDE ▸ h
               · simp only [h, ↓reduceDIte, ne_eq, not_true_eq_false] at hne⟩⟩
         map_add' := fun u v ↦ Subtype.ext <| funext fun e ↦ by
-          by_cases h : e.1 ∈ M.E \ D
+          by_cases h : e.val ∈ M.E \ D
           · simp only [delete_ground, h, ↓reduceDIte, Submodule.coe_add, Pi.add_apply]; rfl
           · simp only [delete_ground, h, ↓reduceDIte, Submodule.coe_add, Pi.add_apply, add_zero]
         map_smul' := fun c u ↦ Subtype.ext <| funext fun e ↦ by
-          by_cases h : e.1 ∈ M.E \ D
+          by_cases h : e.val ∈ M.E \ D
           · simp only [delete_ground, h, ↓reduceDIte, Submodule.coe_smul, Pi.smul_apply,
               RingHom.id_apply]; rfl
           · simp only [delete_ground, h, ↓reduceDIte, Submodule.coe_smul, Pi.smul_apply,
@@ -275,18 +276,19 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
     let f : (M ＼ D).binaryCycleSpace ≃ₗ[ZMod 2] ZA :=
       LinearEquiv.ofBijective lin
         ⟨fun u v huv ↦ Subtype.ext <| funext fun e ↦ by
-          have h1 := congr_fun (congr_arg Subtype.val huv) ⟨e.1, hAE (hDE ▸ e.2)⟩
-          simpa only [lin, LinearMap.coe_mk, AddHom.coe_mk, e.2, ↓reduceDIte] using h1,
+          have h1 := congr_fun (congr_arg Subtype.val huv) ⟨e.val, hAE (hDE ▸ e.property)⟩
+          simpa only [lin, LinearMap.coe_mk, AddHom.coe_mk, e.property, ↓reduceDIte] using h1,
          fun w ↦ by
-          let u : (M ＼ D).E → ZMod 2 := fun e ↦ w.1 ⟨e.1, hAE (hDE ▸ e.2)⟩
-          have hu_ext : (fun e : M.E ↦ if h : e.1 ∈ (M ＼ D).E then u ⟨e.1, h⟩ else 0) = w.1 := by
-            ext e; by_cases h : e.1 ∈ (M ＼ D).E
+          let u : (M ＼ D).E → ZMod 2 := fun e ↦ w.val ⟨e.val, hAE (hDE ▸ e.property)⟩
+          have hu_ext : (fun e : M.E ↦ if h : e.val ∈ (M ＼ D).E then u ⟨e.val, h⟩ else 0) =
+              w.val := by
+            ext e; by_cases h : e.val ∈ (M ＼ D).E
             · simp only [h, ↓reduceDIte, u]
             · simp only [h, ↓reduceDIte]
-              exact (by_contra fun hne ↦ h (hDE.symm ▸ ((hZA w.1).mp w.2).2 e hne)).symm
+              exact (by_contra fun hne ↦ h (hDE.symm ▸ ((hZA w.val).mp w.property).2 e hne)).symm
           have hu_mem : u ∈ (M ＼ D).binaryCycleSpace := by
             rw [mem_delete_binaryCycleSpace_iff hbin D, hu_ext]
-            exact ((hZA w.1).mp w.2).1
+            exact ((hZA w.val).mp w.property).1
           exact ⟨⟨u, hu_mem⟩, Subtype.ext hu_ext⟩⟩
     have hdim := ofBinaryCycleSpace_rank_add_finrank (E := (M ＼ D).E) (M ＼ D).binaryCycleSpace
     rw [ofBinaryCycleSpace_binaryCycleSpace_eq (hbin.minor (delete_minor M D))] at hdim
@@ -360,63 +362,63 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
   let D_X := X \ B_X
   let D_Y := Y \ B_Y
   have hcancel : ∀ k : ℕ, ∀ c ∈ Z, c ∉ Z_X ⊔ Z_Y →
-      (Finset.univ.filter fun e : M.E ↦ (e.1 ∈ D_X ∨ e.1 ∈ D_Y) ∧ c e ≠ 0).card = k →
-      ∃ c₀ ∈ Z, c₀ ∉ Z_X ⊔ Z_Y ∧ ∀ e : M.E, c₀ e ≠ 0 → e.1 ∈ B_X ∪ B_Y := by
+      (Finset.univ.filter fun e : M.E ↦ (e.val ∈ D_X ∨ e.val ∈ D_Y) ∧ c e ≠ 0).card = k →
+      ∃ c₀ ∈ Z, c₀ ∉ Z_X ⊔ Z_Y ∧ ∀ e : M.E, c₀ e ≠ 0 → e.val ∈ B_X ∪ B_Y := by
     intro k
     induction k with
     | zero =>
       intro c hc hc_not hcard
       refine ⟨c, hc, hc_not, fun e hne ↦ ?_⟩
-      have he_not : ¬ (e.1 ∈ D_X ∨ e.1 ∈ D_Y) := fun hor ↦ by
+      have he_not : ¬ (e.val ∈ D_X ∨ e.val ∈ D_Y) := fun hor ↦ by
         have hpos : 0 < (Finset.univ.filter fun e : M.E ↦
-            (e.1 ∈ D_X ∨ e.1 ∈ D_Y) ∧ c e ≠ 0).card :=
+            (e.val ∈ D_X ∨ e.val ∈ D_Y) ∧ c e ≠ 0).card :=
           Finset.card_pos.mpr ⟨e, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hor, hne⟩⟩
         omega
-      by_cases heX : e.1 ∈ X
+      by_cases heX : e.val ∈ X
       · left; exact by_contra fun hn ↦ he_not (Or.inl ⟨heX, hn⟩)
-      · right; exact by_contra fun hn ↦ he_not (Or.inr ⟨⟨e.2, heX⟩, hn⟩)
+      · right; exact by_contra fun hn ↦ he_not (Or.inr ⟨⟨e.property, heX⟩, hn⟩)
     | succ k ih =>
       intro c hc hc_not hcard
       obtain ⟨e₀, he₀⟩ := Finset.card_pos.mp (by omega :
-        0 < (Finset.univ.filter fun e : M.E ↦ (e.1 ∈ D_X ∨ e.1 ∈ D_Y) ∧ c e ≠ 0).card)
+        0 < (Finset.univ.filter fun e : M.E ↦ (e.val ∈ D_X ∨ e.val ∈ D_Y) ∧ c e ≠ 0).card)
       obtain ⟨-, he₀D, hce₀⟩ := Finset.mem_filter.mp he₀
       -- Build a fundamental circuit `K` killing `e₀` inside `Z_X` or `Z_Y`.
       have hexK : ∃ zK ∈ Z_X ⊔ Z_Y, zK e₀ = 1 ∧
-          ∀ e : M.E, zK e ≠ 0 → e = e₀ ∨ e.1 ∈ B_X ∪ B_Y := by
+          ∀ e : M.E, zK e ≠ 0 → e = e₀ ∨ e.val ∈ B_X ∪ B_Y := by
         rcases he₀D with ⟨he₀X, he₀BX⟩ | ⟨he₀Y, he₀BY⟩
-        · have hdep : M.Dep (insert e₀.1 B_X) :=
+        · have hdep : M.Dep (insert e₀.val B_X) :=
             ⟨fun hind ↦ he₀BX (hBX.eq_of_subset_indep hind (subset_insert _ _)
               (insert_subset he₀X hBX.subset) ▸ mem_insert _ _),
-             insert_subset e₀.2 hBX.indep.subset_ground⟩
+             insert_subset e₀.property hBX.indep.subset_ground⟩
           obtain ⟨K, hKsub, hK⟩ := hdep.exists_isCircuit_subset
-          have he₀K : e₀.1 ∈ K := by_contra fun hn ↦
+          have he₀K : e₀.val ∈ K := by_contra fun hn ↦
             hK.not_indep (hBX.indep.subset fun a ha ↦
               (hKsub ha).elim (fun h ↦ (hn (h ▸ ha)).elim) id)
-          let zK : M.E → ZMod 2 := fun e ↦ if e.1 ∈ K then 1 else 0
+          let zK : M.E → ZMod 2 := fun e ↦ if e.val ∈ K then 1 else 0
           have hzK_Z : zK ∈ Z := Submodule.subset_span
             ⟨K, hK, M.ground_finite.subset hK.subset_ground, fun _ ↦ rfl⟩
           have hzK_ZX : zK ∈ Z_X := ⟨hzK_Z, fun e hne ↦ by
-            have heK : e.1 ∈ K := by_contra fun hn ↦ hne (by simp [zK, hn])
+            have heK : e.val ∈ K := by_contra fun hn ↦ hne (by simp [zK, hn])
             exact (hKsub heK).elim (· ▸ he₀X) (fun hb ↦ hBX.subset hb)⟩
           refine ⟨zK, Submodule.mem_sup_left hzK_ZX, by simp [zK, he₀K], fun e hne ↦ ?_⟩
-          have heK : e.1 ∈ K := by_contra fun hn ↦ hne (by simp [zK, hn])
+          have heK : e.val ∈ K := by_contra fun hn ↦ hne (by simp [zK, hn])
           exact (hKsub heK).elim (fun h ↦ Or.inl (Subtype.ext h)) (fun hb ↦ Or.inr (Or.inl hb))
-        · have hdep : M.Dep (insert e₀.1 B_Y) :=
+        · have hdep : M.Dep (insert e₀.val B_Y) :=
             ⟨fun hind ↦ he₀BY (hBY.eq_of_subset_indep hind (subset_insert _ _)
               (insert_subset he₀Y hBY.subset) ▸ mem_insert _ _),
-             insert_subset e₀.2 hBY.indep.subset_ground⟩
+             insert_subset e₀.property hBY.indep.subset_ground⟩
           obtain ⟨K, hKsub, hK⟩ := hdep.exists_isCircuit_subset
-          have he₀K : e₀.1 ∈ K := by_contra fun hn ↦
+          have he₀K : e₀.val ∈ K := by_contra fun hn ↦
             hK.not_indep (hBY.indep.subset fun a ha ↦
               (hKsub ha).elim (fun h ↦ (hn (h ▸ ha)).elim) id)
-          let zK : M.E → ZMod 2 := fun e ↦ if e.1 ∈ K then 1 else 0
+          let zK : M.E → ZMod 2 := fun e ↦ if e.val ∈ K then 1 else 0
           have hzK_Z : zK ∈ Z := Submodule.subset_span
             ⟨K, hK, M.ground_finite.subset hK.subset_ground, fun _ ↦ rfl⟩
           have hzK_ZY : zK ∈ Z_Y := ⟨hzK_Z, fun e hne ↦ by
-            have heK : e.1 ∈ K := by_contra fun hn ↦ hne (by simp [zK, hn])
+            have heK : e.val ∈ K := by_contra fun hn ↦ hne (by simp [zK, hn])
             exact (hKsub heK).elim (· ▸ he₀Y) (fun hb ↦ hBY.subset hb)⟩
           refine ⟨zK, Submodule.mem_sup_right hzK_ZY, by simp [zK, he₀K], fun e hne ↦ ?_⟩
-          have heK : e.1 ∈ K := by_contra fun hn ↦ hne (by simp [zK, hn])
+          have heK : e.val ∈ K := by_contra fun hn ↦ hne (by simp [zK, hn])
           exact (hKsub heK).elim (fun h ↦ Or.inl (Subtype.ext h)) (fun hb ↦ Or.inr (Or.inr hb))
       obtain ⟨zK, hzK_sup, hzKe₀, hzK_supp⟩ := hexK
       have hc'_Z : c + zK ∈ Z := Z.add_mem hc (hsup_le hzK_sup)
@@ -427,12 +429,12 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
         have : c = (c + zK) + zK := by rw [add_assoc, hchar2, add_zero]
         exact hc_not (this ▸ (Z_X ⊔ Z_Y).add_mem hmem hzK_sup)
       have hsub_eq : (Finset.univ.filter fun e : M.E ↦
-            (e.1 ∈ D_X ∨ e.1 ∈ D_Y) ∧ (c + zK) e ≠ 0) =
-          (Finset.univ.filter fun e : M.E ↦ (e.1 ∈ D_X ∨ e.1 ∈ D_Y) ∧ c e ≠ 0).erase e₀ := by
+            (e.val ∈ D_X ∨ e.val ∈ D_Y) ∧ (c + zK) e ≠ 0) =
+          (Finset.univ.filter fun e : M.E ↦ (e.val ∈ D_X ∨ e.val ∈ D_Y) ∧ c e ≠ 0).erase e₀ := by
         ext e; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase,
           Pi.add_apply]
         have hnz : ∀ t : ZMod 2, t ≠ 0 → t = 1 := by decide
-        have hzK0_of : e ≠ e₀ → (e.1 ∈ D_X ∨ e.1 ∈ D_Y) → zK e = 0 := fun hne0 heD ↦
+        have hzK0_of : e ≠ e₀ → (e.val ∈ D_X ∨ e.val ∈ D_Y) → zK e = 0 := fun hne0 heD ↦
           by_contra fun hzk ↦ (hzK_supp e hzk).elim hne0 fun hB ↦
             heD.elim
               (fun hdx ↦ hB.elim hdx.2 (fun hby ↦ disjoint_left.mp hXY_disj hdx.1 (hBY.subset hby)))
@@ -449,13 +451,13 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
       refine ih (c + zK) hc'_Z hc'_not ?_
       rw [hsub_eq, Finset.card_erase_of_mem he₀, hcard]; rfl
   obtain ⟨c₀, hc₀, hc₀_not, hc₀_supp⟩ := hcancel _ c_init hc_init hc_init_not rfl
-  obtain ⟨eX, heX_mem, hc₀_eX⟩ : ∃ e : M.E, e.1 ∈ B_X ∧ c₀ e ≠ 0 := by
+  obtain ⟨eX, heX_mem, hc₀_eX⟩ : ∃ e : M.E, e.val ∈ B_X ∧ c₀ e ≠ 0 := by
     by_contra! hnone
     refine hc₀_not (Submodule.mem_sup_right ⟨hc₀, fun e hne ↦ ?_⟩)
     rcases hc₀_supp e hne with hbx | hby
     · exact (hne (hnone e hbx)).elim
     · exact hBY.subset hby
-  obtain ⟨eY, heY_mem, hc₀_eY⟩ : ∃ e : M.E, e.1 ∈ B_Y ∧ c₀ e ≠ 0 := by
+  obtain ⟨eY, heY_mem, hc₀_eY⟩ : ∃ e : M.E, e.val ∈ B_Y ∧ c₀ e ≠ 0 := by
     by_contra! hnone
     refine hc₀_not (Submodule.mem_sup_left ⟨hc₀, fun e hne ↦ ?_⟩)
     rcases hc₀_supp e hne with hbx | hby
@@ -465,13 +467,13 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
   have hc₀_eX1 : c₀ eX = 1 := hnz2 _ hc₀_eX
   have hc₀_eY1 : c₀ eY = 1 := hnz2 _ hc₀_eY
   -- Step 4: Define the two proper minors `N₁, N₂` and characterize their binary cycle spaces.
-  let C_Y := B_Y \ {eY.1}
-  let C_X := B_X \ {eX.1}
+  let C_Y := B_Y \ {eY.val}
+  let C_X := B_X \ {eX.val}
   let N₁ : Matroid α := (M ＼ D_Y) ／ C_Y
   let N₂ : Matroid α := (M ＼ D_X) ／ C_X
   have hN₁_minor : N₁ ≤m M := (contract_minor _ _).trans (delete_minor _ _)
   have hN₂_minor : N₂ ≤m M := (contract_minor _ _).trans (delete_minor _ _)
-  have hN₁_E : N₁.E = insert eY.1 X := by
+  have hN₁_E : N₁.E = insert eY.val X := by
     ext a
     simp only [N₁, contract_ground, delete_ground, mem_sdiff, mem_insert_iff, D_Y, C_Y,
       mem_singleton_iff]
@@ -483,10 +485,10 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
         have haBY : a ∈ B_Y := by_contra fun hn ↦ haDY ⟨⟨haE, haX⟩, hn⟩
         exact by_contra fun hne ↦ haCY ⟨haBY, hne⟩
     · rintro (rfl | haX)
-      · exact ⟨⟨eY.2, fun h ↦ h.2 heY_mem⟩, fun h ↦ h.2 rfl⟩
+      · exact ⟨⟨eY.property, fun h ↦ h.2 heY_mem⟩, fun h ↦ h.2 rfl⟩
       · exact ⟨⟨hXE haX, fun h ↦ disjoint_left.mp hXY_disj haX h.1⟩,
           fun h ↦ disjoint_left.mp hXY_disj haX (hBY.subset h.1)⟩
-  have hN₂_E : N₂.E = insert eX.1 Y := by
+  have hN₂_E : N₂.E = insert eX.val Y := by
     ext a
     simp only [N₂, contract_ground, delete_ground, mem_sdiff, mem_insert_iff, D_X, C_X,
       mem_singleton_iff]
@@ -499,11 +501,11 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
         have haBX : a ∈ B_X := by_contra fun hn ↦ haDX ⟨haX, hn⟩
         exact by_contra fun hne ↦ haCX ⟨haBX, hne⟩
     · rintro (rfl | haY)
-      · exact ⟨⟨eX.2, fun h ↦ h.2 heX_mem⟩, fun h ↦ h.2 rfl⟩
+      · exact ⟨⟨eX.property, fun h ↦ h.2 heX_mem⟩, fun h ↦ h.2 rfl⟩
       · exact ⟨⟨hYE haY, fun h ↦ disjoint_left.mp hXY_disj h.1 haY⟩,
           fun h ↦ disjoint_left.mp hXY_disj (hBX.subset h.1) haY⟩
-  have heY_notX : eY.1 ∉ X := fun h ↦ disjoint_left.mp hXY_disj h (hBY.subset heY_mem)
-  have heX_notY : eX.1 ∉ Y := fun h ↦ disjoint_left.mp hXY_disj (hBX.subset heX_mem) h
+  have heY_notX : eY.val ∉ X := fun h ↦ disjoint_left.mp hXY_disj h (hBY.subset heY_mem)
+  have heX_notY : eX.val ∉ Y := fun h ↦ disjoint_left.mp hXY_disj (hBX.subset heX_mem) h
   have hN₁_card : N₁.E.ncard = X.ncard + 1 := by
     rw [hN₁_E, ncard_insert_of_notMem heY_notX hXfin]
   have hN₂_card : N₂.E.ncard = Y.ncard + 1 := by
@@ -514,37 +516,37 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
   have hN₂_bin : N₂.IsBinary := hbin.minor hN₂_minor
   have hN₁_fin : N₁.Finite := ⟨M.ground_finite.subset hN₁_sub⟩
   have hN₂_fin : N₂.Finite := ⟨M.ground_finite.subset hN₂_sub⟩
-  have heY_N₁ : eY.1 ∈ N₁.E := hN₁_E ▸ mem_insert _ _
-  have heX_N₂ : eX.1 ∈ N₂.E := hN₂_E ▸ mem_insert _ _
+  have heY_N₁ : eY.val ∈ N₁.E := hN₁_E ▸ mem_insert _ _
+  have heX_N₂ : eX.val ∈ N₂.E := hN₂_E ▸ mem_insert _ _
   -- Symmetric cycle-space characterization for `N = (M ＼ D_B) ／ C_B`.
   have hN_cyc : ∀ (A B B_A B_B : Set α) (ZA ZB : Submodule (ZMod 2) (M.E → ZMod 2))
       (eB : M.E) (hAB : Disjoint A B) (hBA_sub : B_A ⊆ A) (hBB_sub : B_B ⊆ B)
-      (hBB_ind : M.Indep B_B) (heB : eB.1 ∈ B_B) (hc₀_eB1 : c₀ eB = 1)
-      (hZA : ∀ w ∈ ZA, w ∈ Z ∧ ∀ e : M.E, w e ≠ 0 → e.1 ∈ A)
-      (hZB : ∀ w ∈ ZB, w ∈ Z ∧ ∀ e : M.E, w e ≠ 0 → e.1 ∈ B)
+      (hBB_ind : M.Indep B_B) (heB : eB.val ∈ B_B) (hc₀_eB1 : c₀ eB = 1)
+      (hZA : ∀ w ∈ ZA, w ∈ Z ∧ ∀ e : M.E, w e ≠ 0 → e.val ∈ A)
+      (hZB : ∀ w ∈ ZB, w ∈ Z ∧ ∀ e : M.E, w e ≠ 0 → e.val ∈ B)
       (hsup_eq : ZA ⊔ ZB = Z_X ⊔ Z_Y)
-      (hc₀_AB : ∀ e : M.E, c₀ e ≠ 0 → e.1 ∈ B_A ∨ e.1 ∈ B_B)
-      (N : Matroid α) (hN_def : N = (M ＼ (B \ B_B)) ／ (B_B \ {eB.1}))
-      (hN_sub : N.E ⊆ M.E) (heB_N : eB.1 ∈ N.E) (hN_fin : N.Finite),
+      (hc₀_AB : ∀ e : M.E, c₀ e ≠ 0 → e.val ∈ B_A ∨ e.val ∈ B_B)
+      (N : Matroid α) (hN_def : N = (M ＼ (B \ B_B)) ／ (B_B \ {eB.val}))
+      (hN_sub : N.E ⊆ M.E) (heB_N : eB.val ∈ N.E) (hN_fin : N.Finite),
       ∀ x : N.E → ZMod 2,
         x ∈ N.binaryCycleSpace ↔
-          ∃ wA ∈ ZA, ∀ e : N.E, (wA + x ⟨eB.1, heB_N⟩ • c₀) ⟨e.1, hN_sub e.2⟩ = x e := by
+          ∃ wA ∈ ZA, ∀ e : N.E, (wA + x ⟨eB.val, heB_N⟩ • c₀) ⟨e.val, hN_sub e.property⟩ = x e := by
     intro A B B_A B_B ZA ZB eB hAB hBA_sub hBB_sub hBB_ind heB hc₀_eB1 hZA hZB hsup_eq hc₀_AB
       N hN_def hN_sub heB_N hN_fin x
     subst hN_def
     let DB := B \ B_B
-    let CB := B_B \ {eB.1}
+    let CB := B_B \ {eB.val}
     have hbinD : (M ＼ DB).IsBinary := hbin.minor (delete_minor M DB)
     rw [mem_contract_binaryCycleSpace_iff hbinD CB]
     constructor
     · rintro ⟨w', hw', hwx⟩
       have hwZ := (mem_delete_binaryCycleSpace_iff hbin DB).mp hw'
-      let w : M.E → ZMod 2 := fun e ↦ if h : e.1 ∈ (M ＼ DB).E then w' ⟨e.1, h⟩ else 0
-      have hw_DB : ∀ e : M.E, e.1 ∈ DB → w e = 0 := fun e he ↦ by
-        have hnot : e.1 ∉ (M ＼ DB).E := by rw [delete_ground]; exact fun h ↦ h.2 he
+      let w : M.E → ZMod 2 := fun e ↦ if h : e.val ∈ (M ＼ DB).E then w' ⟨e.val, h⟩ else 0
+      have hw_DB : ∀ e : M.E, e.val ∈ DB → w e = 0 := fun e he ↦ by
+        have hnot : e.val ∉ (M ＼ DB).E := by rw [delete_ground]; exact fun h ↦ h.2 he
         simp only [w, hnot, ↓reduceDIte]
-      have hw_N : ∀ e : ((M ＼ DB) ／ CB).E, w ⟨e.1, hN_sub e.2⟩ = x e := fun e ↦ by
-        have he2 : e.1 ∈ (M ＼ DB).E \ CB := (contract_ground (M ＼ DB) CB) ▸ e.2
+      have hw_N : ∀ e : ((M ＼ DB) ／ CB).E, w ⟨e.val, hN_sub e.property⟩ = x e := fun e ↦ by
+        have he2 : e.val ∈ (M ＼ DB).E \ CB := (contract_ground (M ＼ DB) CB) ▸ e.property
         simp only [w, he2.1, ↓reduceDIte]
         exact hwx e
       have hdecomp : ∃ wA ∈ ZA, ∃ wB ∈ ZB, ∃ a : ZMod 2, w = wA + wB + a • c₀ := by
@@ -566,7 +568,7 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
         have hBB_ind' : (ofBinaryCycleSpace M.E M.binaryCycleSpace).Indep B_B :=
           hM_BB.symm ▸ hBB_ind
         refine (ofBinaryCycleSpace_indep_iff.mp hBB_ind').2 wB (hZB wB hwB).1 fun e hne ↦ ?_
-        have heB' : e.1 ∈ B := (hZB wB hwB).2 e hne
+        have heB' : e.val ∈ B := (hZB wB hwB).2 e hne
         refine by_contra fun heBB ↦ hne ?_
         have hwe0 : w e = 0 := hw_DB e ⟨heB', heBB⟩
         have hwAe0 : wA e = 0 := by_contra fun h ↦ disjoint_left.mp hAB ((hZA wA hwA).2 e h) heB'
@@ -577,8 +579,8 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
           add_zero] at hval
         exact hval.symm
       rw [hwB_zero, add_zero] at hw_eq
-      have ha_eq : a = x ⟨eB.1, heB_N⟩ := by
-        have h1 := hw_N ⟨eB.1, heB_N⟩
+      have ha_eq : a = x ⟨eB.val, heB_N⟩ := by
+        have h1 := hw_N ⟨eB.val, heB_N⟩
         have hwAeB : wA eB = 0 :=
           by_contra fun h ↦ disjoint_left.mp hAB ((hZA wA hwA).2 eB h) (hBB_sub heB)
         have h2 := congr_fun hw_eq eB
@@ -589,16 +591,16 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
       rw [← ha_eq, ← hw_eq]
       exact hw_N e
     · rintro ⟨wA, hwA, hx⟩
-      let a := x ⟨eB.1, heB_N⟩
+      let a := x ⟨eB.val, heB_N⟩
       let w : M.E → ZMod 2 := wA + a • c₀
       have hwZ : w ∈ Z := Z.add_mem (hZA wA hwA).1 (Z.smul_mem a hc₀)
-      let w' : (M ＼ DB).E → ZMod 2 := fun e ↦ w ⟨e.1, e.2.1⟩
-      have hw'_ext : (fun e : M.E ↦ if h : e.1 ∈ (M ＼ DB).E then w' ⟨e.1, h⟩ else 0) = w := by
-        ext e; by_cases h : e.1 ∈ (M ＼ DB).E
+      let w' : (M ＼ DB).E → ZMod 2 := fun e ↦ w ⟨e.val, e.property.1⟩
+      have hw'_ext : (fun e : M.E ↦ if h : e.val ∈ (M ＼ DB).E then w' ⟨e.val, h⟩ else 0) = w := by
+        ext e; by_cases h : e.val ∈ (M ＼ DB).E
         · simp only [h, ↓reduceDIte, w']
         · simp only [h, ↓reduceDIte]
-          have heDB : e.1 ∈ DB := by
-            rw [delete_ground] at h; exact by_contra fun hn ↦ h ⟨e.2, hn⟩
+          have heDB : e.val ∈ DB := by
+            rw [delete_ground] at h; exact by_contra fun hn ↦ h ⟨e.property, hn⟩
           have hwA0 : wA e = 0 :=
             by_contra fun hn ↦ disjoint_left.mp hAB ((hZA wA hwA).2 e hn) heDB.1
           have hc₀0 : c₀ e = 0 := by_contra fun hn ↦ (hc₀_AB e hn).elim
@@ -608,29 +610,31 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
       exact hx e
   have hN₁_cyc : ∀ x₁ : N₁.E → ZMod 2,
       x₁ ∈ N₁.binaryCycleSpace ↔
-        ∃ wX ∈ Z_X, ∀ e : N₁.E, (wX + x₁ ⟨eY.1, heY_N₁⟩ • c₀) ⟨e.1, hN₁_sub e.2⟩ = x₁ e :=
+        ∃ wX ∈ Z_X, ∀ e : N₁.E, (wX + x₁ ⟨eY.val, heY_N₁⟩ • c₀) ⟨e.val, hN₁_sub e.property⟩ =
+            x₁ e :=
     hN_cyc X Y B_X B_Y Z_X Z_Y eY hXY_disj hBX.subset hBY.subset hBY.indep heY_mem hc₀_eY1
       (fun _ h ↦ h) (fun _ h ↦ h) rfl hc₀_supp N₁ rfl hN₁_sub heY_N₁ hN₁_fin
   have hN₂_cyc : ∀ x₂ : N₂.E → ZMod 2,
       x₂ ∈ N₂.binaryCycleSpace ↔
-        ∃ wY ∈ Z_Y, ∀ e : N₂.E, (wY + x₂ ⟨eX.1, heX_N₂⟩ • c₀) ⟨e.1, hN₂_sub e.2⟩ = x₂ e :=
+        ∃ wY ∈ Z_Y, ∀ e : N₂.E, (wY + x₂ ⟨eX.val, heX_N₂⟩ • c₀) ⟨e.val, hN₂_sub e.property⟩ =
+            x₂ e :=
     hN_cyc Y X B_Y B_X Z_Y Z_X eX hXY_disj.symm hBY.subset hBX.subset hBX.indep heX_mem hc₀_eX1
       (fun _ h ↦ h) (fun _ h ↦ h) (sup_comm Z_Y Z_X) (fun e h ↦ (hc₀_supp e h).symm) N₂ rfl
       hN₂_sub heX_N₂ hN₂_fin
   -- Step 5: Neither `eY` in `N₁` nor `eX` in `N₂` is a loop or coloop.
-  have heY_notLoop : ¬ N₁.IsLoop eY.1 := fun hl ↦ by
-    have hC : N₁.IsCircuit {eY.1} := hl.isCircuit
-    let δ : N₁.E → ZMod 2 := fun e ↦ if e.1 ∈ ({eY.1} : Set α) then 1 else 0
+  have heY_notLoop : ¬ N₁.IsLoop eY.val := fun hl ↦ by
+    have hC : N₁.IsCircuit {eY.val} := hl.isCircuit
+    let δ : N₁.E → ZMod 2 := fun e ↦ if e.val ∈ ({eY.val} : Set α) then 1 else 0
     have hδ : δ ∈ N₁.binaryCycleSpace :=
-      Submodule.subset_span ⟨{eY.1}, hC, finite_singleton _, fun _ ↦ rfl⟩
+      Submodule.subset_span ⟨{eY.val}, hC, finite_singleton _, fun _ ↦ rfl⟩
     obtain ⟨wX, hwX, hEq⟩ := (hN₁_cyc δ).mp hδ
-    have hδ1 : δ ⟨eY.1, heY_N₁⟩ = 1 := by simp [δ]
+    have hδ1 : δ ⟨eY.val, heY_N₁⟩ = 1 := by simp [δ]
     have hwc_Y : wX + c₀ ∈ Z_Y := ⟨Z.add_mem hwX.1 hc₀, fun e hne ↦ by
       refine by_contra fun heY_not ↦ hne ?_
-      have heX : e.1 ∈ X := by_contra fun hn ↦ heY_not ⟨e.2, hn⟩
-      have heN₁ : e.1 ∈ N₁.E := hN₁_E ▸ Or.inr heX
-      have h0 := hEq ⟨e.1, heN₁⟩
-      have hne_ey : e.1 ≠ eY.1 := fun h ↦ heY_notX (h ▸ heX)
+      have heX : e.val ∈ X := by_contra fun hn ↦ heY_not ⟨e.property, hn⟩
+      have heN₁ : e.val ∈ N₁.E := hN₁_E ▸ Or.inr heX
+      have h0 := hEq ⟨e.val, heN₁⟩
+      have hne_ey : e.val ≠ eY.val := fun h ↦ heY_notX (h ▸ heX)
       simpa [δ, hδ1, hne_ey] using h0⟩
     have hchar2 : wX + wX = 0 := funext fun e ↦ by
       have : ∀ t : ZMod 2, t + t = 0 := by decide
@@ -638,25 +642,25 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
     have : c₀ = wX + (wX + c₀) := by rw [← add_assoc, hchar2, zero_add]
     exact hc₀_not (this ▸ (Z_X ⊔ Z_Y).add_mem (Submodule.mem_sup_left hwX)
       (Submodule.mem_sup_right hwc_Y))
-  have heY_notColoop : ¬ N₁.IsColoop eY.1 := fun hc ↦ by
-    let x : N₁.E → ZMod 2 := fun e ↦ c₀ ⟨e.1, hN₁_sub e.2⟩
+  have heY_notColoop : ¬ N₁.IsColoop eY.val := fun hc ↦ by
+    let x : N₁.E → ZMod 2 := fun e ↦ c₀ ⟨e.val, hN₁_sub e.property⟩
     have hx_mem : x ∈ N₁.binaryCycleSpace := (hN₁_cyc x).mpr
       ⟨0, Z_X.zero_mem, fun e ↦ by simp [x, hc₀_eY1]⟩
-    have h0 := apply_eq_zero_of_isColoop_of_mem_binaryCycleSpace (e := ⟨eY.1, heY_N₁⟩) hc hx_mem
+    have h0 := apply_eq_zero_of_isColoop_of_mem_binaryCycleSpace (e := ⟨eY.val, heY_N₁⟩) hc hx_mem
     exact hc₀_eY h0
-  have heX_notLoop : ¬ N₂.IsLoop eX.1 := fun hl ↦ by
-    have hC : N₂.IsCircuit {eX.1} := hl.isCircuit
-    let δ : N₂.E → ZMod 2 := fun e ↦ if e.1 ∈ ({eX.1} : Set α) then 1 else 0
+  have heX_notLoop : ¬ N₂.IsLoop eX.val := fun hl ↦ by
+    have hC : N₂.IsCircuit {eX.val} := hl.isCircuit
+    let δ : N₂.E → ZMod 2 := fun e ↦ if e.val ∈ ({eX.val} : Set α) then 1 else 0
     have hδ : δ ∈ N₂.binaryCycleSpace :=
-      Submodule.subset_span ⟨{eX.1}, hC, finite_singleton _, fun _ ↦ rfl⟩
+      Submodule.subset_span ⟨{eX.val}, hC, finite_singleton _, fun _ ↦ rfl⟩
     obtain ⟨wY, hwY, hEq⟩ := (hN₂_cyc δ).mp hδ
-    have hδ1 : δ ⟨eX.1, heX_N₂⟩ = 1 := by simp [δ]
+    have hδ1 : δ ⟨eX.val, heX_N₂⟩ = 1 := by simp [δ]
     have hwc_X : wY + c₀ ∈ Z_X := ⟨Z.add_mem hwY.1 hc₀, fun e hne ↦ by
       refine by_contra fun heX_not ↦ hne ?_
-      have heY : e.1 ∈ Y := ⟨e.2, heX_not⟩
-      have heN₂ : e.1 ∈ N₂.E := hN₂_E ▸ Or.inr heY
-      have h0 := hEq ⟨e.1, heN₂⟩
-      have hne_ex : e.1 ≠ eX.1 := fun h ↦ heX_notY (h ▸ heY)
+      have heY : e.val ∈ Y := ⟨e.property, heX_not⟩
+      have heN₂ : e.val ∈ N₂.E := hN₂_E ▸ Or.inr heY
+      have h0 := hEq ⟨e.val, heN₂⟩
+      have hne_ex : e.val ≠ eX.val := fun h ↦ heX_notY (h ▸ heY)
       simpa [δ, hδ1, hne_ex] using h0⟩
     have hchar2 : wY + wY = 0 := funext fun e ↦ by
       have : ∀ t : ZMod 2, t + t = 0 := by decide
@@ -664,25 +668,25 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
     have : c₀ = (wY + c₀) + wY := by rw [add_comm wY c₀, add_assoc, hchar2, add_zero]
     exact hc₀_not (this ▸ (Z_X ⊔ Z_Y).add_mem (Submodule.mem_sup_left hwc_X)
       (Submodule.mem_sup_right hwY))
-  have heX_notColoop : ¬ N₂.IsColoop eX.1 := fun hc ↦ by
-    let x : N₂.E → ZMod 2 := fun e ↦ c₀ ⟨e.1, hN₂_sub e.2⟩
+  have heX_notColoop : ¬ N₂.IsColoop eX.val := fun hc ↦ by
+    let x : N₂.E → ZMod 2 := fun e ↦ c₀ ⟨e.val, hN₂_sub e.property⟩
     have hx_mem : x ∈ N₂.binaryCycleSpace := (hN₂_cyc x).mpr
       ⟨0, Z_Y.zero_mem, fun e ↦ by simp [x, hc₀_eX1]⟩
-    have h0 := apply_eq_zero_of_isColoop_of_mem_binaryCycleSpace (e := ⟨eX.1, heX_N₂⟩) hc hx_mem
+    have h0 := apply_eq_zero_of_isColoop_of_mem_binaryCycleSpace (e := ⟨eX.val, heX_N₂⟩) hc hx_mem
     exact hc₀_eX h0
   -- Step 6: Relabel `N₁, N₂` onto `Option α` identifying `eY ↦ none` and `eX ↦ none`.
-  let f₁ : α → Option α := fun a ↦ if a = eY.1 then none else some a
-  let f₂ : α → Option α := fun a ↦ if a = eX.1 then none else some a
+  let f₁ : α → Option α := fun a ↦ if a = eY.val then none else some a
+  let f₂ : α → Option α := fun a ↦ if a = eX.val then none else some a
   have hf₁ : InjOn f₁ N₁.E := fun a _ b _ h ↦ by
     dsimp only [f₁] at h
-    by_cases ha : a = eY.1 <;> by_cases hb : b = eY.1
+    by_cases ha : a = eY.val <;> by_cases hb : b = eY.val
     · exact ha.trans hb.symm
     · simp only [ha, hb, ↓reduceIte] at h; cases h
     · simp only [ha, hb, ↓reduceIte] at h; cases h
     · simp only [ha, hb, ↓reduceIte] at h; exact Option.some.inj h
   have hf₂ : InjOn f₂ N₂.E := fun a _ b _ h ↦ by
     dsimp only [f₂] at h
-    by_cases ha : a = eX.1 <;> by_cases hb : b = eX.1
+    by_cases ha : a = eX.val <;> by_cases hb : b = eX.val
     · exact ha.trans hb.symm
     · simp only [ha, hb, ↓reduceIte] at h; cases h
     · simp only [ha, hb, ↓reduceIte] at h; cases h
@@ -697,20 +701,20 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
     constructor
     · rintro ⟨a, rfl | haX, rfl⟩
       · left; simp [f₁]
-      · right; exact ⟨a, haX, by simp [f₁, show a ≠ eY.1 from fun h ↦ heY_notX (h ▸ haX)]⟩
+      · right; exact ⟨a, haX, by simp [f₁, show a ≠ eY.val from fun h ↦ heY_notX (h ▸ haX)]⟩
     · rintro (rfl | ⟨a, haX, rfl⟩)
-      · exact ⟨eY.1, Or.inl rfl, by simp [f₁]⟩
-      · exact ⟨a, Or.inr haX, by simp [f₁, show a ≠ eY.1 from fun h ↦ heY_notX (h ▸ haX)]⟩
+      · exact ⟨eY.val, Or.inl rfl, by simp [f₁]⟩
+      · exact ⟨a, Or.inr haX, by simp [f₁, show a ≠ eY.val from fun h ↦ heY_notX (h ▸ haX)]⟩
   have hM₂_E : M₂.E = insert none (some '' Y) := by
     rw [map_ground, hN₂_E]
     ext y; simp only [mem_image, mem_insert_iff]
     constructor
     · rintro ⟨a, rfl | haY, rfl⟩
       · left; simp [f₂]
-      · right; exact ⟨a, haY, by simp [f₂, show a ≠ eX.1 from fun h ↦ heX_notY (h ▸ haY)]⟩
+      · right; exact ⟨a, haY, by simp [f₂, show a ≠ eX.val from fun h ↦ heX_notY (h ▸ haY)]⟩
     · rintro (rfl | ⟨a, haY, rfl⟩)
-      · exact ⟨eX.1, Or.inl rfl, by simp [f₂]⟩
-      · exact ⟨a, Or.inr haY, by simp [f₂, show a ≠ eX.1 from fun h ↦ heX_notY (h ▸ haY)]⟩
+      · exact ⟨eX.val, Or.inl rfl, by simp [f₂]⟩
+      · exact ⟨a, Or.inr haY, by simp [f₂, show a ≠ eX.val from fun h ↦ heX_notY (h ▸ haY)]⟩
   have hM₁_fin : M₁.Finite := ⟨by rw [hM₁_E]; exact (hXfin.image some).insert none⟩
   have hM₂_fin : M₂.Finite := ⟨by rw [hM₂_E]; exact (hYfin.image some).insert none⟩
   have hM₁_bin : M₁.IsBinary := iso₁.isBinary_iff.mp hN₁_bin
@@ -733,31 +737,31 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
     have hEq := iso₂.ncard_image (X := N₂.E) Subset.rfl
     rw [iso₂.image_ground] at hEq
     omega
-  have himg₁ : iso₁.image {eY.1} = {none} := by
+  have himg₁ : iso₁.image {eY.val} = {none} := by
     ext y
     simp only [Iso.image_def, mem_image, Subtype.exists, mem_preimage, mem_singleton_iff]
     constructor
     · rintro ⟨w, hw, ⟨a, ha, rfl, hEq⟩, rfl⟩
       have hv := congr_arg Subtype.val hEq
-      change ((isoMap N₁ hf₁).toEquiv ⟨eY.1, ha⟩).1 = w at hv
+      change ((isoMap N₁ hf₁).toEquiv ⟨eY.val, ha⟩).val = w at hv
       rw [isoMap_toEquiv_coe] at hv
       simpa only [f₁, ↓reduceIte] using hv.symm
     · rintro rfl
-      refine ⟨none, hM₁_E ▸ mem_insert _ _, ⟨eY.1, heY_N₁, rfl, Subtype.ext ?_⟩, rfl⟩
-      change ((isoMap N₁ hf₁).toEquiv ⟨eY.1, heY_N₁⟩).1 = none
+      refine ⟨none, hM₁_E ▸ mem_insert _ _, ⟨eY.val, heY_N₁, rfl, Subtype.ext ?_⟩, rfl⟩
+      change ((isoMap N₁ hf₁).toEquiv ⟨eY.val, heY_N₁⟩).val = none
       rw [isoMap_toEquiv_coe]; simp [f₁]
-  have himg₂ : iso₂.image {eX.1} = {none} := by
+  have himg₂ : iso₂.image {eX.val} = {none} := by
     ext y
     simp only [Iso.image_def, mem_image, Subtype.exists, mem_preimage, mem_singleton_iff]
     constructor
     · rintro ⟨w, hw, ⟨a, ha, rfl, hEq⟩, rfl⟩
       have hv := congr_arg Subtype.val hEq
-      change ((isoMap N₂ hf₂).toEquiv ⟨eX.1, ha⟩).1 = w at hv
+      change ((isoMap N₂ hf₂).toEquiv ⟨eX.val, ha⟩).val = w at hv
       rw [isoMap_toEquiv_coe] at hv
       simpa only [f₂, ↓reduceIte] using hv.symm
     · rintro rfl
-      refine ⟨none, hM₂_E ▸ mem_insert _ _, ⟨eX.1, heX_N₂, rfl, Subtype.ext ?_⟩, rfl⟩
-      change ((isoMap N₂ hf₂).toEquiv ⟨eX.1, heX_N₂⟩).1 = none
+      refine ⟨none, hM₂_E ▸ mem_insert _ _, ⟨eX.val, heX_N₂, rfl, Subtype.ext ?_⟩, rfl⟩
+      change ((isoMap N₂ hf₂).toEquiv ⟨eX.val, heX_N₂⟩).val = none
       rw [isoMap_toEquiv_coe]; simp [f₂]
   have hM₁_nl : ¬ M₁.IsLoop none := fun hl ↦ heY_notLoop <| by
     rw [← singleton_dep, ← iso₁.dep_image_iff (singleton_subset_iff.mpr heY_N₁), himg₁]
@@ -795,11 +799,13 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
     rw [← ofBinaryCycleSpace_binaryCycleSpace_eq hM'_bin]
     refine ofBinaryCycleSpace_eq_of_ground_eq hM'_E fun z ↦ ?_
     rw [mem_binarySumCycleSpace, mem_map_binaryCycleSpace_iff hbin]
-    let zM : M.E → ZMod 2 := fun e ↦ z ⟨some e.1, by rw [map_ground]; exact mem_image_of_mem _ e.2⟩
+    let zM : M.E → ZMod 2 :=
+        fun e ↦ z ⟨some e.val, by rw [map_ground]; exact mem_image_of_mem _ e.property⟩
     change (∃ x₁ ∈ M₁.binaryCycleSpace, ∃ x₂ ∈ M₂.binaryCycleSpace,
-        zeroExt x₁ + zeroExt x₂ = zeroExt (fun e : ↑(M₁.E ∆ M₂.E) ↦ z ⟨e.1, hM'_E ▸ e.2⟩)) ↔
+        zeroExt x₁ + zeroExt x₂ =
+            zeroExt (fun e : ↑(M₁.E ∆ M₂.E) ↦ z ⟨e.val, hM'_E ▸ e.property⟩)) ↔
       zM ∈ Z
-    have hz_ext : zeroExt (fun e : ↑(M₁.E ∆ M₂.E) ↦ z ⟨e.1, hM'_E ▸ e.2⟩) = zeroExt z := by
+    have hz_ext : zeroExt (fun e : ↑(M₁.E ∆ M₂.E) ↦ z ⟨e.val, hM'_E ▸ e.property⟩) = zeroExt z := by
       ext y; by_cases hy : y ∈ M₁.E ∆ M₂.E
       · simp [zeroExt_of_mem _ hy, zeroExt_of_mem _ (hM'_E ▸ hy)]
       · have hy' : y ∉ M'.E := by rwa [← hM'_E]
@@ -824,55 +830,57 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
         have := eq_neg_of_add_eq_zero_left hv
         rwa [hneg2] at this
       let a := x₁ ⟨none, hnone_M₁⟩
-      have ha1 : x₁ ⟨f₁ eY.1, by rw [map_ground]; exact mem_image_of_mem f₁ heY_N₁⟩ = a := by
+      have ha1 : x₁ ⟨f₁ eY.val, by rw [map_ground]; exact mem_image_of_mem f₁ heY_N₁⟩ = a := by
         congr 1; exact Subtype.ext (by simp [f₁])
-      have ha2 : x₂ ⟨f₂ eX.1, by rw [map_ground]; exact mem_image_of_mem f₂ heX_N₂⟩ = a := by
-        have hsub : (⟨f₂ eX.1, by rw [map_ground]; exact mem_image_of_mem f₂ heX_N₂⟩ : M₂.E) =
+      have ha2 : x₂ ⟨f₂ eX.val, by rw [map_ground]; exact mem_image_of_mem f₂ heX_N₂⟩ = a := by
+        have hsub : (⟨f₂ eX.val, by rw [map_ground]; exact mem_image_of_mem f₂ heX_N₂⟩ : M₂.E) =
             ⟨none, hnone_M₂⟩ := Subtype.ext (by simp [f₂])
         rw [hsub, ← hxp]
       have hzM_eq : zM = wX + wY + a • c₀ := by
         ext e
-        by_cases heX : e.1 ∈ X
-        · have he_neY : e.1 ≠ eY.1 := fun h ↦ heY_notX (h ▸ heX)
+        by_cases heX : e.val ∈ X
+        · have he_neY : e.val ≠ eY.val := fun h ↦ heY_notX (h ▸ heX)
           have hwY0 : wY e = 0 := by_contra fun hn ↦ disjoint_left.mp hXY_disj heX (hwY.2 e hn)
-          have h1 := hwX_eq ⟨e.1, hN₁_E ▸ Or.inr heX⟩
+          have h1 := hwX_eq ⟨e.val, hN₁_E ▸ Or.inr heX⟩
           rw [ha1] at h1
-          have hnotM₂ : some e.1 ∉ M₂.E := by
+          have hnotM₂ : some e.val ∉ M₂.E := by
             rw [hM₂_E]; rintro (h | ⟨b, hbY, hEq⟩)
             · cases h
             · exact disjoint_left.mp hXY_disj heX ((Option.some.inj hEq) ▸ hbY)
-          have hmemM₁ : some e.1 ∈ M₁.E := hM₁_E ▸ Or.inr (mem_image_of_mem some heX)
-          have hmemM' : some e.1 ∈ M'.E := by rw [map_ground]; exact mem_image_of_mem some e.2
-          have hv := congr_fun hxz (some e.1)
+          have hmemM₁ : some e.val ∈ M₁.E := hM₁_E ▸ Or.inr (mem_image_of_mem some heX)
+          have hmemM' : some e.val ∈ M'.E := by
+              rw [map_ground]; exact mem_image_of_mem some e.property
+          have hv := congr_fun hxz (some e.val)
           simp only [Pi.add_apply, zeroExt_of_mem _ hmemM₁, zeroExt_of_notMem _ hnotM₂,
             add_zero, zeroExt_of_mem _ hmemM'] at hv
-          have hf1e : f₁ e.1 = some e.1 := by simp [f₁, he_neY]
-          have hmemf1 : f₁ e.1 ∈ M₁.E := by
+          have hf1e : f₁ e.val = some e.val := by simp [f₁, he_neY]
+          have hmemf1 : f₁ e.val ∈ M₁.E := by
             rw [map_ground]; exact mem_image_of_mem f₁ (hN₁_E ▸ Or.inr heX)
-          have hsub1 : (⟨f₁ e.1, hmemf1⟩ : M₁.E) = ⟨some e.1, hmemM₁⟩ := Subtype.ext hf1e
-          have h1' : (wX + a • c₀) e = x₁ ⟨some e.1, hmemM₁⟩ := by
+          have hsub1 : (⟨f₁ e.val, hmemf1⟩ : M₁.E) = ⟨some e.val, hmemM₁⟩ := Subtype.ext hf1e
+          have h1' : (wX + a • c₀) e = x₁ ⟨some e.val, hmemM₁⟩ := by
             rw [← hsub1]; exact h1
           simp only [Pi.add_apply, hwY0, add_zero]
           exact hv.symm.trans h1'.symm
-        · have heY : e.1 ∈ Y := ⟨e.2, heX⟩
-          have he_neX : e.1 ≠ eX.1 := fun h ↦ heX_notY (h ▸ heY)
+        · have heY : e.val ∈ Y := ⟨e.property, heX⟩
+          have he_neX : e.val ≠ eX.val := fun h ↦ heX_notY (h ▸ heY)
           have hwX0 : wX e = 0 := by_contra fun hn ↦ disjoint_left.mp hXY_disj (hwX.2 e hn) heY
-          have h2 := hwY_eq ⟨e.1, hN₂_E ▸ Or.inr heY⟩
+          have h2 := hwY_eq ⟨e.val, hN₂_E ▸ Or.inr heY⟩
           rw [ha2] at h2
-          have hnotM₁ : some e.1 ∉ M₁.E := by
+          have hnotM₁ : some e.val ∉ M₁.E := by
             rw [hM₁_E]; rintro (h | ⟨b, hbX, hEq⟩)
             · cases h
             · exact disjoint_left.mp hXY_disj ((Option.some.inj hEq) ▸ hbX) heY
-          have hmemM₂ : some e.1 ∈ M₂.E := hM₂_E ▸ Or.inr (mem_image_of_mem some heY)
-          have hmemM' : some e.1 ∈ M'.E := by rw [map_ground]; exact mem_image_of_mem some e.2
-          have hv := congr_fun hxz (some e.1)
+          have hmemM₂ : some e.val ∈ M₂.E := hM₂_E ▸ Or.inr (mem_image_of_mem some heY)
+          have hmemM' : some e.val ∈ M'.E := by
+              rw [map_ground]; exact mem_image_of_mem some e.property
+          have hv := congr_fun hxz (some e.val)
           simp only [Pi.add_apply, zeroExt_of_notMem _ hnotM₁, zeroExt_of_mem _ hmemM₂,
             zero_add, zeroExt_of_mem _ hmemM'] at hv
-          have hf2e : f₂ e.1 = some e.1 := by simp [f₂, he_neX]
-          have hmemf2 : f₂ e.1 ∈ M₂.E := by
+          have hf2e : f₂ e.val = some e.val := by simp [f₂, he_neX]
+          have hmemf2 : f₂ e.val ∈ M₂.E := by
             rw [map_ground]; exact mem_image_of_mem f₂ (hN₂_E ▸ Or.inr heY)
-          have hsub2 : (⟨f₂ e.1, hmemf2⟩ : M₂.E) = ⟨some e.1, hmemM₂⟩ := Subtype.ext hf2e
-          have h2' : (wY + a • c₀) e = x₂ ⟨some e.1, hmemM₂⟩ := by
+          have hsub2 : (⟨f₂ e.val, hmemf2⟩ : M₂.E) = ⟨some e.val, hmemM₂⟩ := Subtype.ext hf2e
+          have h2' : (wY + a • c₀) e = x₂ ⟨some e.val, hmemM₂⟩ := by
             rw [← hsub2]; exact h2
           simp only [Pi.add_apply, hwX0, zero_add]
           exact hv.symm.trans h2'.symm
@@ -887,20 +895,20 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
           have hcc : c₀ + c₀ = 0 := funext fun e ↦ hchar2 (c₀ e)
           exact ⟨wX, hwX, wY, hwY, 1, by rw [one_smul, hEq, add_assoc, hcc, add_zero]⟩
       obtain ⟨wX, hwX, wY, hwY, a, hzM_eq⟩ := hdecomp
-      let x₁ : M₁.E → ZMod 2 := fun y ↦ match hy_eq : y.1 with
+      let x₁ : M₁.E → ZMod 2 := fun y ↦ match hy_eq : y.val with
         | none => a
         | some e => z ⟨some e, by
             rw [map_ground]
-            have hy1 : y.1 ∈ M₁.E := y.2
+            have hy1 : y.val ∈ M₁.E := y.property
             rw [hy_eq, hM₁_E] at hy1
             rcases hy1 with h | ⟨b, hbX, hEq⟩
             · cases h
             · exact mem_image_of_mem some (hXE ((Option.some.inj hEq) ▸ hbX))⟩
-      let x₂ : M₂.E → ZMod 2 := fun y ↦ match hy_eq : y.1 with
+      let x₂ : M₂.E → ZMod 2 := fun y ↦ match hy_eq : y.val with
         | none => a
         | some e => z ⟨some e, by
             rw [map_ground]
-            have hy2 : y.1 ∈ M₂.E := y.2
+            have hy2 : y.val ∈ M₂.E := y.property
             rw [hy_eq, hM₂_E] at hy2
             rcases hy2 with h | ⟨b, hbY, hEq⟩
             · cases h
@@ -908,35 +916,35 @@ theorem exists_twoSum_of_isTutteSeparation_two {M : Matroid α} [M.Finite]
       refine ⟨x₁, (mem_map_binaryCycleSpace_iff hN₁_bin hf₁).mpr ((hN₁_cyc _).mpr ⟨wX, hwX, ?_⟩),
         x₂, (mem_map_binaryCycleSpace_iff hN₂_bin hf₂).mpr ((hN₂_cyc _).mpr ⟨wY, hwY, ?_⟩), ?_⟩
       · intro e
-        have ha1 : x₁ ⟨f₁ eY.1, by rw [map_ground]; exact mem_image_of_mem f₁ heY_N₁⟩ = a := by
+        have ha1 : x₁ ⟨f₁ eY.val, by rw [map_ground]; exact mem_image_of_mem f₁ heY_N₁⟩ = a := by
           simp [x₁, f₁]
         rw [ha1]
-        have he1 : e.1 ∈ insert eY.1 X := hN₁_E ▸ e.2
+        have he1 : e.val ∈ insert eY.val X := hN₁_E ▸ e.property
         rcases he1 with h | heX
         · have hwXeY : wX eY = 0 :=
             by_contra fun hn ↦ disjoint_left.mp hXY_disj (hwX.2 eY hn) (hBY.subset heY_mem)
           simp only [Pi.add_apply, h, hwXeY, zero_add, Pi.smul_apply, smul_eq_mul, hc₀_eY1,
             mul_one, x₁, f₁, ↓reduceIte]
-        · have hne : e.1 ≠ eY.1 := fun h ↦ heY_notX (h ▸ heX)
-          have hwY0 : wY ⟨e.1, hN₁_sub e.2⟩ = 0 :=
+        · have hne : e.val ≠ eY.val := fun h ↦ heY_notX (h ▸ heX)
+          have hwY0 : wY ⟨e.val, hN₁_sub e.property⟩ = 0 :=
             by_contra fun hn ↦ disjoint_left.mp hXY_disj heX (hwY.2 _ hn)
-          have hzval := congr_fun hzM_eq ⟨e.1, hN₁_sub e.2⟩
+          have hzval := congr_fun hzM_eq ⟨e.val, hN₁_sub e.property⟩
           simp only [Pi.add_apply, hwY0, add_zero] at hzval
           simpa only [Pi.add_apply, x₁, f₁, hne, ↓reduceIte, zM] using hzval.symm
       · intro e
-        have ha2 : x₂ ⟨f₂ eX.1, by rw [map_ground]; exact mem_image_of_mem f₂ heX_N₂⟩ = a := by
+        have ha2 : x₂ ⟨f₂ eX.val, by rw [map_ground]; exact mem_image_of_mem f₂ heX_N₂⟩ = a := by
           simp [x₂, f₂]
         rw [ha2]
-        have he2 : e.1 ∈ insert eX.1 Y := hN₂_E ▸ e.2
+        have he2 : e.val ∈ insert eX.val Y := hN₂_E ▸ e.property
         rcases he2 with h | heY
         · have hwYeX : wY eX = 0 :=
             by_contra fun hn ↦ disjoint_left.mp hXY_disj (hBX.subset heX_mem) (hwY.2 eX hn)
           simp only [Pi.add_apply, h, hwYeX, zero_add, Pi.smul_apply, smul_eq_mul, hc₀_eX1,
             mul_one, x₂, f₂, ↓reduceIte]
-        · have hne : e.1 ≠ eX.1 := fun h ↦ heX_notY (h ▸ heY)
-          have hwX0 : wX ⟨e.1, hN₂_sub e.2⟩ = 0 :=
+        · have hne : e.val ≠ eX.val := fun h ↦ heX_notY (h ▸ heY)
+          have hwX0 : wX ⟨e.val, hN₂_sub e.property⟩ = 0 :=
             by_contra fun hn ↦ disjoint_left.mp hXY_disj (hwX.2 _ hn) heY
-          have hzval := congr_fun hzM_eq ⟨e.1, hN₂_sub e.2⟩
+          have hzval := congr_fun hzM_eq ⟨e.val, hN₂_sub e.property⟩
           simp only [Pi.add_apply, hwX0, zero_add] at hzval
           simpa only [Pi.add_apply, x₂, f₂, hne, ↓reduceIte, zM] using hzval.symm
       · ext y
@@ -1016,15 +1024,15 @@ theorem isGraphic_of_connected_of_ncard_le_three {M : Matroid α} [M.Finite]
     · intro hle
       refine linearIndependent_iff'.mpr fun s c hsum x hxs ↦ ?_
       have hs_sub : s = {x} := Finset.eq_singleton_iff_unique_mem.mpr ⟨hxs, fun y _ ↦ by
-        have h1 : ({x.1, y.1} : Set α).ncard ≤ 1 :=
-          (ncard_le_ncard (pair_subset x.2 y.2) (hEfin.subset hI_EG)).trans hle
+        have h1 : ({x.val, y.val} : Set α).ncard ≤ 1 :=
+          (ncard_le_ncard (pair_subset x.property y.property) (hEfin.subset hI_EG)).trans hle
         by_contra hne
-        have h2 := ncard_pair (show x.1 ≠ y.1 from fun h ↦ hne (Subtype.ext h.symm))
+        have h2 := ncard_pair (show x.val ≠ y.val from fun h ↦ hne (Subtype.ext h.symm))
         omega⟩
       subst hs_sub
       have h0 := congr_fun hsum false
       simp only [Finset.sum_singleton, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-        hv x.1 (hI_S x.2), mul_one, Pi.zero_apply] at h0
+        hv x.val (hI_S x.property), mul_one, Pi.zero_apply] at h0
       exact h0
     · intro hli
       by_contra hgt
@@ -1035,7 +1043,7 @@ theorem isGraphic_of_connected_of_ncard_le_three {M : Matroid α} [M.Finite]
         omega : (I \ {a}).ncard ≠ 0)
       have hab : a ≠ b := Ne.symm hba
       have hsum : ∑ x ∈ ({⟨a, ha⟩, ⟨b, hb⟩} : Finset I),
-          (1 : ZMod 2) • graphIncVec G x.1 = 0 := by
+          (1 : ZMod 2) • graphIncVec G x.val = 0 := by
         have hne : (⟨a, ha⟩ : I) ≠ ⟨b, hb⟩ := fun h ↦ hab (congr_arg Subtype.val h)
         rw [Finset.sum_pair hne]
         ext v; simp only [Pi.add_apply, one_smul, hv a (hI_S ha), hv b (hI_S hb), Pi.zero_apply]
@@ -1073,13 +1081,15 @@ theorem isGraphic_of_connected_of_ncard_le_three {M : Matroid α} [M.Finite]
     · -- `M.E.ncard = 2`, connected ⇒ no loops and no coloops ⇒ uniform rank `1`.
       have hnl : ∀ e ∈ M.E, ¬ M.IsLoop e := fun e _ hl ↦
         (connected_iff_forall_not_isTutteSeparation_one.mp hconn {e})
-          (isTutteSeparation_one_iff.mpr ⟨hl.isSeparator_singleton, singleton_ne_empty e,
-            fun hEq ↦ by rw [← hEq, ncard_singleton] at h2; omega⟩)
+          (isTutteSeparation_one_iff.mpr
+            ⟨hl.isSeparator_singleton, (singleton_nonempty e).ne_empty,
+             fun hEq ↦ by rw [← hEq, ncard_singleton] at h2; omega⟩)
       have hnc : ∀ e ∈ M.E, ¬ M.IsColoop e := fun e _ hc ↦
         (connected_iff_forall_not_isTutteSeparation_one.mp hconn {e})
           (isTutteSeparation_one_iff.mpr
             ⟨dual_isSeparator_iff.mp hc.dual_isLoop.isSeparator_singleton,
-             singleton_ne_empty e, fun hEq ↦ by rw [← hEq, ncard_singleton] at h2; omega⟩)
+             (singleton_nonempty e).ne_empty,
+             fun hEq ↦ by rw [← hEq, ncard_singleton] at h2; omega⟩)
       refine hpar_graphic M.E (fun I ↦ ⟨fun hI ↦ ⟨hI.subset_ground, ?_⟩, fun ⟨hIE, hle1⟩ ↦ ?_⟩) rfl
       · by_contra hgt
         push Not at hgt
@@ -1101,13 +1111,15 @@ theorem isGraphic_of_connected_of_ncard_le_three {M : Matroid α} [M.Finite]
     -- or rank `2` (triangle `C_3` on `Fin 3`).
     have hnl : ∀ e ∈ M.E, ¬ M.IsLoop e := fun e _ hl ↦
       (connected_iff_forall_not_isTutteSeparation_one.mp hconn {e})
-        (isTutteSeparation_one_iff.mpr ⟨hl.isSeparator_singleton, singleton_ne_empty e,
-          fun hEq ↦ by rw [← hEq, ncard_singleton] at h3; omega⟩)
+        (isTutteSeparation_one_iff.mpr
+          ⟨hl.isSeparator_singleton, (singleton_nonempty e).ne_empty,
+           fun hEq ↦ by rw [← hEq, ncard_singleton] at h3; omega⟩)
     have hnc : ∀ e ∈ M.E, ¬ M.IsColoop e := fun e _ hc ↦
       (connected_iff_forall_not_isTutteSeparation_one.mp hconn {e})
         (isTutteSeparation_one_iff.mpr
           ⟨dual_isSeparator_iff.mp hc.dual_isLoop.isSeparator_singleton,
-           singleton_ne_empty e, fun hEq ↦ by rw [← hEq, ncard_singleton] at h3; omega⟩)
+           (singleton_nonempty e).ne_empty,
+           fun hEq ↦ by rw [← hEq, ncard_singleton] at h3; omega⟩)
     have hrk_pos : 1 ≤ M.rank := by
       obtain ⟨a, ha⟩ := nonempty_of_ncard_ne_zero (by omega : M.E.ncard ≠ 0)
       have hind : M.Indep {a} := indep_singleton.mpr ((not_isLoop_iff ha).mp (hnl a ha))
@@ -1245,71 +1257,72 @@ theorem isGraphic_of_connected_of_ncard_le_three {M : Matroid α} [M.Finite]
         have hnot_all : ¬ (a ∈ I ∧ b ∈ I ∧ c ∈ I) := fun ⟨haI, hbI, hcI⟩ ↦ by
           have hsub : M.E ⊆ I := by rw [hE_eq]; rintro t (rfl | rfl | rfl) <;> assumption
           have := ncard_le_ncard hsub (M.ground_finite.subset hIE); omega
-        have hsum_v : ∀ v : Fin 3, ∑ y ∈ s, g y * graphIncVec G y.1 v = 0 := fun v ↦ by
+        have hsum_v : ∀ v : Fin 3, ∑ y ∈ s, g y * graphIncVec G y.val v = 0 := fun v ↦ by
           have := congr_fun hsum v
           simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using this
         -- Every element of `s` is one of `a, b, c`; evaluate at vertices `0, 1, 2`.
-        let ga : ZMod 2 := if h : ∃ y ∈ s, y.1 = a then g h.choose else 0
-        let gb : ZMod 2 := if h : ∃ y ∈ s, y.1 = b then g h.choose else 0
-        let gc : ZMod 2 := if h : ∃ y ∈ s, y.1 = c then g h.choose else 0
+        let ga : ZMod 2 := if h : ∃ y ∈ s, y.val = a then g h.choose else 0
+        let gb : ZMod 2 := if h : ∃ y ∈ s, y.val = b then g h.choose else 0
+        let gc : ZMod 2 := if h : ∃ y ∈ s, y.val = c then g h.choose else 0
         have hval : ∀ y ∈ s,
-            (y.1 = a → g y = ga) ∧ (y.1 = b → g y = gb) ∧ (y.1 = c → g y = gc) := fun y hys ↦ by
+            (y.val = a → g y = ga) ∧ (y.val = b → g y = gb) ∧ (y.val = c → g y = gc) :=
+                fun y hys ↦ by
           refine ⟨fun h ↦ ?_, fun h ↦ ?_, fun h ↦ ?_⟩
-          · have hex : ∃ z ∈ s, z.1 = a := ⟨y, hys, h⟩
+          · have hex : ∃ z ∈ s, z.val = a := ⟨y, hys, h⟩
             simp only [ga, hex, ↓reduceDIte]
             congr 1; exact Subtype.ext (h.trans hex.choose_spec.2.symm)
-          · have hex : ∃ z ∈ s, z.1 = b := ⟨y, hys, h⟩
+          · have hex : ∃ z ∈ s, z.val = b := ⟨y, hys, h⟩
             simp only [gb, hex, ↓reduceDIte]
             congr 1; exact Subtype.ext (h.trans hex.choose_spec.2.symm)
-          · have hex : ∃ z ∈ s, z.1 = c := ⟨y, hys, h⟩
+          · have hex : ∃ z ∈ s, z.val = c := ⟨y, hys, h⟩
             simp only [gc, hex, ↓reduceDIte]
             congr 1; exact Subtype.ext (h.trans hex.choose_spec.2.symm)
         have hzero_missing : ga = 0 ∨ gb = 0 ∨ gc = 0 := by
           by_contra! hall
           refine hnot_all ⟨?_, ?_, ?_⟩
-          · have hex : ∃ z ∈ s, z.1 = a := by_contra fun hn ↦ hall.1 (by simp [ga, hn])
-            exact hex.choose_spec.2 ▸ hex.choose.2
-          · have hex : ∃ z ∈ s, z.1 = b := by_contra fun hn ↦ hall.2.1 (by simp [gb, hn])
-            exact hex.choose_spec.2 ▸ hex.choose.2
-          · have hex : ∃ z ∈ s, z.1 = c := by_contra fun hn ↦ hall.2.2 (by simp [gc, hn])
-            exact hex.choose_spec.2 ▸ hex.choose.2
-        have hsum_eq : ∀ v : Fin 3, ∑ y ∈ s, g y * graphIncVec G y.1 v =
+          · have hex : ∃ z ∈ s, z.val = a := by_contra fun hn ↦ hall.1 (by simp [ga, hn])
+            exact hex.choose_spec.2 ▸ hex.choose.property
+          · have hex : ∃ z ∈ s, z.val = b := by_contra fun hn ↦ hall.2.1 (by simp [gb, hn])
+            exact hex.choose_spec.2 ▸ hex.choose.property
+          · have hex : ∃ z ∈ s, z.val = c := by_contra fun hn ↦ hall.2.2 (by simp [gc, hn])
+            exact hex.choose_spec.2 ▸ hex.choose.property
+        have hsum_eq : ∀ v : Fin 3, ∑ y ∈ s, g y * graphIncVec G y.val v =
             ga * graphIncVec G a v + gb * graphIncVec G b v + gc * graphIncVec G c v := fun v ↦ by
           have hterm : ∀ (e : α) (ge : ZMod 2),
-              (ge = if h : ∃ y ∈ s, y.1 = e then g h.choose else 0) →
-              ∑ y ∈ s.filter (fun y : I ↦ y.1 = e), g y * graphIncVec G y.1 v =
+              (ge = if h : ∃ y ∈ s, y.val = e then g h.choose else 0) →
+              ∑ y ∈ s.filter (fun y : I ↦ y.val = e), g y * graphIncVec G y.val v =
                 ge * graphIncVec G e v := fun e ge hge ↦ by
-            by_cases hex : ∃ y ∈ s, y.1 = e
+            by_cases hex : ∃ y ∈ s, y.val = e
             · obtain ⟨y₀, hy₀s, hy₀e⟩ := hex
-              have hfilt : s.filter (fun y : I ↦ y.1 = e) = {y₀} :=
+              have hfilt : s.filter (fun y : I ↦ y.val = e) = {y₀} :=
                 Finset.eq_singleton_iff_unique_mem.mpr
                   ⟨Finset.mem_filter.mpr ⟨hy₀s, hy₀e⟩,
                    fun y hy ↦ Subtype.ext ((Finset.mem_filter.mp hy).2.trans hy₀e.symm)⟩
               rw [hfilt, Finset.sum_singleton, hy₀e, hge]
-              have hex' : ∃ y ∈ s, y.1 = e := ⟨y₀, hy₀s, hy₀e⟩
+              have hex' : ∃ y ∈ s, y.val = e := ⟨y₀, hy₀s, hy₀e⟩
               simp only [hex', ↓reduceDIte]
               congr 2; exact Subtype.ext (hy₀e.trans hex'.choose_spec.2.symm)
-            · have hfilt : s.filter (fun y : I ↦ y.1 = e) = ∅ :=
+            · have hfilt : s.filter (fun y : I ↦ y.val = e) = ∅ :=
                 Finset.filter_eq_empty_iff.mpr fun y hys hye ↦ hex ⟨y, hys, hye⟩
               rw [hfilt, Finset.sum_empty, hge]; simp [hex]
-          have hunion : s = (s.filter fun y : I ↦ y.1 = a) ∪
-              ((s.filter fun y : I ↦ y.1 = b) ∪ (s.filter fun y : I ↦ y.1 = c)) := by
+          have hunion : s = (s.filter fun y : I ↦ y.val = a) ∪
+              ((s.filter fun y : I ↦ y.val = b) ∪ (s.filter fun y : I ↦ y.val = c)) := by
             ext y; simp only [Finset.mem_union, Finset.mem_filter]
             refine ⟨fun hy ↦ ?_, fun h ↦ by rcases h with h | h | h <;> exact h.1⟩
-            have hyE : y.1 ∈ M.E := hIE y.2
+            have hyE : y.val ∈ M.E := hIE y.property
             rw [hE_eq] at hyE
             rcases hyE with h | h | h
             · exact Or.inl ⟨hy, h⟩
             · exact Or.inr (Or.inl ⟨hy, h⟩)
             · exact Or.inr (Or.inr ⟨hy, h⟩)
-          have hd1 : Disjoint (s.filter fun y : I ↦ y.1 = a)
-              ((s.filter fun y : I ↦ y.1 = b) ∪ (s.filter fun y : I ↦ y.1 = c)) :=
+          have hd1 : Disjoint (s.filter fun y : I ↦ y.val = a)
+              ((s.filter fun y : I ↦ y.val = b) ∪ (s.filter fun y : I ↦ y.val = c)) :=
             Finset.disjoint_left.mpr fun y h1 h2 ↦ by
               rw [Finset.mem_filter] at h1
               rcases Finset.mem_union.mp h2 with h2 | h2
               · exact hab (h1.2.symm.trans (Finset.mem_filter.mp h2).2)
               · exact hac (h1.2.symm.trans (Finset.mem_filter.mp h2).2)
-          have hd2 : Disjoint (s.filter fun y : I ↦ y.1 = b) (s.filter fun y : I ↦ y.1 = c) :=
+          have hd2 : Disjoint (s.filter fun y : I ↦ y.val = b) (s.filter fun y : I ↦ y.val = c) :=
             Finset.disjoint_left.mpr fun y h1 h2 ↦
               hbc ((Finset.mem_filter.mp h1).2.symm.trans (Finset.mem_filter.mp h2).2)
           conv_lhs => rw [hunion]
@@ -1323,7 +1336,7 @@ theorem isGraphic_of_connected_of_ncard_le_three {M : Matroid α} [M.Finite]
             x + z = 0 → x + y = 0 → y + z = 0 → (x = 0 ∨ y = 0 ∨ z = 0) →
             x = 0 ∧ y = 0 ∧ z = 0 := by decide
         have hall0 := hsolve ga gb gc he0 he1 he2 hzero_missing
-        have hxE : x.1 ∈ M.E := hIE x.2
+        have hxE : x.val ∈ M.E := hIE x.property
         rw [hE_eq] at hxE
         rcases hxE with h | h | h
         · rw [(hval x hxs).1 h]; exact hall0.1
@@ -1340,7 +1353,7 @@ theorem isGraphic_of_connected_of_ncard_le_three {M : Matroid α} [M.Finite]
         have h1 : xa ≠ xb := fun h ↦ hab (congr_arg Subtype.val h)
         have h2 : xa ≠ xc := fun h ↦ hac (congr_arg Subtype.val h)
         have h3 : xb ≠ xc := fun h ↦ hbc (congr_arg Subtype.val h)
-        have hsum : ∑ y ∈ ({xa, xb, xc} : Finset I), (1 : ZMod 2) • graphIncVec G y.1 = 0 := by
+        have hsum : ∑ y ∈ ({xa, xb, xc} : Finset I), (1 : ZMod 2) • graphIncVec G y.val = 0 := by
           rw [Finset.sum_insert (by simp [h1, h2]), Finset.sum_pair h3]
           ext v; simp only [Pi.add_apply, one_smul, xa, xb, xc, hva, hvb, hvc, Pi.zero_apply]
           fin_cases v <;> decide

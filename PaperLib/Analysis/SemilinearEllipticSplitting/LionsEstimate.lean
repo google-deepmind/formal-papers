@@ -950,8 +950,9 @@ theorem memLp_value_of_isMassSubcritical {N : ℕ} {p : ℝ} (hp : IsMassSubcrit
   have hmeas : AEStronglyMeasurable (W1p.value (u : H¹(⊤Ω[N])) : ℝ^[N] → ℝ) volume := by
     simpa only [Opens.coe_top, Measure.restrict_univ] using
       Lp.aestronglyMeasurable (W1p.value (u : H¹(⊤Ω[N])))
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp0).ne'
-    ENNReal.ofReal_ne_top hmeas]
+  rw [memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp0),
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp0).ne'
+      ENNReal.ofReal_ne_top hmeas]
   simp only [ENNReal.toReal_ofReal hp0.le, one_div, Real.eNorm_eq_ofReal_abs]
   refine ENNReal.rpow_lt_top_of_nonneg (inv_nonneg.mpr hp0.le) ?_
   have hMloc_le : (⨆ z : Fin N → ℤ,

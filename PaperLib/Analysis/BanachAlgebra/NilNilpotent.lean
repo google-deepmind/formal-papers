@@ -53,6 +53,11 @@ $\mathbb{C}$) is nilpotent, together with non-degenerate and sharpness witnesses
   `NonAssocAlgebra.not_isNilpotent_strictUpperDirectSumReal`,
   `NonAssocAlgebra.not_completeSpace_strictUpperDirectSumReal`,
   `NonAssocAlgebra.not_isNilpotent_real`
+
+## References
+
+* Leandro Cioletti, José Antônio Freitas, Dimas José Gonçalves, *Multihomogeneous Normed
+  Algebras and Polynomial Identities*, arXiv:1304.2451 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -599,7 +604,7 @@ abbrev StrictUpper3Real : Type := StrictUpperMat 3
 
 private noncomputable def strictUpperEquivFun (n : ℕ) :
     StrictUpperMat n ≃ₗ[ℝ] ({p : Fin n × Fin n // p.1 < p.2} → ℝ) where
-  toFun A p := A.mat p.1.1 p.1.2
+  toFun A p := A.mat p.val.1 p.val.2
   invFun f :=
     ⟨Matrix.of fun i j ↦ if hij : i < j then f ⟨(i, j), hij⟩ else 0,
       fun i j h ↦ by simp [not_lt.mpr h]⟩
@@ -610,7 +615,7 @@ private noncomputable def strictUpperEquivFun (n : ℕ) :
     · simp [hij, A.strict_upper i j (Nat.le_of_not_lt hij)]
   right_inv f := by
     ext p
-    simp [p.2]
+    simp [p.property]
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 

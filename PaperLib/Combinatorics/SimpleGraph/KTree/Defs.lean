@@ -3,21 +3,26 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import PaperLib.Combinatorics.SimpleGraph.Chordal.Defs
+public import PaperLib.Combinatorics.SimpleGraph.KTree
 
 /-!
 # k-Trees: Definitions, Simplicial Vertices, and Hereditary Properties
 
-This module develops the foundational theory of $k$-trees on canonical `SimpleGraph` carriers:
-recursive inductive generation from a complete graph $K_k$ (`IsInductiveKTree`), spanning and
-non-spanning sub-$k$-trees (`Subgraph.IsSubKTree`), simplicial $k$-leaves (`IsKLeaf`), $k$-clique
-degrees (`kCliqueDegree`), simplicial $k$-cliques (`IsSimplicialKClique`), stems (`kTreeStem`),
-and distinguished subclasses including path-type $k$-trees (`IsPathTypeKTree`), $k$-stars
-(`IsKStar`), and $k$-brooms (`IsKBroom`).
+This module bridges the inductive $k$-tree formulation (`IsInductiveKTree`, starting from $K_k$
+for $k \ge 1$) with the canonical carrier `SimpleGraph.IsKTree` (starting from $K_{k+1}$) and
+develops spanning and non-spanning sub-$k$-trees (`Subgraph.IsSubKTree`), simplicial $k$-leaves
+(`IsKLeaf`), $k$-clique degrees (`kCliqueDegree`), simplicial $k$-cliques (`IsSimplicialKClique`),
+stems (`kTreeStem`), and distinguished subclasses including path-type $k$-trees
+(`IsPathTypeKTree`), $k$-stars (`IsKStar`), and $k$-brooms (`IsKBroom`).
 
 ## Main declarations
 
-- `SimpleGraph.IsInductiveKTree`: inductive predicate characterizing $k$-trees built from $K_k$ by
-  iteratively attaching vertices whose neighborhoods are $k$-cliques.
+- `SimpleGraph.IsInductiveKTree`, `SimpleGraph.isInductiveKTree_def`,
+  `SimpleGraph.isInductiveKTree_iff`, `SimpleGraph.IsKTree.isInductiveKTree`,
+  `SimpleGraph.IsInductiveKTree.isKTree`, `SimpleGraph.isInductiveKTree_iff_isKTree`,
+  `SimpleGraph.IsInductiveKTree.top`, `SimpleGraph.IsInductiveKTree.addVertex`,
+  `SimpleGraph.IsInductiveKTree.rec`: inductive characterization of $k$-trees built from $K_k$
+  and equivalence with `SimpleGraph.IsKTree` for $k \ge 1$ and $|V| \ge k + 1$.
 - `SimpleGraph.IsInductiveKTree.one_le`, `SimpleGraph.IsInductiveKTree.finite`,
   `SimpleGraph.IsInductiveKTree.le_card`, `SimpleGraph.IsInductiveKTree.connected`,
   `SimpleGraph.IsInductiveKTree.isChordal`, `SimpleGraph.IsInductiveKTree.cliqueNum_le`: basic
@@ -38,36 +43,20 @@ and distinguished subclasses including path-type $k$-trees (`IsPathTypeKTree`), 
 - `SimpleGraph.kCliqueDegree`, `SimpleGraph.IsSimplicialKClique`, `SimpleGraph.kTreeStem`,
   `SimpleGraph.IsPathTypeKTree`, `SimpleGraph.IsKStar`, `SimpleGraph.IsKBroom`: clique-degree,
   stem, and structural subclass definitions.
+
+## References
+
+* Stijn Cambie, Bradley McCoy, Stephan Wagner, Corrine Yap, *Bounding Mean Orders of
+  Sub-$k$-Trees of $k$-Trees*, arXiv:2309.16545 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
 universe u v
 
-/-! ### Recursive definition and basic structural properties of $k$-trees -/
-
-/-- A simple graph `G` on `V` is a `k`-tree (`1 ≤ k`) if either `G` is a complete graph on `k`
-vertices, or `G` has a vertex `v` whose neighborhood `C` is a `k`-clique such that deleting `v`
-leaves a `k`-tree `G.induce ({v}ᶜ)`. -/
-inductive IsInductiveKTree (k : ℕ) : {V : Type u} → SimpleGraph V → Prop
-  | top {V : Type u} (hk : 1 ≤ k) [Finite V] (hcard : Nat.card V = k) :
-      IsInductiveKTree k (⊤ : SimpleGraph V)
-  | addVertex {V : Type u} {G : SimpleGraph V} (v : V) (C : Set V)
-      (hC : G.IsClique C) (hfin : C.Finite) (hcard : C.ncard = k)
-      (hnb : G.neighborSet v = C) (hG : IsInductiveKTree k (G.induce ({v}ᶜ : Set V))) :
-      IsInductiveKTree k G
-
-section BasicProperties
-
-variable {k : ℕ} {V : Type u} {W : Type v} {G : SimpleGraph V} {H : SimpleGraph W}
-
-/-- Every `k`-tree satisfies `1 ≤ k`. -/
-theorem IsInductiveKTree.one_le (hG : G.IsInductiveKTree k) : 1 ≤ k := by
-  induction hG with
-  | top hk _ => exact hk
-  | addVertex _ _ _ _ _ _ _ ih => exact ih
+/-! ### Recursive definition, bridge to `SimpleGraph.IsKTree`, and basic structural properties -/
 
 private lemma insert_compl_singleton_eq_univ {U : Type*} (v : U) :
     insert v ({v}ᶜ : Set U) = Set.univ := by
@@ -80,31 +69,169 @@ private lemma ncard_compl_singleton_add_one {U : Type*} [Finite U] (v : U) :
   rw [← Set.ncard_insert_of_notMem (Set.notMem_compl_iff.mpr rfl) (Set.toFinite _),
     insert_compl_singleton_eq_univ, Set.ncard_univ]
 
+/-- A simple graph `G` on `V` is a `k`-tree (`1 ≤ k`) in the inductive sense starting from `K_k`
+if `1 ≤ k`, `V` is finite, and either `G` is complete on `k` vertices or `G.IsKTree k` holds
+(iteratively built from `K_{k+1}` by attaching vertices whose neighborhoods are `k`-cliques). -/
+def IsInductiveKTree (k : ℕ) {V : Type u} (G : SimpleGraph V) : Prop :=
+  1 ≤ k ∧ ∃ _ : Finite V, (Nat.card V = k ∧ G = ⊤) ∨ G.IsKTree k
+
+/-- Logical characterization of `SimpleGraph.IsInductiveKTree` in terms of
+`SimpleGraph.IsKTree`. -/
+theorem isInductiveKTree_iff {k : ℕ} {V : Type u} {G : SimpleGraph V} :
+    G.IsInductiveKTree k ↔
+      1 ≤ k ∧ ∃ _ : Finite V, (Nat.card V = k ∧ G = ⊤) ∨ G.IsKTree k := Iff.rfl
+
+/-- Definitional expansion of `SimpleGraph.IsInductiveKTree`. -/
+theorem isInductiveKTree_def (k : ℕ) {V : Type u} (G : SimpleGraph V) :
+    G.IsInductiveKTree k =
+      (1 ≤ k ∧ ∃ _ : Finite V, (Nat.card V = k ∧ G = ⊤) ∨ G.IsKTree k) :=
+  propext isInductiveKTree_iff
+
+/-- Every `k`-tree in the sense of `SimpleGraph.IsKTree` with `1 ≤ k` satisfies
+`SimpleGraph.IsInductiveKTree`. -/
+theorem IsKTree.isInductiveKTree {k : ℕ} {V : Type u} [Finite V] {G : SimpleGraph V}
+    (hk : 1 ≤ k) (hG : G.IsKTree k) : G.IsInductiveKTree k :=
+  ⟨hk, ‹Finite V›, .inr hG⟩
+
+/-- Every `SimpleGraph.IsInductiveKTree` on at least `k + 1` vertices satisfies
+`SimpleGraph.IsKTree`. -/
+theorem IsInductiveKTree.isKTree {k : ℕ} {V : Type u} [Finite V] {G : SimpleGraph V}
+    (hG : G.IsInductiveKTree k) (hcard : k + 1 ≤ Nat.card V) : G.IsKTree k := by
+  rcases hG with ⟨_, _, ⟨hV, _⟩ | hK⟩
+  · omega
+  · exact hK
+
+/-- For `1 ≤ k` and `k + 1 ≤ Nat.card V`, `SimpleGraph.IsInductiveKTree` and
+`SimpleGraph.IsKTree` coincide. -/
+theorem isInductiveKTree_iff_isKTree {k : ℕ} {V : Type u} [Finite V] {G : SimpleGraph V}
+    (hk : 1 ≤ k) (hcard : k + 1 ≤ Nat.card V) :
+    G.IsInductiveKTree k ↔ G.IsKTree k :=
+  ⟨fun h ↦ h.isKTree hcard, fun h ↦ h.isInductiveKTree hk⟩
+
+/-- Base case constructor for `SimpleGraph.IsInductiveKTree`: every complete graph `⊤` on `k`
+vertices (`1 ≤ k`) is an inductive `k`-tree. -/
+theorem IsInductiveKTree.top {k : ℕ} {V : Type u} (hk : 1 ≤ k) [Finite V]
+    (hcard : Nat.card V = k) :
+    IsInductiveKTree k (⊤ : SimpleGraph V) :=
+  ⟨hk, ‹Finite V›, .inl ⟨hcard, rfl⟩⟩
+
+/-- Recursive vertex-attachment constructor for `SimpleGraph.IsInductiveKTree`: attaching a vertex
+`v` whose neighborhood is a finite `k`-clique `C` to an inductive `k`-tree on `{v}ᶜ` yields an
+inductive `k`-tree. -/
+theorem IsInductiveKTree.addVertex {k : ℕ} {V : Type u} {G : SimpleGraph V}
+    (v : V) (C : Set V) (hC : G.IsClique C) (hfin : C.Finite) (hcard : C.ncard = k)
+    (hnb : G.neighborSet v = C) (hG : IsInductiveKTree k (G.induce ({v}ᶜ : Set V))) :
+    IsInductiveKTree k G := by
+  rcases hG with ⟨hk, hfinCompl, hcase⟩
+  have hfinComplSet : ({v}ᶜ : Set V).Finite := Set.finite_coe_iff.mp hfinCompl
+  have hV : Finite V := Set.finite_univ_iff.mp (by
+    rw [← insert_compl_singleton_eq_univ v]
+    exact hfinComplSet.insert v)
+  refine ⟨hk, hV, .inr ?_⟩
+  have hcardCompl : Nat.card ↥({v}ᶜ : Set V) + 1 = Nat.card V := by
+    rw [Nat.card_coe_set_eq]
+    exact ncard_compl_singleton_add_one v
+  rcases hcase with ⟨hcard_k, htop⟩ | hKTree
+  · have hVcard : Nat.card V = k + 1 := by omega
+    have hCsub : C ⊆ ({v}ᶜ : Set V) := by
+      intro x hx hxv
+      subst hxv
+      rw [← hnb] at hx
+      exact G.loopless.irrefl x hx
+    have hCeq : C = ({v}ᶜ : Set V) :=
+      Set.eq_of_subset_of_ncard_le hCsub
+        (by rw [hcard, ← Nat.card_coe_set_eq, hcard_k]) hfinComplSet
+    have hGtop : G = ⊤ := by
+      ext a b
+      simp only [top_adj]
+      by_cases hav : a = v
+      · subst hav
+        rw [← mem_neighborSet, hnb, hCeq, Set.mem_compl_iff, Set.mem_singleton_iff, eq_comm]
+      · by_cases hbv : b = v
+        · subst hbv
+          rw [adj_comm, ← mem_neighborSet, hnb, hCeq, Set.mem_compl_iff, Set.mem_singleton_iff]
+        · have hadj' : (G.induce ({v}ᶜ : Set V)).Adj ⟨a, hav⟩ ⟨b, hbv⟩ ↔ a ≠ b := by
+            rw [htop, top_adj]
+            exact ⟨fun h hab ↦ h (Subtype.ext hab), fun h heq ↦ h (congrArg Subtype.val heq)⟩
+          exact hadj'
+    subst hGtop
+    exact isKTree_top_of_card hVcard
+  · have hle : k + 1 ≤ Nat.card ↥({v}ᶜ : Set V) := hKTree.card_ge
+    have hlt : k + 1 < Nat.card V := by omega
+    let U : Finset V := hfin.toFinset
+    have hUmem : ∀ u : V, G.Adj v u ↔ u ∈ U := by
+      intro u
+      rw [← mem_neighborSet, hnb]
+      exact (Set.Finite.mem_toFinset hfin).symm
+    have hUcard : U.card = k := by
+      rw [← Set.ncard_coe_finset]
+      simpa [U] using hcard
+    have hUcl : G.IsClique (U : Set V) := by
+      simpa [U] using hC
+    exact isKTree_iff.mpr (.inr ⟨hlt, v, U, hUmem, hUcard, hUcl, hKTree⟩)
+
+/-- Structural induction principle for `SimpleGraph.IsInductiveKTree`, matching the base `K_k`
+case (`top`) and single-vertex attachment (`addVertex`). -/
+@[elab_as_elim]
+theorem IsInductiveKTree.rec {k : ℕ}
+    {motive : ∀ {V : Type u} (G : SimpleGraph V), G.IsInductiveKTree k → Prop}
+    (top : ∀ {V : Type u} (hk : 1 ≤ k) [Finite V] (hcard : Nat.card V = k),
+      motive (⊤ : SimpleGraph V) (IsInductiveKTree.top hk hcard))
+    (addVertex : ∀ {V : Type u} {G : SimpleGraph V} (v : V) (C : Set V)
+      (hC : G.IsClique C) (hfin : C.Finite) (hcard : C.ncard = k)
+      (hnb : G.neighborSet v = C) (hG : IsInductiveKTree k (G.induce ({v}ᶜ : Set V))),
+      motive (G.induce ({v}ᶜ : Set V)) hG →
+      motive G (IsInductiveKTree.addVertex v C hC hfin hcard hnb hG))
+    {V : Type u} {G : SimpleGraph V} (h : G.IsInductiveKTree k) :
+    motive G h := by
+  suffices aux : ∀ (n : ℕ) {U : Type u} (H : SimpleGraph U) (hH : H.IsInductiveKTree k),
+      Nat.card U = n → motive H hH from
+    aux (Nat.card V) G h rfl
+  intro n
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    intro U H hH hn
+    rcases hH with ⟨hk, hfin, ⟨hUcard, rfl⟩ | hKTree⟩
+    · exact top hk hUcard
+    · have hge : k + 1 ≤ Nat.card U := hKTree.card_ge
+      rcases isKTree_iff.mp hKTree with ⟨hUcard, rfl⟩ | ⟨hlt, v, Uf, hN, hUcard, hUcl, hInd⟩
+      · obtain ⟨v⟩ := (Nat.card_pos_iff.mp (by omega : 0 < Nat.card U)).1
+        have hcardCompl : Nat.card ↥({v}ᶜ : Set U) = k := by
+          have hc := ncard_compl_singleton_add_one v; rw [Nat.card_coe_set_eq]; omega
+        have htopCompl : ((⊤ : SimpleGraph U).induce ({v}ᶜ : Set U)) = ⊤ := by
+          ext a b; simp [Subtype.ext_iff]
+        have hComplInd : ((⊤ : SimpleGraph U).induce ({v}ᶜ : Set U)).IsInductiveKTree k := by
+          rw [htopCompl]; exact IsInductiveKTree.top hk hcardCompl
+        have hmCompl := ih k (by omega) _ hComplInd hcardCompl
+        exact addVertex v ({v}ᶜ : Set U) (fun _ _ _ _ hab ↦ hab) (Set.toFinite _)
+          (by rw [← Nat.card_coe_set_eq, hcardCompl]) (by ext x; simp [ne_comm])
+          hComplInd hmCompl
+      · have hcardCompl : Nat.card ↥({v}ᶜ : Set U) + 1 = Nat.card U := by
+          rw [Nat.card_coe_set_eq]; exact ncard_compl_singleton_add_one v
+        have hComplInd : (H.induce ({v}ᶜ : Set U)).IsInductiveKTree k :=
+          ⟨hk, inferInstance, .inr hInd⟩
+        have hmCompl := ih (Nat.card ↥({v}ᶜ : Set U)) (by omega) _ hComplInd rfl
+        exact addVertex v (Uf : Set U) hUcl Uf.finite_toSet
+          (by rw [Set.ncard_coe_finset, hUcard])
+          (by ext x; rw [mem_neighborSet, Finset.mem_coe, hN x]) hComplInd hmCompl
+
+section BasicProperties
+
+variable {k : ℕ} {V : Type u} {W : Type v} {G : SimpleGraph V} {H : SimpleGraph W}
+
+/-- Every `k`-tree satisfies `1 ≤ k`. -/
+theorem IsInductiveKTree.one_le (hG : G.IsInductiveKTree k) : 1 ≤ k :=
+  hG.1
+
 /-- Every `k`-tree has a finite vertex set. -/
-theorem IsInductiveKTree.finite (hG : G.IsInductiveKTree k) : Finite V := by
-  induction hG with
-  | top _ _ => infer_instance
-  | @addVertex V _ v _ _ _ _ _ _ ih =>
-    have hfin : ({v}ᶜ : Set V).Finite := Set.finite_coe_iff.mp ih
-    have huniv : (Set.univ : Set V).Finite := by
-      rw [← insert_compl_singleton_eq_univ v]
-      exact hfin.insert v
-    exact Set.finite_univ_iff.mp huniv
+theorem IsInductiveKTree.finite (hG : G.IsInductiveKTree k) : Finite V :=
+  hG.2.1
 
 /-- Every `k`-tree has at least `k` vertices. -/
 theorem IsInductiveKTree.le_card (hG : G.IsInductiveKTree k) : k ≤ Nat.card V := by
-  induction hG with
-  | top _ hcard => omega
-  | @addVertex V _ v _ _ _ _ _ hG' ih =>
-    have := hG'.finite
-    have hfin : ({v}ᶜ : Set V).Finite := Set.finite_coe_iff.mp this
-    have hV : Finite V := Set.finite_univ_iff.mp (by
-      rw [← insert_compl_singleton_eq_univ v]
-      exact hfin.insert v)
-    have hcard_compl : Nat.card ↥({v}ᶜ : Set V) + 1 = Nat.card V := by
-      rw [Nat.card_coe_set_eq]
-      exact ncard_compl_singleton_add_one v
-    omega
+  rcases hG with ⟨_, _, ⟨hcard, _⟩ | hK⟩
+  · omega
+  · exact Nat.le_trans (Nat.le_succ k) hK.card_ge
 
 /-- Every `k`-tree has a nonempty vertex set. -/
 theorem IsInductiveKTree.nonempty (hG : G.IsInductiveKTree k) : Nonempty V := by
@@ -118,7 +245,7 @@ theorem isKTree_top (hk : 1 ≤ k) [Finite V] (hcard : Nat.card V = k) :
 
 /-- Every `k`-tree is connected. -/
 theorem IsInductiveKTree.connected (hG : G.IsInductiveKTree k) : G.Connected := by
-  induction hG with
+  induction hG using IsInductiveKTree.rec with
   | @top U hk hfin hcard =>
     have hpos : 0 < Nat.card U := by omega
     have : Nonempty U := (Nat.card_pos_iff.mp hpos).1
@@ -151,34 +278,37 @@ private lemma isCycle_getVert_one_penultimate_notMem_edges {u : V} {c : G.Walk u
     c.getVert 1 ≠ c.getVert (c.length - 1) ∧
       s(c.getVert 1, c.getVert (c.length - 1)) ∉ c.edges := by
   refine ⟨fun heq ↦ ?_, fun hmem ↦ ?_⟩
-  · exact absurd (hc.getVert_injOn' (by simp; omega) (by simp) heq) (by omega)
+  · exact absurd (hc.getVert_injOn' (by simp; omega) (by simp; omega) heq) (by omega)
   · obtain ⟨j, hj, heq⟩ := c.mk_mem_edges_iff_exists.mp hmem
     rcases Sym2.eq_iff.mp heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · have hj1 : j = 1 := hc.getVert_injOn' (by simp; omega) (by simp; omega) h1
       subst hj1
-      exact absurd (hc.getVert_injOn' (by simp; omega) (by simp) h2) (by omega)
+      exact absurd (hc.getVert_injOn' (by simp; omega) (by simp; omega) h2) (by omega)
     · have hjp : j + 1 = 1 := by
         by_cases hlast : j + 1 = c.length
         · rw [hlast, c.getVert_length] at h2
-          exact absurd (hc.getVert_injOn' (by simp) (by simp; omega) (c.getVert_zero.trans h2))
+          exact absurd
+            (hc.getVert_injOn' (by simp; omega) (by simp; omega) (c.getVert_zero.trans h2))
             (by omega)
         · exact hc.getVert_injOn' (by simp; omega) (by simp; omega) h2
       have hj0 : j = 0 := by omega
       subst hj0
-      exact absurd (hc.getVert_injOn' (by simp) (by simp) h1) (by omega)
+      exact absurd (hc.getVert_injOn' (by simp; omega) (by simp; omega) h1) (by omega)
 
 /-- Every `k`-tree is chordal. -/
 theorem IsInductiveKTree.isChordal (hG : G.IsInductiveKTree k) : G.IsChordal := by
-  induction hG with
+  induction hG using IsInductiveKTree.rec with
   | top _ _ => exact isChordal_top
   | @addVertex V G v C hC _ _ hnb _ ih =>
     intro u c hc hlen hcl
     by_cases hv : v ∈ c.support
     · obtain ⟨i, hget, hi⟩ := Walk.mem_support_iff_exists_getVert.mp hv
-      by_cases hi0 : i = 0
-      · subst hi0
-        rw [Walk.getVert_zero] at hget
-        subst hget
+      by_cases hi0 : i = 0 ∨ i = c.length
+      · have huv : u = v := by
+          rcases hi0 with rfl | rfl
+          · exact (Walk.getVert_zero c).symm.trans hget
+          · exact (Walk.getVert_length c).symm.trans hget
+        subst huv
         have hadj1 : G.Adj u (c.getVert 1) := by
           simpa using c.adj_getVert_succ (i := 0) (by omega)
         have hmem1 : c.getVert 1 ∈ C := hnb ▸ (mem_neighborSet _ _ _).mpr hadj1
@@ -189,75 +319,65 @@ theorem IsInductiveKTree.isChordal (hG : G.IsInductiveKTree k) : G.IsChordal := 
         have hadj12 : G.Adj (c.getVert 1) (c.getVert (c.length - 1)) := hC hmem1 hmem2 hne
         exact hnotMem (hcl.mem_edges (c.getVert_mem_support 1)
           (c.getVert_mem_support (c.length - 1)) hadj12)
-      · by_cases hil : i = c.length
-        · subst hil
-          rw [Walk.getVert_length] at hget
-          subst hget
-          have hadj1 : G.Adj u (c.getVert 1) := by
-            simpa using c.adj_getVert_succ (i := 0) (by omega)
-          have hmem1 : c.getVert 1 ∈ C := hnb ▸ (mem_neighborSet _ _ _).mpr hadj1
-          have hadj2 : G.Adj (c.getVert (c.length - 1)) u := c.adj_penultimate hc.not_nil
-          have hmem2 : c.getVert (c.length - 1) ∈ C :=
-            hnb ▸ (mem_neighborSet _ _ _).mpr hadj2.symm
-          obtain ⟨hne, hnotMem⟩ := isCycle_getVert_one_penultimate_notMem_edges hc hlen
-          have hadj12 : G.Adj (c.getVert 1) (c.getVert (c.length - 1)) := hC hmem1 hmem2 hne
-          exact hnotMem (hcl.mem_edges (c.getVert_mem_support 1)
-            (c.getVert_mem_support (c.length - 1)) hadj12)
-        · have hadj_prev : G.Adj (c.getVert (i - 1)) v := by
+      · have hi0' : i ≠ 0 := fun h ↦ hi0 (Or.inl h)
+        have hil' : i ≠ c.length := fun h ↦ hi0 (Or.inr h)
+        have hadj_prev : G.Adj (c.getVert (i - 1)) v := by
             have h1 := c.adj_getVert_succ (i := i - 1) (by omega)
-            rwa [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hi0), hget] at h1
-          have hadj_next : G.Adj v (c.getVert (i + 1)) := by
+            rwa [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hi0'), hget] at h1
+        have hadj_next : G.Adj v (c.getVert (i + 1)) := by
             have h1 := c.adj_getVert_succ (i := i) (by omega)
             rwa [hget] at h1
-          have hmem_prev : c.getVert (i - 1) ∈ C :=
+        have hmem_prev : c.getVert (i - 1) ∈ C :=
             hnb ▸ (mem_neighborSet _ _ _).mpr hadj_prev.symm
-          have hmem_next : c.getVert (i + 1) ∈ C :=
+        have hmem_next : c.getVert (i + 1) ∈ C :=
             hnb ▸ (mem_neighborSet _ _ _).mpr hadj_next
-          have hne : c.getVert (i - 1) ≠ c.getVert (i + 1) := by
+        have hne : c.getVert (i - 1) ≠ c.getVert (i + 1) := by
             intro heq
             by_cases hip1 : i + 1 = c.length
             · rw [hip1, c.getVert_length] at heq
               exact absurd
-                (hc.getVert_injOn' (by simp; omega) (by simp) (heq.trans c.getVert_zero.symm))
+                (hc.getVert_injOn' (by simp; omega) (by simp; omega)
+                  (heq.trans c.getVert_zero.symm))
                 (by omega)
             · exact absurd (hc.getVert_injOn' (by simp; omega) (by simp; omega) heq) (by omega)
-          have hadj_pn : G.Adj (c.getVert (i - 1)) (c.getVert (i + 1)) :=
+        have hadj_pn : G.Adj (c.getVert (i - 1)) (c.getVert (i + 1)) :=
             hC hmem_prev hmem_next hne
-          have hmem_edge : s(c.getVert (i - 1), c.getVert (i + 1)) ∈ c.edges :=
+        have hmem_edge : s(c.getVert (i - 1), c.getVert (i + 1)) ∈ c.edges :=
             hcl.mem_edges (c.getVert_mem_support (i - 1)) (c.getVert_mem_support (i + 1)) hadj_pn
-          obtain ⟨j, hj, heq⟩ := c.mk_mem_edges_iff_exists.mp hmem_edge
-          rcases Sym2.eq_iff.mp heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
-          · have hj_prev : j = i - 1 := hc.getVert_injOn' (by simp; omega) (by simp; omega) h1
-            by_cases hip1 : i + 1 = c.length
-            · rw [hip1, c.getVert_length] at h2
-              by_cases hlast : j + 1 = c.length
-              · omega
-              · exact absurd
-                  (hc.getVert_injOn' (by simp; omega) (by simp) (h2.trans c.getVert_zero.symm))
-                  (by omega)
-            · by_cases hlast : j + 1 = c.length
-              · rw [hlast, c.getVert_length] at h2
-                exact absurd
-                  (hc.getVert_injOn' (by simp) (by simp; omega) (c.getVert_zero.trans h2))
-                  (by omega)
-              · exact absurd (hc.getVert_injOn' (by simp; omega) (by simp; omega) h2) (by omega)
+        obtain ⟨j, hj, heq⟩ := c.mk_mem_edges_iff_exists.mp hmem_edge
+        rcases Sym2.eq_iff.mp heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
+        · have hj_prev : j = i - 1 := hc.getVert_injOn' (by simp; omega) (by simp; omega) h1
+          by_cases hip1 : i + 1 = c.length
+          · rw [hip1, c.getVert_length] at h2
+            by_cases hlast : j + 1 = c.length
+            · omega
+            · exact absurd
+                (hc.getVert_injOn' (by simp; omega) (by simp; omega)
+                  (h2.trans c.getVert_zero.symm))
+                (by omega)
           · by_cases hlast : j + 1 = c.length
             · rw [hlast, c.getVert_length] at h2
-              have hip_zero : 0 = i - 1 :=
-                hc.getVert_injOn' (by simp) (by simp; omega) (c.getVert_zero.trans h2)
-              have hi1 : i = 1 := by omega
-              subst hi1
-              have hj_val : j = c.length - 1 := by omega
-              rw [hj_val] at h1
-              exact absurd (hc.getVert_injOn' (by simp) (by simp; omega) h1) (by omega)
-            · have hjp_prev : j + 1 = i - 1 :=
-                hc.getVert_injOn' (by simp; omega) (by simp; omega) h2
-              by_cases hip1 : i + 1 = c.length
-              · rw [hip1, c.getVert_length] at h1
-                have hj0 : j = 0 :=
-                  hc.getVert_injOn' (by simp; omega) (by simp) (h1.trans c.getVert_zero.symm)
-                omega
-              · exact absurd (hc.getVert_injOn' (by simp; omega) (by simp; omega) h1) (by omega)
+              exact absurd
+                (hc.getVert_injOn' (by simp; omega) (by simp; omega) (c.getVert_zero.trans h2))
+                (by omega)
+            · exact absurd (hc.getVert_injOn' (by simp; omega) (by simp; omega) h2) (by omega)
+        · by_cases hlast : j + 1 = c.length
+          · rw [hlast, c.getVert_length] at h2
+            have hip_zero : 0 = i - 1 :=
+              hc.getVert_injOn' (by simp; omega) (by simp; omega) (c.getVert_zero.trans h2)
+            have hi1 : i = 1 := by omega
+            subst hi1
+            have hj_val : j = c.length - 1 := by omega
+            rw [hj_val] at h1
+            exact absurd (hc.getVert_injOn' (by simp; omega) (by simp; omega) h1) (by omega)
+          · have hjp_prev : j + 1 = i - 1 :=
+              hc.getVert_injOn' (by simp; omega) (by simp; omega) h2
+            by_cases hip1 : i + 1 = c.length
+            · rw [hip1, c.getVert_length] at h1
+              have hj0 : j = 0 :=
+                hc.getVert_injOn' (by simp; omega) (by simp; omega) (h1.trans c.getVert_zero.symm)
+              omega
+            · exact absurd (hc.getVert_injOn' (by simp; omega) (by simp; omega) h1) (by omega)
     · have hsub : ∀ z ∈ c.support, z ∈ ({v}ᶜ : Set V) := by
         intro z hz hzv
         exact hv (hzv ▸ hz)
@@ -276,16 +396,16 @@ theorem IsInductiveKTree.isChordal (hG : G.IsInductiveKTree k) : G.IsChordal := 
       have hclS : cS.IsChordless := by
         rw [Walk.isChordless_iff_forall_mem_edges]
         intro a b ha hb hadj
-        have ha' : a.1 ∈ c.support := by
+        have ha' : a.val ∈ c.support := by
           rw [← hsupp, Walk.support_map, List.mem_map]
           exact ⟨a, ha, rfl⟩
-        have hb' : b.1 ∈ c.support := by
+        have hb' : b.val ∈ c.support := by
           rw [← hsupp, Walk.support_map, List.mem_map]
           exact ⟨b, hb, rfl⟩
         obtain ⟨e, he, heq⟩ := List.mem_map.mp (by
           rw [← Walk.edges_map, hedges]
           exact hcl.mem_edges ha' hb' hadj)
-        induction e with | h x y =>
+        induction e with | mk x y =>
         have hxy : s(x, y) = s(a, b) :=
           Sym2.map.injective Subtype.val_injective heq
         exact hxy ▸ he
@@ -295,7 +415,7 @@ theorem IsInductiveKTree.isChordal (hG : G.IsInductiveKTree k) : G.IsChordal := 
 theorem IsInductiveKTree.ncard_le_of_isClique (hG : G.IsInductiveKTree k) {S : Set V}
     (hS : G.IsClique S) :
     S.ncard ≤ k + 1 := by
-  induction hG with
+  induction hG using IsInductiveKTree.rec with
   | top _ hcard =>
     calc S.ncard ≤ Nat.card _ := Set.ncard_le_ncard (Set.subset_univ S) |>.trans_eq
           (Nat.card_coe_set_eq _).symm |>.trans (by simp)
@@ -334,146 +454,106 @@ theorem IsInductiveKTree.cliqueNum_le (hG : G.IsInductiveKTree k) : G.cliqueNum 
 /-- When a `k`-tree has at least `k + 1` vertices, its clique number equals `k + 1`. -/
 theorem IsInductiveKTree.cliqueNum_eq (hG : G.IsInductiveKTree k) (hk : k + 1 ≤ Nat.card V) :
     G.cliqueNum = k + 1 := by
+  classical
   refine le_antisymm hG.cliqueNum_le ?_
-  cases hG with
-  | top _ hcard => omega
-  | @addVertex V G v C hC hfin hcard hnb hG' =>
-    have := hG'.finite
-    have hV : Finite V :=
-      IsInductiveKTree.finite (IsInductiveKTree.addVertex v C hC hfin hcard hnb hG')
-    have hvC : v ∉ C := by rw [← hnb]; exact G.loopless.irrefl v
-    let S : Set V := insert v C
-    have hS : G.IsClique S :=
-      hC.insert fun w hw _ ↦ by
-        rw [← mem_neighborSet, hnb]
-        exact hw
-    have hScard : S.ncard = k + 1 := by
-      rw [Set.ncard_insert_of_notMem hvC hfin, hcard]
-    have : Finite S := Subtype.finite
-    cases nonempty_fintype S with
-    | intro _ =>
-      let s : Finset V := S.toFinset
-      have hs : G.IsClique (s : Set V) := by simpa [s] using hS
-      have hscard : s.card = k + 1 := by
-        rw [← Set.ncard_coe_finset]
-        simpa [s] using hScard
-      exact hscard ▸ hs.card_le_cliqueNum
+  have := hG.finite
+  have hK := hG.isKTree hk
+  rcases isKTree_iff.mp hK with ⟨hcard, rfl⟩ | ⟨_, v, U, hN, hUcard, hUcl, _⟩
+  · let _ : Fintype V := Fintype.ofFinite V
+    have hs : (⊤ : SimpleGraph V).IsClique (Finset.univ : Finset V) :=
+      fun _ _ _ _ h ↦ h
+    have hscard : (Finset.univ : Finset V).card = k + 1 := by
+      rw [Finset.card_univ, ← Nat.card_eq_fintype_card, hcard]
+    exact hscard ▸ hs.card_le_cliqueNum
+  · have hvU : v ∉ U := fun h ↦ G.loopless.irrefl v ((hN v).mpr h)
+    have hS : G.IsClique (insert v (U : Set V)) :=
+      hUcl.insert fun w hw _ ↦ (hN w).mpr hw
+    have hs : G.IsClique ((insert v U : Finset V) : Set V) := by simpa using hS
+    have hscard : (insert v U : Finset V).card = k + 1 := by
+      rw [Finset.card_insert_of_notMem hvU, hUcard]
+    exact hscard ▸ hs.card_le_cliqueNum
 
-private lemma Iso.isKTree_mp {U₁ : Type*} {U₂ : Type*} {G₁ : SimpleGraph U₁}
-    {G₂ : SimpleGraph U₂} (e' : G₁ ≃g G₂) (hG₁ : G₁.IsInductiveKTree k)
-      : G₂.IsInductiveKTree k := by
-  induction hG₁ generalizing U₂ G₂ with
-  | @top U₁ hk hfin₁ hcard₁ =>
-    have : Finite U₂ := Finite.of_equiv U₁ e'.toEquiv
-    have hcard₂ : Nat.card U₂ = k := by
-      rw [Nat.card_congr e'.toEquiv.symm, hcard₁]
-    have htop : G₂ = ⊤ := by
-      ext a b
-      simp only [top_adj]
-      rw [← e'.apply_symm_apply a, ← e'.apply_symm_apply b, e'.map_adj_iff, top_adj]
-      simp
-    subst htop
-    exact IsInductiveKTree.top hk hcard₂
-  | @addVertex U₁ G₁ v C hC hfin hcard hnb hG₁' ih =>
-    let C₂ : Set U₂ := e' '' C
-    have hC₂ : G₂.IsClique C₂ := by
-      rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hab
-      exact e'.map_adj_iff.mpr (hC ha hb (e'.injective.ne_iff.mp hab))
-    have hfin₂ : C₂.Finite := hfin.image e'
-    have hcard₂ : C₂.ncard = k := by
-      rw [Set.ncard_image_of_injective _ e'.injective, hcard]
-    have hnb₂ : G₂.neighborSet (e' v) = C₂ := by
-      ext w
-      simp only [mem_neighborSet, C₂, Set.mem_image]
-      constructor
-      · intro hadj
-        refine ⟨e'.symm w, ?_, e'.apply_symm_apply w⟩
-        rw [← hnb, mem_neighborSet, ← e'.map_adj_iff, e'.apply_symm_apply]
-        exact hadj
-      · rintro ⟨a, ha, rfl⟩
-        rw [e'.map_adj_iff, ← mem_neighborSet, hnb]
-        exact ha
-    let eSub : G₁.induce ({v}ᶜ : Set U₁) ≃g G₂.induce ({e' v}ᶜ : Set U₂) :=
-      { toFun := fun x ↦ ⟨e' x.1, fun hx ↦ x.2 (e'.injective hx)⟩
-        invFun := fun y ↦ ⟨e'.symm y.1, fun hy ↦ y.2 (by
-          have h1 : e' (e'.symm y.1) = e' v := congrArg e' hy
-          simpa using h1)⟩
-        left_inv := fun x ↦ Subtype.ext (e'.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (e'.apply_symm_apply y.1)
-        map_rel_iff' := fun {a b} ↦ e'.map_adj_iff }
-    exact IsInductiveKTree.addVertex (e' v) C₂ hC₂ hfin₂ hcard₂ hnb₂ (ih eSub)
+private lemma isInductiveKTree_of_iso {U₁ : Type*} {U₂ : Type*} {G₁ : SimpleGraph U₁}
+    {G₂ : SimpleGraph U₂} (e : G₁ ≃g G₂) {k : ℕ} (hG₁ : G₁.IsInductiveKTree k) :
+    G₂.IsInductiveKTree k := by
+  rcases hG₁ with ⟨hk, hfin₁, ⟨hcard, rfl⟩ | hK⟩
+  · have : Finite U₂ := Finite.of_equiv U₁ e.toEquiv
+    refine ⟨hk, ‹Finite U₂›, .inl ⟨by rw [Nat.card_congr e.toEquiv.symm, hcard], ?_⟩⟩
+    ext a b
+    simp only [top_adj]
+    rw [← e.apply_symm_apply a, ← e.apply_symm_apply b, e.map_adj_iff, top_adj]
+    simp
+  · have : Finite U₂ := Finite.of_equiv U₁ e.toEquiv
+    exact (e.isKTree_iff.mp hK).isInductiveKTree hk
 
 /-- Being a `k`-tree is invariant under graph isomorphism across arbitrary universes. -/
 theorem Iso.isInductiveKTree_iff (e : G ≃g H) (k : ℕ) : G.IsInductiveKTree k ↔
     H.IsInductiveKTree k :=
-  ⟨e.isKTree_mp, e.symm.isKTree_mp⟩
+  ⟨isInductiveKTree_of_iso e, isInductiveKTree_of_iso e.symm⟩
 
 /-- Every `1`-tree is acyclic. -/
 theorem IsInductiveKTree.isAcyclic_one (hG : G.IsInductiveKTree 1) : G.IsAcyclic := by
-  induction hG with
-  | @top V _ hfin hcard =>
-    have : Subsingleton V := Finite.card_le_one_iff_subsingleton.mp (by omega)
+  suffices aux : ∀ {m : ℕ} {U : Type u} {H : SimpleGraph U},
+      H.IsInductiveKTree m → m = 1 → H.IsAcyclic from
+    aux hG rfl
+  intro m U H hH hm
+  induction hH using IsInductiveKTree.rec with
+  | @top U' _ hfin hcard =>
+    subst hm
+    have : Subsingleton U' := Finite.card_le_one_iff_subsingleton.mp (by omega)
     intro u c hc
     have h3 : 3 ≤ c.length := hc.three_le_length
     have hne : c.getVert 0 ≠ c.getVert 1 := fun heq ↦
-      absurd (hc.getVert_injOn' (by simp) (by simp; omega) heq) (by omega)
+      absurd (hc.getVert_injOn' (by simp; omega) (by simp; omega) heq) (by omega)
     exact hne (Subsingleton.elim _ _)
-  | @addVertex V G v C _ _ hcard hnb hG' ih =>
+  | @addVertex U' H' v C _ _ hcard hnb hG' ih =>
+    subst hm
     obtain ⟨w, rfl⟩ := Set.ncard_eq_one.mp hcard
     intro u c hc
     have h3 : 3 ≤ c.length := hc.three_le_length
     by_cases hv : v ∈ c.support
     · obtain ⟨i, hget, hi⟩ := Walk.mem_support_iff_exists_getVert.mp hv
-      by_cases hi0 : i = 0
-      · subst hi0
-        rw [Walk.getVert_zero] at hget
-        subst hget
-        have hadj1 : G.Adj u (c.getVert 1) := by
+      by_cases hi0 : i = 0 ∨ i = c.length
+      · have huv : u = v := by
+          rcases hi0 with rfl | rfl
+          · exact (Walk.getVert_zero c).symm.trans hget
+          · exact (Walk.getVert_length c).symm.trans hget
+        subst huv
+        have hadj1 : H'.Adj u (c.getVert 1) := by
           simpa using c.adj_getVert_succ (i := 0) (by omega)
         have h1 : c.getVert 1 = w :=
           Set.mem_singleton_iff.mp (hnb ▸ (mem_neighborSet _ _ _).mpr hadj1)
-        have hadj2 : G.Adj (c.getVert (c.length - 1)) u := c.adj_penultimate hc.not_nil
+        have hadj2 : H'.Adj (c.getVert (c.length - 1)) u := c.adj_penultimate hc.not_nil
         have h2 : c.getVert (c.length - 1) = w :=
           Set.mem_singleton_iff.mp (hnb ▸ (mem_neighborSet _ _ _).mpr hadj2.symm)
         have hne : c.getVert 1 ≠ c.getVert (c.length - 1) := fun heq ↦
-          absurd (hc.getVert_injOn' (by simp; omega) (by simp) heq) (by omega)
+          absurd (hc.getVert_injOn' (by simp; omega) (by simp; omega) heq) (by omega)
         exact hne (h1.trans h2.symm)
-      · by_cases hil : i = c.length
-        · subst hil
-          rw [Walk.getVert_length] at hget
-          subst hget
-          have hadj1 : G.Adj u (c.getVert 1) := by
-            simpa using c.adj_getVert_succ (i := 0) (by omega)
-          have h1 : c.getVert 1 = w :=
-            Set.mem_singleton_iff.mp (hnb ▸ (mem_neighborSet _ _ _).mpr hadj1)
-          have hadj2 : G.Adj (c.getVert (c.length - 1)) u := c.adj_penultimate hc.not_nil
-          have h2 : c.getVert (c.length - 1) = w :=
-            Set.mem_singleton_iff.mp (hnb ▸ (mem_neighborSet _ _ _).mpr hadj2.symm)
-          have hne : c.getVert 1 ≠ c.getVert (c.length - 1) := fun heq ↦
-            absurd (hc.getVert_injOn' (by simp; omega) (by simp) heq) (by omega)
-          exact hne (h1.trans h2.symm)
-        · have hadj_prev : G.Adj (c.getVert (i - 1)) v := by
+      · have hi0' : i ≠ 0 := fun h ↦ hi0 (Or.inl h)
+        have hil' : i ≠ c.length := fun h ↦ hi0 (Or.inr h)
+        have hadj_prev : H'.Adj (c.getVert (i - 1)) v := by
             have h1 := c.adj_getVert_succ (i := i - 1) (by omega)
-            rwa [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hi0), hget] at h1
-          have hadj_next : G.Adj v (c.getVert (i + 1)) := by
+            rwa [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hi0'), hget] at h1
+        have hadj_next : H'.Adj v (c.getVert (i + 1)) := by
             have h1 := c.adj_getVert_succ (i := i) (by omega)
             rwa [hget] at h1
-          have h1 : c.getVert (i - 1) = w :=
+        have h1 : c.getVert (i - 1) = w :=
             Set.mem_singleton_iff.mp (hnb ▸ (mem_neighborSet _ _ _).mpr hadj_prev.symm)
-          have h2 : c.getVert (i + 1) = w :=
+        have h2 : c.getVert (i + 1) = w :=
             Set.mem_singleton_iff.mp (hnb ▸ (mem_neighborSet _ _ _).mpr hadj_next)
-          have hne : c.getVert (i - 1) ≠ c.getVert (i + 1) := by
+        have hne : c.getVert (i - 1) ≠ c.getVert (i + 1) := by
             intro heq
             by_cases hip1 : i + 1 = c.length
             · rw [hip1, c.getVert_length] at heq
               exact absurd
-                (hc.getVert_injOn' (by simp; omega) (by simp) (heq.trans c.getVert_zero.symm))
+                (hc.getVert_injOn' (by simp; omega) (by simp; omega)
+                  (heq.trans c.getVert_zero.symm))
                 (by omega)
             · exact absurd (hc.getVert_injOn' (by simp; omega) (by simp; omega) heq) (by omega)
-          exact hne (h1.trans h2.symm)
-    · have hsub : ∀ z ∈ c.support, z ∈ ({v}ᶜ : Set V) := fun z hz hzv ↦ hv (hzv ▸ hz)
-      let cS := c.induce ({v}ᶜ : Set V) hsub
-      have hmap : cS.map (Embedding.induce ({v}ᶜ : Set V)).toHom = c := Walk.map_induce c hsub
+        exact hne (h1.trans h2.symm)
+    · have hsub : ∀ z ∈ c.support, z ∈ ({v}ᶜ : Set U') := fun z hz hzv ↦ hv (hzv ▸ hz)
+      let cS := c.induce ({v}ᶜ : Set U') hsub
+      have hmap : cS.map (Embedding.induce ({v}ᶜ : Set U')).toHom = c := Walk.map_induce c hsub
       exact ih cS (Walk.IsCycle.of_map (by rwa [hmap]))
 
 private lemma isTree_induce_compl_of_neighborSet_eq_singleton (hT : G.IsTree)
@@ -486,18 +566,18 @@ private lemma isTree_induce_compl_of_neighborSet_eq_singleton (hT : G.IsTree)
     exact G.loopless.irrefl w this
   have : Nonempty ↥({v}ᶜ : Set V) := ⟨⟨w, hwv⟩⟩
   refine ⟨⟨fun x y ↦ ?_⟩, hT.isAcyclic.induce _⟩
-  obtain ⟨p, hp⟩ := hT.existsUnique_path x.1 y.1
+  obtain ⟨p, hp⟩ := hT.existsUnique_path x.val y.val
   have hv_notMem : v ∉ p.support := by
     intro hv
     obtain ⟨i, hget, hi⟩ := Walk.mem_support_iff_exists_getVert.mp hv
     have hi0 : i ≠ 0 := by
       rintro rfl
       rw [Walk.getVert_zero] at hget
-      exact x.2 hget
+      exact x.property hget
     have hip : i ≠ p.length := by
       rintro rfl
       rw [Walk.getVert_length] at hget
-      exact y.2 hget
+      exact y.property hget
     have hadj_prev : G.Adj (p.getVert (i - 1)) v := by
       have h1 := p.adj_getVert_succ (i := i - 1) (by omega)
       rwa [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hi0), hget] at h1
@@ -563,72 +643,36 @@ theorem isKTree_one_iff [Finite V] : G.IsInductiveKTree 1 ↔ G.IsTree := by
 /-- Every `k`-tree on `k` vertices is the complete graph `⊤`. -/
 theorem IsInductiveKTree.eq_top_of_card_eq (hG : G.IsInductiveKTree k) (hcard : Nat.card V =
     k) : G = ⊤ := by
-  cases hG with
-  | top _ _ => rfl
-  | @addVertex V G v _ _ _ _ _ hG' =>
-    have := hG'.finite
-    have hV : Finite V :=
-      IsInductiveKTree.finite (IsInductiveKTree.addVertex v _ ‹_› ‹_› ‹_› ‹_› hG')
-    have hlt : Nat.card ↥({v}ᶜ : Set V) < Nat.card V := by
-      have hc := ncard_compl_singleton_add_one v
-      rw [Nat.card_coe_set_eq]
-      omega
-    have hk : k ≤ Nat.card ↥({v}ᶜ : Set V) := hG'.le_card
-    omega
+  rcases hG with ⟨_, _, ⟨_, htop⟩ | hK⟩
+  · exact htop
+  · have := hK.card_ge; omega
 
 /-- Every `k`-tree on `k + 1` vertices is the complete graph `⊤`. -/
 theorem IsInductiveKTree.eq_top_of_card_eq_add_one (hG : G.IsInductiveKTree k) (hcard : Nat.card V =
     k + 1) :
     G = ⊤ := by
-  cases hG with
-  | top _ h => omega
-  | @addVertex V G v C hC hfin hCcard hnb hG' =>
-    have := hG'.finite
-    have hV : Finite V :=
-      IsInductiveKTree.finite (IsInductiveKTree.addVertex v C hC hfin hCcard hnb hG')
-    have hcard' : Nat.card ↥({v}ᶜ : Set V) = k := by
-      have hc := ncard_compl_singleton_add_one v
-      rw [Nat.card_coe_set_eq]
-      omega
-    have htop' : G.induce ({v}ᶜ : Set V) = ⊤ := hG'.eq_top_of_card_eq hcard'
-    have hCsub : C ⊆ ({v}ᶜ : Set V) := by
-      intro x hx hxv
-      subst hxv
-      rw [← hnb] at hx
-      exact G.loopless.irrefl x hx
-    have hfin_compl : ({v}ᶜ : Set V).Finite := Set.finite_coe_iff.mp this
-    have hCeq : C = ({v}ᶜ : Set V) :=
-      Set.eq_of_subset_of_ncard_le hCsub (by
-        rw [hCcard, ← Nat.card_coe_set_eq, hcard']) hfin_compl
-    ext a b
-    simp only [top_adj]
-    by_cases hav : a = v
-    · subst hav
-      rw [← mem_neighborSet, hnb, hCeq, Set.mem_compl_iff, Set.mem_singleton_iff, eq_comm]
-    · by_cases hbv : b = v
-      · subst hbv
-        rw [adj_comm, ← mem_neighborSet, hnb, hCeq, Set.mem_compl_iff, Set.mem_singleton_iff]
-      · have hav' : a ∈ ({v}ᶜ : Set V) := hav
-        have hbv' : b ∈ ({v}ᶜ : Set V) := hbv
-        have hadj' : (G.induce ({v}ᶜ : Set V)).Adj ⟨a, hav'⟩ ⟨b, hbv'⟩ ↔ a ≠ b := by
-          rw [htop', top_adj]
-          exact ⟨fun h hab ↦ h (Subtype.ext hab), fun h heq ↦ h (congrArg Subtype.val heq)⟩
-        exact hadj'
+  rcases hG with ⟨_, _, ⟨hV, _⟩ | hK⟩
+  · omega
+  · rcases isKTree_iff.mp hK with ⟨_, htop⟩ | ⟨hlt, _⟩
+    · exact htop
+    · omega
 
 /-! ### Sub-$k$-trees, $k$-leaves, clique degrees, stems, and special subclasses -/
 
 /-- A subgraph `H` of `G` is a sub-`k`-tree if its coerced simple graph `H.coe` is a `k`-tree. -/
+@[expose]
 def Subgraph.IsSubKTree {V : Type u} {G : SimpleGraph V} (k : ℕ) (H : G.Subgraph) : Prop :=
   H.coe.IsInductiveKTree k
-
-/-- Definitional expansion of `SimpleGraph.Subgraph.IsSubKTree`. -/
-lemma Subgraph.isSubKTree_def (k : ℕ) (H : G.Subgraph) :
-    H.IsSubKTree k = H.coe.IsInductiveKTree k := rfl
 
 /-- Logical characterization of `SimpleGraph.Subgraph.IsSubKTree`. -/
 @[simp, grind =]
 theorem Subgraph.isSubKTree_iff {H : G.Subgraph} :
     H.IsSubKTree k ↔ H.coe.IsInductiveKTree k := Iff.rfl
+
+/-- Definitional expansion of `SimpleGraph.Subgraph.IsSubKTree`. -/
+theorem Subgraph.isSubKTree_def (k : ℕ) (H : G.Subgraph) :
+    H.IsSubKTree k = H.coe.IsInductiveKTree k :=
+  propext Subgraph.isSubKTree_iff
 
 /-- The top subgraph `⊤ : G.Subgraph` is a sub-`k`-tree if and only if `G` is a `k`-tree. -/
 theorem Subgraph.isSubKTree_top_iff : (⊤ : G.Subgraph).IsSubKTree k ↔ G.IsInductiveKTree k :=
@@ -636,17 +680,19 @@ theorem Subgraph.isSubKTree_top_iff : (⊤ : G.Subgraph).IsSubKTree k ↔ G.IsIn
 
 /-- A vertex `v` in `G` is a `k`-leaf (simplicial vertex of degree `k`) if its neighborhood
 `G.neighborSet v` is a clique of cardinality `k`. -/
+@[expose]
 def IsKLeaf {V : Type u} (G : SimpleGraph V) (k : ℕ) (v : V) : Prop :=
   G.IsClique (G.neighborSet v) ∧ (G.neighborSet v).ncard = k
-
-/-- Definitional expansion of `SimpleGraph.IsKLeaf`. -/
-lemma isKLeaf_def (G : SimpleGraph V) (k : ℕ) (v : V) :
-    G.IsKLeaf k v = (G.IsClique (G.neighborSet v) ∧ (G.neighborSet v).ncard = k) := rfl
 
 /-- Logical characterization of `SimpleGraph.IsKLeaf`. -/
 @[simp, grind =]
 theorem isKLeaf_iff {v : V} :
     G.IsKLeaf k v ↔ G.IsClique (G.neighborSet v) ∧ (G.neighborSet v).ncard = k := Iff.rfl
+
+/-- Definitional expansion of `SimpleGraph.IsKLeaf`. -/
+theorem isKLeaf_def (G : SimpleGraph V) (k : ℕ) (v : V) :
+    G.IsKLeaf k v = (G.IsClique (G.neighborSet v) ∧ (G.neighborSet v).ncard = k) :=
+  propext isKLeaf_iff
 
 /-- Every `k`-leaf is simplicial. -/
 theorem IsKLeaf.isSimplicial {v : V} (hv : G.IsKLeaf k v) : G.IsSimplicial v := hv.1
@@ -683,8 +729,9 @@ noncomputable def kCliqueDegree {V : Type u} (G : SimpleGraph V) (C : Set V) : �
   Nat.card {v : V // v ∉ C ∧ G.IsClique (insert v C)}
 
 /-- Definitional expansion of `SimpleGraph.kCliqueDegree`. -/
-lemma kCliqueDegree_def (G : SimpleGraph V) (C : Set V) :
-    G.kCliqueDegree C = Nat.card {v : V // v ∉ C ∧ G.IsClique (insert v C)} := rfl
+theorem kCliqueDegree_def (G : SimpleGraph V) (C : Set V) :
+    G.kCliqueDegree C = Nat.card {v : V // v ∉ C ∧ G.IsClique (insert v C)} := by
+  unfold kCliqueDegree; rfl
 
 /-- Graph isomorphisms preserve `k`-clique degrees. -/
 theorem Iso.kCliqueDegree_congr (e : G ≃g H) (C : Set V) :
@@ -715,18 +762,20 @@ theorem Iso.kCliqueDegree_congr (e : G ≃g H) (C : Set V) :
 
 /-- A vertex set `C` in `G` is a simplicial `k`-clique if `C` is a `k`-clique containing at least
 one `k`-leaf of `G`. -/
+@[expose]
 def IsSimplicialKClique {V : Type u} (G : SimpleGraph V) (k : ℕ) (C : Set V) : Prop :=
   G.IsClique C ∧ C.ncard = k ∧ ∃ v ∈ C, G.IsKLeaf k v
-
-/-- Definitional expansion of `SimpleGraph.IsSimplicialKClique`. -/
-lemma isSimplicialKClique_def (G : SimpleGraph V) (k : ℕ) (C : Set V) :
-    G.IsSimplicialKClique k C =
-      (G.IsClique C ∧ C.ncard = k ∧ ∃ v ∈ C, G.IsKLeaf k v) := rfl
 
 /-- Logical characterization of `SimpleGraph.IsSimplicialKClique`. -/
 @[simp, grind =]
 theorem isSimplicialKClique_iff {C : Set V} :
     G.IsSimplicialKClique k C ↔ G.IsClique C ∧ C.ncard = k ∧ ∃ v ∈ C, G.IsKLeaf k v := Iff.rfl
+
+/-- Definitional expansion of `SimpleGraph.IsSimplicialKClique`. -/
+theorem isSimplicialKClique_def (G : SimpleGraph V) (k : ℕ) (C : Set V) :
+    G.IsSimplicialKClique k C =
+      (G.IsClique C ∧ C.ncard = k ∧ ∃ v ∈ C, G.IsKLeaf k v) :=
+  propext isSimplicialKClique_iff
 
 /-- Being a simplicial `k`-clique is invariant under graph isomorphism. -/
 theorem Iso.isSimplicialKClique_iff (e : G ≃g H) (k : ℕ) (C : Set V) :
@@ -742,34 +791,38 @@ theorem Iso.isSimplicialKClique_iff (e : G ≃g H) (k : ℕ) (C : Set V) :
   · rw [Set.ncard_image_of_injective _ e.injective, hcard]
 
 /-- The `k`-stem of `G` is the induced subgraph obtained by deleting all `k`-leaves of `G`. -/
+@[expose]
 def kTreeStem {V : Type u} (G : SimpleGraph V) (k : ℕ) :
     SimpleGraph {v : V // ¬ G.IsKLeaf k v} :=
   G.induce {v : V | ¬ G.IsKLeaf k v}
 
 /-- Definitional expansion of `SimpleGraph.kTreeStem`. -/
-lemma kTreeStem_def (G : SimpleGraph V) (k : ℕ) :
-    G.kTreeStem k = G.induce {v : V | ¬ G.IsKLeaf k v} := rfl
+theorem kTreeStem_def (G : SimpleGraph V) (k : ℕ) :
+    G.kTreeStem k = G.induce {v : V | ¬ G.IsKLeaf k v} := by
+  unfold kTreeStem; rfl
 
 /-- Adjacency in `SimpleGraph.kTreeStem`. -/
 @[simp, grind =]
 theorem kTreeStem_adj {u v : {v : V // ¬ G.IsKLeaf k v}} :
-    (G.kTreeStem k).Adj u v ↔ G.Adj u.1 v.1 := Iff.rfl
+    (G.kTreeStem k).Adj u v ↔ G.Adj u.val v.val := Iff.rfl
 
 /-- A `k`-tree `G` is of path type if either `Nat.card V ≤ k + 1` or `G` has exactly two
 `k`-leaves. -/
+@[expose]
 def IsPathTypeKTree {V : Type u} (k : ℕ) (G : SimpleGraph V) : Prop :=
   G.IsInductiveKTree k ∧ (Nat.card V ≤ k + 1 ∨ {v : V | G.IsKLeaf k v}.ncard = 2)
-
-/-- Definitional expansion of `SimpleGraph.IsPathTypeKTree`. -/
-lemma isPathTypeKTree_def (k : ℕ) (G : SimpleGraph V) :
-    G.IsPathTypeKTree k =
-      (G.IsInductiveKTree k ∧ (Nat.card V ≤ k + 1 ∨ {v : V | G.IsKLeaf k v}.ncard = 2)) := rfl
 
 /-- Logical characterization of `SimpleGraph.IsPathTypeKTree`. -/
 @[simp, grind =]
 theorem isPathTypeKTree_iff :
     G.IsPathTypeKTree k ↔
       G.IsInductiveKTree k ∧ (Nat.card V ≤ k + 1 ∨ {v : V | G.IsKLeaf k v}.ncard = 2) := Iff.rfl
+
+/-- Definitional expansion of `SimpleGraph.IsPathTypeKTree`. -/
+theorem isPathTypeKTree_def (k : ℕ) (G : SimpleGraph V) :
+    G.IsPathTypeKTree k =
+      (G.IsInductiveKTree k ∧ (Nat.card V ≤ k + 1 ∨ {v : V | G.IsKLeaf k v}.ncard = 2)) :=
+  propext isPathTypeKTree_iff
 
 /-- Being a path-type `k`-tree is invariant under graph isomorphism. -/
 theorem Iso.isPathTypeKTree_iff (e : G ≃g H) (k : ℕ) :
@@ -792,17 +845,11 @@ theorem Iso.isPathTypeKTree_iff (e : G ≃g H) (k : ℕ) :
 
 /-- A `k`-tree `G` is a `k`-star if either `Nat.card V ≤ k + 1` or there is a central `k`-clique
 `C` such that every vertex outside `C` has neighborhood equal to `C`. -/
+@[expose]
 def IsKStar {V : Type u} (k : ℕ) (G : SimpleGraph V) : Prop :=
   G.IsInductiveKTree k ∧
     (Nat.card V ≤ k + 1 ∨
       ∃ C : Set V, G.IsClique C ∧ C.ncard = k ∧ ∀ v ∉ C, G.neighborSet v = C)
-
-/-- Definitional expansion of `SimpleGraph.IsKStar`. -/
-lemma isKStar_def (k : ℕ) (G : SimpleGraph V) :
-    G.IsKStar k =
-      (G.IsInductiveKTree k ∧
-        (Nat.card V ≤ k + 1 ∨
-          ∃ C : Set V, G.IsClique C ∧ C.ncard = k ∧ ∀ v ∉ C, G.neighborSet v = C)) := rfl
 
 /-- Logical characterization of `SimpleGraph.IsKStar`. -/
 @[simp, grind =]
@@ -811,6 +858,14 @@ theorem isKStar_iff :
       G.IsInductiveKTree k ∧
         (Nat.card V ≤ k + 1 ∨
           ∃ C : Set V, G.IsClique C ∧ C.ncard = k ∧ ∀ v ∉ C, G.neighborSet v = C) := Iff.rfl
+
+/-- Definitional expansion of `SimpleGraph.IsKStar`. -/
+theorem isKStar_def (k : ℕ) (G : SimpleGraph V) :
+    G.IsKStar k =
+      (G.IsInductiveKTree k ∧
+        (Nat.card V ≤ k + 1 ∨
+          ∃ C : Set V, G.IsClique C ∧ C.ncard = k ∧ ∀ v ∉ C, G.neighborSet v = C)) :=
+  propext isKStar_iff
 
 /-- Being a `k`-star is invariant under graph isomorphism. -/
 theorem Iso.isKStar_iff (e : G ≃g H) (k : ℕ) : G.IsKStar k ↔ H.IsKStar k := by
@@ -860,21 +915,13 @@ theorem Iso.isKStar_iff (e : G ≃g H) (k : ℕ) : G.IsKStar k ↔ H.IsKStar k :
 /-- A `k`-tree `G` is a `k`-broom if it is obtained from an induced path-type `k`-tree
 `G.induce S` by attaching every vertex outside `S` as a `k`-leaf adjacent to a single `k`-clique
 `K₀ ⊆ S` (either `S = K₀` or `K₀` is a simplicial `k`-clique of `G.induce S`). -/
+@[expose]
 def IsKBroom {V : Type u} (k : ℕ) (G : SimpleGraph V) : Prop :=
   G.IsInductiveKTree k ∧ ∃ S : Set V, (G.induce S).IsPathTypeKTree k ∧
     ∃ K₀ : Set V, K₀ ⊆ S ∧ (G.induce S).IsClique (Subtype.val ⁻¹' K₀) ∧
       (Subtype.val ⁻¹' K₀ : Set S).ncard = k ∧
       (S = K₀ ∨ (G.induce S).IsSimplicialKClique k (Subtype.val ⁻¹' K₀)) ∧
       ∀ v ∉ S, G.IsKLeaf k v ∧ G.neighborSet v = K₀
-
-/-- Definitional expansion of `SimpleGraph.IsKBroom`. -/
-lemma isKBroom_def (k : ℕ) (G : SimpleGraph V) :
-    G.IsKBroom k =
-      (G.IsInductiveKTree k ∧ ∃ S : Set V, (G.induce S).IsPathTypeKTree k ∧
-        ∃ K₀ : Set V, K₀ ⊆ S ∧ (G.induce S).IsClique (Subtype.val ⁻¹' K₀) ∧
-          (Subtype.val ⁻¹' K₀ : Set S).ncard = k ∧
-          (S = K₀ ∨ (G.induce S).IsSimplicialKClique k (Subtype.val ⁻¹' K₀)) ∧
-          ∀ v ∉ S, G.IsKLeaf k v ∧ G.neighborSet v = K₀) := rfl
 
 /-- Logical characterization of `SimpleGraph.IsKBroom`. -/
 @[simp, grind =]
@@ -886,6 +933,16 @@ theorem isKBroom_iff :
           (S = K₀ ∨ (G.induce S).IsSimplicialKClique k (Subtype.val ⁻¹' K₀)) ∧
           ∀ v ∉ S, G.IsKLeaf k v ∧ G.neighborSet v = K₀ := Iff.rfl
 
+/-- Definitional expansion of `SimpleGraph.IsKBroom`. -/
+theorem isKBroom_def (k : ℕ) (G : SimpleGraph V) :
+    G.IsKBroom k =
+      (G.IsInductiveKTree k ∧ ∃ S : Set V, (G.induce S).IsPathTypeKTree k ∧
+        ∃ K₀ : Set V, K₀ ⊆ S ∧ (G.induce S).IsClique (Subtype.val ⁻¹' K₀) ∧
+          (Subtype.val ⁻¹' K₀ : Set S).ncard = k ∧
+          (S = K₀ ∨ (G.induce S).IsSimplicialKClique k (Subtype.val ⁻¹' K₀)) ∧
+          ∀ v ∉ S, G.IsKLeaf k v ∧ G.neighborSet v = K₀) :=
+  propext isKBroom_iff
+
 /-- Every `k`-broom is a `k`-tree. -/
 theorem IsKBroom.isKTree (hG : G.IsKBroom k) : G.IsInductiveKTree k :=
   hG.1
@@ -896,7 +953,7 @@ theorem IsKBroom.isKTree (hG : G.IsKBroom k) : G.IsInductiveKTree k :=
 theorem IsInductiveKTree.k_le_ncard_neighborSet (hG : G.IsInductiveKTree k) (hk : k + 1 ≤
     Nat.card V) (v : V) :
     k ≤ (G.neighborSet v).ncard := by
-  induction hG with
+  induction hG using IsInductiveKTree.rec with
   | top _ hcard => omega
   | @addVertex V G u C hC hfin hCcard hnb hG' ih =>
     have := hG'.finite
@@ -934,7 +991,7 @@ theorem IsInductiveKTree.ncard_neighborSet_eq_iff_isKLeaf (hG : G.IsInductiveKTr
     (v : V) :
     (G.neighborSet v).ncard = k ↔ G.IsKLeaf k v := by
   refine ⟨fun hcard ↦ ⟨?_, hcard⟩, fun hv ↦ hv.2⟩
-  induction hG with
+  induction hG using IsInductiveKTree.rec with
   | top _ hVcard => omega
   | @addVertex V G u C hC hfin hCcard hnb hG' ih =>
     have := hG'.finite
@@ -995,7 +1052,7 @@ theorem IsInductiveKTree.ncard_neighborSet_eq_iff_isKLeaf (hG : G.IsInductiveKTr
 theorem IsInductiveKTree.exists_clique_of_adj (hG : G.IsInductiveKTree k) (hk : k + 1 ≤ Nat.card V)
     {v w : V} (hadj : G.Adj v w) :
     ∃ S : Set V, G.IsClique S ∧ S.Finite ∧ S.ncard = k + 1 ∧ v ∈ S ∧ w ∈ S := by
-  induction hG with
+  induction hG using IsInductiveKTree.rec with
   | top _ hcard => omega
   | @addVertex V G u C hC hfin hCcard hnb hG' ih =>
     have := hG'.finite
@@ -1073,12 +1130,22 @@ theorem IsInductiveKTree.isKLeaf_iff_existsUnique_clique (hG : G.IsInductiveKTre
     · rw [hnb_eq, Set.ncard_sdiff_singleton_of_mem hvS, hScard]
       omega
 
+private lemma val_image_induce_neighborSet {U : Type*} {G : SimpleGraph U} {u v : U}
+    (hvu : v ≠ u) (hu : u ∉ G.neighborSet v) :
+    Subtype.val '' ((G.induce ({u}ᶜ : Set U)).neighborSet ⟨v, hvu⟩) = G.neighborSet v := by
+  rw [← Set.sdiff_singleton_eq_self hu]
+  ext x
+  simp only [Set.mem_image, mem_neighborSet, comap_adj, Function.Embedding.coe_subtype,
+    Subtype.exists, Set.mem_compl_iff, Set.mem_singleton_iff, exists_and_left, exists_prop,
+    Set.mem_sdiff, and_comm]
+  exact ⟨fun ⟨a, hax, hne, hadj⟩ ↦ hax ▸ ⟨hne, hadj⟩, fun ⟨hne, hadj⟩ ↦ ⟨x, rfl, hne, hadj⟩⟩
+
 /-- Deleting a `k`-leaf from a `k`-tree yields a `k`-tree. -/
 theorem IsInductiveKTree.induce_compl_isKTree_of_isKLeaf (hG : G.IsInductiveKTree k) {v : V}
     (hv : G.IsKLeaf k v) :
     (G.induce ({v}ᶜ : Set V)).IsInductiveKTree k := by
   classical
-  induction hG with
+  induction hG using IsInductiveKTree.rec with
   | top _ hcard =>
     have hV : Finite _ := ‹Finite _›
     have hnb_top : (⊤ : SimpleGraph _).neighborSet v = ({v}ᶜ : Set _) := by
@@ -1145,26 +1212,19 @@ theorem IsInductiveKTree.induce_compl_isKTree_of_isKLeaf (hG : G.IsInductiveKTre
                     ((hadj_uv a hau hav).symm.trans (G.adj_comm u a))).symm
                 · rw [Equiv.swap_apply_of_ne_of_ne hbu hbv]
         let e : G.induce ({u}ᶜ : Set V) ≃g G.induce ({v}ᶜ : Set V) :=
-          { toFun := fun x ↦ ⟨σ x.1, fun hx ↦ x.2 (by
-              have h1 : σ (σ x.1) = σ v := congrArg σ hx
+          { toFun := fun x ↦ ⟨σ x.val, fun hx ↦ x.property (by
+              have h1 : σ (σ x.val) = σ v := congrArg σ hx
               simpa [σ] using h1)⟩
-            invFun := fun y ↦ ⟨σ y.1, fun hy ↦ y.2 (by
-              have h1 : σ (σ y.1) = σ u := congrArg σ hy
+            invFun := fun y ↦ ⟨σ y.val, fun hy ↦ y.property (by
+              have h1 : σ (σ y.val) = σ u := congrArg σ hy
               simpa [σ] using h1)⟩
-            left_inv := fun x ↦ Subtype.ext (Equiv.swap_apply_self u v x.1)
-            right_inv := fun y ↦ Subtype.ext (Equiv.swap_apply_self u v y.1)
-            map_rel_iff' := fun {a b} ↦ hadj_swap a.1 b.1 }
+            left_inv := fun x ↦ Subtype.ext (Equiv.swap_apply_self u v x.val)
+            right_inv := fun y ↦ Subtype.ext (Equiv.swap_apply_self u v y.val)
+            map_rel_iff' := fun {a b} ↦ hadj_swap a.val b.val }
         exact (e.isInductiveKTree_iff k).mp hG'
-      · have hdiff : (G.neighborSet v) \ {u} = G.neighborSet v :=
-          Set.sdiff_singleton_eq_self hu_adj
-        have himg_v : Subtype.val '' ((G.induce ({u}ᶜ : Set V)).neighborSet ⟨v, hvu⟩) =
-            G.neighborSet v := by
-          rw [← hdiff]
-          ext x
-          simp only [Set.mem_image, mem_neighborSet, comap_adj, Function.Embedding.coe_subtype,
-            Subtype.exists, Set.mem_compl_iff, Set.mem_singleton_iff, exists_and_left, exists_prop,
-            Set.mem_sdiff, and_comm]
-          exact ⟨fun ⟨a, hax, hne, hadj⟩ ↦ hax ▸ ⟨hne, hadj⟩, fun ⟨hne, hadj⟩ ↦ ⟨x, rfl, hne, hadj⟩⟩
+      · have himg_v : Subtype.val '' ((G.induce ({u}ᶜ : Set V)).neighborSet ⟨v, hvu⟩) =
+            G.neighborSet v :=
+          val_image_induce_neighborSet hvu hu_adj
         have hv' : (G.induce ({u}ᶜ : Set V)).IsKLeaf k ⟨v, hvu⟩ := by
           refine ⟨?_, ?_⟩
           · intro a ha b hb hab
@@ -1194,10 +1254,10 @@ theorem IsInductiveKTree.induce_compl_isKTree_of_isKLeaf (hG : G.IsInductiveKTre
           rw [← mem_neighborSet, hnb]
         let e' : ((G.induce ({u}ᶜ : Set V)).induce ({⟨v, hvu⟩}ᶜ : Set ↥({u}ᶜ : Set V))) ≃g
             Gv.induce ({u''}ᶜ : Set ↥({v}ᶜ : Set V)) :=
-          { toFun := fun x ↦ ⟨⟨x.1.1, fun hxv ↦ x.2 (Subtype.ext hxv)⟩, fun hxu ↦
-              x.1.2 (congrArg Subtype.val hxu)⟩
-            invFun := fun y ↦ ⟨⟨y.1.1, fun hxu ↦ y.2 (Subtype.ext hxu)⟩, fun hxv ↦
-              y.1.2 (congrArg Subtype.val hxv)⟩
+          { toFun := fun x ↦ ⟨⟨x.val.val, fun hxv ↦ x.property (Subtype.ext hxv)⟩, fun hxu ↦
+              x.val.property (congrArg Subtype.val hxu)⟩
+            invFun := fun y ↦ ⟨⟨y.val.val, fun hxu ↦ y.property (Subtype.ext hxu)⟩, fun hxv ↦
+              y.val.property (congrArg Subtype.val hxv)⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl
             map_rel_iff' := Iff.rfl }
@@ -1208,7 +1268,7 @@ theorem IsInductiveKTree.induce_compl_isKTree_of_isKLeaf (hG : G.IsInductiveKTre
 theorem Subgraph.IsSubKTree.isInduced (hG : G.IsInductiveKTree k) {H : G.Subgraph}
     (hH : H.IsSubKTree k) :
     H.IsInduced := by
-  induction hG with
+  induction hG using IsInductiveKTree.rec with
   | top _ hcard =>
     have hV : Finite _ := ‹Finite _›
     have hle : k ≤ Nat.card H.verts := hH.le_card
@@ -1258,14 +1318,15 @@ theorem Subgraph.IsSubKTree.isInduced (hG : G.IsInductiveKTree k) {H : G.Subgrap
           hH.induce_compl_isKTree_of_isKLeaf hu_leaf
         let H' : (G.induce ({u}ᶜ : Set V)).Subgraph :=
           { verts := Subtype.val ⁻¹' (H.verts \ {u})
-            Adj := fun a b ↦ H.Adj a.1 b.1
+            Adj := fun a b ↦ H.Adj a.val b.val
             adj_sub := fun h ↦ H.adj_sub h
-            edge_vert := fun {a _} h ↦ ⟨H.edge_vert h, fun ha ↦ a.2 ha⟩
+            edge_vert := fun {a _} h ↦ ⟨H.edge_vert h, fun ha ↦ a.property ha⟩
             symm := ⟨fun _ _ h ↦ (H.adj_comm _ _).mp h⟩ }
         let eH : H'.coe ≃g H.coe.induce ({⟨u, huH⟩}ᶜ : Set H.verts) :=
-          { toFun := fun x ↦ ⟨⟨x.1.1, x.2.1⟩, fun hx ↦ x.2.2 (congrArg Subtype.val hx)⟩
-            invFun := fun y ↦ ⟨⟨y.1.1, fun hy ↦ y.2 (Subtype.ext hy)⟩, y.1.2,
-              fun hy ↦ y.2 (Subtype.ext hy)⟩
+          { toFun := fun x ↦ ⟨⟨x.val.val, x.property.1⟩, fun hx ↦ x.property.2
+              (congrArg Subtype.val hx)⟩
+            invFun := fun y ↦ ⟨⟨y.val.val, fun hy ↦ y.property (Subtype.ext hy)⟩, y.val.property,
+              fun hy ↦ y.property (Subtype.ext hy)⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl
             map_rel_iff' := Iff.rfl }
@@ -1287,13 +1348,13 @@ theorem Subgraph.IsSubKTree.isInduced (hG : G.IsInductiveKTree k) {H : G.Subgrap
           · exact hind' (v := ⟨a, hau⟩) ⟨ha, hau⟩ (w := ⟨b, hbu⟩) ⟨hb, hbu⟩ hadj
     · let H' : (G.induce ({u}ᶜ : Set V)).Subgraph :=
         { verts := Subtype.val ⁻¹' H.verts
-          Adj := fun a b ↦ H.Adj a.1 b.1
+          Adj := fun a b ↦ H.Adj a.val b.val
           adj_sub := fun h ↦ H.adj_sub h
           edge_vert := fun h ↦ H.edge_vert h
           symm := ⟨fun _ _ h ↦ (H.adj_comm _ _).mp h⟩ }
       let eH : H'.coe ≃g H.coe :=
-        { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-          invFun := fun y ↦ ⟨⟨y.1, fun hy ↦ huH (hy ▸ y.2)⟩, y.2⟩
+        { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+          invFun := fun y ↦ ⟨⟨y.val, fun hy ↦ huH (hy ▸ y.property)⟩, y.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_rel_iff' := Iff.rfl }
@@ -1320,7 +1381,7 @@ theorem IsInductiveKTree.exists_isKLeaf_notMem_clique (hG : G.IsInductiveKTree k
     Nat.card V)
     {C : Set V} (hC : G.IsClique C) (hCcard : C.ncard = k) :
     ∃ v ∉ C, G.IsKLeaf k v := by
-  induction hG with
+  induction hG using IsInductiveKTree.rec with
   | top _ hcard => omega
   | @addVertex V G u C₀ hC₀ hfin₀ hcard₀ hnb₀ hG' ih =>
     have := hG'.finite
@@ -1343,21 +1404,16 @@ theorem IsInductiveKTree.exists_isKLeaf_notMem_clique (hG : G.IsInductiveKTree k
           have h1 : (Subtype.val '' C₀').ncard = C₀.ncard := congrArg Set.ncard himg₀
           rwa [Set.ncard_image_of_injective _ Subtype.val_injective, hcard₀] at h1
         obtain ⟨v', hv'C₀, hv'leaf⟩ := ih hk' hC₀' hC₀'card
-        have hv'notC₀ : v'.1 ∉ C₀ := hv'C₀
-        have hv'notC : v'.1 ∉ C := by
+        have hv'notC₀ : v'.val ∉ C₀ := hv'C₀
+        have hv'notC : v'.val ∉ C := by
           intro hv'C
-          have hadj : G.Adj u v'.1 := hC huC hv'C (Ne.symm v'.2)
+          have hadj : G.Adj u v'.val := hC huC hv'C (Ne.symm v'.property)
           exact hv'notC₀ (hnb₀ ▸ (mem_neighborSet _ _ _).mpr hadj)
-        have hu_not_nb : u ∉ G.neighborSet v'.1 := fun h ↦ hv'notC₀ (hnb₀ ▸ h.symm)
+        have hu_not_nb : u ∉ G.neighborSet v'.val := fun h ↦ hv'notC₀ (hnb₀ ▸ h.symm)
         have himg_nb : Subtype.val '' ((G.induce ({u}ᶜ : Set V)).neighborSet v') =
-            G.neighborSet v'.1 := by
-          rw [← Set.sdiff_singleton_eq_self hu_not_nb]
-          ext x
-          simp only [Set.mem_image, mem_neighborSet, comap_adj, Function.Embedding.coe_subtype,
-            Subtype.exists, Set.mem_compl_iff, Set.mem_singleton_iff, exists_and_left, exists_prop,
-            Set.mem_sdiff, and_comm]
-          exact ⟨fun ⟨a, hax, hne, hadj⟩ ↦ hax ▸ ⟨hne, hadj⟩, fun ⟨hne, hadj⟩ ↦ ⟨x, rfl, hne, hadj⟩⟩
-        refine ⟨v'.1, hv'notC, ?_, ?_⟩
+            G.neighborSet v'.val :=
+          val_image_induce_neighborSet v'.property hu_not_nb
+        refine ⟨v'.val, hv'notC, ?_, ?_⟩
         · rw [← himg_nb]
           rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hab
           exact hv'leaf.1 ha hb (Subtype.val_injective.ne_iff.mp hab)
@@ -1372,19 +1428,13 @@ theorem IsInductiveKTree.exists_isKLeaf_notMem_clique (hG : G.IsInductiveKTree k
           have h1 : (Subtype.val '' C').ncard = C.ncard := congrArg Set.ncard himg
           rwa [Set.ncard_image_of_injective _ Subtype.val_injective, hCcard] at h1
         obtain ⟨v', hv'C, hv'leaf⟩ := ih hk' hC' hC'card
-        by_cases hv'C₀ : v'.1 ∈ C₀
+        by_cases hv'C₀ : v'.val ∈ C₀
         · exact ⟨u, huC, hu_leaf⟩
-        · have hu_not_nb : u ∉ G.neighborSet v'.1 := fun h ↦ hv'C₀ (hnb₀ ▸ h.symm)
+        · have hu_not_nb : u ∉ G.neighborSet v'.val := fun h ↦ hv'C₀ (hnb₀ ▸ h.symm)
           have himg_nb : Subtype.val '' ((G.induce ({u}ᶜ : Set V)).neighborSet v') =
-              G.neighborSet v'.1 := by
-            rw [← Set.sdiff_singleton_eq_self hu_not_nb]
-            ext x
-            simp only [Set.mem_image, mem_neighborSet, comap_adj,
-              Function.Embedding.coe_subtype, Subtype.exists, Set.mem_compl_iff,
-              Set.mem_singleton_iff, exists_and_left, exists_prop, Set.mem_sdiff, and_comm]
-            exact ⟨fun ⟨a, hax, hne, hadj⟩ ↦ hax ▸ ⟨hne, hadj⟩,
-              fun ⟨hne, hadj⟩ ↦ ⟨x, rfl, hne, hadj⟩⟩
-          refine ⟨v'.1, hv'C, ?_, ?_⟩
+              G.neighborSet v'.val :=
+            val_image_induce_neighborSet v'.property hu_not_nb
+          refine ⟨v'.val, hv'C, ?_, ?_⟩
           · rw [← himg_nb]
             rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hab
             exact hv'leaf.1 ha hb (Subtype.val_injective.ne_iff.mp hab)
@@ -1408,29 +1458,38 @@ theorem IsInductiveKTree.exists_isKLeaf_notMem_clique (hG : G.IsInductiveKTree k
 /-- Every `k`-tree with at least `k + 1` vertices has at least two distinct `k`-leaves. -/
 theorem IsInductiveKTree.exists_two_isKLeaf (hG : G.IsInductiveKTree k) (hk : k + 1 ≤ Nat.card V) :
     ∃ u v : V, u ≠ v ∧ G.IsKLeaf k u ∧ G.IsKLeaf k v := by
-  cases hG with
-  | top _ hcard => omega
-  | @addVertex V G u C hC hfin hcard hnb hG' =>
-    have hG_full : G.IsInductiveKTree k := IsInductiveKTree.addVertex u C hC hfin hcard hnb hG'
-    have hu_leaf : G.IsKLeaf k u := ⟨hnb ▸ hC, by rw [hnb, hcard]⟩
-    have hCne : C.Nonempty := Set.nonempty_of_ncard_ne_zero (by have := hG'.one_le; omega)
-    obtain ⟨w₀, hw₀⟩ := hCne
-    have huC : u ∉ C := by rw [← hnb]; exact G.loopless.irrefl u
-    let C₁ : Set V := insert u (C \ {w₀})
+  have := hG.finite
+  have hk1 : 1 ≤ k := hG.one_le
+  rcases isKTree_iff.mp (hG.isKTree hk) with ⟨hcard, rfl⟩ | ⟨_, u, U, hN, hUcard, hUcl, _⟩
+  · have hpos : 0 < Nat.card V := by omega
+    obtain ⟨u⟩ := (Nat.card_pos_iff.mp hpos).1
+    have h1lt : 1 < Nat.card V := by omega
+    have : Nontrivial V := Finite.one_lt_card_iff_nontrivial.mp h1lt
+    obtain ⟨v, huv⟩ := exists_ne u
+    have hleaf (x : V) : (⊤ : SimpleGraph V).IsKLeaf k x := by
+      refine ⟨fun _ _ _ _ h ↦ h, ?_⟩
+      have hnb : (⊤ : SimpleGraph V).neighborSet x = ({x}ᶜ : Set V) := by
+        ext y; simp [ne_comm]
+      have hc := ncard_compl_singleton_add_one x
+      rw [hnb]; omega
+    exact ⟨u, v, huv.symm, hleaf u, hleaf v⟩
+  · have hu_nb : G.neighborSet u = (U : Set V) := by
+      ext x; rw [mem_neighborSet, Finset.mem_coe, hN x]
+    have hu_leaf : G.IsKLeaf k u :=
+      ⟨hu_nb ▸ hUcl, by rw [hu_nb, Set.ncard_coe_finset, hUcard]⟩
+    have hUne : U.Nonempty := Finset.card_pos.mp (by omega)
+    obtain ⟨w₀, hw₀⟩ := hUne
+    have huU : u ∉ U := fun h ↦ G.loopless.irrefl u ((hN u).mpr h)
+    let C₁ : Set V := insert u ((U : Set V) \ {w₀})
     have hC₁ : G.IsClique C₁ :=
-      (hC.subset Set.sdiff_subset).insert fun x hx _ ↦ by
-        rw [← mem_neighborSet, hnb]
-        exact hx.1
+      (hUcl.subset Set.sdiff_subset).insert fun x hx _ ↦ (hN x).mpr hx.1
     have hC₁card : C₁.ncard = k := by
-      have hu_notMem : u ∉ C \ {w₀} := fun h ↦ huC ((Set.mem_sdiff u).mp h).1
-      dsimp only [C₁]
-      rw [Set.ncard_insert_of_notMem hu_notMem (hfin.subset Set.sdiff_subset),
-        Set.ncard_sdiff_singleton_of_mem hw₀, hcard]
-      have := hG'.one_le
+      have hu_notMem : u ∉ (U : Set V) \ {w₀} := fun h ↦ huU h.1
+      rw [Set.ncard_insert_of_notMem hu_notMem ((U.finite_toSet).subset Set.sdiff_subset),
+        Set.ncard_sdiff_singleton_of_mem hw₀, Set.ncard_coe_finset, hUcard]
       omega
-    obtain ⟨v, hvC₁, hv_leaf⟩ := hG_full.exists_isKLeaf_notMem_clique hk hC₁ hC₁card
-    have huv : u ≠ v := fun h ↦ hvC₁ (h ▸ Set.mem_insert u _)
-    exact ⟨u, v, huv, hu_leaf, hv_leaf⟩
+    obtain ⟨v, hvC₁, hv_leaf⟩ := hG.exists_isKLeaf_notMem_clique hk hC₁ hC₁card
+    exact ⟨u, v, fun h ↦ hvC₁ (h ▸ Set.mem_insert u _), hu_leaf, hv_leaf⟩
 
 end BasicProperties
 

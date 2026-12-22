@@ -67,6 +67,11 @@ shifted field-norm systems $\mathrm{N}_{L / K}(x + d_i) = c_i$ over finite field
   `FiniteField.ncard_pow_geomSum_add_eq_galoisField_two_two`,
   `FiniteField.ncard_norm_add_eq_galoisField_two_two`,
   `FiniteField.ncard_pow_geomSum_add_gt_factorial_galoisField_two_three`.
+
+## References
+
+* Ivan Livinsky, *A construction for bipatite Tur\'an numbers*, arXiv:2101.06726 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -204,7 +209,7 @@ private lemma finsupp_sum_apply {α β M : Type*} [AddCommMonoid M] (A : Finset 
   classical
   induction A using Finset.induction_on with
   | empty => simp
-  | insert a A ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Finsupp.add_apply, ih]
+  | insert a A ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, add_apply, ih]
 
 private lemma segreCubeAlgHom_X_eq_monomial (K : Type*) [CommSemiring K] (r : ℕ)
     (m : Fin (2 ^ r)) :
@@ -347,10 +352,10 @@ private lemma segreCubeAlgHom_ferrersMonomial (K : Type*) [CommSemiring K] (r t 
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const]
   have hlt_card : (Finset.univ.filter fun k : Fin t ↦ (k : ℕ) < (a j : ℕ)).card = (a j : ℕ) := by
-    have haj : (a j : ℕ) ≤ t := Nat.lt_succ_iff.mp (a j).2
+    have haj : (a j : ℕ) ≤ t := Nat.lt_succ_iff.mp (a j).isLt
     let e : Fin (a j : ℕ) ≃ {k : Fin t // (k : ℕ) < (a j : ℕ)} :=
-      { toFun := fun k ↦ ⟨⟨k.1, lt_of_lt_of_le k.2 haj⟩, k.2⟩
-        invFun := fun k ↦ ⟨k.1.1, k.2⟩
+      { toFun := fun k ↦ ⟨⟨k.val, lt_of_lt_of_le k.isLt haj⟩, k.isLt⟩
+        invFun := fun k ↦ ⟨k.val.val, k.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     simpa [Fintype.card_subtype] using (Fintype.card_congr e).symm
@@ -384,7 +389,7 @@ private lemma segreCubeAlgHom_monomial_exists_multidegreeExp {K : Type*} [CommSe
         rw [Finset.prod_insert hm, Finset.sum_insert hm, ih, monomial_mul_monomial, one_mul]
     rw [hprod_mon, ← smul_eq_C_mul, smul_monomial, smul_eq_mul, mul_one]
   have hs_sum : ∀ j : Fin r, s (j, true) + s (j, false) = t := fun j ↦ by
-    simp only [s, finsupp_sum_apply, Finsupp.smul_apply, smul_eq_mul,
+    simp only [s, finsupp_sum_apply, smul_apply, smul_eq_mul,
       ← Finset.sum_add_distrib, ← mul_add, segreVertexExp_sum_bool, mul_one, hd]
   let a : Fin r → Fin (t + 1) := fun j ↦ ⟨s (j, true), by have := hs_sum j; omega⟩
   refine ⟨a, ?_⟩
@@ -408,7 +413,7 @@ theorem hilbertFunction_segreCubeIdeal {K : Type*} [Field K] (r t : ℕ) :
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     intro x hx
     obtain ⟨g, rfl⟩ := mkGradedQuotient_surjective (segreCubeIdeal K r) t x
-    change segreCubeAlgHom K r g.1 = 0 at hx
+    change segreCubeAlgHom K r g.val = 0 at hx
     exact (mkGradedQuotient_eq_zero_iff (segreCubeIdeal K r) t g).mpr
       (mem_segreCubeIdeal_iff.mpr hx)
   let b : (Fin r → Fin (t + 1)) → GradedQuotient (segreCubeIdeal K r) t := fun a ↦
@@ -421,13 +426,13 @@ theorem hilbertFunction_segreCubeIdeal {K : Type*} [Field K] (r t : ℕ) :
     rw [Fintype.linearIndependent_iff]
     intro c hc a₀
     have hcoeff : (∑ i, c i • (ψ ∘ b) i).coeff (multidegreeExp a₀) = 0 := by rw [hc]; simp
-    simp only [Function.comp_apply, hψb, coeff_sum, coeff_smul, smul_eq_mul, coeff_monomial]
-      at hcoeff
+    simp only [Function.comp_apply, hψb, coeff_sum, AddMonoidAlgebra.coeff_smul,
+      smul_apply] at hcoeff
     rw [Finset.sum_eq_single a₀] at hcoeff
     · simpa using hcoeff
     · intro a _ ha
-      have hne : multidegreeExp a ≠ multidegreeExp a₀ :=
-        fun h ↦ ha (multidegreeExp_injective r t h)
+      have hne : multidegreeExp a₀ ≠ multidegreeExp a :=
+        fun h ↦ ha (multidegreeExp_injective r t h.symm)
       simp [hne]
     · intro h; exact False.elim (h (Finset.mem_univ a₀))
   have hli : LinearIndependent K b := LinearIndependent.of_comp ψ hli_comp
@@ -510,7 +515,7 @@ private lemma segre_pureTensor_poly_mem (L : Type*) [CommRing L] (r : ℕ)
   set S₀ := segreIndexEquiv r m₀
   set S := segreIndexEquiv r m
   refine congrArg (fun u ↦ monomial u (1 : L)) (Finsupp.ext fun ⟨k, b⟩ ↦ ?_)
-  have hr : 1 ≤ r := by have := k.2; omega
+  have hr : 1 ≤ r := by have := k.isLt; omega
   have hcard : S.card + (Finset.univ \ S).card = r := by
     rw [add_comm, Finset.card_sdiff_add_card_eq_card (Finset.subset_univ S), Finset.card_fin]
   have htrue : (r - 1) * segreVertexExp S₀ (k, true) + segreVertexExp S (k, true) =
@@ -562,7 +567,7 @@ private lemma segre_pureTensor_poly_mem (L : Type*) [CommRing L] (r : ℕ)
       simp [hk0, hkS]; omega
     · simp [hk0, hkS]
     · simp [hk0, hkS]
-  simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.smul_apply, smul_eq_mul, finsupp_sum_apply]
+  simp only [FunLike.coe_add, Pi.add_apply, smul_apply, smul_eq_mul, finsupp_sum_apply]
   cases b
   · have hlhs1 := segreVertexExp_sum_bool S₀ k
     have hlhs2 := segreVertexExp_sum_bool S k
@@ -704,7 +709,7 @@ theorem not_exists_mem_idealZeroLocus_segreCubeIdeal_boundary {L : Type*} [Field
     linear_combination hj
   let φ : Fin r → J₁ := fun i ↦ ⟨(hex_col i).choose, (hex_col i).choose_spec.1⟩
   obtain ⟨i₁, i₂, hne, hφ⟩ := Fintype.exists_ne_map_eq_of_card_lt φ (by simpa using hJ₁_lt)
-  let j : Fin r := (φ i₁).1
+  let j : Fin r := (φ i₁).val
   have hij1 : a i₁ j = -u j / v j := (hex_col i₁).choose_spec.2
   have hij2 : a i₂ j = -u j / v j := by
     have hj_eq : (hex_col i₂).choose = j := (congrArg Subtype.val hφ).symm
@@ -769,35 +774,38 @@ theorem card_le_of_hasHilbertDimDeg_zero {K : Type*} [Field K] {M deg : ℕ}
   classical
   have hcard_le : ∀ t : ℕ, T.card ≤ t → T.card ≤ hilbertFunction P t := fun t ht ↦ by
     have hsep : ∀ p : T, ∃ H : MvPolynomial (Fin M) K,
-        H.IsHomogeneous t ∧ MvPolynomial.eval p.1.rep H ≠ 0 ∧
-          ∀ q : T, q ≠ p → MvPolynomial.eval q.1.rep H = 0 := fun p ↦ by
-      have hpair : ∀ q ∈ T.erase p.1, ∃ Lf : MvPolynomial (Fin M) K,
+        H.IsHomogeneous t ∧ MvPolynomial.eval p.val.rep H ≠ 0 ∧
+          ∀ q : T, q ≠ p → MvPolynomial.eval q.val.rep H = 0 := fun p ↦ by
+      have hpair : ∀ q ∈ T.erase p.val, ∃ Lf : MvPolynomial (Fin M) K,
           Lf.IsHomogeneous 1 ∧ MvPolynomial.eval q.rep Lf = 0 ∧
-            MvPolynomial.eval p.1.rep Lf ≠ 0 :=
+            MvPolynomial.eval p.val.rep Lf ≠ 0 :=
         fun q hq ↦ exists_linear_separator_of_ne (Finset.ne_of_mem_erase hq).symm
-      let Lfn : (q : ℙ K (Fin M → K)) → q ∈ T.erase p.1 → MvPolynomial (Fin M) K :=
+      let Lfn : (q : ℙ K (Fin M → K)) → q ∈ T.erase p.val → MvPolynomial (Fin M) K :=
         fun q hq ↦ (hpair q hq).choose
-      let G : MvPolynomial (Fin M) K := (T.erase p.1).attach.prod fun q ↦ Lfn q.1 q.2
-      have hG_hom : G.IsHomogeneous (T.erase p.1).card := by
-        simpa [G] using IsHomogeneous.prod (T.erase p.1).attach
-          (fun q ↦ Lfn q.1 q.2) (fun _ ↦ 1) (fun q _ ↦ (hpair q.1 q.2).choose_spec.1)
-      obtain ⟨k₀, hk₀⟩ := Function.ne_iff.mp p.1.rep_ne_zero
+      let G : MvPolynomial (Fin M) K := (T.erase p.val).attach.prod fun q ↦ Lfn q.val q.property
+      have hG_hom : G.IsHomogeneous (T.erase p.val).card := by
+        simpa [G] using IsHomogeneous.prod (T.erase p.val).attach
+          (fun q ↦ Lfn q.val q.property) (fun _ ↦ 1) (fun q _ ↦
+              (hpair q.val q.property).choose_spec.1)
+      obtain ⟨k₀, hk₀⟩ := Function.ne_iff.mp p.val.rep_ne_zero
       simp only [Pi.zero_apply] at hk₀
-      let H : MvPolynomial (Fin M) K := G * X k₀ ^ (t - (T.erase p.1).card)
+      let H : MvPolynomial (Fin M) K := G * X k₀ ^ (t - (T.erase p.val).card)
       have hH_hom : H.IsHomogeneous t := by
-        have hmul := hG_hom.mul (isHomogeneous_X_pow k₀ (t - (T.erase p.1).card))
+        have hmul := hG_hom.mul (isHomogeneous_X_pow k₀ (t - (T.erase p.val).card))
         rwa [Nat.add_sub_of_le (Finset.card_erase_le.trans ht)] at hmul
-      have hH_p : MvPolynomial.eval p.1.rep H ≠ 0 := by
+      have hH_p : MvPolynomial.eval p.val.rep H ≠ 0 := by
         simp only [H, G, map_mul, map_pow, eval_X, map_prod]
-        exact mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun q _ ↦ (hpair q.1 q.2).choose_spec.2.2)
+        exact mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun q _ ↦
+            (hpair q.val q.property).choose_spec.2.2)
           (pow_ne_zero _ hk₀)
-      have hH_q : ∀ q : T, q ≠ p → MvPolynomial.eval q.1.rep H = 0 := fun q hqp ↦ by
-        have hq_mem : q.1 ∈ T.erase p.1 :=
-          Finset.mem_erase.mpr ⟨Subtype.coe_ne_coe.mpr hqp, q.2⟩
+      have hH_q : ∀ q : T, q ≠ p → MvPolynomial.eval q.val.rep H = 0 := fun q hqp ↦ by
+        have hq_mem : q.val ∈ T.erase p.val :=
+          Finset.mem_erase.mpr ⟨Subtype.coe_ne_coe.mpr hqp, q.property⟩
         simp only [H, G, map_mul, map_prod]
-        exact mul_eq_zero_of_left (Finset.prod_eq_zero (Finset.mem_attach _ ⟨q.1, hq_mem⟩)
-          (f := fun r : {x // x ∈ T.erase p.1} ↦ MvPolynomial.eval q.1.rep (Lfn r.1 r.2))
-          (hpair q.1 hq_mem).choose_spec.2.1) _
+        exact mul_eq_zero_of_left (Finset.prod_eq_zero (Finset.mem_attach _ ⟨q.val, hq_mem⟩)
+          (f := fun r : {x // x ∈ T.erase p.val} ↦ MvPolynomial.eval q.val.rep
+              (Lfn r.val r.property))
+          (hpair q.val hq_mem).choose_spec.2.1) _
       exact ⟨H, hH_hom, hH_p, hH_q⟩
     let b : T → GradedQuotient P t := fun p ↦
       mkGradedQuotient P t ⟨(hsep p).choose,
@@ -815,8 +823,9 @@ theorem card_le_of_hasHilbertDimDeg_zero {K : Type*} [Field K] {M deg : ℕ}
         have hq0 : mkGradedQuotient P t gsum = 0 := by
           rw [hgsum, map_sum]; simp_rw [map_smul]; exact hc
         exact (mkGradedQuotient_eq_zero_iff P t gsum).mp hq0
-      have hp₀_zero : MvPolynomial.eval p₀.1.rep (∑ p : T, c p • (hsep p).choose) = 0 :=
-        (Projectivization.mem_idealZeroLocus_iff_eval_rep hPHom p₀.1).mp (hT p₀.2) _ hsum_mem
+      have hp₀_zero : MvPolynomial.eval p₀.val.rep (∑ p : T, c p • (hsep p).choose) = 0 :=
+        (Projectivization.mem_idealZeroLocus_iff_eval_rep hPHom p₀.val).mp
+            (hT p₀.property) _ hsum_mem
       rw [map_sum, Finset.sum_eq_single p₀] at hp₀_zero
       · rw [smul_eq_C_mul, map_mul, eval_C] at hp₀_zero
         exact (mul_eq_zero.mp hp₀_zero).resolve_right (hsep p₀).choose_spec.2.1
@@ -1101,7 +1110,7 @@ private lemma card_subset_multilinear_prod_eq_le_algClosed {L : Type*} [Field L]
       have hp_eval := (Projectivization.mem_idealZeroLocus_iff_eval_rep hPHom p).mp hp
       exact not_exists_mem_idealZeroLocus_segreCubeIdeal_boundary hr c ha
         ⟨p, Projectivization.idealZeroLocus_anti hSegP hp,
-          fun i ↦ hp_eval _ (hLP i.1 i.2), by simpa [X₀] using hp_eval X₀ hX₀⟩
+          fun i ↦ hp_eval _ (hLP i.val i.isLt), by simpa [X₀] using hp_eval X₀ hX₀⟩
     · obtain ⟨Qset, degQ, -, hQmin, hQinfo, -, -⟩ :=
         exists_minimalPrimes_bezout_decomp hPHom hPPrime hPRel hPDim hn
           (isHomogeneous_X L (segreEmptyIdx r)) hX₀
@@ -1118,7 +1127,7 @@ private lemma card_subset_multilinear_prod_eq_le_algClosed {L : Type*} [Field L]
       have hp_eval := (Projectivization.mem_idealZeroLocus_iff_eval_rep hQHom p).mp hp
       exact not_exists_mem_idealZeroLocus_segreCubeIdeal_boundary hr c ha
         ⟨p, Projectivization.idealZeroLocus_anti (hSegP.trans hPQ) hp,
-          fun i ↦ hp_eval _ (hPQ (hLP i.1 i.2)), by simpa [X₀] using hp_eval X₀ hX₀Q⟩
+          fun i ↦ hp_eval _ (hPQ (hLP i.val i.isLt)), by simpa [X₀] using hp_eval X₀ hX₀Q⟩
   let φ : (Fin r → L) → ℙ L (Fin (2 ^ r) → L) := fun x ↦
     Projectivization.mk L (segreAffineLift x) (segreAffineLift_ne_zero x)
   let B : Finset (ℙ L (Fin (2 ^ r) → L)) := A.image φ
@@ -1264,10 +1273,10 @@ theorem ncard_pow_geomSum_add_eq_le_factorial {F : Type*} [Field F] [Finite F]
   let φ : ℕ → (F →+* F) := fun j ↦ (frobenius F p) ^ (m * j)
   have hφ_apply : ∀ (j : ℕ) (z : F), φ j z = z ^ ((p ^ m) ^ j) := fun j z ↦ by
     rw [frobenius_pow_apply, pow_mul]
-  let a : Fin r → Fin r → F := fun i j ↦ φ j.1 (d i)
+  let a : Fin r → Fin r → F := fun i j ↦ φ j.val (d i)
   have ha : ∀ j : Fin r, Function.Injective (fun i ↦ a i j) :=
-    fun j _ _ h ↦ hd ((φ j.1).injective h)
-  let emb : F → (Fin r → F) := fun x j ↦ φ j.1 x
+    fun j _ _ h ↦ hd ((φ j.val).injective h)
+  let emb : F → (Fin r → F) := fun x j ↦ φ j.val x
   have hemb_inj : Function.Injective emb :=
     fun _ _ h ↦ by simpa [emb, φ] using congrFun h ⟨0, hr⟩
   let S_F : Set F :=
@@ -1277,7 +1286,7 @@ theorem ncard_pow_geomSum_add_eq_le_factorial {F : Type*} [Field F] [Finite F]
   have himg : emb '' S_F ⊆ S_prod := by
     rintro _ ⟨x, hx, rfl⟩ i
     have hterm : ∀ j : Fin r, emb x j + a i j = (x + d i) ^ ((p ^ m) ^ (j : ℕ)) := fun j ↦ by
-      rw [← map_add (φ j.1), hφ_apply]
+      rw [← map_add (φ j.val), hφ_apply]
     simp_rw [hterm]
     rw [Fin.prod_univ_eq_prod_range (fun k ↦ (x + d i) ^ ((p ^ m) ^ k)) r,
       Finset.prod_pow_eq_pow_sum, hx i]

@@ -65,6 +65,9 @@ external-field hypothesis.
   Press, 2017, doi:10.1017/9781316882603.
 * B. Simon, *The Statistical Mechanics of Lattice Gases, Volume I*, Princeton University
   Press, 1993, doi:10.1515/9781400863433.
+* Diego Alberici, Pierluigi Contucci, Emanuele Mingione, Filippo Zimmaro, *Ferromagnetic Ising
+  Model on multiregular random graphs*, arXiv:2403.14307 (2024) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

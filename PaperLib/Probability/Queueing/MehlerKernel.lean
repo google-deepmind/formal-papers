@@ -32,6 +32,11 @@ reversible detailed balance and stationarity with respect to the Poisson measure
   `Kernel.ofPMF (binomPoissonPMF a b)` on $\mathbb{N}$, together with reversibility
   `ProbabilityTheory.isReversible_binomPoissonKernel` and stationarity
   `ProbabilityTheory.invariant_binomPoissonKernel` with respect to `poissonMeasure c`.
+
+## References
+
+* Liuquan Yao, Pei Yang, Zhichao Liu, Wenyan Li, Jianghua Liu, et al., *Erlang Model for
+  Multi-type Data Flow*, arXiv:2411.00792 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -846,7 +851,7 @@ noncomputable def binomPoissonPMF (a : unitInterval) (b : NNReal) (k : ℕ) : PM
 lemma binomPoissonPMF_def (a : unitInterval) (b : NNReal) (k : ℕ) :
     binomPoissonPMF a b k =
       ⟨fun n ↦ ENNReal.ofReal (mmInfBinomPoissonConv k (a : ℝ) (b : ℝ) n),
-        (binomPoissonPMF a b k).2⟩ :=
+        (binomPoissonPMF a b k).property⟩ :=
   rfl
 
 /-- Pointwise evaluation of `ProbabilityTheory.binomPoissonPMF` at $n \in \mathbb{N}$. -/

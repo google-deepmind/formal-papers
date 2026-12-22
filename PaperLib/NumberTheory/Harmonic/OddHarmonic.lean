@@ -6,6 +6,7 @@ public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
+import TauCeti.NumberTheory.Bernoulli.Values
 
 /-!
 # Odd Generalized Harmonic Series, Odd Zeta Values, and Quasi-Shuffle Identities
@@ -32,6 +33,12 @@ $H_{p,s}$ (`Harmonic.genHarmonic`) and $h_{p,s}$ (`Harmonic.oddHarmonic`), follo
 - `Harmonic.sum_mul_sum_range_eq`, `Harmonic.sum_stuffle_range_eq`, `Harmonic.tsum_stuffle_eq`,
   `Harmonic.tsum_genHarmonic_stuffle`, `Harmonic.tsum_oddHarmonic_stuffle`,
   `Harmonic.tsum_oddHarmonic_add_tsum_genHarmonic_odd_pow`: finite and infinite stuffle identities
+
+## References
+
+* Xiaowei Wang, *On Some Integral Representation Of $\zeta(n)$ Involving Nielsen's Generalized
+  Polylogarithms And The Related Partition Problem*, arXiv:2101.03421 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,24 +87,6 @@ theorem riemannZeta_nat_re_pos {n : ℕ} (hn : 2 ≤ n) : 0 < (riemannZeta (n : 
   refine lt_of_lt_of_le (by positivity : (0 : ℝ) < 1 / (((0 : ℕ) : ℝ) + 1) ^ n) ?_
   exact (summable_one_div_nat_add_one_pow hn).le_tsum 0 fun _ _ ↦ by positivity
 
-private lemma bernoulli_six : bernoulli 6 = 1 / 42 := by
-  have h := sum_bernoulli 7
-  simp only [sum_range_succ, sum_range_zero, bernoulli_zero, bernoulli_one, bernoulli_two] at h
-  rw [bernoulli_eq_zero_of_odd (by decide) (by decide : 1 < 3),
-    bernoulli_eq_zero_of_odd (by decide) (by decide : 1 < 5),
-    bernoulli_eq_bernoulli'_of_ne_one (by decide : 4 ≠ 1), bernoulli'_four] at h
-  norm_num [Nat.choose] at h; linarith
-
-private lemma bernoulli_eight : bernoulli 8 = -1 / 30 := by
-  have h := sum_bernoulli 9
-  simp only [sum_range_succ, sum_range_zero, bernoulli_zero, bernoulli_one, bernoulli_two,
-    bernoulli_six] at h
-  rw [bernoulli_eq_zero_of_odd (by decide) (by decide : 1 < 3),
-    bernoulli_eq_zero_of_odd (by decide) (by decide : 1 < 5),
-    bernoulli_eq_zero_of_odd (by decide) (by decide : 1 < 7),
-    bernoulli_eq_bernoulli'_of_ne_one (by decide : 4 ≠ 1), bernoulli'_four] at h
-  norm_num [Nat.choose] at h; linarith
-
 /-- For $k \neq 0$, $\mathrm{Re}\,\zeta(2k) = (-1)^{k+1} 2^{2k-1} \pi^{2k} B_{2k} / (2k)!$. -/
 theorem riemannZeta_two_mul_nat_re {k : ℕ} (hk : k ≠ 0) :
     (riemannZeta (2 * (k : ℂ))).re =
@@ -127,7 +116,8 @@ theorem riemannZeta_six_re : (riemannZeta 6).re = Real.pi ^ 6 / 945 := by
 /-- At $s = 8$, $\mathrm{Re}\,\zeta(8) = \pi^8 / 9450$. -/
 theorem riemannZeta_eight_re : (riemannZeta 8).re = Real.pi ^ 8 / 9450 := by
   have h8 : (8 : ℂ) = 2 * ((4 : ℕ) : ℂ) := by norm_num
-  rw [h8, riemannZeta_two_mul_nat_re (by decide)]; norm_num [bernoulli_eight, Nat.factorial]; ring
+  rw [h8, riemannZeta_two_mul_nat_re (by decide)]
+  norm_num [TauCeti.bernoulli_eight, Nat.factorial]; ring
 
 /-- Polynomial relation $(\mathrm{Re}\,\zeta(2))^2 = \frac{5}{2}\mathrm{Re}\,\zeta(4)$. -/
 theorem riemannZeta_two_re_sq : (riemannZeta 2).re ^ 2 = 5 / 2 * (riemannZeta 4).re := by

@@ -8,6 +8,7 @@ module
 public import PaperLib.Geometry.PseudoRiemannian.LightlikeCone
 
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
 # Lightlike Cone Frenet Curves in Lorentzian Space
@@ -44,11 +45,16 @@ in every dimension `n ≥ 2`, verified under standard Lean axioms.
   `PseudoEuclidean.LightlikeConeFrenetCurve.deriv_inner_W_V_mid`,
   `PseudoEuclidean.LightlikeConeFrenetCurve.deriv_inner_W_V_last`: ambient pairing ODEs.
 - `PseudoEuclidean.exists_lightlikeConeFrenetCurve`: non-vacuity witness for every `n ≥ 2`.
+
+## References
+
+* Fatma Almaz, Handan Oztekin, *A review on the Vn-slant helices in lightlike cone Qn+1 En+2*,
+  arXiv:2510.20396 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
 
-open TauCeti.Manifold Finset
+open Finset
 
 namespace PseudoEuclidean
 
@@ -117,15 +123,15 @@ theorem unit_speed (s : ℝ) :
   (C.frame s).V_inner_self ⟨0, by have := C.dim_ge_two; omega⟩
 
 /-- `C.x s` is a null vector in `E_1^{n+2}`. -/
-theorem isNull_x (s : ℝ) : IsNullVec (lorentzBilin n) (C.x s) :=
+theorem isNull_x (s : ℝ) : (lorentzBilin n).IsNull (C.x s) :=
   (C.frame s).isNull_x
 
 /-- `C.y s` is a null vector in `E_1^{n+2}`. -/
-theorem isNull_y (s : ℝ) : IsNullVec (lorentzBilin n) (C.y s) :=
+theorem isNull_y (s : ℝ) : (lorentzBilin n).IsNull (C.y s) :=
   (C.frame s).isNull_y
 
 /-- Each frame vector `C.V i s` is spacelike in `E_1^{n+2}`. -/
-theorem isSpacelike_V (i : Fin n) (s : ℝ) : IsSpacelikeVec (lorentzBilin n) (C.V i s) :=
+theorem isSpacelike_V (i : Fin n) (s : ℝ) : (lorentzBilin n).IsSpacelike (C.V i s) :=
   (C.frame s).isSpacelike_V i
 
 /-- Differentiability of `C.x` at every `s ∈ I`. -/
@@ -163,7 +169,7 @@ theorem deriv_y_inner_V (i : Fin n) {s : ℝ} (hs : s ∈ I) :
     lorentzInner n (deriv C.y s) (C.V i s) +
       lorentzInner n (C.y s) (deriv (C.V i) s) = 0 := by
   have h2 : 2 ≤ n := C.dim_ge_two
-  have hi_lt : i.1 < n := i.isLt
+  have hi_lt : i.val < n := i.isLt
   have h1 : lorentzInner n (deriv C.y s) (C.V i s) = -C.κ i s := by
     rw [show deriv C.y s = -∑ j : Fin n, C.κ j s • (C.frame s).V j from C.deriv_y s hs,
       C.V_def, lorentzInner_neg_left, lorentzInner_sum_left, Finset.sum_eq_single i]
@@ -172,7 +178,7 @@ theorem deriv_y_inner_V (i : Fin n) {s : ℝ} (hs : s ∈ I) :
       rw [lorentzInner_smul_left, (C.frame s).V_inner_of_ne hji, mul_zero]
     · intro hi; exact absurd (Finset.mem_univ i) hi
   have h2_eq : lorentzInner n (C.y s) (deriv (C.V i) s) = C.κ i s := by
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · have hi_eq : i = ⟨0, by omega⟩ := Fin.ext hi0
       rw [hi_eq, show deriv (C.V ⟨0, by omega⟩) s =
         C.κ ⟨0, by omega⟩ s • (C.frame s).x - (C.frame s).y +
@@ -181,20 +187,20 @@ theorem deriv_y_inner_V (i : Fin n) {s : ℝ} (hs : s ∈ I) :
         lorentzInner_smul_right, (C.frame s).y_inner_x, (C.frame s).y_null,
         (C.frame s).y_inner_V]
       ring
-    · by_cases hilast : i.1 + 1 < n
-      · have hi1 : 1 ≤ i.1 := Nat.pos_of_ne_zero hi0
-        have hi_eq : (⟨i.1, by omega⟩ : Fin n) = i := Fin.eta i _
+    · by_cases hilast : i.val + 1 < n
+      · have hi1 : 1 ≤ i.val := Nat.pos_of_ne_zero hi0
+        have hi_eq : (⟨i.val, by omega⟩ : Fin n) = i := Fin.eta i _
         have hV' : deriv (C.V i) s =
-            C.κ ⟨i.1, by omega⟩ s • (C.frame s).x -
-              C.τ ⟨i.1 - 1, by omega⟩ s • (C.frame s).V ⟨i.1 - 1, by omega⟩ +
-              C.τ ⟨i.1, by omega⟩ s • (C.frame s).V ⟨i.1 + 1, by omega⟩ :=
-          C.deriv_V_mid i.1 hi1 hilast s hs
-        have hκ : C.κ ⟨i.1, by omega⟩ s = C.κ i s := congrArg (fun j ↦ C.κ j s) hi_eq
+            C.κ ⟨i.val, by omega⟩ s • (C.frame s).x -
+              C.τ ⟨i.val - 1, by omega⟩ s • (C.frame s).V ⟨i.val - 1, by omega⟩ +
+              C.τ ⟨i.val, by omega⟩ s • (C.frame s).V ⟨i.val + 1, by omega⟩ :=
+          C.deriv_V_mid i.val hi1 hilast s hs
+        have hκ : C.κ ⟨i.val, by omega⟩ s = C.κ i s := congrArg (fun j ↦ C.κ j s) hi_eq
         rw [hV', hκ, C.y_def, lorentzInner_add_right, lorentzInner_sub_right,
           lorentzInner_smul_right, lorentzInner_smul_right, lorentzInner_smul_right,
           (C.frame s).y_inner_x, (C.frame s).y_inner_V, (C.frame s).y_inner_V]
         ring
-      · have hn1 : i.1 = n - 1 := by omega
+      · have hn1 : i.val = n - 1 := by omega
         have hi_eq : i = ⟨n - 1, by omega⟩ := Fin.ext hn1
         rw [hi_eq, show deriv (C.V ⟨n - 1, by omega⟩) s =
           C.κ ⟨n - 1, by omega⟩ s • (C.frame s).x -
@@ -311,7 +317,7 @@ private noncomputable def witnessFrame (n : ℕ) (hn : 2 ≤ n) (s : ℝ) :
     (Real.cos s • eCoord n 0 (by omega) + Real.sin s • eCoord n 1 (by omega) - eLast n)
   V i := if i = ⟨0, by omega⟩ then
     (-Real.sin s) • eCoord n 0 (by omega) + Real.cos s • eCoord n 1 (by omega)
-    else eCoord n (i.1 + 1) (by have hi : i.1 < n := i.isLt; omega)
+    else eCoord n (i.val + 1) (by have hi : i.val < n := i.isLt; omega)
   x_null := by
     simp only [lorentzInner_add_left, lorentzInner_add_right, lorentzInner_smul_left,
       lorentzInner_smul_right, lorentzInner_eCoord_eCoord, lorentzInner_eCoord_eLast,
@@ -338,9 +344,9 @@ private noncomputable def witnessFrame (n : ℕ) (hn : 2 ≤ n) (s : ℝ) :
         lorentzInner_smul_left, lorentzInner_smul_right, lorentzInner_eCoord_eCoord,
         lorentzInner_eLast_eCoord]
       norm_num; ring
-    · have hi1 : 1 ≤ i.1 := Nat.pos_of_ne_zero (fun h ↦ hi (Fin.ext h))
-      have h0 : (0 : ℕ) ≠ i.1 + 1 := by omega
-      have h1 : (1 : ℕ) ≠ i.1 + 1 := by omega
+    · have hi1 : 1 ≤ i.val := Nat.pos_of_ne_zero (fun h ↦ hi (Fin.ext h))
+      have h0 : (0 : ℕ) ≠ i.val + 1 := by omega
+      have h1 : (1 : ℕ) ≠ i.val + 1 := by omega
       simp only [hi, ↓reduceIte, lorentzInner_add_left, lorentzInner_smul_left,
         lorentzInner_eCoord_eCoord, lorentzInner_eLast_eCoord, h0, h1, ↓reduceIte]
       ring
@@ -350,9 +356,9 @@ private noncomputable def witnessFrame (n : ℕ) (hn : 2 ≤ n) (s : ℝ) :
         lorentzInner_add_left, lorentzInner_add_right, lorentzInner_smul_right,
         lorentzInner_eCoord_eCoord, lorentzInner_eLast_eCoord]
       norm_num; ring
-    · have hi1 : 1 ≤ i.1 := Nat.pos_of_ne_zero (fun h ↦ hi (Fin.ext h))
-      have h0 : (0 : ℕ) ≠ i.1 + 1 := by omega
-      have h1 : (1 : ℕ) ≠ i.1 + 1 := by omega
+    · have hi1 : 1 ≤ i.val := Nat.pos_of_ne_zero (fun h ↦ hi (Fin.ext h))
+      have h0 : (0 : ℕ) ≠ i.val + 1 := by omega
+      have h1 : (1 : ℕ) ≠ i.val + 1 := by omega
       simp only [hi, ↓reduceIte, lorentzInner_smul_left, lorentzInner_sub_left,
         lorentzInner_add_left, lorentzInner_eCoord_eCoord, lorentzInner_eLast_eCoord,
         h0, h1, ↓reduceIte]
@@ -366,24 +372,24 @@ private noncomputable def witnessFrame (n : ℕ) (hn : 2 ≤ n) (s : ℝ) :
       linear_combination Real.sin_sq_add_cos_sq s
     · subst hi
       have h0j : (⟨0, by omega⟩ : Fin n) ≠ j := fun h ↦ hj h.symm
-      have hj1 : 1 ≤ j.1 := Nat.pos_of_ne_zero (fun h ↦ hj (Fin.ext h))
-      have h0 : (0 : ℕ) ≠ j.1 + 1 := by omega
-      have h1 : (1 : ℕ) ≠ j.1 + 1 := by omega
+      have hj1 : 1 ≤ j.val := Nat.pos_of_ne_zero (fun h ↦ hj (Fin.ext h))
+      have h0 : (0 : ℕ) ≠ j.val + 1 := by omega
+      have h1 : (1 : ℕ) ≠ j.val + 1 := by omega
       simp only [hj, h0j, ↓reduceIte, lorentzInner_add_left, lorentzInner_smul_left,
         lorentzInner_eCoord_eCoord, h0, h1]
       ring
     · subst hj
       have hi0 : i ≠ ⟨0, by omega⟩ := hi
-      have hi1 : 1 ≤ i.1 := Nat.pos_of_ne_zero (fun h ↦ hi (Fin.ext h))
-      have h0 : i.1 + 1 ≠ 0 := by omega
-      have h1 : i.1 + 1 ≠ 1 := by omega
+      have hi1 : 1 ≤ i.val := Nat.pos_of_ne_zero (fun h ↦ hi (Fin.ext h))
+      have h0 : i.val + 1 ≠ 0 := by omega
+      have h1 : i.val + 1 ≠ 1 := by omega
       simp only [hi0, ↓reduceIte, lorentzInner_add_right, lorentzInner_smul_right,
         lorentzInner_eCoord_eCoord, h0, h1]
       ring
     · simp only [hi, hj, ↓reduceIte, lorentzInner_eCoord_eCoord]
       by_cases hij : i = j
       · subst hij; simp
-      · have hij_val : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+      · have hij_val : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
         simp [hij, hij_val]
 
 private lemma hasDerivAt_witness_x (n : ℕ) (hn : 2 ≤ n) (s : ℝ) :
@@ -428,8 +434,8 @@ theorem exists_lightlikeConeFrenetCurve (n : ℕ) (hn : 2 ≤ n) :
     V_diff := fun i s _ ↦ by
       by_cases hi : i = ⟨0, by omega⟩
       · subst hi; exact (hasDerivAt_witness_V0 n hn s).differentiableAt
-      · have hi_lt : i.1 + 1 < n + 1 := by have h : i.1 < n := i.isLt; omega
-        have hconst : (fun t ↦ (witnessFrame n hn t).V i) = fun _ ↦ eCoord n (i.1 + 1) hi_lt := by
+      · have hi_lt : i.val + 1 < n + 1 := by have h : i.val < n := i.isLt; omega
+        have hconst : (fun t ↦ (witnessFrame n hn t).V i) = fun _ ↦ eCoord n (i.val + 1) hi_lt := by
           ext t k; simp [witnessFrame, hi]
         rw [hconst]
         exact differentiableAt_const _

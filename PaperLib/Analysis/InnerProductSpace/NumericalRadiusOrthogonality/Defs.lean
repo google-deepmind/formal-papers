@@ -38,6 +38,12 @@ the matrix rank-one outer product `Matrix.rankOne` and isometric `*`-algebraic b
 - `Matrix.IsNumericalRadiusOrthogonal`, `Matrix.IsStrongNumericalRadiusOrthogonal`,
   `Matrix.rankOne`: matrix orthogonality predicates, rank-one outer product calculus, and
   `Matrix.toEuclideanCLM` bridges.
+
+## References
+
+* Shaoxing Sun, Jinchuan Hou, Xiaofei Qi, *Orthograph related to mutual (strong) numerical
+  radius orthogonality on operator algebra*, arXiv:2610.33422 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

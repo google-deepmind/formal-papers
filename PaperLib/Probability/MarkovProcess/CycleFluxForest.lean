@@ -30,6 +30,12 @@ state space `S`:
 * `Matrix.pathEdgeProd`, `Matrix.departureSum`, `Matrix.simpleCycle_rotate_head`,
   `Matrix.unique_head_list_of_cycle`, `Matrix.departureSum_mul_complPrincipalMinor_insert`,
   `Matrix.sum_simplePathPrefix_mul_complPrincipalMinor`.
+
+## References
+
+* Yong Chen, Wu-Jun Gao, Lu-Yao Qiao, Ying Sheng, *The limit of mesoscopic one-way fluxes in a
+  nonequilibrium chemical reaction with complex mechanism*, arXiv:2111.07497 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -106,8 +112,8 @@ instance instDecidableEq [DecidableEq S] : DecidableEq (SimplePath S) := fun a b
 
 /-- Finiteness of `SimplePath S` over a finite vertex type `S`. -/
 instance instFintype [Fintype S] : Fintype (SimplePath S) :=
-  Fintype.ofEquiv {l : {l : List S // l.Nodup} // l.1 ≠ []}
-    { toFun := fun l ↦ ⟨l.1.1, l.2, l.1.2⟩
+  Fintype.ofEquiv {l : {l : List S // l.Nodup} // l.val ≠ []}
+    { toFun := fun l ↦ ⟨l.val.val, l.property, l.val.property⟩
       invFun := fun γ ↦ ⟨⟨γ.vertices, γ.nodup⟩, γ.nonempty⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
@@ -397,7 +403,7 @@ variable {S : Type*}
 theorem simpleCycle_rotate_head {c : Cycle S} (hc : c.IsSimpleCycle) {z : S} (hzc : z ∈ c) :
     ∃ t : List S, t ≠ [] ∧ (z :: t).Nodup ∧ ((z :: t : List S) : Cycle S) = c := by
   classical
-  induction c using Quotient.inductionOn' with | h l₀ =>
+  induction c using Quotient.inductionOn with | h l₀ =>
   simp only [Cycle.mk''_eq_coe] at hc hzc ⊢
   have hl₀ := hc.nodup; have hz₀ : z ∈ l₀ := Cycle.mem_coe_iff.mp hzc
   have hhead : (l₀.rotate (l₀.idxOf z)).head? = some z := by
@@ -468,8 +474,8 @@ variable {S : Type*} [DecidableEq S]
 
 private def insertInlChoice (A : Finset S) (z y : S) (φ : {u : S // u ∉ insert z A} → S) :
     {u : S // u ∉ A} → S := fun u ↦
-  if hu : u.1 = z then y
-  else φ ⟨u.1, fun hm ↦ (Finset.mem_insert.mp hm).elim hu u.2⟩
+  if hu : u.val = z then y
+  else φ ⟨u.val, fun hm ↦ (Finset.mem_insert.mp hm).elim hu u.property⟩
 
 private lemma isForestChoice_insertInl {A : Finset S} {z : S} (hz : z ∉ A) {y : S} (hyz : y ≠ z)
     {φ : {u : S // u ∉ insert z A} → S} (hφ : IsForestChoice (insert z A) φ)
@@ -498,7 +504,7 @@ private lemma isForestChoice_insertInl {A : Finset S} {z : S} (hz : z ∉ A) {y 
           rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih (by omega)]
           exact hstep (hlt k (by omega))
       exact ⟨N, by rw [hinv N le_rfl]; exact hhit⟩
-    suffices reachAll : ∀ w, ∃ n, (forestStep A phi')^[n] w ∈ A from reachAll u.1
+    suffices reachAll : ∀ w, ∃ n, (forestStep A phi')^[n] w ∈ A from reachAll u.val
     intro w; by_cases hwA : w ∈ A
     · exact ⟨0, hwA⟩
     · by_cases hwz : w = z
@@ -527,9 +533,9 @@ private lemma isForestChoice_insertInl {A : Finset S} {z : S} (hz : z ∉ A) {y 
 
 private def insertCycleChoice (A : Finset S) (z : S) (c : Cycle S) (hc : c.Nodup)
     (ψ : {u : S // u ∉ c.toFinset ∪ A} → S) : {u : S // u ∉ insert z A} → S := fun u ↦
-  if hu : u.1 ∈ c.toFinset then c.next hc u.1 (Cycle.mem_toFinset.mp hu)
-  else ψ ⟨u.1, fun hm ↦ (Finset.mem_union.mp hm).elim hu
-    (fun ha ↦ u.2 (Finset.mem_insert_of_mem ha))⟩
+  if hu : u.val ∈ c.toFinset then c.next hc u.val (Cycle.mem_toFinset.mp hu)
+  else ψ ⟨u.val, fun hm ↦ (Finset.mem_union.mp hm).elim hu
+    (fun ha ↦ u.property (Finset.mem_insert_of_mem ha))⟩
 
 private lemma cycle_iterate_eq {A : Finset S} {z : S} {c : Cycle S} (hc : c.IsSimpleCycle)
     (hdisj : Disjoint c.toFinset A) (ψ : {u : S // u ∉ c.toFinset ∪ A} → S)
@@ -591,11 +597,11 @@ private lemma isForestChoice_insertCycle {A : Finset S} {z : S} {c : Cycle S}
           change (forestStep (insert z A) (insertCycleChoice A z c hc.nodup ψ))^[t.length - i]
             t[i] = z
           rw [← h1, ← Function.iterate_add_apply, Nat.sub_add_cancel hi.le]; exact h2
-    by_cases huc : u.1 ∈ c.toFinset
-    · obtain ⟨n, hn⟩ := hreach_c u.1 huc; exact ⟨n, by rw [hn]; exact Finset.mem_insert_self z A⟩
+    by_cases huc : u.val ∈ c.toFinset
+    · obtain ⟨n, hn⟩ := hreach_c u.val huc; exact ⟨n, by rw [hn]; exact Finset.mem_insert_self z A⟩
     · obtain ⟨n, hn⟩ := ((isForestChoice_iff_exists_iterate (c.toFinset ∪ A) ψ).mp hψ).2
-        ⟨u.1, fun hm ↦ (Finset.mem_union.mp hm).elim huc
-          (fun ha ↦ u.2 (Finset.mem_insert_of_mem ha))⟩
+        ⟨u.val, fun hm ↦ (Finset.mem_union.mp hm).elim huc
+          (fun ha ↦ u.property (Finset.mem_insert_of_mem ha))⟩
       have heqOn : ∀ w, w ∉ c.toFinset ∪ insert z A →
           forestStep (c.toFinset ∪ A) ψ w = forestStep (insert z A) φ w := fun w hw ↦ by
         have hwCA : w ∉ c.toFinset ∪ A := fun hm ↦ hw ((Finset.mem_union.mp hm).elim
@@ -616,20 +622,20 @@ private lemma isForestChoice_insertCycle {A : Finset S} {z : S} {c : Cycle S}
 
 private lemma sigma_cycle_ext {A : Finset S} {P : Cycle S → Prop}
     {Q : ∀ c : Cycle S, ({u : S // u ∉ c.toFinset ∪ A} → S) → Prop}
-    {c₁ c₂ : {c : Cycle S // P c}} {ψ₁ : {ψ // Q c₁.1 ψ}} {ψ₂ : {ψ // Q c₂.1 ψ}}
-    (hc : c₁ = c₂) (hψ : ∀ u (hu₁ : u ∉ c₁.1.toFinset ∪ A) (hu₂ : u ∉ c₂.1.toFinset ∪ A),
-      ψ₁.1 ⟨u, hu₁⟩ = ψ₂.1 ⟨u, hu₂⟩) :
-    (⟨c₁, ψ₁⟩ : Σ c : {c : Cycle S // P c}, {ψ // Q c.1 ψ}) = ⟨c₂, ψ₂⟩ := by
+    {c₁ c₂ : {c : Cycle S // P c}} {ψ₁ : {ψ // Q c₁.val ψ}} {ψ₂ : {ψ // Q c₂.val ψ}}
+    (hc : c₁ = c₂) (hψ : ∀ u (hu₁ : u ∉ c₁.val.toFinset ∪ A) (hu₂ : u ∉ c₂.val.toFinset ∪ A),
+      ψ₁.val ⟨u, hu₁⟩ = ψ₂.val ⟨u, hu₂⟩) :
+    (⟨c₁, ψ₁⟩ : Σ c : {c : Cycle S // P c}, {ψ // Q c.val ψ}) = ⟨c₂, ψ₂⟩ := by
   cases hc; congr 1; ext ⟨u, hu⟩; exact hψ u hu hu
 
 private lemma insertInl_hit_mem {A : Finset S} {z : S} (hz : z ∉ A)
     {phi' : {u : S // u ∉ A} → S} (hphi' : IsForestChoice A phi') :
     let φ : {u : S // u ∉ insert z A} → S := fun u ↦
-      phi' ⟨u.1, fun ha ↦ u.2 (Finset.mem_insert_of_mem ha)⟩
+      phi' ⟨u.val, fun ha ↦ u.property (Finset.mem_insert_of_mem ha)⟩
     have hφ : IsForestChoice (insert z A) φ := by
       rw [isForestChoice_iff_exists_iterate]; refine ⟨fun u ↦ hphi'.1 _, fun u ↦ ?_⟩
       obtain ⟨n, hn⟩ := ((isForestChoice_iff_exists_iterate A phi').mp hphi').2
-        ⟨u.1, fun ha ↦ u.2 (Finset.mem_insert_of_mem ha)⟩
+        ⟨u.val, fun ha ↦ u.property (Finset.mem_insert_of_mem ha)⟩
       exact iterate_mem_of_eqOn_set (Finset.subset_insert z A) (fun w hw ↦ by
         rw [forestStep_of_notMem _ (fun ha ↦ hw (Finset.mem_insert_of_mem ha)),
           forestStep_of_notMem _ hw]) hn
@@ -690,17 +696,17 @@ private lemma insertInl_hit_mem {A : Finset S} {z : S} (hz : z ∉ A)
 
 private def forestPrefixChoice (H : Finset S) (p : SimplePath S) (y : H)
     (ψ : {u : S // u ∉ H ∪ p.toFinset} → S) : {u : S // u ∉ H} → S := fun u ↦
-  if hu : u.1 ∈ p.toFinset then
-    if hlast : u.1 = p.last then y.1
-    else p.vertices[p.vertices.idxOf u.1 + 1]'(
+  if hu : u.val ∈ p.toFinset then
+    if hlast : u.val = p.last then y.val
+    else p.vertices[p.vertices.idxOf u.val + 1]'(
       (SimplePath.idxOf_add_one_lt_iff_ne_last (SimplePath.mem_toFinset.mp hu)).mpr hlast)
-  else ψ ⟨u.1, fun hm ↦ (Finset.mem_union.mp hm).elim u.2 hu⟩
+  else ψ ⟨u.val, fun hm ↦ (Finset.mem_union.mp hm).elim u.property hu⟩
 
 private lemma forestPrefix_list_iterate {H : Finset S} {p : SimplePath S}
     (hpH : Disjoint p.toFinset H) (y : H) (ψ : {u : S // u ∉ H ∪ p.toFinset} → S)
     (i : ℕ) (hi : i ≤ p.vertices.length) :
     (forestStep H (forestPrefixChoice H p y ψ))^[i] p.head =
-      if _ : i < p.vertices.length then p.vertices[i] else y.1 := by
+      if _ : i < p.vertices.length then p.vertices[i] else y.val := by
   let φ := forestPrefixChoice H p y ψ
   induction i with
   | zero => simp [SimplePath.head_def, List.head_eq_getElem]
@@ -731,7 +737,7 @@ private lemma isForestChoice_forestPrefixChoice {H : Finset S} {p : SimplePath S
   let φ := forestPrefixChoice H p y ψ
   rw [isForestChoice_iff_exists_iterate]; refine ⟨fun u ↦ ?_, fun u ↦ ?_⟩
   · dsimp only [φ, forestPrefixChoice]; split_ifs with hu hlast
-    · exact fun h ↦ (Finset.disjoint_left.mp hpH) hu (h ▸ y.2)
+    · exact fun h ↦ (Finset.disjoint_left.mp hpH) hu (h ▸ y.property)
     · have hlt := (SimplePath.idxOf_add_one_lt_iff_ne_last
         (SimplePath.mem_toFinset.mp hu)).mpr hlast
       intro heq
@@ -746,11 +752,11 @@ private lemma isForestChoice_forestPrefixChoice {H : Finset S} {p : SimplePath S
       simp only [hi, ↓reduceDIte] at h1; simp only [lt_irrefl, ↓reduceDIte] at h2
       refine ⟨p.vertices.length - i, ?_⟩
       change (forestStep H (forestPrefixChoice H p y ψ))^[p.vertices.length - i] p.vertices[i] ∈ H
-      rw [← h1, ← Function.iterate_add_apply, Nat.sub_add_cancel hi.le, h2]; exact y.2
-    by_cases huP : u.1 ∈ p.toFinset
-    · exact hp_reach u.1 huP
+      rw [← h1, ← Function.iterate_add_apply, Nat.sub_add_cancel hi.le, h2]; exact y.property
+    by_cases huP : u.val ∈ p.toFinset
+    · exact hp_reach u.val huP
     · obtain ⟨n, hn⟩ := ((isForestChoice_iff_exists_iterate (H ∪ p.toFinset) ψ).mp hψ).2
-        ⟨u.1, fun hm ↦ (Finset.mem_union.mp hm).elim u.2 huP⟩
+        ⟨u.val, fun hm ↦ (Finset.mem_union.mp hm).elim u.property huP⟩
       have heqOn : ∀ w, w ∉ H ∪ p.toFinset →
           forestStep (H ∪ p.toFinset) ψ w = forestStep H φ w := fun w hw ↦ by
         rw [forestStep_of_notMem _ hw,
@@ -764,11 +770,11 @@ private lemma isForestChoice_forestPrefixChoice {H : Finset S} {p : SimplePath S
         exact ⟨r + m, by rwa [Function.iterate_add_apply]⟩
 
 private lemma sigma_prefix_ext {H : Finset S} {P : SimplePath S → Prop}
-    {Q : ∀ py : {p : SimplePath S // P p} × H, ({u : S // u ∉ H ∪ py.1.1.toFinset} → S) → Prop}
+    {Q : ∀ py : {p : SimplePath S // P p} × H, ({u : S // u ∉ H ∪ py.1.val.toFinset} → S) → Prop}
     {py₁ py₂ : {p : SimplePath S // P p} × H} {ψ₁ : {ψ // Q py₁ ψ}} {ψ₂ : {ψ // Q py₂ ψ}}
     (hpy : py₁ = py₂)
-    (hψ : ∀ u (hu₁ : u ∉ H ∪ py₁.1.1.toFinset) (hu₂ : u ∉ H ∪ py₂.1.1.toFinset),
-      ψ₁.1 ⟨u, hu₁⟩ = ψ₂.1 ⟨u, hu₂⟩) :
+    (hψ : ∀ u (hu₁ : u ∉ H ∪ py₁.1.val.toFinset) (hu₂ : u ∉ H ∪ py₂.1.val.toFinset),
+      ψ₁.val ⟨u, hu₁⟩ = ψ₂.val ⟨u, hu₂⟩) :
     (⟨py₁, ψ₁⟩ : Σ py : {p : SimplePath S // P p} × H, {ψ // Q py ψ}) = ⟨py₂, ψ₂⟩ := by
   cases hpy; congr 1; ext ⟨u, hu⟩; exact hψ u hu hu
 
@@ -781,7 +787,8 @@ private noncomputable def generalizedForestBijection (A : Finset S) (z : S) (hz 
     ({y : S // y ≠ z} × {φ : {u : S // u ∉ insert z A} → S // IsForestChoice (insert z A) φ}) ≃
       ({phi' : {u : S // u ∉ A} → S // IsForestChoice A phi'} ⊕
         (Σ c : {c : Cycle S // c.IsSimpleCycle ∧ z ∈ c ∧ Disjoint c.toFinset A},
-          {ψ : {u : S // u ∉ c.1.toFinset ∪ A} → S // IsForestChoice (c.1.toFinset ∪ A) ψ})) := by
+          {ψ : {u : S // u ∉ c.val.toFinset ∪ A} →
+              S // IsForestChoice (c.val.toFinset ∪ A) ψ})) := by
   let AZ := insert z A
   let hitN := fun y φ hφ ↦ Nat.find (forestReaches AZ φ hφ y)
   let hitV := fun y φ hφ ↦ (forestStep AZ φ)^[hitN y φ hφ] y
@@ -817,7 +824,7 @@ private noncomputable def generalizedForestBijection (A : Finset S) (z : S) (hz 
           exact hlt_notMem y φ hφ i (List.mem_range.mp hi) (Finset.mem_insert_of_mem hA)⟩⟩
   let Codom := ({phi' : {u : S // u ∉ A} → S // IsForestChoice A phi'} ⊕
     (Σ c : {c : Cycle S // c.IsSimpleCycle ∧ z ∈ c ∧ Disjoint c.toFinset A},
-      {ψ : {u : S // u ∉ c.1.toFinset ∪ A} → S // IsForestChoice (c.1.toFinset ∪ A) ψ}))
+      {ψ : {u : S // u ∉ c.val.toFinset ∪ A} → S // IsForestChoice (c.val.toFinset ∪ A) ψ}))
   let toFun : ({y : S // y ≠ z} × {φ // IsForestChoice AZ φ}) → Codom := fun ⟨⟨y, hyz⟩, ⟨φ, hφ⟩⟩ ↦
     if hhit : hitV y φ hφ ∈ A then
       Sum.inl ⟨insertInlChoice A z y φ, isForestChoice_insertInl hz hyz hφ hhit⟩
@@ -825,26 +832,28 @@ private noncomputable def generalizedForestBijection (A : Finset S) (z : S) (hz 
       have hhit_z : hitV y φ hφ = z :=
         (Finset.mem_insert.mp (hhitV_mem y φ hφ)).elim id (fun h ↦ absurd h hhit)
       let c := mkCyc y φ hφ hyz hhit_z
-      Sum.inr ⟨c, ⟨fun u ↦ φ ⟨u.1, fun hm ↦ (Finset.mem_insert.mp hm).elim
-        (fun h ↦ u.2 (Finset.mem_union_left A (Cycle.mem_toFinset.mpr (h.symm ▸ c.2.2.1))))
-        (fun ha ↦ u.2 (Finset.mem_union_right _ ha))⟩, by
+      Sum.inr ⟨c, ⟨fun u ↦ φ ⟨u.val, fun hm ↦ (Finset.mem_insert.mp hm).elim
+        (fun h ↦ u.property (Finset.mem_union_left A (Cycle.mem_toFinset.mpr
+            (h.symm ▸ c.property.2.1))))
+        (fun ha ↦ u.property (Finset.mem_union_right _ ha))⟩, by
         rw [isForestChoice_iff_exists_iterate]; refine ⟨fun u ↦ hφ.1 _, fun u ↦ ?_⟩
-        have huAZ : u.1 ∉ AZ := fun hm ↦ (Finset.mem_insert.mp hm).elim
-          (fun h ↦ u.2 (Finset.mem_union_left A (Cycle.mem_toFinset.mpr (h.symm ▸ c.2.2.1))))
-          (fun ha ↦ u.2 (Finset.mem_union_right _ ha))
-        obtain ⟨m, hm⟩ := ((isForestChoice_iff_exists_iterate AZ φ).mp hφ).2 ⟨u.1, huAZ⟩
-        have hsub : AZ ⊆ c.1.toFinset ∪ A := fun w hw ↦ (Finset.mem_insert.mp hw).elim
-          (fun h ↦ Finset.mem_union_left A (Cycle.mem_toFinset.mpr (h.symm ▸ c.2.2.1)))
+        have huAZ : u.val ∉ AZ := fun hm ↦ (Finset.mem_insert.mp hm).elim
+          (fun h ↦ u.property (Finset.mem_union_left A (Cycle.mem_toFinset.mpr
+              (h.symm ▸ c.property.2.1))))
+          (fun ha ↦ u.property (Finset.mem_union_right _ ha))
+        obtain ⟨m, hm⟩ := ((isForestChoice_iff_exists_iterate AZ φ).mp hφ).2 ⟨u.val, huAZ⟩
+        have hsub : AZ ⊆ c.val.toFinset ∪ A := fun w hw ↦ (Finset.mem_insert.mp hw).elim
+          (fun h ↦ Finset.mem_union_left A (Cycle.mem_toFinset.mpr (h.symm ▸ c.property.2.1)))
           (Finset.mem_union_right _)
         exact iterate_mem_of_eqOn_set hsub (fun w hw ↦ by
           rw [forestStep_of_notMem _ (fun h ↦ hw (hsub h)), forestStep_of_notMem _ hw]) hm⟩⟩
   let invFun : Codom → ({y : S // y ≠ z} × {φ // IsForestChoice AZ φ})
     | Sum.inl ⟨phi', hphi'⟩ =>
       ⟨⟨phi' ⟨z, hz⟩, hphi'.1 ⟨z, hz⟩⟩,
-        ⟨fun u ↦ phi' ⟨u.1, fun ha ↦ u.2 (Finset.mem_insert_of_mem ha)⟩, by
+        ⟨fun u ↦ phi' ⟨u.val, fun ha ↦ u.property (Finset.mem_insert_of_mem ha)⟩, by
           rw [isForestChoice_iff_exists_iterate]; refine ⟨fun u ↦ hphi'.1 _, fun u ↦ ?_⟩
           obtain ⟨n, hn⟩ := ((isForestChoice_iff_exists_iterate A phi').mp hphi').2
-            ⟨u.1, fun ha ↦ u.2 (Finset.mem_insert_of_mem ha)⟩
+            ⟨u.val, fun ha ↦ u.property (Finset.mem_insert_of_mem ha)⟩
           exact iterate_mem_of_eqOn_set (Finset.subset_insert z A) (fun w hw ↦ by
             rw [forestStep_of_notMem _ (fun ha ↦ hw (Finset.mem_insert_of_mem ha)),
               forestStep_of_notMem _ hw]) hn⟩⟩
@@ -856,7 +865,7 @@ private noncomputable def generalizedForestBijection (A : Finset S) (z : S) (hz 
     by_cases hhit : hitV y φ hφ ∈ A
     · rw [dite_eq_left hhit]; dsimp only [invFun, insertInlChoice]
       refine Prod.ext (Subtype.ext (by simp)) (Subtype.ext (funext fun u ↦ ?_))
-      have huz : u.1 ≠ z := fun h ↦ u.2 (h ▸ Finset.mem_insert_self z A)
+      have huz : u.val ≠ z := fun h ↦ u.property (h ▸ Finset.mem_insert_self z A)
       simp [huz]
     · rw [dite_eq_right hhit]
       have hhit_z : hitV y φ hφ = z :=
@@ -865,8 +874,8 @@ private noncomputable def generalizedForestBijection (A : Finset S) (z : S) (hz 
       let c := mkCyc y φ hφ hyz hhit_z
       have hnd := hmk_nodup y φ hφ hyz hhit_z
       have hpos := hN_pos y φ hφ hyz hhit_z
-      have hy_next : c.1.next c.2.1.nodup z c.2.2.1 = y := by
-        have hed : c.1.hasDirectedEdge z y := by
+      have hy_next : c.val.next c.property.1.nodup z c.property.2.1 = y := by
+        have hed : c.val.hasDirectedEdge z y := by
           obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hpos.ne'
           change (z, y) ∈ ((mkCycList y φ hφ : List S) : Cycle S).edgeCycle
           have hL : mkCycList y φ hφ = z :: y :: (List.range m).map
@@ -874,24 +883,24 @@ private noncomputable def generalizedForestBijection (A : Finset S) (z : S) (hz 
             simp only [mkCycList, hm, List.range_succ_eq_map, List.map_cons,
               Function.iterate_zero_apply, List.map_map]; rfl
           rw [hL, Cycle.edgeCycle_cons, Cycle.mem_coe_iff]; simp
-        exact ((Cycle.hasDirectedEdge_iff_next c.2.1.nodup).mp hed).2
+        exact ((Cycle.hasDirectedEdge_iff_next c.property.1.nodup).mp hed).2
       refine Prod.ext (Subtype.ext hy_next) (Subtype.ext (funext fun u ↦ ?_))
       dsimp only [insertCycleChoice]; split_ifs with hu
-      · have huL : u.1 ∈ mkCycList y φ hφ := by
-          change u.1 ∈ ((mkCycList y φ hφ : List S) : Cycle S).toFinset at hu
+      · have huL : u.val ∈ mkCycList y φ hφ := by
+          change u.val ∈ ((mkCycList y φ hφ : List S) : Cycle S).toFinset at hu
           rwa [Cycle.coe_toFinset, List.mem_toFinset] at hu
         obtain ⟨j, hj, hjeq⟩ := List.getElem_of_mem huL
         have hnext_eq : ((mkCycList y φ hφ : List S) : Cycle S).next
-            (Cycle.nodup_coe_iff.mpr hnd) u.1 (Cycle.mem_toFinset.mp hu) =
+            (Cycle.nodup_coe_iff.mpr hnd) u.val (Cycle.mem_toFinset.mp hu) =
             (mkCycList y φ hφ).next (mkCycList y φ hφ)[j] (List.getElem_mem hj) := by
-          change (mkCycList y φ hφ).next u.1 huL = _; simp only [hjeq]
+          change (mkCycList y φ hφ).next u.val huL = _; simp only [hjeq]
         rw [hnext_eq, List.next_getElem (mkCycList y φ hφ) hnd j hj]
         rcases Nat.eq_zero_or_pos j with rfl | hj0
         · simp [mkCycList] at hjeq
-          exact absurd hjeq.symm (fun h ↦ u.2 (h ▸ Finset.mem_insert_self z A))
+          exact absurd hjeq.symm (fun h ↦ u.property (h ▸ Finset.mem_insert_self z A))
         · obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj0.ne'
           have hi : i < hitN y φ hφ := by simpa [mkCycList] using hj
-          have hui : (forestStep AZ φ)^[i] y = u.1 := by simpa [mkCycList] using hjeq
+          have hui : (forestStep AZ φ)^[i] y = u.val := by simpa [mkCycList] using hjeq
           have hlen : (mkCycList y φ hφ).length = hitN y φ hφ + 1 := by simp [mkCycList]
           by_cases hi1 : i + 1 < hitN y φ hφ
           · have hmod : (i.succ + 1) % (mkCycList y φ hφ).length = i + 2 := by
@@ -899,20 +908,20 @@ private noncomputable def generalizedForestBijection (A : Finset S) (z : S) (hz 
             simp only [hmod]
             rw [show (mkCycList y φ hφ)[i + 2]'(by rw [hlen]; omega) =
               (forestStep AZ φ)^[i + 1] y by simp [mkCycList],
-              Function.iterate_succ_apply', hui, forestStep_of_notMem φ u.2]
+              Function.iterate_succ_apply', hui, forestStep_of_notMem φ u.property]
           · have hieq : i + 1 = hitN y φ hφ := by omega
             have hmod : (i.succ + 1) % (mkCycList y φ hφ).length = 0 := by
               rw [hlen, show i.succ + 1 = hitN y φ hφ + 1 by omega, Nat.mod_self]
             simp only [hmod]
             have hstep_z : (forestStep AZ φ)^[hitN y φ hφ] y = φ u := by
-              rw [← hieq, Function.iterate_succ_apply', hui, forestStep_of_notMem φ u.2]
+              rw [← hieq, Function.iterate_succ_apply', hui, forestStep_of_notMem φ u.property]
             exact (show (mkCycList y φ hφ)[0]'(by rw [hlen]; omega) = z from rfl).trans
               (hhit_z.symm.trans hstep_z)
       · rfl
   · rintro (⟨phi', hphi'⟩ | ⟨⟨c, hc, hzc, hdisj⟩, ⟨ψ, hψ⟩⟩)
     · dsimp only [invFun, toFun]
-      have hhit : hitV (phi' ⟨z, hz⟩) (invFun (Sum.inl ⟨phi', hphi'⟩)).2.1
-          (invFun (Sum.inl ⟨phi', hphi'⟩)).2.2 ∈ A := insertInl_hit_mem hz hphi'
+      have hhit : hitV (phi' ⟨z, hz⟩) (invFun (Sum.inl ⟨phi', hphi'⟩)).2.val
+          (invFun (Sum.inl ⟨phi', hphi'⟩)).2.property ∈ A := insertInl_hit_mem hz hphi'
       rw [dite_eq_left hhit]; congr 1; ext ⟨u, hu⟩
       dsimp only [insertInlChoice]; split_ifs with huz
       · subst huz; rfl
@@ -977,100 +986,101 @@ private lemma insertForestWeight_eq {R : Type*} [CommRing R] (Q : Matrix S S R)
     (A : Finset S) {z : S} (hz : z ∉ A)
     (s : {phi' : {u : S // u ∉ A} → S // IsForestChoice A phi'} ⊕
       (Σ c : {c : Cycle S // c.IsSimpleCycle ∧ z ∈ c ∧ Disjoint c.toFinset A},
-        {ψ : {u : S // u ∉ c.1.toFinset ∪ A} → S // IsForestChoice (c.1.toFinset ∪ A) ψ})) :
-    Q z ((generalizedForestBijection A z hz).symm s).1.1 *
+        {ψ : {u : S // u ∉ c.val.toFinset ∪ A} → S // IsForestChoice (c.val.toFinset ∪ A) ψ})) :
+    Q z ((generalizedForestBijection A z hz).symm s).1.val *
         (∏ u : {u : S // u ∉ insert z A},
-          Q u.1 (((generalizedForestBijection A z hz).symm s).2.1 u)) =
+          Q u.val (((generalizedForestBijection A z hz).symm s).2.val u)) =
       Sum.elim
         (fun phi' : {phi' : {u : S // u ∉ A} → S // IsForestChoice A phi'} ↦
-          ∏ u : {u : S // u ∉ A}, Q u.1 (phi'.1 u))
+          ∏ u : {u : S // u ∉ A}, Q u.val (phi'.val u))
         (fun p : (Σ c : {c : Cycle S // c.IsSimpleCycle ∧ z ∈ c ∧ Disjoint c.toFinset A},
-            {ψ : {u : S // u ∉ c.1.toFinset ∪ A} → S // IsForestChoice (c.1.toFinset ∪ A) ψ}) ↦
-          Q.cycleEdgeProd p.1.1 * ∏ u : {u : S // u ∉ p.1.1.toFinset ∪ A}, Q u.1 (p.2.1 u)) s := by
+            {ψ : {u : S // u ∉ c.val.toFinset ∪ A} → S // IsForestChoice (c.val.toFinset ∪ A) ψ}) ↦
+          Q.cycleEdgeProd p.1.val * ∏ u : {u : S // u ∉ p.1.val.toFinset ∪ A}, Q u.val
+              (p.2.val u)) s := by
   rcases s with ⟨phi', hphi'⟩ | ⟨⟨c, hc, hzc, hdisj⟩, ⟨ψ, hψ⟩⟩
   · change Q z (phi' ⟨z, hz⟩) * ∏ u : {u : S // u ∉ insert z A},
-        Q u.1 (phi' ⟨u.1, fun ha ↦ u.2 (Finset.mem_insert_of_mem ha)⟩) =
-      ∏ u : {u : S // u ∉ A}, Q u.1 (phi' u)
+        Q u.val (phi' ⟨u.val, fun ha ↦ u.property (Finset.mem_insert_of_mem ha)⟩) =
+      ∏ u : {u : S // u ∉ A}, Q u.val (phi' u)
     let eSplit : {u : S // u ∉ A} ≃ Unit ⊕ {u : S // u ∉ insert z A} :=
-      { toFun := fun u ↦ if hu : u.1 = z then Sum.inl () else Sum.inr ⟨u.1, fun hm ↦
-          (Finset.mem_insert.mp hm).elim hu u.2⟩
+      { toFun := fun u ↦ if hu : u.val = z then Sum.inl () else Sum.inr ⟨u.val, fun hm ↦
+          (Finset.mem_insert.mp hm).elim hu u.property⟩
         invFun := fun
           | Sum.inl () => ⟨z, hz⟩
-          | Sum.inr u => ⟨u.1, fun ha ↦ u.2 (Finset.mem_insert_of_mem ha)⟩
-        left_inv := fun u ↦ by by_cases hu : u.1 = z <;> simp [hu, Subtype.ext_iff]
+          | Sum.inr u => ⟨u.val, fun ha ↦ u.property (Finset.mem_insert_of_mem ha)⟩
+        left_inv := fun u ↦ by by_cases hu : u.val = z <;> simp [hu, Subtype.ext_iff]
         right_inv := fun
           | Sum.inl () => by simp
           | Sum.inr u => by
-            have huz : u.1 ≠ z := fun h ↦ u.2 (by rw [h]; exact Finset.mem_insert_self z A)
+            have huz : u.val ≠ z := fun h ↦ u.property (by rw [h]; exact Finset.mem_insert_self z A)
             simp [huz] }
     let fS : Unit ⊕ {u : S // u ∉ insert z A} → R :=
       Sum.elim (fun _ : Unit ↦ Q z (phi' ⟨z, hz⟩))
         (fun u : {u : S // u ∉ insert z A} ↦
-          Q u.1 (phi' ⟨u.1, fun ha ↦ u.2 (Finset.mem_insert_of_mem ha)⟩))
+          Q u.val (phi' ⟨u.val, fun ha ↦ u.property (Finset.mem_insert_of_mem ha)⟩))
     have hsum_prod : ∏ s, fS s = Q z (phi' ⟨z, hz⟩) *
         ∏ u : {u : S // u ∉ insert z A},
-          Q u.1 (phi' ⟨u.1, fun ha ↦ u.2 (Finset.mem_insert_of_mem ha)⟩) := by
+          Q u.val (phi' ⟨u.val, fun ha ↦ u.property (Finset.mem_insert_of_mem ha)⟩) := by
       rw [Fintype.prod_sum_type fS]
       have hu : (∏ a : Unit, fS (Sum.inl a)) = Q z (phi' ⟨z, hz⟩) := Fintype.prod_unique _
       rw [hu]; rfl
     rw [← hsum_prod]
-    exact Fintype.prod_equiv eSplit.symm fS (fun u ↦ Q u.1 (phi' u)) fun s ↦ by
+    exact Fintype.prod_equiv eSplit.symm fS (fun u ↦ Q u.val (phi' u)) fun s ↦ by
       rcases s with ⟨⟩ | u <;> simp [eSplit, fS]
   · let y := c.next hc.nodup z hzc
     change Q z y * (∏ u : {u : S // u ∉ insert z A},
-        Q u.1 (insertCycleChoice A z c hc.nodup ψ u)) =
-      Q.cycleEdgeProd c * ∏ u : {u : S // u ∉ c.toFinset ∪ A}, Q u.1 (ψ u)
+        Q u.val (insertCycleChoice A z c hc.nodup ψ u)) =
+      Q.cycleEdgeProd c * ∏ u : {u : S // u ∉ c.toFinset ∪ A}, Q u.val (ψ u)
     let eSplit : {u : S // u ∉ insert z A} ≃
         {u : S // u ∈ c.toFinset ∧ u ≠ z} ⊕ {u : S // u ∉ c.toFinset ∪ A} :=
-      { toFun := fun u ↦ if hu : u.1 ∈ c.toFinset then
-          Sum.inl ⟨u.1, hu, fun h ↦ u.2 (by rw [h]; exact Finset.mem_insert_self z A)⟩
-        else Sum.inr ⟨u.1, fun hm ↦ (Finset.mem_union.mp hm).elim hu
-          (fun ha ↦ u.2 (Finset.mem_insert_of_mem ha))⟩
+      { toFun := fun u ↦ if hu : u.val ∈ c.toFinset then
+          Sum.inl ⟨u.val, hu, fun h ↦ u.property (by rw [h]; exact Finset.mem_insert_self z A)⟩
+        else Sum.inr ⟨u.val, fun hm ↦ (Finset.mem_union.mp hm).elim hu
+          (fun ha ↦ u.property (Finset.mem_insert_of_mem ha))⟩
         invFun := fun
-          | Sum.inl u => ⟨u.1, fun hm ↦ (Finset.mem_insert.mp hm).elim u.2.2
-              (fun ha ↦ (Finset.disjoint_left.mp hdisj) u.2.1 ha)⟩
-          | Sum.inr u => ⟨u.1, fun hm ↦ (Finset.mem_insert.mp hm).elim
-              (fun h ↦ u.2 (Finset.mem_union_left A (h ▸ Cycle.mem_toFinset.mpr hzc)))
-              (fun ha ↦ u.2 (Finset.mem_union_right _ ha))⟩
-        left_inv := fun u ↦ by by_cases hu : u.1 ∈ c.toFinset <;> simp [hu]
+          | Sum.inl u => ⟨u.val, fun hm ↦ (Finset.mem_insert.mp hm).elim u.property.2
+              (fun ha ↦ (Finset.disjoint_left.mp hdisj) u.property.1 ha)⟩
+          | Sum.inr u => ⟨u.val, fun hm ↦ (Finset.mem_insert.mp hm).elim
+              (fun h ↦ u.property (Finset.mem_union_left A (h ▸ Cycle.mem_toFinset.mpr hzc)))
+              (fun ha ↦ u.property (Finset.mem_union_right _ ha))⟩
+        left_inv := fun u ↦ by by_cases hu : u.val ∈ c.toFinset <;> simp [hu]
         right_inv := fun
-          | Sum.inl u => by simp [u.2.1]
+          | Sum.inl u => by simp [u.property.1]
           | Sum.inr u => by
-            have hnot : u.1 ∉ c.toFinset := fun h ↦ u.2 (Finset.mem_union_left _ h)
+            have hnot : u.val ∉ c.toFinset := fun h ↦ u.property (Finset.mem_union_left _ h)
             simp [hnot] }
     have hprod_split : (∏ u : {u : S // u ∉ insert z A},
-          Q u.1 (insertCycleChoice A z c hc.nodup ψ u)) =
+          Q u.val (insertCycleChoice A z c hc.nodup ψ u)) =
         (∏ u : {u : S // u ∈ c.toFinset ∧ u ≠ z},
-            Q u.1 (c.next hc.nodup u.1 (Cycle.mem_toFinset.mp u.2.1))) *
-          (∏ u : {u : S // u ∉ c.toFinset ∪ A}, Q u.1 (ψ u)) := by
+            Q u.val (c.next hc.nodup u.val (Cycle.mem_toFinset.mp u.property.1))) *
+          (∏ u : {u : S // u ∉ c.toFinset ∪ A}, Q u.val (ψ u)) := by
       calc _ = ∏ s : {u : S // u ∈ c.toFinset ∧ u ≠ z} ⊕ {u : S // u ∉ c.toFinset ∪ A},
-          Sum.elim (fun u ↦ Q u.1 (c.next hc.nodup u.1 (Cycle.mem_toFinset.mp u.2.1)))
-            (fun u ↦ Q u.1 (ψ u)) s :=
+          Sum.elim (fun u ↦ Q u.val (c.next hc.nodup u.val (Cycle.mem_toFinset.mp u.property.1)))
+            (fun u ↦ Q u.val (ψ u)) s :=
           Fintype.prod_equiv eSplit _ _ fun u ↦ by
-            by_cases hu : u.1 ∈ c.toFinset
+            by_cases hu : u.val ∈ c.toFinset
             · dsimp only [eSplit, Equiv.coe_fn_mk, insertCycleChoice]
               rw [dite_eq_left hu, dite_eq_left hu]; rfl
             · dsimp only [eSplit, Equiv.coe_fn_mk, insertCycleChoice]
               rw [dite_eq_right hu, dite_eq_right hu]; rfl
         _ = _ := Fintype.prod_sum_type _
     let eCyc : c.toFinset ≃ Unit ⊕ {u : S // u ∈ c.toFinset ∧ u ≠ z} :=
-      { toFun := fun u ↦ if hu : u.1 = z then Sum.inl () else Sum.inr ⟨u.1, u.2, hu⟩
+      { toFun := fun u ↦ if hu : u.val = z then Sum.inl () else Sum.inr ⟨u.val, u.property, hu⟩
         invFun := fun
           | Sum.inl () => ⟨z, Cycle.mem_toFinset.mpr hzc⟩
-          | Sum.inr u => ⟨u.1, u.2.1⟩
-        left_inv := fun u ↦ by by_cases hu : u.1 = z <;> simp [hu, Subtype.ext_iff]
+          | Sum.inr u => ⟨u.val, u.property.1⟩
+        left_inv := fun u ↦ by by_cases hu : u.val = z <;> simp [hu, Subtype.ext_iff]
         right_inv := fun
           | Sum.inl () => by simp
-          | Sum.inr u => by simp [u.2.2] }
+          | Sum.inr u => by simp [u.property.2] }
     have hprod_cyc : Q.cycleEdgeProd c =
         Q z y * ∏ u : {u : S // u ∈ c.toFinset ∧ u ≠ z},
-            Q u.1 (c.next hc.nodup u.1 (Cycle.mem_toFinset.mp u.2.1)) := by
+            Q u.val (c.next hc.nodup u.val (Cycle.mem_toFinset.mp u.property.1)) := by
       rw [Q.cycleEdgeProd_eq_prod_next hc.nodup]
       calc _ = ∏ s : Unit ⊕ {u : S // u ∈ c.toFinset ∧ u ≠ z},
           Sum.elim (fun _ ↦ Q z y)
-            (fun u ↦ Q u.1 (c.next hc.nodup u.1 (Cycle.mem_toFinset.mp u.2.1))) s :=
+            (fun u ↦ Q u.val (c.next hc.nodup u.val (Cycle.mem_toFinset.mp u.property.1))) s :=
           Fintype.prod_equiv eCyc _ _ fun u ↦ by
-            by_cases hu : u.1 = z
+            by_cases hu : u.val = z
             · subst hu; simp [eCyc, y]
             · simp [eCyc, hu]
         _ = _ := by rw [Fintype.prod_sum_type, Fintype.prod_unique]; rfl
@@ -1088,40 +1098,41 @@ theorem departureSum_mul_complPrincipalMinor_insert {R : Type*} [CommRing R]
       (if _ : A.Nonempty then (-1 : R) ^ (Fintype.card S - A.card) * Q.complPrincipalMinor A
         else 0) +
         ∑ c : {c : Cycle S // c.IsSimpleCycle},
-          if z ∈ c.1 ∧ Disjoint c.1.toFinset A then
-            Q.cycleEdgeProd c.1 * ((-1 : R) ^ (Fintype.card S - (c.1.toFinset ∪ A).card) *
-              Q.complPrincipalMinor (c.1.toFinset ∪ A))
+          if z ∈ c.val ∧ Disjoint c.val.toFinset A then
+            Q.cycleEdgeProd c.val * ((-1 : R) ^ (Fintype.card S - (c.val.toFinset ∪ A).card) *
+              Q.complPrincipalMinor (c.val.toFinset ∪ A))
           else 0 := by
   classical
   let instFC : Fintype {c : Cycle S // c.IsSimpleCycle ∧ z ∈ c ∧ Disjoint c.toFinset A} :=
-    Fintype.ofEquiv {c : {c : Cycle S // c.IsSimpleCycle} // z ∈ c.1 ∧ Disjoint c.1.toFinset A}
-      ⟨fun c ↦ ⟨c.1.1, c.1.2, c.2.1, c.2.2⟩, fun c ↦ ⟨⟨c.1, c.2.1⟩, c.2.2.1, c.2.2.2⟩,
+    Fintype.ofEquiv {c : {c : Cycle S // c.IsSimpleCycle} // z ∈ c.val ∧ Disjoint c.val.toFinset A}
+      ⟨fun c ↦ ⟨c.val.val, c.val.property, c.property.1, c.property.2⟩, fun c ↦ ⟨⟨c.val,
+          c.property.1⟩, c.property.2.1, c.property.2.2⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩
-  have hsum_y : Q.departureSum z = ∑ y : {y : S // y ≠ z}, Q z y.1 := by
+  have hsum_y : Q.departureSum z = ∑ y : {y : S // y ≠ z}, Q z y.val := by
     rw [departureSum_def]
     exact Finset.sum_subtype (p := fun y : S ↦ y ≠ z) (Finset.univ.erase z)
       (fun _ ↦ by simp) (fun y ↦ Q z y)
   have hsum_phi : (-1 : R) ^ (Fintype.card S - (insert z A).card) *
       Q.complPrincipalMinor (insert z A) =
       ∑ φ : {φ : {u : S // u ∉ insert z A} → S // IsForestChoice (insert z A) φ},
-        ∏ u : {u : S // u ∉ insert z A}, Q u.1 (φ.1 u) := by
+        ∏ u : {u : S // u ∉ insert z A}, Q u.val (φ.val u) := by
     rw [neg_one_pow_mul_complPrincipalMinor_eq_sum_isForestChoice hrow (Finset.insert_nonempty z A),
       Finset.sum_subtype (p := IsForestChoice (insert z A)) _ (fun _ ↦ by simp)
-        (fun φ ↦ ∏ u : {u : S // u ∉ insert z A}, Q u.1 (φ u))]
+        (fun φ ↦ ∏ u : {u : S // u ∉ insert z A}, Q u.val (φ u))]
   have hLHS : Q.departureSum z * ((-1 : R) ^ (Fintype.card S - (insert z A).card) *
       Q.complPrincipalMinor (insert z A)) =
       ∑ p : {y : S // y ≠ z} ×
           {φ : {u : S // u ∉ insert z A} → S // IsForestChoice (insert z A) φ},
-        Q z p.1.1 * ∏ u : {u : S // u ∉ insert z A}, Q u.1 (p.2.1 u) := by
+        Q z p.1.val * ∏ u : {u : S // u ∉ insert z A}, Q u.val (p.2.val u) := by
     rw [hsum_y, hsum_phi, Finset.sum_mul_sum, ← Fintype.sum_prod_type']
   have hTerm1 : (if _ : A.Nonempty then (-1 : R) ^ (Fintype.card S - A.card) *
       Q.complPrincipalMinor A else 0) =
       ∑ phi' : {phi' : {u : S // u ∉ A} → S // IsForestChoice A phi'},
-        ∏ u : {u : S // u ∉ A}, Q u.1 (phi'.1 u) := by
+        ∏ u : {u : S // u ∉ A}, Q u.val (phi'.val u) := by
     by_cases hA : A.Nonempty
     · rw [dite_eq_left hA, neg_one_pow_mul_complPrincipalMinor_eq_sum_isForestChoice hrow hA,
         Finset.sum_subtype (p := IsForestChoice A) _ (fun _ ↦ by simp)
-          (fun phi' ↦ ∏ u : {u : S // u ∉ A}, Q u.1 (phi' u))]
+          (fun phi' ↦ ∏ u : {u : S // u ∉ A}, Q u.val (phi' u))]
     · rw [dite_eq_right hA]
       have hEmpty : IsEmpty {phi' : {u : S // u ∉ A} → S // IsForestChoice A phi'} :=
         ⟨fun ⟨phi', hphi'⟩ ↦ by
@@ -1129,42 +1140,44 @@ theorem departureSum_mul_complPrincipalMinor_insert {R : Type*} [CommRing R]
           exact absurd (Finset.not_nonempty_iff_eq_empty.mp hA ▸ hh) (Finset.notMem_empty h)⟩
       simp
   have hTerm2 : (∑ c : {c : Cycle S // c.IsSimpleCycle},
-        if z ∈ c.1 ∧ Disjoint c.1.toFinset A then
-          Q.cycleEdgeProd c.1 * ((-1 : R) ^ (Fintype.card S - (c.1.toFinset ∪ A).card) *
-            Q.complPrincipalMinor (c.1.toFinset ∪ A))
+        if z ∈ c.val ∧ Disjoint c.val.toFinset A then
+          Q.cycleEdgeProd c.val * ((-1 : R) ^ (Fintype.card S - (c.val.toFinset ∪ A).card) *
+            Q.complPrincipalMinor (c.val.toFinset ∪ A))
         else 0) =
       ∑ p : (Σ c : {c : Cycle S // c.IsSimpleCycle ∧ z ∈ c ∧ Disjoint c.toFinset A},
-          {ψ : {u : S // u ∉ c.1.toFinset ∪ A} → S // IsForestChoice (c.1.toFinset ∪ A) ψ}),
-        Q.cycleEdgeProd p.1.1 * ∏ u : {u : S // u ∉ p.1.1.toFinset ∪ A}, Q u.1 (p.2.1 u) := by
+          {ψ : {u : S // u ∉ c.val.toFinset ∪ A} → S // IsForestChoice (c.val.toFinset ∪ A) ψ}),
+        Q.cycleEdgeProd p.1.val * ∏ u : {u : S // u ∉ p.1.val.toFinset ∪ A}, Q u.val
+            (p.2.val u) := by
     rw [← Finset.sum_filter, Fintype.sum_sigma]
     have hbij : (∑ c ∈ Finset.univ.filter (fun c : {c : Cycle S // c.IsSimpleCycle} ↦
-            z ∈ c.1 ∧ Disjoint c.1.toFinset A),
-          Q.cycleEdgeProd c.1 * ((-1 : R) ^ (Fintype.card S - (c.1.toFinset ∪ A).card) *
-            Q.complPrincipalMinor (c.1.toFinset ∪ A))) =
+            z ∈ c.val ∧ Disjoint c.val.toFinset A),
+          Q.cycleEdgeProd c.val * ((-1 : R) ^ (Fintype.card S - (c.val.toFinset ∪ A).card) *
+            Q.complPrincipalMinor (c.val.toFinset ∪ A))) =
         ∑ c : {c : Cycle S // c.IsSimpleCycle ∧ z ∈ c ∧ Disjoint c.toFinset A},
-          Q.cycleEdgeProd c.1 * ((-1 : R) ^ (Fintype.card S - (c.1.toFinset ∪ A).card) *
-            Q.complPrincipalMinor (c.1.toFinset ∪ A)) :=
-      Finset.sum_bij (fun c hc ↦ ⟨c.1, c.2, (Finset.mem_filter.mp hc).2⟩)
+          Q.cycleEdgeProd c.val * ((-1 : R) ^ (Fintype.card S - (c.val.toFinset ∪ A).card) *
+            Q.complPrincipalMinor (c.val.toFinset ∪ A)) :=
+      Finset.sum_bij (fun c hc ↦ ⟨c.val, c.property, (Finset.mem_filter.mp hc).2⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ heq ↦ Subtype.ext (congrArg (fun x :
-          {c : Cycle S // c.IsSimpleCycle ∧ z ∈ c ∧ Disjoint c.toFinset A} ↦ x.1) heq))
-        (fun c _ ↦ ⟨⟨c.1, c.2.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, c.2.2⟩, rfl⟩)
+          {c : Cycle S // c.IsSimpleCycle ∧ z ∈ c ∧ Disjoint c.toFinset A} ↦ x.val) heq))
+        (fun c _ ↦ ⟨⟨c.val, c.property.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+            c.property.2⟩, rfl⟩)
         (fun _ _ ↦ rfl)
     rw [hbij]; refine Finset.sum_congr rfl fun c _ ↦ ?_
-    have hcA : (c.1.toFinset ∪ A).Nonempty :=
-      ⟨z, Finset.mem_union_left A (Cycle.mem_toFinset.mpr c.2.2.1)⟩
+    have hcA : (c.val.toFinset ∪ A).Nonempty :=
+      ⟨z, Finset.mem_union_left A (Cycle.mem_toFinset.mpr c.property.2.1)⟩
     rw [neg_one_pow_mul_complPrincipalMinor_eq_sum_isForestChoice hrow hcA, Finset.mul_sum,
-      Finset.sum_subtype (p := IsForestChoice (c.1.toFinset ∪ A)) _ (fun _ ↦ by simp)
-        (fun ψ ↦ Q.cycleEdgeProd c.1 * ∏ u : {u : S // u ∉ c.1.toFinset ∪ A}, Q u.1 (ψ u))]
+      Finset.sum_subtype (p := IsForestChoice (c.val.toFinset ∪ A)) _ (fun _ ↦ by simp)
+        (fun ψ ↦ Q.cycleEdgeProd c.val * ∏ u : {u : S // u ∉ c.val.toFinset ∪ A}, Q u.val (ψ u))]
   rw [hLHS, hTerm1, hTerm2]
   let fInl : {phi' : {u : S // u ∉ A} → S // IsForestChoice A phi'} → R :=
-    fun phi' ↦ ∏ u : {u : S // u ∉ A}, Q u.1 (phi'.1 u)
+    fun phi' ↦ ∏ u : {u : S // u ∉ A}, Q u.val (phi'.val u)
   let fInr : (Σ c : {c : Cycle S // c.IsSimpleCycle ∧ z ∈ c ∧ Disjoint c.toFinset A},
-      {ψ : {u : S // u ∉ c.1.toFinset ∪ A} → S // IsForestChoice (c.1.toFinset ∪ A) ψ}) → R :=
-    fun p ↦ Q.cycleEdgeProd p.1.1 * ∏ u : {u : S // u ∉ p.1.1.toFinset ∪ A}, Q u.1 (p.2.1 u)
+      {ψ : {u : S // u ∉ c.val.toFinset ∪ A} → S // IsForestChoice (c.val.toFinset ∪ A) ψ}) → R :=
+    fun p ↦ Q.cycleEdgeProd p.1.val * ∏ u : {u : S // u ∉ p.1.val.toFinset ∪ A}, Q u.val (p.2.val u)
   let gDom : ({y : S // y ≠ z} ×
       {φ : {u : S // u ∉ insert z A} → S // IsForestChoice (insert z A) φ}) → R :=
-    fun p ↦ Q z p.1.1 * ∏ u : {u : S // u ∉ insert z A}, Q u.1 (p.2.1 u)
+    fun p ↦ Q z p.1.val * ∏ u : {u : S // u ∉ insert z A}, Q u.val (p.2.val u)
   have hsum_elim : (∑ phi', fInl phi') + (∑ p, fInr p) = ∑ s, Sum.elim fInl fInr s :=
     (Fintype.sum_sum_type (Sum.elim fInl fInr)).symm
   change ∑ p, gDom p = (∑ phi', fInl phi') + ∑ p, fInr p
@@ -1180,8 +1193,8 @@ variable {S : Type*} [Fintype S] [DecidableEq S]
 private noncomputable def forestPrefixBijection (H : Finset S) (z₀ : S) (hz₀ : z₀ ∉ H) :
     {φ : {u : S // u ∉ H} → S // IsForestChoice H φ} ≃
       (Σ py : {p : SimplePath S // p.head = z₀ ∧ Disjoint p.toFinset H} × H,
-        {ψ : {u : S // u ∉ H ∪ py.1.1.toFinset} → S //
-          IsForestChoice (H ∪ py.1.1.toFinset) ψ}) := by
+        {ψ : {u : S // u ∉ H ∪ py.1.val.toFinset} → S //
+          IsForestChoice (H ∪ py.1.val.toFinset) ψ}) := by
   let hitN := fun φ hφ ↦ Nat.find (forestReaches H φ hφ z₀)
   have hN_pos : ∀ φ hφ, 0 < hitN φ hφ := fun φ hφ ↦ by
     by_contra h0; have hn0 : hitN φ hφ = 0 := by omega
@@ -1201,14 +1214,14 @@ private noncomputable def forestPrefixBijection (H : Finset S) (z₀ : S) (hz₀
       rw [SimplePath.mem_toFinset] at hu; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hu
       exact hlt_notMem φ hφ i (List.mem_range.mp hi) huH⟩
   let Codom := (Σ py : {p : SimplePath S // p.head = z₀ ∧ Disjoint p.toFinset H} × H,
-    {ψ : {u : S // u ∉ H ∪ py.1.1.toFinset} → S // IsForestChoice (H ∪ py.1.1.toFinset) ψ})
+    {ψ : {u : S // u ∉ H ∪ py.1.val.toFinset} → S // IsForestChoice (H ∪ py.1.val.toFinset) ψ})
   let toFun : {φ : {u : S // u ∉ H} → S // IsForestChoice H φ} → Codom := fun ⟨φ, hφ⟩ ↦
     let p := mkPath φ hφ
     let y : H := ⟨(forestStep H φ)^[hitN φ hφ] z₀, Nat.find_spec (forestReaches H φ hφ z₀)⟩
-    ⟨(p, y), ⟨fun u ↦ φ ⟨u.1, fun hu ↦ u.2 (Finset.mem_union_left _ hu)⟩, by
+    ⟨(p, y), ⟨fun u ↦ φ ⟨u.val, fun hu ↦ u.property (Finset.mem_union_left _ hu)⟩, by
       rw [isForestChoice_iff_exists_iterate]; refine ⟨fun u ↦ hφ.1 _, fun u ↦ ?_⟩
       obtain ⟨n, hn⟩ := ((isForestChoice_iff_exists_iterate H φ).mp hφ).2
-        ⟨u.1, fun hu ↦ u.2 (Finset.mem_union_left _ hu)⟩
+        ⟨u.val, fun hu ↦ u.property (Finset.mem_union_left _ hu)⟩
       exact iterate_mem_of_eqOn_set Finset.subset_union_left (fun w hw ↦ by
         rw [forestStep_of_notMem _ (fun h ↦ hw (Finset.mem_union_left _ h)),
           forestStep_of_notMem _ hw]) hn⟩⟩
@@ -1218,11 +1231,11 @@ private noncomputable def forestPrefixBijection (H : Finset S) (z₀ : S) (hz₀
   refine { toFun := toFun, invFun := invFun, left_inv := ?_, right_inv := ?_ }
   · rintro ⟨φ, hφ⟩; dsimp only [toFun, invFun]; ext ⟨u, hu⟩
     dsimp only [forestPrefixChoice]; split_ifs with huP hlast
-    · have hlen : 0 < (mkList φ hφ).length := (mkPath φ hφ).1.length_pos
+    · have hlen : 0 < (mkList φ hφ).length := (mkPath φ hφ).val.length_pos
       have hsub_lt : (mkList φ hφ).length - 1 < (mkList φ hφ).length :=
         Nat.sub_lt hlen Nat.one_pos
       have hget : (mkList φ hφ)[(mkList φ hφ).length - 1]'hsub_lt = u := by
-        rw [← List.getLast_eq_getElem (mkPath φ hφ).1.nonempty]; exact hlast.symm
+        rw [← List.getLast_eq_getElem (mkPath φ hφ).val.nonempty]; exact hlast.symm
       have hval : (mkList φ hφ)[(mkList φ hφ).length - 1]'hsub_lt =
           (forestStep H φ)^[hitN φ hφ - 1] z₀ := by
         rw [List.getElem_map, List.getElem_range]; congr 1; simp [mkList]
@@ -1259,7 +1272,7 @@ private noncomputable def forestPrefixBijection (H : Finset S) (z₀ : S) (hz₀
         have h := hiter p.vertices.length le_rfl
         change (forestStep H φ)^[p.vertices.length] p.head = _ at h
         simp only [lt_irrefl, ↓reduceDIte] at h
-        rw [← hp_head, h]; exact y.2))
+        rw [← hp_head, h]; exact y.property))
       (by
         by_contra hlt; push Not at hlt
         have hspec := Nat.find_spec (forestReaches H φ hφ z₀)
@@ -1279,10 +1292,10 @@ private noncomputable def forestPrefixBijection (H : Finset S) (z₀ : S) (hz₀
     have hy_eq : (⟨(forestStep H φ)^[hitN φ hφ] z₀,
         Nat.find_spec (forestReaches H φ hφ z₀)⟩ : H) = y := by
       ext; have h := hiter p.vertices.length le_rfl
-      change (forestStep H φ)^[hitN φ hφ] z₀ = y.1
+      change (forestStep H φ)^[hitN φ hφ] z₀ = y.val
       rw [hN_eq, ← hp_head, h]; simp
     exact sigma_prefix_ext (H := H) (P := fun p ↦ p.head = z₀ ∧ Disjoint p.toFinset H)
-      (Q := fun py ψ ↦ IsForestChoice (H ∪ py.1.1.toFinset) ψ)
+      (Q := fun py ψ ↦ IsForestChoice (H ∪ py.1.val.toFinset) ψ)
       (Prod.ext hp_eq hy_eq) fun u _ hu₂ ↦ by
         change forestPrefixChoice H p y ψ ⟨u, _⟩ = ψ ⟨u, hu₂⟩
         dsimp only [forestPrefixChoice]
@@ -1291,77 +1304,80 @@ private noncomputable def forestPrefixBijection (H : Finset S) (z₀ : S) (hz₀
 private lemma prefixForestWeight_eq {R : Type*} [CommRing R] (Q : Matrix S S R)
     (H : Finset S) {z₀ : S} (hz₀ : z₀ ∉ H)
     (s : Σ py : {p : SimplePath S // p.head = z₀ ∧ Disjoint p.toFinset H} × H,
-      {ψ : {u : S // u ∉ H ∪ py.1.1.toFinset} → S // IsForestChoice (H ∪ py.1.1.toFinset) ψ}) :
-    (∏ u : {u : S // u ∉ H}, Q u.1 (((forestPrefixBijection H z₀ hz₀).symm s).1 u)) =
-      (Q.pathEdgeProd s.1.1.1.vertices * Q s.1.1.1.last s.1.2.1) *
-        ∏ u : {u : S // u ∉ H ∪ s.1.1.1.toFinset}, Q u.1 (s.2.1 u) := by
+      {ψ : {u : S // u ∉ H ∪ py.1.val.toFinset} → S // IsForestChoice (H ∪ py.1.val.toFinset) ψ}) :
+    (∏ u : {u : S // u ∉ H}, Q u.val (((forestPrefixBijection H z₀ hz₀).symm s).val u)) =
+      (Q.pathEdgeProd s.1.1.val.vertices * Q s.1.1.val.last s.1.2.val) *
+        ∏ u : {u : S // u ∉ H ∪ s.1.1.val.toFinset}, Q u.val (s.2.val u) := by
   rcases s with ⟨⟨⟨p, hp_head, hpH⟩, y⟩, ⟨ψ, hψ⟩⟩
-  change (∏ u : {u : S // u ∉ H}, Q u.1 (forestPrefixChoice H p y ψ u)) =
-    (Q.pathEdgeProd p.vertices * Q p.last y.1) *
-      ∏ u : {u : S // u ∉ H ∪ p.toFinset}, Q u.1 (ψ u)
+  change (∏ u : {u : S // u ∉ H}, Q u.val (forestPrefixChoice H p y ψ u)) =
+    (Q.pathEdgeProd p.vertices * Q p.last y.val) *
+      ∏ u : {u : S // u ∉ H ∪ p.toFinset}, Q u.val (ψ u)
   let eSplit : {u : S // u ∉ H} ≃ p.toFinset ⊕ {u : S // u ∉ H ∪ p.toFinset} :=
-    { toFun := fun u ↦ if hu : u.1 ∈ p.toFinset then Sum.inl ⟨u.1, hu⟩
-        else Sum.inr ⟨u.1, fun hm ↦ (Finset.mem_union.mp hm).elim u.2 hu⟩
+    { toFun := fun u ↦ if hu : u.val ∈ p.toFinset then Sum.inl ⟨u.val, hu⟩
+        else Sum.inr ⟨u.val, fun hm ↦ (Finset.mem_union.mp hm).elim u.property hu⟩
       invFun := fun
-        | Sum.inl u => ⟨u.1, (Finset.disjoint_left.mp hpH) u.2⟩
-        | Sum.inr u => ⟨u.1, fun h ↦ u.2 (Finset.mem_union_left _ h)⟩
-      left_inv := fun u ↦ by by_cases hu : u.1 ∈ p.toFinset <;> simp [hu]
+        | Sum.inl u => ⟨u.val, (Finset.disjoint_left.mp hpH) u.property⟩
+        | Sum.inr u => ⟨u.val, fun h ↦ u.property (Finset.mem_union_left _ h)⟩
+      left_inv := fun u ↦ by by_cases hu : u.val ∈ p.toFinset <;> simp [hu]
       right_inv := fun
-        | Sum.inl u => by simp [u.2]
+        | Sum.inl u => by simp [u.property]
         | Sum.inr u => by
-          have hnot : u.1 ∉ p.toFinset := fun h ↦ u.2 (Finset.mem_union_right _ h)
+          have hnot : u.val ∉ p.toFinset := fun h ↦ u.property (Finset.mem_union_right _ h)
           simp [hnot] }
-  have hprod_split : (∏ u : {u : S // u ∉ H}, Q u.1 (forestPrefixChoice H p y ψ u)) =
-      (∏ u : p.toFinset, Q u.1 (if hlast : u.1 = p.last then y.1
-        else p.vertices[p.vertices.idxOf u.1 + 1]'(
-          (SimplePath.idxOf_add_one_lt_iff_ne_last (SimplePath.mem_toFinset.mp u.2)).mpr hlast))) *
-        (∏ u : {u : S // u ∉ H ∪ p.toFinset}, Q u.1 (ψ u)) := by
+  have hprod_split : (∏ u : {u : S // u ∉ H}, Q u.val (forestPrefixChoice H p y ψ u)) =
+      (∏ u : p.toFinset, Q u.val (if hlast : u.val = p.last then y.val
+        else p.vertices[p.vertices.idxOf u.val + 1]'(
+          (SimplePath.idxOf_add_one_lt_iff_ne_last
+              (SimplePath.mem_toFinset.mp u.property)).mpr hlast))) *
+        (∏ u : {u : S // u ∉ H ∪ p.toFinset}, Q u.val (ψ u)) := by
     calc _ = ∏ s : p.toFinset ⊕ {u : S // u ∉ H ∪ p.toFinset},
-        Sum.elim (fun u : p.toFinset ↦ Q u.1 (if hlast : u.1 = p.last then y.1
-          else p.vertices[p.vertices.idxOf u.1 + 1]'(
-            (SimplePath.idxOf_add_one_lt_iff_ne_last (SimplePath.mem_toFinset.mp u.2)).mpr hlast)))
-          (fun u ↦ Q u.1 (ψ u)) s :=
+        Sum.elim (fun u : p.toFinset ↦ Q u.val (if hlast : u.val = p.last then y.val
+          else p.vertices[p.vertices.idxOf u.val + 1]'(
+            (SimplePath.idxOf_add_one_lt_iff_ne_last
+                (SimplePath.mem_toFinset.mp u.property)).mpr hlast)))
+          (fun u ↦ Q u.val (ψ u)) s :=
         Fintype.prod_equiv eSplit _ _ fun u ↦ by
-          by_cases hu : u.1 ∈ p.toFinset
+          by_cases hu : u.val ∈ p.toFinset
           · dsimp only [eSplit, Equiv.coe_fn_mk, forestPrefixChoice]
             rw [dite_eq_left hu, dite_eq_left hu]; rfl
           · dsimp only [eSplit, Equiv.coe_fn_mk, forestPrefixChoice]
             rw [dite_eq_right hu, dite_eq_right hu]; rfl
       _ = _ := Fintype.prod_sum_type _
-  have hprod_path : (∏ u : p.toFinset, Q u.1 (if hlast : u.1 = p.last then y.1
-      else p.vertices[p.vertices.idxOf u.1 + 1]'(
-        (SimplePath.idxOf_add_one_lt_iff_ne_last (SimplePath.mem_toFinset.mp u.2)).mpr hlast))) =
-      Q.pathEdgeProd p.vertices * Q p.last y.1 := by
+  have hprod_path : (∏ u : p.toFinset, Q u.val (if hlast : u.val = p.last then y.val
+      else p.vertices[p.vertices.idxOf u.val + 1]'(
+        (SimplePath.idxOf_add_one_lt_iff_ne_last
+            (SimplePath.mem_toFinset.mp u.property)).mpr hlast))) =
+      Q.pathEdgeProd p.vertices * Q p.last y.val := by
     let ePath : Fin p.vertices.length ≃ p.toFinset :=
-      { toFun := fun i ↦ ⟨p.vertices[i.1], SimplePath.mem_toFinset.mpr (List.getElem_mem i.2)⟩
-        invFun := fun u ↦ ⟨p.vertices.idxOf u.1,
-          List.idxOf_lt_length_of_mem (SimplePath.mem_toFinset.mp u.2)⟩
-        left_inv := fun i ↦ Fin.ext (List.Nodup.idxOf_getElem p.nodup i.1 i.2)
+      { toFun := fun i ↦ ⟨p.vertices[i.val], SimplePath.mem_toFinset.mpr (List.getElem_mem i.isLt)⟩
+        invFun := fun u ↦ ⟨p.vertices.idxOf u.val,
+          List.idxOf_lt_length_of_mem (SimplePath.mem_toFinset.mp u.property)⟩
+        left_inv := fun i ↦ Fin.ext (List.Nodup.idxOf_getElem p.nodup i.val i.isLt)
         right_inv := fun u ↦ Subtype.ext (List.getElem_idxOf
-          (List.idxOf_lt_length_of_mem (SimplePath.mem_toFinset.mp u.2))) }
+          (List.idxOf_lt_length_of_mem (SimplePath.mem_toFinset.mp u.property))) }
     have hPathEq : (∏ i : Fin p.vertices.length,
-          if _ : i.1 + 1 < p.vertices.length then Q p.vertices[i.1] p.vertices[i.1 + 1]
-          else Q p.vertices[i.1] y.1) =
-        ∏ u : p.toFinset, Q u.1 (if hlast : u.1 = p.last then y.1
-          else p.vertices[p.vertices.idxOf u.1 + 1]'(
+          if _ : i.val + 1 < p.vertices.length then Q p.vertices[i.val] p.vertices[i.val + 1]
+          else Q p.vertices[i.val] y.val) =
+        ∏ u : p.toFinset, Q u.val (if hlast : u.val = p.last then y.val
+          else p.vertices[p.vertices.idxOf u.val + 1]'(
             (SimplePath.idxOf_add_one_lt_iff_ne_last
-              (SimplePath.mem_toFinset.mp u.2)).mpr hlast)) :=
+              (SimplePath.mem_toFinset.mp u.property)).mpr hlast)) :=
       Fintype.prod_equiv ePath _ _ fun i ↦ by
         dsimp only [ePath, Equiv.coe_fn_mk]
-        by_cases hlast : p.vertices[i.1] = p.last
-        · have hi_eq : i.1 = p.vertices.length - 1 := by
+        by_cases hlast : p.vertices[i.val] = p.last
+        · have hi_eq : i.val = p.vertices.length - 1 := by
             rw [SimplePath.last_def, List.getLast_eq_getElem] at hlast
             exact p.nodup.getElem_inj_iff.mp hlast
           rw [dite_eq_right (by omega), dite_eq_left hlast]
-        · have hi_lt : i.1 + 1 < p.vertices.length := by
-            rw [← List.Nodup.idxOf_getElem p.nodup i.1 i.2]
-            exact (SimplePath.idxOf_add_one_lt_iff_ne_last (List.getElem_mem i.2)).mpr hlast
+        · have hi_lt : i.val + 1 < p.vertices.length := by
+            rw [← List.Nodup.idxOf_getElem p.nodup i.val i.isLt]
+            exact (SimplePath.idxOf_add_one_lt_iff_ne_last (List.getElem_mem i.isLt)).mpr hlast
           rw [dite_eq_left hi_lt, dite_eq_right hlast]
-          congr 2; rw [List.Nodup.idxOf_getElem p.nodup i.1 i.2]
+          congr 2; rw [List.Nodup.idxOf_getElem p.nodup i.val i.isLt]
     rw [← hPathEq]
     suffices key : ∀ (l : List S) (hl : l ≠ []),
-        (∏ i : Fin l.length, if _ : i.1 + 1 < l.length then Q l[i.1] l[i.1 + 1]
-          else Q l[i.1] y.1) = Q.pathEdgeProd l * Q (l.getLast hl) y.1 by
+        (∏ i : Fin l.length, if _ : i.val + 1 < l.length then Q l[i.val] l[i.val + 1]
+          else Q l[i.val] y.val) = Q.pathEdgeProd l * Q (l.getLast hl) y.val by
       simpa [SimplePath.last_def] using key p.vertices p.nonempty
     intro l; induction l with
     | nil => intro hl; exact absurd rfl hl
@@ -1371,20 +1387,22 @@ private lemma prefixForestWeight_eq {R : Type*} [CommRing R] (Q : Matrix S S R)
       | cons b u =>
         have hne : b :: u ≠ [] := List.cons_ne_nil b u
         let stepF : Fin (b :: u).length.succ → R := fun i ↦
-          if _ : i.1 + 1 < (a :: b :: u).length then Q (a :: b :: u)[i.1] (a :: b :: u)[i.1 + 1]
-          else Q (a :: b :: u)[i.1] y.1
-        change (∏ i, stepF i) = Q.pathEdgeProd (a :: b :: u) * Q ((a :: b :: u).getLast _) y.1
+          if _ : i.val +
+              1 < (a :: b :: u).length then Q (a :: b :: u)[i.val] (a :: b :: u)[i.val + 1]
+          else Q (a :: b :: u)[i.val] y.val
+        change (∏ i, stepF i) = Q.pathEdgeProd (a :: b :: u) * Q ((a :: b :: u).getLast _) y.val
         rw [Fin.prod_univ_succ stepF, pathEdgeProd_cons_cons]
         have h0 : stepF 0 = Q a b := by simp [stepF]
         have htail : (∏ i : Fin (b :: u).length, stepF i.succ) =
-            ∏ i : Fin (b :: u).length, if _ : i.1 + 1 < (b :: u).length then
-            Q (b :: u)[i.1] (b :: u)[i.1 + 1] else Q (b :: u)[i.1] y.1 := by
+            ∏ i : Fin (b :: u).length, if _ : i.val + 1 < (b :: u).length then
+            Q (b :: u)[i.val] (b :: u)[i.val + 1] else Q (b :: u)[i.val] y.val := by
           refine Finset.prod_congr rfl fun i _ ↦ ?_
           dsimp only [stepF, Fin.val_succ]
-          by_cases h : i.1 + 1 < (b :: u).length
-          · have h' : i.1 + 1 + 1 < (a :: b :: u).length := by simpa using Nat.succ_lt_succ h
+          by_cases h : i.val + 1 < (b :: u).length
+          · have h' : i.val + 1 + 1 < (a :: b :: u).length := by simpa using Nat.succ_lt_succ h
             rw [dite_eq_left h', dite_eq_left h]; rfl
-          · have h' : ¬ i.1 + 1 + 1 < (a :: b :: u).length := fun hc ↦ h (Nat.lt_of_succ_lt_succ hc)
+          · have h' : ¬ i.val + 1 + 1 < (a :: b :: u).length :=
+              fun hc ↦ h (Nat.lt_of_succ_lt_succ hc)
             rw [dite_eq_right h', dite_eq_right h]; rfl
         rw [h0, htail, ih hne]
         have hlast : (a :: b :: u).getLast (List.cons_ne_nil a _) = (b :: u).getLast hne := rfl
@@ -1400,33 +1418,34 @@ theorem sum_simplePathPrefix_mul_complPrincipalMinor {R : Type*} [CommRing R]
     {Q : Matrix S S R} (hrow : ∀ i : S, ∑ j : S, Q i j = 0) {H : Finset S} (hH : H.Nonempty)
     {z₀ : S} (hz₀ : z₀ ∉ H) :
     ∑ p : {p : SimplePath S // p.head = z₀ ∧ Disjoint p.toFinset H},
-      ∑ y : H, (Q.pathEdgeProd p.1.vertices * Q p.1.last y.1) *
-        ((-1 : R) ^ (Fintype.card S - (H ∪ p.1.toFinset).card) *
-          Q.complPrincipalMinor (H ∪ p.1.toFinset)) =
+      ∑ y : H, (Q.pathEdgeProd p.val.vertices * Q p.val.last y.val) *
+        ((-1 : R) ^ (Fintype.card S - (H ∪ p.val.toFinset).card) *
+          Q.complPrincipalMinor (H ∪ p.val.toFinset)) =
       (-1 : R) ^ (Fintype.card S - H.card) * Q.complPrincipalMinor H := by
   classical
   let fDom : {φ : {u : S // u ∉ H} → S // IsForestChoice H φ} → R :=
-    fun φ ↦ ∏ u : {u : S // u ∉ H}, Q u.1 (φ.1 u)
+    fun φ ↦ ∏ u : {u : S // u ∉ H}, Q u.val (φ.val u)
   let gCod : (Σ py : {p : SimplePath S // p.head = z₀ ∧ Disjoint p.toFinset H} × H,
-      {ψ : {u : S // u ∉ H ∪ py.1.1.toFinset} → S // IsForestChoice (H ∪ py.1.1.toFinset) ψ}) → R :=
-    fun p ↦ (Q.pathEdgeProd p.1.1.1.vertices * Q p.1.1.1.last p.1.2.1) *
-      ∏ u : {u : S // u ∉ H ∪ p.1.1.1.toFinset}, Q u.1 (p.2.1 u)
+      {ψ : {u : S // u ∉ H ∪ py.1.val.toFinset} →
+          S // IsForestChoice (H ∪ py.1.val.toFinset) ψ}) → R :=
+    fun p ↦ (Q.pathEdgeProd p.1.1.val.vertices * Q p.1.1.val.last p.1.2.val) *
+      ∏ u : {u : S // u ∉ H ∪ p.1.1.val.toFinset}, Q u.val (p.2.val u)
   have hLHS_sum : (-1 : R) ^ (Fintype.card S - H.card) * Q.complPrincipalMinor H = ∑ φ, fDom φ := by
     rw [neg_one_pow_mul_complPrincipalMinor_eq_sum_isForestChoice hrow hH,
       Finset.sum_subtype (p := IsForestChoice H) _ (fun _ ↦ by simp)
-        (fun φ ↦ ∏ u : {u : S // u ∉ H}, Q u.1 (φ u))]
+        (fun φ ↦ ∏ u : {u : S // u ∉ H}, Q u.val (φ u))]
   rw [hLHS_sum]
   have hRHS : (∑ p : {p : SimplePath S // p.head = z₀ ∧ Disjoint p.toFinset H},
-      ∑ y : H, (Q.pathEdgeProd p.1.vertices * Q p.1.last y.1) *
-        ((-1 : R) ^ (Fintype.card S - (H ∪ p.1.toFinset).card) *
-          Q.complPrincipalMinor (H ∪ p.1.toFinset))) = ∑ p, gCod p := by
+      ∑ y : H, (Q.pathEdgeProd p.val.vertices * Q p.val.last y.val) *
+        ((-1 : R) ^ (Fintype.card S - (H ∪ p.val.toFinset).card) *
+          Q.complPrincipalMinor (H ∪ p.val.toFinset))) = ∑ p, gCod p := by
     rw [Fintype.sum_sigma, Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun y _ ↦ ?_
-    have hHp : (H ∪ p.1.toFinset).Nonempty := hH.mono Finset.subset_union_left
+    have hHp : (H ∪ p.val.toFinset).Nonempty := hH.mono Finset.subset_union_left
     rw [neg_one_pow_mul_complPrincipalMinor_eq_sum_isForestChoice hrow hHp, Finset.mul_sum,
-      Finset.sum_subtype (p := IsForestChoice (H ∪ p.1.toFinset)) _ (fun _ ↦ by simp)
-        (fun ψ ↦ (Q.pathEdgeProd p.1.vertices * Q p.1.last y.1) *
-          ∏ u : {u : S // u ∉ H ∪ p.1.toFinset}, Q u.1 (ψ u))]
+      Finset.sum_subtype (p := IsForestChoice (H ∪ p.val.toFinset)) _ (fun _ ↦ by simp)
+        (fun ψ ↦ (Q.pathEdgeProd p.val.vertices * Q p.val.last y.val) *
+          ∏ u : {u : S // u ∉ H ∪ p.val.toFinset}, Q u.val (ψ u))]
   rw [hRHS]
   exact Fintype.sum_equiv (forestPrefixBijection H z₀ hz₀).symm gCod fDom
     fun s ↦ (prefixForestWeight_eq Q H hz₀ s).symm

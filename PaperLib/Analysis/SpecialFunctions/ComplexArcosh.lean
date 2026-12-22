@@ -43,6 +43,12 @@ open right half-plane `0 < z.re`, and proves continuity, complex differentiabili
 * `Complex.continuousOn_arcosh`, `Complex.hasDerivAt_arcosh`, `Complex.differentiableOn_arcosh`,
   `Complex.analyticAt_arcosh`, `Complex.analyticOnNhd_arcosh`: continuity, complex derivative,
   differentiability, and analyticity on `ℂ \ (-∞, 1]`.
+
+## References
+
+* Prakash Pant, Hem Lal Dhungana, Sudip Rokaya, *An Analysis of the Generalized Gaussian
+  Integrals and Gaussian Like Integrals of Type I and II*, arXiv:2508.07939 (2025) (source
+  licensed under CC0 1.0).
 -/
 
 public section

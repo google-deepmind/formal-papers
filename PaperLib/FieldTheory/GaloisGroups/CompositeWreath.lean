@@ -49,6 +49,11 @@ wreath products attached to intermediate subfields of simple root extensions.
   `Polynomial.natDegree_eq_finrank_mul_finrank_of_le_adjoin`,
   `Polynomial.natCard_gal_dvd_factorial_pow_mul_factorial`: intermediate-field root blocks,
   wreath-product embeddings, and degree/order divisibility.
+
+## References
+
+* John Cullinan, *On the Irreducibility of the Krawtchouck Polynomials*, arXiv:2212.07539 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,12 +81,12 @@ theorem aeval_mem_rootSet_of_mem_rootSet_comp (hp : p ≠ 0) {α : E}
 a root `α` of `p.comp q` in `E` to `aeval (α : E) q`. -/
 noncomputable def compRootProj (hp : p ≠ 0) :
     (p.comp q).rootSet E → p.rootSet E :=
-  fun α ↦ ⟨aeval (α : E) q, aeval_mem_rootSet_of_mem_rootSet_comp hp α.2⟩
+  fun α ↦ ⟨aeval (α : E) q, aeval_mem_rootSet_of_mem_rootSet_comp hp α.property⟩
 
 /-- Definitional unfolding of `Polynomial.compRootProj`. -/
 theorem compRootProj_def (hp : p ≠ 0) :
     compRootProj (q := q) (E := E) hp =
-      fun α ↦ ⟨aeval (α : E) q, aeval_mem_rootSet_of_mem_rootSet_comp hp α.2⟩ :=
+      fun α ↦ ⟨aeval (α : E) q, aeval_mem_rootSet_of_mem_rootSet_comp hp α.property⟩ :=
   (rfl)
 
 /-- Ambient field coercion of `Polynomial.compRootProj`. -/
@@ -138,7 +143,7 @@ theorem mem_image_val_compRootFiber_iff (hp : p ≠ 0) (hq : 1 ≤ q.natDegree)
   refine ⟨fun ⟨α, hα, hval⟩ ↦ hval ▸ (mem_compRootFiber_iff_aeval hp β α).mp hα, fun hx ↦ ?_⟩
   have hxpq : x ∈ (p.comp q).rootSet E := by
     rw [mem_rootSet_of_ne (comp_ne_zero_of_ne_zero hp hq), aeval_comp, hx]
-    exact aeval_eq_zero_of_mem_rootSet β.2
+    exact aeval_eq_zero_of_mem_rootSet β.property
   exact ⟨⟨x, hxpq⟩, (mem_compRootFiber_iff_aeval hp β ⟨x, hxpq⟩).mpr hx, rfl⟩
 
 /-- Read inside `E`, the composite root fiber over `β` equals the root set of
@@ -204,7 +209,7 @@ theorem splits_map_sub_C_of_splits_map_comp (hp : p ≠ 0) (hq : 1 ≤ q.natDegr
     Polynomial.map_C, eval_sub, eval_C, sub_eq_zero, eval_map] at hzr
   have hpqz : (((p.comp q).map (algebraMap F E)).map (algebraMap E Ω)).IsRoot z := by
     rw [Polynomial.map_map, ← IsScalarTower.algebraMap_eq, IsRoot.def, eval_map, eval₂_comp, hzr]
-    have hβ := congrArg (algebraMap E Ω) (aeval_eq_zero_of_mem_rootSet β.2)
+    have hβ := congrArg (algebraMap E Ω) (aeval_eq_zero_of_mem_rootSet β.property)
     rwa [map_zero, aeval_def, ← eval_map, ← Polynomial.eval_map_apply (algebraMap E Ω),
       Polynomial.map_map, ← IsScalarTower.algebraMap_eq, eval_map] at hβ
   exact hsplit.mem_range_of_isRoot (map_ne_zero (comp_ne_zero_of_ne_zero hp hq)) hpqz
@@ -267,7 +272,7 @@ theorem separable_map_sub_C_of_separable_comp (hsep : (p.comp q).Separable) (β 
     (q.map (algebraMap F E) - C (β : E)).Separable := by
   have hdvd_p : X - C (β : E) ∣ p.map (algebraMap F E) := by
     rw [dvd_iff_isRoot, IsRoot.def, eval_map_algebraMap]
-    exact aeval_eq_zero_of_mem_rootSet β.2
+    exact aeval_eq_zero_of_mem_rootSet β.property
   have hdvd_pq : q.map (algebraMap F E) - C (β : E) ∣ (p.comp q).map (algebraMap F E) := by
     have h1 := (compRingHom (q.map (algebraMap F E))).map_dvd hdvd_p
     simpa [Polynomial.map_comp] using h1
@@ -457,25 +462,27 @@ noncomputable def compKerToPiPerm (hp : p ≠ 0) (hq0 : q.natDegree ≠ 0) :
       ∀ β : p.rootSet (p.comp q).SplittingField,
         Equiv.Perm (compRootFiber (q := q) (E := (p.comp q).SplittingField) hp β) where
   toFun σ β :=
-    { toFun := fun α ↦ ⟨σ.1 • α.1, smul_mem_compRootFiber_of_mem_ker hp hq0 σ.2 α.2⟩
-      invFun := fun α ↦ ⟨σ.1⁻¹ • α.1, smul_mem_compRootFiber_of_mem_ker hp hq0
-        ((restrictComp p q hq0).ker.inv_mem σ.2) α.2⟩
-      left_inv := fun α ↦ Subtype.ext (inv_smul_smul σ.1 α.1)
-      right_inv := fun α ↦ Subtype.ext (smul_inv_smul σ.1 α.1) }
+    { toFun := fun α ↦ ⟨σ.val • α.val, smul_mem_compRootFiber_of_mem_ker hp hq0 σ.property
+        α.property⟩
+      invFun := fun α ↦ ⟨σ.val⁻¹ • α.val, smul_mem_compRootFiber_of_mem_ker hp hq0
+        ((restrictComp p q hq0).ker.inv_mem σ.property) α.property⟩
+      left_inv := fun α ↦ Subtype.ext (inv_smul_smul σ.val α.val)
+      right_inv := fun α ↦ Subtype.ext (smul_inv_smul σ.val α.val) }
   map_one' := by
-    funext β; exact Equiv.ext fun α ↦ Subtype.ext (one_smul (p.comp q).Gal α.1)
+    funext β; exact Equiv.ext fun α ↦ Subtype.ext (one_smul (p.comp q).Gal α.val)
   map_mul' σ τ := by
-    funext β; exact Equiv.ext fun α ↦ Subtype.ext (mul_smul σ.1 τ.1 α.1)
+    funext β; exact Equiv.ext fun α ↦ Subtype.ext (mul_smul σ.val τ.val α.val)
 
 /-- Definitional unfolding of `Polynomial.Gal.compKerToPiPerm`. -/
 theorem compKerToPiPerm_def (hp : p ≠ 0) (hq0 : q.natDegree ≠ 0)
     (σ : (restrictComp p q hq0).ker) (β : p.rootSet (p.comp q).SplittingField) :
     compKerToPiPerm hp hq0 σ β =
-      { toFun := fun α ↦ ⟨σ.1 • α.1, smul_mem_compRootFiber_of_mem_ker hp hq0 σ.2 α.2⟩
-        invFun := fun α ↦ ⟨σ.1⁻¹ • α.1, smul_mem_compRootFiber_of_mem_ker hp hq0
-          ((restrictComp p q hq0).ker.inv_mem σ.2) α.2⟩
-        left_inv := fun α ↦ Subtype.ext (inv_smul_smul σ.1 α.1)
-        right_inv := fun α ↦ Subtype.ext (smul_inv_smul σ.1 α.1) } :=
+      { toFun := fun α ↦ ⟨σ.val • α.val, smul_mem_compRootFiber_of_mem_ker hp hq0 σ.property
+          α.property⟩
+        invFun := fun α ↦ ⟨σ.val⁻¹ • α.val, smul_mem_compRootFiber_of_mem_ker hp hq0
+          ((restrictComp p q hq0).ker.inv_mem σ.property) α.property⟩
+        left_inv := fun α ↦ Subtype.ext (inv_smul_smul σ.val α.val)
+        right_inv := fun α ↦ Subtype.ext (smul_inv_smul σ.val α.val) } :=
   (rfl)
 
 /-- Ambient root coercion of `Polynomial.Gal.compKerToPiPerm`. -/
@@ -485,7 +492,7 @@ theorem coe_compKerToPiPerm_apply (hp : p ≠ 0) (hq0 : q.natDegree ≠ 0)
     (α : compRootFiber (q := q) (E := (p.comp q).SplittingField) hp β) :
     ((compKerToPiPerm hp hq0 σ β α :
       compRootFiber (q := q) (E := (p.comp q).SplittingField) hp β) :
-      (p.comp q).rootSet (p.comp q).SplittingField) = σ.1 • α.1 := by
+      (p.comp q).rootSet (p.comp q).SplittingField) = σ.val • α.val := by
   rw [compKerToPiPerm_def]; simp only [Equiv.coe_fn_mk]
 
 /-- Ambient root coercion of `(Polynomial.Gal.compKerToPiPerm ...).symm`. -/
@@ -495,7 +502,7 @@ theorem coe_compKerToPiPerm_symm_apply (hp : p ≠ 0) (hq0 : q.natDegree ≠ 0)
     (α : compRootFiber (q := q) (E := (p.comp q).SplittingField) hp β) :
     (((compKerToPiPerm hp hq0 σ β).symm α :
       compRootFiber (q := q) (E := (p.comp q).SplittingField) hp β) :
-      (p.comp q).rootSet (p.comp q).SplittingField) = σ.1⁻¹ • α.1 := by
+      (p.comp q).rootSet (p.comp q).SplittingField) = σ.val⁻¹ • α.val := by
   rw [compKerToPiPerm_def]; simp only [Equiv.coe_fn_symm_mk]
 
 /-- The fiberwise restriction homomorphism `Polynomial.Gal.compKerToPiPerm` is injective. -/
@@ -609,7 +616,8 @@ primitively on its root set. -/
 theorem not_isPreprimitive_gal_X_pow_four_sub_two :
     ¬ IsPreprimitive (X ^ 4 - 2 : ℚ[X]).Gal
       ((X ^ 4 - 2 : ℚ[X]).rootSet (X ^ 4 - 2 : ℚ[X]).SplittingField) := by
-  rw [TauCeti.hasGaloisLabel_X_pow_four_sub_two.isPreprimitive_gal_iff_ne_four_or_three_le]
+  rw [TauCeti.hasGaloisLabel_X_pow_four_sub_two.isPreprimitive_gal_iff_ne_four_or_three_le
+    (by decide)]
   decide
 
 /-- Over `ℚ`, `X ^ 4 + X + 1` is separable. -/
@@ -621,7 +629,8 @@ theorem separable_X_pow_four_add_X_add_one : (X ^ 4 + X + 1 : ℚ[X]).Separable 
 theorem isPreprimitive_gal_X_pow_four_add_X_add_one :
     IsPreprimitive (X ^ 4 + X + 1 : ℚ[X]).Gal
       ((X ^ 4 + X + 1 : ℚ[X]).rootSet (X ^ 4 + X + 1 : ℚ[X]).SplittingField) := by
-  rw [TauCeti.hasGaloisLabel_X_pow_four_add_X_add_one.isPreprimitive_gal_iff_ne_four_or_three_le]
+  rw [TauCeti.hasGaloisLabel_X_pow_four_add_X_add_one.isPreprimitive_gal_iff_ne_four_or_three_le
+    (by decide)]
   decide
 
 /-- Over `ℚ`, `X ^ 4 + X + 1` is functionally indecomposable. -/
@@ -700,7 +709,7 @@ theorem isBlock_intermediateFieldRootBlock (hirr : Irreducible f) (hsep : f.Sepa
     rw [intermediateFieldRootBlock_def]
     exact TauCeti.coe_rootBlockIntermediateFieldOrderIso_symm_apply_eq_preimage_rootSet_minpoly
       hirr hsep x ⟨K, hK⟩
-  exact hB ▸ Bmem.2.2
+  exact hB ▸ Bmem.property.2
 
 /-- The block-system orbit `O_{f, x}(K) = orbit f.Gal (intermediateFieldRootBlock f x K)` of
 translates of `intermediateFieldRootBlock f x K` under `f.Gal`. -/
@@ -756,7 +765,7 @@ theorem natCard_intermediateFieldRootBlock (hirr : Irreducible f) (hsep : f.Sepa
   have hdvd_f : minpoly K (x : f.SplittingField) ∣ f.map (algebraMap F K) := by
     refine minpoly.dvd K _ ?_
     rw [aeval_def, eval₂_map, ← IsScalarTower.algebraMap_eq, ← aeval_def]
-    exact aeval_eq_zero_of_mem_rootSet x.2
+    exact aeval_eq_zero_of_mem_rootSet x.property
   have hsub : (minpoly K (x : f.SplittingField)).rootSet f.SplittingField ⊆
       f.rootSet f.SplittingField := by
     intro z hz
@@ -889,7 +898,7 @@ theorem natDegree_eq_finrank_mul_finrank_of_le_adjoin (hirr : Irreducible f)
     f.natDegree = Module.finrank K (IntermediateField.extendScalars hK) * Module.finrank F K := by
   have hx_int : IsIntegral F (x : f.SplittingField) := IsIntegral.of_finite F _
   have hmin : (minpoly F (x : f.SplittingField)).natDegree = f.natDegree := by
-    rw [← minpoly.eq_of_irreducible hirr (aeval_eq_zero_of_mem_rootSet x.2),
+    rw [← minpoly.eq_of_irreducible hirr (aeval_eq_zero_of_mem_rootSet x.property),
       natDegree_mul_C (inv_ne_zero (leadingCoeff_ne_zero.mpr hirr.ne_zero))]
   rw [← hmin, ← IntermediateField.adjoin.finrank hx_int, mul_comm]
   let _ : Algebra K F⟮(x : f.SplittingField)⟯ := (IntermediateField.inclusion hK).toAlgebra
@@ -897,9 +906,9 @@ theorem natDegree_eq_finrank_mul_finrank_of_le_adjoin (hirr : Irreducible f)
   have heq : Module.finrank K F⟮(x : f.SplittingField)⟯ =
       Module.finrank K (IntermediateField.extendScalars hK) := by
     let e : F⟮(x : f.SplittingField)⟯ ≃ₐ[K] IntermediateField.extendScalars hK :=
-      { toFun := fun y ↦ ⟨y.1, y.2⟩, invFun := fun y ↦ ⟨y.1, y.2⟩,
+      { toFun := fun y ↦ ⟨y.val, y.property⟩, invFun := fun y ↦ ⟨y.val, y.property⟩,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
-        map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl }
+        map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     exact e.toLinearEquiv.finrank_eq
   rw [← heq, Module.finrank_mul_finrank F K F⟮(x : f.SplittingField)⟯]
 

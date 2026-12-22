@@ -50,6 +50,11 @@ invariance of manifold dimension.
   `ChartedSpace.eq_of_nonempty_homeomorph`, `nontrivial_image_radialBallMap_euclideanTwo`,
   `isOpen_image_radialBallMap_euclideanTwo`: non-embedding across dimensions, topological
   invariance of manifold dimension, and concrete two-dimensional `[Nontrivial]` witnesses.
+
+## References
+
+* Alexisz Tamás Gaál, *Long range order in a hard disk model in statistical mechanics*,
+  arXiv:1311.5523 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -244,7 +249,7 @@ private lemma continuous_symm_ofBijective_rangeFactorization {X Y : Type*} [Topo
     ext y; simp only [Set.mem_preimage, Set.mem_image]
     exact ⟨fun ⟨x, hx, hgx⟩ ↦ ⟨x, hx, Subtype.ext hgx⟩, fun ⟨x, hx, hxy⟩ ↦ ⟨x, hx, hxy ▸ rfl⟩⟩
   rw [← hpre]
-  exact (hg_open V hV).preimage continuous_subtype_val
+  exact (hg_open V hV).preimage continuous_subtypeVal
 
 private lemma continuous_symm_bijOn_image_equiv {X Y : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] {U : Set X} (hU : IsOpen U) {f : X → Y} (hf_inj : Set.InjOn f U)
@@ -252,13 +257,13 @@ private lemma continuous_symm_bijOn_image_equiv {X Y : Type*} [TopologicalSpace 
   let e : ↥U ≃ ↥(f '' U) := hf_inj.bijOn_image.equiv
   rw [continuous_def]; intro V hV; rw [← e.image_eq_preimage_symm]
   have himg : IsOpen (f '' ((Subtype.val : ↥U → X) '' V)) :=
-    hopen _ (by rintro _ ⟨x, _, rfl⟩; exact x.2) (hU.isOpenMap_subtype_val V hV)
+    hopen _ (by rintro _ ⟨x, _, rfl⟩; exact x.property) (hU.isOpenMap_subtypeVal V hV)
   have hpre : (Subtype.val : ↥(f '' U) → Y) ⁻¹' (f '' ((Subtype.val : ↥U → X) '' V)) = e '' V := by
     ext y; simp only [Set.mem_preimage, Set.mem_image]
     exact ⟨fun ⟨_, ⟨x, hx, rfl⟩, hfx⟩ ↦ ⟨x, hx, Subtype.ext hfx⟩,
-      fun ⟨x, hx, hxy⟩ ↦ ⟨x.1, ⟨x, hx, rfl⟩, hxy ▸ rfl⟩⟩
+      fun ⟨x, hx, hxy⟩ ↦ ⟨x.val, ⟨x, hx, rfl⟩, hxy ▸ rfl⟩⟩
   rw [← hpre]
-  exact himg.preimage continuous_subtype_val
+  exact himg.preimage continuous_subtypeVal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -316,11 +321,12 @@ theorem isOpen_range_of_continuous_injective_subtype {U : Set E} (hU : IsOpen U)
     {g : ↥U → E} (hg_cont : Continuous g) (hg_inj : Function.Injective g) :
     IsOpen (Set.range g) := by
   rw [isOpen_iff_mem_nhds]; rintro _ ⟨u₀, rfl⟩
-  obtain ⟨r, hr_pos, hr_sub⟩ := Metric.isOpen_iff.mp hU u₀.1 u₀.2
-  let ψ : E → ↥U := fun z ↦ ⟨radialBallMap u₀.1 r z, hr_sub (radialBallMap_mem_ball u₀.1 hr_pos z)⟩
-  have hψ_cont : Continuous ψ := (continuous_radialBallMap u₀.1 r).subtype_mk _
+  obtain ⟨r, hr_pos, hr_sub⟩ := Metric.isOpen_iff.mp hU u₀.val u₀.property
+  let ψ : E → ↥U :=
+      fun z ↦ ⟨radialBallMap u₀.val r z, hr_sub (radialBallMap_mem_ball u₀.val hr_pos z)⟩
+  have hψ_cont : Continuous ψ := (continuous_radialBallMap u₀.val r).subtype_mk _
   have hψ_inj : Function.Injective ψ := fun _ _ h ↦
-    injective_radialBallMap u₀.1 hr_pos (congrArg Subtype.val h)
+    injective_radialBallMap u₀.val hr_pos (congrArg Subtype.val h)
   have hrange_open : IsOpen (Set.range (g ∘ ψ)) :=
     (isOpenMap_of_continuous_injective (hg_cont.comp hψ_cont) (hg_inj.comp hψ_inj)).isOpen_range
   have hmem : g u₀ ∈ Set.range (g ∘ ψ) :=
@@ -333,13 +339,13 @@ theorem isOpenMap_of_continuous_injective_subtype {U : Set E} (hU : IsOpen U)
     {g : ↥U → E} (hg_cont : Continuous g) (hg_inj : Function.Injective g) : IsOpenMap g := by
   intro V hV
   let j : ↥((Subtype.val : ↥U → E) '' V) → ↥U := fun w ↦
-    ⟨w.1, by rcases w.2 with ⟨v, _, hvw⟩; exact hvw ▸ v.2⟩
+    ⟨w.val, by rcases w.property with ⟨v, _, hvw⟩; exact hvw ▸ v.property⟩
   have hrange : Set.range (g ∘ j) = g '' V := by
     ext y; simp only [Set.mem_range, Set.mem_image]
-    exact ⟨fun ⟨⟨_, ⟨v, hv, rfl⟩⟩, h⟩ ↦ ⟨v, hv, h⟩, fun ⟨v, hv, h⟩ ↦ ⟨⟨v.1, ⟨v, hv, rfl⟩⟩, h⟩⟩
+    exact ⟨fun ⟨⟨_, ⟨v, hv, rfl⟩⟩, h⟩ ↦ ⟨v, hv, h⟩, fun ⟨v, hv, h⟩ ↦ ⟨⟨v.val, ⟨v, hv, rfl⟩⟩, h⟩⟩
   rw [← hrange]
-  exact isOpen_range_of_continuous_injective_subtype (hU.isOpenMap_subtype_val V hV)
-    (hg_cont.comp (continuous_subtype_val.subtype_mk _))
+  exact isOpen_range_of_continuous_injective_subtype (hU.isOpenMap_subtypeVal V hV)
+    (hg_cont.comp (continuous_subtypeVal.subtype_mk _))
     (hg_inj.comp fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : ↥U → E) h))
 
 /-- Let $E$ be a finite-dimensional real inner product space and $U \subseteq E$ be open. Every
@@ -388,7 +394,8 @@ injective on an open subset $U$ of a finite-dimensional real inner product space
 noncomputable def homeomorphImageOfContinuousOnInjOn {U : Set E} (hU : IsOpen U)
     {f : E → E} (hf_cont : ContinuousOn f U) (hf_inj : Set.InjOn f U) : ↥U ≃ₜ ↥(f '' U) where
   toEquiv := hf_inj.bijOn_image.equiv
-  continuous_toFun := (hf_cont.comp_continuous continuous_subtype_val fun x ↦ x.2).subtype_mk _
+  continuous_toFun :=
+      (hf_cont.comp_continuous continuous_subtypeVal fun x ↦ x.property).subtype_mk _
   continuous_invFun := by
     exact continuous_symm_bijOn_image_equiv hU hf_inj fun _ hVU hVo ↦
       isOpen_image_of_continuousOn_injOn hVo (hf_cont.mono hVU) (hf_inj.mono hVU)
@@ -397,7 +404,7 @@ noncomputable def homeomorphImageOfContinuousOnInjOn {U : Set E} (hU : IsOpen U)
 @[simp, grind =]
 theorem coe_homeomorphImageOfContinuousOnInjOn_apply {U : Set E} (hU : IsOpen U)
     {f : E → E} (hf_cont : ContinuousOn f U) (hf_inj : Set.InjOn f U) (x : ↥U) :
-    ((homeomorphImageOfContinuousOnInjOn hU hf_cont hf_inj x) : E) = f x.1 := rfl
+    ((homeomorphImageOfContinuousOnInjOn hU hf_cont hf_inj x) : E) = f x.val := rfl
 
 /-- Applying $f$ to `(homeomorphImageOfContinuousOnInjOn hU hf_cont hf_inj).symm y` recovers $y$. -/
 theorem apply_coe_homeomorphImageOfContinuousOnInjOn_symm {U : Set E} (hU : IsOpen U)
@@ -462,25 +469,25 @@ theorem isOpenMap_of_continuous_injective_subtype (n : ℕ) {M N : Type*}
     (hg_cont : Continuous g) (hg_inj : Function.Injective g) : IsOpenMap g := by
   classical
   intro V hV
-  have hVU_open : IsOpen ((Subtype.val : ↥U → M) '' V) := hU.isOpenMap_subtype_val V hV
+  have hVU_open : IsOpen ((Subtype.val : ↥U → M) '' V) := hU.isOpenMap_subtypeVal V hV
   rcases V.eq_empty_or_nonempty with rfl | ⟨v₀, _⟩
   · simp
   · let fExt : M → N := fun x ↦ if hx : x ∈ U then g ⟨x, hx⟩ else g v₀
     have hf_cont : ContinuousOn fExt ((Subtype.val : ↥U → M) '' V) := by
       rw [continuousOn_iff_continuous_domRestrict]
       have heq : ((Subtype.val : ↥U → M) '' V).domRestrict fExt =
-          fun w ↦ g ⟨w.1, by rcases w.2 with ⟨v, _, h⟩; exact h ▸ v.2⟩ := by
-        ext w; have hwU : w.1 ∈ U := by rcases w.2 with ⟨v, _, h⟩; exact h ▸ v.2
+          fun w ↦ g ⟨w.val, by rcases w.property with ⟨v, _, h⟩; exact h ▸ v.property⟩ := by
+        ext w; have hwU : w.val ∈ U := by rcases w.property with ⟨v, _, h⟩; exact h ▸ v.property
         simp [fExt, hwU]
-      rw [heq]; exact hg_cont.comp (continuous_subtype_val.subtype_mk _)
+      rw [heq]; exact hg_cont.comp (continuous_subtypeVal.subtype_mk _)
     have hf_inj : Set.InjOn fExt ((Subtype.val : ↥U → M) '' V) := by
       rintro _ ⟨v₁, _, rfl⟩ _ ⟨v₂, _, rfl⟩ heq
-      simp only [fExt, v₁.2, v₂.2, ↓reduceDIte] at heq
+      simp only [fExt, v₁.property, v₂.property, ↓reduceDIte] at heq
       exact congrArg Subtype.val (hg_inj heq)
     have himg : fExt '' ((Subtype.val : ↥U → M) '' V) = g '' V := by
       ext y; simp only [Set.mem_image]
-      exact ⟨fun ⟨_, ⟨v, hv, rfl⟩, h⟩ ↦ ⟨v, hv, by simpa [fExt, v.2] using h⟩,
-        fun ⟨v, hv, h⟩ ↦ ⟨v.1, ⟨v, hv, rfl⟩, by simp [fExt, v.2, h]⟩⟩
+      exact ⟨fun ⟨_, ⟨v, hv, rfl⟩, h⟩ ↦ ⟨v, hv, by simpa [fExt, v.property] using h⟩,
+        fun ⟨v, hv, h⟩ ↦ ⟨v.val, ⟨v, hv, rfl⟩, by simp [fExt, v.property, h]⟩⟩
     rw [← himg]
     exact isOpen_image_of_continuousOn_injOn n hVU_open hf_cont hf_inj
 
@@ -502,7 +509,8 @@ noncomputable def homeomorphImageOfContinuousOnInjOn (n : ℕ) {M N : Type*}
     {U : Set M} (hU : IsOpen U) {f : M → N}
     (hf_cont : ContinuousOn f U) (hf_inj : Set.InjOn f U) : ↥U ≃ₜ ↥(f '' U) where
   toEquiv := hf_inj.bijOn_image.equiv
-  continuous_toFun := (hf_cont.comp_continuous continuous_subtype_val fun x ↦ x.2).subtype_mk _
+  continuous_toFun :=
+      (hf_cont.comp_continuous continuous_subtypeVal fun x ↦ x.property).subtype_mk _
   continuous_invFun := by
     exact continuous_symm_bijOn_image_equiv hU hf_inj fun _ hVU hVo ↦
       isOpen_image_of_continuousOn_injOn n hVo (hf_cont.mono hVU) (hf_inj.mono hVU)
@@ -514,7 +522,7 @@ theorem coe_homeomorphImageOfContinuousOnInjOn_apply (n : ℕ) {M N : Type*}
     [TopologicalSpace N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N]
     {U : Set M} (hU : IsOpen U) {f : M → N}
     (hf_cont : ContinuousOn f U) (hf_inj : Set.InjOn f U) (x : ↥U) :
-    ((homeomorphImageOfContinuousOnInjOn n hU hf_cont hf_inj x) : N) = f x.1 := rfl
+    ((homeomorphImageOfContinuousOnInjOn n hU hf_cont hf_inj x) : N) = f x.val := rfl
 
 /-- Applying $f$ to `(ChartedSpace.homeomorphImageOfContinuousOnInjOn n hU hf_cont hf_inj).symm y`
 recovers $y$. -/
@@ -615,32 +623,32 @@ section ManifoldDimensionInvariance
 /-- Zero-padded coordinate inclusion from `EuclideanSpace ℝ (Fin n)` into
 `EuclideanSpace ℝ (Fin k)`, extending coordinates $i \ge n$ by $0$. -/
 def euclideanPadZero {n k : ℕ} (v : EuclideanSpace ℝ (Fin n)) : EuclideanSpace ℝ (Fin k) :=
-  WithLp.toLp 2 fun i : Fin k ↦ if h : i.1 < n then v ⟨i.1, h⟩ else 0
+  WithLp.toLp 2 fun i : Fin k ↦ if h : i.val < n then v ⟨i.val, h⟩ else 0
 
 lemma euclideanPadZero_def {n k : ℕ} (v : EuclideanSpace ℝ (Fin n)) :
-    euclideanPadZero v = WithLp.toLp 2 fun i : Fin k ↦ if h : i.1 < n then v ⟨i.1, h⟩ else 0 :=
+    euclideanPadZero v = WithLp.toLp 2 fun i : Fin k ↦ if h : i.val < n then v ⟨i.val, h⟩ else 0 :=
   rfl
 
 /-- Below coordinate index $n$, `euclideanPadZero` preserves the original coordinate of $v$. -/
 @[simp, grind =]
 lemma euclideanPadZero_apply_lt {n k : ℕ} (v : EuclideanSpace ℝ (Fin n)) {i : Fin k}
-    (hi : i.1 < n) : euclideanPadZero v i = v ⟨i.1, hi⟩ := by simp [euclideanPadZero, hi]
+    (hi : i.val < n) : euclideanPadZero v i = v ⟨i.val, hi⟩ := by simp [euclideanPadZero, hi]
 
 /-- From coordinate index $n$ onward, `euclideanPadZero` vanishes. -/
 @[simp, grind =]
 lemma euclideanPadZero_apply_ge {n k : ℕ} (v : EuclideanSpace ℝ (Fin n)) {i : Fin k}
-    (hi : n ≤ i.1) : euclideanPadZero v i = 0 := by simp [euclideanPadZero, not_lt.mpr hi]
+    (hi : n ≤ i.val) : euclideanPadZero v i = 0 := by simp [euclideanPadZero, not_lt.mpr hi]
 
 /-- `euclideanPadZero` is continuous for all $n, k \in \mathbb{N}$. -/
 lemma continuous_euclideanPadZero (n k : ℕ) :
     Continuous (euclideanPadZero : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin k)) := by
   rw [← (EuclideanSpace.equiv (Fin k) ℝ).comp_continuous_iff]
   refine continuous_pi fun i ↦ ?_
-  by_cases hi : i.1 < n
+  by_cases hi : i.val < n
   · have heq : (fun v : EuclideanSpace ℝ (Fin n) ↦
-        (⇑(EuclideanSpace.equiv (Fin k) ℝ) ∘ euclideanPadZero) v i) = fun v ↦ v ⟨i.1, hi⟩ := by
+        (⇑(EuclideanSpace.equiv (Fin k) ℝ) ∘ euclideanPadZero) v i) = fun v ↦ v ⟨i.val, hi⟩ := by
       ext v; exact euclideanPadZero_apply_lt v hi
-    rw [heq]; exact (EuclideanSpace.proj (⟨i.1, hi⟩ : Fin n)).continuous
+    rw [heq]; exact (EuclideanSpace.proj (⟨i.val, hi⟩ : Fin n)).continuous
   · have heq : (fun v : EuclideanSpace ℝ (Fin n) ↦
         (⇑(EuclideanSpace.equiv (Fin k) ℝ) ∘ euclideanPadZero) v i) = fun _ ↦ 0 := by
       ext v; exact euclideanPadZero_apply_ge v (not_lt.mp hi)
@@ -651,8 +659,8 @@ lemma injective_euclideanPadZero {n k : ℕ} (hnk : n ≤ k) :
     Function.Injective
       (euclideanPadZero : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin k)) := by
   intro v₁ v₂ heq; ext j
-  have hcoord := congrArg (fun w : EuclideanSpace ℝ (Fin k) ↦ w ⟨j.1, j.2.trans_le hnk⟩) heq
-  simpa [euclideanPadZero_apply_lt _ j.2] using hcoord
+  have hcoord := congrArg (fun w : EuclideanSpace ℝ (Fin k) ↦ w ⟨j.val, j.isLt.trans_le hnk⟩) heq
+  simpa [euclideanPadZero_apply_lt _ j.isLt] using hcoord
 
 namespace ChartedSpace
 
@@ -672,31 +680,31 @@ theorem not_injective_of_continuous_subtype_of_lt {n k : ℕ} (hnk : n < k)
   let eN := chartAt (EuclideanSpace ℝ (Fin n)) (g u₀)
   let WU : Set ↥U := (Subtype.val ⁻¹' eM.source) ∩ (g ⁻¹' eN.source)
   have hWU_open : IsOpen WU :=
-    (eM.open_source.preimage continuous_subtype_val).inter (eN.open_source.preimage hg_cont)
+    (eM.open_source.preimage continuous_subtypeVal).inter (eN.open_source.preimage hg_cont)
   have hu₀_WU : u₀ ∈ WU := ⟨mem_chart_source _ x₀, mem_chart_source _ (g u₀)⟩
   let W : Set M := (Subtype.val : ↥U → M) '' WU
   have hW_sub_eM : W ⊆ eM.source := by rintro _ ⟨u, hu, rfl⟩; exact hu.1
   let Vk : Set (EuclideanSpace ℝ (Fin k)) := eM '' W
   have hVk_open : IsOpen Vk :=
-    (eM.isOpen_image_iff_of_subset_source hW_sub_eM).mpr (hU.isOpenMap_subtype_val WU hWU_open)
+    (eM.isOpen_image_iff_of_subset_source hW_sub_eM).mpr (hU.isOpenMap_subtypeVal WU hWU_open)
   have hVk_sub_tgt : Vk ⊆ eM.target := by
     rintro _ ⟨_, hz, rfl⟩; exact eM.map_source (hW_sub_eM hz)
   have hsymm_W : ∀ z ∈ Vk, eM.symm z ∈ W := by
     rintro _ ⟨w, hw, rfl⟩; rwa [eM.left_inv (hW_sub_eM hw)]
   have hsymm_U : ∀ z ∈ Vk, eM.symm z ∈ U := by
-    intro z hz; rcases hsymm_W z hz with ⟨u, _, hu_eq⟩; exact hu_eq ▸ u.2
+    intro z hz; rcases hsymm_W z hz with ⟨u, _, hu_eq⟩; exact hu_eq ▸ u.property
   have hsymm_eN : ∀ z (hz : z ∈ Vk), g ⟨eM.symm z, hsymm_U z hz⟩ ∈ eN.source := by
     intro z hz; rcases hsymm_W z hz with ⟨u, hu, hu_eq⟩
     exact (Subtype.ext hu_eq.symm : (⟨eM.symm z, hsymm_U z hz⟩ : ↥U) = u) ▸ hu.2
   let ψ : ↥Vk → EuclideanSpace ℝ (Fin k) := fun w ↦
-    euclideanPadZero (eN (g ⟨eM.symm w.1, hsymm_U w.1 w.2⟩))
+    euclideanPadZero (eN (g ⟨eM.symm w.val, hsymm_U w.val w.property⟩))
   have hψ_cont : Continuous ψ :=
     (continuous_euclideanPadZero n k).comp (eN.continuousOn.comp_continuous
-      (hg_cont.comp ((eM.continuousOn_symm.comp_continuous continuous_subtype_val
-        fun w ↦ hVk_sub_tgt w.2).subtype_mk _)) fun w ↦ hsymm_eN w.1 w.2)
+      (hg_cont.comp ((eM.continuousOn_symm.comp_continuous continuous_subtypeVal
+        fun w ↦ hVk_sub_tgt w.property).subtype_mk _)) fun w ↦ hsymm_eN w.val w.property)
   have hψ_inj : Function.Injective ψ := fun w₁ w₂ heq ↦ Subtype.ext
-    (eM.symm.injOn (hVk_sub_tgt w₁.2) (hVk_sub_tgt w₂.2) (congrArg Subtype.val (hg_inj
-      (eN.injOn (hsymm_eN w₁.1 w₁.2) (hsymm_eN w₂.1 w₂.2)
+    (eM.symm.injOn (hVk_sub_tgt w₁.property) (hVk_sub_tgt w₂.property) (congrArg Subtype.val (hg_inj
+      (eN.injOn (hsymm_eN w₁.val w₁.property) (hsymm_eN w₂.val w₂.property)
         (injective_euclideanPadZero hnk.le heq)))))
   let w₀ : ↥Vk := ⟨eM x₀, ⟨x₀, ⟨u₀, hu₀_WU, rfl⟩, rfl⟩⟩
   obtain ⟨ε, hε_pos, hε_sub⟩ := Metric.isOpen_iff.mp

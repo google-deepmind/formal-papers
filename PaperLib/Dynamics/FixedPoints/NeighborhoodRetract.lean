@@ -75,38 +75,38 @@ theorem IsIterateAdmissiblePair.extraDimMap [TopologicalSpace X] [TopologicalSpa
 /-- Forward restriction $x \mapsto f(x)$ from $\mathrm{Fix}(g \circ f)$ to
 $\mathrm{Fix}(f \circ g)$. -/
 def fixedPtMapToComposition (f : X → Y) (g : Y → X) (x : fixedPoints (g ∘ f)) :
-    fixedPoints (f ∘ g) := ⟨f x.1, congrArg f x.2.eq⟩
+    fixedPoints (f ∘ g) := ⟨f x.val, congrArg f x.property.eq⟩
 
 /-- Definitional equality for `Dynamics.fixedPtMapToComposition`. -/
 theorem fixedPtMapToComposition_def (f : X → Y) (g : Y → X) :
-    fixedPtMapToComposition f g = fun x ↦ ⟨f x.1, congrArg f x.2.eq⟩ := rfl
+    fixedPtMapToComposition f g = fun x ↦ ⟨f x.val, congrArg f x.property.eq⟩ := rfl
 
 /-- Coercion of `Dynamics.fixedPtMapToComposition` evaluates $f$ on the underlying point. -/
 @[simp, grind =] theorem fixedPtMapToComposition_coe (f : X → Y) (g : Y → X)
-    (x : fixedPoints (g ∘ f)) : (fixedPtMapToComposition f g x : Y) = f x.1 := rfl
+    (x : fixedPoints (g ∘ f)) : (fixedPtMapToComposition f g x : Y) = f x.val := rfl
 
 /-- Backward restriction $y \mapsto g(y)$ from $\mathrm{Fix}(f \circ g)$ to
 $\mathrm{Fix}(g \circ f)$. -/
 def fixedPtMapFromComposition (f : X → Y) (g : Y → X) (y : fixedPoints (f ∘ g)) :
-    fixedPoints (g ∘ f) := ⟨g y.1, congrArg g y.2.eq⟩
+    fixedPoints (g ∘ f) := ⟨g y.val, congrArg g y.property.eq⟩
 
 /-- Definitional equality for `Dynamics.fixedPtMapFromComposition`. -/
 theorem fixedPtMapFromComposition_def (f : X → Y) (g : Y → X) :
-    fixedPtMapFromComposition f g = fun y ↦ ⟨g y.1, congrArg g y.2.eq⟩ := rfl
+    fixedPtMapFromComposition f g = fun y ↦ ⟨g y.val, congrArg g y.property.eq⟩ := rfl
 
 /-- Coercion of `Dynamics.fixedPtMapFromComposition` evaluates $g$ on the underlying point. -/
 @[simp, grind =] theorem fixedPtMapFromComposition_coe (f : X → Y) (g : Y → X)
-    (y : fixedPoints (f ∘ g)) : (fixedPtMapFromComposition f g y : X) = g y.1 := rfl
+    (y : fixedPoints (f ∘ g)) : (fixedPtMapFromComposition f g y : X) = g y.val := rfl
 
 /-- Left-inverse identity between `fixedPtMapFromComposition` and `fixedPtMapToComposition`. -/
 @[simp, grind =] theorem fixedPtMapFromComposition_fixedPtMapToComposition (f : X → Y) (g : Y → X)
     (x : fixedPoints (g ∘ f)) :
-    fixedPtMapFromComposition f g (fixedPtMapToComposition f g x) = x := Subtype.ext x.2.eq
+    fixedPtMapFromComposition f g (fixedPtMapToComposition f g x) = x := Subtype.ext x.property.eq
 
 /-- Right-inverse identity between `fixedPtMapToComposition` and `fixedPtMapFromComposition`. -/
 @[simp, grind =] theorem fixedPtMapToComposition_fixedPtMapFromComposition (f : X → Y) (g : Y → X)
     (y : fixedPoints (f ∘ g)) :
-    fixedPtMapToComposition f g (fixedPtMapFromComposition f g y) = y := Subtype.ext y.2.eq
+    fixedPtMapToComposition f g (fixedPtMapFromComposition f g y) = y := Subtype.ext y.property.eq
 
 /-- Canonical bijection $\mathrm{Fix}(g \circ f) \simeq \mathrm{Fix}(f \circ g)$. -/
 def fixedPointsCompEquiv (f : X → Y) (g : Y → X) :
@@ -117,11 +117,11 @@ def fixedPointsCompEquiv (f : X → Y) (g : Y → X) :
 
 /-- Forward evaluation of `Dynamics.fixedPointsCompEquiv` coerced to $Y$. -/
 @[simp, grind =] theorem fixedPointsCompEquiv_apply (f : X → Y) (g : Y → X)
-    (x : fixedPoints (g ∘ f)) : (fixedPointsCompEquiv f g x : Y) = f x.1 := rfl
+    (x : fixedPoints (g ∘ f)) : (fixedPointsCompEquiv f g x : Y) = f x.val := rfl
 
 /-- Inverse evaluation of `Dynamics.fixedPointsCompEquiv` coerced to $X$. -/
 @[simp, grind =] theorem fixedPointsCompEquiv_symm_apply (f : X → Y) (g : Y → X)
-    (y : fixedPoints (f ∘ g)) : ((fixedPointsCompEquiv f g).symm y : X) = g y.1 := rfl
+    (y : fixedPoints (f ∘ g)) : ((fixedPointsCompEquiv f g).symm y : X) = g y.val := rfl
 end ExtraDimAndCompositionEquiv
 section CommutativityHomotopies
 variable {E₁ E₂ : Type*}
@@ -487,9 +487,9 @@ section NeighborhoodRetractionTransfer
 private lemma exists_isOpen_closure_subset_of_isCompact {E : Type*} [TopologicalSpace E]
     [RegularSpace E] {K U : Set E} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) :
     ∃ W : Set E, IsOpen W ∧ K ⊆ W ∧ closure W ⊆ U := by
-  have hpoint : ∀ x : K, ∃ W : Set E, IsOpen W ∧ x.1 ∈ W ∧ closure W ⊆ U := fun x ↦ by
+  have hpoint : ∀ x : K, ∃ W : Set E, IsOpen W ∧ x.val ∈ W ∧ closure W ⊆ U := fun x ↦ by
     obtain ⟨C, ⟨hC_nhds, hC_closed⟩, hCU⟩ :=
-      (closed_nhds_basis x.1).mem_iff.mp (hU.mem_nhds (hKU x.2))
+      (closed_nhds_basis x.val).mem_iff.mp (hU.mem_nhds (hKU x.property))
     exact ⟨interior C, isOpen_interior, mem_interior_iff_mem_nhds.mpr hC_nhds,
       (closure_mono interior_subset).trans (hC_closed.closure_eq.symm ▸ hCU)⟩
   choose W hWo hxW hWcl using hpoint
@@ -964,17 +964,17 @@ noncomputable def unitIntervalRetraction : NeighborhoodRetraction (Icc (-1 : ℝ
   retract := projIcc (-1) 1 (by norm_num)
   openSet := univ
   isOpen_openSet := isOpen_univ
-  continuous_toFun := continuous_subtype_val
+  continuous_toFun := continuous_subtypeVal
   continuousOn_retract := continuous_projIcc.continuousOn
   mem_openSet _ := mem_univ _
-  retract_toFun x := projIcc_of_mem _ x.2
+  retract_toFun x := projIcc_of_mem _ x.property
 
 /-- The ambient open neighborhood of `unitIntervalRetraction` is `univ`. -/
 @[simp] theorem unitIntervalRetraction_openSet : unitIntervalRetraction.openSet = univ := rfl
 
 /-- The embedding `unitIntervalRetraction.toFun` is subtype coercion into `ℝ`. -/
 @[simp, grind =] theorem unitIntervalRetraction_toFun (x : Icc (-1 : ℝ) 1) :
-    unitIntervalRetraction.toFun x = x.1 := rfl
+    unitIntervalRetraction.toFun x = x.val := rfl
 
 /-- The retraction `unitIntervalRetraction.retract` is `Set.projIcc (-1) 1`. -/
 @[simp, grind =] theorem unitIntervalRetraction_retract (r : ℝ) :
@@ -993,11 +993,11 @@ theorem unitIntervalRetraction_shrunkFixedPointIndex_univ_eq_one
     {f : Icc (-1 : ℝ) 1 → Icc (-1 : ℝ) 1} (hf : Continuous f) :
     unitIntervalRetraction.shrunkFixedPointIndex realFixedPointIndex f univ = 1 := by
   let H : ℝ → Icc (-1 : ℝ) 1 → Icc (-1 : ℝ) 1 :=
-    fun t x ↦ projIcc (-1) 1 (by norm_num) ((1 - (projIcc 0 1 zero_le_one t : ℝ)) * (f x).1)
+    fun t x ↦ projIcc (-1) 1 (by norm_num) ((1 - (projIcc 0 1 zero_le_one t : ℝ)) * (f x).val)
   have hcont : Continuous (fun q : ℝ × Icc (-1 : ℝ) 1 ↦ H q.1 q.2) :=
-    continuous_projIcc.comp ((continuous_const.sub (continuous_subtype_val.comp
+    continuous_projIcc.comp ((continuous_const.sub (continuous_subtypeVal.comp
       (continuous_projIcc.comp continuous_fst))).mul
-      (continuous_subtype_val.comp (hf.comp continuous_snd)))
+      (continuous_subtypeVal.comp (hf.comp continuous_snd)))
   refine isFixedPointIndex_unitIntervalRetraction.1.apply_univ_eq_one_of_nullhomotopic
     (c := ⟨0, by norm_num⟩) hcont (funext fun x ↦ ?_) (funext fun x ↦ ?_)
   · dsimp only [H]; rw [projIcc_of_mem _ (by norm_num : (0 : ℝ) ∈ Icc 0 1)]; simp
@@ -1005,11 +1005,11 @@ theorem unitIntervalRetraction_shrunkFixedPointIndex_univ_eq_one
 
 /-- Reflection $x \mapsto -x$ on `Set.Icc (-1 : ℝ) 1`. -/
 def unitIntervalNeg (x : Icc (-1 : ℝ) 1) : Icc (-1 : ℝ) 1 :=
-  ⟨-x.1, ⟨by linarith [x.2.2], by linarith [x.2.1]⟩⟩
+  ⟨-x.val, ⟨by linarith [x.property.2], by linarith [x.property.1]⟩⟩
 
 /-- Coercion of `Dynamics.unitIntervalNeg x` to `ℝ` equals `-x.1`. -/
 @[simp, grind =] theorem coe_unitIntervalNeg (x : Icc (-1 : ℝ) 1) :
-    (unitIntervalNeg x : ℝ) = -x.1 := rfl
+    (unitIntervalNeg x : ℝ) = -x.val := rfl
 
 /-- Positive non-vacuity witness for `NeighborhoodRetraction.IsShrunkDomain` on the nontrivial
 carrier `Set.Icc (-1 : ℝ) 1`: `(-1/2, 1/2)` isolates the fixed point `0` of `unitIntervalNeg`. -/
@@ -1053,9 +1053,9 @@ theorem unitIntervalRetraction_index_neg_Ioo :
       ext x; simp only [mem_iterateFixedLocus, iterate_one, mem_singleton_iff, Subtype.ext_iff,
         coe_unitIntervalNeg]
       exact ⟨fun ⟨hx, _⟩ ↦ by linarith, fun hx ↦ ⟨by linarith,
-        subset_closure (by change x.1 ∈ Ioo (-1 / 2 : ℝ) (1 / 2); rw [hx]; norm_num)⟩⟩
-    exact ⟨isOpen_Ioo.preimage continuous_subtype_val,
-      ((continuous_subtype_val.neg).subtype_mk _).continuousOn,
+        subset_closure (by change x.val ∈ Ioo (-1 / 2 : ℝ) (1 / 2); rw [hx]; norm_num)⟩⟩
+    exact ⟨isOpen_Ioo.preimage continuous_subtypeVal,
+      ((continuous_subtypeVal.neg).subtype_mk _).continuousOn,
       hloc ▸ singleton_subset_iff.mpr (by change (0 : ℝ) ∈ Ioo (-1 / 2) (1 / 2); norm_num),
       hloc ▸ isCompact_singleton⟩
   have hadm := unitIntervalRetraction.isIterateAdmissiblePair_transfer_of_openSet_eq_univ rfl hfV

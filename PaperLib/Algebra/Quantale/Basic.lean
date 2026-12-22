@@ -49,6 +49,11 @@ This module develops foundational non-involutive quantale infrastructure on top 
   `Quantale.exists_isLeftUnit_and_not_isRightUnit`,
   `Quantale.exists_proper_nontrivial_subquantale`,
   `Quantale.exists_not_isSubquantale_of_mul_closed`.
+
+## References
+
+* Hongwei Wu, *The quantale of order-preserving maps*, arXiv:2202.08018 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -467,7 +472,7 @@ theorem val_sSup {T : Subquantale Q} (s : Set T) :
 /-- Complete lattice structure on `T : Subquantale Q` whose `sSup`, `⊔`, and `⊥` coincide with
 those of `Q`. -/
 noncomputable instance instCompleteLatticeCoe (T : Subquantale Q) : CompleteLattice T where
-  sup a b := ⟨(a : Q) ⊔ b, T.sup_mem a.2 b.2⟩
+  sup a b := ⟨(a : Q) ⊔ b, T.sup_mem a.property b.property⟩
   le_sup_left _ _ := Subtype.coe_le_coe.mp le_sup_left
   le_sup_right _ _ := Subtype.coe_le_coe.mp le_sup_right
   sup_le _ _ _ ha hb := Subtype.coe_le_coe.mp (sup_le ha hb)
@@ -495,7 +500,7 @@ theorem val_iSup {ι : Sort*} {T : Subquantale Q} (f : ι → T) :
 
 /-- Multiplication on `T : Subquantale Q` inherited from `Q`. -/
 instance instMulCoe (T : Subquantale Q) : Mul T where
-  mul a b := ⟨(a : Q) * b, T.mul_mem a.2 b.2⟩
+  mul a b := ⟨(a : Q) * b, T.mul_mem a.property b.property⟩
 
 /-- Coercion of `a * b` in `T : Subquantale Q` equals `(a : Q) * b` in `Q`. -/
 @[simp, norm_cast]
@@ -1209,7 +1214,7 @@ theorem exists_proper_nontrivial_subquantale :
         rw [h1, h2, ha, hb] }
   have hnt : Nontrivial diag :=
     ⟨⟨⟨⟨⟨false⟩, ⟨false⟩⟩, rfl⟩, ⟨⟨⟨true⟩, ⟨true⟩⟩, rfl⟩, fun h ↦
-      Bool.false_ne_true (congrArg (fun x : diag ↦ x.1.fst.val) h)⟩⟩
+      Bool.false_ne_true (congrArg (fun x : diag ↦ x.val.fst.val) h)⟩⟩
   have hne : diag ≠ ⊤ := fun h ↦ by
     have hmem : (⟨⟨true⟩, ⟨false⟩⟩ : BoolProdQuantale) ∈ diag := h ▸ trivial
     exact Bool.false_ne_true.symm (congrArg BoolQuantale.val hmem)

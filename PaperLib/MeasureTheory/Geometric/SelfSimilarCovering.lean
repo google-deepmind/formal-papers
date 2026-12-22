@@ -55,6 +55,11 @@ $B : J \to \mathcal{P}(X)$ in a metric space $X$:
 - `MeasureTheory.adicChildren`, `MeasureTheory.adicInterval`,
   `MeasureTheory.not_isStrictlyNestedSelfSimilar_singleton`,
   `MeasureTheory.dimH_Icc_zero_one_via_selfSimilarCovering`
+
+## References
+
+* Noy Soffer Aranov, Taehyeong Kim, *Hausdorff dimension of singular vectors in function
+  fields*, arXiv:2405.11274 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -365,7 +370,7 @@ private lemma exists_isMinimalStop_of_ediam_le {J X : Type*} [PseudoEMetricSpace
 
 private lemma sum_finset_isMinimalStop_rpow_le {J X : Type*} [PseudoEMetricSpace X]
     {σ : J → Set J} {B : J → Set X} {δ : ℝ≥0∞} {r : J → ℝ≥0∞} {s : ℝ}
-    (hsum : ∀ α, ∑' β : σ α, r β.1 ^ s ≤ r α ^ s) :
+    (hsum : ∀ α, ∑' β : σ α, r β.val ^ s ≤ r α ^ s) :
     ∀ (N : ℕ) (α₀ : J) (F : Finset (List J)),
       (∀ w ∈ F, w.length ≤ N ∧ IsAdmissiblePath σ α₀ w ∧ IsMinimalStop B δ α₀ w) →
       ∑ w ∈ F, r (pathEnd α₀ w) ^ s ≤ r α₀ ^ s := by
@@ -410,9 +415,9 @@ private lemma sum_finset_isMinimalStop_rpow_le {J X : Type*} [PseudoEMetricSpace
           = ∑ β ∈ H, ∑ w ∈ F with w.headD α₀ = β, r (pathEnd α₀ w) ^ s :=
             (Finset.sum_fiberwise_of_maps_to (fun _ hw ↦ Finset.mem_image_of_mem _ hw) _).symm
         _ ≤ ∑ β ∈ H, r β ^ s := Finset.sum_le_sum hstep
-        _ = ∑ b ∈ H.subtype (· ∈ σ α₀), r b.1 ^ s :=
+        _ = ∑ b ∈ H.subtype (· ∈ σ α₀), r b.val ^ s :=
             (Finset.sum_subtype_of_mem (fun β ↦ r β ^ s) hH_mem).symm
-        _ ≤ ∑' b : σ α₀, r b.1 ^ s := sum_le_tsum (H.subtype (· ∈ σ α₀))
+        _ ≤ ∑' b : σ α₀, r b.val ^ s := sum_le_tsum (H.subtype (· ∈ σ α₀))
         _ ≤ r α₀ ^ s := hsum α₀
 
 private abbrev StopCut {J X : Type*} [PseudoEMetricSpace X] (σ : J → Set J) (B : J → Set X)
@@ -427,7 +432,7 @@ $\dim_{\mathrm{H}}(S) \le s$. -/
 theorem dimH_le_of_isSelfSimilarCovering_weight {J X : Type*} [MetricSpace X] [Countable J]
     {σ : J → Set J} {B : J → Set X} {S : Set X} (hcov : IsSelfSimilarCovering σ B S) {s : ℝ≥0}
     (hs : 0 < s) {r : J → ℝ≥0∞} (hediam : ∀ α, Metric.ediam (B α) ≤ r α) (hr_top : ∀ α, r α ≠ ⊤)
-    (hsum : ∀ α, ∑' β : σ α, r β.1 ^ (s : ℝ) ≤ r α ^ (s : ℝ)) : dimH S ≤ s := by
+    (hsum : ∀ α, ∑' β : σ α, r β.val ^ (s : ℝ) ≤ r α ^ (s : ℝ)) : dimH S ≤ s := by
   borelize X
   have hs_real : (0 : ℝ) < s := NNReal.coe_pos.mpr hs
   let S₀ : J → Set X := fun α₀ ↦
@@ -441,7 +446,7 @@ theorem dimH_le_of_isSelfSimilarCovering_weight {J X : Type*} [MetricSpace X] [C
   let δ : ℕ → ℝ≥0∞ := fun n ↦ ((n + 1 : ℕ) : ℝ≥0∞)⁻¹
   have hδ_tend : Filter.Tendsto δ Filter.atTop (𝓝 0) :=
     ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1)
-  have hcover : ∀ n : ℕ, S₀ α₀ ⊆ ⋃ p : StopCut σ B (δ n) α₀, B (pathEnd α₀ p.1) := by
+  have hcover : ∀ n : ℕ, S₀ α₀ ⊆ ⋃ p : StopCut σ B (δ n) α₀, B (pathEnd α₀ p.val) := by
     rintro n θ ⟨_, α, hα0, hα, htend, hI⟩
     have hediam_tend : Filter.Tendsto (fun k ↦ Metric.ediam (B (α k))) Filter.atTop (𝓝 0) := by
       have heq : (fun k ↦ Metric.ediam (B (α k))) =
@@ -454,23 +459,23 @@ theorem dimH_le_of_isSelfSimilarCovering_weight {J X : Type*} [MetricSpace X] [C
     have hθ_mem : θ ∈ B (α m) := mem_iInter.mp (hI.symm ▸ mem_singleton θ) m
     exact mem_iUnion.mpr ⟨⟨w, hadm, hmin⟩, hend.symm ▸ hθ_mem⟩
   have hle := Measure.hausdorffMeasure_le_liminf_tsum (s : ℝ) (S₀ α₀) δ hδ_tend
-    (fun n (p : StopCut σ B (δ n) α₀) ↦ B (pathEnd α₀ p.1))
-    (Eventually.of_forall fun _ p ↦ ediam_pathEnd_le_of_isMinimalStop p.2.2)
+    (fun n (p : StopCut σ B (δ n) α₀) ↦ B (pathEnd α₀ p.val))
+    (Eventually.of_forall fun _ p ↦ ediam_pathEnd_le_of_isMinimalStop p.property.2)
     (Eventually.of_forall hcover)
   have htsum_le : ∀ n : ℕ,
-      (∑' p : StopCut σ B (δ n) α₀, Metric.ediam (B (pathEnd α₀ p.1)) ^ (s : ℝ)) ≤
+      (∑' p : StopCut σ B (δ n) α₀, Metric.ediam (B (pathEnd α₀ p.val)) ^ (s : ℝ)) ≤
         r α₀ ^ (s : ℝ) := fun n ↦ by
     refine (tsum_le_tsum fun p ↦ ENNReal.rpow_le_rpow (hediam _) hs_real.le).trans ?_
     rw [tsum_eq_iSup_sum]; refine iSup_le fun F ↦ ?_
     let F' : Finset (List J) := F.map ⟨Subtype.val, Subtype.val_injective⟩
     have hsum_map :
-        (∑ a ∈ F, r (pathEnd α₀ a.1) ^ (s : ℝ)) = ∑ w ∈ F', r (pathEnd α₀ w) ^ (s : ℝ) := by
+        (∑ a ∈ F, r (pathEnd α₀ a.val) ^ (s : ℝ)) = ∑ w ∈ F', r (pathEnd α₀ w) ^ (s : ℝ) := by
       simp [F']
     rw [hsum_map]
     refine sum_finset_isMinimalStop_rpow_le (B := B) (δ := δ n) hsum (F'.sup List.length) α₀ F'
       fun w hw ↦ ?_
     obtain ⟨p, _, rfl⟩ := Finset.mem_map.mp hw
-    exact ⟨Finset.le_sup hw, p.2.1, p.2.2⟩
+    exact ⟨Finset.le_sup hw, p.property.1, p.property.2⟩
   exact hle.trans ((liminf_le_liminf (Eventually.of_forall htsum_le)).trans_eq
     (liminf_const (r α₀ ^ (s : ℝ))))
 
@@ -481,7 +486,7 @@ theorem dimH_le_of_isSelfSimilarCovering {J X : Type*} [MetricSpace X] [Countabl
     {σ : J → Set J} {B : J → Set X} {S : Set X}
     (hcov : IsSelfSimilarCovering σ B S) (hbd : ∀ α, Bornology.IsBounded (B α))
     {s : ℝ≥0} (hs : 0 < s)
-    (hsum : ∀ α, ∑' β : σ α, Metric.ediam (B β.1) ^ (s : ℝ) ≤ Metric.ediam (B α) ^ (s : ℝ)) :
+    (hsum : ∀ α, ∑' β : σ α, Metric.ediam (B β.val) ^ (s : ℝ) ≤ Metric.ediam (B α) ^ (s : ℝ)) :
     dimH S ≤ s :=
   dimH_le_of_isSelfSimilarCovering_weight hcov hs (fun _ ↦ le_rfl)
     (fun α ↦ (hbd α).ediam_ne_top) hsum
@@ -517,18 +522,18 @@ private lemma exists_root_reachable_subset {J : Type*} [Nonempty J] {σ : J → 
   let step : State → State
     | ⟨(cur, []), _⟩ => ⟨(child cur, tailBad cur), (hex (child cur)).choose_spec⟩
     | ⟨(_, γ :: w), ⟨⟨_, hadm⟩, hnot⟩⟩ => ⟨(γ, w), hadm, hnot⟩
-  have hstep_mem : ∀ st : State, (step st).1.1 ∈ σ st.1.1 := by
+  have hstep_mem : ∀ st : State, (step st).val.1 ∈ σ st.val.1 := by
     rintro ⟨⟨cur, rem⟩, hst⟩; cases rem with
     | nil => exact (hne cur).some_mem
     | cons _ _ => exact hst.1.1
   let root₀ : J := Classical.arbitrary J
   let stSeq : ℕ → State :=
     Nat.rec ⟨(child root₀, tailBad root₀), (hex (child root₀)).choose_spec⟩ fun _ ↦ step
-  let α : ℕ → J := fun k ↦ (stSeq k).1.1
-  have hbad_at : ∀ (r k : ℕ), (stSeq k).1.2.length = r → α (k + r) ∉ J₀ := fun r ↦ by
+  let α : ℕ → J := fun k ↦ (stSeq k).val.1
+  have hbad_at : ∀ (r k : ℕ), (stSeq k).val.2.length = r → α (k + r) ∉ J₀ := fun r ↦ by
     induction r with
     | zero =>
-      intro k hlen; have hnot := (stSeq k).2.2
+      intro k hlen; have hnot := (stSeq k).property.2
       rw [List.length_eq_zero_iff.mp hlen] at hnot; simpa [α, pathEnd] using hnot
     | succ r ih =>
       intro k hlen; rcases st_eq : stSeq k with ⟨⟨_, rem⟩, hst⟩; cases rem with
@@ -536,11 +541,12 @@ private lemma exists_root_reachable_subset {J : Type*} [Nonempty J] {σ : J → 
       | cons γ w =>
         have hnext : stSeq (k + 1) = ⟨(γ, w), hst.1.2, hst.2⟩ := by
           change step (stSeq k) = _; rw [st_eq]
-        have hw_len : (stSeq (k + 1)).1.2.length = r := by
+        have hw_len : (stSeq (k + 1)).val.2.length = r := by
           rw [st_eq] at hlen; rw [hnext]; exact Nat.succ.inj hlen
         simpa [Nat.add_assoc, Nat.add_comm 1 r] using ih (k + 1) hw_len
   obtain ⟨N, hN⟩ := hJ₀ α fun k ↦ hstep_mem (stSeq k)
-  exact hbad_at (stSeq N).1.2.length N rfl (hN (N + (stSeq N).1.2.length) (Nat.le_add_right _ _))
+  exact hbad_at (stSeq N).val.2.length N rfl (hN (N +
+    (stSeq N).val.2.length) (Nat.le_add_right _ _))
 
 private lemma pathEnd_append {J : Type*} :
     ∀ (w₁ w₂ : List J) (α : J), pathEnd α (w₁ ++ w₂) = pathEnd (pathEnd α w₁) w₂
@@ -651,31 +657,34 @@ private lemma exists_admissibleSeq_of_forall_levelPaths (hsn : IsStrictlyNestedS
     ∃ α : ℕ → J, α 0 = α₀ ∧ IsAdmissibleSeq σ α ∧ ∀ n, P (α n) := by
   let Fiber : ℕ → Type _ := fun n ↦ {w : List J // w ∈ levelPaths hsn α₀ n ∧ P (pathEnd α₀ w)}
   have hfin_lvl : ∀ n, Finite (Fiber n) := fun n ↦
-    Finite.of_injective (fun x : Fiber n ↦ (⟨x.1, x.2.1⟩ : {w // w ∈ levelPaths hsn α₀ n}))
+    Finite.of_injective (fun x : Fiber n ↦ (⟨x.val, x.property.1⟩ : {w // w ∈ levelPaths hsn α₀ n}))
       fun _ _ hxy ↦ Subtype.ext (Subtype.mk.inj hxy)
   have hne_lvl : ∀ n, Nonempty (Fiber n) := fun n ↦ let ⟨w, hw, hp⟩ := hex n; ⟨⟨w, hw, hp⟩⟩
   let π : {i j : ℕ} → i ≤ j → Fiber j → Fiber i := fun {i _} hij x ↦
-    ⟨x.1.take i, take_mem_levelPaths_and_hereditary hsn P hP hij x.2.1 x.2.2⟩
+    ⟨x.val.take i, take_mem_levelPaths_and_hereditary hsn P hP hij x.property.1 x.property.2⟩
   obtain ⟨f, hf⟩ := exists_seq_forall_proj_of_forall_finite π
-    (fun i x ↦ Subtype.ext (by simp [π, ((mem_levelPaths_iff hsn i α₀ x.1).mp x.2.1).1]))
+    (fun i x ↦ Subtype.ext (by simp [π, ((mem_levelPaths_iff hsn i α₀ x.val).mp x.property.1).1]))
     (fun i _ _ hij _ _ ↦ Subtype.ext (by simp [π, List.take_take, Nat.min_eq_left hij]))
     (fun _ _ ↦ Set.toFinite _)
-  let α : ℕ → J := fun n ↦ pathEnd α₀ (f n).1
+  let α : ℕ → J := fun n ↦ pathEnd α₀ (f n).val
   have hα0 : α 0 = α₀ := by
-    simp [α, List.length_eq_zero_iff.mp ((mem_levelPaths_iff hsn 0 α₀ (f 0).1).mp (f 0).2.1).1,
+    simp [α,
+      List.length_eq_zero_iff.mp ((mem_levelPaths_iff hsn 0 α₀ (f 0).val).mp (f 0).property.1).1,
       pathEnd]
   have hα_adm : IsAdmissibleSeq σ α := fun n ↦ by
-    have htake : (f (n + 1)).1.take n = (f n).1 := congrArg Subtype.val (hf (Nat.le_add_right n 1))
-    rcases (mem_levelPaths_iff hsn (n + 1) α₀ (f (n + 1)).1).mp (f (n + 1)).2.1 with ⟨hlen, hadm⟩
-    have hsplit : (f n).1 ++ (f (n + 1)).1.drop n = (f (n + 1)).1 := by
+    have htake : (f (n + 1)).val.take n = (f n).val :=
+      congrArg Subtype.val (hf (Nat.le_add_right n 1))
+    rcases (mem_levelPaths_iff hsn (n + 1) α₀ (f (n + 1)).val).mp (f (n +
+      1)).property.1 with ⟨hlen, hadm⟩
+    have hsplit : (f n).val ++ (f (n + 1)).val.drop n = (f (n + 1)).val := by
       rw [← htake, List.take_append_drop]
     obtain ⟨β, hβ_eq⟩ := List.length_eq_one_iff.mp
-      (show ((f (n + 1)).1.drop n).length = 1 by simp [hlen])
+      (show ((f (n + 1)).val.drop n).length = 1 by simp [hlen])
     rw [← hsplit, hβ_eq, isAdmissiblePath_append] at hadm
     have hend_eq : α (n + 1) = β := by
-      change pathEnd α₀ (f (n + 1)).1 = β; rw [← hsplit, hβ_eq, pathEnd_append]; rfl
+      change pathEnd α₀ (f (n + 1)).val = β; rw [← hsplit, hβ_eq, pathEnd_append]; rfl
     exact hend_eq ▸ hadm.2.1
-  exact ⟨α, hα0, hα_adm, fun n ↦ (f n).2.2⟩
+  exact ⟨α, hα0, hα_adm, fun n ↦ (f n).property.2⟩
 
 private noncomputable def levelUnion (hsn : IsStrictlyNestedSelfSimilar σ B) (α : J) (n : ℕ) :
     Set X := ⋃ w ∈ levelPaths hsn α n, B (pathEnd α w)
@@ -890,28 +899,28 @@ private lemma ofReal_le_hausdorffMeasure_of_isCompact_cover {Y : Type*} [MetricS
   refine le_iSup₂_of_le (ENNReal.ofReal r₀) (ENNReal.ofReal_pos.mpr hr₀_pos) <|
     le_iInf₂ fun t hcov ↦ le_iInf fun ht ↦ ENNReal.le_of_forall_pos_le_add fun ε hε_pos _ ↦ ?_
   let Idx : Type := {n : ℕ // (K ∩ t n).Nonempty}
-  have hediam_lt : ∀ i : Idx, Metric.ediam (t i.1) ≠ ⊤ :=
-    fun i ↦ ne_top_of_le_ne_top ENNReal.ofReal_ne_top (ht i.1)
-  have hex_η : ∀ i : Idx, ∃ η : ℝ, 0 < η ∧ Metric.diam (t i.1) + η < R₀ ∧
-      (Metric.diam (t i.1) + η) ^ d ≤
-        Metric.diam (t i.1) ^ d + (ε : ℝ) * (1 / 2 : ℝ) ^ (i.1 + 1) := fun i ↦ by
-    have hd_lt : Metric.diam (t i.1) < R₀ :=
-      (ENNReal.toReal_le_of_le_ofReal hr₀_pos.le (ht i.1)).trans_lt (half_lt_self hR₀)
-    have hδ_pos : 0 < (ε : ℝ) * (1 / 2 : ℝ) ^ (i.1 + 1) :=
-      mul_pos (NNReal.coe_pos.mpr hε_pos) (pow_pos (by norm_num) (i.1 + 1))
+  have hediam_lt : ∀ i : Idx, Metric.ediam (t i.val) ≠ ⊤ :=
+    fun i ↦ ne_top_of_le_ne_top ENNReal.ofReal_ne_top (ht i.val)
+  have hex_η : ∀ i : Idx, ∃ η : ℝ, 0 < η ∧ Metric.diam (t i.val) + η < R₀ ∧
+      (Metric.diam (t i.val) + η) ^ d ≤
+        Metric.diam (t i.val) ^ d + (ε : ℝ) * (1 / 2 : ℝ) ^ (i.val + 1) := fun i ↦ by
+    have hd_lt : Metric.diam (t i.val) < R₀ :=
+      (ENNReal.toReal_le_of_le_ofReal hr₀_pos.le (ht i.val)).trans_lt (half_lt_self hR₀)
+    have hδ_pos : 0 < (ε : ℝ) * (1 / 2 : ℝ) ^ (i.val + 1) :=
+      mul_pos (NNReal.coe_pos.mpr hε_pos) (pow_pos (by norm_num) (i.val + 1))
     obtain ⟨δ₁, hδ₁_pos, hball⟩ := Metric.continuousAt_iff.mp
-      (Real.continuousAt_rpow_const (Metric.diam (t i.1)) d (Or.inr hd.le)) _ hδ_pos
-    let η : ℝ := min (δ₁ / 2) ((R₀ - Metric.diam (t i.1)) / 2)
+      (Real.continuousAt_rpow_const (Metric.diam (t i.val)) d (Or.inr hd.le)) _ hδ_pos
+    let η : ℝ := min (δ₁ / 2) ((R₀ - Metric.diam (t i.val)) / 2)
     have hη_pos : 0 < η := lt_min (half_pos hδ₁_pos) (half_pos (sub_pos.mpr hd_lt))
     have hlt := hball <| by
       rw [Real.dist_eq, add_sub_cancel_left, abs_of_pos hη_pos]
       exact (min_le_left _ _).trans_lt (half_lt_self hδ₁_pos)
     rw [Real.dist_eq] at hlt
-    exact ⟨η, hη_pos, by linarith [min_le_right (δ₁ / 2) ((R₀ - Metric.diam (t i.1)) / 2)],
+    exact ⟨η, hη_pos, by linarith [min_le_right (δ₁ / 2) ((R₀ - Metric.diam (t i.val)) / 2)],
       by linarith [(abs_lt.mp hlt).2]⟩
   let η : Idx → ℝ := fun i ↦ (hex_η i).choose
-  let u : Idx → ℝ := fun i ↦ Metric.diam (t i.1) + η i
-  let U : Idx → Set Y := fun i ↦ ⋃ x ∈ t i.1, Metric.ball x (η i / 2)
+  let u : Idx → ℝ := fun i ↦ Metric.diam (t i.val) + η i
+  let U : Idx → Set Y := fun i ↦ ⋃ x ∈ t i.val, Metric.ball x (η i / 2)
   have hU_open : ∀ i : Idx, IsOpen (U i) := fun _ ↦ isOpen_biUnion fun _ _ ↦ Metric.isOpen_ball
   have hU_dist : ∀ i : Idx, ∀ y₁ ∈ U i, ∀ y₂ ∈ U i, dist y₁ y₂ ≤ u i := fun i y₁ hy₁ y₂ hy₂ ↦ by
     rcases mem_iUnion₂.mp hy₁ with ⟨x₁, hx₁, hd₁⟩; rcases mem_iUnion₂.mp hy₂ with ⟨x₂, hx₂, hd₂⟩
@@ -931,23 +940,23 @@ private lemma ofReal_le_hausdorffMeasure_of_isCompact_cover {Y : Type*} [MetricS
     (fun i _ ↦ ⟨add_pos_of_nonneg_of_pos Metric.diam_nonneg (hex_η i).choose_spec.1,
       (hex_η i).choose_spec.2.1⟩) (fun i _ ↦ hU_dist i) hF_cov
   let Fnat : Finset ℕ := F.map ⟨Subtype.val, Subtype.val_injective⟩
-  have hgeom : ∑ i ∈ F, (1 / 2 : ℝ) ^ (i.1 + 1) ≤ 1 := by
+  have hgeom : ∑ i ∈ F, (1 / 2 : ℝ) ^ (i.val + 1) ≤ 1 := by
     have hsumm : Summable (fun n : ℕ ↦ (1 / 2 : ℝ) ^ (n + 1)) :=
       (summable_geometric_two.mul_right (1 / 2)).congr fun _ ↦ by ring
-    have hmap : ∑ i ∈ F, (1 / 2 : ℝ) ^ (i.1 + 1) = ∑ n ∈ Fnat, (1 / 2 : ℝ) ^ (n + 1) := by
+    have hmap : ∑ i ∈ F, (1 / 2 : ℝ) ^ (i.val + 1) = ∑ n ∈ Fnat, (1 / 2 : ℝ) ^ (n + 1) := by
       simp [Fnat]; rfl
     rw [hmap]
     exact (hsumm.sum_le_tsum Fnat fun _ _ ↦ by positivity).trans_eq <| by
       rw [show (∑' n : ℕ, (1 / 2 : ℝ) ^ (n + 1)) = (∑' n : ℕ, (1 / 2 : ℝ) ^ n) * (1 / 2) from
         (tsum_mul_right.symm.trans (tsum_congr fun n ↦ pow_succ (1 / 2 : ℝ) n)).symm,
         tsum_geometric_two]; norm_num
-  have hW₀_le : W₀ ≤ (∑ i ∈ F, Metric.diam (t i.1) ^ d) + (ε : ℝ) := by
+  have hW₀_le : W₀ ≤ (∑ i ∈ F, Metric.diam (t i.val) ^ d) + (ε : ℝ) := by
     have h1 := hmul.trans (Finset.sum_le_sum fun i _ ↦ (hex_η i).choose_spec.2.2)
     rw [Finset.sum_add_distrib, ← Finset.mul_sum] at h1; nlinarith [ε.coe_nonneg]
   calc ENNReal.ofReal W₀
-      ≤ ENNReal.ofReal ((∑ i ∈ F, Metric.diam (t i.1) ^ d) + (ε : ℝ)) :=
+      ≤ ENNReal.ofReal ((∑ i ∈ F, Metric.diam (t i.val) ^ d) + (ε : ℝ)) :=
         ENNReal.ofReal_le_ofReal hW₀_le
-    _ = (∑ i ∈ F, ENNReal.ofReal (Metric.diam (t i.1) ^ d)) + (ε : ℝ≥0∞) := by
+    _ = (∑ i ∈ F, ENNReal.ofReal (Metric.diam (t i.val) ^ d)) + (ε : ℝ≥0∞) := by
         rw [ENNReal.ofReal_add (Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg Metric.diam_nonneg _)
             ε.coe_nonneg,
           ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ Real.rpow_nonneg Metric.diam_nonneg _,
@@ -957,7 +966,7 @@ private lemma ofReal_le_hausdorffMeasure_of_isCompact_cover {Y : Type*} [MetricS
           (Finset.sum_map F ⟨Subtype.val, Subtype.val_injective⟩
             (fun n ↦ ⨆ _ : (t n).Nonempty, Metric.ediam (t n) ^ d)).symm)
         dsimp only [Function.Embedding.coeFn_mk]
-        rw [ciSup_pos (i.2.mono inter_subset_right),
+        rw [ciSup_pos (i.property.mono inter_subset_right),
           ← ENNReal.ofReal_rpow_of_nonneg Metric.diam_nonneg hd.le,
           Metric.diam, ENNReal.ofReal_toReal (hediam_lt i)]
     _ ≤ (∑' n : ℕ, ⨆ _ : (t n).Nonempty, Metric.ediam (t n) ^ d) + (ε : ℝ≥0∞) := by
@@ -1249,7 +1258,7 @@ section Witnesses
 
 /-- Child index $\langle k + 1, b i + j \rangle$ of a $b$-adic index $\langle k, i \rangle$. -/
 def adicChild (b : ℕ) (p : Σ k : ℕ, Fin (b ^ k)) (j : Fin b) : Σ k : ℕ, Fin (b ^ k) :=
-  ⟨p.1 + 1, ⟨b * p.2.1 + j.1, by rw [pow_succ']; nlinarith [p.2.isLt, j.isLt]⟩⟩
+  ⟨p.1 + 1, ⟨b * p.2.val + j.val, by rw [pow_succ']; nlinarith [p.2.isLt, j.isLt]⟩⟩
 
 /-- Child index set of a level-$k$ $b$-adic subinterval $\langle k, i \rangle$ in $[0, 1]$. -/
 def adicChildren (b : ℕ) (p : Σ k : ℕ, Fin (b ^ k)) : Set (Σ k : ℕ, Fin (b ^ k)) :=
@@ -1264,21 +1273,22 @@ theorem mem_adicChildren_iff {b : ℕ} {p q : Σ k : ℕ, Fin (b ^ k)} :
 
 /-- Closed $b$-adic subinterval $[i / b^k, (i + 1) / b^k] \subseteq [0, 1]$. -/
 noncomputable def adicInterval (b : ℕ) (p : Σ k : ℕ, Fin (b ^ k)) : Set ℝ :=
-  Set.Icc ((p.2.1 : ℝ) / (b : ℝ) ^ p.1) (((p.2.1 + 1 : ℕ) : ℝ) / (b : ℝ) ^ p.1)
+  Set.Icc ((p.2.val : ℝ) / (b : ℝ) ^ p.1) (((p.2.val + 1 : ℕ) : ℝ) / (b : ℝ) ^ p.1)
 
 theorem adicInterval_def (b : ℕ) (p : Σ k : ℕ, Fin (b ^ k)) :
     adicInterval b p =
-      Set.Icc ((p.2.1 : ℝ) / (b : ℝ) ^ p.1) (((p.2.1 + 1 : ℕ) : ℝ) / (b : ℝ) ^ p.1) := rfl
+      Set.Icc ((p.2.val : ℝ) / (b : ℝ) ^ p.1) (((p.2.val + 1 : ℕ) : ℝ) / (b : ℝ) ^ p.1) := rfl
 
 @[simp, grind =]
 theorem mem_adicInterval_iff {b : ℕ} {p : Σ k : ℕ, Fin (b ^ k)} {x : ℝ} :
     x ∈ adicInterval b p ↔
-      (p.2.1 : ℝ) / (b : ℝ) ^ p.1 ≤ x ∧ x ≤ ((p.2.1 + 1 : ℕ) : ℝ) / (b : ℝ) ^ p.1 :=
+      (p.2.val : ℝ) / (b : ℝ) ^ p.1 ≤ x ∧ x ≤ ((p.2.val + 1 : ℕ) : ℝ) / (b : ℝ) ^ p.1 :=
   Set.mem_Icc
 
 private lemma adicChild_injective {b : ℕ} (p : Σ k : ℕ, Fin (b ^ k)) :
     Function.Injective (adicChild b p) := fun _ _ h ↦ by
-  have h2 := congrArg (fun x : Σ k : ℕ, Fin (b ^ k) ↦ x.2.1) h; dsimp [adicChild] at h2; ext; omega
+  have h2 := congrArg (fun x : Σ k : ℕ,
+    Fin (b ^ k) ↦ x.2.val) h; dsimp [adicChild] at h2; ext; omega
 
 private lemma diam_adicInterval {b : ℕ} (hb : 1 ≤ b) (p : Σ k : ℕ, Fin (b ^ k)) :
     Metric.diam (adicInterval b p) = 1 / (b : ℝ) ^ p.1 := by
@@ -1319,9 +1329,9 @@ theorem isStrictlyNestedSelfSimilar_adic {b : ℕ} (hb : 2 ≤ b) :
     · rw [mem_adicInterval_iff] at hx ⊢; dsimp only [adicChild] at hx
       refine ⟨le_trans ?_ hx.1, hx.2.trans ?_⟩
       · rw [pow_succ, div_le_div_iff₀ hpow (mul_pos hpow hb_pos)]; push_cast
-        nlinarith [hpow.le, show (0 : ℝ) ≤ j.1 from Nat.cast_nonneg _]
+        nlinarith [hpow.le, show (0 : ℝ) ≤ j.val from Nat.cast_nonneg _]
       · rw [pow_succ, div_le_div_iff₀ (mul_pos hpow hb_pos) hpow]; push_cast
-        nlinarith [hpow.le, show (j.1 : ℝ) + 1 ≤ b from by exact_mod_cast j.isLt]
+        nlinarith [hpow.le, show (j.val : ℝ) + 1 ≤ b from by exact_mod_cast j.isLt]
     · rw [diam_adicInterval hb1, diam_adicInterval hb1]; dsimp only [adicChild]; rw [pow_succ]
       exact div_lt_div_of_pos_left zero_lt_one hpow (lt_mul_of_one_lt_right hpow hb_real)
   · intro α hα
@@ -1344,30 +1354,32 @@ theorem isSelfSimilarCovering_adic_Icc {b : ℕ} (hb : 2 ≤ b) :
     rw [mem_adicInterval_iff] at hp
     have hpow : (0 : ℝ) < (b : ℝ) ^ k := pow_pos (by positivity) k
     have hb_pos : (0 : ℝ) < b := by positivity
-    have aux : ∀ n : ℕ, θ ≤ ((b * i.1 + (n + 1) : ℕ) : ℝ) / (b : ℝ) ^ (k + 1) →
-        ∃ j ≤ n, ((b * i.1 + j : ℕ) : ℝ) / (b : ℝ) ^ (k + 1) ≤ θ ∧
-          θ ≤ ((b * i.1 + j + 1 : ℕ) : ℝ) / (b : ℝ) ^ (k + 1) := fun n ↦ by
+    have aux : ∀ n : ℕ, θ ≤ ((b * i.val + (n + 1) : ℕ) : ℝ) / (b : ℝ) ^ (k + 1) →
+        ∃ j ≤ n, ((b * i.val + j : ℕ) : ℝ) / (b : ℝ) ^ (k + 1) ≤ θ ∧
+          θ ≤ ((b * i.val + j + 1 : ℕ) : ℝ) / (b : ℝ) ^ (k + 1) := fun n ↦ by
       induction n with
       | zero => intro hle; exact ⟨0, le_rfl, (by rw [pow_succ]; push_cast; field_simp; ring :
-          (i.1 : ℝ) / (b : ℝ) ^ k = ((b * i.1 + 0 : ℕ) : ℝ) / (b : ℝ) ^ (k + 1)) ▸ hp.1,
+          (i.val : ℝ) / (b : ℝ) ^ k = ((b * i.val + 0 : ℕ) : ℝ) / (b : ℝ) ^ (k + 1)) ▸ hp.1,
           by simpa using hle⟩
       | succ n ih =>
-        intro hle; rcases le_or_gt θ (((b * i.1 + (n + 1) : ℕ) : ℝ) / (b : ℝ) ^ (k + 1)) with h | h
+        intro hle; rcases le_or_gt θ (((b * i.val + (n + 1) : ℕ) : ℝ) / (b : ℝ) ^ (k +
+          1)) with h | h
         · obtain ⟨j, hj, hlo, hhi⟩ := ih h; exact ⟨j, Nat.le_succ_of_le hj, hlo, hhi⟩
         · exact ⟨n + 1, le_rfl, h.le, by simpa [add_assoc] using hle⟩
     obtain ⟨j, hj, hlo, hhi⟩ := aux (b - 1) <| by
       rw [show (b - 1 + 1 : ℕ) = b by omega,
-        show ((b * i.1 + b : ℕ) : ℝ) / (b : ℝ) ^ (k + 1) = ((i.1 + 1 : ℕ) : ℝ) / (b : ℝ) ^ k by
+        show ((b * i.val + b : ℕ) : ℝ) / (b : ℝ) ^ (k + 1) = ((i.val + 1 : ℕ) : ℝ) / (b : ℝ) ^ k by
           rw [pow_succ]; push_cast; field_simp]; exact hp.2
     exact ⟨adicChild b ⟨k, i⟩ ⟨j, by omega⟩, ⟨⟨j, by omega⟩, rfl⟩,
       mem_adicInterval_iff.mpr ⟨hlo, hhi⟩⟩
   let seq : ℕ → {p : Σ k : ℕ, Fin (b ^ k) // θ ∈ adicInterval b p} :=
     Nat.rec ⟨⟨0, ⟨0, by simp⟩⟩, by simpa [adicInterval_def] using hθ⟩ fun _ cur ↦
-      ⟨(hstep cur.1 cur.2).choose, (hstep cur.1 cur.2).choose_spec.2⟩
-  let α : ℕ → Σ k : ℕ, Fin (b ^ k) := fun k ↦ (seq k).1
-  have hα : IsAdmissibleSeq (adicChildren b) α := fun k ↦ (hstep (seq k).1 (seq k).2).choose_spec.1
+      ⟨(hstep cur.val cur.property).choose, (hstep cur.val cur.property).choose_spec.2⟩
+  let α : ℕ → Σ k : ℕ, Fin (b ^ k) := fun k ↦ (seq k).val
+  have hα : IsAdmissibleSeq (adicChildren b) α :=
+    fun k ↦ (hstep (seq k).val (seq k).property).choose_spec.1
   obtain ⟨θ', hθ', huniq⟩ := existsUnique_mem_iInter_of_isStrictlyNestedSelfSimilar hsn hα
-  have hθ_eq : θ = θ' := huniq θ (mem_iInter.mpr fun k ↦ (seq k).2)
+  have hθ_eq : θ = θ' := huniq θ (mem_iInter.mpr fun k ↦ (seq k).property)
   exact ⟨α, hα, hsn.tendsto_diam hα, Set.ext fun x ↦
     ⟨fun hx ↦ by rw [mem_singleton_iff, hθ_eq]; exact huniq x hx,
      fun hx ↦ by rw [mem_singleton_iff.mp hx, hθ_eq]; exact hθ'⟩⟩
@@ -1384,7 +1396,7 @@ theorem dimH_Icc_zero_one_via_selfSimilarCovering : dimH (Set.Icc (0 : ℝ) 1) =
         (congrArg ENNReal.ofReal (diam_adicInterval (by decide : 1 ≤ 2) q))
     simp only [NNReal.coe_one, ENNReal.rpow_one]
     rw [adicChildren_def, ← (Equiv.ofInjective (adicChild 2 p) (adicChild_injective p)).tsum_eq
-        (fun q ↦ Metric.ediam (adicInterval 2 q.1)), tsum_fintype]
+        (fun q ↦ Metric.ediam (adicInterval 2 q.val)), tsum_fintype]
     simp only [Equiv.ofInjective_apply, hdiam, adicChild, Finset.sum_const, Finset.card_univ,
       Fintype.card_fin, nsmul_eq_mul, pow_succ]
     rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity)]
@@ -1408,7 +1420,7 @@ theorem dimH_Icc_zero_one_via_selfSimilarCovering : dimH (Set.Icc (0 : ℝ) 1) =
             dist x y ≤ (1 / (2 * (b : ℝ))) * Metric.diam (adicInterval b p)}.ncard : ℝ) ≤ 2 := by
         rintro p q ⟨j₁, rfl⟩
         let S₀ : Set (Σ k : ℕ, Fin (b ^ k)) :=
-          {adicChild b p ⟨j₁.1 - 1, by omega⟩, adicChild b p ⟨min (b - 1) (j₁.1 + 1), by omega⟩}
+          {adicChild b p ⟨j₁.val - 1, by omega⟩, adicChild b p ⟨min (b - 1) (j₁.val + 1), by omega⟩}
         have hS_sub : {r ∈ adicChildren b p | r ≠ adicChild b p j₁ ∧
             ∃ x ∈ adicInterval b (adicChild b p j₁), ∃ y ∈ adicInterval b r,
               dist x y ≤ (1 / (2 * (b : ℝ))) * Metric.diam (adicInterval b p)} ⊆ S₀ := by
@@ -1425,12 +1437,12 @@ theorem dimH_Icc_zero_one_via_selfSimilarCovering : dimH (Set.Icc (0 : ℝ) 1) =
           have hy0 := (div_le_iff₀ hpow1).mp (by simpa [adicChild] using hy.1)
           have hy' := (le_div_iff₀ hpow1).mp (by simpa [adicChild] using hy.2)
           have hdiff := abs_lt.mp hbound
-          have h1 : (j₁.1 : ℤ) - (j₂.1 : ℤ) < 2 := by
-            exact_mod_cast (by linarith : (j₁.1 : ℝ) - j₂.1 < 2)
-          have h2 : -(2 : ℤ) < (j₁.1 : ℤ) - (j₂.1 : ℤ) := by
-            exact_mod_cast (by linarith : -(2 : ℝ) < j₁.1 - j₂.1)
-          have hne_j : j₂.1 ≠ j₁.1 := fun heq ↦ hne (congrArg (adicChild b p) (Fin.ext heq))
-          rcases (by omega : j₂.1 = j₁.1 - 1 ∨ j₂.1 = min (b - 1) (j₁.1 + 1)) with h | h
+          have h1 : (j₁.val : ℤ) - (j₂.val : ℤ) < 2 := by
+            exact_mod_cast (by linarith : (j₁.val : ℝ) - j₂.val < 2)
+          have h2 : -(2 : ℤ) < (j₁.val : ℤ) - (j₂.val : ℤ) := by
+            exact_mod_cast (by linarith : -(2 : ℝ) < j₁.val - j₂.val)
+          have hne_j : j₂.val ≠ j₁.val := fun heq ↦ hne (congrArg (adicChild b p) (Fin.ext heq))
+          rcases (by omega : j₂.val = j₁.val - 1 ∨ j₂.val = min (b - 1) (j₁.val + 1)) with h | h
           · left; exact congrArg (adicChild b p) (Fin.ext (by omega))
           · right; exact congrArg (adicChild b p) (Fin.ext (by omega))
         exact (Nat.cast_le.mpr ((Set.ncard_le_ncard hS_sub (Set.toFinite S₀)).trans

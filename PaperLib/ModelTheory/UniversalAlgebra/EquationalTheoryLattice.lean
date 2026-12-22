@@ -69,6 +69,8 @@ equational theory `T`. All results are proved unconditionally under standard Lea
   `doi:10.1007/978-3-0348-0018-1`.
 * R. N. McKenzie, G. F. McNulty, and W. F. Taylor, *Algebras, Lattices, Varieties*, Vol. I,
   AMS Chelsea Publishing, 2018, `doi:10.1090/chel/383.h`.
+* Juan P. Aguilera, Nick Bezhanishvili, Tenyo Takahashi, *The Cardinalities of Intervals of
+  Equational Theories and Logics*, arXiv:2603.27203 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -297,7 +299,7 @@ theorem isCompactElement_closure_of_finite {Φ : Set L.FinEquation} (hΦ : Φ.Fi
   have hmem : ∀ e ∈ Φ, ∃ F : Finset (EqTheory L),
       (F : Set (EqTheory L)) ⊆ S ∧ Derives (⋃ T ∈ F, (T : Set L.FinEquation)) e.2.1 e.2.2 := by
     intro e he
-    have hder : Derives (⋃ T : S, (T.1 : Set L.FinEquation)) e.2.1 e.2.2 := by
+    have hder : Derives (⋃ T : S, (T.val : Set L.FinEquation)) e.2.1 e.2.2 := by
       have h1 : e ∈ sSup S := hle (subset_closure Φ he)
       rw [sSup_eq_closure_biUnion, mem_closure_iff] at h1
       simpa only [Set.iUnion_coe_set] using h1
@@ -445,7 +447,7 @@ instance instInhabited : Inhabited (EqTheoryExt T) := ⟨⊥⟩
 `Set.Ici T`. -/
 @[expose] def orderIsoIci (T : EqTheory L) : EqTheoryExt T ≃o Set.Ici T where
   toFun Θ := ⟨Θ.val, Θ.le_val⟩
-  invFun Θ := ⟨Θ.1, Θ.2⟩
+  invFun Θ := ⟨Θ.val, Θ.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -454,7 +456,7 @@ instance instInhabited : Inhabited (EqTheoryExt T) := ⟨⊥⟩
     (orderIsoIci T Θ : EqTheory L) = Θ.val := by rfl
 
 @[simp, grind =] lemma orderIsoIci_symm_apply (Θ : Set.Ici T) :
-    ((orderIsoIci T).symm Θ).val = Θ.1 := by rfl
+    ((orderIsoIci T).symm Θ).val = Θ.val := by rfl
 
 /-- Underlying theory of `sSup S` for a nonempty family `S` in `EqTheoryExt T` equals
 `sSup (val '' S)` directly in `EqTheory L`. -/

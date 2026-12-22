@@ -6,9 +6,13 @@ public import TauCeti.Probability.PopulationSampling.Finite
 
 import TauCeti.Probability.Distributions.Multinomial.Moments
 import TauCeti.Probability.Distributions.Multinomial.Sampling
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 import TauCeti.Probability.McDiarmid.Basic
-import TauCeti.Probability.Moments.SampleMean
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Nonparametric Bootstrap Laws, Multinomial Multiplicity Weights, and Conditional Concentration
@@ -39,6 +43,11 @@ separation witnesses on $\mathrm{Fin}\,2 \to \mathbb{R}$.
 - `ProbabilityTheory.hasSubgaussianMGF_bootstrapSampleLaw_of_bounded_differences`,
   `ProbabilityTheory.measureReal_bootstrapSampleLaw_sub_integral_ge_le`: conditional McDiarmid
   sub-Gaussian concentration under `ProbabilityTheory.bootstrapSampleLaw`.
+
+## References
+
+* Leonardo Cella, Ryan Martin, *Direct and approximately valid probabilistic inference on a
+  class of statistical functionals*, arXiv:2112.10232 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -472,7 +481,7 @@ theorem one_sub_exp_neg_div_le_measureReal_one_le_resampleCount {ι κ : Type*} 
         ≤ Real.exp (-(Fintype.card κ : ℝ)⁻¹) ^ Fintype.card ι :=
           pow_le_pow_left₀ hnonneg hstep (Fintype.card ι)
       _ = Real.exp ((Fintype.card ι : ℝ) * (-(Fintype.card κ : ℝ)⁻¹)) :=
-          (Real.exp_nat_mul (-(Fintype.card κ : ℝ)⁻¹) (Fintype.card ι)).symm
+          (Real.exp_natCast_mul (Fintype.card ι) (-(Fintype.card κ : ℝ)⁻¹)).symm
       _ = Real.exp (-(Fintype.card ι : ℝ) / (Fintype.card κ : ℝ)) := by
           congr 1
           ring

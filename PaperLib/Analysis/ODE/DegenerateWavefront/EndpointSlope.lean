@@ -43,6 +43,12 @@ Asymptotic slope formulas for the flux quotient `z(r) / D(r)` and reconstructed 
 * `ODE.tendsto_deriv_of_isClassicalTWOn_right_finite`,
   `ODE.tendsto_deriv_of_isClassicalTWOn_right_infinite`
 * `ODE.tendsto_flux_div_diffusivity_left_of_contDiffOn`
+
+## References
+
+* Diego Berti, Andrea Corli, Luisa Malaguti, *Wavefronts for degenerate diffusion-convection
+  reaction equations with sign-changing diffusivity*, arXiv:2011.01034 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

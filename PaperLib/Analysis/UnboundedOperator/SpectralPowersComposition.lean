@@ -26,6 +26,12 @@ This module extends `PaperLib.Analysis.UnboundedOperator.SpectralPowers` with:
 * `LinearPMap.mem_rpow_two_domain_iff`, `LinearPMap.rpow_two_apply`,
   `LinearPMap.hasLowerBound_rpow_two`
 * `LinearPMap.rpow_zero_domain`, `LinearPMap.rpow_zero_apply`
+
+## References
+
+* Kaïs Ammari, Farhat Shel, Zhuangyi Liu, *Note on stability of an abstract coupled
+  hyperbolic-parabolic system: singular case*, arXiv:2211.15821 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -60,26 +66,30 @@ private lemma spectralPVM_diag_apply {L : H →ₗ.[ℂ] H} (hL : IsSelfAdjoint 
     (L.spectralPVM hL).diag (L u) =
       ((L.spectralPVM hL).diag (u : H)).withDensity (fun r : ℝ ↦ ENNReal.ofReal (r ^ 2)) := by
   set P := L.spectralPVM hL; have hId := borelFunc_id hL
-  have hu_id : (u : H) ∈ (borelFunc L hL id measurable_id).domain := hId.symm ▸ u.2
-  have hlim : Tendsto (fun n : ℕ ↦ P.integral (borelCutSymbol id measurable_id n) (u : H))
+  have hu_id : (u : H) ∈ (borelFunc L hL id measurable_id).domain := hId.symm ▸ u.property
+  set cut : ℕ → BoundedBorelFunction ℝ := fun n ↦
+    BoundedBorelFunction.truncate (fun r : ℝ ↦ ((id r : ℝ) : ℂ))
+      (Complex.continuous_ofReal.measurable.comp measurable_id) (n : ℝ)
+  have hlim : Tendsto (fun n : ℕ ↦ P.integral (cut n) (u : H))
       atTop (𝓝 (L u)) := by
     have h := tendsto_borelFunc_apply hL measurable_id ⟨(u : H), hu_id⟩
-    rwa [pmap_congr_apply hId hu_id u.2] at h
-  have hint_sq := (mem_domain_iff_integrable_sq hL (u : H)).mp u.2
+    rwa [pmap_congr_apply hId hu_id u.property] at h
+  have hint_sq := (mem_domain_iff_integrable_sq hL (u : H)).mp u.property
   refine Measure.ext fun B hB ↦ ?_; rw [withDensity_apply _ hB]
   have hproj_lim : Tendsto
-      (fun n : ℕ ↦ ‖P.proj B hB (P.integral (borelCutSymbol id measurable_id n) (u : H))‖ ^ 2)
+      (fun n : ℕ ↦ ‖P.proj B hB (P.integral (cut n) (u : H))‖ ^ 2)
       atTop (𝓝 (‖P.proj B hB (L u)‖ ^ 2)) :=
     (((P.proj B hB).continuous.tendsto (L u) |>.comp hlim).norm).pow 2
   have hstep (n : ℕ) :
-      ‖P.proj B hB (P.integral (borelCutSymbol id measurable_id n) (u : H))‖ ^ 2 =
+      ‖P.proj B hB (P.integral (cut n) (u : H))‖ ^ 2 =
         ∫ r : ℝ, B.indicator (fun r ↦ if |r| ≤ (n : ℝ) then r ^ 2 else 0) r ∂(P.diag (u : H)) := by
     rw [← P.integral_indicator hB, ← mul_apply_eq_comp, ← map_mul, P.norm_sq_integral_apply]
     refine integral_congr_ae (Eventually.of_forall fun r ↦ ?_)
     by_cases hr : r ∈ B
-    · simp only [BoundedBorelFunction.mul_apply, BoundedBorelFunction.indicator_apply,
-        Set.indicator_of_mem hr, BoundedBorelFunction.one_apply, one_mul, borelCutSymbol_apply,
-        id_eq]; split_ifs <;> simp [Complex.norm_real, sq_abs]
+    · simp only [_root_.mul_apply, BoundedBorelFunction.indicator_apply, Set.indicator_of_mem hr,
+        _root_.one_apply, one_mul, cut, BoundedBorelFunction.truncate_apply, Set.indicator_apply,
+        Set.mem_ofPred_eq, id_eq, Complex.norm_real, Real.norm_eq_abs]
+      split_ifs <;> simp [sq_abs]
     · simp [hr]
   simp_rw [hstep] at hproj_lim
   have hdom_lim : Tendsto
@@ -143,10 +153,16 @@ theorem borelFunc_borelFunc {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
       ProjValMeasure.map_diag,
       integrable_map_measure ((hg.pow_const 2).aestronglyMeasurable) hf.aemeasurable]; rfl
   refine LinearPMap.ext hdom fun x hx1 hx2 ↦ ?_
-  have hcut (n : ℕ) : (B.spectralPVM hB).integral (borelCutSymbol g hg n) x =
-      (A.spectralPVM hA).integral (borelCutSymbol (g ∘ f) (hg.comp hf) n) x := by
+  have hcut (n : ℕ) :
+      (B.spectralPVM hB).integral
+        (BoundedBorelFunction.truncate (fun r : ℝ ↦ (g r : ℂ))
+          (Complex.continuous_ofReal.measurable.comp hg) (n : ℝ)) x =
+      (A.spectralPVM hA).integral
+        (BoundedBorelFunction.truncate (fun r : ℝ ↦ ((g ∘ f) r : ℂ))
+          (Complex.continuous_ofReal.measurable.comp (hg.comp hf)) (n : ℝ)) x := by
     rw [spectralPVM_borelFunc, ProjValMeasure.integral_map]
-    congr 2; ext r; simp [BoundedBorelFunction.compStarAlgHom'_apply]
+    congr 2; ext r
+    simp [BoundedBorelFunction.truncate_apply, Set.indicator_apply]
   have h1 := tendsto_borelFunc_apply hB hg ⟨x, hx1⟩; simp_rw [hcut] at h1
   exact tendsto_nhds_unique h1 (tendsto_borelFunc_apply hA (hg.comp hf) ⟨x, hx2⟩)
 
@@ -197,8 +213,8 @@ theorem rpow_two_apply {L : H →ₗ.[ℂ] H} (hL : IsSelfAdjoint L) (hL_nn : L.
     L.rpow hL hL_nn 2 ⟨u, (mem_rpow_two_domain_iff hL hL_nn u).mpr ⟨hu, hLu⟩⟩ =
       L ⟨L ⟨u, hu⟩, hLu⟩ := by
   set P := L.spectralPVM hL
-  have hz : -(1 : ℂ) ∈ L.resolventSet := by
-    simpa using hL_nn.neg_ofReal_mem_resolventSet hL zero_lt_one
+  have hz : -(1 : ℂ) ∈ L.continuousResolventSet := by
+    simpa using hL_nn.neg_ofReal_mem_continuousResolventSet hL zero_lt_one
   set sSym : BoundedBorelFunction ℝ := -nonnegResolventSymbol 1 zero_lt_one
   set R : H →L[ℂ] H := -L.resolvent (-(1 : ℂ))
   have hR_eq : R = P.integral sSym := by
@@ -223,32 +239,31 @@ theorem rpow_two_apply {L : H →ₗ.[ℂ] H} (hL : IsSelfAdjoint L) (hL_nn : L.
     simp only [mul_apply_eq_comp, _root_.sub_apply, one_apply_eq_self]
   set hu2 : u ∈ (L.rpow hL hL_nn 2).domain := (mem_rpow_two_domain_iff hL hL_nn u).mpr ⟨hu, hLu⟩
   have hsSym_apply (r : ℝ) : sSym r = (((1 + max r 0)⁻¹ : ℝ) : ℂ) := by
-    simp only [sSym, BoundedBorelFunction.neg_apply, nonnegResolventSymbol_apply,
-      Complex.ofReal_one]
+    simp only [sSym, _root_.neg_apply, nonnegResolventSymbol_apply, Complex.ofReal_one]
     rw [show -(1 : ℂ) - ((max r 0 : ℝ) : ℂ) = -(((1 + max r 0 : ℝ) : ℂ)) by push_cast; ring,
       inv_neg, neg_neg, Complex.ofReal_inv]
+  set cut : ℕ → BoundedBorelFunction ℝ := fun n ↦
+    BoundedBorelFunction.truncate (fun r : ℝ ↦ (((max r 0) ^ (2 : ℝ) : ℝ) : ℂ))
+      (Complex.continuous_ofReal.measurable.comp (measurable_max_zero_rpow 2)) (n : ℝ)
   have hlim1 : Tendsto
-      (fun n : ℕ ↦ (R * R) (P.integral
-        (borelCutSymbol (fun r : ℝ ↦ (max r 0) ^ (2 : ℝ)) (measurable_max_zero_rpow 2) n) u))
+      (fun n : ℕ ↦ (R * R) (P.integral (cut n) u))
       atTop (𝓝 ((R * R) (L.rpow hL hL_nn 2 ⟨u, hu2⟩))) :=
     ((R * R).continuous.tendsto _).comp (tendsto_rpow_apply hL hL_nn 2 ⟨u, hu2⟩)
   have hstep (n : ℕ) :
-      (R * R) (P.integral
-        (borelCutSymbol (fun r : ℝ ↦ (max r 0) ^ (2 : ℝ)) (measurable_max_zero_rpow 2) n) u) =
-        P.integral (sSym * sSym *
-          borelCutSymbol (fun r : ℝ ↦ (max r 0) ^ (2 : ℝ)) (measurable_max_zero_rpow 2) n) u := by
+      (R * R) (P.integral (cut n) u) = P.integral (sSym * sSym * cut n) u := by
     rw [hR_eq, ← mul_apply_eq_comp, ← map_mul, ← map_mul]
   simp_rw [hstep] at hlim1
   have hlim2 : Tendsto
-      (fun n : ℕ ↦ P.integral (sSym * sSym *
-        borelCutSymbol (fun r : ℝ ↦ (max r 0) ^ (2 : ℝ)) (measurable_max_zero_rpow 2) n) u)
+      (fun n : ℕ ↦ P.integral (sSym * sSym * cut n) u)
       atTop (𝓝 (P.integral ((1 - sSym) * (1 - sSym)) u)) := by
-    refine P.tendsto_integral_apply_filter_of_dominated_convergence (M := 1)
+    refine P.tendsto_integral_apply_filter_of_dominated_convergence (M := 1) u
       (Eventually.of_forall fun _ ↦ Eventually.of_forall fun r ↦ ?_)
-      (Eventually.of_forall fun r ↦ ?_) u
+      (Eventually.of_forall fun r ↦ ?_)
     · set t : ℝ := max r 0; have ht : 0 ≤ t := le_max_right r 0
       have hpos : 0 < 1 + t := by linarith
-      simp only [BoundedBorelFunction.mul_apply, hsSym_apply, borelCutSymbol_apply]; split_ifs
+      simp only [_root_.mul_apply, hsSym_apply, cut, BoundedBorelFunction.truncate_apply,
+        Set.indicator_apply, Set.mem_ofPred_eq, Complex.norm_real, Real.norm_eq_abs]
+      split_ifs
       · rw [Real.rpow_two, show ((t : ℝ) ^ 2 : ℝ) = t * t from sq t]
         have hval : (((1 + t)⁻¹ : ℝ) : ℂ) * (((1 + t)⁻¹ : ℝ) : ℂ) * ((t * t : ℝ) : ℂ) =
             (((t / (1 + t)) ^ 2 : ℝ) : ℂ) := by push_cast; field_simp [hpos.ne']
@@ -260,8 +275,9 @@ theorem rpow_two_apply {L : H →ₗ.[ℂ] H} (hL : IsSelfAdjoint L) (hL_nn : L.
       obtain ⟨N, hN⟩ := exists_nat_ge |t ^ (2 : ℝ)|
       refine tendsto_atTop_of_eventually_const (i₀ := N) fun n hn ↦ ?_
       have hrn : |max r 0 ^ (2 : ℝ)| ≤ (n : ℝ) := hN.trans (Nat.cast_le.mpr hn)
-      simp only [BoundedBorelFunction.mul_apply, BoundedBorelFunction.sub_apply,
-        BoundedBorelFunction.one_apply, borelCutSymbol_apply, hrn, ↓reduceIte, hsSym_apply]
+      simp only [_root_.mul_apply, _root_.sub_apply, _root_.one_apply, cut,
+        BoundedBorelFunction.truncate_apply, Set.indicator_apply, Set.mem_ofPred_eq,
+        Complex.norm_real, Real.norm_eq_abs, hrn, ↓reduceIte, hsSym_apply]
       rw [Real.rpow_two]
       have hreal : (1 + t)⁻¹ * (1 + t)⁻¹ * t ^ 2 = (1 - (1 + t)⁻¹) * (1 - (1 + t)⁻¹) := by
         field_simp [hpos.ne']; ring
@@ -278,7 +294,7 @@ theorem rpow_two_apply {L : H →ₗ.[ℂ] H} (hL : IsSelfAdjoint L) (hL_nn : L.
 theorem hasLowerBound_rpow_two {L : H →ₗ.[ℂ] H} (hL : IsSelfAdjoint L) (hL_nn : L.IsNonnegative)
     {c₀ : ℝ} (hc₀ : 0 < c₀) (hLb : L.HasLowerBound c₀) :
     (L.rpow hL hL_nn 2).HasLowerBound (c₀ ^ 2) := by
-  intro x; obtain ⟨hx1, hx2⟩ := (mem_rpow_two_domain_iff hL hL_nn (x : H)).mp x.2
+  intro x; obtain ⟨hx1, hx2⟩ := (mem_rpow_two_domain_iff hL hL_nn (x : H)).mp x.property
   rw [show x = ⟨(x : H), (mem_rpow_two_domain_iff hL hL_nn (x : H)).mpr ⟨hx1, hx2⟩⟩ from
       Subtype.ext rfl, rpow_two_apply hL hL_nn hx1 hx2,
     (hL.isFormalAdjoint ⟨(x : H), hx1⟩ ⟨L ⟨(x : H), hx1⟩, hx2⟩).symm, inner_self_eq_norm_sq]
@@ -306,14 +322,18 @@ theorem rpow_zero_apply {L : H →ₗ.[ℂ] H} (hL : IsSelfAdjoint L) (hL_nn : L
   set P := L.spectralPVM hL
   have hlim := tendsto_rpow_apply hL hL_nn 0 x
   have hconst : ∀ n : ℕ, 1 ≤ n →
-      P.integral (borelCutSymbol (fun r : ℝ ↦ (max r 0) ^ (0 : ℝ))
-        (measurable_max_zero_rpow 0) n) (x : H) = (x : H) := by
+      P.integral
+        (BoundedBorelFunction.truncate (fun r : ℝ ↦ (((max r 0) ^ (0 : ℝ) : ℝ) : ℂ))
+          (Complex.continuous_ofReal.measurable.comp (measurable_max_zero_rpow 0)) (n : ℝ))
+        (x : H) = (x : H) := by
     intro n hn
-    have hsym : borelCutSymbol (fun r : ℝ ↦ (max r 0) ^ (0 : ℝ))
-        (measurable_max_zero_rpow 0) n = 1 := by
+    have hsym :
+        BoundedBorelFunction.truncate (fun r : ℝ ↦ (((max r 0) ^ (0 : ℝ) : ℝ) : ℂ))
+          (Complex.continuous_ofReal.measurable.comp (measurable_max_zero_rpow 0)) (n : ℝ) = 1 := by
       ext r
-      simp only [borelCutSymbol_apply, Real.rpow_zero, abs_one, BoundedBorelFunction.one_apply]
-      rw [ite_eq_left (Nat.one_le_cast.mpr hn), Complex.ofReal_one]
+      simp only [BoundedBorelFunction.truncate_apply, Set.indicator_apply, Set.mem_ofPred_eq,
+        Real.rpow_zero, Complex.ofReal_one, norm_one, _root_.one_apply]
+      rw [ite_eq_left (Nat.one_le_cast.mpr hn)]
     rw [hsym, map_one, one_apply_eq_self]
   exact tendsto_nhds_unique hlim
     (tendsto_atTop_of_eventually_const (i₀ := 1) fun n hn ↦ hconst n hn)

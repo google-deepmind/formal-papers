@@ -48,6 +48,11 @@ splitting in `Type` (`cotransSplit`) via bounded decidable search.
   `BishopReal.exists_ofRat_between`, `BishopReal.exists_natCast_gt`,
   `BishopReal.cotransSplit`: compatibility of rational embeddings, density, Archimedean upper
   bounds, and `Type`-valued constructive comparison splitting.
+
+## References
+
+* Douglas S. Bridges, *Monotone convergence theorems equivalent to Markov's principle*,
+  arXiv:2606.08863 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

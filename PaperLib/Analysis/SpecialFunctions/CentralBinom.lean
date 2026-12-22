@@ -31,6 +31,11 @@ half-power generating series on $(-1, 1)$.
 * `Real.sum_range_centralBinomHalf_mul`, `Real.summable_abs_ringChoose_one_half`,
   `Real.tsum_abs_ringChoose_one_half`, `Real.hasSum_centralBinomHalf_mul_pow`,
   `Real.hasSum_ringChoose_one_half_mul_pow`.
+
+## References
+
+* Xiaodong Cao, Hongmin Xu, Xu You, *Multiple-correction and Faster Approximation*,
+  arXiv:1409.0968 (2014) (source licensed under CC BY 3.0).
 -/
 
 public section

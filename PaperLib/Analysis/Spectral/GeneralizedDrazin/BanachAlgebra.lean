@@ -34,6 +34,11 @@ formula, and the square characterization.
   `gDrazinInverse_mul_swap`, `isGDrazinInvertible_of_sq`, `IsGDrazinInvertible.pow_two`,
   `isGDrazinInvertible_sq_iff`.
 * Concrete witnesses on `ℂ` and bounded operators on `ℂ × ℂ` and `ℕ →ᵇ ℂ`.
+
+## References
+
+* Huanyin Chen, Marjan Sheibani, *The g-Drazin invertibility in a Banach algebra*,
+  arXiv:2203.07568 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

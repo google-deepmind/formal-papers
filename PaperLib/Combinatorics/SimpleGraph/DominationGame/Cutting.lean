@@ -35,6 +35,11 @@ All theorems are proved under standard Lean axioms.
   `SimpleGraph.gameDominationNumber_le_cutEdge`,
   `SimpleGraph.stallerGameDominationNumber_le_cutEdge`,
   `SimpleGraph.gameDominationNumber_lt_cutEdge_top_fin_two`.
+
+## References
+
+* Tanja Dravec, Daniel P. Johnston, Sandi Klavžar, *Domination game and total domination game
+  played on Sierpiński graphs*, arXiv:2608.21225 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,8 +145,8 @@ def pendantCutEdgeSet (G : SimpleGraph V) (E : Set (Sym2 V)) :
     SimpleGraph (V ⊕ {d : G.Dart // s(d.fst, d.snd) ∈ E}) where
   Adj
     | Sum.inl x, Sum.inl y => G.Adj x y ∧ s(x, y) ∉ E
-    | Sum.inl x, Sum.inr d => x = d.1.fst
-    | Sum.inr d, Sum.inl x => x = d.1.fst
+    | Sum.inl x, Sum.inr d => x = d.val.fst
+    | Sum.inr d, Sum.inl x => x = d.val.fst
     | Sum.inr _, Sum.inr _ => False
   symm := ⟨by
     rintro (x | d₁) (y | d₂) h
@@ -156,8 +161,8 @@ theorem pendantCutEdgeSet_def (G : SimpleGraph V) (E : Set (Sym2 V))
     {a b : V ⊕ {d : G.Dart // s(d.fst, d.snd) ∈ E}} :
     (G.pendantCutEdgeSet E).Adj a b ↔ match a, b with
       | Sum.inl x, Sum.inl y => G.Adj x y ∧ s(x, y) ∉ E
-      | Sum.inl x, Sum.inr d => x = d.1.fst
-      | Sum.inr d, Sum.inl x => x = d.1.fst
+      | Sum.inl x, Sum.inr d => x = d.val.fst
+      | Sum.inr d, Sum.inl x => x = d.val.fst
       | Sum.inr _, Sum.inr _ => False := by cases a <;> cases b <;> rfl
 
 @[simp, grind =] lemma pendantCutEdgeSet_adj_inl_inl (G : SimpleGraph V) (E : Set (Sym2 V))
@@ -166,11 +171,11 @@ theorem pendantCutEdgeSet_def (G : SimpleGraph V) (E : Set (Sym2 V))
 
 @[simp, grind =] lemma pendantCutEdgeSet_adj_inl_inr (G : SimpleGraph V) (E : Set (Sym2 V)) (x : V)
     (d : {d : G.Dart // s(d.fst, d.snd) ∈ E}) :
-    (G.pendantCutEdgeSet E).Adj (Sum.inl x) (Sum.inr d) ↔ x = d.1.fst := Iff.rfl
+    (G.pendantCutEdgeSet E).Adj (Sum.inl x) (Sum.inr d) ↔ x = d.val.fst := Iff.rfl
 
 @[simp, grind =] lemma pendantCutEdgeSet_adj_inr_inl (G : SimpleGraph V) (E : Set (Sym2 V))
     (d : {d : G.Dart // s(d.fst, d.snd) ∈ E}) (x : V) :
-    (G.pendantCutEdgeSet E).Adj (Sum.inr d) (Sum.inl x) ↔ x = d.1.fst := Iff.rfl
+    (G.pendantCutEdgeSet E).Adj (Sum.inr d) (Sum.inl x) ↔ x = d.val.fst := Iff.rfl
 
 @[simp] lemma not_pendantCutEdgeSet_adj_inr_inr (G : SimpleGraph V) (E : Set (Sym2 V))
     (d₁ d₂ : {d : G.Dart // s(d.fst, d.snd) ∈ E}) :
@@ -216,7 +221,7 @@ def cutEdgeIsoPendantCutEdgeSetSingleton [DecidableEq V] (G : SimpleGraph V) {u 
     | Sum.inr true => Sum.inr ⟨⟨(v, u), huv.symm⟩, Set.mem_singleton_iff.mpr Sym2.eq_swap⟩
   invFun
     | Sum.inl x => Sum.inl x
-    | Sum.inr d => Sum.inr (decide (d.1.fst = v))
+    | Sum.inr d => Sum.inr (decide (d.val.fst = v))
   left_inv
     | Sum.inl _ => rfl
     | Sum.inr false => congrArg Sum.inr (decide_eq_false (G.ne_of_adj huv))
@@ -270,12 +275,12 @@ private lemma image_cutEdgeIsoPendantCutEdgeSetSingleton_union_pendants [Decidab
       · exact (G.inl_notMem_pendantCutEdgeSetPendants _ _ hp).elim
   · refine ⟨fun _ ↦ Or.inr (G.inr_mem_pendantCutEdgeSetPendants _ d), fun _ ↦ ?_⟩
     refine ⟨iso.symm (Sum.inr d), ?_, iso.apply_symm_apply (Sum.inr d)⟩
-    exact Or.inr (inr_mem_cutEdgePendants (decide (d.1.fst = v)))
+    exact Or.inr (inr_mem_cutEdgePendants (decide (d.val.fst = v)))
 
 private def pendantCutEdgeSetProj {G : SimpleGraph V} {E : Set (Sym2 V)} :
     V ⊕ {d : G.Dart // s(d.fst, d.snd) ∈ E} → V
   | Sum.inl y => y
-  | Sum.inr d => d.1.fst
+  | Sum.inr d => d.val.fst
 
 private lemma preimage_inl_closedNeighborSet_pendantCutEdgeSet_subset (G : SimpleGraph V)
     (E : Set (Sym2 V)) (m : V ⊕ {d : G.Dart // s(d.fst, d.snd) ∈ E}) :

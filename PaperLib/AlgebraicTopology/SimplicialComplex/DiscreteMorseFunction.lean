@@ -65,6 +65,8 @@ acyclicity, and discrete Morse realization of gradient vector fields on finite p
   **48** (2002), Art. B48c.
 * M. K. Chari, *On discrete Morse functions and combinatorial decompositions*, Discrete Mathematics
   **217** (2000), no. 1–3, 101–113, `doi:10.1016/s0012-365x(99)00258-7`.
+* Shiquan Ren, Chong Wang, Chengyuan Wu, Jie Wu, *On The Discrete Morse Functions for
+  Hypergraphs*, arXiv:2108.02384 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -497,31 +499,32 @@ with respect to a pairing $W$: either $(x, y) \in W$ is an upward reversed arrow
 unpaired codimension-one face of $x$ (`(y, x) \notin W`) giving a downward Hasse arrow. -/
 @[expose] def FormanStep (K : PreAbstractSimplicialComplex V) (W : Set (Finset V × Finset V))
     (x y : TauCeti.SetLike.Face K) : Prop :=
-  (x.1, y.1) ∈ W ∨ (y.1 ⊆ x.1 ∧ x.1.card = y.1.card + 1 ∧ (y.1, x.1) ∉ W)
+  (x.val, y.val) ∈ W ∨ (y.val ⊆ x.val ∧ x.val.card = y.val.card + 1 ∧ (y.val, x.val) ∉ W)
 
 /-- Definitional characterization of `PreAbstractSimplicialComplex.FormanStep`. -/
 theorem formanStep_def (K : PreAbstractSimplicialComplex V) (W : Set (Finset V × Finset V))
     (x y : TauCeti.SetLike.Face K) : K.FormanStep W x y ↔
-      (x.1, y.1) ∈ W ∨ (y.1 ⊆ x.1 ∧ x.1.card = y.1.card + 1 ∧ (y.1, x.1) ∉ W) := Iff.rfl
+      (x.val, y.val) ∈ W ∨ (y.val ⊆ x.val ∧ x.val.card = y.val.card + 1 ∧ (y.val, x.val) ∉ W) :=
+        Iff.rfl
 
 private lemma exists_fin_chain_of_transGen {X : Type*} {R : X → X → Prop} {x y : X}
     (h : Relation.TransGen R x y) : ∃ (m : ℕ) (g : Fin (m + 2) → X),
       g 0 = x ∧ g (Fin.last (m + 1)) = y ∧ ∀ i : Fin (m + 1), R (g i.castSucc) (g i.succ) := by
   induction h with
   | @single b hxy =>
-    refine ⟨0, fun i ↦ if i.1 = 0 then x else b, rfl, by simp, fun i ↦ ?_⟩
-    have hi : i.1 = 0 := Nat.lt_one_iff.mp i.2
+    refine ⟨0, fun i ↦ if i.val = 0 then x else b, rfl, by simp, fun i ↦ ?_⟩
+    have hi : i.val = 0 := Nat.lt_one_iff.mp i.isLt
     simpa only [Fin.val_castSucc, hi, ↓reduceIte, Fin.val_succ, zero_add, one_ne_zero] using hxy
   | @tail b c _ hbc ih =>
     obtain ⟨m, g, hg0, hglast, hstep⟩ := ih
-    refine ⟨m + 1, fun k ↦ if hk : k.1 < m + 2 then g ⟨k.1, hk⟩ else c,
+    refine ⟨m + 1, fun k ↦ if hk : k.val < m + 2 then g ⟨k.val, hk⟩ else c,
       by simp [hg0], by simp, fun i ↦ ?_⟩
-    by_cases hi : i.1 < m + 1
-    · have hi1 : i.1 < m + 2 := by omega
-      have hi2 : i.1 + 1 < m + 2 := by omega
+    by_cases hi : i.val < m + 1
+    · have hi1 : i.val < m + 2 := by omega
+      have hi2 : i.val + 1 < m + 2 := by omega
       simp only [Fin.val_castSucc, hi1, ↓reduceDIte, Fin.val_succ, hi2]
-      exact hstep ⟨i.1, hi⟩
-    · have hi_eq : i.1 = m + 1 := by have := i.2; omega
+      exact hstep ⟨i.val, hi⟩
+    · have hi_eq : i.val = m + 1 := by have := i.isLt; omega
       have hlast_eq : (⟨m + 1, Nat.lt_succ_self (m + 1)⟩ : Fin (m + 2)) = Fin.last (m + 1) := rfl
       simpa only [Fin.val_castSucc, hi_eq, Nat.lt_succ_self, ↓reduceDIte, Fin.val_succ,
         lt_self_iff_false, hlast_eq, hglast] using hbc
@@ -567,7 +570,7 @@ private lemma transGen_formanStep_self_of_hasClosedFormanPath
       Relation.TransGen (K.FormanStep W) (A i.castSucc) (A i.succ) := fun i ↦ by
     obtain ⟨hw, -, hsub, hcard, hne⟩ := hstep i
     have hs1 : K.FormanStep W (A i.castSucc) (B i) := Or.inl hw
-    have hnotW : ((A i.succ).1, (B i).1) ∉ W := fun hmem ↦
+    have hnotW : ((A i.succ).val, (B i).val) ∉ W := fun hmem ↦
       hne (congrArg Prod.fst (hW.2 _ hw _ hmem (Or.inr (Or.inr (Or.inr rfl)))))
     exact Relation.TransGen.tail (Relation.TransGen.single hs1) (Or.inr ⟨hsub, hcard, hnotW⟩)
   have hreach : ∀ j : Fin (r + 2), j ≠ 0 → Relation.TransGen (K.FormanStep W) (A 0) (A j) :=
@@ -587,7 +590,7 @@ private lemma hasClosedFormanPath_of_transGen_formanStep_self
   let P : ℕ := m + 1
   have hP : 0 < P := Nat.succ_pos m
   obtain ⟨k₀, -, hk₀_min⟩ :=
-    (Finset.range P).exists_min_image (fun k ↦ (c k).1.card) ⟨0, Finset.mem_range.mpr hP⟩
+    (Finset.range P).exists_min_image (fun k ↦ (c k).val.card) ⟨0, Finset.mem_range.mpr hP⟩
   have hc_mod : ∀ n : ℕ, c n = c (n % P) := fun n ↦ by
     have hdiv : ∀ q r : ℕ, c (r + P * q) = c r := by
       intro q r; induction q with
@@ -601,45 +604,46 @@ private lemma hasClosedFormanPath_of_transGen_formanStep_self
   have hd_per : ∀ t : ℕ, d (t + P) = d t := fun t ↦ by dsimp only [d]; rw [← add_assoc, hc_per]
   have hd_step : ∀ t : ℕ, K.FormanStep W (d t) (d (t + 1)) := fun t ↦ by
     dsimp only [d]; rw [← add_assoc]; exact hc_step (k₀ + t)
-  let L : ℕ := (d 0).1.card
-  have hd_min : ∀ t : ℕ, L ≤ (d t).1.card := fun t ↦ by
+  let L : ℕ := (d 0).val.card
+  have hd_min : ∀ t : ℕ, L ≤ (d t).val.card := fun t ↦ by
     dsimp only [L, d]; rw [hc_mod (k₀ + t)]
     exact hk₀_min ((k₀ + t) % P) (Finset.mem_range.mpr (Nat.mod_lt _ hP))
   -- Step 2: Prove by induction that even-indexed steps strictly alternate up in `W` and down.
-  have hpair_step : ∀ t : ℕ, (d (2 * t)).1.card = L →
-      ((d (2 * t)).1, (d (2 * t + 1)).1) ∈ W ∧ (d (2 * t + 2)).1 ⊆ (d (2 * t + 1)).1 ∧
-        (d (2 * t + 1)).1.card = (d (2 * t + 2)).1.card + 1 ∧
-        (d (2 * t)).1 ≠ (d (2 * t + 2)).1 ∧ (d (2 * (t + 1))).1.card = L := by
+  have hpair_step : ∀ t : ℕ, (d (2 * t)).val.card = L →
+      ((d (2 * t)).val, (d (2 * t + 1)).val) ∈ W ∧ (d (2 * t + 2)).val ⊆ (d (2 * t + 1)).val ∧
+        (d (2 * t + 1)).val.card = (d (2 * t + 2)).val.card + 1 ∧
+        (d (2 * t)).val ≠ (d (2 * t + 2)).val ∧ (d (2 * (t + 1))).val.card = L := by
     intro t ht
-    have huv : ((d (2 * t)).1, (d (2 * t + 1)).1) ∈ W := by
+    have huv : ((d (2 * t)).val, (d (2 * t + 1)).val) ∈ W := by
       rcases hd_step (2 * t) with hup | ⟨_, hdown_card, _⟩
       · exact hup
       · have := hd_min (2 * t + 1); omega
-    have hv_card : (d (2 * t + 1)).1.card = L + 1 := by rw [(hW.1 _ huv).2.2.2, ht]
+    have hv_card : (d (2 * t + 1)).val.card = L + 1 := by rw [(hW.1 _ huv).2.2.2, ht]
     rcases hd_step (2 * t + 1) with hvwW | ⟨hsub, hcard, hnotW⟩
     · exfalso
-      have heq_val : (d (2 * t)).1 = (d (2 * t + 1)).1 :=
+      have heq_val : (d (2 * t)).val = (d (2 * t + 1)).val :=
         congrArg Prod.fst (hW.2 _ huv _ hvwW (Or.inr (Or.inr (Or.inl rfl))))
-      have heq_card : (d (2 * t)).1.card = (d (2 * t + 1)).1.card := congrArg Finset.card heq_val
+      have heq_card : (d (2 * t)).val.card = (d (2 * t + 1)).val.card :=
+        congrArg Finset.card heq_val
       omega
-    · change (d (2 * t + 1)).1.card = (d (2 * t + 2)).1.card + 1 at hcard
+    · change (d (2 * t + 1)).val.card = (d (2 * t + 2)).val.card + 1 at hcard
       refine ⟨huv, hsub, hcard, fun heq ↦ hnotW (heq ▸ huv), ?_⟩
-      change (d (2 * t + 2)).1.card = L; omega
-  have hd_even_card : ∀ t : ℕ, (d (2 * t)).1.card = L := by
+      change (d (2 * t + 2)).val.card = L; omega
+  have hd_even_card : ∀ t : ℕ, (d (2 * t)).val.card = L := by
     intro t; induction t with
     | zero => rfl
     | succ t ih => exact (hpair_step t ih).2.2.2.2
   -- Step 3: Extract a closed Forman path of length `m` using `2 * P`-periodicity.
-  refine ⟨m, fun j ↦ (d (2 * j.1)).1, fun i ↦ (d (2 * i.1 + 1)).1, ?_, fun i ↦ ?_⟩
+  refine ⟨m, fun j ↦ (d (2 * j.val)).val, fun i ↦ (d (2 * i.val + 1)).val, ?_, fun i ↦ ?_⟩
   · simp only [Fin.val_zero, mul_zero, Fin.val_last]
     have h2P : d (2 * P) = d 0 := by
       have : 2 * P = (0 + P) + P := by omega
       rw [this, hd_per, hd_per]
     exact congrArg Subtype.val h2P.symm
-  · obtain ⟨huv, hsub, hcard, hne, -⟩ := hpair_step i.1 (hd_even_card i.1)
-    have hidx : 2 * (i.succ : ℕ) = 2 * i.1 + 2 := by rw [Fin.val_succ]; omega
+  · obtain ⟨huv, hsub, hcard, hne, -⟩ := hpair_step i.val (hd_even_card i.val)
+    have hidx : 2 * (i.succ : ℕ) = 2 * i.val + 2 := by rw [Fin.val_succ]; omega
     simp only [Fin.val_castSucc, hidx]
-    exact ⟨huv, (d (2 * i.1 + 2)).2, hsub, hcard, hne⟩
+    exact ⟨huv, (d (2 * i.val + 2)).property, hsub, hcard, hne⟩
 
 /-- Forman's modified Hasse acyclicity characterization: a codimension-one pairing $W$ on $K$ is a
 Forman discrete gradient vector field iff `Relation.TransGen (K.FormanStep W)` is irreflexive. -/
@@ -685,10 +689,10 @@ theorem exists_isDiscreteMorse_gradField_eq_iff_of_finite
   let reachSet (x : TauCeti.SetLike.Face K) : Set (TauCeti.SetLike.Face K) :=
     {y | y = x ∨ Relation.TransGen (K.FormanStep W) x y}
   let f : Finset V → ℝ := fun σ ↦ if h : σ ∈ K then ((reachSet ⟨σ, h⟩).ncard : ℝ) else 0
-  have hf_face : ∀ x : TauCeti.SetLike.Face K, f x.1 = ((reachSet x).ncard : ℝ) :=
-    fun x ↦ by simp [f, x.2]
+  have hf_face : ∀ x : TauCeti.SetLike.Face K, f x.val = ((reachSet x).ncard : ℝ) :=
+    fun x ↦ by simp [f, x.property]
   -- Step 2: Acyclicity makes `f` strictly decrease along every modified Hasse step.
-  have hf_step : ∀ {x y : TauCeti.SetLike.Face K}, K.FormanStep W x y → f y.1 < f x.1 := by
+  have hf_step : ∀ {x y : TauCeti.SetLike.Face K}, K.FormanStep W x y → f y.val < f x.val := by
     intro x y hxy
     have hsub : reachSet y ⊆ reachSet x := by
       rintro z (rfl | hyz)

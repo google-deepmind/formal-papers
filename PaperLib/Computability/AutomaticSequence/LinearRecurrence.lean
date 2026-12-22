@@ -74,6 +74,11 @@ sequences, and finite-ring matrix linear representations:
   `InfiniteWord.not_isLinearlyRecurrentOneSided_impulse`, `InfiniteWord.thueMorseLinearRep`,
   `InfiniteWord.hasAdjacentOnes`, `InfiniteWord.isAutomatic_hasAdjacentOnes`,
   `InfiniteWord.not_isLinearlyRecurrentOneSided_hasAdjacentOnes`.
+
+## References
+
+* Nadav Kohen, *A Linear Representation for Constant Term Sequences mod $p^a$ with Applications
+  to Uniform Recurrence*, arXiv:2503.21988 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

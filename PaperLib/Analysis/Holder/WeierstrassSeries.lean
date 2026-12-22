@@ -35,6 +35,12 @@ and arbitrary phase sequences `φ : ℕ → ℝ`.
   `Monofractal.oscOn_takagiFunction_le`, `Monofractal.continuous_weierstrassFunction`,
   `Monofractal.isBounded_range_weierstrassFunction`, `Monofractal.oscOn_weierstrassFunction_le`:
   specializations to `takagiFunction` (`L = 1`) and `weierstrassFunction` (`L = 2 * Real.pi`).
+
+## References
+
+* Faustin Adiceam, Volodymyr Pavlenkov, Evgeniy Zorin, *Rational Points near Monofractal Curves
+  and the Strong Oscillation Principle*, arXiv:2609.16377 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

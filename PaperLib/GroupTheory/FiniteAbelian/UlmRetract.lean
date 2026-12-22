@@ -132,8 +132,8 @@ theorem finite_torsionBy {A B : Type*} [AddCommGroup A] [AddCommGroup B] {n : �
   have hinj : Function.Injective i :=
     Function.LeftInverse.injective (fun x ↦ DFunLike.congr_fun hri x)
   let f : AddSubgroup.torsionBy A n → AddSubgroup.torsionBy B n :=
-    fun x ↦ ⟨i x.1, (Submodule.mem_torsionBy_iff n (i x.1)).mpr <| by
-      rw [← map_zsmul, (Submodule.mem_torsionBy_iff n x.1).mp x.2, map_zero]⟩
+    fun x ↦ ⟨i x.val, (Submodule.mem_torsionBy_iff n (i x.val)).mpr <| by
+      rw [← map_zsmul, (Submodule.mem_torsionBy_iff n x.val).mp x.property, map_zero]⟩
   exact Finite.of_injective f fun x y hxy ↦ Subtype.ext (hinj (congrArg Subtype.val hxy))
 
 end HasAddRetract
@@ -158,14 +158,14 @@ theorem zero (G : Type*) [AddCommGroup G] (m : ℕ) : HasZModSummands G m 0 :=
 theorem mono_le {G : Type*} [AddCommGroup G] {m c₁ c₂ : ℕ} (hle : c₁ ≤ c₂)
     (h : HasZModSummands G m c₂) : HasZModSummands G m c₁ := by
   let i : (Fin c₁ → ZMod m) →+ (Fin c₂ → ZMod m) :=
-    { toFun := fun f j ↦ if hj : j.1 < c₁ then f ⟨j.1, hj⟩ else 0
+    { toFun := fun f j ↦ if hj : j.val < c₁ then f ⟨j.val, hj⟩ else 0
       map_zero' := by ext j; simp
       map_add' := fun f g ↦ by
         funext j
-        change (if hj : j.1 < c₁ then (f + g) ⟨j.1, hj⟩ else 0) =
-          (if hj : j.1 < c₁ then f ⟨j.1, hj⟩ else 0) +
-          (if hj : j.1 < c₁ then g ⟨j.1, hj⟩ else 0)
-        by_cases hj : j.1 < c₁ <;> simp [hj] }
+        change (if hj : j.val < c₁ then (f + g) ⟨j.val, hj⟩ else 0) =
+          (if hj : j.val < c₁ then f ⟨j.val, hj⟩ else 0) +
+          (if hj : j.val < c₁ then g ⟨j.val, hj⟩ else 0)
+        by_cases hj : j.val < c₁ <;> simp [hj] }
   let r : (Fin c₂ → ZMod m) →+ (Fin c₁ → ZMod m) :=
     { toFun := fun g j ↦ g (Fin.castLE hle j)
       map_zero' := rfl
@@ -174,8 +174,8 @@ theorem mono_le {G : Type*} [AddCommGroup G] {m c₁ c₂ : ℕ} (hle : c₁ ≤
     apply AddMonoidHom.ext
     intro f
     funext j
-    change (if hj : j.1 < c₁ then f ⟨j.1, hj⟩ else 0) = f j
-    simp [j.2]
+    change (if hj : j.val < c₁ then f ⟨j.val, hj⟩ else 0) = f j
+    simp [j.isLt]
   exact HasAddRetract.trans ⟨i, r, hri⟩ h
 
 /-- Pushforward of `HasZModSummands` along an additive retract. -/
@@ -223,7 +223,7 @@ theorem finite_ulmSubgroup_of_finite_torsionBy (G : Type*) [AddCommGroup G] (p k
     [Finite (AddSubgroup.torsionBy G (p : ℤ))] :
     Finite (ulmSubgroup G p k) := by
   let incl : ulmSubgroup G p k → AddSubgroup.torsionBy G (p : ℤ) :=
-    fun x ↦ ⟨x.1, AddSubgroup.torsionBy.nsmul_iff.mpr (mem_ulmSubgroup_iff.mp x.2).2⟩
+    fun x ↦ ⟨x.val, AddSubgroup.torsionBy.nsmul_iff.mpr (mem_ulmSubgroup_iff.mp x.property).2⟩
   exact Finite.of_injective incl fun x y hxy ↦
     Subtype.ext (congrArg (Subtype.val : AddSubgroup.torsionBy G (p : ℤ) → G) hxy)
 
@@ -293,11 +293,11 @@ private lemma ulmQuotientEquivQuot_mk (G : Type*) [AddCommGroup G] (p k : ℕ)
 
 private def ulmSubgroupMap {A B : Type*} [AddCommGroup A] [AddCommGroup B] (f : A →+ B) (p k : ℕ) :
     ulmSubgroup A p k →+ ulmSubgroup B p k where
-  toFun x := ⟨f x.1, mem_ulmSubgroup_iff.mpr <| by
-    rcases mem_ulmSubgroup_iff.mp x.2 with ⟨⟨y, hy⟩, hpx⟩
+  toFun x := ⟨f x.val, mem_ulmSubgroup_iff.mpr <| by
+    rcases mem_ulmSubgroup_iff.mp x.property with ⟨⟨y, hy⟩, hpx⟩
     exact ⟨⟨f y, by rw [← map_nsmul, hy]⟩, by rw [← map_nsmul, hpx, map_zero]⟩⟩
   map_zero' := Subtype.ext (map_zero f)
-  map_add' x y := Subtype.ext (map_add f x.1 y.1)
+  map_add' x y := Subtype.ext (map_add f x.val y.val)
 
 private lemma ulmSubgroupMap_ker_le {A B : Type*} [AddCommGroup A] [AddCommGroup B]
     (f : A →+ B) (p k : ℕ) :
@@ -307,7 +307,8 @@ private lemma ulmSubgroupMap_ker_le {A B : Type*} [AddCommGroup A] [AddCommGroup
   rw [AddMonoidHom.mem_ker, AddMonoidHom.comp_apply, ulmQuotientMk_eq_zero_iff]
   rcases mem_ulmSubgroup_iff.mp hx with ⟨⟨y, hy⟩, hpx⟩
   exact mem_ulmSubgroup_iff.mpr
-    ⟨⟨f y, by rw [← map_nsmul, hy]; rfl⟩, by change p • f x.1 = 0; rw [← map_nsmul, hpx, map_zero]⟩
+    ⟨⟨f y, by rw [← map_nsmul, hy]; rfl⟩,
+      by change p • f x.val = 0; rw [← map_nsmul, hpx, map_zero]⟩
 
 /-- Functorial additive homomorphism $U_p(k, A) \to_+ U_p(k, B)$ induced by any additive
 homomorphism $f : A \to_+ B$. -/
@@ -322,8 +323,8 @@ noncomputable def ulmQuotientMap {A B : Type*} [AddCommGroup A] [AddCommGroup B]
 theorem ulmQuotientMap_mk {A B : Type*} [AddCommGroup A] [AddCommGroup B] (f : A →+ B)
     (p k : ℕ) (x : ulmSubgroup A p k) :
     ulmQuotientMap f p k (ulmQuotientMk A p k x) =
-      ulmQuotientMk B p k ⟨f x.1, mem_ulmSubgroup_iff.mpr <| by
-        rcases mem_ulmSubgroup_iff.mp x.2 with ⟨⟨y, hy⟩, hpx⟩
+      ulmQuotientMk B p k ⟨f x.val, mem_ulmSubgroup_iff.mpr <| by
+        rcases mem_ulmSubgroup_iff.mp x.property with ⟨⟨y, hy⟩, hpx⟩
         exact ⟨⟨f y, by rw [← map_nsmul, hy]⟩, by rw [← map_nsmul, hpx, map_zero]⟩⟩ := by
   have hsymm : (ulmQuotientEquivQuot A p k).symm (ulmQuotientMk A p k x) =
       QuotientAddGroup.mk x :=
@@ -378,8 +379,8 @@ theorem pRank_le_of_hasAddRetract {A B : Type*} [AddCommGroup A] [AddCommGroup B
   have hinj : Function.Injective i :=
     Function.LeftInverse.injective (fun x ↦ DFunLike.congr_fun hri x)
   let f : AddSubgroup.torsionBy A (p : ℤ) → AddSubgroup.torsionBy B (p : ℤ) :=
-    fun x ↦ ⟨i x.1, (Submodule.mem_torsionBy_iff (p : ℤ) (i x.1)).mpr <| by
-      rw [← map_zsmul, (Submodule.mem_torsionBy_iff (p : ℤ) x.1).mp x.2, map_zero]⟩
+    fun x ↦ ⟨i x.val, (Submodule.mem_torsionBy_iff (p : ℤ) (i x.val)).mpr <| by
+      rw [← map_zsmul, (Submodule.mem_torsionBy_iff (p : ℤ) x.val).mp x.property, map_zero]⟩
   have hf : Function.Injective f := fun x y hxy ↦ Subtype.ext (hinj (congrArg Subtype.val hxy))
   have hcard : Nat.card (AddSubgroup.torsionBy A (p : ℤ)) ≤
       Nat.card (AddSubgroup.torsionBy B (p : ℤ)) := Nat.card_le_card_of_injective f hf
@@ -408,14 +409,14 @@ private lemma finite_torsionBy_prod {G H : Type*} [AddCommGroup G] [AddCommGroup
   let e : AddSubgroup.torsionBy (G × H) n ≃
       AddSubgroup.torsionBy G n × AddSubgroup.torsionBy H n :=
     { toFun := fun x ↦
-        (⟨x.1.1, (Submodule.mem_torsionBy_iff n x.1.1).mpr
-            (congrArg Prod.fst ((Submodule.mem_torsionBy_iff n x.1).mp x.2))⟩,
-         ⟨x.1.2, (Submodule.mem_torsionBy_iff n x.1.2).mpr
-            (congrArg Prod.snd ((Submodule.mem_torsionBy_iff n x.1).mp x.2))⟩)
+        (⟨x.val.1, (Submodule.mem_torsionBy_iff n x.val.1).mpr
+            (congrArg Prod.fst ((Submodule.mem_torsionBy_iff n x.val).mp x.property))⟩,
+         ⟨x.val.2, (Submodule.mem_torsionBy_iff n x.val.2).mpr
+            (congrArg Prod.snd ((Submodule.mem_torsionBy_iff n x.val).mp x.property))⟩)
       invFun := fun y ↦
-        ⟨(y.1.1, y.2.1), (Submodule.mem_torsionBy_iff n (y.1.1, y.2.1)).mpr <|
-          Prod.ext ((Submodule.mem_torsionBy_iff n y.1.1).mp y.1.2)
-            ((Submodule.mem_torsionBy_iff n y.2.1).mp y.2.2)⟩
+        ⟨(y.1.val, y.2.val), (Submodule.mem_torsionBy_iff n (y.1.val, y.2.val)).mpr <|
+          Prod.ext ((Submodule.mem_torsionBy_iff n y.1.val).mp y.1.property)
+            ((Submodule.mem_torsionBy_iff n y.2.val).mp y.2.property)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   exact Finite.of_equiv _ e.symm
@@ -433,9 +434,9 @@ theorem pRank_prod_of_finite_torsionBy {G H : Type*} [AddCommGroup G] [AddCommGr
     pRank (G × H) p = pRank G p + pRank H p := by
   have hker : AddSubgroup.torsionBy (G × H) (p : ℤ) =
       (AddSubgroup.torsionBy G (p : ℤ)).prod (AddSubgroup.torsionBy H (p : ℤ)) := by
-    ext x; simp [AddSubgroup.mem_prod, Prod.ext_iff]
+    ext x; simp [AddSubgroup.mem_prod]
   rw [pRank_def, pRank_def, pRank_def, hker, Nat.card_congr (AddSubgroup.prodEquiv _ _).toEquiv,
-    Nat.card_prod, Nat.factorization_mul Nat.card_pos.ne' Nat.card_pos.ne', Finsupp.add_apply]
+    Nat.card_prod, Nat.factorization_mul Nat.card_pos.ne' Nat.card_pos.ne', add_apply]
 
 /-- Finite indexed-product additivity of $p$-rank under finite $p$-socles. -/
 theorem pRank_pi_of_finite_torsionBy {ι : Type*} [Fintype ι] (A : ι → Type*)
@@ -443,7 +444,7 @@ theorem pRank_pi_of_finite_torsionBy {ι : Type*} [Fintype ι] (A : ι → Type*
     [∀ i, Finite (AddSubgroup.torsionBy (A i) (p : ℤ))] :
     pRank (∀ i, A i) p = ∑ i, pRank (A i) p := by
   rw [pRank_def, Nat.card_congr (TauCeti.AddSubgroup.torsionByPiEquiv A (p : ℤ)).toEquiv,
-    Nat.card_pi, Nat.factorization_prod (fun i _ ↦ Nat.card_pos.ne'), Finset.sum_apply']
+    Nat.card_pi, Nat.factorization_prod (fun i _ ↦ Nat.card_pos.ne'), sum_apply]
   exact Finset.sum_congr rfl fun i _ ↦ (pRank_def (A i) p).symm
 
 /-- Binary product additivity of Ulm–Kaplansky invariants under finite $p$-socles. -/
@@ -513,7 +514,7 @@ theorem ulmInvariant_int {p : ℕ} [Fact p.Prime] (k : ℕ) : ulmInvariant ℤ p
     have : Subsingleton (UlmQuotient ℤ p k) :=
       Function.Surjective.subsingleton (ulmQuotientMk_surjective ℤ p k)
     exact Nat.card_eq_one_iff_unique.mpr ⟨inferInstance, inferInstance⟩
-  rw [ulmInvariant_def, hcard, Nat.factorization_one, Finsupp.zero_apply]
+  rw [ulmInvariant_def, hcard, Nat.factorization_one, zero_apply]
 
 /-! ### 4. Stabilization, summability, and `pPrimarySummandCount` -/
 
@@ -522,7 +523,8 @@ private lemma card_ulmSubgroup_eq_card_ulmQuotient_mul' {G : Type*} [AddCommGrou
       Nat.card (UlmQuotient G p k) * Nat.card (ulmSubgroup G p (k + 1)) := by
   let N := (ulmSubgroup G p (k + 1)).addSubgroupOf (ulmSubgroup G p k)
   have hsub : Nat.card N = Nat.card (ulmSubgroup G p (k + 1)) :=
-    Nat.card_congr ⟨fun x ↦ ⟨x.1.1, x.2⟩, fun y ↦ ⟨⟨y.1, ulmSubgroup_succ_le p k y.2⟩, y.2⟩,
+    Nat.card_congr ⟨fun x ↦ ⟨x.val.val, x.property⟩, fun y ↦ ⟨⟨y.val, ulmSubgroup_succ_le p k
+        y.property⟩, y.property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
   have hq : Nat.card (ulmSubgroup G p k ⧸ N) = Nat.card (UlmQuotient G p k) :=
     Nat.card_congr (ulmQuotientEquivQuot G p k).toEquiv
@@ -539,7 +541,7 @@ theorem exists_forall_ulmInvariant_eq_zero (G : Type*) [AddCommGroup G] {p : ℕ
   have hcard_le (k : ℕ) : Nat.card (ulmSubgroup G p (k + 1)) ≤ Nat.card (ulmSubgroup G p k) := by
     have : Finite (ulmSubgroup G p k) := finite_ulmSubgroup_of_finite_torsionBy G p k
     let incl : ulmSubgroup G p (k + 1) → ulmSubgroup G p k :=
-      fun x ↦ ⟨x.1, ulmSubgroup_succ_le p k x.2⟩
+      fun x ↦ ⟨x.val, ulmSubgroup_succ_le p k x.property⟩
     exact Nat.card_le_card_of_injective incl fun x y hxy ↦
       Subtype.ext (congrArg (Subtype.val : ulmSubgroup G p k → G) hxy)
   have hanti : Antitone (fun k ↦ Nat.card (ulmSubgroup G p k)) :=
@@ -725,7 +727,7 @@ theorem pPrimarySummandCount_eq_sum_range {G : Type*} [AddCommGroup G]
     have : Subsingleton (UlmQuotient G p k) :=
       Function.Surjective.subsingleton (ulmQuotientMk_surjective G p k)
     exact Nat.card_eq_one_iff_unique.mpr ⟨inferInstance, inferInstance⟩
-  rw [ulmInvariant_def, hcard, Nat.factorization_one, Finsupp.zero_apply]
+  rw [ulmInvariant_def, hcard, Nat.factorization_one, zero_apply]
 
 /-! ### 5. Concrete `[Nontrivial]` witnesses -/
 

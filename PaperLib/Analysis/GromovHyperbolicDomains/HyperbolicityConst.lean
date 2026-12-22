@@ -42,6 +42,12 @@ and combinatorial trees, and sharp zero, infinite, and nonzero finite witnesses.
   `Metric.fourPointConst_euclidean_fin_two`, `Metric.ripsConst_euclidean_fin_two`,
   `Metric.fourPointConst_diamond_eq_one`, `Metric.fourPointConst_unitSquare_eq_half`,
   `Metric.ripsConst_unitSquare_eq_half`: witnesses.
+
+## References
+
+* Junior Michel, Anier Soria Lorente, Jean Marie-Vilaire, *Sharp Gromov Hyperbolicity Constants
+  for Cartesian Products of Finitely Many Trees*, arXiv:2610.24253 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -374,7 +380,8 @@ theorem fourPointConst_eq_sInf_isDeltaHyperbolic :
 
 /-- `Metric.fourPointConst X = 0` holds iff $X$ is Gromov $0$-hyperbolic. -/
 @[simp] theorem fourPointConst_eq_zero_iff : fourPointConst X = 0 ↔ IsDeltaHyperbolic X 0 := by
-  rw [← le_zero_iff, ← ENNReal.ofReal_zero, fourPointConst_le_ofReal_iff_isDeltaHyperbolic le_rfl]
+  rw [← nonpos_iff_eq_zero, ← ENNReal.ofReal_zero, fourPointConst_le_ofReal_iff_isDeltaHyperbolic
+      le_rfl]
 
 /-- Finiteness of `Metric.fourPointConst X` characterizes `Metric.IsGromovHyperbolicSpace X`. -/
 theorem fourPointConst_lt_top_iff_isGromovHyperbolicSpace :
@@ -541,7 +548,7 @@ variable (X : Type*) [PseudoMetricSpace X]
 
 /-- `Metric.ripsConst X = 0` holds iff $X$ is Rips $0$-hyperbolic. -/
 @[simp] theorem ripsConst_eq_zero_iff : ripsConst X = 0 ↔ IsRipsHyperbolic X 0 := by
-  rw [← le_zero_iff, ← ENNReal.ofReal_zero, isRipsHyperbolic_iff_ripsConst_le le_rfl]
+  rw [← nonpos_iff_eq_zero, ← ENNReal.ofReal_zero, isRipsHyperbolic_iff_ripsConst_le le_rfl]
 
 /-- Finiteness of `ripsConst X` holds iff $X$ is Rips $\delta$-hyperbolic for some $\delta$. -/
 theorem ripsConst_lt_top_iff_exists_isRipsHyperbolic :
@@ -871,10 +878,12 @@ theorem fourPointConst_diamond_eq_one :
 
 private lemma dist_unitSquare_le_one
     (a b : (Set.Icc (0 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) 1 : Set (ℝ × ℝ))) : dist a b ≤ 1 := by
-  change max |a.1.1 - b.1.1| |a.1.2 - b.1.2| ≤ 1
+  change max |a.val.1 - b.val.1| |a.val.2 - b.val.2| ≤ 1
   exact max_le
-    (abs_le.mpr ⟨by linarith [a.2.1.1, b.2.1.2], by linarith [a.2.1.2, b.2.1.1]⟩)
-    (abs_le.mpr ⟨by linarith [a.2.2.1, b.2.2.2], by linarith [a.2.2.2, b.2.2.1]⟩)
+    (abs_le.mpr ⟨by linarith [a.property.1.1, b.property.1.2], by linarith [a.property.1.2,
+        b.property.1.1]⟩)
+    (abs_le.mpr ⟨by linarith [a.property.2.1, b.property.2.2], by linarith [a.property.2.2,
+        b.property.2.1]⟩)
 
 /-- The unit square $[0, 1]^2 \subseteq \mathbb{R} \times \mathbb{R}$ (with the $\ell^\infty$
 metric) has sharp Gromov four-point constant $1/2$. -/

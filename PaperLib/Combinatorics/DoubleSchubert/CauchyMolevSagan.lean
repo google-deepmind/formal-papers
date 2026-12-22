@@ -6,7 +6,8 @@ public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
-import TauCeti.RingTheory.PowerSeries.Geometric
+import TauCeti.RingTheory.PowerSeries.Geometric.Basic
+import TauCeti.RingTheory.PowerSeries.Geometric.Subst
 
 /-!
 # Bivariate Double-Schubert Rings, Positivity Subsemirings, and the Cauchy–Molev–Sagan Identity
@@ -318,7 +319,7 @@ theorem coeff_evalCoeffZero_nonneg_of_mem_diffSubsemiring {P : DoublePoly ℤ}
   | zero => simp
   | one => rw [map_one, MvPolynomial.coeff_one]; split_ifs <;> omega
   | add a b _ _ ha hb =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply]; exact add_nonneg (ha m) (hb m)
+    rw [map_add, AddMonoidAlgebra.coeff_add, add_apply]; exact add_nonneg (ha m) (hb m)
   | mul a b _ _ ha hb =>
     rw [map_mul, MvPolynomial.coeff_mul]
     exact Finset.sum_nonneg fun x _ ↦ mul_nonneg (ha x.1) (hb x.2)
@@ -457,7 +458,8 @@ lemma hsymmNegPrefix_def (d m : ℕ) :
 
 @[simp] theorem hsymmNegPrefix_zero_right {d : ℕ} (hd : 1 ≤ d) : hsymmNegPrefix R d 0 = 0 := by
   have hempty : IsEmpty (Sym (Fin 0) d) := ⟨fun s ↦ by
-    obtain ⟨x, -⟩ := Multiset.card_pos_iff_exists_mem.mp (by rw [s.2]; omega); exact Fin.elim0 x⟩
+    obtain ⟨x, -⟩ :=
+        Multiset.card_pos_iff_exists_mem.mp (by rw [s.property]; omega); exact Fin.elim0 x⟩
   simp [hsymmNegPrefix_def, MvPolynomial.hsymm]
 
 @[simp] lemma vars_hsymmNegPrefix (d m : ℕ) : (hsymmNegPrefix R d m).vars = ∅ := MvPolynomial.vars_C

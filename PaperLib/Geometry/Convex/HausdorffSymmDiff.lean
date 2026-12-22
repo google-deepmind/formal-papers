@@ -53,6 +53,11 @@ For convex subsets of finite-dimensional real normed and inner product spaces, t
   `Convex.setIntegral_infDist_frontier_rpow_inter_halfSpace_le`
 - `Convex.tendsto_closedBall_succ_inv_euclideanFinTwo`,
   `Convex.tendsto_symmDiff_not_hausdorffDist_thinRect_euclideanFinTwo`
+
+## References
+
+* Qiang Du, Xin Yang Lu, Chong Wang, *The average distance problem with perimeter-to-area ratio
+  penalization*, arXiv:2201.10100 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

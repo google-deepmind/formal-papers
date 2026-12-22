@@ -5,7 +5,8 @@ public import Mathlib.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Order
-import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology
+import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
+import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.RankOneNet
 
 import all PaperLib.Analysis.OperatorDilation.MonotoneLimit
 
@@ -46,6 +47,11 @@ over an arbitrary `RCLike 𝕜`:
 * `ContinuousLinearMap.tendsto_posSqrt_of_monotone`
 * `ContinuousLinearMap.tendsto_pointwiseConvergence_posSqrt_of_monotone`
 * `ContinuousLinearMap.exists_antitone_posSqrt_sotLimit_finTwo`
+
+## References
+
+* James Tian, *Alternating Weighted Residual Flows and the Non-Commutative Gap*,
+  arXiv:2512.06968 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

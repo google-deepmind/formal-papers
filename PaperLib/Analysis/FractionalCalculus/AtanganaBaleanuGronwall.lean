@@ -56,6 +56,9 @@ proved unconditionally under standard Lean axioms.
 * R. Gorenflo, A. A. Kilbas, F. Mainardi, and S. Rogosin, *Mittag-Leffler Functions, Related
   Topics and Applications*, Springer Monographs in Mathematics, Springer, Berlin, 2014,
   `doi:10.1007/978-3-662-43930-2`.
+* Kishor D. Kucche, Sagar T. Sutar, *Analysis of Nonlinear Fractional Differential Equations
+  Involving Atangana-Baleanu-Caputo Derivative*, arXiv:2007.09132 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

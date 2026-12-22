@@ -93,6 +93,12 @@ Rayleigh quotient maximization, and Sherman–Morrison proportionality on `Eucli
   `isMaxOn_genRayleighQuotient_unitBeamformer_of_interferencePlusNoiseOp_eq`,
   `isMaxOn_genRayleighQuotient_unitBeamformer_of_totalCovOp_eq`,
   `PaperLib.Optimization.FractionalProgramming.exists_isMaxOn_genRayleighQuotient_sphere`.
+
+## References
+
+* Mohammad Movahednasab, Mohammad Reza Pakravan, Behrooz Makki, Tommy Svensson, *On Energy
+  Allocation and Data Scheduling in Backscatter Networks with Multi-antenna Readers*,
+  arXiv:2103.01502 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -293,7 +299,7 @@ private lemma isUnit_covSumOp {M N : ℕ} {σSq : ℝ} (hσ : 0 < σSq)
     (ζ : Fin N → EuclideanSpace ℂ (Fin M)) (s : Finset (Fin N)) :
     IsUnit (covSumOp σSq ζ s) := by
   let c : NNReal := ⟨σSq, hσ.le⟩
-  have hc : 0 < c := Subtype.mk_lt_mk.mpr hσ
+  have hc : 0 < c := NNReal.coe_lt_coe.mp hσ
   refine ContinuousLinearMap.isUnit_of_forall_le_norm_inner_map _ hc fun g ↦ ?_
   have hle : ‖g‖ ^ 2 * (c : ℝ) ≤ Complex.re ⟪covSumOp σSq ζ s g, g⟫_ℂ := by
     rw [← ContinuousLinearMap.adjoint_inner_right, (covSumOp_isSelfAdjoint σSq ζ s).adjoint_eq,

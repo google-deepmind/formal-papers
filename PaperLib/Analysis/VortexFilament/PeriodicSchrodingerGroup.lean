@@ -123,20 +123,21 @@ theorem continuous_conjSobolev {s : ℝ} : Continuous (conjSobolev (s := s)) :=
   isometry_conjSobolev.continuous
 
 private lemma conj_fourier_mode {L : ℝ} (n : ℤ) (θ : AddCircle L) :
-    starRingEnd ℂ (fourier n θ) = fourier (-n) θ := by
+    starRingEnd ℂ (AddCircle.fourier n θ) = AddCircle.fourier (-n) θ := by
   obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective θ
-  simp only [fourier_coe_apply, ← Complex.exp_conj, map_div₀, map_mul, map_ofNat,
+  simp only [AddCircle.fourier_coe_apply, ← Complex.exp_conj, map_div₀, map_mul, map_ofNat,
     Complex.conj_ofReal, Complex.conj_I, map_intCast, Int.cast_neg]
   congr 1; ring
 
 theorem toContinuousMap_conjSobolev (L : ℝ) [Fact (0 < L)] {s : ℝ} (hs : 1 / 2 < s)
     (u : CircleSobolev s ℂ) (θ : AddCircle L) :
     toContinuousMap L hs (conjSobolev u) θ = starRingEnd ℂ (toContinuousMap L hs u θ) := by
-  have hsum : HasSum (fun n : ℤ ↦ fourier n θ • u.coeff n) (toContinuousMap L hs u θ) := by
+  have hsum : HasSum (fun n : ℤ ↦ AddCircle.fourier n θ • u.coeff n)
+      (toContinuousMap L hs u θ) := by
     simpa only [ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply',
       ContinuousMap.const_apply] using
       (hasSum_toContinuousMap L hs u).mapL (ContinuousMap.evalCLM ℂ θ)
-  have hsum_c : HasSum (fun n : ℤ ↦ fourier n θ • (conjSobolev u).coeff n)
+  have hsum_c : HasSum (fun n : ℤ ↦ AddCircle.fourier n θ • (conjSobolev u).coeff n)
       (toContinuousMap L hs (conjSobolev u) θ) := by
     simpa only [ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply',
       ContinuousMap.const_apply] using
@@ -154,8 +155,8 @@ theorem conjSobolev_mul {s : ℝ} [hs : Fact (1 / 2 < s)] (u v : CircleSobolev s
     conjSobolev (u * v) = conjSobolev u * conjSobolev v := by
   have : Fact ((0 : ℝ) < 1) := ⟨one_pos⟩
   refine toContinuousMap_injective 1 hs.out (ContinuousMap.ext fun θ ↦ ?_)
-  rw [toContinuousMap_conjSobolev, toContinuousMap_mul, ContinuousMap.mul_apply, map_mul,
-    toContinuousMap_mul, ContinuousMap.mul_apply, toContinuousMap_conjSobolev,
+  rw [toContinuousMap_conjSobolev, toContinuousMap_mul, mul_apply, map_mul,
+    toContinuousMap_mul, mul_apply, toContinuousMap_conjSobolev,
     toContinuousMap_conjSobolev]
 
 end ConjSobolev
@@ -532,8 +533,8 @@ theorem toContinuousMap_cubicNLSRHS (L : ℝ) [Fact (0 < L)] {s : ℝ} (hs : 1 /
       (Complex.I / 2) * ((Complex.normSq (toContinuousMap L hs u θ) : ℝ) : ℂ) *
         toContinuousMap L hs u θ := by
   have : Fact (1 / 2 < s) := ⟨hs⟩
-  rw [cubicNLSRHS_def, map_smul, ContinuousMap.smul_apply, smul_eq_mul,
-    toContinuousMap_mul, toContinuousMap_mul, ContinuousMap.mul_apply, ContinuousMap.mul_apply,
+  rw [cubicNLSRHS_def, map_smul, smul_apply, smul_eq_mul,
+    toContinuousMap_mul, toContinuousMap_mul, mul_apply, mul_apply,
     toContinuousMap_conjSobolev]
   have hnsq : toContinuousMap L hs u θ * starRingEnd ℂ (toContinuousMap L hs u θ) =
       ((Complex.normSq (toContinuousMap L hs u θ) : ℝ) : ℂ) :=
@@ -632,7 +633,7 @@ theorem tame_norm_mul_le {s : ℝ} (hs : 1 ≤ s) [hfact : Fact (1 / 2 < s)] :
   let C₁ : ℝ := √(∑' k : ℤ, weight (-(2 * (1 : ℝ))) k)
   have hC₁_pos : 0 < C₁ := by
     refine Real.sqrt_pos.mpr ?_
-    have hsum := summable_weight (r := -(2 * (1 : ℝ))) (by norm_num)
+    have hsum := summable_weight_iff.mpr (by norm_num : -(2 * (1 : ℝ)) < -1)
     exact lt_of_lt_of_le (weight_pos _ 0) (Summable.le_tsum hsum 0 fun k _ ↦ weight_nonneg _ k)
   let C : ℝ := Real.sqrt 2 * 2 ^ s * C₁
   have hC_pos : 0 < C := by positivity
@@ -780,7 +781,7 @@ theorem intervalIntegral_norm_toContinuousMap_scalar_pow_four (L : ℝ) [hL : Fa
   rw [l2Norm_sq hL.out.le] at h1
   rw [← h1]
   refine intervalIntegral.integral_congr fun ξ _ ↦ ?_
-  rw [toContinuousMap_mul, ContinuousMap.mul_apply, norm_mul]
+  rw [toContinuousMap_mul, mul_apply, norm_mul]
   ring
 
 private lemma norm_toContinuousMap_scalar_sq_le_h2 (L : ℝ) [hL : Fact (0 < L)]

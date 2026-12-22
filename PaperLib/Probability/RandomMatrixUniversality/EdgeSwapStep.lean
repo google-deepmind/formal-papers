@@ -49,7 +49,7 @@ theorem norm_entry_le_l2_opNorm {m : Type*} [Fintype m] [DecidableEq m]
   let ey : EuclideanSpace ℂ m := WithLp.toLp 2 (Pi.single y (1 : ℂ))
   have hinner : M x y = @inner ℂ _ _ ex (Matrix.toEuclideanCLM (n := m) (𝕜 := ℂ) M ey) := by
     rw [EuclideanSpace.inner_eq_star_dotProduct]
-    simp [ex, ey, Matrix.ofLp_toEuclideanCLM, dotProduct, Matrix.mulVec, Pi.single_apply]
+    simp [ex, ey, dotProduct, Matrix.mulVec, Pi.single_apply]
   have hcs : ‖M x y‖ ≤ ‖ex‖ * ‖Matrix.toEuclideanCLM (n := m) (𝕜 := ℂ) M ey‖ := by
     rw [hinner]; exact norm_inner_le_norm ex _
   have h1 := (Matrix.toEuclideanCLM (n := m) (𝕜 := ℂ) M).le_opNorm ey

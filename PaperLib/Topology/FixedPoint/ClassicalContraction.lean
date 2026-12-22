@@ -21,6 +21,11 @@ error bounds, discontinuous separating witnesses, and critical threshold $a = 1/
   Ćirić–Reich–Rus fixed-point theorem, Banach/Kannan hierarchy bridges, and separating witness.
 - `IsChatterjeaContraction`, `IsChatterjeaContraction.fixedPoint`, `chatterjeaDiscontinuousMap`:
   Chatterjea's fixed-point theorem, small-constant bridges, and separating witness.
+
+## References
+
+* Vasile Berinde, Mădălina Păcurar, *Recent developments in the fixed point theory of enriched
+  contractive mappings. A survey*, arXiv:2404.04928 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -304,13 +309,13 @@ end Topology
 
 /-- Antipodal swap $x \mapsto -x$ on `kannanThresholdSet`. -/
 def kannanThresholdMap (x : kannanThresholdSet) : kannanThresholdSet :=
-  ⟨-x.1, by
-    have hx : x.1 = -1 ∨ x.1 = 1 := mem_kannanThresholdSet_iff.mp x.2
+  ⟨-x.val, by
+    have hx : x.val = -1 ∨ x.val = 1 := mem_kannanThresholdSet_iff.mp x.property
     rcases hx with h | h <;> simp [h]⟩
 
 /-- Underlying real value of `kannanThresholdMap x`. -/
 @[simp, grind =]
-lemma coe_kannanThresholdMap (x : kannanThresholdSet) : (kannanThresholdMap x : ℝ) = -x.1 := rfl
+lemma coe_kannanThresholdMap (x : kannanThresholdSet) : (kannanThresholdMap x : ℝ) = -x.val := rfl
 
 /-- On `kannanThresholdSet`, `kannanThresholdMap` satisfies Kannan's inequality with $a = 1/2$. -/
 theorem dist_kannanThresholdMap_le_half (x y : kannanThresholdSet) :

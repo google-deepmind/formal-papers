@@ -60,6 +60,12 @@ This module extends `PaperLib.Probability.Decision.RiskMeasure` with:
   `ProbabilityTheory.rvDisutilityRisk_expSubId_eq_entropicRisk`,
   `ProbabilityTheory.rvDisutilityRisk_expSubId_not_posHom_fin2`: disutility risk measures,
   coherence/convexity properties, CVaR specialization, and non-homogeneity counterexamples.
+
+## References
+
+* Joshua L. Pulsipher, Benjamin R. Davidson, Victor M. Zavala, *New Measures for Shaping
+  Trajectories in Dynamic Optimization*, arXiv:2110.07041 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

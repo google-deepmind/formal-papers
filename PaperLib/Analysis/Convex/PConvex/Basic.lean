@@ -66,6 +66,8 @@ interior--closure regularity.
   (2000), 104–125, DOI `10.1017/s1446788700001609`.
 - Ky Fan, *Fixed-point and Minimax Theorems in Locally Convex Topological Linear Spaces*, Proc.
   Natl. Acad. Sci. **38** (1952), 121–126, DOI `10.1073/pnas.38.2.121`.
+* Cristian Vera, *Some properties of sets, functions, and multi-objective optimization problems
+  using p-convexity*, arXiv:2604.09882 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

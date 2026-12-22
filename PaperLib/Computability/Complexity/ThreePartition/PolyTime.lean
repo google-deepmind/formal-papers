@@ -37,6 +37,11 @@ unconditional $\mathrm{NP}$-completeness under both unary and binary encodings
   `Computability.threePartitionLanguage_isStronglyNPComplete`,
   `Computability.threePartitionLanguage_isNPComplete_unary`,
   `Computability.threePartitionLanguage_isNPComplete_binary`.
+
+## References
+
+* Keramat Hasani, Frank Werner, *Parallel Machine Scheduling with a Singler Server and
+  Loading-Unloading Operations*, arXiv:2608.12087 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

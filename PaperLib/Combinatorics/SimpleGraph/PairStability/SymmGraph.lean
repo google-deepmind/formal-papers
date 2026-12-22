@@ -93,6 +93,8 @@ bounds (`IsRamified`).
 * K. Okrasa, P. Rzążewski, *Fine-grained complexity of the graph homomorphism problem for
   bounded-treewidth graphs*, SIAM Journal on Discrete Mathematics 35(2) (2021), 1215–1242,
   doi:10.1137/20M1353708.
+* Yan-Li Qin, Binzhou Xia, Sanming Zhou, *Stability of graph pairs involving vertex-transitive
+  graphs*, arXiv:2210.06777 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -913,11 +915,11 @@ theorem symmSigSet_image_iso {G : SymmGraph V} {H : SymmGraph W} (e : G ≃sg H)
 @[expose]
 def symmSignatureSetsEquivOfIso {G : SymmGraph V} {H : SymmGraph W} (e : G ≃sg H) :
     SymmSignatureSets G ≃ SymmSignatureSets H where
-  toFun S := ⟨e '' S.1, by
-    obtain ⟨hSne, T, hTne, hTS⟩ := S.2
+  toFun S := ⟨e '' S.val, by
+    obtain ⟨hSne, T, hTne, hTS⟩ := S.property
     exact ⟨hSne.image e, e '' T, hTne.image e, by rw [symmSigSet_image_iso e T, hTS]⟩⟩
-  invFun S := ⟨e.symm '' S.1, by
-    obtain ⟨hSne, T, hTne, hTS⟩ := S.2
+  invFun S := ⟨e.symm '' S.val, by
+    obtain ⟨hSne, T, hTne, hTS⟩ := S.property
     exact ⟨hSne.image e.symm, e.symm '' T, hTne.image e.symm,
       by rw [symmSigSet_image_iso e.symm T, hTS]⟩⟩
   left_inv _ := Subtype.ext (by simp [Set.image_image])
@@ -977,7 +979,8 @@ noncomputable def symmSignatureSetsTensorProdEquiv (G : SymmGraph V) (H : SymmGr
     SymmSignatureSets (G.tensorProd H) ≃ SymmSignatureSets G × SymmSignatureSets H := by
   refine (Equiv.ofBijective
     (fun p : SymmSignatureSets G × SymmSignatureSets H ↦
-      ⟨p.1.1 ×ˢ p.2.1, symmSignatureSets_tensorProd_eq G H ▸ Set.mem_image2_of_mem p.1.2 p.2.2⟩)
+      ⟨p.1.val ×ˢ p.2.val, symmSignatureSets_tensorProd_eq G H ▸ Set.mem_image2_of_mem
+          p.1.property p.2.property⟩)
     ?_).symm
   constructor
   · rintro ⟨⟨S₁, hS₁⟩, ⟨S₂, hS₂⟩⟩ ⟨⟨S₁', hS₁'⟩, ⟨S₂', hS₂'⟩⟩ heq
@@ -998,7 +1001,7 @@ noncomputable def symmSignatureSetsTensorProdEquiv (G : SymmGraph V) (H : SymmGr
 /-- Mapping `symmSignatureSetsTensorProdEquiv.symm` sends `(S₁, S₂)` to `S₁ ×ˢ S₂`. -/
 theorem symmSignatureSetsTensorProdEquiv_symm_apply (G : SymmGraph V) (H : SymmGraph W)
     (p : SymmSignatureSets G × SymmSignatureSets H) :
-    ((symmSignatureSetsTensorProdEquiv G H).symm p : Set (V × W)) = p.1.1 ×ˢ p.2.1 :=
+    ((symmSignatureSetsTensorProdEquiv G H).symm p : Set (V × W)) = p.1.val ×ˢ p.2.val :=
   rfl
 
 /-- Multiplicativity `s(G × H) = s(G) * s(H)` of the signature number under direct products. -/
@@ -1157,23 +1160,23 @@ noncomputable def signatureSetsTensorProdEquiv (G : _root_.SimpleGraph V)
     rw [← symmSignatureSets_ofSimpleGraph, ofSimpleGraph_tensorProd]
   let eL : SignatureSets (_root_.SimpleGraph.tensorProd G H) ≃
       SymmSignatureSets ((ofSimpleGraph G).tensorProd (ofSimpleGraph H)) :=
-    { toFun := fun S ↦ ⟨S.1, heq ▸ S.2⟩
-      invFun := fun S ↦ ⟨S.1, heq.symm ▸ S.2⟩
+    { toFun := fun S ↦ ⟨S.val, heq ▸ S.property⟩
+      invFun := fun S ↦ ⟨S.val, heq.symm ▸ S.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let eR : SymmSignatureSets (ofSimpleGraph G) × SymmSignatureSets (ofSimpleGraph H) ≃
       SignatureSets G × SignatureSets H :=
-    { toFun := fun p ↦ (⟨p.1.1, symmSignatureSets_ofSimpleGraph G ▸ p.1.2⟩,
-        ⟨p.2.1, symmSignatureSets_ofSimpleGraph H ▸ p.2.2⟩)
-      invFun := fun p ↦ (⟨p.1.1, (symmSignatureSets_ofSimpleGraph G).symm ▸ p.1.2⟩,
-        ⟨p.2.1, (symmSignatureSets_ofSimpleGraph H).symm ▸ p.2.2⟩)
+    { toFun := fun p ↦ (⟨p.1.val, symmSignatureSets_ofSimpleGraph G ▸ p.1.property⟩,
+        ⟨p.2.val, symmSignatureSets_ofSimpleGraph H ▸ p.2.property⟩)
+      invFun := fun p ↦ (⟨p.1.val, (symmSignatureSets_ofSimpleGraph G).symm ▸ p.1.property⟩,
+        ⟨p.2.val, (symmSignatureSets_ofSimpleGraph H).symm ▸ p.2.property⟩)
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   eL.trans ((symmSignatureSetsTensorProdEquiv (ofSimpleGraph G) (ofSimpleGraph H)).trans eR)
 
 theorem signatureSetsTensorProdEquiv_symm_apply (G : _root_.SimpleGraph V)
     (H : _root_.SimpleGraph W) (p : SignatureSets G × SignatureSets H) :
-    ((signatureSetsTensorProdEquiv G H).symm p : Set (V × W)) = p.1.1 ×ˢ p.2.1 :=
+    ((signatureSetsTensorProdEquiv G H).symm p : Set (V × W)) = p.1.val ×ˢ p.2.val :=
   rfl
 
 /-- Multiplicativity `s(G × H) = s(G) * s(H)` of the signature number on simple graphs. -/
@@ -1213,8 +1216,8 @@ theorem signatureNumber_le_two_pow_sub_two [Finite V] [Nonempty V] (H : _root_.S
   cases nonempty_fintype V
   let properNonempty : Finset (Finset V) := (Finset.univ.powerset.erase ∅).erase Finset.univ
   let toProper : SignatureSets H → properNonempty := fun S ↦
-    ⟨S.1.toFinset, by
-      obtain ⟨hSne, hSuniv⟩ := nonempty_and_ne_univ_of_mem_signatureSets S.2
+    ⟨S.val.toFinset, by
+      obtain ⟨hSne, hSuniv⟩ := nonempty_and_ne_univ_of_mem_signatureSets S.property
       refine Finset.mem_erase.mpr ⟨?_, Finset.mem_erase.mpr ⟨?_, Finset.mem_powerset.mpr
         (Finset.subset_univ _)⟩⟩
       · intro heq; apply hSuniv; ext x; simpa using Finset.ext_iff.mp heq x
@@ -1236,20 +1239,21 @@ theorem signatureNumber_top [Finite V] [Nonempty V] :
   let properNonempty : Finset (Finset V) := (Finset.univ.powerset.erase ∅).erase Finset.univ
   have hequiv : SignatureSets (⊤ : _root_.SimpleGraph V) ≃ properNonempty :=
     { toFun := fun S ↦
-        ⟨S.1.toFinset, by
-          have hSt : S.1.Nonempty ∧ S.1 ≠ Set.univ := by simpa [signatureSets_top] using S.2
+        ⟨S.val.toFinset, by
+          have hSt : S.val.Nonempty ∧ S.val ≠ Set.univ := by
+              simpa [signatureSets_top] using S.property
           refine Finset.mem_erase.mpr ⟨?_, Finset.mem_erase.mpr ⟨?_,
             Finset.mem_powerset.mpr (Finset.subset_univ _)⟩⟩
           · intro heq; apply hSt.2; ext x; simpa using Finset.ext_iff.mp heq x
           · exact (Set.toFinset_nonempty.mpr hSt.1).ne_empty⟩
       invFun := fun F ↦
-        ⟨(F.1 : Set V), by
+        ⟨(F.val : Set V), by
           rw [signatureSets_top]
-          have h₁ : F.1 ≠ Finset.univ := (Finset.mem_erase.mp F.2).1
-          have h₂ : F.1 ≠ ∅ := (Finset.mem_erase.mp (Finset.mem_erase.mp F.2).2).1
-          refine ⟨Finset.coe_nonempty.mpr (Finset.nonempty_iff_ne_empty.mpr h₂), fun hu ↦ h₁ ?_⟩
+          have h₁ : F.val ≠ Finset.univ := (Finset.mem_erase.mp F.property).1
+          have h₂ : F.val ≠ ∅ := (Finset.mem_erase.mp (Finset.mem_erase.mp F.property).2).1
+          refine ⟨Finset.coe_nonempty.mpr (Finset.ne_empty_iff_nonempty.mp h₂), fun hu ↦ h₁ ?_⟩
           ext x; simpa using Set.ext_iff.mp hu x⟩
-      left_inv := fun S ↦ Subtype.ext (by dsimp; exact Set.coe_toFinset S.1)
+      left_inv := fun S ↦ Subtype.ext (by dsimp; exact Set.coe_toFinset S.val)
       right_inv := fun F ↦ Subtype.ext (by ext x; simp) }
   rw [signatureNumber, Nat.card_congr hequiv, Nat.card_eq_fintype_card, Fintype.card_coe,
     card_properNonempty, Nat.card_eq_fintype_card]
@@ -1349,10 +1353,10 @@ with an induced subgraph of `H'`). -/
 def signatureSetsInjectionOfEmbedding {H : _root_.SimpleGraph V} {H' : _root_.SimpleGraph W}
     (f : H ↪g H') : SignatureSets H ↪ SignatureSets H' where
   toFun A :=
-    ⟨sigSet H' (f '' sigSet H A.1), by
-      obtain ⟨⟨a₀, ha₀⟩, T, ⟨t₀, ht₀⟩, hTA⟩ := A.2
-      have hSA_ne : (sigSet H A.1).Nonempty := ⟨t₀, hTA ▸ subset_sigSet_sigSet H T ht₀⟩
-      refine ⟨⟨f a₀, mem_sigSet.mpr ?_⟩, f '' sigSet H A.1, hSA_ne.image f, rfl⟩
+    ⟨sigSet H' (f '' sigSet H A.val), by
+      obtain ⟨⟨a₀, ha₀⟩, T, ⟨t₀, ht₀⟩, hTA⟩ := A.property
+      have hSA_ne : (sigSet H A.val).Nonempty := ⟨t₀, hTA ▸ subset_sigSet_sigSet H T ht₀⟩
+      refine ⟨⟨f a₀, mem_sigSet.mpr ?_⟩, f '' sigSet H A.val, hSA_ne.image f, rfl⟩
       rintro _ ⟨b, hb, rfl⟩
       exact f.map_rel_iff.mpr (mem_sigSet.mp hb a₀ ha₀).symm⟩
   inj' := by

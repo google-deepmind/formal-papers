@@ -323,8 +323,8 @@ private lemma exists_morrey_holder_wkp2 {Ω : Opens (WithLp 2 (ℝ × E))} {L : 
     rw [← heq]
     gcongr
     exact_mod_cast hq.le
-  obtain ⟨T, hT⟩ := Wkp.exists_morreyEmbeddingL_of_isLipschitzDomainWith
-    (p := 2) j hq hq₁ hq₂ hΩ hb
+  obtain ⟨T, hT⟩ := Wkp.exists_morreyEmbeddingL_of_isLipschitzDomain
+    (mu := volume) (p := 2) j hq hq₁ hq₂ hΩ.isLipschitzDomain hb
   exact ⟨1 - (n : ℝ≥0) / q₀, T, hT⟩
 
 public lemma exists_morrey_bounds {Ω : Opens (WithLp 2 (ℝ × E))} {L : ℝ≥0}
@@ -354,8 +354,8 @@ public lemma exists_morrey_bounds {Ω : Opens (WithLp 2 (ℝ × E))} {L : ℝ≥
       filter_upwards [hT u, (ae_restrict_iff' Ω.isOpen.measurableSet).1 huf] with y h1 h2 hy
       exact (h1 hy).trans (h2 hy)
     have heq : (T u : closure (Ω : Set (WithLp 2 (ℝ × E))) → ℝ) =
-        fun y ↦ f y.1 :=
-      IsOpen.ext_closure_of_ae_eq Ω.isOpen (T u).continuous (hf.comp continuous_subtype_val) hfae
+        fun y ↦ f y.val :=
+      IsOpen.ext_closure_of_ae_eq Ω.isOpen (T u).continuous (hf.comp continuous_subtypeVal) hfae
     have hfx : f x = T u ⟨x, subset_closure hxΩ⟩ := (congrFun heq ⟨x, subset_closure hxΩ⟩).symm
     rw [hfx, ← Real.norm_eq_abs]
     calc ‖T u ⟨x, subset_closure hxΩ⟩‖ ≤ ‖T u‖ := (T u).norm_apply_le _
@@ -437,7 +437,8 @@ public lemma exists_eLpNorm_value_le_of_admissible {Ω : Opens (WithLp 2 (ℝ ×
             (ENNReal.inv_ne_top.mpr (Nat.cast_ne_zero.mpr hn_pos.ne'))
         rw [← ENNReal.add_le_add_iff_right hsn_top, hexp]
         exact hcrit
-      exact Wkp.exists_eLpNorm_value_le_of_isLipschitzDomainWith s hqstar_top hexp hΩ hb hq_le
+      exact Wkp.exists_eLpNorm_value_le_of_isLipschitzDomain s hqstar_top hexp hΩ.isLipschitzDomain
+        hb hq_le
     · by_cases heq : 2 * s = n
       · -- Critical: `2 * s = n` and `q ≠ ⊤`.
         obtain ⟨j, rfl⟩ : ∃ j, s = j + 1 := Nat.exists_eq_succ_of_ne_zero (by omega)
@@ -459,8 +460,8 @@ public lemma exists_eLpNorm_value_le_of_admissible {Ω : Opens (WithLp 2 (ℝ ×
           refine ENNReal.inv_le_inv.mpr ?_
           change ((2 : ℕ) : ℝ≥0∞) ≤ (n : ℝ≥0∞)
           exact_mod_cast (by omega : 2 ≤ n)
-        obtain ⟨T₁, hT₁⟩ := Wkp.exists_w1pEmbeddingL_of_isLipschitzDomainWith
-          (p := 2) (q := (n : ℝ≥0∞)) j hn_top hq₁ hq₂ hΩ hb
+        obtain ⟨T₁, hT₁⟩ := Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain
+          (mu := volume) (p := 2) (q := (n : ℝ≥0∞)) j hn_top hq₁ hq₂ hΩ.isLipschitzDomain hb
         have hsubgain : (n : ℝ≥0∞)⁻¹ < q⁻¹ + (n : ℝ≥0∞)⁻¹ := by
           have hqinv_pos : (0 : ℝ≥0∞) < q⁻¹ := ENNReal.inv_pos.mpr hqtop
           have hninv_top : (n : ℝ≥0∞)⁻¹ ≠ ⊤ :=
@@ -965,49 +966,49 @@ public lemma norm_compAlongOrderedFinpartition_sub_le_per_slot
     rw [hlin]
     exact c.norm_compAlongOrderedFinpartition_le (f₁ - f₂) g₂
   let mix : ℕ → (∀ a : Fin c.length, X [×c.partSize a]→L[ℝ] F) :=
-    fun r a ↦ if a.1 < r then g₁ a else g₂ a
+    fun r a ↦ if a.val < r then g₁ a else g₂ a
   have hmix0 : mix 0 = g₂ := by
     funext a
     simp [mix]
   have hmixN : mix c.length = g₁ := by
     funext a
-    simp [mix, a.2]
+    simp [mix, a.isLt]
   have htele : c.compAlongOrderedFinpartition f₁ g₁ - c.compAlongOrderedFinpartition f₁ g₂ =
       ∑ b : Fin c.length,
-        (c.compAlongOrderedFinpartition f₁ (mix (b.1 + 1)) -
-          c.compAlongOrderedFinpartition f₁ (mix b.1)) := by
+        (c.compAlongOrderedFinpartition f₁ (mix (b.val + 1)) -
+          c.compAlongOrderedFinpartition f₁ (mix b.val)) := by
     rw [Fin.sum_univ_eq_sum_range (fun r ↦
       c.compAlongOrderedFinpartition f₁ (mix (r + 1)) -
         c.compAlongOrderedFinpartition f₁ (mix r)) c.length,
       Finset.sum_range_sub (fun r ↦ c.compAlongOrderedFinpartition f₁ (mix r)) c.length,
       hmixN, hmix0]
   have hstep : ∀ b : Fin c.length,
-      ‖c.compAlongOrderedFinpartition f₁ (mix (b.1 + 1)) -
-        c.compAlongOrderedFinpartition f₁ (mix b.1)‖ ≤
+      ‖c.compAlongOrderedFinpartition f₁ (mix (b.val + 1)) -
+        c.compAlongOrderedFinpartition f₁ (mix b.val)‖ ≤
       ‖f₁‖ * ∏ a : Fin c.length, if a = b then ‖g₁ a - g₂ a‖ else ‖g₁ a‖ + ‖g₂ a‖ := by
     intro b
-    have hupd : mix (b.1 + 1) = Function.update (mix b.1) b (g₁ b) := by
+    have hupd : mix (b.val + 1) = Function.update (mix b.val) b (g₁ b) := by
       funext a
       by_cases hab : a = b
       · subst hab
         simp [mix]
       · rw [Function.update_of_ne hab]
         dsimp [mix]
-        have hne : a.1 ≠ b.1 := fun h ↦ hab (Fin.ext h)
-        have hiff : a.1 < b.1 + 1 ↔ a.1 < b.1 := by omega
+        have hne : a.val ≠ b.val := fun h ↦ hab (Fin.ext h)
+        have hiff : a.val < b.val + 1 ↔ a.val < b.val := by omega
         simp [hiff]
-    have hupd2 : mix b.1 = Function.update (mix b.1) b (g₂ b) := by
+    have hupd2 : mix b.val = Function.update (mix b.val) b (g₂ b) := by
       funext a
       by_cases hab : a = b
       · subst hab
         simp [mix]
       · rw [Function.update_of_ne hab]
-    have hsub_eq : c.compAlongOrderedFinpartition f₁ (mix (b.1 + 1)) -
-        c.compAlongOrderedFinpartition f₁ (mix b.1) =
-        c.compAlongOrderedFinpartition f₁ (Function.update (mix b.1) b (g₁ b - g₂ b)) := by
-      change (c.compAlongOrderedFinpartitionL ℝ X F G f₁) (mix (b.1 + 1)) -
-        (c.compAlongOrderedFinpartitionL ℝ X F G f₁) (mix b.1) =
-        (c.compAlongOrderedFinpartitionL ℝ X F G f₁) (Function.update (mix b.1) b (g₁ b - g₂ b))
+    have hsub_eq : c.compAlongOrderedFinpartition f₁ (mix (b.val + 1)) -
+        c.compAlongOrderedFinpartition f₁ (mix b.val) =
+        c.compAlongOrderedFinpartition f₁ (Function.update (mix b.val) b (g₁ b - g₂ b)) := by
+      change (c.compAlongOrderedFinpartitionL ℝ X F G f₁) (mix (b.val + 1)) -
+        (c.compAlongOrderedFinpartitionL ℝ X F G f₁) (mix b.val) =
+        (c.compAlongOrderedFinpartitionL ℝ X F G f₁) (Function.update (mix b.val) b (g₁ b - g₂ b))
       rw [hupd]
       nth_rw 2 [hupd2]
       rw [← (c.compAlongOrderedFinpartitionL ℝ X F G f₁).map_update_sub]
@@ -1041,10 +1042,10 @@ public lemma exists_contDiff_bounds_on_closedBall {N m : ℕ}
   let K : Set (Fin N → ℝ) := Metric.closedBall 0 B
   have hK_cpt : IsCompact K := isCompact_closedBall 0 B
   have hK_conv : Convex ℝ K := convex_closedBall 0 B
-  have hbound_r : ∀ r : Fin (m + 2), ∃ M_r : ℝ, ∀ y ∈ K, ‖iteratedFDeriv ℝ r.1 F y‖ ≤ M_r := by
+  have hbound_r : ∀ r : Fin (m + 2), ∃ M_r : ℝ, ∀ y ∈ K, ‖iteratedFDeriv ℝ r.val F y‖ ≤ M_r := by
     intro r
-    have hcont : Continuous (fun y ↦ ‖iteratedFDeriv ℝ r.1 F y‖) :=
-      (hF.continuous_iteratedFDeriv (by exact_mod_cast (by omega : r.1 ≤ m + 1))).norm
+    have hcont : Continuous (fun y ↦ ‖iteratedFDeriv ℝ r.val F y‖) :=
+      (hF.continuous_iteratedFDeriv (by exact_mod_cast (by omega : r.val ≤ m + 1))).norm
     obtain ⟨M_r, hM_r⟩ := hK_cpt.exists_bound_of_continuousOn hcont.continuousOn
     exact ⟨M_r, fun y hy ↦ by simpa [Real.norm_of_nonneg (norm_nonneg _)] using hM_r y hy⟩
   choose Mr hMr using hbound_r

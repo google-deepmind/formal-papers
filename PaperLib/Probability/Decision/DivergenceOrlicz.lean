@@ -36,6 +36,11 @@ This module extends the primal and discrete theory of $f$-divergence induced ris
   `ProbabilityTheory.integrable_mul_of_memDivOrlicz_of_mem_fDivDensityBall`,
   `ProbabilityTheory.integral_mul_le_fDivRisk_of_mem_fDivDensityBall`,
   `ProbabilityTheory.fDivRisk_comp_measurable`
+
+## References
+
+* Rui Ding, *f-Betas and Portfolio Optimization with f-Divergence induced Risk Measures*,
+  arXiv:2302.00452 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -478,10 +483,10 @@ theorem fDivRisk_comp_measurable {Ω' : Type*} [MeasurableSpace Ω'] {P : Measur
   · have hcπ : Integrable (c ∘ π) P := (integrable_map_measure hc_meas hπ).mp hc
     rw [fDivRisk_def, fDivRisk_def]
     refine iInf_congr fun (t : {t : ℝ // 0 < t}) ↦ iInf_congr fun (μ : ℝ) ↦ ?_
-    have hlin : ∫⁻ ω', divConjugateExcess φ (c ω' / t.1 - μ) ∂P.map π =
-        ∫⁻ ω, divConjugateExcess φ ((c ∘ π) ω / t.1 - μ) ∂P :=
+    have hlin : ∫⁻ ω', divConjugateExcess φ (c ω' / t.val - μ) ∂P.map π =
+        ∫⁻ ω, divConjugateExcess φ ((c ∘ π) ω / t.val - μ) ∂P :=
       lintegral_map' ((measurable_divConjugateExcess φ).comp_aemeasurable
-        ((hc_meas.aemeasurable.div_const t.1).sub_const μ)) hπ
+        ((hc_meas.aemeasurable.div_const t.val).sub_const μ)) hπ
     rw [fDivRiskObj_of_integrable φ δ hc, fDivRiskObj_of_integrable φ δ hcπ,
       integral_map hπ hc_meas, hlin]
     rfl

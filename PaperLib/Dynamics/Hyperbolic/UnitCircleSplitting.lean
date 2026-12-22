@@ -46,6 +46,12 @@ gradient/proximal maps.
 - `Dynamics.exists_nontrivial_unitCircleSplitting_two_smul`,
   `Dynamics.subsingleton_unitCircleSplitting_id_eu`: standard-axiom non-vacuity and unit-circle
   sharpness witnesses.
+
+## References
+
+* Roussel Desmond Nzoyem, David A. W. Barton, Tom Deakin, *Neural Context Flows for
+  Meta-Learning of Dynamical Systems*, arXiv:2405.02154 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -396,7 +402,7 @@ private lemma exists_pow_bound_of_spectrum_lt {V : Type u} [NormedAddCommGroup V
     Module.Finite.of_restrictScalars_finite ℝ ℂ _
   let instNA : NormedAlgebra ℚ (TauCeti.Complexification V →L[ℂ] TauCeti.Complexification V) :=
     .restrictScalars ℚ ℂ _
-  have hspec : ∀ z ∈ spectrum ℂ B.complexify, ‖z‖₊ < 1 := by
+  have hspec : ∀ z ∈ spectrum ℂ B.complexify, ‖z‖ₑ < (1 : ℝ≥0) := by
     intro z hz
     have hzp : aeval z p = 0 := by
       have hsub := spectrum.subset_polynomial_aeval B.complexify (p.map (algebraMap ℝ ℂ))
@@ -405,8 +411,7 @@ private lemma exists_pow_bound_of_spectrum_lt {V : Type u} [NormedAddCommGroup V
       change eval z (p.map (algebraMap ℝ ℂ)) = 0 at hsub
       rw [eval_map, ← Polynomial.aeval_def] at hsub
       exact hsub
-    change ‖z‖ < 1
-    exact (hroots z hzp).trans_lt hR
+    exact ENNReal.coe_lt_coe.mpr <| show ‖z‖₊ < 1 from (hroots z hzp).trans_lt hR
   have hρ := spectrum.spectralRadius_lt_of_forall_lt _ hspec
   rw [spectrum.spectralRadius_eq_gelfandRadius, ENNReal.coe_one, ENNReal.ofReal_lt_one] at hρ
   obtain ⟨C, hC0, hC⟩ := norm_pow_le_mul_pow_of_gelfandRadius_lt _ hρ
@@ -654,7 +659,7 @@ theorem exists_unitCircleSplitting {E : Type u} [NormedAddCommGroup E] [NormedSp
   have hBcs_ann : aeval B_cs p_cs = 0 := by
     ext1 w
     apply Subtype.coe_injective
-    obtain ⟨x, hx⟩ := w.2
+    obtain ⟨x, hx⟩ := w.property
     have hx' : P_cs x = (w : E) := hx
     have h1 : ((aeval B_cs p_cs w : W_cs) : E) = 0 := by
       rw [aeval_sub_eq_zero_of_dvd A hWcs_inv B_cs hBcs_val p_cs w, ← hx']
@@ -666,7 +671,7 @@ theorem exists_unitCircleSplitting {E : Type u} [NormedAddCommGroup E] [NormedSp
   have hBu_ann : aeval B_u p_u = 0 := by
     ext1 w
     apply Subtype.coe_injective
-    obtain ⟨x, hx⟩ := w.2
+    obtain ⟨x, hx⟩ := w.property
     have hx' : P_u x = (w : E) := hx
     have h1 : ((aeval B_u p_u w : W_u) : E) = 0 := by
       rw [aeval_sub_eq_zero_of_dvd A hWu_inv B_u hBu_val p_u w, ← hx']

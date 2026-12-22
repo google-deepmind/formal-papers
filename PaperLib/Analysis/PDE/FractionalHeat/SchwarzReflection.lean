@@ -26,6 +26,11 @@ functions:
 
 * `PaperLib.PDE.tendstoUniformlyOn_abelPoissonDiffQuot_of_isCompact`
 * `PaperLib.PDE.integral_pvHalfLaplacian1D_mul_eq_of_hasCompactSupport`
+
+## References
+
+* Mateusz Dembny, Mikołaj Sierżęga, *A sharp Harnack bound for a nonlocal heat equation*,
+  arXiv:2303.08186 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

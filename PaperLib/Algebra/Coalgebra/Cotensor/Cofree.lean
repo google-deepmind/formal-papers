@@ -3,30 +3,31 @@ module
 public import PaperLib.Algebra.Coalgebra.Cotensor.Coalgebra
 public import PaperLib.Algebra.HopfAlgebra.BiGalois
 public import Mathlib.RingTheory.Coalgebra.TensorProduct
+public import TauCeti.Algebra.Coalgebra.Conilpotent
 
 /-!
 # Kernel Conilpotency and the Nichols–Radford Universal Property
 
 This module defines split coalgebra retractions (`Coalgebra.CoalgRetraction`) with their induced
-`(S, S)`-bicomodule structures and conilpotency of the retraction-reduced comultiplication, proves
-that `Coalgebra.cotensorRetract` on `Coalgebra.CotensorCoalgebra K S M` is conilpotent, and
-establishes the Nichols–Radford universal property over an arbitrary field `K` under standard Lean
-axioms, together with concrete non-degenerate rational witnesses.
+`(S, S)`-bicomodule structures and conilpotency of the retraction-reduced comultiplication (in terms
+of `TauCeti`'s `LinearMap.iteratedComul` and `LinearMap.IsConilpotent`), proves that
+`Coalgebra.cotensorRetract` on `Coalgebra.CotensorCoalgebra K S M` is conilpotent, and establishes
+the Nichols–Radford universal property over an arbitrary field `K` under standard Lean axioms,
+together with concrete non-degenerate rational witnesses.
 
 ## Main declarations
 
-- `Coalgebra.RetractionIterTensor`, `Coalgebra.retractionIterTensorMap`,
-  `Coalgebra.retractionIterMap`, `Coalgebra.retractionIterComul`,
-  `Coalgebra.retractionIterTensorMap_retractionIterComul_eq_zero_of_le`.
+- `Coalgebra.piTensorProduct_map_iteratedComul_eq_zero_of_le`.
 - `Coalgebra.CoalgRetraction`, `Coalgebra.CoalgRetraction.reducedComul`,
-  `Coalgebra.CoalgRetraction.iterReducedComul`, `Coalgebra.CoalgRetraction.IsConilpotent`,
+  `Coalgebra.CoalgRetraction.coidealReducedComul`, `Coalgebra.CoalgRetraction.IsConilpotent`,
   `Coalgebra.CoalgRetraction.isConilpotent_iff_forall_iterComul`,
   `Coalgebra.cotensorCoalgRetraction`, `Coalgebra.cotensorRetract_isConilpotent`.
 - `Coalgebra.cotensorLift`, `Coalgebra.cotensorLift_retract`,
   `Coalgebra.cotensorLift_comp_inclZero`, `Coalgebra.cotensorLift_projOne`,
   `Coalgebra.cotensorLift_lcoact`, `Coalgebra.cotensorLift_coact`, `Coalgebra.cotensorLift_unique`.
 - `Coalgebra.cotensorCoalgebra_unit_witness`, `Coalgebra.cotensorCoalgebra_finTwo_witness`.
--/
+* References: Yang Mo, *The structure of simply colored coalgebras*, arXiv:2301.08462 (2023) (CC
+  BY 4.0). -/
 
 public section
 
@@ -36,107 +37,18 @@ namespace Coalgebra
 
 universe u v w z w₁
 
-/-! ### 1. Right-nested tensor powers and coalgebra retractions -/
+/-! ### 1. Iterated comultiplication helpers -/
 
 section IterTensor
 
-variable (R : Type u) [CommRing R]
+variable {R : Type u} [CommRing R]
 
-/-- Bundled `R`-module used to define right-nested `(n + 1)`-fold tensor powers. -/
-structure RetractionIterTensorMod : Type (max u (v + 1)) where
-  /-- Underlying carrier type. -/
-  carrier : Type v
-  /-- Additive commutative group structure on `carrier`. -/
-  addCommGroup : AddCommGroup carrier
-  /-- `R`-module structure on `carrier`. -/
-  module : Module R carrier
-
-/-- Recursive bundle of right-nested `(n + 1)`-fold tensor powers over `R`. -/
-noncomputable abbrev retractionIterTensorMod (M : Type v) [AddCommGroup M] [Module R M] :
-    ℕ → RetractionIterTensorMod.{u, v} R :=
-  Nat.rec ⟨M, inferInstance, inferInstance⟩ fun _ prev ↦
-    let _ := prev.addCommGroup; let _ := prev.module
-    ⟨M ⊗[R] prev.carrier, _root_.TensorProduct.addCommGroup, _root_.TensorProduct.leftModule⟩
-
-/-- Right-nested `(n + 1)`-fold tensor power `M^{\otimes (n + 1)}` over `R`. -/
-noncomputable abbrev RetractionIterTensor (M : Type v) [AddCommGroup M] [Module R M]
-    (n : ℕ) : Type v :=
-  (retractionIterTensorMod R M n).carrier
-
-@[reducible] noncomputable instance instAddCommGroupRetractionIterTensor (M : Type v)
-    [AddCommGroup M] [Module R M] (n : ℕ) : AddCommGroup (RetractionIterTensor R M n) :=
-  (retractionIterTensorMod R M n).addCommGroup
-
-@[reducible] noncomputable instance instModuleRetractionIterTensor (M : Type v)
-    [AddCommGroup M] [Module R M] (n : ℕ) : Module R (RetractionIterTensor R M n) :=
-  (retractionIterTensorMod R M n).module
-
-variable {R}
-
-/-- Functorial `(n + 1)`-fold tensor power on `RetractionIterTensor`. -/
-noncomputable def retractionIterTensorMap {M : Type v} {N : Type w}
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-    (f : M →ₗ[R] N) : ∀ n : ℕ, RetractionIterTensor R M n →ₗ[R] RetractionIterTensor R N n
-  | 0 => f | n + 1 => _root_.TensorProduct.map f (retractionIterTensorMap f n)
-
-@[simp] theorem retractionIterTensorMap_zero {M : Type v} {N : Type w}
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (f : M →ₗ[R] N) :
-    retractionIterTensorMap f 0 = f := (rfl)
-
-@[simp] theorem retractionIterTensorMap_succ {M : Type v} {N : Type w}
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (f : M →ₗ[R] N) (n : ℕ) :
-    retractionIterTensorMap f (n + 1) = _root_.TensorProduct.map f (retractionIterTensorMap f n) :=
-  (rfl)
-
-@[simp] theorem retractionIterTensorMap_id {M : Type v} [AddCommGroup M] [Module R M] :
-    ∀ n : ℕ, retractionIterTensorMap (LinearMap.id : M →ₗ[R] M) n = LinearMap.id
-  | 0 => rfl | n + 1 => by simp [retractionIterTensorMap_id n]
-
-@[simp] theorem retractionIterTensorMap_zero_map {M : Type v} {N : Type w}
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] :
-    ∀ n : ℕ, retractionIterTensorMap (0 : M →ₗ[R] N) n = 0
-  | 0 => rfl | n + 1 => by simp [retractionIterTensorMap_zero_map n]
-
-theorem retractionIterTensorMap_comp {M : Type v} {N : Type w} {P : Type z}
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
-    (g : N →ₗ[R] P) (f : M →ₗ[R] N) : ∀ n : ℕ, retractionIterTensorMap (g ∘ₗ f) n =
-      retractionIterTensorMap g n ∘ₗ retractionIterTensorMap f n
-  | 0 => rfl | n + 1 => by simp [retractionIterTensorMap_comp g f n, _root_.TensorProduct.map_comp]
-
-/-- Iterated right-nested application `d^{(n)} : M →ₗ[R] RetractionIterTensor R M n`. -/
-noncomputable def retractionIterMap {M : Type v} [AddCommGroup M] [Module R M]
-    (d : M →ₗ[R] M ⊗[R] M) : ∀ n : ℕ, M →ₗ[R] RetractionIterTensor R M n
-  | 0 => LinearMap.id | n + 1 => (retractionIterMap d n).lTensor M ∘ₗ d
-
-@[simp] theorem retractionIterMap_zero {M : Type v} [AddCommGroup M] [Module R M]
-    (d : M →ₗ[R] M ⊗[R] M) : retractionIterMap d 0 = LinearMap.id := (rfl)
-
-@[simp] theorem retractionIterMap_succ {M : Type v} [AddCommGroup M] [Module R M]
-    (d : M →ₗ[R] M ⊗[R] M) (n : ℕ) :
-    retractionIterMap d (n + 1) = (retractionIterMap d n).lTensor M ∘ₗ d := (rfl)
-
-theorem retractionIterMap_one {M : Type v} [AddCommGroup M] [Module R M]
-    (d : M →ₗ[R] M ⊗[R] M) : retractionIterMap d 1 = d := by simp
-
-variable (R) in
-/-- Iterated comultiplication `Δ^{(n)} : C →ₗ[R] RetractionIterTensor R C n`. -/
-noncomputable def retractionIterComul {C : Type v} [AddCommGroup C] [Module R C]
-    [Coalgebra R C] (n : ℕ) : C →ₗ[R] RetractionIterTensor R C n :=
-  retractionIterMap (Coalgebra.comul (R := R) (A := C)) n
-
-theorem retractionIterComul_def {C : Type v} [AddCommGroup C] [Module R C] [Coalgebra R C]
-    (n : ℕ) : retractionIterComul R (C := C) n =
-      retractionIterMap (Coalgebra.comul (R := R) (A := C)) n := (rfl)
-
-@[simp] theorem retractionIterComul_zero {C : Type v} [AddCommGroup C] [Module R C]
-    [Coalgebra R C] : retractionIterComul R (C := C) 0 = LinearMap.id := (rfl)
-
-@[simp] theorem retractionIterComul_succ {C : Type v} [AddCommGroup C] [Module R C]
-    [Coalgebra R C] (n : ℕ) : retractionIterComul R (C := C) (n + 1) =
-      (retractionIterComul R (C := C) n).lTensor C ∘ₗ Coalgebra.comul := (rfl)
-
-theorem retractionIterComul_one {C : Type v} [AddCommGroup C] [Module R C]
-    [Coalgebra R C] : retractionIterComul R (C := C) 1 = Coalgebra.comul := retractionIterMap_one _
+private lemma piTensorProduct_map_const_zero {M N : Type*}
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] (n : ℕ) :
+    PiTensorProduct.map (fun _ : Fin (n + 1) ↦ (0 : M →ₗ[R] N)) = 0 := by
+  apply PiTensorProduct.ext; apply MultilinearMap.ext; intro x
+  simp only [LinearMap.compMultilinearMap_apply, LinearMap.zero_apply, PiTensorProduct.map_tprod]
+  exact MultilinearMap.map_coord_zero (PiTensorProduct.tprod R) (0 : Fin (n + 1)) rfl
 
 private lemma coalgHom_comul {A B : Type*} [AddCommMonoid A] [Module R A]
     [AddCommMonoid B] [Module R B] [CoalgebraStruct R A] [CoalgebraStruct R B]
@@ -148,22 +60,6 @@ private lemma coalgHom_counit {A B : Type*} [AddCommMonoid A] [Module R A]
     [AddCommMonoid B] [Module R B] [CoalgebraStruct R A] [CoalgebraStruct R B]
     (f : A →ₗc[R] B) (a : A) : Coalgebra.counit (R := R) (f a) = Coalgebra.counit (R := R) a :=
   LinearMap.congr_fun f.counit_comp a
-
-theorem retractionIterComul_map_coalgHom {C : Type v} {D : Type w} [AddCommGroup C] [Module R C]
-    [Coalgebra R C] [AddCommGroup D] [Module R D] [Coalgebra R D] (f : C →ₗc[R] D) :
-    ∀ (n : ℕ) (c : C), retractionIterComul R n (f c) =
-      retractionIterTensorMap f.toLinearMap n (retractionIterComul R n c)
-  | 0, _ => rfl
-  | n + 1, c => by
-      rw [retractionIterComul_succ, retractionIterComul_succ, LinearMap.comp_apply,
-        LinearMap.comp_apply, coalgHom_comul]
-      let rc := Coalgebra.Repr.arbitrary R c; rw [← rc.eq]
-      simp only [map_sum, _root_.TensorProduct.map_tmul, LinearMap.lTensor_tmul,
-        retractionIterTensorMap_succ]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      change f (rc.left i) ⊗ₜ[R] retractionIterComul R n (f (rc.right i)) = f (rc.left i) ⊗ₜ[R]
-        retractionIterTensorMap f.toLinearMap n (retractionIterComul R n (rc.right i))
-      rw [retractionIterComul_map_coalgHom f n]
 
 private lemma map_comul_assoc {C A B D : Type*} [AddCommGroup C] [Module R C] [Coalgebra R C]
     [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B] [AddCommGroup D] [Module R D]
@@ -178,10 +74,9 @@ private lemma map_comul_assoc {C A B D : Type*} [AddCommGroup C] [Module R C] [C
       _root_.TensorProduct.map f (_root_.TensorProduct.map g h) ∘ₗ
         (_root_.TensorProduct.assoc R C C C).toLinearMap ∘ₗ
         (Coalgebra.comul (R := R) (A := C)).rTensor C := by
-    apply _root_.TensorProduct.ext'; intro a b; let ra := Coalgebra.Repr.arbitrary R a
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, _root_.TensorProduct.map_tmul,
-      LinearMap.rTensor_tmul]
-    rw [← ra.eq]; simp [_root_.TensorProduct.sum_tmul, map_sum, _root_.TensorProduct.map_tmul]
+    rw [← LinearMap.comp_assoc, _root_.TensorProduct.map_map_comp_assoc_eq f g h,
+      LinearMap.comp_assoc, LinearMap.rTensor_def, ← _root_.TensorProduct.map_comp,
+      LinearMap.comp_id]
   have h2 : _root_.TensorProduct.map f (_root_.TensorProduct.map g h) ∘ₗ
       (Coalgebra.comul (R := R) (A := C)).lTensor C =
       _root_.TensorProduct.map f (_root_.TensorProduct.map g h ∘ₗ Coalgebra.comul) :=
@@ -191,19 +86,21 @@ private lemma map_comul_assoc {C A B D : Type*} [AddCommGroup C] [Module R C] [C
   exact (LinearMap.congr_fun h1 (Coalgebra.comul (R := R) c)).trans
     (hco.trans (LinearMap.congr_fun h2 (Coalgebra.comul (R := R) c)))
 
-theorem retractionIterTensorMap_retractionIterComul_eq_zero_of_le {C : Type v} {F₀ : Type w}
+theorem piTensorProduct_map_iteratedComul_eq_zero_of_le {C : Type v} {F₀ : Type w}
     [AddCommGroup C] [Module R C] [Coalgebra R C]
     [AddCommGroup F₀] [Module R F₀] [Coalgebra R F₀]
     (ι : F₀ →ₗc[R] C) (p : C →ₗ[R] F₀) (hp : p ∘ₗ ι.toLinearMap = LinearMap.id) :
     let π : C →ₗ[R] C := LinearMap.id - ι.toLinearMap ∘ₗ p
     ∀ {n m : ℕ}, n ≤ m → ∀ {c : C},
-      retractionIterTensorMap π n (retractionIterComul R n c) = 0 →
-      retractionIterTensorMap π m (retractionIterComul R m c) = 0 := by
+      PiTensorProduct.map (fun _ : Fin (n + 1) ↦ π)
+        ((Coalgebra.comul (R := R) (A := C)).iteratedComul n c) = 0 →
+      PiTensorProduct.map (fun _ : Fin (m + 1) ↦ π)
+        ((Coalgebra.comul (R := R) (A := C)).iteratedComul m c) = 0 := by
   intro π
+  let Δπ : C →ₗ[R] C ⊗[R] C := _root_.TensorProduct.map π π ∘ₗ Coalgebra.comul (R := R) (A := C)
   have hπι : π ∘ₗ ι.toLinearMap = 0 := by
     ext x; change ι x - ι ((p ∘ₗ ι.toLinearMap) x) = 0; rw [hp]; simp
-  have hG1π : (_root_.TensorProduct.map π π ∘ₗ Coalgebra.comul) ∘ₗ π =
-      _root_.TensorProduct.map π π ∘ₗ Coalgebra.comul := by
+  have hΔπ : Δπ ∘ₗ π = Δπ := by
     ext c
     have h0 : _root_.TensorProduct.map π π (Coalgebra.comul (R := R) (ι (p c))) = 0 := by
       rw [coalgHom_comul, ← LinearMap.comp_apply, ← _root_.TensorProduct.map_comp, hπι,
@@ -211,43 +108,54 @@ theorem retractionIterTensorMap_retractionIterComul_eq_zero_of_le {C : Type v} {
     change _root_.TensorProduct.map π π (Coalgebra.comul (c - ι (p c))) =
       _root_.TensorProduct.map π π (Coalgebra.comul c)
     rw [map_sub, map_sub, h0, sub_zero]
-  have hstep : ∀ (k : ℕ) (c : C),
-      retractionIterTensorMap π k (retractionIterComul R k c) = 0 →
-      retractionIterTensorMap π (k + 1) (retractionIterComul R (k + 1) c) = 0 := by
-    intro k; cases k with
+  have hiter : ∀ k : ℕ, Δπ.iteratedComul (k + 1) =
+      PiTensorProduct.map (fun _ : Fin (k + 2) ↦ π) ∘ₗ
+        (Coalgebra.comul (R := R) (A := C)).iteratedComul (k + 1) := by
+    intro k; induction k with
     | zero =>
-      intro c hc; change π c = 0 at hc
-      rw [retractionIterTensorMap_succ, retractionIterTensorMap_zero, retractionIterComul_one]
-      change (_root_.TensorProduct.map π π ∘ₗ Coalgebra.comul) c = 0
-      rw [← hG1π, LinearMap.comp_apply, hc, map_zero]
-    | succ k =>
-      intro c hc
-      let G₁ : C →ₗ[R] C ⊗[R] C := _root_.TensorProduct.map π π ∘ₗ Coalgebra.comul
-      let Gk : C →ₗ[R] RetractionIterTensor R C k :=
-        retractionIterTensorMap π k ∘ₗ retractionIterComul R k
-      have hL : G₁.rTensor (RetractionIterTensor R C k)
-            (retractionIterTensorMap π (k + 1) (retractionIterComul R (k + 1) c)) =
-          _root_.TensorProduct.map G₁ Gk (Coalgebra.comul c) := LinearMap.congr_fun
-        (_root_.TensorProduct.ext' fun a b ↦ congrArg (· ⊗ₜ[R] Gk b) (LinearMap.congr_fun hG1π a) :
-          G₁.rTensor (RetractionIterTensor R C k) ∘ₗ retractionIterTensorMap π (k + 1) ∘ₗ
-            (retractionIterComul R k).lTensor C = _root_.TensorProduct.map G₁ Gk)
-        (Coalgebra.comul c)
-      have hc' : _root_.TensorProduct.map π (retractionIterTensorMap π k) ∘ₗ
-            (retractionIterComul R (C := C) k).lTensor C = _root_.TensorProduct.map π Gk :=
-        _root_.TensorProduct.ext' fun _ _ ↦ rfl
-      have hR : _root_.TensorProduct.map π (_root_.TensorProduct.map π Gk ∘ₗ Coalgebra.comul)
-            (Coalgebra.comul c) =
-          retractionIterTensorMap π (k + 2) (retractionIterComul R (k + 2) c) :=
-        LinearMap.congr_fun (_root_.TensorProduct.ext' fun a b ↦ by
-          simp only [LinearMap.comp_apply, _root_.TensorProduct.map_tmul,
-            retractionIterTensorMap_succ, retractionIterComul_succ]
-          rw [← hc']; rfl :
-          _root_.TensorProduct.map π (_root_.TensorProduct.map π Gk ∘ₗ Coalgebra.comul) =
-            retractionIterTensorMap π (k + 2) ∘ₗ (retractionIterComul R (k + 1)).lTensor C)
-          (Coalgebra.comul c)
-      change retractionIterTensorMap π (k + 2) (retractionIterComul R (k + 2) c) = 0
-      rw [← hR, ← map_comul_assoc π π Gk c, ← hL, hc, map_zero, map_zero]
-  intro n m hnm c hc; induction hnm with | refl => exact hc | step _ ih => exact hstep _ c ih
+      rw [LinearMap.iteratedComul_one, LinearMap.iteratedComul_one]
+      change TensorPower.mulEquiv.toLinearMap ∘ₗ
+          _root_.TensorProduct.map (TauCeti.TensorPower.oneEquiv R C).symm.toLinearMap
+            (TauCeti.TensorPower.oneEquiv R C).symm.toLinearMap ∘ₗ
+          _root_.TensorProduct.map π π ∘ₗ Coalgebra.comul (R := R) (A := C) = _
+      rw [← LinearMap.comp_assoc (Coalgebra.comul (R := R) (A := C)),
+        ← _root_.TensorProduct.map_comp,
+        TauCeti.TensorPower.oneEquiv_symm_comp, _root_.TensorProduct.map_comp,
+        LinearMap.comp_assoc, ← LinearMap.comp_assoc _ _ TensorPower.mulEquiv.toLinearMap,
+        TauCeti.TensorPower.mulEquiv_comp_map_const 1 1 π, LinearMap.comp_assoc]
+    | succ k ih =>
+      have hiter_π : Δπ.iteratedComul (k + 1) ∘ₗ π = Δπ.iteratedComul (k + 1) := by
+        rw [LinearMap.iteratedComul_succ, LinearMap.comp_assoc, LinearMap.comp_assoc, hΔπ]
+      rw [LinearMap.iteratedComul_succ Δπ (k + 1), LinearMap.iteratedComul_succ _ (k + 1)]
+      change TensorPower.mulEquiv.toLinearMap ∘ₗ
+          _root_.TensorProduct.map (Δπ.iteratedComul (k + 1))
+            (TauCeti.TensorPower.oneEquiv R C).symm.toLinearMap ∘ₗ
+          _root_.TensorProduct.map π π ∘ₗ Coalgebra.comul (R := R) (A := C) = _
+      rw [← LinearMap.comp_assoc (Coalgebra.comul (R := R) (A := C)),
+        ← _root_.TensorProduct.map_comp, hiter_π, ih,
+        TauCeti.TensorPower.oneEquiv_symm_comp, _root_.TensorProduct.map_comp,
+        LinearMap.comp_assoc, ← LinearMap.comp_assoc _ _ TensorPower.mulEquiv.toLinearMap,
+        TauCeti.TensorPower.mulEquiv_comp_map_const (k + 2) 1 π, LinearMap.comp_assoc]
+  intro n m hnm c hc
+  cases n with
+  | zero =>
+    cases m with
+    | zero => exact hc
+    | succ m =>
+      have hπc : π c = 0 := by
+        rw [LinearMap.iteratedComul_zero, ← LinearMap.comp_apply,
+          ← TauCeti.TensorPower.oneEquiv_symm_comp] at hc
+        exact (TauCeti.TensorPower.oneEquiv R C).symm.injective (hc.trans (map_zero _).symm)
+      have h1 : Δπ.iteratedComul 1 c = 0 := by
+        rw [LinearMap.iteratedComul_one, LinearMap.comp_apply, LinearMap.comp_apply,
+          ← hΔπ, LinearMap.comp_apply, hπc, map_zero, map_zero, map_zero]
+      have hm := LinearMap.iteratedComul_eq_zero_of_le h1 (Nat.succ_le_succ (Nat.zero_le m))
+      rwa [hiter m, LinearMap.comp_apply] at hm
+  | succ n =>
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : m ≠ 0)
+    rw [← LinearMap.comp_apply, ← hiter n] at hc
+    have hm := LinearMap.iteratedComul_eq_zero_of_le hc hnm
+    rwa [hiter m, LinearMap.comp_apply] at hm
 
 end IterTensor
 
@@ -472,110 +380,189 @@ theorem coassoc_reducedComul_of_mem_coideal {x : C} (hx : x ∈ r.coideal) :
     (LinearMap.congr_fun hLm (Coalgebra.comul x))).trans
     ((map_comul_assoc π π π x).trans (LinearMap.congr_fun hRm (Coalgebra.comul x)).symm)
 
-/-- Iterated reduced comultiplication `Δ̄^{(n)} : C →ₗ[R] RetractionIterTensor R C n`. -/
-noncomputable def iterReducedComul (n : ℕ) : C →ₗ[R] RetractionIterTensor R C n :=
-  retractionIterMap r.reducedComul n
+/-- Restricted reduced comultiplication on `r.coideal`. -/
+noncomputable def coidealReducedComul : r.coideal →ₗ[R] r.coideal ⊗[R] r.coideal :=
+  _root_.TensorProduct.map r.coidealProj r.coidealProj ∘ₗ Coalgebra.comul ∘ₗ r.coideal.subtype
 
-theorem iterReducedComul_def (n : ℕ) : r.iterReducedComul n = retractionIterMap r.reducedComul n :=
+theorem coidealReducedComul_def : r.coidealReducedComul =
+    _root_.TensorProduct.map r.coidealProj r.coidealProj ∘ₗ Coalgebra.comul ∘ₗ r.coideal.subtype :=
   (rfl)
 
-@[simp] theorem iterReducedComul_zero : r.iterReducedComul 0 = LinearMap.id := (rfl)
+theorem map_subtype_coidealReducedComul :
+    _root_.TensorProduct.map r.coideal.subtype r.coideal.subtype ∘ₗ r.coidealReducedComul =
+      r.reducedComul ∘ₗ r.coideal.subtype := by
+  ext x
+  simp only [coidealReducedComul, LinearMap.comp_apply, Submodule.coe_subtype]
+  rw [← LinearMap.comp_apply (_root_.TensorProduct.map r.coideal.subtype _),
+    ← _root_.TensorProduct.map_comp, r.subtype_comp_coidealProj,
+    ← r.reducedComul_eq_map_coidealProjEnd x.property]
 
-@[simp] theorem iterReducedComul_succ (n : ℕ) :
-    r.iterReducedComul (n + 1) = (r.iterReducedComul n).lTensor C ∘ₗ r.reducedComul := (rfl)
+theorem coassoc_coidealReducedComul :
+    (_root_.TensorProduct.assoc R r.coideal r.coideal r.coideal).toLinearMap ∘ₗ
+        r.coidealReducedComul.rTensor r.coideal ∘ₗ r.coidealReducedComul =
+      r.coidealReducedComul.lTensor r.coideal ∘ₗ r.coidealReducedComul := by
+  have hinj : Function.Injective (_root_.TensorProduct.map r.coideal.subtype
+      (_root_.TensorProduct.map r.coideal.subtype r.coideal.subtype)) :=
+    Function.LeftInverse.injective (g := _root_.TensorProduct.map r.coidealProj
+      (_root_.TensorProduct.map r.coidealProj r.coidealProj)) fun t ↦ by
+      rw [← LinearMap.comp_apply, ← _root_.TensorProduct.map_comp, ← _root_.TensorProduct.map_comp,
+        r.coidealProj_comp_subtype, _root_.TensorProduct.map_id, _root_.TensorProduct.map_id,
+        LinearMap.id_apply]
+  ext x; apply hinj
+  have hL : _root_.TensorProduct.map r.coideal.subtype
+      (_root_.TensorProduct.map r.coideal.subtype r.coideal.subtype) ∘ₗ
+      (_root_.TensorProduct.assoc R r.coideal r.coideal r.coideal).toLinearMap ∘ₗ
+      r.coidealReducedComul.rTensor r.coideal ∘ₗ r.coidealReducedComul =
+      (_root_.TensorProduct.assoc R C C C).toLinearMap ∘ₗ
+        r.reducedComul.rTensor C ∘ₗ r.reducedComul ∘ₗ r.coideal.subtype := by
+    rw [← LinearMap.comp_assoc (r.coidealReducedComul.rTensor r.coideal ∘ₗ r.coidealReducedComul),
+      _root_.TensorProduct.map_map_comp_assoc_eq r.coideal.subtype r.coideal.subtype
+        r.coideal.subtype,
+      LinearMap.comp_assoc, ← LinearMap.comp_assoc r.coidealReducedComul,
+      LinearMap.rTensor_def, ← _root_.TensorProduct.map_comp, LinearMap.comp_id,
+      r.map_subtype_coidealReducedComul,
+      show _root_.TensorProduct.map (r.reducedComul ∘ₗ r.coideal.subtype) r.coideal.subtype =
+        r.reducedComul.rTensor C ∘ₗ _root_.TensorProduct.map r.coideal.subtype r.coideal.subtype
+        from _root_.TensorProduct.ext' fun _ _ ↦ rfl,
+      LinearMap.comp_assoc, r.map_subtype_coidealReducedComul]
+  have hR : _root_.TensorProduct.map r.coideal.subtype
+      (_root_.TensorProduct.map r.coideal.subtype r.coideal.subtype) ∘ₗ
+      r.coidealReducedComul.lTensor r.coideal ∘ₗ r.coidealReducedComul =
+      r.reducedComul.lTensor C ∘ₗ r.reducedComul ∘ₗ r.coideal.subtype := by
+    rw [← LinearMap.comp_assoc, LinearMap.lTensor_def, ← _root_.TensorProduct.map_comp,
+      LinearMap.comp_id, r.map_subtype_coidealReducedComul,
+      show _root_.TensorProduct.map r.coideal.subtype (r.reducedComul ∘ₗ r.coideal.subtype) =
+        r.reducedComul.lTensor C ∘ₗ _root_.TensorProduct.map r.coideal.subtype r.coideal.subtype
+        from _root_.TensorProduct.ext' fun _ _ ↦ rfl,
+      LinearMap.comp_assoc, r.map_subtype_coidealReducedComul]
+  change ((_root_.TensorProduct.map r.coideal.subtype
+      (_root_.TensorProduct.map r.coideal.subtype r.coideal.subtype) ∘ₗ
+      (_root_.TensorProduct.assoc R r.coideal r.coideal r.coideal).toLinearMap ∘ₗ
+      r.coidealReducedComul.rTensor r.coideal ∘ₗ r.coidealReducedComul) x) =
+    ((_root_.TensorProduct.map r.coideal.subtype
+      (_root_.TensorProduct.map r.coideal.subtype r.coideal.subtype) ∘ₗ
+      r.coidealReducedComul.lTensor r.coideal ∘ₗ r.coidealReducedComul) x)
+  rw [hL, hR]; exact r.coassoc_reducedComul_of_mem_coideal x.property
 
-theorem iterReducedComul_one : r.iterReducedComul 1 = r.reducedComul :=
-  retractionIterMap_one r.reducedComul
+theorem iteratedComul_reducedComul_comp_subtype (n : ℕ) :
+    r.reducedComul.iteratedComul n ∘ₗ r.coideal.subtype =
+      PiTensorProduct.map (fun _ : Fin (n + 1) ↦ r.coideal.subtype) ∘ₗ
+        r.coidealReducedComul.iteratedComul n :=
+  LinearMap.iteratedComul_comp r.map_subtype_coidealReducedComul.symm n
 
-theorem retractionIterTensorMap_coidealProj_retractionIterComul_ι (n : ℕ) (s : S) :
-    retractionIterTensorMap r.coidealProj n (retractionIterComul R n (r.ι s)) = 0 := by
-  rw [retractionIterComul_map_coalgHom r.ι n s, ← LinearMap.comp_apply,
-    ← retractionIterTensorMap_comp, show r.coidealProj ∘ₗ r.ι.toLinearMap = 0 from
-      LinearMap.ext r.coidealProj_ι, retractionIterTensorMap_zero_map, LinearMap.zero_apply]
+theorem iteratedComul_reducedComul_eq_zero_iff_coidealReducedComul (n : ℕ) (x : r.coideal) :
+    r.reducedComul.iteratedComul n x.val = 0 ↔ r.coidealReducedComul.iteratedComul n x = 0 := by
+  have h := LinearMap.congr_fun (r.iteratedComul_reducedComul_comp_subtype n) x
+  simp only [LinearMap.comp_apply, Submodule.coe_subtype] at h
+  rw [h]
+  refine ⟨fun h0 ↦ ?_, fun h0 ↦ by rw [h0, map_zero]⟩
+  have h1 := congrArg (PiTensorProduct.map (fun _ : Fin (n + 1) ↦ r.coidealProj)) h0
+  rwa [map_zero, ← LinearMap.comp_apply, ← PiTensorProduct.map_comp,
+    show (fun _ : Fin (n + 1) ↦ r.coidealProj ∘ₗ r.coideal.subtype) = fun _ ↦ LinearMap.id from
+      funext fun _ ↦ r.coidealProj_comp_subtype, PiTensorProduct.map_id, LinearMap.id_apply] at h1
 
-theorem retractionIterTensorMap_coidealProjEnd_iterReducedComul_of_mem_coideal :
-    ∀ (n : ℕ) {x : C}, x ∈ r.coideal →
-      retractionIterTensorMap r.coidealProjEnd n (r.iterReducedComul n x) = r.iterReducedComul n x
-  | 0, _, hx => r.coidealProjEnd_eq_self_of_mem hx
-  | n + 1, x, hx => by
-      have hm : retractionIterTensorMap r.coidealProjEnd (n + 1) ∘ₗ
-            (r.iterReducedComul n).lTensor C ∘ₗ
-            _root_.TensorProduct.map r.coidealProjEnd r.coidealProjEnd =
-          (r.iterReducedComul n).lTensor C ∘ₗ
-            _root_.TensorProduct.map r.coidealProjEnd r.coidealProjEnd :=
-        _root_.TensorProduct.ext' fun a b ↦ by
-          change r.coidealProjEnd (r.coidealProjEnd a) ⊗ₜ[R]
-              retractionIterTensorMap r.coidealProjEnd n
-                (r.iterReducedComul n (r.coidealProjEnd b)) =
-            r.coidealProjEnd a ⊗ₜ[R] r.iterReducedComul n (r.coidealProjEnd b)
-          rw [r.coidealProjEnd_eq_self_of_mem (r.coidealProjEnd_mem_coideal a),
-            retractionIterTensorMap_coidealProjEnd_iterReducedComul_of_mem_coideal n
-              (r.coidealProjEnd_mem_coideal b)]
-      change (retractionIterTensorMap r.coidealProjEnd (n + 1) ∘ₗ
-          (r.iterReducedComul n).lTensor C) (r.reducedComul x) =
-        (r.iterReducedComul n).lTensor C (r.reducedComul x)
-      rw [r.reducedComul_eq_map_coidealProjEnd hx]
-      exact LinearMap.congr_fun hm (Coalgebra.comul x)
+theorem piTensorProduct_map_coidealProj_iteratedComul_ι (n : ℕ) (s : S) :
+    PiTensorProduct.map (fun _ : Fin (n + 1) ↦ r.coidealProj)
+      ((Coalgebra.comul (R := R) (A := C)).iteratedComul n (r.ι s)) = 0 := by
+  have hι : (Coalgebra.comul (R := R) (A := C)).iteratedComul n (r.ι s) =
+      PiTensorProduct.map (fun _ : Fin (n + 1) ↦ r.ι.toLinearMap)
+        ((Coalgebra.comul (R := R) (A := S)).iteratedComul n s) :=
+    LinearMap.congr_fun
+      (LinearMap.iteratedComul_comp (g := r.ι.toLinearMap) r.ι.map_comp_comul.symm n) s
+  rw [hι, ← LinearMap.comp_apply, ← PiTensorProduct.map_comp,
+    show (fun _ : Fin (n + 1) ↦ r.coidealProj ∘ₗ r.ι.toLinearMap) = fun _ ↦ 0 from
+      funext fun _ ↦ LinearMap.ext r.coidealProj_ι,
+    piTensorProduct_map_const_zero, LinearMap.zero_apply]
+
+theorem piTensorProduct_map_coidealProjEnd_iteratedComul_reducedComul (n : ℕ) {x : C}
+    (hx : x ∈ r.coideal) :
+    PiTensorProduct.map (fun _ : Fin (n + 1) ↦ r.coidealProjEnd)
+      (r.reducedComul.iteratedComul n x) = r.reducedComul.iteratedComul n x := by
+  have hsub := LinearMap.congr_fun (r.iteratedComul_reducedComul_comp_subtype n) ⟨x, hx⟩
+  simp only [LinearMap.comp_apply, Submodule.coe_subtype] at hsub
+  rw [hsub, ← LinearMap.comp_apply, ← PiTensorProduct.map_comp]
+  have hfix : r.coidealProjEnd ∘ₗ r.coideal.subtype = r.coideal.subtype :=
+    LinearMap.ext fun y ↦ r.coidealProjEnd_eq_self_of_mem y.property
+  simp only [hfix]
 
 /-- For every `c : C` and `n : ℕ`, `π^{\otimes (n+1)} (Δ̄^{(n)} c) = π^{\otimes (n+1)} (Δ^{(n)} c)`.
 -/
-theorem tensorPowMap_coidealProj_iterReducedComul : ∀ (n : ℕ) (c : C),
-    retractionIterTensorMap r.coidealProj n (r.iterReducedComul n c) =
-      retractionIterTensorMap r.coidealProj n (retractionIterComul R n c)
-  | 0, _ => rfl
+theorem piTensorProduct_map_coidealProj_iteratedComul_reducedComul : ∀ (n : ℕ) (c : C),
+    PiTensorProduct.map (fun _ : Fin (n + 1) ↦ r.coidealProj) (r.reducedComul.iteratedComul n c) =
+      PiTensorProduct.map (fun _ : Fin (n + 1) ↦ r.coidealProj)
+        ((Coalgebra.comul (R := R) (A := C)).iteratedComul n c)
+  | 0, _ => by rw [LinearMap.iteratedComul_zero, LinearMap.iteratedComul_zero]
   | n + 1, c => by
-      let G := retractionIterTensorMap r.coidealProj n ∘ₗ retractionIterComul R (C := C) n
-      have hind : retractionIterTensorMap r.coidealProj n ∘ₗ r.iterReducedComul n = G :=
-        LinearMap.ext fun y ↦ tensorPowMap_coidealProj_iterReducedComul n y
-      have hL : retractionIterTensorMap r.coidealProj (n + 1) (r.iterReducedComul (n + 1) c) =
-          _root_.TensorProduct.map r.coidealProj G (r.reducedComul c) := LinearMap.congr_fun
-        (by rw [← hind]; exact _root_.TensorProduct.ext' fun _ _ ↦ rfl :
-          retractionIterTensorMap r.coidealProj (n + 1) ∘ₗ (r.iterReducedComul n).lTensor C =
-            _root_.TensorProduct.map r.coidealProj G) (r.reducedComul c)
-      have hR : retractionIterTensorMap r.coidealProj (n + 1) (retractionIterComul R (n + 1) c) =
-          _root_.TensorProduct.map r.coidealProj G (Coalgebra.comul c) := LinearMap.congr_fun
-        (_root_.TensorProduct.ext' fun _ _ ↦ rfl : retractionIterTensorMap r.coidealProj (n + 1) ∘ₗ
-          (retractionIterComul R (C := C) n).lTensor C = _root_.TensorProduct.map r.coidealProj G)
-        (Coalgebra.comul c)
-      have hk1 : _root_.TensorProduct.map r.coidealProj G
+      let G := PiTensorProduct.map (fun _ : Fin (n + 1) ↦ r.coidealProj) ∘ₗ
+        (Coalgebra.comul (R := R) (A := C)).iteratedComul n
+      let π₁ := (TauCeti.TensorPower.oneEquiv R r.coideal).symm.toLinearMap ∘ₗ r.coidealProj
+      have hind : PiTensorProduct.map (fun _ : Fin (n + 1) ↦ r.coidealProj) ∘ₗ
+            r.reducedComul.iteratedComul n = G :=
+        LinearMap.ext fun y ↦ piTensorProduct_map_coidealProj_iteratedComul_reducedComul n y
+      have hfactor : ∀ (Δ : C →ₗ[R] C ⊗[R] C)
+          (hΔ : PiTensorProduct.map (fun _ : Fin (n + 1) ↦ r.coidealProj) ∘ₗ
+            Δ.iteratedComul n = G),
+          PiTensorProduct.map (fun _ : Fin (n + 2) ↦ r.coidealProj) (Δ.iteratedComul (n + 1) c) =
+            (TensorPower.mulEquiv (R := R) (M := r.coideal) (n := n + 1) (m := 1)).toLinearMap
+              (_root_.TensorProduct.map G π₁ (Δ c)) := fun Δ hΔ ↦ by
+        rw [LinearMap.iteratedComul_succ, LinearMap.comp_apply, LinearMap.comp_apply,
+          ← LinearMap.comp_apply (PiTensorProduct.map _),
+          ← TauCeti.TensorPower.mulEquiv_comp_map_const (n + 1) 1 r.coidealProj,
+          LinearMap.comp_apply, ← LinearMap.comp_apply (_root_.TensorProduct.map _ _),
+          ← _root_.TensorProduct.map_comp, hΔ, ← TauCeti.TensorPower.oneEquiv_symm_comp]
+      have hk1 : _root_.TensorProduct.map G π₁
           (r.idem.toLinearMap.rTensor C (Coalgebra.comul c)) = 0 := LinearMap.congr_fun
-        (_root_.TensorProduct.ext' fun a b ↦ by simp :
-          _root_.TensorProduct.map r.coidealProj G ∘ₗ r.idem.toLinearMap.rTensor C = 0)
+        (_root_.TensorProduct.ext' fun a b ↦ by
+          simp [G, r.piTensorProduct_map_coidealProj_iteratedComul_ι n] :
+          _root_.TensorProduct.map G π₁ ∘ₗ r.idem.toLinearMap.rTensor C = 0)
         (Coalgebra.comul c)
-      have hk2 : _root_.TensorProduct.map r.coidealProj G
+      have hk2 : _root_.TensorProduct.map G π₁
           (r.idem.toLinearMap.lTensor C (Coalgebra.comul c)) = 0 := LinearMap.congr_fun
         (_root_.TensorProduct.ext' fun a b ↦ by
-          simp [G, r.retractionIterTensorMap_coidealProj_retractionIterComul_ι n] :
-          _root_.TensorProduct.map r.coidealProj G ∘ₗ r.idem.toLinearMap.lTensor C = 0)
+          change G a ⊗ₜ[R] (TauCeti.TensorPower.oneEquiv R r.coideal).symm
+            (r.coidealProj (r.idem b)) = 0
+          rw [r.coidealProj_idem, map_zero, _root_.TensorProduct.tmul_zero] :
+          _root_.TensorProduct.map G π₁ ∘ₗ r.idem.toLinearMap.lTensor C = 0)
         (Coalgebra.comul c)
-      rw [hL, hR, reducedComul_apply, map_sub, map_sub, hk2, hk1, sub_zero, sub_zero]
+      rw [hfactor r.reducedComul hind, hfactor (Coalgebra.comul (R := R) (A := C)) rfl]
+      simp only [reducedComul_apply, map_sub, hk1, hk2, sub_zero]
 
-theorem iterReducedComul_eq_zero_iff_iterComul {n : ℕ} {x : C} (hx : x ∈ r.coideal) :
-    r.iterReducedComul n x = 0 ↔
-      retractionIterTensorMap r.coidealProj n (retractionIterComul R n x) = 0 := by
-  rw [← r.tensorPowMap_coidealProj_iterReducedComul n x]
+theorem iteratedComul_reducedComul_eq_zero_iff_iterComul {n : ℕ} {x : C} (hx : x ∈ r.coideal) :
+    r.reducedComul.iteratedComul n x = 0 ↔
+      PiTensorProduct.map (fun _ : Fin (n + 1) ↦ r.coidealProj)
+        ((Coalgebra.comul (R := R) (A := C)).iteratedComul n x) = 0 := by
+  rw [← r.piTensorProduct_map_coidealProj_iteratedComul_reducedComul n x]
   refine ⟨fun h ↦ by rw [h, map_zero], fun h ↦ ?_⟩
-  have h1 := congrArg (retractionIterTensorMap r.coideal.subtype n) h
-  rwa [map_zero, ← LinearMap.comp_apply, ← retractionIterTensorMap_comp,
-    r.subtype_comp_coidealProj,
-    r.retractionIterTensorMap_coidealProjEnd_iterReducedComul_of_mem_coideal n hx] at h1
+  have h1 := congrArg (PiTensorProduct.map (fun _ : Fin (n + 1) ↦ r.coideal.subtype)) h
+  rwa [map_zero, ← LinearMap.comp_apply, ← PiTensorProduct.map_comp,
+    show (fun _ : Fin (n + 1) ↦ r.coideal.subtype ∘ₗ r.coidealProj) = fun _ ↦ r.coidealProjEnd from
+      funext fun _ ↦ r.subtype_comp_coidealProj,
+    r.piTensorProduct_map_coidealProjEnd_iteratedComul_reducedComul n hx] at h1
 
-/-- Conilpotency of a coalgebra retraction: every `x ∈ ker δ` is annihilated by some
-`iterReducedComul n`. -/
-def IsConilpotent : Prop := ∀ x ∈ r.coideal, ∃ n : ℕ, r.iterReducedComul n x = 0
+/-- Conilpotency of a coalgebra retraction: the restricted reduced comultiplication on
+`r.coideal = ker δ` is conilpotent in the sense of `LinearMap.IsConilpotent`. -/
+def IsConilpotent : Prop :=
+  r.coidealReducedComul.IsConilpotent
 
-theorem isConilpotent_def :
-    r.IsConilpotent ↔ ∀ x ∈ r.coideal, ∃ n : ℕ, r.iterReducedComul n x = 0 := Iff.rfl
+theorem isConilpotent_def : r.IsConilpotent ↔ r.coidealReducedComul.IsConilpotent := Iff.rfl
+
+theorem isConilpotent_iff :
+    r.IsConilpotent ↔ ∀ x ∈ r.coideal, ∃ n : ℕ, r.reducedComul.iteratedComul n x = 0 := by
+  simp only [IsConilpotent, LinearMap.isConilpotent_iff, Subtype.forall,
+    ← r.iteratedComul_reducedComul_eq_zero_iff_coidealReducedComul]
 
 theorem isConilpotent_iff_forall_iterComul : r.IsConilpotent ↔ ∀ c : C,
-    ∃ n : ℕ, retractionIterTensorMap r.coidealProj n (retractionIterComul R n c) = 0 := by
+    ∃ n : ℕ, PiTensorProduct.map (fun _ : Fin (n + 1) ↦ r.coidealProj)
+      ((Coalgebra.comul (R := R) (A := C)).iteratedComul n c) = 0 := by
+  rw [r.isConilpotent_iff]
   constructor
-  · intro h c; obtain ⟨n, hn⟩ := h (r.coidealProj c : C) (r.coidealProj c).2; refine ⟨n, ?_⟩
+  · intro h c
+    obtain ⟨n, hn⟩ := h (r.coidealProj c : C) (r.coidealProj c).property; refine ⟨n, ?_⟩
     rw [r.eq_ι_δ_add_coidealProj c, map_add, map_add,
-      r.retractionIterTensorMap_coidealProj_retractionIterComul_ι n (r.δ c), zero_add]
-    exact (r.iterReducedComul_eq_zero_iff_iterComul (r.coidealProj c).2).mp hn
+      r.piTensorProduct_map_coidealProj_iteratedComul_ι n (r.δ c), zero_add]
+    exact (r.iteratedComul_reducedComul_eq_zero_iff_iterComul (r.coidealProj c).property).mp hn
   · intro h x hx; obtain ⟨n, hn⟩ := h x
-    exact ⟨n, (r.iterReducedComul_eq_zero_iff_iterComul hx).mpr hn⟩
+    exact ⟨n, (r.iteratedComul_reducedComul_eq_zero_iff_iterComul hx).mpr hn⟩
 
 end Basic
 
@@ -598,11 +585,6 @@ noncomputable def cotensorCoalgRetraction : CoalgRetraction K (CotensorCoalgebra
 noncomputable def cotensorReducedComul :
     CotensorCoalgebra K S M →ₗ[K] CotensorCoalgebra K S M ⊗[K] CotensorCoalgebra K S M :=
   (cotensorCoalgRetraction K S M).reducedComul
-
-/-- Iterated retraction-reduced comultiplication on `CotensorCoalgebra K S M`. -/
-noncomputable def cotensorIterReducedComul (n : ℕ) :
-    CotensorCoalgebra K S M →ₗ[K] RetractionIterTensor K (CotensorCoalgebra K S M) n :=
-  (cotensorCoalgRetraction K S M).iterReducedComul n
 
 variable {K S M}
 
@@ -675,45 +657,49 @@ private lemma cotensorReducedComul_incl_succ (n : ℕ) (x : cotensorPower K S M 
   rw [hL, hR, ← Finset.add_sum_erase _ f hmem0, ← Finset.add_sum_erase _ f hmem1]; abel
 
 private lemma cotensorIterReducedComul_incl_succ :
-    ∀ (k n : ℕ), n < k → cotensorIterReducedComul K S M k ∘ₗ cotensorIncl K S M (n + 1) = 0 := by
+    ∀ (k n : ℕ), n < k →
+      (cotensorReducedComul K S M).iteratedComul k ∘ₗ cotensorIncl K S M (n + 1) = 0 := by
   intro k; induction k with
   | zero => intro n hn; omega
   | succ k ih =>
     intro n hn; cases n with
     | zero =>
-      ext x; change (cotensorIterReducedComul K S M k).lTensor _
-          (cotensorReducedComul K S M (cotensorIncl K S M 1 x)) = 0
-      rw [cotensorReducedComul_incl_succ, show
-        ((Finset.antidiagonal 1).erase (0, 1)).erase (1, 0) = ∅ by decide,
-        Finset.sum_empty, map_zero]
+      ext x
+      rw [LinearMap.comp_apply, LinearMap.iteratedComul_succ, LinearMap.comp_apply,
+        LinearMap.comp_apply, cotensorReducedComul_incl_succ,
+        show ((Finset.antidiagonal 1).erase (0, 1)).erase (1, 0) = ∅ by decide,
+        Finset.sum_empty, map_zero, map_zero, LinearMap.zero_apply]
     | succ n =>
-      ext x; change (cotensorIterReducedComul K S M k).lTensor _
-          (cotensorReducedComul K S M (cotensorIncl K S M (n + 2) x)) = 0
-      rw [cotensorReducedComul_incl_succ, map_sum]
+      ext x
+      rw [LinearMap.comp_apply, LinearMap.iteratedComul_succ, LinearMap.comp_apply,
+        LinearMap.comp_apply, cotensorReducedComul_incl_succ, map_sum, map_sum,
+        LinearMap.zero_apply]
       refine Finset.sum_eq_zero fun ⟨i, j⟩ hij ↦ ?_
       have hij' := Finset.mem_erase.mp hij
       have h0j : (i, j) ≠ (0, n + 2) := (Finset.mem_erase.mp hij'.2).1
       have hij_sum : i + j = n + 2 := Finset.mem_antidiagonal.mp (Finset.mem_erase.mp hij'.2).2
-      obtain ⟨j', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (fun h ↦ hij'.1 (Prod.ext (by omega) h))
-      have hi0 : i ≠ 0 := fun h ↦ h0j (Prod.ext h (by omega))
-      simp only [hij_sum, ↓reduceDIte]; rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_map]
-      change (_root_.TensorProduct.map (cotensorIncl K S M i)
-          ((cotensorIterReducedComul K S M k) ∘ₗ cotensorIncl K S M (j' + 1))) _ = 0
-      rw [ih j' (by omega), _root_.TensorProduct.map_zero_right, LinearMap.zero_apply]
+      have hj0 : j ≠ 0 := fun h ↦ hij'.1 (Prod.ext (by omega) h)
+      obtain ⟨i', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (fun h ↦ h0j (Prod.ext h (by omega)))
+      simp only [hij_sum, ↓reduceDIte]
+      rw [← LinearMap.comp_apply (_root_.TensorProduct.map _ _), ← _root_.TensorProduct.map_comp,
+        ih i' (by omega), _root_.TensorProduct.map_zero_left, LinearMap.zero_apply, map_zero]
 
 /-- For every `n ≥ 0` and `x : cotensorPower K S M (n + 1)`,
-`cotensorIterReducedComul K S M (n + 1)` annihilates `cotensorIncl K S M (n + 1) x`. -/
-theorem cotensorIterReducedComul_cotensorIncl_succ (n : ℕ) (x : cotensorPower K S M (n + 1)) :
-    cotensorIterReducedComul K S M (n + 1) (cotensorIncl K S M (n + 1) x) = 0 :=
+`(cotensorReducedComul K S M).iteratedComul (n + 1)` annihilates `cotensorIncl K S M (n + 1) x`. -/
+theorem iteratedComul_cotensorReducedComul_cotensorIncl_succ (n : ℕ)
+    (x : cotensorPower K S M (n + 1)) :
+    (cotensorReducedComul K S M).iteratedComul (n + 1) (cotensorIncl K S M (n + 1) x) = 0 :=
   LinearMap.congr_fun (cotensorIterReducedComul_incl_succ (n + 1) n (Nat.lt_succ_self n)) x
 
 /-- The canonical coalgebra retraction `cotensorRetract` on `CotensorCoalgebra K S M` is
 conilpotent. -/
 theorem cotensorRetract_isConilpotent : (cotensorCoalgRetraction K S M).IsConilpotent := by
+  rw [(cotensorCoalgRetraction K S M).isConilpotent_iff]
   intro x hx
   have hx0 : cotensorProj K S M 0 x = 0 := by
     apply (cotensorPowerZeroEquiv K S M).injective; rw [map_zero, ← cotensorRetract_apply]; exact hx
   obtain ⟨N, hN⟩ := cotensorProj_support_finite x; refine ⟨N + 1, ?_⟩
+  change (cotensorReducedComul K S M).iteratedComul (N + 1) x = 0
   rw [cotensorCoalgebra_eq_sum_cotensorIncl x hN, map_sum]
   refine Finset.sum_eq_zero fun n hn ↦ ?_
   cases n with
@@ -782,7 +768,7 @@ private lemma mem_cotensorProduct_of_comp_maps {N : Type*} [AddCommGroup N] [Mod
           _root_.TensorProduct.map f g := by
     apply _root_.TensorProduct.ext'; intro a b
     have ha := LinearMap.congr_fun hfr a
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.rTensor_tmul,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.rTensor_tmul,
       _root_.TensorProduct.map_tmul] at ha ⊢
     rw [ha, r.rightCoact_def, LinearMap.comp_apply]
     let ra := Coalgebra.Repr.arbitrary K a
@@ -803,7 +789,7 @@ private lemma mem_cotensorProduct_of_comp_maps {N : Type*} [AddCommGroup N] [Mod
     (Coalgebra.coassoc_apply (R := K) c)
   have hL := LinearMap.congr_fun hLcomp (Coalgebra.comul c)
   have hR := LinearMap.congr_fun hRcomp (Coalgebra.comul c)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hL hR
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hL hR
   have happ := congrArg (_root_.TensorProduct.assoc K M S N).symm (hL.symm.trans (h2.trans hR))
   rwa [LinearEquiv.symm_apply_apply] at happ
 
@@ -831,13 +817,13 @@ private noncomputable def posLiftComp :
     let F : C →ₗ[K] cotensorPower K S M 1 := (cotensorPowerOneEquiv K S M).symm.toLinearMap ∘ₗ f
     have hFl : LeftComodule.lcoact (R := K) (C := S) ∘ₗ F =
         _root_.TensorProduct.map φ.toLinearMap F ∘ₗ r.leftCoact := by
-      ext c; simp only [F, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      ext c; simp only [F, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         ← cotensorPowerOneEquiv_symm_lcoact]
       have hfc := LinearMap.congr_fun hfl c; simp only [LinearMap.comp_apply] at hfc
       rw [hfc, ← LinearMap.comp_apply, LinearMap.lTensor_comp_map]
     have hFr : TauCeti.Comodule.coact (R := K) (C := S) ∘ₗ F =
         _root_.TensorProduct.map F φ.toLinearMap ∘ₗ r.rightCoact := by
-      ext c; simp only [F, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      ext c; simp only [F, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         ← cotensorPowerOneEquiv_symm_coact]
       have hfc := LinearMap.congr_fun hfr c; simp only [LinearMap.comp_apply] at hfc
       rw [hfc, ← LinearMap.comp_apply, LinearMap.rTensor_comp_map]
@@ -845,19 +831,19 @@ private noncomputable def posLiftComp :
   | n + 1 =>
     let prev := posLiftComp n
     let T : C →ₗ[K] cotensorProduct K S M (cotensorPower K S M (n + 1)) :=
-      (_root_.TensorProduct.map f prev.1 ∘ₗ r.reducedComul).codRestrict
+      (_root_.TensorProduct.map f prev.val ∘ₗ r.reducedComul).codRestrict
         (cotensorProduct K S M (cotensorPower K S M (n + 1))) fun c ↦ by
-          rw [LinearMap.comp_apply, map_reducedComul_eq_map_comul r hf0 prev.2.1]
-          exact mem_cotensorProduct_of_comp_maps r φ hfr prev.2.2.1 c
+          rw [LinearMap.comp_apply, map_reducedComul_eq_map_comul r hf0 prev.property.1]
+          exact mem_cotensorProduct_of_comp_maps r φ hfr prev.property.2.1 c
     let F : C →ₗ[K] cotensorPower K S M (n + 2) :=
       (cotensorPowerSuccEquiv K S M (n + 1)).symm.toLinearMap ∘ₗ T
     have hTcoe : ∀ c : C, (T c : M ⊗[K] cotensorPower K S M (n + 1)) =
-        _root_.TensorProduct.map f prev.1 (Coalgebra.comul c) := fun c ↦
-      map_reducedComul_eq_map_comul r hf0 prev.2.1 c
+        _root_.TensorProduct.map f prev.val (Coalgebra.comul c) := fun c ↦
+      map_reducedComul_eq_map_comul r hf0 prev.property.1 c
     have hF0 : ∀ s : S₀, F (r.ι s) = 0 := fun s ↦ by
       apply (cotensorPowerSuccEquiv K S M (n + 1)).injective; rw [map_zero]; apply Subtype.ext
       change ((cotensorPowerSuccEquiv K S M (n + 1))
-          ((cotensorPowerSuccEquiv K S M (n + 1)).symm (T (r.ι s)))).1 = 0
+          ((cotensorPowerSuccEquiv K S M (n + 1)).symm (T (r.ι s)))).val = 0
       rw [(cotensorPowerSuccEquiv K S M (n + 1)).apply_symm_apply, hTcoe, coalgHom_comul,
         ← LinearMap.comp_apply, ← _root_.TensorProduct.map_comp,
         show f ∘ₗ r.ι.toLinearMap = 0 from LinearMap.ext hf0,
@@ -881,10 +867,11 @@ private noncomputable def posLiftComp :
         Subtype.val_injective
       have hL2 : _root_.TensorProduct.assoc K S M (cotensorPower K S M (n + 1))
           ((LeftComodule.lcoact (R := K) (C := S) (M := M)).rTensor
-            (cotensorPower K S M (n + 1)) (_root_.TensorProduct.map f prev.1 (Coalgebra.comul c))) =
+            (cotensorPower K S M (n + 1))
+            (_root_.TensorProduct.map f prev.val (Coalgebra.comul c))) =
           _root_.TensorProduct.assoc K S M (cotensorPower K S M (n + 1))
             (_root_.TensorProduct.map (_root_.TensorProduct.map (φ.toLinearMap ∘ₗ
-              r.δ.toLinearMap) f ∘ₗ Coalgebra.comul) prev.1 (Coalgebra.comul c)) := by
+              r.δ.toLinearMap) f ∘ₗ Coalgebra.comul) prev.val (Coalgebra.comul c)) := by
         rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_map, hfl, r.leftCoact_def,
           ← LinearMap.comp_assoc, show _root_.TensorProduct.map φ.toLinearMap f ∘ₗ
             r.δ.toLinearMap.rTensor C = _root_.TensorProduct.map (φ.toLinearMap ∘ₗ
@@ -892,18 +879,18 @@ private noncomputable def posLiftComp :
       have hR1 : (cotensorProduct K S M (cotensorPower K S M (n + 1))).subtype.lTensor S
           (_root_.TensorProduct.map φ.toLinearMap T (r.leftCoact c)) =
           _root_.TensorProduct.map (φ.toLinearMap ∘ₗ r.δ.toLinearMap)
-            (_root_.TensorProduct.map f prev.1 ∘ₗ Coalgebra.comul) (Coalgebra.comul c) := by
+            (_root_.TensorProduct.map f prev.val ∘ₗ Coalgebra.comul) (Coalgebra.comul c) := by
         rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_map, r.leftCoact_def,
           LinearMap.comp_apply, ← LinearMap.comp_apply _ (r.δ.toLinearMap.rTensor C)]
         have hm : _root_.TensorProduct.map φ.toLinearMap
             ((cotensorProduct K S M (cotensorPower K S M (n + 1))).subtype ∘ₗ T) ∘ₗ
               r.δ.toLinearMap.rTensor C =
             _root_.TensorProduct.map (φ.toLinearMap ∘ₗ r.δ.toLinearMap)
-              (_root_.TensorProduct.map f prev.1 ∘ₗ Coalgebra.comul) :=
+              (_root_.TensorProduct.map f prev.val ∘ₗ Coalgebra.comul) :=
           _root_.TensorProduct.ext' fun a b ↦ by simp [hTcoe]
         exact LinearMap.congr_fun hm (Coalgebra.comul c)
       rw [coe_lcoact_cotensorProduct, hTcoe, hL2, hR1,
-        map_comul_assoc (φ.toLinearMap ∘ₗ r.δ.toLinearMap) f prev.1 c]
+        map_comul_assoc (φ.toLinearMap ∘ₗ r.δ.toLinearMap) f prev.val c]
     have hFr : TauCeti.Comodule.coact (R := K) (C := S) ∘ₗ F =
         _root_.TensorProduct.map F φ.toLinearMap ∘ₗ r.rightCoact := by
       ext c
@@ -924,35 +911,36 @@ private noncomputable def posLiftComp :
         Subtype.val_injective
       have hL2 : (_root_.TensorProduct.assoc K M (cotensorPower K S M (n + 1)) S).symm
           ((TauCeti.Comodule.coact (R := K) (C := S) (M := cotensorPower K S M (n + 1))).lTensor M
-            (_root_.TensorProduct.map f prev.1 (Coalgebra.comul c))) =
+            (_root_.TensorProduct.map f prev.val (Coalgebra.comul c))) =
           (_root_.TensorProduct.assoc K M (cotensorPower K S M (n + 1)) S).symm
-            (_root_.TensorProduct.map f (_root_.TensorProduct.map prev.1 (φ.toLinearMap ∘ₗ
+            (_root_.TensorProduct.map f (_root_.TensorProduct.map prev.val (φ.toLinearMap ∘ₗ
               r.δ.toLinearMap) ∘ₗ Coalgebra.comul) (Coalgebra.comul c)) := by
-        rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_map, prev.2.2.2, r.rightCoact_def,
-          ← LinearMap.comp_assoc, show _root_.TensorProduct.map prev.1 φ.toLinearMap ∘ₗ
-            r.δ.toLinearMap.lTensor C = _root_.TensorProduct.map prev.1
-              (φ.toLinearMap ∘ₗ r.δ.toLinearMap) from _root_.TensorProduct.ext' fun _ _ ↦ rfl]
+        rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_map, prev.property.2.2,
+          r.rightCoact_def, ← LinearMap.comp_assoc,
+          show _root_.TensorProduct.map prev.val φ.toLinearMap ∘ₗ r.δ.toLinearMap.lTensor C =
+            _root_.TensorProduct.map prev.val (φ.toLinearMap ∘ₗ r.δ.toLinearMap) from
+            _root_.TensorProduct.ext' fun _ _ ↦ rfl]
       have hR1 : (cotensorProduct K S M (cotensorPower K S M (n + 1))).subtype.rTensor S
           (_root_.TensorProduct.map T φ.toLinearMap (r.rightCoact c)) =
-          _root_.TensorProduct.map (_root_.TensorProduct.map f prev.1 ∘ₗ Coalgebra.comul)
+          _root_.TensorProduct.map (_root_.TensorProduct.map f prev.val ∘ₗ Coalgebra.comul)
             (φ.toLinearMap ∘ₗ r.δ.toLinearMap) (Coalgebra.comul c) := by
         rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_map, r.rightCoact_def,
           LinearMap.comp_apply, ← LinearMap.comp_apply _ (r.δ.toLinearMap.lTensor C)]
         have hm : _root_.TensorProduct.map
             ((cotensorProduct K S M (cotensorPower K S M (n + 1))).subtype ∘ₗ T) φ.toLinearMap ∘ₗ
               r.δ.toLinearMap.lTensor C =
-            _root_.TensorProduct.map (_root_.TensorProduct.map f prev.1 ∘ₗ Coalgebra.comul)
+            _root_.TensorProduct.map (_root_.TensorProduct.map f prev.val ∘ₗ Coalgebra.comul)
               (φ.toLinearMap ∘ₗ r.δ.toLinearMap) :=
           _root_.TensorProduct.ext' fun a b ↦ by simp [hTcoe]
         exact LinearMap.congr_fun hm (Coalgebra.comul c)
       rw [coe_coact_cotensorProduct, hTcoe, hL2, hR1,
-        ← map_comul_assoc f prev.1 (φ.toLinearMap ∘ₗ r.δ.toLinearMap) c,
+        ← map_comul_assoc f prev.val (φ.toLinearMap ∘ₗ r.δ.toLinearMap) c,
         LinearEquiv.symm_apply_apply]
     ⟨F, hF0, hFl, hFr⟩
 
 private noncomputable def liftComp : ∀ n : ℕ, C →ₗ[K] cotensorPower K S M n
   | 0 => (cotensorPowerZeroEquiv K S M).symm.toLinearMap ∘ₗ φ.toLinearMap ∘ₗ r.δ.toLinearMap
-  | n + 1 => (posLiftComp r φ f hf0 hfl hfr n).1
+  | n + 1 => (posLiftComp r φ f hf0 hfl hfr n).val
 
 private lemma liftComp_congr {a b : ℕ} (h : a = b) (c : C) :
     cotensorPowerCongr K S M h (liftComp r φ f hf0 hfl hfr a c) =
@@ -970,7 +958,7 @@ private lemma liftComp_lcoact (n : ℕ) (c : C) :
       r.leftCoact_def, LinearMap.comp_apply]
     let rc := Coalgebra.Repr.arbitrary K c
     rw [← rc.eq]; simp [LinearMap.rTensor_tmul, LinearMap.lTensor_tmul]; rfl
-  | succ n => exact LinearMap.congr_fun (posLiftComp r φ f hf0 hfl hfr n).2.2.1 c
+  | succ n => exact LinearMap.congr_fun (posLiftComp r φ f hf0 hfl hfr n).property.2.1 c
 
 private lemma liftComp_coact (n : ℕ) (c : C) :
     TauCeti.Comodule.coact (R := K) (C := S) (liftComp r φ f hf0 hfl hfr n c) =
@@ -983,76 +971,86 @@ private lemma liftComp_coact (n : ℕ) (c : C) :
       r.rightCoact_def, LinearMap.comp_apply]
     let rc := Coalgebra.Repr.arbitrary K c
     rw [← rc.eq]; simp [LinearMap.rTensor_tmul, LinearMap.lTensor_tmul]; rfl
-  | succ n => exact LinearMap.congr_fun (posLiftComp r φ f hf0 hfl hfr n).2.2.2 c
+  | succ n => exact LinearMap.congr_fun (posLiftComp r φ f hf0 hfl hfr n).property.2.2 c
 
 private lemma posLiftComp_eq_zero_of_iterReducedComul_eq_zero :
-    ∀ (n : ℕ) {x : C}, x ∈ r.coideal → r.iterReducedComul n x = 0 →
-      (posLiftComp r φ f hf0 hfl hfr n).1 x = 0
-  | 0, x, _, hx => by
-    change (cotensorPowerOneEquiv K S M).symm (f x) = 0; rw [show x = 0 from hx, map_zero, map_zero]
-  | n + 1, x, hx, hiter => by
+    ∀ (n : ℕ) {x : r.coideal}, r.coidealReducedComul.iteratedComul n x = 0 →
+      (posLiftComp r φ f hf0 hfl hfr n).val x.val = 0
+  | 0, x, hx => by
+    rw [LinearMap.iteratedComul_zero] at hx
+    have hx0 : x = 0 :=
+      (TauCeti.TensorPower.oneEquiv K r.coideal).symm.injective (hx.trans (map_zero _).symm)
+    change (cotensorPowerOneEquiv K S M).symm (f x.val) = 0
+    rw [hx0, ZeroMemClass.coe_zero, map_zero, map_zero]
+  | n + 1, x, hiter => by
     apply (cotensorPowerSuccEquiv K S M (n + 1)).injective; rw [map_zero]; apply Subtype.ext
     change ((cotensorPowerSuccEquiv K S M (n + 1))
-        ((cotensorPowerSuccEquiv K S M (n + 1)).symm _)).1 = 0
+        ((cotensorPowerSuccEquiv K S M (n + 1)).symm _)).val = 0
     rw [(cotensorPowerSuccEquiv K S M (n + 1)).apply_symm_apply]
-    change _root_.TensorProduct.map f (posLiftComp r φ f hf0 hfl hfr n).1 (r.reducedComul x) = 0
-    obtain ⟨t, ht⟩ := r.reducedComul_mem_coideal_tensor hx
+    change _root_.TensorProduct.map f (posLiftComp r φ f hf0 hfl hfr n).val
+      (r.reducedComul x.val) = 0
     let I := r.coideal
-    let g : I →ₗ[K] RetractionIterTensor K C n := r.iterReducedComul n ∘ₗ I.subtype
-    let h : I →ₗ[K] cotensorPower K S M (n + 1) := (posLiftComp r φ f hf0 hfl hfr n).1 ∘ₗ I.subtype
+    let t : I ⊗[K] I := r.coidealReducedComul x
+    have ht : _root_.TensorProduct.map I.subtype I.subtype t = r.reducedComul x.val :=
+      LinearMap.congr_fun r.map_subtype_coidealReducedComul x
+    let g : I →ₗ[K] TensorPower K (n + 1) I := r.coidealReducedComul.iteratedComul n
+    let h : I →ₗ[K] cotensorPower K S M (n + 1) :=
+      (posLiftComp r φ f hf0 hfl hfr n).val ∘ₗ I.subtype
     have hker : LinearMap.ker g ≤ LinearMap.ker h := fun y hy ↦
-      posLiftComp_eq_zero_of_iterReducedComul_eq_zero n y.2 hy
+      posLiftComp_eq_zero_of_iterReducedComul_eq_zero n hy
     let q : I →ₗ[K] I ⧸ LinearMap.ker g := Submodule.mkQ (LinearMap.ker g)
-    let e : (I ⧸ LinearMap.ker g) →ₗ[K] RetractionIterTensor K C n :=
+    let e : (I ⧸ LinearMap.ker g) →ₗ[K] TensorPower K (n + 1) I :=
       (LinearMap.range g).subtype ∘ₗ g.quotKerEquivRange.toLinearMap
-    have hgt0 : (I.subtype.rTensor (RetractionIterTensor K C n)) (g.lTensor I t) = 0 := by
-      rw [← LinearMap.comp_apply, show (I.subtype.rTensor (RetractionIterTensor K C n)) ∘ₗ
-        g.lTensor I = (r.iterReducedComul n).lTensor C ∘ₗ _root_.TensorProduct.map I.subtype
-          I.subtype from _root_.TensorProduct.ext' fun _ _ ↦ rfl, LinearMap.comp_apply, ht]
-      exact hiter
+    have hgt0 : g.lTensor I t = 0 := by
+      have hcast := LinearMap.congr_fun
+        (LinearMap.cast_comp_iteratedComul r.coidealReducedComul (Nat.add_comm 1 n)) x
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hcast
+      have h1n : r.coidealReducedComul.iteratedComul (0 + 1 + n) x = 0 :=
+        (TensorPower.cast K I _).injective (hcast.trans (hiter.trans (map_zero _).symm))
+      rw [LinearMap.iteratedComul_succ_add r.coassoc_coidealReducedComul 0 n,
+        LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h1n
+      have hmap0 : _root_.TensorProduct.map (r.coidealReducedComul.iteratedComul 0) g t = 0 :=
+        (TensorPower.mulEquiv (R := K) (M := I) (n := 1) (m := n + 1)).injective
+          (h1n.trans (map_zero _).symm)
+      rw [LinearMap.iteratedComul_zero] at hmap0
+      apply rTensor_inj (TauCeti.TensorPower.oneEquiv K I).symm.toLinearMap
+        (TauCeti.TensorPower.oneEquiv K I).symm.injective
+      rw [map_zero, ← LinearMap.comp_apply,
+        show (TauCeti.TensorPower.oneEquiv K I).symm.toLinearMap.rTensor (TensorPower K (n + 1) I)
+            ∘ₗ g.lTensor I = _root_.TensorProduct.map
+              (TauCeti.TensorPower.oneEquiv K I).symm.toLinearMap g from
+          _root_.TensorProduct.ext' fun _ _ ↦ rfl]
+      exact hmap0
     have hqt : q.lTensor I t = 0 :=
       lTensor_inj e (Subtype.val_injective.comp g.quotKerEquivRange.injective) <| by
         rw [← LinearMap.comp_apply, ← LinearMap.lTensor_comp]
-        exact rTensor_inj I.subtype Subtype.val_injective (hgt0.trans (map_zero _).symm)
+        exact hgt0.trans (map_zero _).symm
     have hht : h.lTensor I t = 0 := by
       rw [show h = (LinearMap.ker g).liftQ h hker ∘ₗ q from rfl, LinearMap.lTensor_comp,
         LinearMap.comp_apply, hqt, map_zero]
     rw [← ht, ← LinearMap.comp_apply, show _root_.TensorProduct.map f
-      (posLiftComp r φ f hf0 hfl hfr n).1 ∘ₗ _root_.TensorProduct.map I.subtype I.subtype =
+      (posLiftComp r φ f hf0 hfl hfr n).val ∘ₗ _root_.TensorProduct.map I.subtype I.subtype =
       (f ∘ₗ I.subtype).rTensor (cotensorPower K S M (n + 1)) ∘ₗ h.lTensor I from
       _root_.TensorProduct.ext' fun _ _ ↦ rfl, LinearMap.comp_apply, hht, map_zero]
 
 private lemma liftComp_eq_zero_of_ge (c : C) {N m : ℕ}
-    (hN : r.iterReducedComul N (r.coidealProj c : C) = 0) (hm : N ≤ m) :
+    (hN : r.coidealReducedComul.iteratedComul N (r.coidealProj c) = 0) (hm : N ≤ m) :
     liftComp r φ f hf0 hfl hfr (m + 1) c = 0 := by
-  have hc_eq : (posLiftComp r φ f hf0 hfl hfr m).1 c =
-      (posLiftComp r φ f hf0 hfl hfr m).1 (r.coidealProj c : C) := by
+  have hc_eq : (posLiftComp r φ f hf0 hfl hfr m).val c =
+      (posLiftComp r φ f hf0 hfl hfr m).val (r.coidealProj c).val := by
     conv_lhs => rw [r.eq_ι_δ_add_coidealProj c]
-    rw [map_add, (posLiftComp r φ f hf0 hfl hfr m).2.1, zero_add]
-  change (posLiftComp r φ f hf0 hfl hfr m).1 c = 0; rw [hc_eq]
-  refine posLiftComp_eq_zero_of_iterReducedComul_eq_zero r φ f hf0 hfl hfr m (r.coidealProj c).2 ?_
-  have h1' : retractionIterTensorMap r.coidealProjEnd N
-      (retractionIterComul K N (r.coidealProj c : C)) = 0 := by
-    have hsub := congrArg (retractionIterTensorMap r.coideal.subtype N)
-      ((r.iterReducedComul_eq_zero_iff_iterComul (r.coidealProj c).2).mp hN)
-    rwa [map_zero, ← LinearMap.comp_apply, ← retractionIterTensorMap_comp,
-      r.subtype_comp_coidealProj] at hsub
-  have hm' := retractionIterTensorMap_retractionIterComul_eq_zero_of_le (R := K)
-    r.ι r.δ.toLinearMap (by ext s; exact r.δ_ι s) hm h1'
-  refine (r.iterReducedComul_eq_zero_iff_iterComul (r.coidealProj c).2).mpr ?_
-  have hproj := congrArg (retractionIterTensorMap r.coidealProj m) hm'
-  rw [map_zero, ← LinearMap.comp_apply, ← retractionIterTensorMap_comp] at hproj
-  change (retractionIterTensorMap (r.coidealProj ∘ₗ r.coidealProjEnd) m)
-    ((retractionIterComul K m) ↑(r.coidealProj c)) = 0 at hproj
-  rwa [r.coidealProj_comp_coidealProjEnd] at hproj
+    rw [map_add, (posLiftComp r φ f hf0 hfl hfr m).property.1, zero_add]
+  change (posLiftComp r φ f hf0 hfl hfr m).val c = 0; rw [hc_eq]
+  exact posLiftComp_eq_zero_of_iterReducedComul_eq_zero r φ f hf0 hfl hfr m
+    (LinearMap.iteratedComul_eq_zero_of_le hN hm)
 
 private lemma liftComp_succ_coe (n : ℕ) (c : C) :
-    (cotensorPowerSuccEquiv K S M (n + 1) (liftComp r φ f hf0 hfl hfr (n + 2) c)).1 =
+    (cotensorPowerSuccEquiv K S M (n + 1) (liftComp r φ f hf0 hfl hfr (n + 2) c)).val =
       _root_.TensorProduct.map f (liftComp r φ f hf0 hfl hfr (n + 1)) (Coalgebra.comul c) := by
   change ((cotensorPowerSuccEquiv K S M (n + 1))
-      ((cotensorPowerSuccEquiv K S M (n + 1)).symm _)).1 = _
+      ((cotensorPowerSuccEquiv K S M (n + 1)).symm _)).val = _
   rw [(cotensorPowerSuccEquiv K S M (n + 1)).apply_symm_apply]
-  exact map_reducedComul_eq_map_comul r hf0 (posLiftComp r φ f hf0 hfl hfr n).2.1 c
+  exact map_reducedComul_eq_map_comul r hf0 (posLiftComp r φ f hf0 hfl hfr n).property.1 c
 
 private lemma liftComp_split : ∀ (i j : ℕ) (c : C),
     cotensorSplit K S M i j (liftComp r φ f hf0 hfl hfr (i + j) c) =
@@ -1129,12 +1127,12 @@ private lemma liftComp_split : ∀ (i j : ℕ) (c : C),
 
 private lemma evalLift_proj (hr : r.IsConilpotent) (c : C) (m : ℕ) :
     cotensorProj K S M m (∑ n ∈ Finset.range
-        (Classical.choose (hr (r.coidealProj c : C) (r.coidealProj c).2) + 1),
+        (Classical.choose (LinearMap.isConilpotent_iff.mp hr (r.coidealProj c)) + 1),
         cotensorIncl K S M n (liftComp r φ f hf0 hfl hfr n c)) =
       liftComp r φ f hf0 hfl hfr m c := by
-  set N := Classical.choose (hr (r.coidealProj c : C) (r.coidealProj c).2)
-  have hN : r.iterReducedComul N (r.coidealProj c : C) = 0 :=
-    Classical.choose_spec (hr (r.coidealProj c : C) (r.coidealProj c).2)
+  set N := Classical.choose (LinearMap.isConilpotent_iff.mp hr (r.coidealProj c))
+  have hN : r.coidealReducedComul.iteratedComul N (r.coidealProj c) = 0 :=
+    Classical.choose_spec (LinearMap.isConilpotent_iff.mp hr (r.coidealProj c))
   rw [map_sum]
   by_cases hm : m < N + 1
   · rw [Finset.sum_eq_single m]
@@ -1161,7 +1159,8 @@ noncomputable def cotensorLift (r : CoalgRetraction K C S₀) (hr : r.IsConilpot
       _root_.TensorProduct.map f φ.toLinearMap ∘ₗ r.rightCoact) :
     C →ₗc[K] CotensorCoalgebra K S M :=
   let eval : C → CotensorCoalgebra K S M := fun c ↦
-    ∑ n ∈ Finset.range (Classical.choose (hr (r.coidealProj c : C) (r.coidealProj c).2) + 1),
+    ∑ n ∈ Finset.range
+        (Classical.choose (LinearMap.isConilpotent_iff.mp hr (r.coidealProj c)) + 1),
       cotensorIncl K S M n (liftComp r φ f hf0 hfl hfr n c)
   have heval_proj : ∀ (c : C) (m : ℕ),
       cotensorProj K S M m (eval c) = liftComp r φ f hf0 hfl hfr m c :=
@@ -1173,7 +1172,8 @@ noncomputable def cotensorLift (r : CoalgRetraction K C S₀) (hr : r.IsConilpot
   { toLinearMap := toLin
     counit_comp := by
       ext c; change Coalgebra.counit (R := K) (eval c) = Coalgebra.counit (R := K) c
-      dsimp only [eval]; set N := Classical.choose (hr (r.coidealProj c : C) (r.coidealProj c).2)
+      dsimp only [eval]
+      set N := Classical.choose (LinearMap.isConilpotent_iff.mp hr (r.coidealProj c))
       rw [map_sum, Finset.sum_eq_single 0]
       · rw [cotensorCounit_cotensorIncl_zero]
         change Coalgebra.counit (R := K)
@@ -1228,7 +1228,7 @@ private lemma cotensorProj_cotensorLift (r : CoalgRetraction K C S₀) (hr : r.I
   | zero => rw [cotensorProj_cotensorIncl_self]; simp [liftComp]
   | succ m =>
     rw [cotensorProj_cotensorIncl_of_ne (Nat.succ_ne_zero m).symm]
-    exact (posLiftComp r φ f hf0 hfl hfr m).2.1 s
+    exact (posLiftComp r φ f hf0 hfl hfr m).property.1 s
 
 /-- Degree-`1` projection compatibility of `cotensorLift`: `cotensorProjOne ∘ cotensorLift = f`. -/
 @[simp] theorem cotensorLift_projOne (r : CoalgRetraction K C S₀) (hr : r.IsConilpotent)
@@ -1266,8 +1266,7 @@ theorem cotensorLift_lcoact (r : CoalgRetraction K C S₀) (hr : r.IsConilpotent
       _root_.TensorProduct.map φ.toLinearMap (cotensorLift r hr φ f hf0 hfl hfr).toLinearMap ∘ₗ
         r.δ.toLinearMap.rTensor C) (Coalgebra.comul (R := K) c)
 
-/-- `cotensorLift` intertwines `r.rightCoact` (pushed forward by `φ`) with `cotensorRightCoact`.
--/
+/-- `cotensorLift` intertwines `r.rightCoact` (pushed forward by `φ`) with `cotensorRightCoact`. -/
 theorem cotensorLift_coact (r : CoalgRetraction K C S₀) (hr : r.IsConilpotent)
     (φ : S₀ →ₗc[K] S) (f : C →ₗ[K] M) (hf0 : ∀ s : S₀, f (r.ι s) = 0)
     (hfl : LeftComodule.lcoact (R := K) (C := S) ∘ₗ f =
@@ -1456,7 +1455,8 @@ theorem cotensorCoalgebra_finTwo_witness :
       (cotensorPowerOneEquiv ℚ (Fin 2 →₀ ℚ) (ℚ × ℚ)).toLinearMap.lTensor (ℚ × ℚ)) h
     simp [c1, q1, u, v] at h1
   have hc2_ne : c2 ≠ 0 := fun h ↦ huq1_ne <| by
-    simpa [c2] using congrArg (fun z ↦ ((cotensorPowerSuccEquiv ℚ (Fin 2 →₀ ℚ) (ℚ × ℚ) 1) z).1) h
+    simpa [c2] using
+      congrArg (fun z ↦ ((cotensorPowerSuccEquiv ℚ (Fin 2 →₀ ℚ) (ℚ × ℚ) 1) z).val) h
   refine ⟨x1, x2, fun h ↦ hc1_ne (cotensorIncl_injective 1 (h.trans (map_zero _).symm)),
     fun h ↦ hc2_ne (cotensorIncl_injective 2 (h.trans (map_zero _).symm)),
     cotensorIncl_mem_cotensorGrade 1 c1, cotensorIncl_mem_cotensorGrade 2 c2,
@@ -1465,7 +1465,7 @@ theorem cotensorCoalgebra_finTwo_witness :
     apply rTensor_inj (cotensorPowerOneEquiv ℚ (Fin 2 →₀ ℚ) (ℚ × ℚ)).toLinearMap
       (cotensorPowerOneEquiv ℚ (Fin 2 →₀ ℚ) (ℚ × ℚ)).injective
     rw [cotensorSplit_one_succ]; simp [c2, c1, u]
-  have hc2coe : (cotensorPowerSuccEquiv ℚ (Fin 2 →₀ ℚ) (ℚ × ℚ) 1 c2).1 = u ⊗ₜ[ℚ] q1 := by
+  have hc2coe : (cotensorPowerSuccEquiv ℚ (Fin 2 →₀ ℚ) (ℚ × ℚ) 1 c2).val = u ⊗ₜ[ℚ] q1 := by
     simp [c2, c1, u]
   have hc2_lcoact : LeftComodule.lcoact (R := ℚ) (C := Fin 2 →₀ ℚ) c2 = e0 ⊗ₜ[ℚ] c2 := by
     apply lTensor_inj (cotensorPowerSuccEquiv ℚ (Fin 2 →₀ ℚ) (ℚ × ℚ) 1).toLinearMap
@@ -1474,7 +1474,7 @@ theorem cotensorCoalgebra_finTwo_witness :
     apply lTensor_inj (cotensorProduct ℚ (Fin 2 →₀ ℚ) (ℚ × ℚ)
       (cotensorPower ℚ (Fin 2 →₀ ℚ) (ℚ × ℚ) 1)).subtype Subtype.val_injective
     rw [coe_lcoact_cotensorProduct, LinearMap.lTensor_tmul]
-    change _ = e0 ⊗ₜ[ℚ] (cotensorPowerSuccEquiv ℚ (Fin 2 →₀ ℚ) (ℚ × ℚ) 1 c2).1
+    change _ = e0 ⊗ₜ[ℚ] (cotensorPowerSuccEquiv ℚ (Fin 2 →₀ ℚ) (ℚ × ℚ) 1 c2).val
     rw [hc2coe, LinearMap.rTensor_tmul, h1l, _root_.TensorProduct.assoc_tmul]
   have hc2_coact : TauCeti.Comodule.coact (R := ℚ) (C := Fin 2 →₀ ℚ) c2 = c2 ⊗ₜ[ℚ] e0 := by
     apply rTensor_inj (cotensorPowerSuccEquiv ℚ (Fin 2 →₀ ℚ) (ℚ × ℚ) 1).toLinearMap
@@ -1483,7 +1483,7 @@ theorem cotensorCoalgebra_finTwo_witness :
     apply rTensor_inj (cotensorProduct ℚ (Fin 2 →₀ ℚ) (ℚ × ℚ)
       (cotensorPower ℚ (Fin 2 →₀ ℚ) (ℚ × ℚ) 1)).subtype Subtype.val_injective
     rw [coe_coact_cotensorProduct, LinearMap.rTensor_tmul]
-    change _ = (cotensorPowerSuccEquiv ℚ (Fin 2 →₀ ℚ) (ℚ × ℚ) 1 c2).1 ⊗ₜ[ℚ] e0
+    change _ = (cotensorPowerSuccEquiv ℚ (Fin 2 →₀ ℚ) (ℚ × ℚ) 1 c2).val ⊗ₜ[ℚ] e0
     rw [hc2coe, LinearMap.lTensor_tmul, hq1r, _root_.TensorProduct.assoc_symm_tmul]
   have hsplit02 : cotensorSplit ℚ (Fin 2 →₀ ℚ) (ℚ × ℚ) 0 2 c2 =
       (cotensorPowerZeroEquiv ℚ (Fin 2 →₀ ℚ) (ℚ × ℚ)).symm e0 ⊗ₜ[ℚ] c2 := by

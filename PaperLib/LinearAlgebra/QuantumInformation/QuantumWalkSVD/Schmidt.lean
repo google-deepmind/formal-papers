@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.InformationTheory.QuantumEntropy.Bipartite
 public import PaperLib.InformationTheory.QuantumEntropy.Gibbs
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Vec
@@ -14,8 +15,8 @@ This module develops finite-dimensional matrix and quantum-information foundatio
 singular value estimation and bipartite state analysis:
 
 1. **Pure-state rank-one operators and Frobenius norm**: `PaperLib.Matrix.pureStateMatrix`
-   (`ψ ψᴴ`), Hermiticity, positive semidefiniteness, trace norm identity, and density-matrix
-   certification, alongside `PaperLib.Matrix.frobeniusNormSq` and
+   (`ψ ψᴴ`, factored onto `Matrix.pureVecDensity`), Hermiticity, positive semidefiniteness, trace
+   norm identity, and density-matrix certification, alongside `PaperLib.Matrix.frobeniusNormSq` and
    `PaperLib.Matrix.hilbertSchmidtNorm` with trace characterization `‖A‖_F^2 = Re tr(Aᴴ * A)`.
 2. **Rectangular diagonal matrices and rectangular unitary SVD**:
    `PaperLib.Matrix.singularDiagonal` via `Fintype.equivFin` and
@@ -74,6 +75,11 @@ singular value estimation and bipartite state analysis:
   `PaperLib.QuantumInformation.sum_destructiveSwapTestProb_eq_one`,
   `PaperLib.QuantumInformation.destructiveSwapTest_expectation_eq_trace`,
   `PaperLib.QuantumInformation.partialTrace_vec_hermitian_conj_separation_fin_two`.
+
+## References
+
+* Fan-Xu Meng, Xu-Tao Yu, Ze-Tong Li, Zai-Chen Zhang, *Quantum Algorithm for DOA Estimation in
+  Hybrid Massive MIMO*, arXiv:2102.03963 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,10 +92,10 @@ namespace PaperLib.Matrix
 
 section PureState
 
-/-- Unnormalized rank-one pure-state operator `ψ ψᴴ` on an index set `α`, with entries
-`(pureStateMatrix ψ) x y = ψ x * star (ψ y)`. -/
-@[expose] def pureStateMatrix {α : Type*} (ψ : α → ℂ) : Matrix α α ℂ :=
-  Matrix.vecMulVec ψ (star ψ)
+/-- Unnormalized rank-one pure-state operator `ψ ψᴴ` on an index set `α`, factored onto
+`Matrix.pureVecDensity`, with entries `(pureStateMatrix ψ) x y = ψ x * star (ψ y)`. -/
+@[expose] noncomputable def pureStateMatrix {α : Type*} (ψ : α → ℂ) : Matrix α α ℂ :=
+  Matrix.pureVecDensity ψ
 
 /-- Definitional expansion of `PaperLib.Matrix.pureStateMatrix`. -/
 theorem pureStateMatrix_def {α : Type*} (ψ : α → ℂ) :
@@ -104,40 +110,18 @@ theorem pureStateMatrix_apply {α : Type*} (ψ : α → ℂ) (x y : α) :
 
 /-- Every pure-state matrix `PaperLib.Matrix.pureStateMatrix ψ` is Hermitian. -/
 theorem pureStateMatrix_isHermitian {α : Type*} (ψ : α → ℂ) :
-    (pureStateMatrix ψ).IsHermitian := by
-  ext x y
-  simp [mul_comm]
+    (pureStateMatrix ψ).IsHermitian :=
+  Matrix.pureVecDensity_isHermitian ψ
 
 /-- Every pure-state matrix `PaperLib.Matrix.pureStateMatrix ψ` is positive semidefinite. -/
 theorem pureStateMatrix_posSemidef {α : Type*} (ψ : α → ℂ) :
-    (pureStateMatrix ψ).PosSemidef := by
-  refine ⟨pureStateMatrix_isHermitian ψ, fun x ↦ ?_⟩
-  have hsum : (x.sum fun i xi ↦ x.sum fun j xj ↦ star xi * pureStateMatrix ψ i j * xj) =
-      star (x.sum fun j xj ↦ star (ψ j) * xj) * (x.sum fun j xj ↦ star (ψ j) * xj) := by
-    calc (x.sum fun i xi ↦ x.sum fun j xj ↦ star xi * pureStateMatrix ψ i j * xj)
-        = ∑ i ∈ x.support, ∑ j ∈ x.support, star (x i) * (ψ i * star (ψ j)) * x j := rfl
-      _ = ∑ i ∈ x.support, ∑ j ∈ x.support, star (star (ψ i) * x i) * (star (ψ j) * x j) := by
-          refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-          rw [star_mul', star_star]
-          ring
-      _ = (∑ i ∈ x.support, star (star (ψ i) * x i)) * (∑ j ∈ x.support, star (ψ j) * x j) :=
-          (Finset.sum_mul_sum x.support x.support
-            (fun i ↦ star (star (ψ i) * x i)) (fun j ↦ star (ψ j) * x j)).symm
-      _ = star (x.sum fun j xj ↦ star (ψ j) * xj) * (x.sum fun j xj ↦ star (ψ j) * xj) := by
-          have hstar : star (x.sum fun j xj ↦ star (ψ j) * xj) =
-              ∑ i ∈ x.support, star (star (ψ i) * x i) := by
-            rw [Finsupp.sum, star_sum]
-          rw [hstar, Finsupp.sum]
-  rw [hsum]
-  exact star_mul_self_nonneg _
+    (pureStateMatrix ψ).PosSemidef :=
+  Matrix.pureVecDensity_posSemidef ψ
 
 /-- The trace of `PaperLib.Matrix.pureStateMatrix ψ` equals `∑ x, ‖ψ x‖ ^ 2`. -/
 theorem trace_pureStateMatrix {α : Type*} [Fintype α] (ψ : α → ℂ) :
     (pureStateMatrix ψ).trace = ((∑ x, ‖ψ x‖ ^ 2 : ℝ) : ℂ) := by
-  rw [Matrix.trace, Complex.ofReal_sum]
-  refine Finset.sum_congr rfl fun x _ ↦ ?_
-  rw [Matrix.diag_apply, pureStateMatrix_apply, mul_comm, RCLike.star_def,
-    ← Complex.normSq_eq_conj_mul_self, Complex.normSq_eq_norm_sq]
+  simpa [pureStateMatrix, Complex.ofReal_sum] using Matrix.trace_pureVecDensity ψ
 
 /-- When `∑ x, ‖ψ x‖ ^ 2 = 1`, `PaperLib.Matrix.pureStateMatrix ψ` is a density matrix. -/
 theorem isDensityMatrix_pureStateMatrix {α : Type*} [Fintype α] {ψ : α → ℂ}

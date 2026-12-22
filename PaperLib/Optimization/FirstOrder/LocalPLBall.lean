@@ -21,6 +21,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Algebra.Order.Field.GeomSum
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.ODE.Gronwall
 
 /-!
 # Local Polyak–Łojasiewicz Convergence for Gradient Flow and Gradient Descent
@@ -76,6 +77,11 @@ Chatterjee's local PŁ trapping method and its discrete-time gradient descent co
 - `Optimization.localPolyakLojasiewicz_gradientFlow_witness`
 - `Optimization.not_localPolyakLojasiewicz_without_radius_witness`
 - `Optimization.localPolyakLojasiewicz_gradientDescent_witness`
+
+## References
+
+* Dhiraj Patel, Anton Savostianov, Michael T. Schaub, *Convergence of gradient based training
+  for linear Graph Neural Networks*, arXiv:2501.14440 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -332,7 +338,7 @@ private lemma localPolyakLojasiewicz_gradientFlow_of_trajectory_pred {F : E → 
       ((hφ_deriv s hs).mono (Ici_subset_Ici.mpr hs))
   have hF_decay : ∀ t ≥ (0 : ℝ), F (φ t) ≤ F x₀ * Real.exp (-α * t) := by
     intro t ht
-    have hbound := ODE.le_mul_exp_of_hasDerivWithinAt_le_neg_mul (lam := α) hF_cont hF_deriv
+    have hbound := TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul (lam := α) hF_cont hF_deriv
       (fun s hs ↦ by linarith [hpl (φ s) (hφ_ball s hs) (hφ_P s hs)]) ht
     simpa [hφ₀, sub_zero] using hbound
   have hsα : 0 < Real.sqrt α := Real.sqrt_pos.mpr hα
@@ -350,7 +356,7 @@ private lemma localPolyakLojasiewicz_gradientFlow_of_trajectory_pred {F : E → 
     have hFx₀_nn : 0 ≤ F x₀ := hF_nn x₀ (hKU (mem_closedBall_self hr.le))
     have hsq_decay : Real.sqrt (F (φ s)) ≤ Real.sqrt (F x₀) * Real.exp (-α * s / 2) := by
       have hexp_sq : (Real.exp (-α * s / 2)) ^ 2 = Real.exp (-α * s) := by
-        rw [← Real.exp_nat_mul]; congr 1; ring
+        rw [← exp_natCast_mul]; congr 1; ring
       refine le_of_sq_le_sq ?_ (by positivity)
       calc Real.sqrt (F (φ s)) ^ 2 = F (φ s) := Real.sq_sqrt hFs_nn
         _ ≤ F x₀ * Real.exp (-α * s) := hF_decay s hs
@@ -688,7 +694,7 @@ private lemma sub_mem_of_neg_grad_tangent {U : Set E} {F : E → ℝ}
     have hq_mem : ∀ w : E, q w = 0 ↔ w ∈ V := fun w ↦ by
       change w - (V.orthogonalProjectionOnto w : E) = 0 ↔ w ∈ V
       rw [sub_eq_zero]
-      exact ⟨fun h ↦ h ▸ (V.orthogonalProjectionOnto w).2,
+      exact ⟨fun h ↦ h ▸ (V.orthogonalProjectionOnto w).property,
         fun hw ↦ (congrArg Subtype.val
           (Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨w, hw⟩)).symm⟩
     have hq_const := (convex_Icc (0 : ℝ) t).is_const_of_fderivWithin_eq_zero (𝕜 := ℝ)

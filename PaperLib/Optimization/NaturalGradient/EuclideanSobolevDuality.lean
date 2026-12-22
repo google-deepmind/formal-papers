@@ -42,6 +42,11 @@ Gaussian witness `Optimization.angularGaussian s` for arbitrary real Sobolev ord
 - `Optimization.angularGaussian`, `Optimization.angularGaussian_fourier_ae`,
   `Optimization.angularGaussian_ne_zero`:
   concrete non-degenerate Gaussian witness in `Optimization.RealAngularSobolev ℝ s` for all `s : ℝ`.
+
+## References
+
+* Jeongbin Jo, *Fourier-Diagonalized Natural Gradients and Sobolev Mirror Descent*,
+  arXiv:2607.01634 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -429,11 +434,13 @@ theorem exists_schwartz_bochnerFourier_eq' (ψ : 𝓢(E, ℂ)) :
       Function.comp_apply, bochnerFourier_eq_smul_fourier, SchwartzMap.fourier_coe]
     have hneg : (2 * Real.pi)⁻¹ • (-ξ) = c • ξ := by dsimp [c]; rw [smul_neg, neg_smul]
     rw [hneg]; rfl
-  have hGtoLp : G.toLp 2 volume = (G.memLp 2 volume).toLp G := rfl
-  have hψtoLp : ψ.toLp 2 volume = (ψ.memLp 2 volume).toLp ψ := rfl
+  have hGtoLp : G.toLp 2 volume = (G.memLp 2 (by norm_num) volume).toLp G :=
+    G.toLp_of_ne_zero (by norm_num)
+  have hψtoLp : ψ.toLp 2 volume = (ψ.memLp 2 (by norm_num) volume).toLp ψ :=
+    ψ.toLp_of_ne_zero (by norm_num)
   rw [hGtoLp, hψtoLp]
-  filter_upwards [G.integrable.coeFn_bochnerPlancherelEquiv_toLp (G.memLp 2 volume),
-    (ψ.memLp 2 volume).coeFn_toLp] with x hx1 hx2
+  filter_upwards [G.integrable.coeFn_bochnerPlancherelEquiv_toLp (G.memLp 2 (by norm_num) volume),
+    (ψ.memLp 2 (by norm_num) volume).coeFn_toLp] with x hx1 hx2
   rw [hx1, hx2, hG_eq]
   exact Lp.bochnerFourier_bochnerFourier_neg_schwartz ψ x
 
@@ -462,7 +469,7 @@ theorem coeFn_dilate_conj_schwartz (φ₀ : 𝓢(E, ℂ)) :
     ((Complex.conjCLE : ℂ →L[ℝ] ℂ).compLpL 2 (volume : Measure E) (φ₀.toLp 2 volume))
   have h2 := hqmp.ae_eq_comp
     (((Complex.conjCLE : ℂ →L[ℝ] ℂ).coeFn_compLpL (φ₀.toLp 2 volume)).trans
-      (by filter_upwards [φ₀.coeFn_toLp 2 volume] with ξ hξ; rw [hξ]))
+      (by filter_upwards [φ₀.coeFn_toLp (p := 2) (by norm_num) volume] with ξ hξ; rw [hξ]))
   filter_upwards [h1, h2] with ξ hdil hcomp
   dsimp only [Function.comp_apply] at hcomp
   rw [hdil, hcomp, abs_neg, abs_one, Real.one_rpow, one_smul, neg_one_smul]
@@ -501,7 +508,8 @@ theorem ofW1pLinearIsometry_surjective :
       filter_upwards [SchwartzMap.toComplexLp_realToW1p_ae φ, Lp.coeFn_smul (1 / 2 : ℝ)
           (G.toLp 2 volume + C (G.toLp 2 volume)),
         Lp.coeFn_add (G.toLp 2 volume) (C (G.toLp 2 volume)),
-        G.coeFn_toLp 2 volume, (Complex.conjCLE : ℂ →L[ℝ] ℂ).coeFn_compLpL (G.toLp 2 volume)] with
+        G.coeFn_toLp (p := 2) (by norm_num) volume,
+        (Complex.conjCLE : ℂ →L[ℝ] ℂ).coeFn_compLpL (G.toLp 2 volume)] with
         x hφ hsm hadd hGx hconj
       rw [hφ, hsm, Pi.smul_apply, hadd, Pi.add_apply]
       change (φ x : ℂ) =
@@ -526,10 +534,10 @@ theorem ofW1pLinearIsometry_surjective :
     filter_upwards [(memLp_weighted_ofW1p E u).coeFn_toLp,
       Lp.coeFn_smul (1 / 2 : ℝ) (ψ.toLp 2 volume + R (C (ψ.toLp 2 volume))),
       Lp.coeFn_add (ψ.toLp 2 volume) (R (C (ψ.toLp 2 volume))),
-      ψ.coeFn_toLp 2 volume, coeFn_dilate_conj_schwartz E ψ,
+      ψ.coeFn_toLp (p := 2) (by norm_num) volume, coeFn_dilate_conj_schwartz E ψ,
       Lp.coeFn_smul (1 / 2 : ℝ) (χ.toLp 2 volume + R (C (χ.toLp 2 volume))),
       Lp.coeFn_add (χ.toLp 2 volume) (R (C (χ.toLp 2 volume))),
-      χ.coeFn_toLp 2 volume, coeFn_dilate_conj_schwartz E χ] with
+      χ.coeFn_toLp (p := 2) (by norm_num) volume, coeFn_dilate_conj_schwartz E χ] with
       ξ hspec hsm1 hadd1 hψξ hRCψξ hsm2 hadd2 hχξ hRCχξ
     rw [hspec, hFu, hsm2, Pi.smul_apply, hadd2, Pi.add_apply, hχξ, hRCχξ,
       hsm1, Pi.smul_apply, hadd1, Pi.add_apply, hψξ, hRCψξ]
@@ -618,7 +626,7 @@ theorem gaussianHalfSpectrum_conj_reflection (s : ℝ) :
       (gaussianHalfSpectrum s).toLp 2 volume := by
   apply Lp.ext
   filter_upwards [RealAngularSobolev.coeFn_dilate_conj_schwartz ℝ (gaussianHalfSpectrum s),
-    (gaussianHalfSpectrum s).coeFn_toLp 2 volume] with ξ hL hR
+    (gaussianHalfSpectrum s).coeFn_toLp (p := 2) (by norm_num) volume] with ξ hL hR
   rw [hL, hR]
   have hw : (fun ξ : ℝ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
   simp only [gaussianHalfSpectrum, hw, SchwartzMap.smulLeftCLM_apply_apply]
@@ -647,7 +655,7 @@ theorem angularGaussian_fourier_ae (s : ℝ) :
   have hw : (fun ξ : ℝ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
   filter_upwards [(angularGaussian s).fourier_ae_eq,
     Lp.ext_iff.mp (angularGaussian_halfFourier s),
-    (gaussianHalfSpectrum s).coeFn_toLp 2 volume] with ξ h1 h2 h3
+    (gaussianHalfSpectrum s).coeFn_toLp (p := 2) (by norm_num) volume] with ξ h1 h2 h3
   rw [h1, h2, h3, gaussianHalfSpectrum, SchwartzMap.smulLeftCLM_apply_apply hw,
     SchwartzMap.gaussian_apply]
   have hpos : (0 : ℝ) < 1 + ‖ξ‖ ^ 2 := by positivity
@@ -665,8 +673,8 @@ theorem angularGaussian_ne_zero (s : ℝ) : angularGaussian s ≠ 0 := by
   have hhf : (gaussianHalfSpectrum s).toLp 2 volume = (0 : Lp ℂ 2 (volume : Measure ℝ)) := by
     rw [← angularGaussian_halfFourier s, h0, RealAngularSobolev.halfFourier_zero]
   have hae : ((gaussianHalfSpectrum s : 𝓢(ℝ, ℂ)) : ℝ → ℂ) =ᵐ[volume] 0 := by
-    filter_upwards [(gaussianHalfSpectrum s).coeFn_toLp 2 volume, Lp.ext_iff.mp hhf,
-      Lp.coeFn_zero ℂ 2 volume] with ξ h1 h2 h3
+    filter_upwards [(gaussianHalfSpectrum s).coeFn_toLp (p := 2) (by norm_num) volume,
+      Lp.ext_iff.mp hhf, Lp.coeFn_zero ℂ 2 volume] with ξ h1 h2 h3
     exact h1.symm.trans (h2.trans h3)
   have hzero := Measure.eq_of_ae_eq hae (gaussianHalfSpectrum s).continuous continuous_zero
   have hval := congrFun hzero 0

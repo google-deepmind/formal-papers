@@ -28,6 +28,11 @@ $J_0(x) = \frac{1}{2\pi} \int_0^{2\pi} e^{i x \cos\theta}\,d\theta$.
   positive semidefiniteness over $\mathbb{R}$ and after complexification to $\mathbb{C}$.
 - `Real.exists_besselZeroKernelMatrix_posSemidef_not_posDef`: non-vacuity and sharpness witness
   showing that repeated sample times yield a non-positive-definite kernel.
+
+## References
+
+* Shaohan Wu, *Impedance Variation Detection at MISO Receivers*, arXiv:2211.03677 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

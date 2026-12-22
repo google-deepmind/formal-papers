@@ -53,6 +53,11 @@ norm-summable, and uniform multivariate Taylor expansions of `‖t - y‖ ^ (2 -
   `PotentialTheory.norm_rpow_two_sub_taylor_remainder_le`,
   `PotentialTheory.norm_newtonianKernel_sub_taylor_remainder_le`: unconditional, absolute, and
   uniform multivariate Taylor series and linear-approximation remainder bounds.
+
+## References
+
+* Nikolai A. Shirokov, Andrei V. Vasin, *On harmonic approximation of Lipschitz functions on
+  compacts in $\mathbb{R}^d$*, arXiv:2508.02798 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1061,11 +1066,11 @@ theorem norm_rpow_two_sub_taylor_remainder_le {d : ℕ} (hd : 3 ≤ d)
   have hsplit := hsum.summable.sum_add_tsum_compl (s := s)
   rw [hsum.tsum_eq] at hsplit
   have hdiff : ‖t - y‖ ^ (2 - (d : ℝ)) - ∑ α ∈ s, term α =
-      ∑' α : ((s : Set (MultiIndex d))ᶜ : Set (MultiIndex d)), term α.1 :=
+      ∑' α : ((s : Set (MultiIndex d))ᶜ : Set (MultiIndex d)), term α.val :=
     sub_eq_of_eq_add' hsplit.symm
   rw [← hs_sum, hdiff]
   have hsub_summable :
-      Summable fun α : ((s : Set (MultiIndex d))ᶜ : Set (MultiIndex d)) ↦ ‖term α.1‖ :=
+      Summable fun α : ((s : Set (MultiIndex d))ᶜ : Set (MultiIndex d)) ↦ ‖term α.val‖ :=
     hnorm_sum.comp_injective Subtype.coe_injective
   have hgeom : Summable fun α : MultiIndex d ↦ (1 / 2 : ℝ) ^ α.degree :=
     summable_multiIndex_geom_degree (by norm_num) (by norm_num)
@@ -1077,20 +1082,21 @@ theorem norm_rpow_two_sub_taylor_remainder_le {d : ℕ} (hd : 3 ≤ d)
   let K : ℝ := (2 : ℝ) ^ d * (2 * (d : ℝ) / ‖t - c‖) ^ d * ‖y - c‖ ^ 2
   have hK_nonneg : 0 ≤ K := by positivity
   have hterm_le (α : ((s : Set (MultiIndex d))ᶜ : Set (MultiIndex d))) :
-      ‖term α.1‖ ≤ K * (1 / 2 : ℝ) ^ α.1.degree := by
-    have hdeg2 : 2 ≤ α.1.degree := by
-      have hnot : ¬ α.1.degree ≤ 1 := fun h ↦ α.2 ((hs_iff α.1).mpr h)
+      ‖term α.val‖ ≤ K * (1 / 2 : ℝ) ^ α.val.degree := by
+    have hdeg2 : 2 ≤ α.val.degree := by
+      have hnot : ¬ α.val.degree ≤ 1 := fun h ↦ α.property ((hs_iff α.val).mpr h)
       omega
     have hq_le : 2 * (d : ℝ) * ‖y - c‖ / ‖t - c‖ ≤ 1 / 2 := by
       rw [div_le_iff₀ htc_pos]
       linarith
-    have hbase := norm_rpow_two_sub_taylor_term_le hd htc α.1 (y := y)
-    have hsplit_pow : (2 * (d : ℝ) * ‖y - c‖ / ‖t - c‖) ^ α.1.degree =
+    have hbase := norm_rpow_two_sub_taylor_term_le hd htc α.val (y := y)
+    have hsplit_pow : (2 * (d : ℝ) * ‖y - c‖ / ‖t - c‖) ^ α.val.degree =
         (2 * (d : ℝ) * ‖y - c‖ / ‖t - c‖) ^ 2 *
-          (2 * (d : ℝ) * ‖y - c‖ / ‖t - c‖) ^ (α.1.degree - 2) := by
+          (2 * (d : ℝ) * ‖y - c‖ / ‖t - c‖) ^ (α.val.degree - 2) := by
       rw [← pow_add, Nat.add_sub_of_le hdeg2]
-    have hhalf : (1 / 2 : ℝ) ^ (α.1.degree - 2) = 4 * (1 / 2 : ℝ) ^ α.1.degree := by
-      have hpow4 : (1 / 2 : ℝ) ^ α.1.degree = (1 / 2 : ℝ) ^ 2 * (1 / 2 : ℝ) ^ (α.1.degree - 2) := by
+    have hhalf : (1 / 2 : ℝ) ^ (α.val.degree - 2) = 4 * (1 / 2 : ℝ) ^ α.val.degree := by
+      have hpow4 : (1 / 2 : ℝ) ^ α.val.degree =
+          (1 / 2 : ℝ) ^ 2 * (1 / 2 : ℝ) ^ (α.val.degree - 2) := by
         rw [← pow_add, Nat.add_sub_of_le hdeg2]
       linarith
     have hdeg_pow : (2 * (d : ℝ) / ‖t - c‖) ^ (d - 2) * (2 * (d : ℝ) * ‖y - c‖ / ‖t - c‖) ^ 2 =
@@ -1105,31 +1111,31 @@ theorem norm_rpow_two_sub_taylor_remainder_le {d : ℕ} (hd : 3 ≤ d)
         rw [← pow_add, Nat.sub_add_cancel hd2]
       linarith
     calc
-      ‖term α.1‖ ≤ (2 : ℝ) ^ (d - 2) * (2 * (d : ℝ) / ‖t - c‖) ^ (d - 2) *
-          (2 * (d : ℝ) * ‖y - c‖ / ‖t - c‖) ^ α.1.degree := hbase
+      ‖term α.val‖ ≤ (2 : ℝ) ^ (d - 2) * (2 * (d : ℝ) / ‖t - c‖) ^ (d - 2) *
+          (2 * (d : ℝ) * ‖y - c‖ / ‖t - c‖) ^ α.val.degree := hbase
       _ = (2 : ℝ) ^ (d - 2) * ((2 * (d : ℝ) / ‖t - c‖) ^ (d - 2) *
             (2 * (d : ℝ) * ‖y - c‖ / ‖t - c‖) ^ 2) *
-            (2 * (d : ℝ) * ‖y - c‖ / ‖t - c‖) ^ (α.1.degree - 2) := by
+            (2 * (d : ℝ) * ‖y - c‖ / ‖t - c‖) ^ (α.val.degree - 2) := by
           rw [hsplit_pow]; ring
       _ = (2 : ℝ) ^ (d - 2) * ((2 * (d : ℝ) / ‖t - c‖) ^ d * ‖y - c‖ ^ 2) *
-            (2 * (d : ℝ) * ‖y - c‖ / ‖t - c‖) ^ (α.1.degree - 2) := by rw [hdeg_pow]
+            (2 * (d : ℝ) * ‖y - c‖ / ‖t - c‖) ^ (α.val.degree - 2) := by rw [hdeg_pow]
       _ ≤ (2 : ℝ) ^ (d - 2) * ((2 * (d : ℝ) / ‖t - c‖) ^ d * ‖y - c‖ ^ 2) *
-            (1 / 2 : ℝ) ^ (α.1.degree - 2) :=
+            (1 / 2 : ℝ) ^ (α.val.degree - 2) :=
           mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hq_le _) (by positivity)
-      _ = K * (1 / 2 : ℝ) ^ α.1.degree := by
+      _ = K * (1 / 2 : ℝ) ^ α.val.degree := by
           rw [hhalf]
           dsimp only [K]
           rw [hpow2]
           ring
-  have hnorm_le_tsum : ‖∑' α : ((s : Set (MultiIndex d))ᶜ : Set (MultiIndex d)), term α.1‖ ≤
-      ∑' α : ((s : Set (MultiIndex d))ᶜ : Set (MultiIndex d)), ‖term α.1‖ :=
+  have hnorm_le_tsum : ‖∑' α : ((s : Set (MultiIndex d))ᶜ : Set (MultiIndex d)), term α.val‖ ≤
+      ∑' α : ((s : Set (MultiIndex d))ᶜ : Set (MultiIndex d)), ‖term α.val‖ :=
     norm_tsum_le_tsum_norm hsub_summable
   have htsum_sub_le :
-      (∑' α : ((s : Set (MultiIndex d))ᶜ : Set (MultiIndex d)), ‖term α.1‖) ≤
-        ∑' α : ((s : Set (MultiIndex d))ᶜ : Set (MultiIndex d)), K * (1 / 2 : ℝ) ^ α.1.degree :=
+      (∑' α : ((s : Set (MultiIndex d))ᶜ : Set (MultiIndex d)), ‖term α.val‖) ≤
+        ∑' α : ((s : Set (MultiIndex d))ᶜ : Set (MultiIndex d)), K * (1 / 2 : ℝ) ^ α.val.degree :=
     hsub_summable.tsum_le_tsum hterm_le ((hgeom.mul_left K).comp_injective Subtype.coe_injective)
   have htsum_le_all :
-      (∑' α : ((s : Set (MultiIndex d))ᶜ : Set (MultiIndex d)), K * (1 / 2 : ℝ) ^ α.1.degree) ≤
+      (∑' α : ((s : Set (MultiIndex d))ᶜ : Set (MultiIndex d)), K * (1 / 2 : ℝ) ^ α.val.degree) ≤
         ∑' α : MultiIndex d, K * (1 / 2 : ℝ) ^ α.degree :=
     Summable.tsum_subtype_le (fun α : MultiIndex d ↦ K * (1 / 2 : ℝ) ^ α.degree) _
       (fun α ↦ mul_nonneg hK_nonneg (pow_nonneg (by norm_num) _)) (hgeom.mul_left K)

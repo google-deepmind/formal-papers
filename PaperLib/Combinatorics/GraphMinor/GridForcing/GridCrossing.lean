@@ -1,6 +1,6 @@
 module
 
-public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.Ramsey.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import PaperLib.Combinatorics.GraphMinor.Treewidth
 public import PaperLib.Combinatorics.Grid.RectGrid
 
@@ -18,8 +18,10 @@ assembly lemma used to build square grid minors:
    `SimpleGraph.exists_strictMono_or_strictAnti_subseq_of_injective`)**: every sequence of length
    `a * b + 1` in a linear order contains either a monotone subsequence of length `a + 1` or a
    strictly decreasing subsequence of length `b + 1`.
-2. **Two-color finite Ramsey theorem (`SimpleGraph.exists_monochromatic_of_ramseyNumber`)**:
-   two-color Ramsey extraction on any finite type using `SimpleGraph.ramseyNumber`.
+2. **Two-color finite Ramsey theorem (`SimpleGraph.ramseyNumber`,
+   `SimpleGraph.exists_monochromatic_of_ramseyNumber`)**:
+   the classical two-color Ramsey number `R(k, l)` and two-color Ramsey extraction on any finite
+   type.
 3. **Ordered crossing paths to square-grid minors
    (`SimpleGraph.isMinor_rectGridGraph_of_orderedCrossingPaths`)**: `r` pairwise vertex-disjoint
    horizontal paths and `r` pairwise vertex-disjoint vertical paths meeting in consistent monotone
@@ -29,6 +31,7 @@ assembly lemma used to build square grid minors:
 
 * `SimpleGraph.exists_monotone_or_strictAnti_subseq`
 * `SimpleGraph.exists_strictMono_or_strictAnti_subseq_of_injective`
+* `SimpleGraph.ramseyNumber`
 * `SimpleGraph.exists_monochromatic_of_ramseyNumber`
 * `SimpleGraph.isMinor_rectGridGraph_of_orderedCrossingPaths`
 -/
@@ -187,6 +190,88 @@ theorem exists_strictMono_or_strictAnti_subseq_of_injective {α : Type*} [Linear
   · exact Or.inl ⟨g, hg, hm.strictMono_of_injective (hf.comp hg.injective)⟩
   · exact Or.inr hdec
 
+private theorem exists_isNClique_or_isNIndepSet_of_choose_le {V : Type*} (G : SimpleGraph V) :
+    ∀ (a b : ℕ) (s : Finset V), (a + b).choose a ≤ #s →
+      (∃ t ⊆ s, G.IsNClique (a + 1) t) ∨ ∃ t ⊆ s, G.IsNIndepSet (b + 1) t := by
+  classical
+  intro a
+  induction a with
+  | zero =>
+    intro b s hs
+    obtain ⟨v, hv⟩ : s.Nonempty := Finset.card_pos.mp (by simpa using hs)
+    exact .inl ⟨{v}, by simpa using hv, by simp⟩
+  | succ a iha =>
+    intro b
+    induction b with
+    | zero =>
+      intro s hs
+      obtain ⟨v, hv⟩ : s.Nonempty := Finset.card_pos.mp (by simpa using hs)
+      exact .inr ⟨{v}, by simpa using hv, by simp [isNIndepSet_iff]⟩
+    | succ b ihb =>
+      intro s hs
+      obtain ⟨v, hv⟩ : s.Nonempty :=
+        Finset.card_pos.mp (lt_of_lt_of_le (Nat.choose_pos (by omega)) hs)
+      let N : Finset V := (s.erase v).filter (G.Adj v)
+      let M : Finset V := (s.erase v).filter fun w ↦ ¬ G.Adj v w
+      have hcard : #N + #M + 1 = #s := by
+        have hpos : 0 < #s := Finset.card_pos.mpr ⟨v, hv⟩
+        have hpart : #N + #M = #(s.erase v) :=
+          Finset.card_filter_add_card_filter_not (s := s.erase v) (p := G.Adj v)
+        rw [Finset.card_erase_of_mem hv] at hpart
+        omega
+      have hpascal : (a + 1 + (b + 1)).choose (a + 1) =
+          (a + (b + 1)).choose a + (a + 1 + b).choose (a + 1) := by
+        rw [show a + 1 + (b + 1) = (a + (b + 1)) + 1 by omega, Nat.choose_succ_succ',
+          show a + (b + 1) = a + 1 + b by omega]
+      have hNs : N ⊆ s := (Finset.filter_subset _ _).trans (Finset.erase_subset _ _)
+      have hMs : M ⊆ s := (Finset.filter_subset _ _).trans (Finset.erase_subset _ _)
+      by_cases hNc : (a + (b + 1)).choose a ≤ #N
+      · refine (iha (b + 1) N hNc).imp
+          (fun ⟨t, ht, hcl⟩ ↦ ⟨insert v t, Finset.insert_subset hv (ht.trans hNs),
+            hcl.insert fun _ hw ↦ (Finset.mem_filter.mp (ht hw)).2⟩)
+          (fun ⟨t, ht, hind⟩ ↦ ⟨t, ht.trans hNs, hind⟩)
+      · refine (ihb M (by omega)).imp
+          (fun ⟨t, ht, hcl⟩ ↦ ⟨t, ht.trans hMs, hcl⟩)
+          (fun ⟨t, ht, hind⟩ ↦ ⟨insert v t, Finset.insert_subset hv (ht.trans hMs),
+            (G.isNClique_compl).mp <| ((G.isNClique_compl).mpr hind).insert fun w hw ↦ by
+              obtain ⟨hw1, hw2⟩ := Finset.mem_filter.mp (ht hw)
+              exact (compl_adj G v w).mpr ⟨fun h ↦ (Finset.mem_erase.mp hw1).1 h.symm, hw2⟩⟩)
+
+private theorem exists_of_comap {V W : Type*} (G : SimpleGraph W) (f : V ↪ W) {k l : ℕ}
+    (h : (∃ s, (G.comap f).IsNClique k s) ∨ ∃ s, (G.comap f).IsNIndepSet l s) :
+    (∃ s, G.IsNClique k s) ∨ ∃ s, G.IsNIndepSet l s := by
+  classical
+  rcases h with ⟨s, hs⟩ | ⟨s, hs⟩
+  · refine .inl ⟨s.map f, ⟨?_, by rw [Finset.card_map, hs.card_eq]⟩⟩
+    rw [Finset.coe_map, IsClique, f.injective.injOn.pairwise_image]
+    exact hs.isClique
+  · refine .inr ⟨s.map f, ⟨?_, by rw [Finset.card_map, hs.card_eq]⟩⟩
+    rw [Finset.coe_map, IsIndepSet, f.injective.injOn.pairwise_image]
+    exact hs.isIndepSet
+
+/-- The classical two-color **Ramsey number** `R(k, l)`: the least `n : ℕ` such that every
+simple graph on `Fin n` has a clique of size `k` or an independent set of size `l`. -/
+noncomputable def ramseyNumber (k l : ℕ) : ℕ :=
+  sInf {n | ∀ G : SimpleGraph (Fin n), (∃ s, G.IsNClique k s) ∨ ∃ s, G.IsNIndepSet l s}
+
+private theorem ramseyNumber_set_nonempty (k l : ℕ) :
+    {n | ∀ G : SimpleGraph (Fin n), (∃ s, G.IsNClique k s) ∨ ∃ s, G.IsNIndepSet l s}.Nonempty := by
+  rcases k with _ | a
+  · exact ⟨0, fun _ ↦ .inl ⟨∅, by simp⟩⟩
+  rcases l with _ | b
+  · exact ⟨0, fun _ ↦ .inr ⟨∅, by simp [isNIndepSet_iff]⟩⟩
+  refine ⟨(a + b).choose a, fun G ↦ ?_⟩
+  rcases exists_isNClique_or_isNIndepSet_of_choose_le G a b Finset.univ (by simp) with
+    ⟨t, -, ht⟩ | ⟨t, -, ht⟩
+  · exact .inl ⟨t, ht⟩
+  · exact .inr ⟨t, ht⟩
+
+private theorem exists_isNClique_or_isNIndepSet_of_ramseyNumber {V : Type*} [Fintype V]
+    {k l : ℕ} (G : SimpleGraph V) (h : ramseyNumber k l ≤ Fintype.card V) :
+    (∃ s, G.IsNClique k s) ∨ ∃ s, G.IsNIndepSet l s :=
+  exists_of_comap G ((Fin.castLEEmb h).trans (Fintype.equivFin V).symm.toEmbedding)
+    (Nat.sInf_mem (ramseyNumber_set_nonempty k l) _)
+
 /-- **Two-color finite Ramsey theorem**: for any symmetric `Bool`-coloring of pairs on a finite
 type `ι` of cardinality at least `ramseyNumber s t`, there is either a `true`-monochromatic subset
 of size `s` or a `false`-monochromatic subset of size `t`. -/
@@ -199,10 +284,10 @@ theorem exists_monochromatic_of_ramseyNumber {s t : ℕ} {ι : Type*} [Fintype �
     { Adj := fun x y ↦ x ≠ y ∧ c x y = true
       symm := ⟨fun _ _ ⟨hne, hc⟩ ↦ ⟨hne.symm, by rwa [hsym]⟩⟩
       loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩ }
-  rcases G.exists_isNClique_or_isNIndepSet hcard with ⟨S, hS⟩ | ⟨T, hT⟩
-  · exact Or.inl ⟨S, hS.2, fun x hx y hy hne ↦ (hS.1 hx hy hne).2⟩
-  · refine Or.inr ⟨T, hT.2, fun x hx y hy hne ↦ ?_⟩
-    have hna : ¬ G.Adj x y := hT.1 hx hy hne
+  rcases exists_isNClique_or_isNIndepSet_of_ramseyNumber G hcard with ⟨S, hS⟩ | ⟨T, hT⟩
+  · exact Or.inl ⟨S, hS.card_eq, fun x hx y hy hne ↦ (hS.isClique hx hy hne).2⟩
+  · refine Or.inr ⟨T, hT.card_eq, fun x hx y hy hne ↦ ?_⟩
+    have hna : ¬ G.Adj x y := hT.isIndepSet hx hy hne
     cases h : c x y with
     | false => rfl
     | true => exact (hna ⟨hne, h⟩).elim
@@ -249,9 +334,9 @@ private lemma connected_induce_union_of_inter_nonempty {G : SimpleGraph V} {S₁
     (G.induce (S₁ ∪ S₂)).Connected := by
   obtain ⟨w, hw₁, hw₂⟩ := hint
   let ι₁ : G.induce S₁ →g G.induce (S₁ ∪ S₂) :=
-    { toFun := fun x ↦ ⟨x.1, Or.inl x.2⟩, map_rel' := fun h ↦ h }
+    { toFun := fun x ↦ ⟨x.val, Or.inl x.property⟩, map_rel' := fun h ↦ h }
   let ι₂ : G.induce S₂ →g G.induce (S₁ ∪ S₂) :=
-    { toFun := fun x ↦ ⟨x.1, Or.inr x.2⟩, map_rel' := fun h ↦ h }
+    { toFun := fun x ↦ ⟨x.val, Or.inr x.property⟩, map_rel' := fun h ↦ h }
   have htoW (x : ↥(S₁ ∪ S₂)) :
       (G.induce (S₁ ∪ S₂)).Reachable ⟨w, Or.inl hw₁⟩ x := by
     rcases x with ⟨v, hv₁ | hv₂⟩

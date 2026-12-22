@@ -33,6 +33,12 @@ defect bound.
   `LinearMultistep.isConsistentOfOrder_iff_polynomial_defect_eq_zero`,
   `LinearMultistep.norm_multistepDefect_le_of_isConsistentOfOrder`: algebraic and polynomial
   consistency characterizations and Banach-space Taylor defect bound.
+
+## References
+
+* Wei Guo, Jannatul Ferdous Ema, Jing-Mei Qiu, *A Local Macroscopic Conservative (LoMaC) low
+  rank tensor method with the discontinuous Galerkin method for the Vlasov dynamics*,
+  arXiv:2210.07208 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -33,6 +33,11 @@ algebras over fields and commutative rings (Burde–Fialowski 2014; Baklouti–B
 - `JacobiJordan.SymplecticEquiv`, `JacobiJordan.SymplecticEquiv.isSymplectic_iff`
 - `JacobiJordan.symplecticProduct`, `JacobiJordan.apply_symplecticProduct`,
   `JacobiJordan.symplecticProduct_add_swap`, `JacobiJordan.symplecticProduct_right_skew`
+
+## References
+
+* S. El bourkadi, M. W. Mansouri, *Cosymplectic Jacobi-Jordan Algebras*, arXiv:2405.15785 (2024)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -139,7 +144,7 @@ private lemma exists_nonzero_ker_of_cube_eq_zero {K V : Type*} [Field K]
 private def jjQuotRepMap {K B : Type*} [Field K] [NonUnitalNonAssocCommRing B] [Module K B]
     [IsScalarTower K B B] [SMulCommClass K B B] (S : NonUnitalSubalgebra K B) (b : S) :
     Module.End K (B ⧸ S.toSubmodule) :=
-  S.toSubmodule.mapQ S.toSubmodule (adjointRep K B (b : B)) fun _ hy ↦ S.mul_mem b.2 hy
+  S.toSubmodule.mapQ S.toSubmodule (adjointRep K B (b : B)) fun _ hy ↦ S.mul_mem b.property hy
 
 private lemma jjQuotRepMap_apply {K B : Type*} [Field K] [NonUnitalNonAssocCommRing B] [Module K B]
     [IsScalarTower K B B] [SMulCommClass K B B] (S : NonUnitalSubalgebra K B) (b : S) (y : B) :
@@ -289,7 +294,7 @@ private lemma engel_aux_same {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3
       let _ : FiniteDimensional K S :=
         FiniteDimensional.finiteDimensional_submodule S.toSubmodule
       let ρS : S →ₗ[K] Module.End K V := ρ.comp S.toSubmodule.subtype
-      have hρS : IsRep ρS := fun x y ↦ hρ x.1 y.1
+      have hρS : IsRep ρS := fun x y ↦ hρ x.val y.val
       obtain ⟨w₀, hw₀ne, hw₀⟩ := ih (Module.finrank K S.toSubmodule) hS_lt rfl hρS
       obtain ⟨qx, hqxne, hqx⟩ := ih (Module.finrank K S.toSubmodule) hS_lt rfl (jjQuotRep_isRep S)
       obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective S.toSubmodule qx
@@ -352,30 +357,30 @@ private lemma engel_aux_same {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3
       have hW_nontriv : (w₀ : V) ∈ W := fun b hb ↦ hw₀ ⟨b, hb⟩
       let wW : W := ⟨w₀, hW_nontriv⟩
       have hwWne : wW ≠ 0 := fun h ↦ hw₀ne (congrArg Subtype.val h)
-      have hz_pres : ∀ w : W, ρ z w.1 ∈ W := fun w b hb ↦ by
-        have hrep := (isRep_iff ρ).mp hρ b z w.1
-        have hbzw : ρ (b * z) w.1 = 0 := w.2 (b * z) (hSz b hb)
-        have hbw : ρ b w.1 = 0 := w.2 b hb
-        calc ρ b (ρ z w.1)
-            = -ρ (b * z) w.1 - ρ z (ρ b w.1) := by
+      have hz_pres : ∀ w : W, ρ z w.val ∈ W := fun w b hb ↦ by
+        have hrep := (isRep_iff ρ).mp hρ b z w.val
+        have hbzw : ρ (b * z) w.val = 0 := w.property (b * z) (hSz b hb)
+        have hbw : ρ b w.val = 0 := w.property b hb
+        calc ρ b (ρ z w.val)
+            = -ρ (b * z) w.val - ρ z (ρ b w.val) := by
               rw [hrep]
               abel
           _ = 0 := by simp [hbzw, hbw]
       let f : Module.End K W :=
-        { toFun := fun w ↦ ⟨ρ z w.1, hz_pres w⟩
-          map_add' := fun u v ↦ Subtype.ext (map_add (ρ z) u.1 v.1)
-          map_smul' := fun r u ↦ Subtype.ext (map_smul (ρ z) r u.1) }
+        { toFun := fun w ↦ ⟨ρ z w.val, hz_pres w⟩
+          map_add' := fun u v ↦ Subtype.ext (map_add (ρ z) u.val v.val)
+          map_smul' := fun r u ↦ Subtype.ext (map_smul (ρ z) r u.val) }
       have hf3 : ∀ w : W, f (f (f w)) = 0 := fun w ↦
-        Subtype.ext <| isRep_cube_eq_zero h2 h3 hρ z w.1
+        Subtype.ext <| isRep_cube_eq_zero h2 h3 hρ z w.val
       obtain ⟨vW, hvWne, hvW⟩ := exists_nonzero_ker_of_cube_eq_zero hf3 hwWne
-      refine ⟨vW.1, fun h0 ↦ hvWne (Subtype.ext h0), fun b ↦ ?_⟩
+      refine ⟨vW.val, fun h0 ↦ hvWne (Subtype.ext h0), fun b ↦ ?_⟩
       have hb_mem : b ∈ S.toSubmodule ⊔ Submodule.span K {z} := by
         rw [← htop]
         trivial
       rcases Submodule.mem_sup.mp hb_mem with ⟨s, hs, t, ht, rfl⟩
       obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp ht
-      have h1 : ρ s vW.1 = 0 := vW.2 s hs
-      have h2v : ρ z vW.1 = 0 := congrArg Subtype.val hvW
+      have h1 : ρ s vW.val = 0 := vW.property s hs
+      have h2v : ρ z vW.val = 0 := congrArg Subtype.val hvW
       simp [map_add, map_smul, h1, h2v]
 
 @[instance_reducible]

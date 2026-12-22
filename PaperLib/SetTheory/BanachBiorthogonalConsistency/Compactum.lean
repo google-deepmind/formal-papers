@@ -179,12 +179,14 @@ theorem exists_omega_one_isHalfBiorthogonal {𝕜 : Type u} [RCLike 𝕜] {E : T
         ∀ α β, α ≠ β → 1 ≤ ‖x α - x β‖ := by
   let Ω := Set.Iio (Ordinal.omega 1 : Ordinal.{w})
   have hS_cnt : ∀ (α : Ω) (ih : ∀ β : Ω, β < α → E × StrongDual 𝕜 E),
-      (Set.range fun p : {β : Ω // β < α} ↦ (ih p.1 p.2).1).Countable := by
+      (Set.range fun p : {β : Ω // β < α} ↦ (ih p.val p.property).1).Countable := by
     intro α ih
-    have : Countable (Set.Iio α.1) := (Cardinal.countable_Iio_of_lt_omega_one α.2).to_subtype
-    have hinj : Function.Injective (fun p : {β : Ω // β < α} ↦ (⟨p.1.1, p.2⟩ : Set.Iio α.1)) := by
+    have : Countable (Set.Iio α.val) :=
+        (Cardinal.countable_Iio_of_lt_omega_one α.property).to_subtype
+    have hinj : Function.Injective (fun p : {β : Ω // β < α} ↦
+        (⟨p.val.val, p.property⟩ : Set.Iio α.val)) := by
       intro p q hpq
-      have hval : p.1.1 = q.1.1 := congrArg (Subtype.val : Set.Iio α.1 → _) hpq
+      have hval : p.val.val = q.val.val := congrArg (Subtype.val : Set.Iio α.val → _) hpq
       exact Subtype.ext (Subtype.ext hval)
     have : Countable {β : Ω // β < α} := hinj.countable
     exact Set.countable_range _
@@ -224,13 +226,13 @@ section DiscreteLift
 clopen singleton `{⟨t.1, subset_closure t.2⟩}` inside `closure D`. -/
 theorem isClopen_singleton_in_closure_of_discreteTopology {K : Type*} [TopologicalSpace K]
     [T1Space K] {D : Set K} [DiscreteTopology D] (t : D) :
-    IsClopen ({⟨t.1, subset_closure t.2⟩} : Set (closure D)) := by
+    IsClopen ({⟨t.val, subset_closure t.property⟩} : Set (closure D)) := by
   refine ⟨isClosed_singleton, ?_⟩
   obtain ⟨U, hU_open, hU_eq⟩ := isOpen_induced_iff.mp (isOpen_discrete ({t} : Set D))
-  have htU : t.1 ∈ U := by
+  have htU : t.val ∈ U := by
     have : t ∈ (Subtype.val : D → K) ⁻¹' U := hU_eq.symm ▸ Set.mem_singleton t
     exact this
-  let V : Set K := U \ {t.1}
+  let V : Set K := U \ {t.val}
   have hV_open : IsOpen V := hU_open.sdiff isClosed_singleton
   have hD_compl : D ⊆ Vᶜ := by
     intro x hxD hxV
@@ -238,21 +240,21 @@ theorem isClopen_singleton_in_closure_of_discreteTopology {K : Type*} [Topologic
     rw [hU_eq, Set.mem_singleton_iff, Subtype.ext_iff] at hxU
     exact hxV.2 hxU
   have hcl_compl : closure D ⊆ Vᶜ := closure_minimal hD_compl hV_open.isClosed_compl
-  have hpre : (Subtype.val : closure D → K) ⁻¹' U = {⟨t.1, subset_closure t.2⟩} := by
+  have hpre : (Subtype.val : closure D → K) ⁻¹' U = {⟨t.val, subset_closure t.property⟩} := by
     ext y
     simp only [Set.mem_preimage, Set.mem_singleton_iff, Subtype.ext_iff]
     refine ⟨fun hyU ↦ ?_, fun hy ↦ hy ▸ htU⟩
     by_contra hne
-    exact hcl_compl y.2 ⟨hyU, hne⟩
+    exact hcl_compl y.property ⟨hyU, hne⟩
   rw [← hpre]
-  exact hU_open.preimage continuous_subtype_val
+  exact hU_open.preimage continuous_subtypeVal
 
 /-- For any discrete subspace `D : Set K` of a `T₁` space `K` and `t : D`, the indicator map of
 `{⟨t.1, subset_closure t.2⟩}` on `closure D` with value `1` is continuous. -/
 theorem continuous_indicator_singleton_in_closure_of_discreteTopology {K : Type*}
     [TopologicalSpace K] [T1Space K] {D : Set K} [DiscreteTopology D] (t : D) :
     Continuous
-      (Set.indicator ({⟨t.1, subset_closure t.2⟩} : Set (closure D)) (fun _ ↦ (1 : ℝ))) :=
+      (Set.indicator ({⟨t.val, subset_closure t.property⟩} : Set (closure D)) (fun _ ↦ (1 : ℝ))) :=
   (isClopen_singleton_in_closure_of_discreteTopology t).continuous_indicator continuous_const
 
 /-- **Tietze lifting of discrete subspaces to Auerbach systems**: for every discrete subspace `D` of
@@ -263,16 +265,18 @@ theorem exists_isAuerbach_evalCLM_of_discreteTopology {K : Type*} [TopologicalSp
     [CompactSpace K] [T2Space K] {D : Set K} [DiscreteTopology D] :
     ∃ g : D → C(K, ℝ),
       (∀ (t : D) (x : K), g t x ∈ Set.Icc (0 : ℝ) 1) ∧
-        (∀ (t : D) (y : closure D), g t y.1 =
-          Set.indicator ({⟨t.1, subset_closure t.2⟩} : Set (closure D)) (fun _ ↦ (1 : ℝ)) y) ∧
+        (∀ (t : D) (y : closure D), g t y.val =
+          Set.indicator ({⟨t.val, subset_closure t.property⟩} : Set (closure D)) (fun _ ↦
+              (1 : ℝ)) y) ∧
         NormedSpace.IsAuerbach g (fun t : D ↦ ContinuousMap.evalCLM ℝ (t : K)) := by
   have hex : ∀ t : D, ∃ gt : C(K, ℝ),
       (∀ x : K, gt x ∈ Set.Icc (0 : ℝ) 1) ∧
-      (∀ y : closure D, gt y.1 =
-        Set.indicator ({⟨t.1, subset_closure t.2⟩} : Set (closure D)) (fun _ ↦ (1 : ℝ)) y) ∧
-      gt t.1 = 1 ∧ ∀ s : D, s ≠ t → gt s.1 = 0 := by
+      (∀ y : closure D, gt y.val =
+        Set.indicator ({⟨t.val, subset_closure t.property⟩} : Set (closure D)) (fun _ ↦
+            (1 : ℝ)) y) ∧
+      gt t.val = 1 ∧ ∀ s : D, s ≠ t → gt s.val = 0 := by
     intro t
-    let t' : closure D := ⟨t.1, subset_closure t.2⟩
+    let t' : closure D := ⟨t.val, subset_closure t.property⟩
     let ind : C(closure D, ℝ) :=
       ⟨Set.indicator ({t'} : Set (closure D)) (fun _ ↦ (1 : ℝ)),
         continuous_indicator_singleton_in_closure_of_discreteTopology t⟩
@@ -288,11 +292,11 @@ theorem exists_isAuerbach_evalCLM_of_discreteTopology {K : Type*} [TopologicalSp
         ⟨0, Set.left_mem_Icc.mpr zero_le_one⟩ isClosed_closure
     refine ⟨gt, hgt_mem, fun y ↦ DFunLike.congr_fun hgt_rest y, ?_, fun s hst ↦ ?_⟩
     · simpa [ind, t'] using DFunLike.congr_fun hgt_rest t'
-    · have hs_ne : (⟨s.1, subset_closure s.2⟩ : closure D) ≠ t' := fun h ↦ hst <| by
-        have hval : s.1 = t.1 := congrArg (Subtype.val : closure D → K) h
+    · have hs_ne : (⟨s.val, subset_closure s.property⟩ : closure D) ≠ t' := fun h ↦ hst <| by
+        have hval : s.val = t.val := congrArg (Subtype.val : closure D → K) h
         exact Subtype.ext hval
       simpa [ind, Set.mem_singleton_iff, hs_ne] using
-        DFunLike.congr_fun hgt_rest ⟨s.1, subset_closure s.2⟩
+        DFunLike.congr_fun hgt_rest ⟨s.val, subset_closure s.property⟩
   choose g hg_mem hg_ext hg_diag hg_off using hex
   refine ⟨g, hg_mem, hg_ext, NormedSpace.isAuerbach_iff.mpr
     ⟨NormedSpace.isBiorthogonal_iff.mpr ⟨hg_diag, fun t s hts ↦ hg_off s t hts⟩,
@@ -302,11 +306,11 @@ theorem exists_isAuerbach_evalCLM_of_discreteTopology {K : Type*} [TopologicalSp
     exact (hg_mem t x).2
   · calc
       (1 : ℝ) = ‖(1 : ℝ)‖ := norm_one.symm
-      _ = ‖g t t.1‖ := by rw [hg_diag t]
-      _ ≤ ‖g t‖ := (g t).norm_coe_le_norm t.1
+      _ = ‖g t t.val‖ := by rw [hg_diag t]
+      _ ≤ ‖g t‖ := (g t).norm_coe_le_norm t.val
   · refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun h ↦ ?_
     rw [one_mul, evalCLM_apply]
-    exact h.norm_coe_le_norm t.1
+    exact h.norm_coe_le_norm t.val
   · have hgt_le : ‖g t‖ ≤ 1 := by
       refine (g t).norm_le zero_le_one |>.mpr fun x ↦ ?_
       rw [Real.norm_eq_abs, abs_of_nonneg (hg_mem t x).1]
@@ -314,7 +318,7 @@ theorem exists_isAuerbach_evalCLM_of_discreteTopology {K : Type*} [TopologicalSp
     let δt : StrongDual ℝ C(K, ℝ) := evalCLM ℝ (t : K)
     calc
       (1 : ℝ) = ‖(1 : ℝ)‖ := norm_one.symm
-      _ = ‖δt (g t)‖ := by rw [show δt (g t) = g t t.1 from rfl, hg_diag t]
+      _ = ‖δt (g t)‖ := by rw [show δt (g t) = g t t.val from rfl, hg_diag t]
       _ ≤ ‖δt‖ * ‖g t‖ := δt.le_opNorm (g t)
       _ ≤ ‖δt‖ * 1 := mul_le_mul_of_nonneg_left hgt_le (norm_nonneg δt)
       _ = ‖evalCLM ℝ (t : K)‖ := mul_one _
@@ -401,7 +405,7 @@ theorem Topology.IsEmbedding.hasCountableSpread {X Y : Type*} [TopologicalSpace 
     [TopologicalSpace Y] [hY : TopologicalSpace.HasCountableSpread Y] {f : X → Y}
     (hf : Topology.IsEmbedding f) : TopologicalSpace.HasCountableSpread X where
   countable_of_discreteTopology D _ := by
-    let g : D → Y := fun x ↦ f x.1
+    let g : D → Y := fun x ↦ f x.val
     have hg : Topology.IsEmbedding g := hf.comp Topology.IsEmbedding.subtypeVal
     have : DiscreteTopology (Set.range g) := hg.toHomeomorph.discreteTopology
     have hrange_cnt : (Set.range g).Countable :=
@@ -416,7 +420,7 @@ theorem Topology.IsEmbedding.isHereditarilySeparable {X Y : Type*} [TopologicalS
     [TopologicalSpace Y] [hY : TopologicalSpace.IsHereditarilySeparable Y] {f : X → Y}
     (hf : Topology.IsEmbedding f) : TopologicalSpace.IsHereditarilySeparable X where
   separableSpace_subtype S := by
-    let g : S → Y := fun x ↦ f x.1
+    let g : S → Y := fun x ↦ f x.val
     have hg : Topology.IsEmbedding g := hf.comp Topology.IsEmbedding.subtypeVal
     have : TopologicalSpace.SeparableSpace (Set.range g) :=
       hY.separableSpace_subtype (Set.range g)
@@ -469,8 +473,8 @@ theorem IsBiorthogonal.exists_uncountable_discrete_weakDual_power {E ι : Type*}
     ∃ (n : ℕ) (D : Set (Fin n → K)), 1 ≤ n ∧ ¬ D.Countable ∧ DiscreteTopology D := by
   obtain ⟨_, J₀, -, hJ₀_unc, hbio₀, hx'_unit, -⟩ :=
     hbi.exists_uncountable_unit_isBoundedBiorthogonal hι
-  let x' : J₀ → E := fun i ↦ ((‖x i.1‖ : ℝ)⁻¹) • x i.1
-  let f' : J₀ → StrongDual ℝ E := fun i ↦ (‖x i.1‖ : ℝ) • f i.1
+  let x' : J₀ → E := fun i ↦ ((‖x i.val‖ : ℝ)⁻¹) • x i.val
+  let f' : J₀ → StrongDual ℝ E := fun i ↦ (‖x i.val‖ : ℝ) • f i.val
   have hx'_norm : ∀ i : J₀, ‖x' i‖ = 1 := fun i ↦ by simpa [x'] using hx'_unit i
   have hbi' : NormedSpace.IsBiorthogonal x' f' := hbio₀.isBiorthogonal
   obtain ⟨B₀, hB₀⟩ := hKbdd
@@ -480,7 +484,7 @@ theorem IsBiorthogonal.exists_uncountable_discrete_weakDual_power {E ι : Type*}
     (hB₀ k hk).trans (le_max_left B₀ 1)
   have happrox : ∀ i : J₀, ∃ p : (Σ n : ℕ, Fin n → ℚ), 1 ≤ p.1 ∧
       ∃ k : Fin p.1 → K,
-        ‖f' i - ∑ m : Fin p.1, (p.2 m : ℝ) • WeakDual.toStrongDual (k m).1‖ < 1 / 3 := by
+        ‖f' i - ∑ m : Fin p.1, (p.2 m : ℝ) • WeakDual.toStrongDual (k m).val‖ < 1 / 3 := by
     intro i
     have hmem_cl : f' i ∈ closure (Submodule.span ℝ (WeakDual.toStrongDual '' K) :
         Set (StrongDual ℝ E)) := by
@@ -507,38 +511,38 @@ theorem IsBiorthogonal.exists_uncountable_discrete_weakDual_power {E ι : Type*}
         exists_rat_btwn (show c m - (6 * (n : ℝ) * B)⁻¹ < c m by linarith)
       exact ⟨qm, abs_lt.mpr ⟨by linarith, by linarith⟩⟩
     choose q hq using hrat
-    have hk_ex : ∀ m : Fin n, ∃ km : K, WeakDual.toStrongDual km.1 = (w m).1 := fun m ↦ by
-      obtain ⟨u, huK, hu_eq⟩ := (w m).2
+    have hk_ex : ∀ m : Fin n, ∃ km : K, WeakDual.toStrongDual km.val = (w m).val := fun m ↦ by
+      obtain ⟨u, huK, hu_eq⟩ := (w m).property
       exact ⟨⟨u, huK⟩, hu_eq⟩
     choose k hk using hk_ex
     refine ⟨⟨n, q⟩, hn_pos, k, ?_⟩
-    let hi : StrongDual ℝ E := ∑ m : Fin n, (q m : ℝ) • WeakDual.toStrongDual (k m).1
-    have hgi_eq : gi = ∑ m : Fin n, c m • WeakDual.toStrongDual (k m).1 := by
+    let hi : StrongDual ℝ E := ∑ m : Fin n, (q m : ℝ) • WeakDual.toStrongDual (k m).val
+    have hgi_eq : gi = ∑ m : Fin n, c m • WeakDual.toStrongDual (k m).val := by
       rw [← hw_sum]
       exact Finset.sum_congr rfl fun m _ ↦ by rw [hk m]
     have hdiff : f' i - hi =
-        (f' i - gi) + ∑ m : Fin n, (c m - (q m : ℝ)) • WeakDual.toStrongDual (k m).1 := by
+        (f' i - gi) + ∑ m : Fin n, (c m - (q m : ℝ)) • WeakDual.toStrongDual (k m).val := by
       rw [hgi_eq]
       ext v
       simp only [hi, _root_.add_apply, sub_apply, sum_apply,
         _root_.smul_apply, smul_eq_mul, WeakDual.toStrongDual_apply]
-      have hsum_eq : ∑ m : Fin n, (q m : ℝ) * ((k m).1 : WeakDual ℝ E) v +
-          ∑ m : Fin n, (c m - (q m : ℝ)) * ((k m).1 : WeakDual ℝ E) v =
-          ∑ m : Fin n, c m * ((k m).1 : WeakDual ℝ E) v := by
+      have hsum_eq : ∑ m : Fin n, (q m : ℝ) * ((k m).val : WeakDual ℝ E) v +
+          ∑ m : Fin n, (c m - (q m : ℝ)) * ((k m).val : WeakDual ℝ E) v =
+          ∑ m : Fin n, c m * ((k m).val : WeakDual ℝ E) v := by
         rw [← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun m _ ↦ by ring
       linarith
     have hsum_bound :
-        ‖∑ m : Fin n, (c m - (q m : ℝ)) • WeakDual.toStrongDual (k m).1‖ ≤ 1 / 6 := by
+        ‖∑ m : Fin n, (c m - (q m : ℝ)) • WeakDual.toStrongDual (k m).val‖ ≤ 1 / 6 := by
       calc
-        ‖∑ m : Fin n, (c m - (q m : ℝ)) • WeakDual.toStrongDual (k m).1‖
-          ≤ ∑ m : Fin n, ‖(c m - (q m : ℝ)) • WeakDual.toStrongDual (k m).1‖ := norm_sum_le _ _
-        _ = ∑ m : Fin n, |c m - (q m : ℝ)| * ‖WeakDual.toStrongDual (k m).1‖ := by
+        ‖∑ m : Fin n, (c m - (q m : ℝ)) • WeakDual.toStrongDual (k m).val‖
+          ≤ ∑ m : Fin n, ‖(c m - (q m : ℝ)) • WeakDual.toStrongDual (k m).val‖ := norm_sum_le _ _
+        _ = ∑ m : Fin n, |c m - (q m : ℝ)| * ‖WeakDual.toStrongDual (k m).val‖ := by
           refine Finset.sum_congr rfl fun m _ ↦ ?_
           rw [norm_smul, Real.norm_eq_abs]
         _ ≤ ∑ _m : Fin n, ((6 * (n : ℝ) * B)⁻¹ * B) := by
           refine Finset.sum_le_sum fun m _ ↦ ?_
-          exact mul_le_mul (hq m).le (hB (k m).1 (k m).2) (norm_nonneg _) hδ_pos.le
+          exact mul_le_mul (hq m).le (hB (k m).val (k m).property) (norm_nonneg _) hδ_pos.le
         _ = (n : ℝ) * ((6 * (n : ℝ) * B)⁻¹ * B) := by simp
         _ = 1 / 6 := by
           have hn_ne : (n : ℝ) ≠ 0 := hn_cast_pos.ne'
@@ -546,7 +550,7 @@ theorem IsBiorthogonal.exists_uncountable_discrete_weakDual_power {E ι : Type*}
           field_simp
     calc
       ‖f' i - hi‖ ≤ ‖f' i - gi‖ +
-          ‖∑ m : Fin n, (c m - (q m : ℝ)) • WeakDual.toStrongDual (k m).1‖ := by
+          ‖∑ m : Fin n, (c m - (q m : ℝ)) • WeakDual.toStrongDual (k m).val‖ := by
         rw [hdiff]
         exact norm_add_le _ _
       _ < 1 / 6 + 1 / 6 := add_lt_add_of_lt_of_le hgi_dist hsum_bound
@@ -556,7 +560,7 @@ theorem IsBiorthogonal.exists_uncountable_discrete_weakDual_power {E ι : Type*}
     hJ₀_unc (Set.countable_coe_iff.mp (Set.countable_univ_iff.mp hcnt))
   obtain ⟨⟨n, q⟩, hJ_unc⟩ := Set.exists_uncountable_fiber_of_countable huniv_unc P
   let J : Set J₀ := {i ∈ Set.univ | P i = ⟨n, q⟩}
-  have hJ_nonempty : J.Nonempty := Set.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+  have hJ_nonempty : J.Nonempty := Set.ne_empty_iff_nonempty.mp fun hemp ↦ by
     have hJ_unc' : ¬ J.Countable := hJ_unc
     rw [hemp] at hJ_unc'
     exact hJ_unc' Set.countable_empty
@@ -565,55 +569,55 @@ theorem IsBiorthogonal.exists_uncountable_discrete_weakDual_power {E ι : Type*}
     have h1 := hP_one i₀
     rwa [hi₀.2] at h1
   have hkJ : ∀ j : J, ∃ kj : Fin n → K,
-      ‖f' j.1 - ∑ m : Fin n, (q m : ℝ) • WeakDual.toStrongDual (kj m).1‖ < 1 / 3 := by
+      ‖f' j.val - ∑ m : Fin n, (q m : ℝ) • WeakDual.toStrongDual (kj m).val‖ < 1 / 3 := by
     intro j
-    have hj := hPk j.1
-    rwa [j.2.2] at hj
+    have hj := hPk j.val
+    rwa [j.property.2] at hj
   choose k hk_lt using hkJ
   let Φ : J → (Fin n → K) → ℝ := fun i u ↦
-    ∑ m : Fin n, (q m : ℝ) * ((u m).1 : WeakDual ℝ E) (x' i.1)
+    ∑ m : Fin n, (q m : ℝ) * ((u m).val : WeakDual ℝ E) (x' i.val)
   have hΦ_cont : ∀ i : J, Continuous (Φ i) := by
     intro i
     have hsum : ∀ s : Finset (Fin n),
         Continuous (fun u : Fin n → K ↦
-          ∑ m ∈ s, (q m : ℝ) * ((u m).1 : WeakDual ℝ E) (x' i.1)) := by
+          ∑ m ∈ s, (q m : ℝ) * ((u m).val : WeakDual ℝ E) (x' i.val)) := by
       intro s
       refine Finset.induction_on s continuous_const fun m s hms ih ↦ ?_
       simp_rw [Finset.sum_insert hms]
       exact (continuous_const.mul
-        ((WeakDual.eval_continuous (x' i.1)).comp
-          (continuous_subtype_val.comp (continuous_apply m)))).add ih
+        (WeakDual.continuous_eval (continuous_subtypeVal.comp (continuous_apply m))
+          (x' i.val))).add ih
     exact hsum Finset.univ
   have hΦ_eval : ∀ i j : J,
       Φ i (k j) =
-        (∑ m : Fin n, (q m : ℝ) • WeakDual.toStrongDual (k j m).1) (x' i.1) := by
+        (∑ m : Fin n, (q m : ℝ) • WeakDual.toStrongDual (k j m).val) (x' i.val) := by
     intro i j
     simp [Φ, sum_apply]
   have hΦ_same : ∀ i : J, 1 / 2 < Φ i (k i) := by
     intro i
     have hdiff :
-        |f' i.1 (x' i.1) - Φ i (k i)| < 1 / 3 := by
+        |f' i.val (x' i.val) - Φ i (k i)| < 1 / 3 := by
       rw [hΦ_eval i i, ← sub_apply, ← Real.norm_eq_abs]
       calc
-        ‖(f' i.1 - ∑ m : Fin n, (q m : ℝ) • WeakDual.toStrongDual (k i m).1) (x' i.1)‖
-          ≤ ‖f' i.1 - ∑ m : Fin n, (q m : ℝ) • WeakDual.toStrongDual (k i m).1‖ * ‖x' i.1‖ :=
+        ‖(f' i.val - ∑ m : Fin n, (q m : ℝ) • WeakDual.toStrongDual (k i m).val) (x' i.val)‖
+          ≤ ‖f' i.val - ∑ m : Fin n, (q m : ℝ) • WeakDual.toStrongDual (k i m).val‖ * ‖x' i.val‖ :=
             ContinuousLinearMap.le_opNorm _ _
-        _ = ‖f' i.1 - ∑ m : Fin n, (q m : ℝ) • WeakDual.toStrongDual (k i m).1‖ := by
-            rw [hx'_norm i.1, mul_one]
+        _ = ‖f' i.val - ∑ m : Fin n, (q m : ℝ) • WeakDual.toStrongDual (k i m).val‖ := by
+            rw [hx'_norm i.val, mul_one]
         _ < 1 / 3 := hk_lt i
-    rw [hbi'.apply_same i.1] at hdiff
+    rw [hbi'.apply_same i.val] at hdiff
     linarith [(abs_lt.mp hdiff).2]
   have hΦ_ne : ∀ i j : J, i ≠ j → Φ i (k j) < 1 / 2 := by
     intro i j hij
-    have hij_val : j.1 ≠ i.1 := fun heq ↦ hij (Subtype.ext heq.symm)
-    have hdiff : |f' j.1 (x' i.1) - Φ i (k j)| < 1 / 3 := by
+    have hij_val : j.val ≠ i.val := fun heq ↦ hij (Subtype.ext heq.symm)
+    have hdiff : |f' j.val (x' i.val) - Φ i (k j)| < 1 / 3 := by
       rw [hΦ_eval i j, ← sub_apply, ← Real.norm_eq_abs]
       calc
-        ‖(f' j.1 - ∑ m : Fin n, (q m : ℝ) • WeakDual.toStrongDual (k j m).1) (x' i.1)‖
-          ≤ ‖f' j.1 - ∑ m : Fin n, (q m : ℝ) • WeakDual.toStrongDual (k j m).1‖ * ‖x' i.1‖ :=
+        ‖(f' j.val - ∑ m : Fin n, (q m : ℝ) • WeakDual.toStrongDual (k j m).val) (x' i.val)‖
+          ≤ ‖f' j.val - ∑ m : Fin n, (q m : ℝ) • WeakDual.toStrongDual (k j m).val‖ * ‖x' i.val‖ :=
             ContinuousLinearMap.le_opNorm _ _
-        _ = ‖f' j.1 - ∑ m : Fin n, (q m : ℝ) • WeakDual.toStrongDual (k j m).1‖ := by
-            rw [hx'_norm i.1, mul_one]
+        _ = ‖f' j.val - ∑ m : Fin n, (q m : ℝ) • WeakDual.toStrongDual (k j m).val‖ := by
+            rw [hx'_norm i.val, mul_one]
         _ < 1 / 3 := hk_lt j
     rw [hbi'.apply_ne hij_val, zero_sub, abs_neg] at hdiff
     linarith [(abs_lt.mp hdiff).2]
@@ -632,7 +636,7 @@ theorem IsBiorthogonal.exists_uncountable_discrete_weakDual_power {E ι : Type*}
     rintro ⟨_, i, rfl⟩
     have hopen :
         IsOpen ((Subtype.val : Set.range k → Fin n → K) ⁻¹' (Φ i ⁻¹' Set.Ioi (1 / 2 : ℝ))) :=
-      (isOpen_Ioi.preimage (hΦ_cont i)).preimage continuous_subtype_val
+      (isOpen_Ioi.preimage (hΦ_cont i)).preimage continuous_subtypeVal
     convert hopen using 1
     ext ⟨_, j, rfl⟩
     simp only [Set.mem_singleton_iff, Set.mem_preimage, Set.mem_Ioi, Subtype.ext_iff]
@@ -740,7 +744,7 @@ theorem weakDualEvalHomeomorph_symm_apply_mk {X : Type*} [TopologicalSpace X] [C
 @[simp]
 theorem weakDualEval_weakDualEvalHomeomorph_symm {X : Type*} [TopologicalSpace X] [CompactSpace X]
     [T2Space X] (k : Set.range (weakDualEval X)) :
-    weakDualEval X ((weakDualEvalHomeomorph X).symm k) = k.1 :=
+    weakDualEval X ((weakDualEvalHomeomorph X).symm k) = k.val :=
   congrArg Subtype.val ((weakDualEvalHomeomorph X).apply_symm_apply k)
 
 /-- **Kunen's finite-power spread obstruction on `C(X, ℝ)`**: if `X` is a compact Hausdorff space

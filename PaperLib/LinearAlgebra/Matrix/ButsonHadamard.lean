@@ -7,9 +7,9 @@ public import Mathlib.LinearAlgebra.Matrix.HadamardMatrix
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import PaperLib.LinearAlgebra.Matrix.Monomial
 
-import PaperLib.LinearAlgebra.Matrix.Kronecker
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # Butson Hadamard Matrices, Bent Vectors, and Unbiased Character Tables
@@ -34,6 +34,12 @@ non-vacuous witnesses.
   `Matrix.conjTranspose_kronecker_mulVec_rowMajorVec`
 - `Matrix.abelianCharMatrix`, `Matrix.abelianCharMatrixOn`, `Matrix.fourierButsonMatrix`,
   `Matrix.sylvesterGenMatrix`, `Matrix.IsBushType`, `Matrix.IsUnbiasedButson`
+
+## References
+
+* José Andrés Armario, Ronan Egan, Hadi Kharaghani, Padraig Ó Catháin, *A generalisation of bent
+  vectors for Butson Hadamard matrices*, arXiv:2412.16579 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -63,7 +69,7 @@ theorem norm_zetaRoot {k : ℕ} (hk : k ≠ 0) : ‖zetaRoot k‖ = 1 :=
 /-- Integer powers of `Complex.zetaRoot k` agree with `ZMod.stdAddChar`. -/
 theorem zetaRoot_zpow_eq_stdAddChar (k : ℕ) [NeZero k] (a : ℤ) :
     zetaRoot k ^ a = ZMod.stdAddChar (a : ZMod k) := by
-  rw [zetaRoot_def, ← Complex.exp_int_mul, ZMod.stdAddChar_coe]; congr 1; ring
+  rw [zetaRoot_def, ← exp_intCast_mul, ZMod.stdAddChar_coe]; congr 1; ring
 
 /-- Natural-number powers of `Complex.zetaRoot k` agree with `ZMod.stdAddChar`. -/
 theorem zetaRoot_pow_nat_eq_stdAddChar (k : ℕ) [NeZero k] (a : ℕ) :
@@ -839,7 +845,7 @@ theorem IsConjSelfDualBentVector.kronecker {k : ℕ} {H : Matrix n n ℂ} {K : M
     (hx.isBent.isButson.kronecker hy.isBent.isButson)
     (fun ij ↦ by rw [mul_pow, hx.isBent.pow_eq_one ij.1, hy.isBent.pow_eq_one ij.2, mul_one])
     (μ := μ₁ * μ₂) (by rw [norm_mul, hμ₁, hμ₂, mul_one]) ?_
-  ext ⟨i, j⟩; rw [PaperLib.LinearAlgebra.Matrix.kronecker_mulVec_mul, hHx, hKy]
+  ext ⟨i, j⟩; rw [kronecker_mulVec_mul, hHx, hKy]
   simp only [Pi.smul_apply, smul_eq_mul, Pi.star_apply, star_mul, Fintype.card_prod, Nat.cast_mul,
     Real.sqrt_mul (Nat.cast_nonneg _), Complex.ofReal_mul]; ring
 end Bent

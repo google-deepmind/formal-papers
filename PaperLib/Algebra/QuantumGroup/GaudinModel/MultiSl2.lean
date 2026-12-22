@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Lie.Sl2
 public import Mathlib.Algebra.Lie.UniversalEnveloping
 public import Mathlib.RingTheory.TensorProduct.Basic
-public import TauCeti.Algebra.Lie.Pi
+public import TauCeti.Algebra.Lie.Pi.Basic
+public import TauCeti.Algebra.Lie.Pi.Ideals
+public import TauCeti.Algebra.Lie.Pi.Subdirect
 public import TauCeti.Algebra.Lie.Sl2.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
@@ -32,6 +34,10 @@ $U(\mathfrak{sl}_2^{\oplus \iota})$:
   in an associative algebra to `MultiSl2UEA K ι →ₐ[K] A`.
 * `GaudinModel.casimir`, `GaudinModel.commute_casimir`: local quadratic Casimir elements
   $C_j = 2(S^z_j)^2 + S^+_j S^-_j + S^-_j S^+_j$ and centrality in `MultiSl2UEA K ι`.
+
+## References
+
+* Jon Links, *The Yang-Baxter paradox*, arXiv:2105.02437 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

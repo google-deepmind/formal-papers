@@ -162,7 +162,7 @@ private lemma contDiffOn_radialMollify {n : ℕ} {h : En n → ℝ} (hcont : Con
   let α := Metric.closedBall (0 : En n) R₀
   have : CompactSpace α := isCompact_iff_compactSpace.mp (isCompact_closedBall 0 R₀)
   let μ : Measure α := volume.comap Subtype.val
-  have hg_int : Integrable (fun z : α ↦ h z.1) μ :=
+  have hg_int : Integrable (fun z : α ↦ h z.val) μ :=
     (integrableOn_iff_comap_subtypeVal measurableSet_closedBall).mp
       (hcont.continuousOn.integrableOn_compact (isCompact_closedBall 0 R₀))
   let W : Set (En n × En n) := ({0}ᶜ : Set (En n)) ×ˢ Set.univ
@@ -171,7 +171,7 @@ private lemma contDiffOn_radialMollify {n : ℕ} {h : En n → ℝ} (hcont : Con
     ((contDiffAt_norm ℝ hp.1).comp p contDiffAt_fst).contDiffWithinAt
   have hF_smooth : ContDiffOn ℝ (⊤ : ℕ∞) F W := contDiff_radialBump.comp_contDiffOn
     ((hnorm.inv fun _ hp ↦ norm_ne_zero_iff.mpr hp.1).smul (contDiffOn_snd.sub contDiffOn_fst))
-  have hint_smooth := TauCeti.contDiffOn_integral_smul_of_contDiffOn hg_int continuous_subtype_val
+  have hint_smooth := TauCeti.contDiffOn_integral_smul_of_contDiffOn hg_int continuous_subtypeVal
     (isClosed_singleton.isOpen_compl.prod isOpen_univ) hF_smooth
     (fun _ hx _ ↦ ⟨hU_sub hx, mem_univ _⟩)
   have hpref : ContDiffOn ℝ (⊤ : ℕ∞) (fun x : En n ↦
@@ -179,7 +179,7 @@ private lemma contDiffOn_radialMollify {n : ℕ} {h : En n → ℝ} (hcont : Con
       (fun _ hx ↦ (contDiffAt_norm ℝ (hU_sub hx)).contDiffWithinAt)
       (fun _ hx ↦ norm_ne_zero_iff.mpr (hU_sub hx))).pow n)
   have heq (x : En n) (hx : x ∈ U) : radialMollify h ε x =
-      ((∫ y : En n, radialBump ε y)⁻¹ * ‖x‖⁻¹ ^ n) * ∫ z : α, (h z.1) • F (x, z.1) ∂μ := by
+      ((∫ y : En n, radialBump ε y)⁻¹ * ‖x‖⁻¹ ^ n) * ∫ z : α, (h z.val) • F (x, z.val) ∂μ := by
     have hxpos : 0 < ‖x‖ := norm_pos_iff.mpr (hU_sub hx)
     let f : En n → ℝ := fun z ↦ h z * radialBump ε (‖x‖⁻¹ • (z - x))
     have hchg : radialMollify h ε x = (∫ y : En n, radialBump ε y)⁻¹ * ‖x‖⁻¹ ^ n * ∫ z, f z := by
@@ -339,7 +339,7 @@ private lemma det_smulRight_add_eq_inner_mul_det_tangentialHessian
   have hrest : L.restrict hW_inv =
       (((W.orthogonalProjectionOnto.comp T).comp W.subtypeL).toLinearMap) := by
     ext w; change ⟪u, (w : E)⟫ • g + T (w : E) = W.starProjection (T (w : E))
-    rw [Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.2, zero_smul, zero_add,
+    rw [Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.property, zero_smul, zero_add,
       W.starProjection_eq_self_iff.mpr (hTw_mem w)]
   have hquot : W.mapQ W L hW_inv = ⟪u, g⟫ • LinearMap.id := by
     refine Submodule.linearMap_qext W ?_; ext x; change W.mkQ (L x) = ⟪u, g⟫ • W.mkQ x
@@ -385,9 +385,9 @@ private lemma continuous_det_tangentialHessian {n : ℕ} {h : EuclideanSpace ℝ
       (fun _ hx ↦ ((hh_diff.contDiffAt (isClosed_singleton.isOpen_compl.mem_nhds hx)).fderiv_right
         le_rfl).contDiffWithinAt)).continuousOn_fderiv_of_isOpen isClosed_singleton.isOpen_compl
       le_rfl
-  exact hdet_clm.comp (((((ContinuousLinearMap.smulRightL ℝ E E).continuous₂).comp
-      (((innerSL ℝ (E := E)).continuous).prodMk continuous_id)).comp continuous_subtype_val).add
-    (hfderiv_cont.comp_continuous continuous_subtype_val sphere_val_ne_zero))
+  exact hdet_clm.comp (((((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).continuous₂).comp
+      (((innerSL ℝ (E := E)).continuous).prodMk continuous_id)).comp continuous_subtypeVal).add
+    (hfderiv_cont.comp_continuous continuous_subtypeVal sphere_val_ne_zero))
 
 private lemma unique_attainment_of_contDiffOn {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] {h : E → ℝ}
@@ -477,8 +477,8 @@ private lemma radialMap_image {n : ℕ} {K : ConvexBody (En n)} (hK : K.IsC2Plus
         (continuous_id.smul continuous_const))).csSup_mem
         ⟨1, zero_le_one, by simpa using interior_subset hy_int⟩ hT_bdd).2
     have hmin_cont : Continuous (fun u : S ↦ h (u : En n) - ⟪t₀ • y, (u : En n)⟫) :=
-      (hK_diff.continuousOn.comp_continuous continuous_subtype_val sphere_val_ne_zero).sub
-        (continuous_const.inner continuous_subtype_val)
+      (hK_diff.continuousOn.comp_continuous continuous_subtypeVal sphere_val_ne_zero).sub
+        (continuous_const.inner continuous_subtypeVal)
     have : CompactSpace S := isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
     obtain ⟨u₀, _, hu₀_min⟩ := isCompact_univ.exists_isMinOn ⟨unitDir hy_ne, mem_univ _⟩
       hmin_cont.continuousOn
@@ -608,17 +608,17 @@ theorem IsC2Plus.volume_real_eq_integral_det_tangentialHessian {n : ℕ}
       (Metric.ball (0 : En n) 1 \ {0} : Set (En n)) =ᵐ[volume] Metric.ball (0 : En n) 1 :=
     sdiff_ae_eq_self.mpr (measure_mono_null inter_subset_right (measure_singleton 0))
   have h_sphere_cont : Continuous (fun u : S ↦ h (u : En n)) :=
-    hK_diff.continuousOn.comp_continuous continuous_subtype_val sphere_val_ne_zero
+    hK_diff.continuousOn.comp_continuous continuous_subtypeVal sphere_val_ne_zero
   have hdet_cont := continuous_det_tangentialHessian hK_diff hh_hom
   have hφ_int : IntegrableOn φ (Metric.ball (0 : En n) 1) volume := by
     have : CompactSpace S := isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
     obtain ⟨B, hB⟩ := isCompact_univ.exists_bound_of_continuousOn
       (h_sphere_cont.mul hdet_cont).continuousOn
     refine Integrable.mono' (integrableOn_const (C := max B 0) measure_ball_lt_top.ne) ?_ ?_
-    · let projS : ({0}ᶜ : Set (En n)) → S := fun x ↦ unitDir x.2
+    · let projS : ({0}ᶜ : Set (En n)) → S := fun x ↦ unitDir x.property
       have hprojS : Continuous projS := Continuous.subtype_mk
-        (((continuous_norm.comp continuous_subtype_val).inv₀
-          fun x ↦ norm_ne_zero_iff.mpr x.2).smul continuous_subtype_val) _
+        (((continuous_norm.comp continuous_subtypeVal).inv₀
+          fun x ↦ norm_ne_zero_iff.mpr x.property).smul continuous_subtypeVal) _
       have hφ_cont : ContinuousOn φ ({0}ᶜ : Set (En n)) :=
         continuousOn_iff_continuous_domRestrict.mpr ((h_sphere_cont.mul hdet_cont).comp hprojS)
       have hae : AEStronglyMeasurable φ (volume.restrict (Metric.ball (0 : En n) 1 \ {0})) :=

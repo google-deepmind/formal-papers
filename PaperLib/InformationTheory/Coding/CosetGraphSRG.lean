@@ -72,6 +72,11 @@ and records nontrivial positive and sharpness witnesses on binary repetition cod
   `InformationTheory.card_quotient_repetitionCode_fin_four_zmod_two`,
   `InformationTheory.four_le_card_commonNeighbors_repetitionCode_fin_four`,
   `InformationTheory.not_cosetGraph_isSRGWith_repetitionCode_fin_four`
+
+## References
+
+* Tom Adamczewski, William F. Klostermeyer, *A Counterexample to an Eternal Domination
+  Conjecture*, arXiv:2609.11500 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

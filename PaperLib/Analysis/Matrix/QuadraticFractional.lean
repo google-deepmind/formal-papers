@@ -59,6 +59,12 @@ companion scalar variational transforms over `ℝ` and `ℂ` (`[RCLike 𝕜]`):
   `Optimization.scalarLogFrac_def`, `Optimization.scalarLogFrac_apply`,
   `Optimization.scalarLogFrac_le`, `Optimization.scalarLogFrac_eq_iff`,
   `Optimization.isGreatest_scalarLogFrac`.
+
+## References
+
+* Ahmad Ali Khan, Raviraj Adve, *Percentile Optimization in Wireless Networks- Part II:
+  Beamforming for Cell-Edge Throughput Maximization*, arXiv:2403.16343 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

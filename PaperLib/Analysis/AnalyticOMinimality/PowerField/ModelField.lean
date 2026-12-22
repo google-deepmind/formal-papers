@@ -781,7 +781,7 @@ theorem exists_mem_frontier_Icc_of_isFiniteUnionOfPointsAndIntervals {M : Type*}
   choose endFin hend using hEnd
   let E_raw : Finset M :=
     {b, c} ∪ hP.toFinset ∪
-      hℐ.toFinset.attach.biUnion fun I ↦ endFin I.1 (hℐ.mem_toFinset.mp I.2)
+      hℐ.toFinset.attach.biUnion fun I ↦ endFin I.val (hℐ.mem_toFinset.mp I.property)
   let E : Finset M := E_raw.filter fun x ↦ b ≤ x ∧ x ≤ c
   have hbE : b ∈ E := by simp [E, E_raw, hbc.le]
   have hcE : c ∈ E := by simp [E, E_raw, hbc.le]

@@ -343,7 +343,7 @@ theorem IsOrthoᵢ.separatingLeft_of_injective {B : M →ₛₗ[σ₁] M →ₛ�
   obtain ⟨c, rfl⟩ := b.repr.symm.surjective m
   rw [LinearEquiv.map_eq_zero_iff]
   ext i
-  rw [Finsupp.zero_apply]
+  rw [zero_apply]
   have hbi : B (b.repr.symm c) (b i) = 0 := hm (b i)
   simp_rw [Module.Basis.repr_symm_apply, Finsupp.linearCombination_apply, Finsupp.sum,
     map_sum₂, map_smulₛₗ₂] at hbi
@@ -519,8 +519,8 @@ private lemma exists_isOrthoᵢ_finCons_of_isUnit {R M : Type*} [CommRing R] [Ad
   refine Fin.cases ?_ (fun i ↦ ?_) i <;> refine Fin.cases ?_ (fun j ↦ ?_) j <;> intro hij <;>
     simp only [Fin.cons_zero, Fin.cons_succ, Function.comp_apply]
   · exact (hij rfl).elim
-  · exact (w j).2 x (Submodule.mem_span_singleton_self x)
-  · exact hB.eq_zero ((w i).2 x (Submodule.mem_span_singleton_self x))
+  · exact (w j).property x (Submodule.mem_span_singleton_self x)
+  · exact hB.eq_zero ((w i).property x (Submodule.mem_span_singleton_self x))
   · exact isOrthoᵢ_def.mp hw i j fun h ↦ hij (congrArg Fin.succ h)
 
 variable {K : Type u} {V : Type v} [Field K] [AddCommGroup V] [Module K V] {σ : K →+* K}

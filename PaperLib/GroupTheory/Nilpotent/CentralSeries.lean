@@ -6,7 +6,9 @@ public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Basic
 import PaperLib.GroupTheory.Commutator.ThreeSubgroups
 import PaperLib.GroupTheory.QuotientGroup.CentralQuotient
 import Mathlib.GroupTheory.FiniteAbelian.Basic
+import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.GroupTheory.Nilpotent
+import TauCeti.GroupTheory.Nilpotent.LowerCentralSeries
 
 /-!
 # Hall's Nilpotency Criterion, Cross-Commutators, Self-Centralizing Normals, and Baer's Theorem
@@ -124,7 +126,7 @@ private lemma iterCommTop_top_eq_lowerCentralSeries (t : ℕ) :
 
 private lemma commutator_commutator_top_le_sup (A B : Subgroup G) [A.Normal] [B.Normal] :
     ⁅⁅A, B⁆, (⊤ : Subgroup G)⁆ ≤ ⁅⁅A, (⊤ : Subgroup G)⁆, B⁆ ⊔ ⁅A, ⁅B, (⊤ : Subgroup G)⁆⁆ := by
-  refine Subgroup.commutator_commutator_le_of_rotate ?_ ?_
+  refine TauCeti.commutator_commutator_le_of_rotate ?_ ?_
   · rw [Subgroup.commutator_comm ⁅B, (⊤ : Subgroup G)⁆ A]; exact le_sup_right
   · rw [Subgroup.commutator_comm (⊤ : Subgroup G) A]; exact le_sup_left
 
@@ -176,7 +178,7 @@ private lemma hall_step {N : Subgroup G} [N.Normal] {k : ℕ} (hk1 : 1 ≤ k)
         N.lowerCentralSeries (r + 1 + 1) := by
       rw [show q + 1 = k by omega]
       exact (Subgroup.commutator_mono_right hk_top).trans
-        (Subgroup.commutator_subgroup_lowerCentralSeries_le N r 1)
+        (Subgroup.commutator_lowerCentralSeries_le N r 1)
     exact iterCommTop_commutator_le ((r + 1) * q) q h1 h2
 
 private lemma hall_chain {N : Subgroup G} [N.Normal] {k : ℕ} (hk1 : 1 ≤ k)
@@ -375,19 +377,19 @@ theorem Group.IsNilpotent.exists_normal_isMulCommutative_centralizer_eq_self
     · rw [← Subgroup.normalizer_eq_top_iff, eq_top_iff]
       refine Subgroup.le_normalizer_iSup_of_commutator_le ⊤
         (fun H : c ↦ (H : Subgroup G)) fun H ↦ ?_
-      have : (H : Subgroup G).Normal := (hcS H.2).1
+      have : (H : Subgroup G).Normal := (hcS H.property).1
       exact (Subgroup.le_normalizer_iff_commutator_le_right.mp
         Subgroup.le_normalizer_of_normal).trans (le_iSup (fun K : c ↦ (K : Subgroup G)) H)
     · have : Nonempty c := ⟨⟨y, hyc⟩⟩
       have hdir : Directed (· ≤ ·) (fun H : c ↦ (H : Subgroup G)) :=
         hchain.directedOn.directed_val
       refine ⟨⟨fun a b ↦ Subtype.ext ?_⟩⟩
-      obtain ⟨⟨H₁, hH₁⟩, ha₁⟩ := (Subgroup.mem_iSup_of_directed hdir).mp a.2
-      obtain ⟨⟨H₂, hH₂⟩, hb₂⟩ := (Subgroup.mem_iSup_of_directed hdir).mp b.2
+      obtain ⟨⟨H₁, hH₁⟩, ha₁⟩ := (Subgroup.mem_iSup_of_directed hdir).mp a.property
+      obtain ⟨⟨H₂, hH₂⟩, hb₂⟩ := (Subgroup.mem_iSup_of_directed hdir).mp b.property
       obtain ⟨⟨H₃, hH₃⟩, h13, h23⟩ := hdir ⟨H₁, hH₁⟩ ⟨H₂, hH₂⟩
       have : IsMulCommutative H₃ := (hcS hH₃).2
       exact congrArg (Subtype.val : H₃ → G)
-        (mul_comm (⟨a.1, h13 ha₁⟩ : H₃) ⟨b.1, h23 hb₂⟩))
+        (mul_comm (⟨a.val, h13 ha₁⟩ : H₃) ⟨b.val, h23 hb₂⟩))
     ⊥ ⟨inferInstance, inferInstance⟩
   have hAnorm : A.Normal := hAmax.prop.1
   have hAcomm : IsMulCommutative A := hAmax.prop.2
@@ -411,7 +413,7 @@ private lemma commutatorElement_congr_center_centralizer {G : Type*} [Group G] {
     Subgroup.mem_subgroupOf.mp (QuotientGroup.leftRel_apply.mp hx)
   have hc : y₁⁻¹ * y₂ ∈ Subgroup.centralizer (K : Set G) := QuotientGroup.leftRel_apply.mp hy
   have hbc : Commute ((x₁ : G)⁻¹ * (x₂ : G)) y₁ := (Subgroup.mem_center_iff.mp hz y₁).symm
-  have had : Commute (x₁ : G) (y₁⁻¹ * y₂) := Subgroup.mem_centralizer_iff.mp hc x₁.1 x₁.2
+  have had : Commute (x₁ : G) (y₁⁻¹ * y₂) := Subgroup.mem_centralizer_iff.mp hc x₁.val x₁.property
   have hbd : ⁅(x₁ : G)⁻¹ * (x₂ : G), y₁⁻¹ * y₂⁆ = 1 :=
     commutatorElement_eq_one_iff_mul_comm.mpr (Subgroup.mem_center_iff.mp hz _).symm
   rw [show (x₂ : G) = (x₁ : G) * ((x₁ : G)⁻¹ * (x₂ : G)) from (mul_inv_cancel_left _ _).symm,
@@ -433,7 +435,7 @@ private lemma range_centerCentralizerCommutator {G : Type*} [Group G] (K : Subgr
   rintro ⟨⟨u, v⟩, rfl⟩
   obtain ⟨x, rfl⟩ := Quotient.exists_rep u
   obtain ⟨y, rfl⟩ := Quotient.exists_rep v
-  exact ⟨x.1, x.2, y, Subgroup.mem_top y, rfl⟩
+  exact ⟨x.val, x.property, y, Subgroup.mem_top y, rfl⟩
 
 private lemma closure_range_centerCentralizerCommutator {G : Type*} [Group G] (K : Subgroup G) :
     Subgroup.closure (Set.range (centerCentralizerCommutator K)) = ⁅K, (⊤ : Subgroup G)⁆ := by
@@ -450,7 +452,7 @@ theorem finite_commutator_top_of_finite_quotient_center_centralizer
   classical
   let ZK : Subgroup K := (Subgroup.center G).subgroupOf K
   have hZK_le : ZK ≤ Subgroup.center K := fun x hx ↦ Subgroup.mem_center_iff.mpr fun y ↦
-    Subtype.ext (Subgroup.mem_center_iff.mp (Subgroup.mem_subgroupOf.mp hx) y.1)
+    Subtype.ext (Subgroup.mem_center_iff.mp (Subgroup.mem_subgroupOf.mp hx) y.val)
   have : ZK.Normal := Subgroup.normal_of_le_center hZK_le
   have : Finite (↥K ⧸ Subgroup.center K) := Finite.of_surjective
     (QuotientGroup.map ZK (Subgroup.center K) (MonoidHom.id K) (by simpa using hZK_le)) fun q ↦ by
@@ -463,7 +465,7 @@ theorem finite_commutator_top_of_finite_quotient_center_centralizer
     rw [← hD_eq]
     exact Finite.of_surjective
       (fun x : ↥(_root_.commutator K) ↦
-        (⟨K.subtype x.1, x.1, x.2, rfl⟩ : ↥((_root_.commutator K).map K.subtype)))
+        (⟨K.subtype x.val, x.val, x.property, rfl⟩ : ↥((_root_.commutator K).map K.subtype)))
       fun ⟨_, x, hx, rfl⟩ ↦ ⟨⟨x, hx⟩, rfl⟩
   have : D.Normal := Subgroup.commutator_normal K K
   let πD := QuotientGroup.mk' D
@@ -507,14 +509,14 @@ theorem finite_commutator_top_of_finite_quotient_center_centralizer
     obtain ⟨x, hx, g, -, rfl⟩ := (range_centerCentralizerCommutator K ▸ hc)
     exact ⟨hQ_eq ▸ Subgroup.subset_closure ⟨⁅x, g⁆, hc, rfl⟩, hpow_gen x hx g⟩
   have : Finite ↥Q := CommGroup.finite_of_fg_isMulTorsion ↥Q fun q ↦
-    isOfFinOrder_iff_pow_eq_one.mpr ⟨m, Fintype.card_pos, Subtype.ext (hQ_le_M q.2).2⟩
+    isOfFinOrder_iff_pow_eq_one.mpr ⟨m, Fintype.card_pos, Subtype.ext (hQ_le_M q.property).2⟩
   let ψ : ↥⁅K, (⊤ : Subgroup G)⁆ →* ↥Q :=
-    { toFun := fun x ↦ ⟨πD x.1, x.1, x.2, rfl⟩
+    { toFun := fun x ↦ ⟨πD x.val, x.val, x.property, rfl⟩
       map_one' := Subtype.ext (map_one πD)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul πD x.1 y.1) }
+      map_mul' := fun x y ↦ Subtype.ext (map_mul πD x.val y.val) }
   have hψ_ker : ψ.ker = D.subgroupOf ⁅K, (⊤ : Subgroup G)⁆ := by
     ext x; rw [MonoidHom.mem_ker, Subtype.ext_iff, Subgroup.mem_subgroupOf]
-    exact QuotientGroup.eq_one_iff x.1
+    exact QuotientGroup.eq_one_iff x.val
   have : Finite ↥ψ.ker := by
     rw [hψ_ker]
     exact Finite.of_equiv _
@@ -586,12 +588,12 @@ theorem finite_lowerCentralSeries_of_finite_quotient_upperCentralSeries
       rw [Subgroup.map_lowerCentralSeries, Subgroup.map_top_of_surjective π hsurj]
     have : Finite ↥(K.map π) := by rw [hK_map]; exact ih
     let φ : K →* ↥(K.map π) :=
-      { toFun := fun x ↦ ⟨π x.1, x.1, x.2, rfl⟩
+      { toFun := fun x ↦ ⟨π x.val, x.val, x.property, rfl⟩
         map_one' := Subtype.ext (map_one π)
-        map_mul' := fun x y ↦ Subtype.ext (map_mul π x.1 y.1) }
+        map_mul' := fun x y ↦ Subtype.ext (map_mul π x.val y.val) }
     have hφ_ker : φ.ker = Z.subgroupOf K := by
       ext x; rw [MonoidHom.mem_ker, Subtype.ext_iff, Subgroup.mem_subgroupOf]
-      exact QuotientGroup.eq_one_iff x.1
+      exact QuotientGroup.eq_one_iff x.val
     have eK : ↥K ⧸ Z.subgroupOf K ≃* ↥(K.map π) :=
       (QuotientGroup.quotientMulEquivOfEq hφ_ker.symm).trans
         (QuotientGroup.quotientKerEquivOfSurjective φ fun ⟨_, x, hx, rfl⟩ ↦ ⟨⟨x, hx⟩, rfl⟩)
@@ -623,19 +625,12 @@ end Subgroup
 
 namespace TauCeti.HeisenbergGroup
 
-private lemma center_eq_zAxis_aux {R : Type*} [Ring R] :
-    Subgroup.center (HeisenbergGroup R) = zAxis :=
-  le_antisymm (fun a ha ↦ mem_zAxis_iff.mpr
-    ⟨by simpa using (congrArg HeisenbergGroup.z (Subgroup.mem_center_iff.mp ha ⟨0, 1, 0⟩)).symm,
-     by simpa using congrArg HeisenbergGroup.z (Subgroup.mem_center_iff.mp ha ⟨1, 0, 0⟩)⟩)
-    zAxis_le_center
-
 /-- In the integer Heisenberg group $H_3(\mathbb{Z})$, the first upper central subgroup
 $Z_1(H_3(\mathbb{Z}))$ equals the $z$-axis $\{(0, 0, z) \mid z \in \mathbb{Z}\}$. -/
 @[simp]
 theorem upperCentralSeries_one_int :
     Subgroup.upperCentralSeries (HeisenbergGroup ℤ) 1 = zAxis := by
-  rw [Subgroup.upperCentralSeries_one, center_eq_zAxis_aux]
+  rw [Subgroup.upperCentralSeries_one, center_eq_zAxis]
 
 /-- In the integer Heisenberg group $H_3(\mathbb{Z})$, the first lower central subgroup
 $\gamma_1(H_3(\mathbb{Z})) = [H_3(\mathbb{Z}), H_3(\mathbb{Z})]$ equals the $z$-axis. -/
@@ -646,22 +641,22 @@ theorem lowerCentralSeries_one_int :
 /-- Canonical multiplicative isomorphism $z\text{-axis}(H_3(\mathbb{Z})) \simeq^*
 \mathrm{Multiplicative}(\mathbb{Z})$ sending $(0, 0, z) \mapsto \mathrm{ofAdd}(z)$. -/
 def zAxisMulEquivInt : ↥(zAxis (R := ℤ)) ≃* Multiplicative ℤ where
-  toFun a := Multiplicative.ofAdd a.1.z
+  toFun a := Multiplicative.ofAdd a.val.z
   invFun z := ⟨⟨0, 0, Multiplicative.toAdd z⟩, mem_zAxis_iff.mpr ⟨rfl, rfl⟩⟩
-  left_inv a := by obtain ⟨hx, hy⟩ := mem_zAxis_iff.mp a.2; ext <;> simp [hx, hy]
+  left_inv a := by obtain ⟨hx, hy⟩ := mem_zAxis_iff.mp a.property; ext <;> simp [hx, hy]
   right_inv _ := rfl
   map_mul' a b := by
-    obtain ⟨hax, _⟩ := mem_zAxis_iff.mp a.2
-    change Multiplicative.ofAdd (a.1.z + b.1.z + a.1.x * b.1.y) =
-      Multiplicative.ofAdd a.1.z * Multiplicative.ofAdd b.1.z
+    obtain ⟨hax, _⟩ := mem_zAxis_iff.mp a.property
+    change Multiplicative.ofAdd (a.val.z + b.val.z + a.val.x * b.val.y) =
+      Multiplicative.ofAdd a.val.z * Multiplicative.ofAdd b.val.z
     rw [hax, zero_mul, add_zero, ofAdd_add]
 
 /-- Evaluation of `zAxisMulEquivInt` on an element of the $z$-axis returns its $z$-coordinate in
 $\mathrm{Multiplicative}(\mathbb{Z})$. -/
 @[simp, grind =]
 theorem zAxisMulEquivInt_apply (a : ↥(zAxis (R := ℤ))) :
-    zAxisMulEquivInt a = Multiplicative.ofAdd a.1.z := by
-  change Multiplicative.ofAdd a.1.z = Multiplicative.ofAdd a.1.z; rfl
+    zAxisMulEquivInt a = Multiplicative.ofAdd a.val.z := by
+  change Multiplicative.ofAdd a.val.z = Multiplicative.ofAdd a.val.z; rfl
 
 /-- Evaluation of `zAxisMulEquivInt.symm` embeds $z \in \mathrm{Multiplicative}(\mathbb{Z})$ as
 the element $(0, 0, \mathrm{toAdd}(z))$ of $H_3(\mathbb{Z})$. -/
@@ -679,7 +674,7 @@ instance instInfiniteZAxisInt : Infinite ↥(zAxis (R := ℤ)) :=
 $\mathrm{Multiplicative}(\mathbb{Z} \times \mathbb{Z})$ induced by $(x, y, z) \mapsto (x, y)$. -/
 def quotientCenterIntMulEquiv :
     HeisenbergGroup ℤ ⧸ Subgroup.center (HeisenbergGroup ℤ) ≃* Multiplicative (ℤ × ℤ) :=
-  (QuotientGroup.quotientMulEquivOfEq (center_eq_zAxis_aux.trans commutator_eq_zAxis.symm)).trans
+  (QuotientGroup.quotientMulEquivOfEq (center_eq_zAxis.trans commutator_eq_zAxis.symm)).trans
     abelianizationMulEquiv
 
 /-- Evaluation of `quotientCenterIntMulEquiv` on the coset of $a \in H_3(\mathbb{Z})$ projects to
@@ -699,7 +694,7 @@ theorem quotientCenterIntMulEquiv_symm_apply (v : Multiplicative (ℤ × ℤ)) :
       ((⟨v.toAdd.1, v.toAdd.2, 0⟩ : HeisenbergGroup ℤ) :
         HeisenbergGroup ℤ ⧸ Subgroup.center (HeisenbergGroup ℤ)) := by
   change (QuotientGroup.quotientMulEquivOfEq
-      (center_eq_zAxis_aux.trans commutator_eq_zAxis.symm)).symm
+      (center_eq_zAxis.trans commutator_eq_zAxis.symm)).symm
       (abelianizationMulEquiv.symm v) = _
   rw [abelianizationMulEquiv_symm_apply]; rfl
 
@@ -725,10 +720,6 @@ $Z_2(H_3(\mathbb{Z})) = H_3(\mathbb{Z})$. -/
 theorem upperCentralSeries_two_int :
     Subgroup.upperCentralSeries (HeisenbergGroup ℤ) 2 = ⊤ :=
   Subgroup.lowerCentralSeries_eq_bot_iff_upperCentralSeries_eq_top.mp lowerCentralSeries_two_int
-
-/-- The integer Heisenberg group $H_3(\mathbb{Z})$ is nilpotent. -/
-instance instIsNilpotentInt : Group.IsNilpotent (HeisenbergGroup ℤ) :=
-  ⟨2, upperCentralSeries_two_int⟩
 
 /-- The integer Heisenberg group $H_3(\mathbb{Z})$ has nilpotency class $2$. -/
 @[simp]

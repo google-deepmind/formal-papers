@@ -2,10 +2,15 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Submersion
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Isotropic
+public import TauCeti.Geometry.Symplectic.Lagrangian.Exact
+public import TauCeti.Geometry.Symplectic.Liouville.Radial.Action
+public import TauCeti.Geometry.Symplectic.Liouville.Radial.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.TwistedProd
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 
+import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Symplectic.Lagrangian.CanonicalTransformation
 import TauCeti.Geometry.Symplectic.Lagrangian.Presymplectic
 import TauCeti.Geometry.Symplectic.Manifold.Descent
@@ -24,9 +29,9 @@ immersion (and a Lagrangian embedding whenever `i` or `(i, p)` is a topological 
 both `(M × Q, pr₁^* σ - pr₂^* η)` and `(M × Q, pr₂^* η - pr₁^* σ)`.
 
 When `σ` is symplectic, `i` is a coisotropic embedding, and `p : C → Q` is a surjective smooth
-submersion along which `i^* σ` is basic with fiberwise kernel matching `ker dp_z`, the unique
-descended symplectic form `η` on `Q` makes `z ↦ (i z, p z)` a Lagrangian embedding into
-`(M × Q, σ ⊖ η)`.
+submersion along which `i^* σ` is basic (automatic when fibers of `p` are preconnected) with
+fiberwise kernel matching `ker dp_z`, the unique descended symplectic form `η` on `Q` makes
+`z ↦ (i z, p z)` a Lagrangian embedding into `(M × Q, σ ⊖ η)`.
 
 ## Main declarations
 
@@ -34,12 +39,27 @@ descended symplectic form `η` on `Q` makes `z ↦ (i z, p z)` a Lagrangian embe
 - Coisotropic reduction correspondences into `(M × Q, σ ⊖ η)` and `-(σ ⊖ η)`.
 - Specialization to `SmoothForm.descendedForm` and `existsUnique_isSymplectic_mpullback_eq`.
 - Concrete finite-dimensional hyperplane reduction witness `(ℝ × ℝ) × ℝ ↪ (ℝ × ℝ)² → ℝ × ℝ`.
+- `PaperLib.Symplectic.isIsotropicEmbedding_iff_mpullback_eq_zero`,
+  `PaperLib.Symplectic.isLagrangianEmbedding_iff_mpullback_eq_zero_and_finrank`, and
+  `PaperLib.Symplectic.IsExactLagrangianEmbedding`: pullback, dimension, and exactness
+  characterizations of smooth isotropic and Lagrangian embeddings.
+- `PaperLib.Symplectic.existsUnique_coisotropicReduction_of_isPreconnected_fiber`: unique
+  coisotropic reduction and Lagrangian correspondence along preconnected fibers (via
+  `TauCeti.SmoothTwoForm.existsUnique_isSymplectic_mpullback_eq_of_isPreconnected`).
+- `PaperLib.Symplectic.realAxisR2`, `PaperLib.Symplectic.isExactLagrangianEmbedding_realAxisR2`,
+  and `PaperLib.Symplectic.not_isLagrangianEmbedding_hyperplaneIncl`: exact Lagrangian and
+  non-Lagrangian coisotropic witnesses.
 
 ## References
 
 - A. Weinstein, *Symplectic categories*, Port. Math. 67 (2010), Section 3.
 - A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
   Springer, 2001, Lecture 23.
+- J. Marsden and A. Weinstein, *Reduction of symplectic manifolds with symmetry*, Rep. Math. Phys.
+  5 (1974), 121–130.
+- D. McDuff and D. Salamon, *Introduction to Symplectic Topology*, Oxford Univ. Press, 1995/2017.
+* Alex S. Arvanitakis, *Topological defects as lagrangian correspondences*, arXiv:2301.04143
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -256,7 +276,7 @@ include hσ
 along a surjective submersion `p : C → Q` when `i^* σ` is basic and has kernel `ker dp_z`. -/
 theorem isSymplectic_descendedForm_coisotropic [K.Boundaryless] (hi : ContMDiff K I ∞ i)
     (hp : IsSubmersion K J ∞ p) (hsurj : Surjective p)
-    (hbasic : RoughForm.IsBasic (V := ℝ) J p (SmoothForm.mpullback i hi σ).1)
+    (hbasic : RoughForm.IsBasic (V := ℝ) J p (SmoothForm.mpullback i hi σ).val)
     (hker : ∀ z, LinearMap.ker ((SmoothForm.mpullback i hi σ).bilinFormAt z) =
       (mfderiv K J p z).ker) :
     SmoothTwoForm.IsSymplectic
@@ -272,7 +292,7 @@ theorem isLagrangianEmbedding_descendedForm
     [I.Boundaryless] [J.Boundaryless] [K.Boundaryless]
     (hC : hσ.isNondegenerate.IsCoisotropicEmbedding K i) (hp : IsSubmersion K J ∞ p)
     (hsurj : Surjective p) (hbasic : RoughForm.IsBasic (V := ℝ) J p
-      (SmoothForm.mpullback i hC.isImmersion.contMDiff σ).1)
+      (SmoothForm.mpullback i hC.isImmersion.contMDiff σ).val)
     (hker : ∀ z, LinearMap.ker
       ((SmoothForm.mpullback i hC.isImmersion.contMDiff σ).bilinFormAt z) =
       (mfderiv K J p z).ker) :
@@ -294,7 +314,7 @@ theorem isLagrangianImmersion_descendedForm
     [I.Boundaryless] [J.Boundaryless] [K.Boundaryless] [Nonempty C]
     (hC : hσ.isNondegenerate.IsCoisotropicEmbedding K i) (hp : IsSubmersion K J ∞ p)
     (hsurj : Surjective p) (hbasic : RoughForm.IsBasic (V := ℝ) J p
-      (SmoothForm.mpullback i hC.isImmersion.contMDiff σ).1)
+      (SmoothForm.mpullback i hC.isImmersion.contMDiff σ).val)
     (hker : ∀ z, LinearMap.ker
       ((SmoothForm.mpullback i hC.isImmersion.contMDiff σ).bilinFormAt z) =
       (mfderiv K J p z).ker) :
@@ -313,7 +333,7 @@ theorem existsUnique_coisotropicReduction
     [I.Boundaryless] [J.Boundaryless] [K.Boundaryless]
     (hC : hσ.isNondegenerate.IsCoisotropicEmbedding K i) (hp : IsSubmersion K J ∞ p)
     (hsurj : Surjective p) (hbasic : RoughForm.IsBasic (V := ℝ) J p
-      (SmoothForm.mpullback i hC.isImmersion.contMDiff σ).1)
+      (SmoothForm.mpullback i hC.isImmersion.contMDiff σ).val)
     (hker : ∀ z, LinearMap.ker
       ((SmoothForm.mpullback i hC.isImmersion.contMDiff σ).bilinFormAt z) =
       (mfderiv K J p z).ker) :
@@ -496,9 +516,9 @@ theorem ker_bilinFormAt_mpullback_hyperplaneIncl (z : (ℝ × ℝ) × ℝ) :
 theorem isBasic_mpullback_hyperplaneIncl :
     RoughForm.IsBasic (V := ℝ) 𝓘(ℝ, ℝ × ℝ) hyperplaneProj
       (SmoothForm.mpullback hyperplaneIncl isSmoothEmbedding_hyperplaneIncl.contMDiff
-        hyperplaneAmbientForm).1 := by
+        hyperplaneAmbientForm).val := by
   rw [← mpullback_hyperplaneProj_eq_hyperplaneIncl, SmoothForm.coe_mpullback]
-  exact RoughForm.isBasic_mpullback hyperplaneReducedForm.1
+  exact RoughForm.isBasic_mpullback hyperplaneReducedForm.val
 
 /-- The descended symplectic form on `ℝ × ℝ` equals `hyperplaneReducedForm`. -/
 theorem descendedForm_hyperplane_eq :
@@ -745,7 +765,7 @@ include hσ
 /-- Compatibility alias for `SmoothTwoForm.IsSymplectic.isSymplectic_descendedForm_coisotropic`. -/
 theorem isSymplectic_descendedForm_coisotropic [K.Boundaryless] (hi : ContMDiff K I ∞ i)
     (hp : IsSubmersion K J ∞ p) (hsurj : Surjective p)
-    (hbasic : RoughForm.IsBasic (V := ℝ) J p (SmoothForm.mpullback i hi σ).1)
+    (hbasic : RoughForm.IsBasic (V := ℝ) J p (SmoothForm.mpullback i hi σ).val)
     (hker : ∀ z, LinearMap.ker ((SmoothForm.mpullback i hi σ).bilinFormAt z) =
       (mfderiv K J p z).ker) :
     SmoothTwoForm.IsSymplectic
@@ -759,7 +779,7 @@ theorem isLagrangianEmbedding_descendedForm
     [I.Boundaryless] [J.Boundaryless] [K.Boundaryless]
     (hC : hσ.isNondegenerate.IsCoisotropicEmbedding K i) (hp : IsSubmersion K J ∞ p)
     (hsurj : Surjective p) (hbasic : RoughForm.IsBasic (V := ℝ) J p
-      (SmoothForm.mpullback i hC.isImmersion.contMDiff σ).1)
+      (SmoothForm.mpullback i hC.isImmersion.contMDiff σ).val)
     (hker : ∀ z, LinearMap.ker
       ((SmoothForm.mpullback i hC.isImmersion.contMDiff σ).bilinFormAt z) =
       (mfderiv K J p z).ker) :
@@ -777,7 +797,7 @@ theorem isLagrangianImmersion_descendedForm
     [I.Boundaryless] [J.Boundaryless] [K.Boundaryless] [Nonempty C]
     (hC : hσ.isNondegenerate.IsCoisotropicEmbedding K i) (hp : IsSubmersion K J ∞ p)
     (hsurj : Surjective p) (hbasic : RoughForm.IsBasic (V := ℝ) J p
-      (SmoothForm.mpullback i hC.isImmersion.contMDiff σ).1)
+      (SmoothForm.mpullback i hC.isImmersion.contMDiff σ).val)
     (hker : ∀ z, LinearMap.ker
       ((SmoothForm.mpullback i hC.isImmersion.contMDiff σ).bilinFormAt z) =
       (mfderiv K J p z).ker) :
@@ -795,7 +815,7 @@ theorem existsUnique_coisotropicReduction
     [I.Boundaryless] [J.Boundaryless] [K.Boundaryless]
     (hC : hσ.isNondegenerate.IsCoisotropicEmbedding K i) (hp : IsSubmersion K J ∞ p)
     (hsurj : Surjective p) (hbasic : RoughForm.IsBasic (V := ℝ) J p
-      (SmoothForm.mpullback i hC.isImmersion.contMDiff σ).1)
+      (SmoothForm.mpullback i hC.isImmersion.contMDiff σ).val)
     (hker : ∀ z, LinearMap.ker
       ((SmoothForm.mpullback i hC.isImmersion.contMDiff σ).bilinFormAt z) =
       (mfderiv K J p z).ker) :
@@ -813,5 +833,219 @@ end DescentReduction
 end TauCeti.SmoothTwoForm.IsSymplectic
 
 end CompatShims
+
+namespace PaperLib.Symplectic
+
+open Bundle Set TauCeti TopologicalSpace Topology
+
+section SubmanifoldCharacterizations
+
+variable {E H M F H' N : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I_mod : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I_mod ∞ M]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ F H'} [TopologicalSpace N] [ChartedSpace H' N]
+
+/-- A smooth embedding $f \colon N \hookrightarrow M$ into a manifold equipped with a fiberwise
+nondegenerate two-form $\sigma$ is isotropic if and only if $f^* \sigma = 0$. -/
+theorem isIsotropicEmbedding_iff_mpullback_eq_zero
+    [IsManifold J ∞ N] {σ : SmoothTwoForm I_mod M} (hσ : σ.IsNondegenerate) {f : N → M}
+    (hf : IsSmoothEmbedding J I_mod ∞ f) :
+    hσ.IsIsotropicEmbedding J f ↔ SmoothForm.mpullback f hf.contMDiff σ = 0 :=
+  (hσ.isIsotropicEmbedding_iff_of_isSmoothEmbedding hf).trans
+    (hσ.isIsotropicMap_iff_mpullback_eq_zero hf.contMDiff)
+
+/-- A smooth embedding $f \colon N \hookrightarrow M$ of a nonempty manifold into a
+finite-dimensional manifold with fiberwise nondegenerate two-form $\sigma$ is Lagrangian if and
+only if $f^* \sigma = 0$ and $2 \dim N = \dim M$. -/
+theorem isLagrangianEmbedding_iff_mpullback_eq_zero_and_finrank
+    [IsManifold J ∞ N] [FiniteDimensional ℝ E] [Nonempty N]
+    {σ : SmoothTwoForm I_mod M} (hσ : σ.IsNondegenerate) {f : N → M}
+    (hf : IsSmoothEmbedding J I_mod ∞ f) :
+    hσ.IsLagrangianEmbedding J f ↔
+      SmoothForm.mpullback f hf.contMDiff σ = 0 ∧ 2 * finrank ℝ F = finrank ℝ E := by
+  refine ⟨fun hL ↦ ⟨(isIsotropicEmbedding_iff_mpullback_eq_zero hσ hf).mp hL.isIsotropicEmbedding,
+    hL.isLagrangianMap.two_mul_finrank
+      (hL.isImmersion.mfderiv_injective (by simp) (Classical.arbitrary N))⟩, fun ⟨h0, hdim⟩ ↦ ?_⟩
+  exact ((isIsotropicEmbedding_iff_mpullback_eq_zero hσ hf).mpr h0).isLagrangianEmbedding_of_finrank
+    hdim
+
+/-- A map $f \colon N \to M$ is an **exact Lagrangian embedding** for a fiberwise nondegenerate
+two-form $\sigma$ and ambient one-form $\theta$, with smooth primitive $h \colon N \to \mathbb{R}$,
+when $f$ is a smooth Lagrangian embedding and pulls $\theta$ back to $dh$. -/
+structure IsExactLagrangianEmbedding
+    (J : ModelWithCorners ℝ F H') {σ : SmoothTwoForm I_mod M} (hσ : σ.IsNondegenerate)
+    (θ : SmoothForm I_mod M ℝ 1) (f : N → M) (h : N → ℝ) : Prop where
+  /-- The parametrization is a smooth Lagrangian embedding. -/
+  isLagrangianEmbedding : hσ.IsLagrangianEmbedding J f
+  /-- The primitive function on the submanifold is smooth. -/
+  contMDiff_primitive : ContMDiff J 𝓘(ℝ) ∞ h
+  /-- Pulling back the ambient one-form yields the exterior derivative of the primitive. -/
+  mpullback_eq : mpullback J I_mod f θ.val = mextDeriv (RoughForm.ofFunction J h)
+
+/-- Characterization of `PaperLib.Symplectic.IsExactLagrangianEmbedding` in terms of its three
+defining conditions. -/
+theorem isExactLagrangianEmbedding_iff
+    {σ : SmoothTwoForm I_mod M} {hσ : σ.IsNondegenerate}
+    {θ : SmoothForm I_mod M ℝ 1} {f : N → M} {h : N → ℝ} :
+    IsExactLagrangianEmbedding J hσ θ f h ↔
+      hσ.IsLagrangianEmbedding J f ∧ ContMDiff J 𝓘(ℝ) ∞ h ∧
+        mpullback J I_mod f θ.val = mextDeriv (RoughForm.ofFunction J h) :=
+  ⟨fun hL ↦ ⟨hL.isLagrangianEmbedding, hL.contMDiff_primitive, hL.mpullback_eq⟩, fun ⟨h1, h2,
+    h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+
+/-- Every exact Lagrangian embedding is in particular an exact Lagrangian map. -/
+theorem IsExactLagrangianEmbedding.isExactLagrangianMap
+    {σ : SmoothTwoForm I_mod M} {hσ : σ.IsNondegenerate}
+    {θ : SmoothForm I_mod M ℝ 1} {f : N → M} {h : N → ℝ}
+    (hL : IsExactLagrangianEmbedding J hσ θ f h) :
+    hσ.IsExactLagrangianMap J θ f h :=
+  ⟨hL.isLagrangianEmbedding.isLagrangianMap, hL.contMDiff_primitive, hL.mpullback_eq⟩
+
+/-- For a smooth embedding, being an exact Lagrangian embedding is equivalent to being an exact
+Lagrangian map. -/
+theorem isExactLagrangianEmbedding_iff_of_isSmoothEmbedding
+    {σ : SmoothTwoForm I_mod M} {hσ : σ.IsNondegenerate}
+    {θ : SmoothForm I_mod M ℝ 1} {f : N → M} {h : N → ℝ}
+    (hf : IsSmoothEmbedding J I_mod ∞ f) :
+    IsExactLagrangianEmbedding J hσ θ f h ↔ hσ.IsExactLagrangianMap J θ f h := by
+  rw [isExactLagrangianEmbedding_iff, hσ.isExactLagrangianMap_iff,
+    hσ.isLagrangianEmbedding_iff_of_isSmoothEmbedding hf]
+
+/-- **Exact Lagrangian embeddings from half-dimensional manifolds.** When $\sigma = -d\theta$, a
+smooth embedding $f \colon N \hookrightarrow M$ with $2 \dim N = \dim M$ is an exact Lagrangian
+embedding with primitive $h$ if and only if $h$ is smooth and $f^* \theta = dh$. -/
+theorem isExactLagrangianEmbedding_iff_of_finrank
+    [IsManifold J ∞ N] [FiniteDimensional ℝ E]
+    {σ : SmoothTwoForm I_mod M} {hσ : σ.IsNondegenerate}
+    {θ : SmoothForm I_mod M ℝ 1} {f : N → M} {h : N → ℝ}
+    (hθ : σ = -mextDerivₗ I_mod 1 θ) (hf : IsSmoothEmbedding J I_mod ∞ f)
+    (hdim : 2 * finrank ℝ F = finrank ℝ E) :
+    IsExactLagrangianEmbedding J hσ θ f h ↔
+      ContMDiff J 𝓘(ℝ) ∞ h ∧ mpullback J I_mod f θ.val = mextDeriv (RoughForm.ofFunction J h) :=
+  (isExactLagrangianEmbedding_iff_of_isSmoothEmbedding hf).trans
+    (hσ.isExactLagrangianMap_iff_of_finrank hθ hf.contMDiff
+      (hf.isImmersion.mfderiv_injective (by simp)) hdim)
+
+end SubmanifoldCharacterizations
+
+section BasicOfPreconnectedFiber
+
+/-- **Unique symplectic reduction and Lagrangian correspondence along preconnected fibers.**
+When every fiber $p^{-1}(q)$ is preconnected, basicness of $\iota^* \sigma$ holds automatically,
+yielding a unique symplectic two-form $\eta$ on $Q$ satisfying $p^* \eta = \iota^* \sigma$ such
+that $\sigma \ominus \eta$ is symplectic and $z \mapsto (\iota(z), p(z))$ is a Lagrangian
+embedding into $(M \times Q, \sigma \ominus \eta)$. -/
+theorem existsUnique_coisotropicReduction_of_isPreconnected_fiber
+    {E H M F H' Q E' H'' C : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+    {I_mod : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I_mod ∞ M]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
+    {J : ModelWithCorners ℝ F H'} [TopologicalSpace Q] [ChartedSpace H' Q] [IsManifold J ∞ Q]
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'']
+    {K : ModelWithCorners ℝ E' H''} [TopologicalSpace C] [ChartedSpace H'' C] [IsManifold K ∞ C]
+    [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [FiniteDimensional ℝ E']
+    [I_mod.Boundaryless] [J.Boundaryless] [K.Boundaryless]
+    {σ : SmoothTwoForm I_mod M} (hσ : σ.IsSymplectic) {i : C → M} {p : C → Q}
+    (hC : hσ.isNondegenerate.IsCoisotropicEmbedding K i) (hp : IsSubmersion K J ∞ p)
+    (hsurj : Surjective p) (hconn : ∀ q : Q, IsPreconnected (p ⁻¹' {q}))
+    (hker : ∀ z, LinearMap.ker
+      ((SmoothForm.mpullback i hC.isImmersion.contMDiff σ).bilinFormAt z) =
+      (mfderiv K J p z).ker) :
+    ∃! η : SmoothTwoForm J Q,
+      ∃ hη : η.IsSymplectic,
+        SmoothForm.mpullback p hp.contMDiff η =
+          SmoothForm.mpullback i hC.isImmersion.contMDiff σ ∧
+        SmoothTwoForm.IsSymplectic (σ.twistedProd η) ∧
+        (hσ.isNondegenerate.twistedProd hη.isNondegenerate).IsLagrangianEmbedding
+          K (fun z ↦ (i z, p z)) := by
+  obtain ⟨η, ⟨hη, hpi⟩, huniq⟩ :=
+    TauCeti.SmoothTwoForm.existsUnique_isSymplectic_mpullback_eq_of_isPreconnected hp hsurj hconn
+      (hσ.isClosed.mpullback i hC.isImmersion.contMDiff) hker
+  refine ⟨η, ⟨hη, hpi, hσ.twistedProd hη, ?_⟩, fun η' ⟨hη', hpi', _⟩ ↦ huniq η' ⟨hη', hpi'⟩⟩
+  exact _root_.SmoothTwoForm.IsNondegenerate.isLagrangianEmbedding_coisotropicReduction
+    hσ.isNondegenerate hη.isNondegenerate hC.isImmersion.contMDiff hC.isImmersion hC.isEmbedding
+    hC.isCoisotropicMap hp.contMDiff (hp.surjective_mfderiv (by simp)) hpi
+
+end BasicOfPreconnectedFiber
+
+section ExactAndHyperplaneWitnesses
+
+/-- The real axis embedding $q \mapsto (q, 0)$ into the standard symplectic plane
+$\mathbb{R} \times \mathbb{R}$. -/
+@[expose] def realAxisR2 (q : ℝ) : ℝ × ℝ :=
+  (q, 0)
+
+/-- Pointwise evaluation of `PaperLib.Symplectic.realAxisR2`. -/
+@[simp, grind =]
+theorem realAxisR2_apply (q : ℝ) : realAxisR2 q = (q, 0) := rfl
+
+/-- **The real axis $q \mapsto (q, 0)$ is an exact Lagrangian embedding in
+$(\mathbb{R}^2, dq \wedge dp)$** relative to the negative radial Liouville primitive
+$-\lambda_{\mathrm{rad}}$, with zero primitive function. -/
+theorem isExactLagrangianEmbedding_realAxisR2 :
+    IsExactLagrangianEmbedding 𝓘(ℝ, ℝ)
+      (stdSymplecticForm (V := ℝ)).isNondegenerate_constSmooth
+      (-(stdSymplecticForm (V := ℝ)).radialPrimitive) realAxisR2 (fun _ ↦ 0) := by
+  have hdiff : ContDiff ℝ ∞ realAxisR2 := (ContinuousLinearMap.inl ℝ ℝ ℝ).contDiff
+  have hmdiff : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ) ∞ realAxisR2 := hdiff.contMDiff
+  have hleft : LeftInverse (ContinuousLinearMap.fst ℝ ℝ ℝ) realAxisR2 := fun _ ↦ rfl
+  have himm : IsImmersion 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ) ∞ realAxisR2 :=
+    hmdiff.isImmersion_of_leftInverse (by simp)
+      (fun _ ↦ (ContinuousLinearMap.fst ℝ ℝ ℝ).contDiff.contMDiff.mdifferentiable one_ne_zero _)
+      hleft
+  have hemb : Topology.IsEmbedding realAxisR2 :=
+    Topology.IsEmbedding.of_leftInverse hleft (ContinuousLinearMap.fst ℝ ℝ ℝ).continuous
+      hdiff.continuous
+  have hse : IsSmoothEmbedding 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ) ∞ realAxisR2 := ⟨himm, hemb⟩
+  have hθ : (stdSymplecticForm (V := ℝ)).constSmooth =
+      -mextDerivₗ 𝓘(ℝ, ℝ × ℝ) 1 (-(stdSymplecticForm (V := ℝ)).radialPrimitive) := by
+    rw [map_neg, neg_neg]
+    apply Subtype.ext
+    rw [mextDerivₗ_apply]
+    exact (stdSymplecticForm (V := ℝ)).mextDeriv_radialPrimitive.symm
+  have hdim : 2 * finrank ℝ ℝ = finrank ℝ (ℝ × ℝ) := by
+    rw [Module.finrank_prod, Module.finrank_self]
+  refine (isExactLagrangianEmbedding_iff_of_finrank hθ hse hdim).mpr ⟨contMDiff_const, ?_⟩
+  have hrhs : mextDeriv (RoughForm.ofFunction 𝓘(ℝ, ℝ) (fun _ : ℝ ↦ (0 : ℝ))) = 0 :=
+    (mextDeriv_ofFunction_eq_zero_iff (I := 𝓘(ℝ, ℝ))
+      (contMDiff_const.mdifferentiable one_ne_zero)).mpr (IsLocallyConstant.const 0)
+  rw [hrhs]
+  funext q
+  refine ContinuousAlternatingMap.ext fun v ↦ ?_
+  rw [mpullback_apply]
+  change (-(stdSymplecticForm (V := ℝ)).radialPrimitive).val (realAxisR2 q)
+      (fun i : Fin 1 ↦ mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ) realAxisR2 q (v i)) = 0
+  have hvec : (fun i : Fin 1 ↦ mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ) realAxisR2 q (v i)) =
+      ![mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ) realAxisR2 q (v 0)] := by
+    funext i; fin_cases i; rfl
+  rw [hvec, Submodule.coe_neg, Pi.neg_apply, neg_apply,
+    SymplecticForm.radialPrimitive_apply]
+  change -(2⁻¹ * (stdSymplecticForm (V := ℝ)) (q, 0)
+    (NormedSpace.fromTangentSpace (realAxisR2 q)
+      (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ) realAxisR2 q (v 0)))) = 0
+  let u : ℝ := NormedSpace.fromTangentSpace q (v 0)
+  have hmv : NormedSpace.fromTangentSpace (realAxisR2 q)
+      (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ) realAxisR2 q (v 0)) = (u, 0) := by
+    rw [← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, TauCeti.mvfderiv_eq_fderiv_apply]
+    exact DFunLike.congr_fun (ContinuousLinearMap.inl ℝ ℝ ℝ).fderiv u
+  rw [hmv, stdSymplecticForm_apply]
+  simp
+
+/-- **Strict separation of coisotropic and Lagrangian embeddings:** the $3$-dimensional hyperplane
+embedding `SymplecticGeometry.hyperplaneIncl` into $\mathbb{R}^4$ is coisotropic, whereas it is not
+Lagrangian. -/
+theorem not_isLagrangianEmbedding_hyperplaneIncl :
+    ¬ SymplecticGeometry.isSymplectic_hyperplaneAmbientForm.isNondegenerate.IsLagrangianEmbedding
+      (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, ℝ)) SymplecticGeometry.hyperplaneIncl := by
+  intro hL
+  have hdim := hL.isLagrangianMap.two_mul_finrank
+    (hL.isImmersion.mfderiv_injective (by simp) ((0, 0), 0))
+  simp only [Module.finrank_prod, Module.finrank_self] at hdim
+  omega
+
+end ExactAndHyperplaneWitnesses
+
+end PaperLib.Symplectic
 
 end

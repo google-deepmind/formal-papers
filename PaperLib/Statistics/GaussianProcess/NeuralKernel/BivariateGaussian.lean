@@ -9,7 +9,9 @@ import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Cdf
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Pi
 
@@ -67,6 +69,8 @@ all proved under standard Lean axioms:
   *Deep Neural Networks as Gaussian Processes*, 2018, arXiv:1711.00165.
 * A. Jacot, F. Gabriel, and C. Hongler, *Neural Tangent Kernel: Convergence and Generalization in
   Neural Networks*, 2018, arXiv:1806.07572.
+* Vignesh Kothapalli, Tom Tirer, *Can Kernel Methods Explain How the Data Affects Neural
+  Collapse?*, arXiv:2406.02105 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -340,7 +344,7 @@ private lemma integral_odd_gaussianReal {f : ℝ → ℝ} (hf_meas : Measurable 
     (∫ x : ℝ, f x ∂(gaussianReal 0 1)) = 0 := by
   have hneg : (∫ x : ℝ, f (-x) ∂(gaussianReal 0 1)) = ∫ x : ℝ, f x ∂(gaussianReal 0 1) := by
     have hmap : (gaussianReal 0 1).map (fun x : ℝ => -x) = gaussianReal 0 1 := by
-      simpa using gaussianReal_map_neg (μ := 0) (v := 1)
+      simp
     conv_rhs => rw [← hmap]
     exact (integral_map measurable_neg.aemeasurable hf_meas.aestronglyMeasurable).symm
   have hneg2 : (∫ x : ℝ, f (-x) ∂(gaussianReal 0 1)) = -(∫ x : ℝ, f x ∂(gaussianReal 0 1)) := by
@@ -1300,7 +1304,7 @@ private lemma integral_relu_sq_gaussianReal :
   have hneg_eq : (∫ t : ℝ, max 0 (-t) ^ 2 ∂(gaussianReal 0 1)) =
       ∫ t : ℝ, max 0 t ^ 2 ∂(gaussianReal 0 1) := by
     have hmap : (gaussianReal 0 1).map (fun x : ℝ => -x) = gaussianReal 0 1 := by
-      simpa using gaussianReal_map_neg (μ := 0) (v := 1)
+      simp
     conv_rhs => rw [← hmap]
     exact (integral_map measurable_neg.aemeasurable
       ((continuous_const.max continuous_id).pow 2).aestronglyMeasurable).symm

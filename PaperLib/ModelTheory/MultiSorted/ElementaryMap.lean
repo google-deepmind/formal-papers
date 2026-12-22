@@ -609,7 +609,7 @@ variable (L M) in
   /-- Inclusion of `toSubstructure.Carrier` into `M` preserves and reflects all formulas. -/
   isElementary' : ∀ {Δ : List S} (φ : L.MSFormula (BVar Δ))
     (v : ∀ s, BVar Δ s → toSubstructure.Carrier s),
-    φ.Realize (fun s u ↦ (v s u).1) ↔ φ.Realize v
+    φ.Realize (fun s u ↦ (v s u).val) ↔ φ.Realize v
 
 namespace ElementarySubstructure
 
@@ -620,20 +620,20 @@ abbrev Carrier (A : L.ElementarySubstructure M) : S → Type w₁ := A.toSubstru
 @[simp] lemma mk_toSubstructure (A : L.Substructure M)
     (h : ∀ {Δ : List S} (φ : L.MSFormula (BVar Δ))
       (v : ∀ s, BVar Δ s → A.Carrier s),
-      φ.Realize (fun s u ↦ (v s u).1) ↔ φ.Realize v) :
+      φ.Realize (fun s u ↦ (v s u).val) ↔ φ.Realize v) :
     (ElementarySubstructure.mk A h).toSubstructure = A := rfl
 
 /-- Canonical elementary embedding `A.Carrier ↪ₑ[L] M` of an elementary substructure. -/
 def subtype (A : L.ElementarySubstructure M) : A.Carrier ↪ₑ[L] M :=
-  ⟨fun _ x ↦ x.1, A.isElementary'⟩
+  ⟨fun _ x ↦ x.val, A.isElementary'⟩
 
 /-- Evaluation of `A.subtype` on `x : A.Carrier s`. -/
 @[simp] lemma subtype_apply (A : L.ElementarySubstructure M) (s : S) (x : A.Carrier s) :
-    A.subtype s x = x.1 := rfl
+    A.subtype s x = x.val := rfl
 
 /-- Definitional unfolding of `ElementarySubstructure.subtype`. -/
 lemma subtype_def (A : L.ElementarySubstructure M) :
-    A.subtype = ⟨fun _ x ↦ x.1, A.isElementary'⟩ := rfl
+    A.subtype = ⟨fun _ x ↦ x.val, A.isElementary'⟩ := rfl
 
 variable (L M) in
 /-- The ambient structure `M` as the top elementary substructure of itself. -/
@@ -669,8 +669,8 @@ instance instPartialOrder : PartialOrder (L.ElementarySubstructure M) :=
 def ofExists (A : L.Substructure M)
     (htv : ∀ (s₀ : S) {Δ : List S} (φ : L.MSBoundedFormula (BVar Δ) [s₀])
       (v : ∀ s, BVar Δ s → A.Carrier s),
-      (∃ b : M s₀, φ.Realize (fun s u ↦ (v s u).1) (BVar.cons b BVar.elimNil)) →
-        ∃ a ∈ A.carrier s₀, φ.Realize (fun s u ↦ (v s u).1) (BVar.cons a BVar.elimNil)) :
+      (∃ b : M s₀, φ.Realize (fun s u ↦ (v s u).val) (BVar.cons b BVar.elimNil)) →
+        ∃ a ∈ A.carrier s₀, φ.Realize (fun s u ↦ (v s u).val) (BVar.cons a BVar.elimNil)) :
     L.ElementarySubstructure M where
   toSubstructure := A
   isElementary' :=
@@ -682,16 +682,16 @@ def ofExists (A : L.Substructure M)
 @[simp, grind =] lemma ofExists_toSubstructure (A : L.Substructure M)
     (htv : ∀ (s₀ : S) {Δ : List S} (φ : L.MSBoundedFormula (BVar Δ) [s₀])
       (v : ∀ s, BVar Δ s → A.Carrier s),
-      (∃ b : M s₀, φ.Realize (fun s u ↦ (v s u).1) (BVar.cons b BVar.elimNil)) →
-        ∃ a ∈ A.carrier s₀, φ.Realize (fun s u ↦ (v s u).1) (BVar.cons a BVar.elimNil)) :
+      (∃ b : M s₀, φ.Realize (fun s u ↦ (v s u).val) (BVar.cons b BVar.elimNil)) →
+        ∃ a ∈ A.carrier s₀, φ.Realize (fun s u ↦ (v s u).val) (BVar.cons a BVar.elimNil)) :
     (ofExists A htv).toSubstructure = A := rfl
 
 /-- The sort-`s` carrier of `ElementarySubstructure.ofExists A htv` is `A.carrier s`. -/
 lemma ofExists_carrier (A : L.Substructure M)
     (htv : ∀ (s₀ : S) {Δ : List S} (φ : L.MSBoundedFormula (BVar Δ) [s₀])
       (v : ∀ s, BVar Δ s → A.Carrier s),
-      (∃ b : M s₀, φ.Realize (fun s u ↦ (v s u).1) (BVar.cons b BVar.elimNil)) →
-        ∃ a ∈ A.carrier s₀, φ.Realize (fun s u ↦ (v s u).1) (BVar.cons a BVar.elimNil))
+      (∃ b : M s₀, φ.Realize (fun s u ↦ (v s u).val) (BVar.cons b BVar.elimNil)) →
+        ∃ a ∈ A.carrier s₀, φ.Realize (fun s u ↦ (v s u).val) (BVar.cons a BVar.elimNil))
     (s : S) :
     (ofExists A htv).carrier s = A.carrier s := rfl
 
@@ -849,9 +849,9 @@ theorem exists_proper_elementarySubstructure :
   have htv : ∀ (s₀ : S₀) {Δ : List S₀} (φ : L₀.MSBoundedFormula (BVar Δ) [s₀])
       (v : ∀ s, BVar Δ s → A.Carrier s),
       (∃ b : M₀ s₀, @MSBoundedFormula.Realize S₀ L₀ M₀ instM _ _ φ
-        (fun s u ↦ (v s u).1) (BVar.cons (M := M₀) b BVar.elimNil)) →
+        (fun s u ↦ (v s u).val) (BVar.cons (M := M₀) b BVar.elimNil)) →
         ∃ a ∈ A.carrier s₀, @MSBoundedFormula.Realize S₀ L₀ M₀ instM _ _ φ
-          (fun s u ↦ (v s u).1) (BVar.cons (M := M₀) a BVar.elimNil) := by
+          (fun s u ↦ (v s u).val) (BVar.cons (M := M₀) a BVar.elimNil) := by
     intro s₀ Δ φ v ⟨b, hb⟩
     by_cases hbA : b ∈ A.carrier s₀
     · exact ⟨b, hbA, hb⟩
@@ -859,11 +859,11 @@ theorem exists_proper_elementarySubstructure :
         have hnotpos : ¬ 1 ≤ b.down := fun hge ↦
           hbA ((@mem_posNatSubstructure.{u, v, w, w₁} L₀ instM hrel s₀ b).mpr hge)
         exact ULift.ext (Nat.eq_zero_of_not_pos hnotpos)
-      let valDown : (Σ s, BVar Δ s) → ℕ := fun p ↦ (v p.1 p.2).1.down
+      let valDown : (Σ s, BVar Δ s) → ℕ := fun p ↦ (v p.1 p.2).val.down
       let B : Finset ℕ := Finset.univ.image fun i : Fin Δ.length ↦ valDown (BVar.finToSigma Δ i)
       let m : ℕ := B.sup id + 1
       have hm_pos : 1 ≤ m := Nat.le_add_left 1 _
-      have hm_not_mem : ∀ (r : S₀) (u : BVar Δ r), (v r u).1 ≠ ULift.up m := by
+      have hm_not_mem : ∀ (r : S₀) (u : BVar Δ r), (v r u).val ≠ ULift.up m := by
         intro r u hvu
         have hmem : m ∈ B := by
           refine Finset.mem_image.mpr ⟨BVar.sigmaToFin ⟨r, u⟩, Finset.mem_univ _, ?_⟩
@@ -875,12 +875,12 @@ theorem exists_proper_elementarySubstructure :
       let g : @Equiv S₀ L₀ M₀ M₀ instM instM :=
         @Equiv.mk S₀ L₀ M₀ M₀ instM instM
           (fun _ ↦ swapZeroEquiv m) (fun f _ ↦ f.elim) (fun r _ ↦ r.elim)
-      have hgv : (fun s u ↦ g s (v s u).1) = fun s u ↦ (v s u).1 := by
+      have hgv : (fun s u ↦ g s (v s u).val) = fun s u ↦ (v s u).val := by
         funext r u
-        have hge : 1 ≤ (v r u).1.down :=
-          (@mem_posNatSubstructure.{u, v, w, w₁} L₀ instM hrel r (v r u).1).mp (v r u).2
-        have h0 : (v r u).1.down ≠ 0 := by omega
-        have hm : (v r u).1.down ≠ m := fun heq ↦ hm_not_mem r u (ULift.ext heq)
+        have hge : 1 ≤ (v r u).val.down :=
+          (@mem_posNatSubstructure.{u, v, w, w₁} L₀ instM hrel r (v r u).val).mp (v r u).property
+        have h0 : (v r u).val.down ≠ 0 := by omega
+        have hm : (v r u).val.down ≠ m := fun heq ↦ hm_not_mem r u (ULift.ext heq)
         exact congrArg ULift.up (_root_.Equiv.swap_apply_of_ne_of_ne h0 hm)
       have hgb : (fun ⦃s⦄ (u : BVar [s₀] s) ↦ g s (BVar.cons (M := M₀) b BVar.elimNil u)) =
           BVar.cons (M := M₀) (ULift.up m) BVar.elimNil := by
@@ -890,7 +890,7 @@ theorem exists_proper_elementarySubstructure :
           exact congrArg ULift.up (_root_.Equiv.swap_apply_left 0 m)
         | succ w => cases w
       have hreal := (@Equiv.realize_boundedFormula S₀ L₀ M₀ M₀ instM instM _ g _ φ
-        (fun s u ↦ (v s u).1) (BVar.cons (M := M₀) b BVar.elimNil)).mpr hb
+        (fun s u ↦ (v s u).val) (BVar.cons (M := M₀) b BVar.elimNil)).mpr hb
       rw [hgv, hgb] at hreal
       exact ⟨ULift.up m,
         (@mem_posNatSubstructure.{u, v, w, w₁} L₀ instM hrel s₀ (ULift.up m)).mpr hm_pos, hreal⟩
@@ -940,14 +940,15 @@ theorem exists_substructure_not_elementary :
       @MSBoundedFormula.realize_ex S₀ L₀ E.Carrier instE]
     rintro ⟨a, ha⟩
     rw [@MSBoundedFormula.realize_rel S₀ L₀ E.Carrier instE] at ha
-    have ha0 : a.1 = ULift.up 0 := ha 0
-    have hmem : a.1 ∈ A.carrier s₀ := Eq.mp (congrArg (fun B ↦ a.1 ∈ B.carrier s₀) hEA) a.2
+    have ha0 : a.val = ULift.up 0 := ha 0
+    have hmem : a.val ∈ A.carrier s₀ :=
+        Eq.mp (congrArg (fun B ↦ a.val ∈ B.carrier s₀) hEA) a.property
     rw [ha0] at hmem
     have hge : 1 ≤ (0 : ℕ) :=
       (@mem_posNatSubstructure.{u, v, w, w₁} L₀ instM hrel s₀ (ULift.up 0)).mp hmem
     exact Nat.not_succ_le_zero 0 hge
   have helem := E.isElementary' φ (fun _ u ↦ BVar.elimNil u)
-  have hv : (fun s (u : BVar [] s) ↦ (BVar.elimNil (M := E.Carrier) u).1) =
+  have hv : (fun s (u : BVar [] s) ↦ (BVar.elimNil (M := E.Carrier) u).val) =
       fun _ u ↦ BVar.elimNil u :=
     funext fun _ ↦ funext fun u ↦ nomatch u
   rw [hv] at helem

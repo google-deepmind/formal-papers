@@ -181,7 +181,7 @@ theorem finite_codimensionOnePoint_of_isClosed_of_ne_univ {X : Scheme.{u}}
   have : QuasiSober Z := hZ.isClosedEmbedding_subtypeVal.quasiSober
   have hcl : closure Z ≠ Set.univ := by rwa [hZ.closure_eq]
   exact ((NoetherianSpace.finite_coheight_one_of_closure_ne_univ hcl).preimage
-    Subtype.val_injective.injOn).subset fun x hx ↦ ⟨hx, x.2⟩
+    Subtype.val_injective.injOn).subset fun x hx ↦ ⟨hx, x.property⟩
 
 /-- Variant of `finite_codimensionOnePoint_of_isClosed_of_ne_univ` stated via
 `genericPoint X ∉ Z`. -/
@@ -195,17 +195,17 @@ theorem finite_codimensionOnePoint_of_isClosed_of_genericPoint_notMem {X : Schem
 $f : X \to Y$ above $y \in Y^{(1)}$. -/
 def codimOneFiber {X Y : Scheme.{u}} (f : X ⟶ Y) (y : CodimensionOnePoint Y) :
     Set (CodimensionOnePoint X) :=
-  {x : CodimensionOnePoint X | f x.1 = y.1}
+  {x : CodimensionOnePoint X | f x.val = y.val}
 
 /-- Definitional unfolding of `SchemeWeilDivisor.codimOneFiber`. -/
 theorem codimOneFiber_def {X Y : Scheme.{u}} (f : X ⟶ Y) (y : CodimensionOnePoint Y) :
-    codimOneFiber f y = {x : CodimensionOnePoint X | f x.1 = y.1} := rfl
+    codimOneFiber f y = {x : CodimensionOnePoint X | f x.val = y.val} := rfl
 
 /-- Membership characterization for `codimOneFiber f y`. -/
 @[simp, grind =]
 theorem mem_codimOneFiber_iff {X Y : Scheme.{u}} (f : X ⟶ Y) (y : CodimensionOnePoint Y)
     (x : CodimensionOnePoint X) :
-    x ∈ codimOneFiber f y ↔ f x.1 = y.1 := Iff.rfl
+    x ∈ codimOneFiber f y ↔ f x.val = y.val := Iff.rfl
 
 /-- **Codimension-one fiber finiteness.** Along any dominant morphism $f : X \to Y$ of integral
 schemes with $X$ Noetherian, the codimension-one fiber $\{x \in X^{(1)} \mid f(x) = y\}$ over every
@@ -215,22 +215,22 @@ theorem finite_codimOneFiber {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
     [AlgebraicGeometry.IsNoetherian X] (f : X ⟶ Y) [IsDominant f]
     (y : CodimensionOnePoint Y) :
     (codimOneFiber f y).Finite := by
-  have hηY : genericPoint Y ∉ closure ({y.1} : Set Y) := by
+  have hηY : genericPoint Y ∉ closure ({y.val} : Set Y) := by
     intro hmem
-    have hspec : y.1 ⤳ genericPoint Y := specializes_iff_mem_closure.mpr hmem
-    have heq : y.1 = genericPoint Y := (hspec.antisymm (genericPoint_specializes y.1)).eq
-    have hy0 : coheight y.1 = 0 := by
+    have hspec : y.val ⤳ genericPoint Y := specializes_iff_mem_closure.mpr hmem
+    have heq : y.val = genericPoint Y := (hspec.antisymm (genericPoint_specializes y.val)).eq
+    have hy0 : coheight y.val = 0 := by
       rw [heq, coheight_eq_zero]
       exact Scheme.isMax_genericPoint
-    exact zero_ne_one (hy0.symm.trans y.2)
-  have hZ : IsClosed (f ⁻¹' closure ({y.1} : Set Y)) :=
+    exact zero_ne_one (hy0.symm.trans y.property)
+  have hZ : IsClosed (f ⁻¹' closure ({y.val} : Set Y)) :=
     isClosed_closure.preimage f.continuous
-  have hηX : genericPoint X ∉ f ⁻¹' closure ({y.1} : Set Y) := by
+  have hηX : genericPoint X ∉ f ⁻¹' closure ({y.val} : Set Y) := by
     rw [Set.mem_preimage, f.genericPoint_eq_of_isDominant]
     exact hηY
   refine (finite_codimensionOnePoint_of_isClosed_of_genericPoint_notMem hZ hηX).subset ?_
   intro x hx
-  change f x.1 ∈ closure ({y.1} : Set Y)
+  change f x.val ∈ closure ({y.val} : Set Y)
   rw [(mem_codimOneFiber_iff f y x).mp hx]
   exact subset_closure rfl
 
@@ -245,26 +245,26 @@ $\sum_{x \in f_{(1)}^{-1}(y)} e_x(f)\,[x] \in \mathrm{Div}(X)$. -/
 def ramifiedPullbackPrime (f : X ⟶ Y) [IsDominant f] (y : CodimensionOnePoint Y) :
     SchemeWeilDivisor X :=
   ∑ x ∈ (finite_codimOneFiber f y).toFinset,
-    (f.ramificationIdxAt x.1 : ℤ) • WeilDivisor.ofPoint x
+    (f.ramificationIdxAt x.val : ℤ) • WeilDivisor.ofPoint x
 
 /-- Definitional unfolding of `SchemeWeilDivisor.ramifiedPullbackPrime`. -/
 theorem ramifiedPullbackPrime_def (f : X ⟶ Y) [IsDominant f] (y : CodimensionOnePoint Y) :
     ramifiedPullbackPrime f y =
       ∑ x ∈ (finite_codimOneFiber f y).toFinset,
-        (f.ramificationIdxAt x.1 : ℤ) • WeilDivisor.ofPoint x := rfl
+        (f.ramificationIdxAt x.val : ℤ) • WeilDivisor.ofPoint x := rfl
 
 /-- At a codimension-one point $x \in X^{(1)}$ lying over $y$, the coefficient of
 `ramifiedPullbackPrime f y` is the local ramification index $e_x(f)$. -/
 @[simp, grind =]
 theorem coeff_ramifiedPullbackPrime_eq (f : X ⟶ Y) [IsDominant f]
-    (y : CodimensionOnePoint Y) {x : CodimensionOnePoint X} (hxy : f x.1 = y.1) :
-    WeilDivisor.coeff (ramifiedPullbackPrime f y) x = (f.ramificationIdxAt x.1 : ℤ) := by
+    (y : CodimensionOnePoint Y) {x : CodimensionOnePoint X} (hxy : f x.val = y.val) :
+    WeilDivisor.coeff (ramifiedPullbackPrime f y) x = (f.ramificationIdxAt x.val : ℤ) := by
   change (ramifiedPullbackPrime f y) x = _
-  rw [ramifiedPullbackPrime_def, Finsupp.finsetSum_apply, Finset.sum_eq_single x]
-  · change WeilDivisor.coeff ((f.ramificationIdxAt x.1 : ℤ) • WeilDivisor.ofPoint x) x = _
+  rw [ramifiedPullbackPrime_def, sum_apply, Finset.sum_eq_single x]
+  · change WeilDivisor.coeff ((f.ramificationIdxAt x.val : ℤ) • WeilDivisor.ofPoint x) x = _
     rw [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_self, mul_one]
   · intro x' _ hx'
-    change WeilDivisor.coeff ((f.ramificationIdxAt x'.1 : ℤ) • WeilDivisor.ofPoint x') x = 0
+    change WeilDivisor.coeff ((f.ramificationIdxAt x'.val : ℤ) • WeilDivisor.ofPoint x') x = 0
     rw [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_of_ne hx'.symm, mul_zero]
   · intro hxnot
     exact False.elim (hxnot ((finite_codimOneFiber f y).mem_toFinset.mpr hxy))
@@ -273,14 +273,14 @@ theorem coeff_ramifiedPullbackPrime_eq (f : X ⟶ Y) [IsDominant f]
 `ramifiedPullbackPrime f y` vanishes. -/
 @[simp, grind =]
 theorem coeff_ramifiedPullbackPrime_of_ne (f : X ⟶ Y) [IsDominant f]
-    (y : CodimensionOnePoint Y) {x : CodimensionOnePoint X} (hxy : f x.1 ≠ y.1) :
+    (y : CodimensionOnePoint Y) {x : CodimensionOnePoint X} (hxy : f x.val ≠ y.val) :
     WeilDivisor.coeff (ramifiedPullbackPrime f y) x = 0 := by
   change (ramifiedPullbackPrime f y) x = 0
-  rw [ramifiedPullbackPrime_def, Finsupp.finsetSum_apply]
+  rw [ramifiedPullbackPrime_def, sum_apply]
   refine Finset.sum_eq_zero fun x' hx' ↦ ?_
-  have hfx' : f x'.1 = y.1 := (finite_codimOneFiber f y).mem_toFinset.mp hx'
+  have hfx' : f x'.val = y.val := (finite_codimOneFiber f y).mem_toFinset.mp hx'
   have hne : x ≠ x' := fun h ↦ hxy (h ▸ hfx')
-  change WeilDivisor.coeff ((f.ramificationIdxAt x'.1 : ℤ) • WeilDivisor.ofPoint x') x = 0
+  change WeilDivisor.coeff ((f.ramificationIdxAt x'.val : ℤ) • WeilDivisor.ofPoint x') x = 0
   rw [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_of_ne hne, mul_zero]
 
 /-- **Ramified pullback of Weil divisors.** Along a dominant morphism $f : X \to Y$ of integral
@@ -300,7 +300,7 @@ theorem ramifiedPullback_def (f : X ⟶ Y) [IsDominant f] :
 theorem ramifiedPullback_ofPoint (f : X ⟶ Y) [IsDominant f] (y : CodimensionOnePoint Y) :
     ramifiedPullback f (WeilDivisor.ofPoint y) =
       ∑ x ∈ (finite_codimOneFiber f y).toFinset,
-        (f.ramificationIdxAt x.1 : ℤ) • WeilDivisor.ofPoint x := by
+        (f.ramificationIdxAt x.val : ℤ) • WeilDivisor.ofPoint x := by
   have hsingle : WeilDivisor.ofPoint y = Finsupp.single y (1 : ℤ) := by
     simpa only [one_smul] using (WeilDivisor.single_eq_zsmul_ofPoint y 1).symm
   rw [ramifiedPullback_def]
@@ -312,25 +312,25 @@ theorem ramifiedPullback_ofPoint (f : X ⟶ Y) [IsDominant f] (y : CodimensionOn
 theorem coeff_ramifiedPullback [DecidablePred fun z : Y ↦ coheight z = 1]
     (f : X ⟶ Y) [IsDominant f] (D : SchemeWeilDivisor Y) (x : CodimensionOnePoint X) :
     WeilDivisor.coeff (ramifiedPullback f D) x =
-      if h : coheight (f x.1) = 1 then
-        (f.ramificationIdxAt x.1 : ℤ) * WeilDivisor.coeff D ⟨f x.1, h⟩
+      if h : coheight (f x.val) = 1 then
+        (f.ramificationIdxAt x.val : ℤ) * WeilDivisor.coeff D ⟨f x.val, h⟩
       else 0 := by
   change (Finsupp.linearCombination ℤ (ramifiedPullbackPrime f) D) x = _
-  rw [Finsupp.linearCombination_apply, Finsupp.sum, Finsupp.finsetSum_apply]
-  by_cases h : coheight (f x.1) = 1
+  rw [Finsupp.linearCombination_apply, Finsupp.sum, sum_apply]
+  by_cases h : coheight (f x.val) = 1
   · rw [dite_eq_left h]
-    let y₀ : CodimensionOnePoint Y := ⟨f x.1, h⟩
+    let y₀ : CodimensionOnePoint Y := ⟨f x.val, h⟩
     by_cases hy₀ : y₀ ∈ D.support
     · rw [Finset.sum_eq_single y₀]
       · change (D y₀ • ramifiedPullbackPrime f y₀) x = _
-        rw [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+        rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
         change D y₀ * WeilDivisor.coeff (ramifiedPullbackPrime f y₀) x = _
         rw [coeff_ramifiedPullbackPrime_eq f y₀ rfl, mul_comm]
         rfl
       · intro y _ hyne
-        have hfx : f x.1 ≠ y.1 := fun heq ↦ hyne (Subtype.ext heq.symm)
+        have hfx : f x.val ≠ y.val := fun heq ↦ hyne (Subtype.ext heq.symm)
         change (D y • ramifiedPullbackPrime f y) x = 0
-        rw [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+        rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
         change D y * WeilDivisor.coeff (ramifiedPullbackPrime f y) x = 0
         rw [coeff_ramifiedPullbackPrime_of_ne f y hfx, mul_zero]
       · intro hnot; exact False.elim (hnot hy₀)
@@ -338,32 +338,32 @@ theorem coeff_ramifiedPullback [DecidablePred fun z : Y ↦ coheight z = 1]
       rw [hDy₀, mul_zero]
       refine Finset.sum_eq_zero fun y hy ↦ ?_
       have hyne : y ≠ y₀ := fun heq ↦ hy₀ (heq ▸ hy)
-      have hfx : f x.1 ≠ y.1 := fun heq ↦ hyne (Subtype.ext heq.symm)
+      have hfx : f x.val ≠ y.val := fun heq ↦ hyne (Subtype.ext heq.symm)
       change (D y • ramifiedPullbackPrime f y) x = 0
-      rw [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+      rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       change D y * WeilDivisor.coeff (ramifiedPullbackPrime f y) x = 0
       rw [coeff_ramifiedPullbackPrime_of_ne f y hfx, mul_zero]
   · rw [dite_eq_right h]
     refine Finset.sum_eq_zero fun y _ ↦ ?_
-    have hfx : f x.1 ≠ y.1 := fun heq ↦ h (heq ▸ y.2)
+    have hfx : f x.val ≠ y.val := fun heq ↦ h (heq ▸ y.property)
     change (D y • ramifiedPullbackPrime f y) x = 0
-    rw [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     change D y * WeilDivisor.coeff (ramifiedPullbackPrime f y) x = 0
     rw [coeff_ramifiedPullbackPrime_of_ne f y hfx, mul_zero]
 
 /-- Pointwise evaluation of `ramifiedPullback f D` at a point $x \in X^{(1)}$ whose image has
 codimension one. -/
 theorem coeff_ramifiedPullback_of_coheight_eq_one (f : X ⟶ Y) [IsDominant f]
-    (D : SchemeWeilDivisor Y) {x : CodimensionOnePoint X} (h : coheight (f x.1) = 1) :
+    (D : SchemeWeilDivisor Y) {x : CodimensionOnePoint X} (h : coheight (f x.val) = 1) :
     WeilDivisor.coeff (ramifiedPullback f D) x =
-      (f.ramificationIdxAt x.1 : ℤ) * WeilDivisor.coeff D ⟨f x.1, h⟩ := by
+      (f.ramificationIdxAt x.val : ℤ) * WeilDivisor.coeff D ⟨f x.val, h⟩ := by
   classical
   rw [coeff_ramifiedPullback, dite_eq_left h]
 
 /-- Pointwise evaluation of `ramifiedPullback f D` at a point $x \in X^{(1)}$ whose image does not
 have codimension one. -/
 theorem coeff_ramifiedPullback_of_coheight_ne_one (f : X ⟶ Y) [IsDominant f]
-    (D : SchemeWeilDivisor Y) {x : CodimensionOnePoint X} (h : coheight (f x.1) ≠ 1) :
+    (D : SchemeWeilDivisor Y) {x : CodimensionOnePoint X} (h : coheight (f x.val) ≠ 1) :
     WeilDivisor.coeff (ramifiedPullback f D) x = 0 := by
   classical
   rw [coeff_ramifiedPullback, dite_eq_right h]
@@ -379,7 +379,7 @@ theorem ramifiedPullback_mono (f : X ⟶ Y) [IsDominant f]
     WeilDivisor.coeff (ramifiedPullback f D₂) x
   rw [coeff_ramifiedPullback, coeff_ramifiedPullback]
   split_ifs with hfx
-  · exact mul_le_mul_of_nonneg_left (h ⟨f x.1, hfx⟩) (Int.natCast_nonneg _)
+  · exact mul_le_mul_of_nonneg_left (h ⟨f x.val, hfx⟩) (Int.natCast_nonneg _)
   · exact le_rfl
 
 /-- Effectivity preservation for `ramifiedPullback`: $0 \le D \implies 0 \le f^* D$. -/
@@ -394,7 +394,7 @@ theorem ramifiedPullback_id :
     ramifiedPullback (𝟙 X) = AddMonoidHom.id (SchemeWeilDivisor X) := by
   refine AddMonoidHom.ext fun D ↦ ?_
   ext x
-  rw [coeff_ramifiedPullback_of_coheight_eq_one (𝟙 X) D x.2, Scheme.Hom.ramificationIdxAt_id,
+  rw [coeff_ramifiedPullback_of_coheight_eq_one (𝟙 X) D x.property, Scheme.Hom.ramificationIdxAt_id,
     Nat.cast_one, one_mul, AddMonoidHom.id_apply]
   rfl
 
@@ -403,10 +403,11 @@ theorem ramifiedPullback_id :
 theorem ramifiedPullback_opens_ι (U : X.Opens) [Nonempty U] (D : SchemeWeilDivisor X) :
     ramifiedPullback U.ι D = restrictOpen U D := by
   ext u
-  have hu1 : coheight (U.ι u.1) = 1 := (coheight_eq_of_isOpenImmersion U.ι).trans u.2
+  have hu1 : coheight (U.ι u.val) = 1 := (coheight_eq_of_isOpenImmersion U.ι).trans u.property
   rw [coeff_ramifiedPullback_of_coheight_eq_one U.ι D hu1, coeff_restrictOpen,
     Scheme.Hom.ramificationIdxAt_of_isOpenImmersion, Nat.cast_one, one_mul]
-  rfl
+  exact congrArg (WeilDivisor.coeff D)
+    (Subtype.ext (CodimensionOnePoint.coe_mapOfIsOpenImmersion U.ι u).symm)
 
 end RamifiedPullback
 
@@ -420,13 +421,13 @@ extends $[x] \mapsto [\kappa(x) : \kappa(f(x))]\,[f_{(1)}(x)]$ $\mathbb{Z}$-line
 def pushforward (f : X ⟶ Y) (hf : ∀ x : X, coheight x = 1 → coheight (f x) = 1) :
     SchemeWeilDivisor X →+ SchemeWeilDivisor Y :=
   (Finsupp.linearCombination ℤ fun x : CodimensionOnePoint X ↦
-    (f.residueDegree x.1 : ℤ) • WeilDivisor.ofPoint (f.codimensionOneMap hf x)).toAddMonoidHom
+    (f.residueDegree x.val : ℤ) • WeilDivisor.ofPoint (f.codimensionOneMap hf x)).toAddMonoidHom
 
 /-- Definitional unfolding of `SchemeWeilDivisor.pushforward`. -/
 theorem pushforward_def (f : X ⟶ Y) (hf : ∀ x : X, coheight x = 1 → coheight (f x) = 1) :
     pushforward f hf =
       (Finsupp.linearCombination ℤ fun x : CodimensionOnePoint X ↦
-        (f.residueDegree x.1 : ℤ) •
+        (f.residueDegree x.val : ℤ) •
           WeilDivisor.ofPoint (f.codimensionOneMap hf x)).toAddMonoidHom := rfl
 
 /-- Evaluation of `pushforward f hf` on a prime Weil divisor `[x]`. -/
@@ -434,14 +435,14 @@ theorem pushforward_def (f : X ⟶ Y) (hf : ∀ x : X, coheight x = 1 → coheig
 theorem pushforward_ofPoint (f : X ⟶ Y) (hf : ∀ x : X, coheight x = 1 → coheight (f x) = 1)
     (x : CodimensionOnePoint X) :
     pushforward f hf (WeilDivisor.ofPoint x) =
-      (f.residueDegree x.1 : ℤ) • WeilDivisor.ofPoint ⟨f x.1, hf x.1 x.2⟩ := by
+      (f.residueDegree x.val : ℤ) • WeilDivisor.ofPoint ⟨f x.val, hf x.val x.property⟩ := by
   have hsingle : WeilDivisor.ofPoint x = Finsupp.single x (1 : ℤ) := by
     simpa only [one_smul] using (WeilDivisor.single_eq_zsmul_ofPoint x 1).symm
-  have hpt : f.codimensionOneMap hf x = ⟨f x.1, hf x.1 x.2⟩ :=
+  have hpt : f.codimensionOneMap hf x = ⟨f x.val, hf x.val x.property⟩ :=
     Subtype.ext (f.codimensionOneMap_apply hf x)
   rw [pushforward_def]
   change (Finsupp.linearCombination ℤ fun z : CodimensionOnePoint X ↦
-    (f.residueDegree z.1 : ℤ) • WeilDivisor.ofPoint (f.codimensionOneMap hf z))
+    (f.residueDegree z.val : ℤ) • WeilDivisor.ofPoint (f.codimensionOneMap hf z))
     (WeilDivisor.ofPoint x) = _
   rw [hsingle, Finsupp.linearCombination_single, one_smul, hpt]
 
@@ -450,25 +451,26 @@ theorem coeff_pushforward [DecidableEq Y] (f : X ⟶ Y)
     (hf : ∀ x : X, coheight x = 1 → coheight (f x) = 1)
     (D : SchemeWeilDivisor X) (y : CodimensionOnePoint Y) :
     WeilDivisor.coeff (pushforward f hf D) y =
-      ∑ x ∈ D.support with f x.1 = y.1,
-        (f.residueDegree x.1 : ℤ) * WeilDivisor.coeff D x := by
+      ∑ x ∈ D.support with f x.val = y.val,
+        (f.residueDegree x.val : ℤ) * WeilDivisor.coeff D x := by
   change ((Finsupp.linearCombination ℤ fun x : CodimensionOnePoint X ↦
-    (f.residueDegree x.1 : ℤ) • WeilDivisor.ofPoint (f.codimensionOneMap hf x)) D) y = _
-  rw [Finsupp.linearCombination_apply, Finsupp.sum, Finsupp.finsetSum_apply, Finset.sum_filter]
+    (f.residueDegree x.val : ℤ) • WeilDivisor.ofPoint (f.codimensionOneMap hf x)) D) y = _
+  rw [Finsupp.linearCombination_apply, Finsupp.sum, sum_apply, Finset.sum_filter]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
-  change (D x • ((f.residueDegree x.1 : ℤ) • WeilDivisor.ofPoint (f.codimensionOneMap hf x))) y = _
-  rw [Finsupp.coe_smul, Finsupp.coe_smul, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul]
-  by_cases hxy : f x.1 = y.1
+  change (D x • ((f.residueDegree x.val : ℤ) • WeilDivisor.ofPoint
+      (f.codimensionOneMap hf x))) y = _
+  rw [FunLike.coe_smul, FunLike.coe_smul, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul]
+  by_cases hxy : f x.val = y.val
   · have heq : f.codimensionOneMap hf x = y :=
       Subtype.ext ((f.codimensionOneMap_apply hf x).trans hxy)
     rw [ite_eq_left hxy, heq]
-    change D x * ((f.residueDegree x.1 : ℤ) * WeilDivisor.coeff (WeilDivisor.ofPoint y) y) = _
+    change D x * ((f.residueDegree x.val : ℤ) * WeilDivisor.coeff (WeilDivisor.ofPoint y) y) = _
     rw [WeilDivisor.coeff_ofPoint_self, mul_one, mul_comm]
     rfl
   · have hne : y ≠ f.codimensionOneMap hf x := fun heq ↦
       hxy ((f.codimensionOneMap_apply hf x).symm.trans (congrArg Subtype.val heq).symm)
     rw [ite_eq_right hxy]
-    change D x * ((f.residueDegree x.1 : ℤ) * WeilDivisor.coeff (WeilDivisor.ofPoint _) y) = 0
+    change D x * ((f.residueDegree x.val : ℤ) * WeilDivisor.coeff (WeilDivisor.ofPoint _) y) = 0
     rw [WeilDivisor.coeff_ofPoint_of_ne hne, mul_zero, mul_zero]
 
 /-- Monotonicity of `SchemeWeilDivisor.pushforward`. -/
@@ -549,9 +551,9 @@ the generic point $\eta_Y$ or to a codimension-one point $f(x) \in Y^{(1)}$. -/
 theorem apply_eq_genericPoint_or_coheight_eq_one_of_flat {X Y : Scheme.{u}}
     [IsIntegral Y] [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
     (f : X ⟶ Y) [Flat f] (x : CodimensionOnePoint X) :
-    f x.1 = genericPoint Y ∨ coheight (f x.1) = 1 := by
-  have hle : coheight (f x.1) ≤ 1 := coheight_apply_le_one_of_flat f x.2
-  by_cases h0 : coheight (f x.1) = 0
+    f x.val = genericPoint Y ∨ coheight (f x.val) = 1 := by
+  have hle : coheight (f x.val) ≤ 1 := coheight_apply_le_one_of_flat f x.property
+  by_cases h0 : coheight (f x.val) = 0
   · left
     exact Scheme.eq_genericPoint_of_isMax (coheight_eq_zero.mp h0)
   · right
@@ -576,22 +578,22 @@ $x \in X^{(1)}$ with $\mathrm{codim}_Y(f(x)) = 1$. -/
 theorem flat_stalkMap_dvr_and_maximalIdeal_pow {X Y : Scheme.{u}}
     [IsIntegral X] [IsIntegral Y] [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
     [IsNormalScheme X] [IsNormalScheme Y] (f : X ⟶ Y) [Flat f]
-    (x : CodimensionOnePoint X) (hy : coheight (f x.1) = 1) :
-    IsDiscreteValuationRing (Y.presheaf.stalk (f x.1)) ∧
-      IsDiscreteValuationRing (X.presheaf.stalk x.1) ∧
-      (f.stalkMap x.1).hom.Flat ∧
-      IsLocalHom (f.stalkMap x.1).hom ∧
-      Function.Injective (f.stalkMap x.1) ∧
-      (maximalIdeal (Y.presheaf.stalk (f x.1))).map (f.stalkMap x.1).hom =
-        maximalIdeal (X.presheaf.stalk x.1) ^ f.ramificationIdxAt x.1 ∧
-      0 < f.ramificationIdxAt x.1 :=
-  ⟨IsNormalScheme.isDiscreteValuationRing_stalk (f x.1) hy,
-    IsNormalScheme.isDiscreteValuationRing_stalk x.1 x.2,
-    Flat.stalkMap f x.1,
+    (x : CodimensionOnePoint X) (hy : coheight (f x.val) = 1) :
+    IsDiscreteValuationRing (Y.presheaf.stalk (f x.val)) ∧
+      IsDiscreteValuationRing (X.presheaf.stalk x.val) ∧
+      (f.stalkMap x.val).hom.Flat ∧
+      IsLocalHom (f.stalkMap x.val).hom ∧
+      Function.Injective (f.stalkMap x.val) ∧
+      (maximalIdeal (Y.presheaf.stalk (f x.val))).map (f.stalkMap x.val).hom =
+        maximalIdeal (X.presheaf.stalk x.val) ^ f.ramificationIdxAt x.val ∧
+      0 < f.ramificationIdxAt x.val :=
+  ⟨IsNormalScheme.isDiscreteValuationRing_stalk (f x.val) hy,
+    IsNormalScheme.isDiscreteValuationRing_stalk x.val x.property,
+    Flat.stalkMap f x.val,
     inferInstance,
-    f.stalkMap_injective_of_isDominant x.1,
-    f.map_maximalIdeal_eq_pow_ramificationIdxAt x.1 x.2 (by rw [hy]; exact one_ne_zero),
-    ramificationIdxAt_pos_of_coheight_eq_one f x.2 hy⟩
+    f.stalkMap_injective_of_isDominant x.val,
+    f.map_maximalIdeal_eq_pow_ramificationIdxAt x.val x.property (by rw [hy]; exact one_ne_zero),
+    ramificationIdxAt_pos_of_coheight_eq_one f x.property hy⟩
 
 /-- Along a dominant morphism $f : X \to Y$ between locally Noetherian normal integral schemes, at
 every $x \in X^{(1)}$ with $f(x) \in Y^{(1)}$, the valuation of a pulled-back rational function
@@ -689,31 +691,31 @@ theorem ramifiedPullback_comp_of_flat {X Y Z : Scheme.{u}}
   ext x
   rw [AddMonoidHom.comp_apply]
   rcases apply_eq_genericPoint_or_coheight_eq_one_of_flat f x with hfx_gen | hfx1
-  · have hfg_gen : (f ≫ g) x.1 = genericPoint Z := by
-      change g (f x.1) = genericPoint Z
+  · have hfg_gen : (f ≫ g) x.val = genericPoint Z := by
+      change g (f x.val) = genericPoint Z
       rw [hfx_gen]
       exact g.genericPoint_eq_of_isDominant
-    have hfx_ne1 : coheight (f x.1) ≠ 1 := by
+    have hfx_ne1 : coheight (f x.val) ≠ 1 := by
       rw [hfx_gen, coheight_eq_zero.mpr Scheme.isMax_genericPoint]
       exact zero_ne_one
-    have hfg_ne1 : coheight ((f ≫ g) x.1) ≠ 1 := by
+    have hfg_ne1 : coheight ((f ≫ g) x.val) ≠ 1 := by
       rw [hfg_gen, coheight_eq_zero.mpr Scheme.isMax_genericPoint]
       exact zero_ne_one
     rw [coeff_ramifiedPullback_of_coheight_ne_one (f ≫ g) D hfg_ne1,
       coeff_ramifiedPullback_of_coheight_ne_one f (ramifiedPullback g D) hfx_ne1]
-  · let y : CodimensionOnePoint Y := ⟨f x.1, hfx1⟩
+  · let y : CodimensionOnePoint Y := ⟨f x.val, hfx1⟩
     rw [coeff_ramifiedPullback_of_coheight_eq_one f (ramifiedPullback g D) hfx1]
     rcases apply_eq_genericPoint_or_coheight_eq_one_of_flat g y with hgy_gen | hgy1
-    · have hgy_ne1 : coheight (g y.1) ≠ 1 := by
+    · have hgy_ne1 : coheight (g y.val) ≠ 1 := by
         rw [hgy_gen, coheight_eq_zero.mpr Scheme.isMax_genericPoint]
         exact zero_ne_one
-      have hfg_ne1 : coheight ((f ≫ g) x.1) ≠ 1 := hgy_ne1
+      have hfg_ne1 : coheight ((f ≫ g) x.val) ≠ 1 := hgy_ne1
       rw [coeff_ramifiedPullback_of_coheight_ne_one (f ≫ g) D hfg_ne1,
         coeff_ramifiedPullback_of_coheight_ne_one g D hgy_ne1, mul_zero]
-    · have hfg1 : coheight ((f ≫ g) x.1) = 1 := hgy1
+    · have hfg1 : coheight ((f ≫ g) x.val) = 1 := hgy1
       rw [coeff_ramifiedPullback_of_coheight_eq_one (f ≫ g) D hfg1,
         coeff_ramifiedPullback_of_coheight_eq_one g D hgy1,
-        f.ramificationIdxAt_comp g x.1, Nat.cast_mul, mul_assoc]
+        f.ramificationIdxAt_comp g x.val, Nat.cast_mul, mul_assoc]
       rfl
 
 section NormalNoetherianFlat
@@ -733,19 +735,19 @@ theorem ramifiedPullback_principalDivisor (f : X ⟶ Y) [Flat f]
         (Additive.ofMul (Units.map f.functionFieldMap.hom.toMonoidHom (Additive.toMul g))) := by
   ext x
   rcases apply_eq_genericPoint_or_coheight_eq_one_of_flat f x with hgen | hy1
-  · have hne1 : coheight (f x.1) ≠ 1 := by
+  · have hne1 : coheight (f x.val) ≠ 1 := by
       rw [hgen, coheight_eq_zero.mpr Scheme.isMax_genericPoint]
       exact zero_ne_one
     rw [coeff_ramifiedPullback_of_coheight_ne_one f _ hne1,
       WeilDivisor.OrderSystem.coeff_principalDivisor, WeilDivisor.OrderSystem.ofScheme_ord,
       orderAt_apply, toMul_ofMul, Units.coe_map]
-    exact (ord_functionFieldMap_of_eq_genericPoint f x.2 hgen (Additive.toMul g)).symm
+    exact (ord_functionFieldMap_of_eq_genericPoint f x.property hgen (Additive.toMul g)).symm
   · rw [coeff_ramifiedPullback_of_coheight_eq_one f _ hy1,
       WeilDivisor.OrderSystem.coeff_principalDivisor,
       WeilDivisor.OrderSystem.coeff_principalDivisor,
       WeilDivisor.OrderSystem.ofScheme_ord, WeilDivisor.OrderSystem.ofScheme_ord,
       orderAt_apply, orderAt_apply, toMul_ofMul, Units.coe_map]
-    exact (ord_functionFieldMap_of_coheight_eq_one f x.2 hy1 (Additive.toMul g)).symm
+    exact (ord_functionFieldMap_of_coheight_eq_one f x.property hy1 (Additive.toMul g)).symm
 
 /-- Multiplicative-unit spelling of `ramifiedPullback_principalDivisor` for $g \in K(Y)^\times$. -/
 theorem ramifiedPullback_principalDivisor_ofMul (f : X ⟶ Y) [Flat f] (g : Y.functionFieldˣ) :
@@ -818,9 +820,9 @@ theorem toWeilDivisor_pullback_eq_ramifiedPullback (f : X ⟶ Y) [Flat f]
     Scheme.CartierDivisor.toWeilDivisorHom (Scheme.CartierDivisor.pullback f D) =
       ramifiedPullback f (Scheme.CartierDivisor.toWeilDivisorHom D) := by
   ext x
-  obtain ⟨U, -, hxU, g₀, hg₀⟩ := D.exists_localEquation_le ⊤ (Opens.mem_top (f x.1))
-  let _ : Nonempty U := ⟨⟨f x.1, hxU⟩⟩
-  let _ : Nonempty (f ⁻¹ᵁ U) := ⟨⟨x.1, hxU⟩⟩
+  obtain ⟨U, -, hxU, g₀, hg₀⟩ := D.exists_localEquation_le ⊤ (Opens.mem_top (f x.val))
+  let _ : Nonempty U := ⟨⟨f x.val, hxU⟩⟩
+  let _ : Nonempty (f ⁻¹ᵁ U) := ⟨⟨x.val, hxU⟩⟩
   let g : Additive Y.functionFieldˣ := Additive.ofMul g₀
   have hDg : D |_ U = Scheme.rationalUnitClass Y U g := hg₀.symm
   have hpull := Scheme.CartierDivisor.pullback_restrict_of_restrict_eq_rationalUnitClass
@@ -829,16 +831,17 @@ theorem toWeilDivisor_pullback_eq_ramifiedPullback (f : X ⟶ Y) [Flat f]
     Scheme.CartierDivisor.orderAt_eq_of_restrict_eq_rationalUnitClass _ x (f ⁻¹ᵁ U) hxU _ hpull,
     orderAt_apply, toMul_ofMul, Units.coe_map]
   rcases apply_eq_genericPoint_or_coheight_eq_one_of_flat f x with hgen | hy1
-  · have hne1 : coheight (f x.1) ≠ 1 := by
+  · have hne1 : coheight (f x.val) ≠ 1 := by
       rw [hgen, coheight_eq_zero.mpr Scheme.isMax_genericPoint]
       exact zero_ne_one
     rw [coeff_ramifiedPullback_of_coheight_ne_one f _ hne1]
-    exact ord_functionFieldMap_of_eq_genericPoint f x.2 hgen (Additive.toMul g)
+    exact ord_functionFieldMap_of_eq_genericPoint f x.property hgen (Additive.toMul g)
   · rw [coeff_ramifiedPullback_of_coheight_eq_one f _ hy1,
       Scheme.CartierDivisor.toWeilDivisorHom_apply, Scheme.CartierDivisor.coeff_toWeilDivisor,
-      Scheme.CartierDivisor.orderAt_eq_of_restrict_eq_rationalUnitClass D ⟨f x.1, hy1⟩ U hxU g hDg,
+      Scheme.CartierDivisor.orderAt_eq_of_restrict_eq_rationalUnitClass D ⟨f x.val, hy1⟩ U hxU g
+          hDg,
       orderAt_apply]
-    exact ord_functionFieldMap_of_coheight_eq_one f x.2 hy1 (Additive.toMul g)
+    exact ord_functionFieldMap_of_coheight_eq_one f x.property hy1 (Additive.toMul g)
 
 end NormalNoetherianFlat
 

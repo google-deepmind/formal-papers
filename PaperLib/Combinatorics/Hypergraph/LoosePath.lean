@@ -43,7 +43,9 @@ value-permutation automorphisms of cube-hypergraphs `Hypergraph.cubeHypergraph`.
 - `Hypergraph.singleEdgeCube_three_isLooseHamiltonConnected`,
   `Hypergraph.not_hasLooseHamiltonCycle_singleEdgeCube_pred`,
   `Hypergraph.cubeHypergraph_two_two_hasLooseHamiltonCycle`: non-vacuity and sharpness witnesses.
--/
+## References
+* Oliver Cooley, Johannes Machata, Matija Pasch, *Loose Hamilton paths in the 3-uniform cube
+  hypergraph*, arXiv:2406.00401 (2024) (CC BY 4.0). -/
 
 public section
 
@@ -54,27 +56,27 @@ section Indices
 /-- Vertex index `(k - 1) * j + t` inside `Fin (1 + (k - 1) * ℓ)` for the `t`-th vertex of edge
 `j` in a `k`-uniform loose path of length `ℓ`. -/
 def loosePathVertIdx (k ℓ : ℕ) (j : Fin ℓ) (t : Fin k) : Fin (1 + (k - 1) * ℓ) :=
-  ⟨(k - 1) * j.1 + t.1, by
+  ⟨(k - 1) * j.val + t.val, by
     cases k with
     | zero => exact Fin.elim0 t
     | succ k' =>
-      have hj : j.1 + 1 ≤ ℓ := j.isLt
-      have ht : t.1 ≤ k' := Nat.lt_succ_iff.mp t.isLt
-      have hmul : k' * j.1 + k' ≤ k' * ℓ := by
-        calc k' * j.1 + k' = k' * (j.1 + 1) := by ring
+      have hj : j.val + 1 ≤ ℓ := j.isLt
+      have ht : t.val ≤ k' := Nat.lt_succ_iff.mp t.isLt
+      have hmul : k' * j.val + k' ≤ k' * ℓ := by
+        calc k' * j.val + k' = k' * (j.val + 1) := by ring
           _ ≤ k' * ℓ := Nat.mul_le_mul_left k' hj
       simp only [Nat.add_sub_cancel]
       omega⟩
 
 /-- Definitional value of `loosePathVertIdx`. -/
 @[simp, grind =] theorem loosePathVertIdx_val (k ℓ : ℕ) (j : Fin ℓ) (t : Fin k) :
-    (loosePathVertIdx k ℓ j t).1 = (k - 1) * j.1 + t.1 := by rfl
+    (loosePathVertIdx k ℓ j t).val = (k - 1) * j.val + t.val := by rfl
 
 /-- Bounds `loosePathVertIdx k ℓ j t` within `[(k - 1) * j, (k - 1) * (j + 1)]`. -/
 theorem loosePathVertIdx_le (k ℓ : ℕ) (hk : 1 ≤ k) (j : Fin ℓ) (t : Fin k) :
-    (k - 1) * j.1 ≤ (loosePathVertIdx k ℓ j t).1 ∧
-      (loosePathVertIdx k ℓ j t).1 ≤ (k - 1) * (j.1 + 1) := by
-  have ht : t.1 ≤ k - 1 := Nat.lt_iff_le_pred hk |>.mp t.isLt
+    (k - 1) * j.val ≤ (loosePathVertIdx k ℓ j t).val ∧
+      (loosePathVertIdx k ℓ j t).val ≤ (k - 1) * (j.val + 1) := by
+  have ht : t.val ≤ k - 1 := Nat.lt_iff_le_pred hk |>.mp t.isLt
   simp only [loosePathVertIdx_val, Nat.mul_add, mul_one]
   omega
 
@@ -82,20 +84,20 @@ theorem loosePathVertIdx_le (k ℓ : ℕ) (hk : 1 ≤ k) (j : Fin ℓ) (t : Fin 
 `k`-uniform loose cycle (`2 ≤ k`, `3 ≤ ℓ`). -/
 def looseCycleVertIdx (k ℓ : ℕ) (hk : 2 ≤ k) (hℓ : 3 ≤ ℓ) (j : Fin ℓ) (t : Fin k) :
     Fin ((k - 1) * ℓ) :=
-  ⟨((k - 1) * j.1 + t.1) % ((k - 1) * ℓ),
+  ⟨((k - 1) * j.val + t.val) % ((k - 1) * ℓ),
     Nat.mod_lt _ (Nat.mul_pos (by omega) (by omega))⟩
 
 /-- Definitional value of `looseCycleVertIdx`. -/
 @[simp, grind =] theorem looseCycleVertIdx_val (k ℓ : ℕ) (hk : 2 ≤ k) (hℓ : 3 ≤ ℓ)
     (j : Fin ℓ) (t : Fin k) :
-    (looseCycleVertIdx k ℓ hk hℓ j t).1 = ((k - 1) * j.1 + t.1) % ((k - 1) * ℓ) := by rfl
+    (looseCycleVertIdx k ℓ hk hℓ j t).val = ((k - 1) * j.val + t.val) % ((k - 1) * ℓ) := by rfl
 
 /-- For fixed edge `j : Fin ℓ`, the `k` cyclic vertex indices along edge `j` are distinct. -/
 theorem looseCycleVertIdx_injective_right (k ℓ : ℕ) (hk : 2 ≤ k) (hℓ : 3 ≤ ℓ) (j : Fin ℓ) :
     Function.Injective (looseCycleVertIdx k ℓ hk hℓ j) := by
   intro t₁ t₂ h
   have hkm : k ≤ (k - 1) * ℓ := le_trans (by omega) (Nat.mul_le_mul_left _ (by omega : 2 ≤ ℓ))
-  have hm : t₁.1 ≡ t₂.1 [MOD (k - 1) * ℓ] := Nat.ModEq.add_left_cancel' _ (congrArg Fin.val h)
+  have hm : t₁.val ≡ t₂.val [MOD (k - 1) * ℓ] := Nat.ModEq.add_left_cancel' _ (congrArg Fin.val h)
   rw [Nat.ModEq, Nat.mod_eq_of_lt (by have := t₁.isLt; omega),
     Nat.mod_eq_of_lt (by have := t₂.isLt; omega)] at hm
   exact Fin.ext hm
@@ -152,7 +154,7 @@ theorem edge_eq (P : H.LoosePath k ℓ) (j : Fin ℓ) :
 
 /-- Smart constructor for `Hypergraph.LoosePath` deriving edge injectivity automatically from
 vertex injectivity and `2 ≤ k`. -/
-def ofVertices (hk : 2 ≤ k) (vertices : Fin (1 + (k - 1) * ℓ) → V)
+@[expose] def ofVertices (hk : 2 ≤ k) (vertices : Fin (1 + (k - 1) * ℓ) → V)
     (hv_inj : Function.Injective vertices) (hv_mem : ∀ i, vertices i ∈ V(H))
     (edges : Fin ℓ → Set V) (he_mem : ∀ j, edges j ∈ E(H))
     (he_eq : ∀ j : Fin ℓ,
@@ -164,7 +166,7 @@ def ofVertices (hk : 2 ≤ k) (vertices : Fin (1 + (k - 1) * ℓ) → V)
   vertices_injective' := hv_inj
   vertices_mem' := hv_mem
   edges_injective' := by
-    have hlt_absurd : ∀ {a b : Fin ℓ}, a.1 < b.1 → edges a = edges b → False := by
+    have hlt_absurd : ∀ {a b : Fin ℓ}, a.val < b.val → edges a = edges b → False := by
       intro a b hab heq
       have hmem : vertices (loosePathVertIdx k ℓ b ⟨k - 1, by omega⟩) ∈ edges a := by
         rw [heq, he_eq b]; exact ⟨⟨k - 1, by omega⟩, rfl⟩
@@ -172,12 +174,12 @@ def ofVertices (hk : 2 ≤ k) (vertices : Fin (1 + (k - 1) * ℓ) → V)
       obtain ⟨t, ht⟩ := hmem
       have hidx := congrArg Fin.val (hv_inj ht)
       simp only [loosePathVertIdx_val] at hidx
-      have hmul : (k - 1) * (a.1 + 1) ≤ (k - 1) * b.1 := Nat.mul_le_mul_left _ hab
+      have hmul : (k - 1) * (a.val + 1) ≤ (k - 1) * b.val := Nat.mul_le_mul_left _ hab
       rw [Nat.mul_add, mul_one] at hmul
       have := t.isLt
       omega
     intro j₁ j₂ heq
-    rcases Nat.lt_trichotomy j₁.1 j₂.1 with hlt | hval | hgt
+    rcases Nat.lt_trichotomy j₁.val j₂.val with hlt | hval | hgt
     · exact (hlt_absurd hlt heq).elim
     · exact Fin.ext hval
     · exact (hlt_absurd hgt heq.symm).elim
@@ -185,28 +187,24 @@ def ofVertices (hk : 2 ≤ k) (vertices : Fin (1 + (k - 1) * ℓ) → V)
   edge_eq' := he_eq
 
 /-- The starting vertex `v₀` of a loose path `P`. -/
-def startVertex (P : H.LoosePath k ℓ) : V :=
-  P.vertices ⟨0, by omega⟩
+def startVertex (P : H.LoosePath k ℓ) : V := P.vertices ⟨0, by omega⟩
 
 lemma startVertex_def (P : H.LoosePath k ℓ) :
     P.startVertex = P.vertices ⟨0, by omega⟩ := by rfl
 
 /-- The ending vertex `v_{(k-1)ℓ}` of a loose path `P`. -/
-def endVertex (P : H.LoosePath k ℓ) : V :=
-  P.vertices ⟨(k - 1) * ℓ, by omega⟩
+def endVertex (P : H.LoosePath k ℓ) : V := P.vertices ⟨(k - 1) * ℓ, by omega⟩
 
 lemma endVertex_def (P : H.LoosePath k ℓ) :
     P.endVertex = P.vertices ⟨(k - 1) * ℓ, by omega⟩ := by rfl
 
 /-- The set of vertices visited by `P`. -/
-def vertexSet (P : H.LoosePath k ℓ) : Set V :=
-  Set.range P.vertices
+def vertexSet (P : H.LoosePath k ℓ) : Set V := Set.range P.vertices
 
 lemma vertexSet_def (P : H.LoosePath k ℓ) : P.vertexSet = Set.range P.vertices := by rfl
 
 /-- The set of hyperedges traversed by `P`. -/
-def edgeSet (P : H.LoosePath k ℓ) : Set (Set V) :=
-  Set.range P.edges
+def edgeSet (P : H.LoosePath k ℓ) : Set (Set V) := Set.range P.edges
 
 lemma edgeSet_def (P : H.LoosePath k ℓ) : P.edgeSet = Set.range P.edges := by rfl
 
@@ -280,7 +278,7 @@ enumeration `f : Fin k → V` with `Set.range f = e` (for `2 ≤ k`). -/
 def single (hk : 2 ≤ k) {e : Set V} (he : e ∈ E(H)) (f : Fin k → V)
     (hf_inj : Function.Injective f) (hf_range : Set.range f = e) : H.LoosePath k 1 :=
   ofVertices hk
-    (fun i ↦ f ⟨i.1, by have := i.isLt; simp only [mul_one] at this; omega⟩)
+    (fun i ↦ f ⟨i.val, by have := i.isLt; simp only [mul_one] at this; omega⟩)
     (fun i₁ i₂ h ↦ Fin.ext (by
       have h' := congrArg Fin.val (hf_inj h)
       simpa using h'))
@@ -307,27 +305,21 @@ def single (hk : 2 ≤ k) {e : Set V} (he : e ∈ E(H)) (f : Fin k → V)
   constructor
   · rintro ⟨i, rfl⟩; rw [← hf_range]; exact Set.mem_range_self _
   · intro hx; rw [← hf_range] at hx; obtain ⟨t, rfl⟩ := hx
-    exact ⟨⟨t.1, by have := t.isLt; simp; omega⟩, rfl⟩
+    exact ⟨⟨t.val, by have := t.isLt; simp; omega⟩, rfl⟩
 
 private def revVertIdx (k ℓ : ℕ) (i : Fin (1 + (k - 1) * ℓ)) : Fin (1 + (k - 1) * ℓ) :=
-  ⟨(k - 1) * ℓ - i.1, by have := i.isLt; omega⟩
+  ⟨(k - 1) * ℓ - i.val, by have := i.isLt; omega⟩
 
-private lemma revVertIdx_inj (k ℓ : ℕ) : Function.Injective (revVertIdx k ℓ) := by
-  intro i₁ i₂ h
-  have hv := congrArg Fin.val h
-  have hi₁ := i₁.isLt; have hi₂ := i₂.isLt
-  simp only [revVertIdx] at hv
-  exact Fin.ext (by omega)
+private lemma revVertIdx_inj (k ℓ : ℕ) : Function.Injective (revVertIdx k ℓ) := fun i₁ i₂ h ↦ by
+  have hv := congrArg Fin.val h; have := i₁.isLt; have := i₂.isLt
+  simp only [revVertIdx] at hv; exact Fin.ext (by omega)
 
 private def revEdgeIdx (ℓ : ℕ) (j : Fin ℓ) : Fin ℓ :=
-  ⟨ℓ - 1 - j.1, by have := j.isLt; omega⟩
+  ⟨ℓ - 1 - j.val, by have := j.isLt; omega⟩
 
-private lemma revEdgeIdx_inj (ℓ : ℕ) : Function.Injective (revEdgeIdx ℓ) := by
-  intro j₁ j₂ h
-  have hv := congrArg Fin.val h
-  have hj₁ := j₁.isLt; have hj₂ := j₂.isLt
-  simp only [revEdgeIdx] at hv
-  exact Fin.ext (by omega)
+private lemma revEdgeIdx_inj (ℓ : ℕ) : Function.Injective (revEdgeIdx ℓ) := fun j₁ j₂ h ↦ by
+  have hv := congrArg Fin.val h; have := j₁.isLt; have := j₂.isLt
+  simp only [revEdgeIdx] at hv; exact Fin.ext (by omega)
 
 /-- Reversing a loose path `P` yields a loose path of the same length with endpoints swapped and the
 same underlying vertex and edge sets. -/
@@ -343,17 +335,17 @@ def reverse (P : H.LoosePath k ℓ) : H.LoosePath k ℓ where
     rw [P.edge_eq (revEdgeIdx ℓ j)]
     have hk := P.two_le_k
     have hj := j.isLt
-    have hmul : (k - 1) * ℓ = (k - 1) * (ℓ - 1 - j.1) + (k - 1) * j.1 + (k - 1) := by
-      calc (k - 1) * ℓ = (k - 1) * ((ℓ - 1 - j.1) + j.1 + 1) := by congr 1; omega
-        _ = (k - 1) * (ℓ - 1 - j.1) + (k - 1) * j.1 + (k - 1) := by ring
+    have hmul : (k - 1) * ℓ = (k - 1) * (ℓ - 1 - j.val) + (k - 1) * j.val + (k - 1) := by
+      calc (k - 1) * ℓ = (k - 1) * ((ℓ - 1 - j.val) + j.val + 1) := by congr 1; omega
+        _ = (k - 1) * (ℓ - 1 - j.val) + (k - 1) * j.val + (k - 1) := by ring
     ext x; simp only [Set.mem_range]
     constructor
     · rintro ⟨t, ht⟩
-      refine ⟨⟨k - 1 - t.1, by omega⟩, ?_⟩
+      refine ⟨⟨k - 1 - t.val, by omega⟩, ?_⟩
       rw [← ht]; exact congrArg P.vertices (Fin.ext (by
         have := t.isLt; simp only [revVertIdx, revEdgeIdx, loosePathVertIdx_val]; omega))
     · rintro ⟨t, ht⟩
-      refine ⟨⟨k - 1 - t.1, by omega⟩, ?_⟩
+      refine ⟨⟨k - 1 - t.val, by omega⟩, ?_⟩
       rw [← ht]; exact congrArg P.vertices (Fin.ext (by
         have := t.isLt; simp only [revVertIdx, revEdgeIdx, loosePathVertIdx_val]; omega))
 
@@ -383,37 +375,37 @@ def reverse (P : H.LoosePath k ℓ) : H.LoosePath k ℓ where
   apply LoosePath.ext
   · funext i
     exact congrArg P.vertices (Fin.ext (by
-      have hi : i.1 ≤ (k - 1) * ℓ := by have := i.isLt; omega
-      change (k - 1) * ℓ - ((k - 1) * ℓ - i.1) = i.1
+      have hi : i.val ≤ (k - 1) * ℓ := by have := i.isLt; omega
+      change (k - 1) * ℓ - ((k - 1) * ℓ - i.val) = i.val
       omega))
   · funext j
     exact congrArg P.edges (Fin.ext (by
       have hj := j.isLt
-      change ℓ - 1 - (ℓ - 1 - j.1) = j.1
+      change ℓ - 1 - (ℓ - 1 - j.val) = j.val
       omega))
 
 private noncomputable def appendVerts {ℓ₁ ℓ₂ : ℕ} (P₁ : H.LoosePath k ℓ₁)
     (P₂ : H.LoosePath k ℓ₂) (i : Fin (1 + (k - 1) * (ℓ₁ + ℓ₂))) : V :=
-  if h : i.1 ≤ (k - 1) * ℓ₁ then
-    P₁.vertices ⟨i.1, by omega⟩
+  if h : i.val ≤ (k - 1) * ℓ₁ then
+    P₁.vertices ⟨i.val, by omega⟩
   else
-    P₂.vertices ⟨i.1 - (k - 1) * ℓ₁, by
+    P₂.vertices ⟨i.val - (k - 1) * ℓ₁, by
       have hi := i.isLt; have := Nat.mul_add (k - 1) ℓ₁ ℓ₂; omega⟩
 
 private lemma appendVerts_le {ℓ₁ ℓ₂ : ℕ} (P₁ : H.LoosePath k ℓ₁) (P₂ : H.LoosePath k ℓ₂)
-    {i : Fin (1 + (k - 1) * (ℓ₁ + ℓ₂))} (hi : i.1 ≤ (k - 1) * ℓ₁) :
-    appendVerts P₁ P₂ i = P₁.vertices ⟨i.1, by omega⟩ := by
+    {i : Fin (1 + (k - 1) * (ℓ₁ + ℓ₂))} (hi : i.val ≤ (k - 1) * ℓ₁) :
+    appendVerts P₁ P₂ i = P₁.vertices ⟨i.val, by omega⟩ := by
   simp [appendVerts, hi]
 
 private lemma appendVerts_ge {ℓ₁ ℓ₂ : ℕ} (P₁ : H.LoosePath k ℓ₁) (P₂ : H.LoosePath k ℓ₂)
     (hjoin : P₁.endVertex = P₂.startVertex) {i : Fin (1 + (k - 1) * (ℓ₁ + ℓ₂))}
-    (hi : (k - 1) * ℓ₁ ≤ i.1) :
-    appendVerts P₁ P₂ i = P₂.vertices ⟨i.1 - (k - 1) * ℓ₁, by
+    (hi : (k - 1) * ℓ₁ ≤ i.val) :
+    appendVerts P₁ P₂ i = P₂.vertices ⟨i.val - (k - 1) * ℓ₁, by
       have := i.isLt; have := Nat.mul_add (k - 1) ℓ₁ ℓ₂; omega⟩ := by
-  by_cases hlt : i.1 ≤ (k - 1) * ℓ₁
-  · have heq : i.1 = (k - 1) * ℓ₁ := Nat.le_antisymm hlt hi
+  by_cases hlt : i.val ≤ (k - 1) * ℓ₁
+  · have heq : i.val = (k - 1) * ℓ₁ := Nat.le_antisymm hlt hi
     rw [appendVerts_le P₁ P₂ hlt]
-    have hs : P₁.vertices ⟨i.1, by omega⟩ = P₁.endVertex := by
+    have hs : P₁.vertices ⟨i.val, by omega⟩ = P₁.endVertex := by
       rw [endVertex_def]; exact congrArg P₁.vertices (Fin.ext heq)
     rw [hs, hjoin, startVertex_def]
     exact congrArg P₂.vertices (Fin.ext (by simp; omega))
@@ -429,13 +421,13 @@ noncomputable def append {ℓ₁ ℓ₂ : ℕ} (P₁ : H.LoosePath k ℓ₁) (P�
     (appendVerts P₁ P₂)
     (by
       have hlt_absurd : ∀ {i₁ i₂ : Fin (1 + (k - 1) * (ℓ₁ + ℓ₂))},
-          i₁.1 < i₂.1 → appendVerts P₁ P₂ i₁ = appendVerts P₁ P₂ i₂ → False := by
+          i₁.val < i₂.val → appendVerts P₁ P₂ i₁ = appendVerts P₁ P₂ i₂ → False := by
         intro i₁ i₂ hlt heq
-        by_cases h2 : i₂.1 ≤ (k - 1) * ℓ₁
+        by_cases h2 : i₂.val ≤ (k - 1) * ℓ₁
         · rw [appendVerts_le P₁ P₂ (by omega), appendVerts_le P₁ P₂ h2] at heq
           have hv := congrArg Fin.val (P₁.vertices_injective heq)
           simp at hv; omega
-        · by_cases h1 : (k - 1) * ℓ₁ ≤ i₁.1
+        · by_cases h1 : (k - 1) * ℓ₁ ≤ i₁.val
           · rw [appendVerts_ge P₁ P₂ hjoin h1, appendVerts_ge P₁ P₂ hjoin (by omega)] at heq
             have hv := congrArg Fin.val (P₂.vertices_injective heq)
             simp at hv; omega
@@ -449,24 +441,24 @@ noncomputable def append {ℓ₁ ℓ₂ : ℕ} (P₁ : H.LoosePath k ℓ₁) (P�
             have hidx := congrArg Fin.val (P₁.vertices_injective hsing)
             simp at hidx; omega
       intro i₁ i₂ heq
-      rcases Nat.lt_trichotomy i₁.1 i₂.1 with hlt | hval | hgt
+      rcases Nat.lt_trichotomy i₁.val i₂.val with hlt | hval | hgt
       · exact (hlt_absurd hlt heq).elim
       · exact Fin.ext hval
       · exact (hlt_absurd hgt heq.symm).elim)
     (fun i ↦ by
-      by_cases hi : i.1 ≤ (k - 1) * ℓ₁
+      by_cases hi : i.val ≤ (k - 1) * ℓ₁
       · rw [appendVerts_le P₁ P₂ hi]; exact P₁.vertices_mem _
       · rw [appendVerts_ge P₁ P₂ hjoin (by omega)]; exact P₂.vertices_mem _)
-    (fun j ↦ if hj : j.1 < ℓ₁ then P₁.edges ⟨j.1, hj⟩
-      else P₂.edges ⟨j.1 - ℓ₁, by have := j.isLt; omega⟩)
+    (fun j ↦ if hj : j.val < ℓ₁ then P₁.edges ⟨j.val, hj⟩
+      else P₂.edges ⟨j.val - ℓ₁, by have := j.isLt; omega⟩)
     (fun j ↦ by split_ifs <;> [exact P₁.edges_mem _; exact P₂.edges_mem _])
     (fun j ↦ by
       have hk := P₁.two_le_k
       split_ifs with hj
-      · rw [P₁.edge_eq ⟨j.1, hj⟩]
-        have hle : ∀ t : Fin k, (loosePathVertIdx k (ℓ₁ + ℓ₂) j t).1 ≤ (k - 1) * ℓ₁ := fun t ↦ by
+      · rw [P₁.edge_eq ⟨j.val, hj⟩]
+        have hle : ∀ t : Fin k, (loosePathVertIdx k (ℓ₁ + ℓ₂) j t).val ≤ (k - 1) * ℓ₁ := fun t ↦ by
           have := (loosePathVertIdx_le k (ℓ₁ + ℓ₂) (by omega) j t).2
-          have : (k - 1) * (j.1 + 1) ≤ (k - 1) * ℓ₁ := Nat.mul_le_mul_left _ hj
+          have : (k - 1) * (j.val + 1) ≤ (k - 1) * ℓ₁ := Nat.mul_le_mul_left _ hj
           omega
         ext x; simp only [Set.mem_range]
         refine ⟨fun ⟨t, ht⟩ ↦ ⟨t, ?_⟩, fun ⟨t, ht⟩ ↦ ⟨t, ?_⟩⟩
@@ -474,11 +466,12 @@ noncomputable def append {ℓ₁ ℓ₂ : ℕ} (P₁ : H.LoosePath k ℓ₁) (P�
           exact congrArg P₁.vertices (Fin.ext (by simp))
         · rw [appendVerts_le P₁ P₂ (hle t)] at ht
           exact ht ▸ congrArg P₁.vertices (Fin.ext (by simp))
-      · rw [P₂.edge_eq ⟨j.1 - ℓ₁, by have := j.isLt; omega⟩]
-        have hmul : (k - 1) * ℓ₁ ≤ (k - 1) * j.1 := Nat.mul_le_mul_left _ (by omega)
-        have hge : ∀ t : Fin k, (k - 1) * ℓ₁ ≤ (loosePathVertIdx k (ℓ₁ + ℓ₂) j t).1 := fun t ↦ by
+      · rw [P₂.edge_eq ⟨j.val - ℓ₁, by have := j.isLt; omega⟩]
+        have hmul : (k - 1) * ℓ₁ ≤ (k - 1) * j.val := Nat.mul_le_mul_left _ (by omega)
+        have hge : ∀ t : Fin k, (k - 1) * ℓ₁ ≤ (loosePathVertIdx k (ℓ₁ + ℓ₂) j t).val := fun t ↦ by
           have := (loosePathVertIdx_le k (ℓ₁ + ℓ₂) (by omega) j t).1; omega
-        have hsub : (k - 1) * j.1 - (k - 1) * ℓ₁ = (k - 1) * (j.1 - ℓ₁) := (Nat.mul_sub _ _ _).symm
+        have hsub : (k - 1) * j.val - (k - 1) * ℓ₁ = (k - 1) * (j.val - ℓ₁) :=
+            (Nat.mul_sub _ _ _).symm
         ext x; simp only [Set.mem_range]
         refine ⟨fun ⟨t, ht⟩ ↦ ⟨t, ?_⟩, fun ⟨t, ht⟩ ↦ ⟨t, ?_⟩⟩
         · rw [appendVerts_ge P₁ P₂ hjoin (hge t), ← ht]
@@ -510,16 +503,16 @@ noncomputable def append {ℓ₁ ℓ₂ : ℕ} (P₁ : H.LoosePath k ℓ₁) (P�
   ext x; simp only [mem_vertexSet_iff, Set.mem_union, append, ofVertices]
   constructor
   · rintro ⟨i, rfl⟩
-    by_cases hi : i.1 ≤ (k - 1) * ℓ₁
+    by_cases hi : i.val ≤ (k - 1) * ℓ₁
     · rw [appendVerts_le P₁ P₂ hi]; exact Or.inl ⟨_, rfl⟩
     · rw [appendVerts_ge P₁ P₂ hjoin (by omega)]; exact Or.inr ⟨_, rfl⟩
   · have hmul := Nat.mul_add (k - 1) ℓ₁ ℓ₂
     rintro (⟨i, rfl⟩ | ⟨i, rfl⟩)
-    · have hi : i.1 ≤ (k - 1) * ℓ₁ := by have := i.isLt; omega
-      refine ⟨⟨i.1, by omega⟩, ?_⟩
+    · have hi : i.val ≤ (k - 1) * ℓ₁ := by have := i.isLt; omega
+      refine ⟨⟨i.val, by omega⟩, ?_⟩
       rw [appendVerts_le P₁ P₂ hi]
     · have := i.isLt
-      refine ⟨⟨(k - 1) * ℓ₁ + i.1, by omega⟩, ?_⟩
+      refine ⟨⟨(k - 1) * ℓ₁ + i.val, by omega⟩, ?_⟩
       rw [appendVerts_ge P₁ P₂ hjoin (Nat.le_add_right _ _)]
       exact congrArg P₂.vertices (Fin.ext (by simp))
 
@@ -531,8 +524,8 @@ noncomputable def append {ℓ₁ ℓ₂ : ℕ} (P₁ : H.LoosePath k ℓ₁) (P�
   constructor
   · rintro ⟨j, rfl⟩; split_ifs <;> [exact Or.inl ⟨_, rfl⟩; exact Or.inr ⟨_, rfl⟩]
   · rintro (⟨j, rfl⟩ | ⟨j, rfl⟩)
-    · refine ⟨⟨j.1, by have := j.isLt; omega⟩, by simp [j.isLt]⟩
-    · refine ⟨⟨ℓ₁ + j.1, by have := j.isLt; omega⟩, by simp⟩
+    · refine ⟨⟨j.val, by have := j.isLt; omega⟩, by simp [j.isLt]⟩
+    · refine ⟨⟨ℓ₁ + j.val, by have := j.isLt; omega⟩, by simp⟩
 
 /-- Prepend a single hyperedge `e ∈ E(H)` (enumerated by `f : Fin k → V`) before `P` at
 `f (k - 1) = P.startVertex`. -/
@@ -597,7 +590,7 @@ noncomputable def snocEdge (P : H.LoosePath k ℓ) {e : Set V} (he : e ∈ E(H))
   simp [snocEdge]
 
 private def swapZeroOne (n : ℕ) (hn : 2 ≤ n) (i : Fin n) : Fin n :=
-  if h0 : i.1 = 0 then ⟨1, hn⟩ else if h1 : i.1 = 1 then ⟨0, by omega⟩ else i
+  if h0 : i.val = 0 then ⟨1, hn⟩ else if h1 : i.val = 1 then ⟨0, by omega⟩ else i
 
 private lemma swapZeroOne_zero (n : ℕ) (hn : 2 ≤ n) :
     swapZeroOne n hn ⟨0, by omega⟩ = ⟨1, hn⟩ := by simp [swapZeroOne]
@@ -605,15 +598,16 @@ private lemma swapZeroOne_zero (n : ℕ) (hn : 2 ≤ n) :
 private lemma swapZeroOne_one (n : ℕ) (hn : 2 ≤ n) :
     swapZeroOne n hn ⟨1, hn⟩ = ⟨0, by omega⟩ := by simp [swapZeroOne]
 
-private lemma swapZeroOne_two_le {n : ℕ} {hn : 2 ≤ n} {i : Fin n} (hi : 2 ≤ i.1) :
-    swapZeroOne n hn i = i := by simp [swapZeroOne, show i.1 ≠ 0 by omega, show i.1 ≠ 1 by omega]
+private lemma swapZeroOne_two_le {n : ℕ} {hn : 2 ≤ n} {i : Fin n} (hi : 2 ≤ i.val) :
+    swapZeroOne n hn i = i := by
+        simp [swapZeroOne, show i.val ≠ 0 by omega, show i.val ≠ 1 by omega]
 
 private lemma swapZeroOne_invol (n : ℕ) (hn : 2 ≤ n) (i : Fin n) :
     swapZeroOne n hn (swapZeroOne n hn i) = i := by
   apply Fin.ext
-  by_cases h0 : i.1 = 0
+  by_cases h0 : i.val = 0
   · simp [swapZeroOne, h0]
-  · by_cases h1 : i.1 = 1
+  · by_cases h1 : i.val = 1
     · simp [swapZeroOne, h1]
     · simp [swapZeroOne, h0, h1]
 
@@ -637,7 +631,7 @@ def swapFirstEdgeVerts (P : H.LoosePath 3 ℓ) (hℓ : 0 < ℓ) : H.LoosePath 3 
     edges_mem' := P.edges_mem
     edge_eq' := fun j ↦ by
       rw [P.edge_eq j]
-      by_cases hj : j.1 = 0
+      by_cases hj : j.val = 0
       · have hσ : ∀ t : Fin 3,
             σ (loosePathVertIdx 3 ℓ j t) =
               loosePathVertIdx 3 ℓ j (swapZeroOne 3 (by decide) t) := fun t ↦ by
@@ -666,8 +660,7 @@ def swapFirstEdgeVerts (P : H.LoosePath 3 ℓ) (hℓ : 0 < ℓ) : H.LoosePath 3 
     ⟨swapZeroOne _ (by omega) i, by simp [swapZeroOne_invol, hi]⟩⟩
 
 @[simp] theorem swapFirstEdgeVerts_edgeSet (P : H.LoosePath 3 ℓ) (hℓ : 0 < ℓ) :
-    (P.swapFirstEdgeVerts hℓ).edgeSet = P.edgeSet := by
-  simp [edgeSet_def, swapFirstEdgeVerts]
+    (P.swapFirstEdgeVerts hℓ).edgeSet = P.edgeSet := by simp [edgeSet_def, swapFirstEdgeVerts]
 
 /-- For a `3`-uniform loose path `P` of positive length `0 < ℓ`, swapping the last two vertices
 `v_{2ℓ-1}` and `v_{2ℓ}` yields a loose path from `P.startVertex` to `v_{2ℓ-1}` traversing the
@@ -676,8 +669,7 @@ def swapLastEdgeVerts (P : H.LoosePath 3 ℓ) (hℓ : 0 < ℓ) : H.LoosePath 3 �
   (P.reverse.swapFirstEdgeVerts hℓ).reverse
 
 @[simp] theorem swapLastEdgeVerts_startVertex (P : H.LoosePath 3 ℓ) (hℓ : 0 < ℓ) :
-    (P.swapLastEdgeVerts hℓ).startVertex = P.startVertex := by
-  simp [swapLastEdgeVerts]
+    (P.swapLastEdgeVerts hℓ).startVertex = P.startVertex := by simp [swapLastEdgeVerts]
 
 @[simp] theorem swapLastEdgeVerts_endVertex (P : H.LoosePath 3 ℓ) (hℓ : 0 < ℓ) :
     (P.swapLastEdgeVerts hℓ).endVertex = P.vertices ⟨2 * ℓ - 1, by omega⟩ := by
@@ -685,12 +677,10 @@ def swapLastEdgeVerts (P : H.LoosePath 3 ℓ) (hℓ : 0 < ℓ) : H.LoosePath 3 �
   simp [reverse, revVertIdx]
 
 @[simp] theorem swapLastEdgeVerts_vertexSet (P : H.LoosePath 3 ℓ) (hℓ : 0 < ℓ) :
-    (P.swapLastEdgeVerts hℓ).vertexSet = P.vertexSet := by
-  simp [swapLastEdgeVerts]
+    (P.swapLastEdgeVerts hℓ).vertexSet = P.vertexSet := by simp [swapLastEdgeVerts]
 
 @[simp] theorem swapLastEdgeVerts_edgeSet (P : H.LoosePath 3 ℓ) (hℓ : 0 < ℓ) :
-    (P.swapLastEdgeVerts hℓ).edgeSet = P.edgeSet := by
-  simp [swapLastEdgeVerts]
+    (P.swapLastEdgeVerts hℓ).edgeSet = P.edgeSet := by simp [swapLastEdgeVerts]
 
 /-- Push a loose path along a subhypergraph inclusion `H.IsSubhypergraph H'`. -/
 def ofSubhypergraph {H' : Hypergraph V} (hsub : H.IsSubhypergraph H')
@@ -734,7 +724,7 @@ def toSubhypergraph (P : H.LoosePath k ℓ) : Hypergraph V where
 
 /-- The canonical loose path of length `ℓ` inside
 `(TauCeti.UniformHypergraph.loosePath k ℓ).toHypergraph` for `2 ≤ k`. -/
-def tauCetiLoosePath (hk : 2 ≤ k) (ℓ : ℕ) :
+@[expose] def tauCetiLoosePath (hk : 2 ≤ k) (ℓ : ℕ) :
     ((TauCeti.UniformHypergraph.loosePath k ℓ).toHypergraph).LoosePath k ℓ :=
   ofVertices hk
     id
@@ -749,21 +739,21 @@ def tauCetiLoosePath (hk : 2 ≤ k) (ℓ : ℕ) :
         id_eq]
       constructor
       · intro ⟨hlo, hhi⟩
-        refine ⟨⟨x.1 - (k - 1) * j.1, by omega⟩, Fin.ext ?_⟩
+        refine ⟨⟨x.val - (k - 1) * j.val, by omega⟩, Fin.ext ?_⟩
         simp only [loosePathVertIdx_val]; omega
       · rintro ⟨t, rfl⟩
         have := t.isLt; simp only [loosePathVertIdx_val]; omega)
 
 /-- Canonical hypergraph isomorphism from `(TauCeti.UniformHypergraph.loosePath k ℓ).toHypergraph`
 to the subhypergraph `P.toSubhypergraph` spanned by any `P : H.LoosePath k ℓ`. -/
-noncomputable def toTauCetiLoosePathIso (P : H.LoosePath k ℓ) :
+private noncomputable def toTauCetiLoosePathIso (P : H.LoosePath k ℓ) :
     ((TauCeti.UniformHypergraph.loosePath k ℓ).toHypergraph).Iso P.toSubhypergraph :=
   let hv : ∀ i : Fin (1 + (k - 1) * ℓ),
       i ∈ V((TauCeti.UniformHypergraph.loosePath k ℓ).toHypergraph) := fun i ↦ by
     rw [TauCeti.UniformHypergraph.toHypergraph_vertexSet]; exact Set.mem_univ i
   let e : V((TauCeti.UniformHypergraph.loosePath k ℓ).toHypergraph) ≃ V(P.toSubhypergraph) :=
     Equiv.ofBijective
-      (fun v ↦ ⟨P.vertices v.1, by rw [toSubhypergraph_vertexSet]; exact ⟨v.1, rfl⟩⟩)
+      (fun v ↦ ⟨P.vertices v.val, by rw [toSubhypergraph_vertexSet]; exact ⟨v.val, rfl⟩⟩)
       ⟨fun v₁ v₂ h ↦ Subtype.ext (P.vertices_injective (congrArg Subtype.val h)),
        fun ⟨_, ⟨i, rfl⟩⟩ ↦ ⟨⟨i, hv i⟩, rfl⟩⟩
   have hmap : ∀ j : Fin ℓ,
@@ -774,11 +764,11 @@ noncomputable def toTauCetiLoosePathIso (P : H.LoosePath k ℓ) :
       Set.mem_range]
     constructor
     · rintro ⟨v, ⟨hlo, hhi⟩, hvx⟩
-      let i : Fin (1 + (k - 1) * ℓ) := v.1
-      change (k - 1) * j.1 ≤ i.1 at hlo
-      change i.1 < (k - 1) * j.1 + k at hhi
-      refine ⟨⟨i.1 - (k - 1) * j.1, by omega⟩, ?_⟩
-      have hi : loosePathVertIdx k ℓ j ⟨i.1 - (k - 1) * j.1, by omega⟩ = i :=
+      let i : Fin (1 + (k - 1) * ℓ) := v.val
+      change (k - 1) * j.val ≤ i.val at hlo
+      change i.val < (k - 1) * j.val + k at hhi
+      refine ⟨⟨i.val - (k - 1) * j.val, by omega⟩, ?_⟩
+      have hi : loosePathVertIdx k ℓ j ⟨i.val - (k - 1) * j.val, by omega⟩ = i :=
         Fin.ext (by simp only [loosePathVertIdx_val]; omega)
       rw [hi, ← hvx]; rfl
     · rintro ⟨t, rfl⟩
@@ -814,11 +804,11 @@ variable {V : Type*} {W : Type*} {H : Hypergraph V} {H' : Hypergraph W} {k ℓ :
 `φ : H.Iso H'`. -/
 def LoosePath.mapIso (φ : H.Iso H') (P : H.LoosePath k ℓ) : H'.LoosePath k ℓ :=
   LoosePath.ofVertices P.two_le_k
-    (fun i ↦ (φ.toEquiv ⟨P.vertices i, P.vertices_mem i⟩).1)
+    (fun i ↦ (φ.toEquiv ⟨P.vertices i, P.vertices_mem i⟩).val)
     (fun i₁ i₂ h ↦ P.vertices_injective (by
       have := φ.toEquiv.injective (Subtype.ext h)
       exact congrArg Subtype.val this))
-    (fun i ↦ (φ.toEquiv ⟨P.vertices i, P.vertices_mem i⟩).2)
+    (fun i ↦ (φ.toEquiv ⟨P.vertices i, P.vertices_mem i⟩).property)
     (fun j ↦ mapSet φ.toEquiv (P.edges j))
     (fun j ↦ φ.mapSet_mem_edgeSet_iff (H.subset_vertexSet_of_mem_edgeSet (P.edges_mem j)) |>.mpr
       (P.edges_mem j))
@@ -827,17 +817,17 @@ def LoosePath.mapIso (φ : H.Iso H') (P : H.LoosePath k ℓ) : H'.LoosePath k �
       ext y; simp only [mem_mapSet_iff, Set.mem_range]
       constructor
       · rintro ⟨v, ⟨t, ht⟩, rfl⟩
-        exact ⟨t, congrArg (fun z : V(H) ↦ (φ.toEquiv z).1) (Subtype.ext ht)⟩
+        exact ⟨t, congrArg (fun z : V(H) ↦ (φ.toEquiv z).val) (Subtype.ext ht)⟩
       · rintro ⟨t, rfl⟩
         exact ⟨⟨P.vertices (loosePathVertIdx k ℓ j t),
           P.vertices_mem (loosePathVertIdx k ℓ j t)⟩, ⟨t, rfl⟩, rfl⟩)
 
 @[simp] theorem LoosePath.mapIso_startVertex (φ : H.Iso H') (P : H.LoosePath k ℓ) :
-    (P.mapIso φ).startVertex = (φ.toEquiv ⟨P.startVertex, P.startVertex_mem⟩).1 := by
+    (P.mapIso φ).startVertex = (φ.toEquiv ⟨P.startVertex, P.startVertex_mem⟩).val := by
   simp [LoosePath.mapIso, LoosePath.ofVertices, LoosePath.startVertex_def]
 
 @[simp] theorem LoosePath.mapIso_endVertex (φ : H.Iso H') (P : H.LoosePath k ℓ) :
-    (P.mapIso φ).endVertex = (φ.toEquiv ⟨P.endVertex, P.endVertex_mem⟩).1 := by
+    (P.mapIso φ).endVertex = (φ.toEquiv ⟨P.endVertex, P.endVertex_mem⟩).val := by
   simp [LoosePath.mapIso, LoosePath.ofVertices, LoosePath.endVertex_def]
 
 @[simp] theorem LoosePath.mapIso_vertexSet (φ : H.Iso H') (P : H.LoosePath k ℓ) :
@@ -848,7 +838,7 @@ def LoosePath.mapIso (φ : H.Iso H') (P : H.LoosePath k ℓ) : H'.LoosePath k �
   · rintro ⟨i, rfl⟩
     exact ⟨⟨P.vertices i, P.vertices_mem i⟩, ⟨i, rfl⟩, rfl⟩
   · rintro ⟨v, ⟨i, hi⟩, rfl⟩
-    exact ⟨i, congrArg (fun z : V(H) ↦ (φ.toEquiv z).1) (Subtype.ext hi)⟩
+    exact ⟨i, congrArg (fun z : V(H) ↦ (φ.toEquiv z).val) (Subtype.ext hi)⟩
 
 end LoosePathIso
 
@@ -916,63 +906,64 @@ theorem edge_eq (C : H.LooseCycle k ℓ) (j : Fin ℓ) :
   rw [C.edge_eq j, ← Set.image_univ, Set.ncard_image_of_injective Set.univ hi]; simp
 
 private lemma looseCycleVertIdx_eq_of_lt {k ℓ : ℕ} (hk : 2 ≤ k) (hℓ : 3 ≤ ℓ)
-    {a b : Fin ℓ} {t₁ t₂ : Fin k} (hab : a.1 < b.1)
+    {a b : Fin ℓ} {t₁ t₂ : Fin k} (hab : a.val < b.val)
     (h : looseCycleVertIdx k ℓ hk hℓ a t₁ = looseCycleVertIdx k ℓ hk hℓ b t₂) :
-    (b.1 = a.1 + 1 ∧ t₁.1 = k - 1 ∧ t₂.1 = 0) ∨
-      (a.1 = 0 ∧ b.1 + 1 = ℓ ∧ t₁.1 = 0 ∧ t₂.1 = k - 1) := by
+    (b.val = a.val + 1 ∧ t₁.val = k - 1 ∧ t₂.val = 0) ∨
+      (a.val = 0 ∧ b.val + 1 = ℓ ∧ t₁.val = 0 ∧ t₂.val = k - 1) := by
   have hv := congrArg Fin.val h; simp only [looseCycleVertIdx_val] at hv
-  have h1 : (k - 1) * (a.1 + 1) < (k - 1) * ℓ :=
+  have h1 : (k - 1) * (a.val + 1) < (k - 1) * ℓ :=
     Nat.mul_lt_mul_of_pos_left (by have := b.isLt; omega) (by omega)
-  have h2 : (k - 1) * (b.1 + 1) ≤ (k - 1) * ℓ := Nat.mul_le_mul_left _ b.isLt
+  have h2 : (k - 1) * (b.val + 1) ≤ (k - 1) * ℓ := Nat.mul_le_mul_left _ b.isLt
   rw [Nat.mul_add, mul_one] at h1 h2
-  have ha : (k - 1) * a.1 + t₁.1 < (k - 1) * ℓ := by have := t₁.isLt; omega
-  have hb : (k - 1) * b.1 + t₂.1 ≤ (k - 1) * ℓ := by have := t₂.isLt; omega
+  have ha : (k - 1) * a.val + t₁.val < (k - 1) * ℓ := by have := t₁.isLt; omega
+  have hb : (k - 1) * b.val + t₂.val ≤ (k - 1) * ℓ := by have := t₂.isLt; omega
   rw [Nat.mod_eq_of_lt ha] at hv
   rcases Nat.lt_or_eq_of_le hb with hlt | heq
   · rw [Nat.mod_eq_of_lt hlt] at hv
-    have hs : (k - 1) * (a.1 + 1) ≤ (k - 1) * b.1 := Nat.mul_le_mul_left _ hab
+    have hs : (k - 1) * (a.val + 1) ≤ (k - 1) * b.val := Nat.mul_le_mul_left _ hab
     have := t₁.isLt; rw [Nat.mul_add, mul_one] at hs
-    have heq' : (k - 1) * (a.1 + 1) = (k - 1) * b.1 := by rw [Nat.mul_add, mul_one]; omega
+    have heq' : (k - 1) * (a.val + 1) = (k - 1) * b.val := by rw [Nat.mul_add, mul_one]; omega
     exact Or.inl ⟨(Nat.mul_left_cancel (by omega) heq').symm, by omega, by omega⟩
   · rw [heq, Nat.mod_self] at hv
-    have ha0 : a.1 = 0 := by have := Nat.mul_eq_zero (n := k - 1) (m := a.1); omega
-    have heq' : (k - 1) * (b.1 + 1) = (k - 1) * ℓ := by
+    have ha0 : a.val = 0 := by have := Nat.mul_eq_zero (n := k - 1) (m := a.val); omega
+    have heq' : (k - 1) * (b.val + 1) = (k - 1) * ℓ := by
       have := t₂.isLt; rw [Nat.mul_add, mul_one]; omega
     exact Or.inr ⟨ha0, Nat.mul_left_cancel (by omega) heq', by omega, by omega⟩
 
 /-- Cyclically consecutive hyperedges `edges j` and `edges ((j + 1) % ℓ)` in a loose cycle
 intersect in the single junction vertex at the end of `edges j`. -/
 theorem edge_inter_next (C : H.LooseCycle k ℓ) (j : Fin ℓ) :
-    C.edges j ∩ C.edges ⟨(j.1 + 1) % ℓ, Nat.mod_lt _ C.length_pos⟩ =
+    C.edges j ∩ C.edges ⟨(j.val + 1) % ℓ, Nat.mod_lt _ C.length_pos⟩ =
       {C.vertices (looseCycleVertIdx k ℓ C.two_le_k C.three_le_length j
         ⟨k - 1, by have := C.two_le_k; omega⟩)} := by
   have hk := C.two_le_k; have hℓ := C.three_le_length
-  set j' : Fin ℓ := ⟨(j.1 + 1) % ℓ, Nat.mod_lt _ C.length_pos⟩
+  set j' : Fin ℓ := ⟨(j.val + 1) % ℓ, Nat.mod_lt _ C.length_pos⟩
   ext x; rw [Set.mem_inter_iff, C.edge_eq j, C.edge_eq j', Set.mem_singleton_iff]
   simp only [Set.mem_range]; constructor
   · rintro ⟨⟨t₁, rfl⟩, ⟨t₂, ht₂⟩⟩
     have hidx := C.vertices_injective ht₂
-    have ht₁_eq : t₁.1 = k - 1 := by
-      by_cases hj : j.1 + 1 < ℓ
-      · have hj' : j'.1 = j.1 + 1 := Nat.mod_eq_of_lt hj
+    have ht₁_eq : t₁.val = k - 1 := by
+      by_cases hj : j.val + 1 < ℓ
+      · have hj' : j'.val = j.val + 1 := Nat.mod_eq_of_lt hj
         have h := looseCycleVertIdx_eq_of_lt hk hℓ (by omega) hidx.symm; omega
-      · have hj_eq : j.1 + 1 = ℓ := by have := j.isLt; omega
-        have hj' : j'.1 = 0 := by simp [j', hj_eq]
+      · have hj_eq : j.val + 1 = ℓ := by have := j.isLt; omega
+        have hj' : j'.val = 0 := by simp [j', hj_eq]
         have h := looseCycleVertIdx_eq_of_lt hk hℓ (by omega) hidx; omega
     exact congrArg (fun t ↦ C.vertices (looseCycleVertIdx k ℓ hk hℓ j t)) (Fin.ext ht₁_eq)
   · rintro rfl
     refine ⟨⟨⟨k - 1, by omega⟩, rfl⟩, ⟨⟨0, by omega⟩, congrArg C.vertices (Fin.ext ?_)⟩⟩
     simp only [looseCycleVertIdx_val, add_zero]
-    by_cases hj : j.1 + 1 < ℓ
-    · rw [show j'.1 = j.1 + 1 from Nat.mod_eq_of_lt hj, Nat.mul_add, mul_one]
-    · have hj_eq : j.1 + 1 = ℓ := by have := j.isLt; omega
-      rw [show j'.1 = 0 by simp [j', hj_eq], mul_zero, Nat.zero_mod,
-        show (k - 1) * j.1 + (k - 1) = (k - 1) * ℓ by rw [← Nat.mul_add_one, hj_eq], Nat.mod_self]
+    by_cases hj : j.val + 1 < ℓ
+    · rw [show j'.val = j.val + 1 from Nat.mod_eq_of_lt hj, Nat.mul_add, mul_one]
+    · have hj_eq : j.val + 1 = ℓ := by have := j.isLt; omega
+      rw [show j'.val = 0 by simp [j', hj_eq], mul_zero, Nat.zero_mod,
+        show (k - 1) * j.val + (k - 1) = (k - 1) * ℓ by rw [← Nat.mul_add_one, hj_eq], Nat.mod_self]
 
 /-- Non-consecutive distinct hyperedges in a loose cycle are disjoint. -/
 theorem disjoint_edges_of_not_adj (C : H.LooseCycle k ℓ) {i j : Fin ℓ} (hne : i ≠ j)
-    (h1 : j.1 ≠ (i.1 + 1) % ℓ) (h2 : i.1 ≠ (j.1 + 1) % ℓ) : Disjoint (C.edges i) (C.edges j) := by
-  have haux : ∀ {a b : Fin ℓ}, a.1 < b.1 → b.1 ≠ (a.1 + 1) % ℓ → a.1 ≠ (b.1 + 1) % ℓ →
+    (h1 : j.val ≠ (i.val + 1) % ℓ) (h2 : i.val ≠ (j.val +
+        1) % ℓ) : Disjoint (C.edges i) (C.edges j) := by
+  have haux : ∀ {a b : Fin ℓ}, a.val < b.val → b.val ≠ (a.val + 1) % ℓ → a.val ≠ (b.val + 1) % ℓ →
       Disjoint (C.edges a) (C.edges b) := fun {a b} hab h1' h2' ↦
     Set.disjoint_iff.mpr fun x ⟨hxa, hxb⟩ ↦ by
       rw [C.edge_eq a] at hxa; rw [C.edge_eq b] at hxb
@@ -981,7 +972,7 @@ theorem disjoint_edges_of_not_adj (C : H.LooseCycle k ℓ) {i j : Fin ℓ} (hne 
         (C.vertices_injective ht₂).symm with ⟨hb, _, _⟩ | ⟨ha, hb, _, _⟩
       · exact h1' (by rw [Nat.mod_eq_of_lt (by have := b.isLt; omega)]; exact hb)
       · exact h2' (by rw [ha, hb, Nat.mod_self])
-  rcases Nat.lt_trichotomy i.1 j.1 with hlt | heq | hgt
+  rcases Nat.lt_trichotomy i.val j.val with hlt | heq | hgt
   · exact haux hlt h1 h2
   · exact (hne (Fin.ext heq)).elim
   · exact (haux hgt h2 h1).symm
@@ -989,11 +980,11 @@ theorem disjoint_edges_of_not_adj (C : H.LooseCycle k ℓ) {i j : Fin ℓ} (hne 
 /-- Any two distinct hyperedges of a loose cycle intersect in at most one vertex. -/
 theorem ncard_edge_inter_le_one (C : H.LooseCycle k ℓ) {i j : Fin ℓ} (hne : i ≠ j) :
     (C.edges i ∩ C.edges j).ncard ≤ 1 := by
-  by_cases h1 : j.1 = (i.1 + 1) % ℓ
-  · rw [show j = ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ C.length_pos⟩ from Fin.ext h1,
+  by_cases h1 : j.val = (i.val + 1) % ℓ
+  · rw [show j = ⟨(i.val + 1) % ℓ, Nat.mod_lt _ C.length_pos⟩ from Fin.ext h1,
       C.edge_inter_next i, Set.ncard_singleton]
-  · by_cases h2 : i.1 = (j.1 + 1) % ℓ
-    · rw [Set.inter_comm, show i = ⟨(j.1 + 1) % ℓ, Nat.mod_lt _ C.length_pos⟩ from Fin.ext h2,
+  · by_cases h2 : i.val = (j.val + 1) % ℓ
+    · rw [Set.inter_comm, show i = ⟨(j.val + 1) % ℓ, Nat.mod_lt _ C.length_pos⟩ from Fin.ext h2,
         C.edge_inter_next j, Set.ncard_singleton]
     · rw [(C.disjoint_edges_of_not_adj hne h1 h2).inter_eq, Set.ncard_empty]; exact Nat.zero_le 1
 
@@ -1034,28 +1025,28 @@ theorem vertexSet_finite (C : H.LooseCycle k ℓ) : C.vertexSet.Finite := by
 private lemma wrapped_idx_eq {k ℓ : ℕ} (hk : 2 ≤ k) (hℓ : 3 ≤ ℓ) (u : Fin (1 + (k - 1) * ℓ) → V)
     (hwrap : u ⟨0, by omega⟩ = u ⟨(k - 1) * ℓ, by omega⟩) (j : Fin ℓ) (t : Fin k) :
     u (loosePathVertIdx k ℓ j t) =
-      u ⟨(looseCycleVertIdx k ℓ hk hℓ j t).1, by
+      u ⟨(looseCycleVertIdx k ℓ hk hℓ j t).val, by
         have := (looseCycleVertIdx k ℓ hk hℓ j t).isLt; omega⟩ := by
   have hle := (loosePathVertIdx_le k ℓ (by omega) j t).2
-  have hmul : (k - 1) * (j.1 + 1) ≤ (k - 1) * ℓ := Nat.mul_le_mul_left _ j.isLt
-  by_cases hlt : (loosePathVertIdx k ℓ j t).1 < (k - 1) * ℓ
-  · have hmod : ((k - 1) * j.1 + t.1) % ((k - 1) * ℓ) = (k - 1) * j.1 + t.1 :=
+  have hmul : (k - 1) * (j.val + 1) ≤ (k - 1) * ℓ := Nat.mul_le_mul_left _ j.isLt
+  by_cases hlt : (loosePathVertIdx k ℓ j t).val < (k - 1) * ℓ
+  · have hmod : ((k - 1) * j.val + t.val) % ((k - 1) * ℓ) = (k - 1) * j.val + t.val :=
       Nat.mod_eq_of_lt (by simpa [loosePathVertIdx_val] using hlt)
     congr 1; apply Fin.ext; simp [loosePathVertIdx_val, looseCycleVertIdx_val, hmod]
-  · have heq : (loosePathVertIdx k ℓ j t).1 = (k - 1) * ℓ := by omega
-    have hval : (k - 1) * j.1 + t.1 = (k - 1) * ℓ := by simpa [loosePathVertIdx_val] using heq
-    have hmod : ((k - 1) * j.1 + t.1) % ((k - 1) * ℓ) = 0 := by rw [hval, Nat.mod_self]
+  · have heq : (loosePathVertIdx k ℓ j t).val = (k - 1) * ℓ := by omega
+    have hval : (k - 1) * j.val + t.val = (k - 1) * ℓ := by simpa [loosePathVertIdx_val] using heq
+    have hmod : ((k - 1) * j.val + t.val) % ((k - 1) * ℓ) = 0 := by rw [hval, Nat.mod_self]
     have hlhs : loosePathVertIdx k ℓ j t = ⟨(k - 1) * ℓ, by omega⟩ := Fin.ext heq
-    have hrhs : (⟨(looseCycleVertIdx k ℓ hk hℓ j t).1, by
+    have hrhs : (⟨(looseCycleVertIdx k ℓ hk hℓ j t).val, by
         have := (looseCycleVertIdx k ℓ hk hℓ j t).isLt; omega⟩ : Fin (1 + (k - 1) * ℓ)) =
         ⟨0, by omega⟩ := Fin.ext (by simp [looseCycleVertIdx_val, hmod])
     rw [hlhs, hrhs, hwrap]
 
 /-- Construct a `LooseCycle` (`2 ≤ k`, `3 ≤ ℓ`) from a wrapped `(1 + (k - 1) * ℓ)`-vertex sequence
 with `u 0 = u ((k - 1) * ℓ)` whose prefix of length `(k - 1) * ℓ` is injective. -/
-def ofWrappedVertices (hk : 2 ≤ k) (hℓ : 3 ≤ ℓ) (u : Fin (1 + (k - 1) * ℓ) → V)
+@[expose] def ofWrappedVertices (hk : 2 ≤ k) (hℓ : 3 ≤ ℓ) (u : Fin (1 + (k - 1) * ℓ) → V)
     (hwrap : u ⟨0, by omega⟩ = u ⟨(k - 1) * ℓ, by omega⟩)
-    (hu_inj : Function.Injective (fun i : Fin ((k - 1) * ℓ) ↦ u ⟨i.1, by have := i.isLt; omega⟩))
+    (hu_inj : Function.Injective (fun i : Fin ((k - 1) * ℓ) ↦ u ⟨i.val, by have := i.isLt; omega⟩))
     (hu_mem : ∀ i, u i ∈ V(H)) (edges : Fin ℓ → Set V) (he_inj : Function.Injective edges)
     (he_mem : ∀ j, edges j ∈ E(H))
     (he_eq : ∀ j : Fin ℓ,
@@ -1063,7 +1054,7 @@ def ofWrappedVertices (hk : 2 ≤ k) (hℓ : 3 ≤ ℓ) (u : Fin (1 + (k - 1) * 
     H.LooseCycle k ℓ where
   two_le_k := hk
   three_le_length := hℓ
-  vertices i := u ⟨i.1, by have := i.isLt; omega⟩
+  vertices i := u ⟨i.val, by have := i.isLt; omega⟩
   vertices_injective' := hu_inj
   vertices_mem' i := hu_mem _
   edges := edges
@@ -1085,11 +1076,11 @@ variable {V : Type*} {W : Type*} {H : Hypergraph V} {H' : Hypergraph W} {k ℓ :
 def LooseCycle.mapIso (φ : H.Iso H') (C : H.LooseCycle k ℓ) : H'.LooseCycle k ℓ where
   two_le_k := C.two_le_k
   three_le_length := C.three_le_length
-  vertices i := (φ.toEquiv ⟨C.vertices i, C.vertices_mem i⟩).1
+  vertices i := (φ.toEquiv ⟨C.vertices i, C.vertices_mem i⟩).val
   vertices_injective' := fun i₁ i₂ h ↦ C.vertices_injective (by
     have := φ.toEquiv.injective (Subtype.ext h)
     exact congrArg Subtype.val this)
-  vertices_mem' i := (φ.toEquiv ⟨C.vertices i, C.vertices_mem i⟩).2
+  vertices_mem' i := (φ.toEquiv ⟨C.vertices i, C.vertices_mem i⟩).property
   edges j := mapSet φ.toEquiv (C.edges j)
   edges_injective' := fun j₁ j₂ h ↦ C.edges_injective (by
     have hj₁ := H.subset_vertexSet_of_mem_edgeSet (C.edges_mem j₁)
@@ -1103,7 +1094,7 @@ def LooseCycle.mapIso (φ : H.Iso H') (C : H.LooseCycle k ℓ) : H'.LooseCycle k
     rw [C.edge_eq j]; ext y; simp only [mem_mapSet_iff, Set.mem_range]
     constructor
     · rintro ⟨v, ⟨t, ht⟩, rfl⟩
-      exact ⟨t, congrArg (fun z : V(H) ↦ (φ.toEquiv z).1) (Subtype.ext ht)⟩
+      exact ⟨t, congrArg (fun z : V(H) ↦ (φ.toEquiv z).val) (Subtype.ext ht)⟩
     · rintro ⟨t, rfl⟩
       exact ⟨⟨C.vertices (looseCycleVertIdx k ℓ C.two_le_k C.three_le_length j t),
         C.vertices_mem _⟩, ⟨t, rfl⟩, rfl⟩
@@ -1115,7 +1106,7 @@ def LooseCycle.mapIso (φ : H.Iso H') (C : H.LooseCycle k ℓ) : H'.LooseCycle k
   constructor
   · rintro ⟨i, rfl⟩; exact ⟨⟨C.vertices i, C.vertices_mem i⟩, ⟨i, rfl⟩, rfl⟩
   · rintro ⟨v, ⟨i, hi⟩, rfl⟩
-    exact ⟨i, congrArg (fun z : V(H) ↦ (φ.toEquiv z).1) (Subtype.ext hi)⟩
+    exact ⟨i, congrArg (fun z : V(H) ↦ (φ.toEquiv z).val) (Subtype.ext hi)⟩
 
 end LooseCycleIso
 
@@ -1226,9 +1217,9 @@ private lemma mapSet_eq_vertexSet_of_iso (φ : H.Iso H') {s : Set V} (hs : s = V
   subst hs
   ext y; simp only [mem_mapSet_iff]
   constructor
-  · rintro ⟨y', -, rfl⟩; exact (φ.toEquiv y').2
+  · rintro ⟨y', -, rfl⟩; exact (φ.toEquiv y').property
   · intro hy
-    exact ⟨φ.toEquiv.symm ⟨y, hy⟩, (φ.toEquiv.symm ⟨y, hy⟩).2,
+    exact ⟨φ.toEquiv.symm ⟨y, hy⟩, (φ.toEquiv.symm ⟨y, hy⟩).property,
       congrArg Subtype.val (φ.toEquiv.apply_symm_apply _)⟩
 
 theorem Iso.hasLooseHamiltonPath (φ : H.Iso H') (h : H.HasLooseHamiltonPath k) :
@@ -1254,18 +1245,18 @@ theorem Iso.isLooseHamiltonConnected (φ : H.Iso H') (h : H.IsLooseHamiltonConne
   intro a ha b hb hab
   let a' := φ.toEquiv.symm ⟨a, ha⟩
   let b' := φ.toEquiv.symm ⟨b, hb⟩
-  have hab' : a'.1 ≠ b'.1 := fun h' ↦ hab (by
-    have := congrArg (fun z : V(H) ↦ (φ.toEquiv z).1) (Subtype.ext h')
+  have hab' : a'.val ≠ b'.val := fun h' ↦ hab (by
+    have := congrArg (fun z : V(H) ↦ (φ.toEquiv z).val) (Subtype.ext h')
     simpa [a', b'] using this)
-  obtain ⟨ℓ, P, hstart, hend, hcov⟩ := h a'.1 a'.2 b'.1 b'.2 hab'
+  obtain ⟨ℓ, P, hstart, hend, hcov⟩ := h a'.val a'.property b'.val b'.property hab'
   refine ⟨ℓ, P.mapIso φ, ?_, ?_, ?_⟩
   · rw [LoosePath.mapIso_startVertex]
     have hae : (⟨P.startVertex, P.startVertex_mem⟩ : V(H)) = a' := Subtype.ext hstart
-    have h1 := (congrArg (fun z : V(H) ↦ (φ.toEquiv z).1) hae)
+    have h1 := (congrArg (fun z : V(H) ↦ (φ.toEquiv z).val) hae)
     exact h1.trans (by simp [a'])
   · rw [LoosePath.mapIso_endVertex]
     have hbe : (⟨P.endVertex, P.endVertex_mem⟩ : V(H)) = b' := Subtype.ext hend
-    have h2 := (congrArg (fun z : V(H) ↦ (φ.toEquiv z).1) hbe)
+    have h2 := (congrArg (fun z : V(H) ↦ (φ.toEquiv z).val) hbe)
     exact h2.trans (by simp [b'])
   · rw [LoosePath.mapIso_vertexSet, mapSet_eq_vertexSet_of_iso φ hcov]
 
@@ -1283,8 +1274,8 @@ private lemma mem_cubeHypergraph_vertexSet (k n : ℕ) (v : Fin n → Fin k) :
 
 private def coordPermEquiv (k n : ℕ) (σ : Equiv.Perm (Fin n)) :
     V(cubeHypergraph k n) ≃ V(cubeHypergraph k n) where
-  toFun x := ⟨fun j ↦ x.1 (σ.symm j), mem_cubeHypergraph_vertexSet k n _⟩
-  invFun y := ⟨fun i ↦ y.1 (σ i), mem_cubeHypergraph_vertexSet k n _⟩
+  toFun x := ⟨fun j ↦ x.val (σ.symm j), mem_cubeHypergraph_vertexSet k n _⟩
+  invFun y := ⟨fun i ↦ y.val (σ i), mem_cubeHypergraph_vertexSet k n _⟩
   left_inv x := Subtype.ext (funext fun i ↦ by simp)
   right_inv y := Subtype.ext (funext fun j ↦ by simp)
 
@@ -1320,19 +1311,19 @@ def cubeHypergraphCoordPermIso (k n : ℕ) (σ : Equiv.Perm (Fin n)) :
 
 @[simp] theorem cubeHypergraphCoordPermIso_apply (k n : ℕ) (σ : Equiv.Perm (Fin n))
     (x : V(cubeHypergraph k n)) :
-    (cubeHypergraphCoordPermIso k n σ).apply x = fun j ↦ x.1 (σ.symm j) := by
+    (cubeHypergraphCoordPermIso k n σ).apply x = fun j ↦ x.val (σ.symm j) := by
   rw [Iso.apply_def, cubeHypergraphCoordPermIso, Iso.ofBijectiveEdges_toEquiv]; rfl
 
 @[simp] theorem cubeHypergraphCoordPermIso_symm_apply (k n : ℕ) (σ : Equiv.Perm (Fin n))
     (y : V(cubeHypergraph k n)) :
-    (cubeHypergraphCoordPermIso k n σ).symm.apply y = fun i ↦ y.1 (σ i) := by
+    (cubeHypergraphCoordPermIso k n σ).symm.apply y = fun i ↦ y.val (σ i) := by
   rw [Iso.apply_def, Iso.symm_toEquiv, cubeHypergraphCoordPermIso, Iso.ofBijectiveEdges_toEquiv]
   rfl
 
 private def valuePermEquiv (k n : ℕ) (τ : Fin n → Equiv.Perm (Fin k)) :
     V(cubeHypergraph k n) ≃ V(cubeHypergraph k n) where
-  toFun x := ⟨fun j ↦ τ j (x.1 j), mem_cubeHypergraph_vertexSet k n _⟩
-  invFun y := ⟨fun j ↦ (τ j).symm (y.1 j), mem_cubeHypergraph_vertexSet k n _⟩
+  toFun x := ⟨fun j ↦ τ j (x.val j), mem_cubeHypergraph_vertexSet k n _⟩
+  invFun y := ⟨fun j ↦ (τ j).symm (y.val j), mem_cubeHypergraph_vertexSet k n _⟩
   left_inv x := Subtype.ext (funext fun j ↦ by simp)
   right_inv y := Subtype.ext (funext fun j ↦ by simp)
 
@@ -1343,7 +1334,7 @@ private theorem mapSet_valuePermEquiv {k n : ℕ} (τ : Fin n → Equiv.Perm (Fi
   ext y; simp only [mem_mapSet_iff, mem_cubeLineEdge_iff]
   constructor
   · rintro ⟨x', hx', rfl⟩ j hj
-    change τ j (x'.1 j) = τ j (x j)
+    change τ j (x'.val j) = τ j (x j)
     rw [hx' j hj]
   · intro hy
     refine ⟨(valuePermEquiv k n τ).symm ⟨y, mem_cubeHypergraph_vertexSet k n y⟩, ?_, ?_⟩
@@ -1368,12 +1359,12 @@ def cubeHypergraphCoordValuePermIso (k n : ℕ) (τ : Fin n → Equiv.Perm (Fin 
 
 @[simp] theorem cubeHypergraphCoordValuePermIso_apply (k n : ℕ) (τ : Fin n → Equiv.Perm (Fin k))
     (x : V(cubeHypergraph k n)) :
-    (cubeHypergraphCoordValuePermIso k n τ).apply x = fun j ↦ τ j (x.1 j) := by
+    (cubeHypergraphCoordValuePermIso k n τ).apply x = fun j ↦ τ j (x.val j) := by
   rw [Iso.apply_def, cubeHypergraphCoordValuePermIso, Iso.ofBijectiveEdges_toEquiv]; rfl
 
 @[simp] theorem cubeHypergraphCoordValuePermIso_symm_apply (k n : ℕ)
     (τ : Fin n → Equiv.Perm (Fin k)) (y : V(cubeHypergraph k n)) :
-    (cubeHypergraphCoordValuePermIso k n τ).symm.apply y = fun j ↦ (τ j).symm (y.1 j) := by
+    (cubeHypergraphCoordValuePermIso k n τ).symm.apply y = fun j ↦ (τ j).symm (y.val j) := by
   rw [Iso.apply_def, Iso.symm_toEquiv, cubeHypergraphCoordValuePermIso,
     Iso.ofBijectiveEdges_toEquiv]
   rfl
@@ -1435,8 +1426,8 @@ private lemma mem_cubeLineEdge_two_two_iff (i : Fin 2) (u v : Fin 2 → Fin 2)
   by_cases hxi : x i = u i
   · exact Or.inl (funext fun r ↦ if hr : r = i then hr ▸ hxi.symm else (hx r hr).symm)
   · have hxv : x i = v i := Fin.ext (by
-      have h1 : (u i).1 ≠ (v i).1 := fun h ↦ hne (Fin.ext h)
-      have h2 : (x i).1 ≠ (u i).1 := fun h ↦ hxi (Fin.ext h)
+      have h1 : (u i).val ≠ (v i).val := fun h ↦ hne (Fin.ext h)
+      have h2 : (x i).val ≠ (u i).val := fun h ↦ hxi (Fin.ext h)
       omega)
     exact Or.inr (funext fun r ↦
       if hr : r = i then hr ▸ hxv.symm else (hdiff r hr).symm.trans (hx r hr).symm)

@@ -11,7 +11,8 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 
 import PaperLib.Analysis.PDE.NeumannSemigroup.Basic
-import PaperLib.Analysis.Spectral.CompactCoercive
+import TauCeti.Analysis.InnerProductSpace.Variational.MinMax
+import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 import TauCeti.Analysis.Sobolev.W1p.InfiniteDimensional
 import TauCeti.Analysis.Sobolev.W1p.Zero
 
@@ -22,7 +23,7 @@ Variational spectral theory for the Neumann Laplacian on open subsets `Ω ⊆ �
 directly on the Sobolev Hilbert space `W^{1,2}(Ω) = TauCeti.W1p volume Ω 2`, using the
 Courant–Fischer min-max eigenvalues and negative inertia index from
 `PaperLib.Analysis.Spectral.VariationalInertia` and the compact coercive spectral sequence from
-`PaperLib.Analysis.Spectral.CompactCoercive`.
+`TauCeti.Analysis.InnerProductSpace.Variational.Spectrum`.
 
 ## Main declarations
 
@@ -43,6 +44,12 @@ Courant–Fischer min-max eigenvalues and negative inertia index from
   `TauCeti.PDE.neumannCounting_eq_ncard`, `TauCeti.PDE.neumannCounting_mono`,
   `TauCeti.PDE.neumannCounting_ge_of_finrank`, `TauCeti.PDE.neumannEigenvalue_le_of_finrank`,
   `TauCeti.PDE.neumannEigenvalue_lt_iff`: core spectral and counting characterizations.
+
+## References
+
+* Xiang He, Renjin Jiang, Fanghua Lin, Zuoqin Wang, *New Qualitative and Quantitative Estimates
+  for Neumann Eigenvalues toward Pólya's Conjecture*, arXiv:2610.19455 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -65,26 +72,26 @@ def neumannDirichletBilin (Ω : Opens (EuclideanSpace ℝ (Fin n))) :
     LinearMap.BilinForm ℝ (W1p volume Ω 2) :=
   LinearMap.mk₂ ℝ (fun u v ↦ ⟪W1p.gradient u, W1p.gradient v⟫_ℝ)
     (fun u₁ u₂ v ↦ by
-      simp only [← W1p.gradientL_apply, map_add, inner_add_left])
+      simp only [map_add, inner_add_left])
     (fun c u v ↦ by
-      simp only [← W1p.gradientL_apply, map_smul, real_inner_smul_left, smul_eq_mul])
+      simp only [map_smul, real_inner_smul_left, smul_eq_mul])
     (fun u v₁ v₂ ↦ by
-      simp only [← W1p.gradientL_apply, map_add, inner_add_right])
+      simp only [map_add, inner_add_right])
     (fun c u v ↦ by
-      simp only [← W1p.gradientL_apply, map_smul, real_inner_smul_right, smul_eq_mul])
+      simp only [map_smul, real_inner_smul_right, smul_eq_mul])
 
 /-- The `L²(Ω)` bilinear form `(u, v) ↦ ⟪u, v⟫_{L²(Ω)}` on `W^{1,2}(Ω)`. -/
 def neumannL2Bilin (Ω : Opens (EuclideanSpace ℝ (Fin n))) :
     LinearMap.BilinForm ℝ (W1p volume Ω 2) :=
   LinearMap.mk₂ ℝ (fun u v ↦ ⟪W1p.value u, W1p.value v⟫_ℝ)
     (fun u₁ u₂ v ↦ by
-      simp only [← W1p.valueL_apply, map_add, inner_add_left])
+      simp only [map_add, inner_add_left])
     (fun c u v ↦ by
-      simp only [← W1p.valueL_apply, map_smul, real_inner_smul_left, smul_eq_mul])
+      simp only [map_smul, real_inner_smul_left, smul_eq_mul])
     (fun u v₁ v₂ ↦ by
-      simp only [← W1p.valueL_apply, map_add, inner_add_right])
+      simp only [map_add, inner_add_right])
     (fun c u v ↦ by
-      simp only [← W1p.valueL_apply, map_smul, real_inner_smul_right, smul_eq_mul])
+      simp only [map_smul, real_inner_smul_right, smul_eq_mul])
 
 /-- The `k`-th variational Neumann eigenvalue `μ_k(Ω)` (`0`-indexed, so `μ_0(Ω) = 0 ≤ μ_1(Ω) ≤ ⋯`
 on domains of finite volume), defined via the Courant–Fischer min-max formula on `W^{1,2}(Ω)`. -/
@@ -143,7 +150,7 @@ theorem neumannL2Bilin_isPosDefOn_top (Ω : Opens (EuclideanSpace ℝ (Fin n))) 
   intro u _ hu
   rw [neumannL2Bilin_self]
   refine sq_pos_of_ne_zero (norm_ne_zero_iff.mpr fun h0 ↦ hu (W1p.ext_value ?_))
-  simpa [← W1p.valueL_apply] using h0
+  simpa using h0
 
 /-- Every variational Neumann eigenvalue is nonnegative. -/
 theorem neumannEigenvalue_nonneg (Ω : Opens (EuclideanSpace ℝ (Fin n))) (k : ℕ) :
@@ -198,7 +205,7 @@ theorem neumannEigenvalue_zero_eq_zero {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     intro h0
     have hval : (W1p.value c₁ : EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[volume.restrict (Ω : Set _)]
         0 := by
-      rw [h0, ← W1p.valueL_apply, map_zero]
+      rw [h0, map_zero]
       exact Lp.coeFn_zero _ _ _
     have h1 := Lp.coeFn_const (2 : ℝ≥0∞)
       (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))) (1 : ℝ)
@@ -216,8 +223,7 @@ theorem neumannEigenvalue_zero_eq_zero {Ω : Opens (EuclideanSpace ℝ (Fin n))}
   have hdim : Module.finrank ℝ (Submodule.span ℝ {c₁}) = 0 + 1 := finrank_span_singleton hc₁_ne
   refine neumannEigenvalue_le_of_finrank (W := Submodule.span ℝ {c₁}) hdim fun u hu _ ↦ ?_
   obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.mp hu
-  rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply, show W1p.gradient c₁ = 0 from
-    W1p.gradient_const 1, smul_zero, norm_zero]
+  rw [map_smul, show W1p.gradient c₁ = 0 from W1p.gradient_const 1, smul_zero, norm_zero]
   simp
 
 end Definitions
@@ -249,49 +255,16 @@ theorem mul_norm_value_sq_le_norm_gradient_sq_of_ortho
     (k : ℕ) (v : W1p volume Ω 2)
     (hortho : ∀ i < k, ⟪basis i, W1p.value v⟫_ℝ = 0) :
     μ k * ‖W1p.value v‖ ^ 2 ≤ ‖W1p.gradient v‖ ^ 2 := by
-  let c : ℕ → ℝ := fun j ↦ basis.repr (W1p.value v) j
-  have hc_eq (j : ℕ) : c j = ⟪basis j, W1p.value v⟫_ℝ := basis.repr_apply_apply (W1p.value v) j
-  have hgram (N : ℕ) : ∑ j ∈ Finset.range N, μ j * (c j) ^ 2 ≤ ‖W1p.gradient v‖ ^ 2 := by
-    let sN : W1p volume Ω 2 := ∑ j ∈ Finset.range N, c j • eigvec j
-    have hnn : 0 ≤ neumannDirichletBilin Ω (v - sN) (v - sN) := by
-      rw [neumannDirichletBilin_self]; positivity
-    have hae (i j : ℕ) :
-        neumannDirichletBilin Ω (eigvec i) (eigvec j) = if i = j then μ i else 0 := by
-      rw [heig i (eigvec j), neumannL2Bilin_apply, hval i, hval j,
-        orthonormal_inner_eq_ite basis.orthonormal i j]
-      split_ifs <;> ring
-    have hsNv : neumannDirichletBilin Ω sN v = ∑ j ∈ Finset.range N, μ j * (c j) ^ 2 := by
-      simp only [sN, map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
-        heig, neumannL2Bilin_apply, hval, ← hc_eq]
-      refine Finset.sum_congr rfl fun j _ ↦ by ring
-    have hvsN : neumannDirichletBilin Ω v sN = ∑ j ∈ Finset.range N, μ j * (c j) ^ 2 := by
-      rw [(neumannDirichletBilin_symm Ω).eq v sN, hsNv]
-    have hsNsN : neumannDirichletBilin Ω sN sN = ∑ j ∈ Finset.range N, μ j * (c j) ^ 2 := by
-      simp only [sN, map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
-        hae]
-      refine Finset.sum_congr rfl fun j hj ↦ ?_
-      have hinner : (∑ x ∈ Finset.range N, c x * if x = j then μ x else 0) = c j * μ j := by
-        rw [Finset.sum_eq_single j (fun x _ hxj ↦ by simp [hxj]) (fun h ↦ (h hj).elim)]
-        simp
-      rw [hinner]; ring
-    have hexp : neumannDirichletBilin Ω (v - sN) (v - sN) =
-        ‖W1p.gradient v‖ ^ 2 - ∑ j ∈ Finset.range N, μ j * (c j) ^ 2 := by
-      simp only [map_sub, LinearMap.sub_apply, neumannDirichletBilin_self, hsNv, hvsN, hsNsN]
-      ring
-    linarith
-  have hpartial (N : ℕ) : μ k * ∑ j ∈ Finset.range N, (c j) ^ 2 ≤ ‖W1p.gradient v‖ ^ 2 := by
-    rw [Finset.mul_sum]
-    refine (Finset.sum_le_sum fun j _ ↦ ?_).trans (hgram N)
-    by_cases hjk : j < k
-    · have hcj : c j = 0 := by rw [hc_eq, hortho j hjk]
-      simp [hcj]
-    · exact mul_le_mul_of_nonneg_right (hmono (not_lt.mp hjk)) (sq_nonneg _)
-  have hparseval : HasSum (fun j : ℕ ↦ (c j) ^ 2) (‖W1p.value v‖ ^ 2) := by
-    have h := lp.hasSum_norm (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)
-      (basis.repr (W1p.value v))
-    rw [ENNReal.toReal_ofNat, Real.rpow_two, basis.repr.norm_map] at h
-    exact h.congr_fun fun j ↦ by simp [c, Real.norm_eq_abs, sq_abs]
-  exact le_of_tendsto (hparseval.tendsto_sum_nat.const_mul (μ k)) (Eventually.of_forall hpartial)
+  have h := TauCeti.mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero
+    (B := neumannDirichletBilin Ω)
+    (J := (W1p.value (mu := volume) (Omega := Ω) (p := 2)).toLinearMap)
+    (u := eigvec) (kappa := μ) (c := μ k)
+    (fun u w ↦ (neumannDirichletBilin_symm Ω).eq u w)
+    (fun w ↦ by rw [RCLike.re_to_real, neumannDirichletBilin_self]; positivity)
+    basis hval
+    (fun j w ↦ heig j w)
+    (fun j hj ↦ hortho j (lt_of_not_ge fun hkj ↦ hj.not_ge (hmono hkj)))
+  rwa [RCLike.re_to_real, neumannDirichletBilin_self] at h
 
 /-- Monotone downward-closed finite subsets of `ℕ` are initial segments `Set.Iio N`. -/
 private theorem setOf_lt_eq_Iio_ncard {μ : ℕ → ℝ} {lam : ℝ} (hmono : Monotone μ)
@@ -342,10 +315,10 @@ theorem neumannEigenvalue_and_counting_of_hilbertBasis
   have heig_val : ∀ k, neumannEigenvalue Ω k = μ k := fun k ↦ by
     rw [neumannEigenvalue_def]
     refine LinearMap.BilinForm.courantFischer_eq_eigenvalue_of_b_orthonormal
-      (neumannL2Bilin_isPosDefOn_top Ω) (e := fun i : Fin (k + 1) ↦ eigvec i.1)
-      (μ := fun i : Fin (k + 1) ↦ μ i.1) (fun _ _ hij ↦ hmono hij)
-      (fun i ↦ ⟨trivial, fun v _ ↦ heig i.1 v⟩)
-      (fun i j ↦ by simpa [Fin.ext_iff] using hortho i.1 j.1)
+      (neumannL2Bilin_isPosDefOn_top Ω) (e := fun i : Fin (k + 1) ↦ eigvec i.val)
+      (μ := fun i : Fin (k + 1) ↦ μ i.val) (fun _ _ hij ↦ hmono hij)
+      (fun i ↦ ⟨trivial, fun v _ ↦ heig i.val v⟩)
+      (fun i j ↦ by simpa [Fin.ext_iff] using hortho i.val j.val)
       (fun v _ hv ↦ ?_)
     rw [neumannL2Bilin_self, neumannDirichletBilin_self]
     exact hcomp k v fun i hi ↦ by
@@ -363,7 +336,7 @@ theorem neumannEigenvalue_and_counting_of_hilbertBasis
     change k ∈ {j : ℕ | μ j < lam} ↔ k ∈ Set.Iio N
     rw [hIio]
   have hcomp_neg : ∀ v ∈ (⊤ : Submodule ℝ (W1p volume Ω 2)),
-      (∀ i : Fin N, neumannL2Bilin Ω (eigvec i.1) v = 0) →
+      (∀ i : Fin N, neumannL2Bilin Ω (eigvec i.val) v = 0) →
       0 ≤ (neumannDirichletBilin Ω - lam • neumannL2Bilin Ω) v v := by
     intro v _ hv
     have hge : lam ≤ μ N := not_lt.mp fun h ↦ (lt_irrefl N) ((hlt_iff N).mp h)
@@ -376,17 +349,17 @@ theorem neumannEigenvalue_and_counting_of_hilbertBasis
   have hbdd : BddAbove ((neumannDirichletBilin Ω - lam • neumannL2Bilin Ω).negDefDims ⊤) :=
     LinearMap.BilinForm.bddAbove_negDefDims_of_forall_le N fun W hW _ hNeg ↦
       LinearMap.BilinForm.finrank_le_of_isNegDefOn_of_nonneg_on_ortho (b := neumannL2Bilin Ω)
-        (e := fun i : Fin N ↦ eigvec i.1) hcomp_neg hW hNeg
+        (e := fun i : Fin N ↦ eigvec i.val) hcomp_neg hW hNeg
   have hcnt : neumannCounting Ω lam = N := by
     rw [neumannCounting_def]
     refine LinearMap.BilinForm.negInertiaIndex_eq_of_b_orthonormal_neg_eigenvecs
-      (b := neumannL2Bilin Ω) (e := fun i : Fin N ↦ eigvec i.1)
-      (μ := fun i : Fin N ↦ μ i.1 - lam)
+      (b := neumannL2Bilin Ω) (e := fun i : Fin N ↦ eigvec i.val)
+      (μ := fun i : Fin N ↦ μ i.val - lam)
       (fun i ↦ ⟨trivial, fun v _ ↦ by
-        simp only [LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, heig i.1 v]
+        simp only [LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, heig i.val v]
         ring⟩)
-      (fun i ↦ sub_neg.mpr ((hlt_iff i.1).mpr i.2))
-      (fun i j ↦ by simpa [Fin.ext_iff] using hortho i.1 j.1)
+      (fun i ↦ sub_neg.mpr ((hlt_iff i.val).mpr i.isLt))
+      (fun i j ↦ by simpa [Fin.ext_iff] using hortho i.val j.val)
       hcomp_neg
   exact ⟨hbdd, hcnt⟩
 
@@ -398,7 +371,7 @@ with `neumannEigenvalue Ω`. -/
 theorem exists_neumann_hilbertBasis (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))) :
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2))) :
     ∃ (basis : HilbertBasis ℕ ℝ (Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n))))))
       (μ : ℕ → ℝ) (eigvec : ℕ → W1p volume Ω 2),
       (∀ k, 0 ≤ μ k) ∧
@@ -409,29 +382,27 @@ theorem exists_neumann_hilbertBasis (hn : 1 ≤ n)
         neumannDirichletBilin Ω (eigvec k) v = μ k * neumannL2Bilin Ω (eigvec k) v) ∧
       ∀ k, μ k = neumannEigenvalue Ω k := by
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
-  have hdense : DenseRange (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) :=
+  have hdense : DenseRange (W1p.value (mu := volume) (Omega := Ω) (p := 2)) :=
     (W1p0.denseRange_valueL_two (mu := volume) (Omega := Ω)).mono <| by
       rintro _ ⟨w, rfl⟩
-      exact ⟨(w : W1p volume Ω 2), by rw [W1p.valueL_apply, W1p0.valueL_apply]⟩
+      exact ⟨(w : W1p volume Ω 2), (W1p0.valueL_apply w).symm⟩
   have hinf :
       ¬ FiniteDimensional ℝ (Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n))))) := by
     intro hfin
-    have hinj : Function.Injective (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) :=
-      fun u v h ↦ W1p.ext_value (by simpa only [W1p.valueL_apply] using h)
+    have hinj : Function.Injective (W1p.value (mu := volume) (Omega := Ω) (p := 2)) :=
+      fun _ _ h ↦ W1p.ext_value h
     exact W1p.not_finiteDimensional (mu := volume) (Omega := Ω) (p := 2) hne
       (Module.Finite.of_injective
-        (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).toLinearMap hinj)
-  obtain ⟨basis, kappa, eigvec, _, hmono_k, htend_k, hvalL, heig_k, -⟩ :=
-    (isCoercive_neumannForm Ω one_pos).exists_hilbertBasis_nat_forall_apply_eq_smul_inner
+        (W1p.value (mu := volume) (Omega := Ω) (p := 2)).toLinearMap hinj)
+  obtain ⟨basis, kappa, eigvec, hmono_k, htend_k, _, hval, heig_k, -⟩ :=
+    (isCoercive_neumannForm Ω one_pos).exists_hilbertBasis_nat_monotone
       hK hdense (neumannForm_symm Ω 1) hinf
-  have hval (k : ℕ) : W1p.value (eigvec k) = basis k := by
-    simpa only [W1p.valueL_apply] using hvalL k
   let μ : ℕ → ℝ := fun k ↦ kappa k - 1
   have heig : ∀ (k : ℕ) (v : W1p volume Ω 2),
       neumannDirichletBilin Ω (eigvec k) v = μ k * neumannL2Bilin Ω (eigvec k) v := by
     intro k v
     have h := heig_k k v
-    simp only [neumannForm_apply, W1p.valueL_apply, one_mul] at h
+    simp only [neumannForm_apply, one_mul] at h
     simp only [neumannDirichletBilin_apply, neumannL2Bilin_apply, μ]
     linarith
   have hnn : ∀ k, 0 ≤ μ k := fun k ↦ by
@@ -450,7 +421,7 @@ theorem exists_neumann_hilbertBasis (hn : 1 ≤ n)
 theorem monotone_neumannEigenvalue (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))) :
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2))) :
     Monotone (neumannEigenvalue Ω) := by
   obtain ⟨_, μ, _, _, hmono, _, _, _, hμ⟩ := exists_neumann_hilbertBasis hn hne hK
   intro i j hij
@@ -462,7 +433,7 @@ theorem monotone_neumannEigenvalue (hn : 1 ≤ n)
 theorem tendsto_neumannEigenvalue_atTop (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))) :
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2))) :
     Tendsto (neumannEigenvalue Ω) atTop atTop := by
   obtain ⟨_, μ, _, _, _, htend, _, _, hμ⟩ := exists_neumann_hilbertBasis hn hne hK
   exact htend.congr hμ
@@ -471,7 +442,7 @@ theorem tendsto_neumannEigenvalue_atTop (hn : 1 ≤ n)
 theorem finite_setOf_neumannEigenvalue_lt (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))) (lam : ℝ) :
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2))) (lam : ℝ) :
     {k : ℕ | neumannEigenvalue Ω k < lam}.Finite := by
   obtain ⟨M, hM⟩ :=
     (tendsto_atTop.mp (tendsto_neumannEigenvalue_atTop hn hne hK) lam).exists_forall_of_atTop
@@ -483,7 +454,7 @@ theorem finite_setOf_neumannEigenvalue_lt (hn : 1 ≤ n)
 theorem neumannCounting_eq_ncard (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))) (lam : ℝ) :
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2))) (lam : ℝ) :
     neumannCounting Ω lam = ({k : ℕ | neumannEigenvalue Ω k < lam}).ncard := by
   obtain ⟨basis, μ, eigvec, _, hmono, htend, hval, heig, hμ⟩ :=
     exists_neumann_hilbertBasis hn hne hK
@@ -494,7 +465,7 @@ theorem neumannCounting_eq_ncard (hn : 1 ≤ n)
 private theorem bddAbove_neumannNegDefDims (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))) (lam : ℝ) :
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2))) (lam : ℝ) :
     BddAbove ((neumannDirichletBilin Ω - lam • neumannL2Bilin Ω).negDefDims ⊤) := by
   obtain ⟨basis, μ, eigvec, _, hmono, htend, hval, heig, _⟩ :=
     exists_neumann_hilbertBasis hn hne hK
@@ -504,7 +475,7 @@ private theorem bddAbove_neumannNegDefDims (hn : 1 ≤ n)
 theorem neumannCounting_mono (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
     {lam₁ lam₂ : ℝ} (h : lam₁ ≤ lam₂) :
     neumannCounting Ω lam₁ ≤ neumannCounting Ω lam₂ := by
   rw [neumannCounting_eq_ncard hn hne hK lam₁, neumannCounting_eq_ncard hn hne hK lam₂]
@@ -516,7 +487,7 @@ subspace on which `‖∇u‖² < λ ‖u‖²`. -/
 theorem neumannCounting_ge_of_finrank (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
     {lam : ℝ} {W : Submodule ℝ (W1p volume Ω 2)} [Module.Finite ℝ W]
     (hW : ∀ u ∈ W, u ≠ 0 → ‖W1p.gradient u‖ ^ 2 < lam * ‖W1p.value u‖ ^ 2) :
     Module.finrank ℝ W ≤ neumannCounting Ω lam := by
@@ -531,7 +502,7 @@ theorem neumannCounting_ge_of_finrank (hn : 1 ≤ n)
 theorem neumannEigenvalue_lt_iff (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
     (k : ℕ) (lam : ℝ) :
     neumannEigenvalue Ω k < lam ↔ k + 1 ≤ neumannCounting Ω lam := by
   rw [neumannCounting_eq_ncard hn hne hK lam]
@@ -549,7 +520,7 @@ theorem one_le_neumannCounting_of_pos (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
     (hfin : volume (Ω : Set (EuclideanSpace ℝ (Fin n))) < ⊤)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
     {lam : ℝ} (hlam : 0 < lam) :
     1 ≤ neumannCounting Ω lam := by
   rw [← neumannEigenvalue_lt_iff hn hne hK 0 lam, neumannEigenvalue_zero_eq_zero hne hfin]

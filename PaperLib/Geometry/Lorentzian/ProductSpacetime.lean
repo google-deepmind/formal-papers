@@ -18,6 +18,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Smoothness
 import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
 import TauCeti.Geometry.Manifold.VectorField.Prod
 
 /-!
@@ -51,6 +52,12 @@ spacetime splittings along smooth diffeomorphisms.
   `TauCeti.Manifold.exists_isGloballyHyperbolic_isSmoothSpacetimeSplitting`: diffeomorphism
   transport of Lorentzian spacetimes, yielding a globally hyperbolic structure on any manifold
   diffeomorphic to `M × ℝ`.
+
+## References
+
+* Marica Minucci, Juan Antonio Valiente Kroon, *On the non-linear stability of the Cosmological
+  region of the Schwarzschild-de Sitter spacetime*, arXiv:2302.04004 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -71,16 +78,6 @@ variable
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   {n : ℕ∞ω} {g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)}
-
-/-- `WithMetric g` inherits Hausdorffness from `M` via `WithMetric.homeomorph g`. -/
-instance [T2Space M] : T2Space (WithMetric g) :=
-  (WithMetric.homeomorph g).symm.t2Space
-
-/-- `WithMetric g` inherits preconnectedness from `M` via `WithMetric.homeomorph g`. -/
-instance [PreconnectedSpace M] : PreconnectedSpace (WithMetric g) :=
-  PreconnectedSpace.mk <| by
-    rw [← (WithMetric.homeomorph g).symm.surjective.range_eq, ← image_univ]
-    exact isPreconnected_univ.image _ (WithMetric.homeomorph g).symm.continuous.continuousOn
 
 /-- `WithMetric g` inherits local compactness from `M` via `WithMetric.homeomorph g`. -/
 instance [LocallyCompactSpace M] : LocallyCompactSpace (WithMetric g) :=
@@ -1159,7 +1156,7 @@ def TimeOrientation.pullbackDiffeomorph
         refine hcomp.congr fun x ↦ ?_
         refine TotalSpace.ext (Φ.symm_apply_apply x).symm ?_
         change HEq (mfderiv I₂ I₁ Φ.symm (Φ x) (τ (Φ x)))
-          (tangentMap I₂ I₁ Φ.symm ⟨Φ x, τ (Φ x)⟩).2
+          (tangentMap I₂ I₁ Φ.symm ⟨Φ x, τ (Φ x)⟩).snd
         simp only [tangentMap]
         rfl }
   timelike x := by

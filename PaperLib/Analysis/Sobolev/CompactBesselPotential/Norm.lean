@@ -9,7 +9,11 @@ import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.Analysis.Fourier.L2Multiplier
+import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+import TauCeti.Analysis.Fourier.L2Multiplier.L1
+import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 import TauCeti.Analysis.Fourier.MihlinHormander
 import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
@@ -80,9 +84,10 @@ theorem besselPotentialNorm_def (q : ℝ≥0∞) (β : ℝ) (f : E → F) :
 private lemma lp_pairing_eq {p : ℝ≥0∞} [hp : Fact (1 ≤ p)]
     (v : Lp F p (volume : Measure E)) {f : E → F} (hvf : v =ᵐ[volume] f) (φ : 𝓢(E, ℂ)) :
     Integrable (fun x ↦ φ x • f x) volume ∧ (v : 𝓢'(E, F)) φ = ∫ x, φ x • f x := by
-  have : (1 - p⁻¹)⁻¹.HolderConjugate p := (ENNReal.HolderConjugate.inv_one_sub_inv' hp.out).symm
+  have hconj : (1 - p⁻¹)⁻¹.HolderConjugate p :=
+    (ENNReal.HolderConjugate.inv_one_sub_inv' hp.out).symm
   have hφv : Integrable (fun x ↦ φ x • v x) volume :=
-    memLp_one_iff_integrable.1 ((φ.memLp (1 - p⁻¹)⁻¹ (μ := volume)).smul (Lp.memLp v))
+    memLp_one_iff_integrable.1 ((φ.memLp (1 - p⁻¹)⁻¹ hconj.ne_zero volume).smul (Lp.memLp v))
   have hae : (fun x ↦ φ x • v x) =ᵐ[volume] fun x ↦ φ x • f x := hvf.mono fun _ h ↦ by simp [h]
   exact ⟨hφv.congr hae, (Lp.toTemperedDistribution_apply v φ).trans (integral_congr_ae hae)⟩
 
@@ -160,7 +165,8 @@ theorem besselPotentialNorm_congr_ae {q : ℝ≥0∞} {β : ℝ} {f g : E → F}
       (hmem.locallyIntegrable hq) (lp_pairing_eq v hmem.coeFn_toLp) (by simp)]
     exact eLpNorm_congr_ae hmem.coeFn_toLp
   · rw [show eLpNorm f q volume = ⊤ from
-        by_contra fun h ↦ hmem (memLp_iff.mpr (lt_top_iff_ne_top.mpr h)),
+        by_contra fun h ↦ hmem ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hq).ne').mpr
+          (lt_top_iff_ne_top.mpr h)),
       eq_top_iff, ← not_lt, besselPotentialNorm_lt_top_iff]
     rintro ⟨_, u, g, hloc, hu, hg⟩
     simp only [besselPotential_zero, ContinuousLinearMap.id_apply] at hg
@@ -238,7 +244,7 @@ theorem besselPotentialNorm_lp_eq_enorm {p q : ℝ≥0∞} [hp : Fact (1 ≤ p)]
 `SchwartzMap.toBesselPotentialSpaceCLM β q f`. -/
 theorem besselPotentialNorm_schwartzMap_eq {q : ℝ≥0∞} [hq : Fact (1 ≤ q)] (β : ℝ) (f : 𝓢(E, F)) :
     besselPotentialNorm q β (f : E → F) = ‖SchwartzMap.toBesselPotentialSpaceCLM β q f‖ₑ := by
-  rw [← besselPotentialNorm_congr_ae (f.coeFn_toLp q volume)]
+  rw [← besselPotentialNorm_congr_ae (f.coeFn_toLp (zero_lt_one.trans_le hq.out).ne' volume)]
   have hmem : MemSobolev β q ((f.toLp q (volume : Measure E) : 𝓢'(E, F))) := by
     rw [Lp.toTemperedDistribution_toLp_eq]; exact f.memSobolev
   rw [besselPotentialNorm_lp_eq_enorm (f.toLp q volume) hmem]; congr 1
@@ -289,7 +295,7 @@ theorem besselPotentialNorm_two_eq_eLpNorm_fourier_of_integrable (β : ℝ) {f :
       ofReal_norm, MeasureTheory.Lp.eNorm_def]
     exact eLpNorm_congr_ae hmem.coeFn_toLp
   · rw [show eLpNorm _ 2 volume = ⊤ from by_contra fun h ↦
-        hmem (memLp_iff.mpr (lt_top_iff_ne_top.mpr h)),
+        hmem ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr (lt_top_iff_ne_top.mpr h)),
       eq_top_iff, ← not_lt, besselPotentialNorm_lt_top_iff]
     rintro ⟨_, u, g, -, hu, hg⟩
     rw [show u = (v : 𝓢'(E, F)) by ext φ; rw [(hu φ).2, (lp_pairing_eq v hvf φ).2]] at hg

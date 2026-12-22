@@ -48,6 +48,11 @@ insertion slot, under standard Lean axioms.
   `Equiv.Perm.gapLevelLiuInsert_zero`, `Equiv.Perm.gapLevelLiuInsert_eq_formPerm`:
   generalized Liu insertion bijection `Perm (Fin n) × Fin (n + 1) ≃ Perm (Fin (n + 1))`.
 * `Equiv.Perm.gapLevelLiuInsert_witness_fin3`: concrete non-vacuity witness on `Fin 3` -> `Fin 4`.
+
+## References
+
+* Kaimei Huang, Sherry H. F. Yan, *Further results on $r$-Euler-Mahonian statistics*,
+  arXiv:2501.12083 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

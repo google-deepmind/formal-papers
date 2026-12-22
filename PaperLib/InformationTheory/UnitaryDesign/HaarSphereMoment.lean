@@ -37,6 +37,12 @@ and exact `k`-th moments of `TauCeti.Probability.uniformSphereMeasure (Euclidean
   `Matrix.integral_unitaryGroup_apply_eq_uniformSphereMeasure`,
   `Matrix.haarStateMoment_fin_two_witness`: exact complex unit-sphere Haar `k`-th moment theorem,
   unitary-group orbit pushforward, and concrete `Fin 2` witness.
+
+## References
+
+* Wai-Keong Mok, Tobias Haug, Wen Wei Ho, John Preskill, *Nature is stingy: Universality of
+  Scrooge ensembles in quantum many-body systems*, arXiv:2601.00266 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -393,17 +399,18 @@ private lemma sum_prod_perm_eq_prod_fullCycleType :
         refine (Equiv.sum_comp eFun _).symm.trans <| Finset.sum_congr rfl fun ⟨I₁, I₂⟩ _ ↦ ?_
         rw [← Equiv.prod_comp eSplit, Fintype.prod_sum_type]; congr 1
         · exact Finset.prod_congr rfl fun y _ ↦ by
-            have h1 : eSplit.symm (π y.1) = Sum.inl (σ y) := eSplit.injective (by simp [eSplit, σ])
+            have h1 : eSplit.symm (π y.val) = Sum.inl (σ y) :=
+                eSplit.injective (by simp [eSplit, σ])
             simp [eFun, eSplit, h1]
         · exact Finset.prod_congr rfl fun y _ ↦ by
-            have h2 : eSplit.symm (π y.1) = Sum.inr (σc y) :=
+            have h2 : eSplit.symm (π y.val) = Sum.inr (σc y) :=
               eSplit.injective (by simp [eSplit, σc])
             simp [eFun, eSplit, h2]
       rw [hfactor, Equiv.Perm.fullCycleType_eq_add_subtypePerm π p hp,
         Multiset.map_add, Multiset.prod_add]; congr 1
       · let x₀' : {y // p y} := ⟨x₀, Equiv.Perm.SameCycle.refl π x₀⟩
         have htrans : ∀ y : {y // p y}, σ.SameCycle x₀' y := fun y ↦
-          Equiv.Perm.sameCycle_subtypePerm.mpr y.2
+          Equiv.Perm.sameCycle_subtypePerm.mpr y.property
         obtain ⟨q, hq⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_pos_iff.mpr ⟨x₀'⟩).ne'
         have hper : Function.minimalPeriod (⇑σ) x₀' = q + 1 := by
           rw [Equiv.Perm.minimalPeriod_eq_natCard_of_forall_sameCycle σ htrans,
@@ -428,7 +435,7 @@ private lemma sum_prod_perm_eq_prod_fullCycleType :
             Finset.sum_congr rfl fun I _ ↦ (Equiv.prod_comp eOrb _).symm.trans <|
               Finset.prod_congr rfl fun j _ ↦ by simp [hconj j]
         rw [hsum_eq, sum_prod_finRotate A q,
-          Equiv.Perm.fullCycleType_of_forall_sameCycle σ htrans, hq]; simp
+          (Equiv.Perm.fullCycleType_eq_singleton_iff σ).mpr ⟨⟨x₀', htrans⟩, hq⟩]; simp
       · have hlt : Fintype.card {y // ¬ p y} < m := by
           have := Fintype.card_subtype_compl p
           have : 0 < Fintype.card {y // p y} :=
@@ -657,8 +664,8 @@ private lemma integral_stdGaussian_complex_pow_mul_star (m n : ℕ) :
     push_cast; rw [pow_add]; ring
   have hmeas : AEStronglyMeasurable (fun u : sphere (0 : ℂ) 1 ↦ (u : ℂ) ^ m * (star (u : ℂ)) ^ n)
       (TauCeti.Probability.uniformSphereMeasure ℂ) :=
-    ((continuous_subtype_val.pow m).mul
-      ((continuous_star.comp continuous_subtype_val).pow n)).aestronglyMeasurable
+    ((continuous_subtypeVal.pow m).mul
+      ((continuous_star.comp continuous_subtypeVal).pow n)).aestronglyMeasurable
   rw [integral_stdGaussian_of_posHomog_pow hmeas hhomog, Complex.finrank_real_complex]
   by_cases hmn : m = n
   · subst hmn; simp only [↓reduceIte, ← two_mul]
@@ -679,7 +686,7 @@ private lemma integral_stdGaussian_complex_pow_mul_star (m n : ℕ) :
       have hdC : ((m : ℂ) - (n : ℂ)) ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast hmn)
       rw [show star (ζ : ℂ) = Complex.exp (-(θ : ℂ) * Complex.I) by
           simp [ζ, ← Complex.exp_conj, Complex.conj_ofReal],
-        ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add,
+        ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul, ← Complex.exp_add,
         show (m : ℂ) * ((θ : ℂ) * Complex.I) + (n : ℂ) * (-(θ : ℂ) * Complex.I) =
           (Real.pi : ℂ) * Complex.I by
             simp only [θ, Complex.ofReal_div, Complex.ofReal_sub, Complex.ofReal_natCast]
@@ -721,10 +728,10 @@ private lemma card_perm_comp_eq {d : Type*} [Fintype d] [DecidableEq d] {k : ℕ
   · rw [ite_eq_left_iff.mpr fun h ↦ absurd hbal h]
     have hsymm (f : ∀ a : d, {r : Fin k // J r = a} ≃ {r : Fin k // I r = a})
         {a b : d} (hab : a = b) (x : {s // I s = a}) :
-        ((f a).symm x).1 = ((f b).symm ⟨x.1, hab ▸ x.2⟩).1 := by subst hab; rfl
+        ((f a).symm x).val = ((f b).symm ⟨x.val, hab ▸ x.property⟩).val := by subst hab; rfl
     have hfwd (f : ∀ a : d, {r : Fin k // J r = a} ≃ {r : Fin k // I r = a})
         {a b : d} (hab : a = b) (x : {r // J r = a}) :
-        (f a x).1 = (f b ⟨x.1, hab ▸ x.2⟩).1 := by subst hab; rfl
+        (f a x).val = (f b ⟨x.val, hab ▸ x.property⟩).val := by subst hab; rfl
     let eFib : {π : Equiv.Perm (Fin k) // (fun r ↦ I (π r)) = J} ≃
         (∀ a : d, {r : Fin k // J r = a} ≃ {r : Fin k // I r = a}) :=
       { toFun := fun ⟨π, hπ⟩ a ↦
@@ -733,16 +740,16 @@ private lemma card_perm_comp_eq {d : Type*} [Fintype d] [DecidableEq d] {k : ℕ
             left_inv := fun ⟨r, _⟩ ↦ Subtype.ext (π.symm_apply_apply r)
             right_inv := fun ⟨s, _⟩ ↦ Subtype.ext (π.apply_symm_apply s) }
         invFun := fun f ↦
-          ⟨⟨fun r ↦ (f (J r) ⟨r, rfl⟩).1, fun s ↦ ((f (I s)).symm ⟨s, rfl⟩).1,
+          ⟨⟨fun r ↦ (f (J r) ⟨r, rfl⟩).val, fun s ↦ ((f (I s)).symm ⟨s, rfl⟩).val,
             fun r ↦ by
               dsimp only
-              rw [hsymm f (f (J r) ⟨r, rfl⟩).2]
+              rw [hsymm f (f (J r) ⟨r, rfl⟩).property]
               exact congrArg Subtype.val ((f (J r)).symm_apply_apply ⟨r, rfl⟩),
             fun s ↦ by
               dsimp only
-              rw [hfwd f ((f (I s)).symm ⟨s, rfl⟩).2]
+              rw [hfwd f ((f (I s)).symm ⟨s, rfl⟩).property]
               exact congrArg Subtype.val ((f (I s)).apply_symm_apply ⟨s, rfl⟩)⟩,
-            funext fun r ↦ (f (J r) ⟨r, rfl⟩).2⟩
+            funext fun r ↦ (f (J r) ⟨r, rfl⟩).property⟩
         left_inv := fun ⟨_, _⟩ ↦ by ext r; rfl
         right_inv := fun f ↦ funext fun a ↦ Equiv.ext fun ⟨r, hr⟩ ↦ by cases hr; rfl }
     rw [← Fintype.card_subtype, Fintype.card_congr eFib, Fintype.card_pi]
@@ -817,9 +824,9 @@ theorem integral_uniformSphereMeasure_tensorPower_pureState {d : Type*} [Fintype
       (fun φ : sphere (0 : EuclideanSpace ℂ d) 1 ↦ ∏ r : Fin k, φ.val (I r) * star (φ.val (J r)))
       (TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℂ d)) :=
     (continuous_finsetProd _ fun r _ ↦
-      ((EuclideanSpace.proj (I r)).continuous.comp continuous_subtype_val).mul
+      ((EuclideanSpace.proj (I r)).continuous.comp continuous_subtypeVal).mul
         (continuous_star.comp ((EuclideanSpace.proj (J r)).continuous.comp
-          continuous_subtype_val))).aestronglyMeasurable
+          continuous_subtypeVal))).aestronglyMeasurable
   have hpolar := integral_stdGaussian_of_posHomog_pow
     (f := fun z : EuclideanSpace ℂ d ↦ ∏ r : Fin k, z (I r) * star (z (J r))) hmeas hhomog
   rw [show Module.finrank ℝ (EuclideanSpace ℂ d) = 2 * Fintype.card d by
@@ -845,7 +852,7 @@ theorem map_unitaryGroup_apply_eq_uniformSphereMeasure {d : Type*} [Fintype d] [
     (TauCeti.haarProb (Matrix.unitaryGroup d ℂ)).map
         (fun U : Matrix.unitaryGroup d ℂ ↦ UnitaryGroup.toLinearIsometryEquiv U • e₀) =
       TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℂ d) := by
-  have : Nontrivial (EuclideanSpace ℂ d) := ⟨⟨e₀.1, 0, ne_zero_of_mem_sphere one_ne_zero e₀⟩⟩
+  have : Nontrivial (EuclideanSpace ℂ d) := ⟨⟨e₀.val, 0, ne_zero_of_mem_sphere one_ne_zero e₀⟩⟩
   let μU := TauCeti.haarProb (Matrix.unitaryGroup d ℂ)
   let μS := TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℂ d)
   let act : Matrix.unitaryGroup d ℂ × sphere (0 : EuclideanSpace ℂ d) 1 →
@@ -867,7 +874,7 @@ theorem map_unitaryGroup_apply_eq_uniformSphereMeasure {d : Type*} [Fintype d] [
           Subtype.map fR (fun x hx ↦ mem_sphere_zero_iff_norm.mpr
             ((fR.norm_map x).trans (mem_sphere_zero_iff_norm.mp hx))) φ := Subtype.ext (by
         change ((UnitaryGroup.toLinearIsometryEquiv U • φ : sphere (0 : EuclideanSpace ℂ d) 1) :
-          EuclideanSpace ℂ d) = UnitaryGroup.toLinearIsometryEquiv U φ.1; simp)
+          EuclideanSpace ℂ d) = UnitaryGroup.toLinearIsometryEquiv U φ.val; simp)
       simp_rw [ind, hfun]
       rw [← lintegral_map (measurable_const.indicator hs)
         (fR.continuous.measurable.subtype_map _), fR.map_uniformSphereMeasure,
@@ -879,7 +886,7 @@ theorem map_unitaryGroup_apply_eq_uniformSphereMeasure {d : Type*} [Fintype d] [
         ∫⁻ U, ind (act (U, φ)) ∂μU = (μU.map (fun U ↦ act (U, e₀))) s := by
       obtain ⟨g, hg⟩ := MulAction.exists_smul_eq
         (EuclideanSpace ℂ d ≃ₗᵢ[ℂ] EuclideanSpace ℂ d) e₀ φ
-      obtain ⟨V, rfl⟩ := UnitaryGroup.toLinearIsometryEquiv_surjective g
+      obtain ⟨V, rfl⟩ := UnitaryGroup.toLinearIsometryEquiv.surjective g
       rw [show (fun U : Matrix.unitaryGroup d ℂ ↦ ind (act (U, φ))) =
           fun U ↦ ind (act (U * V, e₀)) from funext fun U ↦ by
             simp only [act, ← hg, map_mul, mul_smul],

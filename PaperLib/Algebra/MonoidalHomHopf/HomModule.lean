@@ -29,6 +29,11 @@ of Hom-modules over a commutative ring `R`, following Caenepeel–Goyvaerts
   `MonoidalHom.instHomLeftModuleSelf`, `MonoidalHom.instHomRightModuleSelf`,
   `MonoidalHom.instHomBimoduleSelf`, `MonoidalHom.instHomLeftModuleTensorProduct`,
   `MonoidalHom.instHomRightModuleTensorProduct`, `MonoidalHom.instHomBimoduleTensorProduct`.
+
+## References
+
+* Serkan Karaçuha, *Covariant Differential Calculus Over Monoidal Hom-Hopf Algebras*,
+  arXiv:1905.10639 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

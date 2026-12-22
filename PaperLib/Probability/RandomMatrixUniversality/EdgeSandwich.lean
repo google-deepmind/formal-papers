@@ -91,7 +91,7 @@ theorem isClosed_hermTopEigLeSet (N : ℕ) (r : ℝ) : IsClosed (hermTopEigLeSet
     refine ⟨hM, fun v ↦ ?_⟩
     let U : Matrix (Fin N) (Fin N) ℂ := (hM.eigenvectorUnitary : Matrix (Fin N) (Fin N) ℂ)
     let w : Fin N → ℂ := Uᴴ *ᵥ v
-    have hU_mul : U * Uᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hM.eigenvectorUnitary.2
+    have hU_mul : U * Uᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hM.eigenvectorUnitary.property
     have hspec : M = (U * Matrix.diagonal fun i ↦ (hM.eigenvalues i : ℂ)) * Uᴴ := by
       have hs := hM.spectral_theorem
       rw [Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose] at hs

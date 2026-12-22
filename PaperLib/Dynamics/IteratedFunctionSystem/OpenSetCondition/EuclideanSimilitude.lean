@@ -53,6 +53,11 @@ $\mathbb{R}^d = \mathrm{EuclideanSpace}\;\mathbb{R}\;(\mathrm{Fin}\;d)$:
   `Dynamics.euclideanSelfSimilarMeasure_eq_sum_stoppingWords`,
   `Dynamics.euclideanSelfSimilarMeasure_wordMap_image_ge`,
   `Dynamics.exists_bounded_overlap_euclideanOSC`.
+
+## References
+
+* Yongtao Wang, *Tangent measures of self-similar sets satisfying the strong separation
+  condition*, arXiv:2603.16467 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

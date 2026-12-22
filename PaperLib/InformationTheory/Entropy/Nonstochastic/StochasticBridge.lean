@@ -96,6 +96,11 @@ quantizer:
   `PaperLib.InformationTheory.maximalGuessingLeakageBase_uniformQuantizer_mul_le`,
   `PaperLib.InformationTheory.maximalGuessingLeakage_uniformQuantizer_mul_le`.
 - `PaperLib.InformationTheory.exists_zChannel_stochasticMaximalLeakage_and_sibson`.
+
+## References
+
+* Ni Ding, Farhad Farokhi, *Measuring Information Leakage in Non-stochastic Brute-Force
+  Guessing*, arXiv:2107.01113 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -562,45 +567,45 @@ private lemma exists_approx_stochasticMaximalLeakageBase {α β : Type*} [Fintyp
     have hsimp : ((M : ℝ) / ((M : ℝ) + 1)) * (p₀ / M) = p₀ / ((M : ℝ) + 1) := by
       field_simp [hM_pos.ne']
     exact hsimp ▸ hdiv_lt.le
-  let Γ := Σ x : {x : α // x ∈ S}, Fin (k x.1)
+  let Γ := Σ x : {x : α // x ∈ S}, Fin (k x.val)
   have hΓ : Nonempty Γ := ⟨⟨⟨x₀, hx₀_mem⟩, ⟨0, hk_pos x₀ hx₀_mem⟩⟩⟩
   let raw : Γ × α × β → ℝ≥0∞ := fun t ↦
-    if t.1.1.1 = t.2.1 then P (t.2.1, t.2.2) / (k t.2.1 : ℝ≥0∞) else 0
-  have hsum_x : ∀ (x : {x : α // x ∈ S}) (j : Fin (k x.1)) (y : β),
-      (∑ x' : α, raw (⟨x, j⟩, x', y)) = P (x.1, y) / (k x.1 : ℝ≥0∞) := fun x j y ↦ by
+    if t.1.1.val = t.2.1 then P (t.2.1, t.2.2) / (k t.2.1 : ℝ≥0∞) else 0
+  have hsum_x : ∀ (x : {x : α // x ∈ S}) (j : Fin (k x.val)) (y : β),
+      (∑ x' : α, raw (⟨x, j⟩, x', y)) = P (x.val, y) / (k x.val : ℝ≥0∞) := fun x j y ↦ by
     dsimp [raw]
-    rw [Finset.sum_eq_single x.1
+    rw [Finset.sum_eq_single x.val
       (fun x' _ hx' ↦ ite_eq_right fun h ↦ hx' h.symm)
       (fun hx ↦ absurd (Finset.mem_univ _) hx), ite_eq_left rfl]
-  have hsum_x_real : ∀ (x : {x : α // x ∈ S}) (j : Fin (k x.1)) (y : β),
-      (∑ x' : α, (raw (⟨x, j⟩, x', y)).toReal) = (P (x.1, y)).toReal / k x.1 := fun x j y ↦ by
+  have hsum_x_real : ∀ (x : {x : α // x ∈ S}) (j : Fin (k x.val)) (y : β),
+      (∑ x' : α, (raw (⟨x, j⟩, x', y)).toReal) = (P (x.val, y)).toReal / k x.val := fun x j y ↦ by
     have hne : ∀ x' ∈ Finset.univ, raw (⟨x, j⟩, x', y) ≠ ⊤ := fun x' _ ↦ by
       dsimp [raw]
       split_ifs with h
       · rw [← h]
         exact ENNReal.div_ne_top (P.apply_ne_top _)
-          (Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp (hk_pos x.1 x.2)))
+          (Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp (hk_pos x.val x.property)))
       · exact ENNReal.zero_ne_top
     rw [← ENNReal.toReal_sum hne, hsum_x x j y, ENNReal.toReal_div, ENNReal.toReal_natCast]
   have hraw_sum : ∑ t : Γ × α × β, raw t = 1 := by
     rw [Fintype.sum_prod_type]
     simp_rw [Fintype.sum_prod_type]
     rw [Fintype.sum_sigma]
-    have hinner : ∀ (x : {x : α // x ∈ S}) (j : Fin (k x.1)),
-        (∑ x' : α, ∑ y : β, raw (⟨x, j⟩, x', y)) = P.map Prod.fst x.1 / (k x.1 : ℝ≥0∞) := by
+    have hinner : ∀ (x : {x : α // x ∈ S}) (j : Fin (k x.val)),
+        (∑ x' : α, ∑ y : β, raw (⟨x, j⟩, x', y)) = P.map Prod.fst x.val / (k x.val : ℝ≥0∞) := by
       intro x j
       rw [Finset.sum_comm]
       simp_rw [hsum_x x j, ← ENNReal.sum_div, ← PMF.map_fst_apply_fintype]
     simp_rw [hinner, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     have hcancel : ∀ x : {x : α // x ∈ S},
-        (k x.1 : ℝ≥0∞) * (P.map Prod.fst x.1 / (k x.1 : ℝ≥0∞)) = P.map Prod.fst x.1 := by
+        (k x.val : ℝ≥0∞) * (P.map Prod.fst x.val / (k x.val : ℝ≥0∞)) = P.map Prod.fst x.val := by
       intro x
-      have hk0 : (k x.1 : ℝ≥0∞) ≠ 0 :=
-        Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp (hk_pos x.1 x.2))
+      have hk0 : (k x.val : ℝ≥0∞) ≠ 0 :=
+        Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp (hk_pos x.val x.property))
       exact ENNReal.mul_div_cancel' (fun h ↦ absurd h hk0)
         (fun h ↦ absurd h (ENNReal.natCast_ne_top _))
     simp_rw [hcancel]
-    have hsub : (∑ x : {x : α // x ∈ S}, P.map Prod.fst x.1) = ∑ x : α, P.map Prod.fst x := by
+    have hsub : (∑ x : {x : α // x ∈ S}, P.map Prod.fst x.val) = ∑ x : α, P.map Prod.fst x := by
       refine (Finset.sum_coe_sort S fun x ↦ P.map Prod.fst x).trans ?_
       exact Finset.sum_subset (Finset.subset_univ S) fun x _ hx ↦ hnot_mem x hx
     rw [hsub]
@@ -623,7 +628,7 @@ private lemma exists_approx_stochasticMaximalLeakageBase {α β : Type*} [Fintyp
         (fun h ↦ absurd h (ENNReal.natCast_ne_top _))
     · rw [apply_eq_zero_of_map_fst_eq_zero P (hnot_mem x' hx') y]
       refine Finset.sum_eq_zero fun x _ ↦ Finset.sum_eq_zero fun j _ ↦ ?_
-      exact ite_eq_right fun h ↦ hx' (by rw [← h]; exact x.2)
+      exact ite_eq_right fun h ↦ hx' (by rw [← h]; exact x.property)
   have hmk : IsStochasticMarkov PUXY := by
     rw [isStochasticMarkov_def]
     rintro ⟨⟨x, hx⟩, j⟩ x' y

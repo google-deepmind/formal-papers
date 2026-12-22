@@ -589,13 +589,15 @@ private theorem edgePair_figureEightPDCode :
       (PerfectMatching.mk figureEightMatchingPerm (by decide) (by decide))).val
       ((PDCode.crossingSlotEquiv 4) (j, figureEightWord.outgoingSlot j p))
   rw [PerfectMatching.congr_val_apply, symm_apply_apply, PerfectMatching.val_mk]
-  have hs0 (k : Fin 4) (hk : figureEightWord[k.1].1 = 0) : strand figureEightWord[k.1].1 = 0 :=
+  have hs0 (k : Fin 4) (hk : figureEightWord[k.val].1 = 0) : strand figureEightWord[k.val].1 = 0 :=
     Fin.ext (by simp [hk])
-  have hs1 (k : Fin 4) (hk : figureEightWord[k.1].1 = 1) : strand figureEightWord[k.1].1 = 1 :=
+  have hs1 (k : Fin 4) (hk : figureEightWord[k.val].1 = 1) : strand figureEightWord[k.val].1 = 1 :=
     Fin.ext (by simp [hk])
-  have hss0 (k : Fin 4) (hk : figureEightWord[k.1].1 = 0) : strandSucc figureEightWord[k.1].1 = 1 :=
+  have hss0 (k : Fin 4) (hk : figureEightWord[k.val].1 =
+      0) : strandSucc figureEightWord[k.val].1 = 1 :=
     Fin.ext (by simp [hk])
-  have hss1 (k : Fin 4) (hk : figureEightWord[k.1].1 = 1) : strandSucc figureEightWord[k.1].1 = 2 :=
+  have hss1 (k : Fin 4) (hk : figureEightWord[k.val].1 =
+      1) : strandSucc figureEightWord[k.val].1 = 2 :=
     Fin.ext (by simp [hk])
   have hj_cases : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 := by fin_cases j <;> simp
   rcases figureEightWord.mem_crossingsAt.mp hj with rfl | rfl

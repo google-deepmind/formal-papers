@@ -23,6 +23,11 @@ mod-4 autocorrelation identities for the Case-(B) parabolic configuration on
   `Finset.CaseBParabola.false_of_rowSum_C_eq_zero`,
   `Finset.CaseBParabola.false_of_colSum_C_eq_zero`,
   `Finset.CaseBParabola.c_lineProj_mod8`, and `Finset.CaseBParabola.autocorr_C_mod4`.
+
+## References
+
+* Stephen P. Humphries, Nathan L. Nicholson, *Difference sets disjoint from a subgroup II:
+  groups of order $4p^2$*, arXiv:2103.09892 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

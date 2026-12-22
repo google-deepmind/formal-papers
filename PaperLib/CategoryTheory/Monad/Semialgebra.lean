@@ -51,6 +51,11 @@ axioms.
    - `CategoryTheory.Monad.setExceptWeakDistributiveLaw`,
      `CategoryTheory.Monad.not_isStrong_setExceptWeakDistributiveLaw`: weak distributive law of
      `setTypeMonad` over `exceptTypeMonad E` even when no strong Beck distributive law exists.
+
+## References
+
+* Daniela Petrişan, Ralph Sarkis, *Semialgebras and Weak Distributive Laws*, arXiv:2106.13489
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

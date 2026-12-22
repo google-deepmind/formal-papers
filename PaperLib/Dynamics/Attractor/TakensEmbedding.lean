@@ -65,6 +65,8 @@ differential, flow, forward-delay, and backward-delay smooth embeddings.
 
 * F. Takens, *Detecting strange attractors in turbulence*, in Dynamical Systems and Turbulence,
   Warwick 1980, Lecture Notes in Math. 898, Springer, 1981, pp. 366–381, Theorems 1 and 3.
+* Yiting Duan, Yi Guo, Jack Yang, Ming Yin, *Causal Discovery in Symmetric Dynamic Systems with
+  Convergent Cross Mapping*, arXiv:2505.04815 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,13 +87,13 @@ diffeomorphism `φ` and a smooth scalar observable `h`, sending `x ∈ M` to
 `(h(x), h(φ(x)), …, h(φ^{m - 1}(x))) ∈ EuclideanSpace ℝ (Fin m)`. -/
 noncomputable def delayReconstruction
     (φ : M ≃ₘ^∞⟮I, I⟯ M) (h : C^∞⟮I, M; ℝ⟯) (m : ℕ) (x : M) : EuclideanSpace ℝ (Fin m) :=
-  WithLp.toLp 2 (fun k : Fin m ↦ h (φ^[k.1] x))
+  WithLp.toLp 2 (fun k : Fin m ↦ h (φ^[k.val] x))
 
 /-- Unapplied definitional characterization of `delayReconstruction`. -/
 theorem delayReconstruction_def
     (φ : M ≃ₘ^∞⟮I, I⟯ M) (h : C^∞⟮I, M; ℝ⟯) (m : ℕ) :
     delayReconstruction φ h m =
-      fun x ↦ WithLp.toLp 2 (fun k : Fin m ↦ h (φ^[k.1] x)) := by
+      fun x ↦ WithLp.toLp 2 (fun k : Fin m ↦ h (φ^[k.val] x)) := by
   rfl
 
 /-- Pointwise evaluation of `delayReconstruction`. -/
@@ -99,13 +101,13 @@ theorem delayReconstruction_def
 theorem delayReconstruction_apply
     (φ : M ≃ₘ^∞⟮I, I⟯ M) (h : C^∞⟮I, M; ℝ⟯) (m : ℕ) (x : M) :
     delayReconstruction φ h m x =
-      WithLp.toLp 2 (fun k : Fin m ↦ h (φ^[k.1] x)) := by
+      WithLp.toLp 2 (fun k : Fin m ↦ h (φ^[k.val] x)) := by
   rfl
 
-/-- The `k`-th coordinate of the discrete delay reconstruction map is `h (φ^[k.1] x)`. -/
+/-- The `k`-th coordinate of the discrete delay reconstruction map is `h (φ^[k.val] x)`. -/
 theorem delayReconstruction_ofLp
     (φ : M ≃ₘ^∞⟮I, I⟯ M) (h : C^∞⟮I, M; ℝ⟯) (m : ℕ) (x : M) (k : Fin m) :
-    (delayReconstruction φ h m x).ofLp k = h (φ^[k.1] x) := by
+    (delayReconstruction φ h m x).ofLp k = h (φ^[k.val] x) := by
   rfl
 
 private theorem contMDiff_iterate_diffeomorph (φ : M ≃ₘ^∞⟮I, I⟯ M) (k : ℕ) :
@@ -120,10 +122,10 @@ theorem contMDiff_delayReconstruction
     (φ : M ≃ₘ^∞⟮I, I⟯ M) (h : C^∞⟮I, M; ℝ⟯) (m : ℕ) :
     ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) ∞ (delayReconstruction φ h m) := by
   have hpi : ContMDiff I 𝓘(ℝ, Fin m → ℝ) ∞
-      (fun x : M ↦ fun k : Fin m ↦ h (φ^[k.1] x)) :=
-    contMDiff_pi_module_iff.mpr fun k ↦ h.contMDiff.comp (contMDiff_iterate_diffeomorph φ k.1)
+      (fun x : M ↦ fun k : Fin m ↦ h (φ^[k.val] x)) :=
+    contMDiff_pi_module_iff.mpr fun k ↦ h.contMDiff.comp (contMDiff_iterate_diffeomorph φ k.val)
   have heq : ((EuclideanSpace.equiv (Fin m) ℝ).symm : (Fin m → ℝ) → EuclideanSpace ℝ (Fin m)) ∘
-      (fun x : M ↦ fun k : Fin m ↦ h (φ^[k.1] x)) =
+      (fun x : M ↦ fun k : Fin m ↦ h (φ^[k.val] x)) =
       delayReconstruction φ h m := by
     funext x
     rfl
@@ -149,7 +151,7 @@ theorem delayReconstruction_apply_of_parity
     delayReconstruction φ h m (g x) = ε • delayReconstruction φ h m x := by
   ext k
   simp only [delayReconstruction_apply, WithLp.ofLp_toLp, PiLp.smul_apply, smul_eq_mul]
-  rw [iterate_commute_apply hcomm k.1 x, hhg (φ^[k.1] x)]
+  rw [iterate_commute_apply hcomm k.val x, hhg (φ^[k.val] x)]
 
 /-- A nontrivial symmetry map commuting with `φ` and leaving `h` invariant (`ε = 1`, even parity)
 prevents the discrete delay reconstruction map from being injective in any embedding dimension
@@ -192,7 +194,7 @@ theorem not_injective_delayReconstruction_const [Nontrivial M]
   apply hinj
   ext k
   simp only [delayReconstruction_apply, WithLp.ofLp_toLp]
-  exact hc (φ^[k.1] x) (φ^[k.1] y)
+  exact hc (φ^[k.val] x) (φ^[k.val] y)
 
 /-- On a nontrivial manifold, a constant smooth observable never produces a smooth embedding via
 discrete delay reconstruction. -/
@@ -293,7 +295,7 @@ theorem takens_delay_embedding_zeroDim
       · intro hf x y hxy
         apply hf
         ext k
-        have hk0 : k.1 = 0 := by omega
+        have hk0 : k.val = 0 := by omega
         simp [delayReconstruction_apply, hk0, hxy]
       · intro hh x y hxy
         have h0 : (delayReconstruction p.1 p.2 (2 * Module.finrank ℝ E + 1) x).ofLp
@@ -326,7 +328,7 @@ theorem takens_delay_embedding_zeroDim
   constructor
   · have hopen_inj : IsOpen {h : C^∞⟮I, M; ℝ⟯ | Function.Injective h} := by
       have heq : {h : C^∞⟮I, M; ℝ⟯ | Function.Injective h} =
-          ⋂ (q : {q : M × M // q.1 ≠ q.2}), {h : C^∞⟮I, M; ℝ⟯ | h q.1.1 ≠ h q.1.2} := by
+          ⋂ (q : {q : M × M // q.1 ≠ q.2}), {h : C^∞⟮I, M; ℝ⟯ | h q.val.1 ≠ h q.val.2} := by
         ext h
         simp only [mem_ofPred_eq, mem_iInter, Subtype.forall, Prod.forall]
         constructor
@@ -338,17 +340,17 @@ theorem takens_delay_embedding_zeroDim
       rw [heq]
       refine isOpen_iInter_of_finite fun q ↦ ?_
       exact isOpen_ne_fun
-        (ContMDiffMap.continuous_eval_const_manifoldWeakWhitney q.1.1)
-        (ContMDiffMap.continuous_eval_const_manifoldWeakWhitney q.1.2)
+        (ContMDiffMap.continuous_eval_const_manifoldWeakWhitney q.val.1)
+        (ContMDiffMap.continuous_eval_const_manifoldWeakWhitney q.val.2)
     exact isOpen_univ.prod hopen_inj
   · refine dense_univ.prod ?_
     intro h₀
     obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin M
-    have hu_smooth : ContMDiff I 𝓘(ℝ, ℝ) ∞ (fun x : M ↦ ((e x).1 : ℝ)) := fun x ↦
+    have hu_smooth : ContMDiff I 𝓘(ℝ, ℝ) ∞ (fun x : M ↦ ((e x).val : ℝ)) := fun x ↦
       contMDiffAt_const.congr_of_eventuallyEq
         (Filter.eventually_of_mem (isOpen_discrete {x} |>.mem_nhds rfl) fun y hy ↦ by
           rw [mem_singleton_iff.mp hy])
-    let u : C^∞⟮I, M; ℝ⟯ := ⟨fun x ↦ ((e x).1 : ℝ), hu_smooth⟩
+    let u : C^∞⟮I, M; ℝ⟯ := ⟨fun x ↦ ((e x).val : ℝ), hu_smooth⟩
     have hu_inj : Function.Injective u := fun x y hxy ↦
       e.injective (Fin.ext (Nat.cast_injective hxy))
     let bad : Set ℝ :=
@@ -705,14 +707,14 @@ theorem exists_flow_iteratedDeriv_isSmoothEmbedding :
       Manifold.IsSmoothEmbedding I
         𝓘(ℝ, EuclideanSpace ℝ (Fin (2 * Module.finrank ℝ E + 1))) ∞
         (fun x ↦ WithLp.toLp 2 (fun k : Fin (2 * Module.finrank ℝ E + 1) ↦
-          iteratedDeriv k.1 (fun t ↦ h (TauCeti.flowOf (I := I) X t x)) 0)) := by
+          iteratedDeriv k.val (fun t ↦ h (TauCeti.flowOf (I := I) X t x)) 0)) := by
   obtain ⟨X, h, hemb⟩ := exists_differentialReconstruction_isSmoothEmbedding (I := I) (M := M)
   have hcomp : TauCeti.IsCompleteVectorField (I := I) X :=
     isCompleteVectorField_smooth_of_compactSpace X
   refine ⟨X, h, hcomp, ?_⟩
   have hfun : differentialReconstruction X h (2 * Module.finrank ℝ E + 1) =
       fun x ↦ WithLp.toLp 2 (fun k : Fin (2 * Module.finrank ℝ E + 1) ↦
-        iteratedDeriv k.1 (fun t ↦ h (TauCeti.flowOf (I := I) X t x)) 0) := by
+        iteratedDeriv k.val (fun t ↦ h (TauCeti.flowOf (I := I) X t x)) 0) := by
     funext x
     ext k
     simpa only [WithLp.ofLp_toLp] using

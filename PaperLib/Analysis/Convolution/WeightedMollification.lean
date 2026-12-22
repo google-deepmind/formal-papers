@@ -6,7 +6,11 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuo
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Analysis.Calculus.Deriv.Abs
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Gluing
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Complexification
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Decay
+import TauCeti.MeasureTheory.Function.Lp.Convolution.DilationAverage
+import TauCeti.MeasureTheory.Function.Lp.Convolution.SelfAdjoint
 
 /-!
 # Locally Absolutely Continuous Derivative Commutation and Weighted One-Dimensional Mollification

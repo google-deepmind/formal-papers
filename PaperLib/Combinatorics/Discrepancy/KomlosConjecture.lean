@@ -56,6 +56,12 @@ and separation witnesses on $\mathrm{Fin}\,2$.
 - `Discrepancy.exists_ne_zero_isKomlosSeq_hasDiscrepancyAtMost_one`,
   `Discrepancy.exists_isKomlosSeq_not_hasDiscrepancyAtMost_one`: positive and negative witnesses on
   $\mathrm{Fin}\,2 \to \mathrm{Fin}\,2 \to \mathbb{R}$.
+
+## References
+
+* Afonso S. Bandeira, Antoine Maillard, Nikita Zhivotovskiy, *A remark on Kashin's discrepancy
+  argument and partial coloring in the Koml\'{o}s conjecture*, arXiv:2206.08734 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 namespace Discrepancy
@@ -155,11 +161,11 @@ private lemma exists_isSignVector_abs_sum_le_one :
       exists_isSignVector_abs_sum_le_one n (fun j ↦ a j.castSucc) fun j ↦ ha j.castSucc
     let s : ℝ := ∑ j : Fin n, ε₀ j * a j.castSucc
     let sgn : ℝ := if 0 ≤ s * a (Fin.last n) then -1 else 1
-    let ε : Fin (n + 1) → ℝ := fun j ↦ if hj : j.1 < n then ε₀ ⟨j.1, hj⟩ else sgn
+    let ε : Fin (n + 1) → ℝ := fun j ↦ if hj : j.val < n then ε₀ ⟨j.val, hj⟩ else sgn
     refine ⟨ε, isSignVector_iff.mpr fun j ↦ ?_, ?_⟩
     · dsimp only [ε]
       split_ifs with hj
-      · exact hε₀ ⟨j.1, hj⟩
+      · exact hε₀ ⟨j.val, hj⟩
       · dsimp only [sgn]; split_ifs <;> simp
     · have hcast : ∑ j : Fin n, ε j.castSucc * a j.castSucc = s :=
         Finset.sum_congr rfl fun j _ ↦ by simp [ε, j.isLt]

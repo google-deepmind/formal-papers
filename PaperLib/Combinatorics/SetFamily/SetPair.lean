@@ -73,6 +73,11 @@ Bollobás's set-pairs inequality (two-families theorem) at full universe general
   `PaperLib.Finset.exists_not_isCrossDisjointPairs_int`,
   `PaperLib.Finset.exists_disjunctive_not_isCrossDisjointPairs_fin_three`: `[Nontrivial]` witnesses
   and two-sided cross-intersection counterexample.
+
+## References
+
+* Sayan Goswami, *An inductive proof of the Bollobás two family theorem*, arXiv:2210.17072
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,13 +282,13 @@ lemma separatesPair_iff_isPrefix {f : Numbering X} {A B : Finset X}
     have hlt : ∀ x ∈ A, (f x : ℕ) < #A := by
       intro x hxA
       by_contra! hge
-      have hle : #A + 1 ≤ Fintype.card X := Nat.succ_le_of_lt (hge.trans_lt (f x).2)
+      have hle : #A + 1 ≤ Fintype.card X := Nat.succ_le_of_lt (hge.trans_lt (f x).isLt)
       have hsub :
           Aᶜ.image (fun y ↦ (f y : ℕ)) ⊆
             Finset.range (Fintype.card X) \ Finset.range (#A + 1) := by
         intro k hk
         rcases Finset.mem_image.1 hk with ⟨y, hyB, rfl⟩
-        refine Finset.mem_sdiff.2 ⟨Finset.mem_range.2 (f y).2, ?_⟩
+        refine Finset.mem_sdiff.2 ⟨Finset.mem_range.2 (f y).isLt, ?_⟩
         rw [Finset.mem_range, not_lt]
         exact Nat.succ_le_of_lt (hge.trans_lt (hf hxA hyB))
       have hcard₁ : #(Aᶜ.image fun y ↦ (f y : ℕ)) = #(Aᶜ) :=
@@ -331,12 +336,12 @@ lemma card_separatingFinset_of_union_eq_univ {A B : Finset X}
 
 private def restrictOutside (U : Finset X) (f : Numbering X) :
     ↥(Uᶜ) ↪ Fin (Fintype.card X) where
-  toFun x := f x.1
+  toFun x := f x.val
   inj' := f.injective.comp Subtype.val_injective
 
 @[simp]
 private lemma restrictOutside_apply (U : Finset X) (f : Numbering X) (x : ↥(Uᶜ)) :
-    restrictOutside U f x = f x.1 :=
+    restrictOutside U f x = f x.val :=
   rfl
 
 private lemma card_compl_map_restrict (U : Finset X) (g : ↥(Uᶜ) ↪ Fin (Fintype.card X)) :
@@ -351,33 +356,34 @@ private noncomputable def fiberEquivNumbering (U : Finset X) (g : ↥(Uᶜ) ↪ 
   let θ : Fin (Fintype.card ↥U) ≃o ↥R := R.orderIsoOfFin (card_compl_map_restrict U g)
   refine
     { toFun := fun f ↦
-        { toFun := fun u ↦ θ.symm ⟨f.1 u.1, ?_⟩
-          invFun := fun k ↦ ⟨f.1.symm (θ k).1, ?_⟩
+        { toFun := fun u ↦ θ.symm ⟨f.val u.val, ?_⟩
+          invFun := fun k ↦ ⟨f.val.symm (θ k).val, ?_⟩
           left_inv := fun u ↦ by simp
           right_inv := fun k ↦ by simp }
       invFun := fun h ↦
-        ⟨{ toFun := fun x ↦ if hx : x ∈ U then (θ (h ⟨x, hx⟩)).1 else g ⟨x, Finset.mem_compl.2 hx⟩
+        ⟨{ toFun := fun x ↦ if hx : x ∈ U then (θ (h ⟨x, hx⟩)).val else g ⟨x, Finset.mem_compl.2 hx⟩
            invFun := fun y ↦
-             if hy : y ∈ R then (h.symm (θ.symm ⟨y, hy⟩)).1
+             if hy : y ∈ R then (h.symm (θ.symm ⟨y, hy⟩)).val
              else
-               (Finset.mem_map.1 (Finset.notMem_compl.1 hy)).choose.1
+               (Finset.mem_map.1 (Finset.notMem_compl.1 hy)).choose.val
            left_inv := fun x ↦ ?_
            right_inv := fun y ↦ ?_ }, ?_⟩
       left_inv := fun f ↦ ?_
       right_inv := fun h ↦ ?_ }
   · rw [Finset.mem_compl, Finset.mem_map]
     rintro ⟨z, -, hfz⟩
-    have hfg : f.1 z.1 = g z := DFunLike.congr_fun f.2 z
-    have hzeq : z.1 = u.1 := f.1.injective (hfg.trans hfz)
-    exact (Finset.mem_compl.1 z.2) (hzeq ▸ u.2)
+    have hfg : f.val z.val = g z := DFunLike.congr_fun f.property z
+    have hzeq : z.val = u.val := f.val.injective (hfg.trans hfz)
+    exact (Finset.mem_compl.1 z.property) (hzeq ▸ u.property)
   · by_contra hxU
-    have hmem : (θ k).1 ∈ Finset.univ.map g := by
-      let z : ↥(Uᶜ) := ⟨f.1.symm (θ k).1, Finset.mem_compl.2 hxU⟩
-      have hfg : f.1 z.1 = g z := DFunLike.congr_fun f.2 z
-      exact Finset.mem_map.2 ⟨z, Finset.mem_univ z, hfg.symm.trans (f.1.apply_symm_apply (θ k).1)⟩
-    exact (Finset.mem_compl.1 (θ k).2) hmem
+    have hmem : (θ k).val ∈ Finset.univ.map g := by
+      let z : ↥(Uᶜ) := ⟨f.val.symm (θ k).val, Finset.mem_compl.2 hxU⟩
+      have hfg : f.val z.val = g z := DFunLike.congr_fun f.property z
+      exact Finset.mem_map.2 ⟨z, Finset.mem_univ z,
+        hfg.symm.trans (f.val.apply_symm_apply (θ k).val)⟩
+    exact (Finset.mem_compl.1 (θ k).property) hmem
   · by_cases hx : x ∈ U
-    · have hmem : (θ (h ⟨x, hx⟩)).1 ∈ R := (θ (h ⟨x, hx⟩)).2
+    · have hmem : (θ (h ⟨x, hx⟩)).val ∈ R := (θ (h ⟨x, hx⟩)).property
       simp [hx, hmem]
     · have hnotR : g ⟨x, Finset.mem_compl.2 hx⟩ ∉ R := by
         rw [Finset.mem_compl, not_not]
@@ -386,22 +392,22 @@ private noncomputable def fiberEquivNumbering (U : Finset X) (g : ↥(Uᶜ) ↪ 
       have hspec := (Finset.mem_map.1 (Finset.notMem_compl.1 hnotR)).choose_spec
       exact congrArg Subtype.val (g.injective hspec.2)
   · by_cases hy : y ∈ R
-    · have hxU : (h.symm (θ.symm ⟨y, hy⟩)).1 ∈ U := (h.symm (θ.symm ⟨y, hy⟩)).2
+    · have hxU : (h.symm (θ.symm ⟨y, hy⟩)).val ∈ U := (h.symm (θ.symm ⟨y, hy⟩)).property
       simp [hy, hxU]
     · have hspec := (Finset.mem_map.1 (Finset.notMem_compl.1 hy)).choose_spec
-      have hxnotU : ¬ (Finset.mem_map.1 (Finset.notMem_compl.1 hy)).choose.1 ∈ U :=
-        Finset.mem_compl.1 (Finset.mem_map.1 (Finset.notMem_compl.1 hy)).choose.2
+      have hxnotU : ¬ (Finset.mem_map.1 (Finset.notMem_compl.1 hy)).choose.val ∈ U :=
+        Finset.mem_compl.1 (Finset.mem_map.1 (Finset.notMem_compl.1 hy)).choose.property
       simp only [hy, ↓reduceDIte, hxnotU]
       exact hspec.2
   · ext z
-    have hz : ¬ z.1 ∈ U := Finset.mem_compl.1 z.2
+    have hz : ¬ z.val ∈ U := Finset.mem_compl.1 z.property
     simp [hz]
   · apply Subtype.ext
     ext x : 1
     by_cases hx : x ∈ U
     · simp [hx]
-    · have hfg : f.1 x = g ⟨x, Finset.mem_compl.2 hx⟩ :=
-        DFunLike.congr_fun f.2 ⟨x, Finset.mem_compl.2 hx⟩
+    · have hfg : f.val x = g ⟨x, Finset.mem_compl.2 hx⟩ :=
+        DFunLike.congr_fun f.property ⟨x, Finset.mem_compl.2 hx⟩
       simp [hx, hfg]
   · ext u
     simp
@@ -409,7 +415,7 @@ private noncomputable def fiberEquivNumbering (U : Finset X) (g : ↥(Uᶜ) ↪ 
 private lemma fiberEquivNumbering_separatesPair_iff {A B : Finset X}
     (g : ↥((A ∪ B)ᶜ) ↪ Fin (Fintype.card X))
     (f : {f : Numbering X // restrictOutside (A ∪ B) f = g}) :
-    SeparatesPair f.1 A B ↔
+    SeparatesPair f.val A B ↔
       SeparatesPair (fiberEquivNumbering (A ∪ B) g f)
         (A.subtype (· ∈ A ∪ B)) (B.subtype (· ∈ A ∪ B)) := by
   let R : Finset (Fin (Fintype.card X)) := (Finset.univ.map g)ᶜ
@@ -417,8 +423,8 @@ private lemma fiberEquivNumbering_separatesPair_iff {A B : Finset X}
     R.orderIsoOfFin (card_compl_map_restrict (A ∪ B) g)
   constructor
   · intro hf u hu v hv
-    have hxA : u.1 ∈ A := Finset.mem_subtype.1 hu
-    have hyB : v.1 ∈ B := Finset.mem_subtype.1 hv
+    have hxA : u.val ∈ A := Finset.mem_subtype.1 hu
+    have hyB : v.val ∈ B := Finset.mem_subtype.1 hv
     exact θ.symm.lt_iff_lt.2 (Subtype.mk_lt_mk.2 (hf hxA hyB))
   · intro hf x hxA y hyB
     have hu : (⟨x, Finset.mem_union_left B hxA⟩ : ↥(A ∪ B)) ∈ A.subtype (· ∈ A ∪ B) :=
@@ -444,7 +450,7 @@ theorem card_separatingFinset_mul_choose {A B : Finset X} (hdisj : Disjoint A B)
   have hunion' : A' ∪ B' = Finset.univ := by
     ext u
     simp only [A', B', Finset.mem_union, Finset.mem_subtype, Finset.mem_univ, iff_true]
-    exact Finset.mem_union.1 u.2
+    exact Finset.mem_union.1 u.property
   have hfiber : ∀ g : ↥(Uᶜ) ↪ Fin (Fintype.card X),
       #({f ∈ separatingFinset A B | restrictOutside U f = g}) * (#A + #B).choose #A =
         #({f : Numbering X | restrictOutside U f = g}) := by
@@ -453,24 +459,25 @@ theorem card_separatingFinset_mul_choose {A B : Finset X} (hdisj : Disjoint A B)
         #({f ∈ separatingFinset A B | restrictOutside U f = g}) = #(separatingFinset A' B') := by
       rw [← Fintype.card_coe, ← Fintype.card_coe]
       refine Fintype.card_congr
-        { toFun := fun f ↦ ⟨fiberEquivNumbering U g ⟨f.1, (Finset.mem_filter.1 f.2).2⟩,
+        { toFun := fun f ↦ ⟨fiberEquivNumbering U g ⟨f.val, (Finset.mem_filter.1 f.property).2⟩,
             mem_separatingFinset.2 <|
-              (fiberEquivNumbering_separatesPair_iff g ⟨f.1, (Finset.mem_filter.1 f.2).2⟩).1
-                (mem_separatingFinset.1 (Finset.mem_filter.1 f.2).1)⟩
-          invFun := fun h ↦ ⟨((fiberEquivNumbering U g).symm h.1).1,
+              (fiberEquivNumbering_separatesPair_iff g ⟨f.val,
+                (Finset.mem_filter.1 f.property).2⟩).1
+                (mem_separatingFinset.1 (Finset.mem_filter.1 f.property).1)⟩
+          invFun := fun h ↦ ⟨((fiberEquivNumbering U g).symm h.val).val,
             Finset.mem_filter.2
               ⟨mem_separatingFinset.2 <| by
                 have hiff := fiberEquivNumbering_separatesPair_iff g
-                  ((fiberEquivNumbering U g).symm h.1)
+                  ((fiberEquivNumbering U g).symm h.val)
                 rw [Equiv.apply_symm_apply] at hiff
-                exact hiff.2 (mem_separatingFinset.1 h.2),
-               ((fiberEquivNumbering U g).symm h.1).2⟩⟩
+                exact hiff.2 (mem_separatingFinset.1 h.property),
+               ((fiberEquivNumbering U g).symm h.val).property⟩⟩
           left_inv := fun f ↦ by
             apply Subtype.ext
             simp only [Equiv.symm_apply_apply]
           right_inv := fun h ↦ by
             apply Subtype.ext
-            exact (fiberEquivNumbering U g).apply_symm_apply h.1 }
+            exact (fiberEquivNumbering U g).apply_symm_apply h.val }
     have htot_card : #({f : Numbering X | restrictOutside U f = g}) = (#A + #B)! := by
       rw [← Fintype.card_subtype, Fintype.card_congr (fiberEquivNumbering U g),
         Fintype.card_numbering, Fintype.card_coe, Finset.card_union_of_disjoint hdisj]
@@ -663,12 +670,12 @@ section LYMAndSharpness
 lemma isCrossDisjointPairs_compl_of_isAntichain
     {X : Type*} [Fintype X] [DecidableEq X] {𝒜 : Finset (Finset X)}
     (h𝒜 : IsAntichain (· ⊆ ·) (𝒜 : Set (Finset X))) :
-    IsCrossDisjointPairs (fun A : 𝒜 ↦ A.1) (fun A : 𝒜 ↦ A.1ᶜ) := by
+    IsCrossDisjointPairs (fun A : 𝒜 ↦ A.val) (fun A : 𝒜 ↦ A.valᶜ) := by
   refine ⟨fun A ↦ disjoint_compl_right, fun A B hAB hdisj ↦ ?_⟩
-  have hsub : A.1 ⊆ B.1 := fun x hxA ↦ by
+  have hsub : A.val ⊆ B.val := fun x hxA ↦ by
     by_contra hxB
     exact Finset.disjoint_left.1 hdisj hxA (Finset.mem_compl.2 hxB)
-  exact h𝒜 A.2 B.2 (Subtype.coe_ne_coe.2 hAB) hsub
+  exact h𝒜 A.property B.property (Subtype.coe_ne_coe.2 hAB) hsub
 
 /-- **Lubell–Yamamoto–Meshalkin (LYM) Inequality** deduced from Bollobás's set-pairs inequality:
 for any antichain `𝒜` of subsets of a finite type `X` and any strictly ordered semifield `𝕜`,
@@ -683,8 +690,8 @@ theorem sum_inv_choose_le_one_of_isAntichain
   rw [← Finset.sum_coe_sort 𝒜]
   refine le_trans (le_of_eq ?_) hbol
   refine Finset.sum_congr rfl fun A _ ↦ ?_
-  have hcard : #A.1 + #(A.1ᶜ) = Fintype.card X := by
-    rw [Finset.card_compl, Nat.add_sub_of_le (Finset.card_le_univ A.1)]
+  have hcard : #A.val + #(A.valᶜ) = Fintype.card X := by
+    rw [Finset.card_compl, Nat.add_sub_of_le (Finset.card_le_univ A.val)]
   rw [hcard]
 
 /-- On any finite subset `S : Finset α` and any `a : ℕ`, the complementary pairs `(A, S \ A)`
@@ -692,10 +699,10 @@ indexed by `A : S.powersetCard a` form a cross-disjoint family. -/
 lemma isCrossDisjointPairs_powersetCard_sdiff
     {α : Type*} [DecidableEq α] (S : Finset α) (a : ℕ) :
     IsCrossDisjointPairs
-      (fun x : S.powersetCard a ↦ x.1) (fun x : S.powersetCard a ↦ S \ x.1) := by
+      (fun x : S.powersetCard a ↦ x.val) (fun x : S.powersetCard a ↦ S \ x.val) := by
   refine ⟨fun x ↦ disjoint_sdiff_self_right, fun x y hxy hdisj ↦ hxy <| Subtype.ext ?_⟩
-  have hx := Finset.mem_powersetCard.1 x.2
-  have hy := Finset.mem_powersetCard.1 y.2
+  have hx := Finset.mem_powersetCard.1 x.property
+  have hy := Finset.mem_powersetCard.1 y.property
   refine Finset.eq_of_subset_of_card_le (fun z hz ↦ ?_) (by rw [hx.2, hy.2])
   by_contra hzy
   exact Finset.disjoint_left.1 hdisj hz (Finset.mem_sdiff.2 ⟨hx.1 hz, hzy⟩)
@@ -705,9 +712,9 @@ every pair `(x.1, S \ x.1)` has sizes `#x.1 = a` and `#(S \ x.1) = b`. -/
 lemma card_powersetCard_eq_choose_add
     {α : Type*} [DecidableEq α] {S : Finset α} {a b : ℕ} (hS : #S = a + b) :
     Fintype.card (S.powersetCard a) = (a + b).choose a ∧
-      ∀ x : S.powersetCard a, #x.1 = a ∧ #(S \ x.1) = b := by
+      ∀ x : S.powersetCard a, #x.val = a ∧ #(S \ x.val) = b := by
   refine ⟨by rw [Fintype.card_coe, Finset.card_powersetCard, hS], fun x ↦ ?_⟩
-  have hx := Finset.mem_powersetCard.1 x.2
+  have hx := Finset.mem_powersetCard.1 x.property
   refine ⟨hx.2, ?_⟩
   rw [Finset.card_sdiff_of_subset hx.1, hS, hx.2, Nat.add_sub_cancel_left]
 
@@ -718,12 +725,12 @@ semifield `𝕜`. -/
 theorem sum_inv_choose_add_powersetCard_sdiff_eq_one
     {α 𝕜 : Type*} [DecidableEq α] [Semifield 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
     {S : Finset α} {a b : ℕ} (hS : #S = a + b) :
-    ∑ x : S.powersetCard a, (((#x.1 + #(S \ x.1)).choose #x.1 : 𝕜)⁻¹) = 1 := by
+    ∑ x : S.powersetCard a, (((#x.val + #(S \ x.val)).choose #x.val : 𝕜)⁻¹) = 1 := by
   obtain ⟨hcard, hsizes⟩ := card_powersetCard_eq_choose_add hS
   have hpos : (((a + b).choose a : 𝕜)) ≠ 0 :=
     Nat.cast_ne_zero.2 (Nat.choose_add_pos a b).ne'
   calc
-    ∑ x : S.powersetCard a, (((#x.1 + #(S \ x.1)).choose #x.1 : 𝕜)⁻¹)
+    ∑ x : S.powersetCard a, (((#x.val + #(S \ x.val)).choose #x.val : 𝕜)⁻¹)
         = ∑ _x : S.powersetCard a, (((a + b).choose a : 𝕜)⁻¹) := by
           refine Finset.sum_congr rfl fun x _ ↦ ?_
           rw [(hsizes x).1, (hsizes x).2]
@@ -770,7 +777,8 @@ theorem Finset.exists_not_isCrossDisjointPairs_int :
       ∃ A B : Fin 2 → Finset ℤ, ¬ Finset.IsCrossDisjointPairs A B := by
   refine ⟨inferInstance, fun _ ↦ {0}, fun _ ↦ {0}, ?_⟩
   intro h
-  exact Finset.singleton_ne_empty (0 : ℤ) ((Finset.disjoint_self_iff_empty {0}).1 (h.disjoint 0))
+  exact (Finset.singleton_nonempty (0 : ℤ)).ne_empty
+    ((Finset.disjoint_self_iff_empty {0}).1 (h.disjoint 0))
 
 /-- Cyclic 3-pair witness on `Fin 3`: the pairs `({0}, {1})`, `({1}, {2})`, `({2}, {0})` are each
 disjoint of sizes `a = b = 1` and satisfy the weak symmetric disjunctive cross-intersection

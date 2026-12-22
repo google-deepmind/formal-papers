@@ -6,8 +6,8 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Geometry.Riemannian.Grassmannian
+public import PaperLib.Geometry.Riemannian.StiefelBetaMetric
 public import TauCeti.Geometry.Manifold.Instances.Stiefel
-public import TauCeti.Geometry.Manifold.Riemannian.Induced
 public import TauCeti.Geometry.Manifold.Riemannian.Submersion.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 
@@ -22,22 +22,25 @@ import TauCeti.Geometry.Manifold.Submersion.Split
 # Frobenius Metric on Stiefel Manifolds and the Grassmannian Riemannian Submersion
 
 This module equips `TauCeti.stiefel E k` with its canonical ambient-Frobenius Riemannian metric
-`stiefelMetric`, constructs the real-analytic (`C^ω`) Stiefel-to-Grassmannian quotient map
+`stiefelMetric` (the $\beta = 1$ specialization of `Stiefel.betaFrameMetric` and
+`Stiefel.betaMetric`), constructs the real-analytic (`C^ω`) Stiefel-to-Grassmannian quotient map
 `toGrassmann`, computes the differential and exact Boumal §9.16 squared-norm identity,
 characterizes the vertical and horizontal tangent spaces, and proves that `toGrassmannWithMetric`
 is a smooth Riemannian submersion onto `(Gr(r, N), grassmannianMetric)` together with Riemannian
-gradient lifting and a concrete `St(1, 2) → Gr(1, 2)` witness.
+gradient lifting.
 
 ## Main declarations
 
 * `Stiefel.stiefelAmbientEmbed`, `Stiefel.contMDiff_stiefelAmbientEmbed`,
   `Stiefel.injective_mvfderiv_stiefelAmbientEmbed`:
   analytic immersion of `stiefel E k` into `PiLp 2 (fun _ : Fin k ↦ E)`.
-* `Stiefel.stiefelMetric`, `Stiefel.stiefelMetric_inner`,
+* `Stiefel.stiefelMetric`, `Stiefel.stiefelMetric_eq_betaFrameMetric`,
+  `Stiefel.stiefelMetric_euclidean_eq_betaMetric`, `Stiefel.stiefelMetric_inner`,
   `Stiefel.stiefelMetric_inner_eq_sum`,
   `Stiefel.stiefelMetric_euclidean_inner_eq_trace`,
   `Stiefel.expDomain_stiefel_eq_univ`:
-  canonical ambient-Frobenius `C^∞` Riemannian metric on `stiefel E k` and geodesic completeness.
+  canonical ambient-Frobenius `C^∞` Riemannian metric ($\beta = 1$) on `stiefel E k` and geodesic
+  completeness.
 * `Stiefel.toGrassmannFrame`, `Stiefel.toGrassmann`,
   `Stiefel.contMDiff_toGrassmann`, `Stiefel.toGrassmannWithMetric`,
   `Stiefel.contMDiff_toGrassmannWithMetric`,
@@ -57,6 +60,11 @@ gradient lifting and a concrete `St(1, 2) → Gr(1, 2)` witness.
   `Stiefel.mfderiv_mgradient_comp_toGrassmannWithMetric`,
   `Stiefel.norm_mgradient_comp_toGrassmannWithMetric`:
   Riemannian submersion property and isometric Riemannian gradient lifting.
+
+## References
+
+* Jeremy Coulson, Alberto Padoan, Cyrus Mostajeran, *Geometrically robust least squares through
+  manifold optimization*, arXiv:2511.03644 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,19 +85,19 @@ variable (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] (k : ℕ)
 /-- Canonical ambient embedding of `TauCeti.stiefel E k` into the `L²` product space
 `PiLp 2 (fun _ : Fin k ↦ E)` carrying the Frobenius inner product `∑ i, ⟪Z₁ i, Z₂ i⟫`. -/
 def stiefelAmbientEmbed : stiefel E k → PiLp 2 (fun _ : Fin k ↦ E) :=
-  fun Y ↦ WithLp.toLp 2 Y.1
+  fun Y ↦ WithLp.toLp 2 Y.val
 
 variable {E k}
 
 /-- Unfolding identity for `stiefelAmbientEmbed`. -/
 theorem stiefelAmbientEmbed_def (Y : stiefel E k) :
-    stiefelAmbientEmbed E k Y = WithLp.toLp 2 Y.1 := by
+    stiefelAmbientEmbed E k Y = WithLp.toLp 2 Y.val := by
   rw [stiefelAmbientEmbed]
 
 /-- Coordinate evaluation of `stiefelAmbientEmbed`. -/
 @[simp]
 theorem stiefelAmbientEmbed_apply (Y : stiefel E k) (i : Fin k) :
-    (stiefelAmbientEmbed E k Y).ofLp i = Y.1 i := by
+    (stiefelAmbientEmbed E k Y).ofLp i = Y.val i := by
   rw [stiefelAmbientEmbed_def, WithLp.ofLp_toLp]
 
 end StiefelAmbientEmbedDef
@@ -139,17 +147,27 @@ theorem injective_mvfderiv_stiefelAmbientEmbed (Y : stiefel E k) :
 
 variable (E k)
 
-/-- The canonical ambient-Frobenius `C^∞` Riemannian metric on `TauCeti.stiefel E k`, induced by
-`stiefelAmbientEmbed E k : stiefel E k → PiLp 2 (fun _ : Fin k ↦ E)`. -/
+/-- The canonical ambient-Frobenius `C^∞` Riemannian metric on `TauCeti.stiefel E k`, defined as
+the $\beta = 1$ specialization of `Stiefel.betaFrameMetric` (equivalently induced by
+`stiefelAmbientEmbed E k : stiefel E k → PiLp 2 (fun _ : Fin k ↦ E)`). -/
 def stiefelMetric :
     Bundle.ContMDiffRiemannianMetric
       𝓘(ℝ, Fin (k * finrank ℝ E - (k + 1).choose 2) → ℝ) ∞
       (Fin (k * finrank ℝ E - (k + 1).choose 2) → ℝ)
       (fun Y : stiefel E k ↦
         TangentSpace 𝓘(ℝ, Fin (k * finrank ℝ E - (k + 1).choose 2) → ℝ) Y) :=
-  TauCeti.inducedRiemannianMetric (stiefelAmbientEmbed E k)
-    (contMDiff_stiefelAmbientEmbed (m := (∞ : ℕ∞ω) + 1))
-    injective_mvfderiv_stiefelAmbientEmbed
+  betaFrameMetric E k 1 zero_lt_one
+
+/-- `Stiefel.stiefelMetric` is definitionally `Stiefel.betaFrameMetric` at $\beta = 1$. -/
+theorem stiefelMetric_eq_betaFrameMetric :
+    stiefelMetric E k = betaFrameMetric E k 1 zero_lt_one := by
+  rfl
+
+/-- On `EuclideanSpace ℝ ι`, `Stiefel.stiefelMetric` coincides with `Stiefel.betaMetric`
+at $\beta = 1$. -/
+theorem stiefelMetric_euclidean_eq_betaMetric {ι : Type*} [Fintype ι] (p : ℕ) :
+    stiefelMetric (EuclideanSpace ℝ ι) p = betaMetric ι p 1 zero_lt_one := by
+  rw [stiefelMetric_eq_betaFrameMetric, betaMetric_eq_betaFrameMetric]
 
 variable {E k}
 
@@ -162,7 +180,10 @@ theorem stiefelMetric_inner (Y : stiefel E k)
           (stiefelAmbientEmbed E k) Y v)
         (mvfderiv 𝓘(ℝ, Fin (k * finrank ℝ E - (k + 1).choose 2) → ℝ)
           (stiefelAmbientEmbed E k) Y w) := by
-  rw [stiefelMetric, TauCeti.inducedRiemannianMetric_inner]
+  rw [stiefelMetric, betaFrameMetric_inner, betaFrameBilin_one, PiLp.inner_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [mvfderiv_stiefelAmbientEmbed, WithLp.ofLp_toLp, mvfderiv_stiefelAmbientEmbed,
+    WithLp.ofLp_toLp]
 
 /-- Sum-of-vectors formula `g_Y(v, w) = ∑ i : Fin k, ⟪dι_Y(v) i, dι_Y(w) i⟫` for
 `stiefelMetric`. -/
@@ -198,12 +219,6 @@ theorem stiefelMetric_euclidean_inner_eq_trace {N : ℕ}
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   ring
 
-variable (E k) in
-/-- `TauCeti.WithMetric (stiefelMetric E k)` is Hausdorff (`T2Space`). -/
-instance instT2SpaceWithMetricStiefel :
-    T2Space (TauCeti.WithMetric (stiefelMetric E k)) :=
-  (TauCeti.WithMetric.homeomorph (stiefelMetric E k)).isEmbedding.t2Space
-
 /-- `TauCeti.WithMetric (stiefelMetric E k)` is geodesically complete at every point. -/
 theorem isGeodesicallyCompleteAt_stiefel
     (Y : TauCeti.WithMetric (stiefelMetric E k)) :
@@ -233,21 +248,21 @@ variable {r N : ℕ}
 `Y : stiefel (EuclideanSpace ℝ (Fin N)) r`. -/
 def toGrassmannFrame (Y : stiefel (EuclideanSpace ℝ (Fin N)) r) :
     finiteFullRankFrame ℝ r N :=
-  ⟨fun i ↦ (Y.1 i).ofLp,
-    (TauCeti.mem_stiefel_iff.1 Y.2).linearIndependent.map'
+  ⟨fun i ↦ (Y.val i).ofLp,
+    (TauCeti.mem_stiefel_iff.1 Y.property).linearIndependent.map'
       (WithLp.linearEquiv 2 ℝ (Fin N → ℝ)).toLinearMap
       (WithLp.linearEquiv 2 ℝ (Fin N → ℝ)).ker⟩
 
 /-- Underlying coordinate function of `toGrassmannFrame Y`. -/
 @[simp]
 theorem coe_toGrassmannFrame (Y : stiefel (EuclideanSpace ℝ (Fin N)) r) :
-    (toGrassmannFrame Y : Fin r → Fin N → ℝ) = fun i ↦ (Y.1 i).ofLp := by
+    (toGrassmannFrame Y : Fin r → Fin N → ℝ) = fun i ↦ (Y.val i).ofLp := by
   rw [toGrassmannFrame]
 
 /-- Evaluation of `toGrassmannFrame Y` at frame index `i`. -/
 @[simp]
 theorem toGrassmannFrame_apply (Y : stiefel (EuclideanSpace ℝ (Fin N)) r) (i : Fin r) :
-    (toGrassmannFrame Y).1 i = (Y.1 i).ofLp := by
+    (toGrassmannFrame Y).val i = (Y.val i).ofLp := by
   rw [coe_toGrassmannFrame]
 
 private theorem toGrassmannFrame_eq_toFullRankFrame
@@ -271,7 +286,7 @@ theorem toGrassmann_def (Y : stiefel (EuclideanSpace ℝ (Fin N)) r) :
 /-- The Euclidean subspace `(toGrassmann Y).toEuclidean` is the span of the vectors of `Y`. -/
 @[simp]
 theorem toEuclidean_toGrassmann (Y : stiefel (EuclideanSpace ℝ (Fin N)) r) :
-    (toGrassmann Y).toEuclidean = Submodule.span ℝ (Set.range Y.1) := by
+    (toGrassmann Y).toEuclidean = Submodule.span ℝ (Set.range Y.val) := by
   rw [toGrassmann_def, finiteGrassmannian.toEuclidean_frameSpan]
   simp only [toGrassmannFrame_apply, WithLp.toLp_ofLp]
 
@@ -288,9 +303,9 @@ theorem toGrassmann_surjective :
 theorem starProjectionMap_toGrassmann (Y : stiefel (EuclideanSpace ℝ (Fin N)) r)
     (x : EuclideanSpace ℝ (Fin N)) :
     finiteGrassmannian.starProjectionMap (toGrassmann Y) x =
-      ∑ i : Fin r, ⟪Y.1 i, x⟫_ℝ • Y.1 i := by
+      ∑ i : Fin r, ⟪Y.val i, x⟫_ℝ • Y.val i := by
   rw [finiteGrassmannian.starProjectionMap_def]
-  exact (TauCeti.mem_stiefel_iff.1 Y.2).starProjection_apply_eq_sum
+  exact (TauCeti.mem_stiefel_iff.1 Y.property).starProjection_apply_eq_sum
     (toEuclidean_toGrassmann Y).symm x
 
 /-- Matrix-entry formula for `projectorEuclidean (toGrassmann Y)`:
@@ -299,13 +314,13 @@ theorem starProjectionMap_toGrassmann (Y : stiefel (EuclideanSpace ℝ (Fin N)) 
 theorem projectorEuclidean_toGrassmann (Y : stiefel (EuclideanSpace ℝ (Fin N)) r)
     (p : Fin N × Fin N) :
     (finiteGrassmannian.projectorEuclidean (toGrassmann Y)).ofLp p =
-      ∑ i : Fin r, (Y.1 i).ofLp p.1 * (Y.1 i).ofLp p.2 := by
+      ∑ i : Fin r, (Y.val i).ofLp p.1 * (Y.val i).ofLp p.2 := by
   rw [finiteGrassmannian.projectorEuclidean_apply, starProjectionMap_toGrassmann, inner_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have he (m : Fin N) (v : EuclideanSpace ℝ (Fin N)) :
       ⟪EuclideanSpace.basisFun (Fin N) ℝ m, v⟫_ℝ = v.ofLp m := by
     simp [EuclideanSpace.basisFun_apply, EuclideanSpace.inner_single_left]
-  rw [inner_smul_right, he p.1 (Y.1 i), real_inner_comm, he p.2 (Y.1 i), mul_comm]
+  rw [inner_smul_right, he p.1 (Y.val i), real_inner_comm, he p.2 (Y.val i), mul_comm]
 
 /-- Continuity of `toGrassmann`. -/
 @[fun_prop]
@@ -375,7 +390,7 @@ theorem contMDiff_toGrassmann {m : ℕ∞ω} :
     refine ContDiffOn.sum fun j _ ↦ ?_
     exact ((hB_det_cd.contDiffOn.inv fun F hF ↦ hF).mul (hB_adj_cd i j).contDiffOn).mul
       (hC_cd j k).contDiffOn
-  have hUW : ∀ Y ∈ U, Y.1 ∈ W := fun Y hY ↦ by
+  have hUW : ∀ Y ∈ U, Y.val ∈ W := fun Y hY ↦ by
     have hmem : finiteGrassmannian.frameSpan (toGrassmannFrame Y) ∈
         (finiteGrassmannian.graphChartAt (𝕜 := ℝ) hle σ).source := hY
     have hunit := (finiteGrassmannian.frameSpan_mem_graphChartAt_source_iff hle σ
@@ -384,7 +399,7 @@ theorem contMDiff_toGrassmann {m : ℕ∞ω} :
   have hcomp_chart : ContMDiffOn
       𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ)
       𝓘(ℝ, Fin r → Fin (N - r) → ℝ) m
-      (fun Y ↦ ψ Y.1) U :=
+      (fun Y ↦ ψ Y.val) U :=
     hψ_cd.contMDiffOn.comp
       ((TauCeti.contMDiff_coe_stiefel (EuclideanSpace ℝ (Fin N)) r (r := m)).contMDiffOn.mono
         (Set.subset_univ U))
@@ -396,15 +411,15 @@ theorem contMDiff_toGrassmann {m : ℕ∞ω} :
   have hfull : ContMDiffOn
       𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ)
       𝓘(ℝ, Fin r → Fin (N - r) → ℝ) m
-      ((finiteGrassmannian.graphChartAt (𝕜 := ℝ) hle σ).symm ∘ fun Y ↦ ψ Y.1) U :=
+      ((finiteGrassmannian.graphChartAt (𝕜 := ℝ) hle σ).symm ∘ fun Y ↦ ψ Y.val) U :=
     hsymm_cd.comp_contMDiffOn hcomp_chart
   have heq : Set.EqOn (toGrassmann (r := r) (N := N))
-      ((finiteGrassmannian.graphChartAt (𝕜 := ℝ) hle σ).symm ∘ fun Y ↦ ψ Y.1) U := by
+      ((finiteGrassmannian.graphChartAt (𝕜 := ℝ) hle σ).symm ∘ fun Y ↦ ψ Y.val) U := by
     intro Y hY
-    have hunit : IsUnit (B Y.1) :=
+    have hunit : IsUnit (B Y.val) :=
       (finiteGrassmannian.frameSpan_mem_graphChartAt_source_iff hle σ
         (toGrassmannFrame Y)).1 hY
-    have hchart : finiteGrassmannian.graphChartAt (𝕜 := ℝ) hle σ (toGrassmann Y) = ψ Y.1 := by
+    have hchart : finiteGrassmannian.graphChartAt (𝕜 := ℝ) hle σ (toGrassmann Y) = ψ Y.val := by
       rw [toGrassmann_def,
         finiteGrassmannian.graphChartAt_frameSpan hle σ (toGrassmannFrame Y) hunit]
       ext i k
@@ -571,8 +586,8 @@ theorem inner_embDeriv_add_comm
     (v : TangentSpace
       𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ) Y)
     (i j : Fin r) :
-    ⟪Y.ofWithMetric.1 i, (embDeriv Y v).ofLp j⟫_ℝ +
-      ⟪(embDeriv Y v).ofLp i, Y.ofWithMetric.1 j⟫_ℝ = 0 := by
+    ⟪Y.ofWithMetric.val i, (embDeriv Y v).ofLp j⟫_ℝ +
+      ⟪(embDeriv Y v).ofLp i, Y.ofWithMetric.val j⟫_ℝ = 0 := by
   let w := mfderiv
     𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ)
     𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ)
@@ -580,7 +595,7 @@ theorem inner_embDeriv_add_comm
   have hgram := congrFun (TauCeti.gramSym2Deriv_mfderiv_coe_stiefel Y.ofWithMetric w) s(i, j)
   rw [Pi.zero_apply] at hgram
   have hmk := TauCeti.gramSym2Deriv_apply_mk (E := EuclideanSpace ℝ (Fin N)) (k := r)
-    Y.ofWithMetric.1
+    Y.ofWithMetric.val
     (mfderiv 𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ)
       𝓘(ℝ, Fin r → EuclideanSpace ℝ (Fin N))
       ((↑) : stiefel (EuclideanSpace ℝ (Fin N)) r → Fin r → EuclideanSpace ℝ (Fin N))
@@ -591,7 +606,8 @@ theorem inner_embDeriv_add_comm
         𝓘(ℝ, Fin r → EuclideanSpace ℝ (Fin N))
         ((↑) : stiefel (EuclideanSpace ℝ (Fin N)) r → Fin r → EuclideanSpace ℝ (Fin N))
         Y.ofWithMetric w := by
-    rw [embDeriv_ofLp_eq_mvfderiv_coe, mvfderiv_apply_eq_mfderiv_apply]
+    rw [embDeriv_ofLp_eq_mvfderiv_coe, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply]
   rw [hZ]
   exact hmk.symm
 
@@ -609,8 +625,8 @@ theorem mvfderiv_projectorEuclidean_toGrassmann
         (((mvfderiv
             𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ)
             (stiefelAmbientEmbed (EuclideanSpace ℝ (Fin N)) r) Y v).ofLp i).ofLp p.1 *
-          (Y.1 i).ofLp p.2 +
-        (Y.1 i).ofLp p.1 *
+          (Y.val i).ofLp p.2 +
+        (Y.val i).ofLp p.1 *
           ((mvfderiv
             𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ)
             (stiefelAmbientEmbed (EuclideanSpace ℝ (Fin N)) r) Y v).ofLp i).ofLp p.2) := by
@@ -626,15 +642,15 @@ theorem mvfderiv_projectorEuclidean_toGrassmann
   rw [← hIp]
   have hfun : Ip ∘ (finiteGrassmannian.projectorEuclidean ∘ toGrassmann (r := r) (N := N)) =
       fun W : stiefel (EuclideanSpace ℝ (Fin N)) r ↦
-        ∑ i : Fin r, ((fun Q : stiefel (EuclideanSpace ℝ (Fin N)) r ↦ (Q.1 i).ofLp p.1) *
-          (fun Q : stiefel (EuclideanSpace ℝ (Fin N)) r ↦ (Q.1 i).ofLp p.2)) W := by
+        ∑ i : Fin r, ((fun Q : stiefel (EuclideanSpace ℝ (Fin N)) r ↦ (Q.val i).ofLp p.1) *
+          (fun Q : stiefel (EuclideanSpace ℝ (Fin N)) r ↦ (Q.val i).ofLp p.2)) W := by
     ext1 W
     exact projectorEuclidean_toGrassmann W p
   rw [hfun]
   have hcoord_diff : ∀ (i : Fin r) (q : Fin N),
       MDifferentiableAt
         𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ)
-        𝓘(ℝ, ℝ) (fun W : stiefel (EuclideanSpace ℝ (Fin N)) r ↦ (W.1 i).ofLp q) Y := by
+        𝓘(ℝ, ℝ) (fun W : stiefel (EuclideanSpace ℝ (Fin N)) r ↦ (W.val i).ofLp q) Y := by
     intro i q
     let Lq : (Fin r → EuclideanSpace ℝ (Fin N)) →L[ℝ] ℝ :=
       (EuclideanSpace.proj q).comp (ContinuousLinearMap.proj i)
@@ -643,7 +659,7 @@ theorem mvfderiv_projectorEuclidean_toGrassmann
         Y).mdifferentiableAt one_ne_zero
   have hcoord_deriv : ∀ (i : Fin r) (q : Fin N),
       mvfderiv 𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ)
-        (fun W : stiefel (EuclideanSpace ℝ (Fin N)) r ↦ (W.1 i).ofLp q) Y v =
+        (fun W : stiefel (EuclideanSpace ℝ (Fin N)) r ↦ (W.val i).ofLp q) Y v =
         ((mvfderiv
           𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ)
           (stiefelAmbientEmbed (EuclideanSpace ℝ (Fin N)) r) Y v).ofLp i).ofLp q := by
@@ -657,14 +673,14 @@ theorem mvfderiv_projectorEuclidean_toGrassmann
     exact h1
   have hsum := DFunLike.congr_fun
     (TauCeti.mvfderiv_fun_sum (u := Finset.univ)
-      (f := fun i : Fin r ↦ (fun Q : stiefel (EuclideanSpace ℝ (Fin N)) r ↦ (Q.1 i).ofLp p.1) *
-        (fun Q : stiefel (EuclideanSpace ℝ (Fin N)) r ↦ (Q.1 i).ofLp p.2))
+      (f := fun i : Fin r ↦ (fun Q : stiefel (EuclideanSpace ℝ (Fin N)) r ↦ (Q.val i).ofLp p.1) *
+        (fun Q : stiefel (EuclideanSpace ℝ (Fin N)) r ↦ (Q.val i).ofLp p.2))
       (fun i _ ↦ (hcoord_diff i p.1).mul (hcoord_diff i p.2))) v
   rw [hsum, sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hm := DFunLike.congr_fun
-    (mvfderiv_mul (f := fun W : stiefel (EuclideanSpace ℝ (Fin N)) r ↦ (W.1 i).ofLp p.1)
-      (g := fun W : stiefel (EuclideanSpace ℝ (Fin N)) r ↦ (W.1 i).ofLp p.2)
+    (mvfderiv_mul (f := fun W : stiefel (EuclideanSpace ℝ (Fin N)) r ↦ (W.val i).ofLp p.1)
+      (g := fun W : stiefel (EuclideanSpace ℝ (Fin N)) r ↦ (W.val i).ofLp p.2)
       (hcoord_diff i p.1) (hcoord_diff i p.2)) v
   rw [hm]
   simp only [add_apply, smul_apply, smul_eq_mul, hcoord_deriv]
@@ -682,8 +698,8 @@ theorem mvfderiv_starProjectionMap_toGrassmann_apply
       ∑ i : Fin r,
         (⟪(mvfderiv
             𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ)
-            (stiefelAmbientEmbed (EuclideanSpace ℝ (Fin N)) r) Y v).ofLp i, x⟫_ℝ • Y.1 i +
-          ⟪Y.1 i, x⟫_ℝ •
+            (stiefelAmbientEmbed (EuclideanSpace ℝ (Fin N)) r) Y v).ofLp i, x⟫_ℝ • Y.val i +
+          ⟪Y.val i, x⟫_ℝ •
             (mvfderiv
               𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ)
               (stiefelAmbientEmbed (EuclideanSpace ℝ (Fin N)) r) Y v).ofLp i) := by
@@ -732,8 +748,8 @@ private theorem mvfderiv_projectorEuclidean_mfderiv_toGrassmannWithMetric
           𝓘(ℝ, Fin r → Fin (N - r) → ℝ)
           toGrassmannWithMetric Y v))).ofLp p =
       ∑ i : Fin r,
-        (((embDeriv Y v).ofLp i).ofLp p.1 * (Y.ofWithMetric.1 i).ofLp p.2 +
-          (Y.ofWithMetric.1 i).ofLp p.1 * ((embDeriv Y v).ofLp i).ofLp p.2) := by
+        (((embDeriv Y v).ofLp i).ofLp p.1 * (Y.ofWithMetric.val i).ofLp p.2 +
+          (Y.ofWithMetric.val i).ofLp p.1 * ((embDeriv Y v).ofLp i).ofLp p.2) := by
   let w := mfderiv
     𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ)
     𝓘(ℝ, Fin r → Fin (N - r) → ℝ)
@@ -785,14 +801,14 @@ theorem norm_sq_mfderiv_toGrassmannWithMetric
         𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ)
         𝓘(ℝ, Fin r → Fin (N - r) → ℝ)
         toGrassmannWithMetric Y v‖ ^ 2 =
-      ‖v‖ ^ 2 - ∑ i : Fin r, ∑ j : Fin r, ⟪Y.ofWithMetric.1 i, (embDeriv Y v).ofLp j⟫_ℝ ^ 2 := by
+      ‖v‖ ^ 2 - ∑ i : Fin r, ∑ j : Fin r, ⟪Y.ofWithMetric.val i, (embDeriv Y v).ofLp j⟫_ℝ ^ 2 := by
   set w := mfderiv
     𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ)
     𝓘(ℝ, Fin r → Fin (N - r) → ℝ)
     toGrassmannWithMetric Y v
   set Z := (embDeriv Y v).ofLp
-  set F := Y.ofWithMetric.1
-  have horth : Orthonormal ℝ F := TauCeti.mem_stiefel_iff.1 Y.ofWithMetric.2
+  set F := Y.ofWithMetric.val
+  have horth : Orthonormal ℝ F := TauCeti.mem_stiefel_iff.1 Y.ofWithMetric.property
   have hskew : ∀ i j : Fin r, ⟪F i, Z j⟫_ℝ + ⟪Z i, F j⟫_ℝ = 0 :=
     inner_embDeriv_add_comm Y v
   rw [← real_inner_self_eq_norm_sq w, TauCeti.WithMetric.inner_def,
@@ -875,10 +891,10 @@ private theorem exists_vertical_of_skew
         𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ)
         𝓘(ℝ, Fin r → Fin (N - r) → ℝ)
         toGrassmannWithMetric Y).ker,
-      (∀ j : Fin r, (embDeriv Y v).ofLp j = ∑ k : Fin r, Ω k j • Y.ofWithMetric.1 k) ∧
-      (∀ i j : Fin r, ⟪Y.ofWithMetric.1 i, (embDeriv Y v).ofLp j⟫_ℝ = Ω i j) := by
-  set F := Y.ofWithMetric.1
-  have horth : Orthonormal ℝ F := TauCeti.mem_stiefel_iff.1 Y.ofWithMetric.2
+      (∀ j : Fin r, (embDeriv Y v).ofLp j = ∑ k : Fin r, Ω k j • Y.ofWithMetric.val k) ∧
+      (∀ i j : Fin r, ⟪Y.ofWithMetric.val i, (embDeriv Y v).ofLp j⟫_ℝ = Ω i j) := by
+  set F := Y.ofWithMetric.val
+  have horth : Orthonormal ℝ F := TauCeti.mem_stiefel_iff.1 Y.ofWithMetric.property
   let Z : Fin r → EuclideanSpace ℝ (Fin N) := fun j ↦ ∑ k : Fin r, Ω k j • F k
   have hinner : ∀ i j : Fin r, ⟪F i, Z j⟫_ℝ = Ω i j := fun i j ↦ by
     simp only [Z, inner_sum, inner_smul_right, orthonormal_iff_ite.1 horth i]
@@ -906,7 +922,8 @@ private theorem exists_vertical_of_skew
   have hv_emb : (embDeriv Y v).ofLp = Z := by
     rw [embDeriv_ofLp_eq_mvfderiv_coe,
       TauCeti.WithMetric.mfderiv_ofWithMetric_mfderiv_toWithMetric,
-      mvfderiv_apply_eq_mfderiv_apply]
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply]
     exact hu
   have hv_norm :
       ‖mfderiv
@@ -948,8 +965,8 @@ theorem mem_ker_mfderiv_toGrassmannWithMetric_iff
         𝓘(ℝ, Fin r → Fin (N - r) → ℝ)
         toGrassmannWithMetric Y).ker ↔
       ∀ j : Fin r, (embDeriv Y v).ofLp j ∈ (toGrassmann Y.ofWithMetric).toEuclidean := by
-  set F := Y.ofWithMetric.1
-  have horth : Orthonormal ℝ F := TauCeti.mem_stiefel_iff.1 Y.ofWithMetric.2
+  set F := Y.ofWithMetric.val
+  have horth : Orthonormal ℝ F := TauCeti.mem_stiefel_iff.1 Y.ofWithMetric.property
   let Ω : Fin r → Fin r → ℝ := fun i j ↦ ⟪F i, (embDeriv Y v).ofLp j⟫_ℝ
   have hΩ : ∀ i j, Ω i j + Ω j i = 0 := fun i j ↦ by
     dsimp only [Ω]
@@ -1000,8 +1017,8 @@ theorem mem_orthogonal_ker_mfderiv_toGrassmannWithMetric_iff
         𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ)
         𝓘(ℝ, Fin r → Fin (N - r) → ℝ)
         toGrassmannWithMetric Y).kerᗮ ↔
-      ∀ i j : Fin r, ⟪Y.ofWithMetric.1 i, (embDeriv Y v).ofLp j⟫_ℝ = 0 := by
-  set F := Y.ofWithMetric.1
+      ∀ i j : Fin r, ⟪Y.ofWithMetric.val i, (embDeriv Y v).ofLp j⟫_ℝ = 0 := by
+  set F := Y.ofWithMetric.val
   constructor
   · intro hv i j
     let Ω : Fin r → Fin r → ℝ := fun a b ↦ ⟪F a, (embDeriv Y v).ofLp b⟫_ℝ
@@ -1065,15 +1082,15 @@ private def kerEquivStrictUpper
         𝓘(ℝ, Fin r → Fin (N - r) → ℝ)
         toGrassmannWithMetric Y).ker ≃ₗ[ℝ]
       ({p : Fin r × Fin r // p.1 < p.2} → ℝ) where
-  toFun v p := ⟪Y.ofWithMetric.1 p.1.1, (embDeriv Y v.1).ofLp p.1.2⟫_ℝ
+  toFun v p := ⟪Y.ofWithMetric.val p.val.1, (embDeriv Y v.val).ofLp p.val.2⟫_ℝ
   map_add' v₁ v₂ := by
     ext p
-    have hZ : embDeriv Y (v₁.1 + v₂.1) = embDeriv Y v₁.1 + embDeriv Y v₂.1 := by
+    have hZ : embDeriv Y (v₁.val + v₂.val) = embDeriv Y v₁.val + embDeriv Y v₂.val := by
       rw [← embDerivCLM_apply, map_add, embDerivCLM_apply, embDerivCLM_apply]
     simp [hZ, inner_add_right]
   map_smul' c v := by
     ext p
-    have hZ : embDeriv Y (c • v.1) = c • embDeriv Y v.1 := by
+    have hZ : embDeriv Y (c • v.val) = c • embDeriv Y v.val := by
       rw [← embDerivCLM_apply, map_smul, embDerivCLM_apply]
     simp [hZ, inner_smul_right]
   invFun b := by
@@ -1094,8 +1111,8 @@ private def kerEquivStrictUpper
   left_inv v := by
     apply Subtype.ext
     let Ω : Fin r → Fin r → ℝ := fun i j ↦
-      if hlt : i < j then ⟪Y.ofWithMetric.1 i, (embDeriv Y v.1).ofLp j⟫_ℝ
-      else if hgt : j < i then -⟪Y.ofWithMetric.1 j, (embDeriv Y v.1).ofLp i⟫_ℝ
+      if hlt : i < j then ⟪Y.ofWithMetric.val i, (embDeriv Y v.val).ofLp j⟫_ℝ
+      else if hgt : j < i then -⟪Y.ofWithMetric.val j, (embDeriv Y v.val).ofLp i⟫_ℝ
       else 0
     have hΩ : ∀ i j, Ω i j + Ω j i = 0 := fun i j ↦ by
       dsimp only [Ω]
@@ -1105,26 +1122,27 @@ private def kerEquivStrictUpper
       · simp [hji, asymm hji]
     set w := Classical.choose (exists_vertical_of_skew Y Ω hΩ)
     have hw := Classical.choose_spec (exists_vertical_of_skew Y Ω hΩ)
-    change w = v.1
-    have hdiff_ker : w - v.1 ∈ (mfderiv
+    change w = v.val
+    have hdiff_ker : w - v.val ∈ (mfderiv
         𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ)
         𝓘(ℝ, Fin r → Fin (N - r) → ℝ)
-        toGrassmannWithMetric Y).ker := Submodule.sub_mem _ hw.1 v.2
+        toGrassmannWithMetric Y).ker := Submodule.sub_mem _ hw.1 v.property
     have h0 : mfderiv
         𝓘(ℝ, Fin (r * finrank ℝ (EuclideanSpace ℝ (Fin N)) - (r + 1).choose 2) → ℝ)
         𝓘(ℝ, Fin r → Fin (N - r) → ℝ)
-        toGrassmannWithMetric Y (w - v.1) = 0 := hdiff_ker
-    have hnorm := norm_sq_mfderiv_toGrassmannWithMetric Y (w - v.1)
+        toGrassmannWithMetric Y (w - v.val) = 0 := hdiff_ker
+    have hnorm := norm_sq_mfderiv_toGrassmannWithMetric Y (w - v.val)
     rw [h0, norm_zero, zero_pow two_ne_zero] at hnorm
-    have hZ_sub : embDeriv Y (w - v.1) = embDeriv Y w - embDeriv Y v.1 := by
+    have hZ_sub : embDeriv Y (w - v.val) = embDeriv Y w - embDeriv Y v.val := by
       rw [← embDerivCLM_apply, map_sub, embDerivCLM_apply, embDerivCLM_apply]
-    have hinner_zero : ∀ i j : Fin r, ⟪Y.ofWithMetric.1 i, (embDeriv Y (w - v.1)).ofLp j⟫_ℝ = 0 :=
+    have hinner_zero : ∀ i j : Fin r, ⟪Y.ofWithMetric.val i, (embDeriv Y (w -
+        v.val)).ofLp j⟫_ℝ = 0 :=
       fun i j ↦ by
         rw [hZ_sub, WithLp.ofLp_sub, Pi.sub_apply, inner_sub_right, hw.2.2 i j]
-        have hskew : ⟪Y.ofWithMetric.1 i, (embDeriv Y v.1).ofLp j⟫_ℝ +
-            ⟪Y.ofWithMetric.1 j, (embDeriv Y v.1).ofLp i⟫_ℝ = 0 := by
-          rw [real_inner_comm ((embDeriv Y v.1).ofLp i) (Y.ofWithMetric.1 j)]
-          exact inner_embDeriv_add_comm Y v.1 i j
+        have hskew : ⟪Y.ofWithMetric.val i, (embDeriv Y v.val).ofLp j⟫_ℝ +
+            ⟪Y.ofWithMetric.val j, (embDeriv Y v.val).ofLp i⟫_ℝ = 0 := by
+          rw [real_inner_comm ((embDeriv Y v.val).ofLp i) (Y.ofWithMetric.val j)]
+          exact inner_embDeriv_add_comm Y v.val i j
         dsimp only [Ω]
         rcases lt_trichotomy i j with hij | rfl | hji
         · simp [hij]
@@ -1134,7 +1152,7 @@ private def kerEquivStrictUpper
           simp only [hnot, hji, ↓reduceDIte]
           linarith
     have hsum_zero :
-        (∑ i : Fin r, ∑ j : Fin r, ⟪Y.ofWithMetric.1 i, (embDeriv Y (w - v.1)).ofLp j⟫_ℝ ^ 2) =
+        (∑ i : Fin r, ∑ j : Fin r, ⟪Y.ofWithMetric.val i, (embDeriv Y (w - v.val)).ofLp j⟫_ℝ ^ 2) =
           0 := by
       refine Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun j _ ↦ ?_
       rw [hinner_zero i j, zero_pow two_ne_zero]
@@ -1152,9 +1170,9 @@ private def kerEquivStrictUpper
         · simp [hij, asymm hij]
         · simp
         · simp [hji, asymm hji]))
-    change ⟪Y.ofWithMetric.1 p.1.1, (embDeriv Y (Classical.choose _)).ofLp p.1.2⟫_ℝ = b p
-    rw [hw.2.2 p.1.1 p.1.2]
-    simp [p.2]
+    change ⟪Y.ofWithMetric.val p.val.1, (embDeriv Y (Classical.choose _)).ofLp p.val.2⟫_ℝ = b p
+    rw [hw.2.2 p.val.1 p.val.2]
+    simp [p.property]
 
 /-- The vertical space `ker (d(toGrassmannWithMetric)_Y)` has dimension `r * (r - 1) / 2`. -/
 theorem finrank_ker_mfderiv_toGrassmannWithMetric
@@ -1303,7 +1321,7 @@ theorem norm_mgradient_comp_toGrassmannWithMetric
 /-- Concrete nontrivial witness on `St(1, 2) → Gr(1, 2)`: the submersion maps distinct frames to
 distinct lines and admits a nonzero horizontal lift with strictly positive norm preserved by
 `mfderiv`. -/
-theorem exists_stiefel_one_two_horizontalLift_witness :
+private theorem exists_stiefel_one_two_horizontalLift_witness :
     Nontrivial (TauCeti.WithMetric (stiefelMetric (EuclideanSpace ℝ (Fin 2)) 1)) ∧
       ∃ (Y : TauCeti.WithMetric (stiefelMetric (EuclideanSpace ℝ (Fin 2)) 1))
         (u : TangentSpace 𝓘(ℝ, Fin 1 → Fin (2 - 1) → ℝ) (toGrassmannWithMetric Y)),
@@ -1325,8 +1343,8 @@ theorem exists_stiefel_one_two_horizontalLift_witness :
     intro h
     have hraw : Y₀_raw = Y₁_raw :=
       (TauCeti.WithMetric.toWithMetric_inj (stiefelMetric (EuclideanSpace ℝ (Fin 2)) 1)).1 h
-    have h0 := congrArg (fun Y : stiefel (EuclideanSpace ℝ (Fin 2)) 1 ↦ (Y.1 0).ofLp 0) hraw
-    have hY₀_val : Y₀_raw.1 0 = EuclideanSpace.single (0 : Fin 2) 1 :=
+    have h0 := congrArg (fun Y : stiefel (EuclideanSpace ℝ (Fin 2)) 1 ↦ (Y.val 0).ofLp 0) hraw
+    have hY₀_val : Y₀_raw.val 0 = EuclideanSpace.single (0 : Fin 2) 1 :=
       finiteOrthonormalFrameHomeomorph_symm_standard (by decide : 1 ≤ 2) 0
     simp [hY₀_val, Y₁_raw] at h0
   let u : TangentSpace 𝓘(ℝ, Fin 1 → Fin (2 - 1) → ℝ) (toGrassmannWithMetric Y₀) :=

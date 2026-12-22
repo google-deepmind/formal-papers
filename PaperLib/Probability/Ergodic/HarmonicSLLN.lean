@@ -36,6 +36,11 @@ martingale and discrete Poisson-equation central limit theorems for homogeneous 
 * `ProbabilityTheory.hasUniversalSLLN_swapBoolKernel_uniformBoolMeasure`,
   `ProbabilityTheory.not_hasUniversalSLLN_id_uniformBoolMeasure`,
   `ProbabilityTheory.exists_nontrivial_hasUniversalSLLN_and_not`.
+
+## References
+
+* Charly Andral, Randal Douc, Hugo Marival, Christian P. Robert, *The Importance Markov Chain*,
+  arXiv:2207.08271 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -539,14 +544,14 @@ theorem HasUniversalSLLN.ae_eventually_notMem_of_measure_eq_zero {κ : Kernel E 
     (ξ : Measure E) [IsProbabilityMeasure ξ] :
     ∀ᵐ ω ∂markovChainLaw ξ κ, ∀ᶠ k in atTop, ω k ∉ N := by
   let S : Set (ℕ → E) := {ω | ∀ᶠ k in atTop, ω k ∉ N}
-  have hS_eq : S = ⋃ m : ℕ, ⋂ k : {k : ℕ // m ≤ k}, (fun ω : ℕ → E ↦ ω k.1) ⁻¹' Nᶜ := by
+  have hS_eq : S = ⋃ m : ℕ, ⋂ k : {k : ℕ // m ≤ k}, (fun ω : ℕ → E ↦ ω k.val) ⁻¹' Nᶜ := by
     ext ω
     simp only [S, Set.mem_ofPred_eq, eventually_atTop, mem_iUnion, mem_iInter, Subtype.forall,
       mem_preimage, mem_compl_iff]
   have hS_meas : MeasurableSet S := by
     rw [hS_eq]
     exact MeasurableSet.iUnion fun _ ↦
-      MeasurableSet.iInter fun k ↦ hN.compl.preimage (measurable_pi_apply k.1)
+      MeasurableSet.iInter fun k ↦ hN.compl.preimage (measurable_pi_apply k.val)
   have hS_inv : shift E ⁻¹' S = S := by
     ext ω
     simp only [S, mem_preimage, Set.mem_ofPred_eq, shift_apply, eventually_atTop]
@@ -709,64 +714,40 @@ theorem integral_condVar_nonneg (κ : Kernel E E) (μ : Measure E) (J : E → �
     0 ≤ ∫ x, (∫ y, (J y - ∫ y', J y' ∂(κ x)) ^ 2 ∂(κ x)) ∂μ :=
   integral_nonneg fun _ ↦ integral_nonneg fun _ ↦ sq_nonneg _
 
-/-- Under `κ.Invariant μ`, any observable `J` in `L²(μ)` belongs to `L²(κ x)` for `μ`-almost every
-`x : E`. -/
-theorem Invariant.ae_memLp_two_kernel {κ : Kernel E E} {μ : Measure E} (hμ : κ.Invariant μ)
-    {J : E → ℝ} (hJ_lp : MemLp J 2 μ) :
-    ∀ᵐ x ∂μ, MemLp J 2 (κ x) := by
-  have hbind : MemLp J 2 (μ.bind κ) := by rwa [hμ.def]
-  exact ((Measure.memLp_two_bind_iff κ.measurable hbind.aestronglyMeasurable).mp hbind).1
-
-/-- Under `κ.Invariant μ` for a Markov kernel `κ` and measure `μ`, if `J` is measurable with
-`MemLp J 2 μ`, then `x ↦ ∫ y, J y ∂(κ x)` belongs to `L²(μ)`. -/
-theorem Invariant.memLp_two_integral_kernel {κ : Kernel E E} [IsMarkovKernel κ] {μ : Measure E}
-    (hμ : κ.Invariant μ) {J : E → ℝ} (hJ : Measurable J) (hJ_lp : MemLp J 2 μ) :
-    MemLp (fun x ↦ ∫ y, J y ∂(κ x)) 2 μ := by
-  have hbind : MemLp J 2 (μ.bind κ) := by rwa [hμ.def]
-  have hint_sq2 : Integrable (fun x ↦ ∫ y, ‖J y‖ ^ 2 ∂(κ x)) μ :=
-    ((Measure.memLp_two_bind_iff κ.measurable hbind.aestronglyMeasurable).mp hbind).2
-  have hm_meas : Measurable fun x ↦ ∫ y, J y ∂(κ x) :=
-    hJ.stronglyMeasurable.integral_kernel.measurable
-  refine (memLp_two_iff_integrable_sq hm_meas.aestronglyMeasurable).mpr <|
-    Integrable.mono' hint_sq2 (hm_meas.pow_const 2).aestronglyMeasurable ?_
-  filter_upwards [hμ.ae_memLp_two_kernel hJ_lp] with x hx_lp
-  rw [Real.norm_of_nonneg (sq_nonneg _)]
-  have hcv := condVar_eq_sub_of_memLp hx_lp
-  have hnn : 0 ≤ ∫ y, (J y - ∫ y', J y' ∂(κ x)) ^ 2 ∂(κ x) := integral_nonneg fun _ ↦ sq_nonneg _
-  have hnorm_sq : ∫ y, ‖J y‖ ^ 2 ∂(κ x) = ∫ y, J y ^ 2 ∂(κ x) := by
-    simp_rw [Real.norm_eq_abs, sq_abs]
-  linarith
-
-/-- Under `κ.Invariant μ` and `MemLp J 2 μ` (`Measurable J`), the one-step conditional variance
+/-- Under `κ.Invariant μ` and `MemLp J 2 μ`, the one-step conditional variance
 `x ↦ ∫ y, (J y - ∫ y', J y' ∂(κ x)) ^ 2 ∂(κ x)` is `μ`-integrable. -/
 theorem Invariant.integrable_condVar {κ : Kernel E E} [IsMarkovKernel κ] {μ : Measure E}
-    (hμ : κ.Invariant μ) {J : E → ℝ} (hJ : Measurable J) (hJ_lp : MemLp J 2 μ) :
+    (hμ : κ.Invariant μ) {J : E → ℝ} (hJ_lp : MemLp J 2 μ) :
     Integrable (fun x ↦ ∫ y, (J y - ∫ y', J y' ∂(κ x)) ^ 2 ∂(κ x)) μ := by
   have hbind : MemLp J 2 (μ.bind κ) := by rwa [hμ.def]
   have hint_sq2 : Integrable (fun x ↦ ∫ y, J y ^ 2 ∂(κ x)) μ := by
     simpa only [Real.norm_eq_abs, sq_abs] using
-      ((Measure.memLp_two_bind_iff κ.measurable hbind.aestronglyMeasurable).mp hbind).2
-  refine (hint_sq2.sub (hμ.memLp_two_integral_kernel hJ hJ_lp).integrable_sq).congr ?_
-  filter_upwards [hμ.ae_memLp_two_kernel hJ_lp] with x hx_lp
+      ((Measure.memLp_two_bind_iff κ.aemeasurable hbind.aestronglyMeasurable).mp hbind).2
+  have hm_lp : MemLp (fun x ↦ ∫ y, J y ∂(κ x)) 2 μ :=
+    Measure.memLp_integral_bind one_le_two (c := 1) κ.aemeasurable
+      (Eventually.of_forall fun _ ↦ by simp) hbind
+  refine (hint_sq2.sub hm_lp.integrable_sq).congr ?_
+  filter_upwards [Measure.ae_memLp_bind κ.aemeasurable hbind] with x hx_lp
   exact (condVar_eq_sub_of_memLp hx_lp).symm
 
 /-- **Stationary second-moment identity for the one-step conditional variance**: for a Markov
-kernel `κ` with invariant measure `μ` and measurable `J ∈ L²(μ)`,
+kernel `κ` with invariant measure `μ` and `J ∈ L²(μ)`,
 `∫ x, (∫ y, (J y - ∫ y', J y' ∂(κ x)) ^ 2 ∂(κ x)) ∂μ =
   ∫ x, J x ^ 2 ∂μ - ∫ x, (∫ y, J y ∂(κ x)) ^ 2 ∂μ`. -/
 theorem Invariant.integral_condVar_eq_sub {κ : Kernel E E} [IsMarkovKernel κ] {μ : Measure E}
-    (hμ : κ.Invariant μ) {J : E → ℝ} (hJ : Measurable J) (hJ_lp : MemLp J 2 μ) :
+    (hμ : κ.Invariant μ) {J : E → ℝ} (hJ_lp : MemLp J 2 μ) :
     ∫ x, (∫ y, (J y - ∫ y', J y' ∂(κ x)) ^ 2 ∂(κ x)) ∂μ =
       ∫ x, J x ^ 2 ∂μ - ∫ x, (∫ y, J y ∂(κ x)) ^ 2 ∂μ := by
   have hbind : MemLp J 2 (μ.bind κ) := by rwa [hμ.def]
   have hint_sq2 : Integrable (fun x ↦ ∫ y, J y ^ 2 ∂(κ x)) μ := by
     simpa only [Real.norm_eq_abs, sq_abs] using
-      ((Measure.memLp_two_bind_iff κ.measurable hbind.aestronglyMeasurable).mp hbind).2
+      ((Measure.memLp_two_bind_iff κ.aemeasurable hbind.aestronglyMeasurable).mp hbind).2
   have hint_m2 : Integrable (fun x ↦ (∫ y, J y ∂(κ x)) ^ 2) μ :=
-    (hμ.memLp_two_integral_kernel hJ hJ_lp).integrable_sq
+    (Measure.memLp_integral_bind one_le_two (c := 1) κ.aemeasurable
+      (Eventually.of_forall fun _ ↦ by simp) hbind).integrable_sq
   have hae : (fun x ↦ ∫ y, (J y - ∫ y', J y' ∂(κ x)) ^ 2 ∂(κ x)) =ᵐ[μ]
       fun x ↦ (∫ y, J y ^ 2 ∂(κ x)) - (∫ y, J y ∂(κ x)) ^ 2 :=
-    (hμ.ae_memLp_two_kernel hJ_lp).mono fun _ hx ↦ condVar_eq_sub_of_memLp hx
+    (Measure.ae_memLp_bind κ.aemeasurable hbind).mono fun _ hx ↦ condVar_eq_sub_of_memLp hx
   have hJ2_bind : ∫ x, (∫ y, J y ^ 2 ∂(κ x)) ∂μ = ∫ x, J x ^ 2 ∂μ := by
     have hb := Measure.integral_bind (μ := μ) (K := κ) κ.aemeasurable (f := fun y ↦ J y ^ 2)
       (by rw [hμ.def]; exact hJ_lp.integrable_sq)
@@ -778,16 +759,17 @@ every `x`, then
 `∫ x, (∫ y, (J y - ∫ y', J y' ∂(κ x)) ^ 2 ∂(κ x)) ∂μ =
   2 * ∫ x, g₀ x * J x ∂μ - ∫ x, g₀ x ^ 2 ∂μ`. -/
 theorem Invariant.integral_condVar_eq_two_mul_sub {κ : Kernel E E} [IsMarkovKernel κ]
-    {μ : Measure E} (hμ : κ.Invariant μ) {J g₀ : E → ℝ}
-    (hJ : Measurable J) (hJ_lp : MemLp J 2 μ)
+    {μ : Measure E} (hμ : κ.Invariant μ) {J g₀ : E → ℝ} (hJ_lp : MemLp J 2 μ)
     (hg₀ : ∀ᵐ x ∂μ, J x - ∫ y, J y ∂(κ x) = g₀ x) :
     ∫ x, (∫ y, (J y - ∫ y', J y' ∂(κ x)) ^ 2 ∂(κ x)) ∂μ =
       2 * ∫ x, g₀ x * J x ∂μ - ∫ x, g₀ x ^ 2 ∂μ := by
-  have hm_lp : MemLp (fun x ↦ ∫ y, J y ∂(κ x)) 2 μ := hμ.memLp_two_integral_kernel hJ hJ_lp
+  have hm_lp : MemLp (fun x ↦ ∫ y, J y ∂(κ x)) 2 μ :=
+    Measure.memLp_integral_bind one_le_two (c := 1) κ.aemeasurable
+      (Eventually.of_forall fun _ ↦ by simp) (by rwa [hμ.def])
   have hg₀_lp : MemLp g₀ 2 μ := (hJ_lp.sub hm_lp).ae_eq hg₀
   have hprod_int : Integrable (fun x ↦ g₀ x * J x) μ := hg₀_lp.integrable_mul hJ_lp
   have hg₀2_int : Integrable (fun x ↦ g₀ x ^ 2) μ := hg₀_lp.integrable_sq
-  rw [hμ.integral_condVar_eq_sub hJ hJ_lp,
+  rw [hμ.integral_condVar_eq_sub hJ_lp,
     ← integral_sub hJ_lp.integrable_sq hm_lp.integrable_sq]
   have hae : (fun x ↦ J x ^ 2 - (∫ y, J y ∂(κ x)) ^ 2) =ᵐ[μ]
       fun x ↦ 2 * (g₀ x * J x) - g₀ x ^ 2 := by
@@ -800,11 +782,10 @@ theorem Invariant.integral_condVar_eq_two_mul_sub {κ : Kernel E E} [IsMarkovKer
 /-- Nonnegativity `0 ≤ 2 * ∫ x, g₀ x * J x ∂μ - ∫ x, g₀ x ^ 2 ∂μ` for any `L²(μ)` solution `J` of
 `J x - ∫ y, J y ∂(κ x) = g₀ x` `μ`-almost everywhere. -/
 theorem Invariant.two_mul_integral_mul_sub_sq_nonneg {κ : Kernel E E} [IsMarkovKernel κ]
-    {μ : Measure E} (hμ : κ.Invariant μ) {J g₀ : E → ℝ}
-    (hJ : Measurable J) (hJ_lp : MemLp J 2 μ)
+    {μ : Measure E} (hμ : κ.Invariant μ) {J g₀ : E → ℝ} (hJ_lp : MemLp J 2 μ)
     (hg₀ : ∀ᵐ x ∂μ, J x - ∫ y, J y ∂(κ x) = g₀ x) :
     0 ≤ 2 * ∫ x, g₀ x * J x ∂μ - ∫ x, g₀ x ^ 2 ∂μ :=
-  (hμ.integral_condVar_eq_two_mul_sub hJ hJ_lp hg₀) ▸ κ.integral_condVar_nonneg μ J
+  (hμ.integral_condVar_eq_two_mul_sub hJ_lp hg₀) ▸ κ.integral_condVar_nonneg μ J
 
 /-- One-step conditional expectation of `F (ω j, ω (j + 1))` given `Filtration.piLE j` under
 `markovChainLaw ξ κ`. -/
@@ -814,7 +795,7 @@ private lemma condExp_pair_succ_markovChainLaw {ξ : Measure E} [IsFiniteMeasure
     (markovChainLaw ξ κ)[fun ω ↦ F (ω j, ω (j + 1)) | Filtration.piLE j]
       =ᵐ[markovChainLaw ξ κ] fun ω ↦ ∫ y, F (ω j, y) ∂(κ (ω j)) := by
   let Q := markovChainLaw ξ κ
-  let pre : (ℕ → E) → (Fin (j + 1) → E) := fun ω i ↦ ω i.1
+  let pre : (ℕ → E) → (Fin (j + 1) → E) := fun ω i ↦ ω i.val
   have hpre : Measurable pre := by fun_prop
   let lastEval : (Fin (j + 1) → E) → E := fun w ↦ w (Fin.last j)
   have hlast : Measurable lastEval := measurable_pi_apply (Fin.last j)
@@ -888,7 +869,7 @@ private lemma exists_nat_integral_condTailVar_lt {κ : Kernel E E} [IsMarkovKern
   let m : E → ℝ := fun x ↦ ∫ y', J y' ∂(κ x)
   let σ2 : E → ℝ := fun x ↦ ∫ y, (J y - m x) ^ 2 ∂(κ x)
   have hσ2_nn (x : E) : 0 ≤ σ2 x := integral_nonneg fun _ ↦ sq_nonneg _
-  have hσ2_int : Integrable σ2 μ := hμ.integrable_condVar hJ hJ_lp
+  have hσ2_int : Integrable σ2 μ := hμ.integrable_condVar hJ_lp
   let Lset : Set E := {x | MemLp J 2 (κ x)}
   have hL_eq : Lset = {x | Integrable (fun y ↦ ‖J y‖ ^ 2) (κ x)} := by
     ext x; simp [Lset, memLp_two_iff_integrable_sq_norm hJ.aestronglyMeasurable]
@@ -974,7 +955,7 @@ theorem HasUniversalSLLN.tendstoInDistribution_martingale_Icc {κ : Kernel E E} 
   let σ2 : E → ℝ := fun x ↦ ∫ y, (J y - m x) ^ 2 ∂(κ x)
   have hσ2_meas : Measurable σ2 := measurable_condVar κ hJ
   have hσ2_nn (x : E) : 0 ≤ σ2 x := integral_nonneg fun _ ↦ sq_nonneg _
-  have hσ2_int : Integrable σ2 μ := hμ.integrable_condVar hJ hJ_lp
+  have hσ2_int : Integrable σ2 μ := hμ.integrable_condVar hJ_lp
   let v : ℝ := ∫ x, σ2 x ∂μ
   let Lset : Set E := {x | MemLp J 2 (κ x)}
   have hL_meas : MeasurableSet Lset := by
@@ -983,7 +964,8 @@ theorem HasUniversalSLLN.tendstoInDistribution_martingale_Icc {κ : Kernel E E} 
     exact hL_eq ▸ ProbabilityTheory.measurableSet_integrable
       (hJ.norm.pow_const 2).stronglyMeasurable
   let N : Set E := Lsetᶜ
-  have hN_null : μ N = 0 := ae_iff.mp (hμ.ae_memLp_two_kernel hJ_lp)
+  have hN_null : μ N = 0 :=
+    ae_iff.mp (Measure.ae_memLp_bind κ.aemeasurable (by rwa [hμ.def]))
   let G : ℕ → Set E := fun n ↦ Lset ∩ {x | σ2 x ≤ (n : ℝ)}
   have hG_meas (n : ℕ) : MeasurableSet (G n) :=
     hL_meas.inter (measurableSet_le hσ2_meas measurable_const)
@@ -1069,14 +1051,14 @@ theorem HasUniversalSLLN.tendstoInDistribution_martingale_Icc {κ : Kernel E E} 
       · exact Eventually.of_forall fun ω ↦ by simp [V_det, rowPredictableQuadVar_def]
       · have hnR : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn_pos
         have hall : ∀ j : Fin n, ∀ᵐ ω ∂Q,
-            (Q[fun ω' ↦ (ξ_arr n j.1 ω') ^ 2 | Filtration.piLE j.1]) ω =
-              (n : ℝ)⁻¹ * (G n).indicator σ2 (ω j.1) := fun j ↦ by
-          refine (condExp_pair_succ_markovChainLaw κ j.1 ((hF_meas n).pow_const 2)
-            (hξ_mem n j.1).integrable_sq).trans (Eventually.of_forall fun ω ↦ ?_)
+            (Q[fun ω' ↦ (ξ_arr n j.val ω') ^ 2 | Filtration.piLE j.val]) ω =
+              (n : ℝ)⁻¹ * (G n).indicator σ2 (ω j.val) := fun j ↦ by
+          refine (condExp_pair_succ_markovChainLaw κ j.val ((hF_meas n).pow_const 2)
+            (hξ_mem n j.val).integrable_sq).trans (Eventually.of_forall fun ω ↦ ?_)
           dsimp only
-          by_cases hω : ω j.1 ∈ G n
-          · have heq : (fun y ↦ (F_step n (ω j.1, y)) ^ 2) =
-                fun y ↦ (n : ℝ)⁻¹ * (J y - m (ω j.1)) ^ 2 := by
+          by_cases hω : ω j.val ∈ G n
+          · have heq : (fun y ↦ (F_step n (ω j.val, y)) ^ 2) =
+                fun y ↦ (n : ℝ)⁻¹ * (J y - m (ω j.val)) ^ 2 := by
               ext y; simp [F_step, hω, mul_pow, inv_pow, Real.sq_sqrt hnR.le]
             rw [heq, integral_const_mul, indicator_of_mem hω]
           · simp [F_step, hω]
@@ -1139,25 +1121,25 @@ theorem HasUniversalSLLN.tendstoInDistribution_martingale_Icc {κ : Kernel E E} 
     have hnR : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn1
     have hsqrt_pos : 0 < √(n : ℝ) := Real.sqrt_pos.mpr hnR
     have hall : ∀ j : Fin n, ∀ᵐ ω ∂Q,
-        (Q[fun ω' ↦ (ξ_arr n j.1 ω') ^ 2 *
-          Set.indicator {ω'' | ε < |ξ_arr n j.1 ω''|} 1 ω' | Filtration.piLE j.1]) ω ≤
-            (n : ℝ)⁻¹ * ψ (ω j.1) := fun j ↦ by
+        (Q[fun ω' ↦ (ξ_arr n j.val ω') ^ 2 *
+          Set.indicator {ω'' | ε < |ξ_arr n j.val ω''|} 1 ω' | Filtration.piLE j.val]) ω ≤
+            (n : ℝ)⁻¹ * ψ (ω j.val) := fun j ↦ by
       let H_step : E × E → ℝ := fun p ↦ (F_step n p) ^ 2 * Set.indicator {q | ε < |F_step n q|} 1 p
       have hH_meas : Measurable H_step := ((hF_meas n).pow_const 2).mul
         (measurable_const.indicator (measurableSet_lt measurable_const (hF_meas n).norm))
-      have hH_int : Integrable (fun ω' ↦ H_step (ω' j.1, ω' (j.1 + 1))) Q :=
-        Integrable.mono' (hξ_mem n j.1).integrable_sq
-          (hH_meas.comp ((measurable_pi_apply j.1).prodMk
-            (measurable_pi_apply (j.1 + 1)))).aestronglyMeasurable
+      have hH_int : Integrable (fun ω' ↦ H_step (ω' j.val, ω' (j.val + 1))) Q :=
+        Integrable.mono' (hξ_mem n j.val).integrable_sq
+          (hH_meas.comp ((measurable_pi_apply j.val).prodMk
+            (measurable_pi_apply (j.val + 1)))).aestronglyMeasurable
           (.of_forall fun _ ↦ norm_mul_indicator_one_le (sq_nonneg _) _ _)
-      filter_upwards [condExp_pair_succ_markovChainLaw κ j.1 hH_meas hH_int] with ω hce
-      change (Q[fun ω' ↦ H_step (ω' j.1, ω' (j.1 + 1)) | Filtration.piLE j.1]) ω ≤ _
+      filter_upwards [condExp_pair_succ_markovChainLaw κ j.val hH_meas hH_int] with ω hce
+      change (Q[fun ω' ↦ H_step (ω' j.val, ω' (j.val + 1)) | Filtration.piLE j.val]) ω ≤ _
       rw [hce]
-      by_cases hωG : ω j.1 ∈ G n
-      · have hxL : ω j.1 ∈ Lset := hωG.1
-        have hdom : Integrable (fun y ↦ (J y - m (ω j.1)) ^ 2) (κ (ω j.1)) :=
+      by_cases hωG : ω j.val ∈ G n
+      · have hxL : ω j.val ∈ Lset := hωG.1
+        have hdom : Integrable (fun y ↦ (J y - m (ω j.val)) ^ 2) (κ (ω j.val)) :=
           (hxL.sub (memLp_const _)).integrable_sq
-        have hint1 : Integrable (fun y ↦ H_step (ω j.1, y)) (κ (ω j.1)) :=
+        have hint1 : Integrable (fun y ↦ H_step (ω j.val, y)) (κ (ω j.val)) :=
           Integrable.mono' (hdom.const_mul (n : ℝ)⁻¹)
             (hH_meas.comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable
             (.of_forall fun y ↦ by
@@ -1167,33 +1149,33 @@ theorem HasUniversalSLLN.tendstoInDistribution_martingale_Icc {κ : Kernel E E} 
               exact norm_mul_indicator_one_le
                 (mul_nonneg (inv_nonneg.mpr hnR.le) (sq_nonneg _)) _ _)
         have hint2 : Integrable (fun y ↦ (n : ℝ)⁻¹ *
-            ((J y - m (ω j.1)) ^ 2 * Set.indicator {y' | (M : ℝ) < |J y' - m (ω j.1)|} 1 y))
-            (κ (ω j.1)) :=
+            ((J y - m (ω j.val)) ^ 2 * Set.indicator {y' | (M : ℝ) < |J y' - m (ω j.val)|} 1 y))
+            (κ (ω j.val)) :=
           (Integrable.mono' hdom
             (((hJ.sub measurable_const).pow_const 2).mul
               (measurable_const.indicator (measurableSet_lt measurable_const
                 (hJ.sub measurable_const).norm))).aestronglyMeasurable
             (.of_forall fun y ↦ norm_mul_indicator_one_le (sq_nonneg _) _ y)).const_mul (n : ℝ)⁻¹
-        rw [show (n : ℝ)⁻¹ * ψ (ω j.1) = ∫ y, (n : ℝ)⁻¹ * ((J y - m (ω j.1)) ^ 2 *
-            Set.indicator {y' | (M : ℝ) < |J y' - m (ω j.1)|} 1 y) ∂(κ (ω j.1)) by
+        rw [show (n : ℝ)⁻¹ * ψ (ω j.val) = ∫ y, (n : ℝ)⁻¹ * ((J y - m (ω j.val)) ^ 2 *
+            Set.indicator {y' | (M : ℝ) < |J y' - m (ω j.val)|} 1 y) ∂(κ (ω j.val)) by
           rw [integral_const_mul]; simp [ψ, hxL, condTailVar, m]]
         refine integral_mono hint1 hint2 fun y ↦ ?_
         dsimp only [H_step]
-        have hF_sq : (F_step n (ω j.1, y)) ^ 2 = (n : ℝ)⁻¹ * (J y - m (ω j.1)) ^ 2 := by
+        have hF_sq : (F_step n (ω j.val, y)) ^ 2 = (n : ℝ)⁻¹ * (J y - m (ω j.val)) ^ 2 := by
           simp [F_step, hωG, mul_pow, inv_pow, Real.sq_sqrt hnR.le]
         rw [hF_sq, mul_assoc]
         refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left ?_ (sq_nonneg _))
           (inv_nonneg.mpr hnR.le)
-        by_cases hgt : (ω j.1, y) ∈ {q : E × E | ε < |F_step n q|}
-        · have hgt' : ε < (√(n : ℝ))⁻¹ * |J y - m (ω j.1)| := by
+        by_cases hgt : (ω j.val, y) ∈ {q : E × E | ε < |F_step n q|}
+        · have hgt' : ε < (√(n : ℝ))⁻¹ * |J y - m (ω j.val)| := by
             simpa only [Set.mem_ofPred_eq, F_step, hωG, indicator_of_mem, Pi.one_apply, mul_one,
               abs_mul, abs_inv, abs_of_pos hsqrt_pos, abs_one] using hgt
-          have hM_lt : y ∈ {y' : E | (M : ℝ) < |J y' - m (ω j.1)|} :=
+          have hM_lt : y ∈ {y' : E | (M : ℝ) < |J y' - m (ω j.val)|} :=
             (mul_comm ε √(n : ℝ) ▸ hnM).trans_lt ((lt_inv_mul_iff₀ hsqrt_pos).mp hgt')
           rw [indicator_of_mem hgt, indicator_of_mem hM_lt, Pi.one_apply, Pi.one_apply]
         · rw [indicator_of_notMem hgt]
           exact Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _
-      · have h0 : ∀ y, H_step (ω j.1, y) = 0 := fun y ↦ by simp [H_step, F_step, hωG]
+      · have h0 : ∀ y, H_step (ω j.val, y) = 0 := fun y ↦ by simp [H_step, F_step, hωG]
         simp [h0, mul_nonneg (inv_nonneg.mpr hnR.le) (hψ_nn _)]
     have hsum_ae : ∀ᵐ ω ∂Q, ∑ j ∈ Finset.range (id n),
         (Q[fun ω' ↦ (ξ_arr n j ω') ^ 2 *
@@ -1352,7 +1334,8 @@ theorem HasUniversalSLLN.tendstoInDistribution_poisson_Icc {κ : Kernel E E} [Is
       atTop Z (fun _ ↦ markovChainLaw ξ κ) P' := by
   let c : ℝ := ∫ z, j z ∂μ
   have hsub_lp : MemLp (fun x ↦ j x - c) 2 μ :=
-    (hJ_lp.sub (hμ.memLp_two_integral_kernel hJ hJ_lp)).ae_eq hpoiss
+    (hJ_lp.sub (Measure.memLp_integral_bind one_le_two (c := 1) κ.aemeasurable
+      (Eventually.of_forall fun _ ↦ by simp) (by rwa [hμ.def]))).ae_eq hpoiss
   refine tendstoInDistribution_of_ae_sub_tendsto_zero
     (hlln.tendstoInDistribution_poisson_ae hμ hJ hJ_lp hj hpoiss ξ hZ)
     (fun n ↦ measurable_const.mul (Finset.measurable_sum _ fun i _ ↦

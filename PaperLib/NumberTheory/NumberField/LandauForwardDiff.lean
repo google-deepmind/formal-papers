@@ -38,6 +38,9 @@ Narkiewicz 1974) under standard Lean axioms (`propext`, `Classical.choice`, `Quo
   der Ideale*, 2nd ed., Chelsea Publishing Co., New York, 1949.
 * W. Narkiewicz, *Elementary and Analytic Theory of Algebraic Numbers*, Monografie Matematyczne
   57, PWN, Warsaw, 1974.
+* Adrian Barquero-Sanchez, Jack Heimrath, Bernd Sing, Nicolás Sirolli, Caylee Spivey, et al.,
+  *The distribution of $k$-free ideals in ray class groups*, arXiv:2608.13509 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -69,6 +69,12 @@ eigenvalues on the unit circle `‖z‖ = 1` alongside unstable eigenvalues `1 <
   `Dynamics.isDiscreteNonhyperbolicPt_quarterTurn_finTwo`,
   `Dynamics.isDiscreteLyapunovStable_quarterTurn_finTwo`,
   `Dynamics.not_isDiscreteLocallyAsymptoticallyStable_quarterTurn_finTwo`.
+
+## References
+
+* Manh Tuan Hoang, *A simple second-order nonstandard numerical method for a general class of
+  dynamical systems and its applications*, arXiv:2608.09141 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -371,7 +377,7 @@ private lemma exists_rescaled_schur_splitting
   have hT₁_ann : Polynomial.aeval T₁ p₁ = 0 := by
     refine LinearMap.ext fun x ↦ Subtype.ext ?_
     rw [LinearMap.zero_apply, Submodule.coe_zero, coe_aeval_restrict T hE₁ p₁ x]
-    obtain ⟨y, hy⟩ := x.2
+    obtain ⟨y, hy⟩ := x.property
     rw [← hy]
     have hprod : Polynomial.aeval T p₁ * Polynomial.aeval T (b * p₂) = 0 := by
       rw [← map_mul, show p₁ * (b * p₂) = b * (p₁ * p₂) by ring, hmul, map_mul, hCH, mul_zero]
@@ -384,7 +390,7 @@ private lemma exists_rescaled_schur_splitting
       have hx_sum : π' (x : E) + π (x : E) = (x : E) := by
         simpa only [LinearMap.add_apply, one_apply_eq_self] using
           LinearMap.congr_fun hsum_id (x : E)
-      have hx_ker : π (x : E) = 0 := x.2
+      have hx_ker : π (x : E) = 0 := x.property
       rw [hx_ker, add_zero] at hx_sum
       exact hx_sum.symm
     rw [hx_eq]

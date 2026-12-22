@@ -31,7 +31,10 @@ import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Continuous-Time Opial Principle, Gelfand Weak Lifting, and Damped Integrating Factors
@@ -57,6 +60,12 @@ infinite-dimensional 1D Banach/Hilbert AC calculus with damped integrating-facto
   `ODE.intervalIntegral_exp_mul_swap`, `ODE.intervalIntegral_norm_exp_smul_le`.
 * `ODE.continuousOpial_inv_add_one_smul_witness`, `ODE.continuousOpial_real_witness`,
   `ODE.continuousOpial_sin_sharpness`, `ODE.damped_deriv_eq_exp_witness`.
+
+## References
+
+* Mounir Balti, Ramzi May, *Asymptotic for a semilinear hyperbolic equation with asymptotically
+  vanishing damping term, convex potential, and integrable source*, arXiv:1608.08760 (2016)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -416,7 +425,7 @@ private lemma continuousOn_projIcc_comp {γ : ℝ → ℝ} {τ₀ t : ℝ} (ht :
     (hγ : ContinuousOn γ (Ici τ₀)) :
     Continuous (fun u ↦ γ (Set.projIcc τ₀ t ht u)) :=
   (hγ.mono fun _ (hs : _ ∈ Icc τ₀ t) ↦ hs.1).comp_continuous
-    (continuous_subtype_val.comp continuous_projIcc) fun _ ↦ Subtype.mem _
+    (continuous_subtypeVal.comp continuous_projIcc) fun _ ↦ Subtype.mem _
 
 private lemma exp_integral_projIcc_eq {γ : ℝ → ℝ} {τ₀ t s : ℝ} (ht : τ₀ ≤ t)
     (hs : s ∈ Icc τ₀ t) :

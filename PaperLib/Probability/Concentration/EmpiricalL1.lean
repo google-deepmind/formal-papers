@@ -29,9 +29,14 @@ of bounded observables, and concrete witnesses on `Bool` and `Fin 2`.
 - `ProbabilityTheory.measureReal_abs_inv_mul_sum_sub_integral_gt_le`,
   `ProbabilityTheory.uniform_hoeffding_finset_tail_le`,
   `ProbabilityTheory.uniform_hoeffding_confidence`.
+
+## References
+
+* Irina Wang, Cole Becker, Bart Van Parys, Bartolomeo Stellato, *Mean Robust Optimization*,
+  arXiv:2207.10820 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -49,7 +54,7 @@ variable {N : ℕ} {Ω S : Type*} [DecidableEq S]
 /-- Empirical frequency of state `s : S` across a finite sample `X : Fin N → Ω → S` at outcome
 `ω : Ω`, defined as `(N : ℝ)⁻¹ * ∑ k : Fin N, if X k ω = s then 1 else 0` (equal to `0` when
 `N = 0`). -/
-def empiricalFreq (X : Fin N → Ω → S) (ω : Ω) (s : S) : ℝ :=
+@[expose] def empiricalFreq (X : Fin N → Ω → S) (ω : Ω) (s : S) : ℝ :=
   (N : ℝ)⁻¹ * ∑ k : Fin N, if X k ω = s then (1 : ℝ) else 0
 
 /-- Definitional equation for `ProbabilityTheory.empiricalFreq`. -/
@@ -135,7 +140,7 @@ theorem finiteProbMeasure_id_empiricalFreq [MeasurableSpace S] (X : Fin N → Ω
 
 /-- Total $\ell_1$ distance `∑ s : S, |empiricalFreq X ω s - p₀ s|` between `empiricalFreq X ω` and
 a target vector `p₀ : S → ℝ`. -/
-def empiricalL1Dist (X : Fin N → Ω → S) (p₀ : S → ℝ) (ω : Ω) : ℝ :=
+@[expose] def empiricalL1Dist (X : Fin N → Ω → S) (p₀ : S → ℝ) (ω : Ω) : ℝ :=
   ∑ s : S, |empiricalFreq X ω s - p₀ s|
 
 /-- Definitional equation for `ProbabilityTheory.empiricalL1Dist`. -/
@@ -354,7 +359,7 @@ theorem weissman_l1_tail_le {N : ℕ} (hN : 0 < N) {Ω S : Type*} [MeasurableSpa
     _ = ((2 : ℝ) ^ Fintype.card S) * Real.exp (-(N : ℝ) * ε ^ 2 / 2) := by
           simp [Fintype.card_finset]
     _ = Real.exp (-(N : ℝ) * ε ^ 2 / 2 + (Fintype.card S : ℝ) * Real.log 2) := by
-          rw [← Real.exp_log (by positivity : (0 : ℝ) < 2), ← Real.exp_nat_mul, Real.log_exp,
+          rw [← Real.exp_log (by positivity : (0 : ℝ) < 2), ← Real.exp_natCast_mul, Real.log_exp,
             ← Real.exp_add, add_comm]
 
 /-- **Weissman's high-probability $\ell_1$ confidence bound.** For `0 < N` and `0 < α ≤ 1`,
@@ -424,7 +429,7 @@ variable {S : Type*} [Fintype S] [DecidableEq S]
 state space `S`, retaining `min (p s) (q s)` along the diagonal and distributing residual mass as
 `(p s - min (p s) (q s)) * (q s' - min (p s') (q s')) / ((1 / 2) * ∑ t, |p t - q t|)` (equal to
 the diagonal matrix when `p = q`). -/
-def discreteDobrushinCoupling (p q : S → ℝ) (s s' : S) : ℝ :=
+@[expose] def discreteDobrushinCoupling (p q : S → ℝ) (s s' : S) : ℝ :=
   (if s = s' then min (p s) (q s) else 0) +
     (p s - min (p s) (q s)) * (q s' - min (p s') (q s')) / ((1 / 2 : ℝ) * ∑ t : S, |p t - q t|)
 
@@ -768,7 +773,7 @@ section Witnesses
 probability space on `Fin 2 → Bool` where two independent coordinates have uniform law `1 / 2`,
 realize both zero and positive empirical $\ell_1$ deviations (`0` and `1`), have strictly positive
 tail probability, and satisfy Weissman's tail inequality. -/
-theorem exists_nontrivial_weissman_witness_bool :
+private theorem exists_nontrivial_weissman_witness_bool :
     ∃ (μ : Measure (Fin 2 → Bool)) (_ : IsProbabilityMeasure μ)
       (X : Fin 2 → (Fin 2 → Bool) → Bool) (p₀ : Bool → ℝ),
       iIndepFun X μ ∧ (∀ k s, μ.real {ω | X k ω = s} = p₀ s) ∧

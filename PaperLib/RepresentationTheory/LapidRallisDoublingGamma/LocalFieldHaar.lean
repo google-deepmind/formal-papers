@@ -10,11 +10,18 @@ public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
-public import TauCeti.NumberTheory.LocalField.UnitsDecomposition
+public import TauCeti.NumberTheory.LocalField.Units.Decomposition
 
 import Mathlib.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
-import TauCeti.RingTheory.Valuation.ValuationRing
+import TauCeti.RingTheory.Valuation.ValuationRing.AdicComplete
+import TauCeti.RingTheory.Valuation.ValuationRing.Basic
+import TauCeti.RingTheory.Valuation.ValuationRing.CompleteOverPrime
+import TauCeti.RingTheory.Valuation.ValuationRing.Criterion
+import TauCeti.RingTheory.Valuation.ValuationRing.Free
+import TauCeti.RingTheory.Valuation.ValuationRing.Localization
+import TauCeti.RingTheory.Valuation.ValuationRing.NoetherianQuotient
+import TauCeti.RingTheory.Valuation.ValuationRing.Overring
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
 /-!
@@ -39,6 +46,11 @@ against the pinned `TauCeti` API). All results are proved strictly under standar
 * `UnitaryDoubling.IsUnramifiedChar`, `UnitaryDoubling.frobEigenval`,
   `UnitaryDoubling.charConductor`, `UnitaryDoubling.tateEulerFactor`,
   `UnitaryDoubling.tateEulerFactor_ne_zero_of_re_pos`, `UnitaryDoubling.tateEulerFactor_conj`.
+
+## References
+
+* Patrick Erik Bradley, Ángel Morán Ledezma, *Hearing the Serre invariant of a compact $p$-adic
+  analytic manifold*, arXiv:2511.20631 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,7 +79,7 @@ def valSphere (F : Type u) [Field F] [ValuativeRel F] [TopologicalSpace F]
 private lemma isCompact_integer (F : Type u) [Field F] [ValuativeRel F] [TopologicalSpace F]
     [IsNonarchimedeanLocalField F] : IsCompact (𝒪[F] : Set F) := by
   rw [show (𝒪[F] : Set F) = Set.range ((↑) : 𝒪[F] → F) by ext x; simp]
-  exact isCompact_range continuous_subtype_val
+  exact isCompact_range continuous_subtypeVal
 
 private noncomputable def integerPositiveCompacts (F : Type u) [Field F] [ValuativeRel F]
     [TopologicalSpace F] [IsNonarchimedeanLocalField F] :
@@ -240,7 +252,8 @@ private lemma distribHaarChar_uniformizer [MeasurableSpace F] [BorelSpace F]
       refine Set.mem_iUnion.mpr ⟨r, ((⟨x, hx⟩ - rep r : 𝒪[F]) : F), ?_, by simp [vadd_eq_add]⟩
       rw [← h_ideal]; exact ⟨⟨x, hx⟩ - rep r, Ideal.Quotient.eq.mp (hrep r).symm, rfl⟩
     · intro hx; rcases Set.mem_iUnion.mp hx with ⟨r, y, hy, rfl⟩
-      rw [← h_ideal] at hy; rcases hy with ⟨z, _, rfl⟩; exact (𝒪[F]).add_mem (rep r).2 z.2
+      rw [← h_ideal] at hy; rcases hy with ⟨z, _, rfl⟩; exact (𝒪[F]).add_mem
+          (rep r).property z.property
   have h_disj : Pairwise (Function.onFun Disjoint coset) := by
     intro r₁ r₂ hne; rw [Function.onFun, Set.disjoint_left]
     rintro x ⟨y₁, hy₁, rfl⟩ ⟨y₂, hy₂, hxy⟩; rw [← h_ideal] at hy₁ hy₂
@@ -535,7 +548,7 @@ theorem apply_eq_frobEigenval_zpow {χ : PontryaginDual Fˣ} (hχ : IsUnramified
 
 theorem exists_unitFiltration_le_ker (χ : PontryaginDual Fˣ) :
     ∃ n : ℕ, ∀ u ∈ unitFiltration F n, χ u = 1 := by
-  have hcont : Continuous (fun u : Fˣ ↦ (χ u : ℂ)) := continuous_subtype_val.comp χ.continuous
+  have hcont : Continuous (fun u : Fˣ ↦ (χ u : ℂ)) := continuous_subtypeVal.comp χ.continuous
   have hnhds : (fun u : Fˣ ↦ (χ u : ℂ)) ⁻¹' Metric.ball (1 : ℂ) 1 ∈ 𝓝 (1 : Fˣ) :=
     hcont.continuousAt.preimage_mem_nhds (Metric.isOpen_ball.mem_nhds (by simp))
   obtain ⟨n, -, hn⟩ := TauCeti.hasBasis_nhds_one_unitFiltration (K := F).mem_iff.mp hnhds

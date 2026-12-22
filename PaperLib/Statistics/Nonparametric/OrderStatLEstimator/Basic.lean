@@ -6,7 +6,6 @@ public import TauCeti.Data.Fin.Tuple.OrderStatistic
 public import TauCeti.Probability.Distributions.LogLogistic.Basic
 public import TauCeti.Probability.Process.EmpiricalMeasure
 
-import PaperLib.Statistics.Nonparametric.EmpiricalCdf
 import TauCeti.Probability.Distributions.Beta.Reflection
 import TauCeti.Probability.Distributions.Beta.StochasticOrder
 import TauCeti.Probability.Distributions.Beta.Uniform
@@ -53,6 +52,12 @@ averaging and monotonicity laws.
   `ProbabilityTheory.avg_expectedOrderStatEst_eq_mean`,
   `ProbabilityTheory.expectedOrderStatEst_le_succ_left`,
   `ProbabilityTheory.expectedOrderStatEst_succ_right_le`.
+
+## References
+
+* Tommaso Lando, Mohammed Es-Salih Benjrada, *A new class of tests for convex-ordered families
+  based on expected order statistics*, arXiv:2501.14075 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -144,9 +149,14 @@ private lemma quantile_empiricalMeasureOfFintype_eq_orderStatistic {n : ℕ} [Ne
     (by exact_mod_cast Nat.succ_le_of_lt i.isLt))
   have hcdf (t : ℝ) : cdf (TauCeti.Probability.empiricalMeasureOfFintype x : Measure ℝ) t =
       ((Finset.univ.filter fun r : Fin n ↦ x r ≤ t).card : ℝ) / (n : ℝ) := by
-    rw [← empiricalCdfOfFintype_def, empiricalCdfOfFintype_apply, Fintype.card_fin, div_eq_inv_mul]
-    congr 1; rw [Finset.card_filter, Nat.cast_sum]
-    exact Finset.sum_congr rfl fun r _ ↦ by by_cases h : x r ≤ t <;> simp [h]
+    rw [cdf_eq_real,
+      TauCeti.Probability.empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure,
+      measureReal_def,
+      TauCeti.Probability.empiricalFiniteMeasure_apply_eq_card_filter (s := Set.Iic t)
+        measurableSet_Iic,
+      Fintype.card_fin, ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_natCast,
+      ENNReal.toReal_natCast, div_eq_inv_mul]
+    simp only [Set.mem_Iic]
   rcases eq_or_lt_of_le hu1 with rfl | hu1_lt
   · have hi_last : (i : ℕ) + 1 = n := by
       have : n ≤ (i : ℕ) + 1 := by exact_mod_cast (one_le_div hn_pos).mp hu_hi
@@ -705,7 +715,7 @@ private lemma sum_orderStatistic_weight_le_of_beta_le {n : ℕ} [NeZero n]
       rw [ae_iff]; change (TauCeti.Probability.empiricalMeasureOfFintype x : Measure ℝ)
         (Finset.univ.image x : Set ℝ)ᶜ = 0
       rw [TauCeti.Probability.empiricalMeasureOfFintype_apply
-        (Finset.finite_toSet _).measurableSet.compl]; simp) hu
+        (Finset.finite_toSet _).measurableSet.compl]; simp) (Set.Ioo_subset_Ioc_self hu)
     obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hmem
     rw [← hi, Real.norm_eq_abs]; exact Finset.le_sup' (fun k : Fin n ↦ |x k|) (Finset.mem_univ i)
   have hpi := (betaMeasure a₁ b₁).isCoupling_quantileCoupling (betaMeasure a₂ b₂)

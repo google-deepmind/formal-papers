@@ -67,6 +67,11 @@ sharing a common prior probability mass function $\mu$:
   `ProbabilityTheory.aumann_agreement_of_common_cell`,
   `ProbabilityTheory.condInfoProb_top`,
   `ProbabilityTheory.exists_counterexample_without_common_knowledge`
+
+## References
+
+* Paulo S. Piva, Gabriel Ruffolo, *Revisiting the Sleeping Beauty problem*, arXiv:2403.16666
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -46,6 +46,12 @@ are developed in `PaperLib.Analysis.Matrix.UnitarilyInvariantCalculus`.
   `Matrix.exists_svd_diagRect`, `Matrix.exists_perm_singularValuesVec_diagRect`,
   `Matrix.IsOrthogonallyInvariant`,
   `Matrix.isOrthogonallyInvariant_iff_exists_isAbsolutelySymmetric`.
+
+## References
+
+* Rossen Nenov, Daniel Haider, Peter Balazs, *(Almost) Smooth Sailing: Towards Numerical
+  Stability of Neural Networks Through Differentiable Regularization of the Condition Number*,
+  arXiv:2410.00169 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -324,7 +330,7 @@ noncomputable def diagRect (m n : Type*) [Fintype m] [Fintype n]
   Matrix.of fun i j ↦
     if h : (Fintype.equivFin m i : ℕ) = (Fintype.equivFin n j : ℕ) then
       x ⟨(Fintype.equivFin m i : ℕ),
-        Nat.lt_min.2 ⟨(Fintype.equivFin m i).2, h ▸ (Fintype.equivFin n j).2⟩⟩
+        Nat.lt_min.2 ⟨(Fintype.equivFin m i).isLt, h ▸ (Fintype.equivFin n j).isLt⟩⟩
     else 0
 
 /-- Definitional expansion of `Matrix.diagRect`. -/
@@ -334,7 +340,7 @@ theorem diagRect_def (m n : Type*) [Fintype m] [Fintype n]
       Matrix.of fun i j ↦
         if h : (Fintype.equivFin m i : ℕ) = (Fintype.equivFin n j : ℕ) then
           x ⟨(Fintype.equivFin m i : ℕ),
-            Nat.lt_min.2 ⟨(Fintype.equivFin m i).2, h ▸ (Fintype.equivFin n j).2⟩⟩
+            Nat.lt_min.2 ⟨(Fintype.equivFin m i).isLt, h ▸ (Fintype.equivFin n j).isLt⟩⟩
         else 0 :=
   rfl
 
@@ -345,7 +351,7 @@ theorem diagRect_apply (m n : Type*) [Fintype m] [Fintype n]
     diagRect m n x i j =
       if h : (Fintype.equivFin m i : ℕ) = (Fintype.equivFin n j : ℕ) then
         x ⟨(Fintype.equivFin m i : ℕ),
-          Nat.lt_min.2 ⟨(Fintype.equivFin m i).2, h ▸ (Fintype.equivFin n j).2⟩⟩
+          Nat.lt_min.2 ⟨(Fintype.equivFin m i).isLt, h ▸ (Fintype.equivFin n j).isLt⟩⟩
       else 0 :=
   rfl
 
@@ -399,8 +405,8 @@ theorem inner_diagRect_eq_sum (m n : Type*) [Fintype m] [Fintype n]
     (x : EuclideanSpace ℝ (Fin (min (Fintype.card m) (Fintype.card n)))) (M : Matrix m n ℝ) :
     ⟪diagRect m n x, M⟫_ℝ =
       ∑ k : Fin (min (Fintype.card m) (Fintype.card n)),
-        x k * M ((Fintype.equivFin m).symm ⟨k, k.2.trans_le (min_le_left _ _)⟩)
-          ((Fintype.equivFin n).symm ⟨k, k.2.trans_le (min_le_right _ _)⟩) := by
+        x k * M ((Fintype.equivFin m).symm ⟨k, k.isLt.trans_le (min_le_left _ _)⟩)
+          ((Fintype.equivFin n).symm ⟨k, k.isLt.trans_le (min_le_right _ _)⟩) := by
   let eM := Fintype.equivFin m
   let eN := Fintype.equivFin n
   let q := min (Fintype.card m) (Fintype.card n)
@@ -408,7 +414,7 @@ theorem inner_diagRect_eq_sum (m n : Type*) [Fintype m] [Fintype n]
   have hrow : ∀ i : m,
       (∑ j : n, diagRect m n x i j * M i j) =
         if h : (eM i : ℕ) < Fintype.card n then
-          x ⟨eM i, Nat.lt_min.2 ⟨(eM i).2, h⟩⟩ * M i (eN.symm ⟨eM i, h⟩)
+          x ⟨eM i, Nat.lt_min.2 ⟨(eM i).isLt, h⟩⟩ * M i (eN.symm ⟨eM i, h⟩)
         else 0 := fun i ↦ by
     split_ifs with hi
     · rw [Finset.sum_eq_single (eN.symm ⟨eM i, hi⟩)]
@@ -423,13 +429,13 @@ theorem inner_diagRect_eq_sum (m n : Type*) [Fintype m] [Fintype n]
       · intro hmem
         exact absurd (Finset.mem_univ _) hmem
     · refine Finset.sum_eq_zero fun j _ ↦ ?_
-      have hne : (eM i : ℕ) ≠ (eN j : ℕ) := fun h ↦ hi (h ▸ (eN j).2)
+      have hne : (eM i : ℕ) ≠ (eN j : ℕ) := fun h ↦ hi (h ▸ (eN j).isLt)
       simp [eM, eN, hne]
   simp_rw [hrow]
   rw [← eM.symm.sum_comp]
   let f : Fin (Fintype.card m) → ℝ := fun k ↦
     if h : (k : ℕ) < Fintype.card n then
-      x ⟨k, Nat.lt_min.2 ⟨k.2, h⟩⟩ * M (eM.symm k) (eN.symm ⟨k, h⟩)
+      x ⟨k, Nat.lt_min.2 ⟨k.isLt, h⟩⟩ * M (eM.symm k) (eN.symm ⟨k, h⟩)
     else 0
   have hfilter : ∑ k : Fin (Fintype.card m), f k =
       ∑ k ∈ Finset.univ.filter (fun k : Fin (Fintype.card m) ↦ (k : ℕ) < Fintype.card n), f k := by
@@ -440,21 +446,21 @@ theorem inner_diagRect_eq_sum (m n : Type*) [Fintype m] [Fintype n]
     · simp [f, hk]
   have heM_sum : ∑ i : Fin (Fintype.card m),
       (if h : (eM (eM.symm i) : ℕ) < Fintype.card n then
-        x ⟨eM (eM.symm i), Nat.lt_min.2 ⟨(eM (eM.symm i)).2, h⟩⟩ *
+        x ⟨eM (eM.symm i), Nat.lt_min.2 ⟨(eM (eM.symm i)).isLt, h⟩⟩ *
           M (eM.symm i) (eN.symm ⟨eM (eM.symm i), h⟩)
       else 0) = ∑ k : Fin (Fintype.card m), f k :=
     Finset.sum_congr rfl fun k _ ↦ by simp [f, eM]
   rw [heM_sum, hfilter]
   symm
-  refine Finset.sum_nbij (fun k : Fin q ↦ (⟨k, k.2.trans_le (min_le_left _ _)⟩ :
+  refine Finset.sum_nbij (fun k : Fin q ↦ (⟨k, k.isLt.trans_le (min_le_left _ _)⟩ :
         Fin (Fintype.card m)))
-    (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.2.trans_le (min_le_right _ _)⟩)
+    (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.isLt.trans_le (min_le_right _ _)⟩)
     (fun a _ b _ h ↦ Fin.ext (Fin.mk.inj h))
-    (fun k hk ↦ ⟨⟨k, Nat.lt_min.2 ⟨k.2, (Finset.mem_filter.mp hk).2⟩⟩,
+    (fun k hk ↦ ⟨⟨k, Nat.lt_min.2 ⟨k.isLt, (Finset.mem_filter.mp hk).2⟩⟩,
       Finset.mem_univ _, Fin.ext rfl⟩)
     (fun k _ ↦ ?_)
-  have hk_lt : (k : ℕ) < Fintype.card n := k.2.trans_le (min_le_right _ _)
-  have heM_symm : (⟨(k : ℕ), Nat.lt_min.2 ⟨k.2.trans_le (min_le_left _ _), hk_lt⟩⟩ : Fin q) =
+  have hk_lt : (k : ℕ) < Fintype.card n := k.isLt.trans_le (min_le_right _ _)
+  have heM_symm : (⟨(k : ℕ), Nat.lt_min.2 ⟨k.isLt.trans_le (min_le_left _ _), hk_lt⟩⟩ : Fin q) =
       k := Fin.ext rfl
   simp only [f, hk_lt, ↓reduceDIte, heM_symm]
   rfl
@@ -529,8 +535,8 @@ theorem singularValuesVec_smul_of_nonneg [DecidableEq n] {c : ℝ} (hc : 0 ≤ c
 theorem singularValuesVec_orthogonal_mul [DecidableEq m] [DecidableEq n]
     (U : Matrix.orthogonalGroup m ℝ) (A : Matrix m n ℝ) (V : Matrix.orthogonalGroup n ℝ) :
     ((U : Matrix m m ℝ) * A * (V : Matrix n n ℝ)).singularValuesVec = A.singularValuesVec := by
-  let V' : Matrix.unitaryGroup n ℝ := ⟨V, V.2⟩
-  let U' : Matrix.unitaryGroup m ℝ := ⟨U, U.2⟩
+  let V' : Matrix.unitaryGroup n ℝ := ⟨V, V.property⟩
+  let U' : Matrix.unitaryGroup m ℝ := ⟨U, U.property⟩
   ext i
   simp only [singularValuesVec_apply]
   change (Matrix.toEuclideanLin (((U : Matrix m m ℝ) * A) * (V' : Matrix n n ℝ))).singularValues i =
@@ -597,9 +603,9 @@ theorem inner_orthogonal_mul_transpose [DecidableEq m] [DecidableEq n]
     exact Finset.sum_comm
   rw [htrace, htrace]
   have hU : (U : Matrix m m ℝ)ᵀ * (U : Matrix m m ℝ) = 1 :=
-    (Matrix.mem_orthogonalGroup_iff' m ℝ).mp U.2
+    (Matrix.mem_orthogonalGroup_iff' m ℝ).mp U.property
   have hV : (V : Matrix n n ℝ)ᵀ * (V : Matrix n n ℝ) = 1 :=
-    (Matrix.mem_orthogonalGroup_iff' n ℝ).mp V.2
+    (Matrix.mem_orthogonalGroup_iff' n ℝ).mp V.property
   calc
     (((U : Matrix m m ℝ) * A * (V : Matrix n n ℝ)ᵀ)ᵀ *
         ((U : Matrix m m ℝ) * B * (V : Matrix n n ℝ)ᵀ)).trace
@@ -731,11 +737,11 @@ private lemma diagRect_perm_sign_orthogonal [DecidableEq m] [DecidableEq n]
     ext i₁ i₂
     simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply, U0, Matrix.of_apply]
     by_cases h1 : (eM i₁ : ℕ) < q <;> by_cases h2 : (eM i₂ : ℕ) < q
-    · let r₀ : m := eM.symm ⟨(σ ⟨eM i₁, h1⟩ : ℕ), (σ ⟨eM i₁, h1⟩).2.trans_le (min_le_left _ _)⟩
+    · let r₀ : m := eM.symm ⟨(σ ⟨eM i₁, h1⟩ : ℕ), (σ ⟨eM i₁, h1⟩).isLt.trans_le (min_le_left _ _)⟩
       rw [Finset.sum_eq_single r₀]
       · have hr₀ : (eM r₀ : ℕ) < q := by
           simp only [r₀, eM, Equiv.apply_symm_apply, Fin.val_mk]
-          exact (σ ⟨eM i₁, h1⟩).2
+          exact (σ ⟨eM i₁, h1⟩).isLt
         have hsr₀ : σ ⟨eM i₁, h1⟩ = ⟨eM r₀, hr₀⟩ := Fin.ext (by simp [r₀, eM])
         by_cases heq : i₁ = i₂
         · subst heq
@@ -780,11 +786,11 @@ private lemma diagRect_perm_sign_orthogonal [DecidableEq m] [DecidableEq n]
     ext j₁ j₂
     simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply, V0, Matrix.of_apply]
     by_cases h1 : (eN j₁ : ℕ) < q <;> by_cases h2 : (eN j₂ : ℕ) < q
-    · let c₀ : n := eN.symm ⟨(σ ⟨eN j₁, h1⟩ : ℕ), (σ ⟨eN j₁, h1⟩).2.trans_le (min_le_right _ _)⟩
+    · let c₀ : n := eN.symm ⟨(σ ⟨eN j₁, h1⟩ : ℕ), (σ ⟨eN j₁, h1⟩).isLt.trans_le (min_le_right _ _)⟩
       rw [Finset.sum_eq_single c₀]
       · have hc₀ : (eN c₀ : ℕ) < q := by
           simp only [c₀, eN, Equiv.apply_symm_apply, Fin.val_mk]
-          exact (σ ⟨eN j₁, h1⟩).2
+          exact (σ ⟨eN j₁, h1⟩).isLt
         have hsc₀ : σ ⟨eN j₁, h1⟩ = ⟨eN c₀, hc₀⟩ := Fin.ext (by simp [c₀, eN])
         by_cases heq : j₁ = j₂
         · subst heq; simp [h1, hc₀, hsc₀]
@@ -847,7 +853,7 @@ private lemma diagRect_perm_sign_orthogonal [DecidableEq m] [DecidableEq n]
           rw [hfin]
         have hD_r₀ : diagRect m n x r₀ c = x ⟨eN c, hc⟩ := by
           rw [diagRect_apply, dite_eq_left (t := fun h ↦ x ⟨(eM r₀ : ℕ),
-            Nat.lt_min.2 ⟨(eM r₀).2, h ▸ (eN c).2⟩⟩) (e := fun _ ↦ 0) hr₀c]
+            Nat.lt_min.2 ⟨(eM r₀).isLt, h ▸ (eN c).isLt⟩⟩) (e := fun _ ↦ 0) hr₀c]
           exact congrArg x (Fin.ext hr₀c)
         rw [hU_r₀, hD_r₀]
         by_cases hi : (eM i : ℕ) < q
@@ -858,36 +864,36 @@ private lemma diagRect_perm_sign_orthogonal [DecidableEq m] [DecidableEq n]
         have hne : (eM r : ℕ) ≠ (eN c : ℕ) := fun h ↦ by
           apply hr; apply eM.injective; apply Fin.ext; simpa [r₀, eM] using h
         rw [diagRect_apply, dite_eq_right (t := fun h ↦ x ⟨(eM r : ℕ),
-            Nat.lt_min.2 ⟨(eM r).2, h ▸ (eN c).2⟩⟩) (e := fun _ ↦ 0) hne]
+            Nat.lt_min.2 ⟨(eM r).isLt, h ▸ (eN c).isLt⟩⟩) (e := fun _ ↦ 0) hne]
         simp
       · intro hr; exact absurd (Finset.mem_univ _) hr
     · have hzero : ∀ r : m, diagRect m n x r c = 0 := fun r ↦ by
         have hne : (eM r : ℕ) ≠ (eN c : ℕ) := fun h ↦
-          hc (Nat.lt_min.2 ⟨h ▸ (eM r).2, (eN c).2⟩)
+          hc (Nat.lt_min.2 ⟨h ▸ (eM r).isLt, (eN c).isLt⟩)
         rw [diagRect_apply, dite_eq_right (t := fun h ↦ x ⟨(eM r : ℕ),
-            Nat.lt_min.2 ⟨(eM r).2, h ▸ (eN c).2⟩⟩) (e := fun _ ↦ 0) hne]
+            Nat.lt_min.2 ⟨(eM r).isLt, h ▸ (eN c).isLt⟩⟩) (e := fun _ ↦ 0) hne]
       simp only [hzero, mul_zero, Finset.sum_const_zero]
       by_cases hi : (eM i : ℕ) < q <;> simp [hi, hc]
   simp_rw [hrow_mul]
   by_cases hj : (eN j : ℕ) < q
-  · let c₀ : n := eN.symm ⟨(σ ⟨eN j, hj⟩ : ℕ), (σ ⟨eN j, hj⟩).2.trans_le (min_le_right _ _)⟩
+  · let c₀ : n := eN.symm ⟨(σ ⟨eN j, hj⟩ : ℕ), (σ ⟨eN j, hj⟩).isLt.trans_le (min_le_right _ _)⟩
     rw [Finset.sum_eq_single c₀]
     · have hc₀q : (eN c₀ : ℕ) < q := by
         simp only [c₀, eN, Equiv.apply_symm_apply, Fin.val_mk]
-        exact (σ ⟨eN j, hj⟩).2
+        exact (σ ⟨eN j, hj⟩).isLt
       have hsc₀ : σ ⟨eN j, hj⟩ = ⟨eN c₀, hc₀q⟩ := Fin.ext (by simp [c₀, eN])
       simp only [V0, Matrix.of_apply, hc₀q, hj, hsc₀, ↓reduceDIte, ↓reduceIte, mul_one]
       by_cases hij : (eM i : ℕ) = (eN j : ℕ)
       · have hiq : (eM i : ℕ) < q := hij ▸ hj
         have hsi : σ ⟨eM i, hiq⟩ = ⟨eN c₀, hc₀q⟩ := by rw [← hsc₀]; congr 1; exact Fin.ext hij
-        have hfin1 : (⟨(eM i : ℕ), Nat.lt_min.2 ⟨(eM i).2, hij ▸ (eN j).2⟩⟩ : Fin q) =
+        have hfin1 : (⟨(eM i : ℕ), Nat.lt_min.2 ⟨(eM i).isLt, hij ▸ (eN j).isLt⟩⟩ : Fin q) =
             ⟨eM i, hiq⟩ := Fin.ext rfl
         rw [diagRect_apply, dite_eq_left (t := fun h ↦ (WithLp.toLp 2 fun k ↦ ε k * x (σ k))
-            ⟨(eM i : ℕ), Nat.lt_min.2 ⟨(eM i).2, h ▸ (eN j).2⟩⟩) (e := fun _ ↦ 0) hij,
+            ⟨(eM i : ℕ), Nat.lt_min.2 ⟨(eM i).isLt, h ▸ (eN j).isLt⟩⟩) (e := fun _ ↦ 0) hij,
           hfin1]
         simp [hiq, hsi]
       · rw [diagRect_apply, dite_eq_right (t := fun h ↦ (WithLp.toLp 2 fun k ↦ ε k * x (σ k))
-            ⟨(eM i : ℕ), Nat.lt_min.2 ⟨(eM i).2, h ▸ (eN j).2⟩⟩) (e := fun _ ↦ 0) hij]
+            ⟨(eM i : ℕ), Nat.lt_min.2 ⟨(eM i).isLt, h ▸ (eN j).isLt⟩⟩) (e := fun _ ↦ 0) hij]
         by_cases hiq : (eM i : ℕ) < q
         · have hne : σ ⟨eM i, hiq⟩ ≠ ⟨eN c₀, hc₀q⟩ := fun h ↦
             hij (congrArg Fin.val (σ.injective (h.trans hsc₀.symm)))
@@ -902,9 +908,9 @@ private lemma diagRect_perm_sign_orthogonal [DecidableEq m] [DecidableEq n]
       · simp [V0, hcq]
     · intro hc; exact absurd (Finset.mem_univ _) hc
   · have hij_ne : (eM i : ℕ) ≠ (eN j : ℕ) := fun h ↦
-      hj (Nat.lt_min.2 ⟨h ▸ (eM i).2, (eN j).2⟩)
+      hj (Nat.lt_min.2 ⟨h ▸ (eM i).isLt, (eN j).isLt⟩)
     rw [diagRect_apply, dite_eq_right (t := fun h ↦ (WithLp.toLp 2 fun k ↦ ε k * x (σ k))
-        ⟨(eM i : ℕ), Nat.lt_min.2 ⟨(eM i).2, h ▸ (eN j).2⟩⟩) (e := fun _ ↦ 0) hij_ne]
+        ⟨(eM i : ℕ), Nat.lt_min.2 ⟨(eM i).isLt, h ▸ (eN j).isLt⟩⟩) (e := fun _ ↦ 0) hij_ne]
     refine (Finset.sum_eq_zero fun c _ ↦ ?_).symm
     by_cases hcq : (eN c : ℕ) < q
     · simp [V0, hcq, hj]
@@ -949,7 +955,7 @@ private lemma singularValues_diagRect_of_le [DecidableEq n]
           by_cases hjm : (eN j' : ℕ) < Fintype.card m
           · rw [Finset.sum_eq_single (eM.symm ⟨eN j', hjm⟩)]
             · have heq : (eM (eM.symm ⟨eN j', hjm⟩) : ℕ) = (eN j' : ℕ) := by simp [eM]
-              have hq_lt : (eN j' : ℕ) < q := Nat.lt_min.2 ⟨hjm, (eN j').2⟩
+              have hq_lt : (eN j' : ℕ) < q := Nat.lt_min.2 ⟨hjm, (eN j').isLt⟩
               have hdiag_val : diagRect m n x (eM.symm ⟨eN j', hjm⟩) j' = x ⟨eN j', hq_lt⟩ := by
                 rw [diagRect_apply]
                 split_ifs with h
@@ -961,15 +967,15 @@ private lemma singularValues_diagRect_of_le [DecidableEq n]
               have hne : (eM i_row : ℕ) ≠ (eN j' : ℕ) := fun h ↦ by
                 apply hi; apply eM.injective; apply Fin.ext; simpa using h
               rw [diagRect_apply, dite_eq_right (t := fun h ↦ x ⟨(eM i_row : ℕ),
-                Nat.lt_min.2 ⟨(eM i_row).2, h ▸ (eN j').2⟩⟩) (e := fun _ ↦ 0) hne]
+                Nat.lt_min.2 ⟨(eM i_row).isLt, h ▸ (eN j').isLt⟩⟩) (e := fun _ ↦ 0) hne]
               simp
             · intro hmem; exact absurd (Finset.mem_univ _) hmem
           · have hjq : ¬ (eN j' : ℕ) < q := fun h ↦ hjm (h.trans_le (min_le_left _ _))
             rw [dite_eq_right (t := fun hj' ↦ |x ⟨eN j', hj'⟩| ^ 2) (e := fun _ ↦ 0) hjq]
             refine Finset.sum_eq_zero fun i_row _ ↦ ?_
-            have hne : (eM i_row : ℕ) ≠ (eN j' : ℕ) := fun h ↦ hjm (h ▸ (eM i_row).2)
+            have hne : (eM i_row : ℕ) ≠ (eN j' : ℕ) := fun h ↦ hjm (h ▸ (eM i_row).isLt)
             rw [diagRect_apply, dite_eq_right (t := fun h ↦ x ⟨(eM i_row : ℕ),
-              Nat.lt_min.2 ⟨(eM i_row).2, h ▸ (eN j').2⟩⟩) (e := fun _ ↦ 0) hne]
+              Nat.lt_min.2 ⟨(eM i_row).isLt, h ▸ (eN j').isLt⟩⟩) (e := fun _ ↦ 0) hne]
             simp
         · simp only [hjj', ↓reduceIte]
           refine Finset.sum_eq_zero fun i_row _ ↦ ?_
@@ -978,11 +984,11 @@ private lemma singularValues_diagRect_of_le [DecidableEq n]
               hjj' (eN.injective (Fin.ext (h.symm.trans hij)))
             simp only [diagRect_apply]
             rw [dite_eq_right (t := fun h ↦ x ⟨(eM i_row : ℕ),
-              Nat.lt_min.2 ⟨(eM i_row).2, h ▸ (eN j').2⟩⟩) (e := fun _ ↦ 0) hij']
+              Nat.lt_min.2 ⟨(eM i_row).isLt, h ▸ (eN j').isLt⟩⟩) (e := fun _ ↦ 0) hij']
             simp
           · simp only [diagRect_apply]
             rw [dite_eq_right (t := fun h ↦ x ⟨(eM i_row : ℕ),
-              Nat.lt_min.2 ⟨(eM i_row).2, h ▸ (eN j).2⟩⟩) (e := fun _ ↦ 0) hij]
+              Nat.lt_min.2 ⟨(eM i_row).isLt, h ▸ (eN j).isLt⟩⟩) (e := fun _ ↦ 0) hij]
             simp
     have hcomp_j : ((Matrix.toEuclideanLin (diagRect m n x)ᵀ)
         (Matrix.toEuclideanLin (diagRect m n x) (b k))).ofLp j =
@@ -1007,7 +1013,7 @@ private lemma singularValues_diagRect_of_le [DecidableEq n]
   have hanti_sq : Antitone (fun k : Fin q ↦ |x (σ k)| ^ 2) :=
     fun a b hab ↦ pow_le_pow_left₀ (abs_nonneg _) (hanti hab) 2
   have hsq := (diagRect m n x).toEuclideanLin.sq_singularValues_eq_of_adjoint_comp_self_eigenbasis
-    b hanti_sq heig ⟨(i : ℕ), i.2⟩
+    b hanti_sq heig ⟨(i : ℕ), i.isLt⟩
   change (diagRect m n x).toEuclideanLin.singularValues i = |x (σ i)|
   exact (sq_eq_sq₀ ((diagRect m n x).toEuclideanLin.singularValues_nonneg _) (abs_nonneg _)).mp hsq
 
@@ -1106,7 +1112,7 @@ theorem isOrthogonallyInvariant_iff_exists_isAbsolutelySymmetric [DecidableEq m]
     · obtain ⟨U, V, hA⟩ := exists_svd_diagRect A
       let Vt : Matrix.orthogonalGroup n ℝ := ⟨(V : Matrix n n ℝ)ᵀ, by
         rw [Matrix.mem_orthogonalGroup_iff, Matrix.transpose_transpose]
-        exact (Matrix.mem_orthogonalGroup_iff' _ _).mp V.2⟩
+        exact (Matrix.mem_orthogonalGroup_iff' _ _).mp V.property⟩
       have hVeq : ((Vt : Matrix n n ℝ)) = (V : Matrix n n ℝ)ᵀ := rfl
       calc
         F A = F ((U : Matrix m m ℝ) * diagRect m n A.singularValuesVec * (Vt : Matrix n n ℝ)) := by

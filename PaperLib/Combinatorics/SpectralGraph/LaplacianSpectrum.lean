@@ -73,6 +73,11 @@ the simplicity of the Laplacian spectrum on path graphs (`SimpleGraph.pathGraph`
   `SimpleGraph.laplacianMultiplicity_pathGraph_three_three`,
   `SimpleGraph.laplacianMultiplicity_top_fin_three`,
   `SimpleGraph.not_isFinitePathGraph_top_fin_three`.
+
+## References
+
+* Vinayak Gupta, Gargi Lather, R. Balaji, *Trees with extremal Laplacian eigenvalue
+  multiplicity*, arXiv:2507.15472 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,21 +93,21 @@ section EigenspaceAndSpectrum
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- The real combinatorial Laplacian `μ`-eigenspace of a finite simple graph `G`, defined as the
-kernel of `(G.lapMatrix ℝ).toLin' - μ • LinearMap.id` inside `V → ℝ`. -/
+kernel of `(G.lapMatrix ℝ).mulVecLin - μ • LinearMap.id` inside `V → ℝ`. -/
 @[expose] noncomputable def laplacianEigenspace (G : SimpleGraph V) [DecidableRel G.Adj] (μ : ℝ) :
     Submodule ℝ (V → ℝ) :=
-  LinearMap.ker ((G.lapMatrix ℝ).toLin' - μ • LinearMap.id)
+  LinearMap.ker ((G.lapMatrix ℝ).mulVecLin - μ • LinearMap.id)
 
 /-- Definitional unfolding of `SimpleGraph.laplacianEigenspace`. -/
 theorem laplacianEigenspace_def (G : SimpleGraph V) [DecidableRel G.Adj] (μ : ℝ) :
-    G.laplacianEigenspace μ = LinearMap.ker ((G.lapMatrix ℝ).toLin' - μ • LinearMap.id) := rfl
+    G.laplacianEigenspace μ = LinearMap.ker ((G.lapMatrix ℝ).mulVecLin - μ • LinearMap.id) := rfl
 
 /-- Membership in `G.laplacianEigenspace μ` is equivalent to the Laplacian eigenvector equation
 `G.lapMatrix ℝ *ᵥ x = μ • x`. -/
 @[simp, grind =]
 theorem mem_laplacianEigenspace_iff {G : SimpleGraph V} [DecidableRel G.Adj] {μ : ℝ} {x : V → ℝ} :
     x ∈ G.laplacianEigenspace μ ↔ G.lapMatrix ℝ *ᵥ x = μ • x := by
-  rw [laplacianEigenspace_def, LinearMap.mem_ker, LinearMap.sub_apply, Matrix.toLin'_apply,
+  rw [laplacianEigenspace_def, LinearMap.mem_ker, LinearMap.sub_apply, Matrix.mulVecLin_apply,
     LinearMap.smul_apply, LinearMap.id_apply, sub_eq_zero]
 
 /-- Coordinatewise characterization of membership in `G.laplacianEigenspace μ` in terms of vertex
@@ -151,33 +156,33 @@ precomposing with a graph isomorphism `e : G ≃g H`. -/
     [DecidableEq W] {G : SimpleGraph V} [DecidableRel G.Adj] {H : SimpleGraph W}
     [DecidableRel H.Adj] (e : G ≃g H) (μ : ℝ) :
     H.laplacianEigenspace μ ≃ₗ[ℝ] G.laplacianEigenspace μ where
-  toFun y := ⟨y.1 ∘ e, e.mem_laplacianEigenspace_comp_iff.mpr y.2⟩
+  toFun y := ⟨y.val ∘ e, e.mem_laplacianEigenspace_comp_iff.mpr y.property⟩
   map_add' _ _ := Subtype.ext rfl
   map_smul' _ _ := Subtype.ext rfl
-  invFun x := ⟨x.1 ∘ e.symm, e.symm.mem_laplacianEigenspace_comp_iff.mpr x.2⟩
-  left_inv y := Subtype.ext (funext fun w ↦ congrArg y.1 (e.apply_symm_apply w))
-  right_inv x := Subtype.ext (funext fun v ↦ congrArg x.1 (e.symm_apply_apply v))
+  invFun x := ⟨x.val ∘ e.symm, e.symm.mem_laplacianEigenspace_comp_iff.mpr x.property⟩
+  left_inv y := Subtype.ext (funext fun w ↦ congrArg y.val (e.apply_symm_apply w))
+  right_inv x := Subtype.ext (funext fun v ↦ congrArg x.val (e.symm_apply_apply v))
 
 /-- Definitional unfolding of `SimpleGraph.Iso.laplacianEigenspaceLinearEquiv` as a function on
 `V`. -/
 theorem Iso.laplacianEigenspaceLinearEquiv_def {W : Type*} [Fintype W] [DecidableEq W]
     {G : SimpleGraph V} [DecidableRel G.Adj] {H : SimpleGraph W} [DecidableRel H.Adj]
     (e : G ≃g H) (μ : ℝ) (y : H.laplacianEigenspace μ) :
-    (e.laplacianEigenspaceLinearEquiv μ y : V → ℝ) = y.1 ∘ e := rfl
+    (e.laplacianEigenspaceLinearEquiv μ y : V → ℝ) = y.val ∘ e := rfl
 
 /-- Coordinate evaluation of `SimpleGraph.Iso.laplacianEigenspaceLinearEquiv`. -/
 @[simp, grind =]
 theorem Iso.laplacianEigenspaceLinearEquiv_apply {W : Type*} [Fintype W] [DecidableEq W]
     {G : SimpleGraph V} [DecidableRel G.Adj] {H : SimpleGraph W} [DecidableRel H.Adj]
     (e : G ≃g H) (μ : ℝ) (y : H.laplacianEigenspace μ) (v : V) :
-    (e.laplacianEigenspaceLinearEquiv μ y : V → ℝ) v = y.1 (e v) := rfl
+    (e.laplacianEigenspaceLinearEquiv μ y : V → ℝ) v = y.val (e v) := rfl
 
 /-- Coordinate evaluation of the inverse of `SimpleGraph.Iso.laplacianEigenspaceLinearEquiv`. -/
 @[simp, grind =]
 theorem Iso.laplacianEigenspaceLinearEquiv_symm_apply {W : Type*} [Fintype W] [DecidableEq W]
     {G : SimpleGraph V} [DecidableRel G.Adj] {H : SimpleGraph W} [DecidableRel H.Adj]
     (e : G ≃g H) (μ : ℝ) (x : G.laplacianEigenspace μ) (w : W) :
-    ((e.laplacianEigenspaceLinearEquiv μ).symm x : W → ℝ) w = x.1 (e.symm w) := rfl
+    ((e.laplacianEigenspaceLinearEquiv μ).symm x : W → ℝ) w = x.val (e.symm w) := rfl
 
 /-- The Laplacian spectrum multiset of a finite simple graph `G`, defined as the multiset of real
 roots (counted with algebraic multiplicity) of `(G.lapMatrix ℝ).charpoly`. -/
@@ -279,11 +284,11 @@ private lemma finrank_laplacianEigenspace_eq_card_of_orthonormalBasis {ι : Type
       (Finset.univ.filter fun i : ι ↦ eig i = μ).card := by
   classical
   rw [laplacianEigenspace_eq_span_of_orthonormalBasis G b eig heig μ]
-  let v : {i : ι // eig i = μ} → V → ℝ := fun s ↦ ⇑(b s.1)
+  let v : {i : ι // eig i = μ} → V → ℝ := fun s ↦ ⇑(b s.val)
   have hrange : Set.range v = {x : V → ℝ | ∃ i : ι, eig i = μ ∧ ⇑(b i) = x} := by
     ext x
     simp [v]
-  have hv_ortho : Orthonormal ℝ (fun s : {i : ι // eig i = μ} ↦ b s.1) :=
+  have hv_ortho : Orthonormal ℝ (fun s : {i : ι // eig i = μ} ↦ b s.val) :=
     b.orthonormal.comp Subtype.val Subtype.coe_injective
   have hv_li : LinearIndependent ℝ v :=
     hv_ortho.linearIndependent.map' (WithLp.linearEquiv 2 ℝ (V → ℝ)).toLinearMap
@@ -324,10 +329,10 @@ theorem mem_laplacianSpectrum_iff_exists_eigenvector {G : SimpleGraph V} [Decida
 theorem laplacianMultiplicity_zero_eq_card_connectedComponent (G : SimpleGraph V)
     [DecidableRel G.Adj] :
     G.laplacianMultiplicity 0 = Fintype.card G.ConnectedComponent := by
-  have hker : G.laplacianEigenspace 0 = LinearMap.ker (G.lapMatrix ℝ).toLin' := by
+  have hker : G.laplacianEigenspace 0 = LinearMap.ker (G.lapMatrix ℝ).mulVecLin := by
     simp [laplacianEigenspace_def]
   rw [← G.finrank_laplacianEigenspace_eq_laplacianMultiplicity 0, hker,
-    ← G.card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix]
+    ← G.card_connectedComponent_eq_finrank_ker_mulVecLin_lapMatrix]
 
 /-- Every connected finite simple graph has Laplacian eigenvalue `0` with multiplicity `1`. -/
 theorem Connected.laplacianMultiplicity_zero {G : SimpleGraph V} [DecidableRel G.Adj]
@@ -353,7 +358,7 @@ theorem exists_mem_laplacianEigenspace_ne_zero_vanishing {μ : ℝ} (Ω : Finset
     (hΩ : Ω.card < G.laplacianMultiplicity μ) :
     ∃ x ∈ G.laplacianEigenspace μ, x ≠ 0 ∧ ∀ v ∈ Ω, x v = 0 := by
   let res : G.laplacianEigenspace μ →ₗ[ℝ] (Ω → ℝ) :=
-    { toFun := fun x w ↦ x.1 w.1
+    { toFun := fun x w ↦ x.val w.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hrn := LinearMap.finrank_range_add_finrank_ker res
@@ -366,7 +371,7 @@ theorem exists_mem_laplacianEigenspace_ne_zero_vanishing {μ : ℝ} (Ω : Finset
     rw [h0, finrank_bot] at hker_pos
     exact hker_pos.ne' rfl
   obtain ⟨x, hx_ker, hx_ne⟩ := (Submodule.ne_bot_iff _).mp hker_ne
-  refine ⟨x.1, x.2, fun h0 ↦ hx_ne (Subtype.ext h0), fun v hv ↦ ?_⟩
+  refine ⟨x.val, x.property, fun h0 ↦ hx_ne (Subtype.ext h0), fun v hv ↦ ?_⟩
   exact congrFun (LinearMap.mem_ker.mp hx_ker) ⟨v, hv⟩
 
 /-- If `μ ∈ G.laplacianSpectrum` and `Ω` has cardinality `G.laplacianMultiplicity μ - 1`, there
@@ -405,31 +410,31 @@ theorem eq_zero_of_mem_leaves_of_mem_laplacianEigenspace {μ : ℝ} {u v : V} (h
 leaf-deleted induced subgraph `G.induce {w : V | w ≠ u}` yields a `μ`-eigenvector. -/
 theorem induce_compl_singleton_mem_laplacianEigenspace_of_mem_leaves {μ : ℝ} {u : V}
     (hu : u ∈ G.leaves) {x : V → ℝ} (hx : x ∈ G.laplacianEigenspace μ) (hxu : x u = 0) :
-    (fun w : {w : V // w ≠ u} ↦ x w.1) ∈ (G.induce {w : V | w ≠ u}).laplacianEigenspace μ := by
+    (fun w : {w : V // w ≠ u} ↦ x w.val) ∈ (G.induce {w : V | w ≠ u}).laplacianEigenspace μ := by
   let H : SimpleGraph {w : V // w ≠ u} := G.induce {w : V | w ≠ u}
-  let y : {w : V // w ≠ u} → ℝ := fun w ↦ x w.1
+  let y : {w : V // w ≠ u} → ℝ := fun w ↦ x w.val
   rw [mem_laplacianEigenspace_iff]
   ext w
   rw [H.lapMatrix_mulVec_apply', Pi.smul_apply, smul_eq_mul]
   have hmap : (H.neighborFinset w).map ⟨Subtype.val, Subtype.coe_injective⟩ =
-      (G.neighborFinset w.1).erase u := by
+      (G.neighborFinset w.val).erase u := by
     ext a
     simp only [Finset.mem_map, Function.Embedding.coeFn_mk, mem_neighborFinset, Finset.mem_erase]
-    exact ⟨fun ⟨z, hz, hza⟩ ↦ ⟨hza ▸ z.2, hza ▸ hz⟩,
+    exact ⟨fun ⟨z, hz, hza⟩ ↦ ⟨hza ▸ z.property, hza ▸ hz⟩,
       fun ⟨hau, hadj⟩ ↦ ⟨⟨a, hau⟩, hadj, rfl⟩⟩
   have hsum : ∑ z ∈ H.neighborFinset w, (y w - y z) =
-      ∑ a ∈ (G.neighborFinset w.1).erase u, (x w.1 - x a) := by
+      ∑ a ∈ (G.neighborFinset w.val).erase u, (x w.val - x a) := by
     rw [← hmap, Finset.sum_map]
     rfl
   rw [hsum]
-  have hGx : ∑ a ∈ G.neighborFinset w.1, (x w.1 - x a) = μ * x w.1 := by
+  have hGx : ∑ a ∈ G.neighborFinset w.val, (x w.val - x a) = μ * x w.val := by
     rw [← G.lapMatrix_mulVec_apply', mem_laplacianEigenspace_iff.mp hx, Pi.smul_apply, smul_eq_mul]
-  by_cases hwu : u ∈ G.neighborFinset w.1
-  · have hadj : G.Adj u w.1 := ((G.mem_neighborFinset w.1 u).mp hwu).symm
-    have hxw : x w.1 = 0 := eq_zero_of_mem_leaves_of_mem_laplacianEigenspace hu hadj hx hxu
-    rw [← Finset.add_sum_erase (G.neighborFinset w.1) (fun a ↦ x w.1 - x a) hwu] at hGx
+  by_cases hwu : u ∈ G.neighborFinset w.val
+  · have hadj : G.Adj u w.val := ((G.mem_neighborFinset w.val u).mp hwu).symm
+    have hxw : x w.val = 0 := eq_zero_of_mem_leaves_of_mem_laplacianEigenspace hu hadj hx hxu
+    rw [← Finset.add_sum_erase (G.neighborFinset w.val) (fun a ↦ x w.val - x a) hwu] at hGx
     rw [hxw, hxu, sub_zero, zero_add] at hGx
-    change ∑ a ∈ (G.neighborFinset w.1).erase u, (x w.1 - x a) = μ * x w.1
+    change ∑ a ∈ (G.neighborFinset w.val).erase u, (x w.val - x a) = μ * x w.val
     rw [hxw]
     exact hGx
   · rw [Finset.erase_eq_of_notMem hwu, hGx]
@@ -440,8 +445,8 @@ nonzero `μ`-eigenvector of `G.induce {w : V | w ≠ u}`. -/
 theorem eq_zero_and_induce_mem_laplacianEigenspace_of_mem_leaves {μ : ℝ} {u v : V}
     (hu : u ∈ G.leaves) (huv : G.Adj u v) {x : V → ℝ} (hx : x ∈ G.laplacianEigenspace μ)
     (hx_ne : x ≠ 0) (hxu : x u = 0) :
-    x v = 0 ∧ (fun w : {w : V // w ≠ u} ↦ x w.1) ≠ 0 ∧
-      (fun w : {w : V // w ≠ u} ↦ x w.1) ∈ (G.induce {w : V | w ≠ u}).laplacianEigenspace μ := by
+    x v = 0 ∧ (fun w : {w : V // w ≠ u} ↦ x w.val) ≠ 0 ∧
+      (fun w : {w : V // w ≠ u} ↦ x w.val) ∈ (G.induce {w : V | w ≠ u}).laplacianEigenspace μ := by
   refine ⟨eq_zero_of_mem_leaves_of_mem_laplacianEigenspace hu huv hx hxu, fun hy0 ↦ hx_ne ?_,
     induce_compl_singleton_mem_laplacianEigenspace_of_mem_leaves hu hx hxu⟩
   ext a
@@ -457,16 +462,16 @@ theorem vertexGlue_mem_laplacianEigenspace_of_eq_zero {V₁ V₂ : Type*} [Finty
     {G₂ : SimpleGraph V₂} [DecidableRel G₂.Adj] {u₁ : V₁} {u₂ : V₂} {μ : ℝ}
     {y₁ : V₁ → ℝ} {y₂ : V₂ → ℝ} (hy₁ : y₁ ∈ G₁.laplacianEigenspace μ)
     (hy₂ : y₂ ∈ G₂.laplacianEigenspace μ) (hu₁ : y₁ u₁ = 0) (hu₂ : y₂ u₂ = 0) :
-    Sum.elim y₁ (fun w : {w : V₂ // w ≠ u₂} ↦ y₂ w.1) ∈
+    Sum.elim y₁ (fun w : {w : V₂ // w ≠ u₂} ↦ y₂ w.val) ∈
       (G₁.vertexGlue u₁ G₂ u₂).laplacianEigenspace μ := by
   let H := G₁.vertexGlue u₁ G₂ u₂
-  let z : V₁ ⊕ {w : V₂ // w ≠ u₂} → ℝ := Sum.elim y₁ (fun w ↦ y₂ w.1)
+  let z : V₁ ⊕ {w : V₂ // w ≠ u₂} → ℝ := Sum.elim y₁ (fun w ↦ y₂ w.val)
   rw [mem_laplacianEigenspace_iff]
   ext (x | w)
   · rw [H.lapMatrix_mulVec_apply', Pi.smul_apply, smul_eq_mul]
     by_cases hxu : x = u₁
     · subst hxu
-      let S : Finset {w : V₂ // w ≠ u₂} := Finset.univ.filter fun w ↦ G₂.Adj u₂ w.1
+      let S : Finset {w : V₂ // w ≠ u₂} := Finset.univ.filter fun w ↦ G₂.Adj u₂ w.val
       have hnb : H.neighborFinset (.inl x) = (G₁.neighborFinset x).disjSum S := by
         ext (x' | w) <;> simp [H, S]
       rw [hnb, Finset.sum_disjSum]
@@ -477,9 +482,9 @@ theorem vertexGlue_mem_laplacianEigenspace_of_eq_zero {V₁ V₂ : Type*} [Finty
       have hright : ∑ w ∈ S, (z (.inl x) - z (.inr w)) = 0 := by
         have hbij : ∑ w ∈ S, (z (.inl x) - z (.inr w)) =
             ∑ w' ∈ G₂.neighborFinset u₂, (y₂ u₂ - y₂ w') := by
-          refine Finset.sum_bij (fun w _ ↦ w.1) ?_ ?_ ?_ ?_
+          refine Finset.sum_bij (fun w _ ↦ w.val) ?_ ?_ ?_ ?_
           · intro w hw
-            exact (G₂.mem_neighborFinset u₂ w.1).mpr (Finset.mem_filter.mp hw).2
+            exact (G₂.mem_neighborFinset u₂ w.val).mpr (Finset.mem_filter.mp hw).2
           · intro _ _ _ _ h
             exact Subtype.ext h
           · intro w' hw'
@@ -501,24 +506,24 @@ theorem vertexGlue_mem_laplacianEigenspace_of_eq_zero {V₁ V₂ : Type*} [Finty
         smul_eq_mul]
   · rw [H.lapMatrix_mulVec_apply', Pi.smul_apply, smul_eq_mul]
     have hbij : ∑ b ∈ H.neighborFinset (.inr w), (z (.inr w) - z b) =
-        ∑ w' ∈ G₂.neighborFinset w.1, (y₂ w.1 - y₂ w') := by
+        ∑ w' ∈ G₂.neighborFinset w.val, (y₂ w.val - y₂ w') := by
       refine Finset.sum_bij
         (fun b _ ↦ match b with
           | .inl _ => u₂
-          | .inr w' => w'.1) ?_ ?_ ?_ ?_
+          | .inr w' => w'.val) ?_ ?_ ?_ ?_
       · rintro (x | w') hb
         · simp only [H, mem_neighborFinset, vertexGlue_adj_inr_inl] at hb
-          exact (G₂.mem_neighborFinset w.1 u₂).mpr hb.2.symm
+          exact (G₂.mem_neighborFinset w.val u₂).mpr hb.2.symm
         · simp only [H, mem_neighborFinset, vertexGlue_adj_inr_inr] at hb
-          exact (G₂.mem_neighborFinset w.1 w'.1).mpr hb
+          exact (G₂.mem_neighborFinset w.val w'.val).mpr hb
       · rintro (x₁ | w₁) hb₁ (x₂ | w₂) hb₂ heq
         · simp only [H, mem_neighborFinset, vertexGlue_adj_inr_inl] at hb₁ hb₂
           rw [hb₁.1, hb₂.1]
-        · exact absurd heq.symm w₂.2
-        · exact absurd heq w₁.2
+        · exact absurd heq.symm w₂.property
+        · exact absurd heq w₁.property
         · exact congrArg Sum.inr (Subtype.ext heq)
       · intro w' hw'
-        have hadj : G₂.Adj w.1 w' := (G₂.mem_neighborFinset w.1 w').mp hw'
+        have hadj : G₂.Adj w.val w' := (G₂.mem_neighborFinset w.val w').mp hw'
         by_cases hwu : w' = u₂
         · subst hwu
           exact ⟨.inl u₁, by simp [H, hadj.symm], rfl⟩
@@ -566,11 +571,12 @@ theorem extend_zero_mem_laplacianEigenspace_of_cutVertex {μ : ℝ} (S : Set V) 
       simp [z, hbS, hzv]
     have hbij : ∑ b' ∈ (G.induce S).neighborFinset ⟨a, ha⟩, (y ⟨a, ha⟩ - y b') =
         ∑ b ∈ (G.neighborFinset a).filter (· ∈ S), (z a - z b) := by
-      refine Finset.sum_bij (fun b' _ ↦ b'.1) ?_ ?_ ?_ ?_
+      refine Finset.sum_bij (fun b' _ ↦ b'.val) ?_ ?_ ?_ ?_
       · intro b' hb'
         exact Finset.mem_filter.mpr
-          ⟨(G.mem_neighborFinset a b'.1).mpr (((G.induce S).mem_neighborFinset ⟨a, ha⟩ b').mp hb'),
-            b'.2⟩
+          ⟨(G.mem_neighborFinset a b'.val).mpr
+              (((G.induce S).mem_neighborFinset ⟨a, ha⟩ b').mp hb'),
+            b'.property⟩
       · intro _ _ _ _ h
         exact Subtype.ext h
       · intro b hb
@@ -579,7 +585,7 @@ theorem extend_zero_mem_laplacianEigenspace_of_cutVertex {μ : ℝ} (S : Set V) 
           ((G.induce S).mem_neighborFinset ⟨a, ha⟩ ⟨b, hbS⟩).mpr
             ((G.mem_neighborFinset a b).mp hbn), rfl⟩
       · intro b' _
-        simp [z, ha, b'.2]
+        simp [z, ha, b'.property]
     rw [hfilter, ← hbij, ← (G.induce S).lapMatrix_mulVec_apply', mem_laplacianEigenspace_iff.mp hy,
       Pi.smul_apply, smul_eq_mul]
     simp [ha]

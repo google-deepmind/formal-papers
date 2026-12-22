@@ -57,6 +57,11 @@ All declarations are proved under standard Lean axioms.
   `Matrix.slsInputResponse_def`, `Matrix.sls_achievable_of_feedback`,
   `Matrix.sls_feedback_of_achievable`.
 - `Matrix.sls_perturbed_closedLoop`, `Matrix.exists_sls_fin_two_witness`.
+
+## References
+
+* Antoine Aspeel, Laurent Bako, Necmiye Ozay, *Minimal L2-Consistent Data-Transmission*,
+  arXiv:2408.04012 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

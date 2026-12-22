@@ -35,6 +35,11 @@ central extensions of Lie algebras over an arbitrary commutative ring `R`.
   `LieHom.IsUniversalCentralExtension.existsUnique_lieEquiv_comp_eq`,
   `LieHom.IsUniversalCentralExtension.lift_surjective_of_isStemExtension`: perfectness, uniqueness,
   and stem-cover surjectivity for universal central extensions.
+
+## References
+
+* T. Chtioui, A. Hajjaji, S. Mabrouk, A. Makhlouf, *O-operators on Lie triple systems*,
+  arXiv:2204.01853 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -210,11 +215,11 @@ coefficients forward along `e : M →ₗ[R] M'` restricts to `twoCocycle`. -/
 def twoCocycleMap (e : M →ₗ[R] M') (φ : L' →ₗ⁅R⁆ L) :
     twoCocycle R L M →ₗ[R] twoCocycle R L' M' :=
   ((twoCochainMap e φ).comp (twoCocycle R L M).subtype).codRestrict (twoCocycle R L' M') fun c ↦
-    twoCochainMap_mem_twoCocycle e φ c.2
+    twoCochainMap_mem_twoCocycle e φ c.property
 
 @[simp, grind =]
 theorem coe_twoCocycleMap (e : M →ₗ[R] M') (φ : L' →ₗ⁅R⁆ L) (c : twoCocycle R L M) :
-    (twoCocycleMap e φ c : twoCochain R L' M') = twoCochainMap e φ c.1 := by rfl
+    (twoCocycleMap e φ c : twoCochain R L' M') = twoCochainMap e φ c.val := by rfl
 
 @[simp]
 theorem twoCocycleMap_d₁₂Cocycle (e : M →ₗ[R] M') (φ : L' →ₗ⁅R⁆ L) (f : oneCochain R L M) :
@@ -390,7 +395,7 @@ theorem derivedSeries_derivedSeries_one_eq_top {p : E →ₗ⁅R⁆ L} (hp : p.I
     obtain ⟨u', hu'⟩ := hsurj (p u)
     obtain ⟨v', hv'⟩ := hsurj (p v)
     rw [hp.lie_eq_of_apply_eq hu'.symm hv'.symm]
-    exact LieSubmodule.lie_mem_lie u'.2 v'.2
+    exact LieSubmodule.lie_mem_lie u'.property v'.property
   rw [LieIdeal.derivedSeries_eq_derivedSeriesOfIdeal_comap, hD, LieIdeal.comap_incl_self]
 
 /-- Restricting a central extension of a perfect Lie algebra `L` to `derivedSeries R E 1` yields a
@@ -427,7 +432,7 @@ theorem IsStemExtension.derivedSeries_one_eq_top {p : E →ₗ⁅R⁆ L} (hp : p
   obtain ⟨d, hpd⟩ := LieIdeal.mem_map_of_surjective hp.surjective
     (hp.toIsCentralExtension.derivedSeries_map_eq_top hL ▸ LieSubmodule.mem_top (p x))
   have hx : x = (d : E) + (x - d) := by abel
-  exact hx ▸ add_mem d.2 (hp.ker_le_derived (by simp [LieHom.mem_ker, hpd]))
+  exact hx ▸ add_mem d.property (hp.ker_le_derived (by simp [LieHom.mem_ker, hpd]))
 
 /-- For a `2`-cocycle `c` with trivial module action, `LieAlgebra.ofTwoCocycle.proj c` is a central
 extension of `L`. -/

@@ -32,6 +32,11 @@ under standard Lean axioms:
    `PaperLib.QuantumChannel.traceNorm_sqrt_kronecker_choiMatrix_le_diamondNorm`.
 3. **Concrete `Fin 2` separation witness for non-Hermitian-preserving maps**:
    `exists_not_isHermitianPreserving_sSup_isDensityMatrix_lt_diamondNorm_fin_two`.
+
+## References
+
+* Xuanqiang Zhao, Lei Zhang, Benchi Zhao, Xin Wang, *Power of quantum measurement in simulating
+  unphysical operations*, arXiv:2309.09963 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -206,7 +211,7 @@ private lemma traceNorm_single_kronecker {A B : Type*}
     (Matrix.single a₀ a₀ (1 : ℂ) ⊗ₖ M).kyFanTraceNorm = M.kyFanTraceNorm := by
   let Rest : Type _ := {a : A // a ≠ a₀} × B
   let e : B ⊕ Rest ≃ A × B :=
-    { toFun := Sum.elim (fun b ↦ (a₀, b)) (fun p ↦ (p.1.1, p.2))
+    { toFun := Sum.elim (fun b ↦ (a₀, b)) (fun p ↦ (p.1.val, p.2))
       invFun := fun q ↦ if h : q.1 = a₀ then Sum.inl q.2 else Sum.inr (⟨q.1, h⟩, q.2)
       left_inv := by
         rintro (b | ⟨⟨a, ha⟩, b⟩)

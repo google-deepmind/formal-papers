@@ -101,6 +101,8 @@ Dembowski–Ostrom linearization reduction to Dickson's determinant criterion:
   Designs, Codes and Cryptography (1997), doi:10.1023/a:1008292303803.
 * G. L. Mullen and D. Panario, *Handbook of Finite Fields*, Chapman & Hall/CRC, Boca Raton, FL,
   2013, doi:10.1201/b15006.
+* João Paulo Guardieiro, Adler Marques, Luciane Quoos, Guilherme Tizziotti, *On planar functions
+  over $\mathbb{F}_{q^3}$*, arXiv:2605.26263 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

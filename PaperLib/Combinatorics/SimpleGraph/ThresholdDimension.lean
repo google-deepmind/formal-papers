@@ -65,6 +65,11 @@ threshold dimension** (`SimpleGraph.restrictedThresholdDim`) of a simple graph o
   `SimpleGraph.thresholdDim_pathGraph_four_lt_restrictedThresholdDim`,
   `SimpleGraph.thresholdDim_starGraph_fin_five`,
   `SimpleGraph.thresholdDim_starGraph_fin_five_lt_metricDim`.
+
+## References
+
+* Rameez Raja, Samir Ahmad Wagay, *Some invariants related to threshold and chain graphs*,
+  arXiv:2211.12309 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -298,11 +303,11 @@ private lemma exists_isUniversal_of_isThresholdGraph_connected {V : Type*} [Fini
     let vLast : Fin b.length := ⟨b.length - 1, by omega⟩
     refine ⟨e.symm vLast, fun w hne ↦ ?_⟩
     have hew : vLast ≠ e w := fun h ↦ hne (by rw [← e.symm_apply_apply w, ← h])
-    have hmax : max vLast.1 (e w).1 = b.length - 1 :=
+    have hmax : max vLast.val (e w).val = b.length - 1 :=
       max_eq_left (by have := (e w).isLt; dsimp [vLast]; omega)
     have hadj : (creationThresholdGraph b).Adj vLast (e w) := by
       rw [creationThresholdGraph_adj]
-      exact ⟨hew, by rw [show b[max vLast.1 (e w).1]'(max_lt vLast.isLt (e w).isLt) =
+      exact ⟨hew, by rw [show b[max vLast.val (e w).val]'(max_lt vLast.isLt (e w).isLt) =
         b[b.length - 1]'(by omega) by congr 1]; exact hlast⟩
     simpa [e.symm_apply_apply] using e.symm.map_adj_iff.mpr hadj
 
@@ -332,27 +337,27 @@ private lemma two_le_metricDim_of_isUniversal_of_four_le_card {V : Type*} [Finit
   have hpos : 1 ≤ G.metricDim := one_le_metricDim_of_nontrivial G
   by_contra hlt
   obtain ⟨s, rfl⟩ := Finset.card_eq_one.mp (by omega : S.card = 1)
-  let f : {v : V // v ≠ s} → Fin 2 := fun v ↦ if G.dist s v.1 = 1 then 0 else 1
+  let f : {v : V // v ≠ s} → Fin 2 := fun v ↦ if G.dist s v.val = 1 then 0 else 1
   have hf_inj : Function.Injective f := by
     intro v₁ v₂ hfeq
-    have hd_pos (v : {v : V // v ≠ s}) : 1 ≤ G.dist s v.1 :=
-      hconn.pos_dist_of_ne (Ne.symm v.2)
-    have hd_le (v : {v : V // v ≠ s}) : G.dist s v.1 ≤ 2 := by
+    have hd_pos (v : {v : V // v ≠ s}) : 1 ≤ G.dist s v.val :=
+      hconn.pos_dist_of_ne (Ne.symm v.property)
+    have hd_le (v : {v : V // v ≠ s}) : G.dist s v.val ≤ 2 := by
       by_cases hsu : s = u
       · subst hsu
-        exact (dist_eq_one_iff_adj.mpr (hu (Ne.symm v.2))).le.trans (by decide)
-      · by_cases hvu : v.1 = u
+        exact (dist_eq_one_iff_adj.mpr (hu (Ne.symm v.property))).le.trans (by decide)
+      · by_cases hvu : v.val = u
         · subst hvu
           exact (dist_eq_one_iff_adj.mpr (hu (Ne.symm hsu)).symm).le.trans (by decide)
-        · calc G.dist s v.1 ≤ G.dist s u + G.dist u v.1 := hconn.dist_triangle
+        · calc G.dist s v.val ≤ G.dist s u + G.dist u v.val := hconn.dist_triangle
             _ = 1 + 1 := by
               rw [dist_eq_one_iff_adj.mpr (hu (Ne.symm hsu)).symm,
                 dist_eq_one_iff_adj.mpr (hu (Ne.symm hvu))]
-    have hd12 (v : {v : V // v ≠ s}) : G.dist s v.1 = 1 ∨ G.dist s v.1 = 2 := by
+    have hd12 (v : {v : V // v ≠ s}) : G.dist s v.val = 1 ∨ G.dist s v.val = 2 := by
       have h1 := hd_pos v; have h2 := hd_le v; omega
-    have hdeq : G.dist s v₁.1 = G.dist s v₂.1 := by
+    have hdeq : G.dist s v₁.val = G.dist s v₂.val := by
       dsimp only [f] at hfeq
-      by_cases h1 : G.dist s v₁.1 = 1 <;> by_cases h2 : G.dist s v₂.1 = 1
+      by_cases h1 : G.dist s v₁.val = 1 <;> by_cases h2 : G.dist s v₂.val = 1
       · rw [h1, h2]
       · simp [h1, h2] at hfeq
       · simp [h1, h2] at hfeq

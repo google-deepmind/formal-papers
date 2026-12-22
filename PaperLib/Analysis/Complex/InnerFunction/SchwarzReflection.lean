@@ -32,6 +32,11 @@ assuming boundary continuity of the function itself:
 - `Complex.exists_injOn_holomorphic_extension_of_tendsto_norm_eq_one`: if in addition `f` maps
   `ball ξ r ∩ ball 0 1` into `ball 0 1` and is injective there, then `deriv F ξ ≠ 0` and `F` is
   injective on a smaller ball `ball ξ r''`.
+
+## References
+
+* Anna Jové, *Periodic boundary points for simply connected Fatou components of transcendental
+  maps*, arXiv:2404.11094 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

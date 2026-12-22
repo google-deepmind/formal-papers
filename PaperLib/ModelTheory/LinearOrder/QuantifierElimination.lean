@@ -16,15 +16,16 @@ for quantifier elimination.
 
 ## Main declarations
 
-- `FirstOrder.Language.Theory.Iff.of_models`, `FirstOrder.Language.Theory.Iff.mono`,
-  `FirstOrder.Language.Theory.Iff.sup`, `FirstOrder.Language.Theory.Iff.inf`,
+- `FirstOrder.Language.Theory.Iff.of_models`,
   `FirstOrder.Language.BoundedFormula.realize_listSup_append`,
   `FirstOrder.Language.BoundedFormula.realize_listInf_append`,
   `FirstOrder.Language.BoundedFormula.realize_listSup_map_listInf`,
   `FirstOrder.Language.BoundedFormula.ex_listSup`,
   `FirstOrder.Language.BoundedFormula.listSup_congr`,
-  `FirstOrder.Language.BoundedFormula.listInf_congr`: semantic-equivalence monotonicity and Boolean
-  congruence over theories together with list-connective realization and congruence laws.
+  `FirstOrder.Language.BoundedFormula.listInf_congr`: semantic-equivalence monotonicity over model
+  classes together with list-connective realization and congruence laws (complementing
+  `FirstOrder.Language.Theory.Iff.mono`, `FirstOrder.Language.Theory.Iff.sup`, and
+  `FirstOrder.Language.Theory.Iff.inf` from `TauCeti.ModelTheory.Equivalence`).
 - `FirstOrder.Language.Theory.HasQuantifierElimination`,
   `FirstOrder.Language.Theory.hasQuantifierElimination_iff_fin`,
   `FirstOrder.Language.Theory.HasQuantifierElimination.of_models`,
@@ -49,6 +50,11 @@ for quantifier elimination.
   `FirstOrder.Language.Theory.hasQuantifierElimination_iff_ex_listInf_isAtomic_of_neg_atomic`:
   primitive existential, literal-clause, and positive atomic-clause criteria for quantifier
   elimination.
+
+## References
+
+* Grzegorz Jagiella, *On canonicity of almost linear minimal orders*, arXiv:2609.36313 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,11 +76,6 @@ theorem Theory.Iff.of_models {T₁ T₂ : L.Theory} {φ ψ : L.BoundedFormula α
     φ ⇔[T₂] ψ := fun M v xs ↦ by
   have _ : (M : Type _) ⊨ T₁ := hmod M
   exact Theory.ModelsBoundedFormula.realize_boundedFormula h M (v := v) (xs := xs)
-
-/-- Monotonicity of semantic equivalence `φ ⇔[T] ψ` with respect to theory inclusion `T₁ ⊆ T₂`. -/
-theorem Theory.Iff.mono {T₁ T₂ : L.Theory} {φ ψ : L.BoundedFormula α n}
-    (h : φ ⇔[T₁] ψ) (hsub : T₁ ⊆ T₂) : φ ⇔[T₂] ψ :=
-  h.of_models fun M ↦ M.is_model.mono hsub
 
 section RealizeListConnectives
 
@@ -163,7 +164,7 @@ private lemma exists_isQF_of_fin {T : L.Theory}
   let s : Finset α := φ.freeVarFinset
   let e : ↥s ≃ Fin s.card := s.equivFin
   obtain ⟨ψ₀, hψ₀, hIff⟩ := hFin s.card n (φ.restrictFreeVar e)
-  let g : Fin s.card → α := fun k ↦ (e.symm k).1
+  let g : Fin s.card → α := fun k ↦ (e.symm k).val
   refine ⟨ψ₀.mapFreeVar g, hψ₀.mapFreeVar g, fun M v xs ↦ ?_⟩
   rw [BoundedFormula.realize_iff, BoundedFormula.realize_mapFreeVar]
   have hrest : (φ.restrictFreeVar e).Realize (v ∘ g) xs ↔ φ.Realize v xs :=
@@ -241,7 +242,7 @@ private lemma structure_exists_isQF_of_fin {M : Type w} [L.Structure M]
   let s : Finset α := φ.freeVarFinset
   let e : ↥s ≃ Fin s.card := s.equivFin
   obtain ⟨ψ₀, hψ₀, hIff⟩ := hFin s.card n (φ.restrictFreeVar e)
-  let g : Fin s.card → α := fun k ↦ (e.symm k).1
+  let g : Fin s.card → α := fun k ↦ (e.symm k).val
   refine ⟨ψ₀.mapFreeVar g, hψ₀.mapFreeVar g, fun v xs ↦ ?_⟩
   rw [BoundedFormula.realize_mapFreeVar]
   have hrest : (φ.restrictFreeVar e).Realize (v ∘ g) xs ↔ φ.Realize v xs :=
@@ -324,7 +325,7 @@ private lemma completeTheory_modelsBoundedFormula_iff {M : Type w} [L.Structure 
     exact (BoundedFormula.realize_restrictFreeVar v (fun a ↦ by simp [v])).mpr (hM v xs)
   intro N v xs
   have hσN : (N : Type _) ⊨ σ := Theory.realize_sentence_of_mem (L.completeTheory M) hσM
-  let g : Fin s.card → α := fun k ↦ (e.symm k).1
+  let g : Fin s.card → α := fun k ↦ (e.symm k).val
   exact (BoundedFormula.realize_restrictFreeVar v (f := e) (v := v ∘ g)
     (fun a ↦ by simp [g])).mp ((realize_alls_relabel_sumInr θ₀).mp hσN (v ∘ g) xs)
 

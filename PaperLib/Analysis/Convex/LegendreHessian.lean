@@ -6,7 +6,7 @@ module
 
 public import PaperLib.Analysis.Convex.LegendreDuality
 public import TauCeti.Analysis.Calculus.Morse.Linearization
-public import TauCeti.Analysis.Convex.SubgradientImage
+public import TauCeti.Analysis.Convex.Subgradient.Image
 
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.LocalExtr.Basic

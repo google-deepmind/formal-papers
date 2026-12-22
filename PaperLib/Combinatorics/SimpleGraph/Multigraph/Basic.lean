@@ -266,16 +266,16 @@ theorem toSimpleGraph_adj (G : Multigraph V E) {u v : V} :
 /-- The canonical embedding of a simple graph `H : SimpleGraph V` as an edge-indexed multigraph
 whose edge type is `H.edgeSet`. -/
 def ofSimpleGraph (H : SimpleGraph V) : Multigraph V H.edgeSet where
-  ends e := e.1
+  ends e := e.val
 
 @[simp, grind =]
 theorem ofSimpleGraph_ends (H : SimpleGraph V) (e : H.edgeSet) :
-    (ofSimpleGraph H).ends e = e.1 := by
+    (ofSimpleGraph H).ends e = e.val := by
   rfl
 
 theorem ofSimpleGraph_isLoopless (H : SimpleGraph V) : (ofSimpleGraph H).IsLoopless := by
   intro e he
-  exact H.not_isDiag_of_mem_edgeSet e.2 he
+  exact H.not_isDiag_of_mem_edgeSet e.property he
 
 theorem ofSimpleGraph_isSimpleMultigraph (H : SimpleGraph V) :
     (ofSimpleGraph H).IsSimpleMultigraph :=
@@ -830,20 +830,20 @@ variable {V : Type u} {E : Type v} {V₁ : Type u} {E₁ : Type v} {V₂ : Type 
 /-- Delete a set of edges `S : Set E` from `G`, keeping the same vertex set and the remaining edges
 `{e : E // e ∉ S}`. -/
 def deleteEdges (G : Multigraph V E) (S : Set E) : Multigraph V {e : E // e ∉ S} where
-  ends e := G.ends e.1
+  ends e := G.ends e.val
 
 @[simp, grind =]
 theorem deleteEdges_ends (G : Multigraph V E) (S : Set E) (e : {e : E // e ∉ S}) :
-    (G.deleteEdges S).ends e = G.ends e.1 := by
+    (G.deleteEdges S).ends e = G.ends e.val := by
   rfl
 
 theorem deleteEdges_isLink_iff (G : Multigraph V E) (S : Set E) {e : {e : E // e ∉ S}} {u v : V} :
-    (G.deleteEdges S).IsLink e u v ↔ G.IsLink e.1 u v := by
+    (G.deleteEdges S).IsLink e u v ↔ G.IsLink e.val u v := by
   rfl
 
 theorem deleteEdges_isLoopless (G : Multigraph V E) (S : Set E) (hG : G.IsLoopless) :
     (G.deleteEdges S).IsLoopless :=
-  fun e he ↦ hG e.1 he
+  fun e he ↦ hG e.val he
 
 theorem deleteEdges_isSimpleMultigraph (G : Multigraph V E) (S : Set E)
     (hG : G.IsSimpleMultigraph) :
@@ -852,7 +852,7 @@ theorem deleteEdges_isSimpleMultigraph (G : Multigraph V E) (S : Set E)
 
 theorem deleteEdges_edgeIncidenceCount (G : Multigraph V E) (S : Set E) (v : V)
     (e : {e : E // e ∉ S}) :
-    (G.deleteEdges S).edgeIncidenceCount v e = G.edgeIncidenceCount v e.1 := by
+    (G.deleteEdges S).edgeIncidenceCount v e = G.edgeIncidenceCount v e.val := by
   classical
   simp [edgeIncidenceCount_def]
 
@@ -864,10 +864,10 @@ theorem deleteEdges_vertexDegree_add [Fintype E] (G : Multigraph V E) (S : Set E
   classical
   rw [vertexDegree_def, vertexDegree_def]
   simp_rw [deleteEdges_edgeIncidenceCount]
-  have hpart : ∑ e : {e : E // e ∉ S}, G.edgeIncidenceCount v e.1 =
+  have hpart : ∑ e : {e : E // e ∉ S}, G.edgeIncidenceCount v e.val =
       ∑ e ∈ Finset.univ.filter (· ∉ S), G.edgeIncidenceCount v e := by
-    refine Finset.sum_bij (fun e _ ↦ e.1) ?_ ?_ ?_ ?_
-    · intro e _; simp [e.2]
+    refine Finset.sum_bij (fun e _ ↦ e.val) ?_ ?_ ?_ ?_
+    · intro e _; simp [e.property]
     · intro e₁ _ e₂ _ h; exact Subtype.ext h
     · intro e he
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he
@@ -897,12 +897,12 @@ theorem deleteEdges_singleton_vertexDegree [Fintype E] (G : Multigraph V E) (e�
 whose endpoints both lie outside `S`. -/
 def deleteVertices (G : Multigraph V E) (S : Set V) :
     Multigraph {v : V // v ∉ S} {e : E // ∀ v ∈ G.ends e, v ∉ S} where
-  ends e := Sym2.pmap (fun v hv ↦ ⟨v, hv⟩) (G.ends e.1) e.2
+  ends e := Sym2.pmap (fun v hv ↦ ⟨v, hv⟩) (G.ends e.val) e.property
 
 @[simp, grind =]
 theorem deleteVertices_ends_map (G : Multigraph V E) (S : Set V)
     (e : {e : E // ∀ v ∈ G.ends e, v ∉ S}) :
-    ((G.deleteVertices S).ends e).map Subtype.val = G.ends e.1 := by
+    ((G.deleteVertices S).ends e).map Subtype.val = G.ends e.val := by
   rcases e with ⟨e, he⟩
   change Sym2.map Subtype.val (Sym2.pmap (fun v hv ↦ ⟨v, hv⟩) (G.ends e) he) = G.ends e
   have hpmap : ∀ (p : Sym2 V) (hp : ∀ v ∈ p, v ∉ S),
@@ -916,7 +916,7 @@ theorem deleteVertices_ends_map (G : Multigraph V E) (S : Set V)
 
 theorem deleteVertices_isLink_iff (G : Multigraph V E) (S : Set V)
     (e : {e : E // ∀ v ∈ G.ends e, v ∉ S}) (u w : {v : V // v ∉ S}) :
-    (G.deleteVertices S).IsLink e u w ↔ G.IsLink e.1 u.1 w.1 := by
+    (G.deleteVertices S).IsLink e u w ↔ G.IsLink e.val u.val w.val := by
   constructor
   · intro h
     have hmap := congrArg (Sym2.map Subtype.val) h
@@ -1034,11 +1034,11 @@ retaining the full non-contracted edge set `{e : E // e ≠ e₀}`. Parallel edg
 self-loops at the contracted vertex. -/
 def contractEdge (G : Multigraph V E) (e₀ : E) :
     Multigraph (Quotient (G.contractSetoid e₀)) {e : E // e ≠ e₀} where
-  ends e := (G.ends e.1).map (Quotient.mk (G.contractSetoid e₀))
+  ends e := (G.ends e.val).map (Quotient.mk (G.contractSetoid e₀))
 
 @[simp, grind =]
 theorem contractEdge_ends (G : Multigraph V E) (e₀ : E) (e : {e : E // e ≠ e₀}) :
-    (G.contractEdge e₀).ends e = (G.ends e.1).map (Quotient.mk (G.contractSetoid e₀)) := by
+    (G.contractEdge e₀).ends e = (G.ends e.val).map (Quotient.mk (G.contractSetoid e₀)) := by
   rfl
 
 /-- Contracting an edge removes exactly one edge from a finite edge set. -/
@@ -1061,9 +1061,9 @@ theorem contractEdge_vertexDegree_of_not_mem [Fintype E] [DecidableEq E] (G : Mu
     exact False.elim (hw (hEq ▸ Sym2.mem_mk_right x w))
   have hinc : ∀ e : {e : E // e ≠ e₀},
       (G.contractEdge e₀).edgeIncidenceCount (Quotient.mk (G.contractSetoid e₀) w) e =
-        G.edgeIncidenceCount w e.1 := by
+        G.edgeIncidenceCount w e.val := by
     intro e
-    rcases G.exists_isLink e.1 with ⟨a, b, hab⟩
+    rcases G.exists_isLink e.val with ⟨a, b, hab⟩
     have hab' : (G.contractEdge e₀).IsLink e
         (Quotient.mk (G.contractSetoid e₀) a) (Quotient.mk (G.contractSetoid e₀) b) := by
       simp [IsLink, hab.ends_eq]
@@ -1097,9 +1097,9 @@ theorem contractEdge_vertexDegree_contracted [Fintype E] [DecidableEq E] (G : Mu
       · exact Or.inr (Or.inr ⟨rfl, rfl⟩)
   have hinc : ∀ e : {e : E // e ≠ e₀},
       (G.contractEdge e₀).edgeIncidenceCount (Quotient.mk (G.contractSetoid e₀) u) e =
-        G.edgeIncidenceCount u e.1 + G.edgeIncidenceCount v e.1 := by
+        G.edgeIncidenceCount u e.val + G.edgeIncidenceCount v e.val := by
     intro e
-    rcases G.exists_isLink e.1 with ⟨a, b, hab⟩
+    rcases G.exists_isLink e.val with ⟨a, b, hab⟩
     have hab' : (G.contractEdge e₀).IsLink e
         (Quotient.mk (G.contractSetoid e₀) a) (Quotient.mk (G.contractSetoid e₀) b) := by
       simp [IsLink, hab.ends_eq]
@@ -1130,7 +1130,7 @@ theorem contractEdge_vertexDegree_contracted [Fintype E] [DecidableEq E] (G : Mu
     rw [vertexDegree_def, vertexDegree_def, vertexDegree_def]
     have heq : ∑ e : {e : E // e ≠ e₀},
           (G.contractEdge e₀).edgeIncidenceCount (Quotient.mk (G.contractSetoid e₀) u) e =
-        ∑ e : {e : E // e ≠ e₀}, (G.edgeIncidenceCount u e.1 + G.edgeIncidenceCount v e.1) :=
+        ∑ e : {e : E // e ≠ e₀}, (G.edgeIncidenceCount u e.val + G.edgeIncidenceCount v e.val) :=
       Finset.sum_congr rfl fun e _ ↦ hinc e
     rw [heq, Finset.sum_add_distrib]
     refine congrArg₂ (· + ·) ?_ ?_

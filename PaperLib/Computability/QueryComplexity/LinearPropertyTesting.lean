@@ -5,7 +5,6 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import Cslib.Probability.PMF
 public import Mathlib.Algebra.Module.Submodule.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.Basic
@@ -87,6 +86,8 @@ This module develops foundational query-complexity and property-testing theory o
   Journal on Computing **35** (2005), no. 1, 1–21, doi:10.1137/S0097539704445445.
 - O. Goldreich, *Introduction to Property Testing*, Cambridge University Press (2017),
   doi:10.1017/9781108135252.
+* Prashanth Amireddy, Srikanth Srinivasan, Madhu Sudan, *Low-Degree Testing Over Grids*,
+  arXiv:2305.04983 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -351,17 +352,31 @@ theorem NonAdaptiveTester.acceptProb_map_rule {β : Type*} {D : Type u} {α : Ty
   rw [PMF.map_comp]
   rfl
 
+/-- The uniform probability mass function on a nonempty finite type `β`. -/
+@[expose]
+def uniformOfFintype (β : Type*) [Fintype β] [Nonempty β] : PMF β :=
+  PMF.ofFintype (fun _ ↦ (Fintype.card β : ℝ≥0∞)⁻¹) <| by
+    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    exact ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
+      (ENNReal.natCast_ne_top _)
+
+/-- Pointwise mass of `uniformOfFintype β` is `(Fintype.card β)⁻¹`. -/
+@[simp]
+theorem uniformOfFintype_apply {β : Type*} [Fintype β] [Nonempty β] (b : β) :
+    uniformOfFintype β b = (Fintype.card β : ℝ≥0∞)⁻¹ :=
+  rfl
+
 /-- Rejection probability of a tester pushed forward from a uniform finite parameter space `β`. -/
 theorem NonAdaptiveTester.rejectProb_map_uniformOfFintype {β : Type*} [Fintype β] [Nonempty β]
     {D : Type u} {α : Type v} {q : ℕ}
     (g : β → QueryRule D α q) (f : D → α) :
-    (⟨(Cslib.Probability.PMF.uniformOfFintype β).map g⟩ :
+    (⟨(uniformOfFintype β).map g⟩ :
         NonAdaptiveTester D α q).rejectProb f =
       (1 / (Fintype.card β : ℝ)) *
         ∑ b : β, if (g b).accepts f = false then (1 : ℝ) else 0 := by
   unfold NonAdaptiveTester.rejectProb
   rw [PMF.map_comp, PMF.map_apply, tsum_fintype]
-  simp only [Cslib.Probability.PMF.uniformOfFintype_apply, Function.comp_apply]
+  simp only [uniformOfFintype_apply, Function.comp_apply]
   rw [ENNReal.toReal_sum fun b _ ↦ by
     split_ifs
     · simp [Fintype.card_ne_zero]
@@ -374,12 +389,12 @@ sub-testers `T b`. -/
 theorem NonAdaptiveTester.rejectProb_bind_uniformOfFintype {β : Type*} [Fintype β] [Nonempty β]
     {D : Type u} {α : Type v} {q : ℕ}
     (T : β → NonAdaptiveTester D α q) (f : D → α) :
-    (⟨(Cslib.Probability.PMF.uniformOfFintype β).bind fun b ↦ (T b).dist⟩ :
+    (⟨(uniformOfFintype β).bind fun b ↦ (T b).dist⟩ :
         NonAdaptiveTester D α q).rejectProb f =
       (1 / (Fintype.card β : ℝ)) * ∑ b : β, (T b).rejectProb f := by
   unfold NonAdaptiveTester.rejectProb
   rw [PMF.map_bind, PMF.bind_apply, tsum_fintype]
-  simp only [Cslib.Probability.PMF.uniformOfFintype_apply]
+  simp only [uniformOfFintype_apply]
   rw [ENNReal.toReal_sum fun b _ ↦ by
     refine ENNReal.mul_ne_top ?_ (PMF.apply_ne_top _ _)
     simp [Fintype.card_ne_zero], Finset.mul_sum]
@@ -499,7 +514,7 @@ theorem NonAdaptiveTester.rejectProb_repeatAll_ge_half {D : Type u} {α : Type v
           pow_le_pow_left₀ (by linarith [T.rejectProb_le_one f])
             (by linarith [Real.add_one_le_exp (-T.rejectProb f)]) k
       _ = Real.exp (-(k : ℝ) * T.rejectProb f) := by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           congr 1
           ring
   have hkε : 1 ≤ (k : ℝ) * ε := (div_le_iff₀ hε).mp hk
@@ -528,8 +543,8 @@ probabilities. -/
 def NonAdaptiveTester.padQueries {D : Type u} {α : Type v} [Nonempty D] {q q' : ℕ}
     (hq : q ≤ q') (T : NonAdaptiveTester D α q) : NonAdaptiveTester D α q' where
   dist := T.dist.map fun R ↦
-    { queries := fun j ↦ if hj : j.1 < q then R.queries ⟨j.1, hj⟩ else Classical.arbitrary D
-      decideView := fun v ↦ R.decideView (fun i ↦ v ⟨i.1, lt_of_lt_of_le i.2 hq⟩) }
+    { queries := fun j ↦ if hj : j.val < q then R.queries ⟨j.val, hj⟩ else Classical.arbitrary D
+      decideView := fun v ↦ R.decideView (fun i ↦ v ⟨i.val, lt_of_lt_of_le i.isLt hq⟩) }
 
 @[simp]
 theorem NonAdaptiveTester.acceptProb_padQueries {D : Type u} {α : Type v} [Nonempty D]
@@ -538,14 +553,14 @@ theorem NonAdaptiveTester.acceptProb_padQueries {D : Type u} {α : Type v} [None
   unfold NonAdaptiveTester.acceptProb NonAdaptiveTester.padQueries
   rw [PMF.map_comp]
   have hfg : ((fun R : QueryRule D α q' ↦ R.accepts f) ∘ fun R : QueryRule D α q ↦
-      ({ queries := fun j ↦ if hj : j.1 < q then R.queries ⟨j.1, hj⟩ else Classical.arbitrary D
-         decideView := fun v ↦ R.decideView (fun i ↦ v ⟨i.1, lt_of_lt_of_le i.2 hq⟩) } :
+      ({ queries := fun j ↦ if hj : j.val < q then R.queries ⟨j.val, hj⟩ else Classical.arbitrary D
+         decideView := fun v ↦ R.decideView (fun i ↦ v ⟨i.val, lt_of_lt_of_le i.isLt hq⟩) } :
         QueryRule D α q')) = (fun R : QueryRule D α q ↦ R.accepts f) := by
     ext R
     simp only [Function.comp_apply, QueryRule.accepts]
     congr 1
     ext i
-    simp [i.2]
+    simp [i.isLt]
   rw [hfg]
 
 @[simp]
@@ -738,12 +753,12 @@ private lemma card_reject_coset_le_card_inconsistent {D : Type u} {F : Type v}
     [Field F] [Finite F] [DecidableEq F] (d₀ : D) :
     ∀ {q : ℕ} (t : AdaptiveTree D F q) (W : Submodule F (D → F)) [Fintype W]
       (c_base : D → F) (f : D → F),
-      (∀ w : W, t.eval (c_base + w.1) = true) →
-      ((Finset.univ.filter fun w : W ↦ t.eval (f + w.1) = false).card) ≤
+      (∀ w : W, t.eval (c_base + w.val) = true) →
+      ((Finset.univ.filter fun w : W ↦ t.eval (f + w.val) = false).card) ≤
         ((Finset.univ.filter fun w : W ↦
           ¬ ∃ w' : W,
-            (c_base + w'.1) ∘ queriesAlong d₀ t (c_base + w.1) =
-              f ∘ queriesAlong d₀ t (c_base + w.1)).card)
+            (c_base + w'.val) ∘ queriesAlong d₀ t (c_base + w.val) =
+              f ∘ queriesAlong d₀ t (c_base + w.val)).card)
   | _, .leaf b, W, _, c_base, f, hcomp => by
       have hb : b = true := by
         simpa [AdaptiveTree.eval] using hcomp ⟨0, W.zero_mem⟩
@@ -765,19 +780,19 @@ private lemma card_reject_coset_le_card_inconsistent {D : Type u} {F : Type v}
             zero_mem' := ⟨W.zero_mem, rfl⟩
             smul_mem' := fun r {x} hx ↦ ⟨W.smul_mem r hx.1, by simp [hx.2]⟩ }
         let _ : Fintype W' :=
-          Fintype.ofInjective (fun w' : W' ↦ (⟨w'.1, w'.2.1⟩ : W))
-            (fun a b (h : (⟨a.1, a.2.1⟩ : W) = ⟨b.1, b.2.1⟩) ↦
+          Fintype.ofInjective (fun w' : W' ↦ (⟨w'.val, w'.property.1⟩ : W))
+            (fun a b (h : (⟨a.val, a.property.1⟩ : W) = ⟨b.val, b.property.1⟩) ↦
               Subtype.ext (congrArg (Subtype.val : W → D → F) h))
         -- Bijection `e_lhs : F × W' ≃ W` for `f + w` (`(f + w) pos = a`).
         let e_lhs : F × W' ≃ W :=
           { toFun := fun ⟨a, w'⟩ ↦
-              ⟨(a - f pos) • u₀ + w'.1, W.add_mem (W.smul_mem _ hu₀_mem) w'.2.1⟩
+              ⟨(a - f pos) • u₀ + w'.val, W.add_mem (W.smul_mem _ hu₀_mem) w'.property.1⟩
             invFun := fun w ↦
-              (f pos + w.1 pos,
-                ⟨w.1 - (w.1 pos) • u₀, W.sub_mem w.2 (W.smul_mem _ hu₀_mem), by
+              (f pos + w.val pos,
+                ⟨w.val - (w.val pos) • u₀, W.sub_mem w.property (W.smul_mem _ hu₀_mem), by
                   simp [hu₀_pos]⟩)
             left_inv := fun ⟨a, w'⟩ ↦ by
-              have hw'0 : w'.1 pos = 0 := w'.2.2
+              have hw'0 : w'.val pos = 0 := w'.property.2
               refine Prod.ext ?_ (Subtype.ext ?_)
               · simp [hu₀_pos, hw'0]
               · ext x
@@ -786,26 +801,26 @@ private lemma card_reject_coset_le_card_inconsistent {D : Type u} {F : Type v}
         -- Bijection `e_rhs : F × W' ≃ W` for `c_base + w` (`(c_base + w) pos = a`).
         let e_rhs : F × W' ≃ W :=
           { toFun := fun ⟨a, w'⟩ ↦
-              ⟨(a - c_base pos) • u₀ + w'.1, W.add_mem (W.smul_mem _ hu₀_mem) w'.2.1⟩
+              ⟨(a - c_base pos) • u₀ + w'.val, W.add_mem (W.smul_mem _ hu₀_mem) w'.property.1⟩
             invFun := fun w ↦
-              (c_base pos + w.1 pos,
-                ⟨w.1 - (w.1 pos) • u₀, W.sub_mem w.2 (W.smul_mem _ hu₀_mem), by
+              (c_base pos + w.val pos,
+                ⟨w.val - (w.val pos) • u₀, W.sub_mem w.property (W.smul_mem _ hu₀_mem), by
                   simp [hu₀_pos]⟩)
             left_inv := fun ⟨a, w'⟩ ↦ by
-              have hw'0 : w'.1 pos = 0 := w'.2.2
+              have hw'0 : w'.val pos = 0 := w'.property.2
               refine Prod.ext ?_ (Subtype.ext ?_)
               · simp [hu₀_pos, hw'0]
               · ext x
                 simp [hu₀_pos, hw'0, sub_smul]
             right_inv := fun w ↦ Subtype.ext (by ext x; simp) }
         have hlhs_sum : (Finset.univ.filter fun w : W ↦
-            (AdaptiveTree.query pos next).eval (f + w.1) = false).card =
+            (AdaptiveTree.query pos next).eval (f + w.val) = false).card =
             ∑ a : F, (Finset.univ.filter fun w' : W' ↦
-              (next a).eval ((f + (a - f pos) • u₀) + w'.1) = false).card := by
+              (next a).eval ((f + (a - f pos) • u₀) + w'.val) = false).card := by
           rw [Finset.card_eq_sum_ones]
           have h1 : (∑ x ∈ Finset.univ.filter (fun w : W ↦
-              (AdaptiveTree.query pos next).eval (f + w.1) = false), 1) =
-              ∑ p : F × W', if (AdaptiveTree.query pos next).eval (f + (e_lhs p).1) = false
+              (AdaptiveTree.query pos next).eval (f + w.val) = false), 1) =
+              ∑ p : F × W', if (AdaptiveTree.query pos next).eval (f + (e_lhs p).val) = false
                 then 1 else 0 := by
             rw [Finset.sum_filter]
             exact (Fintype.sum_equiv e_lhs _ _ fun _ ↦ rfl).symm
@@ -813,31 +828,31 @@ private lemma card_reject_coset_le_card_inconsistent {D : Type u} {F : Type v}
           refine Finset.sum_congr rfl fun a _ ↦ ?_
           rw [Finset.card_eq_sum_ones, Finset.sum_filter]
           refine Finset.sum_congr rfl fun w' _ ↦ ?_
-          have hpos_a : (f + (e_lhs (a, w')).1) pos = a := by
-            have hw'0 : w'.1 pos = 0 := w'.2.2
+          have hpos_a : (f + (e_lhs (a, w')).val) pos = a := by
+            have hw'0 : w'.val pos = 0 := w'.property.2
             simp [e_lhs, hu₀_pos, hw'0]
-          have hfun : f + (e_lhs (a, w')).1 = (f + (a - f pos) • u₀) + w'.1 := by
+          have hfun : f + (e_lhs (a, w')).val = (f + (a - f pos) • u₀) + w'.val := by
             ext x; simp [e_lhs, add_assoc]
           simp [AdaptiveTree.eval, hpos_a, hfun]
         have hrhs_sum : (Finset.univ.filter fun w : W ↦
             ¬ ∃ w' : W,
-              (c_base + w'.1) ∘ queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + w.1) =
-                f ∘ queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + w.1)).card =
+              (c_base + w'.val) ∘ queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + w.val) =
+                f ∘ queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + w.val)).card =
             ∑ a : F, (Finset.univ.filter fun w' : W' ↦
               ¬ ∃ v' : W',
-                ((c_base + (a - c_base pos) • u₀) + v'.1) ∘
-                    queriesAlong d₀ (next a) ((c_base + (a - c_base pos) • u₀) + w'.1) =
+                ((c_base + (a - c_base pos) • u₀) + v'.val) ∘
+                    queriesAlong d₀ (next a) ((c_base + (a - c_base pos) • u₀) + w'.val) =
                   (f + (a - f pos) • u₀) ∘
-                    queriesAlong d₀ (next a) ((c_base + (a - c_base pos) • u₀) + w'.1)).card := by
+                    queriesAlong d₀ (next a) ((c_base + (a - c_base pos) • u₀) + w'.val)).card := by
           rw [Finset.card_eq_sum_ones]
           have h1 : (∑ x ∈ Finset.univ.filter (fun w : W ↦
               ¬ ∃ w' : W,
-                (c_base + w'.1) ∘ queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + w.1) =
-                  f ∘ queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + w.1)), 1) =
+                (c_base + w'.val) ∘ queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + w.val) =
+                  f ∘ queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + w.val)), 1) =
               ∑ p : F × W', if ¬ ∃ u_w : W,
-                (c_base + u_w.1) ∘
-                    queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + (e_rhs p).1) =
-                  f ∘ queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + (e_rhs p).1)
+                (c_base + u_w.val) ∘
+                    queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + (e_rhs p).val) =
+                  f ∘ queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + (e_rhs p).val)
                 then 1 else 0 := by
             rw [Finset.sum_filter]
             exact (Fintype.sum_equiv e_rhs _ _ fun _ ↦ rfl).symm
@@ -845,44 +860,44 @@ private lemma card_reject_coset_le_card_inconsistent {D : Type u} {F : Type v}
           refine Finset.sum_congr rfl fun a _ ↦ ?_
           rw [Finset.card_eq_sum_ones, Finset.sum_filter]
           refine Finset.sum_congr rfl fun w' _ ↦ ?_
-          have hpos_a : (c_base + (e_rhs (a, w')).1) pos = a := by
-            have hw'0 : w'.1 pos = 0 := w'.2.2
+          have hpos_a : (c_base + (e_rhs (a, w')).val) pos = a := by
+            have hw'0 : w'.val pos = 0 := w'.property.2
             simp [e_rhs, hu₀_pos, hw'0]
-          have hfun_c : c_base + (e_rhs (a, w')).1 =
-              (c_base + (a - c_base pos) • u₀) + w'.1 := by
+          have hfun_c : c_base + (e_rhs (a, w')).val =
+              (c_base + (a - c_base pos) • u₀) + w'.val := by
             ext x; simp [e_rhs, add_assoc]
-          let Q := queriesAlong d₀ (next a) ((c_base + (a - c_base pos) • u₀) + w'.1)
-          have hQ : queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + (e_rhs (a, w')).1) =
+          let Q := queriesAlong d₀ (next a) ((c_base + (a - c_base pos) • u₀) + w'.val)
+          have hQ : queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + (e_rhs (a, w')).val) =
               Fin.cons pos Q := by
             simp [queriesAlong, hpos_a, hfun_c, Q]
           rw [hQ]
-          have hequiv' : (∃ u_w : W, (c_base + u_w.1) ∘ Fin.cons pos Q = f ∘ Fin.cons pos Q) ↔
-              (∃ v' : W', ((c_base + (a - c_base pos) • u₀) + v'.1) ∘ Q =
+          have hequiv' : (∃ u_w : W, (c_base + u_w.val) ∘ Fin.cons pos Q = f ∘ Fin.cons pos Q) ↔
+              (∃ v' : W', ((c_base + (a - c_base pos) • u₀) + v'.val) ∘ Q =
                 (f + (a - f pos) • u₀) ∘ Q) := by
             constructor
             · rintro ⟨u_w, hu_w⟩
-              have h0 : c_base pos + u_w.1 pos = f pos := by
+              have h0 : c_base pos + u_w.val pos = f pos := by
                 simpa [Function.comp_apply] using congrFun hu_w 0
-              let v_vec : D → F := u_w.1 + (c_base pos - f pos) • u₀
+              let v_vec : D → F := u_w.val + (c_base pos - f pos) • u₀
               have hv_mem : v_vec ∈ W' := by
-                refine ⟨W.add_mem u_w.2 (W.smul_mem _ hu₀_mem), ?_⟩
+                refine ⟨W.add_mem u_w.property (W.smul_mem _ hu₀_mem), ?_⟩
                 dsimp [v_vec]
                 simp only [hu₀_pos, mul_one]
                 linear_combination h0
               refine ⟨⟨v_vec, hv_mem⟩, ?_⟩
               ext i
-              have hi : c_base (Q i) + u_w.1 (Q i) = f (Q i) := by
+              have hi : c_base (Q i) + u_w.val (Q i) = f (Q i) := by
                 simpa [Function.comp_apply] using congrFun hu_w i.succ
               simp only [Function.comp_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, v_vec]
               linear_combination hi
             · rintro ⟨v', hv'⟩
-              let u_vec : D → F := ((f pos - c_base pos) • u₀) + v'.1
-              have hu_mem : u_vec ∈ W := W.add_mem (W.smul_mem _ hu₀_mem) v'.2.1
+              let u_vec : D → F := ((f pos - c_base pos) • u₀) + v'.val
+              have hu_mem : u_vec ∈ W := W.add_mem (W.smul_mem _ hu₀_mem) v'.property.1
               refine ⟨⟨u_vec, hu_mem⟩, ?_⟩
               ext i
               cases i using Fin.cases with
               | zero =>
-                  have hv'0 : v'.1 pos = 0 := v'.2.2
+                  have hv'0 : v'.val pos = 0 := v'.property.2
                   simp only [Function.comp_apply, Fin.cons_zero, Pi.add_apply, Pi.smul_apply,
                     smul_eq_mul, u_vec, hu₀_pos, hv'0]
                   ring
@@ -892,14 +907,14 @@ private lemma card_reject_coset_le_card_inconsistent {D : Type u} {F : Type v}
                     smul_eq_mul, u_vec] at hj ⊢
                   linear_combination hj
           have hiff_neg :
-              (¬ ∃ u_w : W, (c_base + u_w.1) ∘ Fin.cons pos Q = f ∘ Fin.cons pos Q) ↔
-                ¬ ∃ v' : W', ((c_base + (a - c_base pos) • u₀) + v'.1) ∘ Q =
+              (¬ ∃ u_w : W, (c_base + u_w.val) ∘ Fin.cons pos Q = f ∘ Fin.cons pos Q) ↔
+                ¬ ∃ v' : W', ((c_base + (a - c_base pos) • u₀) + v'.val) ∘ Q =
                   (f + (a - f pos) • u₀) ∘ Q := not_congr hequiv'
-          by_cases hneg : ¬ ∃ u_w : W, (c_base + u_w.1) ∘ Fin.cons pos Q = f ∘ Fin.cons pos Q
+          by_cases hneg : ¬ ∃ u_w : W, (c_base + u_w.val) ∘ Fin.cons pos Q = f ∘ Fin.cons pos Q
           · have hneg' := hiff_neg.mp hneg
             dsimp only [Q] at hneg'
             simp only [eq_true hneg, eq_true hneg', ↓reduceIte]
-          · have hneg' : ¬ ¬ ∃ v' : W', ((c_base + (a - c_base pos) • u₀) + v'.1) ∘ Q =
+          · have hneg' : ¬ ¬ ∃ v' : W', ((c_base + (a - c_base pos) • u₀) + v'.val) ∘ Q =
                 (f + (a - f pos) • u₀) ∘ Q := mt hiff_neg.mpr hneg
             dsimp only [Q] at hneg'
             simp only [eq_false hneg, eq_false hneg', ↓reduceIte]
@@ -907,11 +922,11 @@ private lemma card_reject_coset_le_card_inconsistent {D : Type u} {F : Type v}
         refine Finset.sum_le_sum fun a _ ↦ ?_
         refine card_reject_coset_le_card_inconsistent d₀ (next a) W'
           (c_base + (a - c_base pos) • u₀) (f + (a - f pos) • u₀) fun w' ↦ ?_
-        have hpos_a : (c_base + (e_rhs (a, w')).1) pos = a := by
-          have hw'0 : w'.1 pos = 0 := w'.2.2
+        have hpos_a : (c_base + (e_rhs (a, w')).val) pos = a := by
+          have hw'0 : w'.val pos = 0 := w'.property.2
           simp [e_rhs, hu₀_pos, hw'0]
-        have hfun_c : c_base + (e_rhs (a, w')).1 =
-            (c_base + (a - c_base pos) • u₀) + w'.1 := by
+        have hfun_c : c_base + (e_rhs (a, w')).val =
+            (c_base + (a - c_base pos) • u₀) + w'.val := by
           ext x; simp [e_rhs, add_assoc]
         have hc := hcomp (e_rhs (a, w'))
         simpa [AdaptiveTree.eval, hpos_a, hfun_c] using hc
@@ -919,24 +934,24 @@ private lemma card_reject_coset_le_card_inconsistent {D : Type u} {F : Type v}
         push Not at hex
         by_cases hfp : f pos = c_base pos
         · have hlhs : (Finset.univ.filter fun w : W ↦
-              (AdaptiveTree.query pos next).eval (f + w.1) = false) =
-              (Finset.univ.filter fun w : W ↦ (next (c_base pos)).eval (f + w.1) = false) := by
+              (AdaptiveTree.query pos next).eval (f + w.val) = false) =
+              (Finset.univ.filter fun w : W ↦ (next (c_base pos)).eval (f + w.val) = false) := by
             ext w
-            have hw0 : w.1 pos = 0 := hex w.1 w.2
+            have hw0 : w.val pos = 0 := hex w.val w.property
             simp [AdaptiveTree.eval, hw0, hfp]
           have hrhs : (Finset.univ.filter fun w : W ↦
               ¬ ∃ w' : W,
-                (c_base + w'.1) ∘ queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + w.1) =
-                  f ∘ queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + w.1)) =
+                (c_base + w'.val) ∘ queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + w.val) =
+                  f ∘ queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + w.val)) =
               (Finset.univ.filter fun w : W ↦
                 ¬ ∃ w' : W,
-                  (c_base + w'.1) ∘ queriesAlong d₀ (next (c_base pos)) (c_base + w.1) =
-                    f ∘ queriesAlong d₀ (next (c_base pos)) (c_base + w.1)) := by
+                  (c_base + w'.val) ∘ queriesAlong d₀ (next (c_base pos)) (c_base + w.val) =
+                    f ∘ queriesAlong d₀ (next (c_base pos)) (c_base + w.val)) := by
             ext w
-            have hw0 : w.1 pos = 0 := hex w.1 w.2
+            have hw0 : w.val pos = 0 := hex w.val w.property
             rw [Finset.mem_filter, Finset.mem_filter]
             refine and_congr_right fun _ ↦ not_congr ?_
-            have hcw : (c_base + w.1) pos = c_base pos := by simp [hw0]
+            have hcw : (c_base + w.val) pos = c_base pos := by simp [hw0]
             dsimp only [queriesAlong]
             rw [hcw]
             constructor
@@ -949,28 +964,28 @@ private lemma card_reject_coset_le_card_inconsistent {D : Type u} {F : Type v}
               ext i
               cases i using Fin.cases with
               | zero =>
-                  have hw'0 : w'.1 pos = 0 := hex w'.1 w'.2
+                  have hw'0 : w'.val pos = 0 := hex w'.val w'.property
                   simp [Function.comp_apply, hw'0, hfp]
               | succ j =>
                   simpa [Function.comp_apply] using congrFun hw' j
           rw [hlhs, hrhs]
           refine card_reject_coset_le_card_inconsistent d₀ (next (c_base pos)) W c_base f
             fun w ↦ ?_
-          have hw0 : w.1 pos = 0 := hex w.1 w.2
+          have hw0 : w.val pos = 0 := hex w.val w.property
           have hc := hcomp w
           simpa [AdaptiveTree.eval, hw0] using hc
         · -- `f pos ≠ c_base pos`: every `w ∈ W` fails consistency at query `0 = pos`!
           have hrhs_all : (Finset.univ.filter fun w : W ↦
               ¬ ∃ w' : W,
-                (c_base + w'.1) ∘ queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + w.1) =
-                  f ∘ queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + w.1)) =
+                (c_base + w'.val) ∘ queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + w.val) =
+                  f ∘ queriesAlong d₀ (AdaptiveTree.query pos next) (c_base + w.val)) =
               Finset.univ := by
             ext w
             simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
             rintro ⟨w', hw'⟩
-            have h0 : c_base pos + w'.1 pos = f pos := by
+            have h0 : c_base pos + w'.val pos = f pos := by
               simpa [queriesAlong, Function.comp_apply] using congrFun hw' 0
-            rw [hex w'.1 w'.2, add_zero] at h0
+            rw [hex w'.val w'.property, add_zero] at h0
             exact hfp h0.symm
           rw [hrhs_all]
           exact Finset.card_filter_le _ _
@@ -990,13 +1005,13 @@ theorem exists_nonAdaptiveTester_of_adaptiveTester_submodule
         R.accepts f = true ↔ ∃ c ∈ C, c ∘ R.queries = f ∘ R.queries) ∧
       (∀ c ∈ C, T'.acceptProb c = 1) ∧
       (∀ f : D → F,
-        (1 / (Fintype.card C : ℝ)) * ∑ c : C, T.rejectProb (f + c.1) ≤ T'.rejectProb f) := by
+        (1 / (Fintype.card C : ℝ)) * ∑ c : C, T.rejectProb (f + c.val) ≤ T'.rejectProb f) := by
   classical
   obtain ⟨d₀⟩ := ‹Nonempty D›
   let ruleOf (t : AdaptiveTree D F q) (c : C) : QueryRule D F q :=
-    { queries := queriesAlong d₀ t c.1
-      decideView := fun v ↦ decide (∃ c' : C, c'.1 ∘ queriesAlong d₀ t c.1 = v) }
-  let unifC : PMF C := Cslib.Probability.PMF.uniformOfFintype C
+    { queries := queriesAlong d₀ t c.val
+      decideView := fun v ↦ decide (∃ c' : C, c'.val ∘ queriesAlong d₀ t c.val = v) }
+  let unifC : PMF C := uniformOfFintype C
   let T' : NonAdaptiveTester D F q :=
     ⟨T.dist.bind fun t ↦ unifC.map fun c ↦ ruleOf t c⟩
   have hrule_sub : ∀ R ∈ T'.dist.support, ∀ f : D → F,
@@ -1011,20 +1026,20 @@ theorem exists_nonAdaptiveTester_of_adaptiveTester_submodule
     intro R hR
     exact (hrule_sub R hR c).mpr ⟨c, hc, rfl⟩
   refine ⟨T', hrule_sub, hT'_comp, fun f ↦ ?_⟩
-  have htree_comp : ∀ t ∈ T.dist.support, ∀ w : C, t.eval w.1 = true := by
+  have htree_comp : ∀ t ∈ T.dist.support, ∀ w : C, t.eval w.val = true := by
     intro t ht w
-    exact (T.acceptProb_eq_one_iff w.1).mp (hcomp w.1 w.2) t ht
+    exact (T.acceptProb_eq_one_iff w.val).mp (hcomp w.val w.property) t ht
   have hC_pos : (0 : ℝ) < (Fintype.card C : ℝ) := by exact_mod_cast Fintype.card_pos (α := C)
   have htsum_ne_top : (∑' t : AdaptiveTree D F q, T.dist t) ≠ ⊤ := by
     rw [T.dist.tsum_coe]
     exact ENNReal.one_ne_top
-  have hlhs : (1 / (Fintype.card C : ℝ)) * ∑ c : C, T.rejectProb (f + c.1) =
+  have hlhs : (1 / (Fintype.card C : ℝ)) * ∑ c : C, T.rejectProb (f + c.val) =
       ∑' t : AdaptiveTree D F q, (T.dist t).toReal *
-        (((Finset.univ.filter fun c : C ↦ t.eval (f + c.1) = false).card : ℝ) /
+        (((Finset.univ.filter fun c : C ↦ t.eval (f + c.val) = false).card : ℝ) /
           (Fintype.card C : ℝ)) := by
-    have hrej_c : ∀ c : C, T.rejectProb (f + c.1) =
+    have hrej_c : ∀ c : C, T.rejectProb (f + c.val) =
         ∑' t : AdaptiveTree D F q,
-          if t.eval (f + c.1) = false then (T.dist t).toReal else 0 := by
+          if t.eval (f + c.val) = false then (T.dist t).toReal else 0 := by
       intro c
       unfold AdaptiveTester.rejectProb
       rw [PMF.map_apply]
@@ -1033,11 +1048,11 @@ theorem exists_nonAdaptiveTester_of_adaptiveTester_submodule
         · exact T.dist.apply_ne_top t
         · simp)]
       refine tsum_congr fun t ↦ ?_
-      by_cases h : t.eval (f + c.1) = false <;> simp [h, eq_comm]
+      by_cases h : t.eval (f + c.val) = false <;> simp [h, eq_comm]
     simp_rw [hrej_c]
     have hsumm_c : ∀ c ∈ (Finset.univ : Finset C),
         Summable fun t : AdaptiveTree D F q ↦
-          if t.eval (f + c.1) = false then (T.dist t).toReal else 0 := by
+          if t.eval (f + c.val) = false then (T.dist t).toReal else 0 := by
       intro c _
       refine Summable.of_nonneg_of_le (fun t ↦ by split_ifs <;> positivity)
         (fun t ↦ ?_) (ENNReal.summable_toReal htsum_ne_top)
@@ -1052,7 +1067,7 @@ theorem exists_nonAdaptiveTester_of_adaptiveTester_submodule
       ∑' t : AdaptiveTree D F q, (T.dist t).toReal *
         (((Finset.univ.filter fun c : C ↦
           ¬ ∃ c' : C,
-            c'.1 ∘ queriesAlong d₀ t c.1 = f ∘ queriesAlong d₀ t c.1).card : ℝ) /
+            c'.val ∘ queriesAlong d₀ t c.val = f ∘ queriesAlong d₀ t c.val).card : ℝ) /
           (Fintype.card C : ℝ)) := by
     unfold NonAdaptiveTester.rejectProb
     have hmap : T'.dist.map (fun R ↦ R.accepts f) =
@@ -1071,23 +1086,23 @@ theorem exists_nonAdaptiveTester_of_adaptiveTester_submodule
     congr 1
     rw [PMF.map_apply, tsum_fintype]
     have hunif : ∀ c : C, unifC c = (Fintype.card C : ℝ≥0∞)⁻¹ :=
-      fun c ↦ Cslib.Probability.PMF.uniformOfFintype_apply c
+      fun c ↦ uniformOfFintype_apply c
     have hsum_c : (∑ a : C,
         @ite ℝ≥0∞ (false = (ruleOf t a).accepts f) (Classical.propDecidable _) (unifC a) 0) =
         ((Finset.univ.filter fun c : C ↦
-          ¬ ∃ c' : C, c'.1 ∘ queriesAlong d₀ t c.1 = f ∘ queriesAlong d₀ t c.1).card : ℝ≥0∞) *
+          ¬ ∃ c' : C, c'.val ∘ queriesAlong d₀ t c.val = f ∘ queriesAlong d₀ t c.val).card : ℝ≥0∞) *
         (Fintype.card C : ℝ≥0∞)⁻¹ := by
       trans (∑ c ∈ Finset.univ.filter (fun c : C ↦
-          ¬ ∃ c' : C, c'.1 ∘ queriesAlong d₀ t c.1 = f ∘ queriesAlong d₀ t c.1),
+          ¬ ∃ c' : C, c'.val ∘ queriesAlong d₀ t c.val = f ∘ queriesAlong d₀ t c.val),
           (Fintype.card C : ℝ≥0∞)⁻¹)
       · rw [Finset.sum_filter]
         refine Finset.sum_congr rfl fun c _ ↦ ?_
         have hacc : (false = (ruleOf t c).accepts f) ↔
-            ¬ ∃ c' : C, c'.1 ∘ queriesAlong d₀ t c.1 = f ∘ queriesAlong d₀ t c.1 := by
+            ¬ ∃ c' : C, c'.val ∘ queriesAlong d₀ t c.val = f ∘ queriesAlong d₀ t c.val := by
           simp [ruleOf, QueryRule.accepts, eq_comm]
-        by_cases hc : ∃ c' : C, c'.1 ∘ queriesAlong d₀ t c.1 = f ∘ queriesAlong d₀ t c.1
+        by_cases hc : ∃ c' : C, c'.val ∘ queriesAlong d₀ t c.val = f ∘ queriesAlong d₀ t c.val
         · have hnot_neg : ¬ ¬ ∃ c' : C,
-              c'.1 ∘ queriesAlong d₀ t c.1 = f ∘ queriesAlong d₀ t c.1 := not_not.mpr hc
+              c'.val ∘ queriesAlong d₀ t c.val = f ∘ queriesAlong d₀ t c.val := not_not.mpr hc
           have hc' : ¬ (false = (ruleOf t c).accepts f) := mt hacc.mp hnot_neg
           simp only [eq_false hnot_neg, eq_false hc', ↓reduceIte]
         · have hc' : false = (ruleOf t c).accepts f := hacc.mpr hc
@@ -1098,11 +1113,11 @@ theorem exists_nonAdaptiveTester_of_adaptiveTester_submodule
   rw [hlhs, hrhs]
   have hsumm₁ : Summable fun t : AdaptiveTree D F q ↦
       (T.dist t).toReal *
-        (((Finset.univ.filter fun c : C ↦ t.eval (f + c.1) = false).card : ℝ) /
+        (((Finset.univ.filter fun c : C ↦ t.eval (f + c.val) = false).card : ℝ) /
           (Fintype.card C : ℝ)) := by
     refine Summable.of_nonneg_of_le (fun _ ↦ by positivity)
       (fun t ↦ ?_) (ENNReal.summable_toReal htsum_ne_top)
-    have hle : (((Finset.univ.filter fun c : C ↦ t.eval (f + c.1) = false).card : ℝ) /
+    have hle : (((Finset.univ.filter fun c : C ↦ t.eval (f + c.val) = false).card : ℝ) /
         (Fintype.card C : ℝ)) ≤ 1 :=
       (div_le_one hC_pos).mpr (by exact_mod_cast Finset.card_le_univ _)
     nlinarith [ENNReal.toReal_nonneg (a := T.dist t)]
@@ -1110,12 +1125,12 @@ theorem exists_nonAdaptiveTester_of_adaptiveTester_submodule
       (T.dist t).toReal *
         (((Finset.univ.filter fun c : C ↦
           ¬ ∃ c' : C,
-            c'.1 ∘ queriesAlong d₀ t c.1 = f ∘ queriesAlong d₀ t c.1).card : ℝ) /
+            c'.val ∘ queriesAlong d₀ t c.val = f ∘ queriesAlong d₀ t c.val).card : ℝ) /
           (Fintype.card C : ℝ)) := by
     refine Summable.of_nonneg_of_le (fun _ ↦ by positivity)
       (fun t ↦ ?_) (ENNReal.summable_toReal htsum_ne_top)
     have hle : (((Finset.univ.filter fun c : C ↦
-        ¬ ∃ c' : C, c'.1 ∘ queriesAlong d₀ t c.1 = f ∘ queriesAlong d₀ t c.1).card : ℝ) /
+        ¬ ∃ c' : C, c'.val ∘ queriesAlong d₀ t c.val = f ∘ queriesAlong d₀ t c.val).card : ℝ) /
         (Fintype.card C : ℝ)) ≤ 1 :=
       (div_le_one hC_pos).mpr (by exact_mod_cast Finset.card_le_univ _)
     nlinarith [ENNReal.toReal_nonneg (a := T.dist t)]
@@ -1144,28 +1159,28 @@ theorem isOneSidedAdaptiveTestable_submodule_iff
     exists_nonAdaptiveTester_of_adaptiveTester_submodule C T hcomp
   refine ⟨T', hT'_comp, fun f hf ↦ ?_⟩
   have hC_pos : (0 : ℝ) < (Fintype.card C : ℝ) := by exact_mod_cast Fintype.card_pos (α := C)
-  have hshift_not_mem : ∀ c : C, f + c.1 ∉ (C : Set (D → F)) := by
+  have hshift_not_mem : ∀ c : C, f + c.val ∉ (C : Set (D → F)) := by
     intro c hmem
-    have : f = (f + c.1) - c.1 := by abel
+    have : f = (f + c.val) - c.val := by abel
     rw [this] at hf
-    exact hf (C.sub_mem hmem c.2)
+    exact hf (C.sub_mem hmem c.property)
   have hshift_dist : ∀ c : C,
-      relDistToSet (f + c.1) (C : Set (D → F)) = relDistToSet f (C : Set (D → F)) := by
+      relDistToSet (f + c.val) (C : Set (D → F)) = relDistToSet f (C : Set (D → F)) := by
     intro c
-    have himg : hammingDist (f + c.1) '' (C : Set (D → F)) =
+    have himg : hammingDist (f + c.val) '' (C : Set (D → F)) =
         hammingDist f '' (C : Set (D → F)) := by
       ext d
       simp only [Set.mem_image, SetLike.mem_coe]
       constructor
       · rintro ⟨g, hg, rfl⟩
-        refine ⟨g - c.1, C.sub_mem hg c.2, ?_⟩
+        refine ⟨g - c.val, C.sub_mem hg c.property, ?_⟩
         simp only [hammingDist]
         congr 1
         ext x
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Pi.add_apply, Pi.sub_apply]
         exact not_congr ⟨fun h ↦ by linear_combination h, fun h ↦ by linear_combination h⟩
       · rintro ⟨g, hg, rfl⟩
-        refine ⟨g + c.1, C.add_mem hg c.2, ?_⟩
+        refine ⟨g + c.val, C.add_mem hg c.property, ?_⟩
         simp only [hammingDist]
         congr 1
         ext x
@@ -1174,13 +1189,13 @@ theorem isOneSidedAdaptiveTestable_submodule_iff
     rw [himg]
   calc relDistToSet f (C : Set (D → F)) / 2
     _ = (1 / (Fintype.card C : ℝ)) *
-          ∑ c : C, relDistToSet (f + c.1) (C : Set (D → F)) / 2 := by
+          ∑ c : C, relDistToSet (f + c.val) (C : Set (D → F)) / 2 := by
         simp_rw [hshift_dist]
         rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
         field_simp
-    _ ≤ (1 / (Fintype.card C : ℝ)) * ∑ c : C, T.rejectProb (f + c.1) := by
+    _ ≤ (1 / (Fintype.card C : ℝ)) * ∑ c : C, T.rejectProb (f + c.val) := by
         refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-        exact Finset.sum_le_sum fun c _ ↦ hsound (f + c.1) (hshift_not_mem c)
+        exact Finset.sum_le_sum fun c _ ↦ hsound (f + c.val) (hshift_not_mem c)
     _ ≤ T'.rejectProb f := hT'_rej f
 
 end LinearReduction

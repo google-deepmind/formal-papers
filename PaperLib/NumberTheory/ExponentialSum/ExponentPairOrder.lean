@@ -59,6 +59,11 @@ and exponent pairs in `CircleMethod`:
   `CircleMethod.IsGKExponentPair.isExponentPair`, `CircleMethod.isGKExponentPair_zero_one`,
   `CircleMethod.isGKExponentPair_half_half`, `CircleMethod.not_isGKExponentPair_neg`: finite-order
   van der Corput $(1/2, 1/2)$ bound and Graham--Kolesnik exponent pairs.
+
+## References
+
+* Joshua Stucky, *Certain floor function sums over powers*, arXiv:2208.05589 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

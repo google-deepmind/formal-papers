@@ -8,7 +8,9 @@ module
 public import PaperLib.GroupTheory.PGroup.ElemAbelian
 public import PaperLib.GroupTheory.PGroup.Frattini
 
+import Mathlib.Data.Nat.Choose.Dvd
 import PaperLib.GroupTheory.PGroup.NormalAbelianExponent
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # Central Ohm Subgroups and Rank–Order Bounds for Finite $p$-Groups
@@ -68,6 +70,8 @@ abelian subgroups:
   (1980), 131–134.
 * Y. Berkovich and Z. Janko, *Groups of Prime Power Order, Volume 1*, De Gruyter, Berlin, 2008,
   doi:10.1515/9783110208221.
+* Stefanos Aivazidis, Maria Loukaki, *Subgroup congruences for groups of prime power order*,
+  arXiv:2201.07504 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -121,7 +125,7 @@ private lemma top_ohm_le_center_subgroup {k : ℕ}
       (by simpa using congrArg Subtype.val ha)
   have hcent : (a : G) ∈ Subgroup.center G := hΩ haG
   exact Subgroup.mem_center_iff.mpr fun b ↦
-    Subtype.ext (Subgroup.mem_center_iff.mp hcent b.1)
+    Subtype.ext (Subgroup.mem_center_iff.mp hcent b.val)
 
 private lemma mem_top_ohm_one_iff_pow_eq_one
     (hΩ₁ : (⊤ : Subgroup G).ohm p 1 ≤ Subgroup.center G) (x : G) :
@@ -162,7 +166,7 @@ private lemma natCard_map_subtype {K : Subgroup G} (L : Subgroup ↥K) :
 private lemma exponent_subgroup_dvd {H : Subgroup G} {m : ℕ}
     (hGexp : Monoid.exponent G ∣ m) : Monoid.exponent ↥H ∣ m := by
   rw [Monoid.exponent_dvd_iff_forall_pow_eq_one] at hGexp ⊢
-  exact fun x ↦ Subtype.ext (by simpa using hGexp x.1)
+  exact fun x ↦ Subtype.ext (by simpa using hGexp x.val)
 
 private lemma eq_zero_of_natCard_eq_pow_of_exponent_eq_one [hp : Fact p.Prime] {n : ℕ}
     (hcard : Nat.card G = p ^ n) (hexp : Monoid.exponent G = 1) : n = 0 := by
@@ -186,57 +190,16 @@ private lemma top_ohm_le_center_of_ohm_centralizer_eq {A : Subgroup G} {s : ℕ}
   set C : Subgroup G := Subgroup.centralizer (A : Set G)
   have hmap : ((⊤ : Subgroup ↥C).ohm p s).map C.subtype = A := map_top_ohm_subtype hohm
   intro x hx
-  have hxA : x.1 ∈ A := by
+  have hxA : x.val ∈ A := by
     rw [← hmap]
     exact ⟨x, hx, rfl⟩
-  exact Subgroup.mem_center_iff.mpr fun y ↦ Subtype.ext (y.2 x.1 hxA).symm
-
-private lemma pow_mul_comm_central {a b z : G} (hz : z ∈ Subgroup.center G)
-    (hba : b * a = a * b * z) :
-    ∀ k : ℕ, b ^ k * a = a * b ^ k * z ^ k := by
-  intro k
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have hcomm : Commute z b := (Subgroup.mem_center_iff.mp hz b).symm
-    have hcomm_pow : Commute (z ^ k) b := hcomm.pow_left k
-    calc b ^ (k + 1) * a = b ^ k * (b * a) := by rw [pow_succ, mul_assoc]
-      _ = b ^ k * (a * b * z) := by rw [hba]
-      _ = (b ^ k * a) * b * z := by group
-      _ = (a * b ^ k * z ^ k) * b * z := by rw [ih]
-      _ = a * b ^ k * (z ^ k * b) * z := by group
-      _ = a * b ^ k * (b * z ^ k) * z := by rw [hcomm_pow.eq]
-      _ = a * b ^ (k + 1) * z ^ (k + 1) := by rw [pow_succ, pow_succ]; group
-
-private lemma mul_pow_central_commutator {a b z : G} (hz : z ∈ Subgroup.center G)
-    (hba : b * a = a * b * z) :
-    ∀ k : ℕ, (a * b) ^ k = a ^ k * b ^ k * z ^ k.choose 2 := by
-  intro k
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have hzk : z ^ k.choose 2 ∈ Subgroup.center G := (Subgroup.center G).pow_mem hz _
-    have hca : Commute (z ^ k.choose 2) a := (Subgroup.mem_center_iff.mp hzk a).symm
-    have hcb : Commute (z ^ k.choose 2) b := (Subgroup.mem_center_iff.mp hzk b).symm
-    have hpow := pow_mul_comm_central hz hba k
-    calc (a * b) ^ (k + 1) = (a * b) ^ k * (a * b) := pow_succ _ k
-      _ = a ^ k * b ^ k * z ^ k.choose 2 * (a * b) := by rw [ih]
-      _ = a ^ k * b ^ k * (z ^ k.choose 2 * a) * b := by group
-      _ = a ^ k * b ^ k * (a * z ^ k.choose 2) * b := by rw [hca.eq]
-      _ = a ^ k * (b ^ k * a) * (z ^ k.choose 2 * b) := by group
-      _ = a ^ k * (a * b ^ k * z ^ k) * (b * z ^ k.choose 2) := by rw [hpow, hcb.eq]
-      _ = a ^ k * a * (b ^ k * (z ^ k * b)) * z ^ k.choose 2 := by group
-      _ = a ^ k * a * (b ^ k * (b * z ^ k)) * z ^ k.choose 2 := by
-        rw [(Subgroup.mem_center_iff.mp ((Subgroup.center G).pow_mem hz k) b).symm]
-      _ = a ^ (k + 1) * b ^ (k + 1) * z ^ (k + k.choose 2) := by
-        rw [pow_succ, pow_succ, pow_add]; group
-      _ = a ^ (k + 1) * b ^ (k + 1) * z ^ (k + 1).choose 2 := by
-        rw [Nat.choose_succ_succ, Nat.choose_one_right, add_comm]
+  exact Subgroup.mem_center_iff.mpr fun y ↦ Subtype.ext (y.property x.val hxA).symm
 
 end Helpers
 
 /-! ### Part 1: Laffey (1974) Central Ohm Subgroup Theory -/
 
+open scoped commutatorElement in
 private lemma pow_prime_inv_mul_eq_one_aux {p : ℕ} [hp : Fact p.Prime] :
     ∀ n : ℕ, ∀ (G : Type u) [Group G] [Finite G], Nat.card G = n → IsPGroup p G →
       (⊤ : Subgroup G).ohm p (if p = 2 then 2 else 1) ≤ Subgroup.center G →
@@ -261,7 +224,6 @@ private lemma pow_prime_inv_mul_eq_one_aux {p : ℕ} [hp : Fact p.Prime] :
         have hcomm : Commute x⁻¹ (x ^ k) := (Commute.self_zpow x k).inv_left
         rw [hcomm.mul_pow, inv_pow, hxy, inv_mul_cancel]
       · -- Step 2: Embed `⟨x⟩` in a maximal normal subgroup `M` to force `[x, y] ∈ Z(G)`.
-        have : IsCoatomic (Subgroup G) := Finite.to_isCoatomic
         rcases IsCoatomic.eq_top_or_exists_le_coatom (Subgroup.zpowers x) with
           htop | ⟨M, hMco, hleM⟩
         · exact absurd htop hzx
@@ -282,23 +244,18 @@ private lemma pow_prime_inv_mul_eq_one_aux {p : ℕ} [hp : Fact p.Prime] :
             top_ohm_one_le_center hΩ (Subgroup.mem_ohm_of_pow_eq_one (Subgroup.mem_top c)
               (by simpa using hc_pow))
           have hcinv_cent : c⁻¹ ∈ Subgroup.center G := (Subgroup.center G).inv_mem hc_cent
-          have hcomm_cy : c * y = y * c := (Subgroup.mem_center_iff.mp hc_cent y).symm
-          have hcomm_cx : c * x⁻¹ = x⁻¹ * c := (Subgroup.mem_center_iff.mp hc_cent x⁻¹).symm
-          have hba : y * x⁻¹ = x⁻¹ * y * c⁻¹ := by
-            have h1 : x⁻¹ * y * x = y * c := by
-              calc x⁻¹ * y * x = x⁻¹ * (y * x * y⁻¹) * y := by group
-                _ = c * y := rfl
-                _ = y * c := hcomm_cy
-            have h2 : x⁻¹ * y = y * x⁻¹ * c := by
-              calc x⁻¹ * y = (x⁻¹ * y * x) * x⁻¹ := by group
-                _ = y * c * x⁻¹ := by rw [h1]
-                _ = y * (c * x⁻¹) := by rw [mul_assoc]
-                _ = y * (x⁻¹ * c) := by rw [hcomm_cx]
-                _ = y * x⁻¹ * c := by rw [mul_assoc]
-            calc y * x⁻¹ = (y * x⁻¹ * c) * c⁻¹ := by group
-              _ = x⁻¹ * y * c⁻¹ := by rw [← h2]
-          have hexp := mul_pow_central_commutator hcinv_cent hba p
-          rw [inv_pow, hxy, inv_mul_cancel, one_mul] at hexp
+          have hcomm_eq : ⁅y, x⁻¹⁆ = c⁻¹ := by
+            simp only [commutatorElement_def, c]
+            group
+          have hcomm_x : Commute x⁻¹ ⁅y, x⁻¹⁆ := by
+            rw [hcomm_eq]
+            exact Subgroup.mem_center_iff.mp hcinv_cent x⁻¹
+          have hcomm_y : Commute y ⁅y, x⁻¹⁆ := by
+            rw [hcomm_eq]
+            exact Subgroup.mem_center_iff.mp hcinv_cent y
+          have hexp :=
+            hcomm_x.mul_pow_eq_pow_mul_pow_mul_commutatorElement_pow_choose_two hcomm_y p
+          rw [hcomm_eq, inv_pow, hxy, inv_mul_cancel, one_mul] at hexp
           by_cases hp2 : p = 2
           · subst hp2
             have hsq : (x⁻¹ * y) ^ 2 = c⁻¹ := by simpa using hexp
@@ -321,12 +278,10 @@ private lemma pow_prime_inv_mul_eq_one_aux {p : ℕ} [hp : Fact p.Prime] :
                 _ = x⁻¹ * (x * y) * x⁻¹ := by rw [← hcomm_xy]
                 _ = y * x⁻¹ := by group
             rw [hcomm_inv.mul_pow, inv_pow, hxy, inv_mul_cancel]
-          · have h2lt : 2 < p ^ 1 := by
+          · have h2lt : 2 < p := by
               have h2le : 2 ≤ p := hp.out.two_le
-              simp only [pow_one]
               omega
-            rcases prime_dvd_pow_choose_two hp.out h2lt with ⟨m, hm⟩
-            rw [pow_one] at hm
+            rcases hp.out.dvd_choose_self (by decide) h2lt with ⟨m, hm⟩
             rw [hexp, hm, pow_mul, inv_pow, hc_pow, inv_one, one_pow]
 
 /-- Laffey (1974), Lemma 1: if `G` is a finite `p`-group with `Ω_{s₀}(G) ≤ Z(G)` (where `s₀ = 2`
@@ -511,11 +466,11 @@ theorem isMulCommutative_quotient_ohm_succ
   rcases QuotientGroup.mk_surjective b with ⟨y, rfl⟩
   change QuotientGroup.mk (x * y) = QuotientGroup.mk (y * x)
   rw [QuotientGroup.eq]
-  change ((x * y)⁻¹ * (y * x) : ↥((⊤ : Subgroup G).ohm p (i + 1))).1 ∈ (⊤ : Subgroup G).ohm p i
+  change ((x * y)⁻¹ * (y * x) : ↥((⊤ : Subgroup G).ohm p (i + 1))).val ∈ (⊤ : Subgroup G).ohm p i
   have hcomm := commutator_mem_top_ohm_of_mem_succ i G hG hΩ
-    (((⊤ : Subgroup G).ohm p (i + 1)).inv_mem y.2) x.1⁻¹
-  have heq : y.1⁻¹ * x.1⁻¹ * (y.1⁻¹)⁻¹ * (x.1⁻¹)⁻¹ =
-      ((x * y)⁻¹ * (y * x) : ↥((⊤ : Subgroup G).ohm p (i + 1))).1 := by
+    (((⊤ : Subgroup G).ohm p (i + 1)).inv_mem y.property) x.val⁻¹
+  have heq : y.val⁻¹ * x.val⁻¹ * (y.val⁻¹)⁻¹ * (x.val⁻¹)⁻¹ =
+      ((x * y)⁻¹ * (y * x) : ↥((⊤ : Subgroup G).ohm p (i + 1))).val := by
     simp only [Subgroup.coe_mul, InvMemClass.coe_inv]
     group
   rwa [← heq]
@@ -531,10 +486,10 @@ theorem quotient_ohm_succ_pow_prime_eq_one
   rcases QuotientGroup.mk_surjective q with ⟨x, rfl⟩
   change (QuotientGroup.mk' _ x) ^ p = 1
   rw [← map_pow, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-  change (x ^ p : ↥((⊤ : Subgroup G).ohm p (i + 1))).1 ∈ (⊤ : Subgroup G).ohm p i
+  change (x ^ p : ↥((⊤ : Subgroup G).ohm p (i + 1))).val ∈ (⊤ : Subgroup G).ohm p i
   rw [SubmonoidClass.coe_pow, mem_top_ohm_iff_pow_eq_one hG hΩ]
   rw [← pow_mul, ← pow_succ']
-  exact (mem_top_ohm_iff_pow_eq_one hG hΩ (i + 1) x.1).mp x.2
+  exact (mem_top_ohm_iff_pow_eq_one hG hΩ (i + 1) x.val).mp x.property
 
 /-- If `G` is a finite `p`-group with `Ω_{s₀}(G) ≤ Z(G)`, then the Frattini subgroup of
 `Ω_{i+1}(G)` is contained in `Ω_i(G)`. -/
@@ -592,7 +547,8 @@ private lemma natCard_eq_pow_rank_of_isElemAbelian {p : ℕ} [Fact p.Prime] {G :
     [Finite G] (hG : IsPGroup p G) {E : Subgroup G} (hE : E.IsElemAbelian p) :
     Nat.card ↥E = p ^ Group.rank ↥E := by
   have hfratt : frattini ↥E = ⊥ :=
-    (frattini_eq_bot_iff (hG.to_subgroup E)).mpr ⟨hE.1, fun x ↦ Subtype.ext (hE.2 x.1 x.2)⟩
+    (frattini_eq_bot_iff (hG.to_subgroup E)).mpr
+      ⟨hE.1, fun x ↦ Subtype.ext (hE.2 x.val x.property)⟩
   have hcard := natCard_quotient_frattini_eq_pow_rank (hG.to_subgroup E)
   have hq : Nat.card (↥E ⧸ frattini ↥E) = Nat.card ↥E := by
     rw [hfratt]
@@ -608,7 +564,7 @@ theorem rank_le_rank_ohm_one
   set Ω₁ : Subgroup G := (⊤ : Subgroup G).ohm p 1
   have hΩ₁ : Ω₁ ≤ Subgroup.center G := top_ohm_one_le_center hΩ
   have hElem : Ω₁.IsElemAbelian p :=
-    ⟨⟨⟨fun a b ↦ Subtype.ext ((Subgroup.mem_center_iff.mp (hΩ₁ a.2) b.1).symm)⟩⟩,
+    ⟨⟨⟨fun a b ↦ Subtype.ext ((Subgroup.mem_center_iff.mp (hΩ₁ a.property) b.val).symm)⟩⟩,
       fun x hx ↦ (mem_top_ohm_one_iff_pow_eq_one hΩ₁ x).mp hx⟩
   have hle := natCard_quotient_frattini_le_natCard_ohm_one hG hΩ
   rw [hG.natCard_quotient_frattini_eq_pow_rank,
@@ -732,8 +688,8 @@ private lemma two_mul_natCard_quotient_centralizer_le
     simp only [MonoidHom.mem_ker, Subgroup.mem_centralizer_iff, C]
     constructor
     · intro hg a ha
-      have h1 : (MulAut.conjNormal g ⟨a, ha⟩ : ↥A).1 = a := by
-        simpa using congrArg (fun f : MulAut ↥A ↦ (f ⟨a, ha⟩).1) hg
+      have h1 : (MulAut.conjNormal g ⟨a, ha⟩ : ↥A).val = a := by
+        simpa using congrArg (fun f : MulAut ↥A ↦ (f ⟨a, ha⟩).val) hg
       simp only [MulAut.conjNormal_apply] at h1
       calc a * g = (g * a * g⁻¹) * g := by rw [h1]
         _ = g * a := by group
@@ -832,7 +788,7 @@ theorem two_mul_le_of_maximal_normal_elemAbelian_odd
         (fun H : Subgroup G ↦ H.Normal ∧ IsMulCommutative ↥H ∧ Monoid.exponent ↥H ∣ p ^ 1) A := by
       refine ⟨⟨hAnorm, hAelem.1, ?_⟩, fun H hH hAH ↦ ?_⟩
       · rw [Monoid.exponent_dvd_iff_forall_pow_eq_one, pow_one]
-        exact fun x ↦ Subtype.ext (hAelem.2 x.1 x.2)
+        exact fun x ↦ Subtype.ext (hAelem.2 x.val x.property)
       · refine hmax.le_of_ge ⟨hH.1, hH.2.1, fun x hx ↦ ?_⟩ hAH
         have := (Monoid.exponent_dvd_iff_forall_pow_eq_one.mp hH.2.2) ⟨x, hx⟩
         simpa using congrArg Subtype.val this
@@ -899,65 +855,75 @@ private lemma natCard_quotient_centralizer_le_of_sq_mem
     rw [hg_b2, mul_inv_cancel]
   let _ : CommGroup ↥A := hAelem.commGroup
   let φB (g : ↥C) : ↥B →* ↥A :=
-    { toFun := fun b ↦ ⟨g.1 * b.1 * g.1⁻¹ * b.1⁻¹, hcomm_mem_A g.2 b.2⟩
+    { toFun := fun b ↦ ⟨g.val * b.val * g.val⁻¹ * b.val⁻¹, hcomm_mem_A g.property b.property⟩
       map_one' := Subtype.ext (by simp)
       map_mul' := fun b₁ b₂ ↦ by
         apply Subtype.ext
-        have hc₂ : g.1 * b₂.1 * g.1⁻¹ ∈ B := hBnorm.conj_mem b₂.1 b₂.2 g.1
-        have h2 : (g.1 * b₂.1 * g.1⁻¹ * b₂.1⁻¹) * b₁.1⁻¹ =
-            b₁.1⁻¹ * (g.1 * b₂.1 * g.1⁻¹ * b₂.1⁻¹) :=
-          hBcomm_val (B.mul_mem hc₂ (B.inv_mem b₂.2)) (B.inv_mem b₁.2)
-        change g.1 * (b₁.1 * b₂.1) * g.1⁻¹ * (b₁.1 * b₂.1)⁻¹ =
-          (g.1 * b₁.1 * g.1⁻¹ * b₁.1⁻¹) * (g.1 * b₂.1 * g.1⁻¹ * b₂.1⁻¹)
-        calc g.1 * (b₁.1 * b₂.1) * g.1⁻¹ * (b₁.1 * b₂.1)⁻¹
-            = (g.1 * b₁.1 * g.1⁻¹) * ((g.1 * b₂.1 * g.1⁻¹ * b₂.1⁻¹) * b₁.1⁻¹) := by group
-          _ = (g.1 * b₁.1 * g.1⁻¹) * (b₁.1⁻¹ * (g.1 * b₂.1 * g.1⁻¹ * b₂.1⁻¹)) := by rw [h2]
-          _ = (g.1 * b₁.1 * g.1⁻¹ * b₁.1⁻¹) * (g.1 * b₂.1 * g.1⁻¹ * b₂.1⁻¹) := by group }
+        have hc₂ : g.val * b₂.val * g.val⁻¹ ∈ B := hBnorm.conj_mem b₂.val b₂.property g.val
+        have h2 : (g.val * b₂.val * g.val⁻¹ * b₂.val⁻¹) * b₁.val⁻¹ =
+            b₁.val⁻¹ * (g.val * b₂.val * g.val⁻¹ * b₂.val⁻¹) :=
+          hBcomm_val (B.mul_mem hc₂ (B.inv_mem b₂.property)) (B.inv_mem b₁.property)
+        change g.val * (b₁.val * b₂.val) * g.val⁻¹ * (b₁.val * b₂.val)⁻¹ =
+          (g.val * b₁.val * g.val⁻¹ * b₁.val⁻¹) * (g.val * b₂.val * g.val⁻¹ * b₂.val⁻¹)
+        calc g.val * (b₁.val * b₂.val) * g.val⁻¹ * (b₁.val * b₂.val)⁻¹
+            = (g.val * b₁.val * g.val⁻¹) *
+                ((g.val * b₂.val * g.val⁻¹ * b₂.val⁻¹) * b₁.val⁻¹) := by group
+          _ = (g.val * b₁.val * g.val⁻¹) *
+                (b₁.val⁻¹ * (g.val * b₂.val * g.val⁻¹ * b₂.val⁻¹)) := by rw [h2]
+          _ = (g.val * b₁.val * g.val⁻¹ * b₁.val⁻¹) *
+                (g.val * b₂.val * g.val⁻¹ * b₂.val⁻¹) := by group }
   let φQ (g : ↥C) : (↥B ⧸ A.subgroupOf B) →* ↥A :=
     QuotientGroup.lift (A.subgroupOf B) (φB g) fun b hb ↦ by
       apply Subtype.ext
-      change g.1 * b.1 * g.1⁻¹ * b.1⁻¹ = 1
-      calc g.1 * b.1 * g.1⁻¹ * b.1⁻¹ = b.1 * g.1 * g.1⁻¹ * b.1⁻¹ := by rw [g.2 b.1 hb]
+      change g.val * b.val * g.val⁻¹ * b.val⁻¹ = 1
+      calc g.val * b.val * g.val⁻¹ * b.val⁻¹
+          = b.val * g.val * g.val⁻¹ * b.val⁻¹ := by rw [g.property b.val hb]
         _ = 1 := by group
   let φ : ↥C →* ((↥B ⧸ A.subgroupOf B) →* ↥A) :=
     { toFun := φQ
       map_one' := by
         ext b
-        change (1 : G) * b.1 * (1 : G)⁻¹ * b.1⁻¹ = 1
+        change (1 : G) * b.val * (1 : G)⁻¹ * b.val⁻¹ = 1
         simp
       map_mul' := fun g₁ g₂ ↦ by
         ext b
-        have hA2 : g₂.1 * b.1 * g₂.1⁻¹ * b.1⁻¹ ∈ A := hcomm_mem_A g₂.2 b.2
-        have hA1 : g₁.1 * b.1 * g₁.1⁻¹ * b.1⁻¹ ∈ A := hcomm_mem_A g₁.2 b.2
-        have hconj2 : g₁.1 * (g₂.1 * b.1 * g₂.1⁻¹ * b.1⁻¹) * g₁.1⁻¹ =
-            g₂.1 * b.1 * g₂.1⁻¹ * b.1⁻¹ := by
-          calc g₁.1 * (g₂.1 * b.1 * g₂.1⁻¹ * b.1⁻¹) * g₁.1⁻¹
-              = (g₂.1 * b.1 * g₂.1⁻¹ * b.1⁻¹) * g₁.1 * g₁.1⁻¹ := by rw [g₁.2 _ hA2]
-            _ = g₂.1 * b.1 * g₂.1⁻¹ * b.1⁻¹ := by group
-        have hcomm12 : (g₂.1 * b.1 * g₂.1⁻¹ * b.1⁻¹) * (g₁.1 * b.1 * g₁.1⁻¹ * b.1⁻¹) =
-            (g₁.1 * b.1 * g₁.1⁻¹ * b.1⁻¹) * (g₂.1 * b.1 * g₂.1⁻¹ * b.1⁻¹) :=
+        have hA2 : g₂.val * b.val * g₂.val⁻¹ * b.val⁻¹ ∈ A := hcomm_mem_A g₂.property b.property
+        have hA1 : g₁.val * b.val * g₁.val⁻¹ * b.val⁻¹ ∈ A := hcomm_mem_A g₁.property b.property
+        have hconj2 : g₁.val * (g₂.val * b.val * g₂.val⁻¹ * b.val⁻¹) * g₁.val⁻¹ =
+            g₂.val * b.val * g₂.val⁻¹ * b.val⁻¹ := by
+          calc g₁.val * (g₂.val * b.val * g₂.val⁻¹ * b.val⁻¹) * g₁.val⁻¹
+              = (g₂.val * b.val * g₂.val⁻¹ * b.val⁻¹) * g₁.val * g₁.val⁻¹ := by
+                rw [g₁.property _ hA2]
+            _ = g₂.val * b.val * g₂.val⁻¹ * b.val⁻¹ := by group
+        have hcomm12 : (g₂.val * b.val * g₂.val⁻¹ * b.val⁻¹) *
+              (g₁.val * b.val * g₁.val⁻¹ * b.val⁻¹) =
+            (g₁.val * b.val * g₁.val⁻¹ * b.val⁻¹) *
+              (g₂.val * b.val * g₂.val⁻¹ * b.val⁻¹) :=
           hBcomm_val (hAB hA2) (hAB hA1)
-        change (g₁.1 * g₂.1) * b.1 * (g₁.1 * g₂.1)⁻¹ * b.1⁻¹ =
-          (g₁.1 * b.1 * g₁.1⁻¹ * b.1⁻¹) * (g₂.1 * b.1 * g₂.1⁻¹ * b.1⁻¹)
-        calc (g₁.1 * g₂.1) * b.1 * (g₁.1 * g₂.1)⁻¹ * b.1⁻¹
-            = (g₁.1 * (g₂.1 * b.1 * g₂.1⁻¹ * b.1⁻¹) * g₁.1⁻¹) *
-                (g₁.1 * b.1 * g₁.1⁻¹ * b.1⁻¹) := by group
-          _ = (g₂.1 * b.1 * g₂.1⁻¹ * b.1⁻¹) * (g₁.1 * b.1 * g₁.1⁻¹ * b.1⁻¹) := by rw [hconj2]
-          _ = (g₁.1 * b.1 * g₁.1⁻¹ * b.1⁻¹) * (g₂.1 * b.1 * g₂.1⁻¹ * b.1⁻¹) := hcomm12 }
+        change (g₁.val * g₂.val) * b.val * (g₁.val * g₂.val)⁻¹ * b.val⁻¹ =
+          (g₁.val * b.val * g₁.val⁻¹ * b.val⁻¹) * (g₂.val * b.val * g₂.val⁻¹ * b.val⁻¹)
+        calc (g₁.val * g₂.val) * b.val * (g₁.val * g₂.val)⁻¹ * b.val⁻¹
+            = (g₁.val * (g₂.val * b.val * g₂.val⁻¹ * b.val⁻¹) * g₁.val⁻¹) *
+                (g₁.val * b.val * g₁.val⁻¹ * b.val⁻¹) := by group
+          _ = (g₂.val * b.val * g₂.val⁻¹ * b.val⁻¹) *
+                (g₁.val * b.val * g₁.val⁻¹ * b.val⁻¹) := by rw [hconj2]
+          _ = (g₁.val * b.val * g₁.val⁻¹ * b.val⁻¹) *
+                (g₂.val * b.val * g₂.val⁻¹ * b.val⁻¹) := hcomm12 }
   have hφ_ker : φ.ker = D.subgroupOf C := by
     ext g
     simp only [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, Subgroup.mem_centralizer_iff, D]
     constructor
     · intro hg b hb
-      have h1 : g.1 * b * g.1⁻¹ * b⁻¹ = 1 :=
-        congrArg (fun f : (↥B ⧸ A.subgroupOf B) →* ↥A ↦ (f (QuotientGroup.mk ⟨b, hb⟩)).1) hg
-      calc b * g.1 = (g.1 * b * g.1⁻¹ * b⁻¹)⁻¹ * (g.1 * b) := by group
-        _ = 1⁻¹ * (g.1 * b) := by rw [h1]
-        _ = g.1 * b := by simp
+      have h1 : g.val * b * g.val⁻¹ * b⁻¹ = 1 :=
+        congrArg (fun f : (↥B ⧸ A.subgroupOf B) →* ↥A ↦ (f (QuotientGroup.mk ⟨b, hb⟩)).val) hg
+      calc b * g.val = (g.val * b * g.val⁻¹ * b⁻¹)⁻¹ * (g.val * b) := by group
+        _ = 1⁻¹ * (g.val * b) := by rw [h1]
+        _ = g.val * b := by simp
     · intro hg
       ext b
-      change g.1 * b.1 * g.1⁻¹ * b.1⁻¹ = 1
-      calc g.1 * b.1 * g.1⁻¹ * b.1⁻¹ = b.1 * g.1 * g.1⁻¹ * b.1⁻¹ := by rw [hg b.1 b.2]
+      change g.val * b.val * g.val⁻¹ * b.val⁻¹ = 1
+      calc g.val * b.val * g.val⁻¹ * b.val⁻¹
+          = b.val * g.val * g.val⁻¹ * b.val⁻¹ := by rw [hg b.val b.property]
         _ = 1 := by group
   have hQcomm : IsMulCommutative (↥B ⧸ A.subgroupOf B) := by
     refine ⟨⟨fun a b ↦ ?_⟩⟩
@@ -969,7 +935,7 @@ private lemma natCard_quotient_centralizer_le_of_sq_mem
     rcases QuotientGroup.mk_surjective q with ⟨b, rfl⟩
     change (QuotientGroup.mk' (A.subgroupOf B) b) ^ 2 = 1
     rw [← map_pow, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-    exact hsq_mem_A b.2
+    exact hsq_mem_A b.property
   have : (D.subgroupOf C).Normal := hφ_ker ▸ φ.normal_ker
   have : Finite ((↥B ⧸ A.subgroupOf B) →* ↥A) :=
     Finite.of_injective DFunLike.coe DFunLike.coe_injective
@@ -1030,7 +996,7 @@ theorem two_mul_le_of_maximal_normal_elemAbelian_two
         refine ⟨hAnorm, hAelem.1, ?_, le_rfl⟩
         rw [Monoid.exponent_dvd_iff_forall_pow_eq_one]
         intro x
-        have hx2 : x ^ 2 = 1 := Subtype.ext (hAelem.2 x.1 x.2)
+        have hx2 : x ^ 2 = 1 := Subtype.ext (hAelem.2 x.val x.property)
         calc x ^ (2 ^ 2) = (x ^ 2) ^ 2 := by rw [← pow_mul]; rfl
           _ = 1 := by rw [hx2, one_pow]
       rcases Set.Finite.exists_le_maximal (Set.toFinite {H : Subgroup G | P H}) hAP with
@@ -1051,8 +1017,8 @@ theorem two_mul_le_of_maximal_normal_elemAbelian_two
         have hAle : A ≤ B.ohm 2 1 := fun a ha ↦
           Subgroup.mem_ohm_of_pow_eq_one (hAB ha) (by simpa using hAelem.2 a ha)
         have hElem : (B.ohm 2 1).IsElemAbelian 2 := by
-          refine ⟨⟨⟨fun a b ↦ Subtype.ext (hBcomm_val (Subgroup.ohm_le_self a.2)
-            (Subgroup.ohm_le_self b.2))⟩⟩, fun x hx ↦ ?_⟩
+          refine ⟨⟨⟨fun a b ↦ Subtype.ext (hBcomm_val (Subgroup.ohm_le_self a.property)
+            (Subgroup.ohm_le_self b.property))⟩⟩, fun x hx ↦ ?_⟩
           rw [Subgroup.ohm_def] at hx
           refine Subgroup.closure_induction (p := fun y _ ↦ y ^ 2 = 1)
             (fun y hy ↦ by simpa using hy.2) (one_pow 2)
@@ -1080,13 +1046,13 @@ theorem two_mul_le_of_maximal_normal_elemAbelian_two
         constructor
         · intro hb
           rw [← hBohm1]
-          exact Subgroup.mem_ohm_of_pow_eq_one b.2
+          exact Subgroup.mem_ohm_of_pow_eq_one b.property
             (by simpa using congrArg Subtype.val hb)
         · intro hb
-          exact Subtype.ext (by simpa using hAelem.2 b.1 hb)
+          exact Subtype.ext (by simpa using hAelem.2 b.val hb)
       have hsq_range : sqHom.range ≤ A.subgroupOf B := by
         rintro _ ⟨b, rfl⟩
-        exact hsq_mem_A b.2
+        exact hsq_mem_A b.property
       have hBA_le : Nat.card (↥B ⧸ A.subgroupOf B) ≤ 2 ^ r := by
         rw [← hsq_ker]
         have heq := Nat.card_congr (QuotientGroup.quotientKerEquivRange sqHom).toEquiv

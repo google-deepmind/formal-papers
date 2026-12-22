@@ -82,6 +82,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   (1990), `doi:10.1016/0022-4049(90)90057-o`.
 * Mark V. Lawson, *Inverse Semigroups: The Theory of Partial Symmetries*, World Scientific
   Publishing Co., Singapore, 1998, ISBN `981-02-3316-7`, `doi:10.1142/3645`.
+* Robert D. Gray, Nik Ruškuc, *On groups of units of special and one-relator inverse monoids*,
+  arXiv:2103.02995 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

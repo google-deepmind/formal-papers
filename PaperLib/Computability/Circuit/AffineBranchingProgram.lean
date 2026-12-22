@@ -4,7 +4,8 @@ public import PaperLib.Computability.Circuit.AlgebraicFormula
 
 import Mathlib.Algebra.MvPolynomial.Monad
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import TauCeti.Algebra.MvPolynomial.Monad
+import Mathlib.Algebra.MvPolynomial.Variables
+import TauCeti.Algebra.MvPolynomial.Degrees
 
 /-!
 # Commutative Algebraic Branching Programs, Path Semantics, and Bilinear Lower Bounds
@@ -52,6 +53,8 @@ structural combinators (`zero`, `ofAffine`, `ofConst`, `ofVar`, `smul`, `rename`
   `doi:10.1007/978-3-662-03338-8`.
 * A. Shpilka, A. Yehudayoff, *Arithmetic circuits: A survey of recent results and open questions*,
   Found. Trends Theor. Comput. Sci. 5(3–4):207–388, 2010, `doi:10.1561/0400000039`.
+* Prerona Chatterjee, Mrinal Kumar, Adrian She, Ben Lee Volk, *A Quadratic Lower Bound for
+  Algebraic Branching Programs*, doi:10.4230/LIPIcs.CCC.2020.2 (2020) (CC BY 3.0).
 -/
 
 public section
@@ -69,9 +72,7 @@ structure AffineForm (F σ : Type*) [Zero F] where
   linear : σ →₀ F
 
 namespace AffineForm
-
 section Basic
-
 variable {F σ τ : Type*}
 
 instance instZero [Zero F] : Zero (AffineForm F σ) := ⟨⟨0, 0⟩⟩
@@ -193,7 +194,7 @@ private lemma zero_partialEval [Semiring F] (a : σ → Option F) :
     (0 : AffineForm F σ).partialEval a = 0 := by
   ext x
   · simp [partialEval]
-  · simp only [partialEval, zero_linear, Finsupp.onFinset_apply, Finsupp.coe_zero, Pi.zero_apply]
+  · simp only [partialEval, zero_linear, Finsupp.onFinset_apply, FunLike.coe_zero, Pi.zero_apply]
     cases a x <;> rfl
 
 @[simp, grind =] theorem toMvPolynomial_partialEval [CommSemiring F] (a : σ → Option F)
@@ -222,7 +223,6 @@ private lemma zero_partialEval [Semiring F] (a : σ → Option F) :
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   simp only [map_mul, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, MvPolynomial.aeval_X]
   cases a x <;> simp
-
 end Basic
 
 end AffineForm
@@ -1407,12 +1407,12 @@ theorem bilinearIdentity_le_two_mul_edgeSize {F : Type*} [CommRing F] [Nontrivia
   let eOf : Fin B.edgeSize ≃ B.edges := B.edges.equivFin.symm
   let U₀ : Fin m → Fin (B.edgeSize + B.edgeSize) → F := fun i t ↦
     Fin.addCases
-      (fun r ↦ (B.label (eOf r).1).linear (x i))
-      (fun r ↦ (B.nodePoly (eOf r).1.1).coeff (Finsupp.single (x i) 1)) t
+      (fun r ↦ (B.label (eOf r).val).linear (x i))
+      (fun r ↦ (B.nodePoly (eOf r).val.1).coeff (Finsupp.single (x i) 1)) t
   let V₀ : Fin (B.edgeSize + B.edgeSize) → Fin m → F := fun t j ↦
     Fin.addCases
-      (fun r ↦ (B.nodePoly (eOf r).1.1).coeff (Finsupp.single (y j) 1))
-      (fun r ↦ (B.label (eOf r).1).linear (y j)) t
+      (fun r ↦ (B.nodePoly (eOf r).val.1).coeff (Finsupp.single (y j) 1))
+      (fun r ↦ (B.label (eOf r).val).linear (y j)) t
   have hspan : ∀ k : Fin (B.internalVerts + 2),
       ∃ w : Fin (B.edgeSize + B.edgeSize) → F, ∀ i j : Fin m,
         (B.nodePoly k).coeff (Finsupp.single (x i) 1 + Finsupp.single (y j) 1) =
@@ -1433,11 +1433,10 @@ theorem bilinearIdentity_le_two_mul_edgeSize {F : Type*} [CommRing F] [Nontrivia
         have hne0 : Finsupp.single (x i) 1 + Finsupp.single (y j) 1 ≠ 0 := by
           intro h
           have hx1 := congrArg (fun f : Fin n →₀ ℕ ↦ f (x i)) h
-          have hyx : y j ≠ x i := (hxy i j).symm
-          simp only [Finsupp.add_apply, Finsupp.single_apply, ite_true,
-            ite_eq_right hyx, Finsupp.coe_zero, Pi.zero_apply, add_zero] at hx1
+          simp only [add_apply, Finsupp.single_apply, ite_true,
+            ite_eq_right (hxy i j), FunLike.coe_zero, Pi.zero_apply, add_zero] at hx1
           exact one_ne_zero hx1
-        rw [MvPolynomial.coeff_one, ite_eq_right hne0.symm]; simp
+        rw [MvPolynomial.coeff_one, ite_eq_right hne0]; simp
       · choose wu hwu using fun u : Fin v ↦ ih u.val u.isLt (Nat.lt_trans u.isLt hv)
         let wEdge : (u : Fin v) → Fin (B.edgeSize + B.edgeSize) → F := fun u t ↦
           let uk : Fin (B.internalVerts + 2) := ⟨u.val, Nat.lt_trans u.isLt hv⟩
@@ -1455,7 +1454,7 @@ theorem bilinearIdentity_le_two_mul_edgeSize {F : Type*} [CommRing F] [Nontrivia
         by_cases hm : (uk, k) ∈ B.edges
         · rw [coeff_mul_affineForm_pair _ _ (hxy i j), hwu u i j, Finset.mul_sum]
           let r : Fin B.edgeSize := eOf.symm ⟨(uk, k), hm⟩
-          have heOf : (eOf r).1 = (uk, k) :=
+          have heOf : (eOf r).val = (uk, k) :=
             congrArg Subtype.val (eOf.apply_symm_apply ⟨(uk, k), hm⟩)
           have hwE : ∀ t, wEdge u t =
               (B.label (uk, k)).const * wu u t +

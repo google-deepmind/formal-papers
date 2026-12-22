@@ -30,6 +30,12 @@ resolvent solution.
   `ODE.le_mul_mittagLefflerOne_of_le_add_exp_singularIntegral`.
 * `ODE.eq_zero_of_le_singularIntegral`, `ODE.mittagLefflerOne_eq_one_add_singularIntegral`,
   `ODE.continuousOn_mittagLefflerOne_rpow`.
+
+## References
+
+* Longyu Wu, Ji Shu, *Limiting behavior of inertial manifolds for stochastic differential
+  equations driven by non-Gaussian Levy noise*, arXiv:2511.18461 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

@@ -5,15 +5,20 @@ public import PaperLib.Analysis.Sobolev.BesselKernel
 
 import Mathlib.Analysis.Fourier.LpSpace
 import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
+import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
-import TauCeti.MeasureTheory.Integral.RieszPotential
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
+import TauCeti.MeasureTheory.Integral.RieszPotential.FiniteMeasure
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Critical Fractional Sobolev Embeddings and Local Compactness
@@ -26,26 +31,22 @@ counterpart `critExpENN E s`).
 This module establishes the full subcritical and critical embedding package for
 `RealFracSobolev E s`:
 
-1. **Pointwise Riesz domination of the Bessel kernel** (`besselKernel_le_rieszKernel`):
-   for `0 < s < N`, dropping `e^{-u} ≤ 1` in the heat-kernel subordination formula and changing
-   variables `v = π² ‖x‖² / u` yields the explicit upper bound
-   `besselKernel s x ≤ C(E, s) * ‖x‖ ^ (s - N)` for all `x ≠ 0`.
-2. **Inhomogeneous critical embedding `H^s(E) ↪ L^{2^*_s}(E)`**:
+1. **Inhomogeneous critical embedding `H^s(E) ↪ L^{2^*_s}(E)`**:
    decomposing `u.toBessel.toLp` into real and imaginary parts expresses `u.toLp` almost everywhere
    as the Bessel convolution `besselKernel s ⋆ Re(J^s u)`, which is dominated pointwise by the
-   Riesz potential `I_s(Re(J^s u))`. The Hardy--Littlewood--Sobolev inequality
-   (`TauCeti.exists_eLpNorm_rieszPotential_le`) then gives `u ∈ L^{2^*_s}(E)` with
-   `‖u‖_{2^*_s} ≤ C ‖u‖_{H^s}`.
-3. **Homogeneous critical fractional Sobolev inequality**
+   Riesz potential `I_s(Re(J^s u))` via `TauCeti.besselKernel_le_mul_norm_rpow`. The
+   Hardy--Littlewood--Sobolev inequality (`TauCeti.exists_eLpNorm_rieszPotential_le`) then gives
+   `u ∈ L^{2^*_s}(E)` with `‖u‖_{2^*_s} ≤ C ‖u‖_{H^s}`.
+2. **Homogeneous critical fractional Sobolev inequality**
    (`exists_eLpNorm_critExp_le_fracSeminormSq`):
    applying the inhomogeneous bound to the spatial dilations `(dilate r u)(x) = u(r • x)` and
    letting `r → ∞` eliminates the `L²` term and produces a scale-invariant constant `C > 0`
    satisfying `‖u‖_{2^*_s}² ≤ C [u]_{H^s}²` for all `u : RealFracSobolev E s`.
-4. **Intermediate `L^q` embeddings (`2 ≤ q ≤ 2^*_s`) and continuous linear maps** (`toLpQCLM`):
+3. **Intermediate `L^q` embeddings (`2 ≤ q ≤ 2^*_s`) and continuous linear maps** (`toLpQCLM`):
    logarithmic convexity of `L^p` norms (`MeasureTheory.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow`)
    interpolates between `L²` and `L^{2^*_s}` on arbitrary measures, yielding continuous linear
    embeddings `RealFracSobolev E s →L[ℝ] Lp ℝ (ENNReal.ofReal q) volume`.
-5. **Local and finite-measure Rellich compactness (`2 ≤ q < 2^*_s`)**:
+4. **Local and finite-measure Rellich compactness (`2 ≤ q < 2^*_s`)**:
    combining local `L²` Rellich compactness (`tendsto_setIntegral_sq_sub_zero_of_weak`), weak
    norm-boundedness (`Filter.Tendsto.isBounded_range_of_toWeakSpace`), and `L^q` interpolation gives
    strong `L^q(B_R)` convergence for weakly convergent sequences, and splitting any finite-measure
@@ -60,8 +61,6 @@ This module establishes the full subcritical and critical embedding package for
   `PaperLib.RealFracSobolev.two_lt_critExpENN`, `PaperLib.RealFracSobolev.critExpENN_ne_top`,
   `PaperLib.RealFracSobolev.inv_critExp`:
   critical fractional Sobolev exponent `2^*_s = 2N / (N - 2s)` in `ℝ` and `ℝ≥0∞`.
-* `PaperLib.RealFracSobolev.besselKernel_le_rieszKernel`:
-  explicit pointwise Riesz kernel domination of `TauCeti.besselKernel s` for `0 < s < N`.
 * `PaperLib.RealFracSobolev.dilate`, `PaperLib.RealFracSobolev.dilate_toLp_ae`,
   `PaperLib.RealFracSobolev.norm_toLp_dilate_sq`, `PaperLib.RealFracSobolev.fracSeminormSq_dilate`,
   `PaperLib.RealFracSobolev.eLpNorm_dilate`:
@@ -165,128 +164,12 @@ there is an explicit constant `C > 0` such that
 theorem besselKernel_le_rieszKernel {s : ℝ} (hs : 0 < s) (hN : s < Module.finrank ℝ E) :
     ∃ C : ℝ, 0 < C ∧ ∀ x : E, x ≠ 0 →
       besselKernel s x ≤ C * ‖x‖ ^ (s - (Module.finrank ℝ E : ℝ)) := by
-  set N : ℝ := (Module.finrank ℝ E : ℝ)
-  have hN_sub : 0 < N - s := sub_pos.mpr hN
   have hgamma_s : 0 < Real.Gamma (s / 2) := Real.Gamma_pos_of_pos (half_pos hs)
-  have hgamma_Ns : 0 < Real.Gamma ((N - s) / 2) := Real.Gamma_pos_of_pos (half_pos hN_sub)
-  refine ⟨(Real.Gamma (s / 2))⁻¹ * Real.pi ^ (s - N / 2) * Real.Gamma ((N - s) / 2),
-    by positivity, fun x hx ↦ ?_⟩
-  have hx_pos : 0 < ‖x‖ := norm_pos_iff.mpr hx
-  set a : ℝ := Real.pi ^ 2 * ‖x‖ ^ 2
-  have ha_pos : 0 < a := by positivity
-  -- Drop `exp (-u) ≤ 1` in the heat-kernel subordination integrand.
-  have hheat : ∀ u ∈ Ioi (0 : ℝ),
-      u ^ (s / 2 - 1) * Real.exp (-u) * heatKernel (u / (2 * π) ^ 2) x ≤
-        Real.pi ^ (N / 2) * (u ^ ((s - N) / 2 - 1) * Real.exp (-a / u)) := fun u hu ↦ by
-    have hu_pos : 0 < u := hu
-    have h4pi : 4 * π * (u / (2 * π) ^ 2) = u / π := by field_simp; ring
-    have hexp_arg : -‖x‖ ^ 2 / (4 * (u / (2 * π) ^ 2)) = -a / u := by
-      simp only [a]; field_simp; ring
-    have hpi_div : (u / π) ^ (-N / 2) = u ^ (-N / 2) * π ^ (N / 2) := by
-      rw [Real.div_rpow hu_pos.le Real.pi_pos.le, div_eq_mul_inv, ← Real.rpow_neg Real.pi_pos.le]
-      congr 2; ring
-    have hpow_u : u ^ (s / 2 - 1) * u ^ (-N / 2) = u ^ ((s - N) / 2 - 1) := by
-      rw [← Real.rpow_add hu_pos]; congr 1; ring
-    have hexp_le : Real.exp (-u) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
-    rw [heatKernel_apply, h4pi, hexp_arg, show -(Module.finrank ℝ E : ℝ) / 2 = -N / 2 by rfl,
-      hpi_div]
-    calc u ^ (s / 2 - 1) * Real.exp (-u) * (u ^ (-N / 2) * π ^ (N / 2) * Real.exp (-a / u))
-        = Real.exp (-u) * (π ^ (N / 2) * (u ^ ((s - N) / 2 - 1) * Real.exp (-a / u))) := by
-          rw [← hpow_u]; ring
-      _ ≤ 1 * (π ^ (N / 2) * (u ^ ((s - N) / 2 - 1) * Real.exp (-a / u))) := by gcongr
-      _ = π ^ (N / 2) * (u ^ ((s - N) / 2 - 1) * Real.exp (-a / u)) := one_mul _
-  -- Evaluate `∫ u in Ioi 0, u ^ ((s - N) / 2 - 1) * exp (-a / u)` via `u = a / v`.
-  let φ : ℝ → ℝ := fun v ↦ a / v
-  have hφ_img : φ '' Ioi (0 : ℝ) = Ioi (0 : ℝ) := by
-    ext u; simp only [mem_image, mem_Ioi, φ]
-    exact ⟨fun ⟨_, hv, h⟩ ↦ h ▸ div_pos ha_pos hv,
-      fun hu ↦ ⟨a / u, div_pos ha_pos hu, div_div_cancel₀ ha_pos.ne'⟩⟩
-  have hφ_deriv : ∀ v ∈ Ioi (0 : ℝ), HasDerivWithinAt φ (-a / v ^ 2) (Ioi 0) v := fun v hv ↦ by
-    have h := ((hasDerivAt_inv (mem_Ioi.mp hv).ne').const_mul a).hasDerivWithinAt (s := Ioi 0)
-    have hfun : (fun y : ℝ ↦ a * y⁻¹) = φ := by ext y; simp only [φ, div_eq_mul_inv]
-    rwa [show a * -(v ^ 2)⁻¹ = -a / v ^ 2 by ring, hfun] at h
-  have hφ_inj : InjOn φ (Ioi (0 : ℝ)) := fun v₁ hv₁ v₂ hv₂ h ↦ by
-    have hmul : a * v₂ = a * v₁ := by
-      have := (div_eq_div_iff (mem_Ioi.mp hv₁).ne' (mem_Ioi.mp hv₂).ne').mp h; linarith
-    exact (mul_left_cancel₀ ha_pos.ne' hmul).symm
-  have hsub_eq : ∀ v ∈ Ioi (0 : ℝ),
-      |-a / v ^ 2| • ((φ v) ^ ((s - N) / 2 - 1) * Real.exp (-a / φ v)) =
-        a ^ ((s - N) / 2) * (v ^ ((N - s) / 2 - 1) * Real.exp (-v)) := fun v hv ↦ by
-    have hv_pos : 0 < v := hv
-    rw [neg_div, abs_neg, abs_of_pos (div_pos ha_pos (sq_pos_of_pos hv_pos)), smul_eq_mul]
-    simp only [φ, show -a / (a / v) = -v by field_simp [ha_pos.ne', hv_pos.ne']]
-    rw [Real.div_rpow ha_pos.le hv_pos.le]
-    have hpa : a * a ^ ((s - N) / 2 - 1) = a ^ ((s - N) / 2) := by
-      rw [← Real.rpow_one_add' ha_pos.le (by ring_nf; linarith : (1 : ℝ) + ((s - N) / 2 - 1) ≠ 0)]
-      · congr 1; ring
-    have hpv : (v ^ 2)⁻¹ * (v ^ ((s - N) / 2 - 1))⁻¹ = v ^ ((N - s) / 2 - 1) := by
-      rw [← Real.rpow_natCast v 2, ← Real.rpow_neg hv_pos.le, ← Real.rpow_neg hv_pos.le,
-        ← Real.rpow_add hv_pos]; congr 1; push_cast; ring
-    calc a / v ^ 2 * (a ^ ((s - N) / 2 - 1) / v ^ ((s - N) / 2 - 1) * Real.exp (-v))
-        = (a * a ^ ((s - N) / 2 - 1)) * ((v ^ 2)⁻¹ * (v ^ ((s - N) / 2 - 1))⁻¹ *
-            Real.exp (-v)) := by ring
-      _ = a ^ ((s - N) / 2) * (v ^ ((N - s) / 2 - 1) * Real.exp (-v)) := by rw [hpa, hpv]
-  have hγ_int : IntegrableOn (fun v : ℝ ↦ v ^ ((N - s) / 2 - 1) * Real.exp (-v)) (Ioi 0) :=
-    (Real.GammaIntegral_convergent (half_pos hN_sub)).congr_fun (fun _ _ ↦ mul_comm _ _)
-      measurableSet_Ioi
-  have hint_rhs : IntegrableOn (fun u : ℝ ↦ u ^ ((s - N) / 2 - 1) * Real.exp (-a / u)) (Ioi 0) := by
-    rw [← hφ_img, integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioi hφ_deriv
-      hφ_inj]
-    exact IntegrableOn.congr_fun (hγ_int.const_mul (a ^ ((s - N) / 2)))
-      (fun v hv ↦ (hsub_eq v hv).symm) measurableSet_Ioi
-  have hval_rhs : ∫ u in Ioi (0 : ℝ), u ^ ((s - N) / 2 - 1) * Real.exp (-a / u) =
-      a ^ ((s - N) / 2) * Real.Gamma ((N - s) / 2) := by
-    rw [← hφ_img, integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi hφ_deriv hφ_inj,
-      setIntegral_congr_fun measurableSet_Ioi hsub_eq, integral_const_mul,
-      Real.Gamma_eq_integral (half_pos hN_sub)]
-    exact congrArg _ (setIntegral_congr_fun measurableSet_Ioi fun _ _ ↦ mul_comm _ _)
-  -- Integrability of the subordination integrand at `x ≠ 0` by domination.
-  have hmeas_lhs : AEStronglyMeasurable
-      (fun u : ℝ ↦ u ^ (s / 2 - 1) * Real.exp (-u) * heatKernel (u / (2 * π) ^ 2) x)
-      (volume.restrict (Ioi 0)) := by
-    have h1 : ContinuousOn (fun u : ℝ ↦ u ^ (s / 2 - 1) * Real.exp (-u)) (Ioi 0) :=
-      (ContinuousOn.rpow_const continuousOn_id fun u hu ↦ Or.inl (mem_Ioi.mp hu).ne').mul
-        (Real.continuous_exp.comp continuous_neg).continuousOn
-    have h2 : ContinuousOn (fun u : ℝ ↦ heatKernel (u / (2 * π) ^ 2) x) (Ioi 0) := by
-      simp_rw [heatKernel_apply]
-      have hpos : ∀ u ∈ Ioi (0 : ℝ), 4 * π * (u / (2 * π) ^ 2) ≠ 0 := fun u hu ↦
-        (by have hu' : 0 < u := hu; positivity : 0 < 4 * π * (u / (2 * π) ^ 2)).ne'
-      have hpos4 : ∀ u ∈ Ioi (0 : ℝ), 4 * (u / (2 * π) ^ 2) ≠ 0 := fun u hu ↦
-        (by have hu' : 0 < u := hu; positivity : 0 < 4 * (u / (2 * π) ^ 2)).ne'
-      exact ((continuous_const.mul (continuous_id.div_const _)).continuousOn.rpow_const
-        fun u hu ↦ Or.inl (hpos u hu)).mul
-        (Real.continuous_exp.comp_continuousOn (continuousOn_const.div
-          (continuous_const.mul (continuous_id.div_const _)).continuousOn hpos4))
-    exact (h1.mul h2).aestronglyMeasurable measurableSet_Ioi
-  have hint_lhs : IntegrableOn
-      (fun u : ℝ ↦ u ^ (s / 2 - 1) * Real.exp (-u) * heatKernel (u / (2 * π) ^ 2) x) (Ioi 0) :=
-    (hint_rhs.const_mul (π ^ (N / 2))).mono' hmeas_lhs
-      ((ae_restrict_mem measurableSet_Ioi).mono fun u hu ↦ by
-        have hu' : 0 < u := hu
-        have hK := heatKernel_pos (E := E) (by positivity : 0 < u / (2 * π) ^ 2) x
-        rw [Real.norm_of_nonneg (by positivity)]; exact hheat u hu)
-  -- Combine the integral bound and simplify the powers of `π` and `‖x‖`.
-  rw [besselKernel_def]
-  have hint_le : (∫ u in Ioi (0 : ℝ), u ^ (s / 2 - 1) * Real.exp (-u) *
-        heatKernel (u / (2 * π) ^ 2) x) ≤
-      π ^ (N / 2) * (a ^ ((s - N) / 2) * Real.Gamma ((N - s) / 2)) := by
-    rw [← hval_rhs, ← integral_const_mul]
-    exact setIntegral_mono_on hint_lhs (hint_rhs.const_mul _) measurableSet_Ioi hheat
-  have ha_pow : a ^ ((s - N) / 2) = π ^ (s - N) * ‖x‖ ^ (s - N) := by
-    rw [show a = (π * ‖x‖) ^ 2 by simp only [a]; ring, ← Real.rpow_natCast (π * ‖x‖) 2,
-      ← Real.rpow_mul (by positivity), show (2 : ℕ) * ((s - N) / 2) = s - N by push_cast; ring,
-      Real.mul_rpow Real.pi_pos.le hx_pos.le]
-  have hpi_pow : π ^ (N / 2) * π ^ (s - N) = π ^ (s - N / 2) := by
-    rw [← Real.rpow_add Real.pi_pos]; congr 1; ring
-  calc (Real.Gamma (s / 2))⁻¹ *
-        ∫ u in Ioi (0 : ℝ), u ^ (s / 2 - 1) * Real.exp (-u) * heatKernel (u / (2 * π) ^ 2) x
-      ≤ (Real.Gamma (s / 2))⁻¹ *
-          (π ^ (N / 2) * (a ^ ((s - N) / 2) * Real.Gamma ((N - s) / 2))) :=
-        mul_le_mul_of_nonneg_left hint_le (inv_nonneg.mpr hgamma_s.le)
-    _ = (Real.Gamma (s / 2))⁻¹ * (π ^ (N / 2) * π ^ (s - N)) * Real.Gamma ((N - s) / 2) *
-          ‖x‖ ^ (s - N) := by rw [ha_pow]; ring
-    _ = (Real.Gamma (s / 2))⁻¹ * π ^ (s - N / 2) * Real.Gamma ((N - s) / 2) *
-          ‖x‖ ^ (s - N) := by rw [hpi_pow]
+  have hgamma_Ns : 0 < Real.Gamma (((Module.finrank ℝ E : ℝ) - s) / 2) :=
+    Real.Gamma_pos_of_pos (half_pos (sub_pos.mpr hN))
+  exact ⟨Real.Gamma (((Module.finrank ℝ E : ℝ) - s) / 2) / Real.Gamma (s / 2) *
+      Real.pi ^ (s - (Module.finrank ℝ E : ℝ) / 2),
+    by positivity, fun _ hx ↦ besselKernel_le_mul_norm_rpow hs hN hx⟩
 
 end BesselRieszDomination
 
@@ -297,116 +180,55 @@ section Dilation
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- `L^p` norm scaling under spatial dilation `x ↦ f (r • x)` for `r > 0` and finite `p ≠ 0`. -/
+/-- `L^p` norm scaling under spatial dilation `x ↦ f (r • x)` for `r > 0`. -/
 private theorem eLpNorm_comp_smul_eq {F : Type*} [NormedAddCommGroup F] {f : E → F}
-    {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp_top : p ≠ ⊤) {r : ℝ} (hr : 0 < r) :
+    {p : ℝ≥0∞} {r : ℝ} (hr : 0 < r) :
     eLpNorm (fun x : E ↦ f (r • x)) p (volume : Measure E) =
       ENNReal.ofReal (r ^ (-(Module.finrank ℝ E : ℝ) / p.toReal)) *
         eLpNorm f p (volume : Measure E) := by
-  have hemb : MeasurableEmbedding (fun x : E ↦ r • x) :=
-    (Homeomorph.smulOfNeZero r hr.ne').measurableEmbedding
-  have hmap : Measure.map (fun x : E ↦ r • x) (volume : Measure E) =
-      ENNReal.ofReal (r ^ (-(Module.finrank ℝ E : ℝ))) • (volume : Measure E) := by
-    rw [Measure.map_addHaar_smul (volume : Measure E) hr.ne',
-      abs_of_pos (inv_pos.mpr (pow_pos hr _)), ← Real.rpow_natCast r, ← Real.rpow_neg hr.le]
-  have h1 := hemb.eLpNorm_map_measure (μ := (volume : Measure E)) (p := p) (g := f)
-  change eLpNorm f p (Measure.map (fun x : E ↦ r • x) (volume : Measure E)) =
-    eLpNorm (fun x : E ↦ f (r • x)) p (volume : Measure E) at h1
-  rw [← h1, hmap, eLpNorm_smul_measure_of_ne_zero_of_ne_top hp0 hp_top, smul_eq_mul,
-    one_div, ENNReal.toReal_inv,
-    ENNReal.ofReal_rpow_of_pos (Real.rpow_pos_of_pos hr _),
-    ← Real.rpow_mul hr.le, div_eq_mul_inv]
+  have h := (volume : Measure E).eLpNorm_comp_inv_smul f (inv_ne_zero hr.ne') p
+  simp only [inv_inv, abs_of_pos (inv_pos.mpr hr), Real.inv_rpow hr.le,
+    ← Real.rpow_neg hr.le, ← neg_div] at h
+  exact h
 
-/-- `x ↦ r • x` is quasi-measure-preserving for Lebesgue measure when `r > 0`. -/
-private theorem qmp_smul {r : ℝ} (hr : 0 < r) :
-    QuasiMeasurePreserving (fun x : E ↦ r • x) (volume : Measure E) (volume : Measure E) := by
-  refine ⟨(continuous_const_smul r).measurable.aemeasurable, ?_⟩
-  rw [Measure.map_addHaar_smul (volume : Measure E) hr.ne']
-  exact Measure.AbsolutelyContinuous.smul_left Measure.AbsolutelyContinuous.rfl _
-
-private theorem memLp_comp_smul_two {F : Type*} [NormedAddCommGroup F] {r : ℝ} (hr : 0 < r)
-    (f : Lp F 2 (volume : Measure E)) :
-    MemLp (fun x : E ↦ f (r • x)) 2 (volume : Measure E) := by
-  refine memLp_iff.mpr ?_
-  rw [eLpNorm_comp_smul_eq two_ne_zero ENNReal.ofNat_ne_top hr]
-  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (Lp.eLpNorm_lt_top f)
-
-/-- Spatial dilation `x ↦ f (r • x)` on `Lp F 2 volume` for `r > 0`. -/
-private def dilateLp {F : Type*} [NormedAddCommGroup F] {r : ℝ} (hr : 0 < r)
+/-- Spatial dilation `x ↦ f (r • x)` on `Lp F 2 volume` for `r > 0`, obtained by unnormalizing
+`MeasureTheory.Measure.dilateLp`. -/
+private def dilateLp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {r : ℝ} (hr : 0 < r)
     (f : Lp F 2 (volume : Measure E)) : Lp F 2 (volume : Measure E) :=
-  (memLp_comp_smul_two hr f).toLp _
+  (r ^ (-(Module.finrank ℝ E : ℝ) / 2)) •
+    (volume : Measure E).dilateLp ℝ 2 r⁻¹ (inv_pos.mpr hr) f
 
-private theorem coeFn_dilateLp {F : Type*} [NormedAddCommGroup F] {r : ℝ} (hr : 0 < r)
-    (f : Lp F 2 (volume : Measure E)) :
-    (dilateLp hr f : E → F) =ᵐ[volume] fun x : E ↦ f (r • x) :=
-  (memLp_comp_smul_two hr f).coeFn_toLp
-
-private theorem continuous_dilateLp {F : Type*} [NormedAddCommGroup F] {r : ℝ} (hr : 0 < r) :
-    Continuous (dilateLp (E := E) (F := F) hr) := by
-  refine LipschitzWith.continuous (K := Real.toNNReal (r ^ (-(Module.finrank ℝ E : ℝ) / 2))) ?_
-  intro f g
-  rw [eDist_eq_eNorm_sub, eDist_eq_eNorm_sub, Lp.eNorm_def, Lp.eNorm_def]
-  have hae : (dilateLp hr f - dilateLp hr g : Lp F 2 (volume : Measure E)) =ᵐ[volume]
-      fun x : E ↦ (f - g : Lp F 2 (volume : Measure E)) (r • x) := by
-    filter_upwards [Lp.coeFn_sub (dilateLp hr f) (dilateLp hr g), coeFn_dilateLp hr f,
-      coeFn_dilateLp hr g, (qmp_smul (E := E) hr).ae_eq_comp (Lp.coeFn_sub f g)] with x h1 h2 h3 h4
-    rw [h1, Pi.sub_apply, h2, h3]
-    exact h4.symm
-  rw [eLpNorm_congr_ae hae, eLpNorm_comp_smul_eq two_ne_zero ENNReal.ofNat_ne_top hr,
-    ENNReal.toReal_ofNat]
-  exact le_of_eq (congrArg (· * eLpNorm (f - g : Lp F 2 (volume : Measure E)) 2 volume) rfl)
+private theorem coeFn_dilateLp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {r : ℝ} (hr : 0 < r) (f : Lp F 2 (volume : Measure E)) :
+    (dilateLp hr f : E → F) =ᵐ[volume] fun x : E ↦ f (r • x) := by
+  filter_upwards [Lp.coeFn_smul (r ^ (-(Module.finrank ℝ E : ℝ) / 2))
+      ((volume : Measure E).dilateLp ℝ 2 r⁻¹ (inv_pos.mpr hr) f),
+    Measure.coeFn_dilateLp (μ := (volume : Measure E)) (𝕜 := ℝ) (p := 2) (inv_pos.mpr hr) f]
+    with x h1 h2
+  dsimp only [dilateLp]
+  rw [h1, Pi.smul_apply, h2, inv_inv, ENNReal.toReal_ofNat, smul_smul, neg_div,
+    Real.inv_rpow hr.le, ← Real.rpow_neg hr.le, neg_neg, ← Real.rpow_add hr,
+    neg_add_cancel, Real.rpow_zero, one_smul]
 
 /-- Fourier transform of an `L²` spatial dilation:
 `𝓕 (dilateLp hr f) = r ^ (-N) • dilateLp (inv_pos.mpr hr) (𝓕 f)`. -/
 private theorem fourier_dilateLp {r : ℝ} (hr : 0 < r) (f : Lp ℂ 2 (volume : Measure E)) :
     𝓕 (dilateLp hr f) =
       (((r ^ (-(Module.finrank ℝ E : ℝ)) : ℝ) : ℂ) • dilateLp (inv_pos.mpr hr) (𝓕 f)) := by
-  have hdense : DenseRange (SchwartzMap.toLpCLM ℝ ℂ 2 (volume : Measure E)) :=
-    SchwartzMap.denseRange_toLpCLM ENNReal.ofNat_ne_top
-  have hc1 : Continuous (fun g : Lp ℂ 2 (volume : Measure E) ↦ 𝓕 (dilateLp hr g)) :=
-    (Lp.fourierTransformₗᵢ E ℂ).continuous.comp (continuous_dilateLp hr)
-  have hc2 : Continuous (fun g : Lp ℂ 2 (volume : Measure E) ↦
-      (((r ^ (-(Module.finrank ℝ E : ℝ)) : ℝ) : ℂ) • dilateLp (inv_pos.mpr hr) (𝓕 g))) :=
-    (continuous_const_smul _).comp
-      ((continuous_dilateLp (inv_pos.mpr hr)).comp (Lp.fourierTransformₗᵢ E ℂ).continuous)
-  refine congrFun (hdense.equalizer hc1 hc2 (funext fun φ ↦ ?_)) f
-  change 𝓕 (dilateLp hr (φ.toLp 2)) =
-    (((r ^ (-(Module.finrank ℝ E : ℝ)) : ℝ) : ℂ) • dilateLp (inv_pos.mpr hr) (𝓕 (φ.toLp 2)))
-  have hint_d : Integrable (fun x : E ↦ φ (r • x)) volume :=
-    (φ.integrable (μ := volume)).comp_smul hr.ne'
-  have hmem_d : MemLp (fun x : E ↦ φ (r • x)) 2 volume := by
-    refine memLp_iff.mpr ?_
-    rw [eLpNorm_comp_smul_eq two_ne_zero ENNReal.ofNat_ne_top hr]
-    exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (φ.memLp 2 volume).eLpNorm_lt_top
-  have hd_eq : dilateLp hr (φ.toLp 2) = hmem_d.toLp _ := by
-    refine Lp.ext ?_
-    filter_upwards [coeFn_dilateLp hr (φ.toLp 2), hmem_d.coeFn_toLp,
-      (qmp_smul (E := E) hr).ae_eq_comp (φ.coeFn_toLp 2 volume)] with x h1 h2 h3
-    rw [h1, h2]; exact h3
-  have hf_d : (𝓕 (fun x : E ↦ φ (r • x))) =
-      fun ξ : E ↦ ((r ^ (-(Module.finrank ℝ E : ℝ)) : ℝ) : ℂ) * 𝓕 φ (r⁻¹ • ξ) := by
-    ext ξ
-    rw [SchwartzMap.fourier_coe, Real.fourier_eq', Real.fourier_eq']
-    have hcomp := Measure.integral_comp_smul_of_nonneg (μ := (volume : Measure E))
-      (fun y : E ↦ Complex.exp (↑(-2 * π * ⟪y, r⁻¹ • ξ⟫_ℝ) * Complex.I) • φ y) r (hR := hr.le)
-    have heq_in : (fun x : E ↦ Complex.exp (↑(-2 * π * ⟪x, ξ⟫_ℝ) * Complex.I) • φ (r • x)) =
-        fun x : E ↦ Complex.exp (↑(-2 * π * ⟪r • x, r⁻¹ • ξ⟫_ℝ) * Complex.I) • φ (r • x) := by
-      ext x
-      have hinner : ⟪r • x, r⁻¹ • ξ⟫_ℝ = ⟪x, ξ⟫_ℝ := by
-        rw [inner_smul_left, inner_smul_right, conj_trivial, ← mul_assoc, mul_inv_cancel₀ hr.ne',
-          one_mul]
-      rw [hinner]
-    rw [heq_in, hcomp, Complex.real_smul, ← Real.rpow_natCast r, ← Real.rpow_neg hr.le]
-  refine Lp.ext ?_
-  filter_upwards [hd_eq ▸ hint_d.coeFn_fourier_toLp hmem_d,
-    Lp.coeFn_smul (((r ^ (-(Module.finrank ℝ E : ℝ)) : ℝ) : ℂ))
-      (dilateLp (inv_pos.mpr hr) (𝓕 (φ.toLp 2))),
-    coeFn_dilateLp (inv_pos.mpr hr) (𝓕 (φ.toLp 2)),
-    (qmp_smul (E := E) (inv_pos.mpr hr)).ae_eq_comp
-      (SchwartzMap.toLp_fourier_eq φ ▸ (𝓕 φ).coeFn_toLp 2 volume)]
-    with ξ h1 h2 h3 h4
-  rw [h1, h2, Pi.smul_apply, h3, smul_eq_mul, hf_d]
-  exact congrArg _ h4.symm
+  have hfour : 𝓕 ((volume : Measure E).dilateLp ℝ 2 r⁻¹ (inv_pos.mpr hr) f) =
+      (volume : Measure E).dilateLp ℝ 2 r hr (𝓕 f) := by
+    simpa only [inv_inv] using Lp.fourier_dilateLp (inv_pos.mpr hr) f
+  have hdil_inv : (volume : Measure E).dilateLp ℝ 2 (r⁻¹)⁻¹ (inv_pos.mpr (inv_pos.mpr hr))
+      (𝓕 f) = (volume : Measure E).dilateLp ℝ 2 r hr (𝓕 f) := by
+    simp only [inv_inv]
+  have hsmul : ∀ (a : ℝ) (g : Lp ℂ 2 (volume : Measure E)), ((a : ℂ) • g) = a • g :=
+    fun a g ↦ algebraMap_smul ℂ a g
+  dsimp only [dilateLp]
+  rw [← Lp.fourierTransformₗᵢ_apply, ← hsmul, map_smul, hsmul, Lp.fourierTransformₗᵢ_apply,
+    hfour, hdil_inv, hsmul, smul_smul, Real.inv_rpow hr.le, ← Real.rpow_neg hr.le,
+    ← Real.rpow_add hr]
+  congr 2
+  ring
 
 /-- Pointwise a.e. weighted-Fourier identity for `dilateLp hr u.toLp` (`s ≥ 0`, `r > 0`). -/
 private theorem weightedFourier_dilateLp_ae {s : ℝ} (hs : 0 ≤ s) {r : ℝ} (hr : 0 < r)
@@ -421,7 +243,8 @@ private theorem weightedFourier_dilateLp_ae {s : ℝ} (hs : 0 ≤ s) {r : ℝ} (
     refine Lp.ext ?_
     filter_upwards [Complex.ofRealCLM.coeFn_compLp (dilateLp hr u.toLp),
       coeFn_dilateLp hr u.toLp, coeFn_dilateLp hr (Complex.ofRealCLM.compLp u.toLp),
-      (qmp_smul (E := E) hr).ae_eq_comp (Complex.ofRealCLM.coeFn_compLp u.toLp)] with x h1 h2 h3 h4
+      (Measure.quasiMeasurePreserving_smul (volume : Measure E) hr.ne').ae_eq_comp
+        (Complex.ofRealCLM.coeFn_compLp u.toLp)] with x h1 h2 h3 h4
     rw [h1, Complex.ofRealCLM_apply, h2, h3]; exact h4.symm
   have hfour : (𝓕 (Complex.ofRealCLM.compLp (dilateLp hr u.toLp)) :
       Lp ℂ 2 (volume : Measure E)) =
@@ -431,7 +254,8 @@ private theorem weightedFourier_dilateLp_ae {s : ℝ} (hs : 0 ≤ s) {r : ℝ} (
   filter_upwards [Lp.coeFn_smul (((r ^ (-(Module.finrank ℝ E : ℝ)) : ℝ) : ℂ))
       (dilateLp (inv_pos.mpr hr) u.fourierLp),
     coeFn_dilateLp (inv_pos.mpr hr) u.fourierLp,
-    (qmp_smul (E := E) (inv_pos.mpr hr)).ae_eq_comp (weightedFourier_ae hs u)] with ξ h1 h2 h3
+    (Measure.quasiMeasurePreserving_smul (volume : Measure E)
+      (inv_pos.mpr hr).ne').ae_eq_comp (weightedFourier_ae hs u)] with ξ h1 h2 h3
   rw [hfour, h1, Pi.smul_apply, h2]
   have h3' : u.weightedFourier (r⁻¹ • ξ) =
       ((2 * π * ‖r⁻¹ • ξ‖) ^ s : ℝ) • u.fourierLp (r⁻¹ • ξ) := h3
@@ -450,8 +274,9 @@ def dilate {s : ℝ} (hs : 0 ≤ s) {r : ℝ} (hr : 0 < r) (u : RealFracSobolev 
     rw [memSobolev_iff_memLp_rpow_smul_fourier hs]
     have hmem_wf : MemLp (fun ξ : E ↦ (r ^ (s - (Module.finrank ℝ E : ℝ)) : ℝ) •
         u.weightedFourier (r⁻¹ • ξ)) 2 volume := by
-      refine MemLp.const_smul (memLp_iff.mpr ?_) (r ^ (s - (Module.finrank ℝ E : ℝ)))
-      rw [eLpNorm_comp_smul_eq two_ne_zero ENNReal.ofNat_ne_top (inv_pos.mpr hr)]
+      refine MemLp.const_smul ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr ?_)
+        (r ^ (s - (Module.finrank ℝ E : ℝ)))
+      rw [eLpNorm_comp_smul_eq (inv_pos.mpr hr)]
       exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (Lp.eLpNorm_lt_top _)
     exact hmem_wf.ae_eq (weightedFourier_dilateLp_ae hs hr u).symm
 
@@ -462,12 +287,12 @@ theorem dilate_toLp_ae {s : ℝ} (hs : 0 ≤ s) {r : ℝ} (hr : 0 < r) (u : Real
 
 /-- Exact `L^p` scaling of spatial dilations for any finite `p ≠ 0`. -/
 theorem eLpNorm_dilate {s : ℝ} (hs : 0 ≤ s) {r : ℝ} (hr : 0 < r)
-    {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp_top : p ≠ ⊤) (u : RealFracSobolev E s) :
+    {p : ℝ≥0∞} (_hp0 : p ≠ 0) (_hp_top : p ≠ ⊤) (u : RealFracSobolev E s) :
     eLpNorm (dilate hs hr u).toLp p (volume : Measure E) =
       ENNReal.ofReal (r ^ (-(Module.finrank ℝ E : ℝ) / p.toReal)) *
         eLpNorm u.toLp p (volume : Measure E) := by
   rw [eLpNorm_congr_ae (dilate_toLp_ae hs hr u)]
-  exact eLpNorm_comp_smul_eq hp0 hp_top hr
+  exact eLpNorm_comp_smul_eq hr
 
 /-- Exact `L²` norm-squared scaling of spatial dilations:
 `‖(dilate hs hr u).toLp‖² = r ^ (-dim E) * ‖u.toLp‖²`. -/
@@ -497,7 +322,7 @@ theorem fracSeminormSq_dilate {s : ℝ} (hs : 0 ≤ s) {r : ℝ} (hr : 0 < r)
       (fun ξ : E ↦ u.weightedFourier (r⁻¹ • ξ)) 2 (volume : Measure E)
   rw [fracSeminormSq_eq_norm_sq, fracSeminormSq_eq_norm_sq, Lp.norm_def, Lp.norm_def,
     eLpNorm_congr_ae hwf_ae, hconst_smul,
-    eLpNorm_comp_smul_eq two_ne_zero ENNReal.ofNat_ne_top (inv_pos.mpr hr),
+    eLpNorm_comp_smul_eq (inv_pos.mpr hr),
     ENNReal.toReal_ofNat, Real.eNorm_eq_ofReal (Real.rpow_nonneg hr.le _),
     ENNReal.toReal_mul, ENNReal.toReal_mul,
     ENNReal.toReal_ofReal (Real.rpow_nonneg hr.le _),
@@ -581,7 +406,12 @@ theorem exists_eLpNorm_critExp_le_norm {s : ℝ} (hs : 0 < s) (hN : 2 * s < Modu
       eLpNorm u.toLp (critExpENN E s) (volume : Measure E) ≤
         ENNReal.ofReal C * ENNReal.ofReal ‖u‖ := by
   have hsN : s < Module.finrank ℝ E := by linarith
-  obtain ⟨C₀, hC₀_pos, hC₀⟩ := besselKernel_le_rieszKernel (E := E) hs hsN
+  set C₀ : ℝ := Real.Gamma (((Module.finrank ℝ E : ℝ) - s) / 2) / Real.Gamma (s / 2) *
+    Real.pi ^ (s - (Module.finrank ℝ E : ℝ) / 2)
+  have hC₀_pos : 0 < C₀ := by
+    have := Real.Gamma_pos_of_pos (half_pos hs)
+    have := Real.Gamma_pos_of_pos (half_pos (sub_pos.mpr hsN))
+    positivity
   set q₀ : ℝ≥0 := Real.toNNReal (critExp E s)
   have hq₀_coe : (q₀ : ℝ) = critExp E s := Real.coe_toNNReal _ (critExp_pos hs hN).le
   have hq₀_enn : (q₀ : ℝ≥0∞) = critExpENN E s := by
@@ -611,7 +441,7 @@ theorem exists_eLpNorm_critExp_le_norm {s : ℝ} (hs : 0 < s) (hN : 2 * s < Modu
       exact le_top
     · rw [Real.eNorm_eq_ofReal (besselKernel_nonneg hs (x - y)), ← ofReal_norm,
         ENNReal.ofReal_rpow_of_pos (norm_pos_iff.mpr hxy), ← ENNReal.ofReal_mul hC₀_pos.le]
-      exact ENNReal.ofReal_le_ofReal (hC₀ (x - y) hxy)
+      exact ENNReal.ofReal_le_ofReal (besselKernel_le_mul_norm_rpow hs hsN hxy)
   have hg_norm : eLpNorm g 2 (volume : Measure E) ≤ ENNReal.ofReal (2 ^ (s / 2)) *
       ENNReal.ofReal ‖u‖ := by
     have hre : ‖g‖ ≤ ‖u.toBessel.toLp‖ := by
@@ -645,14 +475,15 @@ theorem exists_eLpNorm_critExp_le_norm {s : ℝ} (hs : 0 < s) (hN : 2 * s < Modu
         gcongr
         rw [← ENNReal.ofReal_coe_nnreal]; exact ENNReal.ofReal_le_ofReal (by linarith)
     _ = ENNReal.ofReal C * ENNReal.ofReal ‖u‖ := by
-        simp only [C]; rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hC₀_pos.le]; ring
+        rw [← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_mul hC₀_pos.le,
+          ← ENNReal.ofReal_mul (by positivity)]
 
 /-- Every `u : RealFracSobolev E s` (`0 < s`, `2 * s < dim E`) belongs to `L^{2^*_s}(E)`. -/
 theorem memLp_critExp {s : ℝ} (hs : 0 < s) (hN : 2 * s < Module.finrank ℝ E)
     (u : RealFracSobolev E s) :
     MemLp u.toLp (critExpENN E s) (volume : Measure E) := by
   obtain ⟨C, _, hC⟩ := exists_eLpNorm_critExp_le_norm (E := E) hs hN
-  exact memLp_iff.mpr <|
+  exact (memLp_iff_eLpNorm_of_pos (zero_lt_two.trans (two_lt_critExpENN hs hN))).mpr <|
     (hC u).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top)
 
 /-- **Homogeneous critical fractional Sobolev inequality**: for `0 < s` and `2 * s < dim E`,

@@ -46,6 +46,12 @@ stabilized Runge–Kutta–Chebyshev (RKC) stability polynomials `R_s^ε(z) = T_
 * `NumericalAnalysis.rkcStabilityPoly_trough_sharpness_two`,
   `NumericalAnalysis.rkcStabilityPoly_ratio_sharpness_two`: concrete `m = 2` trough and
   `m = 2, ε = 0` ratio base-case specializations.
+
+## References
+
+* Giacomo Rosilho de Souza, Marcus J. Grote, Simone Pezzuto, Rolf Krause, *Explicit stabilized
+  multirate methods for the monodomain model in cardiac electrophysiology*, arXiv:2401.01745
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

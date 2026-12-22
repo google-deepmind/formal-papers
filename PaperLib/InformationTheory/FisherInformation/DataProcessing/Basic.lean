@@ -29,6 +29,11 @@ invariance under local Blackwell sufficiency.
   `InformationTheory.HasScoreAt.fisherInfo_map_eq_of_comp_eventuallyEq`,
   `InformationTheory.HasScoreAt.score_ae_eq_comp_of_comp_eventuallyEq`: Markov-kernel data
   processing inequality and invariance under local Blackwell sufficiency.
+
+## References
+
+* Andrew Feutrill, Matthew Roughan, *NPD Entropy: A Non-Parametric Differential Entropy Rate
+  Estimator*, arXiv:2105.11580 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -188,7 +193,7 @@ theorem HasScoreAt.hasDerivAt_integral_of_bdd {P : ℝ → Measure Ω} {θ : ℝ
       (ae_of_all _ fun x ↦ (Real.norm_eq_abs _).trans_le (hfM x))
     have hfu_P : Integrable (fun x ↦ f x * u x) (P θ) :=
       (((Lp.memLp u).integrable one_le_two).norm.const_mul M).mono'
-        (hf.mul u.1.measurable).aestronglyMeasurable (ae_of_all _ fun x ↦ by
+        (hf.mul u.val.measurable).aestronglyMeasurable (ae_of_all _ fun x ↦ by
           rw [Real.norm_eq_abs, abs_mul, Real.norm_eq_abs]
           exact mul_le_mul_of_nonneg_right (hfM x) (abs_nonneg _))
     have hQf_μ := (integrable_toReal_rnDeriv_mul_iff hQμ).mpr hf_Q
@@ -500,12 +505,12 @@ theorem HasScoreAt.integral_mul_score_map {P : ℝ → Measure Ω} {θ : ℝ} {u
     rw [show (fun t ↦ ∫ y, g y ∂((P t).map T)) = fun t ↦ ∫ x, g (T x) ∂(P t) by
       ext t; exact integral_map hT.aemeasurable hg.aestronglyMeasurable] at hdQ
     exact hdQ.unique (hP.hasDerivAt_integral_of_bdd (hg.comp hT) ⟨M, fun x ↦ hgM (T x)⟩)
-  have hf_meas : Measurable (f : 𝒴 → ℝ) := f.1.measurable
-  have hlimQ := tendsto_integral_truncNat_mul hf_meas (Lp.memLp f) v.1.measurable (Lp.memLp v)
+  have hf_meas : Measurable (f : 𝒴 → ℝ) := f.val.measurable
+  have hlimQ := tendsto_integral_truncNat_mul hf_meas (Lp.memLp f) v.val.measurable (Lp.memLp v)
   have hlimP : Tendsto (fun n : ℕ ↦ ∫ x, truncNat f n (T x) * u x ∂(P θ))
       atTop (𝓝 (∫ x, f (T x) * u x ∂(P θ))) :=
     tendsto_integral_truncNat_mul (hf_meas.comp hT)
-      ((Lp.memLp f).comp_measurePreserving ⟨hT, rfl⟩) u.1.measurable (Lp.memLp u)
+      ((Lp.memLp f).comp_measurePreserving ⟨hT, rfl⟩) u.val.measurable (Lp.memLp u)
   have heq_n : ∀ n : ℕ,
       ∫ y, truncNat f n y * v y ∂((P θ).map T) = ∫ x, truncNat f n (T x) * u x ∂(P θ) :=
     fun n ↦ hb (truncNat f n) (measurable_truncNat hf_meas n) ⟨n, abs_truncNat_le_nat f n⟩
@@ -638,9 +643,9 @@ theorem HasScoreAt.norm_score_comp_le {P : ℝ → Measure Ω} {θ : ℝ} {u : L
     have hKg2_le : ∫ x, Kg x ^ 2 ∂(P θ) ≤ ∫ y, g y ^ 2 ∂(κ ∘ₘ P θ) := by
       rw [Measure.integral_bind κ.aemeasurable hg2_int]
       exact integral_mono hKg_lp.integrable_sq
-        (Measure.integrable_integral_bind κ.measurable hg2_int) hjensen
+        (Measure.integrable_integral_bind κ.aemeasurable hg2_int) hjensen
     rw [hadj]; exact hcs.trans (mul_le_mul_of_nonneg_right hKg2_le (sq_nonneg _))
-  have hv_meas : Measurable (v : 𝒴 → ℝ) := v.1.measurable
+  have hv_meas : Measurable (v : 𝒴 → ℝ) := v.val.measurable
   have hlim_sq : Tendsto (fun n : ℕ ↦ ∫ y, truncNat v n y ^ 2 ∂(κ ∘ₘ P θ))
       atTop (𝓝 (‖v‖ ^ 2)) := by
     rw [← Lp.integral_norm_sq_eq_norm_sq v]; simp only [Real.norm_eq_abs, sq_abs]

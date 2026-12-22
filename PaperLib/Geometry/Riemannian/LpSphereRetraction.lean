@@ -51,6 +51,11 @@ specialization.
 - `RiemannianGeometry.lpNormGrad`, `RiemannianGeometry.lpDiffNormalizationTransport`,
   `RiemannianGeometry.lpDiffNormalizationTransport_two`: differentiated normalization transport
   and its `p = 2` reduction.
+
+## References
+
+* Estefanía Loayza-Romero, Benedikt Sibum, Kathrin Welker, *Retraction based regression methods
+  on Riemannian manifolds*, arXiv:2606.02116 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

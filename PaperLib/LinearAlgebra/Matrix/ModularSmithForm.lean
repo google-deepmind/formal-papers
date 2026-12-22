@@ -61,6 +61,8 @@ definitions and results are proved unconditionally under standard Lean axioms (`
 * C. C. Mac Duffee, *The Theory of Matrices*, Ergebnisse der Mathematik und ihrer Grenzgebiete,
   Vol. 2, Springer, Berlin, 1933, `doi:10.1007/978-3-642-99234-6`, `ISBN 978-3-642-98421-1`.
 * N. Bourbaki, *Algebra. I. Chapters 1–3*, Springer-Verlag, Berlin, 1998, `ISBN 3-540-64243-9`.
+* Sidhant Saraogi, *Improved Subexponential Upper Bounds for $3$-Restricted Matching Vector
+  Families*, arXiv:2608.27859 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -512,7 +514,7 @@ private theorem liftSubMatrix_mul {M N P R : Type*}
       refine Finset.sum_bij (fun x hx ↦ ⟨x, (Finset.mem_erase.mp hx).1⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun x _ ↦ ⟨x.1, Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩, rfl⟩)
+        (fun x _ ↦ ⟨x.val, Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ _⟩, rfl⟩)
         fun x hx ↦ ?_
       simp [Finset.ne_of_mem_erase hx]
 
@@ -618,7 +620,7 @@ private theorem exists_smith_normal_form_zmod_pow_aux {q b : ℕ} (hq : q.Prime)
       let N' := {j : N // j ≠ j₀}
       have hcardN' : Fintype.card N' = k := by
         rw [Fintype.card_subtype_compl, hk, Fintype.card_unique, Nat.add_sub_cancel]
-      let X' : Matrix M' N' (ZMod (q ^ b)) := Matrix.of fun i' j' ↦ X₁ i'.1 j'.1
+      let X' : Matrix M' N' (ZMod (q ^ b)) := Matrix.of fun i' j' ↦ X₁ i'.val j'.val
       rcases exists_smith_normal_form_zmod_pow_aux hq k hcardN' X' with
         ⟨A', B', D', S', hS'_card, hD'_diag, hD'_supp, hX'_eq⟩
       -- Step 3: Lift `(A', B', D', S')` back to `M × N` and compose with `Ur` and `Uc`.
@@ -686,7 +688,7 @@ theorem exists_smith_normal_form_zmod_pow {q b : ℕ} (hq : q.Prime)
 then the `ZMod q`-matrix `Matrix.of fun i j ↦ ZMod.tauCoeff q b ((X * Y) i j)` has rank at most
 `n`. -/
 theorem rank_tauCoeff_mul_le {q b n : ℕ} (hq : q.Prime) (hb : 1 ≤ b)
-    {M N : Type*} [Finite M] [Fintype N]
+    {M N : Type*} [Finite M] [Finite N]
     (X : Matrix M (Fin n) (ZMod (q ^ b)))
     (Y : Matrix (Fin n) N (ZMod (q ^ b)))
     (hXY : ∀ (i : M) (j : N), ((q ^ (b - 1) : ℕ) : ZMod (q ^ b)) ∣ (X * Y) i j) :
@@ -747,7 +749,7 @@ theorem rank_tauCoeff_mul_le {q b n : ℕ} (hq : q.Prime) (hb : 1 ≤ b)
 /-- Corollary of `Matrix.rank_tauCoeff_mul_le` phrased via natural-number `.val` divisibility
 `q ^ (b - 1) ∣ ((X * Y) i j).val`. -/
 theorem rank_tauCoeff_mul_le_of_dvd_val {q b n : ℕ} (hq : q.Prime) (hb : 1 ≤ b)
-    {M N : Type*} [Finite M] [Fintype N]
+    {M N : Type*} [Finite M] [Finite N]
     (X : Matrix M (Fin n) (ZMod (q ^ b)))
     (Y : Matrix (Fin n) N (ZMod (q ^ b)))
     (hXY : ∀ (i : M) (j : N), q ^ (b - 1) ∣ ((X * Y) i j).val) :

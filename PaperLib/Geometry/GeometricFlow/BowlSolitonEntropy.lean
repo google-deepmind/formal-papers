@@ -36,6 +36,9 @@ asymptotic convergence via polar coordinates and dominated convergence, under st
   61–71, Theorem 1.2.
 * G. Huisken, *Asymptotic behavior for singularities of the mean curvature flow*, J. Differential
   Geom. **31** (1990), no. 1, 285–299.
+* John Man Shun Ma, Yuan Shyong Ooi, Juncheol Pyo, *Rigidity results for mean curvature flow
+  graphical translators moving in non-graphical direction*, arXiv:2210.03707 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

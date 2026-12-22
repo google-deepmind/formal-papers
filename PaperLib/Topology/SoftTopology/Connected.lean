@@ -50,6 +50,11 @@ chain soft topologies.
   `SoftSubtopology.isMaximalConnected_iff_toTopologicalSpace`,
   `SoftSubtopology.IsMaximalConnected.isSubmaximal`: soft connectedness and maximal connectedness
   for soft subtopologies.
+
+## References
+
+* Samer Al Ghour, Zanyar A. Ameen, *Soft Maximal Topologies*, arXiv:2208.07691 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -236,7 +241,7 @@ theorem isConnected_iff_connectedSpace (σ : SoftSubtopology Y) :
   rw [isConnected_iff, connectedSpace_iff_univ]
   have hne : Y ≠ ⊥ ↔ (Set.univ : Set {p : SoftPoint Z E // p ∈ Y}).Nonempty := by
     rw [SoftSet.ne_bot_iff_exists_mem]
-    exact ⟨fun ⟨p, hp⟩ ↦ ⟨⟨p, hp⟩, trivial⟩, fun ⟨p, _⟩ ↦ ⟨p.1, p.2⟩⟩
+    exact ⟨fun ⟨p, hp⟩ ↦ ⟨⟨p, hp⟩, trivial⟩, fun ⟨p, _⟩ ↦ ⟨p.val, p.property⟩⟩
   refine and_congr hne ⟨fun h S T hS hT huniv hSne hTne ↦ ?_, fun h U V hU hV hdisj hcov ↦ ?_⟩
   · by_contra hnot
     let U := SoftSet.ofPointSet (Subtype.val '' S)
@@ -260,10 +265,12 @@ theorem isConnected_iff_connectedSpace (σ : SoftSubtopology Y) :
     rcases h U V ((isOpen_toTopologicalSpace_iff σ).mp hS) ((isOpen_toTopologicalSpace_iff σ).mp hT)
         hdisj hcov with hUbot | hVbot
     · rcases hSne with ⟨q, -, hqS⟩
-      have hq : q.1 ∈ (⊥ : SoftSet Z E) := hUbot ▸ SoftSet.mem_ofPointSet_iff.mpr ⟨q, hqS, rfl⟩
+      have hq : q.val ∈ (⊥ : SoftSet Z E) :=
+        hUbot ▸ SoftSet.mem_ofPointSet_iff.mpr ⟨q, hqS, rfl⟩
       exact hq
     · rcases hTne with ⟨q, -, hqT⟩
-      have hq : q.1 ∈ (⊥ : SoftSet Z E) := hVbot ▸ SoftSet.mem_ofPointSet_iff.mpr ⟨q, hqT, rfl⟩
+      have hq : q.val ∈ (⊥ : SoftSet Z E) :=
+        hVbot ▸ SoftSet.mem_ofPointSet_iff.mpr ⟨q, hqT, rfl⟩
       exact hq
   · by_cases hUbot : U = ⊥
     · exact Or.inl hUbot
@@ -279,10 +286,10 @@ theorem isConnected_iff_connectedSpace (σ : SoftSubtopology Y) :
           rw [isOpen_toTopologicalSpace_preimage_iff, inf_eq_left.mpr (σ.subset_ambient hV)]
           exact hV
         obtain ⟨q, -, hqU, hqV⟩ := h (Subtype.val ⁻¹' U.toPointSet) (Subtype.val ⁻¹' V.toPointSet)
-          hSU hSV (fun q _ ↦ hcov.symm ▸ q.2)
+          hSU hSV (fun q _ ↦ hcov.symm ▸ q.property)
           ⟨⟨pu, SoftSet.le_iff_mem.mp (σ.subset_ambient hU) pu hpu⟩, trivial, hpu⟩
           ⟨⟨pv, SoftSet.le_iff_mem.mp (σ.subset_ambient hV) pv hpv⟩, trivial, hpv⟩
-        have hqbot : q.1 ∈ (⊥ : SoftSet Z E) := by
+        have hqbot : q.val ∈ (⊥ : SoftSet Z E) := by
           rw [← SoftSet.disjoint_iff_inf_eq_bot.mp hdisj]; exact ⟨hqU, hqV⟩
         exact hqbot
 

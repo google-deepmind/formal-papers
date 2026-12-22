@@ -28,6 +28,11 @@ of variables without invoking the inverse function theorem:
 - `CircleMethod.norm_integral_cexp_pi_sq_left_zero_sub_le_inv_add_one`
 - `CircleMethod.norm_integral_stdExp_sub_stationaryPhase_le`
 - `CircleMethod.norm_integral_stdExp_sub_stationaryPhase_neg_le`
+
+## References
+
+* Joshua Stucky, *Certain floor function sums over powers*, arXiv:2208.05589 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

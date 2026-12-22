@@ -49,6 +49,11 @@ strictly under standard Lean axioms.
   `Computability.inP_posDominatingSetLanguage_iff_eq`,
   `Computability.threeSATToDominatingSet_satWitness_mem`,
   `Computability.threeSATToDominatingSet_unsatWitness_not_mem`.
+
+## References
+
+* Aleksandra Tepeh, *On $k$-limited domination: complexity and Cartesian products*,
+  arXiv:2606.22428 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -270,11 +275,11 @@ private lemma getElem?_flatMap_const {α β : Type*} {f : α → List β} {m : �
     exact getElem?_flatMap_const hf as k j hj
 
 private lemma encodeFinGraph_getD_entry (G : SimpleGraph.FinGraph) (i j : Fin G.1) :
-    (SimpleGraph.encodeFinGraph G).getD (i.1 * G.1 + j.1) false =
+    (SimpleGraph.encodeFinGraph G).getD (i.val * G.1 + j.val) false =
       let _ := Classical.decRel G.2.Adj; decide (G.2.Adj i j) := by
   rw [List.getD_eq_getElem?_getD, SimpleGraph.encodeFinGraph_def,
-    getElem?_flatMap_const (m := G.1) (fun _ ↦ by simp) _ i.1 j.1 j.2]
-  simp [i.2, j.2]
+    getElem?_flatMap_const (m := G.1) (fun _ ↦ by simp) _ i.val j.val j.isLt]
+  simp [i.isLt, j.isLt]
 
 private lemma encodeFinGraph_getD_eq_true_iff (G : SimpleGraph.FinGraph) {u v : ℕ}
     (hu : u < G.1) (hv : v < G.1) :
@@ -296,7 +301,7 @@ private lemma count_range_finset_filter (n : ℕ) (p : Fin n → Bool) :
   have hmap : List.range n = (List.finRange n).map Fin.val :=
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
   rw [← hlen, hmap, List.filter_map, List.length_map]
-  exact congrArg List.length (List.filter_congr fun u _ ↦ by simp [u.2])
+  exact congrArg List.length (List.filter_congr fun u _ ↦ by simp [u.isLt])
 
 /-- `dominatingSetLanguage` belongs to `InNP encodeDominatingSet`. -/
 theorem dominatingSetLanguage_inNP : InNP encodeDominatingSet dominatingSetLanguage := by
@@ -345,21 +350,21 @@ theorem dominatingSetLanguage_inNP : InNP encodeDominatingSet dominatingSetLangu
       · right
         obtain ⟨v, hvD, hadj⟩ := (SimpleGraph.isDominatingSet_iff.mp hD ⟨u, hu⟩).resolve_left
           (fun hm ↦ huD (Finset.mem_coe.mp hm))
-        exact ⟨v.1, v.2, (hw_get v.2).trans (decide_eq_true hvD),
-          (encodeFinGraph_getD_eq_true_iff I.1 hu v.2).mpr hadj⟩
+        exact ⟨v.val, v.isLt, (hw_get v.isLt).trans (decide_eq_true hvD),
+          (encodeFinGraph_getD_eq_true_iff I.1 hu v.isLt).mpr hadj⟩
   · rintro ⟨w, _, hcard, hdom⟩
-    let D := (Finset.univ : Finset (Fin I.1.1)).filter fun u ↦ w.getD u.1 false = true
+    let D := (Finset.univ : Finset (Fin I.1.1)).filter fun u ↦ w.getD u.val false = true
     have hD_card : D.card ≤ I.2 := by
       have hflt : (List.range I.1.1).filter (fun idx ↦ w.getD idx false) =
           (List.range I.1.1).filter (fun idx ↦
-            if h : idx < I.1.1 then w.getD (⟨idx, h⟩ : Fin I.1.1).1 false else false) :=
+            if h : idx < I.1.1 then w.getD (⟨idx, h⟩ : Fin I.1.1).val false else false) :=
         List.filter_congr fun idx hidx ↦ by simp [List.mem_range.mp hidx]
-      rwa [hflt, count_range_finset_filter I.1.1 (fun x ↦ w.getD x.1 false)] at hcard
+      rwa [hflt, count_range_finset_filter I.1.1 (fun x ↦ w.getD x.val false)] at hcard
     refine ⟨D, SimpleGraph.isDominatingSet_iff.mpr fun u ↦ ?_, hD_card⟩
-    rcases hdom u.1 u.2 with hself | ⟨v, hv, hwv, hadj⟩
+    rcases hdom u.val u.isLt with hself | ⟨v, hv, hwv, hadj⟩
     · exact Or.inl (Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hself⟩))
     · exact Or.inr ⟨⟨v, hv⟩, Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hwv⟩),
-        (encodeFinGraph_getD_eq_true_iff I.1 u.2 hv).mp hadj⟩
+        (encodeFinGraph_getD_eq_true_iff I.1 u.isLt hv).mp hadj⟩
 
 /-- `posDominatingSetLanguage` belongs to `InNP encodeDominatingSet`. -/
 theorem posDominatingSetLanguage_inNP : InNP encodeDominatingSet posDominatingSetLanguage := by
@@ -401,7 +406,8 @@ def threeSATToDominatingSet (Φ : ThreeSATInstance) : DominatingSetInstance :=
      v = lit (clauseLit3Var Φ (u - 3 * n)) (clauseLit3Pol Φ (u - 3 * n)))
   (⟨3 * n + m + 1,
     { Adj := fun u v ↦ u ≠ v ∧
-        ((u.1 < 3 * n ∧ v.1 < 3 * n ∧ u.1 / 3 = v.1 / 3) ∨ clAdj u.1 v.1 ∨ clAdj v.1 u.1)
+        ((u.val < 3 * n ∧ v.val < 3 * n ∧
+            u.val / 3 = v.val / 3) ∨ clAdj u.val v.val ∨ clAdj v.val u.val)
       symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm, h.elim
         (fun ⟨hu, hv, hd⟩ ↦ Or.inl ⟨hv, hu, hd.symm⟩) (fun h' ↦ h'.elim (Or.inr ∘ Or.inr)
           (Or.inr ∘ Or.inl))⟩⟩
@@ -417,7 +423,8 @@ lemma threeSATToDominatingSet_def (Φ : ThreeSATInstance) :
           v = lit (clauseLit3Var Φ (u - 3 * n)) (clauseLit3Pol Φ (u - 3 * n)))
        (⟨3 * n + m + 1,
          { Adj := fun u v ↦ u ≠ v ∧
-             ((u.1 < 3 * n ∧ v.1 < 3 * n ∧ u.1 / 3 = v.1 / 3) ∨ clAdj u.1 v.1 ∨ clAdj v.1 u.1)
+             ((u.val < 3 * n ∧ v.val < 3 * n ∧
+                 u.val / 3 = v.val / 3) ∨ clAdj u.val v.val ∨ clAdj v.val u.val)
            symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm, h.elim
              (fun ⟨hu, hv, hd⟩ ↦ Or.inl ⟨hv, hu, hd.symm⟩) (fun h' ↦ h'.elim (Or.inr ∘ Or.inr)
                (Or.inr ∘ Or.inl))⟩⟩
@@ -430,8 +437,8 @@ lemma threeSATToDominatingSet_def (Φ : ThreeSATInstance) :
     (threeSATToDominatingSet Φ).2 = Φ.numVars + 1 := rfl
 
 private lemma domSetClauseLit_lt_three_mul {n : ℕ} (var : Fin n) (pol : Bool) :
-    domSetClauseLit var.1 pol < 3 * n := by
-  dsimp only [domSetClauseLit]; have := var.2; split_ifs <;> omega
+    domSetClauseLit var.val pol < 3 * n := by
+  dsimp only [domSetClauseLit]; have := var.isLt; split_ifs <;> omega
 
 private lemma domSetClauseLit_mod_ne_two (var : ℕ) (pol : Bool) :
     domSetClauseLit var pol % 3 ≠ 2 := by dsimp only [domSetClauseLit]; split_ifs <;> omega
@@ -458,16 +465,16 @@ private lemma threeSATToDominatingSet_sound (Φ : ThreeSATInstance)
   let n := Φ.numVars; let m := Φ.clauses.length; let N := 3 * n + m + 1
   have hDdom := SimpleGraph.isDominatingSet_iff.mp hD
   let block (k : Fin (n + 1)) : Finset (Fin N) :=
-    if k.1 < n then D.filter (fun u ↦ u.1 < 3 * n ∧ u.1 / 3 = k.1)
-    else D.filter (fun u ↦ u.1 = 3 * n + m)
+    if k.val < n then D.filter (fun u ↦ u.val < 3 * n ∧ u.val / 3 = k.val)
+    else D.filter (fun u ↦ u.val = 3 * n + m)
   have hdisj : ((Finset.univ : Finset (Fin (n + 1))) : Set (Fin (n + 1))).PairwiseDisjoint block :=
     fun k₁ _ k₂ _ hne ↦ Finset.disjoint_left.mpr fun u hu1 hu2 ↦ by
-      have := k₁.2; have := k₂.2; have hkne : k₁.1 ≠ k₂.1 := fun he ↦ hne (Fin.ext he)
+      have := k₁.isLt; have := k₂.isLt; have hkne : k₁.val ≠ k₂.val := fun he ↦ hne (Fin.ext he)
       dsimp only [block] at hu1 hu2
       split_ifs at hu1 hu2 <;> simp only [Finset.mem_filter] at hu1 hu2 <;> omega
   have hpos : ∀ k : Fin (n + 1), 1 ≤ (block k).card := fun k ↦ by
     dsimp only [block]; split_ifs with hk
-    · let w : Fin N := ⟨3 * k.1 + 2, by dsimp [N]; omega⟩
+    · let w : Fin N := ⟨3 * k.val + 2, by dsimp [N]; omega⟩
       by_cases hw : w ∈ D
       · exact Finset.card_pos.mpr ⟨w, Finset.mem_filter.mpr ⟨hw, by dsimp [w]; omega⟩⟩
       · obtain ⟨v, hvD, _, ⟨_, hv_lt, hdiv⟩ | hcl1 | hcl2⟩ :=
@@ -475,7 +482,7 @@ private lemma threeSATToDominatingSet_sound (Φ : ThreeSATInstance)
         · exact Finset.card_pos.mpr
             ⟨v, Finset.mem_filter.mpr ⟨hvD, hv_lt, by dsimp [w] at hdiv; omega⟩⟩
         · exact absurd hcl1.1 (by dsimp [w, n]; omega)
-        · exact absurd (by dsimp [w]; omega : w.1 % 3 = 2) (domSetClauseAdj_target_lt hcl2).2
+        · exact absurd (by dsimp [w]; omega : w.val % 3 = 2) (domSetClauseAdj_target_lt hcl2).2
     · let sent : Fin N := ⟨3 * n + m, by dsimp [N]; omega⟩
       have hsent : sent ∈ D := by
         by_contra hns
@@ -495,27 +502,28 @@ private lemma threeSATToDominatingSet_sound (Φ : ThreeSATInstance)
   have hsum_le : ∑ k : Fin (n + 1), (block k).card ≤ n + 1 :=
     hU_card ▸ (Finset.card_le_card hU_sub).trans hDcard
   have hU_eq : U = D := Finset.eq_of_subset_of_card_le hU_sub (by omega)
-  have hcard_one : ∀ i : Fin n, (block ⟨i.1, by omega⟩).card ≤ 1 := fun i ↦ by
+  have hcard_one : ∀ i : Fin n, (block ⟨i.val, by omega⟩).card ≤ 1 := fun i ↦ by
     by_contra hgt
-    have hlt := Finset.sum_lt_sum (fun k _ ↦ hpos k) ⟨⟨i.1, by omega⟩, Finset.mem_univ _, by omega⟩
+    have hlt := Finset.sum_lt_sum
+        (fun k _ ↦ hpos k) ⟨⟨i.val, by omega⟩, Finset.mem_univ _, by omega⟩
     simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at hlt
     omega
-  let τ : Fin n → Bool := fun i ↦ decide ((⟨3 * i.1, by dsimp [N]; omega⟩ : Fin N) ∈ D)
+  let τ : Fin n → Bool := fun i ↦ decide ((⟨3 * i.val, by dsimp [N]; omega⟩ : Fin N) ∈ D)
   have hlit_sat : ∀ (var : Fin n) (pol : Bool) (v : Fin N),
-      v ∈ D → v.1 = domSetClauseLit var.1 pol → τ var = pol := fun var pol v hvD hveq ↦ by
+      v ∈ D → v.val = domSetClauseLit var.val pol → τ var = pol := fun var pol v hvD hveq ↦ by
     cases pol
     · rw [decide_eq_false_iff_not]; intro hposD
-      let uPos : Fin N := ⟨3 * var.1, by dsimp [N]; omega⟩
-      have hu_mem : uPos ∈ block ⟨var.1, by omega⟩ := by
-        dsimp only [block]; simp only [var.2, ↓reduceIte]
+      let uPos : Fin N := ⟨3 * var.val, by dsimp [N]; omega⟩
+      have hu_mem : uPos ∈ block ⟨var.val, by omega⟩ := by
+        dsimp only [block]; simp only [var.isLt, ↓reduceIte]
         exact Finset.mem_filter.mpr ⟨hposD, by dsimp [uPos]; omega⟩
-      have hv_mem : v ∈ block ⟨var.1, by omega⟩ := by
-        dsimp only [block]; simp only [var.2, ↓reduceIte]
+      have hv_mem : v ∈ block ⟨var.val, by omega⟩ := by
+        dsimp only [block]; simp only [var.isLt, ↓reduceIte]
         exact Finset.mem_filter.mpr ⟨hvD, by dsimp [domSetClauseLit] at hveq; omega⟩
       have hval := congrArg Fin.val (Finset.card_le_one.mp (hcard_one var) uPos hu_mem v hv_mem)
       simp only [uPos, domSetClauseLit, Bool.false_eq_true, ↓reduceIte] at hval hveq; omega
     · rw [decide_eq_true_iff]
-      exact (show v = ⟨3 * var.1, by dsimp [N]; omega⟩ by ext; simpa [domSetClauseLit] using hveq)
+      exact (show v = ⟨3 * var.val, by dsimp [N]; omega⟩ by ext; simpa [domSetClauseLit] using hveq)
         ▸ hvD
   refine ⟨τ, fun c hc ↦ ?_⟩
   obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hc
@@ -528,7 +536,7 @@ private lemma threeSATToDominatingSet_sound (Φ : ThreeSATInstance)
   obtain ⟨v, hvD, _, ⟨hu_lt, _⟩ | ⟨_, _, hv_or⟩ | hcl2⟩ :=
     (hDdom uCl).resolve_left (fun hm ↦ huCl_not (Finset.mem_coe.mp hm))
   · dsimp only [uCl] at hu_lt; omega
-  · have hsub : uCl.1 - 3 * Φ.numVars = j := by dsimp [uCl, n]; omega
+  · have hsub : uCl.val - 3 * Φ.numVars = j := by dsimp [uCl, n]; omega
     rw [hsub, clauseLit1Var_of_lt hj, clauseLit1Pol_of_lt hj, clauseLit2Var_of_lt hj,
       clauseLit2Pol_of_lt hj, clauseLit3Var_of_lt hj, clauseLit3Pol_of_lt hj] at hv_or
     exact ThreeSATClause.satisfies_iff.mpr (hv_or.imp (hlit_sat _ _ v hvD)
@@ -541,28 +549,28 @@ private lemma threeSATToDominatingSet_complete (Φ : ThreeSATInstance)
   rw [mem_dominatingSetLanguage_iff]; dsimp only [threeSATToDominatingSet]
   let n := Φ.numVars; let m := Φ.clauses.length; let N := 3 * n + m + 1
   let litVert (i : Fin n) : Fin N :=
-    ⟨domSetClauseLit i.1 (τ i), by have := domSetClauseLit_lt_three_mul i (τ i); dsimp [N]; omega⟩
+    ⟨domSetClauseLit i.val (τ i), by have := domSetClauseLit_lt_three_mul i (τ i); dsimp [N]; omega⟩
   let sent : Fin N := ⟨3 * n + m, by dsimp [N]; omega⟩
   let D : Finset (Fin N) := insert sent (Finset.univ.image litVert)
   have hD_card : D.card ≤ n + 1 := (Finset.card_insert_le _ _).trans
     ((Nat.add_le_add_right Finset.card_image_le 1).trans_eq (by simp [n]))
   refine ⟨D, SimpleGraph.isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun huD ↦ ?_,
     hD_card⟩
-  by_cases hu3n : u.1 < 3 * n
-  · let i : Fin n := ⟨u.1 / 3, by omega⟩
+  by_cases hu3n : u.val < 3 * n
+  · let i : Fin n := ⟨u.val / 3, by omega⟩
     have hi_mem : litVert i ∈ D := Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ (by simp))
     refine ⟨litVert i, hi_mem, fun heq ↦ huD (heq ▸ hi_mem),
       Or.inl ⟨hu3n, domSetClauseLit_lt_three_mul i (τ i), ?_⟩⟩
     dsimp only [litVert, domSetClauseLit, i]; split_ifs <;> omega
-  · by_cases hum : u.1 < 3 * n + m
-    · let j := u.1 - 3 * n; have hj : j < m := by omega
+  · by_cases hum : u.val < 3 * n + m
+    · let j := u.val - 3 * n; have hj : j < m := by omega
       have hsat := ThreeSATClause.satisfies_iff.mp (hτ (Φ.clauses[j]'hj) (List.getElem_mem hj))
       have hadj_of_lit (var : Fin n) (pol : Bool) (hτv : τ var = pol)
-          (hor : domSetClauseLit var.1 pol =
+          (hor : domSetClauseLit var.val pol =
               domSetClauseLit (clauseLit1Var Φ j) (clauseLit1Pol Φ j) ∨
-            domSetClauseLit var.1 pol =
+            domSetClauseLit var.val pol =
               domSetClauseLit (clauseLit2Var Φ j) (clauseLit2Pol Φ j) ∨
-            domSetClauseLit var.1 pol =
+            domSetClauseLit var.val pol =
               domSetClauseLit (clauseLit3Var Φ j) (clauseLit3Pol Φ j)) :
           ∃ v ∈ (D : Set (Fin N)), (threeSATToDominatingSet Φ).1.2.Adj u v := by
         have hv_mem : litVert var ∈ D :=
@@ -577,7 +585,7 @@ private lemma threeSATToDominatingSet_complete (Φ : ThreeSATInstance)
           (Or.inr (Or.inl (by rw [clauseLit2Var_of_lt hj, clauseLit2Pol_of_lt hj])))
       · exact hadj_of_lit (Φ.clauses[j]'hj).2.2.1 (Φ.clauses[j]'hj).2.2.2 h3
           (Or.inr (Or.inr (by rw [clauseLit3Var_of_lt hj, clauseLit3Pol_of_lt hj])))
-    · have husent : u = sent := by ext; have := u.2; dsimp [sent, N] at *; omega
+    · have husent : u = sent := by ext; have := u.isLt; dsimp [sent, N] at *; omega
       exact (huD (husent ▸ Finset.mem_insert_self _ _)).elim
 
 /-- Exact soundness and completeness of the Garey–Johnson reduction:
@@ -630,12 +638,12 @@ private lemma computableInPolyTime_domSetClauseAdjBool :
   simp only [domSetClauseAdjBool, Function.comp_apply, Bool.cond_eq_ite]
 
 private lemma encodeFinGraph_getElem_local (I : SimpleGraph.FinGraph) (i j : Fin I.1) :
-    (SimpleGraph.encodeFinGraph I)[i.1 * I.1 + j.1]'(by
-        rw [SimpleGraph.length_encodeFinGraph]; nlinarith [i.2, j.2]) =
+    (SimpleGraph.encodeFinGraph I)[i.val * I.1 + j.val]'(by
+        rw [SimpleGraph.length_encodeFinGraph]; nlinarith [i.isLt, j.isLt]) =
       let _ := Classical.decRel I.2.Adj; decide (I.2.Adj i j) := by
   have h := encodeFinGraph_getD_entry I i j
-  have hlt : i.1 * I.1 + j.1 < (SimpleGraph.encodeFinGraph I).length := by
-    rw [SimpleGraph.length_encodeFinGraph]; nlinarith [i.2, j.2]
+  have hlt : i.val * I.1 + j.val < (SimpleGraph.encodeFinGraph I).length := by
+    rw [SimpleGraph.length_encodeFinGraph]; nlinarith [i.isLt, j.isLt]
   rwa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, Option.getD_some] at h
 
 /-- `threeSATToDominatingSet` is computable in polynomial time from `encodeThreeSAT` to
@@ -669,7 +677,7 @@ theorem computableInPolyTime_threeSATToDominatingSet :
     rw [SimpleGraph.length_encodeFinGraph] at hk1
     let u : Fin G.1 := ⟨k / G.1, Nat.div_lt_of_lt_mul hk1⟩
     let v : Fin G.1 := ⟨k % G.1, Nat.mod_lt k hpos⟩
-    have hmul : u.1 * G.1 + v.1 = k := by
+    have hmul : u.val * G.1 + v.val = k := by
       dsimp only [u, v]; rw [Nat.mul_comm]; exact Nat.div_add_mod k G.1
     have hget := encodeFinGraph_getElem_local G u v
     simp only [hmul] at hget; rw [hget]
@@ -678,8 +686,8 @@ theorem computableInPolyTime_threeSATToDominatingSet :
     simp only [decide_eq_true_eq, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true',
       decide_eq_false_iff_not, Function.comp_apply, domSetClauseAdjBool_eq_true_iff]
     change (u ≠ v ∧
-        ((u.1 < 3 * Φ.numVars ∧ v.1 < 3 * Φ.numVars ∧ u.1 / 3 = v.1 / 3) ∨
-          domSetClauseAdj Φ u.1 v.1 ∨ domSetClauseAdj Φ v.1 u.1)) ↔ _
+        ((u.val < 3 * Φ.numVars ∧ v.val < 3 * Φ.numVars ∧ u.val / 3 = v.val / 3) ∨
+          domSetClauseAdj Φ u.val v.val ∨ domSetClauseAdj Φ v.val u.val)) ↔ _
     simp only [ne_eq, Fin.ext_iff, u, v, ← hG1, and_assoc]
   have htarget : ComputableInPolyTime encodeThreeSAT unaryUnit
       (fun Φ : ThreeSATInstance ↦ Φ.numVars + 1) :=

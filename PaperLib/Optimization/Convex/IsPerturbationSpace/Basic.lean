@@ -64,6 +64,11 @@ spaces:
   `Optimization.IsWeakPerturbationSpace.toBUC`,
   `Optimization.IsWeakPerturbationSpace.toBUC_coe_apply`,
   `Optimization.IsWeakPerturbationSpace.continuous_toBUC`
+
+## References
+
+* Hristina Topalova, Nadia Zlateva, *Generic continuity of the perturbed minima of certain
+  parametric optimization problems*, arXiv:2410.09526 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -19,8 +19,8 @@ the complete Universal Coefficient Theorem for relative singular cohomology in `
    so `H⁰(X, A; R, M) = 0` whenever `X` is path-connected and `A` is nonempty
    (`TopPair.isZero_singularCohomology_zero`), while `Hⁿ(X, X; R, M) = 0` unconditionally in every
    degree `n` (`TopPair.isZero_singularCohomology_ofSubset_univ`). The relative Kronecker map is
-   natural in target-coefficient morphisms (`TopPair.singularKronecker_coefficient_naturality`) and
-   is a `k`-linear equivalence in every degree whenever `M` is injective
+   natural in target-coefficient morphisms (`TopPair.singularKronecker_coefficient_naturality` from
+   `TauCeti`) and is a `k`-linear equivalence in every degree whenever `M` is injective
    (`TopPair.singularKroneckerEquiv`). Over any commutative ring `k` with projective `R`, injective
    coefficient homomorphisms induce injective maps on relative cohomology below the first
    non-projective relative homology
@@ -53,9 +53,8 @@ the complete Universal Coefficient Theorem for relative singular cohomology in `
 * `TopPair.isZero_singularCohomology_zero`, `TopPair.isZero_singularCohomology_ofSubset_univ`:
   degree-zero vanishing for path-connected ambient spaces modulo nonempty subspaces, and all-degree
   vanishing for `(X, X)`.
-* `TopPair.singularKronecker_coefficient_naturality`, `TopPair.singularKronecker_bijective`,
-  `TopPair.singularKroneckerEquiv`: target-coefficient naturality and injective-coefficient
-  equivalence `Hⁿ(X, A; R, M) ≃ₗ[k] (Hₙ(X, A; R) ⟶ M)`.
+* `TopPair.singularKroneckerEquiv`: injective-coefficient equivalence
+  `Hⁿ(X, A; R, M) ≃ₗ[k] (Hₙ(X, A; R) ⟶ M)`.
 * `TopPair.injective_homologyMap_linearYonedaObjMap_of_projective_homology_lt`,
   `TopPair.singularKronecker_bijective_one`, `TopPair.injective_homologyMap_linearYonedaObjMap_one`:
   injectivity of coefficient pushforwards below the first non-projective relative homology and in
@@ -177,25 +176,6 @@ theorem isZero_singularCohomology_ofSubset_univ (X : TopCat.{w}) (R : C) (k : Ty
       exact (P.singularCohomology_exact_relative R k M m (m + 1) rfl).mono_g hδ
   rw [IsZero.iff_id_eq_zero, ← cancel_mono (P.singularCohomologyπ R k M n),
     Category.id_comp, zero_comp, hπ0]
-
-/-- Evaluation of relative singular cohomology on relative singular homology commutes with
-postcomposition along a target-coefficient morphism `g : M ⟶ N`. -/
-lemma singularKronecker_coefficient_naturality (P : TopPair.{w}) (k : Type*) [Ring k] [Linear k C]
-    {N : C} (g : M ⟶ N) (n : ℕ) (α : P.singularCohomology R k M n) :
-    P.singularKronecker k n
-        (HomologicalComplex.homologyMap ((P.singularChainComplex R).linearYonedaObjMap k g) n α) =
-      P.singularKronecker k n α ≫ g := by
-  rw [singularKronecker_def, singularKronecker_def]
-  exact TauCeti.ChainComplex.kronecker_coefficient_naturality g n α
-
-/-- **The relative universal coefficient theorem for injective coefficients**: when `M` is an
-injective object, the relative Kronecker map `Hⁿ(X, A; R, M) →ₗ[k] (Hₙ(X, A; R) ⟶ M)` is bijective
-in every degree `n`. -/
-theorem singularKronecker_bijective (P : TopPair.{w}) (k : Type*) [Ring k] [Linear k C]
-    [Injective M] (n : ℕ) :
-    Function.Bijective (P.singularKronecker (R := R) (M := M) k n) := by
-  rw [singularKronecker_def]
-  exact TauCeti.ChainComplex.kronecker_bijective n
 
 /-- **The relative Kronecker equivalence for injective coefficients**: when `M` is an injective
 object, the relative Kronecker map is a `k`-linear equivalence
@@ -408,7 +388,7 @@ def singularUniversalCoefficientEquiv (n : ℕ) :
   ((P.exact_singularExtToCohomology_singularKronecker R M n).splitSurjectiveEquiv
     (P.singularExtToCohomology_injective R M n)
     ⟨P.singularKroneckerSection R M (n + 1),
-      LinearMap.ext (P.singularKronecker_singularKroneckerSection R M (n + 1))⟩).1
+      LinearMap.ext (P.singularKronecker_singularKroneckerSection R M (n + 1))⟩).val
 
 /-- `TopPair.singularUniversalCoefficientEquiv` is obtained from
 `Function.Exact.splitSurjectiveEquiv` applied to the exact sequence of
@@ -419,7 +399,7 @@ lemma singularUniversalCoefficientEquiv_def (n : ℕ) :
       ((P.exact_singularExtToCohomology_singularKronecker R M n).splitSurjectiveEquiv
         (P.singularExtToCohomology_injective R M n)
         ⟨P.singularKroneckerSection R M (n + 1),
-          LinearMap.ext (P.singularKronecker_singularKroneckerSection R M (n + 1))⟩).1 :=
+          LinearMap.ext (P.singularKronecker_singularKroneckerSection R M (n + 1))⟩).val :=
   (rfl)
 
 /-- On the first summand `(e, 0)`, the inverse of `TopPair.singularUniversalCoefficientEquiv` is
@@ -446,7 +426,7 @@ lemma singularUniversalCoefficientEquiv_symm_inr (n : ℕ)
   let S := (P.exact_singularExtToCohomology_singularKronecker R M n).splitSurjectiveEquiv
     (P.singularExtToCohomology_injective R M n)
   calc (P.singularUniversalCoefficientEquiv R M n).symm (0, g)
-      = (S.symm (S l)).1 g := rfl
+      = (S.symm (S l)).val g := rfl
     _ = P.singularKroneckerSection R M (n + 1) g := by rw [Equiv.symm_apply_apply]
 
 /-- The inverse of `TopPair.singularUniversalCoefficientEquiv` sums

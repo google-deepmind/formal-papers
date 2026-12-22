@@ -58,6 +58,7 @@ Bożejko–Kümmerer–Speicher (1997):
 
 * Bożejko–Kümmerer–Speicher (1997), *$q$-Gaussian processes: non-commutative and classical
   aspects*, Comm. Math. Phys. 185, Section 2 (Proposition 2.9, Theorem 2.10, Theorem 2.13).
+* arXiv:math_0009023 (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,7 +217,7 @@ private lemma eraseIdx_replicate {α : Type*} (n : ℕ) (a : α) (j : Fin (n + 1
     (List.replicate (n + 1) a).eraseIdx j = List.replicate n a := by
   apply List.ext_getElem
   · have hj : (j : ℕ) < (List.replicate (n + 1) a).length := by
-      rw [List.length_replicate]; exact j.2
+      rw [List.length_replicate]; exact j.isLt
     rw [List.length_eraseIdx_of_lt hj, List.length_replicate, List.length_replicate]
     simp
   · intro i hi₁ hi₂
@@ -250,7 +251,7 @@ theorem qWick_replicate (q : ℝ) {H : Type u} [NormedAddCommGroup H] [InnerProd
             qWick q ((List.replicate (n + 1) f).eraseIdx j) =
           (q : ℂ) ^ (j : ℕ) •
             Polynomial.aeval (qField q f) ((qHermite q n).map (algebraMap ℝ ℂ)) := fun j ↦ by
-        have hj_lt : (j : ℕ) < n + 1 := by simpa using j.2
+        have hj_lt : (j : ℕ) < n + 1 := by simpa using j.isLt
         have hget : (List.replicate (n + 1) f)[j] = f := by simp
         rw [hget, hff, Complex.ofReal_one, mul_one]
         have herase : (List.replicate (n + 1) f).eraseIdx j = List.replicate n f := by
@@ -300,7 +301,7 @@ theorem qVacuumExpectation_aeval_qHermite_mul {q : ℝ} (hq1 : -1 ≤ q) (hq2 : 
         (∑ σ : Equiv.Perm (Fin (List.replicate n f).length),
           (q : ℂ) ^ PaperLib.Equiv.Perm.invCount σ *
             ∏ j : Fin (List.replicate n f).length, (⟪(List.replicate n f)[j],
-              (List.replicate n g)[(σ j : ℕ)]'(hlen ▸ (σ j).2)⟫_ℝ : ℂ)) =
+              (List.replicate n g)[(σ j : ℕ)]'(hlen ▸ (σ j).isLt)⟫_ℝ : ℂ)) =
         (∑ σ : Equiv.Perm (Fin (List.replicate n f).length),
           (q : ℂ) ^ PaperLib.Equiv.Perm.invCount σ) *
           (⟪f, g⟫_ℝ : ℂ) ^ (List.replicate n f).length := by
@@ -309,7 +310,7 @@ theorem qVacuumExpectation_aeval_qHermite_mul {q : ℝ} (hq1 : -1 ≤ q) (hq2 : 
       congr 1
       have hterm : ∀ j : Fin (List.replicate n f).length,
           (⟪(List.replicate n f)[j],
-            (List.replicate n g)[(σ j : ℕ)]'(hlen ▸ (σ j).2)⟫_ℝ : ℂ) =
+            (List.replicate n g)[(σ j : ℕ)]'(hlen ▸ (σ j).isLt)⟫_ℝ : ℂ) =
             (⟪f, g⟫_ℝ : ℂ) := fun j ↦ by
         simp [Fin.getElem_fin]
       simp_rw [hterm]
@@ -593,7 +594,7 @@ lemma qGaussianSubalgPre_mono (q : ℝ) {K₁ K₂ : Submodule ℝ H} (hK : K₁
     qGaussianSubalgPre q K₁ ≤ qGaussianSubalgPre q K₂ := by
   refine StarAlgebra.adjoin_le ?_
   rintro _ ⟨f, _, rfl⟩
-  exact qField_mem_qGaussianSubalgPre q (hK f.2)
+  exact qField_mem_qGaussianSubalgPre q (hK f.property)
 
 lemma qGaussianSubCStarAlg_mono (q : ℝ) {K₁ K₂ : Submodule ℝ H} (hK : K₁ ≤ K₂) :
     qGaussianSubCStarAlg q K₁ ≤ qGaussianSubCStarAlg q K₂ :=
@@ -703,7 +704,7 @@ private lemma inner_qPureTensor_map_starProjection {q : ℝ} (hq1 : -1 ≤ q) (h
     refine Finset.prod_congr rfl fun j _ ↦ ?_
     rw [List.getElem_map]
     congr 1
-    have hu : us[j] ∈ K := hus us[j] (List.getElem_mem j.2)
+    have hu : us[j] ∈ K := hus us[j] (List.getElem_mem j.isLt)
     have hidx : (σ j : ℕ) < gs.length := by omega
     have horth : ⟪gs[(σ j : ℕ)]'hidx -
         (K.starProjection (gs[(σ j : ℕ)]'hidx) : H), us[j]⟫_ℝ = 0 :=
@@ -740,9 +741,9 @@ private lemma qGaussianSubalgPre_maps_span_K {q : ℝ} (hq1 : -1 ≤ q) (hq2 : q
   induction hA using StarAlgebra.adjoin_induction with
   | mem x hx =>
     rcases hx with ⟨f, _, rfl⟩
-    refine ⟨hfield f.1 f.2, ?_⟩
-    rw [(isSelfAdjoint_qField f.1).star_eq]
-    exact hfield f.1 f.2
+    refine ⟨hfield f.val f.property, ?_⟩
+    rw [(isSelfAdjoint_qField f.val).star_eq]
+    exact hfield f.val f.property
   | algebraMap c =>
     refine ⟨fun z hz ↦ ?_, fun z hz ↦ ?_⟩
     · rw [Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_eq_self]

@@ -68,6 +68,12 @@ Noetherian local domains, and concrete positive and negative witnesses on `ZMod 
   `Localization.AtPrime.not_isListSystemOfParameters_nil_two_int`,
   `Localization.AtPrime.not_isListSystemOfParameters_zero_two_int`: concrete positive and negative
   witnesses on `[Nontrivial]` local rings of dimensions `0` and `1`.
+
+## References
+
+* Abdolnaser Bahlekeh, Fahimeh Sadat Fotouhi, Mohammad Amin Hamlehdari, Shokrollah Salarian,
+  *The stable category of monomorphisms between (Gorenstein) projective modules with
+  applications*, arXiv:2405.16514 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -472,7 +478,7 @@ theorem isListSystemOfParameters_singleton_iff_of_ringKrullDim_eq_one {R : Type 
   · rw [isListSystemOfParameters_iff_ofList, Ideal.ofList_singleton, List.length_singleton,
       Nat.cast_one]
     exact ⟨inferInstance,
-      TauCeti.radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_eq_one hdim hxm hx0,
+      TauCeti.radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one hdim.le hxm hx0,
       hdim.symm⟩
 
 end ExistenceAndLowDim

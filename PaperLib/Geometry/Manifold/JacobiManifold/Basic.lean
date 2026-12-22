@@ -33,6 +33,11 @@ Heisenberg derivation pairs, and conformal gauge invariance `J^u`.
   `LinearMap.IsJacobiBracket.isJacobiBracket_jacobiConformalGauge`,
   `LinearMap.IsJacobiBracket.isPoissonBracket_jacobiConformalGauge_iff`: conformal gauge invariance
   and conformal Poisson gauge characterization.
+
+## References
+
+* Adérito Araújo, Gonçalo Inocêncio Oliveira, João Nuno Mestre, *Jacobi Hamiltonian Integrators:
+  construction and applications*, arXiv:2601.20799 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

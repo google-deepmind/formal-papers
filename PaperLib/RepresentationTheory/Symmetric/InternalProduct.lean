@@ -61,6 +61,11 @@ All declarations below live in `namespace RepresentationTheory.Symmetric`:
   `exists_injective_intertwiningMap_permutationModule_complex`,
   `skewSchurPoly_singletonSecondRow_one_ones_one_eq_hsymm_sq`,
   `exists_injective_intertwiningMap_ones_three_singletonSecondRow`.
+
+## References
+
+* Nate Harman, Christopher Ryba, *A Tensor-Cube Version of the Saxl Conjecture*,
+  arXiv:2206.13769 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -118,9 +123,9 @@ private lemma skewSchurPoly_int_eq_prod_hsymm_of_interlacedBy (m : ℕ)
     Matrix.of fun i j ↦ TauCeti.hsymmInt (Fin m) ℤ
       ((outer.rowLen i : ℤ) - (i : ℕ) - ((inner.rowLen j : ℤ) - (j : ℕ)))
   have htri : M.BlockTriangular id := fun i j hij ↦ by
-    change j.1 < i.1 at hij
-    have hrow : outer.rowLen i.1 ≤ inner.rowLen j.1 :=
-      (outer.rowLen_anti (j.1 + 1) i.1 hij).trans (h.rowLen_succ_le j.1)
+    change j.val < i.val at hij
+    have hrow : outer.rowLen i.val ≤ inner.rowLen j.val :=
+      (outer.rowLen_anti (j.val + 1) i.val hij).trans (h.rowLen_succ_le j.val)
     exact TauCeti.hsymmInt_of_neg (by omega)
   change M.det = _
   rw [Matrix.det_of_isUpperTriangular htri]
@@ -295,7 +300,7 @@ theorem IsDiagramChain.card_eq_sum {outer : YoungDiagram} {α : List ℕ}
     outer.card = α.sum := by
   have htel : ∀ k (hk : k ≤ α.length),
       (c 0).card - (c ⟨k, Nat.lt_succ_of_le hk⟩).card =
-        ∑ i : Fin k, ((c ⟨i.1, by omega⟩).card - (c ⟨i.1 + 1, by omega⟩).card) := by
+        ∑ i : Fin k, ((c ⟨i.val, by omega⟩).card - (c ⟨i.val + 1, by omega⟩).card) := by
     intro k hk; induction k with
     | zero => simp
     | succ k ih =>
@@ -427,7 +432,7 @@ private noncomputable abbrev symSkew (d : ℕ) (R : Type*) [CommSemiring R] {a b
 private noncomputable abbrev symMul {σ R : Type*} [CommSemiring R] {a b : ℕ}
     (x : symmetricHomogeneousSubmodule σ R a) (y : symmetricHomogeneousSubmodule σ R b) :
     symmetricHomogeneousSubmodule σ R (a + b) :=
-  ⟨(x : MvPolynomial σ R) * y, mul_mem_symmetricHomogeneousSubmodule x.2 y.2⟩
+  ⟨(x : MvPolynomial σ R) * y, mul_mem_symmetricHomogeneousSubmodule x.property y.property⟩
 
 private lemma skewSchurPoly_ofPartition_eq_sum_lr {R : Type*} [CommSemiring R] {a b : ℕ}
     (lam : (a + b).Partition) (ν : b.Partition) (d : ℕ) :
@@ -445,7 +450,7 @@ private lemma skewSchurPoly_ofPartition_eq_sum_lr {R : Type*} [CommSemiring R] {
   · rw [TauCeti.skewSchurPoly_eq_zero_of_not_le hle]
     symm; refine Finset.sum_eq_zero fun α _ ↦ ?_
     have : IsEmpty (LRTableau (ofPartition ν) (ofPartition lam) (ofPartition α)) :=
-      ⟨fun T ↦ hle T.1.le⟩
+      ⟨fun T ↦ hle T.val.le⟩
     rw [Nat.card_of_isEmpty, Nat.cast_zero, zero_smul]
 
 /-- **Power-sum action of the internal Kronecker product**: for every commutative ring `R`,
@@ -461,13 +466,13 @@ theorem internalKroneckerMul_psumPart_left
         ⟨psumPart σ R ρ, TauCeti.psumPart_mem_symmetricHomogeneousSubmodule R ρ⟩ := by
   have hkp (μ ν : { ν // ν.parts.card ≤ Fintype.card σ }) :=
     PaperLib.RepresentationTheory.SymmetricGroup.hallInner_internalKroneckerMul_schurPoly_psumPart
-      (R := R) h μ.1 ν.1 ρ
+      (R := R) h μ.val ν.val ρ
   have heq : internalKroneckerMul σ R n h (symPsum σ R ρ) =
       ((hallInner σ R n).flip (symPsum σ R ρ)).smulRight (symPsum σ R ρ) :=
     (schurPolyBasis σ R n).ext fun μ ↦ (schurPolyBasis σ R n).ext_elem fun ν ↦ by
       rw [← TauCeti.hallInner_schurPolyBasis_right, ← TauCeti.hallInner_schurPolyBasis_right]
-      have hμ : schurPolyBasis σ R n μ = symSchur σ R μ.1 := Subtype.ext (coe_schurPolyBasis μ)
-      have hν : schurPolyBasis σ R n ν = symSchur σ R ν.1 := Subtype.ext (coe_schurPolyBasis ν)
+      have hμ : schurPolyBasis σ R n μ = symSchur σ R μ.val := Subtype.ext (coe_schurPolyBasis μ)
+      have hν : schurPolyBasis σ R n ν = symSchur σ R ν.val := Subtype.ext (coe_schurPolyBasis ν)
       change hallInner σ R n (internalKroneckerMul σ R n h (symPsum σ R ρ)
           (schurPolyBasis σ R n μ)) (schurPolyBasis σ R n ν) =
         hallInner σ R n (hallInner σ R n (schurPolyBasis σ R n μ) (symPsum σ R ρ) •
@@ -514,12 +519,12 @@ private lemma map_internalKroneckerMul {σ R S : Type*} [Fintype σ] [CommRing R
     {n : ℕ} (h : n ≤ Fintype.card σ) (φ : R →+* S)
     (x y : symmetricHomogeneousSubmodule σ R n) :
     MvPolynomial.map φ (internalKroneckerMul σ R n h x y : MvPolynomial σ R) =
-      (internalKroneckerMul σ S n h ⟨MvPolynomial.map φ x, map_mem_symHom φ x.2⟩
-        ⟨MvPolynomial.map φ y, map_mem_symHom φ y.2⟩ : MvPolynomial σ S) := by
+      (internalKroneckerMul σ S n h ⟨MvPolynomial.map φ x, map_mem_symHom φ x.property⟩
+        ⟨MvPolynomial.map φ y, map_mem_symHom φ y.property⟩ : MvPolynomial σ S) := by
   have hlin (z : symmetricHomogeneousSubmodule σ R n) :
-      (⟨MvPolynomial.map φ (z : MvPolynomial σ R), map_mem_symHom φ z.2⟩ :
+      (⟨MvPolynomial.map φ (z : MvPolynomial σ R), map_mem_symHom φ z.property⟩ :
         symmetricHomogeneousSubmodule σ S n) =
-        ∑ μ, φ ((schurPolyBasis σ R n).repr z μ) • symSchur σ S μ.1 := by
+        ∑ μ, φ ((schurPolyBasis σ R n).repr z μ) • symSchur σ S μ.val := by
     apply Subtype.ext; change MvPolynomial.map φ (z : MvPolynomial σ R) = _
     conv_lhs => rw [← (schurPolyBasis σ R n).sum_repr z]
     rw [Submodule.coe_sum, map_sum, Submodule.coe_sum]
@@ -638,7 +643,7 @@ theorem coe_internalKroneckerMul_mul_schurPoly
     (f₂ : symmetricHomogeneousSubmodule (Fin d) R b) (lam : (a + b).Partition) :
     (internalKroneckerMul (Fin d) R (a + b) (by simpa using hd)
         ⟨(f₁ : MvPolynomial (Fin d) R) * (f₂ : MvPolynomial (Fin d) R),
-          mul_mem_symmetricHomogeneousSubmodule f₁.2 f₂.2⟩
+          mul_mem_symmetricHomogeneousSubmodule f₁.property f₂.property⟩
         ⟨schurPoly (Fin d) R lam, schurPoly_mem_symmetricHomogeneousSubmodule lam⟩ :
         MvPolynomial (Fin d) R) =
       ∑ ν : b.Partition,
@@ -660,48 +665,49 @@ theorem coe_internalKroneckerMul_mul_schurPoly
   refine coe_internalKroneckerMul_mul_schurPoly_basis_ext hd
     (schurPolyBasis (Fin d) R a) (schurPolyBasis (Fin d) R b) lam (fun τ μ ↦ ?_) f₁ f₂
   have hint : (internalKroneckerMul (Fin d) ℤ (a + b) (by simpa using hd)
-      (symMul (symSchur (Fin d) ℤ τ.1) (symSchur (Fin d) ℤ μ.1)) (symSchur (Fin d) ℤ lam) :
+      (symMul (symSchur (Fin d) ℤ τ.val) (symSchur (Fin d) ℤ μ.val)) (symSchur (Fin d) ℤ lam) :
       MvPolynomial (Fin d) ℤ) =
     ∑ ν : b.Partition,
-      (internalKroneckerMul (Fin d) ℤ a (by simp; omega) (symSchur (Fin d) ℤ τ.1)
+      (internalKroneckerMul (Fin d) ℤ a (by simp; omega) (symSchur (Fin d) ℤ τ.val)
           (symSkew d ℤ lam ν) : MvPolynomial (Fin d) ℤ) *
-      (internalKroneckerMul (Fin d) ℤ b (by simp; omega) (symSchur (Fin d) ℤ μ.1)
+      (internalKroneckerMul (Fin d) ℤ b (by simp; omega) (symSchur (Fin d) ℤ μ.val)
           (symSchur (Fin d) ℤ ν) : MvPolynomial (Fin d) ℤ) := by
     refine MvPolynomial.map_injective (Int.castRingHom ℚ) Int.cast_injective ?_
     rw [map_internalKroneckerMul, map_sum]
     have hl : (⟨MvPolynomial.map (Int.castRingHom ℚ)
-        (symMul (symSchur (Fin d) ℤ τ.1) (symSchur (Fin d) ℤ μ.1) : MvPolynomial (Fin d) ℤ),
-        map_mem_symHom _ (symMul (symSchur (Fin d) ℤ τ.1) (symSchur (Fin d) ℤ μ.1)).2⟩ :
+        (symMul (symSchur (Fin d) ℤ τ.val) (symSchur (Fin d) ℤ μ.val) : MvPolynomial (Fin d) ℤ),
+        map_mem_symHom _ (symMul (symSchur (Fin d) ℤ τ.val) (symSchur (Fin d) ℤ μ.val)).property⟩ :
         symmetricHomogeneousSubmodule (Fin d) ℚ (a + b)) =
-        symMul (symSchur (Fin d) ℚ τ.1) (symSchur (Fin d) ℚ μ.1) := by
+        symMul (symSchur (Fin d) ℚ τ.val) (symSchur (Fin d) ℚ μ.val) := by
       apply Subtype.ext
-      change MvPolynomial.map (Int.castRingHom ℚ) (schurPoly _ _ τ.1 * schurPoly _ _ μ.1) = _
+      change MvPolynomial.map (Int.castRingHom ℚ) (schurPoly _ _ τ.val * schurPoly _ _ μ.val) = _
       rw [map_mul, TauCeti.map_schurPoly, TauCeti.map_schurPoly]
     have hr : (⟨MvPolynomial.map (Int.castRingHom ℚ) (schurPoly (Fin d) ℤ lam),
-        map_mem_symHom _ (symSchur (Fin d) ℤ lam).2⟩ :
+        map_mem_symHom _ (symSchur (Fin d) ℤ lam).property⟩ :
         symmetricHomogeneousSubmodule (Fin d) ℚ (a + b)) =
         symSchur (Fin d) ℚ lam := Subtype.ext (TauCeti.map_schurPoly _ _)
-    rw [hl, hr, hrat (symSchur (Fin d) ℚ τ.1) (symSchur (Fin d) ℚ μ.1)]
+    rw [hl, hr, hrat (symSchur (Fin d) ℚ τ.val) (symSchur (Fin d) ℚ μ.val)]
     refine Finset.sum_congr rfl fun ν _ ↦ ?_
     rw [map_mul, map_internalKroneckerMul, map_internalKroneckerMul]
     congr 2 <;> apply Subtype.ext <;> simp only [TauCeti.map_schurPoly, TauCeti.map_skewSchurPoly]
   have hmap := congrArg (MvPolynomial.map (Int.castRingHom R)) hint
   rw [map_internalKroneckerMul, map_sum] at hmap
-  have hτ : schurPolyBasis (Fin d) R a τ = symSchur (Fin d) R τ.1 :=
+  have hτ : schurPolyBasis (Fin d) R a τ = symSchur (Fin d) R τ.val :=
     Subtype.ext (coe_schurPolyBasis τ)
-  have hμ : schurPolyBasis (Fin d) R b μ = symSchur (Fin d) R μ.1 :=
+  have hμ : schurPolyBasis (Fin d) R b μ = symSchur (Fin d) R μ.val :=
     Subtype.ext (coe_schurPolyBasis μ)
-  have hprod : symMul (symSchur (Fin d) R τ.1) (symSchur (Fin d) R μ.1) =
+  have hprod : symMul (symSchur (Fin d) R τ.val) (symSchur (Fin d) R μ.val) =
       ⟨MvPolynomial.map (Int.castRingHom R)
-        (symMul (symSchur (Fin d) ℤ τ.1) (symSchur (Fin d) ℤ μ.1) : MvPolynomial (Fin d) ℤ),
-        map_mem_symHom _ (symMul (symSchur (Fin d) ℤ τ.1) (symSchur (Fin d) ℤ μ.1)).2⟩ := by
+        (symMul (symSchur (Fin d) ℤ τ.val) (symSchur (Fin d) ℤ μ.val) : MvPolynomial (Fin d) ℤ),
+        map_mem_symHom _ (symMul (symSchur (Fin d) ℤ τ.val) (symSchur
+            (Fin d) ℤ μ.val)).property⟩ := by
     apply Subtype.ext
-    change schurPoly _ _ τ.1 * schurPoly _ _ μ.1 =
-      MvPolynomial.map (Int.castRingHom R) (schurPoly _ _ τ.1 * schurPoly _ _ μ.1)
+    change schurPoly _ _ τ.val * schurPoly _ _ μ.val =
+      MvPolynomial.map (Int.castRingHom R) (schurPoly _ _ τ.val * schurPoly _ _ μ.val)
     rw [map_mul, TauCeti.map_schurPoly, TauCeti.map_schurPoly]
   have hlam : symSchur (Fin d) R lam =
       ⟨MvPolynomial.map (Int.castRingHom R) (schurPoly (Fin d) ℤ lam),
-        map_mem_symHom _ (symSchur (Fin d) ℤ lam).2⟩ :=
+        map_mem_symHom _ (symSchur (Fin d) ℤ lam).property⟩ :=
     Subtype.ext (TauCeti.map_schurPoly lam (Int.castRingHom R)).symm
   rw [hτ, hμ, hprod, hlam, hmap]
   refine Finset.sum_congr rfl fun ν _ ↦ ?_
@@ -716,7 +722,7 @@ theorem coe_internalKroneckerMul_hsymm_mul_schurPoly
     (internalKroneckerMul (Fin d) R (a + b) (by simpa using hd)
         ⟨hsymm (Fin d) R a * (f : MvPolynomial (Fin d) R),
           mul_mem_symmetricHomogeneousSubmodule (mem_symmetricHomogeneousSubmodule.mpr
-            ⟨hsymm_isSymmetric (Fin d) R a, isHomogeneous_hsymm a⟩) f.2⟩
+            ⟨hsymm_isSymmetric (Fin d) R a, isHomogeneous_hsymm a⟩) f.property⟩
         ⟨schurPoly (Fin d) R lam, schurPoly_mem_symmetricHomogeneousSubmodule lam⟩ :
         MvPolynomial (Fin d) R) =
       ∑ ν : b.Partition,
@@ -1063,7 +1069,7 @@ theorem hallInner_chainSkewSchurPoly_le_internalKroneckerMul
     ⟨schurPoly (Fin d) R lam, schurPoly_mem_symmetricHomogeneousSubmodule lam⟩
   let ch : symmetricHomogeneousSubmodule (Fin d) R α.sum :=
     ⟨chainSkewSchurPoly d R c, chainSkewSchurPoly_mem_symmetricHomogeneousSubmodule d R hc rfl⟩
-  have hdiff := IsSchurPositive.hallInner_schurPoly_nonneg (by simpa using hd) (lhs - ch).2
+  have hdiff := IsSchurPositive.hallInner_schurPoly_nonneg (by simpa using hd) (lhs - ch).property
     (isSchurPositive_internalKroneckerMul_hsymmList_sub_chain (R := R) α hd lam hc) γ
   rw [Subtype.coe_eta, map_sub, LinearMap.sub_apply, sub_nonneg] at hdiff; exact hdiff
 
@@ -1103,7 +1109,8 @@ theorem hallInner_chainSkewSchurPoly_le_internalKroneckerMul_hsymmPart
       · rw [← Fin.sum_univ_getElem]; exact Finset.sum_congr rfl fun i _ ↦ hvc'.2.2.2 i
       · exact μ.sum_sort_parts
     have hsp := isSchurPositive_chainSkewSchurPoly d R c'; rwa [hsum] at hsp
-  have hdiff := IsSchurPositive.hallInner_schurPoly_nonneg (by simpa using hd) (lhs - ch).2 hpos γ
+  have hdiff := IsSchurPositive.hallInner_schurPoly_nonneg (by simpa using hd) (lhs -
+      ch).property hpos γ
   rw [Subtype.coe_eta, map_sub, LinearMap.sub_apply, sub_nonneg] at hdiff; exact hdiff
 
 end SchurPositive
@@ -1440,14 +1447,14 @@ theorem exists_injective_intertwiningMap_ones_three_singletonSecondRow
     TauCeti.Nat.Partition.sort_parts_singletonSecondRow 1
   have hlen : (μ.parts.sort (· ≥ ·)).length = 2 := by rw [hsort]; rfl
   let c : Fin ((μ.parts.sort (· ≥ ·)).length + 1) → YoungDiagram := fun j ↦
-    if j.1 = 0 then witnessHook21 else if j.1 = 1 then witnessBox1 else ⊥
+    if j.val = 0 then witnessHook21 else if j.val = 1 then witnessBox1 else ⊥
   have hc : IsDiagramChain (ofPartition μ) (μ.parts.sort (· ≥ ·)) c := by
     refine ⟨rfl, by simp [c, hlen], fun i ↦ ?_, fun i ↦ ?_⟩
-    · rcases (by have := i.isLt; omega : i.1 = 0 ∨ i.1 = 1) with h0 | h1
+    · rcases (by have := i.isLt; omega : i.val = 0 ∨ i.val = 1) with h0 | h1
       · simp only [c, Fin.val_succ, Fin.val_castSucc, h0, ↓reduceIte, zero_add, Nat.one_ne_zero]
         exact interlacedBy_singletonSecondRow_one_ones_one.le
       · simp [c, h1]
-    · rcases (by have := i.isLt; omega : i.1 = 0 ∨ i.1 = 1) with h0 | h1
+    · rcases (by have := i.isLt; omega : i.val = 0 ∨ i.val = 1) with h0 | h1
       · have hget : (μ.parts.sort (· ≥ ·))[i] = 2 := by simp [hsort, h0]
         simp only [c, Fin.val_succ, Fin.val_castSucc, h0, ↓reduceIte, zero_add, Nat.one_ne_zero,
           hget, witnessHook21, witnessBox1, card_ofPartition]

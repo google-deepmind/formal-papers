@@ -47,6 +47,12 @@ quadratic functions `q ⬝ᵥ (P *ᵥ q) + w ⬝ᵥ q + c` into linear matrix fu
   `Optimization.trace_homogenizeQuadMatrix_nonpos_iff`,
   `Optimization.trace_homogenizeQuadMatrix_le_iff`,
   `Optimization.trace_homogenizeQuadMatrix_eq_zero_iff`.
+
+## References
+
+* Liangxin Qian, Jun Zhao, *User Association and Resource Allocation in Large Language Model
+  Based Mobile Edge Computing System over 6G Wireless Communications*, arXiv:2310.17872 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

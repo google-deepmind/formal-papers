@@ -46,6 +46,12 @@ This module develops the flux-form discrete advection-diffusion difference opera
 * `NumericalAnalysis.fluxAdvDiffOp_outer_remainder_le`,
   `NumericalAnalysis.inv_mul_fluxAdvDiffOp_outer_remainder_le`,
   `NumericalAnalysis.outerMultiscale_linearRates_witness`.
+
+## References
+
+* Eleonora Agostinelli, Keith L. Chambers, Helen M. Byrne, Mohit P. Dalwadi, *A multiscale
+  discrete-to-continuum framework for structured population models*, arXiv:2603.15217 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

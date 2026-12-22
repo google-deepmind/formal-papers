@@ -321,14 +321,14 @@ with `1 ≤ k` and `k < n`, `X ⟨k, hk⟩` is sublinearly independent from the 
 `(X 0, …, X (k - 1))`. -/
 def IsFinSeqSublinearIndep {n : ℕ} (ε : (Ω →ᵇ ℝ) → ℝ) (X : Fin n → Ω →ᵇ ℝ) : Prop :=
   ∀ (k : ℕ) (hk : k < n), 1 ≤ k →
-    IsSublinearIndep ε (bcfTuple fun i : Fin k ↦ X ⟨i.1, i.2.trans hk⟩).toContinuousMap
+    IsSublinearIndep ε (bcfTuple fun i : Fin k ↦ X ⟨i.val, i.isLt.trans hk⟩).toContinuousMap
       (X ⟨k, hk⟩).toContinuousMap
 
 /-- Definitional equation unfolding `IsFinSeqSublinearIndep ε X`. -/
 theorem isFinSeqSublinearIndep_def {n : ℕ} (ε : (Ω →ᵇ ℝ) → ℝ) (X : Fin n → Ω →ᵇ ℝ) :
     IsFinSeqSublinearIndep ε X =
       (∀ (k : ℕ) (hk : k < n), 1 ≤ k →
-        IsSublinearIndep ε (bcfTuple fun i : Fin k ↦ X ⟨i.1, i.2.trans hk⟩).toContinuousMap
+        IsSublinearIndep ε (bcfTuple fun i : Fin k ↦ X ⟨i.val, i.isLt.trans hk⟩).toContinuousMap
           (X ⟨k, hk⟩).toContinuousMap) := by rfl
 
 /-- Unfolded predicate characterization of `IsFinSeqSublinearIndep ε X`. -/
@@ -336,14 +336,14 @@ theorem isFinSeqSublinearIndep_def {n : ℕ} (ε : (Ω →ᵇ ℝ) → ℝ) (X :
     {X : Fin n → Ω →ᵇ ℝ} :
     IsFinSeqSublinearIndep ε X ↔
       ∀ (k : ℕ) (hk : k < n), 1 ≤ k →
-        IsSublinearIndep ε (bcfTuple fun i : Fin k ↦ X ⟨i.1, i.2.trans hk⟩).toContinuousMap
+        IsSublinearIndep ε (bcfTuple fun i : Fin k ↦ X ⟨i.val, i.isLt.trans hk⟩).toContinuousMap
           (X ⟨k, hk⟩).toContinuousMap := by rfl
 
 /-- Restricting a finite sequentially sublinearly independent family to an initial prefix `m ≤ n`
 preserves `IsFinSeqSublinearIndep`. -/
 theorem IsFinSeqSublinearIndep.take {m n : ℕ} (hmn : m ≤ n) {ε : (Ω →ᵇ ℝ) → ℝ}
     {X : Fin n → Ω →ᵇ ℝ} (hX : IsFinSeqSublinearIndep ε X) :
-    IsFinSeqSublinearIndep ε (fun i : Fin m ↦ X ⟨i.1, i.2.trans_le hmn⟩) :=
+    IsFinSeqSublinearIndep ε (fun i : Fin m ↦ X ⟨i.val, i.isLt.trans_le hmn⟩) :=
   fun k hk hk1 ↦ hX k (hk.trans_le hmn) hk1
 
 /-- Coordinatewise negation preserves `IsFinSeqSublinearIndep`. -/
@@ -357,27 +357,27 @@ theorem IsFinSeqSublinearIndep.neg {n : ℕ} {ε : (Ω →ᵇ ℝ) → ℝ} {X :
 is sublinearly independent from `(X 0, …, X (k - 1))`. -/
 def IsSeqSublinearIndep (ε : (Ω →ᵇ ℝ) → ℝ) (X : ℕ → Ω →ᵇ ℝ) : Prop :=
   ∀ k : ℕ, 1 ≤ k →
-    IsSublinearIndep ε (bcfTuple fun i : Fin k ↦ X i.1).toContinuousMap (X k).toContinuousMap
+    IsSublinearIndep ε (bcfTuple fun i : Fin k ↦ X i.val).toContinuousMap (X k).toContinuousMap
 
 /-- Definitional equation unfolding `IsSeqSublinearIndep ε X`. -/
 theorem isSeqSublinearIndep_def (ε : (Ω →ᵇ ℝ) → ℝ) (X : ℕ → Ω →ᵇ ℝ) :
     IsSeqSublinearIndep ε X =
       (∀ k : ℕ, 1 ≤ k →
-        IsSublinearIndep ε (bcfTuple fun i : Fin k ↦ X i.1).toContinuousMap
+        IsSublinearIndep ε (bcfTuple fun i : Fin k ↦ X i.val).toContinuousMap
           (X k).toContinuousMap) := by rfl
 
 /-- Unfolded predicate characterization of `IsSeqSublinearIndep ε X`. -/
 @[simp, grind =] theorem isSeqSublinearIndep_iff {ε : (Ω →ᵇ ℝ) → ℝ} {X : ℕ → Ω →ᵇ ℝ} :
     IsSeqSublinearIndep ε X ↔
       ∀ k : ℕ, 1 ≤ k →
-        IsSublinearIndep ε (bcfTuple fun i : Fin k ↦ X i.1).toContinuousMap
+        IsSublinearIndep ε (bcfTuple fun i : Fin k ↦ X i.val).toContinuousMap
           (X k).toContinuousMap := by rfl
 
 /-- Every initial `n`-tuple `(X 0, …, X (n - 1))` of a sequentially sublinearly independent
 sequence `X : ℕ → Ω →ᵇ ℝ` satisfies `IsFinSeqSublinearIndep`. -/
 theorem IsSeqSublinearIndep.isFinSeqSublinearIndep {ε : (Ω →ᵇ ℝ) → ℝ} {X : ℕ → Ω →ᵇ ℝ}
     (hX : IsSeqSublinearIndep ε X) (n : ℕ) :
-    IsFinSeqSublinearIndep ε (fun i : Fin n ↦ X i.1) :=
+    IsFinSeqSublinearIndep ε (fun i : Fin n ↦ X i.val) :=
   fun k _ hk1 ↦ hX k hk1
 
 /-- Coordinatewise negation preserves `IsSeqSublinearIndep`. -/
@@ -404,14 +404,15 @@ private noncomputable def bcfClampPiBox {k : ℕ} (M N : ℝ) (hM : 0 ≤ M) (hN
   let hN' : -N ≤ N := by linarith
   let g : C((Fin k → ℝ) × ℝ, K) :=
     ⟨fun p ↦ ⟨(fun i ↦ (Set.projIcc (-M) M hM' (p.1 i) : ℝ), (Set.projIcc (-N) N hN' p.2 : ℝ)),
-        ⟨fun i _ ↦ (Set.projIcc (-M) M hM' (p.1 i)).2, (Set.projIcc (-N) N hN' p.2).2⟩⟩,
+        ⟨fun i _ ↦ (Set.projIcc (-M) M hM' (p.1 i)).property, (Set.projIcc
+            (-N) N hN' p.2).property⟩⟩,
       Continuous.subtype_mk
-        ((continuous_pi fun i ↦ continuous_subtype_val.comp
+        ((continuous_pi fun i ↦ continuous_subtypeVal.comp
             ((continuous_projIcc (h := hM')).comp
               ((continuous_apply i).comp continuous_fst))).prodMk
-          (continuous_subtype_val.comp ((continuous_projIcc (h := hN')).comp continuous_snd))) _⟩
+          (continuous_subtypeVal.comp ((continuous_projIcc (h := hN')).comp continuous_snd))) _⟩
   (BoundedContinuousFunction.mkOfCompact
-    ⟨fun q : K ↦ f q.1, hf.comp continuous_subtype_val⟩).compContinuous g
+    ⟨fun q : K ↦ f q.val, hf.comp continuous_subtypeVal⟩).compContinuous g
 
 private lemma bcfClampPiBox_eq_of_le {k : ℕ} {M N : ℝ} (hM : 0 ≤ M) (hN : 0 ≤ N)
     {f : (Fin k → ℝ) × ℝ → ℝ} (hf : Continuous f) {v : Fin k → ℝ} {y : ℝ}
@@ -434,7 +435,7 @@ noncomputable def bcfCompContinuous₂ {V₁ V₂ : Type*}
   have : CompactSpace K := isCompact_iff_compactSpace.mp
     ((isCompact_closedBall 0 ‖X‖).prod (isCompact_closedBall 0 ‖Y‖))
   (BoundedContinuousFunction.mkOfCompact
-    ⟨fun q : K ↦ f q.1, hf.comp continuous_subtype_val⟩).compContinuous
+    ⟨fun q : K ↦ f q.val, hf.comp continuous_subtypeVal⟩).compContinuous
     ⟨fun ω ↦ ⟨(X ω, Y ω),
         ⟨Metric.mem_closedBall.mpr (by simpa [dist_zero_right] using X.norm_coe_le_norm ω),
          Metric.mem_closedBall.mpr (by simpa [dist_zero_right] using Y.norm_coe_le_norm ω)⟩⟩,
@@ -462,8 +463,8 @@ noncomputable def bcfSliceContinuous {V₁ V₂ : Type*} [TopologicalSpace V₁]
   let K₂ : Set V₂ := Metric.closedBall 0 ‖Y‖
   have : CompactSpace K₂ := isCompact_iff_compactSpace.mp (isCompact_closedBall 0 ‖Y‖)
   (BoundedContinuousFunction.mkOfCompact
-    ⟨fun q : K₂ ↦ f (x, q.1),
-      hf.comp (continuous_const.prodMk continuous_subtype_val)⟩).compContinuous
+    ⟨fun q : K₂ ↦ f (x, q.val),
+      hf.comp (continuous_const.prodMk continuous_subtypeVal)⟩).compContinuous
     ⟨fun ω' ↦ ⟨Y ω', Metric.mem_closedBall.mpr
         (by simpa [dist_zero_right] using Y.norm_coe_le_norm ω')⟩,
       Y.continuous.subtype_mk _⟩
@@ -490,7 +491,7 @@ noncomputable def IsSublinearExpectation.bcfIteratedSliceContinuous {V₁ V₂ :
   have : CompactSpace K := isCompact_iff_compactSpace.mp
     ((isCompact_closedBall 0 ‖X‖).prod (isCompact_closedBall 0 ‖Y‖))
   let fK : K →ᵇ ℝ :=
-    BoundedContinuousFunction.mkOfCompact ⟨fun q : K ↦ f q.1, hf.comp continuous_subtype_val⟩
+    BoundedContinuousFunction.mkOfCompact ⟨fun q : K ↦ f q.val, hf.comp continuous_subtypeVal⟩
   BoundedContinuousFunction.ofNormedAddCommGroup
     (fun ω ↦ ε (bcfSliceContinuous f hf Y (X ω)))
     (continuous_eval_slice_proper hε hf X Y (bcfSliceContinuous f hf Y) fun _ _ ↦ rfl) ‖fK‖
@@ -857,7 +858,7 @@ theorem asymmetrySublinearExp_eq_bcfUpperExpectation :
     asymmetrySublinearExp = bcfUpperExpectation asymmetryCredalSet := by
   ext Z
   rw [bcfUpperExpectation_apply, upperExpectation_apply, asymmetryCredalSet_def, Set.image_pair,
-    csSup_pair, integral_asymmetryP0_prod_Q, integral_asymmetryP1_prod_Q]
+    sSup_pair, integral_asymmetryP0_prod_Q, integral_asymmetryP1_prod_Q]
   rfl
 
 /-- `asymmetrySublinearExp` is a sublinear expectation relative to `1` on `(Fin 3 × Fin 2) →ᵇ ℝ`. -/

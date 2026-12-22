@@ -36,6 +36,11 @@ Murray–von Neumann comparison on $\mathcal{P}(A)$.
   `CStarAlgebra.cuntzEquiv_iff_murrayVonNeumannSubequiv_and`,
   `CStarAlgebra.cfcₙ_plateauFun_of_isStarProjection`: spectral-gap recovery, exact agreement of
   Cuntz and Murray–von Neumann comparison on projections, and plateau idempotence on projections.
+
+## References
+
+* Jamie Bell, *Nonamenable groups whose reduced group C*-algebras are not pure*,
+  arXiv:2609.10653 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -193,15 +198,9 @@ private lemma corner_quasispectrum_gap {p z : A} (hp : IsStarProjection p) (hz :
     (hpz : p * z = z) (hzp : z * p = z) : ∀ t ∈ quasispectrum ℝ z, t = 0 ∨ 1 - ‖z - p‖ ≤ t := by
   let α : ℝ := 1 - ‖z - p‖; have hz_sa : IsSelfAdjoint z := hz.isSelfAdjoint
   have hcomm_zp : Commute z p := hzp.trans hpz.symm; have hpz_le : p - z ≤ ‖z - p‖ • p := by
-    rw [← Unitization.inr_le_inr_iff, Unitization.inr_sub, Unitization.inr_smul]
-    have h2 := ((hp.isSelfAdjoint.sub hz_sa).inr ℂ).le_algebraMap_norm_self
-    rw [Unitization.norm_inr, norm_sub_rev] at h2
-    rw [show (p - z : A⁺¹) = (p : A⁺¹) * ((p - z : A) : A⁺¹) * (p : A⁺¹) by
-      rw [← Unitization.inr_mul, ← Unitization.inr_mul, mul_sub, sub_mul,
-        hp.isIdempotentElem.eq, hp.isIdempotentElem.eq, hpz, hzp, Unitization.inr_sub]]
-    simpa [Algebra.algebraMap_eq_smul_one, mul_smul_comm, smul_mul_assoc,
-      ← Unitization.inr_mul, hp.isIdempotentElem.eq] using
-      (hp.isSelfAdjoint.inr ℂ).conjugate_le_conjugate h2
+    simpa [hp.isSelfAdjoint.star_eq, mul_sub, sub_mul, hp.isIdempotentElem.eq, hpz, hzp,
+      norm_sub_rev] using
+      CStarAlgebra.star_left_conjugate_le_norm_smul p (p - z) (hp.isSelfAdjoint.sub hz_sa)
   have hαp_le_z : α • p ≤ z := by
     dsimp [α]; rw [sub_smul, one_smul, sub_le_iff_le_add]
     exact (sub_le_iff_le_add.mp hpz_le).trans_eq (add_comm _ _)

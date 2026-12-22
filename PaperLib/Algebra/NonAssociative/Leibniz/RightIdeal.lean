@@ -29,6 +29,11 @@ algebras over arbitrary commutative rings under standard Lean axioms.
 - `RightLeibnizIdeal.instHasQuotient`, `RightLeibnizIdeal.Quotient`, `RightLeibnizIdeal.mkQ`,
   `RightLeibnizIdeal.liftQ`, `RightLeibnizIdeal.mapQ`: quotient right Leibniz algebras and their
   universal factorization properties.
+
+## References
+
+* Ivan Kaygorodov, Karimbergen Kudaybergenov, Inomjon Yuldashev, *Local derivations of
+  semisimple Leibniz algebras*, arXiv:2202.00305 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -343,7 +348,7 @@ instance instSMulMemClass : SMulMemClass (RightLeibnizSubalgebra R A) R A where
 /-- Every right Leibniz subalgebra is a right Leibniz ring under the restricted operations. -/
 instance instRightLeibnizRing (K : RightLeibnizSubalgebra R A) : RightLeibnizRing ↥K where
   toAddCommGroup := inferInstanceAs (AddCommGroup ↥K)
-  bracket x y := ⟨⁅x.1, y.1⁆, K.lie_mem' x.2 y.2⟩
+  bracket x y := ⟨⁅x.val, y.val⁆, K.lie_mem' x.property y.property⟩
   add_lie _ _ _ := Subtype.ext (RightLeibnizRing.add_lie _ _ _)
   lie_add _ _ _ := Subtype.ext (RightLeibnizRing.lie_add _ _ _)
   lie_leibniz _ _ _ := Subtype.ext (RightLeibnizRing.lie_leibniz _ _ _)
@@ -473,13 +478,13 @@ theorem incl_injective (K : RightLeibnizSubalgebra R A) : Function.Injective K.i
 @[instance_reducible]
 def toLieRingOfLieSelf (K : RightLeibnizSubalgebra R A) (h : ∀ x ∈ K, ⁅x, x⁆ = 0) :
     LieRing ↥K :=
-  RightLeibnizRing.toLieRingOfLieSelf fun x ↦ Subtype.ext (h x.1 x.2)
+  RightLeibnizRing.toLieRingOfLieSelf fun x ↦ Subtype.ext (h x.val x.property)
 
 /-- A right Leibniz subalgebra on which all diagonal brackets vanish is a Lie `R`-algebra. -/
 @[instance_reducible]
 def toLieAlgebraOfLieSelf (K : RightLeibnizSubalgebra R A) (h : ∀ x ∈ K, ⁅x, x⁆ = 0) :
     @LieAlgebra R ↥K _ (K.toLieRingOfLieSelf h) :=
-  RightLeibnizAlgebra.toLieAlgebraOfLieSelf fun x ↦ Subtype.ext (h x.1 x.2)
+  RightLeibnizAlgebra.toLieAlgebraOfLieSelf fun x ↦ Subtype.ext (h x.val x.property)
 
 end Basic
 
@@ -575,7 +580,7 @@ instance instSMulMemClass : SMulMemClass (RightLeibnizIdeal R A) R A where
 /-- Every right Leibniz ideal is a right Leibniz ring under the restricted operations. -/
 instance instRightLeibnizRing (I : RightLeibnizIdeal R A) : RightLeibnizRing ↥I where
   toAddCommGroup := inferInstanceAs (AddCommGroup ↥I)
-  bracket x y := ⟨⁅x.1, y.1⁆, I.lie_mem_left' x.2⟩
+  bracket x y := ⟨⁅x.val, y.val⁆, I.lie_mem_left' x.property⟩
   add_lie _ _ _ := Subtype.ext (RightLeibnizRing.add_lie _ _ _)
   lie_add _ _ _ := Subtype.ext (RightLeibnizRing.lie_add _ _ _)
   lie_leibniz _ _ _ := Subtype.ext (RightLeibnizRing.lie_leibniz _ _ _)
@@ -922,15 +927,15 @@ instance bracket : Bracket (A ⧸ I) (A ⧸ I) where
 instance rightLeibnizRing : RightLeibnizRing (A ⧸ I) where
   toAddCommGroup := addCommGroup I
   add_lie x y z := by
-    induction x, y, z using Quotient.inductionOn₃' with | _ a b c =>
+    induction x, y, z using Quotient.inductionOn₃ with | _ a b c =>
     have hm (u : A) : Quotient.mk'' u = (mk u : A ⧸ I) := rfl
     simp only [hm, ← mk_bracket]; exact congrArg mk (RightLeibnizRing.add_lie a b c)
   lie_add x y z := by
-    induction x, y, z using Quotient.inductionOn₃' with | _ a b c =>
+    induction x, y, z using Quotient.inductionOn₃ with | _ a b c =>
     have hm (u : A) : Quotient.mk'' u = (mk u : A ⧸ I) := rfl
     simp only [hm, ← mk_bracket]; exact congrArg mk (RightLeibnizRing.lie_add a b c)
   lie_leibniz x y z := by
-    induction x, y, z using Quotient.inductionOn₃' with | _ a b c =>
+    induction x, y, z using Quotient.inductionOn₃ with | _ a b c =>
     have hm (u : A) : Quotient.mk'' u = (mk u : A ⧸ I) := rfl
     simp only [hm, ← mk_bracket]
     exact congrArg mk (RightLeibnizRing.lie_leibniz a b c)
@@ -939,11 +944,11 @@ instance rightLeibnizRing : RightLeibnizRing (A ⧸ I) where
 instance rightLeibnizAlgebra : RightLeibnizAlgebra R (A ⧸ I) where
   toModule := module I
   smul_lie r x y := by
-    induction x, y using Quotient.inductionOn₂' with | _ a b =>
+    induction x, y using Quotient.inductionOn₂ with | _ a b =>
     have hm (u : A) : Quotient.mk'' u = (mk u : A ⧸ I) := rfl
     simp only [hm, ← mk_bracket]; exact congrArg mk (RightLeibnizAlgebra.smul_lie r a b)
   lie_smul r x y := by
-    induction x, y using Quotient.inductionOn₂' with | _ a b =>
+    induction x, y using Quotient.inductionOn₂ with | _ a b =>
     have hm (u : A) : Quotient.mk'' u = (mk u : A ⧸ I) := rfl
     simp only [hm, ← mk_bracket]; exact congrArg mk (RightLeibnizAlgebra.lie_smul r a b)
 
@@ -980,7 +985,7 @@ def liftQ {A₂ : Type w} [RightLeibnizRing A₂] [RightLeibnizAlgebra R A₂]
     RightLeibnizHom R (A ⧸ I) A₂ where
   toLinearMap := I.toSubmodule.liftQ f.toLinearMap (by rwa [← RightLeibnizHom.ker_toSubmodule])
   map_lie' x y := by
-    induction x, y using Quotient.inductionOn₂' with | _ a b =>
+    induction x, y using Quotient.inductionOn₂ with | _ a b =>
     change f ⁅a, b⁆ = ⁅f a, f b⁆; exact f.map_lie a b
 
 @[simp, grind =] theorem liftQ_apply {A₂ : Type w} [RightLeibnizRing A₂] [RightLeibnizAlgebra R A₂]

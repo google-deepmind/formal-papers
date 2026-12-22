@@ -40,6 +40,11 @@ cutting and knapsack problems over an arbitrary finite piece index type `ι : Ty
 - `Optimization.GuillotineProblem.optimalPlateProfit`,
   `Optimization.GuillotineProblem.optimalProfit`,
   `Optimization.GuillotineProblem.exists_optimal_packing`.
+
+## References
+
+* Henrique Becker, Olinto Araujo, Luciana S. Buriol, *Enhanced Formulation for Guillotine 2D
+  Cutting Problems*, arXiv:2111.06348 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

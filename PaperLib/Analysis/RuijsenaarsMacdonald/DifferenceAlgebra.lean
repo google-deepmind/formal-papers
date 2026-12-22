@@ -10,7 +10,9 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
 import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # Skew-Monoid Difference Operators, Regular Shift Loci, and Abstract Wronski Formulas
@@ -52,6 +54,12 @@ forward and
   `RuijsenaarsMacdonald.wronski_composition_eq`: algebra membership, Hessenberg determinant
   formulas, and
   composition expansion from an abstract Wronski recurrence.
+
+## References
+
+* Masatoshi Noumi, Ayako Sano, *An infinite family of higher-order difference operators that
+  commute with Ruijsenaars operators of type A*, arXiv:2012.03135 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -504,7 +512,7 @@ private lemma isOpen_dense_ne_zero_diff_shift {n : ℕ} {f : ℂ → ℂ}
     Complex.analyticOnNhd_univ_iff_differentiable.mpr hf_diff
   obtain ⟨z₀, hfz₀⟩ := hf_ne
   have hev : ∀ᶠ z in nhdsWithin (L p) {L p}ᶜ, f z ≠ 0 := Filter.not_frequently.mp fun h ↦
-    hfz₀ (hf_an.eqOn_zero_of_preconnected_of_frequently_eq_zero isPreconnected_univ
+    hfz₀ (AnalyticOnNhd.eqOn_zero_of_preconnected_of_frequently_eq_zero hf_an isPreconnected_univ
       (Set.mem_univ (L p)) h (Set.mem_univ z₀))
   have htend_add : Filter.Tendsto (fun t : ℂ ↦ L p + t) (nhdsWithin (0 : ℂ) {(0 : ℂ)}ᶜ)
       (nhdsWithin (L p) {L p}ᶜ) := by
@@ -558,8 +566,8 @@ def shiftAct (f : ℂ → ℂ) (n : ℕ) (δ : ℂ) :
       ((RegularShiftLocus f n δ → ℂ) →ₐ[ℂ] (RegularShiftLocus f n δ → ℂ)) where
   toFun μ :=
     { toFun := fun g x ↦
-        g ⟨fun i ↦ x.1 i + ((Multiplicative.toAdd μ) i : ℂ) * δ,
-          mem_regularShiftLocus_add_nsmul x.2 (Multiplicative.toAdd μ)⟩
+        g ⟨fun i ↦ x.val i + ((Multiplicative.toAdd μ) i : ℂ) * δ,
+          mem_regularShiftLocus_add_nsmul x.property (Multiplicative.toAdd μ)⟩
       map_one' := rfl
       map_mul' := fun _ _ ↦ rfl
       map_zero' := rfl
@@ -574,15 +582,15 @@ def shiftAct (f : ℂ → ℂ) (n : ℕ) (δ : ℂ) :
 theorem shiftAct_apply (f : ℂ → ℂ) (n : ℕ) (δ : ℂ) (μ : Multiplicative (Fin n → ℕ))
     (g : RegularShiftLocus f n δ → ℂ) (x : RegularShiftLocus f n δ) :
     shiftAct f n δ μ g x =
-      g ⟨fun i ↦ x.1 i + ((Multiplicative.toAdd μ) i : ℂ) * δ,
-        mem_regularShiftLocus_add_nsmul x.2 (Multiplicative.toAdd μ)⟩ := rfl
+      g ⟨fun i ↦ x.val i + ((Multiplicative.toAdd μ) i : ℂ) * δ,
+        mem_regularShiftLocus_add_nsmul x.property (Multiplicative.toAdd μ)⟩ := rfl
 
 /-- Evaluation of `Complex.shiftAct` at `Multiplicative.ofAdd μ` for `μ : Fin n → ℕ`. -/
 @[simp, grind =]
 theorem shiftAct_ofAdd_apply (f : ℂ → ℂ) (n : ℕ) (δ : ℂ) (μ : Fin n → ℕ)
     (g : RegularShiftLocus f n δ → ℂ) (x : RegularShiftLocus f n δ) :
     shiftAct f n δ (Multiplicative.ofAdd μ) g x =
-      g ⟨fun i ↦ x.1 i + (μ i : ℂ) * δ, mem_regularShiftLocus_add_nsmul x.2 μ⟩ := rfl
+      g ⟨fun i ↦ x.val i + (μ i : ℂ) * δ, mem_regularShiftLocus_add_nsmul x.property μ⟩ := rfl
 
 end RegularShiftLocus
 
@@ -599,8 +607,8 @@ theorem evalHom_shiftAct_injective {f : ℂ → ℂ} {n : ℕ} {δ : ℂ} (hδ :
   rw [injective_iff_map_eq_zero]
   intro D hD
   ext μ₀ x₀
-  let target : Fin n → ℂ := fun i ↦ x₀.1 i + (μ₀ i : ℂ) * δ
-  let g : Complex.RegularShiftLocus f n δ → ℂ := fun y ↦ if y.1 = target then 1 else 0
+  let target : Fin n → ℂ := fun i ↦ x₀.val i + (μ₀ i : ℂ) * δ
+  let g : Complex.RegularShiftLocus f n δ → ℂ := fun y ↦ if y.val = target then 1 else 0
   have hev : evalHom D g x₀ = 0 := by simp [hD]
   rw [evalHom_apply] at hev
   change (D.toFinsupp.sum fun μ c ↦ c * Complex.shiftAct f n δ (Multiplicative.ofAdd μ) g) x₀ = 0
@@ -610,13 +618,13 @@ theorem evalHom_shiftAct_injective {f : ℂ → ℂ} {n : ℕ} {δ : ℂ} (hδ :
       (D.toFinsupp μ * Complex.shiftAct f n δ (Multiplicative.ofAdd μ) g) x₀ =
         if μ = μ₀ then D.toFinsupp μ₀ x₀ else 0 := fun μ ↦ by
     simp only [Pi.mul_apply, Complex.shiftAct_ofAdd_apply, g]
-    have hiff : (fun i ↦ x₀.1 i + (μ i : ℂ) * δ) = target ↔ μ = μ₀ :=
+    have hiff : (fun i ↦ x₀.val i + (μ i : ℂ) * δ) = target ↔ μ = μ₀ :=
       ⟨fun h ↦ funext fun i ↦
         Nat.cast_injective (mul_right_cancel₀ hδ (add_left_cancel (congrFun h i))),
        fun h ↦ h ▸ rfl⟩
     by_cases hμ : μ = μ₀
     · subst hμ; simp [target]
-    · have hne : (fun i ↦ x₀.1 i + (μ i : ℂ) * δ) ≠ target := mt hiff.mp hμ
+    · have hne : (fun i ↦ x₀.val i + (μ i : ℂ) * δ) ≠ target := mt hiff.mp hμ
       simp [hμ, hne]
   simp only [hterm, Finset.sum_ite_eq', Finsupp.mem_support_iff, ne_eq] at hev
   by_cases hzero : D.toFinsupp μ₀ = 0 <;> simp_all
@@ -662,12 +670,12 @@ theorem wronski_mem_adjoin {n : ℕ} {D H : ℕ → R} {c : ℕ → ℕ → K}
     (hW : ∀ l : ℕ, 1 ≤ l →
       ∑ r ∈ Finset.range (l + 1), (-1 : K) ^ r • (c r (l - r) • (D r * H (l - r))) = 0)
     (l : ℕ) (hc : ∀ k : ℕ, 1 ≤ k → k ≤ l → c 0 k ≠ 0) :
-    H l ∈ Algebra.adjoin K (Set.range fun r : Fin n ↦ D (r.1 + 1)) := by
+    H l ∈ Algebra.adjoin K (Set.range fun r : Fin n ↦ D (r.val + 1)) := by
   induction l using Nat.strong_induction_on with
   | ind l ih =>
     rcases l with _ | m
     · rw [hH0]; exact Subalgebra.one_mem _
-    · set S := Algebra.adjoin K (Set.range fun r : Fin n ↦ D (r.1 + 1))
+    · set S := Algebra.adjoin K (Set.range fun r : Fin n ↦ D (r.val + 1))
       rw [wronski_succ_eq hD0 hW (hc (m + 1) (Nat.succ_pos m) le_rfl)]
       refine Subalgebra.sum_mem S fun r hr ↦ Subalgebra.smul_mem S (Subalgebra.smul_mem S ?_ _) _
       by_cases hrn : n < r + 1
@@ -686,49 +694,50 @@ private def wronskiEntry (D : ℕ → R) (c : ℕ → ℕ → K) (i j : ℕ) : R
   if i + 1 < j then 0 else (c (i + 1 - j) j / c 0 (i + 1)) • D (i + 1 - j)
 
 private def wronskiMat (D : ℕ → R) (c : ℕ → ℕ → K) (l : ℕ) : Matrix (Fin l) (Fin l) R :=
-  Matrix.of fun i j ↦ wronskiEntry D c i.1 j.1
+  Matrix.of fun i j ↦ wronskiEntry D c i.val j.val
 
 private lemma wronskiMat_submatrix_last_succAbove_det {D : ℕ → R} {c : ℕ → ℕ → K}
     (hD0 : D 0 = 1) {l : ℕ} (hc : ∀ k : ℕ, 1 ≤ k → k ≤ l + 1 → c 0 k ≠ 0)
     (j : Fin (l + 1)) :
     ((wronskiMat D c (l + 1)).submatrix Fin.castSucc j.succAbove).det =
-      (wronskiMat D c j.1).det := by
+      (wronskiMat D c j.val).det := by
   classical
   let A : Matrix (Fin l) (Fin l) R := (wronskiMat D c (l + 1)).submatrix Fin.castSucc j.succAbove
-  let p : Fin l → Prop := fun a ↦ a.1 < j.1
+  let p : Fin l → Prop := fun a ↦ a.val < j.val
   have htri : ∀ a : Fin l, p a → ∀ b : Fin l, ¬p b → A a b = 0 := fun a ha b hb ↦ by
     have hsucc : j.succAbove b = b.succ :=
-      Fin.succAbove_of_le_castSucc j b (by change j.1 ≤ b.1; exact Nat.le_of_not_lt hb)
+      Fin.succAbove_of_le_castSucc j b (by change j.val ≤ b.val; exact Nat.le_of_not_lt hb)
     simp only [A, Matrix.submatrix_apply, wronskiMat, Matrix.of_apply, wronskiEntry,
       Fin.val_castSucc, hsucc, Fin.val_succ]
-    simp [show a.1 + 1 < b.1 + 1 by omega]
+    simp [show a.val + 1 < b.val + 1 by omega]
   rw [Matrix.twoBlockTriangular_det' A p htri]
-  have h1 : (A.toSquareBlockProp p).det = (wronskiMat D c j.1).det := by
-    have hj_le : j.1 ≤ l := Nat.le_of_lt_succ j.2
-    let e : {a : Fin l // p a} ≃ Fin j.1 :=
-      ⟨fun a ↦ ⟨a.1.1, a.2⟩, fun b ↦ ⟨⟨b.1, lt_of_lt_of_le b.2 hj_le⟩, b.2⟩,
+  have h1 : (A.toBlock p p).det = (wronskiMat D c j.val).det := by
+    have hj_le : j.val ≤ l := Nat.le_of_lt_succ j.isLt
+    let e : {a : Fin l // p a} ≃ Fin j.val :=
+      ⟨fun a ↦ ⟨a.val.val, a.property⟩, fun b ↦ ⟨⟨b.val, lt_of_lt_of_le b.isLt hj_le⟩, b.isLt⟩,
        fun _ ↦ rfl, fun _ ↦ rfl⟩
     rw [← Matrix.det_reindex_self e]; congr 1; ext a b
-    let b' : Fin l := ⟨b.1, lt_of_lt_of_le b.2 hj_le⟩
+    let b' : Fin l := ⟨b.val, lt_of_lt_of_le b.isLt hj_le⟩
     have hsucc : j.succAbove b' = b'.castSucc :=
-      Fin.succAbove_of_castSucc_lt j b' (by change b.1 < j.1; exact b.2)
-    change wronskiEntry D c a.1 (j.succAbove b').1 = wronskiEntry D c a.1 b.1
+      Fin.succAbove_of_castSucc_lt j b' (by change b.val < j.val; exact b.isLt)
+    change wronskiEntry D c a.val (j.succAbove b').val = wronskiEntry D c a.val b.val
     rw [hsucc]; rfl
-  have h2 : (A.toSquareBlockProp fun a ↦ ¬p a).det = 1 := by
-    let B := A.toSquareBlockProp fun a ↦ ¬p a
+  have h2 : (A.toBlock (fun a ↦ ¬p a) (fun a ↦ ¬p a)).det = 1 := by
+    let B := A.toBlock (fun a ↦ ¬p a) (fun a ↦ ¬p a)
     have hB_lower : B.IsLowerTriangular := fun a b hab ↦ by
-      have hsucc : j.succAbove b.1 = b.1.succ :=
-        Fin.succAbove_of_le_castSucc j b.1 (by change j.1 ≤ b.1.1; exact Nat.le_of_not_lt b.2)
-      have hlt_val : a.1.1 < b.1.1 := hab
-      change wronskiEntry D c a.1.1 (j.succAbove b.1).1 = 0
-      rw [hsucc, Fin.val_succ]; simp [wronskiEntry, show a.1.1 + 1 < b.1.1 + 1 by omega]
+      have hsucc : j.succAbove b.val = b.val.succ :=
+        Fin.succAbove_of_le_castSucc j b.val <| by
+          change j.val ≤ b.val.val; exact Nat.le_of_not_lt b.property
+      have hlt_val : a.val.val < b.val.val := hab
+      change wronskiEntry D c a.val.val (j.succAbove b.val).val = 0
+      rw [hsucc, Fin.val_succ]; simp [wronskiEntry, show a.val.val + 1 < b.val.val + 1 by omega]
     rw [Matrix.det_of_isLowerTriangular B hB_lower]
     refine Finset.prod_eq_one fun a _ ↦ ?_
-    have hja : j.1 ≤ a.1.1 := Nat.le_of_not_lt a.2
-    have hsucc : j.succAbove a.1 = a.1.succ :=
-      Fin.succAbove_of_le_castSucc j a.1 (by change j.1 ≤ a.1.1; exact hja)
-    have hne : c 0 (a.1.1 + 1) ≠ 0 := hc (a.1.1 + 1) (Nat.succ_pos _) (by omega)
-    change wronskiEntry D c a.1.1 (j.succAbove a.1).1 = 1
+    have hja : j.val ≤ a.val.val := Nat.le_of_not_lt a.property
+    have hsucc : j.succAbove a.val = a.val.succ :=
+      Fin.succAbove_of_le_castSucc j a.val (by change j.val ≤ a.val.val; exact hja)
+    have hne : c 0 (a.val.val + 1) ≠ 0 := hc (a.val.val + 1) (Nat.succ_pos _) (by omega)
+    change wronskiEntry D c a.val.val (j.succAbove a.val).val = 1
     rw [hsucc, Fin.val_succ]; simp [wronskiEntry, div_self hne, hD0]
   rw [h1, h2, mul_one]
 
@@ -741,8 +750,8 @@ theorem wronski_det_eq {D H : ℕ → R} {c : ℕ → ℕ → K}
       ∑ r ∈ Finset.range (l + 1), (-1 : K) ^ r • (c r (l - r) • (D r * H (l - r))) = 0)
     (l : ℕ) (hc : ∀ k : ℕ, 1 ≤ k → k ≤ l → c 0 k ≠ 0) :
     H l = (Matrix.of fun i j : Fin l ↦
-      if i.1 + 1 < j.1 then 0 else
-        (c (i.1 + 1 - j.1) j.1 / c 0 (i.1 + 1)) • D (i.1 + 1 - j.1)).det := by
+      if i.val + 1 < j.val then 0 else
+        (c (i.val + 1 - j.val) j.val / c 0 (i.val + 1)) • D (i.val + 1 - j.val)).det := by
   change H l = (wronskiMat D c l).det
   induction l using Nat.strong_induction_on with
   | ind l ih =>
@@ -752,21 +761,22 @@ theorem wronski_det_eq {D H : ℕ → R} {c : ℕ → ℕ → K}
         Matrix.det_succ_row (wronskiMat D c (m + 1)) (Fin.last m)]
       have hsub : ∀ j : Fin (m + 1),
           ((wronskiMat D c (m + 1)).submatrix (Fin.last m).succAbove j.succAbove).det =
-            H j.1 := fun j ↦ by
+            H j.val := fun j ↦ by
         rw [show (Fin.last m).succAbove = Fin.castSucc from Fin.succAbove_last,
           wronskiMat_submatrix_last_succAbove_det hD0 hc j]
-        exact (ih j.1 j.2 fun k hk1 hk2 ↦ hc k hk1 (by omega)).symm
+        exact (ih j.val j.isLt fun k hk1 hk2 ↦ hc k hk1 (by omega)).symm
       have hrow : ∀ j : Fin (m + 1),
           (-1 : R) ^ ((Fin.last m : ℕ) + (j : ℕ)) * wronskiMat D c (m + 1) (Fin.last m) j *
             ((wronskiMat D c (m + 1)).submatrix (Fin.last m).succAbove j.succAbove).det =
-            (-1 : K) ^ (m - j.1) •
-              ((c (m + 1 - j.1) j.1 / c 0 (m + 1)) • (D (m + 1 - j.1) * H j.1)) := fun j ↦ by
+            (-1 : K) ^ (m - j.val) •
+              ((c (m + 1 - j.val) j.val / c 0 (m + 1)) • (D (m + 1 - j.val) * H j.val)) :=
+                fun j ↦ by
         rw [hsub j]
-        have hj_le : j.1 ≤ m := Nat.le_of_lt_succ j.2
+        have hj_le : j.val ≤ m := Nat.le_of_lt_succ j.isLt
         simp only [wronskiMat, Matrix.of_apply, wronskiEntry, Fin.val_last,
-          show ¬(m + 1 < j.1) by omega, ↓reduceIte]
-        have hsign : (-1 : R) ^ (m + j.1) = algebraMap K R ((-1 : K) ^ (m - j.1)) := by
-          rw [show m + j.1 = (m - j.1) + 2 * j.1 by omega, pow_add, pow_mul, neg_one_sq,
+          show ¬(m + 1 < j.val) by omega, ↓reduceIte]
+        have hsign : (-1 : R) ^ (m + j.val) = algebraMap K R ((-1 : K) ^ (m - j.val)) := by
+          rw [show m + j.val = (m - j.val) + 2 * j.val by omega, pow_add, pow_mul, neg_one_sq,
             one_pow, mul_one]; simp
         rw [hsign, Algebra.smul_def, Algebra.smul_def, Algebra.smul_def]; ring
       simp_rw [hrow]
@@ -789,8 +799,8 @@ theorem wronski_det_eq_symm {D H : ℕ → R} {c : ℕ → ℕ → K}
       ∑ r ∈ Finset.range (l + 1), (-1 : K) ^ r • (c r (l - r) • (D r * H (l - r))) = 0)
     (l : ℕ) (hc : ∀ k : ℕ, 1 ≤ k → k ≤ l → c k 0 ≠ 0) :
     D l = (Matrix.of fun i j : Fin l ↦
-      if i.1 + 1 < j.1 then 0 else
-        (c j.1 (i.1 + 1 - j.1) / c (i.1 + 1) 0) • H (i.1 + 1 - j.1)).det := by
+      if i.val + 1 < j.val then 0 else
+        (c j.val (i.val + 1 - j.val) / c (i.val + 1) 0) • H (i.val + 1 - j.val)).det := by
   refine wronski_det_eq (D := H) (H := D) (c := fun r s ↦ c s r) hH0 hD0 (fun l hl ↦ ?_) l hc
   rw [← Finset.sum_range_reflect
     (fun r ↦ (-1 : K) ^ r • (c (l - r) r • (H r * D (l - r)))) (l + 1)]
@@ -831,8 +841,8 @@ private lemma sum_Iio_castSucc {d : ℕ} (f : Fin (d + 1) → ℕ) (i : Fin d) :
   (Finset.sum_bij (fun j _ ↦ j.castSucc)
     (fun j hj ↦ Finset.mem_Iio.mpr (Fin.castSucc_lt_castSucc_iff.mpr (Finset.mem_Iio.mp hj)))
     (fun _ _ _ _ h ↦ Fin.castSucc_injective d h) (fun j hj ↦ by
-      have hj_lt : j.1 < i.1 := Fin.lt_def.mp (Finset.mem_Iio.mp hj)
-      exact ⟨⟨j.1, lt_trans hj_lt i.2⟩, Finset.mem_Iio.mpr hj_lt, rfl⟩)
+      have hj_lt : j.val < i.val := Fin.lt_def.mp (Finset.mem_Iio.mp hj)
+      exact ⟨⟨j.val, lt_trans hj_lt i.isLt⟩, Finset.mem_Iio.mpr hj_lt, rfl⟩)
     (fun _ _ ↦ rfl)).symm
 
 private lemma sum_Iic_castSucc {d : ℕ} (f : Fin (d + 1) → ℕ) (i : Fin d) :
@@ -840,8 +850,8 @@ private lemma sum_Iic_castSucc {d : ℕ} (f : Fin (d + 1) → ℕ) (i : Fin d) :
   (Finset.sum_bij (fun j _ ↦ j.castSucc)
     (fun j hj ↦ Finset.mem_Iic.mpr (Fin.castSucc_le_castSucc_iff.mpr (Finset.mem_Iic.mp hj)))
     (fun _ _ _ _ h ↦ Fin.castSucc_injective d h) (fun j hj ↦ by
-      have hj_le : j.1 ≤ i.1 := Fin.le_def.mp (Finset.mem_Iic.mp hj)
-      exact ⟨⟨j.1, lt_of_le_of_lt hj_le i.2⟩, Finset.mem_Iic.mpr hj_le, rfl⟩)
+      have hj_le : j.val ≤ i.val := Fin.le_def.mp (Finset.mem_Iic.mp hj)
+      exact ⟨⟨j.val, lt_of_le_of_lt hj_le i.isLt⟩, Finset.mem_Iic.mpr hj_le, rfl⟩)
     (fun _ _ ↦ rfl)).symm
 
 private lemma sum_Iio_last {d : ℕ} (f : Fin (d + 1) → ℕ) :
@@ -849,7 +859,7 @@ private lemma sum_Iio_last {d : ℕ} (f : Fin (d + 1) → ℕ) :
   (Finset.sum_bij (fun j _ ↦ j.castSucc)
     (fun j _ ↦ Finset.mem_Iio.mpr (Fin.castSucc_lt_last j))
     (fun _ _ _ _ h ↦ Fin.castSucc_injective d h)
-    (fun j hj ↦ ⟨⟨j.1, Fin.lt_def.mp (Finset.mem_Iio.mp hj)⟩, Finset.mem_univ _, rfl⟩)
+    (fun j hj ↦ ⟨⟨j.val, Fin.lt_def.mp (Finset.mem_Iio.mp hj)⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)).symm
 
 private lemma sum_Iic_last {d : ℕ} (f : Fin (d + 1) → ℕ) :
@@ -869,7 +879,7 @@ private lemma compFilter_succ_sum {D : ℕ → R} {c : ℕ → ℕ → K} {d' l 
       (p ∈ S_dom) → (Fin (d' + 1) → Fin (l + 1)) := fun p hp ↦
     have hk_le : p.1 ≤ l := by
       have := (Finset.mem_Icc.mp (Finset.mem_sigma.mp hp).1).2; omega
-    Fin.snoc (fun i : Fin d' ↦ ⟨(p.2 i : ℕ), by have := (p.2 i).2; omega⟩)
+    Fin.snoc (fun i : Fin d' ↦ ⟨(p.2 i : ℕ), by have := (p.2 i).isLt; omega⟩)
       ⟨p.1, Nat.lt_succ_of_le hk_le⟩
   refine Finset.sum_bij φ (fun p hp ↦ ?_) (fun p₁ _ p₂ _ heq ↦ ?_)
     (fun r hr ↦ ?_) (fun p hp ↦ ?_)

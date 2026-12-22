@@ -9,6 +9,7 @@ import PaperLib.Probability.Independence.BorelCantelli
 import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.Measure.MeasuredSets
 import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Moments.Variance
 
@@ -53,6 +54,11 @@ sequence `X : ℕ → Ω → E` on a probability space `(Ω, P)` (defined in
 * `ProbabilityTheory.IsPsiMixing.variance_sum_le`
 * `ProbabilityTheory.IsPsiMixing.ottaviani_max_ineq`
 * `ProbabilityTheory.IsPsiMixing.ae_tendsto_sum_of_summable_variance`
+
+## References
+
+* Andreas Rusu, Gabriela Ileana Sebe, Dan Lascu, *Limit Theorems for $θ$-expansions and the
+  Failure of the Strong Law*, arXiv:2601.13296 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -195,11 +201,13 @@ theorem IsPsiMixing.abs_covariance_le_of_measurable_blockSigma
       ((tendsto_const_nhds.mul hI_Uabs).mul hI_Vabs) (.of_forall h_step)
     simpa only [hU₀_mean, hV₀_mean, mul_zero, sub_zero, covariance] using hlim
   have hU_l1_l2 : ∫ ω, |U₀ ω| ∂P ≤ √(Var[U; P]) := by
-    have hle := MeasureTheory.integral_le_sqrt_integral_sq (g := fun ω ↦ |U₀ ω|) hU₀_lp.abs
-    simpa only [sq_abs, U₀, ← variance_eq_integral hU_mΩ.aemeasurable] using hle
+    have hle := (le_abs_self _).trans <|
+      hU₀_lp.abs.integrable_sq.abs_integral_le_sqrt_integral_sq (by simp)
+    simpa only [Pi.abs_apply, sq_abs, U₀, ← variance_eq_integral hU_mΩ.aemeasurable] using hle
   have hV_l1_l2 : ∫ ω, |V₀ ω| ∂P ≤ √(Var[V; P]) := by
-    have hle := MeasureTheory.integral_le_sqrt_integral_sq (g := fun ω ↦ |V₀ ω|) hV₀_lp.abs
-    simpa only [sq_abs, V₀, ← variance_eq_integral hV_mΩ.aemeasurable] using hle
+    have hle := (le_abs_self _).trans <|
+      hV₀_lp.abs.integrable_sq.abs_integral_le_sqrt_integral_sq (by simp)
+    simpa only [Pi.abs_apply, sq_abs, V₀, ← variance_eq_integral hV_mΩ.aemeasurable] using hle
   have hψ_nn : 0 ≤ ψ (c - b) := hmix.psi_nonneg_of_pos (by omega)
   refine h_abs_cov.trans ?_
   rw [Real.sqrt_mul (variance_nonneg U P), ← mul_assoc]
@@ -1184,19 +1192,20 @@ theorem IsPsiMixing.ae_tendsto_sum_of_summable_variance
       ∃ L : ℝ, Tendsto (fun Q ↦ ∑ q ∈ Finset.range Q, Y (r + q * d₀) ω) atTop (𝓝 L) :=
     (ae_ball_iff (Finset.countable_toSet (Finset.range d₀))).mpr fun r _ ↦ hstride_conv r
   filter_upwards [hall] with ω hω
-  choose L hL using fun r : Fin d₀ ↦ hω r.1 (Finset.mem_range.mpr r.2)
+  choose L hL using fun r : Fin d₀ ↦ hω r.val (Finset.mem_range.mpr r.isLt)
   refine ⟨∑ r : Fin d₀, L r, ?_⟩
   have hsplit_eq : (fun N ↦ ∑ n ∈ Finset.range N, Y n ω) =
-      fun N ↦ ∑ r : Fin d₀, ∑ q ∈ Finset.range ((N + d₀ - 1 - r.1) / d₀), Y (r.1 + q * d₀) ω := by
+      fun N ↦ ∑ r : Fin d₀, ∑ q ∈ Finset.range ((N + d₀ - 1 - r.val) / d₀), Y (r.val +
+        q * d₀) ω := by
     ext N
     rw [sum_range_split_stride hd₀_pos (fun n ↦ Y n ω) N, Finset.sum_range]
   rw [hsplit_eq]
   refine tendsto_finsetSum Finset.univ fun r _ ↦ ?_
-  have hQ_tendsto : Tendsto (fun N : ℕ ↦ (N + d₀ - 1 - r.1) / d₀) atTop atTop := by
+  have hQ_tendsto : Tendsto (fun N : ℕ ↦ (N + d₀ - 1 - r.val) / d₀) atTop atTop := by
     rw [tendsto_atTop_atTop]
     intro B
     refine ⟨B * d₀ + d₀, fun N hN ↦ ?_⟩
-    exact (Nat.le_div_iff_mul_le hd₀_pos).mpr (by have := r.2; omega)
+    exact (Nat.le_div_iff_mul_le hd₀_pos).mpr (by have := r.isLt; omega)
   exact (hL r).comp hQ_tendsto
 
 /-- Concrete `[Nontrivial]` non-vacuity witness for

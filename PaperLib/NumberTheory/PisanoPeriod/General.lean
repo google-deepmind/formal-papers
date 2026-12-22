@@ -43,6 +43,11 @@ This module extends `PaperLib.NumberTheory.PisanoPeriod.Basic` in two complement
   `Nat.fibApparition_def`, `Nat.fibApparition_dvd_iff`, `Nat.fibApparition_dvd_pisanoFib`,
   `Nat.card_filter_dvd_pisanoFib`, `Nat.pisanoFib_div_fibApparition_mem`,
   `Nat.pisanoFib_div_fibApparition_eq_four_iff`.
+
+## References
+
+* J. D. Andoyo, *(a,b)-Fibonacci-Legendre Cordial Graphs and k-Pisano-Legendre Primes*,
+  arXiv:2601.10561 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -94,15 +99,15 @@ private lemma exists_pos_periodic_of_twoStep_add {d : ℕ} (hd : 0 < d) {u : ℕ
     (hrec : ∀ n, u (n + 2) = u n + u (n + 1)) :
     ∃ p, 0 < p ∧ Function.Periodic u p := by
   have hnz : NeZero d := ⟨hd.ne'⟩
-  let pair : Fin (d ^ 2 + 1) → ZMod d × ZMod d := fun r ↦ (u r.1, u (r.1 + 1))
+  let pair : Fin (d ^ 2 + 1) → ZMod d × ZMod d := fun r ↦ (u r.val, u (r.val + 1))
   have hcard : Fintype.card (ZMod d × ZMod d) < Fintype.card (Fin (d ^ 2 + 1)) := by
     simp [sq]
   obtain ⟨r₁, r₂, hne, hpair⟩ := Fintype.exists_ne_map_eq_of_card_lt pair hcard
   have hwlog : ∃ i j : ℕ, i < j ∧ u i = u j ∧ u (i + 1) = u (j + 1) := by
-    rcases lt_trichotomy r₁.1 r₂.1 with hlt | heq | hgt
-    · exact ⟨r₁.1, r₂.1, hlt, (Prod.mk.inj hpair).1, (Prod.mk.inj hpair).2⟩
+    rcases lt_trichotomy r₁.val r₂.val with hlt | heq | hgt
+    · exact ⟨r₁.val, r₂.val, hlt, (Prod.mk.inj hpair).1, (Prod.mk.inj hpair).2⟩
     · exact absurd (Fin.ext heq) hne
-    · exact ⟨r₂.1, r₁.1, hgt, (Prod.mk.inj hpair).1.symm, (Prod.mk.inj hpair).2.symm⟩
+    · exact ⟨r₂.val, r₁.val, hgt, (Prod.mk.inj hpair).1.symm, (Prod.mk.inj hpair).2.symm⟩
   obtain ⟨i, j, hij, h0, h1⟩ := hwlog
   have hback := twoStep_add_shift_back hrec hij.le h0 h1 i le_rfl
   rw [Nat.sub_self] at hback

@@ -15,7 +15,10 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
@@ -486,7 +489,7 @@ theorem volumeForm_eq_riemannianVolumeForm {σ : SmoothTwoForm 𝓘(ℝ, E) M} (
     have : FiniteDimensional ℝ E := .trans ℝ ℂ E
     let _ : RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
       ⟨hσ.toContMDiffRiemannianMetric.toRiemannianMetric⟩
-    (σ.volumeForm n).1 x =
+    (σ.volumeForm n).val x =
       riemannianVolumeForm
         ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))) x := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -555,7 +558,7 @@ theorem volumeForm_eq_riemannianVolumeForm {σ : SmoothTwoForm 𝓘(ℝ, E) M} (
       have h1 : c.complexToReal (j, 1) = Complex.I • c j := by simp
       change σ.eval₂ x (c.complexToReal (i, 0)) (c.complexToReal (j, 1)) = if i = j then 1 else 0
       rw [h0, h1]; exact hc01 i j
-  have hvol1 : (σ.volumeForm n).1 x ob = 1 := by
+  have hvol1 : (σ.volumeForm n).val x ob = 1 := by
     have heq_idx :
         finProdFinEquiv.trans (finCongr (Nat.mul_comm n 2)) = complexRealIndexEquiv n := by
       ext ⟨i, k⟩; simp; omega
@@ -565,7 +568,8 @@ theorem volumeForm_eq_riemannianVolumeForm {σ : SmoothTwoForm 𝓘(ℝ, E) M} (
       Module.Basis.coe_toOrthonormalBasis b hortho
     rw [hob_coe]
     exact h
-  exact eq_riemannianVolumeForm_of_apply_orthonormal o x ((σ.volumeForm n).1 x) ob hob_orient hvol1
+  exact eq_riemannianVolumeForm_of_apply_orthonormal o x
+      ((σ.volumeForm n).val x) ob hob_orient hvol1
 
 /-- Pointwise volume ratio `τ^n / σ^n` of two two-forms `σ` and `τ`. -/
 def volumeRatioFun (σ τ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
@@ -574,58 +578,58 @@ def volumeRatioFun (σ τ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
     (_root_.finrank_real_of_complex E).trans (congrArg (2 * ·) hn)
   let b : Module.Basis (Fin (2 * n)) ℝ (TangentSpace 𝓘(ℝ, E) x) :=
     Module.finBasisOfFinrankEq ℝ E hnR
-  (τ.volumeForm n).1 x b / (σ.volumeForm n).1 x b
+  (τ.volumeForm n).val x b / (σ.volumeForm n).val x b
 
 /-- At every point `x`, `(τ.volumeForm n).1 x = volumeRatioFun σ τ hn x • (σ.volumeForm n).1 x`. -/
 theorem volumeForm_eq_volumeRatioFun_smul {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M) :
-    (τ.volumeForm n).1 x = volumeRatioFun σ τ hn x • (σ.volumeForm n).1 x := by
+    (τ.volumeForm n).val x = volumeRatioFun σ τ hn x • (σ.volumeForm n).val x := by
   have hnR : Module.finrank ℝ E = 2 * n :=
     (_root_.finrank_real_of_complex E).trans (congrArg (2 * ·) hn)
   let b : Module.Basis (Fin (2 * n)) ℝ (TangentSpace 𝓘(ℝ, E) x) :=
     Module.finBasisOfFinrankEq ℝ E hnR
-  have hne : (σ.volumeForm n).1 x b ≠ 0 := by
+  have hne : (σ.volumeForm n).val x b ≠ 0 := by
     intro h0
-    have hzero : (σ.volumeForm n).1 x = 0 := by
+    have hzero : (σ.volumeForm n).val x = 0 := by
       ext v
-      have heq := ((σ.volumeForm n).1 x).toAlternatingMap.eq_smul_basis_det b
+      have heq := ((σ.volumeForm n).val x).toAlternatingMap.eq_smul_basis_det b
       have hv := congrArg (fun A : E [⋀^Fin (2 * n)]→ₗ[ℝ] ℝ ↦ A v) heq
-      change (σ.volumeForm n).1 x v = (σ.volumeForm n).1 x b * b.det v at hv
+      change (σ.volumeForm n).val x v = (σ.volumeForm n).val x b * b.det v at hv
       rw [hv, h0, zero_mul]; rfl
     have : FiniteDimensional ℝ E := .trans ℝ ℂ E
     exact hσ.isNondegenerate.volumeForm_apply_ne_zero hnR x hzero
   ext v
-  have hτeq := ((τ.volumeForm n).1 x).toAlternatingMap.eq_smul_basis_det b
-  have hσeq := ((σ.volumeForm n).1 x).toAlternatingMap.eq_smul_basis_det b
+  have hτeq := ((τ.volumeForm n).val x).toAlternatingMap.eq_smul_basis_det b
+  have hσeq := ((σ.volumeForm n).val x).toAlternatingMap.eq_smul_basis_det b
   have hτv := congrArg (fun A : E [⋀^Fin (2 * n)]→ₗ[ℝ] ℝ ↦ A v) hτeq
   have hσv := congrArg (fun A : E [⋀^Fin (2 * n)]→ₗ[ℝ] ℝ ↦ A v) hσeq
-  change (τ.volumeForm n).1 x v = (τ.volumeForm n).1 x b * b.det v at hτv
-  change (σ.volumeForm n).1 x v = (σ.volumeForm n).1 x b * b.det v at hσv
-  rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, hτv, hσv]
-  change (τ.volumeForm n).1 x b * b.det v =
-    ((τ.volumeForm n).1 x b / (σ.volumeForm n).1 x b) * ((σ.volumeForm n).1 x b * b.det v)
+  change (τ.volumeForm n).val x v = (τ.volumeForm n).val x b * b.det v at hτv
+  change (σ.volumeForm n).val x v = (σ.volumeForm n).val x b * b.det v at hσv
+  rw [smul_apply, smul_eq_mul, hτv, hσv]
+  change (τ.volumeForm n).val x b * b.det v =
+    ((τ.volumeForm n).val x b / (σ.volumeForm n).val x b) * ((σ.volumeForm n).val x b * b.det v)
   field_simp [hne]
 
 /-- Evaluating `volumeRatioFun` on ANY basis of `T_x M`. -/
 theorem volumeRatioFun_eq_div_basis {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) {x : M}
     (b : Module.Basis (Fin (2 * n)) ℝ (TangentSpace 𝓘(ℝ, E) x)) :
-    volumeRatioFun σ τ hn x = (τ.volumeForm n).1 x b / (σ.volumeForm n).1 x b := by
+    volumeRatioFun σ τ hn x = (τ.volumeForm n).val x b / (σ.volumeForm n).val x b := by
   have hnR : Module.finrank ℝ E = 2 * n :=
     (_root_.finrank_real_of_complex E).trans (congrArg (2 * ·) hn)
-  have hne : (σ.volumeForm n).1 x b ≠ 0 := by
+  have hne : (σ.volumeForm n).val x b ≠ 0 := by
     intro h0
-    have hzero : (σ.volumeForm n).1 x = 0 := by
+    have hzero : (σ.volumeForm n).val x = 0 := by
       ext v
-      have heq := ((σ.volumeForm n).1 x).toAlternatingMap.eq_smul_basis_det b
+      have heq := ((σ.volumeForm n).val x).toAlternatingMap.eq_smul_basis_det b
       have hv := congrArg (fun A : E [⋀^Fin (2 * n)]→ₗ[ℝ] ℝ ↦ A v) heq
-      change (σ.volumeForm n).1 x v = (σ.volumeForm n).1 x b * b.det v at hv
+      change (σ.volumeForm n).val x v = (σ.volumeForm n).val x b * b.det v at hv
       rw [hv, h0, zero_mul]; rfl
     have : FiniteDimensional ℝ E := .trans ℝ ℂ E
     exact hσ.isNondegenerate.volumeForm_apply_ne_zero hnR x hzero
   have h := congrArg (fun A : TangentSpace 𝓘(ℝ, E) x [⋀^Fin (2 * n)]→L[ℝ] ℝ ↦ A b)
     (volumeForm_eq_volumeRatioFun_smul hσ (τ := τ) hn x)
-  rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul] at h
+  rw [smul_apply, smul_eq_mul] at h
   rw [h, mul_div_cancel_right₀ _ hne]
 
 /-- The volume ratio of two Kähler forms is everywhere strictly positive. -/
@@ -641,11 +645,11 @@ theorem volumeRatioFun_pos {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKa
       ((complexManifoldOrientation E M).reindex
         (finCongr (congrArg (2 * ·) hn))).orientationAt x :=
     unitaryRealBasis_orientation hn c x
-  have hσpos : 0 < (σ.volumeForm n).1 x b := by
+  have hσpos : 0 < (σ.volumeForm n).val x b := by
     have hbσ := hb
     rw [← hσ.tames.volumeOrientation_eq_complexManifoldOrientation hn] at hbσ
     exact (hσ.isNondegenerate.orientation_eq_orientationAt_volumeOrientation_iff hnR b).mp hbσ
-  have hτpos : 0 < (τ.volumeForm n).1 x b := by
+  have hτpos : 0 < (τ.volumeForm n).val x b := by
     have hbτ := hb
     rw [← hτ.tames.volumeOrientation_eq_complexManifoldOrientation hn] at hbτ
     exact (hτ.isNondegenerate.orientation_eq_orientationAt_volumeOrientation_iff hnR b).mp hbτ
@@ -672,7 +676,7 @@ theorem volumeRatioFun_eq_div_chartVolumeDensity {σ τ : SmoothTwoForm 𝓘(ℝ
   let b : Module.Basis (Fin (2 * n)) ℝ (TangentSpace 𝓘(ℝ, E) y) := e.basisAt b0 hy
   set o := (complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))
   have habs_for (η : SmoothTwoForm 𝓘(ℝ, E) M) (hη : η.IsKahlerForm E) :
-      |(η.volumeForm n).1 y b| =
+      |(η.volumeForm n).val y b| =
         (@chartVolumeDensity E _ _ _ E _ 𝓘(ℝ, E) M _ _ _
           ⟨hη.toContMDiffRiemannianMetric.toRiemannianMetric⟩ α y) := by
     let _ : RiemannianBundle (fun z : M ↦ TangentSpace 𝓘(ℝ, E) z) :=
@@ -689,13 +693,13 @@ theorem volumeRatioFun_eq_div_chartVolumeDensity {σ τ : SmoothTwoForm 𝓘(ℝ
     · rw [(o.orientationAt y).volumeForm_apply_eq_neg_sqrt_det_gram b h,
         abs_neg, abs_of_nonneg (Real.sqrt_nonneg _)]
   have hpos := volumeRatioFun_pos hσ hτ hn y
-  have hdiv_abs : |(τ.volumeForm n).1 y b / (σ.volumeForm n).1 y b| =
-      |(τ.volumeForm n).1 y b| / |(σ.volumeForm n).1 y b| := abs_div _ _
+  have hdiv_abs : |(τ.volumeForm n).val y b / (σ.volumeForm n).val y b| =
+      |(τ.volumeForm n).val y b| / |(σ.volumeForm n).val y b| := abs_div _ _
   calc volumeRatioFun σ τ hn y
       = |volumeRatioFun σ τ hn y| := (abs_of_pos hpos).symm
-    _ = |(τ.volumeForm n).1 y b / (σ.volumeForm n).1 y b| := by
+    _ = |(τ.volumeForm n).val y b / (σ.volumeForm n).val y b| := by
         rw [volumeRatioFun_eq_div_basis hσ hn b]
-    _ = |(τ.volumeForm n).1 y b| / |(σ.volumeForm n).1 y b| := hdiv_abs
+    _ = |(τ.volumeForm n).val y b| / |(σ.volumeForm n).val y b| := hdiv_abs
     _ = _ := by rw [habs_for τ hτ, habs_for σ hσ]
 
 /-- Smoothness of `volumeRatioFun σ τ hn`. -/
@@ -764,13 +768,12 @@ theorem wedgePow_eq_funSMul_volumeRatio {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (
   have h := congrArg (fun A : TangentSpace 𝓘(ℝ, E) x [⋀^Fin (2 * n)]→L[ℝ] ℝ ↦ A v)
     (volumeForm_eq_volumeRatioFun_smul hσ (τ := τ) hn x)
   rw [SmoothTwoForm.volumeForm_apply, SmoothTwoForm.volumeForm_apply,
-    ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.smul_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, smul_eq_mul, smul_eq_mul] at h
+    smul_apply, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, smul_eq_mul] at h
   have hfac : (n.factorial : ℝ)⁻¹ ≠ 0 := by positivity
-  rw [SmoothForm.coe_funSMulₗ, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  rw [SmoothForm.coe_funSMulₗ, smul_apply, smul_eq_mul,
     volumeRatio_apply]
-  have h' : (n.factorial : ℝ)⁻¹ * (τ.1 x).wedgePow n v =
-      (n.factorial : ℝ)⁻¹ * (volumeRatioFun σ τ hn x * (σ.1 x).wedgePow n v) := by
+  have h' : (n.factorial : ℝ)⁻¹ * (τ.val x).wedgePow n v =
+      (n.factorial : ℝ)⁻¹ * (volumeRatioFun σ τ hn x * (σ.val x).wedgePow n v) := by
     linarith
   have h'' := mul_left_cancel₀ hfac h'
   simpa only [SmoothForm.wedgePow_apply] using h''
@@ -1137,20 +1140,21 @@ theorem ricciForm_sub_eq_neg_realIDelDelBar_logVolumeRatio {σ τ : SmoothTwoFor
       (f := id) (u := e.baseSet) contMDiffOn_id (fun _ hy ↦ ⟨hy, hy⟩) (fun j ↦ ?_)).contMDiffAt
       (e.open_baseSet.mem_nhds hx₀)
     intro y hy
-    obtain ⟨F, hF, hFeq⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := 𝓘(ℝ, E)) b hy
+    obtain ⟨F, hF, hFeq⟩ :=
+      e.exists_contMDiff_eventuallyEq_localFrame (I := 𝓘(ℝ, E)) (n := ∞) b le_rfl hy
     have hsm : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞ (T% (fun z ↦ J z (A z (F j z) (Y z)))) :=
       J.toEndomorphism.contMDiff.clm_bundle_apply (hA_apply_smooth (hF j) hY)
     refine (hsm y).contMDiffWithinAt.congr_of_eventuallyEq ?_ ?_
-    · filter_upwards [eventually_nhdsWithin_of_eventually_nhds (hFeq j)] with z hz
+    · filter_upwards [eventually_nhdsWithin_of_eventually_nhds hFeq] with z hz
       simp only [id_eq, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply]
-      rw [hz]
+      rw [hz j]
     · simp only [id_eq, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply]
-      rw [(hFeq j).self_of_nhds]
+      rw [hFeq.self_of_nhds j]
   -- Step 3: trace of `B_Y` is `-2 * realHalfDC E (logVolumeRatio) (Y)`.
   have htrace_B (y : M) (w : TangentSpace 𝓘(ℝ, E) y) :
       LinearMap.trace ℝ (TangentSpace 𝓘(ℝ, E) y)
         (((J.toEndomorphism y).comp (ContinuousLinearMap.flip (A y) w)).toLinearMap) =
-      -2 * (realHalfDC E (logVolumeRatio hσ hτ hn)).1 y ![w] := by
+      -2 * (realHalfDC E (logVolumeRatio hσ hτ hn)).val y ![w] := by
     have hlin : ((J.toEndomorphism y).comp (ContinuousLinearMap.flip (A y) w)).toLinearMap =
         { toFun := fun z ↦ A y z (J y w)
           map_add' := fun a b ↦ by simp
@@ -1265,36 +1269,36 @@ theorem ricciForm_sub_eq_neg_realIDelDelBar_logVolumeRatio {σ τ : SmoothTwoFor
       ← cov₁.mvfderiv_trace_eq_trace_hom hBY_md (X x),
       ← cov₁.mvfderiv_trace_eq_trace_hom hBX_md (Y x)]
     have hfunY : (fun y ↦ LinearMap.trace ℝ (TangentSpace 𝓘(ℝ, E) y) (B Y y).toLinearMap) =
-        fun y ↦ (-2 : ℝ) * (realHalfDC E (logVolumeRatio hσ hτ hn)).1 y ![Y y] :=
+        fun y ↦ (-2 : ℝ) * (realHalfDC E (logVolumeRatio hσ hτ hn)).val y ![Y y] :=
       funext fun y ↦ htrace_B y (Y y)
     have hfunX : (fun y ↦ LinearMap.trace ℝ (TangentSpace 𝓘(ℝ, E) y) (B X y).toLinearMap) =
-        fun y ↦ (-2 : ℝ) * (realHalfDC E (logVolumeRatio hσ hτ hn)).1 y ![X y] :=
+        fun y ↦ (-2 : ℝ) * (realHalfDC E (logVolumeRatio hσ hτ hn)).val y ![X y] :=
       funext fun y ↦ htrace_B y (X y)
     rw [hfunY, hfunX, htrace_B x (mlieBracket 𝓘(ℝ, E) X Y x)]
     rw [SmoothBundleForm.eval₂_apply, coe_realIDelDelBar,
       SmoothForm.mextDeriv_apply_one (φ := realHalfDC E (logVolumeRatio hσ hτ hn))
         (hX.mdifferentiableAt (by simp)) (hY.mdifferentiableAt (by simp))]
     have hsmulY : mvfderiv 𝓘(ℝ, E)
-        (fun y ↦ (-2 : ℝ) * (realHalfDC E (logVolumeRatio hσ hτ hn)).1 y ![Y y]) x (X x) =
+        (fun y ↦ (-2 : ℝ) * (realHalfDC E (logVolumeRatio hσ hτ hn)).val y ![Y y]) x (X x) =
         (-2 : ℝ) * mvfderiv 𝓘(ℝ, E)
-          (fun y ↦ (realHalfDC E (logVolumeRatio hσ hτ hn)).1 y ![Y y]) x (X x) := by
-      have hmul : (fun y ↦ (-2 : ℝ) * (realHalfDC E (logVolumeRatio hσ hτ hn)).1 y ![Y y]) =
-          (-2 : ℝ) • fun y ↦ (realHalfDC E (logVolumeRatio hσ hτ hn)).1 y ![Y y] := rfl
+          (fun y ↦ (realHalfDC E (logVolumeRatio hσ hτ hn)).val y ![Y y]) x (X x) := by
+      have hmul : (fun y ↦ (-2 : ℝ) * (realHalfDC E (logVolumeRatio hσ hτ hn)).val y ![Y y]) =
+          (-2 : ℝ) • fun y ↦ (realHalfDC E (logVolumeRatio hσ hτ hn)).val y ![Y y] := rfl
       rw [hmul, mvfderiv_const_smul_field]
       rfl
     have hsmulX : mvfderiv 𝓘(ℝ, E)
-        (fun y ↦ (-2 : ℝ) * (realHalfDC E (logVolumeRatio hσ hτ hn)).1 y ![X y]) x (Y x) =
+        (fun y ↦ (-2 : ℝ) * (realHalfDC E (logVolumeRatio hσ hτ hn)).val y ![X y]) x (Y x) =
         (-2 : ℝ) * mvfderiv 𝓘(ℝ, E)
-          (fun y ↦ (realHalfDC E (logVolumeRatio hσ hτ hn)).1 y ![X y]) x (Y x) := by
-      have hmul : (fun y ↦ (-2 : ℝ) * (realHalfDC E (logVolumeRatio hσ hτ hn)).1 y ![X y]) =
-          (-2 : ℝ) • fun y ↦ (realHalfDC E (logVolumeRatio hσ hτ hn)).1 y ![X y] := rfl
+          (fun y ↦ (realHalfDC E (logVolumeRatio hσ hτ hn)).val y ![X y]) x (Y x) := by
+      have hmul : (fun y ↦ (-2 : ℝ) * (realHalfDC E (logVolumeRatio hσ hτ hn)).val y ![X y]) =
+          (-2 : ℝ) • fun y ↦ (realHalfDC E (logVolumeRatio hσ hτ hn)).val y ![X y] := rfl
       rw [hmul, mvfderiv_const_smul_field]
       rfl
     rw [hsmulY, hsmulX]; ring
   rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply]
-  change (hτ.ricciForm.1 x - hσ.ricciForm.1 x) ![X x, Y x] =
-    (-(realIDelDelBar E (logVolumeRatio hσ hτ hn)).1 x) ![X x, Y x]
-  rw [ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.neg_apply,
+  change (hτ.ricciForm.val x - hσ.ricciForm.val x) ![X x, Y x] =
+    (-(realIDelDelBar E (logVolumeRatio hσ hτ hn)).val x) ![X x, Y x]
+  rw [sub_apply, neg_apply,
     ← SmoothBundleForm.eval₂_apply, ← SmoothBundleForm.eval₂_apply,
     ← SmoothBundleForm.eval₂_apply]
   linarith [htr_lhs, htr_rhs]

@@ -24,6 +24,11 @@ almost-everywhere congruence API.
 * `MeasureTheory.IsMuckenhouptApWith`, `MeasureTheory.IsMuckenhouptAp`,
   `MeasureTheory.isMuckenhouptAp_iff_exists_isMuckenhouptApWith`: quantitative and qualitative $A_p$
   weight predicates.
+
+## References
+
+* Cong Hoang, Kabe Moen, Carlos Pérez, *A new look at subrepresentation formulas*,
+  arXiv:2406.13772 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -88,7 +93,7 @@ theorem muckenhouptA1Char_eq_iSup_essInf (μ : Measure X) (w : X → ℝ≥0∞)
     have hK0 : K ≠ 0 := by
       rintro rfl
       obtain ⟨y, hy⟩ := (hK x r hr h0 htop).exists
-      exact hA0 (le_zero_iff.mp (by simpa using hy))
+      exact hA0 (nonpos_iff_eq_zero.mp (by simpa using hy))
     have hAK_le_I : A / K ≤ I := le_essInf_of_ae_le (A / K) <|
       (hK x r hr h0 htop).mono fun _ hy ↦ ENNReal.div_le_of_le_mul' hy
     have hA_le : A ≤ K * I := mul_comm I K ▸
@@ -124,7 +129,7 @@ theorem muckenhouptA1Char_le_iff {μ : Measure X} {w : X → ℝ≥0∞}
     obtain ⟨y, hyI, hyw⟩ := ((ae_essInf_le (μ := ν) (f := w)).and (ae_restrict_of_ae hw)).exists
     have hinv0 : (essInf w ν)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.mpr (hyI.trans_lt hyw.2).ne
     have hA0 : ⨍⁻ z in ball x r, w z ∂μ = 0 :=
-      (mul_eq_zero.mp (le_zero_iff.mp hAI)).resolve_right hinv0
+      (mul_eq_zero.mp (nonpos_iff_eq_zero.mp hAI)).resolve_right hinv0
     exact .of_forall fun _ ↦ by rw [hA0]; exact zero_le
   · refine ⟨fun h x r hr h0 htop ↦ ?_, fun h ↦ sInf_le h⟩
     have hAKI : ⨍⁻ z in ball x r, w z ∂μ ≤ K * essInf w (μ.restrict (ball x r)) :=

@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Distribution.DuBoisReymond
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # Elliptic Regularity for Adjoints of Minimal Radial Bessel Operators
@@ -30,6 +31,12 @@ everywhere by a `C^2((0, ∞); ℂ)` classical solution of the radial Bessel ODE
 * `MeasureTheory.deficiencySubspace_radialBesselPreOp_iff`: du Bois–Reymond elliptic regularity
   characterization of `ker((radialBesselPreOp σ)† - z I)` as `C^2((0, ∞); ℂ)` classical ODE
   solutions in `L²((0, ∞), r dr; ℂ)`.
+
+## References
+
+* Edilberto O. Silva, Sérgio C. Ulhoa, Fabiano M. Andrade, Cleverson Filgueiras, R. G. G.
+  Amorin, *Quantum motion of a point particle in the presence of the Aharonov--Bohm potential in
+  curved space*, arXiv:1502.07151 (2015) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -45,11 +52,11 @@ private abbrev ioiOpen : Opens ℝ := ⟨Ioi (0 : ℝ), isOpen_Ioi⟩
 
 private noncomputable abbrev ambientToLpRadial :
     𝓓(ioiOpen, ℂ) → Lp ℂ 2 radialWeightMeasure :=
-  TestFunction.ambientToLp (n := ⊤) (F := ℂ) (Ω := ioiOpen) 2 radialWeightMeasure
+  TestFunction.ambientToLp ℂ 2 radialWeightMeasure
 
 private lemma coeFn_ambientToLpRadial (φ : 𝓓(ioiOpen, ℂ)) :
     (ambientToLpRadial φ : ℝ → ℂ) =ᵐ[radialWeightMeasure] φ :=
-  TestFunction.coeFn_ambientToLp (p := 2) (ν := radialWeightMeasure) φ
+  TestFunction.coeFn_ambientToLp (𝕜 := ℂ) (p := 2) (ν := radialWeightMeasure) φ
 
 private lemma inner_ambientToLp_left (χ : 𝓓(ioiOpen, ℂ)) (u : Lp ℂ 2 radialWeightMeasure) :
     ⟪ambientToLpRadial χ, u⟫_ℂ =
@@ -438,8 +445,7 @@ private lemma deficiencySubspace_radialBesselPreOp_on_Ioo (σ : ℝ) (z : ℂ)
       (radialBesselPreOp_domain σ).symm ▸ (mem_radialBesselPreOpDomain_iff _).mpr ⟨φ, rfl⟩
     have horth : ⟪(radialBesselPreOp σ).smulSub (starRingEnd ℂ z)
         ⟨ambientToLpRadial φ, hφ_dom⟩, u⟫_ℂ = 0 := by
-      rw [LinearPMap.deficiencySubspace_eq_range_orthogonal
-        (radialBesselPreOp_denseDomain σ) z] at hu
+      rw [LinearPMap.deficiencySubspace_def] at hu
       exact (Submodule.mem_orthogonal _ u).mp hu _ (LinearMap.mem_range.mpr ⟨_, rfl⟩)
     rw [LinearPMap.smulSub_apply, inner_sub_left, inner_smul_left, Complex.conj_conj,
       sub_eq_zero] at horth
@@ -756,7 +762,7 @@ theorem deficiencySubspace_radialBesselPreOp_iff (σ : ℝ) (z : ℂ)
       simpa only [radialBesselDiffExpr_apply] using hfn_ode n r hn
     exact ⟨f, hf_cd2, ae_radialWeightMeasure_iff.mpr hf_ae_Ioi, hf_ode⟩
   · rintro ⟨f, hf_cd2, huf_ae, hf_ode⟩
-    rw [LinearPMap.deficiencySubspace_eq_range_orthogonal (radialBesselPreOp_denseDomain σ) z]
+    rw [LinearPMap.deficiencySubspace_def]
     refine (Submodule.mem_orthogonal _ u).mpr fun v hv ↦ ?_
     rcases hv with ⟨⟨_, hx⟩, rfl⟩
     rcases (mem_radialBesselPreOpDomain_iff _).mp ((radialBesselPreOp_domain σ) ▸ hx) with ⟨φ, rfl⟩

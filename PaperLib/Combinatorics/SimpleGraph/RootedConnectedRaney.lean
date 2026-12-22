@@ -49,6 +49,12 @@ rooted connected induced vertex subsets in bounded-degree graphs (Borgs–Chayes
   `SimpleGraph.ncard_setOf_connected_induce_bot_fin_one_one`,
   `SimpleGraph.ncard_setOf_connected_induce_top_fin_four_raney`: concrete positive and
   sharpness witnesses.
+
+## References
+
+* Tobias Friedrich, Andreas Göbel, Martin S. Krejca, Marcus Pappik, *Polymer Dynamics via
+  Cliques: New Conditions for Approximations*, arXiv:2007.08293 (2020) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -65,18 +71,18 @@ variable {V : Type*}
 
 private def decodeChildren (L : V → List V) (d : ℕ) (hL_len : ∀ x, (L x).length ≤ d)
     (x : V) (S : Finset (Fin d)) : List V :=
-  ((List.finRange (L x).length).filter fun k ↦ ⟨k.1, k.2.trans_le (hL_len x)⟩ ∈ S).map
+  ((List.finRange (L x).length).filter fun k ↦ ⟨k.val, k.isLt.trans_le (hL_len x)⟩ ∈ S).map
     (L x).get
 
 private def encodeChildren [DecidableEq V] (L : V → List V) (d : ℕ)
     (hL_len : ∀ x, (L x).length ≤ d) (W : Finset V) (Q : List V) (x : V) : Finset (Fin d) :=
   (((List.finRange (L x).length).filter fun k ↦ (L x).get k ∈ W ∧ (L x).get k ∉ Q).map
-    fun k ↦ (⟨k.1, k.2.trans_le (hL_len x)⟩ : Fin d)).toFinset
+    fun k ↦ (⟨k.val, k.isLt.trans_le (hL_len x)⟩ : Fin d)).toFinset
 
 private lemma mem_encodeChildren_cast [DecidableEq V] (L : V → List V) (d : ℕ)
     (hL_len : ∀ x, (L x).length ≤ d) (W : Finset V) (Q : List V) (x : V)
     (k : Fin (L x).length) :
-    (⟨k.1, k.2.trans_le (hL_len x)⟩ : Fin d) ∈ encodeChildren L d hL_len W Q x ↔
+    (⟨k.val, k.isLt.trans_le (hL_len x)⟩ : Fin d) ∈ encodeChildren L d hL_len W Q x ↔
       (L x).get k ∈ W ∧ (L x).get k ∉ Q := by
   simp only [encodeChildren, List.mem_toFinset, List.mem_map, List.mem_filter,
     List.mem_finRange, true_and]
@@ -106,7 +112,8 @@ private lemma card_encodeChildren [DecidableEq V] (L : V → List V) (d : ℕ)
   set K := (List.finRange (L x).length).filter fun k ↦ (L x).get k ∈ W ∧ (L x).get k ∉ Q
   have hK_nodup : K.Nodup := (List.nodup_finRange _).filter _
   have hinj :
-      Function.Injective (fun k : Fin (L x).length ↦ (⟨k.1, k.2.trans_le (hL_len x)⟩ : Fin d)) :=
+      Function.Injective (fun k : Fin (L x).length ↦ (⟨k.val, k.isLt.trans_le
+          (hL_len x)⟩ : Fin d)) :=
     fun a b h ↦ Fin.ext (Fin.mk.inj h)
   change #(K.map _).toFinset = (K.map (L x).get).length
   rw [List.toFinset_card_of_nodup (hK_nodup.map hinj), List.length_map, List.length_map]
@@ -294,12 +301,13 @@ private lemma bfsQueue_toFinset_eq_of_connected [DecidableEq V] {G : SimpleGraph
     obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp ha
     exact bfsQueue_neighbor_closed L d hL_len u W w k (Nat.lt_trans hk hQ_len_lt) Q[k]
       (List.getElem?_eq_some_iff.mpr ⟨hk, rfl⟩) b ((hL_mem Q[k] b).mpr hadj) hb
-  have hwalk_mem : ∀ {x y : (W : Set V)}, (G.induce (W : Set V)).Walk x y → x.1 ∈ Q → y.1 ∈ Q := by
+  have hwalk_mem : ∀ {x y : (W : Set V)}, (G.induce (W : Set V)).Walk x y → x.val ∈ Q →
+      y.val ∈ Q := by
     intro x y p hxQ
     induction p with
     | nil => exact hxQ
     | @cons a b c hab _ ih =>
-      exact ih (hclosed a.1 hxQ b.1 (Finset.mem_coe.mp b.2) hab)
+      exact ih (hclosed a.val hxQ b.val (Finset.mem_coe.mp b.property) hab)
   have hW_sub : W ⊆ Q.toFinset := by
     intro z hz
     rw [List.mem_toFinset]
@@ -308,24 +316,24 @@ private lemma bfsQueue_toFinset_eq_of_connected [DecidableEq V] {G : SimpleGraph
   exact hne (Finset.Subset.antisymm hQ_sub hW_sub)
 
 private def rowCount {k d : ℕ} (C : Finset (Fin k × Fin d)) (j : ℕ) : ℕ :=
-  #(C.filter fun p : Fin k × Fin d ↦ p.1.1 = j)
+  #(C.filter fun p : Fin k × Fin d ↦ p.1.val = j)
 
 private lemma sum_rowCount {k d : ℕ} (C : Finset (Fin k × Fin d)) :
     ∑ j ∈ Finset.range k, rowCount C j = #C := by
   have hdisj : (Finset.range k : Set ℕ).PairwiseDisjoint
-      fun j ↦ C.filter fun p : Fin k × Fin d ↦ p.1.1 = j :=
+      fun j ↦ C.filter fun p : Fin k × Fin d ↦ p.1.val = j :=
     fun i _ j _ hij ↦ Finset.disjoint_left.mpr fun p hpi hpj ↦ by
       simp only [Finset.mem_filter] at hpi hpj
       exact hij (hpi.2.symm.trans hpj.2)
   have hun :
-      (Finset.range k).biUnion (fun j ↦ C.filter fun p : Fin k × Fin d ↦ p.1.1 = j) = C := by
+      (Finset.range k).biUnion (fun j ↦ C.filter fun p : Fin k × Fin d ↦ p.1.val = j) = C := by
     ext p
     simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter]
     constructor
     · rintro ⟨_, _, hp, _⟩; exact hp
-    · intro hp; exact ⟨p.1.1, p.1.isLt, hp, rfl⟩
+    · intro hp; exact ⟨p.1.val, p.1.isLt, hp, rfl⟩
   calc ∑ j ∈ Finset.range k, rowCount C j
-      = #((Finset.range k).biUnion fun j ↦ C.filter fun p : Fin k × Fin d ↦ p.1.1 = j) :=
+      = #((Finset.range k).biUnion fun j ↦ C.filter fun p : Fin k × Fin d ↦ p.1.val = j) :=
         (Finset.card_biUnion hdisj).symm
     _ = #C := by rw [hun]
 
@@ -346,20 +354,20 @@ private lemma card_shiftBallotCode {k d : ℕ} (r : Fin k) (C : Finset (Fin k ×
   exact Prod.ext h1' h2
 
 private lemma rowCount_shiftBallotCode {k d : ℕ} (r : Fin k) (C : Finset (Fin k × Fin d))
-    {m : ℕ} (hm : m < k - r.1) :
-    rowCount (shiftBallotCode r C) m = rowCount C (m + r.1) := by
+    {m : ℕ} (hm : m < k - r.val) :
+    rowCount (shiftBallotCode r C) m = rowCount C (m + r.val) := by
   have hk0 : 0 < k := Nat.lt_of_le_of_lt (Nat.zero_le m) (Nat.lt_of_lt_of_le hm (Nat.sub_le _ _))
   let _ : NeZero k := ⟨hk0.ne'⟩
-  have hrlt : r.1 < k := r.isLt
-  have hm' : m + r.1 < k := by omega
+  have hrlt : r.val < k := r.isLt
+  have hm' : m + r.val < k := by omega
   have hm_lt : m < k := by omega
   let f : Fin k × Fin d → Fin k × Fin d := fun p ↦ (p.1 - r, p.2)
   have hf_inj : Function.Injective f := fun p₁ p₂ hp ↦ by
     have h1 : p₁.1 = p₂.1 := by simpa using congrArg (· + r) (Prod.mk.inj hp).1
     exact Prod.ext h1 (Prod.mk.inj hp).2
   have himg :
-      (C.filter fun p ↦ p.1.1 = m + r.1).image f =
-        (shiftBallotCode r C).filter fun q ↦ q.1.1 = m := by
+      (C.filter fun p ↦ p.1.val = m + r.val).image f =
+        (shiftBallotCode r C).filter fun q ↦ q.1.val = m := by
     ext q
     simp only [Finset.mem_image, Finset.mem_filter, shiftBallotCode, f]
     constructor
@@ -367,14 +375,14 @@ private lemma rowCount_shiftBallotCode {k d : ℕ} (r : Fin k) (C : Finset (Fin 
       refine ⟨⟨p, hpC, rfl⟩, ?_⟩
       have hpeq : p.1 = (⟨m, hm_lt⟩ : Fin k) + r := by
         apply Fin.ext
-        change p.1.1 = (m + r.1) % k
+        change p.1.val = (m + r.val) % k
         rw [hpval, Nat.mod_eq_of_lt hm']
       rw [hpeq, add_sub_cancel_right]
     · rintro ⟨⟨p, hpC, rfl⟩, hqval⟩
       refine ⟨p, ⟨hpC, ?_⟩, rfl⟩
       have hlhs : p.1 - r = ⟨m, hm_lt⟩ := Fin.ext hqval
       have hpr : p.1 = (⟨m, hm_lt⟩ : Fin k) + r := eq_add_of_sub_eq hlhs
-      have hprval : p.1.1 = (m + r.1) % k := by rw [hpr]; rfl
+      have hprval : p.1.val = (m + r.val) % k := by rw [hpr]; rfl
       rw [hprval, Nat.mod_eq_of_lt hm']
   rw [rowCount, ← himg, Finset.card_image_of_injective _ hf_inj, rowCount]
 
@@ -408,38 +416,38 @@ private lemma shiftBallotCode_injOn (k d : ℕ) (hk : 1 ≤ k) :
     exact (hL.symm.trans (by rw [heq])).trans hR
   have hr0 : r = 0 := by
     by_contra hr_ne
-    have hr_pos : 0 < r.1 := Nat.pos_of_ne_zero fun h ↦ hr_ne (Fin.ext h)
-    have hr_lt : r.1 < k := r.isLt
-    have h1 : r.1 ≤ ∑ j ∈ Finset.range r.1, rowCount C₁ j := hC₁.2 r.1 hr_lt
-    have h2_raw : k - r.1 ≤ ∑ j ∈ Finset.range (k - r.1), rowCount C₂ j :=
-      hC₂.2 (k - r.1) (by omega)
-    have h2 : k - r.1 ≤ ∑ j ∈ Finset.Ico r.1 k, rowCount C₁ j := by
+    have hr_pos : 0 < r.val := Nat.pos_of_ne_zero fun h ↦ hr_ne (Fin.ext h)
+    have hr_lt : r.val < k := r.isLt
+    have h1 : r.val ≤ ∑ j ∈ Finset.range r.val, rowCount C₁ j := hC₁.2 r.val hr_lt
+    have h2_raw : k - r.val ≤ ∑ j ∈ Finset.range (k - r.val), rowCount C₂ j :=
+      hC₂.2 (k - r.val) (by omega)
+    have h2 : k - r.val ≤ ∑ j ∈ Finset.Ico r.val k, rowCount C₁ j := by
       have hcongr :
-          ∑ j ∈ Finset.range (k - r.1), rowCount C₂ j =
-            ∑ j ∈ Finset.range (k - r.1), rowCount C₁ (j + r.1) := by
+          ∑ j ∈ Finset.range (k - r.val), rowCount C₂ j =
+            ∑ j ∈ Finset.range (k - r.val), rowCount C₁ (j + r.val) := by
         refine Finset.sum_congr rfl fun j hj ↦ ?_
         rw [hC₂_eq, rowCount_shiftBallotCode r C₁ (Finset.mem_range.mp hj)]
-      have h2_mid : k - r.1 ≤ ∑ j ∈ Finset.range (k - r.1), rowCount C₁ (j + r.1) :=
+      have h2_mid : k - r.val ≤ ∑ j ∈ Finset.range (k - r.val), rowCount C₁ (j + r.val) :=
         h2_raw.trans_eq hcongr
       refine h2_mid.trans_eq ?_
       have hcomm :
-          ∑ j ∈ Finset.range (k - r.1), rowCount C₁ (j + r.1) =
-            ∑ j ∈ Finset.Ico 0 (k - r.1), rowCount C₁ (r.1 + j) := by
+          ∑ j ∈ Finset.range (k - r.val), rowCount C₁ (j + r.val) =
+            ∑ j ∈ Finset.Ico 0 (k - r.val), rowCount C₁ (r.val + j) := by
         rw [Finset.range_eq_Ico]
-        exact Finset.sum_congr rfl fun j _ ↦ congrArg (rowCount C₁) (Nat.add_comm j r.1)
-      rw [hcomm, Finset.sum_Ico_add (fun i ↦ rowCount C₁ i) 0 (k - r.1) r.1]
+        exact Finset.sum_congr rfl fun j _ ↦ congrArg (rowCount C₁) (Nat.add_comm j r.val)
+      rw [hcomm, Finset.sum_Ico_add (fun i ↦ rowCount C₁ i) 0 (k - r.val) r.val]
       simp only [Nat.zero_add]
       congr 1
       ext x
       simp only [Finset.mem_Ico]
       omega
     have hsum :
-        ∑ j ∈ Finset.range r.1, rowCount C₁ j + ∑ j ∈ Finset.Ico r.1 k, rowCount C₁ j =
+        ∑ j ∈ Finset.range r.val, rowCount C₁ j + ∑ j ∈ Finset.Ico r.val k, rowCount C₁ j =
           #C₁ := by
       rw [Finset.sum_range_add_sum_Ico _ hr_lt.le, sum_rowCount]
     have hcontra : k ≤ k - 1 := by
-      calc k = r.1 + (k - r.1) := by omega
-        _ ≤ ∑ j ∈ Finset.range r.1, rowCount C₁ j + ∑ j ∈ Finset.Ico r.1 k, rowCount C₁ j :=
+      calc k = r.val + (k - r.val) := by omega
+        _ ≤ ∑ j ∈ Finset.range r.val, rowCount C₁ j + ∑ j ∈ Finset.Ico r.val k, rowCount C₁ j :=
             add_le_add h1 h2
         _ = #C₁ := hsum
         _ = k - 1 := hC₁.1
@@ -482,9 +490,9 @@ theorem mul_card_filter_connected_induce_le_choose [Fintype V] [DecidableEq V]
   let rowEmb : Fin k → Fin d ↪ Fin k × Fin d :=
     fun i ↦ ⟨Prod.mk i, fun _ _ h ↦ (Prod.mk.inj h).2⟩
   let code : Finset V → Finset (Fin k × Fin d) := fun W ↦
-    Finset.univ.biUnion fun i : Fin k ↦ (bfsStepSet L d hL_len u W i.1).map (rowEmb i)
+    Finset.univ.biUnion fun i : Fin k ↦ (bfsStepSet L d hL_len u W i.val).map (rowEmb i)
   have hmem_code : ∀ (W : Finset V) (i : Fin k) (c : Fin d),
-      (i, c) ∈ code W ↔ c ∈ bfsStepSet L d hL_len u W i.1 := by
+      (i, c) ∈ code W ↔ c ∈ bfsStepSet L d hL_len u W i.val := by
     intro W i c
     simp only [code, Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_map]
     constructor
@@ -497,7 +505,7 @@ theorem mul_card_filter_connected_induce_le_choose [Fintype V] [DecidableEq V]
       rowCount (code W) j = #(bfsStepSet L d hL_len u W j) := by
     intro W j hj
     have heq :
-        ((code W).filter fun p : Fin k × Fin d ↦ p.1.1 = j) =
+        ((code W).filter fun p : Fin k × Fin d ↦ p.1.val = j) =
           (bfsStepSet L d hL_len u W j).map (rowEmb ⟨j, hj⟩) := by
       ext p
       simp only [Finset.mem_filter, Finset.mem_map, rowEmb]
@@ -518,7 +526,7 @@ theorem mul_card_filter_connected_induce_le_choose [Fintype V] [DecidableEq V]
         htoFinset, hk_card]
     have hdisj :
         ((Finset.univ : Finset (Fin k)) : Set (Fin k)).PairwiseDisjoint fun i : Fin k ↦
-          (bfsStepSet L d hL_len u W i.1).map (rowEmb i) := by
+          (bfsStepSet L d hL_len u W i.val).map (rowEmb i) := by
       intro i₁ _ i₂ _ hne
       refine Finset.disjoint_left.mpr fun p hp₁ hp₂ ↦ ?_
       rw [Finset.mem_map] at hp₁ hp₂

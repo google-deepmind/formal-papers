@@ -47,6 +47,11 @@ Standard submodular and polymatroid objective functions on finite ground sets `F
 * `Optimization.probSetCover`, `Optimization.isPolymatroidFn_probSetCover`.
 * `Optimization.saturatedCoverage`, `Optimization.isPolymatroidFn_saturatedCoverage`.
 * `Optimization.featureCoverage`, `Optimization.isPolymatroidFn_featureCoverage`.
+
+## References
+
+* Rishabh Iyer, *Complement Submodular Information Measures for Balanced and Robust Data
+  Selection*, arXiv:2605.24779 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -230,10 +235,10 @@ variable {E : Type*} [DecidableEq E]
 /-- Log-determinant objective $f_{\mathrm{LD}}(A) = \log \det(S_A)$ on principal submatrices
 of `S : Matrix E E ℝ`. -/
 @[expose] noncomputable def logDetSetFn (S : Matrix E E ℝ) (A : Finset E) : ℝ :=
-  Real.log (S.submatrix (fun i : A ↦ i.1) (fun j : A ↦ j.1)).det
+  Real.log (S.submatrix (fun i : A ↦ i.val) (fun j : A ↦ j.val)).det
 
 theorem logDetSetFn_def (S : Matrix E E ℝ) (A : Finset E) :
-    logDetSetFn S A = Real.log (S.submatrix (fun i : A ↦ i.1) (fun j : A ↦ j.1)).det := rfl
+    logDetSetFn S A = Real.log (S.submatrix (fun i : A ↦ i.val) (fun j : A ↦ j.val)).det := rfl
 
 @[simp]
 theorem logDetSetFn_empty (S : Matrix E E ℝ) :

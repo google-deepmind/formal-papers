@@ -46,6 +46,8 @@ the continuous summation-by-parts acoustic wave equation:
   no. 212, 1473–1493, DOI `10.1090/s0025-5718-1995-1308459-9`.
 - M. Svärd and J. Nordström, *Review of summation-by-parts schemes for initial–boundary-value
   problems*, J. Comput. Phys. **268** (2014), 17–38, DOI `10.1016/j.jcp.2014.02.031`.
+* Gustav Eriksson, *Efficient discretization of the Laplacian on complex geometries*,
+  arXiv:2404.09050 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -491,7 +493,7 @@ section Examples
 `twoBlockCurvedGrid`. -/
 theorem twoBlockCurved_dirichlet_weightedGram_posDef :
     (weightedGram twoBlockCurvedGrid.reducedVolumeNorm
-      (rowSelectionMatrix (fun j : Fin 3 ↦ (⟨j.1, by omega⟩ : Fin 15)))).PosDef :=
+      (rowSelectionMatrix (fun j : Fin 3 ↦ (⟨j.val, by omega⟩ : Fin 15)))).PosDef :=
   posDef_weightedGram twoBlockCurved_reducedVolumeNorm_posDef
     (injective_transpose_mulVec_of_rowInjective (fun _ _ h ↦ Fin.ext (Fin.mk.inj h))
       (fun _ _ ↦ rfl))

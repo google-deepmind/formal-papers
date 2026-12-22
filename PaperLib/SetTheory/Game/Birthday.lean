@@ -47,6 +47,11 @@ ordinal birthdays and Conway's canonical embedding of ordinals into pre-games:
   `SetTheory.PGame.le_birthday_toPGame`, `SetTheory.PGame.neg_birthday_toPGame_le`,
   `SetTheory.PGame.lt_toPGame_of_birthday_lt`, `SetTheory.PGame.neg_toPGame_lt_of_birthday_lt`:
   Conway's Ordinal Bounding Theorem.
+
+## References
+
+* Alexander Clow, Neil McKay, *Ordinal Sums of Numbers*, arXiv:2305.16516 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -199,13 +204,14 @@ to `b.toPGame` for any ordinal `b < o` and Right has no legal moves. -/
 noncomputable def toPGame (o : Ordinal.{u}) : SetTheory.PGame.{u} :=
   WellFoundedLT.fix (fun o ih ↦
     SetTheory.PGame.mk (Shrink.{u} (Set.Iio o)) PEmpty
-      (fun i ↦ ih ((equivShrink (Set.Iio o)).symm i).1 ((equivShrink (Set.Iio o)).symm i).2)
+      (fun i ↦
+        ih ((equivShrink (Set.Iio o)).symm i).val ((equivShrink (Set.Iio o)).symm i).property)
       PEmpty.elim) o
 
 /-- Recursive unfolding equation for `Ordinal.toPGame`. -/
 theorem toPGame_def (o : Ordinal.{u}) :
     o.toPGame = SetTheory.PGame.mk (Shrink.{u} (Set.Iio o)) PEmpty
-      (fun i ↦ (((equivShrink (Set.Iio o)).symm i).1).toPGame) PEmpty.elim :=
+      (fun i ↦ (((equivShrink (Set.Iio o)).symm i).val).toPGame) PEmpty.elim :=
   WellFoundedLT.fix_eq _ o
 
 @[simp, grind =]
@@ -230,14 +236,14 @@ noncomputable def toLeftMovesToPGame (o : Ordinal.{u}) : o.toPGame.LeftMoves ≃
 /-- Left option projection for `o.toPGame` indexed directly by `o.toPGame.LeftMoves`. -/
 @[grind =]
 theorem toPGame_moveLeft' {o : Ordinal.{u}} (i : o.toPGame.LeftMoves) :
-    o.toPGame.moveLeft i = (toLeftMovesToPGame o i).1.toPGame :=
+    o.toPGame.moveLeft i = (toLeftMovesToPGame o i).val.toPGame :=
   SetTheory.PGame.moveLeft_of_eq_mk (toPGame_def o) (leftMoves_toPGame o) i
 
 /-- Left option projection of `o.toPGame` along `(toLeftMovesToPGame o).symm b` recovers
 `b.1.toPGame`. -/
 @[simp, grind =]
 theorem toPGame_moveLeft {o : Ordinal.{u}} (b : Set.Iio o) :
-    o.toPGame.moveLeft ((toLeftMovesToPGame o).symm b) = b.1.toPGame := by
+    o.toPGame.moveLeft ((toLeftMovesToPGame o).symm b) = b.val.toPGame := by
   rw [toPGame_moveLeft', Equiv.apply_symm_apply]
 
 /-- Universal quantification over Left moves of `o.toPGame` reduces to ordinals below `o`. -/
@@ -254,7 +260,7 @@ theorem exists_leftMoves_toPGame {o : Ordinal.{u}} {P : o.toPGame.LeftMoves → 
 
 /-- Left has no legal moves from `(0 : Ordinal).toPGame`. -/
 instance instIsEmptyLeftMovesToPGameZero : IsEmpty (0 : Ordinal.{u}).toPGame.LeftMoves :=
-  ⟨fun i ↦ ((Set.mem_Iio.mp (toLeftMovesToPGame 0 i).2).not_ge zero_le).elim⟩
+  ⟨fun i ↦ ((Set.mem_Iio.mp (toLeftMovesToPGame 0 i).property).not_ge zero_le).elim⟩
 
 /-- Structural relabelling identifying `(0 : Ordinal).toPGame` with `(0 : PGame)`. -/
 noncomputable def toPGameZeroRelabelling :
@@ -276,7 +282,7 @@ noncomputable def toPGameOneRelabelling :
     SetTheory.PGame.Relabelling (1 : Ordinal.{u}).toPGame 1 :=
   SetTheory.PGame.Relabelling.mk (Equiv.ofUnique _ _) (Equiv.equivOfIsEmpty _ _)
     (fun i ↦ by
-      rw [toPGame_moveLeft', Order.lt_one_iff.mp (Set.mem_Iio.mp (toLeftMovesToPGame 1 i).2),
+      rw [toPGame_moveLeft', Order.lt_one_iff.mp (Set.mem_Iio.mp (toLeftMovesToPGame 1 i).property),
         SetTheory.PGame.one_moveLeft]
       exact toPGameZeroRelabelling)
     isEmptyElim
@@ -293,8 +299,8 @@ theorem birthday_toPGame (o : Ordinal.{u}) : o.toPGame.birthday = o := by
   refine WellFoundedLT.induction (motive := fun x : Ordinal.{u} ↦ x.toPGame.birthday = x) o
     fun a ih ↦ le_antisymm ?_ ?_
   · refine SetTheory.PGame.birthday_le_iff.mpr ⟨fun i ↦ ?_, isEmptyElim⟩
-    rw [toPGame_moveLeft', ih (toLeftMovesToPGame a i).1 (toLeftMovesToPGame a i).2]
-    exact (toLeftMovesToPGame a i).2
+    rw [toPGame_moveLeft', ih (toLeftMovesToPGame a i).val (toLeftMovesToPGame a i).property]
+    exact (toLeftMovesToPGame a i).property
   · refine le_of_forall_lt fun b hb ↦ ?_
     have hlt : (a.toPGame.moveLeft ((toLeftMovesToPGame a).symm ⟨b, hb⟩)).birthday <
         a.toPGame.birthday :=
@@ -303,9 +309,9 @@ theorem birthday_toPGame (o : Ordinal.{u}) : o.toPGame.birthday = o := by
 
 private theorem toPGame_le_of_le {a b : Ordinal.{u}} (h : a ≤ b) : a.toPGame ≤ b.toPGame := by
   refine SetTheory.PGame.le_of_forall_lf (fun i ↦ ?_) isEmptyElim
-  have hc : (toLeftMovesToPGame a i).1 < b := (toLeftMovesToPGame a i).2.trans_le h
+  have hc : (toLeftMovesToPGame a i).val < b := (toLeftMovesToPGame a i).property.trans_le h
   refine SetTheory.PGame.lf_of_le_moveLeft
-    (i := (toLeftMovesToPGame b).symm ⟨(toLeftMovesToPGame a i).1, hc⟩) ?_
+    (i := (toLeftMovesToPGame b).symm ⟨(toLeftMovesToPGame a i).val, hc⟩) ?_
   rw [toPGame_moveLeft', toPGame_moveLeft]
 
 private theorem toPGame_lf_of_lt {a b : Ordinal.{u}} (h : a < b) :

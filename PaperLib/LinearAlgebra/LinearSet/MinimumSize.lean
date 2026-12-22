@@ -30,6 +30,12 @@ and concrete sharpness witnesses.
 * `Projectivization.pow_add_qSum_le_ncard_linearSet_of_weight_one`
 * `Projectivization.exists_sharp_minimumSize_galoisField_two_two`
 * `Projectivization.exists_lt_minimumSize_without_weight_one_galoisField_two_two`
+
+## References
+
+* Vito Napolitano, Olga Polverino, Paolo Santonastaso, Ferdinando Zullo, *Classifications and
+  constructions of minimum size linear sets*, arXiv:2201.02003 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -66,7 +72,7 @@ private lemma exists_mk_one_eq_of_ne_zero_one {P : ℙ E (E × E)}
 theorem finrank_linearMap_graph (f : E →ₗ[F] E) :
     Module.finrank F (LinearMap.graph f) = Module.finrank F E := by
   let e : LinearMap.graph f ≃ₗ[F] E :=
-    { toFun := fun p ↦ p.1.1
+    { toFun := fun p ↦ p.val.1
       invFun := fun x ↦ ⟨(x, f x), (LinearMap.mem_graph_iff f _).mpr rfl⟩
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl, right_inv := fun _ ↦ rfl
       left_inv := fun ⟨⟨x, y⟩, h⟩ ↦
@@ -101,20 +107,20 @@ theorem linearSetWeight_graph_mk_one (f : E →ₗ[F] E) (d : E) :
   rw [linearSetWeight_mk]
   let e : ↥(((E ∙ ((1 : E), d)).restrictScalars F) ⊓ LinearMap.graph f) ≃ₗ[F]
       ↥(LinearMap.ker (f - d • (LinearMap.id : E →ₗ[F] E))) :=
-    { toFun := fun p ↦ ⟨p.1.1, by
+    { toFun := fun p ↦ ⟨p.val.1, by
         rw [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply,
           smul_eq_mul, sub_eq_zero]
-        obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp p.2.1
-        have h1 : c = p.1.1 := by simpa using congrArg Prod.fst hc
-        have h2 : c * d = p.1.2 := by simpa using congrArg Prod.snd hc
-        rw [← (LinearMap.mem_graph_iff f p.1).mp p.2.2, ← h2, h1, mul_comm]⟩
-      invFun := fun x ↦ ⟨(x.1, f x.1), ⟨by
-        change (x.1, f x.1) ∈ E ∙ ((1 : E), d); rw [Submodule.mem_span_singleton]
-        have hk := LinearMap.mem_ker.mp x.2
+        obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp p.property.1
+        have h1 : c = p.val.1 := by simpa using congrArg Prod.fst hc
+        have h2 : c * d = p.val.2 := by simpa using congrArg Prod.snd hc
+        rw [← (LinearMap.mem_graph_iff f p.val).mp p.property.2, ← h2, h1, mul_comm]⟩
+      invFun := fun x ↦ ⟨(x.val, f x.val), ⟨by
+        change (x.val, f x.val) ∈ E ∙ ((1 : E), d); rw [Submodule.mem_span_singleton]
+        have hk := LinearMap.mem_ker.mp x.property
         simp only [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply,
           smul_eq_mul, sub_eq_zero] at hk
-        exact ⟨x.1, Prod.ext (by simp) (by simp [hk, mul_comm])⟩,
-        (LinearMap.mem_graph_iff f (x.1, f x.1)).mpr rfl⟩⟩
+        exact ⟨x.val, Prod.ext (by simp) (by simp [hk, mul_comm])⟩,
+        (LinearMap.mem_graph_iff f (x.val, f x.val)).mpr rfl⟩⟩
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl, right_inv := fun _ ↦ rfl
       left_inv := fun ⟨⟨x, y⟩, h⟩ ↦
         Subtype.ext (Prod.ext rfl ((LinearMap.mem_graph_iff f (x, y)).mp h.2).symm) }
@@ -163,7 +169,7 @@ private lemma exists_fst_subtype_graph {U : Submodule F (E × E)}
     ∃ (S : Submodule F E) (eS : U ≃ₗ[F] S) (f : S →ₗ[F] E),
       S = LinearMap.range ((LinearMap.fst F E E).comp U.subtype) ∧
       (∀ x : S, ((x : E), f x) ∈ U) ∧
-      ∀ p : U, eS.symm (eS p) = p ∧ ((eS p : E), f (eS p)) = p.1 := by
+      ∀ p : U, eS.symm (eS p) = p ∧ ((eS p : E), f (eS p)) = p.val := by
   let π₁ : U →ₗ[F] E := (LinearMap.fst F E E).comp U.subtype
   have hπ₁_inj : Function.Injective π₁ := by
     rw [injective_iff_map_eq_zero]; rintro ⟨⟨x, y⟩, hxy⟩ hx; change x = 0 at hx; subst hx
@@ -175,9 +181,10 @@ private lemma exists_fst_subtype_graph {U : Submodule F (E × E)}
     ((LinearMap.snd F E E).comp U.subtype).comp eS.symm.toLinearMap
   refine ⟨LinearMap.range π₁, eS, f, rfl, fun x ↦ ?_, fun p ↦ ⟨eS.symm_apply_apply p, ?_⟩⟩
   · have hfst : (eS.symm x : E × E).1 = (x : E) := congrArg Subtype.val (eS.apply_symm_apply x)
-    rw [show ((x : E), f x) = (eS.symm x : E × E) from Prod.ext hfst.symm rfl]; exact (eS.symm x).2
+    rw [show ((x : E), f x) =
+        (eS.symm x : E × E) from Prod.ext hfst.symm rfl]; exact (eS.symm x).property
   · refine Prod.ext rfl ?_
-    change (eS.symm (eS p) : E × E).2 = p.1.2; rw [eS.symm_apply_apply]
+    change (eS.symm (eS p) : E × E).2 = p.val.2; rw [eS.symm_apply_apply]
 
 /-- **Projective-line graph coordinatization**: given a $2$-dimensional $E$-space $V$, an
 $F$-submodule $U \le V$ with $\dim_F U = [E : F]$, a point $P_0 \notin L_U$, and any second point
@@ -267,7 +274,7 @@ theorem existsUnique_qLinearizedMap_eval_eq (f : E →ₗ[F] E) :
         refine (natDegree_sum_le _ _).trans_lt ?_
         change (Finset.univ : Finset _).sup _ < _
         rw [Finset.sup_lt_iff Module.finrank_pos]; intro i _
-        exact (natDegree_monomial_le (a i)).trans_lt i.2
+        exact (natDegree_monomial_le (a i)).trans_lt i.isLt
       have hdeg : P.natDegree < Fintype.card E := by
         rw [Polynomial.natDegree_qLinearizedMap Finite.one_lt_card hg0,
           ← Nat.card_eq_fintype_card, Module.natCard_eq_pow_finrank (K := F) (V := E)]
@@ -294,7 +301,7 @@ theorem existsUnique_qLinearizedMap_eval_eq (f : E →ₗ[F] E) :
   let g₀ : E[X] := ∑ i : Fin n, monomial (i : ℕ) (a i)
   have hg₀_deg : g₀.degree < n := (degree_sum_le _ _).trans_lt
     ((Finset.sup_lt_iff (WithBot.bot_lt_coe _)).mpr fun i _ ↦
-      (degree_monomial_le (i : ℕ) (a i)).trans_lt (WithBot.coe_lt_coe.mpr i.2))
+      (degree_monomial_le (i : ℕ) (a i)).trans_lt (WithBot.coe_lt_coe.mpr i.isLt))
   refine ⟨g₀, ⟨hg₀_deg, fun x ↦ (congrArg (fun φ : E →ₗ[F] E ↦ φ x) ha).symm⟩,
     fun g ⟨hgd, hge⟩ ↦ ?_⟩
   have hg_sum : g = ∑ i : Fin n, monomial (i : ℕ) (g.coeff (i : ℕ)) := by
@@ -304,7 +311,7 @@ theorem existsUnique_qLinearizedMap_eval_eq (f : E →ₗ[F] E) :
       · simp
       · intro j _ hjm; exact coeff_monomial_of_ne _ (fun h ↦ hjm (Fin.ext h.symm))
       · intro h; exact (h (Finset.mem_univ _)).elim
-    · rw [Finset.sum_eq_zero fun j _ ↦ coeff_monomial_of_ne _ (by have := j.2; omega)]
+    · rw [Finset.sum_eq_zero fun j _ ↦ coeff_monomial_of_ne _ (by have := j.isLt; omega)]
       exact coeff_eq_zero_of_degree_lt
         (hgd.trans_le (WithBot.coe_le_coe.mpr (Nat.le_of_not_lt hm)))
   have ha_eq : (fun i : Fin n ↦ g.coeff (i : ℕ)) = a := hΦ_bij.1 <| by
@@ -333,14 +340,14 @@ theorem existsUnique_coeff_sum_pow_natCard (f : E →ₗ[F] E) :
       · simp
       · intro j _ hjm; exact coeff_monomial_of_ne _ (fun h ↦ hjm (Fin.ext h.symm))
       · intro h; exact (h (Finset.mem_univ _)).elim
-    · rw [Finset.sum_eq_zero fun j _ ↦ coeff_monomial_of_ne _ (by have := j.2; omega)]
+    · rw [Finset.sum_eq_zero fun j _ ↦ coeff_monomial_of_ne _ (by have := j.isLt; omega)]
       exact coeff_eq_zero_of_degree_lt
         (hgd.trans_le (WithBot.coe_le_coe.mpr (Nat.le_of_not_lt hm)))
   refine ⟨fun i ↦ g.coeff (i : ℕ), fun x ↦ by rw [hge x, ← heval]; congr 2, fun b hb ↦ ?_⟩
   have hbg : (∑ i : Fin (Module.finrank F E), monomial (i : ℕ) (b i)) = g :=
     hgu _ ⟨(degree_sum_le _ _).trans_lt
       ((Finset.sup_lt_iff (WithBot.bot_lt_coe _)).mpr fun i _ ↦
-        (degree_monomial_le (i : ℕ) (b i)).trans_lt (WithBot.coe_lt_coe.mpr i.2)),
+        (degree_monomial_le (i : ℕ) (b i)).trans_lt (WithBot.coe_lt_coe.mpr i.isLt)),
       fun x ↦ by rw [heval, hb x]⟩
   ext i
   have hc := congrArg (Polynomial.lcoeff E (i : ℕ)) hbg
@@ -413,7 +420,7 @@ theorem card_dvd_ncard_linearSet_sub_one [Finite E] [FiniteDimensional E V]
   have hUbot : U ≠ ⊥ := fun h ↦ by
     have : Module.finrank F U = 0 := h ▸ finrank_bot F V; omega
   have hpos : 1 ≤ (linearSet E U).toFinset.card := by
-    obtain ⟨P, hP⟩ := Set.nonempty_iff_ne_empty.mpr
+    obtain ⟨P, hP⟩ := Set.ne_empty_iff_nonempty.mp
       (mt (linearSet_eq_empty_iff (E := E)).mp hUbot)
     exact Finset.card_pos.mpr ⟨P, Set.mem_toFinset.mpr hP⟩
   have hadd : (Nat.card F ^ Module.finrank F U - 1) + (linearSet E U).toFinset.card =
@@ -454,7 +461,7 @@ private lemma subspacePolynomial_dvd_X_pow_card_sub_X [Finite F] [Finite E]
   have heq : (∏ w : W, (X - C (w : E) : E[X])) = (s.val.map fun x : E ↦ X - C x).prod := by
     rw [Finset.prod_eq_multiset_prod]
     exact Finset.prod_bij (fun w _ ↦ (w : E))
-      (fun w _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, w.2⟩)
+      (fun w _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, w.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun x hx ↦ ⟨⟨x, (Finset.mem_filter.mp hx).2⟩, Finset.mem_univ _, rfl⟩)
       (fun _ _ ↦ rfl)
@@ -476,7 +483,7 @@ private lemma prod_X_sub_linearMap_eq_pow_subspacePolynomial [Finite F] [Finite 
       (t := (Finset.univ : Finset (LinearMap.range φ)))
       (g := fun x : S ↦ (⟨φ x, ⟨x, rfl⟩⟩ : LinearMap.range φ))
       (fun _ _ ↦ Finset.mem_univ _)]
-  refine Finset.prod_congr rfl fun z _ ↦ ?_; obtain ⟨x₀, hx₀⟩ := z.2
+  refine Finset.prod_congr rfl fun z _ ↦ ?_; obtain ⟨x₀, hx₀⟩ := z.property
   rw [Finset.prod_congr rfl fun x hx ↦ by
         rw [show φ x = (z : E) from congrArg Subtype.val (Finset.mem_filter.mp hx).2],
     Finset.prod_const]; congr 1
@@ -489,8 +496,8 @@ private lemma prod_X_sub_linearMap_eq_pow_subspacePolynomial [Finite F] [Finite 
         exact congrArg Subtype.val (Finset.mem_filter.mp hx).2⟩ : LinearMap.ker φ))
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ sub_left_inj.mp (congrArg (Subtype.val : LinearMap.ker φ → S) h))
-      fun k _ ↦ ⟨x₀ + k.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Subtype.ext <| by
-        simp [map_add, hx₀, LinearMap.mem_ker.mp k.2]⟩, Subtype.ext (by simp)⟩
+      fun k _ ↦ ⟨x₀ + k.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Subtype.ext <| by
+        simp [map_add, hx₀, LinearMap.mem_ker.mp k.property]⟩, Subtype.ext (by simp)⟩
   rw [hcard, ← Nat.card_eq_fintype_card, Module.natCard_eq_pow_finrank (K := F)]
 
 private lemma prod_X_add_C_spec {α : Type*} (s : Finset α) (p : α → E[X])
@@ -764,20 +771,20 @@ private lemma pow_add_one_le_ncard_linearSet_coord [Finite E] (U : Submodule F (
   have hker_dim : Module.finrank F (LinearMap.ker f) = 1 := by
     rw [← hw0, linearSetWeight_mk]
     let ek : LinearMap.ker f ≃ₗ[F] ↥(((E ∙ ((1 : E), (0 : E))).restrictScalars F) ⊓ U) :=
-      { toFun := fun x ↦ ⟨((x.1 : E), (0 : E)), ⟨by
-          change ((x.1 : E), (0 : E)) ∈ E ∙ ((1 : E), (0 : E))
-          rw [Submodule.mem_span_singleton]; exact ⟨(x.1 : E), by simp⟩,
-          (LinearMap.mem_ker.mp x.2) ▸ hf_mem x.1⟩⟩
-        invFun := fun p ↦ ⟨eS ⟨p.1, p.2.2⟩, by
-          obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp p.2.1
-          have h2 : p.1.2 = 0 := by simpa using (congrArg Prod.snd hc).symm
+      { toFun := fun x ↦ ⟨((x.val : E), (0 : E)), ⟨by
+          change ((x.val : E), (0 : E)) ∈ E ∙ ((1 : E), (0 : E))
+          rw [Submodule.mem_span_singleton]; exact ⟨(x.val : E), by simp⟩,
+          (LinearMap.mem_ker.mp x.property) ▸ hf_mem x.val⟩⟩
+        invFun := fun p ↦ ⟨eS ⟨p.val, p.property.2⟩, by
+          obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp p.property.1
+          have h2 : p.val.2 = 0 := by simpa using (congrArg Prod.snd hc).symm
           rw [LinearMap.mem_ker]
-          exact (congrArg Prod.snd (hp_eq ⟨p.1, p.2.2⟩).2).trans h2⟩
+          exact (congrArg Prod.snd (hp_eq ⟨p.val, p.property.2⟩).2).trans h2⟩
         map_add' := fun _ _ ↦ Subtype.ext (Prod.ext rfl (add_zero 0).symm)
         map_smul' := fun c _ ↦ Subtype.ext (Prod.ext rfl (smul_zero c).symm)
         left_inv := fun x ↦ Subtype.ext <| by
-          have hpair := (hp_eq ⟨((x.1 : E), (0 : E)),
-            (LinearMap.mem_ker.mp x.2) ▸ hf_mem x.1⟩).2
+          have hpair := (hp_eq ⟨((x.val : E), (0 : E)),
+            (LinearMap.mem_ker.mp x.property) ▸ hf_mem x.val⟩).2
           exact Subtype.ext (congrArg Prod.fst hpair)
         right_inv := fun ⟨⟨a, b⟩, h⟩ ↦ by
           obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp h.1
@@ -858,25 +865,26 @@ private lemma pow_add_one_le_ncard_linearSet_line [Finite E] [FiniteDimensional 
     rw [ncard_linearSet_eq_pow_add_one_of_finrank_gt hV (by omega), hUeq, Nat.add_sub_cancel]
 
 private lemma card_filter_notMem_subspace [Finite V]
-    (W A : Submodule F V) [Fintype W] [DecidablePred fun w : W ↦ w.1 ∉ A] (hAW : A ≤ W) :
-    (Finset.univ.filter fun w : W ↦ w.1 ∉ A).card =
+    (W A : Submodule F V) [Fintype W] [DecidablePred fun w : W ↦ w.val ∉ A] (hAW : A ≤ W) :
+    (Finset.univ.filter fun w : W ↦ w.val ∉ A).card =
       Nat.card F ^ Module.finrank F W - Nat.card F ^ Module.finrank F A := by
   classical
   have _ : Module.Finite F W := Module.Finite.of_finite
   have _ : Module.Finite F A := Module.Finite.of_finite
   let _ : Fintype A := Fintype.ofFinite A
-  have hcomp : (Finset.univ.filter fun w : W ↦ w.1 ∈ A).card = Fintype.card A := by
+  have hcomp : (Finset.univ.filter fun w : W ↦ w.val ∈ A).card = Fintype.card A := by
     rw [← Finset.card_univ]
-    exact Finset.card_bij (fun w hw ↦ (⟨w.1, (Finset.mem_filter.mp hw).2⟩ : A))
+    exact Finset.card_bij (fun w hw ↦ (⟨w.val, (Finset.mem_filter.mp hw).2⟩ : A))
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ Subtype.ext (congrArg (Subtype.val : A → V) h))
-      fun a _ ↦ ⟨⟨a.1, hAW a.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2⟩, rfl⟩
+      fun a _ ↦ ⟨⟨a.val, hAW a.property⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.property⟩,
+          rfl⟩
   have htot := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset W))
-    (p := fun w : W ↦ w.1 ∈ A)
+    (p := fun w : W ↦ w.val ∈ A)
   rw [hcomp, Finset.card_univ, ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card,
     Module.natCard_eq_pow_finrank (K := F) (V := W),
     Module.natCard_eq_pow_finrank (K := F) (V := A)] at htot
-  convert (show (Finset.univ.filter fun w : W ↦ ¬ w.1 ∈ A).card =
+  convert (show (Finset.univ.filter fun w : W ↦ ¬ w.val ∈ A).card =
       Nat.card F ^ Module.finrank F W - Nat.card F ^ Module.finrank F A by omega)
 
 /-- **Pencil counting identity (difference form)**: for any $F$-subspace $U \le V$ and any point
@@ -895,16 +903,16 @@ theorem sum_pow_finrank_inter_linePencil_sub [Finite E] [FiniteDimensional E V]
   have _ : Finite V := Module.finite_of_finite E; let _ : Fintype U := Fintype.ofFinite U
   let PU : Submodule F V := (P.submodule.restrictScalars F) ⊓ U
   have hdimPU : Module.finrank F PU = 1 := hwP
-  let T : Finset U := Finset.univ.filter fun u : U ↦ u.1 ∉ PU
+  let T : Finset U := Finset.univ.filter fun u : U ↦ u.val ∉ PU
   have hT_card : T.card = Nat.card F ^ Module.finrank F U - Nat.card F := by
     rw [card_filter_notMem_subspace U PU inf_le_right, hdimPU, pow_one]
-  let φ : U → Subspace E V := fun u ↦ if h : u.1 = 0 then ⊥ else joinLine P (mk E u.1 h)
+  let φ : U → Subspace E V := fun u ↦ if h : u.val = 0 then ⊥ else joinLine P (mk E u.val h)
   have hφ_mem : ∀ u ∈ T, φ u ∈ (linePencil P).toFinset := fun u hu ↦ by
-    have huP : u.1 ∉ P.submodule := fun h ↦ (Finset.mem_filter.mp hu).2 ⟨h, u.2⟩
-    have hu0 : u.1 ≠ 0 := fun h ↦ huP (h ▸ zero_mem _)
-    have hne : mk E u.1 hu0 ≠ P := fun h ↦
-      huP (by rw [← h, submodule_mk]; exact Submodule.mem_span_singleton_self u.1)
-    rw [Set.mem_toFinset]; change (if h : u.1 = 0 then ⊥ else joinLine P (mk E u.1 h)) ∈ _
+    have huP : u.val ∉ P.submodule := fun h ↦ (Finset.mem_filter.mp hu).2 ⟨h, u.property⟩
+    have hu0 : u.val ≠ 0 := fun h ↦ huP (h ▸ zero_mem _)
+    have hne : mk E u.val hu0 ≠ P := fun h ↦
+      huP (by rw [← h, submodule_mk]; exact Submodule.mem_span_singleton_self u.val)
+    rw [Set.mem_toFinset]; change (if h : u.val = 0 then ⊥ else joinLine P (mk E u.val h)) ∈ _
     rw [dite_eq_right (fun h ↦ (hu0 h).elim)]; exact joinLine_mem_linePencil hne
   rw [← hT_card, Finset.card_eq_sum_card_fiberwise hφ_mem]
   refine Finset.sum_congr rfl fun L hL ↦ ?_
@@ -915,29 +923,29 @@ theorem sum_pow_finrank_inter_linePencil_sub [Finite E] [FiniteDimensional E V]
     (Submodule.mem_projectivization_iff_submodule_le L.submodule P).mp
       (by simpa [Subspace.submodule.symm_apply_apply] using hLp.1)
   have hfib : (Finset.filter (fun u : U ↦ φ u = L) T).card =
-      (Finset.univ.filter fun w : LU ↦ w.1 ∉ PU).card := by
-    refine Finset.card_bij (fun u hu ↦ (⟨u.1, ⟨?_, u.2⟩⟩ : LU))
+      (Finset.univ.filter fun w : LU ↦ w.val ∉ PU).card := by
+    refine Finset.card_bij (fun u hu ↦ (⟨u.val, ⟨?_, u.property⟩⟩ : LU))
       (fun u hu ↦ Finset.mem_filter.mpr
         ⟨Finset.mem_univ _, (Finset.mem_filter.mp (Finset.mem_filter.mp hu).1).2⟩)
       (fun _ _ _ _ h ↦ Subtype.ext (congrArg (Subtype.val : LU → V) h)) ?_
-    · have huP : u.1 ∉ P.submodule :=
-        fun h ↦ (Finset.mem_filter.mp (Finset.mem_filter.mp hu).1).2 ⟨h, u.2⟩
-      have hu0 : u.1 ≠ 0 := fun h ↦ huP (h ▸ zero_mem _)
-      have hjoin : joinLine P (mk E u.1 hu0) = L := by
+    · have huP : u.val ∉ P.submodule :=
+        fun h ↦ (Finset.mem_filter.mp (Finset.mem_filter.mp hu).1).2 ⟨h, u.property⟩
+      have hu0 : u.val ≠ 0 := fun h ↦ huP (h ▸ zero_mem _)
+      have hjoin : joinLine P (mk E u.val hu0) = L := by
         have hφ := (Finset.mem_filter.mp hu).2
-        change (if h : u.1 = 0 then ⊥ else joinLine P (mk E u.1 h)) = L at hφ
+        change (if h : u.val = 0 then ⊥ else joinLine P (mk E u.val h)) = L at hφ
         rwa [dite_eq_right (fun h ↦ (hu0 h).elim)] at hφ
       exact hjoin ▸ (Subspace.mem_submodule_iff _ hu0).mpr (mem_joinLine_right P _)
     · intro w hw
-      have hwP : w.1 ∉ P.submodule := fun h ↦ (Finset.mem_filter.mp hw).2 ⟨h, w.2.2⟩
-      have hw0 : w.1 ≠ 0 := fun h ↦ hwP (h ▸ zero_mem _)
-      have hne : mk E w.1 hw0 ≠ P := fun h ↦
-        hwP (by rw [← h, submodule_mk]; exact Submodule.mem_span_singleton_self w.1)
-      refine ⟨⟨w.1, w.2.2⟩, Finset.mem_filter.mpr
+      have hwP : w.val ∉ P.submodule := fun h ↦ (Finset.mem_filter.mp hw).2 ⟨h, w.property.2⟩
+      have hw0 : w.val ≠ 0 := fun h ↦ hwP (h ▸ zero_mem _)
+      have hne : mk E w.val hw0 ≠ P := fun h ↦
+        hwP (by rw [← h, submodule_mk]; exact Submodule.mem_span_singleton_self w.val)
+      refine ⟨⟨w.val, w.property.2⟩, Finset.mem_filter.mpr
         ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hw).2⟩, ?_⟩, rfl⟩
-      change (if h : w.1 = 0 then ⊥ else joinLine P (mk E w.1 h)) = L
+      change (if h : w.val = 0 then ⊥ else joinLine P (mk E w.val h)) = L
       rw [dite_eq_right (fun h ↦ (hw0 h).elim)]
-      have hmemL := (Subspace.mem_submodule_iff L hw0).mp w.2.1
+      have hmemL := (Subspace.mem_submodule_iff L hw0).mp w.property.1
       exact (eq_joinLine_of_mem_linePencil hLp hmemL hne).symm
   rw [hfib, card_filter_notMem_subspace LU PU (inf_le_inf_right U hPL), hdimPU, pow_one]
 
@@ -1027,7 +1035,7 @@ private lemma pow_le_mul_ncard_inter_line [Finite E] [FiniteDimensional E V]
   have hmap_UL : U_L.map ιF = (L.submodule.restrictScalars F) ⊓ U := by
     ext v; simp only [U_L, ιF, ιE, Submodule.mem_map, Submodule.mem_comap, Submodule.mem_inf,
       Submodule.restrictScalars_mem]
-    exact ⟨fun ⟨w, hw, hvw⟩ ↦ ⟨hvw ▸ w.2, hvw ▸ hw⟩,
+    exact ⟨fun ⟨w, hw, hvw⟩ ↦ ⟨hvw ▸ w.property, hvw ▸ hw⟩,
       fun ⟨hvL, hvU⟩ ↦ ⟨⟨v, hvL⟩, hvU, rfl⟩⟩
   have hfin_UL : Module.finrank F U_L =
       Module.finrank F ↥((L.submodule.restrictScalars F) ⊓ U) := hmap_UL ▸ hfin_map U_L
@@ -1040,7 +1048,7 @@ private lemma pow_le_mul_ncard_inter_line [Finite E] [FiniteDimensional E V]
   have himg : map ιE hιE '' linearSet E U_L = (L : Set (ℙ E V)) ∩ linearSet E U := by
     rw [linearSet_inter_subspace, ← hmap_UL]; ext Q; constructor
     · rintro ⟨Q', ⟨u, hu, hu0, rfl⟩, rfl⟩
-      exact ⟨u.1, Submodule.mem_map_of_mem hu, fun h ↦ hu0 (Subtype.ext h),
+      exact ⟨u.val, Submodule.mem_map_of_mem hu, fun h ↦ hu0 (Subtype.ext h),
         (map_mk ιE hιE u hu0).symm⟩
     · rintro ⟨v, hv, hv0, rfl⟩; obtain ⟨u, hu, rfl⟩ := Submodule.mem_map.mp hv
       exact ⟨mk E u (fun h ↦ hv0 (by simp [h])), ⟨u, hu, _, rfl⟩, map_mk ιE hιE u _⟩
@@ -1051,7 +1059,7 @@ private lemma pow_le_mul_ncard_inter_line [Finite E] [FiniteDimensional E V]
         (P.submodule.restrictScalars F) ⊓ ((L.submodule.restrictScalars F) ⊓ U) := by
       ext v; simp only [U_L, ιF, ιE, Submodule.mem_map, Submodule.mem_inf,
         Submodule.restrictScalars_mem, Submodule.mem_comap]
-      refine ⟨fun ⟨w, ⟨hwP, hwU⟩, hvw⟩ ↦ ⟨?_, hvw ▸ w.2, hvw ▸ hwU⟩,
+      refine ⟨fun ⟨w, ⟨hwP, hwU⟩, hvw⟩ ↦ ⟨?_, hvw ▸ w.property, hvw ▸ hwU⟩,
         fun ⟨hvP, hvL, hvU⟩ ↦ ⟨⟨v, hvL⟩, ⟨?_, hvU⟩, rfl⟩⟩
       · rw [← hvw, ← hmap_PL, Projectivization.submodule_map]
         exact Submodule.mem_map_of_mem hwP
@@ -1094,7 +1102,7 @@ theorem pow_add_one_le_ncard_linearSet_of_weight_one [Finite E] [FiniteDimension
     have : Module.finrank F U ≤ linearSetWeight E U P := by
       rw [linearSetWeight_def, inf_eq_right.mpr hle]
     omega
-  obtain ⟨u, huU, huP⟩ := IsConcreteLE.not_le_iff_exists.mp hnotle
+  obtain ⟨u, huU, huP⟩ := not_le_iff_exists_mem_notMem.mp hnotle
   have hu0 : u ≠ 0 := fun h ↦ huP (h ▸ zero_mem _)
   have hne : mk E u hu0 ≠ P := fun h ↦
     huP (by rw [← h, submodule_mk]; exact Submodule.mem_span_singleton_self u)

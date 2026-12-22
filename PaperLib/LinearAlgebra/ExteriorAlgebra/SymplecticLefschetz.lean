@@ -43,6 +43,11 @@ graded Boolean (squarefree) algebra `A_r = (K[x]/(x^2))^{\otimes r}`, modeled as
   `LinearAlgebra.SymplecticLefschetz.lefschetzOp_eq_zero_of_charP_of_lt`,
   `LinearAlgebra.SymplecticLefschetz.mem_range_lefschetzOp_pow_of_charP`: Hard Lefschetz
   injectivity in characteristic `0` and modular kernel characterization in characteristic `p`.
+
+## References
+
+* Tyler J. Evans, Alice Fialowski, Yong Yang, *On the cohomology of restricted Heisenberg Lie
+  algebras*, arXiv:2402.14249 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -538,16 +543,16 @@ private noncomputable def stepPairCoordEquiv {K : Type u} [Field K] {cap : Optio
   classical
   by_cases hz : c.len = 0
   · refine
-      { toFun := fun _ ↦ (fun j ↦ absurd j.2 (by omega), fun j ↦ absurd j.2 (by omega))
+      { toFun := fun _ ↦ (fun j ↦ absurd j.isLt (by omega), fun j ↦ absurd j.isLt (by omega))
         invFun := fun _ b j ↦ by
           have : (stepPairChains hcap c b).len = 0 := by simp [stepPairChains, hz]
-          exact absurd j.2 (by omega)
+          exact absurd j.isLt (by omega)
         left_inv := fun α ↦ by
           funext b j
           have : (stepPairChains hcap c b).len = 0 := by simp [stepPairChains, hz]
-          exact absurd j.2 (by omega)
+          exact absurd j.isLt (by omega)
         right_inv := fun p ↦ by
-          ext j <;> exact absurd j.2 (by omega) }
+          ext j <;> exact absurd j.isLt (by omega) }
   · by_cases hfull : cap = some c.len
     · have hlenF : (stepPairChains hcap c false).len = c.len := by
         simp [stepPairChains, hz, hfull]
@@ -557,16 +562,16 @@ private noncomputable def stepPairCoordEquiv {K : Type u} [Field K] {cap : Optio
         { toFun := fun α ↦
             (fun j ↦ α false (j.cast hlenF.symm),
              fun j ↦ α true (j.cast hlenT.symm) +
-               if h : j.1 + 1 < c.len then
-                 ((j.1 + 1 : ℕ) : K) * α false ⟨j.1 + 1, hlenF.symm ▸ h⟩
+               if h : j.val + 1 < c.len then
+                 ((j.val + 1 : ℕ) : K) * α false ⟨j.val + 1, hlenF.symm ▸ h⟩
                else 0)
           invFun := fun p b j ↦
             match b with
             | false => p.1 (j.cast hlenF)
             | true =>
               p.2 (j.cast hlenT) -
-                if h : j.1 + 1 < c.len then
-                  ((j.1 + 1 : ℕ) : K) * p.1 ⟨j.1 + 1, h⟩
+                if h : j.val + 1 < c.len then
+                  ((j.val + 1 : ℕ) : K) * p.1 ⟨j.val + 1, h⟩
                 else 0
           left_inv := fun α ↦ by
             funext b j
@@ -595,72 +600,72 @@ private noncomputable def stepPairCoordEquiv {K : Type u} [Field K] {cap : Optio
       refine
         { toFun := fun α ↦
             (fun j ↦
-              α false ⟨j.1, by omega⟩ +
-                if h : 0 < j.1 then α true ⟨j.1 - 1, by omega⟩ else 0,
+              α false ⟨j.val, by omega⟩ +
+                if h : 0 < j.val then α true ⟨j.val - 1, by omega⟩ else 0,
              fun j ↦
-              ((j.1 + 1 : ℕ) : K) * α false ⟨j.1 + 1, by omega⟩ +
-                if h : j.1 < c.len - 1 then
-                  ((j.1 : K) - ((c.len - 1 : ℕ) : K)) * α true ⟨j.1, by omega⟩
+              ((j.val + 1 : ℕ) : K) * α false ⟨j.val + 1, by omega⟩ +
+                if h : j.val < c.len - 1 then
+                  ((j.val : K) - ((c.len - 1 : ℕ) : K)) * α true ⟨j.val, by omega⟩
                 else 0)
           invFun := fun p b j ↦
             match b with
             | false =>
-              if h0 : j.1 = 0 then p.1 ⟨0, hkpos⟩
-              else if hlast : j.1 = c.len then (c.len : K)⁻¹ * p.2 ⟨c.len - 1, by omega⟩
+              if h0 : j.val = 0 then p.1 ⟨0, hkpos⟩
+              else if hlast : j.val = c.len then (c.len : K)⁻¹ * p.2 ⟨c.len - 1, by omega⟩
               else
-                p.1 ⟨j.1, by omega⟩ -
+                p.1 ⟨j.val, by omega⟩ -
                   (c.len : K)⁻¹ *
-                    ((j.1 : K) * p.1 ⟨j.1, by omega⟩ - p.2 ⟨j.1 - 1, by omega⟩)
+                    ((j.val : K) * p.1 ⟨j.val, by omega⟩ - p.2 ⟨j.val - 1, by omega⟩)
             | true =>
               (c.len : K)⁻¹ *
-                (((j.1 + 1 : ℕ) : K) * p.1 ⟨j.1 + 1, by omega⟩ - p.2 ⟨j.1, by omega⟩)
+                (((j.val + 1 : ℕ) : K) * p.1 ⟨j.val + 1, by omega⟩ - p.2 ⟨j.val, by omega⟩)
           left_inv := fun α ↦ by
             funext b j
             cases b
-            · have hj : j.1 < c.len + 1 := hlenF ▸ j.2
+            · have hj : j.val < c.len + 1 := hlenF ▸ j.isLt
               dsimp only
-              by_cases h0 : j.1 = 0
+              by_cases h0 : j.val = 0
               · rw [dite_eq_left h0]
                 have hj0 : (⟨0, by omega⟩ : Fin (stepPairChains hcap c false).len) = j :=
                   Fin.ext h0.symm
                 simp [hj0]
               · rw [dite_eq_right h0]
-                by_cases hlast : j.1 = c.len
+                by_cases hlast : j.val = c.len
                 · rw [dite_eq_left hlast]
                   have hne : ¬ (c.len - 1 < c.len - 1) := lt_irrefl _
                   have hidx1 : (⟨c.len - 1 + 1, by omega⟩ :
                       Fin (stepPairChains hcap c false).len) = j :=
-                    Fin.ext (show c.len - 1 + 1 = j.1 by omega)
+                    Fin.ext (show c.len - 1 + 1 = j.val by omega)
                   have hcast : (((c.len - 1 + 1 : ℕ) : K)) = (c.len : K) := by
                     congr 1; omega
                   rw [dite_eq_right hne, add_zero, hidx1, hcast, inv_mul_cancel_left₀ hkne]
                 · rw [dite_eq_right hlast]
-                  have hjpos : 0 < j.1 := by omega
-                  have hjlt : j.1 - 1 < c.len - 1 := by omega
-                  have hidx0 : (⟨j.1, by omega⟩ : Fin (stepPairChains hcap c false).len) = j :=
+                  have hjpos : 0 < j.val := by omega
+                  have hjlt : j.val - 1 < c.len - 1 := by omega
+                  have hidx0 : (⟨j.val, by omega⟩ : Fin (stepPairChains hcap c false).len) = j :=
                     Fin.ext rfl
-                  have hidx1 : (⟨j.1 - 1 + 1, by omega⟩ :
+                  have hidx1 : (⟨j.val - 1 + 1, by omega⟩ :
                       Fin (stepPairChains hcap c false).len) = j :=
-                    Fin.ext (show j.1 - 1 + 1 = j.1 by omega)
-                  have hcast1 : (((j.1 - 1 + 1 : ℕ) : K)) = (j.1 : K) := by congr 1; omega
-                  have hcast2 : ((j.1 - 1 : ℕ) : K) - ((c.len - 1 : ℕ) : K) =
-                      (j.1 : K) - (c.len : K) := by
+                    Fin.ext (show j.val - 1 + 1 = j.val by omega)
+                  have hcast1 : (((j.val - 1 + 1 : ℕ) : K)) = (j.val : K) := by congr 1; omega
+                  have hcast2 : ((j.val - 1 : ℕ) : K) - ((c.len - 1 : ℕ) : K) =
+                      (j.val : K) - (c.len : K) := by
                     rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]
                     push_cast
                     ring
                   rw [dite_eq_left hjpos, dite_eq_left hjlt, hidx0, hidx1, hcast1, hcast2]
                   field_simp [hkne]
                   ring
-            · have hj : j.1 < c.len - 1 := hlenT ▸ j.2
+            · have hj : j.val < c.len - 1 := hlenT ▸ j.isLt
               dsimp only
-              have hjpos : 0 < j.1 + 1 := by omega
-              have hidxT : (⟨j.1 + 1 - 1, by omega⟩ :
+              have hjpos : 0 < j.val + 1 := by omega
+              have hidxT : (⟨j.val + 1 - 1, by omega⟩ :
                   Fin (stepPairChains hcap c true).len) = j :=
-                Fin.ext (show j.1 + 1 - 1 = j.1 by omega)
-              have hidxT2 : (⟨j.1, by omega⟩ :
+                Fin.ext (show j.val + 1 - 1 = j.val by omega)
+              have hidxT2 : (⟨j.val, by omega⟩ :
                   Fin (stepPairChains hcap c true).len) = j := Fin.ext rfl
-              have hcast : ((j.1 : K) - ((c.len - 1 : ℕ) : K)) =
-                  ((j.1 + 1 : ℕ) : K) - (c.len : K) := by
+              have hcast : ((j.val : K) - ((c.len - 1 : ℕ) : K)) =
+                  ((j.val + 1 : ℕ) : K) - (c.len : K) := by
                 rw [Nat.cast_sub (by omega)]
                 push_cast
                 ring
@@ -670,38 +675,38 @@ private noncomputable def stepPairCoordEquiv {K : Type u} [Field K] {cap : Optio
           right_inv := fun p ↦ by
             ext j
             · dsimp only
-              by_cases h0 : j.1 = 0
-              · rw [dite_eq_left h0, dite_eq_right (by omega : ¬ (0 < j.1)), add_zero]
+              by_cases h0 : j.val = 0
+              · rw [dite_eq_left h0, dite_eq_right (by omega : ¬ (0 < j.val)), add_zero]
                 have hj : (⟨0, hkpos⟩ : Fin c.len) = j := Fin.ext h0.symm
                 rw [hj]
-              · have hne : j.1 ≠ c.len := by omega
-                have hpos : 0 < j.1 := by omega
-                have hidx : (⟨j.1 - 1 + 1, by omega⟩ : Fin c.len) = j :=
-                  Fin.ext (show j.1 - 1 + 1 = j.1 by omega)
-                have hidx0 : (⟨j.1, by omega⟩ : Fin c.len) = j := Fin.ext rfl
-                have hcast : (((j.1 - 1 + 1 : ℕ) : K)) = (j.1 : K) := by congr 1; omega
+              · have hne : j.val ≠ c.len := by omega
+                have hpos : 0 < j.val := by omega
+                have hidx : (⟨j.val - 1 + 1, by omega⟩ : Fin c.len) = j :=
+                  Fin.ext (show j.val - 1 + 1 = j.val by omega)
+                have hidx0 : (⟨j.val, by omega⟩ : Fin c.len) = j := Fin.ext rfl
+                have hcast : (((j.val - 1 + 1 : ℕ) : K)) = (j.val : K) := by congr 1; omega
                 rw [dite_eq_right h0, dite_eq_right hne, dite_eq_left hpos, hidx, hidx0, hcast]
                 ring
             · dsimp only
-              have hne0 : j.1 + 1 ≠ 0 := by omega
+              have hne0 : j.val + 1 ≠ 0 := by omega
               rw [dite_eq_right hne0]
-              by_cases hlt : j.1 < c.len - 1
-              · have hnelast : j.1 + 1 ≠ c.len := by omega
-                have hcast : ((j.1 : K) - ((c.len - 1 : ℕ) : K)) =
-                    ((j.1 + 1 : ℕ) : K) - (c.len : K) := by
+              by_cases hlt : j.val < c.len - 1
+              · have hnelast : j.val + 1 ≠ c.len := by omega
+                have hcast : ((j.val : K) - ((c.len - 1 : ℕ) : K)) =
+                    ((j.val + 1 : ℕ) : K) - (c.len : K) := by
                   rw [Nat.cast_sub (by omega)]
                   push_cast
                   ring
-                have hidx : (⟨j.1 + 1 - 1, by omega⟩ : Fin c.len) = j :=
-                  Fin.ext (show j.1 + 1 - 1 = j.1 by omega)
-                have hidx0 : (⟨j.1, by omega⟩ : Fin c.len) = j := Fin.ext rfl
+                have hidx : (⟨j.val + 1 - 1, by omega⟩ : Fin c.len) = j :=
+                  Fin.ext (show j.val + 1 - 1 = j.val by omega)
+                have hidx0 : (⟨j.val, by omega⟩ : Fin c.len) = j := Fin.ext rfl
                 rw [dite_eq_right hnelast, dite_eq_left hlt, hcast, hidx, hidx0]
                 field_simp [hkne]
                 ring
-              · have hjlast : j.1 + 1 = c.len := by omega
+              · have hjlast : j.val + 1 = c.len := by omega
                 have hidx : (⟨c.len - 1, by omega⟩ : Fin c.len) = j :=
-                  Fin.ext (show c.len - 1 = j.1 by omega)
-                have hcast : (((j.1 + 1 : ℕ) : K)) = (c.len : K) := by congr 1
+                  Fin.ext (show c.len - 1 = j.val by omega)
+                have hcast : (((j.val + 1 : ℕ) : K)) = (c.len : K) := by congr 1
                 rw [dite_eq_left hjlast, dite_eq_right hlt, add_zero, hidx, hcast,
                   mul_inv_cancel_left₀ hkne] }
 
@@ -724,9 +729,9 @@ private theorem splitEquiv_evalPairChains {K : Type u} [Field K] {cap : Option �
   by_cases hz : c.len = 0
   · have hF : (stepPairChains hcap c false).len = 0 := by simp [stepPairChains, hz]
     have hT : (stepPairChains hcap c true).len = 0 := by simp [stepPairChains, hz]
-    have : IsEmpty (Fin c.len) := ⟨fun j ↦ by have := j.2; omega⟩
-    have : IsEmpty (Fin (stepPairChains hcap c false).len) := ⟨fun j ↦ by have := j.2; omega⟩
-    have : IsEmpty (Fin (stepPairChains hcap c true).len) := ⟨fun j ↦ by have := j.2; omega⟩
+    have : IsEmpty (Fin c.len) := ⟨fun j ↦ by have := j.isLt; omega⟩
+    have : IsEmpty (Fin (stepPairChains hcap c false).len) := ⟨fun j ↦ by have := j.isLt; omega⟩
+    have : IsEmpty (Fin (stepPairChains hcap c true).len) := ⟨fun j ↦ by have := j.isLt; omega⟩
     ext I <;> simp
   · obtain ⟨k, hclen⟩ := Nat.exists_eq_succ_of_ne_zero hz
     have hpow_zero : (lefschetzOp K r ^ (k + 1)) c.gen = 0 := by
@@ -761,8 +766,8 @@ private theorem splitEquiv_evalPairChains {K : Type u} [Field K] {cap : Option �
                   (if (x : ℕ) = 0 then (0 : BooleanAlg K r)
                    else ((x : ℕ) : K) • (lefschetzOp K r ^ ((x : ℕ) - 1)) c.gen) I =
               ∑ j : Fin c.len,
-                (if h : j.1 + 1 < c.len then
-                  ((j.1 + 1 : ℕ) : K) * α false ⟨j.1 + 1, hlenF.symm ▸ h⟩
+                (if h : j.val + 1 < c.len then
+                  ((j.val + 1 : ℕ) : K) * α false ⟨j.val + 1, hlenF.symm ▸ h⟩
                 else 0) * (lefschetzOp K r ^ (j : ℕ)) c.gen I := by
           have h1 :
               ∑ x : Fin (stepPairChains hcap c false).len,
@@ -779,28 +784,28 @@ private theorem splitEquiv_evalPairChains {K : Type u} [Field K] {cap : Option �
             · simp [hj0]
           have h2 :
               ∑ j : Fin c.len,
-                  (if h : j.1 + 1 < c.len then
-                    ((j.1 + 1 : ℕ) : K) * α false ⟨j.1 + 1, hlenF.symm ▸ h⟩
+                  (if h : j.val + 1 < c.len then
+                    ((j.val + 1 : ℕ) : K) * α false ⟨j.val + 1, hlenF.symm ▸ h⟩
                   else 0) * (lefschetzOp K r ^ (j : ℕ)) c.gen I =
                 ∑ j : Fin (k + 1),
-                  (if h : j.1 + 1 < k + 1 then
-                    ((j.1 + 1 : ℕ) : K) * α false ⟨j.1 + 1, by omega⟩
+                  (if h : j.val + 1 < k + 1 then
+                    ((j.val + 1 : ℕ) : K) * α false ⟨j.val + 1, by omega⟩
                   else 0) * (lefschetzOp K r ^ (j : ℕ)) c.gen I := by
             refine Finset.sum_equiv (finCongr hclen) (by simp) fun j _ ↦ ?_
-            by_cases hlt : j.1 + 1 < c.len
-            · have hlt' : j.1 + 1 < k + 1 := by omega
+            by_cases hlt : j.val + 1 < c.len
+            · have hlt' : j.val + 1 < k + 1 := by omega
               simp only [hlt, hlt', ↓reduceDIte, finCongr_apply, Fin.val_cast]
-            · have hlt' : ¬ (j.1 + 1 < k + 1) := by omega
+            · have hlt' : ¬ (j.val + 1 < k + 1) := by omega
               simp only [hlt, hlt', ↓reduceDIte, finCongr_apply, Fin.val_cast]
           rw [h1, h2, Fin.sum_univ_succ, Fin.sum_univ_castSucc]
           simp only [Fin.val_zero, ↓reduceIte, zero_add, Fin.val_succ, Nat.succ_ne_zero,
             Nat.add_sub_cancel, Fin.val_castSucc, Fin.val_last, lt_self_iff_false, ↓reduceDIte,
             zero_mul, add_zero]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          have hjlt : j.1 + 1 < k + 1 := by omega
+          have hjlt : j.val + 1 < k + 1 := by omega
           simp only [hjlt, ↓reduceDIte]
           have hidx : (j.succ.cast (hlenF.trans hclen).symm :
-              Fin (stepPairChains hcap c false).len) = ⟨j.1 + 1, by omega⟩ := Fin.ext rfl
+              Fin (stepPairChains hcap c false).len) = ⟨j.val + 1, by omega⟩ := Fin.ext rfl
           rw [hidx]; ring
         rw [hTsum, hFsum, ← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -830,7 +835,7 @@ private theorem splitEquiv_evalPairChains {K : Type u} [Field K] {cap : Option �
             ∑ x : Fin (stepPairChains hcap c false).len,
                 α false x * (lefschetzOp K r ^ (x : ℕ)) c.gen I =
               ∑ j : Fin (k + 1),
-                α false ⟨j.1, by omega⟩ * (lefschetzOp K r ^ (j : ℕ)) c.gen I := by
+                α false ⟨j.val, by omega⟩ * (lefschetzOp K r ^ (j : ℕ)) c.gen I := by
           have h1 :
               ∑ x : Fin (stepPairChains hcap c false).len,
                   α false x * (lefschetzOp K r ^ (x : ℕ)) c.gen I =
@@ -845,7 +850,7 @@ private theorem splitEquiv_evalPairChains {K : Type u} [Field K] {cap : Option �
             ∑ x : Fin (stepPairChains hcap c true).len,
                 α true x * (lefschetzOp K r ^ ((x : ℕ) + 1)) c.gen I =
               ∑ j : Fin (k + 1),
-                (if h : 0 < j.1 then α true ⟨j.1 - 1, by omega⟩ else 0) *
+                (if h : 0 < j.val then α true ⟨j.val - 1, by omega⟩ else 0) *
                   (lefschetzOp K r ^ (j : ℕ)) c.gen I := by
           have h1 :
               ∑ x : Fin (stepPairChains hcap c true).len,
@@ -862,8 +867,8 @@ private theorem splitEquiv_evalPairChains {K : Type u} [Field K] {cap : Option �
             ∑ j : Fin c.len,
                 (stepPairCoordEquiv hcap c hv α).1 j * (lefschetzOp K r ^ (j : ℕ)) c.gen I =
               ∑ j : Fin (k + 1),
-                (α false ⟨j.1, by omega⟩ +
-                  if h : 0 < j.1 then α true ⟨j.1 - 1, by omega⟩ else 0) *
+                (α false ⟨j.val, by omega⟩ +
+                  if h : 0 < j.val then α true ⟨j.val - 1, by omega⟩ else 0) *
                   (lefschetzOp K r ^ (j : ℕ)) c.gen I := by
           refine Finset.sum_equiv (finCongr hclen) (by simp) fun j _ ↦ ?_
           simp only [stepPairCoordEquiv, hz, hfull, ↓reduceDIte, Equiv.coe_fn_mk,
@@ -878,7 +883,7 @@ private theorem splitEquiv_evalPairChains {K : Type u} [Field K] {cap : Option �
                   (if (x : ℕ) = 0 then (0 : BooleanAlg K r)
                    else ((x : ℕ) : K) • (lefschetzOp K r ^ ((x : ℕ) - 1)) c.gen) I =
               ∑ j : Fin (k + 1),
-                (((j.1 + 1 : ℕ) : K) * α false ⟨j.1 + 1, by omega⟩) *
+                (((j.val + 1 : ℕ) : K) * α false ⟨j.val + 1, by omega⟩) *
                   (lefschetzOp K r ^ (j : ℕ)) c.gen I := by
           have h1 :
               ∑ x : Fin (stepPairChains hcap c false).len,
@@ -898,7 +903,7 @@ private theorem splitEquiv_evalPairChains {K : Type u} [Field K] {cap : Option �
             Nat.add_sub_cancel]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           have hidx : (j.succ.cast hlenF.symm : Fin (stepPairChains hcap c false).len) =
-              ⟨j.1 + 1, by omega⟩ := Fin.ext rfl
+              ⟨j.val + 1, by omega⟩ := Fin.ext rfl
           rw [hidx]; ring
         have hTsum :
             ∑ x : Fin (stepPairChains hcap c true).len,
@@ -908,8 +913,8 @@ private theorem splitEquiv_evalPairChains {K : Type u} [Field K] {cap : Option �
                      else ((x : ℕ) : K) •
                        (lefschetzOp K r ^ ((x : ℕ) - 1)) (lefschetzOp K r c.gen)) I) =
               ∑ j : Fin (k + 1),
-                (if h : j.1 < k then
-                  ((j.1 : K) - (k : K)) * α true ⟨j.1, by omega⟩
+                (if h : j.val < k then
+                  ((j.val : K) - (k : K)) * α true ⟨j.val, by omega⟩
                 else 0) * (lefschetzOp K r ^ (j : ℕ)) c.gen I := by
           have h1 :
               ∑ x : Fin (stepPairChains hcap c true).len,
@@ -940,18 +945,18 @@ private theorem splitEquiv_evalPairChains {K : Type u} [Field K] {cap : Option �
             ∑ j : Fin c.len,
                 (stepPairCoordEquiv hcap c hv α).2 j * (lefschetzOp K r ^ (j : ℕ)) c.gen I =
               ∑ j : Fin (k + 1),
-                (((j.1 + 1 : ℕ) : K) * α false ⟨j.1 + 1, by omega⟩ +
-                  if h : j.1 < k then
-                    ((j.1 : K) - (k : K)) * α true ⟨j.1, by omega⟩
+                (((j.val + 1 : ℕ) : K) * α false ⟨j.val + 1, by omega⟩ +
+                  if h : j.val < k then
+                    ((j.val : K) - (k : K)) * α true ⟨j.val, by omega⟩
                   else 0) * (lefschetzOp K r ^ (j : ℕ)) c.gen I := by
           refine Finset.sum_equiv (finCongr hclen) (by simp) fun j _ ↦ ?_
           simp only [stepPairCoordEquiv, hz, hfull, ↓reduceDIte, Equiv.coe_fn_mk,
             finCongr_apply, Fin.val_cast]
-          by_cases hlt : j.1 < c.len - 1
-          · have hlt' : j.1 < k := by omega
+          by_cases hlt : j.val < c.len - 1
+          · have hlt' : j.val < k := by omega
             have hksub : c.len - 1 = k := by omega
             simp only [hlt', ↓reduceDIte, hksub]
-          · have hlt' : ¬ (j.1 < k) := by omega
+          · have hlt' : ¬ (j.val < k) := by omega
             simp only [hlt, hlt', ↓reduceDIte]
         rw [hTsum, hFsum, hRhs, ← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun j _ ↦ by ring
@@ -1109,7 +1114,7 @@ private theorem chainDecomp_coord_support {K : Type u} [CommRing K] {cap : Optio
       simp only [evalChains, LinearMap.coe_mk, AddHom.coe_mk, map_sum, map_smul]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       by_cases h0 : (D.chain i).len = 0
-      · have : IsEmpty (Fin (D.chain i).len) := ⟨fun j ↦ by have := j.2; omega⟩
+      · have : IsEmpty (Fin (D.chain i).len) := ⟨fun j ↦ by have := j.isLt; omega⟩
         simp
       · obtain ⟨k, hlen⟩ := Nat.exists_eq_succ_of_ne_zero h0
         have hpow_i : (lefschetzOp K r ^ (k + 1)) (D.chain i).gen = 0 := by

@@ -33,6 +33,11 @@ Integral calculus of variations on `[a, b] ⊆ ℝ` (`a < b`) for `C¹` curves i
   `TauCeti.intervalAction_le_of_convexOn`, `TauCeti.intervalAction_le_of_convexOn_of_continuous`.
 * `TauCeti.not_hasDerivAt_intervalAction_of_not_intervalIntegrable`,
   `TauCeti.exists_du_bois_reymond_witnesses`, `TauCeti.exists_free_particle_eulerLagrange_witness`.
+
+## References
+
+* Milan Jirásek, Emma La Malfa Ribolla, Martin Horák, *Efficient formulation of a geometrically
+  nonlinear beam element*, arXiv:2104.09262 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -347,16 +352,21 @@ private theorem continuousOn_lagrangian_sub (hab : a < b) (hGq : Continuous Gq)
   have hu_diff := uniqueDiffOn_Icc hab
   let u' := derivWithin u (Icc a b); let w' := derivWithin w (Icc a b)
   let Φ : Icc a b → ℝ → ℝ := fun x θ ↦
-    ⟪Gq (x.1, u x.1 + θ • (w x.1 - u x.1), u' x.1 + θ • (w' x.1 - u' x.1)), w x.1 - u x.1⟫_ℝ +
-      ⟪Gv (x.1, u x.1 + θ • (w x.1 - u x.1), u' x.1 + θ • (w' x.1 - u' x.1)), w' x.1 - u' x.1⟫_ℝ
+    ⟪Gq (x.val, u x.val + θ • (w x.val - u x.val), u' x.val +
+      θ • (w' x.val - u' x.val)), w x.val - u x.val⟫_ℝ +
+      ⟪Gv (x.val, u x.val + θ • (w x.val - u x.val), u' x.val +
+        θ • (w' x.val - u' x.val)), w' x.val - u' x.val⟫_ℝ
   have hval : Continuous (fun p : Icc a b × ℝ ↦ (p.1 : ℝ)) :=
-    continuous_subtype_val.comp continuous_fst
-  have hu_r := hu.continuousOn.comp_continuous hval fun p ↦ p.1.2
-  have hw_r := hw.continuousOn.comp_continuous hval fun p ↦ p.1.2
-  have hu'_r := (hu.continuousOn_derivWithin hu_diff le_rfl).comp_continuous hval fun p ↦ p.1.2
-  have hw'_r := (hw.continuousOn_derivWithin hu_diff le_rfl).comp_continuous hval fun p ↦ p.1.2
+    continuous_subtypeVal.comp continuous_fst
+  have hu_r := hu.continuousOn.comp_continuous hval fun p ↦ p.1.property
+  have hw_r := hw.continuousOn.comp_continuous hval fun p ↦ p.1.property
+  have hu'_r :=
+    (hu.continuousOn_derivWithin hu_diff le_rfl).comp_continuous hval fun p ↦ p.1.property
+  have hw'_r :=
+    (hw.continuousOn_derivWithin hu_diff le_rfl).comp_continuous hval fun p ↦ p.1.property
   have hjet : Continuous (fun p : Icc a b × ℝ ↦
-      (p.1.1, u p.1.1 + p.2 • (w p.1.1 - u p.1.1), u' p.1.1 + p.2 • (w' p.1.1 - u' p.1.1))) :=
+      (p.1.val, u p.1.val + p.2 • (w p.1.val - u p.1.val), u' p.1.val +
+        p.2 • (w' p.1.val - u' p.1.val))) :=
     hval.prodMk ((hu_r.add (continuous_snd.smul (hw_r.sub hu_r))).prodMk
       (hu'_r.add (continuous_snd.smul (hw'_r.sub hu'_r))))
   have hΦ : Continuous Φ.uncurry :=
@@ -364,7 +374,7 @@ private theorem continuousOn_lagrangian_sub (hab : a < b) (hGq : Continuous Gq)
   rw [continuousOn_iff_continuous_domRestrict]
   refine (continuous_parametric_integral_of_continuous (μ := volume) (s := Icc (0 : ℝ) 1) hΦ
     isCompact_Icc).congr fun x ↦ ?_; simp only [domRestrict_apply]
-  rw [lagrangian_sub_eq_integral hGq hGv hL x.2 (u x.1) (u' x.1) (w x.1) (w' x.1),
+  rw [lagrangian_sub_eq_integral hGq hGv hL x.property (u x.val) (u' x.val) (w x.val) (w' x.val),
     intervalIntegral.integral_of_le zero_le_one, setIntegral_congr_set Ioc_ae_eq_Icc]
 
 /-- Along any `C¹` trajectory `u` on `[a, b]` (`a < b`),

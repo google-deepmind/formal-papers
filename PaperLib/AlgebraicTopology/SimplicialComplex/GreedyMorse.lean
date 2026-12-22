@@ -45,6 +45,11 @@ simplex boundaries under standard Lean axioms.
   `AbstractSimplicialComplex.isCritical_greedyFaceMatching_standardSuccSimplexBoundary_iff`,
   `AbstractSimplicialComplex.existsUnique_isCritical_standardSuccSimplexBoundary`:
   benchmark critical-face characterizations on full simplices and simplex boundaries.
+
+## References
+
+* Raju Kumar Gupta, Sourav Sarkar, Samir Shukla, *On the Vietoris-Rips Complexes of Integer
+  Lattices*, arXiv:2511.04238 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -412,7 +417,7 @@ theorem isAcyclicMatching_iff_irrefl_transGen {M : Set (P × P)} :
       have hstep : ∀ i : Fin (m + 2), GradientStep M (x i) (x (i + 1)) := fun i ↦ by
         have hi_lt := i.isLt
         by_cases hi : (i : ℕ) + 1 < m + 2
-        · let j : Fin (m + 2) := ⟨i.1, hi_lt⟩
+        · let j : Fin (m + 2) := ⟨i.val, hi_lt⟩
           have hsucc : i + 1 = ⟨(i : ℕ) + 1, hi⟩ :=
             Fin.ext (by rw [fin_add_val_succ, Nat.mod_eq_of_lt hi])
           rw [hsucc]
@@ -463,20 +468,20 @@ theorem IsAcyclicMatching.exists_min_gradientStep {M : Set (P × P)} (h : IsAcyc
   by_contra! hno
   have : Nonempty S := hne.to_subtype
   have : Finite S := hfin.to_subtype
-  let next : S → S := fun x ↦ ⟨Classical.choose (hno x.1 x.2),
-    (Classical.choose_spec (hno x.1 x.2)).1⟩
-  have hnext : ∀ x : S, GradientStep M (next x).1 x.1 :=
-    fun x ↦ (Classical.choose_spec (hno x.1 x.2)).2
+  let next : S → S := fun x ↦ ⟨Classical.choose (hno x.val x.property),
+    (Classical.choose_spec (hno x.val x.property)).1⟩
+  have hnext : ∀ x : S, GradientStep M (next x).val x.val :=
+    fun x ↦ (Classical.choose_spec (hno x.val x.property)).2
   let seq : ℕ → S := fun n ↦ next^[n] (Classical.arbitrary S)
-  have hseq : ∀ n, GradientStep M (seq (n + 1)).1 (seq n).1 := fun n ↦ by
+  have hseq : ∀ n, GradientStep M (seq (n + 1)).val (seq n).val := fun n ↦ by
     simpa only [seq, Function.iterate_succ_apply'] using hnext (seq n)
   obtain ⟨i, j, hij_ne, hij_eq⟩ := Finite.exists_ne_map_eq_of_infinite seq
   wlog hij : i < j generalizing i j
   · exact this j i hij_ne.symm hij_eq.symm (lt_of_le_of_ne (le_of_not_gt hij) hij_ne.symm)
-  have hcyc : Relation.TransGen (GradientStep M) (seq j).1 (seq i).1 :=
-    transGen_of_descending_segment (fun n ↦ (seq n).1) hseq hij
+  have hcyc : Relation.TransGen (GradientStep M) (seq j).val (seq i).val :=
+    transGen_of_descending_segment (fun n ↦ (seq n).val) hseq hij
   rw [← hij_eq] at hcyc
-  exact h.not_transGen_gradientStep_self (seq i).1 hcyc
+  exact h.not_transGen_gradientStep_self (seq i).val hcyc
 
 /-- On a finite poset, the gradient step relation of an acyclic matching is well-founded. -/
 theorem IsAcyclicMatching.wellFounded_gradientStep [Finite P] {M : Set (P × P)}
@@ -556,37 +561,37 @@ abbrev AugmentedFace (P : PreAbstractSimplicialComplex ι) : Type u :=
 
 /-- Every nonempty element of `P.AugmentedFace` is a face of `P`. -/
 theorem AugmentedFace.mem_of_nonempty {P : PreAbstractSimplicialComplex ι} {x : P.AugmentedFace}
-    (hne : x.1.Nonempty) : x.1 ∈ P :=
-  x.2.resolve_left hne.ne_empty
+    (hne : x.val.Nonempty) : x.val ∈ P :=
+  x.property.resolve_left hne.ne_empty
 
 /-- Covering relation in `P.AugmentedFace` coincides with covering in `Finset ι`. -/
 theorem augmentedFace_covBy_iff_finset {P : PreAbstractSimplicialComplex ι}
-    {x y : P.AugmentedFace} : x ⋖ y ↔ x.1 ⋖ y.1 := by
+    {x y : P.AugmentedFace} : x ⋖ y ↔ x.val ⋖ y.val := by
   refine ⟨fun h ↦ ⟨h.lt, fun ω hxω hωy ↦ ?_⟩,
     fun h ↦ ⟨h.lt, fun z hxz hzy ↦ h.2 hxz hzy⟩⟩
   obtain ⟨u, huω, -⟩ := Finset.exists_of_ssubset hxω
   obtain ⟨w, hwy, -⟩ := Finset.exists_of_ssubset h.lt
-  have hyP : y.1 ∈ P := y.mem_of_nonempty ⟨w, hwy⟩
+  have hyP : y.val ∈ P := y.mem_of_nonempty ⟨w, hwy⟩
   have hωP : ω ∈ P := (P.isRelLowerSet_faces hyP).2 hωy.subset ⟨u, huω⟩
   exact h.2 (c := ⟨ω, Or.inr hωP⟩) hxω hωy
 
 /-- Over `[DecidableEq ι]`, `x ⋖ y` in `P.AugmentedFace` holds iff `y.1 = insert v x.1` for some
 `v ∉ x.1`. -/
 theorem augmentedFace_covBy_iff_insert [DecidableEq ι] {P : PreAbstractSimplicialComplex ι}
-    {x y : P.AugmentedFace} : x ⋖ y ↔ ∃ v ∉ x.1, y.1 = insert v x.1 :=
+    {x y : P.AugmentedFace} : x ⋖ y ↔ ∃ v ∉ x.val, y.val = insert v x.val :=
   augmentedFace_covBy_iff_finset.trans finset_covBy_iff_insert
 
 /-- Cardinality characterization of `x ⋖ y` in `P.AugmentedFace`: `x.1 ⊆ y.1` and
 `y.1.card = x.1.card + 1`. -/
 theorem augmentedFace_covBy_iff_card {P : PreAbstractSimplicialComplex ι}
-    {x y : P.AugmentedFace} : x ⋖ y ↔ x.1 ⊆ y.1 ∧ y.1.card = x.1.card + 1 := by
+    {x y : P.AugmentedFace} : x ⋖ y ↔ x.val ⊆ y.val ∧ y.val.card = x.val.card + 1 := by
   classical
   rw [augmentedFace_covBy_iff_insert]
   constructor
   · rintro ⟨v, hvx, hEq⟩
-    exact ⟨hEq ▸ Finset.subset_insert v x.1, by rw [hEq, Finset.card_insert_of_notMem hvx]⟩
+    exact ⟨hEq ▸ Finset.subset_insert v x.val, by rw [hEq, Finset.card_insert_of_notMem hvx]⟩
   · rintro ⟨hsub, hcard⟩
-    have hssub : x.1 ⊂ y.1 := Finset.ssubset_iff_subset_ne.mpr
+    have hssub : x.val ⊂ y.val := Finset.ssubset_iff_subset_ne.mpr
       ⟨hsub, fun hEq ↦ by rw [hEq] at hcard; omega⟩
     obtain ⟨v, hvy, hvx⟩ := Finset.exists_of_ssubset hssub
     refine ⟨v, hvx, (Finset.eq_of_subset_of_card_le
@@ -603,24 +608,24 @@ theorem finite_augmentedFace {P : PreAbstractSimplicialComplex ι} (hP : P.faces
 /-- Inclusion of `Q.AugmentedFace` into `P.AugmentedFace` for `Q ≤ P`. -/
 def augmentedFaceInclusion {Q P : PreAbstractSimplicialComplex ι} (hQP : Q ≤ P)
     (x : Q.AugmentedFace) : P.AugmentedFace :=
-  ⟨x.1, x.2.imp_right fun h ↦ hQP h⟩
+  ⟨x.val, x.property.imp_right fun h ↦ hQP h⟩
 
 /-- Definitional equation for `PreAbstractSimplicialComplex.augmentedFaceInclusion`. -/
 theorem augmentedFaceInclusion_def {Q P : PreAbstractSimplicialComplex ι} (hQP : Q ≤ P)
     (x : Q.AugmentedFace) :
-    augmentedFaceInclusion hQP x = ⟨x.1, x.2.imp_right fun h ↦ hQP h⟩ := by
+    augmentedFaceInclusion hQP x = ⟨x.val, x.property.imp_right fun h ↦ hQP h⟩ := by
   rfl
 
 /-- Underlying finset of `augmentedFaceInclusion`. -/
 @[simp, grind =]
 theorem coe_augmentedFaceInclusion {Q P : PreAbstractSimplicialComplex ι} (hQP : Q ≤ P)
-    (x : Q.AugmentedFace) : (augmentedFaceInclusion hQP x).1 = x.1 := by
+    (x : Q.AugmentedFace) : (augmentedFaceInclusion hQP x).val = x.val := by
   rw [augmentedFaceInclusion_def]
 
 /-- `augmentedFaceInclusion` is injective. -/
 theorem augmentedFaceInclusion_injective {Q P : PreAbstractSimplicialComplex ι} (hQP : Q ≤ P) :
     Function.Injective (augmentedFaceInclusion hQP) := fun _ _ h ↦
-  Subtype.ext <| by simpa only [coe_augmentedFaceInclusion] using congrArg (·.1) h
+  Subtype.ext <| by simpa only [coe_augmentedFaceInclusion] using congrArg (·.val) h
 
 /-- `augmentedFaceInclusion` preserves and reflects the covering relation `⋖`. -/
 theorem augmentedFaceInclusion_covBy_iff {Q P : PreAbstractSimplicialComplex ι} (hQP : Q ≤ P)
@@ -655,7 +660,7 @@ def greedyUnmatchedBefore (P : PreAbstractSimplicialComplex ι) (v : ι) : Set P
       ∀ (w : ι) (hw : w ∈ P.vertices ∧ w < u),
         Order.IsCritical
           {p | w ∈ P.vertices ∧ p.1 ∈ rec w hw ∧ p.2 ∈ rec w hw ∧
-            w ∉ p.1.1 ∧ p.2.1 = insert w p.1.1} x}) v}
+            w ∉ p.1.val ∧ p.2.val = insert w p.1.val} x}) v}
 
 /-- Definitional equation for `PreAbstractSimplicialComplex.greedyUnmatchedBefore`. -/
 theorem greedyUnmatchedBefore_def (P : PreAbstractSimplicialComplex ι) (v : ι) :
@@ -665,7 +670,7 @@ theorem greedyUnmatchedBefore_def (P : PreAbstractSimplicialComplex ι) (v : ι)
           ∀ (w : ι) (hw : w ∈ P.vertices ∧ w < u),
             Order.IsCritical
               {p | w ∈ P.vertices ∧ p.1 ∈ rec w hw ∧ p.2 ∈ rec w hw ∧
-                w ∉ p.1.1 ∧ p.2.1 = insert w p.1.1} x}) v} := by
+                w ∉ p.1.val ∧ p.2.val = insert w p.1.val} x}) v} := by
   rfl
 
 /-- Pairs `(σ, insert v σ)` matched at step `v` of the iterative greedy linear-order matching on
@@ -673,13 +678,13 @@ theorem greedyUnmatchedBefore_def (P : PreAbstractSimplicialComplex ι) (v : ι)
 def greedyStepMatching (P : PreAbstractSimplicialComplex ι) (v : ι) :
     Set (P.AugmentedFace × P.AugmentedFace) :=
   {p | v ∈ P.vertices ∧ p.1 ∈ P.greedyUnmatchedBefore v ∧ p.2 ∈ P.greedyUnmatchedBefore v ∧
-    v ∉ p.1.1 ∧ p.2.1 = insert v p.1.1}
+    v ∉ p.1.val ∧ p.2.val = insert v p.1.val}
 
 /-- Definitional equation for `PreAbstractSimplicialComplex.greedyStepMatching`. -/
 theorem greedyStepMatching_def (P : PreAbstractSimplicialComplex ι) (v : ι) :
     P.greedyStepMatching v =
       {p | v ∈ P.vertices ∧ p.1 ∈ P.greedyUnmatchedBefore v ∧ p.2 ∈ P.greedyUnmatchedBefore v ∧
-        v ∉ p.1.1 ∧ p.2.1 = insert v p.1.1} := by
+        v ∉ p.1.val ∧ p.2.val = insert v p.1.val} := by
   rfl
 
 /-- Membership characterization for `P.greedyStepMatching v`. -/
@@ -688,7 +693,7 @@ theorem mem_greedyStepMatching_iff {P : PreAbstractSimplicialComplex ι} {v : ι
     {x y : P.AugmentedFace} :
     (x, y) ∈ P.greedyStepMatching v ↔
       v ∈ P.vertices ∧ x ∈ P.greedyUnmatchedBefore v ∧ y ∈ P.greedyUnmatchedBefore v ∧
-        v ∉ x.1 ∧ y.1 = insert v x.1 := by
+        v ∉ x.val ∧ y.val = insert v x.val := by
   rfl
 
 /-- The iterative greedy linear-order matching on `P.AugmentedFace`, uniting
@@ -724,7 +729,7 @@ private lemma mem_greedyUnmatchedBefore_iff_of_wf {P : PreAbstractSimplicialComp
         ∀ (w : ι) (hw : w ∈ P.vertices ∧ w < a),
           Order.IsCritical
             {p | w ∈ P.vertices ∧ p.1 ∈ rec w hw ∧ p.2 ∈ rec w hw ∧
-              w ∉ p.1.1 ∧ p.2.1 = insert w p.1.1} y}) u := fun u ↦ by
+              w ∉ p.1.val ∧ p.2.val = insert w p.1.val} y}) u := fun u ↦ by
     ext z
     rw [greedyUnmatchedBefore_def]
     exact ⟨fun ⟨_, hz⟩ ↦ hz, fun hz ↦ ⟨hwf, hz⟩⟩
@@ -760,46 +765,46 @@ and for every active `u < v`, `u ∉ x.1` and `insert u x.1 ∉ P`, then `x` sur
 step `v`. -/
 theorem mem_greedyUnmatchedBefore_of_forall_lt {P : PreAbstractSimplicialComplex ι}
     (hP : P.faces.Finite) {v : ι} {x : P.AugmentedFace}
-    (h : ∀ u ∈ P.vertices, u < v → u ∉ x.1 ∧ insert u x.1 ∉ P) :
+    (h : ∀ u ∈ P.vertices, u < v → u ∉ x.val ∧ insert u x.val ∉ P) :
     x ∈ P.greedyUnmatchedBefore v := by
   rw [mem_greedyUnmatchedBefore_iff hP]
   intro u hu huv
   obtain ⟨hux, hins⟩ := h u hu huv
   refine ⟨fun y hy ↦ ?_, fun w hw ↦ ?_⟩
   · obtain ⟨_, _, _, _, hy_eq⟩ := mem_greedyStepMatching_iff.mp hy
-    have hyP : y.1 ∈ P := y.mem_of_nonempty (hy_eq ▸ Finset.insert_nonempty u x.1)
+    have hyP : y.val ∈ P := y.mem_of_nonempty (hy_eq ▸ Finset.insert_nonempty u x.val)
     exact hins (hy_eq ▸ hyP)
   · obtain ⟨_, _, _, _, hx_eq⟩ := mem_greedyStepMatching_iff.mp hw
-    exact hux (hx_eq ▸ Finset.mem_insert_self u w.1)
+    exact hux (hx_eq ▸ Finset.mem_insert_self u w.val)
 
 /-- Direct step-membership criterion: if `P.faces.Finite`, `v ∉ x.1`, `hy : insert v x.1 ∈ P`, and
 for every active `u < v` both `u ∉ x.1` and `insert u x.1 ∉ P`, then
 `(x, ⟨insert v x.1, Or.inr hy⟩)` is matched at step `v` (and hence lies in
 `P.greedyFaceMatching`). -/
 theorem mem_greedyStepMatching_of_forall_lt {P : PreAbstractSimplicialComplex ι}
-    (hP : P.faces.Finite) {v : ι} {x : P.AugmentedFace} (hvx : v ∉ x.1)
-    (hy : insert v x.1 ∈ P) (h : ∀ u ∈ P.vertices, u < v → u ∉ x.1 ∧ insert u x.1 ∉ P) :
-    (x, ⟨insert v x.1, Or.inr hy⟩) ∈ P.greedyStepMatching v := by
-  have hv : v ∈ P.vertices := mem_vertices_of_mem hy (Finset.mem_insert_self v x.1)
+    (hP : P.faces.Finite) {v : ι} {x : P.AugmentedFace} (hvx : v ∉ x.val)
+    (hy : insert v x.val ∈ P) (h : ∀ u ∈ P.vertices, u < v → u ∉ x.val ∧ insert u x.val ∉ P) :
+    (x, ⟨insert v x.val, Or.inr hy⟩) ∈ P.greedyStepMatching v := by
+  have hv : v ∈ P.vertices := mem_vertices_of_mem hy (Finset.mem_insert_self v x.val)
   have hx_mem : x ∈ P.greedyUnmatchedBefore v := mem_greedyUnmatchedBefore_of_forall_lt hP h
-  have hy_mem : (⟨insert v x.1, Or.inr hy⟩ : P.AugmentedFace) ∈ P.greedyUnmatchedBefore v := by
+  have hy_mem : (⟨insert v x.val, Or.inr hy⟩ : P.AugmentedFace) ∈ P.greedyUnmatchedBefore v := by
     refine mem_greedyUnmatchedBefore_of_forall_lt hP fun u hu huv ↦ ⟨?_, fun hins ↦ ?_⟩
     · intro hmem
       rcases Finset.mem_insert.mp hmem with rfl | hux
       · exact lt_irrefl u huv
       · exact (h u hu huv).1 hux
     · exact (h u hu huv).2 ((P.isRelLowerSet_faces hins).2
-        (Finset.insert_subset_insert u (Finset.subset_insert v x.1))
-        (Finset.insert_nonempty u x.1))
+        (Finset.insert_subset_insert u (Finset.subset_insert v x.val))
+        (Finset.insert_nonempty u x.val))
   exact mem_greedyStepMatching_iff.mpr ⟨hv, hx_mem, hy_mem, hvx, rfl⟩
 
 /-- Face-level membership criterion for `P.greedyFaceMatching` when `x` and `insert v x` are
 untouched at all active steps `u < v`. -/
 theorem mem_greedyFaceMatching_of_forall_lt {P : PreAbstractSimplicialComplex ι}
-    (hP : P.faces.Finite) {v : ι} {x : P.AugmentedFace} (hvx : v ∉ x.1)
-    (hy : insert v x.1 ∈ P) (h : ∀ u ∈ P.vertices, u < v → u ∉ x.1 ∧ insert u x.1 ∉ P) :
-    (x, ⟨insert v x.1, Or.inr hy⟩) ∈ P.greedyFaceMatching :=
-  mem_greedyFaceMatching_iff.mpr ⟨v, mem_vertices_of_mem hy (Finset.mem_insert_self v x.1),
+    (hP : P.faces.Finite) {v : ι} {x : P.AugmentedFace} (hvx : v ∉ x.val)
+    (hy : insert v x.val ∈ P) (h : ∀ u ∈ P.vertices, u < v → u ∉ x.val ∧ insert u x.val ∉ P) :
+    (x, ⟨insert v x.val, Or.inr hy⟩) ∈ P.greedyFaceMatching :=
+  mem_greedyFaceMatching_iff.mpr ⟨v, mem_vertices_of_mem hy (Finset.mem_insert_self v x.val),
     mem_greedyStepMatching_of_forall_lt hP hvx hy h⟩
 
 /-- `P.greedyFaceMatching` is a partial matching on `P.AugmentedFace`. -/
@@ -853,7 +858,7 @@ theorem isPartialMatching_greedyFaceMatching (P : PreAbstractSimplicialComplex �
       obtain ⟨_, _, _, hvx₁, hy₁⟩ := mem_greedyStepMatching_iff.mp hv₁
       obtain ⟨_, _, _, hvx₂, hy₂⟩ := mem_greedyStepMatching_iff.mp hv₂
       apply Subtype.ext
-      have hins : insert v₁ x₁.1 = insert v₁ x₂.1 := hy₁.symm.trans hy₂
+      have hins : insert v₁ x₁.val = insert v₁ x₂.val := hy₁.symm.trans hy₂
       have her := congrArg (fun s : Finset ι ↦ s.erase v₁) hins
       simpa only [Finset.erase_insert hvx₁, Finset.erase_insert hvx₂] using her
     · intro x y z hxy hyz
@@ -864,7 +869,7 @@ theorem isPartialMatching_greedyFaceMatching (P : PreAbstractSimplicialComplex �
       subst hv_eq
       have hy_eq := (mem_greedyStepMatching_iff.mp hv₁).2.2.2.2
       have hvy := (mem_greedyStepMatching_iff.mp hv₂).2.2.2.1
-      exact hvy (hy_eq ▸ Finset.mem_insert_self v₁ x.1)
+      exact hvy (hy_eq ▸ Finset.mem_insert_self v₁ x.val)
   · have hempty : P.greedyFaceMatching = ∅ := by
       ext ⟨x, y⟩
       simp [mem_greedyFaceMatching_iff, mem_greedyStepMatching_iff,
@@ -887,16 +892,16 @@ theorem isAcyclicMatching_greedyFaceMatching (P : PreAbstractSimplicialComplex �
     obtain ⟨r₀, -, hr₀_min⟩ := Finset.exists_min_image Finset.univ v Finset.univ_nonempty
     let vMin := v r₀
     have hvMin_le : ∀ i : Fin (m + 2), vMin ≤ v i := fun i ↦ hr₀_min i (Finset.mem_univ i)
-    have hvMin_notMem_r₀ : vMin ∉ (x r₀).1 := (mem_greedyStepMatching_iff.mp (hv_step r₀)).2.2.2.1
-    have hy_r₀ : (y r₀).1 = insert vMin (x r₀).1 :=
+    have hvMin_notMem_r₀ : vMin ∉ (x r₀).val := (mem_greedyStepMatching_iff.mp (hv_step r₀)).2.2.2.1
+    have hy_r₀ : (y r₀).val = insert vMin (x r₀).val :=
       (mem_greedyStepMatching_iff.mp (hv_step r₀)).2.2.2.2
-    have hvMin_mem_succ : vMin ∈ (x (r₀ + 1)).1 := by
+    have hvMin_mem_succ : vMin ∈ (x (r₀ + 1)).val := by
       by_contra hnot
       obtain ⟨hsub, hcard⟩ := augmentedFace_covBy_iff_card.mp (hcov r₀)
-      have hsub_x : (x (r₀ + 1)).1 ⊆ (x r₀).1 := fun w hw ↦ by
-        have hw_ins : w ∈ insert vMin (x r₀).1 := hy_r₀ ▸ hsub hw
+      have hsub_x : (x (r₀ + 1)).val ⊆ (x r₀).val := fun w hw ↦ by
+        have hw_ins : w ∈ insert vMin (x r₀).val := hy_r₀ ▸ hsub hw
         exact (Finset.mem_insert.mp hw_ins).resolve_left (fun hEq ↦ hnot (hEq ▸ hw))
-      have hcard_eq : (x (r₀ + 1)).1.card = (x r₀).1.card := by
+      have hcard_eq : (x (r₀ + 1)).val.card = (x r₀).val.card := by
         rw [hy_r₀, Finset.card_insert_of_notMem hvMin_notMem_r₀] at hcard
         omega
       exact hne r₀ (Subtype.ext (Finset.eq_of_subset_of_card_le hsub_x hcard_eq.ge).symm)
@@ -907,8 +912,8 @@ theorem isAcyclicMatching_greedyFaceMatching (P : PreAbstractSimplicialComplex �
       dsimp only [idx]
       rw [Nat.mod_add_mod]
       exact congrArg (· % (m + 2)) (by omega)
-    have hex_drop : ∀ k : ℕ, vMin ∉ (x (idx k)).1 →
-        ∃ s : Fin (m + 2), vMin ∈ (x s).1 ∧ vMin ∉ (x (s + 1)).1 := by
+    have hex_drop : ∀ k : ℕ, vMin ∉ (x (idx k)).val →
+        ∃ s : Fin (m + 2), vMin ∈ (x s).val ∧ vMin ∉ (x (s + 1)).val := by
       intro k
       induction k with
       | zero =>
@@ -919,7 +924,7 @@ theorem isAcyclicMatching_greedyFaceMatching (P : PreAbstractSimplicialComplex �
         exact (hk0 (hidx0 ▸ hvMin_mem_succ)).elim
       | succ k ih =>
         intro hk_succ
-        by_cases hk : vMin ∈ (x (idx k)).1
+        by_cases hk : vMin ∈ (x (idx k)).val
         · exact ⟨idx k, hk, hidx_succ k ▸ hk_succ⟩
         · exact ih hk
     have hidx_last : idx (m + 1) = r₀ := by
@@ -933,8 +938,8 @@ theorem isAcyclicMatching_greedyFaceMatching (P : PreAbstractSimplicialComplex �
     have hvMin_lt_vs : vMin < v s := lt_of_le_of_ne (hvMin_le s)
       (fun hEq ↦ hvs_notMem (hEq ▸ hs_in))
     obtain ⟨hsub_s, hcard_s⟩ := augmentedFace_covBy_iff_card.mp (hcov s)
-    have hvMin_in_ys : vMin ∈ (y s).1 := hys_eq ▸ Finset.mem_insert_of_mem hs_in
-    have hys_ins : (y s).1 = insert vMin (x (s + 1)).1 :=
+    have hvMin_in_ys : vMin ∈ (y s).val := hys_eq ▸ Finset.mem_insert_of_mem hs_in
+    have hys_ins : (y s).val = insert vMin (x (s + 1)).val :=
       (Finset.eq_of_subset_of_card_le
         (Finset.insert_subset_iff.mpr ⟨hvMin_in_ys, hsub_s⟩)
         (by rw [Finset.card_insert_of_notMem hs_out, hcard_s])).symm
@@ -1065,12 +1070,12 @@ abbrev CriticalFace (K : AbstractSimplicialComplex ι)
 /-- Over `[DecidableEq ι]`, `x ⋖ y` in `K.AugmentedFace` holds iff `y.1 = insert v x.1` for some
 `v ∉ x.1`. -/
 theorem augmentedFace_covBy_iff_insert [DecidableEq ι] {K : AbstractSimplicialComplex ι}
-    {x y : K.AugmentedFace} : x ⋖ y ↔ ∃ v ∉ x.1, y.1 = insert v x.1 :=
+    {x y : K.AugmentedFace} : x ⋖ y ↔ ∃ v ∉ x.val, y.val = insert v x.val :=
   K.toPreAbstractSimplicialComplex.augmentedFace_covBy_iff_insert
 
 /-- Cardinality characterization of `x ⋖ y` in `K.AugmentedFace`. -/
 theorem augmentedFace_covBy_iff_card {K : AbstractSimplicialComplex ι}
-    {x y : K.AugmentedFace} : x ⋖ y ↔ x.1 ⊆ y.1 ∧ y.1.card = x.1.card + 1 :=
+    {x y : K.AugmentedFace} : x ⋖ y ↔ x.val ⊆ y.val ∧ y.val.card = x.val.card + 1 :=
   K.toPreAbstractSimplicialComplex.augmentedFace_covBy_iff_card
 
 /-- When `K.faces.Finite`, `K.AugmentedFace` is finite. -/
@@ -1105,7 +1110,7 @@ theorem mem_greedyStepMatching_iff {K : AbstractSimplicialComplex ι} {v : ι}
     {x y : K.AugmentedFace} :
     (x, y) ∈ K.greedyStepMatching v ↔
       x ∈ K.greedyUnmatchedBefore v ∧ y ∈ K.greedyUnmatchedBefore v ∧
-        v ∉ x.1 ∧ y.1 = insert v x.1 := by
+        v ∉ x.val ∧ y.val = insert v x.val := by
   rw [greedyStepMatching_def, greedyUnmatchedBefore_def,
     PreAbstractSimplicialComplex.mem_greedyStepMatching_iff]
   exact and_iff_right (K.singleton_mem v)
@@ -1150,7 +1155,7 @@ theorem greedyUnmatchedBefore_anti {K : AbstractSimplicialComplex ι} {u v : ι}
 /-- Sufficient combinatorial criterion for `x ∈ K.greedyUnmatchedBefore v`. -/
 theorem mem_greedyUnmatchedBefore_of_forall_lt {K : AbstractSimplicialComplex ι}
     (hK : K.faces.Finite) {v : ι} {x : K.AugmentedFace}
-    (h : ∀ u < v, u ∉ x.1 ∧ insert u x.1 ∉ K) :
+    (h : ∀ u < v, u ∉ x.val ∧ insert u x.val ∉ K) :
     x ∈ K.greedyUnmatchedBefore v :=
   K.toPreAbstractSimplicialComplex.mem_greedyUnmatchedBefore_of_forall_lt hK
     fun u _ huv ↦ h u huv
@@ -1158,18 +1163,18 @@ theorem mem_greedyUnmatchedBefore_of_forall_lt {K : AbstractSimplicialComplex ι
 /-- Direct step-membership criterion for `(x, ⟨insert v x.1, Or.inr hy⟩) ∈ K.greedyStepMatching v`
 when neither `x.1` nor any `insert u x.1` lies in `K` for `u < v`. -/
 theorem mem_greedyStepMatching_of_forall_lt {K : AbstractSimplicialComplex ι}
-    (hK : K.faces.Finite) {v : ι} {x : K.AugmentedFace} (hvx : v ∉ x.1)
-    (hy : insert v x.1 ∈ K) (h : ∀ u < v, u ∉ x.1 ∧ insert u x.1 ∉ K) :
-    (x, ⟨insert v x.1, Or.inr hy⟩) ∈ K.greedyStepMatching v :=
+    (hK : K.faces.Finite) {v : ι} {x : K.AugmentedFace} (hvx : v ∉ x.val)
+    (hy : insert v x.val ∈ K) (h : ∀ u < v, u ∉ x.val ∧ insert u x.val ∉ K) :
+    (x, ⟨insert v x.val, Or.inr hy⟩) ∈ K.greedyStepMatching v :=
   K.toPreAbstractSimplicialComplex.mem_greedyStepMatching_of_forall_lt hK hvx hy
     fun u _ huv ↦ h u huv
 
 /-- Direct pair-membership criterion for `(x, ⟨insert v x.1, Or.inr hy⟩) ∈ K.greedyFaceMatching`
 when `x` and `insert v x` are untouched before `v`. -/
 theorem mem_greedyFaceMatching_of_forall_lt {K : AbstractSimplicialComplex ι}
-    (hK : K.faces.Finite) {v : ι} {x : K.AugmentedFace} (hvx : v ∉ x.1)
-    (hy : insert v x.1 ∈ K) (h : ∀ u < v, u ∉ x.1 ∧ insert u x.1 ∉ K) :
-    (x, ⟨insert v x.1, Or.inr hy⟩) ∈ K.greedyFaceMatching :=
+    (hK : K.faces.Finite) {v : ι} {x : K.AugmentedFace} (hvx : v ∉ x.val)
+    (hy : insert v x.val ∈ K) (h : ∀ u < v, u ∉ x.val ∧ insert u x.val ∉ K) :
+    (x, ⟨insert v x.val, Or.inr hy⟩) ∈ K.greedyFaceMatching :=
   K.toPreAbstractSimplicialComplex.mem_greedyFaceMatching_of_forall_lt hK hvx hy
     fun u _ huv ↦ h u huv
 
@@ -1259,24 +1264,24 @@ theorem not_isCritical_greedyFaceMatching_top {n : ℕ}
     ¬ Order.IsCritical (⊤ : AbstractSimplicialComplex (Fin (n + 1))).greedyFaceMatching x := by
   let K : AbstractSimplicialComplex (Fin (n + 1)) := ⊤
   have hK : K.faces.Finite := (K.faces_finite_iff_finite).mpr inferInstance
-  by_cases hx0 : (0 : Fin (n + 1)) ∈ x.1
-  · let σ' : Finset (Fin (n + 1)) := x.1.erase 0
+  by_cases hx0 : (0 : Fin (n + 1)) ∈ x.val
+  · let σ' : Finset (Fin (n + 1)) := x.val.erase 0
     have hσ' : σ' = ∅ ∨ σ' ∈ K :=
       σ'.eq_empty_or_nonempty.imp_right TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr
     let x' : K.AugmentedFace := ⟨σ', hσ'⟩
-    have hx_mem : x.1 ∈ K :=
+    have hx_mem : x.val ∈ K :=
       PreAbstractSimplicialComplex.AugmentedFace.mem_of_nonempty ⟨0, hx0⟩
-    have hins : insert 0 x'.1 = x.1 := Finset.insert_erase hx0
-    have hm := mem_greedyFaceMatching_of_forall_lt hK (x := x') (Finset.notMem_erase 0 x.1)
-      (hins.symm ▸ hx_mem) fun u hu ↦ (Nat.not_lt_zero u.1 hu).elim
-    have hx_eq : (⟨insert 0 x'.1, Or.inr (hins.symm ▸ hx_mem)⟩ : K.AugmentedFace) = x :=
+    have hins : insert 0 x'.val = x.val := Finset.insert_erase hx0
+    have hm := mem_greedyFaceMatching_of_forall_lt hK (x := x') (Finset.notMem_erase 0 x.val)
+      (hins.symm ▸ hx_mem) fun u hu ↦ (Nat.not_lt_zero u.val hu).elim
+    have hx_eq : (⟨insert 0 x'.val, Or.inr (hins.symm ▸ hx_mem)⟩ : K.AugmentedFace) = x :=
       Subtype.ext hins
     rw [hx_eq] at hm
     exact Order.not_isCritical_snd_of_mem hm
-  · have hy : insert (0 : Fin (n + 1)) x.1 ∈ K :=
-      TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr (Finset.insert_nonempty 0 x.1)
+  · have hy : insert (0 : Fin (n + 1)) x.val ∈ K :=
+      TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr (Finset.insert_nonempty 0 x.val)
     have hm := mem_greedyFaceMatching_of_forall_lt hK hx0 hy
-      fun u hu ↦ (Nat.not_lt_zero u.1 hu).elim
+      fun u hu ↦ (Nat.not_lt_zero u.val hu).elim
     exact Order.not_isCritical_fst_of_mem hm
 
 /-- Equivalence form of `not_isCritical_greedyFaceMatching_top`: no augmented face of
@@ -1292,7 +1297,7 @@ theorem isCritical_greedyFaceMatching_top_iff {n : ℕ}
 theorem isEmpty_criticalFace_greedyFaceMatching_top (n : ℕ) :
     IsEmpty ((⊤ : AbstractSimplicialComplex (Fin (n + 1))).CriticalFace
       (⊤ : AbstractSimplicialComplex (Fin (n + 1))).greedyFaceMatching) :=
-  ⟨fun c ↦ not_isCritical_greedyFaceMatching_top ⟨c.1, Or.inr c.2.1⟩ c.2.2⟩
+  ⟨fun c ↦ not_isCritical_greedyFaceMatching_top ⟨c.val, Or.inr c.property.1⟩ c.property.2⟩
 
 /-- The opposite facet `Finset.univ.erase 0` of vertex `0` belongs to
 `standardSuccSimplexBoundary n`. -/
@@ -1314,42 +1319,42 @@ facet avoiding vertex `0`, of cardinality `n + 1` and dimension `n`). -/
 theorem isCritical_greedyFaceMatching_standardSuccSimplexBoundary_iff {n : ℕ}
     (x : (standardSuccSimplexBoundary n).AugmentedFace) :
     Order.IsCritical (standardSuccSimplexBoundary n).greedyFaceMatching x ↔
-      x.1 = Finset.univ.erase 0 := by
+      x.val = Finset.univ.erase 0 := by
   let B := standardSuccSimplexBoundary n
   have hB : B.faces.Finite := (B.faces_finite_iff_finite).mpr inferInstance
   constructor
   · intro hcrit
-    have hx0 : (0 : Fin (n + 2)) ∉ x.1 := by
+    have hx0 : (0 : Fin (n + 2)) ∉ x.val := by
       intro hx0
-      have hxB : x.1 ∈ B :=
+      have hxB : x.val ∈ B :=
         PreAbstractSimplicialComplex.AugmentedFace.mem_of_nonempty ⟨0, hx0⟩
-      have hx_ssub : x.1 ⊂ Finset.univ := (mem_standardSuccSimplexBoundary_iff.mp hxB).2
-      let σ' : Finset (Fin (n + 2)) := x.1.erase 0
+      have hx_ssub : x.val ⊂ Finset.univ := (mem_standardSuccSimplexBoundary_iff.mp hxB).2
+      let σ' : Finset (Fin (n + 2)) := x.val.erase 0
       have hσ' : σ' = ∅ ∨ σ' ∈ B :=
         σ'.eq_empty_or_nonempty.imp_right fun hne ↦
           mem_standardSuccSimplexBoundary_iff.mpr
-            ⟨hne, (Finset.erase_subset 0 x.1).trans_ssubset hx_ssub⟩
+            ⟨hne, (Finset.erase_subset 0 x.val).trans_ssubset hx_ssub⟩
       let x' : B.AugmentedFace := ⟨σ', hσ'⟩
-      have hins : insert 0 x'.1 = x.1 := Finset.insert_erase hx0
-      have hm := mem_greedyFaceMatching_of_forall_lt hB (x := x') (Finset.notMem_erase 0 x.1)
-        (hins.symm ▸ hxB) fun u hu ↦ (Nat.not_lt_zero u.1 hu).elim
-      have hx_eq : (⟨insert 0 x'.1, Or.inr (hins.symm ▸ hxB)⟩ : B.AugmentedFace) = x :=
+      have hins : insert 0 x'.val = x.val := Finset.insert_erase hx0
+      have hm := mem_greedyFaceMatching_of_forall_lt hB (x := x') (Finset.notMem_erase 0 x.val)
+        (hins.symm ▸ hxB) fun u hu ↦ (Nat.not_lt_zero u.val hu).elim
+      have hx_eq : (⟨insert 0 x'.val, Or.inr (hins.symm ▸ hxB)⟩ : B.AugmentedFace) = x :=
         Subtype.ext hins
       rw [hx_eq] at hm
       exact hcrit.2 x' hm
-    have hx_sub : x.1 ⊆ Finset.univ.erase 0 := fun w hw ↦
+    have hx_sub : x.val ⊆ Finset.univ.erase 0 := fun w hw ↦
       Finset.mem_erase.mpr ⟨fun hEq ↦ hx0 (hEq ▸ hw), Finset.mem_univ w⟩
     by_contra hne
     obtain ⟨w, hw_er, hwx⟩ := Finset.exists_of_ssubset
       (Finset.ssubset_iff_subset_ne.mpr ⟨hx_sub, hne⟩)
     have hw0 : w ≠ 0 := (Finset.mem_erase.mp hw_er).1
-    have hy : insert (0 : Fin (n + 2)) x.1 ∈ B := by
-      refine mem_standardSuccSimplexBoundary_iff.mpr ⟨Finset.insert_nonempty 0 x.1,
+    have hy : insert (0 : Fin (n + 2)) x.val ∈ B := by
+      refine mem_standardSuccSimplexBoundary_iff.mpr ⟨Finset.insert_nonempty 0 x.val,
         Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ _, fun hEq ↦ ?_⟩⟩
-      have hw_ins : w ∈ insert (0 : Fin (n + 2)) x.1 := hEq ▸ Finset.mem_univ w
+      have hw_ins : w ∈ insert (0 : Fin (n + 2)) x.val := hEq ▸ Finset.mem_univ w
       exact (Finset.mem_insert.mp hw_ins).elim hw0 hwx
     have hm := mem_greedyFaceMatching_of_forall_lt hB hx0 hy
-      fun u hu ↦ (Nat.not_lt_zero u.1 hu).elim
+      fun u hu ↦ (Nat.not_lt_zero u.val hu).elim
     exact hcrit.1 _ hm
   · intro hx_eq
     refine ⟨fun y hy ↦ ?_, fun z hz ↦ ?_⟩
@@ -1359,9 +1364,9 @@ theorem isCritical_greedyFaceMatching_standardSuccSimplexBoundary_iff {n : ℕ}
         by_contra hv0
         exact hvx (hx_eq ▸ Finset.mem_erase.mpr ⟨hv0, Finset.mem_univ v⟩)
       subst hv0
-      have hy_univ : y.1 = Finset.univ := by
+      have hy_univ : y.val = Finset.univ := by
         rw [hy_eq, hx_eq, Finset.insert_erase (Finset.mem_univ 0)]
-      have hyB : y.1 ∈ B := PreAbstractSimplicialComplex.AugmentedFace.mem_of_nonempty
+      have hyB : y.val ∈ B := PreAbstractSimplicialComplex.AugmentedFace.mem_of_nonempty
         (hy_univ ▸ ⟨0, Finset.mem_univ 0⟩)
       have hy_ssub := (mem_standardSuccSimplexBoundary_iff.mp hyB).2
       rw [hy_univ] at hy_ssub
@@ -1369,18 +1374,18 @@ theorem isCritical_greedyFaceMatching_standardSuccSimplexBoundary_iff {n : ℕ}
     · obtain ⟨v, hv⟩ := mem_greedyFaceMatching_iff.mp hz
       obtain ⟨hz_unm, _, hvz, hx_ins⟩ := mem_greedyStepMatching_iff.mp hv
       have hv_er : v ∈ Finset.univ.erase (0 : Fin (n + 2)) :=
-        hx_eq ▸ hx_ins ▸ Finset.mem_insert_self v z.1
+        hx_eq ▸ hx_ins ▸ Finset.mem_insert_self v z.val
       have hv0 : v ≠ 0 := (Finset.mem_erase.mp hv_er).1
       have h0v : (0 : Fin (n + 2)) < v := Nat.pos_of_ne_zero fun h ↦ hv0 (Fin.ext h)
-      have hz0 : (0 : Fin (n + 2)) ∉ z.1 := fun hz0 ↦
+      have hz0 : (0 : Fin (n + 2)) ∉ z.val := fun hz0 ↦
         Finset.notMem_erase 0 Finset.univ (hx_eq ▸ hx_ins ▸ Finset.mem_insert_of_mem hz0)
-      have hy0 : insert (0 : Fin (n + 2)) z.1 ∈ B := by
-        refine mem_standardSuccSimplexBoundary_iff.mpr ⟨Finset.insert_nonempty 0 z.1,
+      have hy0 : insert (0 : Fin (n + 2)) z.val ∈ B := by
+        refine mem_standardSuccSimplexBoundary_iff.mpr ⟨Finset.insert_nonempty 0 z.val,
           Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ _, fun hEq ↦ ?_⟩⟩
-        have hv_ins : v ∈ insert (0 : Fin (n + 2)) z.1 := hEq ▸ Finset.mem_univ v
+        have hv_ins : v ∈ insert (0 : Fin (n + 2)) z.val := hEq ▸ Finset.mem_univ v
         exact (Finset.mem_insert.mp hv_ins).elim hv0 hvz
       have hm0 := mem_greedyStepMatching_of_forall_lt hB hz0 hy0
-        fun u hu ↦ (Nat.not_lt_zero u.1 hu).elim
+        fun u hu ↦ (Nat.not_lt_zero u.val hu).elim
       exact ((mem_greedyUnmatchedBefore_iff hB).mp hz_unm 0 h0v).1 _ hm0
 
 /-- `Finset.univ.erase 0` is the unique critical augmented face of `standardSuccSimplexBoundary n`

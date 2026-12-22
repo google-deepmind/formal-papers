@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Probability.Combinatorics.BinomialRandomGraph.Basic
-public import TauCeti.Combinatorics.SimpleGraph.Measurable
+public import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 import PaperLib.Probability.Combinatorics.SetBernoulli.Basic
 import PaperLib.Probability.Combinatorics.SetBernoulli.SecondMoment
@@ -31,8 +32,8 @@ the exact conditioning/mixture bridge between the binomial random graph `G(V, p)
   `SimpleGraph.measurePreserving_comap_binomialRandom`,
   `SimpleGraph.map_comap_perm_binomialRandomMeasure`, `SimpleGraph.map_comap_perm_binomialRandom`:
   injective pullback functoriality and isomorphism/permutation invariance.
-- `SimpleGraph.measurable_compl`, `SimpleGraph.map_compl_binomialRandomMeasure`,
-  `SimpleGraph.map_compl_binomialRandom`: graph complementation measurability and `1 - p` duality.
+- `SimpleGraph.map_compl_binomialRandomMeasure`, `SimpleGraph.map_compl_binomialRandom`:
+  graph complementation `1 - p` duality.
 - `SimpleGraph.binomialRandomMeasure_le_inter_disjoint`,
   `SimpleGraph.binomialRandomMeasure_real_le_inter_disjoint`,
   `SimpleGraph.binomialRandom_le_inter_disjoint`,
@@ -50,6 +51,12 @@ the exact conditioning/mixture bridge between the binomial random graph `G(V, p)
   `SimpleGraph.binomialRandom_real_apply_eq_sum_uniformRandom`,
   `SimpleGraph.integral_binomialRandom_eq_sum_uniformRandom`:
   exact conditioning equivalence and unconditional binomial mixture bridge.
+
+## References
+
+* Itai Benjamini, Maksim Zhukovskii, *A very sharp threshold for first order logic
+  distinguishability of random graphs*, arXiv:2207.11593 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -162,15 +169,6 @@ theorem map_comap_perm_binomialRandom {V : Type*} [Countable V] (π : Equiv.Perm
     (p : unitInterval) :
     (G(V, p)).map (SimpleGraph.comap π) = G(V, p) :=
   map_comap_binomialRandom π.injective p
-
-/-- Graph complementation `G ↦ Gᶜ` is measurable on `SimpleGraph V` for any vertex type `V` (and
-order-reversing by `compl_anti`). -/
-@[fun_prop]
-theorem measurable_compl {V : Type*} :
-    Measurable (Compl.compl : SimpleGraph V → SimpleGraph V) :=
-  measurable_iff_adj.mpr fun u v ↦ by
-    simp only [compl_adj]
-    exact measurable_const.and (measurable_iff_adj.mp measurable_id u v).not
 
 /-- **Graph-complement duality** (arbitrary vertex sets): graph complementation pushes
 `binomialRandomMeasure V p` forward to `binomialRandomMeasure V (σ p)`. -/

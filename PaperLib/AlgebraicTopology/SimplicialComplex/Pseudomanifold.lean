@@ -267,14 +267,14 @@ $K$. -/
 def IsPseudomanifold (K : PreAbstractSimplicialComplex ι) (d : ℕ) : Prop :=
   K.IsWeakPseudomanifold d ∧
     ∀ σ₁ σ₂ : {σ : Finset ι // σ ∈ K ∧ σ.card = d + 1},
-      Relation.ReflTransGen (fun τ₁ τ₂ ↦ RidgeAdjacent d τ₁.1 τ₂.1) σ₁ σ₂
+      Relation.ReflTransGen (fun τ₁ τ₂ ↦ RidgeAdjacent d τ₁.val τ₂.val) σ₁ σ₂
 
 /-- Definitional characterization of `PreAbstractSimplicialComplex.IsPseudomanifold`. -/
 theorem isPseudomanifold_def (K : PreAbstractSimplicialComplex ι) (d : ℕ) :
     K.IsPseudomanifold d ↔
       (K.IsWeakPseudomanifold d ∧
         ∀ σ₁ σ₂ : {σ : Finset ι // σ ∈ K ∧ σ.card = d + 1},
-          Relation.ReflTransGen (fun τ₁ τ₂ ↦ RidgeAdjacent d τ₁.1 τ₂.1) σ₁ σ₂) := by rfl
+          Relation.ReflTransGen (fun τ₁ τ₂ ↦ RidgeAdjacent d τ₁.val τ₂.val) σ₁ σ₂) := by rfl
 
 /-- Characterization of `K.IsPseudomanifold d`: `K` is a weak $d$-pseudomanifold whose
 $d$-simplices are strongly connected via $d$-ridge adjacency. -/
@@ -283,7 +283,7 @@ theorem isPseudomanifold_iff {K : PreAbstractSimplicialComplex ι} {d : ℕ} :
     K.IsPseudomanifold d ↔
       K.IsWeakPseudomanifold d ∧
         ∀ σ₁ σ₂ : {σ : Finset ι // σ ∈ K ∧ σ.card = d + 1},
-          Relation.ReflTransGen (fun τ₁ τ₂ ↦ RidgeAdjacent d τ₁.1 τ₂.1) σ₁ σ₂ := by rfl
+          Relation.ReflTransGen (fun τ₁ τ₂ ↦ RidgeAdjacent d τ₁.val τ₂.val) σ₁ σ₂ := by rfl
 
 /-- Every (strong) $d$-pseudomanifold is a weak $d$-pseudomanifold. -/
 theorem IsPseudomanifold.isWeakPseudomanifold {K : PreAbstractSimplicialComplex ι} {d : ℕ}
@@ -349,7 +349,8 @@ theorem isPseudomanifold_simplex {V : Finset ι} {d : ℕ} (hV : V.card = d + 1)
   · have hsub : (simplex V).incidentFacets d ρ ⊆ {V} := fun σ hσ ↦
       Set.mem_singleton_iff.mpr (huniq hσ.1 hσ.2.2)
     exact (Set.encard_mono hsub).trans (by simp)
-  · exact Subtype.ext ((huniq σ₁.2.1 σ₁.2.2).trans (huniq σ₂.2.1 σ₂.2.2).symm) ▸
+  · exact Subtype.ext ((huniq σ₁.property.1 σ₁.property.2).trans
+      (huniq σ₂.property.1 σ₂.property.2).symm) ▸
       Relation.ReflTransGen.refl
 
 /-- For $1 \le d$ and $\lvert V \rvert = d + 1$, the pseudomanifold boundary of $\Delta(V)$
@@ -416,19 +417,20 @@ theorem isPseudomanifold_simplexBoundary {W : Finset ι} {d : ℕ} (hW : W.card 
   · rw [incidentFacets_simplexBoundary_encard hW hρ]
   · by_cases h12 : σ₁ = σ₂
     · exact h12 ▸ Relation.ReflTransGen.refl
-    · have hne : σ₁.1 ≠ σ₂.1 := fun h ↦ h12 (Subtype.ext h)
+    · have hne : σ₁.val ≠ σ₂.val := fun h ↦ h12 (Subtype.ext h)
       refine Relation.ReflTransGen.single (ridgeAdjacent_iff_card_inter.mpr ⟨hne, ?_⟩)
-      have hunion_le : (σ₁.1 ∪ σ₂.1).card ≤ d + 2 := hW ▸ Finset.card_le_card
-        (Finset.union_subset (mem_simplexBoundary.mp σ₁.2.1).2.subset
-          (mem_simplexBoundary.mp σ₂.2.1).2.subset)
-      have hunion_gt : d + 1 < (σ₁.1 ∪ σ₂.1).card := by
+      have hunion_le : (σ₁.val ∪ σ₂.val).card ≤ d + 2 := hW ▸ Finset.card_le_card
+        (Finset.union_subset (mem_simplexBoundary.mp σ₁.property.1).2.subset
+          (mem_simplexBoundary.mp σ₂.property.1).2.subset)
+      have hunion_gt : d + 1 < (σ₁.val ∪ σ₂.val).card := by
         by_contra hnot
-        have hsub : σ₁.1 = σ₁.1 ∪ σ₂.1 := Finset.eq_of_subset_of_card_le Finset.subset_union_left
-          (by rw [σ₁.2.2]; omega)
+        have hsub : σ₁.val = σ₁.val ∪ σ₂.val :=
+          Finset.eq_of_subset_of_card_le Finset.subset_union_left
+          (by rw [σ₁.property.2]; omega)
         exact hne (Finset.eq_of_subset_of_card_le (hsub ▸ Finset.subset_union_right)
-          (by rw [σ₁.2.2, σ₂.2.2])).symm
-      have hinter := Finset.card_union_add_card_inter σ₁.1 σ₂.1
-      rw [σ₁.2.2, σ₂.2.2] at hinter; omega
+          (by rw [σ₁.property.2, σ₂.property.2])).symm
+      have hinter := Finset.card_union_add_card_inter σ₁.val σ₂.val
+      rw [σ₁.property.2, σ₂.property.2] at hinter; omega
 
 /-- For any finite set $W$ of cardinality $d + 2$, the simplex boundary $\partial\Delta(W)$ has
 empty pseudomanifold boundary $\partial_d(\partial\Delta(W)) = \bot$. -/
@@ -464,19 +466,20 @@ theorem finite_facetDoors (D : Finset ι → Prop) (d : ℕ) (σ : Finset ι) :
 
 private lemma finsum_facets_eq {K : PreAbstractSimplicialComplex ι} {d : ℕ}
     (hfin : K.faces.Finite) (f : Finset ι → ℕ) :
-    (∑ᶠ σ : {σ : Finset ι // σ ∈ K ∧ σ.card = d + 1}, f σ.1) =
+    (∑ᶠ σ : {σ : Finset ι // σ ∈ K ∧ σ.card = d + 1}, f σ.val) =
       ∑ σ ∈ hfin.toFinset.filter (fun σ ↦ σ.card = d + 1), f σ := by
   classical
   let facets := hfin.toFinset.filter (fun σ ↦ σ.card = d + 1)
   let eFacet : {σ : Finset ι // σ ∈ K ∧ σ.card = d + 1} ≃ {σ : Finset ι // σ ∈ facets} :=
-    { toFun := fun σ ↦ ⟨σ.1, Finset.mem_filter.mpr ⟨hfin.mem_toFinset.mpr σ.2.1, σ.2.2⟩⟩
-      invFun := fun σ ↦ ⟨σ.1, hfin.mem_toFinset.mp (Finset.mem_filter.mp σ.2).1,
-        (Finset.mem_filter.mp σ.2).2⟩
+    { toFun := fun σ ↦ ⟨σ.val, Finset.mem_filter.mpr ⟨hfin.mem_toFinset.mpr σ.property.1,
+      σ.property.2⟩⟩
+      invFun := fun σ ↦ ⟨σ.val, hfin.mem_toFinset.mp (Finset.mem_filter.mp σ.property).1,
+        (Finset.mem_filter.mp σ.property).2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let _ : Fintype {σ : Finset ι // σ ∈ K ∧ σ.card = d + 1} := Fintype.ofEquiv _ eFacet.symm
   rw [finsum_eq_sum_of_fintype]
-  exact (Fintype.sum_equiv eFacet (fun σ ↦ f σ.1) (fun σ ↦ f σ.1) (fun _ ↦ rfl)).trans
+  exact (Fintype.sum_equiv eFacet (fun σ ↦ f σ.val) (fun σ ↦ f σ.val) (fun _ ↦ rfl)).trans
     (by rw [Finset.univ_eq_attach, Finset.sum_attach facets f])
 
 /-- Facet--ridge door-counting handshaking identity: on a finite weak $d$-pseudomanifold ($1 \le d$)
@@ -486,7 +489,7 @@ $D$-ridges. -/
 theorem finsum_ncard_facetDoors_eq {K : PreAbstractSimplicialComplex ι} {d : ℕ}
     (hd : 1 ≤ d) (hK : K.IsWeakPseudomanifold d) (hfin : K.faces.Finite)
     (D : Finset ι → Prop) :
-    (∑ᶠ σ : {σ : Finset ι // σ ∈ K ∧ σ.card = d + 1}, Set.ncard (facetDoors D d σ.1)) =
+    (∑ᶠ σ : {σ : Finset ι // σ ∈ K ∧ σ.card = d + 1}, Set.ncard (facetDoors D d σ.val)) =
       2 * Set.ncard {ρ : Finset ι | K.IsInteriorRidge d ρ ∧ D ρ} +
         Set.ncard {ρ : Finset ι | K.IsBoundaryRidge d ρ ∧ D ρ} := by
   classical
@@ -496,7 +499,7 @@ theorem finsum_ncard_facetDoors_eq {K : PreAbstractSimplicialComplex ι} {d : �
   let intR := F.filter fun ρ ↦ K.IsInteriorRidge d ρ ∧ D ρ
   let bdryR := F.filter fun ρ ↦ K.IsBoundaryRidge d ρ ∧ D ρ
   have hmemF : ∀ {τ : Finset ι}, τ ∈ F ↔ τ ∈ K := fun {τ} ↦ hfin.mem_toFinset
-  have hlhs : (∑ᶠ σ : {σ : Finset ι // σ ∈ K ∧ σ.card = d + 1}, Set.ncard (facetDoors D d σ.1)) =
+  have hlhs : (∑ᶠ σ : {σ : Finset ι // σ ∈ K ∧ σ.card = d + 1}, Set.ncard (facetDoors D d σ.val)) =
       ∑ σ ∈ facets, ((σ.powersetCard d).filter D).card := by
     rw [finsum_facets_eq hfin (fun σ ↦ Set.ncard (facetDoors D d σ))]
     refine Finset.sum_congr rfl fun σ _ ↦ ?_
@@ -825,16 +828,16 @@ theorem exists_isWeakPseudomanifold_not_isPseudomanifold :
       ⟨{2, 3}, ⟨by decide, {2, 3}, by decide, Finset.Subset.rfl⟩, by decide⟩
     have hiso : ∀ τ : {σ : Finset (Fin 4) // σ ∈ K.toPreAbstractSimplicialComplex ∧ σ.card = 2},
         Relation.ReflTransGen
-          (fun τ₁ τ₂ ↦ PreAbstractSimplicialComplex.RidgeAdjacent 1 τ₁.1 τ₂.1) e₁ τ →
+          (fun τ₁ τ₂ ↦ PreAbstractSimplicialComplex.RidgeAdjacent 1 τ₁.val τ₂.val) e₁ τ →
         τ = e₁ := fun τ hrel ↦ by
       induction hrel with
       | refl => rfl
       | @tail b c _ hstep ih =>
         subst ih
         obtain ⟨hne, hcard⟩ := PreAbstractSimplicialComplex.ridgeAdjacent_iff_card_inter.mp hstep
-        obtain ⟨⟨-, e, he, hce⟩, hccard⟩ := c.2
+        obtain ⟨⟨-, e, he, hce⟩, hccard⟩ := c.property
         have hecard := hedge_card e he
-        have hceq : c.1 = e := Finset.eq_of_subset_of_card_le hce (by omega)
+        have hceq : c.val = e := Finset.eq_of_subset_of_card_le hce (by omega)
         rcases hedge_or e he with rfl | rfl
         · exact (hne hceq.symm).elim
         · rw [hceq] at hcard; exact absurd hcard (by decide)

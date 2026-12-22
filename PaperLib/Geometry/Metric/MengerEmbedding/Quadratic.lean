@@ -75,6 +75,8 @@ remaining `d` facet vertices.
   doi:10.1007/978-3-642-04295-9.
 * D. Burago, Y. Burago, and S. Ivanov, *A Course in Metric Geometry*, Graduate Studies in
   Mathematics **33**, American Mathematical Society, 2001, doi:10.1090/gsm/033.
+* Victor Alexandrov, *On the existence of two affine-equivalent frameworks with prescribed edge
+  lengths in Euclidean $d$-space*, arXiv:2306.13859 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,13 +188,14 @@ theorem cayleyMengerUpdate_diag_zero {d : ℕ} {z : Fin (d + 2) → Fin (d + 2) 
 determinant of the facet `{j : Fin (d + 1) // j ≠ r}`. -/
 noncomputable def cayleyMengerQuadU {d : ℕ} (z : Fin (d + 2) → Fin (d + 2) → ℝ)
     (r : Fin (d + 1)) : ℝ :=
-  -(abstractCayleyMengerDet (fun a b : {j : Fin (d + 1) // j ≠ r} ↦ z a.1.castSucc b.1.castSucc))
+  -(abstractCayleyMengerDet (fun a b : {j : Fin (d +
+      1) // j ≠ r} ↦ z a.val.castSucc b.val.castSucc))
 
 /-- Definitional unfolding of `PaperLib.EuclideanGeometry.cayleyMengerQuadU`. -/
 theorem cayleyMengerQuadU_def {d : ℕ} (z : Fin (d + 2) → Fin (d + 2) → ℝ) (r : Fin (d + 1)) :
     cayleyMengerQuadU z r =
       -(abstractCayleyMengerDet
-        (fun a b : {j : Fin (d + 1) // j ≠ r} ↦ z a.1.castSucc b.1.castSucc)) := by
+        (fun a b : {j : Fin (d + 1) // j ≠ r} ↦ z a.val.castSucc b.val.castSucc)) := by
   unfold cayleyMengerQuadU; rfl
 
 /-- The constant term `W` of `t ↦ abstractCayleyMengerDet (cayleyMengerUpdate z r t)`. -/
@@ -309,7 +312,7 @@ private lemma abstractCayleyMengerMatrix_update_eq {d : ℕ}
 private def quadSplitEquiv {d : ℕ} (r : Fin (d + 1)) :
     Fin 2 ⊕ Option {j : Fin (d + 1) // j ≠ r} ≃ Option (Fin (d + 2)) where
   toFun := Sum.elim (fun x ↦ if x = 0 then some r.castSucc else some (Fin.last (d + 1)))
-    (Option.rec none (fun j ↦ some j.1.castSucc))
+    (Option.rec none (fun j ↦ some j.val.castSucc))
   invFun := fun x ↦
     if h0 : x = some r.castSucc then Sum.inl 0
     else if h1 : x = some (Fin.last (d + 1)) then Sum.inl 1
@@ -322,10 +325,10 @@ private def quadSplitEquiv {d : ℕ} (r : Fin (d + 1)) :
     rcases x with c | (_ | j)
     · fin_cases c <;> simp [(Fin.castSucc_ne_last r).symm]
     · simp
-    · have hj0 : (some j.1.castSucc : Option (Fin (d + 2))) ≠ some r.castSucc :=
-        fun h ↦ j.2 (Fin.castSucc_injective _ (Option.some.inj h))
-      have hj1 : (some j.1.castSucc : Option (Fin (d + 2))) ≠ some (Fin.last (d + 1)) :=
-        fun h ↦ Fin.castSucc_ne_last j.1 (Option.some.inj h)
+    · have hj0 : (some j.val.castSucc : Option (Fin (d + 2))) ≠ some r.castSucc :=
+        fun h ↦ j.property (Fin.castSucc_injective _ (Option.some.inj h))
+      have hj1 : (some j.val.castSucc : Option (Fin (d + 2))) ≠ some (Fin.last (d + 1)) :=
+        fun h ↦ Fin.castSucc_ne_last j.val (Option.some.inj h)
       simp [hj0, hj1, Fin.castPred_castSucc]
   right_inv := fun x ↦ by
     by_cases h0 : x = some r.castSucc
@@ -376,7 +379,7 @@ theorem abstractCayleyMengerDet_cayleyMengerUpdate_eq {d : ℕ}
     let A₁₁ : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun x y ↦ if x = y then 0 else 1
     let A₂₁ : Matrix (Option κ) (Fin 2) ℝ := Matrix.of fun x y ↦ N (σ (Sum.inr x)) (σ (Sum.inl y))
     let A₂₂ : Matrix (Option κ) (Option κ) ℝ :=
-      abstractCayleyMengerMatrix (fun a b : κ ↦ z a.1.castSucc b.1.castSucc)
+      abstractCayleyMengerMatrix (fun a b : κ ↦ z a.val.castSucc b.val.castSucc)
     have hsub : N.submatrix σ σ = Matrix.fromBlocks A₁₁ 0 A₂₁ A₂₂ := by
       ext x y
       rcases x with i | x <;> rcases y with j | y
@@ -392,7 +395,7 @@ theorem abstractCayleyMengerDet_cayleyMengerUpdate_eq {d : ℕ}
         · have hy : σ (Sum.inr y) ≠ r₀ := by
             rcases y with _ | y
             · simp [σ, quadSplitEquiv, r₀]
-            · exact fun h ↦ y.2 (Fin.castSucc_injective _ (Option.some.inj h))
+            · exact fun h ↦ y.property (Fin.castSucc_injective _ (Option.some.inj h))
           rw [Matrix.submatrix_apply]
           change N r₁ (σ (Sum.inr y)) = 0
           dsimp [N, e₁]
@@ -401,21 +404,21 @@ theorem abstractCayleyMengerDet_cayleyMengerUpdate_eq {d : ℕ}
       · rcases x with _ | x <;> rcases y with _ | y
         · simp [N, σ, quadSplitEquiv, Matrix.updateRow_ne, r₀, r₁, M, A₂₂]
         · simp [N, σ, quadSplitEquiv, Matrix.updateRow_ne, r₀, r₁, M, A₂₂]
-        · have hx0 : (some x.1.castSucc : ι) ≠ r₀ :=
-            fun h ↦ x.2 (Fin.castSucc_injective _ (Option.some.inj h))
-          have hx1 : (some x.1.castSucc : ι) ≠ r₁ :=
-            fun h ↦ Fin.castSucc_ne_last x.1 (Option.some.inj h)
+        · have hx0 : (some x.val.castSucc : ι) ≠ r₀ :=
+            fun h ↦ x.property (Fin.castSucc_injective _ (Option.some.inj h))
+          have hx1 : (some x.val.castSucc : ι) ≠ r₁ :=
+            fun h ↦ Fin.castSucc_ne_last x.val (Option.some.inj h)
           simp [N, σ, quadSplitEquiv, Matrix.updateRow_ne hx1, Matrix.updateRow_ne hx0, M, A₂₂]
-        · have hx0 : (some x.1.castSucc : ι) ≠ r₀ :=
-            fun h ↦ x.2 (Fin.castSucc_injective _ (Option.some.inj h))
-          have hx1 : (some x.1.castSucc : ι) ≠ r₁ :=
-            fun h ↦ Fin.castSucc_ne_last x.1 (Option.some.inj h)
-          change N (some x.1.castSucc) (some y.1.castSucc) = A₂₂ (some x) (some y)
+        · have hx0 : (some x.val.castSucc : ι) ≠ r₀ :=
+            fun h ↦ x.property (Fin.castSucc_injective _ (Option.some.inj h))
+          have hx1 : (some x.val.castSucc : ι) ≠ r₁ :=
+            fun h ↦ Fin.castSucc_ne_last x.val (Option.some.inj h)
+          change N (some x.val.castSucc) (some y.val.castSucc) = A₂₂ (some x) (some y)
           dsimp [N]
           rw [Matrix.updateRow_ne hx1, Matrix.updateRow_ne hx0]
           by_cases hxy : x = y
           · subst hxy; simp [M, A₂₂]
-          · have hval : x.1.castSucc ≠ y.1.castSucc :=
+          · have hval : x.val.castSucc ≠ y.val.castSucc :=
               Fin.castSucc_injective _ |>.ne (Subtype.coe_ne_coe.mpr hxy)
             simp [M, A₂₂, hxy, hval]
     rw [show a = (N.submatrix σ σ).det from (Matrix.det_submatrix_equiv_self σ N).symm,
@@ -434,36 +437,36 @@ theorem cayleyMengerQuadU_eq_neg_abstractCayleyMengerDet_equiv {d : ℕ} {κ : T
     [DecidableEq κ] (z : Fin (d + 2) → Fin (d + 2) → ℝ) (r : Fin (d + 1))
     (e : κ ≃ {j : Fin (d + 1) // j ≠ r}) :
     cayleyMengerQuadU z r =
-      -(abstractCayleyMengerDet (fun a b : κ ↦ z (e a).1.castSucc (e b).1.castSucc)) := by
+      -(abstractCayleyMengerDet (fun a b : κ ↦ z (e a).val.castSucc (e b).val.castSucc)) := by
   rw [cayleyMengerQuadU_def]
   congr 1
   exact (abstractCayleyMengerDet_comp_equiv
-    (fun a b : {j : Fin (d + 1) // j ≠ r} ↦ z a.1.castSucc b.1.castSucc) e).symm
+    (fun a b : {j : Fin (d + 1) // j ≠ r} ↦ z a.val.castSucc b.val.castSucc) e).symm
 
 /-- Swapping two facet indices `a, b : {j : Fin (d + 1) // j ≠ r}` preserves
 `cayleyMengerQuadU`. -/
 theorem cayleyMengerQuadU_comp_swap {d : ℕ} (z : Fin (d + 2) → Fin (d + 2) → ℝ) (r : Fin (d + 1))
     (a b : {j : Fin (d + 1) // j ≠ r}) :
-    (let σ : Fin (d + 2) ≃ Fin (d + 2) := Equiv.swap a.1.castSucc b.1.castSucc
+    (let σ : Fin (d + 2) ≃ Fin (d + 2) := Equiv.swap a.val.castSucc b.val.castSucc
     cayleyMengerQuadU (fun i j ↦ z (σ i) (σ j)) r = cayleyMengerQuadU z r) := by
   intro σ
   let e : {j : Fin (d + 1) // j ≠ r} ≃ {j : Fin (d + 1) // j ≠ r} := Equiv.swap a b
-  have hσ (x : {j : Fin (d + 1) // j ≠ r}) : σ x.1.castSucc = (e x).1.castSucc := by
+  have hσ (x : {j : Fin (d + 1) // j ≠ r}) : σ x.val.castSucc = (e x).val.castSucc := by
     by_cases hxa : x = a
     · subst hxa; simp [σ, e]
     · by_cases hxb : x = b
       · subst hxb; simp [σ, e]
-      · have hxa' : x.1.castSucc ≠ a.1.castSucc :=
+      · have hxa' : x.val.castSucc ≠ a.val.castSucc :=
           Fin.castSucc_injective _ |>.ne (Subtype.coe_ne_coe.mpr hxa)
-        have hxb' : x.1.castSucc ≠ b.1.castSucc :=
+        have hxb' : x.val.castSucc ≠ b.val.castSucc :=
           Fin.castSucc_injective _ |>.ne (Subtype.coe_ne_coe.mpr hxb)
         simp [σ, e, Equiv.swap_apply_of_ne_of_ne hxa hxb, Equiv.swap_apply_of_ne_of_ne hxa' hxb']
-  have hf : (fun x y : {j : Fin (d + 1) // j ≠ r} ↦ z (σ x.1.castSucc) (σ y.1.castSucc)) =
-      (fun x y : {j : Fin (d + 1) // j ≠ r} ↦ z (e x).1.castSucc (e y).1.castSucc) := by
+  have hf : (fun x y : {j : Fin (d + 1) // j ≠ r} ↦ z (σ x.val.castSucc) (σ y.val.castSucc)) =
+      (fun x y : {j : Fin (d + 1) // j ≠ r} ↦ z (e x).val.castSucc (e y).val.castSucc) := by
     ext x y; simp only [hσ]
   rw [cayleyMengerQuadU_def, cayleyMengerQuadU_def, hf,
     abstractCayleyMengerDet_comp_equiv (fun x y : {j : Fin (d + 1) // j ≠ r} ↦
-      z x.1.castSucc y.1.castSucc) e]
+      z x.val.castSucc y.val.castSucc) e]
 
 end QuadraticDecomposition
 
@@ -492,7 +495,8 @@ theorem orthProj_def (s : AffineSubspace ℝ P) (hs : (s : Set P).Nonempty)
 
 /-- The orthogonal projection `orthProj s hs q` lies in `s`. -/
 theorem orthProj_mem (s : AffineSubspace ℝ P) (hs : (s : Set P).Nonempty)
-    [s.direction.HasOrthogonalProjection] (q : P) : (orthProj s hs q : P) ∈ s := (orthProj s hs q).2
+    [s.direction.HasOrthogonalProjection] (q : P) : (orthProj s hs q : P) ∈ s :=
+        (orthProj s hs q).property
 
 /-- Evaluating `orthProj s hs q` using any basepoint `x₀ ∈ s`. -/
 theorem orthProj_apply_mem (s : AffineSubspace ℝ P) (hs : (s : Set P).Nonempty)
@@ -557,19 +561,19 @@ private lemma card_facetIdx {d : ℕ} (r : Fin (d + 1)) :
 /-- When `1 ≤ d`, the affine span of the facet `{j : Fin (d + 1) // j ≠ r}` is nonempty. -/
 theorem facetSpan_nonempty {d : ℕ} (hd : 1 ≤ d)
     (p : Fin (d + 2) → EuclideanSpace ℝ (Fin d)) (r : Fin (d + 1)) :
-    (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc) :
+    (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc) :
       Set (EuclideanSpace ℝ (Fin d))).Nonempty := by
   obtain ⟨j₀⟩ := Fintype.card_pos_iff.mp (by rw [card_facetIdx]; omega :
     0 < Fintype.card {j : Fin (d + 1) // j ≠ r})
-  exact ⟨p j₀.1.castSucc, subset_affineSpan ℝ _ ⟨j₀, rfl⟩⟩
+  exact ⟨p j₀.val.castSucc, subset_affineSpan ℝ _ ⟨j₀, rfl⟩⟩
 
 /-- An affinely independent facet `fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc` in
 `EuclideanSpace ℝ (Fin d)` (`1 ≤ d`) spans an affine subspace of dimension `d - 1`. -/
 theorem finrank_direction_facetSpan {d : ℕ} (hd : 1 ≤ d)
     {p : Fin (d + 2) → EuclideanSpace ℝ (Fin d)} {r : Fin (d + 1)}
-    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)) :
+    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)) :
     Module.finrank ℝ
-        (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)).direction =
+        (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)).direction =
       d - 1 := by
   rw [direction_affineSpan]; exact hind.finrank_vectorSpan (by rw [card_facetIdx]; omega)
 
@@ -577,26 +581,27 @@ theorem finrank_direction_facetSpan {d : ℕ} (hd : 1 ≤ d)
 `EuclideanSpace ℝ (Fin d)` (`1 ≤ d`) is `1`-dimensional. -/
 theorem finrank_orthogonal_facetSpan {d : ℕ} (hd : 1 ≤ d)
     {p : Fin (d + 2) → EuclideanSpace ℝ (Fin d)} {r : Fin (d + 1)}
-    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)) :
+    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)) :
     Module.finrank ℝ
-        (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)).directionᗮ =
+        (affineSpan ℝ (Set.range fun j : {j : Fin (d +
+            1) // j ≠ r} ↦ p j.val.castSucc)).directionᗮ =
       1 := by
   have hadd :=
     (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦
-      p j.1.castSucc)).direction.finrank_add_finrank_orthogonal
+      p j.val.castSucc)).direction.finrank_add_finrank_orthogonal
   rw [finrank_direction_facetSpan hd hind, finrank_euclideanSpace_fin] at hadd; omega
 
 /-- There exists a nonzero normal vector in the orthogonal complement of an affinely independent
 facet hyperplane in `EuclideanSpace ℝ (Fin d)` (`1 ≤ d`). -/
 theorem exists_nonzero_orthogonal_facetSpan {d : ℕ} (hd : 1 ≤ d)
     {p : Fin (d + 2) → EuclideanSpace ℝ (Fin d)} {r : Fin (d + 1)}
-    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)) :
+    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)) :
     ∃ ν : EuclideanSpace ℝ (Fin d),
       ν ∈ (affineSpan ℝ
-        (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)).directionᗮ ∧
+        (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)).directionᗮ ∧
       ν ≠ 0 := by
   obtain ⟨v, hv_ne, _⟩ := finrank_eq_one_iff'.mp (finrank_orthogonal_facetSpan hd hind)
-  exact ⟨v.1, v.2, fun h ↦ hv_ne (Subtype.ext h)⟩
+  exact ⟨v.val, v.property, fun h ↦ hv_ne (Subtype.ext h)⟩
 
 end FacetHyperplane
 
@@ -610,22 +615,22 @@ section HalfSpaceSeparation
 `EuclideanSpace ℝ (Fin d)` (`1 ≤ d`): `0 < (-1 : ℝ) ^ (d + 1) * cayleyMengerQuadU z r`. -/
 theorem sign_cayleyMengerQuadU_of_affineIndependent {d : ℕ} (hd : 1 ≤ d)
     (p : Fin (d + 2) → EuclideanSpace ℝ (Fin d)) (r : Fin (d + 1))
-    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)) :
+    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)) :
     0 < (-1 : ℝ) ^ (d + 1) * cayleyMengerQuadU (fun i j ↦ dist (p i) (p j) ^ 2) r := by
   let ι := {j : Fin (d + 1) // j ≠ r}
   have hcard : Fintype.card ι = (d - 1) + 1 := by rw [card_facetIdx]; omega
   obtain ⟨j₁⟩ := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card ι)
-  let z_ι : ι → ι → ℝ := fun a b ↦ dist (p a.1.castSucc) (p b.1.castSucc) ^ 2
+  let z_ι : ι → ι → ℝ := fun a b ↦ dist (p a.val.castSucc) (p b.val.castSucc) ^ 2
   have hz_diag : ∀ a : ι, z_ι a a = 0 := fun a ↦ by simp [z_ι]
   have hz_symm : ∀ a b : ι, z_ι a b = z_ι b a := fun a b ↦ by simp [z_ι, dist_comm]
   have hcm := abstractCayleyMengerDet_eq_centeredGramMatrix_det hz_diag hz_symm j₁ hcard
   rw [show (d - 1) + 1 = d by omega] at hcm
   have hgram : centeredGramMatrix z_ι j₁ =
-      Matrix.gram ℝ (fun a : {a : ι // a ≠ j₁} ↦ p a.1.1.castSucc -ᵥ p j₁.1.castSucc) :=
-    centeredGramMatrix_dist_sq_eq_gram (fun a : ι ↦ p a.1.castSucc) j₁
+      Matrix.gram ℝ (fun a : {a : ι // a ≠ j₁} ↦ p a.val.val.castSucc -ᵥ p j₁.val.castSucc) :=
+    centeredGramMatrix_dist_sq_eq_gram (fun a : ι ↦ p a.val.castSucc) j₁
   have hli : LinearIndependent ℝ
-      (fun a : {a : ι // a ≠ j₁} ↦ p a.1.1.castSucc -ᵥ p j₁.1.castSucc) :=
-    (affineIndependent_iff_linearIndependent_vsub ℝ (fun a : ι ↦ p a.1.castSucc) j₁).mp hind
+      (fun a : {a : ι // a ≠ j₁} ↦ p a.val.val.castSucc -ᵥ p j₁.val.castSucc) :=
+    (affineIndependent_iff_linearIndependent_vsub ℝ (fun a : ι ↦ p a.val.castSucc) j₁).mp hind
   have hdet_pos : 0 < (centeredGramMatrix z_ι j₁).det := by
     rw [hgram]; exact (Matrix.posDef_gram_of_linearIndependent hli).det_pos
   have hu : cayleyMengerQuadU (fun i j ↦ dist (p i) (p j) ^ 2) r =
@@ -636,7 +641,7 @@ theorem sign_cayleyMengerQuadU_of_affineIndependent {d : ℕ} (hd : 1 ≤ d)
 /-- When `d` is even (`1 ≤ d`) and the facet is affinely independent, `cayleyMengerQuadU < 0`. -/
 theorem cayleyMengerQuadU_neg_of_even {d : ℕ} (hd : 1 ≤ d) (heven : Even d)
     (p : Fin (d + 2) → EuclideanSpace ℝ (Fin d)) (r : Fin (d + 1))
-    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)) :
+    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)) :
     cayleyMengerQuadU (fun i j ↦ dist (p i) (p j) ^ 2) r < 0 := by
   have hpos := sign_cayleyMengerQuadU_of_affineIndependent hd p r hind
   rw [pow_succ', heven.neg_one_pow, mul_one] at hpos; linarith
@@ -644,7 +649,7 @@ theorem cayleyMengerQuadU_neg_of_even {d : ℕ} (hd : 1 ≤ d) (heven : Even d)
 /-- When `d` is odd (`1 ≤ d`) and the facet is affinely independent, `0 < cayleyMengerQuadU`. -/
 theorem cayleyMengerQuadU_pos_of_odd {d : ℕ} (hd : 1 ≤ d) (hodd : Odd d)
     (p : Fin (d + 2) → EuclideanSpace ℝ (Fin d)) (r : Fin (d + 1))
-    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)) :
+    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)) :
     0 < cayleyMengerQuadU (fun i j ↦ dist (p i) (p j) ^ 2) r := by
   have hpos := sign_cayleyMengerQuadU_of_affineIndependent hd p r hind
   rw [pow_succ', hodd.neg_one_pow, mul_neg_one, neg_neg, one_mul] at hpos; exact hpos
@@ -652,28 +657,29 @@ theorem cayleyMengerQuadU_pos_of_odd {d : ℕ} (hd : 1 ≤ d) (hodd : Odd d)
 private def facetSplitEquiv {d : ℕ} (r : Fin (d + 1))
     (j₁ : {j : Fin (d + 1) // j ≠ r}) :
     {a : {j : Fin (d + 1) // j ≠ r} // a ≠ j₁} ⊕ Fin 2 ≃
-      {i : Fin (d + 2) // i ≠ j₁.1.castSucc} where
+      {i : Fin (d + 2) // i ≠ j₁.val.castSucc} where
   toFun := Sum.elim
-    (fun a ↦ ⟨a.1.1.castSucc, fun h ↦ a.2 (Subtype.ext (Fin.castSucc_injective _ h))⟩)
+    (fun a ↦ ⟨a.val.val.castSucc, fun h ↦ a.property (Subtype.ext (Fin.castSucc_injective _ h))⟩)
     (fun c ↦ if c = 0 then
-        ⟨r.castSucc, fun h ↦ j₁.2 (Fin.castSucc_injective _ h).symm⟩
+        ⟨r.castSucc, fun h ↦ j₁.property (Fin.castSucc_injective _ h).symm⟩
       else
-        ⟨Fin.last (d + 1), fun h ↦ (Fin.castSucc_ne_last j₁.1).symm h⟩)
+        ⟨Fin.last (d + 1), fun h ↦ (Fin.castSucc_ne_last j₁.val).symm h⟩)
   invFun := fun x ↦
-    if hlast : x.1 = Fin.last (d + 1) then Sum.inr 1
+    if hlast : x.val = Fin.last (d + 1) then Sum.inr 1
     else
-      let j : Fin (d + 1) := x.1.castPred hlast
+      let j : Fin (d + 1) := x.val.castPred hlast
       if hjr : j = r then Sum.inr 0
-      else Sum.inl ⟨⟨j, hjr⟩, fun h ↦ x.2 (by
-        rw [← Fin.castSucc_castPred x.1 hlast]
+      else Sum.inl ⟨⟨j, hjr⟩, fun h ↦ x.property (by
+        rw [← Fin.castSucc_castPred x.val hlast]
         exact congrArg (Fin.castSucc ∘ Subtype.val) h)⟩
   left_inv := fun x ↦ by
     rcases x with a | c
-    · have ha_last : a.1.1.castSucc ≠ Fin.last (d + 1) := Fin.castSucc_ne_last _
-      simp only [Sum.elim_inl, ha_last, ↓reduceDIte, Fin.castPred_castSucc, a.1.2, Subtype.coe_eta]
+    · have ha_last : a.val.val.castSucc ≠ Fin.last (d + 1) := Fin.castSucc_ne_last _
+      simp only [Sum.elim_inl, ha_last, ↓reduceDIte, Fin.castPred_castSucc, a.val.property,
+          Subtype.coe_eta]
     · fin_cases c <;> simp [Fin.castSucc_ne_last]
   right_inv := fun x ↦ by
-    by_cases hlast : x.1 = Fin.last (d + 1)
+    by_cases hlast : x.val = Fin.last (d + 1)
     · simp only [hlast, ↓reduceDIte, Sum.elim_inr, one_ne_zero, ↓reduceIte]
       exact Subtype.ext hlast.symm
     · simp only [hlast, ↓reduceDIte]
@@ -682,11 +688,11 @@ private def facetSplitEquiv {d : ℕ} (r : Fin (d + 1))
 
 private lemma facetSplitEquiv_inl {d : ℕ} (r : Fin (d + 1)) (j₁ : {j : Fin (d + 1) // j ≠ r})
     (a : {a : {j : Fin (d + 1) // j ≠ r} // a ≠ j₁}) :
-    (facetSplitEquiv r j₁ (Sum.inl a)).1 = a.1.1.castSucc := rfl
+    (facetSplitEquiv r j₁ (Sum.inl a)).val = a.val.val.castSucc := rfl
 
 private lemma facetSplitEquiv_inr_val {d : ℕ} (r : Fin (d + 1)) (j₁ : {j : Fin (d + 1) // j ≠ r})
     (c : Fin 2) :
-    (facetSplitEquiv r j₁ (Sum.inr c)).1 = if c = 0 then r.castSucc else Fin.last (d + 1) := by
+    (facetSplitEquiv r j₁ (Sum.inr c)).val = if c = 0 then r.castSucc else Fin.last (d + 1) := by
   fin_cases c <;> rfl
 
 private lemma centered_dist_sq_eq_inner {d : ℕ}
@@ -704,10 +710,10 @@ private lemma fin_two_cases (c : Fin 2) : c = 0 ∨ c = 1 := by fin_cases c <;> 
 private lemma submatrix_centeredGramMatrix_update_eq {d : ℕ}
     (p : Fin (d + 2) → EuclideanSpace ℝ (Fin d)) (r : Fin (d + 1))
     (j₁ : {j : Fin (d + 1) // j ≠ r}) (t : ℝ) :
-    let i₀ := j₁.1.castSucc
+    let i₀ := j₁.val.castSucc
     let z := fun i j ↦ dist (p i) (p j) ^ 2
     let v : {a : {j : Fin (d + 1) // j ≠ r} // a ≠ j₁} → EuclideanSpace ℝ (Fin d) :=
-      fun a ↦ p a.1.1.castSucc -ᵥ p i₀
+      fun a ↦ p a.val.val.castSucc -ᵥ p i₀
     let w : Fin 2 → EuclideanSpace ℝ (Fin d) :=
       ![p r.castSucc -ᵥ p i₀, p (Fin.last (d + 1)) -ᵥ p i₀]
     let B := Matrix.gram ℝ v
@@ -720,7 +726,7 @@ private lemma submatrix_centeredGramMatrix_update_eq {d : ℕ}
         (facetSplitEquiv r j₁) (facetSplitEquiv r j₁) =
       Matrix.fromBlocks B C Cᵀ D := by
   intro i₀ z v w B C D
-  have hi₀_r : i₀ ≠ r.castSucc := Fin.castSucc_injective _ |>.ne j₁.2
+  have hi₀_r : i₀ ≠ r.castSucc := Fin.castSucc_injective _ |>.ne j₁.property
   have hi₀_l : i₀ ≠ Fin.last (d + 1) := Fin.castSucc_ne_last _
   have hrl : Fin.last (d + 1) ≠ r.castSucc := (Fin.castSucc_ne_last r).symm
   have ht₀ : z r.castSucc (Fin.last (d + 1)) = ‖w 0 - w 1‖ ^ 2 := by
@@ -737,50 +743,52 @@ private lemma submatrix_centeredGramMatrix_update_eq {d : ℕ}
   have hw1 : w 1 = p (Fin.last (d + 1)) -ᵥ p i₀ := rfl
   ext x y
   rcases x with a | c₁ <;> rcases y with b | c₂
-  · have ha_l : a.1.1.castSucc ≠ Fin.last (d + 1) := Fin.castSucc_ne_last _
-    have hb_l : b.1.1.castSucc ≠ Fin.last (d + 1) := Fin.castSucc_ne_last _
+  · have ha_l : a.val.val.castSucc ≠ Fin.last (d + 1) := Fin.castSucc_ne_last _
+    have hb_l : b.val.val.castSucc ≠ Fin.last (d + 1) := Fin.castSucc_ne_last _
     rw [Matrix.submatrix_apply, centeredGramMatrix_apply, Matrix.fromBlocks_apply₁₁,
       facetSplitEquiv_inl, facetSplitEquiv_inl,
       cayleyMengerUpdate_apply_of_ne z r t (by simp [ha_l, hi₀_l]),
       cayleyMengerUpdate_apply_of_ne z r t (by simp [hb_l, hi₀_l]),
       cayleyMengerUpdate_apply_of_ne z r t (by simp [ha_l, hb_l])]
-    exact centered_dist_sq_eq_inner p i₀ a.1.1.castSucc b.1.1.castSucc
-  · have ha_r : a.1.1.castSucc ≠ r.castSucc := Fin.castSucc_injective _ |>.ne a.1.2
-    have ha_l : a.1.1.castSucc ≠ Fin.last (d + 1) := Fin.castSucc_ne_last _
+    exact centered_dist_sq_eq_inner p i₀ a.val.val.castSucc b.val.val.castSucc
+  · have ha_r : a.val.val.castSucc ≠ r.castSucc := Fin.castSucc_injective _ |>.ne a.val.property
+    have ha_l : a.val.val.castSucc ≠ Fin.last (d + 1) := Fin.castSucc_ne_last _
     rw [Matrix.submatrix_apply, centeredGramMatrix_apply, Matrix.fromBlocks_apply₁₂,
       facetSplitEquiv_inl, facetSplitEquiv_inr_val]
     rcases fin_two_cases c₂ with rfl | rfl
-    · change (cayleyMengerUpdate z r t i₀ a.1.1.castSucc + cayleyMengerUpdate z r t i₀ r.castSucc -
-          cayleyMengerUpdate z r t a.1.1.castSucc r.castSucc) / 2 = ⟪v a, w 0⟫
+    · change (cayleyMengerUpdate z r t i₀ a.val.val.castSucc +
+        cayleyMengerUpdate z r t i₀ r.castSucc -
+          cayleyMengerUpdate z r t a.val.val.castSucc r.castSucc) / 2 = ⟪v a, w 0⟫
       rw [cayleyMengerUpdate_apply_of_ne z r t (by simp [ha_l, hi₀_l]),
         cayleyMengerUpdate_apply_of_ne z r t (by simp [hi₀_l]),
         cayleyMengerUpdate_apply_of_ne z r t (by simp [ha_l]), hw0]
-      exact centered_dist_sq_eq_inner p i₀ a.1.1.castSucc r.castSucc
-    · change (cayleyMengerUpdate z r t i₀ a.1.1.castSucc +
+      exact centered_dist_sq_eq_inner p i₀ a.val.val.castSucc r.castSucc
+    · change (cayleyMengerUpdate z r t i₀ a.val.val.castSucc +
           cayleyMengerUpdate z r t i₀ (Fin.last (d + 1)) -
-          cayleyMengerUpdate z r t a.1.1.castSucc (Fin.last (d + 1))) / 2 = ⟪v a, w 1⟫
+          cayleyMengerUpdate z r t a.val.val.castSucc (Fin.last (d + 1))) / 2 = ⟪v a, w 1⟫
       rw [cayleyMengerUpdate_apply_of_ne z r t (by simp [ha_l, hi₀_l]),
         cayleyMengerUpdate_apply_of_ne z r t (by simp [hi₀_r, hrl]),
         cayleyMengerUpdate_apply_of_ne z r t (by simp [ha_r]), hw1]
-      exact centered_dist_sq_eq_inner p i₀ a.1.1.castSucc (Fin.last (d + 1))
-  · have hb_r : b.1.1.castSucc ≠ r.castSucc := Fin.castSucc_injective _ |>.ne b.1.2
-    have hb_l : b.1.1.castSucc ≠ Fin.last (d + 1) := Fin.castSucc_ne_last _
+      exact centered_dist_sq_eq_inner p i₀ a.val.val.castSucc (Fin.last (d + 1))
+  · have hb_r : b.val.val.castSucc ≠ r.castSucc := Fin.castSucc_injective _ |>.ne b.val.property
+    have hb_l : b.val.val.castSucc ≠ Fin.last (d + 1) := Fin.castSucc_ne_last _
     rw [Matrix.submatrix_apply, centeredGramMatrix_apply, Matrix.fromBlocks_apply₂₁,
       Matrix.transpose_apply, facetSplitEquiv_inl, facetSplitEquiv_inr_val]
     rcases fin_two_cases c₁ with rfl | rfl
-    · change (cayleyMengerUpdate z r t i₀ r.castSucc + cayleyMengerUpdate z r t i₀ b.1.1.castSucc -
-          cayleyMengerUpdate z r t r.castSucc b.1.1.castSucc) / 2 = ⟪v b, w 0⟫
+    · change (cayleyMengerUpdate z r t i₀ r.castSucc +
+        cayleyMengerUpdate z r t i₀ b.val.val.castSucc -
+          cayleyMengerUpdate z r t r.castSucc b.val.val.castSucc) / 2 = ⟪v b, w 0⟫
       rw [cayleyMengerUpdate_apply_of_ne z r t (by simp [hi₀_l]),
         cayleyMengerUpdate_apply_of_ne z r t (by simp [hb_l, hi₀_l]),
         cayleyMengerUpdate_apply_of_ne z r t (by simp [hb_l]), hw0,
-        centered_dist_sq_eq_inner p i₀ r.castSucc b.1.1.castSucc, real_inner_comm]
+        centered_dist_sq_eq_inner p i₀ r.castSucc b.val.val.castSucc, real_inner_comm]
     · change (cayleyMengerUpdate z r t i₀ (Fin.last (d + 1)) +
-          cayleyMengerUpdate z r t i₀ b.1.1.castSucc -
-          cayleyMengerUpdate z r t (Fin.last (d + 1)) b.1.1.castSucc) / 2 = ⟪v b, w 1⟫
+          cayleyMengerUpdate z r t i₀ b.val.val.castSucc -
+          cayleyMengerUpdate z r t (Fin.last (d + 1)) b.val.val.castSucc) / 2 = ⟪v b, w 1⟫
       rw [cayleyMengerUpdate_apply_of_ne z r t (by simp [hi₀_r, hrl]),
         cayleyMengerUpdate_apply_of_ne z r t (by simp [hb_l, hi₀_l]),
         cayleyMengerUpdate_apply_of_ne z r t (by simp [hb_r]), hw1,
-        centered_dist_sq_eq_inner p i₀ (Fin.last (d + 1)) b.1.1.castSucc, real_inner_comm]
+        centered_dist_sq_eq_inner p i₀ (Fin.last (d + 1)) b.val.val.castSucc, real_inner_comm]
   · rw [Matrix.submatrix_apply, centeredGramMatrix_apply, Matrix.fromBlocks_apply₂₂,
       facetSplitEquiv_inr_val, facetSplitEquiv_inr_val]
     rcases fin_two_cases c₁ with rfl | rfl <;> rcases fin_two_cases c₂ with rfl | rfl
@@ -817,11 +825,11 @@ private lemma submatrix_centeredGramMatrix_update_eq {d : ℕ}
 private lemma schur_complement_gram_facet {d : ℕ}
     (p : Fin (d + 2) → EuclideanSpace ℝ (Fin d)) (r : Fin (d + 1))
     (j₁ : {j : Fin (d + 1) // j ≠ r})
-    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)) :
-    let H := affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)
-    let i₀ := j₁.1.castSucc
+    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)) :
+    let H := affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)
+    let i₀ := j₁.val.castSucc
     let v : {a : {j : Fin (d + 1) // j ≠ r} // a ≠ j₁} → EuclideanSpace ℝ (Fin d) :=
-      fun a ↦ p a.1.1.castSucc -ᵥ p i₀
+      fun a ↦ p a.val.val.castSucc -ᵥ p i₀
     let w : Fin 2 → EuclideanSpace ℝ (Fin d) :=
       ![p r.castSucc -ᵥ p i₀, p (Fin.last (d + 1)) -ᵥ p i₀]
     let B := Matrix.gram ℝ v
@@ -833,16 +841,16 @@ private lemma schur_complement_gram_facet {d : ℕ}
   intro H i₀ v w B C c₁ c₂
   have hli : LinearIndependent ℝ v :=
     (affineIndependent_iff_linearIndependent_vsub ℝ
-      (fun a : {j : Fin (d + 1) // j ≠ r} ↦ p a.1.castSucc) j₁).mp hind
+      (fun a : {j : Fin (d + 1) // j ≠ r} ↦ p a.val.castSucc) j₁).mp hind
   have hB_pd : B.PosDef := Matrix.posDef_gram_of_linearIndependent hli
   have hspan_v : H.direction = Submodule.span ℝ (Set.range v) := by
-    rw [show H = affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)
+    rw [show H = affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)
         from rfl,
       direction_affineSpan, vectorSpan_range_eq_span_range_vsub_right ℝ _ j₁]
     refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr ?_)
     · rintro _ ⟨j, rfl⟩; by_cases hj : j = j₁ <;>
         [exact (hj ▸ by simp); exact Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩]
-    · rintro _ ⟨a, rfl⟩; exact Submodule.subset_span ⟨a.1, rfl⟩
+    · rintro _ ⟨a, rfl⟩; exact Submodule.subset_span ⟨a.val, rfl⟩
   let π : Fin 2 → EuclideanSpace ℝ (Fin d) := fun c ↦ H.direction.starProjection (w c)
   have hα_exists : ∀ c : Fin 2,
       ∃ α : {a : {j : Fin (d + 1) // j ≠ r} // a ≠ j₁} → ℝ, π c = ∑ a, α a • v a := by
@@ -905,25 +913,25 @@ basepoint `x₀ ∈ H`, `cayleyMengerDerivative z r = -4 * cayleyMengerQuadU z r
 `p (Fin.last (d + 1)) -ᵥ x₀`. -/
 theorem cayleyMengerDerivative_eq_neg_four_mul_inner_starProjection {d : ℕ} (hd : 1 ≤ d)
     (p : Fin (d + 2) → EuclideanSpace ℝ (Fin d)) (r : Fin (d + 1))
-    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc))
+    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc))
     {x₀ : EuclideanSpace ℝ (Fin d)}
-    (hx₀ : x₀ ∈ affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)) :
+    (hx₀ : x₀ ∈ affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)) :
     cayleyMengerDerivative (fun i j ↦ dist (p i) (p j) ^ 2) r =
       -4 * cayleyMengerQuadU (fun i j ↦ dist (p i) (p j) ^ 2) r *
         ⟪(affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦
-            p j.1.castSucc)).directionᗮ.starProjection (p r.castSucc -ᵥ x₀),
+            p j.val.castSucc)).directionᗮ.starProjection (p r.castSucc -ᵥ x₀),
           (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦
-            p j.1.castSucc)).directionᗮ.starProjection (p (Fin.last (d + 1)) -ᵥ x₀)⟫ := by
-  let H := affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)
+            p j.val.castSucc)).directionᗮ.starProjection (p (Fin.last (d + 1)) -ᵥ x₀)⟫ := by
+  let H := affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)
   let ι := {j : Fin (d + 1) // j ≠ r}
   have hcard_ι : Fintype.card ι = d := card_facetIdx r
   obtain ⟨j₁⟩ := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card ι)
-  let i₀ : Fin (d + 2) := j₁.1.castSucc
+  let i₀ : Fin (d + 2) := j₁.val.castSucc
   have hi₀_mem : p i₀ ∈ H := subset_affineSpan ℝ _ ⟨j₁, rfl⟩
   let z : Fin (d + 2) → Fin (d + 2) → ℝ := fun i j ↦ dist (p i) (p j) ^ 2
   have hz_diag : ∀ i, z i i = 0 := fun i ↦ by simp [z]
   have hz_symm : ∀ i j, z i j = z j i := fun i j ↦ by simp [z, dist_comm]
-  let v : {a : ι // a ≠ j₁} → EuclideanSpace ℝ (Fin d) := fun a ↦ p a.1.1.castSucc -ᵥ p i₀
+  let v : {a : ι // a ≠ j₁} → EuclideanSpace ℝ (Fin d) := fun a ↦ p a.val.val.castSucc -ᵥ p i₀
   let w : Fin 2 → EuclideanSpace ℝ (Fin d) :=
     ![p r.castSucc -ᵥ p i₀, p (Fin.last (d + 1)) -ᵥ p i₀]
   let B := Matrix.gram ℝ v
@@ -932,7 +940,7 @@ theorem cayleyMengerDerivative_eq_neg_four_mul_inner_starProjection {d : ℕ} (h
   let D : ℝ → Matrix (Fin 2) (Fin 2) ℝ := fun t ↦
     Matrix.of fun c₁ c₂ ↦ ⟪w c₁, w c₂⟫ + if c₁ = c₂ then 0 else (t₀ - t) / 2
   have hB_pd : B.PosDef := Matrix.posDef_gram_of_linearIndependent
-    ((affineIndependent_iff_linearIndependent_vsub ℝ (fun a : ι ↦ p a.1.castSucc) j₁).mp hind)
+    ((affineIndependent_iff_linearIndependent_vsub ℝ (fun a : ι ↦ p a.val.castSucc) j₁).mp hind)
   let invB : Invertible B := hB_pd.isUnit.invertible
   let u : Fin 2 → EuclideanSpace ℝ (Fin d) := fun c ↦ H.directionᗮ.starProjection (w c)
   have hschur := schur_complement_gram_facet p r j₁ hind
@@ -970,11 +978,11 @@ theorem cayleyMengerDerivative_eq_neg_four_mul_inner_starProjection {d : ℕ} (h
       rw [real_inner_comm (H.directionᗮ.starProjection _) (H.directionᗮ.starProjection _)] at h
       linarith
     rw [hs00, hs11, hs01, hs10]; ring
-  have hB_eq_facet : B = centeredGramMatrix (fun a b : ι ↦ z a.1.castSucc b.1.castSucc) j₁ :=
-    (centeredGramMatrix_dist_sq_eq_gram (fun a : ι ↦ p a.1.castSucc) j₁).symm
+  have hB_eq_facet : B = centeredGramMatrix (fun a b : ι ↦ z a.val.castSucc b.val.castSucc) j₁ :=
+    (centeredGramMatrix_dist_sq_eq_gram (fun a : ι ↦ p a.val.castSucc) j₁).symm
   have hU_eq : cayleyMengerQuadU z r = (-1 : ℝ) ^ (d + 1) * 2 ^ (d - 1) * B.det := by
     rw [cayleyMengerQuadU_def, hB_eq_facet, abstractCayleyMengerDet_eq_centeredGramMatrix_det
-      (fun a : ι ↦ hz_diag a.1.castSucc) (fun a b : ι ↦ hz_symm a.1.castSucc b.1.castSucc) j₁
+      (fun a : ι ↦ hz_diag a.val.castSucc) (fun a b : ι ↦ hz_symm a.val.castSucc b.val.castSucc) j₁
       (by omega : Fintype.card ι = (d - 1) + 1), show (d - 1) + 1 = d by omega, pow_succ']
     ring
   have hK_eq : (-1 : ℝ) ^ (d + 2) * 2 ^ (d + 1) * B.det = -4 * cayleyMengerQuadU z r := by
@@ -999,16 +1007,16 @@ For any affinely independent facet `fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j
 `u₁ = p (Fin.last (d + 1)) -ᵥ orthProj H _ (p (Fin.last (d + 1)))`. -/
 theorem cayleyMengerDerivative_eq_neg_four_mul_inner {d : ℕ} (hd : 1 ≤ d)
     (p : Fin (d + 2) → EuclideanSpace ℝ (Fin d)) (r : Fin (d + 1))
-    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)) :
+    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)) :
     cayleyMengerDerivative (fun i j ↦ dist (p i) (p j) ^ 2) r =
       -4 * cayleyMengerQuadU (fun i j ↦ dist (p i) (p j) ^ 2) r *
         ⟪p r.castSucc -ᵥ (orthProj
-            (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc))
+            (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc))
             (facetSpan_nonempty hd p r) (p r.castSucc) : EuclideanSpace ℝ (Fin d)),
           p (Fin.last (d + 1)) -ᵥ (orthProj
-            (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc))
+            (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc))
             (facetSpan_nonempty hd p r) (p (Fin.last (d + 1))) : EuclideanSpace ℝ (Fin d))⟫ := by
-  let H := affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)
+  let H := affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)
   let hH := facetSpan_nonempty hd p r
   rw [vsub_orthProj_eq_starProjection H hH hH.some_mem (p r.castSucc),
     vsub_orthProj_eq_starProjection H hH hH.some_mem (p (Fin.last (d + 1)))]
@@ -1016,8 +1024,8 @@ theorem cayleyMengerDerivative_eq_neg_four_mul_inner {d : ℕ} (hd : 1 ≤ d)
 
 private lemma neg_one_pow_mul_cayleyMengerDerivative_eq {d : ℕ} (hd : 1 ≤ d)
     (p : Fin (d + 2) → EuclideanSpace ℝ (Fin d)) (r : Fin (d + 1))
-    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)) :
-    let H := affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)
+    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)) :
+    let H := affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)
     let hH := facetSpan_nonempty hd p r
     let c := 4 * ((-1 : ℝ) ^ (d + 1) * cayleyMengerQuadU (fun i j ↦ dist (p i) (p j) ^ 2) r)
     0 < c ∧
@@ -1033,13 +1041,13 @@ private lemma neg_one_pow_mul_cayleyMengerDerivative_eq {d : ℕ} (hd : 1 ≤ d)
 `0 < (-1 : ℝ) ^ d * cayleyMengerDerivative z r ↔ 0 < ⟪u₀, u₁⟫`. -/
 theorem neg_one_pow_mul_cayleyMengerDerivative_pos_iff {d : ℕ} (hd : 1 ≤ d)
     (p : Fin (d + 2) → EuclideanSpace ℝ (Fin d)) (r : Fin (d + 1))
-    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)) :
+    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)) :
     0 < (-1 : ℝ) ^ d * cayleyMengerDerivative (fun i j ↦ dist (p i) (p j) ^ 2) r ↔
       0 < ⟪p r.castSucc -ᵥ (orthProj
-          (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc))
+          (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc))
           (facetSpan_nonempty hd p r) (p r.castSucc) : EuclideanSpace ℝ (Fin d)),
         p (Fin.last (d + 1)) -ᵥ (orthProj
-          (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc))
+          (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc))
           (facetSpan_nonempty hd p r) (p (Fin.last (d + 1))) : EuclideanSpace ℝ (Fin d))⟫ := by
   obtain ⟨hc, hfac⟩ := neg_one_pow_mul_cayleyMengerDerivative_eq hd p r hind
   rw [hfac, mul_pos_iff_of_pos_left hc]
@@ -1048,13 +1056,13 @@ theorem neg_one_pow_mul_cayleyMengerDerivative_pos_iff {d : ℕ} (hd : 1 ≤ d)
 `(-1 : ℝ) ^ d * cayleyMengerDerivative z r < 0 ↔ ⟪u₀, u₁⟫ < 0`. -/
 theorem neg_one_pow_mul_cayleyMengerDerivative_neg_iff {d : ℕ} (hd : 1 ≤ d)
     (p : Fin (d + 2) → EuclideanSpace ℝ (Fin d)) (r : Fin (d + 1))
-    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)) :
+    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)) :
     (-1 : ℝ) ^ d * cayleyMengerDerivative (fun i j ↦ dist (p i) (p j) ^ 2) r < 0 ↔
       ⟪p r.castSucc -ᵥ (orthProj
-          (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc))
+          (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc))
           (facetSpan_nonempty hd p r) (p r.castSucc) : EuclideanSpace ℝ (Fin d)),
         p (Fin.last (d + 1)) -ᵥ (orthProj
-          (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc))
+          (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc))
           (facetSpan_nonempty hd p r) (p (Fin.last (d + 1))) : EuclideanSpace ℝ (Fin d))⟫ < 0 := by
   obtain ⟨hc, hfac⟩ := neg_one_pow_mul_cayleyMengerDerivative_eq hd p r hind
   rw [hfac, mul_neg_iff]
@@ -1066,13 +1074,13 @@ For an affinely independent facet `H`, `cayleyMengerDerivative z r = 0` if and o
 one of `p r.castSucc` or `p (Fin.last (d + 1))` lies on `H`. -/
 theorem cayleyMengerDerivative_eq_zero_iff {d : ℕ} (hd : 1 ≤ d)
     (p : Fin (d + 2) → EuclideanSpace ℝ (Fin d)) (r : Fin (d + 1))
-    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)) :
+    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)) :
     cayleyMengerDerivative (fun i j ↦ dist (p i) (p j) ^ 2) r = 0 ↔
       p r.castSucc ∈
-          affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc) ∨
+          affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc) ∨
         p (Fin.last (d + 1)) ∈
-          affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc) := by
-  let H := affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)
+          affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc) := by
+  let H := affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)
   let hH := facetSpan_nonempty hd p r
   let u₀ := p r.castSucc -ᵥ (orthProj H hH (p r.castSucc) : EuclideanSpace ℝ (Fin d))
   let u₁ := p (Fin.last (d + 1)) -ᵥ
@@ -1108,23 +1116,23 @@ theorem cayleyMengerDerivative_eq_zero_iff {d : ℕ} (hd : 1 ≤ d)
 `p (Fin.last (d + 1)) ∈ H`. -/
 theorem cayleyMengerDerivative_eq_zero_iff_of_notMem {d : ℕ} (hd : 1 ≤ d)
     (p : Fin (d + 2) → EuclideanSpace ℝ (Fin d)) (r : Fin (d + 1))
-    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc))
+    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc))
     (hnot : p r.castSucc ∉
-      affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)) :
+      affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)) :
     cayleyMengerDerivative (fun i j ↦ dist (p i) (p j) ^ 2) r = 0 ↔
       p (Fin.last (d + 1)) ∈
-        affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc) := by
+        affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc) := by
   rw [cayleyMengerDerivative_eq_zero_iff hd p r hind, or_iff_right hnot]
 
 private lemma orthProj_normal_coordinates {d : ℕ} (hd : 1 ≤ d)
     (p : Fin (d + 2) → EuclideanSpace ℝ (Fin d)) (r : Fin (d + 1))
-    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc))
+    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc))
     {ν x₀ : EuclideanSpace ℝ (Fin d)}
     (hν_mem : ν ∈
-      (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)).directionᗮ)
+      (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)).directionᗮ)
     (hν_ne : ν ≠ 0)
-    (hx₀ : x₀ ∈ affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)) :
-    let H := affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)
+    (hx₀ : x₀ ∈ affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)) :
+    let H := affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)
     let hH := facetSpan_nonempty hd p r
     let u₀ := p r.castSucc -ᵥ (orthProj H hH (p r.castSucc) : EuclideanSpace ℝ (Fin d))
     let u₁ := p (Fin.last (d + 1)) -ᵥ
@@ -1161,17 +1169,17 @@ For any nonzero normal `ν ∈ H.directionᗮ` and basepoint `x₀ ∈ H`, `0 < 
 if `p r.castSucc` and `p (Fin.last (d + 1))` evaluate with the same nonzero sign against `ν`. -/
 theorem inner_orthProj_vsub_pos_iff_same_halfSpace {d : ℕ} (hd : 1 ≤ d)
     (p : Fin (d + 2) → EuclideanSpace ℝ (Fin d)) (r : Fin (d + 1))
-    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc))
+    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc))
     {ν x₀ : EuclideanSpace ℝ (Fin d)}
     (hν_mem : ν ∈
-      (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)).directionᗮ)
+      (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)).directionᗮ)
     (hν_ne : ν ≠ 0)
-    (hx₀ : x₀ ∈ affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)) :
+    (hx₀ : x₀ ∈ affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)) :
     0 < ⟪p r.castSucc -ᵥ (orthProj
-          (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc))
+          (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc))
           (facetSpan_nonempty hd p r) (p r.castSucc) : EuclideanSpace ℝ (Fin d)),
         p (Fin.last (d + 1)) -ᵥ (orthProj
-          (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc))
+          (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc))
           (facetSpan_nonempty hd p r) (p (Fin.last (d + 1))) : EuclideanSpace ℝ (Fin d))⟫ ↔
       (0 < ⟪p r.castSucc -ᵥ x₀, ν⟫ ∧ 0 < ⟪p (Fin.last (d + 1)) -ᵥ x₀, ν⟫) ∨
         (⟪p r.castSucc -ᵥ x₀, ν⟫ < 0 ∧ ⟪p (Fin.last (d + 1)) -ᵥ x₀, ν⟫ < 0) := by
@@ -1187,17 +1195,17 @@ For any nonzero normal `ν ∈ H.directionᗮ` and basepoint `x₀ ∈ H`, `⟪u
 if `p r.castSucc` and `p (Fin.last (d + 1))` evaluate with opposite strict signs against `ν`. -/
 theorem inner_orthProj_vsub_neg_iff_opp_halfSpace {d : ℕ} (hd : 1 ≤ d)
     (p : Fin (d + 2) → EuclideanSpace ℝ (Fin d)) (r : Fin (d + 1))
-    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc))
+    (hind : AffineIndependent ℝ (fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc))
     {ν x₀ : EuclideanSpace ℝ (Fin d)}
     (hν_mem : ν ∈
-      (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)).directionᗮ)
+      (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)).directionᗮ)
     (hν_ne : ν ≠ 0)
-    (hx₀ : x₀ ∈ affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc)) :
+    (hx₀ : x₀ ∈ affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc)) :
     ⟪p r.castSucc -ᵥ (orthProj
-          (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc))
+          (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc))
           (facetSpan_nonempty hd p r) (p r.castSucc) : EuclideanSpace ℝ (Fin d)),
         p (Fin.last (d + 1)) -ᵥ (orthProj
-          (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.1.castSucc))
+          (affineSpan ℝ (Set.range fun j : {j : Fin (d + 1) // j ≠ r} ↦ p j.val.castSucc))
           (facetSpan_nonempty hd p r) (p (Fin.last (d + 1))) : EuclideanSpace ℝ (Fin d))⟫ < 0 ↔
       (0 < ⟪p r.castSucc -ᵥ x₀, ν⟫ ∧ ⟪p (Fin.last (d + 1)) -ᵥ x₀, ν⟫ < 0) ∨
         (⟪p r.castSucc -ᵥ x₀, ν⟫ < 0 ∧ 0 < ⟪p (Fin.last (d + 1)) -ᵥ x₀, ν⟫) := by
@@ -1216,8 +1224,8 @@ section Witnesses
 
 private lemma affineIndependent_fin_two_facet_base (p : Fin 4 → EuclideanSpace ℝ (Fin 2))
     (hp1 : p 1 = WithLp.toLp 2 ![0, 0]) (hp2 : p 2 = WithLp.toLp 2 ![1, 0]) :
-    AffineIndependent ℝ (fun j : {j : Fin 3 // j ≠ 0} ↦ p j.1.castSucc) := by
-  let q : {j : Fin 3 // j ≠ 0} → EuclideanSpace ℝ (Fin 2) := fun j ↦ p j.1.castSucc
+    AffineIndependent ℝ (fun j : {j : Fin 3 // j ≠ 0} ↦ p j.val.castSucc) := by
+  let q : {j : Fin 3 // j ≠ 0} → EuclideanSpace ℝ (Fin 2) := fun j ↦ p j.val.castSucc
   let j₁ : {j : Fin 3 // j ≠ 0} := ⟨1, by decide⟩
   let j₂ : {j : Fin 3 // j ≠ 0} := ⟨2, by decide⟩
   rw [affineIndependent_iff_linearIndependent_vsub ℝ q j₁, Fintype.linearIndependent_iff]
@@ -1226,7 +1234,7 @@ private lemma affineIndependent_fin_two_facet_base (p : Fin 4 → EuclideanSpace
     rcases a with ⟨⟨i, hi⟩, hi1⟩
     fin_cases i <;> [exact absurd rfl hi; exact absurd (Subtype.ext rfl) hi1; rfl]
   subst ha
-  have hsum : ∑ i : {a : {j : Fin 3 // j ≠ 0} // a ≠ j₁}, g i • (q i.1 -ᵥ q j₁) =
+  have hsum : ∑ i : {a : {j : Fin 3 // j ≠ 0} // a ≠ j₁}, g i • (q i.val -ᵥ q j₁) =
       g ⟨j₂, by decide⟩ • (q j₂ -ᵥ q j₁) := by
     refine Finset.sum_eq_single (⟨j₂, by decide⟩ : {a : {j : Fin 3 // j ≠ 0} // a ≠ j₁})
       ?_ (fun h ↦ absurd (Finset.mem_univ _) h)
@@ -1243,7 +1251,7 @@ private lemma affineIndependent_fin_two_facet_base (p : Fin 4 → EuclideanSpace
 private lemma unit_y_mem_orthogonal_xAxis (p : Fin 4 → EuclideanSpace ℝ (Fin 2))
     (hp1 : p 1 = WithLp.toLp 2 ![0, 0]) (hp2 : p 2 = WithLp.toLp 2 ![1, 0]) :
     WithLp.toLp 2 ![0, 1] ∈
-      (affineSpan ℝ (Set.range fun j : {j : Fin 3 // j ≠ 0} ↦ p j.1.castSucc)).directionᗮ := by
+      (affineSpan ℝ (Set.range fun j : {j : Fin 3 // j ≠ 0} ↦ p j.val.castSucc)).directionᗮ := by
   let ν : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![0, 1]
   rw [direction_affineSpan, vectorSpan_range_eq_span_range_vsub_right ℝ _ ⟨1, by decide⟩,
     Submodule.mem_orthogonal]
@@ -1272,9 +1280,9 @@ independent, `p₀` and `p₃` lie in the same open half-space `y > 0`, and
 `0 < (-1 : ℝ) ^ 2 * cayleyMengerDerivative z 0`. -/
 private theorem exists_fin_two_same_halfSpace_witness :
     ∃ p : Fin 4 → EuclideanSpace ℝ (Fin 2),
-      (let H := affineSpan ℝ (Set.range fun j : {j : Fin 3 // j ≠ 0} ↦ p j.1.castSucc)
+      (let H := affineSpan ℝ (Set.range fun j : {j : Fin 3 // j ≠ 0} ↦ p j.val.castSucc)
       let z := fun i j ↦ dist (p i) (p j) ^ 2
-      AffineIndependent ℝ (fun j : {j : Fin 3 // j ≠ 0} ↦ p j.1.castSucc) ∧
+      AffineIndependent ℝ (fun j : {j : Fin 3 // j ≠ 0} ↦ p j.val.castSucc) ∧
         p 0 ∉ H ∧ p 3 ∉ H ∧ 0 < (-1 : ℝ) ^ 2 * cayleyMengerDerivative z 0) := by
   let p : Fin 4 → EuclideanSpace ℝ (Fin 2) :=
     ![WithLp.toLp 2 ![0, 1], WithLp.toLp 2 ![0, 0], WithLp.toLp 2 ![1, 0], WithLp.toLp 2 ![0, 2]]
@@ -1285,7 +1293,7 @@ private theorem exists_fin_two_same_halfSpace_witness :
   have hind := affineIndependent_fin_two_facet_base p hp1 hp2
   let ν : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![0, 1]
   have hν_mem := unit_y_mem_orthogonal_xAxis p hp1 hp2
-  have hx₀ : p 1 ∈ affineSpan ℝ (Set.range fun j : {j : Fin 3 // j ≠ 0} ↦ p j.1.castSucc) :=
+  have hx₀ : p 1 ∈ affineSpan ℝ (Set.range fun j : {j : Fin 3 // j ≠ 0} ↦ p j.val.castSucc) :=
     subset_affineSpan ℝ _ ⟨⟨1, by decide⟩, rfl⟩
   have h0_pos : 0 < ⟪p 0 -ᵥ p 1, ν⟫ := by
     change 0 < ⟪p 0 - p 1, ν⟫; rw [hp0, hp1]; simp [ν, PiLp.inner_apply, Fin.sum_univ_two]
@@ -1304,9 +1312,9 @@ independent, `p₀` and `p₃` lie in opposite open half-spaces relative to `y =
 `(-1 : ℝ) ^ 2 * cayleyMengerDerivative z 0 < 0`. -/
 private theorem exists_fin_two_opp_halfSpace_witness :
     ∃ p : Fin 4 → EuclideanSpace ℝ (Fin 2),
-      (let H := affineSpan ℝ (Set.range fun j : {j : Fin 3 // j ≠ 0} ↦ p j.1.castSucc)
+      (let H := affineSpan ℝ (Set.range fun j : {j : Fin 3 // j ≠ 0} ↦ p j.val.castSucc)
       let z := fun i j ↦ dist (p i) (p j) ^ 2
-      AffineIndependent ℝ (fun j : {j : Fin 3 // j ≠ 0} ↦ p j.1.castSucc) ∧
+      AffineIndependent ℝ (fun j : {j : Fin 3 // j ≠ 0} ↦ p j.val.castSucc) ∧
         p 0 ∉ H ∧ p 3 ∉ H ∧ (-1 : ℝ) ^ 2 * cayleyMengerDerivative z 0 < 0) := by
   let p : Fin 4 → EuclideanSpace ℝ (Fin 2) :=
     ![WithLp.toLp 2 ![0, 1], WithLp.toLp 2 ![0, 0], WithLp.toLp 2 ![1, 0], WithLp.toLp 2 ![0, -2]]
@@ -1317,7 +1325,7 @@ private theorem exists_fin_two_opp_halfSpace_witness :
   have hind := affineIndependent_fin_two_facet_base p hp1 hp2
   let ν : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![0, 1]
   have hν_mem := unit_y_mem_orthogonal_xAxis p hp1 hp2
-  have hx₀ : p 1 ∈ affineSpan ℝ (Set.range fun j : {j : Fin 3 // j ≠ 0} ↦ p j.1.castSucc) :=
+  have hx₀ : p 1 ∈ affineSpan ℝ (Set.range fun j : {j : Fin 3 // j ≠ 0} ↦ p j.val.castSucc) :=
     subset_affineSpan ℝ _ ⟨⟨1, by decide⟩, rfl⟩
   have h0_pos : 0 < ⟪p 0 -ᵥ p 1, ν⟫ := by
     change 0 < ⟪p 0 - p 1, ν⟫; rw [hp0, hp1]; simp [ν, PiLp.inner_apply, Fin.sum_univ_two]
@@ -1337,9 +1345,9 @@ hypothesis `p r.castSucc ∉ H` in `cayleyMengerDerivative_eq_zero_iff_of_notMem
 dropped. -/
 private theorem exists_fin_two_boundary_sharpness_witness :
     ∃ p : Fin 4 → EuclideanSpace ℝ (Fin 2),
-      (let H := affineSpan ℝ (Set.range fun j : {j : Fin 3 // j ≠ 0} ↦ p j.1.castSucc)
+      (let H := affineSpan ℝ (Set.range fun j : {j : Fin 3 // j ≠ 0} ↦ p j.val.castSucc)
       let z := fun i j ↦ dist (p i) (p j) ^ 2
-      AffineIndependent ℝ (fun j : {j : Fin 3 // j ≠ 0} ↦ p j.1.castSucc) ∧
+      AffineIndependent ℝ (fun j : {j : Fin 3 // j ≠ 0} ↦ p j.val.castSucc) ∧
         p 0 ∈ H ∧ p 3 ∉ H ∧ cayleyMengerDerivative z 0 = 0) := by
   let p : Fin 4 → EuclideanSpace ℝ (Fin 2) :=
     ![WithLp.toLp 2 ![2, 0], WithLp.toLp 2 ![0, 0], WithLp.toLp 2 ![1, 0], WithLp.toLp 2 ![0, 1]]
@@ -1348,7 +1356,7 @@ private theorem exists_fin_two_boundary_sharpness_witness :
   have hp2 : p 2 = WithLp.toLp 2 ![1, 0] := rfl
   have hp3 : p 3 = WithLp.toLp 2 ![0, 1] := rfl
   have hind := affineIndependent_fin_two_facet_base p hp1 hp2
-  let H := affineSpan ℝ (Set.range fun j : {j : Fin 3 // j ≠ 0} ↦ p j.1.castSucc)
+  let H := affineSpan ℝ (Set.range fun j : {j : Fin 3 // j ≠ 0} ↦ p j.val.castSucc)
   have hp1_mem : p 1 ∈ H := subset_affineSpan ℝ _ ⟨⟨1, by decide⟩, rfl⟩
   have hp2_mem : p 2 ∈ H := subset_affineSpan ℝ _ ⟨⟨2, by decide⟩, rfl⟩
   have hp0_mem : p 0 ∈ H := by

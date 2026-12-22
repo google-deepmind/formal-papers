@@ -20,6 +20,11 @@ together with the general bounded-vertex walk-family upper bound:
   `ProbabilityTheory.tendsto_card_treePair_div_pow`.
 * `ProbabilityTheory.tendsto_card_unicyclicPair_div_pow`.
 * `ProbabilityTheory.card_walkFamily_le_of_card_unionVertexFinset_le`.
+
+## References
+
+* Jeffrey Kuan, Zhengye Zhou, *Three-dimensional Gaussian fluctuations of spectra of overlapping
+  stochastic Wishart matrices*, arXiv:2112.13728 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,7 +169,7 @@ theorem isTreePair_iff_existsUnique_leading [DecidableEq R] [DecidableEq C] {p�
                 (w₁.inl_mem_vertexFinset_of_mem_edgeFinset he₀1) hx1
             · exact w₂.reachable_of_mem_vertexFinset hp₂ Finset.subset_union_right
                 (w₂.inl_mem_vertexFinset_of_mem_edgeFinset he₀2) hx2
-          exact (hroot u.1 u.2).symm.trans (hroot v.1 v.2)
+          exact (hroot u.val u.property).symm.trans (hroot v.val v.property)
         nonempty := ⟨⟨Sum.inl e₀.1,
           Finset.mem_union_left _ (w₁.inl_mem_vertexFinset_of_mem_edgeFinset he₀1)⟩⟩ }
     have hT := isTree_induce_bipartiteEdgeGraph_of_card_eq hEV hconn (hE_un.trans hV_un.symm)
@@ -619,9 +624,9 @@ private lemma isLeadingCycleWalk_or_reverse_of_unicyclic [DecidableEq R] [Decida
           rw [BipartiteClosedWalk.reverse_evenEdge, BipartiteClosedWalk.revIdx_revIdx]; exact hs⟩⟩
     let sw := (leadingCycleWalkEquivShiftAnchor c hrow hcol) ⟨w.reverse, hw_rev⟩
     obtain ⟨_, u, _, _, _, _, hu_eq⟩ :=
-      cycleVisitIndices_of_isAnchored hr hrp c hrow hcol sw.2.2
+      cycleVisitIndices_of_isAnchored hr hrp c hrow hcol sw.2.property
     have hu_last := hu_eq ⟨r - 1, by omega⟩
-    have hsw_rev : sw.2.1 = w.reverse.shift sw.1 := rfl
+    have hsw_rev : sw.2.val = w.reverse.shift sw.1 := rfl
     rw [hsw_rev, BipartiteClosedWalk.shift_oddEdge, BipartiteClosedWalk.reverse_oddEdge] at hu_last
     have hce : c.oddEdge ⟨r - 1, by omega⟩ = c.reverse.evenEdge ⟨0, hr⟩ := by
       rw [BipartiteClosedWalk.reverse_evenEdge]; congr 1
@@ -642,9 +647,9 @@ private lemma isLeadingCycleWalk_or_reverse_of_unicyclic [DecidableEq R] [Decida
   · rintro ⟨hl, hrl⟩
     let sw := (leadingCycleWalkEquivShiftAnchor c hrow hcol) ⟨w, hl⟩
     obtain ⟨_, u, _, _, _, _, hu_eq⟩ :=
-      cycleVisitIndices_of_isAnchored hr hrp c hrow hcol sw.2.2
+      cycleVisitIndices_of_isAnchored hr hrp c hrow hcol sw.2.property
     have hu_last := hu_eq ⟨r - 1, by omega⟩
-    have hsw : sw.2.1 = w.shift sw.1 := rfl
+    have hsw : sw.2.val = w.shift sw.1 := rfl
     rw [hsw, BipartiteClosedWalk.shift_oddEdge] at hu_last
     have hce : c.oddEdge ⟨r - 1, by omega⟩ = c.reverse.evenEdge ⟨0, hr⟩ := by
       rw [BipartiteClosedWalk.reverse_evenEdge]; congr 1
@@ -712,7 +717,7 @@ private lemma cycle_eq_shift_or_reverse_of_edgeFinset_eq [DecidableEq R] [Decida
             have hne : k + 1 = k := Fin.ext_iff.mp (hrow hrow_bad)
             omega
         exact ⟨hrow_eq, hcol_eq⟩
-    ext k <;> [exact (hrc k.1 k.2).1; exact (hrc k.1 k.2).2]
+    ext k <;> [exact (hrc k.val k.isLt).1; exact (hrc k.val k.isLt).2]
   rw [BipartiteClosedWalk.edgeFinset_def, Finset.mem_union, Finset.mem_image,
     Finset.mem_image] at he0
   rcases he0 with ⟨s, _, hs⟩ | ⟨s, _, hs⟩
@@ -739,9 +744,10 @@ private lemma isLeadingCycleWalk_shift_of_isLeading [DecidableEq R] [DecidableEq
   have hr : 1 ≤ r := by omega
   have hrp : r ≤ p := ((isLeadingCycleWalk_def c w).mp hw).2.1
   let sw := (leadingCycleWalkEquivShiftAnchor c hrow hcol) ⟨w, hw⟩
-  obtain ⟨t, _, _, _, _, ht_eq, _⟩ := cycleVisitIndices_of_isAnchored hr hrp c hrow hcol sw.2.2
+  obtain ⟨t, _, _, _, _, ht_eq, _⟩ :=
+    cycleVisitIndices_of_isAnchored hr hrp c hrow hcol sw.2.property
   have hts := ht_eq s
-  have hsw : sw.2.1 = w.shift sw.1 := rfl
+  have hsw : sw.2.val = w.shift sw.1 := rfl
   rw [hsw, BipartiteClosedWalk.shift_evenEdge] at hts
   rcases (isLeadingCycleWalk_def c w).mp hw with ⟨_, _, hcE, hmc, hmo, hV, _⟩
   exact (isLeadingCycleWalk_def (c.shift s) w).mpr
@@ -854,10 +860,10 @@ private lemma isUnicyclicPairAt_double_count [DecidableEq R] [DecidableEq C] {p�
         · exfalso
           let sw := (leadingCycleWalkEquivShiftAnchor c₁ hrow₁ hcol₁) ⟨w₁, hc1_w1⟩
           obtain ⟨_, u, _, _, _, _, hu_eq⟩ :=
-            cycleVisitIndices_of_isAnchored hr hrp1 c₁ hrow₁ hcol₁ sw.2.2
+            cycleVisitIndices_of_isAnchored hr hrp1 c₁ hrow₁ hcol₁ sw.2.property
           let k₀ := BipartiteClosedWalk.revIdx s
           have hu_k := hu_eq k₀
-          have hsw : sw.2.1 = w₁.shift sw.1 := rfl
+          have hsw : sw.2.val = w₁.shift sw.1 := rfl
           rw [hsw, BipartiteClosedWalk.shift_oddEdge] at hu_k
           have hce : (c₁.reverse.shift s).evenEdge ⟨0, hr⟩ = c₁.oddEdge k₀ := by
             rw [BipartiteClosedWalk.shift_evenEdge, BipartiteClosedWalk.addIdx_zero,
@@ -891,15 +897,17 @@ private lemma isUnicyclicPairAt_double_count [DecidableEq R] [DecidableEq C] {p�
                   BipartiteClosedWalk.addIdx (BipartiteClosedWalk.negIdx s)
                     (BipartiteClosedWalk.revIdx k) := by
               intro s k; ext
-              have hs := s.2; have hk := k.2
+              have hs := s.isLt; have hk := k.isLt
               simp only [BipartiteClosedWalk.val_revIdx, BipartiteClosedWalk.val_addIdx,
                 BipartiteClosedWalk.val_negIdx]
-              by_cases hs0 : s.1 = 0
-              · simp [hs0, Nat.mod_eq_of_lt hk, Nat.mod_eq_of_lt (by omega : r - 1 - k.1 < r)]
-              · have hneg_lt : r - s.1 < r := by omega
+              by_cases hs0 : s.val = 0
+              · simp [hs0, Nat.mod_eq_of_lt hk,
+                  Nat.mod_eq_of_lt (by omega : r - 1 - k.val < r)]
+              · have hneg_lt : r - s.val < r := by omega
                 rw [Nat.mod_eq_of_lt hneg_lt]
-                by_cases hsk : s.1 + k.1 < r
-                · have hsub_lt : r - s.1 + (r - 1 - k.1) = (r - 1 - (s.1 + k.1)) + r := by omega
+                by_cases hsk : s.val + k.val < r
+                · have hsub_lt :
+                      r - s.val + (r - 1 - k.val) = (r - 1 - (s.val + k.val)) + r := by omega
                   rw [Nat.mod_eq_of_lt hsk, hsub_lt, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
                 · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega),
                     Nat.mod_eq_of_lt (by omega)]; omega
@@ -908,25 +916,26 @@ private lemma isUnicyclicPairAt_double_count [DecidableEq R] [DecidableEq C] {p�
                   BipartiteClosedWalk.addIdx (BipartiteClosedWalk.negIdx s)
                     (BipartiteClosedWalk.negIdx k) := by
               intro s k; ext
-              have hs := s.2; have hk := k.2
+              have hs := s.isLt; have hk := k.isLt
               simp only [BipartiteClosedWalk.val_negIdx, BipartiteClosedWalk.val_addIdx]
-              by_cases hs0 : s.1 = 0
+              by_cases hs0 : s.val = 0
               · simp [hs0, Nat.mod_eq_of_lt hk]
-              · by_cases hk0 : k.1 = 0
+              · by_cases hk0 : k.val = 0
                 · simp [hk0, Nat.mod_eq_of_lt hs]
-                · rw [Nat.mod_eq_of_lt (by omega : r - s.1 < r),
-                    Nat.mod_eq_of_lt (by omega : r - k.1 < r)]
-                  by_cases hsk : s.1 + k.1 < r
-                  · rw [Nat.mod_eq_of_lt hsk, Nat.mod_eq_of_lt (by omega : r - (s.1 + k.1) < r),
-                      Nat.mod_eq_sub_mod (by omega : r ≤ (r - s.1) + (r - k.1)),
+                · rw [Nat.mod_eq_of_lt (by omega : r - s.val < r),
+                    Nat.mod_eq_of_lt (by omega : r - k.val < r)]
+                  by_cases hsk : s.val + k.val < r
+                  · rw [Nat.mod_eq_of_lt hsk,
+                      Nat.mod_eq_of_lt (by omega : r - (s.val + k.val) < r),
+                      Nat.mod_eq_sub_mod (by omega : r ≤ (r - s.val) + (r - k.val)),
                       Nat.mod_eq_of_lt (by omega)]; omega
-                  · rw [Nat.mod_eq_sub_mod (by omega : r ≤ s.1 + k.1),
-                      Nat.mod_eq_of_lt (by omega : s.1 + k.1 - r < r)]
-                    by_cases hsk' : s.1 + k.1 = r
-                    · have hr_sum : (r - s.1) + (r - k.1) = r := by omega
+                  · rw [Nat.mod_eq_sub_mod (by omega : r ≤ s.val + k.val),
+                      Nat.mod_eq_of_lt (by omega : s.val + k.val - r < r)]
+                    by_cases hsk' : s.val + k.val = r
+                    · have hr_sum : (r - s.val) + (r - k.val) = r := by omega
                       simp [hsk', hr_sum]
-                    · rw [Nat.mod_eq_of_lt (by omega : r - (s.1 + k.1 - r) < r),
-                        Nat.mod_eq_of_lt (by omega : (r - s.1) + (r - k.1) < r)]; omega
+                    · rw [Nat.mod_eq_of_lt (by omega : r - (s.val + k.val - r) < r),
+                        Nat.mod_eq_of_lt (by omega : (r - s.val) + (r - k.val) < r)]; omega
             ext k
             · simp only [BipartiteClosedWalk.reverse_row, BipartiteClosedWalk.shift_row,
                 hrev_add, BipartiteClosedWalk.negIdx_negIdx]
@@ -985,7 +994,7 @@ private lemma isUnicyclicPairAt_double_count [DecidableEq R] [DecidableEq C] {p�
             · exact w₂.reachable_of_mem_vertexFinset hp₂ Finset.subset_union_right
                 (w₂.inl_mem_vertexFinset_of_mem_edgeFinset
                   (hK_sub2 (c.evenEdge_mem_edgeFinset ⟨0, hr⟩))) hx2
-          exact (hroot u.1 u.2).symm.trans (hroot v.1 v.2)
+          exact (hroot u.val u.property).symm.trans (hroot v.val v.property)
         nonempty := ⟨⟨Sum.inl (c.row ⟨0, hr⟩), Finset.mem_union_left _
           (w₁.inl_mem_vertexFinset_of_mem_edgeFinset
             (hK_sub1 (c.evenEdge_mem_edgeFinset ⟨0, hr⟩)))⟩⟩ }
@@ -1345,7 +1354,8 @@ theorem card_walkFamily_le_of_card_unionVertexFinset_le [DecidableEq R] [Decidab
     intro V hVP hVM
     let L := V.attach.toList
     have hL_len : L.length = V.card := by simp [L]
-    refine ⟨fun a ↦ if ha : a.1 < L.length then some (⟨(L[a.1]'ha).1, hVP (L[a.1]'ha).2⟩)
+    refine ⟨fun a ↦ if ha : a.val < L.length then
+        some (⟨(L[a.val]'ha).val, hVP (L[a.val]'ha).property⟩)
         else none, fun v hv ↦ ?_⟩
     have hmem : (⟨v, hv⟩ : ↥V) ∈ L := by simp [L]
     rcases List.mem_iff_getElem.mp hmem with ⟨idx, hidx, hget⟩
@@ -1372,10 +1382,10 @@ theorem card_walkFamily_le_of_card_unionVertexFinset_le [DecidableEq R] [Decidab
     (code, fun i ↦
       (fun t ↦ ⟨(Classical.choose (hspec (Sum.inl ((w i).row t))
           ((mem_unionVertexFinset w Finset.univ _).mpr ⟨i, Finset.mem_univ i,
-            (w i).inl_mem_vertexFinset t⟩))).1, by omega⟩,
+            (w i).inl_mem_vertexFinset t⟩))).val, by omega⟩,
        fun t ↦ ⟨(Classical.choose (hspec (Sum.inr ((w i).col t))
           ((mem_unionVertexFinset w Finset.univ _).mpr ⟨i, Finset.mem_univ i,
-            (w i).inr_mem_vertexFinset t⟩))).1, by omega⟩))
+            (w i).inr_mem_vertexFinset t⟩))).val, by omega⟩))
   have hinj : Function.Injective embed := by
     intro ⟨w₁, hw₁⟩ ⟨w₂, hw₂⟩ heq
     have hc := congrArg Prod.fst heq

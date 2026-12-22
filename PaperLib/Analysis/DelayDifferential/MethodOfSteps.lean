@@ -66,6 +66,11 @@ $q'(t) = F(q(t), q(t - \Delta))$ on real normed and Banach spaces:
 * Concrete witnesses: `ODE.isDelayDiffSolOn_exp`,
   `ODE.isDelayDiffSolOn_nonneg_cooperative_witness`,
   `ODE.tendstoUniformlyOn_delayIntegral_const_perturbation_witness`.
+
+## References
+
+* Philip Doldo, Jamol Pender, *Mean Field Queues with Delayed Information*, arXiv:2112.05899
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -584,8 +589,8 @@ private lemma exists_delayStep_seq [CompleteSpace E] {F : E → E → E} {Δ : �
     fun k ⟨w, hw⟩ ↦ ⟨next k w hw, hnext_sol k w hw⟩
   let build : ∀ k : ℕ, { w : ℝ → E // IsDelayDiffSolUpTo F Δ ((k : ℝ) * Δ) φ w } :=
     Nat.rec ⟨φ, hbase⟩ step
-  refine ⟨fun k ↦ (build k).1, fun k ↦ (build k).2, fun k s hs ↦ ?_⟩
-  exact hnext_eq k (build k).1 (build k).2 s hs
+  refine ⟨fun k ↦ (build k).val, fun k ↦ (build k).property, fun k s hs ↦ ?_⟩
+  exact hnext_eq k (build k).val (build k).property s hs
 
 private lemma exists_isDelayDiffSolOn_with_lt [CompleteSpace E] {F : E → E → E} {Δ : ℝ}
     {φ : ℝ → E} {K : ℝ≥0} (hΔ : 0 < Δ) (hφ : ContinuousOn φ (Icc (-Δ) 0))

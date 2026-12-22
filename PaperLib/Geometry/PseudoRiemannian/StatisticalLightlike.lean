@@ -5,8 +5,12 @@ public import PaperLib.Geometry.PseudoRiemannian.PullbackConnection
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Gauss–Weingarten Structure Equations of Lightlike Hypersurfaces for Dual Connections
@@ -45,6 +49,11 @@ an open subset `U ⊆ M`:
   `LightlikeHypersurface.contMDiffOn_transversalConnectionOneForm`,
   `LightlikeHypersurface.contMDiffOn_secondFundamentalForm_apply`, and
   `LightlikeHypersurface.contMDiffOn_inducedCovDeriv`: local `C^∞` regularity on `U`.
+
+## References
+
+* Burçin DOĞAN, *Parallel Radical and Screen Distributions on Lightlike Hypersurfaces of
+  Indefinite Statistical Manifolds*, arXiv:2609.17931 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -14,22 +14,32 @@ non-abelian exterior square $G \wedge G$ of an arbitrary group $G$ with the cent
 $[F, F] / [F, R]$ of any free presentation $1 \to R \to F \xrightarrow{\pi} G \to 1$,
 together with its main homological and capability consequences:
 
-1. **Free-group commutator isomorphism** (`NonabelianExteriorSquare.freeGroupCommutatorEquiv`):
+1. **Five-term / Peiffer commutator identities**
+   (`NonabelianExteriorSquare.wedge_commutatorElement_right`,
+   `NonabelianExteriorSquare.wedge_commutatorElement_left`,
+   `NonabelianExteriorSquare.wedge_commutatorHom_right`,
+   `NonabelianExteriorSquare.wedge_commutatorHom_left`): in $G \wedge G$,
+   $a \wedge \kappa_G(t) = (a \cdot t)\, t^{-1}$ and $\kappa_G(t) \wedge a = t\, (a \cdot t)^{-1}$.
+2. **Free-group commutator isomorphism**
+   (`NonabelianExteriorSquare.injective_commutatorHom_freeGroup`,
+   `NonabelianExteriorSquare.freeGroupCommutatorEquiv`):
    for any free group $F = \mathrm{FreeGroup}\,\alpha$, the commutator homomorphism
    $\kappa_F : F \wedge F \to [F, F]$ is a group isomorphism. Choosing a well-order on $\alpha$
    yields a section of the abelianization $(F \wedge F) \times (\alpha \to_0 \mathbb{Z})$ on
    which the free generators act by explicit permutations whose commutators realize $a \wedge b$.
-2. **Miller's central-cover isomorphism** (`NonabelianExteriorSquare.centralCoverMulEquiv`):
+3. **Miller's central-cover isomorphism** (`NonabelianExteriorSquare.centralCoverMulEquiv`):
    for every surjective homomorphism $\pi : \mathrm{FreeGroup}\,\alpha \twoheadrightarrow G$ with
    kernel $R = \ker(\pi)$, descending along $F \wedge F \twoheadrightarrow G \wedge G$ identifies
    $G \wedge G \simeq_* \pi.\mathrm{CentralCover} = [F, F] / [F, R]$ compatibly with
    $\kappa_G : G \wedge G \to G$ and the canonical projection $\pi.\mathrm{CentralCover} \to G$.
-3. **Schur multiplier kernel, Miller's cardinality formula, universal central extension, and
+4. **Schur multiplier kernel, Miller's cardinality formula, universal central extension, and
    exterior center** (`NonabelianExteriorSquare.kerCommutatorHomMulEquivSchurMultiplier`,
    `NonabelianExteriorSquare.instFinite`, `NonabelianExteriorSquare.natCard_eq_mul`,
    `NonabelianExteriorSquare.isUniversalCentralExtension_commutatorHom`,
    `NonabelianExteriorSquare.exteriorCenter`,
-   `NonabelianExteriorSquare.exteriorCenter_eq_epicenter`):
+   `NonabelianExteriorSquare.exteriorCenter_eq_epicenter`,
+   `NonabelianExteriorSquare.isCapable_iff_exteriorCenter_eq_bot`,
+   `NonabelianExteriorSquare.exteriorCenter_eq_top_of_isCyclic`):
    for every group $G$, $\ker(\kappa_G) \simeq_* \mathrm{Multiplicative}(M(G))$, if $G$ is finite
    then $G \wedge G$ is finite of cardinality $|G \wedge G| = |M(G)| \cdot |[G, G]|$, if $G$ is
    perfect then $\kappa_G$ is a universal central extension of $G$, and the exterior center
@@ -38,7 +48,12 @@ together with its main homological and capability consequences:
 
 ## Main declarations
 
-- `NonabelianExteriorSquare.freeGroupCommutatorEquiv`: isomorphism
+- `NonabelianExteriorSquare.wedge_commutatorElement_right`,
+  `NonabelianExteriorSquare.wedge_commutatorElement_left`,
+  `NonabelianExteriorSquare.wedge_commutatorHom_right`,
+  `NonabelianExteriorSquare.wedge_commutatorHom_left`: five-term Peiffer commutator identities.
+- `NonabelianExteriorSquare.injective_commutatorHom_freeGroup`,
+  `NonabelianExteriorSquare.freeGroupCommutatorEquiv`: isomorphism
   $(\mathrm{FreeGroup}\,\alpha) \wedge (\mathrm{FreeGroup}\,\alpha) \simeq_*
   \mathrm{commutator}\,(\mathrm{FreeGroup}\,\alpha)$.
 - `NonabelianExteriorSquare.centralCoverMulEquiv`: isomorphism
@@ -54,8 +69,18 @@ together with its main homological and capability consequences:
 - `NonabelianExteriorSquare.exteriorCenter`,
   `NonabelianExteriorSquare.mem_exteriorCenter_iff`,
   `NonabelianExteriorSquare.exteriorCenter_le_center`,
-  `NonabelianExteriorSquare.exteriorCenter_eq_epicenter`: the exterior center $Z^\wedge(G)$ and
-  its equality with the Beyl–Tappe epicenter `Group.epicenter G`.
+  `NonabelianExteriorSquare.mem_exteriorCenter_map_iff`,
+  `NonabelianExteriorSquare.exteriorCenter_congr`,
+  `NonabelianExteriorSquare.exteriorCenter_eq_epicenter`,
+  `NonabelianExteriorSquare.isCapable_iff_exteriorCenter_eq_bot`,
+  `NonabelianExteriorSquare.exteriorCenter_le_of_isCapable_quotient`,
+  `NonabelianExteriorSquare.exteriorCenter_eq_top_of_isCyclic`: the exterior center $Z^\wedge(G)$,
+  its coincidence with `Group.epicenter G`, and its capability characterization.
+
+## References
+
+* Peyman Niroomand, Francesco G. Russo, *On the tensor degree of finite groups*, arXiv:1303.1364
+  (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -68,6 +93,80 @@ universe u v w
 namespace NonabelianExteriorSquare
 
 open PaperLib PaperLib.NonabelianExteriorSquare
+
+/-! ### 0. Five-Term / Peiffer Commutator Identities -/
+
+section PeifferCommutator
+
+variable {G : Type u} [Group G]
+
+private lemma mkHom_surjective : Function.Surjective (mkHom (G := G)) := by
+  rw [mkHom_def]
+  exact QuotientGroup.mk'_surjective _
+
+/-- In $G \wedge G$, the exterior product with a commutator satisfies
+$a \wedge [b, c] = (a \cdot (b \wedge c))\, (b \wedge c)^{-1}$. -/
+theorem wedge_commutatorElement_right (a b c : G) :
+    wedge a ⁅b, c⁆ = (a • wedge b c) * (wedge b c)⁻¹ := by
+  have h1 : wedge (a * b) c = (a • wedge b c) * wedge a c := by
+    rw [wedge_mul_left, smul_wedge]
+  have h2 : wedge (a * b) c = wedge a (b * c * b⁻¹) * wedge b c := by
+    have hab : a * b = b * (b⁻¹ * a * b) := by group
+    have hconj : b * (b⁻¹ * a * b) * b⁻¹ = a := by group
+    calc
+      wedge (a * b) c = wedge (b * (b⁻¹ * a * b)) c := by rw [hab]
+      _ = wedge (b * (b⁻¹ * a * b) * b⁻¹) (b * c * b⁻¹) * wedge b c := wedge_mul_left _ _ _
+      _ = wedge a (b * c * b⁻¹) * wedge b c := by rw [hconj]
+  have h3 : wedge a (b * c * b⁻¹) =
+      wedge a ⁅b, c⁆ * ((wedge b c) * (wedge a c) * (wedge b c)⁻¹) := by
+    have hbc : b * c * b⁻¹ = ⁅b, c⁆ * c := by
+      rw [commutatorElement_def]
+      group
+    rw [hbc, wedge_mul_right, ← smul_wedge, ← commutatorHom_wedge b c,
+      IsCrossedModule.peiffer (bdy := commutatorHom)]
+  have h4 : (a • wedge b c) * wedge a c = (wedge a ⁅b, c⁆ * wedge b c) * wedge a c := by
+    calc
+      (a • wedge b c) * wedge a c = wedge (a * b) c := h1.symm
+      _ = wedge a (b * c * b⁻¹) * wedge b c := h2
+      _ = (wedge a ⁅b, c⁆ * ((wedge b c) * (wedge a c) * (wedge b c)⁻¹)) * wedge b c := by rw [h3]
+      _ = (wedge a ⁅b, c⁆ * wedge b c) * wedge a c := by
+        simp only [mul_assoc, inv_mul_cancel, mul_one]
+  exact eq_mul_inv_of_mul_eq (mul_right_cancel h4).symm
+
+/-- Symmetric Peiffer commutator identity on the left:
+$[b, c] \wedge a = (b \wedge c)\, (a \cdot (b \wedge c))^{-1}$. -/
+theorem wedge_commutatorElement_left (a b c : G) :
+    wedge ⁅b, c⁆ a = wedge b c * (a • wedge b c)⁻¹ := by
+  rw [← inv_wedge, wedge_commutatorElement_right, mul_inv_rev, inv_inv]
+
+/-- Five-term Peiffer identity for an arbitrary element $t \in G \wedge G$:
+$a \wedge \kappa_G(t) = (a \cdot t)\, t^{-1}$. -/
+theorem wedge_commutatorHom_right (a : G) (t : NonabelianExteriorSquare G) :
+    wedge a (commutatorHom t) = (a • t) * t⁻¹ := by
+  obtain ⟨w, rfl⟩ := mkHom_surjective t
+  refine FreeGroup.induction_on w ?_ ?_ ?_ ?_
+  · rw [map_one, map_one, wedge_one_right, smul_one, inv_one, mul_one]
+  · rintro ⟨b, c⟩
+    rw [mkHom_of, commutatorHom_wedge, wedge_commutatorElement_right]
+  · rintro ⟨b, c⟩ _
+    rw [map_inv, mkHom_of, map_inv, commutatorHom_wedge, commutatorElement_inv b c,
+      wedge_commutatorElement_right, ← inv_wedge b c, inv_inv]
+  · intro w₁ w₂ ih₁ ih₂
+    rw [map_mul, map_mul, smul_mul', mul_inv_rev]
+    set u₁ := mkHom w₁
+    set u₂ := mkHom w₂
+    have hpeiff : commutatorHom u₁ • ((a • u₂) * u₂⁻¹) = u₁ * ((a • u₂) * u₂⁻¹) * u₁⁻¹ :=
+      IsCrossedModule.peiffer (bdy := commutatorHom) u₁ ((a • u₂) * u₂⁻¹)
+    rw [wedge_mul_right, ← smul_wedge, ih₁, ih₂, hpeiff]
+    group
+
+/-- Symmetric five-term Peiffer identity on the left:
+$\kappa_G(t) \wedge a = t\, (a \cdot t)^{-1}$. -/
+theorem wedge_commutatorHom_left (t : NonabelianExteriorSquare G) (a : G) :
+    wedge (commutatorHom t) a = t * (a • t)⁻¹ := by
+  rw [← inv_wedge, wedge_commutatorHom_right, mul_inv_rev, inv_inv]
+
+end PeifferCommutator
 
 /-! ### 1. Free-Group Commutator Isomorphism -/
 
@@ -96,7 +195,7 @@ private lemma sort_add_eq_append {α : Type v} (lo : LinearOrder α) {u v : α �
     Finset.disjoint_left.mpr fun x hxu hxv ↦ (huv x hxu x hxv).false
   have hsupp : (u + v).support = u.support ∪ v.support := by
     ext x
-    simp only [Finsupp.mem_support_iff, Finsupp.add_apply, Finset.mem_union]
+    simp only [Finsupp.mem_support_iff, add_apply, Finset.mem_union]
     constructor
     · intro h
       by_contra hnot
@@ -164,8 +263,8 @@ private lemma orderedSection_add_of_lt {α : Type v} (lo : LinearOrder α) {u v 
     rw [Finset.mem_sort] at hx
     have hux : u x = 0 := Finsupp.notMem_support_iff.mp (Finset.disjoint_right.mp hdisj hx)
     simp [hux]
-  rw [orderedSection, sort_add_eq_append lo huv, List.map_append, List.prod_append, hmap1, hmap2]
-  rfl
+  dsimp only [orderedSection]
+  rw [sort_add_eq_append lo huv, List.map_append, List.prod_append, hmap1, hmap2]
 
 private noncomputable def filterLt {α : Type v} (lo : LinearOrder α) (a : α) (u : α →₀ ℤ) :
     α →₀ ℤ :=
@@ -176,7 +275,7 @@ private lemma filterLt_add_single_self {α : Type v} (lo : LinearOrder α) (a : 
     filterLt lo a (u + Finsupp.single a 1) = filterLt lo a u := by
   let _ := lo
   ext x
-  simp only [filterLt, Finsupp.filter_apply, Finsupp.add_apply]
+  simp only [filterLt, Finsupp.filter_apply, add_apply]
   split_ifs with h
   · simp [Finsupp.single_eq_of_ne (ne_of_lt h)]
   · rfl
@@ -185,7 +284,7 @@ private lemma filterLt_sub_single_self {α : Type v} (lo : LinearOrder α) (a : 
     filterLt lo a (u - Finsupp.single a 1) = filterLt lo a u := by
   let _ := lo
   ext x
-  simp only [filterLt, Finsupp.filter_apply, Finsupp.sub_apply]
+  simp only [filterLt, Finsupp.filter_apply, sub_apply]
   split_ifs with h
   · simp [Finsupp.single_eq_of_ne (ne_of_lt h)]
   · rfl
@@ -195,7 +294,7 @@ private lemma filterLt_add_single_of_gt {α : Type v} (lo : LinearOrder α) {a b
     filterLt lo a (u + Finsupp.single b 1) = filterLt lo a u := by
   let _ := lo
   ext x
-  simp only [filterLt, Finsupp.filter_apply, Finsupp.add_apply]
+  simp only [filterLt, Finsupp.filter_apply, add_apply]
   split_ifs with h
   · simp [Finsupp.single_eq_of_ne (ne_of_lt (lt_trans h hab))]
   · rfl
@@ -205,7 +304,7 @@ private lemma filterLt_add_single_of_lt {α : Type v} (lo : LinearOrder α) {a b
     filterLt lo b (u + Finsupp.single a 1) = filterLt lo b u + Finsupp.single a 1 := by
   let _ := lo
   ext x
-  simp only [filterLt, Finsupp.filter_apply, Finsupp.add_apply]
+  simp only [filterLt, Finsupp.filter_apply, add_apply]
   split_ifs with h
   · rfl
   · rw [zero_add, eq_comm, Finsupp.single_eq_of_ne]
@@ -222,7 +321,7 @@ private lemma orderedSection_filterLt_add_single {α : Type v} (lo : LinearOrder
   let mid := u.filter (fun x ↦ a < x ∧ x < b)
   have hdec : filterLt lo b u = filterLt lo a u + (Finsupp.single a (u a) + mid) := by
     ext x
-    simp only [filterLt, mid, Finsupp.add_apply, Finsupp.filter_apply]
+    simp only [filterLt, mid, add_apply, Finsupp.filter_apply]
     rcases lt_trichotomy x a with hxa | rfl | hax
     · have hxb : x < b := lt_trans hxa hab
       simp [hxa, hxb, not_lt.mpr hxa.le, Finsupp.single_eq_of_ne hxa.ne]
@@ -234,7 +333,7 @@ private lemma orderedSection_filterLt_add_single {α : Type v} (lo : LinearOrder
       filterLt lo a u + (Finsupp.single a (u a + 1) + mid) := by
     rw [filterLt_add_single_of_lt lo hab, hdec]
     ext x
-    simp only [Finsupp.add_apply]
+    simp only [add_apply]
     by_cases hxa : x = a
     · subst hxa; simp only [Finsupp.single_eq_same]; ring
     · simp [Finsupp.single_eq_of_ne hxa]
@@ -247,7 +346,7 @@ private lemma orderedSection_filterLt_add_single {α : Type v} (lo : LinearOrder
       by_contra hya
       have hya' : y < a := not_le.mp hya
       have hmid : mid y = 0 := by simp [mid, not_lt.mpr hya'.le]
-      rw [Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_eq_of_ne hya'.ne, hmid] at hy
+      rw [Finsupp.mem_support_iff, add_apply, Finsupp.single_eq_of_ne hya'.ne, hmid] at hy
       exact hy (add_zero 0)
     exact lt_of_lt_of_le hxa hay
   have hlt2 : ∀ (k : ℤ), ∀ x ∈ (Finsupp.single a k).support, ∀ y ∈ mid.support, x < y := by
@@ -411,7 +510,10 @@ private lemma commutatorElement_genPerm {α : Type v} (lo : LinearOrder α) (a b
       rw [commutatorElement_def, hswap]; group
     rw [← commutatorElement_inv, hc, ← map_inv, inv_wedge]
 
-private lemma commutatorHom_injective_freeGroup (α : Type v) :
+/-- **Miller–Brown–Loday Free Group Theorem**: for any type $\alpha$, the commutator homomorphism
+$\kappa_{F_\alpha} : F_\alpha \wedge F_\alpha \to_* F_\alpha$ on the free group
+$F_\alpha = \mathrm{FreeGroup}(\alpha)$ is injective. -/
+theorem injective_commutatorHom_freeGroup (α : Type v) :
     Function.Injective (commutatorHom (G := FreeGroup α)) := by
   classical
   let lo : LinearOrder α := linearOrderOfSTO WellOrderingRel
@@ -516,7 +618,7 @@ noncomputable def freeGroupCommutatorEquiv (α : Type v) :
     ((commutatorHom (G := FreeGroup α)).codRestrict _ fun t ↦ by
       rw [← range_commutatorHom]
       exact ⟨t, rfl⟩)
-    ⟨fun t₁ t₂ h ↦ commutatorHom_injective_freeGroup α (congrArg Subtype.val h),
+    ⟨fun t₁ t₂ h ↦ injective_commutatorHom_freeGroup α (congrArg Subtype.val h),
       fun ⟨x, hx⟩ ↦ by
         rw [← range_commutatorHom] at hx
         obtain ⟨t, rfl⟩ := hx
@@ -527,6 +629,13 @@ theorem freeGroupCommutatorEquiv_wedge (α : Type v) (g h : FreeGroup α) :
     ((freeGroupCommutatorEquiv α (wedge g h) : commutator (FreeGroup α)) : FreeGroup α) =
       ⁅g, h⁆ :=
   commutatorHom_wedge g h
+
+/-- Underlying element in $\mathrm{FreeGroup}(\alpha)$ of `freeGroupCommutatorEquiv α t`. -/
+theorem coe_freeGroupCommutatorEquiv (α : Type v)
+    (t : NonabelianExteriorSquare (FreeGroup α)) :
+    ((freeGroupCommutatorEquiv α t : commutator (FreeGroup α)) : FreeGroup α) =
+      commutatorHom t := by
+  rfl
 
 @[simp, grind =]
 theorem freeGroupCommutatorEquiv_symm_commutator (α : Type v) (g h : FreeGroup α) :
@@ -672,7 +781,7 @@ noncomputable def centralCoverMulEquiv {α : Type v} {G : Type u} [Group G]
         | mul a b _ _ iha ihb => exact Subgroup.mul_mem _ iha ihb
         | inv a _ iha => exact Subgroup.inv_mem _ iha
       rcases hsub (eF t : FreeGroup α) (hcomm_gen ▸ ht) with ⟨s, hs, hse⟩
-      have hts : s = t := commutatorHom_injective_freeGroup α (hse.trans rfl)
+      have hts : s = t := injective_commutatorHom_freeGroup α (hse.trans rfl)
       exact hts ▸ hs
     · intro ht
       rw [hcomm_gen]
@@ -762,14 +871,14 @@ noncomputable def kerCommutatorHomMulEquivSchurMultiplier (G : Type u) [Group G]
       projection_centralCoverMulEquiv_apply]
   let e1 : (commutatorHom (G := G)).ker ≃*
       (MonoidHom.CentralCover.projection (FreeGroup.prod : FreeGroup G →* G)).ker :=
-    { toFun x := ⟨eCov x.1, by simpa [hker] using x.2⟩
-      invFun y := ⟨eCov.symm y.1, by
+    { toFun x := ⟨eCov x.val, by simpa [hker] using x.property⟩
+      invFun y := ⟨eCov.symm y.val, by
         rw [MonoidHom.mem_ker, ← projection_centralCoverMulEquiv_apply FreeGroup.prod
           FreeGroup.prod_surjective, MulEquiv.apply_symm_apply]
-        exact MonoidHom.mem_ker.mp y.2⟩
-      left_inv x := Subtype.ext (eCov.symm_apply_apply x.1)
-      right_inv y := Subtype.ext (eCov.apply_symm_apply y.1)
-      map_mul' x₁ x₂ := Subtype.ext (eCov.map_mul x₁.1 x₂.1) }
+        exact MonoidHom.mem_ker.mp y.property⟩
+      left_inv x := Subtype.ext (eCov.symm_apply_apply x.val)
+      right_inv y := Subtype.ext (eCov.apply_symm_apply y.val)
+      map_mul' x₁ x₂ := Subtype.ext (eCov.map_mul x₁.val x₂.val) }
   let e2 := (MonoidHom.CentralCover.quotientEquivKerProjection
     (FreeGroup.prod : FreeGroup G →* G)).symm
   let hhopf := (Group.SchurMultiplier.hopfFreeAddEquiv
@@ -784,6 +893,71 @@ noncomputable def kerCommutatorHomMulEquivSchurMultiplier (G : Type u) [Group G]
       right_inv y := by simp
       map_mul' x y := by simp }
   exact (e1.trans e2).trans e3
+
+/-- Characterization of `kerCommutatorHomMulEquivSchurMultiplier G` via
+`Group.SchurMultiplier.hopfFreeAddEquiv` and `centralCoverMulEquiv`: a kernel element
+$t \in \ker(\kappa_G)$ corresponds to the Hopf class of
+$c \in \ker(\mathrm{FreeGroup.prod}) \cap [F, F]$ if and only if `centralCoverMulEquiv`
+sends $t$ to `MonoidHom.CentralCover.mk FreeGroup.prod ⟨c.1, c.2.2⟩`. -/
+theorem hopfFreeAddEquiv_toAdd_kerCommutatorHomMulEquivSchurMultiplier_iff
+    (G : Type u) [Group G] (t : (commutatorHom (G := G)).ker)
+    (c : ↥((FreeGroup.prod : FreeGroup G →* G).ker ⊓ commutator (FreeGroup G))) :
+    Group.SchurMultiplier.hopfFreeAddEquiv (FreeGroup.prod : FreeGroup G →* G)
+        FreeGroup.prod_surjective
+        (Multiplicative.toAdd (kerCommutatorHomMulEquivSchurMultiplier G t)) =
+      Additive.ofMul (QuotientGroup.mk c) ↔
+      centralCoverMulEquiv (FreeGroup.prod : FreeGroup G →* G)
+          FreeGroup.prod_surjective t.val =
+        MonoidHom.CentralCover.mk (FreeGroup.prod : FreeGroup G →* G)
+          ⟨c.val, c.property.2⟩ := by
+  let π : FreeGroup G →* G := FreeGroup.prod
+  let hπ : Function.Surjective π := FreeGroup.prod_surjective
+  let eCov := centralCoverMulEquiv π hπ
+  have heq :
+      Group.SchurMultiplier.hopfFreeAddEquiv π hπ
+          (Multiplicative.toAdd (kerCommutatorHomMulEquivSchurMultiplier G t)) =
+        Additive.ofMul ((MonoidHom.CentralCover.quotientEquivKerProjection π).symm
+          ⟨eCov t.val, by
+            rw [MonoidHom.mem_ker, projection_centralCoverMulEquiv_apply]
+            exact t.property⟩) := by
+    change Group.SchurMultiplier.hopfFreeAddEquiv π hπ
+      ((Group.SchurMultiplier.hopfFreeAddEquiv π hπ).symm _) = _
+    rw [AddEquiv.apply_symm_apply]
+    rfl
+  rw [heq, Additive.ofMul.injective.eq_iff,
+    ← (MonoidHom.CentralCover.quotientEquivKerProjection π).apply_eq_iff_eq,
+    MulEquiv.apply_symm_apply, Subtype.ext_iff,
+    MonoidHom.CentralCover.coe_quotientEquivKerProjection_mk]
+  rfl
+
+/-- Inverse evaluation of `kerCommutatorHomMulEquivSchurMultiplier G` on the Hopf image of a cycle
+$c \in \ker(\mathrm{FreeGroup.prod}) \cap [F, F]$. -/
+theorem kerCommutatorHomMulEquivSchurMultiplier_symm_hopfFreeAddEquiv_symm
+    (G : Type u) [Group G]
+    (c : ↥((FreeGroup.prod : FreeGroup G →* G).ker ⊓ commutator (FreeGroup G))) :
+    ((kerCommutatorHomMulEquivSchurMultiplier G).symm
+        (Multiplicative.ofAdd
+          ((Group.SchurMultiplier.hopfFreeAddEquiv (FreeGroup.prod : FreeGroup G →* G)
+              FreeGroup.prod_surjective).symm (Additive.ofMul (QuotientGroup.mk c)))) :
+        NonabelianExteriorSquare G) =
+      (centralCoverMulEquiv (FreeGroup.prod : FreeGroup G →* G)
+          FreeGroup.prod_surjective).symm
+        (MonoidHom.CentralCover.mk (FreeGroup.prod : FreeGroup G →* G)
+          ⟨c.val, c.property.2⟩) := by
+  let π : FreeGroup G →* G := FreeGroup.prod
+  let hπ : Function.Surjective π := FreeGroup.prod_surjective
+  let x := Multiplicative.ofAdd
+    ((Group.SchurMultiplier.hopfFreeAddEquiv π hπ).symm
+      (Additive.ofMul (QuotientGroup.mk c)))
+  have hx := (hopfFreeAddEquiv_toAdd_kerCommutatorHomMulEquivSchurMultiplier_iff G
+    ((kerCommutatorHomMulEquivSchurMultiplier G).symm x) c).mp (by
+      rw [MulEquiv.apply_symm_apply]
+      change Group.SchurMultiplier.hopfFreeAddEquiv π hπ
+        ((Group.SchurMultiplier.hopfFreeAddEquiv π hπ).symm _) = _
+      rw [AddEquiv.apply_symm_apply])
+  apply (centralCoverMulEquiv π hπ).injective
+  rw [MulEquiv.apply_symm_apply]
+  exact hx
 
 /-- If $G$ is finite, then its non-abelian exterior square $G \wedge G$ is finite. -/
 instance instFinite (G : Type u) [Group G] [Finite G] :
@@ -953,6 +1127,99 @@ theorem exteriorCenter_eq_epicenter (G : Type u) [Group G] :
     obtain ⟨f, rfl⟩ := QuotientGroup.mk'_surjective N z
     obtain ⟨h, rfl⟩ := hπ y
     exact ((hequiv f).mpr hz) h
+
+/-- A group isomorphism preserves and reflects membership in
+`NonabelianExteriorSquare.exteriorCenter`. -/
+theorem mem_exteriorCenter_map_iff {G : Type u} {H : Type v} [Group G] [Group H]
+    (e : G ≃* H) {g : G} : e g ∈ exteriorCenter H ↔ g ∈ exteriorCenter G := by
+  simp only [mem_exteriorCenter_iff]
+  refine ⟨fun hg h ↦ ?_, fun hg h' ↦ ?_⟩
+  · apply (mapEquiv e).injective
+    rw [map_one, mapEquiv_apply, map_wedge]
+    exact hg (e h)
+  · obtain ⟨h, rfl⟩ := e.surjective h'
+    rw [← MulEquiv.coe_toMonoidHom e, ← map_wedge, hg h, map_one]
+
+/-- The exterior center is invariant under group isomorphisms:
+$e(Z^\wedge(G)) = Z^\wedge(H)$. -/
+theorem exteriorCenter_congr {G : Type u} {H : Type v} [Group G] [Group H] (e : G ≃* H) :
+    (exteriorCenter G).map e.toMonoidHom = exteriorCenter H := by
+  ext h
+  refine ⟨?_, fun hh ↦ ?_⟩
+  · rintro ⟨g, hg, rfl⟩
+    exact (mem_exteriorCenter_map_iff e).mpr hg
+  · obtain ⟨g, rfl⟩ := e.surjective h
+    exact ⟨g, (mem_exteriorCenter_map_iff e).mp hh, rfl⟩
+
+/-- **Exterior Center Capability Criterion**: a group $G$ is capable if and only if its exterior
+center $Z^\wedge(G)$ is trivial. -/
+theorem isCapable_iff_exteriorCenter_eq_bot {G : Type u} [Group G] :
+    Group.IsCapable G ↔ exteriorCenter G = ⊥ := by
+  rw [Group.isCapable_iff_epicenter_eq_bot, exteriorCenter_eq_epicenter]
+
+/-- If $G / N$ is capable for a normal subgroup $N \trianglelefteq G$, then
+$Z^\wedge(G) \le N$. -/
+theorem exteriorCenter_le_of_isCapable_quotient {G : Type u} [Group G]
+    {N : Subgroup G} [N.Normal] (hcap : Group.IsCapable (G ⧸ N)) :
+    exteriorCenter G ≤ N := by
+  rw [exteriorCenter_eq_epicenter]
+  exact Group.epicenter_le_of_isCapable_quotient hcap
+
+/-- For any cyclic group $G$, the exterior center equals the whole group:
+$Z^\wedge(G) = \top$. -/
+theorem exteriorCenter_eq_top_of_isCyclic (G : Type u) [Group G] [IsCyclic G] :
+    exteriorCenter G = ⊤ := by
+  rw [eq_top_iff]
+  intro g _
+  obtain ⟨a, ha⟩ := IsCyclic.exists_generator (α := G)
+  have hpow_right : ∀ n : ℕ, wedge a (a ^ n) = 1 := by
+    intro n
+    induction n with
+    | zero => rw [pow_zero, wedge_one_right]
+    | succ n ih =>
+      rw [pow_succ, wedge_mul_right, ih, one_mul]
+      have hcomm : a ^ n * a * (a ^ n)⁻¹ = a := by
+        rw [← pow_succ, pow_succ', mul_inv_cancel_right]
+      rw [hcomm, wedge_self]
+  have hzpow_right : ∀ m : ℤ, wedge a (a ^ m) = 1 := by
+    intro m
+    cases m with
+    | ofNat n =>
+      rw [Int.ofNat_eq_natCast, zpow_natCast]
+      exact hpow_right n
+    | negSucc n =>
+      rw [zpow_negSucc, wedge_inv_right]
+      have hcomm : (a ^ (n + 1))⁻¹ * a * a ^ (n + 1) = a := by
+        rw [mul_assoc, (Commute.pow_right (Commute.refl a) (n + 1)).eq, inv_mul_cancel_left]
+      rw [hcomm, hpow_right, inv_one]
+  have hleft_nat : ∀ (n : ℕ) (m : ℤ), wedge (a ^ n) (a ^ m) = 1 := by
+    intro n m
+    induction n with
+    | zero => rw [pow_zero, wedge_one_left]
+    | succ n ih =>
+      rw [pow_succ', wedge_mul_left]
+      have ha1 : a * a ^ n * a⁻¹ = a ^ n := by
+        rw [← pow_succ', pow_succ, mul_inv_cancel_right]
+      have ha2 : a * a ^ m * a⁻¹ = a ^ m := by
+        rw [Commute.eq (Commute.zpow_right (Commute.refl a) m), mul_inv_cancel_right]
+      rw [ha1, ha2, ih, hzpow_right, one_mul]
+  have hleft_zpow : ∀ k m : ℤ, wedge (a ^ k) (a ^ m) = 1 := by
+    intro k m
+    cases k with
+    | ofNat n =>
+      rw [Int.ofNat_eq_natCast, zpow_natCast]
+      exact hleft_nat n m
+    | negSucc n =>
+      rw [zpow_negSucc, wedge_inv_left]
+      have ha2 : (a ^ (n + 1))⁻¹ * a ^ m * a ^ (n + 1) = a ^ m := by
+        rw [mul_assoc, (((Commute.refl a).pow_left (n + 1)).zpow_right m).symm.eq,
+          inv_mul_cancel_left]
+      rw [ha2, hleft_nat, inv_one]
+  rw [mem_exteriorCenter_iff]
+  intro h
+  obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp (ha g)
+  obtain ⟨m, rfl⟩ := Subgroup.mem_zpowers_iff.mp (ha h)
+  exact hleft_zpow k m
 
 end Consequences
 

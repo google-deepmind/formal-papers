@@ -9,7 +9,8 @@ import PaperLib.Analysis.NonlinearParabolicRegularity.OddReflection
 import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicLocalization
 import PaperLib.Analysis.ParabolicEllipticSchauder.TimeShift
 import TauCeti.Analysis.PDE.Parabolic.Holder.CompSpatial
-import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation
+import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation.Basic
+import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation.Sharpness
 import TauCeti.Analysis.PDE.Parabolic.Holder.Restriction
 
 /-!
@@ -489,13 +490,14 @@ lemma mkSlabHolderWith {E : Type} [NormedAddCommGroup E] {α : ℝ≥0} {a b : �
     (hhold : ∀ y₁, ∀ t₁ ∈ Icc a b, ∀ y₂, ∀ t₂ ∈ Icc a b,
       ‖g y₁ t₁ - g y₂ t₂‖ ≤ H * parabolicDist (y₁, t₁) (y₂, t₂) ^ (α : ℝ)) :
     HolderWith H.toNNReal α
-      (fun p : slab (E := EuclideanSpace ℝ (Fin n)) a b ↦ g p.1.space p.1.time) := by
+      (fun p : slab (E := EuclideanSpace ℝ (Fin n)) a b ↦ g p.val.space p.val.time) := by
   intro p q
   rw [edist_dist, edist_dist, dist_eq_norm, ← ENNReal.ofReal_coe_nnreal, Real.coe_toNNReal H hH,
     ENNReal.ofReal_rpow_of_nonneg dist_nonneg (NNReal.coe_nonneg α), ← ENNReal.ofReal_mul hH]
   apply ENNReal.ofReal_le_ofReal
   rw [dist_slab_eq_parabolicDist]
-  exact hhold p.1.space p.1.time (mem_slab.mp p.2) q.1.space q.1.time (mem_slab.mp q.2)
+  exact hhold p.val.space p.val.time (mem_slab.mp p.property) q.val.space q.val.time
+      (mem_slab.mp q.property)
 
 /-- Bounded continuous function on `slab a b` constructed from sup and parabolic Hölder bounds. -/
 @[expose] def mkSlabBCFOn {E : Type} [NormedAddCommGroup E] {α : ℝ≥0} {a b : ℝ} (hα : 0 < α)
@@ -505,8 +507,8 @@ lemma mkSlabHolderWith {E : Type} [NormedAddCommGroup E] {α : ℝ≥0} {a b : �
       ‖g y₁ t₁ - g y₂ t₂‖ ≤ H * parabolicDist (y₁, t₁) (y₂, t₂) ^ (α : ℝ)) :
     slab (E := EuclideanSpace ℝ (Fin n)) a b →ᵇ E :=
   BoundedContinuousFunction.ofNormedAddCommGroup
-    (fun p ↦ g p.1.space p.1.time) ((mkSlabHolderWith hH hhold).continuous hα) M
-    (fun p ↦ hbd p.1.space p.1.time (mem_slab.mp p.2))
+    (fun p ↦ g p.val.space p.val.time) ((mkSlabHolderWith hH hhold).continuous hα) M
+    (fun p ↦ hbd p.val.space p.val.time (mem_slab.mp p.property))
 
 /-- Constructs a `HolderSpace` element on `slab a b` from sup and Hölder bounds. -/
 @[expose] def mkSlabHolderOn {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] {α : ℝ≥0} {a b : ℝ}
@@ -526,7 +528,7 @@ lemma mkSlabHolderWith {E : Type} [NormedAddCommGroup E] {α : ℝ≥0} {a b : �
     (hhold : ∀ y₁, ∀ t₁ ∈ Icc a b, ∀ y₂, ∀ t₂ ∈ Icc a b,
       ‖g y₁ t₁ - g y₂ t₂‖ ≤ H * parabolicDist (y₁, t₁) (y₂, t₂) ^ (α : ℝ))
     (p : slab (E := EuclideanSpace ℝ (Fin n)) a b) :
-    mkSlabHolderOn hα hH hbd hhold p = g p.1.space p.1.time := by
+    mkSlabHolderOn hα hH hbd hhold p = g p.val.space p.val.time := by
   rw [mkSlabHolderOn, HolderSpace.ofBoundedContinuousFunction_apply]; rfl
 
 /-- Norm bound for `mkSlabHolderOn`. -/
@@ -539,7 +541,8 @@ lemma norm_mkSlabHolderOn_le {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ 
   rw [HolderSpace.norm_def, mkSlabHolderOn,
     HolderSpace.toBoundedContinuousFunction_ofBoundedContinuousFunction]
   have hsup : ‖mkSlabBCFOn hα hH hbd hhold‖ ≤ M :=
-    (BoundedContinuousFunction.norm_le hM).2 fun p ↦ hbd p.1.space p.1.time (mem_slab.mp p.2)
+    (BoundedContinuousFunction.norm_le hM).2 fun p ↦ hbd p.val.space p.val.time
+        (mem_slab.mp p.property)
   have hsemi : (nnHolderNorm α (mkSlabBCFOn hα hH hbd hhold : _ → _) : ℝ) ≤ H :=
     (NNReal.coe_le_coe.mpr (mkSlabHolderWith hH hhold).nnholderNorm_le).trans
       (by rw [Real.coe_toNNReal H hH])
@@ -784,9 +787,9 @@ lemma seeley2_correction_to_slab (hn : 0 < n) {α : ℝ≥0} (hα : 0 < α)
     ∃ W_neg : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ (by norm_num : (-1 : ℝ) < 0),
       (∀ y, W_neg (slabMk y ⟨-1, left_mem_Icc.mpr (by norm_num)⟩) = 0) ∧
       (∀ y, 0 ≤ y (lastIdx hn) → ∀ t : Icc (-1 : ℝ) 0,
-        W_neg (slabMk y t) = W y t.1 ∧
-        spatialSecondFDerivL W_neg (slabMk y t) = D2W y t.1 ∧
-        timeDerivL W_neg (slabMk y t) = dtW y t.1) ∧
+        W_neg (slabMk y t) = W y t.val ∧
+        spatialSecondFDerivL W_neg (slabMk y t) = D2W y t.val ∧
+        timeDerivL W_neg (slabMk y t) = dtW y t.val) ∧
       ‖W_neg‖ ≤ seeley2Factor α * B := by
   let S_c : ℝ := ∑ j : Fin 3, |seeleyCoeffs 2 j|
   let T : Fin 3 → (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)) :=
@@ -839,9 +842,9 @@ lemma seeley2_correction_to_slab (hn : 0 < n) {α : ℝ≥0} (hα : 0 < α)
   let uxx_hs := mkSlabHolderOn hα (by positivity) hD2We_bd hD2We_h
   let ut_hs := mkSlabHolderOn hα (by positivity) hdtWe_bd hdtWe_h
   have hu_apply : ∀ p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0,
-      u_bcf p = seeley2Ext hn L0 W p.1.space p.1.time := fun _ ↦ rfl
+      u_bcf p = seeley2Ext hn L0 W p.val.space p.val.time := fun _ ↦ rfl
   have hux_apply : ∀ p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0,
-      ux_bcf p = seeley2Ext hn L1 DW p.1.space p.1.time := fun _ ↦ rfl
+      ux_bcf p = seeley2Ext hn L1 DW p.val.space p.val.time := fun _ ↦ rfl
   have hcont_slice : ∀ {E : Type} [NormedAddCommGroup E]
       (f : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0 →ᵇ E) (t : Icc (-1 : ℝ) 0),
       Continuous (fun x : EuclideanSpace ℝ (Fin n) ↦ f (slabMk x t)) :=
@@ -859,30 +862,30 @@ lemma seeley2_correction_to_slab (hn : 0 < n) {α : ℝ≥0} (hα : 0 < α)
     rw [hil_eq] at hy
     rcases lt_or_gt_of_ne hy with hneg | hpos
     · have hev : (fun q ↦ u_bcf (slabMk q t)) =ᶠ[𝓝 y]
-          fun q ↦ ∑ j : Fin 3, seeleyCoeffs 2 j • W (T j q) t.1 :=
+          fun q ↦ ∑ j : Fin 3, seeleyCoeffs 2 j • W (T j q) t.val :=
         Filter.eventually_of_mem (hHneg.mem_nhds hneg) fun q (hq : q (lastIdx hn) < 0) ↦ by
           dsimp only; rw [hu_apply, space_slabMk, time_slabMk]
           simp only [seeley2Ext, not_le.mpr hq, ↓reduceIte, L0, ContinuousLinearMap.id_apply]; rfl
-      have hfd1 : HasFDerivAt (fun q ↦ ∑ j : Fin 3, seeleyCoeffs 2 j • W (T j q) t.1)
-          (∑ j : Fin 3, seeleyCoeffs 2 j • ((DW (T j y) t.1).comp (T j))) y :=
+      have hfd1 : HasFDerivAt (fun q ↦ ∑ j : Fin 3, seeleyCoeffs 2 j • W (T j q) t.val)
+          (∑ j : Fin 3, seeleyCoeffs 2 j • ((DW (T j y) t.val).comp (T j))) y :=
         HasFDerivAt.fun_sum fun j _ ↦ by
           have hposT : 0 < T j y (lastIdx hn) := by
             simp only [T, seeleySpaceCLM_apply, ↓reduceIte]
             exact mul_pos_of_neg_of_neg (seeleyScale_neg j) hneg
-          exact ((hDW_fd (T j y) hposT t.1 t.2).comp y (T j).hasFDerivAt).const_smul
+          exact ((hDW_fd (T j y) hposT t.val t.property).comp y (T j).hasFDerivAt).const_smul
             (seeleyCoeffs 2 j)
       have hval : ux_bcf (slabMk y t) =
-          ∑ j : Fin 3, seeleyCoeffs 2 j • ((DW (T j y) t.1).comp (T j)) := by
+          ∑ j : Fin 3, seeleyCoeffs 2 j • ((DW (T j y) t.val).comp (T j)) := by
         rw [hux_apply, space_slabMk, time_slabMk]
         simp only [seeley2Ext, not_le.mpr hneg, ↓reduceIte]; rfl
       rw [hval]; exact hfd1.congr_of_eventuallyEq hev
-    · have hev : (fun q ↦ u_bcf (slabMk q t)) =ᶠ[𝓝 y] fun q ↦ W q t.1 :=
+    · have hev : (fun q ↦ u_bcf (slabMk q t)) =ᶠ[𝓝 y] fun q ↦ W q t.val :=
         Filter.eventually_of_mem (hHop.mem_nhds hpos) fun q (hq : 0 < q (lastIdx hn)) ↦ by
           dsimp only; rw [hu_apply, space_slabMk, time_slabMk]
           simp only [seeley2Ext, le_of_lt hq, ↓reduceIte]
-      have hval : ux_bcf (slabMk y t) = DW y t.1 := by
+      have hval : ux_bcf (slabMk y t) = DW y t.val := by
         rw [hux_apply, space_slabMk, time_slabMk]; simp only [seeley2Ext, hpos.le, ↓reduceIte]
-      rw [hval]; exact (hDW_fd y hpos t.1 t.2).congr_of_eventuallyEq hev
+      rw [hval]; exact (hDW_fd y hpos t.val t.property).congr_of_eventuallyEq hev
   have hxx_fd : ∀ (t : Icc (-1 : ℝ) 0) (x : EuclideanSpace ℝ (Fin n)),
       HasFDerivAt (fun y ↦ ux_bcf (slabMk y t)) (uxx_hs (slabMk x t)) x := fun t x ↦ by
     rw [← HolderSpace.coe_toBoundedContinuousFunction uxx_hs]
@@ -891,53 +894,56 @@ lemma seeley2_correction_to_slab (hn : 0 < n) {α : ℝ≥0} (hα : 0 < α)
     rw [hil_eq] at hy; rw [HolderSpace.coe_toBoundedContinuousFunction]
     rcases lt_or_gt_of_ne hy with hneg | hpos
     · have hev : (fun q ↦ ux_bcf (slabMk q t)) =ᶠ[𝓝 y]
-          fun q ↦ ∑ j : Fin 3, seeleyCoeffs 2 j • L1 j (DW (T j q) t.1) :=
+          fun q ↦ ∑ j : Fin 3, seeleyCoeffs 2 j • L1 j (DW (T j q) t.val) :=
         Filter.eventually_of_mem (hHneg.mem_nhds hneg) fun q (hq : q (lastIdx hn) < 0) ↦ by
           dsimp only; rw [hux_apply, space_slabMk, time_slabMk]
           simp only [seeley2Ext, not_le.mpr hq, ↓reduceIte]; rfl
-      have hfd1 : HasFDerivAt (fun q ↦ ∑ j : Fin 3, seeleyCoeffs 2 j • L1 j (DW (T j q) t.1))
-          (∑ j : Fin 3, seeleyCoeffs 2 j • L2 j (D2W (T j y) t.1)) y :=
+      have hfd1 : HasFDerivAt (fun q ↦ ∑ j : Fin 3, seeleyCoeffs 2 j • L1 j (DW (T j q) t.val))
+          (∑ j : Fin 3, seeleyCoeffs 2 j • L2 j (D2W (T j y) t.val)) y :=
         HasFDerivAt.fun_sum fun j _ ↦ by
           have hposT : 0 < T j y (lastIdx hn) := by
             simp only [T, seeleySpaceCLM_apply, ↓reduceIte]
             exact mul_pos_of_neg_of_neg (seeleyScale_neg j) hneg
           have hterm := ((L1 j).hasFDerivAt.comp y
-            ((hD2W_fd (T j y) hposT t.1 t.2).comp y (T j).hasFDerivAt)).const_smul
+            ((hD2W_fd (T j y) hposT t.val t.property).comp y (T j).hasFDerivAt)).const_smul
             (seeleyCoeffs 2 j)
-          rwa [show (L1 j).comp ((D2W (T j y) t.1).comp (T j)) = L2 j (D2W (T j y) t.1) by
+          rwa [show (L1 j).comp ((D2W (T j y) t.val).comp (T j)) = L2 j (D2W (T j y) t.val) by
             ext v w; rfl] at hterm
       have hval : uxx_hs (slabMk y t) =
-          ∑ j : Fin 3, seeleyCoeffs 2 j • L2 j (D2W (T j y) t.1) := by
+          ∑ j : Fin 3, seeleyCoeffs 2 j • L2 j (D2W (T j y) t.val) := by
         rw [mkSlabHolderOn_apply, space_slabMk, time_slabMk]
         simp only [seeley2Ext, not_le.mpr hneg, ↓reduceIte]; rfl
       rw [hval]; exact hfd1.congr_of_eventuallyEq hev
-    · have hev : (fun q ↦ ux_bcf (slabMk q t)) =ᶠ[𝓝 y] fun q ↦ DW q t.1 :=
+    · have hev : (fun q ↦ ux_bcf (slabMk q t)) =ᶠ[𝓝 y] fun q ↦ DW q t.val :=
         Filter.eventually_of_mem (hHop.mem_nhds hpos) fun q (hq : 0 < q (lastIdx hn)) ↦ by
           dsimp only; rw [hux_apply, space_slabMk, time_slabMk]
           simp only [seeley2Ext, le_of_lt hq, ↓reduceIte]
-      have hval : uxx_hs (slabMk y t) = D2W y t.1 := by
+      have hval : uxx_hs (slabMk y t) = D2W y t.val := by
         rw [mkSlabHolderOn_apply, space_slabMk, time_slabMk]
         simp only [seeley2Ext, hpos.le, ↓reduceIte]
-      rw [hval]; exact (hD2W_fd y hpos t.1 t.2).congr_of_eventuallyEq hev
+      rw [hval]; exact (hD2W_fd y hpos t.val t.property).congr_of_eventuallyEq hev
   have ht_fd : ∀ (x : EuclideanSpace ℝ (Fin n)) (t : Icc (-1 : ℝ) 0),
       HasDerivWithinAt (timeExtension (by norm_num : (-1 : ℝ) ≤ 0) u_bcf x)
         (ut_hs (slabMk x t)) (Icc (-1) 0) t := fun x t ↦ by
     have hcongr : EqOn (timeExtension (by norm_num : (-1 : ℝ) ≤ 0) u_bcf x)
         (fun s ↦ seeley2Ext hn L0 W x s) (Icc (-1) 0) := fun s hs ↦ by
-      rw [show s = (⟨s, hs⟩ : Icc (-1 : ℝ) 0).1 from rfl,
+      rw [show s = (⟨s, hs⟩ : Icc (-1 : ℝ) 0).val from rfl,
         timeExtension_of_mem (by norm_num) u_bcf x ⟨s, hs⟩, hu_apply, space_slabMk, time_slabMk]
     have hraw : HasDerivWithinAt (fun s ↦ seeley2Ext hn L0 W x s)
-        (seeley2Ext hn L0 dtW x t.1) (Icc (-1) 0) t.1 := by
+        (seeley2Ext hn L0 dtW x t.val) (Icc (-1) 0) t.val := by
       by_cases hx : 0 ≤ x (lastIdx hn)
-      · simpa only [seeley2Ext, hx, ↓reduceIte] using (hdtW_fd x hx t.1 t.2).hasDerivWithinAt
+      · simpa only [seeley2Ext, hx, ↓reduceIte] using
+          (hdtW_fd x hx t.val t.property).hasDerivWithinAt
       · simp only [seeley2Ext, hx, ↓reduceIte, L0, ContinuousLinearMap.id_apply]
         exact HasDerivWithinAt.fun_sum fun j _ ↦ ((hdtW_fd (T j x)
-          (seeleySpaceCLM_scale_nonneg hn j (le_of_not_ge hx)) t.1 t.2).hasDerivWithinAt).const_smul
+          (seeleySpaceCLM_scale_nonneg hn j
+              (le_of_not_ge hx)) t.val t.property).hasDerivWithinAt).const_smul
           (seeleyCoeffs 2 j)
-    rw [mkSlabHolderOn_apply, space_slabMk, time_slabMk]; exact hraw.congr hcongr (hcongr t.2)
+    rw [mkSlabHolderOn_apply, space_slabMk, time_slabMk]; exact hraw.congr hcongr
+        (hcongr t.property)
   let W_neg : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ (by norm_num : (-1 : ℝ) < 0) :=
     ParabolicC2HolderSpace.mk u_bcf ux_bcf uxx_hs ut_hs hx_fd hxx_fd ht_fd
-  have hWneg_apply : ∀ p, W_neg p = seeley2Ext hn L0 W p.1.space p.1.time := fun p ↦ by
+  have hWneg_apply : ∀ p, W_neg p = seeley2Ext hn L0 W p.val.space p.val.time := fun p ↦ by
     dsimp only [W_neg]; rw [← valueL_apply, valueL_mk, hu_apply]
   refine ⟨W_neg, fun y ↦ ?_, fun y hy t ↦ ?_, ?_⟩
   · rw [hWneg_apply, space_slabMk, time_slabMk]
@@ -955,9 +961,11 @@ lemma seeley2_correction_to_slab (hn : 0 < n) {α : ℝ≥0} (hα : 0 < α)
   · rw [ParabolicC2HolderSpace.norm_eq]
     dsimp only [W_neg]; rw [valueL_mk, spatialFDerivL_mk, spatialSecondFDerivL_mk, timeDerivL_mk]
     have h0 : ‖u_bcf‖ ≤ (1 + S_c * 1) * B :=
-      (BoundedContinuousFunction.norm_le (by positivity)).2 fun p ↦ hWe_bd _ _ (mem_slab.mp p.2)
+      (BoundedContinuousFunction.norm_le (by positivity)).2 fun p ↦ hWe_bd _ _
+          (mem_slab.mp p.property)
     have h1 : ‖ux_bcf‖ ≤ (1 + S_c * 3) * B :=
-      (BoundedContinuousFunction.norm_le (by positivity)).2 fun p ↦ hDWe_bd _ _ (mem_slab.mp p.2)
+      (BoundedContinuousFunction.norm_le (by positivity)).2 fun p ↦ hDWe_bd _ _
+          (mem_slab.mp p.property)
     have h2 : ‖uxx_hs‖ ≤ (1 + S_c * 9) * B + (1 + S_c * 9 * (3 : ℝ) ^ (α : ℝ)) * B :=
       norm_mkSlabHolderOn_le hα (by positivity) (by positivity) hD2We_bd hD2We_h
     have h3 : ‖ut_hs‖ ≤ (1 + S_c * 1) * B + (1 + S_c * 1 * (3 : ℝ) ^ (α : ℝ)) * B :=
@@ -1017,10 +1025,10 @@ lemma exists_oddReflect_holderSpace_unit (hn : 0 < n) {α : ℝ≥0} (hα : 0 < 
   let h_odd := mkSlabHolderOn hα (by positivity) hg_bd hg_hold
   refine ⟨h_odd, fun y hy t ↦ ?_, fun y t ↦ ?_, ?_⟩
   · rw [mkSlabHolderOn_apply, space_slabMk, time_slabMk]
-    simp [g, f₁, hy, projIcc_of_mem zero_le_one t.2]
+    simp [g, f₁, hy, projIcc_of_mem zero_le_one t.property]
   · rw [mkSlabHolderOn_apply, mkSlabHolderOn_apply, space_slabMk, space_slabMk,
       time_slabMk, time_slabMk]
-    dsimp only [g, f₁, f₂]; rw [projIcc_of_mem zero_le_one t.2]
+    dsimp only [g, f₁, f₂]; rw [projIcc_of_mem zero_le_one t.property]
     rcases lt_trichotomy (y (lastIdx hn)) 0 with hlt | heq | hgt
     · have hR_pos : 0 ≤ hsReflLast hn y (lastIdx hn) := by
         simp only [hsReflLast_apply, ↓reduceIte]; linarith

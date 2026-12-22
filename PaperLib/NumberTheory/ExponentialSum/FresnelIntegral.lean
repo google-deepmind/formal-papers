@@ -44,6 +44,11 @@ and the unnormalized Fresnel tail functions `Real.fresnelCosTail` and `Real.fres
 * `CircleMethod.tendsto_integral_cexp_pi_sq_symm`,
   `CircleMethod.tendsto_integral_cexp_neg_pi_sq_symm`:
   improper-integral limits `stdExp (±1 / 8)`.
+
+## References
+
+* Joshua Stucky, *Certain floor function sums over powers*, arXiv:2208.05589 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

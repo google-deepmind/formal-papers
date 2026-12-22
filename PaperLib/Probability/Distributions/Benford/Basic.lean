@@ -8,7 +8,9 @@ public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Probability.IdentDistrib
 
 import PaperLib.NumberTheory.Equidistribution.Polynomial
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 import Mathlib.MeasureTheory.Measure.Prokhorov
@@ -83,8 +85,9 @@ namespace PaperLib.CircleMethod
 
 /-- Bridge relating `CircleMethod.stdExp` to Mathlib's `fourier` on `UnitAddCircle`. -/
 theorem stdExp_int_mul_eq_fourier (h : ℤ) (x : ℝ) :
-    _root_.CircleMethod.stdExp ((h : ℝ) * x) = fourier (T := (1 : ℝ)) h (x : UnitAddCircle) := by
-  rw [fourier_coe_apply, _root_.CircleMethod.stdExp_def]; congr 1; push_cast; ring
+    _root_.CircleMethod.stdExp ((h : ℝ) * x) = AddCircle.fourier (T :=
+        (1 : ℝ)) h (x : UnitAddCircle) := by
+  rw [AddCircle.fourier_coe_apply, _root_.CircleMethod.stdExp_def]; congr 1; push_cast; ring
 
 end PaperLib.CircleMethod
 
@@ -390,17 +393,18 @@ theorem integral_stdExp_logb_benfordMeasure {b : ℝ} (hb : 1 < b) {h : ℤ} (hh
   have hφ : Measurable (fun x : ℝ ↦ (Real.logb b x : UnitAddCircle)) :=
     AddCircle.measurable_mk'.comp (Real.measurable_log.div_const _)
   calc ∫ x, CircleMethod.stdExp ((h : ℝ) * Real.logb b x) ∂(benfordMeasure b)
-    _ = ∫ x, fourier (T := (1 : ℝ)) h (Real.logb b x : UnitAddCircle) ∂(benfordMeasure b) := by
+    _ = ∫ x, AddCircle.fourier (T :=
+        (1 : ℝ)) h (Real.logb b x : UnitAddCircle) ∂(benfordMeasure b) := by
       simp_rw [CircleMethod.stdExp_int_mul_eq_fourier]
-    _ = ∫ t : UnitAddCircle, fourier (T := (1 : ℝ)) h t
+    _ = ∫ t : UnitAddCircle, AddCircle.fourier (T := (1 : ℝ)) h t
           ∂((benfordMeasure b).map (fun x : ℝ ↦ (Real.logb b x : UnitAddCircle))) :=
       (integral_map hφ.aemeasurable
-        (fourier (T := (1 : ℝ)) h).continuous.aestronglyMeasurable).symm
-    _ = ∫ t : UnitAddCircle, fourier (T := (1 : ℝ)) h t ∂AddCircle.haarAddCircle := by
+        (AddCircle.fourier (T := (1 : ℝ)) h).continuous.aestronglyMeasurable).symm
+    _ = ∫ t : UnitAddCircle, AddCircle.fourier (T := (1 : ℝ)) h t ∂AddCircle.haarAddCircle := by
       rw [map_logb_benfordMeasure_eq_haarAddCircle hb]
     _ = 0 := by
-      simpa [fourierCoeff, fourier_zero, neg_eq_zero, hh] using
-        congr_fun (fourierCoeff_fourier (T := (1 : ℝ)) 0) (-h)
+      simpa [AddCircle.fourierCoeff, AddCircle.fourier_zero, neg_eq_zero, hh] using
+        congr_fun (AddCircle.fourierCoeff_fourier (T := (1 : ℝ)) 0) (-h)
 
 end PaperLib.ProbabilityTheory
 
@@ -906,17 +910,15 @@ theorem eq_benfordMeasure_of_forall_integral_stdExp_logb_eq_zero {b : ℝ} (hb :
       (ProbabilityMeasure.ext_of_forall_integral_fourier_eq fun k ↦ ?_)
     simp only [Measure.coe_toProbabilityMeasure]
     rw [integral_map hφ.aemeasurable
-      (fourier (T := (1 : ℝ)) k).continuous.aestronglyMeasurable]
+      (AddCircle.fourier (T := (1 : ℝ)) k).continuous.aestronglyMeasurable]
     dsimp only [φ]
     simp_rw [← CircleMethod.stdExp_int_mul_eq_fourier]
     by_cases hk : k = 0
     · subst hk
-      have hr : ∫ x : UnitAddCircle, fourier (T := (1 : ℝ)) 0 x ∂AddCircle.haarAddCircle = 1 := by
-        simp
-      rw [hr]; simp
+      simp
     · rw [show ∫ x, CircleMethod.stdExp ((k : ℝ) * Real.logb b x) ∂ν = 0 from hint_all k hk]
-      symm; simpa [fourierCoeff, fourier_zero, neg_eq_zero, hk] using
-        congr_fun (fourierCoeff_fourier (T := (1 : ℝ)) 0) (-k)
+      symm; simpa [AddCircle.fourierCoeff, AddCircle.fourier_zero, neg_eq_zero, hk] using
+        congr_fun (AddCircle.fourierCoeff_fourier (T := (1 : ℝ)) 0) (-k)
   have hzero_unit : (AddCircle.haarAddCircle : Measure UnitAddCircle) {0} = 0 := by
     rw [haarAddCircle_eq_volume_unit, ← Metric.closedBall_zero, AddCircle.volume_closedBall]
     simp
@@ -938,7 +940,7 @@ theorem eq_benfordMeasure_of_forall_integral_stdExp_logb_eq_zero {b : ℝ} (hb :
     exact measure_mono_null hsub (measure_union_null hsupp hν_b)
   let ψ : UnitAddCircle → ℝ := fun t ↦ b ^ ((AddCircle.equivIco (1 : ℝ) 0 t : ℝ))
   have hψ : Measurable ψ := (measurable_const.pow measurable_id).comp
-    (measurable_subtype_coe.comp (AddCircle.measurableEquivIco 1 0).measurable)
+    (measurable_subtypeVal.comp (AddCircle.measurableEquivIco 1 0).measurable)
   have hleft {x : ℝ} (hx : x ∈ Set.Ico 1 b) : ψ (φ x) = x := by
     have hx0 : 0 < x := zero_lt_one.trans_le hx.1
     have hlog_mem : Real.logb b x ∈ Set.Ico (0 : ℝ) (0 + 1) := by

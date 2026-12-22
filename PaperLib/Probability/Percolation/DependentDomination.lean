@@ -55,6 +55,11 @@ and `PaperLib.Probability.Independence.DependencyGraph`:
   `ProbabilityTheory.movingConjField_real_pair_true`,
   `ProbabilityTheory.not_exists_coupling_bernoulliHomMeasure_le_movingConjField`: $1$-dependent
   sharpness counterexample at and above the marginal density $1/4$.
+
+## References
+
+* Lucas Leproult, Maria Eulália Vares, *Critical oriented percolation enhanced along random
+  supercritical horizontal lines*, arXiv:2610.18312 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,16 +90,17 @@ private lemma map_eq_bernoulliHomMeasure_and_indep_of_boolCylEvent {V Ω : Type*
   classical
   let ν : V → Measure Bool := fun _ ↦ bernoulliMeasure true false p
   have hp_sum1 : ENNReal.ofReal (p : ℝ) + ENNReal.ofReal (1 - (p : ℝ)) = 1 := by
-    rw [← ENNReal.ofReal_add p.2.1 (sub_nonneg.mpr p.2.2), add_sub_cancel, ENNReal.ofReal_one]
+    rw [← ENNReal.ofReal_add p.property.1
+        (sub_nonneg.mpr p.property.2), add_sub_cancel, ENNReal.ofReal_one]
   have hν_apply : ∀ (B : Set Bool),
       bernoulliMeasure true false p B =
         ∑ b : Bool, if b ∈ B then
           (if b then ENNReal.ofReal (p : ℝ) else ENNReal.ofReal (1 - (p : ℝ))) else 0 := by
     intro B
     have hto1 : (toNNReal p : ℝ≥0∞) = ENNReal.ofReal (p : ℝ) := by
-      rw [ENNReal.ofReal_eq_coe_nnreal p.2.1]; rfl
+      rw [ENNReal.ofReal_eq_coe_nnreal p.property.1]; rfl
     have hto0 : (toNNReal (σ p) : ℝ≥0∞) = ENNReal.ofReal (1 - (p : ℝ)) := by
-      rw [ENNReal.ofReal_eq_coe_nnreal (sub_nonneg.mpr p.2.2)]; rfl
+      rw [ENNReal.ofReal_eq_coe_nnreal (sub_nonneg.mpr p.property.2)]; rfl
     by_cases ht : true ∈ B <;> by_cases hf : false ∈ B
     · rw [bernoulliMeasure_apply_of_mem_of_mem p MeasurableSet.of_discrete ht hf]
       simp [ht, hf, hp_sum1]
@@ -108,13 +114,14 @@ private lemma map_eq_bernoulliHomMeasure_and_indep_of_boolCylEvent {V Ω : Type*
       ∀ (F : Finset V) (C : V → Set Bool),
         P (E ∩ {ω | ∀ u ∈ F, ψ u ω ∈ C u}) = P E * ∏ u ∈ F, ν u (C u) := by
     intro E hE F C
-    let S_good : Finset (F → Bool) := Finset.univ.filter fun γ ↦ ∀ u : F, γ u ∈ C u.1
+    let S_good : Finset (F → Bool) := Finset.univ.filter fun γ ↦ ∀ u : F, γ u ∈ C u.val
     have hpart : E ∩ {ω | ∀ u ∈ F, ψ u ω ∈ C u} =
         ⋃ γ ∈ S_good, (E ∩ boolCylEvent ψ F γ) := by
       ext ω
       simp only [mem_inter_iff, mem_ofPred_eq, mem_iUnion, S_good, Finset.mem_filter,
         Finset.mem_univ, true_and, mem_boolCylEvent]
-      refine ⟨fun ⟨hEω, hCω⟩ ↦ ⟨fun u ↦ ψ u.1 ω, fun u ↦ hCω u.1 u.2, hEω, fun _ ↦ rfl⟩, ?_⟩
+      refine ⟨fun ⟨hEω, hCω⟩ ↦ ⟨fun u ↦ ψ u.val ω, fun u ↦ hCω u.val u.property, hEω, fun _ ↦
+          rfl⟩, ?_⟩
       rintro ⟨γ, hγC, hEω, hγeq⟩
       exact ⟨hEω, fun u hu ↦ by rw [hγeq ⟨u, hu⟩]; exact hγC ⟨u, hu⟩⟩
     have hdisj : (S_good : Set (F → Bool)).PairwiseDisjoint
@@ -132,16 +139,16 @@ private lemma map_eq_bernoulliHomMeasure_and_indep_of_boolCylEvent {V Ω : Type*
     rw [← Finset.prod_coe_sort F (fun u ↦ ν u (C u))]
     simp_rw [ν, hν_apply]
     rw [Fintype.prod_sum (fun (u : F) (b : Bool) ↦
-      if b ∈ C u.1 then if b = true then ENNReal.ofReal (p : ℝ) else ENNReal.ofReal (1 - (p : ℝ))
+      if b ∈ C u.val then if b = true then ENNReal.ofReal (p : ℝ) else ENNReal.ofReal (1 - (p : ℝ))
       else 0)]
     change ∑ γ ∈ S_good, _ = ∑ γ : F → Bool, _
     rw [Finset.sum_filter]
     refine Finset.sum_congr rfl fun γ _ ↦ ?_
-    by_cases hγ : ∀ u : F, γ u ∈ C u.1
+    by_cases hγ : ∀ u : F, γ u ∈ C u.val
     · rw [ite_eq_left_iff.mpr fun hn ↦ (hn hγ).elim]
       exact Finset.prod_congr rfl fun u _ ↦ by simp [hγ u]
     · rw [ite_eq_right_iff.mpr fun h ↦ (hγ h).elim]
-      have hne' : ¬∀ u : F, γ u ∈ C u.1 := hγ
+      have hne' : ¬∀ u : F, γ u ∈ C u.val := hγ
       push Not at hne'
       rcases hne' with ⟨u, hu⟩
       exact (Finset.prod_eq_zero (Finset.mem_univ u) (by simp [hu])).symm
@@ -499,7 +506,7 @@ theorem exists_indep_bernoulliHomMeasure_le_of_cond_graphDependent
       have hprod_one : (∏ u : V_pref 0,
           if β u then ENNReal.ofReal (p : ℝ) else ENNReal.ofReal (1 - (p : ℝ))) = 1 := by
         refine Finset.prod_eq_one fun u _ ↦ ?_
-        exfalso; exact Finset.notMem_empty u.1 (hemp ▸ u.2)
+        exfalso; exact Finset.notMem_empty u.val (hemp ▸ u.property)
       rw [hcyl_univ, Set.inter_univ, hprod_one, mul_one]
     | succ m ihm =>
       intro G₀ hG₀ β
@@ -520,7 +527,7 @@ theorem exists_indep_bernoulliHomMeasure_le_of_cond_graphDependent
             · rw [hvm]; exact Nat.lt_succ_self m
             · exact Nat.lt_succ_of_lt hlt
         let β_prev : V_pref m → Bool := fun u ↦
-          β ⟨u.1, hV_succ_eq ▸ Finset.mem_insert_of_mem u.2⟩
+          β ⟨u.val, hV_succ_eq ▸ Finset.mem_insert_of_mem u.property⟩
         let E_prev : Set Ω := G₀ ∩ boolCylEvent ψ (V_pref m) β_prev
         have hE_prev_mK : MeasurableSet[mK (enc v)] E_prev := by
           rw [hvm]
@@ -533,7 +540,7 @@ theorem exists_indep_bernoulliHomMeasure_le_of_cond_graphDependent
             E_prev ∩ {ω | ψ v ω = β ⟨v, hv_mem_succ⟩} := by
           ext ω
           simp only [mem_inter_iff, E_prev, mem_boolCylEvent, mem_ofPred_eq]
-          refine ⟨fun ⟨hGω, hall⟩ ↦ ⟨⟨hGω, fun u ↦ hall ⟨u.1, _⟩⟩, hall ⟨v, hv_mem_succ⟩⟩, ?_⟩
+          refine ⟨fun ⟨hGω, hall⟩ ↦ ⟨⟨hGω, fun u ↦ hall ⟨u.val, _⟩⟩, hall ⟨v, hv_mem_succ⟩⟩, ?_⟩
           rintro ⟨⟨hGω, hprev⟩, hvω⟩
           refine ⟨hGω, fun ⟨u, hu⟩ ↦ ?_⟩
           have hu_ins : u ∈ insert v (V_pref m) := hV_succ_eq ▸ hu
@@ -552,13 +559,13 @@ theorem exists_indep_bernoulliHomMeasure_le_of_cond_graphDependent
             ∏ u ∈ V_pref m, wt u := by
           rw [← Finset.prod_attach (V_pref m) wt]
           refine Finset.prod_congr rfl fun u _ ↦ ?_
-          have hu_succ : u.1 ∈ V_pref (m + 1) := hV_succ_eq ▸ Finset.mem_insert_of_mem u.2
+          have hu_succ : u.val ∈ V_pref (m + 1) := hV_succ_eq ▸ Finset.mem_insert_of_mem u.property
           simp [wt, hu_succ, β_prev]
         have hR_eq : (∏ u : V_pref (m + 1),
             if β u then ENNReal.ofReal (p : ℝ) else ENNReal.ofReal (1 - (p : ℝ))) =
             ∏ u ∈ V_pref (m + 1), wt u := by
           rw [← Finset.prod_attach (V_pref (m + 1)) wt]
-          exact Finset.prod_congr rfl fun u _ ↦ by simp [wt, u.2]
+          exact Finset.prod_congr rfl fun u _ ↦ by simp [wt, u.property]
         rw [hL_eq, hR_eq]
         conv_rhs => rw [hV_succ_eq, Finset.prod_insert hv_not_m]
         rw [mul_comm]
@@ -573,17 +580,17 @@ theorem exists_indep_bernoulliHomMeasure_le_of_cond_graphDependent
           fun {u} hu ↦ hV_eq.symm ▸ hu
         have hmem_m_of_succ : ∀ {u : V}, u ∈ V_pref (m + 1) → u ∈ V_pref m :=
           fun {u} hu ↦ hV_eq ▸ hu
-        let β_prev : V_pref m → Bool := fun u ↦ β ⟨u.1, hmem_succ_of_m u.2⟩
+        let β_prev : V_pref m → Bool := fun u ↦ β ⟨u.val, hmem_succ_of_m u.property⟩
         have hcyl_eq : boolCylEvent ψ (V_pref (m + 1)) β = boolCylEvent ψ (V_pref m) β_prev := by
           ext ω; simp only [mem_boolCylEvent]
-          exact ⟨fun h u ↦ h ⟨u.1, hmem_succ_of_m u.2⟩,
-            fun h u ↦ h ⟨u.1, hmem_m_of_succ u.2⟩⟩
+          exact ⟨fun h u ↦ h ⟨u.val, hmem_succ_of_m u.property⟩,
+            fun h u ↦ h ⟨u.val, hmem_m_of_succ u.property⟩⟩
         rw [hcyl_eq, ihm G₀ hG₀ β_prev]
         congr 1
         refine Finset.prod_bij
-          (fun (u : V_pref m) _ ↦ (⟨u.1, hmem_succ_of_m u.2⟩ : V_pref (m + 1)))
+          (fun (u : V_pref m) _ ↦ (⟨u.val, hmem_succ_of_m u.property⟩ : V_pref (m + 1)))
           (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-          (fun w _ ↦ ⟨⟨w.1, hmem_m_of_succ w.2⟩, Finset.mem_univ _, rfl⟩)
+          (fun w _ ↦ ⟨⟨w.val, hmem_m_of_succ w.property⟩, Finset.mem_univ _, rfl⟩)
           (fun _ _ ↦ rfl)
   have hCylAll : ∀ (G₀ : Set Ω), MeasurableSet[mG] G₀ → ∀ (F : Finset V) (γ : F → Bool),
       P (G₀ ∩ boolCylEvent ψ F γ) =
@@ -599,20 +606,20 @@ theorem exists_indep_bernoulliHomMeasure_le_of_cond_graphDependent
     have hFR_disj : Disjoint F R := disjoint_sdiff_self_right
     have hFR_union : F ∪ R = V_pref M := Finset.union_sdiff_of_subset hF_sub
     let splice : (R → Bool) → (V_pref M → Bool) := fun δ_R u ↦
-      if huF : u.1 ∈ F then γ ⟨u.1, huF⟩
-      else δ_R ⟨u.1, Finset.mem_sdiff.mpr ⟨u.2, huF⟩⟩
+      if huF : u.val ∈ F then γ ⟨u.val, huF⟩
+      else δ_R ⟨u.val, Finset.mem_sdiff.mpr ⟨u.property, huF⟩⟩
     have hpart : G₀ ∩ boolCylEvent ψ F γ =
         ⋃ δ_R : R → Bool, (G₀ ∩ boolCylEvent ψ (V_pref M) (splice δ_R)) := by
       ext ω
       simp only [mem_inter_iff, mem_iUnion, mem_boolCylEvent]
-      refine ⟨fun ⟨hGω, hFω⟩ ↦ ⟨fun u ↦ ψ u.1 ω, hGω, fun u ↦ ?_⟩, ?_⟩
+      refine ⟨fun ⟨hGω, hFω⟩ ↦ ⟨fun u ↦ ψ u.val ω, hGω, fun u ↦ ?_⟩, ?_⟩
       · simp only [splice]
         split_ifs with huF
-        · exact hFω ⟨u.1, huF⟩
+        · exact hFω ⟨u.val, huF⟩
         · rfl
       · rintro ⟨δ_R, hGω, hall⟩
         refine ⟨hGω, fun u ↦ ?_⟩
-        simpa [splice, u.2] using hall ⟨u.1, hF_sub u.2⟩
+        simpa [splice, u.property] using hall ⟨u.val, hF_sub u.property⟩
     have hdisj : Pairwise (Function.onFun Disjoint fun δ_R : R → Bool ↦
         G₀ ∩ boolCylEvent ψ (V_pref M) (splice δ_R)) := by
       intro δ₁ δ₂ hne
@@ -650,22 +657,22 @@ theorem exists_indep_bernoulliHomMeasure_le_of_cond_graphDependent
           ∏ v ∈ V_pref M, wt v := by
         rw [← Finset.prod_attach (V_pref M) wt]
         refine Finset.prod_congr rfl fun u _ ↦ ?_
-        by_cases huF : u.1 ∈ F
+        by_cases huF : u.val ∈ F
         · simp [splice, wt, huF]
-        · have huR : u.1 ∈ R := Finset.mem_sdiff.mpr ⟨u.2, huF⟩
+        · have huR : u.val ∈ R := Finset.mem_sdiff.mpr ⟨u.property, huF⟩
           simp [splice, wt, huF, huR]
       have hF' : (∏ u : F,
           if γ u then ENNReal.ofReal (p : ℝ) else ENNReal.ofReal (1 - (p : ℝ))) =
           ∏ v ∈ F, wt v := by
         rw [← Finset.prod_attach F wt]
-        exact Finset.prod_congr rfl fun u _ ↦ by simp [wt, u.2]
+        exact Finset.prod_congr rfl fun u _ ↦ by simp [wt, u.property]
       have hR' : (∏ u : R,
           if δ_R u then ENNReal.ofReal (p : ℝ) else ENNReal.ofReal (1 - (p : ℝ))) =
           ∏ v ∈ R, wt v := by
         rw [← Finset.prod_attach R wt]
         refine Finset.prod_congr rfl fun u _ ↦ ?_
-        have hu_notF : u.1 ∉ F := (Finset.mem_sdiff.mp u.2).2
-        simp [wt, hu_notF, u.2]
+        have hu_notF : u.val ∉ F := (Finset.mem_sdiff.mp u.property).2
+        simp [wt, hu_notF, u.property]
       rw [hM, hF', hR', ← hFR_union, Finset.prod_union hFR_disj]
     simp_rw [hprod_split, ← Finset.mul_sum]
     have hsum_R_one : (∑ δ_R : R → Bool, ∏ u : R,
@@ -680,7 +687,8 @@ theorem exists_indep_bernoulliHomMeasure_le_of_cond_graphDependent
       refine Finset.prod_eq_one fun _ _ ↦ ?_
       rw [Fintype.sum_bool]
       simp only [↓reduceIte, Bool.false_eq_true]
-      rw [← ENNReal.ofReal_add p.2.1 (sub_nonneg.mpr p.2.2), add_sub_cancel, ENNReal.ofReal_one]
+      rw [← ENNReal.ofReal_add p.property.1
+          (sub_nonneg.mpr p.property.2), add_sub_cancel, ENNReal.ofReal_one]
     rw [hsum_R_one, mul_one]
   obtain ⟨hmap, hind_mG⟩ :=
     map_eq_bernoulliHomMeasure_and_indep_of_boolCylEvent hmG hψ_meas0 p hCylAll
@@ -760,22 +768,22 @@ theorem exists_measure_coupling_bernoulliHomMeasure_le_of_graphDependent
   have hY'_indep : IsGraphDependent G Y' Q := by
     refine ⟨hY'_meas, fun v S hvS hadj ↦ ?_⟩
     have hind := hY.2 v S hvS hadj
-    have hm_S : Measurable (fun ω (u : S) ↦ Y u.1 ω) := measurable_pi_iff.mpr fun u ↦ hY.1 u.1
-    have hm_S' : Measurable (fun z : Ω' ↦ fun u : S ↦ Y' u.1 z) :=
-      measurable_pi_iff.mpr fun u ↦ hY'_meas u.1
+    have hm_S : Measurable (fun ω (u : S) ↦ Y u.val ω) := measurable_pi_iff.mpr fun u ↦ hY.1 u.val
+    have hm_S' : Measurable (fun z : Ω' ↦ fun u : S ↦ Y' u.val z) :=
+      measurable_pi_iff.mpr fun u ↦ hY'_meas u.val
     rw [indepFun_iff_map_prod_eq_prod_map_map (hY.1 v).aemeasurable hm_S.aemeasurable] at hind
     rw [indepFun_iff_map_prod_eq_prod_map_map (hY'_meas v).aemeasurable hm_S'.aemeasurable]
-    have hL : Q.map (fun z : Ω' ↦ (Y' v z, fun u : S ↦ Y' u.1 z)) =
-        P.map (fun ω ↦ (Y v ω, fun u : S ↦ Y u.1 ω)) := by
-      change Q.map ((fun ω ↦ (Y v ω, fun u : S ↦ Y u.1 ω)) ∘ Prod.fst) = _
+    have hL : Q.map (fun z : Ω' ↦ (Y' v z, fun u : S ↦ Y' u.val z)) =
+        P.map (fun ω ↦ (Y v ω, fun u : S ↦ Y u.val ω)) := by
+      change Q.map ((fun ω ↦ (Y v ω, fun u : S ↦ Y u.val ω)) ∘ Prod.fst) = _
       rw [← Measure.map_map ((hY.1 v).prodMk hm_S) measurable_fst, Measure.map_fst_prod,
         measure_univ, one_smul]
     have hR1 : Q.map (Y' v) = P.map (Y v) := by
       change Q.map ((Y v) ∘ Prod.fst) = _
       rw [← Measure.map_map (hY.1 v) measurable_fst, Measure.map_fst_prod, measure_univ, one_smul]
-    have hR2 : Q.map (fun z : Ω' ↦ fun u : S ↦ Y' u.1 z) =
-        P.map (fun ω (u : S) ↦ Y u.1 ω) := by
-      change Q.map ((fun ω (u : S) ↦ Y u.1 ω) ∘ Prod.fst) = _
+    have hR2 : Q.map (fun z : Ω' ↦ fun u : S ↦ Y' u.val z) =
+        P.map (fun ω (u : S) ↦ Y u.val ω) := by
+      change Q.map ((fun ω (u : S) ↦ Y u.val ω) ∘ Prod.fst) = _
       rw [← Measure.map_map hm_S measurable_fst, Measure.map_fst_prod, measure_univ, one_smul]
     rw [hL, hR1, hR2]
     exact hind
@@ -1055,7 +1063,7 @@ theorem not_exists_coupling_bernoulliHomMeasure_le_movingConjField
       rw [bernoulliMeasure_apply_of_mem_of_notMem p MeasurableSet.of_discrete rfl
         Bool.false_ne_true]
       have hp_nn : (toNNReal p : ℝ≥0∞) = ENNReal.ofReal (p : ℝ) := by
-        rw [ENNReal.ofReal_eq_coe_nnreal p.2.1]; rfl
+        rw [ENNReal.ofReal_eq_coe_nnreal p.property.1]; rfl
       rw [hp_nn, hp_eq]
     rw [hsing, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by norm_num)]
     norm_num

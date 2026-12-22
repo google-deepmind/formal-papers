@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Analytic.Composition
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.Complex.LocallyUniformLimit
@@ -45,6 +46,11 @@ lattice random profiles:
   `ProbabilityTheory.iteratedDeriv_im_eq_zero_of_real_on`,
   `ProbabilityTheory.iteratedDeriv_mul_cexp_cubicTaylorRemainder_eq_kmsJetPoly`: Gaussian Fourier
   transform, cubic Taylor remainder regularity, and complex `j`-jet generating theorem.
+
+## References
+
+* Emmanuel Kammerer, *Depth profile of depth-weighted trees with bounded weights*,
+  arXiv:2607.05366 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -659,7 +665,7 @@ theorem differentiableOn_cubicTaylorRemainder {φ : ℂ → ℂ} {β₁ β₂ η
   have hF3 : ContinuousOn (fun p : ℂ × ℝ ↦ fderiv ℂ (fun y ↦ F y p.2) p.1)
       (U ×ˢ Set.uIcc 0 1) := by
     refine ContinuousOn.congr ?_ hfderiv_eq
-    refine (ContinuousLinearMap.smulRightL ℂ ℂ ℂ 1).continuous.comp_continuousOn ?_
+    refine (ContinuousLinearMap.smulRightL ℂ ℂ ℂ ℂ ℂ 1).continuous.comp_continuousOn ?_
     exact ContinuousOn.mul (Continuous.continuousOn (by fun_prop))
       (h4_cont.comp hmap_cont.continuousOn
         fun (p : ℂ × ℝ) (hp : p ∈ U ×ˢ Set.uIcc 0 1) ↦ hseg p.1 hp.1 p.2 hp.2)

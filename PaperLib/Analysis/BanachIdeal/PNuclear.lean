@@ -48,6 +48,9 @@ $\lambda \in \ell_p$, normed by $\nu_p(T) = \inf \{ \|A\| \|M_\lambda\| \|B\| \}
 
 * J. Diestel, H. Jarchow, and A. Tonge, *Absolutely Summing Operators*, Cambridge Univ. Press,
   1995, §5.23–5.24.
+* M. G. Cabrera-Padilla, A. Jiménez-Vargas, D. Ruiz-Casternado, *On composition ideals and dual
+  ideals of bounded holomorphic mappings*, arXiv:2209.02956 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -80,7 +83,7 @@ variable {p}
 theorem diagInftyToLp_apply (lam : lp (fun _ : ι ↦ ℂ) p) (x : lp (fun _ : ι ↦ ℂ) ∞) (i : ι) :
     diagInftyToLp p lam x i = lam i * x i := by
   simp only [diagInftyToLp, lp.holderL, LinearMap.mkContinuous₂_apply,
-    lp.holderₗ_apply_apply_coe, ContinuousLinearMap.mul_apply']
+    lp.coe_holderₗ_apply_apply, ContinuousLinearMap.mul_apply']
 
 /-- The diagonal map `diagInftyToLp` is bounded in operator norm by `‖lam‖`. -/
 theorem norm_diagInftyToLp_le (lam : lp (fun _ : ι ↦ ℂ) p) :
@@ -139,9 +142,8 @@ theorem isCompactOperator_diagInftyToLp (hp : p ≠ ∞) (lam : lp (fun _ : ℕ 
         (lp.evalCLM ℂ (fun _ : ℕ ↦ ℂ) ∞ i).smulRight (lp.single p i (lam i))
     have hEq : diagInftyToLp p (trunc N) = R := by
       ext x j
-      simp only [diagInftyToLp_apply, trunc, lp.coeFn_sum, lp.coeFn_single, Finset.sum_apply,
-        R, sum_apply, ContinuousLinearMap.smulRight_apply, lp.evalCLM_apply,
-        Pi.single_apply, Finset.sum_mul]
+      simp only [diagInftyToLp_apply, trunc, lp.coeFn_single, R, sum_apply,
+        ContinuousLinearMap.smulRight_apply, lp.evalCLM_apply, Pi.single_apply, Finset.sum_mul]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       by_cases hij : j = i
       · subst hij; simp [mul_comm]
@@ -413,7 +415,7 @@ private lemma exists_balanced_pNuclearFactorization {p : ℝ≥0∞} [Fact (1 �
       have hdiag : lp.diagInftyToLp p (((s / ‖lam‖ : ℝ) : ℂ) • lam)
           (((‖B‖⁻¹ : ℝ) : ℂ) • B x) =
           ((s / ‖lam‖ * ‖B‖⁻¹ : ℝ) : ℂ) • lp.diagInftyToLp p lam (B x) := by
-        ext i; simp only [lp.diagInftyToLp_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+        ext i; simp only [lp.diagInftyToLp_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
           Complex.ofReal_mul]; ring
       rw [hdiag, A.map_smul, smul_smul]
       have hscale : ((‖B‖ * ‖lam‖ / s : ℝ) : ℂ) * ((s / ‖lam‖ * ‖B‖⁻¹ : ℝ) : ℂ) = 1 := by
@@ -453,9 +455,11 @@ private lemma pNuclearNorm_tsum_le_of_bound [CompleteSpace F] {p : ℝ≥0∞} [
             _ ≤ ‖B (e.symm m).1‖ * ‖x‖ := (B _).le_opNorm x
             _ ≤ 1 * ‖x‖ := mul_le_mul_of_nonneg_right (hB _) (norm_nonneg _)
             _ = ‖x‖ := one_mul _⟩⟩
-        map_add' _ _ := by ext m; simp only [map_add, lp.coeFn_add, Pi.add_apply]
+        map_add' _ _ := by
+          ext m; simp only [lp.coe_mk, map_add, FunLike.coe_add, Pi.add_apply]
         map_smul' _ _ := by
-          ext m; simp only [map_smul, lp.coeFn_smul, Pi.smul_apply, RingHom.id_apply] }
+          ext m
+          simp only [lp.coe_mk, map_smul, FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply] }
       1 fun x ↦ by
         rw [one_mul]
         refine lp.norm_le_of_forall_le (norm_nonneg x) fun m ↦ ?_
@@ -507,8 +511,9 @@ private lemma pNuclearNorm_tsum_le_of_bound [CompleteSpace F] {p : ℝ≥0∞} [
   let proj (k : ℕ) : lp (fun _ : ℕ ↦ ℂ) p →L[ℂ] lp (fun _ : ℕ ↦ ℂ) p :=
     LinearMap.mkContinuous
       { toFun y := ⟨fun n ↦ y (e (k, n)), memℓp_gen' (hproj_sub k y)⟩
-        map_add' _ _ := by ext; simp only [lp.coeFn_add, Pi.add_apply]
-        map_smul' _ _ := by ext; simp only [lp.coeFn_smul, Pi.smul_apply, RingHom.id_apply] }
+        map_add' _ _ := by ext; simp only [lp.coe_mk, FunLike.coe_add, Pi.add_apply]
+        map_smul' _ _ := by
+          ext; simp only [lp.coe_mk, FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply] }
       1 fun y ↦ by
         rw [one_mul]
         exact lp.norm_le_of_forall_sum_le hp0 (norm_nonneg y) (hproj_sub k y)
@@ -789,7 +794,7 @@ theorem IsPNuclearOperator.mono_exponent {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fa
   ext n
   have hMη_app : (Mη ((lp.diagInftyToLp q μ) (B x))) n =
       η_val n * (μ_val n * B x n) := by
-    simp only [Mη, lp.holderL, LinearMap.mkContinuous₂_apply, lp.holderₗ_apply_apply_coe,
+    simp only [Mη, lp.holderL, LinearMap.mkContinuous₂_apply, lp.coe_holderₗ_apply_apply,
       ContinuousLinearMap.mul_apply', lp.diagInftyToLp_apply]
     rfl
   rw [lp.diagInftyToLp_apply, hMη_app]
@@ -882,8 +887,8 @@ theorem pNuclearNorm_mono_exponent {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 
     ext x; simp only [comp_apply]; congr 1; ext n
     have hMη_app : (Mη ((lp.diagInftyToLp q μ) (B x))) n =
         η_val n * (μ_val n * B x n) := by
-      simp only [Mη, Mη_bil, lp.holderL, LinearMap.mkContinuous₂_apply, lp.holderₗ_apply_apply_coe,
-        ContinuousLinearMap.mul_apply', lp.diagInftyToLp_apply]
+      simp only [Mη, Mη_bil, lp.holderL, LinearMap.mkContinuous₂_apply,
+        lp.coe_holderₗ_apply_apply, ContinuousLinearMap.mul_apply', lp.diagInftyToLp_apply]
       rfl
     rw [lp.diagInftyToLp_apply, hMη_app]
     by_cases hn : lam n = 0
@@ -960,12 +965,12 @@ theorem pNuclearIdeal_mono {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] 
 /-- The normed operator ideal $(\mathcal{N}_p, \nu_p)$ ($1 \le p < \infty$). -/
 def pNuclearNormedIdeal (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : p ≠ ∞) : NormedOperatorIdeal.{u} where
   toOperatorIdeal := pNuclearIdeal.{u} p hp
-  opNorm T := T.1.pNuclearNorm p
-  opNorm_add_le S T := pNuclearNorm_add_le hp S.2 T.2
-  opNorm_smul c T := pNuclearNorm_smul c T.2
-  norm_le_opNorm T := norm_le_pNuclearNorm T.2
+  opNorm T := T.val.pNuclearNorm p
+  opNorm_add_le S T := pNuclearNorm_add_le hp S.property T.property
+  opNorm_smul c T := pNuclearNorm_smul c T.property
+  norm_le_opNorm T := norm_le_pNuclearNorm T.property
   opNorm_smulRight f y := pNuclearNorm_smulRight p f y
-  opNorm_comp_le S T R := pNuclearNorm_comp_le S T.2 R
+  opNorm_comp_le S T R := pNuclearNorm_comp_le S T.property R
 
 @[simp]
 theorem pNuclearNormedIdeal_toOperatorIdeal (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : p ≠ ∞) :
@@ -976,7 +981,7 @@ theorem pNuclearNormedIdeal_opNorm (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : p ≠
     {E F : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
     [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
     (T : (pNuclearIdeal.{u} p hp).component E F) :
-    (pNuclearNormedIdeal.{u} p hp).opNorm T = T.1.pNuclearNorm p := rfl
+    (pNuclearNormedIdeal.{u} p hp).opNorm T = T.val.pNuclearNorm p := rfl
 
 /-- The Banach operator ideal $(\mathcal{N}_p, \nu_p)$ ($1 \le p < \infty$). -/
 def pNuclearBanachIdeal (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : p ≠ ∞) : BanachOperatorIdeal.{u} where
@@ -1055,7 +1060,7 @@ theorem pNuclearBanachIdeal_opNorm (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : p ≠
     {E F : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
     [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
     (T : (pNuclearIdeal.{u} p hp).component E F) :
-    (pNuclearBanachIdeal.{u} p hp).opNorm T = T.1.pNuclearNorm p := rfl
+    (pNuclearBanachIdeal.{u} p hp).opNorm T = T.val.pNuclearNorm p := rfl
 
 end Ideal
 

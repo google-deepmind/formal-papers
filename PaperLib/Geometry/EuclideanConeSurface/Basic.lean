@@ -1,9 +1,12 @@
 module
 
+public import Mathlib.Analysis.Complex.Circle
 public import PaperLib.Analysis.CoronaCauchyBeltrami.RiemannUniformization
 public import PaperLib.Topology.GeometricManifolds.Developing
 
+import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.Topology
 
 /-!
@@ -493,14 +496,14 @@ structure EuclideanConeSurface (M : Type*) [TopologicalSpace M] [ChartedSpace �
   hasConeChart : ∀ p : M, ∃ (r : ℝ) (e : OpenPartialHomeomorph M ℂ),
     0 < r ∧ e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 M ∧ p ∈ e.source ∧ e p = 0 ∧
     e.target = Metric.ball (0 : ℂ) r ∧ (∀ q ∈ e.source, q ∈ coneSet → q = p) ∧
-    (∀ x : {x : M // x ∉ coneSet}, x.1 ∈ e.source →
+    (∀ x : {x : M // x ∉ coneSet}, x.val ∈ e.source →
       let φ := @chartAt ℂ _ {x : M // x ∉ coneSet} _ flatAtlas x
-      (x.1 ≠ p → ∃ (c : ℂ) (logBranch : ℂ → ℂ), c ≠ 0 ∧
-        ∀ᶠ w in 𝓝 (e x.1), DifferentiableAt ℂ logBranch w ∧
+      (x.val ≠ p → ∃ (c : ℂ) (logBranch : ℂ → ℂ), c ≠ 0 ∧
+        ∀ᶠ w in 𝓝 (e x.val), DifferentiableAt ℂ logBranch w ∧
           Complex.exp (logBranch w) = w ∧
           HasDerivAt (pullbackChart coneSet e φ)
             (c * Complex.exp (((coneAngle p / (2 * Real.pi) - 1 : ℝ) : ℂ) * logBranch w)) w) ∧
-      (x.1 = p → ∃ c : ℂ, c ≠ 0 ∧
+      (x.val = p → ∃ c : ℂ, c ≠ 0 ∧
         ∀ᶠ w in 𝓝 (0 : ℂ), HasDerivAt (pullbackChart coneSet e φ) c w))
 
 namespace EuclideanConeSurface
@@ -626,16 +629,16 @@ theorem deriv_pullbackFlatChart_eq_rot_mul (S : EuclideanConeSurface M)
 ambient Riemann surface chart `chartAt ℂ x.1` of `M`. -/
 theorem hasDerivAt_pullbackFlatChart_ambient (S : EuclideanConeSurface M) (x : S.SmoothLocus) :
     ∃ c : ℂ, c ≠ 0 ∧
-      HasDerivAt (S.pullbackFlatChart (chartAt ℂ x.1) x) c (chartAt ℂ x.1 x.1) := by
-  obtain ⟨_, e, _, he_max, hx_e, hex, _, _, h_deriv⟩ := S.hasConeChart x.1
+      HasDerivAt (S.pullbackFlatChart (chartAt ℂ x.val) x) c (chartAt ℂ x.val x.val) := by
+  obtain ⟨_, e, _, he_max, hx_e, hex, _, _, h_deriv⟩ := S.hasConeChart x.val
   obtain ⟨c₁, hc₁_ne, hc₁_ev⟩ := (h_deriv x hx_e).2 rfl
-  set τ := (chartAt ℂ x.1).symm.trans e; set z₀ := chartAt ℂ x.1 x.1
+  set τ := (chartAt ℂ x.val).symm.trans e; set z₀ := chartAt ℂ x.val x.val
   have hτ_mem : τ ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 ℂ :=
     (contDiffGroupoid 1 𝓘(ℂ)).mem_maximalAtlas_of_mem_groupoid
-      (IsManifold.compatible_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas x.1) he_max)
+      (IsManifold.compatible_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas x.val) he_max)
   have hz₀_src : z₀ ∈ τ.source := by simp [τ, z₀, mem_chart_source, hx_e]
   have hτz₀ : τ z₀ = 0 := by
-    simp [τ, z₀, (chartAt ℂ x.1).left_inv (mem_chart_source ℂ x.1), hex]
+    simp [τ, z₀, (chartAt ℂ x.val).left_inv (mem_chart_source ℂ x.val), hex]
   have hτ_diff : DifferentiableAt ℂ τ z₀ :=
     (contMDiffAt_iff_contDiffAt.mp (contMDiffAt_of_mem_maximalAtlas hτ_mem hz₀_src))
       |>.differentiableAt one_ne_zero
@@ -650,15 +653,15 @@ theorem hasDerivAt_pullbackFlatChart_ambient (S : EuclideanConeSurface M) (x : S
     rwa [h0, mul_zero] at h1
   have hflat_deriv : HasDerivAt (S.pullbackFlatChart e x) c₁ (τ z₀) := by
     rw [hτz₀, pullbackFlatChart_eq]; exact hc₁_ev.self_of_nhds
-  have hev_eq : S.pullbackFlatChart (chartAt ℂ x.1) x =ᶠ[𝓝 z₀]
+  have hev_eq : S.pullbackFlatChart (chartAt ℂ x.val) x =ᶠ[𝓝 z₀]
       fun w ↦ S.pullbackFlatChart e x (τ w) := by
-    have hx_left : (chartAt ℂ x.1).symm z₀ ∉ S.coneSet := by
-      simpa [z₀, (chartAt ℂ x.1).left_inv (mem_chart_source ℂ x.1)] using x.2
+    have hx_left : (chartAt ℂ x.val).symm z₀ ∉ S.coneSet := by
+      simpa [z₀, (chartAt ℂ x.val).left_inv (mem_chart_source ℂ x.val)] using x.property
     filter_upwards [τ.open_source.mem_nhds hz₀_src,
-      ((chartAt ℂ x.1).continuousAt_symm (mem_chart_target ℂ x.1)).eventually
+      ((chartAt ℂ x.val).continuousAt_symm (mem_chart_target ℂ x.val)).eventually
         (S.isOpen_compl_coneSet.mem_nhds hx_left)] with w hwτ hwnot
-    have hsymm : e.symm (τ w) = (chartAt ℂ x.1).symm w := e.left_inv hwτ.2
-    rw [S.pullbackFlatChart_apply_of_not_mem (chartAt ℂ x.1) x hwnot,
+    have hsymm : e.symm (τ w) = (chartAt ℂ x.val).symm w := e.left_inv hwτ.2
+    rw [S.pullbackFlatChart_apply_of_not_mem (chartAt ℂ x.val) x hwnot,
       S.pullbackFlatChart_apply_of_not_mem e x (hsymm ▸ hwnot)]
     exact congrArg (chartAt ℂ x) (Subtype.ext hsymm.symm)
   exact ⟨c₁ * deriv τ z₀, mul_ne_zero hc₁_ne hderiv_τ_ne,
@@ -766,28 +769,28 @@ private theorem logBranch_sub_eq_two_pi_I_mul_sub {ρ : ℝ} (hρ : 0 < ρ)
       2 * Real.pi * Complex.I * ((b : ℝ) - (a : ℝ)) := by
   have hz_cont : Continuous (circleParam ρ) := continuous_const.mul
     (Complex.continuous_exp.comp (continuous_const.mul
-      (Complex.continuous_ofReal.comp continuous_subtype_val)))
+      (Complex.continuous_ofReal.comp continuous_subtypeVal)))
   let c2piI : ℂ := 2 * Real.pi * Complex.I
   have hc2piI_ne : c2piI ≠ 0 :=
     mul_ne_zero (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
       Complex.I_ne_zero
   let q : Icc a b → ℂ := fun t ↦
-    (logBranch (circleParam ρ t.1) - ((Real.log ρ : ℂ) + c2piI * (t.1 : ℝ))) / c2piI
+    (logBranch (circleParam ρ t.val) - ((Real.log ρ : ℂ) + c2piI * (t.val : ℝ))) / c2piI
   have hq_cont : Continuous q := by
     refine Continuous.div_const (Continuous.sub ?_ (continuous_const.add
       (continuous_const.mul (Complex.continuous_ofReal.comp
-        (continuous_subtype_val.comp continuous_subtype_val))))) c2piI
+        (continuous_subtypeVal.comp continuous_subtypeVal))))) c2piI
     exact continuous_iff_continuousAt.mpr fun t ↦
-      ContinuousAt.comp (g := logBranch) (f := fun s : Icc a b ↦ circleParam ρ s.1)
-        (hlog t.1 t.2).1.continuousAt (hz_cont.comp continuous_subtype_val).continuousAt
+      ContinuousAt.comp (g := logBranch) (f := fun s : Icc a b ↦ circleParam ρ s.val)
+        (hlog t.val t.property).1.continuousAt (hz_cont.comp continuous_subtypeVal).continuousAt
   have hq_int : ∀ t : Icc a b, ∃ k : ℤ, q t = (k : ℂ) := fun t ↦ by
     obtain ⟨k, hk⟩ := Complex.exp_eq_exp_iff_exists_int.mp <|
-      show Complex.exp (logBranch (circleParam ρ t.1)) =
-          Complex.exp ((Real.log ρ : ℂ) + c2piI * (t.1 : ℝ)) by
-        rw [(hlog t.1 t.2).2, circleParam, Complex.exp_add, ← Complex.ofReal_exp,
+      show Complex.exp (logBranch (circleParam ρ t.val)) =
+          Complex.exp ((Real.log ρ : ℂ) + c2piI * (t.val : ℝ)) by
+        rw [(hlog t.val t.property).2, circleParam, Complex.exp_add, ← Complex.ofReal_exp,
           Real.exp_log hρ]
     refine ⟨k, ?_⟩; dsimp only [q]
-    have hsub : logBranch (circleParam ρ t.1) - ((Real.log ρ : ℂ) + c2piI * (t.1 : ℝ)) =
+    have hsub : logBranch (circleParam ρ t.val) - ((Real.log ρ : ℂ) + c2piI * (t.val : ℝ)) =
         (k : ℂ) * c2piI := by rw [hk]; ring
     rw [hsub, mul_div_cancel_right₀ _ hc2piI_ne]
   have hq_lc : IsLocallyConstant q := by
@@ -832,7 +835,7 @@ private theorem telescoping_ratio_prod {m : ℕ} {α : ℝ} (part : unitInterval
         phaseFactor α (part.t 0) (part.t (Fin.last m)) := by
   suffices h : ∀ (r : ℕ) (hr : r ≤ m),
       (List.ofFn fun j : Fin (r + 1) ↦
-        let kj : Fin (m + 1) := ⟨j.1, by omega⟩
+        let kj : Fin (m + 1) := ⟨j.val, by omega⟩
         D kj.castSucc (part.t kj) / D kj.succ (part.t kj)).prod =
       D 0 (part.t 0) / D (⟨r, Nat.lt_succ_of_le hr⟩ : Fin (m + 1)).succ
         (part.t ⟨r, Nat.lt_succ_of_le hr⟩) *
@@ -894,7 +897,7 @@ theorem circleExp_curvature_mem_rotHolonomyGroup (S : EuclideanConeSurface M)
   let zLoop : I → ℂ := circleParam ρ
   have hz_cont : Continuous zLoop := continuous_const.mul
     (Complex.continuous_exp.comp (continuous_const.mul
-      (Complex.continuous_ofReal.comp continuous_subtype_val)))
+      (Complex.continuous_ofReal.comp continuous_subtypeVal)))
   have hz_norm : ∀ t : I, ‖zLoop t‖ = ρ := fun t ↦ by
     have hre : (2 * Real.pi * Complex.I * (t : ℝ)) =
         ((2 * Real.pi * (t : ℝ) : ℝ) : ℂ) * Complex.I := by push_cast; ring
@@ -938,8 +941,8 @@ theorem circleExp_curvature_mem_rotHolonomyGroup (S : EuclideanConeSurface M)
         HasDerivAt (S.pullbackFlatChart e (γ s))
           (c * Complex.exp (((α : ℝ) : ℂ) * logBranch w)) w := fun s ↦ by
     obtain ⟨c, logBranch, hc_ne, hev⟩ :=
-      (h_deriv (γ s) (e.map_target (hz_tgt s))).1 fun h ↦ (γ s).2 (h ▸ hp)
-    rw [show e (γ s).1 = zLoop s from e.right_inv (hz_tgt s)] at hev
+      (h_deriv (γ s) (e.map_target (hz_tgt s))).1 fun h ↦ (γ s).property (h ▸ hp)
+    rw [show e (γ s).val = zLoop s from e.right_inv (hz_tgt s)] at hev
     obtain ⟨W, hW_prop, hW_open, hzW⟩ := eventually_nhds_iff.mp hev
     exact ⟨c, logBranch, W, hc_ne, hW_open, hzW, fun w hw ↦ by
       rw [pullbackFlatChart_eq]; exact hW_prop w hw⟩
@@ -949,11 +952,11 @@ theorem circleExp_curvature_mem_rotHolonomyGroup (S : EuclideanConeSurface M)
   have hUcov_nhds : ∀ s : I, ∃ i : I, γ ⁻¹' Ucov i ∈ 𝓝 s := fun s ↦ ⟨s, by
     have hopen : IsOpen (Ucov s) := (chartAt ℂ (γ s)).open_source.inter
       ((e.continuousOn.isOpen_inter_preimage e.open_source (hWLoc_open s)).preimage
-        continuous_subtype_val)
+        continuous_subtypeVal)
     refine (hopen.preimage γ.continuous).mem_nhds ⟨mem_chart_source ℂ (γ s),
       e.map_target (hz_tgt s), ?_⟩
-    change e (γ s).1 ∈ WLoc s
-    rw [show e (γ s).1 = zLoop s from e.right_inv (hz_tgt s)]; exact hzWLoc s⟩
+    change e (γ s).val ∈ WLoc s
+    rw [show e (γ s).val = zLoop s from e.right_inv (hz_tgt s)]; exact hzWLoc s⟩
   obtain ⟨m, tSeq, ht0, htm, hmono, hcov⟩ := γ.exists_monotone_range_subpath_subset hUcov_nhds
   choose idx hidx using hcov
   let part : unitInterval.Partition m := ⟨tSeq, hmono, ht0, htm⟩
@@ -1057,10 +1060,10 @@ private theorem exists_local_logBranch {z₀ : ℂ} (hz₀ : z₀ ≠ 0) :
 
 private theorem hasGroupoid_markedComplexTorus_translation (τ : ℍ) :
     HasGroupoid (Complex.MarkedComplexTorus τ) (smulGroupoid (Multiplicative ℂ) ℂ) :=
-  (isAddQuotientCoveringMap_quotientMk_of_properlyDiscontinuousVAdd
-    (G := Complex.periodLattice τ) (E := ℂ)).isCoveringMap.isLocalHomeomorph
+  (isLocalHomeomorph_quotientMk_of_properlyDiscontinuousVAdd
+    (G := Complex.periodLattice τ) (E := ℂ))
     |>.hasGroupoid_smulGroupoid_chartedSpaceOfRightInverse
-      Quotient.mk_surjective.hasRightInverse.choose_spec fun z w h ↦ by
+      Quotient.out_eq fun z w h ↦ by
         obtain ⟨γ, hγ⟩ := Quotient.exact h.symm
         exact ⟨Multiplicative.ofAdd (γ : ℂ), hγ,
           Eventually.of_forall fun y ↦ Quotient.sound ⟨γ, rfl⟩⟩
@@ -1078,11 +1081,11 @@ def emptyConeHomeomorph (M : Type*) [TopologicalSpace M] :
   invFun x := ⟨x, Finset.notMem_empty x⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  continuous_toFun := continuous_subtype_val
+  continuous_toFun := continuous_subtypeVal
   continuous_invFun := continuous_id.subtype_mk _
 
 @[simp, grind =] theorem emptyConeHomeomorph_apply {M : Type*} [TopologicalSpace M]
-    (x : {x : M // x ∉ (∅ : Finset M)}) : emptyConeHomeomorph M x = x.1 := (rfl)
+    (x : {x : M // x ∉ (∅ : Finset M)}) : emptyConeHomeomorph M x = x.val := (rfl)
 
 @[simp, grind =] theorem emptyConeHomeomorph_symm_apply {M : Type*} [TopologicalSpace M]
     (x : M) : (emptyConeHomeomorph M).symm x = ⟨x, Finset.notMem_empty x⟩ := (rfl)
@@ -1097,15 +1100,13 @@ def flatMarkedComplexTorusConeSurface (τ : ℍ) :
   coneAngle_pos _ := by positivity
   coneAngle_eq_two_pi_of_not_mem _ _ := rfl
   coneAngle_ne_two_pi_of_mem _ hp := (Finset.notMem_empty _ hp).elim
-  flatAtlas :=
-    (emptyConeHomeomorph (Complex.MarkedComplexTorus τ)).isLocalHomeomorph.chartedSpaceComap
-  hasGroupoid_flat := by
-    have := hasGroupoid_markedComplexTorus_euclidean τ
-    exact (emptyConeHomeomorph
-      (Complex.MarkedComplexTorus τ)).isLocalHomeomorph.hasGroupoid_chartedSpaceComap
+  flatAtlas := (emptyConeHomeomorph (Complex.MarkedComplexTorus τ)).pullbackChartedSpace
+  hasGroupoid_flat :=
+    letI := hasGroupoid_markedComplexTorus_euclidean τ
+    (emptyConeHomeomorph (Complex.MarkedComplexTorus τ)).pullback_hasGroupoid
       (smulGroupoid EuclideanMotion2D ℂ)
   hasConeChart p := by
-    let hp := (emptyConeHomeomorph (Complex.MarkedComplexTorus τ)).isLocalHomeomorph
+    let pHomeo := emptyConeHomeomorph (Complex.MarkedComplexTorus τ)
     let c := chartAt ℂ p
     obtain ⟨r, hr_pos, hball⟩ :=
       Metric.isOpen_iff.mp c.open_target (c p) (mem_chart_target ℂ p)
@@ -1154,37 +1155,36 @@ def flatMarkedComplexTorusConeSurface (τ : ℍ) :
         exact ⟨hw_e0, e0.map_target hw_e0, by simpa [e0.right_inv hw_e0] using hw⟩
     refine ⟨r, e, hr_pos, he_max, hp_src, hep, he_tgt,
       fun _ _ hq ↦ (Finset.notMem_empty _ hq).elim, fun x hx ↦ ?_⟩
-    have htrans_ev : ∀ᶠ w in 𝓝 (e x.1),
+    have htrans_ev : ∀ᶠ w in 𝓝 (e x.val),
         HasDerivAt (pullbackChart ∅ e
           (@chartAt ℂ _ {y : Complex.MarkedComplexTorus τ // y ∉ (∅ : Finset _)} _
-            hp.chartedSpaceComap x)) 1 w := by
-      have hx_c : x.1 ∈ c.source := hx.1.1
+            pHomeo.pullbackChartedSpace x)) 1 w := by
+      have hx_c : x.val ∈ c.source := hx.1.1
       obtain ⟨g, hg⟩ := hasGroupoid_smulGroupoid_iff.mp
         (hasGroupoid_markedComplexTorus_translation τ) c (chart_mem_atlas ℂ p)
-        (chartAt ℂ x.1) (chart_mem_atlas ℂ x.1) (c x.1) (by simp [c, mem_chart_source, hx_c])
-      have hshift_tendsto : Tendsto (fun w : ℂ ↦ w + c p) (𝓝 (e x.1)) (𝓝 (c x.1)) := by
-        rw [show c x.1 = e x.1 + c p by simp [e, e0, shift, shiftHomeo, c]]
+        (chartAt ℂ x.val) (chart_mem_atlas ℂ x.val) (c x.val) (by simp [c, mem_chart_source, hx_c])
+      have hshift_tendsto : Tendsto (fun w : ℂ ↦ w + c p) (𝓝 (e x.val)) (𝓝 (c x.val)) := by
+        rw [show c x.val = e x.val + c p by simp [e, e0, shift, shiftHomeo, c]]
         exact (continuousAt_id.add continuousAt_const).tendsto
       have hev_eq :
           pullbackChart ∅ e
             (@chartAt ℂ _ {y : Complex.MarkedComplexTorus τ // y ∉ (∅ : Finset _)} _
-              hp.chartedSpaceComap x)
-            =ᶠ[𝓝 (e x.1)] fun w ↦ w + (c p + g.toAdd) := by
+              pHomeo.pullbackChartedSpace x)
+            =ᶠ[𝓝 (e x.val)] fun w ↦ w + (c p + g.toAdd) := by
         filter_upwards [Metric.isOpen_ball.mem_nhds (he_tgt ▸ e.map_source hx),
           hshift_tendsto.eventually hg] with w _ hgw
-        rw [pullbackChart_apply_of_not_mem (Finset.notMem_empty _),
-          hp.chartAt_chartedSpaceComap_apply]
-        change chartAt ℂ x.1 (e.symm w) = w + (c p + g.toAdd)
+        rw [pullbackChart_apply_of_not_mem (Finset.notMem_empty _)]
+        change chartAt ℂ x.val (e.symm w) = w + (c p + g.toAdd)
         rw [show e.symm w = c.symm (w + c p) by simp [e, e0, shift, shiftHomeo]]
-        have hgw' : chartAt ℂ x.1 (c.symm (w + c p)) = g.toAdd + (w + c p) := hgw
+        have hgw' : chartAt ℂ x.val (c.symm (w + c p)) = g.toAdd + (w + c p) := hgw
         rw [hgw']; ring
       obtain ⟨W, hW_eq, hW_open, hexW⟩ := eventually_nhds_iff.mp hev_eq
       filter_upwards [hW_open.mem_nhds hexW] with w hw
       exact ((hasDerivAt_id w).add_const (c p + g.toAdd)).congr_of_eventuallyEq
         (Filter.eventuallyEq_of_mem (hW_open.mem_nhds hw) hW_eq)
     refine ⟨fun hne ↦ ?_, fun heq ↦ ?_⟩
-    · obtain ⟨logBranch, hlog⟩ := exists_local_logBranch (z₀ := e x.1) fun h0 ↦ hne <| by
-        calc x.1 = e.symm (e x.1) := (e.left_inv hx).symm
+    · obtain ⟨logBranch, hlog⟩ := exists_local_logBranch (z₀ := e x.val) fun h0 ↦ hne <| by
+        calc x.val = e.symm (e x.val) := (e.left_inv hx).symm
           _ = e.symm (e p) := by rw [h0, hep]
           _ = p := e.left_inv hp_src
       refine ⟨1, logBranch, one_ne_zero, ?_⟩
@@ -1207,21 +1207,13 @@ def flatMarkedComplexTorusConeSurface (τ : ℍ) :
 
 private theorem flatMarkedComplexTorusConeSurface_mem_chart_source (τ : ℍ)
     {a z : (flatMarkedComplexTorusConeSurface τ).SmoothLocus} (ha : z ∈ (chartAt ℂ a).source) :
-    z.1 ∈ (chartAt ℂ a.1).source := by
-  let hp := (emptyConeHomeomorph (Complex.MarkedComplexTorus τ)).isLocalHomeomorph
-  have ha' : (⟨z.1, Finset.notMem_empty z.1⟩ :
-      {x : Complex.MarkedComplexTorus τ // x ∉ (∅ : Finset _)}) ∈
-      (@chartAt ℂ _ _ _ hp.chartedSpaceComap ⟨a.1, Finset.notMem_empty a.1⟩).source := ha
-  rw [hp.chartAt_chartedSpaceComap, OpenPartialHomeomorph.trans_source,
-    hp.localInverseAt_symm] at ha'
-  exact ha'.2
+    z.val ∈ (chartAt ℂ a.val).source :=
+  ha
 
 private theorem flatMarkedComplexTorusConeSurface_chart_apply (τ : ℍ)
     (a w : (flatMarkedComplexTorusConeSurface τ).SmoothLocus) :
-    chartAt ℂ a w = chartAt ℂ a.1 w.1 :=
-  (emptyConeHomeomorph (Complex.MarkedComplexTorus τ)).isLocalHomeomorph
-    |>.chartAt_chartedSpaceComap_apply ⟨a.1, Finset.notMem_empty a.1⟩
-      ⟨w.1, Finset.notMem_empty w.1⟩
+    chartAt ℂ a w = chartAt ℂ a.val w.val :=
+  rfl
 
 /-- The flat marked complex torus has trivial rotational holonomy (`⊥ ≤ Circle`). -/
 theorem flatMarkedComplexTorusConeSurface_rotHolonomyGroup (τ : ℍ)
@@ -1234,16 +1226,17 @@ theorem flatMarkedComplexTorusConeSurface_rotHolonomyGroup (τ : ℍ)
     have ha_c := flatMarkedComplexTorusConeSurface_mem_chart_source τ ha
     have hb_c := flatMarkedComplexTorusConeSurface_mem_chart_source τ hb
     obtain ⟨g, hg⟩ := hasGroupoid_smulGroupoid_iff.mp
-      (hasGroupoid_markedComplexTorus_translation τ) (chartAt ℂ a.1) (chart_mem_atlas ℂ a.1)
-      (chartAt ℂ b.1) (chart_mem_atlas ℂ b.1) (chartAt ℂ a.1 z.1) (by simp [ha_c, hb_c])
+      (hasGroupoid_markedComplexTorus_translation τ)
+      (chartAt ℂ a.val) (chart_mem_atlas ℂ a.val)
+      (chartAt ℂ b.val) (chart_mem_atlas ℂ b.val) (chartAt ℂ a.val z.val) (by simp [ha_c, hb_c])
     have hev : chartAt ℂ b =ᶠ[𝓝 z]
         fun w ↦ EuclideanMotion2D.translation g.toAdd • chartAt ℂ a w := by
-      have hopen := ((chartAt ℂ a.1).open_source.preimage continuous_subtype_val).mem_nhds ha_c
-      filter_upwards [(((chartAt ℂ a.1).continuousAt ha_c).comp
-        continuous_subtype_val.continuousAt).eventually hg, hopen] with w hgw hwa
-      have hgw' : chartAt ℂ b.1 ((chartAt ℂ a.1).symm (chartAt ℂ a.1 w.1)) =
-          g.toAdd + chartAt ℂ a.1 w.1 := hgw
-      rw [(chartAt ℂ a.1).left_inv hwa] at hgw'
+      have hopen := ((chartAt ℂ a.val).open_source.preimage continuous_subtypeVal).mem_nhds ha_c
+      filter_upwards [(((chartAt ℂ a.val).continuousAt ha_c).comp
+        continuous_subtypeVal.continuousAt).eventually hg, hopen] with w hgw hwa
+      have hgw' : chartAt ℂ b.val ((chartAt ℂ a.val).symm (chartAt ℂ a.val w.val)) =
+          g.toAdd + chartAt ℂ a.val w.val := hgw
+      rw [(chartAt ℂ a.val).left_inv hwa] at hgw'
       rw [EuclideanMotion2D.translation_smul, flatMarkedComplexTorusConeSurface_chart_apply τ b w,
         flatMarkedComplexTorusConeSurface_chart_apply τ a w, hgw', add_comm]
     rw [(chartTransitionAt_eq_iff (G := EuclideanMotion2D) (X := ℂ) ha hb).mpr hev,

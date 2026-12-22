@@ -92,7 +92,7 @@ private lemma relCarrier_openCell [T2Space E] (Y : hG.CofiniteSubcomplex) (k : �
     let : RelCWComplex (relCarrier hG Y) (Y.sub : Set E) := relCarrierCW hG Y
     let : CWComplex (p ⁻¹' (univ : Set B)) := hG.preimageCW
     openCell (C := relCarrier hG Y) (D := (Y.sub : Set E)) k i =
-      openCell (C := p ⁻¹' (univ : Set B)) (D := ∅) k ((relCarrierCellEquiv hG Y k i).1) :=
+      openCell (C := p ⁻¹' (univ : Set B)) (D := ∅) k ((relCarrierCellEquiv hG Y k i).val) :=
   let : CWComplex (p ⁻¹' (univ : Set B)) := hG.preimageCW
   Y.sub.openCell_relCWComplex k i
 
@@ -101,7 +101,7 @@ private lemma relCarrier_map [T2Space E] (Y : hG.CofiniteSubcomplex) (n : ℕ)
     let : RelCWComplex (relCarrier hG Y) (Y.sub : Set E) := relCarrierCW hG Y
     let : CWComplex (p ⁻¹' (univ : Set B)) := hG.preimageCW
     map (C := relCarrier hG Y) (D := (Y.sub : Set E)) n i =
-      map (C := p ⁻¹' (univ : Set B)) (D := ∅) n ((relCarrierCellEquiv hG Y n i).1) :=
+      map (C := p ⁻¹' (univ : Set B)) (D := ∅) n ((relCarrierCellEquiv hG Y n i).val) :=
   let : CWComplex (p ⁻¹' (univ : Set B)) := hG.preimageCW
   Y.sub.map_relCWComplex n i
 
@@ -158,8 +158,8 @@ private lemma cochainEvalBasis_ext {D : Set E} (C : Set E) [RelCWComplex C D] [T
 private lemma isCellular_toRelCarrier [T2Space E] (Y : hG.CofiniteSubcomplex) :
     let : CWComplex (p ⁻¹' (univ : Set B)) := hG.preimageCW
     IsCellular (p ⁻¹' (univ : Set B)) (relCarrier hG Y)
-      (TopCat.ofHom ⟨fun x ↦ ⟨x.1, (mem_relCarrier_iff hG Y).2 x.2⟩,
-        continuous_subtype_val.subtype_mk _⟩) := by
+      (TopCat.ofHom ⟨fun x ↦ ⟨x.val, (mem_relCarrier_iff hG Y).2 x.property⟩,
+        continuous_subtypeVal.subtype_mk _⟩) := by
   dsimp only
   let : CWComplex (p ⁻¹' (univ : Set B)) := hG.preimageCW
   intro n x hx
@@ -169,7 +169,7 @@ private lemma isCellular_toRelCarrier [T2Space E] (Y : hG.CofiniteSubcomplex) :
   · by_cases hc : c ∈ Y.sub.I k
     · exact Or.inl (Y.sub.openCell_subset_of_mem hc hxc)
     · refine Or.inr ⟨k, hk, (relCarrierCellEquiv hG Y k).symm ⟨c, hc⟩, ?_⟩
-      change x.1 ∈ _
+      change x.val ∈ _
       rw [relCarrier_openCell, Equiv.apply_symm_apply]
       exact hxc
 
@@ -177,21 +177,22 @@ private lemma isCellular_relCarrier_of_le [T2Space E] {Y₁ Y₂ : hG.CofiniteSu
     (h : Y₁ ≤ Y₂) :
     IsCellular (D := (Y₂.sub : Set E)) (E := (Y₁.sub : Set E))
       (relCarrier hG Y₂) (relCarrier hG Y₁)
-      (TopCat.ofHom ⟨fun x ↦ ⟨x.1, (mem_relCarrier_iff hG Y₁).2 ((mem_relCarrier_iff hG Y₂).1 x.2)⟩,
-        continuous_subtype_val.subtype_mk _⟩) := by
+      (TopCat.ofHom ⟨fun x ↦ ⟨x.val, (mem_relCarrier_iff hG Y₁).2
+          ((mem_relCarrier_iff hG Y₂).1 x.property)⟩,
+        continuous_subtypeVal.subtype_mk _⟩) := by
   let : CWComplex (p ⁻¹' (univ : Set B)) := hG.preimageCW
   intro n x hx
   rw [Set.mem_ofPred_eq, RelCWComplex.mem_skeletonLT_iff] at hx ⊢
   rcases hx with hx2 | ⟨k, hk, c, hxc⟩
   · exact Or.inl (h hx2)
-  · have hxc' : x.1 ∈ openCell (C := p ⁻¹' (univ : Set B)) (D := ∅) k
-        (relCarrierCellEquiv hG Y₂ k c).1 :=
+  · have hxc' : x.val ∈ openCell (C := p ⁻¹' (univ : Set B)) (D := ∅) k
+        (relCarrierCellEquiv hG Y₂ k c).val :=
       by simpa only [relCarrier_openCell] using hxc
-    by_cases hc : (relCarrierCellEquiv hG Y₂ k c).1 ∈ Y₁.sub.I k
+    by_cases hc : (relCarrierCellEquiv hG Y₂ k c).val ∈ Y₁.sub.I k
     · exact Or.inl (Y₁.sub.openCell_subset_of_mem hc hxc')
     · refine Or.inr ⟨k, hk, (relCarrierCellEquiv hG Y₁ k).symm
-        ⟨(relCarrierCellEquiv hG Y₂ k c).1, hc⟩, ?_⟩
-      change x.1 ∈ _
+        ⟨(relCarrierCellEquiv hG Y₂ k c).val, hc⟩, ?_⟩
+      change x.val ∈ _
       rw [relCarrier_openCell, Equiv.apply_symm_apply]
       exact hxc'
 
@@ -203,14 +204,15 @@ private def relComplexBasePairIso [T2Space E] (Y : hG.CofiniteSubcomplex) :
     relCarrier_skeletonLT_zero hG Y
   let f : complexBasePair (D := (Y.sub : Set E)) (relCarrier hG Y) ⟶
       TopPair.ofSubset (X := TopCat.of E) (Y.sub : Set E) :=
-    TopPair.ofHom (TopCat.ofHom ⟨fun x ↦ x.1, continuous_subtype_val⟩)
-      (TopCat.ofHom ⟨fun x ↦ ⟨x.1, hbase.subset x.2⟩, continuous_subtype_val.subtype_mk _⟩)
+    TopPair.ofHom (TopCat.ofHom ⟨fun x ↦ x.val, continuous_subtypeVal⟩)
+      (TopCat.ofHom ⟨fun x ↦ ⟨x.val, hbase.subset x.property⟩, continuous_subtypeVal.subtype_mk _⟩)
       (by ext; rfl)
   let g : TopPair.ofSubset (X := TopCat.of E) (Y.sub : Set E) ⟶
       complexBasePair (D := (Y.sub : Set E)) (relCarrier hG Y) :=
     TopPair.ofHom (TopCat.ofHom ⟨fun x ↦ ⟨x, (mem_relCarrier_iff hG Y).2 trivial⟩,
         continuous_id.subtype_mk _⟩)
-      (TopCat.ofHom ⟨fun x ↦ ⟨x.1, hbase.symm.subset x.2⟩, continuous_subtype_val.subtype_mk _⟩)
+      (TopCat.ofHom ⟨fun x ↦ ⟨x.val, hbase.symm.subset x.property⟩,
+          continuous_subtypeVal.subtype_mk _⟩)
       (by ext; rfl)
   ⟨f, g, by ext : 1 <;> ext <;> rfl, by ext : 1 <;> ext <;> rfl⟩
 
@@ -275,12 +277,12 @@ private lemma cellularChainGroupMap_toRelCarrier_of_mem [T2Space E] (Y : hG.Cofi
     skeletonPairMap (D := ∅) (E := (Y.sub : Set E)) (p ⁻¹' (univ : Set B)) (relCarrier hG Y)
       (isCellular_toRelCarrier hG Y) n)
   have hf₀_mem : ∀ x : TopCat.disk.{w} n,
-      (f₀ x).1 ∈ skeletonLT (D := (Y.sub : Set E)) (relCarrier hG Y) (n : ℕ∞) := by
+      (f₀ x).val ∈ skeletonLT (D := (Y.sub : Set E)) (relCarrier hG Y) (n : ℕ∞) := by
     intro x
     refine skeletonLT_mono (C := relCarrier hG Y) (D := (Y.sub : Set E))
       (by simp : (0 : ℕ∞) ≤ n) ?_
     rw [relCarrier_skeletonLT_zero hG Y]
-    have hf₀_eq : (f₀ x).1 = @map E _ (p ⁻¹' (univ : Set B)) ∅ hG.preimageRelCW n c
+    have hf₀_eq : (f₀ x).val = @map E _ (p ⁻¹' (univ : Set B)) ∅ hG.preimageRelCW n c
         ((EuclideanSpace.equiv (Fin n) ℝ).unitBallHomeomorph x.down) := by
       dsimp only [f₀]
       erw [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply, skeletonPairMap_fst]
@@ -290,21 +292,21 @@ private lemma cellularChainGroupMap_toRelCarrier_of_mem [T2Space E] (Y : hG.Cofi
     rw [hf₀_eq]
     refine Y.sub.closedCell_subset_of_mem hc ⟨_, ?_, rfl⟩
     exact (EuclideanSpace.equiv (Fin n) ℝ).image_unitBallHomeomorph_closedBall ▸
-      Set.mem_image_of_mem _ x.down.2
+      Set.mem_image_of_mem _ x.down.property
   let φ_snd : TopCat.disk.{w} n ⟶
       (skeletonPair (D := (Y.sub : Set E)) (relCarrier hG Y) n).snd :=
-    TopCat.ofHom ⟨fun x ↦ ⟨(f₀ x).1, hf₀_mem x⟩,
-      (continuous_subtype_val.comp f₀.hom.continuous).subtype_mk _⟩
+    TopCat.ofHom ⟨fun x ↦ ⟨(f₀ x).val, hf₀_mem x⟩,
+      (continuous_subtypeVal.comp f₀.hom.continuous).subtype_mk _⟩
   let g₂ : P_self ⟶ skeletonPair (D := (Y.sub : Set E)) (relCarrier hG Y) n :=
     TopPair.ofHom (φ_snd ≫ (skeletonPair (D := (Y.sub : Set E)) (relCarrier hG Y) n).map)
-      (TopCat.ofHom ⟨fun x ↦ φ_snd x.1, φ_snd.hom.continuous.comp continuous_subtype_val⟩)
+      (TopCat.ofHom ⟨fun x ↦ φ_snd x.val, φ_snd.hom.continuous.comp continuous_subtypeVal⟩)
       (by ext; rfl)
   have hfac : characteristicCellPairMap (D := ∅) (p ⁻¹' (univ : Set B)) c ≫
       skeletonPairMap (D := ∅) (E := (Y.sub : Set E)) (p ⁻¹' (univ : Set B)) (relCarrier hG Y)
         (isCellular_toRelCarrier hG Y) n = g₁ ≫ g₂ :=
     TopPair.hom_ext_of_fst _ (TopCat.ext fun x ↦ Subtype.ext (by
-      change (f₀ x).1 =
-        ((φ_snd ≫ (skeletonPair (D := (Y.sub : Set E)) (relCarrier hG Y) n).map) x).1
+      change (f₀ x).val =
+        ((φ_snd ≫ (skeletonPair (D := (Y.sub : Set E)) (relCarrier hG Y) n).map) x).val
       rfl))
   rw [hfac, TopPair.singularHomologyMap_comp]
   have hz := isZero_singularHomology_selfPair R (TopCat.disk.{w} n) n
@@ -381,23 +383,23 @@ private def cofiniteCochainPullbackEquiv [T2Space E] (Y : hG.CofiniteSubcomplex)
       map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul _ _ _) }
     ⟨fun ψ₁ ψ₂ h ↦ cochainEvalBasis_ext R (D := (Y.sub : Set E)) (relCarrier hG Y) n fun c ↦ by
-        have hv := congrArg (fun φ ↦ cochainEvalBasis R (D := ∅) (p ⁻¹' (univ : Set B)) n φ.1
-          (relCarrierCellEquiv hG Y n c).1) h
+        have hv := congrArg (fun φ ↦ cochainEvalBasis R (D := ∅) (p ⁻¹' (univ : Set B)) n φ.val
+          (relCarrierCellEquiv hG Y n c).val) h
         classical
         change cochainEvalBasis R (D := ∅) (p ⁻¹' (univ : Set B)) n
-            ((cellularCochainFromRel hG R Y).f n ψ₁) (relCarrierCellEquiv hG Y n c).1 =
+            ((cellularCochainFromRel hG R Y).f n ψ₁) (relCarrierCellEquiv hG Y n c).val =
           cochainEvalBasis R (D := ∅) (p ⁻¹' (univ : Set B)) n
-            ((cellularCochainFromRel hG R Y).f n ψ₂) (relCarrierCellEquiv hG Y n c).1 at hv
+            ((cellularCochainFromRel hG R Y).f n ψ₂) (relCarrierCellEquiv hG Y n c).val at hv
         rw [cellularCochainFromRel_apply_basis, cellularCochainFromRel_apply_basis,
-          dite_eq_right (relCarrierCellEquiv hG Y n c).2,
-          dite_eq_right (relCarrierCellEquiv hG Y n c).2,
+          dite_eq_right (relCarrierCellEquiv hG Y n c).property,
+          dite_eq_right (relCarrierCellEquiv hG Y n c).property,
           Equiv.symm_apply_apply] at hv
         exact hv,
       fun ⟨φ, hφ⟩ ↦ by
         let ψ₀ : ↥(cellularChainGroup (D := (Y.sub : Set E)) (relCarrier hG Y)
             (ModuleCat.of R R) n) →ₗ[R] R :=
           bY.constr R fun c ↦ cochainEvalBasis R (D := ∅) (p ⁻¹' (univ : Set B)) n φ
-            (relCarrierCellEquiv hG Y n c).1
+            (relCarrierCellEquiv hG Y n c).val
         let ψ : ((cellularChainComplex (D := (Y.sub : Set E)) (relCarrier hG Y)
             (ModuleCat.of R R)).linearYonedaObj R (ModuleCat.of R R)).X n :=
           eqToHom (cellularChainComplex_X (D := (Y.sub : Set E)) (relCarrier hG Y)
@@ -415,7 +417,7 @@ private def cofiniteCochainPullbackEquiv [T2Space E] (Y : hG.CofiniteSubcomplex)
           erw [← Category.assoc, eqToHom_trans, eqToHom_refl, Category.id_comp]
           change ψ₀ (bY ((relCarrierCellEquiv hG Y n).symm ⟨c, hc⟩)) = _
           refine (bY.constr_basis R (fun d ↦ cochainEvalBasis R (D := ∅)
-            (p ⁻¹' (univ : Set B)) n φ (relCarrierCellEquiv hG Y n d).1)
+            (p ⁻¹' (univ : Set B)) n φ (relCarrierCellEquiv hG Y n d).val)
             ((relCarrierCellEquiv hG Y n).symm ⟨c, hc⟩)).trans ?_
           rw [Equiv.apply_symm_apply]
           rfl⟩
@@ -442,8 +444,8 @@ private def cofiniteCochainDiagram [T2Space E] (Y : hG.CofiniteSubcomplex) :
   { X := fun n ↦ ModuleCat.of R (cofiniteCochainSubmodule hG R Y n)
     d := fun i j ↦ if h : i + 1 = j then
       ModuleCat.ofHom
-        { toFun := fun φ ↦ ⟨K.d i j φ.1, by
-            subst h; exact d_mem_cofiniteCochainSubmodule hG R Y i φ.2⟩
+        { toFun := fun φ ↦ ⟨K.d i j φ.val, by
+            subst h; exact d_mem_cofiniteCochainSubmodule hG R Y i φ.property⟩
           map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
           map_smul' := fun _ _ ↦ Subtype.ext (map_smul _ _ _) }
     else 0
@@ -453,7 +455,7 @@ private def cofiniteCochainDiagram [T2Space E] (Y : hG.CofiniteSubcomplex) :
       refine ModuleCat.hom_ext <| LinearMap.ext fun φ ↦ Subtype.ext ?_
       dsimp only
       rw [dite_eq_left rfl, dite_eq_left rfl]
-      change K.d (i + 1) (i + 2) (K.d i (i + 1) φ.1) = 0
+      change K.d (i + 1) (i + 2) (K.d i (i + 1) φ.val) = 0
       rw [← ConcreteCategory.comp_apply, K.d_comp_d]
       rfl }
 
@@ -572,10 +574,10 @@ private def finSupportCochainComplex [RelCWComplex.Finite (@Set.univ B)] [T2Spac
   { X := fun n ↦ ModuleCat.of R (finSupportCochainSubmodule hG R n)
     d := fun i j ↦ if h : i + 1 = j then
       ModuleCat.ofHom
-        { toFun := fun φ ↦ ⟨K.d i j φ.1, by
+        { toFun := fun φ ↦ ⟨K.d i j φ.val, by
             subst h
-            have hmem : φ.1 ∈ ⨆ Y : hG.CofiniteSubcomplex, cofiniteCochainSubmodule hG R Y i :=
-              (iSup_cofiniteCochainSubmodule hG R i).symm ▸ φ.2
+            have hmem : φ.val ∈ ⨆ Y : hG.CofiniteSubcomplex, cofiniteCochainSubmodule hG R Y i :=
+              (iSup_cofiniteCochainSubmodule hG R i).symm ▸ φ.property
             obtain ⟨Y, hY⟩ := Submodule.mem_iSup_of_directed _
               (fun Y₁ Y₂ ↦ ⟨hG.cofiniteInter Y₁ Y₂,
                 cofiniteCochainSubmodule_mono hG R (hG.left_le_cofiniteInter Y₁ Y₂) i,
@@ -591,7 +593,7 @@ private def finSupportCochainComplex [RelCWComplex.Finite (@Set.univ B)] [T2Spac
       refine ModuleCat.hom_ext <| LinearMap.ext fun φ ↦ Subtype.ext ?_
       dsimp only
       rw [dite_eq_left rfl, dite_eq_left rfl]
-      change K.d (i + 1) (i + 2) (K.d i (i + 1) φ.1) = 0
+      change K.d (i + 1) (i + 2) (K.d i (i + 1) φ.val) = 0
       rw [← ConcreteCategory.comp_apply, K.d_comp_d]
       rfl }
 
@@ -661,7 +663,7 @@ private lemma free_rho_single_apply (g h : G) (a : MonoidAlgebra R G) :
   | add a₁ a₂ ha₁ ha₂ => simp [map_add, ha₁, ha₂]
   | single k r =>
     simp only [Representation.ofMulAction_single, MonoidAlgebra.coeff_single,
-      Finsupp.single_apply, smul_eq_mul, eq_inv_mul_iff_mul_eq]
+      Finsupp.single_apply, smul_eq_mul, inv_mul_eq_iff_eq_mul]
 
 private lemma evalOneLinear_rho (g : G) (x : (Rep.free R G Unit).V) :
     evalOneLinear (G := G) R ((Rep.free R G Unit).ρ g x) = (x ()).coeff g⁻¹ := by
@@ -779,9 +781,10 @@ private def equivariantCochainComponentIso [RelCWComplex.Finite (@Set.univ B)] [
     rcases u with ⟨⟩
     refine (show Function.Injective (MonoidAlgebra.coeff (R := R) (M := G)) from
       fun ⟨_⟩ ⟨_⟩ h ↦ congrArg _ h) (Finsupp.ext fun g ↦ ?_)
-    have hval := congrArg (fun φ ↦ cochainEvalBasis R (p ⁻¹' (univ : Set B)) n φ.1 (g⁻¹ • c)) h
+    have hval := congrArg (fun φ ↦ cochainEvalBasis R (p ⁻¹' (univ : Set B)) n φ.val (g⁻¹ • c)) h
     have heval : ∀ Φ : (cellularChainComplexRep (univ : Set B) hG R).X n ⟶ Rep.free R G Unit,
-        cochainEvalBasis R (p ⁻¹' (univ : Set B)) n (equivariantCochainToFun hG R n Φ).1 (g⁻¹ • c) =
+        cochainEvalBasis R (p ⁻¹' (univ : Set B)) n (equivariantCochainToFun hG R n Φ).val
+            (g⁻¹ • c) =
           ((eRep.hom ≫ Φ).hom (b c) ()).coeff g := fun Φ ↦ by
       change evalOneLinear (G := G) R ((eRep.hom ≫ Φ).hom
         (eChain.hom (eChain.inv (b (g⁻¹ • c))))) = _
@@ -827,7 +830,7 @@ private lemma equivariantCochainComponentIso_hom_apply [RelCWComplex.Finite (@Se
     (Φ : ((cellularChainComplexRep (univ : Set B) hG R).linearYonedaObj
       R (Rep.free R G Unit)).X n) :
     let : CWComplex (p ⁻¹' (univ : Set B)) := hG.preimageCW
-    ((equivariantCochainComponentIso hG R n).hom Φ).1 =
+    ((equivariantCochainComponentIso hG R n).hom Φ).val =
       eqToHom (cellularChainComplex_X (p ⁻¹' (univ : Set B)) (ModuleCat.of R R) n) ≫
         ModuleCat.ofHom ((evalOneLinear (G := G) R).comp
           (eqToHom (cellularChainComplexRep_X (univ : Set B) hG R n).symm ≫
@@ -845,10 +848,10 @@ private def equivariantCochainIsoFinSupport [RelCWComplex.Finite (@Set.univ B)] 
   rw [dite_eq_left rfl]
   refine Subtype.ext ?_
   change ((cellularChainComplex (p ⁻¹' (univ : Set B)) (ModuleCat.of R R)).linearYonedaObj
-      R (ModuleCat.of R R) |>.d i (i + 1)) ((equivariantCochainComponentIso hG R i).hom Φ).1 =
+      R (ModuleCat.of R R) |>.d i (i + 1)) ((equivariantCochainComponentIso hG R i).hom Φ).val =
     ((equivariantCochainComponentIso hG R (i + 1)).hom
       (((cellularChainComplexRep (univ : Set B) hG R).linearYonedaObj
-        R (Rep.free R G Unit)).d i (i + 1) Φ)).1
+        R (Rep.free R G Unit)).d i (i + 1) Φ)).val
   rw [equivariantCochainComponentIso_hom_apply, equivariantCochainComponentIso_hom_apply]
   refine ModuleCat.hom_ext <| LinearMap.ext fun x ↦ ?_
   let x₀ : (cellularChainGroup (p ⁻¹' (univ : Set B)) (ModuleCat.of R R) (i + 1) :

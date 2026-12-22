@@ -47,6 +47,11 @@ This module extends `Mathlib.Analysis.Subadditive` and complements
 * `Subadditive.id_posRealSubadditive_witness`, `Subadditive.not_posRealSubadditive_sq`,
   `Subadditive.neg_id_posRealSubadditive_witness`,
   `Subadditive.discontinuous_posRealSubadditive_witness`.
+
+## References
+
+* Eric B. Roon, Robert Sims, *On Quasi-Locality and Decay of Correlations for Long-Range Models
+  of Open Quantum Spin Systems*, arXiv:2404.17577 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

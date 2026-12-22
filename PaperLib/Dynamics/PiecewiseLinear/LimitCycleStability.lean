@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Dynamics.PiecewiseLinear.BoundaryBifurcation
 
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
@@ -25,6 +26,12 @@ piecewise-linear Liénard system $\dot{x} = f_{t_L, t_R}(x) - y$, $\dot{y} = x -
    $t_L + t_R < 0$, and $z_0 \ge 0$ when $t_L + t_R > 0$), unique closed-orbit support
    (`c₁.support = c₂.support`), and
    `Subsingleton { c : Flow.ClosedOrbit ... // c.IsPrimitive }` on the bifurcating side.
+
+## References
+
+* Jordi Penalva, Mathieu Desroches, Antonio E. Teruel, Catalina Vich, *Slow passage through a
+  Hopf-like bifurcation in piecewise linear systems: application to elliptic bursting*,
+  arXiv:2111.12416 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -397,11 +404,11 @@ theorem continuousOn_hopfLikeLeftTime {tL : ℝ} (htL₁ : -2 < tL) (htL₂ : tL
   rw [continuousOn_iff_continuous_domRestrict]
   refine SeqContinuous.continuous fun u x hux ↦ ?_
   have hs_mem : ∀ n : ℕ, hopfLikeLeftTime tL (u n) ∈ Set.Ioo 0 (Real.pi / focusFreq tL) :=
-    fun n ↦ (hopfLikeLeftTime_spec htL₁ htL₂ (u n).2).1
-  have hx_mem := (hopfLikeLeftTime_spec htL₁ htL₂ x.2).1
-  have hx_pos : 0 < (x : ℝ) := x.2
+    fun n ↦ (hopfLikeLeftTime_spec htL₁ htL₂ (u n).property).1
+  have hx_mem := (hopfLikeLeftTime_spec htL₁ htL₂ x.property).1
+  have hx_pos : 0 < (x : ℝ) := x.property
   have hux' : Tendsto (fun n ↦ (u n : ℝ)) atTop (𝓝 (x : ℝ)) :=
-    continuous_subtype_val.continuousAt.tendsto.comp hux
+    continuous_subtypeVal.continuousAt.tendsto.comp hux
   have hbdd : ∃ a b : ℝ, a ∈ Set.Ioo 0 (Real.pi / focusFreq tL) ∧
       b ∈ Set.Ioo 0 (Real.pi / focusFreq tL) ∧ a ≤ b ∧
       ∀ᶠ n in atTop, hopfLikeLeftTime tL (u n) ∈ Set.Icc a b := by
@@ -414,7 +421,7 @@ theorem continuousOn_hopfLikeLeftTime {tL : ℝ} (htL₁ : -2 < tL) (htL₂ : tL
       (hopfLikeLeftTime_spec htL₁ htL₂ hx1_pos).1,
       (hopfLikeLeftTime_strictMono htL₁ htL₂ hx_half_pos hx1_pos (by linarith)).le, ?_⟩
     filter_upwards [hlo, hhi] with n hn1 hn2
-    have hun_pos : 0 < (u n : ℝ) := (u n).2
+    have hun_pos : 0 < (u n : ℝ) := (u n).property
     exact ⟨(hopfLikeLeftTime_strictMono htL₁ htL₂ hx_half_pos hun_pos hn1).le,
       (hopfLikeLeftTime_strictMono htL₁ htL₂ hun_pos hx1_pos hn2).le⟩
   obtain ⟨a, b, ha_mem, hb_mem, _, hIcc⟩ := hbdd
@@ -434,12 +441,13 @@ theorem continuousOn_hopfLikeLeftTime {tL : ℝ} (htL₁ : -2 < tL) (htL₂ : tL
     hcont_L.tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hsub,
       Eventually.of_forall fun k ↦ hs_mem _⟩)
   have h_eq : (fun k ↦ hopfLikeLeftEntry tL (hopfLikeLeftTime tL (u (ns (φ k))))) =
-      (fun k ↦ (u (ns (φ k)) : ℝ)) := funext fun k ↦ (hopfLikeLeftTime_spec htL₁ htL₂ (u _).2).2
+      (fun k ↦ (u (ns (φ k)) : ℝ)) :=
+    funext fun k ↦ (hopfLikeLeftTime_spec htL₁ htL₂ (u _).property).2
   rw [h_eq] at h_lhs
   have h_rhs : Tendsto (fun k ↦ (u (ns (φ k)) : ℝ)) atTop (𝓝 (x : ℝ)) :=
-    (continuous_subtype_val.tendsto x).comp (hux.comp (hns.comp hφ_mono.tendsto_atTop))
+    (continuous_subtypeVal.tendsto x).comp (hux.comp (hns.comp hφ_mono.tendsto_atTop))
   have heq_val : hopfLikeLeftEntry tL s0 = hopfLikeLeftEntry tL (hopfLikeLeftTime tL x) :=
-    (tendsto_nhds_unique h_lhs h_rhs).trans (hopfLikeLeftTime_spec htL₁ htL₂ x.2).2.symm
+    (tendsto_nhds_unique h_lhs h_rhs).trans (hopfLikeLeftTime_spec htL₁ htL₂ x.property).2.symm
   have hs_eq : s0 = hopfLikeLeftTime tL x :=
     (strictMonoOn_hopfLikeLeftEntry htL₁ htL₂).injOn hs0_Ioo hx_mem heq_val
   refine ⟨φ, ?_⟩
@@ -457,9 +465,9 @@ theorem continuousOn_hopfLikeRightTime {tL tR : ℝ}
       fun y₀ hy₀ ↦ (hopfLikeLeftTime_spec htL₁ htL₂ hy₀).1
   rw [continuousOn_iff_continuous_domRestrict]
   refine SeqContinuous.continuous fun u x hux ↦ ?_
-  have hx_pos : 0 < (x : ℝ) := x.2
+  have hx_pos : 0 < (x : ℝ) := x.property
   have hux' : Tendsto (fun n ↦ (u n : ℝ)) atTop (𝓝 (x : ℝ)) :=
-    continuous_subtype_val.continuousAt.tendsto.comp hux
+    continuous_subtypeVal.continuousAt.tendsto.comp hux
   have hbdd : ∃ a b : ℝ, a ∈ Set.Ioo (Real.pi / focusFreq tR) (2 * Real.pi / focusFreq tR) ∧
       b ∈ Set.Ioo (Real.pi / focusFreq tR) (2 * Real.pi / focusFreq tR) ∧ a ≤ b ∧
       ∀ᶠ n in atTop, hopfLikeRightTime tL tR (u n) ∈ Set.Icc a b := by
@@ -473,7 +481,7 @@ theorem continuousOn_hopfLikeRightTime {tL tR : ℝ}
       (hopfLikeRightTime_strictAnti htL₁ htL₂ htR₁ htR₂ hx_half_pos hx1_pos
         (by linarith)).le, ?_⟩
     filter_upwards [hlo, hhi] with n hn1 hn2
-    have hun_pos : 0 < (u n : ℝ) := (u n).2
+    have hun_pos : 0 < (u n : ℝ) := (u n).property
     exact ⟨(hopfLikeRightTime_strictAnti htL₁ htL₂ htR₁ htR₂ hun_pos hx1_pos hn2).le,
       (hopfLikeRightTime_strictAnti htL₁ htL₂ htR₁ htR₂ hx_half_pos hun_pos hn1).le⟩
   obtain ⟨a, b, ha_mem, hb_mem, _, hIcc⟩ := hbdd
@@ -493,24 +501,24 @@ theorem continuousOn_hopfLikeRightTime {tL tR : ℝ}
       (fun k ↦ hopfLikeRightEntry tR (hopfLikeRightTime tL tR (u (ns (φ k))))) atTop
       (𝓝 (hopfLikeRightEntry tR τ0)) :=
     hcont_R.tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hsub,
-      Eventually.of_forall fun k ↦ (hopfLikeRightTime_spec htL₁ htL₂ htR₁ htR₂ (u _).2).1⟩)
+      Eventually.of_forall fun k ↦ (hopfLikeRightTime_spec htL₁ htL₂ htR₁ htR₂ (u _).property).1⟩)
   have h_eq : (fun k ↦ hopfLikeRightEntry tR (hopfLikeRightTime tL tR (u (ns (φ k))))) =
       (fun k ↦ hopfLikeLeftExit tL (hopfLikeLeftTime tL (u (ns (φ k))))) :=
-    funext fun k ↦ (hopfLikeRightTime_spec htL₁ htL₂ htR₁ htR₂ (u _).2).2.1
+    funext fun k ↦ (hopfLikeRightTime_spec htL₁ htL₂ htR₁ htR₂ (u _).property).2.1
   rw [h_eq] at h_lhs
   have h_u_sub : Tendsto (fun k ↦ (u (ns (φ k)) : ℝ)) atTop (𝓝 (x : ℝ)) :=
-    (continuous_subtype_val.tendsto x).comp (hux.comp (hns.comp hφ_mono.tendsto_atTop))
+    (continuous_subtypeVal.tendsto x).comp (hux.comp (hns.comp hφ_mono.tendsto_atTop))
   have h_rhs : Tendsto (fun k ↦ hopfLikeLeftExit tL (hopfLikeLeftTime tL (u (ns (φ k))))) atTop
       (𝓝 (hopfLikeLeftExit tL (hopfLikeLeftTime tL x))) :=
-    (hcont_y1.continuousWithinAt x.2).tendsto.comp
-      (tendsto_nhdsWithin_iff.2 ⟨h_u_sub, Eventually.of_forall fun k ↦ (u _).2⟩)
+    (hcont_y1.continuousWithinAt x.property).tendsto.comp
+      (tendsto_nhdsWithin_iff.2 ⟨h_u_sub, Eventually.of_forall fun k ↦ (u _).property⟩)
   have heq_val : hopfLikeRightEntry tR τ0 =
       hopfLikeRightEntry tR (hopfLikeRightTime tL tR x) :=
     (tendsto_nhds_unique h_lhs h_rhs).trans
-      (hopfLikeRightTime_spec htL₁ htL₂ htR₁ htR₂ x.2).2.1.symm
+      (hopfLikeRightTime_spec htL₁ htL₂ htR₁ htR₂ x.property).2.1.symm
   have hτ_eq : τ0 = hopfLikeRightTime tL tR x :=
     (strictAntiOn_hopfLikeRightEntry htR₁ htR₂).injOn hτ0_Ioo
-      (hopfLikeRightTime_spec htL₁ htL₂ htR₁ htR₂ x.2).1 heq_val
+      (hopfLikeRightTime_spec htL₁ htL₂ htR₁ htR₂ x.property).1 heq_val
   refine ⟨φ, ?_⟩
   simpa [Set.domRestrict, Function.comp_def, hτ_eq] using hsub
 
@@ -1187,22 +1195,22 @@ private theorem no_periodic_if_poincare_orbit_strict {tL tR : ℝ}
     · exact hne (by rw [hflow_diff]; simp)
     · rw [hflow_diff] at hle0; exact (hySeq_pos j).not_ge (by simpa using hle0)
   set N := ⌊p.period / T₁⌋₊ + 1
-  let g : Fin (N + 1) → Fin N := fun i ↦ ⟨⌊r i.1 / T₁⌋₊, (Nat.floor_lt (div_nonneg
-    (hr_mem i.1).1 hT₁_pos.le)).2 ((div_lt_iff₀ hT₁_pos).2 ((hr_mem i.1).2.trans_lt <| by
+  let g : Fin (N + 1) → Fin N := fun i ↦ ⟨⌊r i.val / T₁⌋₊, (Nat.floor_lt (div_nonneg
+    (hr_mem i.val).1 hT₁_pos.le)).2 ((div_lt_iff₀ hT₁_pos).2 ((hr_mem i.val).2.trans_lt <| by
       dsimp [N]; push_cast; exact (div_lt_iff₀ hT₁_pos).1 (Nat.lt_floor_add_one _)))⟩
   obtain ⟨i, j, hij_ne, hij_eq⟩ := Fintype.exists_ne_map_eq_of_card_lt g (by simp)
-  have hr_ne : r i.1 ≠ r j.1 := fun heq ↦ by
+  have hr_ne : r i.val ≠ r j.val := fun heq ↦ by
     have hij_nat : (i : ℕ) ≠ (j : ℕ) := fun h ↦ hij_ne (Fin.ext h)
-    have h1 : φ (r i.1) p.point = φ (r j.1) p.point := by rw [heq]
-    rw [hflow_r i.1, hflow_r j.1] at h1
-    have h1' : ySeq i.1 = ySeq j.1 := by
+    have h1 : φ (r i.val) p.point = φ (r j.val) p.point := by rw [heq]
+    rw [hflow_r i.val, hflow_r j.val] at h1
+    have h1' : ySeq i.val = ySeq j.val := by
       simpa using congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v.ofLp 1) h1
-    exact hstrict i.1 j.1 hij_nat h1'
+    exact hstrict i.val j.val hij_nat h1'
   have hstep_floor : ∀ {a b : ℕ}, r a < r b → ⌊r a / T₁⌋₊ + 1 ≤ ⌊r b / T₁⌋₊ := fun {a b} hlt ↦
     Nat.floor_add_one (div_nonneg (hr_mem a).1 hT₁_pos.le) ▸ Nat.floor_mono
       ((div_le_div_of_nonneg_right (hr_sep hlt) hT₁_pos.le).trans_eq'
         (by rw [add_div, div_self hT₁_pos.ne']))
-  have hij_val : ⌊r i.1 / T₁⌋₊ = ⌊r j.1 / T₁⌋₊ := congrArg Fin.val hij_eq
+  have hij_val : ⌊r i.val / T₁⌋₊ = ⌊r j.val / T₁⌋₊ := congrArg Fin.val hij_eq
   rcases lt_or_gt_of_ne hr_ne with h | h
   · linarith [hstep_floor h]
   · linarith [hstep_floor h]

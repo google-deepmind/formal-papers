@@ -70,6 +70,11 @@ $r < R$ without compactness.
   infinite-dimensional Hilbert-space positive non-compact witness in
   $\ell^2(\mathbb{N}, \mathbb{R})$ and planar Euclidean closed-axis-in-hyperbolic-strip negative
   witness in $\mathbb{R}^2$.
+
+## References
+
+* Douglas S. Bridges, *Uniform Continuity of Boundary Crossing for Convex Sets*,
+  arXiv:2610.34039 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

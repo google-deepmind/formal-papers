@@ -33,6 +33,12 @@ isomorphism $\mathrm{Con}(L) \times \mathrm{Con}(M) \simeq_o \mathrm{Con}(L \opl
   `OrdinalSum.exists_nontrivial_latticeCon_card_four`: cardinal identities for filters, ideals,
   and lattice congruences of `OrdinalSum L M`, together with concrete nontrivial witnesses on
   `OrdinalSum Bool Bool`.
+
+## References
+
+* K. Adaricheva, A. Mata, S. Silberger, A. Zamojska-Dzienio, *Conjecture on Maximal Sublattices
+  of Finite Semidistributive Lattices and Beyond*, arXiv:2507.22682 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -358,7 +364,7 @@ variable (L M) in
 `Order.PFilter (OrdinalSum L M)`. -/
 noncomputable def pfilterEquiv :
     Order.PFilter L ⊕ {G : Order.PFilter M // G ≠ ⊤} ≃ Order.PFilter (OrdinalSum L M) where
-  toFun | Sum.inl F => liftPFilterLeft F | Sum.inr G => liftPFilterRight G.1
+  toFun | Sum.inl F => liftPFilterLeft F | Sum.inr G => liftPFilterRight G.val
   invFun H :=
     @dite _ ((inr ⊥ : OrdinalSum L M) ∈ H) (Classical.propDecidable _)
       (fun h ↦ Sum.inl (restrictPFilterLeft H h))
@@ -389,7 +395,7 @@ lemma pfilterEquiv_apply_inl (F : Order.PFilter L) :
 /-- `OrdinalSum.pfilterEquiv L M` sends `Sum.inr G` to `OrdinalSum.liftPFilterRight G.1`. -/
 @[simp, grind =]
 lemma pfilterEquiv_apply_inr (G : {G : Order.PFilter M // G ≠ ⊤}) :
-    pfilterEquiv L M (Sum.inr G) = liftPFilterRight G.1 := rfl
+    pfilterEquiv L M (Sum.inr G) = liftPFilterRight G.val := rfl
 
 /-- The inverse of `OrdinalSum.pfilterEquiv L M` sends `H` containing `inr ⊥` to its left
 restriction. -/

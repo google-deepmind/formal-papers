@@ -75,6 +75,12 @@ fields:
   `InformationTheory.card_le_gf2MulCXWeight_of_ne_zero`,
   `InformationTheory.gf2MulCXWeight_pos_of_ne_zero`, `InformationTheory.gf2MulCXWeight_le_sq`:
   characteristic-2 Galois field multiplication CX-weight API and sharp bounds.
+
+## References
+
+* Shin Nishio, Nicolò Lo Piparo, Michael Hanks, William John Munro, Kae Nemoto, *Resource
+  Reduction in Multiplexed High-Dimensional Quantum Reed-Solomon Codes*, arXiv:2206.03712 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -280,25 +286,25 @@ section BinaryHammingDistance
 
 /-- Length-`k` little-endian bit vector of a natural number `n`, sending bit index `j : Fin k` to
 `n.testBit j.1`. -/
-def bitVecOfNat (k n : ℕ) : Fin k → Bool := fun j ↦ n.testBit j.1
+def bitVecOfNat (k n : ℕ) : Fin k → Bool := fun j ↦ n.testBit j.val
 
 /-- Defining equation for `bitVecOfNat`. -/
 theorem bitVecOfNat_def (k n : ℕ) :
-    bitVecOfNat k n = fun j ↦ n.testBit j.1 := (rfl)
+    bitVecOfNat k n = fun j ↦ n.testBit j.val := (rfl)
 
 /-- Coordinate evaluation of `bitVecOfNat k n` at bit index `j : Fin k`. -/
 @[simp, grind =]
 theorem bitVecOfNat_apply (k n : ℕ) (j : Fin k) :
-    bitVecOfNat k n j = n.testBit j.1 := (rfl)
+    bitVecOfNat k n j = n.testBit j.val := (rfl)
 
 /-- Natural number represented in little-endian binary by `v : Fin k → Bool`, given by
 `∑ j : Fin k, if v j then 2 ^ j.1 else 0`. -/
 def natOfBitVec {k : ℕ} (v : Fin k → Bool) : ℕ :=
-  ∑ j : Fin k, if v j then 2 ^ j.1 else 0
+  ∑ j : Fin k, if v j then 2 ^ j.val else 0
 
 /-- Defining equation for `natOfBitVec`. -/
 theorem natOfBitVec_def {k : ℕ} (v : Fin k → Bool) :
-    natOfBitVec v = ∑ j : Fin k, if v j then 2 ^ j.1 else 0 := (rfl)
+    natOfBitVec v = ∑ j : Fin k, if v j then 2 ^ j.val else 0 := (rfl)
 
 /-- Converting the length-`k` bit vector of `n` back to a natural number yields `n % 2 ^ k`. -/
 theorem natOfBitVec_bitVecOfNat (k n : ℕ) :
@@ -318,10 +324,10 @@ theorem natOfBitVec_bitVecOfNat (k n : ℕ) :
           2 * ((n / 2) % 2 ^ k) := by
       have hcongr :
           (∑ j : Fin k, if bitVecOfNat (k + 1) n j.succ then 2 ^ (j.succ : ℕ) else 0) =
-            ∑ j : Fin k, 2 * (if bitVecOfNat k (n / 2) j then 2 ^ j.1 else 0) := by
+            ∑ j : Fin k, 2 * (if bitVecOfNat k (n / 2) j then 2 ^ j.val else 0) := by
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         simp only [bitVecOfNat_apply, Fin.val_succ, Nat.testBit_succ, pow_succ]
-        by_cases hb : (n / 2).testBit j.1 <;> simp [hb, mul_comm]
+        by_cases hb : (n / 2).testBit j.val <;> simp [hb, mul_comm]
       rw [hcongr, ← Finset.mul_sum, ← natOfBitVec_def, ih (n / 2)]
     rw [hhead, htail]
     have hdiv :
@@ -359,7 +365,7 @@ theorem bitVecOfNat_natOfBitVec {k : ℕ} (v : Fin k → Bool) :
           (∑ i : Fin k, if v i.succ then 2 ^ (i.succ : Fin (k + 1)).val else 0) = 2 * S := by
         have hcongr :
             (∑ i : Fin k, if v i.succ then 2 ^ (i.succ : Fin (k + 1)).val else 0) =
-              ∑ i : Fin k, 2 * (if v i.succ then 2 ^ i.1 else 0) := by
+              ∑ i : Fin k, 2 * (if v i.succ then 2 ^ i.val else 0) := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [Fin.val_succ, pow_succ]
           by_cases hv : v i.succ <;> simp [hv, mul_comm]
@@ -403,7 +409,7 @@ theorem bitHammingDist_comm (k a b : ℕ) : bitHammingDist k a b = bitHammingDis
 
 /-- Sum formula for `bitHammingDist k a b` over bit positions `j : Fin k`. -/
 theorem bitHammingDist_eq_sum (k a b : ℕ) :
-    bitHammingDist k a b = ∑ j : Fin k, if a.testBit j.1 ≠ b.testBit j.1 then 1 else 0 := by
+    bitHammingDist k a b = ∑ j : Fin k, if a.testBit j.val ≠ b.testBit j.val then 1 else 0 := by
   rw [bitHammingDist_def, hammingDist, Finset.card_filter]
   rfl
 
@@ -413,16 +419,16 @@ theorem bitHammingDist_eq_of_lt {a b M N : ℕ} (ha : a < 2 ^ M) (hb : b < 2 ^ M
     bitHammingDist N a b = bitHammingDist M a b := by
   rw [bitHammingDist_eq_sum, bitHammingDist_eq_sum]
   have hsub :
-      (∑ j : Fin N, if a.testBit j.1 ≠ b.testBit j.1 then 1 else 0) =
+      (∑ j : Fin N, if a.testBit j.val ≠ b.testBit j.val then 1 else 0) =
         ∑ j ∈ Finset.univ.map (Fin.castLEEmb hMN),
-          if a.testBit j.1 ≠ b.testBit j.1 then 1 else 0 := by
+          if a.testBit j.val ≠ b.testBit j.val then 1 else 0 := by
     refine (Finset.sum_subset (Finset.subset_univ _) fun j _ hj ↦ ?_).symm
-    have hjM : M ≤ j.1 := by
+    have hjM : M ≤ j.val := by
       by_contra hlt
-      exact hj (Finset.mem_map.mpr ⟨⟨j.1, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, rfl⟩)
-    have ha_bit : a.testBit j.1 = false :=
+      exact hj (Finset.mem_map.mpr ⟨⟨j.val, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, rfl⟩)
+    have ha_bit : a.testBit j.val = false :=
       Nat.testBit_eq_false_of_lt (ha.trans_le (Nat.pow_le_pow_right (by omega) hjM))
-    have hb_bit : b.testBit j.1 = false :=
+    have hb_bit : b.testBit j.val = false :=
       Nat.testBit_eq_false_of_lt (hb.trans_le (Nat.pow_le_pow_right (by omega) hjM))
     simp [ha_bit, hb_bit]
   rw [hsub, Finset.sum_map]
@@ -484,9 +490,9 @@ theorem natBitHammingDist_add_pow_two {a b k : ℕ} (ha : a < 2 ^ k) (hb : b < 2
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
     have hmod : (2 ^ k + a) % 2 ^ k = a := by
       rw [Nat.add_mod_left, Nat.mod_eq_of_lt ha]
-    have hbit : (2 ^ k + a).testBit j.1 = a.testBit j.1 := by
-      have hj := Nat.testBit_mod_two_pow (2 ^ k + a) k j.1
-      rw [hmod, decide_eq_true j.2, Bool.true_and] at hj
+    have hbit : (2 ^ k + a).testBit j.val = a.testBit j.val := by
+      have hj := Nat.testBit_mod_two_pow (2 ^ k + a) k j.val
+      rw [hmod, decide_eq_true j.isLt, Bool.true_and] at hj
       exact hj.symm
     simp [hbit]
   · have hbit_hi : (2 ^ k + a).testBit k = true := testBit_two_pow_add_eq_true ha

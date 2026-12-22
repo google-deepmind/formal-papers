@@ -20,6 +20,11 @@ even moduli in both analytic exponential and `GaussSum.modAddExp` forms.
 - `GaussSum.genQuadGaussSum_landsberg_schaar_even`,
   `GaussSum.genQuadGaussSum_landsberg_schaar_even_modAddExp`: even-modulus reciprocity for
   $G(a, b, c)$ ($2 \mid c$) in analytic exponential and `GaussSum.modAddExp` forms.
+
+## References
+
+* Boris Zilber, *Dirac - von Neumann axioms in the setting of Continuous Model Theory*,
+  arXiv:2511.01900 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -306,7 +311,7 @@ private lemma landsberg_schaar_odd_odd_sign {A C : ℕ} (hA : Odd A) (hC : Odd C
     show -(2 * (C : ℤ)) = -2 * (C : ℤ) by ring,
     TauCeti.kroneckerSym_mul_left (by norm_num) (Nat.cast_ne_zero.mpr hC.pos.ne'),
     Int.cast_mul, Int.cast_mul, hqr,
-    TauCeti.kroneckerSym_two_left_of_odd ((Int.odd_natCast C).mpr hC),
+    TauCeti.kroneckerSym_two_left (C : ℤ),
     ZMod.χ₈_int_eq_if_mod_eight, TauCeti.kroneckerSym_neg_two_of_odd ((Int.odd_natCast A).mpr hA)]
   suffices h8 : oddGaussSign (C : ℤ) *
         (((if (C : ℤ) % 2 = 0 then (0 : ℤ)
@@ -332,7 +337,8 @@ private lemma landsberg_schaar_odd_odd_sign {A C : ℕ} (hA : Odd A) (hC : Odd C
     show π * I * ((-2 * ((ru + rv + 2 * ru * rv : ℕ) : ℤ) + 8 * t : ℤ) : ℂ) / 4 =
         ((ru + rv + 2 * ru * rv : ℕ) : ℂ) * (-(π / 2 * I)) + (t : ℂ) * (2 * π * I) by
       push_cast; ring,
-    exp_add, exp_int_mul_two_pi_mul_I, mul_one, exp_nat_mul, exp_neg, exp_pi_div_two_mul_I, inv_I,
+    exp_add, exp_int_mul_two_pi_mul_I, mul_one, exp_natCast_mul, exp_neg, exp_pi_div_two_mul_I,
+    inv_I,
     oddGaussSign_congr (by rw [hv_eq, Int.ModEq]; omega :
       ((2 * v + 1 : ℕ) : ℤ) ≡ ((2 * rv + 1 : ℕ) : ℤ) [ZMOD 4]),
     oddGaussSign_congr (by rw [hu_eq, Int.ModEq]; omega :

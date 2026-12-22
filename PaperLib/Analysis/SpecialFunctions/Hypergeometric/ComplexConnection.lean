@@ -29,6 +29,11 @@ countable-complement domains in `ℂ` and boundary-limit passage for positive in
 * `Complex.ordinaryHypergeometric_connection_one_sub`: Gauss's two-branch hypergeometric
   connection formula on `(0, 1)` for all `a, b, c : ℂ` with `c + n ≠ 0` (`∀ n : ℕ`) and
   `c - a - b ∉ ℤ`.
+
+## References
+
+* Peter Collas, David Klein, *Exact Solutions for Compactly Supported Parabolic and Landau
+  Quantum Barriers*, arXiv:2601.06369 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

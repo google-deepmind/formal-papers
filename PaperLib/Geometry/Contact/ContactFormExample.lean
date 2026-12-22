@@ -3,13 +3,15 @@ module
 public import PaperLib.Geometry.Contact.GeneralizedContact
 public import TauCeti.Geometry.Contact.Flat
 
--- Proof-only: expose unexposed `GeneralizedContact` definitions for local bridge lemmas.
-import all PaperLib.Geometry.Contact.GeneralizedContact
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Translate
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Topology.Algebra.Module.BilinearForm
@@ -37,6 +39,11 @@ always `L⁻`-closed (`IsGeneralizedContact`) and never `L⁺`-closed (`¬ IsStr
   `PaperLib.GeneralizedContact.not_isLPlusClosed_ofContactForm`,
   `PaperLib.GeneralizedContact.not_isStrong_ofContactForm`,
   `PaperLib.GeneralizedContact.not_isNormal_ofContactForm`.
+
+## References
+
+* Janet Talvacchia, *CR structures, k-contact structures, and generalized Sasakian structures*,
+  arXiv:2408.13835 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -118,7 +125,7 @@ private theorem mdiffAt_sec (W : VSec I M) (x : M) :
 
 omit [FiniteDimensional ℝ E] in
 private theorem interior_form2_apply (σ : SmoothTwoForm I M) (X : VSec I M)
-    (y : M) (v : TangentSpace I y) : (σ.interior X).1 y ![v] = σ.1 y ![X y, v] := by
+    (y : M) (v : TangentSpace I y) : (σ.interior X).val y ![v] = σ.val y ![X y, v] := by
   rw [SmoothForm.interior_apply]
 
 omit [FiniteDimensional ℝ E] in
@@ -172,7 +179,7 @@ def contactRho (α : SmoothForm I M ℝ 1) (x : M) :
 
 /-- Pointwise evaluation formula for `contactRho`. -/
 @[simp] theorem contactRho_apply (α : SmoothForm I M ℝ 1) (x : M) (v w : TangentSpace I x) :
-    contactRho α x v w = (2⁻¹ : ℝ) * mextDeriv α.1 x ![v, w] - α.1 x ![v] * α.1 x ![w] := by
+    contactRho α x v w = (2⁻¹ : ℝ) * mextDeriv α.val x ![v, w] - α.val x ![v] * α.val x ![w] := by
   simp [contactRho, eval₂_apply, mextDerivₗ_apply]
 
 private theorem contMDiff_contactRho (α : SmoothForm I M ℝ 1) :
@@ -197,9 +204,9 @@ theorem isInvertible_contactRho [FiniteDimensional ℝ E] {α : SmoothForm I M �
     have hv' (w : TangentSpace I x) : contactRho α x (v₁ - v₂) w = 0 := by
       have h := DFunLike.congr_fun hv w
       simpa [map_sub, sub_eq_zero] using h
-    have hv0 : α.1 x ![v₁ - v₂] = 0 := by
-      have hd0 : mextDeriv α.1 x ![v₁ - v₂, v₁ - v₂] = 0 := by
-        have hs := TauCeti.mextDeriv_apply_swap α.1 x (v₁ - v₂) (v₁ - v₂); linarith
+    have hv0 : α.val x ![v₁ - v₂] = 0 := by
+      have hd0 : mextDeriv α.val x ![v₁ - v₂, v₁ - v₂] = 0 := by
+        have hs := TauCeti.mextDeriv_apply_swap α.val x (v₁ - v₂) (v₁ - v₂); linarith
       have hvv := hv' (v₁ - v₂)
       simp only [contactRho_apply, hd0, mul_zero, zero_sub, neg_eq_zero] at hvv
       exact sq_eq_zero_iff.mp (by simpa [sq] using hvv)
@@ -245,7 +252,7 @@ private theorem contactRho_inverse_self [FiniteDimensional ℝ E] {α : SmoothFo
 
 private theorem apply_contactRho_inverse [FiniteDimensional ℝ E] {α : SmoothForm I M ℝ 1}
     (hα : α.IsContactForm) (x : M) (β : TangentSpace I x →L[ℝ] ℝ) :
-    α.1 x ![(contactRho α x).inverse β] = -β (α.reebVectorField x) := by
+    α.val x ![(contactRho α x).inverse β] = -β (α.reebVectorField x) := by
   have h := DFunLike.congr_fun ((isInvertible_contactRho hα x).self_apply_inverse β)
     (α.reebVectorField x)
   simp only [contactRho_apply, hα.mextDeriv_reebVectorField_right, mul_zero, zero_sub,
@@ -268,9 +275,9 @@ private theorem flat_contactPi [FiniteDimensional ℝ E] {α : SmoothForm I M �
 private theorem contactPi_flat [FiniteDimensional ℝ E] {α : SmoothForm I M ℝ 1}
     (hα : α.IsContactForm) (x : M) (v : TangentSpace I x) :
     contactPi α x ((2⁻¹ : ℝ) • SmoothTwoForm.flat (mextDerivₗ I 1 α) x v) =
-      -v + α.1 x ![v] • α.reebVectorField x := by
+      -v + α.val x ![v] • α.reebVectorField x := by
   have hdec : (2⁻¹ : ℝ) • SmoothTwoForm.flat (mextDerivₗ I 1 α) x v =
-      contactRho α x v + α.1 x ![v] • degreeOneEquiv α x := by
+      contactRho α x v + α.val x ![v] • degreeOneEquiv α x := by
     ext w; simp [contactRho_apply, SmoothTwoForm.flat_apply, eval₂_apply, mextDerivₗ_apply]
   rw [hdec, map_add, map_smul, contactPi_self hα x, smul_zero, add_zero, contactPi_apply,
     (isInvertible_contactRho hα x).inverse_apply_self, contactRho_apply,
@@ -293,7 +300,7 @@ private theorem contactPi_skew [FiniteDimensional ℝ E] {α : SmoothForm I M �
   have hξ2 : contactRho α x u₂ (α.reebVectorField x) = β₂ (α.reebVectorField x) := by rw [← hβ₂]
   have hsk : contactRho α x u₁ u₂ + contactRho α x u₂ u₁ =
       -2 * (β₁ (α.reebVectorField x) * β₂ (α.reebVectorField x)) := by
-    simp only [contactRho_apply, TauCeti.mextDeriv_apply_swap α.1 x u₂ u₁]
+    simp only [contactRho_apply, TauCeti.mextDeriv_apply_swap α.val x u₂ u₁]
     rw [show u₁ = (contactRho α x).inverse β₁ from rfl,
       show u₂ = (contactRho α x).inverse β₂ from rfl,
       apply_contactRho_inverse hα x β₁, apply_contactRho_inverse hα x β₂]
@@ -320,7 +327,7 @@ private theorem contMDiff_contactPi [FiniteDimensional ℝ E] {α : SmoothForm I
       hα.contMDiff_reebVectorField.comp (Bundle.contMDiff_proj (CotangentFiber I M))
     have hid : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
         (fun q : TotalSpace (E →L[ℝ] ℝ) (CotangentFiber I M) ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
-          (E := fun y ↦ TangentSpace I y →L[ℝ] Bundle.Trivial M ℝ y) q.proj q.2) := contMDiff_id
+          (E := fun y ↦ TangentSpace I y →L[ℝ] Bundle.Trivial M ℝ y) q.proj q.snd) := contMDiff_id
     have hs := (contMDiffAt_of_trivialTotalSpace ((hid p).clm_bundle_apply (hR p))).smul_totalSpace
       (hR p)
     refine hs.congr_of_eventuallyEq (Filter.Eventually.of_forall fun q ↦ ?_)
@@ -354,7 +361,7 @@ def linearOfContactForm [FiniteDimensional ℝ E] {α : SmoothForm I M ℝ 1}
   skew_pairing u v := by
     simp only [LinearMap.coe_mk, AddHom.coe_mk, generalizedPairing_apply,
       ContinuousLinearMap.coe_coe, smul_apply, SmoothTwoForm.flat_apply, eval₂_apply,
-      mextDerivₗ_apply, smul_eq_mul, TauCeti.mextDeriv_apply_swap α.1 x v.1 u.1]
+      mextDerivₗ_apply, smul_eq_mul, TauCeti.mextDeriv_apply_swap α.val x v.1 u.1]
     have hs := contactPi_skew hα x u.2.toContinuousLinearMap v.2.toContinuousLinearMap
     simp only [LinearMap.coe_toContinuousLinearMap'] at hs; linarith
   sq_eq u := by
@@ -369,7 +376,7 @@ def linearOfContactForm [FiniteDimensional ℝ E] {α : SmoothForm I M ℝ 1}
         (flat_contactPi hα x β.toContinuousLinearMap) w
   pairing_ePlus_self := by
     simp only [generalizedPairing_apply, degreeOneEquiv_coe_apply]
-    have h0 : (α.1 x) ![0] = 0 := by simpa using (α.1 x).map_coord_zero 0 rfl
+    have h0 : (α.val x) ![0] = 0 := by simpa using (α.val x).map_coord_zero 0 rfl
     simp [h0]
   pairing_eMinus_self := by simp
   pairing_ePlus_eMinus := by
@@ -408,11 +415,11 @@ def ofContactForm [FiniteDimensional ℝ E] (α : SmoothForm I M ℝ 1) (hα : �
     let B₀ : SmoothTwoForm I M := (2⁻¹ : ℝ) • mextDerivₗ I 1 α
     have hmain : ContMDiff TI TI ∞
         (fun p : Tot ↦ TotalSpace.mk' (E × (E →L[ℝ] ℝ)) (E := Fib) p.proj
-          (contactPi α p.proj p.2.2, SmoothTwoForm.flat B₀ p.proj p.2.1)) := fun p ↦ by
+          (contactPi α p.proj p.snd.2, SmoothTwoForm.flat B₀ p.proj p.snd.1)) := fun p ↦ by
       have hp : ContMDiffAt TI (I.prod 𝓘(ℝ, E)) ∞
-          (fun q : Tot ↦ TotalSpace.mk' E q.proj q.2.1) p ∧
+          (fun q : Tot ↦ TotalSpace.mk' E q.proj q.snd.1) p ∧
           ContMDiffAt TI (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
-          (fun q : Tot ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := CotangentFiber I M) q.proj q.2.2) p :=
+          (fun q : Tot ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := CotangentFiber I M) q.proj q.snd.2) p :=
         (Bundle.contMDiffAt_totalSpace_prod_iff (E₁ := TangentSpace I)
           (E₂ := CotangentFiber I M)).mp contMDiffAt_id
       have hproj : ContMDiffAt TI I ∞ (fun q : Tot ↦ q.proj) p :=
@@ -449,8 +456,8 @@ private theorem mem_lMinus_linearOfContactForm_iff [FiniteDimensional ℝ E]
     {α : SmoothForm I M ℝ 1} (hα : α.IsContactForm) (x : M)
     (X₁ X₂ : TangentSpace I x) (β₁ β₂ : Module.Dual ℝ (TangentSpace I x)) :
     ((1 : ℂ) ⊗ₜ[ℝ] (X₁, β₁) + Complex.I ⊗ₜ[ℝ] (X₂, β₂)) ∈ (linearOfContactForm hα x).lMinus ↔
-      (∀ v, β₁ v = (2⁻¹ : ℝ) * mextDeriv α.1 x ![X₂, v]) ∧
-        (∀ v, β₂ v = -((2⁻¹ : ℝ) * mextDeriv α.1 x ![X₁, v])) := by
+      (∀ v, β₁ v = (2⁻¹ : ℝ) * mextDeriv α.val x ![X₂, v]) ∧
+        (∀ v, β₂ v = -((2⁻¹ : ℝ) * mextDeriv α.val x ![X₁, v])) := by
   rw [lMinus_def', Submodule.mem_sup]; constructor
   · rintro ⟨_, hz₁, _, hz₂, hz⟩; rcases Submodule.mem_span_singleton.mp hz₁ with ⟨c, rfl⟩
     obtain ⟨⟨X, γ⟩, hker, rfl⟩ := ((linearOfContactForm hα x).mem_eigOneZero_iff_exists _).mp hz₂
@@ -478,17 +485,17 @@ private theorem mem_lMinus_linearOfContactForm_iff [FiniteDimensional ℝ E]
         smul_eq_mul, mul_zero, zero_sub] at h2
       rw [← hβ₁]; linarith
     · rw [← hβ₂, ← hX₁]
-      have hdx : mextDeriv α.1 x ![c.re • α.reebVectorField x + X, v] =
-          mextDeriv α.1 x ![X, v] := by
+      have hdx : mextDeriv α.val x ![c.re • α.reebVectorField x + X, v] =
+          mextDeriv α.val x ![X, v] := by
         rw [SmoothForm.mextDeriv_eq_bilinFormAt, map_add, map_smul, LinearMap.add_apply,
           LinearMap.smul_apply, smul_eq_mul, ← SmoothForm.mextDeriv_eq_bilinFormAt,
           ← SmoothForm.mextDeriv_eq_bilinFormAt, hα.mextDeriv_reebVectorField_left, mul_zero,
           zero_add]
       rw [hdx]
       simp [mextDerivₗ_apply]
-  · rintro ⟨hβ₁, hβ₂⟩; let c : ℂ := ⟨α.1 x ![X₁], α.1 x ![X₂]⟩
-    let X : TangentSpace I x := X₁ - α.1 x ![X₁] • α.reebVectorField x
-    have hαX : α.1 x ![X] = 0 := by
+  · rintro ⟨hβ₁, hβ₂⟩; let c : ℂ := ⟨α.val x ![X₁], α.val x ![X₂]⟩
+    let X : TangentSpace I x := X₁ - α.val x ![X₁] • α.reebVectorField x
+    have hαX : α.val x ![X] = 0 := by
       rw [← degreeOneEquiv_apply_apply_vec]
       dsimp only [X]
       rw [map_sub, map_smul, smul_eq_mul]
@@ -516,10 +523,10 @@ private theorem isLMinusClosed_ofContactForm_aux [FiniteDimensional ℝ E]
     (hs₂₁ : s₂.1.2 = B₀.interior s₂.2.1) (hs₂₂ : s₂.2.2 = -B₀.interior s₂.1.1) :
     (complexCourantBracket s₁ s₂).1.2 = B₀.interior (complexCourantBracket s₁ s₂).2.1 ∧
       (complexCourantBracket s₁ s₂).2.2 = -B₀.interior (complexCourantBracket s₁ s₂).1.1 := by
-  have hev_neg (X : VSec I M) (y v) : (-B₀.interior X).1 y ![v] = -B₀.1 y ![X y, v] := by
-    rw [SmoothForm.neg_toRoughForm, Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+  have hev_neg (X : VSec I M) (y v) : (-B₀.interior X).val y ![v] = -B₀.val y ![X y, v] := by
+    rw [SmoothForm.neg_toRoughForm, Pi.neg_apply, neg_apply,
       interior_form2_apply]
-  have hsw (y) (u v : TangentSpace I y) : B₀.1 y ![u, v] = -B₀.1 y ![v, u] := by
+  have hsw (y) (u v : TangentSpace I y) : B₀.val y ![u, v] = -B₀.val y ![v, u] := by
     simpa [eval₂_apply] using B₀.eval₂_swap y u v
   have hpair_re : courantPairing s₁.1 s₂.1 = courantPairing s₁.2 s₂.2 := by
     ext y; simp only [courantPairing_apply, hs₁₁, hs₁₂, hs₂₁, hs₂₂, interior_form2_apply, hev_neg]
@@ -603,7 +610,7 @@ theorem isLMinusClosed_ofContactForm [FiniteDimensional ℝ E] (α : SmoothForm 
     refine ⟨?_, ?_⟩ <;> (ext y v; have hv : v = ![v 0] := by ext i; fin_cases i; rfl)
     · rw [hv, interior_form2_apply]
       simpa [B₀, degreeOneEquiv_coe_apply, mextDerivₗ_apply] using (hpt y).1 (v 0)
-    · rw [hv, SmoothForm.neg_toRoughForm, Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+    · rw [hv, SmoothForm.neg_toRoughForm, Pi.neg_apply, neg_apply,
         interior_form2_apply]
       simpa [B₀, degreeOneEquiv_coe_apply, mextDerivₗ_apply] using (hpt y).2 (v 0)
   rw [isLMinusClosed_iff']; intro s₁ s₂ hs₁ hs₂ x
@@ -611,11 +618,11 @@ theorem isLMinusClosed_ofContactForm [FiniteDimensional ℝ E] (α : SmoothForm 
   rw [evalAt_def', ofContactForm_atPoint, mem_lMinus_linearOfContactForm_iff hα]
   obtain ⟨h12, h22⟩ := isLMinusClosed_ofContactForm_aux B₀ hB₀ s₁ s₂ hs₁₁ hs₁₂ hs₂₁ hs₂₂
   refine ⟨fun v ↦ ?_, fun v ↦ ?_⟩
-  · have h := congrArg (fun σ : SmoothForm I M ℝ 1 ↦ σ.1 x ![v]) h12
+  · have h := congrArg (fun σ : SmoothForm I M ℝ 1 ↦ σ.val x ![v]) h12
     rw [interior_form2_apply] at h
     simpa [B₀, degreeOneEquiv_coe_apply, mextDerivₗ_apply] using h
-  · have h := congrArg (fun σ : SmoothForm I M ℝ 1 ↦ σ.1 x ![v]) h22
-    rw [SmoothForm.neg_toRoughForm, Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+  · have h := congrArg (fun σ : SmoothForm I M ℝ 1 ↦ σ.val x ![v]) h22
+    rw [SmoothForm.neg_toRoughForm, Pi.neg_apply, neg_apply,
       interior_form2_apply] at h
     simpa [B₀, degreeOneEquiv_coe_apply, mextDerivₗ_apply] using h
 
@@ -631,12 +638,12 @@ theorem not_isLPlusClosed_ofContactForm [FiniteDimensional ℝ E] [T2Space M] [N
   intro hL; obtain ⟨x₀⟩ := ‹Nonempty M›; have hker := hα.finrank_kerDistribution_add_one x₀
   have : Nontrivial (α.kerDistribution x₀) := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   obtain ⟨⟨v₀, hv₀⟩, hv₀_ne⟩ := exists_ne (0 : α.kerDistribution x₀)
-  have hv₀_0 : α.1 x₀ ![v₀] = 0 := (TauCeti.SmoothForm.mem_kerDistribution).mp hv₀
-  have hw_ex : ¬ ∀ w₀ : TangentSpace I x₀, α.1 x₀ ![w₀] = 0 → mextDeriv α.1 x₀ ![v₀, w₀] = 0 :=
+  have hv₀_0 : α.val x₀ ![v₀] = 0 := (TauCeti.SmoothForm.mem_kerDistribution).mp hv₀
+  have hw_ex : ¬ ∀ w₀ : TangentSpace I x₀, α.val x₀ ![w₀] = 0 → mextDeriv α.val x₀ ![v₀, w₀] = 0 :=
     fun h ↦ hv₀_ne (Subtype.ext ((TauCeti.SmoothForm.isContactForm_iff.mp hα x₀).2 v₀ hv₀_0 h))
   push Not at hw_ex; obtain ⟨w₀, hw₀_0, hd_ne⟩ := hw_ex
-  have mkZ (u₀ : TangentSpace I x₀) (hu₀ : α.1 x₀ ![u₀] = 0) :
-      ∃ Z : VSec I M, Z x₀ = u₀ ∧ ∀ y, α.1 y ![Z y] = 0 := by
+  have mkZ (u₀ : TangentSpace I x₀) (hu₀ : α.val x₀ ![u₀] = 0) :
+      ∃ Z : VSec I M, Z x₀ = u₀ ∧ ∀ y, α.val y ![Z y] = 0 := by
     obtain ⟨Z₀, hZ₀, hZ₀x⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ u₀
     refine ⟨⟨fun y ↦ Z₀ y - degreeOneEquiv α y (Z₀ y) • α.reebVectorField y,
         hZ₀.sub_section ((contMDiff_form1_apply α hZ₀).smul_section hα.contMDiff_reebVectorField)⟩,
@@ -650,7 +657,7 @@ theorem not_isLPlusClosed_ofContactForm [FiniteDimensional ℝ E] [T2Space M] [N
   let B₀ : SmoothTwoForm I M := (2⁻¹ : ℝ) • mextDerivₗ I 1 α
   let s₁ : ComplexGeneralizedSection I M := ((X, 0), (0, -B₀.interior X))
   let s₂ : ComplexGeneralizedSection I M := ((Y, 0), (0, -B₀.interior Y))
-  have hs_mem (Z : VSec I M) (hαZ : ∀ y, α.1 y ![Z y] = 0) (y : M) :
+  have hs_mem (Z : VSec I M) (hαZ : ∀ y, α.val y ![Z y] = 0) (y : M) :
       ComplexGeneralizedSection.evalAt ((Z, 0), (0, -B₀.interior Z)) y ∈
         ((ofContactForm α hα).atPoint y).lPlus := by
     rw [ofContactForm_atPoint, lPlus_def']
@@ -677,10 +684,10 @@ theorem not_isLPlusClosed_ofContactForm [FiniteDimensional ℝ E] [T2Space M] [N
     simp [complexCourantBracket_fst, s₁, s₂, courantBracket_fst]
   rw [hXY] at hre
   have hm := mextDeriv_apply_one (x := x₀) (φ := α) (mdiffAt_sec X x₀) (mdiffAt_sec Y x₀)
-  have hdx : mvfderiv I (fun y ↦ α.1 y ![X y]) x₀ = 0 := by
-    rw [show (fun y ↦ α.1 y ![X y]) = fun _ ↦ (0 : ℝ) from funext hαX, mvfderiv_const]
-  have hdy : mvfderiv I (fun y ↦ α.1 y ![Y y]) x₀ = 0 := by
-    rw [show (fun y ↦ α.1 y ![Y y]) = fun _ ↦ (0 : ℝ) from funext hαY, mvfderiv_const]
+  have hdx : mvfderiv I (fun y ↦ α.val y ![X y]) x₀ = 0 := by
+    rw [show (fun y ↦ α.val y ![X y]) = fun _ ↦ (0 : ℝ) from funext hαX, mvfderiv_const]
+  have hdy : mvfderiv I (fun y ↦ α.val y ![Y y]) x₀ = 0 := by
+    rw [show (fun y ↦ α.val y ![Y y]) = fun _ ↦ (0 : ℝ) from funext hαY, mvfderiv_const]
   simp only [hXx, hYx, hdx, hdy, zero_apply, sub_zero, hre] at hm
   exact hd_ne hm
 

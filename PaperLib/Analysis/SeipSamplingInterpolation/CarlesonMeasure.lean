@@ -213,7 +213,7 @@ theorem norm_sq_mul_exp_le_setIntegral_ball {α : ℝ} (hα : 0 < α) {f : ℂ �
     have hη_sq : ‖η‖ ^ 2 ≤ r ^ 2 :=
       sq_le_sq.mpr (by rw [abs_norm, abs_of_pos hr]; exact hηr.le)
     dsimp only [g]
-    rw [norm_mul, mul_pow, Complex.norm_exp, ← Real.exp_nat_mul, Nat.cast_ofNat, mul_assoc,
+    rw [norm_mul, mul_pow, Complex.norm_exp, ← Real.exp_natCast_mul, Nat.cast_ofNat, mul_assoc,
       ← Real.exp_add, mul_left_comm (Real.exp (α * r ^ 2)), ← Real.exp_add]
     refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (sq_nonneg _)
     have hid : 2 * (-(α : ℂ) * conj z * η).re + -α * ‖z‖ ^ 2 =
@@ -317,7 +317,7 @@ private lemma norm_sq_mul_exp_le_oscillation_ball_zero {α : ℝ} (hα : 0 < α)
     _ = 2 * ‖f 0‖ ^ 2 + (8 * Real.exp (2 * α * r ^ 2) / (α * r ^ 4)) * ε ^ 2 * I₀ := by
         congr 1; dsimp only [M]
         rw [mul_pow, div_pow, mul_pow, mul_pow, div_pow, mul_pow, Real.sq_sqrt hα.le,
-          Real.sq_sqrt hI₀, ← Real.exp_nat_mul, Nat.cast_ofNat]
+          Real.sq_sqrt hI₀, ← Real.exp_natCast_mul, Nat.cast_ofNat]
         have h2a : 2 * (α * r ^ 2) = 2 * α * r ^ 2 := by ring
         rw [h2a]; field_simp [hα.ne', hr.ne']; ring
 
@@ -338,7 +338,7 @@ theorem norm_sq_mul_exp_le_oscillation_ball {α : ℝ} (hα : 0 < α) {f : ℂ �
       ‖g η‖ ^ 2 * Real.exp (-α * ‖η‖ ^ 2) = ‖f (η + w)‖ ^ 2 * Real.exp (-α * ‖η + w‖ ^ 2) :=
     fun η ↦ by
       dsimp only [g]
-      rw [norm_mul, mul_pow, Complex.norm_exp, ← Real.exp_nat_mul, Nat.cast_ofNat, mul_assoc,
+      rw [norm_mul, mul_pow, Complex.norm_exp, ← Real.exp_natCast_mul, Nat.cast_ofNat, mul_assoc,
         ← Real.exp_add]
       congr 2
       simp only [Complex.sq_norm, normSq_apply, Complex.add_re, Complex.add_im, Complex.sub_re,
@@ -375,7 +375,8 @@ private lemma norm_fockNormKernel_sq_mul_exp {α : ℝ} [Fact (0 < α)] (w z : �
     ‖fockNormKernel α w z‖ ^ 2 * Real.exp (-α * ‖z‖ ^ 2) = Real.exp (-α * ‖z - w‖ ^ 2) := by
   have h := congrArg (fun u : ℂ ↦ ‖u‖ ^ 2) (inner_fockNormKernel_left z (fockNormKernel α w))
   rw [norm_inner_fockNormKernel, norm_mul, Complex.norm_real,
-    Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, ← Real.exp_nat_mul, ← Real.exp_nat_mul,
+    Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, ← Real.exp_natCast_mul, ←
+        Real.exp_natCast_mul,
     Nat.cast_ofNat] at h
   calc ‖fockNormKernel α w z‖ ^ 2 * Real.exp (-α * ‖z‖ ^ 2)
       = ‖fockNormKernel α w z‖ ^ 2 * Real.exp (2 * (-(α / 2) * ‖z‖ ^ 2)) := by congr 2; ring
@@ -531,14 +532,14 @@ private lemma countingMeasure_closedBall_le_iff (Λ : Set ℂ) :
   · have hcard : ∀ F : Finset ℂ, (F : Set ℂ) ⊆ Λ ∩ closedBall w 1 → F.card ≤ ⌊M⌋₊ :=
       fun F hF ↦ by
         let emb : {z // z ∈ F} ↪ Λ :=
-          ⟨fun z ↦ ⟨z.1, (hF z.2).1⟩,
+          ⟨fun z ↦ ⟨z.val, (hF z.property).1⟩,
             fun a b h ↦ Subtype.ext (by simpa using congrArg Subtype.val h)⟩
         have hsum_eq : (F.card : ℝ≥0∞) =
             ∑ x ∈ F.attach.map emb, (closedBall w 1).indicator (1 : ℂ → ℝ≥0∞) (x : ℂ) := by
           rw [Finset.sum_map]
           have h1 : ∀ z : {z // z ∈ F},
               (closedBall w 1).indicator (1 : ℂ → ℝ≥0∞) (emb z : ℂ) = 1 :=
-            fun z ↦ indicator_of_mem (hF z.2).2 _
+            fun z ↦ indicator_of_mem (hF z.property).2 _
           simp_rw [h1]
           simp [Finset.card_attach]
         have hsum_le_tsum : ∑ x ∈ F.attach.map emb,
@@ -562,7 +563,7 @@ private lemma countingMeasure_closedBall_le_iff (Λ : Set ℂ) :
     have hs'_sub : (s' : Set ℂ) ⊆ Λ ∩ closedBall w 1 := by
       intro z hz
       rcases Finset.mem_image.mp hz with ⟨x, hx, rfl⟩
-      exact ⟨x.2, (Finset.mem_filter.mp hx).2⟩
+      exact ⟨x.property, (Finset.mem_filter.mp hx).2⟩
     have hcard_le : s'.card ≤ K := by
       have hsub_fin : s' ⊆ (hK w).1.toFinset := fun z hz ↦ (hK w).1.mem_toFinset.mpr (hs'_sub hz)
       exact (Finset.card_le_card hsub_fin).trans
@@ -616,7 +617,7 @@ theorem isBesselFamily_fockNormKernel_tfae {α : ℝ} [Fact (0 < α)] (Λ : Set 
       rw [lintegral_dirac' _ hm]
       congr 1
       rw [inner_fockNormKernel_left, norm_mul, Complex.norm_real,
-        Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat]
+        Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat]
       congr 1; congr 1; ring
     rw [hdir]
     exact (ennr_tsum_ofReal_le_iff (fun _ ↦ sq_nonneg _) (by positivity)).symm
@@ -759,7 +760,7 @@ private lemma finset_sum_exp_neg_mul_sq_tail_le {α : ℝ} (hα : 0 < α) {Λ : 
         have hinj : Function.Injective valC := Subtype.val_injective.comp Subtype.val_injective
         have hs'_sub : s' ⊆ (hK ζ).1.toFinset := fun z hz ↦ by
           rcases Finset.mem_image.mp hz with ⟨x, hx, rfl⟩
-          exact (hK ζ).1.mem_toFinset.mpr ⟨x.1.2,
+          exact (hK ζ).1.mem_toFinset.mpr ⟨x.val.property,
             mem_closedBall_comm.mp (Finset.mem_filter.mp hx).2⟩
         rw [← Finset.card_image_of_injective Fζ hinj]
         exact (Finset.card_le_card hs'_sub).trans
@@ -771,7 +772,7 @@ private lemma finset_sum_exp_neg_mul_sq_tail_le {α : ℝ} (hα : 0 < α) {Λ : 
       intro hζx
       apply hζA
       rw [mem_closedBall, dist_eq_norm] at hζx
-      have hxρ : ρ ≤ ‖(x : ℂ) - w‖ := x.2
+      have hxρ : ρ ≤ ‖(x : ℂ) - w‖ := x.property
       change ρ - 1 ≤ ‖ζ - w‖
       have htri : ‖(x : ℂ) - w‖ ≤ ‖ζ - (x : ℂ)‖ + ‖ζ - w‖ := by
         calc ‖(x : ℂ) - w‖ = ‖((x : ℂ) - ζ) + (ζ - w)‖ := by ring_nf
@@ -827,7 +828,7 @@ private lemma exp_neg_mul_norm_sub_sq_le_one_sub_inv_sq {α : ℝ} [Fact (0 < α
     Real.exp (-α * ‖x - y‖ ^ 2) ≤ 1 - M⁻¹ ^ 2 := by
   have hsep := hi.norm_inner_sq_le_one_sub_inv_sq hx hy hxy
   rw [normKerFun_bargmannFockSpace α, normKerFun_bargmannFockSpace α, norm_inner_fockNormKernel,
-    ← Real.exp_nat_mul, Nat.cast_ofNat] at hsep
+    ← Real.exp_natCast_mul, Nat.cast_ofNat] at hsep
   exact (show Real.exp (-α * ‖x - y‖ ^ 2) = Real.exp (2 * (-(α / 2) * ‖x - y‖ ^ 2)) by
     congr 1; ring).trans_le hsep
 

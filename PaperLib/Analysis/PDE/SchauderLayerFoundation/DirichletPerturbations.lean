@@ -26,6 +26,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 import TauCeti.Analysis.Fredholm.Basic
+import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Analytic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
@@ -77,30 +78,6 @@ open scoped NNReal Pointwise RealInnerProductSpace
 
 section Helpers
 
-private lemma isCompactOperator_smulRight_real {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (f : E →L[ℝ] ℝ) (y : E) : IsCompactOperator (f.smulRight y) := by
-  change IsCompactOperator ⇑(f.smulRight y).toLinearMap
-  rw [isCompactOperator_iff_isCompact_closure_image_closedBall _ zero_lt_one]
-  have hK : IsCompact ((fun t : ℝ ↦ t • y) '' closedBall (0 : ℝ) ‖f‖) :=
-    (isCompact_closedBall (0 : ℝ) ‖f‖).image (continuous_id.smul continuous_const)
-  refine hK.of_isClosed_subset isClosed_closure (hK.isClosed.closure_subset_iff.mpr ?_)
-  rintro w ⟨x, hx, rfl⟩
-  refine ⟨f x, ?_, rfl⟩
-  rw [mem_closedBall_zero_iff] at hx ⊢
-  exact (f.le_opNorm x).trans (by simpa using mul_le_mul_of_nonneg_left hx (norm_nonneg f))
-
-private lemma isCompactOperator_finset_sum {ι E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {s : Finset ι}
-    {T : ι → E →L[ℝ] F} (hT : ∀ i ∈ s, IsCompactOperator (T i)) :
-    IsCompactOperator ⇑(∑ i ∈ s, T i) := by
-  classical
-  induction s using Finset.induction with
-  | empty => rw [Finset.sum_empty]; exact isCompactOperator_zero
-  | insert a s ha ih =>
-      rw [Finset.sum_insert ha]
-      exact (hT a (Finset.mem_insert_self a s)).add
-        (ih fun i hi ↦ hT i (Finset.mem_insert_of_mem hi))
-
 private lemma harmonicClosureC1Holder_sum_apply {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {α : ℝ≥0} {U : Set E} {ι : Type*}
     (s : Finset ι) (f : ι → HolderPotential.HarmonicClosureC1Holder α U) (z : closure U) :
@@ -117,6 +94,15 @@ private lemma boundaryC1Holder_sum_apply {n : ℕ} {α : ℝ≥0}
   induction s using Finset.induction with
   | empty => simp | insert a s ha ih => simp [Finset.sum_insert ha, ih]
 
+private lemma toClosureC1Holder_constCLM {n : ℕ} {α : ℝ≥0}
+    {W : Set (EuclideanSpace ℝ (Fin n))} (c : ℝ) :
+    (HolderPotential.HarmonicClosureC1Holder.constCLM (α := α) (U := W) c).toClosureC1Holder =
+      HolderPotential.ClosureC1Holder.constCLM c := by
+  apply HolderPotential.ClosureC1Holder.ext; intro w
+  rw [HolderPotential.HarmonicClosureC1Holder.toClosureC1Holder_apply,
+    HolderPotential.HarmonicClosureC1Holder.constCLM_apply,
+    HolderPotential.ClosureC1Holder.constCLM_apply]
+
 /-- Normal derivative of a constant harmonic function on `closure W` vanishes identically on
 `frontier W`. -/
 lemma normalDerivCLM_constCLM_eq_zero {n : ℕ} {α : ℝ≥0}
@@ -125,41 +111,16 @@ lemma normalDerivCLM_constCLM_eq_zero {n : ℕ} {α : ℝ≥0}
     HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hW
       (HolderPotential.HarmonicClosureC1Holder.constCLM c) = 0 := by
   apply TauCeti.HolderSpace.ext; intro z
-  have hcz : (HolderPotential.HarmonicClosureC1Holder.constCLM (α := α) (U := W) c).gradHolder =
-      0 := by
-    apply TauCeti.HolderSpace.ext; intro w
-    have hc_ext : ∀ x ∈ W, (HolderPotential.HarmonicClosureC1Holder.constCLM (α := α) (U := W)
-        c).toClosureC1Holder.extZero x = c := fun x hx ↦ by
-      rw [HolderPotential.ClosureC1Holder.extZero_of_mem _ (subset_closure hx),
-        HolderPotential.HarmonicClosureC1Holder.toClosureC1Holder_apply,
-        HolderPotential.HarmonicClosureC1Holder.constCLM_apply]
-    have hgrad_int : ∀ x (hx : x ∈ W),
-        (HolderPotential.HarmonicClosureC1Holder.constCLM (α := α) (U := W) c).gradHolder
-          ⟨x, subset_closure hx⟩ = 0 := fun x hx ↦ by
-      have hd := (HolderPotential.HarmonicClosureC1Holder.constCLM (α := α) (U := W)
-        c).toClosureC1Holder.hasFDerivAt_extZero (hW.isOpen.interior_eq.symm ▸ hx)
-      have hev : (HolderPotential.HarmonicClosureC1Holder.constCLM (α := α) (U := W)
-          c).toClosureC1Holder.extZero =ᶠ[𝓝 x] fun _ ↦ c :=
-        Filter.eventuallyEq_of_mem (hW.isOpen.mem_nhds hx) hc_ext
-      rw [← HolderPotential.HarmonicClosureC1Holder.gradHolder_eq] at hd
-      exact hd.unique ((hasFDerivAt_const c x).congr_of_eventuallyEq hev)
-    by_contra hne
-    let g := (HolderPotential.HarmonicClosureC1Holder.constCLM (α := α) (U := W) c).gradHolder
-    obtain ⟨δ, hδ, hball⟩ := Metric.continuousAt_iff.mp g.continuous.continuousAt
-      ‖g w‖ (norm_pos_iff.mpr hne)
-    obtain ⟨y, hyW, hyd⟩ := Metric.mem_closure_iff.mp w.2 δ hδ
-    have hd :=
-      hball (x := ⟨y, subset_closure hyW⟩) (by simpa [Subtype.dist_eq, dist_comm] using hyd)
-    rw [hgrad_int y hyW, dist_zero_left] at hd
-    exact lt_irrefl _ hd
-  rw [HolderPotential.HarmonicClosureC1Holder.normalDerivCLM_apply, hcz,
-    TauCeti.HolderSpace.zero_apply, zero_apply, TauCeti.HolderSpace.zero_apply]
+  rw [HolderPotential.HarmonicClosureC1Holder.normalDerivCLM_apply,
+    HolderPotential.HarmonicClosureC1Holder.gradHolder_eq, toClosureC1Holder_constCLM,
+    HolderPotential.ClosureC1Holder.gradHolder_constCLM, TauCeti.HolderSpace.zero_apply,
+    zero_apply, TauCeti.HolderSpace.zero_apply]
 
 private lemma restrictCLM_gradHolder {n : ℕ} {α : ℝ≥0}
     {V U : Set (EuclideanSpace ℝ (Fin n))} (hV : IsOpen V) (hVU : V ⊆ U)
     (u : HolderPotential.HarmonicClosureC1Holder α U) (z : closure V) :
     (HolderPotential.HarmonicClosureC1Holder.restrictCLM hV hVU u).gradHolder z =
-      u.gradHolder ⟨z.1, closure_mono hVU z.2⟩ := by
+      u.gradHolder ⟨z.val, closure_mono hVU z.property⟩ := by
   let w := HolderPotential.HarmonicClosureC1Holder.restrictCLM hV hVU u
   have hint : ∀ y (hy : y ∈ V), w.gradHolder ⟨y, subset_closure hy⟩ =
       u.gradHolder ⟨y, closure_mono hVU (subset_closure hy)⟩ := fun y hy ↦ by
@@ -179,12 +140,12 @@ private lemma restrictCLM_gradHolder {n : ℕ} {α : ℝ≥0}
     exact hdw0.unique hdu0
   by_contra hne
   let φ : closure V → (EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) :=
-    fun q ↦ w.gradHolder q - u.gradHolder ⟨q.1, closure_mono hVU q.2⟩
+    fun q ↦ w.gradHolder q - u.gradHolder ⟨q.val, closure_mono hVU q.property⟩
   have hφ_cont : Continuous φ := w.gradHolder.continuous.sub
     (u.gradHolder.continuous.comp (continuous_inclusion (closure_mono hVU)))
   obtain ⟨δ, hδ, hball⟩ := Metric.continuousAt_iff.mp hφ_cont.continuousAt
     ‖φ z‖ (norm_pos_iff.mpr (sub_ne_zero.mpr hne))
-  obtain ⟨y, hyV, hyd⟩ := Metric.mem_closure_iff.mp z.2 δ hδ
+  obtain ⟨y, hyV, hyd⟩ := Metric.mem_closure_iff.mp z.property δ hδ
   have hd := hball (x := ⟨y, subset_closure hyV⟩) (by simpa [Subtype.dist_eq, dist_comm] using hyd)
   have hy0 : φ ⟨y, subset_closure hyV⟩ = 0 := sub_eq_zero.mpr (hint y hyV)
   rw [hy0, dist_zero_left] at hd
@@ -193,7 +154,7 @@ private lemma restrictCLM_gradHolder {n : ℕ} {α : ℝ≥0}
 private lemma eq_const_on_closure_of_eqOn {n : ℕ} {α : ℝ≥0}
     {V S : Set (EuclideanSpace ℝ (Fin n))} (w : HolderPotential.HarmonicClosureC1Holder α V)
     (hSV : S ⊆ V) {c : ℝ} (hw : ∀ y (hy : y ∈ S), w ⟨y, subset_closure (hSV hy)⟩ = c)
-    {z : closure V} (hz : z.1 ∈ closure S) : w z = c := by
+    {z : closure V} (hz : z.val ∈ closure S) : w z = c := by
   by_contra hne
   obtain ⟨δ, hδ, hball⟩ := Metric.continuousAt_iff.mp
     w.toClosureC1Holder.valHolder.continuous.continuousAt
@@ -222,53 +183,6 @@ private lemma isHarmonicAtInfinity_of_eqOn_compl_ball {n : ℕ}
   rw [hyv, InnerProductSpace.kelvinTransform_eq_smul_inv_norm_sq u hy_ne,
     InnerProductSpace.kelvinTransform_eq_smul_inv_norm_sq f hy_ne, heq _ hR_lt]
 
-/-- Any `C¹` function on an open neighborhood `U` of a compact set `K ⊆ ℝⁿ` is `α`-Hölder
-continuous on `K` for `0 ≤ α ≤ 1`. -/
-lemma holderOnWith_of_contDiffOn {n : ℕ} {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {U K : Set (EuclideanSpace ℝ (Fin n))} {α : ℝ≥0} (hα₁ : (α : ℝ) ≤ 1)
-    (hU : IsOpen U) (hK : IsCompact K) (hKU : K ⊆ U) {h : EuclideanSpace ℝ (Fin n) → F}
-    (hh : ContDiffOn ℝ 1 h U) : ∃ C : ℝ≥0, HolderOnWith C α h K := by
-  have hloc : LocallyLipschitzOn K h := fun _ hx ↦
-    let ⟨L, t, ht, hLt⟩ := (hh.contDiffAt (hU.mem_nhds (hKU hx))).exists_lipschitzOnWith
-    ⟨L, t, nhdsWithin_le_nhds ht, hLt⟩
-  obtain ⟨L, hL⟩ := hloc.exists_lipschitzOnWith_of_compact hK
-  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (hh.continuousOn.mono hKU)
-  refine ⟨max L (2 * M.toNNReal), fun x hx y hy ↦ ?_⟩
-  rcases le_or_gt (edist x y) 1 with hle | hlt
-  · have hed : edist (h x) (h y) ≤ ↑L * (edist x y) ^ (α : ℝ) :=
-      (hL hx hy).trans (by gcongr; simpa using ENNReal.rpow_le_rpow_of_exponent_ge hle hα₁)
-    exact hed.trans (by gcongr; exact le_max_left _ _)
-  · have hdist : dist (h x) (h y) ≤ ↑(2 * M.toNNReal) :=
-      (dist_le_norm_add_norm (h x) (h y)).trans ((add_le_add (hM x hx) (hM y hy)).trans
-        (by push_cast; linarith [Real.le_coe_toNNReal M]))
-    have hed : edist (h x) (h y) ≤ ↑(2 * M.toNNReal) * (edist x y) ^ (α : ℝ) := by
-      rw [edist_dist]
-      refine (ENNReal.ofReal_le_ofReal hdist).trans ?_
-      rw [ENNReal.ofReal_coe_nnreal]
-      rcases eq_or_lt_of_le α.coe_nonneg with hα0 | hα0
-      · rw [← hα0, ENNReal.rpow_zero, mul_one]
-      · exact le_mul_of_one_le_right' (ENNReal.one_le_rpow hlt.le hα0)
-    exact hed.trans (by gcongr; exact le_max_right _ _)
-
-/-- Realizes any `α`-Hölder function (`0 < α`) on a compact set `K ⊆ ℝⁿ` as an element of
-`TauCeti.HolderSpace α K F`. -/
-lemma holderSpace_of_holderOnWith {n : ℕ} {α : ℝ≥0} {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {K : Set (EuclideanSpace ℝ (Fin n))}
-    (hK_comp : IsCompact K) (hα₀ : 0 < (α : ℝ)) (h : EuclideanSpace ℝ (Fin n) → F)
-    {C : ℝ≥0} (hC : HolderOnWith C α h K) :
-    ∃ H : TauCeti.HolderSpace α K F, ∀ z : K, H z = h z.1 := by
-  have : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
-  let hMap : C(K, F) := ⟨fun z ↦ h z.1,
-    (hC.continuousOn (NNReal.coe_pos.mp hα₀)).comp_continuous continuous_subtype_val fun z ↦ z.2⟩
-  refine ⟨TauCeti.HolderSpace.ofBoundedContinuousFunction
-      (BoundedContinuousFunction.mkOfCompact hMap) ⟨C, fun z₁ z₂ ↦ ?_⟩, fun z ↦ ?_⟩
-  · simp only [BoundedContinuousFunction.mkOfCompact_apply, hMap, ContinuousMap.coe_mk]
-    rw [edist_dist, edist_dist]
-    simpa [Subtype.dist_eq, ENNReal.coe_rpow_of_nonneg, ← ENNReal.ofReal_coe_nnreal,
-      ← ENNReal.ofReal_rpow_of_nonneg dist_nonneg, ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
-      using ENNReal.ofReal_le_ofReal (hC.dist_le z₁.2 z₂.2)
-  · exact (TauCeti.HolderSpace.ofBoundedContinuousFunction_apply _ _ z).trans rfl
-
 private lemma contDiffOn_laplaceFundamentalSolution_sub {n : ℕ} (p : EuclideanSpace ℝ (Fin n)) :
     ContDiffOn ℝ 2 (fun x ↦ HolderPotential.laplaceFundamentalSolution n (x - p)) ({p}ᶜ) := by
   intro x hx
@@ -294,9 +208,9 @@ private lemma exists_fundamentalShiftHarmonic {n : ℕ} {α : ℝ≥0} (hn : 3 �
     (hα₁ : (α : ℝ) < 1) {V : Set (EuclideanSpace ℝ (Fin n))} (hV_open : IsOpen V)
     (hV_bdd : Bornology.IsBounded V) (p : EuclideanSpace ℝ (Fin n)) (hp : p ∉ closure V) :
     ∃ G : HolderPotential.HarmonicClosureC1Holder α V,
-      (∀ z : closure V, G z = HolderPotential.laplaceFundamentalSolution n (z.1 - p)) ∧
+      (∀ z : closure V, G z = HolderPotential.laplaceFundamentalSolution n (z.val - p)) ∧
       (∀ z : closure V, G.gradHolder z =
-        fderiv ℝ (HolderPotential.laplaceFundamentalSolution n) (z.1 - p)) := by
+        fderiv ℝ (HolderPotential.laplaceFundamentalSolution n) (z.val - p)) := by
   let g : EuclideanSpace ℝ (Fin n) → ℝ :=
     fun x ↦ HolderPotential.laplaceFundamentalSolution n (x - p)
   have hV_comp : IsCompact (closure V) := hV_bdd.isCompact_closure
@@ -306,10 +220,16 @@ private lemma exists_fundamentalShiftHarmonic {n : ℕ} {α : ℝ≥0} (hn : 3 �
   have hcd1 : ContDiffOn ℝ 1 g ({p}ᶜ) := hcd2.of_le (by norm_num : (1 : WithTop ℕ∞) ≤ 2)
   have hcd1_fd : ContDiffOn ℝ 1 (fderiv ℝ g) ({p}ᶜ) :=
     hcd2.fderiv_of_isOpen isOpen_compl_singleton (by norm_num : (1 : WithTop ℕ∞) + 1 ≤ 2)
-  obtain ⟨_, hCv⟩ := holderOnWith_of_contDiffOn hα₁.le isOpen_compl_singleton hV_comp hVU hcd1
-  obtain ⟨_, hCg⟩ := holderOnWith_of_contDiffOn hα₁.le isOpen_compl_singleton hV_comp hVU hcd1_fd
-  obtain ⟨valH, hvalH⟩ := holderSpace_of_holderOnWith hV_comp hα₀ g hCv
-  obtain ⟨gradH, hgradH⟩ := holderSpace_of_holderOnWith hV_comp hα₀ (fderiv ℝ g) hCg
+  have hα_pos : 0 < α := NNReal.coe_pos.mp hα₀
+  have hα_le : α ≤ 1 := NNReal.coe_le_coe.mp hα₁.le
+  obtain ⟨_, hCv⟩ := hcd1.exists_holderOnWith_of_isOpen isOpen_compl_singleton hα_le hV_comp hVU
+  obtain ⟨_, hCg⟩ := hcd1_fd.exists_holderOnWith_of_isOpen isOpen_compl_singleton hα_le hV_comp hVU
+  let valH := TauCeti.HolderSpace.ofHolderOnWith hα_pos hV_comp.isBounded hCv
+  let gradH := TauCeti.HolderSpace.ofHolderOnWith hα_pos hV_comp.isBounded hCg
+  have hvalH : ∀ z : closure V, valH z = g z.val :=
+    TauCeti.HolderSpace.ofHolderOnWith_apply hα_pos hV_comp.isBounded hCv
+  have hgradH : ∀ z : closure V, gradH z = fderiv ℝ g z.val :=
+    TauCeti.HolderSpace.ofHolderOnWith_apply hα_pos hV_comp.isBounded hCg
   let uC1 : HolderPotential.ClosureC1Holder α V ℝ :=
     HolderPotential.ClosureC1Holder.mkOfHolder g valH gradH hvalH
       (fun x hx ↦ by
@@ -317,7 +237,7 @@ private lemma exists_fundamentalShiftHarmonic {n : ℕ} {α : ℝ≥0} (hn : 3 �
         exact ((hcd1.contDiffAt (isOpen_compl_singleton.mem_nhds
           (hVU (subset_closure (interior_subset hx))))).differentiableAt
           (by norm_num)).hasFDerivAt)
-      (fun z hz ↦ by rw [hV_open.interior_eq] at hz; exact absurd z.2 hz)
+      (fun z hz ↦ by rw [hV_open.interior_eq] at hz; exact absurd z.property hz)
   refine ⟨HolderPotential.HarmonicClosureC1Holder.mkOfHarmonic uC1 ?_, fun z ↦ ?_, fun z ↦ ?_⟩
   · rw [hV_open.interior_eq]
     intro x hx
@@ -333,14 +253,14 @@ private lemma exists_fundamentalShiftHarmonic {n : ℕ} {α : ℝ≥0} (hn : 3 �
       HolderPotential.ClosureC1Holder.valHolder_mkOfHolder, hvalH]
   · rw [HolderPotential.HarmonicClosureC1Holder.gradHolder_mkOfHarmonic,
       HolderPotential.ClosureC1Holder.gradHolder_mkOfHolder, hgradH]
-    exact fderiv_laplaceFundamentalSolution_sub_eq (by omega) fun h ↦ hp (h ▸ z.2)
+    exact fderiv_laplaceFundamentalSolution_sub_eq (by omega) fun h ↦ hp (h ▸ z.property)
 
 private lemma exists_fundamentalShiftBoundary {n : ℕ} {α : ℝ≥0} (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ))
     (hα₁ : (α : ℝ) < 1) {Ω : Set (EuclideanSpace ℝ (Fin n))}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω)
     (p : EuclideanSpace ℝ (Fin n)) (hp : p ∉ frontier Ω) :
     ∃ hB : HolderPotential.BoundaryC1Holder α Ω,
-      ∀ z : frontier Ω, hB z = HolderPotential.laplaceFundamentalSolution n (z.1 - p) := by
+      ∀ z : frontier Ω, hB z = HolderPotential.laplaceFundamentalSolution n (z.val - p) := by
   have hΩc1 := HolderPotential.isC1Domain_of_isBoundedCkHolderDomain hΩ
   have hn₀ : 0 < n := by omega
   let g : EuclideanSpace ℝ (Fin n) → ℝ :=
@@ -352,10 +272,16 @@ private lemma exists_fundamentalShiftBoundary {n : ℕ} {α : ℝ≥0} (hn : 3 �
   have hcd1 : ContDiffOn ℝ 1 g ({p}ᶜ) := hcd2.of_le (by norm_num : (1 : WithTop ℕ∞) ≤ 2)
   have hcd1_fd : ContDiffOn ℝ 1 (fderiv ℝ g) ({p}ᶜ) :=
     hcd2.fderiv_of_isOpen isOpen_compl_singleton (by norm_num : (1 : WithTop ℕ∞) + 1 ≤ 2)
-  obtain ⟨_, hCv⟩ := holderOnWith_of_contDiffOn hα₁.le isOpen_compl_singleton hK_comp hKU hcd1
-  obtain ⟨_, hCg⟩ := holderOnWith_of_contDiffOn hα₁.le isOpen_compl_singleton hK_comp hKU hcd1_fd
-  obtain ⟨valH, hvalH⟩ := holderSpace_of_holderOnWith hK_comp hα₀ g hCv
-  obtain ⟨fdH, hfdH⟩ := holderSpace_of_holderOnWith hK_comp hα₀ (fderiv ℝ g) hCg
+  have hα_pos : 0 < α := NNReal.coe_pos.mp hα₀
+  have hα_le : α ≤ 1 := NNReal.coe_le_coe.mp hα₁.le
+  obtain ⟨_, hCv⟩ := hcd1.exists_holderOnWith_of_isOpen isOpen_compl_singleton hα_le hK_comp hKU
+  obtain ⟨_, hCg⟩ := hcd1_fd.exists_holderOnWith_of_isOpen isOpen_compl_singleton hα_le hK_comp hKU
+  let valH := TauCeti.HolderSpace.ofHolderOnWith hα_pos hK_comp.isBounded hCv
+  let fdH := TauCeti.HolderSpace.ofHolderOnWith hα_pos hK_comp.isBounded hCg
+  have hvalH : ∀ z : frontier Ω, valH z = g z.val :=
+    TauCeti.HolderSpace.ofHolderOnWith_apply hα_pos hK_comp.isBounded hCv
+  have hfdH : ∀ z : frontier Ω, fdH z = fderiv ℝ g z.val :=
+    TauCeti.HolderSpace.ofHolderOnWith_apply hα_pos hK_comp.isBounded hCg
   let νH := HolderPotential.c1OutwardNormalHolder hα₁.le hΩ
   let G0 := TauCeti.HolderSpace.compLeftL (X := frontier Ω) (α := α)
     (InnerProductSpace.toDualSymmL : StrongDual ℝ (EuclideanSpace ℝ (Fin n)) →L[ℝ] _) fdH
@@ -363,11 +289,11 @@ private lemma exists_fundamentalShiftBoundary {n : ℕ} {α : ℝ≥0} (hn : 3 �
     G0 - ((ContinuousLinearMap.lsmul ℝ ℝ).compHolder₂.flip νH).comp
       ((innerSL ℝ).compHolder₂.flip νH) G0
   have hgradH : ∀ z : frontier Ω, gradH z =
-      InnerProductSpace.toDualSymmL (fderiv ℝ g z.1) -
-        ⟪InnerProductSpace.toDualSymmL (fderiv ℝ g z.1),
-          TauCeti.PDE.c1OutwardNormal hn₀ Ω z.1⟫_ℝ • TauCeti.PDE.c1OutwardNormal hn₀ Ω z.1 := by
+      InnerProductSpace.toDualSymmL (fderiv ℝ g z.val) -
+        ⟪InnerProductSpace.toDualSymmL (fderiv ℝ g z.val),
+          TauCeti.PDE.c1OutwardNormal hn₀ Ω z.val⟫_ℝ • TauCeti.PDE.c1OutwardNormal hn₀ Ω z.val := by
     intro z
-    have hG0 : G0 z = InnerProductSpace.toDualSymmL (fderiv ℝ g z.1) := by
+    have hG0 : G0 z = InnerProductSpace.toDualSymmL (fderiv ℝ g z.val) := by
       dsimp [G0]; rw [TauCeti.HolderSpace.compLeftL_apply, hfdH z]
     dsimp [gradH, νH]
     rw [TauCeti.HolderSpace.sub_apply, ContinuousLinearMap.compHolder₂_apply,
@@ -376,21 +302,21 @@ private lemma exists_fundamentalShiftBoundary {n : ℕ} {α : ℝ≥0} (hn : 3 �
   refine ⟨HolderPotential.BoundaryC1Holder.mkOfDomain hΩ valH gradH (fun z ↦ ?_) hvalH (fun z ↦ ?_),
     fun z ↦ ?_⟩
   · rw [hgradH z, inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq,
-      TauCeti.PDE.norm_c1OutwardNormal hΩc1 z.2, one_pow, mul_one, sub_self]
-  · have hgrad : innerSL ℝ (gradH z) = fderiv ℝ g z.1 -
-        ⟪InnerProductSpace.toDualSymmL (fderiv ℝ g z.1),
-          TauCeti.PDE.c1OutwardNormal hn₀ Ω z.1⟫_ℝ •
-          innerSL ℝ (TauCeti.PDE.c1OutwardNormal hn₀ Ω z.1) := by
+      TauCeti.PDE.norm_c1OutwardNormal hΩc1 z.property, one_pow, mul_one, sub_self]
+  · have hgrad : innerSL ℝ (gradH z) = fderiv ℝ g z.val -
+        ⟪InnerProductSpace.toDualSymmL (fderiv ℝ g z.val),
+          TauCeti.PDE.c1OutwardNormal hn₀ Ω z.val⟫_ℝ •
+          innerSL ℝ (TauCeti.PDE.c1OutwardNormal hn₀ Ω z.val) := by
       rw [hgradH z, map_sub, map_smul, InnerProductSpace.toDualSymmL_apply,
         InnerProductSpace.innerSL_toDual_symm]
-    have h1 : HasFDerivWithinAt g (fderiv ℝ g z.1) (frontier Ω) z.1 :=
-      ((hcd1.contDiffAt (isOpen_compl_singleton.mem_nhds (hKU z.2))).differentiableAt
+    have h1 : HasFDerivWithinAt g (fderiv ℝ g z.val) (frontier Ω) z.val :=
+      ((hcd1.contDiffAt (isOpen_compl_singleton.mem_nhds (hKU z.property))).differentiableAt
         (by norm_num)).hasFDerivAt.hasFDerivWithinAt
-    let sc : ℝ := ⟪InnerProductSpace.toDualSymmL (fderiv ℝ g z.1),
-      TauCeti.PDE.c1OutwardNormal hn₀ Ω z.1⟫_ℝ
+    let sc : ℝ := ⟪InnerProductSpace.toDualSymmL (fderiv ℝ g z.val),
+      TauCeti.PDE.c1OutwardNormal hn₀ Ω z.val⟫_ℝ
     have h0 : HasFDerivWithinAt (fun _ : EuclideanSpace ℝ (Fin n) ↦ (0 : ℝ))
-        (sc • innerSL ℝ (TauCeti.PDE.c1OutwardNormal hn₀ Ω z.1)) (frontier Ω) z.1 :=
-      ((HolderPotential.hasFDerivWithinAt_const_inner_c1OutwardNormal hΩ z.2).const_smul
+        (sc • innerSL ℝ (TauCeti.PDE.c1OutwardNormal hn₀ Ω z.val)) (frontier Ω) z.val :=
+      ((HolderPotential.hasFDerivWithinAt_const_inner_c1OutwardNormal hΩ z.property).const_smul
         sc).congr_of_eventuallyEq (Eventually.of_forall fun _ ↦ by simp) (by simp)
     rw [hgrad]
     exact (h1.sub h0).congr_of_eventuallyEq (Eventually.of_forall fun _ ↦ (sub_zero _).symm)
@@ -546,18 +472,12 @@ lemma integral_normalDeriv_eq_zero_of_harmonic {n : ℕ} {α : ℝ≥0}
   let c1 : HolderPotential.HarmonicClosureC1Holder α W :=
     HolderPotential.HarmonicClosureC1Holder.constCLM 1
   have hg := greenFirstIdentity_interior hW u c1
-  have hc1_grad : ∀ x (hx : x ∈ W), c1.gradHolder ⟨x, subset_closure hx⟩ = 0 := fun x hx ↦ by
-    have hc_ext : ∀ y ∈ W, c1.toClosureC1Holder.extZero y = 1 := fun y hy ↦ by
-      rw [HolderPotential.ClosureC1Holder.extZero_of_mem _ (subset_closure hy),
-        HolderPotential.HarmonicClosureC1Holder.toClosureC1Holder_apply]
-      exact HolderPotential.HarmonicClosureC1Holder.constCLM_apply 1 _
-    have hd := c1.toClosureC1Holder.hasFDerivAt_extZero (hW.isOpen.interior_eq.symm ▸ hx)
-    have hev : c1.toClosureC1Holder.extZero =ᶠ[𝓝 x] fun _ ↦ (1 : ℝ) :=
-      Filter.eventuallyEq_of_mem (hW.isOpen.mem_nhds hx) hc_ext
-    rw [← HolderPotential.HarmonicClosureC1Holder.gradHolder_eq] at hd
-    exact hd.unique ((hasFDerivAt_const (1 : ℝ) x).congr_of_eventuallyEq hev)
   rw [setIntegral_congr_fun hW.isOpen.measurableSet (g := fun _ ↦ (0 : ℝ)) fun x hx ↦ by
-      classical rw [dite_eq_left hx, hc1_grad x hx, map_zero, inner_zero_right],
+      classical
+      rw [dite_eq_left hx, HolderPotential.HarmonicClosureC1Holder.gradHolder_eq (u := c1)]
+      dsimp only [c1]
+      rw [toClosureC1Holder_constCLM, HolderPotential.ClosureC1Holder.gradHolder_constCLM,
+        TauCeti.HolderSpace.zero_apply, map_zero, inner_zero_right],
     integral_zero] at hg
   refine Eq.trans (integral_congr_ae ?_) hg.symm
   rw [EventuallyEq, TauCeti.PDE.euclideanSurfaceMeasure_def,
@@ -637,13 +557,13 @@ private lemma eq_zero_of_normalDeriv_eq_sum_fundamental {n : ℕ} {α : ℝ≥0}
   have hW_int0 := integral_normalDeriv_eq_zero_of_harmonic hW u
   have hterm_int (i : ι) :
       ∫ y, HolderPotential.extFrontierFun W (fun w ↦ a i *
-          fderiv ℝ (HolderPotential.laplaceFundamentalSolution n) (w.1 - p i)
-            (TauCeti.PDE.c1OutwardNormal hn₀ W w.1)) y
+          fderiv ℝ (HolderPotential.laplaceFundamentalSolution n) (w.val - p i)
+            (TauCeti.PDE.c1OutwardNormal hn₀ W w.val)) y
         ∂(TauCeti.PDE.euclideanSurfaceMeasure W) =
         a i * (if i = j then (1 : ℝ) else 0) := by
     have haeq : (fun y ↦ HolderPotential.extFrontierFun W (fun w ↦ a i *
-          fderiv ℝ (HolderPotential.laplaceFundamentalSolution n) (w.1 - p i)
-            (TauCeti.PDE.c1OutwardNormal hn₀ W w.1)) y) =ᵐ[
+          fderiv ℝ (HolderPotential.laplaceFundamentalSolution n) (w.val - p i)
+            (TauCeti.PDE.c1OutwardNormal hn₀ W w.val)) y) =ᵐ[
           TauCeti.PDE.euclideanSurfaceMeasure W]
         fun y ↦ a i * fderiv ℝ (HolderPotential.laplaceFundamentalSolution n) (y - p i)
           (TauCeti.PDE.c1OutwardNormal hn₀ W y) := by
@@ -659,8 +579,8 @@ private lemma eq_zero_of_normalDeriv_eq_sum_fundamental {n : ℕ} {α : ℝ≥0}
       exact integral_fderiv_laplaceFundamentalSolution_sub_eq_zero hn hα₀ hα₁ hW (hp_out i hij)
   have h_int_v (i : ι) : Integrable (fun y ↦
       HolderPotential.extFrontierFun W (fun w ↦ a i *
-        fderiv ℝ (HolderPotential.laplaceFundamentalSolution n) (w.1 - p i)
-          (TauCeti.PDE.c1OutwardNormal hn₀ W w.1)) y)
+        fderiv ℝ (HolderPotential.laplaceFundamentalSolution n) (w.val - p i)
+          (TauCeti.PDE.c1OutwardNormal hn₀ W w.val)) y)
       (TauCeti.PDE.euclideanSurfaceMeasure W) := by
     refine integrable_extFrontierFun_of_continuous hW
       (continuous_const.mul (Continuous.clm_apply ?_ ?_))
@@ -675,8 +595,8 @@ private lemma eq_zero_of_normalDeriv_eq_sum_fundamental {n : ℕ} {α : ℝ≥0}
         HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hW u w) y) =ᵐ[
         TauCeti.PDE.euclideanSurfaceMeasure W]
       fun y ↦ -∑ i : ι, HolderPotential.extFrontierFun W (fun w ↦ a i *
-        fderiv ℝ (HolderPotential.laplaceFundamentalSolution n) (w.1 - p i)
-          (TauCeti.PDE.c1OutwardNormal hn₀ W w.1)) y := by
+        fderiv ℝ (HolderPotential.laplaceFundamentalSolution n) (w.val - p i)
+          (TauCeti.PDE.c1OutwardNormal hn₀ W w.val)) y := by
     rw [EventuallyEq, TauCeti.PDE.euclideanSurfaceMeasure_def,
       ae_restrict_iff' isClosed_frontier.measurableSet]
     refine Filter.Eventually.of_forall fun y hy ↦ ?_
@@ -696,7 +616,8 @@ lemma harmonicClosureC1Holder_eq_const_of_normalDeriv_eq_zero {n : ℕ} {α : �
     (hnd : HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hΩ u = 0) :
     ∃ c : ℝ, ∀ z : closure Ω, u z = c := by
   have hg := greenFirstIdentity_interior hΩ u u
-  have hsurf0 : ∫ x, HolderPotential.extFrontierFun Ω (fun w ↦ u ⟨w.1, frontier_subset_closure w.2⟩)
+  have hsurf0 : ∫ x, HolderPotential.extFrontierFun Ω
+      (fun w ↦ u ⟨w.val, frontier_subset_closure w.property⟩)
       x * HolderPotential.extFrontierFun Ω
         (fun w ↦ HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hΩ u w) x
       ∂(TauCeti.PDE.euclideanSurfaceMeasure Ω) = 0 := by
@@ -715,7 +636,8 @@ lemma harmonicClosureC1Holder_eq_const_of_normalDeriv_eq_zero {n : ℕ} {α : �
       LinearIsometryEquiv.norm_map]] at hg
   have hg₀_cont : ContinuousOn g₀ (closure Ω) := continuousOn_iff_continuous_domRestrict.mpr
     ((u.gradHolder.continuous.norm.pow 2).congr fun z ↦ by
-      change ‖u.gradHolder z‖ ^ 2 = g₀ z.1; dsimp only [g₀]; classical rw [dite_eq_left z.2])
+      change ‖u.gradHolder z‖ ^ 2 =
+          g₀ z.val; dsimp only [g₀]; classical rw [dite_eq_left z.property])
   have hint_g := (hg₀_cont.integrableOn_compact (μ := volume)
     hΩ.isBounded.isCompact_closure).mono_set subset_closure
   have hae_g := (setIntegral_eq_zero_iff_of_nonneg_ae (Eventually.of_forall fun x ↦ by
@@ -727,7 +649,7 @@ lemma harmonicClosureC1Holder_eq_const_of_normalDeriv_eq_zero {n : ℕ} {α : �
     exact norm_eq_zero.mp (sq_eq_zero_iff.mp h0)
   obtain ⟨x₀, hx₀⟩ := hΩ.nonempty
   refine ⟨u ⟨x₀, subset_closure hx₀⟩, fun z ↦ eq_const_on_closure_of_eqOn u Subset.rfl
-    (fun x hx ↦ ?_) z.2⟩
+    (fun x hx ↦ ?_) z.property⟩
   have hceq := hΩ.isOpen.is_const_of_fderiv_eq_zero hΩ_conn (fun y hy ↦
     (u.toClosureC1Holder.hasFDerivAt_extZero
       (hΩ.isOpen.interior_eq.symm ▸ hy)).differentiableAt.differentiableWithinAt) (fun y hy ↦ by
@@ -758,7 +680,7 @@ private lemma frontierSubsetIntegralCLM_apply {n : ℕ} {α : ℝ≥0}
         ∂(TauCeti.PDE.euclideanSurfaceMeasure W) := by
   dsimp only [frontierSubsetIntegralCLM, ContinuousLinearMap.comp_apply]
   refine HolderPotential.holderBoundaryIntegralCLM_eq_integral_of_eqOn _ _ fun z ↦ ?_
-  rw [HolderPotential.extFrontierFun_of_mem _ (hW_fr z.2),
+  rw [HolderPotential.extFrontierFun_of_mem _ (hW_fr z.property),
     TauCeti.HolderSpace.compLipschitzL_apply, HolderPotential.BoundaryC1Holder.valHolderCLM_apply,
     HolderPotential.BoundaryC1Holder.valHolder_apply]
 
@@ -766,7 +688,7 @@ private lemma eq_zero_of_const_frontierSubsetIntegral_eq_zero {n : ℕ} {α : �
     {Ω W : Set (EuclideanSpace ℝ (Fin n))}
     (hW : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) W) (hW_fr : frontier W ⊆ frontier Ω)
     (μ : HolderPotential.BoundaryC1Holder α Ω) {c : ℝ}
-    (hc : ∀ z : frontier W, μ ⟨z.1, hW_fr z.2⟩ = c)
+    (hc : ∀ z : frontier W, μ ⟨z.val, hW_fr z.property⟩ = c)
     (hzero : frontierSubsetIntegralCLM hW hW_fr μ = 0) : c = 0 := by
   rw [frontierSubsetIntegralCLM_apply] at hzero
   have hint : ∫ x, HolderPotential.extFrontierFun Ω (fun w ↦ μ w) x
@@ -923,17 +845,17 @@ theorem exists_interior_dirichlet_harmonic {n : ℕ} {α : ℝ≥0} (hn : 3 ≤ 
       ∃ x ∈ (closure Ω)ᶜ, U = connectedComponentIn (closure Ω)ᶜ x } :=
     (finite_connectedComponents_interior_and_compl_closure hΩ).2
   let BddExtComp := { U : { U : Set (EuclideanSpace ℝ (Fin n)) //
-      ∃ x ∈ (closure Ω)ᶜ, U = connectedComponentIn (closure Ω)ᶜ x } // Bornology.IsBounded U.1 }
+      ∃ x ∈ (closure Ω)ᶜ, U = connectedComponentIn (closure Ω)ᶜ x } // Bornology.IsBounded U.val }
   have : Fintype BddExtComp := Fintype.ofFinite BddExtComp
-  let pU (U : BddExtComp) : EuclideanSpace ℝ (Fin n) := U.1.2.choose
-  have hxU (U : BddExtComp) : pU U ∈ (closure Ω)ᶜ := U.1.2.choose_spec.1
-  have hUeq (U : BddExtComp) : U.1.1 = connectedComponentIn (closure Ω)ᶜ (pU U) :=
-    U.1.2.choose_spec.2
+  let pU (U : BddExtComp) : EuclideanSpace ℝ (Fin n) := U.val.property.choose
+  have hxU (U : BddExtComp) : pU U ∈ (closure Ω)ᶜ := U.val.property.choose_spec.1
+  have hUeq (U : BddExtComp) : U.val.val = connectedComponentIn (closure Ω)ᶜ (pU U) :=
+    U.val.property.choose_spec.2
   have hU_bdd (U : BddExtComp) : Bornology.IsBounded (connectedComponentIn (closure Ω)ᶜ (pU U)) :=
-    hUeq U ▸ U.2
+    hUeq U ▸ U.property
   have hU_props (U : BddExtComp) :=
     isBoundedCkHolderDomain_connectedComponent_compl_closure hΩ (hxU U) (hU_bdd U)
-  have hpU_mem (U : BddExtComp) : pU U ∈ U.1.1 := by
+  have hpU_mem (U : BddExtComp) : pU U ∈ U.val.val := by
     rw [hUeq U]; exact mem_connectedComponentIn (hxU U)
   have hpU_not_cl (U : BddExtComp) : pU U ∉ closure Ω := hxU U
   have hpU_not_fr (U : BddExtComp) : pU U ∉ frontier Ω :=
@@ -947,8 +869,10 @@ theorem exists_interior_dirichlet_harmonic {n : ℕ} {α : ℝ≥0} (hn : 3 ≤ 
     frontierSubsetIntegralCLM (hU_props U).1 (hU_props U).2.2.1
   let K_pert : HolderPotential.BoundaryC1Holder α Ω →L[ℝ] HolderPotential.BoundaryC1Holder α Ω :=
     Wop + ∑ U : BddExtComp, (c_U U).smulRight (g_U U)
-  have hK_comp : IsCompactOperator K_pert :=
-    hWop_comp.add (isCompactOperator_finset_sum fun U _ ↦ isCompactOperator_smulRight_real _ _)
+  have hK_comp : IsCompactOperator K_pert := hWop_comp.add
+    (Submodule.sum_mem (compactOperator (RingHom.id ℝ) _ _) fun U _ ↦
+      (isCompactOperator_of_locallyCompactSpace_dom (c_U U)).continuous_comp
+        (continuous_id.smul continuous_const))
   let T_plus : HolderPotential.BoundaryC1Holder α Ω →L[ℝ] HolderPotential.BoundaryC1Holder α Ω :=
     (2 : ℝ)⁻¹ • ContinuousLinearMap.id ℝ (HolderPotential.BoundaryC1Holder α Ω) + K_pert
   have hT_tr (μ : HolderPotential.BoundaryC1Holder α Ω) :
@@ -958,7 +882,7 @@ theorem exists_interior_dirichlet_harmonic {n : ℕ} {α : ℝ≥0} (hn : 3 ≤ 
         (2 : ℝ)⁻¹ • μ + Wop μ := by
       apply HolderPotential.BoundaryC1Holder.ext; intro z
       rw [HolderPotential.HarmonicClosureC1Holder.boundaryTraceCLM_apply,
-        (hwPlus μ ⟨z.1, frontier_subset_closure z.2⟩).2 z.2,
+        (hwPlus μ ⟨z.val, frontier_subset_closure z.property⟩).2 z.property,
         HolderPotential.BoundaryC1Holder.add_apply, HolderPotential.BoundaryC1Holder.smul_apply,
         smul_eq_mul, hWop_apply]
     dsimp [T_plus, K_pert]
@@ -987,19 +911,19 @@ theorem exists_interior_dirichlet_harmonic {n : ℕ} {α : ℝ≥0} (hn : 3 ≤ 
       simpa only [map_add, map_sum, map_smul, TauCeti.HolderSpace.add_apply,
         TauCeti.HolderSpace.sum_apply, TauCeti.HolderSpace.smul_apply, smul_eq_mul] using h0
     have ha_zero : ∀ V : BddExtComp, a V = 0 := fun V ↦ by
-      have hV_shell : V.1.1 ⊆ ball 0 R \ closure Ω := by
+      have hV_shell : V.val.val ⊆ ball 0 R \ closure Ω := by
         rw [hUeq V]
         exact subset_shell_of_bounded_compl_closure_component hn hcl₀ (hxU V) (hU_bdd V)
-      have hV_open : IsOpen V.1.1 := by
+      have hV_open : IsOpen V.val.val := by
         rw [hUeq V]; exact isClosed_closure.isOpen_compl.connectedComponentIn
       have hV_dom := (hU_props V).1
       rw [← hUeq V] at hV_dom
       let wM := wMinusShell μ
       let uV := HolderPotential.HarmonicClosureC1Holder.restrictCLM hV_open hV_shell wM
-      have hV_fr_sub : frontier V.1.1 ⊆ frontier Ω := by
+      have hV_fr_sub : frontier V.val.val ⊆ frontier Ω := by
         rw [hUeq V]; exact (hU_props V).2.2.1
-      have hV_norm (y : EuclideanSpace ℝ (Fin n)) (hy : y ∈ frontier V.1.1) :
-          TauCeti.PDE.c1OutwardNormal hn₀ V.1.1 y = -TauCeti.PDE.c1OutwardNormal hn₀ Ω y := by
+      have hV_norm (y : EuclideanSpace ℝ (Fin n)) (hy : y ∈ frontier V.val.val) :
+          TauCeti.PDE.c1OutwardNormal hn₀ V.val.val y = -TauCeti.PDE.c1OutwardNormal hn₀ Ω y := by
         rw [hUeq V]; exact (hU_props V).2.2.2.1 y (hUeq V ▸ hy)
       refine eq_zero_of_normalDeriv_eq_sum_fundamental hn hα₀ hα₁ hV_dom uV pU V (hpU_mem V)
         (fun U hUV hpcl ↦ by
@@ -1037,8 +961,8 @@ theorem exists_interior_dirichlet_harmonic {n : ℕ} {α : ℝ≥0} (hn : 3 ≤ 
       simpa [uPlus, hsum0] using huPlus_zero
     have hnd_shell_zero : ∀ z : frontier Ω,
         HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hΩsh (wMinusShell μ)
-          ⟨z.1, (HolderPotential.frontier_sdiff_closure_of_isC1Domain hBRc1 hΩc1 hcl).symm ▸
-            Set.mem_union_right _ z.2⟩ = 0 := fun z ↦ by
+          ⟨z.val, (HolderPotential.frontier_sdiff_closure_of_isC1Domain hBRc1 hΩc1 hcl).symm ▸
+            Set.mem_union_right _ z.property⟩ = 0 := fun z ↦ by
       have hlt := (hwMinus μ).2 z
       rwa [huPlus_w, map_zero, TauCeti.HolderSpace.zero_apply, zero_add] at hlt
     let wM := wMinusShell μ
@@ -1054,11 +978,11 @@ theorem exists_interior_dirichlet_harmonic {n : ℕ} {α : ℝ≥0} (hn : 3 ≤ 
     have huExt_inf : HolderPotential.IsHarmonicAtInfinity uExt :=
       isHarmonicAtInfinity_of_eqOn_compl_ball hR (hwP μ).2 fun x hx ↦
         huExt_compl x fun hm ↦ by have := mem_ball_zero_iff.mp (hcl hm); linarith
-    have huExt_eq : ∀ z : closure (ball 0 R \ closure Ω), wM z = uExt z.1 := fun z ↦ by
-      by_cases hzc : z.1 ∈ (closure Ω)ᶜ
-      · rw [huExt_compl z.1 hzc]; exact ((hwMinus μ).1 z).1 hzc
-      · rw [show uExt z.1 = wM.toClosureC1Holder.extZero z.1 from ite_eq_right hzc,
-          wM.toClosureC1Holder.extZero_of_mem z.2,
+    have huExt_eq : ∀ z : closure (ball 0 R \ closure Ω), wM z = uExt z.val := fun z ↦ by
+      by_cases hzc : z.val ∈ (closure Ω)ᶜ
+      · rw [huExt_compl z.val hzc]; exact ((hwMinus μ).1 z).1 hzc
+      · rw [show uExt z.val = wM.toClosureC1Holder.extZero z.val from ite_eq_right hzc,
+          wM.toClosureC1Holder.extZero_of_mem z.property,
           HolderPotential.HarmonicClosureC1Holder.toClosureC1Holder_apply]
     obtain ⟨hint, hint_eq⟩ := greenFirstIdentity_exterior_shell hn hα₀ hα₁ hΩ hR hcl hΩsh
       uExt wM huExt_harm huExt_inf huExt_eq
@@ -1093,33 +1017,33 @@ theorem exists_interior_dirichlet_harmonic {n : ℕ} {α : ℝ≥0} (hn : 3 ≤ 
         (fun z hz ↦ hfd_zero z (connectedComponentIn_subset _ _ hz))
     have hwP_0 (z : frontier Ω) : (2 : ℝ)⁻¹ * μ z +
         HolderPotential.doubleLayerBoundaryOp hn₀ Ω
-          (HolderPotential.extFrontierFun Ω fun w ↦ μ w) z.1 = 0 := by
-      have h1 := (hwPlus μ ⟨z.1, frontier_subset_closure z.2⟩).2 z.2
+          (HolderPotential.extFrontierFun Ω fun w ↦ μ w) z.val = 0 := by
+      have h1 := (hwPlus μ ⟨z.val, frontier_subset_closure z.property⟩).2 z.property
       have h2 := congrArg (fun f : HolderPotential.HarmonicClosureC1Holder α Ω ↦
-        f ⟨z.1, frontier_subset_closure z.2⟩) huPlus_w
+        f ⟨z.val, frontier_subset_closure z.property⟩) huPlus_w
       rw [HolderPotential.HarmonicClosureC1Holder.zero_apply] at h2
       exact h1.symm.trans h2
-    have h_bdd_ext : ∀ (V : BddExtComp) (z : frontier Ω), z.1 ∈ frontier V.1.1 → μ z = 0 := by
+    have h_bdd_ext : ∀ (V : BddExtComp) (z : frontier Ω), z.val ∈ frontier V.val.val → μ z = 0 := by
       intro V z hzV
       obtain ⟨c, hc⟩ := hcompl_const (pU V) (hxU V)
-      have hV_sub : V.1.1 ⊆ ball 0 R \ closure Ω := by
+      have hV_sub : V.val.val ⊆ ball 0 R \ closure Ω := by
         rw [hUeq V]
         exact subset_shell_of_bounded_compl_closure_component hn hcl₀ (hxU V) (hU_bdd V)
-      have hV_fr : frontier V.1.1 ⊆ frontier Ω := by rw [hUeq V]; exact (hU_props V).2.2.1
-      have hμ_const : ∀ z' : frontier V.1.1, μ ⟨z'.1, hV_fr z'.2⟩ = -c := fun z' ↦ by
-        have hz'_sh := frontier_subset_closure_sdiff_closure hΩ hcl (hV_fr z'.2)
+      have hV_fr : frontier V.val.val ⊆ frontier Ω := by rw [hUeq V]; exact (hU_props V).2.2.1
+      have hμ_const : ∀ z' : frontier V.val.val, μ ⟨z'.val, hV_fr z'.property⟩ = -c := fun z' ↦ by
+        have hz'_sh := frontier_subset_closure_sdiff_closure hΩ hcl (hV_fr z'.property)
         have hwM_c := eq_const_on_closure_of_eqOn wM (fun y hy ↦ hV_sub hy)
           (fun y hy ↦ by
             rw [((hwMinus μ).1 ⟨y, subset_closure (hV_sub hy)⟩).1 (hV_sub hy).2]
             exact hc y (hUeq V ▸ hy))
-          (z := ⟨z'.1, hz'_sh⟩) z'.2.1
-        rw [((hwMinus μ).1 ⟨z'.1, hz'_sh⟩).2 (hV_fr z'.2)] at hwM_c
-        linarith [hwP_0 ⟨z'.1, hV_fr z'.2⟩]
+          (z := ⟨z'.val, hz'_sh⟩) z'.property.1
+        rw [((hwMinus μ).1 ⟨z'.val, hz'_sh⟩).2 (hV_fr z'.property)] at hwM_c
+        linarith [hwP_0 ⟨z'.val, hV_fr z'.property⟩]
       have hneg_c0 : -c = 0 := eq_zero_of_const_frontierSubsetIntegral_eq_zero
         (hU_props V).1 (hU_props V).2.2.1 μ
-        (fun z' ↦ hμ_const ⟨z'.1, by rw [hUeq V]; exact z'.2⟩)
+        (fun z' ↦ hμ_const ⟨z'.val, by rw [hUeq V]; exact z'.property⟩)
         (by simpa [a, c_U] using ha_zero V)
-      have hz_eq := hμ_const ⟨z.1, hzV⟩
+      have hz_eq := hμ_const ⟨z.val, hzV⟩
       linarith
     let y₀ : EuclideanSpace ℝ (Fin n) := (R₀ + 1) • EuclideanSpace.single ⟨0, hn₀⟩ 1
     have hy₀_cb : y₀ ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₀)ᶜ := fun hcb ↦ by
@@ -1127,7 +1051,7 @@ theorem exists_interior_dirichlet_harmonic {n : ℕ} {α : ℝ≥0} (hn : 3 ≤ 
       simp [y₀, norm_smul, Real.norm_of_nonneg (by linarith : 0 ≤ R₀ + 1)] at this
       linarith
     have hy₀_compl : y₀ ∈ (closure Ω)ᶜ := fun hcl_m ↦ hy₀_cb (ball_subset_closedBall (hcl₀ hcl_m))
-    have h_unbdd_ext : ∀ (z : frontier Ω), z.1 ∈ frontier (connectedComponentIn (closure Ω)ᶜ y₀) →
+    have h_unbdd_ext : ∀ (z : frontier Ω), z.val ∈ frontier (connectedComponentIn (closure Ω)ᶜ y₀) →
         μ z = 0 := by
       intro z hzU
       obtain ⟨c, hc⟩ := hcompl_const y₀ hy₀_compl
@@ -1141,19 +1065,20 @@ theorem exists_interior_dirichlet_harmonic {n : ℕ} {α : ℝ≥0} (hn : 3 ≤ 
           fun _ hw hcl_m ↦ hw (ball_subset_closedBall (hcl₀ hcl_m))
       have hc0 : c = 0 := eq_zero_of_tendsto_zero_on_compl_closedBall hn₀
         ((hwP μ).2.tendsto_zero hn) hsub_ext hc
-      have hz_sh := frontier_subset_closure_sdiff_closure hΩ hcl z.2
-      have hcl_int : z.1 ∈ closure (ball 0 R ∩ connectedComponentIn (closure Ω)ᶜ y₀) := by
+      have hz_sh := frontier_subset_closure_sdiff_closure hΩ hcl z.property
+      have hcl_int : z.val ∈ closure (ball 0 R ∩ connectedComponentIn (closure Ω)ᶜ y₀) := by
         rw [Metric.mem_closure_iff]; intro δ hδ
-        obtain ⟨y, hyU, hyd⟩ := Metric.mem_closure_iff.mp hzU.1 (min δ (R - ‖z.1‖))
-          (lt_min hδ (by linarith [mem_ball_zero_iff.mp (hcl (frontier_subset_closure z.2))]))
+        obtain ⟨y, hyU, hyd⟩ := Metric.mem_closure_iff.mp hzU.1 (min δ (R - ‖z.val‖))
+          (lt_min hδ (by linarith [mem_ball_zero_iff.mp (hcl
+              (frontier_subset_closure z.property))]))
         refine ⟨y, ⟨mem_ball_zero_iff.mpr ?_, hyU⟩, hyd.trans_le (min_le_left _ _)⟩
-        have htri := norm_add_le (y - z.1) z.1
+        have htri := norm_add_le (y - z.val) z.val
         rw [sub_add_cancel] at htri
-        have hdist : ‖y - z.1‖ < R - ‖z.1‖ := by
+        have hdist : ‖y - z.val‖ < R - ‖z.val‖ := by
           rw [norm_sub_rev]
           simpa [dist_eq_norm] using hyd.trans_le (min_le_right _ _)
         linarith
-      have hwM_0 : wM ⟨z.1, hz_sh⟩ = 0 := eq_const_on_closure_of_eqOn wM
+      have hwM_0 : wM ⟨z.val, hz_sh⟩ = 0 := eq_const_on_closure_of_eqOn wM
         (S := ball 0 R ∩ connectedComponentIn (closure Ω)ᶜ y₀)
         (fun _ hy ↦ ⟨hy.1, connectedComponentIn_subset _ _ hy.2⟩)
         (fun y hy ↦ by
@@ -1161,11 +1086,12 @@ theorem exists_interior_dirichlet_harmonic {n : ℕ} {α : ℝ≥0} (hn : 3 ≤ 
             (connectedComponentIn_subset _ _ hy.2)]
           exact (hc y hy.2).trans hc0)
         hcl_int
-      rw [((hwMinus μ).1 ⟨z.1, hz_sh⟩).2 z.2] at hwM_0
+      rw [((hwMinus μ).1 ⟨z.val, hz_sh⟩).2 z.property] at hwM_0
       linarith [hwP_0 z]
     apply HolderPotential.BoundaryC1Holder.ext; intro z
     rw [HolderPotential.BoundaryC1Holder.zero_apply]
-    obtain ⟨x, hx, hzx⟩ := (disjoint_frontier_connectedComponent_compl_closure hΩ).2 z.1 z.2
+    obtain ⟨x, hx, hzx⟩ :=
+        (disjoint_frontier_connectedComponent_compl_closure hΩ).2 z.val z.property
     by_cases hxb : Bornology.IsBounded (connectedComponentIn (closure Ω)ᶜ x)
     · exact h_bdd_ext ⟨⟨connectedComponentIn (closure Ω)ᶜ x, ⟨x, hx, rfl⟩⟩, hxb⟩ z hzx
     · rw [compl_closedBall_subset_component_of_unbounded hn hcl₀ hx hxb hy₀_cb] at hzx
@@ -1196,7 +1122,8 @@ theorem exists_exterior_dirichlet_harmonic {n : ℕ} {α : ℝ≥0} (hn : 3 ≤ 
       HolderPotential.IsHarmonicAtInfinity uExt ∧
       (∀ (x : EuclideanSpace ℝ (Fin n)) (hx : x ∈ ball 0 R \ closure Ω),
         uShell ⟨x, subset_closure hx⟩ = uExt x) ∧
-      (∀ z : frontier Ω, uShell ⟨z.1, frontier_subset_closure_sdiff_closure hΩ hcl z.2⟩ = φ z) := by
+      (∀ z : frontier Ω, uShell ⟨z.val, frontier_subset_closure_sdiff_closure hΩ hcl z.property⟩ =
+          φ z) := by
   classical
   have hn₀ : 0 < n := by omega
   have hΩc1 := HolderPotential.isC1Domain_of_isBoundedCkHolderDomain hΩ
@@ -1212,11 +1139,12 @@ theorem exists_exterior_dirichlet_harmonic {n : ℕ} {α : ℝ≥0} (hn : 3 ≤ 
   let IntComp := { V : Set (EuclideanSpace ℝ (Fin n)) // ∃ x ∈ Ω, V = connectedComponentIn Ω x }
   have : Finite IntComp := (finite_connectedComponents_interior_and_compl_closure hΩ).1
   have : Fintype IntComp := Fintype.ofFinite IntComp
-  let qV (V : IntComp) : EuclideanSpace ℝ (Fin n) := V.2.choose
-  have hxV (V : IntComp) : qV V ∈ Ω := V.2.choose_spec.1
-  have hVeq (V : IntComp) : V.1 = connectedComponentIn Ω (qV V) := V.2.choose_spec.2
+  let qV (V : IntComp) : EuclideanSpace ℝ (Fin n) := V.property.choose
+  have hxV (V : IntComp) : qV V ∈ Ω := V.property.choose_spec.1
+  have hVeq (V : IntComp) : V.val = connectedComponentIn Ω (qV V) := V.property.choose_spec.2
   have hV_props (V : IntComp) := isBoundedCkHolderDomain_connectedComponent_interior hΩ (hxV V)
-  have hqV_mem (V : IntComp) : qV V ∈ V.1 := by rw [hVeq V]; exact mem_connectedComponentIn (hxV V)
+  have hqV_mem (V : IntComp) : qV V ∈ V.val := by
+      rw [hVeq V]; exact mem_connectedComponentIn (hxV V)
   have hqV_not_sh (V : IntComp) : qV V ∉ closure (ball 0 R \ closure Ω) := by
     have hcl_sh : closure (ball 0 R \ closure Ω) = closedBall 0 R \ Ω := by
       simpa [closure_ball (0 : EuclideanSpace ℝ (Fin n)) hR.ne'] using
@@ -1233,8 +1161,10 @@ theorem exists_exterior_dirichlet_harmonic {n : ℕ} {α : ℝ≥0} (hn : 3 ≤ 
     frontierSubsetIntegralCLM (hV_props V).1 (hV_props V).2.2.1
   let K_pert : HolderPotential.BoundaryC1Holder α Ω →L[ℝ] HolderPotential.BoundaryC1Holder α Ω :=
     Wop + ∑ V : IntComp, (c'_V V).smulRight (h_V V)
-  have hK_comp : IsCompactOperator K_pert :=
-    hWop_comp.add (isCompactOperator_finset_sum fun V _ ↦ isCompactOperator_smulRight_real _ _)
+  have hK_comp : IsCompactOperator K_pert := hWop_comp.add
+    (Submodule.sum_mem (compactOperator (RingHom.id ℝ) _ _) fun V _ ↦
+      (isCompactOperator_of_locallyCompactSpace_dom (c'_V V)).continuous_comp
+        (continuous_id.smul continuous_const))
   let T_minus : HolderPotential.BoundaryC1Holder α Ω →L[ℝ] HolderPotential.BoundaryC1Holder α Ω :=
     -(2 : ℝ)⁻¹ • ContinuousLinearMap.id ℝ (HolderPotential.BoundaryC1Holder α Ω) + K_pert
   have h_harm_ext (μ : HolderPotential.BoundaryC1Holder α Ω) (b : IntComp → ℝ) :
@@ -1270,12 +1200,12 @@ theorem exists_exterior_dirichlet_harmonic {n : ℕ} {α : ℝ≥0} (hn : 3 ≤ 
       exact h1.add h2
   have hT_bdry (μ : HolderPotential.BoundaryC1Holder α Ω) (z : frontier Ω) :
       (wMinusShell μ + ∑ V : IntComp, c'_V V μ • H_V V)
-        ⟨z.1, frontier_subset_closure_sdiff_closure hΩ hcl z.2⟩ = T_minus μ z := by
+        ⟨z.val, frontier_subset_closure_sdiff_closure hΩ hcl z.property⟩ = T_minus μ z := by
     rw [HolderPotential.HarmonicClosureC1Holder.add_apply,
-      ((hwMinus μ).1 ⟨z.1, frontier_subset_closure_sdiff_closure hΩ hcl z.2⟩).2 z.2,
+      ((hwMinus μ).1 ⟨z.val, frontier_subset_closure_sdiff_closure hΩ hcl z.property⟩).2 z.property,
       harmonicClosureC1Holder_sum_apply]
     have h_eq : ∀ V : IntComp, (c'_V V μ • H_V V)
-          ⟨z.1, frontier_subset_closure_sdiff_closure hΩ hcl z.2⟩ =
+          ⟨z.val, frontier_subset_closure_sdiff_closure hΩ hcl z.property⟩ =
         c'_V V μ * h_V V z := fun V ↦ by
       rw [HolderPotential.HarmonicClosureC1Holder.smul_apply, smul_eq_mul, hH_val V, hh_val V]
     simp_rw [h_eq]
@@ -1297,15 +1227,15 @@ theorem exists_exterior_dirichlet_harmonic {n : ℕ} {α : ℝ≥0} (hn : 3 ≤ 
     let uExt : EuclideanSpace ℝ (Fin n) → ℝ := fun x ↦
       if x ∈ (closure Ω)ᶜ then u x else uShell.toClosureC1Holder.extZero x
     have huExt_compl : ∀ x ∈ (closure Ω)ᶜ, uExt x = u x := fun x hx ↦ ite_eq_left hx
-    have hu_eq_sh : ∀ z : closure (ball 0 R \ closure Ω), uShell z = uExt z.1 := fun z ↦ by
-      by_cases hzc : z.1 ∈ (closure Ω)ᶜ
-      · rw [huExt_compl z.1 hzc]; dsimp [uShell, u]
+    have hu_eq_sh : ∀ z : closure (ball 0 R \ closure Ω), uShell z = uExt z.val := fun z ↦ by
+      by_cases hzc : z.val ∈ (closure Ω)ᶜ
+      · rw [huExt_compl z.val hzc]; dsimp [uShell, u]
         rw [HolderPotential.HarmonicClosureC1Holder.add_apply, ((hwMinus μ).1 z).1 hzc,
           harmonicClosureC1Holder_sum_apply, add_right_inj]
         exact Finset.sum_congr rfl fun V _ ↦ by
           rw [HolderPotential.HarmonicClosureC1Holder.smul_apply, smul_eq_mul, hH_val V]
-      · rw [show uExt z.1 = uShell.toClosureC1Holder.extZero z.1 from ite_eq_right hzc,
-          uShell.toClosureC1Holder.extZero_of_mem z.2,
+      · rw [show uExt z.val = uShell.toClosureC1Holder.extZero z.val from ite_eq_right hzc,
+          uShell.toClosureC1Holder.extZero_of_mem z.property,
           HolderPotential.HarmonicClosureC1Holder.toClosureC1Holder_apply]
     have hu_harm : InnerProductSpace.HarmonicOnNhd uExt (closure Ω)ᶜ := fun x hx ↦
       (harmonicAt_congr_nhds (Filter.eventuallyEq_of_mem
@@ -1320,7 +1250,7 @@ theorem exists_exterior_dirichlet_harmonic {n : ℕ} {α : ℝ≥0} (hn : 3 ≤ 
         have hcont : ContinuousOn uExt (closure (ball 0 R \ closure Ω)) :=
           continuousOn_iff_continuous_domRestrict.mpr
             (uShell.toClosureC1Holder.valHolder.continuous.congr fun q ↦ by
-              change uShell.toClosureC1Holder.valHolder q = uExt q.1
+              change uShell.toClosureC1Holder.valHolder q = uExt q.val
               rw [HolderPotential.ClosureC1Holder.valHolder_apply,
                 HolderPotential.HarmonicClosureC1Holder.toClosureC1Holder_apply, hu_eq_sh q])
         refine (hcont x (frontier_subset_closure_sdiff_closure hΩ hcl hfr)).mono_left
@@ -1343,29 +1273,30 @@ theorem exists_exterior_dirichlet_harmonic {n : ℕ} {α : ℝ≥0} (hn : 3 ≤ 
       apply HolderPotential.HarmonicClosureC1Holder.ext; intro z
       rw [HolderPotential.HarmonicClosureC1Holder.zero_apply]
       exact eq_const_on_closure_of_eqOn uShell Subset.rfl (fun y hy ↦ by
-        rw [hu_eq_sh ⟨y, subset_closure hy⟩]; exact hu_zero fun ho ↦ hy.2 (subset_closure ho)) z.2
+        rw [hu_eq_sh ⟨y, subset_closure hy⟩]; exact hu_zero fun ho ↦ hy.2
+            (subset_closure ho)) z.property
     have hnd_wPlus : ∀ z : frontier Ω,
         HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hΩ (wPlus μ) z =
           ∑ V : IntComp, b V *
             HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hΩsh (H_V V)
-              ⟨z.1, (HolderPotential.frontier_sdiff_closure_of_isC1Domain hBRc1 hΩc1 hcl).symm ▸
-                Set.mem_union_right _ z.2⟩ := fun z ↦ by
+              ⟨z.val, (HolderPotential.frontier_sdiff_closure_of_isC1Domain hBRc1 hΩc1 hcl).symm ▸
+                Set.mem_union_right _ z.property⟩ := fun z ↦ by
       have h0 := congrArg (fun f : TauCeti.HolderSpace α (frontier (ball 0 R \ closure Ω)) ℝ ↦
-        f ⟨z.1, (HolderPotential.frontier_sdiff_closure_of_isC1Domain hBRc1 hΩc1 hcl).symm ▸
-          Set.mem_union_right _ z.2⟩)
+        f ⟨z.val, (HolderPotential.frontier_sdiff_closure_of_isC1Domain hBRc1 hΩc1 hcl).symm ▸
+          Set.mem_union_right _ z.property⟩)
         (congrArg (HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hΩsh) huShell_zero)
       rw [map_zero, TauCeti.HolderSpace.zero_apply] at h0; dsimp [uShell] at h0
       simp only [map_add, map_sum, map_smul, TauCeti.HolderSpace.add_apply,
         TauCeti.HolderSpace.sum_apply, TauCeti.HolderSpace.smul_apply, smul_eq_mul] at h0
       linarith [(hwMinus μ).2 z]
     have hb_zero : ∀ W : IntComp, b W = 0 := fun W ↦ by
-      have hW_sub : W.1 ⊆ Ω := by rw [hVeq W]; exact connectedComponentIn_subset _ _
-      have hW_open : IsOpen W.1 := by rw [hVeq W]; exact hΩ.isOpen.connectedComponentIn
+      have hW_sub : W.val ⊆ Ω := by rw [hVeq W]; exact connectedComponentIn_subset _ _
+      have hW_open : IsOpen W.val := by rw [hVeq W]; exact hΩ.isOpen.connectedComponentIn
       have hW_dom := (hV_props W).1; rw [← hVeq W] at hW_dom
       let wW := HolderPotential.HarmonicClosureC1Holder.restrictCLM hW_open hW_sub (wPlus μ)
-      have hW_fr : frontier W.1 ⊆ frontier Ω := by rw [hVeq W]; exact (hV_props W).2.2.1
-      have hW_norm (y : EuclideanSpace ℝ (Fin n)) (hy : y ∈ frontier W.1) :
-          TauCeti.PDE.c1OutwardNormal hn₀ W.1 y = TauCeti.PDE.c1OutwardNormal hn₀ Ω y := by
+      have hW_fr : frontier W.val ⊆ frontier Ω := by rw [hVeq W]; exact (hV_props W).2.2.1
+      have hW_norm (y : EuclideanSpace ℝ (Fin n)) (hy : y ∈ frontier W.val) :
+          TauCeti.PDE.c1OutwardNormal hn₀ W.val y = TauCeti.PDE.c1OutwardNormal hn₀ Ω y := by
         rw [hVeq W]; exact (hV_props W).2.2.2.1 y (hVeq W ▸ hy)
       refine eq_zero_of_normalDeriv_eq_sum_fundamental hn hα₀ hα₁ hW_dom wW qV W (hqV_mem W)
         (fun V hVW hqcl ↦ by
@@ -1391,40 +1322,44 @@ theorem exists_exterior_dirichlet_harmonic {n : ℕ} {α : ℝ≥0} (hn : 3 ≤ 
     have hnd_wPlus_zero : ∀ z : frontier Ω,
         HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hΩ (wPlus μ) z = 0 := fun z ↦ by
       rw [hnd_wPlus z]; exact Finset.sum_eq_zero fun V _ ↦ by rw [hb_zero V, zero_mul]
-    have h_int_comp : ∀ (W : IntComp) (z : frontier Ω), z.1 ∈ frontier W.1 → μ z = 0 := by
+    have h_int_comp : ∀ (W : IntComp) (z : frontier Ω), z.val ∈ frontier W.val → μ z = 0 := by
       intro W z hzW
-      have hW_sub : W.1 ⊆ Ω := by rw [hVeq W]; exact connectedComponentIn_subset _ _
-      have hW_open : IsOpen W.1 := by rw [hVeq W]; exact hΩ.isOpen.connectedComponentIn
+      have hW_sub : W.val ⊆ Ω := by rw [hVeq W]; exact connectedComponentIn_subset _ _
+      have hW_open : IsOpen W.val := by rw [hVeq W]; exact hΩ.isOpen.connectedComponentIn
       have hW_dom := (hV_props W).1; rw [← hVeq W] at hW_dom
-      have hW_conn : IsPreconnected W.1 := by rw [hVeq W]; exact isPreconnected_connectedComponentIn
+      have hW_conn : IsPreconnected W.val := by
+          rw [hVeq W]; exact isPreconnected_connectedComponentIn
       let wW := HolderPotential.HarmonicClosureC1Holder.restrictCLM hW_open hW_sub (wPlus μ)
-      have hW_fr : frontier W.1 ⊆ frontier Ω := by rw [hVeq W]; exact (hV_props W).2.2.1
+      have hW_fr : frontier W.val ⊆ frontier Ω := by rw [hVeq W]; exact (hV_props W).2.2.1
       have hnd_wW : HolderPotential.HarmonicClosureC1Holder.normalDerivCLM hW_dom wW = 0 := by
         apply TauCeti.HolderSpace.ext; intro y
-        have hW_norm_y := (hV_props W).2.2.2.1 y.1 (hVeq W ▸ y.2); rw [← hVeq W] at hW_norm_y
+        have hW_norm_y :=
+            (hV_props W).2.2.2.1 y.val (hVeq W ▸ y.property); rw [← hVeq W] at hW_norm_y
         rw [HolderPotential.HarmonicClosureC1Holder.normalDerivCLM_apply,
           restrictCLM_gradHolder hW_open hW_sub (wPlus μ), hW_norm_y,
           ← HolderPotential.HarmonicClosureC1Holder.normalDerivCLM_apply
-            hΩ (wPlus μ) ⟨y.1, hW_fr y.2⟩,
-          hnd_wPlus_zero ⟨y.1, hW_fr y.2⟩, TauCeti.HolderSpace.zero_apply]
+            hΩ (wPlus μ) ⟨y.val, hW_fr y.property⟩,
+          hnd_wPlus_zero ⟨y.val, hW_fr y.property⟩, TauCeti.HolderSpace.zero_apply]
       obtain ⟨c, hc⟩ := harmonicClosureC1Holder_eq_const_of_normalDeriv_eq_zero hW_dom hW_conn wW
         hnd_wW
-      have hμ_const : ∀ z' : frontier W.1, μ ⟨z'.1, hW_fr z'.2⟩ = c := fun z' ↦ by
-        have hz'_Ω := hW_fr z'.2; have hz'_sh := frontier_subset_closure_sdiff_closure hΩ hcl hz'_Ω
-        have hwP_val : wPlus μ ⟨z'.1, frontier_subset_closure hz'_Ω⟩ = c := by
+      have hμ_const : ∀ z' : frontier W.val, μ ⟨z'.val, hW_fr z'.property⟩ = c := fun z' ↦ by
+        have hz'_Ω := hW_fr z'.property; have hz'_sh :=
+            frontier_subset_closure_sdiff_closure hΩ hcl hz'_Ω
+        have hwP_val : wPlus μ ⟨z'.val, frontier_subset_closure hz'_Ω⟩ = c := by
           simpa [wW, HolderPotential.HarmonicClosureC1Holder.restrictCLM_apply] using
-            hc ⟨z'.1, frontier_subset_closure z'.2⟩
-        have hwM_val : wMinusShell μ ⟨z'.1, hz'_sh⟩ = 0 := by
+            hc ⟨z'.val, frontier_subset_closure z'.property⟩
+        have hwM_val : wMinusShell μ ⟨z'.val, hz'_sh⟩ = 0 := by
           rw [hwM_zero, HolderPotential.HarmonicClosureC1Holder.zero_apply]
-        rw [(hwPlus μ ⟨z'.1, frontier_subset_closure hz'_Ω⟩).2 hz'_Ω] at hwP_val
-        rw [((hwMinus μ).1 ⟨z'.1, hz'_sh⟩).2 hz'_Ω] at hwM_val; linarith
+        rw [(hwPlus μ ⟨z'.val, frontier_subset_closure hz'_Ω⟩).2 hz'_Ω] at hwP_val
+        rw [((hwMinus μ).1 ⟨z'.val, hz'_sh⟩).2 hz'_Ω] at hwM_val; linarith
       have hc0 : c = 0 := eq_zero_of_const_frontierSubsetIntegral_eq_zero
         (hV_props W).1 (hV_props W).2.2.1 μ
-        (fun z' ↦ hμ_const ⟨z'.1, by rw [hVeq W]; exact z'.2⟩) (by simpa [b, c'_V] using hb_zero W)
-      linarith [hμ_const ⟨z.1, hzW⟩]
+        (fun z' ↦ hμ_const ⟨z'.val, by rw [hVeq W]; exact z'.property⟩)
+            (by simpa [b, c'_V] using hb_zero W)
+      linarith [hμ_const ⟨z.val, hzW⟩]
     apply HolderPotential.BoundaryC1Holder.ext; intro z
     rw [HolderPotential.BoundaryC1Holder.zero_apply]
-    obtain ⟨x, hx, hzx⟩ := (disjoint_frontier_connectedComponent_interior hΩ).2 z.1 z.2
+    obtain ⟨x, hx, hzx⟩ := (disjoint_frontier_connectedComponent_interior hΩ).2 z.val z.property
     exact h_int_comp ⟨connectedComponentIn Ω x, x, hx, rfl⟩ z hzx
   have hFred := isFredholm_halfId_add_smul_adjointDoubleLayerCLM
     (E := HolderPotential.BoundaryC1Holder α Ω) (c := -(2 : ℝ)⁻¹) (τ := 1) (by norm_num) hK_comp
@@ -1460,15 +1395,15 @@ example :
       (uShell : HolderPotential.HarmonicClosureC1Holder α
         (Metric.ball (0 : EuclideanSpace ℝ (Fin 3)) 2 \ closure B)),
       uPlus ≠ 0 ∧
-      (∀ z : frontier B, uPlus ⟨z.1, frontier_subset_closure z.2⟩ = 1) ∧
+      (∀ z : frontier B, uPlus ⟨z.val, frontier_subset_closure z.property⟩ = 1) ∧
       InnerProductSpace.HarmonicOnNhd uExt (closure B)ᶜ ∧
       HolderPotential.IsHarmonicAtInfinity uExt ∧
-      (∀ z : frontier B, uShell ⟨z.1, frontier_subset_closure_sdiff_closure
+      (∀ z : frontier B, uShell ⟨z.val, frontier_subset_closure_sdiff_closure
         (TauCeti.PDE.isBoundedCkHolderDomain_ball (d := 3) (k := 1) (γ := (α : ℝ))
           (by norm_num) le_rfl (by change (0 : ℝ) ≤ 2⁻¹; norm_num)
           (by change (2⁻¹ : ℝ) ≤ 1; norm_num) one_pos 0)
         (by rw [closure_ball _ one_ne_zero]; exact closedBall_subset_ball one_lt_two)
-        z.2⟩ = 1) := by
+        z.property⟩ = 1) := by
   intro B α
   have hα₀ : 0 < (α : ℝ) := by change (0 : ℝ) < 2⁻¹; norm_num
   have hα₁ : (α : ℝ) < 1 := by change (2⁻¹ : ℝ) < 1; norm_num

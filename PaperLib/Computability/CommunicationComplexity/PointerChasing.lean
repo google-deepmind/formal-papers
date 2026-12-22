@@ -1,7 +1,9 @@
 module
 
-public import CslibFrontier.Computability.Communication.Protocol
+public import Mathlib.Algebra.Group.Even
 public import Mathlib.Data.Finset.Card
+public import Mathlib.Data.Fintype.Fin
+public import Mathlib.Data.Set.Prod
 
 import Mathlib.Data.Fintype.Card
 import Mathlib.Tactic.Linarith
@@ -10,8 +12,7 @@ import Mathlib.Tactic.Linarith
 # Pointer Chasing and Round-Bounded Communication Protocols
 
 Canonical two-party pointer chasing functions on `Fin n → Fin n` together with internal-node
-combinatorial rectangles and round complexity for binary communication protocols
-`Cslib.Communication.Protocol`:
+combinatorial rectangles and round complexity for binary communication protocols `Protocol`:
 
 1. **Pointer chasing**: recursive pointer trajectory `pointerAt`, pointer parity `pointerParity`
    (matching 1-indexed parity `(z + 1) mod 2`), and Boolean `k`-step pointer chasing function
@@ -75,7 +76,55 @@ public section
 
 namespace PaperLib.CommunicationComplexity
 
-open Cslib.Communication Finset
+open Finset
+
+/-- Deterministic two-party binary communication protocol tree on inputs `X × Y` with outputs in
+`Z`. -/
+inductive Protocol (X Y Z : Type*) where
+  /-- Leaf outputting a constant value `z : Z`. -/
+  | output (z : Z) : Protocol X Y Z
+  /-- Alice sends a bit `send x` and branches to `p₀` (on `false`) or `p₁` (on `true`). -/
+  | alice (send : X → Bool) (p₀ p₁ : Protocol X Y Z) : Protocol X Y Z
+  /-- Bob sends a bit `send y` and branches to `p₀` (on `false`) or `p₁` (on `true`). -/
+  | bob (send : Y → Bool) (p₀ p₁ : Protocol X Y Z) : Protocol X Y Z
+
+namespace Protocol
+
+/-- Output computed by a deterministic protocol on input pair `(x, y)`. -/
+@[expose]
+def run {X Y Z : Type*} : Protocol X Y Z → X → Y → Z
+  | .output z, _, _ => z
+  | .alice send p₀ p₁, x, y => if send x then p₁.run x y else p₀.run x y
+  | .bob send p₀ p₁, x, y => if send y then p₁.run x y else p₀.run x y
+
+@[simp] theorem run_output {X Y Z : Type*} (z : Z) (x : X) (y : Y) :
+    (Protocol.output z : Protocol X Y Z).run x y = z := rfl
+
+@[simp] theorem run_alice {X Y Z : Type*} (send : X → Bool) (p₀ p₁ : Protocol X Y Z)
+    (x : X) (y : Y) :
+    (Protocol.alice send p₀ p₁).run x y = if send x then p₁.run x y else p₀.run x y := rfl
+
+@[simp] theorem run_bob {X Y Z : Type*} (send : Y → Bool) (p₀ p₁ : Protocol X Y Z)
+    (x : X) (y : Y) :
+    (Protocol.bob send p₀ p₁).run x y = if send y then p₁.run x y else p₀.run x y := rfl
+
+/-- Worst-case communication depth (height) of a protocol tree. -/
+@[expose]
+def depth {X Y Z : Type*} : Protocol X Y Z → ℕ
+  | .output _ => 0
+  | .alice _ p₀ p₁ => max p₀.depth p₁.depth + 1
+  | .bob _ p₀ p₁ => max p₀.depth p₁.depth + 1
+
+@[simp] theorem depth_output {X Y Z : Type*} (z : Z) :
+    (Protocol.output z : Protocol X Y Z).depth = 0 := rfl
+
+@[simp] theorem depth_alice {X Y Z : Type*} (send : X → Bool) (p₀ p₁ : Protocol X Y Z) :
+    (Protocol.alice send p₀ p₁).depth = max p₀.depth p₁.depth + 1 := rfl
+
+@[simp] theorem depth_bob {X Y Z : Type*} (send : Y → Bool) (p₀ p₁ : Protocol X Y Z) :
+    (Protocol.bob send p₀ p₁).depth = max p₀.depth p₁.depth + 1 := rfl
+
+end Protocol
 
 /-! ### 1. Pointer Chasing Function and Parity Counts -/
 
@@ -139,12 +188,12 @@ theorem card_filter_pointerParity_le (n : ℕ) (b : Bool) :
       | succ k =>
         have hinj : ∃ f : {z : Fin (k + 2) // pointerParity z = b} → Fin ((k + 3) / 2),
             Function.Injective f := by
-          refine ⟨fun z ↦ ⟨z.1.val / 2, by omega⟩, fun z₁ z₂ h ↦ ?_⟩
+          refine ⟨fun z ↦ ⟨z.val.val / 2, by omega⟩, fun z₁ z₂ h ↦ ?_⟩
           apply Subtype.ext
           apply Fin.ext
-          have hdiv : z₁.1.val / 2 = z₂.1.val / 2 := Fin.mk.inj h
-          have hp₁ := z₁.2
-          have hp₂ := z₂.2
+          have hdiv : z₁.val.val / 2 = z₂.val.val / 2 := Fin.mk.inj h
+          have hp₁ := z₁.property
+          have hp₂ := z₂.property
           simp only [pointerParity] at hp₁ hp₂
           cases b
           · simp only [decide_eq_false_iff_not] at hp₁ hp₂

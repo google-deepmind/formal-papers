@@ -44,6 +44,12 @@ product-space partition trees `Optimization.SupportPartitionTree`:
   `le_sum_mul_refinedChildLeaf_of_convexOn`, `sum_mul_refinedChildLeaf_le_of_concaveOn`,
   `sum_supportLeaf_refineLeaf`, `refineLeaf_epigraph_equiv`,
   `exists_strict_treeEpigraph_refinement_witness`.
+
+## References
+
+* Hugh Medal, Samuel Affar, *A Successive Refinement for Solving Stochastic Programs with
+  Decision-Dependent Random Capacities*, arXiv:2409.08403 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -330,7 +336,7 @@ theorem leafCondExp_refinedChildLeaf {n K : ℕ} (p : Fin n → Fin (K + 1) → 
 theorem leafProb_unsplitLeaf {n K : ℕ} (p : Fin n → Fin (K + 1) → ℝ) :
     ∀ {T : SupportPartitionTree n K} (l : SupportLeaf T) (i : Fin n)
       (l' : {x : SupportLeaf T // x ≠ l}),
-      leafProb p (T.refineLeaf l i) (unsplitLeaf l i l') = leafProb p T l'.1
+      leafProb p (T.refineLeaf l i) (unsplitLeaf l i l') = leafProb p T l'.val
   | .leaf, .here, _, ⟨.here, h⟩ => absurd rfl h
   | .branch j c, .child κ₀ l₀, i, ⟨.child κ' l', h⟩ => by
     by_cases hEq : κ' = κ₀
@@ -362,7 +368,7 @@ theorem leafProb_unsplitLeaf {n K : ℕ} (p : Fin n → Fin (K + 1) → ℝ) :
 theorem leafCondExp_unsplitLeaf {n K : ℕ} (p : Fin n → Fin (K + 1) → ℝ) :
     ∀ {T : SupportPartitionTree n K} (l : SupportLeaf T) (i : Fin n)
       (l' : {x : SupportLeaf T // x ≠ l}),
-      leafCondExp p (T.refineLeaf l i) (unsplitLeaf l i l') = leafCondExp p T l'.1
+      leafCondExp p (T.refineLeaf l i) (unsplitLeaf l i l') = leafCondExp p T l'.val
   | .leaf, .here, _, ⟨.here, h⟩ => absurd rfl h
   | .branch j c, .child κ₀ l₀, i, ⟨.child κ' l', h⟩ => by
     by_cases hEq : κ' = κ₀
@@ -451,7 +457,8 @@ theorem sum_mul_refinedChildLeaf_le_of_concaveOn {n K : ℕ} {p : Fin n → Fin 
 private def branchLeafNeEquiv {n K : ℕ} {j : Fin n}
     {c : Fin (K + 1) → SupportPartitionTree n K} (κ₀ : Fin (K + 1)) (l₀ : SupportLeaf (c κ₀)) :
     {x : SupportLeaf (.branch j c) // x ≠ .child κ₀ l₀} ≃
-      {x : SupportLeaf (c κ₀) // x ≠ l₀} ⊕ Σ κ' : {κ : Fin (K + 1) // κ ≠ κ₀}, SupportLeaf (c κ'.1)
+      {x : SupportLeaf (c κ₀) // x ≠ l₀} ⊕
+        Σ κ' : {κ : Fin (K + 1) // κ ≠ κ₀}, SupportLeaf (c κ'.val)
   where
   toFun
     | ⟨.child κ' y, h⟩ =>
@@ -548,23 +555,25 @@ theorem sum_supportLeaf_refineLeaf {n K : ℕ} {M : Type*} [AddCommMonoid M] :
       rfl
     have hRest :
         ∑ κ' ∈ Finset.univ.erase κ₀, ∑ x : SupportLeaf (c' κ'), fB (.child κ' x) =
-          ∑ κ' : {κ : Fin (K + 1) // κ ≠ κ₀}, ∑ x : SupportLeaf (c κ'.1),
-            fB (.child κ'.1
-              (cast (congrArg SupportLeaf (refineLeaf_branch_ne_eq κ'.2 l₀ i).symm) x)) := by
+          ∑ κ' : {κ : Fin (K + 1) // κ ≠ κ₀}, ∑ x : SupportLeaf (c κ'.val),
+            fB (.child κ'.val
+              (cast (congrArg SupportLeaf
+                (refineLeaf_branch_ne_eq κ'.property l₀ i).symm) x)) := by
       have hSub :
-          ∑ κ' : {κ : Fin (K + 1) // κ ≠ κ₀}, ∑ x : SupportLeaf (c' κ'.1), fB (.child κ'.1 x) =
+          ∑ κ' : {κ : Fin (K + 1) // κ ≠ κ₀}, ∑ x : SupportLeaf (c' κ'.val),
+              fB (.child κ'.val x) =
             ∑ κ' ∈ Finset.univ.erase κ₀, ∑ x : SupportLeaf (c' κ'), fB (.child κ' x) :=
         (Finset.sum_subtype (Finset.univ.erase κ₀)
           (fun _ ↦ by simp only [Finset.mem_erase, Finset.mem_univ, and_true])
           (fun κ' ↦ ∑ x : SupportLeaf (c' κ'), fB (.child κ' x))).symm
       rw [← hSub]
       refine Finset.sum_congr rfl fun κ' _ ↦ ?_
-      let eNe : SupportLeaf (c' κ'.1) ≃ SupportLeaf (c κ'.1) :=
-        castLeaf (refineLeaf_branch_ne_eq κ'.2 l₀ i)
+      let eNe : SupportLeaf (c' κ'.val) ≃ SupportLeaf (c κ'.val) :=
+        castLeaf (refineLeaf_branch_ne_eq κ'.property l₀ i)
       exact Fintype.sum_equiv eNe _ _ fun x ↦ by
         dsimp only [eNe]
         rw [castLeaf_apply]
-        exact congrArg (fun z ↦ fB (.child κ'.1 z))
+        exact congrArg (fun z ↦ fB (.child κ'.val z))
           (eq_of_heq ((cast_heq _ _).trans (cast_heq _ _)).symm)
     have hRHS :
         ∑ l' : {x : SupportLeaf (.branch j c) // x ≠ .child κ₀ l₀},
@@ -572,16 +581,18 @@ theorem sum_supportLeaf_refineLeaf {n K : ℕ} {M : Type*} [AddCommMonoid M] :
           (∑ l' : {x : SupportLeaf (c κ₀) // x ≠ l₀},
             fB (.child κ₀ (cast (congrArg SupportLeaf (refineLeaf_branch_self_eq κ₀ l₀ i).symm)
               (unsplitLeaf l₀ i l')))) +
-            ∑ κ' : {κ : Fin (K + 1) // κ ≠ κ₀}, ∑ x : SupportLeaf (c κ'.1),
-              fB (.child κ'.1
-                (cast (congrArg SupportLeaf (refineLeaf_branch_ne_eq κ'.2 l₀ i).symm) x)) := by
+            ∑ κ' : {κ : Fin (K + 1) // κ ≠ κ₀}, ∑ x : SupportLeaf (c κ'.val),
+              fB (.child κ'.val
+                (cast (congrArg SupportLeaf
+                  (refineLeaf_branch_ne_eq κ'.property l₀ i).symm) x)) := by
       rw [Fintype.sum_equiv (branchLeafNeEquiv κ₀ l₀) _
           (Sum.elim
             (fun l' ↦ fB (.child κ₀
               (cast (congrArg SupportLeaf (refineLeaf_branch_self_eq κ₀ l₀ i).symm)
                 (unsplitLeaf l₀ i l'))))
-            (fun p ↦ fB (.child p.1.1
-              (cast (congrArg SupportLeaf (refineLeaf_branch_ne_eq p.1.2 l₀ i).symm) p.2))))
+            (fun p ↦ fB (.child p.1.val
+              (cast (congrArg SupportLeaf
+                (refineLeaf_branch_ne_eq p.1.property l₀ i).symm) p.2))))
           (fun x ↦ ?_),
         Fintype.sum_sum_type, Fintype.sum_sigma]
       · rfl

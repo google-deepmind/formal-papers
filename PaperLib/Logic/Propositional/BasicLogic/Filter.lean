@@ -654,17 +654,17 @@ whose inverse is `FilterQuotient.lift`. -/
 def homEquiv (F : Set L) (hF : IsFilter F) (M : Type*) [BLAlgebra M] :
     BLHom (FilterQuotient F hF) M ≃ {f : BLHom L M // F ⊆ f.kerFilter} where
   toFun g := ⟨g.comp (mkHom F hF), subset_kerFilter_comp_mkHom hF g⟩
-  invFun f := lift hF f.1 f.2
+  invFun f := lift hF f.val f.property
   left_inv g := lift_comp_mkHom_self hF g
-  right_inv f := Subtype.ext (lift_comp_mkHom hF f.1 f.2)
+  right_inv f := Subtype.ext (lift_comp_mkHom hF f.val f.property)
 
 /-- Definitional unfolding of the universal quotient equivalence `FilterQuotient.homEquiv`. -/
 lemma homEquiv_def (F : Set L) (hF : IsFilter F) (M : Type*) [BLAlgebra M] :
     homEquiv F hF M =
       ⟨fun g ↦ ⟨g.comp (mkHom F hF), subset_kerFilter_comp_mkHom hF g⟩,
-        fun f ↦ lift hF f.1 f.2,
+        fun f ↦ lift hF f.val f.property,
         fun g ↦ lift_comp_mkHom_self hF g,
-        fun f ↦ Subtype.ext (lift_comp_mkHom hF f.1 f.2)⟩ := rfl
+        fun f ↦ Subtype.ext (lift_comp_mkHom hF f.val f.property)⟩ := rfl
 
 /-- Evaluating `FilterQuotient.homEquiv F hF M` precomposes with `mkHom F hF`. -/
 @[simp, grind =]
@@ -676,7 +676,7 @@ lemma homEquiv_apply (F : Set L) (hF : IsFilter F) (M : Type*) [BLAlgebra M]
 @[simp, grind =]
 lemma homEquiv_symm_apply (F : Set L) (hF : IsFilter F) (M : Type*) [BLAlgebra M]
     (f : {f : BLHom L M // F ⊆ f.kerFilter}) :
-    (homEquiv F hF M).symm f = lift hF f.1 f.2 := rfl
+    (homEquiv F hF M).symm f = lift hF f.val f.property := rfl
 
 end HomEquiv
 

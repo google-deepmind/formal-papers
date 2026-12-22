@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Optimization.IntegerProgramming.Sos2.Basic
 public import PaperLib.Optimization.IntegerProgramming.SOS2Grid
 
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
@@ -18,7 +19,9 @@ import Mathlib.Tactic.Ring
 # Rectangular Grids and Multilinear Interpolation of Lookup Tables
 
 Reusable optimization and numerical-analysis infrastructure for non-uniform rectangular grids and
-multilinear interpolation over `ℝ`:
+multilinear interpolation over `ℝ`, built on the canonical `PaperLib.Optimization.BreakpointGrid`,
+`PaperLib.Optimization.IsGridWeights`, and `PaperLib.Optimization.BreakpointGrid.gridWeights`
+carriers in `PaperLib.Optimization.IntegerProgramming.Sos2.Basic`:
 
 1. **Multidimensional rectangular grids and product weights**: `RectGrid n dims`, `MultiIdx dims`,
    bounding box `RectGrid.box`, grid vertices `RectGrid.vertex`, `prodWeights`, axis-sum
@@ -44,6 +47,12 @@ multilinear interpolation over `ℝ`:
   `multilinearInterp_add`, `multilinearInterp_const_mul`, `multilinearInterp_of_offDiagQuad`,
   `multilinearEval_mem_Icc`, `continuousOn_multilinearInterp`,
   `exists_nontrivial_nonuniform_interp_witness`.
+
+## References
+
+* Bruno Machado Pacheco, Pedro Marcolin Antunes, Eduardo Camponogara, Laio Oriel Seman, Vinícius
+  Ramos Rosa, et al., *A relax-fix-and-exclude algorithm for an MINLP problem with multilinear
+  interpolations*, arXiv:2502.21249 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,7 +68,7 @@ along each coordinate `j : Fin n`. -/
 @[ext]
 structure RectGrid (n : ℕ) (dims : Fin n → ℕ) where
   /-- One-dimensional breakpoint grid along each coordinate axis `j : Fin n`. -/
-  axis : ∀ j : Fin n, BreakpointGrid (dims j)
+  axis : ∀ j : Fin n, PaperLib.Optimization.BreakpointGrid (dims j)
 
 /-- Index set `∏ j, Fin (dims j + 1)` labeling the vertices of `RectGrid n dims`. -/
 abbrev MultiIdx {n : ℕ} (dims : Fin n → ℕ) : Type :=
@@ -298,7 +307,7 @@ theorem convexHull_gridPoints_eq_box {n : ℕ} {dims : Fin n → ℕ} (G : RectG
   · intro x hx
     let ξ : ∀ j : Fin n, Fin (dims j + 1) → ℝ := fun j ↦ (G.axis j).gridWeights (x j)
     let lam : MultiIdx dims → ℝ := prodWeights ξ
-    have hξ (j : Fin n) := isGridWeights_gridWeights (G.axis j) (hx j)
+    have hξ (j : Fin n) := PaperLib.Optimization.isGridWeights_gridWeights (G.axis j) (hx j)
     have hsum : ∑ k : MultiIdx dims, lam k = 1 := by
       change ∑ k : MultiIdx dims, prodWeights ξ k = 1
       rw [sum_prodWeights]
@@ -329,7 +338,7 @@ theorem multilinearInterp_vertex {n : ℕ} {dims : Fin n → ℕ} (G : RectGrid 
       prodWeights (fun j ↦ (G.axis j).gridWeights (G.vertex k₀ j)) k =
         if k = k₀ then 1 else 0 := by
     rw [prodWeights_apply]
-    simp only [RectGrid.vertex_apply, BreakpointGrid.gridWeights_point]
+    simp only [RectGrid.vertex_apply, PaperLib.Optimization.BreakpointGrid.gridWeights_point]
     by_cases hk : k = k₀
     · subst hk
       rw [ite_eq_left rfl]
@@ -424,7 +433,7 @@ theorem multilinearInterp_fin_one {m : ℕ} (G : RectGrid 1 (fun _ ↦ m + 1))
   let x₁ := (G.axis 0).point k.succ
   let ξ₀ := (x₁ - x 0) / (x₁ - x₀)
   let ξ₁ := (x 0 - x₀) / (x₁ - x₀)
-  have hw := gridWeights_segment (G.axis 0) k hx
+  have hw := PaperLib.Optimization.gridWeights_segment (G.axis 0) k hx
   have hf (i : Fin (m + 2)) : G.vertex (fun _ ↦ i) = fun _ ↦ (G.axis 0).point i :=
     funext fun j ↦ by rw [Fin.eq_zero j]; simp
   let e : Fin (m + 2) ≃ MultiIdx (fun _ : Fin 1 ↦ m + 1) :=
@@ -495,7 +504,7 @@ theorem multilinearInterp_of_linear_prod {n : ℕ} {dims : Fin n → ℕ} (G : R
   rw [sum_prodWeights_mul_prod (fun j ↦ (G.axis j).gridWeights (x j))
     (fun j i ↦ c j * (G.axis j).point i + d j)]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
-  have hw := isGridWeights_gridWeights (G.axis j) (hx j)
+  have hw := PaperLib.Optimization.isGridWeights_gridWeights (G.axis j) (hx j)
   have hexpand : ∑ i : Fin (dims j + 1),
       (G.axis j).gridWeights (x j) i * (c j * (G.axis j).point i + d j) =
       c j * (∑ i, (G.axis j).gridWeights (x j) i * (G.axis j).point i) +
@@ -528,7 +537,7 @@ theorem multilinearInterp_of_offDiagQuad {n : ℕ} {dims : Fin n → ℕ} (G : R
           ∑ j₁, ∑ j₂, if j₁ = j₂ then 0 else A j₁ j₂ * z j₁ * z j₂) x =
       c₀ + ∑ j, c₁ j * x j +
         ∑ j₁, ∑ j₂, if j₁ = j₂ then 0 else A j₁ j₂ * x j₁ * x j₂ := by
-  have hw (j : Fin n) := isGridWeights_gridWeights (G.axis j) (hx j)
+  have hw (j : Fin n) := PaperLib.Optimization.isGridWeights_gridWeights (G.axis j) (hx j)
   have hconst : multilinearInterp G (fun _ ↦ c₀) x = c₀ := by
     rw [multilinearInterp_apply, ← Finset.sum_mul, sum_prodWeights,
       Finset.prod_eq_one fun j _ ↦ (hw j).sum_eq_one, one_mul]
@@ -623,8 +632,8 @@ theorem continuousOn_multilinearInterp {n : ℕ} {dims : Fin n → ℕ} (G : Rec
     (f : (Fin n → ℝ) → ℝ) :
     ContinuousOn (multilinearInterp G f) G.box := by
   have hpi : ∀ j : Fin n, ContinuousOn (fun x : Fin n → ℝ ↦ (G.axis j).gridWeights (x j)) G.box :=
-    fun j ↦ (continuousOn_gridWeights (G.axis j)).comp (continuous_apply j).continuousOn
-      fun _ hx ↦ hx j
+    fun j ↦ (PaperLib.Optimization.continuousOn_gridWeights (G.axis j)).comp
+      (continuous_apply j).continuousOn fun _ hx ↦ hx j
   have heval : ∀ x ∈ G.box, multilinearInterp G f x =
       ∑ k : MultiIdx dims,
         (∏ j : Fin n, (G.axis j).gridWeights (x j) (k j)) * f (G.vertex k) :=
@@ -649,11 +658,11 @@ theorem exists_nontrivial_nonuniform_interp_witness :
       multilinearInterp G (fun z ↦ z 0 * z 1) x = x 0 * x 1 ∧
       multilinearInterp G (fun z ↦ z 0 ^ 2) x ≠ x 0 ^ 2 := by
   let dims : Fin 2 → ℕ := fun i ↦ if i = 0 then 1 else 2
-  let g₀ : BreakpointGrid 1 :=
+  let g₀ : PaperLib.Optimization.BreakpointGrid 1 :=
     { point := ![0, 2]
       strictMono := fun i j hij ↦ by
         fin_cases i <;> fin_cases j <;> simp_all }
-  let g₁ : BreakpointGrid 2 :=
+  let g₁ : PaperLib.Optimization.BreakpointGrid 2 :=
     { point := ![1, 2, 5]
       strictMono := fun i j hij ↦ by
         fin_cases i <;> fin_cases j <;> simp_all; norm_num }
@@ -665,11 +674,11 @@ theorem exists_nontrivial_nonuniform_interp_witness :
     intro j
     fin_cases j
     · refine ⟨?_, ?_⟩
-      · simp [x, G, g₀, BreakpointGrid.minPoint_def]
-      · simp [x, G, g₀, BreakpointGrid.maxPoint_def, dims]
+      · simp [x, G, g₀, PaperLib.Optimization.BreakpointGrid.minPoint_def]
+      · simp [x, G, g₀, PaperLib.Optimization.BreakpointGrid.maxPoint_def, dims]
     · refine ⟨?_, ?_⟩
-      · simp [x, G, g₁, BreakpointGrid.minPoint_def]
-      · simp [x, G, g₁, BreakpointGrid.maxPoint_def, dims]; norm_num
+      · simp [x, G, g₁, PaperLib.Optimization.BreakpointGrid.minPoint_def]
+      · simp [x, G, g₁, PaperLib.Optimization.BreakpointGrid.maxPoint_def, dims]; norm_num
   have hbilin : multilinearInterp G (fun z ↦ z 0 * z 1) x = x 0 * x 1 := by
     let A : Fin 2 → Fin 2 → ℝ := fun i j ↦ if i = 0 ∧ j = 1 then 1 else 0
     have heq (z : Fin 2 → ℝ) :
@@ -680,8 +689,9 @@ theorem exists_nontrivial_nonuniform_interp_witness :
     simpa [← heq] using multilinearInterp_of_offDiagQuad G 0 (fun _ ↦ 0) A hx
   have hdiag : multilinearInterp G (fun z ↦ z 0 ^ 2) x ≠ x 0 ^ 2 := by
     have hw0 : g₀.gridWeights (x 0) = ![1 / 2, 1 / 2] := by
-      refine gridWeights_eq_of_isGridWeights (isGridWeights_iff.mpr
-        ⟨fun k ↦ by fin_cases k <;> norm_num, ?_, ?_, ?_⟩)
+      refine PaperLib.Optimization.gridWeights_eq_of_isGridWeights
+        (PaperLib.Optimization.isGridWeights_iff.mpr
+          ⟨fun k ↦ by fin_cases k <;> norm_num, ?_, ?_, ?_⟩)
       · simp [Fin.sum_univ_two]; norm_num
       · simp [Fin.sum_univ_two, g₀, x]
       · have hvec : (![1 / 2, 1 / 2] : Fin 2 → ℝ) = fun j : Fin 2 ↦
@@ -689,13 +699,14 @@ theorem exists_nontrivial_nonuniform_interp_witness :
               (if j = (0 : Fin 1).succ then 1 / 2 else 0) := by
           ext j; fin_cases j <;> norm_num
         rw [hvec]
-        exact isSOS2_pair_succ (0 : Fin 1) (1 / 2) (1 / 2)
+        exact PaperLib.Optimization.isSos2_pair_succ (0 : Fin 1) (1 / 2) (1 / 2)
     have hge : 2 ≤ multilinearInterp G (fun z ↦ z 0 ^ 2) x := by
       have hsum : ∑ k : MultiIdx dims, prodWeights (fun j ↦ (G.axis j).gridWeights (x j)) k *
           ((G.axis 0).point (k 0)) ^ 2 =
           ∑ i : Fin (dims 0 + 1), (G.axis 0).gridWeights (x 0) i * ((G.axis 0).point i) ^ 2 :=
         sum_prodWeights_mul_coord
-          (fun j ↦ (isGridWeights_gridWeights (G.axis j) (RectGrid.mem_box_iff.mp hx j)).sum_eq_one)
+          (fun j ↦ (PaperLib.Optimization.isGridWeights_gridWeights (G.axis j)
+            (RectGrid.mem_box_iff.mp hx j)).sum_eq_one)
           0 (fun i ↦ ((G.axis 0).point i) ^ 2)
       have hsq : multilinearInterp G (fun z ↦ z 0 ^ 2) x =
           ∑ i : Fin (dims 0 + 1), (G.axis 0).gridWeights (x 0) i * ((G.axis 0).point i) ^ 2 := by

@@ -153,7 +153,7 @@ theorem not_hasPositiveUpperLebesgueDensity_empty (d : ℕ) :
 /-- Every subset of $\mathbb{R}^d$ with positive upper Lebesgue density is nonempty. -/
 theorem HasPositiveUpperLebesgueDensity.nonempty {d : ℕ} {E : Set (EuclideanSpace ℝ (Fin d))}
     (hE : HasPositiveUpperLebesgueDensity d E) : E.Nonempty := by
-  rw [Set.nonempty_iff_ne_empty]
+  rw [← Set.ne_empty_iff_nonempty]
   rintro rfl
   exact not_hasPositiveUpperLebesgueDensity_empty d hE
 
@@ -201,7 +201,7 @@ theorem isEuclideanCongruent_singleton (x y : EuclideanSpace ℝ (Fin d)) :
 /-- Negative witness: the empty set is not Euclidean congruent to any singleton subset. -/
 theorem not_isEuclideanCongruent_empty_singleton (x : EuclideanSpace ℝ (Fin d)) :
     ¬ IsEuclideanCongruent (∅ : Set (EuclideanSpace ℝ (Fin d))) {x} := by
-  rintro ⟨f, h⟩; simp at h
+  rintro ⟨f, h⟩; exact (Set.singleton_nonempty x).ne_empty (by simpa using h.symm)
 
 /-- Two subsets $A, B \subset \mathbb{R}^d$ are Euclidean similar if there exist a positive scale
 factor $r > 0$ and a global isometric equivalence $f$ of $\mathbb{R}^d$ mapping $r A$ onto $B$. -/

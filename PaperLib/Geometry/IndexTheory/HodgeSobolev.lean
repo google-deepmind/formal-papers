@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.Sobolev.W1p.LocalCompactness
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
+import TauCeti.Analysis.Normed.Operator.Compact.Pi
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Square
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -24,7 +26,7 @@ Building on `PaperLib.Geometry.IndexTheory.HodgeSpace`, this module proves:
    local Gårding inequality and the global cutoff energy bound `exists_cutoff_energy_bound`.
 2. **Global Rellich–Kondrachov compactness (`isCompactOperator_toL2`)**:
    using a finite `HodgeChart` cover, a squared smooth partition of unity, and local `W^{1,2} → L²`
-   compactness (`W1p.isCompactOperator_valueL_restrictL`), the inclusion
+   compactness (`W1p.isCompactOperator_value_restrictL`), the inclusion
    `toL2 : FormH1 o hkl →L[ℝ] FormL2 o hkl` is a compact operator.
 -/
 
@@ -95,24 +97,24 @@ private theorem integral_sq_coord_le_ofSmoothL2 {o : Manifold.Orientation (𝓡 
     c.exists_formWeight_bounds k (isCompact_closedBall (0 : Euc m) (2 * R))
   refine ⟨c₁⁻¹, inv_nonneg.mpr hc₁.le, fun α I ↦ ?_⟩
   let αc : SmoothForm (𝓡 m) M ℝ k := SmoothForm.funSMulₗ χM α
-  have hsupp_αc : _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αc.1 ⊆
+  have hsupp_αc : _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αc.val ⊆
       c.e '' closedBall (0 : Euc m) (2 * R) := by
     have h1 :
-        _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αc.1 ⊆ tsupport (χM : M → ℝ) :=
+        _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αc.val ⊆ tsupport (χM : M → ℝ) :=
       closure_minimal (fun y hy ↦ subset_closure fun h0 ↦ hy (by
         simp only [αc, SmoothForm.coe_funSMulₗ, h0, zero_smul]; rfl)) (isClosed_tsupport _)
     refine h1.trans ((c.tsupport_pushFun_subset χ hχ).trans (image_mono ?_))
     have hts : tsupport (χ : Euc m → ℝ) = closedBall (0 : Euc m) (2 * R) := b.tsupport_eq
     exact hts.subset
-  have hcomp_αc : IsCompact (_root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αc.1) :=
+  have hcomp_αc : IsCompact (_root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αc.val) :=
     ((isCompact_closedBall (0 : Euc m) (2 * R)).image
       c.localDiffeo.contMDiff.continuous).of_isClosed_subset
       (isClosed_tsupport _) hsupp_αc
   have hrange_αc :
-      _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αc.1 ⊆ Set.range c.e :=
+      _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αc.val ⊆ Set.range c.e :=
     hsupp_αc.trans (image_subset_range _ _)
   have hle_M : integralTopForm o (fun y ↦ alternatingFormInner (TangentSpace (𝓡 m) y) k
-      (αc.1 y) (αc.1 y) • riemannianVolumeForm o y) ≤ ‖ofSmoothL2 o hkl α‖ ^ 2 := by
+      (αc.val y) (αc.val y) • riemannianVolumeForm o y) ≤ ‖ofSmoothL2 o hkl α‖ ^ 2 := by
     rw [norm_ofSmoothL2_sq, ← coe_innerTopForm o hkl αc αc, ← coe_innerTopForm o hkl α α]
     refine integralTopForm_le_smooth o (innerTopForm o hkl αc αc) (innerTopForm o hkl α α)
       fun y b_y hb_y ↦ ?_
@@ -123,17 +125,17 @@ private theorem integral_sq_coord_le_ofSmoothL2 {o : Manifold.Orientation (𝓡 
     have hbound : 0 ≤ χM y ∧ χM y ≤ 1 :=
       c.pushFun_mem_Icc χ hχ (fun x ↦ ⟨b.nonneg, b.le_one⟩) y
     have hsq1 : (χM y) ^ 2 ≤ 1 := by nlinarith
-    have hpt : alternatingFormInner (TangentSpace (𝓡 m) y) k (αc.1 y) (αc.1 y) =
-        (χM y) ^ 2 * alternatingFormInner (TangentSpace (𝓡 m) y) k (α.1 y) (α.1 y) := by
+    have hpt : alternatingFormInner (TangentSpace (𝓡 m) y) k (αc.val y) (αc.val y) =
+        (χM y) ^ 2 * alternatingFormInner (TangentSpace (𝓡 m) y) k (α.val y) (α.val y) := by
       rw [SmoothForm.coe_funSMulₗ]
       simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, sq]
       ring
-    have hnn := alternatingFormInner_self_nonneg (α.1 y)
-    have hle1 : alternatingFormInner (TangentSpace (𝓡 m) y) k (αc.1 y) (αc.1 y) ≤
-        alternatingFormInner (TangentSpace (𝓡 m) y) k (α.1 y) (α.1 y) := by
+    have hnn := alternatingFormInner_self_nonneg (α.val y)
+    have hle1 : alternatingFormInner (TangentSpace (𝓡 m) y) k (αc.val y) (αc.val y) ≤
+        alternatingFormInner (TangentSpace (𝓡 m) y) k (α.val y) (α.val y) := by
       rw [hpt]
       exact mul_le_of_le_one_left hnn hsq1
-    simpa only [coe_innerTopForm, ContinuousAlternatingMap.smul_apply, smul_eq_mul] using
+    simpa only [coe_innerTopForm, smul_apply, smul_eq_mul] using
       mul_le_mul_of_nonneg_right hle1 hvol
   have hchart :=
     c.integral_inner_eq_integral_formWeight hm hkl αc αc (.inl ⟨hcomp_αc, hrange_αc⟩)
@@ -318,10 +320,10 @@ private theorem integral_norm_gradient_coord_sq_le_ofSmoothH1
   obtain ⟨Ccut, hCcut, hcut⟩ := exists_cutoff_energy_bound o hkl χM
   refine ⟨c₀⁻¹ * (Ccut + CG), by positivity, fun α I ↦ ?_⟩
   let αc : SmoothForm (𝓡 m) M ℝ k := SmoothForm.funSMulₗ χM α
-  have hsupp_αc : _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αc.1 ⊆
+  have hsupp_αc : _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αc.val ⊆
       c.e '' closedBall (0 : Euc m) (2 * R) := by
     have h1 :
-        _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αc.1 ⊆ tsupport (χM : M → ℝ) :=
+        _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αc.val ⊆ tsupport (χM : M → ℝ) :=
       closure_minimal (fun y hy ↦ subset_closure fun h0 ↦ hy (by
         simp only [αc, SmoothForm.coe_funSMulₗ, h0, zero_smul]; rfl)) (isClosed_tsupport _)
     refine h1.trans ((c.tsupport_pushFun_subset χ hχ).trans (image_mono ?_))
@@ -330,9 +332,9 @@ private theorem integral_norm_gradient_coord_sq_le_ofSmoothH1
   have hGα := hG αc hsupp_αc
   have hcutα := hcut α
   have hle_L2 : integralTopForm o (fun y ↦ alternatingFormInner (TangentSpace (𝓡 m) y) k
-      (αc.1 y) (αc.1 y) • riemannianVolumeForm o y) ≤
+      (αc.val y) (αc.val y) • riemannianVolumeForm o y) ≤
       integralTopForm o (fun y ↦ alternatingFormInner (TangentSpace (𝓡 m) y) k
-        (α.1 y) (α.1 y) • riemannianVolumeForm o y) := by
+        (α.val y) (α.val y) • riemannianVolumeForm o y) := by
     rw [← coe_innerTopForm o hkl αc αc, ← coe_innerTopForm o hkl α α]
     refine integralTopForm_le_smooth o (innerTopForm o hkl αc αc) (innerTopForm o hkl α α)
       fun y b_y hb_y ↦ ?_
@@ -343,17 +345,17 @@ private theorem integral_norm_gradient_coord_sq_le_ofSmoothH1
     have hbound : 0 ≤ χM y ∧ χM y ≤ 1 :=
       c.pushFun_mem_Icc χ hχ (fun x ↦ ⟨b.nonneg, b.le_one⟩) y
     have hsq1 : (χM y) ^ 2 ≤ 1 := by nlinarith
-    have hpt : alternatingFormInner (TangentSpace (𝓡 m) y) k (αc.1 y) (αc.1 y) =
-        (χM y) ^ 2 * alternatingFormInner (TangentSpace (𝓡 m) y) k (α.1 y) (α.1 y) := by
+    have hpt : alternatingFormInner (TangentSpace (𝓡 m) y) k (αc.val y) (αc.val y) =
+        (χM y) ^ 2 * alternatingFormInner (TangentSpace (𝓡 m) y) k (α.val y) (α.val y) := by
       rw [SmoothForm.coe_funSMulₗ]
       simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, sq]
       ring
-    have hnn := alternatingFormInner_self_nonneg (α.1 y)
-    have hle1 : alternatingFormInner (TangentSpace (𝓡 m) y) k (αc.1 y) (αc.1 y) ≤
-        alternatingFormInner (TangentSpace (𝓡 m) y) k (α.1 y) (α.1 y) := by
+    have hnn := alternatingFormInner_self_nonneg (α.val y)
+    have hle1 : alternatingFormInner (TangentSpace (𝓡 m) y) k (αc.val y) (αc.val y) ≤
+        alternatingFormInner (TangentSpace (𝓡 m) y) k (α.val y) (α.val y) := by
       rw [hpt]
       exact mul_le_of_le_one_left hnn hsq1
-    simpa only [coe_innerTopForm, ContinuousAlternatingMap.smul_apply, smul_eq_mul] using
+    simpa only [coe_innerTopForm, smul_apply, smul_eq_mul] using
       mul_le_mul_of_nonneg_right hle1 hvol
   have hfderiv_eq : ∀ x ∈ Metric.ball (0 : Euc m) R,
       fderiv ℝ (c.coord α I) x = fderiv ℝ (c.coord αc I) x := by
@@ -417,10 +419,10 @@ private theorem integral_norm_gradient_coord_sq_le_ofSmoothH1
       c₀ * ∫ x in Metric.ball (0 : Euc m) R, ‖∇ (c.coord α I) x‖ ^ 2 ≤
         (Ccut + CG) * ‖ofSmoothH1 o hkl α‖ ^ 2 := by
     have hL2nn : 0 ≤ integralTopForm o (fun y ↦ alternatingFormInner (TangentSpace (𝓡 m) y) k
-        (α.1 y) (α.1 y) • riemannianVolumeForm o y) :=
-      RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o α.1
+        (α.val y) (α.val y) • riemannianVolumeForm o y) :=
+      RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o α.val
     have hΔnn : 0 ≤ integralTopForm o (fun y ↦ alternatingFormInner (TangentSpace (𝓡 m) y) k
-        ((SmoothForm.hodgeLaplacian o hkl α).1 y) (α.1 y) • riemannianVolumeForm o y) :=
+        ((SmoothForm.hodgeLaplacian o hkl α).val y) (α.val y) • riemannianVolumeForm o y) :=
       SmoothForm.integralTopForm_inner_hodgeLaplacian_self_nonneg o hkl
         (by simp [compactlySupportedForms_eq_top])
     rw [norm_ofSmoothH1_sq]
@@ -589,13 +591,12 @@ theorem value_chartCoordH1 {o : Manifold.Orientation (𝓡 m) M (Fin m)} {k l : 
     (hkl : k + l = m) {p : M} (c : HodgeChart o p) {R : ℝ} (hR : 0 < R)
     (I : MultiIdx m k) (w : FormH1 o hkl) :
     W1p.value (chartCoordH1 hkl c hR I w) = chartCoordL2 hkl c hR I (toL2 o hkl w) := by
-  rw [← W1p.valueL_apply]
   refine induction_on_H1 w (isClosed_eq
-    ((W1p.valueL (mu := volume) (Omega := ballOpen m R) (p := 2)).comp
+    ((W1p.value (mu := volume) (Omega := ballOpen m R) (p := 2)).comp
       (chartCoordH1 hkl c hR I)).continuous
     ((chartCoordL2 hkl c hR I).comp (toL2 o hkl)).continuous) fun α ↦ ?_
   apply Lp.ext
-  rw [W1p.valueL_apply, toL2_ofSmoothH1]
+  rw [toL2_ofSmoothH1]
   exact (chartCoordH1_ofSmoothH1_value_ae hkl c hR I α).trans
     (chartCoordL2_ofSmoothL2_ae hkl c hR I α).symm
 
@@ -629,21 +630,6 @@ variable {m : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (Euc m) M]
   [IsContMDiffRiemannianBundle (𝓡 m) ∞ (Euc m) (TangentSpace (M := M) (𝓡 m))]
   [NeZero m]
 
-/-- A product of compact linear maps into normed spaces is compact. -/
-private theorem isCompactOperator_pi {ι E : Type*} {F : ι → Type*}
-    [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    [∀ i, SeminormedAddCommGroup (F i)] [∀ i, NormedSpace ℝ (F i)]
-    (T : ∀ i, E →L[ℝ] F i) (hT : ∀ i, IsCompactOperator (T i)) :
-    IsCompactOperator (ContinuousLinearMap.pi T) := by
-  refine (isCompactOperator_iff_image_closedBall_subset_compact
-    (ContinuousLinearMap.pi T).toLinearMap zero_lt_one).mpr ?_
-  have hK : ∀ i, ∃ K : Set (F i), IsCompact K ∧ T i '' closedBall 0 1 ⊆ K :=
-    fun i ↦ (hT i).image_closedBall_subset_compact 1
-  choose K hKc hKsub using hK
-  refine ⟨Set.univ.pi K, isCompact_univ_pi hKc, ?_⟩
-  rintro _ ⟨x, hx, rfl⟩ i _
-  exact hKsub i ⟨x, hx, rfl⟩
-
 /-- **Global Rellich–Kondrachov compactness**: on a closed oriented smooth Riemannian manifold,
 the continuous embedding `toL2 : FormH1 o hkl →L[ℝ] FormL2 o hkl` is a compact operator. -/
 theorem isCompactOperator_toL2 (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k l : ℕ}
@@ -660,14 +646,14 @@ theorem isCompactOperator_toL2 (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k 
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover UAll hUAll_open hUAll_cover
   let N := Fintype.card t
   let eFin : Fin N ≃ t := (Fintype.equivFin t).symm
-  let c : Fin N → Σ p : M, HodgeChart o p := fun i ↦ ⟨(eFin i).1, cAll (eFin i).1⟩
+  let c : Fin N → Σ p : M, HodgeChart o p := fun i ↦ ⟨(eFin i).val, cAll (eFin i).val⟩
   let U : Fin N → Set M := fun i ↦ (c i).2.e '' Metric.ball (0 : Euc m) (1 / 2)
   have hU_open : ∀ i, IsOpen (U i) := fun i ↦ (c i).2.openEmbedding.isOpenMap _ isOpen_ball
   have hU_cover : (Set.univ : Set M) ⊆ ⋃ i : Fin N, U i := by
     intro x hx
     obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.mp (ht hx)
     refine mem_iUnion.mpr ⟨eFin.symm ⟨p, hp⟩, ?_⟩
-    change x ∈ UAll (eFin (eFin.symm ⟨p, hp⟩)).1
+    change x ∈ UAll (eFin (eFin.symm ⟨p, hp⟩)).val
     rw [Equiv.apply_symm_apply]
     exact hxp
   obtain ⟨f, hf_sub, χ, hχ⟩ := SmoothPartitionOfUnity.exists_isSubordinate_sq (I := 𝓡 m)
@@ -678,16 +664,16 @@ theorem isCompactOperator_toL2 (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k 
   let K : FormH1 o hkl →L[ℝ]
       (Fin N × MultiIdx m k → Lp ℝ 2 (volume.restrict (Metric.ball (0 : Euc m) (1 / 2)))) :=
     ContinuousLinearMap.pi fun idx ↦
-      ((W1p.valueL (mu := volume) (Omega := ballOpen m (1 / 2)) (p := 2)).comp
+      ((W1p.value (mu := volume) (Omega := ballOpen m (1 / 2)) (p := 2)).comp
         (W1p.restrictL hsub_open)).comp (chartCoordH1 hkl (c idx.1).2 hone idx.2)
   have hK_compact : IsCompactOperator K := by
-    refine isCompactOperator_pi _ fun idx ↦ ?_
+    refine IsCompactOperator.pi fun idx ↦ ?_
     have hcl_sub : closure (ballOpen m (1 / 2) : Set (Euc m)) ⊆ (ballOpen m 1 : Set (Euc m)) :=
       closure_ball_subset_closedBall.trans (closedBall_subset_ball (by norm_num))
     have hcl_cpt : IsCompact (closure (ballOpen m (1 / 2) : Set (Euc m))) :=
       (isCompact_closedBall (0 : Euc m) (1 / 2)).of_isClosed_subset isClosed_closure
         closure_ball_subset_closedBall
-    exact (W1p.isCompactOperator_valueL_restrictL (mu := volume) (p := 2) hcl_cpt hcl_sub).comp_clm
+    exact (W1p.isCompactOperator_value_restrictL (mu := volume) (p := 2) hcl_cpt hcl_sub).comp_clm
       (chartCoordH1 hkl (c idx.1).2 hone idx.2)
   have hM_all : ∀ i : Fin N, ∃ M_i > 0, ∀ x ∈ closedBall (0 : Euc m) (1 / 2),
       ∀ v : MultiIdx m k → ℝ,
@@ -720,15 +706,15 @@ theorem isCompactOperator_toL2 (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k 
         simpa only [fun i ↦ (hχ i x).2] using hfx
       rw [coe_innerTopForm]
       have hsum_coe : (∑ i : Fin N, innerTopForm o hkl (SmoothForm.funSMulₗ (χ i) α)
-          (SmoothForm.funSMulₗ (χ i) α)).1 x =
+          (SmoothForm.funSMulₗ (χ i) α)).val x =
         ∑ i : Fin N, (innerTopForm o hkl (SmoothForm.funSMulₗ (χ i) α)
-          (SmoothForm.funSMulₗ (χ i) α)).1 x := by
+          (SmoothForm.funSMulₗ (χ i) α)).val x := by
         simp [Finset.sum_apply]
       rw [hsum_coe]
       have hterm : ∀ i : Fin N,
           (innerTopForm o hkl (SmoothForm.funSMulₗ (χ i) α)
-            (SmoothForm.funSMulₗ (χ i) α)).1 x =
-          (χ i x) ^ 2 • (alternatingFormInner (TangentSpace (𝓡 m) x) k (α.1 x) (α.1 x) •
+            (SmoothForm.funSMulₗ (χ i) α)).val x =
+          (χ i x) ^ 2 • (alternatingFormInner (TangentSpace (𝓡 m) x) k (α.val x) (α.val x) •
             riemannianVolumeForm o x) := fun i ↦ by
         rw [coe_innerTopForm, SmoothForm.coe_funSMulₗ]
         simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, smul_smul, sq]
@@ -736,16 +722,16 @@ theorem isCompactOperator_toL2 (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k 
         ring
       simp_rw [hterm, ← Finset.sum_smul, h1, one_smul]
     have hsplit : integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-        (α.1 x) (α.1 x) • riemannianVolumeForm o x) =
+        (α.val x) (α.val x) • riemannianVolumeForm o x) =
       ∑ i : Fin N, integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-        ((SmoothForm.funSMulₗ (χ i) α).1 x) ((SmoothForm.funSMulₗ (χ i) α).1 x) •
+        ((SmoothForm.funSMulₗ (χ i) α).val x) ((SmoothForm.funSMulₗ (χ i) α).val x) •
         riemannianVolumeForm o x) := by
       rw [← coe_innerTopForm o hkl α α, hsum_top, integralTopForm_sum_smooth]
       simp_rw [coe_innerTopForm]
     rw [hsplit]
     have hpiece : ∀ i : Fin N,
         integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-          ((SmoothForm.funSMulₗ (χ i) α).1 x) ((SmoothForm.funSMulₗ (χ i) α).1 x) •
+          ((SmoothForm.funSMulₗ (χ i) α).val x) ((SmoothForm.funSMulₗ (χ i) α).val x) •
           riemannianVolumeForm o x) ≤
         M_i i * (Fintype.card (MultiIdx m k) : ℝ) * ‖K (ofSmoothH1 o hkl α)‖ ^ 2 := by
       intro i
@@ -757,15 +743,15 @@ theorem isCompactOperator_toL2 (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k 
           simp only [Function.mem_support, (hχ i y).2, ne_eq, sq_eq_zero_iff]
         rw [tsupport, heq_supp]
         exact hsub
-      have hsupp_αi : _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αi.1 ⊆ U i := by
-        have h1 : _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αi.1 ⊆ tsupport (χ i : M → ℝ) :=
+      have hsupp_αi : _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αi.val ⊆ U i := by
+        have h1 : _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αi.val ⊆ tsupport (χ i : M → ℝ) :=
           closure_minimal (fun y hy ↦ subset_closure fun h0 ↦ hy (by
             simp only [αi, SmoothForm.coe_funSMulₗ, h0, zero_smul]; rfl)) (isClosed_tsupport _)
         exact h1.trans hts_χ
-      have hcomp_αi : IsCompact (_root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αi.1) :=
+      have hcomp_αi : IsCompact (_root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αi.val) :=
         isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (subset_univ _)
       have hrange_αi :
-          _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αi.1 ⊆ Set.range (c i).2.e :=
+          _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) αi.val ⊆ Set.range (c i).2.e :=
         hsupp_αi.trans (image_subset_range _ _)
       rw [(c i).2.integral_inner_eq_integral_formWeight hm hkl αi αi
         (.inl ⟨hcomp_αi, hrange_αi⟩)]
@@ -835,8 +821,7 @@ theorem isCompactOperator_toL2 (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k 
         intro I
         have hK_eq : K (ofSmoothH1 o hkl α) (i, I) =
             chartCoordL2 hkl (c i).2 hhalf I (ofSmoothL2 o hkl α) := by
-          simp only [K, ContinuousLinearMap.pi_apply, ContinuousLinearMap.comp_apply,
-            W1p.valueL_apply]
+          simp only [K, ContinuousLinearMap.pi_apply, ContinuousLinearMap.comp_apply]
           rw [restrictL_chartCoordH1 hkl (c i).2 hhalf hone (by norm_num) I, value_chartCoordH1,
             toL2_ofSmoothH1]
         have hnorm_eq : ‖K (ofSmoothH1 o hkl α) (i, I)‖ ^ 2 =
@@ -861,7 +846,7 @@ theorem isCompactOperator_toL2 (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k 
         ((mul_le_mul_of_nonneg_left hsum_le (hM_i_pos i).le).trans_eq (by ring))
     calc ∑ i : Fin N, integralTopForm o
             (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-              ((SmoothForm.funSMulₗ (χ i) α).1 x) ((SmoothForm.funSMulₗ (χ i) α).1 x) •
+              ((SmoothForm.funSMulₗ (χ i) α).val x) ((SmoothForm.funSMulₗ (χ i) α).val x) •
               riemannianVolumeForm o x)
         ≤ ∑ i : Fin N, M_i i * (Fintype.card (MultiIdx m k) : ℝ) *
             ‖K (ofSmoothH1 o hkl α)‖ ^ 2 := Finset.sum_le_sum fun i _ ↦ hpiece i

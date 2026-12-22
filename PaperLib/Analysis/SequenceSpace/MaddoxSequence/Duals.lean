@@ -51,6 +51,8 @@ triangular inverse $T^{-1}$.
   doi:10.1016/s0304-0208(08)x7133-6.
 * J. Boos and P. Cass, *Classical and Modern Methods in Summability*,
   Oxford University Press (2000), doi:10.1093/oso/9780198501657.001.0001.
+* D. Jena, S. Dutta, *Fractional ordered Euler Riesz sequence space*, arXiv:2301.05828 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

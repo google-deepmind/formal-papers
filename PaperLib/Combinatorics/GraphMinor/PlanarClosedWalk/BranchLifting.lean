@@ -222,21 +222,21 @@ private noncomputable def subtreeWalkRealization {H : SimpleGraph V} {T : Simple
     intro a b u v hne hu hv huv
     cases a with
     | inl x =>
-      have hux : u = x.1 := hu
+      have hux : u = x.val := hu
       refine ⟨[], ?_, Nat.zero_le _⟩
       rw [subtreeBranch_inl, anchorOf_singleton, hux]
       exact List.isChain_cons_cons.mpr ⟨.inl rfl, List.isChain_singleton _⟩
     | inr e =>
       rw [subtreeBranch_inr] at hu ⊢
-      have hv_not : v ∉ branchSide T R e.1.2 e.1.1 :=
+      have hv_not : v ∉ branchSide T R e.val.2 e.val.1 :=
         fun h0 ↦ Set.disjoint_left.mp (hpart.2.2.1 hne) (by rwa [subtreeBranch_inr]) hv
-      have hv_other : v ∈ branchSide T R e.1.1 e.1.2 :=
-        (hPT.branchSide_union_eq_univ e.2.2.2.symm ▸ Set.mem_univ v).elim
+      have hv_other : v ∈ branchSide T R e.val.1 e.val.2 :=
+        (hPT.branchSide_union_eq_univ e.property.2.2.symm ▸ Set.mem_univ v).elim
           (fun h0 ↦ (hv_not h0).elim) id
-      have hu_cut : u ∈ Prod.fst '' cutEdges H T R e.1.2 e.1.1 :=
+      have hu_cut : u ∈ Prod.fst '' cutEdges H T R e.val.2 e.val.1 :=
         ⟨(u, v), ⟨huv, hu, hv_other⟩, rfl⟩
-      have ha_cut := anchorOf_branchSide_mem_cut hPT v₀ e.2.2.2.symm
-      obtain ⟨L₁, hL₁, _, hlen₁⟩ := hdiam e.2.2.2.symm ha_cut hu_cut
+      have ha_cut := anchorOf_branchSide_mem_cut hPT v₀ e.property.2.2.symm
+      obtain ⟨L₁, hL₁, _, hlen₁⟩ := hdiam e.property.2.2.symm ha_cut hu_cut
       exact ⟨L₁, hL₁, hlen₁⟩
   have hchain : ∀ {a b : SubtreeVertex T R F}, (subtreeContract H T R F).WalkStep a b →
       ∃ L : List V,
@@ -1046,11 +1046,11 @@ theorem IsCanonicalPartitionTree.hasBoundedClosedWalkGenerator {H : SimpleGraph 
   obtain ⟨F, hSF, hFfin, hTF⟩ := hPT.isTree.exists_finite_subtree_superset hSfin hSne
   let ρF := subtreeWalkRealization hPT v₀ D hdiam hTF
   let liftV : {v // v ∈ L} → SubtreeVertex T R F := fun x ↦
-    .inl ⟨x.1, (hPT.exists_unique_part x.1).choose,
-      hSF ⟨x.1, x.2, (hPT.exists_unique_part x.1).choose_spec.1⟩,
-      (hPT.exists_unique_part x.1).choose_spec.1⟩
+    .inl ⟨x.val, (hPT.exists_unique_part x.val).choose,
+      hSF ⟨x.val, x.property, (hPT.exists_unique_part x.val).choose_spec.1⟩,
+      (hPT.exists_unique_part x.val).choose_spec.1⟩
   let LF : List (SubtreeVertex T R F) := L.attach.map liftV
-  have hstep_lift : ∀ {a b : {v // v ∈ L}}, H.WalkStep a.1 b.1 →
+  have hstep_lift : ∀ {a b : {v // v ∈ L}}, H.WalkStep a.val b.val →
       (subtreeContract H T R F).WalkStep (liftV a) (liftV b) := by
     intro a b hs
     rcases hs with heq | hadj
@@ -1058,7 +1058,7 @@ theorem IsCanonicalPartitionTree.hasBoundedClosedWalkGenerator {H : SimpleGraph 
     · exact .inr ⟨fun h ↦ hadj.ne (by
         dsimp [liftV] at h
         exact congrArg (Subtype.val : {v // ∃ t ∈ F, v ∈ R t} → V) (Sum.inl.inj h)),
-        a.1, rfl, b.1, rfl, hadj⟩
+        a.val, rfl, b.val, rfl, hadj⟩
   have hattach_val : L.attach.map Subtype.val = L := by
     simp
   have hLF_cl : (subtreeContract H T R F).IsClosedSeqWalk LF := by
@@ -1077,11 +1077,11 @@ theorem IsCanonicalPartitionTree.hasBoundedClosedWalkGenerator {H : SimpleGraph 
     refine ⟨hne, hproj (hattach_val.symm ▸ hL.2.1), ?_⟩
     rw [List.getLast_map, List.head_map]
     refine hstep_lift ?_
-    have h1 : (L.attach.getLast (by simp [hL.1])).1 = L.getLast hL.1 := by
+    have h1 : (L.attach.getLast (by simp [hL.1])).val = L.getLast hL.1 := by
       have hmap := List.getLast_map (f := Subtype.val) (l := L.attach)
         (by rw [hattach_val]; exact hL.1)
       rw [← hmap]; congr 1
-    have h2 : (L.attach.head (by simp [hL.1])).1 = L.head hL.1 := by
+    have h2 : (L.attach.head (by simp [hL.1])).val = L.head hL.1 := by
       have hmap := List.head_map (f := Subtype.val) (l := L.attach)
         (by rw [hattach_val]; exact hL.1)
       rw [← hmap]; congr 1
@@ -1090,11 +1090,11 @@ theorem IsCanonicalPartitionTree.hasBoundedClosedWalkGenerator {H : SimpleGraph 
     have hmid_inl : ∀ {x y : SubtreeVertex T R F}, (∃ vx, x = .inl vx) → (∃ vy, y = .inl vy) →
         (subtreeContract H T R F).WalkStep x y → ρF.mid x y = [] := by
       rintro _ _ ⟨vx, rfl⟩ ⟨vy, rfl⟩ hs
-      change shortestMid H (anchorOf H v₀ {vx.1}) (anchorOf H v₀ {vy.1}) = []
+      change shortestMid H (anchorOf H v₀ {vx.val}) (anchorOf H v₀ {vy.val}) = []
       rw [anchorOf_singleton, anchorOf_singleton]
       rcases hs with heq | ⟨_, u, hu, v, hv, huv⟩
       · rw [congrArg Subtype.val (Sum.inl.inj heq)]; exact shortestMid_self H _
-      · have hux : u = vx.1 := hu; have hvy : v = vy.1 := hv
+      · have hux : u = vx.val := hu; have hvy : v = vy.val := hv
         exact shortestMid_of_adj (hux ▸ hvy ▸ huv)
     have hch_mid_aux : ∀ M : List (SubtreeVertex T R F), (∀ a ∈ M, ∃ va, a = .inl va) →
         M.IsChain (subtreeContract H T R F).WalkStep → M.IsChain (fun a b ↦ ρF.mid a b = []) := by
@@ -1134,8 +1134,8 @@ theorem IsCanonicalPartitionTree.hasBoundedClosedWalkGenerator {H : SimpleGraph 
       have hmap_id : LF.map ρF.toFun = L.attach.map Subtype.val := by
         rw [List.map_map]
         refine List.map_congr_left fun u _ ↦ ?_
-        change anchorOf H v₀ {u.1} = u.1
-        exact anchorOf_singleton H v₀ u.1
+        change anchorOf H v₀ {u.val} = u.val
+        exact anchorOf_singleton H v₀ u.val
       rw [hmap_id, hattach_val]
   have hind : ∀ n : ℕ, ∀ (F' : Set I), F'.Finite → ∀ (hTF' : (T.induce F').IsTree),
       F'.ncard = n →
@@ -1153,29 +1153,29 @@ theorem IsCanonicalPartitionTree.hasBoundedClosedWalkGenerator {H : SimpleGraph 
         let F'' := F' \ {ℓ}
         have hF''fin : F''.Finite := hF'fin.subset Set.sdiff_subset
         let inR : SubtreeVertex T R F' → Prop
-          | .inl v => v.1 ∈ R ℓ
-          | .inr e => e.1.1 = ℓ
+          | .inl v => v.val ∈ R ℓ
+          | .inr e => e.val.1 = ℓ
         have hsub_R : ∀ x : SubtreeVertex T R F', inR x →
             subtreeBranch T R F' x ⊆ branchSide T R ℓ p := by
           intro x hx
           cases x with
           | inl v =>
             intro z hz
-            have hzv : z = v.1 := hz
+            have hzv : z = v.val := hz
             exact mem_branchSide_iff.mpr ⟨ℓ, self_mem_treeSide T ℓ p, hzv ▸ hx⟩
           | inr e =>
-            have he1 : e.1.1 = ℓ := hx
-            have he2_ne : e.1.2 ≠ p := fun h ↦ e.2.2.1 (h ▸ hpF''.1)
-            have hc_in : e.1.2 ∈ treeSide T ℓ p := by
+            have he1 : e.val.1 = ℓ := hx
+            have he2_ne : e.val.2 ≠ p := fun h ↦ e.property.2.1 (h ▸ hpF''.1)
+            have hc_in : e.val.2 ∈ treeSide T ℓ p := by
               rw [mem_treeSide_iff]
               refine reachable_deleteEdges_iff_exists_walk.mpr
-                ⟨(he1 ▸ e.2.2.2).toWalk, fun hm ↦ ?_⟩
+                ⟨(he1 ▸ e.property.2.2).toWalk, fun hm ↦ ?_⟩
               simp only [Adj.toWalk, Walk.edges_cons, Walk.edges_nil, List.mem_singleton,
                 Sym2.eq_iff] at hm
               rcases hm with ⟨_, h⟩ | ⟨_, h⟩
               · exact he2_ne h.symm
               · exact hpℓ.ne h
-            have hp_in : p ∈ treeSide T ℓ e.1.2 := by
+            have hp_in : p ∈ treeSide T ℓ e.val.2 := by
               rw [mem_treeSide_iff]
               refine reachable_deleteEdges_iff_exists_walk.mpr ⟨hpℓ.symm.toWalk, fun hm ↦ ?_⟩
               simp only [Adj.toWalk, Walk.edges_cons, Walk.edges_nil, List.mem_singleton,
@@ -1183,7 +1183,7 @@ theorem IsCanonicalPartitionTree.hasBoundedClosedWalkGenerator {H : SimpleGraph 
               rcases hm with ⟨_, h⟩ | ⟨h, _⟩
               · exact he2_ne h
               · exact hpℓ.ne h.symm
-            have htsub := hPT.isTree.treeSide_subset_of_adj hpℓ.symm (he1 ▸ e.2.2.2)
+            have htsub := hPT.isTree.treeSide_subset_of_adj hpℓ.symm (he1 ▸ e.property.2.2)
               (self_mem_treeSide T ℓ p) hc_in hp_in
             intro z hz
             rw [subtreeBranch_inr, he1] at hz
@@ -1195,34 +1195,34 @@ theorem IsCanonicalPartitionTree.hasBoundedClosedWalkGenerator {H : SimpleGraph 
           cases x with
           | inl v =>
             intro z hz
-            have hzv : z = v.1 := hz
-            obtain ⟨s, hsF', hvs⟩ := v.2
+            have hzv : z = v.val := hz
+            obtain ⟨s, hsF', hvs⟩ := v.property
             exact mem_branchSide_iff.mpr
-              ⟨s, hside ⟨hsF', fun h ↦ hx (show v.1 ∈ R ℓ from Set.mem_singleton_iff.mp h ▸ hvs)⟩,
+              ⟨s, hside ⟨hsF', fun h ↦ hx (show v.val ∈ R ℓ from Set.mem_singleton_iff.mp h ▸ hvs)⟩,
                 hzv ▸ hvs⟩
           | inr e =>
-            have ha_ne : e.1.1 ≠ ℓ := hx
-            have ha_in : e.1.1 ∈ treeSide T p ℓ := hside ⟨e.2.1, ha_ne⟩
-            have hc_ne : e.1.2 ≠ ℓ := fun h ↦ e.2.2.1 (h ▸ hℓF')
-            have hc_in : e.1.2 ∈ treeSide T p ℓ := by
+            have ha_ne : e.val.1 ≠ ℓ := hx
+            have ha_in : e.val.1 ∈ treeSide T p ℓ := hside ⟨e.property.1, ha_ne⟩
+            have hc_ne : e.val.2 ≠ ℓ := fun h ↦ e.property.2.1 (h ▸ hℓF')
+            have hc_in : e.val.2 ∈ treeSide T p ℓ := by
               rw [mem_treeSide_iff] at ha_in ⊢
               refine ha_in.trans (reachable_deleteEdges_iff_exists_walk.mpr
-                ⟨e.2.2.2.toWalk, fun hm ↦ ?_⟩)
+                ⟨e.property.2.2.toWalk, fun hm ↦ ?_⟩)
               simp only [Adj.toWalk, Walk.edges_cons, Walk.edges_nil, List.mem_singleton,
                 Sym2.eq_iff] at hm
               rcases hm with ⟨_, h⟩ | ⟨_, h⟩
               · exact hc_ne h.symm
               · exact ha_ne h.symm
-            have hℓ_in : ℓ ∈ treeSide T e.1.1 e.1.2 := by
+            have hℓ_in : ℓ ∈ treeSide T e.val.1 e.val.2 := by
               rw [mem_treeSide_iff]
-              obtain ⟨w⟩ := hTF'.1.preconnected ⟨e.1.1, e.2.1⟩ ⟨ℓ, hℓF'⟩
+              obtain ⟨w⟩ := hTF'.connected.preconnected ⟨e.val.1, e.property.1⟩ ⟨ℓ, hℓF'⟩
               let ι : T.induce F' →g T := { toFun := Subtype.val, map_rel' := id }
               refine reachable_deleteEdges_iff_exists_walk.mpr ⟨w.map ι, fun hm ↦ ?_⟩
               have hc_supp := Walk.snd_mem_support_of_mem_edges (w.map ι) hm
               rw [Walk.support_map] at hc_supp
               obtain ⟨z, -, hz⟩ := List.mem_map.mp hc_supp
-              exact e.2.2.1 (hz ▸ z.2)
-            have htsub := hPT.isTree.treeSide_subset_of_adj hpℓ e.2.2.2 ha_in hc_in hℓ_in
+              exact e.property.2.1 (hz ▸ z.property)
+            have htsub := hPT.isTree.treeSide_subset_of_adj hpℓ e.property.2.2 ha_in hc_in hℓ_in
             intro z hz
             rw [subtreeBranch_inr] at hz
             obtain ⟨s, hs, hzs⟩ := mem_branchSide_iff.mp hz
@@ -1280,25 +1280,25 @@ theorem IsCanonicalPartitionTree.hasBoundedClosedWalkGenerator {H : SimpleGraph 
         · let embL : SubtreeVertex T R F' → SubtreeVertex T R (F' \ {ℓ}) := fun x ↦
             match x with
             | .inl v =>
-              if hx : v.1 ∉ R ℓ then
-                .inl ⟨v.1, by
-                  obtain ⟨s, hsF', hvs⟩ := v.2
+              if hx : v.val ∉ R ℓ then
+                .inl ⟨v.val, by
+                  obtain ⟨s, hsF', hvs⟩ := v.property
                   exact ⟨s, ⟨hsF', fun h ↦ hx (Set.mem_singleton_iff.mp h ▸ hvs)⟩, hvs⟩⟩
               else .inr ⟨(p, ℓ), hpF'', fun h ↦ h.2 (Set.mem_singleton ℓ), hpℓ⟩
             | .inr e =>
-              if hx : e.1.1 ≠ ℓ then
-                .inr ⟨e.1, ⟨e.2.1, fun h ↦ hx (Set.mem_singleton_iff.mp h)⟩,
-                  fun h ↦ e.2.2.1 h.1, e.2.2.2⟩
+              if hx : e.val.1 ≠ ℓ then
+                .inr ⟨e.val, ⟨e.property.1, fun h ↦ hx (Set.mem_singleton_iff.mp h)⟩,
+                  fun h ↦ e.property.2.1 h.1, e.property.2.2⟩
               else .inr ⟨(p, ℓ), hpF'', fun h ↦ h.2 (Set.mem_singleton ℓ), hpℓ⟩
           have hbr_embL : ∀ x ∈ X, subtreeBranch T R (F' \ {ℓ}) (embL x) =
               subtreeBranch T R F' x := by
             intro x hx; have hnx := hXL x hx
             cases x with
             | inl v =>
-              have hv : v.1 ∉ R ℓ := hnx
+              have hv : v.val ∉ R ℓ := hnx
               dsimp only [embL]; rw [dite_eq_left_of_eq_true (eq_true hv)]; rfl
             | inr e =>
-              have he : e.1.1 ≠ ℓ := hnx
+              have he : e.val.1 ≠ ℓ := hnx
               dsimp only [embL]; rw [dite_eq_left_of_eq_true (eq_true he)]; rfl
           obtain ⟨hX''_cl, hreal_eq⟩ :=
             map_branch_closed_and_realize hPT v₀ D hdiam hTF' hTF'' embL X hXcl hbr_embL
@@ -1307,28 +1307,29 @@ theorem IsCanonicalPartitionTree.hasBoundedClosedWalkGenerator {H : SimpleGraph 
             hF''fin hTF'' rfl (X.map embL) hX''_cl
         · have hTℓ : (T.induce ({ℓ} : Set I)).IsTree :=
             ⟨(connected_iff _).mpr ⟨fun a b ↦ by
-              have : a = b := Subtype.ext (a.2.trans b.2.symm); rw [this], ⟨⟨ℓ, rfl⟩⟩⟩,
+              have : a = b :=
+                  Subtype.ext (a.property.trans b.property.symm); rw [this], ⟨⟨ℓ, rfl⟩⟩⟩,
               hPT.isTree.isAcyclic.induce _⟩
           let embR : SubtreeVertex T R F' → SubtreeVertex T R {ℓ} := fun x ↦
             match x with
             | .inl v =>
-              if hx : v.1 ∈ R ℓ then .inl ⟨v.1, ℓ, Set.mem_singleton ℓ, hx⟩
+              if hx : v.val ∈ R ℓ then .inl ⟨v.val, ℓ, Set.mem_singleton ℓ, hx⟩
               else .inr ⟨(ℓ, p), Set.mem_singleton ℓ,
                 fun h ↦ hpℓ.ne (Set.mem_singleton_iff.mp h), hpℓ.symm⟩
             | .inr e =>
-              if hx : e.1.1 = ℓ then
-                .inr ⟨e.1, Set.mem_singleton_iff.mpr hx,
-                  fun h ↦ e.2.2.1 (Set.mem_singleton_iff.mp h ▸ hℓF'), e.2.2.2⟩
+              if hx : e.val.1 = ℓ then
+                .inr ⟨e.val, Set.mem_singleton_iff.mpr hx,
+                  fun h ↦ e.property.2.1 (Set.mem_singleton_iff.mp h ▸ hℓF'), e.property.2.2⟩
               else .inr ⟨(ℓ, p), Set.mem_singleton ℓ,
                 fun h ↦ hpℓ.ne (Set.mem_singleton_iff.mp h), hpℓ.symm⟩
           have hbr_embR : ∀ x ∈ X, subtreeBranch T R {ℓ} (embR x) = subtreeBranch T R F' x := by
             intro x hx; have hrx := hXR x hx
             cases x with
             | inl v =>
-              have hv : v.1 ∈ R ℓ := hrx
+              have hv : v.val ∈ R ℓ := hrx
               simp only [embR, hv, ↓reduceDIte]; rfl
             | inr e =>
-              have he : e.1.1 = ℓ := hrx
+              have he : e.val.1 = ℓ := hrx
               simp only [embR, he, ↓reduceDIte]; rfl
           obtain ⟨hXℓ_cl, hreal_eq⟩ :=
             map_branch_closed_and_realize hPT v₀ D hdiam hTF' hTℓ embR X hXcl hbr_embR
@@ -1336,7 +1337,7 @@ theorem IsCanonicalPartitionTree.hasBoundedClosedWalkGenerator {H : SimpleGraph 
           exact closedWalkGenerated_realize_of_bound
             (subtreeWalkRealization hPT v₀ D hdiam hTℓ) rfl
             (Nat.mul_le_mul_right _ (le_max_left _ _)) (hbr_unif ℓ (X.map embR) hXℓ_cl)
-      · obtain ⟨⟨t₀, ht₀F'⟩⟩ := hTF'.1.nonempty
+      · obtain ⟨⟨t₀, ht₀F'⟩⟩ := hTF'.connected.nonempty
         have hF'_eq : F' = {t₀} := by
           ext t; simp only [Set.mem_singleton_iff]
           refine ⟨fun ht ↦ ?_, fun h ↦ h ▸ ht₀F'⟩

@@ -53,6 +53,11 @@ connected-sum multiplicativity for the unnormalized Burau corner-minor invariant
   `TauCeti.MarkovQuotient.normalizedBurauAlexander_mul`,
   `TauCeti.MarkovBraid.normalizedBurauAlexander_connectedSum`,
   `TauCeti.MarkovBraid.burauAlexander_connectedSum`.
+
+## References
+
+* Anwesh Ray, *On the distribution of Alexander polynomials in certain families of closed
+  braids*, arXiv:2212.10689 (2022) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

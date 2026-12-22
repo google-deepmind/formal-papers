@@ -14,6 +14,11 @@ import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 Two-sided Stampacchia clamping, smooth cutoff multiplication, norm density of bounded compactly
 supported functions, local weighted Hardy integrability, and the $\sqrt{w}$-ground-state product
 lift from `WeightedSobolev.WeightedH1 w (⊤ : Opens E)` into `TauCeti.W1p volume (⊤ : Opens E) 2`
+
+## References
+
+* A. Canale, *Multipolar potentials and weighted Hardy inequalities*, arXiv:2212.00835 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -299,7 +304,7 @@ theorem exists_bdd_compactSupport_approx {w : E → ℝ} (hw_meas : AEMeasurable
     (tendsto_clamp_nat_atTop hw_meas hw_pos u)).eventually (gt_mem_nhds (half_pos hε))).exists
   set u_k := clamp hw_meas hw_pos (neg_nonpos.mpr (Nat.cast_nonneg k)) (Nat.cast_nonneg k) u
   obtain ⟨C, hC0, hC_cut⟩ := exists_cutoff_fderiv_bound (E := E)
-  choose θ _ hθ_sm hθ_01 hθ_1 hθ_0 hθ_fd hθ_bd using
+  choose θ _ hθ_sm hθ_01 hθ_1 hθ_0 hθ_fd hθ_bd _ _ using
     fun n : ℕ ↦ hC_cut (0 : E) ((n : ℝ) + 1) (by positivity)
   have hθ_abs : ∀ n x, |θ n x| ≤ 1 := fun n x ↦ (abs_of_nonneg (hθ_01 n x).1).symm ▸ (hθ_01 n x).2
   have hθ_grad : ∀ n x, ‖∇ (θ n) x‖ ≤ C := fun n x ↦ by

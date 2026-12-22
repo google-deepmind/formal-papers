@@ -57,6 +57,12 @@ difference operators:
   `NumericalAnalysis.eq_const_of_seqAdvDiffOp_eq_zero_of_bdd`,
   `NumericalAnalysis.eq_const_of_seqAdvDiffOp_same_eq_zero_of_bdd`.
 * `NumericalAnalysis.periodicAdvDiffOp_witness_real`, `NumericalAnalysis.seqAdvDiffOp_witness_real`.
+
+## References
+
+* Eleonora Agostinelli, Keith L. Chambers, Helen M. Byrne, Mohit P. Dalwadi, *A multiscale
+  discrete-to-continuum framework for structured population models*, arXiv:2603.15217 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -48,6 +48,12 @@ classification `WaveFront.isCusp54C1At_iff` and $C^1$ model witnesses):
 * `WaveFront.isCusp54At_cuspModel`, `WaveFront.isCusp54PlusAt_model`,
   `WaveFront.isCusp54MinusAt_model`, `WaveFront.not_isCusp54At_plus_model`,
   `WaveFront.not_isCusp54PlusAt_minus_model`.
+
+## References
+
+* Michał Zwierzyński, *Singularities of the Wigner Caustic and the Centre Symmetry Set of
+  Frontal Curves in the Euclidean Plane*, arXiv:2609.14653 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

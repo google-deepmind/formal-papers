@@ -875,14 +875,14 @@ instance instPartialOrder : PartialOrder (SubSpmModule M) where
 /-- Underlying $\mathbb{S}[\pm 1]$-module structure on $S \subseteq M$. -/
 @[simps! toSModule] def toSpmModule (S : SubSpmModule M) : SpmModule.{u} where
   toSModule := S.toSubSModule.toSModule
-  neg := SModule.homMk (fun _ x ↦ ⟨M.neg.app _ x.1, S.neg_mem x.2⟩)
+  neg := SModule.homMk (fun _ x ↦ ⟨M.neg.app _ x.val, S.neg_mem x.property⟩)
     (fun k ↦ Subtype.ext (SModule.app_zero M.neg k))
-    (fun f x ↦ Subtype.ext (SModule.naturality M.neg f x.1))
-  neg_comp_neg := SModule.hom_ext fun k x ↦ Subtype.ext (M.neg_app_neg_app k x.1)
+    (fun f x ↦ Subtype.ext (SModule.naturality M.neg f x.val))
+  neg_comp_neg := SModule.hom_ext fun k x ↦ Subtype.ext (M.neg_app_neg_app k x.val)
 
 /-- Underlying value of negation in `SubSpmModule.toSpmModule`. -/
 @[simp, grind =] lemma toSpmModule_neg_coe (S : SubSpmModule M) (k : ℕ) (x : S.toSpmModule.obj k) :
-    (S.toSpmModule.neg.app k x).1 = M.neg.app k x.1 := rfl
+    (S.toSpmModule.neg.app k x).val = M.neg.app k x.val := rfl
 
 /-- Canonical inclusion morphism $S \hookrightarrow M$ of $\mathbb{S}[\pm 1]$-modules. -/
 @[simps! toHom] def subtype (S : SubSpmModule M) : S.toSpmModule ⟶ M :=
@@ -901,7 +901,7 @@ instance instMonoSubtype (S : SubSpmModule M) : Mono S.subtype :=
 $\mathbb{S}[\pm 1]$-modules. -/
 instance instMonoInclusion {S₁ S₂ : SubSpmModule M} (h : S₁ ≤ S₂) : Mono (inclusion h) :=
   ⟨fun _ _ heq ↦ SpmModule.hom_ext fun k x ↦
-    Subtype.ext (congrArg (fun η ↦ (η.toHom.app k x).1) heq)⟩
+    Subtype.ext (congrArg (fun η ↦ (η.toHom.app k x).val) heq)⟩
 
 /-- Preimage sub-$\mathbb{S}[\pm 1]$-module $\phi^{-1}(T) \subseteq M$ along $\phi$. -/
 def comap (φ : M ⟶ N) (T : SubSpmModule N) : SubSpmModule M where

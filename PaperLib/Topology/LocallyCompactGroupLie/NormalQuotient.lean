@@ -13,7 +13,7 @@ import TauCeti.Algebra.Module.ZLattice.Quotient
 import TauCeti.Geometry.Lie.AutomaticSmoothness
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Basic
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Classification
-import TauCeti.Geometry.Lie.Exponential.ProductChart
+import TauCeti.Geometry.Lie.Exponential.Product.Chart
 import TauCeti.Geometry.Lie.Functor
 import TauCeti.Geometry.Lie.Subgroup.CartanChart
 import TauCeti.Geometry.Lie.Subgroup.Center
@@ -53,6 +53,12 @@ connected real Lie groups under standard Lean axioms.
   quotient theorem, `lieDim G = lieDim H + lieDim (G ⧸ H)`, and local continuous sections.
 * `TopologicalGroup.nonempty_continuousMulEquiv_real_or_circle_of_lieDim_eq_one`: classification
   of $1$-dimensional connected real Lie groups up to `≃ₜ*`.
+
+## References
+
+* Takashi Satomi, *Inequality on the optimal constant of Young's convolution inequality for
+  locally compact groups and their closed subgroups*, arXiv:2302.01084 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -344,7 +350,7 @@ private theorem exists_opens_lift_contMDiffAt {E H M F : Type*}
   have hev : Subtype.val ∘ T =ᶠ[𝓝 x] f := by
     filter_upwards [hnhds] with y hy
     have hy' : f y ∈ U := hy
-    change (if h : f y ∈ U then (⟨f y, h⟩ : U) else u₀).1 = f y
+    change (if h : f y ∈ U then (⟨f y, h⟩ : U) else u₀).val = f y
     split_ifs; rfl
   exact ⟨T, (ContMDiffAt.subtypeVal_comp_iff U T x).mp (hf.congr_of_eventuallyEq hev), hev⟩
 
@@ -356,10 +362,10 @@ private theorem exists_quotient_slice_data {d : ℕ} {G : Type*} [Group G]
       ∃ (U₀ : TopologicalSpace.Opens q) (uZero : U₀) (W : Set G) (ρ : G → q),
         (uZero : q) = 0 ∧
         IsOpenEmbedding (fun u : U₀ ↦ (QuotientGroup.mk' H)
-          (lieExp (I := 𝓡 d) ((u.1 : q) : LeftInvariantDerivation (𝓡 d) G))) ∧
+          (lieExp (I := 𝓡 d) ((u.val : q) : LeftInvariantDerivation (𝓡 d) G))) ∧
         IsOpen W ∧
-        (∀ u : U₀, lieExp (I := 𝓡 d) ((u.1 : q) : LeftInvariantDerivation (𝓡 d) G) ∈ W ∧
-          ρ (lieExp (I := 𝓡 d) ((u.1 : q) : LeftInvariantDerivation (𝓡 d) G)) = u.1) ∧
+        (∀ u : U₀, lieExp (I := 𝓡 d) ((u.val : q) : LeftInvariantDerivation (𝓡 d) G) ∈ W ∧
+          ρ (lieExp (I := 𝓡 d) ((u.val : q) : LeftInvariantDerivation (𝓡 d) G)) = u.val) ∧
         ContMDiffOn (𝓡 d) 𝓘(ℝ, q) ∞ ρ W ∧
         (∀ x ∈ W, (QuotientGroup.mk' H)
           (lieExp (I := 𝓡 d) ((ρ x : q) : LeftInvariantDerivation (𝓡 d) G)) =
@@ -410,26 +416,26 @@ private theorem exists_quotient_slice_data {d : ℕ} {G : Type*} [Group G]
       simpa only [z, Submodule.lieExpMulLieExp_apply] using hf.localInverse_right_inv hx_src
     have hz2_H : lieExp (I := 𝓡 d) (z.2 : 𝔤) ∈ H :=
       TauCeti.Lie.lieExp_mem_of_mem_lieSubalgebraOfSubgroup hH
-        ((LieSubalgebra.mem_toSubmodule _).mp z.2.2)
+        ((LieSubalgebra.mem_toSubmodule _).mp z.2.property)
     have hz1_H : lieExp (I := 𝓡 d) (z.1 : 𝔤) ∈ H := by
       rw [eq_mul_inv_of_mul_eq hz_eq]; exact H.mul_mem hxH (H.inv_mem hz2_H)
     have hz1_norm : ‖(z.1 : 𝔤)‖ < ε := by
       have hu : z.1 ∈ Metric.ball (0 : q) r := hx_pre.1
       rw [Metric.mem_ball, dist_zero_right] at hu; rw [Submodule.norm_coe]
       exact lt_of_lt_of_le hu (min_le_right _ _)
-    exact ⟨z.2, hx_pre.2, by simpa [(hsep z.1.1 z.1.2 hz1_norm).mp hz1_H] using hz_eq⟩
+    exact ⟨z.2, hx_pre.2, by simpa [(hsep z.1.val z.1.property hz1_norm).mp hz1_H] using hz_eq⟩
   let diffMap : q × q → G := fun w ↦ (lieExp (I := 𝓡 d) (w.1 : 𝔤))⁻¹ * lieExp (I := 𝓡 d) (w.2 : 𝔤)
   have hdiff_cont : Continuous diffMap :=
-    ((contMDiff_lieExp.continuous.comp (continuous_subtype_val.comp continuous_fst)).inv).mul
-      (contMDiff_lieExp.continuous.comp (continuous_subtype_val.comp continuous_snd))
+    ((contMDiff_lieExp.continuous.comp (continuous_subtypeVal.comp continuous_fst)).inv).mul
+      (contMDiff_lieExp.continuous.comp (continuous_subtypeVal.comp continuous_snd))
   obtain ⟨δ₀, hδ₀_pos, hδ₀_sub⟩ := Metric.isOpen_iff.mp (hWG_open.preimage hdiff_cont) 0
     ⟨by simpa [diffMap] using h1_src, by simp [diffMap, Bprod, hinv_one, hr_pos]⟩
   let δ : ℝ := min r δ₀
   have hδ_pos : 0 < δ := lt_min hr_pos hδ₀_pos
   let U₀ : TopologicalSpace.Opens q := ⟨Metric.ball (0 : q) δ, Metric.isOpen_ball⟩
-  let σ : U₀ → G := fun u ↦ lieExp (I := 𝓡 d) ((u.1 : q) : 𝔤)
+  let σ : U₀ → G := fun u ↦ lieExp (I := 𝓡 d) ((u.val : q) : 𝔤)
   have hσ_cont : Continuous σ :=
-    contMDiff_lieExp.continuous.comp (continuous_subtype_val.comp continuous_subtype_val)
+    contMDiff_lieExp.continuous.comp (continuous_subtypeVal.comp continuous_subtypeVal)
   let π : G →* G ⧸ H := QuotientGroup.mk' H
   let ψ : U₀ → G ⧸ H := fun u ↦ π (σ u)
   have hψ_open : IsOpenMap ψ := by
@@ -437,18 +443,18 @@ private theorem exists_quotient_slice_data {d : ℕ} {G : Type*} [Group G]
     let S : Set (q × p) := ((Subtype.val : U₀ → q) '' V) ×ˢ Metric.ball (0 : p) r
     have hS_sub : S ⊆ Bprod := by
       rintro ⟨u, v⟩ ⟨⟨u₀, _, rfl⟩, hv⟩
-      exact ⟨Metric.ball_subset_ball (min_le_left _ _) u₀.2, hv⟩
+      exact ⟨Metric.ball_subset_ball (min_le_left _ _) u₀.property, hv⟩
     let SG : Set G := hf.localInverse.source ∩ hf.localInverse ⁻¹' S
     have hSG_open : IsOpen SG :=
       hf.localInverse.contMDiffOn_toFun.continuousOn.isOpen_inter_preimage
         hf.localInverse_open_source
-        ((U₀.isOpen.isOpenMap_subtype_val V hV).prod Metric.isOpen_ball)
+        ((U₀.isOpen.isOpenMap_subtypeVal V hV).prod Metric.isOpen_ball)
     have himg : ψ '' V = QuotientGroup.mk '' SG := by
       ext qx; constructor
       · rintro ⟨u, huV, rfl⟩
-        have hz_S : (u.1, (0 : p)) ∈ S := ⟨⟨u, huV, rfl⟩, Metric.mem_ball_self hr_pos⟩
+        have hz_S : (u.val, (0 : p)) ∈ S := ⟨⟨u, huV, rfl⟩, Metric.mem_ball_self hr_pos⟩
         obtain ⟨_, hz_src, hz_left⟩ := hball_good _ (hS_sub hz_S)
-        have hσ_eq : Submodule.lieExpMulLieExp q p (u.1, (0 : p)) = σ u := by
+        have hσ_eq : Submodule.lieExpMulLieExp q p (u.val, (0 : p)) = σ u := by
           simp [σ, Submodule.lieExpMulLieExp_apply]
         rw [hσ_eq] at hz_src hz_left
         exact ⟨σ u, ⟨hz_src, by simpa [hz_left] using hz_S⟩, rfl⟩
@@ -459,7 +465,7 @@ private theorem exists_quotient_slice_data {d : ℕ} {G : Type*} [Group G]
         have hmk2 : (QuotientGroup.mk (lieExp (I := 𝓡 d) (z.2 : 𝔤)) : G ⧸ H) = 1 :=
           (QuotientGroup.eq_one_iff _).mpr <|
             TauCeti.Lie.lieExp_mem_of_mem_lieSubalgebraOfSubgroup hH
-              ((LieSubalgebra.mem_toSubmodule _).mp z.2.2)
+              ((LieSubalgebra.mem_toSubmodule _).mp z.2.property)
         refine ⟨u, huV, ?_⟩
         change π (σ u) = QuotientGroup.mk x
         rw [← hz_eq]; simp [π, σ, z, hu_eq, QuotientGroup.mk_mul, hmk2]
@@ -467,18 +473,18 @@ private theorem exists_quotient_slice_data {d : ℕ} {G : Type*} [Group G]
   have hψ_inj : Function.Injective ψ := by
     intro u₁ u₂ h
     have hWG : (σ u₁)⁻¹ * σ u₂ ∈ WG := by
-      change diffMap (u₁.1, u₂.1) ∈ WG; apply hδ₀_sub; rw [Metric.mem_ball, Prod.dist_eq]
-      exact max_lt (lt_of_lt_of_le (Metric.mem_ball.mp u₁.2) (min_le_right _ _))
-        (lt_of_lt_of_le (Metric.mem_ball.mp u₂.2) (min_le_right _ _))
+      change diffMap (u₁.val, u₂.val) ∈ WG; apply hδ₀_sub; rw [Metric.mem_ball, Prod.dist_eq]
+      exact max_lt (lt_of_lt_of_le (Metric.mem_ball.mp u₁.property) (min_le_right _ _))
+        (lt_of_lt_of_le (Metric.mem_ball.mp u₂.property) (min_le_right _ _))
     obtain ⟨v, hv_ball, hv_eq⟩ := hWG_mem_H _ hWG (QuotientGroup.eq.mp h)
-    have hprod_eq : Submodule.lieExpMulLieExp q p (u₁.1, v) =
-        Submodule.lieExpMulLieExp q p (u₂.1, 0) := by
+    have hprod_eq : Submodule.lieExpMulLieExp q p (u₁.val, v) =
+        Submodule.lieExpMulLieExp q p (u₂.val, 0) := by
       simp only [Submodule.lieExpMulLieExp_apply, ZeroMemClass.coe_zero, lieExp_zero, mul_one]
       rw [hv_eq]; exact mul_inv_cancel_left (σ u₁) (σ u₂)
     obtain ⟨_, _, hleft₁⟩ :=
-      hball_good (u₁.1, v) ⟨Metric.ball_subset_ball (min_le_left _ _) u₁.2, hv_ball⟩
-    obtain ⟨_, _, hleft₂⟩ := hball_good (u₂.1, 0)
-      ⟨Metric.ball_subset_ball (min_le_left _ _) u₂.2, Metric.mem_ball_self hr_pos⟩
+      hball_good (u₁.val, v) ⟨Metric.ball_subset_ball (min_le_left _ _) u₁.property, hv_ball⟩
+    obtain ⟨_, _, hleft₂⟩ := hball_good (u₂.val, 0)
+      ⟨Metric.ball_subset_ball (min_le_left _ _) u₂.property, Metric.mem_ball_self hr_pos⟩
     exact Subtype.ext (congrArg Prod.fst (hleft₁.symm.trans (by rw [hprod_eq, hleft₂])))
   let pr₁ : q × p →L[ℝ] q := ContinuousLinearMap.fst ℝ q p
   let ρ : G → q := fun x ↦ pr₁ (hf.localInverse x)
@@ -487,9 +493,9 @@ private theorem exists_quotient_slice_data {d : ℕ} {G : Type*} [Group G]
     hf.localInverse_open_source, ?_,
     pr₁.contMDiff.comp_contMDiffOn hf.localInverse.contMDiffOn_toFun, ?_⟩
   · intro u
-    obtain ⟨_, hsrc, hleft⟩ := hball_good (u.1, 0)
-      ⟨Metric.ball_subset_ball (min_le_left _ _) u.2, Metric.mem_ball_self hr_pos⟩
-    have hσ_eq : Submodule.lieExpMulLieExp q p (u.1, (0 : p)) = σ u := by
+    obtain ⟨_, hsrc, hleft⟩ := hball_good (u.val, 0)
+      ⟨Metric.ball_subset_ball (min_le_left _ _) u.property, Metric.mem_ball_self hr_pos⟩
+    have hσ_eq : Submodule.lieExpMulLieExp q p (u.val, (0 : p)) = σ u := by
       simp [σ, Submodule.lieExpMulLieExp_apply]
     rw [hσ_eq] at hsrc hleft
     exact ⟨hsrc, congrArg Prod.fst hleft⟩
@@ -500,7 +506,7 @@ private theorem exists_quotient_slice_data {d : ℕ} {G : Type*} [Group G]
         hf.localInverse_right_inv hx_src
     have hmk_z2 : π (lieExp (I := 𝓡 d) (((hf.localInverse x).2 : p) : 𝔤)) = 1 :=
       (QuotientGroup.eq_one_iff _).mpr (TauCeti.Lie.lieExp_mem_of_mem_lieSubalgebraOfSubgroup hH
-        ((LieSubalgebra.mem_toSubmodule _).mp (hf.localInverse x).2.2))
+        ((LieSubalgebra.mem_toSubmodule _).mp (hf.localInverse x).2.property))
     calc π (lieExp (I := 𝓡 d) ((ρ x : q) : 𝔤))
         = π (lieExp (I := 𝓡 d) ((ρ x : q) : 𝔤)) *
             π (lieExp (I := 𝓡 d) (((hf.localInverse x).2 : p) : 𝔤)) := by rw [hmk_z2, mul_one]
@@ -519,9 +525,9 @@ private theorem normal_quotient_aux {G : Type*} [Group G] [TopologicalSpace G]
   let _ : FiniteDimensional ℝ 𝔤 := finiteDim_lieAlg d G
   obtain ⟨q, hpq, U₀, uZero, W, ρ, huZero, hψ_emb, hW_open, hσ_W, hρ_smooth, hπ_ρ⟩ :=
     exists_quotient_slice_data (d := d) H hH
-  let σ : U₀ → G := fun u ↦ lieExp (I := 𝓡 d) ((u.1 : q) : 𝔤)
+  let σ : U₀ → G := fun u ↦ lieExp (I := 𝓡 d) ((u.val : q) : 𝔤)
   have hσ_smooth : ContMDiff 𝓘(ℝ, q) (𝓡 d) ∞ σ :=
-    contMDiff_lieExp.comp (q.subtypeL.contMDiff.comp contMDiff_subtype_val)
+    contMDiff_lieExp.comp (q.subtypeL.contMDiff.comp contMDiff_subtypeVal)
   let π : G →* G ⧸ H := QuotientGroup.mk' H
   let φ : G → U₀ → G ⧸ H := fun g u ↦ π (g * σ u)
   have hφ_emb : ∀ g : G, IsOpenEmbedding (φ g) := fun g ↦ by
@@ -544,7 +550,7 @@ private theorem normal_quotient_aux {G : Type*} [Group G] [TopologicalSpace G]
     have hEu₁_W : E u₁ ∈ W := hEu₁ ▸ (hσ_W u₂).1
     have hL_smooth : ContMDiffAt 𝓘(ℝ, q) 𝓘(ℝ, q) ∞ (ρ ∘ E) u₁ :=
       (hρ_smooth.contMDiffAt (hW_open.mem_nhds hEu₁_W)).comp u₁ (hE_smooth u₁)
-    have hLu₁ : (ρ ∘ E) u₁ ∈ U₀ := by rw [Function.comp_apply, hEu₁, (hσ_W u₂).2]; exact u₂.2
+    have hLu₁ : (ρ ∘ E) u₁ ∈ U₀ := by rw [Function.comp_apply, hEu₁, (hσ_W u₂).2]; exact u₂.property
     obtain ⟨T, hT_smooth, hT_ev⟩ := exists_opens_lift_contMDiffAt U₀ u₂ hL_smooth hLu₁
     refine ⟨T, hT_smooth, ?_⟩
     filter_upwards [(hE_smooth u₁).continuousAt.preimage_mem_nhds (hW_open.mem_nhds hEu₁_W),
@@ -573,7 +579,8 @@ private theorem normal_quotient_aux {G : Type*} [Group G] [TopologicalSpace G]
     have hm0_W : m g₀ ∈ W := hm0 ▸ (hσ_W uZero).1
     have hK_smooth : ContMDiffAt (𝓡 d) 𝓘(ℝ, q) ∞ (ρ ∘ m) g₀ :=
       (hρ_smooth.contMDiffAt (hW_open.mem_nhds hm0_W)).comp g₀ (hm_smooth g₀)
-    have hKg₀ : (ρ ∘ m) g₀ ∈ U₀ := by rw [Function.comp_apply, hm0, (hσ_W uZero).2]; exact uZero.2
+    have hKg₀ : (ρ ∘ m) g₀ ∈ U₀ := by
+        rw [Function.comp_apply, hm0, (hσ_W uZero).2]; exact uZero.property
     obtain ⟨S, hS_smooth, hS_ev⟩ := exists_opens_lift_contMDiffAt U₀ uZero hK_smooth hKg₀
     refine ((hφ_smooth g₀ (S g₀)).comp g₀ hS_smooth).congr_of_eventuallyEq ?_
     filter_upwards [(hm_smooth g₀).continuousAt.preimage_mem_nhds (hW_open.mem_nhds hm0_W),
@@ -647,9 +654,9 @@ theorem exists_continuous_localSection_quotient {G : Type*} [Group G] [Topologic
   let _ : FiniteDimensional ℝ 𝔤 := finiteDim_lieAlg d G
   obtain ⟨q, _, U₀, uZero, _, _, huZero, hψ_emb, _, _, _, _⟩ :=
     exists_quotient_slice_data (d := d) H hH
-  let σ : U₀ → G := fun u ↦ lieExp (I := 𝓡 d) ((u.1 : q) : 𝔤)
+  let σ : U₀ → G := fun u ↦ lieExp (I := 𝓡 d) ((u.val : q) : 𝔤)
   have hσ_cont : Continuous σ :=
-    contMDiff_lieExp.continuous.comp (q.subtypeL.continuous.comp continuous_subtype_val)
+    contMDiff_lieExp.continuous.comp (q.subtypeL.continuous.comp continuous_subtypeVal)
   let ψ : U₀ → G ⧸ H := fun u ↦ (σ u : G ⧸ H)
   have hψ_zero : ψ uZero = 1 := by simp [ψ, σ, huZero]
   let e : U₀ ≃ₜ Set.range ψ := hψ_emb.isEmbedding.toHomeomorph

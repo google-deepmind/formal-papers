@@ -46,6 +46,12 @@ and the Dulmage–Mendelsohn decomposition for finite and bipartite simple graph
   `SimpleGraph.IsBipartiteWith.ncard_odd_inter_right_eq_even_inter_verts_left`.
 - `SimpleGraph.dmWitness_pathGraph_four`, `SimpleGraph.dmWitnessGraph`,
   `SimpleGraph.dmWitness_mixed_fin5`, `SimpleGraph.dmSeparation_completeGraph_fin3`.
+
+## References
+
+* Yuga Kanaya, Kenjiro Takazawa, *On the Equivalence of the Graph-Structural and
+  Optimization-Based Characterizations of Popular Matchings*, arXiv:2508.00349 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -462,31 +468,32 @@ theorem Subgraph.IsMatching.exists_isMatching_ncard_add_one_of_odd_alt
       exact hM.eq_of_adj_left (hy.elim And.left (fun h ↦ absurd h.1 (hnot y)))
         (hy₀.elim And.left (fun h ↦ absurd h.1 (hnot y₀)))⟩
   obtain ⟨k, hk⟩ := hodd
-  let edgeAt : Fin p.length → Sym2 V := fun i ↦ s(p.getVert i.1, p.getVert (i.1 + 1))
+  let edgeAt : Fin p.length → Sym2 V := fun i ↦ s(p.getVert i.val, p.getVert (i.val + 1))
   have hedge_inj : Function.Injective edgeAt := fun i j hij ↦ by
     have hlen : p.edges.length = p.length := Walk.length_edges p
-    have hget : p.edges[i.1]'(Nat.lt_of_lt_of_eq i.2 hlen.symm) =
-        p.edges[j.1]'(Nat.lt_of_lt_of_eq j.2 hlen.symm) := by
+    have hget : p.edges[i.val]'(Nat.lt_of_lt_of_eq i.isLt hlen.symm) =
+        p.edges[j.val]'(Nat.lt_of_lt_of_eq j.isLt hlen.symm) := by
       rw [Walk.getElem_edges, Walk.getElem_edges]; exact hij
     exact Fin.ext (by simpa using congrArg Fin.val (List.nodup_iff_injective_getElem.mp
-      hp.isTrail.edges_nodup (a₁ := ⟨i.1, Nat.lt_of_lt_of_eq i.2 hlen.symm⟩)
-      (a₂ := ⟨j.1, Nat.lt_of_lt_of_eq j.2 hlen.symm⟩) hget))
+      hp.isTrail.edges_nodup (a₁ := ⟨i.val, Nat.lt_of_lt_of_eq i.isLt hlen.symm⟩)
+      (a₂ := ⟨j.val, Nat.lt_of_lt_of_eq j.isLt hlen.symm⟩) hget))
   have hp_img : edgeAt '' Set.univ = p.edgeSet := by
     ext e; refine ⟨?_, fun h ↦ ?_⟩
-    · rintro ⟨i, -, rfl⟩; rw [Walk.mem_edgeSet, Walk.mk_mem_edges_iff_exists]; exact ⟨i.1, i.2, rfl⟩
+    · rintro ⟨i, -, rfl⟩; rw [Walk.mem_edgeSet, Walk.mk_mem_edges_iff_exists]; exact ⟨i.val,
+        i.isLt, rfl⟩
     · induction e using Sym2.ind with | _ a b =>
       rw [Walk.mem_edgeSet, Walk.mk_mem_edges_iff_exists] at h
       obtain ⟨i, hi, heq⟩ := h; exact ⟨⟨i, hi⟩, Set.mem_univ _, heq⟩
   have hp_card : p.edgeSet.ncard = 2 * k + 1 := by
     rw [← hp_img, Set.ncard_image_of_injective _ hedge_inj, Set.ncard_univ, Nat.card_fin, hk]
-  let f : Fin k → Sym2 V := fun j ↦ edgeAt ⟨2 * j.1 + 1, by omega⟩
+  let f : Fin k → Sym2 V := fun j ↦ edgeAt ⟨2 * j.val + 1, by omega⟩
   have hf_inj : Function.Injective f := fun a b h ↦
     Fin.ext (by have := congrArg Fin.val (hedge_inj h); dsimp only at this; omega)
   have hf_img : f '' Set.univ = M.edgeSet ∩ p.edgeSet := by
     ext e; refine ⟨?_, fun ⟨hMe, hpe⟩ ↦ ?_⟩
     · rintro ⟨j, -, rfl⟩
-      refine ⟨halt.adj_of_odd (i := 2 * j.1 + 1) (by omega) ⟨j.1, rfl⟩, ?_⟩
-      rw [Walk.mem_edgeSet, Walk.mk_mem_edges_iff_exists]; exact ⟨2 * j.1 + 1, by omega, rfl⟩
+      refine ⟨halt.adj_of_odd (i := 2 * j.val + 1) (by omega) ⟨j.val, rfl⟩, ?_⟩
+      rw [Walk.mem_edgeSet, Walk.mk_mem_edges_iff_exists]; exact ⟨2 * j.val + 1, by omega, rfl⟩
     · induction e using Sym2.ind with | _ a b =>
       rw [Walk.mem_edgeSet, Walk.mk_mem_edges_iff_exists] at hpe; obtain ⟨i, hi, heq⟩ := hpe
       have hMadj : M.Adj (p.getVert i) (p.getVert (i + 1)) := by
@@ -823,7 +830,7 @@ private lemma isBipartiteWith_tight_cover_props {A B : Set V} (hAB : G.IsBiparti
     tauto
   classical
   let f : C → M.edgeSet := fun ⟨v, hv⟩ ↦
-    ⟨(hM.isMatching.toEdge ⟨v, hCsub hv⟩ : Sym2 V), (hM.isMatching.toEdge ⟨v, hCsub hv⟩).2⟩
+    ⟨(hM.isMatching.toEdge ⟨v, hCsub hv⟩ : Sym2 V), (hM.isMatching.toEdge ⟨v, hCsub hv⟩).property⟩
   have hf_bij : Function.Bijective f := by
     refine ⟨fun ⟨v₁, hv₁⟩ ⟨v₂, hv₂⟩ hfeq ↦ ?_, fun ⟨e, he⟩ ↦ ?_⟩
     · have heq : (hM.isMatching.toEdge ⟨v₁, hCsub hv₁⟩ : Sym2 V) =
@@ -868,7 +875,7 @@ private lemma matching_bijective_on_tight_cover {C : Set V} {M : G.Subgraph}
       have heG : G.Adj e.out.1 e.out.2 := by
         rw [← G.mem_edgeSet, Sym2.mk_fst_out_snd_out e]; exact M.edgeSet_subset he
       ⟨e.out.2, (hcov heG).resolve_left h1⟩
-  have hf_mem : ∀ e : M.edgeSet, (f e : V) ∈ (e.1 : Sym2 V) := fun ⟨e, _⟩ ↦ by
+  have hf_mem : ∀ e : M.edgeSet, (f e : V) ∈ (e.val : Sym2 V) := fun ⟨e, _⟩ ↦ by
     dsimp only [f]; split_ifs; exacts [Sym2.out_fst_mem e, Sym2.out_snd_mem e]
   have hf_inj : Function.Injective f := fun ⟨e₁, he₁⟩ ⟨e₂, he₂⟩ heq ↦
     Subtype.ext (isMatching_edge_eq_of_mem hM he₁ he₂ (hf_mem ⟨e₁, he₁⟩)

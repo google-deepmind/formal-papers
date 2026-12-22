@@ -32,6 +32,11 @@ and zero integer sum in every row and column, with support equal to `allowedSupp
   `HeffterArray.not_isIntRelativeHeffterArrayInt_heffter6Even_four`,
   `HeffterArray.not_isIntRelativeHeffterArrayInt_heffter6Even_seven`: positive `n = 6`
   witness and hypothesis-sharpness checks for `6 ≤ n` and `Even n`.
+
+## References
+
+* Lorenzo Mella, *Completing the Existence Problem for Integer Relative Heffter Arrays
+  $\mathrm{H}_k(n;k)$*, arXiv:2609.24399 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -47,14 +52,14 @@ def heffter6Even (n : ℕ) : Fin n → Fin n → Option ℤ := fun r c ↦
   if h : n % 2 = 0 ∧ 6 ≤ n then
     let m := n / 2
     have hm : NeZero m := ⟨by omega⟩
-    let rb : Fin m := ⟨r.1 / 2, by omega⟩
-    let cb : Fin m := ⟨c.1 / 2, by omega⟩
+    let rb : Fin m := ⟨r.val / 2, by omega⟩
+    let cb : Fin m := ⟨c.val / 2, by omega⟩
     let d : Fin m := cb - rb
-    let dr := r.1 % 2
-    let dc := c.1 % 2
-    let a : ℤ := (4 * rb.1 : ℤ)
-    let b : ℤ := (4 * m + 4 * rb.1 : ℤ)
-    let cval : ℤ := (8 * m + 4 * rb.1 : ℤ)
+    let dr := r.val % 2
+    let dc := c.val % 2
+    let a : ℤ := (4 * rb.val : ℤ)
+    let b : ℤ := (4 * m + 4 * rb.val : ℤ)
+    let cval : ℤ := (8 * m + 4 * rb.val : ℤ)
     if d = 0 then
       if dr = 0 ∧ dc = 0 then some (-(a + 2))
       else if dr = 0 ∧ dc = 1 then some (a + 1)
@@ -78,14 +83,14 @@ lemma heffter6Even_def (n : ℕ) :
       if h : n % 2 = 0 ∧ 6 ≤ n then
         let m := n / 2
         have hm : NeZero m := ⟨by omega⟩
-        let rb : Fin m := ⟨r.1 / 2, by omega⟩
-        let cb : Fin m := ⟨c.1 / 2, by omega⟩
+        let rb : Fin m := ⟨r.val / 2, by omega⟩
+        let cb : Fin m := ⟨c.val / 2, by omega⟩
         let d : Fin m := cb - rb
-        let dr := r.1 % 2
-        let dc := c.1 % 2
-        let a : ℤ := (4 * rb.1 : ℤ)
-        let b : ℤ := (4 * m + 4 * rb.1 : ℤ)
-        let cval : ℤ := (8 * m + 4 * rb.1 : ℤ)
+        let dr := r.val % 2
+        let dc := c.val % 2
+        let a : ℤ := (4 * rb.val : ℤ)
+        let b : ℤ := (4 * m + 4 * rb.val : ℤ)
+        let cval : ℤ := (8 * m + 4 * rb.val : ℤ)
         if d = 0 then
           if dr = 0 ∧ dc = 0 then some (-(a + 2))
           else if dr = 0 ∧ dc = 1 then some (a + 1)
@@ -166,27 +171,27 @@ private lemma heffter6EvenBlock_eq_none {m rb d dr dc : ℕ} (hd : 3 ≤ d) :
   simp [heffter6EvenBlock, show d ≠ 0 by omega, show d ≠ 1 by omega, show d ≠ 2 by omega]
 
 private def evenFinEquiv {n : ℕ} (hn : Even n) : Fin (n / 2) × Fin 2 ≃ Fin n where
-  toFun p := ⟨2 * p.1.1 + p.2.1, by have := Nat.even_iff.mp hn; omega⟩
+  toFun p := ⟨2 * p.1.val + p.2.val, by have := Nat.even_iff.mp hn; omega⟩
   invFun i :=
-    (⟨i.1 / 2, by have := Nat.even_iff.mp hn; omega⟩, ⟨i.1 % 2, Nat.mod_lt _ zero_lt_two⟩)
+    (⟨i.val / 2, by have := Nat.even_iff.mp hn; omega⟩, ⟨i.val % 2, Nat.mod_lt _ zero_lt_two⟩)
   left_inv p := by ext <;> dsimp <;> omega
   right_inv i := by ext; dsimp; omega
 
 private lemma heffter6Even_eq_block {n : ℕ} (hn : Even n) (h6 : 6 ≤ n) (r c : Fin n) :
     heffter6Even n r c =
-      heffter6EvenBlock (n / 2) (r.1 / 2)
-        ((⟨c.1 / 2, by have := Nat.even_iff.mp hn; omega⟩ -
-          ⟨r.1 / 2, by have := Nat.even_iff.mp hn; omega⟩ : Fin (n / 2))).1
-        (r.1 % 2) (c.1 % 2) := by
+      heffter6EvenBlock (n / 2) (r.val / 2)
+        ((⟨c.val / 2, by have := Nat.even_iff.mp hn; omega⟩ -
+          ⟨r.val / 2, by have := Nat.even_iff.mp hn; omega⟩ : Fin (n / 2))).val
+        (r.val % 2) (c.val % 2) := by
   have hmod : n % 2 = 0 := Nat.even_iff.mp hn
   have hne : NeZero (n / 2) := ⟨by omega⟩
-  let rb : Fin (n / 2) := ⟨r.1 / 2, by omega⟩
-  let cb : Fin (n / 2) := ⟨c.1 / 2, by omega⟩
-  have h0 : (cb - rb = 0) ↔ (cb - rb).1 = 0 := by rw [Fin.ext_iff, Fin.val_zero]
-  have h1 : (cb - rb = 1) ↔ (cb - rb).1 = 1 := by
+  let rb : Fin (n / 2) := ⟨r.val / 2, by omega⟩
+  let cb : Fin (n / 2) := ⟨c.val / 2, by omega⟩
+  have h0 : (cb - rb = 0) ↔ (cb - rb).val = 0 := by rw [Fin.ext_iff, Fin.val_zero]
+  have h1 : (cb - rb = 1) ↔ (cb - rb).val = 1 := by
     rw [Fin.ext_iff]
     simp [Nat.mod_eq_of_lt (by omega : 1 < n / 2)]
-  have h2 : (cb - rb = 2) ↔ (cb - rb).1 = 2 := by
+  have h2 : (cb - rb = 2) ↔ (cb - rb).val = 2 := by
     rw [Fin.ext_iff]
     simp [Nat.mod_eq_of_lt (by omega : 2 < n / 2)]
   simp only [heffter6Even, hmod, h6, and_self, dite_true, heffter6EvenBlock]
@@ -198,15 +203,15 @@ private lemma heffter6Even_eq_block {n : ℕ} (hn : Even n) (h6 : 6 ≤ n) (r c 
 private lemma heffter6Even_evenFinEquiv {n : ℕ} (hn : Even n) (h6 : 6 ≤ n)
     (rb cb : Fin (n / 2)) (dr dc : Fin 2) :
     heffter6Even n (evenFinEquiv hn (rb, dr)) (evenFinEquiv hn (cb, dc)) =
-      heffter6EvenBlock (n / 2) rb.1 (cb - rb).1 dr.1 dc.1 := by
+      heffter6EvenBlock (n / 2) rb.val (cb - rb).val dr.val dc.val := by
   rw [heffter6Even_eq_block hn h6]
-  have hrb : (evenFinEquiv hn (rb, dr)).1 / 2 = rb.1 := by dsimp [evenFinEquiv]; omega
-  have hcb : (evenFinEquiv hn (cb, dc)).1 / 2 = cb.1 := by dsimp [evenFinEquiv]; omega
-  have hdr : (evenFinEquiv hn (rb, dr)).1 % 2 = dr.1 := by dsimp [evenFinEquiv]; omega
-  have hdc : (evenFinEquiv hn (cb, dc)).1 % 2 = dc.1 := by dsimp [evenFinEquiv]; omega
-  have hrb_fin : (⟨(evenFinEquiv hn (rb, dr)).1 / 2, by have := Nat.even_iff.mp hn; omega⟩ :
+  have hrb : (evenFinEquiv hn (rb, dr)).val / 2 = rb.val := by dsimp [evenFinEquiv]; omega
+  have hcb : (evenFinEquiv hn (cb, dc)).val / 2 = cb.val := by dsimp [evenFinEquiv]; omega
+  have hdr : (evenFinEquiv hn (rb, dr)).val % 2 = dr.val := by dsimp [evenFinEquiv]; omega
+  have hdc : (evenFinEquiv hn (cb, dc)).val % 2 = dc.val := by dsimp [evenFinEquiv]; omega
+  have hrb_fin : (⟨(evenFinEquiv hn (rb, dr)).val / 2, by have := Nat.even_iff.mp hn; omega⟩ :
       Fin (n / 2)) = rb := Fin.ext hrb
-  have hcb_fin : (⟨(evenFinEquiv hn (cb, dc)).1 / 2, by have := Nat.even_iff.mp hn; omega⟩ :
+  have hcb_fin : (⟨(evenFinEquiv hn (cb, dc)).val / 2, by have := Nat.even_iff.mp hn; omega⟩ :
       Fin (n / 2)) = cb := Fin.ext hcb
   rw [hrb_fin, hcb_fin, hrb, hdr, hdc]
 
@@ -214,16 +219,16 @@ private lemma heffter6Even_evenFinEquiv {n : ℕ} (hn : Even n) (h6 : 6 ≤ n)
 three block diagonals `cb - rb ∈ {0, 1, 2}` in `Fin (n / 2)`. -/
 theorem heffter6Even_mem_blockDiags {n : ℕ} (hn : Even n) (h6 : 6 ≤ n) {r c : Fin n}
     (h : (heffter6Even n r c).isSome) :
-    (⟨c.1 / 2, by have := Nat.even_iff.mp hn; omega⟩ -
-      ⟨r.1 / 2, by have := Nat.even_iff.mp hn; omega⟩ : Fin (n / 2)) ∈
+    (⟨c.val / 2, by have := Nat.even_iff.mp hn; omega⟩ -
+      ⟨r.val / 2, by have := Nat.even_iff.mp hn; omega⟩ : Fin (n / 2)) ∈
       ({⟨0, by omega⟩, ⟨1, by omega⟩, ⟨2, by omega⟩} : Finset (Fin (n / 2))) := by
   rw [heffter6Even_eq_block hn h6, heffter6EvenBlock_isSome_iff] at h
   simp only [Finset.mem_insert, Finset.mem_singleton, Fin.ext_iff]
   exact h
 
 private lemma sum_fin_of_ge_three {m : ℕ} {M : Type*} [AddCommMonoid M]
-    (d0 d1 d2 : Fin m) (hd0 : d0.1 = 0) (hd1 : d1.1 = 1) (hd2 : d2.1 = 2)
-    (f : Fin m → M) (hf : ∀ d : Fin m, 3 ≤ d.1 → f d = 0) :
+    (d0 d1 d2 : Fin m) (hd0 : d0.val = 0) (hd1 : d1.val = 1) (hd2 : d2.val = 2)
+    (f : Fin m → M) (hf : ∀ d : Fin m, 3 ≤ d.val → f d = 0) :
     ∑ d : Fin m, f d = f d0 + f d1 + f d2 := by
   let s : Finset (Fin m) := {d0, d1, d2}
   have h01 : d0 ≠ d1 := by intro h; rw [Fin.ext_iff] at h; omega
@@ -245,54 +250,54 @@ private lemma sum_fin_two {M : Type*} [AddCommMonoid M] (f : Fin 2 → M) :
   have h : (Finset.univ : Finset (Fin 2)) = {0, 1} := by
     ext i; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, Fin.ext_iff,
       true_iff]
-    have := i.2; omega
+    have := i.isLt; omega
   rw [h, Finset.sum_insert (by decide), Finset.sum_singleton]
 
 private lemma sum_row_heffter6Even {n : ℕ} {M : Type*} [AddCommMonoid M]
     (hn : Even n) (h6 : 6 ≤ n) (g : Option ℤ → M) (hg : g none = 0) (i : Fin n) :
     ∑ j : Fin n, g (heffter6Even n i j) =
-      (∑ dc : Fin 2, g (heffter6EvenBlock (n / 2) (i.1 / 2) 0 (i.1 % 2) dc.1)) +
-      (∑ dc : Fin 2, g (heffter6EvenBlock (n / 2) (i.1 / 2) 1 (i.1 % 2) dc.1)) +
-      (∑ dc : Fin 2, g (heffter6EvenBlock (n / 2) (i.1 / 2) 2 (i.1 % 2) dc.1)) := by
+      (∑ dc : Fin 2, g (heffter6EvenBlock (n / 2) (i.val / 2) 0 (i.val % 2) dc.val)) +
+      (∑ dc : Fin 2, g (heffter6EvenBlock (n / 2) (i.val / 2) 1 (i.val % 2) dc.val)) +
+      (∑ dc : Fin 2, g (heffter6EvenBlock (n / 2) (i.val / 2) 2 (i.val % 2) dc.val)) := by
   have hmod : n % 2 = 0 := Nat.even_iff.mp hn
   have hne : NeZero (n / 2) := ⟨by omega⟩
   rcases hri : (evenFinEquiv hn).symm i with ⟨rb, dr⟩
   have hi : evenFinEquiv hn (rb, dr) = i := by rw [← hri, (evenFinEquiv hn).apply_symm_apply]
-  have hrb : rb.1 = i.1 / 2 := by
-    have := congrArg (fun p ↦ p.1.1) hri
+  have hrb : rb.val = i.val / 2 := by
+    have := congrArg (fun p ↦ p.1.val) hri
     simpa [evenFinEquiv] using this.symm
-  have hdr : dr.1 = i.1 % 2 := by
-    have := congrArg (fun p ↦ p.2.1) hri
+  have hdr : dr.val = i.val % 2 := by
+    have := congrArg (fun p ↦ p.2.val) hri
     simpa [evenFinEquiv] using this.symm
   have hlhs : (∑ j : Fin n, g (heffter6Even n i j)) =
       ∑ j : Fin n, g (heffter6Even n (evenFinEquiv hn (rb, dr)) j) := by simp only [hi]
   rw [hlhs, ← (evenFinEquiv hn).sum_comp, Fintype.sum_prod_type]
   rw [← Fintype.sum_equiv (Equiv.addRight rb)
     (fun d : Fin (n / 2) ↦ ∑ dc : Fin 2,
-      g (heffter6EvenBlock (n / 2) rb.1 d.1 dr.1 dc.1))
+      g (heffter6EvenBlock (n / 2) rb.val d.val dr.val dc.val))
     (fun cb : Fin (n / 2) ↦ ∑ dc : Fin 2,
       g (heffter6Even n (evenFinEquiv hn (rb, dr)) (evenFinEquiv hn (cb, dc))))
     (fun d ↦ Finset.sum_congr rfl fun dc _ ↦ by
-      change g (heffter6EvenBlock (n / 2) rb.1 d.1 dr.1 dc.1) =
+      change g (heffter6EvenBlock (n / 2) rb.val d.val dr.val dc.val) =
         g (heffter6Even n (evenFinEquiv hn (rb, dr)) (evenFinEquiv hn (d + rb, dc)))
       rw [heffter6Even_evenFinEquiv hn h6, add_sub_cancel_right])]
   rw [← hrb, ← hdr]
   exact sum_fin_of_ge_three ⟨0, by omega⟩ ⟨1, by omega⟩ ⟨2, by omega⟩ rfl rfl rfl
-    (fun d ↦ ∑ dc : Fin 2, g (heffter6EvenBlock (n / 2) rb.1 d.1 dr.1 dc.1))
+    (fun d ↦ ∑ dc : Fin 2, g (heffter6EvenBlock (n / 2) rb.val d.val dr.val dc.val))
     fun d hd ↦ by simp [heffter6EvenBlock_eq_none hd, hg]
 
 private lemma sum_col_heffter6Even {n : ℕ} {M : Type*} [AddCommMonoid M]
     (hn : Even n) (h6 : 6 ≤ n) (g : Option ℤ → M) (hg : g none = 0) (j : Fin n) :
     ∃ rb₀ rb₁ rb₂ : ℕ, ∑ i : Fin n, g (heffter6Even n i j) =
-      (∑ dr : Fin 2, g (heffter6EvenBlock (n / 2) rb₀ 0 dr.1 (j.1 % 2))) +
-      (∑ dr : Fin 2, g (heffter6EvenBlock (n / 2) rb₁ 1 dr.1 (j.1 % 2))) +
-      (∑ dr : Fin 2, g (heffter6EvenBlock (n / 2) rb₂ 2 dr.1 (j.1 % 2))) := by
+      (∑ dr : Fin 2, g (heffter6EvenBlock (n / 2) rb₀ 0 dr.val (j.val % 2))) +
+      (∑ dr : Fin 2, g (heffter6EvenBlock (n / 2) rb₁ 1 dr.val (j.val % 2))) +
+      (∑ dr : Fin 2, g (heffter6EvenBlock (n / 2) rb₂ 2 dr.val (j.val % 2))) := by
   have hmod : n % 2 = 0 := Nat.even_iff.mp hn
   have hne : NeZero (n / 2) := ⟨by omega⟩
   rcases hcj : (evenFinEquiv hn).symm j with ⟨cb, dc⟩
   have hj : evenFinEquiv hn (cb, dc) = j := by rw [← hcj, (evenFinEquiv hn).apply_symm_apply]
-  have hdc : dc.1 = j.1 % 2 := by
-    have := congrArg (fun p ↦ p.2.1) hcj
+  have hdc : dc.val = j.val % 2 := by
+    have := congrArg (fun p ↦ p.2.val) hcj
     simpa [evenFinEquiv] using this.symm
   have hlhs : (∑ i : Fin n, g (heffter6Even n i j)) =
       ∑ i : Fin n, g (heffter6Even n i (evenFinEquiv hn (cb, dc))) := by simp only [hj]
@@ -305,31 +310,31 @@ private lemma sum_col_heffter6Even {n : ℕ} {M : Type*} [AddCommMonoid M]
       left_inv := fun d ↦ sub_sub_cancel cb d
       right_inv := fun rb ↦ sub_sub_cancel cb rb }
   have hsum : (∑ i : Fin n, g (heffter6Even n i j)) =
-      (∑ dr : Fin 2, g (heffter6EvenBlock (n / 2) (cb - d0).1 d0.1 dr.1 dc.1)) +
-      (∑ dr : Fin 2, g (heffter6EvenBlock (n / 2) (cb - d1).1 d1.1 dr.1 dc.1)) +
-      (∑ dr : Fin 2, g (heffter6EvenBlock (n / 2) (cb - d2).1 d2.1 dr.1 dc.1)) := by
+      (∑ dr : Fin 2, g (heffter6EvenBlock (n / 2) (cb - d0).val d0.val dr.val dc.val)) +
+      (∑ dr : Fin 2, g (heffter6EvenBlock (n / 2) (cb - d1).val d1.val dr.val dc.val)) +
+      (∑ dr : Fin 2, g (heffter6EvenBlock (n / 2) (cb - d2).val d2.val dr.val dc.val)) := by
     rw [hlhs, ← (evenFinEquiv hn).sum_comp, Fintype.sum_prod_type]
     rw [← Fintype.sum_equiv e
       (fun d : Fin (n / 2) ↦ ∑ dr : Fin 2,
-        g (heffter6EvenBlock (n / 2) (cb - d).1 d.1 dr.1 dc.1))
+        g (heffter6EvenBlock (n / 2) (cb - d).val d.val dr.val dc.val))
       (fun rb : Fin (n / 2) ↦ ∑ dr : Fin 2,
         g (heffter6Even n (evenFinEquiv hn (rb, dr)) (evenFinEquiv hn (cb, dc))))
       (fun d ↦ Finset.sum_congr rfl fun dr _ ↦ by
-        change g (heffter6EvenBlock (n / 2) (cb - d).1 d.1 dr.1 dc.1) =
+        change g (heffter6EvenBlock (n / 2) (cb - d).val d.val dr.val dc.val) =
           g (heffter6Even n (evenFinEquiv hn (cb - d, dr)) (evenFinEquiv hn (cb, dc)))
         rw [heffter6Even_evenFinEquiv hn h6, sub_sub_cancel])]
     exact sum_fin_of_ge_three d0 d1 d2 rfl rfl rfl
-      (fun d ↦ ∑ dr : Fin 2, g (heffter6EvenBlock (n / 2) (cb - d).1 d.1 dr.1 dc.1))
+      (fun d ↦ ∑ dr : Fin 2, g (heffter6EvenBlock (n / 2) (cb - d).val d.val dr.val dc.val))
       fun d hd ↦ by simp [heffter6EvenBlock_eq_none hd, hg]
   rw [hdc] at hsum
-  exact ⟨(cb - d0).1, (cb - d1).1, (cb - d2).1, hsum⟩
+  exact ⟨(cb - d0).val, (cb - d1).val, (cb - d2).val, hsum⟩
 
 /-- Every row of `heffter6Even n` contains exactly `6` filled cells (`Even n`, `6 ≤ n`). -/
 @[simp] theorem rowCount_heffter6Even {n : ℕ} (hn : Even n) (h6 : 6 ≤ n) (i : Fin n) :
     rowCount (heffter6Even n) i = 6 := by
   rw [rowCount_def, Finset.card_filter,
     sum_row_heffter6Even hn h6 (fun o ↦ if o.isSome then 1 else 0) rfl i]
-  have hdr : i.1 % 2 = 0 ∨ i.1 % 2 = 1 := by omega
+  have hdr : i.val % 2 = 0 ∨ i.val % 2 = 1 := by omega
   rcases hdr with hdr | hdr <;> simp [heffter6EvenBlock, sum_fin_two, hdr]
 
 /-- Every column of `heffter6Even n` contains exactly `6` filled cells (`Even n`, `6 ≤ n`). -/
@@ -338,7 +343,7 @@ private lemma sum_col_heffter6Even {n : ℕ} {M : Type*} [AddCommMonoid M]
   obtain ⟨rb₀, rb₁, rb₂, hsum⟩ :=
     sum_col_heffter6Even hn h6 (fun o ↦ if o.isSome then 1 else 0) rfl j
   rw [colCount_def, Finset.card_filter, hsum]
-  have hdc : j.1 % 2 = 0 ∨ j.1 % 2 = 1 := by omega
+  have hdc : j.val % 2 = 0 ∨ j.val % 2 = 1 := by omega
   rcases hdc with hdc | hdc <;> simp [heffter6EvenBlock, sum_fin_two, hdc]
 
 /-- Every row of `heffter6Even n` sums to `0` in `ℤ` (`Even n`, `6 ≤ n`). -/
@@ -346,10 +351,10 @@ private lemma sum_col_heffter6Even {n : ℕ} {M : Type*} [AddCommMonoid M]
     rowSum (heffter6Even n) i = 0 := by
   rw [rowSum_def, sum_row_heffter6Even hn h6 (fun o ↦ o.getD 0) rfl i]
   rw [sum_fin_two, sum_fin_two, sum_fin_two]
-  rcases heffter6EvenBlock_d0 (n / 2) (i.1 / 2) with ⟨h00, h01, h10, h11⟩
-  rcases heffter6EvenBlock_d1 (n / 2) (i.1 / 2) with ⟨j00, j01, j10, j11⟩
-  rcases heffter6EvenBlock_d2 (n / 2) (i.1 / 2) with ⟨k00, k01, k10, k11⟩
-  have hdr : i.1 % 2 = 0 ∨ i.1 % 2 = 1 := by omega
+  rcases heffter6EvenBlock_d0 (n / 2) (i.val / 2) with ⟨h00, h01, h10, h11⟩
+  rcases heffter6EvenBlock_d1 (n / 2) (i.val / 2) with ⟨j00, j01, j10, j11⟩
+  rcases heffter6EvenBlock_d2 (n / 2) (i.val / 2) with ⟨k00, k01, k10, k11⟩
+  have hdr : i.val % 2 = 0 ∨ i.val % 2 = 1 := by omega
   rcases hdr with hdr | hdr
   · rw [hdr, Fin.val_zero, Fin.val_one, h00, h01, j00, j01, k00, k01]
     dsimp only [Option.getD_some]; omega
@@ -365,7 +370,7 @@ private lemma sum_col_heffter6Even {n : ℕ} {M : Type*} [AddCommMonoid M]
   rcases heffter6EvenBlock_d0 (n / 2) rb₀ with ⟨h00, h01, h10, h11⟩
   rcases heffter6EvenBlock_d1 (n / 2) rb₁ with ⟨j00, j01, j10, j11⟩
   rcases heffter6EvenBlock_d2 (n / 2) rb₂ with ⟨k00, k01, k10, k11⟩
-  have hdc : j.1 % 2 = 0 ∨ j.1 % 2 = 1 := by omega
+  have hdc : j.val % 2 = 0 ∨ j.val % 2 = 1 := by omega
   rcases hdc with hdc | hdc
   · rw [hdc, Fin.val_zero, Fin.val_one, h00, h10, j00, j10, k00, k10]
     dsimp only [Option.getD_some]; omega
@@ -420,7 +425,7 @@ theorem heffter6Even_ne_zero {n : ℕ} {r c : Fin n} {z : ℤ}
 
 private lemma mem_supportFinset_of_block {n : ℕ} (hn : Even n) (h6 : 6 ≤ n)
     (rb : Fin (n / 2)) (d : Fin (n / 2)) (dr dc : Fin 2) {z : ℤ}
-    (hz : heffter6EvenBlock (n / 2) rb.1 d.1 dr.1 dc.1 = some z) :
+    (hz : heffter6EvenBlock (n / 2) rb.val d.val dr.val dc.val = some z) :
     z.natAbs ∈ supportFinset (heffter6Even n) := by
   have hmod : n % 2 = 0 := Nat.even_iff.mp hn
   have hne : NeZero (n / 2) := ⟨by omega⟩
@@ -430,14 +435,14 @@ private lemma mem_supportFinset_of_block {n : ℕ} (hn : Even n) (h6 : 6 ≤ n)
 
 private lemma mem_supportFinset_pos {n : ℕ} (hn : Even n) (h6 : 6 ≤ n)
     (rb d : Fin (n / 2)) (dr dc : Fin 2) {k x : ℕ}
-    (hk : heffter6EvenBlock (n / 2) rb.1 d.1 dr.1 dc.1 = some (k : ℤ))
+    (hk : heffter6EvenBlock (n / 2) rb.val d.val dr.val dc.val = some (k : ℤ))
     (hx : k = x) : x ∈ supportFinset (heffter6Even n) := by
   subst hx
   simpa using mem_supportFinset_of_block hn h6 rb d dr dc hk
 
 private lemma mem_supportFinset_neg {n : ℕ} (hn : Even n) (h6 : 6 ≤ n)
     (rb d : Fin (n / 2)) (dr dc : Fin 2) {k x : ℕ}
-    (hk : heffter6EvenBlock (n / 2) rb.1 d.1 dr.1 dc.1 = some (-(k : ℤ)))
+    (hk : heffter6EvenBlock (n / 2) rb.val d.val dr.val dc.val = some (-(k : ℤ)))
     (hx : k = x) : x ∈ supportFinset (heffter6Even n) := by
   subst hx
   simpa using mem_supportFinset_of_block hn h6 rb d dr dc hk
@@ -470,8 +475,8 @@ private lemma mem_supportFinset_neg {n : ℕ} (hn : Even n) (h6 : 6 ≤ n)
     rcases (by omega : x ≤ 4 * m ∨ (4 * m + 2 ≤ x ∧ x ≤ 8 * m + 1) ∨
         (8 * m + 3 ≤ x ∧ x ≤ 12 * m + 2)) with hI | ⟨hL, hR⟩ | ⟨hL, hR⟩
     · let rb : Fin m := ⟨(x - 1) / 4, by omega⟩
-      rcases heffter6EvenBlock_d0 (n / 2) rb.1 with ⟨h00, h01, h10, _⟩
-      rcases heffter6EvenBlock_d1 (n / 2) rb.1 with ⟨j00, _, _, _⟩
+      rcases heffter6EvenBlock_d0 (n / 2) rb.val with ⟨h00, h01, h10, _⟩
+      rcases heffter6EvenBlock_d1 (n / 2) rb.val with ⟨j00, _, _, _⟩
       have hrem : (x - 1) % 4 = 0 ∨ (x - 1) % 4 = 1 ∨ (x - 1) % 4 = 2 ∨ (x - 1) % 4 = 3 := by
         omega
       rcases hrem with hr | hr | hr | hr
@@ -484,8 +489,8 @@ private lemma mem_supportFinset_neg {n : ℕ} (hn : Even n) (h6 : 6 ≤ n)
       · exact mem_supportFinset_pos hn h6 rb d1 f0 f0 (by dsimp [d1, f0]; exact j00)
           (by dsimp [rb]; omega)
     · let rb : Fin m := ⟨(x - (4 * m + 2)) / 4, by omega⟩
-      rcases heffter6EvenBlock_d1 (n / 2) rb.1 with ⟨_, j01, j10, _⟩
-      rcases heffter6EvenBlock_d2 (n / 2) rb.1 with ⟨_, k01, k10, _⟩
+      rcases heffter6EvenBlock_d1 (n / 2) rb.val with ⟨_, j01, j10, _⟩
+      rcases heffter6EvenBlock_d2 (n / 2) rb.val with ⟨_, k01, k10, _⟩
       have hrem : (x - (4 * m + 2)) % 4 = 0 ∨ (x - (4 * m + 2)) % 4 = 1 ∨
           (x - (4 * m + 2)) % 4 = 2 ∨ (x - (4 * m + 2)) % 4 = 3 := by omega
       rcases hrem with hr | hr | hr | hr
@@ -498,9 +503,9 @@ private lemma mem_supportFinset_neg {n : ℕ} (hn : Even n) (h6 : 6 ≤ n)
       · exact mem_supportFinset_neg hn h6 rb d2 f1 f0 (by dsimp [d2, f1, f0]; exact k10)
           (by dsimp [rb]; omega)
     · let rb : Fin m := ⟨(x - (8 * m + 3)) / 4, by omega⟩
-      rcases heffter6EvenBlock_d0 (n / 2) rb.1 with ⟨_, _, _, h11⟩
-      rcases heffter6EvenBlock_d1 (n / 2) rb.1 with ⟨_, _, _, j11⟩
-      rcases heffter6EvenBlock_d2 (n / 2) rb.1 with ⟨k00, _, _, k11⟩
+      rcases heffter6EvenBlock_d0 (n / 2) rb.val with ⟨_, _, _, h11⟩
+      rcases heffter6EvenBlock_d1 (n / 2) rb.val with ⟨_, _, _, j11⟩
+      rcases heffter6EvenBlock_d2 (n / 2) rb.val with ⟨k00, _, _, k11⟩
       have hrem : (x - (8 * m + 3)) % 4 = 0 ∨ (x - (8 * m + 3)) % 4 = 1 ∨
           (x - (8 * m + 3)) % 4 = 2 ∨ (x - (8 * m + 3)) % 4 = 3 := by omega
       rcases hrem with hr | hr | hr | hr

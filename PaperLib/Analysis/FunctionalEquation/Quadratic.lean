@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Algebra.Module.Rat
 public import Mathlib.Analysis.Complex.Norm
+public import Mathlib.Analysis.InnerProductSpace.Basic
 
 /-!
 # Quadratic Functional Equations and Three-Variable Forms
@@ -15,11 +16,12 @@ $$f(x + y - z) + f(x + z - y) + f(y + z - x)
 on additive commutative groups `X` and `Y`, proved under standard Lean axioms.
 
 We establish basic algebraic consequences (vanishing at `0` under `2`-torsion-freeness, evenness,
-quadratic `ℕ`- and `ℤ`-scaling, and dyadic forward and inverse scaling over characteristic-zero
-division rings), analyze the three-variable residual and its even and odd parts, prove full
-equivalence between the two-variable and three-variable quadratic equations together with the
-symmetric biadditive polarization representation `f(x) = A(x, x)`, and exhibit positive and
-negative witnesses on `ℝ` and `ℂ`.
+quadratic `ℕ`-, `ℤ`-, and `ℚ`-scaling, dyadic and triadic scaling laws over `ℚ`-vector spaces and
+characteristic-zero division rings, and vector-space and homomorphism-composition closure), analyze
+the three-variable residual and its even and odd parts, prove full equivalence between the
+two-variable and three-variable quadratic equations together with the symmetric biadditive
+polarization representation `f(x) = A(x, x)`, and exhibit positive and negative witnesses on real
+inner product spaces, `ℝ`, and `ℂ`.
 
 ## Main declarations
 
@@ -29,13 +31,21 @@ negative witnesses on `ℝ` and `ℂ`.
   functional equation.
 - `FunctionalEquation.IsQuadraticMap.two_smul_map_zero`,
   `FunctionalEquation.IsQuadraticMap.map_zero`, `FunctionalEquation.IsQuadraticMap.map_neg`,
-  `FunctionalEquation.IsQuadraticMap.map_sub`, `FunctionalEquation.IsQuadraticMap.map_nsmul`,
-  `FunctionalEquation.IsQuadraticMap.map_zsmul`,
+  `FunctionalEquation.IsQuadraticMap.map_sub`, `FunctionalEquation.IsQuadraticMap.map_two_nsmul`,
+  `FunctionalEquation.IsQuadraticMap.map_nsmul`, `FunctionalEquation.IsQuadraticMap.map_zsmul`,
   `FunctionalEquation.IsQuadraticMap.map_two_pow_smul`,
   `FunctionalEquation.IsQuadraticMap.map_two_pow_smul_of_module`,
   `FunctionalEquation.IsQuadraticMap.map_cast_two_pow_smul`,
-  `FunctionalEquation.IsQuadraticMap.map_inv_two_pow_smul`: elementary algebraic identities and
+  `FunctionalEquation.IsQuadraticMap.map_inv_two_pow_smul`,
+  `FunctionalEquation.IsQuadraticMap.map_rat_smul`,
+  `FunctionalEquation.IsQuadraticMap.map_div_two`,
+  `FunctionalEquation.IsQuadraticMap.map_div_three`: elementary algebraic identities and
   scaling laws for quadratic maps.
+- `FunctionalEquation.IsQuadraticMap.zero`, `FunctionalEquation.IsQuadraticMap.add`,
+  `FunctionalEquation.IsQuadraticMap.neg`, `FunctionalEquation.IsQuadraticMap.sub`,
+  `FunctionalEquation.IsQuadraticMap.smul`, `FunctionalEquation.IsQuadraticMap.comp_addMonoidHom`,
+  `FunctionalEquation.IsQuadraticMap.addMonoidHom_comp`: closure of quadratic maps under pointwise
+  operations and additive homomorphism composition.
 - `FunctionalEquation.IsThreeVarQuadratic`, `FunctionalEquation.isThreeVarQuadratic_def`,
   `FunctionalEquation.isThreeVarQuadratic_iff`, `FunctionalEquation.threeVarQuadraticResidual`,
   `FunctionalEquation.threeVarQuadraticResidual_def`,
@@ -48,15 +58,24 @@ negative witnesses on `ℝ` and `ℂ`.
   `FunctionalEquation.IsQuadraticMap.exists_symmetric_biadditive_of_module`,
   `FunctionalEquation.IsThreeVarQuadratic.exists_symmetric_biadditive`,
   `FunctionalEquation.IsThreeVarQuadratic.exists_symmetric_biadditive_of_module`,
+  `FunctionalEquation.isQuadraticMap_of_biadditive`,
   `FunctionalEquation.isQuadraticMap_of_symmetric_biadditive`,
   `FunctionalEquation.isThreeVarQuadratic_of_symmetric_biadditive`: equivalence of the two forms
-  and representation by symmetric biadditive maps.
+  and representation by biadditive and symmetric biadditive maps.
 - `FunctionalEquation.isQuadraticMap_sq_real`, `FunctionalEquation.isThreeVarQuadratic_sq_real`,
+  `FunctionalEquation.isQuadraticMap_norm_sq`,
   `FunctionalEquation.isQuadraticMap_normSq_complex`,
+  `FunctionalEquation.isQuadraticMap_complex_normSq_ofReal`,
   `FunctionalEquation.isThreeVarQuadratic_normSq_complex`,
   `FunctionalEquation.not_isQuadraticMap_id_real`,
-  `FunctionalEquation.not_isThreeVarQuadratic_id_real`: positive and negative witnesses on `ℝ`
-  and `ℂ`.
+  `FunctionalEquation.not_isThreeVarQuadratic_id_real`: positive and negative witnesses on real
+  inner product spaces, `ℝ`, and `ℂ`.
+
+## References
+
+* Abderrahman Baza, Mohamed Rossafi, Arul Joseph Gnanaprakasam, *Stability of quadratic
+  functional equation in modular spaces*, arXiv:2505.07822 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -81,6 +100,7 @@ variable {X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
 
 /-- A map `f : X → Y` between additive commutative groups satisfies **Cauchy's quadratic
 functional equation** if `f (x + y) + f (x - y) = 2 • f x + 2 • f y` for all `x, y : X`. -/
+@[expose]
 def IsQuadraticMap (f : X → Y) : Prop :=
   ∀ x y : X, f (x + y) + f (x - y) = 2 • f x + 2 • f y
 
@@ -132,6 +152,18 @@ theorem IsQuadraticMap.map_neg {f : X → Y} (hf : IsQuadraticMap f) (x : X) : f
 `f (x - y) = f (y - x)`. -/
 theorem IsQuadraticMap.map_sub {f : X → Y} (hf : IsQuadraticMap f) (x y : X) :
     f (x - y) = f (y - x) := by rw [← neg_sub y x, hf.map_neg]
+
+/-- If `f : X → Y` is quadratic and `f 0 = 0`, then `f (2 • x) = 4 • f x`. -/
+theorem IsQuadraticMap.map_two_nsmul_of_map_zero {f : X → Y} (hf : IsQuadraticMap f)
+    (hf0 : f 0 = 0) (x : X) : f (2 • x) = 4 • f x := by
+  have h := hf x x
+  rw [← two_nsmul, sub_self, hf0, add_zero, ← add_nsmul] at h
+  exact h
+
+/-- For a quadratic map `f : X → Y` into a `ℚ`-vector space, `f (2 • x) = 4 • f x`. -/
+theorem IsQuadraticMap.map_two_nsmul [Module ℚ Y] {f : X → Y} (hf : IsQuadraticMap f)
+    (x : X) : f (2 • x) = 4 • f x :=
+  hf.map_two_nsmul_of_map_zero hf.map_zero x
 
 /-- If `f : X → Y` is quadratic and `f 0 = 0`, then `f (n • x) = n ^ 2 • f x` for all `n : ℕ`. -/
 theorem IsQuadraticMap.map_nsmul_of_map_zero {f : X → Y} (hf : IsQuadraticMap f)
@@ -240,6 +272,100 @@ theorem IsQuadraticMap.map_inv_two_pow_smul {𝕜 : Type*} [DivisionRing 𝕜] [
       = ((4 : 𝕜) ^ n)⁻¹ • ((4 : 𝕜) ^ n • f (((2 : 𝕜)⁻¹) ^ n • x)) := by
           rw [← mul_smul, inv_mul_cancel₀ h4ne, one_smul]
     _ = ((4 : 𝕜)⁻¹) ^ n • f x := by rw [inv_pow, ← hfwd, inv_pow]
+
+/-- Every quadratic map `f : X → Y` between `ℚ`-vector spaces is `ℚ`-quadratic homogeneous:
+`f (q • x) = (q ^ 2) • f x`. -/
+theorem IsQuadraticMap.map_rat_smul [Module ℚ X] [Module ℚ Y] {f : X → Y}
+    (hf : IsQuadraticMap f) (q : ℚ) (x : X) :
+    f (q • x) = (q ^ 2) • f x := by
+  have hden : (q.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr q.den_nz
+  have h1 : ((q.den : ℚ) ^ 2) • f (q • x) = f ((q.den : ℕ) • (q • x)) := by
+    rw [hf.map_nsmul, ← Nat.cast_smul_eq_nsmul ℚ, Nat.cast_pow]
+  have h2 : (q.den : ℕ) • (q • x) = q.num • x := by
+    rw [← Nat.cast_smul_eq_nsmul ℚ, smul_smul, Rat.den_mul_eq_num, Int.cast_smul_eq_zsmul]
+  rw [h2, hf.map_zsmul, ← Int.cast_smul_eq_zsmul ℚ, Int.cast_pow] at h1
+  have hnum : (q.num : ℚ) = (q.den : ℚ) * q := by
+    rw [mul_comm, ← Rat.mul_den_eq_num]
+  apply smul_right_injective Y (pow_ne_zero 2 hden)
+  calc ((q.den : ℚ) ^ 2) • f (q • x)
+      = ((q.num : ℚ) ^ 2) • f x := h1
+    _ = (((q.den : ℚ) ^ 2) * q ^ 2) • f x := by
+        congr 1
+        rw [hnum]
+        ring
+    _ = ((q.den : ℚ) ^ 2) • (q ^ 2 • f x) := mul_smul _ _ _
+
+/-- Dyadic halving law `(4 : ℚ) • f ((2 : ℚ)⁻¹ • x) = f x` for quadratic maps between
+`ℚ`-vector spaces. -/
+theorem IsQuadraticMap.map_div_two [Module ℚ X] [Module ℚ Y] {f : X → Y}
+    (hf : IsQuadraticMap f) (x : X) :
+    (4 : ℚ) • f ((2 : ℚ)⁻¹ • x) = f x := by
+  rw [hf.map_rat_smul, smul_smul]
+  norm_num
+
+/-- Triadic trisection law `(9 : ℚ) • f ((3 : ℚ)⁻¹ • x) = f x` for quadratic maps between
+`ℚ`-vector spaces. -/
+theorem IsQuadraticMap.map_div_three [Module ℚ X] [Module ℚ Y] {f : X → Y}
+    (hf : IsQuadraticMap f) (x : X) :
+    (9 : ℚ) • f ((3 : ℚ)⁻¹ • x) = f x := by
+  rw [hf.map_rat_smul, smul_smul]
+  norm_num
+
+/-- The zero map satisfies Cauchy's quadratic functional equation. -/
+theorem IsQuadraticMap.zero : IsQuadraticMap (0 : X → Y) := by
+  intro _ _
+  simp
+
+/-- The pointwise sum of two quadratic maps is quadratic. -/
+theorem IsQuadraticMap.add {f g : X → Y} (hf : IsQuadraticMap f) (hg : IsQuadraticMap g) :
+    IsQuadraticMap (f + g) := by
+  intro x y
+  calc (f + g) (x + y) + (f + g) (x - y)
+      = (f (x + y) + f (x - y)) + (g (x + y) + g (x - y)) := by
+          simp only [Pi.add_apply]; abel
+    _ = (2 • f x + 2 • f y) + (2 • g x + 2 • g y) := by rw [hf x y, hg x y]
+    _ = 2 • (f + g) x + 2 • (f + g) y := by
+          simp only [Pi.add_apply, nsmul_add]; abel
+
+/-- The pointwise negation of a quadratic map is quadratic. -/
+theorem IsQuadraticMap.neg {f : X → Y} (hf : IsQuadraticMap f) :
+    IsQuadraticMap (-f) := by
+  intro x y
+  calc (-f) (x + y) + (-f) (x - y)
+      = -(f (x + y) + f (x - y)) := by simp only [Pi.neg_apply]; abel
+    _ = -(2 • f x + 2 • f y) := by rw [hf x y]
+    _ = 2 • (-f) x + 2 • (-f) y := by
+          simp only [Pi.neg_apply]; abel
+
+/-- The pointwise difference of two quadratic maps is quadratic. -/
+theorem IsQuadraticMap.sub {f g : X → Y} (hf : IsQuadraticMap f) (hg : IsQuadraticMap g) :
+    IsQuadraticMap (f - g) := by
+  rw [sub_eq_add_neg]
+  exact hf.add hg.neg
+
+/-- Scalar multiples of a quadratic map are quadratic. -/
+theorem IsQuadraticMap.smul {R : Type*} [Semiring R] [Module R Y] (c : R) {f : X → Y}
+    (hf : IsQuadraticMap f) : IsQuadraticMap (c • f) := by
+  intro x y
+  calc (c • f) (x + y) + (c • f) (x - y)
+      = c • (f (x + y) + f (x - y)) := by simp only [Pi.smul_apply, smul_add]
+    _ = c • (2 • f x + 2 • f y) := by rw [hf x y]
+    _ = 2 • (c • f) x + 2 • (c • f) y := by
+          simp only [Pi.smul_apply, smul_add, smul_comm c (2 : ℕ)]
+
+/-- Precomposition of a quadratic map with an additive group homomorphism is quadratic. -/
+theorem IsQuadraticMap.comp_addMonoidHom {W : Type*} [AddCommGroup W] {f : X → Y}
+    (hf : IsQuadraticMap f) (φ : W →+ X) : IsQuadraticMap (f ∘ φ) := by
+  intro u v
+  simp only [Function.comp_apply, map_add, _root_.map_sub]
+  exact hf (φ u) (φ v)
+
+/-- Postcomposition of a quadratic map with an additive group homomorphism is quadratic. -/
+theorem IsQuadraticMap.addMonoidHom_comp {Z : Type*} [AddCommGroup Z] {f : X → Y}
+    (hf : IsQuadraticMap f) (ψ : Y →+ Z) : IsQuadraticMap (ψ ∘ f) := by
+  intro x y
+  simp only [Function.comp_apply, ← _root_.map_nsmul, ← map_add]
+  exact congrArg ψ (hf x y)
 
 end QuadraticMap
 
@@ -583,6 +709,15 @@ theorem IsQuadraticMap.exists_symmetric_biadditive [Module ℚ Y] {f : X → Y}
     ∃ A : X →+ X →+ Y, (∀ x y, A x y = A y x) ∧ ∀ x, A x x = f x :=
   hf.exists_symmetric_biadditive_of_module ℚ
 
+/-- Any map `f : X → Y` represented as the diagonal `A x x = f x` of a biadditive map
+`A : X →+ X →+ Y` (not necessarily symmetric) satisfies Cauchy's quadratic functional equation. -/
+theorem isQuadraticMap_of_biadditive {f : X → Y} {A : X →+ X →+ Y}
+    (hf : ∀ x, A x x = f x) : IsQuadraticMap f := by
+  intro x y
+  rw [← hf (x + y), ← hf (x - y), ← hf x, ← hf y]
+  simp only [map_add, map_sub, AddMonoidHom.add_apply, AddMonoidHom.sub_apply, two_nsmul]
+  abel
+
 /-- Any map `f : X → Y` represented as the diagonal `A x x = f x` of a symmetric biadditive map
 `A : X →+ X →+ Y` satisfies Cauchy's quadratic functional equation. -/
 theorem isQuadraticMap_of_symmetric_biadditive {f : X → Y} {A : X →+ X →+ Y}
@@ -658,6 +793,16 @@ theorem isQuadraticMap_sq_real : IsQuadraticMap (fun x : ℝ ↦ x ^ 2) := by
 theorem isThreeVarQuadratic_sq_real : IsThreeVarQuadratic (fun x : ℝ ↦ x ^ 2) :=
   (isThreeVarQuadratic_iff_isQuadraticMap _).mpr isQuadraticMap_sq_real
 
+/-- On any real inner product space `E`, the squared norm `x ↦ ‖x‖ ^ 2` satisfies Cauchy's
+quadratic functional equation (the parallelogram law). -/
+theorem isQuadraticMap_norm_sq {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] :
+    IsQuadraticMap (fun x : E ↦ ‖x‖ ^ 2) := by
+  intro x y
+  have hp := parallelogram_law_with_norm ℝ x y
+  simp only [two_nsmul]
+  linarith
+
 /-- The squared complex modulus `z ↦ ‖z‖ ^ 2` satisfies Cauchy's quadratic functional equation. -/
 theorem isQuadraticMap_normSq_complex : IsQuadraticMap (fun z : ℂ ↦ ‖z‖ ^ 2) := by
   intro z w
@@ -665,6 +810,12 @@ theorem isQuadraticMap_normSq_complex : IsQuadraticMap (fun z : ℂ ↦ ‖z‖ 
     rw [sq, Complex.norm_mul_self_eq_normSq, Complex.normSq_apply]
   simp only [hsq, two_nsmul, Complex.add_re, Complex.add_im, Complex.sub_re, Complex.sub_im]
   ring
+
+/-- On `ℂ`, the complex-valued squared modulus `z ↦ (‖z‖ ^ 2 : ℂ)` satisfies Cauchy's
+quadratic functional equation. -/
+theorem isQuadraticMap_complex_normSq_ofReal :
+    IsQuadraticMap (fun z : ℂ ↦ ((‖z‖ ^ 2 : ℝ) : ℂ)) :=
+  isQuadraticMap_normSq_complex.addMonoidHom_comp Complex.ofRealHom.toAddMonoidHom
 
 /-- The squared complex modulus `z ↦ ‖z‖ ^ 2` satisfies the three-variable quadratic equation. -/
 theorem isThreeVarQuadratic_normSq_complex : IsThreeVarQuadratic (fun z : ℂ ↦ ‖z‖ ^ 2) :=

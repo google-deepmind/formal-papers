@@ -14,25 +14,25 @@ import TauCeti.Computability.Approximation.CEDegree
 Building on `TauCeti.Computability.Approximation`, this module develops the algebraic and
 degree-theoretic calculus of limit approximations `Converges f g` and moduli `IsModulus f g m`:
 
-1. **Pointwise and algebraic closure** (`\label{def:approx-converges-algebra}`,
-   `\label{prop:approx-pointwise-closure}`): eventual stage congruence and single-stage
+1. **Pointwise and algebraic closure** (
+ ): eventual stage congruence and single-stage
    `Function.update`, post-composition and injective reflection, coordinate pullbacks, binary
    pairing and `map₂`, conditional selection, pointwise algebraic and lattice operations including
    finite sums and products, bundled subobjects (`convergesAddSubmonoid`, `convergesAddSubgroup`,
    `convergesSubsemiring`, `convergesSubring`, `convergesSublattice`), and `{0, 1}` indicator
    normalizations via `clampBit`.
-2. **Canonical least modulus and instability undergraph** (`\label{def:approx-least-modulus}`,
-   `\label{thm:approx-least-modulus-instability}`): the least stabilization stage
+2. **Canonical least modulus and instability undergraph** (
+ ): the least stabilization stage
    `Converges.leastModulus`, its universal lower-bound characterization of `IsModulus`, the least
    monotone modulus `partialSups (Converges.leastModulus h)`, identification of `instabilitySet f`
    with the strict undergraph `{⟨x, s⟩ | s < Converges.leastModulus h x}`, unconditional Turing
    equivalence between `Converges.leastModulus h` and `(instabilitySet f).oracle`, and Turing
    minimality of `Converges.leastModulus h` among all moduli.
 3. **Finite-prefix patching, eventual domination, and witnesses**
-   (`\label{prop:approx-eventual-domination}`): closure of `ComputableIn O` and `Computable` on
+: closure of `ComputableIn O` and `Computable` on
    `ℕ → β` under `Function.update` and `=ᶠ[atTop]`, additive-constant modulus repair and limit
    computability from eventual domination (`m ≤ᶠ[atTop] d`), and explicit positive and negative
-   modulus witnesses (`stepApprox` and `(∅ : Set ℕ).jumpApproximation`).
+   modulus witnesses (`stepApprox` and `(∅: Set ℕ).jumpApproximation`).
 
 ## Main declarations
 

@@ -96,17 +96,17 @@ private theorem indicator_mem_constOnSubalgebra {α : Type*} {P : Set (Set α)}
 
 private noncomputable def constOnLinearEquiv {α : Type*} {P : Set (Set α)}
     (hP : Setoid.IsPartition P) : constOnSubalgebra P ≃ₗ[ℂ] (P → ℂ) where
-  toFun f C := f.1 (Setoid.nonempty_of_mem_partition hP C.2).some
+  toFun f C := f.val (Setoid.nonempty_of_mem_partition hP C.property).some
   invFun c := ⟨fun x ↦ c ⟨(hP.2 x).choose, (hP.2 x).choose_spec.1.1⟩, fun C hC x hx y hy ↦ by
     have hxC := (hP.2 x).unique (hP.2 x).choose_spec.1 ⟨hC, hx⟩
     have hyC := (hP.2 y).unique (hP.2 y).choose_spec.1 ⟨hC, hy⟩
     exact congrArg c (Subtype.ext (hxC.trans hyC.symm))⟩
   left_inv f := Subtype.ext <| funext fun x ↦ by
     obtain ⟨hC, hx⟩ := (hP.2 x).choose_spec.1
-    exact f.2 _ hC _ (Setoid.nonempty_of_mem_partition hP hC).some_mem x hx
+    exact f.property _ hC _ (Setoid.nonempty_of_mem_partition hP hC).some_mem x hx
   right_inv c := funext fun C ↦ congrArg c <| Subtype.ext <|
     (hP.2 _).unique (hP.2 _).choose_spec.1
-      ⟨C.2, (Setoid.nonempty_of_mem_partition hP C.2).some_mem⟩
+      ⟨C.property, (Setoid.nonempty_of_mem_partition hP C.property).some_mem⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -118,20 +118,21 @@ private theorem constOnSubalgebra_toSubmodule_eq_span {α : Type*} [Finite α] {
   let _ : Fintype P := Fintype.ofFinite P
   refine le_antisymm (fun f hf ↦ ?_) (Submodule.span_le.mpr fun _ ⟨C, hC, hEq⟩ ↦
     hEq ▸ indicator_mem_constOnSubalgebra hP hC)
-  have hf_eq : f = ∑ C : P, f (Setoid.nonempty_of_mem_partition hP C.2).some •
-      C.1.indicator (fun _ ↦ (1 : ℂ)) := by
+  have hf_eq : f = ∑ C : P, f (Setoid.nonempty_of_mem_partition hP C.property).some •
+      C.val.indicator (fun _ ↦ (1 : ℂ)) := by
     ext x
     obtain ⟨C₀, ⟨hC₀, hx⟩, _⟩ := hP.2 x
     rw [Finset.sum_apply, Finset.sum_eq_single ⟨C₀, hC₀⟩]
     · rw [Pi.smul_apply, smul_eq_mul, Set.indicator_of_mem hx, mul_one]
       exact (hf C₀ hC₀ _ (Setoid.nonempty_of_mem_partition hP hC₀).some_mem x hx).symm
     · intro C _ hC
-      have hxC : x ∉ C.1 := fun hm ↦ hC (Subtype.ext (eq_of_mem_partition_of_mem hP C.2 hC₀ hm hx))
+      have hxC : x ∉ C.val :=
+          fun hm ↦ hC (Subtype.ext (eq_of_mem_partition_of_mem hP C.property hC₀ hm hx))
       simp [Set.indicator_of_notMem hxC]
     · intro h; exact absurd (Finset.mem_univ _) h
   rw [hf_eq]
   exact Submodule.sum_mem _ fun C _ ↦
-    Submodule.smul_mem _ _ (Submodule.subset_span ⟨C.1, C.2, rfl⟩)
+    Submodule.smul_mem _ _ (Submodule.subset_span ⟨C.val, C.property, rfl⟩)
 
 private theorem finrank_constOnSubalgebra {α : Type*} [Finite α] {P : Set (Set α)}
     (hP : Setoid.IsPartition P) :
@@ -193,9 +194,9 @@ private theorem superclassFunctions_le_of_supercharBlocks_eq
   let _ : Fintype 𝒯₁.supercharBlocks := Fintype.ofFinite 𝒯₁.supercharBlocks
   intro f hf
   obtain ⟨c, hc, -⟩ := 𝒯₁.existsUnique_supercharacter_expansion hf
-  rw [show f = ∑ X : 𝒯₁.supercharBlocks, c X • supercharacter X.1 by ext g; simp [hc g]]
+  rw [show f = ∑ X : 𝒯₁.supercharBlocks, c X • supercharacter X.val by ext g; simp [hc g]]
   exact Submodule.sum_mem _ fun X _ ↦ Submodule.smul_mem _ _
-    (𝒯₂.supercharacter_mem_superclassFunctions ⟨X.1, hX ▸ X.2⟩)
+    (𝒯₂.supercharacter_mem_superclassFunctions ⟨X.val, hX ▸ X.property⟩)
 
 private theorem subset_supercharBlock_of_superclassFunctions_le
     {𝒯₁ 𝒯₂ : SupercharacterTheory G}
@@ -211,11 +212,11 @@ private theorem subset_supercharBlock_of_superclassFunctions_le
   let blk : Fin (Nat.card (ConjClasses G)) → 𝒯₂.supercharBlocks :=
     fun i ↦ ⟨(𝒯₂.isPartition_supercharBlocks.2 i).choose,
       (𝒯₂.isPartition_supercharBlocks.2 i).choose_spec.1.1⟩
-  have hblk_mem : ∀ i, i ∈ (blk i).1 :=
+  have hblk_mem : ∀ i, i ∈ (blk i).val :=
     fun i ↦ (𝒯₂.isPartition_supercharBlocks.2 i).choose_spec.1.2
-  have hblk_eq : ∀ i (Z : 𝒯₂.supercharBlocks), i ∈ Z.1 → blk i = Z := fun i Z hiZ ↦
+  have hblk_eq : ∀ i (Z : 𝒯₂.supercharBlocks), i ∈ Z.val → blk i = Z := fun i Z hiZ ↦
     Subtype.ext ((𝒯₂.isPartition_supercharBlocks.2 i).unique
-      (𝒯₂.isPartition_supercharBlocks.2 i).choose_spec.1 ⟨Z.2, hiZ⟩)
+      (𝒯₂.isPartition_supercharBlocks.2 i).choose_spec.1 ⟨Z.property, hiZ⟩)
   have hlin : ∑ i : Fin (Nat.card (ConjClasses G)),
       (c (blk i) * (characterDegree ℂ i : ℂ) - (blockMult X i : ℂ)) •
         irreducibleCharacter ℂ i = 0 := by
@@ -225,7 +226,7 @@ private theorem subset_supercharBlock_of_superclassFunctions_le
     rw [sub_eq_zero, ← multCharacter_def, multCharacter_blockMult, hc g,
       ← Finset.sum_fiberwise_of_maps_to (t := Finset.univ) (g := blk) (fun _ _ ↦ Finset.mem_univ _)]
     refine Finset.sum_congr rfl fun Z _ ↦ ?_
-    have hfilt : Finset.univ.filter (fun i ↦ blk i = Z) = Z.1.toFinset := by
+    have hfilt : Finset.univ.filter (fun i ↦ blk i = Z) = Z.val.toFinset := by
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Set.mem_toFinset]
       exact ⟨fun h ↦ h ▸ hblk_mem i, hblk_eq i Z⟩
@@ -341,22 +342,22 @@ theorem coeff_setSum (k : Type*) [Semiring k] {G : Type*} [Group G] [Finite G]
     (setSum k C).coeff g = if g ∈ C then 1 else 0 := by
   classical
   let _ : Fintype C := Fintype.ofFinite C
-  rw [setSum_def, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [setSum_def, MonoidAlgebra.coeff_sum, sum_apply]
   simp only [MonoidAlgebra.of_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply]
   by_cases hg : g ∈ C
   · rw [ite_eq_left hg, Finset.sum_eq_single g]
     · simp
-    · exact fun _ _ hxg ↦ ite_eq_right hxg
+    · exact fun _ _ hxg ↦ ite_eq_right hxg.symm
     · exact fun h ↦ absurd (Set.mem_toFinset.mpr hg) h
   · rw [ite_eq_right hg]
     exact Finset.sum_eq_zero fun x hx ↦
-      ite_eq_right fun h : x = g ↦ hg (h ▸ Set.mem_toFinset.mp hx)
+      ite_eq_right fun h : g = x ↦ hg (h.symm ▸ Set.mem_toFinset.mp hx)
 
 /-- Every superclass sum `𝒯.superclassSum k K` coincides with `setSum k K.1`. -/
 theorem SupercharacterTheory.superclassSum_eq_setSum {G : Type*} [Group G] [Finite G]
     (𝒯 : SupercharacterTheory G) (k : Type*) [Semiring k] (K : 𝒯.superclasses) :
-    𝒯.superclassSum k K = setSum k K.1 := by
-  let _ : Fintype K.1 := Fintype.ofFinite K.1
+    𝒯.superclassSum k K = setSum k K.val := by
+  let _ : Fintype K.val := Fintype.ofFinite K.val
   rw [𝒯.superclassSum_def, setSum_def]
 
 /-- A `ℂ`-submodule `V` of `MonoidAlgebra ℂ G` is a **central subalgebra** if it is contained in
@@ -385,7 +386,7 @@ theorem isCentralSubalgebra_iff_exists_center_subalgebra {G : Type*} [Group G]
         Submodule.map (Subalgebra.val _).toLinearMap B.toSubmodule = V := by
   constructor
   · rintro ⟨hV, h1, hmul⟩
-    refine ⟨{ carrier := {z : Subalgebra.center ℂ (MonoidAlgebra ℂ G) | z.1 ∈ V}
+    refine ⟨{ carrier := {z : Subalgebra.center ℂ (MonoidAlgebra ℂ G) | z.val ∈ V}
               mul_mem' := fun hx hy ↦ hmul _ hx _ hy
               one_mem' := h1
               add_mem' := fun hx hy ↦ V.add_mem hx hy
@@ -395,7 +396,7 @@ theorem isCentralSubalgebra_iff_exists_center_subalgebra {G : Type*} [Group G]
                 rw [Algebra.algebraMap_eq_smul_one]; exact V.smul_mem r h1 },
       le_antisymm (by rintro _ ⟨z, hz, rfl⟩; exact hz) (fun x hx ↦ ⟨⟨x, hV hx⟩, hx, rfl⟩)⟩
   · rintro ⟨B, rfl⟩
-    exact ⟨by rintro _ ⟨z, _, rfl⟩; exact z.2, ⟨1, B.one_mem, rfl⟩,
+    exact ⟨by rintro _ ⟨z, _, rfl⟩; exact z.property, ⟨1, B.one_mem, rfl⟩,
       by rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩; exact ⟨x * y, B.mul_mem hx hy, rfl⟩⟩
 
 /-- `IsCentralSubalgebra G V` holds if and only if `V` is the underlying submodule of a unital
@@ -429,7 +430,7 @@ private noncomputable def coeffLinearEquivFun : MonoidAlgebra ℂ G ≃ₗ[ℂ] 
     right_inv := fun f ↦ by
       classical
       ext g
-      simp [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, MonoidAlgebra.coeff_single,
+      simp [MonoidAlgebra.coeff_sum, sum_apply, MonoidAlgebra.coeff_single,
         Finsupp.single_apply]
     map_add' := fun _ _ ↦ rfl
     map_smul' := fun _ _ ↦ rfl }
@@ -542,7 +543,7 @@ private theorem centerToIrrFunAlgEquiv_apply
 
 private theorem coeff_centerToIrrFunAlgEquiv_symm_indicator
     (X : Set (Fin (Nat.card (ConjClasses G)))) (g : G) :
-    ((centerToIrrFunAlgEquiv.symm (X.indicator (fun _ ↦ (1 : ℂ)))).1).coeff g =
+    ((centerToIrrFunAlgEquiv.symm (X.indicator (fun _ ↦ (1 : ℂ)))).val).coeff g =
       (Nat.card G : ℂ)⁻¹ * starRingEnd ℂ (supercharacter X g) := by
   classical
   let _ : Fintype G := Fintype.ofFinite G
@@ -564,7 +565,7 @@ private theorem coeff_centerToIrrFunAlgEquiv_symm_indicator
       rw [Representation.centralCharacter_primitiveCentralIdempotentCenter_eq_zero ρ hind hij,
         mul_zero]
     · exact fun hj ↦ absurd (Finset.mem_univ j) hj
-  rw [hsymm, AddSubmonoidClass.coe_finsetSum, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  rw [hsymm, AddSubmonoidClass.coe_finsetSum, MonoidAlgebra.coeff_sum, sum_apply,
     conj_supercharacter, supercharacter_def, Finset.mul_sum,
     ← Finset.sum_subset (Finset.subset_univ X.toFinset)]
   · refine Finset.sum_congr rfl fun i hi ↦ ?_
@@ -591,8 +592,8 @@ theorem SupercharacterTheory.isCentralSubalgebra_span_setSum (𝒯 : Supercharac
     rintro _ ⟨_, ⟨_, ⟨X, hX, rfl⟩, rfl⟩, rfl⟩
     rw [SetLike.mem_coe, mem_span_setSum_iff 𝒯.isPartition_superclasses]
     intro C hC g hg h hh
-    change ((centerToIrrFunAlgEquiv.symm (X.indicator (fun _ ↦ (1 : ℂ)))).1).coeff g =
-      ((centerToIrrFunAlgEquiv.symm (X.indicator (fun _ ↦ (1 : ℂ)))).1).coeff h
+    change ((centerToIrrFunAlgEquiv.symm (X.indicator (fun _ ↦ (1 : ℂ)))).val).coeff g =
+      ((centerToIrrFunAlgEquiv.symm (X.indicator (fun _ ↦ (1 : ℂ)))).val).coeff h
     rw [coeff_centerToIrrFunAlgEquiv_symm_indicator, coeff_centerToIrrFunAlgEquiv_symm_indicator,
       𝒯.constant_on_superclasses X hX C hC g hg h hh]
   · have hdim1 : Module.finrank ℂ (Submodule.map (Subalgebra.val _).toLinearMap B.toSubmodule) =
@@ -648,7 +649,7 @@ theorem exists_supercharacterTheory_iff_isCentralSubalgebra {𝒦 : Set (Set G)}
       X.indicator (fun _ ↦ (1 : ℂ)) ∈ A)
     have hz_symm : centerToIrrFunAlgEquiv.symm (X.indicator (fun _ ↦ (1 : ℂ))) = z := by
       rw [← hz_eq]; exact centerToIrrFunAlgEquiv.symm_apply_apply z
-    have hz_span : z.1 ∈ Submodule.span ℂ (setSum ℂ '' 𝒦) := hB ▸ ⟨z, hzB, rfl⟩
+    have hz_span : z.val ∈ Submodule.span ℂ (setSum ℂ '' 𝒦) := hB ▸ ⟨z, hzB, rfl⟩
     have hcoeff_eq := (mem_span_setSum_iff h𝒦).mp hz_span C hC g hg h hh
     rw [← hz_symm, coeff_centerToIrrFunAlgEquiv_symm_indicator,
       coeff_centerToIrrFunAlgEquiv_symm_indicator] at hcoeff_eq
@@ -1025,7 +1026,7 @@ theorem map_conjNormal_minimal_ker_sign_permThree :
   obtain ⟨u, hu⟩ := hconj
   have hval := congrArg Subtype.val hu
   simp only [Subgroup.coe_mul, Subgroup.coe_inv, MulAut.conjNormal_apply] at hval
-  exact hno u.1 u.2 hval
+  exact hno u.val u.property hval
 
 /-- Over a commutative finite group `A`, every supercharacter theory of any subgroup `M ≤ A` is
 automatically `A`-conjugation-invariant. -/
@@ -1044,7 +1045,7 @@ private theorem isPartition_restrict_superclasses {𝒯 : SupercharacterTheory G
     Setoid.IsPartition {K : Set N | ((Subtype.val : N → G) '' K) ∈ 𝒯.superclasses} := by
   refine ⟨fun hempty ↦ 𝒯.isPartition_superclasses.1 (by simpa using hempty), fun n ↦ ?_⟩
   obtain ⟨C, ⟨hC, hnC⟩, huniq⟩ := 𝒯.isPartition_superclasses.2 (n : G)
-  have hCN := isSupernormal_iff_forall_inter_nonempty_subset.mp hN C hC ⟨n, hnC, n.2⟩
+  have hCN := isSupernormal_iff_forall_inter_nonempty_subset.mp hN C hC ⟨n, hnC, n.property⟩
   have himg : (Subtype.val : N → G) '' (Subtype.val ⁻¹' C) = C :=
     Set.image_preimage_eq_iff.mpr fun g hg ↦ ⟨⟨g, hCN hg⟩, rfl⟩
   refine ⟨Subtype.val ⁻¹' C, ⟨by simpa [Set.mem_ofPred_eq, himg] using hC, hnC⟩, fun K ⟨hK, hnK⟩ ↦
@@ -1058,11 +1059,11 @@ private theorem coeff_mapDomainAlgHom_subtype (N : Subgroup G) (x : MonoidAlgebr
   induction x using MonoidAlgebra.induction_on with
   | of m => simp [MonoidAlgebra.of_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply]
   | add _ _ hu hv =>
-    rw [map_add, MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_add, Finsupp.add_apply,
-      Finsupp.add_apply, hu, hv]
+    rw [map_add, MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_add, add_apply,
+      add_apply, hu, hv]
   | smul _ _ hu =>
-    rw [map_smul, MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_smul, Finsupp.smul_apply,
-      Finsupp.smul_apply, hu]
+    rw [map_smul, MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_smul, smul_apply,
+      smul_apply, hu]
 
 private theorem mapDomainAlgHom_subtype_setSum (N : Subgroup G) (K : Set N) :
     MonoidAlgebra.mapDomainAlgHom ℂ ℂ N.subtype (setSum ℂ K) =
@@ -1079,17 +1080,17 @@ private theorem mapDomainAlgHom_subtype_setSum (N : Subgroup G) (K : Set N) :
     by_cases hm : (⟨g, hg⟩ : N) ∈ K
     · rw [ite_eq_left hm, ite_eq_left (hiff.mp hm)]
     · rw [ite_eq_right hm, ite_eq_right (mt hiff.mpr hm)]
-  · rw [ite_eq_right (fun ⟨n, _, hng⟩ ↦ hg (hng ▸ n.2))]
+  · rw [ite_eq_right (fun ⟨n, _, hng⟩ ↦ hg (hng ▸ n.property))]
     have hzero : ∀ x : MonoidAlgebra ℂ N,
         (MonoidAlgebra.mapDomainAlgHom ℂ ℂ N.subtype x).coeff g = 0 := fun x ↦ by
       induction x using MonoidAlgebra.induction_on with
       | of m =>
         simp [MonoidAlgebra.of_apply, MonoidAlgebra.coeff_single,
-          show (m : G) ≠ g from fun h ↦ hg (h ▸ m.2)]
+          show (m : G) ≠ g from fun h ↦ hg (h ▸ m.property)]
       | add _ _ hu hv =>
-        rw [map_add, MonoidAlgebra.coeff_add, Finsupp.add_apply, hu, hv, add_zero]
+        rw [map_add, MonoidAlgebra.coeff_add, add_apply, hu, hv, add_zero]
       | smul _ _ hu =>
-        rw [map_smul, MonoidAlgebra.coeff_smul, Finsupp.smul_apply, hu, smul_zero]
+        rw [map_smul, MonoidAlgebra.coeff_smul, smul_apply, hu, smul_zero]
     exact hzero _
 
 private theorem exists_restrict_supercharacterTheory (𝒯 : SupercharacterTheory G)
@@ -1157,7 +1158,7 @@ theorem restrict_superclasses_eq_preimage (𝒯 : SupercharacterTheory G) (N : S
   rw [restrict_superclasses]
   ext K; simp only [Set.mem_ofPred_eq, Set.mem_image]
   refine ⟨fun hK ↦ ⟨Subtype.val '' K, ⟨hK, ?_⟩, Set.preimage_image_eq K Subtype.val_injective⟩, ?_⟩
-  · rintro _ ⟨n, _, rfl⟩; exact n.2
+  · rintro _ ⟨n, _, rfl⟩; exact n.property
   · rintro ⟨C, ⟨hC, hCN⟩, rfl⟩
     rwa [Set.image_preimage_eq_iff.mpr fun g hg ↦ ⟨⟨g, hCN hg⟩, rfl⟩]
 
@@ -1180,9 +1181,9 @@ private theorem coeff_setSum_mul_ne_zero_iff (A B : Set G) (g : G) :
   have hmul : (setSum ℂ A * setSum ℂ B).coeff g =
       (((A.toFinset ×ˢ B.toFinset).filter fun p : G × G ↦ p.1 * p.2 = g).card : ℂ) := by
     rw [setSum_def, setSum_def, Finset.sum_mul]; simp_rw [Finset.mul_sum]
-    simp only [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, MonoidAlgebra.of_apply,
+    simp only [MonoidAlgebra.coeff_sum, sum_apply, MonoidAlgebra.of_apply,
       MonoidAlgebra.single_mul_single, mul_one, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-    simpa only [Finset.sum_product] using
+    simpa only [Finset.sum_product, eq_comm (a := g)] using
       (Finset.sum_boole (R := ℂ) (fun p : G × G ↦ p.1 * p.2 = g) (A.toFinset ×ˢ B.toFinset))
   rw [hmul, ne_eq, Nat.cast_eq_zero, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
   simp only [Finset.mem_product, Set.mem_toFinset, Prod.forall, not_forall, not_not]
@@ -1251,23 +1252,22 @@ private theorem coeff_mapDomainAlgHom_mk' (N : Subgroup G) [N.Normal] [Fintype N
     simp only [MonoidAlgebra.of_apply, MonoidAlgebra.mapDomainAlgHom_apply,
       MonoidAlgebra.mapDomain_single, MonoidAlgebra.coeff_single, Finsupp.single_apply,
       QuotientGroup.mk'_apply, QuotientGroup.eq]
-    by_cases hmem : x⁻¹ * g ∈ N
-    · have hn : g⁻¹ * x ∈ N := by simpa using N.inv_mem hmem
-      rw [ite_eq_left hmem, Finset.sum_eq_single ⟨g⁻¹ * x, hn⟩]
+    by_cases hmem : g⁻¹ * x ∈ N
+    · rw [ite_eq_left hmem, Finset.sum_eq_single ⟨g⁻¹ * x, hmem⟩]
       · simp [mul_inv_cancel_left]
       · intro n _ hne
         refine ite_eq_right fun heq ↦ hne (Subtype.ext ?_)
-        exact (by rw [heq, inv_mul_cancel_left] : g⁻¹ * x = (n : G)).symm
+        exact (by rw [← heq, inv_mul_cancel_left] : g⁻¹ * x = (n : G)).symm
       · exact fun h ↦ absurd (Finset.mem_univ _) h
     · rw [ite_eq_right hmem]
       refine (Finset.sum_eq_zero fun n _ ↦ ite_eq_right fun heq ↦ hmem ?_).symm
-      rw [heq, mul_inv_rev, mul_assoc, inv_mul_cancel, mul_one]
-      exact N.inv_mem n.2
+      rw [← heq, inv_mul_cancel_left]
+      exact n.property
   | add _ _ hu hv =>
-    rw [map_add, MonoidAlgebra.coeff_add, Finsupp.add_apply, hu, hv, ← Finset.sum_add_distrib]
+    rw [map_add, MonoidAlgebra.coeff_add, add_apply, hu, hv, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun _ _ ↦ rfl
   | smul _ _ hu =>
-    rw [map_smul, MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul, hu, Finset.mul_sum]
+    rw [map_smul, MonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, hu, Finset.mul_sum]
     exact Finset.sum_congr rfl fun _ _ ↦ rfl
 
 private theorem mapDomainAlgHom_mk'_setSum_preimage (N : Subgroup G) [N.Normal]
@@ -1283,7 +1283,7 @@ private theorem mapDomainAlgHom_mk'_setSum_preimage (N : Subgroup G) [N.Normal]
   have hterm : ∀ n : N, (setSum ℂ ((QuotientGroup.mk' N) ⁻¹' L)).coeff (g * (n : G)) =
       if QuotientGroup.mk' N g ∈ L then 1 else 0 := fun n ↦ by
     rw [coeff_setSum]
-    have hn1 : QuotientGroup.mk' N (n : G) = 1 := (QuotientGroup.eq_one_iff (n : G)).mpr n.2
+    have hn1 : QuotientGroup.mk' N (n : G) = 1 := (QuotientGroup.eq_one_iff (n : G)).mpr n.property
     have hmk : QuotientGroup.mk' N (g * (n : G)) = QuotientGroup.mk' N g := by
       rw [map_mul, hn1, mul_one]
     have hiff : g * (n : G) ∈ (QuotientGroup.mk' N) ⁻¹' L ↔ QuotientGroup.mk' N g ∈ L := by
@@ -1343,7 +1343,7 @@ private theorem exists_deflate_supercharacterTheory (𝒯 : SupercharacterTheory
           ext u
           rw [MonoidAlgebra.of_apply, MonoidAlgebra.coeff_mul_single_apply, mul_one,
             coeff_setSum, coeff_setSum]
-          have hm1 : π (m : G) = 1 := (QuotientGroup.eq_one_iff (m : G)).mpr m.2
+          have hm1 : π (m : G) = 1 := (QuotientGroup.eq_one_iff (m : G)).mpr m.property
           have hmk : π (u * (m : G)⁻¹) = π u := by rw [map_mul, map_inv, hm1, inv_one, mul_one]
           have hiff : u * (m : G)⁻¹ ∈ π ⁻¹' L₂ ↔ u ∈ π ⁻¹' L₂ := by
             rw [Set.mem_preimage, Set.mem_preimage, hmk]

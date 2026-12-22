@@ -38,6 +38,12 @@ rectangular box $|x| \le X$, $|y| \le Y$, $|z| \le Z$.
   specialization for $a x + b y = c z$ with $1 \le x \le X$, $1 \le y \le Y$, $1 \le z \le Z$.
 - `Int.ncard_ternaryPrimitiveSet_one_one_neg_one_one`: exact non-vacuity evaluation on
   $x + y - z = 0$ in $[-1, 1]^3$.
+
+## References
+
+* Christian Bernert, Tim Browning, Jared Duker Lichtman, Joni Teräväinen, *Bounds on the
+  exceptional set in the $abc$ conjecture*, arXiv:2410.12234 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

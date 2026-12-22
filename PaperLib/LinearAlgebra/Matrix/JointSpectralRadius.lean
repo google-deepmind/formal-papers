@@ -38,6 +38,11 @@ and the Lagarias–Wang finiteness property `Matrix.HasJointSpectralFiniteness`.
   `Matrix.exists_fin_two_pair_perronRoot_zero_jointSpectralRadius_one`,
   `Matrix.jointSpectralRadius_single_zero_one_lt_entryL1Sup`,
   `Matrix.exists_bounded_nonempty_not_hasJointSpectralFiniteness`.
+
+## References
+
+* Derong Kong, Beibei Sun, Zhiqiang Wang, *Open dynamical systems with a moving hole*,
+  arXiv:2505.02336 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -825,7 +830,7 @@ theorem tendsto_jointSpectralRadius_opNorm (S : Set (Matrix ι ι ℝ)) :
 /-- Rota–Strang infimum characterization of `Matrix.jointSpectralRadius`. -/
 theorem jointSpectralRadius_eq_iInf_opNorm (S : Set (Matrix ι ι ℝ)) :
     jointSpectralRadius S =
-      ⨅ k : {k : ℕ // 0 < k}, jointProductOpNormSup S k.1 ^ (k.1 : ℝ)⁻¹ := by
+      ⨅ k : {k : ℕ // 0 < k}, jointProductOpNormSup S k.val ^ (k.val : ℝ)⁻¹ := by
   rw [jointSpectralRadius_def, iInf]
   congr 1
   ext x

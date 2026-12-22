@@ -5,7 +5,7 @@ public import PaperLib.Probability.StochasticCalculus.ItoIntegral.Basic
 
 import PaperLib.Probability.HypoellipticDiffusion.TimeIntegralBounds
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.DoobMaximal
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Multi-Brownian $L^2$ Itô Integration by Parts, Maximal $L^2$ Estimate, and Grönwall Stability
@@ -66,6 +66,11 @@ imposing uniform boundedness on the process, drift, or diffusion coefficients:
   `ProbabilityTheory.IsMultiItoProcess.indist_zero_of_coeff_sq_le`
 * `ProbabilityTheory.exists_isMultiItoProcess_integral_mul_eq`,
   `ProbabilityTheory.exists_not_isCrossOrthogonalBrownian`
+
+## References
+
+* Xi Wang, Victor Solo, *Geometry-preserving Numerical Scheme for Riemannian Stochastic
+  Differential Equations*, arXiv:2504.12631 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -535,7 +540,7 @@ theorem IsMultiItoProcess.brownianIntegrable
     (hX : IsMultiItoProcess ℱ W P hW X X₀ a b) :
     BrownianIntegrable ℱ P X :=
   ⟨hX.isStronglyPredictable_X, fun T ↦ by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def] using
+    simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def] using
       hX.memLp_timeMeasure hW_cont T⟩
 
 end Projections
@@ -666,7 +671,7 @@ private lemma multiItoSum_props (hW_cont : ∀ j, ∀ᵐ ω ∂P, Continuous (fu
   have hM_mart : Martingale M ℱ P := by
     refine ⟨fun s ↦ Finset.stronglyMeasurable_fun_sum Finset.univ fun j _ ↦
         ((hW j).martingale_itoIntegral (hW_cont j) (hb j)).stronglyAdapted s,
-      fun s u hsu ↦ ?_⟩
+      fun {s u} hsu ↦ ?_⟩
     rw [show M u = ∑ j : ι, (hW j).itoIntegral (b j) u by ext ω; simp [M]]
     filter_upwards [condExp_finsetSum (m := ℱ s) (s := Finset.univ) fun j _ ↦
         ((hW j).martingale_itoIntegral (hW_cont j) (hb j)).integrable u,
@@ -953,33 +958,35 @@ private lemma memLp_and_integral_sq_sSup_abs_le_core
     let _ : Countable D := hDc.to_subtype
     have hX_meas (s : ℝ≥0) : Measurable (fun ω ↦ |X s ω|) :=
       ((hX.isStronglyPredictable_X.stronglyAdapted s).mono (ℱ.le s)).norm.measurable
-    have hsup_meas : Measurable (fun ω ↦ ⨆ d : D, ENNReal.ofReal |X d.1.1 ω|) :=
-      Measurable.iSup (fun d : D ↦ (hX_meas d.1.1).ennreal_ofReal)
+    have hsup_meas : Measurable (fun ω ↦ ⨆ d : D, ENNReal.ofReal |X d.val.val ω|) :=
+      Measurable.iSup (fun d : D ↦ (hX_meas d.val.val).ennreal_ofReal)
     refine (hsup_meas.ennreal_toReal.aestronglyMeasurable).congr ?_
     filter_upwards [hX.ae_continuous_X] with ω hω
-    have hcont : Continuous (fun s : Set.Icc (0 : ℝ≥0) T ↦ |X s.1 ω|) :=
-      hω.abs.comp continuous_subtype_val
+    have hcont : Continuous (fun s : Set.Icc (0 : ℝ≥0) T ↦ |X s.val ω|) :=
+      hω.abs.comp continuous_subtypeVal
     have hbdd : BddAbove ((fun s ↦ |X s ω|) '' Set.Icc 0 T) :=
       (isCompact_Icc.image hω.abs).bddAbove
     have hS_nn : 0 ≤ S_X ω :=
       (abs_nonneg (X 0 ω)).trans (le_csSup hbdd ⟨0, ⟨le_rfl, zero_le⟩, rfl⟩)
-    have hfin : (⨆ d : D, ENNReal.ofReal |X d.1.1 ω|) ≠ ⊤ :=
+    have hfin : (⨆ d : D, ENNReal.ofReal |X d.val.val ω|) ≠ ⊤ :=
       ne_of_lt (lt_of_le_of_lt (iSup_le fun d ↦
-        ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨d.1.1, d.1.2, rfl⟩)) ENNReal.ofReal_lt_top)
-    have heq_enn : ENNReal.ofReal (S_X ω) = ⨆ d : D, ENNReal.ofReal |X d.1.1 ω| := by
+        ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨d.val.val, d.val.property, rfl⟩))
+        ENNReal.ofReal_lt_top)
+    have heq_enn : ENNReal.ofReal (S_X ω) = ⨆ d : D, ENNReal.ofReal |X d.val.val ω| := by
       refine le_antisymm ((ENNReal.ofReal_le_iff_le_toReal hfin).mpr ?_)
-        (iSup_le fun d ↦ ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨d.1.1, d.1.2, rfl⟩))
+        (iSup_le fun d ↦
+          ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨d.val.val, d.val.property, rfl⟩))
       refine csSup_le ⟨|X 0 ω|, 0, ⟨le_rfl, zero_le⟩, rfl⟩ ?_
       rintro _ ⟨t, ht, rfl⟩
       refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
       obtain ⟨δ, hδ, hclose⟩ := Metric.continuousAt_iff.mp
         (hcont.continuousAt (x := ⟨t, ht⟩)) ε hε
       obtain ⟨d, hdist, hdD⟩ := Metric.dense_iff.mp hDd ⟨t, ht⟩ δ hδ
-      have hlt : dist |X d.1 ω| |X t ω| < ε := hclose (Metric.mem_ball.mp hdist)
+      have hlt : dist |X d.val ω| |X t ω| < ε := hclose (Metric.mem_ball.mp hdist)
       rw [Real.dist_eq] at hlt
-      have hle_sup : |X d.1 ω| ≤ (⨆ x : D, ENNReal.ofReal |X x.1.1 ω|).toReal := by
+      have hle_sup : |X d.val ω| ≤ (⨆ x : D, ENNReal.ofReal |X x.val.val ω|).toReal := by
         rw [← ENNReal.ofReal_le_iff_le_toReal hfin]
-        exact le_iSup (fun x : D ↦ ENNReal.ofReal |X x.1.1 ω|) ⟨d, hdD⟩
+        exact le_iSup (fun x : D ↦ ENNReal.ofReal |X x.val.val ω|) ⟨d, hdD⟩
       linarith [(abs_lt.mp hlt).1]
     rw [← heq_enn, ENNReal.toReal_ofReal hS_nn]
   -- Pointwise domination: S_X ω ≤ |X₀ ω| + A_abs ω + ∑ j, S_M j ω a.e.
@@ -1093,17 +1100,17 @@ private lemma continuousOn_integral_sq_Icc
   rw [continuousOn_iff_continuous_domRestrict]
   refine continuous_of_dominated
     (bound := fun ω ↦ (S ω) ^ 2)
-    (fun r ↦ (hX.memLp_X r.1.toNNReal).integrable_sq.aestronglyMeasurable)
+    (fun r ↦ (hX.memLp_X r.val.toNNReal).integrable_sq.aestronglyMeasurable)
     (fun r ↦ ?_) (hX.memLp_sSup_abs_Icc hW_cont T).integrable_sq ?_
   · filter_upwards [hX.ae_continuous_X] with ω hω
-    have hr_le : r.1.toNNReal ≤ T := by
-      rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ r.2.1]; exact r.2.2
-    have hle : |X r.1.toNNReal ω| ≤ S ω :=
-      le_csSup (isCompact_Icc.image hω.abs).bddAbove ⟨r.1.toNNReal, ⟨zero_le, hr_le⟩, rfl⟩
-    rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs (X r.1.toNNReal ω)]
+    have hr_le : r.val.toNNReal ≤ T := by
+      rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ r.property.1]; exact r.property.2
+    have hle : |X r.val.toNNReal ω| ≤ S ω :=
+      le_csSup (isCompact_Icc.image hω.abs).bddAbove ⟨r.val.toNNReal, ⟨zero_le, hr_le⟩, rfl⟩
+    rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs (X r.val.toNNReal ω)]
     exact pow_le_pow_left₀ (abs_nonneg _) hle 2
   · filter_upwards [hX.ae_continuous_X] with ω hω
-    exact (hω.comp (continuous_real_toNNReal.comp continuous_subtype_val)).pow 2
+    exact (hω.comp (continuous_real_toNNReal.comp continuous_subtypeVal)).pow 2
 
 /-- **$L^2$ Grönwall stability (pointwise second-moment form)** for a multi-Brownian Itô process:
 if $\mathbb{E}[a_s^2] + \sum_j \mathbb{E}[(b^{(j)}_s)^2] \le C(\varepsilon_s + \mathbb{E}[X_s^2])$
@@ -1188,9 +1195,10 @@ theorem IsMultiItoProcess.integral_sq_le_exp_of_coeff_sq_le
     have hKeq : 3 * ((T : ℝ) + (Fintype.card ι : ℝ)) * C = K := by dsimp only [K]; ring
     change ∫ ω, (X s ω) ^ 2 ∂P ≤ c₀ + K * ∫ u in (0 : ℝ)..r, φ u
     dsimp only [c₀]; nlinarith
+  have ht_mem : (t : ℝ) ∈ Set.Icc (0 : ℝ) (T : ℝ) := ⟨t.coe_nonneg, NNReal.coe_le_coe.mpr ht⟩
   simpa only [φ, Real.toNNReal_coe, sub_zero, c₀] using
-    TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont hK_nn hφ_ineq
-      (t : ℝ) ⟨t.coe_nonneg, NNReal.coe_le_coe.mpr ht⟩
+    TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.integrableOn_Icc hK_nn
+      ((ae_restrict_mem measurableSet_Icc).mono hφ_ineq) ht_mem (hφ_ineq (t : ℝ) ht_mem)
 
 /-- **$L^2$ Grönwall maximal stability estimate** for a multi-Brownian Itô process:
 under

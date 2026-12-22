@@ -1,5 +1,8 @@
 module
 
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Little
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Schwartz
 public import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 public import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
@@ -20,45 +23,36 @@ inhomogeneous Littlewood–Paley partition `(ψⱼ)_{j ≥ 0}`, the inhomogeneou
 distributions `u ∈ 𝓢'(E, F)` whose dyadic blocks `Δⱼ u` lie in `Lᵖ(E; F)` with weighted sequence
 `(2^{j s} Δⱼ u)_{j ≥ 0}` in `ℓ^q(ℕ; Lᵖ(E; F))`.
 
-This module develops the Banach-space, topological, approximation, and Schwartz-density foundations
-of `TauCeti.BesovSpace`:
-- continuous injective embeddings of `H^{s, p}(E, F)` and `TauCeti.BesovSpace F φ s p q` into
-  tempered distributions `𝓢'(E, F)`, together with the linear isometry `weightedBlocksₗᵢ` into
-  `ℓ^q(ℕ; Lᵖ(E; F))`;
-- Banach completeness `CompleteSpace (TauCeti.BesovSpace F φ s p q)` for all `1 ≤ p, q ≤ ∞` and
-  separability `TauCeti.BesovSpace.separableSpace` when `F` is separable and `p < ∞`, `q < ∞`;
+This module develops factorizations, second-countability, low-pass truncations changing `(s, q)` to
+`(t, r)`, and concrete non-vacuity/sharpness witnesses for `TauCeti.BesovSpace`:
+- factorizations of the tempered embeddings `BesselPotentialSpace.toDistrCLM` and
+  `TauCeti.BesovSpace.toDistrCLM`, together with `weightedBlocksₗᵢ_def` and
+  `norm_weightedBlocksₗᵢ`;
+- second-countability `TauCeti.BesovSpace.secondCountableTopology` when `F` is separable and
+  `p < ∞`, `q < ∞`;
 - boundedness of the low-pass Littlewood–Paley partial-sum operators
   `S_N u = ∑_{k < N} Δ_k u` (`TauCeti.BesovSpace.truncation`) between arbitrary smoothness orders
   and fine indices, uniform operator-norm boundedness on `B^s_{p, q}(E; F)` independent of `N`, `s`,
   and `q`, and norm convergence `S_N u → u` as `N → ∞` when `q < ∞`;
-- membership `SchwartzMap.memBesov` and continuous linear embedding `SchwartzMap.toBesovSpaceCLM` of
-  Schwartz space `𝓢(E, F)` into `TauCeti.BesovSpace F φ s p q`, norm density
-  `SchwartzMap.denseRange_toBesovSpaceCLM` for `p < ∞` and `q < ∞`, and uniqueness of continuous
-  linear maps out of `B^s_{p, q}(E; F)` determined on Schwartz functions;
+- factorizations and block formulas `SchwartzMap.toBesovSpaceCLM_def`,
+  `SchwartzMap.coe_block_toBesovSpaceCLM`, and `SchwartzMap.block_toBesovSpaceCLM`;
 - unconditional nontriviality of `TauCeti.BesovSpace F φ s p q` when `F` is nontrivial, an explicit
-  concrete witness on `(ℝ, ℂ)`, and endpoint failure of Schwartz density
-  `SchwartzMap.not_denseRange_toBesovSpaceCLM_top_top` in `B^0_{∞, ∞}(ℝ; ℂ)`.
+  concrete witness on `(ℝ, ℂ)`, and the constant-function distance bound
+  `TauCeti.BesovSpace.one_le_norm_toBesovSpaceCLM_sub_constOneRealComplex` in `B^0_{∞, ∞}(ℝ; ℂ)`.
 
 ## Main declarations
 
-- `BesselPotentialSpace.toDistrCLM`, `BesselPotentialSpace.toDistrCLM_injective`: continuous
-  injective forgetful map `H^{s, p}(E, F) →L[ℂ] 𝓢'(E, F)`.
-- `TauCeti.BesovSpace.weightedBlocksₗᵢ`, `TauCeti.BesovSpace.isometry_weightedBlocks`: linear
-  isometry `B^s_{p, q}(E; F) →ₗᵢ[ℂ] ℓ^q(ℕ; Lᵖ(E; F))`.
-- `TauCeti.BesovSpace.toDistrCLM`, `TauCeti.BesovSpace.toDistrCLM_injective`: continuous injective
-  forgetful map `B^s_{p, q}(E; F) →L[ℂ] 𝓢'(E, F)`.
-- `TauCeti.BesovSpace.instCompleteSpace`, `TauCeti.BesovSpace.separableSpace`: Banach completeness
-  and separability for finite exponents.
+- `BesselPotentialSpace.toDistrCLM_def`: factorization of `BesselPotentialSpace.toDistrCLM`.
+- `TauCeti.BesovSpace.weightedBlocksₗᵢ_def`, `TauCeti.BesovSpace.norm_weightedBlocksₗᵢ`,
+  `TauCeti.BesovSpace.toDistrCLM_def`.
+- `TauCeti.BesovSpace.secondCountableTopology`: second-countability for finite exponents.
 - `TauCeti.BesovSpace.truncation`, `TauCeti.BesovSpace.exists_norm_truncation_le`,
   `TauCeti.BesovSpace.tendsto_truncation`: low-pass dyadic partial-sum operators, uniform operator
   bound, and norm convergence for `q < ∞`.
-- `SchwartzMap.memBesov`, `SchwartzMap.toBesovSpaceCLM`,
-  `SchwartzMap.denseRange_toBesovSpaceCLM`, `TauCeti.BesovSpace.continuousLinearMap_ext`: Schwartz
-  embedding, density for `p < ∞`, `q < ∞`, and operator extensionality.
+- `SchwartzMap.toBesovSpaceCLM_def`, `SchwartzMap.coe_block_toBesovSpaceCLM`,
+  `SchwartzMap.block_toBesovSpaceCLM`.
 - `TauCeti.BesovSpace.instNontrivial`, `TauCeti.BesovSpace.exists_ne_zero_real_complex`,
-  `TauCeti.BesovSpace.constOneRealComplex`,
-  `SchwartzMap.not_denseRange_toBesovSpaceCLM_top_top`: nontriviality, active concrete witness, and
-  failure of Schwartz density at `(p, q) = (∞, ∞)`.
+  `TauCeti.BesovSpace.constOneRealComplex`: nontriviality and active concrete witnesses.
 -/
 
 public section
@@ -128,10 +122,6 @@ theorem toDistrCLM_def :
         inclusionOfLT F φ p q 1 (sub_one_lt s) := by
   ext1 u; simp
 
-/-- The forgetful continuous linear map `B^s_{p, q}(E; F) →L[ℂ] 𝓢'(E, F)` is injective. -/
-theorem toDistrCLM_injective : Function.Injective (toDistrCLM F φ s p q) :=
-  fun _ _ h ↦ ext (by simpa using h)
-
 end ToDistrCLM
 
 section BanachAndSeparable
@@ -150,12 +140,6 @@ theorem secondCountableTopology [TopologicalSpace.SeparableSpace F] (hp : p ≠ 
     UniformSpace.secondCountable_of_separable _
   exact (isometry_weightedBlocks (F := F) (φ := φ) (s := s) (p := p)
     (q := q)).isUniformInducing.isInducing.secondCountableTopology
-
-/-- When `F` is separable and `p < ∞`, `q < ∞`, the Besov space `B^s_{p, q}(E; F)` is separable. -/
-theorem separableSpace [TopologicalSpace.SeparableSpace F] (hp : p ≠ ∞) (hq : q ≠ ∞) :
-    TopologicalSpace.SeparableSpace (BesovSpace F φ s p q) := by
-  have := secondCountableTopology (F := F) (φ := φ) (s := s) hp hq
-  infer_instance
 
 end BanachAndSeparable
 
@@ -341,7 +325,7 @@ theorem exists_norm_truncation_le (φ : ContDiffBump (0 : E)) :
   rw [← norm_weightedBlocks, ← norm_weightedBlocks]
   calc ‖(truncation F φ s s p q q N u).weightedBlocks‖
       ≤ ‖(C : ℂ) • u.weightedBlocks‖ := lp.norm_mono hq0 fun j ↦ by
-          rw [norm_weightedBlocks_apply, lp.coeFn_smul, Pi.smul_apply, norm_smul,
+          rw [norm_weightedBlocks_apply, FunLike.coe_smul, Pi.smul_apply, norm_smul,
             Complex.norm_of_nonneg hC0, norm_weightedBlocks_apply]
           exact (mul_le_mul_of_nonneg_left (hC N j u) (by positivity)).trans_eq (by ring)
     _ = C * ‖u.weightedBlocks‖ := by rw [lp.norm_const_smul hq0, Complex.norm_of_nonneg hC0]
@@ -448,46 +432,6 @@ theorem block_toBesovSpaceCLM (f : 𝓢(E, F)) (j : ℕ) :
       (fourierMultiplierCLM F (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) f).toLp p :=
   TauCeti.BesovSpace.block_toBesovSpaceCLM f j
 
-/-- **Schwartz functions are dense in `B^s_{p, q}(E; F)`** whenever `p < ∞` and `q < ∞`. -/
-theorem denseRange_toBesovSpaceCLM (φ : ContDiffBump (0 : E)) (s : ℝ)
-    (hp : p ≠ ∞) (hq : q ≠ ∞) :
-    DenseRange (toBesovSpaceCLM (E := E) F φ s p q) := by
-  intro u
-  rw [Metric.mem_closure_iff]
-  intro ε hε
-  have hε2 : 0 < ε / 2 := half_pos hε
-  obtain ⟨N, hN⟩ :=
-    Metric.tendsto_atTop.1 (TauCeti.BesovSpace.tendsto_truncation hq u) (ε / 2) hε2
-  have htrunc_dist : dist u (TauCeti.BesovSpace.truncation F φ s s p q q N u) < ε / 2 := by
-    rw [dist_comm]; exact hN N le_rfl
-  let w : H^{s + 1, p}(E, F) :=
-    TauCeti.BesovSpace.toBesselPotentialSpace
-      (TauCeti.BesovSpace.truncation F φ s (s + 1) p q 1 N u)
-  let Φ : H^{s + 1, p}(E, F) →L[ℂ] TauCeti.BesovSpace F φ s p q :=
-    TauCeti.BesovSpace.inclusionOfLT F φ p ∞ q (lt_add_one s) ∘L
-      BesselPotentialSpace.toBesovSpace φ
-  have hΦw : Φ w = TauCeti.BesovSpace.truncation F φ s s p q q N u :=
-    TauCeti.BesovSpace.ext (by simp [Φ, w])
-  obtain ⟨δ, hδ, hδ_ball⟩ :=
-    Metric.continuousAt_iff.1 Φ.continuous.continuousAt (ε / 2) hε2
-  obtain ⟨_, ⟨f, rfl⟩, hf_dist⟩ :=
-    Metric.mem_closure_iff.1 (denseRange_toBesselPotentialSpaceCLM (s + 1) hp w) δ hδ
-  have hΦf_eq : Φ (toBesselPotentialSpaceCLM (s + 1) p f) = toBesovSpaceCLM F φ s p q f :=
-    TauCeti.BesovSpace.ext (by simp [Φ])
-  have hf_trunc : dist (toBesovSpaceCLM F φ s p q f)
-      (TauCeti.BesovSpace.truncation F φ s s p q q N u) < ε / 2 := by
-    rw [← hΦf_eq, ← hΦw]; exact hδ_ball (by rwa [dist_comm])
-  refine ⟨toBesovSpaceCLM F φ s p q f, ⟨f, rfl⟩, ?_⟩
-  calc dist u (toBesovSpaceCLM F φ s p q f)
-      ≤ dist u (TauCeti.BesovSpace.truncation F φ s s p q q N u) +
-          dist (TauCeti.BesovSpace.truncation F φ s s p q q N u)
-            (toBesovSpaceCLM F φ s p q f) :=
-        dist_triangle _ _ _
-    _ < ε / 2 + ε / 2 := by
-        rw [dist_comm (TauCeti.BesovSpace.truncation F φ s s p q q N u)]
-        exact add_lt_add htrunc_dist hf_trunc
-    _ = ε := add_halves ε
-
 end ToBesovSpaceCLM
 
 end SchwartzBesov
@@ -496,26 +440,7 @@ end SchwartzMap
 
 namespace TauCeti.BesovSpace
 
-section OperatorExt
-
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
-
-/-- Continuous `ℂ`-linear maps out of `B^s_{p, q}(E; F)` (`p < ∞`, `q < ∞`) into a Hausdorff
-topological module are uniquely determined by their values on Schwartz functions. -/
-theorem continuousLinearMap_ext {G : Type*} [AddCommMonoid G] [Module ℂ G] [TopologicalSpace G]
-    [T2Space G] {φ : ContDiffBump (0 : E)} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    (hp : p ≠ ∞) (hq : q ≠ ∞) {T T' : BesovSpace F φ s p q →L[ℂ] G}
-    (h : ∀ f : 𝓢(E, F), T (SchwartzMap.toBesovSpaceCLM F φ s p q f) =
-      T' (SchwartzMap.toBesovSpaceCLM F φ s p q f)) :
-    T = T' :=
-  ContinuousLinearMap.ext fun u ↦ congrFun
-    ((SchwartzMap.denseRange_toBesovSpaceCLM φ s hp hq).equalizer T.continuous T'.continuous
-      (funext h)) u
-
-end OperatorExt
-
-/-! ### Nontriviality, concrete witnesses, and endpoint failure of Schwartz density -/
+/-! ### Nontriviality and concrete witnesses -/
 
 section SharpnessAndWitnesses
 
@@ -530,7 +455,7 @@ private theorem schwartz_eq_zero_of_toDistr_eq_zero {f : 𝓢(E, F)}
         rw [ContinuousLinearMap.coe_coe, Lp.toTemperedDistributionCLM_apply,
           Lp.toTemperedDistribution_toLp_eq (p := 1), hf, map_zero]
   have hae : (f : E → F) =ᵐ[volume] 0 :=
-    (f.coeFn_toLp 1 volume).symm.trans (hLp ▸ Lp.coeFn_zero F 1 volume)
+    (f.coeFn_toLp (p := 1) one_ne_zero volume).symm.trans (hLp ▸ Lp.coeFn_zero F 1 volume)
   exact SchwartzMap.ext (congrFun ((f.continuous.ae_eq_iff_eq volume continuous_zero).1 hae))
 
 /-- Whenever `F` is nontrivial, the inhomogeneous Besov space `B^s_{p, q}(E; F)` is nontrivial for
@@ -677,7 +602,8 @@ theorem one_le_norm_toBesovSpaceCLM_sub_constOneRealComplex (φ : ContDiffBump (
   set c : ℝ := ‖f₀.toLp ∞ (volume : Measure ℝ) - g‖
   have hae_le : ∀ᵐ x ∂(volume : Measure ℝ), ‖f₀ x - 1‖ ≤ c := by
     filter_upwards [Lp.ae_norm_le_norm_top (f₀.toLp ∞ (volume : Measure ℝ) - g),
-      Lp.coeFn_sub (f₀.toLp ∞ (volume : Measure ℝ)) g, f₀.coeFn_toLp ∞ volume, hg_ae]
+      Lp.coeFn_sub (f₀.toLp ∞ (volume : Measure ℝ)) g,
+      f₀.coeFn_toLp (p := ∞) ENNReal.top_ne_zero volume, hg_ae]
       with x htop hsub hf₀ hg1
     calc ‖f₀ x - 1‖ = ‖((f₀.toLp ∞ (volume : Measure ℝ) : ℝ → ℂ) - (g : ℝ → ℂ)) x‖ := by
           rw [Pi.sub_apply, hf₀, hg1]

@@ -18,8 +18,10 @@ import Mathlib.Analysis.InnerProductSpace.l2Space
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
-import TauCeti.Analysis.InnerProductSpace.GramSchmidtOrtho
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
+import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.MeasureTheory.Function.SpecialFunctions.GramSchmidt
@@ -44,6 +46,12 @@ operators on complex Hilbert spaces, proved under standard Lean axioms.
 * `ContinuousLinearMap.paddedCharpoly`, `ContinuousLinearMap.paddedCharpoly_comp_comm`,
   `ContinuousLinearMap.sum_roots_paddedCharpoly_eq_operatorTrace`,
   `ContinuousLinearMap.exists_selfAdjoint_fin2_inertia_and_paddedCharpoly`.
+
+## References
+
+* Patrick Fischer, Claudio F. Paganini, *Causal Fermion Systems: Spacetime as the web of
+  correlations of a many-body quantum system*, arXiv:2504.19272 (2025) (source licensed under CC
+  BY 4.0).
 -/
 public section
 open Filter MeasureTheory Set
@@ -191,12 +199,12 @@ private lemma finiteDimensional_and_finrank_le_ncard_eigenvalues {T : H →L[ℂ
   let W := LinearMap.range T.toLinearMap; let hSymm := isSymmetric_restrictRange hSA
   let b := hSymm.eigenvectorBasis rfl
   let π : V →ₗ[ℂ] ({i : Fin (Module.finrank ℂ W) // p (hSymm.eigenvalues rfl i)} → ℂ) :=
-    { toFun := fun v j ↦ b.repr (W.orthogonalProjectionOnto (v : H)) j.1
+    { toFun := fun v j ↦ b.repr (W.orthogonalProjectionOnto (v : H)) j.val
       map_add' := fun _ _ ↦ by ext j; simp
       map_smul' := fun _ _ ↦ by ext j; simp }
   have hinj : Function.Injective π := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro v hv; by_contra hv0
-    obtain ⟨i, hpi, hne⟩ := hp v v.2 (fun h0 ↦ hv0 (Subtype.ext h0))
+    obtain ⟨i, hpi, hne⟩ := hp v v.property (fun h0 ↦ hv0 (Subtype.ext h0))
     exact hne (congrFun (LinearMap.mem_ker.mp hv) ⟨i, hpi⟩)
   refine ⟨Module.Finite.of_injective π hinj, ?_⟩
   have hle := LinearMap.finrank_le_finrank_of_injective hinj
@@ -369,7 +377,7 @@ theorem posEigenvalueCount_adjoint_comp_le {A : H →L[ℂ] H} (hSA : IsSelfAdjo
   have hinj : Function.Injective (B.toLinearMap.domRestrict V) := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro v hv; by_contra hv0
     have hBv : B (v : H₁) = 0 := LinearMap.mem_ker.mp hv
-    have hp := hVpos v v.2 (fun h0 ↦ hv0 (Subtype.ext h0))
+    have hp := hVpos v v.property (fun h0 ↦ hv0 (Subtype.ext h0))
     rw [comp_apply, comp_apply, adjoint_inner_right, hBv, map_zero, inner_zero_right,
       Complex.zero_re] at hp; exact lt_irrefl 0 hp
   rw [← LinearMap.finrank_range_of_inj hinj,
@@ -482,7 +490,7 @@ private lemma gramSchmidt_fin_eq {E : Type*} [NormedAddCommGroup E] [InnerProduc
     (fun _ _ _ _ h ↦ Fin.ext h)
     (fun j hj ↦ ⟨⟨j, lt_trans (Finset.mem_Iio.mp hj) hm⟩,
       Finset.mem_Iio.mpr (Fin.lt_def.mpr (Finset.mem_Iio.mp hj)), rfl⟩)
-    (fun i hi ↦ by simp [ih i.1 (Fin.lt_def.mp (Finset.mem_Iio.mp hi)) i.2])
+    (fun i hi ↦ by simp [ih i.val (Fin.lt_def.mp (Finset.mem_Iio.mp hi)) i.isLt])
 
 private lemma span_denseSeq_eq_range [TopologicalSpace.SeparableSpace H] {T : H →L[ℂ] H}
     (hFR : T.toLinearMap.HasFiniteRange) :
@@ -513,7 +521,7 @@ theorem stronglyMeasurable_rangeStarProjection [TopologicalSpace.SeparableSpace 
       k).stronglyMeasurable
   have hcont_r1 : Continuous (fun w : H ↦ InnerProductSpace.rankOne ℂ w w) := by
     simp only [InnerProductSpace.rankOne_def]
-    exact ((ContinuousLinearMap.smulRightL ℂ H H).continuous.comp
+    exact ((ContinuousLinearMap.smulRightL ℂ ℂ ℂ H H).continuous.comp
       (innerSL ℂ).continuous).clm_apply continuous_id
   let S (N : ℕ) (x : X) : H →L[ℂ] H :=
     ∑ k ∈ Finset.range N, InnerProductSpace.rankOne ℂ (g x k) (g x k)
@@ -532,11 +540,11 @@ theorem stronglyMeasurable_rangeStarProjection [TopologicalSpace.SeparableSpace 
     have hyW : y ∈ Submodule.span ℂ (Set.range fun k : ℕ ↦ f x (d k)) := by
       rw [span_denseSeq_eq_range (hFR x), ← hs]; exact Submodule.subset_span hy
     obtain ⟨t, ht_sub, hyt⟩ := Submodule.mem_span_finite_of_mem_span hyW
-    choose idx hidx using fun z : t ↦ ht_sub z.2
+    choose idx hidx using fun z : t ↦ ht_sub z.property
     refine ⟨t.attach.sup idx + 1, Submodule.span_mono (fun z hz ↦ ?_) hyt⟩
     exact ⟨idx ⟨z, hz⟩, Finset.mem_coe.mpr (Finset.mem_range.mpr
       (Nat.lt_succ_of_le (Finset.le_sup (Finset.mem_attach t ⟨z, hz⟩)))), hidx ⟨z, hz⟩⟩
-  choose N_of hN_of using hex; let fSup : {y // y ∈ s} → ℕ := fun y ↦ N_of y.1 y.2
+  choose N_of hN_of using hex; let fSup : {y // y ∈ s} → ℕ := fun y ↦ N_of y.val y.property
   refine tendsto_atTop_of_eventually_const (i₀ := s.attach.sup fSup) fun N hN ↦ ?_
   have hspanN : Submodule.span ℂ (Set.range fun j : Fin N ↦ f x (d j)) =
       LinearMap.range (f x).toLinearMap := by
@@ -609,7 +617,7 @@ private lemma mem_closure_denseRankOneSum_of_hasFiniteRange [TopologicalSpace.Se
       (Filter.Eventually.of_forall fun n ↦ hadd_C _ (ha_m n) _ (hb_m n))
   have hcont : Continuous fun p : H × H ↦ InnerProductSpace.rankOne ℂ p.1 p.2 := by
     simp only [InnerProductSpace.rankOne_def]
-    exact ((ContinuousLinearMap.smulRightL ℂ H H).continuous.comp
+    exact ((ContinuousLinearMap.smulRightL ℂ ℂ ℂ H H).continuous.comp
       ((innerSL ℂ).continuous.comp continuous_snd)).clm_apply continuous_fst
   have hrankOne (u v : H) : InnerProductSpace.rankOne ℂ u v ∈ closure C := by
     have hd := TopologicalSpace.denseRange_denseSeq H
@@ -664,7 +672,8 @@ theorem paddedCharpoly_eq_of_range_le {m : ℕ} {T : H →L[ℂ] H} {V : Submodu
           hV (LinearMap.mem_range_self T.toLinearMap x)).charpoly = T.paddedCharpoly m := by
   let WV : Submodule ℂ V := (LinearMap.range T.toLinearMap).comap V.subtype
   let e : WV ≃ₗ[ℂ] LinearMap.range T.toLinearMap :=
-    { toFun := fun x ↦ ⟨(x.1 : H), x.2⟩, invFun := fun y ↦ ⟨⟨y.1, hV y.2⟩, y.2⟩
+    { toFun := fun x ↦ ⟨(x.val : H), x.property⟩, invFun :=
+        fun y ↦ ⟨⟨y.val, hV y.property⟩, y.property⟩
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   have hWfin : FiniteDimensional ℂ (LinearMap.range T.toLinearMap) := Module.Finite.equiv e
@@ -784,10 +793,10 @@ private lemma hasSummableDiagonalTrace_rankOne {ι : Type*} (b : HilbertBasis ι
     (InnerProductSpace.rankOne ℂ u v).HasSummableDiagonalTrace b := by
   rw [hasSummableDiagonalTrace_iff]
   have hu : Summable fun i ↦ ‖⟪b i, u⟫_ℂ‖ ^ 2 := by
-    simpa [b.repr_apply_apply] using (b.repr u).2.summable (by norm_num)
+    simpa [b.repr_apply_apply] using (b.repr u).memℓp.summable (by norm_num)
   have hv : Summable fun i ↦ ‖⟪v, b i⟫_ℂ‖ ^ 2 :=
     (show Summable fun i ↦ ‖⟪b i, v⟫_ℂ‖ ^ 2 by
-      simpa [b.repr_apply_apply] using (b.repr v).2.summable (by norm_num)).congr fun i ↦ by
+      simpa [b.repr_apply_apply] using (b.repr v).memℓp.summable (by norm_num)).congr fun i ↦ by
       rw [← inner_conj_symm v (b i), RCLike.norm_conj]
   refine Summable.of_norm_bounded ((hv.add hu).mul_left (1 / 2 : ℝ)) fun i ↦ ?_
   rw [InnerProductSpace.rankOne_apply, inner_smul_right, norm_mul]

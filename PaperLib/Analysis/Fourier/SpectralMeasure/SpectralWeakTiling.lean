@@ -4,13 +4,15 @@ public import PaperLib.Analysis.Fourier.SpectralMeasure.FejerWeakTiling
 
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Decay
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 
 /-!
 # Lev–Matolcsi Weak Tiling Theorem
@@ -23,6 +25,11 @@ weakly tiles its complement.
 
 * `MeasureTheory.IsSpectralSet.weaklyTilesComplement`
 * `MeasureTheory.IsSpectralSet.weaklyTilesComplementReal`
+
+## References
+
+* Aditya Ramabadran, Johannes van Vliet, *Spectrality of Product Sets with a Perturbed Interval
+  Factor*, arXiv:2508.15159 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,16 +154,16 @@ private lemma fejerMeasure_closedBall_ge_un_bound {d : ℕ}
       Integrable v volume → MemLp v 2 volume →
       (∀ x, x ∉ closedBall (0 : EuclideanSpace ℝ (Fin d)) (R₀' + 1) → v x = 0) →
       ∀ η : EuclideanSpace ℝ (Fin d),
-        Summable (fun l : Λ ↦ ‖𝓕 v (l.1 + η)‖ ^ 2) ∧
-        ∑' l : Λ, ‖𝓕 v (l.1 + η)‖ ^ 2 ≤ C_u * ∫ x, ‖v x‖ ^ 2 ∂volume)
+        Summable (fun l : Λ ↦ ‖𝓕 v (l.val + η)‖ ^ 2) ∧
+        ∑' l : Λ, ‖𝓕 v (l.val + η)‖ ^ 2 ≤ C_u * ∫ x, ‖v x‖ ^ 2 ∂volume)
     {un_fun : EuclideanSpace ℝ (Fin d) → ℂ}
     (h_un_int : Integrable un_fun volume) (h_un_mem : MemLp un_fun 2 volume)
     (h_un_supp : ∀ x, x ∉ closedBall (0 : EuclideanSpace ℝ (Fin d)) (R₀' + 1) → un_fun x = 0)
     (l₁ : Λ) :
     Summable (fun l₂ : Λ ↦
-      ∫ z, ‖𝓕 (fun x ↦ un_fun x * (g (x - z) : ℂ)) (l₂.1 - l₁.1)‖ ^ 2 ∂volume) ∧
+      ∫ z, ‖𝓕 (fun x ↦ un_fun x * (g (x - z) : ℂ)) (l₂.val - l₁.val)‖ ^ 2 ∂volume) ∧
     ∑' l₂ : Λ,
-      ∫ z, ‖𝓕 (fun x ↦ un_fun x * (g (x - z) : ℂ)) (l₂.1 - l₁.1)‖ ^ 2 ∂volume ≤
+      ∫ z, ‖𝓕 (fun x ↦ un_fun x * (g (x - z) : ℂ)) (l₂.val - l₁.val)‖ ^ 2 ∂volume ≤
       C_u * ∫ x, ‖un_fun x‖ ^ 2 ∂volume := by
   let gℂ : EuclideanSpace ℝ (Fin d) → ℂ := fun x ↦ (g x : ℂ)
   have hgℂ_cd : ContDiff ℝ ∞ gℂ := Complex.ofRealCLM.contDiff.comp hg_cd
@@ -164,7 +171,7 @@ private lemma fejerMeasure_closedBall_ge_un_bound {d : ℕ}
   have hgℂ_int : Integrable gℂ volume :=
     hgℂ_cd.continuous.integrable_of_hasCompactSupport hgℂ_supp
   have hgℂ_mem : MemLp gℂ 2 volume :=
-    memLp_two_of_continuous_hasCompactSupport hgℂ_cd.continuous hgℂ_supp
+    hgℂ_cd.continuous.memLp_of_hasCompactSupport hgℂ_supp
   obtain ⟨_, hFg2_int, hplanch_g⟩ := integral_norm_sq_fourier_eq hgℂ_int hgℂ_mem
   have hFg_norm1 : ∫ t, ‖𝓕 gℂ t‖ ^ 2 ∂volume = 1 := by
     rw [hplanch_g]; simpa [gℂ, Complex.norm_real, Real.norm_of_nonneg (hg_nn _)] using hg_norm
@@ -179,36 +186,36 @@ private lemma fejerMeasure_closedBall_ge_un_bound {d : ℕ}
       pow_le_one₀ (by positivity) ((inv_le_one_iff₀).mpr (Or.inr (by linarith [norm_nonneg t])))
     exact hdec.trans (mul_le_of_le_one_right (le_max_right _ _) h1)
   have hterm_eq : ∀ l₂ : Λ,
-      ∫ z, ‖𝓕 (fun x ↦ un_fun x * (g (x - z) : ℂ)) (l₂.1 - l₁.1)‖ ^ 2 ∂volume =
-        ∫ t, ‖𝓕 un_fun (t + (l₂.1 - l₁.1))‖ ^ 2 * ‖𝓕 gℂ t‖ ^ 2 ∂volume := fun l₂ ↦
-    (fourier_mul_shift_planch_z hg_cd hg_supp hg_neg h_un_int h_un_mem (l₂.1 - l₁.1)).2
+      ∫ z, ‖𝓕 (fun x ↦ un_fun x * (g (x - z) : ℂ)) (l₂.val - l₁.val)‖ ^ 2 ∂volume =
+        ∫ t, ‖𝓕 un_fun (t + (l₂.val - l₁.val))‖ ^ 2 * ‖𝓕 gℂ t‖ ^ 2 ∂volume := fun l₂ ↦
+    (fourier_mul_shift_planch_z hg_cd hg_supp hg_neg h_un_int h_un_mem (l₂.val - l₁.val)).2
   simp_rw [hterm_eq]
   have hfin_u : ∀ F : Finset Λ,
-      ∑ l₂ ∈ F, ∫ t, ‖𝓕 un_fun (t + (l₂.1 - l₁.1))‖ ^ 2 * ‖𝓕 gℂ t‖ ^ 2 ∂volume ≤
+      ∑ l₂ ∈ F, ∫ t, ‖𝓕 un_fun (t + (l₂.val - l₁.val))‖ ^ 2 * ‖𝓕 gℂ t‖ ^ 2 ∂volume ≤
         C_u * ∫ x, ‖un_fun x‖ ^ 2 ∂volume := fun F ↦ by
     have hint_l : ∀ l₂ ∈ F,
-        Integrable (fun t ↦ ‖𝓕 un_fun (t + (l₂.1 - l₁.1))‖ ^ 2 * ‖𝓕 gℂ t‖ ^ 2) volume :=
+        Integrable (fun t ↦ ‖𝓕 un_fun (t + (l₂.val - l₁.val))‖ ^ 2 * ‖𝓕 gℂ t‖ ^ 2) volume :=
       fun l₂ _ ↦ fejerMeasure_closedBall_ge_integrable_prod hgℂ_int hFg_bdd h_un_int h_un_mem
-        (l₂.1 - l₁.1)
-    calc ∑ l₂ ∈ F, ∫ t, ‖𝓕 un_fun (t + (l₂.1 - l₁.1))‖ ^ 2 * ‖𝓕 gℂ t‖ ^ 2 ∂volume
-        = ∫ t, ∑ l₂ ∈ F, ‖𝓕 un_fun (t + (l₂.1 - l₁.1))‖ ^ 2 * ‖𝓕 gℂ t‖ ^ 2 ∂volume :=
+        (l₂.val - l₁.val)
+    calc ∑ l₂ ∈ F, ∫ t, ‖𝓕 un_fun (t + (l₂.val - l₁.val))‖ ^ 2 * ‖𝓕 gℂ t‖ ^ 2 ∂volume
+        = ∫ t, ∑ l₂ ∈ F, ‖𝓕 un_fun (t + (l₂.val - l₁.val))‖ ^ 2 * ‖𝓕 gℂ t‖ ^ 2 ∂volume :=
           (integral_finsetSum F hint_l).symm
       _ ≤ ∫ t, (C_u * ∫ x, ‖un_fun x‖ ^ 2 ∂volume) * ‖𝓕 gℂ t‖ ^ 2 ∂volume := by
           refine integral_mono (integrable_finsetSum F hint_l)
             (hFg2_int.const_mul _) fun t ↦ ?_
           rw [← Finset.sum_mul]
           refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
-          have hshift : ∑ l₂ ∈ F, ‖𝓕 un_fun (t + (l₂.1 - l₁.1))‖ ^ 2 =
-              ∑ l₂ ∈ F, ‖𝓕 un_fun (l₂.1 + (t - l₁.1))‖ ^ 2 :=
+          have hshift : ∑ l₂ ∈ F, ‖𝓕 un_fun (t + (l₂.val - l₁.val))‖ ^ 2 =
+              ∑ l₂ ∈ F, ‖𝓕 un_fun (l₂.val + (t - l₁.val))‖ ^ 2 :=
             Finset.sum_congr rfl fun l₂ _ ↦ by congr 2; abel_nf
           rw [hshift]
-          have hts := h_u_tsum un_fun h_un_int h_un_mem h_un_supp (t - l₁.1)
+          have hts := h_u_tsum un_fun h_un_int h_un_mem h_un_supp (t - l₁.val)
           exact (hts.1.sum_le_tsum F fun _ _ ↦ sq_nonneg _).trans hts.2
       _ = (C_u * ∫ x, ‖un_fun x‖ ^ 2 ∂volume) * ∫ t, ‖𝓕 gℂ t‖ ^ 2 ∂volume :=
           integral_const_mul _ _
       _ = C_u * ∫ x, ‖un_fun x‖ ^ 2 ∂volume := by rw [hFg_norm1, mul_one]
   have hsumm : Summable fun l₂ : Λ ↦
-      ∫ t, ‖𝓕 un_fun (t + (l₂.1 - l₁.1))‖ ^ 2 * ‖𝓕 gℂ t‖ ^ 2 ∂volume :=
+      ∫ t, ‖𝓕 un_fun (t + (l₂.val - l₁.val))‖ ^ 2 * ‖𝓕 gℂ t‖ ^ 2 ∂volume :=
     summable_of_sum_le (fun _ ↦ integral_nonneg fun _ ↦ by positivity) hfin_u
   exact ⟨hsumm, hsumm.tsum_le_of_sum_le hfin_u⟩
 
@@ -238,7 +245,7 @@ private lemma fejerMeasure_closedBall_ge_hn_decay {d : ℕ}
   have h_hn_int : Integrable hn_fun volume :=
     h_hn_cd.continuous.integrable_of_hasCompactSupport h_hn_supp
   have h_hn_mem : MemLp hn_fun 2 volume :=
-    memLp_two_of_continuous_hasCompactSupport h_hn_cd.continuous h_hn_supp
+    h_hn_cd.continuous.memLp_of_hasCompactSupport h_hn_supp
   obtain ⟨C_h0, hC_h0⟩ :=
     TauCeti.exists_one_add_norm_pow_mul_norm_fourier_le h_hn_cd h_hn_supp (d + 2)
   let C_h : ℝ := max C_h0 0
@@ -294,11 +301,8 @@ private lemma fejerMeasure_closedBall_ge_approx {d : ℕ}
       ∫ x, ‖un_fun x‖ ^ 2 ∂volume < err_thresh := by
   let u₀ : EuclideanSpace ℝ (Fin d) → ℝ := Ω.indicator fun _ ↦ 1
   have hu₀_int : Integrable u₀ volume := (integrableOn_const hfin.ne).integrable_indicator hmeas
-  have hu₀_mem : MemLp u₀ 2 volume := by
-    rw [MemLp, eLpNorm_indicator_eq_eLpNorm_restrict hmeas.nullMeasurableSet,
-      eLpNorm_const' (1 : ℝ) (by norm_num) ENNReal.ofNat_ne_top, Real.eNorm_of_nonneg zero_le_one,
-      ENNReal.ofReal_one, one_mul, Measure.restrict_apply_univ]
-    exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hfin.ne
+  have hu₀_mem : MemLp u₀ 2 volume :=
+    memLp_indicator_const 2 hmeas.nullMeasurableSet 1 (Or.inr hfin.ne)
   let ρ : ℕ → ContDiffBump (0 : EuclideanSpace ℝ (Fin d)) := ContDiffBump.shrinking zero_lt_one
   have hρ_tend : Tendsto (fun n ↦ (ρ n).rOut) atTop (𝓝 0) := by
     simp_rw [ρ, ContDiffBump.rOut_shrinking]
@@ -325,7 +329,7 @@ private lemma fejerMeasure_closedBall_ge_approx {d : ℕ}
     have hn_supp : HasCompactSupport (h_n n) :=
       (ρ n).hasCompactSupport_normed.convolution _ hu₀_supp
     have hn_mem : MemLp (h_n n) 2 volume :=
-      memLp_two_of_continuous_hasCompactSupport hn_cd.continuous hn_supp
+      hn_cd.continuous.memLp_of_hasCompactSupport hn_supp
     have hn_diff_mem := hn_mem.sub hu₀_mem
     have hlt := hn_diff_mem.eLpNorm_lt_top
     rw [eLpNorm_eq_eLpNorm' (by norm_num) ENNReal.ofNat_ne_top hn_diff_mem.aestronglyMeasurable,
@@ -361,7 +365,7 @@ private lemma fejerMeasure_closedBall_ge_approx {d : ℕ}
   have h_hn_int : Integrable hn_fun volume :=
     h_hn_cd.continuous.integrable_of_hasCompactSupport h_hn_supp
   have h_hn_mem : MemLp hn_fun 2 volume :=
-    memLp_two_of_continuous_hasCompactSupport h_hn_cd.continuous h_hn_supp
+    h_hn_cd.continuous.memLp_of_hasCompactSupport h_hn_supp
   have h_un_int : Integrable un_fun volume := (hu₀_int.ofReal).sub h_hn_int
   have h_un_mem : MemLp un_fun 2 volume := (hu₀_mem.ofReal).sub h_hn_mem
   have h_un_supp :
@@ -408,9 +412,9 @@ private lemma fejerMeasure_closedBall_ge_row {d : ℕ}
     {C_u C_hg ε₁ : ℝ} (hC_u : 0 ≤ C_u) (hC_hg : 0 ≤ C_hg) (hε₁ : 0 < ε₁)
     (h_un_bound : ∀ l₁ : Λ,
       Summable (fun l₂ : Λ ↦
-        ∫ z, ‖𝓕 (fun x ↦ un_fun x * (g (x - z) : ℂ)) (l₂.1 - l₁.1)‖ ^ 2 ∂volume) ∧
+        ∫ z, ‖𝓕 (fun x ↦ un_fun x * (g (x - z) : ℂ)) (l₂.val - l₁.val)‖ ^ 2 ∂volume) ∧
       ∑' l₂ : Λ,
-        ∫ z, ‖𝓕 (fun x ↦ un_fun x * (g (x - z) : ℂ)) (l₂.1 - l₁.1)‖ ^ 2 ∂volume ≤
+        ∫ z, ‖𝓕 (fun x ↦ un_fun x * (g (x - z) : ℂ)) (l₂.val - l₁.val)‖ ^ 2 ∂volume ≤
         C_u * ∫ x, ‖un_fun x‖ ^ 2 ∂volume)
     (h_hn_point : ∀ ξ : EuclideanSpace ℝ (Fin d),
       ∫ z, ‖𝓕 (fun x ↦ hn_fun x * (g (x - z) : ℂ)) ξ‖ ^ 2 ∂volume ≤
@@ -419,29 +423,26 @@ private lemma fejerMeasure_closedBall_ge_row {d : ℕ}
     (hparseval_u : ∀ l₁ : Λ,
       Summable (fun l₂ : Λ ↦
         ∫ z, ‖𝓕 (fun x ↦ Ω.indicator (fun _ ↦ (1 : ℂ)) x * (g (x - z) : ℂ))
-          (l₂.1 - l₁.1)‖ ^ 2 ∂volume) ∧
+          (l₂.val - l₁.val)‖ ^ 2 ∂volume) ∧
       ∑' l₂ : Λ,
         ∫ z, ‖𝓕 (fun x ↦ Ω.indicator (fun _ ↦ (1 : ℂ)) x * (g (x - z) : ℂ))
-          (l₂.1 - l₁.1)‖ ^ 2 ∂volume = volume.real Ω ^ 2)
+          (l₂.val - l₁.val)‖ ^ 2 ∂volume = volume.real Ω ^ 2)
     {M_tail k : ℕ} (hk_M : M_tail ≤ k)
     (hM_tail : ∀ ξ : EuclideanSpace ℝ (Fin d),
-      (∑' l : Λ, if (M_tail : ℝ) ≤ ‖ξ - l.1‖ then (1 + ‖ξ - l.1‖)⁻¹ ^ (d + 2) else 0) <
+      (∑' l : Λ, if (M_tail : ℝ) ≤ ‖ξ - l.val‖ then (1 + ‖ξ - l.val‖)⁻¹ ^ (d + 2) else 0) <
         ε₁ / (4 * C_hg + 1))
     {R_k : ℝ} {A_in A : Finset Λ}
-    (hA_in_mem : ∀ l ∈ A_in, ‖l.1‖ ≤ R_k - (k + 1 : ℝ))
-    (hA_not_mem : ∀ l ∉ A, R_k < ‖l.1‖)
+    (hA_in_mem : ∀ l ∈ A_in, ‖l.val‖ ≤ R_k - (k + 1 : ℝ))
+    (hA_not_mem : ∀ l ∉ A, R_k < ‖l.val‖)
     {l₁ : Λ} (hl₁ : l₁ ∈ A_in) :
     volume.real Ω ^ 2 - ε₁ ≤
       ∑ l₂ ∈ A,
         ∫ z, ‖𝓕 (fun x ↦ Ω.indicator (fun _ ↦ (1 : ℂ)) x * (g (x - z) : ℂ))
-          (l₂.1 - l₁.1)‖ ^ 2 ∂volume := by
+          (l₂.val - l₁.val)‖ ^ 2 ∂volume := by
   let u : EuclideanSpace ℝ (Fin d) → ℂ := Ω.indicator fun _ ↦ 1
   have hu_int : Integrable u volume := (integrableOn_const hfin.ne).integrable_indicator hmeas
-  have hu_mem : MemLp u 2 volume := by
-    rw [MemLp, eLpNorm_indicator_eq_eLpNorm_restrict hmeas.nullMeasurableSet,
-      eLpNorm_const' (1 : ℂ) (by norm_num) ENNReal.ofNat_ne_top, eNorm_one, one_mul,
-      Measure.restrict_apply_univ]
-    exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hfin.ne
+  have hu_mem : MemLp u 2 volume :=
+    memLp_indicator_const 2 hmeas.nullMeasurableSet 1 (Or.inr hfin.ne)
   let H := fun (v : EuclideanSpace ℝ (Fin d) → ℂ) (ξ z : EuclideanSpace ℝ (Fin d)) ↦
     𝓕 (fun x ↦ v x * (g (x - z) : ℂ)) ξ
   have hHg_int : ∀ (v : EuclideanSpace ℝ (Fin d) → ℂ), Integrable v volume →
@@ -480,104 +481,104 @@ private lemma fejerMeasure_closedBall_ge_row {d : ℕ}
       pow_le_pow_left₀ (norm_nonneg _) htri 2
     nlinarith [sq_nonneg (‖H hn_fun ξ z‖ - ‖H un_fun ξ z‖)]
   obtain ⟨⟨C_a, _, h_a⟩, _⟩ := annulus_sum_inv_norm_pow_le_of_separated hδ hsep
-  have hsumm_u : Summable fun l₂ : Λ ↦ ∫ z, ‖H u (l₂.1 - l₁.1) z‖ ^ 2 ∂volume :=
+  have hsumm_u : Summable fun l₂ : Λ ↦ ∫ z, ‖H u (l₂.val - l₁.val) z‖ ^ 2 ∂volume :=
     (hparseval_u l₁).1
-  have hsumm_un : Summable fun l₂ : Λ ↦ ∫ z, ‖H un_fun (l₂.1 - l₁.1) z‖ ^ 2 ∂volume :=
+  have hsumm_un : Summable fun l₂ : Λ ↦ ∫ z, ‖H un_fun (l₂.val - l₁.val) z‖ ^ 2 ∂volume :=
     (h_un_bound l₁).1
   have hsumm_hn_tail : Summable fun l₂ : Λ ↦
-      if l₂ ∈ A then 0 else ∫ z, ‖H hn_fun (l₂.1 - l₁.1) z‖ ^ 2 ∂volume := by
-    refine ((h_a l₁.1).1.mul_left C_hg).of_nonneg_of_le (fun _ ↦ by
+      if l₂ ∈ A then 0 else ∫ z, ‖H hn_fun (l₂.val - l₁.val) z‖ ^ 2 ∂volume := by
+    refine ((h_a l₁.val).1.mul_left C_hg).of_nonneg_of_le (fun _ ↦ by
       split_ifs <;> [exact le_rfl; exact integral_nonneg fun _ ↦ sq_nonneg _]) (fun l₂ ↦ ?_)
     split_ifs
     · positivity
-    · rw [← norm_sub_rev l₂.1 l₁.1] at *
-      simpa [norm_sub_rev] using h_hn_point (l₂.1 - l₁.1)
+    · rw [← norm_sub_rev l₂.val l₁.val] at *
+      simpa [norm_sub_rev] using h_hn_point (l₂.val - l₁.val)
   have hsumm_un_tail : Summable fun l₂ : Λ ↦
-      if l₂ ∈ A then 0 else ∫ z, ‖H un_fun (l₂.1 - l₁.1) z‖ ^ 2 ∂volume :=
+      if l₂ ∈ A then 0 else ∫ z, ‖H un_fun (l₂.val - l₁.val) z‖ ^ 2 ∂volume :=
     hsumm_un.of_nonneg_of_le (fun _ ↦ by
       split_ifs <;> [exact le_rfl; exact integral_nonneg fun _ ↦ sq_nonneg _])
       (fun _ ↦ by split_ifs <;> [exact integral_nonneg fun _ ↦ sq_nonneg _; exact le_rfl])
   have hsumm_u_tail : Summable fun l₂ : Λ ↦
-      if l₂ ∈ A then 0 else ∫ z, ‖H u (l₂.1 - l₁.1) z‖ ^ 2 ∂volume :=
+      if l₂ ∈ A then 0 else ∫ z, ‖H u (l₂.val - l₁.val) z‖ ^ 2 ∂volume :=
     hsumm_u.of_nonneg_of_le (fun _ ↦ by
       split_ifs <;> [exact le_rfl; exact integral_nonneg fun _ ↦ sq_nonneg _])
       (fun _ ↦ by split_ifs <;> [exact integral_nonneg fun _ ↦ sq_nonneg _; exact le_rfl])
   have htail_hn : (∑' l₂ : Λ, if l₂ ∈ A then 0 else
-      ∫ z, ‖H hn_fun (l₂.1 - l₁.1) z‖ ^ 2 ∂volume) ≤ ε₁ / 4 := by
+      ∫ z, ‖H hn_fun (l₂.val - l₁.val) z‖ ^ 2 ∂volume) ≤ ε₁ / 4 := by
     have hsumm_ind : Summable fun l₂ : Λ ↦
-        if (M_tail : ℝ) ≤ ‖l₁.1 - l₂.1‖ then (1 + ‖l₁.1 - l₂.1‖)⁻¹ ^ (d + 2) else 0 :=
-      (h_a l₁.1).1.of_nonneg_of_le (fun _ ↦ by split_ifs <;> positivity)
+        if (M_tail : ℝ) ≤ ‖l₁.val - l₂.val‖ then (1 + ‖l₁.val - l₂.val‖)⁻¹ ^ (d + 2) else 0 :=
+      (h_a l₁.val).1.of_nonneg_of_le (fun _ ↦ by split_ifs <;> positivity)
         (fun l₂ ↦ by split_ifs <;> [exact le_rfl; positivity])
     have hterm_le : ∀ l₂ : Λ, (if l₂ ∈ A then (0 : ℝ) else
-        ∫ z, ‖H hn_fun (l₂.1 - l₁.1) z‖ ^ 2 ∂volume) ≤ C_hg *
-        (if (M_tail : ℝ) ≤ ‖l₁.1 - l₂.1‖ then (1 + ‖l₁.1 - l₂.1‖)⁻¹ ^ (d + 2) else 0) := by
+        ∫ z, ‖H hn_fun (l₂.val - l₁.val) z‖ ^ 2 ∂volume) ≤ C_hg *
+        (if (M_tail : ℝ) ≤ ‖l₁.val - l₂.val‖ then (1 + ‖l₁.val - l₂.val‖)⁻¹ ^ (d + 2) else 0) := by
       intro l₂
-      by_cases hA : l₂ ∈ A <;> by_cases hM : (M_tail : ℝ) ≤ ‖l₁.1 - l₂.1‖ <;>
+      by_cases hA : l₂ ∈ A <;> by_cases hM : (M_tail : ℝ) ≤ ‖l₁.val - l₂.val‖ <;>
         simp only [hA, hM, ↓reduceIte]
       · positivity
       · positivity
       · exact (h_hn_point _).trans_eq (by rw [norm_sub_rev])
       · exfalso; apply hM
-        have h1 : ‖l₁.1‖ ≤ R_k - (k + 1 : ℝ) := hA_in_mem l₁ hl₁
-        have h2 : R_k < ‖l₂.1‖ := hA_not_mem l₂ hA
-        have htri : ‖l₂.1‖ ≤ ‖l₁.1‖ + ‖l₁.1 - l₂.1‖ := by
-          simpa using norm_sub_le l₁.1 (l₁.1 - l₂.1)
+        have h1 : ‖l₁.val‖ ≤ R_k - (k + 1 : ℝ) := hA_in_mem l₁ hl₁
+        have h2 : R_k < ‖l₂.val‖ := hA_not_mem l₂ hA
+        have htri : ‖l₂.val‖ ≤ ‖l₁.val‖ + ‖l₁.val - l₂.val‖ := by
+          simpa using norm_sub_le l₁.val (l₁.val - l₂.val)
         have hk1 : (M_tail : ℝ) ≤ (k + 1 : ℝ) := by exact_mod_cast hk_M.trans (Nat.le_succ k)
         linarith
-    calc (∑' l₂ : Λ, if l₂ ∈ A then 0 else ∫ z, ‖H hn_fun (l₂.1 - l₁.1) z‖ ^ 2 ∂volume)
-        ≤ ∑' l₂ : Λ, C_hg * (if (M_tail : ℝ) ≤ ‖l₁.1 - l₂.1‖ then
-            (1 + ‖l₁.1 - l₂.1‖)⁻¹ ^ (d + 2) else 0) :=
+    calc (∑' l₂ : Λ, if l₂ ∈ A then 0 else ∫ z, ‖H hn_fun (l₂.val - l₁.val) z‖ ^ 2 ∂volume)
+        ≤ ∑' l₂ : Λ, C_hg * (if (M_tail : ℝ) ≤ ‖l₁.val - l₂.val‖ then
+            (1 + ‖l₁.val - l₂.val‖)⁻¹ ^ (d + 2) else 0) :=
           hsumm_hn_tail.tsum_le_tsum hterm_le (hsumm_ind.mul_left C_hg)
-      _ = C_hg * ∑' l₂ : Λ, (if (M_tail : ℝ) ≤ ‖l₁.1 - l₂.1‖ then
-            (1 + ‖l₁.1 - l₂.1‖)⁻¹ ^ (d + 2) else 0) := tsum_mul_left
-      _ ≤ C_hg * (ε₁ / (4 * C_hg + 1)) := by gcongr; exact (hM_tail l₁.1).le
+      _ = C_hg * ∑' l₂ : Λ, (if (M_tail : ℝ) ≤ ‖l₁.val - l₂.val‖ then
+            (1 + ‖l₁.val - l₂.val‖)⁻¹ ^ (d + 2) else 0) := tsum_mul_left
+      _ ≤ C_hg * (ε₁ / (4 * C_hg + 1)) := by gcongr; exact (hM_tail l₁.val).le
       _ ≤ ε₁ / 4 := by
           rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
           linarith
   have htail_un : (∑' l₂ : Λ, if l₂ ∈ A then 0 else
-      ∫ z, ‖H un_fun (l₂.1 - l₁.1) z‖ ^ 2 ∂volume) ≤ ε₁ / 4 := by
+      ∫ z, ‖H un_fun (l₂.val - l₁.val) z‖ ^ 2 ∂volume) ≤ ε₁ / 4 := by
     have hle_full : (∑' l₂ : Λ, if l₂ ∈ A then 0 else
-        ∫ z, ‖H un_fun (l₂.1 - l₁.1) z‖ ^ 2 ∂volume) ≤
-        ∑' l₂ : Λ, ∫ z, ‖H un_fun (l₂.1 - l₁.1) z‖ ^ 2 ∂volume :=
+        ∫ z, ‖H un_fun (l₂.val - l₁.val) z‖ ^ 2 ∂volume) ≤
+        ∑' l₂ : Λ, ∫ z, ‖H un_fun (l₂.val - l₁.val) z‖ ^ 2 ∂volume :=
       hsumm_un_tail.tsum_le_tsum (fun l₂ ↦ by
         by_cases hA : l₂ ∈ A <;> simp only [hA, ↓reduceIte]
         · exact integral_nonneg fun _ ↦ sq_nonneg _
         · exact le_rfl) hsumm_un
-    calc (∑' l₂ : Λ, if l₂ ∈ A then 0 else ∫ z, ‖H un_fun (l₂.1 - l₁.1) z‖ ^ 2 ∂volume)
-        ≤ ∑' l₂ : Λ, ∫ z, ‖H un_fun (l₂.1 - l₁.1) z‖ ^ 2 ∂volume := hle_full
+    calc (∑' l₂ : Λ, if l₂ ∈ A then 0 else ∫ z, ‖H un_fun (l₂.val - l₁.val) z‖ ^ 2 ∂volume)
+        ≤ ∑' l₂ : Λ, ∫ z, ‖H un_fun (l₂.val - l₁.val) z‖ ^ 2 ∂volume := hle_full
       _ ≤ C_u * ∫ x, ‖un_fun x‖ ^ 2 ∂volume := (h_un_bound l₁).2
       _ ≤ C_u * (ε₁ / (4 * C_u + 1)) := mul_le_mul_of_nonneg_left hun_err.le hC_u
       _ ≤ ε₁ / 4 := by
           rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
           linarith
   have htail_u : (∑' l₂ : Λ, if l₂ ∈ A then 0 else
-      ∫ z, ‖H u (l₂.1 - l₁.1) z‖ ^ 2 ∂volume) ≤ ε₁ := by
+      ∫ z, ‖H u (l₂.val - l₁.val) z‖ ^ 2 ∂volume) ≤ ε₁ := by
     have hle_sum : (∑' l₂ : Λ, if l₂ ∈ A then 0 else
-          ∫ z, ‖H u (l₂.1 - l₁.1) z‖ ^ 2 ∂volume) ≤
-        2 * (∑' l₂ : Λ, if l₂ ∈ A then 0 else ∫ z, ‖H hn_fun (l₂.1 - l₁.1) z‖ ^ 2 ∂volume) +
+          ∫ z, ‖H u (l₂.val - l₁.val) z‖ ^ 2 ∂volume) ≤
+        2 * (∑' l₂ : Λ, if l₂ ∈ A then 0 else ∫ z, ‖H hn_fun (l₂.val - l₁.val) z‖ ^ 2 ∂volume) +
           2 * (∑' l₂ : Λ, if l₂ ∈ A then 0 else
-            ∫ z, ‖H un_fun (l₂.1 - l₁.1) z‖ ^ 2 ∂volume) := by
+            ∫ z, ‖H un_fun (l₂.val - l₁.val) z‖ ^ 2 ∂volume) := by
       rw [← tsum_mul_left, ← tsum_mul_left,
         ← Summable.tsum_add (hsumm_hn_tail.mul_left 2) (hsumm_un_tail.mul_left 2)]
       refine hsumm_u_tail.tsum_le_tsum (fun l₂ ↦ ?_)
         ((hsumm_hn_tail.mul_left 2).add (hsumm_un_tail.mul_left 2))
       split_ifs <;> [norm_num; exact hHu_split _]
     linarith
-  have hsplit_u : ∑' l₂ : Λ, ∫ z, ‖H u (l₂.1 - l₁.1) z‖ ^ 2 ∂volume =
-      (∑ l₂ ∈ A, ∫ z, ‖H u (l₂.1 - l₁.1) z‖ ^ 2 ∂volume) +
-        ∑' l₂ : Λ, if l₂ ∈ A then 0 else ∫ z, ‖H u (l₂.1 - l₁.1) z‖ ^ 2 ∂volume := by
+  have hsplit_u : ∑' l₂ : Λ, ∫ z, ‖H u (l₂.val - l₁.val) z‖ ^ 2 ∂volume =
+      (∑ l₂ ∈ A, ∫ z, ‖H u (l₂.val - l₁.val) z‖ ^ 2 ∂volume) +
+        ∑' l₂ : Λ, if l₂ ∈ A then 0 else ∫ z, ‖H u (l₂.val - l₁.val) z‖ ^ 2 ∂volume := by
     have hsumm_in : Summable fun l₂ : Λ ↦
-        if l₂ ∈ A then ∫ z, ‖H u (l₂.1 - l₁.1) z‖ ^ 2 ∂volume else 0 :=
+        if l₂ ∈ A then ∫ z, ‖H u (l₂.val - l₁.val) z‖ ^ 2 ∂volume else 0 :=
       summable_of_ne_finset_zero (s := A) fun l₂ hl₂ ↦ by simp [hl₂]
-    calc ∑' l₂ : Λ, ∫ z, ‖H u (l₂.1 - l₁.1) z‖ ^ 2 ∂volume
-        = ∑' l₂ : Λ, ((if l₂ ∈ A then ∫ z, ‖H u (l₂.1 - l₁.1) z‖ ^ 2 ∂volume else 0) +
-            (if l₂ ∈ A then 0 else ∫ z, ‖H u (l₂.1 - l₁.1) z‖ ^ 2 ∂volume)) :=
+    calc ∑' l₂ : Λ, ∫ z, ‖H u (l₂.val - l₁.val) z‖ ^ 2 ∂volume
+        = ∑' l₂ : Λ, ((if l₂ ∈ A then ∫ z, ‖H u (l₂.val - l₁.val) z‖ ^ 2 ∂volume else 0) +
+            (if l₂ ∈ A then 0 else ∫ z, ‖H u (l₂.val - l₁.val) z‖ ^ 2 ∂volume)) :=
           tsum_congr fun l₂ ↦ by by_cases hl₂ : l₂ ∈ A <;> simp [hl₂]
-      _ = (∑' l₂ : Λ, if l₂ ∈ A then ∫ z, ‖H u (l₂.1 - l₁.1) z‖ ^ 2 ∂volume else 0) +
-            ∑' l₂ : Λ, if l₂ ∈ A then 0 else ∫ z, ‖H u (l₂.1 - l₁.1) z‖ ^ 2 ∂volume :=
+      _ = (∑' l₂ : Λ, if l₂ ∈ A then ∫ z, ‖H u (l₂.val - l₁.val) z‖ ^ 2 ∂volume else 0) +
+            ∑' l₂ : Λ, if l₂ ∈ A then 0 else ∫ z, ‖H u (l₂.val - l₁.val) z‖ ^ 2 ∂volume :=
           Summable.tsum_add hsumm_in hsumm_u_tail
-      _ = (∑ l₂ ∈ A, ∫ z, ‖H u (l₂.1 - l₁.1) z‖ ^ 2 ∂volume) +
-            ∑' l₂ : Λ, if l₂ ∈ A then 0 else ∫ z, ‖H u (l₂.1 - l₁.1) z‖ ^ 2 ∂volume := by
+      _ = (∑ l₂ ∈ A, ∫ z, ‖H u (l₂.val - l₁.val) z‖ ^ 2 ∂volume) +
+            ∑' l₂ : Λ, if l₂ ∈ A then 0 else ∫ z, ‖H u (l₂.val - l₁.val) z‖ ^ 2 ∂volume := by
           rw [tsum_eq_sum (s := A) fun l₂ hl₂ ↦ by simp [hl₂]]
           congr 1; exact Finset.sum_congr rfl fun l₂ hl₂ ↦ by simp [hl₂]
   linarith [(hparseval_u l₁).2]
@@ -591,8 +592,8 @@ private lemma fejerMeasure_closedBall_ge {d : ℕ}
     {R_k : ℕ → ℝ}
     (A_in A : ℕ → Finset Λ)
     (hA_in_sub : ∀ k, A_in k ⊆ A k)
-    (hA_in_mem : ∀ k l, l ∈ A_in k → ‖l.1‖ ≤ R_k k - (k + 1 : ℝ))
-    (hA_not_mem : ∀ k l, l ∉ A k → R_k k < ‖l.1‖)
+    (hA_in_mem : ∀ k l, l ∈ A_in k → ‖l.val‖ ≤ R_k k - (k + 1 : ℝ))
+    (hA_not_mem : ∀ k l, l ∉ A k → R_k k < ‖l.val‖)
     (hA_card_pos : ∀ k, 0 < (A k).card)
     (hA_ratio : ∀ k : ℕ, ((A k).card : ℝ) ≤ (1 + (k + 1 : ℝ)⁻¹) * ((A_in k).card : ℝ))
     {r : ℝ} (hr : 0 < r) :
@@ -636,7 +637,7 @@ private lemma fejerMeasure_closedBall_ge {d : ℕ}
   have hk_M : M_tail ≤ k := (le_max_left _ _).trans hk
   have hrow_ge : ∀ l₁ ∈ A_in k, volume.real Ω ^ 2 - ε₁ ≤
       ∑ l₂ ∈ A k, ∫ z, ‖𝓕 (fun x ↦ Ω.indicator (fun _ ↦ (1 : ℂ)) x * (g (x - z) : ℂ))
-        (l₂.1 - l₁.1)‖ ^ 2 ∂volume := fun l₁ hl₁ ↦
+        (l₂.val - l₁.val)‖ ^ 2 ∂volume := fun l₁ hl₁ ↦
     fejerMeasure_closedBall_ge_row hmeas hfin hδ hsep hg_cd hg_supp hg_neg h_hn_int h_hn_mem
       h_un_int h_un_mem hu_eq hC_u hC_hg hε₁_pos h_un_bound h_hn_point hun_err hparseval_u
       hk_M hM_tail (hA_in_mem k) (hA_not_mem k) hl₁
@@ -647,10 +648,10 @@ private lemma fejerMeasure_closedBall_ge {d : ℕ}
         = ∑ _ ∈ A_in k, (volume.real Ω ^ 2 - ε₁) := by rw [Finset.sum_const, nsmul_eq_mul]
       _ ≤ ∑ l₁ ∈ A_in k, ∑ l₂ ∈ A k,
             ∫ z, ‖𝓕 (fun x ↦ Ω.indicator (fun _ ↦ (1 : ℂ)) x * (g (x - z) : ℂ))
-              (l₂.1 - l₁.1)‖ ^ 2 ∂volume := Finset.sum_le_sum hrow_ge
+              (l₂.val - l₁.val)‖ ^ 2 ∂volume := Finset.sum_le_sum hrow_ge
       _ ≤ ∑ l₁ ∈ A k, ∑ l₂ ∈ A k,
             ∫ z, ‖𝓕 (fun x ↦ Ω.indicator (fun _ ↦ (1 : ℂ)) x * (g (x - z) : ℂ))
-              (l₂.1 - l₁.1)‖ ^ 2 ∂volume :=
+              (l₂.val - l₁.val)‖ ^ 2 ∂volume :=
           Finset.sum_le_sum_of_subset_of_nonneg (hA_in_sub k) fun _ _ _ ↦
             Finset.sum_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _
       _ ≤ ((A k).card : ℝ) * volume.real Ω ^ 2 *
@@ -716,13 +717,14 @@ private lemma vague_subseq_limit {d : ℕ}
   let extFun : (Σ N : ℕ, D N) → CompactlySupportedContinuousMap (EuclideanSpace ℝ (Fin d)) ℝ :=
     fun ⟨N, g⟩ ↦
       let fn : EuclideanSpace ℝ (Fin d) → ℝ :=
-        fun x ↦ χ_cut N x * (if hx : x ∈ B N then g.1 ⟨x, hx⟩ else 0)
+        fun x ↦ χ_cut N x * (if hx : x ∈ B N then g.val ⟨x, hx⟩ else 0)
       have hcont_B : ContinuousOn fn (B N) := by
         rw [continuousOn_iff_continuous_domRestrict]
-        refine ((χ_cut N).continuous.comp continuous_subtype_val).mul ?_
-        have heq : (B N).domRestrict (fun x ↦ if hx : x ∈ B N then g.1 ⟨x, hx⟩ else 0) = g.1 := by
-          ext p; simp [p.2]
-        simpa [heq] using g.1.continuous
+        refine ((χ_cut N).continuous.comp continuous_subtypeVal).mul ?_
+        have heq :
+            (B N).domRestrict (fun x ↦ if hx : x ∈ B N then g.val ⟨x, hx⟩ else 0) = g.val := by
+          ext p; simp [p.property]
+        simpa [heq] using g.val.continuous
       have hcont_compl : ContinuousOn fn (ball (0 : EuclideanSpace ℝ (Fin d)) (N + 2 : ℝ))ᶜ := by
         refine (continuousOn_const (c := (0 : ℝ))).congr fun x hx ↦ ?_
         have hdist : (χ_cut N).rOut ≤ dist x 0 := by
@@ -745,22 +747,22 @@ private lemma vague_subseq_limit {d : ℕ}
         exact hx this
       ⟨⟨fn, hcont⟩, hsupp⟩
   have hext_bd : ∀ (p : Σ N : ℕ, D N) (x : EuclideanSpace ℝ (Fin d)),
-      ‖extFun p x‖ ≤ ‖p.2.1‖ := fun ⟨N, g⟩ x ↦ by
-    change |χ_cut N x * (if hx : x ∈ B N then g.1 ⟨x, hx⟩ else 0)| ≤ ‖g.1‖
+      ‖extFun p x‖ ≤ ‖p.2.val‖ := fun ⟨N, g⟩ x ↦ by
+    change |χ_cut N x * (if hx : x ∈ B N then g.val ⟨x, hx⟩ else 0)| ≤ ‖g.val‖
     rw [abs_mul, abs_of_nonneg ((χ_cut N).nonneg' x)]
     by_cases hx : x ∈ B N
     · simp only [hx, ↓reduceDIte]
-      calc χ_cut N x * |g.1 ⟨x, hx⟩|
-          ≤ 1 * ‖g.1‖ := mul_le_mul (χ_cut N).le_one
-            ((ContinuousMap.norm_le g.1 (norm_nonneg g.1)).mp le_rfl ⟨x, hx⟩)
+      calc χ_cut N x * |g.val ⟨x, hx⟩|
+          ≤ 1 * ‖g.val‖ := mul_le_mul (χ_cut N).le_one
+            ((ContinuousMap.norm_le g.val (norm_nonneg g.val)).mp le_rfl ⟨x, hx⟩)
             (abs_nonneg _) zero_le_one
-        _ = ‖g.1‖ := one_mul _
+        _ = ‖g.val‖ := one_mul _
     · simp [hx, norm_nonneg]
   have hext_zero : ∀ (p : Σ N : ℕ, D N) (x : EuclideanSpace ℝ (Fin d)),
       x ∉ B p.1 → extFun p x = 0 := fun ⟨N, g⟩ x hx ↦ by
-    change χ_cut N x * (if h : x ∈ B N then g.1 ⟨x, h⟩ else 0) = 0
+    change χ_cut N x * (if h : x ∈ B N then g.val ⟨x, h⟩ else 0) = 0
     simp [hx]
-  let I_seq : ℕ → (p : Σ N : ℕ, D N) → closedBall (0 : ℝ) (C p.1 * ‖p.2.1‖) := fun k p ↦
+  let I_seq : ℕ → (p : Σ N : ℕ, D N) → closedBall (0 : ℝ) (C p.1 * ‖p.2.val‖) := fun k p ↦
     ⟨∫ x, extFun p x ∂(ν k), by
       rw [mem_closedBall, dist_zero_right, Real.norm_eq_abs]
       have hset : ∫ x, extFun p x ∂(ν k) = ∫ x in B p.1, extFun p x ∂(ν k) :=
@@ -771,16 +773,16 @@ private lemma vague_subseq_limit {d : ℕ}
         (extFun p).continuous.continuousOn.integrableOn_compact (isCompact_closedBall 0 _)
       calc ‖∫ x in B p.1, extFun p x ∂(ν k)‖
           ≤ ∫ x in B p.1, ‖extFun p x‖ ∂(ν k) := norm_integral_le_integral_norm _
-        _ ≤ ∫ _ in B p.1, ‖p.2.1‖ ∂(ν k) :=
+        _ ≤ ∫ _ in B p.1, ‖p.2.val‖ ∂(ν k) :=
             integral_mono hint_B.norm
               (integrableOn_const (isCompact_closedBall 0 _).measure_lt_top.ne) (hext_bd p)
-        _ = (ν k (B p.1)).toReal * ‖p.2.1‖ := by
+        _ = (ν k (B p.1)).toReal * ‖p.2.val‖ := by
             rw [setIntegral_const, smul_eq_mul, measureReal_def]
-        _ ≤ C p.1 * ‖p.2.1‖ := mul_le_mul_of_nonneg_right hmeas_B (norm_nonneg _)⟩
+        _ ≤ C p.1 * ‖p.2.val‖ := mul_le_mul_of_nonneg_right hmeas_B (norm_nonneg _)⟩
   obtain ⟨a_lim, φ, hφ_mono, hφ_tend⟩ := SeqCompactSpace.tendsto_subseq I_seq
   have hconv_p : ∀ p : Σ N : ℕ, D N,
-      Tendsto (fun j ↦ ∫ x, extFun p x ∂(ν (φ j))) atTop (𝓝 (a_lim p).1) := fun p ↦
-    (continuous_subtype_val.tendsto (a_lim p)).comp
+      Tendsto (fun j ↦ ∫ x, extFun p x ∂(ν (φ j))) atTop (𝓝 (a_lim p).val) := fun p ↦
+    (continuous_subtypeVal.tendsto (a_lim p)).comp
       ((continuous_apply p).tendsto a_lim |>.comp hφ_tend)
   have hcauchy_all : ∀ f : CompactlySupportedContinuousMap (EuclideanSpace ℝ (Fin d)) ℝ,
       CauchySeq (fun j ↦ ∫ x, f x ∂(ν (φ j))) := by
@@ -930,13 +932,13 @@ theorem IsSpectralSet.weaklyTilesComplement {d : ℕ}
     simp only [A_in, A, Finset.mem_subtype, Set.Finite.mem_toFinset, Set.mem_inter_iff,
       mem_closedBall, dist_zero_right] at hl ⊢
     exact ⟨hl.1, hl.2.trans (by linarith)⟩
-  have hA_in_mem : ∀ k l, l ∈ A_in k → ‖l.1‖ ≤ R_k k - (k + 1 : ℝ) := fun k l hl ↦ by
+  have hA_in_mem : ∀ k l, l ∈ A_in k → ‖l.val‖ ≤ R_k k - (k + 1 : ℝ) := fun k l hl ↦ by
     simp only [A_in, Finset.mem_subtype, Set.Finite.mem_toFinset, Set.mem_inter_iff,
       mem_closedBall, dist_zero_right] at hl
     exact hl.2
-  have hA_not_mem : ∀ k l, l ∉ A k → R_k k < ‖l.1‖ := fun k l hl ↦ by
+  have hA_not_mem : ∀ k l, l ∉ A k → R_k k < ‖l.val‖ := fun k l hl ↦ by
     simp only [A, Finset.mem_subtype, Set.Finite.mem_toFinset, Set.mem_inter_iff,
-      mem_closedBall, dist_zero_right, l.2, true_and, not_le] at hl
+      mem_closedBall, dist_zero_right, l.property, true_and, not_le] at hl
     exact hl
   have h_card_eq : ∀ (r : ℝ) (hr : 0 ≤ r),
       (((hpack 0 r hr).1.toFinset).subtype (· ∈ Λ)).card = (Λ ∩ closedBall 0 r).ncard := by
@@ -945,7 +947,7 @@ theorem IsSpectralSet.weaklyTilesComplement {d : ℕ}
     have himg : S.image Subtype.val = (hpack 0 r hr).1.toFinset := by
       ext x; simp only [Finset.mem_image, S, Finset.mem_subtype, Set.Finite.mem_toFinset,
         Set.mem_inter_iff]
-      exact ⟨fun ⟨l, hl, h⟩ ↦ h ▸ ⟨l.2, hl.2⟩, fun hx ↦ ⟨⟨x, hx.1⟩, hx, rfl⟩⟩
+      exact ⟨fun ⟨l, hl, h⟩ ↦ h ▸ ⟨l.property, hl.2⟩, fun hx ↦ ⟨⟨x, hx.1⟩, hx, rfl⟩⟩
     rw [← Finset.card_image_of_injective S Subtype.coe_injective, himg, ← Set.ncard_coe_finset,
       Set.Finite.coe_toFinset]
   have hA_card_pos : ∀ k, 0 < (A k).card := fun k ↦ by

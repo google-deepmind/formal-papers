@@ -63,6 +63,11 @@ natural numbers with squarefree $b$, building on `PaperLib.Nat.IsRFull` from
   `PaperLib.Nat.powerfulSquarePart_seventyTwo`, `PaperLib.Nat.squarefreeCore_twentyFour`,
   `PaperLib.Nat.squarePart_twentyFour`, `PaperLib.Nat.not_isRFull_two_twentyFour`: concrete
   benchmark decompositions
+
+## References
+
+* Tsz Ho Chan, *Arithmetic progressions among powerful numbers*, arXiv:2210.00281 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,8 +103,8 @@ private lemma factorization_eq_squarefreeCore_add_two_mul {n : ℕ} (hn : n ≠ 
     pow_ne_zero 2 (squareRootPart_pos (Nat.pos_of_ne_zero hn)).ne'
   refine ⟨?_, (squarefree_squarefreeCore hn).natFactorization_le_one p⟩
   conv_lhs => rw [← squarefreeCore_mul_sq_squareRootPart n]
-  rw [Nat.factorization_mul hsfc hsrp, Finsupp.add_apply, Nat.factorization_pow,
-    Finsupp.smul_apply, smul_eq_mul]
+  rw [Nat.factorization_mul hsfc hsrp, add_apply, Nat.factorization_pow,
+    smul_apply, smul_eq_mul]
 
 /-- Prime-factorization formula for `Nat.squarefreeCore`: at every `p : ℕ`, the multiplicity of `p`
 in `squarefreeCore n` equals `n.factorization p % 2`. -/
@@ -419,8 +424,8 @@ theorem factorization_powerfulSquarePart {n : ℕ} (hn : IsRFull 2 n) (p : ℕ) 
   have hfac : n.factorization p =
       2 * (powerfulSquarePart n).factorization p + 3 * (squarefreeCore n).factorization p := by
     conv_lhs => rw [← powerfulSquarePart_sq_mul_squarefreeCore_cube hn]
-    rw [Nat.factorization_mul ha0 hb0, Finsupp.add_apply, Nat.factorization_pow,
-      Nat.factorization_pow, Finsupp.smul_apply, Finsupp.smul_apply, smul_eq_mul, smul_eq_mul]
+    rw [Nat.factorization_mul ha0 hb0, add_apply, Nat.factorization_pow,
+      Nat.factorization_pow, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul]
   omega
 
 /-- A positive natural number `n` is powerful (`2`-full) if and only if `n = a ^ 2 * b ^ 3` for
@@ -600,10 +605,10 @@ theorem le_three_mul_factorization_mul_of_pow_dvd_sq_mul_cube {a b p δ : ℕ}
   have hprod0 : a ^ 2 * b ^ 3 ≠ 0 := (mul_pos (pow_pos ha 2) (pow_pos hb 3)).ne'
   have hle : δ ≤ (a ^ 2 * b ^ 3).factorization p :=
     (hp.pow_dvd_iff_le_factorization hprod0).mp hdvd
-  rw [Nat.factorization_mul (pow_ne_zero 2 ha.ne') (pow_ne_zero 3 hb.ne'), Finsupp.add_apply,
-    Nat.factorization_pow, Nat.factorization_pow, Finsupp.smul_apply, Finsupp.smul_apply,
+  rw [Nat.factorization_mul (pow_ne_zero 2 ha.ne') (pow_ne_zero 3 hb.ne'), add_apply,
+    Nat.factorization_pow, Nat.factorization_pow, smul_apply, smul_apply,
     smul_eq_mul, smul_eq_mul] at hle
-  rw [Nat.factorization_mul ha.ne' hb.ne', Finsupp.add_apply]
+  rw [Nat.factorization_mul ha.ne' hb.ne', add_apply]
   omega
 
 /-- `padicValNat` formulation of

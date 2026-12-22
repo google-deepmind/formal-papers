@@ -71,6 +71,8 @@ This module builds on `PaperLib.InformationTheory.Coding.SymplecticCode.Basic`,
   `doi:10.1017/cbo9780511525926`.
 * W. C. Huffman and V. Pless, *Fundamentals of Error-Correcting Codes*, Cambridge University Press,
   Cambridge, 2003, ISBN 978-0-521-78280-7.
+* Chaofeng Guan, Ruihu Li, Jingjie Lv, Zhi Ma, *Symplectic Self-Orthogonal Quasi-Cyclic Codes*,
+  arXiv:2212.14225 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -196,13 +198,32 @@ section SymplecticMinDist
 variable {β ι κ : Type*} [Fintype ι]
 
 /-- The natural minimum symplectic distance of `C : _root_.Set (ι ⊕ ι → β)` (`0` if
-`C.Subsingleton`). -/
+`C.Subsingleton`), factored onto `TauCeti.symplecticMinDist`. -/
 @[expose] noncomputable def symplecticMinDist [DecidableEq β] (C : _root_.Set (ι ⊕ ι → β)) : ℕ :=
-  sInf {d | ∃ x ∈ C, ∃ y ∈ C, x ≠ y ∧ PaperLib.Coding.symplecticDist x y = d}
+  TauCeti.symplecticMinDist ((fun x : ι ⊕ ι → β ↦ (x ∘ Sum.inl, x ∘ Sum.inr)) '' C)
 
 theorem symplecticMinDist_def [DecidableEq β] (C : _root_.Set (ι ⊕ ι → β)) :
     symplecticMinDist C =
-      sInf {d | ∃ x ∈ C, ∃ y ∈ C, x ≠ y ∧ PaperLib.Coding.symplecticDist x y = d} := by rfl
+      sInf {d | ∃ x ∈ C, ∃ y ∈ C, x ≠ y ∧ PaperLib.Coding.symplecticDist x y = d} := by
+  let φ : (ι ⊕ ι → β) → (ι → β × β) := fun x i ↦ (x (.inl i), x (.inr i))
+  have hφ_inj : Function.Injective φ := fun x y h ↦ funext fun s ↦ by
+    cases s with
+    | inl i => exact congrArg Prod.fst (congrFun h i)
+    | inr i => exact congrArg Prod.snd (congrFun h i)
+  have hφ_dist (x y : ι ⊕ ι → β) :
+      hammingDist (φ x) (φ y) = PaperLib.Coding.symplecticDist x y := by
+    rw [hammingDist, PaperLib.Coding.symplecticDist_def]
+    congr 1; ext i; by_cases hx : x (.inl i) = y (.inl i) <;> simp [φ, Prod.ext_iff, hx]
+  rw [symplecticMinDist, TauCeti.symplecticMinDist_def, _root_.Set.image_image]
+  change (φ '' C).hammingMinDist = _
+  rw [_root_.Set.hammingMinDist_def]
+  congr 1
+  ext d
+  refine ⟨?_, ?_⟩
+  · rintro ⟨_, ⟨x, hx, rfl⟩, _, ⟨y, hy, rfl⟩, hxy, rfl⟩
+    exact ⟨x, hx, y, hy, fun h ↦ hxy (congrArg φ h), (hφ_dist x y).symm⟩
+  · rintro ⟨x, hx, y, hy, hxy, rfl⟩
+    exact ⟨φ x, ⟨x, hx, rfl⟩, φ y, ⟨y, hy, rfl⟩, fun h ↦ hxy (hφ_inj h), hφ_dist x y⟩
 
 /-- The extended-natural minimum symplectic distance of `C : _root_.Set (ι ⊕ ι → β)` (`⊤` if
 `C.Subsingleton`). -/
@@ -217,8 +238,9 @@ theorem enatSymplecticMinDist_def [DecidableEq β] (C : _root_.Set (ι ⊕ ι �
         ∃ x ∈ C, ∃ y ∈ C, x ≠ y ∧ (PaperLib.Coding.symplecticDist x y : WithTop ℕ) = d} := by rfl
 
 theorem symplecticMinDist_eq_zero_of_subsingleton [DecidableEq β]
-    {C : _root_.Set (ι ⊕ ι → β)} (hC : C.Subsingleton) : symplecticMinDist C = 0 :=
-  Nat.sInf_eq_zero.2 <| .inr <| _root_.Set.eq_empty_of_forall_notMem
+    {C : _root_.Set (ι ⊕ ι → β)} (hC : C.Subsingleton) : symplecticMinDist C = 0 := by
+  rw [symplecticMinDist_def]
+  exact Nat.sInf_eq_zero.2 <| .inr <| _root_.Set.eq_empty_of_forall_notMem
     fun _ ⟨_, hx, _, hy, hxy, _⟩ ↦ hxy (hC hx hy)
 
 theorem enatSymplecticMinDist_eq_top_of_subsingleton [DecidableEq β]
@@ -251,8 +273,9 @@ theorem enatSymplecticMinDist_singleton [DecidableEq β] (x : ι ⊕ ι → β) 
 
 theorem symplecticMinDist_le [DecidableEq β] {C : _root_.Set (ι ⊕ ι → β)} {x y : ι ⊕ ι → β}
     (hx : x ∈ C) (hy : y ∈ C) (hxy : x ≠ y) :
-    symplecticMinDist C ≤ PaperLib.Coding.symplecticDist x y :=
-  Nat.sInf_le ⟨x, hx, y, hy, hxy, rfl⟩
+    symplecticMinDist C ≤ PaperLib.Coding.symplecticDist x y := by
+  rw [symplecticMinDist_def]
+  exact Nat.sInf_le ⟨x, hx, y, hy, hxy, rfl⟩
 
 theorem enatSymplecticMinDist_le [DecidableEq β] {C : _root_.Set (ι ⊕ ι → β)}
     {x y : ι ⊕ ι → β} (hx : x ∈ C) (hy : y ∈ C) (hxy : x ≠ y) :
@@ -403,15 +426,21 @@ namespace PaperLib.QuantumInformation
 section SymplecticPhaseSpace
 
 /-- Standard symplectic bilinear form `ω((x, z), (x', z')) = x ⬝ᵥ z' - z ⬝ᵥ x'` on
-`(ι → R) × (ι → R)`, agreeing with `PaperLib.Coding.symplecticForm` via `Sum.elim`. -/
+`(ι → R) × (ι → R)`, factored onto `TauCeti.symplecticPairing`. -/
 @[expose] def symplecticForm {R ι : Type*} [Ring R] [Fintype ι]
     (u v : (ι → R) × (ι → R)) : R :=
-  PaperLib.Coding.symplecticForm (Sum.elim u.1 u.2) (Sum.elim v.1 v.2)
+  TauCeti.symplecticPairing u v
 
 /-- Definitional formula `symplecticForm u v = u.1 ⬝ᵥ v.2 - u.2 ⬝ᵥ v.1`. -/
 theorem symplecticForm_def {R ι : Type*} [Ring R] [Fintype ι] (u v : (ι → R) × (ι → R)) :
     symplecticForm u v = u.1 ⬝ᵥ v.2 - u.2 ⬝ᵥ v.1 :=
-  PaperLib.Coding.symplecticForm_sumElim u.1 u.2 v.1 v.2
+  rfl
+
+/-- Exact identification of `symplecticForm` with `TauCeti.symplecticPairing`. -/
+theorem symplecticForm_eq_tauCeti {R ι : Type*} [Ring R] [Fintype ι]
+    (u v : (ι → R) × (ι → R)) :
+    symplecticForm u v = TauCeti.symplecticPairing u v :=
+  rfl
 
 /-- Exact identification of `symplecticForm` with `PaperLib.Coding.symplecticForm`. -/
 theorem symplecticForm_eq_coding {R ι : Type*} [Ring R] [Fintype ι]
@@ -420,49 +449,43 @@ theorem symplecticForm_eq_coding {R ι : Type*} [Ring R] [Fintype ι]
       PaperLib.Coding.symplecticForm (Sum.elim u.1 u.2) (Sum.elim v.1 v.2) :=
   rfl
 
-private lemma sum_elim_add {R ι : Type*} [Add R] (u₁ u₂ : (ι → R) × (ι → R)) :
-    Sum.elim (u₁ + u₂).1 (u₁ + u₂).2 = Sum.elim u₁.1 u₁.2 + Sum.elim u₂.1 u₂.2 := by
-  ext (i | i) <;> rfl
-
-private lemma sum_elim_smul {R ι : Type*} [SMul R R] (c : R) (u : (ι → R) × (ι → R)) :
-    Sum.elim (c • u).1 (c • u).2 = c • Sum.elim u.1 u.2 := by
-  ext (i | i) <;> rfl
-
 /-- Left additivity of `symplecticForm`. -/
 theorem symplecticForm_add_left {R ι : Type*} [Ring R] [Fintype ι]
     (u₁ u₂ v : (ι → R) × (ι → R)) :
     symplecticForm (u₁ + u₂) v = symplecticForm u₁ v + symplecticForm u₂ v := by
-  simp only [symplecticForm_eq_coding, sum_elim_add, PaperLib.Coding.symplecticForm_add_left]
+  simp only [symplecticForm_def, Prod.fst_add, Prod.snd_add, add_dotProduct, add_sub_add_comm]
 
 /-- Right additivity of `symplecticForm`. -/
 theorem symplecticForm_add_right {R ι : Type*} [Ring R] [Fintype ι]
     (u v₁ v₂ : (ι → R) × (ι → R)) :
     symplecticForm u (v₁ + v₂) = symplecticForm u v₁ + symplecticForm u v₂ := by
-  simp only [symplecticForm_eq_coding, sum_elim_add, PaperLib.Coding.symplecticForm_add_right]
+  simp only [symplecticForm_def, Prod.fst_add, Prod.snd_add, dotProduct_add, add_sub_add_comm]
 
 /-- Left scalar linearity of `symplecticForm`. -/
 theorem symplecticForm_smul_left {R ι : Type*} [CommRing R] [Fintype ι] (c : R)
     (u v : (ι → R) × (ι → R)) :
     symplecticForm (c • u) v = c * symplecticForm u v := by
-  simp only [symplecticForm_eq_coding, sum_elim_smul, PaperLib.Coding.symplecticForm_smul_left]
+  change TauCeti.symplecticForm (c • u) v = c * TauCeti.symplecticForm u v
+  rw [map_smul, LinearMap.smul_apply, smul_eq_mul]
 
 /-- Right scalar linearity of `symplecticForm`. -/
 theorem symplecticForm_smul_right {R ι : Type*} [CommRing R] [Fintype ι] (c : R)
     (u v : (ι → R) × (ι → R)) :
     symplecticForm u (c • v) = c * symplecticForm u v := by
-  simp only [symplecticForm_eq_coding, sum_elim_smul, PaperLib.Coding.symplecticForm_smul_right]
+  change TauCeti.symplecticForm u (c • v) = c * TauCeti.symplecticForm u v
+  rw [map_smul, smul_eq_mul]
 
 /-- Skew-symmetry `symplecticForm v u = -symplecticForm u v`. -/
 theorem symplecticForm_anticomm {R ι : Type*} [CommRing R] [Fintype ι]
     (u v : (ι → R) × (ι → R)) :
-    symplecticForm v u = -symplecticForm u v :=
-  PaperLib.Coding.symplecticForm_comm (Sum.elim v.1 v.2) (Sum.elim u.1 u.2)
+    symplecticForm v u = -symplecticForm u v := by
+  simp only [symplecticForm_def, dotProduct_comm u.1 v.2, dotProduct_comm u.2 v.1, neg_sub]
 
 /-- Alternating property `symplecticForm u u = 0`. -/
 @[simp]
 theorem symplecticForm_self {R ι : Type*} [CommRing R] [Fintype ι] (u : (ι → R) × (ι → R)) :
     symplecticForm u u = 0 :=
-  PaperLib.Coding.symplecticForm_self (Sum.elim u.1 u.2)
+  TauCeti.isAlt_symplecticForm u
 
 /-- Zero on left of `symplecticForm`. -/
 @[simp]
@@ -477,15 +500,10 @@ theorem symplecticForm_zero_right {R ι : Type*} [Ring R] [Fintype ι] (u : (ι 
   simp [symplecticForm_def]
 
 /-- Symplectic orthogonal complement `S^{\perp_s}` of an `R`-submodule
-`S ≤ (ι → R) × (ι → R)`. -/
+`S ≤ (ι → R) × (ι → R)`, factored onto `TauCeti.symplecticDual`. -/
 @[expose] def symplecticDual {R ι : Type*} [CommRing R] [Fintype ι]
-    (S : Submodule R ((ι → R) × (ι → R))) : Submodule R ((ι → R) × (ι → R)) where
-  carrier := {w | ∀ s ∈ S, symplecticForm s w = 0}
-  zero_mem' s _ := symplecticForm_zero_right s
-  add_mem' {w₁ w₂} hw₁ hw₂ s hs := by
-    rw [symplecticForm_add_right, hw₁ s hs, hw₂ s hs, add_zero]
-  smul_mem' c {w} hw s hs := by
-    rw [symplecticForm_smul_right, hw s hs, mul_zero]
+    (S : Submodule R ((ι → R) × (ι → R))) : Submodule R ((ι → R) × (ι → R)) :=
+  TauCeti.symplecticDual S
 
 /-- Membership in `symplecticDual S`. -/
 @[simp]
@@ -494,22 +512,30 @@ theorem mem_symplecticDual {R ι : Type*} [CommRing R] [Fintype ι]
     w ∈ symplecticDual S ↔ ∀ s ∈ S, symplecticForm s w = 0 :=
   Iff.rfl
 
-/-- Symplectic support `{i : ι | x i ≠ 0 ∨ z i ≠ 0}` of a phase-space vector `(x, z)`. -/
+/-- Symplectic support `{i : ι | (w.1 i, w.2 i) ≠ (0, 0)}` of a phase-space vector `(x, z)`. -/
 @[expose] def symplecticSupp {R ι : Type*} [Zero R] [DecidableEq R] [Fintype ι]
     (w : (ι → R) × (ι → R)) : Finset ι :=
-  Finset.univ.filter fun i ↦ w.1 i ≠ 0 ∨ w.2 i ≠ 0
+  Finset.univ.filter fun i ↦ (w.1 i, w.2 i) ≠ (0 : R × R)
 
 /-- Membership in `symplecticSupp w`. -/
 @[simp]
 theorem mem_symplecticSupp {R ι : Type*} [Zero R] [DecidableEq R] [Fintype ι]
     {w : (ι → R) × (ι → R)} {i : ι} :
     i ∈ symplecticSupp w ↔ w.1 i ≠ 0 ∨ w.2 i ≠ 0 := by
-  simp [symplecticSupp]
+  simp only [symplecticSupp, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq,
+    Prod.ext_iff, Prod.fst_zero, Prod.snd_zero, not_and_or]
 
-/-- Symplectic weight `|(symplecticSupp w)|` of a phase-space vector `w = (x, z)`. -/
+/-- Symplectic weight of a phase-space vector `w = (x, z)`, factored onto
+`TauCeti.symplecticWeight`. -/
 @[expose] def symplecticWeight {R ι : Type*} [Zero R] [DecidableEq R] [Fintype ι]
     (w : (ι → R) × (ι → R)) : ℕ :=
-  (symplecticSupp w).card
+  TauCeti.symplecticWeight w
+
+/-- `symplecticWeight w` equals `(symplecticSupp w).card`. -/
+theorem symplecticWeight_eq_card_symplecticSupp {R ι : Type*} [Zero R] [DecidableEq R] [Fintype ι]
+    (w : (ι → R) × (ι → R)) :
+    symplecticWeight w = (symplecticSupp w).card :=
+  rfl
 
 /-- Exact identification of `symplecticWeight w` with
 `PaperLib.Coding.symplecticWeight (Sum.elim w.1 w.2)`. -/
@@ -531,7 +557,7 @@ theorem exists_normal_basis_quadraticInvolution {E : Type*} [Field E] [Finite E]
   obtain ⟨u, hu⟩ := FiniteField.IsQuadraticInvolution.relTrace_surjective (σ := (σ : E →+* E)) 1
   have hu_tr : u + σ u = 1 := by
     have hval := congrArg Subtype.val hu
-    simpa only [RingHom.coe_relTrace_apply, RingEquiv.coe_toRingHom, OneMemClass.coe_one] using hval
+    simpa only [RingHom.coe_relTrace_apply, RingHom.coe_coe, OneMemClass.coe_one] using hval
   have hmk : ∀ β : E, β ≠ σ β → β + σ β ≠ 0 →
       β ≠ σ β ∧ β + σ β ≠ 0 ∧ β ^ 2 - (σ β) ^ 2 ≠ 0 := fun β hne htr ↦
     ⟨hne, htr, by
@@ -575,11 +601,11 @@ theorem exists_normal_basis_quadraticInvolution {E : Type*} [Field E] [Finite E]
     rw [map_sub, map_pow, map_pow, hσ β]
     ring
   have ha_fixed : ∀ x : E, (x * β - σ x * σ β) / Δ ∈ F := fun x ↦ by
-    rw [RingHom.mem_eqLocusField, RingHom.id_apply, RingEquiv.coe_toRingHom, map_div₀, map_sub,
+    rw [RingHom.mem_eqLocusField, RingHom.id_apply, RingHom.coe_coe, map_div₀, map_sub,
       map_mul, map_mul, hσ x, hσ β, hσΔ, div_neg]
     ring
   have hb_fixed : ∀ x : E, (σ x * β - x * σ β) / Δ ∈ F := fun x ↦ by
-    rw [RingHom.mem_eqLocusField, RingHom.id_apply, RingEquiv.coe_toRingHom, map_div₀, map_sub,
+    rw [RingHom.mem_eqLocusField, RingHom.id_apply, RingHom.coe_coe, map_div₀, map_sub,
       map_mul, map_mul, hσ x, hσ β, hσΔ, div_neg]
     ring
   exact
@@ -594,8 +620,8 @@ theorem exists_normal_basis_quadraticInvolution {E : Type*} [Field E] [Finite E]
       invFun := fun x ↦ (⟨(x * β - σ x * σ β) / Δ, ha_fixed x⟩,
         ⟨(σ x * β - x * σ β) / Δ, hb_fixed x⟩)
       left_inv := fun ⟨a, b⟩ ↦ by
-        have ha_fix : σ (a : E) = (a : E) := a.2
-        have hb_fix : σ (b : E) = (b : E) := b.2
+        have ha_fix : σ (a : E) = (a : E) := a.property
+        have hb_fix : σ (b : E) = (b : E) := b.property
         have hx_map : σ ((a : E) * β + (b : E) * σ β) = (a : E) * σ β + (b : E) * β := by
           rw [map_add, map_mul, map_mul, ha_fix, hb_fix, hσ β]
         ext
@@ -680,7 +706,7 @@ theorem support_normalWordEquiv {E ι : Type*} [Field E] [DecidableEq E] [Fintyp
       symplecticSupp w := by
   ext i
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, ne_eq,
-    normalWordEquiv_apply_eq_zero_iff, symplecticSupp, not_and_or]
+    normalWordEquiv_apply_eq_zero_iff, mem_symplecticSupp, not_and_or]
 
 /-- **Weight preservation**: `hammingNorm (normalWordEquiv w) = symplecticWeight w`. -/
 @[simp]
@@ -690,7 +716,7 @@ theorem hammingNorm_normalWordEquiv {E ι : Type*} [Field E] [DecidableEq E] [Fi
     (w : (ι → (σ : E →+* E).eqLocusField (RingHom.id E)) ×
       (ι → (σ : E →+* E).eqLocusField (RingHom.id E))) :
     hammingNorm (normalWordEquiv ι hσ hβ_ne hβ_tr w) = symplecticWeight w := by
-  simp only [hammingNorm, symplecticWeight, support_normalWordEquiv]
+  simp only [hammingNorm, symplecticWeight_eq_card_symplecticSupp, support_normalWordEquiv]
 
 /-- **Hermitian-to-symplectic pairing identity**: for `u = Φ_β(w₁)` and `v = Φ_β(w₂)`,
 `⟨u, v⟩_σ - σ(⟨u, v⟩_σ) = (β^2 - (σ β)^2) * ω(w₁, w₂)`. -/
@@ -714,10 +740,10 @@ theorem hermitianInner_sub_map_eq_symplecticForm {E ι : Type*} [Field E] [Finty
     rfl
   rw [map_sum, ← Finset.sum_sub_distrib, hcoe_rhs, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hx₁ : σ (w₁.1 i : E) = (w₁.1 i : E) := (w₁.1 i).2
-  have hz₁ : σ (w₁.2 i : E) = (w₁.2 i : E) := (w₁.2 i).2
-  have hx₂ : σ (w₂.1 i : E) = (w₂.1 i : E) := (w₂.1 i).2
-  have hz₂ : σ (w₂.2 i : E) = (w₂.2 i : E) := (w₂.2 i).2
+  have hx₁ : σ (w₁.1 i : E) = (w₁.1 i : E) := (w₁.1 i).property
+  have hz₁ : σ (w₁.2 i : E) = (w₁.2 i : E) := (w₁.2 i).property
+  have hx₂ : σ (w₂.1 i : E) = (w₂.1 i : E) := (w₂.1 i).property
+  have hz₂ : σ (w₂.2 i : E) = (w₂.2 i : E) := (w₂.2 i).property
   simp only [normalWordEquiv_apply, map_add, map_mul, hx₁, hz₁, hx₂, hz₂, hσ β]
   ring
 

@@ -41,6 +41,12 @@ and whose northeast and southeast diagonals are weakly increasing
   `n - 1 ≤ i`, with shifted `0`-row accessors realizing the `s_0 = l_0 = r_0 = 0` convention) and
   the row difference statistic `d_{i+1}(M)`, culminating in
   `AlternatingSignMatrix.specialCount_toMonotoneTriangle` (`M.specialCount = A.negOneCount`).
+
+## References
+
+* Florian Aigner, Ilse Fischer, *The relation between alternating sign matrices and descending
+  plane partitions: $n+3$ pairs of equivalent statistics*, arXiv:2106.11568 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -54,15 +60,15 @@ increasing along northeast (`↙↗`) and southeast (`↖↘`) diagonals:
 @[ext]
 structure MonotoneTriangle (n : ℕ) where
   /-- Entry `M i j` at `0`-indexed row `i : Fin n` and column `j : Fin (i.1 + 1)`. -/
-  val : ∀ i : Fin n, Fin (i.1 + 1) → ℤ
+  val : ∀ i : Fin n, Fin (i.val + 1) → ℤ
   /-- Strict increase along every row: `val i j.castSucc < val i j.succ`. -/
-  row_strict' : ∀ (i : Fin n) (j : Fin i.1), val i j.castSucc < val i j.succ
+  row_strict' : ∀ (i : Fin n) (j : Fin i.val), val i j.castSucc < val i j.succ
   /-- Weak increase along northeast diagonals: `val ⟨i.1 + 1, hi⟩ j.castSucc ≤ val i j`. -/
-  ne_le' : ∀ (i : Fin n) (hi : i.1 + 1 < n) (j : Fin (i.1 + 1)),
-    val ⟨i.1 + 1, hi⟩ j.castSucc ≤ val i j
+  ne_le' : ∀ (i : Fin n) (hi : i.val + 1 < n) (j : Fin (i.val + 1)),
+    val ⟨i.val + 1, hi⟩ j.castSucc ≤ val i j
   /-- Weak increase along southeast diagonals: `val i j ≤ val ⟨i.1 + 1, hi⟩ j.succ`. -/
-  se_le' : ∀ (i : Fin n) (hi : i.1 + 1 < n) (j : Fin (i.1 + 1)),
-    val i j ≤ val ⟨i.1 + 1, hi⟩ j.succ
+  se_le' : ∀ (i : Fin n) (hi : i.val + 1 < n) (j : Fin (i.val + 1)),
+    val i j ≤ val ⟨i.val + 1, hi⟩ j.succ
 
 namespace MonotoneTriangle
 
@@ -71,12 +77,12 @@ section BasicAPI
 variable {n : ℕ}
 
 /-- Function-like entry access `M i j` for `M : MonotoneTriangle n`. -/
-instance instCoeFun : CoeFun (MonotoneTriangle n) (fun _ ↦ ∀ i : Fin n, Fin (i.1 + 1) → ℤ) where
+instance instCoeFun : CoeFun (MonotoneTriangle n) (fun _ ↦ ∀ i : Fin n, Fin (i.val + 1) → ℤ) where
   coe := val
 
 /-- Pointwise extensionality for `MonotoneTriangle n`. -/
 theorem ext_apply {M₁ M₂ : MonotoneTriangle n}
-    (h : ∀ (i : Fin n) (j : Fin (i.1 + 1)), M₁ i j = M₂ i j) : M₁ = M₂ :=
+    (h : ∀ (i : Fin n) (j : Fin (i.val + 1)), M₁ i j = M₂ i j) : M₁ = M₂ :=
   MonotoneTriangle.ext (funext fun i ↦ funext (h i))
 
 /-- Decidable equality on `MonotoneTriangle n`. -/
@@ -84,7 +90,7 @@ instance instDecidableEq : DecidableEq (MonotoneTriangle n) :=
   fun M₁ M₂ ↦ decidable_of_iff (M₁.val = M₂.val) MonotoneTriangle.ext_iff.symm
 
 /-- Adjacent entries in row `i` satisfy `M i j.castSucc < M i j.succ`. -/
-theorem row_strict (M : MonotoneTriangle n) (i : Fin n) (j : Fin i.1) :
+theorem row_strict (M : MonotoneTriangle n) (i : Fin n) (j : Fin i.val) :
     M i j.castSucc < M i j.succ := M.row_strict' i j
 
 /-- Every row `M i : Fin (i.1 + 1) → ℤ` of a monotone triangle is strictly monotone. -/
@@ -92,35 +98,35 @@ theorem strictMono_row (M : MonotoneTriangle n) (i : Fin n) : StrictMono (M i) :
   Fin.strictMono_iff_lt_succ.mpr (M.row_strict i)
 
 /-- Northeast diagonal inequality for general `i : Fin n` with `hi : i.1 + 1 < n`. -/
-theorem ne_le (M : MonotoneTriangle n) (i : Fin n) (hi : i.1 + 1 < n) (j : Fin (i.1 + 1)) :
-    M ⟨i.1 + 1, hi⟩ j.castSucc ≤ M i j := M.ne_le' i hi j
+theorem ne_le (M : MonotoneTriangle n) (i : Fin n) (hi : i.val + 1 < n) (j : Fin (i.val + 1)) :
+    M ⟨i.val + 1, hi⟩ j.castSucc ≤ M i j := M.ne_le' i hi j
 
 /-- Southeast diagonal inequality for general `i : Fin n` with `hi : i.1 + 1 < n`. -/
-theorem se_le (M : MonotoneTriangle n) (i : Fin n) (hi : i.1 + 1 < n) (j : Fin (i.1 + 1)) :
-    M i j ≤ M ⟨i.1 + 1, hi⟩ j.succ := M.se_le' i hi j
+theorem se_le (M : MonotoneTriangle n) (i : Fin n) (hi : i.val + 1 < n) (j : Fin (i.val + 1)) :
+    M i j ≤ M ⟨i.val + 1, hi⟩ j.succ := M.se_le' i hi j
 
 /-- Northeast diagonal inequality on `MonotoneTriangle (m + 1)` in `Fin.succ` / `Fin.castSucc`
 form: `M i.succ j.castSucc ≤ M i.castSucc j`. -/
-theorem ne_le_succ {m : ℕ} (M : MonotoneTriangle (m + 1)) (i : Fin m) (j : Fin (i.1 + 1)) :
+theorem ne_le_succ {m : ℕ} (M : MonotoneTriangle (m + 1)) (i : Fin m) (j : Fin (i.val + 1)) :
     M i.succ j.castSucc ≤ M i.castSucc j :=
-  M.ne_le i.castSucc (Nat.succ_lt_succ i.2) j
+  M.ne_le i.castSucc (Nat.succ_lt_succ i.isLt) j
 
 /-- Southeast diagonal inequality on `MonotoneTriangle (m + 1)` in `Fin.succ` / `Fin.castSucc`
 form: `M i.castSucc j ≤ M i.succ j.succ`. -/
-theorem se_le_succ {m : ℕ} (M : MonotoneTriangle (m + 1)) (i : Fin m) (j : Fin (i.1 + 1)) :
+theorem se_le_succ {m : ℕ} (M : MonotoneTriangle (m + 1)) (i : Fin m) (j : Fin (i.val + 1)) :
     M i.castSucc j ≤ M i.succ j.succ :=
-  M.se_le i.castSucc (Nat.succ_lt_succ i.2) j
+  M.se_le i.castSucc (Nat.succ_lt_succ i.isLt) j
 
 /-- The bottom row (`(n - 1)`-st row) of a monotone triangle `M : MonotoneTriangle n`, viewed as a
 function `Fin n → ℤ`. -/
 def bottomRow (M : MonotoneTriangle n) (j : Fin n) : ℤ :=
   M ⟨n - 1, Nat.sub_lt (Fin.pos j) Nat.one_pos⟩
-    ⟨j.1, lt_of_lt_of_eq j.2 (Nat.sub_add_cancel (Fin.pos j)).symm⟩
+    ⟨j.val, lt_of_lt_of_eq j.isLt (Nat.sub_add_cancel (Fin.pos j)).symm⟩
 
 theorem bottomRow_def (M : MonotoneTriangle n) (j : Fin n) :
     M.bottomRow j =
       M ⟨n - 1, Nat.sub_lt (Fin.pos j) Nat.one_pos⟩
-        ⟨j.1, lt_of_lt_of_eq j.2 (Nat.sub_add_cancel (Fin.pos j)).symm⟩ :=
+        ⟨j.val, lt_of_lt_of_eq j.isLt (Nat.sub_add_cancel (Fin.pos j)).symm⟩ :=
   rfl
 
 @[simp]
@@ -131,23 +137,23 @@ theorem bottomRow_succ {m : ℕ} (M : MonotoneTriangle (m + 1)) (j : Fin (m + 1)
 theorem bottomRow_strictMono (M : MonotoneTriangle n) : StrictMono M.bottomRow := by
   intro j₁ j₂ hlt
   have hrow := M.strictMono_row ⟨n - 1, Nat.sub_lt (Fin.pos j₁) Nat.one_pos⟩
-  exact @hrow ⟨j₁.1, lt_of_lt_of_eq j₁.2 (Nat.sub_add_cancel (Fin.pos j₁)).symm⟩
-    ⟨j₂.1, lt_of_lt_of_eq j₂.2 (Nat.sub_add_cancel (Fin.pos j₁)).symm⟩ hlt
+  exact @hrow ⟨j₁.val, lt_of_lt_of_eq j₁.isLt (Nat.sub_add_cancel (Fin.pos j₁)).symm⟩
+    ⟨j₂.val, lt_of_lt_of_eq j₂.isLt (Nat.sub_add_cancel (Fin.pos j₁)).symm⟩ hlt
 
 /-- Moving down-left along a northeast diagonal shows `M ⟨n - 1, _⟩ 0 ≤ M i 0 ≤ M i j`. -/
-theorem bottomRow_zero_le (M : MonotoneTriangle n) (i : Fin n) (j : Fin (i.1 + 1)) :
+theorem bottomRow_zero_le (M : MonotoneTriangle n) (i : Fin n) (j : Fin (i.val + 1)) :
     M.bottomRow ⟨0, Fin.pos i⟩ ≤ M i j := by
-  have h0 : M i ⟨0, Nat.zero_lt_succ i.1⟩ ≤ M i j :=
+  have h0 : M i ⟨0, Nat.zero_lt_succ i.val⟩ ≤ M i j :=
     (M.strictMono_row i).monotone (Fin.zero_le j)
   refine le_trans ?_ h0
-  suffices ∀ d : ℕ, ∀ (r : Fin n), n - 1 - r.1 = d →
-      M.bottomRow ⟨0, Fin.pos r⟩ ≤ M r ⟨0, Nat.zero_lt_succ r.1⟩ from
-    this (n - 1 - i.1) i rfl
+  suffices ∀ d : ℕ, ∀ (r : Fin n), n - 1 - r.val = d →
+      M.bottomRow ⟨0, Fin.pos r⟩ ≤ M r ⟨0, Nat.zero_lt_succ r.val⟩ from
+    this (n - 1 - i.val) i rfl
   intro d
   induction d with
   | zero =>
     intro r hr
-    have hr_eq : r.1 = n - 1 := by have := r.2; omega
+    have hr_eq : r.val = n - 1 := by have := r.isLt; omega
     have : M.bottomRow ⟨0, Fin.pos r⟩ =
         M ⟨n - 1, Nat.sub_lt (Fin.pos r) Nat.one_pos⟩ ⟨0, Nat.zero_lt_succ _⟩ := rfl
     rw [this]
@@ -156,25 +162,25 @@ theorem bottomRow_zero_le (M : MonotoneTriangle n) (i : Fin n) (j : Fin (i.1 + 1
     subst hr_eq; rfl
   | succ d ih =>
     intro r hr
-    have hr1 : r.1 + 1 < n := by have := r.2; omega
-    have hstep := M.ne_le r hr1 ⟨0, Nat.zero_lt_succ r.1⟩
-    exact le_trans (ih ⟨r.1 + 1, hr1⟩ (by simp; omega)) hstep
+    have hr1 : r.val + 1 < n := by have := r.isLt; omega
+    have hstep := M.ne_le r hr1 ⟨0, Nat.zero_lt_succ r.val⟩
+    exact le_trans (ih ⟨r.val + 1, hr1⟩ (by simp; omega)) hstep
 
 /-- Moving down-right along a southeast diagonal shows `M i j ≤ M i i ≤ M ⟨n - 1, _⟩ (n - 1)`. -/
-theorem le_bottomRow_last (M : MonotoneTriangle n) (i : Fin n) (j : Fin (i.1 + 1)) :
+theorem le_bottomRow_last (M : MonotoneTriangle n) (i : Fin n) (j : Fin (i.val + 1)) :
     M i j ≤ M.bottomRow ⟨n - 1, Nat.sub_lt (Fin.pos i) Nat.one_pos⟩ := by
-  have hlast : M i j ≤ M i ⟨i.1, Nat.lt_succ_self i.1⟩ :=
-    (M.strictMono_row i).monotone (Fin.le_def.mpr (Nat.le_of_lt_succ j.2))
+  have hlast : M i j ≤ M i ⟨i.val, Nat.lt_succ_self i.val⟩ :=
+    (M.strictMono_row i).monotone (Fin.le_def.mpr (Nat.le_of_lt_succ j.isLt))
   refine le_trans hlast ?_
-  suffices ∀ d : ℕ, ∀ (r : Fin n), n - 1 - r.1 = d →
-      M r ⟨r.1, Nat.lt_succ_self r.1⟩ ≤
+  suffices ∀ d : ℕ, ∀ (r : Fin n), n - 1 - r.val = d →
+      M r ⟨r.val, Nat.lt_succ_self r.val⟩ ≤
         M.bottomRow ⟨n - 1, Nat.sub_lt (Fin.pos r) Nat.one_pos⟩ from
-    this (n - 1 - i.1) i rfl
+    this (n - 1 - i.val) i rfl
   intro d
   induction d with
   | zero =>
     intro r hr
-    have hr_eq : r.1 = n - 1 := by have := r.2; omega
+    have hr_eq : r.val = n - 1 := by have := r.isLt; omega
     have : M.bottomRow ⟨n - 1, Nat.sub_lt (Fin.pos r) Nat.one_pos⟩ =
         M ⟨n - 1, Nat.sub_lt (Fin.pos r) Nat.one_pos⟩
           ⟨n - 1, Nat.lt_succ_self (n - 1)⟩ := rfl
@@ -184,9 +190,9 @@ theorem le_bottomRow_last (M : MonotoneTriangle n) (i : Fin n) (j : Fin (i.1 + 1
     subst hr_eq; rfl
   | succ d ih =>
     intro r hr
-    have hr1 : r.1 + 1 < n := by have := r.2; omega
-    have hstep := M.se_le r hr1 ⟨r.1, Nat.lt_succ_self r.1⟩
-    exact le_trans hstep (ih ⟨r.1 + 1, hr1⟩ (by simp; omega))
+    have hr1 : r.val + 1 < n := by have := r.isLt; omega
+    have hstep := M.se_le r hr1 ⟨r.val, Nat.lt_succ_self r.val⟩
+    exact le_trans hstep (ih ⟨r.val + 1, hr1⟩ (by simp; omega))
 
 end BasicAPI
 
@@ -207,39 +213,40 @@ instance instDecidableEq : DecidableEq (MonotoneTriangleWithBottom k) :=
 /-- Unbundled predicate characterizing raw triangular arrays that form a `MonotoneTriangle n` with
 prescribed bottom row `k`. -/
 def IsMonotoneTriangleArray {n : ℕ} (k : Fin n → ℤ)
-    (f : ∀ i : Fin n, Fin (i.1 + 1) → ℤ) : Prop :=
-  (∀ (i : Fin n) (j : Fin i.1), f i j.castSucc < f i j.succ) ∧
-  (∀ (i : Fin n) (hi : i.1 + 1 < n) (j : Fin (i.1 + 1)),
-    f ⟨i.1 + 1, hi⟩ j.castSucc ≤ f i j) ∧
-  (∀ (i : Fin n) (hi : i.1 + 1 < n) (j : Fin (i.1 + 1)),
-    f i j ≤ f ⟨i.1 + 1, hi⟩ j.succ) ∧
+    (f : ∀ i : Fin n, Fin (i.val + 1) → ℤ) : Prop :=
+  (∀ (i : Fin n) (j : Fin i.val), f i j.castSucc < f i j.succ) ∧
+  (∀ (i : Fin n) (hi : i.val + 1 < n) (j : Fin (i.val + 1)),
+    f ⟨i.val + 1, hi⟩ j.castSucc ≤ f i j) ∧
+  (∀ (i : Fin n) (hi : i.val + 1 < n) (j : Fin (i.val + 1)),
+    f i j ≤ f ⟨i.val + 1, hi⟩ j.succ) ∧
   (∀ j : Fin n,
     f ⟨n - 1, Nat.sub_lt (Fin.pos j) Nat.one_pos⟩
-      ⟨j.1, lt_of_lt_of_eq j.2 (Nat.sub_add_cancel (Fin.pos j)).symm⟩ = k j)
+      ⟨j.val, lt_of_lt_of_eq j.isLt (Nat.sub_add_cancel (Fin.pos j)).symm⟩ = k j)
 
 instance instDecidableIsMonotoneTriangleArray {n : ℕ} (k : Fin n → ℤ)
-    (f : ∀ i : Fin n, Fin (i.1 + 1) → ℤ) : Decidable (IsMonotoneTriangleArray k f) := by
+    (f : ∀ i : Fin n, Fin (i.val + 1) → ℤ) : Decidable (IsMonotoneTriangleArray k f) := by
   unfold IsMonotoneTriangleArray
-  have : ∀ i : Fin n, Decidable (∀ (hi : i.1 + 1 < n) (j : Fin (i.1 + 1)),
-      f ⟨i.1 + 1, hi⟩ j.castSucc ≤ f i j) := fun _ ↦ inferInstance
-  have : ∀ i : Fin n, Decidable (∀ (hi : i.1 + 1 < n) (j : Fin (i.1 + 1)),
-      f i j ≤ f ⟨i.1 + 1, hi⟩ j.succ) := fun _ ↦ inferInstance
+  have : ∀ i : Fin n, Decidable (∀ (hi : i.val + 1 < n) (j : Fin (i.val + 1)),
+      f ⟨i.val + 1, hi⟩ j.castSucc ≤ f i j) := fun _ ↦ inferInstance
+  have : ∀ i : Fin n, Decidable (∀ (hi : i.val + 1 < n) (j : Fin (i.val + 1)),
+      f i j ≤ f ⟨i.val + 1, hi⟩ j.succ) := fun _ ↦ inferInstance
   infer_instance
 
 /-- Canonical embedding of `MonotoneTriangleWithBottom k` into bounded integer arrays with values
 in `Finset.Icc (k 0) (k (n - 1))`. -/
 def equivBoundedArray {n : ℕ} (k : Fin n → ℤ) :
     MonotoneTriangleWithBottom k ≃
-      {g : (i : Fin n) → Fin (i.1 + 1) →
+      {g : (i : Fin n) → Fin (i.val + 1) →
           Finset.Icc (k ⟨0, Fin.pos i⟩) (k ⟨n - 1, Nat.sub_lt (Fin.pos i) Nat.one_pos⟩) //
         IsMonotoneTriangleArray k (fun i j ↦ (g i j : ℤ))} where
   toFun M :=
-    ⟨fun i j ↦ ⟨M.1 i j, Finset.mem_Icc.mpr
-      ⟨(congrFun M.2 _).symm.trans_le (M.1.bottomRow_zero_le i j),
-       (M.1.le_bottomRow_last i j).trans_eq (congrFun M.2 _)⟩⟩,
-      ⟨M.1.row_strict, M.1.ne_le, M.1.se_le, fun j ↦ congrFun M.2 j⟩⟩
+    ⟨fun i j ↦ ⟨M.val i j, Finset.mem_Icc.mpr
+      ⟨(congrFun M.property _).symm.trans_le (M.val.bottomRow_zero_le i j),
+       (M.val.le_bottomRow_last i j).trans_eq (congrFun M.property _)⟩⟩,
+      ⟨M.val.row_strict, M.val.ne_le, M.val.se_le, fun j ↦ congrFun M.property j⟩⟩
   invFun g :=
-    ⟨⟨fun i j ↦ (g.1 i j : ℤ), g.2.1, g.2.2.1, g.2.2.2.1⟩, funext g.2.2.2.2⟩
+    ⟨⟨fun i j ↦ (g.val i j : ℤ), g.property.1, g.property.2.1, g.property.2.2.1⟩, funext
+        g.property.2.2.2⟩
   left_inv _ := Subtype.ext (MonotoneTriangle.ext_apply fun _ _ ↦ rfl)
   right_inv _ := Subtype.ext (funext fun _ ↦ funext fun _ ↦ rfl)
 
@@ -256,7 +263,7 @@ section BijectionHelpers
 
 private theorem card_filter_le_orderEmbOfFin {n m : ℕ} (s : Finset (Fin n)) (hs : s.card = m)
     (j : Fin m) :
-    (s.filter fun x ↦ x ≤ s.orderEmbOfFin hs j).card = j.1 + 1 := by
+    (s.filter fun x ↦ x ≤ s.orderEmbOfFin hs j).card = j.val + 1 := by
   have himg : s.filter (fun x ↦ x ≤ s.orderEmbOfFin hs j) =
       (Finset.univ.filter fun k : Fin m ↦ k ≤ j).map (s.orderEmbOfFin hs).toEmbedding := by
     ext x
@@ -274,7 +281,7 @@ private theorem card_filter_le_orderEmbOfFin {n m : ℕ} (s : Finset (Fin n)) (h
 
 private theorem orderEmbOfFin_le_iff_card_le {n m : ℕ} (s : Finset (Fin n)) (hs : s.card = m)
     (j : Fin m) (c : Fin n) :
-    s.orderEmbOfFin hs j ≤ c ↔ j.1 + 1 ≤ (s.filter fun x ↦ x ≤ c).card := by
+    s.orderEmbOfFin hs j ≤ c ↔ j.val + 1 ≤ (s.filter fun x ↦ x ≤ c).card := by
   refine ⟨fun hle ↦ ?_, fun hcard ↦ ?_⟩
   · rw [← card_filter_le_orderEmbOfFin s hs j]
     exact Finset.card_le_card fun x hx ↦
@@ -292,7 +299,7 @@ private theorem orderEmbOfFin_le_iff_card_le {n m : ℕ} (s : Finset (Fin n)) (h
       by_contra hge
       rw [not_lt] at hge
       exact not_lt_of_ge (le_trans ((s.orderEmbOfFin hs).map_rel_iff.mpr hge) hx.2) hgt
-    have hlt : (s.filter fun x ↦ x ≤ c).card ≤ j.1 := by
+    have hlt : (s.filter fun x ↦ x ≤ c).card ≤ j.val := by
       refine le_trans (Finset.card_le_card hsub) ?_
       rw [Finset.card_map]
       have hfin : (Finset.univ.filter fun k : Fin m ↦ k < j) = Finset.Iio j := by ext; simp
@@ -338,7 +345,7 @@ private theorem interlace_iff_card_le_diff {n m : ℕ}
       omega
     · by_contra hgt
       rw [not_le] at hgt
-      have hcu : (U.filter (· ≤ V.orderEmbOfFin hV j.succ)).card ≤ j.1 := by
+      have hcu : (U.filter (· ≤ V.orderEmbOfFin hV j.succ)).card ≤ j.val := by
         by_contra hge
         rw [not_le] at hge
         exact not_le_of_gt hgt
@@ -378,10 +385,10 @@ theorem partialColSum_eq_indicator {n : ℕ} (A : AlternatingSignMatrix n) (i j 
 /-- In row `i`, exactly `i + 1` columns have partial column sum equal to `1`. -/
 @[simp]
 theorem card_colOnesFinset {n : ℕ} (A : AlternatingSignMatrix n) (i : Fin n) :
-    (A.colOnesFinset i).card = i.1 + 1 := by
+    (A.colOnesFinset i).card = i.val + 1 := by
   have hsum : (∑ j : Fin n, A.partialColSum i j) = ((A.colOnesFinset i).card : ℤ) := by
     simp [partialColSum_eq_indicator]
-  have hrow : (∑ j : Fin n, A.partialColSum i j) = (i.1 : ℤ) + 1 := by
+  have hrow : (∑ j : Fin n, A.partialColSum i j) = (i.val : ℤ) + 1 := by
     simp only [partialColSum]
     rw [Finset.sum_comm]
     simp only [A.rowSum_eq_one, Finset.sum_const]
@@ -391,27 +398,27 @@ theorem card_colOnesFinset {n : ℕ} (A : AlternatingSignMatrix n) (i : Fin n) :
   omega
 
 private theorem partialColSum_succ_sub {n : ℕ} (A : AlternatingSignMatrix n)
-    (i : Fin n) (hi : i.1 + 1 < n) (j : Fin n) :
-    A.partialColSum ⟨i.1 + 1, hi⟩ j - A.partialColSum i j = A ⟨i.1 + 1, hi⟩ j := by
+    (i : Fin n) (hi : i.val + 1 < n) (j : Fin n) :
+    A.partialColSum ⟨i.val + 1, hi⟩ j - A.partialColSum i j = A ⟨i.val + 1, hi⟩ j := by
   simp only [partialColSum]
-  have hsplit : (Finset.univ.filter fun i' : Fin n ↦ i' ≤ ⟨i.1 + 1, hi⟩) =
-      insert ⟨i.1 + 1, hi⟩ (Finset.univ.filter fun i' : Fin n ↦ i' ≤ i) := by
+  have hsplit : (Finset.univ.filter fun i' : Fin n ↦ i' ≤ ⟨i.val + 1, hi⟩) =
+      insert ⟨i.val + 1, hi⟩ (Finset.univ.filter fun i' : Fin n ↦ i' ≤ i) := by
     ext k
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.le_def,
       Fin.ext_iff]
     omega
-  have hnot : (⟨i.1 + 1, hi⟩ : Fin n) ∉ Finset.univ.filter (fun i' : Fin n ↦ i' ≤ i) := by
+  have hnot : (⟨i.val + 1, hi⟩ : Fin n) ∉ Finset.univ.filter (fun i' : Fin n ↦ i' ≤ i) := by
     intro hm
-    have hle : i.1 + 1 ≤ i.1 := Fin.le_def.mp (Finset.mem_filter.mp hm).2
+    have hle : i.val + 1 ≤ i.val := Fin.le_def.mp (Finset.mem_filter.mp hm).2
     omega
   rw [hsplit, Finset.sum_insert hnot]
   ring
 
 private theorem colOnesFinset_interlace_aux {n : ℕ} (A : AlternatingSignMatrix n)
-    (i : Fin n) (hi : i.1 + 1 < n) (c : Fin n) :
+    (i : Fin n) (hi : i.val + 1 < n) (c : Fin n) :
     ((A.colOnesFinset i).filter (· ≤ c)).card ≤
-      ((A.colOnesFinset ⟨i.1 + 1, hi⟩).filter (· ≤ c)).card ∧
-    ((A.colOnesFinset ⟨i.1 + 1, hi⟩).filter (· ≤ c)).card ≤
+      ((A.colOnesFinset ⟨i.val + 1, hi⟩).filter (· ≤ c)).card ∧
+    ((A.colOnesFinset ⟨i.val + 1, hi⟩).filter (· ≤ c)).card ≤
       ((A.colOnesFinset i).filter (· ≤ c)).card + 1 := by
   have hcard : ∀ S : Finset (Fin n),
       (∑ c' : Fin n with c' ≤ c, if c' ∈ S then (1 : ℤ) else 0) =
@@ -421,12 +428,12 @@ private theorem colOnesFinset_interlace_aux {n : ℕ} (A : AlternatingSignMatrix
     congr 1
     refine congrArg Finset.card ?_
     ext x; simp [and_comm]
-  have hdiff : (((A.colOnesFinset ⟨i.1 + 1, hi⟩).filter (· ≤ c)).card : ℤ) -
+  have hdiff : (((A.colOnesFinset ⟨i.val + 1, hi⟩).filter (· ≤ c)).card : ℤ) -
       (((A.colOnesFinset i).filter (· ≤ c)).card : ℤ) =
-      ∑ c' : Fin n with c' ≤ c, A ⟨i.1 + 1, hi⟩ c' := by
+      ∑ c' : Fin n with c' ≤ c, A ⟨i.val + 1, hi⟩ c' := by
     simp_rw [← partialColSum_succ_sub A i hi, Finset.sum_sub_distrib, partialColSum_eq_indicator,
       hcard]
-  rcases A.partialRowSum_eq_zero_or_one ⟨i.1 + 1, hi⟩ c with h0 | h1 <;> omega
+  rcases A.partialRowSum_eq_zero_or_one ⟨i.val + 1, hi⟩ c with h0 | h1 <;> omega
 
 /-- The monotone triangle associated to an alternating sign matrix `A : AlternatingSignMatrix n`:
 row `i` lists, in strictly increasing order, the `1`-indexed column positions (`j + 1`) where the
@@ -440,19 +447,19 @@ def toMonotoneTriangle {n : ℕ} (A : AlternatingSignMatrix n) : MonotoneTriangl
         (Fin.castSucc_lt_succ)
     omega
   ne_le' i hi j := by
-    have hle : ((A.colOnesFinset ⟨i.1 + 1, hi⟩).orderEmbOfFin
-        (A.card_colOnesFinset ⟨i.1 + 1, hi⟩) j.castSucc : ℕ) ≤
+    have hle : ((A.colOnesFinset ⟨i.val + 1, hi⟩).orderEmbOfFin
+        (A.card_colOnesFinset ⟨i.val + 1, hi⟩) j.castSucc : ℕ) ≤
         ((A.colOnesFinset i).orderEmbOfFin (A.card_colOnesFinset i) j : ℕ) :=
-      ((interlace_iff_card_le_diff (A.colOnesFinset i) (A.colOnesFinset ⟨i.1 + 1, hi⟩)
-        (A.card_colOnesFinset i) (A.card_colOnesFinset ⟨i.1 + 1, hi⟩)).mpr
+      ((interlace_iff_card_le_diff (A.colOnesFinset i) (A.colOnesFinset ⟨i.val + 1, hi⟩)
+        (A.card_colOnesFinset i) (A.card_colOnesFinset ⟨i.val + 1, hi⟩)).mpr
         (colOnesFinset_interlace_aux A i hi) j).1
     omega
   se_le' i hi j := by
     have hle : ((A.colOnesFinset i).orderEmbOfFin (A.card_colOnesFinset i) j : ℕ) ≤
-        ((A.colOnesFinset ⟨i.1 + 1, hi⟩).orderEmbOfFin
-          (A.card_colOnesFinset ⟨i.1 + 1, hi⟩) j.succ : ℕ) :=
-      ((interlace_iff_card_le_diff (A.colOnesFinset i) (A.colOnesFinset ⟨i.1 + 1, hi⟩)
-        (A.card_colOnesFinset i) (A.card_colOnesFinset ⟨i.1 + 1, hi⟩)).mpr
+        ((A.colOnesFinset ⟨i.val + 1, hi⟩).orderEmbOfFin
+          (A.card_colOnesFinset ⟨i.val + 1, hi⟩) j.succ : ℕ) :=
+      ((interlace_iff_card_le_diff (A.colOnesFinset i) (A.colOnesFinset ⟨i.val + 1, hi⟩)
+        (A.card_colOnesFinset i) (A.card_colOnesFinset ⟨i.val + 1, hi⟩)).mpr
         (colOnesFinset_interlace_aux A i hi) j).2
     omega
 
@@ -466,20 +473,20 @@ theorem bottomRow_toMonotoneTriangle {n : ℕ} (A : AlternatingSignMatrix n) (j 
     change (∑ i' : Fin n with i' ≤ r, A i' c) = 1
     have hall : (Finset.univ.filter fun i' : Fin n ↦ i' ≤ r) = Finset.univ := by
       ext i'; simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true, Fin.le_def, r]
-      have := i'.2; omega
+      have := i'.isLt; omega
     rw [hall, A.colSum_eq_one]
   have hid : (A.colOnesFinset r).orderEmbOfFin (A.card_colOnesFinset r) =
       Fin.castOrderIso (Nat.sub_add_cancel (Fin.pos j)) := by
     apply RelEmbedding.ext; intro k
     have huniq := Finset.orderEmbOfFin_unique (A.card_colOnesFinset r)
-      (f := fun x : Fin (r.1 + 1) ↦
+      (f := fun x : Fin (r.val + 1) ↦
         (Fin.castOrderIso (Nat.sub_add_cancel (Fin.pos j)) x : Fin n))
       (fun _ ↦ by rw [huniv]; exact Finset.mem_univ _)
       (Fin.castOrderIso _).strictMono
     exact (congrFun huniq k).symm
   change ((((A.colOnesFinset r).orderEmbOfFin (A.card_colOnesFinset r)
-    ⟨j.1, lt_of_lt_of_eq j.2 (Nat.sub_add_cancel (Fin.pos j)).symm⟩ : Fin n) : ℕ) : ℤ) + 1 =
-    (j.1 : ℤ) + 1
+    ⟨j.val, lt_of_lt_of_eq j.isLt (Nat.sub_add_cancel (Fin.pos j)).symm⟩ : Fin n) : ℕ) : ℤ) + 1 =
+    (j.val : ℤ) + 1
   rw [hid]; rfl
 
 end AlternatingSignMatrix
@@ -491,7 +498,7 @@ section InverseBijection
 /-- For a monotone triangle `M : MonotoneTriangle n` with standard bottom row `1, 2, ..., n`, every
 entry satisfies `1 ≤ M i j ≤ n`. -/
 theorem one_le_and_le_of_bottomRow_std {n : ℕ} (M : MonotoneTriangle n)
-    (hbot : ∀ j : Fin n, M.bottomRow j = (j : ℤ) + 1) (i : Fin n) (j : Fin (i.1 + 1)) :
+    (hbot : ∀ j : Fin n, M.bottomRow j = (j : ℤ) + 1) (i : Fin n) (j : Fin (i.val + 1)) :
     1 ≤ M i j ∧ M i j ≤ n := by
   have hlo := M.bottomRow_zero_le i j
   have hhi := M.le_bottomRow_last i j
@@ -505,7 +512,7 @@ theorem one_le_and_le_of_bottomRow_std {n : ℕ} (M : MonotoneTriangle n)
 /-- `0`-indexed column embedding `Fin (i.1 + 1) ↪o Fin n` obtained by subtracting `1` from row `i`
 of a monotone triangle with standard bottom row `1, ..., n`. -/
 def rowOrderEmb {n : ℕ} (M : MonotoneTriangle n)
-    (hbot : ∀ j : Fin n, M.bottomRow j = (j : ℤ) + 1) (i : Fin n) : Fin (i.1 + 1) ↪o Fin n :=
+    (hbot : ∀ j : Fin n, M.bottomRow j = (j : ℤ) + 1) (i : Fin n) : Fin (i.val + 1) ↪o Fin n :=
   OrderEmbedding.ofStrictMono
     (fun j ↦ ⟨(M i j - 1).toNat, by
       obtain ⟨h1, h2⟩ := M.one_le_and_le_of_bottomRow_std hbot i j
@@ -519,7 +526,7 @@ def rowOrderEmb {n : ℕ} (M : MonotoneTriangle n)
 
 @[simp]
 theorem val_rowOrderEmb {n : ℕ} (M : MonotoneTriangle n)
-    (hbot : ∀ j : Fin n, M.bottomRow j = (j : ℤ) + 1) (i : Fin n) (j : Fin (i.1 + 1)) :
+    (hbot : ∀ j : Fin n, M.bottomRow j = (j : ℤ) + 1) (i : Fin n) (j : Fin (i.val + 1)) :
     (M.rowOrderEmb hbot i j : ℕ) = (M i j - 1).toNat := rfl
 
 /-- The `Finset (Fin n)` of `0`-indexed column positions present in row `i` of `M`. -/
@@ -530,7 +537,7 @@ def rowFinset {n : ℕ} (M : MonotoneTriangle n)
 @[simp]
 theorem card_rowFinset {n : ℕ} (M : MonotoneTriangle n)
     (hbot : ∀ j : Fin n, M.bottomRow j = (j : ℤ) + 1) (i : Fin n) :
-    (M.rowFinset hbot i).card = i.1 + 1 := by
+    (M.rowFinset hbot i).card = i.val + 1 := by
   simp [rowFinset]
 
 @[simp]
@@ -546,19 +553,19 @@ def toAlternatingSignMatrix {n : ℕ} (M : MonotoneTriangle n)
     (hbot : ∀ j : Fin n, M.bottomRow j = (j : ℤ) + 1) : AlternatingSignMatrix n where
   toMatrix := Matrix.of fun i j : Fin n ↦
     (if j ∈ M.rowFinset hbot i then (1 : ℤ) else 0) -
-      if h0 : 0 < i.1 then
-        (if j ∈ M.rowFinset hbot ⟨i.1 - 1, by omega⟩ then (1 : ℤ) else 0)
+      if h0 : 0 < i.val then
+        (if j ∈ M.rowFinset hbot ⟨i.val - 1, by omega⟩ then (1 : ℤ) else 0)
       else 0
   isAlternatingSign' := by
     let ind : Fin n → Fin n → ℤ := fun i j ↦ if j ∈ M.rowFinset hbot i then 1 else 0
     have htel : ∀ i j : Fin n,
         (∑ i' : Fin n with i' ≤ i,
-          (ind i' j - if h0 : 0 < i'.1 then ind ⟨i'.1 - 1, by omega⟩ j else 0)) = ind i j := by
+          (ind i' j - if h0 : 0 < i'.val then ind ⟨i'.val - 1, by omega⟩ j else 0)) = ind i j := by
       intro i j
       suffices ∀ k : ℕ, ∀ hk : k < n,
           (∑ i' : Fin n with i' ≤ ⟨k, hk⟩,
-            (ind i' j - if h0 : 0 < i'.1 then ind ⟨i'.1 - 1, by omega⟩ j else 0)) =
-            ind ⟨k, hk⟩ j from this i.1 i.2
+            (ind i' j - if h0 : 0 < i'.val then ind ⟨i'.val - 1, by omega⟩ j else 0)) =
+            ind ⟨k, hk⟩ j from this i.val i.isLt
       intro k
       induction k with
       | zero =>
@@ -593,23 +600,23 @@ def toAlternatingSignMatrix {n : ℕ} (M : MonotoneTriangle n)
       congr 1
       refine congrArg Finset.card ?_
       ext x; simp [and_comm]
-    have hrow_tot : ∀ r : Fin n, ∑ c' : Fin n, ind r c' = (r.1 : ℤ) + 1 := by
+    have hrow_tot : ∀ r : Fin n, ∑ c' : Fin n, ind r c' = (r.val : ℤ) + 1 := by
       intro r
       simp only [ind]
       rw [Finset.sum_ite_mem, Finset.univ_inter]
       simp [card_rowFinset]
-    have hint : ∀ (r : Fin n) (hr : r.1 + 1 < n) (c : Fin n),
+    have hint : ∀ (r : Fin n) (hr : r.val + 1 < n) (c : Fin n),
         ((M.rowFinset hbot r).filter (· ≤ c)).card ≤
-          ((M.rowFinset hbot ⟨r.1 + 1, hr⟩).filter (· ≤ c)).card ∧
-        ((M.rowFinset hbot ⟨r.1 + 1, hr⟩).filter (· ≤ c)).card ≤
+          ((M.rowFinset hbot ⟨r.val + 1, hr⟩).filter (· ≤ c)).card ∧
+        ((M.rowFinset hbot ⟨r.val + 1, hr⟩).filter (· ≤ c)).card ≤
           ((M.rowFinset hbot r).filter (· ≤ c)).card + 1 := by
       intro r hr c
-      refine (interlace_iff_card_le_diff (M.rowFinset hbot r) (M.rowFinset hbot ⟨r.1 + 1, hr⟩)
-        (M.card_rowFinset hbot r) (M.card_rowFinset hbot ⟨r.1 + 1, hr⟩)).mp (fun j ↦ ?_) c
+      refine (interlace_iff_card_le_diff (M.rowFinset hbot r) (M.rowFinset hbot ⟨r.val + 1, hr⟩)
+        (M.card_rowFinset hbot r) (M.card_rowFinset hbot ⟨r.val + 1, hr⟩)).mp (fun j ↦ ?_) c
       rw [orderEmbOfFin_rowFinset, orderEmbOfFin_rowFinset]
       obtain ⟨h1, _⟩ := M.one_le_and_le_of_bottomRow_std hbot r j
-      obtain ⟨h2, _⟩ := M.one_le_and_le_of_bottomRow_std hbot ⟨r.1 + 1, hr⟩ j.castSucc
-      obtain ⟨h3, _⟩ := M.one_le_and_le_of_bottomRow_std hbot ⟨r.1 + 1, hr⟩ j.succ
+      obtain ⟨h2, _⟩ := M.one_le_and_le_of_bottomRow_std hbot ⟨r.val + 1, hr⟩ j.castSucc
+      obtain ⟨h3, _⟩ := M.one_le_and_le_of_bottomRow_std hbot ⟨r.val + 1, hr⟩ j.succ
       have hne := M.ne_le r hr j
       have hse := M.se_le r hr j
       rw [Fin.le_def, Fin.le_def, val_rowOrderEmb, val_rowOrderEmb, val_rowOrderEmb]
@@ -620,21 +627,21 @@ def toAlternatingSignMatrix {n : ℕ} (M : MonotoneTriangle n)
       split_ifs <;> omega
     · intro i j
       simp only [Matrix.of_apply]
-      by_cases h0 : 0 < i.1
+      by_cases h0 : 0 < i.val
       · simp only [h0, dite_true, Finset.sum_sub_distrib]
         change (∑ j' : Fin n with j' ≤ j, ind i j') -
-            (∑ j' : Fin n with j' ≤ j, ind ⟨i.1 - 1, by omega⟩ j') = 0 ∨ _
+            (∑ j' : Fin n with j' ≤ j, ind ⟨i.val - 1, by omega⟩ j') = 0 ∨ _
         rw [hcard_le, hcard_le]
-        have hi_eq : (⟨i.1 - 1 + 1, by omega⟩ : Fin n) = i := by ext; simp; omega
-        have hb := hint ⟨i.1 - 1, by omega⟩ (by simp; omega) j
+        have hi_eq : (⟨i.val - 1 + 1, by omega⟩ : Fin n) = i := by ext; simp; omega
+        have hb := hint ⟨i.val - 1, by omega⟩ (by simp; omega) j
         simp only [hi_eq] at hb
         omega
       · simp only [h0, dite_false, sub_zero]
         change (∑ j' : Fin n with j' ≤ j, ind i j') = 0 ∨ _
         rw [hcard_le]
-        have hle : ((M.rowFinset hbot i).filter (· ≤ j)).card ≤ i.1 + 1 := by
+        have hle : ((M.rowFinset hbot i).filter (· ≤ j)).card ≤ i.val + 1 := by
           rw [← M.card_rowFinset hbot i]; exact Finset.card_filter_le _ _
-        have hi0 : i.1 = 0 := by omega
+        have hi0 : i.val = 0 := by omega
         omega
     · intro i j
       simp only [Matrix.of_apply]
@@ -642,31 +649,31 @@ def toAlternatingSignMatrix {n : ℕ} (M : MonotoneTriangle n)
       simp only [ind]; split_ifs <;> omega
     · intro i
       simp only [Matrix.of_apply]
-      by_cases h0 : 0 < i.1
+      by_cases h0 : 0 < i.val
       · simp only [h0, dite_true, Finset.sum_sub_distrib]
-        change (∑ j : Fin n, ind i j) - (∑ j : Fin n, ind ⟨i.1 - 1, by omega⟩ j) = 1
+        change (∑ j : Fin n, ind i j) - (∑ j : Fin n, ind ⟨i.val - 1, by omega⟩ j) = 1
         rw [hrow_tot, hrow_tot]
         simp only [Nat.cast_sub h0, Nat.cast_one]
         ring
       · simp only [h0, dite_false, sub_zero]
         change (∑ j : Fin n, ind i j) = 1
-        rw [hrow_tot]; have : i.1 = 0 := by omega
+        rw [hrow_tot]; have : i.val = 0 := by omega
         simp [this]
     · intro j
       simp only [Matrix.of_apply]
       let r : Fin n := ⟨n - 1, Nat.sub_lt (Fin.pos j) Nat.one_pos⟩
       have hall : (Finset.univ : Finset (Fin n)) = Finset.univ.filter (· ≤ r) := by
         ext i'; simp only [Finset.mem_filter, Finset.mem_univ, true_and, true_iff, Fin.le_def, r]
-        have := i'.2; omega
+        have := i'.isLt; omega
       rw [hall, htel r j]
       have hmem : j ∈ M.rowFinset hbot r := by
         rw [rowFinset, Finset.mem_map]
-        refine ⟨⟨j.1, lt_of_lt_of_eq j.2 (Nat.sub_add_cancel (Fin.pos j)).symm⟩,
+        refine ⟨⟨j.val, lt_of_lt_of_eq j.isLt (Nat.sub_add_cancel (Fin.pos j)).symm⟩,
           Finset.mem_univ _, ?_⟩
         ext
         simp only [RelEmbedding.coe_toEmbedding, val_rowOrderEmb]
-        have hb : M r ⟨j.1, lt_of_lt_of_eq j.2 (Nat.sub_add_cancel (Fin.pos j)).symm⟩ =
-            (j.1 : ℤ) + 1 := hbot j
+        have hb : M r ⟨j.val, lt_of_lt_of_eq j.isLt (Nat.sub_add_cancel (Fin.pos j)).symm⟩ =
+            (j.val : ℤ) + 1 := hbot j
         rw [hb]; omega
       simp [ind, hmem]
 
@@ -682,7 +689,7 @@ def equivMonotoneTriangle (n : ℕ) :
     AlternatingSignMatrix n ≃
       {M : MonotoneTriangle n // ∀ j : Fin n, M.bottomRow j = (j : ℤ) + 1} where
   toFun A := ⟨A.toMonotoneTriangle, A.bottomRow_toMonotoneTriangle⟩
-  invFun M := M.1.toAlternatingSignMatrix M.2
+  invFun M := M.val.toAlternatingSignMatrix M.property
   left_inv A := by
     ext i j
     have hset : ∀ r : Fin n,
@@ -714,10 +721,10 @@ def equivMonotoneTriangle (n : ℕ) :
         omega
     change (A.toMonotoneTriangle.toAlternatingSignMatrix A.bottomRow_toMonotoneTriangle) i j = A i j
     simp only [MonotoneTriangle.toAlternatingSignMatrix, Matrix.of_apply]
-    by_cases h0 : 0 < i.1
+    by_cases h0 : 0 < i.val
     · simp only [h0, dite_true, hset]
-      have hi_eq : (⟨i.1 - 1 + 1, by omega⟩ : Fin n) = i := by ext; simp; omega
-      have hsub := partialColSum_succ_sub A ⟨i.1 - 1, by omega⟩ (by simp; omega) j
+      have hi_eq : (⟨i.val - 1 + 1, by omega⟩ : Fin n) = i := by ext; simp; omega
+      have hsub := partialColSum_succ_sub A ⟨i.val - 1, by omega⟩ (by simp; omega) j
       simp only [hi_eq] at hsub
       rw [← hsub, partialColSum_eq_indicator, partialColSum_eq_indicator]
     · simp only [h0, dite_false, sub_zero, hset]
@@ -733,14 +740,14 @@ def equivMonotoneTriangle (n : ℕ) :
       rw [hsing, Finset.sum_singleton]
   right_inv M := by
     apply Subtype.ext; apply MonotoneTriangle.ext_apply; intro i j
-    let A := M.1.toAlternatingSignMatrix M.2
-    have hcol : A.colOnesFinset i = M.1.rowFinset M.2 i := by
+    let A := M.val.toAlternatingSignMatrix M.property
+    have hcol : A.colOnesFinset i = M.val.rowFinset M.property i := by
       ext c
       simp only [colOnesFinset, Finset.mem_filter, Finset.mem_univ, true_and]
-      have htel : A.partialColSum i c = if c ∈ M.1.rowFinset M.2 i then 1 else 0 := by
+      have htel : A.partialColSum i c = if c ∈ M.val.rowFinset M.property i then 1 else 0 := by
         suffices ∀ k : ℕ, ∀ hk : k < n,
-            A.partialColSum ⟨k, hk⟩ c = if c ∈ M.1.rowFinset M.2 ⟨k, hk⟩ then 1 else 0 from
-          this i.1 i.2
+            A.partialColSum ⟨k, hk⟩ c = if c ∈ M.val.rowFinset M.property ⟨k, hk⟩ then 1 else 0 from
+          this i.val i.isLt
         intro k
         induction k with
         | zero =>
@@ -760,26 +767,26 @@ def equivMonotoneTriangle (n : ℕ) :
       rw [htel]
       split_ifs with hm <;> simp [hm]
     have hemb : (A.colOnesFinset i).orderEmbOfFin (A.card_colOnesFinset i) j =
-        M.1.rowOrderEmb M.2 i j := by
+        M.val.rowOrderEmb M.property i j := by
       have huniq := Finset.orderEmbOfFin_unique (A.card_colOnesFinset i)
-        (f := M.1.rowOrderEmb M.2 i)
+        (f := M.val.rowOrderEmb M.property i)
         (fun x ↦ by rw [hcol]; simp [MonotoneTriangle.rowFinset])
-        (M.1.rowOrderEmb M.2 i).strictMono
+        (M.val.rowOrderEmb M.property i).strictMono
       exact (congrFun huniq j).symm
     change ((((A.colOnesFinset i).orderEmbOfFin (A.card_colOnesFinset i) j : Fin n) : ℕ) : ℤ) + 1 =
-      M.1 i j
+      M.val i j
     rw [hemb, MonotoneTriangle.val_rowOrderEmb]
-    obtain ⟨h1, _⟩ := M.1.one_le_and_le_of_bottomRow_std M.2 i j
+    obtain ⟨h1, _⟩ := M.val.one_le_and_le_of_bottomRow_std M.property i j
     omega
 
 @[simp]
 theorem equivMonotoneTriangle_apply {n : ℕ} (A : AlternatingSignMatrix n) :
-    (equivMonotoneTriangle n A).1 = A.toMonotoneTriangle := rfl
+    (equivMonotoneTriangle n A).val = A.toMonotoneTriangle := rfl
 
 @[simp]
 theorem equivMonotoneTriangle_symm_apply {n : ℕ}
     (M : {M : MonotoneTriangle n // ∀ j : Fin n, M.bottomRow j = (j : ℤ) + 1}) :
-    (equivMonotoneTriangle n).symm M = M.1.toAlternatingSignMatrix M.2 := rfl
+    (equivMonotoneTriangle n).symm M = M.val.toAlternatingSignMatrix M.property := rfl
 
 /-- The number of `n × n` alternating sign matrices equals the number of monotone triangles of
 order `n` with bottom row `1, 2, ..., n`. -/
@@ -788,8 +795,8 @@ theorem card_eq_card_monotoneTriangleWithStdBottom (n : ℕ) :
       Fintype.card (MonotoneTriangleWithBottom (fun j : Fin n ↦ (j : ℤ) + 1)) := by
   refine Fintype.card_congr ((equivMonotoneTriangle n).trans ?_)
   exact
-    { toFun := fun M ↦ ⟨M.1, funext M.2⟩
-      invFun := fun M ↦ ⟨M.1, congrFun M.2⟩
+    { toFun := fun M ↦ ⟨M.val, funext M.property⟩
+      invFun := fun M ↦ ⟨M.val, congrFun M.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -1026,7 +1033,7 @@ theorem rowSum_def (M : MonotoneTriangle n) (i : ℕ) :
 
 @[simp]
 theorem rowSum_fin (M : MonotoneTriangle n) (i : Fin n) :
-    M.rowSum i.1 = ∑ j : Fin (i.1 + 1), M i j := by simp [rowSum]
+    M.rowSum i.val = ∑ j : Fin (i.val + 1), M i j := by simp [rowSum]
 
 @[simp]
 theorem rowSum_eq_zero_of_le (M : MonotoneTriangle n) {i : ℕ} (hi : n ≤ i) : M.rowSum i = 0 := by
@@ -1111,9 +1118,9 @@ theorem specialCountRow_toMonotoneTriangle {n : ℕ} (A : AlternatingSignMatrix 
     ext c; simp [hneg_iff]
   rw [hfilter_eq]
   have hspec_iff : ∀ j : Fin (i + 1),
-      A.toMonotoneTriangle.IsSpecial i j.1 ↔ u j ∉ V := by
+      A.toMonotoneTriangle.IsSpecial i j.val ↔ u j ∉ V := by
     intro j
-    rw [MonotoneTriangle.isSpecial_iff _ hi (Nat.lt_succ_iff.mp j.2)]
+    rw [MonotoneTriangle.isSpecial_iff _ hi (Nat.lt_succ_iff.mp j.isLt)]
     change ((v j.castSucc : ℕ) : ℤ) + 1 < ((u j : ℕ) : ℤ) + 1 ∧
         ((u j : ℕ) : ℤ) + 1 < ((v j.succ : ℕ) : ℤ) + 1 ↔ u j ∉ V
     have hne : v j.castSucc ≤ u j := by
@@ -1141,11 +1148,11 @@ theorem specialCountRow_toMonotoneTriangle {n : ℕ} (A : AlternatingSignMatrix 
     refine Finset.card_bij
       (fun k hk ↦ (⟨k, Finset.mem_range.mp (Finset.mem_filter.mp hk).1⟩ : Fin (i + 1)))
       (fun k hk ↦ ?_) (fun _ _ _ _ h ↦ Fin.mk.inj_iff.mp h)
-      (fun (j : Fin (i + 1)) hj ↦ ⟨j.1, ?_, rfl⟩)
+      (fun (j : Fin (i + 1)) hj ↦ ⟨j.val, ?_, rfl⟩)
     · obtain ⟨hr, hs⟩ := Finset.mem_filter.mp hk
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hspec_iff ⟨k, Finset.mem_range.mp hr⟩).mp hs⟩
     · exact Finset.mem_filter.mpr
-        ⟨Finset.mem_range.mpr j.2, (hspec_iff j).mpr (Finset.mem_filter.mp hj).2⟩
+        ⟨Finset.mem_range.mpr j.isLt, (hspec_iff j).mpr (Finset.mem_filter.mp hj).2⟩
   rw [MonotoneTriangle.specialCountRow, hbij]
   have himg : U \ V = (Finset.univ.filter fun j : Fin (i + 1) ↦ u j ∉ V).map u.toEmbedding := by
     ext c
@@ -1175,7 +1182,7 @@ theorem specialCount_toMonotoneTriangle {n : ℕ} (A : AlternatingSignMatrix n) 
       simp only [negOneCount_def, Finset.card_eq_sum_ones, Fintype.sum_prod_type, Finset.sum_filter]
     rw [hdecomp, Fin.sum_univ_succ, hrow0, zero_add, ← Fin.sum_univ_eq_sum_range]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
-    exact specialCountRow_toMonotoneTriangle A (Nat.succ_lt_succ r.2)
+    exact specialCountRow_toMonotoneTriangle A (Nat.succ_lt_succ r.isLt)
 
 end AlternatingSignMatrix
 

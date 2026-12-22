@@ -64,6 +64,8 @@ integrally closed domains). All results are proved unconditionally under standar
   Springer, New York, 2007, Chapter 3.
 * [S. Lang, *Algebra*][serge_lang_algebra] (2002), 3rd ed., Springer New York, NY, Ch. IV
   (Sections 1--3), doi:10.1007/978-1-4613-0041-0, ISBN 978-0-387-95385-4.
+* Mohamed Ayad, Boualem Benseba, Mohamed Madi, *Stability of binomials over finite fields*,
+  arXiv:2212.10518 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

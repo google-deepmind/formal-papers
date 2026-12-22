@@ -38,6 +38,12 @@ This module develops two distance-preserving local surgeries on weighted combina
   `SimpleGraph.IsTree.subdivideOptionEdge`, `SimpleGraph.IsPosEdgeWeight.subdivideOptionEdge`,
   `SimpleGraph.weightedDist_subdivideOptionEdge_some_some`,
   `SimpleGraph.weightedDist_subdivideOptionEdge_none_some`
+
+## References
+
+* Francisco Arrepol, Mauricio Soto-Gomez, Christopher Thraves Caro, *Robinson spaces and their
+  representation in low-dimensional metric spaces*, arXiv:2602.21023 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -393,14 +399,14 @@ private lemma subdivideOptionEdge_isBridge_none_some {T : SimpleGraph V} (hT : T
   rw [isBridge_iff]
   rintro ⟨p⟩
   let q := p.toPath
-  have hq_nil : ¬ q.1.Nil := Walk.not_nil_of_ne (Option.some_ne_none x).symm
-  have h1 := deleteEdges_adj.mp (q.1.adj_snd hq_nil)
-  cases h2 : q.1.snd with
+  have hq_nil : ¬ q.val.Nil := Walk.not_nil_of_ne (Option.some_ne_none x).symm
+  have h1 := deleteEdges_adj.mp (q.val.adj_snd hq_nil)
+  cases h2 : q.val.snd with
   | none => exact h1.1.ne h2.symm
   | some y =>
-    have hnot_mem : none ∉ q.1.tail.support := by
-      have hnd := q.2.support_nodup
-      rw [← Walk.cons_tail_eq q.1 hq_nil, Walk.support_cons, List.nodup_cons] at hnd
+    have hnot_mem : none ∉ q.val.tail.support := by
+      have hnd := q.property.support_nodup
+      rw [← Walk.cons_tail_eq q.val hq_nil, Walk.support_cons, List.nodup_cons] at hnd
       exact hnd.1
     rw [h2] at h1
     have hy_mem : y = u ∨ y = v := (subdivideOptionEdge_adj_none_some T u v y).mp h1.1
@@ -430,7 +436,7 @@ private lemma subdivideOptionEdge_isBridge_none_some {T : SimpleGraph V} (hT : T
         rw [Walk.support_cons]
         exact List.mem_cons_of_mem _ hmem
     have hreach_yx : (T.deleteEdges {s(u, v)}).Reachable y x := by
-      have hsub := hproj q.1.tail hnot_mem
+      have hsub := hproj q.val.tail hnot_mem
       rwa [h2] at hsub
     have hbr_uv : T.IsBridge s(u, v) := isAcyclic_iff_forall_adj_isBridge.mp hT.isAcyclic hadj
     rcases hx with rfl | rfl <;> rcases hy_mem with rfl | rfl

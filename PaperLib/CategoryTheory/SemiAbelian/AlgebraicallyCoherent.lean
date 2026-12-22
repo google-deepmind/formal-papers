@@ -6,6 +6,7 @@ public import Mathlib.Algebra.Category.MonCat.Limits
 import PaperLib.CategoryTheory.RegularCategory.Coslice
 import Mathlib.Algebra.Category.MonCat.Adjunctions
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
+import Mathlib.CategoryTheory.Limits.Constructions.Pullbacks
 
 /-!
 # Algebraically Coherent Categories and Jointly Strongly Epimorphic Pairs
@@ -1179,9 +1180,9 @@ theorem _root_.MonCat.not_isAlgebraicallyCoherent : ¬ IsAlgebraicallyCoherent M
     let mapHom : Limits.pullback P.p f ⟶ Limits.pullback Z.p f := ((PtCat.pullback f).map w).hom
     have hwH : ∀ x : (Limits.pullback P.p f : MonCat.{0}), mapHom x ∈ H := by
       intro x ⟨h1, _⟩
-      have hfst : fstZ (mapHom x) = (pullback.fst P.p f x).1 :=
+      have hfst : fstZ (mapHom x) = (pullback.fst P.p f x).val :=
         ConcreteCategory.congr_hom (pullback.lift_fst _ _ _) x
-      rw [hfst] at h1; exact hnc (h1 ▸ (pullback.fst P.p f x).2)
+      rw [hfst] at h1; exact hnc (h1 ▸ (pullback.fst P.p f x).property)
     exact ⟨⟨MonCat.ofHom (mapHom.hom.codRestrict H hwH),
       ConcreteCategory.hom_ext _ _ fun x ↦
         ConcreteCategory.congr_hom ((PtCat.pullback f).map w).w_p x,

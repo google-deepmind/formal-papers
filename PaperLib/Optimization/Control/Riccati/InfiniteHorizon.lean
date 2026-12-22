@@ -36,6 +36,12 @@ hypotheses.
   `Matrix.not_isStabilizingDARE_conjGoldenRatio_smul_one_fin_two`,
   `Matrix.exists_isStabilizingDARE_and_not_fin_two`,
   `Matrix.riccatiStep_undetectable_zero_fin_two`.
+
+## References
+
+* Jalal Arabneydi, Mohammad M. Baharloo, Amir G. Aghdam, *Optimal Distributed Control for
+  Leader-Follower Networks: A Scalable Design*, arXiv:2012.00239 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

@@ -60,6 +60,8 @@ unbounded, and `PaperLib.Matrix.jsrLyapunovFun` is defined via `tsum` (`∑'`), 
 * R. Jungers, *The Joint Spectral Radius: Theory and Applications*, Lecture Notes in Control and
   Information Sciences **385**, Springer, 2009, `doi:10.1007/978-3-540-95980-9`,
   ISBN 978-3-540-95979-3.
+* Donghwan Lee, *Spectral Analysis of Heavy-Ball Q-value Iteration*, arXiv:2607.22627 (2026)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -68,6 +68,11 @@ Orthogonal projection matrices `Matrix.IsOrthogonalProjMatrix` and subspace orth
   `Matrix.isLeast_half_frobenius_sq_add`, `Matrix.nuclearNorm_eq_sInf_half_frobenius_sq_add`.
 - **Concrete `Fin 2` witnesses**:
   `Matrix.strict_contraction_orthProj_fin_two`, `Matrix.eq_orthProj_of_rows_mem_fin_two`.
+
+## References
+
+* Davoud Ataee Tarzanagh, Yingcong Li, Christos Thrampoulidis, Samet Oymak, *Transformers as
+  Support Vector Machines*, arXiv:2308.16898 (2023) (source licensed under CC BY 4.0).
 -/
 
 open scoped Matrix InnerProductSpace
@@ -103,8 +108,8 @@ private lemma trace_transpose_mul_svd_eq_sum {p q r : Type*} [Fintype p] [Fintyp
   have hentry (k : r) : ⟪WithLp.toLp 2 (fun i : p ↦ U i k),
       G.toEuclideanLin (WithLp.toLp 2 (fun j : q ↦ V j k))⟫_ℝ = (Vᵀ * Gᵀ * U) k k := by
     simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, Matrix.toEuclideanLin,
-      Matrix.toLpLin_toLp, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Matrix.mul_apply,
-      Matrix.transpose_apply, Finset.sum_mul]
+      Matrix.toLpLin_toLp, Matrix.mulVec, dotProduct, Matrix.mul_apply, Matrix.transpose_apply,
+      Finset.sum_mul]
     exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
   calc (Gᵀ * (U * Matrix.diagonal σ * Vᵀ)).trace
       = (Gᵀ * U * Matrix.diagonal σ * Vᵀ).trace := by simp only [Matrix.mul_assoc]
@@ -276,8 +281,8 @@ theorem IsOrthogonalProjMatrix.transpose_mul_diag_eq_one_sub_norm_sq [DecidableE
       Matrix.conjTranspose_eq_transpose_of_trivial, ← toEuclideanLin_mul_apply,
       hP.transpose_mul_self]
     simp only [v, PiLp.inner_apply, RCLike.inner_apply, conj_trivial, Matrix.toEuclideanLin,
-      Matrix.toLpLin_toLp, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Matrix.mul_apply,
-      Matrix.transpose_apply, Finset.sum_mul]
+      Matrix.toLpLin_toLp, Matrix.mulVec, dotProduct, Matrix.mul_apply, Matrix.transpose_apply,
+      Finset.sum_mul]
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ by ring
   linarith [hP.norm_toEuclideanLin_sq_add v]
@@ -654,7 +659,7 @@ theorem nuclearNorm_mul_orthProj_eq_iff
   have hPV : P * V = V := by
     ext j k
     have hk := congrFun (congrArg WithLp.ofLp (hPv_eq k)) j
-    simpa only [Matrix.toEuclideanLin, Matrix.toLpLin_toLp, Matrix.toLin'_apply,
+    simpa only [Matrix.toEuclideanLin, Matrix.toLpLin_toLp,
       Matrix.mulVec, dotProduct, vcol, WithLp.ofLp_toLp, Matrix.mul_apply] using hk
   have hVtP : Vᵀ * P = Vᵀ := by
     have ht := congrArg Matrix.transpose hPV
@@ -695,7 +700,7 @@ section BurerMonteiroRank
 
 /-- Any outer-product factorization `L * Rᵀ` with inner dimension `r` has rank at most
 `Fintype.card r`. -/
-theorem rank_mul_transpose_le {m n r : Type*} [Fintype n] [Fintype r]
+theorem rank_mul_transpose_le {m n r : Type*} [Finite n] [Fintype r]
     (L : Matrix m r ℝ) (R : Matrix n r ℝ) :
     (L * Rᵀ).rank ≤ Fintype.card r :=
   (L.rank_mul_le_left Rᵀ).trans L.rank_le_card_width

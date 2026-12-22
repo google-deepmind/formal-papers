@@ -1034,7 +1034,7 @@ section InverseIdentity
 variable {ι : Type*} {K : AbstractSimplicialComplex ι}
 
 private def optionNeNoneEquiv (ι : Type*) : {y : Option ι // y ≠ none} ≃ ι where
-  toFun x := Option.get x.1 (Option.isSome_iff_ne_none.mpr x.2)
+  toFun x := Option.get x.val (Option.isSome_iff_ne_none.mpr x.property)
   invFun a := ⟨some a, Option.some_ne_none a⟩
   left_inv := fun ⟨y, hy⟩ ↦ by cases y with | none => exact (hy rfl).elim | some _ => rfl
   right_inv _ := rfl
@@ -1144,7 +1144,7 @@ def edgeShrinkCornerSplitEquiv (hK : K.IsPure 2) {u v w : ι} (hc : K.IsCorner u
 theorem edgeShrinkCornerSplitEquiv_def (hK : K.IsPure 2) {u v w : ι} (hc : K.IsCorner u v w)
     (E₁ : Set (Finset ι)) (x : {y : Option ι // y ≠ none}) :
     edgeShrinkCornerSplitEquiv hK hc E₁ x =
-      Option.get x.1 (Option.isSome_iff_ne_none.mpr x.2) := by rfl
+      Option.get x.val (Option.isSome_iff_ne_none.mpr x.property) := by rfl
 
 /-- Evaluation of `edgeShrinkCornerSplitEquiv` on `⟨some a, h⟩`. -/
 @[simp]

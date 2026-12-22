@@ -32,6 +32,11 @@ expansion of $\|S_n - \mu_n I\|_{F,p}^2 - \delta_n^2$ and $\bar{b}_n^2 - \beta_n
 * `ProbabilityTheory.ledoitWolf_centered_inner_mse_le`: second-moment bound
   $\mathbb{E}[(2\langle \Sigma_n - \mu_n I, S_n - \Sigma_n\rangle_{F,p})^2] \le
   16 C_\Sigma^2 \sqrt{C_8}/n$ for the centered linear fluctuation.
+
+## References
+
+* Javier Enrique Aguilar, Paul-Christian Bürkner, *Dependency-Aware Shrinkage Priors for High
+  Dimensional Regression*, arXiv:2505.10715 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -300,8 +305,9 @@ theorem ledoitWolf_sampleSecondMoment_offdiag_var_le [DecidableEq κ] [Decidable
             · simp [hcd]
             · simp only [hcd, ↓reduceIte]; fun_prop
           have hind := (hX_indep.indepFun_finset {a} Sfin haS hX_meas).comp hφ_m hψ_m
-          have hfa : (φ ∘ fun ω (j : ↥({a} : Finset κ)) ↦ X j.1 ω) = fun ω ↦ Z a ω i₁ i₂ := rfl
-          have hfb : (ψ ∘ fun ω (j : ↥Sfin) ↦ X j.1 ω) = fun ω ↦ Z b ω i₁ i₂ * I c d ω := by
+          have hfa :
+              (φ ∘ fun ω (j : ↥({a} : Finset κ)) ↦ X j.val ω) = fun ω ↦ Z a ω i₁ i₂ := rfl
+          have hfb : (ψ ∘ fun ω (j : ↥Sfin) ↦ X j.val ω) = fun ω ↦ Z b ω i₁ i₂ * I c d ω := by
             ext ω
             by_cases hcd : c = d
             · simp [ψ, I, Z, hcd]
@@ -309,8 +315,8 @@ theorem ledoitWolf_sampleSecondMoment_offdiag_var_le [DecidableEq κ] [Decidable
                 Matrix.scaledFrobeniusInner_apply, Matrix.sub_apply, Matrix.vecMulVec_apply]
           change ∫ ω, (fun ω ↦ Z a ω i₁ i₂) ω * (fun ω ↦ Z b ω i₁ i₂ * I c d ω) ω ∂P = 0
           rw [← hfa, ← hfb, hind.integral_fun_mul_eq_mul_integral
-            (hφ_m.comp (Measurable.of_eval fun j ↦ hX_meas j.1)).aestronglyMeasurable
-            (hψ_m.comp (Measurable.of_eval fun j ↦ hX_meas j.1)).aestronglyMeasurable]
+            (hφ_m.comp (Measurable.of_eval fun j ↦ hX_meas j.val)).aestronglyMeasurable
+            (hψ_m.comp (Measurable.of_eval fun j ↦ hX_meas j.val)).aestronglyMeasurable]
           change (∫ ω, Z a ω i₁ i₂ ∂P) * _ = 0
           rw [hZ_zero a i₁ i₂, zero_mul]
       rw [Finset.sum_eq_zero fun i₁ _ ↦ by

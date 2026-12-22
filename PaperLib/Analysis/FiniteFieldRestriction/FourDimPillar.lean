@@ -35,6 +35,11 @@ best-constant and extended-exponent corollaries, explicit finite-field estimates
   finite commutative rings and over `ZMod 3` and `ZMod 5`.
 * `FiniteFieldRestriction.not_bddAbove_paraboloidExt_dim_four_prime_of_lt_three`: sharpness
   theorem showing unboundedness of `R*_{P_4}(2 → r)` over odd prime fields whenever `0 < r < 3`.
+
+## References
+
+* Doowon Koh, *Restriction estimates for the flat disks over finite fields*, arXiv:2208.07784
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

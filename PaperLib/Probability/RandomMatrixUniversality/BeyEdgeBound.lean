@@ -264,7 +264,7 @@ private lemma integral_walkProd_eq_zero_of_singleton_edge {Ω : Type*} [Measurab
     {H : Ω → Matrix (Fin N) (Fin N) ℂ}
     (hHerm : ∀ ω, (H ω).IsHermitian)
     (hmeas : ∀ i j : Fin N, Measurable fun ω ↦ H ω i j)
-    (hindep : iIndepFun (fun p : BUpIdx N ↦ fun ω ↦ H ω p.1.1 p.1.2) P)
+    (hindep : iIndepFun (fun p : BUpIdx N ↦ fun ω ↦ H ω p.val.1 p.val.2) P)
     (hzero : ∀ i j : Fin N, ∫ ω, H ω i j ∂P = 0)
     (w : Fin (2 * k + 1) → Fin N)
     {e₀ : BUpIdx N}
@@ -281,12 +281,12 @@ private lemma integral_walkProd_eq_zero_of_singleton_edge {Ω : Type*} [Measurab
       · exact Complex.continuous_conj.measurable
   have hprod_eq (ω : Ω) :
       ∏ r : Fin (2 * k), H ω (w r.castSucc) (w r.succ) =
-        ∏ e : BUpIdx N, φ e (H ω e.1.1 e.1.2) := by
+        ∏ e : BUpIdx N, φ e (H ω e.val.1 e.val.2) := by
     rw [← Finset.prod_fiberwise_of_maps_to (s := Finset.univ) (t := Finset.univ)
       (g := walkEdge w) (fun _ _ ↦ Finset.mem_univ _)]
     refine Finset.prod_congr rfl fun e _ ↦ Finset.prod_congr rfl fun r hr ↦ ?_
     have hre : walkEdge w r = e := (Finset.mem_filter.mp hr).2
-    have hpair : (min (w r.castSucc) (w r.succ), max (w r.castSucc) (w r.succ)) = e.1 :=
+    have hpair : (min (w r.castSucc) (w r.succ), max (w r.castSucc) (w r.succ)) = e.val :=
       congrArg Subtype.val hre
     split_ifs with hle
     · rw [min_eq_left hle, max_eq_right hle] at hpair
@@ -297,18 +297,18 @@ private lemma integral_walkProd_eq_zero_of_singleton_edge {Ω : Type*} [Measurab
       have hst := (congr_fun (congr_fun (hHerm ω) (w r.castSucc)) (w r.succ)).symm
       simpa [Matrix.conjTranspose_apply] using hst
   simp_rw [hprod_eq]
-  have hindep_φ : iIndepFun (fun e : BUpIdx N ↦ fun ω ↦ φ e (H ω e.1.1 e.1.2)) P :=
+  have hindep_φ : iIndepFun (fun e : BUpIdx N ↦ fun ω ↦ φ e (H ω e.val.1 e.val.2)) P :=
     hindep.comp φ hφ_meas
   rw [hindep_φ.integral_fun_prod_eq_prod_integral fun e ↦
-    ((hφ_meas e).comp (hmeas e.1.1 e.1.2)).aestronglyMeasurable]
+    ((hφ_meas e).comp (hmeas e.val.1 e.val.2)).aestronglyMeasurable]
   refine Finset.prod_eq_zero (Finset.mem_univ e₀) ?_
   rcases Finset.card_eq_one.mp hcard1 with ⟨r₀, hr₀⟩
   have hφe₀ (z : ℂ) : φ e₀ z = if w r₀.castSucc ≤ w r₀.succ then z else star z := by
     dsimp only [φ, F]; rw [hr₀, Finset.prod_singleton]
   simp_rw [hφe₀]
   split_ifs
-  · exact hzero e₀.1.1 e₀.1.2
-  · simpa [Complex.star_def, integral_conj] using congrArg star (hzero e₀.1.1 e₀.1.2)
+  · exact hzero e₀.val.1 e₀.val.2
+  · simpa [Complex.star_def, integral_conj] using congrArg star (hzero e₀.val.1 e₀.val.2)
 
 private lemma integrable_and_norm_integral_walkProd_le {Ω : Type*} [MeasurableSpace Ω]
     {N k : ℕ} (hN : 1 ≤ N) (hk : 1 ≤ k) {P : Measure Ω}
@@ -606,7 +606,8 @@ theorem inv_mul_im_le_im_stieltjes_at_eigenvalue {N : ℕ} (hN : 1 ≤ N)
     hA.notMem_spectrum_of_im_ne_zero (show RCLike.im z ≠ 0 by simpa [hz_im] using hη.ne')
   have hst : ((N : ℂ)⁻¹) * ∑ i : Fin N, (A - z • 1)⁻¹ i i =
       resolventTransform (A.spectralMeasure hA : Measure ℝ) z := by
-    rw [Matrix.resolventTransform_spectralMeasure A hA hspec, Fintype.card_fin, Matrix.trace]
+    rw [Matrix.resolventTransform_spectralMeasure A hA hspec,
+      Matrix.normalizedResolventTrace_def, Fintype.card_fin, Matrix.trace]
     rfl
   rw [hst, MeasureTheory.im_resolventTransform,
     Matrix.integral_spectralMeasure_eq_sum_eigenvalues₀, smul_eq_mul, hz_re, hz_im]

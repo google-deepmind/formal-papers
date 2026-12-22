@@ -16,7 +16,6 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
 # Subderivatives, Subdifferential Regularity, and Partly Smooth Functions
-
 Extended-real subderivatives, finite-dimensional normal-tangent polarity and subdifferential
 regularity, and partly smooth functions and sets in real Hilbert spaces, building on
 `ProxRegularSet`:
@@ -34,7 +33,6 @@ regularity, and partly smooth functions and sets in real Hilbert spaces, buildin
    intrinsic-interior normal ball inclusion, and concrete planar witnesses.
 
 ## Main declarations
-
 - `subderiv`, `subderiv_congr_nhds`, `subderiv_mono_of_eq`, `subderiv_add_coe_of_hasFDerivAt`,
   `subderiv_add_coe_of_hasStrictFDerivAt`, `subderiv_coe_eq_of_hasFDerivAt`,
   `subderiv_coe_eq_of_isLocallyLipschitzAt`, `subderiv_le_of_mem_posTangentConeAt_epigraph`.
@@ -55,15 +53,18 @@ regularity, and partly smooth functions and sets in real Hilbert spaces, buildin
   `isPartlySmoothAt_abs_fst_zero`, `not_isPartlySmoothAt_sq_fst_singleton_zero`.
 
 ## Source correspondence
-
 - R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*, Springer, 1998.
 - W. L. Hare and A. S. Lewis, *Identifying active constraints via partial smoothness and
   prox-regularity*, J. Convex Anal. 11(2) (2004), 251–266.
 - A. S. Lewis, *Active sets, nonsmoothness, and sensitivity*, SIAM J. Optim. 13(3) (2002),
   702–725.
--/
 
-@[expose] public section
+## References
+
+* Min Tao, Xiao-Ping Zhang, Zi-Hao Xia, *On Partly Smoothness, Activity Identification and
+  Faster Algorithms of $L_1$ over $L_2$ Minimization*, arXiv:2401.15405 (2024) (CC BY 4.0). -/
+
+public section
 
 open Filter Function Set
 open scoped Topology NNReal Pointwise InnerProductSpace ContDiff
@@ -143,7 +144,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The extended-real subderivative `df(x)(wBar)` of `f : E → EReal` at `x` in direction `wBar`,
 defined as the lower limit of `τ⁻¹ * (f (x + τ • w) - (f x).toReal)` as `(τ, w) → (0⁺, wBar)`. -/
-noncomputable def subderiv (f : E → EReal) (x wBar : E) : EReal :=
+@[expose] noncomputable def subderiv (f : E → EReal) (x wBar : E) : EReal :=
   Filter.liminf
     (fun p : ℝ × E ↦ ((p.1⁻¹ : ℝ) : EReal) * (f (x + p.1 • p.2) + (-(f x).toReal : ℝ)))
     (𝓝[>] (0 : ℝ) ×ˢ 𝓝 wBar)
@@ -525,7 +526,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 /-- Subdifferential regularity of an extended-real function `f : H → EReal` at `x : H`
 (Rockafellar–Wets Definition 7.25): local lower semicontinuity at `x` together with normal
 regularity of `epigraph f` at `(x, (f x).toReal)`. -/
-def IsSubdiffRegularAt (f : H → EReal) (x : H) : Prop :=
+@[expose] def IsSubdiffRegularAt (f : H → EReal) (x : H) : Prop :=
   IsLocallyLowerSemicontinuousAt f x ∧ IsNormallyRegularAt (epigraph f) (x, (f x).toReal)
 
 /-- Definitional unfolding of `VariationalAnalysis.IsSubdiffRegularAt`. -/
@@ -1108,7 +1109,7 @@ with a $C^k$ real function, `f` is subdifferentially regular with nonempty limit
 subdifferential near `x` in `M`, `f` is sharp in nonzero normal directions
 (`-subderiv f x w < subderiv f x (-w)`), and `innerLimitingSubdiff f` is inner semicontinuous
 along sequences in `M` converging to `x`. -/
-def IsPartlySmoothOfOrderAt (k : WithTop ℕ∞) (f : H → EReal) (M : Set H) (x : H) : Prop :=
+@[expose] def IsPartlySmoothOfOrderAt (k : WithTop ℕ∞) (f : H → EReal) (M : Set H) (x : H) : Prop :=
   x ∈ M ∧ IsSubmanifoldAround (max 2 k) M x ∧
     (∃ U, IsOpen U ∧ x ∈ U ∧ ∃ g : H → ℝ, ContDiffOn ℝ k g U ∧
       ∀ z ∈ M ∩ U, f z = (g z : EReal)) ∧
@@ -1142,7 +1143,8 @@ theorem isPartlySmoothOfOrderAt_iff {k : WithTop ℕ∞} {f : H → EReal} {M : 
           (∀ᶠ n in atTop, v n ∈ innerLimitingSubdiff f (u n)) ∧ Tendsto v atTop (𝓝 y)) := Iff.rfl
 
 /-- Partial smoothness (of order `1`) of `f : H → EReal` at `x` relative to `M`. -/
-def IsPartlySmoothAt (f : H → EReal) (M : Set H) (x : H) : Prop := IsPartlySmoothOfOrderAt 1 f M x
+@[expose] def IsPartlySmoothAt (f : H → EReal) (M : Set H) (x : H) : Prop :=
+  IsPartlySmoothOfOrderAt 1 f M x
 
 /-- Definitional unfolding of `VariationalAnalysis.IsPartlySmoothAt`. -/
 theorem isPartlySmoothAt_def (f : H → EReal) (M : Set H) (x : H) :
@@ -1155,7 +1157,8 @@ theorem isPartlySmoothAt_iff {f : H → EReal} {M : Set H} {x : H} :
 
 /-- Partial smoothness of a set `S : Set H` at `x` relative to `M`, defined as partial smoothness
 of its characteristic indicator `charIndicator S` at `x` relative to `M`. -/
-def IsPartlySmoothSetAt (S M : Set H) (x : H) : Prop := IsPartlySmoothAt (charIndicator S) M x
+@[expose] def IsPartlySmoothSetAt (S M : Set H) (x : H) : Prop :=
+  IsPartlySmoothAt (charIndicator S) M x
 
 /-- Definitional unfolding of `VariationalAnalysis.IsPartlySmoothSetAt`. -/
 theorem isPartlySmoothSetAt_def (S M : Set H) (x : H) :

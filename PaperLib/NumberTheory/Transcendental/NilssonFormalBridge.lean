@@ -442,7 +442,7 @@ private lemma exists_nilsson_rep_evalRatFunc (σ : OnePoint ℂ) (r : RatFunc �
                  exact mul_ne_zero (pow_ne_zero mq (Complex.exp_ne_zero w)) hq₁_w, ?_⟩
       rw [sectorMap_coe, evalRatFunc_def, hq_w]; dsimp [p, g]
       rw [show Complex.exp (((-(mq : ℤ) : ℤ) : ℂ) * w) = (Complex.exp w ^ mq)⁻¹ by
-        push_cast; rw [neg_mul, Complex.exp_neg, Complex.exp_nat_mul]]; ring
+        push_cast; rw [neg_mul, Complex.exp_neg, Complex.exp_natCast_mul]]; ring
   | infty =>
     set dp := p.natDegree; set dq := q.natDegree
     let rev (s : ℂ[X]) : ℂ[X] :=
@@ -487,7 +487,7 @@ private lemma exists_nilsson_rep_evalRatFunc (σ : OnePoint ℂ) (r : RatFunc �
         refine Finset.sum_congr rfl fun i hi ↦ ?_
         have hi_le : i ≤ s.natDegree := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
         rw [Polynomial.eval_monomial, mul_assoc]; congr 1
-        rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add]
+        rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul, ← Complex.exp_add]
         congr 1; rw [Nat.cast_sub hi_le]; ring
       intro w hw
       have hqrev_w := hδ_ne (by simpa [dist_zero_right] using norm_exp_lt_of_mem_strip hδ hw)

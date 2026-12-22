@@ -103,7 +103,7 @@ theorem exists_many_connectors.{u} {k : ℕ} (hk : 3 ≤ k) {γ : ℝ} (hγ : 0 
           ((L.drop i).take (d + 2)).toFinset := by
       ext x; simp only [mem_image, mem_univ, true_and, List.mem_toFinset, List.mem_iff_getElem,
         List.length_take, List.length_drop, List.getElem_take, List.getElem_drop]
-      exact ⟨fun ⟨j, hj⟩ ↦ ⟨j.1, by omega, hj⟩, fun ⟨m, hm, hx⟩ ↦ ⟨⟨m, by omega⟩, hx⟩⟩
+      exact ⟨fun ⟨j, hj⟩ ↦ ⟨j.val, by omega, hj⟩, fun ⟨m, hm, hx⟩ ↦ ⟨⟨m, by omega⟩, hx⟩⟩
     have hsnoc {L : List V} {a : V} (hL : H.IsTightWalk L) (h1 : d + 1 ≤ L.length)
         (h2 : insert a (L.drop (L.length - (d + 1))).toFinset ∈ H.edges) :
         H.IsTightWalk (L ++ [a]) := by
@@ -304,11 +304,11 @@ theorem exists_many_connectors.{u} {k : ℕ} (hk : 3 ≤ k) {γ : ℝ} (hγ : 0 
             (by simpa using card_image_le (f := B) (s := univ))
         refine card_biUnion_le.trans <|
           (sum_le_sum (g := fun _ ↦ (ℓ + 2 * (d + 1)) * n ^ (ℓ - 1)) fun i _ ↦ ?_).trans_eq
-            (by simp [M, smul_eq_mul, mul_assoc])
-        let π (w : Fin ℓ → V) (k : {k : Fin ℓ // k ≠ i}) := w k.1
+            (by simp [M, mul_assoc])
+        let π (w : Fin ℓ → V) (k : {k : Fin ℓ // k ≠ i}) := w k.val
         rw [card_eq_sum_card_fiberwise (f := π) (t := univ) fun _ _ ↦ mem_univ _]
         refine (sum_le_sum (g := fun _ ↦ ℓ + 2 * (d + 1)) fun g _ ↦ ?_).trans_eq
-          (by simp [n, Fintype.card_subtype_compl, smul_eq_mul, mul_comm])
+          (by simp [n, Fintype.card_subtype_compl, mul_comm])
         refine (card_le_card_of_injOn (fun w ↦ w i) (t := univ.image g ∪ S) (fun w hw ↦ ?_)
           (fun w₁ h1 w₂ h2 h ↦ funext fun k ↦ if hk : k = i then hk ▸ h
             else congrFun ((mem_filter.1 h1).2.trans (mem_filter.1 h2).2.symm) ⟨k, hk⟩)).trans ?_

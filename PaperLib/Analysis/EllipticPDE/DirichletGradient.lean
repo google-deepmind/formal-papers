@@ -226,11 +226,11 @@ private lemma exists_local_grad_interp_interior {n : ℕ}
       IsOpen S ∧ x₀ ∈ S ∧ 0 ≤ K ∧
       ∀ (δ : ℝ), 0 < δ →
         ∀ u : ZeroTraceW2p (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega p,
-          lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)) p
+          lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)) p
               (volume.restrict ((Omega : Set _) ∩ S)) ≤
-            K * δ * (‖Wkp.iteratedGradient 1 u.1‖ +
-              ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ + ‖Wkp.value 2 u.1‖) +
-            (K / δ) * ‖Wkp.value 2 u.1‖ := by
+            K * δ * (‖Wkp.iteratedGradient 1 u.val‖ +
+              ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ + ‖Wkp.value 2 u.val‖) +
+            (K / δ) * ‖Wkp.value 2 u.val‖ := by
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 Omega.isOpen x₀ hx₀
   have hr2 : 0 < r / 2 := half_pos hr
   obtain ⟨ζ, hζ_cd, hζ_range, hζ_one, hζ_cpt, hζ_supp⟩ :=
@@ -241,18 +241,18 @@ private lemma exists_local_grad_interp_interior {n : ℕ}
   let K : ℝ := max (max 1 (max (2 * M₁) M₂)) ((n : ℝ) ^ 2)
   refine ⟨ball x₀ (r / 2), K, isOpen_ball, mem_ball_self hr2, by positivity,
     fun δ hδ u ↦ ?_⟩
-  have hcut := Wkp.lpNorm_gradient_le_of_cutoff hp_top (u := u.1)
+  have hcut := Wkp.lpNorm_gradient_le_of_cutoff hp_top (u := u.val)
     (S := ball x₀ (r / 2)) isOpen_ball hζ_cd hζ_cpt (hζ_supp.trans hball)
     hζ_abs (fun x hx ↦ interior_subset (hζ_one (ball_subset_closedBall hx)))
     hζ_g hζ_h hδ
   rw [finrank_euclideanSpace_fin] at hcut
-  have hmono : lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)) p
+  have hmono : lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)) p
       (volume.restrict ((Omega : Set _) ∩ ball x₀ (r / 2))) ≤
-      lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)) p
+      lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)) p
         (volume.restrict (ball x₀ (r / 2))) := by
     rw [← toReal_eLpNorm, ← toReal_eLpNorm]
     exact ENNReal.toReal_mono
-      (((Lp.memLp (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1))).mono_measure
+      (((Lp.memLp (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val))).mono_measure
         (Measure.restrict_mono ((ball_subset_closedBall.trans
           (closedBall_subset_ball (half_lt_self hr))).trans hball) le_rfl)).eLpNorm_ne_top)
       (eLpNorm_mono_measure _ (Measure.restrict_mono inter_subset_right le_rfl))
@@ -260,20 +260,20 @@ private lemma exists_local_grad_interp_interior {n : ℕ}
   have hKM1 : 2 * M₁ ≤ K := ((le_max_left _ _).trans (le_max_right _ _)).trans (le_max_left _ _)
   have hKM2 : M₂ ≤ K := ((le_max_right _ _).trans (le_max_right _ _)).trans (le_max_left _ _)
   have hKn : (n : ℝ) ^ 2 ≤ K := le_max_right _ _
-  have h1 : ‖Wkp.iteratedGradient 1 u.1‖ +
-      (2 * M₁ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ + M₂ * ‖Wkp.value 2 u.1‖) ≤
-      K * (‖Wkp.iteratedGradient 1 u.1‖ +
-        ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ + ‖Wkp.value 2 u.1‖) := by
-    nlinarith [norm_nonneg (Wkp.iteratedGradient 1 u.1),
-      norm_nonneg (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)),
-      norm_nonneg (Wkp.value 2 u.1)]
-  have h2 : (n : ℝ) ^ 2 / δ * ‖Wkp.value 2 u.1‖ ≤ (K / δ) * ‖Wkp.value 2 u.1‖ := by gcongr
-  have h3 : δ * (‖Wkp.iteratedGradient 1 u.1‖ +
-      (2 * M₁ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ + M₂ * ‖Wkp.value 2 u.1‖)) ≤
-      K * δ * (‖Wkp.iteratedGradient 1 u.1‖ +
-        ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ + ‖Wkp.value 2 u.1‖) := by
-    calc _ ≤ δ * (K * (‖Wkp.iteratedGradient 1 u.1‖ +
-          ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ + ‖Wkp.value 2 u.1‖)) :=
+  have h1 : ‖Wkp.iteratedGradient 1 u.val‖ +
+      (2 * M₁ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ + M₂ * ‖Wkp.value 2 u.val‖) ≤
+      K * (‖Wkp.iteratedGradient 1 u.val‖ +
+        ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ + ‖Wkp.value 2 u.val‖) := by
+    nlinarith [norm_nonneg (Wkp.iteratedGradient 1 u.val),
+      norm_nonneg (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)),
+      norm_nonneg (Wkp.value 2 u.val)]
+  have h2 : (n : ℝ) ^ 2 / δ * ‖Wkp.value 2 u.val‖ ≤ (K / δ) * ‖Wkp.value 2 u.val‖ := by gcongr
+  have h3 : δ * (‖Wkp.iteratedGradient 1 u.val‖ +
+      (2 * M₁ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ + M₂ * ‖Wkp.value 2 u.val‖)) ≤
+      K * δ * (‖Wkp.iteratedGradient 1 u.val‖ +
+        ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ + ‖Wkp.value 2 u.val‖) := by
+    calc _ ≤ δ * (K * (‖Wkp.iteratedGradient 1 u.val‖ +
+          ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ + ‖Wkp.value 2 u.val‖)) :=
           mul_le_mul_of_nonneg_left h1 hδ.le
       _ = _ := by ring
   linarith
@@ -288,11 +288,11 @@ private lemma exists_local_grad_interp_boundary {n : ℕ} (hn : 0 < n)
       IsOpen S ∧ x₀ ∈ S ∧ 0 ≤ K ∧
       ∀ (δ : ℝ), 0 < δ →
         ∀ u : ZeroTraceW2p (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega p,
-          lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)) p
+          lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)) p
               (volume.restrict ((Omega : Set _) ∩ S)) ≤
-            K * δ * (‖Wkp.iteratedGradient 1 u.1‖ +
-              ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ + ‖Wkp.value 2 u.1‖) +
-            (K / δ) * ‖Wkp.value 2 u.1‖ := by
+            K * δ * (‖Wkp.iteratedGradient 1 u.val‖ +
+              ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ + ‖Wkp.value 2 u.val‖) +
+            (K / δ) * ‖Wkp.value 2 u.val‖ := by
   obtain ⟨ch⟩ := exists_c11Chart hn hΩ hx₀_fr
   let y₀ := ch.Φ x₀
   have hy₀V : y₀ ∈ (ch.V : Set (EuclideanSpace ℝ (Fin n))) := ch.mapsTo_Φ ch.mem_U
@@ -326,10 +326,10 @@ private lemma exists_local_grad_interp_boundary {n : ℕ} (hn : 0 < n)
     ch.flatSlice.isOpen.measurableSet
   refine ⟨S, K, hS_open, hx₀S, hK_nn, fun δ hδ u ↦ ?_⟩
   obtain ⟨v, hv_u, hv_val_n, hv_grad_n, hv_hess_n, hrev⟩ :=
-    c11Chart_pullback_wkp2_bounds ch hp hp_top u.1
+    c11Chart_pullback_wkp2_bounds ch hp hp_top u.val
   have hrev_grad := (hrev B hBV).1
-  obtain ⟨w, hw0, hw_val⟩ := exists_flat_wkp2_cutoff_zeroTrace ch hp_top u.1
-    (mem_zeroTraceW2pSubmodule.1 u.2) v hv_u hζ_cd hζ_cpt (hζ_supp.trans hballV)
+  obtain ⟨w, hw0, hw_val⟩ := exists_flat_wkp2_cutoff_zeroTrace ch hp_top u.val
+    (mem_zeroTraceW2pSubmodule.1 u.property) v hv_u hζ_cd hζ_cpt (hζ_supp.trans hballV)
   obtain ⟨v_loc, hv_loc⟩ := Wkp.exists_value_ae_eq_mul_of_hasCompactSupport 2 hζ_cd hζ_cpt v
   have hKV : (upperHalfSpace hn : Set (EuclideanSpace ℝ (Fin n))) ∩ tsupport ζ ⊆
       (ch.flatSlice : Set (EuclideanSpace ℝ (Fin n))) :=
@@ -429,31 +429,31 @@ private lemma exists_local_grad_interp_boundary {n : ℕ} (hn : 0 < n)
   rw [hfin, wkp2CompLinearIsometry_norm_gradient, wkp2CompLinearIsometry_norm_hessian,
     wkp2CompLinearIsometry_norm_value] at hw_interp
   have hD2w_u : ‖Wkp.iteratedGradient 1 w‖ ≤
-      A_H * ‖Wkp.iteratedGradient 1 u.1‖ +
-      A_G * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ +
-      A_V * ‖Wkp.value 2 u.1‖ := by
+      A_H * ‖Wkp.iteratedGradient 1 u.val‖ +
+      A_G * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ +
+      A_V * ‖Wkp.value 2 u.val‖ := by
     have h1 : 2 * M₁ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 v)‖ ≤
-        2 * M₁ * (ch.L * fac * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖) := by gcongr
-    have h2 : M₂ * ‖Wkp.value 2 v‖ ≤ M₂ * (fac * ‖Wkp.value 2 u.1‖) := by gcongr
+        2 * M₁ * (ch.L * fac * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖) := by gcongr
+    have h2 : M₂ * ‖Wkp.value 2 v‖ ≤ M₂ * (fac * ‖Wkp.value 2 u.val‖) := by gcongr
     dsimp only [A_H, A_G, A_V, fac] at *
     linarith
-  have hval_u : ‖Wkp.value 2 w‖ ≤ fac * ‖Wkp.value 2 u.1‖ := hw_val_le.trans hv_val_n
+  have hval_u : ‖Wkp.value 2 w‖ ≤ fac * ‖Wkp.value 2 u.val‖ := hw_val_le.trans hv_val_n
   have hstep : ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 w)‖ ≤
-      2 * δ * (A_H * ‖Wkp.iteratedGradient 1 u.1‖ +
-        A_G * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ +
-        A_V * ‖Wkp.value 2 u.1‖) +
-      2 * (n : ℝ) ^ 2 / δ * (fac * ‖Wkp.value 2 u.1‖) := by
+      2 * δ * (A_H * ‖Wkp.iteratedGradient 1 u.val‖ +
+        A_G * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ +
+        A_V * ‖Wkp.value 2 u.val‖) +
+      2 * (n : ℝ) ^ 2 / δ * (fac * ‖Wkp.value 2 u.val‖) := by
     have hcoef : 0 ≤ 2 * (n : ℝ) ^ 2 / δ := by positivity
     calc ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 w)‖
         ≤ 2 * δ * ‖Wkp.iteratedGradient 1 w‖ +
             2 * (n : ℝ) ^ 2 / δ * ‖Wkp.value 2 w‖ := hw_interp
       _ ≤ _ := by gcongr
-  have hcomb : lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)) p
+  have hcomb : lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)) p
       (volume.restrict ((Omega : Set _) ∩ S)) ≤
-      C_rev * (2 * δ * (A_H * ‖Wkp.iteratedGradient 1 u.1‖ +
-        A_G * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ +
-        A_V * ‖Wkp.value 2 u.1‖) +
-      2 * (n : ℝ) ^ 2 / δ * (fac * ‖Wkp.value 2 u.1‖)) :=
+      C_rev * (2 * δ * (A_H * ‖Wkp.iteratedGradient 1 u.val‖ +
+        A_G * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ +
+        A_V * ‖Wkp.value 2 u.val‖) +
+      2 * (n : ℝ) ^ 2 / δ * (fac * ‖Wkp.value 2 u.val‖)) :=
     hrev_grad.trans (mul_le_mul_of_nonneg_left (hgrad_HB.trans hstep) hC_rev0)
   have hM_ge_H : 2 * C_rev * A_H ≤ K :=
     (mul_le_mul_of_nonneg_left (le_max_left _ _) (by positivity)).trans (le_max_left _ _)
@@ -464,29 +464,29 @@ private lemma exists_local_grad_interp_boundary {n : ℕ} (hn : 0 < n)
     (mul_le_mul_of_nonneg_left ((le_max_right _ _).trans (le_max_right _ _))
       (by positivity)).trans (le_max_left _ _)
   have hM_ge_n : 2 * C_rev * (n : ℝ) ^ 2 * fac ≤ K := le_max_right _ _
-  have hterm1 : C_rev * (2 * δ * (A_H * ‖Wkp.iteratedGradient 1 u.1‖ +
-        A_G * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ +
-        A_V * ‖Wkp.value 2 u.1‖)) ≤
-      K * δ * (‖Wkp.iteratedGradient 1 u.1‖ +
-        ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ + ‖Wkp.value 2 u.1‖) := by
-    have hnn1 := norm_nonneg (Wkp.iteratedGradient 1 u.1)
-    have hnn2 := norm_nonneg (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1))
-    have hnn3 := norm_nonneg (Wkp.value 2 u.1)
+  have hterm1 : C_rev * (2 * δ * (A_H * ‖Wkp.iteratedGradient 1 u.val‖ +
+        A_G * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ +
+        A_V * ‖Wkp.value 2 u.val‖)) ≤
+      K * δ * (‖Wkp.iteratedGradient 1 u.val‖ +
+        ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ + ‖Wkp.value 2 u.val‖) := by
+    have hnn1 := norm_nonneg (Wkp.iteratedGradient 1 u.val)
+    have hnn2 := norm_nonneg (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val))
+    have hnn3 := norm_nonneg (Wkp.value 2 u.val)
     have h1 := mul_le_mul_of_nonneg_right hM_ge_H hnn1
     have h2 := mul_le_mul_of_nonneg_right hM_ge_G hnn2
     have h3 := mul_le_mul_of_nonneg_right hM_ge_V hnn3
-    have hsum : 2 * C_rev * (A_H * ‖Wkp.iteratedGradient 1 u.1‖ +
-          A_G * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ +
-          A_V * ‖Wkp.value 2 u.1‖) ≤
-        K * (‖Wkp.iteratedGradient 1 u.1‖ +
-          ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ + ‖Wkp.value 2 u.1‖) := by
+    have hsum : 2 * C_rev * (A_H * ‖Wkp.iteratedGradient 1 u.val‖ +
+          A_G * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ +
+          A_V * ‖Wkp.value 2 u.val‖) ≤
+        K * (‖Wkp.iteratedGradient 1 u.val‖ +
+          ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ + ‖Wkp.value 2 u.val‖) := by
       linarith
     have hmul := mul_le_mul_of_nonneg_left hsum hδ.le
     linarith
-  have hterm2 : C_rev * (2 * (n : ℝ) ^ 2 / δ * (fac * ‖Wkp.value 2 u.1‖)) ≤
-      (K / δ) * ‖Wkp.value 2 u.1‖ := by
-    have heq : C_rev * (2 * (n : ℝ) ^ 2 / δ * (fac * ‖Wkp.value 2 u.1‖)) =
-        (2 * C_rev * (n : ℝ) ^ 2 * fac / δ) * ‖Wkp.value 2 u.1‖ := by ring
+  have hterm2 : C_rev * (2 * (n : ℝ) ^ 2 / δ * (fac * ‖Wkp.value 2 u.val‖)) ≤
+      (K / δ) * ‖Wkp.value 2 u.val‖ := by
+    have heq : C_rev * (2 * (n : ℝ) ^ 2 / δ * (fac * ‖Wkp.value 2 u.val‖)) =
+        (2 * C_rev * (n : ℝ) ^ 2 * fac / δ) * ‖Wkp.value 2 u.val‖ := by ring
     rw [heq]
     gcongr
   linarith
@@ -500,18 +500,18 @@ theorem exists_grad_interp_zeroTrace {n : ℕ} (hn : 0 < n)
     (hΩ : IsC11Domain hn (Omega : Set (EuclideanSpace ℝ (Fin n)))) :
     ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 < C ∧
       ∀ u : ZeroTraceW2p (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega p,
-        ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ ≤
-          ε * ‖Wkp.iteratedGradient 1 u.1‖ + C * ‖Wkp.value 2 u.1‖ := by
+        ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ ≤
+          ε * ‖Wkp.iteratedGradient 1 u.val‖ + C * ‖Wkp.value 2 u.val‖ := by
   have hloc : ∀ x₀ ∈ closure (Omega : Set (EuclideanSpace ℝ (Fin n))),
       ∃ (S : Set (EuclideanSpace ℝ (Fin n))) (K : ℝ),
         IsOpen S ∧ x₀ ∈ S ∧ 0 ≤ K ∧
         ∀ (δ : ℝ), 0 < δ →
           ∀ u : ZeroTraceW2p (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega p,
-            lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)) p
+            lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)) p
                 (volume.restrict ((Omega : Set _) ∩ S)) ≤
-              K * δ * (‖Wkp.iteratedGradient 1 u.1‖ +
-                ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ + ‖Wkp.value 2 u.1‖) +
-              (K / δ) * ‖Wkp.value 2 u.1‖ := by
+              K * δ * (‖Wkp.iteratedGradient 1 u.val‖ +
+                ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ + ‖Wkp.value 2 u.val‖) +
+              (K / δ) * ‖Wkp.value 2 u.val‖ := by
     intro x₀ hx₀_cl
     by_cases hx₀ : x₀ ∈ (Omega : Set (EuclideanSpace ℝ (Fin n)))
     · exact exists_local_grad_interp_interior hp_top hx₀
@@ -523,12 +523,13 @@ theorem exists_grad_interp_zeroTrace {n : ℕ} (hn : 0 < n)
   have hcomp : IsCompact (closure (Omega : Set (EuclideanSpace ℝ (Fin n)))) :=
     hΩ.isBounded.isCompact_closure
   obtain ⟨d, hd_cov⟩ := hcomp.elim_finite_subcover
-    (fun x : closure (Omega : Set (EuclideanSpace ℝ (Fin n))) ↦ S x.1 x.2)
-    (fun x ↦ hS_open x.1 x.2)
+    (fun x : closure (Omega : Set (EuclideanSpace ℝ (Fin n))) ↦ S x.val x.property)
+    (fun x ↦ hS_open x.val x.property)
     (fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, hx₀S x hx⟩)
-  let K_tot : ℝ := 1 + ∑ x ∈ d, K x.1 x.2
+  let K_tot : ℝ := 1 + ∑ x ∈ d, K x.val x.property
   have hK_tot_pos : 0 < K_tot := by
-    have hsum_nn : 0 ≤ ∑ x ∈ d, K x.1 x.2 := Finset.sum_nonneg fun x _ ↦ hK_nn x.1 x.2
+    have hsum_nn : 0 ≤ ∑ x ∈ d, K x.val x.property :=
+        Finset.sum_nonneg fun x _ ↦ hK_nn x.val x.property
     linarith
   intro ε hε
   let δ : ℝ := min (1 / (2 * K_tot)) (ε / (2 * K_tot))
@@ -544,44 +545,44 @@ theorem exists_grad_interp_zeroTrace {n : ℕ} (hn : 0 < n)
   let C : ℝ := 2 * (K_tot * δ + K_tot / δ)
   have hC : 0 < C := by positivity
   refine ⟨C, hC, fun u ↦ ?_⟩
-  have hcov : (Omega : Set (EuclideanSpace ℝ (Fin n))) ⊆ ⋃ x ∈ d, S x.1 x.2 :=
+  have hcov : (Omega : Set (EuclideanSpace ℝ (Fin n))) ⊆ ⋃ x ∈ d, S x.val x.property :=
     subset_closure.trans hd_cov
-  have hsum_lp : ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ ≤
-      ∑ x ∈ d, lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)) p
-        (volume.restrict ((Omega : Set _) ∩ S x.1 x.2)) := by
+  have hsum_lp : ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ ≤
+      ∑ x ∈ d, lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)) p
+        (volume.restrict ((Omega : Set _) ∩ S x.val x.property)) := by
     rw [Lp.norm_def, toReal_eLpNorm]
     exact lpNorm_le_sum_restrict_of_subset_biUnion d Omega.isOpen.measurableSet
-      (fun x _ ↦ (hS_open x.1 x.2).measurableSet) hcov
-      (Lp.memLp (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)))
-  have hsum_K : ∑ x ∈ d, K x.1 x.2 ≤ K_tot := by
+      (fun x _ ↦ (hS_open x.val x.property).measurableSet) hcov
+      (Lp.memLp (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)))
+  have hsum_K : ∑ x ∈ d, K x.val x.property ≤ K_tot := by
     dsimp only [K_tot]
     linarith
-  have hgrad_all : ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ ≤
-      K_tot * δ * (‖Wkp.iteratedGradient 1 u.1‖ +
-        ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ + ‖Wkp.value 2 u.1‖) +
-      (K_tot / δ) * ‖Wkp.value 2 u.1‖ := by
-    calc ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖
-        ≤ ∑ x ∈ d, (K x.1 x.2 * δ *
-            (‖Wkp.iteratedGradient 1 u.1‖ +
-              ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ + ‖Wkp.value 2 u.1‖) +
-            (K x.1 x.2 / δ) * ‖Wkp.value 2 u.1‖) :=
-          hsum_lp.trans (Finset.sum_le_sum fun x _ ↦ hK_est x.1 x.2 δ hδ u)
-      _ = (∑ x ∈ d, K x.1 x.2) * δ *
-            (‖Wkp.iteratedGradient 1 u.1‖ +
-              ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ + ‖Wkp.value 2 u.1‖) +
-          ((∑ x ∈ d, K x.1 x.2) / δ) * ‖Wkp.value 2 u.1‖ := by
+  have hgrad_all : ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ ≤
+      K_tot * δ * (‖Wkp.iteratedGradient 1 u.val‖ +
+        ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ + ‖Wkp.value 2 u.val‖) +
+      (K_tot / δ) * ‖Wkp.value 2 u.val‖ := by
+    calc ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖
+        ≤ ∑ x ∈ d, (K x.val x.property * δ *
+            (‖Wkp.iteratedGradient 1 u.val‖ +
+              ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ + ‖Wkp.value 2 u.val‖) +
+            (K x.val x.property / δ) * ‖Wkp.value 2 u.val‖) :=
+          hsum_lp.trans (Finset.sum_le_sum fun x _ ↦ hK_est x.val x.property δ hδ u)
+      _ = (∑ x ∈ d, K x.val x.property) * δ *
+            (‖Wkp.iteratedGradient 1 u.val‖ +
+              ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ + ‖Wkp.value 2 u.val‖) +
+          ((∑ x ∈ d, K x.val x.property) / δ) * ‖Wkp.value 2 u.val‖ := by
           rw [Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.sum_mul, ← Finset.sum_mul,
             ← Finset.sum_div]
       _ ≤ _ := by
-          have hnn1 := norm_nonneg (Wkp.iteratedGradient 1 u.1)
-          have hnn2 := norm_nonneg (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1))
-          have hnn3 := norm_nonneg (Wkp.value 2 u.1)
+          have hnn1 := norm_nonneg (Wkp.iteratedGradient 1 u.val)
+          have hnn2 := norm_nonneg (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val))
+          have hnn3 := norm_nonneg (Wkp.value 2 u.val)
           gcongr
-  have h1 : K_tot * δ * ‖Wkp.iteratedGradient 1 u.1‖ ≤
-      (ε / 2) * ‖Wkp.iteratedGradient 1 u.1‖ :=
+  have h1 : K_tot * δ * ‖Wkp.iteratedGradient 1 u.val‖ ≤
+      (ε / 2) * ‖Wkp.iteratedGradient 1 u.val‖ :=
     mul_le_mul_of_nonneg_right hKδ_eps (norm_nonneg _)
-  have h2 : K_tot * δ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ ≤
-      (1 / 2) * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ :=
+  have h2 : K_tot * δ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ ≤
+      (1 / 2) * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ :=
     mul_le_mul_of_nonneg_right hKδ_half (norm_nonneg _)
   dsimp only [C]
   linarith

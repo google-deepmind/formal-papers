@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Complex.LogarithmicCapacity.ExteriorGreenPotential
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
@@ -47,6 +48,11 @@ compact planar domain `K ⊆ ℂ` and proves Walsh's theorem at full strength:
   `Complex.fejerNode_closedBall_zero_one`, `Complex.nodal_fejerFinset_closedBall_zero_one`:
   Walsh's theorem on `(frontier K)ᶜ` uniform convergence, global compact upper bounds, and explicit
   roots-of-unity realization on the closed unit disc.
+
+## References
+
+* Davide Pradovera, *Interpolatory rational model order reduction of parametric problems lacking
+  uniform inf-sup stability*, arXiv:1905.12954 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,13 +135,13 @@ theorem fejerNode_closure_of_isJordanDomain {D : Set ℂ} (hD : TauCeti.IsJordan
 
 private lemma segmentChebyshevNode_swap (z₁ z₂ : ℂ) (S : ℕ) (k : Fin S) :
     segmentChebyshevNode z₂ z₁ S k =
-      segmentChebyshevNode z₁ z₂ S ⟨S - 1 - k.1, by omega⟩ := by
+      segmentChebyshevNode z₁ z₂ S ⟨S - 1 - k.val, by omega⟩ := by
   have hS_pos : 0 < S := Nat.pos_of_ne_zero fun h0 ↦ Fin.elim0 (h0 ▸ k)
   have hS : (0 : ℝ) < (S : ℝ) := Nat.cast_pos.mpr hS_pos
-  have hcast : ((S - 1 - k.1 : ℕ) : ℝ) = (S : ℝ) - 1 - (k.1 : ℝ) := by
-    have hk : k.1 ≤ S - 1 := Nat.le_pred_of_lt k.isLt
+  have hcast : ((S - 1 - k.val : ℕ) : ℝ) = (S : ℝ) - 1 - (k.val : ℝ) := by
+    have hk : k.val ≤ S - 1 := Nat.le_pred_of_lt k.isLt
     rw [Nat.cast_sub hk, Nat.cast_sub (by omega : 1 ≤ S), Nat.cast_one]
-  have hθ : ((2 * ((S - 1 - k.1 : ℕ) : ℝ) + 1) * Real.pi) / (2 * (S : ℝ)) =
+  have hθ : ((2 * ((S - 1 - k.val : ℕ) : ℝ) + 1) * Real.pi) / (2 * (S : ℝ)) =
       Real.pi - ((2 * (k : ℝ) + 1) * Real.pi) / (2 * (S : ℝ)) := by
     rw [hcast]; field_simp [hS.ne']; ring
   dsimp only [segmentChebyshevNode]
@@ -162,9 +168,9 @@ theorem fejerFinset_segment {z₁ z₂ : ℂ} (hne : z₁ ≠ z₂) (S : ℕ) :
     simp only [Finset.mem_image, Finset.mem_univ, true_and]
     constructor
     · rintro ⟨k, rfl⟩
-      exact ⟨⟨S - 1 - k.1, by omega⟩, (segmentChebyshevNode_swap z₁ z₂ S k).symm⟩
+      exact ⟨⟨S - 1 - k.val, by omega⟩, (segmentChebyshevNode_swap z₁ z₂ S k).symm⟩
     · rintro ⟨k, rfl⟩
-      refine ⟨⟨S - 1 - k.1, by omega⟩, ?_⟩
+      refine ⟨⟨S - 1 - k.val, by omega⟩, ?_⟩
       rw [segmentChebyshevNode_swap z₁ z₂ S]
       congr 1; ext; dsimp; omega
 
@@ -238,9 +244,9 @@ private lemma unitRoot_injOn_fin (S : ℕ) :
   have hj_lt : (j : ℝ) < (S : ℝ) := Nat.cast_lt.mpr j.isLt
   have hk_lt : (k : ℝ) < (S : ℝ) := Nat.cast_lt.mpr k.isLt
   have hm0 : m = 0 := by
-    have h1 : (m : ℝ) * (S : ℝ) < 1 * (S : ℝ) := by linarith [Nat.cast_nonneg (α := ℝ) k.1]
+    have h1 : (m : ℝ) * (S : ℝ) < 1 * (S : ℝ) := by linarith [Nat.cast_nonneg (α := ℝ) k.val]
     have h2 : (-1 : ℝ) * (S : ℝ) < (m : ℝ) * (S : ℝ) := by
-      linarith [Nat.cast_nonneg (α := ℝ) j.1]
+      linarith [Nat.cast_nonneg (α := ℝ) j.val]
     have hm_lt : m < 1 := by exact_mod_cast lt_of_mul_lt_mul_right h1 hS.le
     have hm_gt : -1 < m := by exact_mod_cast lt_of_mul_lt_mul_right h2 hS.le
     omega
@@ -401,21 +407,6 @@ private lemma chebyshevT_roots_prod_eq (S : ℕ) :
       rw [hP_eq, ← mul_assoc, ← C_mul, mul_inv_cancel₀ hc2_ne, map_one, one_mul]
     simpa [C_pow] using hmul
 
-private lemma eval_chebyshevT_joukowsky {w : ℂ} (hw : w ≠ 0) :
-    ∀ S : ℕ, (Polynomial.Chebyshev.T ℂ S).eval ((w + w⁻¹) / 2) = (w ^ S + (w ^ S)⁻¹) / 2 := by
-  intro S
-  induction S using Nat.twoStepInduction with
-  | zero => simp
-  | one => simp
-  | more n ih1 ih2 =>
-    have hrec := congrArg (Polynomial.eval ((w + w⁻¹) / 2))
-      (Polynomial.Chebyshev.T_add_two ℂ (n : ℤ))
-    simp only [eval_sub, eval_mul, eval_ofNat, eval_X] at hrec
-    push_cast at hrec ih2 ⊢
-    rw [hrec, ih1, ih2]
-    field_simp [hw, pow_ne_zero n hw, pow_ne_zero (n + 1) hw, pow_ne_zero (n + 2) hw]
-    ring
-
 private lemma segment_affine_mem_unitSeg_iff' {z₁ z₂ μ : ℂ} (hne : z₁ ≠ z₂) :
     (2 * μ - (z₁ + z₂)) / (z₂ - z₁) ∈ unitSegFejer ↔ μ ∈ segment ℝ z₁ z₂ := by
   have hsub_ne : z₂ - z₁ ≠ 0 := sub_ne_zero.mpr hne.symm
@@ -477,17 +468,14 @@ private lemma tendstoUniformlyOn_norm_one_add_pow_rpow {K' : Set ℂ} {u : ℂ �
   constructor <;> linarith [abs_lt.mp hSl, abs_lt.mp hSh]
 
 private lemma prod_norm_sub_segmentChebyshevNode {z₁ z₂ z : ℂ} (hne : z₁ ≠ z₂)
-    (hz : z ∉ segment ℝ z₁ z₂) {S : ℕ} (hS : 1 ≤ S) :
+    {S : ℕ} (hS : 1 ≤ S) :
     ∏ k : Fin S, ‖z - segmentChebyshevNode z₁ z₂ S k‖ =
-      ((‖z₂ - z₁‖ / 4) * ‖invJoukowsky ((2 * z - (z₁ + z₂)) / (z₂ - z₁))‖) ^ S *
-        ‖1 + ((invJoukowsky ((2 * z - (z₁ + z₂)) / (z₂ - z₁)))⁻¹ ^ 2) ^ S‖ := by
+      ((‖z₂ - z₁‖ / 4) * ‖joukowskyOuterInv ((2 * z - (z₁ + z₂)) / (z₂ - z₁))‖) ^ S *
+        ‖1 + ((joukowskyOuterInv ((2 * z - (z₁ + z₂)) / (z₂ - z₁)))⁻¹ ^ 2) ^ S‖ := by
   have hsub_ne : z₂ - z₁ ≠ 0 := sub_ne_zero.mpr hne.symm
   let aff : ℂ := (2 * z - (z₁ + z₂)) / (z₂ - z₁)
-  let w : ℂ := invJoukowsky aff
-  have haff_not : aff ∉ unitSegFejer :=
-    fun hmem ↦ hz ((segment_affine_mem_unitSeg_iff' hne).mp hmem)
-  have hw_gt : 1 < ‖w‖ := one_lt_norm_invJoukowsky haff_not
-  have hw_ne : w ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hw_gt; linarith
+  let w : ℂ := joukowskyOuterInv aff
+  have hw_ne : w ≠ 0 := joukowskyOuterInv_ne_zero aff
   have hprod_T : ∏ k : Fin S, ‖z - segmentChebyshevNode z₁ z₂ S k‖ =
       (‖z₂ - z₁‖ / 4) ^ S * 2 * ‖(Polynomial.Chebyshev.T ℂ S).eval aff‖ := by
     have hfactor : ∀ k : Fin S, z - segmentChebyshevNode z₁ z₂ S k =
@@ -508,9 +496,9 @@ private lemma prod_norm_sub_segmentChebyshevNode {z₁ z₂ z : ℂ} (hne : z₁
       rw [pow_add, pow_one, mul_comm]
     rw [norm_div, norm_ofNat, hpow2, hpow2']; ring
   have hT_w : (Polynomial.Chebyshev.T ℂ S).eval aff = (w ^ S + (w ^ S)⁻¹) / 2 := by
-    have hJ : (w + w⁻¹) / 2 = aff := invJoukowsky_add_inv_div_two haff_not
+    have hJ : joukowsky w = aff := joukowsky_joukowskyOuterInv aff
     rw [← hJ]
-    exact eval_chebyshevT_joukowsky hw_ne S
+    simpa [zpow_natCast, zpow_neg] using Complex.eval_chebyshevT_joukowsky hw_ne (S : ℤ)
   have hT_norm : ‖(Polynomial.Chebyshev.T ℂ S).eval aff‖ =
       (1 / 2 : ℝ) * ‖w‖ ^ S * ‖1 + (w⁻¹ ^ 2) ^ S‖ := by
     rw [hT_w]
@@ -534,16 +522,16 @@ private lemma tendstoUniformlyOn_segmentNode_compl {z₁ z₂ : ℂ} (hne : z₁
   rcases K'.eq_empty_or_nonempty with rfl | hKne
   · exact tendstoUniformlyOn_empty
   let aff : ℂ → ℂ := fun z ↦ (2 * z - (z₁ + z₂)) / (z₂ - z₁)
-  let w : ℂ → ℂ := fun z ↦ invJoukowsky (aff z)
+  let w : ℂ → ℂ := fun z ↦ joukowskyOuterInv (aff z)
   have haff_not : ∀ z ∈ K', aff z ∉ unitSegFejer :=
     fun z hz hmem ↦ hsub hz ((segment_affine_mem_unitSeg_iff' hne).mp hmem)
-  have hw_gt : ∀ z ∈ K', 1 < ‖w z‖ := fun z hz ↦ one_lt_norm_invJoukowsky (haff_not z hz)
-  have hw_ne : ∀ z ∈ K', w z ≠ 0 := fun z hz h0 ↦ by
-    have := hw_gt z hz; rw [h0, norm_zero] at this; linarith
+  have hw_gt : ∀ z ∈ K', 1 < ‖w z‖ := fun z hz ↦
+    (one_lt_norm_joukowskyOuterInv_iff (aff z)).mpr (haff_not z hz)
+  have hw_ne : ∀ z ∈ K', w z ≠ 0 := fun z _ ↦ joukowskyOuterInv_ne_zero (aff z)
   have haff_cont : ContinuousOn aff K' :=
     (((continuousOn_id.const_mul 2).sub continuousOn_const).div_const (z₂ - z₁))
   have hw_cont : ContinuousOn w K' :=
-    differentiableOn_invJoukowsky.continuousOn.comp haff_cont (fun z hz ↦ haff_not z hz)
+    differentiableOn_joukowskyOuterInv.continuousOn.comp haff_cont (fun z hz ↦ haff_not z hz)
   have hwinv_cont : ContinuousOn (fun z ↦ ‖(w z)⁻¹‖) K' := (hw_cont.inv₀ hw_ne).norm
   obtain ⟨z_max, hz_max_mem, hz_max⟩ := hK'.exists_isMaxOn hKne hwinv_cont
   set ρ : ℝ := ‖(w z_max)⁻¹‖
@@ -558,7 +546,8 @@ private lemma tendstoUniformlyOn_segmentNode_compl {z₁ z₂ : ℂ} (hne : z₁
   have hpow1 := tendstoUniformlyOn_norm_one_add_pow_rpow hρ0 hρ1 hsq_le
   have hPhi_eq : ∀ z ∈ K', exteriorGreenPotential (segment ℝ z₁ z₂) z =
       (‖z₂ - z₁‖ / 4) * ‖w z‖ := fun z hz ↦ by
-    rw [exteriorGreenPotential_segment hne z, ite_eq_right (hsub hz)]
+    rw [exteriorGreenPotential_segment hne z, ite_eq_right (hsub hz),
+      invJoukowsky_eq_joukowskyOuterInv (haff_not z hz)]
   have hPhi_cont : ContinuousOn (fun z ↦ (‖z₂ - z₁‖ / 4) * ‖w z‖) K' :=
     continuousOn_const.mul hw_cont.norm
   have hprod_unif : TendstoUniformlyOn
@@ -590,7 +579,7 @@ private lemma tendstoUniformlyOn_segmentNode_compl {z₁ z₂ : ℂ} (hne : z₁
   have hS_ne : (S : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.pos_of_ne_zero (by omega)).ne'
   symm
   change (∏ k : Fin S, ‖z - fejerNode (segment ℝ z₁ z₂) S k‖) ^ ((S : ℝ)⁻¹) = _
-  rw [prod_norm_sub_fejerNode_segment hne S z, prod_norm_sub_segmentChebyshevNode hne (hsub hz) hS,
+  rw [prod_norm_sub_fejerNode_segment hne S z, prod_norm_sub_segmentChebyshevNode hne hS,
     Real.mul_rpow (by positivity) (norm_nonneg _), ← Real.rpow_natCast,
     ← Real.rpow_mul (by positivity), mul_inv_cancel₀ hS_ne, Real.rpow_one]
 
@@ -900,10 +889,10 @@ theorem nodal_fejerFinset_closedBall_zero_one {S : ℕ} (hS : 1 ≤ S) :
     have hpow : (ζ k) ^ S = 1 := by
       have hS_ne : (S : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
       have hexp_arg : (S : ℂ) * (2 * (Real.pi : ℂ) * I * (k : ℂ) / (S : ℂ)) =
-          (k.1 : ℂ) * (2 * (Real.pi : ℂ) * I) := by field_simp [hS_ne]
+          (k.val : ℂ) * (2 * (Real.pi : ℂ) * I) := by field_simp [hS_ne]
       dsimp only [ζ]
-      rw [← Complex.exp_nat_mul, hexp_arg]
-      exact Complex.exp_nat_mul_two_pi_mul_I k.1
+      rw [← exp_natCast_mul, hexp_arg]
+      exact Complex.exp_nat_mul_two_pi_mul_I k.val
     rw [hpow, sub_self]
 
 /-- **Existence of Walsh's Fejér points**: for every admissible compact domain `K ⊆ ℂ`, there

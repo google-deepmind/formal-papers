@@ -97,37 +97,38 @@ theorem mem_nonZeroDivisors_iff_forall_notMem_minimalPrimes [IsReduced A] (a : A
 /-- The canonical ring homomorphism from a commutative ring `A` to the product of the
 fraction fields of its minimal-prime quotients. -/
 noncomputable def toPiFractionRing :
-    A →+* ∀ P : minimalPrimes A, FractionRing (A ⧸ P.1) :=
+    A →+* ∀ P : minimalPrimes A, FractionRing (A ⧸ P.val) :=
   RingHom.pi fun P ↦
-    have : P.1.IsPrime := P.2.isPrime
-    (algebraMap (A ⧸ P.1) (FractionRing (A ⧸ P.1))).comp (Ideal.Quotient.mk P.1)
+    have : P.val.IsPrime := P.property.isPrime
+    (algebraMap (A ⧸ P.val) (FractionRing (A ⧸ P.val))).comp (Ideal.Quotient.mk P.val)
 
 @[simp]
 theorem toPiFractionRing_apply (a : A) (P : minimalPrimes A) :
     toPiFractionRing a P =
-      algebraMap (A ⧸ P.1) (FractionRing (A ⧸ P.1)) (Ideal.Quotient.mk P.1 a) := by
+      algebraMap (A ⧸ P.val) (FractionRing (A ⧸ P.val)) (Ideal.Quotient.mk P.val a) := by
   rw [toPiFractionRing]; rfl
 
 private theorem isUnit_toPiFractionRing_of_mem_nonZeroDivisors [IsReduced A] (s : A⁰) :
-    IsUnit (toPiFractionRing s.1) := by
+    IsUnit (toPiFractionRing s.val) := by
   rw [Pi.isUnit_iff]; intro P
-  have : P.1.IsPrime := P.2.isPrime
-  have hsP := (mem_nonZeroDivisors_iff_forall_notMem_minimalPrimes s.1).mp s.2 P.1 P.2
-  have hne : Ideal.Quotient.mk P.1 s.1 ≠ 0 := by rwa [ne_eq, Ideal.Quotient.eq_zero_iff_mem]
+  have : P.val.IsPrime := P.property.isPrime
+  have hsP :=
+    (mem_nonZeroDivisors_iff_forall_notMem_minimalPrimes s.val).mp s.property P.val P.property
+  have hne : Ideal.Quotient.mk P.val s.val ≠ 0 := by rwa [ne_eq, Ideal.Quotient.eq_zero_iff_mem]
   exact isUnit_iff_ne_zero.mpr
-    ((map_ne_zero_iff _ (IsFractionRing.injective (A ⧸ P.1) (FractionRing (A ⧸ P.1)))).mpr hne)
+    ((map_ne_zero_iff _ (IsFractionRing.injective (A ⧸ P.val) (FractionRing (A ⧸ P.val)))).mpr hne)
 
 /-- The canonical ring homomorphism `Localization A⁰ →+* ∏ P, FractionRing (A ⧸ P)` for a
 reduced ring `A`. -/
 noncomputable def totalQuotientToPi [IsReduced A] :
-    Localization A⁰ →+* ∀ P : minimalPrimes A, FractionRing (A ⧸ P.1) :=
+    Localization A⁰ →+* ∀ P : minimalPrimes A, FractionRing (A ⧸ P.val) :=
   IsLocalization.lift (M := A⁰) (g := toPiFractionRing)
     isUnit_toPiFractionRing_of_mem_nonZeroDivisors
 
 @[simp]
 theorem totalQuotientToPi_algebraMap [IsReduced A] (a : A) (P : minimalPrimes A) :
     totalQuotientToPi (algebraMap A (Localization A⁰) a) P =
-      algebraMap (A ⧸ P.1) (FractionRing (A ⧸ P.1)) (Ideal.Quotient.mk P.1 a) := by
+      algebraMap (A ⧸ P.val) (FractionRing (A ⧸ P.val)) (Ideal.Quotient.mk P.val a) := by
   rw [totalQuotientToPi, IsLocalization.lift_eq, toPiFractionRing_apply]
 
 private theorem injective_totalQuotientToPi [IsReduced A] :
@@ -139,10 +140,10 @@ private theorem injective_totalQuotientToPi [IsReduced A] :
       (hg := isUnit_toPiFractionRing_of_mem_nonZeroDivisors (A := A)) a 0 s).mp
       (RingHom.mem_ker.mp hx)
   have ha : a = 0 := Ideal.injective_pi_quotient_mk_minimalPrimes A <| funext fun P ↦ by
-    have : P.1.IsPrime := P.2.isPrime
+    have : P.val.IsPrime := P.property.isPrime
     have hP := congrFun ha0 P
     rw [toPiFractionRing_apply, Pi.zero_apply] at hP
-    exact IsFractionRing.injective (A ⧸ P.1) (FractionRing (A ⧸ P.1)) (by simpa using hP)
+    exact IsFractionRing.injective (A ⧸ P.val) (FractionRing (A ⧸ P.val)) (by simpa using hP)
   rw [ha, IsLocalization.mk'_zero]
 
 private theorem surjective_totalQuotientToPi [IsNoetherianRing A] [IsReduced A] :
@@ -152,27 +153,27 @@ private theorem surjective_totalQuotientToPi [IsNoetherianRing A] [IsReduced A] 
   have : Fintype (minimalPrimes A) := hfin.fintype
   intro f
   have hexSep : ∀ P : minimalPrimes A,
-      ∃ e : A, e ∉ P.1 ∧ ∀ Q : minimalPrimes A, Q ≠ P → e ∈ Q.1 := fun P ↦ by
+      ∃ e : A, e ∉ P.val ∧ ∀ Q : minimalPrimes A, Q ≠ P → e ∈ Q.val := fun P ↦ by
     obtain ⟨g, hgP, hg⟩ :=
-      Ideal.exists_notMem_forall_le_of_mem_minimalPrimes (⊥ : Ideal A) hfin P.2
+      Ideal.exists_notMem_forall_le_of_mem_minimalPrimes (⊥ : Ideal A) hfin P.property
     refine ⟨g, hgP, fun Q hQP ↦ by_contra fun hgQ ↦ ?_⟩
-    have hPQ : P.1 ≤ Q.1 := hg Q.1 Q.2.isPrime bot_le hgQ
-    exact hQP (Subtype.ext (le_antisymm (Q.2.2 ⟨P.2.isPrime, bot_le⟩ hPQ) hPQ))
+    have hPQ : P.val ≤ Q.val := hg Q.val Q.property.isPrime bot_le hgQ
+    exact hQP (Subtype.ext (le_antisymm (Q.property.2 ⟨P.property.isPrime, bot_le⟩ hPQ) hPQ))
   choose e heP heQ using hexSep
-  have hfrac : ∀ P : minimalPrimes A, ∃ a d : A, d ∉ P.1 ∧
-      algebraMap (A ⧸ P.1) (FractionRing (A ⧸ P.1)) (Ideal.Quotient.mk P.1 d) * f P =
-        algebraMap (A ⧸ P.1) (FractionRing (A ⧸ P.1)) (Ideal.Quotient.mk P.1 a) := fun P ↦ by
-    have : P.1.IsPrime := P.2.isPrime
-    obtain ⟨num, den, hden⟩ := IsLocalization.exists_mk'_eq (A ⧸ P.1)⁰ (f P)
+  have hfrac : ∀ P : minimalPrimes A, ∃ a d : A, d ∉ P.val ∧
+      algebraMap (A ⧸ P.val) (FractionRing (A ⧸ P.val)) (Ideal.Quotient.mk P.val d) * f P =
+        algebraMap (A ⧸ P.val) (FractionRing (A ⧸ P.val)) (Ideal.Quotient.mk P.val a) := fun P ↦ by
+    have : P.val.IsPrime := P.property.isPrime
+    obtain ⟨num, den, hden⟩ := IsLocalization.exists_mk'_eq (A ⧸ P.val)⁰ (f P)
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective num
-    obtain ⟨d, hd⟩ := Ideal.Quotient.mk_surjective den.1
+    obtain ⟨d, hd⟩ := Ideal.Quotient.mk_surjective den.val
     exact ⟨a, d, fun hdP ↦ nonZeroDivisors.coe_ne_zero den
       (hd ▸ Ideal.Quotient.eq_zero_iff_mem.mpr hdP), by
       rw [← hden, mul_comm, hd, IsLocalization.mk'_spec]⟩
   choose a d hdP hfd using hfrac
   have hmod : ∀ (u : minimalPrimes A → A) (Q : minimalPrimes A),
-      Ideal.Quotient.mk Q.1 (∑ P : minimalPrimes A, e P * u P) =
-        Ideal.Quotient.mk Q.1 (e Q * u Q) := fun u Q ↦ by
+      Ideal.Quotient.mk Q.val (∑ P : minimalPrimes A, e P * u P) =
+        Ideal.Quotient.mk Q.val (e Q * u Q) := fun u Q ↦ by
     rw [map_sum, Finset.sum_eq_single Q]
     · intro P _ hPQ
       rw [map_mul, Ideal.Quotient.eq_zero_iff_mem.mpr (heQ P Q hPQ.symm), zero_mul]
@@ -186,7 +187,7 @@ private theorem surjective_totalQuotientToPi [IsNoetherianRing A] [IsReduced A] 
     exact (hQ.isPrime.mem_or_mem h0).elim (heP ⟨Q, hQ⟩) (hdP ⟨Q, hQ⟩)
   refine ⟨IsLocalization.mk' (Localization A⁰) t ⟨s, hs_nzd⟩, ?_⟩
   rw [totalQuotientToPi, IsLocalization.lift_mk'_spec]; funext Q
-  have : Q.1.IsPrime := Q.2.isPrime
+  have : Q.val.IsPrime := Q.property.isPrime
   simp only [Pi.mul_apply, toPiFractionRing_apply, s, t, hmod d Q, hmod a Q, map_mul]
   rw [mul_assoc, hfd Q]
 
@@ -194,7 +195,7 @@ private theorem surjective_totalQuotientToPi [IsNoetherianRing A] [IsReduced A] 
 quotient ring `Localization A⁰` is canonically ring-isomorphic to the finite product of the
 fraction fields of its minimal-prime quotients. -/
 noncomputable def totalQuotientRingEquivPi [IsNoetherianRing A] [IsReduced A] :
-    Localization A⁰ ≃+* ∀ P : minimalPrimes A, FractionRing (A ⧸ P.1) :=
+    Localization A⁰ ≃+* ∀ P : minimalPrimes A, FractionRing (A ⧸ P.val) :=
   RingEquiv.ofBijective totalQuotientToPi
     ⟨injective_totalQuotientToPi, surjective_totalQuotientToPi⟩
 
@@ -202,25 +203,24 @@ noncomputable def totalQuotientRingEquivPi [IsNoetherianRing A] [IsReduced A] :
 theorem totalQuotientRingEquivPi_algebraMap [IsNoetherianRing A] [IsReduced A]
     (a : A) (P : minimalPrimes A) :
     totalQuotientRingEquivPi (algebraMap A (Localization A⁰) a) P =
-      algebraMap (A ⧸ P.1) (FractionRing (A ⧸ P.1)) (Ideal.Quotient.mk P.1 a) :=
+      algebraMap (A ⧸ P.val) (FractionRing (A ⧸ P.val)) (Ideal.Quotient.mk P.val a) :=
   totalQuotientToPi_algebraMap a P
 
 /-- `K`-algebra isomorphism version of `totalQuotientRingEquivPi` when `A` is a `K`-algebra. -/
 noncomputable def totalQuotientAlgEquivPi (K : Type*) [CommRing K] [Algebra K A]
     [IsNoetherianRing A] [IsReduced A] :
-    Localization A⁰ ≃ₐ[K] ∀ P : minimalPrimes A, FractionRing (A ⧸ P.1) :=
-  { totalQuotientRingEquivPi with
-    commutes' := fun c ↦ funext fun P ↦ by
-      have : P.1.IsPrime := P.2.isPrime
-      change totalQuotientRingEquivPi (algebraMap A (Localization A⁰) (algebraMap K A c)) P =
-        algebraMap K (FractionRing (A ⧸ P.1)) c
-      rw [totalQuotientRingEquivPi_algebraMap]; rfl }
+    Localization A⁰ ≃ₐ[K] ∀ P : minimalPrimes A, FractionRing (A ⧸ P.val) :=
+  AlgEquiv.ofCommutes totalQuotientRingEquivPi fun c ↦ funext fun P ↦ by
+    have : P.val.IsPrime := P.property.isPrime
+    change totalQuotientRingEquivPi (algebraMap A (Localization A⁰) (algebraMap K A c)) P =
+      algebraMap K (FractionRing (A ⧸ P.val)) c
+    rw [totalQuotientRingEquivPi_algebraMap]; rfl
 
 @[simp]
 theorem totalQuotientAlgEquivPi_algebraMap (K : Type*) [CommRing K] [Algebra K A]
     [IsNoetherianRing A] [IsReduced A] (a : A) (P : minimalPrimes A) :
     totalQuotientAlgEquivPi K (algebraMap A (Localization A⁰) a) P =
-      algebraMap (A ⧸ P.1) (FractionRing (A ⧸ P.1)) (Ideal.Quotient.mk P.1 a) :=
+      algebraMap (A ⧸ P.val) (FractionRing (A ⧸ P.val)) (Ideal.Quotient.mk P.val a) :=
   totalQuotientRingEquivPi_algebraMap a P
 
 end TotalQuotient
@@ -267,7 +267,8 @@ noncomputable def fractionRingToTotalQuotient [IsReduced A] {r : ℕ}
   IsLocalization.liftAlgHom (M := (MvPolynomial (Fin r) K)⁰)
     (f := (IsScalarTower.toAlgHom K A (Localization A⁰)).comp φ)
     fun s ↦ IsLocalization.map_units (Localization A⁰)
-      ⟨φ s.1, map_mem_nonZeroDivisors_of_isComponentwiseDominant hφ (nonZeroDivisors.coe_ne_zero s)⟩
+      ⟨φ s.val,
+        map_mem_nonZeroDivisors_of_isComponentwiseDominant hφ (nonZeroDivisors.coe_ne_zero s)⟩
 
 @[simp]
 theorem fractionRingToTotalQuotient_algebraMap [IsReduced A] {r : ℕ}
@@ -283,7 +284,7 @@ private theorem fractionRingToTotalQuotient_mk'_mul [IsReduced A] {r : ℕ}
     (p : MvPolynomial (Fin r) K) (s : (MvPolynomial (Fin r) K)⁰) :
     fractionRingToTotalQuotient hφ
         (IsLocalization.mk' (FractionRing (MvPolynomial (Fin r) K)) p s) *
-      algebraMap A (Localization A⁰) (φ s.1) =
+      algebraMap A (Localization A⁰) (φ s.val) =
     algebraMap A (Localization A⁰) (φ p) := by
   simpa [map_mul, mul_comm] using
     congrArg (fractionRingToTotalQuotient hφ)
@@ -300,7 +301,7 @@ noncomputable def fractionRingToComponent {r : ℕ}
       ((Ideal.Quotient.mkₐ K P).comp φ))
     fun s ↦ by
       have hinj := (RingHom.injective_iff_ker_eq_bot _).mpr hP
-      have hne : Ideal.Quotient.mk P (φ s.1) ≠ 0 := fun h0 ↦
+      have hne : Ideal.Quotient.mk P (φ s.val) ≠ 0 := fun h0 ↦
         nonZeroDivisors.coe_ne_zero s (hinj (by simpa using h0))
       exact isUnit_iff_ne_zero.mpr
         ((map_ne_zero_iff _ (IsFractionRing.injective (A ⧸ P) (FractionRing (A ⧸ P)))).mpr hne)
@@ -430,33 +431,32 @@ private noncomputable def totalQuotientAlgEquivPiOfDominant
     let : Algebra (FractionRing (MvPolynomial (Fin r) K)) (Localization A⁰) :=
       totalQuotientAlgebraOfDominant hφ
     let : ∀ P : minimalPrimes A,
-        Algebra (FractionRing (MvPolynomial (Fin r) K)) (FractionRing (A ⧸ P.1)) := fun P ↦
-      have : P.1.IsPrime := P.2.isPrime
-      (fractionRingToComponent φ P.1 (hφ.ker_eq_bot P.2)).toRingHom.toAlgebra
+        Algebra (FractionRing (MvPolynomial (Fin r) K)) (FractionRing (A ⧸ P.val)) := fun P ↦
+      have : P.val.IsPrime := P.property.isPrime
+      (fractionRingToComponent φ P.val (hφ.ker_eq_bot P.property)).toRingHom.toAlgebra
     Localization A⁰ ≃ₐ[FractionRing (MvPolynomial (Fin r) K)]
-      ∀ P : minimalPrimes A, FractionRing (A ⧸ P.1) :=
+      ∀ P : minimalPrimes A, FractionRing (A ⧸ P.val) :=
   let : Algebra (FractionRing (MvPolynomial (Fin r) K)) (Localization A⁰) :=
     totalQuotientAlgebraOfDominant hφ
   let : ∀ P : minimalPrimes A,
-      Algebra (FractionRing (MvPolynomial (Fin r) K)) (FractionRing (A ⧸ P.1)) := fun P ↦
-    have : P.1.IsPrime := P.2.isPrime
-    (fractionRingToComponent φ P.1 (hφ.ker_eq_bot P.2)).toRingHom.toAlgebra
-  { totalQuotientRingEquivPi with
-    commutes' := fun x ↦ by
-      obtain ⟨p, s, rfl⟩ := IsLocalization.exists_mk'_eq (MvPolynomial (Fin r) K)⁰ x
-      funext P
-      have : P.1.IsPrime := P.2.isPrime
-      have hspec2 := congrArg (fractionRingToComponent φ P.1 (hφ.ker_eq_bot P.2))
-        (IsLocalization.mk'_spec' (FractionRing (MvPolynomial (Fin r) K)) p s)
-      rw [map_mul, fractionRingToComponent_algebraMap,
-        fractionRingToComponent_algebraMap] at hspec2
-      have hmap := congrFun
-        (congrArg totalQuotientRingEquivPi (fractionRingToTotalQuotient_mk'_mul hφ p s)) P
-      simp only [map_mul, Pi.mul_apply, totalQuotientRingEquivPi_algebraMap] at hmap
-      have hne : Ideal.Quotient.mk P.1 (φ s.1) ≠ 0 := fun h0 ↦ nonZeroDivisors.coe_ne_zero s
-        ((isComponentwiseDominant_iff φ).mp hφ P.1 P.2 (by simpa using h0))
-      exact mul_right_cancel₀ ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr hne)
-        (hmap.trans (by rw [mul_comm]; exact hspec2.symm)) }
+      Algebra (FractionRing (MvPolynomial (Fin r) K)) (FractionRing (A ⧸ P.val)) := fun P ↦
+    have : P.val.IsPrime := P.property.isPrime
+    (fractionRingToComponent φ P.val (hφ.ker_eq_bot P.property)).toRingHom.toAlgebra
+  AlgEquiv.ofCommutes totalQuotientRingEquivPi fun x ↦ by
+    obtain ⟨p, s, rfl⟩ := IsLocalization.exists_mk'_eq (MvPolynomial (Fin r) K)⁰ x
+    funext P
+    have : P.val.IsPrime := P.property.isPrime
+    have hspec2 := congrArg (fractionRingToComponent φ P.val (hφ.ker_eq_bot P.property))
+      (IsLocalization.mk'_spec' (FractionRing (MvPolynomial (Fin r) K)) p s)
+    rw [map_mul, fractionRingToComponent_algebraMap,
+      fractionRingToComponent_algebraMap] at hspec2
+    have hmap := congrFun
+      (congrArg totalQuotientRingEquivPi (fractionRingToTotalQuotient_mk'_mul hφ p s)) P
+    simp only [map_mul, Pi.mul_apply, totalQuotientRingEquivPi_algebraMap] at hmap
+    have hne : Ideal.Quotient.mk P.val (φ s.val) ≠ 0 := fun h0 ↦ nonZeroDivisors.coe_ne_zero s
+      ((isComponentwiseDominant_iff φ).mp hφ P.val P.property (by simpa using h0))
+    exact mul_right_cancel₀ ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr hne)
+      (hmap.trans (by rw [mul_comm]; exact hspec2.symm))
 
 /-- Under `IsComponentwiseDominant φ` on a reduced finitely generated pure `r`-dimensional
 `K`-algebra `A`, the total quotient ring `Localization A⁰` is finite-dimensional over `K(Y)`. -/
@@ -472,14 +472,14 @@ theorem finiteDimensional_totalQuotient
   have : Fintype (minimalPrimes A) := (minimalPrimes.finite_of_isNoetherianRing A).fintype
   let F := FractionRing (MvPolynomial (Fin r) K)
   let : Algebra F (Localization A⁰) := totalQuotientAlgebraOfDominant hφ
-  let : ∀ P : minimalPrimes A, Algebra F (FractionRing (A ⧸ P.1)) := fun P ↦
-    have : P.1.IsPrime := P.2.isPrime
-    (fractionRingToComponent φ P.1 (hφ.ker_eq_bot P.2)).toRingHom.toAlgebra
-  have hfinP : ∀ P : minimalPrimes A, Module.Finite F (FractionRing (A ⧸ P.1)) := fun P ↦ by
-    have : P.1.IsPrime := P.2.isPrime
-    exact finiteDimensional_fractionRing_component φ P.1 (hφ.ker_eq_bot P.2)
-      ((TauCeti.isPureDimensional_primeSpectrum_iff.mp hpure) P.1 P.2)
-  have : Module.Finite F (∀ P : minimalPrimes A, FractionRing (A ⧸ P.1)) := Module.Finite.pi
+  let : ∀ P : minimalPrimes A, Algebra F (FractionRing (A ⧸ P.val)) := fun P ↦
+    have : P.val.IsPrime := P.property.isPrime
+    (fractionRingToComponent φ P.val (hφ.ker_eq_bot P.property)).toRingHom.toAlgebra
+  have hfinP : ∀ P : minimalPrimes A, Module.Finite F (FractionRing (A ⧸ P.val)) := fun P ↦ by
+    have : P.val.IsPrime := P.property.isPrime
+    exact finiteDimensional_fractionRing_component φ P.val (hφ.ker_eq_bot P.property)
+      ((TauCeti.isPureDimensional_primeSpectrum_iff.mp hpure) P.val P.property)
+  have : Module.Finite F (∀ P : minimalPrimes A, FractionRing (A ⧸ P.val)) := Module.Finite.pi
   exact Module.Finite.equiv (totalQuotientAlgEquivPiOfDominant hφ).symm.toLinearEquiv
 
 /-- Additivity of `morphismDegree` over minimal primes: under `IsComponentwiseDominant φ` on a
@@ -491,31 +491,32 @@ theorem morphismDegree_eq_sum_minimalPrimes [Algebra.FiniteType K A] [IsReduced 
     have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing K A
     morphismDegree hφ =
       ∑ P : (minimalPrimes.finite_of_isNoetherianRing A).toFinset,
-        have hP : P.1 ∈ minimalPrimes A :=
-          (minimalPrimes.finite_of_isNoetherianRing A).mem_toFinset.mp P.2
-        have : P.1.IsPrime := hP.isPrime
-        componentDegree φ P.1 (hφ.ker_eq_bot hP) := by
+        have hP : P.val ∈ minimalPrimes A :=
+          (minimalPrimes.finite_of_isNoetherianRing A).mem_toFinset.mp P.property
+        have : P.val.IsPrime := hP.isPrime
+        componentDegree φ P.val (hφ.ker_eq_bot hP) := by
   classical
   have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing K A
   have hfin : (minimalPrimes A).Finite := minimalPrimes.finite_of_isNoetherianRing A
   have : Fintype (minimalPrimes A) := hfin.fintype
   let F := FractionRing (MvPolynomial (Fin r) K)
   let : Algebra F (Localization A⁰) := totalQuotientAlgebraOfDominant hφ
-  let : ∀ P : minimalPrimes A, Algebra F (FractionRing (A ⧸ P.1)) := fun P ↦
-    have : P.1.IsPrime := P.2.isPrime
-    (fractionRingToComponent φ P.1 (hφ.ker_eq_bot P.2)).toRingHom.toAlgebra
-  have hfinP : ∀ P : minimalPrimes A, Module.Finite F (FractionRing (A ⧸ P.1)) := fun P ↦ by
-    have : P.1.IsPrime := P.2.isPrime
-    exact finiteDimensional_fractionRing_component φ P.1 (hφ.ker_eq_bot P.2)
-      ((TauCeti.isPureDimensional_primeSpectrum_iff.mp hpure) P.1 P.2)
+  let : ∀ P : minimalPrimes A, Algebra F (FractionRing (A ⧸ P.val)) := fun P ↦
+    have : P.val.IsPrime := P.property.isPrime
+    (fractionRingToComponent φ P.val (hφ.ker_eq_bot P.property)).toRingHom.toAlgebra
+  have hfinP : ∀ P : minimalPrimes A, Module.Finite F (FractionRing (A ⧸ P.val)) := fun P ↦ by
+    have : P.val.IsPrime := P.property.isPrime
+    exact finiteDimensional_fractionRing_component φ P.val (hφ.ker_eq_bot P.property)
+      ((TauCeti.isPureDimensional_primeSpectrum_iff.mp hpure) P.val P.property)
   rw [morphismDegree_def,
     LinearEquiv.finrank_eq (totalQuotientAlgEquivPiOfDominant hφ).toLinearEquiv,
     Module.finrank_pi_fintype]
-  refine Finset.sum_bij (fun (P : minimalPrimes A) _ ↦ (⟨P.1, hfin.mem_toFinset.mpr P.2⟩ :
+  refine Finset.sum_bij (fun (P : minimalPrimes A) _ ↦ (⟨P.val, hfin.mem_toFinset.mpr P.property⟩ :
       ↥hfin.toFinset)) (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ Subtype.ext (by simpa using congrArg Subtype.val h))
-    (fun Q _ ↦ ⟨⟨Q.1, hfin.mem_toFinset.mp Q.2⟩, Finset.mem_univ _, Subtype.ext rfl⟩) fun P _ ↦ by
-    have : P.1.IsPrime := P.2.isPrime; rw [componentDegree_def]
+    (fun Q _ ↦ ⟨⟨Q.val, hfin.mem_toFinset.mp Q.property⟩, Finset.mem_univ _,
+      Subtype.ext rfl⟩) fun P _ ↦ by
+    have : P.val.IsPrime := P.property.isPrime; rw [componentDegree_def]
 
 end MorphismDegree
 
@@ -724,7 +725,7 @@ theorem isolatedFiberPoints_eq_fiberSet_of_finite [IsAlgClosed K] {n r : ℕ}
     (mem_pointVanishingIdeal_iff x p).mpr (by simpa [MvPolynomial.aeval_eq_eval] using hx.1 p hp)
   refine ⟨⟨(isMaximal_map_pointVanishingIdeal hx.1).isPrime, hx.2⟩, fun Q ⟨hQprime, hJQ⟩ hQM ↦ ?_⟩
   let Q' := Q.comap (Ideal.Quotient.mk I)
-  have hQ'prime : Q'.IsPrime := Ideal.comap_isPrime (Ideal.Quotient.mk I) Q
+  have hQ'prime : Q'.IsPrime := Ideal.comap_isPrime Q (Ideal.Quotient.mk I)
   have hIQ' : I ≤ Q' := fun p hp ↦ by
     change Ideal.Quotient.mk I p ∈ Q; rw [Ideal.Quotient.eq_zero_iff_mem.mpr hp]; exact Q.zero_mem
   have hVQ'_fin : (MvPolynomial.zeroLocus K Q').Finite := hfin.subset fun z hz ↦ by
@@ -825,17 +826,17 @@ private theorem X_zero_sub_C_ne_zero {r : ℕ} (y₀ : K) :
 /-- Clear denominators of a finite family in `Localization S⁰` simultaneously. -/
 private theorem exists_common_den_localization {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
     [IsLocalization R⁰ S] {ι : Type*} [Finite ι] (v : ι → S) :
-    ∃ (D : R⁰) (u : ι → R), ∀ i, algebraMap R S (u i) = algebraMap R S D.1 * v i := by
+    ∃ (D : R⁰) (u : ι → R), ∀ i, algebraMap R S (u i) = algebraMap R S D.val * v i := by
   classical
   have := Fintype.ofFinite ι
-  have h1 : ∀ i : ι, ∃ (c : R) (s : R⁰), algebraMap R S s.1 * v i = algebraMap R S c := fun i ↦ by
+  have h1 : ∀ i : ι, ∃ (c : R) (s : R⁰), algebraMap R S s.val * v i = algebraMap R S c := fun i ↦ by
     obtain ⟨c, s, h⟩ := IsLocalization.exists_mk'_eq R⁰ (v i)
     exact ⟨c, s, by rw [← h, mul_comm, IsLocalization.mk'_spec]⟩
   choose c s hcs using h1
-  refine ⟨∏ i : ι, s i, fun i ↦ (∏ j ∈ Finset.univ.erase i, (s j).1) * c i, fun i ↦ ?_⟩
-  have hprod : (∏ j : ι, s j : R⁰).1 = (∏ j ∈ Finset.univ.erase i, (s j).1) * (s i).1 := by
-    have hcoe : (∏ j : ι, s j : R⁰).1 = ∏ j : ι, (s j).1 := by simp
-    rw [hcoe, mul_comm, Finset.mul_prod_erase Finset.univ (fun j ↦ (s j).1) (Finset.mem_univ i)]
+  refine ⟨∏ i : ι, s i, fun i ↦ (∏ j ∈ Finset.univ.erase i, (s j).val) * c i, fun i ↦ ?_⟩
+  have hprod : (∏ j : ι, s j : R⁰).val = (∏ j ∈ Finset.univ.erase i, (s j).val) * (s i).val := by
+    have hcoe : (∏ j : ι, s j : R⁰).val = ∏ j : ι, (s j).val := by simp
+    rw [hcoe, mul_comm, Finset.mul_prod_erase Finset.univ (fun j ↦ (s j).val) (Finset.mem_univ i)]
   rw [hprod, map_mul, map_mul, mul_assoc, hcs i]
 
 /-- Algebraic key step for Heintz's fiber bound: slicing a componentwise-dominant morphism
@@ -926,7 +927,7 @@ private theorem morphismDegree_quotient_slice_le {A : Type*} [CommRing A] [Algeb
       have hsumLoc : ∑ i : Fin d, algebraMap R' F' (evalZero y₀ (q i)) • (b i) = 0 :=
         hsUnit.mul_right_eq_zero.mp <| by
           rw [Finset.mul_sum]
-          have h2 : (∑ i : Fin d, algebraMap (A ⧸ J) (Localization (A ⧸ J)⁰) sProd.1 *
+          have h2 : (∑ i : Fin d, algebraMap (A ⧸ J) (Localization (A ⧸ J)⁰) sProd.val *
               (algebraMap R' F' (evalZero y₀ (q i)) • b i)) =
               algebraMap (A ⧸ J) (Localization (A ⧸ J)⁰)
                 (∑ i : Fin d, φ' (evalZero y₀ (q i)) * t i) := by
@@ -965,19 +966,18 @@ private theorem morphismDegree_comp_algEquiv {A B : Type*} [CommRing A] [CommRin
         rw [map_zero]
         exact ha (e c) (by rw [← e.apply_symm_apply a, ← map_mul, hc, map_zero]))
   let eAlg : Localization A⁰ ≃ₐ[F] Localization B⁰ :=
-    { eLoc with
-      commutes' := fun x ↦ by
-        obtain ⟨p, s, rfl⟩ := IsLocalization.exists_mk'_eq R⁰ x
-        have hsUnit : IsUnit (algebraMap B (Localization B⁰) (φB s.1)) :=
-          IsLocalization.map_units _ ⟨φB s.1,
-            map_mem_nonZeroDivisors_of_isComponentwiseDominant hφB (nonZeroDivisors.coe_ne_zero s)⟩
-        apply hsUnit.mul_right_cancel
-        have hmap := congrArg eLoc (fractionRingToTotalQuotient_mk'_mul hφA p s)
-        rw [map_mul] at hmap
-        have heLoc_alg : ∀ z, eLoc (algebraMap A (Localization A⁰) z) =
-            algebraMap B (Localization B⁰) (e z) := fun z ↦ by simp [eLoc]
-        rw [heLoc_alg, heLoc_alg, hcomm, hcomm] at hmap
-        exact hmap.trans (fractionRingToTotalQuotient_mk'_mul hφB p s).symm }
+    AlgEquiv.ofCommutes eLoc fun x ↦ by
+      obtain ⟨p, s, rfl⟩ := IsLocalization.exists_mk'_eq R⁰ x
+      have hsUnit : IsUnit (algebraMap B (Localization B⁰) (φB s.val)) :=
+        IsLocalization.map_units _ ⟨φB s.val,
+          map_mem_nonZeroDivisors_of_isComponentwiseDominant hφB (nonZeroDivisors.coe_ne_zero s)⟩
+      apply hsUnit.mul_right_cancel
+      have hmap := congrArg eLoc (fractionRingToTotalQuotient_mk'_mul hφA p s)
+      rw [map_mul] at hmap
+      have heLoc_alg : ∀ z, eLoc (algebraMap A (Localization A⁰) z) =
+          algebraMap B (Localization B⁰) (e z) := fun z ↦ by simp [eLoc]
+      rw [heLoc_alg, heLoc_alg, hcomm, hcomm] at hmap
+      exact hmap.trans (fractionRingToTotalQuotient_mk'_mul hφB p s).symm
   rw [morphismDegree_def, morphismDegree_def]
   exact LinearEquiv.finrank_eq eAlg.toLinearEquiv
 
@@ -1019,7 +1019,7 @@ private theorem ringKrullDim_quotient_eq_of_mem_minimalPrimes_span_nzd
   have hQp_min : Qp ∈ (Ideal.span {Ideal.Quotient.mk P f}).minimalPrimes :=
     ⟨⟨inferInstance, (Ideal.span_singleton_le_iff_mem Qp).mpr (Ideal.mem_map_of_mem _ hfQ)⟩,
       fun Q₁ ⟨hQ₁p, hQ₁mem⟩ hQ₁le ↦ Ideal.map_le_iff_le_comap.mpr <|
-        hQ.2 ⟨Ideal.comap_isPrime _ Q₁, (Ideal.span_singleton_le_iff_mem _).mpr
+        hQ.2 ⟨Ideal.comap_isPrime Q₁ _, (Ideal.span_singleton_le_iff_mem _).mpr
           ((Ideal.span_singleton_le_iff_mem Q₁).mp hQ₁mem)⟩
           ((Ideal.comap_map_mk hPQ) ▸ Ideal.comap_mono hQ₁le)⟩
   have hht_ge : 1 ≤ Qp.height := Order.one_le_iff_ne_zero.mpr fun h0 ↦ by
@@ -1083,7 +1083,7 @@ private theorem ker_comp_rename_eq_bot_of_isolated {n r : ℕ}
   have : mB.IsPrime := hmB_max.isPrime
   have : mD.LiesOver mB := by
     rw [Ideal.liesOver_iff]
-    refine hmB_max.eq_of_le (Ideal.comap_isPrime _ mD).ne_top
+    refine hmB_max.eq_of_le (Ideal.comap_isPrime mD _).ne_top
       (Ideal.map_le_iff_le_comap.mpr fun p hp ↦ ?_)
     have hp_y : MvPolynomial.rename Fin.succ p ∈ pointVanishingIdeal y := by
       rw [mem_pointVanishingIdeal_iff, MvPolynomial.eval_rename]
@@ -1099,7 +1099,7 @@ private theorem ker_comp_rename_eq_bot_of_isolated {n r : ℕ}
     refine ⟨⟨inferInstance, bot_le⟩, fun K₁ ⟨hK₁p, _⟩ hK₁le ↦ ?_⟩
     let K₂ : Ideal D := K₁.comap (Ideal.Quotient.mk (mB.map (algebraMap B D)))
     let K₃ : Ideal A := K₂.comap (Ideal.Quotient.mk Q)
-    have hK₂p : K₂.IsPrime := Ideal.comap_isPrime _ K₁
+    have hK₂p : K₂.IsPrime := Ideal.comap_isPrime K₁ _
     have hK₃le : K₃ ≤ (pointVanishingIdeal x).map (Ideal.Quotient.mk I) := by
       rw [← Ideal.comap_map_mk hQx]; refine Ideal.comap_mono ?_
       change K₂ ≤ mD; rw [← Ideal.comap_map_mk hle_m]; exact Ideal.comap_mono hK₁le
@@ -1112,7 +1112,7 @@ private theorem ker_comp_rename_eq_bot_of_isolated {n r : ℕ}
         have hmem : Ideal.Quotient.mk Q (ψ p) ∈ mB.map (algebraMap B D) :=
           Ideal.mem_map_of_mem (algebraMap B D) (Ideal.mem_map_of_mem _ hp)
         rw [Ideal.Quotient.eq_zero_iff_mem.mpr hmem]; exact K₁.zero_mem
-    have hMx_le_K₃ := hx.2.2 ⟨Ideal.comap_isPrime _ K₂, hmy_K₃⟩ hK₃le
+    have hMx_le_K₃ := hx.2.2 ⟨Ideal.comap_isPrime K₂ _, hmy_K₃⟩ hK₃le
     intro z hz
     obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective z
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective c
@@ -1216,14 +1216,16 @@ theorem isolatedFiberPoints_ncard_le_morphismDegree {n r : ℕ}
       _ = hfinMin.toFinset.card := Set.ncard_eq_toFinset_card _ hfinMin
       _ = ∑ _P : hfinMin.toFinset, 1 := by simp
       _ ≤ _ := Finset.sum_le_sum fun P _ ↦ by
-        have hP : P.1 ∈ minimalPrimes (MvPolynomial (Fin n) K ⧸ I) := hfinMin.mem_toFinset.mp P.2
-        have : P.1.IsPrime := hP.isPrime
+        have hP : P.val ∈ minimalPrimes (MvPolynomial (Fin n) K ⧸ I) :=
+          hfinMin.mem_toFinset.mp P.property
+        have : P.val.IsPrime := hP.isPrime
         rw [componentDegree_def]
         let F := FractionRing (MvPolynomial (Fin 0) K)
-        let L := FractionRing ((MvPolynomial (Fin n) K ⧸ I) ⧸ P.1)
-        let : Algebra F L := (fractionRingToComponent φ P.1 (hφ.ker_eq_bot hP)).toRingHom.toAlgebra
-        have : Module.Finite F L := finiteDimensional_fractionRing_component φ P.1
-          (hφ.ker_eq_bot hP) (TauCeti.isPureDimensional_primeSpectrum_iff.mp hpure P.1 hP)
+        let L := FractionRing ((MvPolynomial (Fin n) K ⧸ I) ⧸ P.val)
+        let : Algebra F L :=
+          (fractionRingToComponent φ P.val (hφ.ker_eq_bot hP)).toRingHom.toAlgebra
+        have : Module.Finite F L := finiteDimensional_fractionRing_component φ P.val
+          (hφ.ker_eq_bot hP) (TauCeti.isPureDimensional_primeSpectrum_iff.mp hpure P.val hP)
         exact Module.finrank_pos (R := F) (M := L)
   | succ r ih =>
     have : IsReduced (MvPolynomial (Fin n) K ⧸ I) := (Ideal.isRadical_iff_quotient_reduced I).mp hI
@@ -1330,7 +1332,7 @@ theorem isolatedFiberPoints_ncard_le_morphismDegree {n r : ℕ}
         (by simpa [MvPolynomial.aeval_eq_eval] using hxI' p hp)
       let P₂ : Ideal (A ⧸ J_A) := P₁.comap e_quot.symm.toRingHom
       let P₃ : Ideal A := P₂.comap (Ideal.Quotient.mk J_A)
-      have hP₂p : P₂.IsPrime := Ideal.comap_isPrime _ P₁
+      have hP₂p : P₂.IsPrime := Ideal.comap_isPrime P₁ _
       have hP₃le : P₃ ≤ (pointVanishingIdeal x).map (Ideal.Quotient.mk I) := fun a ha ↦ by
         obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective a
         exact Ideal.mem_map_of_mem _ ((Ideal.comap_map_mk hIle') ▸ hP₁le (hmk_eq p ▸ ha))
@@ -1341,7 +1343,7 @@ theorem isolatedFiberPoints_ncard_le_morphismDegree {n r : ℕ}
           fun _ hq ↦ hmy'P₁ (Ideal.mem_map_of_mem _ hq)
       intro z hz
       obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective z
-      exact hmk_eq p ▸ hx.2.2 ⟨Ideal.comap_isPrime _ P₂, hmy_P₃⟩ hP₃le
+      exact hmk_eq p ▸ hx.2.2 ⟨Ideal.comap_isPrime P₂ _, hmy_P₃⟩ hP₃le
         (Ideal.mem_map_of_mem _ ((Ideal.comap_map_mk hIle') ▸ hz))
     calc (isolatedFiberPoints I φ y).ncard
         ≤ (isolatedFiberPoints I' φ' y').ncard :=

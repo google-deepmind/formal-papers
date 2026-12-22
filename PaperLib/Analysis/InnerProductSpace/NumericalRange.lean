@@ -45,6 +45,11 @@ Toeplitz–Hausdorff convexity, Buzano's inequality, and the Fujii–Kubo rank-o
   `ContinuousLinearMap.jordanShiftFinTwo`,
   `ContinuousLinearMap.exists_opNorm_eq_two_mul_numericalRadius`: Buzano's inequality, Fujii–Kubo
   rank-one formula, and `2 × 2` Jordan shift sharpness witness.
+
+## References
+
+* Abderrahim Baghdad, Mohamed Chraibi Kaadoud, *An application of normaloid operators*,
+  arXiv:1805.09939 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -471,27 +476,20 @@ theorem isPositive_iff_numericalRange (T : E →L[ℂ] E) :
 `‖⟪x, T y⟫_ℂ‖ ≤ T.numericalRadius * (‖x‖ ^ 2 + ‖y‖ ^ 2)` for all `x, y : E`. -/
 theorem norm_inner_apply_le_numericalRadius (T : E →L[ℂ] E) (x y : E) :
     ‖⟪x, T y⟫_ℂ‖ ≤ T.numericalRadius * (‖x‖ ^ 2 + ‖y‖ ^ 2) := by
-  have hpol := congrArg norm (T.inner_polarization x y).symm
-  rw [norm_mul, norm_div, norm_one, show ‖(4 : ℂ)‖ = 4 by norm_num] at hpol
+  have hpol : ‖⟪x, T y⟫_ℂ‖ ≤ (‖⟪y + x, T (y + x)⟫_ℂ‖ + ‖⟪y - x, T (y - x)⟫_ℂ‖ +
+      ‖⟪y + Complex.I • x, T (y + Complex.I • x)⟫_ℂ‖ +
+      ‖⟪y - Complex.I • x, T (y - Complex.I • x)⟫_ℂ‖) / 4 :=
+    T.toLinearMap.norm_inner_le_add x y
   have hp1 := parallelogram_law_with_norm ℂ y x
   have hp2 : ‖y + Complex.I • x‖ ^ 2 + ‖y - Complex.I • x‖ ^ 2 = 2 * (‖y‖ ^ 2 + ‖x‖ ^ 2) := by
     simpa [norm_smul] using parallelogram_law_with_norm ℂ y (Complex.I • x)
-  have htri : ‖⟪y + x, T (y + x)⟫_ℂ +
-        Complex.I * ⟪y + Complex.I • x, T (y + Complex.I • x)⟫_ℂ -
-        ⟪y - x, T (y - x)⟫_ℂ -
-        Complex.I * ⟪y - Complex.I • x, T (y - Complex.I • x)⟫_ℂ‖ ≤
-      ‖⟪y + x, T (y + x)⟫_ℂ‖ + ‖⟪y + Complex.I • x, T (y + Complex.I • x)⟫_ℂ‖ +
-        ‖⟪y - x, T (y - x)⟫_ℂ‖ + ‖⟪y - Complex.I • x, T (y - Complex.I • x)⟫_ℂ‖ := by
-    refine (norm_sub_le _ _).trans <|
-      (add_le_add_left ((norm_sub_le _ _).trans (add_le_add_left (norm_add_le _ _) _)) _).trans ?_
-    simp
   have hsum : T.numericalRadius * ‖y + x‖ ^ 2 +
       T.numericalRadius * ‖y + Complex.I • x‖ ^ 2 +
       T.numericalRadius * ‖y - x‖ ^ 2 +
       T.numericalRadius * ‖y - Complex.I • x‖ ^ 2 =
       4 * (T.numericalRadius * (‖x‖ ^ 2 + ‖y‖ ^ 2)) := by
     linear_combination T.numericalRadius * hp1 + T.numericalRadius * hp2
-  linarith [hpol, htri, hsum, T.norm_inner_apply_self_le_numericalRadius (y + x),
+  linarith [hpol, hsum, T.norm_inner_apply_self_le_numericalRadius (y + x),
     T.norm_inner_apply_self_le_numericalRadius (y - x),
     T.norm_inner_apply_self_le_numericalRadius (y + Complex.I • x),
     T.norm_inner_apply_self_le_numericalRadius (y - Complex.I • x)]
@@ -574,7 +572,7 @@ theorem spectralRadius_le_numericalRadius [CompleteSpace E] (T : E →L[ℂ] E) 
     spectralRadius ℂ T ≤ ENNReal.ofReal T.numericalRadius := by
   rw [spectralRadius_eq_of_unital]
   refine iSup₂_le fun μ hμ ↦ ?_
-  rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
+  rw [← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal (norm_le_numericalRadius_of_mem_spectrum hμ)
 
 /-- On a complete complex Hilbert space, `spectralRadius ℂ T` is finite (`≠ ⊤`). -/

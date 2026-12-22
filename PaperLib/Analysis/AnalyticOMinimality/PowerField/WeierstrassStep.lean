@@ -16,7 +16,7 @@ import Mathlib.Analysis.Analytic.Order
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Analytic.Complexification.Weierstrass
-import TauCeti.Analysis.Analytic.Uniqueness
+import TauCeti.Analysis.Analytic.SingularDirection
 import TauCeti.Geometry.RealAlgebraic.CAD.Existence
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Basic
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Image

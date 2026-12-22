@@ -68,6 +68,9 @@ Lean axioms.
 - K. Hornik, *Approximation capabilities of multilayer feedforward networks*, Neural Networks **4**
   (1991), 251–257.
 - W. Rudin, *Functional Analysis*, 2nd ed., McGraw-Hill (1991), ISBN 0-07-054236-8.
+* Yongsheng Chen, Wei Guo, Qi Tang, Xinghui Zhong, *Reduced-order modeling of Hamiltonian
+  dynamics based on symplectic neural networks*, arXiv:2508.11911 (2025) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 

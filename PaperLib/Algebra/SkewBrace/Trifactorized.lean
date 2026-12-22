@@ -60,6 +60,12 @@ $p$-subbraces.
 - `SkewLeftBrace.SemidirectGroup.zmod4LeftBrace_trifactorization_witness`,
   `SkewLeftBrace.SemidirectGroup.sym3_sylowSubbrace_witness`: domain-authentic `[Nontrivial]`
   witnesses.
+
+## References
+
+* A. Ballester-Bolinches, P. Pérez-Altarriba, V. Pérez-Calabuig, *On finite trifactorised groups
+  and Sylow and Hall theorems for skew braces*, arXiv:2606.24977 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -696,7 +702,7 @@ theorem subbraceProdSubgroup_subbraceOfFactorized (H : Subgroup (SemidirectGroup
 private theorem natCard_mul_le_of_disjoint {G : Type*} [Group G] [Finite G]
     {P Q H : Subgroup G} (hPH : P ≤ H) (hQH : Q ≤ H) (hdisj : Disjoint P Q) :
     Nat.card P * Nat.card Q ≤ Nat.card H := by
-  let f : P × Q → H := fun p ↦ ⟨(p.1 : G) * p.2, H.mul_mem (hPH p.1.2) (hQH p.2.2)⟩
+  let f : P × Q → H := fun p ↦ ⟨(p.1 : G) * p.2, H.mul_mem (hPH p.1.property) (hQH p.2.property)⟩
   have hfinj : Function.Injective f := fun p₁ p₂ h ↦
     Subgroup.mul_injective_iff_disjoint.mpr hdisj (congrArg Subtype.val h)
   rw [← Nat.card_prod]
@@ -715,14 +721,14 @@ private theorem isLocalFactorization_of_disjoint_of_card_eq {G : Type*} [Group G
     {P Q H : Subgroup G} (hPH : P ≤ H) (hQH : Q ≤ H) (hdisj : Disjoint P Q)
     (hcard : Nat.card P * Nat.card Q = Nat.card H) :
     P.IsLocalFactorization Q H := by
-  let f : P × Q → H := fun p ↦ ⟨(p.1 : G) * p.2, H.mul_mem (hPH p.1.2) (hQH p.2.2)⟩
+  let f : P × Q → H := fun p ↦ ⟨(p.1 : G) * p.2, H.mul_mem (hPH p.1.property) (hQH p.2.property)⟩
   have hfinj : Function.Injective f := fun p₁ p₂ h ↦
     Subgroup.mul_injective_iff_disjoint.mpr hdisj (congrArg Subtype.val h)
   have hfsurj : Function.Surjective f :=
     surjective_of_injective_of_natCard_eq hfinj (by rw [Nat.card_prod, hcard])
   refine ⟨hPH, hQH, Set.Subset.antisymm (Subgroup.mul_subset hPH hQH) fun x hx ↦ ?_⟩
   obtain ⟨⟨p, q⟩, hpq⟩ := hfsurj ⟨x, hx⟩
-  exact ⟨p.1, p.2, q.1, q.2, congrArg Subtype.val hpq⟩
+  exact ⟨p.val, p.property, q.val, q.property, congrArg Subtype.val hpq⟩
 
 /-- **Finite cardinality criterion for subbrace extraction**: if $A$ is finite and $H \le G_A$
 satisfies $|H \cap K| = |H \cap C| = |H \cap D| = m$ and $|H| = m^2$, then $H = (H \cap K)(H \cap
@@ -743,36 +749,36 @@ theorem subbraceOfCardEq [Finite A] (H : Subgroup (SemidirectGroup A)) {m : ℕ}
   let S_D : Subgroup A := H.comap (diagHom A)
   have hSK_card : Nat.card S_K = m := by
     let e : S_K ≃ ↥(H ⊓ kerSubgroup A) :=
-      { toFun := fun a ↦ ⟨inl A a.1, a.2, ⟨a.1, rfl⟩⟩
-        invFun := fun x ↦ ⟨x.1.left, by
-          have hx : inl A x.1.left = x.1 :=
-            SemidirectProduct.ext rfl (mem_kerSubgroup_iff.mp x.2.2).symm
-          exact hx.symm ▸ x.2.1⟩
+      { toFun := fun a ↦ ⟨inl A a.val, a.property, ⟨a.val, rfl⟩⟩
+        invFun := fun x ↦ ⟨x.val.left, by
+          have hx : inl A x.val.left = x.val :=
+            SemidirectProduct.ext rfl (mem_kerSubgroup_iff.mp x.property.2).symm
+          exact hx.symm ▸ x.property.1⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun x ↦ Subtype.ext
-          (SemidirectProduct.ext rfl (mem_kerSubgroup_iff.mp x.2.2).symm) }
+          (SemidirectProduct.ext rfl (mem_kerSubgroup_iff.mp x.property.2).symm) }
     rw [Nat.card_congr e, hK]
   have hSC_card : Nat.card S_C = m := by
     let e : S_C ≃ ↥(H ⊓ compSubgroup A) :=
-      { toFun := fun b ↦ ⟨inr A b.1, b.2, ⟨b.1, rfl⟩⟩
-        invFun := fun x ↦ ⟨x.1.right, by
-          have hx : inr A x.1.right = x.1 :=
-            SemidirectProduct.ext (mem_compSubgroup_iff.mp x.2.2).symm rfl
-          exact hx.symm ▸ x.2.1⟩
+      { toFun := fun b ↦ ⟨inr A b.val, b.property, ⟨b.val, rfl⟩⟩
+        invFun := fun x ↦ ⟨x.val.right, by
+          have hx : inr A x.val.right = x.val :=
+            SemidirectProduct.ext (mem_compSubgroup_iff.mp x.property.2).symm rfl
+          exact hx.symm ▸ x.property.1⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun x ↦ Subtype.ext
-          (SemidirectProduct.ext (mem_compSubgroup_iff.mp x.2.2).symm rfl) }
+          (SemidirectProduct.ext (mem_compSubgroup_iff.mp x.property.2).symm rfl) }
     rw [Nat.card_congr e, hC]
   have hSD_card : Nat.card S_D = m := by
     let e : S_D ≃ ↥(H ⊓ diagSubgroup A) :=
-      { toFun := fun b ↦ ⟨diagHom A b.1, b.2, ⟨b.1, rfl⟩⟩
-        invFun := fun x ↦ ⟨x.1.right, by
-          have hx : diagHom A x.1.right = x.1 :=
-            SemidirectProduct.ext (mem_diagSubgroup_iff.mp x.2.2).symm rfl
-          exact hx.symm ▸ x.2.1⟩
+      { toFun := fun b ↦ ⟨diagHom A b.val, b.property, ⟨b.val, rfl⟩⟩
+        invFun := fun x ↦ ⟨x.val.right, by
+          have hx : diagHom A x.val.right = x.val :=
+            SemidirectProduct.ext (mem_diagSubgroup_iff.mp x.property.2).symm rfl
+          exact hx.symm ▸ x.property.1⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun x ↦ Subtype.ext
-          (SemidirectProduct.ext (mem_diagSubgroup_iff.mp x.2.2).symm rfl) }
+          (SemidirectProduct.ext (mem_diagSubgroup_iff.mp x.property.2).symm rfl) }
     rw [Nat.card_congr e, hD]
   have hSD_sub_SK : ∀ b ∈ S_D, Multiplicative.ofAdd b ∈ S_K := by
     intro b hb
@@ -800,15 +806,15 @@ theorem subbraceOfCardEq [Finite A] (H : Subgroup (SemidirectGroup A)) {m : ℕ}
     exact hc_eq ▸ hcH
   have hSD_eq_SC : S_D = S_C := Subgroup.eq_of_le_of_card_ge hSD_sub_SC (by rw [hSD_card, hSC_card])
   have hSD_eq_SK : ∀ a : A, Multiplicative.ofAdd a ∈ S_K ↔ a ∈ S_D := by
-    let ι : S_D → S_K := fun b ↦ ⟨Multiplicative.ofAdd b.1, hSD_sub_SK b.1 b.2⟩
+    let ι : S_D → S_K := fun b ↦ ⟨Multiplicative.ofAdd b.val, hSD_sub_SK b.val b.property⟩
     have hι_inj : Function.Injective ι := fun b₁ b₂ h ↦
-      Subtype.ext (Multiplicative.ofAdd.injective (congrArg (fun z : S_K ↦ z.1) h))
+      Subtype.ext (Multiplicative.ofAdd.injective (congrArg (fun z : S_K ↦ z.val) h))
     have hι_surj : Function.Surjective ι :=
       surjective_of_injective_of_natCard_eq hι_inj (by rw [hSD_card, hSK_card])
     intro a
     refine ⟨fun ha ↦ ?_, hSD_sub_SK a⟩
     obtain ⟨⟨b, hb⟩, hba⟩ := hι_surj ⟨Multiplicative.ofAdd a, ha⟩
-    have heq : b = a := Multiplicative.ofAdd.injective (congrArg (fun z : S_K ↦ z.1) hba)
+    have heq : b = a := Multiplicative.ofAdd.injective (congrArg (fun z : S_K ↦ z.val) hba)
     exact heq ▸ hb
   have hEq : ∀ a : A, inl A (Multiplicative.ofAdd a) ∈ H ↔ inr A a ∈ H := fun a ↦ by
     change Multiplicative.ofAdd a ∈ S_K ↔ a ∈ S_C
@@ -837,9 +843,9 @@ private theorem isHallPiSubgroup_inf_normal_subgroupOf {G : Type*} [Group G] [Fi
     ((H ⊓ N).subgroupOf N).IsHallPiSubgroup π := by
   rw [Subgroup.isHallPiSubgroup_iff_of_finite]
   let ι : ↥((H ⊓ N).subgroupOf N) →* H :=
-    ⟨⟨fun x ↦ ⟨x.1.1, x.2.1⟩, rfl⟩, fun _ _ ↦ rfl⟩
+    ⟨⟨fun x ↦ ⟨x.val.val, x.property.1⟩, rfl⟩, fun _ _ ↦ rfl⟩
   refine ⟨hH.isPiGroup.of_injective ι (fun x y h ↦
-      Subtype.ext (Subtype.ext (congrArg (fun z : H ↦ z.1) h))),
+      Subtype.ext (Subtype.ext (congrArg (fun z : H ↦ z.val) h))),
     fun p hp hpπ hdvd ↦ hH.not_dvd_index hp hpπ ?_⟩
   have hrel : ((H ⊓ N).subgroupOf N).index = H.relIndex (H ⊔ N) := by
     have hfact : N.IsLocalFactorization H (H ⊔ N) :=
@@ -901,12 +907,12 @@ theorem exists_isHallPiSubbrace_of_satisfiesPiSylow [Finite A] (π : Set ℕ)
   have hD₀_pi : IsPiGroup π D₀ := hS₀.isPiGroup.map (SemidirectGroup.diagHom A)
   have hC₀_card : Nat.card C₀ = m :=
     Nat.card_congr (Equiv.ofBijective
-      (fun s : S₀ ↦ (⟨SemidirectGroup.inr A s.1, ⟨s.1, s.2, rfl⟩⟩ : C₀))
+      (fun s : S₀ ↦ (⟨SemidirectGroup.inr A s.val, ⟨s.val, s.property, rfl⟩⟩ : C₀))
       ⟨fun _ _ h ↦ Subtype.ext (SemidirectGroup.inr_injective A (congrArg Subtype.val h)),
         fun ⟨_, s, hs, hEq⟩ ↦ ⟨⟨s, hs⟩, Subtype.ext hEq⟩⟩).symm
   have hD₀_card : Nat.card D₀ = m :=
     Nat.card_congr (Equiv.ofBijective
-      (fun s : S₀ ↦ (⟨SemidirectGroup.diagHom A s.1, ⟨s.1, s.2, rfl⟩⟩ : D₀))
+      (fun s : S₀ ↦ (⟨SemidirectGroup.diagHom A s.val, ⟨s.val, s.property, rfl⟩⟩ : D₀))
       ⟨fun _ _ h ↦ Subtype.ext (SemidirectGroup.diagHom_injective A (congrArg Subtype.val h)),
         fun ⟨_, s, hs, hEq⟩ ↦ ⟨⟨s, hs⟩, Subtype.ext hEq⟩⟩).symm
   obtain ⟨H₁, hH₁, hC₀H₁⟩ := hG.exists_le_isHallPiSubgroup hC₀_pi
@@ -941,8 +947,10 @@ theorem exists_isHallPiSubbrace_of_satisfiesPiSylow [Finite A] (π : Set ℕ)
     let φ : H →* SemidirectGroup A ⧸ SemidirectGroup.kerSubgroup A := q.domRestrict H
     have hker_card : Nat.card φ.ker = m := by
       let e : φ.ker ≃ ↥(H ⊓ SemidirectGroup.kerSubgroup A) :=
-        { toFun := fun x ↦ ⟨x.1.1, x.1.2, (QuotientGroup.eq_one_iff x.1.1).mp x.2⟩
-          invFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, (QuotientGroup.eq_one_iff y.1).mpr y.2.2⟩
+        { toFun := fun x ↦ ⟨x.val.val, x.val.property,
+            (QuotientGroup.eq_one_iff x.val.val).mp x.property⟩
+          invFun := fun y ↦ ⟨⟨y.val, y.property.1⟩,
+              (QuotientGroup.eq_one_iff y.val).mpr y.property.2⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       rw [Nat.card_congr e, hHK_card]

@@ -37,6 +37,11 @@ $h$-hop partial embedding distributions on simple graphs `SimpleGraph V`:
 5. **Nontrivial positive and negative witnesses**: a complete bounded-hop dominating embedding of
    `completeGraph (Fin 3)` via `pathGraph 3`, and nonexistence of complete partial tree embeddings
    on `⊥ : SimpleGraph (Fin 2)`.
+
+## References
+
+* Mohsen Ghaffari, Bernhard Haeupler, Goran Zuzic, *Hop-Constrained Oblivious Routing*,
+  arXiv:2011.10446 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -65,7 +70,7 @@ type. -/
 theorem Walk.finite_length_le [Finite V] (G : SimpleGraph V) (u v : V) (B : ℕ) :
     Finite {p : G.Walk u v // p.length ≤ B} := by
   let enc : {p : G.Walk u v // p.length ≤ B} → Fin (B + 1) → Option V :=
-    fun p i ↦ p.1.support[i.1]?
+    fun p i ↦ p.val.support[i.val]?
   refine Finite.of_injective enc ?_
   rintro ⟨p₁, hp₁⟩ ⟨p₂, hp₂⟩ h
   have hlen₁ : p₁.support.length ≤ B + 1 := by simpa [Walk.length_support] using hp₁
@@ -98,7 +103,7 @@ structure PartialTreeEmbedding (G : SimpleGraph V) where
   /-- Proof that `tree` is a tree. -/
   isTree : tree.IsTree
   /-- Routing walk in `G` associated with each directed edge of `tree`. -/
-  edgePath : ∀ {a b : vertices}, tree.Adj a b → G.Walk a.1 b.1
+  edgePath : ∀ {a b : vertices}, tree.Adj a b → G.Walk a.val b.val
   /-- Undirected consistency: reversing a tree edge reverses its embedded walk in `G`. -/
   edgePath_reverse : ∀ {a b : vertices} (h : tree.Adj a b),
     (edgePath h).reverse = edgePath h.symm
@@ -124,7 +129,7 @@ lemma isComplete_iff (T : G.PartialTreeEmbedding) :
 
 /-- Concatenate `T.edgePath` along an arbitrary walk `q` in `T.tree`. -/
 def glueWalk (T : G.PartialTreeEmbedding) :
-    ∀ {u v : T.vertices}, T.tree.Walk u v → G.Walk u.1 v.1
+    ∀ {u v : T.vertices}, T.tree.Walk u v → G.Walk u.val v.val
   | _, _, Walk.nil => Walk.nil
   | _, _, Walk.cons h q => (T.edgePath h).append (T.glueWalk q)
 
@@ -157,7 +162,7 @@ lemma glueWalk_reverse (T : G.PartialTreeEmbedding) :
 
 /-- The canonical walk `T^G_{u, v}` in `G` between tree vertices `u, v : T.vertices`, obtained by
 gluing `T.edgePath` along the unique simple path in `T.tree`. -/
-noncomputable def walk (T : G.PartialTreeEmbedding) (u v : T.vertices) : G.Walk u.1 v.1 :=
+noncomputable def walk (T : G.PartialTreeEmbedding) (u v : T.vertices) : G.Walk u.val v.val :=
   T.glueWalk (T.isTree.uniquePath u v)
 
 lemma walk_def (T : G.PartialTreeEmbedding) (u v : T.vertices) :
@@ -407,7 +412,7 @@ theorem finite_walk_length_le [Finite V] (G : SimpleGraph V) (B : ℕ) :
   have hfin_list : ∀ _u _v : V, Finite (Option {l : List V // l.length ≤ B + 1}) := fun _ _ ↦ by
     have : Finite {l : List V // l.length ≤ B + 1} := by
       refine Finite.of_injective
-          (fun l : {l : List V // l.length ≤ B + 1} ↦ fun i : Fin (B + 1) ↦ l.1[i.1]?) ?_
+          (fun l : {l : List V // l.length ≤ B + 1} ↦ fun i : Fin (B + 1) ↦ l.val[i.val]?) ?_
       rintro ⟨l₁, hl₁⟩ ⟨l₂, hl₂⟩ heq
       refine Subtype.ext (List.ext_getElem? fun k ↦ ?_)
       by_cases hk : k < B + 1

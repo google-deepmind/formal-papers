@@ -6,21 +6,25 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.BanachUniversality.Basic
+public import PaperLib.Analysis.C0DirectSum.Theory
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Analysis.Normed.Module.Dual
-public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
-public import Mathlib.Analysis.Normed.Module.HahnBanach
+
+import Mathlib.Analysis.Normed.Module.DoubleDual
+import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 
 /-!
 # Duality and Weak*-Compactness for Countable $c_0$-Sums of Finite-Dimensional Spaces
 
-Establishes the isometric duality `(c0Sum (fun m ↦ StrongDual ℝ (G m)))* ≃ₗᵢ[ℝ] lp G 1` for
-finite-dimensional normed spaces `G m`, the quotient dual equivalence `(c0Sum ⧸ W)* ≃L[ℝ] Wᗮ`,
-and coordinatewise sequential weak*-compactness of the unit ball of `Wᗮ` inside `lp G 1`.
+Relates the countable $c_0$-direct sum `c0Sum F ≤ lp F ⊤` isometrically to the canonical
+`C0DirectSum ℝ F`, factors `singleC0`, `lpOnePairing`, and `c0SumDualEquiv` through
+`C0DirectSum.single` and `C0DirectSum.dualEquiv`, establishes the quotient dual equivalence
+`(c0Sum ⧸ W)* ≃L[ℝ] Wᗮ`, and proves coordinatewise sequential weak*-compactness of the unit ball
+of `Wᗮ` inside `lp G 1`.
 -/
 
-@[expose] public section
+public section
 
 open Filter Topology
 open scoped BigOperators
@@ -33,6 +37,7 @@ section C0Sum
 
 /-- The countable $c_0$-direct sum of a sequence of normed spaces `F : ℕ → Type*`, realized as a
 closed submodule of `lp F ⊤`. -/
+@[expose]
 def c0Sum (F : ℕ → Type*) [∀ m, NormedAddCommGroup (F m)] [∀ m, NormedSpace ℝ (F m)] :
     Submodule ℝ (lp F ⊤) where
   carrier := {x : lp F ⊤ | Tendsto (fun m ↦ ‖x m‖) atTop (𝓝 0)}
@@ -44,7 +49,7 @@ def c0Sum (F : ℕ → Type*) [∀ m, NormedAddCommGroup (F m)] [∀ m, NormedSp
     · intro m; exact norm_nonneg _
     · intro m
       change ‖(x + y) m‖ ≤ ‖x m‖ + ‖y m‖
-      rw [lp.coeFn_add, Pi.add_apply]
+      rw [FunLike.coe_add, Pi.add_apply]
       exact norm_add_le (x m) (y m)
   smul_mem' c {x} hx := by
     have h0 : Tendsto (fun m ↦ ‖c‖ * ‖x m‖) atTop (𝓝 0) := by
@@ -53,7 +58,7 @@ def c0Sum (F : ℕ → Type*) [∀ m, NormedAddCommGroup (F m)] [∀ m, NormedSp
     · intro m; exact norm_nonneg _
     · intro m
       change ‖(c • x) m‖ ≤ ‖c‖ * ‖x m‖
-      rw [lp.coeFn_smul, Pi.smul_apply, norm_smul]
+      rw [FunLike.coe_smul, Pi.smul_apply, norm_smul]
 
 @[simp]
 theorem mem_c0Sum (F : ℕ → Type*) [∀ m, NormedAddCommGroup (F m)] [∀ m, NormedSpace ℝ (F m)]
@@ -79,7 +84,7 @@ theorem isClosed_c0Sum (F : ℕ → Type*) [∀ m, NormedAddCommGroup (F m)]
   have h2 : ‖x m - (u N) m‖ ≤ dist (u N) x := by
     rw [dist_comm, dist_eq_norm]
     have hsub : x m - (u N) m = (x - u N) m := by
-      rw [lp.coeFn_sub, Pi.sub_apply]
+      rw [FunLike.coe_sub, Pi.sub_apply]
     rw [hsub]
     exact lp.norm_apply_le_norm ENNReal.top_ne_zero (x - u N) m
   have h3 : dist (u N) x < ε / 2 := hN N le_rfl
@@ -88,108 +93,90 @@ theorem isClosed_c0Sum (F : ℕ → Type*) [∀ m, NormedAddCommGroup (F m)]
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _)]
   linarith
 
-/-- Single-coordinate inclusion `F m →L[ℝ] c0Sum F`. -/
+/-- Canonical linear isometric equivalence `c0Sum F ≃ₗᵢ[ℝ] C0DirectSum ℝ F`. -/
+@[expose]
+noncomputable def c0SumEquiv (F : ℕ → Type*) [∀ m, NormedAddCommGroup (F m)]
+    [∀ m, NormedSpace ℝ (F m)] :
+    c0Sum F ≃ₗᵢ[ℝ] C0DirectSum ℝ F where
+  toFun x := C0DirectSum.mk (fun m ↦ x.val m) (Nat.cofinite_eq_atTop ▸ x.property)
+  invFun y :=
+    ⟨⟨fun m ↦ y m, memℓp_infty (by
+      obtain ⟨C, hC⟩ := y.bddAbove_range_norm
+      exact ⟨C, Set.forall_mem_range.mpr fun m ↦ hC ⟨m, rfl⟩⟩)⟩,
+      Nat.cofinite_eq_atTop ▸ y.tendsto_norm_cofinite⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  norm_map' x := by
+    change ‖C0DirectSum.mk (𝕜 := ℝ) (fun m ↦ x.val m) _‖ = ‖x.val‖
+    rw [C0DirectSum.norm_def, lp.norm_eq_ciSup]
+
+@[simp]
+theorem c0SumEquiv_apply (F : ℕ → Type*) [∀ m, NormedAddCommGroup (F m)]
+    [∀ m, NormedSpace ℝ (F m)] (x : c0Sum F) (m : ℕ) :
+    c0SumEquiv F x m = x.val m := rfl
+
+@[simp]
+theorem c0SumEquiv_symm_apply (F : ℕ → Type*) [∀ m, NormedAddCommGroup (F m)]
+    [∀ m, NormedSpace ℝ (F m)] (y : C0DirectSum ℝ F) (m : ℕ) :
+    ((c0SumEquiv F).symm y).val m = y m := rfl
+
+/-- Single-coordinate inclusion `F m →L[ℝ] c0Sum F`, factored through `C0DirectSum.single`. -/
+@[expose]
 noncomputable def singleC0 (F : ℕ → Type*) [∀ m, NormedAddCommGroup (F m)]
     [∀ m, NormedSpace ℝ (F m)] (m : ℕ) : F m →L[ℝ] c0Sum F :=
-  let lm : F m →ₗ[ℝ] c0Sum F :=
-    { toFun := fun v ↦ ⟨⟨Pi.single m v, memℓp_infty (by
-          refine ⟨‖v‖, ?_⟩
-          rintro _ ⟨k, rfl⟩
-          by_cases hk : k = m
-          · subst hk; simp
-          · simp [Pi.single, hk, norm_nonneg])⟩, by
-        change Tendsto (fun k ↦ ‖Pi.single m v k‖) atTop (𝓝 0)
-        refine tendsto_atTop_of_eventually_const (i₀ := m + 1) fun k hk ↦ ?_
-        have hne : k ≠ m := by omega
-        simp [Pi.single, hne]⟩
-      map_add' := fun u v ↦ by
-        ext k
-        by_cases hk : k = m
-        · subst hk
-          change Pi.single k (u + v) k = (Pi.single k u + Pi.single k v) k
-          simp
-        · change Pi.single m (u + v) k = (Pi.single m u + Pi.single m v) k
-          simp [hk]
-      map_smul' := fun c v ↦ by
-        ext k
-        by_cases hk : k = m
-        · subst hk
-          change Pi.single k (c • v) k = (c • Pi.single k v) k
-          simp
-        · change Pi.single m (c • v) k = (c • Pi.single m v) k
-          simp [hk] }
-  lm.mkContinuous 1 fun v ↦ by
-    rw [one_mul]
-    change ‖(⟨Pi.single m v, _⟩ : lp F ⊤)‖ ≤ ‖v‖
-    refine lp.norm_le_of_forall_le (norm_nonneg v) fun k ↦ ?_
-    by_cases hk : k = m
-    · subst hk; simp
-    · simp [Pi.single, hk, norm_nonneg]
+  (c0SumEquiv F).symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
+    (C0DirectSum.single (𝕜 := ℝ) m)
 
 @[simp]
 theorem singleC0_apply_same (F : ℕ → Type*) [∀ m, NormedAddCommGroup (F m)]
     [∀ m, NormedSpace ℝ (F m)] (m : ℕ) (v : F m) :
-    ((singleC0 F m v).1) m = v := by
-  simp [singleC0]
+    ((singleC0 F m v).val) m = v := by
+  change ((c0SumEquiv F).symm (C0DirectSum.single (𝕜 := ℝ) m v)).val m = v
+  rw [c0SumEquiv_symm_apply, C0DirectSum.single_eq_same]
 
 @[simp]
 theorem singleC0_apply_ne (F : ℕ → Type*) [∀ m, NormedAddCommGroup (F m)]
     [∀ m, NormedSpace ℝ (F m)] {m k : ℕ} (h : k ≠ m) (v : F m) :
-    ((singleC0 F m v).1) k = 0 := by
-  simp [singleC0, Pi.single, h]
+    ((singleC0 F m v).val) k = 0 := by
+  change ((c0SumEquiv F).symm (C0DirectSum.single (𝕜 := ℝ) m v)).val k = 0
+  rw [c0SumEquiv_symm_apply, C0DirectSum.single_eq_of_ne h]
 
 theorem coe_sum_singleC0 (F : ℕ → Type*) [∀ m, NormedAddCommGroup (F m)]
     [∀ m, NormedSpace ℝ (F m)] (s : Finset ℕ) (f : ∀ m, F m) (k : ℕ) :
-    ((∑ m ∈ s, singleC0 F m (f m)).1) k = ∑ m ∈ s, ((singleC0 F m (f m)).1) k := by
+    ((∑ m ∈ s, singleC0 F m (f m)).val) k = ∑ m ∈ s, ((singleC0 F m (f m)).val) k := by
   induction s using Finset.induction with
   | empty => simp
   | insert a s ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha, Submodule.coe_add,
-      lp.coeFn_add, Pi.add_apply, ih]
+      FunLike.coe_add, Pi.add_apply, ih]
 
 theorem norm_singleC0_sum_le (F : ℕ → Type*) [∀ m, NormedAddCommGroup (F m)]
     [∀ m, NormedSpace ℝ (F m)] (N : ℕ) (f : ∀ m, F m) (hf : ∀ m, ‖f m‖ ≤ 1) :
     ‖∑ m ∈ Finset.range N, singleC0 F m (f m)‖ ≤ 1 := by
-  change ‖(∑ m ∈ Finset.range N, singleC0 F m (f m)).1‖ ≤ 1
-  refine lp.norm_le_of_forall_le zero_le_one fun k ↦ ?_
-  rw [coe_sum_singleC0]
-  by_cases hk : k ∈ Finset.range N
-  · rw [Finset.sum_eq_single k (fun m _ hm ↦ by simp [singleC0_apply_ne F hm.symm])
-      (fun h ↦ absurd hk h)]
-    simpa using hf k
-  · rw [Finset.sum_eq_zero fun m hm ↦ by
-      have hne : k ≠ m := fun h ↦ hk (h ▸ hm)
-      exact singleC0_apply_ne F hne (f m)]
-    simp
+  have heq : ∑ m ∈ Finset.range N, singleC0 F m (f m) =
+      (c0SumEquiv F).symm (∑ m ∈ Finset.range N, C0DirectSum.single (𝕜 := ℝ) m (f m)) := by
+    rw [map_sum]; rfl
+  rw [heq, LinearIsometryEquiv.norm_map, C0DirectSum.norm_sum_single]
+  exact NNReal.coe_le_one.mpr (Finset.sup_le fun m _ ↦ by
+    rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one]; exact hf m)
 
 /-- Partial-sum approximation of elements of `c0Sum F` by finite sums of `singleC0`. -/
 theorem tendsto_sum_singleC0 (F : ℕ → Type*) [∀ m, NormedAddCommGroup (F m)]
     [∀ m, NormedSpace ℝ (F m)] (x : c0Sum F) :
-    Tendsto (fun N ↦ ∑ m ∈ Finset.range N, singleC0 F m (x.1 m)) atTop (𝓝 x) := by
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  have hx : Tendsto (fun m ↦ ‖x.1 m‖) atTop (𝓝 0) := x.2
-  rw [Metric.tendsto_atTop] at hx
-  obtain ⟨N, hN⟩ := hx (ε / 2) (by positivity)
-  refine ⟨N, fun n hn ↦ ?_⟩
-  rw [dist_eq_norm]
-  have hle : ‖(∑ m ∈ Finset.range n, singleC0 F m (x.1 m)) - x‖ ≤ ε / 2 := by
-    change ‖(∑ m ∈ Finset.range n, singleC0 F m (x.1 m)).1 - x.1‖ ≤ ε / 2
-    refine lp.norm_le_of_forall_le (by positivity) fun k ↦ ?_
-    rw [lp.coeFn_sub, Pi.sub_apply, coe_sum_singleC0]
-    by_cases hk : k < n
-    · have hkmem : k ∈ Finset.range n := Finset.mem_range.mpr hk
-      rw [Finset.sum_eq_single k (fun m _ hm ↦ singleC0_apply_ne F hm.symm _)
-        (fun h ↦ absurd hkmem h), singleC0_apply_same, sub_self, norm_zero]
-      positivity
-    · have hk_ge : N ≤ k := le_trans hn (not_lt.mp hk)
-      rw [Finset.sum_eq_zero fun m hm ↦ by
-          have hne : k ≠ m := fun h ↦ hk (h ▸ Finset.mem_range.mp hm)
-          exact singleC0_apply_ne F hne (x.1 m), zero_sub, norm_neg]
-      have hd := hN k hk_ge
-      rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _)] at hd
-      exact hd.le
-  linarith
+    Tendsto (fun N ↦ ∑ m ∈ Finset.range N, singleC0 F m (x.val m)) atTop (𝓝 x) := by
+  have hsum : Tendsto
+      (fun N ↦ ∑ m ∈ Finset.range N, C0DirectSum.single (𝕜 := ℝ) m (c0SumEquiv F x m))
+      atTop (𝓝 (c0SumEquiv F x)) :=
+    (C0DirectSum.hasSum_single (c0SumEquiv F x)).tendsto_sum_nat
+  have hcont : Tendsto
+      (fun N ↦ (c0SumEquiv F).symm
+        (∑ m ∈ Finset.range N, C0DirectSum.single (𝕜 := ℝ) m (c0SumEquiv F x m)))
+      atTop (𝓝 ((c0SumEquiv F).symm (c0SumEquiv F x))) :=
+    (c0SumEquiv F).symm.continuous.continuousAt.tendsto.comp hsum
+  simp only [map_sum, LinearIsometryEquiv.symm_apply_apply, c0SumEquiv_apply] at hcont
+  exact hcont
 
 end C0Sum
 
@@ -197,117 +184,113 @@ section Duality
 
 variable (G : ℕ → Type) [∀ m, NormedAddCommGroup (G m)] [∀ m, NormedSpace ℝ (G m)]
 
-/-- Summability of coordinatewise pairings between `lp G 1` and
-`c0Sum (fun m ↦ StrongDual ℝ (G m))`. -/
-theorem summable_pairing (z : lp G 1) (x : c0Sum (fun m ↦ StrongDual ℝ (G m))) :
-    Summable (fun m ↦ (x.1 m) (z m)) := by
-  have hz : Summable (fun m ↦ ‖z m‖) := by
-    simpa using (lp.hasSum_norm (by simp : (0 : ℝ) < (1 : ENNReal).toReal) z).summable
-  refine Summable.of_norm_bounded (g := fun m ↦ ‖x.1‖ * ‖z m‖) (hz.mul_left _) fun m ↦ ?_
-  rw [Real.norm_eq_abs]
-  calc |(x.1 m) (z m)| ≤ ‖x.1 m‖ * ‖z m‖ := (x.1 m).le_opNorm _
-    _ ≤ ‖x.1‖ * ‖z m‖ :=
-        mul_le_mul_of_nonneg_right (lp.norm_apply_le_norm ENNReal.top_ne_zero x.1 m)
-          (norm_nonneg _)
-
-theorem pairing_bound (z : lp G 1) (x : c0Sum (fun m ↦ StrongDual ℝ (G m))) :
-    |∑' m, (x.1 m) (z m)| ≤ ‖z‖ * ‖x‖ := by
-  have hz : Summable (fun m ↦ ‖z m‖) := by
-    simpa using (lp.hasSum_norm (by simp : (0 : ℝ) < (1 : ENNReal).toReal) z).summable
-  have htsum : ‖z‖ = ∑' m, ‖z m‖ := by
-    rw [lp.norm_eq_tsum_rpow (by simp : 0 < (1 : ENNReal).toReal)]
-    simp
-  calc |∑' m, (x.1 m) (z m)|
-      ≤ ∑' m, |(x.1 m) (z m)| := norm_tsum_le_tsum_norm (summable_pairing G z x).norm
-    _ ≤ ∑' m, ‖x.1‖ * ‖z m‖ := by
-        refine Summable.tsum_le_tsum (fun m ↦ ?_) (summable_pairing G z x).norm (hz.mul_left _)
-        change |(x.1 m) (z m)| ≤ ‖x.1‖ * ‖z m‖
-        exact le_trans ((x.1 m).le_opNorm _)
-          (mul_le_mul_of_nonneg_right (lp.norm_apply_le_norm ENNReal.top_ne_zero x.1 m)
-            (norm_nonneg _))
-    _ = ‖x‖ * ‖z‖ := by rw [tsum_mul_left, ← htsum]; rfl
-    _ = ‖z‖ * ‖x‖ := mul_comm _ _
-
 /-- The underlying bounded linear functional of `lpOnePairing G z`. -/
+@[expose]
 noncomputable def pairingCLM (z : lp G 1) :
     StrongDual ℝ (c0Sum (fun m ↦ StrongDual ℝ (G m))) :=
-  let lm : c0Sum (fun m ↦ StrongDual ℝ (G m)) →ₗ[ℝ] ℝ :=
-    { toFun := fun x ↦ ∑' m, (x.1 m) (z m)
-      map_add' := fun x y ↦ by
-        have h : (fun m ↦ ((x + y).1 m) (z m)) = fun m ↦ (x.1 m) (z m) + (y.1 m) (z m) := by
-          ext m; simp
-        rw [h, (summable_pairing G z x).tsum_add (summable_pairing G z y)]
-      map_smul' := fun c x ↦ by
-        have h : (fun m ↦ ((c • x).1 m) (z m)) = fun m ↦ c * (x.1 m) (z m) := by
-          ext m; simp
-        change (∑' m, ((c • x).1 m) (z m)) = c * ∑' m, (x.1 m) (z m)
-        rw [h, tsum_mul_left] }
-  lm.mkContinuous ‖z‖ (pairing_bound G z)
+  (C0DirectSum.dualEquiv ℝ (fun m ↦ StrongDual ℝ (G m))
+    ⟨fun m ↦ NormedSpace.inclusionInDoubleDualLi ℝ (z m), by
+      rw [memℓp_gen_iff (by simp : 0 < (1 : ENNReal).toReal)]
+      simp only [ENNReal.toReal_one, Real.rpow_one, LinearIsometry.norm_map]
+      simpa using (lp.hasSum_norm (by simp : (0 : ℝ) < (1 : ENNReal).toReal) z).summable⟩).comp
+    (c0SumEquiv (fun m ↦ StrongDual ℝ (G m))).toContinuousLinearEquiv.toContinuousLinearMap
 
 /-- Canonical isometric embedding
 `lp G 1 →ₗᵢ[ℝ] StrongDual ℝ (c0Sum (fun m ↦ StrongDual ℝ (G m)))`. -/
+@[expose]
 noncomputable def lpOnePairing :
     lp G 1 →ₗᵢ[ℝ] StrongDual ℝ (c0Sum (fun m ↦ StrongDual ℝ (G m))) where
   toFun := pairingCLM G
   map_add' z w := by
-    ext x
-    change (∑' m, (x.1 m) ((z + w) m)) = (∑' m, (x.1 m) (z m)) + (∑' m, (x.1 m) (w m))
-    have h : (fun m ↦ (x.1 m) ((z + w) m)) = fun m ↦ (x.1 m) (z m) + (x.1 m) (w m) := by
-      ext m; simp [map_add]
-    rw [h, (summable_pairing G z x).tsum_add (summable_pairing G w x)]
+    have hadd : (⟨fun m ↦ NormedSpace.inclusionInDoubleDualLi ℝ ((z + w) m), by
+        rw [memℓp_gen_iff (by simp : 0 < (1 : ENNReal).toReal)]
+        simp only [ENNReal.toReal_one, Real.rpow_one, LinearIsometry.norm_map]
+        simpa using
+          (lp.hasSum_norm (by simp : (0 : ℝ) < (1 : ENNReal).toReal) (z + w)).summable⟩ :
+          lp (fun m ↦ StrongDual ℝ (StrongDual ℝ (G m))) 1) =
+        ⟨fun m ↦ NormedSpace.inclusionInDoubleDualLi ℝ (z m), by
+          rw [memℓp_gen_iff (by simp : 0 < (1 : ENNReal).toReal)]
+          simp only [ENNReal.toReal_one, Real.rpow_one, LinearIsometry.norm_map]
+          simpa using (lp.hasSum_norm (by simp : (0 : ℝ) < (1 : ENNReal).toReal) z).summable⟩ +
+        ⟨fun m ↦ NormedSpace.inclusionInDoubleDualLi ℝ (w m), by
+          rw [memℓp_gen_iff (by simp : 0 < (1 : ENNReal).toReal)]
+          simp only [ENNReal.toReal_one, Real.rpow_one, LinearIsometry.norm_map]
+          simpa using (lp.hasSum_norm (by simp : (0 : ℝ) < (1 : ENNReal).toReal) w).summable⟩ :=
+      lp.ext (funext fun m ↦ by
+        change NormedSpace.inclusionInDoubleDualLi ℝ ((z + w) m) =
+          NormedSpace.inclusionInDoubleDualLi ℝ (z m) +
+            NormedSpace.inclusionInDoubleDualLi ℝ (w m)
+        rw [FunLike.coe_add, Pi.add_apply, map_add])
+    dsimp only [pairingCLM]
+    rw [hadd, map_add, ContinuousLinearMap.add_comp]
   map_smul' c z := by
-    ext x
-    change (∑' m, (x.1 m) ((c • z) m)) = c * ∑' m, (x.1 m) (z m)
-    have h : (fun m ↦ (x.1 m) ((c • z) m)) = fun m ↦ c * (x.1 m) (z m) := by
-      ext m; simp [map_smul]
-    rw [h, tsum_mul_left]
+    have hsmul : (⟨fun m ↦ NormedSpace.inclusionInDoubleDualLi ℝ ((c • z) m), by
+        rw [memℓp_gen_iff (by simp : 0 < (1 : ENNReal).toReal)]
+        simp only [ENNReal.toReal_one, Real.rpow_one, LinearIsometry.norm_map]
+        simpa using
+          (lp.hasSum_norm (by simp : (0 : ℝ) < (1 : ENNReal).toReal) (c • z)).summable⟩ :
+          lp (fun m ↦ StrongDual ℝ (StrongDual ℝ (G m))) 1) =
+        c • ⟨fun m ↦ NormedSpace.inclusionInDoubleDualLi ℝ (z m), by
+          rw [memℓp_gen_iff (by simp : 0 < (1 : ENNReal).toReal)]
+          simp only [ENNReal.toReal_one, Real.rpow_one, LinearIsometry.norm_map]
+          simpa using (lp.hasSum_norm (by simp : (0 : ℝ) < (1 : ENNReal).toReal) z).summable⟩ :=
+      lp.ext (funext fun m ↦ by
+        change NormedSpace.inclusionInDoubleDualLi ℝ ((c • z) m) =
+          c • NormedSpace.inclusionInDoubleDualLi ℝ (z m)
+        rw [FunLike.coe_smul, Pi.smul_apply, map_smul])
+    dsimp only [pairingCLM]
+    rw [hsmul, map_smul, RingHom.id_apply, ContinuousLinearMap.smul_comp]
   norm_map' z := by
-    apply le_antisymm
-    · exact LinearMap.mkContinuous_norm_le _ (norm_nonneg z) (pairing_bound G z)
-    · have hfin : ∀ N : ℕ, ∑ m ∈ Finset.range N, ‖z m‖ ≤ ‖pairingCLM G z‖ := by
-        intro N
-        have hdual : ∀ m : ℕ, ∃ f : StrongDual ℝ (G m), ‖f‖ ≤ 1 ∧ f (z m) = ‖z m‖ := fun m ↦ by
-          by_cases hm : z m = 0
-          · refine ⟨0, by simp, by simp [hm]⟩
-          · obtain ⟨f, hf1, hfeq⟩ := exists_dual_vector ℝ (z m) (norm_ne_zero_iff.mpr hm)
-            exact ⟨f, hf1.le, hfeq⟩
-        choose f hf_norm hf_val using hdual
-        let xN : c0Sum (fun m ↦ StrongDual ℝ (G m)) :=
-          ∑ m ∈ Finset.range N, singleC0 (fun m ↦ StrongDual ℝ (G m)) m (f m)
-        have hxN_norm : ‖xN‖ ≤ 1 := norm_singleC0_sum_le _ N f hf_norm
-        have hxN_eval : (∑ m ∈ Finset.range N, ‖z m‖) =
-            ∑' k, (xN.1 k) (z k) := by
-          have hsupp : ∀ k, k ∉ Finset.range N → (xN.1 k) (z k) = 0 := fun k hk ↦ by
-            change ((∑ m ∈ Finset.range N,
-              singleC0 (fun m ↦ StrongDual ℝ (G m)) m (f m)).1 k) (z k) = 0
-            rw [coe_sum_singleC0, Finset.sum_eq_zero fun m hm ↦ by
-              have hne : k ≠ m := fun h ↦ hk (h ▸ hm)
-              exact singleC0_apply_ne (fun m ↦ StrongDual ℝ (G m)) hne (f m)]
-            simp
-          rw [tsum_eq_sum hsupp]
-          refine Finset.sum_congr rfl fun k hk ↦ ?_
-          change _ = ((∑ m ∈ Finset.range N,
-            singleC0 (fun m ↦ StrongDual ℝ (G m)) m (f m)).1 k) (z k)
-          rw [coe_sum_singleC0,
-            Finset.sum_eq_single k
-              (fun m _ hm ↦ singleC0_apply_ne (fun m ↦ StrongDual ℝ (G m)) hm.symm (f m))
-              (fun h ↦ absurd hk h),
-            singleC0_apply_same, hf_val k]
-        calc ∑ m ∈ Finset.range N, ‖z m‖
-            = ∑' k, (xN.1 k) (z k) := hxN_eval
-          _ ≤ |∑' k, (xN.1 k) (z k)| := le_abs_self _
-          _ ≤ ‖pairingCLM G z‖ * ‖xN‖ := ContinuousLinearMap.le_opNorm (pairingCLM G z) xN
-          _ ≤ ‖pairingCLM G z‖ * 1 := mul_le_mul_of_nonneg_left hxN_norm (norm_nonneg _)
-          _ = ‖pairingCLM G z‖ := mul_one _
-      have hhas := (lp.hasSum_norm (by simp : (0 : ℝ) < (1 : ENNReal).toReal) z).tendsto_sum_nat
-      simp only [ENNReal.toReal_one, Real.rpow_one] at hhas
-      exact le_of_tendsto hhas (Filter.Eventually.of_forall hfin)
+    let e := c0SumEquiv (fun m ↦ StrongDual ℝ (G m))
+    let f := e.toContinuousLinearEquiv.toContinuousLinearMap
+    let zz : lp (fun m ↦ StrongDual ℝ (StrongDual ℝ (G m))) 1 :=
+      ⟨fun m ↦ NormedSpace.inclusionInDoubleDualLi ℝ (z m), by
+        rw [memℓp_gen_iff (by simp : 0 < (1 : ENNReal).toReal)]
+        simp only [ENNReal.toReal_one, Real.rpow_one, LinearIsometry.norm_map]
+        simpa using (lp.hasSum_norm (by simp : (0 : ℝ) < (1 : ENNReal).toReal) z).summable⟩
+    let φ := C0DirectSum.dualEquiv ℝ (fun m ↦ StrongDual ℝ (G m)) zz
+    have hf : ‖f‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound f zero_le_one fun x ↦ by
+      rw [one_mul]; exact (e.norm_map x).le
+    have hcomp : ‖φ.comp f‖ = ‖φ‖ := by
+      refine le_antisymm ?_ (ContinuousLinearMap.opNorm_le_bound φ (norm_nonneg _) fun y ↦ ?_)
+      · exact (φ.opNorm_comp_le f).trans
+          (by simpa using mul_le_of_le_one_right (norm_nonneg φ) hf)
+      · have hy : φ y = (φ.comp f) (e.symm y) := by simp [f]
+        rw [hy]
+        calc ‖(φ.comp f) (e.symm y)‖ ≤ ‖φ.comp f‖ * ‖e.symm y‖ := (φ.comp f).le_opNorm _
+          _ = ‖φ.comp f‖ * ‖y‖ := by rw [e.symm.norm_map]
+    change ‖φ.comp f‖ = ‖z‖
+    rw [hcomp, LinearIsometryEquiv.norm_map,
+      lp.norm_eq_tsum_rpow (by simp : 0 < (1 : ENNReal).toReal) zz,
+      lp.norm_eq_tsum_rpow (by simp : 0 < (1 : ENNReal).toReal) z]
+    simp only [ENNReal.toReal_one, Real.rpow_one, one_div, inv_one]
+    exact tsum_congr fun m ↦ (NormedSpace.inclusionInDoubleDualLi ℝ).norm_map (z m)
 
 @[simp]
 theorem lpOnePairing_apply (z : lp G 1) (x : c0Sum (fun m ↦ StrongDual ℝ (G m))) :
-    lpOnePairing G z x = ∑' m, (x.1 m) (z m) := rfl
+    lpOnePairing G z x = ∑' m, (x.val m) (z m) := rfl
+
+/-- Summability of coordinatewise pairings between `lp G 1` and
+`c0Sum (fun m ↦ StrongDual ℝ (G m))`. -/
+theorem summable_pairing (z : lp G 1) (x : c0Sum (fun m ↦ StrongDual ℝ (G m))) :
+    Summable (fun m ↦ (x.val m) (z m)) := by
+  have hz : Summable (fun m ↦ ‖z m‖) := by
+    simpa using (lp.hasSum_norm (by simp : (0 : ℝ) < (1 : ENNReal).toReal) z).summable
+  refine Summable.of_norm_bounded (g := fun m ↦ ‖x.val‖ * ‖z m‖) (hz.mul_left _) fun m ↦ ?_
+  rw [Real.norm_eq_abs]
+  calc |(x.val m) (z m)| ≤ ‖x.val m‖ * ‖z m‖ := (x.val m).le_opNorm _
+    _ ≤ ‖x.val‖ * ‖z m‖ :=
+        mul_le_mul_of_nonneg_right (lp.norm_apply_le_norm ENNReal.top_ne_zero x.val m)
+          (norm_nonneg _)
+
+theorem pairing_bound (z : lp G 1) (x : c0Sum (fun m ↦ StrongDual ℝ (G m))) :
+    |∑' m, (x.val m) (z m)| ≤ ‖z‖ * ‖x‖ := by
+  calc |∑' m, (x.val m) (z m)| = ‖lpOnePairing G z x‖ := rfl
+    _ ≤ ‖lpOnePairing G z‖ * ‖x‖ := (lpOnePairing G z).le_opNorm x
+    _ = ‖z‖ * ‖x‖ := by rw [(lpOnePairing G).norm_map]
 
 /-- The annihilator submodule of `W ≤ c0Sum (fun m ↦ StrongDual ℝ (G m))` inside `lp G 1`. -/
+@[expose]
 def annihilatorSubmodule (W : Submodule ℝ (c0Sum (fun m ↦ StrongDual ℝ (G m)))) :
     Submodule ℝ (lp G 1) where
   carrier := {z : lp G 1 | ∀ x ∈ W, lpOnePairing G z x = 0}
@@ -322,97 +305,40 @@ theorem mem_annihilatorSubmodule {W : Submodule ℝ (c0Sum (fun m ↦ StrongDual
 
 variable [∀ m, FiniteDimensional ℝ (G m)]
 
-/-- Surjectivity of `lpOnePairing G`, yielding the isometric dual equivalence
-`lp G 1 ≃ₗᵢ[ℝ] StrongDual ℝ (c0Sum (fun m ↦ StrongDual ℝ (G m)))`. -/
-noncomputable def c0SumDualEquiv :
-    lp G 1 ≃ₗᵢ[ℝ] StrongDual ℝ (c0Sum (fun m ↦ StrongDual ℝ (G m))) := by
-  refine LinearIsometryEquiv.ofSurjective (lpOnePairing G) ?_
+private noncomputable def doubleDualEquiv (m : ℕ) :
+    G m ≃ₗᵢ[ℝ] StrongDual ℝ (StrongDual ℝ (G m)) :=
+  LinearIsometryEquiv.ofSurjective (NormedSpace.inclusionInDoubleDualLi ℝ)
+    (TauCeti.surjective_inclusionInDoubleDual_of_finiteDimensional (𝕜 := ℝ) (E := G m))
+
+private theorem surjective_lpOnePairing : Function.Surjective (lpOnePairing G) := by
   intro φ
-  have hev : ∀ m : ℕ, Function.Bijective
-      (NormedSpace.inclusionInDoubleDualLi ℝ :
-        G m →ₗᵢ[ℝ] StrongDual ℝ (StrongDual ℝ (G m))).toLinearMap := fun m ↦ by
-    refine ⟨(NormedSpace.inclusionInDoubleDualLi ℝ).injective, ?_⟩
-    rw [← LinearMap.range_eq_top]
-    apply Submodule.eq_top_of_finrank_eq
-    have hinj := (NormedSpace.inclusionInDoubleDualLi ℝ :
-      G m →ₗᵢ[ℝ] StrongDual ℝ (StrongDual ℝ (G m))).injective
-    have hr := LinearMap.finrank_range_of_inj hinj
-    let d1 : StrongDual ℝ (G m) ≃ₗ[ℝ] Module.Dual ℝ (G m) :=
-      { toFun := ContinuousLinearMap.toLinearMap
-        invFun := LinearMap.toContinuousLinearMap
-        left_inv := fun _ ↦ rfl
-        right_inv := fun _ ↦ rfl
-        map_add' := fun _ _ ↦ rfl
-        map_smul' := fun _ _ ↦ rfl }
-    let d2 : StrongDual ℝ (StrongDual ℝ (G m)) ≃ₗ[ℝ] Module.Dual ℝ (StrongDual ℝ (G m)) :=
-      { toFun := ContinuousLinearMap.toLinearMap
-        invFun := LinearMap.toContinuousLinearMap
-        left_inv := fun _ ↦ rfl
-        right_inv := fun _ ↦ rfl
-        map_add' := fun _ _ ↦ rfl
-        map_smul' := fun _ _ ↦ rfl }
-    have hd1 : Module.finrank ℝ (StrongDual ℝ (G m)) = Module.finrank ℝ (G m) :=
-      d1.finrank_eq.trans Subspace.dual_finrank_eq
-    have hd2 : Module.finrank ℝ (StrongDual ℝ (StrongDual ℝ (G m))) =
-        Module.finrank ℝ (StrongDual ℝ (G m)) :=
-      d2.finrank_eq.trans Subspace.dual_finrank_eq
-    omega
-  let e : ∀ m : ℕ, G m ≃ₗᵢ[ℝ] StrongDual ℝ (StrongDual ℝ (G m)) := fun m ↦
-    { LinearEquiv.ofBijective
-        (NormedSpace.inclusionInDoubleDualLi ℝ :
-          G m →ₗᵢ[ℝ] StrongDual ℝ (StrongDual ℝ (G m))).toLinearMap (hev m) with
-      norm_map' := (NormedSpace.inclusionInDoubleDualLi ℝ).norm_map }
-  let z_coord : ∀ m : ℕ, G m := fun m ↦
-    (e m).symm (φ.comp (singleC0 (fun k ↦ StrongDual ℝ (G k)) m))
-  have hz_eval : ∀ m (f : StrongDual ℝ (G m)),
-      f (z_coord m) = φ (singleC0 (fun k ↦ StrongDual ℝ (G k)) m f) := fun m f ↦ by
-    have h := LinearIsometryEquiv.apply_symm_apply (e m)
-      (φ.comp (singleC0 (fun k ↦ StrongDual ℝ (G k)) m))
-    exact DFunLike.congr_fun h f
-  have hfin_bound : ∀ N : ℕ, ∑ m ∈ Finset.range N, ‖z_coord m‖ ≤ ‖φ‖ := fun N ↦ by
-    have hdual : ∀ m : ℕ, ∃ f : StrongDual ℝ (G m), ‖f‖ ≤ 1 ∧ f (z_coord m) = ‖z_coord m‖ :=
-      fun m ↦ by
-        by_cases hm : z_coord m = 0
-        · refine ⟨0, by simp, by simp [hm]⟩
-        · obtain ⟨f, hf1, hfeq⟩ := exists_dual_vector ℝ (z_coord m) (norm_ne_zero_iff.mpr hm)
-          exact ⟨f, hf1.le, hfeq⟩
-    choose f hf_norm hf_val using hdual
-    let xN : c0Sum (fun m ↦ StrongDual ℝ (G m)) :=
-      ∑ m ∈ Finset.range N, singleC0 (fun m ↦ StrongDual ℝ (G m)) m (f m)
-    have hxN_norm : ‖xN‖ ≤ 1 := norm_singleC0_sum_le _ N f hf_norm
-    calc ∑ m ∈ Finset.range N, ‖z_coord m‖
-        = ∑ m ∈ Finset.range N, f m (z_coord m) :=
-          Finset.sum_congr rfl fun m _ ↦ (hf_val m).symm
-      _ = ∑ m ∈ Finset.range N, φ (singleC0 (fun k ↦ StrongDual ℝ (G k)) m (f m)) :=
-          Finset.sum_congr rfl fun m _ ↦ hz_eval m (f m)
-      _ = φ xN := by simp [xN, map_sum]
-      _ ≤ ‖φ‖ * ‖xN‖ := le_trans (le_abs_self _) (φ.le_opNorm _)
-      _ ≤ ‖φ‖ * 1 := mul_le_mul_of_nonneg_left hxN_norm (norm_nonneg _)
-      _ = ‖φ‖ := mul_one _
-  have hz_mem : z_coord ∈ lp G 1 := by
-    change Memℓp z_coord 1
+  let e0 := c0SumEquiv (fun m ↦ StrongDual ℝ (G m))
+  let ψ : StrongDual ℝ (C0DirectSum ℝ (fun m ↦ StrongDual ℝ (G m))) :=
+    φ.comp e0.symm.toContinuousLinearEquiv.toContinuousLinearMap
+  let w := (C0DirectSum.dualEquiv ℝ (fun m ↦ StrongDual ℝ (G m))).symm ψ
+  let z : lp G 1 := ⟨fun m ↦ (doubleDualEquiv G m).symm (w m), by
     rw [memℓp_gen_iff (by simp : 0 < (1 : ENNReal).toReal)]
-    simp only [ENNReal.toReal_one, Real.rpow_one]
-    exact summable_of_sum_range_le (fun _ ↦ norm_nonneg _) hfin_bound
-  refine ⟨⟨z_coord, hz_mem⟩, ?_⟩
-  ext x
-  have h1 : Tendsto (fun N ↦ lpOnePairing G ⟨z_coord, hz_mem⟩
-      (∑ m ∈ Finset.range N, singleC0 (fun k ↦ StrongDual ℝ (G k)) m (x.1 m))) atTop
-      (𝓝 (lpOnePairing G ⟨z_coord, hz_mem⟩ x)) :=
-    (lpOnePairing G ⟨z_coord, hz_mem⟩).continuous.continuousAt.tendsto.comp
-      (tendsto_sum_singleC0 _ x)
-  have h2 : Tendsto (fun N ↦ φ (∑ m ∈ Finset.range N,
-      singleC0 (fun k ↦ StrongDual ℝ (G k)) m (x.1 m))) atTop (𝓝 (φ x)) :=
-    φ.continuous.continuousAt.tendsto.comp (tendsto_sum_singleC0 _ x)
-  have heq : ∀ N : ℕ, lpOnePairing G ⟨z_coord, hz_mem⟩
-      (∑ m ∈ Finset.range N, singleC0 (fun k ↦ StrongDual ℝ (G k)) m (x.1 m)) =
-      φ (∑ m ∈ Finset.range N, singleC0 (fun k ↦ StrongDual ℝ (G k)) m (x.1 m)) := fun N ↦ by
-    simp only [map_sum]
-    refine Finset.sum_congr rfl fun m _ ↦ ?_
-    change (∑' k, ((singleC0 (fun j ↦ StrongDual ℝ (G j)) m (x.1 m)).1 k) (z_coord k)) = _
-    rw [tsum_eq_single m (fun k hk ↦ by simp [singleC0_apply_ne _ hk]),
-      singleC0_apply_same, hz_eval m (x.1 m)]
-  exact tendsto_nhds_unique (by simpa [heq] using h1) h2
+    simp only [ENNReal.toReal_one, Real.rpow_one, LinearIsometryEquiv.norm_map]
+    simpa using (lp.hasSum_norm (by simp : (0 : ℝ) < (1 : ENNReal).toReal) w).summable⟩
+  refine ⟨z, ContinuousLinearMap.ext fun x ↦ ?_⟩
+  rw [lpOnePairing_apply]
+  have hw : C0DirectSum.dualEquiv ℝ (fun m ↦ StrongDual ℝ (G m)) w (e0 x) = φ x := by
+    dsimp only [w]
+    rw [LinearIsometryEquiv.apply_symm_apply]
+    dsimp only [ψ]
+    simp
+  rw [← hw, C0DirectSum.dualEquiv_apply]
+  refine tsum_congr fun m ↦ ?_
+  have hm : w m = doubleDualEquiv G m (z m) := ((doubleDualEquiv G m).apply_symm_apply (w m)).symm
+  rw [hm]
+  rfl
+
+/-- Isometric dual equivalence `lp G 1 ≃ₗᵢ[ℝ] StrongDual ℝ (c0Sum (fun m ↦ StrongDual ℝ (G m)))`,
+factored through `C0DirectSum.dualEquiv`. -/
+@[expose]
+noncomputable def c0SumDualEquiv :
+    lp G 1 ≃ₗᵢ[ℝ] StrongDual ℝ (c0Sum (fun m ↦ StrongDual ℝ (G m))) :=
+  LinearIsometryEquiv.ofSurjective (lpOnePairing G) (by exact surjective_lpOnePairing G)
 
 @[simp]
 theorem c0SumDualEquiv_apply (z : lp G 1) :
@@ -420,6 +346,7 @@ theorem c0SumDualEquiv_apply (z : lp G 1) :
 
 /-- Isomorphism between the strong dual of `c0Sum ⧸ W` and `annihilatorSubmodule G W` when `W`
 is closed. -/
+@[expose]
 noncomputable def quotientDualEquiv
     (W : Submodule ℝ (c0Sum (fun m ↦ StrongDual ℝ (G m))))
     [hW : IsClosed (W : Set (c0Sum (fun m ↦ StrongDual ℝ (G m))))] :
@@ -443,17 +370,17 @@ noncomputable def quotientDualEquiv
   let invFun : annihilatorSubmodule G W →ₗ[ℝ]
       StrongDual ℝ (c0Sum (fun m ↦ StrongDual ℝ (G m)) ⧸ W) :=
     { toFun := fun z ↦
-        W.liftQL (lpOnePairing G z.1) fun x hx ↦ (mem_annihilatorSubmodule G).mp z.2 x hx
+        W.liftQL (lpOnePairing G z.val) fun x hx ↦ (mem_annihilatorSubmodule G).mp z.property x hx
       map_add' := fun z₁ z₂ ↦ by
         ext y
         obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-        change (lpOnePairing G (z₁ + z₂).1) x =
-          (lpOnePairing G z₁.1) x + (lpOnePairing G z₂.1) x
+        change (lpOnePairing G (z₁ + z₂).val) x =
+          (lpOnePairing G z₁.val) x + (lpOnePairing G z₂.val) x
         rw [Submodule.coe_add, map_add, add_apply]
       map_smul' := fun c z ↦ by
         ext y
         obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-        change (lpOnePairing G (c • z).1) x = c * (lpOnePairing G z.1) x
+        change (lpOnePairing G (c • z).val) x = c * (lpOnePairing G z.val) x
         rw [SetLike.val_smul, map_smul, smul_apply, smul_eq_mul] }
   let eLin : StrongDual ℝ (c0Sum (fun m ↦ StrongDual ℝ (G m)) ⧸ W) ≃ₗ[ℝ]
       annihilatorSubmodule G W :=
@@ -469,48 +396,49 @@ noncomputable def quotientDualEquiv
         exact DFunLike.congr_fun hcomp x
       right_inv := fun z ↦ by
         ext m
-        have hcomp : (invFun z).comp q = lpOnePairing G z.1 := by
+        have hcomp : (invFun z).comp q = lpOnePairing G z.val := by
           ext x
-          change (lpOnePairing G z.1) x = lpOnePairing G z.1 x
+          change (lpOnePairing G z.val) x = lpOnePairing G z.val x
           rfl
-        change ((c0SumDualEquiv G).symm ((invFun z).comp q)) m = z.1 m
+        change ((c0SumDualEquiv G).symm ((invFun z).comp q)) m = z.val m
         rw [hcomp]
-        change ((c0SumDualEquiv G).symm (c0SumDualEquiv G z.1)) m = z.1 m
+        change ((c0SumDualEquiv G).symm (c0SumDualEquiv G z.val)) m = z.val m
         rw [LinearIsometryEquiv.symm_apply_apply] }
   have hmkQL : ‖q‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by
     rw [one_mul]
     exact Submodule.Quotient.norm_mk_le W x
   have hliftQL : ∀ z : annihilatorSubmodule G W,
-      ‖W.liftQL (lpOnePairing G z.1) (fun x hx ↦ (mem_annihilatorSubmodule G).mp z.2 x hx)‖ ≤
-        ‖lpOnePairing G z.1‖ := fun z ↦ by
+      ‖W.liftQL (lpOnePairing G z.val) (fun x hx ↦
+          (mem_annihilatorSubmodule G).mp z.property x hx)‖ ≤
+        ‖lpOnePairing G z.val‖ := fun z ↦ by
     refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun y ↦ ?_
     refine le_of_forall_pos_le_add fun ε hε ↦ ?_
     obtain ⟨a, rfl, ha⟩ := Submodule.Quotient.norm_mk_lt y hε
-    change |(lpOnePairing G z.1) a| ≤
-      ‖lpOnePairing G z.1‖ * ‖(Submodule.Quotient.mk a :
+    change |(lpOnePairing G z.val) a| ≤
+      ‖lpOnePairing G z.val‖ * ‖(Submodule.Quotient.mk a :
         c0Sum (fun m ↦ StrongDual ℝ (G m)) ⧸ W)‖ + ε
-    have hnorm : |(lpOnePairing G z.1) a| ≤ ‖lpOnePairing G z.1‖ * ‖a‖ :=
-      (lpOnePairing G z.1).le_opNorm a
-    by_cases hf : ‖lpOnePairing G z.1‖ = 0
+    have hnorm : |(lpOnePairing G z.val) a| ≤ ‖lpOnePairing G z.val‖ * ‖a‖ :=
+      (lpOnePairing G z.val).le_opNorm a
+    by_cases hf : ‖lpOnePairing G z.val‖ = 0
     · simp only [hf, zero_mul, zero_add] at hnorm ⊢
       exact hnorm.trans hε.le
-    · have hf_pos : 0 < ‖lpOnePairing G z.1‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hf)
-      have hδ : 0 < ε / ‖lpOnePairing G z.1‖ := div_pos hε hf_pos
+    · have hf_pos : 0 < ‖lpOnePairing G z.val‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hf)
+      have hδ : 0 < ε / ‖lpOnePairing G z.val‖ := div_pos hε hf_pos
       obtain ⟨b, hb_eq, hb_lt⟩ := Submodule.Quotient.norm_mk_lt (Submodule.Quotient.mk a :
         c0Sum (fun m ↦ StrongDual ℝ (G m)) ⧸ W) hδ
-      have hval : (lpOnePairing G z.1) a = (lpOnePairing G z.1) b := by
+      have hval : (lpOnePairing G z.val) a = (lpOnePairing G z.val) b := by
         have hsub : b - a ∈ W := by
           rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_sub, hb_eq, sub_self]
-        have hz := (mem_annihilatorSubmodule G).mp z.2 (b - a) hsub
+        have hz := (mem_annihilatorSubmodule G).mp z.property (b - a) hsub
         rw [map_sub, sub_eq_zero] at hz
         exact hz.symm
       rw [hval]
-      calc |(lpOnePairing G z.1) b|
-          ≤ ‖lpOnePairing G z.1‖ * ‖b‖ := (lpOnePairing G z.1).le_opNorm b
-        _ ≤ ‖lpOnePairing G z.1‖ * (‖(Submodule.Quotient.mk a :
-              c0Sum (fun m ↦ StrongDual ℝ (G m)) ⧸ W)‖ + ε / ‖lpOnePairing G z.1‖) :=
+      calc |(lpOnePairing G z.val) b|
+          ≤ ‖lpOnePairing G z.val‖ * ‖b‖ := (lpOnePairing G z.val).le_opNorm b
+        _ ≤ ‖lpOnePairing G z.val‖ * (‖(Submodule.Quotient.mk a :
+              c0Sum (fun m ↦ StrongDual ℝ (G m)) ⧸ W)‖ + ε / ‖lpOnePairing G z.val‖) :=
             mul_le_mul_of_nonneg_left hb_lt.le hf_pos.le
-        _ = ‖lpOnePairing G z.1‖ * ‖(Submodule.Quotient.mk a :
+        _ = ‖lpOnePairing G z.val‖ * ‖(Submodule.Quotient.mk a :
               c0Sum (fun m ↦ StrongDual ℝ (G m)) ⧸ W)‖ + ε := by
             rw [mul_add, mul_div_cancel₀ _ hf]
   refine
@@ -526,30 +454,30 @@ noncomputable def quotientDualEquiv
       continuous_invFun := by
         refine AddMonoidHomClass.continuous_of_bound eLin.symm.toLinearMap 1 fun z ↦ ?_
         rw [one_mul]
-        change ‖W.liftQL (lpOnePairing G z.1) _‖ ≤ ‖z.1‖
-        calc ‖W.liftQL (lpOnePairing G z.1) _‖
-            ≤ ‖lpOnePairing G z.1‖ := hliftQL z
-          _ = ‖z.1‖ := (lpOnePairing G).norm_map _ }
+        change ‖W.liftQL (lpOnePairing G z.val) _‖ ≤ ‖z.val‖
+        calc ‖W.liftQL (lpOnePairing G z.val) _‖
+            ≤ ‖lpOnePairing G z.val‖ := hliftQL z
+          _ = ‖z.val‖ := (lpOnePairing G).norm_map _ }
 
 @[simp]
 theorem quotientDualEquiv_val
     (W : Submodule ℝ (c0Sum (fun m ↦ StrongDual ℝ (G m))))
     [hW : IsClosed (W : Set (c0Sum (fun m ↦ StrongDual ℝ (G m))))]
     (ψ : StrongDual ℝ (c0Sum (fun m ↦ StrongDual ℝ (G m)) ⧸ W)) :
-    (quotientDualEquiv G W ψ).1 = (c0SumDualEquiv G).symm (ψ.comp W.mkQL) := rfl
+    (quotientDualEquiv G W ψ).val = (c0SumDualEquiv G).symm (ψ.comp W.mkQL) := rfl
 
 @[simp]
 theorem quotientDualEquiv_symm_apply_mk
     (W : Submodule ℝ (c0Sum (fun m ↦ StrongDual ℝ (G m))))
     [hW : IsClosed (W : Set (c0Sum (fun m ↦ StrongDual ℝ (G m))))]
     (u : annihilatorSubmodule G W) (y : c0Sum (fun m ↦ StrongDual ℝ (G m))) :
-    (quotientDualEquiv G W).symm u (Submodule.Quotient.mk y) = lpOnePairing G u.1 y := rfl
+    (quotientDualEquiv G W).symm u (Submodule.Quotient.mk y) = lpOnePairing G u.val y := rfl
 
 theorem quotientDualEquiv_symm_apply_mkQL
     (W : Submodule ℝ (c0Sum (fun m ↦ StrongDual ℝ (G m))))
     [hW : IsClosed (W : Set (c0Sum (fun m ↦ StrongDual ℝ (G m))))]
     (u : annihilatorSubmodule G W) (y : c0Sum (fun m ↦ StrongDual ℝ (G m))) :
-    (quotientDualEquiv G W).symm u (W.mkQL y) = lpOnePairing G u.1 y := rfl
+    (quotientDualEquiv G W).symm u (W.mkQL y) = lpOnePairing G u.val y := rfl
 
 /-- Coordinatewise sequential weak*-compactness of the unit ball of `annihilatorSubmodule G W`. -/
 theorem annihilator_ball_seqCompact
@@ -565,7 +493,7 @@ theorem annihilator_ball_seqCompact
     exact le_trans (lp.norm_apply_le_norm one_ne_zero (z n) m) (hz1 n)⟩
   have hK_seq : IsSeqCompact K := hK_compact.isSeqCompact
   obtain ⟨w, hwK, φ, hφ_strict, hφ_tend⟩ := hK_seq.subseq_of_frequently_in
-    (Filter.Frequently.of_forall fun n ↦ (seq n).2)
+    (Filter.Frequently.of_forall fun n ↦ (seq n).property)
   have hcoord : ∀ m : ℕ, Tendsto (fun k ↦ (z (φ k)) m) atTop (𝓝 (w m)) := fun m ↦
     (continuous_apply m).continuousAt.tendsto.comp hφ_tend
   have htend_sum : ∀ {s : Finset ℕ} {f : ℕ → ℕ → ℝ} {l : ℕ → ℝ},
@@ -592,103 +520,104 @@ theorem annihilator_ball_seqCompact
       rw [hts]
       exact hsum.sum_le_tsum (Finset.range N) fun _ _ ↦ norm_nonneg _
     exact le_trans hsum_le (hz1 (φ k))
-  have hw_mem : w ∈ lp G 1 := by
-    change Memℓp w 1
+  have hw_mem : Memℓp w 1 := by
     rw [memℓp_gen_iff (by simp : 0 < (1 : ENNReal).toReal)]
     simp only [ENNReal.toReal_one, Real.rpow_one]
     exact summable_of_sum_range_le (fun _ ↦ norm_nonneg _) hfin_bound
   let z_inf : lp G 1 := ⟨w, hw_mem⟩
   have hz_inf_norm : ‖z_inf‖ ≤ 1 := by
     have hhas := (lp.hasSum_norm (by simp : (0 : ℝ) < (1 : ENNReal).toReal) z_inf).tendsto_sum_nat
-    exact le_of_tendsto (by simpa using hhas) (Filter.Eventually.of_forall hfin_bound)
+    exact le_of_tendsto (by simpa [z_inf] using hhas) (Filter.Eventually.of_forall hfin_bound)
   have hpair : ∀ x : c0Sum (fun m ↦ StrongDual ℝ (G m)),
       Tendsto (fun k ↦ lpOnePairing G (z (φ k)) x) atTop (𝓝 (lpOnePairing G z_inf x)) := by
     intro x
     rw [Metric.tendsto_atTop]
     intro ε hε
-    have hx : Tendsto (fun m ↦ ‖x.1 m‖) atTop (𝓝 0) := x.2
+    have hx : Tendsto (fun m ↦ ‖x.val m‖) atTop (𝓝 0) := x.property
     rw [Metric.tendsto_atTop] at hx
     obtain ⟨M, hM⟩ := hx (ε / 4) (by positivity)
-    have hfin_lim : Tendsto (fun k ↦ ∑ m ∈ Finset.range M, ((x.1 m) ((z (φ k)) m) - (x.1 m) (w m)))
+    have hfin_lim : Tendsto (fun k ↦ ∑ m ∈ Finset.range M, ((x.val m) ((z (φ k)) m) -
+        (x.val m) (w m)))
         atTop (𝓝 0) := by
       have h0 : (0 : ℝ) = ∑ _m ∈ Finset.range M, (0 : ℝ) := by simp
       rw [h0]
       refine htend_sum fun m _ ↦ ?_
-      have ht := ((x.1 m).continuous.continuousAt.tendsto.comp (hcoord m)).sub_const ((x.1 m) (w m))
+      have ht := ((x.val m).continuous.continuousAt.tendsto.comp (hcoord m)).sub_const ((x.val m)
+          (w m))
       simpa using ht
     rw [Metric.tendsto_atTop] at hfin_lim
     obtain ⟨K₀, hK₀⟩ := hfin_lim (ε / 4) (by positivity)
     refine ⟨K₀, fun k hk ↦ ?_⟩
     have hdiff : lpOnePairing G (z (φ k)) x - lpOnePairing G z_inf x =
-        ∑' m, ((x.1 m) ((z (φ k)) m) - (x.1 m) (w m)) := by
-      rw [lpOnePairing_apply, lpOnePairing_apply,
-        (summable_pairing G (z (φ k)) x).tsum_sub (summable_pairing G z_inf x)]
-    have hsplit : ∑' m, ((x.1 m) ((z (φ k)) m) - (x.1 m) (w m)) =
-        (∑ m ∈ Finset.range M, ((x.1 m) ((z (φ k)) m) - (x.1 m) (w m))) +
+        ∑' m, ((x.val m) ((z (φ k)) m) - (x.val m) (w m)) := by
+      rw [lpOnePairing_apply, lpOnePairing_apply]
+      exact ((summable_pairing G (z (φ k)) x).tsum_sub (summable_pairing G z_inf x)).symm
+    have hsplit : ∑' m, ((x.val m) ((z (φ k)) m) - (x.val m) (w m)) =
+        (∑ m ∈ Finset.range M, ((x.val m) ((z (φ k)) m) - (x.val m) (w m))) +
           ∑' m : {m : ℕ // m ∉ Finset.range M},
-            ((x.1 m.1) ((z (φ k)) m.1) - (x.1 m.1) (w m.1)) := by
+            ((x.val m.val) ((z (φ k)) m.val) - (x.val m.val) (w m.val)) := by
       have hs := (summable_pairing G (z (φ k)) x).sub (summable_pairing G z_inf x)
       exact (hs.sum_add_tsum_compl (s := Finset.range M)).symm
     have h1_sum : Summable (fun m ↦ ‖(z (φ k)) m‖) := by
       simpa using (lp.hasSum_norm (by simp : (0 : ℝ) < (1 : ENNReal).toReal) (z (φ k))).summable
     have h2_sum : Summable (fun m ↦ ‖w m‖) := by
-      simpa using (lp.hasSum_norm (by simp : (0 : ℝ) < (1 : ENNReal).toReal) z_inf).summable
+      simpa [z_inf] using (lp.hasSum_norm (by simp : (0 : ℝ) < (1 : ENNReal).toReal) z_inf).summable
     have htail_sum : Summable (fun m : {m : ℕ // m ∉ Finset.range M} ↦
-        (ε / 4) * (‖(z (φ k)) m.1‖ + ‖w m.1‖)) :=
+        (ε / 4) * (‖(z (φ k)) m.val‖ + ‖w m.val‖)) :=
       ((h1_sum.add h2_sum).subtype _).mul_left _
     have htail_norm : |∑' m : {m : ℕ // m ∉ Finset.range M},
-        ((x.1 m.1) ((z (φ k)) m.1) - (x.1 m.1) (w m.1))| ≤ ε / 2 := by
+        ((x.val m.val) ((z (φ k)) m.val) - (x.val m.val) (w m.val))| ≤ ε / 2 := by
       have hs_sub : Summable (fun m : {m : ℕ // m ∉ Finset.range M} ↦
-          (x.1 m.1) ((z (φ k)) m.1) - (x.1 m.1) (w m.1)) :=
+          (x.val m.val) ((z (φ k)) m.val) - (x.val m.val) (w m.val)) :=
         ((summable_pairing G (z (φ k)) x).sub (summable_pairing G z_inf x)).subtype _
       calc |∑' m : {m : ℕ // m ∉ Finset.range M},
-            ((x.1 m.1) ((z (φ k)) m.1) - (x.1 m.1) (w m.1))|
+            ((x.val m.val) ((z (φ k)) m.val) - (x.val m.val) (w m.val))|
           ≤ ∑' m : {m : ℕ // m ∉ Finset.range M},
-              |(x.1 m.1) ((z (φ k)) m.1) - (x.1 m.1) (w m.1)| :=
+              |(x.val m.val) ((z (φ k)) m.val) - (x.val m.val) (w m.val)| :=
             norm_tsum_le_tsum_norm hs_sub.norm
-        _ ≤ ∑' m : {m : ℕ // m ∉ Finset.range M}, (ε / 4) * (‖(z (φ k)) m.1‖ + ‖w m.1‖) := by
+        _ ≤ ∑' m : {m : ℕ // m ∉ Finset.range M}, (ε / 4) * (‖(z (φ k)) m.val‖ + ‖w m.val‖) := by
             refine Summable.tsum_le_tsum (fun m ↦ ?_) hs_sub.norm htail_sum
-            change |(x.1 m.1) ((z (φ k)) m.1) - (x.1 m.1) (w m.1)| ≤ _
+            change |(x.val m.val) ((z (φ k)) m.val) - (x.val m.val) (w m.val)| ≤ _
             rw [← map_sub]
-            have hm_ge : M ≤ m.1 := by
-              have hnot : ¬m.1 < M := fun hlt ↦ m.2 (Finset.mem_range.mpr hlt)
+            have hm_ge : M ≤ m.val := by
+              have hnot : ¬m.val < M := fun hlt ↦ m.property (Finset.mem_range.mpr hlt)
               omega
-            have hm_norm : ‖x.1 m.1‖ < ε / 4 := by
-              have hd := hM m.1 hm_ge
+            have hm_norm : ‖x.val m.val‖ < ε / 4 := by
+              have hd := hM m.val hm_ge
               rwa [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _)] at hd
-            calc |(x.1 m.1) ((z (φ k)) m.1 - w m.1)|
-                ≤ ‖x.1 m.1‖ * ‖(z (φ k)) m.1 - w m.1‖ := (x.1 m.1).le_opNorm _
-              _ ≤ (ε / 4) * (‖(z (φ k)) m.1‖ + ‖w m.1‖) :=
+            calc |(x.val m.val) ((z (φ k)) m.val - w m.val)|
+                ≤ ‖x.val m.val‖ * ‖(z (φ k)) m.val - w m.val‖ := (x.val m.val).le_opNorm _
+              _ ≤ (ε / 4) * (‖(z (φ k)) m.val‖ + ‖w m.val‖) :=
                   mul_le_mul hm_norm.le (norm_sub_le _ _) (norm_nonneg _) (by positivity)
         _ = (ε / 4) * ∑' m : {m : ℕ // m ∉ Finset.range M},
-              (‖(z (φ k)) m.1‖ + ‖w m.1‖) := tsum_mul_left
+              (‖(z (φ k)) m.val‖ + ‖w m.val‖) := tsum_mul_left
         _ ≤ (ε / 4) * (1 + 1) := by
             refine mul_le_mul_of_nonneg_left ?_ (by positivity)
             have hadd : (∑' m : {m : ℕ // m ∉ Finset.range M},
-                (‖(z (φ k)) m.1‖ + ‖w m.1‖)) =
-                (∑' m : {m : ℕ // m ∉ Finset.range M}, ‖(z (φ k)) m.1‖) +
-                  ∑' m : {m : ℕ // m ∉ Finset.range M}, ‖w m.1‖ :=
+                (‖(z (φ k)) m.val‖ + ‖w m.val‖)) =
+                (∑' m : {m : ℕ // m ∉ Finset.range M}, ‖(z (φ k)) m.val‖) +
+                  ∑' m : {m : ℕ // m ∉ Finset.range M}, ‖w m.val‖ :=
               (h1_sum.subtype _).tsum_add (h2_sum.subtype _)
             rw [hadd]
-            have hb1 : ∑' m : {m : ℕ // m ∉ Finset.range M}, ‖(z (φ k)) m.1‖ ≤ ‖z (φ k)‖ := by
+            have hb1 : ∑' m : {m : ℕ // m ∉ Finset.range M}, ‖(z (φ k)) m.val‖ ≤ ‖z (φ k)‖ := by
               have hts : ‖z (φ k)‖ = ∑' m, ‖(z (φ k)) m‖ := by
                 rw [lp.norm_eq_tsum_rpow (by simp : 0 < (1 : ENNReal).toReal)]; simp
               rw [hts]
               have heq := tsum_subtype ({m : ℕ | m ∉ Finset.range M} : Set ℕ)
                 (fun m ↦ ‖(z (φ k)) m‖)
-              change (∑' m : {m : ℕ | m ∉ Finset.range M}, ‖(z (φ k)) m.1‖) ≤ _
+              change (∑' m : {m : ℕ | m ∉ Finset.range M}, ‖(z (φ k)) m.val‖) ≤ _
               rw [heq]
               exact Summable.tsum_le_tsum (fun m ↦ by
                 by_cases hM_le : M ≤ m <;> simp [Set.indicator, hM_le])
                 (h1_sum.indicator _) h1_sum
-            have hb2 : ∑' m : {m : ℕ // m ∉ Finset.range M}, ‖w m.1‖ ≤ ‖z_inf‖ := by
+            have hb2 : ∑' m : {m : ℕ // m ∉ Finset.range M}, ‖w m.val‖ ≤ ‖z_inf‖ := by
               have hts : ‖z_inf‖ = ∑' m, ‖w m‖ := by
                 rw [lp.norm_eq_tsum_rpow (by simp : 0 < (1 : ENNReal).toReal)]
                 dsimp only [z_inf]
                 simp
               rw [hts]
               have heq := tsum_subtype ({m : ℕ | m ∉ Finset.range M} : Set ℕ) (fun m ↦ ‖w m‖)
-              change (∑' m : {m : ℕ | m ∉ Finset.range M}, ‖w m.1‖) ≤ _
+              change (∑' m : {m : ℕ | m ∉ Finset.range M}, ‖w m.val‖) ≤ _
               rw [heq]
               exact Summable.tsum_le_tsum (fun m ↦ by
                 by_cases hM_le : M ≤ m <;> simp [Set.indicator, hM_le])
@@ -698,12 +627,12 @@ theorem annihilator_ball_seqCompact
     have hfin_k := hK₀ k hk
     rw [Real.dist_eq, sub_zero] at hfin_k
     rw [Real.dist_eq, hdiff, hsplit]
-    calc |∑ m ∈ Finset.range M, ((x.1 m) ((z (φ k)) m) - (x.1 m) (w m)) +
+    calc |∑ m ∈ Finset.range M, ((x.val m) ((z (φ k)) m) - (x.val m) (w m)) +
             ∑' m : {m : ℕ // m ∉ Finset.range M},
-              ((x.1 m.1) ((z (φ k)) m.1) - (x.1 m.1) (w m.1))|
-        ≤ |∑ m ∈ Finset.range M, ((x.1 m) ((z (φ k)) m) - (x.1 m) (w m))| +
+              ((x.val m.val) ((z (φ k)) m.val) - (x.val m.val) (w m.val))|
+        ≤ |∑ m ∈ Finset.range M, ((x.val m) ((z (φ k)) m) - (x.val m) (w m))| +
             |∑' m : {m : ℕ // m ∉ Finset.range M},
-              ((x.1 m.1) ((z (φ k)) m.1) - (x.1 m.1) (w m.1))| :=
+              ((x.val m.val) ((z (φ k)) m.val) - (x.val m.val) (w m.val))| :=
           abs_add_le _ _
       _ < ε / 4 + ε / 2 := add_lt_add_of_lt_of_le hfin_k htail_norm
       _ < ε := by linarith

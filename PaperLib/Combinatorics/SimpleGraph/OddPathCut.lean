@@ -42,6 +42,12 @@ nontrivial counterexamples demonstrating sharpness of both `Odd k` and minimum d
   connected `2`-regular graph `completeBipartiteGraph (Fin 2) (Fin 2)` at even length `2`.
 * `SimpleGraph.not_exists_isPath_length_three_between_top_fin_three`: sharpness of minimum degree
   `k` on `⊤ : SimpleGraph (Fin 3)` (`2`-regular, i.e., `k - 1` for `k = 3`), avoiding `3`-paths.
+
+## References
+
+* Maria Axenovich, Wouter Cames van Batenburg, Oliver Janzer, Lukas Michel, Mathieu Rundström,
+  *An improved upper bound for the multicolour Ramsey number of odd cycles*, arXiv:2510.17981
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 namespace SimpleGraph
@@ -108,8 +114,7 @@ private lemma mem_edges_cycleArc {u : W} {c : H.Walk u u} (hc : c.IsCycle) {a m 
 private lemma cycleArc_isPath {u : W} {c : H.Walk u u} (hc : c.IsCycle) (a m : ℕ)
     (hm : m < c.length) : (cycleArc c hc a m).IsPath := by
   have hL : 3 ≤ c.length := hc.three_le_length
-  have hmod_le : ∀ x, x % c.length ≤ c.length - 1 :=
-    fun x ↦ Nat.le_pred_of_lt (Nat.mod_lt x (by omega))
+  have hmod_lt : ∀ x, x % c.length < c.length := fun x ↦ Nat.mod_lt x (by omega)
   have h_ord : ∀ i j, i ≤ j → j < m + 1 → (a + i) % c.length = (a + j) % c.length → i = j := by
     intro i j hij hj hmod
     have hdvd : c.length ∣ (j - i) := by
@@ -118,7 +123,7 @@ private lemma cycleArc_isPath {u : W} {c : H.Walk u u} (hc : c.IsCycle) (a m : �
     by_contra hne; exact absurd (Nat.le_of_dvd (by omega) hdvd) (by omega)
   refine Walk.IsPath.mk' (by
     rw [cycleArc_support]; refine List.nodup_range.map_on fun i hi j hj heq ↦ ?_
-    rw [List.mem_range] at hi hj; have hmod := hc.getVert_injOn' (hmod_le _) (hmod_le _) heq
+    rw [List.mem_range] at hi hj; have hmod := hc.getVert_injOn' (hmod_lt _) (hmod_lt _) heq
     rcases le_total i j with hle | hle
     · exact h_ord i j hle hj hmod
     · exact (h_ord j i hle hi hmod.symm).symm)
@@ -136,9 +141,8 @@ private lemma cycleArc_cons_isCycle {u : W} {c : H.Walk u u} (hc : c.IsCycle) (a
   obtain ⟨j, hj, heq⟩ := mem_edges_cycleArc hc hmem
   have hdvd_sub : ∀ x y, x ≤ y →
       c.getVert (x % c.length) = c.getVert (y % c.length) → c.length ∣ (y - x) := fun x y hxy h ↦ by
-    have hmod_le : ∀ z, z % c.length ≤ c.length - 1 :=
-      fun z ↦ Nat.le_pred_of_lt (Nat.mod_lt z (by omega))
-    exact (Nat.modEq_iff_dvd' hxy).mp (hc.getVert_injOn' (hmod_le x) (hmod_le y) h)
+    have hmod_lt : ∀ z, z % c.length < c.length := fun z ↦ Nat.mod_lt z (by omega)
+    exact (Nat.modEq_iff_dvd' hxy).mp (hc.getVert_injOn' (hmod_lt x) (hmod_lt y) h)
   rw [Sym2.eq_iff] at heq
   rcases heq with ⟨h1, _⟩ | ⟨h1, h2⟩
   · exact absurd (Nat.le_of_dvd (by omega) (hdvd_sub a (a + 1 + j) (by omega) h1)) (by omega)
@@ -304,8 +308,7 @@ private lemma cycle_chord_concat {α : Type*} {u : W} {c : H.Walk u u} (hc : c.I
     (hp₁_supp : ∀ x ∈ p₁.support, ∃ j₁ ≤ m₁, x = c.getVert ((a₁ + j₁) % c.length)) :
     φ start₁ = φ (c.getVert ((t + m₂) % c.length)) := by
   have hL : 3 ≤ c.length := hc.three_le_length
-  have hmod_le : ∀ x, x % c.length ≤ c.length - 1 :=
-    fun x ↦ Nat.le_pred_of_lt (Nat.mod_lt x (by omega))
+  have hmod_lt : ∀ x, x % c.length < c.length := fun x ↦ Nat.mod_lt x (by omega)
   let p₂ := cycleArc c hc t m₂
   let p := p₁.append (Walk.cons hchord p₂)
   refine hno p ?_ (by simp only [p, Walk.length_append, Walk.length_cons, hp₁_len, p₂,
@@ -314,11 +317,11 @@ private lemma cycle_chord_concat {α : Type*} {u : W} {c : H.Walk u u} (hc : c.I
   refine ⟨hp₁, ?_, fun x hx₁ hx₂ ↦ ?_⟩
   · refine ((cycleArc_isPath hc t m₂ hm₂).cons fun hmem ↦ ?_).tail
     obtain ⟨j₂, hj₂, hj₂_eq⟩ := (mem_cycleArc_support hc).mp hmem
-    exact hdisj₀ j₂ hj₂ (hc.getVert_injOn' (Nat.zero_le _) (hmod_le _) hj₂_eq).symm
+    exact hdisj₀ j₂ hj₂ (hc.getVert_injOn' (by omega : 0 < c.length) (hmod_lt _) hj₂_eq).symm
   · obtain ⟨j₁, hj₁, rfl⟩ := hp₁_supp x hx₁
     rw [Walk.support_cons, List.tail_cons, mem_cycleArc_support hc] at hx₂
     obtain ⟨j₂, hj₂, hj₂_eq⟩ := hx₂
-    have heq := hc.getVert_injOn' (hmod_le _) (hmod_le _) hj₂_eq
+    have heq := hc.getVert_injOn' (hmod_lt _) (hmod_lt _) hj₂_eq
     by_cases h0 : (a₁ + j₁) % c.length = 0
     · exact hdisj₀ j₂ hj₂ (heq.symm.trans h0)
     · exact hdisj₁ j₁ hj₁ h0 j₂ hj₂ heq

@@ -108,6 +108,8 @@ multiform witnesses.
   Foundations of Computational Mathematics (2004), doi:10.1007/s10208-002-0071-9.
 - A. I. Bobenko and Yu. B. Suris, *Discrete Differential Geometry*,
   Graduate Studies in Mathematics, AMS (2008), doi:10.1090/gsm/098.
+* F. W. Nijhoff, D. J. Zhang, *On the Lagrangian multiform structure of the extended lattice
+  Boussinesq system*, arXiv:2312.12684 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

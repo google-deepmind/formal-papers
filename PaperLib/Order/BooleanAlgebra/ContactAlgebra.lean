@@ -299,7 +299,7 @@ theorem Set.isContactAlgebra_rel {W : Type*} {r : W → W → Prop}
       hbc_elim hxa hybc hxy)
     (fun {a b} ⟨x, hxa, y, hyb, hxy⟩ ↦ ⟨y, hyb, x, hxa, hsymm hxy⟩)
     (fun {a} ha ↦ by
-      obtain ⟨x, hxa⟩ := Set.nonempty_iff_ne_empty.mpr ha
+      obtain ⟨x, hxa⟩ := Set.ne_empty_iff_nonempty.mp ha
       exact ⟨x, hxa, x, hxa, hrefl x⟩)
 where
   hbc_elim {a b c : Set W} {x y : W} (hxa : x ∈ a) (hybc : y ∈ b ⊔ c) (hxy : r x y) :
@@ -634,28 +634,28 @@ private lemma isClosed_clanConstraintSet : IsClosed (clanConstraintSet (B := B))
   exact (((h1.inter h2).inter h3).inter h4).inter h5
 
 private noncomputable def clanOfConstraint (g : clanConstraintSet (B := B)) : ContactClan B :=
-  { carrier := {x : B | g.1 x = true}
-    top_mem' := g.2.1.1.1.1
-    bot_notMem' := fun h ↦ Bool.false_ne_true (g.2.1.1.1.2.symm.trans h)
+  { carrier := {x : B | g.val x = true}
+    top_mem' := g.property.1.1.1.1
+    bot_notMem' := fun h ↦ Bool.false_ne_true (g.property.1.1.1.2.symm.trans h)
     mem_of_le' := fun x y hx hxy ↦ by
-      have hm := Set.mem_iInter.mp (Set.mem_iInter.mp (Set.mem_iInter.mp g.2.1.1.2 x) y) hxy
-      change (!g.1 x || g.1 y) = true at hm
-      change g.1 x = true at hx
-      change g.1 y = true
+      have hm := Set.mem_iInter.mp (Set.mem_iInter.mp (Set.mem_iInter.mp g.property.1.1.2 x) y) hxy
+      change (!g.val x || g.val y) = true at hm
+      change g.val x = true at hx
+      change g.val y = true
       rw [hx] at hm
       simpa using hm
     contact_of_mem' := fun x y hx hy ↦ by
       by_contra hnc
-      have hm := Set.mem_iInter.mp (Set.mem_iInter.mp (Set.mem_iInter.mp g.2.1.2 x) y) hnc
-      change (g.1 x && g.1 y) = false at hm
-      change g.1 x = true at hx
-      change g.1 y = true at hy
+      have hm := Set.mem_iInter.mp (Set.mem_iInter.mp (Set.mem_iInter.mp g.property.1.2 x) y) hnc
+      change (g.val x && g.val y) = false at hm
+      change g.val x = true at hx
+      change g.val y = true at hy
       rw [hx, hy] at hm
       simp at hm
     mem_or_mem_of_sup_mem' := fun x y hxy ↦ by
-      have hm := Set.mem_iInter.mp (Set.mem_iInter.mp g.2.2 x) y
-      change (!g.1 (x ⊔ y) || (g.1 x || g.1 y)) = true at hm
-      change g.1 (x ⊔ y) = true at hxy
+      have hm := Set.mem_iInter.mp (Set.mem_iInter.mp g.property.2 x) y
+      change (!g.val (x ⊔ y) || (g.val x || g.val y)) = true at hm
+      change g.val (x ⊔ y) = true at hxy
       rw [hxy] at hm
       simpa using hm }
 
@@ -666,10 +666,10 @@ private lemma continuous_clanOfConstraint : Continuous (clanOfConstraint (B := B
       Subtype.val ⁻¹' ((fun g : B → Bool ↦ g aᶜ) ⁻¹' {false}) := by
     ext g
     simp only [Set.mem_preimage, mem_basicOpen, Set.mem_singleton_iff]
-    change g.1 aᶜ ≠ true ↔ g.1 aᶜ = false
-    cases g.1 aᶜ <;> simp
+    change g.val aᶜ ≠ true ↔ g.val aᶜ = false
+    cases g.val aᶜ <;> simp
   rw [heq]
-  exact ((isOpen_discrete {false}).preimage (continuous_apply aᶜ)).preimage continuous_subtype_val
+  exact ((isOpen_discrete {false}).preimage (continuous_apply aᶜ)).preimage continuous_subtypeVal
 
 private lemma surjective_clanOfConstraint : Function.Surjective (clanOfConstraint (B := B)) := by
   intro Γ

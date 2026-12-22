@@ -31,6 +31,11 @@ functoriality under `Finsupp.mapDomain` and `PMF.map`.
   distribution.
 - `QuantumInformation.IsDensityOperator.bornPMF`, `QuantumInformation.bornPMF_mapDomain`: canonical
   Mathlib `PMF` induced by the Born rule and its functoriality under classical post-processing.
+
+## References
+
+* Selman Ipek, Cihan Okay, *The degenerate vertices of the $2$-qubit $\Lambda$-polytope and
+  their update rules*, arXiv:2312.10734 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -63,7 +68,7 @@ private lemma isStarProjection_sum {ι R : Type*} [NonUnitalNonAssocSemiring R] 
 private lemma finsupp_mapDomain_apply_sum_filter {U V M : Type*} [AddCommMonoid M] [DecidableEq V]
     (f : U → V) (P : U →₀ M) (v : V) :
     Finsupp.mapDomain f P v = ∑ u ∈ P.support with f u = v, P u := by
-  simp [Finsupp.mapDomain, Finsupp.sum, Finsupp.single_apply, Finset.sum_filter]
+  simp [Finsupp.mapDomain, Finsupp.sum, Finsupp.single_apply, Finset.sum_filter, eq_comm]
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteDimensional ℂ H]
 

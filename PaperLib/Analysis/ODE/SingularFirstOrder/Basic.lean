@@ -75,6 +75,12 @@ on compact intervals $[\sigma_1, \sigma_2]$:
   `ODE.not_isSingularFirstOrderNegSol_zero_const`,
   `ODE.not_isSingularFirstOrderNegSol_poly_wrong_c`,
   `ODE.exists_eqOn_Icc_right_zero_ne_of_neg_q`.
+
+## References
+
+* Diego Berti, Andrea Corli, Luisa Malaguti, *Diffusion-convection reaction equations with
+  sign-changing diffusivity and bistable reaction term*, arXiv:2107.10530 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -38,6 +38,12 @@ Combines `PaperLib.Probability.GaussianTail.SmoothMax` with
   `ProbabilityTheory.exists_hasLaw_sSup_gaussian_max_abs_comparison`.
 - `ProbabilityTheory.fin_two_gaussian_max_comparison_witness`,
   `ProbabilityTheory.fin_two_zero_cov_max_comparison_fails`.
+
+## References
+
+* Yunyi Zhang, Efstathios Paparoditis, Dimitris N. Politis, *Simultaneous statistical inference
+  for second order parameters of time series under weak conditions*, arXiv:2110.14067 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

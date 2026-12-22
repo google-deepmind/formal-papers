@@ -417,7 +417,7 @@ theorem laplacian_laplacian_biharmonicResolventSchwartzReal_add {lam : ℝ} (hla
       SchwartzMap.postcompCLM Complex.reCLM ((lam : ℂ) • g) =
         lam • SchwartzMap.postcompCLM Complex.reCLM g := fun g ↦ by
     ext y; simp [SchwartzMap.postcompCLM_apply]
-  simpa only [biharmonicResolventSchwartzReal_def, map_add, TauCeti.laplacian_postcompCLM,
+  simpa only [biharmonicResolventSchwartzReal_def, map_add, SchwartzMap.laplacian_postcompCLM,
     hre_smul, SchwartzMap.postcompCLM_apply, Complex.reCLM_apply, Complex.ofRealCLM_apply,
     Complex.ofReal_re] using congrFun (congrArg DFunLike.coe hc) x
 
@@ -430,7 +430,7 @@ theorem biharmonicResolventSchwartzReal_laplacian_laplacian_add {lam : ℝ} (hla
       Δ (Δ (u.postcompCLM Complex.ofRealCLM)) +
         (lam : ℂ) • u.postcompCLM Complex.ofRealCLM := by
     ext x
-    simp only [map_add, TauCeti.laplacian_postcompCLM, add_apply, SchwartzMap.postcompCLM_apply,
+    simp only [map_add, SchwartzMap.laplacian_postcompCLM, add_apply, SchwartzMap.postcompCLM_apply,
       smul_apply, Complex.ofRealCLM_apply, smul_eq_mul, Complex.ofReal_mul]
   rw [biharmonicResolventSchwartzReal_def, hpost,
     biharmonicResolventSchwartz_laplacian_laplacian_add (by simpa using hlam.le)
@@ -861,7 +861,7 @@ theorem biharmonicResolventConst_spec_real {lam : ℝ} (hlam : 0 < lam) {p : ℝ
   have hΔu : (⇑(Δ u : 𝓢(E, ℝ)) : E → ℝ) = Δ (u : E → ℝ) := funext (SchwartzMap.laplacian_apply u)
   have hΔ2_coe : Δ (Δ (v : E → ℂ)) = fun x ↦ ((Δ (Δ (u : E → ℝ)) x : ℝ) : ℂ) := by
     rw [← funext (SchwartzMap.laplacian_apply v), ← funext (SchwartzMap.laplacian_apply (Δ v)),
-      TauCeti.laplacian_postcompCLM, TauCeti.laplacian_postcompCLM]
+      SchwartzMap.laplacian_postcompCLM, SchwartzMap.laplacian_postcompCLM]
     ext x; rw [SchwartzMap.postcompCLM_apply, Complex.ofRealCLM_apply,
       SchwartzMap.laplacian_apply, hΔu]
   have hΔ2_meas : AEStronglyMeasurable (Δ (Δ (u : E → ℝ))) volume := by
@@ -1061,13 +1061,14 @@ theorem integral_laplacian_laplacian_smul_biharmonicResolventLp {p : ℝ≥0∞}
   rw [SchwartzMap.toLpCLM_apply, biharmonicResolventLp_toLp hp hre hlam g,
     hL₁_eq, hL₂_eq, hL₂_eq]
   set u : 𝓢(E, ℂ) := biharmonicResolventSchwartz lam g
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have h1 : ∫ x, (Δ (Δ (φ : E → ℝ)) x : ℝ) • (u.toLp p volume) x =
       ∫ x, (Δ (Δ (φ : E → ℝ)) x : ℝ) • u x :=
-    integral_congr_ae ((u.coeFn_toLp p volume).mono fun x hx ↦ congrArg _ hx)
+    integral_congr_ae ((u.coeFn_toLp hp0 volume).mono fun x hx ↦ congrArg _ hx)
   have h2 : ∫ x, (φ : E → ℝ) x • (u.toLp p volume) x = ∫ x, (φ : E → ℝ) x • u x :=
-    integral_congr_ae ((u.coeFn_toLp p volume).mono fun x hx ↦ congrArg _ hx)
+    integral_congr_ae ((u.coeFn_toLp hp0 volume).mono fun x hx ↦ congrArg _ hx)
   have h3 : ∫ x, (φ : E → ℝ) x • (g.toLp p volume) x = ∫ x, (φ : E → ℝ) x • g x :=
-    integral_congr_ae ((g.coeFn_toLp p volume).mono fun x hx ↦ congrArg _ hx)
+    integral_congr_ae ((g.coeFn_toLp hp0 volume).mono fun x hx ↦ congrArg _ hx)
   have hint1 : Integrable (fun x : E ↦ (φ : E → ℝ) x • Δ (Δ (u : E → ℂ)) x) volume :=
     φ.integrable_smul ((((u.smooth 4).laplacian (m := 2) (by norm_num)).laplacian
       (m := 0) (by norm_num)).continuous.locallyIntegrable.locallyIntegrableOn _)
@@ -1123,7 +1124,9 @@ theorem eq_biharmonicResolventLp_of_forall_integral {p : ℝ≥0∞} [Fact (1 �
       (SchwartzMap.toLpCLM ℂ ℂ q volume)
   have hpair_eq : ∀ ψ : 𝓢(E, ℂ), pair ψ = ∫ x, ψ x * w x := fun ψ ↦
     (ContinuousLinearMap.lpPairing_eq_integral _ _ _).trans
-      (integral_congr_ae ((ψ.coeFn_toLp q volume).mono fun x hx ↦ by simp [hx]))
+      (integral_congr_ae
+        ((ψ.coeFn_toLp (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne' volume).mono
+          fun x hx ↦ by simp [hx]))
   have hpair_schwartz : ∀ ψ : 𝓢(E, ℂ), pair (Δ (Δ ψ) + lam • ψ) = 0 := by
     let T : 𝓢(E, ℂ) →L[ℂ] ℂ :=
       pair.comp (SchwartzMap.fourierMultiplierCLM ℂ

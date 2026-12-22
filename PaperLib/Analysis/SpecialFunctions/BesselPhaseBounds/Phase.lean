@@ -11,6 +11,7 @@ public import PaperLib.Analysis.SpecialFunctions.BesselNeumann.Phase
 
 import PaperLib.Analysis.SpecialFunctions.BesselIntegral
 import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 
 /-!
@@ -48,6 +49,11 @@ zeros of `deriv (Real.besselJ ν)` across all real orders `ν ≥ 0`:
   `Real.deriv_besselJ_eq_zero_iff_exists_besselJDerivPosZero`, `Real.lt_besselJOrderZero`,
   `Real.lt_besselJDerivPosZero`, `Real.besselJDerivPosZero_zero_lt_besselJOrderZero_one`,
   `Real.sqrt_sq_add_rpow_lt_besselJOrderZero_one`.
+
+## References
+
+* Nikolay Filonov, Michael Levitin, Iosif Polterovich, David A. Sher, *P\'olya's conjecture for
+  Euclidean balls*, arXiv:2203.07696 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

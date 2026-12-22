@@ -57,6 +57,11 @@ formulas `T(B(x₀, R)) = (2 (d + 1) / d) I_2(B(x₀, R))` for open sets `Ω ⊆
   `TauCeti.PDE.torsionalRigidity_ball_eq_mul_boundaryDistMoment`,
   `TauCeti.PDE.two_div_dim_mul_boundaryDistMoment_lt_torsionalRigidity_unitBall`: exact Euclidean
   ball formulas and strict suboptimality witness for the `2 / d` constant on balls.
+
+## References
+
+* M. A. Perelmuter, *A sharp lower bound for torsional rigidity of convex domains*,
+  arXiv:2610.39666 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -797,8 +802,7 @@ private theorem posPart_mem_w1p0Submodule_ball_of_ae_le
     refine W1p.ext_value (Lp.ext ?_)
     rw [W1p.value_posPart]
     have hval : W1p.value (w - k • one) = W1p.value w - k • cOne := by
-      rw [← W1p.valueL_apply, map_sub, map_smul, W1p.valueL_apply, W1p.valueL_apply,
-        W1p.value_const]
+      rw [map_sub, map_smul, W1p.value_const]
     filter_upwards [Lp.coeFn_posPart (W1p.value (w - k • one)),
       W1p.value_posPartAbove_ae (by norm_num) hk w,
       Lp.coeFn_sub (W1p.value w) (k • cOne),
@@ -841,7 +845,7 @@ private theorem ball_parabola_le_torsionStressFunction_ae
     have hae := value_torsionStressFunction_ball_ae q hr
     rwa [← hres] at hae
   have hsub_val : W1p.value (uB - uRes) = W1p.value uB - W1p.value uRes := by
-    rw [← W1p.valueL_apply, map_sub, W1p.valueL_apply, W1p.valueL_apply]
+    rw [map_sub]
   have hw_bound : ∀ᵐ x ∂volume.restrict (B : Set _),
       W1p.value (uB - uRes) x ≤ (r ^ 2 - ‖x - q‖ ^ 2) / (2 * (d : ℝ)) := by
     have huRes_nn : ∀ᵐ x ∂volume.restrict (B : Set _), 0 ≤ W1p.value uRes x := by
@@ -887,7 +891,7 @@ private theorem ball_parabola_le_torsionStressFunction_ae
       (r ^ 2 - ‖x - q‖ ^ 2) / (2 * (d : ℝ)) ≤
         W1p.value (uOm0 : W1p volume Omega 2) x := by
     have hw_ae : ∀ᵐ x ∂volume.restrict (B : Set _), W1p.value (w : W1p volume B 2) x = 0 := by
-      rw [hw0, Submodule.coe_zero, ← W1p.valueL_apply, map_zero]
+      rw [hw0, Submodule.coe_zero, map_zero]
       exact Lp.coeFn_zero ℝ 2 _
     filter_upwards [hw_ae, Lp.coeFn_posPart (W1p.value (uB - uRes)),
       Lp.coeFn_sub (W1p.value uB) (W1p.value uRes), huB_ae,

@@ -86,7 +86,7 @@ theorem isHopfSubbialgebra_iff_isHopfSubalgebra [HopfAlgebra K B] (S : Subbialge
 /-- Restriction `S →ₗ[K] S` of `HopfAlgebra.antipode K` to a Hopf subbialgebra `S`. -/
 noncomputable def IsHopfSubbialgebra.antipodeLinearMap [HopfAlgebraStruct K B]
     {S : Subbialgebra K B} (hS : S.IsHopfSubbialgebra) : S →ₗ[K] S where
-  toFun x := ⟨HopfAlgebra.antipode K (x : B), hS x.2⟩
+  toFun x := ⟨HopfAlgebra.antipode K (x : B), hS x.property⟩
   map_add' x y := Subtype.ext (map_add (HopfAlgebra.antipode K) (x : B) (y : B))
   map_smul' r x := Subtype.ext (map_smul (HopfAlgebra.antipode K) r (x : B))
 
@@ -183,7 +183,7 @@ theorem admitsAntipode_iff_isHopfSubbialgebra [HopfAlgebra K B] (S : Subbialgebr
   refine ⟨fun hS x hx ↦ ?_, fun hS ↦ ?_⟩
   · let _ : HopfAlgebra K S := hS.hopfAlgebra
     rw [← S.coe_antipode rfl ⟨x, hx⟩]
-    exact (HopfAlgebra.antipode K (⟨x, hx⟩ : S)).2
+    exact (HopfAlgebra.antipode K (⟨x, hx⟩ : S)).property
   · exact ⟨hS.antipodeLinearMap, hS.antipodeLinearMap_mul_id, hS.id_mul_antipodeLinearMap⟩
 
 namespace IsHopfSubbialgebra

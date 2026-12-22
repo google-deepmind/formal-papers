@@ -446,7 +446,7 @@ private lemma matrixMonomialLT_zero_single_iff {n : Type*} [LinearOrder n] [Fint
     matrixMonomialLT M 0 (Finsupp.single j 1) ↔
       ∃ i : n, (∀ k < i, M k j = 0) ∧ 0 < M i j := by
   rw [matrixMonomialLT_iff_exists_row]
-  simp only [Finsupp.coe_zero, Pi.zero_apply, Nat.cast_zero, ← Pi.zero_def, Matrix.mulVec_zero,
+  simp only [FunLike.coe_zero, Pi.zero_apply, Nat.cast_zero, ← Pi.zero_def, Matrix.mulVec_zero,
     mulVec_natCast_single]
   exact exists_congr fun i ↦ and_congr_left fun _ ↦ forall₂_congr fun _ _ ↦ eq_comm
 
@@ -483,7 +483,7 @@ private theorem exists_addMonoidHom_lt_of_mult {σ ι : Type*} [Finite ι]
       fun j ↦ (fun i : s ↦ (b j i : ℤ)) - fun i : s ↦ (a j i : ℤ)
   have heq : ∑ j, x j • a j = ∑ j, x j • b j := by
     ext t
-    simp only [Finset.sum_apply', Finsupp.smul_apply, smul_eq_mul]
+    simp only [sum_apply, smul_apply, smul_eq_mul]
     by_cases ht : t ∈ s
     · have hrow := congrFun hsum ⟨t, ht⟩
       simp only [Finset.sum_apply, Pi.smul_apply, Pi.sub_apply, Pi.zero_apply] at hrow
@@ -537,18 +537,18 @@ theorem IsMultiplicativeMonomialOrder.exists_int_weight_on_finset {σ : Type*}
       · exact absurd h hpos
       · exact absurd h.symm (Finsupp.single_ne_zero.2 one_ne_zero)
       · exact h
-  have hsupp_a0 (i : s) : (a₀ i).support ⊆ s := by dsimp only [a₀]; split_ifs <;> simp [i.2]
-  have hsupp_b0 (i : s) : (b₀ i).support ⊆ s := by dsimp only [b₀]; split_ifs <;> simp [i.2]
+  have hsupp_a0 (i : s) : (a₀ i).support ⊆ s := by dsimp only [a₀]; split_ifs <;> simp [i.property]
+  have hsupp_b0 (i : s) : (b₀ i).support ⊆ s := by dsimp only [b₀]; split_ifs <;> simp [i.property]
   obtain ⟨μ, hμ⟩ := exists_addMonoidHom_lt_of_mult lt
-    (a := Sum.elim (fun p : {p : N × N // lt p.1.1 p.2.1} ↦ (p.1.1 : σ →₀ ℕ)) a₀)
-    (b := Sum.elim (fun p : {p : N × N // lt p.1.1 p.2.1} ↦ (p.1.2 : σ →₀ ℕ)) b₀)
-    (fun k ↦ k.rec (fun p ↦ p.2) hsingle_lt) s
-    (fun k ↦ k.rec (fun p ↦ hsub p.1.1.2) hsupp_a0)
-    (fun k ↦ k.rec (fun p ↦ hsub p.1.2.2) hsupp_b0)
+    (a := Sum.elim (fun p : {p : N × N // lt p.1.val p.2.val} ↦ (p.val.1 : σ →₀ ℕ)) a₀)
+    (b := Sum.elim (fun p : {p : N × N // lt p.1.val p.2.val} ↦ (p.val.2 : σ →₀ ℕ)) b₀)
+    (fun k ↦ k.rec (fun p ↦ p.property) hsingle_lt) s
+    (fun k ↦ k.rec (fun p ↦ hsub p.val.1.property) hsupp_a0)
+    (fun k ↦ k.rec (fun p ↦ hsub p.val.2.property) hsupp_b0)
   let w : σ → ℤ := fun i ↦
     if hi : i ∈ s then μ (Pi.single ⟨i, hi⟩ 1)
     else if lt 0 (Finsupp.single i 1) then 1 else -1
-  have hμw (i : s) : μ (Pi.single i 1) = w i := by simp [w, i.2]
+  have hμw (i : s) : μ (Pi.single i 1) = w i := by simp [w, i.property]
   have hsingle_vec (i : s) :
       (fun j : s ↦ ((Finsupp.single (i : σ) 1 j : ℕ) : ℤ)) = Pi.single i 1 := by
     ext j; rcases eq_or_ne j i with rfl | hji
@@ -568,13 +568,13 @@ theorem IsMultiplicativeMonomialOrder.exists_int_weight_on_finset {σ : Type*}
         int_weight_eq_of_support_subset μ hμw (hsub hb)] at hab
       exact absurd hlt_μ hab.not_gt
   · intro i hi; dsimp only [w]; split_ifs with his
-    · simpa only [Sum.elim_inr, a₀, b₀, hi, ↓reduceIte, Finsupp.coe_zero, Pi.zero_apply,
+    · simpa only [Sum.elim_inr, a₀, b₀, hi, ↓reduceIte, FunLike.coe_zero, Pi.zero_apply,
         Nat.cast_zero, ← Pi.zero_def, map_zero, hsingle_vec ⟨i, his⟩]
         using hμ (Sum.inr ⟨i, his⟩)
     · exact one_pos
   · intro i hi; have hnot : ¬ lt 0 (Finsupp.single i 1) := asymm_of lt hi
     dsimp only [w]; split_ifs with his
-    · simpa only [Sum.elim_inr, a₀, b₀, hnot, ↓reduceIte, Finsupp.coe_zero, Pi.zero_apply,
+    · simpa only [Sum.elim_inr, a₀, b₀, hnot, ↓reduceIte, FunLike.coe_zero, Pi.zero_apply,
         Nat.cast_zero, ← Pi.zero_def, map_zero, hsingle_vec ⟨i, his⟩]
         using hμ (Sum.inr ⟨i, his⟩)
     · norm_num

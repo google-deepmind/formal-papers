@@ -53,6 +53,11 @@ different walk lengths `1 ≤ ℓ ≤ k`:
   `SimpleGraph.adjWalkCount_two_mul_add_one_completeBipartiteGraph`,
   `SimpleGraph.not_walkCount_rpow_le_star_one_ten`: complete-bipartite walk formulas and
   parity-sharpness counterexample on `K_{1,10}` proved under standard Lean axioms.
+
+## References
+
+* Jun Gao, Xizhi Liu, Jie Ma, Oleg Pikhurko, *Phase Transition of Degenerate Turán Problems in
+  \({p}\)-Norms*, arXiv:2411.15579 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,29 +221,29 @@ private lemma adjMatrix_pow_nonneg {V : Type*} [Fintype V] [DecidableEq V]
 private lemma induce_adjMatrix_pow_le {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (U : Set V) [DecidablePred (· ∈ U)]
     (k : ℕ) (u v : U) :
-    (((G.induce U).adjMatrix ℝ) ^ k) u v ≤ ((G.adjMatrix ℝ) ^ k) u.1 v.1 := by
+    (((G.induce U).adjMatrix ℝ) ^ k) u v ≤ ((G.adjMatrix ℝ) ^ k) u.val v.val := by
   induction k generalizing u v with
   | zero =>
     by_cases h : u = v
     · subst h; simp
-    · have h1 : u.1 ≠ v.1 := fun heq ↦ h (Subtype.ext heq)
+    · have h1 : u.val ≠ v.val := fun heq ↦ h (Subtype.ext heq)
       simp [h, h1]
   | succ k ih =>
     rw [pow_succ, pow_succ, Matrix.mul_apply, Matrix.mul_apply]
     let emb : U ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
     calc ∑ w : U, (((G.induce U).adjMatrix ℝ) ^ k) u w * (G.induce U).adjMatrix ℝ w v
-        ≤ ∑ w : U, ((G.adjMatrix ℝ) ^ k) u.1 w.1 * G.adjMatrix ℝ w.1 v.1 := by
+        ≤ ∑ w : U, ((G.adjMatrix ℝ) ^ k) u.val w.val * G.adjMatrix ℝ w.val v.val := by
           refine Finset.sum_le_sum fun w _ ↦ ?_
-          have hadj_eq : (G.induce U).adjMatrix ℝ w v = G.adjMatrix ℝ w.1 v.1 := by
+          have hadj_eq : (G.induce U).adjMatrix ℝ w v = G.adjMatrix ℝ w.val v.val := by
             simp [adjMatrix_apply]
           rw [hadj_eq]
           exact mul_le_mul_of_nonneg_right (ih u w)
             (by simp only [adjMatrix_apply]; split_ifs <;> norm_num)
-      _ = ∑ w ∈ Finset.univ.map emb, ((G.adjMatrix ℝ) ^ k) u.1 w * G.adjMatrix ℝ w v.1 := by
+      _ = ∑ w ∈ Finset.univ.map emb, ((G.adjMatrix ℝ) ^ k) u.val w * G.adjMatrix ℝ w v.val := by
           rw [Finset.sum_map]; rfl
-      _ ≤ ∑ w : V, ((G.adjMatrix ℝ) ^ k) u.1 w * G.adjMatrix ℝ w v.1 := by
+      _ ≤ ∑ w : V, ((G.adjMatrix ℝ) ^ k) u.val w * G.adjMatrix ℝ w v.val := by
           refine Finset.sum_le_univ_sum_of_nonneg fun w ↦
-            mul_nonneg (adjMatrix_pow_nonneg G k u.1 w)
+            mul_nonneg (adjMatrix_pow_nonneg G k u.val w)
               (by simp only [adjMatrix_apply]; split_ifs <;> norm_num)
 
 private lemma hasDerivAt_quadForm {V : Type*} [Fintype V]
@@ -287,10 +292,10 @@ private lemma continuous_finset_sum_real {α ι : Type*} [TopologicalSpace α] (
 
 private lemma sum_compl_singleton {V : Type*} [Fintype V] [DecidableEq V] (v₀ : V)
     (f : V → ℝ) (hf₀ : f v₀ = 0) :
-    (∑ u : ({v₀}ᶜ : Set V), f u.1) = ∑ v : V, f v := by
+    (∑ u : ({v₀}ᶜ : Set V), f u.val) = ∑ v : V, f v := by
   rw [← Finset.sum_erase_add _ _ (Finset.mem_univ v₀), hf₀, add_zero]
-  exact Finset.sum_bij (fun (u : ({v₀}ᶜ : Set V)) _ ↦ u.1)
-    (fun u _ ↦ Finset.mem_erase.mpr ⟨u.2, Finset.mem_univ _⟩)
+  exact Finset.sum_bij (fun (u : ({v₀}ᶜ : Set V)) _ ↦ u.val)
+    (fun u _ ↦ Finset.mem_erase.mpr ⟨u.property, Finset.mem_univ _⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun v hv ↦ ⟨⟨v, (Finset.mem_erase.mp hv).1⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
@@ -358,8 +363,8 @@ theorem dotProduct_adjMatrix_mulVec_pow_le.{u} {V : Type u} [Fintype V] [Decidab
     by_cases hzero : ∃ v₀ : V, xs v₀ = 0
     · obtain ⟨v₀, hv₀⟩ := hzero
       let U : Set V := ({v₀}ᶜ : Set V)
-      let y : U → ℝ := fun u ↦ xs u.1
-      have hy_nonneg : ∀ u : U, 0 ≤ y u := fun u ↦ hxs_nonneg u.1
+      let y : U → ℝ := fun u ↦ xs u.val
+      have hy_nonneg : ∀ u : U, 0 ≤ y u := fun u ↦ hxs_nonneg u.val
       have hy_norm : y ⬝ᵥ y = 1 := by
         simp only [dotProduct, y]
         rw [sum_compl_singleton v₀ (fun v ↦ xs v * xs v) (by simp [hv₀])]
@@ -371,29 +376,29 @@ theorem dotProduct_adjMatrix_mulVec_pow_le.{u} {V : Type u} [Fintype V] [Decidab
       have hih := ih (Fintype.card U) hUcard rfl (G.induce U) hy_nonneg hy_norm
       have h1eq : y ⬝ᵥ ((G.induce U).adjMatrix ℝ *ᵥ y) = xs ⬝ᵥ (A *ᵥ xs) := by
         simp only [dotProduct, Matrix.mulVec, y]
-        have hinner : ∀ u : U, (∑ w : U, (G.induce U).adjMatrix ℝ u w * xs w.1) =
-            ∑ w : V, A u.1 w * xs w := fun u ↦ by
-          have heq : (fun w : U ↦ (G.induce U).adjMatrix ℝ u w * xs w.1) =
-              fun w : U ↦ A u.1 w.1 * xs w.1 := by
+        have hinner : ∀ u : U, (∑ w : U, (G.induce U).adjMatrix ℝ u w * xs w.val) =
+            ∑ w : V, A u.val w * xs w := fun u ↦ by
+          have heq : (fun w : U ↦ (G.induce U).adjMatrix ℝ u w * xs w.val) =
+              fun w : U ↦ A u.val w.val * xs w.val := by
             ext w; simp [A, adjMatrix_apply]
-          rw [heq, sum_compl_singleton v₀ (fun w ↦ A u.1 w * xs w) (by simp [hv₀])]
+          rw [heq, sum_compl_singleton v₀ (fun w ↦ A u.val w * xs w) (by simp [hv₀])]
         simp_rw [hinner]
         exact sum_compl_singleton v₀ (fun u ↦ xs u * ∑ w : V, A u w * xs w) (by simp [hv₀])
       have hkle : y ⬝ᵥ (((G.induce U).adjMatrix ℝ ^ k) *ᵥ y) ≤ xs ⬝ᵥ ((A ^ k) *ᵥ xs) := by
         simp only [dotProduct, Matrix.mulVec]
         let emb : U ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
         calc ∑ u : U, y u * ∑ w : U, (((G.induce U).adjMatrix ℝ) ^ k) u w * y w
-            ≤ ∑ u : U, xs u.1 * ∑ w : V, ((A ^ k) u.1 w) * xs w := by
+            ≤ ∑ u : U, xs u.val * ∑ w : V, ((A ^ k) u.val w) * xs w := by
               refine Finset.sum_le_sum fun u _ ↦ mul_le_mul_of_nonneg_left ?_ (hy_nonneg u)
               calc ∑ w : U, (((G.induce U).adjMatrix ℝ) ^ k) u w * y w
-                  ≤ ∑ w : U, ((A ^ k) u.1 w.1) * xs w.1 :=
+                  ≤ ∑ w : U, ((A ^ k) u.val w.val) * xs w.val :=
                     Finset.sum_le_sum fun w _ ↦
                       mul_le_mul_of_nonneg_right (induce_adjMatrix_pow_le G U k u w) (hy_nonneg w)
-                _ = ∑ w ∈ Finset.univ.map emb, ((A ^ k) u.1 w) * xs w := by
+                _ = ∑ w ∈ Finset.univ.map emb, ((A ^ k) u.val w) * xs w := by
                     rw [Finset.sum_map]; rfl
-                _ ≤ ∑ w : V, ((A ^ k) u.1 w) * xs w :=
+                _ ≤ ∑ w : V, ((A ^ k) u.val w) * xs w :=
                     Finset.sum_le_univ_sum_of_nonneg fun w ↦
-                      mul_nonneg (adjMatrix_pow_nonneg G k u.1 w) (hxs_nonneg w)
+                      mul_nonneg (adjMatrix_pow_nonneg G k u.val w) (hxs_nonneg w)
           _ = ∑ u ∈ Finset.univ.map emb, xs u * ∑ w : V, ((A ^ k) u w) * xs w := by
               rw [Finset.sum_map]; rfl
           _ ≤ ∑ u : V, xs u * ∑ w : V, ((A ^ k) u w) * xs w :=
@@ -764,7 +769,7 @@ private lemma sum_walkInd_mid {V : Type*} [Fintype V] [DecidableEq V]
     ∀ (m : ℕ) (j : Fin (m + 1)) (f h g : V → ℝ),
       (∑ w : Fin (m + 1) → V,
         walkInd G m w * f (w 0) * h (w j) * g (w (Fin.last m))) =
-        ∑ v : V, (walkVec G f j.1 v * h v) * walkVec G g (m - j.1) v
+        ∑ v : V, (walkVec G f j.val v * h v) * walkVec G g (m - j.val) v
   | 0, j, f, h, g => by
     fin_cases j
     let e0 : (Fin 1 → V) ≃ V :=
@@ -808,7 +813,7 @@ private lemma sum_walkInd_mid {V : Type*} [Fintype V] [DecidableEq V]
       simp_rw [hinner, sum_walkInd_mid G m j']
       simp only [Fin.val_succ, Nat.succ_sub_succ]
       refine Finset.sum_congr rfl fun v _ ↦ ?_
-      have h1j : walkVec G (walkVec G f 1) j'.1 v = walkVec G f (j'.1 + 1) v := by
+      have h1j : walkVec G (walkVec G f 1) j'.val v = walkVec G f (j'.val + 1) v := by
         rw [walkVec_eq_adjMatrix_pow_mulVec, walkVec_eq_adjMatrix_pow_mulVec,
           walkVec_eq_adjMatrix_pow_mulVec, Matrix.mulVec_mulVec, ← pow_add, add_comm]
       rw [h1j]
@@ -817,7 +822,7 @@ private noncomputable def chainFactor {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (u : V → ℝ)
     (m : ℕ) (w : Fin (m + 1) → V) : ℝ :=
   ∏ j : Fin m,
-    walkVec G u (m - j.1) (w j.castSucc) / walkVec G u (m + 1 - j.1) (w j.succ)
+    walkVec G u (m - j.val) (w j.castSucc) / walkVec G u (m + 1 - j.val) (w j.succ)
 
 private lemma chainFactor_nonneg {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] {u : V → ℝ} (hu : ∀ v, 0 ≤ u v)
@@ -998,8 +1003,8 @@ private lemma walkCount_rpow_le_add_two {V : Type*} [Fintype V] [DecidableEq V] 
         (Fin.cases (chainFactor G u ℓ w * u (w (Fin.last ℓ)) ^ 2)
           (fun j : Fin ℓ ↦
             u (w 0) *
-              (walkVec G u (ℓ + 1 - j.1) (w j.succ) /
-                walkVec G u (ℓ - 1 - j.1) (w j.succ)) *
+              (walkVec G u (ℓ + 1 - j.val) (w j.succ) /
+                walkVec G u (ℓ - 1 - j.val) (w j.succ)) *
               u (w (Fin.last ℓ))))
     let S : Fin (ℓ + 2) → ℝ :=
       Fin.cases 1 (Fin.cases 1 (fun _ : Fin ℓ ↦ R))
@@ -1026,8 +1031,8 @@ private lemma walkCount_rpow_le_add_two {V : Type*} [Fintype V] [DecidableEq V] 
             (sq_nonneg (u (w (Fin.last ℓ))))
         · simp only [Fin.cases_succ]
           exact mul_nonneg (mul_nonneg (hu_nonneg (w 0))
-            (div_nonneg (walkVec_nonneg G hu_nonneg (ℓ + 1 - k.1) (w k.succ))
-              (walkVec_nonneg G hu_nonneg (ℓ - 1 - k.1) (w k.succ))))
+            (div_nonneg (walkVec_nonneg G hu_nonneg (ℓ + 1 - k.val) (w k.succ))
+              (walkVec_nonneg G hu_nonneg (ℓ - 1 - k.val) (w k.succ))))
             (hu_nonneg (w (Fin.last ℓ)))
     have hFsum : ∀ i : Fin (ℓ + 2),
         (∑ w : Fin (ℓ + 1) → V, walkInd G ℓ w * F w i) ≤ S i := by
@@ -1055,30 +1060,30 @@ private lemma walkCount_rpow_le_add_two {V : Type*} [Fintype V] [DecidableEq V] 
         · simp only [Fin.cases_succ]
           have hrew : (∑ w : Fin (ℓ + 1) → V,
               walkInd G ℓ w * (u (w 0) *
-                (walkVec G u (ℓ + 1 - k.1) (w k.succ) /
-                  walkVec G u (ℓ - 1 - k.1) (w k.succ)) *
+                (walkVec G u (ℓ + 1 - k.val) (w k.succ) /
+                  walkVec G u (ℓ - 1 - k.val) (w k.succ)) *
                 u (w (Fin.last ℓ)))) =
               ∑ w : Fin (ℓ + 1) → V,
                 walkInd G ℓ w * u (w 0) *
-                  (walkVec G u (ℓ + 1 - k.1) (w k.succ) /
-                    walkVec G u (ℓ - 1 - k.1) (w k.succ)) *
+                  (walkVec G u (ℓ + 1 - k.val) (w k.succ) /
+                    walkVec G u (ℓ - 1 - k.val) (w k.succ)) *
                   u (w (Fin.last ℓ)) :=
             Finset.sum_congr rfl fun w _ ↦ by ring
           have hR_eq : R =
-              ∑ v : V, walkVec G u (k.1 + 1) v * walkVec G u (ℓ + 1 - k.1) v := by
+              ∑ v : V, walkVec G u (k.val + 1) v * walkVec G u (ℓ + 1 - k.val) v := by
             dsimp only [R]
-            have hexp : ℓ + 2 = (k.1 + 1) + (ℓ + 1 - k.1) := by omega
+            have hexp : ℓ + 2 = (k.val + 1) + (ℓ + 1 - k.val) := by omega
             rw [hquad (ℓ + 2), hexp, sum_walkVec_mul_walkVec]
           rw [hrew,
             sum_walkInd_mid G ℓ k.succ u
-              (fun v ↦ walkVec G u (ℓ + 1 - k.1) v / walkVec G u (ℓ - 1 - k.1) v) u,
+              (fun v ↦ walkVec G u (ℓ + 1 - k.val) v / walkVec G u (ℓ - 1 - k.val) v) u,
             hR_eq]
           simp only [Fin.val_succ]
           refine Finset.sum_le_sum fun v _ ↦ ?_
-          have hsub : ℓ - (k.1 + 1) = ℓ - 1 - k.1 := by omega
+          have hsub : ℓ - (k.val + 1) = ℓ - 1 - k.val := by omega
           rw [hsub, mul_assoc]
           refine mul_le_mul_of_nonneg_left ?_ (walkVec_nonneg G hu_nonneg _ _)
-          by_cases hz : walkVec G u (ℓ - 1 - k.1) v = 0
+          by_cases hz : walkVec G u (ℓ - 1 - k.val) v = 0
           · simp [hz, walkVec_nonneg G hu_nonneg]
           · rw [div_mul_cancel₀ _ hz]
     have hprod_walk : ∀ w : Fin (ℓ + 1) → V, walkInd G ℓ w ≠ 0 →
@@ -1087,63 +1092,63 @@ private lemma walkCount_rpow_le_add_two {V : Type*} [Fintype V] [DecidableEq V] 
       have hadj := adj_of_walkInd_ne_zero G hwind
       rw [Fin.prod_univ_succ, Fin.prod_univ_succ]
       simp only [F, Fin.cases_zero, Fin.cases_succ]
-      let g : Fin (ℓ + 1) → ℝ := fun p ↦ walkVec G u (ℓ - p.1) (w p)
+      let g : Fin (ℓ + 1) → ℝ := fun p ↦ walkVec G u (ℓ - p.val) (w p)
       have hgpos : ∀ p : Fin (ℓ + 1), 0 < g p := by
         intro p
-        have hle := walkVec_le_walkVec_of_walk G hu_nonneg hadj (ℓ - p.1) p.1 (by omega)
-        have heq : (⟨p.1 + (ℓ - p.1), by omega⟩ : Fin (ℓ + 1)) = Fin.last ℓ := by
+        have hle := walkVec_le_walkVec_of_walk G hu_nonneg hadj (ℓ - p.val) p.val (by omega)
+        have heq : (⟨p.val + (ℓ - p.val), by omega⟩ : Fin (ℓ + 1)) = Fin.last ℓ := by
           ext; simp [Fin.last]; omega
         rw [heq] at hle
         exact (hu_pos (w (Fin.last ℓ))).trans_le hle
       have hgne : ∀ p : Fin (ℓ + 1), g p ≠ 0 := fun p ↦ (hgpos p).ne'
-      have hhne : ∀ j : Fin ℓ, walkVec G u (ℓ + 1 - j.1) (w j.succ) ≠ 0 := by
+      have hhne : ∀ j : Fin ℓ, walkVec G u (ℓ + 1 - j.val) (w j.succ) ≠ 0 := by
         intro j
-        have hstep := walkVec_le_add_two_of_adj G hu_nonneg (hadj j).symm (ℓ - 1 - j.1)
-        have hsub : ℓ - 1 - j.1 + 2 = ℓ + 1 - j.1 := by omega
+        have hstep := walkVec_le_add_two_of_adj G hu_nonneg (hadj j).symm (ℓ - 1 - j.val)
+        have hsub : ℓ - 1 - j.val + 2 = ℓ + 1 - j.val := by omega
         rw [hsub] at hstep
         have hgp : 0 < g j.succ := hgpos j.succ
         simp only [g, Fin.val_succ] at hgp
-        have hsub2 : ℓ - (j.1 + 1) = ℓ - 1 - j.1 := by omega
+        have hsub2 : ℓ - (j.val + 1) = ℓ - 1 - j.val := by omega
         rw [hsub2] at hgp
         exact (hgp.trans_le hstep).ne'
       have hmid_prod : (∏ j : Fin ℓ,
           u (w 0) *
-            (walkVec G u (ℓ + 1 - j.1) (w j.succ) /
-              walkVec G u (ℓ - 1 - j.1) (w j.succ)) *
+            (walkVec G u (ℓ + 1 - j.val) (w j.succ) /
+              walkVec G u (ℓ - 1 - j.val) (w j.succ)) *
             u (w (Fin.last ℓ))) =
           (u (w 0) * u (w (Fin.last ℓ))) ^ ℓ *
             ∏ j : Fin ℓ,
-              walkVec G u (ℓ + 1 - j.1) (w j.succ) /
-                walkVec G u (ℓ - 1 - j.1) (w j.succ) := by
+              walkVec G u (ℓ + 1 - j.val) (w j.succ) /
+                walkVec G u (ℓ - 1 - j.val) (w j.succ) := by
         have hrew : (∏ j : Fin ℓ,
             u (w 0) *
-              (walkVec G u (ℓ + 1 - j.1) (w j.succ) /
-                walkVec G u (ℓ - 1 - j.1) (w j.succ)) *
+              (walkVec G u (ℓ + 1 - j.val) (w j.succ) /
+                walkVec G u (ℓ - 1 - j.val) (w j.succ)) *
               u (w (Fin.last ℓ))) =
             ∏ j : Fin ℓ,
               (u (w 0) * u (w (Fin.last ℓ))) *
-                (walkVec G u (ℓ + 1 - j.1) (w j.succ) /
-                  walkVec G u (ℓ - 1 - j.1) (w j.succ)) :=
+                (walkVec G u (ℓ + 1 - j.val) (w j.succ) /
+                  walkVec G u (ℓ - 1 - j.val) (w j.succ)) :=
           Finset.prod_congr rfl fun j _ ↦ by ring
         rw [hrew, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_fin]
       rw [hmid_prod]
       have hchain_cancel : chainFactor G u ℓ w *
           (∏ j : Fin ℓ,
-            walkVec G u (ℓ + 1 - j.1) (w j.succ) /
-              walkVec G u (ℓ - 1 - j.1) (w j.succ)) =
+            walkVec G u (ℓ + 1 - j.val) (w j.succ) /
+              walkVec G u (ℓ - 1 - j.val) (w j.succ)) =
           walkVec G u ℓ (w 0) / u (w (Fin.last ℓ)) := by
         dsimp only [chainFactor]
         rw [← Finset.prod_mul_distrib]
         have hterm : (∏ j : Fin ℓ,
-            (walkVec G u (ℓ - j.1) (w j.castSucc) /
-              walkVec G u (ℓ + 1 - j.1) (w j.succ)) *
-            (walkVec G u (ℓ + 1 - j.1) (w j.succ) /
-              walkVec G u (ℓ - 1 - j.1) (w j.succ))) =
+            (walkVec G u (ℓ - j.val) (w j.castSucc) /
+              walkVec G u (ℓ + 1 - j.val) (w j.succ)) *
+            (walkVec G u (ℓ + 1 - j.val) (w j.succ) /
+              walkVec G u (ℓ - 1 - j.val) (w j.succ))) =
             ∏ j : Fin ℓ, g j.castSucc / g j.succ := by
           refine Finset.prod_congr rfl fun j _ ↦ ?_
           rw [div_mul_div_cancel₀ (hhne j)]
           simp only [g, Fin.val_castSucc, Fin.val_succ]
-          have hsub : ℓ - (j.1 + 1) = ℓ - 1 - j.1 := by omega
+          have hsub : ℓ - (j.val + 1) = ℓ - 1 - j.val := by omega
           rw [hsub]
         rw [hterm, fin_prod_univ_div_eq g hgne]
         simp [g, Fin.last, walkVec]
@@ -1153,13 +1158,13 @@ private lemma walkCount_rpow_le_add_two {V : Type*} [Fintype V] [DecidableEq V] 
             ((chainFactor G u ℓ w * u (w (Fin.last ℓ)) ^ 2) *
               ((u (w 0) * u (w (Fin.last ℓ))) ^ ℓ *
                 ∏ j : Fin ℓ,
-                  walkVec G u (ℓ + 1 - j.1) (w j.succ) /
-                    walkVec G u (ℓ - 1 - j.1) (w j.succ)))
+                  walkVec G u (ℓ + 1 - j.val) (w j.succ) /
+                    walkVec G u (ℓ - 1 - j.val) (w j.succ)))
           = ((u (w (Fin.last ℓ)) / walkVec G u ℓ (w 0)) *
               (chainFactor G u ℓ w *
                 ∏ j : Fin ℓ,
-                  walkVec G u (ℓ + 1 - j.1) (w j.succ) /
-                    walkVec G u (ℓ - 1 - j.1) (w j.succ))) *
+                  walkVec G u (ℓ + 1 - j.val) (w j.succ) /
+                    walkVec G u (ℓ - 1 - j.val) (w j.succ))) *
             (u (w 0) ^ 2 * u (w (Fin.last ℓ)) ^ 2 * (u (w 0) * u (w (Fin.last ℓ))) ^ ℓ) := by
             ring
         _ = ((u (w (Fin.last ℓ)) / walkVec G u ℓ (w 0)) *

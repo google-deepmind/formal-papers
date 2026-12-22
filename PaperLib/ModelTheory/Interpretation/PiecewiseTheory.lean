@@ -27,6 +27,11 @@ transitivity `Theory.PiecewiseInterprets.trans`.
   interpretation under composition.
 - `FirstOrder.Language.Theory.PiecewiseInterprets.trans`: transitivity of piecewise
   interpretability across first-order theories.
+
+## References
+
+* Fedor Pakhomov, Juvenal Murwanashyaka, Albert Visser, *There are no minimal essentially
+  undecidable Theories*, arXiv:2207.08174 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,24 +138,24 @@ private lemma realize_allEqFormula_iff {M : Type w} [L₁.Structure M] {γ : Typ
 private def firstFormula {γ : Type*} {n : ℕ} (cond : Fin n → L₁.BoundedFormula γ 0)
     (i : Fin n) : L₁.BoundedFormula γ 0 :=
   cond i ⊓
-    listInf ((List.finRange i.1).map fun j ↦ ∼(cond ⟨j.1, Nat.lt_trans j.isLt i.isLt⟩))
+    listInf ((List.finRange i.val).map fun j ↦ ∼(cond ⟨j.val, Nat.lt_trans j.isLt i.isLt⟩))
 
 private lemma realize_firstFormula_iff {M : Type w} [L₁.Structure M] {γ : Type*} {n : ℕ}
     {cond : Fin n → L₁.BoundedFormula γ 0} {i : Fin n} {v : γ → M} :
     (firstFormula cond i).Realize v default ↔
       (cond i).Realize v default ∧
-        ∀ j : Fin n, j.1 < i.1 → ¬(cond j).Realize v default := by
+        ∀ j : Fin n, j.val < i.val → ¬(cond j).Realize v default := by
   simp only [firstFormula, realize_inf, realize_listInf, List.mem_map, List.mem_finRange,
     forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, realize_not]
-  exact and_congr Iff.rfl ⟨fun h j hj ↦ h ⟨j.1, hj⟩ trivial,
-    fun h j _ ↦ h ⟨j.1, Nat.lt_trans j.isLt i.isLt⟩ j.isLt⟩
+  exact and_congr Iff.rfl ⟨fun h j hj ↦ h ⟨j.val, hj⟩ trivial,
+    fun h j _ ↦ h ⟨j.val, Nat.lt_trans j.isLt i.isLt⟩ j.isLt⟩
 
 private lemma realize_firstFormula_unique {M : Type w} [L₁.Structure M] {γ : Type*} {n : ℕ}
     {cond : Fin n → L₁.BoundedFormula γ 0} {i₁ i₂ : Fin n} {v : γ → M}
     (h₁ : (firstFormula cond i₁).Realize v default)
     (h₂ : (firstFormula cond i₂).Realize v default) : i₁ = i₂ := by
   rw [realize_firstFormula_iff] at h₁ h₂
-  rcases lt_trichotomy i₁.1 i₂.1 with hlt | heq | hgt
+  rcases lt_trichotomy i₁.val i₂.val with hlt | heq | hgt
   · exact False.elim (h₂.2 i₁ hlt h₁.1)
   · exact Fin.ext heq
   · exact False.elim (h₁.2 i₂ hgt h₂.1)
@@ -161,7 +166,7 @@ private lemma exists_realize_firstFormula {M : Type w} [L₁.Structure M] {γ : 
     ∃ i : Fin n, (firstFormula cond i).Realize v default := by
   classical
   have hexN : ∃ m : ℕ, ∃ hm : m < n, (cond ⟨m, hm⟩).Realize v default :=
-    let ⟨i, hi⟩ := hex; ⟨i.1, i.isLt, hi⟩
+    let ⟨i, hi⟩ := hex; ⟨i.val, i.isLt, hi⟩
   let m₀ := Nat.find hexN
   obtain ⟨hm₀, hcond₀⟩ := Nat.find_spec hexN
   refine ⟨⟨m₀, hm₀⟩, (realize_firstFormula_iff).mpr ⟨hcond₀, fun j hj hcj ↦ ?_⟩⟩

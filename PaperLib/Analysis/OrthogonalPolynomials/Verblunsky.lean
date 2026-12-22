@@ -3,6 +3,9 @@ module
 public import PaperLib.Analysis.Bochner.CaratheodoryToeplitz
 public import PaperLib.Analysis.OrthogonalPolynomials.CircleOrthogonality
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.Calculus.FDeriv.Pow
+
 /-!
 # Bernstein–Szegő Approximation Measures and Verblunsky's Theorem
 
@@ -44,6 +47,11 @@ measures on the unit circle $\mathbb{T}$, bridging all constructions to the cano
 * `MeasureTheory.map_inv_verblunskyMeasure_ofReal`, `Polynomial.im_verblunskyCoeffOfPoly_eq_zero`,
   `MeasureTheory.verblunskyMeasure_zero`, `Polynomial.eq_circleHaar_iff_verblunskyCoeffOfPoly`,
   `Polynomial.eq_dirac_iff_circlePolyInner_X_sub_eq_zero`.
+
+## References
+
+* Walter Van Assche, *Unique special solution for discrete Painlev\'e II*, arXiv:2308.07011
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -691,7 +699,7 @@ theorem eq_verblunskyMeasure {a : ℕ → ℂ} (ha : ∀ n, ‖a n‖ < 1) {ν :
     [IsProbabilityMeasure ν]
     (hν : Polynomial.IsCircleMonicOrthogonalSeq ν (szegoPoly a)) :
     ν = verblunskyMeasure a := by
-  apply Measure.ext_of_forall_integral_zpow_eq; intro k
+  apply Measure.ext_of_forall_integral_circle_zpow_eq; intro k
   rw [← circleZMoment_def, ← circleZMoment_def,
     circleZMoment_eq_verblunskyApproxMeasure (fun j _ ↦ ha j) (hν.upTo k.natAbs) le_rfl,
     circleZMoment_verblunskyMeasure_eq_verblunskyApproxMeasure ha le_rfl]
@@ -723,9 +731,9 @@ private lemma eq_map_inv_of_forall_im_circleZMoment_eq_zero {ν : Measure Circle
     ν.map (Inv.inv : Circle → Circle) = ν := by
   have : IsFiniteMeasure (ν.map (Inv.inv : Circle → Circle)) :=
     Measure.isFiniteMeasure_map ν Inv.inv
-  apply Measure.ext_of_forall_integral_zpow_eq; intro k
+  apply Measure.ext_of_forall_integral_circle_zpow_eq; intro k
   have hcont : Continuous fun z : Circle ↦ (z : ℂ) ^ k :=
-    (continuous_subtype_val.comp (continuous_zpow (G := Circle) k)).congr
+    (continuous_subtypeVal.comp (continuous_zpow (G := Circle) k)).congr
       fun z ↦ Circle.coe_zpow z k
   rw [integral_map (continuous_inv (G := Circle)).aemeasurable hcont.aestronglyMeasurable]
   have heq : (fun z : Circle ↦ ((z⁻¹ : Circle) : ℂ) ^ k) = fun z : Circle ↦ (z : ℂ) ^ (-k) := by
@@ -798,9 +806,9 @@ theorem im_verblunskyCoeffOfPoly_eq_zero {ν : Measure Circle} [IsFiniteMeasure 
   have hmap_eq : ν.map (Inv.inv : Circle → Circle) = ν := by
     have : IsFiniteMeasure (ν.map (Inv.inv : Circle → Circle)) :=
       Measure.isFiniteMeasure_map ν Inv.inv
-    apply Measure.ext_of_forall_integral_zpow_eq; intro k
+    apply Measure.ext_of_forall_integral_circle_zpow_eq; intro k
     rw [integral_map (continuous_inv (G := Circle)).aemeasurable
-      ((continuous_subtype_val.comp (continuous_zpow (G := Circle) k)).congr
+      ((continuous_subtypeVal.comp (continuous_zpow (G := Circle) k)).congr
         fun z ↦ Circle.coe_zpow z k).aestronglyMeasurable]
     have heq : (fun z : Circle ↦ ((z⁻¹ : Circle) : ℂ) ^ k) = fun z : Circle ↦ (z : ℂ) ^ (-k) := by
       ext z; rw [Circle.coe_inv, inv_zpow, zpow_neg]
@@ -824,8 +832,8 @@ theorem im_verblunskyCoeffOfPoly_eq_zero {ν : Measure Circle} [IsFiniteMeasure 
     have hcont : Continuous fun z : Circle ↦
         starRingEnd ℂ ((Φ p).eval (z : ℂ) * starRingEnd ℂ ((Φ q).eval (z : ℂ))) :=
       Complex.continuous_conj.comp
-        (((Φ p).continuous.comp continuous_subtype_val).mul
-          (Complex.continuous_conj.comp ((Φ q).continuous.comp continuous_subtype_val)))
+        (((Φ p).continuous.comp continuous_subtypeVal).mul
+          (Complex.continuous_conj.comp ((Φ q).continuous.comp continuous_subtypeVal)))
     rw [integral_map (continuous_inv (G := Circle)).aemeasurable hcont.aestronglyMeasurable,
       circlePolyInner_def]
     refine integral_congr_ae (Filter.Eventually.of_forall fun z ↦ ?_)
@@ -909,10 +917,10 @@ theorem eq_dirac_iff_circlePolyInner_X_sub_eq_zero {μ : Measure Circle} [IsProb
       rwa [← ha₀, RCLike.norm_conj, Circle.norm_coe, one_pow, sub_self] at hn
     rw [circlePolyNormSq_def] at hnorm0
     have hcont : Continuous fun z : Circle ↦ ‖(X - C (ζ : ℂ)).eval (z : ℂ)‖ ^ 2 :=
-      (((X - C (ζ : ℂ)).continuous.comp continuous_subtype_val).norm).pow 2
+      (((X - C (ζ : ℂ)).continuous.comp continuous_subtypeVal).norm).pow 2
     have hae := (integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
       (hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))).mp hnorm0
-    apply Measure.ext_of_forall_integral_zpow_eq; intro k; rw [integral_dirac]
+    apply Measure.ext_of_forall_integral_circle_zpow_eq; intro k; rw [integral_dirac]
     have hcongr : (fun z : Circle ↦ (z : ℂ) ^ k) =ᵐ[μ] fun _ ↦ (ζ : ℂ) ^ k := by
       filter_upwards [hae] with z hz
       have hsub : (z : ℂ) - (ζ : ℂ) = 0 := by simpa using norm_eq_zero.mp (sq_eq_zero_iff.mp hz)

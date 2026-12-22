@@ -2,12 +2,14 @@ module
 
 public import PaperLib.Probability.Distributions.GeneralizedInverseGaussian
 public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Inv
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Density
 
 import Mathlib.Analysis.MeanInequalities
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.SpecialFunctions.MultivariateGamma.Integral
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -46,6 +48,12 @@ normalizing constant, densities, and probability measure on the real symmetric m
   `ProbabilityTheory.mgigMeasure_finTwo_isProbabilityMeasure`,
   `ProbabilityTheory.mgigMeasure_not_posDef_witness`: concrete `Fin 1` and `Fin 2` non-vacuity
   and boundary witnesses.
+
+## References
+
+* Gérard Letac, Mauro Piccioni, Jacek Wesołowski, *GIG random matrices and a Yang-Baxter
+  extension of the Matsumoto-Yor property*, arXiv:2602.12713 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -201,7 +209,7 @@ theorem measurable_mgigPDFReal (lam : ℝ) (a b : Matrix (Fin r) (Fin r) ℝ) :
     Measurable (mgigPDFReal lam a b) := by
   rw [funext (mgigPDFReal_def lam a b)]
   split_ifs with h
-  · exact ((measurable_mgigKernel lam a b).comp measurable_subtype_coe).div_const _
+  · exact ((measurable_mgigKernel lam a b).comp measurable_subtypeVal).div_const _
   · exact measurable_const
 
 /-- `ℝ≥0∞`-valued `MGIG(lam, a, b)` density function on
@@ -323,7 +331,7 @@ private lemma exists_pos_trace_mul_ge {A : Matrix (Fin r) (Fin r) ℝ}
           have hUU : U * Uᵀ = 1 := by
             simpa [U, Matrix.star_eq_conjTranspose,
               Matrix.conjTranspose_eq_transpose_of_trivial] using
-              Unitary.mul_star_self_of_mem hA.1.eigenvectorUnitary.2
+              Unitary.mul_star_self_of_mem hA.1.eigenvectorUnitary.property
           rw [hUU]
       _ = (U * (Uᵀ * X)).trace := by rw [Matrix.mul_assoc]
       _ = (Uᵀ * X * U).trace := Matrix.trace_mul_comm U (Uᵀ * X)
@@ -400,7 +408,7 @@ theorem integrableOn_mgigKernel_posDef (lam : ℝ) {a b : Matrix (Fin r) (Fin r)
         (X : Matrix (Fin r) (Fin r) ℝ).PosDef}
       (TauCeti.symmetricLebesgue r) := by
   rcases Nat.eq_zero_or_pos r with rfl | hr
-  · refine ⟨((measurable_mgigKernel lam a b).comp measurable_subtype_coe).aestronglyMeasurable, ?_⟩
+  · refine ⟨((measurable_mgigKernel lam a b).comp measurable_subtypeVal).aestronglyMeasurable, ?_⟩
     have : IsFiniteMeasure (TauCeti.symmetricLebesgue 0) := by
       rw [TauCeti.symmetricLebesgue_zero]
       infer_instance
@@ -423,7 +431,7 @@ theorem integrableOn_mgigKernel_posDef (lam : ℝ) {a b : Matrix (Fin r) (Fin r)
       let C : ℝ := (2 / (ca * (r : ℝ))) ^ ((r : ℝ) * δ) * (1 + (N.factorial : ℝ))
       have hdom := (hB.integrableOn_posDef_det_rpow_mul_exp_neg_trace_mul hshape).const_mul C
       refine hdom.mono'
-        ((measurable_mgigKernel lam a b).comp measurable_subtype_coe).aestronglyMeasurable ?_
+        ((measurable_mgigKernel lam a b).comp measurable_subtypeVal).aestronglyMeasurable ?_
       filter_upwards [ae_restrict_mem (TauCeti.measurableSet_posDefMatrix r)] with X hX
       have hX' : (X : Matrix (Fin r) (Fin r) ℝ).PosDef := hX
       rw [Real.norm_of_nonneg (mgigKernel_nonneg lam a b _), mgigKernel_of_posDef lam a b hX']
@@ -494,7 +502,7 @@ theorem integrableOn_mgigKernel_posDef (lam : ℝ) {a b : Matrix (Fin r) (Fin r)
       let C : ℝ := (1 / (cb * (r : ℝ))) ^ ((r : ℝ) * (-δ)) * (1 + (N.factorial : ℝ))
       have hdom := (hB.integrableOn_posDef_det_rpow_mul_exp_neg_trace_mul hshape).const_mul C
       refine hdom.mono'
-        ((measurable_mgigKernel lam a b).comp measurable_subtype_coe).aestronglyMeasurable ?_
+        ((measurable_mgigKernel lam a b).comp measurable_subtypeVal).aestronglyMeasurable ?_
       filter_upwards [ae_restrict_mem (TauCeti.measurableSet_posDefMatrix r)] with X hX
       have hX' : (X : Matrix (Fin r) (Fin r) ℝ).PosDef := hX
       rw [Real.norm_of_nonneg (mgigKernel_nonneg lam a b _), mgigKernel_of_posDef lam a b hX']
@@ -738,7 +746,7 @@ theorem integrable_mgigMeasure_iff (lam : ℝ) {a b : Matrix (Fin r) (Fin r) ℝ
     Integrable g (mgigMeasure lam a b) ↔
       Integrable (fun X ↦ mgigPDFReal lam a b X • g X) (TauCeti.symmetricLebesgue r) := by
   rw [mgigMeasure_of_posDef lam ha hb, funext (mgigPDF_eq_ofReal lam a b)]
-  exact TauCeti.Probability.integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_mgigPDFReal lam a b).aemeasurable
     (ae_of_all _ (mgigPDFReal_nonneg lam ha hb))
 
@@ -750,7 +758,7 @@ theorem integral_mgigMeasure_eq (lam : ℝ) {a b : Matrix (Fin r) (Fin r) ℝ}
     ∫ X, g X ∂mgigMeasure lam a b =
       ∫ X, mgigPDFReal lam a b X • g X ∂TauCeti.symmetricLebesgue r := by
   rw [mgigMeasure_of_posDef lam ha hb, funext (mgigPDF_eq_ofReal lam a b)]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_mgigPDFReal lam a b).aemeasurable
     (ae_of_all _ (mgigPDFReal_nonneg lam ha hb)) g
 
@@ -767,19 +775,21 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 theorem hasPDF_of_hasLaw_mgigMeasure (hX : HasLaw X (mgigMeasure lam a b) P) :
     HasPDF X P (TauCeti.symmetricLebesgue r) := by
   by_cases hv : a.PosDef ∧ b.PosDef
-  · exact TauCeti.Probability.hasPDF_of_hasLaw_withDensity
-      (measurable_mgigPDF lam a b).aemeasurable
+  · exact HasLaw.hasPDF
       (by rwa [← mgigMeasure_of_posDef lam hv.1 hv.2])
-  · refine TauCeti.Probability.hasPDF_of_hasLaw_withDensity (f := 0) aemeasurable_const ?_
-    rwa [withDensity_zero, ← mgigMeasure_of_not_valid lam hv]
+      (measurable_mgigPDF lam a b).aemeasurable
+  · exact HasLaw.hasPDF (f := 0)
+      (by rwa [withDensity_zero, ← mgigMeasure_of_not_valid lam hv])
+      aemeasurable_const
 
 /-- The density against `TauCeti.symmetricLebesgue r` of a random symmetric matrix with law
 `mgigMeasure lam a b` is `mgigPDF lam a b` on the valid parameter domain. -/
 theorem pdf_eq_mgigPDF_of_hasLaw_mgigMeasure (ha : a.PosDef) (hb : b.PosDef)
     (hX : HasLaw X (mgigMeasure lam a b) P) :
     pdf X P (TauCeti.symmetricLebesgue r) =ᵐ[TauCeti.symmetricLebesgue r] mgigPDF lam a b :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity (measurable_mgigPDF lam a b).aemeasurable
+  HasLaw.pdf_eq
     (by rwa [← mgigMeasure_of_posDef lam ha hb])
+    (measurable_mgigPDF lam a b).aemeasurable
 
 end RandomVariables
 
@@ -846,7 +856,7 @@ private lemma lintegral_mgigKernel_neg_swap (lam : ℝ) (a b : Matrix (Fin r) (F
       (mgigKernel (-lam) b a (TauCeti.symmetricInv B : Matrix (Fin r) (Fin r) ℝ))
   have hf_meas : Measurable f :=
     ((measurable_mgigKernel (-lam) b a).comp
-      (measurable_subtype_coe.comp TauCeti.measurable_symmetricInv)).ennreal_ofReal
+      (measurable_subtypeVal.comp TauCeti.measurable_symmetricInv)).ennreal_ofReal
   have hpre : TauCeti.symmetricInv ⁻¹' s = s := by
     ext X
     simp only [Set.mem_preimage, s, Set.mem_ofPred_eq, TauCeti.coe_symmetricInv]
@@ -889,10 +899,10 @@ theorem mgigNormConst_neg_swap (lam : ℝ) (a b : Matrix (Fin r) (Fin r) ℝ) :
   rw [mgigNormConst_def, mgigNormConst_def,
     integral_eq_lintegral_of_nonneg_ae
       (ae_of_all _ fun X ↦ mgigKernel_nonneg (-lam) b a _)
-      ((measurable_mgigKernel (-lam) b a).comp measurable_subtype_coe).aestronglyMeasurable,
+      ((measurable_mgigKernel (-lam) b a).comp measurable_subtypeVal).aestronglyMeasurable,
     integral_eq_lintegral_of_nonneg_ae
       (ae_of_all _ fun X ↦ mgigKernel_nonneg lam a b _)
-      ((measurable_mgigKernel lam a b).comp measurable_subtype_coe).aestronglyMeasurable,
+      ((measurable_mgigKernel lam a b).comp measurable_subtypeVal).aestronglyMeasurable,
     lintegral_mgigKernel_neg_swap]
 
 /-- **Matrix-inversion reciprocity duality**: if `X ~ MGIG(lam, a, b)`, then

@@ -56,6 +56,8 @@ homomorphism densities under standard Lean axioms:
   Ann. Statist. 41 (2013), 2428–2461.
 * E. Lubetzky and Y. Zhao, *On replica symmetry of large deviations in random graphs*,
   Random Structures Algorithms 47 (2015), 109–146.
+* Frank den Hollander, Maarten Markering, *Breaking of ensemble equivalence for dense random
+  graphs under a single constraint*, arXiv:2107.04351 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -271,7 +273,7 @@ theorem lintegral_prod_le_prod_lintegral_rpow {ι : Type*} (s : Finset ι) {f : 
           (Real.HolderConjugate.conjExponent hp1) hfa.aemeasurable
           (measurable_const (a := (1 : ℝ≥0∞))).aemeasurable
     · have ht_pos : (1 : ℝ) ≤ (t.card : ℝ) := by
-        exact_mod_cast Finset.one_le_card.mpr (Finset.nonempty_iff_ne_empty.mpr ht)
+        exact_mod_cast Finset.one_le_card.mpr (Finset.ne_empty_iff_nonempty.mp ht)
       have hcard' : (t.card : ℝ) + 1 ≤ p := by
         simpa [Finset.card_insert_of_notMem ha] using hcard
       have hp1 : 1 < p := by linarith
@@ -344,9 +346,10 @@ private theorem measurable_update_pair {V : Type*} [DecidableEq V] (v₀ : V) :
 
 private def piInsertEquiv {V : Type*} [DecidableEq V] (v₀ : V) (T : Finset V) (hv₀ : v₀ ∉ T) :
     (↥(insert v₀ T) → Ω) ≃ᵐ Ω × (↥T → Ω) where
-  toFun y := (y ⟨v₀, Finset.mem_insert_self v₀ T⟩, fun u ↦ y ⟨u.1, Finset.mem_insert_of_mem u.2⟩)
+  toFun y := (y ⟨v₀, Finset.mem_insert_self v₀ T⟩, fun u ↦ y ⟨u.val, Finset.mem_insert_of_mem
+      u.property⟩)
   invFun az u :=
-    if h : u.1 = v₀ then az.1 else az.2 ⟨u.1, (Finset.mem_insert.mp u.2).resolve_left h⟩
+    if h : u.val = v₀ then az.1 else az.2 ⟨u.val, (Finset.mem_insert.mp u.property).resolve_left h⟩
   left_inv y := by
     ext ⟨u, hu⟩; by_cases h : u = v₀
     · subst h; simp
@@ -354,19 +357,21 @@ private def piInsertEquiv {V : Type*} [DecidableEq V] (v₀ : V) (T : Finset V) 
   right_inv az := by
     ext
     · simp
-    · rename_i u; simp [show u.1 ≠ v₀ from fun heq ↦ hv₀ (heq ▸ u.2)]
+    · rename_i u; simp [show u.val ≠ v₀ from fun heq ↦ hv₀ (heq ▸ u.property)]
   measurable_toFun :=
     (measurable_pi_apply _).prodMk (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _)
   measurable_invFun := measurable_pi_iff.mpr fun u ↦ by
-    by_cases h : u.1 = v₀
+    by_cases h : u.val = v₀
     · simpa [h] using measurable_fst
     · change Measurable fun az : Ω × (↥T → Ω) ↦
-        if h' : u.1 = v₀ then az.1 else az.2 ⟨u.1, (Finset.mem_insert.mp u.2).resolve_left h'⟩
+        if h' : u.val =
+            v₀ then az.1 else az.2 ⟨u.val, (Finset.mem_insert.mp u.property).resolve_left h'⟩
       have hfn :
           (fun az : Ω × (↥T → Ω) ↦
-            if h' : u.1 = v₀ then az.1
-            else az.2 ⟨u.1, (Finset.mem_insert.mp u.2).resolve_left h'⟩) =
-          (fun z : ↥T → Ω ↦ z ⟨u.1, (Finset.mem_insert.mp u.2).resolve_left h⟩) ∘ Prod.snd :=
+            if h' : u.val = v₀ then az.1
+            else az.2 ⟨u.val, (Finset.mem_insert.mp u.property).resolve_left h'⟩) =
+          (fun z : ↥T → Ω ↦ z ⟨u.val,
+              (Finset.mem_insert.mp u.property).resolve_left h⟩) ∘ Prod.snd :=
         funext fun az ↦ by simp [h]
       rw [hfn]; exact (measurable_pi_apply _).comp measurable_snd
 
@@ -381,15 +386,15 @@ private theorem measurePreserving_piInsertEquiv {V : Type*} [DecidableEq V]
         (Measure.pi fun _ : ↥(insert v₀ T) ↦ μ) := by
     refine ⟨(piInsertEquiv v₀ T hv₀).symm.measurable, (Measure.pi_eq fun s hs ↦ ?_).symm⟩
     rw [Measure.map_apply (piInsertEquiv v₀ T hv₀).symm.measurable (MeasurableSet.univ_pi hs)]
-    let sT : ↥T → Set Ω := fun u ↦ s ⟨u.1, Finset.mem_insert_of_mem u.2⟩
+    let sT : ↥T → Set Ω := fun u ↦ s ⟨u.val, Finset.mem_insert_of_mem u.property⟩
     have hpre : (piInsertEquiv (Ω := Ω) v₀ T hv₀).symm ⁻¹' Set.univ.pi s =
         s ⟨v₀, Finset.mem_insert_self v₀ T⟩ ×ˢ Set.univ.pi sT := by
       ext ⟨a, z⟩
       simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, forall_const, Set.mem_prod,
         piInsertEquiv, sT]
       refine ⟨fun h ↦ ⟨by simpa using h ⟨v₀, Finset.mem_insert_self v₀ T⟩, fun u ↦ ?_⟩, ?_⟩
-      · simpa [show u.1 ≠ v₀ from fun heq ↦ hv₀ (heq ▸ u.2)] using
-          h ⟨u.1, Finset.mem_insert_of_mem u.2⟩
+      · simpa [show u.val ≠ v₀ from fun heq ↦ hv₀ (heq ▸ u.property)] using
+          h ⟨u.val, Finset.mem_insert_of_mem u.property⟩
       · rintro ⟨ha, hz⟩ ⟨u, hu⟩
         by_cases h : u = v₀
         · subst h; simpa using ha
@@ -399,15 +404,15 @@ private theorem measurePreserving_piInsertEquiv {V : Type*} [DecidableEq V]
     have h1 : (∏ u : ↥(insert v₀ T), μ (s u)) = ∏ v ∈ insert v₀ T, g v := by
       rw [← Finset.prod_coe_sort (insert v₀ T) g]
       refine Finset.prod_congr rfl fun u _ ↦ ?_
-      change μ (s u) = if hv : u.1 ∈ insert v₀ T then μ (s ⟨u.1, hv⟩) else 1
+      change μ (s u) = if hv : u.val ∈ insert v₀ T then μ (s ⟨u.val, hv⟩) else 1
       split_ifs with hv
       · rfl
-      · exact absurd u.2 hv
+      · exact absurd u.property hv
     have h2 : (∏ u : ↥T, μ (sT u)) = ∏ v ∈ T, g v := by
       rw [← Finset.prod_coe_sort T g]
       refine Finset.prod_congr rfl fun u _ ↦ ?_
-      have hu : u.1 ∈ insert v₀ T := Finset.mem_insert_of_mem u.2
-      change μ (s ⟨u.1, hu⟩) = if hv : u.1 ∈ insert v₀ T then μ (s ⟨u.1, hv⟩) else 1
+      have hu : u.val ∈ insert v₀ T := Finset.mem_insert_of_mem u.property
+      change μ (s ⟨u.val, hu⟩) = if hv : u.val ∈ insert v₀ T then μ (s ⟨u.val, hv⟩) else 1
       split_ifs; rfl
     rw [h1, h2, Finset.prod_insert hv₀]
     simp [g]
@@ -752,8 +757,8 @@ private theorem bddAbove_chatterjeeDiaconis_scalar {θ p : ℝ} (hθ : 0 ≤ θ)
     BddAbove (Set.range fun u : I ↦ θ * (u : ℝ) ^ k - bernoulliRate p (u : ℝ)) :=
   ⟨θ, by
     rintro _ ⟨u, rfl⟩
-    have h1 : (u : ℝ) ^ k ≤ 1 := pow_le_one₀ u.2.1 u.2.2
-    have h2 : 0 ≤ bernoulliRate p (u : ℝ) := bernoulliRate_nonneg hp u.2
+    have h1 : (u : ℝ) ^ k ≤ 1 := pow_le_one₀ u.property.1 u.property.2
+    have h2 : 0 ≤ bernoulliRate p (u : ℝ) := bernoulliRate_nonneg hp u.property
     nlinarith⟩
 
 private theorem chatterjeeDiaconis_integral_le_sSup {θ p : ℝ} (hθ : 0 ≤ θ)
@@ -828,7 +833,7 @@ theorem chatterjeeDiaconis_eq_const_of_isMax {V : Type*} [Fintype V] (F : Simple
     by_cases hθ0 : θ = 0
     · subst hθ0
       have hM0 : M = 0 := le_antisymm
-        (ciSup_le fun u ↦ by simpa using bernoulliRate_nonneg hp u.2)
+        (ciSup_le fun u ↦ by simpa using bernoulliRate_nonneg hp u.property)
         (by
           have hle : (0 : ℝ) * p ^ k - bernoulliRate p p ≤ M :=
             le_ciSup (bddAbove_chatterjeeDiaconis_scalar le_rfl hp k) ⟨p, hp.1.le, hp.2.le⟩
@@ -846,8 +851,8 @@ theorem chatterjeeDiaconis_eq_const_of_isMax {V : Type*} [Fintype V] (F : Simple
       · have hk1 : k = 1 := by omega
         let ψ : ℝ → ℝ := fun u ↦ θ * u - bernoulliRate p u
         have hψ_cont : Continuous fun u : I ↦ ψ (u : ℝ) :=
-          (continuous_const.mul continuous_subtype_val).sub
-            ((continuous_bernoulliRate p).comp continuous_subtype_val)
+          (continuous_const.mul continuous_subtypeVal).sub
+            ((continuous_bernoulliRate p).comp continuous_subtypeVal)
         obtain ⟨u₀, -, hu₀_max⟩ := isCompact_univ.exists_isMaxOn Set.univ_nonempty
           hψ_cont.continuousOn
         have hM_eq : M = ψ (u₀ : ℝ) := le_antisymm
@@ -861,8 +866,8 @@ theorem chatterjeeDiaconis_eq_const_of_isMax {V : Type*} [Fintype V] (F : Simple
         have hψ_uniq : ∀ v : I, ψ (v : ℝ) = M → (v : ℝ) = (u₀ : ℝ) := fun v hv ↦ by
           by_contra hne
           have hmid_mem : (1 / 2 : ℝ) * (v : ℝ) + (1 / 2 : ℝ) * (u₀ : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
-            ⟨by linarith [v.2.1, u₀.2.1], by linarith [v.2.2, u₀.2.2]⟩
-          have hsc := (strictConvexOn_bernoulliRate p).2 v.2 u₀.2 hne
+            ⟨by linarith [v.property.1, u₀.property.1], by linarith [v.property.2, u₀.property.2]⟩
+          have hsc := (strictConvexOn_bernoulliRate p).2 v.property u₀.property hne
             (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num)
           simp only [smul_eq_mul] at hsc
           have hmid_le : ψ ((1 / 2 : ℝ) * (v : ℝ) + (1 / 2 : ℝ) * (u₀ : ℝ)) ≤ M := by

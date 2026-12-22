@@ -66,6 +66,11 @@ A vector field `V` is:
   `isAntiTorquedField_puncturedEuclideanUnitRadial`,
   `not_isConcircularField_puncturedEuclideanUnitRadial_two`,
   `isConcircularField_puncturedEuclideanUnitRadial_one`.
+
+## References
+
+* Muhittin Evren Aydin, Adela Mihai, Cihan Özgür, *Rectifying submanifolds of Riemannian
+  manifolds with anti-torqued axis*, arXiv:2404.16788 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,8 +117,8 @@ theorem IsGeodesicVectorField.const_smul {V : Π x : M, TangentSpace I x}
   have hc : (c • V) = (fun _ : M ↦ c) • V := rfl
   change leviCivitaConnection I M (c • V) x (c • V x) = 0
   rw [hc, map_smul,
-    (leviCivitaConnection I M).covariantDerivative_smul_section_apply
-      (mdifferentiableAt_const (c := c)) (hVd x) (V x),
+    (leviCivitaConnection I M).isCovariantDerivativeOnUniv.leibniz_apply
+      (hVd x) (mdifferentiableAt_const (c := c)) (V x),
     mvfderiv_const, zero_apply, zero_smul, add_zero, hV x, smul_zero, smul_zero]
 
 /-- A vector field `V` is **torse-forming** with conformal scalar `f` and generating 1-form `ω`
@@ -161,8 +166,8 @@ theorem IsTorseFormingField.const_smul {V : Π x : M, TangentSpace I x} {f : M �
     (hVd : ∀ x, MDiffAt (T% V) x) (c : ℝ) :
     IsTorseFormingField I (c • V) (c • f) ω := fun x u ↦ by
   have hc : (c • V) = (fun _ : M ↦ c) • V := rfl
-  rw [hc, (leviCivitaConnection I M).covariantDerivative_smul_section_apply
-    (mdifferentiableAt_const (c := c)) (hVd x) u, mvfderiv_const, zero_apply, zero_smul, add_zero,
+  rw [hc, (leviCivitaConnection I M).isCovariantDerivativeOnUniv.leibniz_apply
+    (hVd x) (mdifferentiableAt_const (c := c)) u, mvfderiv_const, zero_apply, zero_smul, add_zero,
     hV x u, ← hc]
   simp only [Pi.smul_apply, smul_eq_mul, smul_add, smul_smul, mul_comm c (ω x u)]
 
@@ -174,7 +179,8 @@ theorem IsTorseFormingField.smul {V : Π x : M, TangentSpace I x} {f : M → ℝ
     (hVd : ∀ x, MDiffAt (T% V) x) {φ : M → ℝ} (hφ : ∀ x, MDiffAt φ x) (hφ₀ : ∀ x, φ x ≠ 0) :
     IsTorseFormingField I (φ • V) (φ * f)
       (fun x ↦ ω x + (φ x)⁻¹ • mvfderiv I φ x) := fun x u ↦ by
-  rw [(leviCivitaConnection I M).covariantDerivative_smul_section_apply (hφ x) (hVd x) u, hV x u]
+  rw [(leviCivitaConnection I M).isCovariantDerivativeOnUniv.leibniz_apply (hVd x) (hφ x) u,
+    hV x u]
   simp only [Pi.mul_apply, Pi.smul_apply', smul_eq_mul, add_apply, smul_apply, smul_add, smul_smul]
   rw [add_mul, add_smul, mul_comm (ω x u) (φ x), mul_comm ((φ x)⁻¹) ((d% φ x) u), mul_assoc,
     inv_mul_cancel₀ (hφ₀ x), mul_one, add_assoc]
@@ -706,7 +712,7 @@ theorem IsAntiTorquedField.unitField_isAntiTorquedField {V : Π x : M, TangentSp
     (mdifferentiableAt_norm_of_ne_zero (hVd x) (hV.ne_zero x)).inv hnx
   have hunit_eq : unitField V = (fun y ↦ (‖V y‖)⁻¹) • V := rfl
   rw [hunit_eq,
-    (leviCivitaConnection I M).covariantDerivative_smul_section_apply hinv_diff (hVd x) u,
+    (leviCivitaConnection I M).isCovariantDerivativeOnUniv.leibniz_apply (hVd x) hinv_diff u,
     hV.leviCivitaConnection_apply x u, mvfderiv_inv_norm_of_ne_zero (hVd x) (hV.ne_zero x) u,
     hV.mvfderiv_norm_eq (hVd x) u]
   simp only [Pi.smul_apply', unitField_apply, real_inner_smul_right, smul_smul,
@@ -740,7 +746,7 @@ theorem IsConcircularField.unitField_isAntiTorquedField {V : Π x : M, TangentSp
     rw [mvfderiv_norm_of_ne_zero (hVd x) (hne x) u, hV x u, real_inner_smul_left]
   have hunit_eq : unitField V = (fun y ↦ (‖V y‖)⁻¹) • V := rfl
   rw [hunit_eq,
-    (leviCivitaConnection I M).covariantDerivative_smul_section_apply hinv_diff (hVd x) u,
+    (leviCivitaConnection I M).isCovariantDerivativeOnUniv.leibniz_apply (hVd x) hinv_diff u,
     hV x u, mvfderiv_inv_norm_of_ne_zero (hVd x) (hne x) u, hnorm_deriv]
   simp only [Pi.smul_apply', real_inner_smul_right, smul_smul,
     sub_eq_add_neg, smul_add, smul_neg, neg_mul, neg_smul]
@@ -901,7 +907,7 @@ private theorem isLocalRiemannianIsometry_subtypeVal_open (J : Opens ℝ) :
     let _ := instRiemannianBundleOpen (I := 𝓘(ℝ, ℝ)) J
     IsLocalRiemannianIsometry 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (Subtype.val : J → ℝ) :=
   let _ := instRiemannianBundleOpen (I := 𝓘(ℝ, ℝ)) J
-  { contMDiff := contMDiff_subtype_val
+  { contMDiff := contMDiff_subtypeVal
     isInvertible_mfderiv := fun s ↦
       ⟨tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) s, (mfderiv_subtype_val s).symm⟩
     inner_mfderiv := fun s v w ↦ by
@@ -1044,16 +1050,17 @@ theorem mvfderiv_openRealUnitField_eq_deriv {J : Opens ℝ} (φ : J → ℝ) (s 
       exact hg1.differentiableAt
     rw [heq.mvfderiv_eq,
       TauCeti.mvfderiv_comp_apply_of_differentiableAt hgs
-        ((contMDiff_subtype_val (U := J) s).mdifferentiableAt one_ne_zero),
-      mvfderiv_apply_eq_mfderiv_apply, mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
-      tangentSpaceOpenEquiv_openRealUnitField, NormedSpace.fromTangentSpace_symm_apply]
+        ((contMDiff_subtypeVal (U := J) s).mdifferentiableAt one_ne_zero),
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mfderiv_subtype_val,
+      ContinuousLinearEquiv.coe_coe, tangentSpaceOpenEquiv_openRealUnitField,
+      NormedSpace.fromTangentSpace_symm_apply]
     exact fderiv_apply_one_eq_deriv
   · have hnd : ¬ DifferentiableAt ℝ g (s : ℝ) := by
       intro hd
       apply hφ
       have hcomp : MDiffAt (g ∘ (Subtype.val : J → ℝ)) s :=
         hd.mdifferentiableAt.comp s
-          ((contMDiff_subtype_val (U := J) s).mdifferentiableAt one_ne_zero)
+          ((contMDiff_subtypeVal (U := J) s).mdifferentiableAt one_ne_zero)
       exact hcomp.congr_of_eventuallyEq heq
     rw [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hφ, ContinuousLinearMap.comp_zero,
       zero_apply, deriv_zero_of_not_differentiableAt hnd]
@@ -1263,7 +1270,7 @@ private theorem mfderiv_puncturedEuclideanIncl_apply (d : ℕ)
         (y.ofWithMetric : EuclideanSpace ℝ (Fin d))) x v = v := by
   have h1 : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) 𝓘(ℝ, EuclideanSpace ℝ (Fin d))
       (Subtype.val : puncturedEuclideanOpens d → EuclideanSpace ℝ (Fin d)) x.ofWithMetric :=
-    (contMDiff_subtype_val (U := puncturedEuclideanOpens d) x.ofWithMetric).mdifferentiableAt
+    (contMDiff_subtypeVal (U := puncturedEuclideanOpens d) x.ofWithMetric).mdifferentiableAt
       one_ne_zero
   have h2 : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) 𝓘(ℝ, EuclideanSpace ℝ (Fin d))
       (WithMetric.ofWithMetric :
@@ -1282,7 +1289,7 @@ private theorem isLocalRiemannianIsometry_puncturedEuclideanIncl (d : ℕ) :
     IsLocalRiemannianIsometry 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) 𝓘(ℝ, EuclideanSpace ℝ (Fin d))
       (fun x : WithMetric (puncturedEuclideanMetric d) ↦
         (x.ofWithMetric : EuclideanSpace ℝ (Fin d))) where
-  contMDiff := contMDiff_subtype_val.comp WithMetric.contMDiff_ofWithMetric
+  contMDiff := contMDiff_subtypeVal.comp WithMetric.contMDiff_ofWithMetric
   isInvertible_mfderiv x := ⟨ContinuousLinearEquiv.refl ℝ _,
     ContinuousLinearMap.ext fun v ↦ (mfderiv_puncturedEuclideanIncl_apply d x v).symm⟩
   inner_mfderiv x v w := by

@@ -73,6 +73,11 @@ Specializing to quadratic and fractional powers gives:
   `LatticeSobolev.one_le_two_mul_nat_mul_discreteGNConst`: exact evaluations and benchmark
   specialization
   on the unit lattice impulse `Pi.single 0 1` (`1 ≤ N`).
+
+## References
+
+* Zhentao He, Chao Ji, Yifan Tao, *Existence of normalized solutions to nonlinear Schrödinger
+  equations on lattice graphs*, arXiv:2507.01591 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

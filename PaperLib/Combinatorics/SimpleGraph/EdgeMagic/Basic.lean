@@ -22,6 +22,8 @@ All definitions and theorems are formulated universe-polymorphically on canonica
 
 ## Main declarations
 
+- **Endpoint sums & bijective total labelings**: `SimpleGraph.edgeVertexSum`,
+  `SimpleGraph.IsBijectiveTotalLabeling`, `SimpleGraph.Iso.isBijectiveTotalLabeling_pullback_iff`.
 - **Edge-magic and super edge-magic labelings**: `SimpleGraph.IsEdgeMagicLabeling`,
   `SimpleGraph.IsEdgeMagic`, `SimpleGraph.IsSuperEdgeMagicLabeling`,
   `SimpleGraph.IsSuperEdgeMagic`, together with isomorphism invariance (`Iso.isEdgeMagic_iff`,
@@ -34,27 +36,125 @@ All definitions and theorems are formulated universe-polymorphically on canonica
   `IsSuperEdgeMagicLabeling.compl_compl`, `IsSuperEdgeMagicLabeling.compl_valence_consecutive`.
 - **Induced edge sums, characteristics & consecutive-sum characterization**:
   `SimpleGraph.inducedEdgeSums`, `SimpleGraph.lowCharacteristic`, `SimpleGraph.highCharacteristic`,
+  `SimpleGraph.superEdgeMagicExtend`,
   `IsSuperEdgeMagicLabeling.inducedEdgeSums_eq_Icc`,
   `IsSuperEdgeMagicLabeling.valence_eq_add_lowCharacteristic`,
   `SimpleGraph.exists_isSuperEdgeMagicLabeling_of_inducedEdgeSums_eq_Icc`,
+  `SimpleGraph.isSuperEdgeMagicLabeling_superEdgeMagicExtend`,
+  `SimpleGraph.IsSuperEdgeMagicLabeling.exists_bijOn_consecutive`,
   `SimpleGraph.isSuperEdgeMagic_iff_exists_consecutive`,
   `SimpleGraph.isSuperEdgeMagic_iff_exists_consecutive_Ico`.
+
+## References
+
+* Yukio Takahashi, Francesc A. Muntaner-Batle, Rikio Ichishima, *Some results concerning the
+  valences of (super) edge-magic graphs*, arXiv:2306.15986 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
 
 namespace SimpleGraph
 
-/-! ### 1. Edge-Magic and Super Edge-Magic Labelings -/
+/-! ### 1. Endpoint Vertex Sums, Bijective Total Labelings, and Edge-Magic Labelings -/
+
+section EdgeVertexSum
+
+/-- Sum `fV u + fV v` of vertex labels across the two endpoints of `e = s(u, v) : Sym2 V`. -/
+@[expose]
+def edgeVertexSum {V M : Type*} [AddCommMonoid M] (fV : V → M) (e : Sym2 V) : M :=
+  Sym2.lift ⟨fun u v ↦ fV u + fV v, fun _ _ ↦ add_comm _ _⟩ e
+
+lemma edgeVertexSum_def {V M : Type*} [AddCommMonoid M] (fV : V → M) (e : Sym2 V) :
+    edgeVertexSum fV e = Sym2.lift ⟨fun u v ↦ fV u + fV v, fun _ _ ↦ add_comm _ _⟩ e := rfl
+
+@[simp]
+lemma edgeVertexSum_mk {V M : Type*} [AddCommMonoid M] (fV : V → M) (u v : V) :
+    edgeVertexSum fV s(u, v) = fV u + fV v := rfl
+
+@[simp]
+lemma edgeVertexSum_map {V W M : Type*} [AddCommMonoid M] (fV : W → M) (φ : V → W)
+    (e : Sym2 V) : edgeVertexSum fV (e.map φ) = edgeVertexSum (fV ∘ φ) e := by
+  induction e using Sym2.ind with | _ u v => rfl
+
+end EdgeVertexSum
 
 section Labelings
 
 variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 
+/-- A total labeling `f : V ⊕ G.edgeSet → ℕ` is **bijective** if it bijects
+`V ⊕ G.edgeSet` onto `{1, 2, ..., |V| + |E(G)|}`. -/
+@[nolint unusedArguments, expose]
+def IsBijectiveTotalLabeling (G : SimpleGraph V) [Finite V] [Finite G.edgeSet]
+    (f : V ⊕ G.edgeSet → ℕ) : Prop :=
+  Set.BijOn f Set.univ (Set.Icc 1 (Nat.card V + G.edgeSet.ncard))
+
+lemma isBijectiveTotalLabeling_def (G : SimpleGraph V) [Finite V] [Finite G.edgeSet]
+    (f : V ⊕ G.edgeSet → ℕ) :
+    G.IsBijectiveTotalLabeling f =
+      Set.BijOn f Set.univ (Set.Icc 1 (Nat.card V + G.edgeSet.ncard)) := rfl
+
+@[simp, grind =]
+lemma isBijectiveTotalLabeling_iff [Finite V] [Finite G.edgeSet] {f : V ⊕ G.edgeSet → ℕ} :
+    G.IsBijectiveTotalLabeling f ↔
+      Set.BijOn f Set.univ (Set.Icc 1 (Nat.card V + G.edgeSet.ncard)) := Iff.rfl
+
+section TotalLabelingAPI
+
+variable [Finite V] [Finite G.edgeSet] {f : V ⊕ G.edgeSet → ℕ}
+
+lemma IsBijectiveTotalLabeling.one_le (hf : G.IsBijectiveTotalLabeling f) (x : V ⊕ G.edgeSet) :
+    1 ≤ f x :=
+  (hf.mapsTo (Set.mem_univ x)).1
+
+lemma IsBijectiveTotalLabeling.pos (hf : G.IsBijectiveTotalLabeling f) (x : V ⊕ G.edgeSet) :
+    0 < f x :=
+  Nat.lt_of_lt_of_le Nat.zero_lt_one (hf.one_le x)
+
+lemma IsBijectiveTotalLabeling.le_card (hf : G.IsBijectiveTotalLabeling f) (x : V ⊕ G.edgeSet) :
+    f x ≤ Nat.card V + G.edgeSet.ncard :=
+  (hf.mapsTo (Set.mem_univ x)).2
+
+lemma IsBijectiveTotalLabeling.injective (hf : G.IsBijectiveTotalLabeling f) :
+    Function.Injective f :=
+  Set.injOn_univ.mp hf.injOn
+
+lemma IsBijectiveTotalLabeling.surjOn (hf : G.IsBijectiveTotalLabeling f) :
+    Set.SurjOn f Set.univ (Set.Icc 1 (Nat.card V + G.edgeSet.ncard)) :=
+  hf.2.2
+
+lemma IsBijectiveTotalLabeling.exists_eq (hf : G.IsBijectiveTotalLabeling f) {k : ℕ}
+    (h1 : 1 ≤ k) (hk : k ≤ Nat.card V + G.edgeSet.ncard) : ∃ x : V ⊕ G.edgeSet, f x = k :=
+  let ⟨x, _, hx⟩ := hf.surjOn ⟨h1, hk⟩; ⟨x, hx⟩
+
+end TotalLabelingAPI
+
+private lemma Iso.ncard_edgeSet_eq (φ : G ≃g H) : G.edgeSet.ncard = H.edgeSet.ncard := by
+  rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]; exact Nat.card_congr φ.mapEdgeSet
+
+private lemma Iso.natCard_eq (φ : G ≃g H) : Nat.card V = Nat.card W :=
+  Nat.card_congr φ.toEquiv
+
+/-- Graph isomorphisms preserve bijective total labelings under pullback. -/
+theorem Iso.isBijectiveTotalLabeling_pullback_iff [Finite V] [Finite G.edgeSet]
+    [Finite W] [Finite H.edgeSet] (φ : G ≃g H) (f : W ⊕ H.edgeSet → ℕ) :
+    G.IsBijectiveTotalLabeling (f ∘ Sum.map φ φ.mapEdgeSet) ↔ H.IsBijectiveTotalLabeling f := by
+  rw [isBijectiveTotalLabeling_iff, isBijectiveTotalLabeling_iff, φ.natCard_eq,
+    φ.ncard_edgeSet_eq]
+  let e : V ⊕ G.edgeSet ≃ W ⊕ H.edgeSet := Equiv.sumCongr φ.toEquiv φ.mapEdgeSet
+  have he : (Sum.map φ φ.mapEdgeSet : V ⊕ G.edgeSet → W ⊕ H.edgeSet) = e := rfl
+  have he' : (Sum.map φ.symm φ.mapEdgeSet.symm : W ⊕ H.edgeSet → V ⊕ G.edgeSet) = e.symm := rfl
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp (he ▸ e.bijective.bijOn_univ)⟩
+  have h' := h.comp (he' ▸ e.symm.bijective.bijOn_univ)
+  rwa [show (f ∘ Sum.map φ φ.mapEdgeSet) ∘ Sum.map φ.symm φ.mapEdgeSet.symm = f from
+    funext fun x ↦ congrArg f (by rw [he, he']; exact e.apply_symm_apply x)] at h'
+
 /-- A total labeling `f : V ⊕ G.edgeSet → ℕ` of a finite simple graph `G` is an
 **edge-magic labeling** with valence (magic sum) `k : ℕ` if `f` bijects `V ⊕ G.edgeSet` onto
 `{1, ..., |V| + |E|}` and satisfies `f (.inl u) + f (.inl v) + f (.inr ⟨s(u, v), h⟩) = k` for every
 edge `u ~ v`. -/
+@[expose]
 def IsEdgeMagicLabeling (G : SimpleGraph V) [Fintype V] (f : V ⊕ G.edgeSet → ℕ) (k : ℕ) : Prop :=
   Set.BijOn f Set.univ (Set.Icc 1 (Fintype.card V + G.edgeSet.ncard)) ∧
     ∀ u v (h : G.Adj u v), f (.inl u) + f (.inl v) + f (.inr ⟨s(u, v), h⟩) = k
@@ -79,17 +179,22 @@ variable [Fintype V] {f : V ⊕ G.edgeSet → ℕ} {k k₁ k₂ : ℕ}
 lemma IsEdgeMagicLabeling.bijOn (hf : G.IsEdgeMagicLabeling f k) :
     Set.BijOn f Set.univ (Set.Icc 1 (Fintype.card V + G.edgeSet.ncard)) := hf.1
 
+lemma IsEdgeMagicLabeling.isBijectiveTotalLabeling (hf : G.IsEdgeMagicLabeling f k) :
+    G.IsBijectiveTotalLabeling f := by
+  rw [isBijectiveTotalLabeling_iff, Nat.card_eq_fintype_card]; exact hf.1
+
 lemma IsEdgeMagicLabeling.one_le (hf : G.IsEdgeMagicLabeling f k) (x : V ⊕ G.edgeSet) :
-    1 ≤ f x := (hf.1.mapsTo (Set.mem_univ x)).1
+    1 ≤ f x := hf.isBijectiveTotalLabeling.one_le x
 
 lemma IsEdgeMagicLabeling.pos (hf : G.IsEdgeMagicLabeling f k) (x : V ⊕ G.edgeSet) :
-    0 < f x := Nat.lt_of_lt_of_le Nat.zero_lt_one (hf.one_le x)
+    0 < f x := hf.isBijectiveTotalLabeling.pos x
 
 lemma IsEdgeMagicLabeling.le_card_add_ncard (hf : G.IsEdgeMagicLabeling f k) (x : V ⊕ G.edgeSet) :
-    f x ≤ Fintype.card V + G.edgeSet.ncard := (hf.1.mapsTo (Set.mem_univ x)).2
+    f x ≤ Fintype.card V + G.edgeSet.ncard := by
+  rw [← Nat.card_eq_fintype_card]; exact hf.isBijectiveTotalLabeling.le_card x
 
 lemma IsEdgeMagicLabeling.injective (hf : G.IsEdgeMagicLabeling f k) : Function.Injective f :=
-    Set.injOn_univ.mp hf.1.injOn
+  hf.isBijectiveTotalLabeling.injective
 
 lemma IsEdgeMagicLabeling.surjOn (hf : G.IsEdgeMagicLabeling f k) :
     Set.SurjOn f Set.univ (Set.Icc 1 (Fintype.card V + G.edgeSet.ncard)) := hf.1.2.2
@@ -107,9 +212,6 @@ lemma IsEdgeMagicLabeling.valence_unique (hne : G.edgeSet.Nonempty)
   induction e using Sym2.ind with | _ u v => exact (h₁.edge_sum he).symm.trans (h₂.edge_sum he)
 
 end EdgeMagicAPI
-
-private lemma Iso.ncard_edgeSet_eq (φ : G ≃g H) : G.edgeSet.ncard = H.edgeSet.ncard := by
-  rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]; exact Nat.card_congr φ.mapEdgeSet
 
 private lemma Iso.card_add_ncard_eq [Fintype V] [Fintype W] (φ : G ≃g H) :
     Fintype.card V + G.edgeSet.ncard = Fintype.card W + H.edgeSet.ncard := by
@@ -146,6 +248,7 @@ theorem Iso.isEdgeMagicLabeling_comp [Fintype V] [Fintype W] (φ : G ≃g H)
 
 /-- A finite simple graph `G` is **edge-magic** if it admits an edge-magic labeling for some
 valence `k : ℕ`. -/
+@[expose]
 def IsEdgeMagic (G : SimpleGraph V) [Fintype V] : Prop := ∃ f k, G.IsEdgeMagicLabeling f k
 
 lemma isEdgeMagic_def (G : SimpleGraph V) [Fintype V] :
@@ -164,6 +267,7 @@ theorem Iso.isEdgeMagic_iff [Fintype V] [Fintype W] (φ : G ≃g H) :
 
 /-- An edge-magic labeling `f : V ⊕ G.edgeSet → ℕ` of a finite simple graph `G` with valence `k`
 is **super edge-magic** if every vertex receives a label in `{1, ..., |V|}`. -/
+@[expose]
 def IsSuperEdgeMagicLabeling (G : SimpleGraph V) [Fintype V] (f : V ⊕ G.edgeSet → ℕ) (k : ℕ) :
     Prop := G.IsEdgeMagicLabeling f k ∧ ∀ v, f (.inl v) ≤ Fintype.card V
 
@@ -252,6 +356,7 @@ theorem Iso.isSuperEdgeMagicLabeling_comp [Fintype V] [Fintype W] (φ : G ≃g H
 
 /-- A finite simple graph `G` is **super edge-magic** if it admits a super edge-magic labeling for
 some valence `k : ℕ`. -/
+@[expose]
 def IsSuperEdgeMagic (G : SimpleGraph V) [Fintype V] : Prop :=
   ∃ f k, G.IsSuperEdgeMagicLabeling f k
 
@@ -484,11 +589,8 @@ lemma inducedEdgeSums_subset_Icc [Fintype V] {f : V → ℕ}
   have hne : f u ≠ f v := fun h ↦ huv.ne (Set.injOn_univ.mp hf.injOn h)
   exact ⟨by omega, by omega⟩
 
-private def edgeSumOfVertex (f : V → ℕ) (e : G.edgeSet) : ℕ :=
-  Sym2.lift ⟨fun u v ↦ f u + f v, fun _ _ ↦ Nat.add_comm _ _⟩ e.1
-
-private lemma range_edgeSumOfVertex (G : SimpleGraph V) (f : V → ℕ) :
-    Set.range (edgeSumOfVertex (G := G) f) = G.inducedEdgeSums f :=
+private lemma range_edgeVertexSum (G : SimpleGraph V) (f : V → ℕ) :
+    Set.range (fun e : G.edgeSet ↦ edgeVertexSum f e.val) = G.inducedEdgeSums f :=
   Set.ext fun _ ↦ ⟨fun ⟨⟨e, he⟩, hs⟩ ↦ by
       subst hs; induction e using Sym2.ind with | _ u v => exact ⟨u, v, he, rfl⟩,
     fun ⟨u, v, huv, hs⟩ ↦ ⟨⟨s(u, v), huv⟩, hs⟩⟩
@@ -496,7 +598,7 @@ private lemma range_edgeSumOfVertex (G : SimpleGraph V) (f : V → ℕ) :
 /-- The number of distinct induced edge sums is at most `|E(G)|`. -/
 lemma inducedEdgeSums_ncard_le_edgeSet_ncard [Finite V] (f : V → ℕ) :
     (G.inducedEdgeSums f).ncard ≤ G.edgeSet.ncard := by
-  rw [← range_edgeSumOfVertex, ← Set.image_univ]
+  rw [← range_edgeVertexSum, ← Set.image_univ]
   exact (Set.ncard_image_le (Set.toFinite _)).trans_eq (by rw [Set.ncard_univ, Nat.card_coe_set_eq])
 
 /-- The **low characteristic** of a vertex labeling `f : V → ℕ` is the minimum induced edge sum
@@ -557,6 +659,21 @@ lemma IsSuperEdgeMagicLabeling.valence_ge_card_add_ncard_add_three [Fintype V]
     have := hf.1.edge_sum (u := u) (v := v) heG
     change f (.inr ⟨s(u, v), heG⟩) = Fintype.card V + G.edgeSet.ncard at he; omega
 
+/-- For a super edge-magic labeling on a graph with at least one edge, the valence satisfies
+`k ≤ 3 * |V|`. -/
+lemma IsSuperEdgeMagicLabeling.valence_le_three_mul_card [Fintype V]
+    {f : V ⊕ G.edgeSet → ℕ} {k : ℕ} (hne : G.edgeSet.Nonempty)
+    (hf : G.IsSuperEdgeMagicLabeling f k) : k ≤ 3 * Fintype.card V := by
+  have hpos : 0 < G.edgeSet.ncard := hne.ncard_pos (Set.toFinite _)
+  obtain ⟨⟨e, heG⟩, _, he⟩ := hf.bijOn_edge.2.2 ⟨le_rfl, by omega⟩
+  induction e using Sym2.ind with | _ u v =>
+    have hu : f (.inl u) ≤ Fintype.card V := hf.vertex_le_card u
+    have hv : f (.inl v) ≤ Fintype.card V := hf.vertex_le_card v
+    have hneq : f (.inl u) ≠ f (.inl v) :=
+      fun h ↦ G.ne_of_adj heG (Sum.inl.inj (hf.1.injective h))
+    have := hf.1.edge_sum (u := u) (v := v) heG
+    change f (.inr ⟨s(u, v), heG⟩) = Fintype.card V + 1 at he; omega
+
 /-- The induced edge sums of a super edge-magic labeling form the exact consecutive interval
 `[k - (|V| + |E|), k - (|V| + 1)]`. -/
 theorem IsSuperEdgeMagicLabeling.inducedEdgeSums_eq_Icc [Fintype V]
@@ -615,6 +732,62 @@ lemma IsSuperEdgeMagicLabeling.ncard_inducedEdgeSums [Fintype V]
   have := hf.valence_ge_card_add_ncard_add_three hne; have := hne.ncard_pos (Set.toFinite _)
   rw [hf.inducedEdgeSums_eq_Icc hne, Set.ncard_Icc_nat]; omega
 
+/-- Canonical extension of a vertex labeling `fV : V → ℕ` to a total labeling of `G` with magic
+constant `Nat.card V + G.edgeSet.ncard + s`. -/
+@[expose]
+noncomputable def superEdgeMagicExtend (G : SimpleGraph V) (fV : V → ℕ) (s : ℕ) :
+    V ⊕ G.edgeSet → ℕ :=
+  Sum.elim fV (fun e ↦ Nat.card V + G.edgeSet.ncard + s - edgeVertexSum fV e.val)
+
+lemma superEdgeMagicExtend_def (G : SimpleGraph V) (fV : V → ℕ) (s : ℕ) :
+    G.superEdgeMagicExtend fV s =
+      Sum.elim fV (fun e ↦ Nat.card V + G.edgeSet.ncard + s - edgeVertexSum fV e.val) := rfl
+
+@[simp]
+lemma superEdgeMagicExtend_inl (G : SimpleGraph V) (fV : V → ℕ) (s : ℕ) (v : V) :
+    G.superEdgeMagicExtend fV s (Sum.inl v) = fV v := rfl
+
+@[simp]
+lemma superEdgeMagicExtend_inr (G : SimpleGraph V) (fV : V → ℕ) (s : ℕ) (e : G.edgeSet) :
+    G.superEdgeMagicExtend fV s (Sum.inr e) =
+      Nat.card V + G.edgeSet.ncard + s - edgeVertexSum fV e.val := rfl
+
+/-- **Figueroa-Centeno--Ichishima--Muntaner-Batle extension**: if `fV` bijects `V` onto
+`{1, ..., Fintype.card V}` and `e ↦ edgeVertexSum fV e.1` bijects `G.edgeSet` onto
+`Set.Ico s (s + G.edgeSet.ncard)`, then `G.superEdgeMagicExtend fV s` is a super edge-magic
+labeling with valence `Fintype.card V + G.edgeSet.ncard + s`. -/
+theorem isSuperEdgeMagicLabeling_superEdgeMagicExtend [Fintype V]
+    {fV : V → ℕ} {s : ℕ} (hfV : Set.BijOn fV Set.univ (Set.Icc 1 (Fintype.card V)))
+    (hs : Set.BijOn (fun e : G.edgeSet ↦ edgeVertexSum fV e.val) Set.univ
+      (Set.Ico s (s + G.edgeSet.ncard))) :
+    G.IsSuperEdgeMagicLabeling (G.superEdgeMagicExtend fV s)
+      (Fintype.card V + G.edgeSet.ncard + s) := by
+  let p := Fintype.card V
+  let q := G.edgeSet.ncard
+  let c := p + q + s
+  have hp : p = Nat.card V := Nat.card_eq_fintype_card.symm
+  have hbij_e : Set.BijOn (fun e : G.edgeSet ↦ G.superEdgeMagicExtend fV s (.inr e)) Set.univ
+      (Set.Icc (p + 1) (p + q)) := by
+    refine ⟨fun e _ ↦ ?_, fun e₁ _ e₂ _ h ↦ ?_, fun k ⟨hk1, hk2⟩ ↦ ?_⟩
+    · have he := hs.mapsTo (Set.mem_univ e); rw [Set.mem_Ico] at he
+      dsimp only; rw [superEdgeMagicExtend_inr, ← hp]; exact ⟨by omega, by omega⟩
+    · have he₁ := (hs.mapsTo (Set.mem_univ e₁)).2
+      have he₂ := (hs.mapsTo (Set.mem_univ e₂)).2
+      simp only [superEdgeMagicExtend_inr, ← hp] at h
+      exact hs.injOn (Set.mem_univ e₁) (Set.mem_univ e₂) (by omega)
+    · obtain ⟨e, _, he⟩ := hs.surjOn (show c - k ∈ Set.Ico s (s + q) by
+        rw [Set.mem_Ico]; exact ⟨by omega, by omega⟩)
+      refine ⟨e, Set.mem_univ _, ?_⟩
+      dsimp only; rw [superEdgeMagicExtend_inr, ← hp]; dsimp only at he; omega
+  have hF_eq : G.superEdgeMagicExtend fV s =
+      Sum.elim fV (fun e ↦ G.superEdgeMagicExtend fV s (.inr e)) := by
+    funext x; cases x <;> rfl
+  refine ⟨⟨hF_eq ▸ bijOn_sum_Icc hfV hbij_e, fun u v huv ↦ ?_⟩,
+    fun v ↦ (hfV.mapsTo (Set.mem_univ v)).2⟩
+  have he := (hs.mapsTo (Set.mem_univ ⟨s(u, v), G.mem_edgeSet.mpr huv⟩)).2
+  simp only [edgeVertexSum_mk] at he
+  simp only [superEdgeMagicExtend_inl, superEdgeMagicExtend_inr, edgeVertexSum_mk, ← hp]; omega
+
 /-- **Figueroa-Centeno--Ichishima--Muntaner-Batle (2001) extension**: if `G` has at least one edge,
 `f : V → ℕ` bijects `V` onto `{1, ..., |V|}`, and `G.inducedEdgeSums f = {s, ..., s + |E| - 1}`,
 then `f` extends uniquely to a super edge-magic labeling `F` of `G` with valence
@@ -626,40 +799,70 @@ theorem exists_isSuperEdgeMagicLabeling_of_inducedEdgeSums_eq_Icc [Fintype V]
     ∃! F : V ⊕ G.edgeSet → ℕ,
       F ∘ .inl = f ∧ G.IsSuperEdgeMagicLabeling F (Fintype.card V + G.edgeSet.ncard + s) := by
   have hpos : 0 < G.edgeSet.ncard := hne.ncard_pos (Set.toFinite _)
-  set k := Fintype.card V + G.edgeSet.ncard + s
-  let F : V ⊕ G.edgeSet → ℕ := Sum.elim f (fun e ↦ k - edgeSumOfVertex f e)
-  have hsum_mem : ∀ e : G.edgeSet, edgeSumOfVertex f e ∈ Set.Icc s (s + G.edgeSet.ncard - 1) :=
-    fun e ↦ hsums ▸ range_edgeSumOfVertex G f ▸ ⟨e, rfl⟩
-  have hsurj_e : Set.SurjOn (edgeSumOfVertex (G := G) f) Set.univ
-      (Set.Icc s (s + G.edgeSet.ncard - 1)) := fun y hy ↦ by
-    rw [← hsums, ← range_edgeSumOfVertex] at hy; obtain ⟨e, rfl⟩ := hy; exact ⟨e, trivial, rfl⟩
-  have hinj_e : Function.Injective (edgeSumOfVertex (G := G) f) := by
-    have hcard : (edgeSumOfVertex (G := G) f '' (Set.univ : Set G.edgeSet)).ncard =
-        (Set.univ : Set G.edgeSet).ncard := by
-      rw [Set.image_univ, range_edgeSumOfVertex, hsums, Set.ncard_Icc_nat, Set.ncard_univ,
-        Nat.card_coe_set_eq]; omega
-    exact Set.injOn_univ.mp (Set.injOn_of_ncard_image_eq hcard (Set.toFinite _))
-  have hbij_e : Set.BijOn (fun e : G.edgeSet ↦ k - edgeSumOfVertex f e) Set.univ
-      (Set.Icc (Fintype.card V + 1) (Fintype.card V + G.edgeSet.ncard)) := by
-    refine ⟨fun e _ ↦ ?_, fun e₁ _ e₂ _ h ↦ ?_, fun y ⟨hy1, hy2⟩ ↦ ?_⟩
-    · have h1 := (hsum_mem e).1; have h2 := (hsum_mem e).2; dsimp only; exact ⟨by omega, by omega⟩
-    · have h1 := (hsum_mem e₁).2; have h2 := (hsum_mem e₂).2; dsimp only at h
-      exact hinj_e (by omega)
-    · obtain ⟨e, _, he⟩ := hsurj_e (show k - y ∈ _ from ⟨by omega, by omega⟩)
-      exact ⟨e, trivial, by dsimp only; omega⟩
-  have hF : G.IsSuperEdgeMagicLabeling F k := by
-    refine ⟨⟨bijOn_sum_Icc hf hbij_e, fun u v huv ↦ ?_⟩, fun v ↦ (hf.mapsTo trivial).2⟩
-    have : f u + f v ≤ s + G.edgeSet.ncard - 1 := (hsum_mem ⟨s(u, v), huv⟩).2
-    change f u + f v + (k - (f u + f v)) = k; omega
-  refine ⟨F, ⟨rfl, hF⟩, fun F' ⟨hF'v, hF'm⟩ ↦ funext fun x ↦ ?_⟩
+  have hIco : G.inducedEdgeSums f = Set.Ico s (s + G.edgeSet.ncard) := by
+    rw [hsums]; ext x; simp only [Set.mem_Icc, Set.mem_Ico]; omega
+  have hs : Set.BijOn (fun e : G.edgeSet ↦ edgeVertexSum f e.val) Set.univ
+      (Set.Ico s (s + G.edgeSet.ncard)) := by
+    have hinj : Function.Injective (fun e : G.edgeSet ↦ edgeVertexSum f e.val) := by
+      have hcard : ((fun e : G.edgeSet ↦ edgeVertexSum f e.val) '' Set.univ).ncard =
+          (Set.univ : Set G.edgeSet).ncard := by
+        rw [Set.image_univ, range_edgeVertexSum, hsums, Set.ncard_Icc_nat, Set.ncard_univ,
+          Nat.card_coe_set_eq]; omega
+      exact Set.injOn_univ.mp (Set.injOn_of_ncard_image_eq hcard (Set.toFinite _))
+    refine ⟨fun e _ ↦ hIco ▸ range_edgeVertexSum G f ▸ ⟨e, rfl⟩, Set.injOn_univ.mpr hinj,
+      fun y hy ↦ ?_⟩
+    rw [← hIco, ← range_edgeVertexSum] at hy; obtain ⟨e, rfl⟩ := hy; exact ⟨e, trivial, rfl⟩
+  have hF : G.IsSuperEdgeMagicLabeling (G.superEdgeMagicExtend f s)
+      (Fintype.card V + G.edgeSet.ncard + s) :=
+    G.isSuperEdgeMagicLabeling_superEdgeMagicExtend hf hs
+  refine ⟨G.superEdgeMagicExtend f s, ⟨rfl, hF⟩, fun F' ⟨hF'v, hF'm⟩ ↦ funext fun x ↦ ?_⟩
   cases x with
   | inl v => exact congrFun hF'v v
   | inr e =>
     rcases e with ⟨e, heG⟩
     induction e using Sym2.ind with | _ u v =>
       have := hF'm.1.edge_sum (u := u) (v := v) heG; have := hF.1.edge_sum (u := u) (v := v) heG
-      have : F' (.inl u) = F (.inl u) := congrFun hF'v u
-      have : F' (.inl v) = F (.inl v) := congrFun hF'v v; omega
+      have : F' (.inl u) = G.superEdgeMagicExtend f s (.inl u) := congrFun hF'v u
+      have : F' (.inl v) = G.superEdgeMagicExtend f s (.inl v) := congrFun hF'v v
+      omega
+
+/-- Every super edge-magic labeling `f` with valence `k` on a non-edgeless graph arises via
+`superEdgeMagicExtend` with consecutive edge vertex sums starting at `s = k - (|V| + |E|)`. -/
+theorem IsSuperEdgeMagicLabeling.exists_bijOn_consecutive [Fintype V]
+    {f : V ⊕ G.edgeSet → ℕ} {k : ℕ} (hne : G.edgeSet.Nonempty)
+    (hf : G.IsSuperEdgeMagicLabeling f k) :
+    ∃ s : ℕ, k = Fintype.card V + G.edgeSet.ncard + s ∧
+      Set.BijOn (f ∘ .inl) Set.univ (Set.Icc 1 (Fintype.card V)) ∧
+      Set.BijOn (fun e : G.edgeSet ↦ edgeVertexSum (f ∘ .inl) e.val) Set.univ
+        (Set.Ico s (s + G.edgeSet.ncard)) := by
+  have hpos : 0 < G.edgeSet.ncard := hne.ncard_pos (Set.toFinite _)
+  have hk := hf.valence_ge_card_add_ncard_add_three hne
+  let s := k - (Fintype.card V + G.edgeSet.ncard)
+  refine ⟨s, by omega, hf.bijOn_vertex, ?_⟩
+  refine ⟨fun e _ ↦ ?_, fun e₁ _ e₂ _ hsum ↦ ?_, fun m hm ↦ ?_⟩
+  · have he := hf.bijOn_edge.mapsTo (Set.mem_univ e)
+    rcases e with ⟨e, heG⟩
+    induction e using Sym2.ind with | _ u v =>
+      have hsum := hf.1.edge_sum (u := u) (v := v) heG
+      simp only [Set.mem_Ico, Function.comp_apply, edgeVertexSum_mk] at he ⊢
+      rw [Set.mem_Icc] at he; exact ⟨by omega, by omega⟩
+  · rcases e₁ with ⟨e₁, he₁⟩; rcases e₂ with ⟨e₂, he₂⟩
+    induction e₁ using Sym2.ind with | _ u₁ v₁ =>
+    induction e₂ using Sym2.ind with | _ u₂ v₂ =>
+      have hs1 := hf.1.edge_sum (u := u₁) (v := v₁) he₁
+      have hs2 := hf.1.edge_sum (u := u₂) (v := v₂) he₂
+      simp only [Function.comp_apply, edgeVertexSum_mk] at hsum
+      exact hf.bijOn_edge.injOn (Set.mem_univ _) (Set.mem_univ _) (by
+        change f (.inr ⟨s(u₁, v₁), he₁⟩) = f (.inr ⟨s(u₂, v₂), he₂⟩); omega)
+  · rw [Set.mem_Ico] at hm
+    obtain ⟨⟨e, heG⟩, _, he⟩ := hf.bijOn_edge.surjOn
+      (show k - m ∈ Set.Icc (Fintype.card V + 1) (Fintype.card V + G.edgeSet.ncard) from
+        ⟨by omega, by omega⟩)
+    induction e using Sym2.ind with | _ u v =>
+      have hsum := hf.1.edge_sum (u := u) (v := v) heG
+      change f (.inr ⟨s(u, v), heG⟩) = k - m at he
+      exact ⟨⟨s(u, v), heG⟩, Set.mem_univ _, by
+        simp only [Function.comp_apply, edgeVertexSum_mk]; omega⟩
 
 /-- **Figueroa-Centeno--Ichishima--Muntaner-Batle (2001) consecutive-sum characterization**: a
 finite simple graph with at least one edge is super edge-magic if and only if some bijective
@@ -705,19 +908,20 @@ theorem isSuperEdgeMagic_iff_exists_consecutive_Ico [Fintype V] :
     · rintro ⟨F, _, hF⟩
       exact ⟨F ∘ .inl, 0, hF.bijOn_vertex, by rw [hsums_emp, hq, add_zero, Set.Ico_self]⟩
     · rintro ⟨f, _, hf, -⟩
-      let F : V ⊕ G.edgeSet → ℕ := Sum.elim f (fun e ↦ (Set.notMem_empty e.1 (hemp ▸ e.2)).elim)
+      let F : V ⊕ G.edgeSet → ℕ :=
+        Sum.elim f (fun e ↦ (Set.notMem_empty e.val (hemp ▸ e.property)).elim)
       refine ⟨F, 0, ⟨⟨?_, fun u v huv ↦ (Set.notMem_empty s(u, v) (hemp ▸ huv)).elim⟩,
         fun v ↦ (hf.mapsTo trivial).2⟩⟩
       rw [hq, add_zero]
       refine ⟨?_, ?_, fun y hy ↦ ?_⟩
       · rintro (v | e) _
         · exact hf.mapsTo trivial
-        · exact (Set.notMem_empty e.1 (hemp ▸ e.2)).elim
+        · exact (Set.notMem_empty e.val (hemp ▸ e.property)).elim
       · rintro (v₁ | e₁) _ (v₂ | e₂) _ hxy
         · exact congrArg Sum.inl (hf.injOn trivial trivial hxy)
-        · exact (Set.notMem_empty e₂.1 (hemp ▸ e₂.2)).elim
-        · exact (Set.notMem_empty e₁.1 (hemp ▸ e₁.2)).elim
-        · exact (Set.notMem_empty e₁.1 (hemp ▸ e₁.2)).elim
+        · exact (Set.notMem_empty e₂.val (hemp ▸ e₂.property)).elim
+        · exact (Set.notMem_empty e₁.val (hemp ▸ e₁.property)).elim
+        · exact (Set.notMem_empty e₁.val (hemp ▸ e₁.property)).elim
       · obtain ⟨v, _, hv⟩ := hf.2.2 hy
         exact ⟨.inl v, trivial, hv⟩
 

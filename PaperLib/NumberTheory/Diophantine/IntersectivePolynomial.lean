@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import Mathlib.NumberTheory.LegendreSymbol.Basic
 import Mathlib.Topology.Order.LiminfLimsup
+import TauCeti.MeasureTheory.Measure.AddCircle
 
 /-!
 # Intersective Polynomials, Minimal Intersectivity, and the Kamae–Mendès France Criterion
@@ -42,6 +43,11 @@ polynomials of degree at least one by modular solvability modulo every integer $
   `Polynomial.isMinimallyIntersective_berendBilu_example`: Sárközy–Furstenberg for squares,
   minimal-intersectivity failure for $X^2$, mod-$3$ obstruction for $X^2 - 2$, and the
   Berend–Bilu minimally intersective sextic $(X^2 - 13)(X^2 - 17)(X^2 - 221)$.
+
+## References
+
+* Bhawesh Mishra, *Minimally Intersective Polynomials with Arbitrarily Many Quadratic Factors*,
+  arXiv:2102.09129 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -283,54 +289,48 @@ namespace Polynomial
 
 section KamaeMendesFranceProof
 
-private lemma integral_fourier_unitAddCircle (h : ℤ) :
-    ∫ θ : UnitAddCircle, @fourier 1 h θ ∂AddCircle.haarAddCircle =
-      if h = 0 then (1 : ℂ) else 0 := by
-  let _ : Fact (0 < (1 : ℝ)) := ⟨one_pos⟩
-  have hc := congr_fun (fourierCoeff_fourier (T := (1 : ℝ)) h) 0
-  have hL : fourierCoeff (@fourier 1 h) 0 =
-      ∫ θ : UnitAddCircle, @fourier 1 h θ ∂AddCircle.haarAddCircle := by simp [fourierCoeff]
-  rw [hL] at hc; rw [hc, Pi.single_apply]; congr 1; exact propext eq_comm
-
 private lemma norm_sq_sum_fourier_eq {ι : Type*} (s : Finset ι) (a : ι → ℤ) (c : ι → ℂ)
     (θ : UnitAddCircle) :
-    ((‖∑ i ∈ s, c i * @fourier 1 (a i) θ‖ ^ 2 : ℝ) : ℂ) =
-      ∑ i ∈ s, ∑ j ∈ s, c i * star (c j) * @fourier 1 (a i - a j) θ := by
-  have hmc := (Complex.mul_conj (∑ i ∈ s, c i * @fourier 1 (a i) θ)).symm
+    ((‖∑ i ∈ s, c i * @AddCircle.fourier 1 (a i) θ‖ ^ 2 : ℝ) : ℂ) =
+      ∑ i ∈ s, ∑ j ∈ s, c i * star (c j) * @AddCircle.fourier 1 (a i - a j) θ := by
+  have hmc := (Complex.mul_conj (∑ i ∈ s, c i * @AddCircle.fourier 1 (a i) θ)).symm
   rw [← Complex.normSq_eq_norm_sq, hmc, ← Complex.star_def, star_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun i _ ↦ ?_; rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [star_mul, Complex.star_def, ← fourier_neg, show a i - a j = a i + -a j by ring, fourier_add]
+  rw [star_mul, Complex.star_def, ← AddCircle.fourier_neg, show a i - a j =
+      a i + -a j by ring, AddCircle.fourier_add]
   ring
 
 private noncomputable def trigDensity (S : Finset ℤ) (θ : UnitAddCircle) : ℝ :=
-  (S.card : ℝ)⁻¹ * ‖∑ t ∈ S, @fourier 1 t θ‖ ^ 2
+  (S.card : ℝ)⁻¹ * ‖∑ t ∈ S, @AddCircle.fourier 1 t θ‖ ^ 2
 
 private lemma continuous_trigDensity (S : Finset ℤ) : Continuous (trigDensity S) := by
   unfold trigDensity; fun_prop
 
 private lemma integral_trigDensity_mul_fourier (S : Finset ℤ) (h : ℤ) :
-    ∫ θ : UnitAddCircle, (trigDensity S θ : ℂ) * @fourier 1 h θ ∂AddCircle.haarAddCircle =
+    ∫ θ : UnitAddCircle, (trigDensity S θ : ℂ) * @AddCircle.fourier 1 h θ ∂AddCircle.haarAddCircle =
       (S.card : ℂ)⁻¹ * ∑ t₁ ∈ S, ∑ t₂ ∈ S, if t₁ - t₂ + h = 0 then (1 : ℂ) else 0 := by
   let _ : Fact (0 < (1 : ℝ)) := ⟨one_pos⟩
-  have hfun : (fun θ : UnitAddCircle ↦ (trigDensity S θ : ℂ) * @fourier 1 h θ) =
-      fun θ ↦ (S.card : ℂ)⁻¹ * ∑ t₁ ∈ S, ∑ t₂ ∈ S, @fourier 1 (t₁ - t₂ + h) θ := by
+  have hfun : (fun θ : UnitAddCircle ↦ (trigDensity S θ : ℂ) * @AddCircle.fourier 1 h θ) =
+      fun θ ↦ (S.card : ℂ)⁻¹ * ∑ t₁ ∈ S, ∑ t₂ ∈ S, @AddCircle.fourier 1 (t₁ - t₂ + h) θ := by
     ext θ; dsimp only [trigDensity]
     rw [Complex.ofReal_mul, Complex.ofReal_inv, Complex.ofReal_natCast, mul_assoc]; congr 1
     have hnorm := norm_sq_sum_fourier_eq S id (fun _ ↦ (1 : ℂ)) θ
     simp only [id_eq, one_mul, star_one] at hnorm
     rw [hnorm, Finset.sum_mul]
     refine Finset.sum_congr rfl fun t₁ _ ↦ ?_; rw [Finset.sum_mul]
-    exact Finset.sum_congr rfl fun t₂ _ ↦ (fourier_add).symm
+    exact Finset.sum_congr rfl fun t₂ _ ↦ (AddCircle.fourier_add).symm
   rw [hfun, MeasureTheory.integral_const_mul]; congr 1
   have hint (t₁ t₂ : ℤ) : MeasureTheory.Integrable
-      (fun θ : UnitAddCircle ↦ @fourier 1 (t₁ - t₂ + h) θ) AddCircle.haarAddCircle :=
-    ((fourier _).continuous).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+      (fun θ : UnitAddCircle ↦ @AddCircle.fourier 1 (t₁ - t₂ + h) θ) AddCircle.haarAddCircle :=
+    ((AddCircle.fourier _).continuous).integrable_of_hasCompactSupport
+        (HasCompactSupport.of_compactSpace _)
   rw [MeasureTheory.integral_finsetSum _ fun t₁ _ ↦
     MeasureTheory.integrable_finsetSum _ fun t₂ _ ↦ hint t₁ t₂]
   refine Finset.sum_congr rfl fun t₁ _ ↦ ?_
   rw [MeasureTheory.integral_finsetSum _ fun t₂ _ ↦ hint t₁ t₂]
-  exact Finset.sum_congr rfl fun t₂ _ ↦ integral_fourier_unitAddCircle (t₁ - t₂ + h)
+  exact Finset.sum_congr rfl fun t₂ _ ↦
+    AddCircle.integral_fourier_haarAddCircle (T := (1 : ℝ)) (t₁ - t₂ + h)
 
 private noncomputable def trigMeasure (S : Finset ℤ) (hS : S.Nonempty) :
     MeasureTheory.ProbabilityMeasure UnitAddCircle :=
@@ -342,7 +342,7 @@ private noncomputable def trigMeasure (S : Finset ℤ) (hS : S.Nonempty) :
         (HasCompactSupport.of_compactSpace _)
     have h1 : ∫ θ : UnitAddCircle, trigDensity S θ ∂AddCircle.haarAddCircle = 1 := by
       have h0 := integral_trigDensity_mul_fourier S 0
-      simp only [fourier_zero, mul_one, add_zero, sub_eq_zero] at h0
+      simp only [AddCircle.fourier_zero, mul_one, add_zero, sub_eq_zero] at h0
       have hsum : (∑ t₁ ∈ S, ∑ t₂ ∈ S, if t₁ = t₂ then (1 : ℂ) else 0) = (S.card : ℂ) := by simp
       rw [hsum, inv_mul_cancel₀ (Nat.cast_ne_zero.mpr hS.card_pos.ne'),
         integral_complex_ofReal] at h0
@@ -367,7 +367,8 @@ private lemma integral_trigMeasure_eq {E : Type*} [NormedAddCommGroup E] [Normed
 
 private lemma integral_trigMeasure_fourier_eq_zero {S : Finset ℤ} (hS : S.Nonempty) {h : ℤ}
     (hh : ∀ t₁ ∈ S, ∀ t₂ ∈ S, t₁ - t₂ ≠ h) :
-    ∫ θ : UnitAddCircle, @fourier 1 h θ ∂(trigMeasure S hS : MeasureTheory.Measure UnitAddCircle) =
+    ∫ θ : UnitAddCircle, @AddCircle.fourier 1 h θ ∂(trigMeasure S hS : MeasureTheory.Measure
+        UnitAddCircle) =
       0 := by
   rw [integral_trigMeasure_eq S hS]
   simp_rw [Complex.real_smul]; rw [integral_trigDensity_mul_fourier S h]
@@ -377,7 +378,7 @@ private lemma integral_trigMeasure_fourier_eq_zero {S : Finset ℤ} (hS : S.None
   rw [hzero, mul_zero]
 
 private noncomputable def fejerKernel (M : ℕ) (θ : UnitAddCircle) : ℝ :=
-  ((M : ℝ) ^ 2)⁻¹ * ‖∑ m ∈ Finset.range M, @fourier 1 (m : ℤ) θ‖ ^ 2
+  ((M : ℝ) ^ 2)⁻¹ * ‖∑ m ∈ Finset.range M, @AddCircle.fourier 1 (m : ℤ) θ‖ ^ 2
 
 private lemma fejerKernel_integral_ge {S : Finset ℤ} (hS : S.Nonempty) {N M : ℕ}
     (hsub : S ⊆ Finset.Icc (-(N : ℤ)) (N : ℤ)) (hM : 1 ≤ M) :
@@ -402,29 +403,33 @@ private lemma fejerKernel_integral_ge {S : Finset ℤ} (hS : S.Nonempty) {N M : 
       simpa [c] using Finset.sum_fiberwise_of_maps_to (f := fun _ ↦ (1 : ℕ)) hmaps
     rw [← Nat.cast_sum, hnat, Finset.card_product, Finset.card_range, Nat.cast_mul]
   have hprod_eq (θ : UnitAddCircle) :
-      (∑ t ∈ S, @fourier 1 t θ) * (∑ m ∈ Finset.range M, @fourier 1 (m : ℤ) θ) =
-        ∑ s ∈ I_SM, (c s : ℂ) * @fourier 1 s θ := by
+      (∑ t ∈ S, @AddCircle.fourier 1 t θ) * (∑ m ∈ Finset.range M, @AddCircle.fourier 1 (m : ℤ) θ) =
+        ∑ s ∈ I_SM, (c s : ℂ) * @AddCircle.fourier 1 s θ := by
     rw [Finset.sum_mul]; simp_rw [Finset.mul_sum]; rw [← Finset.sum_product']
     have hfib := Finset.sum_fiberwise_of_maps_to
-      (f := fun p : ℤ × ℕ ↦ @fourier 1 (p.1 + (p.2 : ℤ)) θ) hmaps
-    rw [Finset.sum_congr rfl fun x _ ↦ (fourier_add).symm, ← hfib]
+      (f := fun p : ℤ × ℕ ↦ @AddCircle.fourier 1 (p.1 + (p.2 : ℤ)) θ) hmaps
+    rw [Finset.sum_congr rfl fun x _ ↦ (AddCircle.fourier_add).symm, ← hfib]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     rw [Finset.sum_congr rfl fun x hx ↦ by rw [(Finset.mem_filter.mp hx).2],
       Finset.sum_const, nsmul_eq_mul]
   have hint_sq :
       ∫ θ : UnitAddCircle,
-          ‖(∑ t ∈ S, @fourier 1 t θ) * (∑ m ∈ Finset.range M, @fourier 1 (m : ℤ) θ)‖ ^ 2
+          ‖(∑ t ∈ S, @AddCircle.fourier 1 t θ) * (∑ m ∈ Finset.range M, @AddCircle.fourier 1
+              (m : ℤ) θ)‖ ^ 2
           ∂AddCircle.haarAddCircle = ∑ s ∈ I_SM, (c s : ℝ) ^ 2 := by
-    have hC : ∫ θ : UnitAddCircle, ((‖∑ s ∈ I_SM, (c s : ℂ) * @fourier 1 s θ‖ ^ 2 : ℝ) : ℂ)
+    have hC : ∫ θ : UnitAddCircle, ((‖∑ s ∈ I_SM,
+        (c s : ℂ) * @AddCircle.fourier 1 s θ‖ ^ 2 : ℝ) : ℂ)
         ∂AddCircle.haarAddCircle = ∑ s ∈ I_SM, ((c s : ℂ) ^ 2) := by
       have hnorm :
-          (fun θ : UnitAddCircle ↦ ((‖∑ s ∈ I_SM, (c s : ℂ) * @fourier 1 s θ‖ ^ 2 : ℝ) : ℂ)) =
-          fun θ ↦ ∑ s₁ ∈ I_SM, ∑ s₂ ∈ I_SM, (c s₁ : ℂ) * (c s₂ : ℂ) * @fourier 1 (s₁ - s₂) θ := by
+          (fun θ : UnitAddCircle ↦ ((‖∑ s ∈ I_SM,
+              (c s : ℂ) * @AddCircle.fourier 1 s θ‖ ^ 2 : ℝ) : ℂ)) =
+          fun θ ↦ ∑ s₁ ∈ I_SM, ∑ s₂ ∈ I_SM, (c s₁ : ℂ) * (c s₂ : ℂ) * @AddCircle.fourier 1 (s₁ -
+              s₂) θ := by
         ext θ
         simpa [Complex.star_def] using norm_sq_sum_fourier_eq I_SM id (fun s ↦ (c s : ℂ)) θ
       rw [hnorm]
       have hint_term (s₁ s₂ : ℤ) : MeasureTheory.Integrable
-          (fun θ : UnitAddCircle ↦ (c s₁ : ℂ) * (c s₂ : ℂ) * @fourier 1 (s₁ - s₂) θ)
+          (fun θ : UnitAddCircle ↦ (c s₁ : ℂ) * (c s₂ : ℂ) * @AddCircle.fourier 1 (s₁ - s₂) θ)
           AddCircle.haarAddCircle :=
         Continuous.integrable_of_hasCompactSupport (by fun_prop)
           (HasCompactSupport.of_compactSpace _)
@@ -433,16 +438,16 @@ private lemma fejerKernel_integral_ge {S : Finset ℤ} (hS : S.Nonempty) {N M : 
       refine Finset.sum_congr rfl fun s₁ hs₁ ↦ ?_
       rw [MeasureTheory.integral_finsetSum _ fun s₂ _ ↦ hint_term s₁ s₂]
       have hrow : ∀ s₂ ∈ I_SM, (∫ θ : UnitAddCircle,
-          (c s₁ : ℂ) * (c s₂ : ℂ) * @fourier 1 (s₁ - s₂) θ ∂AddCircle.haarAddCircle) =
+          (c s₁ : ℂ) * (c s₂ : ℂ) * @AddCircle.fourier 1 (s₁ - s₂) θ ∂AddCircle.haarAddCircle) =
           if s₁ = s₂ then (c s₁ : ℂ) ^ 2 else 0 := fun s₂ _ ↦ by
         rw [MeasureTheory.integral_const_mul]
-        simp only [integral_fourier_unitAddCircle, sub_eq_zero]
+        simp only [AddCircle.integral_fourier_haarAddCircle, sub_eq_zero]
         split_ifs with heq
         · subst heq; ring
         · simp
       rw [Finset.sum_congr rfl hrow]; simp [hs₁]
     rw [integral_complex_ofReal] at hC
-    have hR : ∫ θ : UnitAddCircle, ‖∑ s ∈ I_SM, (c s : ℂ) * @fourier 1 s θ‖ ^ 2
+    have hR : ∫ θ : UnitAddCircle, ‖∑ s ∈ I_SM, (c s : ℂ) * @AddCircle.fourier 1 s θ‖ ^ 2
         ∂AddCircle.haarAddCircle = ∑ s ∈ I_SM, (c s : ℝ) ^ 2 :=
       Complex.ofReal_injective (hC.trans (by simp))
     simp_rw [hprod_eq]; exact hR
@@ -450,7 +455,8 @@ private lemma fejerKernel_integral_ge {S : Finset ℤ} (hS : S.Nonempty) {N M : 
       (S.card : ℝ)⁻¹ * ((M : ℝ) ^ 2)⁻¹ * ∑ s ∈ I_SM, (c s : ℝ) ^ 2 := by
     have hfun : (fun θ : UnitAddCircle ↦ trigDensity S θ * fejerKernel M θ) =
         fun θ ↦ ((S.card : ℝ)⁻¹ * ((M : ℝ) ^ 2)⁻¹) *
-          ‖(∑ t ∈ S, @fourier 1 t θ) * (∑ m ∈ Finset.range M, @fourier 1 (m : ℤ) θ)‖ ^ 2 := by
+          ‖(∑ t ∈ S, @AddCircle.fourier 1 t θ) * (∑ m ∈ Finset.range M, @AddCircle.fourier 1
+              (m : ℤ) θ)‖ ^ 2 := by
       ext θ; dsimp only [trigDensity, fejerKernel]; rw [norm_mul, mul_pow]; ring
     rw [hfun, MeasureTheory.integral_const_mul, hint_sq]
   rw [heq_int]
@@ -485,27 +491,30 @@ private lemma tendsto_fejerKernel (θ : UnitAddCircle) :
     filter_upwards [Filter.eventually_ge_atTop 1] with M hM
     dsimp only [fejerKernel]; simp [Nat.cast_ne_zero.mpr (by omega : M ≠ 0)]
   · simp only [Set.mem_singleton_iff, hθ, not_false_eq_true, Set.indicator_of_notMem]
-    have hne1 : @fourier 1 1 θ ≠ 1 := fun heq ↦ by
-      rw [fourier_one] at heq
+    have hne1 : @AddCircle.fourier 1 1 θ ≠ 1 := fun heq ↦ by
+      rw [AddCircle.fourier_one] at heq
       exact hθ (AddCircle.injective_toCircle one_ne_zero
         (Circle.coe_injective (by simpa using heq)))
-    have hsub_pos : 0 < ‖@fourier 1 1 θ - 1‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hne1)
-    set C : ℝ := 4 / ‖@fourier 1 1 θ - 1‖ ^ 2
+    have hsub_pos : 0 < ‖@AddCircle.fourier 1 1 θ - 1‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hne1)
+    set C : ℝ := 4 / ‖@AddCircle.fourier 1 1 θ - 1‖ ^ 2
     have hlim : Filter.Tendsto (fun M : ℕ ↦ C * (1 / (M : ℝ)) ^ 2) Filter.atTop (nhds 0) := by
       simpa using (tendsto_one_div_atTop_nhds_zero_nat.pow 2).const_mul C
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
       (Filter.Eventually.of_forall fun _ ↦ by dsimp only [fejerKernel]; positivity) ?_
     filter_upwards [Filter.eventually_ge_atTop 1] with M hM
     dsimp only [fejerKernel]
-    have hpow : ∀ m : ℕ, @fourier 1 (m : ℤ) θ = (@fourier 1 1 θ) ^ m := fun m ↦ by
-      induction m with | zero => simp | succ m ih => rw [Nat.cast_succ, fourier_add, ih, pow_succ]
+    have hpow : ∀ m : ℕ, @AddCircle.fourier 1 (m : ℤ) θ = (@AddCircle.fourier 1 1 θ) ^ m :=
+        fun m ↦ by
+      induction m with | zero => simp | succ m ih => rw [Nat.cast_succ, AddCircle.fourier_add, ih,
+          pow_succ]
     simp_rw [hpow, geom_sum_eq hne1 M, norm_div]
-    have hnum : ‖(@fourier 1 1 θ) ^ M - 1‖ ≤ 2 :=
-      (norm_sub_le _ _).trans_eq (by simp [fourier_apply, Circle.norm_coe]; norm_num)
-    have hsq : (‖(@fourier 1 1 θ) ^ M - 1‖ / ‖@fourier 1 1 θ - 1‖) ^ 2 ≤ C := by
-      rw [show C = (2 / ‖@fourier 1 1 θ - 1‖) ^ 2 by dsimp only [C]; ring]
+    have hnum : ‖(@AddCircle.fourier 1 1 θ) ^ M - 1‖ ≤ 2 :=
+      (norm_sub_le _ _).trans_eq (by simp [AddCircle.fourier_apply, Circle.norm_coe]; norm_num)
+    have hsq : (‖(@AddCircle.fourier 1 1 θ) ^ M - 1‖ / ‖@AddCircle.fourier 1 1 θ - 1‖) ^ 2 ≤ C := by
+      rw [show C = (2 / ‖@AddCircle.fourier 1 1 θ - 1‖) ^ 2 by dsimp only [C]; ring]
       exact pow_le_pow_left₀ (by positivity) (div_le_div_of_nonneg_right hnum hsub_pos.le) 2
-    calc ((M : ℝ) ^ 2)⁻¹ * (‖(@fourier 1 1 θ) ^ M - 1‖ / ‖@fourier 1 1 θ - 1‖) ^ 2
+    calc ((M : ℝ) ^ 2)⁻¹ * (‖(@AddCircle.fourier 1 1 θ) ^ M - 1‖ / ‖@AddCircle.fourier 1 1 θ -
+        1‖) ^ 2
         ≤ ((M : ℝ) ^ 2)⁻¹ * C := by gcongr
       _ = C * (1 / (M : ℝ)) ^ 2 := by ring
 
@@ -514,7 +523,8 @@ private lemma exists_density_limit_measure {T : Set ℤ} (hT : 0 < Int.symmUpper
       Int.symmUpperDensity T ≤
         (μ : MeasureTheory.Measure UnitAddCircle).real ({0} : Set UnitAddCircle) ∧
       ∀ h : ℤ, h ≠ 0 → h ∉ Set.image2 (· - ·) T T →
-        ∫ θ : UnitAddCircle, @fourier 1 h θ ∂(μ : MeasureTheory.Measure UnitAddCircle) = 0 := by
+        ∫ θ : UnitAddCircle, @AddCircle.fourier 1 h θ ∂(μ : MeasureTheory.Measure UnitAddCircle) =
+            0 := by
   let _ : Fact (0 < (1 : ℝ)) := ⟨one_pos⟩
   classical
   set δ : ℝ := Int.symmUpperDensity T
@@ -545,7 +555,7 @@ private lemma exists_density_limit_measure {T : Set ℤ} (hT : 0 < Int.symmUpper
       let F : MeasureTheory.ProbabilityMeasure UnitAddCircle → ℝ :=
         fun ν ↦ ∫ θ : UnitAddCircle, fejerKernel M θ ∂(ν : MeasureTheory.Measure UnitAddCircle)
       have hF_cont : Continuous F :=
-        MeasureTheory.ProbabilityMeasure.continuous_integral_continuousMap
+        MeasureTheory.ProbabilityMeasure.continuous_integral_of_compactSpace
           (ContinuousMap.mk (fejerKernel M) (by unfold fejerKernel; fun_prop))
       have hbdd_ge : Filter.IsBoundedUnder (· ≥ ·) Filter.atTop (F ∘ μk) :=
         ⟨0, Filter.eventually_map.mpr (Filter.Eventually.of_forall fun _ ↦
@@ -557,9 +567,9 @@ private lemma exists_density_limit_measure {T : Set ℤ} (hT : 0 < Int.symmUpper
             (MeasureTheory.integrable_const 1)
             (Filter.Eventually.of_forall fun θ ↦ ?_)).trans_eq (by simp)
           dsimp only [fejerKernel]; rw [inv_mul_le_one₀ (by positivity)]
-          have hnorm : ‖∑ m ∈ Finset.range M, @fourier 1 (m : ℤ) θ‖ ≤ (M : ℝ) :=
-            (norm_sum_le _ _).trans_eq (by simp [fourier_apply, Circle.norm_coe])
-          nlinarith [norm_nonneg (∑ m ∈ Finset.range M, @fourier 1 (m : ℤ) θ)])⟩
+          have hnorm : ‖∑ m ∈ Finset.range M, @AddCircle.fourier 1 (m : ℤ) θ‖ ≤ (M : ℝ) :=
+            (norm_sum_le _ _).trans_eq (by simp [AddCircle.fourier_apply, Circle.norm_coe])
+          nlinarith [norm_nonneg (∑ m ∈ Finset.range M, @AddCircle.fourier 1 (m : ℤ) θ)])⟩
       let lb : ℕ → ℝ := fun k ↦ ((Tk k).card : ℝ) / ((2 * seq k + M : ℕ) : ℝ)
       have hlb_lim : Filter.Tendsto lb Filter.atTop (nhds δ) := by
         have hfac : ∀ᶠ k : ℕ in Filter.atTop,
@@ -607,19 +617,20 @@ private lemma exists_density_limit_measure {T : Set ℤ} (hT : 0 < Int.symmUpper
         rw [Real.norm_of_nonneg (by dsimp only [fejerKernel]; positivity)]
         rcases Nat.eq_zero_or_pos M with rfl | hM; · simp [fejerKernel]
         dsimp only [fejerKernel]; rw [inv_mul_le_one₀ (by positivity)]
-        have hnorm : ‖∑ m ∈ Finset.range M, @fourier 1 (m : ℤ) θ‖ ≤ (M : ℝ) :=
-          (norm_sum_le _ _).trans_eq (by simp [fourier_apply, Circle.norm_coe])
-        nlinarith [norm_nonneg (∑ m ∈ Finset.range M, @fourier 1 (m : ℤ) θ)])
+        have hnorm : ‖∑ m ∈ Finset.range M, @AddCircle.fourier 1 (m : ℤ) θ‖ ≤ (M : ℝ) :=
+          (norm_sum_le _ _).trans_eq (by simp [AddCircle.fourier_apply, Circle.norm_coe])
+        nlinarith [norm_nonneg (∑ m ∈ Finset.range M, @AddCircle.fourier 1 (m : ℤ) θ)])
       (Filter.Eventually.of_forall tendsto_fejerKernel)
     rw [MeasureTheory.integral_indicator (measurableSet_singleton 0),
       MeasureTheory.setIntegral_const, smul_eq_mul, mul_one] at hdct
     exact ge_of_tendsto hdct (Filter.eventually_ge_atTop 1 |>.mono fun M hM ↦ hfejer_ge M hM)
   · intro h _ hnot
     let G : MeasureTheory.ProbabilityMeasure UnitAddCircle → ℂ :=
-      fun ν ↦ ∫ θ : UnitAddCircle, @fourier 1 h θ ∂(ν : MeasureTheory.Measure UnitAddCircle)
+      fun ν ↦ ∫ θ : UnitAddCircle, @AddCircle.fourier 1 h θ ∂(ν : MeasureTheory.Measure
+          UnitAddCircle)
     have hG_cont : Continuous G := continuous_iff_continuousAt.mpr fun ν ↦
       (MeasureTheory.ProbabilityMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).mp
-        continuousAt_id (BoundedContinuousFunction.mkOfCompact (@fourier 1 h))
+        continuousAt_id (BoundedContinuousFunction.mkOfCompact (@AddCircle.fourier 1 h))
     have hcl_G : ClusterPt (G μ) (Filter.map (G ∘ μk) Filter.atTop) :=
       (hμ_mc.continuousAt_comp hG_cont.continuousAt).clusterPt
     have hlim_zero : Filter.Tendsto (G ∘ μk) Filter.atTop (nhds 0) :=
@@ -698,8 +709,8 @@ private lemma tendsto_avg_Icc_of_periodic {u : ℕ → ℂ} (hu_norm : ∀ n, �
     _ = 2 * (q : ℝ) * (1 / (N : ℝ)) := by ring
 
 private lemma fourier_one_coe_rat_eq_one_of_dvd (q : ℚ) {a : ℤ}
-    (hd : (q.den : ℤ) ∣ a) : @fourier 1 a ((q : ℝ) : UnitAddCircle) = 1 := by
-  rcases hd with ⟨c, rfl⟩; rw [fourier_coe_apply]
+    (hd : (q.den : ℤ) ∣ a) : @AddCircle.fourier 1 a ((q : ℝ) : UnitAddCircle) = 1 := by
+  rcases hd with ⟨c, rfl⟩; rw [AddCircle.fourier_coe_apply]
   have hden0 : (q.den : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr q.den_nz
   have hmul : (q.den : ℝ) * (q : ℝ) = (q.num : ℝ) := by rw [Rat.cast_def]; field_simp
   have hreal : (((q.den : ℤ) * c : ℤ) : ℝ) * (q : ℝ) = ((c * q.num : ℤ) : ℝ) := by
@@ -716,7 +727,7 @@ private lemma fourier_one_coe_rat_eq_one_of_dvd (q : ℚ) {a : ℤ}
 private lemma tendsto_avg_fourier_irrational {f : Polynomial ℤ} (hdeg : 1 ≤ f.natDegree)
     (m : ℕ) (hm : 1 ≤ m) (x₀ : ℤ) {x : ℝ} (hx : Irrational x) :
     Filter.Tendsto (fun N : ℕ ↦ (N : ℂ)⁻¹ * ∑ n ∈ Finset.Icc 1 N,
-        @fourier 1 (f.eval ((m : ℤ) * (n : ℤ) + x₀)) (x : UnitAddCircle))
+        @AddCircle.fourier 1 (f.eval ((m : ℤ) * (n : ℤ) + x₀)) (x : UnitAddCircle))
       Filter.atTop (nhds 0) := by
   let Pk : Polynomial ℤ := f.comp (C (m : ℤ) * X + C x₀)
   have hm0 : m ≠ 0 := by omega
@@ -734,9 +745,9 @@ private lemma tendsto_avg_fourier_irrational {f : Polynomial ℤ} (hdeg : 1 ≤ 
   refine (((Real.isEquidistributedModOne_polynomial_eval_iff Q).mpr hQ_irr).tendsto_stdExp
     (h := 1) le_rfl).congr fun N ↦ ?_
   congr 1; refine Finset.sum_congr rfl fun n _ ↦ ?_
-  have hfourier : @fourier 1 (f.eval ((m : ℤ) * (n : ℤ) + x₀)) (x : UnitAddCircle) =
+  have hfourier : @AddCircle.fourier 1 (f.eval ((m : ℤ) * (n : ℤ) + x₀)) (x : UnitAddCircle) =
       CircleMethod.stdExp (((f.eval ((m : ℤ) * (n : ℤ) + x₀) : ℤ) : ℝ) * x) := by
-    rw [fourier_coe_apply, CircleMethod.stdExp_def]; congr 1; push_cast; ring
+    rw [AddCircle.fourier_coe_apply, CircleMethod.stdExp_def]; congr 1; push_cast; ring
   have hPk_eval : Pk.eval (n : ℤ) = f.eval ((m : ℤ) * (n : ℤ) + x₀) := by
     simp [Pk, Polynomial.eval_comp]
   have hQ_eval : (1 : ℕ) * Q.eval (n : ℝ) = ((f.eval ((m : ℤ) * (n : ℤ) + x₀) : ℤ) : ℝ) * x := by
@@ -760,7 +771,8 @@ theorem IsEverywhereModSolvable.isIntersective {f : Polynomial ℤ} (hdeg : 1 �
   rw [isIntersective_iff]; intro T hT; by_contra! hdisj
   obtain ⟨μ, hμ_zero, hμ_fourier⟩ := exists_density_limit_measure hT
   have hμ_eval : ∀ x : ℤ, f.eval x ≠ 0 →
-      ∫ θ : UnitAddCircle, @fourier 1 (f.eval x) θ ∂(μ : MeasureTheory.Measure UnitAddCircle) = 0 :=
+      ∫ θ : UnitAddCircle, @AddCircle.fourier 1
+          (f.eval x) θ ∂(μ : MeasureTheory.Measure UnitAddCircle) = 0 :=
     fun x hx0 ↦ hμ_fourier (f.eval x) hx0 fun ⟨t₁, ht₁, t₂, ht₂, heq⟩ ↦
       hx0 (heq ▸ sub_eq_zero.mpr (hdisj t₁ ht₁ t₂ ht₂ ⟨x, heq.symm⟩))
   have hx_sol : ∀ k : ℕ, ∃ x₀ : ℤ, ((k.factorial : ℕ) : ℤ) ∣ f.eval x₀ := fun k ↦ by
@@ -782,11 +794,11 @@ theorem IsEverywhereModSolvable.isIntersective {f : Polynomial ℤ} (hdeg : 1 �
     (dvd_sub_left (hxk k)).mp (dvd_trans ⟨(n : ℤ), by ring⟩
       (Polynomial.sub_dvd_eval_sub ((k.factorial : ℤ) * (n : ℤ) + xk k) (xk k) f))
   let avgF : ℕ → ℕ → UnitAddCircle → ℂ := fun k N θ ↦
-    (N : ℂ)⁻¹ * ∑ n ∈ Finset.Icc 1 N, @fourier 1 (fk k n) θ
+    (N : ℂ)⁻¹ * ∑ n ∈ Finset.Icc 1 N, @AddCircle.fourier 1 (fk k n) θ
   have havgF_norm : ∀ k N : ℕ, ∀ θ : UnitAddCircle, ‖avgF k N θ‖ ≤ 1 := fun k N θ ↦ by
     dsimp only [avgF]; rcases Nat.eq_zero_or_pos N with rfl | hN; · simp
     rw [norm_mul, norm_inv, Complex.norm_natCast, inv_mul_le_iff₀ (Nat.cast_pos.mpr hN), mul_one]
-    exact (norm_sum_le _ _).trans_eq (by simp [fourier_apply, Circle.norm_coe])
+    exact (norm_sum_le _ _).trans_eq (by simp [AddCircle.fourier_apply, Circle.norm_coe])
   have hint_avgF : ∀ k : ℕ,
       Filter.Tendsto
         (fun N : ℕ ↦ ∫ θ : UnitAddCircle, avgF k N θ ∂(μ : MeasureTheory.Measure UnitAddCircle))
@@ -797,12 +809,14 @@ theorem IsEverywhereModSolvable.isIntersective {f : Polynomial ℤ} (hdeg : 1 �
       (by simpa only [mul_zero] using tendsto_one_div_atTop_nhds_zero_nat.const_mul C)
       (fun _ ↦ norm_nonneg _) fun N ↦ ?_
     rcases Nat.eq_zero_or_pos N with rfl | hN; · simp [avgF]
-    have hint_n (n : ℕ) : MeasureTheory.Integrable (fun θ : UnitAddCircle ↦ @fourier 1 (fk k n) θ)
+    have hint_n (n : ℕ) : MeasureTheory.Integrable (fun θ : UnitAddCircle ↦ @AddCircle.fourier 1
+        (fk k n) θ)
         (μ : MeasureTheory.Measure UnitAddCircle) :=
-      ((fourier _).continuous).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+      ((AddCircle.fourier _).continuous).integrable_of_hasCompactSupport
+          (HasCompactSupport.of_compactSpace _)
     have hint_eq : (∫ θ : UnitAddCircle, avgF k N θ ∂(μ : MeasureTheory.Measure UnitAddCircle)) =
         (N : ℂ)⁻¹ * ∑ n ∈ Finset.Icc 1 N,
-          ∫ θ : UnitAddCircle, @fourier 1 (fk k n) θ
+          ∫ θ : UnitAddCircle, @AddCircle.fourier 1 (fk k n) θ
             ∂(μ : MeasureTheory.Measure UnitAddCircle) := by
       dsimp only [avgF]; rw [MeasureTheory.integral_const_mul,
         MeasureTheory.integral_finsetSum _ fun n _ ↦ hint_n n]
@@ -810,8 +824,9 @@ theorem IsEverywhereModSolvable.isIntersective {f : Polynomial ℤ} (hdeg : 1 �
     classical
     let ZN : Finset ℕ := (Finset.Icc 1 N).filter fun n ↦ fk k n = 0
     have hsum_split : (∑ n ∈ Finset.Icc 1 N,
-          ∫ θ : UnitAddCircle, @fourier 1 (fk k n) θ ∂(μ : MeasureTheory.Measure UnitAddCircle)) =
-        ∑ n ∈ ZN, ∫ θ : UnitAddCircle, @fourier 1 (fk k n) θ
+          ∫ θ : UnitAddCircle, @AddCircle.fourier 1
+              (fk k n) θ ∂(μ : MeasureTheory.Measure UnitAddCircle)) =
+        ∑ n ∈ ZN, ∫ θ : UnitAddCircle, @AddCircle.fourier 1 (fk k n) θ
           ∂(μ : MeasureTheory.Measure UnitAddCircle) := by
       rw [← Finset.sum_filter_add_sum_filter_not (Finset.Icc 1 N) (fun n ↦ fk k n = 0),
         Finset.sum_eq_zero fun n hn ↦ hμ_eval _ (Finset.mem_filter.mp hn).2, add_zero]
@@ -821,16 +836,16 @@ theorem IsEverywhereModSolvable.isIntersective {f : Polynomial ℤ} (hdeg : 1 �
           Polynomial.IsRoot.def, hPk_eval k n]
         exact (Finset.mem_filter.mp hn).2) (fun a _ b _ h ↦ Int.natCast_inj.mp h)
     have hterm_le : ∀ n ∈ ZN,
-        ‖∫ θ : UnitAddCircle, @fourier 1 (fk k n) θ
+        ‖∫ θ : UnitAddCircle, @AddCircle.fourier 1 (fk k n) θ
           ∂(μ : MeasureTheory.Measure UnitAddCircle)‖ ≤ (1 : ℝ) := fun n _ ↦
       (MeasureTheory.norm_integral_le_integral_norm _).trans_eq (by
-        simp [fourier_apply, Circle.norm_coe])
-    have hsum_norm : ‖∑ n ∈ ZN, ∫ θ : UnitAddCircle, @fourier 1 (fk k n) θ
+        simp [AddCircle.fourier_apply, Circle.norm_coe])
+    have hsum_norm : ‖∑ n ∈ ZN, ∫ θ : UnitAddCircle, @AddCircle.fourier 1 (fk k n) θ
         ∂(μ : MeasureTheory.Measure UnitAddCircle)‖ ≤ C :=
       (norm_sum_le _ _).trans (((Finset.sum_le_sum hterm_le).trans_eq (by simp)).trans
         (Nat.cast_le.mpr hZN_card))
     rw [hsum_split]
-    calc (N : ℝ)⁻¹ * ‖∑ n ∈ ZN, ∫ θ : UnitAddCircle, @fourier 1 (fk k n) θ
+    calc (N : ℝ)⁻¹ * ‖∑ n ∈ ZN, ∫ θ : UnitAddCircle, @AddCircle.fourier 1 (fk k n) θ
           ∂(μ : MeasureTheory.Measure UnitAddCircle)‖
         ≤ (N : ℝ)⁻¹ * C := by gcongr
       _ = C * (1 / (N : ℝ)) := by ring
@@ -838,30 +853,31 @@ theorem IsEverywhereModSolvable.isIntersective {f : Polynomial ℤ} (hdeg : 1 �
   classical
   let limF : ℕ → UnitAddCircle → ℂ := fun k θ ↦
     if h : ∃ q : ℚ, ((q : ℝ) : UnitAddCircle) = θ then
-      (h.choose.den : ℂ)⁻¹ * ∑ j ∈ Finset.range h.choose.den, @fourier 1 (fk k j) θ
+      (h.choose.den : ℂ)⁻¹ * ∑ j ∈ Finset.range h.choose.den, @AddCircle.fourier 1 (fk k j) θ
     else 0
   have hlimF_norm : ∀ k : ℕ, ∀ θ : UnitAddCircle, ‖limF k θ‖ ≤ 1 := fun k θ ↦ by
     dsimp only [limF]; split_ifs with h
     · rw [norm_mul, norm_inv, Complex.norm_natCast,
         inv_mul_le_iff₀ (Nat.cast_pos.mpr h.choose.den_pos), mul_one]
-      exact (norm_sum_le _ _).trans_eq (by simp [fourier_apply, Circle.norm_coe])
+      exact (norm_sum_le _ _).trans_eq (by simp [AddCircle.fourier_apply, Circle.norm_coe])
     · simp
   have havgF_lim : ∀ k : ℕ, ∀ θ : UnitAddCircle,
       Filter.Tendsto (fun N : ℕ ↦ avgF k N θ) Filter.atTop (nhds (limF k θ)) := fun k θ ↦ by
     dsimp only [limF]; split_ifs with h
     · set q : ℚ := h.choose; rw [← h.choose_spec]
       refine tendsto_avg_Icc_of_periodic
-        (fun n ↦ by rw [fourier_apply, Circle.norm_coe]) q.den_pos fun n ↦ ?_
+        (fun n ↦ by rw [AddCircle.fourier_apply, Circle.norm_coe]) q.den_pos fun n ↦ ?_
       have h1 := fourier_one_coe_rat_eq_one_of_dvd q (a := fk k (n + q.den) - fk k n) (by
         have hd' := Polynomial.sub_dvd_eval_sub ((n + q.den : ℕ) : ℤ) (n : ℤ) (Pk k)
         rw [show ((n + q.den : ℕ) : ℤ) - (n : ℤ) = (q.den : ℤ) by push_cast; ring,
           hPk_eval, hPk_eval] at hd'; exact hd')
-      calc @fourier 1 (fk k (n + q.den)) ((q : ℝ) : UnitAddCircle)
-          = @fourier 1 ((fk k (n + q.den) - fk k n) + fk k n) ((q : ℝ) : UnitAddCircle) := by
+      calc @AddCircle.fourier 1 (fk k (n + q.den)) ((q : ℝ) : UnitAddCircle)
+          = @AddCircle.fourier 1 ((fk k (n + q.den) - fk k n) +
+              fk k n) ((q : ℝ) : UnitAddCircle) := by
               rw [sub_add_cancel]
-        _ = @fourier 1 (fk k (n + q.den) - fk k n) ((q : ℝ) : UnitAddCircle) *
-              @fourier 1 (fk k n) ((q : ℝ) : UnitAddCircle) := fourier_add
-        _ = @fourier 1 (fk k n) ((q : ℝ) : UnitAddCircle) := by rw [h1, one_mul]
+        _ = @AddCircle.fourier 1 (fk k (n + q.den) - fk k n) ((q : ℝ) : UnitAddCircle) *
+              @AddCircle.fourier 1 (fk k n) ((q : ℝ) : UnitAddCircle) := AddCircle.fourier_add
+        _ = @AddCircle.fourier 1 (fk k n) ((q : ℝ) : UnitAddCircle) := by rw [h1, one_mul]
     · obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective θ
       have hx_irr : Irrational x := fun hnot ↦ by obtain ⟨q, rfl⟩ := hnot; exact h ⟨q, rfl⟩
       exact tendsto_avg_fourier_irrational hdeg k.factorial (Nat.factorial_pos k) (xk k) hx_irr
@@ -886,7 +902,7 @@ theorem IsEverywhereModSolvable.isIntersective {f : Polynomial ℤ} (hdeg : 1 �
     · rw [Set.indicator_of_mem hex]
       refine tendsto_const_nhds.congr' ?_
       filter_upwards [Filter.eventually_ge_atTop hex.choose.den] with k hk
-      have hterm1 : ∀ j : ℕ, @fourier 1 (fk k j) θ = 1 := fun j ↦ by
+      have hterm1 : ∀ j : ℕ, @AddCircle.fourier 1 (fk k j) θ = 1 := fun j ↦ by
         rw [← hex.choose_spec]
         exact fourier_one_coe_rat_eq_one_of_dvd hex.choose
           (dvd_trans (Int.natCast_dvd_natCast.mpr (Nat.dvd_factorial hex.choose.den_pos hk))

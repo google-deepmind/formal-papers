@@ -146,11 +146,11 @@ theorem Drawing.IsPathBetween.isPreconnected_U {D : Drawing S} {u v : S}
     rw [hDU]
     exact isPreconnected_singleton
   · obtain ⟨f, _, _⟩ := GM14.isLine_of_isPathBetween h huv
-    have hEq : D.U = (fun t : unitInterval => (f t).1) '' univ := by
+    have hEq : D.U = (fun t : unitInterval => (f t).val) '' univ := by
       ext x
-      exact ⟨fun hx => ⟨f.symm ⟨x, hx⟩, trivial, by simp⟩, fun ⟨t, _, ht⟩ => ht ▸ (f t).2⟩
+      exact ⟨fun hx => ⟨f.symm ⟨x, hx⟩, trivial, by simp⟩, fun ⟨t, _, ht⟩ => ht ▸ (f t).property⟩
     rw [hEq]
-    exact isPreconnected_univ.image _ (continuous_subtype_val.comp f.continuous).continuousOn
+    exact isPreconnected_univ.image _ (continuous_subtypeVal.comp f.continuous).continuousOn
 
 theorem IsDrawingPath.isPreconnected_U {D : Drawing S} (h : IsDrawingPath D) :
     IsPreconnected D.U := by
@@ -478,33 +478,33 @@ theorem IsLineWithEnds.isPreconnected_diff_left {L : Set S} {a b : S}
     (hL : IsLineWithEnds L a b) (hab : a ≠ b) :
     IsPreconnected (L \ {a}) ∧ b ∈ L \ {a} := by
   obtain ⟨f, hf0, hf1⟩ := hL
-  have hb : b ∈ L \ {a} := ⟨hf1 ▸ (f 1).2, fun h => hab (mem_singleton_iff.mp h).symm⟩
+  have hb : b ∈ L \ {a} := ⟨hf1 ▸ (f 1).property, fun h => hab (mem_singleton_iff.mp h).symm⟩
   refine ⟨?_, hb⟩
-  have hEq : L \ {a} = (fun t : ℝ => (f (projIcc 0 1 zero_le_one t)).1) '' Ioc (0 : ℝ) 1 := by
+  have hEq : L \ {a} = (fun t : ℝ => (f (projIcc 0 1 zero_le_one t)).val) '' Ioc (0 : ℝ) 1 := by
     ext x
     constructor
     · rintro ⟨hxL, hxa⟩
       let t : unitInterval := f.symm ⟨x, hxL⟩
-      have ht : (f t).1 = x := congrArg Subtype.val (f.apply_symm_apply ⟨x, hxL⟩)
-      have ht0 : (0 : ℝ) < t.1 := by
-        refine lt_of_le_of_ne t.2.1 fun h0 => hxa ?_
+      have ht : (f t).val = x := congrArg Subtype.val (f.apply_symm_apply ⟨x, hxL⟩)
+      have ht0 : (0 : ℝ) < t.val := by
+        refine lt_of_le_of_ne t.property.1 fun h0 => hxa ?_
         have ht_eq : t = 0 := Subtype.ext h0.symm
         exact mem_singleton_iff.mpr (ht.symm.trans (ht_eq ▸ hf0))
-      refine ⟨t.1, ⟨ht0, t.2.2⟩, ?_⟩
-      have hp : projIcc (0 : ℝ) 1 zero_le_one t.1 = t := projIcc_of_mem zero_le_one t.2
+      refine ⟨t.val, ⟨ht0, t.property.2⟩, ?_⟩
+      have hp : projIcc (0 : ℝ) 1 zero_le_one t.val = t := projIcc_of_mem zero_le_one t.property
       simp [hp, ht]
     · rintro ⟨t, ⟨ht0, ht1⟩, rfl⟩
       have hp : projIcc (0 : ℝ) 1 zero_le_one t = ⟨t, ht0.le, ht1⟩ :=
         projIcc_of_mem zero_le_one ⟨ht0.le, ht1⟩
-      refine ⟨(f _).2, fun hxa => ?_⟩
+      refine ⟨(f _).property, fun hxa => ?_⟩
       have heq : f (projIcc 0 1 zero_le_one t) = f 0 :=
         Subtype.ext ((mem_singleton_iff.mp hxa).trans hf0.symm)
       have hinj := f.injective heq
       rw [hp] at hinj
       exact ht0.ne (congrArg Subtype.val hinj).symm
   rw [hEq]
-  have hcont : Continuous (fun t : ℝ => (f (projIcc 0 1 zero_le_one t)).1) :=
-    continuous_subtype_val.comp (f.continuous.comp continuous_projIcc)
+  have hcont : Continuous (fun t : ℝ => (f (projIcc 0 1 zero_le_one t)).val) :=
+    continuous_subtypeVal.comp (f.continuous.comp continuous_projIcc)
   exact (convex_Ioc (0 : ℝ) 1).isPreconnected.image _ hcont.continuousOn
 
 /-- If a simple walk `W` from `v ∈ C.V` to `b ∈ Δ \ C.U` meets `C.V` only at `v` and is

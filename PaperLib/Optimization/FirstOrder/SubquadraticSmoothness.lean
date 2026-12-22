@@ -58,6 +58,11 @@ convex cocoercivity, without finite-dimensionality assumptions:
   `Optimization.IsBallLSmooth.bregman_cocoercive_of_convex`.
 - **Witnesses**: `Optimization.isBallLSmooth_half_norm_sq`,
   `Optimization.isSubquadraticModulus_affine`, `Optimization.not_isSubquadraticModulus_sq`.
+
+## References
+
+* Qi He, Peiran Yu, Ziyi Chen, Heng Huang, *Revisiting Convergence: Shuffling Complexity Beyond
+  Lipschitz Smoothness*, arXiv:2507.08913 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

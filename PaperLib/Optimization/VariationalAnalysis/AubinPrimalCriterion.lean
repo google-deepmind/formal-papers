@@ -48,6 +48,12 @@ principle (`LowerSemicontinuous.exists_add_mul_dist_le_and_lt_add_mul_dist`):
 - `VariationalAnalysis.innerRadiusNorm_graphicalDeriv_Ici_le_one`,
   `VariationalAnalysis.aubinBound_Ici_zero_le_one`,
   `VariationalAnalysis.innerRadiusNorm_graphicalDeriv_origin_singleton_eq_top`.
+
+## References
+
+* Amos Uderzo, *First-order approximations of multifunctions defined implicitly by "split"
+  feasibility problems with applications to optimization*, arXiv:2608.28319 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

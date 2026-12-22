@@ -109,6 +109,8 @@ inverse functions, general `n`-variable means and mean-comparison predicates, an
 * S. Abramovich, M. Klaričić Bakula, M. Matić, J. Pečarić, *A variant of Jensen–Steffensen's
   inequality and quasi-arithmetic means*, J. Math. Anal. Appl. 307 (2005), 370–386,
   DOI: `10.1016/j.jmaa.2004.10.027`.
+* Richárd Grünwald, Zsolt Páles, *Local and global comparison of nonsymmetric generalized
+  Bajraktarevi\'c means*, arXiv:2112.11871 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

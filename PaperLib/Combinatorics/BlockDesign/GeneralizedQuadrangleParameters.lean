@@ -60,6 +60,8 @@ standard Lean axioms.
 - R. C. Bose, "Strongly regular graphs, partial geometries and partially balanced designs,"
   *Pacific Journal of Mathematics* **13** (1963), no. 2, 389–419,
   DOI: `10.2140/pjm.1963.13.389`.
+* Vishnuram Arumugam, *Large Ree groups acting point and line-primitively on finite generalised
+  quadrangles*, arXiv:2610.39690 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -259,13 +261,13 @@ private lemma card_common_collinear_of_not_collinear [Fintype P] [DecidableEq P]
     have hzx : z ≠ x := fun h ↦ hxy (h ▸ hzy).symm
     exact line_eq_of_mem (blocks := blocks) (s := s) (t := t) hzx hspec.2 hspec.1 hzl hxl
 
-private lemma trace_eq_finrank_range_of_mul_self [Fintype P] [DecidableEq P]
+private lemma trace_eq_finrank_range_of_mul_self [Fintype P]
     {M : Matrix P P ℚ} (hM : M * M = M) :
-    M.trace = (Module.finrank ℚ (LinearMap.range M.toLin') : ℚ) := by
-  have hidem : IsIdempotentElem M.toLin' := by
-    rw [IsIdempotentElem, Module.End.mul_eq_comp, ← Matrix.toLin'_mul, hM]
-  have htr := (LinearMap.isProj_range_iff_isIdempotentElem M.toLin').mpr hidem |>.trace
-  simpa only [Matrix.trace_toLin'_eq] using htr
+    M.trace = (Module.finrank ℚ (LinearMap.range M.mulVecLin) : ℚ) := by
+  have hidem : IsIdempotentElem M.mulVecLin := by
+    rw [IsIdempotentElem, Module.End.mul_eq_comp, ← Matrix.mulVecLin_mul, hM]
+  have htr := (LinearMap.isProj_range_iff_isIdempotentElem M.mulVecLin).mpr hidem |>.trace
+  simpa only [Matrix.trace_mulVecLin_eq] using htr
 
 private lemma collinearityAdjMatrix_mul_self [Fintype P] [DecidableEq P]
     [DecidableRel (collinearityGraph blocks).Adj]
@@ -389,7 +391,7 @@ theorem add_dvd_mul_succ [hQ : IsGeneralizedQuadrangle blocks s t] :
     simp only [M, smul_mul_assoc, mul_smul_comm, hBB, smul_smul]
     congr 1
     field_simp [hst_ne]
-  have htr_id : M.trace = (Module.finrank ℚ (LinearMap.range M.toLin') : ℚ) :=
+  have htr_id : M.trace = (Module.finrank ℚ (LinearMap.range M.mulVecLin) : ℚ) :=
     trace_eq_finrank_range_of_mul_self hMM
   have htrA : A.trace = 0 := by
     simp only [Matrix.trace, Matrix.diag, Matrix.of_apply, A]
@@ -404,7 +406,7 @@ theorem add_dvd_mul_succ [hQ : IsGeneralizedQuadrangle blocks s t] :
     field_simp [hst_ne, hst1_ne]
     push_cast
     ring
-  set k : ℕ := Module.finrank ℚ (LinearMap.range M.toLin')
+  set k : ℕ := Module.finrank ℚ (LinearMap.range M.mulVecLin)
   have hq : ((s * t * (s + 1) * (t + 1) : ℕ) : ℚ) = ((s + t : ℕ) : ℚ) * (k : ℚ) := by
     have hEq := htrM.symm.trans htr_id
     field_simp [hst_ne] at hEq
@@ -907,20 +909,20 @@ fixed points. -/
 @[expose]
 noncomputable def fixedBlocks (blocks : L → Finset P) (g : Aut blocks)
     (l : {l : L // Aut.blockEquiv g l = l}) : Finset {x : P // g.pointEquiv x = x} :=
-  by classical exact (blocks l.1).subtype (fun x ↦ g.pointEquiv x = x)
+  by classical exact (blocks l.val).subtype (fun x ↦ g.pointEquiv x = x)
 
 /-- Definitional unfolding of `BlockIncidence.fixedBlocks`. -/
 lemma fixedBlocks_def (blocks : L → Finset P) (g : Aut blocks)
     (l : {l : L // Aut.blockEquiv g l = l}) :
     fixedBlocks blocks g l =
       @Finset.subtype P (fun x ↦ g.pointEquiv x = x) (fun _ ↦ Classical.propDecidable _)
-        (blocks l.1) := rfl
+        (blocks l.val) := rfl
 
 /-- Membership characterization for `BlockIncidence.fixedBlocks`. -/
 @[simp, grind =]
 lemma mem_fixedBlocks (blocks : L → Finset P) (g : Aut blocks)
     (l : {l : L // Aut.blockEquiv g l = l}) (x : {x : P // g.pointEquiv x = x}) :
-    x ∈ fixedBlocks blocks g l ↔ x.1 ∈ blocks l.1 := by
+    x ∈ fixedBlocks blocks g l ↔ x.val ∈ blocks l.val := by
   classical simp [fixedBlocks_def]
 
 /-- Restriction of any automorphism `h : Aut blocks` commuting with `g` to an automorphism of
@@ -929,42 +931,42 @@ lemma mem_fixedBlocks (blocks : L → Finset P) (g : Aut blocks)
 noncomputable def Aut.centralizerToFixedAut (blocks : L → Finset P) (g : Aut blocks) :
     Subgroup.centralizer ({g} : Set (Aut blocks)) →* Aut (fixedBlocks blocks g) where
   toFun h :=
-    have hcomm : g * h.1 = h.1 * g := h.2 g rfl
-    have hcomm_inv : g * h.1⁻¹ = h.1⁻¹ * g := by
-      calc g * h.1⁻¹ = h.1⁻¹ * (h.1 * g) * h.1⁻¹ := by group
-        _ = h.1⁻¹ * (g * h.1) * h.1⁻¹ := by rw [← hcomm]
-        _ = h.1⁻¹ * g := by group
+    have hcomm : g * h.val = h.val * g := h.property g rfl
+    have hcomm_inv : g * h.val⁻¹ = h.val⁻¹ * g := by
+      calc g * h.val⁻¹ = h.val⁻¹ * (h.val * g) * h.val⁻¹ := by group
+        _ = h.val⁻¹ * (g * h.val) * h.val⁻¹ := by rw [← hcomm]
+        _ = h.val⁻¹ * g := by group
     have hpt : ∀ x : P, g.pointEquiv x = x →
-        g.pointEquiv (h.1.pointEquiv x) = h.1.pointEquiv x := fun x hx ↦ by
+        g.pointEquiv (h.val.pointEquiv x) = h.val.pointEquiv x := fun x hx ↦ by
       have heq := Equiv.congr_fun (congrArg (autToPointPerm blocks) hcomm) x
       simpa [Equiv.Perm.mul_apply, hx] using heq
     have hpt_inv : ∀ x : P, g.pointEquiv x = x →
-        g.pointEquiv (h.1.pointEquiv.symm x) = h.1.pointEquiv.symm x := fun x hx ↦ by
+        g.pointEquiv (h.val.pointEquiv.symm x) = h.val.pointEquiv.symm x := fun x hx ↦ by
       have heq := Equiv.congr_fun (congrArg (autToPointPerm blocks) hcomm_inv) x
       simpa [Configuration.Collineation.inv_pointEquiv, Equiv.Perm.mul_apply, Equiv.Perm.inv_def,
         hx] using heq
     have hblk : ∀ l : L, Aut.blockEquiv g l = l →
-        Aut.blockEquiv g (Aut.blockEquiv h.1 l) = Aut.blockEquiv h.1 l := fun l hl ↦ by
+        Aut.blockEquiv g (Aut.blockEquiv h.val l) = Aut.blockEquiv h.val l := fun l hl ↦ by
       have heq := Equiv.congr_fun (congrArg Aut.blockEquiv hcomm) l
       simpa [Aut.mul_blockEquiv, Equiv.Perm.mul_apply, hl] using heq
     have hblk_inv : ∀ l : L, Aut.blockEquiv g l = l →
-        Aut.blockEquiv g ((Aut.blockEquiv h.1).symm l) = (Aut.blockEquiv h.1).symm l :=
+        Aut.blockEquiv g ((Aut.blockEquiv h.val).symm l) = (Aut.blockEquiv h.val).symm l :=
       fun l hl ↦ by
         have heq := Equiv.congr_fun (congrArg Aut.blockEquiv hcomm_inv) l
         simpa [Aut.mul_blockEquiv, Aut.inv_blockEquiv, Equiv.Perm.mul_apply, Equiv.Perm.inv_def,
           hl] using heq
     Aut.mkOfEquivs
-      ⟨fun x ↦ ⟨h.1.pointEquiv x.1, hpt x.1 x.2⟩,
-       fun x ↦ ⟨h.1.pointEquiv.symm x.1, hpt_inv x.1 x.2⟩,
-       fun x ↦ Subtype.ext (h.1.pointEquiv.symm_apply_apply x.1),
-       fun x ↦ Subtype.ext (h.1.pointEquiv.apply_symm_apply x.1)⟩
-      ⟨fun l ↦ ⟨Aut.blockEquiv h.1 l.1, hblk l.1 l.2⟩,
-       fun l ↦ ⟨(Aut.blockEquiv h.1).symm l.1, hblk_inv l.1 l.2⟩,
-       fun l ↦ Subtype.ext ((Aut.blockEquiv h.1).symm_apply_apply l.1),
-       fun l ↦ Subtype.ext ((Aut.blockEquiv h.1).apply_symm_apply l.1)⟩
+      ⟨fun x ↦ ⟨h.val.pointEquiv x.val, hpt x.val x.property⟩,
+       fun x ↦ ⟨h.val.pointEquiv.symm x.val, hpt_inv x.val x.property⟩,
+       fun x ↦ Subtype.ext (h.val.pointEquiv.symm_apply_apply x.val),
+       fun x ↦ Subtype.ext (h.val.pointEquiv.apply_symm_apply x.val)⟩
+      ⟨fun l ↦ ⟨Aut.blockEquiv h.val l.val, hblk l.val l.property⟩,
+       fun l ↦ ⟨(Aut.blockEquiv h.val).symm l.val, hblk_inv l.val l.property⟩,
+       fun l ↦ Subtype.ext ((Aut.blockEquiv h.val).symm_apply_apply l.val),
+       fun l ↦ Subtype.ext ((Aut.blockEquiv h.val).apply_symm_apply l.val)⟩
       fun x l ↦ by
         simp only [mem_fixedBlocks, Equiv.coe_fn_mk]
-        exact Aut.mem_blocks_iff h.1 x.1 l.1
+        exact Aut.mem_blocks_iff h.val x.val l.val
   map_one' := by
     apply Configuration.Collineation.ext
     · ext x; rfl
@@ -978,23 +980,24 @@ noncomputable def Aut.centralizerToFixedAut (blocks : L → Finset P) (g : Aut b
 permutations on fixed elements. -/
 lemma Aut.centralizerToFixedAut_def (blocks : L → Finset P) (g : Aut blocks)
     (h : Subgroup.centralizer ({g} : Set (Aut blocks))) :
-    (∀ x, ((Aut.centralizerToFixedAut blocks g h).pointEquiv x : P) = h.1.pointEquiv x.1) ∧
+    (∀ x, ((Aut.centralizerToFixedAut blocks g h).pointEquiv x : P) = h.val.pointEquiv x.val) ∧
       ∀ l, (Aut.blockEquiv (Aut.centralizerToFixedAut blocks g h) l : L) =
-        Aut.blockEquiv h.1 l.1 :=
+        Aut.blockEquiv h.val l.val :=
   ⟨fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Point permutation evaluation of `BlockIncidence.Aut.centralizerToFixedAut`. -/
 @[simp, grind =]
 lemma Aut.centralizerToFixedAut_pointEquiv (blocks : L → Finset P) (g : Aut blocks)
     (h : Subgroup.centralizer ({g} : Set (Aut blocks))) (x : {x : P // g.pointEquiv x = x}) :
-    ((Aut.centralizerToFixedAut blocks g h).pointEquiv x : P) = h.1.pointEquiv x.1 := rfl
+    ((Aut.centralizerToFixedAut blocks g h).pointEquiv x : P) = h.val.pointEquiv x.val := rfl
 
 /-- Block permutation evaluation of `BlockIncidence.Aut.centralizerToFixedAut`. -/
 @[simp, grind =]
 lemma Aut.centralizerToFixedAut_blockEquiv (blocks : L → Finset P) (g : Aut blocks)
     (h : Subgroup.centralizer ({g} : Set (Aut blocks)))
     (l : {l : L // Aut.blockEquiv g l = l}) :
-    ((Aut.blockEquiv (Aut.centralizerToFixedAut blocks g h) l) : L) = Aut.blockEquiv h.1 l.1 := rfl
+    ((Aut.blockEquiv (Aut.centralizerToFixedAut blocks g h) l) : L) =
+        Aut.blockEquiv h.val l.val := rfl
 
 /-- Every automorphism of `blocks` preserves and reflects `BlockIncidence.Collinear`. -/
 lemma Aut.collinear_pointEquiv_iff {blocks : L → Finset P} (g : Aut blocks) (x y : P) :
@@ -1062,18 +1065,18 @@ private lemma existsUnique_collinear_on_fixedBlocks [hQ : IsGeneralizedQuadrangl
     (hxl : x ∉ fixedBlocks blocks g l) :
     ∃! y : {x : P // g.pointEquiv x = x},
       y ∈ fixedBlocks blocks g l ∧ Collinear (fixedBlocks blocks g) x y := by
-  have hx_not : x.1 ∉ blocks l.1 := by simpa [mem_fixedBlocks] using hxl
-  obtain ⟨y, ⟨hyl, m, hxm, hym⟩, huniq⟩ := hQ.existsUnique_collinear_on_line x.1 l.1 hx_not
-  have hgy_l : g.pointEquiv y ∈ blocks l.1 := by
-    have := (Aut.mem_blocks_iff g y l.1).mpr hyl
-    rwa [l.2] at this
-  have hgy_col : Collinear blocks x.1 (g.pointEquiv y) := by
-    rw [← x.2, Aut.collinear_pointEquiv_iff]; exact ⟨m, hxm, hym⟩
+  have hx_not : x.val ∉ blocks l.val := by simpa [mem_fixedBlocks] using hxl
+  obtain ⟨y, ⟨hyl, m, hxm, hym⟩, huniq⟩ := hQ.existsUnique_collinear_on_line x.val l.val hx_not
+  have hgy_l : g.pointEquiv y ∈ blocks l.val := by
+    have := (Aut.mem_blocks_iff g y l.val).mpr hyl
+    rwa [l.property] at this
+  have hgy_col : Collinear blocks x.val (g.pointEquiv y) := by
+    rw [← x.property, Aut.collinear_pointEquiv_iff]; exact ⟨m, hxm, hym⟩
   have hgy : g.pointEquiv y = y := huniq (g.pointEquiv y) ⟨hgy_l, hgy_col⟩
-  have hyx : y ≠ x.1 := fun h ↦ hx_not (h ▸ hyl)
+  have hyx : y ≠ x.val := fun h ↦ hx_not (h ▸ hyl)
   have hgm : Aut.blockEquiv g m = m := by
-    have hx_gm : x.1 ∈ blocks (Aut.blockEquiv g m) := by
-      rw [← x.2]; exact (Aut.mem_blocks_iff g x.1 m).mpr hxm
+    have hx_gm : x.val ∈ blocks (Aut.blockEquiv g m) := by
+      rw [← x.property]; exact (Aut.mem_blocks_iff g x.val m).mpr hxm
     have hy_gm : y ∈ blocks (Aut.blockEquiv g m) := by
       rw [← hgy]; exact (Aut.mem_blocks_iff g y m).mpr hym
     exact line_eq_of_mem (blocks := blocks) (s := s) (t := t) hyx hy_gm hx_gm hym hxm

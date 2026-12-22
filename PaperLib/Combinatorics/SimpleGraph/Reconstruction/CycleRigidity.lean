@@ -67,6 +67,11 @@ graphs and unicyclic/cactus decompositions:
   `SimpleGraph.dihedralCycleGraphAut_four_sr_zero_fixes_antipodal`: induced vertex sets and
   chordless rigidity transport for `SimpleCycle G`, together with sharpness benchmarks on
   `cycleGraph 4`.
+
+## References
+
+* Anthony E. Pizzimenti, Umarkhon Rakhimov, *Reconstructing edge-deleted unicyclic graphs*,
+  arXiv:2411.03133 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,13 +94,14 @@ theorem finRootedTreeSigma_def :
 
 /-- Rooted-tree isomorphism setoid on `SimpleGraph.FinRootedTreeSigma`. -/
 def finRootedTreeSetoid : Setoid FinRootedTreeSigma where
-  r x y := Nonempty (TreeRootedIso x.2.2 x.2.1.2 y.2.2 y.2.1.2)
-  iseqv := ⟨fun x ↦ ⟨TreeRootedIso.refl x.2.2 x.2.1.2⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩,
+  r x y := Nonempty (TreeRootedIso x.2.property x.2.val.2 y.2.property y.2.val.2)
+  iseqv := ⟨fun x ↦ ⟨TreeRootedIso.refl x.2.property x.2.val.2⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩,
     fun ⟨e₁⟩ ⟨e₂⟩ ↦ ⟨e₁.trans e₂⟩⟩
 
 @[simp, grind =]
 theorem finRootedTreeSetoid_rel_iff (x y : FinRootedTreeSigma) :
-    finRootedTreeSetoid x y ↔ Nonempty (TreeRootedIso x.2.2 x.2.1.2 y.2.2 y.2.1.2) := Iff.rfl
+    finRootedTreeSetoid x y ↔
+        Nonempty (TreeRootedIso x.2.property x.2.val.2 y.2.property y.2.val.2) := Iff.rfl
 
 /-- Universe-independent `Type`-small quotient of isomorphism classes of finite rooted trees. -/
 def FinRootedTreeIsoClass : Type :=
@@ -112,7 +118,7 @@ private noncomputable def toFinRootedTreeSigma {V : Type u} [Finite V] {T : Simp
 
 private noncomputable def toFinRootedTreeSigmaIso {V : Type u} [Finite V] {T : SimpleGraph V}
     (hT : T.IsTree) (o : V) :
-    TreeRootedIso (toFinRootedTreeSigma hT o).2.2 (toFinRootedTreeSigma hT o).2.1.2 hT o :=
+    TreeRootedIso (toFinRootedTreeSigma hT o).2.property (toFinRootedTreeSigma hT o).2.val.2 hT o :=
   ⟨Iso.comap (Finite.equivFin V).symm T, (Finite.equivFin V).symm_apply_apply o⟩
 
 /-- Canonical `FinRootedTreeIsoClass` of any finite rooted tree `(T, hT, o)` on an arbitrary
@@ -164,7 +170,8 @@ theorem exists_rep (c : FinRootedTreeIsoClass) :
     ∃ (n : ℕ) (T : SimpleGraph (Fin n)) (hT : T.IsTree) (o : Fin n),
       hT.toFinRootedTreeIsoClass o = c := by
   rcases Quotient.exists_rep c with ⟨x, rfl⟩
-  exact ⟨x.1, x.2.1.1, x.2.2, x.2.1.2, Quotient.sound ⟨toFinRootedTreeSigmaIso x.2.2 x.2.1.2⟩⟩
+  exact ⟨x.1, x.2.val.1, x.2.property, x.2.val.2, Quotient.sound ⟨toFinRootedTreeSigmaIso
+      x.2.property x.2.val.2⟩⟩
 
 /-- Number of vertices of a finite rooted-tree isomorphism class. -/
 def cardVerts (c : FinRootedTreeIsoClass) : ℕ :=
@@ -189,11 +196,11 @@ theorem cardVerts_pos (c : FinRootedTreeIsoClass) : 0 < c.cardVerts := by
 
 /-- Geodesic height of a finite rooted-tree isomorphism class. -/
 noncomputable def height (c : FinRootedTreeIsoClass) : ℕ :=
-  Quotient.liftOn c (fun x ↦ x.2.2.height x.2.1.2) fun _ _ ⟨e⟩ ↦ e.height_eq
+  Quotient.liftOn c (fun x ↦ x.2.property.height x.2.val.2) fun _ _ ⟨e⟩ ↦ e.height_eq
 
 /-- Definitional characterization of `FinRootedTreeIsoClass.height` on quotient elements. -/
 theorem height_def (x : FinRootedTreeSigma) :
-    height (Quotient.mk finRootedTreeSetoid x) = x.2.2.height x.2.1.2 := rfl
+    height (Quotient.mk finRootedTreeSetoid x) = x.2.property.height x.2.val.2 := rfl
 
 /-- Evaluating `height` on `hT.toFinRootedTreeIsoClass o` recovers `hT.height o`. -/
 @[simp, grind =]
@@ -209,7 +216,7 @@ def treeRootedIsoEquivRootedTreeIso {V : Type u} {W : Type v}
     {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (o : V) (hH : H.IsTree) (o' : W) :
     TreeRootedIso hG o hH o' ≃ RootedTreeIso G o H o' where
   toFun e := ⟨e.toIso, e.map_root'⟩
-  invFun e := ⟨e.1, e.2⟩
+  invFun e := ⟨e.val, e.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -219,13 +226,13 @@ def finRootedTreeIsoClassEquivSigmaQuotient :
     FinRootedTreeIsoClass ≃ Σ n : ℕ, Quotient (PaperLib.SimpleGraph.rootedTreeIsoFinSetoid n) where
   toFun := Quotient.lift
     (fun x ↦ ⟨x.1, Quotient.mk (PaperLib.SimpleGraph.rootedTreeIsoFinSetoid x.1)
-      (⟨x.2.1.1, x.2.2⟩, x.2.1.2)⟩)
+      (⟨x.2.val.1, x.2.property⟩, x.2.val.2)⟩)
     (fun ⟨n, ⟨⟨T₁, r₁⟩, h₁⟩⟩ ⟨m, ⟨⟨T₂, r₂⟩, h₂⟩⟩ ⟨e⟩ ↦ by
       obtain rfl : n = m := by simpa only [Nat.card_fin] using Nat.card_congr e.toEquiv
       exact congrArg (Sigma.mk n) (Quotient.sound ⟨⟨e.toIso, e.map_root'⟩⟩))
   invFun p := Quotient.liftOn p.2
-    (fun q ↦ Quotient.mk finRootedTreeSetoid ⟨p.1, ⟨(q.1.1, q.2), q.1.2⟩⟩)
-    (fun _ _ ⟨e⟩ ↦ Quotient.sound ⟨⟨e.1, e.2⟩⟩)
+    (fun q ↦ Quotient.mk finRootedTreeSetoid ⟨p.1, ⟨(q.1.val, q.2), q.1.property⟩⟩)
+    (fun _ _ ⟨e⟩ ↦ Quotient.sound ⟨⟨e.val, e.property⟩⟩)
   left_inv c := Quotient.inductionOn c fun ⟨_, ⟨⟨_, _⟩, _⟩⟩ ↦ rfl
   right_inv := fun ⟨_, q⟩ ↦ Quotient.inductionOn q fun ⟨⟨_, _⟩, _⟩ ↦ rfl
 
@@ -517,9 +524,7 @@ private lemma bijective_ofWalkVertMap {u : V} (c : G.Walk u u) (hc : c.IsCycle) 
     Function.Bijective (ofWalkVertMap c hc) := by
   have h3 : 3 ≤ c.length := hc.three_le_length
   refine ⟨fun i j hij ↦ ?_, fun ⟨v, hv⟩ ↦ ?_⟩
-  · have hi : i.val ≤ c.length - 1 := by have := i.isLt; omega
-    have hj : j.val ≤ c.length - 1 := by have := j.isLt; omega
-    exact Fin.ext (hc.getVert_injOn' hi hj (congrArg Subtype.val hij))
+  · exact Fin.ext (hc.getVert_injOn' i.isLt j.isLt (congrArg Subtype.val hij))
   · obtain ⟨k, hk_eq, hk_le⟩ :=
       Walk.mem_support_iff_exists_getVert.mp ((mem_vertSet_ofWalk_iff c hc).mp hv)
     by_cases hk : k < c.length
@@ -551,15 +556,15 @@ theorem ncard_vertSet (γ : SimpleCycle G) : γ.vertSet.ncard = γ.length := by
 /-- An unoriented simple cycle `γ` of `G` is *chordless* (an induced cycle) if every ambient edge
 of `G` between two vertices of `γ.vertSet` belongs to `γ.edges`. -/
 def IsChordless (γ : SimpleCycle G) : Prop :=
-  ∀ u v : γ.vertSet, G.Adj u.1 v.1 → s(u.1, v.1) ∈ γ.edges
+  ∀ u v : γ.vertSet, G.Adj u.val v.val → s(u.val, v.val) ∈ γ.edges
 
 /-- Definitional unfolding of `SimpleGraph.SimpleCycle.IsChordless`. -/
 theorem isChordless_def (γ : SimpleCycle G) :
-    γ.IsChordless = ∀ u v : γ.vertSet, G.Adj u.1 v.1 → s(u.1, v.1) ∈ γ.edges := rfl
+    γ.IsChordless = ∀ u v : γ.vertSet, G.Adj u.val v.val → s(u.val, v.val) ∈ γ.edges := rfl
 
 @[grind =]
 theorem isChordless_iff (γ : SimpleCycle G) :
-    γ.IsChordless ↔ ∀ u v : γ.vertSet, G.Adj u.1 v.1 → s(u.1, v.1) ∈ γ.edges := Iff.rfl
+    γ.IsChordless ↔ ∀ u v : γ.vertSet, G.Adj u.val v.val → s(u.val, v.val) ∈ γ.edges := Iff.rfl
 
 /-- Compatibility with `SimpleGraph.Walk.IsChordless`: `ofWalk c hc` is chordless as an unoriented
 simple cycle if and only if `c` is a chordless walk. -/

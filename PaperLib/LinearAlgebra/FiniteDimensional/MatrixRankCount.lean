@@ -3,6 +3,7 @@ module
 public import PaperLib.LinearAlgebra.FiniteDimensional.GaussianBinomial
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.Algebra.Ring.QPochhammer.Basic
 
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
@@ -13,11 +14,12 @@ import TauCeti.LinearAlgebra.Matrix.Rank.Factorization
 # Matrix Rank Enumeration over Finite Fields and Cauchy $q$-Binomial Identities
 
 This module develops the Cauchy finite $q$-binomial theorem, the algebraic $q$-Vandermonde
-identity, the finite $q$-Pochhammer polynomial, and Landsberg's enumeration of matrices by rank over
-finite fields on top of the Gaussian $q$-binomial coefficients `qBinom`:
+identity, polynomial Cauchy expansions of `TauCeti.qPochhammer`, and Landsberg's enumeration of
+matrices by rank over finite fields on top of the Gaussian $q$-binomial coefficients `qBinom`:
 - Over any commutative ring $R$, the Cauchy finite $q$-binomial product expansions
-  `prod_sub_mul_pow_eq_sum_qBinom` and `prod_one_sub_mul_pow_eq_sum_qBinom`, together with the
-  finite $q$-Pochhammer polynomial `qPochhammerPoly` and its evaluation and coefficient API.
+  `prod_sub_mul_pow_eq_sum_qBinom`, `prod_one_sub_mul_pow_eq_sum_qBinom`, and
+  `qPochhammer_eq_sum_qBinom`, together with the monomial expansion and coefficient formula for
+  `TauCeti.qPochhammer Polynomial.X (Polynomial.C q) n`.
 - Over any semiring $R$, the additive $q$-Vandermonde identity `qBinom_add_eq_sum`.
 - Over $\mathbb{N}$ and finite fields $F$, the order `Matrix.cardGL` of the general linear group
   $\mathrm{GL}_r(\mathbb{F}_q)$, the matrix rank counting function `Matrix.rankCount`, and
@@ -32,9 +34,8 @@ finite fields on top of the Gaussian $q$-binomial coefficients `qBinom`:
 
 - `prod_sub_mul_pow_eq_sum_qBinom`, `prod_one_sub_mul_pow_eq_sum_qBinom`, `qBinom_add_eq_sum`:
   Cauchy finite $q$-binomial theorem and algebraic $q$-Vandermonde convolution for `qBinom`.
-- `qPochhammerPoly`, `qPochhammerPoly_def`, `qPochhammerPoly_zero`, `qPochhammerPoly_succ`,
-  `qPochhammerPoly_eval`, `qPochhammerPoly_eq_sum_monomial`, `qPochhammerPoly_coeff`:
-  finite $q$-Pochhammer polynomial $\prod_{i=0}^{n-1} (1 - q^i X)$ and its expansion.
+- `qPochhammer_eq_sum_qBinom`, `qPochhammer_X_C_eq_sum_monomial`, `coeff_qPochhammer_X_C`:
+  Cauchy $q$-binomial expansion and polynomial coefficient extraction for `TauCeti.qPochhammer`.
 - `Matrix.cardGL`, `Matrix.cardGL_def`, `Matrix.cardGL_zero`, `Matrix.cardGL_one`,
   `Matrix.cardGL_succ`, `Matrix.cardGL_pos`, `Matrix.natCard_GL_eq_cardGL`:
   general linear group cardinality over $\mathbb{F}_q$.
@@ -60,6 +61,12 @@ finite fields on top of the Gaussian $q$-binomial coefficients `qBinom`:
   `Matrix.natCard_fin_two_three_rank_two_zmod_two`,
   `Matrix.natCard_fin_two_two_rank_one_zmod_three`:
   concrete finite-field witnesses over $\mathbb{F}_2$ and $\mathbb{F}_3$.
+
+## References
+
+* Kumar Balasubramanian, Krishna Kaipa, Himanshi Khurana, *On the cardinality of matrices with
+  prescribed rank and partial trace over a finite field*, arXiv:2407.14273 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -225,69 +232,45 @@ theorem qBinom_add_eq_sum {R : Type*} [Semiring R] (q : R) (a b u : ℕ) :
         q ^ ((a + 1 - i) * (v + 1 - i)) * qBinom q (a + 1) i * qBinom q b (v + 1 - i))
         (v + 1)).symm
 
-section QPochhammerPoly
+section QPochhammer
 
 variable {R : Type*} [CommRing R]
 
-/-- The finite $q$-Pochhammer polynomial $\prod_{i=0}^{n-1} (1 - q^i X) \in R[X]$ over a
-commutative ring $R$. -/
-noncomputable def qPochhammerPoly (q : R) (n : ℕ) : Polynomial R :=
-  ∏ i ∈ Finset.range n, (1 - Polynomial.C (q ^ i) * Polynomial.X)
+/-- Cauchy $q$-binomial expansion of `TauCeti.qPochhammer`:
+$(z; q)_n = \sum_{k=0}^n (-1)^k q^{\binom{k}{2}} \binom{n}{k}_q z^k$. -/
+theorem qPochhammer_eq_sum_qBinom (z q : R) (n : ℕ) :
+    TauCeti.qPochhammer z q n =
+      ∑ k ∈ Finset.range (n + 1), (-1 : R) ^ k * q ^ (k.choose 2) * qBinom q n k * z ^ k := by
+  rw [TauCeti.qPochhammer_def, prod_one_sub_mul_pow_eq_sum_qBinom]
 
-/-- Definitional unfolding of `qPochhammerPoly`. -/
-theorem qPochhammerPoly_def (q : R) (n : ℕ) :
-    qPochhammerPoly q n = ∏ i ∈ Finset.range n, (1 - Polynomial.C (q ^ i) * Polynomial.X) := rfl
-
-/-- At $n = 0$, `qPochhammerPoly q 0 = 1`. -/
-@[simp, grind =]
-theorem qPochhammerPoly_zero (q : R) : qPochhammerPoly q 0 = 1 := by
-  simp [qPochhammerPoly_def]
-
-/-- Step recurrence for `qPochhammerPoly`:
-$(q; q)_{n+1}(X) = (q; q)_n(X) (1 - q^n X)$. -/
-theorem qPochhammerPoly_succ (q : R) (n : ℕ) :
-    qPochhammerPoly q (n + 1) =
-      qPochhammerPoly q n * (1 - Polynomial.C (q ^ n) * Polynomial.X) := by
-  rw [qPochhammerPoly_def, qPochhammerPoly_def, Finset.prod_range_succ]
-
-/-- Evaluating `qPochhammerPoly q n` at $z \in R$ yields $\prod_{i=0}^{n-1} (1 - z q^i)$. -/
-theorem qPochhammerPoly_eval (q z : R) (n : ℕ) :
-    (qPochhammerPoly q n).eval z = ∏ i ∈ Finset.range n, (1 - z * q ^ i) := by
-  rw [qPochhammerPoly_def, Polynomial.eval_prod]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  simp [mul_comm]
-
-/-- Cauchy monomial expansion of `qPochhammerPoly`:
-$\prod_{i=0}^{n-1} (1 - q^i X) = \sum_{k=0}^n (-1)^k q^{\binom{k}{2}} \binom{n}{k}_q X^k$. -/
-theorem qPochhammerPoly_eq_sum_monomial (q : R) (n : ℕ) :
-    qPochhammerPoly q n =
+/-- Cauchy monomial expansion of the $q$-Pochhammer polynomial
+$(X; q)_n = \prod_{i=0}^{n-1} (1 - q^i X)$ in $R[X]$:
+$(X; q)_n = \sum_{k=0}^n (-1)^k q^{\binom{k}{2}} \binom{n}{k}_q X^k$. -/
+theorem qPochhammer_X_C_eq_sum_monomial (q : R) (n : ℕ) :
+    TauCeti.qPochhammer (Polynomial.X : Polynomial R) (Polynomial.C q) n =
       ∑ k ∈ Finset.range (n + 1),
         Polynomial.monomial k ((-1 : R) ^ k * q ^ (k.choose 2) * qBinom q n k) := by
-  have hprod :
-      qPochhammerPoly q n = ∏ i ∈ Finset.range n, (1 - Polynomial.X * (Polynomial.C q) ^ i) := by
-    rw [qPochhammerPoly_def]
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [← map_pow, mul_comm]
-  rw [hprod, prod_one_sub_mul_pow_eq_sum_qBinom (Polynomial.X : Polynomial R) (Polynomial.C q) n]
+  rw [qPochhammer_eq_sum_qBinom]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [← RingHom.map_qBinom Polynomial.C q n k]
   simp only [← map_pow, ← map_neg, ← map_one Polynomial.C, ← map_mul,
     Polynomial.C_mul_X_pow_eq_monomial]
 
-/-- Coefficient extraction for `qPochhammerPoly`: for every $k \in \mathbb{N}$,
-the $k$-th coefficient of $\prod_{i=0}^{n-1} (1 - q^i X)$ is
+/-- Coefficient extraction for the $q$-Pochhammer polynomial $(X; q)_n$: for every
+$k \in \mathbb{N}$, the $k$-th coefficient of $\prod_{i=0}^{n-1} (1 - q^i X)$ is
 $(-1)^k q^{\binom{k}{2}} \binom{n}{k}_q$. -/
 @[simp, grind =]
-theorem qPochhammerPoly_coeff (q : R) (n k : ℕ) :
-    (qPochhammerPoly q n).coeff k = (-1 : R) ^ k * q ^ (k.choose 2) * qBinom q n k := by
-  rw [qPochhammerPoly_eq_sum_monomial, Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range,
+theorem coeff_qPochhammer_X_C (q : R) (n k : ℕ) :
+    (TauCeti.qPochhammer (Polynomial.X : Polynomial R) (Polynomial.C q) n).coeff k =
+      (-1 : R) ^ k * q ^ (k.choose 2) * qBinom q n k := by
+  rw [qPochhammer_X_C_eq_sum_monomial, Polynomial.finsetSum_coeff]
+  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range,
     Nat.lt_succ_iff]
   split_ifs with hkn
   · rfl
   · rw [qBinom_eq_zero_of_lt q (not_le.mp hkn), mul_zero]
 
-end QPochhammerPoly
+end QPochhammer
 
 end CauchyQBinomial
 
@@ -481,15 +464,16 @@ section Landsberg
 
 private def colRankEquiv {F ι : Type*} [Field F] (r : ℕ) :
     { L : Matrix ι (Fin r) F // L.rank = r } ≃ { s : Fin r → ι → F // LinearIndependent F s } where
-  toFun L := ⟨L.1.col, by
-    have hr := L.2
-    rw [Matrix.rank_eq_finrank_span_cols] at hr
+  toFun L := ⟨L.val.col, by
+    have hr := L.property
+    rw [← finrank_span_range_col] at hr
     exact linearIndependent_iff_card_eq_finrank_span.mpr
       (by simpa [Set.finrank, Fintype.card_fin] using hr.symm)⟩
-  invFun s := ⟨Matrix.of (fun i j ↦ s.1 j i), by
-    have hcol : (Matrix.of (fun i j ↦ s.1 j i)).col = s.1 := rfl
-    rw [Matrix.rank_eq_finrank_span_cols, hcol]
-    exact (linearIndependent_iff_card_eq_finrank_span.mp s.2).symm.trans (Fintype.card_fin r)⟩
+  invFun s := ⟨Matrix.of (fun i j ↦ s.val j i), by
+    have hcol : (Matrix.of (fun i j ↦ s.val j i)).col = s.val := rfl
+    rw [← finrank_span_range_col, hcol]
+    exact (linearIndependent_iff_card_eq_finrank_span.mp s.property).symm.trans
+      (Fintype.card_fin r)⟩
   left_inv L := Subtype.ext (by ext i j; rfl)
   right_inv s := Subtype.ext (by ext j i; rfl)
 
@@ -507,10 +491,10 @@ private lemma natCard_row_rank_eq {F κ : Type*} [Field F] [Fintype F] [Fintype 
     Nat.card { R : Matrix (Fin r) κ F // R.rank = r } =
       ∏ i ∈ Finset.range r, (Fintype.card F ^ Fintype.card κ - Fintype.card F ^ i) := by
   let e : { R : Matrix (Fin r) κ F // R.rank = r } ≃ { L : Matrix κ (Fin r) F // L.rank = r } :=
-    { toFun := fun R ↦ ⟨R.1ᵀ, by rw [Matrix.rank_transpose, R.2]⟩
-      invFun := fun L ↦ ⟨L.1ᵀ, by rw [Matrix.rank_transpose, L.2]⟩
-      left_inv := fun R ↦ Subtype.ext (Matrix.transpose_transpose R.1)
-      right_inv := fun L ↦ Subtype.ext (Matrix.transpose_transpose L.1) }
+    { toFun := fun R ↦ ⟨R.valᵀ, by rw [Matrix.rank_transpose, R.property]⟩
+      invFun := fun L ↦ ⟨L.valᵀ, by rw [Matrix.rank_transpose, L.property]⟩
+      left_inv := fun R ↦ Subtype.ext (Matrix.transpose_transpose R.val)
+      right_inv := fun L ↦ Subtype.ext (Matrix.transpose_transpose L.val) }
   rw [Nat.card_congr e]
   exact natCard_col_rank_eq hr
 
@@ -524,21 +508,21 @@ private lemma natCard_rank_mul_cardGL {F ι κ : Type*} [Field F] [Fintype F] [F
   let Rset := { R : Matrix (Fin r) κ F // R.rank = r }
   let Xset := { X : Matrix ι κ F // X.rank = r }
   let mulMap : Lset × Rset → Xset := fun p ↦
-    ⟨p.1.1 * p.2.1, by
-      rw [Matrix.rank_mul_eq_right_of_rank_eq_card p.1.1 p.2.1
-        (by simpa [Fintype.card_fin] using p.1.2), p.2.2]⟩
+    ⟨p.1.val * p.2.val, by
+      rw [Matrix.rank_mul_eq_right_of_rank_eq_card p.1.val p.2.val
+        (by simpa [Fintype.card_fin] using p.1.property), p.2.property]⟩
   have hfiber : ∀ x : Xset, Nat.card { p : Lset × Rset // mulMap p = x } =
       Nat.card (GL (Fin r) F) := fun x ↦ by
-    obtain ⟨L₀', R₀', hX'⟩ := x.1.exists_eq_mul_fin_rank
-    let e : Fin r ≃ Fin x.1.rank := finCongr x.2.symm
+    obtain ⟨L₀', R₀', hX'⟩ := x.val.exists_eq_mul_fin_rank
+    let e : Fin r ≃ Fin x.val.rank := finCongr x.property.symm
     let L₀ : Matrix ι (Fin r) F := L₀'.submatrix id e
     let R₀ : Matrix (Fin r) κ F := R₀'.submatrix e id
-    have hfact : x.1 = L₀ * R₀ := by
+    have hfact : x.val = L₀ * R₀ := by
       simpa [L₀, R₀, Matrix.submatrix_mul_equiv] using hX'
     have hL₀ : L₀.rank = Fintype.card (Fin r) :=
-      Matrix.rank_left_factor_eq (by simpa [Fintype.card_fin] using x.2) hfact
+      Matrix.rank_left_factor_eq (by simpa [Fintype.card_fin] using x.property) hfact
     have hR₀ : R₀.rank = r := by
-      rw [← Matrix.rank_mul_eq_right_of_rank_eq_card L₀ R₀ hL₀, ← hfact, x.2]
+      rw [← Matrix.rank_mul_eq_right_of_rank_eq_card L₀ R₀ hL₀, ← hfact, x.property]
     let ψ : GL (Fin r) F → { p : Lset × Rset // mulMap p = x } := fun g ↦
       ⟨(⟨L₀ * (g : Matrix (Fin r) (Fin r) F), by
           rw [Matrix.rank_mul_eq_left_of_isUnit_det _ _ (Matrix.isUnits_det_units g), hL₀,
@@ -547,21 +531,21 @@ private lemma natCard_rank_mul_cardGL {F ι κ : Type*} [Field F] [Fintype F] [F
           rw [Matrix.rank_mul_eq_right_of_isUnit_det _ _ (Matrix.isUnits_det_units g⁻¹), hR₀]⟩),
         Subtype.ext (by
           change (L₀ * (g : Matrix (Fin r) (Fin r) F)) *
-              (((g⁻¹ : GL (Fin r) F) : Matrix (Fin r) (Fin r) F) * R₀) = x.1
+              (((g⁻¹ : GL (Fin r) F) : Matrix (Fin r) (Fin r) F) * R₀) = x.val
           rw [Matrix.mul_assoc, ← Matrix.mul_assoc (g : Matrix (Fin r) (Fin r) F),
             ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.one_mul, ← hfact])⟩
     have hψ : Function.Bijective ψ := by
       constructor
       · intro g₁ g₂ hg
         have hL : L₀ * (g₁ : Matrix (Fin r) (Fin r) F) = L₀ * (g₂ : Matrix (Fin r) (Fin r) F) :=
-          congrArg (fun z ↦ z.1.1.1) hg
+          congrArg (fun z ↦ z.val.1.val) hg
         have hinj : Function.Injective L₀.mulVec :=
           (Matrix.rank_eq_card_iff_mulVec_injective L₀).mp hL₀
         exact Units.ext (Matrix.mul_left_cancel_of_mulVec_injective hinj hL)
       · rintro ⟨⟨⟨L, hL⟩, ⟨R, hR⟩⟩, hp⟩
-        have hp' : L * R = x.1 := congrArg Subtype.val hp
+        have hp' : L * R = x.val := congrArg Subtype.val hp
         obtain ⟨g, hLg, hRg⟩ := Matrix.exists_unit_eq_mul_of_rank_factorization
-          (by simpa [Fintype.card_fin] using x.2) hfact hp'.symm
+          (by simpa [Fintype.card_fin] using x.property) hfact hp'.symm
         refine ⟨g, Subtype.ext ?_⟩
         ext1 <;> exact Subtype.ext (by simp [ψ, hLg, hRg])
     exact (Nat.card_congr (Equiv.ofBijective ψ hψ)).symm
@@ -587,11 +571,11 @@ theorem natCard_rank_eq_prod {F ι κ : Type*} [Field F] [Fintype F] [Fintype ι
         ∏ i ∈ Finset.range r, (Fintype.card F ^ Fintype.card κ - Fintype.card F ^ i) := by
   rcases lt_or_ge (Fintype.card ι) r with hlt1 | hr1
   · let : IsEmpty { X : Matrix ι κ F // X.rank = r } :=
-      ⟨fun X ↦ absurd ((X.2 ▸ X.1.rank_le_card_height).trans_lt hlt1) (lt_irrefl _)⟩
+      ⟨fun X ↦ absurd ((X.property ▸ X.val.rank_le_card_height).trans_lt hlt1) (lt_irrefl _)⟩
     rw [Nat.card_of_isEmpty, qBinom_eq_zero_of_lt _ hlt1, zero_mul]
   · rcases lt_or_ge (Fintype.card κ) r with hlt2 | hr2
     · let : IsEmpty { X : Matrix ι κ F // X.rank = r } :=
-        ⟨fun X ↦ absurd ((X.2 ▸ X.1.rank_le_card_width).trans_lt hlt2) (lt_irrefl _)⟩
+        ⟨fun X ↦ absurd ((X.property ▸ X.val.rank_le_card_width).trans_lt hlt2) (lt_irrefl _)⟩
       have hzero : ∏ i ∈ Finset.range r,
           (Fintype.card F ^ Fintype.card κ - Fintype.card F ^ i) = 0 :=
         Finset.prod_eq_zero (Finset.mem_range.mpr hlt2) (Nat.sub_self _)
@@ -694,7 +678,7 @@ the $r$-th coefficient of `Matrix.rankPoly q m n` is `(Matrix.rankCount q m n r 
 @[simp, grind =]
 theorem rankPoly_coeff (q m n r : ℕ) : (rankPoly q m n).coeff r = (rankCount q m n r : ℤ) := by
   rw [rankPoly_def, Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range,
+  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range,
     Nat.lt_succ_iff]
   split_ifs with hr
   · rfl

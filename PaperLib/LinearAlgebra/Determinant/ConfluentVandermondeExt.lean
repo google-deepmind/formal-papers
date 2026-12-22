@@ -85,6 +85,8 @@ determinant formula for arbitrary complete monic polynomial families:
 
 * A. C. Aitken, *Determinants and Matrices*, 9th ed., Oliver and Boyd, 1956.
 * C. Krattenthaler, *Advanced determinant calculus*, Sém. Lothar. Combin. 42 (1999), B42q.
+* Christopher D. Sinclair, Jonathan M. Wells, *Hyperpfaffian Correlations for Beta-Ensembles:
+  Beta an Even Square Integer*, arXiv:2509.05487 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,31 +103,31 @@ variable {R : Type*} [CommRing R]
 
 private theorem sum_antidiagonal_eq_sum_fin_le {M : Type*} [AddCommMonoid M] {L : ℕ}
     (i : Fin L) (F : ℕ → ℕ → M) :
-    ∑ ab ∈ Finset.antidiagonal i.1, F ab.1 ab.2 =
-      ∑ j : Fin L, if j ≤ i then F (i.1 - j.1) j.1 else 0 := by
+    ∑ ab ∈ Finset.antidiagonal i.val, F ab.1 ab.2 =
+      ∑ j : Fin L, if j ≤ i then F (i.val - j.val) j.val else 0 := by
   rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b ↦ F a b)]
   symm
   rw [← Finset.sum_filter]
-  refine Finset.sum_nbij (fun j : Fin L ↦ i.1 - j.1) ?_ ?_ ?_ ?_
+  refine Finset.sum_nbij (fun j : Fin L ↦ i.val - j.val) ?_ ?_ ?_ ?_
   · intro j hj
     have hle : j ≤ i := (Finset.mem_filter.mp hj).2
     exact Finset.mem_range.mpr (by omega)
   · intro j₁ hj₁ j₂ hj₂ h
-    have h1 : j₁.1 ≤ i.1 := (Finset.mem_filter.mp hj₁).2
-    have h2 : j₂.1 ≤ i.1 := (Finset.mem_filter.mp hj₂).2
+    have h1 : j₁.val ≤ i.val := (Finset.mem_filter.mp hj₁).2
+    have h2 : j₂.val ≤ i.val := (Finset.mem_filter.mp hj₂).2
     dsimp only at h
     exact Fin.ext (by omega)
   · intro a ha
-    have halt : a < i.1 + 1 := Finset.mem_range.mp ha
-    refine ⟨⟨i.1 - a, by have := i.isLt; omega⟩, ?_, ?_⟩
+    have halt : a < i.val + 1 := Finset.mem_range.mp ha
+    refine ⟨⟨i.val - a, by have := i.isLt; omega⟩, ?_, ?_⟩
     · simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and]
-      change i.1 - a ≤ i.1
+      change i.val - a ≤ i.val
       omega
     · dsimp only
       omega
   · intro j hj
-    have hle : j.1 ≤ i.1 := (Finset.mem_filter.mp hj).2
-    have hsub : i.1 - (i.1 - j.1) = j.1 := Nat.sub_sub_self hle
+    have hle : j.val ≤ i.val := (Finset.mem_filter.mp hj).2
+    have hsub : i.val - (i.val - j.val) = j.val := Nat.sub_sub_self hle
     rw [hsub]
 
 /-- **Hasse-Wronskian gauge-scaling identity.** Multiplying every polynomial in an `L`-tuple
@@ -135,9 +137,9 @@ theorem hasseWronskian_mul_scalar {L : ℕ} (g : R[X]) (f : Fin L → R[X]) :
     hasseWronskian (fun k ↦ g * f k) = g ^ L * hasseWronskian f := by
   rw [hasseWronskian_def, hasseWronskian_def]
   let T : Matrix (Fin L) (Fin L) R[X] :=
-    Matrix.of fun i j ↦ if j ≤ i then hasseDeriv (i.1 - j.1) g else 0
-  let W : Matrix (Fin L) (Fin L) R[X] := Matrix.of fun j k ↦ hasseDeriv j.1 (f k)
-  have hmul : Matrix.of (fun i k : Fin L ↦ hasseDeriv i.1 (g * f k)) = T * W := by
+    Matrix.of fun i j ↦ if j ≤ i then hasseDeriv (i.val - j.val) g else 0
+  let W : Matrix (Fin L) (Fin L) R[X] := Matrix.of fun j k ↦ hasseDeriv j.val (f k)
+  have hmul : Matrix.of (fun i k : Fin L ↦ hasseDeriv i.val (g * f k)) = T * W := by
     ext1 i k
     have hanti := sum_antidiagonal_eq_sum_fin_le (M := R[X]) i
       (fun a b ↦ hasseDeriv a g * hasseDeriv b (f k))
@@ -163,11 +165,11 @@ section MonomialWronskian
 /-- The exact integer coefficient `det [choose (t k) l]_{l, k < L}` arising as the leading
 coefficient of the Hasse-Wronskian of the monomial family `k ↦ X ^ (t k)`. -/
 def monomialWronskianCoeff {L : ℕ} (t : Fin L → ℕ) : ℤ :=
-  (Matrix.of fun l k : Fin L ↦ (Nat.choose (t k) l.1 : ℤ)).det
+  (Matrix.of fun l k : Fin L ↦ (Nat.choose (t k) l.val : ℤ)).det
 
 /-- Definitional unfolding of `Polynomial.monomialWronskianCoeff`. -/
 theorem monomialWronskianCoeff_def {L : ℕ} (t : Fin L → ℕ) :
-    monomialWronskianCoeff t = (Matrix.of fun l k : Fin L ↦ (Nat.choose (t k) l.1 : ℤ)).det := by
+    monomialWronskianCoeff t = (Matrix.of fun l k : Fin L ↦ (Nat.choose (t k) l.val : ℤ)).det := by
   rw [monomialWronskianCoeff]
 
 /-- For `L = 0`, `Polynomial.monomialWronskianCoeff` equals `1`. -/
@@ -186,7 +188,7 @@ theorem monomialWronskianCoeff_fin_one (t : Fin 1 → ℕ) : monomialWronskianCo
 theorem monomialWronskianCoeff_id (L : ℕ) :
     monomialWronskianCoeff (fun k : Fin L ↦ (k : ℕ)) = 1 := by
   rw [monomialWronskianCoeff_def]
-  have htri : (Matrix.of fun l k : Fin L ↦ (Nat.choose k.1 l.1 : ℤ)).IsUpperTriangular := by
+  have htri : (Matrix.of fun l k : Fin L ↦ (Nat.choose k.val l.val : ℤ)).IsUpperTriangular := by
     intro l k hkl
     have hlt : (k : ℕ) < (l : ℕ) := hkl
     rw [Matrix.of_apply, Nat.choose_eq_zero_of_lt hlt, Nat.cast_zero]
@@ -197,25 +199,25 @@ theorem monomialWronskianCoeff_id (L : ℕ) :
 Multiplying `monomialWronskianCoeff t` by `∏ l < L, l!` yields the integer Vandermonde product
 `∏ j < k, (t k - t j)`. -/
 theorem prod_factorial_mul_monomialWronskianCoeff {L : ℕ} (t : Fin L → ℕ) :
-    (∏ l : Fin L, (l.1.factorial : ℤ)) * monomialWronskianCoeff t =
+    (∏ l : Fin L, (l.val.factorial : ℤ)) * monomialWronskianCoeff t =
       ∏ j : Fin L, ∏ k ∈ Finset.Ioi j, ((t k : ℤ) - (t j : ℤ)) := by
   rw [monomialWronskianCoeff_def, ← Matrix.det_transpose]
-  have htr : (Matrix.of (fun l k : Fin L ↦ (Nat.choose (t k) l.1 : ℤ)))ᵀ =
-      Matrix.of fun k l : Fin L ↦ (Nat.choose (t k) l.1 : ℤ) := rfl
+  have htr : (Matrix.of (fun l k : Fin L ↦ (Nat.choose (t k) l.val : ℤ)))ᵀ =
+      Matrix.of fun k l : Fin L ↦ (Nat.choose (t k) l.val : ℤ) := rfl
   rw [htr, ← Matrix.det_mul_row]
   have hmat : Matrix.of (fun k l : Fin L ↦
-        (l.1.factorial : ℤ) * (Matrix.of fun k l : Fin L ↦ (Nat.choose (t k) l.1 : ℤ)) k l) =
-      Matrix.of (fun k l : Fin L ↦ (descPochhammer ℤ l.1).eval (t k : ℤ)) := by
+        (l.val.factorial : ℤ) * (Matrix.of fun k l : Fin L ↦ (Nat.choose (t k) l.val : ℤ)) k l) =
+      Matrix.of (fun k l : Fin L ↦ (descPochhammer ℤ l.val).eval (t k : ℤ)) := by
     ext k l
     simp only [Matrix.of_apply, descPochhammer_eval_eq_descFactorial,
       Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul]
   rw [hmat, ← Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde (fun k : Fin L ↦ (t k : ℤ))
-      (fun l : Fin L ↦ descPochhammer ℤ l.1) (fun l ↦ descPochhammer_natDegree ℤ l.1)
-      (fun l ↦ monic_descPochhammer ℤ l.1), Matrix.det_vandermonde]
+      (fun l : Fin L ↦ descPochhammer ℤ l.val) (fun l ↦ descPochhammer_natDegree ℤ l.val)
+      (fun l ↦ monic_descPochhammer ℤ l.val), Matrix.det_vandermonde]
 
 /-- **Difference-product form of `Polynomial.monomialWronskianCoeff` over `ℤ`.** -/
 theorem prod_sub_mul_monomialWronskianCoeff {L : ℕ} (t : Fin L → ℕ) :
-    (∏ j : Fin L, ∏ k ∈ Finset.Ioi j, ((k.1 : ℤ) - (j.1 : ℤ))) * monomialWronskianCoeff t =
+    (∏ j : Fin L, ∏ k ∈ Finset.Ioi j, ((k.val : ℤ) - (j.val : ℤ))) * monomialWronskianCoeff t =
       ∏ j : Fin L, ∏ k ∈ Finset.Ioi j, ((t k : ℤ) - (t j : ℤ)) := by
   have hid := prod_factorial_mul_monomialWronskianCoeff (fun k : Fin L ↦ (k : ℕ))
   rw [monomialWronskianCoeff_id, mul_one] at hid
@@ -227,12 +229,13 @@ characteristic zero (in particular `ℚ`), `monomialWronskianCoeff t` equals
 theorem monomialWronskianCoeff_cast_eq_prod {K : Type*} [Field K] [CharZero K] {L : ℕ}
     (t : Fin L → ℕ) :
     (monomialWronskianCoeff t : K) =
-      ∏ j : Fin L, ∏ k ∈ Finset.Ioi j, ((t k : K) - (t j : K)) / ((k.1 : K) - (j.1 : K)) := by
+      ∏ j : Fin L, ∏ k ∈ Finset.Ioi j, ((t k : K) - (t j : K)) / ((k.val : K) - (j.val : K)) := by
   have hcast :
-      (∏ j : Fin L, ∏ k ∈ Finset.Ioi j, ((k.1 : K) - (j.1 : K))) * (monomialWronskianCoeff t : K) =
+      (∏ j : Fin L, ∏ k ∈ Finset.Ioi j, ((k.val : K) -
+        (j.val : K))) * (monomialWronskianCoeff t : K) =
         ∏ j : Fin L, ∏ k ∈ Finset.Ioi j, ((t k : K) - (t j : K)) := by
     exact_mod_cast prod_sub_mul_monomialWronskianCoeff t
-  have hden_ne : (∏ j : Fin L, ∏ k ∈ Finset.Ioi j, ((k.1 : K) - (j.1 : K))) ≠ 0 := by
+  have hden_ne : (∏ j : Fin L, ∏ k ∈ Finset.Ioi j, ((k.val : K) - (j.val : K))) ≠ 0 := by
     refine Finset.prod_ne_zero_iff.mpr fun j _ ↦ Finset.prod_ne_zero_iff.mpr fun k hk ↦ ?_
     have hlt : j < k := Finset.mem_Ioi.mp hk
     have hlt' : (j : ℕ) < (k : ℕ) := Fin.lt_def.mp hlt
@@ -244,8 +247,8 @@ theorem monomialWronskianCoeff_cast_eq_prod {K : Type*} [Field K] [CharZero K] {
 `0 < Polynomial.monomialWronskianCoeff t`. -/
 theorem monomialWronskianCoeff_pos_of_strictMono {L : ℕ} {t : Fin L → ℕ} (ht : StrictMono t) :
     0 < monomialWronskianCoeff t := by
-  have hfac : (0 : ℤ) < ∏ l : Fin L, (l.1.factorial : ℤ) :=
-    Finset.prod_pos fun l _ ↦ by exact_mod_cast Nat.factorial_pos l.1
+  have hfac : (0 : ℤ) < ∏ l : Fin L, (l.val.factorial : ℤ) :=
+    Finset.prod_pos fun l _ ↦ by exact_mod_cast Nat.factorial_pos l.val
   have hprod : (0 : ℤ) < ∏ j : Fin L, ∏ k ∈ Finset.Ioi j, ((t k : ℤ) - (t j : ℤ)) :=
     Finset.prod_pos fun j _ ↦ Finset.prod_pos fun k hk ↦ by
       have hlt : t j < t k := ht (Finset.mem_Ioi.mp hk)
@@ -257,13 +260,13 @@ theorem monomialWronskianCoeff_pos_of_strictMono {L : ℕ} {t : Fin L → ℕ} (
 `t : Fin L → ℕ`, `∏ j < k, (k - j)` divides `∏ j < k, (t k - t j)` in `ℕ`, with exact quotient
 `(monomialWronskianCoeff t).toNat`. -/
 theorem prod_sub_dvd_prod_sub_of_strictMono {L : ℕ} {t : Fin L → ℕ} (ht : StrictMono t) :
-    (∏ j : Fin L, ∏ k ∈ Finset.Ioi j, (k.1 - j.1)) * (monomialWronskianCoeff t).toNat =
+    (∏ j : Fin L, ∏ k ∈ Finset.Ioi j, (k.val - j.val)) * (monomialWronskianCoeff t).toNat =
       ∏ j : Fin L, ∏ k ∈ Finset.Ioi j, (t k - t j) := by
   have hpos : 0 ≤ monomialWronskianCoeff t := (monomialWronskianCoeff_pos_of_strictMono ht).le
   zify
   rw [Int.toNat_of_nonneg hpos]
-  have hl : (∏ j : Fin L, ∏ k ∈ Finset.Ioi j, ((k.1 - j.1 : ℕ) : ℤ)) =
-      ∏ j : Fin L, ∏ k ∈ Finset.Ioi j, ((k.1 : ℤ) - (j.1 : ℤ)) :=
+  have hl : (∏ j : Fin L, ∏ k ∈ Finset.Ioi j, ((k.val - j.val : ℕ) : ℤ)) =
+      ∏ j : Fin L, ∏ k ∈ Finset.Ioi j, ((k.val : ℤ) - (j.val : ℤ)) :=
     Finset.prod_congr rfl fun j _ ↦ Finset.prod_congr rfl fun k hk ↦
       Nat.cast_sub (Finset.mem_Ioi.mp hk).le
   have hr : (∏ j : Fin L, ∏ k ∈ Finset.Ioi j, ((t k - t j : ℕ) : ℤ)) =
@@ -290,7 +293,7 @@ theorem choose_two_le_sum_of_strictMono {L : ℕ} {t : Fin L → ℕ} (ht : Stri
   have hsum : ∑ k : Fin L, (k : ℕ) = L * (L - 1) / 2 := by
     rw [Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ i) L, Finset.sum_range_id]
   rw [← hsum]
-  exact Finset.sum_le_sum fun k _ ↦ hle k.1 k.isLt
+  exact Finset.sum_le_sum fun k _ ↦ hle k.val k.isLt
 
 /-- **Monomial Hasse-Wronskian formula.** Over every commutative ring `R` and for every exponent
 tuple `t : Fin L → ℕ`,
@@ -301,37 +304,38 @@ theorem hasseWronskian_monomial {R : Type*} [CommRing R] {L : ℕ} (t : Fin L �
       C (monomialWronskianCoeff t : R) * X ^ (∑ k : Fin L, t k - L * (L - 1) / 2) := by
   rw [hasseWronskian_def, Matrix.det_apply]
   have hentry (l k : Fin L) :
-      hasseDeriv l.1 ((X : R[X]) ^ t k) =
-        C (Nat.choose (t k) l.1 : R) * X ^ (t k - l.1) := by
+      hasseDeriv l.val ((X : R[X]) ^ t k) =
+        C (Nat.choose (t k) l.val : R) * X ^ (t k - l.val) := by
     rw [← monomial_one_right_eq_X_pow, hasseDeriv_monomial, mul_one, C_mul_X_pow_eq_monomial]
   have hterm (σ : Equiv.Perm (Fin L)) :
-      ∏ k : Fin L, hasseDeriv (σ k).1 ((X : R[X]) ^ t k) =
-        C (∏ k : Fin L, (Nat.choose (t k) (σ k).1 : R)) *
+      ∏ k : Fin L, hasseDeriv (σ k).val ((X : R[X]) ^ t k) =
+        C (∏ k : Fin L, (Nat.choose (t k) (σ k).val : R)) *
           X ^ (∑ k : Fin L, t k - L * (L - 1) / 2) := by
-    by_cases hle : ∀ k : Fin L, (σ k).1 ≤ t k
-    · have hsum_sub : ∑ k : Fin L, (t k - (σ k).1) = ∑ k : Fin L, t k - L * (L - 1) / 2 := by
-        have hσ : ∑ k : Fin L, (σ k).1 = L * (L - 1) / 2 := by
+    by_cases hle : ∀ k : Fin L, (σ k).val ≤ t k
+    · have hsum_sub : ∑ k : Fin L, (t k - (σ k).val) = ∑ k : Fin L, t k - L * (L - 1) / 2 := by
+        have hσ : ∑ k : Fin L, (σ k).val = L * (L - 1) / 2 := by
           rw [Equiv.sum_comp σ (fun l : Fin L ↦ (l : ℕ)),
             Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ i) L, Finset.sum_range_id]
-        have hadd : (∑ k : Fin L, (t k - (σ k).1)) + ∑ k : Fin L, (σ k).1 = ∑ k : Fin L, t k := by
+        have hadd : (∑ k : Fin L, (t k - (σ k).val)) + ∑ k : Fin L, (σ k).val =
+          ∑ k : Fin L, t k := by
           rw [← Finset.sum_add_distrib]
           exact Finset.sum_congr rfl fun k _ ↦ Nat.sub_add_cancel (hle k)
         omega
       simp_rw [hentry, Finset.prod_mul_distrib, ← map_prod, Finset.prod_pow_eq_pow_sum, hsum_sub]
     · push Not at hle
       obtain ⟨k₀, hk₀⟩ := hle
-      have h0 : (Nat.choose (t k₀) (σ k₀).1 : R) = 0 := by
+      have h0 : (Nat.choose (t k₀) (σ k₀).val : R) = 0 := by
         rw [Nat.choose_eq_zero_of_lt hk₀, Nat.cast_zero]
-      have hlhs : ∏ k : Fin L, hasseDeriv (σ k).1 ((X : R[X]) ^ t k) = 0 :=
+      have hlhs : ∏ k : Fin L, hasseDeriv (σ k).val ((X : R[X]) ^ t k) = 0 :=
         Finset.prod_eq_zero (Finset.mem_univ k₀) (by rw [hentry, h0, map_zero, zero_mul])
-      have hrhs : ∏ k : Fin L, (Nat.choose (t k) (σ k).1 : R) = 0 :=
+      have hrhs : ∏ k : Fin L, (Nat.choose (t k) (σ k).val : R) = 0 :=
         Finset.prod_eq_zero (Finset.mem_univ k₀) h0
       rw [hlhs, hrhs, map_zero, zero_mul]
   simp_rw [Matrix.of_apply, hterm, Units.smul_def, zsmul_eq_mul, ← mul_assoc, ← Finset.sum_mul]
   congr 1
   have hcast_det :
       (monomialWronskianCoeff t : R) =
-        (Matrix.of fun l k : Fin L ↦ (Nat.choose (t k) l.1 : R)).det := by
+        (Matrix.of fun l k : Fin L ↦ (Nat.choose (t k) l.val : R)).det := by
     change Int.castRingHom R (monomialWronskianCoeff t) = _
     rw [monomialWronskianCoeff_def, RingHom.map_det]
     congr 1
@@ -359,8 +363,8 @@ reversing and complementing the exponents via `k ↦ N - 1 - t (Fin.rev k)` leav
 `monomialWronskianCoeff` unchanged. -/
 theorem monomialWronskianCoeff_rev_sub {L N : ℕ} {t : Fin L → ℕ} (hN : ∀ k : Fin L, t k < N) :
     monomialWronskianCoeff (fun k : Fin L ↦ N - 1 - t (Fin.rev k)) = monomialWronskianCoeff t := by
-  have hfac_ne : (∏ l : Fin L, (l.1.factorial : ℤ)) ≠ 0 :=
-    (Finset.prod_pos fun l _ ↦ by exact_mod_cast Nat.factorial_pos l.1).ne'
+  have hfac_ne : (∏ l : Fin L, (l.val.factorial : ℤ)) ≠ 0 :=
+    (Finset.prod_pos fun l _ ↦ by exact_mod_cast Nat.factorial_pos l.val).ne'
   apply mul_left_cancel₀ hfac_ne
   rw [prod_factorial_mul_monomialWronskianCoeff, prod_factorial_mul_monomialWronskianCoeff]
   have hcast (k : Fin L) :
@@ -470,24 +474,24 @@ theorem eval_hasseDeriv_X_sub_C_pow_self {R : Type*} [CommRing R] (a : R) (n l :
 /-- A polynomial family `p : Fin N → R[X]` is a *complete monic family* if each `p n` is monic
 of exact `natDegree` equal to `n`. -/
 def IsCompleteMonicFamily {R : Type*} [Semiring R] {N : ℕ} (p : Fin N → R[X]) : Prop :=
-  ∀ n : Fin N, (p n).Monic ∧ (p n).natDegree = n.1
+  ∀ n : Fin N, (p n).Monic ∧ (p n).natDegree = n.val
 
 /-- Definitional unfolding of `Polynomial.IsCompleteMonicFamily`. -/
 theorem isCompleteMonicFamily_def {R : Type*} [Semiring R] {N : ℕ} (p : Fin N → R[X]) :
-    IsCompleteMonicFamily p = ∀ n : Fin N, (p n).Monic ∧ (p n).natDegree = n.1 := by
+    IsCompleteMonicFamily p = ∀ n : Fin N, (p n).Monic ∧ (p n).natDegree = n.val := by
   rw [IsCompleteMonicFamily]
 
 /-- Characterization of `Polynomial.IsCompleteMonicFamily`. -/
 @[simp, grind =]
 theorem isCompleteMonicFamily_iff {R : Type*} [Semiring R] {N : ℕ} (p : Fin N → R[X]) :
-    IsCompleteMonicFamily p ↔ ∀ n : Fin N, (p n).Monic ∧ (p n).natDegree = n.1 := by
+    IsCompleteMonicFamily p ↔ ∀ n : Fin N, (p n).Monic ∧ (p n).natDegree = n.val := by
   rw [isCompleteMonicFamily_def]
 
 /-- Over any nontrivial semiring `R`, the standard monomial basis `n ↦ X ^ n` is a complete monic
 family. -/
 theorem isCompleteMonicFamily_X_pow {R : Type*} [Semiring R] [Nontrivial R] (N : ℕ) :
-    IsCompleteMonicFamily (fun n : Fin N ↦ (X : R[X]) ^ n.1) :=
-  fun n ↦ ⟨monic_X_pow n.1, natDegree_X_pow n.1⟩
+    IsCompleteMonicFamily (fun n : Fin N ↦ (X : R[X]) ^ n.val) :=
+  fun n ↦ ⟨monic_X_pow n.val, natDegree_X_pow n.val⟩
 
 end CompleteMonic
 
@@ -509,14 +513,14 @@ noncomputable def hasseConfluentVandermonde {L M : ℕ} (p : Fin (M * L) → R[X
     Matrix (Fin (M * L)) (Fin (M * L)) R :=
   Matrix.of fun n q ↦
     let ml : Fin M × Fin L := finProdFinEquiv.symm q
-    (Polynomial.hasseDeriv ml.2.1 (p n)).eval (x ml.1)
+    (Polynomial.hasseDeriv ml.2.val (p n)).eval (x ml.1)
 
 /-- Definitional unfolding of `Matrix.hasseConfluentVandermonde`. -/
 theorem hasseConfluentVandermonde_def {L M : ℕ} (p : Fin (M * L) → R[X]) (x : Fin M → R) :
     hasseConfluentVandermonde p x =
       Matrix.of fun n q ↦
         let ml : Fin M × Fin L := finProdFinEquiv.symm q
-        (Polynomial.hasseDeriv ml.2.1 (p n)).eval (x ml.1) := by
+        (Polynomial.hasseDeriv ml.2.val (p n)).eval (x ml.1) := by
   rw [hasseConfluentVandermonde]
 
 /-- Entry evaluation of `Matrix.hasseConfluentVandermonde`. -/
@@ -524,7 +528,7 @@ theorem hasseConfluentVandermonde_def {L M : ℕ} (p : Fin (M * L) → R[X]) (x 
 theorem hasseConfluentVandermonde_apply {L M : ℕ} (p : Fin (M * L) → R[X]) (x : Fin M → R)
     (n q : Fin (M * L)) :
     hasseConfluentVandermonde p x n q =
-      (Polynomial.hasseDeriv (finProdFinEquiv.symm q).2.1 (p n)).eval
+      (Polynomial.hasseDeriv (finProdFinEquiv.symm q).2.val (p n)).eval
         (x (finProdFinEquiv.symm q).1) := by
   rw [hasseConfluentVandermonde_def]
   rfl
@@ -534,7 +538,7 @@ theorem hasseConfluentVandermonde_apply {L M : ℕ} (p : Fin (M * L) → R[X]) (
 theorem hasseConfluentVandermonde_finProdFinEquiv {L M : ℕ} (p : Fin (M * L) → R[X])
     (x : Fin M → R) (n : Fin (M * L)) (m : Fin M) (l : Fin L) :
     hasseConfluentVandermonde p x n (finProdFinEquiv (m, l)) =
-      (Polynomial.hasseDeriv l.1 (p n)).eval (x m) := by
+      (Polynomial.hasseDeriv l.val (p n)).eval (x m) := by
   simp [hasseConfluentVandermonde_apply]
 
 end HasseConfluentDef
@@ -544,8 +548,8 @@ section HasseConfluentDet
 variable {R : Type*} [CommRing R]
 
 private theorem poly_eq_sum_fin_of_natDegree_le {N : ℕ} {P : R[X]} {n : Fin N}
-    (hdeg : P.natDegree ≤ n.1) :
-    P = ∑ k : Fin N, Polynomial.C (P.coeff k.1) * Polynomial.X ^ k.1 := by
+    (hdeg : P.natDegree ≤ n.val) :
+    P = ∑ k : Fin N, Polynomial.C (P.coeff k.val) * Polynomial.X ^ k.val := by
   by_cases hP : P = 0
   · subst hP; simp
   · rw [Fin.sum_univ_eq_sum_range (fun k ↦ Polynomial.C (P.coeff k) * Polynomial.X ^ k) N]
@@ -555,10 +559,10 @@ private theorem poly_eq_sum_fin_of_natDegree_le {N : ℕ} {P : R[X]} {n : Fin N}
 /-- Factoring `Matrix.hasseConfluentVandermonde p x` through the lower-triangular coefficient matrix
 `Matrix.of fun n k ↦ (p n).coeff k.1` whenever `∀ n, (p n).natDegree ≤ n`. -/
 theorem hasseConfluentVandermonde_eq_coeff_mul_X_pow {L M : ℕ} {p : Fin (M * L) → R[X]}
-    (hdeg : ∀ n : Fin (M * L), (p n).natDegree ≤ n.1) (x : Fin M → R) :
+    (hdeg : ∀ n : Fin (M * L), (p n).natDegree ≤ n.val) (x : Fin M → R) :
     hasseConfluentVandermonde p x =
-      (Matrix.of fun n k : Fin (M * L) ↦ (p n).coeff k.1) *
-        hasseConfluentVandermonde (fun k : Fin (M * L) ↦ (Polynomial.X : R[X]) ^ k.1) x := by
+      (Matrix.of fun n k : Fin (M * L) ↦ (p n).coeff k.val) *
+        hasseConfluentVandermonde (fun k : Fin (M * L) ↦ (Polynomial.X : R[X]) ^ k.val) x := by
   ext n q
   rw [hasseConfluentVandermonde_apply, Matrix.mul_apply]
   conv_lhs => rw [poly_eq_sum_fin_of_natDegree_le (hdeg n)]
@@ -571,16 +575,17 @@ theorem hasseConfluentVandermonde_eq_coeff_mul_X_pow {L M : ℕ} {p : Fin (M * L
 `(hasseConfluentVandermonde p x).det` equals `∏ n, (p n).coeff n` times the determinant for the
 standard monomial family `k ↦ X ^ k`. -/
 theorem det_hasseConfluentVandermonde_of_natDegree_le {L M : ℕ} {p : Fin (M * L) → R[X]}
-    (hdeg : ∀ n : Fin (M * L), (p n).natDegree ≤ n.1) (x : Fin M → R) :
+    (hdeg : ∀ n : Fin (M * L), (p n).natDegree ≤ n.val) (x : Fin M → R) :
     (hasseConfluentVandermonde p x).det =
-      (∏ n : Fin (M * L), (p n).coeff n.1) *
-        (hasseConfluentVandermonde (fun k : Fin (M * L) ↦ (Polynomial.X : R[X]) ^ k.1) x).det := by
+      (∏ n : Fin (M * L), (p n).coeff n.val) *
+        (hasseConfluentVandermonde (fun k : Fin (M * L) ↦ (Polynomial.X : R[X]) ^ k.val) x).det :=
+          by
   rw [hasseConfluentVandermonde_eq_coeff_mul_X_pow hdeg x, det_mul]
-  let C : Matrix (Fin (M * L)) (Fin (M * L)) R := Matrix.of fun n k ↦ (p n).coeff k.1
+  let C : Matrix (Fin (M * L)) (Fin (M * L)) R := Matrix.of fun n k ↦ (p n).coeff k.val
   have htri : C.IsLowerTriangular := by
     intro n k hnk
-    have hlt : n.1 < k.1 := hnk
-    change (p n).coeff k.1 = 0
+    have hlt : n.val < k.val := hnk
+    change (p n).coeff k.val = 0
     exact Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt (hdeg n) hlt)
   change C.det * _ = _
   rw [det_of_isLowerTriangular C htri]
@@ -593,7 +598,7 @@ theorem det_hasseConfluentVandermonde_eq_of_isCompleteMonicFamily {L M : ℕ}
     (hq : Polynomial.IsCompleteMonicFamily q) (x : Fin M → R) :
     (hasseConfluentVandermonde p x).det = (hasseConfluentVandermonde q x).det := by
   have hcoeff (f : Fin (M * L) → R[X]) (hf : Polynomial.IsCompleteMonicFamily f) :
-      ∏ n : Fin (M * L), (f n).coeff n.1 = 1 := by
+      ∏ n : Fin (M * L), (f n).coeff n.val = 1 := by
     refine Finset.prod_eq_one fun n _ ↦ ?_
     obtain ⟨hmon, hdeg⟩ := hf n
     rw [← hdeg]
@@ -603,7 +608,7 @@ theorem det_hasseConfluentVandermonde_eq_of_isCompleteMonicFamily {L M : ℕ}
     hcoeff p hp, hcoeff q hq]
 
 private theorem det_hasseConfluentVandermonde_X_pow {L M : ℕ} (x : Fin M → R) :
-    (hasseConfluentVandermonde (fun n : Fin (M * L) ↦ (Polynomial.X : R[X]) ^ n.1) x).det =
+    (hasseConfluentVandermonde (fun n : Fin (M * L) ↦ (Polynomial.X : R[X]) ^ n.val) x).det =
       ∏ j : Fin M, ∏ k ∈ Finset.Ioi j, (x k - x j) ^ (L ^ 2) := by
   rcases subsingleton_or_nontrivial R with _ | _
   · exact Subsingleton.elim _ _
@@ -618,8 +623,8 @@ private theorem det_hasseConfluentVandermonde_X_pow {L M : ℕ} (x : Fin M → R
     let x₀ : R := x 0
     let q : Fin ((M + 1) * L) → R[X] := fun n ↦
       match e.symm n with
-      | .inl a => (Polynomial.X - Polynomial.C x₀) ^ a.1
-      | .inr r => (Polynomial.X - Polynomial.C x₀) ^ L * (Polynomial.X : R[X]) ^ r.1
+      | .inl a => (Polynomial.X - Polynomial.C x₀) ^ a.val
+      | .inr r => (Polynomial.X - Polynomial.C x₀) ^ L * (Polynomial.X : R[X]) ^ r.val
     have hq_monic : Polynomial.IsCompleteMonicFamily q := by
       intro n
       rcases h : e.symm n with a | r
@@ -628,7 +633,7 @@ private theorem det_hasseConfluentVandermonde_X_pow {L M : ℕ} (x : Fin M → R
           rw [h] at this
           simpa [e] using this.symm
         simp only [q, h, hn_val]
-        refine ⟨(Polynomial.monic_X_sub_C x₀).pow a.1, ?_⟩
+        refine ⟨(Polynomial.monic_X_sub_C x₀).pow a.val, ?_⟩
         rw [(Polynomial.monic_X_sub_C x₀).natDegree_pow, Polynomial.natDegree_X_sub_C, mul_one]
       · have hn_val : (n : ℕ) = L + (r : ℕ) := by
           have := congrArg Fin.val (Equiv.apply_symm_apply e n)
@@ -637,7 +642,7 @@ private theorem det_hasseConfluentVandermonde_X_pow {L M : ℕ} (x : Fin M → R
         simp only [q, h, hn_val]
         have hm1 : ((Polynomial.X - Polynomial.C x₀) ^ L).Monic :=
           (Polynomial.monic_X_sub_C x₀).pow L
-        have hm2 : ((Polynomial.X : R[X]) ^ r.1).Monic := Polynomial.monic_X_pow r.1
+        have hm2 : ((Polynomial.X : R[X]) ^ r.val).Monic := Polynomial.monic_X_pow r.val
         refine ⟨hm1.mul hm2, ?_⟩
         rw [hm1.natDegree_mul hm2, (Polynomial.monic_X_sub_C x₀).natDegree_pow,
           Polynomial.natDegree_X_sub_C, mul_one, Polynomial.natDegree_X_pow]
@@ -645,20 +650,20 @@ private theorem det_hasseConfluentVandermonde_X_pow {L M : ℕ} (x : Fin M → R
       (Polynomial.isCompleteMonicFamily_X_pow ((M + 1) * L)) hq_monic x]
     let A : Matrix (Fin ((M + 1) * L)) (Fin ((M + 1) * L)) R := hasseConfluentVandermonde q x
     let B : Matrix (Fin (M * L)) (Fin (M * L)) R :=
-      hasseConfluentVandermonde (fun r : Fin (M * L) ↦ (Polynomial.X : R[X]) ^ r.1) (Fin.tail x)
+      hasseConfluentVandermonde (fun r : Fin (M * L) ↦ (Polynomial.X : R[X]) ^ r.val) (Fin.tail x)
     let T : Matrix (Fin (M * L)) (Fin (M * L)) R :=
       Matrix.of fun p₁ p₂ ↦
         let ml₁ := finProdFinEquiv.symm p₁
         let ml₂ := finProdFinEquiv.symm p₂
         if ml₁.1 = ml₂.1 ∧ ml₁.2 ≤ ml₂.2 then
-          (Polynomial.hasseDeriv (ml₂.2.1 - ml₁.2.1)
+          (Polynomial.hasseDeriv (ml₂.2.val - ml₁.2.val)
             ((Polynomial.X - Polynomial.C x₀) ^ L)).eval (x ml₂.1.succ)
         else 0
     have hval_fp (k : ℕ) (m : Fin k) (l : Fin L) :
-        ((finProdFinEquiv (m, l) : Fin (k * L)) : ℕ) = l.1 + L * m.1 := by
+        ((finProdFinEquiv (m, l) : Fin (k * L)) : ℕ) = l.val + L * m.val := by
       simp [finProdFinEquiv]
     have hval_symm (p : Fin (M * L)) :
-        (p : ℕ) = (finProdFinEquiv.symm p).2.1 + L * (finProdFinEquiv.symm p).1.1 := by
+        (p : ℕ) = (finProdFinEquiv.symm p).2.val + L * (finProdFinEquiv.symm p).1.val := by
       have h := congrArg Fin.val (finProdFinEquiv.apply_symm_apply p)
       rw [hval_fp] at h
       exact h.symm
@@ -679,18 +684,18 @@ private theorem det_hasseConfluentVandermonde_X_pow {L M : ℕ} (x : Fin M → R
         fromBlocks 1 (A.submatrix (e ∘ Sum.inl) (e ∘ Sum.inr)) 0 (B * T) := by
       ext u v
       rcases u with a | r <;> rcases v with l | p
-      · have hqa : q (e (.inl a)) = (Polynomial.X - Polynomial.C x₀) ^ a.1 := by
+      · have hqa : q (e (.inl a)) = (Polynomial.X - Polynomial.C x₀) ^ a.val := by
           simp [q]
         simp only [A, submatrix_apply, fromBlocks_apply₁₁, Matrix.one_apply]
         rw [he_inl l, hasseConfluentVandermonde_finProdFinEquiv, hqa]
-        change (Polynomial.hasseDeriv l.1 ((Polynomial.X - Polynomial.C x₀) ^ a.1)).eval x₀ = _
+        change (Polynomial.hasseDeriv l.val ((Polynomial.X - Polynomial.C x₀) ^ a.val)).eval x₀ = _
         rw [Polynomial.eval_hasseDeriv_X_sub_C_pow_self]
         by_cases hal : a = l
         · subst hal; simp
         · simp [hal, Fin.val_ne_of_ne (Ne.symm hal)]
       · rfl
       · have hqr : q (e (.inr r)) =
-            (Polynomial.X - Polynomial.C x₀) ^ L * (Polynomial.X : R[X]) ^ r.1 := by
+            (Polynomial.X - Polynomial.C x₀) ^ L * (Polynomial.X : R[X]) ^ r.val := by
           simp [q]
         simp only [A, submatrix_apply, fromBlocks_apply₂₁, Matrix.zero_apply]
         rw [he_inl l, hasseConfluentVandermonde_finProdFinEquiv, hqr,
@@ -702,7 +707,7 @@ private theorem det_hasseConfluentVandermonde_X_pow {L M : ℕ} (x : Fin M → R
         change (Polynomial.hasseDeriv ab.1 ((Polynomial.X - Polynomial.C x₀) ^ L)).eval x₀ * _ = 0
         rw [Polynomial.eval_hasseDeriv_X_sub_C_pow_self, ite_eq_right hab_lt.ne, zero_mul]
       · have hqr : q (e (.inr r)) =
-            (Polynomial.X - Polynomial.C x₀) ^ L * (Polynomial.X : R[X]) ^ r.1 := by
+            (Polynomial.X - Polynomial.C x₀) ^ L * (Polynomial.X : R[X]) ^ r.val := by
           simp [q]
         simp only [A, submatrix_apply, fromBlocks_apply₂₂]
         rw [he_inr p, hasseConfluentVandermonde_finProdFinEquiv, hqr]
@@ -710,7 +715,7 @@ private theorem det_hasseConfluentVandermonde_X_pow {L M : ℕ} (x : Fin M → R
         rw [Polynomial.hasseDeriv_mul, Polynomial.eval_finsetSum]
         have hanti := Polynomial.sum_antidiagonal_eq_sum_fin_le (M := R) ml.2
           (fun a b ↦ ((Polynomial.hasseDeriv a ((Polynomial.X - Polynomial.C x₀) ^ L)) *
-            (Polynomial.hasseDeriv b ((Polynomial.X : R[X]) ^ r.1))).eval (x ml.1.succ))
+            (Polynomial.hasseDeriv b ((Polynomial.X : R[X]) ^ r.val))).eval (x ml.1.succ))
         rw [hanti, Matrix.mul_apply, ← Equiv.sum_comp finProdFinEquiv, Fintype.sum_prod_type]
         rw [Finset.sum_eq_single ml.1]
         · refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -733,7 +738,7 @@ private theorem det_hasseConfluentVandermonde_X_pow {L M : ℕ} (x : Fin M → R
       have hnot : ¬ ((finProdFinEquiv.symm p₁).1 = (finProdFinEquiv.symm p₂).1 ∧
           (finProdFinEquiv.symm p₁).2 ≤ (finProdFinEquiv.symm p₂).2) := by
         rintro ⟨heq, hle⟩
-        have hle' : (finProdFinEquiv.symm p₁).2.1 ≤ (finProdFinEquiv.symm p₂).2.1 := hle
+        have hle' : (finProdFinEquiv.symm p₁).2.val ≤ (finProdFinEquiv.symm p₂).2.val := hle
         rw [heq] at h1
         omega
       exact ite_eq_right hnot
@@ -779,19 +784,19 @@ commutative ring `R`, for any jet order `L : ℕ` and node vector `x : Fin M →
 theorem _root_.PaperLib.NumericalAnalysis.det_confluentVandermonde {M : ℕ} (L : ℕ)
     (x : Fin M → R) :
     (PaperLib.NumericalAnalysis.confluentVandermonde L x).det =
-      (∏ l : Fin L, (l.1.factorial : R)) ^ M *
+      (∏ l : Fin L, (l.val.factorial : R)) ^ M *
         ∏ j : Fin M, ∏ k ∈ Finset.Ioi j, (x k - x j) ^ (L ^ 2) := by
   have hmat :
       PaperLib.NumericalAnalysis.confluentVandermonde L x =
         Matrix.of fun n q : Fin (M * L) ↦
-          (((finProdFinEquiv.symm q).2.1.factorial : R) *
+          (((finProdFinEquiv.symm q).2.val.factorial : R) *
             hasseConfluentVandermonde
-              (fun k : Fin (M * L) ↦ (Polynomial.X : R[X]) ^ k.1) x n q) := by
+              (fun k : Fin (M * L) ↦ (Polynomial.X : R[X]) ^ k.val) x n q) := by
     ext n q
     rw [Matrix.of_apply, PaperLib.NumericalAnalysis.confluentVandermonde_apply,
       jetVandermonde_apply, hasseConfluentVandermonde_apply, Polynomial.iterDeriv_def]
     have hfac := congrFun (Polynomial.factorial_smul_hasseDeriv (R := R)
-      (finProdFinEquiv.symm q).2.1) ((Polynomial.X : R[X]) ^ n.1)
+      (finProdFinEquiv.symm q).2.val) ((Polynomial.X : R[X]) ^ n.val)
     rw [← hfac, LinearMap.smul_apply, nsmul_eq_mul, Polynomial.eval_mul, Polynomial.eval_natCast]
   rw [hmat, det_mul_row, det_hasseConfluentVandermonde_X_pow]
   congr 1
@@ -812,7 +817,7 @@ namespace Polynomial
 theorem monomialWronskianCoeff_witness_one_three_five :
     monomialWronskianCoeff (![1, 3, 5] : Fin 3 → ℕ) = 8 := by
   have h := prod_factorial_mul_monomialWronskianCoeff (![1, 3, 5] : Fin 3 → ℕ)
-  have hl : (∏ l : Fin 3, (l.1.factorial : ℤ)) = 2 := by decide
+  have hl : (∏ l : Fin 3, (l.val.factorial : ℤ)) = 2 := by decide
   have hr : (∏ j : Fin 3, ∏ k ∈ Finset.Ioi j, (((![1, 3, 5] : Fin 3 → ℕ) k : ℤ) -
       ((![1, 3, 5] : Fin 3 → ℕ) j : ℤ))) = 16 := by decide
   rw [hl, hr] at h
@@ -835,7 +840,7 @@ namespace Matrix
 the determinant equals `(3 - 1) ^ 4 = 16`. -/
 theorem det_hasseConfluentVandermonde_witness_two_two :
     (hasseConfluentVandermonde (L := 2) (M := 2)
-      (fun n : Fin (2 * 2) ↦ (Polynomial.X : ℤ[X]) ^ n.1) ![1, 3]).det = 16 := by
+      (fun n : Fin (2 * 2) ↦ (Polynomial.X : ℤ[X]) ^ n.val) ![1, 3]).det = 16 := by
   rw [det_hasseConfluentVandermonde (Polynomial.isCompleteMonicFamily_X_pow (2 * 2))]
   decide
 
@@ -852,19 +857,19 @@ theorem det_confluentVandermonde_witness_three_two :
 Vandermonde determinant by `∏ n, c n = 6`, giving `96 ≠ 16`. -/
 theorem det_hasseConfluentVandermonde_nonmonic_sharpness :
     let c : Fin (2 * 2) → ℤ := ![1, 2, 3, 1]
-    let p : Fin (2 * 2) → ℤ[X] := fun n ↦ Polynomial.C (c n) * Polynomial.X ^ n.1
+    let p : Fin (2 * 2) → ℤ[X] := fun n ↦ Polynomial.C (c n) * Polynomial.X ^ n.val
     (hasseConfluentVandermonde (L := 2) (M := 2) p ![1, 3]).det = 96 ∧
       (hasseConfluentVandermonde (L := 2) (M := 2) p ![1, 3]).det ≠
         ∏ j : Fin 2, ∏ k ∈ Finset.Ioi j, ((![1, 3] : Fin 2 → ℤ) k - (![1, 3] : Fin 2 → ℤ) j) ^
           (2 ^ 2) := by
   intro c p
-  have hdeg : ∀ n : Fin (2 * 2), (p n).natDegree ≤ n.1 := fun n ↦
-    Polynomial.natDegree_C_mul_X_pow_le (c n) n.1
+  have hdeg : ∀ n : Fin (2 * 2), (p n).natDegree ≤ n.val := fun n ↦
+    Polynomial.natDegree_C_mul_X_pow_le (c n) n.val
   have hdet : (hasseConfluentVandermonde (L := 2) (M := 2) p ![1, 3]).det = 96 := by
     rw [det_hasseConfluentVandermonde_of_natDegree_le hdeg,
       det_hasseConfluentVandermonde_witness_two_two]
-    have hprod : (∏ n : Fin (2 * 2), (p n).coeff n.1) = 6 := by
-      have hc : ∀ n : Fin (2 * 2), (p n).coeff n.1 = c n := fun n ↦ by
+    have hprod : (∏ n : Fin (2 * 2), (p n).coeff n.val) = 6 := by
+      have hc : ∀ n : Fin (2 * 2), (p n).coeff n.val = c n := fun n ↦ by
         simp [p]
       simp_rw [hc]
       decide

@@ -30,6 +30,12 @@ and Hadamard spaces) via Komiya's topological connectivity argument.
   `Optimization.exists_isSaddlePointOn_of_geodesicQuasiconvexOn`,
   `Optimization.maximinValue_eq_minimaxValue_of_geodesicQuasiconvexOn_compact_right`: order,
   `EReal`, saddle-point, and guarded real geodesic Sion minimax theorems.
+
+## References
+
+* Man-Chung Yue, Yves Rychener, Daniel Kuhn, Viet Anh Nguyen, *A Geometric Unification of
+  Distributionally Robust Covariance Estimators: Shrinking the Spectrum by Inflating the
+  Ambiguity Set*, arXiv:2405.20124 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -378,7 +384,7 @@ private lemma geodSublevelLeft_subset_or (hlsc : ∀ y ∈ Y, LowerSemicontinuou
   have hunion :
       geodSublevelLeft X f b (γ s) ⊆ geodSublevelLeft X f b y₁ ∪ geodSublevelLeft X f b y₂ :=
     fun x hx ↦ inf_le_iff.mp (((Metric.geodesicQuasiconcaveOn_iff_forall_segment.mp
-      (hqconc x.1 x.2)).2 hγ hy₁ hy₂ s hs).trans hx)
+      (hqconc x.val x.property)).2 hγ hy₁ hy₂ s hs).trans hx)
   apply isPreconnected_iff_subset_of_disjoint_closed.mp
     (isPreconnected_geodSublevelLeft hqconv b hγY) _ _
     (isClosed_geodSublevelLeft hlsc b hy₁) (isClosed_geodSublevelLeft hlsc b hy₂) hunion
@@ -393,18 +399,20 @@ private lemma isClosed_geodSegmentSet (ne_X : X.Nonempty) (kX : IsCompact X)
     (hb : ∀ y ∈ Y, ∃ x ∈ X, f x y ≤ b) (hb' : b' < f a y₁ ⊔ f a y₂) (hbb' : b < b') {γ : ℝ → F}
     (hγ : TauCeti.IsGeodesicSegment γ y₁ y₂) : IsClosed (geodSegmentSet X f γ b b' y₁) := by
   rw [isClosed_iff_clusterPt]; intro s hs x hx
-  have cY : Metric.IsGeodesicallyConvex Y := (hqconc x.1 x.2).isGeodesicallyConvex
+  have cY : Metric.IsGeodesicallyConvex Y := (hqconc x.val x.property).isGeodesicallyConvex
   let g : Icc (0 : ℝ) 1 → F := fun r ↦ γ r
-  have hg_cont : Continuous g := hγ.continuousOn.comp_continuous continuous_subtype_val fun r ↦ r.2
+  have hg_cont : Continuous g :=
+      hγ.continuousOn.comp_continuous continuous_subtypeVal fun r ↦ r.property
   have hg_mem : ∀ r : Icc (0 : ℝ) 1, g r ∈ Y :=
-    fun r ↦ Metric.isGeodesicallyConvex_iff.mp cY hγ hy₁ hy₂ r.1 r.2
+    fun r ↦ Metric.isGeodesicallyConvex_iff.mp cY hγ hy₁ hy₂ r.val r.property
   have hg_within : Tendsto g (𝓝 s) (𝓝[Y] (g s)) :=
     tendsto_nhdsWithin_iff.mpr ⟨hg_cont.continuousAt.tendsto, .of_forall hg_mem⟩
   have husc_at : ∀ᶠ y in 𝓝[Y] (g s), f x y < b' :=
-    husc x.1 x.2 (g s) (hg_mem s) b' (hx.trans_lt hbb')
+    husc x.val x.property (g s) (hg_mem s) b' (hx.trans_lt hbb')
   obtain ⟨r, hrJ, hxr⟩ := ((clusterPt_principal_iff_frequently.mp hs).and_eventually
     (hg_within.eventually husc_at)).exists
-  rcases geodSublevelLeft_subset_or hlsc hqconv hqconc cY a b' hy₁ hy₂ ha hb' hγ r.2 with hr₁ | hr₂
+  rcases geodSublevelLeft_subset_or hlsc hqconv hqconc cY a b' hy₁ hy₂ ha hb' hγ r.property with
+      hr₁ | hr₂
   · exact hr₁ hxr.le
   · refine False.elim ((nonempty_geodSublevelLeft ne_X kX hlsc (hg_mem r) hb).not_subset_empty ?_)
     exact (disjoint_geodSublevelLeft ha hb').inter_eq ▸
@@ -425,9 +433,9 @@ private lemma exists_lt_iInf_of_lt_iInf_of_sup_geodesic [DenselyOrdered β] (ne_
   obtain ⟨γ, hγ⟩ := TauCeti.IsGeodesicSpace.exists_isGeodesicSegment y₁ y₂
   let J₁ : Set (Icc (0 : ℝ) 1) := geodSegmentSet X f γ t t' y₁
   let symmIcc : Icc (0 : ℝ) 1 → Icc (0 : ℝ) 1 :=
-    fun r ↦ ⟨1 - r.1, sub_nonneg.2 r.2.2, sub_le_self 1 r.2.1⟩
+    fun r ↦ ⟨1 - r.val, sub_nonneg.2 r.property.2, sub_le_self 1 r.property.1⟩
   have hsymm_cont : Continuous symmIcc :=
-    Continuous.subtype_mk (continuous_const.sub continuous_subtype_val) _
+    Continuous.subtype_mk (continuous_const.sub continuous_subtypeVal) _
   let J₂ : Set (Icc (0 : ℝ) 1) := symmIcc ⁻¹' geodSegmentSet X f (fun r ↦ γ (1 - r)) t t' y₂
   have mem_J₂_iff (s : Icc (0 : ℝ) 1) :
       s ∈ J₂ ↔ geodSublevelLeft X f t (γ s) ⊆ geodSublevelLeft X f t' y₂ := by
@@ -439,11 +447,11 @@ private lemma exists_lt_iInf_of_lt_iInf_of_sup_geodesic [DenselyOrdered β] (ne_
     (by simpa only [sup_comm] using ht') htt' hγ.reverse).preimage hsymm_cont
   have hJ_disj : J₁ ∩ J₂ = ∅ := by
     rw [eq_empty_iff_forall_notMem]; rintro s ⟨hs₁, hs₂⟩; rw [mem_J₂_iff] at hs₂
-    have hsY : γ s ∈ Y := Metric.isGeodesicallyConvex_iff.mp cY hγ hy₁ hy₂ s.1 s.2
+    have hsY : γ s ∈ Y := Metric.isGeodesicallyConvex_iff.mp cY hγ hy₁ hy₂ s.val s.property
     apply (nonempty_geodSublevelLeft ne_X kX hlsc hsY hinfi_le).not_subset_empty
     exact (disjoint_geodSublevelLeft ha' ht').inter_eq ▸ subset_inter hs₁ hs₂
   have hJ_union : (univ : Set (Icc (0 : ℝ) 1)) ⊆ J₁ ∪ J₂ := fun s _ ↦
-    (geodSublevelLeft_subset_or hlsc hqconv hqconc cY a t' hy₁ hy₂ ha' ht' hγ s.2).imp
+    (geodSublevelLeft_subset_or hlsc hqconv hqconc cY a t' hy₁ hy₂ ha' ht' hγ s.property).imp
       (fun h₁ ↦ (monotone_geodSublevelLeft (γ s) htt'.le).trans h₁)
       (fun h₂ ↦ (mem_J₂_iff s).mpr ((monotone_geodSublevelLeft (γ s) htt'.le).trans h₂))
   have hpre : IsPreconnected (univ : Set (Icc (0 : ℝ) 1)) := by
@@ -538,7 +546,7 @@ theorem minimax_of_geodesicQuasiconvexOn [LinearOrder β] [DenselyOrdered β]
         exact htc.not_ge ((hc ⟨x, hx, rfl⟩).trans hsup_le)
       obtain ⟨y₀, hy₀, ht₀⟩ := exists_lt_iInf_of_lt_iInf_of_finite_geodesic ⟨x₀, hx₀⟩ hX_comp
         hlsc hqconv husc hqconc (toFinite _) (Subtype.coe_image_subset Y ↑s) fun x hx ↦
-          let ⟨i, hi, hti⟩ := hs x hx; ⟨i.1, ⟨i, hi, rfl⟩, hti⟩
+          let ⟨i, hi, hti⟩ := hs x hx; ⟨i.val, ⟨i, hi, rfl⟩, hti⟩
       obtain ⟨a, ha, hmin⟩ := (hlsc y₀ hy₀).exists_isMinOn ⟨x₀, hx₀⟩ hX_comp
       exact (lt_isLUB_iff hsup_inf).mpr ⟨inf_x y₀, ⟨y₀, hy₀, rfl⟩, (ht₀ a ha).trans_le
         ((le_isGLB_iff (hinf_x y₀ hy₀)).mpr fun _ ⟨x, hx, h⟩ ↦ h ▸ hmin hx)⟩

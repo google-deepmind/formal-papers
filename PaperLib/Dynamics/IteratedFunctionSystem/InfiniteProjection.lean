@@ -131,6 +131,12 @@ This module extends `PaperLib.Dynamics.IteratedFunctionSystem.Infinite`,
   `Dynamics.zero_notMem_range_iifsProject_harmonicHalfIIFS`,
   `Dynamics.range_iifsProject_harmonicHalfIIFS_ne_attractor`,
   `Dynamics.not_tendsto_wordMap_seqRestrict_unboundedShiftIFS`.
+
+## References
+
+* Bogdan-Cristian Anghelina, Radu Miculescu, Alexandru Mihail, *The canonical projection
+  associated with a mixed possibly infinite iterated function system*, arXiv:2505.10688 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -748,18 +754,19 @@ theorem exists_antitone_isClosed_diam_tendsto_zero_iInter_empty_incomplete :
     refine ⟨⟨1 / ((n : ℝ) + 1), by positivity,
       div_le_one_of_le₀ (by linarith [Nat.cast_nonneg (α := ℝ) n]) (by positivity)⟩, ?_⟩
     change 1 / ((n : ℝ) + 1) ≤ 1 / ((n : ℝ) + 1); exact le_rfl
-  · exact fun _ ↦ isClosed_Iic.preimage continuous_subtype_val
+  · exact fun _ ↦ isClosed_Iic.preimage continuous_subtypeVal
   · refine Metric.isBounded_iff.mpr ⟨1, fun x _ y _ ↦ ?_⟩
     change |(x : ℝ) - (y : ℝ)| ≤ 1
-    rw [abs_le]; exact ⟨by linarith [x.2.1, y.2.2], by linarith [x.2.2, y.2.1]⟩
+    rw [abs_le]; exact ⟨by linarith [x.property.1, y.property.2], by linarith [x.property.2,
+        y.property.1]⟩
   · have hle : ∀ n : ℕ, diam (A n) ≤ 1 / ((n : ℝ) + 1) := fun n ↦
       diam_le_of_forall_dist_le (by positivity) fun x hx y hy ↦ by
         dsimp [A] at hx hy; change |(x : ℝ) - (y : ℝ)| ≤ 1 / ((n : ℝ) + 1)
-        rw [abs_le]; exact ⟨by linarith [x.2.1, hy], by linarith [y.2.1, hx]⟩
+        rw [abs_le]; exact ⟨by linarith [x.property.1, hy], by linarith [y.property.1, hx]⟩
     exact squeeze_zero (fun _ ↦ diam_nonneg) hle tendsto_one_div_add_atTop_nhds_zero_nat
   · ext x
     simp only [A, mem_iInter, Set.mem_ofPred_eq, mem_empty_iff_false, iff_false, not_forall, not_le]
-    obtain ⟨n, hn⟩ := exists_nat_one_div_lt x.2.1
+    obtain ⟨n, hn⟩ := exists_nat_one_div_lt x.property.1
     exact ⟨n, by simpa using hn⟩
 
 end MetricSharpnessWitnesses

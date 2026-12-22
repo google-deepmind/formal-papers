@@ -42,6 +42,12 @@ induction on `(d, m)` along a shelling order `F : Fin m → Finset V`.
 * `PreAbstractSimplicialComplex.IsShellingOrder.isCohenMacaulay_stanleyReisnerRing`
 * `PreAbstractSimplicialComplex.IsShellable.isCohenMacaulay_stanleyReisnerRing`
 * `AbstractSimplicialComplex.IsShellable.isCohenMacaulay_stanleyReisnerRing`
+
+## References
+
+* Imran Anwar, Mughees Ghayas, Azhar Javed, *Cohen--Macaulayness of
+  $\mathrm{Inc}(\mathbb{N})$-Invariant Chains of Edge Ideals*, arXiv:2609.03566 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -182,7 +188,7 @@ private lemma height_minimalPrimes_pure {V : Type*} [Finite V]
 
 private lemma isShellable_ofFacets_inf_simplex {V : Type*}
     {d m : ℕ} (hd : 1 ≤ d) {F : Fin m → Finset V} (hF : IsShellingOrder d F)
-    (j : Fin m) (hj : 0 < j.1) :
+    (j : Fin m) (hj : 0 < j.val) :
     (ofFacetsPrefix F j ⊓ simplex (F j)).IsShellable (d - 1) := by
   classical
   let L := ofFacetsPrefix F j ⊓ simplex (F j)
@@ -191,15 +197,15 @@ private lemma isShellable_ofFacets_inf_simplex {V : Type*}
   have hRne : (restrictionSet F j).Nonempty := hF.restrictionSet_nonempty hj
   let r := (restrictionSet F j).card
   let e : Fin r ≃ ↥(restrictionSet F j) := (Fintype.equivFinOfCardEq (by simp [r])).symm
-  let G : Fin r → Finset V := fun a ↦ (F j).erase (e a).1
+  let G : Fin r → Finset V := fun a ↦ (F j).erase (e a).val
   have hGshell : IsShellingOrder (d - 1) G := by
     refine isShellingOrder_iff_finset.mpr ⟨fun a ↦ ?_, fun a b hab ↦ ?_⟩
-    · have haF : (e a).1 ∈ F j := (mem_restrictionSet_iff.mp (e a).2).1
+    · have haF : (e a).val ∈ F j := (mem_restrictionSet_iff.mp (e a).property).1
       rw [Finset.card_erase_of_mem haF, hFcard j]
       omega
-    · have haF : (e a).1 ∈ F j := (mem_restrictionSet_iff.mp (e a).2).1
-      have hne : (e a).1 ≠ (e b).1 := fun h ↦ hab.ne (e.injective (Subtype.ext h))
-      refine ⟨a, (e a).1, hab, Finset.mem_erase.mpr ⟨hne, haF⟩, Finset.Subset.rfl, ?_⟩
+    · have haF : (e a).val ∈ F j := (mem_restrictionSet_iff.mp (e a).property).1
+      have hne : (e a).val ≠ (e b).val := fun h ↦ hab.ne (e.injective (Subtype.ext h))
+      refine ⟨a, (e a).val, hab, Finset.mem_erase.mpr ⟨hne, haF⟩, Finset.Subset.rfl, ?_⟩
       ext z
       simp only [G, Finset.mem_inter, Finset.mem_erase]
       tauto
@@ -207,9 +213,9 @@ private lemma isShellable_ofFacets_inf_simplex {V : Type*}
   rw [mem_ofFacets_iff, PreAbstractSimplicialComplex.mem_inf, mem_ofFacetsPrefix_iff, mem_simplex]
   constructor
   · rintro ⟨hσne, a, hσa⟩
-    obtain ⟨_, i, hij, hier⟩ := mem_restrictionSet_iff_erase_subset.mp (e a).2
+    obtain ⟨_, i, hij, hier⟩ := mem_restrictionSet_iff_erase_subset.mp (e a).property
     exact ⟨⟨hσne, i, hij, hσa.trans hier⟩,
-      ⟨hσne, hσa.trans (Finset.erase_subset (e a).1 (F j))⟩⟩
+      ⟨hσne, hσa.trans (Finset.erase_subset (e a).val (F j))⟩⟩
   · rintro ⟨⟨hσne, i0, hi0, hσi0⟩, ⟨_, hσFj⟩⟩
     have hσL : σ ∈ L := PreAbstractSimplicialComplex.mem_inf.mpr
       ⟨mem_ofFacetsPrefix_iff.mpr ⟨hσne, i0, hi0, hσi0⟩, mem_simplex.mpr ⟨hσne, hσFj⟩⟩
@@ -226,7 +232,7 @@ private lemma isShellable_ofFacets_inf_simplex {V : Type*}
       mem_restrictionSet_iff_erase_subset.mpr ⟨hxFj, i, hij, hτeq ▸ hτi⟩
     refine ⟨hσne, e.symm ⟨x, hxR⟩, ?_⟩
     dsimp only [G]
-    rw [show (e (e.symm ⟨x, hxR⟩)).1 = x from congrArg Subtype.val (e.apply_symm_apply ⟨x, hxR⟩)]
+    rw [show (e (e.symm ⟨x, hxR⟩)).val = x from congrArg Subtype.val (e.apply_symm_apply ⟨x, hxR⟩)]
     exact hστ.trans hτeq.le
 
 private lemma isCohenMacaulay_localizedModule_quotient {R : Type*} [CommRing R] [IsNoetherianRing R]
@@ -242,7 +248,7 @@ private lemma isCohenMacaulay_localizedModule_quotient {R : Type*} [CommRing R] 
   have hcomap : PK.comap (Ideal.Quotient.mk K) = P := by
     rw [Ideal.comap_map_of_surjective' _ Ideal.Quotient.mk_surjective, Ideal.mk_ker,
       sup_eq_left.mpr hKP]
-  have hmap_unit : ∀ s : P.primeCompl, IsUnit (algebraMap A B (Ideal.Quotient.mk K s.1)) :=
+  have hmap_unit : ∀ s : P.primeCompl, IsUnit (algebraMap A B (Ideal.Quotient.mk K s.val)) :=
     fun ⟨s, hs⟩ ↦ by
       have hsPK : Ideal.Quotient.mk K s ∈ PK.primeCompl :=
         Ideal.mem_primeCompl_iff.mpr fun hmem ↦ hs (hcomap ▸ Ideal.mem_comap.mpr hmem)
@@ -275,15 +281,15 @@ private lemma isCohenMacaulay_localizedModule_quotient {R : Type*} [CommRing R] 
       have hsPK : Ideal.Quotient.mk K s ∈ PK.primeCompl :=
         Ideal.mem_primeCompl_iff.mpr fun hmem ↦ hs (hcomap ▸ Ideal.mem_comap.mpr hmem)
       obtain ⟨u, hu⟩ := IsLocalization.map_units B ⟨Ideal.Quotient.mk K s, hsPK⟩
-      have hu_eq : u.1 = algebraMap A B (algebraMap R A s) := by
+      have hu_eq : u.val = algebraMap A B (algebraMap R A s) := by
         rw [hu, Ideal.Quotient.algebraMap_eq]
-      refine ⟨fun a b hab ↦ ?_, fun b ↦ ⟨u⁻¹.1 * b, ?_⟩⟩
+      refine ⟨fun a b hab ↦ ?_, fun b ↦ ⟨u⁻¹.val * b, ?_⟩⟩
       · simp only [Module.algebraMap_end_apply, Algebra.smul_def,
           IsScalarTower.algebraMap_apply R A B s, ← hu_eq] at hab
-        calc a = (u⁻¹.1 * u.1) * a := by simp
-          _ = u⁻¹.1 * (u.1 * a) := mul_assoc _ _ _
-          _ = u⁻¹.1 * (u.1 * b) := by rw [hab]
-          _ = (u⁻¹.1 * u.1) * b := (mul_assoc _ _ _).symm
+        calc a = (u⁻¹.val * u.val) * a := by simp
+          _ = u⁻¹.val * (u.val * a) := mul_assoc _ _ _
+          _ = u⁻¹.val * (u.val * b) := by rw [hab]
+          _ = (u⁻¹.val * u.val) * b := (mul_assoc _ _ _).symm
           _ = b := by simp
       · rw [Module.algebraMap_end_apply, Algebra.smul_def,
           IsScalarTower.algebraMap_apply R A B s, ← hu_eq, ← mul_assoc, Units.mul_inv, one_mul]
@@ -318,7 +324,7 @@ private lemma isCohenMacaulay_localization_of_localizedModule {R : Type*} [CommR
   let A := R ⧸ K
   let Ap := Localization.AtPrime p
   let f : A →ₗ[R] Ap := (IsScalarTower.toAlgHom R A Ap).toLinearMap
-  have hmap_unit : ∀ s : P.primeCompl, IsUnit (algebraMap A Ap (Ideal.Quotient.mk K s.1)) :=
+  have hmap_unit : ∀ s : P.primeCompl, IsUnit (algebraMap A Ap (Ideal.Quotient.mk K s.val)) :=
     fun ⟨s, hs⟩ ↦ by
       have hsp : Ideal.Quotient.mk K s ∈ p.primeCompl :=
         Ideal.mem_primeCompl_iff.mpr fun hmem ↦ hs ((Ideal.ext_iff.mp hp s).mp hmem)
@@ -348,15 +354,15 @@ private lemma isCohenMacaulay_localization_of_localizedModule {R : Type*} [CommR
       have hsp : Ideal.Quotient.mk K s ∈ p.primeCompl :=
         Ideal.mem_primeCompl_iff.mpr fun hmem ↦ hs ((Ideal.ext_iff.mp hp s).mp hmem)
       obtain ⟨u, hu⟩ := IsLocalization.map_units Ap ⟨Ideal.Quotient.mk K s, hsp⟩
-      have hu_eq : u.1 = algebraMap A Ap (algebraMap R A s) := by
+      have hu_eq : u.val = algebraMap A Ap (algebraMap R A s) := by
         rw [hu, Ideal.Quotient.algebraMap_eq]
-      refine ⟨fun a b hab ↦ ?_, fun b ↦ ⟨u⁻¹.1 * b, ?_⟩⟩
+      refine ⟨fun a b hab ↦ ?_, fun b ↦ ⟨u⁻¹.val * b, ?_⟩⟩
       · simp only [Module.algebraMap_end_apply, Algebra.smul_def,
           IsScalarTower.algebraMap_apply R A Ap s, ← hu_eq] at hab
-        calc a = (u⁻¹.1 * u.1) * a := by simp
-          _ = u⁻¹.1 * (u.1 * a) := mul_assoc _ _ _
-          _ = u⁻¹.1 * (u.1 * b) := by rw [hab]
-          _ = (u⁻¹.1 * u.1) * b := (mul_assoc _ _ _).symm
+        calc a = (u⁻¹.val * u.val) * a := by simp
+          _ = u⁻¹.val * (u.val * a) := mul_assoc _ _ _
+          _ = u⁻¹.val * (u.val * b) := by rw [hab]
+          _ = (u⁻¹.val * u.val) * b := (mul_assoc _ _ _).symm
           _ = b := by simp
       · rw [Module.algebraMap_end_apply, Algebra.smul_def,
           IsScalarTower.algebraMap_apply R A Ap s, ← hu_eq, ← mul_assoc, Units.mul_inv, one_mul]
@@ -388,7 +394,7 @@ private lemma isCohenMacaulay_localization_of_localizedModule {R : Type*} [CommR
 private lemma subsingleton_localizedModule_quotient_of_not_le {R : Type*} [CommRing R]
     (P K : Ideal R) [P.IsPrime] (hKP : ¬ (K ≤ P)) :
     Subsingleton (LocalizedModule P.primeCompl (R ⧸ K)) := by
-  rw [IsConcreteLE.not_le_iff_exists] at hKP
+  rw [not_le_iff_exists_mem_notMem] at hKP
   obtain ⟨x, hxK, hxP⟩ := hKP
   refine ⟨fun a b ↦ ?_⟩
   induction a using LocalizedModule.induction_on with | h m₁ s₁ =>
@@ -419,12 +425,12 @@ private lemma supportDim_localizedModule_quotient_eq {V : Type*} [Finite V]
     refine ⟨⟨LocalizedModule.mk 1 1, LocalizedModule.mk 0 1, fun heq ↦ ?_⟩⟩
     rw [LocalizedModule.mk_eq] at heq
     obtain ⟨s, hs⟩ := heq
-    have hsK : s.1 ∈ K := by
-      have h0 : (s.1 : R) • (1 : R ⧸ K) = 0 := by simpa [Submonoid.smul_def] using hs
+    have hsK : s.val ∈ K := by
+      have h0 : (s.val : R) • (1 : R ⧸ K) = 0 := by simpa [Submonoid.smul_def] using hs
       rw [Algebra.smul_def, mul_one, Ideal.Quotient.algebraMap_eq,
         Ideal.Quotient.eq_zero_iff_mem] at h0
       exact h0
-    exact s.2 (hKP hsK)
+    exact s.property (hKP hsK)
   obtain ⟨q₀, hq₀, hq₀P⟩ := Ideal.exists_minimalPrimes_le hKP
   have hP_ne_top : P.height ≠ ⊤ := (Ideal.height_lt_top ‹P.IsPrime›.ne_top).ne
   have hle_nat : h ≤ P.height.toNat := by
@@ -459,8 +465,8 @@ private lemma supportDim_localizedModule_quotient_eq {V : Type*} [Finite V]
   refine le_antisymm ?_ ?_
   · rw [ringKrullDim_quotient]
     refine iSup_le fun c ↦ ?_
-    let Q₀ : PrimeSpectrum S := (c 0).1
-    have hKQ₀ : K.map (algebraMap R S) ≤ Q₀.asIdeal := (c 0).2
+    let Q₀ : PrimeSpectrum S := (c 0).val
+    have hKQ₀ : K.map (algebraMap R S) ≤ Q₀.asIdeal := (c 0).property
     let q' : Ideal R := Q₀.asIdeal.comap (algebraMap R S)
     have hq'_prime : q'.IsPrime := Q₀.isPrime.comap (algebraMap R S)
     have hKq' : K ≤ q' := Ideal.map_le_iff_le_comap.mp hKQ₀
@@ -481,7 +487,7 @@ private lemma supportDim_localizedModule_quotient_eq {V : Type*} [Finite V]
     have hQ₀_ht : (h : ℕ∞) ≤ Q₀.asIdeal.height :=
       hq_ht ▸ Ideal.height_mono hqQ₀
     have hchain : ∀ i : ℕ, (hi : i ≤ c.length) →
-        Order.height Q₀ + i ≤ Order.height (c ⟨i, Nat.lt_succ_of_le hi⟩).1 := by
+        Order.height Q₀ + i ≤ Order.height (c ⟨i, Nat.lt_succ_of_le hi⟩).val := by
       intro i
       induction i with
       | zero =>
@@ -489,19 +495,19 @@ private lemma supportDim_localizedModule_quotient_eq {V : Type*} [Finite V]
         simp [Q₀]
       | succ i ih =>
         intro hi
-        have hlt : (c ⟨i, Nat.lt_succ_of_le (Nat.le_of_succ_le hi)⟩).1 <
-            (c ⟨i + 1, Nat.lt_succ_of_le hi⟩).1 :=
+        have hlt : (c ⟨i, Nat.lt_succ_of_le (Nat.le_of_succ_le hi)⟩).val <
+            (c ⟨i + 1, Nat.lt_succ_of_le hi⟩).val :=
           c.step ⟨i, hi⟩
         calc Order.height Q₀ + ((i + 1 : ℕ) : ℕ∞)
             = (Order.height Q₀ + (i : ℕ∞)) + 1 := by push_cast; ring
-          _ ≤ Order.height (c ⟨i, Nat.lt_succ_of_le (Nat.le_of_succ_le hi)⟩).1 + 1 := by
+          _ ≤ Order.height (c ⟨i, Nat.lt_succ_of_le (Nat.le_of_succ_le hi)⟩).val + 1 := by
               gcongr
               exact ih (Nat.le_of_succ_le hi)
-          _ ≤ Order.height (c ⟨i + 1, Nat.lt_succ_of_le hi⟩).1 :=
+          _ ≤ Order.height (c ⟨i + 1, Nat.lt_succ_of_le hi⟩).val :=
               Order.height_add_one_le hlt
     have hlast : ((h : ℕ∞) + c.length : WithBot ℕ∞) ≤ Order.krullDim (PrimeSpectrum S) := by
       have h1 := hchain c.length le_rfl
-      have h2 := Order.height_le_krullDim (c ⟨c.length, Nat.lt_succ_self c.length⟩).1
+      have h2 := Order.height_le_krullDim (c ⟨c.length, Nat.lt_succ_self c.length⟩).val
       rw [Q₀.height_eq_orderHeight] at hQ₀_ht
       exact (WithBot.coe_le_coe.mpr ((add_le_add hQ₀_ht le_rfl).trans h1)).trans h2
     have hkrull : Order.krullDim (PrimeSpectrum S) = ((P.height.toNat : ℕ) : WithBot ℕ∞) :=
@@ -658,10 +664,10 @@ private lemma isCohenMacaulay_inf_step {V : Type*} [Finite V]
             Prod.ext (hu1.2 y₁).choose_spec (hu2.2 y₂).choose_spec⟩⟩
       · obtain ⟨⟨m₁, s₁⟩, h₁⟩ := IsLocalizedModule.surj P.primeCompl g1 y.1
         obtain ⟨⟨m₂, s₂⟩, h₂⟩ := IsLocalizedModule.surj P.primeCompl g2 y.2
-        refine ⟨⟨(s₂.1 • m₁, s₁.1 • m₂), s₁ * s₂⟩, Prod.ext ?_ ?_⟩
-        · change (s₁ * s₂) • y.1 = g1 (s₂.1 • m₁)
+        refine ⟨⟨(s₂.val • m₁, s₁.val • m₂), s₁ * s₂⟩, Prod.ext ?_ ?_⟩
+        · change (s₁ * s₂) • y.1 = g1 (s₂.val • m₁)
           rw [mul_comm, mul_smul, h₁, map_smul]; rfl
-        · change (s₁ * s₂) • y.2 = g2 (s₁.1 • m₂)
+        · change (s₁ * s₂) • y.2 = g2 (s₁.val • m₂)
           rw [mul_smul, h₂, map_smul]; rfl
       · obtain ⟨s₁, hs₁⟩ := IsLocalizedModule.exists_of_eq (S := P.primeCompl) (f := g1)
           (congrArg Prod.fst hxy)
@@ -684,8 +690,8 @@ private lemma isCohenMacaulay_inf_step {V : Type*} [Finite V]
           obtain ⟨⟨r₀, s⟩, rfl⟩ := IsLocalization.mk'_surjective P.primeCompl r
           have hu1 := (Module.End.isUnit_iff _).mp (IsLocalizedModule.map_units g1 s)
           have hu2 := (Module.End.isUnit_iff _).mp (IsLocalizedModule.map_units g2 s)
-          have hs : (s.1 : R) • eProdR (IsLocalization.mk' S r₀ s • x) =
-              (s.1 : R) • (IsLocalization.mk' S r₀ s • eProdR x) := by
+          have hs : (s.val : R) • eProdR (IsLocalization.mk' S r₀ s • x) =
+              (s.val : R) • (IsLocalization.mk' S r₀ s • eProdR x) := by
             rw [← eProdR.map_smul, ← smul_assoc, IsLocalization.smul_mk'_self,
               algebraMap_smul, eProdR.map_smul, ← smul_assoc,
               IsLocalization.smul_mk'_self, algebraMap_smul]
@@ -760,7 +766,7 @@ private lemma isCohenMacaulay_ofFacets_finite {V : Type*} [Finite V] :
       by_cases hm0 : m = 0
       · subst hm0
         have : Subsingleton (Fin (0 + 1)) :=
-          ⟨fun a b ↦ Fin.ext (by have := a.2; have := b.2; omega)⟩
+          ⟨fun a b ↦ Fin.ext (by have := a.isLt; have := b.isLt; omega)⟩
         have heq : ofFacets F = simplex (F 0) := SetLike.ext fun σ ↦ by
           rw [mem_ofFacets_iff, mem_simplex]
           exact ⟨fun ⟨hσ, i, hi⟩ ↦ ⟨hσ, Subsingleton.elim i 0 ▸ hi⟩,
@@ -770,13 +776,13 @@ private lemma isCohenMacaulay_ofFacets_finite {V : Type*} [Finite V] :
       · have hm_pos : 0 < m := Nat.pos_of_ne_zero hm0
         have hFcard : ∀ i : Fin (m + 1), (F i).card = d + 1 := (isShellingOrder_iff.mp hF).1
         let last : Fin (m + 1) := ⟨m, Nat.lt_succ_self m⟩
-        let F' : Fin m → Finset V := fun i ↦ F ⟨i.1, i.2.trans last.2⟩
+        let F' : Fin m → Finset V := fun i ↦ F ⟨i.val, i.isLt.trans last.isLt⟩
         have hF'_shell : IsShellingOrder d F' := by
           refine isShellingOrder_iff_finset.mpr ⟨fun i ↦ hFcard _, fun i j hij ↦ ?_⟩
           obtain ⟨k₀, x, hk₀j, hx, hinter, hker⟩ :=
-            (isShellingOrder_iff_finset.mp hF).2 ⟨i.1, i.2.trans last.2⟩
-              ⟨j.1, j.2.trans last.2⟩ hij
-          exact ⟨⟨k₀.1, Nat.lt_trans hk₀j j.2⟩, x, hk₀j, hx, hinter, hker⟩
+            (isShellingOrder_iff_finset.mp hF).2 ⟨i.val, i.isLt.trans last.isLt⟩
+              ⟨j.val, j.isLt.trans last.isLt⟩ hij
+          exact ⟨⟨k₀.val, Nat.lt_trans hk₀j j.isLt⟩, x, hk₀j, hx, hinter, hker⟩
         have hCM_I : TauCeti.Ring.IsCohenMacaulay ((ofFacets F').StanleyReisnerRing k) :=
           ih_m F' hF'_shell
         have hCM_J : TauCeti.Ring.IsCohenMacaulay ((simplex (F last)).StanleyReisnerRing k) :=
@@ -786,12 +792,12 @@ private lemma isCohenMacaulay_ofFacets_finite {V : Type*} [Finite V] :
           rw [mem_sup, mem_ofFacets_iff, mem_ofFacets_iff, mem_simplex]
           constructor
           · rintro ⟨hσne, j, hσj⟩
-            by_cases hj : j.1 < m
-            · exact Or.inl ⟨hσne, ⟨j.1, hj⟩, hσj⟩
-            · have hj_eq : j = last := Fin.ext (by have := j.2; dsimp [last]; omega)
+            by_cases hj : j.val < m
+            · exact Or.inl ⟨hσne, ⟨j.val, hj⟩, hσj⟩
+            · have hj_eq : j = last := Fin.ext (by have := j.isLt; dsimp [last]; omega)
               exact Or.inr ⟨hσne, hj_eq ▸ hσj⟩
           · rintro (⟨hσne, i, hσi⟩ | ⟨hσne, hσlast⟩)
-            · exact ⟨hσne, ⟨i.1, i.2.trans last.2⟩, hσi⟩
+            · exact ⟨hσne, ⟨i.val, i.isLt.trans last.isLt⟩, hσi⟩
             · exact ⟨hσne, last, hσlast⟩
         have hI_eq : (ofFacets F).stanleyReisnerIdeal k =
             (ofFacets F').stanleyReisnerIdeal k ⊓ (simplex (F last)).stanleyReisnerIdeal k := by
@@ -801,8 +807,9 @@ private lemma isCohenMacaulay_ofFacets_finite {V : Type*} [Finite V] :
         have hpre_eq : ofFacets F' = ofFacetsPrefix F last := by
           refine SetLike.ext fun σ ↦ ?_
           rw [mem_ofFacets_iff, mem_ofFacetsPrefix_iff]
-          refine and_congr_right fun _ ↦ ⟨fun ⟨i, hi⟩ ↦ ⟨⟨i.1, i.2.trans last.2⟩, i.2, hi⟩,
-            fun ⟨i, hilast, hi⟩ ↦ ⟨⟨i.1, hilast⟩, hi⟩⟩
+          refine and_congr_right fun _ ↦ ⟨fun ⟨i, hi⟩ ↦ ⟨⟨i.val, i.isLt.trans last.isLt⟩, i.isLt,
+              hi⟩,
+            fun ⟨i, hilast, hi⟩ ↦ ⟨⟨i.val, hilast⟩, hi⟩⟩
         let L := ofFacetsPrefix F last ⊓ simplex (F last)
         have hsup_eq : (ofFacets F').stanleyReisnerIdeal k ⊔
             (simplex (F last)).stanleyReisnerIdeal k = L.stanleyReisnerIdeal k := by
@@ -858,7 +865,7 @@ private lemma isCohenMacaulay_ofFacets_finite {V : Type*} [Finite V] :
               exact ih_d (d - 1) (Nat.sub_lt hd_pos one_pos) rL G hGshell
             rw [hsup_eq]
             have hL_ne : L ≠ ⊥ := by
-              obtain ⟨x, hxR⟩ := hF.restrictionSet_nonempty (show 0 < last.1 from hm_pos)
+              obtain ⟨x, hxR⟩ := hF.restrictionSet_nonempty (show 0 < last.val from hm_pos)
               obtain ⟨hxFj, i, hij, hier⟩ := mem_restrictionSet_iff_erase_subset.mp hxR
               obtain ⟨v, hv⟩ : ((F last).erase x).Nonempty := Finset.card_pos.mp
                 (by rw [Finset.card_erase_of_mem hxFj, hFcard last]; omega)
@@ -920,7 +927,7 @@ theorem IsShellingOrder.isCohenMacaulay_stanleyReisnerRing {V : Type*}
         rw [Finset.mem_inter, Finset.mem_preimage, Finset.mem_preimage] at hz ⊢
         exact Finset.mem_inter.mp (hinter (Finset.mem_inter.mpr ⟨hz.1, hz.2⟩))
       · ext z
-        have hmem := Finset.ext_iff.mp hker z.1
+        have hmem := Finset.ext_iff.mp hker z.val
         simp only [Finset.mem_inter, Finset.mem_erase] at hmem
         simp only [FU, Finset.mem_inter, Finset.mem_erase, Finset.mem_preimage,
           ne_eq, Subtype.ext_iff]
@@ -960,7 +967,7 @@ theorem IsShellingOrder.isCohenMacaulay_stanleyReisnerRing {V : Type*}
           rw [← MvPolynomial.squarefreeMonomial_singleton k v, stanleyReisnerIdeal_def,
             MvPolynomial.squarefreeMonomial_mem_stanleyReisnerIdeal_iff, coe_mem_faceIdeal_iff,
             not_or, mem_ofFacets_iff]
-          refine ⟨Finset.singleton_ne_empty v, fun ⟨_, j, hj⟩ ↦
+          refine ⟨(Finset.singleton_nonempty v).ne_empty, fun ⟨_, j, hj⟩ ↦
             hv (hsubU j (hj (Finset.mem_singleton_self v)))⟩
         exact Ideal.mul_mem_left _ _ hXv
   have hker_fwd : RingHom.ker (Ideal.Quotient.mk ((ofFacets FU).stanleyReisnerIdeal k) |>.comp

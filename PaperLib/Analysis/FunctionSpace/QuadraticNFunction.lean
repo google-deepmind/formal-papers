@@ -53,6 +53,12 @@ All public declarations live in `namespace PaperLib.Analysis.FunctionSpace`:
 - **Stretched-exponential Gamma integral and series summability**:
   `integrableOn_exp_neg_const_mul_rpow_Ioi`, `integral_exp_neg_const_mul_rpow_Ioi`,
   `summable_exp_neg_const_mul_rpow_nat`, `tsum_add_one_exp_neg_const_mul_rpow_le`.
+
+## References
+
+* Nyanga Honda Masasila, István Fazekas, *Strong law of large numbers for $φ$-sub-Gaussian
+  random variables under sub-linear expectation spaces*, arXiv:2602.18175 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

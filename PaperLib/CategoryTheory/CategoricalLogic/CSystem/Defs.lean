@@ -44,6 +44,8 @@ injective-on-morphisms functors (`PaperLib.CategoryTheory.Functor.IsInjectiveOnM
   doi:10.1090/conm/658/13124.
 - J. Cartmell, *Generalised algebraic theories and contextual categories*, Annals of Pure and
   Applied Logic **32** (1986), 209–243, doi:10.1016/0168-0072(86)90053-9.
+* Anthony Bordg, *The Interpretation Lifting Theorem for C-Systems*, arXiv:1710.02028 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

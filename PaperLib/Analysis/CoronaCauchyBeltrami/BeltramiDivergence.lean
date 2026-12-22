@@ -13,7 +13,8 @@ import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.AbsolutelyContinuous
 import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
@@ -412,9 +413,9 @@ private lemma integral_lineDeriv_complex_eq_zero {F : ℂ → ℂ} (hF : ContDif
     integrable_lineDeriv_complex hF hFc v
   apply Complex.ext
   · rw [← Complex.reCLM_apply, ← Complex.reCLM.integral_comp_comm hint]
-    simpa [hline_re] using TestFunction.integral_lineDeriv_eq_zero (μ := volume) Fre v
+    simpa [hline_re] using TestFunction.integral_lineDeriv_eq_zero (μ := volume) Fre (by simp) v
   · rw [← Complex.imCLM_apply, ← Complex.imCLM.integral_comp_comm hint]
-    simpa [hline_im] using TestFunction.integral_lineDeriv_eq_zero (μ := volume) Fim v
+    simpa [hline_im] using TestFunction.integral_lineDeriv_eq_zero (μ := volume) Fim (by simp) v
 
 /-- Smooth null-Lagrangian / divergence identity: for `C^∞` maps `f, ψ : ℂ → ℂ` with
 `HasCompactSupport ψ`, `∫ (∂_x f * ∂_y ψ - ∂_y f * ∂_x ψ) = 0`. -/

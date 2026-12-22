@@ -49,6 +49,8 @@ and deduces universal optimality and equality rigidity under standard Lean axiom
 
 * H. Cohn and A. Kumar, *Universally optimal distribution of points on spheres*, J. Amer. Math.
   Soc. **20** (2007), no. 1, 99–148, Theorem 1.1, Theorem 3.1, and Sections 3–5.
+* Sergiy Borodachov, *Min-Max Polarization for Certain Classes of Sharp Configurations on the
+  Sphere*, arXiv:2203.13756 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,8 +76,10 @@ private lemma inner_mem_Ico_of_ne {d : ℕ} {u v : UnitSphere d} (huv : u ≠ v)
     sq_pos_of_pos (norm_pos_iff.mpr (sub_ne_zero.mpr hne))
   have hadd : 0 ≤ ‖(u : EuclideanSpace ℝ (Fin (d + 1))) +
       (v : EuclideanSpace ℝ (Fin (d + 1)))‖ ^ 2 := sq_nonneg _
-  rw [norm_sub_sq_real, mem_sphere_zero_iff_norm.mp u.2, mem_sphere_zero_iff_norm.mp v.2] at hsub
-  rw [norm_add_sq_real, mem_sphere_zero_iff_norm.mp u.2, mem_sphere_zero_iff_norm.mp v.2] at hadd
+  rw [norm_sub_sq_real, mem_sphere_zero_iff_norm.mp u.property, mem_sphere_zero_iff_norm.mp
+      v.property] at hsub
+  rw [norm_add_sq_real, mem_sphere_zero_iff_norm.mp u.property, mem_sphere_zero_iff_norm.mp
+      v.property] at hadd
   exact ⟨by linarith, by linarith⟩
 
 private lemma pairInnerProducts_nonempty_of_isSharpConfiguration {d m N : ℕ} (hm : 1 ≤ m)
@@ -150,7 +154,7 @@ theorem cohn_kumar_sharp_eq_iff_one {d N : ℕ} (hd : 1 ≤ d)
       ⟪(x ij.1 : EuclideanSpace ℝ (Fin (d + 1))),
         (x ij.2 : EuclideanSpace ℝ (Fin (d + 1)))⟫ = t₁ := fun ij hij ↦ by
     have hne : ij.1 ≠ ij.2 := (Finset.mem_offDiag.mp hij).2.2
-    have hmem : ⟪(x ij.1).1, (x ij.2).1⟫ ∈ pairInnerProducts x :=
+    have hmem : ⟪(x ij.1).val, (x ij.2).val⟫ ∈ pairInnerProducts x :=
       mem_pairInnerProducts_iff.mpr ⟨ij.1, ij.2, hne, hx.injective.ne hne, rfl⟩
     rwa [ht₁_eq, Finset.mem_singleton] at hmem
   have hN2 : 2 ≤ N := by
@@ -159,8 +163,8 @@ theorem cohn_kumar_sharp_eq_iff_one {d N : ℕ} (hd : 1 ≤ d)
     have h1 : 1 ≤ N := hx.one_le_card
     by_contra hlt
     have hN1 : N = 1 := by omega
-    have hi0 : i.1 = 0 := by omega
-    have hj0 : j.1 = 0 := by omega
+    have hi0 : i.val = 0 := by omega
+    have hj0 : j.val = 0 := by omega
     exact hij (Fin.ext (hi0.trans hj0.symm))
   constructor
   · intro heq
@@ -169,31 +173,31 @@ theorem cohn_kumar_sharp_eq_iff_one {d N : ℕ} (hd : 1 ≤ d)
           (y ij.2 : EuclideanSpace ℝ (Fin (d + 1)))⟫ = t₁ := by
       by_cases hr₁4 : r₁ = 4
       · have hle : ∀ ij ∈ (Finset.univ : Finset (Fin N)).offDiag,
-            f r₁ ≤ f (2 - 2 * ⟪(y ij.1).1, (y ij.2).1⟫) := fun ij hij ↦ by
+            f r₁ ≤ f (2 - 2 * ⟪(y ij.1).val, (y ij.2).val⟫) := fun ij hij ↦ by
           have hy_mem := inner_mem_Ico_of_ne (hy.ne (Finset.mem_offDiag.mp hij).2.2)
-          have hry_mem : 2 - 2 * ⟪(y ij.1).1, (y ij.2).1⟫ ∈ Set.Ioc (0 : ℝ) 4 :=
+          have hry_mem : 2 - 2 * ⟪(y ij.1).val, (y ij.2).val⟫ ∈ Set.Ioc (0 : ℝ) 4 :=
             ⟨by linarith [hy_mem.2], by linarith [hy_mem.1]⟩
           rw [hr₁4]
           exact hsanti_f.antitoneOn hry_mem ⟨by norm_num, le_rfl⟩ hry_mem.2
         have hsum_eq : ∑ ij ∈ (Finset.univ : Finset (Fin N)).offDiag,
-            (f (2 - 2 * ⟪(y ij.1).1, (y ij.2).1⟫) - f r₁) = 0 := by
+            (f (2 - 2 * ⟪(y ij.1).val, (y ij.2).val⟫) - f r₁) = 0 := by
           rw [Finset.sum_sub_distrib, ← pairChordalEnergy_eq_sum_inner, heq,
             pairChordalEnergy_eq_sum_inner]
           have hcongr : ∀ ij ∈ (Finset.univ : Finset (Fin N)).offDiag,
-              f (2 - 2 * ⟪(x ij.1).1, (x ij.2).1⟫) = f r₁ := fun ij hij ↦ by
+              f (2 - 2 * ⟪(x ij.1).val, (x ij.2).val⟫) = f r₁ := fun ij hij ↦ by
             rw [hx_inner ij hij]
           rw [Finset.sum_congr rfl hcongr, sub_self]
         have hterm0 := (Finset.sum_eq_zero_iff_of_nonneg fun ij hij ↦
           sub_nonneg.mpr (hle ij hij)).mp hsum_eq
         intro ij hij
         have hy_mem := inner_mem_Ico_of_ne (hy.ne (Finset.mem_offDiag.mp hij).2.2)
-        have hry_mem : 2 - 2 * ⟪(y ij.1).1, (y ij.2).1⟫ ∈ Set.Ioc (0 : ℝ) 4 :=
+        have hry_mem : 2 - 2 * ⟪(y ij.1).val, (y ij.2).val⟫ ∈ Set.Ioc (0 : ℝ) 4 :=
           ⟨by linarith [hy_mem.2], by linarith [hy_mem.1]⟩
-        have hfeq : f (2 - 2 * ⟪(y ij.1).1, (y ij.2).1⟫) = f 4 := by
+        have hfeq : f (2 - 2 * ⟪(y ij.1).val, (y ij.2).val⟫) = f 4 := by
           have h0 := hterm0 ij hij
           rw [hr₁4] at h0
           linarith
-        have heq_r : 2 - 2 * ⟪(y ij.1).1, (y ij.2).1⟫ = 4 :=
+        have heq_r : 2 - 2 * ⟪(y ij.1).val, (y ij.2).val⟫ = 4 :=
           hsanti_f.injOn hry_mem ⟨by norm_num, le_rfl⟩ hfeq
         linarith
       · have hr₁_open : r₁ ∈ Set.Ioo (0 : ℝ) 4 := ⟨hr₁_mem.1, lt_of_le_of_ne hr₁_mem.2 hr₁4⟩
@@ -223,41 +227,41 @@ theorem cohn_kumar_sharp_eq_iff_one {d N : ℕ} (hd : 1 ≤ d)
             Polynomial.eval_C, Polynomial.eval_one, Polynomial.eval_X]
           ring
         have hx_p_eq : (∑ ij ∈ (Finset.univ : Finset (Fin N)).offDiag,
-            p.eval ⟪(x ij.1).1, (x ij.2).1⟫) = pairChordalEnergy f x := by
+            p.eval ⟪(x ij.1).val, (x ij.2).val⟫) = pairChordalEnergy f x := by
           rw [pairChordalEnergy_eq_sum_inner]
           refine Finset.sum_congr rfl fun ij hij ↦ ?_
           rw [hx_inner ij hij, hp_eval t₁]
           change f r₁ + deriv f r₁ * (r₁ - r₁) = f r₁
           ring
         have hp_le_f : ∀ ij ∈ (Finset.univ : Finset (Fin N)).offDiag,
-            p.eval ⟪(y ij.1).1, (y ij.2).1⟫ ≤ f (2 - 2 * ⟪(y ij.1).1, (y ij.2).1⟫) :=
+            p.eval ⟪(y ij.1).val, (y ij.2).val⟫ ≤ f (2 - 2 * ⟪(y ij.1).val, (y ij.2).val⟫) :=
           fun ij hij ↦ by
             have hy_mem := inner_mem_Ico_of_ne (hy.ne (Finset.mem_offDiag.mp hij).2.2)
-            have hry_mem : 2 - 2 * ⟪(y ij.1).1, (y ij.2).1⟫ ∈ Set.Ioc (0 : ℝ) 4 :=
+            have hry_mem : 2 - 2 * ⟪(y ij.1).val, (y ij.2).val⟫ ∈ Set.Ioc (0 : ℝ) 4 :=
               ⟨by linarith [hy_mem.2], by linarith [hy_mem.1]⟩
             rw [hp_eval]
-            by_cases hrr : 2 - 2 * ⟪(y ij.1).1, (y ij.2).1⟫ = r₁
+            by_cases hrr : 2 - 2 * ⟪(y ij.1).val, (y ij.2).val⟫ = r₁
             · rw [hrr]; ring_nf; exact le_rfl
             · exact (htan r₁ hr₁_open _ hry_mem hrr).le
         have hpoly_le := pairChordalEnergy_poly_le_of_gegenbauerCoeff_nonneg hd
           hx.isSphericalDesign hp_deg (fun k hk1 hk1' ↦ (hp_pos k hk1 hk1').le) y
         have hsum_y_le : (∑ ij ∈ (Finset.univ : Finset (Fin N)).offDiag,
-            p.eval ⟪(y ij.1).1, (y ij.2).1⟫) ≤ pairChordalEnergy f y := by
+            p.eval ⟪(y ij.1).val, (y ij.2).val⟫) ≤ pairChordalEnergy f y := by
           rw [pairChordalEnergy_eq_sum_inner]
           exact Finset.sum_le_sum hp_le_f
         have hsum_diff : ∑ ij ∈ (Finset.univ : Finset (Fin N)).offDiag,
-            (f (2 - 2 * ⟪(y ij.1).1, (y ij.2).1⟫) -
-              p.eval ⟪(y ij.1).1, (y ij.2).1⟫) = 0 := by
+            (f (2 - 2 * ⟪(y ij.1).val, (y ij.2).val⟫) -
+              p.eval ⟪(y ij.1).val, (y ij.2).val⟫) = 0 := by
           rw [Finset.sum_sub_distrib, ← pairChordalEnergy_eq_sum_inner]
           linarith
         have hterm0 := (Finset.sum_eq_zero_iff_of_nonneg fun ij hij ↦
           sub_nonneg.mpr (hp_le_f ij hij)).mp hsum_diff
         intro ij hij
         have hy_mem := inner_mem_Ico_of_ne (hy.ne (Finset.mem_offDiag.mp hij).2.2)
-        have hry_mem : 2 - 2 * ⟪(y ij.1).1, (y ij.2).1⟫ ∈ Set.Ioc (0 : ℝ) 4 :=
+        have hry_mem : 2 - 2 * ⟪(y ij.1).val, (y ij.2).val⟫ ∈ Set.Ioc (0 : ℝ) 4 :=
           ⟨by linarith [hy_mem.2], by linarith [hy_mem.1]⟩
         by_contra hne
-        have hrr : 2 - 2 * ⟪(y ij.1).1, (y ij.2).1⟫ ≠ r₁ := by
+        have hrr : 2 - 2 * ⟪(y ij.1).val, (y ij.2).val⟫ ≠ r₁ := by
           dsimp [r₁]; intro h; apply hne; linarith
         have hlt := htan r₁ hr₁_open _ hry_mem hrr
         rw [← hp_eval] at hlt
@@ -285,30 +289,30 @@ theorem cohn_kumar_sharp_eq_iff_one {d N : ℕ} (hd : 1 ≤ d)
           hx.one_le_card x).mp hx.isSphericalDesign 1 le_rfl le_rfl
         have hsum_deg1 : ∀ (z : Fin N → UnitSphere d),
             (∀ ij ∈ (Finset.univ : Finset (Fin N)).offDiag,
-              ⟪(z ij.1).1, (z ij.2).1⟫ = t₁) →
+              ⟪(z ij.1).val, (z ij.2).val⟫ = t₁) →
             (∑ i : Fin N, ∑ j : Fin N,
               (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) 1).eval
-                ⟪(z i).1, (z j).1⟫) =
+                ⟪(z i).val, (z j).val⟫) =
               (N : ℝ) + ((N * (N - 1) : ℕ) : ℝ) * t₁ := fun z hz_inner ↦ by
           have h1 : ∀ ij ∈ (Finset.univ : Finset (Fin N)).offDiag,
               (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) 1).eval
-                ⟪(z ij.1).1, (z ij.2).1⟫ = t₁ := fun ij hij ↦ by
+                ⟪(z ij.1).val, (z ij.2).val⟫ = t₁ := fun ij hij ↦ by
             rw [Polynomial.sphericalGegenbauerPoly_one, Polynomial.eval_X, hz_inner ij hij]
           have hdiag : ∀ ij ∈ (Finset.univ : Finset (Fin N)).diag,
               (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) 1).eval
-                ⟪(z ij.1).1, (z ij.2).1⟫ = 1 := fun ij hij ↦ by
+                ⟪(z ij.1).val, (z ij.2).val⟫ = 1 := fun ij hij ↦ by
             rw [(Finset.mem_diag.mp hij).2, Polynomial.sphericalGegenbauerPoly_one,
               Polynomial.eval_X, real_inner_self_eq_norm_sq,
-              mem_sphere_zero_iff_norm.mp (z ij.2).2, one_pow]
+              mem_sphere_zero_iff_norm.mp (z ij.2).property, one_pow]
           have hsplit : (∑ i : Fin N, ∑ j : Fin N,
               (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) 1).eval
-                ⟪(z i).1, (z j).1⟫) =
+                ⟪(z i).val, (z j).val⟫) =
               (∑ ij ∈ (Finset.univ : Finset (Fin N)).diag,
                 (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) 1).eval
-                  ⟪(z ij.1).1, (z ij.2).1⟫) +
+                  ⟪(z ij.1).val, (z ij.2).val⟫) +
               ∑ ij ∈ (Finset.univ : Finset (Fin N)).offDiag,
                 (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) 1).eval
-                  ⟪(z ij.1).1, (z ij.2).1⟫ := by
+                  ⟪(z ij.1).val, (z ij.2).val⟫ := by
             symm
             rw [← Finset.sum_union (Finset.disjoint_diag_offDiag Finset.univ),
               Finset.diag_union_offDiag, Finset.sum_product]
@@ -343,7 +347,7 @@ theorem cohn_kumar_sharp_eq_iff_one {d N : ℕ} (hd : 1 ≤ d)
     rw [pairChordalEnergy_eq_sum_inner, pairChordalEnergy_eq_sum_inner]
     refine Finset.sum_congr rfl fun ij hij ↦ ?_
     have hne : ij.1 ≠ ij.2 := (Finset.mem_offDiag.mp hij).2.2
-    have hy_mem : ⟪(y ij.1).1, (y ij.2).1⟫ ∈ pairInnerProducts y :=
+    have hy_mem : ⟪(y ij.1).val, (y ij.2).val⟫ ∈ pairInnerProducts y :=
       mem_pairInnerProducts_iff.mpr ⟨ij.1, ij.2, hne, hy.ne hne, rfl⟩
     rw [hpair_eq, ht₁_eq, Finset.mem_singleton] at hy_mem
     rw [hx_inner ij hij, hy_mem]
@@ -357,10 +361,10 @@ private lemma injective_circleAntipodalConfig : Function.Injective circleAntipod
   fin_cases i <;> fin_cases j
   · rfl
   · exfalso
-    have h0 := congrArg (fun z : UnitSphere 1 ↦ z.1 0) hij
+    have h0 := congrArg (fun z : UnitSphere 1 ↦ z.val 0) hij
     simp [circleAntipodalConfig, EuclideanSpace.single] at h0; linarith
   · exfalso
-    have h0 := congrArg (fun z : UnitSphere 1 ↦ z.1 0) hij
+    have h0 := congrArg (fun z : UnitSphere 1 ↦ z.val 0) hij
     simp [circleAntipodalConfig, EuclideanSpace.single] at h0; linarith
   · rfl
 
@@ -681,8 +685,8 @@ private lemma harmonicFinrank_pos {D : ℕ} (hD : 2 ≤ D) (k : ℕ) :
 
 private lemma integral_sphericalGegenbauerPoly_inner_mul {d : ℕ} (hd : 1 ≤ d) (ξ : UnitSphere d)
     (j k : ℕ) :
-    ∫ u, (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) j).eval ⟪ξ.1, u.1⟫ *
-        (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪ξ.1, u.1⟫
+    ∫ u, (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) j).eval ⟪ξ.val, u.val⟫ *
+        (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪ξ.val, u.val⟫
         ∂(sphereProbMeasure d) =
       if j = k then
         ((Module.finrank ℝ (MvPolynomial.harmonicSubmodule (Fin (d + 1)) ℝ k) : ℝ))⁻¹
@@ -695,7 +699,7 @@ private lemma integral_sphericalGegenbauerPoly_inner_mul {d : ℕ} (hd : 1 ≤ d
   have hzonal : ∀ (l : ℕ) (u : UnitSphere d),
       (MvPolynomial.zonalHarmonic l ξ : C(UnitSphere d, ℝ)) u =
         (Module.finrank ℝ (MvPolynomial.harmonicSubmodule (Fin (d + 1)) ℝ l) : ℝ) *
-          (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) l).eval ⟪ξ.1, u.1⟫ := fun l u ↦ by
+          (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) l).eval ⟪ξ.val, u.val⟫ := fun l u ↦ by
     rw [InnerProductSpace.zonalHarmonic_apply_eq_finrank_mul_sphericalGegenbauerPoly hD l ξ u,
       real_inner_comm]
   by_cases hjk : j = k
@@ -707,11 +711,11 @@ private lemma integral_sphericalGegenbauerPoly_inner_mul {d : ℕ} (hd : 1 ≤ d
         (MvPolynomial.zonalHarmonic j ξ : C(UnitSphere d, ℝ)) u *
           (MvPolynomial.zonalHarmonic j ξ : C(UnitSphere d, ℝ)) u) =
         fun u ↦ (hj_dim * hj_dim) *
-          ((Polynomial.sphericalGegenbauerPoly ℝ (d + 1) j).eval ⟪ξ.1, u.1⟫ *
-            (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) j).eval ⟪ξ.1, u.1⟫) := by
+          ((Polynomial.sphericalGegenbauerPoly ℝ (d + 1) j).eval ⟪ξ.val, u.val⟫ *
+            (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) j).eval ⟪ξ.val, u.val⟫) := by
       ext u; rw [hzonal j u]; dsimp [hj_dim]; ring
     rw [hcongr, integral_const_mul, hzonal j ξ, real_inner_self_eq_norm_sq,
-      mem_sphere_zero_iff_norm.mp ξ.2, one_pow,
+      mem_sphere_zero_iff_norm.mp ξ.property, one_pow,
       Polynomial.eval_one_sphericalGegenbauerPoly ℝ hD j, mul_one] at hrep
     apply mul_left_cancel₀ (mul_ne_zero hhj_pos.ne' hhj_pos.ne')
     rw [hrep]
@@ -720,9 +724,9 @@ private lemma integral_sphericalGegenbauerPoly_inner_mul {d : ℕ} (hd : 1 ≤ d
     ring
   · simp only [hjk, ↓reduceIte]
     obtain ⟨Pj, hPj, hPj_eq⟩ :=
-      MvPolynomial.mem_sphericalHarmonicSubmodule_iff.mp (MvPolynomial.zonalHarmonic j ξ).2
+      MvPolynomial.mem_sphericalHarmonicSubmodule_iff.mp (MvPolynomial.zonalHarmonic j ξ).property
     obtain ⟨Pk, hPk, hPk_eq⟩ :=
-      MvPolynomial.mem_sphericalHarmonicSubmodule_iff.mp (MvPolynomial.zonalHarmonic k ξ).2
+      MvPolynomial.mem_sphericalHarmonicSubmodule_iff.mp (MvPolynomial.zonalHarmonic k ξ).property
     have horth := MvPolynomial.integral_sphereEval_mul_uniformSphereMeasure_eq_zero_of_ne
       hPj hPk hjk
     rw [← sphereProbMeasure_def, hPj_eq, hPk_eq] at horth
@@ -730,8 +734,8 @@ private lemma integral_sphericalGegenbauerPoly_inner_mul {d : ℕ} (hd : 1 ≤ d
         (MvPolynomial.zonalHarmonic j ξ : C(UnitSphere d, ℝ)) u *
           (MvPolynomial.zonalHarmonic k ξ : C(UnitSphere d, ℝ)) u) =
         fun u ↦ (hj_dim * hk_dim) *
-          ((Polynomial.sphericalGegenbauerPoly ℝ (d + 1) j).eval ⟪ξ.1, u.1⟫ *
-            (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪ξ.1, u.1⟫) := by
+          ((Polynomial.sphericalGegenbauerPoly ℝ (d + 1) j).eval ⟪ξ.val, u.val⟫ *
+            (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪ξ.val, u.val⟫) := by
       ext u; rw [hzonal j u, hzonal k u]; dsimp [hj_dim, hk_dim]; ring
     rw [hcongr, integral_const_mul] at horth
     exact (mul_eq_zero.mp horth).resolve_left (mul_ne_zero hhj_pos.ne' hhk_pos.ne')
@@ -759,39 +763,39 @@ private lemma integral_finset_sum_fun {X ι : Type*} [MeasurableSpace X] {μ : M
 
 private lemma integral_poly_eval_inner_mul_sphericalGegenbauerPoly {d : ℕ} (hd : 1 ≤ d)
     (ξ : UnitSphere d) (p : ℝ[X]) (k : ℕ) :
-    ∫ u, p.eval ⟪ξ.1, u.1⟫ *
-        (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪ξ.1, u.1⟫
+    ∫ u, p.eval ⟪ξ.val, u.val⟫ *
+        (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪ξ.val, u.val⟫
         ∂(sphereProbMeasure d) =
       Polynomial.sphericalGegenbauerCoeff (d + 1) p k /
         (Module.finrank ℝ (MvPolynomial.harmonicSubmodule (Fin (d + 1)) ℝ k) : ℝ) := by
   have hD : 2 ≤ d + 1 := by omega
   let M := max p.natDegree k
   have hexp := Polynomial.eq_sum_sphericalGegenbauerCoeff hD p (le_max_left p.natDegree k)
-  have hfn : (fun u : UnitSphere d ↦ p.eval ⟪ξ.1, u.1⟫ *
-        (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪ξ.1, u.1⟫) =
+  have hfn : (fun u : UnitSphere d ↦ p.eval ⟪ξ.val, u.val⟫ *
+        (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪ξ.val, u.val⟫) =
       fun u ↦ ∑ j ∈ Finset.range (M + 1),
         Polynomial.sphericalGegenbauerCoeff (d + 1) p j *
-          ((Polynomial.sphericalGegenbauerPoly ℝ (d + 1) j).eval ⟪ξ.1, u.1⟫ *
-            (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪ξ.1, u.1⟫) := by
+          ((Polynomial.sphericalGegenbauerPoly ℝ (d + 1) j).eval ⟪ξ.val, u.val⟫ *
+            (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪ξ.val, u.val⟫) := by
     ext u
-    have hev : p.eval ⟪ξ.1, u.1⟫ = ∑ j ∈ Finset.range (M + 1),
+    have hev : p.eval ⟪ξ.val, u.val⟫ = ∑ j ∈ Finset.range (M + 1),
         Polynomial.sphericalGegenbauerCoeff (d + 1) p j *
-          (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) j).eval ⟪ξ.1, u.1⟫ := by
+          (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) j).eval ⟪ξ.val, u.val⟫ := by
       conv_lhs => rw [hexp, ← Polynomial.coe_evalRingHom, map_sum]
       exact Finset.sum_congr rfl fun j _ ↦ by simp
     rw [hev, Finset.sum_mul]
     exact Finset.sum_congr rfl fun j _ ↦ mul_assoc _ _ _
   have hint : ∀ j ∈ Finset.range (M + 1), Integrable (fun u : UnitSphere d ↦
       Polynomial.sphericalGegenbauerCoeff (d + 1) p j *
-        ((Polynomial.sphericalGegenbauerPoly ℝ (d + 1) j).eval ⟪ξ.1, u.1⟫ *
-          (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪ξ.1, u.1⟫))
+        ((Polynomial.sphericalGegenbauerPoly ℝ (d + 1) j).eval ⟪ξ.val, u.val⟫ *
+          (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪ξ.val, u.val⟫))
       (sphereProbMeasure d) := fun j _ ↦ by
-    have hcont_in : Continuous (fun u : UnitSphere d ↦ ⟪ξ.1, u.1⟫) :=
-      continuous_const.inner continuous_subtype_val
+    have hcont_in : Continuous (fun u : UnitSphere d ↦ ⟪ξ.val, u.val⟫) :=
+      continuous_const.inner continuous_subtypeVal
     have hcont : Continuous (fun u : UnitSphere d ↦
         Polynomial.sphericalGegenbauerCoeff (d + 1) p j *
-          ((Polynomial.sphericalGegenbauerPoly ℝ (d + 1) j).eval ⟪ξ.1, u.1⟫ *
-            (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪ξ.1, u.1⟫)) :=
+          ((Polynomial.sphericalGegenbauerPoly ℝ (d + 1) j).eval ⟪ξ.val, u.val⟫ *
+            (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪ξ.val, u.val⟫)) :=
       continuous_const.mul
         (((Polynomial.sphericalGegenbauerPoly ℝ (d + 1) j).continuous.comp hcont_in).mul
           ((Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).continuous.comp hcont_in))
@@ -819,17 +823,18 @@ private lemma mvPoly_totalDegree_sum_le' {ι σ : Type*} (s : Finset ι)
 
 private lemma integral_poly_eval_inner_of_design {d L N : ℕ} {x : Fin N → UnitSphere d}
     (hdes : IsSphericalDesign d L x) (i₀ : Fin N) {q : ℝ[X]} (hq : q.natDegree ≤ L) :
-    ∫ u, q.eval ⟪(x i₀).1, u.1⟫ ∂(sphereProbMeasure d) =
-      (N : ℝ)⁻¹ * ∑ j : Fin N, q.eval ⟪(x i₀).1, (x j).1⟫ := by
+    ∫ u, q.eval ⟪(x i₀).val, u.val⟫ ∂(sphereProbMeasure d) =
+      (N : ℝ)⁻¹ * ∑ j : Fin N, q.eval ⟪(x i₀).val, (x j).val⟫ := by
   let y₀ := x i₀
   let L_poly : MvPolynomial (Fin (d + 1)) ℝ :=
-    ∑ r : Fin (d + 1), MvPolynomial.C (y₀.1 r) * MvPolynomial.X r
+    ∑ r : Fin (d + 1), MvPolynomial.C (y₀.val r) * MvPolynomial.X r
   have hL_deg : L_poly.totalDegree ≤ 1 :=
     mvPoly_totalDegree_sum_le' _ _ _ fun r _ ↦
       (MvPolynomial.totalDegree_mul _ _).trans
         (by simp [MvPolynomial.totalDegree_C, MvPolynomial.totalDegree_X])
-  have hL_eval : ∀ u : UnitSphere d, MvPolynomial.sphereEval L_poly u = ⟪y₀.1, u.1⟫ := fun u ↦ by
-    simp only [L_poly, map_sum, map_mul, ContinuousMap.sum_apply, ContinuousMap.mul_apply,
+  have hL_eval : ∀ u : UnitSphere d, MvPolynomial.sphereEval L_poly u = ⟪y₀.val, u.val⟫ :=
+      fun u ↦ by
+    simp only [L_poly, map_sum, map_mul, sum_apply, mul_apply,
       MvPolynomial.sphereEval_apply, MvPolynomial.eval_C, MvPolynomial.eval_X,
       PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
     exact Finset.sum_congr rfl fun r _ ↦ mul_comm _ _
@@ -847,27 +852,27 @@ private lemma integral_poly_eval_inner_of_design {d L N : ℕ} {x : Fin N → Un
       exact (MvPolynomial.totalDegree_pow L_poly k).trans
         ((Nat.mul_le_mul_left k hL_deg).trans (by simp [hk_le]))
     exact hle.trans hq
-  have hP_eval : ∀ u : UnitSphere d, MvPolynomial.sphereEval P u = q.eval ⟪y₀.1, u.1⟫ :=
+  have hP_eval : ∀ u : UnitSphere d, MvPolynomial.sphereEval P u = q.eval ⟪y₀.val, u.val⟫ :=
     fun u ↦ by
-      change MvPolynomial.sphereEval (Polynomial.aeval L_poly q) u = q.eval ⟪y₀.1, u.1⟫
+      change MvPolynomial.sphereEval (Polynomial.aeval L_poly q) u = q.eval ⟪y₀.val, u.val⟫
       conv_lhs => rw [q.as_sum_range_C_mul_X_pow]
       conv_rhs => rw [q.as_sum_range_C_mul_X_pow, ← Polynomial.coe_evalRingHom]
       simp only [map_sum, map_mul, map_pow, Polynomial.aeval_C, Polynomial.aeval_X,
-        MvPolynomial.algebraMap_eq, ContinuousMap.sum_apply, ContinuousMap.mul_apply,
-        ContinuousMap.pow_apply, hL_eval u, Polynomial.coe_evalRingHom, Polynomial.eval_C,
+        MvPolynomial.algebraMap_eq, sum_apply, mul_apply,
+        pow_apply, hL_eval u, Polynomial.coe_evalRingHom, Polynomial.eval_C,
         Polynomial.eval_X]
       exact Finset.sum_congr rfl fun k _ ↦ by simp
-  have hcongr : (fun u : UnitSphere d ↦ q.eval ⟪y₀.1, u.1⟫) = MvPolynomial.sphereEval P :=
+  have hcongr : (fun u : UnitSphere d ↦ q.eval ⟪y₀.val, u.val⟫) = MvPolynomial.sphereEval P :=
     funext fun u ↦ (hP_eval u).symm
   rw [show x i₀ = y₀ from rfl, hcongr, ((isSphericalDesign_iff d L x).mp hdes).2 P hP_deg]
   congr 1
   exact Finset.sum_congr rfl fun j _ ↦ hP_eval (x j)
 
 private lemma exists_unit_ortho_sphere {d : ℕ} (hd : 1 ≤ d) (u : UnitSphere d) :
-    ∃ v : EuclideanSpace ℝ (Fin (d + 1)), ‖v‖ = 1 ∧ ⟪u.1, v⟫ = 0 := by
-  let W : Submodule ℝ (EuclideanSpace ℝ (Fin (d + 1))) := Submodule.span ℝ {u.1}
+    ∃ v : EuclideanSpace ℝ (Fin (d + 1)), ‖v‖ = 1 ∧ ⟪u.val, v⟫ = 0 := by
+  let W : Submodule ℝ (EuclideanSpace ℝ (Fin (d + 1))) := Submodule.span ℝ {u.val}
   have hW_le : Module.finrank ℝ W ≤ 1 := by
-    simpa using finrank_span_le_card ({u.1} : Set (EuclideanSpace ℝ (Fin (d + 1))))
+    simpa using finrank_span_le_card ({u.val} : Set (EuclideanSpace ℝ (Fin (d + 1))))
   have hsum := Submodule.finrank_add_finrank_orthogonal W
   rw [finrank_euclideanSpace_fin] at hsum
   have horth_pos : 0 < Module.finrank ℝ Wᗮ := by omega
@@ -881,27 +886,28 @@ private lemma sharp_quadrature_weights {d m N : ℕ} (hd : 1 ≤ d) {x : Fin N �
     (hx : IsSharpConfiguration d m x) :
     ∃ w : ℝ → ℝ, (∀ s ∈ pairInnerProducts x, 0 < w s) ∧
       ∀ q : ℝ[X], q.natDegree ≤ 2 * m - 1 →
-        ∫ u, q.eval ⟪(x ⟨0, hx.one_le_card⟩).1, u.1⟫ ∂(sphereProbMeasure d) =
+        ∫ u, q.eval ⟪(x ⟨0, hx.one_le_card⟩).val, u.val⟫ ∂(sphereProbMeasure d) =
           (N : ℝ)⁻¹ * q.eval 1 + ∑ s ∈ pairInnerProducts x, w s * q.eval s := by
   let i₀ : Fin N := ⟨0, hx.one_le_card⟩
   let x₀ := x i₀
   let S := pairInnerProducts x
   let w : ℝ → ℝ := fun s ↦
-    (N : ℝ)⁻¹ * (((Finset.univ.erase i₀).filter fun j ↦ ⟪x₀.1, (x j).1⟫ = s).card : ℝ)
+    (N : ℝ)⁻¹ * (((Finset.univ.erase i₀).filter fun j ↦ ⟪x₀.val, (x j).val⟫ = s).card : ℝ)
   have hquad : ∀ q : ℝ[X], q.natDegree ≤ 2 * m - 1 →
-      ∫ u, q.eval ⟪x₀.1, u.1⟫ ∂(sphereProbMeasure d) =
+      ∫ u, q.eval ⟪x₀.val, u.val⟫ ∂(sphereProbMeasure d) =
         (N : ℝ)⁻¹ * q.eval 1 + ∑ s ∈ S, w s * q.eval s := fun q hq ↦ by
     rw [integral_poly_eval_inner_of_design hx.isSphericalDesign i₀ hq]
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i₀)]
-    have hdiag : ⟪x₀.1, x₀.1⟫ = 1 := by
-      rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp x₀.2, one_pow]
-    have hmaps : ∀ j ∈ Finset.univ.erase i₀, ⟪x₀.1, (x j).1⟫ ∈ S := fun j hj ↦ by
+    have hdiag : ⟪x₀.val, x₀.val⟫ = 1 := by
+      rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp x₀.property, one_pow]
+    have hmaps : ∀ j ∈ Finset.univ.erase i₀, ⟪x₀.val, (x j).val⟫ ∈ S := fun j hj ↦ by
       have hne : i₀ ≠ j := (Finset.ne_of_mem_erase hj).symm
       exact mem_pairInnerProducts_iff.mpr ⟨i₀, j, hne, hx.injective.ne hne, rfl⟩
-    have hfib := (Finset.sum_fiberwise_of_maps_to hmaps fun j ↦ q.eval ⟪x₀.1, (x j).1⟫).symm
-    have hfib_eval : (∑ s ∈ S, ∑ j ∈ (Finset.univ.erase i₀).filter (fun j ↦ ⟪x₀.1, (x j).1⟫ = s),
-          q.eval ⟪x₀.1, (x j).1⟫) =
-        ∑ s ∈ S, (((Finset.univ.erase i₀).filter fun j ↦ ⟪x₀.1, (x j).1⟫ = s).card : ℝ) *
+    have hfib := (Finset.sum_fiberwise_of_maps_to hmaps fun j ↦ q.eval ⟪x₀.val, (x j).val⟫).symm
+    have hfib_eval : (∑ s ∈ S, ∑ j ∈ (Finset.univ.erase i₀).filter (fun j ↦ ⟪x₀.val,
+        (x j).val⟫ = s),
+          q.eval ⟪x₀.val, (x j).val⟫) =
+        ∑ s ∈ S, (((Finset.univ.erase i₀).filter fun j ↦ ⟪x₀.val, (x j).val⟫ = s).card : ℝ) *
           q.eval s :=
       Finset.sum_congr rfl fun s _ ↦ by
         rw [Finset.sum_congr rfl fun j hj ↦ by rw [(Finset.mem_filter.mp hj).2],
@@ -934,37 +940,38 @@ private lemma sharp_quadrature_weights {d m N : ℕ} (hd : 1 ≤ d) {x : Fin N �
       Polynomial.eval_X, Polynomial.eval_prod]
     congr 1
     exact Finset.prod_congr rfl fun s _ ↦ by simp
-  have hint0 : ∫ u, R.eval ⟪x₀.1, u.1⟫ ∂(sphereProbMeasure d) = 0 := by
+  have hint0 : ∫ u, R.eval ⟪x₀.val, u.val⟫ ∂(sphereProbMeasure d) = 0 := by
     rw [hquad R hR_deg, hR_eval 1, sub_self, zero_mul, mul_zero, zero_add]
     refine Finset.sum_eq_zero fun s hs ↦ ?_
     by_cases hss₀ : s = s₀
     · subst hss₀; rw [hw0', zero_mul]
     · rw [hR_eval s, Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hss₀, hs⟩) (by simp),
         mul_zero, mul_zero]
-  have hR_nonneg : ∀ u : UnitSphere d, 0 ≤ R.eval ⟪x₀.1, u.1⟫ := fun u ↦ by
+  have hR_nonneg : ∀ u : UnitSphere d, 0 ≤ R.eval ⟪x₀.val, u.val⟫ := fun u ↦ by
     rw [hR_eval]
-    have hcs : ⟪x₀.1, u.1⟫ ≤ 1 := by
-      have := real_inner_le_norm x₀.1 u.1
-      rwa [mem_sphere_zero_iff_norm.mp x₀.2, mem_sphere_zero_iff_norm.mp u.2, mul_one] at this
+    have hcs : ⟪x₀.val, u.val⟫ ≤ 1 := by
+      have := real_inner_le_norm x₀.val u.val
+      rwa [mem_sphere_zero_iff_norm.mp x₀.property, mem_sphere_zero_iff_norm.mp u.property,
+          mul_one] at this
     exact mul_nonneg (sub_nonneg.mpr hcs) (Finset.prod_nonneg fun _ _ ↦ sq_nonneg _)
-  have hcont : Continuous (fun u : UnitSphere d ↦ R.eval ⟪x₀.1, u.1⟫) :=
-    R.continuous.comp (continuous_const.inner continuous_subtype_val)
+  have hcont : Continuous (fun u : UnitSphere d ↦ R.eval ⟪x₀.val, u.val⟫) :=
+    R.continuous.comp (continuous_const.inner continuous_subtypeVal)
   have hae := (integral_eq_zero_iff_of_nonneg_ae (Filter.Eventually.of_forall hR_nonneg)
     (hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))).mp hint0
   have hall_u := eq_zero_of_continuous_ae_eq_zero hcont hae
   obtain ⟨v, hv_norm, hv_orth⟩ := exists_unit_ortho_sphere hd x₀
   have hs₀_ico : s₀ ∈ Set.Ico (-1 : ℝ) 1 := mem_Ico_of_mem_pairInnerProducts hs₀
   have hs₀_sq : 0 ≤ 1 - s₀ ^ 2 := by nlinarith [hs₀_ico.1, hs₀_ico.2]
-  let z : EuclideanSpace ℝ (Fin (d + 1)) := s₀ • x₀.1 + Real.sqrt (1 - s₀ ^ 2) • v
+  let z : EuclideanSpace ℝ (Fin (d + 1)) := s₀ • x₀.val + Real.sqrt (1 - s₀ ^ 2) • v
   have hz_norm : ‖z‖ = 1 := by
     have hsq : ‖z‖ ^ 2 = 1 := by
       rw [norm_add_sq_real, norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs,
-        mem_sphere_zero_iff_norm.mp x₀.2, hv_norm, mul_one, mul_one, sq_abs, sq_abs,
+        mem_sphere_zero_iff_norm.mp x₀.property, hv_norm, mul_one, mul_one, sq_abs, sq_abs,
         Real.sq_sqrt hs₀_sq, inner_smul_left, inner_smul_right, hv_orth]
       simp
     nlinarith [norm_nonneg z]
-  have hz_in : ⟪x₀.1, z⟫ = s₀ := by
-    simp [z, inner_add_right, inner_smul_right, mem_sphere_zero_iff_norm.mp x₀.2, hv_orth]
+  have hz_in : ⟪x₀.val, z⟫ = s₀ := by
+    simp [z, inner_add_right, inner_smul_right, mem_sphere_zero_iff_norm.mp x₀.property, hv_orth]
   have hR_zero : R.eval s₀ = 0 := by
     have hu := hall_u ⟨z, mem_sphere_zero_iff_norm.mpr hz_norm⟩
     simpa [hz_in] using hu
@@ -1017,11 +1024,11 @@ private lemma partialNodal_gegenbauerCoeff_nonneg_of_isSharpConfiguration {d m N
           have := Polynomial.natDegree_sphericalGegenbauerPoly_le ℝ (d + 1) a; omega)
       have hq := hquad (Φm * Polynomial.sphericalGegenbauerPoly ℝ (d + 1) a) hprod_deg
       have hfn_eq : (fun u : UnitSphere d ↦
-            Φm.eval ⟪(x ⟨0, hx.one_le_card⟩).1, u.1⟫ *
+            Φm.eval ⟪(x ⟨0, hx.one_le_card⟩).val, u.val⟫ *
               (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) a).eval
-                ⟪(x ⟨0, hx.one_le_card⟩).1, u.1⟫) =
+                ⟪(x ⟨0, hx.one_le_card⟩).val, u.val⟫) =
           fun u ↦ (Φm * Polynomial.sphericalGegenbauerPoly ℝ (d + 1) a).eval
-            ⟪(x ⟨0, hx.one_le_card⟩).1, u.1⟫ := by ext u; simp
+            ⟪(x ⟨0, hx.one_le_card⟩).val, u.val⟫ := by ext u; simp
       rw [hfn_eq, hq, hS_eq, Finset.sum_image (fun i _ j _ hij ↦ ht_mono.injective hij)] at hint
       have hsum_nodes : ∑ i : Fin r,
           w (t i) * (Φm * Polynomial.sphericalGegenbauerPoly ℝ (d + 1) a).eval (t i) = 0 :=
@@ -1116,39 +1123,39 @@ private lemma partialNodal_gegenbauerCoeff_nonneg_of_isSharpConfiguration {d m N
               Polynomial.eval_X]
             ring
         rw [hsum_rew, ← hquad_eq]
-        have hK0_ev : ∀ u : UnitSphere d, (K0 j * q).eval ⟪(x ⟨0, hx.one_le_card⟩).1, u.1⟫ =
+        have hK0_ev : ∀ u : UnitSphere d, (K0 j * q).eval ⟪(x ⟨0, hx.one_le_card⟩).val, u.val⟫ =
             ∑ b ∈ Finset.range (j + 1),
               (Module.finrank ℝ (MvPolynomial.harmonicSubmodule (Fin (d + 1)) ℝ b) : ℝ) *
-                (q.eval ⟪(x ⟨0, hx.one_le_card⟩).1, u.1⟫ *
+                (q.eval ⟪(x ⟨0, hx.one_le_card⟩).val, u.val⟫ *
                   (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) b).eval
-                    ⟪(x ⟨0, hx.one_le_card⟩).1, u.1⟫) := fun u ↦ by
+                    ⟪(x ⟨0, hx.one_le_card⟩).val, u.val⟫) := fun u ↦ by
           rw [Polynomial.eval_mul]
-          have hK : (K0 j).eval ⟪(x ⟨0, hx.one_le_card⟩).1, u.1⟫ =
+          have hK : (K0 j).eval ⟪(x ⟨0, hx.one_le_card⟩).val, u.val⟫ =
               ∑ b ∈ Finset.range (j + 1),
                 (Module.finrank ℝ (MvPolynomial.harmonicSubmodule (Fin (d + 1)) ℝ b) : ℝ) *
                   (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) b).eval
-                    ⟪(x ⟨0, hx.one_le_card⟩).1, u.1⟫ := by
+                    ⟪(x ⟨0, hx.one_le_card⟩).val, u.val⟫ := by
             dsimp [K0]; rw [← Polynomial.coe_evalRingHom, map_sum]
             exact Finset.sum_congr rfl fun b _ ↦ by simp
           rw [hK, Finset.sum_mul]
           exact Finset.sum_congr rfl fun b _ ↦ by ring
         have hint_b : ∀ b ∈ Finset.range (j + 1), Integrable (fun u : UnitSphere d ↦
             (Module.finrank ℝ (MvPolynomial.harmonicSubmodule (Fin (d + 1)) ℝ b) : ℝ) *
-              (q.eval ⟪(x ⟨0, hx.one_le_card⟩).1, u.1⟫ *
+              (q.eval ⟪(x ⟨0, hx.one_le_card⟩).val, u.val⟫ *
                 (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) b).eval
-                  ⟪(x ⟨0, hx.one_le_card⟩).1, u.1⟫)) (sphereProbMeasure d) := fun b _ ↦ by
-          have hcin : Continuous (fun u : UnitSphere d ↦ ⟪(x ⟨0, hx.one_le_card⟩).1, u.1⟫) :=
-            continuous_const.inner continuous_subtype_val
+                  ⟪(x ⟨0, hx.one_le_card⟩).val, u.val⟫)) (sphereProbMeasure d) := fun b _ ↦ by
+          have hcin : Continuous (fun u : UnitSphere d ↦ ⟪(x ⟨0, hx.one_le_card⟩).val, u.val⟫) :=
+            continuous_const.inner continuous_subtypeVal
           exact (continuous_const.mul ((q.continuous.comp hcin).mul
             ((Polynomial.sphericalGegenbauerPoly ℝ (d + 1) b).continuous.comp
               hcin))).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-        rw [show (fun u : UnitSphere d ↦ (K0 j * q).eval ⟪(x ⟨0, hx.one_le_card⟩).1, u.1⟫) =
+        rw [show (fun u : UnitSphere d ↦ (K0 j * q).eval ⟪(x ⟨0, hx.one_le_card⟩).val, u.val⟫) =
             _ from funext hK0_ev, integral_finset_sum_fun _ hint_b]
         have hterm : ∀ b ∈ Finset.range (j + 1),
             ∫ u, (Module.finrank ℝ (MvPolynomial.harmonicSubmodule (Fin (d + 1)) ℝ b) : ℝ) *
-              (q.eval ⟪(x ⟨0, hx.one_le_card⟩).1, u.1⟫ *
+              (q.eval ⟪(x ⟨0, hx.one_le_card⟩).val, u.val⟫ *
                 (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) b).eval
-                  ⟪(x ⟨0, hx.one_le_card⟩).1, u.1⟫) ∂(sphereProbMeasure d) =
+                  ⟪(x ⟨0, hx.one_le_card⟩).val, u.val⟫) ∂(sphereProbMeasure d) =
               Polynomial.sphericalGegenbauerCoeff (d + 1) q b := fun b _ ↦ by
           rw [integral_const_mul,
             integral_poly_eval_inner_mul_sphericalGegenbauerPoly hd (x ⟨0, hx.one_le_card⟩) q b,
@@ -1335,7 +1342,7 @@ private lemma card_pairInnerProducts_zero_imp_N_eq_one {d N : ℕ} {x : Fin N �
   have hN1 : 1 ≤ N := hx.one_le_card
   by_contra hne
   have hN2 : 2 ≤ N := by omega
-  have hmem : ⟪(x ⟨0, by omega⟩).1, (x ⟨1, by omega⟩).1⟫ ∈ pairInnerProducts x :=
+  have hmem : ⟪(x ⟨0, by omega⟩).val, (x ⟨1, by omega⟩).val⟫ ∈ pairInnerProducts x :=
     mem_pairInnerProducts_iff.mpr ⟨⟨0, by omega⟩, ⟨1, by omega⟩,
       by intro h; simp [Fin.ext_iff] at h,
       hx.injective.ne (by intro h; simp [Fin.ext_iff] at h), rfl⟩
@@ -1365,19 +1372,19 @@ theorem cohn_kumar_sharp_universal_optimality
       rwa [hx.card_pairInnerProducts] at hp_deg_S
     have hx_eq : pairChordalEnergy f x =
         ∑ ij ∈ (Finset.univ : Finset (Fin N)).offDiag,
-          p.eval ⟪(x ij.1).1, (x ij.2).1⟫ := by
+          p.eval ⟪(x ij.1).val, (x ij.2).val⟫ := by
       rw [pairChordalEnergy_eq_sum_inner]
       refine Finset.sum_congr rfl fun ij hij ↦ ?_
       have hne := (Finset.mem_offDiag.mp hij).2.2
-      have hmem : ⟪(x ij.1).1, (x ij.2).1⟫ ∈ pairInnerProducts x :=
+      have hmem : ⟪(x ij.1).val, (x ij.2).val⟫ ∈ pairInnerProducts x :=
         mem_pairInnerProducts_iff.mpr ⟨ij.1, ij.2, hne, hx.injective.ne hne, rfl⟩
       exact (hp_val _ hmem).symm
     have hy_le : (∑ ij ∈ (Finset.univ : Finset (Fin N)).offDiag,
-        p.eval ⟪(y ij.1).1, (y ij.2).1⟫) ≤ pairChordalEnergy f y := by
+        p.eval ⟪(y ij.1).val, (y ij.2).val⟫) ≤ pairChordalEnergy f y := by
       rw [pairChordalEnergy_eq_sum_inner]
       refine Finset.sum_le_sum fun ij hij ↦ ?_
       have hne := (Finset.mem_offDiag.mp hij).2.2
-      have hu : ⟪(y ij.1).1, (y ij.2).1⟫ ∈ Set.Ico (-1 : ℝ) 1 :=
+      have hu : ⟪(y ij.1).val, (y ij.2).val⟫ ∈ Set.Ico (-1 : ℝ) 1 :=
         inner_mem_Ico_of_ne (hy.ne hne)
       exact hermiteInterp_le_of_completelyMonotoneOn hS_ne (pairInnerProducts_subset_Ico x) hf
         hp_deg_S hp_val hp_deriv hu
@@ -1428,31 +1435,31 @@ theorem cohn_kumar_sharp_eq_iff
           hf_strict hp_deg hp_val hp_deriv hk1 hk2
       have hx_eq : pairChordalEnergy f x =
           ∑ ij ∈ (Finset.univ : Finset (Fin N)).offDiag,
-            p.eval ⟪(x ij.1).1, (x ij.2).1⟫ := by
+            p.eval ⟪(x ij.1).val, (x ij.2).val⟫ := by
         rw [pairChordalEnergy_eq_sum_inner]
         refine Finset.sum_congr rfl fun ij hij ↦ ?_
         have hne := (Finset.mem_offDiag.mp hij).2.2
-        have hmem : ⟪(x ij.1).1, (x ij.2).1⟫ ∈ pairInnerProducts x :=
+        have hmem : ⟪(x ij.1).val, (x ij.2).val⟫ ∈ pairInnerProducts x :=
           mem_pairInnerProducts_iff.mpr ⟨ij.1, ij.2, hne, hx.injective.ne hne, rfl⟩
         exact (hp_val _ hmem).symm
       have hp_le_fy : ∀ ij ∈ (Finset.univ : Finset (Fin N)).offDiag,
-          p.eval ⟪(y ij.1).1, (y ij.2).1⟫ ≤ f (2 - 2 * ⟪(y ij.1).1, (y ij.2).1⟫) :=
+          p.eval ⟪(y ij.1).val, (y ij.2).val⟫ ≤ f (2 - 2 * ⟪(y ij.1).val, (y ij.2).val⟫) :=
         fun ij hij ↦ hermiteInterp_le_of_completelyMonotoneOn hS_ne
           (pairInnerProducts_subset_Ico x) hf hp_deg_S hp_val hp_deriv
           (inner_mem_Ico_of_ne (hy.ne (Finset.mem_offDiag.mp hij).2.2))
       have hpoly_le := cohn_kumar_sharp_hermite_energy_le hd (by omega) hx hf hp_deg hp_val
         hp_deriv y
       have hy_p_le : (∑ ij ∈ (Finset.univ : Finset (Fin N)).offDiag,
-          p.eval ⟪(y ij.1).1, (y ij.2).1⟫) ≤ pairChordalEnergy f y := by
+          p.eval ⟪(y ij.1).val, (y ij.2).val⟫) ≤ pairChordalEnergy f y := by
         rw [pairChordalEnergy_eq_sum_inner]
         exact Finset.sum_le_sum hp_le_fy
       have hpoly_eq : (∑ ij ∈ (Finset.univ : Finset (Fin N)).offDiag,
-            p.eval ⟪(y ij.1).1, (y ij.2).1⟫) =
+            p.eval ⟪(y ij.1).val, (y ij.2).val⟫) =
           ∑ ij ∈ (Finset.univ : Finset (Fin N)).offDiag,
-            p.eval ⟪(x ij.1).1, (x ij.2).1⟫ := by
+            p.eval ⟪(x ij.1).val, (x ij.2).val⟫ := by
         linarith
       have hgap_zero : ∑ ij ∈ (Finset.univ : Finset (Fin N)).offDiag,
-          (f (2 - 2 * ⟪(y ij.1).1, (y ij.2).1⟫) - p.eval ⟪(y ij.1).1, (y ij.2).1⟫) = 0 := by
+          (f (2 - 2 * ⟪(y ij.1).val, (y ij.2).val⟫) - p.eval ⟪(y ij.1).val, (y ij.2).val⟫) = 0 := by
         rw [Finset.sum_sub_distrib, ← pairChordalEnergy_eq_sum_inner]
         linarith
       have hterm0 := (Finset.sum_eq_zero_iff_of_nonneg fun ij hij ↦

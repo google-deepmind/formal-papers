@@ -44,6 +44,11 @@ problem.
 - `SimpleGraph.discreteDirichletSolution`: canonical unique discrete Dirichlet solution, with
   maximum principle `SimpleGraph.discreteDirichletSolution_mem_Icc` and boundary-swap duality
   `SimpleGraph.one_sub_discreteDirichletSolution`.
+
+## References
+
+* İlker Bayram, *Time-Series Estimation from Randomly Time-Warped Observations*,
+  arXiv:2112.01464 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -249,7 +254,7 @@ theorem ker_toLin'_edgeWeightLapMatrix_eq_span_one_of_connected
     LinearMap.ker (Matrix.toLin' (edgeWeightLapMatrix w)) = Submodule.span R {(1 : V → R)} := by
   apply le_antisymm
   · intro x hx
-    rw [LinearMap.mem_ker, Matrix.toLin'_apply,
+    rw [LinearMap.mem_ker, Matrix.toLin'_apply', Matrix.mulVecLin_apply,
       edgeWeightLapMatrix_mulVec_eq_zero_iff_forall_reachable hw_symm hw_nonneg] at hx
     rcases hconn.nonempty with ⟨v₀⟩
     have hx_eq : x = x v₀ • (1 : V → R) := by
@@ -257,7 +262,8 @@ theorem ker_toLin'_edgeWeightLapMatrix_eq_span_one_of_connected
       simp [hx v v₀ (hconn v v₀)]
     rw [hx_eq]
     exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton _))
-  · rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker, Matrix.toLin'_apply]
+  · rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker, Matrix.toLin'_apply',
+      Matrix.mulVecLin_apply]
     exact edgeWeightLapMatrix_mulVec_one_eq_zero w
 
 end KernelAndDirichlet
@@ -318,22 +324,23 @@ private def extendZero (i₀ i₁ : V) (y : interiorType i₀ i₁ → R) (v : V
 
 private def interiorLapMatrix (w : V → V → R) (i₀ i₁ : V) :
     Matrix (interiorType i₀ i₁) (interiorType i₀ i₁) R :=
-  Matrix.of fun u v ↦ edgeWeightLapMatrix w u.1 v.1
+  Matrix.of fun u v ↦ edgeWeightLapMatrix w u.val v.val
 
 omit [LinearOrder R] [IsStrictOrderedRing R] in
 private lemma interiorLapMatrix_mulVec (w : V → V → R) (i₀ i₁ : V)
     (y : interiorType i₀ i₁ → R) (u : interiorType i₀ i₁) :
-    (interiorLapMatrix w i₀ i₁ *ᵥ y) u = (edgeWeightLapMatrix w *ᵥ extendZero i₀ i₁ y) u.1 := by
+    (interiorLapMatrix w i₀ i₁ *ᵥ y) u = (edgeWeightLapMatrix w *ᵥ extendZero i₀ i₁ y) u.val := by
   simp only [interiorLapMatrix, mulVec, dotProduct, of_apply, extendZero]
   rw [← Fintype.sum_subtype_add_sum_subtype (fun v : V ↦ v ≠ i₀ ∧ v ≠ i₁)
-    (fun v : V ↦ edgeWeightLapMatrix w u.1 v * if hv : v ≠ i₀ ∧ v ≠ i₁ then y ⟨v, hv⟩ else 0)]
+    (fun v : V ↦ edgeWeightLapMatrix w u.val v * if hv : v ≠ i₀ ∧ v ≠ i₁ then y ⟨v, hv⟩ else 0)]
   have hzero : (∑ v : {v : V // ¬(v ≠ i₀ ∧ v ≠ i₁)},
-      edgeWeightLapMatrix w u.1 v.1 * if hv : v.1 ≠ i₀ ∧ v.1 ≠ i₁ then y ⟨v.1, hv⟩ else 0) = 0 := by
+      edgeWeightLapMatrix w u.val v.val * if hv : v.val ≠ i₀ ∧
+        v.val ≠ i₁ then y ⟨v.val, hv⟩ else 0) = 0 := by
     refine Finset.sum_eq_zero fun v _ ↦ ?_
-    simp [v.2]
+    simp [v.property]
   rw [hzero, add_zero]
   refine Finset.sum_congr rfl fun v _ ↦ ?_
-  simp [v.2]
+  simp [v.property]
 
 private lemma ker_toLin'_interiorLapMatrix_eq_bot
     {w : V → V → R} (hw_symm : ∀ i j, w i j = w j i) (hw_nonneg : ∀ i j, 0 ≤ w i j)
@@ -341,7 +348,7 @@ private lemma ker_toLin'_interiorLapMatrix_eq_bot
     LinearMap.ker (Matrix.toLin' (interiorLapMatrix w i₀ i₁)) = ⊥ := by
   rw [Submodule.eq_bot_iff]
   intro y hy
-  rw [LinearMap.mem_ker, Matrix.toLin'_apply] at hy
+  rw [LinearMap.mem_ker, Matrix.toLin'_apply', Matrix.mulVecLin_apply] at hy
   have hdot : extendZero i₀ i₁ y ⬝ᵥ (edgeWeightLapMatrix w *ᵥ extendZero i₀ i₁ y) = 0 := by
     rw [dotProduct]
     refine Finset.sum_eq_zero fun v _ ↦ ?_
@@ -357,8 +364,8 @@ private lemma ker_toLin'_interiorLapMatrix_eq_bot
   have hreach := (edgeWeightLapMatrix_toLinearMap₂'_apply'_eq_zero_iff_forall_reachable
     hw_symm hw_nonneg (extendZero i₀ i₁ y)).mp hquad
   ext u
-  have heq0 : extendZero i₀ i₁ y u.1 = extendZero i₀ i₁ y i₀ := hreach u.1 i₀ (hconn u.1 i₀)
-  have hu1 : extendZero i₀ i₁ y u.1 = y u := by simp [extendZero, u.2]
+  have heq0 : extendZero i₀ i₁ y u.val = extendZero i₀ i₁ y i₀ := hreach u.val i₀ (hconn u.val i₀)
+  have hu1 : extendZero i₀ i₁ y u.val = y u := by simp [extendZero, u.property]
   have hi0 : extendZero i₀ i₁ y i₀ = 0 := by simp [extendZero]
   simp only [Pi.zero_apply]
   rw [← hu1, heq0, hi0]
@@ -377,7 +384,7 @@ theorem existsUnique_isDiscreteDirichlet {w : V → V → R}
     LinearMap.ker_eq_bot_iff_range_eq_top.mp hker |> fun htop ↦
       LinearMap.range_eq_top.mp htop
   let bdy : V → R := fun v ↦ if v = i₀ then a₀ else if v = i₁ then a₁ else 0
-  let rhs : interiorType i₀ i₁ → R := fun u ↦ -(edgeWeightLapMatrix w *ᵥ bdy) u.1
+  let rhs : interiorType i₀ i₁ → R := fun u ↦ -(edgeWeightLapMatrix w *ᵥ bdy) u.val
   obtain ⟨y, hy⟩ := hsurj rhs
   let x : V → R := bdy + extendZero i₀ i₁ y
   have hx_sol : IsDiscreteDirichlet w i₀ i₁ a₀ a₁ x := by
@@ -390,7 +397,7 @@ theorem existsUnique_isDiscreteDirichlet {w : V → V → R}
         Matrix.mulVec_add _ _ _
       rw [hlin, Pi.add_apply]
       have hyk := congr_fun hy ⟨k, ⟨hk0, hk1⟩⟩
-      rw [Matrix.toLin'_apply, interiorLapMatrix_mulVec] at hyk
+      rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, interiorLapMatrix_mulVec] at hyk
       simp only [rhs] at hyk
       linarith
   refine ⟨x, hx_sol, ?_⟩
@@ -398,7 +405,7 @@ theorem existsUnique_isDiscreteDirichlet {w : V → V → R}
   let d : V → R := x' - x
   have hd0 : d i₀ = 0 := sub_eq_zero.mpr (hx'.1.trans hx_sol.1.symm)
   have hd1 : d i₁ = 0 := sub_eq_zero.mpr (hx'.2.1.trans hx_sol.2.1.symm)
-  let yd : interiorType i₀ i₁ → R := fun u ↦ d u.1
+  let yd : interiorType i₀ i₁ → R := fun u ↦ d u.val
   have hext : extendZero i₀ i₁ yd = d := by
     ext v
     by_cases hv0 : v = i₀
@@ -407,11 +414,12 @@ theorem existsUnique_isDiscreteDirichlet {w : V → V → R}
       · subst hv1; simp [extendZero, hd1]
       · simp [extendZero, yd, hv0, hv1]
   have hyd_ker : yd ∈ LinearMap.ker (Matrix.toLin' (interiorLapMatrix w i₀ i₁)) := by
-    rw [LinearMap.mem_ker, Matrix.toLin'_apply]
+    rw [LinearMap.mem_ker, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
     ext u
     rw [interiorLapMatrix_mulVec, hext]
     simp only [d, Matrix.mulVec_sub, Pi.sub_apply, Pi.zero_apply]
-    rw [hx'.2.2 u.1 u.2.1 u.2.2, hx_sol.2.2 u.1 u.2.1 u.2.2, sub_self]
+    rw [hx'.2.2 u.val u.property.1 u.property.2, hx_sol.2.2 u.val u.property.1 u.property.2,
+      sub_self]
   rw [hker, Submodule.mem_bot] at hyd_ker
   have hd_zero : d = 0 := by
     rw [← hext, hyd_ker]

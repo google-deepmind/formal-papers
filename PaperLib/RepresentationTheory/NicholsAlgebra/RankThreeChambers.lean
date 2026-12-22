@@ -54,6 +54,8 @@ of `PaperLib.NicholsAlgebra`).
 
 * I. Heckenberger, *Classification of arithmetic root systems*,
   Adv. Math. **220** (2009), 59–124, Theorem 4.9 and Table 2.
+* Zhengtang Tan, Shouchuan Zhang, *Classification of quasi-affine Generalized Dynkin Diagrams
+  with Rank 3 and Rank 2*, arXiv:2406.12867 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

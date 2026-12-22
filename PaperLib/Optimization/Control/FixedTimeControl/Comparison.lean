@@ -61,6 +61,9 @@ necessity of radial unboundedness and uniform decrescence across `δ > 0`.
   DOI: 10.1007/978-3-642-22461-4.
 * J.-P. Aubin and A. Cellina, *Differential Inclusions*, Springer-Verlag, Berlin, 1984,
   DOI: 10.1007/978-3-642-69512-4.
+* Chaoqun Guo, Jiangping Hu, Jiasheng Hao, Sergej Celikovsky, Xiaoming Hu, *Fixed-time safe
+  tracking control of uncertain high-order nonlinear pure-feedback systems via unified
+  transformation functions*, arXiv:2305.00505 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

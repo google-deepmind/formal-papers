@@ -86,6 +86,11 @@ Dantzig–Wolfe master reformulations and column generation:
   `PaperLib.LinearProgramming.exists_nontrivial_mixedBinaryPolyhedron_gap`,
   `PaperLib.LinearProgramming.exists_ternary_int_slice_not_extreme`,
   `PaperLib.LinearProgramming.exists_unbounded_halfspacePolyhedron_convexHull_ne`.
+
+## References
+
+* Nagisa Sugishita, Andreas Grothey, Ken McKinnon, *Primal heuristics for Dantzig-Wolfe
+  decomposition for unit commitment*, arXiv:2110.12531 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -109,12 +114,12 @@ theorem mem_convexHull_finset_iff (S : Finset E) (x : E) :
   · intro hx
     rw [Finset.convexHull_eq, Set.mem_ofPred_eq] at hx
     rcases hx with ⟨w, hw₀, hw₁, rfl⟩
-    refine ⟨fun i ↦ w i.1, fun i ↦ hw₀ i.1 i.2, ?_, ?_⟩
+    refine ⟨fun i ↦ w i.val, fun i ↦ hw₀ i.val i.property, ?_, ?_⟩
     · rw [Finset.sum_coe_sort S w, hw₁]
     · rw [Finset.centerMass_eq_of_sum_1 _ _ hw₁]
       simpa only [id_eq] using Finset.sum_coe_sort S (fun y ↦ w y • y)
   · rintro ⟨p, hp₀, hp₁, hpx⟩
-    exact mem_convexHull_of_exists_fintype p Subtype.val hp₀ hp₁ (fun i ↦ i.2) hpx
+    exact mem_convexHull_of_exists_fintype p Subtype.val hp₀ hp₁ (fun i ↦ i.property) hpx
 
 /-- For any finite subset `T : Set E` equipped with `[Fintype T]`, membership `x ∈ convexHull ℝ T`
 holds if and only if `x = ∑ i : T, p i • (i : E)` for nonnegative weights `p : T → ℝ` summing to

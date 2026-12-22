@@ -105,7 +105,7 @@ theorem isManifoldPoint_iff_of_isOpenEmbedding {X : Type u} {Y : Type v} [Topolo
     IsManifoldPoint (e x) ↔ IsManifoldPoint x := by
   refine ⟨fun h => ?_, isManifoldPoint_of_isOpenEmbedding he⟩
   obtain ⟨U, V, hU, hV, hx, ⟨f⟩⟩ := h
-  let m : e ⁻¹' U → EuclideanHalfSpace 2 := fun y => (f ⟨e y.1, y.2⟩).1
+  let m : e ⁻¹' U → EuclideanHalfSpace 2 := fun y => (f ⟨e y.val, y.property⟩).val
   have hm : IsOpenEmbedding m :=
     (hV.isOpenEmbedding_subtypeVal.comp f.isOpenEmbedding).comp (he.restrictPreimage U)
   exact ⟨e ⁻¹' U, range m, hU.preimage he.continuous, hm.isOpen_range, hx,
@@ -162,19 +162,19 @@ theorem exists_inv_of_compactOn {X : Type u} {Y : Type v} [TopologicalSpace X] [
   by_cases hne : K.Nonempty
   · have : CompactSpace K := isCompact_iff_compactSpace.mp hK
     have : Nonempty K := hne.to_subtype
-    have hemb : IsEmbedding (fun x : K => f x.1) :=
+    have hemb : IsEmbedding (fun x : K => f x.val) :=
       ((continuousOn_iff_continuous_domRestrict.mp hf).isClosedEmbedding
-        fun x y h => Subtype.ext (hinj x.2 y.2 h)).isEmbedding
+        fun x y h => Subtype.ext (hinj x.property y.property h)).isEmbedding
     obtain ⟨f', hc, hl⟩ := exists_inv_of_isEmbedding hemb
-    have hr : range (fun x : K => f x.1) = f '' K := by
+    have hr : range (fun x : K => f x.val) = f '' K := by
       ext y
       constructor
       · rintro ⟨x, rfl⟩
-        exact ⟨x.1, x.2, rfl⟩
+        exact ⟨x.val, x.property, rfl⟩
       · rintro ⟨x, hx, rfl⟩
         exact ⟨⟨x, hx⟩, rfl⟩
     rw [hr] at hc
-    exact ⟨fun y => (f' y).1, continuous_subtype_val.comp_continuousOn hc,
+    exact ⟨fun y => (f' y).val, continuous_subtypeVal.comp_continuousOn hc,
       fun x hx => congrArg Subtype.val (hl ⟨x, hx⟩)⟩
   · obtain ⟨x₀⟩ := ‹Nonempty X›
     refine ⟨fun _ => x₀, continuousOn_const, fun x hx => absurd ⟨x, hx⟩ hne⟩

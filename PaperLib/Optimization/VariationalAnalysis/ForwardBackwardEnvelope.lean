@@ -75,6 +75,12 @@ $f + \psi$ on real Hilbert and finite-dimensional Euclidean spaces:
   `VariationalAnalysis.setOf_gradient_toReal_forwardBackwardEnvelope_eq_setOf_isMinOn_of_convex`.
 - `VariationalAnalysis.exists_nontrivial_forwardBackwardEnvelope_charIndicator_real`,
   `VariationalAnalysis.not_mem_innerLimitingSubdiff_forwardBackwardEnvelope_charIndicator_singular`.
+
+## References
+
+* Francisco J. Aragón-Artacho, Boris S. Mordukhovich, Pedro Pérez-Aros, *Coderivative-Based
+  Semi-Newton Method in Nonsmooth Difference Programming*, arXiv:2301.03491 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -950,11 +956,11 @@ theorem setOf_gradient_toReal_forwardBackwardEnvelope_eq_zero {f : H → ℝ} {�
     have hfun : (fun z ↦ (f z : EReal) + ψ z) = fun z ↦ ψ z + (f z : EReal) := by
       ext z; exact add_comm _ _
     rw [mem_innerLimitingSubdiff_iff, hfun,
-      mem_limitingSubdiff_add_coe_iff_of_contDiffAt (hf.contDiffAt.of_le one_le_two),
-      limitingSubdiff_eq_subdifferential_of_convex_epigraph (φ := ψ) hconv]
+      mem_limitingSubdiff_add_coe_iff_of_contDiffAt (hf.contDiffAt.of_le one_le_two)]
     have hfd : fderiv ℝ f x = InnerProductSpace.toDual ℝ H (gradient f x) :=
       (hasGradientAt_iff_hasFDerivAt.1 (hf.differentiable (by norm_num) x).hasGradientAt).fderiv
-    rw [map_zero, zero_sub, hfd, ← map_neg, toDual_mem_subdifferential_evalPairing_iff,
+    rw [map_zero, zero_sub, hfd, ← map_neg,
+      toDual_mem_limitingSubdiff_iff_mem_subdifferential (φ := ψ) hconv,
       eq_proximalOp_iff_mem_subdifferential hψ hconv hlsc hτ]
     have harg : (lam.toNNReal : ℝ)⁻¹ • ((x - lam • gradient f x) - x) = -gradient f x := by
       rw [Real.coe_toNNReal lam hlam.le, sub_sub_cancel_left, smul_neg, smul_smul,

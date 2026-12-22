@@ -7,7 +7,8 @@ module
 
 public import PaperLib.NumericalAnalysis.LinearAlgebra.Krylov.HestenesStiefel
 
-import Mathlib.Analysis.InnerProductSpace.Orthogonal
+import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Singular Positive Semidefinite Quadratic Subproblems and CG Breakdown Dichotomy
@@ -18,9 +19,10 @@ unpreconditioned Hestenes–Stiefel conjugate gradient recurrence `Matrix.cgRun`
 $y_0 = 0$. All results are proved unconditionally under standard Lean axioms (`propext`,
 `Classical.choice`, `Quot.sound`):
 
-1. **Isotropic kernel & range–kernel orthogonal decomposition**: for symmetric PSD $H$,
-   $y^{\mathsf{T}} H y = 0 \iff H y = 0$, $\mathrm{range}(H) = (\ker H)^{\perp}$ via dot product,
-   $\mathrm{range}(H) \cap \ker(H) = \{0\}$, and $\det H = 0 \implies \mathrm{Nonempty}\, I$ and
+1. **Singular kernel dimension**: using Mathlib's `Matrix.PosSemidef.dotProduct_mulVec_zero_iff`
+   ($y^{\mathsf{T}} H y = 0 \iff H y = 0$) and TauCeti's `Matrix.mem_range_mulVecLin_transpose_iff`
+   and `Matrix.isCompl_ker_mulVecLin_range_mulVecLin_conjTranspose` (range–kernel orthogonal
+   complementarity), $\det H = 0 \implies \mathrm{Nonempty}\, I$ and
    $1 \le \dim \ker(H) = |I| - \mathrm{rank}(H)$.
 2. **Variational solvability vs. unboundedness dichotomy**: either $g \in \mathrm{range}(H)$ (in
    which case `Optimization.qpObj H g` is bounded below on `Set.univ` and its global minimizer set
@@ -42,11 +44,8 @@ $y_0 = 0$. All results are proved unconditionally under standard Lean axioms (`p
 
 ## Main results
 
-- `Matrix.PosSemidef.dotProduct_mulVec_eq_zero_iff`,
-  `Matrix.PosSemidef.mem_range_mulVecLin_iff_dotProduct_eq_zero`,
-  `Matrix.PosSemidef.range_inf_ker_mulVecLin_eq_bot`,
-  `Matrix.finrank_ker_mulVecLin_pos_of_det_eq_zero`: isotropic kernel characterization and
-  range–kernel orthogonal decomposition for singular PSD matrices.
+- `Matrix.finrank_ker_mulVecLin_pos_of_det_eq_zero`: nonemptiness and positive kernel dimension
+  for singular matrices.
 - `Matrix.PosSemidef.singular_qp_consistent_dichotomy`,
   `Matrix.PosSemidef.singular_qp_inconsistent_dichotomy`,
   `Matrix.PosSemidef.singular_qp_dichotomy`: variational solvability vs. unboundedness dichotomy.
@@ -71,6 +70,8 @@ $y_0 = 0$. All results are proved unconditionally under standard Lean axioms (`p
   Chapter 6, ISBN 978-0-89871-534-7, `doi:10.1137/1.9780898718003`.
 - J. Liesen and Z. Strakoš, *Krylov Subspace Methods: Principles and Analysis*, Oxford University
   Press, 2012, `doi:10.1093/acprof:oso/9780199655410.001.0001`.
+* Dimitri P. Bertsekas, *Centralized and Distributed Newton Methods for Network Optimization and
+  Extensions*, arXiv:1507.00702 (2015) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -81,9 +82,9 @@ public section
 
 namespace Matrix
 
-open scoped Matrix InnerProductSpace
+open scoped Matrix
 
-/-! ### 1. Isotropic Kernel and Range–Kernel Orthogonal Decomposition -/
+/-! ### 1. Singular Kernel Dimension Helpers -/
 
 section KernelAndRange
 
@@ -96,70 +97,6 @@ private lemma dotProduct_mulVec_symm' {H : Matrix I I ℝ} (hH : H.IsSymm) (u v 
 private lemma dotProduct_self_pos {v : I → ℝ} (hv : v ≠ 0) : 0 < v ⬝ᵥ v :=
   lt_of_le_of_ne (Finset.sum_nonneg fun i _ ↦ mul_self_nonneg (v i))
     (Ne.symm fun h ↦ hv (_root_.dotProduct_self_eq_zero.mp h))
-
-/-- For symmetric positive semidefinite `H`, `yᵀ H y = 0 ↔ H y = 0`. -/
-theorem PosSemidef.dotProduct_mulVec_eq_zero_iff {H : Matrix I I ℝ} (hH : H.PosSemidef)
-    (y : I → ℝ) : y ⬝ᵥ (H *ᵥ y) = 0 ↔ H *ᵥ y = 0 := by
-  simpa only [star_trivial] using hH.dotProduct_mulVec_zero_iff (x := y)
-
-/-- For symmetric positive semidefinite `H`, `u ∈ range H ↔ ∀ z ∈ ker H, uᵀ z = 0`. -/
-theorem PosSemidef.mem_range_mulVecLin_iff_dotProduct_eq_zero {H : Matrix I I ℝ}
-    (hH : H.PosSemidef) (u : I → ℝ) :
-    u ∈ LinearMap.range H.mulVecLin ↔ ∀ z ∈ LinearMap.ker H.mulVecLin, u ⬝ᵥ z = 0 := by
-  classical
-  have hsymm : H.IsSymm := hH.isHermitian.isSymm
-  constructor
-  · rintro ⟨w, rfl⟩ z hz
-    rw [LinearMap.mem_ker, mulVecLin_apply] at hz
-    change (H *ᵥ w) ⬝ᵥ z = 0
-    rw [dotProduct_comm, dotProduct_mulVec_symm' hsymm z w, dotProduct_comm w (H *ᵥ z), hz,
-      zero_dotProduct]
-  · intro hu
-    -- Step 1: Pass to Euclidean space where `range L = (ker L)ᗮ` by dimension counting.
-    let e := (EuclideanSpace.equiv I ℝ).symm
-    let L : EuclideanSpace ℝ I →ₗ[ℝ] EuclideanSpace ℝ I := H.toEuclideanLin
-    let eu : EuclideanSpace ℝ I := e u
-    have hle_orth : LinearMap.range L ≤ (LinearMap.ker L)ᗮ := by
-      rintro _ ⟨ew, rfl⟩ ez hez
-      rw [LinearMap.mem_ker] at hez
-      have hw_orth : (L ew).ofLp ⬝ᵥ ez.ofLp = 0 := by
-        have h1 : (H *ᵥ ew.ofLp) ⬝ᵥ ez.ofLp = 0 := by
-          rw [dotProduct_comm, dotProduct_mulVec_symm' hsymm ez.ofLp ew.ofLp,
-            dotProduct_comm ew.ofLp (H *ᵥ ez.ofLp),
-            show H *ᵥ ez.ofLp = 0 from congrArg WithLp.ofLp hez, zero_dotProduct]
-        simpa [L, toEuclideanLin] using h1
-      rw [PiLp.inner_apply]; simp only [RCLike.inner_apply, conj_trivial]
-      exact hw_orth
-    have hdim_eq :
-        Module.finrank ℝ (LinearMap.range L) = Module.finrank ℝ (LinearMap.ker L)ᗮ := by
-      have h1 := LinearMap.finrank_range_add_finrank_ker L
-      have h2 := Submodule.finrank_add_finrank_orthogonal (LinearMap.ker L)
-      omega
-    have hr_eq : LinearMap.range L = (LinearMap.ker L)ᗮ :=
-      Submodule.eq_of_le_of_finrank_eq hle_orth hdim_eq
-    -- Step 2: Lift `u ⊥ ker H` to `eu ∈ (ker L)ᗮ = range L` and extract a preimage.
-    have horth : eu ∈ (LinearMap.ker L)ᗮ := by
-      rw [Submodule.mem_orthogonal]; intro ez hez
-      rw [LinearMap.mem_ker] at hez
-      have hz_ker : ez.ofLp ∈ LinearMap.ker H.mulVecLin := by
-        rw [LinearMap.mem_ker, mulVecLin_apply]
-        exact congrArg WithLp.ofLp hez
-      have hdot := hu ez.ofLp hz_ker
-      rw [PiLp.inner_apply]; simp only [RCLike.inner_apply, conj_trivial]
-      exact hdot
-    rw [← hr_eq] at horth
-    rcases horth with ⟨ew, hew⟩
-    refine ⟨ew.ofLp, ?_⟩
-    change H *ᵥ ew.ofLp = eu.ofLp
-    exact congrArg WithLp.ofLp hew
-
-/-- For symmetric positive semidefinite `H`, `range H ⊓ ker H = ⊥`. -/
-theorem PosSemidef.range_inf_ker_mulVecLin_eq_bot {H : Matrix I I ℝ}
-    (hH : H.PosSemidef) : LinearMap.range H.mulVecLin ⊓ LinearMap.ker H.mulVecLin = ⊥ := by
-  rw [eq_bot_iff]; intro u ⟨hu_r, hu_k⟩
-  have hzero : u ⬝ᵥ u = 0 :=
-    (hH.mem_range_mulVecLin_iff_dotProduct_eq_zero u).mp hu_r u hu_k
-  exact (Submodule.mem_bot ℝ).mpr (_root_.dotProduct_self_eq_zero.mp hzero)
 
 /-- If `H.det = 0`, then `I` is nonempty and `1 ≤ dim ker H = |I| - rank H`. -/
 theorem finrank_ker_mulVecLin_pos_of_det_eq_zero [DecidableEq I] {H : Matrix I I ℝ}
@@ -178,13 +115,7 @@ theorem finrank_ker_mulVecLin_pos_of_det_eq_zero [DecidableEq I] {H : Matrix I I
     have hnt : Nontrivial (LinearMap.ker H.mulVecLin) :=
       ⟨⟨⟨v, hv_mem⟩, 0, Subtype.coe_ne_coe.mp hv0⟩⟩
     exact Module.finrank_pos_iff.mpr hnt
-  have hnull := LinearMap.finrank_range_add_finrank_ker H.mulVecLin
-  have hcard : Module.finrank ℝ (I → ℝ) = Fintype.card I := by simp
-  have hrank : Module.finrank ℝ (LinearMap.ker H.mulVecLin) = Fintype.card I - H.rank := by
-    change Module.finrank ℝ (LinearMap.ker H.mulVecLin) =
-      Fintype.card I - Module.finrank ℝ (LinearMap.range H.mulVecLin)
-    omega
-  exact ⟨hne, hker_pos, hrank⟩
+  exact ⟨hne, hker_pos, H.finrank_ker_mulVecLin⟩
 
 end KernelAndRange
 
@@ -238,7 +169,8 @@ theorem PosSemidef.singular_qp_consistent_dichotomy [DecidableEq I] {H : Matrix 
       have hnn : 0 ≤ (y - yStar) ⬝ᵥ (H *ᵥ (y - yStar)) := by
         simpa only [star_trivial] using hH.dotProduct_mulVec_nonneg (y - yStar)
       have hq0 : (y - yStar) ⬝ᵥ (H *ᵥ (y - yStar)) = 0 := by linarith [hexp y]
-      have hHz : H *ᵥ (y - yStar) = 0 := (hH.dotProduct_mulVec_eq_zero_iff _).mp hq0
+      have hHz : H *ᵥ (y - yStar) = 0 :=
+        hH.dotProduct_mulVec_zero_iff.mp (by simpa only [star_trivial] using hq0)
       rw [mulVec_sub, sub_eq_zero] at hHz
       rw [hHz, hyStar]
     · intro hy z _
@@ -278,7 +210,8 @@ theorem PosSemidef.singular_qp_inconsistent_dichotomy {H : Matrix I I ℝ} (hH :
       ¬ BddBelow (Set.range (Optimization.qpObj H g)) ∧
       (∀ y : I → ℝ, ¬ IsMinOn (Optimization.qpObj H g) Set.univ y) := by
   have hnot_all : ¬ ∀ z ∈ LinearMap.ker H.mulVecLin, g ⬝ᵥ z = 0 :=
-    mt (hH.mem_range_mulVecLin_iff_dotProduct_eq_zero g).mpr hg
+    mt (by simpa only [hH.isHermitian.isSymm.eq] using (H.mem_range_mulVecLin_transpose_iff g).mpr)
+      hg
   push Not at hnot_all
   rcases hnot_all with ⟨u, hu_ker, hu_ne⟩
   let d : I → ℝ := if g ⬝ᵥ u < 0 then u else -u
@@ -333,25 +266,24 @@ private lemma cgRun_p_pos_curv_rank_absurd {H : Matrix I I ℝ} (hH : H.IsSymm) 
     False := by
   have horth := cgRun_orthog_of_pos_curv hH g 0 (k := H.rank) fun j hj ↦
     hpos j (Nat.lt_succ_of_lt hj)
-  let hpFam : Fin (H.rank + 1) → (I → ℝ) := fun i ↦ H *ᵥ (H.cgRun g 0 i.1).p
+  let hpFam : Fin (H.rank + 1) → (I → ℝ) := fun i ↦ H *ᵥ (H.cgRun g 0 i.val).p
   have hli : LinearIndependent ℝ hpFam := by
     rw [Fintype.linearIndependent_iff]; intro c hc i
-    have hdot := congrArg (fun v ↦ v ⬝ᵥ (H.cgRun g 0 i.1).p) hc
+    have hdot := congrArg (fun v ↦ v ⬝ᵥ (H.cgRun g 0 i.val).p) hc
     rw [sum_dotProduct, zero_dotProduct, Finset.sum_eq_single i
       (fun j _ hji ↦ by
         rw [smul_dotProduct, smul_eq_mul, dotProduct_comm (H *ᵥ _) _]
         rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hji.symm) with hlt | hgt
-        · rw [horth.2.1 i.1 j.1 hlt (Nat.le_of_lt_succ j.2), mul_zero]
+        · rw [horth.2.1 i.val j.val hlt (Nat.le_of_lt_succ j.isLt), mul_zero]
         · rw [dotProduct_mulVec_symm' hH,
-            horth.2.1 j.1 i.1 hgt (Nat.le_of_lt_succ i.2), mul_zero])
+            horth.2.1 j.val i.val hgt (Nat.le_of_lt_succ i.isLt), mul_zero])
       (fun hi ↦ absurd (Finset.mem_univ i) hi), smul_dotProduct, smul_eq_mul,
       dotProduct_comm (H *ᵥ _) _] at hdot
-    exact (mul_eq_zero.mp hdot).resolve_right (hpos i.1 i.2).ne'
+    exact (mul_eq_zero.mp hdot).resolve_right (hpos i.val i.isLt).ne'
   have hle : Submodule.span ℝ (Set.range hpFam) ≤ LinearMap.range H.mulVecLin := by
-    rw [Submodule.span_le]; rintro _ ⟨i, rfl⟩; exact ⟨(H.cgRun g 0 i.1).p, rfl⟩
+    rw [Submodule.span_le]; rintro _ ⟨i, rfl⟩; exact ⟨(H.cgRun g 0 i.val).p, rfl⟩
   have hfin_le := Submodule.finrank_mono hle
-  rw [finrank_span_eq_card hli, Fintype.card_fin] at hfin_le
-  change H.rank + 1 ≤ H.rank at hfin_le
+  rw [finrank_span_eq_card hli, Fintype.card_fin, H.finrank_range_mulVecLin] at hfin_le
   omega
 
 /-- When `g ∈ range H`, every `(y_j, r_j, p_j)` produced by `H.cgRun g 0` stays in `range H`. -/
@@ -397,14 +329,13 @@ theorem PosSemidef.cgRun_pos_curv_of_mem_range {H : Matrix I I ℝ} (hH : H.PosS
     have hHp_ne : H *ᵥ (H.cgRun g 0 j).p ≠ 0 := fun hHp0 ↦ by
       have hp_ker : (H.cgRun g 0 j).p ∈ LinearMap.ker H.mulVecLin := by
         rw [LinearMap.mem_ker, mulVecLin_apply]; exact hHp0
-      have hp_bot : (H.cgRun g 0 j).p ∈
-          LinearMap.range H.mulVecLin ⊓ LinearMap.ker H.mulVecLin := ⟨hp_mem, hp_ker⟩
-      rw [hH.range_inf_ker_mulVecLin_eq_bot, Submodule.mem_bot] at hp_bot
-      exact hp_ne hp_bot
+      have hcompl := H.isCompl_ker_mulVecLin_range_mulVecLin_conjTranspose
+      rw [hH.isHermitian.eq] at hcompl
+      exact hp_ne (Submodule.disjoint_def.mp hcompl.disjoint _ hp_ker hp_mem)
     have hpH_nn : 0 ≤ (H.cgRun g 0 j).p ⬝ᵥ (H *ᵥ (H.cgRun g 0 j).p) := by
       simpa only [star_trivial] using hH.dotProduct_mulVec_nonneg (H.cgRun g 0 j).p
     have hpH_ne0 : (H.cgRun g 0 j).p ⬝ᵥ (H *ᵥ (H.cgRun g 0 j).p) ≠ 0 :=
-      mt (hH.dotProduct_mulVec_eq_zero_iff _).mp hHp_ne
+      mt (fun h ↦ hH.dotProduct_mulVec_zero_iff.mp (by simpa only [star_trivial] using h)) hHp_ne
     exact ⟨hp_ne, lt_of_le_of_ne hpH_nn hpH_ne0.symm⟩
 
 /-- In the consistent case `g ∈ range H`, unpreconditioned CG reaches zero residual by step
@@ -419,7 +350,7 @@ theorem PosSemidef.cgRun_r_rank_eq_zero_of_mem_range {H : Matrix I I ℝ} (hH : 
   have hcurv : ∀ j < d, 0 < (H.cgRun g 0 j).p ⬝ᵥ (H *ᵥ (H.cgRun g 0 j).p) := fun j hj ↦
     (hH.cgRun_pos_curv_of_mem_range hg (hall_ne j hj.le)).2
   have horth := (cgRun_orthog_of_pos_curv hH.isHermitian.isSymm g 0 hcurv).1
-  let rFam : Fin (d + 1) → (I → ℝ) := fun i ↦ (H.cgRun g 0 i.1).r
+  let rFam : Fin (d + 1) → (I → ℝ) := fun i ↦ (H.cgRun g 0 i.val).r
   have hli : LinearIndependent ℝ rFam := by
     rw [Fintype.linearIndependent_iff]; intro c hc i
     have hdot := congrArg (fun v ↦ v ⬝ᵥ rFam i) hc
@@ -427,17 +358,16 @@ theorem PosSemidef.cgRun_r_rank_eq_zero_of_mem_range {H : Matrix I I ℝ} (hH : 
       (fun j _ hji ↦ by
         rw [smul_dotProduct, smul_eq_mul]
         rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hji.symm) with hlt | hgt
-        · rw [dotProduct_comm, horth i.1 j.1 hlt (Nat.le_of_lt_succ j.2), mul_zero]
-        · rw [horth j.1 i.1 hgt (Nat.le_of_lt_succ i.2), mul_zero])
+        · rw [dotProduct_comm, horth i.val j.val hlt (Nat.le_of_lt_succ j.isLt), mul_zero]
+        · rw [horth j.val i.val hgt (Nat.le_of_lt_succ i.isLt), mul_zero])
       (fun hi ↦ absurd (Finset.mem_univ i) hi), smul_dotProduct, smul_eq_mul] at hdot
     exact (mul_eq_zero.mp hdot).resolve_right
-      (dotProduct_self_pos (hall_ne i.1 (Nat.le_of_lt_succ i.2))).ne'
+      (dotProduct_self_pos (hall_ne i.val (Nat.le_of_lt_succ i.isLt))).ne'
   have hle : Submodule.span ℝ (Set.range rFam) ≤ LinearMap.range H.mulVecLin := by
     rw [Submodule.span_le]; rintro _ ⟨i, rfl⟩
-    exact (cgRun_mem_range_mulVecLin hg i.1).2.1
+    exact (cgRun_mem_range_mulVecLin hg i.val).2.1
   have hfin_le := Submodule.finrank_mono hle
-  rw [finrank_span_eq_card hli, Fintype.card_fin] at hfin_le
-  change d + 1 ≤ d at hfin_le
+  rw [finrank_span_eq_card hli, Fintype.card_fin, H.finrank_range_mulVecLin] at hfin_le
   omega
 
 /-- Whenever `(H.cgRun g 0 k).r = 0` in the consistent case `g ∈ range H`, `y_k` is the unique
@@ -468,7 +398,7 @@ theorem PosSemidef.cgRun_eq_minNorm_of_mem_range {H : Matrix I I ℝ} (hH : H.Po
     have hnn : 0 ≤ (y - (H.cgRun g 0 k).y) ⬝ᵥ (H *ᵥ (y - (H.cgRun g 0 k).y)) := by
       simpa only [star_trivial] using hH.dotProduct_mulVec_nonneg (y - (H.cgRun g 0 k).y)
     have hq0 : (y - (H.cgRun g 0 k).y) ⬝ᵥ (H *ᵥ (y - (H.cgRun g 0 k).y)) = 0 := by linarith
-    have hHz := (hH.dotProduct_mulVec_eq_zero_iff _).mp hq0
+    have hHz := hH.dotProduct_mulVec_zero_iff.mp (by simpa only [star_trivial] using hq0)
     rw [mulVec_sub, sub_eq_zero] at hHz
     exact hne (by rw [hHz, hy_sol])
   have hz_ker : y - (H.cgRun g 0 k).y ∈ LinearMap.ker H.mulVecLin := by
@@ -476,7 +406,7 @@ theorem PosSemidef.cgRun_eq_minNorm_of_mem_range {H : Matrix I I ℝ} (hH : H.Po
   have hy_range : (H.cgRun g 0 k).y ∈ LinearMap.range H.mulVecLin :=
     (cgRun_mem_range_mulVecLin hg k).1
   have horth : (H.cgRun g 0 k).y ⬝ᵥ (y - (H.cgRun g 0 k).y) = 0 :=
-    (hH.mem_range_mulVecLin_iff_dotProduct_eq_zero _).mp hy_range _ hz_ker
+    (H.mem_range_mulVecLin_transpose_iff _).mp (by rwa [hsymm.eq]) _ hz_ker
   have hz_pos : 0 < (y - (H.cgRun g 0 k).y) ⬝ᵥ (y - (H.cgRun g 0 k).y) :=
     dotProduct_self_pos (sub_ne_zero.mpr hy_ne)
   have hpyth : y ⬝ᵥ y = (H.cgRun g 0 k).y ⬝ᵥ (H.cgRun g 0 k).y +
@@ -542,7 +472,8 @@ theorem PosSemidef.cgRun_breakdown_of_not_mem_range {H : Matrix I I ℝ} (hH : H
   have hrk_pos : 0 < (H.cgRun g 0 k).r ⬝ᵥ (H.cgRun g 0 k).r := dotProduct_self_pos hrk_ne
   have hpk_ne : (H.cgRun g 0 k).p ≠ 0 := fun hp0 ↦ by
     rw [hp0, dotProduct_zero] at halign; linarith
-  have hHpk0 : H *ᵥ (H.cgRun g 0 k).p = 0 := (hH.dotProduct_mulVec_eq_zero_iff _).mp hcurv_k0
+  have hHpk0 : H *ᵥ (H.cgRun g 0 k).p = 0 :=
+    hH.dotProduct_mulVec_zero_iff.mp (by simpa only [star_trivial] using hcurv_k0)
   have hray_C : ∀ α : ℝ, Optimization.qpObj H g ((H.cgRun g 0 k).y + α • (H.cgRun g 0 k).p) =
       Optimization.qpObj H g (H.cgRun g 0 k).y - α * ((H.cgRun g 0 k).r ⬝ᵥ (H.cgRun g 0 k).r) :=
     fun α ↦ by
@@ -594,7 +525,7 @@ theorem PosSemidef.singular_cg_dichotomy [DecidableEq I] {H : Matrix I I ℝ} (h
     have hker := (finrank_ker_mulVecLin_pos_of_det_eq_zero hdet).2.2
     have hnull := LinearMap.finrank_range_add_finrank_ker H.mulVecLin
     have hcard : Module.finrank ℝ (I → ℝ) = Fintype.card I := by simp
-    change Module.finrank ℝ (LinearMap.range H.mulVecLin) = _
+    rw [H.finrank_range_mulVecLin] at hnull
     omega
   by_cases hg : g ∈ LinearMap.range H.mulVecLin
   · have hr : (H.cgRun g 0 H.rank).r = 0 := hH.cgRun_r_rank_eq_zero_of_mem_range hg
@@ -627,8 +558,7 @@ private lemma singularWitnessH_rank : (diagonal (![2, 0] : Fin 2 → ℝ)).rank 
       rw [← hw]; ext i; fin_cases i <;> simp [mulVec_diagonal]
     · rintro ⟨c, hc⟩; refine ⟨![c / 2, 0], ?_⟩
       rw [← hc]; ext i; fin_cases i <;> simp [mulVec_diagonal]; ring
-  change Module.finrank ℝ (LinearMap.range (diagonal (![2, 0] : Fin 2 → ℝ)).mulVecLin) = 1
-  rw [hrange]
+  rw [← Matrix.finrank_range_mulVecLin, hrange]
   exact finrank_span_singleton (fun h ↦ by have h0 := congr_fun h 0; norm_num at h0)
 
 /-- **Consistent singular PSD witness** on `Fin 2`: for `H = diag(2, 0)` and `g = (2, 0)`, CG

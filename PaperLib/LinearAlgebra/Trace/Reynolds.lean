@@ -37,6 +37,12 @@ additivity in `PaperLib.LinearAlgebra.Trace.Intertwining`, this module develops:
   `LinearMap.IsIntertwining.exists_mem_ker_fixed_notMem_of_lt`,
   `LinearMap.exists_maxwell_calladine_mode_rat`: symmetry-adapted Maxwell–Calladine counting
   equations, invariant kernel mode existence, and active rational witness.
+
+## References
+
+* Bernd Schulze, Cameron Millar, Arek Mazurek, William Baker, *States of self-stress in
+  symmetric frameworks and applications*, arXiv:2108.06620 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -83,7 +89,7 @@ theorem range_reynoldsProjector_eq_eigenspace_one {A : Module.End K V} {n : ℕ}
   refine le_antisymm ?_ fun v hv ↦ ⟨v, ?_⟩
   · rintro _ ⟨v, rfl⟩
     rw [reynoldsProjector_apply, ← A.coe_fixedNorm hA]
-    exact A.fixedSubmodule.smul_mem _ (A.fixedNorm hA v).2
+    exact A.fixedSubmodule.smul_mem _ (A.fixedNorm hA v).property
   · rw [reynoldsProjector_apply, ← A.coe_fixedNorm hA]
     change (n : K)⁻¹ • (A.fixedNorm hA (⟨v, hv⟩ : A.fixedSubmodule) : V) = v
     rw [A.fixedNorm_coe hA, Submodule.coe_smul_of_tower, ← Nat.cast_smul_eq_nsmul K,
@@ -285,7 +291,7 @@ theorem IsIntertwining.exists_mem_ker_fixed_notMem_of_lt
     simp only [P, Module.End.reynoldsProjector_apply, map_smul, map_sum, hmk_pow,
       Finset.sum_const, Finset.card_range]
     rw [← Nat.cast_smul_eq_nsmul K, smul_smul, inv_mul_cancel₀ hn0, one_smul]
-  refine ⟨(P x : V), (P x).2, ?_, fun hxR₀ ↦ ?_⟩
+  refine ⟨(P x : V), (P x).property, ?_, fun hxR₀ ↦ ?_⟩
   · have hmem : P x ∈ Module.End.eigenspace (hf.kerEndo : Module.End K (ker T)) 1 := by
       rw [← Module.End.range_reynoldsProjector_eq_eigenspace_one hn0 hker_pow]
       exact ⟨x, rfl⟩

@@ -57,6 +57,11 @@ continuity of translation and polarity on origin-interior convex bodies:
 - `ConvexBody.continuous_vadd_left`, `ConvexBody.isOpen_zero_mem_interior`,
   `ConvexBody.continuous_polarBody_subtype`
 - `Convex.polarVolumeProduct_closedBall_real_one`
+
+## References
+
+* Florent Balacheff, Gil Solanes, Kroum Tzanev, *Projective transformations of convex bodies and
+  volume product*, arXiv:2303.17794 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -459,7 +464,7 @@ theorem det_fderiv_polarShiftMap (v z : E) (hz : 1 + ⟪v, z⟫ ≠ 0) :
     have horth : Orthonormal ℝ (s.domRestrict fun _ : Fin d ↦ u0) := by
       rw [orthonormal_iff_ite]
       intro a b
-      have hab : a = b := Subtype.ext (a.2.trans b.2.symm)
+      have hab : a = b := Subtype.ext (a.property.trans b.property.symm)
       subst hab
       simp [hu0_norm]
     obtain ⟨b, hb⟩ := horth.exists_orthonormalBasis_extension_of_card_eq (Fintype.card_fin d).symm
@@ -496,7 +501,7 @@ theorem det_fderiv_polarShiftMap (v z : E) (hz : 1 + ⟪v, z⟫ ≠ 0) :
       intro i j hij
       have hlt : i < j := hij
       have hj_ne0 : j ≠ i0 := by
-        intro h; subst h; exact Nat.not_lt_zero i.1 hlt
+        intro h; subst h; exact Nat.not_lt_zero i.val hlt
       rw [hM_entry i j, ite_eq_right (ne_of_lt hlt), ite_eq_right hj_ne0]
       ring
     have hdiag0 : M i0 i0 = c⁻¹ ^ 2 := by
@@ -641,56 +646,56 @@ theorem isOpen_zero_mem_interior :
 theorem continuous_polarBody_subtype :
     Continuous
       (fun K : {K : ConvexBody E // (0 : E) ∈ interior (K : Set E)} ↦
-        (⟨K.1.polarBody K.2, K.1.zero_mem_interior_polarBody K.2⟩ :
+        (⟨K.val.polarBody K.property, K.val.zero_mem_interior_polarBody K.property⟩ :
           {K : ConvexBody E // (0 : E) ∈ interior (K : Set E)})) := by
   rw [Metric.continuous_iff]; intro K ε hε
-  have := K.1.finiteDimensional_of_zero_mem_interior K.2
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp K.2)
+  have := K.val.finiteDimensional_of_zero_mem_interior K.property
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp K.property)
   set r0 : ℝ := r / 2; have hr0 : 0 < r0 := half_pos hr
-  have hK_low : Metric.closedBall (0 : E) r0 ⊆ (K.1 : Set E) :=
+  have hK_low : Metric.closedBall (0 : E) r0 ⊆ (K.val : Set E) :=
     (Metric.closedBall_subset_ball (half_lt_self hr)).trans hball
-  have hK_sup_low : ∀ f : StrongDual ℝ E, ‖f‖ = 1 → r0 ≤ K.1.supportFun f := fun f hf ↦ by
-    have hle : closedBall (0 : E) _ hr0.le ≤ K.1 := by
+  have hK_sup_low : ∀ f : StrongDual ℝ E, ‖f‖ = 1 → r0 ≤ K.val.supportFun f := fun f hf ↦ by
+    have hle : closedBall (0 : E) _ hr0.le ≤ K.val := by
       rw [← SetLike.coe_subset_coe, coe_closedBall]; exact hK_low
     simpa [supportFun_closedBall, hf] using le_iff_forall_supportFun_le.mp hle f
-  have hKpol_sub : (K.1.polarBody K.2 : Set E) ⊆ Metric.closedBall (0 : E) r0⁻¹ := by
+  have hKpol_sub : (K.val.polarBody K.property : Set E) ⊆ Metric.closedBall (0 : E) r0⁻¹ := by
     rw [coe_polarBody, ← InnerProductSpace.oneSidedPolar_closedBall hr0]
     exact InnerProductSpace.oneSidedPolar_antitone hK_low
   set η : ℝ := min (r0 / 2) (ε * r0 ^ 2 / (2 * (2 + ε * r0)))
   have hη_pos : 0 < η := lt_min (half_pos hr0) (by positivity)
   refine ⟨η, hη_pos, fun L hLK ↦ ?_⟩
-  have hdist_LK : dist L.1 K.1 < η := hLK
+  have hdist_LK : dist L.val K.val < η := hLK
   have hη_lt_r0 : η < r0 := lt_of_le_of_lt (min_le_left _ _) (half_lt_self hr0)
   have hratio_pos : 0 < 1 - η / r0 := by rw [sub_pos, div_lt_one hr0]; exact hη_lt_r0
   have hsand : ∀ f : StrongDual ℝ E,
-      (1 - η / r0) * K.1.supportFun f ≤ L.1.supportFun f ∧
-        L.1.supportFun f ≤ (1 + η / r0) * K.1.supportFun f := by
+      (1 - η / r0) * K.val.supportFun f ≤ L.val.supportFun f ∧
+        L.val.supportFun f ≤ (1 + η / r0) * K.val.supportFun f := by
     intro f
     by_cases hf : f = 0; · simp [hf]
     · have hfn : 0 < ‖f‖ := norm_pos_iff.mpr hf
       let g : StrongDual ℝ E := ‖f‖⁻¹ • f
       have hg_norm : ‖g‖ = 1 := by
         rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hfn.le), inv_mul_cancel₀ hfn.ne']
-      have hdiff := (abs_supportFun_sub_le_dist L.1 K.1 hg_norm.le).trans hdist_LK.le
-      have hη_le : η ≤ (η / r0) * K.1.supportFun g := by
+      have hdiff := (abs_supportFun_sub_le_dist L.val K.val hg_norm.le).trans hdist_LK.le
+      have hη_le : η ≤ (η / r0) * K.val.supportFun g := by
         rw [div_mul_eq_mul_div, le_div_iff₀ hr0]
         exact mul_le_mul_of_nonneg_left (hK_sup_low g hg_norm) hη_pos.le
       rw [show f = ‖f‖ • g by simp [g, smul_smul, mul_inv_cancel₀ hfn.ne'],
         supportFun_smul_of_nonneg _ g hfn.le, supportFun_smul_of_nonneg _ g hfn.le]
       constructor <;> nlinarith [(abs_sub_le_iff.mp hdiff).1, (abs_sub_le_iff.mp hdiff).2]
-  have hpol_low : (1 + η / r0)⁻¹ • K.1.polarBody K.2 ≤ L.1.polarBody L.2 := by
+  have hpol_low : (1 + η / r0)⁻¹ • K.val.polarBody K.property ≤ L.val.polarBody L.property := by
     rw [← SetLike.coe_subset_coe, coe_smul, coe_polarBody, coe_polarBody,
       ← InnerProductSpace.oneSidedPolar_smul (by positivity : 0 < 1 + η / r0)]
     refine InnerProductSpace.oneSidedPolar_antitone ?_
     rw [← coe_smul, coe_subset_iff_forall_supportFun_le]
     intro f; rw [supportFun_smul_eq_mul_of_nonneg (by positivity)]; exact (hsand f).2
-  have hpol_high : L.1.polarBody L.2 ≤ (1 - η / r0)⁻¹ • K.1.polarBody K.2 := by
+  have hpol_high : L.val.polarBody L.property ≤ (1 - η / r0)⁻¹ • K.val.polarBody K.property := by
     rw [← SetLike.coe_subset_coe, coe_smul, coe_polarBody, coe_polarBody,
       ← InnerProductSpace.oneSidedPolar_smul hratio_pos]
     refine InnerProductSpace.oneSidedPolar_antitone ?_
     rw [← coe_smul, coe_subset_iff_forall_supportFun_le]
     intro f; rw [supportFun_smul_eq_mul_of_nonneg hratio_pos.le]; exact (hsand f).1
-  change dist (L.1.polarBody L.2) (K.1.polarBody K.2) < ε
+  change dist (L.val.polarBody L.property) (K.val.polarBody K.property) < ε
   rw [dist_eq_sSup_closedBall_abs_supportFun_sub]
   have hbound_val : ((1 - η / r0)⁻¹ - 1) * r0⁻¹ < ε := by
     have hη_le1 : η ≤ r0 / 2 := min_le_left _ _
@@ -706,21 +711,22 @@ theorem continuous_polarBody_subtype :
   refine lt_of_le_of_lt (csSup_le ((Metric.nonempty_closedBall.mpr zero_le_one).image _) ?_)
     hbound_val
   rintro _ ⟨f, hf, rfl⟩
-  have hKpol_f_nn : 0 ≤ (K.1.polarBody K.2).supportFun f := by
-    simpa using (K.1.polarBody K.2).apply_le_supportFun f (K.1.zero_mem_polarBody K.2)
-  have hKpol_f_le : (K.1.polarBody K.2).supportFun f ≤ r0⁻¹ :=
-    (K.1.polarBody K.2).supportFun_le_iff.mpr fun z hz ↦ by
+  have hKpol_f_nn : 0 ≤ (K.val.polarBody K.property).supportFun f := by
+    simpa using (K.val.polarBody K.property).apply_le_supportFun f
+        (K.val.zero_mem_polarBody K.property)
+  have hKpol_f_le : (K.val.polarBody K.property).supportFun f ≤ r0⁻¹ :=
+    (K.val.polarBody K.property).supportFun_le_iff.mpr fun z hz ↦ by
       calc f z ≤ ‖f z‖ := le_abs_self _
         _ ≤ ‖f‖ * ‖z‖ := f.le_opNorm z
         _ ≤ 1 * r0⁻¹ := mul_le_mul (mem_closedBall_zero_iff.mp hf)
             (mem_closedBall_zero_iff.mp (hKpol_sub hz)) (norm_nonneg z) zero_le_one
         _ = r0⁻¹ := one_mul _
-  have hL_le : (L.1.polarBody L.2).supportFun f ≤
-      (1 - η / r0)⁻¹ * (K.1.polarBody K.2).supportFun f := by
+  have hL_le : (L.val.polarBody L.property).supportFun f ≤
+      (1 - η / r0)⁻¹ * (K.val.polarBody K.property).supportFun f := by
     have h1 := le_iff_forall_supportFun_le.mp hpol_high f
     rwa [supportFun_smul_eq_mul_of_nonneg (inv_nonneg.mpr hratio_pos.le)] at h1
-  have hL_ge : (1 + η / r0)⁻¹ * (K.1.polarBody K.2).supportFun f ≤
-      (L.1.polarBody L.2).supportFun f := by
+  have hL_ge : (1 + η / r0)⁻¹ * (K.val.polarBody K.property).supportFun f ≤
+      (L.val.polarBody L.property).supportFun f := by
     have h1 := le_iff_forall_supportFun_le.mp hpol_low f
     rwa [supportFun_smul_eq_mul_of_nonneg (inv_nonneg.mpr (by positivity))] at h1
   have hsym : 1 - (1 + η / r0)⁻¹ ≤ (1 - η / r0)⁻¹ - 1 := by

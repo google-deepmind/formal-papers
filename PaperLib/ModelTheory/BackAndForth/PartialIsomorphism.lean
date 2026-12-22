@@ -31,6 +31,11 @@ formulas and sentences across arbitrary signatures and independent universes, br
   `FirstOrder.Language.IsFiniteBackAndForthSeq.bfEquiv`,
   `FirstOrder.Language.exists_isFiniteBackAndForthSeq_of_bfEquiv`
 - Sharpness witnesses: `Empty` vs `Unit` (`0` vs `1`) and `Fin 1` vs `Fin 2` (`1` vs `2`).
+
+## References
+
+* Tapani Hyttinen, Jouko Väänänen, *On highly equivalent non-isomorphic countable models of
+  arithmetic and set theory*, arXiv:2208.13052 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,7 +112,7 @@ theorem symm_cod (f : FinitePartialIso L M N) : f.symm.cod = f.dom := (rfl)
 
 @[simp]
 theorem symm_toEquiv_apply (f : FinitePartialIso L M N) (y : f.symm.dom) :
-    (f.symm.toEquiv y : M) = (f.toEquiv.symm ⟨y.1, f.symm_dom ▸ y.2⟩ : M) := (rfl)
+    (f.symm.toEquiv y : M) = (f.toEquiv.symm ⟨y.val, f.symm_dom ▸ y.property⟩ : M) := (rfl)
 
 @[simp]
 theorem symm_symm (f : FinitePartialIso L M N) : f.symm.symm = f := (rfl)
@@ -115,19 +120,20 @@ theorem symm_symm (f : FinitePartialIso L M N) : f.symm.symm = f := (rfl)
 /-- Two finite partial isomorphisms are equal when they share `dom` and agree pointwise. -/
 @[ext (iff := false)]
 theorem ext {f g : FinitePartialIso L M N} (hdom : f.dom = g.dom)
-    (heq : ∀ x : f.dom, (f.toEquiv x : N) = (g.toEquiv ⟨x.1, hdom ▸ x.2⟩ : N)) : f = g := by
+    (heq : ∀ x : f.dom, (f.toEquiv x : N) = (g.toEquiv ⟨x.val, hdom ▸ x.property⟩ : N)) : f =
+      g := by
   have hcod : f.cod = g.cod := by
     ext y; refine ⟨fun hy ↦ ?_, fun hy ↦ ?_⟩
     · let x := f.toEquiv.symm ⟨y, hy⟩
-      have hx : y = (g.toEquiv ⟨x.1, hdom ▸ x.2⟩ : N) :=
+      have hx : y = (g.toEquiv ⟨x.val, hdom ▸ x.property⟩ : N) :=
         (congrArg Subtype.val (f.toEquiv.apply_symm_apply ⟨y, hy⟩)).symm.trans (heq x)
-      exact hx ▸ (g.toEquiv ⟨x.1, hdom ▸ x.2⟩).2
+      exact hx ▸ (g.toEquiv ⟨x.val, hdom ▸ x.property⟩).property
     · let x' := g.toEquiv.symm ⟨y, hy⟩
-      have hxf : x'.1 ∈ f.dom := by rw [hdom]; exact x'.2
-      have hx : (f.toEquiv ⟨x'.1, hxf⟩ : N) = y :=
-        (heq ⟨x'.1, hxf⟩).trans ((congrArg (fun z ↦ (g.toEquiv z : N)) (Subtype.ext rfl)).trans
+      have hxf : x'.val ∈ f.dom := by rw [hdom]; exact x'.property
+      have hx : (f.toEquiv ⟨x'.val, hxf⟩ : N) = y :=
+        (heq ⟨x'.val, hxf⟩).trans ((congrArg (fun z ↦ (g.toEquiv z : N)) (Subtype.ext rfl)).trans
           (congrArg Subtype.val (g.toEquiv.apply_symm_apply ⟨y, hy⟩)))
-      exact hx.symm ▸ (f.toEquiv ⟨x'.1, hxf⟩).2
+      exact hx.symm ▸ (f.toEquiv ⟨x'.val, hxf⟩).property
   rcases f with ⟨df, cf, _, ef, _, _⟩; rcases g with ⟨dg, cg, _, eg, _, _⟩
   dsimp only at hdom hcod heq; subst hdom hcod
   have hef : ef = eg := by
@@ -137,22 +143,22 @@ theorem ext {f g : FinitePartialIso L M N} (hdom : f.dom = g.dom)
 /-- Extensionality characterization for `FinitePartialIso`. -/
 theorem ext_iff {f g : FinitePartialIso L M N} :
     f = g ↔ ∃ hdom : f.dom = g.dom,
-      ∀ x : f.dom, (f.toEquiv x : N) = (g.toEquiv ⟨x.1, hdom ▸ x.2⟩ : N) :=
+      ∀ x : f.dom, (f.toEquiv x : N) = (g.toEquiv ⟨x.val, hdom ▸ x.property⟩ : N) :=
   ⟨fun h ↦ by subst h; exact ⟨rfl, fun _ ↦ rfl⟩, fun ⟨hdom, heq⟩ ↦ ext hdom heq⟩
 
 instance instLE : LE (FinitePartialIso L M N) where
   le f g := ∃ h : f.dom ⊆ g.dom,
-    ∀ x : f.dom, (f.toEquiv x : N) = (g.toEquiv ⟨x.1, h x.2⟩ : N)
+    ∀ x : f.dom, (f.toEquiv x : N) = (g.toEquiv ⟨x.val, h x.property⟩ : N)
 
 /-- Definitional unfolding of `≤` on `FinitePartialIso`. -/
 theorem le_def (f g : FinitePartialIso L M N) :
     (f ≤ g) = (∃ h : f.dom ⊆ g.dom,
-      ∀ x : f.dom, (f.toEquiv x : N) = (g.toEquiv ⟨x.1, h x.2⟩ : N)) := (rfl)
+      ∀ x : f.dom, (f.toEquiv x : N) = (g.toEquiv ⟨x.val, h x.property⟩ : N)) := (rfl)
 
 /-- Characterization of `≤` on `FinitePartialIso`. -/
 theorem le_iff {f g : FinitePartialIso L M N} :
     f ≤ g ↔ ∃ h : f.dom ⊆ g.dom,
-      ∀ x : f.dom, (f.toEquiv x : N) = (g.toEquiv ⟨x.1, h x.2⟩ : N) := Iff.rfl
+      ∀ x : f.dom, (f.toEquiv x : N) = (g.toEquiv ⟨x.val, h x.property⟩ : N) := Iff.rfl
 
 /-- Extension of finite partial isomorphisms implies inclusion of domains. -/
 @[gcongr]
@@ -170,13 +176,13 @@ theorem cod_le_cod {f g : FinitePartialIso L M N} (h : f ≤ g) : f.cod ⊆ g.co
   intro y hy
   let x := f.toEquiv.symm ⟨y, hy⟩
   have hy' : (f.toEquiv x : N) = y := congrArg Subtype.val (f.toEquiv.apply_symm_apply ⟨y, hy⟩)
-  rw [← hy', ← toEquiv_apply_of_le h x.2]
-  exact (g.toEquiv ⟨x.1, dom_le_dom h x.2⟩).2
+  rw [← hy', ← toEquiv_apply_of_le h x.property]
+  exact (g.toEquiv ⟨x.val, dom_le_dom h x.property⟩).property
 
 instance instPartialOrder : PartialOrder (FinitePartialIso L M N) where
   le_refl _ := ⟨Set.Subset.rfl, fun _ ↦ rfl⟩
   le_trans _ _ _ hfg hgh :=
-    ⟨hfg.1.trans hgh.1, fun x ↦ (hfg.2 x).trans (hgh.2 ⟨x.1, hfg.1 x.2⟩)⟩
+    ⟨hfg.1.trans hgh.1, fun x ↦ (hfg.2 x).trans (hgh.2 ⟨x.val, hfg.1 x.property⟩)⟩
   le_antisymm _ _ hfg hgf := ext (Set.Subset.antisymm hfg.1 hgf.1) fun x ↦ hfg.2 x
 
 /-- Inversion preserves the extension partial order on `FinitePartialIso`. -/
@@ -184,10 +190,10 @@ instance instPartialOrder : PartialOrder (FinitePartialIso L M N) where
 theorem symm_le_symm {f g : FinitePartialIso L M N} (h : f ≤ g) : f.symm ≤ g.symm := by
   refine ⟨cod_le_cod h, fun y ↦ ?_⟩
   let x := f.toEquiv.symm y
-  let x' := g.toEquiv.symm ⟨y.1, cod_le_cod h y.2⟩
-  have heq : (g.toEquiv ⟨x.1, dom_le_dom h x.2⟩ : N) = (g.toEquiv x' : N) := by
-    rw [toEquiv_apply_of_le h x.2, congrArg Subtype.val (f.toEquiv.apply_symm_apply y),
-      congrArg Subtype.val (g.toEquiv.apply_symm_apply ⟨y.1, cod_le_cod h y.2⟩)]
+  let x' := g.toEquiv.symm ⟨y.val, cod_le_cod h y.property⟩
+  have heq : (g.toEquiv ⟨x.val, dom_le_dom h x.property⟩ : N) = (g.toEquiv x' : N) := by
+    rw [toEquiv_apply_of_le h x.property, congrArg Subtype.val (f.toEquiv.apply_symm_apply y),
+      congrArg Subtype.val (g.toEquiv.apply_symm_apply ⟨y.val, cod_le_cod h y.property⟩)]
   exact congrArg Subtype.val (g.toEquiv.injective (Subtype.ext heq))
 
 @[simp]
@@ -199,10 +205,10 @@ theorem symm_le_iff {f : FinitePartialIso L M N} {g : FinitePartialIso L N M} :
   rw [← symm_le_symm_iff (f := f.symm) (g := g), symm_symm]
 
 private def emptySetEquiv (M : Type w) (N : Type w') : ↥(∅ : Set M) ≃ ↥(∅ : Set N) where
-  toFun x := False.elim (Set.notMem_empty _ x.2)
-  invFun y := False.elim (Set.notMem_empty _ y.2)
-  left_inv x := False.elim (Set.notMem_empty _ x.2)
-  right_inv y := False.elim (Set.notMem_empty _ y.2)
+  toFun x := False.elim (Set.notMem_empty _ x.property)
+  invFun y := False.elim (Set.notMem_empty _ y.property)
+  left_inv x := False.elim (Set.notMem_empty _ x.property)
+  right_inv y := False.elim (Set.notMem_empty _ y.property)
 
 section EmptyOfAtomicAgree
 
@@ -225,14 +231,14 @@ def emptyOfAtomicAgree : FinitePartialIso L M N where
       have hM : (fun i ↦ (a i : M)) = Fin.elim0 := Subsingleton.elim _ _
       have hN : (fun i ↦ (emptySetEquiv M N (a i) : N)) = Fin.elim0 := Subsingleton.elim _ _
       rw [hM, hN]; exact heq t₁ t₂
-    | succ _ => exact False.elim (Set.notMem_empty _ (a 0).2)
+    | succ _ => exact False.elim (Set.notMem_empty _ (a 0).property)
   map_rel {n l} R a ts := by
     cases n with
     | zero =>
       have hM : (fun j ↦ (a j : M)) = Fin.elim0 := Subsingleton.elim _ _
       have hN : (fun j ↦ (emptySetEquiv M N (a j) : N)) = Fin.elim0 := Subsingleton.elim _ _
       rw [hM, hN]; exact hrel R ts
-    | succ _ => exact False.elim (Set.notMem_empty _ (a 0).2)
+    | succ _ => exact False.elim (Set.notMem_empty _ (a 0).property)
 
 @[simp]
 theorem emptyOfAtomicAgree_dom : (emptyOfAtomicAgree heq hrel).dom = ∅ := (rfl)
@@ -243,7 +249,8 @@ theorem emptyOfAtomicAgree_cod : (emptyOfAtomicAgree heq hrel).cod = ∅ := (rfl
 theorem emptyOfAtomicAgree_le (f : FinitePartialIso L M N) :
     emptyOfAtomicAgree heq hrel ≤ f :=
   ⟨Set.empty_subset _, fun x ↦
-    False.elim (Set.eq_empty_iff_forall_notMem.mp (emptyOfAtomicAgree_dom heq hrel) x.1 x.2)⟩
+    False.elim (Set.eq_empty_iff_forall_notMem.mp
+      (emptyOfAtomicAgree_dom heq hrel) x.val x.property)⟩
 
 end EmptyOfAtomicAgree
 
@@ -266,7 +273,7 @@ theorem empty_cod [L.IsRelational] [IsEmpty (L.Relations 0)] :
 theorem empty_le [L.IsRelational] [IsEmpty (L.Relations 0)] (f : FinitePartialIso L M N) :
     empty ≤ f :=
   ⟨Set.empty_subset _, fun x ↦
-    False.elim (Set.eq_empty_iff_forall_notMem.mp empty_dom x.1 x.2)⟩
+    False.elim (Set.eq_empty_iff_forall_notMem.mp empty_dom x.val x.property)⟩
 
 end FinitePartialIso
 
@@ -280,13 +287,13 @@ private theorem embedding_realize_term {A B : Type*} [L.Structure A] [L.Structur
 /-- Restrict a partial `L`-equivalence `f : M ≃ₚ[L] N` to a finite subset `s ⊆ f.dom`. -/
 noncomputable def PartialEquiv.finiteRestrict (f : M ≃ₚ[L] N) {s : Set M} (hs : s ⊆ f.dom)
     (hsf : s.Finite) : FinitePartialIso L M N :=
-  let g : s → N := fun x ↦ (f.toEquiv ⟨x.1, hs x.2⟩ : N)
+  let g : s → N := fun x ↦ (f.toEquiv ⟨x.val, hs x.property⟩ : N)
   have hg : Function.Injective g := fun _ _ hxy ↦
     Subtype.ext (congrArg (Subtype.val : f.dom → M) (f.toEquiv.injective (Subtype.ext hxy)))
   let e : s ≃ Set.range g := Equiv.ofInjective g hg
   { dom := s, cod := Set.range g, dom_finite := hsf, toEquiv := e
     map_term_eq {n} a t₁ t₂ := by
-      let a' : Fin n → f.dom := fun i ↦ ⟨(a i).1, hs (a i).2⟩
+      let a' : Fin n → f.dom := fun i ↦ ⟨(a i).val, hs (a i).property⟩
       have hM : (fun i ↦ (a i : M)) = f.dom.subtype ∘ a' := rfl
       have hN : (fun i ↦ (e (a i) : N)) = f.toEmbedding ∘ a' := rfl
       rw [hM, hN, embedding_realize_term f.dom.subtype t₁ a',
@@ -294,7 +301,7 @@ noncomputable def PartialEquiv.finiteRestrict (f : M ≃ₚ[L] N) {s : Set M} (h
         embedding_realize_term f.toEmbedding t₁ a', embedding_realize_term f.toEmbedding t₂ a',
         f.dom.subtype.injective.eq_iff, f.toEmbedding.injective.eq_iff]
     map_rel {n l} R a ts := by
-      let a' : Fin n → f.dom := fun i ↦ ⟨(a i).1, hs (a i).2⟩
+      let a' : Fin n → f.dom := fun i ↦ ⟨(a i).val, hs (a i).property⟩
       have hM : (fun i ↦ (ts i).realize (fun j ↦ (a j : M))) =
           f.dom.subtype ∘ fun i ↦ (ts i).realize a' :=
         funext fun i ↦ embedding_realize_term f.dom.subtype (ts i) a'
@@ -316,14 +323,15 @@ theorem PartialEquiv.finiteRestrict_toEquiv (f : M ≃ₚ[L] N) {s : Set M} (hs 
 @[simp]
 theorem PartialEquiv.mem_finiteRestrict_cod (f : M ≃ₚ[L] N) {s : Set M} (hs : s ⊆ f.dom)
     (hsf : s.Finite) {y : N} :
-    y ∈ (f.finiteRestrict hs hsf).cod ↔ ∃ x : s, (f.toEquiv ⟨x.1, hs x.2⟩ : N) = y := Iff.rfl
+    y ∈ (f.finiteRestrict hs hsf).cod ↔ ∃ x : s, (f.toEquiv ⟨x.val, hs x.property⟩ : N) = y :=
+      Iff.rfl
 
 /-- Finite restriction preserves `≤` across partial equivalences and finite subsets. -/
 theorem PartialEquiv.finiteRestrict_le_finiteRestrict {f g : M ≃ₚ[L] N} (hfg : f ≤ g)
     {s t : Set M} (hs : s ⊆ f.dom) (ht : t ⊆ g.dom) (hsf : s.Finite) (htf : t.Finite)
     (hst : s ⊆ t) : f.finiteRestrict hs hsf ≤ g.finiteRestrict ht htf :=
   ⟨hst, fun x ↦
-    (congrArg Subtype.val (PartialEquiv.toEquiv_inclusion_apply hfg ⟨x.1, hs x.2⟩)).symm⟩
+    (congrArg Subtype.val (PartialEquiv.toEquiv_inclusion_apply hfg ⟨x.val, hs x.property⟩)).symm⟩
 
 end FinitePartialIso
 
@@ -470,7 +478,7 @@ theorem IsBackAndForthSeq.toFiniteBackAndForthSeq {α : Ordinal.{o}}
     obtain ⟨f', hf', hff', hy⟩ := hP.back hβ f hf y
     let x : M := (f'.toEquiv.symm ⟨y, hy⟩ : M)
     have ht : insert x g.dom ⊆ f'.dom :=
-      Set.insert_subset (f'.toEquiv.symm ⟨y, hy⟩).2 (hs.trans (PartialEquiv.dom_le_dom hff'))
+      Set.insert_subset (f'.toEquiv.symm ⟨y, hy⟩).property (hs.trans (PartialEquiv.dom_le_dom hff'))
     refine ⟨f'.finiteRestrict ht (g.dom_finite.insert x), ⟨f', hf', ht, rfl⟩,
       le_of_eq_of_le hge
         (PartialEquiv.finiteRestrict_le_finiteRestrict hff' hs ht _ _ (Set.subset_insert x _)), ?_⟩
@@ -483,7 +491,7 @@ section SharedSnocHelpers
 
 private theorem snoc_val_eq {M : Type*} {n : ℕ} {s t : Set M} (hst : s ⊆ t)
     (a : Fin n → s) (x : t) :
-    (fun i ↦ ((Fin.snoc (α := fun _ ↦ t) (fun j ↦ ⟨(a j : M), hst (a j).2⟩) x i : t) : M)) =
+    (fun i ↦ ((Fin.snoc (α := fun _ ↦ t) (fun j ↦ ⟨(a j : M), hst (a j).property⟩) x i : t) : M)) =
       Fin.snoc (α := fun _ ↦ M) (fun j ↦ (a j : M)) (x : M) := by
   funext i; induction i using Fin.lastCases <;> simp
 
@@ -491,18 +499,19 @@ private theorem snoc_map_eq {L : Language.{u, v}} {M : Type w} {N : Type w'}
     [L.Structure M] [L.Structure N] {f g : FinitePartialIso L M N} (hfg : f ≤ g) {n : ℕ}
     (a : Fin n → f.dom) (x : g.dom) :
     (fun i ↦ (g.toEquiv
-        (Fin.snoc (α := fun _ ↦ g.dom) (fun j ↦ ⟨(a j : M), hfg.1 (a j).2⟩) x i) : N)) =
+        (Fin.snoc (α := fun _ ↦ g.dom) (fun j ↦ ⟨(a j : M), hfg.1 (a j).property⟩) x i) : N)) =
       Fin.snoc (α := fun _ ↦ N) (fun j ↦ (f.toEquiv (a j) : N)) (g.toEquiv x : N) := by
   funext i
   induction i using Fin.lastCases with
   | last => simp
-  | cast j => simp only [Fin.snoc_castSucc]; exact FinitePartialIso.toEquiv_apply_of_le hfg (a j).2
+  | cast j =>
+      simp only [Fin.snoc_castSucc]; exact FinitePartialIso.toEquiv_apply_of_le hfg (a j).property
 
 private theorem snoc_map_partialEquiv {L : Language.{u, v}} {M : Type w} {N : Type w'}
     [L.Structure M] [L.Structure N] {f g : M ≃ₚ[L] N} (hfg : f ≤ g) {n : ℕ}
     (a : Fin n → f.dom) (x : g.dom) :
     (fun i ↦ (g.toEquiv (Fin.snoc (α := fun _ ↦ g.dom)
-        (fun j ↦ ⟨(a j : M), PartialEquiv.dom_le_dom hfg (a j).2⟩) x i) : N)) =
+        (fun j ↦ ⟨(a j : M), PartialEquiv.dom_le_dom hfg (a j).property⟩) x i) : N)) =
       Fin.snoc (α := fun _ ↦ N) (fun j ↦ (f.toEquiv (a j) : N)) (g.toEquiv x : N) := by
   funext i; induction i using Fin.lastCases with
   | last => simp
@@ -514,29 +523,30 @@ private def extendEquiv {L : Language.{u, v}} {M : Type w} {N : Type w'} [Decida
     [DecidableEq N] [L.Structure M] [L.Structure N] (f : FinitePartialIso L M N)
     {x : M} (hx : x ∉ f.dom) {y : N} (hy : y ∉ f.cod) :
     ↥(insert x f.dom) ≃ ↥(insert y f.cod) where
-  toFun z := if hz : z.1 = x then ⟨y, Set.mem_insert y f.cod⟩
-    else ⟨(f.toEquiv ⟨z.1, (Set.mem_insert_iff.mp z.2).resolve_left hz⟩ : N),
-      Set.mem_insert_of_mem y (f.toEquiv _).2⟩
-  invFun w := if hw : w.1 = y then ⟨x, Set.mem_insert x f.dom⟩
-    else ⟨(f.toEquiv.symm ⟨w.1, (Set.mem_insert_iff.mp w.2).resolve_left hw⟩ : M),
-      Set.mem_insert_of_mem x (f.toEquiv.symm _).2⟩
+  toFun z := if hz : z.val = x then ⟨y, Set.mem_insert y f.cod⟩
+    else ⟨(f.toEquiv ⟨z.val, (Set.mem_insert_iff.mp z.property).resolve_left hz⟩ : N),
+      Set.mem_insert_of_mem y (f.toEquiv _).property⟩
+  invFun w := if hw : w.val = y then ⟨x, Set.mem_insert x f.dom⟩
+    else ⟨(f.toEquiv.symm ⟨w.val, (Set.mem_insert_iff.mp w.property).resolve_left hw⟩ : M),
+      Set.mem_insert_of_mem x (f.toEquiv.symm _).property⟩
   left_inv := fun ⟨z, hz⟩ ↦ by
     by_cases hzx : z = x
     · subst hzx; simp
     · have hzf : z ∈ f.dom := (Set.mem_insert_iff.mp hz).resolve_left hzx
-      have hne : (f.toEquiv ⟨z, hzf⟩ : N) ≠ y := fun h ↦ hy (h ▸ (f.toEquiv ⟨z, hzf⟩).2)
+      have hne : (f.toEquiv ⟨z, hzf⟩ : N) ≠ y := fun h ↦ hy (h ▸ (f.toEquiv ⟨z, hzf⟩).property)
       simp [hzx, hne]
   right_inv := fun ⟨w, hw⟩ ↦ by
     by_cases hwy : w = y
     · subst hwy; simp
     · have hwf : w ∈ f.cod := (Set.mem_insert_iff.mp hw).resolve_left hwy
-      have hne : (f.toEquiv.symm ⟨w, hwf⟩ : M) ≠ x := fun h ↦ hx (h ▸ (f.toEquiv.symm ⟨w, hwf⟩).2)
+      have hne : (f.toEquiv.symm ⟨w, hwf⟩ : M) ≠ x :=
+        fun h ↦ hx (h ▸ (f.toEquiv.symm ⟨w, hwf⟩).property)
       simp [hwy, hne]
 
 private def extendIdx {M : Type*} [DecidableEq M] {s : Set M} {m : ℕ} (e : s ≃ Fin m) (x : M)
     (z : ↥(insert x s)) : Fin (m + 1) :=
-  if hz : z.1 = x then Fin.last m
-  else (e ⟨z.1, (Set.mem_insert_iff.mp z.2).resolve_left hz⟩).castSucc
+  if hz : z.val = x then Fin.last m
+  else (e ⟨z.val, (Set.mem_insert_iff.mp z.property).resolve_left hz⟩).castSucc
 
 private theorem extendIdx_val_eq {M : Type*} [DecidableEq M] {s : Set M} {m : ℕ} (e : s ≃ Fin m)
     (x : M) (z : ↥(insert x s)) :
@@ -549,7 +559,7 @@ private theorem extendIdx_map_eq {L : Language.{u, v}} {M : Type w} {N : Type w'
     (z : ↥(insert x f.dom)) :
     Fin.snoc (α := fun _ ↦ N) (fun i ↦ (f.toEquiv (e.symm i) : N)) y (extendIdx e x z) =
       (extendEquiv f hx hy z : N) := by
-  by_cases hz : z.1 = x
+  by_cases hz : z.val = x
   · simp [extendIdx, extendEquiv, hz]
   · simp [extendIdx, extendEquiv, hz]
 
@@ -611,9 +621,10 @@ private theorem extendIsoFromSnoc_le {L : Language.{u, v}} {M : Type w} {N : Typ
     (heq : SnocTermAgree f e x y) (hrel : SnocRelAgree f e x y) :
     f ≤ extendIsoFromSnoc f e hx hy heq hrel :=
   ⟨Set.subset_insert x f.dom, fun z ↦ by
-    change (f.toEquiv z : N) = ((extendEquiv f hx hy).toFun ⟨z.1, Set.mem_insert_of_mem x z.2⟩ : N)
+    change (f.toEquiv z : N) =
+      ((extendEquiv f hx hy).toFun ⟨z.val, Set.mem_insert_of_mem x z.property⟩ : N)
     dsimp only [extendEquiv]; split_ifs with h
-    · exact absurd (h ▸ z.2) hx
+    · exact absurd (h ▸ z.property) hx
     · rfl⟩
 
 end SharedSnocHelpers
@@ -699,10 +710,10 @@ theorem IsFiniteBackAndForthSeq.realize_iff_of_qrank_le {α : Ordinal.{o}}
     refine ⟨fun h y ↦ ?_, fun h x ↦ ?_⟩
     · obtain ⟨g, hg, hfg, hy⟩ := hP.back hγα f hf' y
       let x' : g.dom := g.toEquiv.symm ⟨y, hy⟩
-      let v' : A → g.dom := fun x ↦ ⟨(v x : M), hfg.1 (v x).2⟩
-      let a' : Fin _ → g.dom := fun i ↦ ⟨(a i : M), hfg.1 (a i).2⟩
+      let v' : A → g.dom := fun x ↦ ⟨(v x : M), hfg.1 (v x).property⟩
+      let a' : Fin _ → g.dom := fun i ↦ ⟨(a i : M), hfg.1 (a i).property⟩
       have hv : (fun x ↦ (f.toEquiv (v x) : N)) = fun x ↦ (g.toEquiv (v' x) : N) :=
-        funext fun x ↦ (FinitePartialIso.toEquiv_apply_of_le hfg (v x).2).symm
+        funext fun x ↦ (FinitePartialIso.toEquiv_apply_of_le hfg (v x).property).symm
       have haN : Fin.snoc (α := fun _ ↦ N) (fun i ↦ (f.toEquiv (a i) : N)) y =
           fun i ↦ (g.toEquiv (Fin.snoc (α := fun _ ↦ g.dom) a' x' i) : N) := by
         rw [snoc_map_eq hfg a x']; congr 1
@@ -713,10 +724,10 @@ theorem IsFiniteBackAndForthSeq.realize_iff_of_qrank_le {α : Ordinal.{o}}
       rw [hv, haN]; exact (ih hγα.le hg hγ.symm.le v' _).mp hM
     · obtain ⟨g, hg, hfg, hx⟩ := hP.forth hγα f hf' x
       let x' : g.dom := ⟨x, hx⟩
-      let v' : A → g.dom := fun x ↦ ⟨(v x : M), hfg.1 (v x).2⟩
-      let a' : Fin _ → g.dom := fun i ↦ ⟨(a i : M), hfg.1 (a i).2⟩
+      let v' : A → g.dom := fun x ↦ ⟨(v x : M), hfg.1 (v x).property⟩
+      let a' : Fin _ → g.dom := fun i ↦ ⟨(a i : M), hfg.1 (a i).property⟩
       have hv : (fun x ↦ (f.toEquiv (v x) : N)) = fun x ↦ (g.toEquiv (v' x) : N) :=
-        funext fun x ↦ (FinitePartialIso.toEquiv_apply_of_le hfg (v x).2).symm
+        funext fun x ↦ (FinitePartialIso.toEquiv_apply_of_le hfg (v x).property).symm
       have haN : Fin.snoc (α := fun _ ↦ N) (fun i ↦ (f.toEquiv (a i) : N)) (g.toEquiv x' : N) =
           fun i ↦ (g.toEquiv (Fin.snoc (α := fun _ ↦ g.dom) a' x' i) : N) :=
         (snoc_map_eq hfg a x').symm
@@ -815,8 +826,8 @@ theorem IsBackAndForthSeq.realize_iff_of_qrank_le {α : Ordinal.{o}}
     refine ⟨fun h y ↦ ?_, fun h x ↦ ?_⟩
     · obtain ⟨g, hg, hfg, hy⟩ := hP.back hγα f hf' y
       let x' : g.dom := g.toEquiv.symm ⟨y, hy⟩
-      let v' : A → g.dom := fun x ↦ ⟨(v x : M), PartialEquiv.dom_le_dom hfg (v x).2⟩
-      let a' : Fin _ → g.dom := fun i ↦ ⟨(a i : M), PartialEquiv.dom_le_dom hfg (a i).2⟩
+      let v' : A → g.dom := fun x ↦ ⟨(v x : M), PartialEquiv.dom_le_dom hfg (v x).property⟩
+      let a' : Fin _ → g.dom := fun i ↦ ⟨(a i : M), PartialEquiv.dom_le_dom hfg (a i).property⟩
       have hv : (fun x ↦ (f.toEquiv (v x) : N)) = fun x ↦ (g.toEquiv (v' x) : N) := funext fun x ↦
         (congrArg Subtype.val (PartialEquiv.toEquiv_inclusion_apply hfg (v x))).symm
       have haN : Fin.snoc (α := fun _ ↦ N) (fun i ↦ (f.toEquiv (a i) : N)) y =
@@ -830,8 +841,8 @@ theorem IsBackAndForthSeq.realize_iff_of_qrank_le {α : Ordinal.{o}}
       rw [hv, haN]; exact (ih hγα.le hg hγ.symm.le v' _).mp hM
     · obtain ⟨g, hg, hfg, hx⟩ := hP.forth hγα f hf' x
       let x' : g.dom := ⟨x, hx⟩
-      let v' : A → g.dom := fun x ↦ ⟨(v x : M), PartialEquiv.dom_le_dom hfg (v x).2⟩
-      let a' : Fin _ → g.dom := fun i ↦ ⟨(a i : M), PartialEquiv.dom_le_dom hfg (a i).2⟩
+      let v' : A → g.dom := fun x ↦ ⟨(v x : M), PartialEquiv.dom_le_dom hfg (v x).property⟩
+      let a' : Fin _ → g.dom := fun i ↦ ⟨(a i : M), PartialEquiv.dom_le_dom hfg (a i).property⟩
       have hv : (fun x ↦ (f.toEquiv (v x) : N)) = fun x ↦ (g.toEquiv (v' x) : N) := funext fun x ↦
         (congrArg Subtype.val (PartialEquiv.toEquiv_inclusion_apply hfg (v x))).symm
       have haN : Fin.snoc (α := fun _ ↦ N) (fun i ↦ (f.toEquiv (a i) : N)) (g.toEquiv x' : N) =
@@ -982,7 +993,7 @@ private theorem iso_extend_of_tupleAgreeLe {κ : Type uκ} {β : Ordinal.{o}}
     have hreal := (hxy _ h0).mpr (by simp [hyeq])
     simp only [BoundedFormulaInf.realize_equal, Term.realize_var, Sum.elim_inr,
       Fin.snoc_castSucc, Fin.snoc_last] at hreal
-    exact hx (hreal ▸ (e.symm i).2)
+    exact hx (hreal ▸ (e.symm i).property)
   let heq : SnocTermAgree f e x y := fun t₁ t₂ ↦ by
     have h0 : Ordinal.lift.{o} (BoundedFormulaInf.equal (L := L) (ι := κ) (α := Empty)
         (t₁.relabel Sum.inr) (t₂.relabel Sum.inr)).qrank ≤ Ordinal.lift.{uκ} β := by
@@ -1037,7 +1048,7 @@ private theorem isoAgreeLe_back {κ : Type uκ} {β : Ordinal.{o}} (cN : TauCeti
       have hreal := (hx _ h0).mp (by simp [i])
       simp only [BoundedFormulaInf.realize_equal, Term.realize_var, Sum.elim_inr,
         Fin.snoc_castSucc, Fin.snoc_last] at hreal
-      exact hy (hreal ▸ (f.toEquiv (e.symm i)).2)
+      exact hy (hreal ▸ (f.toEquiv (e.symm i)).property)
     obtain ⟨g, hg, hfg, _, hyg⟩ := iso_extend_of_tupleAgreeLe f e hxf y hx
     exact ⟨g, hg, hfg, hyg⟩
 
@@ -1080,7 +1091,7 @@ theorem exists_isFiniteBackAndForthSeq_of_infEquiv_qrank_le {κ : Type uκ}
       simpa [SentenceInf.realize_def, FormulaInf.realize_def,
         Subsingleton.elim (fun i ↦ (a i : M)) (default : Fin 0 → M),
         Subsingleton.elim (fun i ↦ (f₀.toEquiv (a i) : N)) (default : Fin 0 → N)] using h φ hφ
-    | succ _ => exact False.elim (Set.notMem_empty _ (by rw [← hf₀]; exact (a 0).2))
+    | succ _ => exact False.elim (Set.notMem_empty _ (by rw [← hf₀]; exact (a 0).property))
   · exact fun β γ hβγ _ f hf n a φ hφ ↦ hf n a φ (hφ.trans (Ordinal.lift_le.mpr hβγ))
 
 /-- **Karp equivalence at exact ordinal rank**: existence of a depth-`α` finite back-and-forth
@@ -1116,7 +1127,7 @@ theorem exists_isFiniteBackAndForthSeq_of_infEquiv_qrank_lt {κ : Type uκ}
       simpa [SentenceInf.realize_def, FormulaInf.realize_def,
         Subsingleton.elim (fun i ↦ (a i : M)) (default : Fin 0 → M),
         Subsingleton.elim (fun i ↦ (f₀.toEquiv (a i) : N)) (default : Fin 0 → N)] using h φ hφ
-    | succ _ => exact False.elim (Set.notMem_empty _ (by rw [← hf₀]; exact (a 0).2))
+    | succ _ => exact False.elim (Set.notMem_empty _ (by rw [← hf₀]; exact (a 0).property))
   · intro β γ hβγ hγα f hf
     simp only [P, Set.mem_ofPred_eq] at hf ⊢
     by_cases hγlt : γ < α
@@ -1173,13 +1184,13 @@ private theorem isFiniteBackAndForthSeq_bfEquiv_tuple [L.IsRelational] {α : Ord
     · obtain ⟨g, hg, hfg, hx⟩ := hP.forth hβ f hf x
       refine ⟨(g.toEquiv ⟨x, hx⟩ : N), ?_⟩
       have hbf := ih hβ.le hg (Fin.snoc (α := fun _ ↦ g.dom)
-        (fun j ↦ ⟨(a j : M), hfg.1 (a j).2⟩) ⟨x, hx⟩)
+        (fun j ↦ ⟨(a j : M), hfg.1 (a j).property⟩) ⟨x, hx⟩)
       rwa [snoc_val_eq hfg.1 a ⟨x, hx⟩, snoc_map_eq hfg a ⟨x, hx⟩] at hbf
     · obtain ⟨g, hg, hfg, hy⟩ := hP.back hβ f hf y
       let x' : g.dom := g.toEquiv.symm ⟨y, hy⟩
       refine ⟨(x' : M), ?_⟩
       have hbf := ih hβ.le hg (Fin.snoc (α := fun _ ↦ g.dom)
-        (fun j ↦ ⟨(a j : M), hfg.1 (a j).2⟩) x')
+        (fun j ↦ ⟨(a j : M), hfg.1 (a j).property⟩) x')
       have hy' : (g.toEquiv x' : N) = y := congrArg Subtype.val (g.toEquiv.apply_symm_apply ⟨y, hy⟩)
       rwa [snoc_val_eq hfg.1 a x', snoc_map_eq hfg a x', hy'] at hbf
   | limit β hβ ih =>
@@ -1282,7 +1293,7 @@ theorem exists_isFiniteBackAndForthSeq_of_bfEquiv [L.IsRelational] {α : Ordinal
       intro hyc; let i : Fin m := e (f.toEquiv.symm ⟨y, hyc⟩)
       have hxeq := (hxy.sameAtomicType.eq_iff i.castSucc (Fin.last m)).mpr (by simp [i])
       simp only [Fin.snoc_castSucc, Fin.snoc_last] at hxeq
-      exact hx (hxeq ▸ (e.symm i).2)
+      exact hx (hxeq ▸ (e.symm i).property)
     have hsat := hxy.sameAtomicType
     let heqt : SnocTermAgree f e x y := by
       intro t₁ t₂
@@ -1310,7 +1321,7 @@ theorem exists_isFiniteBackAndForthSeq_of_bfEquiv [L.IsRelational] {α : Ordinal
         Subsingleton.elim (fun i ↦ (f₀.toEquiv (a i) : N)) Fin.elim0] using h
     | succ _ =>
       exact False.elim (Set.eq_empty_iff_forall_notMem.mp
-        (FinitePartialIso.emptyOfAtomicAgree_dom heq hrel) (a 0).1 (a 0).2)
+        (FinitePartialIso.emptyOfAtomicAgree_dom heq hrel) (a 0).val (a 0).property)
   · intro β _ f hf x
     by_cases hx : x ∈ f.dom
     · exact ⟨f, fun n a ↦ (hf n a).mono (Order.le_succ β), le_rfl, hx⟩
@@ -1328,7 +1339,7 @@ theorem exists_isFiniteBackAndForthSeq_of_bfEquiv [L.IsRelational] {α : Ordinal
         intro hxm; let i : Fin m := e ⟨x, hxm⟩
         have hyeq := (hx.sameAtomicType.eq_iff i.castSucc (Fin.last m)).mp (by simp [i])
         simp only [Fin.snoc_castSucc, Fin.snoc_last] at hyeq
-        exact hy (hyeq ▸ (f.toEquiv (e.symm i)).2)
+        exact hy (hyeq ▸ (f.toEquiv (e.symm i)).property)
       obtain ⟨g, hg, hfg, _, hyg⟩ := extendStep e hxf y hx; exact ⟨g, hg, hfg, hyg⟩
 
 /-- In a relational language, `TauCeti.BFEquiv` at depth `α` on the empty tuples holds if and
@@ -1360,7 +1371,7 @@ theorem not_exists_isFiniteBackAndForthSeq_one_empty_unit {L : Language.{u, v}}
   rintro ⟨P, hP⟩; obtain ⟨f, hf⟩ := hP.nonempty
   have hf' : f ∈ P ((0 : Ordinal.{o}) + 1) := by simpa only [zero_add] using hf
   obtain ⟨g, _, _, hy⟩ := hP.back (zero_lt_one : (0 : Ordinal.{o}) < 1) f hf' ()
-  exact isEmptyElim (g.toEquiv.symm ⟨(), hy⟩).1
+  exact isEmptyElim (g.toEquiv.symm ⟨(), hy⟩).val
 
 /-- `Empty` and `Unit` admit no depth-`1` back-and-forth sequence of partial equivalences in any
 language. -/
@@ -1371,7 +1382,7 @@ theorem not_exists_isBackAndForthSeq_one_empty_unit {L : Language.{u, v}}
   rintro ⟨P, hP⟩; obtain ⟨f, hf⟩ := hP.nonempty
   have hf' : f ∈ P ((0 : Ordinal.{o}) + 1) := by simpa only [zero_add] using hf
   obtain ⟨g, _, _, hy⟩ := hP.back (zero_lt_one : (0 : Ordinal.{o}) < 1) f hf' ()
-  exact isEmptyElim (g.toEquiv.symm ⟨(), hy⟩).1
+  exact isEmptyElim (g.toEquiv.symm ⟨(), hy⟩).val
 
 private def singletonEmptyIso (y : Fin 2) :
     @FinitePartialIso Language.empty (Fin 1) (Fin 2)

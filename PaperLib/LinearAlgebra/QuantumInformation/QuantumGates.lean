@@ -43,6 +43,12 @@ quantum ripple-carry adder (`rcaCircuit`):
   `QuantumInformation.rcaOutBits`, `QuantumInformation.rcaCircuit_countToffoli`,
   `QuantumInformation.rcaCircuit_countCX`, `QuantumInformation.rcaCircuit_decomposedCX`,
   `QuantumInformation.rcaCircuit_ket`.
+
+## References
+
+* Shin Nishio, Nicolò Lo Piparo, Michael Hanks, William John Munro, Kae Nemoto, *Resource
+  Reduction in Multiplexed High-Dimensional Quantum Reed-Solomon Codes*, arXiv:2206.03712 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

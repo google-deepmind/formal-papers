@@ -36,6 +36,11 @@ orthogonal complement inside `namespace Matrix`.
   Householder vector sequence, upper-trapezoidal QR compression, orthonormal complement projector
   decomposition, exact matrix-free products `A * V̂` and `V̂ * B`, and `[Nontrivial]` complex-phase
   and hypothesis-sharpness witnesses on `Matrix (Fin 2) (Fin 1) ℂ`.
+
+## References
+
+* Davoud Mirzaei, Behnam Hashemi, Vahid Azimi-Mousolou, *LREI: A fast numerical solver for
+  quantum Landau-Lifshitz equations*, arXiv:2508.21200 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -51,23 +56,23 @@ variable {m r N p : ℕ} {R : Type*}
 
 private lemma sum_fin_split [AddCommMonoid R] (hr : r ≤ N) (f : Fin N → R) :
     (∑ k : Fin N, f k) =
-      (∑ i : Fin r, f ⟨i.1, by omega⟩) + (∑ j : Fin (N - r), f ⟨r + j.1, by omega⟩) := by
+      (∑ i : Fin r, f ⟨i.val, by omega⟩) + (∑ j : Fin (N - r), f ⟨r + j.val, by omega⟩) := by
   let e : Fin r ⊕ Fin (N - r) ≃ Fin N := finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hr))
   rw [← Equiv.sum_comp e f, Fintype.sum_sum_type]; congr 1
 
 /-- Extracts the trailing `N - r` columns (`r ≤ N`) of an `m × N` matrix `M`. -/
 def extractTrailingCols (hr : r ≤ N) (M : Matrix (Fin m) (Fin N) R) :
     Matrix (Fin m) (Fin (N - r)) R :=
-  of fun (i : Fin m) (j : Fin (N - r)) ↦ M i ⟨r + j.1, by omega⟩
+  of fun (i : Fin m) (j : Fin (N - r)) ↦ M i ⟨r + j.val, by omega⟩
 
 /-- Definitional formula for `Matrix.extractTrailingCols`. -/
 theorem extractTrailingCols_def (hr : r ≤ N) (M : Matrix (Fin m) (Fin N) R) :
     extractTrailingCols hr M =
-      of fun (i : Fin m) (j : Fin (N - r)) ↦ M i ⟨r + j.1, by omega⟩ := by rfl
+      of fun (i : Fin m) (j : Fin (N - r)) ↦ M i ⟨r + j.val, by omega⟩ := by rfl
 
 @[simp, grind =] theorem extractTrailingCols_apply (hr : r ≤ N)
     (M : Matrix (Fin m) (Fin N) R) (i : Fin m) (j : Fin (N - r)) :
-    extractTrailingCols hr M i j = M i ⟨r + j.1, by omega⟩ := by rfl
+    extractTrailingCols hr M i j = M i ⟨r + j.val, by omega⟩ := by rfl
 
 @[simp, grind =] theorem extractTrailingCols_zero [Zero R] (hr : r ≤ N) :
     extractTrailingCols hr (0 : Matrix (Fin m) (Fin N) R) = 0 := by ext; simp
@@ -82,37 +87,37 @@ theorem mul_extractTrailingCols {k : ℕ} [Semiring R] (hr : r ≤ N)
 block on top. -/
 def padTopZero [Zero R] (hr : r ≤ N) (B : Matrix (Fin (N - r)) (Fin p) R) :
     Matrix (Fin N) (Fin p) R :=
-  of fun (i : Fin N) (j : Fin p) ↦ if h : i.1 < r then 0 else B ⟨i.1 - r, by omega⟩ j
+  of fun (i : Fin N) (j : Fin p) ↦ if h : i.val < r then 0 else B ⟨i.val - r, by omega⟩ j
 
 /-- Definitional formula for `Matrix.padTopZero`. -/
 theorem padTopZero_def [Zero R] (hr : r ≤ N) (B : Matrix (Fin (N - r)) (Fin p) R) :
     padTopZero hr B =
       of fun (i : Fin N) (j : Fin p) ↦
-        if h : i.1 < r then 0 else B ⟨i.1 - r, by omega⟩ j := by rfl
+        if h : i.val < r then 0 else B ⟨i.val - r, by omega⟩ j := by rfl
 
 @[simp, grind =] theorem padTopZero_apply [Zero R] (hr : r ≤ N)
     (B : Matrix (Fin (N - r)) (Fin p) R) (i : Fin N) (j : Fin p) :
-    padTopZero hr B i j = if h : i.1 < r then 0 else B ⟨i.1 - r, by omega⟩ j := by rfl
+    padTopZero hr B i j = if h : i.val < r then 0 else B ⟨i.val - r, by omega⟩ j := by rfl
 
 /-- In the top `r` rows (`i < r`), `Matrix.padTopZero hr B` vanishes. -/
 theorem padTopZero_apply_of_lt [Zero R] (hr : r ≤ N)
-    (B : Matrix (Fin (N - r)) (Fin p) R) {i : Fin N} (hi : i.1 < r) (j : Fin p) :
+    (B : Matrix (Fin (N - r)) (Fin p) R) {i : Fin N} (hi : i.val < r) (j : Fin p) :
     padTopZero hr B i j = 0 := by simp [hi]
 
 /-- In the bottom `N - r` rows (`r ≤ i`), `Matrix.padTopZero hr B` recovers `B`. -/
 theorem padTopZero_apply_of_le [Zero R] (hr : r ≤ N)
-    (B : Matrix (Fin (N - r)) (Fin p) R) {i : Fin N} (hi : r ≤ i.1) (j : Fin p) :
-    padTopZero hr B i j = B ⟨i.1 - r, by omega⟩ j := by simp [Nat.not_lt.mpr hi]
+    (B : Matrix (Fin (N - r)) (Fin p) R) {i : Fin N} (hi : r ≤ i.val) (j : Fin p) :
+    padTopZero hr B i j = B ⟨i.val - r, by omega⟩ j := by simp [Nat.not_lt.mpr hi]
 
 @[grind =] theorem padTopZero_apply_natAdd [Zero R] (hr : r ≤ N)
     (B : Matrix (Fin (N - r)) (Fin p) R) (j : Fin (N - r)) (l : Fin p) :
-    padTopZero hr B ⟨r + j.1, by omega⟩ l = B j l := by
-  have hlt : ¬ r + j.1 < r := by omega
+    padTopZero hr B ⟨r + j.val, by omega⟩ l = B j l := by
+  have hlt : ¬ r + j.val < r := by omega
   simp [hlt]
 
 @[simp, grind =] theorem padTopZero_zero [Zero R] (hr : r ≤ N) :
     padTopZero hr (0 : Matrix (Fin (N - r)) (Fin p) R) = 0 := by
-  ext i j; by_cases hi : i.1 < r <;> simp [hi]
+  ext i j; by_cases hi : i.val < r <;> simp [hi]
 
 /-- Multiplying any `m × N` matrix `Q` on the right by `padTopZero hr B` selects the product of
 the trailing `N - r` columns of `Q` with `B`. -/
@@ -121,7 +126,7 @@ theorem mul_padTopZero [Semiring R] (hr : r ≤ N)
     Q * padTopZero hr B = extractTrailingCols hr Q * B := by
   ext a b
   rw [Matrix.mul_apply, sum_fin_split hr, Matrix.mul_apply]
-  have htop : ∑ i : Fin r, Q a ⟨i.1, by omega⟩ * padTopZero hr B ⟨i.1, by omega⟩ b = 0 :=
+  have htop : ∑ i : Fin r, Q a ⟨i.val, by omega⟩ * padTopZero hr B ⟨i.val, by omega⟩ b = 0 :=
     Finset.sum_eq_zero fun i _ ↦ by simp [i.isLt]
   rw [htop, zero_add]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -480,19 +485,19 @@ theorem IsUpperTriangular.norm_diag_eq_one_of_mem_unitaryGroup {I 𝕜 : Type*}
 def concatOrthonormalCols {r N : ℕ} {R : Type*} (hr : r ≤ N)
     (V₁ : Matrix (Fin N) (Fin r) R) (V₂ : Matrix (Fin N) (Fin (N - r)) R) :
     Matrix (Fin N) (Fin N) R :=
-  of fun (i k : Fin N) ↦ if h : k.1 < r then V₁ i ⟨k.1, h⟩ else V₂ i ⟨k.1 - r, by omega⟩
+  of fun (i k : Fin N) ↦ if h : k.val < r then V₁ i ⟨k.val, h⟩ else V₂ i ⟨k.val - r, by omega⟩
 
 /-- Definitional formula for `Matrix.concatOrthonormalCols`. -/
 theorem concatOrthonormalCols_def {r N : ℕ} {R : Type*} (hr : r ≤ N)
     (V₁ : Matrix (Fin N) (Fin r) R) (V₂ : Matrix (Fin N) (Fin (N - r)) R) :
     concatOrthonormalCols hr V₁ V₂ =
       of fun (i k : Fin N) ↦
-        if h : k.1 < r then V₁ i ⟨k.1, h⟩ else V₂ i ⟨k.1 - r, by omega⟩ := by rfl
+        if h : k.val < r then V₁ i ⟨k.val, h⟩ else V₂ i ⟨k.val - r, by omega⟩ := by rfl
 
 @[simp, grind =] theorem concatOrthonormalCols_apply {r N : ℕ} {R : Type*} (hr : r ≤ N)
     (V₁ : Matrix (Fin N) (Fin r) R) (V₂ : Matrix (Fin N) (Fin (N - r)) R) (i k : Fin N) :
     concatOrthonormalCols hr V₁ V₂ i k =
-      if h : k.1 < r then V₁ i ⟨k.1, h⟩ else V₂ i ⟨k.1 - r, by omega⟩ := by rfl
+      if h : k.val < r then V₁ i ⟨k.val, h⟩ else V₂ i ⟨k.val - r, by omega⟩ := by rfl
 
 /-- If `V₁` (`N × r`) and `V₂` (`N × (N - r)`) have unitary columns and `V₁ᴴ * V₂ = 0`, then their
 column concatenation `[V₁ ; V₂]` belongs to `unitaryGroup (Fin N) R`. -/
@@ -504,18 +509,18 @@ theorem concatOrthonormalCols_mem_unitaryGroup {r N : ℕ} {R : Type*} [CommRing
     rw [← conjTranspose_zero, ← horth, conjTranspose_mul, conjTranspose_conjTranspose]
   rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
   ext k₁ k₂
-  by_cases hk₁ : k₁.1 < r <;> by_cases hk₂ : k₂.1 < r
+  by_cases hk₁ : k₁.val < r <;> by_cases hk₂ : k₂.val < r
   · have h := congrFun (congrFun (isUnitaryCols_iff.mp hV₁) ⟨k₁, hk₁⟩) ⟨k₂, hk₂⟩
     simpa [Matrix.mul_apply, hk₁, hk₂, Matrix.one_apply, Fin.ext_iff] using h
-  · have h := congrFun (congrFun horth ⟨k₁, hk₁⟩) ⟨k₂.1 - r, by omega⟩
+  · have h := congrFun (congrFun horth ⟨k₁, hk₁⟩) ⟨k₂.val - r, by omega⟩
     have hne : k₁ ≠ k₂ := fun heq ↦ hk₂ (heq ▸ hk₁)
     simpa [Matrix.mul_apply, hk₁, hk₂, Matrix.one_apply, hne] using h
-  · have h := congrFun (congrFun horth' ⟨k₁.1 - r, by omega⟩) ⟨k₂, hk₂⟩
+  · have h := congrFun (congrFun horth' ⟨k₁.val - r, by omega⟩) ⟨k₂, hk₂⟩
     have hne : k₁ ≠ k₂ := fun heq ↦ hk₁ (heq ▸ hk₂)
     simpa [Matrix.mul_apply, hk₁, hk₂, Matrix.one_apply, hne] using h
   · have h := congrFun (congrFun (isUnitaryCols_iff.mp hV₂)
-      ⟨k₁.1 - r, by omega⟩) ⟨k₂.1 - r, by omega⟩
-    have heq_iff : k₁.1 - r = k₂.1 - r ↔ k₁ = k₂ := by rw [Fin.ext_iff]; omega
+      ⟨k₁.val - r, by omega⟩) ⟨k₂.val - r, by omega⟩
+    have heq_iff : k₁.val - r = k₂.val - r ↔ k₁ = k₂ := by rw [Fin.ext_iff]; omega
     simpa [Matrix.mul_apply, hk₁, hk₂, Matrix.one_apply, Fin.ext_iff, heq_iff] using h
 
 /-- **Universal orthogonal-complement resolution of the identity**: if `V₁` (`N × r`) and `V₂`
@@ -534,7 +539,7 @@ theorem mul_conjTranspose_add_complement_eq_one {r N : ℕ} {R : Type*} [CommRin
   congr 1
   · exact Finset.sum_congr rfl fun i _ ↦ by simp [i.isLt]
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hj : ¬ r + j.1 < r := by omega
+    have hj : ¬ r + j.val < r := by omega
     simp [hj]
 
 /-- Any orthonormal complement `V₂ : Matrix (Fin N) (Fin (N - r)) R` of `V₁` (`V₁.IsUnitaryCols`,
@@ -676,7 +681,7 @@ theorem householderQRVecs_def_zero {N : ℕ} (hr : 0 ≤ N) (V₁ : Matrix (Fin 
 
 /-- Trailing support property: for `i < k`, entry `i` of `householderQRVecs hr V₁ k` is `0`. -/
 theorem householderQRVecs_ofLp_eq_zero_of_lt {r N : ℕ} (hr : r ≤ N)
-    (V₁ : Matrix (Fin N) (Fin r) 𝕜) {k : Fin r} {i : Fin N} (hik : i.1 < k.1) :
+    (V₁ : Matrix (Fin N) (Fin r) 𝕜) {k : Fin r} {i : Fin N} (hik : i.val < k.val) :
     (householderQRVecs hr V₁ k).ofLp i = 0 := by
   induction r generalizing N with
   | zero => exact Fin.elim0 k
@@ -697,18 +702,18 @@ theorem householderQRVecs_ofLp_eq_zero_of_lt {r N : ℕ} (hr : r ≤ N)
 -/
 noncomputable def householderLeadingCols {r N : ℕ} (hr : r ≤ N)
     (V₁ : Matrix (Fin N) (Fin r) 𝕜) : Matrix (Fin N) (Fin r) 𝕜 :=
-  of fun (i : Fin N) (j : Fin r) ↦ householderSeqProd (householderQRVecs hr V₁) i ⟨j.1, by omega⟩
+  of fun (i : Fin N) (j : Fin r) ↦ householderSeqProd (householderQRVecs hr V₁) i ⟨j.val, by omega⟩
 
 /-- Definitional formula for `Matrix.householderLeadingCols`. -/
 theorem householderLeadingCols_def {r N : ℕ} (hr : r ≤ N) (V₁ : Matrix (Fin N) (Fin r) 𝕜) :
     householderLeadingCols hr V₁ =
       of fun (i : Fin N) (j : Fin r) ↦
-        householderSeqProd (householderQRVecs hr V₁) i ⟨j.1, by omega⟩ := by rfl
+        householderSeqProd (householderQRVecs hr V₁) i ⟨j.val, by omega⟩ := by rfl
 
 @[simp, grind =] theorem householderLeadingCols_apply {r N : ℕ} (hr : r ≤ N)
     (V₁ : Matrix (Fin N) (Fin r) 𝕜) (i : Fin N) (j : Fin r) :
     householderLeadingCols hr V₁ i j =
-      householderSeqProd (householderQRVecs hr V₁) i ⟨j.1, by omega⟩ := by rfl
+      householderSeqProd (householderQRVecs hr V₁) i ⟨j.val, by omega⟩ := by rfl
 
 /-- Trailing `(N - r)`-column Householder orthogonal complement `V̂ ∈ M_{N × (N - r)}(𝕜)` extracted
 from `householderSeqProd (householderQRVecs hr V₁)`. -/
@@ -724,23 +729,23 @@ theorem householderComplement_def {r N : ℕ} (hr : r ≤ N) (V₁ : Matrix (Fin
 @[simp, grind =] theorem householderComplement_apply {r N : ℕ} (hr : r ≤ N)
     (V₁ : Matrix (Fin N) (Fin r) 𝕜) (i : Fin N) (j : Fin (N - r)) :
     householderComplement hr V₁ i j =
-      householderSeqProd (householderQRVecs hr V₁) i ⟨r + j.1, by omega⟩ := by rfl
+      householderSeqProd (householderQRVecs hr V₁) i ⟨r + j.val, by omega⟩ := by rfl
 
 /-- Top `r × r` upper-triangular Householder compression factor `R₁` of `(Qᴴ * V₁)`. -/
 noncomputable def householderUpperFactor {r N : ℕ} (hr : r ≤ N)
     (V₁ : Matrix (Fin N) (Fin r) 𝕜) : Matrix (Fin r) (Fin r) 𝕜 :=
-  of fun (i j : Fin r) ↦ ((householderSeqProd (householderQRVecs hr V₁))ᴴ * V₁) ⟨i.1, by omega⟩ j
+  of fun (i j : Fin r) ↦ ((householderSeqProd (householderQRVecs hr V₁))ᴴ * V₁) ⟨i.val, by omega⟩ j
 
 /-- Definitional formula for `Matrix.householderUpperFactor`. -/
 theorem householderUpperFactor_def {r N : ℕ} (hr : r ≤ N) (V₁ : Matrix (Fin N) (Fin r) 𝕜) :
     householderUpperFactor hr V₁ =
       of fun (i j : Fin r) ↦
-        ((householderSeqProd (householderQRVecs hr V₁))ᴴ * V₁) ⟨i.1, by omega⟩ j := by rfl
+        ((householderSeqProd (householderQRVecs hr V₁))ᴴ * V₁) ⟨i.val, by omega⟩ j := by rfl
 
 @[simp, grind =] theorem householderUpperFactor_apply {r N : ℕ} (hr : r ≤ N)
     (V₁ : Matrix (Fin N) (Fin r) 𝕜) (i j : Fin r) :
     householderUpperFactor hr V₁ i j =
-      ((householderSeqProd (householderQRVecs hr V₁))ᴴ * V₁) ⟨i.1, by omega⟩ j := by rfl
+      ((householderSeqProd (householderQRVecs hr V₁))ᴴ * V₁) ⟨i.val, by omega⟩ j := by rfl
 
 /-- Matrix-free right product `A * V̂` computed by applying the `r` rank-one Householder updates to
 `A` and extracting the trailing `N - r` columns. -/
@@ -759,7 +764,7 @@ theorem matrixFreeMulComplement_def {m r N : ℕ} (hr : r ≤ N)
     (A : Matrix (Fin m) (Fin N) 𝕜) (V₁ : Matrix (Fin N) (Fin r) 𝕜)
     (i : Fin m) (j : Fin (N - r)) :
     matrixFreeMulComplement hr A V₁ i j =
-      applyHouseholderRightSeq A (householderQRVecs hr V₁) i ⟨r + j.1, by omega⟩ := by rfl
+      applyHouseholderRightSeq A (householderQRVecs hr V₁) i ⟨r + j.val, by omega⟩ := by rfl
 
 /-- Matrix-free left product `V̂ * B` computed by zero-padding `B` on top and applying the `r`
 rank-one Householder updates from the left. -/
@@ -822,7 +827,7 @@ theorem isUpperTrapezoidal_conjTranspose_householderSeqProd_mul {r N : ℕ} (hr 
 /-- Rows `r ≤ i < N` of `(householderSeqProd (householderQRVecs hr V₁))ᴴ * V₁` vanish identically.
 -/
 theorem conjTranspose_householderSeqProd_mul_apply_of_le {r N : ℕ} (hr : r ≤ N)
-    (V₁ : Matrix (Fin N) (Fin r) 𝕜) {i : Fin N} (hi : r ≤ i.1) (j : Fin r) :
+    (V₁ : Matrix (Fin N) (Fin r) 𝕜) {i : Fin N} (hi : r ≤ i.val) (j : Fin r) :
     ((householderSeqProd (householderQRVecs hr V₁))ᴴ * V₁) i j = 0 :=
   isUpperTrapezoidal_iff.mp (isUpperTrapezoidal_conjTranspose_householderSeqProd_mul hr V₁) i j
     (lt_of_lt_of_le j.isLt hi)
@@ -833,7 +838,7 @@ theorem isUpperTriangular_householderUpperFactor {r N : ℕ} (hr : r ≤ N)
   intro i j hji
   rw [householderUpperFactor_apply]
   exact isUpperTrapezoidal_iff.mp (isUpperTrapezoidal_conjTranspose_householderSeqProd_mul hr V₁)
-    ⟨i.1, by omega⟩ j hji
+    ⟨i.val, by omega⟩ j hji
 
 /-- Thin Householder QR identity `householderLeadingCols hr V₁ * householderUpperFactor hr V₁ = V₁`.
 -/
@@ -846,7 +851,8 @@ theorem householderLeadingCols_mul_householderUpperFactor {r N : ℕ} (hr : r �
   ext a b
   have hab := congrFun (congrFun hQR a) b
   rw [Matrix.mul_apply, sum_fin_split hr] at hab
-  have hbot : ∑ j : Fin (N - r), Q a ⟨r + j.1, by omega⟩ * (Qᴴ * V₁) ⟨r + j.1, by omega⟩ b = 0 :=
+  have hbot : ∑ j : Fin (N - r), Q a ⟨r + j.val, by omega⟩ * (Qᴴ * V₁) ⟨r + j.val, by omega⟩ b =
+      0 :=
     Finset.sum_eq_zero fun j _ ↦ by
       rw [conjTranspose_householderSeqProd_mul_apply_of_le hr V₁ (by simp), mul_zero]
   rwa [hbot, add_zero] at hab
@@ -857,7 +863,7 @@ theorem isUnitaryCols_householderLeadingCols {r N : ℕ} (hr : r ≤ N)
   rw [isUnitaryCols_iff]; ext i j
   have h := congrFun (congrFun
     (conjTranspose_householderSeqProd_mul_self (householderQRVecs hr V₁))
-    ⟨i.1, by omega⟩) ⟨j.1, by omega⟩
+    ⟨i.val, by omega⟩) ⟨j.val, by omega⟩
   simpa [Matrix.mul_apply, Matrix.one_apply, Fin.ext_iff] using h
 
 /-- The trailing `N - r` columns `Matrix.householderComplement hr V₁` have unitary columns for
@@ -867,7 +873,7 @@ theorem isUnitaryCols_householderComplement {r N : ℕ} (hr : r ≤ N)
   rw [isUnitaryCols_iff]; ext i j
   have h := congrFun (congrFun
     (conjTranspose_householderSeqProd_mul_self (householderQRVecs hr V₁))
-    ⟨r + i.1, by omega⟩) ⟨r + j.1, by omega⟩
+    ⟨r + i.val, by omega⟩) ⟨r + j.val, by omega⟩
   simpa [Matrix.mul_apply, Matrix.one_apply, Fin.ext_iff] using h
 
 /-- Mutual orthogonality `Q₁ᴴ * V̂ = 0` between leading and trailing Householder column blocks. -/
@@ -875,13 +881,13 @@ theorem isUnitaryCols_householderComplement {r N : ℕ} (hr : r ≤ N)
     (hr : r ≤ N) (V₁ : Matrix (Fin N) (Fin r) 𝕜) :
     (householderLeadingCols hr V₁)ᴴ * householderComplement hr V₁ = 0 := by
   ext i j
-  have hne : (⟨i.1, by omega⟩ : Fin N) ≠ ⟨r + j.1, by omega⟩ := by
+  have hne : (⟨i.val, by omega⟩ : Fin N) ≠ ⟨r + j.val, by omega⟩ := by
     intro heq
     have hval := congrArg Fin.val heq
     dsimp at hval; have hi := i.isLt; omega
   have h := congrFun (congrFun
     (conjTranspose_householderSeqProd_mul_self (householderQRVecs hr V₁))
-    ⟨i.1, by omega⟩) ⟨r + j.1, by omega⟩
+    ⟨i.val, by omega⟩) ⟨r + j.val, by omega⟩
   simpa [Matrix.mul_apply, Matrix.one_apply, hne] using h
 
 /-- Unconditional projector decomposition `Q₁ * Q₁ᴴ + V̂ * V̂ᴴ = 1` of the factored Householder

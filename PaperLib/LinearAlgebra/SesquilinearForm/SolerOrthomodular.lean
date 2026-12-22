@@ -32,6 +32,8 @@ vectors of equal self-pairing.
   225–238, DOI `10.1007/BF02567991`.
 * S. S. Holland, Jr., *Orthomodularity in infinite dimensions: a theorem of M. Solèr*, Bull. Amer.
   Math. Soc. **32** (1995), 205–234, DOI `10.1090/S0273-0979-1995-00593-8`.
+* Bert Lindenhovius, Thomas Vetterlein, *A characterisation of orthomodular spaces by Sasaki
+  maps*, arXiv:2207.09148 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -167,7 +169,7 @@ private lemma skew_dim_le_three {D : Type u} [DivisionRing D] [CharZero D] [Star
     rw [mul_add, add_mul, Algebra.mul_smul_comm, Algebra.smul_mul_assoc, hvx, hvu,
       smul_neg, neg_add]
   have hli4 : ∀ c₀ c₁ c₂ c₃ : ℝ,
-      c₀ • (b 0).1 + c₁ • (b 1).1 + c₂ • (b 2).1 + c₃ • (b 3).1 = 0 →
+      c₀ • (b 0).val + c₁ • (b 1).val + c₂ • (b 2).val + c₃ • (b 3).val = 0 →
       c₀ = 0 ∧ c₁ = 0 ∧ c₂ = 0 ∧ c₃ = 0 := fun c₀ c₁ c₂ c₃ hsum ↦ by
     have hg := Fintype.linearIndependent_iff.mp hli ![c₀, c₁, c₂, c₃] <| Subtype.ext <| by
       rw [Fin.sum_univ_four]
@@ -175,14 +177,14 @@ private lemma skew_dim_le_three {D : Type u} [DivisionRing D] [CharZero D] [Star
         Matrix.cons_val_zero, Matrix.cons_val_one]
       exact hsum
     exact ⟨hg 0, hg 1, hg 2, hg 3⟩
-  have hw₀ : (b 0).1 ≠ 0 := fun h0 ↦ one_ne_zero (hli4 1 0 0 0 (by simp [h0])).1
-  obtain ⟨s₀, _, he₀_sq⟩ := hunit (b 0).1 (b 0).2 hw₀
-  let e₀ : D := s₀ • (b 0).1; have he₀_V : e₀ ∈ V₀ := V₀.smul_mem s₀ (b 0).2
-  obtain ⟨c₁₀, hw₁_V, ha₀₁⟩ := horth e₀ (b 1).1 he₀_V he₀_sq (b 1).2
-  let w₁ : D := (b 1).1 + c₁₀ • e₀
+  have hw₀ : (b 0).val ≠ 0 := fun h0 ↦ one_ne_zero (hli4 1 0 0 0 (by simp [h0])).1
+  obtain ⟨s₀, _, he₀_sq⟩ := hunit (b 0).val (b 0).property hw₀
+  let e₀ : D := s₀ • (b 0).val; have he₀_V : e₀ ∈ V₀ := V₀.smul_mem s₀ (b 0).property
+  obtain ⟨c₁₀, hw₁_V, ha₀₁⟩ := horth e₀ (b 1).val he₀_V he₀_sq (b 1).property
+  let w₁ : D := (b 1).val + c₁₀ • e₀
   have hw₁_ne : w₁ ≠ 0 := fun h0 ↦ one_ne_zero (hli4 (c₁₀ * s₀) 1 0 0 (by
-    have h1 : w₁ = (c₁₀ * s₀) • (b 0).1 + (1 : ℝ) • (b 1).1 + (0 : ℝ) • (b 2).1 +
-        (0 : ℝ) • (b 3).1 := by
+    have h1 : w₁ = (c₁₀ * s₀) • (b 0).val + (1 : ℝ) • (b 1).val + (0 : ℝ) • (b 2).val +
+        (0 : ℝ) • (b 3).val := by
       dsimp only [w₁, e₀]; simp only [one_smul, zero_smul, add_zero, smul_smul]; abel
     exact h1 ▸ h0)).2.1
   obtain ⟨s₁, _, he₁_sq⟩ := hunit w₁ hw₁_V hw₁_ne
@@ -190,14 +192,14 @@ private lemma skew_dim_le_three {D : Type u} [DivisionRing D] [CharZero D] [Star
   have he₀₁ : e₀ * e₁ = -(e₁ * e₀) := by
     change e₀ * (s₁ • w₁) = -(s₁ • w₁ * e₀)
     rw [Algebra.mul_smul_comm s₁ e₀ w₁, Algebra.smul_mul_assoc s₁ w₁ e₀, ha₀₁, smul_neg]
-  obtain ⟨c₂₀, hp₂_V, hp₂_a₀⟩ := horth e₀ (b 2).1 he₀_V he₀_sq (b 2).2
-  obtain ⟨c₂₁, hw₂_V, ha₁₂⟩ := horth e₁ ((b 2).1 + c₂₀ • e₀) he₁_V he₁_sq hp₂_V
-  let w₂ : D := ((b 2).1 + c₂₀ • e₀) + c₂₁ • e₁
+  obtain ⟨c₂₀, hp₂_V, hp₂_a₀⟩ := horth e₀ (b 2).val he₀_V he₀_sq (b 2).property
+  obtain ⟨c₂₁, hw₂_V, ha₁₂⟩ := horth e₁ ((b 2).val + c₂₀ • e₀) he₁_V he₁_sq hp₂_V
+  let w₂ : D := ((b 2).val + c₂₀ • e₀) + c₂₁ • e₁
   have ha₀₂ : e₀ * w₂ = -(w₂ * e₀) := hpres e₀ e₁ _ he₀₁ hp₂_a₀ c₂₁
   have hw₂_ne : w₂ ≠ 0 := fun h0 ↦ one_ne_zero (hli4
     ((c₂₀ + c₂₁ * s₁ * c₁₀) * s₀) (c₂₁ * s₁) 1 0 (by
-      have h1 : w₂ = ((c₂₀ + c₂₁ * s₁ * c₁₀) * s₀) • (b 0).1 + (c₂₁ * s₁) • (b 1).1 +
-          (1 : ℝ) • (b 2).1 + (0 : ℝ) • (b 3).1 := by
+      have h1 : w₂ = ((c₂₀ + c₂₁ * s₁ * c₁₀) * s₀) • (b 0).val + (c₂₁ * s₁) • (b 1).val +
+          (1 : ℝ) • (b 2).val + (0 : ℝ) • (b 3).val := by
         dsimp only [w₂, e₁, w₁, e₀]
         simp only [one_smul, zero_smul, add_zero, smul_add, smul_smul, add_mul, add_smul,
           mul_assoc]; abel
@@ -210,18 +212,18 @@ private lemma skew_dim_le_three {D : Type u} [DivisionRing D] [CharZero D] [Star
   have he₁₂ : e₁ * e₂ = -(e₂ * e₁) := by
     change e₁ * (s₂ • w₂) = -(s₂ • w₂ * e₁)
     rw [Algebra.mul_smul_comm s₂ e₁ w₂, Algebra.smul_mul_assoc s₂ w₂ e₁, ha₁₂, smul_neg]
-  obtain ⟨c₃₀, hq₁_V, hq₁_a₀⟩ := horth e₀ (b 3).1 he₀_V he₀_sq (b 3).2
-  obtain ⟨c₃₁, hq₂_V, hq₂_a₁⟩ := horth e₁ ((b 3).1 + c₃₀ • e₀) he₁_V he₁_sq hq₁_V
-  obtain ⟨c₃₂, _, ha₂₃⟩ := horth e₂ (((b 3).1 + c₃₀ • e₀) + c₃₁ • e₁) he₂_V he₂_sq hq₂_V
-  let w₃ : D := (((b 3).1 + c₃₀ • e₀) + c₃₁ • e₁) + c₃₂ • e₂
+  obtain ⟨c₃₀, hq₁_V, hq₁_a₀⟩ := horth e₀ (b 3).val he₀_V he₀_sq (b 3).property
+  obtain ⟨c₃₁, hq₂_V, hq₂_a₁⟩ := horth e₁ ((b 3).val + c₃₀ • e₀) he₁_V he₁_sq hq₁_V
+  obtain ⟨c₃₂, _, ha₂₃⟩ := horth e₂ (((b 3).val + c₃₀ • e₀) + c₃₁ • e₁) he₂_V he₂_sq hq₂_V
+  let w₃ : D := (((b 3).val + c₃₀ • e₀) + c₃₁ • e₁) + c₃₂ • e₂
   have ha₀₃ : e₀ * w₃ = -(w₃ * e₀) := hpres e₀ e₂ _ he₀₂ (hpres e₀ e₁ _ he₀₁ hq₁_a₀ c₃₁) c₃₂
   have ha₁₃ : e₁ * w₃ = -(w₃ * e₁) := hpres e₁ e₂ _ he₁₂ hq₂_a₁ c₃₂
   have hw₃_ne : w₃ ≠ 0 := fun h0 ↦ one_ne_zero (hli4
     ((c₃₀ + c₃₁ * s₁ * c₁₀ + c₃₂ * s₂ * (c₂₀ + c₂₁ * s₁ * c₁₀)) * s₀)
     (c₃₁ * s₁ + c₃₂ * s₂ * (c₂₁ * s₁)) (c₃₂ * s₂) 1 (by
-      have h1 : w₃ = ((c₃₀ + c₃₁ * s₁ * c₁₀ + c₃₂ * s₂ * (c₂₀ + c₂₁ * s₁ * c₁₀)) * s₀) • (b 0).1 +
-          (c₃₁ * s₁ + c₃₂ * s₂ * (c₂₁ * s₁)) • (b 1).1 +
-          (c₃₂ * s₂) • (b 2).1 + (1 : ℝ) • (b 3).1 := by
+      have h1 : w₃ = ((c₃₀ + c₃₁ * s₁ * c₁₀ + c₃₂ * s₂ * (c₂₀ + c₂₁ * s₁ * c₁₀)) * s₀) • (b 0).val +
+          (c₃₁ * s₁ + c₃₂ * s₂ * (c₂₁ * s₁)) • (b 1).val +
+          (c₃₂ * s₂) • (b 2).val + (1 : ℝ) • (b 3).val := by
         dsimp only [w₃, e₂, w₂, e₁, w₁, e₀]
         simp only [one_smul, smul_add, smul_smul, add_mul, mul_add, add_smul, mul_assoc]; abel
       exact h1 ▸ h0)).2.2.2
@@ -347,17 +349,17 @@ private lemma frobenius_and_central_scale {K : Type u} {H : Type v}
     by_contra hinf
     let _ : Infinite (Module.Basis.ofVectorSpaceIndex ℝ V₀) := not_finite_iff_infinite.mp hinf
     let emb := Infinite.natEmbedding (Module.Basis.ofVectorSpaceIndex ℝ V₀)
-    let b4 : Fin 4 → V₀ := fun j ↦ Module.Basis.ofVectorSpace ℝ V₀ (emb j.1)
+    let b4 : Fin 4 → V₀ := fun j ↦ Module.Basis.ofVectorSpace ℝ V₀ (emb j.val)
     have hli4 : LinearIndependent ℝ b4 :=
       (Module.Basis.ofVectorSpace ℝ V₀).linearIndependent.comp
-        (fun j : Fin 4 ↦ emb j.1) (fun _ _ hij ↦ Fin.ext (emb.injective hij))
+        (fun j : Fin 4 ↦ emb j.val) (fun _ _ hij ↦ Fin.ext (emb.injective hij))
     exact skew_dim_le_three (fun s hs ↦ by rw [halg_eq]; exact (hι_sa s).mp hs) htwo_pos
       V₀ (fun _ ↦ Iff.rfl) b4 hli4
   let _ : Fintype (Module.Basis.ofVectorSpaceIndex ℝ V₀) := Fintype.ofFinite _
   let _ : Module.Finite ℝ V₀ := Module.Finite.of_basis (Module.Basis.ofVectorSpace ℝ V₀)
   let _ : Module.Finite ℝ (ℝ × V₀) := inferInstance
   let spanMap : ℝ × V₀ →ₗ[ℝ] Rescaled K := {
-    toFun := fun p ↦ algebraMap ℝ (Rescaled K) p.1 + p.2.1
+    toFun := fun p ↦ algebraMap ℝ (Rescaled K) p.1 + p.2.val
     map_add' := fun p q ↦ by dsimp; rw [map_add]; abel
     map_smul' := fun r p ↦ by
       dsimp; rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, mul_smul, smul_add]
@@ -497,7 +499,7 @@ private theorem exists_hilbertForm_iso_orthonormal (k : RealDivKind) {H₀ : Typ
   have hB_on : IsON B := hB_max.prop; let ι : Type v := B
   have hι_inf : Infinite ι := Infinite.of_injective (fun n : ℕ ↦ (⟨u n, huB ⟨n, rfl⟩⟩ : ι))
     fun _ _ hij ↦ hu_inj (congrArg Subtype.val hij)
-  have hB_perp : ∀ v : H₀, (∀ b : ι, h₀ b.1 v = 0) → v = 0 := fun v hv ↦ by
+  have hB_perp : ∀ v : H₀, (∀ b : ι, h₀ b.val v = 0) → v = 0 := fun v hv ↦ by
     by_contra hv_ne
     have hqv_pos : 0 < q₀ v := lt_of_le_of_ne (hq₀_nonneg v) fun h0 ↦ hv_ne <|
       hom₀.isAnisotropic v (by rw [hq₀ v, ← h0, zero_smul])
@@ -520,40 +522,41 @@ private theorem exists_hilbertForm_iso_orthonormal (k : RealDivKind) {H₀ : Typ
       · dsimp only [v₁]; rw [h₀.op_smul_right, hv ⟨x, hx⟩, zero_mul]
       · exact hB_on.2 hx hy hne⟩
     exact hv₁_not (hB_max.eq_of_subset hins_on (Set.subset_insert v₁ B) ▸ Set.mem_insert v₁ B)
-  have hbessel : ∀ (y : H₀) (F : Finset ι), ∑ b ∈ F, ‖h₀ b.1 y‖ ^ 2 ≤ q₀ y := fun y F ↦ by
+  have hbessel : ∀ (y : H₀) (F : Finset ι), ∑ b ∈ F, ‖h₀ b.val y‖ ^ 2 ≤ q₀ y := fun y F ↦ by
     classical
-    let sF : H₀ := ∑ b ∈ F, op (h₀ b.1 y) • b.1; let rem : H₀ := y - sF
-    have hb_sF : ∀ b ∈ F, h₀ b.1 sF = h₀ b.1 y := fun b hb ↦ by
+    let sF : H₀ := ∑ b ∈ F, op (h₀ b.val y) • b.val; let rem : H₀ := y - sF
+    have hb_sF : ∀ b ∈ F, h₀ b.val sF = h₀ b.val y := fun b hb ↦ by
       dsimp only [sF]; rw [h₀.sum_right, Finset.sum_eq_single b
         (fun b' _ hbb' ↦ by
-          rw [h₀.op_smul_right, hB_on.2 b.2 b'.2 (Subtype.coe_ne_coe.mpr hbb'.symm), zero_mul])
-        (fun hnot ↦ (hnot hb).elim), h₀.op_smul_right, hB_on.1 b.1 b.2, one_mul]
+          rw [h₀.op_smul_right,
+            hB_on.2 b.property b'.property (Subtype.coe_ne_coe.mpr hbb'.symm), zero_mul])
+        (fun hnot ↦ (hnot hb).elim), h₀.op_smul_right, hB_on.1 b.val b.property, one_mul]
     have hsF_rem : h₀ sF rem = 0 := by
       dsimp only [sF, rem]; rw [h₀.sum_left]; exact Finset.sum_eq_zero fun b hb ↦ by
         rw [h₀.op_smul_left, h₀.sub_right, hb_sF b hb, sub_self, mul_zero]
-    have hsF_self : h₀ sF sF = (∑ b ∈ F, ‖h₀ b.1 y‖ ^ 2) • (1 : k.Carrier) := by
+    have hsF_self : h₀ sF sF = (∑ b ∈ F, ‖h₀ b.val y‖ ^ 2) • (1 : k.Carrier) := by
       dsimp only [sF]; rw [h₀.sum_left, Finset.sum_smul]; refine Finset.sum_congr rfl fun b hb ↦ ?_
       rw [h₀.op_smul_left, hb_sF b hb, star_mul_self_carrier]
-    have hpyth : q₀ y = (∑ b ∈ F, ‖h₀ b.1 y‖ ^ 2) + q₀ rem := eq_of_real_smul_one_eq k <| by
+    have hpyth : q₀ y = (∑ b ∈ F, ‖h₀ b.val y‖ ^ 2) + q₀ rem := eq_of_real_smul_one_eq k <| by
       rw [← hq₀ y, add_smul, ← hsF_self, ← hq₀ rem]; conv_lhs => rw [← add_sub_cancel sF y]
       rw [h₀.add_left, h₀.add_right, h₀.add_right, hsF_rem, (apply_eq_zero_comm h₀).mp hsF_rem,
         add_zero, zero_add]
     linarith [hq₀_nonneg rem]
   let Ψ : H₀ →+ lp (fun _ : ι ↦ k.Carrier) 2 := {
-    toFun := fun y ↦ ⟨fun b ↦ h₀ b.1 y, memℓp_gen' (C := q₀ y) fun F ↦ by
+    toFun := fun y ↦ ⟨fun b ↦ h₀ b.val y, memℓp_gen' (C := q₀ y) fun F ↦ by
       simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using hbessel y F⟩
-    map_zero' := Subtype.ext (funext fun b ↦ h₀.zero_right b.1)
-    map_add' := fun y₁ y₂ ↦ Subtype.ext (funext fun b ↦ h₀.add_right b.1 y₁ y₂)
+    map_zero' := DFunLike.ext _ _ fun b ↦ h₀.zero_right b.val
+    map_add' := fun y₁ y₂ ↦ DFunLike.ext _ _ fun b ↦ h₀.add_right b.val y₁ y₂
   }
   have hΨ_smul : ∀ (a : k.Carrier) (y : H₀), Ψ (op a • y) = op a • Ψ y := fun a y ↦
-    Subtype.ext (funext fun b ↦ h₀.op_smul_right b.1 y a)
+    DFunLike.ext _ _ fun b ↦ h₀.op_smul_right b.val y a
   have hΨ_inj : Function.Injective Ψ := (injective_iff_map_eq_zero Ψ).mpr fun y hy ↦
-    hB_perp y fun b ↦ congrFun (congrArg Subtype.val hy) b
+    hB_perp y fun b ↦ DFunLike.congr_fun hy b
   have hΨ_norm_le : ∀ y : H₀, ‖Ψ y‖ ^ 2 ≤ q₀ y := fun y ↦ by
     have hsum : HasSum (fun b : ι ↦ ‖(Ψ y) b‖ ^ 2) (‖Ψ y‖ ^ 2) := by
       simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
         lp.hasSum_norm (by simp : (0 : ℝ) < (2 : ℝ≥0∞).toReal) (Ψ y)
-    change HasSum (fun b : ι ↦ ‖h₀ b.1 y‖ ^ 2) (‖Ψ y‖ ^ 2) at hsum
+    change HasSum (fun b : ι ↦ ‖h₀ b.val y‖ ^ 2) (‖Ψ y‖ ^ 2) at hsum
     rw [← hsum.tsum_eq]; exact Real.tsum_le_of_sum_le (fun _ ↦ sq_nonneg _) (hbessel y)
   have hΨ_surj_and_le : ∀ c : lp (fun _ : ι ↦ k.Carrier) 2,
       ∃ y : H₀, Ψ y = c ∧ q₀ y ≤ ‖c‖ ^ 2 := fun c ↦ by
@@ -585,7 +588,7 @@ private theorem exists_hilbertForm_iso_orthonormal (k : RealDivKind) {H₀ : Typ
     let _ : Countable S_supp := hS_cnt.to_subtype
     obtain ⟨g_inj, hg_inj⟩ := Countable.exists_injective_nat S_supp
     let nextElem (L : List ι) : ι :=
-      if hex : ∃ b : S_supp, g_inj b = L.length ∧ b.1 ∉ L.toFinset then (Classical.choose hex).1
+      if hex : ∃ b : S_supp, g_inj b = L.length ∧ b.val ∉ L.toFinset then (Classical.choose hex).val
       else Classical.choose (Infinite.exists_notMem_finset L.toFinset)
     have hnext_not : ∀ L : List ι, nextElem L ∉ L.toFinset := fun L ↦ by
       dsimp only [nextElem]; split_ifs with hex
@@ -614,7 +617,7 @@ private theorem exists_hilbertForm_iso_orthonormal (k : RealDivKind) {H₀ : Typ
       let sb : S_supp := ⟨b, hb⟩; let n := g_inj sb
       by_cases hmem : b ∈ (βList n).toFinset
       · obtain ⟨m, _, hm⟩ := (hβ_mem_iff n b).mp hmem; exact ⟨m, hm⟩
-      · have hex : ∃ s : S_supp, g_inj s = (βList n).length ∧ s.1 ∉ (βList n).toFinset :=
+      · have hex : ∃ s : S_supp, g_inj s = (βList n).length ∧ s.val ∉ (βList n).toFinset :=
           ⟨sb, (hβ_len n).symm, hmem⟩
         exact ⟨n, by
           dsimp only [β, nextElem]; split_ifs
@@ -629,12 +632,14 @@ private theorem exists_hilbertForm_iso_orthonormal (k : RealDivKind) {H₀ : Typ
       rw [mul_smul_comm, mul_one]; dsimp only [ph]; split_ifs with hz
       · rw [hz, norm_zero, zero_smul]
       · rw [smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hz), one_smul]
-    let osf : OrthonormalSeq hom₀ := ⟨fun n ↦ op (ph n) • (β n).1,
+    let osf : OrthonormalSeq hom₀ := ⟨fun n ↦ op (ph n) • (β n).val,
       fun {i j} hij ↦ by
         dsimp only
         rw [h₀.op_smul_left, h₀.op_smul_right,
-          hB_on.2 (β i).2 (β j).2 (Subtype.coe_ne_coe.mpr (hβ_inj.ne hij)), zero_mul, mul_zero],
-      fun i ↦ by rw [h₀.op_smul_left, h₀.op_smul_right, hB_on.1 _ (β i).2, one_mul, hph_unit]⟩
+          hB_on.2 (β i).property (β j).property (Subtype.coe_ne_coe.mpr (hβ_inj.ne hij)),
+          zero_mul, mul_zero],
+      fun i ↦ by
+        rw [h₀.op_smul_left, h₀.op_smul_right, hB_on.1 _ (β i).property, one_mul, hph_unit]⟩
     let Mc : ℝ := ‖c‖ + 1; have hMc_pos : 0 < Mc := by positivity
     let aR : ℕ → ℝ := fun n ↦ ‖c (β n)‖ / Mc; let aK : ℕ → k.Carrier := fun n ↦ aR n • 1
     have haK_sa : ∀ n, star (aK n) = aK n := fun n ↦ star_real_smul_one k (aR n)
@@ -707,33 +712,32 @@ private theorem exists_hilbertForm_iso_orthonormal (k : RealDivKind) {H₀ : Typ
           congr 1; exact Finset.sum_congr rfl fun j _ ↦ haK_sq j
       linarith [le_csSup hS_bdd ⟨N, rfl⟩, sq_pos_of_pos hδ0]
     let y : H₀ := op (Mc • (1 : k.Carrier)) • y₀
-    refine ⟨y, Subtype.ext (funext fun b ↦ ?_), ?_⟩
-    · change h₀ b.1 y = c b; dsimp only [y]
+    refine ⟨y, DFunLike.ext _ _ fun b ↦ ?_, ?_⟩
+    · change h₀ b.val y = c b; dsimp only [y]
       by_cases hcb : c b = 0
       · rw [hcb, h₀.op_smul_right]
         by_cases hbr : ∃ n, β n = b
         · obtain ⟨n, rfl⟩ := hbr
-          have hbn_f : (β n).1 = op (star (ph n)) • osf.e n := by
-            change _ = op (star (ph n)) • (op (ph n) • (β n).1)
+          have hbn_f : (β n).val = op (star (ph n)) • osf.e n := by
+            change _ = op (star (ph n)) • (op (ph n) • (β n).val)
             rw [smul_smul, ← op_mul, hph_unit_r n, op_one, one_smul]
           rw [hbn_f, h₀.op_smul_left, hy₀_pair n]; dsimp only [aK, aR]
           rw [hcb, norm_zero, zero_div, zero_smul, mul_zero, zero_mul]
         · push Not at hbr
-          have hb_perp : b.1 ∈ osf.spaceᶜ := mem_closure_compl_iff.mpr <| by
-            rintro _ ⟨n, rfl⟩; change h₀ b.1 (op (ph n) • (β n).1) = 0
+          have hb_perp : b.val ∈ osf.spaceᶜ := mem_closure_compl_iff.mpr <| by
+            rintro _ ⟨n, rfl⟩; change h₀ b.val (op (ph n) • (β n).val) = 0
             rw [h₀.op_smul_right,
-              hB_on.2 b.2 (β n).2 (Subtype.coe_ne_coe.mpr (hbr n).symm), zero_mul]
+              hB_on.2 b.property (β n).property (Subtype.coe_ne_coe.mpr (hbr n).symm), zero_mul]
           rw [hb_perp y₀ hy₀_F, zero_mul]
       · obtain ⟨n, rfl⟩ := hβ_supp b hcb
-        have hbn_f : (β n).1 = op (star (ph n)) • osf.e n := by
-          change _ = op (star (ph n)) • (op (ph n) • (β n).1)
+        have hbn_f : (β n).val = op (star (ph n)) • osf.e n := by
+          change _ = op (star (ph n)) • (op (ph n) • (β n).val)
           rw [smul_smul, ← op_mul, hph_unit_r n, op_one, one_smul]
         rw [hbn_f, h₀.op_smul_left, h₀.op_smul_right, hy₀_pair n, star_star]; dsimp only [aK, aR]
         rw [← mul_assoc, mul_smul_comm, mul_one, mul_smul_comm, mul_one, smul_smul,
           mul_div_cancel₀ _ hMc_pos.ne']
-        dsimp only [ph]; split_ifs with hz
-        · exact (hcb hz).elim
-        · rw [smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hz), one_smul]
+        dsimp only [ph]
+        rw [ite_eq_right hcb, smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hcb), one_smul]
     · have hqy : q₀ y = Mc ^ 2 * q₀ y₀ := eq_of_real_smul_one_eq k <| by
         rw [← hq₀ y]; dsimp only [y]
         rw [h₀.op_smul_left, h₀.op_smul_right, hq₀ y₀, star_real_smul_one, smul_mul_assoc,

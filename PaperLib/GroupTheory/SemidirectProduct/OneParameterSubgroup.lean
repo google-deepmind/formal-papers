@@ -140,7 +140,7 @@ variable (k G) in
 @[expose]
 def equivMonoidHom [AddZeroClass k] [Monoid G] :
     {u : k → G // IsOneParameterSubgroup u} ≃ (Multiplicative k →* G) where
-  toFun u := u.2.toMultiplicativeMonoidHom
+  toFun u := u.property.toMultiplicativeMonoidHom
   invFun f := ⟨fun t ↦ f (Multiplicative.ofAdd t), of_multiplicativeMonoidHom f⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := DFunLike.ext _ _ fun _ ↦ rfl
@@ -149,14 +149,14 @@ def equivMonoidHom [AddZeroClass k] [Monoid G] :
 @[simp, grind =]
 lemma equivMonoidHom_apply [AddZeroClass k] [Monoid G]
     (u : {u : k → G // IsOneParameterSubgroup u}) (x : Multiplicative k) :
-    equivMonoidHom k G u x = u.1 (Multiplicative.toAdd x) :=
+    equivMonoidHom k G u x = u.val (Multiplicative.toAdd x) :=
   rfl
 
 /-- Evaluation of the inverse of `IsOneParameterSubgroup.equivMonoidHom` on an element of $k$. -/
 @[simp, grind =]
 lemma coe_equivMonoidHom_symm_apply [AddZeroClass k] [Monoid G]
     (f : Multiplicative k →* G) (t : k) :
-    ((equivMonoidHom k G).symm f).1 t = f (Multiplicative.ofAdd t) :=
+    ((equivMonoidHom k G).symm f).val t = f (Multiplicative.ofAdd t) :=
   rfl
 
 /-- A one-parameter subgroup $u : k \to G$ from an additive monoid $k$ to a monoid $G$ maps

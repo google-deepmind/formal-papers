@@ -49,6 +49,11 @@ finite-dimensional real normed spaces, built on `Convex.IsPolytope`, `Convex.IsF
 - `Convex.exists_codimTwo_diamond_euclidean_fin_two`,
   `Convex.exists_codimTwo_diamond_euclidean_fin_three`,
   `Convex.exists_not_ncard_facets_containing_eq_two_real`.
+
+## References
+
+* Hehui Wu, Ningyuan Yang, *A Chain-Level Borsuk--Ulam Obstruction Proof of Norine's
+  Antipodal-Coloring Conjecture*, arXiv:2607.19276 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -382,7 +387,7 @@ private lemma zero_mem_interior_preimage_subtypeₗᵢ {E : Type*} [NormedAddCom
   have hvA : ι v ∈ affineSpan ℝ P := by
     have hvdir : (v : E) ∈ (affineSpan ℝ P).direction := by
       rw [direction_affineSpan]
-      exact v.2
+      exact v.property
     have hmem : (v : E) +ᵥ (0 : E) ∈ affineSpan ℝ P :=
       AffineSubspace.vadd_mem_of_mem_direction hvdir (subset_affineSpan ℝ P h0P)
     simpa [ι] using hmem
@@ -717,7 +722,7 @@ theorem ncard_faces_between_eq_two {P G H : Set E} (hP : IsPolytope P)
       simp only [mem_ofPred_eq, Set.mem_image, ssubset_iff_subset_ne, Set.empty_subset, true_and]
       constructor
       · rintro ⟨hFP, hFne, hFH, hFneH⟩
-        have hFne' : F.Nonempty := Set.nonempty_iff_ne_empty.mpr hFne.symm
+        have hFne' : F.Nonempty := Set.ne_empty_iff_nonempty.mp hFne.symm
         have hF_face_H : IsFace H F := by
           rw [isFace_iff]
           simpa [Set.inter_eq_left.mpr hFH] using

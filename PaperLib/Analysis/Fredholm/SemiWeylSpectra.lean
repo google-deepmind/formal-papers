@@ -8,6 +8,7 @@ public import Mathlib.Topology.Bases
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Small
 
 import Mathlib.Analysis.InnerProductSpace.Orthonormal
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
 
@@ -46,6 +47,11 @@ operator is bounded below.
   `ContinuousLinearMap.exists_closed_submodule_toENat_rank_eq_and_infinite_orthogonal`,
   `ContinuousLinearMap.exists_orthonormal_seq_pairwise_ortho_apply_of_not_isCompactOperator`,
   `ContinuousLinearMap.isCompactOperator_iff_isStrictlySingular`
+
+## References
+
+* Shifang Zhang, Huaijie Zhong, Junde Wu, *Fredholm Perturbation of Spectra of $2\times 2$ Upper
+  Triangular Matrix*, arXiv:0906.5056 (2009) (source licensed under CC BY 3.0).
 -/
 
 open Filter Module Set Submodule Topology
@@ -163,9 +169,7 @@ theorem isInvertible_iff_isLeftInvertible_and_isRightInvertible (T : E →L[𝕜
       _ = (L.comp T).comp R := by ext; simp
       _ = R := by rw [hL]; ext; simp
   subst hLR
-  exact ⟨ContinuousLinearEquiv.equivOfInverse T L
-    (fun x ↦ by simpa using DFunLike.congr_fun hL x)
-    (fun y ↦ by simpa using DFunLike.congr_fun hR y), rfl⟩
+  exact ⟨ContinuousLinearEquiv.ofContinuousLinearMap T L hR hL, rfl⟩
 
 /-- Composition of left-invertible operators is left invertible. -/
 theorem IsLeftInvertible.comp {S : F →L[𝕜] G} {T : E →L[𝕜] F}
@@ -294,20 +298,22 @@ theorem isUpperSemiWeyl_iff_nullity_le_deficiency (T : E →L[𝕜] F) :
     T.IsUpperSemiWeyl ↔ T.IsUpperSemiFredholm ∧ T.nullity ≤ T.deficiency := by
   refine ⟨fun ⟨hu, hle⟩ ↦ ⟨hu, ?_⟩, fun ⟨hu, hle⟩ ↦ ⟨hu, ?_⟩⟩
   · by_cases hc : T.range.CoFG
-    · have hfred : T.IsFredholm := ⟨hu.1, hu.2, hu.3, hc, hu.4⟩
+    · have hfred : T.IsFredholm :=
+        ⟨hu.isStrictMap, hu.isClosed_range, hu.finite_ker, hc, hu.closedComplemented_ker⟩
       rw [extendedIndex_of_isFredholm hfred] at hle
       have hr : (T.index : ℝ) ≤ 0 := by exact_mod_cast hle
       have hi : T.index ≤ 0 := by exact_mod_cast hr
       rw [index_def, LinearMap.index_eq_toNat_nullity_sub_toNat_deficiency] at hi
-      have hna : T.nullity < ⊤ := (nullity_lt_top_iff T).mpr hu.3
+      have hna : T.nullity < ⊤ := (nullity_lt_top_iff T).mpr hu.finite_ker
       have hnb : T.deficiency < ⊤ := (deficiency_lt_top_iff T).mpr hc
       rw [← ENat.natCast_toNat hna.ne, ← ENat.natCast_toNat hnb.ne]
       have hi' : (T.nullity.toNat : ℤ) - (T.deficiency.toNat : ℤ) ≤ 0 := hi
       exact_mod_cast (by omega : T.nullity.toNat ≤ T.deficiency.toNat)
     · rw [(deficiency_eq_top_iff T).mpr hc]; exact le_top
   · by_cases hc : T.range.CoFG
-    · have hfred : T.IsFredholm := ⟨hu.1, hu.2, hu.3, hc, hu.4⟩
-      have hna : T.nullity < ⊤ := (nullity_lt_top_iff T).mpr hu.3
+    · have hfred : T.IsFredholm :=
+        ⟨hu.isStrictMap, hu.isClosed_range, hu.finite_ker, hc, hu.closedComplemented_ker⟩
+      have hna : T.nullity < ⊤ := (nullity_lt_top_iff T).mpr hu.finite_ker
       have hnb : T.deficiency < ⊤ := (deficiency_lt_top_iff T).mpr hc
       rw [← ENat.natCast_toNat hna.ne, ← ENat.natCast_toNat hnb.ne] at hle
       have hnat : T.nullity.toNat ≤ T.deficiency.toNat := by exact_mod_cast hle
@@ -318,7 +324,7 @@ theorem isUpperSemiWeyl_iff_nullity_le_deficiency (T : E →L[𝕜] F) :
         omega
       have hr : (T.index : ℝ) ≤ 0 := by exact_mod_cast hi
       exact_mod_cast hr
-    · rw [(extendedIndex_eq_bot_iff T).mpr ⟨hu.3, hc⟩]; exact bot_le
+    · rw [(extendedIndex_eq_bot_iff T).mpr ⟨hu.finite_ker, hc⟩]; exact bot_le
 
 /-- Defect characterization of lower semi-Weyl operators: $T \in \Phi_-^+(E, F)$ iff
 $T \in \Phi_-(E, F)$ and $\beta(T) \le \alpha(T)$ in $\mathbb{N}_\infty$. -/
@@ -326,21 +332,23 @@ theorem isLowerSemiWeyl_iff_deficiency_le_nullity (T : E →L[𝕜] F) :
     T.IsLowerSemiWeyl ↔ T.IsLowerSemiFredholm ∧ T.deficiency ≤ T.nullity := by
   refine ⟨fun ⟨hl, hge⟩ ↦ ⟨hl, ?_⟩, fun ⟨hl, hle⟩ ↦ ⟨hl, ?_⟩⟩
   · by_cases hk : FiniteDimensional 𝕜 T.ker
-    · have hfred : T.IsFredholm := ⟨hl.1, hl.2, hk, hl.3, hl.4⟩
+    · have hfred : T.IsFredholm :=
+        ⟨hl.isStrictMap, hl.isClosed_range, hk, hl.finite_coker, hl.closedComplemented_ker⟩
       rw [extendedIndex_of_isFredholm hfred] at hge
       have hr : (0 : ℝ) ≤ (T.index : ℝ) := by exact_mod_cast hge
       have hi : 0 ≤ T.index := by exact_mod_cast hr
       rw [index_def, LinearMap.index_eq_toNat_nullity_sub_toNat_deficiency] at hi
       have hna : T.nullity < ⊤ := (nullity_lt_top_iff T).mpr hk
-      have hnb : T.deficiency < ⊤ := (deficiency_lt_top_iff T).mpr hl.3
+      have hnb : T.deficiency < ⊤ := (deficiency_lt_top_iff T).mpr hl.finite_coker
       rw [← ENat.natCast_toNat hna.ne, ← ENat.natCast_toNat hnb.ne]
       have hi' : 0 ≤ (T.nullity.toNat : ℤ) - (T.deficiency.toNat : ℤ) := hi
       exact_mod_cast (by omega : T.deficiency.toNat ≤ T.nullity.toNat)
     · rw [(nullity_eq_top_iff T).mpr hk]; exact le_top
   · by_cases hk : FiniteDimensional 𝕜 T.ker
-    · have hfred : T.IsFredholm := ⟨hl.1, hl.2, hk, hl.3, hl.4⟩
+    · have hfred : T.IsFredholm :=
+        ⟨hl.isStrictMap, hl.isClosed_range, hk, hl.finite_coker, hl.closedComplemented_ker⟩
       have hna : T.nullity < ⊤ := (nullity_lt_top_iff T).mpr hk
-      have hnb : T.deficiency < ⊤ := (deficiency_lt_top_iff T).mpr hl.3
+      have hnb : T.deficiency < ⊤ := (deficiency_lt_top_iff T).mpr hl.finite_coker
       rw [← ENat.natCast_toNat hna.ne, ← ENat.natCast_toNat hnb.ne] at hle
       have hnat : T.deficiency.toNat ≤ T.nullity.toNat := by exact_mod_cast hle
       rw [extendedIndex_of_isFredholm hfred]
@@ -350,16 +358,16 @@ theorem isLowerSemiWeyl_iff_deficiency_le_nullity (T : E →L[𝕜] F) :
         omega
       have hr : (0 : ℝ) ≤ (T.index : ℝ) := by exact_mod_cast hi
       exact_mod_cast hr
-    · rw [(extendedIndex_eq_top_iff T).mpr ⟨hk, hl.3⟩]; exact le_top
+    · rw [(extendedIndex_eq_top_iff T).mpr ⟨hk, hl.finite_coker⟩]; exact le_top
 
 private lemma closedComplemented_map_equiv {K : Submodule 𝕜 E} (hK : K.ClosedComplemented)
     (e : E ≃L[𝕜] G) : (K.map (e : E →ₗ[𝕜] G)).ClosedComplemented := by
   obtain ⟨P, hP⟩ := hK
   let eK : K →L[𝕜] K.map (e : E →ₗ[𝕜] G) :=
     { toLinearMap := (e.toLinearEquiv.submoduleMap K).toLinearMap
-      cont := (e.continuous.comp continuous_subtype_val).subtype_mk _ }
+      cont := (e.continuous.comp continuous_subtypeVal).subtype_mk _ }
   refine ⟨eK.comp (P.comp (e.symm : G →L[𝕜] E)), fun x ↦ ?_⟩
-  obtain ⟨y, hy, hxy⟩ := x.2
+  obtain ⟨y, hy, hxy⟩ := x.property
   apply Subtype.ext
   have hyx : e.symm (x : G) = y := by rw [← hxy]; exact e.symm_apply_apply y
   change e (P (e.symm x)) = x
@@ -793,10 +801,8 @@ theorem mem_spectrum_iff_not_isInvertible {T : E →L[𝕜] E} {μ : 𝕜} :
   rw [hneg]
   refine not_congr ⟨fun ⟨u, hu⟩ ↦ ?_, fun ⟨e, he⟩ ↦ ?_⟩
   · rw [← hu]
-    have h1 : (↑u⁻¹ : E →L[𝕜] E) * (u : E →L[𝕜] E) = 1 := u.inv_mul
-    have h2 : (u : E →L[𝕜] E) * (↑u⁻¹ : E →L[𝕜] E) = 1 := u.mul_inv
-    exact ⟨ContinuousLinearEquiv.equivOfInverse (u : E →L[𝕜] E) (↑u⁻¹ : E →L[𝕜] E)
-      (fun x ↦ DFunLike.congr_fun h1 x) (fun y ↦ DFunLike.congr_fun h2 y), rfl⟩
+    exact ⟨ContinuousLinearEquiv.ofContinuousLinearMap (u : E →L[𝕜] E) (↑u⁻¹ : E →L[𝕜] E)
+      u.mul_inv u.inv_mul, rfl⟩
   · rw [← he]
     exact ⟨⟨(e : E →L[𝕜] E), (e.symm : E →L[𝕜] E), by ext; simp, by ext; simp⟩, rfl⟩
 
@@ -973,51 +979,6 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
 
-/-- Every orthonormal family in a separable inner product space has a countable index type. -/
-theorem countable_of_orthonormal_separableSpace [TopologicalSpace.SeparableSpace E] {ι : Type*}
-    {v : ι → E} (hv : Orthonormal 𝕜 v) : Countable ι := by
-  have hdisj : Pairwise fun i j : ι ↦
-      Disjoint (Metric.ball (v i) (1 / 2)) (Metric.ball (v j) (1 / 2)) := by
-    intro i j hij
-    rw [Set.disjoint_left]
-    intro x hxi hxj
-    rw [Metric.mem_ball] at hxi hxj
-    have hinner : ⟪v i, -v j⟫_𝕜 = 0 := by rw [inner_neg_right, hv.2 hij, neg_zero]
-    have hpyth := norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero (v i) (-v j) hinner
-    rw [norm_neg, hv.1 i, hv.1 j, ← sub_eq_add_neg] at hpyth
-    have hdist_sq : dist (v i) (v j) * dist (v i) (v j) = 2 := by
-      rw [dist_eq_norm]; linarith
-    have htri : dist (v i) (v j) ≤ dist (v i) x + dist x (v j) := dist_triangle _ _ _
-    have hlt : dist (v i) (v j) < 1 := by
-      rw [dist_comm (v i) x] at htri; linarith
-    nlinarith [dist_nonneg (x := v i) (y := v j)]
-  exact hdisj.countable_of_isOpen_disjoint (fun _ ↦ Metric.isOpen_ball)
-    (fun i ↦ ⟨v i, Metric.mem_ball_self (by norm_num)⟩)
-
-/-- Every infinite-dimensional separable Hilbert space admits a Hilbert basis indexed by `ℕ`. -/
-theorem exists_hilbertBasis_nat_of_separable_infinite [CompleteSpace E]
-    [TopologicalSpace.SeparableSpace E] (hinf : ¬ FiniteDimensional 𝕜 E) :
-    Nonempty (HilbertBasis ℕ 𝕜 E) := by
-  obtain ⟨w, b, -⟩ := exists_hilbertBasis 𝕜 E
-  have hcount : Countable w := countable_of_orthonormal_separableSpace b.orthonormal
-  have hw_inf : Infinite w := by
-    by_contra hnot
-    rw [not_infinite_iff_finite] at hnot
-    have : Fintype w := Fintype.ofFinite w
-    have hfin_span : FiniteDimensional 𝕜 (Submodule.span 𝕜 (Set.range b)) :=
-      FiniteDimensional.span_of_finite 𝕜 (Set.finite_range b)
-    have hcl : IsClosed (Submodule.span 𝕜 (Set.range b) : Set E) :=
-      Submodule.isClosed_of_finiteDimensional _
-    have hsp : Submodule.span 𝕜 (Set.range b) = ⊤ := by
-      rw [← hcl.submodule_topologicalClosure_eq]
-      exact b.dense_span
-    have : FiniteDimensional 𝕜 (⊤ : Submodule 𝕜 E) := hsp ▸ hfin_span
-    exact hinf (LinearEquiv.finiteDimensional (Submodule.topEquiv (R := 𝕜) (M := E)))
-  obtain ⟨e⟩ := nonempty_equiv_of_countable (α := ℕ) (β := w)
-  refine ⟨HilbertBasis.mk (b.orthonormal.comp e e.injective) ?_⟩
-  rw [Set.range_comp, e.surjective.range_eq, Set.image_univ]
-  exact b.dense_span.ge
-
 /-- Unitary classification of separable Hilbert spaces by their extended dimension in `ℕ∞`:
 if `E` and `F` are separable Hilbert spaces with
 `Cardinal.toENat (Module.rank 𝕜 E) = Cardinal.toENat (Module.rank 𝕜 F)`, then `E ≃ₗᵢ[𝕜] F`. -/
@@ -1039,10 +1000,7 @@ theorem nonempty_linearIsometryEquiv_of_toENat_rank_eq [CompleteSpace E] [Comple
         rw [← Module.finrank_eq_rank 𝕜 F]; simp
       rw [hE', hF'] at hrank
       exact_mod_cast hrank
-    let bE : OrthonormalBasis (Fin (Module.finrank 𝕜 E)) 𝕜 E := stdOrthonormalBasis 𝕜 E
-    let bF : OrthonormalBasis (Fin (Module.finrank 𝕜 F)) 𝕜 F := stdOrthonormalBasis 𝕜 F
-    exact ⟨bE.repr.trans ((LinearIsometryEquiv.piLpCongrLeft 2 𝕜 𝕜 (finCongr hfin)).trans
-      bF.repr.symm)⟩
+    exact (TauCeti.nonempty_linearIsometryEquiv_iff_finrank_eq (𝕜 := 𝕜)).mpr hfin
   · have htop : Cardinal.toENat (Module.rank 𝕜 E) = ⊤ :=
       Cardinal.toENat_eq_top.mpr (not_lt.mp (by rwa [Module.rank_lt_aleph0_iff]))
     have hF : ¬ FiniteDimensional 𝕜 F := by
@@ -1051,9 +1009,7 @@ theorem nonempty_linearIsometryEquiv_of_toENat_rank_eq [CompleteSpace E] [Comple
         Cardinal.toENat_lt_top.mpr (Module.rank_lt_aleph0 𝕜 F)
       rw [← hrank, htop] at hlt
       exact lt_irrefl _ hlt
-    obtain ⟨bE⟩ := exists_hilbertBasis_nat_of_separable_infinite (𝕜 := 𝕜) (E := E) hE
-    obtain ⟨bF⟩ := exists_hilbertBasis_nat_of_separable_infinite (𝕜 := 𝕜) (E := F) hF
-    exact ⟨bE.repr.trans bF.repr.symm⟩
+    exact TauCeti.nonempty_linearIsometryEquiv_of_separableSpace_of_not_finiteDimensional hE hF
 
 private lemma infinite_of_orthonormal_nat {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace 𝕜 V] {u : ℕ → V} (hu : Orthonormal 𝕜 u) : ¬ FiniteDimensional 𝕜 V := by
@@ -1061,7 +1017,7 @@ private lemma infinite_of_orthonormal_nat {V : Type*} [NormedAddCommGroup V]
   have hli := hu.linearIndependent
   have hle := hli.cardinal_lift_le_rank
   have hlt : Module.rank 𝕜 V < Cardinal.aleph0 := Module.rank_lt_aleph0 𝕜 V
-  have hlt' : Cardinal.lift.{0} (Module.rank 𝕜 V) < Cardinal.aleph0 := by simpa using hlt
+  have hlt' : Cardinal.lift.{0} (Module.rank 𝕜 V) < Cardinal.aleph0 := by simp
   have hge : Cardinal.aleph0 ≤ Cardinal.lift.{0} (Module.rank 𝕜 V) := by
     simpa using hle
   exact hge.not_gt hlt'
@@ -1072,7 +1028,8 @@ theorem exists_closed_submodule_toENat_rank_eq_and_infinite_orthogonal [Complete
     [TopologicalSpace.SeparableSpace E] (hinf : ¬ FiniteDimensional 𝕜 E) (d : ℕ∞) :
     ∃ M : Submodule 𝕜 E, IsClosed (M : Set E) ∧
       Cardinal.toENat (Module.rank 𝕜 M) = d ∧ ¬ FiniteDimensional 𝕜 Mᗮ := by
-  obtain ⟨b⟩ := exists_hilbertBasis_nat_of_separable_infinite (𝕜 := 𝕜) (E := E) hinf
+  obtain ⟨b⟩ :=
+    (TauCeti.nonempty_hilbertBasis_nat_iff (𝕜 := 𝕜) (E := E)).mpr ⟨inferInstance, hinf⟩
   cases d with
   | top =>
     let S : Submodule 𝕜 E := Submodule.span 𝕜 (Set.range fun k : ℕ ↦ b (2 * k))
@@ -1102,10 +1059,10 @@ theorem exists_closed_submodule_toENat_rank_eq_and_infinite_orthogonal [Complete
     refine ⟨M, hM_closed, ?_, infinite_of_orthonormal_nat huO⟩
     exact Cardinal.toENat_eq_top.mpr (not_lt.mp (by rwa [Module.rank_lt_aleph0_iff]))
   | coe n =>
-    let M : Submodule 𝕜 E := Submodule.span 𝕜 (Set.range fun i : Fin n ↦ b i.1)
+    let M : Submodule 𝕜 E := Submodule.span 𝕜 (Set.range fun i : Fin n ↦ b i.val)
     have : FiniteDimensional 𝕜 M := FiniteDimensional.span_of_finite 𝕜 (Set.finite_range _)
     have hM_closed : IsClosed (M : Set E) := Submodule.isClosed_of_finiteDimensional M
-    have hli : LinearIndependent 𝕜 (fun i : Fin n ↦ b i.1) :=
+    have hli : LinearIndependent 𝕜 (fun i : Fin n ↦ b i.val) :=
       (b.orthonormal.comp Fin.val Fin.val_injective).linearIndependent
     have hrankM : Module.finrank 𝕜 M = n := by
       rw [finrank_span_eq_card hli, Fintype.card_fin]
@@ -1115,7 +1072,7 @@ theorem exists_closed_submodule_toENat_rank_eq_and_infinite_orthogonal [Complete
       have hsub : M ≤ (Submodule.span 𝕜 {b (n + k)})ᗮ := by
         rw [Submodule.span_le]
         rintro _ ⟨i, rfl⟩
-        change b i.1 ∈ (Submodule.span 𝕜 {b (n + k)})ᗮ
+        change b i.val ∈ (Submodule.span 𝕜 {b (n + k)})ᗮ
         rw [Submodule.mem_orthogonal_singleton_iff_inner_left]
         exact b.orthonormal.2 (by omega)
       have h0 : ⟪b (n + k), x⟫_𝕜 = 0 :=
@@ -1230,7 +1187,7 @@ theorem exists_orthonormal_seq_pairwise_ortho_apply_of_not_isCompactOperator {T 
       Pairwise (fun i j ↦ ⟪T (u i), T (u j)⟫_𝕜 = 0) ∧ ∀ i, δ ≤ ‖T (u i)‖ }
   have hinit : Data 0 := ⟨Fin.elim0, ⟨fun i ↦ i.elim0, fun i ↦ i.elim0⟩, fun i ↦ i.elim0,
     fun i ↦ i.elim0⟩
-  have hnext : ∀ n (d : Data n), ∃ d' : Data (n + 1), ∀ i : Fin n, d'.1 i.castSucc = d.1 i := by
+  have hnext : ∀ n (d : Data n), ∃ d' : Data (n + 1), ∀ i : Fin n, d'.val i.castSucc = d.val i := by
     intro n ⟨u, hu_ortho, hu_Tortho, hu_ge⟩
     let V : Submodule 𝕜 E :=
       Submodule.span 𝕜 (Set.range u) ⊔
@@ -1283,27 +1240,27 @@ theorem exists_orthonormal_seq_pairwise_ortho_apply_of_not_isCompactOperator {T 
         (fun i ↦ by rw [hv_cast]; exact hu_ge i) k
   let seq : ∀ n : ℕ, Data n :=
     fun n ↦ Nat.recOn n hinit fun k prev ↦ Classical.choose (hnext k prev)
-  let e : ℕ → E := fun k ↦ (seq (k + 1)).1 (Fin.last k)
-  have he_agree : ∀ n (i : Fin n), (seq n).1 i = e i.1 := fun n ↦
+  let e : ℕ → E := fun k ↦ (seq (k + 1)).val (Fin.last k)
+  have he_agree : ∀ n (i : Fin n), (seq n).val i = e i.val := fun n ↦
     Nat.recOn n (fun i ↦ i.elim0) fun k ih i ↦ Fin.lastCases rfl
       (fun j ↦ by rw [Classical.choose_spec (hnext k (seq k)) j, ih j]; rfl) i
   refine ⟨δ, hδ, e, ⟨fun k ↦ ?_, fun m n hmn ↦ ?_⟩, fun m n hmn ↦ ?_, fun k ↦ ?_⟩
-  · simpa [e] using (seq (k + 1)).2.1.1 (Fin.last k)
+  · simpa [e] using (seq (k + 1)).property.1.1 (Fin.last k)
   · let N := max m n + 1
     have hm : m < N := Nat.lt_succ_of_le (le_max_left m n)
     have hn : n < N := Nat.lt_succ_of_le (le_max_right m n)
-    have h : ⟪(seq N).1 ⟨m, hm⟩, (seq N).1 ⟨n, hn⟩⟫_𝕜 = 0 :=
-      (seq N).2.1.2 (i := ⟨m, hm⟩) (j := ⟨n, hn⟩) (by simpa [Fin.ext_iff] using hmn)
+    have h : ⟪(seq N).val ⟨m, hm⟩, (seq N).val ⟨n, hn⟩⟫_𝕜 = 0 :=
+      (seq N).property.1.2 (i := ⟨m, hm⟩) (j := ⟨n, hn⟩) (by simpa [Fin.ext_iff] using hmn)
     rw [he_agree N ⟨m, hm⟩, he_agree N ⟨n, hn⟩] at h
     exact h
   · let N := max m n + 1
     have hm : m < N := Nat.lt_succ_of_le (le_max_left m n)
     have hn : n < N := Nat.lt_succ_of_le (le_max_right m n)
-    have h : ⟪T ((seq N).1 ⟨m, hm⟩), T ((seq N).1 ⟨n, hn⟩)⟫_𝕜 = 0 :=
-      (seq N).2.2.1 (i := ⟨m, hm⟩) (j := ⟨n, hn⟩) (by simpa [Fin.ext_iff] using hmn)
+    have h : ⟪T ((seq N).val ⟨m, hm⟩), T ((seq N).val ⟨n, hn⟩)⟫_𝕜 = 0 :=
+      (seq N).property.2.1 (i := ⟨m, hm⟩) (j := ⟨n, hn⟩) (by simpa [Fin.ext_iff] using hmn)
     rw [he_agree N ⟨m, hm⟩, he_agree N ⟨n, hn⟩] at h
     exact h
-  · simpa [e] using (seq (k + 1)).2.2.2 (Fin.last k)
+  · simpa [e] using (seq (k + 1)).property.2.2 (Fin.last k)
 
 /-- Between Hilbert spaces, a bounded linear operator is compact if and only if it is strictly
 singular. -/
@@ -1350,7 +1307,8 @@ theorem isCompactOperator_iff_isStrictlySingular (T : E →L[𝕜] F) :
     nlinarith [norm_nonneg (T (∑ i ∈ c.support, c i • e i)),
       mul_nonneg hδ.le (norm_nonneg (∑ i ∈ c.support, c i • e i))]
   exact closure_minimal hspan
-    (isClosed_le (continuous_const.mul continuous_norm) (continuous_norm.comp T.continuous)) x.2
+    (isClosed_le (continuous_const.mul continuous_norm)
+        (continuous_norm.comp T.continuous)) x.property
 
 end NonCompactHilbert
 

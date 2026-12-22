@@ -33,6 +33,11 @@ target complex and the Smith `(τ, σ)` transfer-obstruction zig-zag. We also pr
   concrete `p = 3, n = 2, M = 1` witness instantiations.
 - `ZMod.exists_equivariant_labeling_no_chain_at_threshold`: sharpness witness at `M = n` and
   `α = fun _ ↦ 1` (`∑ j, α j = n`) for every prime `p` and `n ≥ 1`.
+
+## References
+
+* Saeed Shaebani, *Concerning Two Conjectures of Frick and Jafari*, arXiv:2206.00836 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -126,28 +131,29 @@ abbrev SignedPoset (p n : ℕ) : Type :=
 
 /-- The `ZMod p`-shift action on `ZMod.SignedPoset p n`. -/
 def signedPosetShift {p n : ℕ} (g : ZMod p) (x : SignedPoset p n) : SignedPoset p n :=
-  ⟨signedShift g x.1, let ⟨i, hi⟩ := x.2; ⟨i, (isSome_signedShift g x.1 i).symm ▸ hi⟩⟩
+  ⟨signedShift g x.val, let ⟨i, hi⟩ := x.property; ⟨i, (isSome_signedShift g x.val i).symm ▸ hi⟩⟩
 
 /-- Unfolding equation for `ZMod.signedPosetShift`. -/
 lemma signedPosetShift_def {p n : ℕ} (g : ZMod p) (x : SignedPoset p n) :
     signedPosetShift g x =
-      ⟨signedShift g x.1, let ⟨i, hi⟩ := x.2; ⟨i, (isSome_signedShift g x.1 i).symm ▸ hi⟩⟩ :=
+      ⟨signedShift g x.val, let ⟨i, hi⟩ :=
+          x.property; ⟨i, (isSome_signedShift g x.val i).symm ▸ hi⟩⟩ :=
   rfl
 
 @[simp, grind =]
 lemma coe_signedPosetShift {p n : ℕ} (g : ZMod p) (x : SignedPoset p n) :
-    (signedPosetShift g x).1 = signedShift g x.1 :=
+    (signedPosetShift g x).val = signedShift g x.val :=
   rfl
 
 @[simp]
 lemma signedPosetShift_zero {p n : ℕ} (x : SignedPoset p n) :
     signedPosetShift 0 x = x := by
-  ext1; exact signedShift_zero x.1
+  ext1; exact signedShift_zero x.val
 
 /-- Additive action law for `ZMod.signedPosetShift`. -/
 lemma signedPosetShift_add {p n : ℕ} (g h : ZMod p) (x : SignedPoset p n) :
     signedPosetShift (g + h) x = signedPosetShift g (signedPosetShift h x) := by
-  ext1; exact signedShift_add g h x.1
+  ext1; exact signedShift_add g h x.val
 
 end SignedVectors
 
@@ -160,37 +166,37 @@ section TargetAndSmith
 private noncomputable def joinToSignedPoset {p n : ℕ} (S : ZMod.JoinPoset p n) :
     ZMod.SignedPoset p n := by
   classical
-  refine ⟨fun i ↦ if h : ∃ a : ZMod p, (i, a) ∈ S.1 then some h.choose else none, ?_⟩
-  rcases S.2.1 with ⟨⟨i₀, a₀⟩, hmem⟩
-  exact ⟨i₀, by simp [show ∃ a : ZMod p, (i₀, a) ∈ S.1 from ⟨a₀, hmem⟩]⟩
+  refine ⟨fun i ↦ if h : ∃ a : ZMod p, (i, a) ∈ S.val then some h.choose else none, ?_⟩
+  rcases S.property.1 with ⟨⟨i₀, a₀⟩, hmem⟩
+  exact ⟨i₀, by simp [show ∃ a : ZMod p, (i₀, a) ∈ S.val from ⟨a₀, hmem⟩]⟩
 
 private lemma joinToSignedPoset_eq_some_iff {p n : ℕ} (S : ZMod.JoinPoset p n)
     (i : Fin n) (a : ZMod p) :
-    (joinToSignedPoset S).1 i = some a ↔ (i, a) ∈ S.1 := by
+    (joinToSignedPoset S).val i = some a ↔ (i, a) ∈ S.val := by
   classical
   simp only [joinToSignedPoset]
   split_ifs with hex
   · simp only [Option.some.injEq]
     exact ⟨fun h ↦ h ▸ hex.choose_spec,
-      fun hmem ↦ S.2.2 (i, hex.choose) hex.choose_spec (i, a) hmem rfl⟩
+      fun hmem ↦ S.property.2 (i, hex.choose) hex.choose_spec (i, a) hmem rfl⟩
   · simp only [false_iff]; exact fun hmem ↦ hex ⟨a, hmem⟩
 
 private lemma signedLe_joinToSignedPoset_of_subset {p n : ℕ} {S₁ S₂ : ZMod.JoinPoset p n}
-    (hsub : S₁.1 ⊆ S₂.1) :
-    ZMod.SignedLe (joinToSignedPoset S₁).1 (joinToSignedPoset S₂).1 := fun i a h₁ ↦ by
+    (hsub : S₁.val ⊆ S₂.val) :
+    ZMod.SignedLe (joinToSignedPoset S₁).val (joinToSignedPoset S₂).val := fun i a h₁ ↦ by
   rw [joinToSignedPoset_eq_some_iff] at h₁ ⊢; exact hsub h₁
 
 private lemma joinToSignedPoset_shiftJoinPoset {p n : ℕ} (g : ZMod p) (S : ZMod.JoinPoset p n) :
     joinToSignedPoset (ZMod.shiftJoinPoset g S) =
       ZMod.signedPosetShift g (joinToSignedPoset S) := by
   ext1; funext i
-  cases h : (ZMod.signedPosetShift g (joinToSignedPoset S)).1 i with
+  cases h : (ZMod.signedPosetShift g (joinToSignedPoset S)).val i with
   | none =>
-    cases h' : (joinToSignedPoset (ZMod.shiftJoinPoset g S)).1 i with
+    cases h' : (joinToSignedPoset (ZMod.shiftJoinPoset g S)).val i with
     | none => rfl
     | some b =>
       rw [joinToSignedPoset_eq_some_iff, ZMod.mem_shiftJoinPoset_iff] at h'
-      have hsome : (joinToSignedPoset S).1 i = some (b - g) :=
+      have hsome : (joinToSignedPoset S).val i = some (b - g) :=
         (joinToSignedPoset_eq_some_iff S i (b - g)).mpr h'
       simp [hsome] at h
   | some b =>
@@ -384,13 +390,13 @@ private lemma altTerm_comp_perm {p M : ℕ} [NeZero p] {α : Fin M → ℕ} {k :
     rw [altTerm, dite_eq_right hinj', altTerm, dite_eq_right hinj, smul_zero]
 
 private lemma altTerm_strictMono {p M : ℕ} [NeZero p] {α : Fin M → ℕ} {k : ℕ}
-    (u : OrderedTargetSimplex p M α k) : altTerm α u.1 u.2.2 = Finsupp.single u 1 := by
+    (u : OrderedTargetSimplex p M α k) : altTerm α u.val u.property.2 = Finsupp.single u 1 := by
   classical
-  have hinj : Function.Injective u.1 := fun a b h ↦ u.2.1.injective (congrArg vlKey h)
-  have hsort : Tuple.sort (vlKey ∘ u.1) = 1 :=
-    Tuple.sort_eq_refl_iff_monotone.mpr u.2.1.monotone
+  have hinj : Function.Injective u.val := fun a b h ↦ u.property.1.injective (congrArg vlKey h)
+  have hsort : Tuple.sort (vlKey ∘ u.val) = 1 :=
+    Tuple.sort_eq_refl_iff_monotone.mpr u.property.1.monotone
   rw [altTerm, dite_eq_left hinj]
-  have hs1 : ((Tuple.sort (vlKey ∘ u.1)).sign : ZMod p) = 1 := by rw [hsort]; simp
+  have hs1 : ((Tuple.sort (vlKey ∘ u.val)).sign : ZMod p) = 1 := by rw [hsort]; simp
   rw [hs1, one_smul]
   congr 1; exact Subtype.ext (funext fun r ↦ by simp [sortedTargetSimplex, hsort])
 
@@ -422,7 +428,7 @@ private lemma bdryL_altTerm {p M : ℕ} [NeZero p] {α : Fin M → ℕ} {k : ℕ
         ((hπf m₁).symm.trans ((congrArg (σ r).succAbove hm).trans (hπf m₂))))
     let π : Equiv.Perm (Fin (k + 1)) := Equiv.ofBijective πf
       (Finite.injective_iff_bijective.mp hπ_inj)
-    have hcomp_π : (f ∘ (σ r).succAbove) ∘ π = u₀.1 ∘ r.succAbove :=
+    have hcomp_π : (f ∘ (σ r).succAbove) ∘ π = u₀.val ∘ r.succAbove :=
       funext fun m ↦ congrArg f (hπf m)
     have hsign_π : (π.sign : ZMod p) * (-1 : ZMod p) ^ (σ r : ℕ) =
         (σ.sign : ZMod p) * (-1 : ZMod p) ^ (r : ℕ) := by
@@ -454,8 +460,8 @@ private lemma bdryL_altTerm {p M : ℕ} [NeZero p] {α : Fin M → ℕ} {k : ℕ
             ext y; simp only [Finset.mem_image, Finset.mem_univ, true_and, Function.comp_apply]
             exact ⟨fun ⟨a, ha⟩ ↦ ⟨π a, ha⟩, fun ⟨b, hb⟩ ↦ ⟨π.symm b, by simpa using hb⟩⟩
           exact himg ▸ hface_sub f hf (σ r)) =
-          altTerm α (ZMod.simpFace orderedTargetPred_face r u₀).1
-            (ZMod.simpFace orderedTargetPred_face r u₀).2.2 := by congr 1
+          altTerm α (ZMod.simpFace orderedTargetPred_face r u₀).val
+            (ZMod.simpFace orderedTargetPred_face r u₀).property.2 := by congr 1
       rw [heq_alt, h2] at h1
       calc
         altTerm α (f ∘ (σ r).succAbove) (hface_sub f hf (σ r))
@@ -500,8 +506,8 @@ private lemma bdryL_altTerm {p M : ℕ} [NeZero p] {α : Fin M → ℕ} {k : ℕ
         hne' (h (by simp [Function.comp_apply, ha', hb', hab]))
       rw [altTerm, dite_eq_right hninj', smul_zero]
     rw [hrest, add_zero]
-    let a' : Fin (k + 1) := ⟨a.1, by omega⟩
-    let b' : Fin (k + 1) := ⟨b.1 - 1, by omega⟩
+    let a' : Fin (k + 1) := ⟨a.val, by omega⟩
+    let b' : Fin (k + 1) := ⟨b.val - 1, by omega⟩
     have ha'b' : a' ≤ b' := by rw [Fin.le_iff_val_le_val]; dsimp [a', b']; omega
     let σ : Equiv.Perm (Fin (k + 1)) := Fin.cycleIcc a' b'
     have hface : f ∘ a.succAbove = (f ∘ b.succAbove) ∘ σ := by
@@ -513,13 +519,13 @@ private lemma bdryL_altTerm {p M : ℕ} [NeZero p] {α : Fin M → ℕ} {k : ℕ
       · rcases lt_trichotomy m b' with hmb | rfl | hmb
         · have hle1 : a ≤ m.castSucc := by rw [Fin.le_iff_val_le_val]; exact hma
           have hm1 : (m + 1).castSucc < b := by
-            have hm1v : (m + 1 : Fin (k + 1)).1 = m.1 + 1 :=
+            have hm1v : (m + 1 : Fin (k + 1)).val = m.val + 1 :=
               Fin.val_add_one_of_lt (lt_of_lt_of_le hmb (Fin.le_last _))
             rw [Fin.lt_def] at hmb ⊢; dsimp [b'] at hmb; rw [Fin.val_castSucc, hm1v]; omega
           rw [Fin.cycleIcc_of_ge_of_lt hma hmb, Fin.succAbove_of_le_castSucc _ _ hle1,
             Fin.succAbove_of_castSucc_lt _ _ hm1]
           exact congrArg f (Fin.ext (by
-            have : (m + 1 : Fin (k + 1)).1 = m.1 + 1 :=
+            have : (m + 1 : Fin (k + 1)).val = m.val + 1 :=
               Fin.val_add_one_of_lt (lt_of_lt_of_le hmb (Fin.le_last _))
             simp [this]))
         · have hle_a : a ≤ b'.castSucc := by rw [Fin.le_iff_val_le_val]; dsimp [b']; omega
@@ -547,25 +553,25 @@ private lemma bdryL_altTerm {p M : ℕ} [NeZero p] {α : Fin M → ℕ} {k : ℕ
           Fin.sign_cycleIcc_of_le ha'b']
         push_cast; congr 1; simp [a', b']; omega
       rw [hsign, ← pow_add, show (a : ℕ) + ((b : ℕ) - (a : ℕ) - 1) = (b : ℕ) - 1 by omega]
-      obtain ⟨m, hm⟩ : ∃ m, (b : ℕ) = m + 1 := ⟨b.1 - 1, by omega⟩
+      obtain ⟨m, hm⟩ : ∃ m, (b : ℕ) = m + 1 := ⟨b.val - 1, by omega⟩
       rw [hm, Nat.add_sub_cancel, pow_succ]; ring
     rw [halt_eq, smul_smul, ← add_smul, hpow, zero_smul]
 
 private noncomputable def shiftL {p M : ℕ} [NeZero p] (α : Fin M → ℕ) (g : ZMod p) (k : ℕ) :
     ChainL p M α k →ₗ[ZMod p] ChainL p M α k :=
   Finsupp.linearCombination (ZMod p) fun u ↦
-    altTerm α (shiftVL g ∘ u.1) (by
-      have himg : Finset.univ.image (shiftVL g ∘ u.1) =
-          (Finset.univ.image u.1).image (shiftVL g) := by ext y; simp [Finset.mem_image]
-      exact himg ▸ isTargetSimplex_shift g u.2.2)
+    altTerm α (shiftVL g ∘ u.val) (by
+      have himg : Finset.univ.image (shiftVL g ∘ u.val) =
+          (Finset.univ.image u.val).image (shiftVL g) := by ext y; simp [Finset.mem_image]
+      exact himg ▸ isTargetSimplex_shift g u.property.2)
 
 private lemma shiftL_single {p M : ℕ} [NeZero p] {α : Fin M → ℕ} (g : ZMod p) {k : ℕ}
     (u : OrderedTargetSimplex p M α k) (c : ZMod p) :
     shiftL α g k (Finsupp.single u c) =
-      c • altTerm α (shiftVL g ∘ u.1) (by
-        have himg : Finset.univ.image (shiftVL g ∘ u.1) =
-            (Finset.univ.image u.1).image (shiftVL g) := by ext y; simp [Finset.mem_image]
-        exact himg ▸ isTargetSimplex_shift g u.2.2) := by
+      c • altTerm α (shiftVL g ∘ u.val) (by
+        have himg : Finset.univ.image (shiftVL g ∘ u.val) =
+            (Finset.univ.image u.val).image (shiftVL g) := by ext y; simp [Finset.mem_image]
+        exact himg ▸ isTargetSimplex_shift g u.property.2) := by
   simp [shiftL]
 
 private lemma shiftL_altTerm {p M : ℕ} [NeZero p] {α : Fin M → ℕ} (g : ZMod p) {k : ℕ}
@@ -595,9 +601,9 @@ private lemma shiftL_zero {p M : ℕ} [NeZero p] (α : Fin M → ℕ) (k : ℕ) 
   | zero => simp
   | add x₁ x₂ hx₁ hx₂ => simp [map_add, hx₁, hx₂]
   | single u c =>
-    have h0 : shiftVL (0 : ZMod p) ∘ u.1 = u.1 := funext fun r ↦ Prod.ext (zero_add _) rfl
+    have h0 : shiftVL (0 : ZMod p) ∘ u.val = u.val := funext fun r ↦ Prod.ext (zero_add _) rfl
     rw [shiftL_single]
-    rw [show altTerm α (shiftVL (0 : ZMod p) ∘ u.1) _ = altTerm α u.1 u.2.2 by congr 1,
+    rw [show altTerm α (shiftVL (0 : ZMod p) ∘ u.val) _ = altTerm α u.val u.property.2 by congr 1,
       altTerm_strictMono, Finsupp.smul_single_one]
 
 private lemma shiftL_add {p M : ℕ} [NeZero p] (α : Fin M → ℕ) (g h : ZMod p) (k : ℕ)
@@ -608,8 +614,8 @@ private lemma shiftL_add {p M : ℕ} [NeZero p] (α : Fin M → ℕ) (g h : ZMod
   | single u c =>
     rw [shiftL_single, shiftL_single, map_smul, shiftL_altTerm]
     congr 1
-    exact (show altTerm α (shiftVL (g + h) ∘ u.1) _ =
-      altTerm α (shiftVL g ∘ shiftVL h ∘ u.1) _ by
+    exact (show altTerm α (shiftVL (g + h) ∘ u.val) _ =
+      altTerm α (shiftVL g ∘ shiftVL h ∘ u.val) _ by
       congr 1; funext r; simp [shiftVL, add_assoc])
 
 private lemma bdryL_shiftL {p M : ℕ} [NeZero p] (α : Fin M → ℕ) (g : ZMod p) (k : ℕ)
@@ -662,61 +668,61 @@ private lemma augL_tauL {p M : ℕ} [NeZero p] (α : Fin M → ℕ) (x : ChainL 
 
 private def orbSimplex {p M : ℕ} [NeZero p] {α : Fin M → ℕ} {k : ℕ} (g : ZMod p)
     (u : OrderedTargetSimplex p M α k) : OrderedTargetSimplex p M α k :=
-  sortedTargetSimplex α (shiftVL g ∘ u.1)
-    ((shiftVL_injective g).comp fun _ _ hab ↦ u.2.1.injective (congrArg vlKey hab))
+  sortedTargetSimplex α (shiftVL g ∘ u.val)
+    ((shiftVL_injective g).comp fun _ _ hab ↦ u.property.1.injective (congrArg vlKey hab))
     (by
-      have himg : Finset.univ.image (shiftVL g ∘ u.1) =
-          (Finset.univ.image u.1).image (shiftVL g) := by ext y; simp [Finset.mem_image]
-      exact himg ▸ isTargetSimplex_shift g u.2.2)
+      have himg : Finset.univ.image (shiftVL g ∘ u.val) =
+          (Finset.univ.image u.val).image (shiftVL g) := by ext y; simp [Finset.mem_image]
+      exact himg ▸ isTargetSimplex_shift g u.property.2)
 
 private def orbSign {p M : ℕ} [NeZero p] {α : Fin M → ℕ} {k : ℕ} (g : ZMod p)
     (u : OrderedTargetSimplex p M α k) : ZMod p := by
   classical
-  exact ((Tuple.sort (vlKey ∘ (shiftVL g ∘ u.1))).sign : ZMod p)
+  exact ((Tuple.sort (vlKey ∘ (shiftVL g ∘ u.val))).sign : ZMod p)
 
 private lemma orbSimplex_supp {p M : ℕ} [NeZero p] {α : Fin M → ℕ} {k : ℕ} (g : ZMod p)
     (u : OrderedTargetSimplex p M α k) :
-    Finset.univ.image (orbSimplex g u).1 = (Finset.univ.image u.1).image (shiftVL g) := by
+    Finset.univ.image (orbSimplex g u).val = (Finset.univ.image u.val).image (shiftVL g) := by
   classical
   ext y; simp only [orbSimplex, sortedTargetSimplex, Finset.mem_image, Finset.mem_univ, true_and,
     Function.comp_apply]
-  let σ := Tuple.sort (vlKey ∘ (shiftVL g ∘ u.1))
-  exact ⟨fun ⟨a, ha⟩ ↦ ⟨u.1 (σ a), ⟨σ a, rfl⟩, ha⟩,
+  let σ := Tuple.sort (vlKey ∘ (shiftVL g ∘ u.val))
+  exact ⟨fun ⟨a, ha⟩ ↦ ⟨u.val (σ a), ⟨σ a, rfl⟩, ha⟩,
     fun ⟨_, ⟨a, rfl⟩, ha⟩ ↦ ⟨σ.symm a, by rw [Equiv.apply_symm_apply]; exact ha⟩⟩
 
 private lemma orderedTargetSimplex_ext_supp {p M : ℕ} [NeZero p] {α : Fin M → ℕ} {k : ℕ}
     {u₁ u₂ : OrderedTargetSimplex p M α k}
-    (heq : Finset.univ.image u₁.1 = Finset.univ.image u₂.1) : u₁ = u₂ := by
+    (heq : Finset.univ.image u₁.val = Finset.univ.image u₂.val) : u₁ = u₂ := by
   classical
-  have himg : Finset.univ.image (vlKey ∘ u₁.1) = Finset.univ.image (vlKey ∘ u₂.1) := by
+  have himg : Finset.univ.image (vlKey ∘ u₁.val) = Finset.univ.image (vlKey ∘ u₂.val) := by
     simpa [Finset.image_image] using congrArg (Finset.image vlKey) heq
-  have hfn : ∀ r : Fin (k + 1), vlKey (u₁.1 r) = vlKey (u₂.1 r) := by
+  have hfn : ∀ r : Fin (k + 1), vlKey (u₁.val r) = vlKey (u₂.val r) := by
     have hlt_cnt : ∀ (u : OrderedTargetSimplex p M α k) (r : Fin (k + 1)),
-        ((Finset.univ.image (vlKey ∘ u.1)).filter (· < vlKey (u.1 r))).card = r.1 := by
+        ((Finset.univ.image (vlKey ∘ u.val)).filter (· < vlKey (u.val r))).card = r.val := by
       intro u r
-      have hf : (Finset.univ.image (vlKey ∘ u.1)).filter (· < vlKey (u.1 r)) =
-          (Finset.univ.filter (· < r)).image (vlKey ∘ u.1) := by
+      have hf : (Finset.univ.image (vlKey ∘ u.val)).filter (· < vlKey (u.val r)) =
+          (Finset.univ.filter (· < r)).image (vlKey ∘ u.val) := by
         ext x; simp only [Finset.mem_filter, Finset.mem_image, Finset.mem_univ, true_and,
           Function.comp_apply]
         constructor
-        · rintro ⟨⟨a, rfl⟩, hlt⟩; exact ⟨a, u.2.1.lt_iff_lt.mp hlt, rfl⟩
-        · rintro ⟨a, hlt, rfl⟩; exact ⟨⟨a, rfl⟩, u.2.1 hlt⟩
-      have hlt_fin : (Finset.univ.filter (· < r)).card = r.1 := by
+        · rintro ⟨⟨a, rfl⟩, hlt⟩; exact ⟨a, u.property.1.lt_iff_lt.mp hlt, rfl⟩
+        · rintro ⟨a, hlt, rfl⟩; exact ⟨⟨a, rfl⟩, u.property.1 hlt⟩
+      have hlt_fin : (Finset.univ.filter (· < r)).card = r.val := by
         have him : Finset.univ.filter (· < r) =
-            (Finset.range r.1).attach.image fun m ↦
-              (⟨m.1, lt_trans (Finset.mem_range.mp m.2) r.2⟩ : Fin (k + 1)) := by
+            (Finset.range r.val).attach.image fun m ↦
+              (⟨m.val, lt_trans (Finset.mem_range.mp m.property) r.isLt⟩ : Fin (k + 1)) := by
           ext a; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
             Finset.mem_attach, Subtype.exists, Finset.mem_range]
-          exact ⟨fun hlt ↦ ⟨a.1, hlt, Fin.ext rfl⟩,
+          exact ⟨fun hlt ↦ ⟨a.val, hlt, Fin.ext rfl⟩,
             fun ⟨m, hm, hma⟩ ↦ by subst hma; exact hm⟩
         rw [him, Finset.card_image_of_injective _ fun _ _ h ↦ Subtype.ext (congrArg Fin.val h),
           Finset.card_attach, Finset.card_range]
-      rw [hf, Finset.card_image_of_injective _ u.2.1.injective, hlt_fin]
+      rw [hf, Finset.card_image_of_injective _ u.property.1.injective, hlt_fin]
     intro r
-    have hmem1 : vlKey (u₁.1 r) ∈ Finset.univ.image (vlKey ∘ u₂.1) :=
-      himg ▸ Finset.mem_image_of_mem (vlKey ∘ u₁.1) (Finset.mem_univ r)
+    have hmem1 : vlKey (u₁.val r) ∈ Finset.univ.image (vlKey ∘ u₂.val) :=
+      himg ▸ Finset.mem_image_of_mem (vlKey ∘ u₁.val) (Finset.mem_univ r)
     rcases Finset.mem_image.mp hmem1 with ⟨s, _, hs⟩
-    have hcs : s.1 = r.1 := by
+    have hcs : s.val = r.val := by
       have h1 := hlt_cnt u₁ r
       have h2 := hlt_cnt u₂ s
       rw [himg, ← hs] at h1
@@ -745,17 +751,17 @@ private lemma orbSimplex_free {p M : ℕ} [Fact p.Prime] {α : Fin M → ℕ}
     have := congrArg (orbSimplex (-g₂)) heq
     rwa [← orbSimplex_add, ← orbSimplex_add, neg_add_cancel, orbSimplex_zero,
       add_comm (-g₂), ← sub_eq_add_neg] at this
-  have hsupp := congrArg (fun w ↦ Finset.univ.image w.1) hfix
+  have hsupp := congrArg (fun w ↦ Finset.univ.image w.val) hfix
   rw [orbSimplex_supp] at hsupp
-  exact no_fixed_point_target hα_lt ⟨u.1 0, Finset.mem_image_of_mem _ (Finset.mem_univ 0)⟩
-    u.2.2 hg hsupp
+  exact no_fixed_point_target hα_lt ⟨u.val 0, Finset.mem_image_of_mem _ (Finset.mem_univ 0)⟩
+    u.property.2 hg hsupp
 
 private lemma shiftL_single_eq {p M : ℕ} [NeZero p] {α : Fin M → ℕ} {k : ℕ} (g : ZMod p)
     (u : OrderedTargetSimplex p M α k) (c : ZMod p) :
     shiftL α g k (Finsupp.single u c) = (c * orbSign g u) • Finsupp.single (orbSimplex g u) 1 := by
   classical
-  have hinj : Function.Injective (shiftVL g ∘ u.1) :=
-    (shiftVL_injective g).comp fun _ _ hab ↦ u.2.1.injective (congrArg vlKey hab)
+  have hinj : Function.Injective (shiftVL g ∘ u.val) :=
+    (shiftVL_injective g).comp fun _ _ hab ↦ u.property.1.injective (congrArg vlKey hab)
   rw [shiftL_single, altTerm, dite_eq_left hinj, smul_smul]; rfl
 
 private lemma orbSign_zero {p M : ℕ} [NeZero p] {α : Fin M → ℕ} {k : ℕ}
@@ -775,7 +781,7 @@ private lemma orbSign_add {p M : ℕ} [NeZero p] {α : Fin M → ℕ} {k : ℕ}
 private lemma orbSign_sq {p M : ℕ} [NeZero p] {α : Fin M → ℕ} {k : ℕ} (g : ZMod p)
     (u : OrderedTargetSimplex p M α k) : orbSign g u * orbSign g u = 1 := by
   classical
-  exact sign_sq_zmod p (Tuple.sort (vlKey ∘ (shiftVL g ∘ u.1)))
+  exact sign_sq_zmod p (Tuple.sort (vlKey ∘ (shiftVL g ∘ u.val)))
 
 private lemma shiftL_apply_orb {p M : ℕ} [NeZero p] {α : Fin M → ℕ} {k : ℕ} (g : ZMod p)
     (x : ChainL p M α k) (u : OrderedTargetSimplex p M α k) :
@@ -825,7 +831,8 @@ private lemma orbRep_orbSimplex {p M : ℕ} [NeZero p] {α : Fin M → ℕ} {k :
       {s : Finset (OrderedTargetSimplex p M α k) // s.Nonempty}) =
       ⟨Finset.univ.image (fun h : ZMod p ↦ orbSimplex h u), orbSet_nonempty u⟩ :=
     Subtype.ext horb
-  exact congrArg (fun S : {s : Finset (OrderedTargetSimplex p M α k) // s.Nonempty} ↦ S.2.choose)
+  exact congrArg (fun S : {s : Finset
+      (OrderedTargetSimplex p M α k) // s.Nonempty} ↦ S.property.choose)
     hsub
 
 private lemma exists_orbSimplex_orbRep {p M : ℕ} [NeZero p] {α : Fin M → ℕ} {k : ℕ}
@@ -855,7 +862,7 @@ private lemma exact_ker_sigL {p M : ℕ} [Fact p.Prime] {α : Fin M → ℕ}
   ext u
   have htau : tauL α k (Finsupp.equivFunOnFinite.symm coeff) u =
       coeff u - orbSign (-1) u * coeff (orbSimplex (-1) u) := by
-    simp only [tauL, LinearMap.sub_apply, LinearMap.id_apply, Finsupp.coe_sub, Pi.sub_apply,
+    simp only [tauL, LinearMap.sub_apply, LinearMap.id_apply, FunLike.coe_sub, Pi.sub_apply,
       shiftL_apply_orb, Finsupp.equivFunOnFinite]; rfl
   rw [htau]
   have hsign_rel :
@@ -887,7 +894,7 @@ private lemma exact_ker_sigL {p M : ℕ} [Fact p.Prime] {α : Fin M → ℕ}
     have hsum_zero : ∑ m ∈ Finset.range p,
         orbSign (m : ZMod p) (orbRep u) * x (orbSimplex (m : ZMod p) (orbRep u)) = 0 := by
       have hsig := congrFun (congrArg DFunLike.coe hx) (orbRep u)
-      rw [Finsupp.zero_apply, sigL, LinearMap.sum_apply, Finset.sum_apply'] at hsig
+      rw [zero_apply, sigL, LinearMap.sum_apply, sum_apply] at hsig
       have hbij : ∑ m ∈ Finset.range p,
             orbSign (m : ZMod p) (orbRep u) * x (orbSimplex (m : ZMod p) (orbRep u)) =
           ∑ g : ZMod p, shiftL α g k x (orbRep u) := by
@@ -932,7 +939,7 @@ private lemma exact_ker_tauL {p M : ℕ} [Fact p.Prime] {α : Fin M → ℕ}
   refine ⟨Finsupp.equivFunOnFinite.symm coeff, ?_⟩
   ext u
   rcases exists_orbSimplex_orbRep u with ⟨g₀, hg₀⟩
-  simp only [sigL, LinearMap.sum_apply, Finset.sum_apply', shiftL_apply_orb,
+  simp only [sigL, LinearMap.sum_apply, sum_apply, shiftL_apply_orb,
     Finsupp.equivFunOnFinite]
   change ∑ g : ZMod p, orbSign (-g) u * coeff (orbSimplex (-g) u) = x u
   rw [Fintype.sum_eq_single g₀]
@@ -963,23 +970,23 @@ private lemma chainL_eq_zero_of_sum_le {p M : ℕ} [NeZero p] {α : Fin M → �
   classical
   ext u
   exfalso
-  have hcard : (Finset.univ.image u.1).card = k + 1 := by
-    rw [Finset.card_image_of_injective _ fun _ _ h ↦ u.2.1.injective (congrArg vlKey h),
+  have hcard : (Finset.univ.image u.val).card = k + 1 := by
+    rw [Finset.card_image_of_injective _ fun _ _ h ↦ u.property.1.injective (congrArg vlKey h),
       Finset.card_fin]
-  have hle := card_le_sum_of_isTargetSimplex u.2.2
+  have hle := card_le_sum_of_isTargetSimplex u.property.2
   omega
 
 private noncomputable def pushBToL {p n M : ℕ} [NeZero p] (α : Fin M → ℕ)
     (lam : ZMod.JoinPoset p n → VL p M)
     (hlam_simp : ∀ {k : ℕ} (u : ZMod.JoinChainSimplex p n k),
-      IsTargetSimplex α (Finset.univ.image (lam ∘ u.1))) (k : ℕ) :
+      IsTargetSimplex α (Finset.univ.image (lam ∘ u.val))) (k : ℕ) :
     ZMod.ChainB p n k →ₗ[ZMod p] ChainL p M α k :=
-  Finsupp.linearCombination (ZMod p) fun u ↦ altTerm α (lam ∘ u.1) (hlam_simp u)
+  Finsupp.linearCombination (ZMod p) fun u ↦ altTerm α (lam ∘ u.val) (hlam_simp u)
 
 private lemma augL_pushBToL {p n M : ℕ} [NeZero p] {α : Fin M → ℕ}
     {lam : ZMod.JoinPoset p n → VL p M}
     (hlam_simp : ∀ {k : ℕ} (u : ZMod.JoinChainSimplex p n k),
-      IsTargetSimplex α (Finset.univ.image (lam ∘ u.1))) (x : ZMod.ChainB p n 0) :
+      IsTargetSimplex α (Finset.univ.image (lam ∘ u.val))) (x : ZMod.ChainB p n 0) :
     augL α (pushBToL α lam hlam_simp 0 x) = ZMod.augB p n x := by
   induction x using Finsupp.induction_linear with
   | zero => simp
@@ -991,7 +998,7 @@ private lemma augL_pushBToL {p n M : ℕ} [NeZero p] {α : Fin M → ℕ}
 private lemma bdryL_pushBToL {p n M : ℕ} [NeZero p] {α : Fin M → ℕ}
     {lam : ZMod.JoinPoset p n → VL p M}
     (hlam_simp : ∀ {k : ℕ} (u : ZMod.JoinChainSimplex p n k),
-      IsTargetSimplex α (Finset.univ.image (lam ∘ u.1)))
+      IsTargetSimplex α (Finset.univ.image (lam ∘ u.val)))
     (k : ℕ) (x : ZMod.ChainB p n (k + 1)) :
     bdryL α k (pushBToL α lam hlam_simp (k + 1) x) =
       pushBToL α lam hlam_simp k (ZMod.bdryB p n k x) := by
@@ -1009,7 +1016,7 @@ private lemma shiftL_pushBToL {p n M : ℕ} [NeZero p] {α : Fin M → ℕ}
     (hlam_eq : ∀ (g : ZMod p) (S : ZMod.JoinPoset p n),
       lam (ZMod.shiftJoinPoset g S) = shiftVL g (lam S))
     (hlam_simp : ∀ {k : ℕ} (u : ZMod.JoinChainSimplex p n k),
-      IsTargetSimplex α (Finset.univ.image (lam ∘ u.1)))
+      IsTargetSimplex α (Finset.univ.image (lam ∘ u.val)))
     (g : ZMod p) (k : ℕ) (x : ZMod.ChainB p n k) :
     shiftL α g k (pushBToL α lam hlam_simp k x) =
       pushBToL α lam hlam_simp k (ZMod.shiftB g k x) := by
@@ -1020,9 +1027,9 @@ private lemma shiftL_pushBToL {p n M : ℕ} [NeZero p] {α : Fin M → ℕ}
     simp only [pushBToL, Finsupp.linearCombination_single, ZMod.shiftB_single, map_smul,
       shiftL_altTerm]
     congr 1
-    exact show altTerm α (shiftVL g ∘ lam ∘ u.1) _ =
-      altTerm α (lam ∘ ZMod.shiftJoinPoset g ∘ u.1) _ by
-      congr 1; funext r; exact (hlam_eq g (u.1 r)).symm
+    exact show altTerm α (shiftVL g ∘ lam ∘ u.val) _ =
+      altTerm α (lam ∘ ZMod.shiftJoinPoset g ∘ u.val) _ by
+      congr 1; funext r; exact (hlam_eq g (u.val r)).symm
 
 private lemma smith_obstruction {p n M : ℕ} [Fact p.Prime] {α : Fin M → ℕ}
     (hα_lt : ∀ j : Fin M, α j ≤ p - 1) (hsum : ∑ j : Fin M, α j < n)
@@ -1030,7 +1037,7 @@ private lemma smith_obstruction {p n M : ℕ} [Fact p.Prime] {α : Fin M → ℕ
     (hlam_eq : ∀ (g : ZMod p) (S : ZMod.JoinPoset p n),
       lam (ZMod.shiftJoinPoset g S) = shiftVL g (lam S))
     (hlam_simp : ∀ {k : ℕ} (u : ZMod.JoinChainSimplex p n k),
-      IsTargetSimplex α (Finset.univ.image (lam ∘ u.1))) : False := by
+      IsTargetSimplex α (Finset.univ.image (lam ∘ u.val))) : False := by
   have hp_pos : 0 < p := Fact.out (p := Nat.Prime p) |>.pos
   have hn_pos : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) hsum
   let φ (k : ℕ) : ZMod.ChainA p n k →ₗ[ZMod p] ChainL p M α k :=
@@ -1170,36 +1177,38 @@ theorem exists_chain_of_equivariant_labeling
     (hlam : ∀ (g : ZMod p) (x : SignedPoset p n),
       lam (signedPosetShift g x) = (g + (lam x).1, (lam x).2)) :
     ∃ (j₀ : Fin M) (x : Fin (α j₀ + 1) → SignedPoset p n),
-      (∀ r s : Fin (α j₀ + 1), r ≤ s → SignedLe (x r).1 (x s).1) ∧
+      (∀ r s : Fin (α j₀ + 1), r ≤ s → SignedLe (x r).val (x s).val) ∧
       (∀ r : Fin (α j₀ + 1), (lam (x r)).2 = j₀) ∧
       Function.Injective (fun r ↦ (lam (x r)).1) := by
   classical
   by_contra hno
   have hlam_simp : ∀ {k : ℕ} (u : JoinChainSimplex p n k),
-      IsTargetSimplex α (Finset.univ.image ((lam ∘ joinToSignedPoset) ∘ u.1)) := by
+      IsTargetSimplex α (Finset.univ.image ((lam ∘ joinToSignedPoset) ∘ u.val)) := by
     intro k u j
     by_contra hgt
     push Not at hgt
-    let T : Finset (VL p M) := Finset.univ.image ((lam ∘ joinToSignedPoset) ∘ u.1)
+    let T : Finset (VL p M) := Finset.univ.image ((lam ∘ joinToSignedPoset) ∘ u.val)
     let Tj : Finset (VL p M) := T.filter (fun y ↦ y.2 = j)
     have hcard_ge : α j + 1 ≤ Tj.card := hgt
-    have hpre : ∀ y ∈ Tj, ∃ r : Fin (k + 1), lam (joinToSignedPoset (u.1 r)) = y := fun y hy ↦ by
+    have hpre : ∀ y ∈ Tj, ∃ r : Fin (k + 1), lam (joinToSignedPoset (u.val r)) = y := fun y hy ↦ by
       rcases Finset.mem_image.mp (Finset.mem_filter.mp hy).1 with ⟨r, _, hr⟩
       exact ⟨r, hr⟩
     choose pre hpre using hpre
-    let R : Finset (Fin (k + 1)) := Tj.attach.image fun y ↦ pre y.1 y.2
+    let R : Finset (Fin (k + 1)) := Tj.attach.image fun y ↦ pre y.val y.property
     have hR_card : α j + 1 ≤ R.card := by
-      have hinj_pre : Function.Injective (fun y : {y // y ∈ Tj} ↦ pre y.1 y.2) := fun y₁ y₂ h ↦ by
-        have h' : pre y₁.1 y₁.2 = pre y₂.1 y₂.2 := h
-        exact Subtype.ext ((hpre y₁.1 y₁.2).symm.trans (by rw [h']; exact hpre y₂.1 y₂.2))
+      have hinj_pre : Function.Injective (fun y : {y // y ∈ Tj} ↦ pre y.val y.property) :=
+          fun y₁ y₂ h ↦ by
+        have h' : pre y₁.val y₁.property = pre y₂.val y₂.property := h
+        exact Subtype.ext ((hpre y₁.val y₁.property).symm.trans
+            (by rw [h']; exact hpre y₂.val y₂.property))
       rw [Finset.card_image_of_injective _ hinj_pre, Finset.card_attach]
       exact hcard_ge
     let e : Fin R.card ↪o Fin (k + 1) := R.orderEmbOfFin rfl
-    let emb : Fin (α j + 1) → Fin (k + 1) := fun t ↦ e ⟨t.1, Nat.lt_of_lt_of_le t.2 hR_card⟩
+    let emb : Fin (α j + 1) → Fin (k + 1) := fun t ↦ e ⟨t.val, Nat.lt_of_lt_of_le t.isLt hR_card⟩
     have hemb_mono : StrictMono emb := fun t₁ t₂ ht ↦ e.strictMono ht
-    refine hno ⟨j, fun t ↦ joinToSignedPoset (u.1 (emb t)), ?_, ?_, ?_⟩
+    refine hno ⟨j, fun t ↦ joinToSignedPoset (u.val (emb t)), ?_, ?_, ?_⟩
     · intro r s hrs
-      exact signedLe_joinToSignedPoset_of_subset (u.2 _ _ (hemb_mono.monotone hrs))
+      exact signedLe_joinToSignedPoset_of_subset (u.property _ _ (hemb_mono.monotone hrs))
     · intro t
       dsimp only
       have hmemR : emb t ∈ R := Finset.orderEmbOfFin_mem R rfl _
@@ -1212,8 +1221,8 @@ theorem exists_chain_of_equivariant_labeling
       have hmem2 : emb t₂ ∈ R := Finset.orderEmbOfFin_mem R rfl _
       rcases Finset.mem_image.mp hmem1 with ⟨⟨y₁, hy₁⟩, _, heq₁⟩
       rcases Finset.mem_image.mp hmem2 with ⟨⟨y₂, hy₂⟩, _, heq₂⟩
-      have hlam1 : lam (joinToSignedPoset (u.1 (emb t₁))) = y₁ := by rw [← heq₁, hpre y₁ hy₁]
-      have hlam2 : lam (joinToSignedPoset (u.1 (emb t₂))) = y₂ := by rw [← heq₂, hpre y₂ hy₂]
+      have hlam1 : lam (joinToSignedPoset (u.val (emb t₁))) = y₁ := by rw [← heq₁, hpre y₁ hy₁]
+      have hlam2 : lam (joinToSignedPoset (u.val (emb t₂))) = y₂ := by rw [← heq₂, hpre y₂ hy₂]
       have hy_eq : y₁ = y₂ := Prod.ext (by simpa [hlam1, hlam2] using h1)
         ((Finset.mem_filter.mp hy₁).2.trans (Finset.mem_filter.mp hy₂).2.symm)
       have hemb_eq : emb t₁ = emb t₂ := by rw [← heq₁, ← heq₂]; congr 1
@@ -1229,7 +1238,7 @@ theorem exists_pair_signedPoset_three_two
     (lam : SignedPoset 3 2 → ZMod 3 × Fin 1)
     (hlam : ∀ (g : ZMod 3) (x : SignedPoset 3 2),
       lam (signedPosetShift g x) = (g + (lam x).1, (lam x).2)) :
-    ∃ (x₀ x₁ : SignedPoset 3 2), SignedLe x₀.1 x₁.1 ∧ (lam x₀).1 ≠ (lam x₁).1 := by
+    ∃ (x₀ x₁ : SignedPoset 3 2), SignedLe x₀.val x₁.val ∧ (lam x₀).1 ≠ (lam x₁).1 := by
   have : Fact (Nat.Prime 3) := ⟨by decide⟩
   obtain ⟨j₀, x, hle, _, hinj⟩ :=
     exists_chain_of_equivariant_labeling (p := 3) (n := 2) (M := 1) (fun _ ↦ 1)
@@ -1241,9 +1250,9 @@ labeling on `SignedPoset 3 2`: there exists a comparable pair `x₀ ≤ x₁` wi
 labels. -/
 theorem exists_chain_firstCoord_three_two :
     ∃ (x₀ x₁ : SignedPoset 3 2),
-      SignedLe x₀.1 x₁.1 ∧
-      (match x₀.1 0 with | some a => a | none => (x₀.1 1).getD 0) ≠
-        (match x₁.1 0 with | some a => a | none => (x₁.1 1).getD 0) := by
+      SignedLe x₀.val x₁.val ∧
+      (match x₀.val 0 with | some a => a | none => (x₀.val 1).getD 0) ≠
+        (match x₁.val 0 with | some a => a | none => (x₁.val 1).getD 0) := by
   refine ⟨⟨![none, some (0 : ZMod 3)], ⟨1, by simp⟩⟩,
     ⟨![some (1 : ZMod 3), some (0 : ZMod 3)], ⟨0, by simp⟩⟩, ?_, by decide⟩
   intro i a hi
@@ -1261,31 +1270,31 @@ theorem exists_equivariant_labeling_no_chain_at_threshold
       (∀ (g : ZMod p) (x : SignedPoset p n),
         lam (signedPosetShift g x) = (g + (lam x).1, (lam x).2)) ∧
       ¬ ∃ (j₀ : Fin n) (x : Fin 2 → SignedPoset p n),
-          (∀ r s : Fin 2, r ≤ s → SignedLe (x r).1 (x s).1) ∧
+          (∀ r s : Fin 2, r ≤ s → SignedLe (x r).val (x s).val) ∧
           (∀ r : Fin 2, (lam (x r)).2 = j₀) ∧
           Function.Injective (fun r ↦ (lam (x r)).1) := by
   classical
   let firstIdx (x : SignedPoset p n) : Fin n :=
-    (Finset.univ.filter (fun i : Fin n ↦ (x.1 i).isSome)).min'
-      (let ⟨i, hi⟩ := x.2; ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩)
-  have hfirst_isSome : ∀ x : SignedPoset p n, (x.1 (firstIdx x)).isSome := fun x ↦ by
-    have hmem := Finset.min'_mem (Finset.univ.filter (fun i : Fin n ↦ (x.1 i).isSome))
-      (let ⟨i, hi⟩ := x.2; ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩)
+    (Finset.univ.filter (fun i : Fin n ↦ (x.val i).isSome)).min'
+      (let ⟨i, hi⟩ := x.property; ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩)
+  have hfirst_isSome : ∀ x : SignedPoset p n, (x.val (firstIdx x)).isSome := fun x ↦ by
+    have hmem := Finset.min'_mem (Finset.univ.filter (fun i : Fin n ↦ (x.val i).isSome))
+      (let ⟨i, hi⟩ := x.property; ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩)
     exact (Finset.mem_filter.mp hmem).2
   have hfirst_shift : ∀ (g : ZMod p) (x : SignedPoset p n),
       firstIdx (signedPosetShift g x) = firstIdx x := fun g x ↦ by
-    have hfilt : Finset.univ.filter (fun i : Fin n ↦ ((signedPosetShift g x).1 i).isSome) =
-        Finset.univ.filter (fun i : Fin n ↦ (x.1 i).isSome) := by
+    have hfilt : Finset.univ.filter (fun i : Fin n ↦ ((signedPosetShift g x).val i).isSome) =
+        Finset.univ.filter (fun i : Fin n ↦ (x.val i).isSome) := by
       ext i; simp
     simp only [firstIdx, hfilt]
   let lam (x : SignedPoset p n) : ZMod p × Fin n :=
-    ((x.1 (firstIdx x)).get (hfirst_isSome x), firstIdx x)
+    ((x.val (firstIdx x)).get (hfirst_isSome x), firstIdx x)
   refine ⟨lam, fun g x ↦ ?_, ?_⟩
   · refine Prod.ext ?_ (hfirst_shift g x)
-    change ((signedShift g x.1) (firstIdx (signedPosetShift g x))).get _ =
-      g + (x.1 (firstIdx x)).get (hfirst_isSome x)
-    have hval : (signedShift g x.1) (firstIdx (signedPosetShift g x)) =
-        some (g + (x.1 (firstIdx x)).get (hfirst_isSome x)) := by
+    change ((signedShift g x.val) (firstIdx (signedPosetShift g x))).get _ =
+      g + (x.val (firstIdx x)).get (hfirst_isSome x)
+    have hval : (signedShift g x.val) (firstIdx (signedPosetShift g x)) =
+        some (g + (x.val (firstIdx x)).get (hfirst_isSome x)) := by
       rw [hfirst_shift, signedShift_apply]
       conv_lhs => rw [← Option.some_get (hfirst_isSome x)]
       rfl
@@ -1293,9 +1302,9 @@ theorem exists_equivariant_labeling_no_chain_at_threshold
   · rintro ⟨j₀, x, hle, h2, hinj⟩
     have hj0 : firstIdx (x 0) = j₀ := h2 0
     have hj1 : firstIdx (x 1) = j₀ := h2 1
-    have h0some : (x 0).1 j₀ = some ((lam (x 0)).1) := by simp [lam, hj0]
-    have h1some : (x 1).1 j₀ = some ((lam (x 1)).1) := by simp [lam, hj1]
-    have h1eq : (x 1).1 j₀ = some ((lam (x 0)).1) := hle 0 1 (by decide) j₀ _ h0some
+    have h0some : (x 0).val j₀ = some ((lam (x 0)).1) := by simp [lam, hj0]
+    have h1some : (x 1).val j₀ = some ((lam (x 1)).1) := by simp [lam, hj1]
+    have h1eq : (x 1).val j₀ = some ((lam (x 0)).1) := hle 0 1 (by decide) j₀ _ h0some
     have hlab : (lam (x 0)).1 = (lam (x 1)).1 := Option.some.inj (h1eq.symm.trans h1some)
     exact absurd (hinj hlab) (by decide)
 

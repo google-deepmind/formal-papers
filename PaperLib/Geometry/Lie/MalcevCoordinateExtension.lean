@@ -33,6 +33,11 @@ Lie groups equipped with a global smooth exponential inverse and a filtration-ad
    (`LieGroup.existsUnique_hom_extension_of_malcevCoord`): extends any homomorphism
    $\varphi \colon N_1 \to G_2$ from an integer second-kind lattice uniquely to a smooth Lie-group
    homomorphism $G_1 \to G_2$.
+
+## References
+
+* Charlotte Deconinck, Karel Dekimpe, *Nielsen numbers of affine n-valued maps on nilmanifolds*,
+  arXiv:2304.04438 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -50,7 +55,7 @@ private lemma exists_basis_of_antitone_chain {V : Type*} [AddCommGroup V] [Modul
       Antitone U → U 0 = ⊤ → U (Fin.last n) = ⊥ →
       ∃ (b : Module.Basis (Fin (Module.finrank ℝ V)) ℝ V) (cut : Fin (n + 1) → ℕ),
         (∀ i, cut i ≤ Module.finrank ℝ V) ∧
-          ∀ i, U i = Submodule.span ℝ {v | ∃ r : Fin (Module.finrank ℝ V), cut i ≤ r.1 ∧ v = b r}
+          ∀ i, U i = Submodule.span ℝ {v | ∃ r : Fin (Module.finrank ℝ V), cut i ≤ r.val ∧ v = b r}
   | 0, U, _, h0, hbot => by
     have htop_bot : (⊤ : Submodule ℝ V) = ⊥ := by rw [← h0, ← hbot, Fin.last_zero]
     have hsub : Subsingleton V :=
@@ -58,7 +63,7 @@ private lemma exists_basis_of_antitone_chain {V : Type*} [AddCommGroup V] [Modul
     have h0dim : Module.finrank ℝ V = 0 := Module.finrank_zero_of_subsingleton
     let b := Module.finBasis ℝ V
     refine ⟨b, fun _ ↦ 0, fun _ ↦ h0dim.symm ▸ le_rfl, fun i ↦ ?_⟩
-    rw [Fin.eq_zero i, h0, show {v | ∃ r : Fin (Module.finrank ℝ V), 0 ≤ r.1 ∧ v = b r} =
+    rw [Fin.eq_zero i, h0, show {v | ∃ r : Fin (Module.finrank ℝ V), 0 ≤ r.val ∧ v = b r} =
       Set.range b from Set.ext fun _ ↦ ⟨fun ⟨r, _, h⟩ ↦ ⟨r, h.symm⟩,
         fun ⟨r, h⟩ ↦ ⟨r, Nat.zero_le _, h.symm⟩⟩, b.span_eq]
   | n + 1, U, hanti, h0, hbot => by
@@ -79,7 +84,7 @@ private lemma exists_basis_of_antitone_chain {V : Type*} [AddCommGroup V] [Modul
     refine ⟨b, Fin.cases 0 (fun j ↦ mQ + cutW j), Fin.cases (Nat.zero_le _) (fun j ↦ by
       simpa [← hdim] using Nat.add_le_add_left (hcutW_le j) mQ), Fin.cases ?_ fun j ↦ ?_⟩
     · dsimp only [Fin.cases_zero]
-      rw [h0, show {v | ∃ r : Fin (Module.finrank ℝ V), 0 ≤ r.1 ∧ v = b r} = Set.range b from
+      rw [h0, show {v | ∃ r : Fin (Module.finrank ℝ V), 0 ≤ r.val ∧ v = b r} = Set.range b from
         Set.ext fun _ ↦ ⟨fun ⟨r, _, h⟩ ↦ ⟨r, h.symm⟩, fun ⟨r, h⟩ ↦ ⟨r, Nat.zero_le _, h.symm⟩⟩,
         b.span_eq]
     · have hleW : U j.succ ≤ W := hanti (Fin.succ_le_succ_iff.mpr (Fin.zero_le j))
@@ -89,11 +94,11 @@ private lemma exists_basis_of_antitone_chain {V : Type*} [AddCommGroup V] [Modul
       simp only [Set.mem_image, Set.mem_ofPred_eq, Submodule.coe_subtype]
       refine ⟨?_, ?_⟩
       · rintro ⟨w, ⟨s, hs, rfl⟩, rfl⟩
-        exact ⟨eIdx (Sum.inr s), show mQ + cutW j ≤ mQ + s.1 by omega, by simp [b, eIdx]⟩
+        exact ⟨eIdx (Sum.inr s), show mQ + cutW j ≤ mQ + s.val by omega, by simp [b, eIdx]⟩
       · rintro ⟨r, hr, rfl⟩
-        have hr_ge : mQ ≤ r.1 := le_trans (Nat.le_add_right _ _) hr
-        let s : Fin mW := ⟨r.1 - mQ, by have := r.2; omega⟩
-        have hsum_inr : eIdx (Sum.inr s) = r := by ext; change mQ + (r.1 - mQ) = r.1; omega
+        have hr_ge : mQ ≤ r.val := le_trans (Nat.le_add_right _ _) hr
+        let s : Fin mW := ⟨r.val - mQ, by have := r.isLt; omega⟩
+        have hsum_inr : eIdx (Sum.inr s) = r := by ext; change mQ + (r.val - mQ) = r.val; omega
         refine ⟨bW s, ⟨s, Nat.le_sub_of_add_le' hr, rfl⟩, ?_⟩
         conv_rhs => rw [← hsum_inr]; simp [b]
 
@@ -125,19 +130,19 @@ theorem strict_of_adaptedBasis {d : ℕ} {G : Type*} [Group G] [TopologicalSpace
     rw [← hc_eq (s + 1), hbot, Submodule.mem_bot] at hmem
     exact X.ne_zero ⟨c (s + 1), hlt⟩ hmem
   intro a b r hr
-  let S := (Finset.Icc 1 (s + 1)).filter (fun i ↦ c i ≤ max a.1 b.1)
+  let S := (Finset.Icc 1 (s + 1)).filter (fun i ↦ c i ≤ max a.val b.val)
   have hS1 : 1 ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩, by
     rw [hc1]; exact Nat.zero_le _⟩
   let k := S.max' ⟨1, hS1⟩
   have hk_mem := Finset.max'_mem S ⟨1, hS1⟩
   have hk1 : 1 ≤ k := (Finset.mem_Icc.mp (Finset.mem_filter.mp hk_mem).1).1
-  have hck : c k ≤ max a.1 b.1 := (Finset.mem_filter.mp hk_mem).2
+  have hck : c k ≤ max a.val b.val := (Finset.mem_filter.mp hk_mem).2
   have hks : k < s + 1 := by
     rcases lt_or_eq_of_le (Finset.mem_Icc.mp (Finset.mem_filter.mp hk_mem).1).2 with h | h
     · exact h
-    · exfalso; have hck' : c (s + 1) ≤ max a.1 b.1 := h ▸ hck
-      rw [hc_end] at hck'; have := max_lt a.2 b.2; omega
-  have hck1 : max a.1 b.1 < c (k + 1) := by
+    · exfalso; have hck' : c (s + 1) ≤ max a.val b.val := h ▸ hck
+      rw [hc_end] at hck'; have := max_lt a.isLt b.isLt; omega
+  have hck1 : max a.val b.val < c (k + 1) := by
     by_contra hle; exact absurd (Finset.le_max' S (k + 1) (Finset.mem_filter.mpr
       ⟨Finset.mem_Icc.mpr ⟨by omega, by omega⟩, not_lt.mp hle⟩)) (Nat.not_succ_le_self k)
   have hbr_mem : ⁅X a, X b⁆ ∈ QuotientGroup.malcevTailSpan X (c (k + 1)) := by
@@ -172,7 +177,7 @@ theorem exists_strict_basis_of_lowerCentral_eq_bot (d : ℕ) (G : Type*) [Group 
   let _ : FiniteDimensional ℝ L :=
     finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
   let U : Fin (s + 2) → Submodule ℝ L :=
-    fun i ↦ (LieAlgebra.lowerCentralFiltration ℝ L i.1).toSubmodule
+    fun i ↦ (LieAlgebra.lowerCentralFiltration ℝ L i.val).toSubmodule
   obtain ⟨b, cut, hcut_le, hU_eq⟩ := exists_basis_of_antitone_chain (s + 1) U
     (fun _ _ h ↦ LieAlgebra.antitone_lowerCentralFiltration _ _ h) rfl hbot
   have hfin : Module.finrank ℝ L = d :=
@@ -180,7 +185,7 @@ theorem exists_strict_basis_of_lowerCentral_eq_bot (d : ℕ) (G : Type*) [Group 
       BoundarylessManifold.isInteriorPoint).trans finrank_euclideanSpace_fin
   let X : Module.Basis (Fin d) ℝ L := b.reindex (finCongr hfin)
   have hspan_tail : ∀ j : ℕ, Submodule.span ℝ {v | ∃ r : Fin (Module.finrank ℝ L),
-      j ≤ r.1 ∧ v = b r} = QuotientGroup.malcevTailSpan X j := fun j ↦ by
+      j ≤ r.val ∧ v = b r} = QuotientGroup.malcevTailSpan X j := fun j ↦ by
     rw [QuotientGroup.malcevTailSpan_def]; congr 1; ext v
     exact ⟨fun ⟨r, hr, h⟩ ↦ ⟨finCongr hfin r, by simpa using hr, by simpa [X] using h⟩,
       fun ⟨r, hr, h⟩ ↦ ⟨(finCongr hfin).symm r, by simpa using hr, by simpa [X] using h⟩⟩
@@ -244,7 +249,7 @@ theorem exists_smooth_malcevCoordPsi {d : ℕ} {G : Type*} [Group G] [Topologica
     rw [hfun]
     have htr : ContDiff ℝ ∞ (QuotientGroup.truncFin (A := ℝ) r) :=
       contDiff_pi.mpr fun a ↦ by
-        by_cases ha : a.1 < r.1
+        by_cases ha : a.val < r.val
         · simpa [QuotientGroup.truncFin_apply_of_lt ha] using
             (contDiff_apply ℝ (fun _ : Fin d ↦ ℝ) a : ContDiff ℝ ∞ _)
         · simpa [QuotientGroup.truncFin_apply_of_le (not_lt.mp ha)] using contDiff_const
@@ -450,10 +455,10 @@ private lemma poly_lifts_rat_of_eval_nat :
 
 private lemma bchPolyAux_zero_and_congr_of_vanish_le {d : ℕ}
     {c : Fin d → Fin d → Fin d → ℝ} (m₀ : ℕ)
-    {x y : Fin d → ℝ} (hx : ∀ s : Fin d, s.1 ≤ m₀ → x s = 0)
-    (hy : ∀ s : Fin d, s.1 ≤ m₀ → y s = 0) :
-    let c' : Fin d → Fin d → Fin d → ℝ := fun i j r ↦ if m₀ < max i.1 j.1 then c i j r else 0
-    ∀ m : ℕ, (∀ s : Fin d, s.1 ≤ m₀ → QuotientGroup.bchPolyAux c x y m s = 0) ∧
+    {x y : Fin d → ℝ} (hx : ∀ s : Fin d, s.val ≤ m₀ → x s = 0)
+    (hy : ∀ s : Fin d, s.val ≤ m₀ → y s = 0) :
+    let c' : Fin d → Fin d → Fin d → ℝ := fun i j r ↦ if m₀ < max i.val j.val then c i j r else 0
+    ∀ m : ℕ, (∀ s : Fin d, s.val ≤ m₀ → QuotientGroup.bchPolyAux c x y m s = 0) ∧
       QuotientGroup.bchPolyAux c x y m = QuotientGroup.bchPolyAux c' x y m := by
   intro c' m; induction m with
   | zero => exact ⟨fun _ _ ↦ by simp [QuotientGroup.bchPolyAux_zero], rfl⟩
@@ -464,9 +469,9 @@ private lemma bchPolyAux_zero_and_congr_of_vanish_le {d : ℕ}
           QuotientGroup.adPoly c' (QuotientGroup.bchPolyAux c x y m) W r := fun W r ↦ by
       simp only [QuotientGroup.adPoly_def]
       refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-      by_cases hgt : m₀ < max i.1 j.1
+      by_cases hgt : m₀ < max i.val j.val
       · simp only [c', hgt, ↓reduceIte]
-      · have hi : i.1 ≤ m₀ := (le_max_left i.1 j.1).trans (not_lt.mp hgt)
+      · have hi : i.val ≤ m₀ := (le_max_left i.val j.val).trans (not_lt.mp hgt)
         simp [ih_zero i hi]
     have hiter_eq : ∀ (k : ℕ), 1 ≤ k → ∀ r : Fin d,
         QuotientGroup.iterAdPoly c (QuotientGroup.bchPolyAux c x y m) k
@@ -488,15 +493,15 @@ private lemma bchPolyAux_zero_and_congr_of_vanish_le {d : ℕ}
       split_ifs with hlt heq
       · exact ih_zero s hs
       · have hzero_all : QuotientGroup.bchPolyAux c x y m = 0 := funext fun j ↦ by
-          by_cases hjm : j.1 < m
+          by_cases hjm : j.val < m
           · exact ih_zero j (by omega)
-          · have haux : ∀ n : ℕ, n ≤ j.1 → QuotientGroup.bchPolyAux c x y n j = 0 := by
+          · have haux : ∀ n : ℕ, n ≤ j.val → QuotientGroup.bchPolyAux c x y n j = 0 := by
               intro n hn; induction n with
               | zero => simp [QuotientGroup.bchPolyAux_zero]
               | succ n _ =>
                 rw [QuotientGroup.bchPolyAux_succ]
-                have hlt_n : ¬ j.1 < n := by omega
-                have hne_n : j.1 ≠ n := by omega
+                have hlt_n : ¬ j.val < n := by omega
+                have hne_n : j.val ≠ n := by omega
                 simp [hlt_n, hne_n]
             exact haux m (not_lt.mp hjm)
         have hsum0 : (∑ k ∈ Finset.Ico 1 d,
@@ -518,12 +523,12 @@ private lemma bchPolyAux_zero_and_congr_of_vanish_le {d : ℕ}
 
 private lemma malcevToExp_congr_of_vanish_le {d : ℕ}
     {c : Fin d → Fin d → Fin d → ℝ} (m₀ : ℕ)
-    {u : Fin d → ℝ} (hu : ∀ s : Fin d, s.1 ≤ m₀ → u s = 0) :
+    {u : Fin d → ℝ} (hu : ∀ s : Fin d, s.val ≤ m₀ → u s = 0) :
     QuotientGroup.malcevToExp c u =
-      QuotientGroup.malcevToExp (fun i j r ↦ if m₀ < max i.1 j.1 then c i j r else 0) u := by
-  let c' : Fin d → Fin d → Fin d → ℝ := fun i j r ↦ if m₀ < max i.1 j.1 then c i j r else 0
+      QuotientGroup.malcevToExp (fun i j r ↦ if m₀ < max i.val j.val then c i j r else 0) u := by
+  let c' : Fin d → Fin d → Fin d → ℝ := fun i j r ↦ if m₀ < max i.val j.val then c i j r else 0
   suffices haux : ∀ n : ℕ,
-      (∀ s : Fin d, s.1 ≤ m₀ → QuotientGroup.malcevToExpAux c u n s = 0) ∧
+      (∀ s : Fin d, s.val ≤ m₀ → QuotientGroup.malcevToExpAux c u n s = 0) ∧
         QuotientGroup.malcevToExpAux c u n = QuotientGroup.malcevToExpAux c' u n from
     (haux d).2
   intro n; induction n with
@@ -531,7 +536,7 @@ private lemma malcevToExp_congr_of_vanish_le {d : ℕ}
   | succ n ih =>
     obtain ⟨ih_zero, ih_eq⟩ := ih
     by_cases hn : n < d
-    · have hsingle_zero : ∀ s : Fin d, s.1 ≤ m₀ →
+    · have hsingle_zero : ∀ s : Fin d, s.val ≤ m₀ →
           Pi.single (M := fun _ : Fin d ↦ ℝ) ⟨n, hn⟩ (u ⟨n, hn⟩) s = 0 := fun s hs ↦ by
         by_cases hsn : s = ⟨n, hn⟩
         · subst hsn; simp [hu ⟨n, hn⟩ hs]
@@ -540,10 +545,10 @@ private lemma malcevToExp_congr_of_vanish_le {d : ℕ}
       refine ⟨fun s hs ↦ ?_, ?_⟩
       · simp only [QuotientGroup.malcevToExpAux_succ, hn, ↓reduceDIte, QuotientGroup.bchCoord_def,
           QuotientGroup.bchPoly_eq_bchPolyAux]
-        rw [(hbch (s.1 + 1)).1 s hs, Polynomial.eval_zero]
+        rw [(hbch (s.val + 1)).1 s hs, Polynomial.eval_zero]
       · simp only [QuotientGroup.malcevToExpAux_succ, hn, ↓reduceDIte]
         ext r; simp only [QuotientGroup.bchCoord_def, QuotientGroup.bchPoly_eq_bchPolyAux]
-        rw [← ih_eq, (hbch (r.1 + 1)).2]
+        rw [← ih_eq, (hbch (r.val + 1)).2]
     · simp only [QuotientGroup.malcevToExpAux_succ, hn, ↓reduceDIte]
       exact ⟨ih_zero, ih_eq⟩
 
@@ -588,29 +593,29 @@ theorem rational_malcevStructConst_of_intLattice {d : ℕ} {G : Type*} [Group G]
     have h0 := hinj heq
     ext r; simpa [map_sum, map_smul, X.repr_self, Finsupp.single_apply] using
       congrArg (fun v ↦ X.repr v r) h0
-  suffices hK : ∀ (K : ℕ) (a b r : Fin d), d - max a.1 b.1 ≤ K → ∃ q : ℚ, c a b r = (q : ℝ) from
+  suffices hK : ∀ (K : ℕ) (a b r : Fin d), d - max a.val b.val ≤ K → ∃ q : ℚ, c a b r = (q : ℝ) from
     fun a b r ↦ hK d a b r (Nat.sub_le _ _)
   intro K; induction K with
   | zero =>
-    intro a b _ hle; have := max_lt a.2 b.2; omega
+    intro a b _ hle; have := max_lt a.isLt b.isLt; omega
   | succ K ih =>
-    have h_le : ∀ (a b r₀ : Fin d), a.1 ≤ b.1 → d - b.1 ≤ K + 1 →
+    have h_le : ∀ (a b r₀ : Fin d), a.val ≤ b.val → d - b.val ≤ K + 1 →
         ∃ q : ℚ, c a b r₀ = (q : ℝ) := by
       intro a b r₀ hab hK
-      by_cases hr₀ : r₀.1 ≤ b.1
+      by_cases hr₀ : r₀.val ≤ b.val
       · refine ⟨0, ?_⟩
         rw [Rat.cast_zero]
         exact hstrict a b r₀ (le_trans (Fin.le_def.mpr hr₀) (le_max_right a b))
-      · let m₀ : ℕ := b.1
+      · let m₀ : ℕ := b.val
         let c' : Fin d → Fin d → Fin d → ℝ :=
-          fun i j r ↦ if m₀ < max i.1 j.1 then c i j r else 0
+          fun i j r ↦ if m₀ < max i.val j.val then c i j r else 0
         have hstrict' : ∀ i j r : Fin d, r ≤ max i j → c' i j r = 0 := fun i j r hr ↦ by
           dsimp only [c']; split_ifs with hgt
           · exact hstrict i j r hr
           · rfl
         have hrat' : ∀ i j r : Fin d, ∃ q : ℚ, c' i j r = (q : ℝ) := fun i j r ↦ by
           dsimp only [c']; split_ifs with hgt
-          · exact ih i j r (by have := max_lt i.2 j.2; omega)
+          · exact ih i j r (by have := max_lt i.isLt j.isLt; omega)
           · exact ⟨0, by simp⟩
         obtain ⟨-, hmte', -⟩ := rational_bch_and_malcevToExp hstrict' hrat'
         let ei : Fin d → Polynomial ℝ :=
@@ -659,21 +664,22 @@ theorem rational_malcevStructConst_of_intLattice {d : ℕ} {G : Type*} [Group G]
             QuotientGroup.lieExp_bchCoord X hstrict, hneg_single, hneg_single,
             hsingle a t, hsingle b t, hsingle a (-t), hsingle b (-t),
             neg_smul, neg_smul, lieExp_neg, lieExp_neg, mul_assoc]
-        have hcomm_vanish : ∀ (t : ℝ) (s : Fin d), s.1 ≤ m₀ → (commP s).eval t = 0 := by
+        have hcomm_vanish : ∀ (t : ℝ) (s : Fin d), s.val ≤ m₀ → (commP s).eval t = 0 := by
           intro t s hs
           rw [hev_commP t]
           set ea : Fin d → ℝ := Pi.single a t
           set eb : Fin d → ℝ := Pi.single b t
-          have heb_lt : ∀ i : Fin d, i.1 < b.1 → eb i = 0 := fun i hi ↦ by
+          have heb_lt : ∀ i : Fin d, i.val < b.val → eb i = 0 := fun i hi ↦ by
             by_cases h : i = b
             · simp [h] at hi
             · simp [eb, h]
-          have hneb_lt : ∀ i : Fin d, i.1 < b.1 → (-eb) i = 0 := fun i hi ↦ by simp [heb_lt i hi]
+          have hneb_lt : ∀ i : Fin d, i.val < b.val → (-eb) i = 0 :=
+              fun i hi ↦ by simp [heb_lt i hi]
           set u₁ := QuotientGroup.bchCoord c ea eb
           set v₁ := QuotientGroup.bchCoord c (-ea) (-eb)
-          have hu₁_lt : ∀ i : Fin d, i.1 < b.1 → u₁ i = ea i := fun i hi ↦
+          have hu₁_lt : ∀ i : Fin d, i.val < b.val → u₁ i = ea i := fun i hi ↦
             QuotientGroup.bchCoord_eq_left_of_y_zero_lt hstrict heb_lt hi
-          have hv₁_lt : ∀ i : Fin d, i.1 < b.1 → v₁ i = (-ea) i := fun i hi ↦
+          have hv₁_lt : ∀ i : Fin d, i.val < b.val → v₁ i = (-ea) i := fun i hi ↦
             QuotientGroup.bchCoord_eq_left_of_y_zero_lt hstrict hneb_lt hi
           rcases lt_or_eq_of_le hs with hslt | hseq
           · rw [QuotientGroup.bchCoord_congr_le hstrict (x₂ := ea) (y₂ := -ea)
@@ -686,12 +692,12 @@ theorem rational_malcevStructConst_of_intLattice {d : ℕ} {G : Type*} [Group G]
             rw [Fin.ext hseq, QuotientGroup.bchCoord_eq_add_rem hstrict u₁ v₁ b, hu₁_b, hv₁_b]
             have htr_u : QuotientGroup.truncFin b u₁ = QuotientGroup.truncFin b ea :=
               funext fun i ↦ by
-                by_cases hi : i.1 < b.1
+                by_cases hi : i.val < b.val
                 · simp [QuotientGroup.truncFin_apply_of_lt hi, hu₁_lt i hi]
                 · simp [QuotientGroup.truncFin_apply_of_le (not_lt.mp hi)]
             have htr_v : QuotientGroup.truncFin b v₁ = -(QuotientGroup.truncFin b ea) :=
               funext fun i ↦ by
-                by_cases hi : i.1 < b.1
+                by_cases hi : i.val < b.val
                 · simp [QuotientGroup.truncFin_apply_of_lt hi, hv₁_lt i hi]
                 · simp [QuotientGroup.truncFin_apply_of_le (not_lt.mp hi)]
             rw [htr_u, htr_v, hbch_neg, Pi.zero_apply]; simp only [Pi.neg_apply]; ring
@@ -717,7 +723,7 @@ theorem rational_malcevStructConst_of_intLattice {d : ℕ} {G : Type*} [Group G]
           have hk_etm : (fun i ↦ (k i : ℝ)) =
               QuotientGroup.expToMalcev c (fun r ↦ (commP r).eval (m : ℝ)) := by
             rw [hcoord_eq, QuotientGroup.expToMalcev_malcevToExp hstrict]
-          have hk_vanish : ∀ s : Fin d, s.1 ≤ m₀ → (k s : ℝ) = 0 := fun s hs ↦ by
+          have hk_vanish : ∀ s : Fin d, s.val ≤ m₀ → (k s : ℝ) = 0 := fun s hs ↦ by
             have h := congrFun hk_etm s; rw [h]
             rw [QuotientGroup.expToMalcev_congr_le c (x₂ := 0) fun i hi ↦
               hcomm_vanish (m : ℝ) i (hi.trans hs), QuotientGroup.expToMalcev_zero hstrict]; rfl
@@ -734,7 +740,7 @@ theorem rational_malcevStructConst_of_intLattice {d : ℕ} {G : Type*} [Group G]
           a b r₀, show (QuotientGroup.bchCoord c _ _ r₀) = commP r₀ from rfl, ← hQ,
           Polynomial.coeff_map]; rfl
     intro a b r₀ hK
-    rcases le_total a.1 b.1 with hab | hba
+    rcases le_total a.val b.val with hab | hba
     · exact h_le a b r₀ hab (by rwa [max_eq_right hab] at hK)
     · obtain ⟨q, hq⟩ := h_le b a r₀ hba (by rwa [max_eq_left hba] at hK)
       refine ⟨-q, ?_⟩
@@ -840,8 +846,8 @@ theorem existsUnique_hom_extension_of_malcevCoord {d₁ d₂ : ℕ} {G₁ G₂ :
     (hleft₂ : Function.LeftInverse log₂ (lieExp (I := 𝓡 d₂) (G := G₂)))
     (hright₂ : Function.RightInverse log₂ (lieExp (I := 𝓡 d₂) (G := G₂)))
     (φ : N₁ →* G₂) :
-    ∃ Φ : G₁ →* G₂, (ContMDiff (𝓡 d₁) (𝓡 d₂) ∞ Φ ∧ ∀ x : N₁, Φ x.1 = φ x) ∧
-      ∀ Ψ : G₁ →* G₂, Continuous Ψ → (∀ x : N₁, Ψ x.1 = φ x) → Ψ = Φ := by
+    ∃ Φ : G₁ →* G₂, (ContMDiff (𝓡 d₁) (𝓡 d₂) ∞ Φ ∧ ∀ x : N₁, Φ x.val = φ x) ∧
+      ∀ Ψ : G₁ →* G₂, Continuous Ψ → (∀ x : N₁, Ψ x.val = φ x) → Ψ = Φ := by
   classical
   have : LocallyCompactSpace G₁ := ChartedSpace.locallyCompactSpace (EuclideanSpace ℝ (Fin d₁)) G₁
   have : LocallyCompactSpace G₂ := ChartedSpace.locallyCompactSpace (EuclideanSpace ℝ (Fin d₂)) G₂
@@ -885,10 +891,10 @@ theorem existsUnique_hom_extension_of_malcevCoord {d₁ d₂ : ℕ} {G₁ G₂ :
     have hfull := haux d₁ le_rfl
     rw [List.take_of_length_le (by simp)] at hfull
     exact hfull
-  have hΦ_ext : ∀ x : N₁, Φ_fun x.1 = φ x := fun x ↦ by
-    have hx_set : x.1 ∈ (N₁ : Set G₁) := x.2; rw [hN₁_eq] at hx_set
+  have hΦ_ext : ∀ x : N₁, Φ_fun x.val = φ x := fun x ↦ by
+    have hx_set : x.val ∈ (N₁ : Set G₁) := x.property; rw [hN₁_eq] at hx_set
     obtain ⟨_, ⟨k, rfl⟩, hkx⟩ := hx_set
-    have hψk : ψ₁ x.1 = fun r ↦ (k r : ℝ) := by rw [← hkx, hψ₁_left]
+    have hψk : ψ₁ x.val = fun r ↦ (k r : ℝ) := by rw [← hkx, hψ₁_left]
     have hterm₁ : ∀ r : Fin d₁,
         lieExp (I := 𝓡 d₁) ((k r : ℝ) • X₁ r) = ((gen₁ r ^ k r : N₁) : G₁) := fun r ↦ by
       induction k r using Int.induction_on with
@@ -909,7 +915,7 @@ theorem existsUnique_hom_extension_of_malcevCoord {d₁ d₂ : ℕ} {G₁ G₂ :
         rw [Int.cast_sub, Int.cast_one, sub_eq_add_neg, lieExp_add_smul, ihm,
           neg_one_smul, lieExp_neg, hYr, zpow_sub_one]
     have hx_prod : x = (List.ofFn fun r : Fin d₁ ↦ gen₁ r ^ k r).prod := by
-      apply Subtype.ext; change x.1 = N₁.subtype _
+      apply Subtype.ext; change x.val = N₁.subtype _
       rw [← hkx, map_list_prod N₁.subtype, List.map_ofFn, QuotientGroup.malcevCoordInv_def]
       congr 1; exact List.ext_get (by simp) fun i hi₁ hi₂ ↦ by
         have hi : i < d₁ := by simpa using hi₁
@@ -965,8 +971,8 @@ theorem existsUnique_hom_extension_of_malcevCoord {d₁ d₂ : ℕ} {G₁ G₂ :
       have hhN : QuotientGroup.malcevCoordInv X₁ sR ∈ N₁ := by
         rw [← SetLike.mem_coe, hN₁_eq]; exact ⟨sR, ⟨ks, rfl⟩, rfl⟩
       let x₁ : N₁ := ⟨_, hgN⟩; let y₁ : N₁ := ⟨_, hhN⟩
-      have hmul_eq : Φ_fun (x₁.1 * y₁.1) = Φ_fun x₁.1 * Φ_fun y₁.1 := by
-        change Φ_fun ((x₁ * y₁).1) = _; rw [hΦ_ext (x₁ * y₁), map_mul, hΦ_ext x₁, hΦ_ext y₁]
+      have hmul_eq : Φ_fun (x₁.val * y₁.val) = Φ_fun x₁.val * Φ_fun y₁.val := by
+        change Φ_fun ((x₁ * y₁).val) = _; rw [hΦ_ext (x₁ * y₁), map_mul, hΦ_ext x₁, hΦ_ext y₁]
       dsimp only [Φ_fun, x₁, y₁] at hmul_eq
       rw [← QuotientGroup.malcevCoordInv_malcevMul X₁ hstrict₁, hψ₁_left, hψ₁_left, hψ₁_left,
         hcoord_bch, hcoord_bch, hcoord_bch, ← QuotientGroup.lieExp_bchCoord X₂ hstrict₂] at hmul_eq
@@ -1009,7 +1015,7 @@ theorem existsUnique_hom_extension_of_malcevCoord {d₁ d₂ : ℕ} {G₁ G₂ :
   have hdiff_gen : ∀ r : Fin d₁,
       differentialHom (d₁ := d₁) (d₂ := d₂) Ψ hΨ_cont (X₁ r) = Y r := fun r ↦
     hleft₂.injective <| by
-      rw [lieExp_differentialHom, show lieExp (I := 𝓡 d₁) (X₁ r) = (gen₁ r).1 from rfl,
+      rw [lieExp_differentialHom, show lieExp (I := 𝓡 d₁) (X₁ r) = (gen₁ r).val from rfl,
         hΨ_ext (gen₁ r), hright₂]
   ext g
   have hg_eq : g = (List.ofFn fun r : Fin d₁ ↦ lieExp (I := 𝓡 d₁) (ψ₁ g r • X₁ r)).prod :=

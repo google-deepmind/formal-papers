@@ -8,6 +8,7 @@ public import PaperLib.Analysis.GradientFlow.HilbertSubdifferential
 public import PaperLib.Optimization.Nonconvex.WeaklyConvex
 
 import TauCeti.Analysis.Convex.FenchelMoreau
+import TauCeti.Analysis.GradientFlow.MoreauYosida.Convex
 
 /-!
 # Extended-Real Weak Convexity, Proximal $\varepsilon$-Subdifferentials, and Inexact Resolvents
@@ -47,6 +48,12 @@ Brøndsted–Rockafellar perturbation inclusion for $\varepsilon$-proximal point
   `VariationalAnalysis.isEpsCritical_abs_mul_sub`,
   `VariationalAnalysis.isGammaRho_neg_half_norm_sq`, and
   `VariationalAnalysis.not_isGammaRho_neg_half_norm_sq_of_lt`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Ewa Bednarczuk, Giovanni Bruccola, Gabriele Scrivanti, The Hung Tran, *Forward-Backward
+  algorithms for weakly convex problems*, arXiv:2303.14021 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -848,9 +855,9 @@ theorem exists_mem_proxEpsSubdiff_of_mem_epsProxSet [CompleteSpace E]
     have hτ : 0 < τ := Real.toNNReal_pos.2 hα
     have hτ_coe : (τ : ℝ) = α := Real.coe_toNNReal α hα.le
     have hlamτ : 0 < 1 + (-ρ) * (τ : ℝ) := by rw [hτ_coe]; linarith
-    obtain ⟨xbar, hxbar, -⟩ :=
-      TauCeti.existsUnique_mem_moreauYosidaResolvent_of_geodesicallyConvex
-        hh.isProper hh.lowerSemicontinuous hh.geodesicallyConvex hτ hlamτ y
+    obtain ⟨xbar, hxbar⟩ :=
+      hh.geodesicallyConvex.moreauYosidaResolvent_nonempty
+        hh.lowerSemicontinuous hh.isProper.ne_bot hτ hlamτ y
     have hsub_bar := TauCeti.smul_sub_mem_strongSubdifferential_of_mem_moreauYosidaResolvent
       hh.isProper hh.geodesicallyConvex hτ hlamτ hxbar
     rw [hτ_coe] at hsub_bar

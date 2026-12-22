@@ -58,6 +58,11 @@ form on compact metric spaces.
   `Dynamics.exists_continuous_isRectifiableWith_Icc_nonzero_jump`,
   `Dynamics.not_isRectifiableWith_id_id_Icc`,
   `Dynamics.not_exists_bounded_coboundary_const_neg_one`.
+
+## References
+
+* Wen Huang, Zeng Lian, Xiao Ma, Leiye Xu, Yiwei Zhang, *Ergodic optimization theory for a class
+  of typical maps*, arXiv:1904.01915 (2019) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -347,11 +352,11 @@ private lemma continuous_cycJump {X₀ X₁ : Type*} [MetricSpace X₀] [Topolog
 
 private lemma fin_ne_add_one {k : ℕ} [NeZero k] (hk : 2 ≤ k) (i : Fin k) : i ≠ i + 1 := fun h ↦ by
   have h1 := congrArg Fin.val h.symm
-  have h_one : (1 : Fin k).1 = 1 := by simp [Nat.mod_eq_of_lt (by omega : 1 < k)]
+  have h_one : (1 : Fin k).val = 1 := by simp [Nat.mod_eq_of_lt (by omega : 1 < k)]
   simp only [Fin.val_add, h_one] at h1
-  rcases Nat.lt_or_ge (i.1 + 1) k with hlt | hge
+  rcases Nat.lt_or_ge (i.val + 1) k with hlt | hge
   · rw [Nat.mod_eq_of_lt hlt] at h1; omega
-  · rw [show i.1 + 1 = k by omega, Nat.mod_self] at h1; omega
+  · rw [show i.val + 1 = k by omega, Nat.mod_self] at h1; omega
 
 private lemma sum_range_add_eq_sum_Ico (f : ℕ → ℝ) (s len : ℕ) :
     ∑ t ∈ Finset.range len, f (s + t) = ∑ t ∈ Finset.Ico s (s + len), f t := by
@@ -551,20 +556,21 @@ private lemma exact_segment_sum_lower_bound {X₀ X₁ : Type*} [MetricSpace X�
         · by_cases hj1 : j = i + 1
           · rw [hj1, Nat.Ico_succ_singleton, Finset.sum_singleton]; linarith [huA (x i)]
           · have hk : 2 ≤ j - i := by omega
-            let y : Fin (j - i) → X₁ := fun r ↦ x (i + r.1)
+            let y : Fin (j - i) → X₁ := fun r ↦ x (i + r.val)
             have : NeZero (j - i) := ⟨by omega⟩
             have hy_jump : cycJump d0 d1 y = dist (z j) (z i) := by
               unfold cycJump
               rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ ⟨j - i - 1, by omega⟩)]
               have hrest : ∑ r ∈ Finset.univ.erase ⟨j - i - 1, by omega⟩,
                   dist (d1 (y r)) (d0 (y (r + 1))) = 0 := Finset.sum_eq_zero fun r hr ↦ by
-                have hne : r.1 ≠ j - i - 1 := fun h ↦ (Finset.mem_erase.mp hr).1 (Fin.ext h)
-                have h_one : (1 : Fin (j - i)).1 = 1 := by
+                have hne : r.val ≠ j - i - 1 := fun h ↦ (Finset.mem_erase.mp hr).1 (Fin.ext h)
+                have h_one : (1 : Fin (j - i)).val = 1 := by
                   simp [Nat.mod_eq_of_lt (show 1 < j - i by omega)]
-                have hr1 : (r + 1).1 = r.1 + 1 := by
-                  rw [Fin.val_add, h_one, Nat.mod_eq_of_lt (show r.1 + 1 < j - i by omega)]
+                have hr1 : (r + 1).val = r.val + 1 := by
+                  rw [Fin.val_add, h_one, Nat.mod_eq_of_lt (show r.val + 1 < j - i by omega)]
                 rw [show d1 (y r) = d0 (y (r + 1)) from
-                  by simp only [y, hr1, ← add_assoc]; exact hchain (i + r.1) (by omega), dist_self]
+                  by simp only [y, hr1, ← add_assoc]; exact hchain (i +
+                      r.val) (by omega), dist_self]
               have hlast1 : (⟨j - i - 1, by omega⟩ : Fin (j - i)) + 1 = 0 := by
                 ext; simp [Fin.val_add, show j - i - 1 + 1 = j - i by omega]
               have hlast2 : d1 (y ⟨j - i - 1, by omega⟩) = z j := by
@@ -662,20 +668,20 @@ private lemma cycCost_nonneg {X₀ X₁ : Type*} [MetricSpace X₀] [MetricSpace
           _ = (negSup * L⁻¹.toReal) * L.toReal := by
               rw [ENNReal.toReal_inv]; field_simp [hL_pos.ne']
           _ ≤ (A : ℝ) * L.toReal := mul_le_mul_of_nonneg_right hA2' hL_pos.le
-      let shift : ℕ → X₁ := fun t ↦ z ⟨(i₀.1 + 1 + t) % m, Nat.mod_lt _ (by omega)⟩
-      have h_one : (1 : Fin m).1 = 1 := by simp [Nat.mod_eq_of_lt (by omega : 1 < m)]
+      let shift : ℕ → X₁ := fun t ↦ z ⟨(i₀.val + 1 + t) % m, Nat.mod_lt _ (by omega)⟩
+      have h_one : (1 : Fin m).val = 1 := by simp [Nat.mod_eq_of_lt (by omega : 1 < m)]
       have hshift_eq : ∀ (t : ℕ) (ht : t < m),
-          (⟨(i₀.1 + 1 + t) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = i₀ + 1 + ⟨t, ht⟩ :=
+          (⟨(i₀.val + 1 + t) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = i₀ + 1 + ⟨t, ht⟩ :=
         fun t ht ↦ Fin.ext (by simp [Fin.val_add, Nat.add_assoc])
       have hshift_succ : ∀ t : ℕ,
-          (⟨(i₀.1 + 1 + t) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) + 1 =
-            ⟨(i₀.1 + 1 + (t + 1)) % m, Nat.mod_lt _ (by omega)⟩ := fun t ↦
+          (⟨(i₀.val + 1 + t) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) + 1 =
+            ⟨(i₀.val + 1 + (t + 1)) % m, Nat.mod_lt _ (by omega)⟩ := fun t ↦
         Fin.ext (by simp only [Fin.val_add, h_one, Nat.mod_add_mod, Nat.add_assoc])
       have hsum_u : ∑ i : Fin m, u (z i) = ∑ t ∈ Finset.range m, u (shift t) := by
         rw [← Fin.sum_univ_eq_sum_range]
         refine (Fintype.sum_equiv (Equiv.addLeft (i₀ + 1)) (fun t ↦ u (z (i₀ + 1 + t)))
           (fun i ↦ u (z i)) (fun _ ↦ rfl)).symm.trans (Finset.sum_congr rfl fun t _ ↦ ?_)
-        dsimp only [shift]; rw [hshift_eq t.1 t.isLt]
+        dsimp only [shift]; rw [hshift_eq t.val t.isLt]
       have hsum_j : cycJump d0 d1 z =
           ∑ t ∈ Finset.range m, dist (d1 (shift t)) (d0 (shift (t + 1))) := by
         unfold cycJump; rw [← Fin.sum_univ_eq_sum_range]
@@ -683,8 +689,8 @@ private lemma cycCost_nonneg {X₀ X₁ : Type*} [MetricSpace X₀] [MetricSpace
           (fun t ↦ dist (d1 (z (i₀ + 1 + t))) (d0 (z (i₀ + 1 + t + 1))))
           (fun i ↦ dist (d1 (z i)) (d0 (z (i + 1)))) (fun _ ↦ rfl)).symm.trans
           (Finset.sum_congr rfl fun t _ ↦ ?_)
-        dsimp only [shift]; rw [hshift_eq t.1 t.isLt, Fin.eta]
-        congr 3; rw [← hshift_succ t.1, hshift_eq t.1 t.isLt, Fin.eta]
+        dsimp only [shift]; rw [hshift_eq t.val t.isLt, Fin.eta]
+        congr 3; rw [← hshift_succ t.val, hshift_eq t.val t.isLt, Fin.eta]
       have hbreak : ∀ (s len : ℕ), s + len ≤ m → 1 ≤ len →
           d1 (shift (s + len - 1)) ≠ d0 (shift (s + len)) →
           0 ≤ (∑ t ∈ Finset.Ico s (s + len), u (shift t)) +
@@ -694,7 +700,7 @@ private lemma cycCost_nonneg {X₀ X₁ : Type*} [MetricSpace X₀] [MetricSpace
           intro hsl hlen_pos hlast_ne
           have hlast_L : ∀ p : ℕ, d1 (shift p) ≠ d0 (shift (p + 1)) →
               L.toReal ≤ dist (d1 (shift p)) (d0 (shift (p + 1))) := fun p hne ↦ by
-            have hL_ed := (hdic ⟨(i₀.1 + 1 + p) % m, Nat.mod_lt _ (by omega)⟩).resolve_left
+            have hL_ed := (hdic ⟨(i₀.val + 1 + p) % m, Nat.mod_lt _ (by omega)⟩).resolve_left
               (by simpa [shift, hshift_succ p] using hne)
             rw [edist_dist, ← ENNReal.ofReal_toReal hL_top] at hL_ed
             dsimp only [shift]; rw [← hshift_succ p]
@@ -744,10 +750,10 @@ private lemma cycCost_nonneg {X₀ X₁ : Type*} [MetricSpace X₀] [MetricSpace
                   (Finset.mem_Ico.mpr ⟨by omega, by omega⟩))) C.coe_nonneg
             linarith
       have hlast_ne' : d1 (shift (0 + m - 1)) ≠ d0 (shift (0 + m)) := by
-        have h1 : (⟨(i₀.1 + 1 + (0 + m - 1)) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = i₀ :=
-          Fin.ext (by simp only [zero_add]; rw [show i₀.1 + 1 + (m - 1) = i₀.1 + m by omega,
+        have h1 : (⟨(i₀.val + 1 + (0 + m - 1)) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = i₀ :=
+          Fin.ext (by simp only [zero_add]; rw [show i₀.val + 1 + (m - 1) = i₀.val + m by omega,
             Nat.add_mod_right, Nat.mod_eq_of_lt i₀.isLt])
-        have h2 : (⟨(i₀.1 + 1 + (0 + m)) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = i₀ + 1 :=
+        have h2 : (⟨(i₀.val + 1 + (0 + m)) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = i₀ + 1 :=
           Fin.ext (by simp only [zero_add, Fin.val_add, h_one, Nat.add_mod_right])
         change d1 (z _) ≠ d0 (z _); rw [h1, h2]; exact hi₀
       have hres := hbreak 0 m (by omega) (by omega) hlast_ne'
@@ -783,44 +789,44 @@ private lemma chainCost_append {X₀ X₁ : Type*} [MetricSpace X₀]
 private lemma chainCost_to_cycJump {X₀ X₁ : Type*} [MetricSpace X₀]
     (d0 d1 : X₁ → X₀) (u : X₁ → ℝ) {C : ℝ} (hC : 0 ≤ C) (a : X₀) (γ : List X₁) (hγ : γ ≠ []) :
     let k := γ.length; have : NeZero k := ⟨List.length_pos_of_ne_nil hγ |>.ne'⟩
-    (∑ i : Fin k, u (γ[i.1])) + C * cycJump d0 d1 (fun i : Fin k ↦ γ[i.1]) ≤
+    (∑ i : Fin k, u (γ[i.val])) + C * cycJump d0 d1 (fun i : Fin k ↦ γ[i.val]) ≤
       chainCost d0 d1 u C a γ a := by
   cases γ with
   | nil => exact absurd rfl hγ
   | cons x₀ xs =>
     have hgen : ∀ (ys : List X₁) (y : X₁) (s : X₀),
-        (∑ j : Fin (ys.length + 1), u (y :: ys)[j.1]) +
-          C * (∑ j : Fin ys.length, dist (d1 (y :: ys)[j.1]) (d0 (y :: ys)[j.1 + 1])) +
+        (∑ j : Fin (ys.length + 1), u (y :: ys)[j.val]) +
+          C * (∑ j : Fin ys.length, dist (d1 (y :: ys)[j.val]) (d0 (y :: ys)[j.val + 1])) +
           C * dist s (d0 y) + C * dist (d1 (y :: ys)[ys.length]) a =
           chainCost d0 d1 u C s (y :: ys) a := fun ys ↦ by
       induction ys with
       | nil => intro y s; simp [chainCost]; ring
       | cons z zs ih =>
         intro y s
-        have hu : (∑ j : Fin (zs.length + 2), u (y :: z :: zs)[j.1]) =
-            u y + ∑ j : Fin (zs.length + 1), u (z :: zs)[j.1] := by rw [Fin.sum_univ_succ]; rfl
+        have hu : (∑ j : Fin (zs.length + 2), u (y :: z :: zs)[j.val]) =
+            u y + ∑ j : Fin (zs.length + 1), u (z :: zs)[j.val] := by rw [Fin.sum_univ_succ]; rfl
         have hd : (∑ j : Fin (zs.length + 1),
-              dist (d1 (y :: z :: zs)[j.1]) (d0 ((y :: z :: zs)[j.1 + 1]'(by simp; omega)))) =
+              dist (d1 (y :: z :: zs)[j.val]) (d0 ((y :: z :: zs)[j.val + 1]'(by simp; omega)))) =
             dist (d1 y) (d0 z) + ∑ j : Fin zs.length,
-              dist (d1 (z :: zs)[j.1]) (d0 (z :: zs)[j.1 + 1]) := by rw [Fin.sum_univ_succ]; rfl
+              dist (d1 (z :: zs)[j.val]) (d0 (z :: zs)[j.val + 1]) := by rw [Fin.sum_univ_succ]; rfl
         change _ = C * dist s (d0 y) + u y + chainCost d0 d1 u C (d1 y) (z :: zs) a
         simp only [List.length_cons] at *
         rw [hu, hd, show (y :: z :: zs)[zs.length + 1] = (z :: zs)[zs.length] from rfl]
         linarith [ih z (d1 y)]
     have htri := (mul_le_mul_of_nonneg_left (dist_triangle (d1 (x₀ :: xs)[xs.length]) a (d0 x₀))
       hC).trans_eq (mul_add _ _ _)
-    have hj_eq : cycJump d0 d1 (fun i : Fin (x₀ :: xs).length ↦ (x₀ :: xs)[i.1]) =
-        (∑ j : Fin xs.length, dist (d1 (x₀ :: xs)[j.1]) (d0 (x₀ :: xs)[j.1 + 1])) +
+    have hj_eq : cycJump d0 d1 (fun i : Fin (x₀ :: xs).length ↦ (x₀ :: xs)[i.val]) =
+        (∑ j : Fin xs.length, dist (d1 (x₀ :: xs)[j.val]) (d0 (x₀ :: xs)[j.val + 1])) +
           dist (d1 (x₀ :: xs)[xs.length]) (d0 x₀) := by
       unfold cycJump
       have hcast := Fin.sum_univ_castSucc (fun i : Fin (xs.length + 1) ↦
-        dist (d1 (x₀ :: xs)[i.1]) (d0 (x₀ :: xs)[(i + 1).1]))
+        dist (d1 (x₀ :: xs)[i.val]) (d0 (x₀ :: xs)[(i + 1).val]))
       have hlast : (Fin.last xs.length + 1 : Fin (xs.length + 1)) = 0 := by ext; simp
-      have hrest : ∀ i : Fin xs.length, (i.castSucc + 1 : Fin (xs.length + 1)).1 = i.1 + 1 :=
+      have hrest : ∀ i : Fin xs.length, (i.castSucc + 1 : Fin (xs.length + 1)).val = i.val + 1 :=
         fun i ↦ by cases xs with
           | nil => exact i.elim0
           | cons x₁ xs' =>
-            have h1 : (1 : Fin ((x₁ :: xs').length + 1)).1 = 1 := by simp
+            have h1 : (1 : Fin ((x₁ :: xs').length + 1)).val = 1 := by simp
             rw [Fin.val_add, Fin.val_castSucc, h1, Nat.mod_eq_of_lt (Nat.succ_lt_succ i.isLt)]
       simp only [List.length_cons] at hcast ⊢; rw [hcast, hlast]
       simp only [Fin.val_last, Fin.val_zero, List.getElem_cons_zero, Fin.val_castSucc, hrest]
@@ -851,7 +857,7 @@ theorem exists_coboundary_of_isRectifiableWith
     by_cases hγ : γ = []
     · subst hγ; simp [chainCost]
     · have : NeZero γ.length := ⟨List.length_pos_of_ne_nil hγ |>.ne'⟩
-      exact (cycCost_nonneg hL hd0 hd1 hrect hu hcyc γ.length (fun i ↦ γ[i.1])).trans
+      exact (cycCost_nonneg hL hd0 hd1 hrect hu hcyc γ.length (fun i ↦ γ[i.val])).trans
         (chainCost_to_cycJump d0 d1 u C.coe_nonneg a γ hγ)
   let S : X₀ → X₀ → ℝ := fun a b ↦
     sInf (Set.range fun γ : List X₁ ↦ chainCost d0 d1 u (C : ℝ) a γ b)
@@ -1150,13 +1156,13 @@ theorem exists_coboundary_lipschitz_of_isRectifiableWith_symm_iterate
       (∀ i : Fin n, T^[m] (x i) = T.symm^[m] (x (i + 1))) →
       0 ≤ ∑ i : Fin n, u₂ₘ (x i) := fun n _ x hx ↦ by
     let σ : Fin n × Fin (2 * m) → Fin n × Fin (2 * m) := fun p ↦
-      if p.2.1 + 1 = 2 * m then (p.1 + 1, 0) else (p.1, p.2 + 1)
-    have h_one : (1 : Fin (2 * m)).1 = 1 := by simp [Nat.mod_eq_of_lt (show 1 < 2 * m by omega)]
-    have hsucc : ∀ j : Fin (2 * m), j.1 + 1 ≠ 2 * m → (j + 1).1 = j.1 + 1 := fun j hj ↦ by
+      if p.2.val + 1 = 2 * m then (p.1 + 1, 0) else (p.1, p.2 + 1)
+    have h_one : (1 : Fin (2 * m)).val = 1 := by simp [Nat.mod_eq_of_lt (show 1 < 2 * m by omega)]
+    have hsucc : ∀ j : Fin (2 * m), j.val + 1 ≠ 2 * m → (j + 1).val = j.val + 1 := fun j hj ↦ by
       rw [Fin.val_add, h_one, Nat.mod_eq_of_lt (by omega)]
     have hσ_inj : Function.Injective σ := fun ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ heq ↦ by
       dsimp only [σ] at heq
-      by_cases hj₁ : j₁.1 + 1 = 2 * m <;> by_cases hj₂ : j₂.1 + 1 = 2 * m <;>
+      by_cases hj₁ : j₁.val + 1 = 2 * m <;> by_cases hj₂ : j₂.val + 1 = 2 * m <;>
         simp only [hj₁, hj₂, ↓reduceIte, Prod.mk.injEq] at heq
       · exact Prod.ext (add_right_cancel heq.1) (Fin.ext (by linarith))
       · have h0 := congrArg Fin.val heq.2; rw [Fin.val_zero, hsucc j₂ hj₂] at h0; omega
@@ -1164,17 +1170,17 @@ theorem exists_coboundary_lipschitz_of_isRectifiableWith_symm_iterate
       · exact Prod.ext heq.1 (add_right_cancel heq.2)
     let eσ := Equiv.ofBijective σ (Fintype.bijective_iff_injective_and_card σ |>.mpr ⟨hσ_inj, rfl⟩)
     have hy_step : ∀ p : Fin n × Fin (2 * m),
-        T (T^[p.2.1] (T.symm^[m] (x p.1))) = T^[(eσ p).2.1] (T.symm^[m] (x (eσ p).1)) := by
+        T (T^[p.2.val] (T.symm^[m] (x p.1))) = T^[(eσ p).2.val] (T.symm^[m] (x (eσ p).1)) := by
       rintro ⟨i, j⟩
-      rw [← Function.iterate_succ_apply' T j.1 (T.symm^[m] (x i)), Nat.succ_eq_add_one]
-      by_cases hj : j.1 + 1 = 2 * m
+      rw [← Function.iterate_succ_apply' T j.val (T.symm^[m] (x i)), Nat.succ_eq_add_one]
+      by_cases hj : j.val + 1 = 2 * m
       · simp only [eσ, Equiv.ofBijective_apply, σ, hj, ↓reduceIte, Fin.val_zero,
           Function.iterate_zero_apply]
         rw [show 2 * m = m + m by omega, Function.iterate_add_apply,
           Function.LeftInverse.iterate T.apply_symm_apply m (x i), hx i]
       · simp [eσ, σ, hj, hsucc j hj]
     have hsum := cycle_sum_nonneg_of_equiv T.continuous eσ
-      (fun p ↦ T^[p.2.1] (T.symm^[m] (x p.1))) hy_step hinv
+      (fun p ↦ T^[p.2.val] (T.symm^[m] (x p.1))) hy_step hinv
     rw [Fintype.sum_prod_type] at hsum
     simpa only [u₂ₘ, ← Fin.sum_univ_eq_sum_range] using hsum
   obtain ⟨v₀, hv₀_lip, -, hv₀_cob⟩ := exists_coboundary_of_isRectifiableWith hL
@@ -1409,15 +1415,17 @@ theorem exists_continuous_isRectifiableWith_Icc_nonzero_jump :
       ∃ x y : Set.Icc (0 : ℝ) 1, 0 < edist (T x) y ∧ edist (T x) y < 1 := by
   let T : Set.Icc (0 : ℝ) 1 → Set.Icc (0 : ℝ) 1 := fun x ↦
     ⟨1 - |2 * (x : ℝ) - 1|,
-      by have : |2 * (x : ℝ) - 1| ≤ 1 := abs_le.mpr ⟨by linarith [x.2.1], by linarith [x.2.2]⟩
+      by have : |2 * (x : ℝ) - 1| ≤ 1 :=
+          abs_le.mpr ⟨by linarith [x.property.1], by linarith [x.property.2]⟩
          linarith,
       by linarith [abs_nonneg (2 * (x : ℝ) - 1)]⟩
   refine ⟨T, by fun_prop, fun x y _ ↦ ?_,
     ⟨0, by norm_num⟩, ⟨1 / 2, by norm_num⟩, ?_, ?_⟩
   · by_cases hx : (x : ℝ) ≤ 1 / 2
-    · refine ⟨⟨(y : ℝ) / 2, by linarith [y.2.1], by linarith [y.2.2]⟩, y, Subtype.ext ?_, ?_⟩
+    · refine ⟨⟨(y : ℝ) / 2, by linarith [y.property.1], by linarith [y.property.2]⟩, y,
+        Subtype.ext ?_, ?_⟩
       · change 1 - |2 * ((y : ℝ) / 2) - 1| = (y : ℝ)
-        rw [abs_of_nonpos (by linarith [y.2.2])]; ring
+        rw [abs_of_nonpos (by linarith [y.property.2])]; ring
       · simp only [id_eq, dist_self, add_zero, Subtype.dist_eq, Real.dist_eq]
         change |(x : ℝ) - (y : ℝ) / 2| + |(x : ℝ) - (y : ℝ) / 2| ≤
           |(1 - |2 * (x : ℝ) - 1|) - (y : ℝ)|
@@ -1425,9 +1433,10 @@ theorem exists_continuous_isRectifiableWith_Icc_nonzero_jump :
           show 1 - -(2 * (x : ℝ) - 1) - (y : ℝ) = 2 * ((x : ℝ) - (y : ℝ) / 2) by ring,
           abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
         linarith
-    · refine ⟨⟨1 - (y : ℝ) / 2, by linarith [y.2.2], by linarith [y.2.1]⟩, y, Subtype.ext ?_, ?_⟩
+    · refine ⟨⟨1 -
+        (y : ℝ) / 2, by linarith [y.property.2], by linarith [y.property.1]⟩, y, Subtype.ext ?_, ?_⟩
       · change 1 - |2 * (1 - (y : ℝ) / 2) - 1| = (y : ℝ)
-        rw [abs_of_nonneg (by linarith [y.2.2])]; ring
+        rw [abs_of_nonneg (by linarith [y.property.2])]; ring
       · simp only [id_eq, dist_self, add_zero, Subtype.dist_eq, Real.dist_eq]
         change |(x : ℝ) - (1 - (y : ℝ) / 2)| + |(x : ℝ) - (1 - (y : ℝ) / 2)| ≤
           |(1 - |2 * (x : ℝ) - 1|) - (y : ℝ)|

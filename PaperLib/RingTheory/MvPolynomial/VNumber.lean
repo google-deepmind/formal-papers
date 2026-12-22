@@ -35,6 +35,11 @@ axioms.
   `IsSquarefreeMonomialIdeal.colon_minimalSymbolicPow_monomial_eq_iff`,
   `vNumber_squarefreePairIdeal`, `minimalSymbolicPow_two_squarefreePairIdeal_eq_pow`,
   `vNumber_minimalSymbolicPow_two_squarefreePairIdeal`, `vNumber_embIdeal`.
+
+## References
+
+* Wenjie Huo, Guangjun Zhu, Jiaxin Li, *The $\mathrm{v}$-number of powers of ideals associated
+  with chessboard complexes*, arXiv:2609.37112 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -176,7 +181,7 @@ lemma coordVarDeg_eq_sum_fintype [Fintype V] (T : Set V) [DecidablePred (· ∈ 
         hv (Finset.mem_filter.mpr ⟨hmem, (Finset.mem_filter.mp hvs).2⟩)
   rw [hsub (m₁ + m₂) Finsupp.support_add, hsub m₁ Finset.subset_union_left,
     hsub m₂ Finset.subset_union_right, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun v _ ↦ Finsupp.add_apply m₁ m₂ v
+  exact Finset.sum_congr rfl fun v _ ↦ add_apply m₁ m₂ v
 
 /-- Coordinate-subset degree of `Finsupp.single v n`. -/
 lemma coordVarDeg_single (T : Set V) (v : V) [Decidable (v ∈ T)] (n : ℕ) :
@@ -304,7 +309,7 @@ theorem vNumber_bot_of_noZeroDivisors [NoZeroDivisors R] :
         ∃ f : MvPolynomial V R, f.IsHomogeneous d ∧
           (⊥ : Ideal (MvPolynomial V R)).colon ({f} : Set (MvPolynomial V R)) = P}) = ∅ from
       Set.eq_empty_of_forall_notMem fun d ⟨P, hP, _⟩ ↦
-        hP.1.ne_top (Subsingleton.elim P ⊤), Nat.sInf_empty]
+        hP.toIsPrime.ne_top (Subsingleton.elim P ⊤), Nat.sInf_empty]
   · have hbot_prime : (⊥ : Ideal (MvPolynomial V R)).IsPrime :=
       ⟨bot_ne_top, fun {a b} h ↦ by simpa [Ideal.mem_bot, mul_eq_zero] using h⟩
     exact Nat.eq_zero_of_le_zero (vNumber_le_of_isHomogeneous_colon_eq
@@ -350,7 +355,7 @@ theorem alphaDeg_eq_sInf_monomial [Nontrivial R] {I : Ideal (MvPolynomial V R)}
   · rintro ⟨m, hmI, rfl⟩
     refine ⟨monomial m (1 : R), hmI, fun hz ↦ ?_, isHomogeneous_monomial_one m⟩
     have hc := congrArg (fun p : MvPolynomial V R ↦ p.coeff m) hz; classical
-    rw [coeff_monomial, ite_eq_left rfl, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
+    rw [coeff_monomial, ite_eq_left rfl, AddMonoidAlgebra.coeff_zero, zero_apply] at hc
     exact one_ne_zero hc
 end Semiring
 section CommRingBot
@@ -361,12 +366,12 @@ variable [CommRing R]
   by_cases hS : ({d : ℕ | ∃ P ∈ (⊥ : Ideal (MvPolynomial V R)).associatedPrimes,
       ∃ f : MvPolynomial V R, f.IsHomogeneous d ∧
         (⊥ : Ideal (MvPolynomial V R)).colon ({f} : Set (MvPolynomial V R)) = P}).Nonempty
-  · obtain ⟨_, P, hP, f, _, hcol⟩ := hS; have hP_prime : P.IsPrime := hP.1
+  · obtain ⟨_, P, hP, f, _, hcol⟩ := hS; have hP_prime : P.IsPrime := hP.toIsPrime
     let p : Ideal R := P.comap C
     have hp_inf : f.support.inf (fun m ↦ (⊥ : Ideal R).colon {f.coeff m}) = p := by
       refine le_antisymm (fun r hr ↦ ?_) (Finset.le_inf fun m _ r hr ↦ ?_)
       · rw [Ideal.mem_comap, ← hcol, Submodule.mem_colon_singleton, Submodule.mem_bot, smul_eq_mul]
-        ext m; simp only [coeff_C_mul, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+        ext m; simp only [coeff_C_mul, AddMonoidAlgebra.coeff_zero, zero_apply]
         by_cases hm : m ∈ f.support
         · have hrm := Submodule.mem_finsetInf.mp hr m hm
           rw [Submodule.mem_colon_singleton, smul_eq_mul, Submodule.mem_bot] at hrm
@@ -376,7 +381,7 @@ variable [CommRing R]
         rw [Ideal.mem_comap, ← hcol, Submodule.mem_colon_singleton, smul_eq_mul,
           Submodule.mem_bot] at hr
         have hc := congrArg (fun q : MvPolynomial V R ↦ q.coeff m) hr
-        rw [coeff_C_mul, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
+        rw [coeff_C_mul, AddMonoidAlgebra.coeff_zero, zero_apply] at hc
         simpa [mul_comm] using hc
     obtain ⟨m₀, hm₀_supp, hm₀_le⟩ := (Ideal.IsPrime.inf_le' (hP_prime.comap C)).mp hp_inf.le
     have hm₀_eq : (⊥ : Ideal R).colon {f.coeff m₀} = p :=
@@ -388,7 +393,7 @@ variable [CommRing R]
         have hga : g.coeff a ∈ p := by
           rw [← hm₀_eq, Submodule.mem_colon_singleton, smul_eq_mul, Submodule.mem_bot]
           have hc := congrArg (fun q : MvPolynomial V R ↦ q.coeff a) hg
-          rw [mul_comm, coeff_C_mul, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
+          rw [mul_comm, coeff_C_mul, AddMonoidAlgebra.coeff_zero, zero_apply] at hc
           simpa [mul_comm] using hc
         rw [← mul_one (g.coeff a), ← C_mul_monomial]; exact P.mul_mem_right _ hga
       · rw [← hcol, Submodule.mem_colon_singleton, smul_eq_mul, Submodule.mem_bot] at hg
@@ -397,7 +402,7 @@ variable [CommRing R]
           rw [hk, hg, contentIdeal_zero, Ideal.mul_bot]
         rw [Submodule.mem_colon_singleton, smul_eq_mul, Submodule.mem_bot]
         ext a; rw [mul_comm]
-        simp only [coeff_C_mul, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+        simp only [coeff_C_mul, AddMonoidAlgebra.coeff_zero, zero_apply]
         have hga_pow : (g.coeff a) ^ (k + 1) ∈ (⊥ : Ideal R).colon {f.coeff m₀} := by
           rw [Submodule.mem_colon_singleton, smul_eq_mul, Submodule.mem_bot]
           have hmem : (g.coeff a) ^ (k + 1) * f.coeff m₀ ∈
@@ -434,7 +439,7 @@ private lemma homogeneous_deg_set_eq_totalDegree {V R : Type*} [CommSemiring R]
       have hc := congrArg (fun p : MvPolynomial V R ↦ p.coeff m) hz
       classical
       rw [coeff_homogeneousComponent, ite_eq_left hdeg_m, AddMonoidAlgebra.coeff_zero,
-        Finsupp.zero_apply] at hc
+        zero_apply] at hc
       exact mem_support_iff.mp hm_s hc
     exact ⟨homogeneousComponent f.totalDegree f, homogeneousComponent_mem_of_mem hI hI' _,
       hg0, homogeneousComponent_isHomogeneous f.totalDegree f⟩
@@ -695,11 +700,11 @@ private lemma mem_support_dropIdealMonomials_iff (I : Ideal (MvPolynomial V k))
   rw [show ∑ x ∈ f.support with monomial x (1 : k) ∉ I, (monomial x (f.coeff x)).coeff m =
       if m ∈ f.support ∧ monomial m (1 : k) ∉ I then f.coeff m else 0 by
     split_ifs with hm
-    · rw [Finset.sum_eq_single m (fun x _ hxm ↦ by rw [coeff_monomial, ite_eq_right hxm])
+    · rw [Finset.sum_eq_single m (fun x _ hxm ↦ by rw [coeff_monomial, ite_eq_right hxm.symm])
         (fun hnot ↦ False.elim (hnot (Finset.mem_filter.mpr hm))), coeff_monomial, ite_eq_left rfl]
     · exact Finset.sum_eq_zero fun x hx ↦ by
         rw [coeff_monomial]
-        exact ite_eq_right fun heq : x = m ↦ hm (heq ▸ Finset.mem_filter.mp hx)]
+        exact ite_eq_right fun heq : m = x ↦ hm (heq.symm ▸ Finset.mem_filter.mp hx)]
   split_ifs with hm
   · simp [hm, mem_support_iff.mp hm.1]
   · simp only [ne_eq, not_true_eq_false, false_iff]
@@ -955,15 +960,15 @@ theorem isPPrimary_coordVarIdeal_pow (T : Set V) {t : ℕ} (ht : 1 ≤ t) :
         if coordVarDeg T x = k then p.coeff x else 0 := by
     rw [coeff_sum]; split_ifs with hkx
     · by_cases hx : x ∈ p.support
-      · rw [Finset.sum_eq_single x (fun y _ hyx ↦ by rw [coeff_monomial, ite_eq_right hyx])
+      · rw [Finset.sum_eq_single x (fun y _ hyx ↦ by rw [coeff_monomial, ite_eq_right hyx.symm])
           (fun hnot ↦ False.elim (hnot (Finset.mem_filter.mpr ⟨hx, hkx⟩))),
           coeff_monomial, ite_eq_left rfl]
       · rw [notMem_support_iff.mp hx]; exact Finset.sum_eq_zero fun y hy ↦ by
           rw [coeff_monomial]
-          exact ite_eq_right fun heq : y = x ↦ hx (heq ▸ (Finset.mem_filter.mp hy).1)
+          exact ite_eq_right fun heq : x = y ↦ hx (heq.symm ▸ (Finset.mem_filter.mp hy).1)
     · exact Finset.sum_eq_zero fun y hy ↦ by
         rw [coeff_monomial]
-        exact ite_eq_right fun heq : y = x ↦ hkx (heq ▸ (Finset.mem_filter.mp hy).2)
+        exact ite_eq_right fun heq : x = y ↦ hkx (heq.symm ▸ (Finset.mem_filter.mp hy).2)
   have ha₀_ne : a₀ ≠ 0 := fun hz ↦ mem_support_iff.mp (Finset.mem_filter.mp hm₀_mem).1 <| by
     have hc := congrArg (fun p : MvPolynomial V R ↦ p.coeff m₀) hz
     rwa [cf a d₀ m₀, ite_eq_left rfl] at hc
@@ -1024,13 +1029,13 @@ private lemma symbolicPow_eq_pow_of_mem_associatedPrimes {I P : Ideal (MvPolynom
 theorem IsMonomialIdeal.isMonomialIdeal_minimalSymbolicPow {I : Ideal (MvPolynomial V k)}
     (hI : IsMonomialIdeal I) (t : ℕ) : IsMonomialIdeal (I.minimalSymbolicPow t) := by
   rw [Ideal.minimalSymbolicPow_def]; refine isMonomialIdeal_iInf fun p ↦ ?_
-  have hp_ass : p.1 ∈ I.associatedPrimes := by
+  have hp_ass : p.val ∈ I.associatedPrimes := by
     rw [Ideal.ideal_associatedPrimes_eq_quotient]
     have : IsNoetherianRing (MvPolynomial V k) := MvPolynomial.isNoetherianRing
     have h := Module.associatedPrimes.minimalPrimes_annihilator_subset_associatedPrimes
       (MvPolynomial V k) (MvPolynomial V k ⧸ I)
-    rw [Ideal.annihilator_quotient] at h; exact h p.2
-  have hP_eq : p.1 = coordVarIdeal k (coordVarSet p.1) :=
+    rw [Ideal.annihilator_quotient] at h; exact h p.property
+  have hP_eq : p.val = coordVarIdeal k (coordVarSet p.val) :=
     hI.eq_coordVarIdeal_of_isAssociatedPrime (Ideal.ideal_associatedPrimes_eq_quotient I ▸ hp_ass)
   rw [symbolicPow_eq_pow_of_mem_associatedPrimes hI hp_ass t, hP_eq]
   exact (isMonomialIdeal_coordVarIdeal k _).pow t
@@ -1054,11 +1059,13 @@ theorem IsSquarefreeMonomialIdeal.minimalSymbolicPow_eq_iInf_associatedPrimes
     J.minimalSymbolicPow t = ⨅ P ∈ J.associatedPrimes, P ^ t := by
   ext f; rw [Ideal.mem_minimalSymbolicPow_iff, Ideal.mem_iInf]; simp only [Ideal.mem_iInf]
   refine ⟨fun h P hP ↦ ?_, fun h p ↦ ?_⟩
-  · have : P.IsPrime := hP.1
+  · have : P.IsPrime := hP.toIsPrime
     rw [← symbolicPow_eq_pow_of_mem_associatedPrimes hJ.isMonomialIdeal hP t]
     exact h ⟨P, hJ.associatedPrimes_eq_minimalPrimes ▸ hP⟩
-  · have hp_ass : p.1 ∈ J.associatedPrimes := hJ.associatedPrimes_eq_minimalPrimes.symm ▸ p.2
-    rw [symbolicPow_eq_pow_of_mem_associatedPrimes hJ.isMonomialIdeal hp_ass t]; exact h p.1 hp_ass
+  · have hp_ass : p.val ∈ J.associatedPrimes :=
+      hJ.associatedPrimes_eq_minimalPrimes.symm ▸ p.property
+    rw [symbolicPow_eq_pow_of_mem_associatedPrimes hJ.isMonomialIdeal hp_ass t]; exact h p.val
+        hp_ass
 
 /-- Polynomial membership criterion for `J.minimalSymbolicPow t` of a squarefree monomial ideal `J`
 over `[Field k] [Finite V]`. -/
@@ -1143,7 +1150,7 @@ theorem IsSquarefreeMonomialIdeal.colon_minimalSymbolicPow_monomial_eq_iff
       have hdeg := hJ.monomial_mem_minimalSymbolicPow_iff_forall_coordVarDeg.mp hv₀_col P hP
       rw [coordVarDeg_add, coordVarDeg_single_of_mem hv₀P] at hdeg; omega
     have hlt : coordVarDeg (coordVarSet P) m < t := by
-      by_contra! hge; exact hP.1.ne_top (hcol ▸ Ideal.colon_singleton_eq_top_of_mem
+      by_contra! hge; exact hP.toIsPrime.ne_top (hcol ▸ Ideal.colon_singleton_eq_top_of_mem
         (hJ.monomial_mem_minimalSymbolicPow_iff_forall_coordVarDeg.mpr fun Q hQ ↦
           if hQP : Q = P then hQP ▸ hge else hother Q hQ hQP))
     exact ⟨by omega, hother⟩
@@ -1215,7 +1222,7 @@ private lemma squarefreePairIdeal_eq_inf :
     mem_coordVarIdeal_iff]
   classical
   simp only [Set.mem_singleton_iff, exists_eq_left, support_monomial, ite_eq_right one_ne_zero,
-    Finset.mem_singleton, forall_eq, Finsupp.le_def, Finsupp.add_apply, Finsupp.single_apply]
+    Finset.mem_singleton, forall_eq, Finsupp.le_def, add_apply, Finsupp.single_apply]
   refine ⟨fun hm ↦ ⟨fun h ↦ by have := hm 0; simp [h] at this,
       fun h ↦ by have := hm 1; simp [h] at this⟩, fun ⟨hm0, hm1⟩ v ↦ ?_⟩
   fin_cases v <;> simp only [Fin.isValue, ↓reduceIte, Fin.zero_eta, Fin.reduceEq, add_zero] <;>
@@ -1326,7 +1333,7 @@ theorem minimalSymbolicPow_two_squarefreePairIdeal_eq_pow :
     monomial_mem_coordVarIdeal_pow_iff, monomial_mem_coordVarIdeal_pow_iff,
     coordVarDeg_fin_two_zero, coordVarDeg_fin_two_one]
   classical simp only [support_monomial, ite_eq_right one_ne_zero, Finset.mem_singleton, forall_eq,
-    Set.mem_singleton_iff, exists_eq_left, Finsupp.le_def, Finsupp.add_apply, Finsupp.single_apply]
+    Set.mem_singleton_iff, exists_eq_left, Finsupp.le_def, add_apply, Finsupp.single_apply]
   exact ⟨fun ⟨h0, h1⟩ i ↦ by fin_cases i <;> simp <;> omega,
     fun hm ↦ ⟨by have := hm 0; simp at this; omega, by have := hm 1; simp at this; omega⟩⟩
 
@@ -1365,11 +1372,11 @@ theorem vNumber_minimalSymbolicPow_two_squarefreePairIdeal :
         squarefreePairIdeal.minimalSymbolicPow 2 ≤ Q) (by
         rw [minimalSymbolicPow_two_squarefreePairIdeal_eq_pow]
         exact Ideal.pow_mem_pow (Ideal.subset_span (Set.mem_singleton _)) 2)
-    have h01 := hQ.1.mul_mem_iff_mem_or_mem.mp (hQ.1.mem_of_pow_mem 2 hsq_mem)
+    have h01 := hQ.toIsPrime.mul_mem_iff_mem_or_mem.mp (hQ.toIsPrime.mem_of_pow_mem 2 hsq_mem)
     by_cases hboth : (0 : Fin 2) ∈ coordVarSet Q ∧ (1 : Fin 2) ∈ coordVarSet Q
     · exfalso
       have h1not : monomial m (1 : ℚ) ∉ squarefreePairIdeal.minimalSymbolicPow 2 := fun hm ↦
-        hQ.1.ne_top (hcol ▸ Ideal.colon_singleton_eq_top_of_mem hm)
+        hQ.toIsPrime.ne_top (hcol ▸ Ideal.colon_singleton_eq_top_of_mem hm)
       rw [hsqf.monomial_mem_minimalSymbolicPow_iff_forall_coordVarDeg] at h1not
       push Not at h1not; obtain ⟨R, hR, hRm⟩ := h1not
       have hxi (i : Fin 2) (hi : i ∈ coordVarSet Q) :
@@ -1445,7 +1452,7 @@ theorem vNumber_embIdeal :
     classical
     simp only [support_monomial, ite_eq_right one_ne_zero, Finset.mem_singleton, forall_eq,
       Set.mem_insert_iff, Set.mem_singleton_iff, exists_eq_or_imp, exists_eq_left,
-      Finsupp.le_def, Finsupp.add_apply, Finsupp.single_apply]
+      Finsupp.le_def, add_apply, Finsupp.single_apply]
     refine ⟨fun h ↦ h.elim (fun h0 h ↦ by have := h0 0; simp [h] at this)
         (fun h1 h ↦ by have := h1 0; simp [h] at this), fun hm0 ↦ Or.inr fun j ↦ ?_⟩
     fin_cases j

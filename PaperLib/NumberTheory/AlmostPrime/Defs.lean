@@ -28,6 +28,11 @@ natural division, and admissible tuples of integer linear forms $L_i(n) = a_i n 
   `Int.linearFormDiscriminant_add_mul`, `Int.linearFormSolutionCount_add_mul`,
   `Int.isAdmissibleLinearFormTuple_add_mul_iff`: admissible integer linear-form tuples, local
   non-divisibility and degree-$g$ criteria, subtuple monotonicity, and integer-shift invariance.
+
+## References
+
+* Sean Eberhard, *Ratios of consecutive values of the divisor function*, arXiv:2505.00727 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -255,7 +260,7 @@ theorem linearFormDiscriminant_ne_zero_iff {g : ℕ} {a b : Fin g → ℤ} :
     Finset.prod_ne_zero_iff]
   refine ⟨fun ⟨ha, hp⟩ ↦ ⟨fun i ↦ ha i (Finset.mem_univ i),
     fun i j hij ↦ hp ⟨(i, j), hij⟩ (Finset.mem_univ _)⟩,
-    fun ⟨ha, hp⟩ ↦ ⟨fun i _ ↦ ha i, fun p _ ↦ hp p.1.1 p.1.2 p.2⟩⟩
+    fun ⟨ha, hp⟩ ↦ ⟨fun i _ ↦ ha i, fun p _ ↦ hp p.val.1 p.val.2 p.property⟩⟩
 
 /-- The congruence solution count $\rho_{a,b}(m)$ is strictly less than $m$ if and only if some
 $n \in [0, m)$ avoids divisibility of $\prod_i (a_i n + b_i)$ by $m$. -/

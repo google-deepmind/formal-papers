@@ -7,14 +7,16 @@ module
 public import PaperLib.Combinatorics.Optimization.IncidenceMatrix
 public import PaperLib.Combinatorics.SpectralGraph.BlockIncidence
 public import PaperLib.Combinatorics.SpectralGraph.NormalizedAdjacency
-public import PaperLib.Combinatorics.SpectralGraph.SignlessLaplacian
 public import PaperLib.InformationTheory.Coding.GraphIncidence
 public import Mathlib.Combinatorics.SimpleGraph.IncMatrix
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
 
 import PaperLib.Combinatorics.SpectralGraph.BipartiteSpectrum
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import TauCeti.Combinatorics.SimpleGraph.IncMatrix
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 
 /-!
 # Incidence Matrix Rank, Block Replication, and Normalized Laplacian Bipartite Symmetry
@@ -27,8 +29,9 @@ horizontal block replication, and normalized Laplacian spectral symmetry on bipa
    LinearMap.range B.mulVecLin`, `B.horizReplicate.rank = B.rank`, and over a field `K`,
    `Module.finrank K (LinearMap.ker B.horizReplicate.mulVecLin) = |α| * |n| - B.rank`, with
    `k = 0` sharpness.
-2. **Oriented incidence rank, nullity, and range**: `(G.lapMatrix ℝ).rank = |V| - c(G)` where
-   `c(G) = Fintype.card G.ConnectedComponent`; active-arc restriction `Digraph.arcIncMatrix` and
+2. **Oriented incidence rank, nullity, and range**: building on `TauCeti`'s
+   `SimpleGraph.rank_lapMatrix_add_card_connectedComponent` (`(G.lapMatrix ℝ).rank + c(G) = |V|`),
+   active-arc restriction `Digraph.arcIncMatrix` and
    `PaperLib.SimpleGraph.orientedIncMatrix` / `blockIncidenceLinearMap` yield rank `|V| - c(G)`
    (`|V| - 1` when connected), nullity `|E| - (|V| - c(G))`, and connected range
    `{x : V → ℝ | ∑ v, x v = 0}`.
@@ -57,15 +60,15 @@ horizontal block replication, and normalized Laplacian spectral symmetry on bipa
   `Digraph.IsOrientationOf.rank_arcIncMatrix`,
   `Digraph.IsOrientationOf.finrank_ker_arcIncMatrix_mulVecLin`,
   `Digraph.IsOrientationOf.mem_range_arcIncMatrix_mulVecLin_iff_of_connected`.
-- `PaperLib.SimpleGraph.orientedIncMatrix`, `PaperLib.SimpleGraph.orientedIncMatrix_apply`,
-  `SimpleGraph.orientedIncMatrix_def`, `SimpleGraph.orientedIncMatrix_mulVec_eq_blockIncidence`,
+- `PaperLib.SimpleGraph.orientedIncMatrix` (`_def`, `_apply`),
+  `SimpleGraph.orientedIncMatrix_mulVec_eq_blockIncidence`,
   `SimpleGraph.IsGraphOrientation.orientedIncMatrix_mul_transpose_eq_lapMatrix`,
   `SimpleGraph.IsGraphOrientation.rank_orientedIncMatrix`,
   `SimpleGraph.IsGraphOrientation.finrank_range_blockIncidenceLinearMap`,
   `SimpleGraph.IsGraphOrientation.finrank_ker_blockIncidenceLinearMap`,
   `SimpleGraph.IsGraphOrientation.mem_range_blockIncidenceLinearMap_iff_of_connected`,
   `SimpleGraph.IsGraphOrientation.finrank_ker_blockIncidenceTransposeLinearMap`,
-  `SimpleGraph.rank_lapMatrix_real`, `SimpleGraph.Connected.rank_lapMatrix_real`.
+  `SimpleGraph.Connected.rank_lapMatrix_real`.
 - `SimpleGraph.edgeIncMatrix_mul_transpose_eq_signlessLapMatrix` (extending
   `SimpleGraph.edgeIncMatrix` from `PaperLib.InformationTheory.Coding.GraphIncidence`),
   `SimpleGraph.finrank_ker_incMatrix_transpose_mulVecLin`, `SimpleGraph.rank_incMatrix_real`,
@@ -89,6 +92,11 @@ horizontal block replication, and normalized Laplacian spectral symmetry on bipa
   `SimpleGraph.incidenceRank_top_fin_three_witness`,
   `SimpleGraph.incidenceRank_cycleGraph_four_witness`,
   `SimpleGraph.normLapMatrix_bipartite_symm_isolated_sharpness`.
+
+## References
+
+* Hao Li, Xinyi Chen, Hao Liu, *Hexagonal and k-hexagonal graph's normalized Laplacian spectrum
+  and applications*, arXiv:2504.12781 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -143,11 +151,14 @@ theorem range_mulVecLin_horizReplicate [CommSemiring R] [Fintype n] [Fintype α]
     refine ⟨x, ?_⟩
     rw [Matrix.mulVecLin_apply, B.horizReplicate_mulVec x]; congr 1; ext j; simp [x]
 
-/-- For finite nonempty `α`, `(B.horizReplicate (α := α)).rank = B.rank`. -/
-theorem rank_horizReplicate [CommSemiring R] [Fintype n] [Fintype α] [Nonempty α]
-    (B : Matrix m n R) :
+/-- For nonempty `α`, `(B.horizReplicate (α := α)).rank = B.rank`. -/
+theorem rank_horizReplicate [CommSemiring R] [Nonempty α] (B : Matrix m n R) :
     (B.horizReplicate (α := α)).rank = B.rank := by
-  rw [Matrix.rank, Matrix.rank, B.range_mulVecLin_horizReplicate (α := α)]
+  have hrange : Set.range (B.horizReplicate (α := α)).col = Set.range B.col := by
+    ext x
+    simp only [Set.mem_range, Prod.exists]
+    exact ⟨fun ⟨_, j, h⟩ ↦ ⟨j, h⟩, fun ⟨j, h⟩ ↦ let ⟨a⟩ := ‹Nonempty α›; ⟨a, j, h⟩⟩
+  rw [← Matrix.finrank_span_range_col, ← Matrix.finrank_span_range_col, hrange]
 
 /-- Over a field `K`, for finite nonempty `α`, the kernel dimension of `B.horizReplicate` equals
 `Fintype.card α * Fintype.card n - B.rank`. -/
@@ -158,13 +169,13 @@ theorem finrank_ker_mulVecLin_horizReplicate [Field K] [Fintype n] [Fintype α] 
   have hsum := LinearMap.finrank_range_add_finrank_ker (B.horizReplicate (α := α)).mulVecLin
   have hdom : Module.finrank K (α × n → K) = Fintype.card α * Fintype.card n := by
     rw [Module.finrank_fintype_fun_eq_card, Fintype.card_prod]
-  have hrank : Module.finrank K (LinearMap.range (B.horizReplicate (α := α)).mulVecLin) = B.rank :=
-    B.rank_horizReplicate (α := α)
+  have hrank :
+      Module.finrank K (LinearMap.range (B.horizReplicate (α := α)).mulVecLin) = B.rank := by
+    rw [Matrix.finrank_range_mulVecLin, B.rank_horizReplicate (α := α)]
   omega
 
 /-- For `k > 0`, `(Matrix.of fun i (p : Fin k × n) ↦ B i p.2).rank = B.rank`. -/
-theorem rank_of_prod_fin [CommSemiring R] [Fintype n] {k : ℕ} (hk : 0 < k)
-    (B : Matrix m n R) :
+theorem rank_of_prod_fin [CommSemiring R] {k : ℕ} (hk : 0 < k) (B : Matrix m n R) :
     (Matrix.of fun i (p : Fin k × n) ↦ B i p.2).rank = B.rank := by
   let _ : Nonempty (Fin k) := ⟨⟨0, hk⟩⟩; exact B.rank_horizReplicate (α := Fin k)
 
@@ -180,14 +191,10 @@ theorem finrank_ker_mulVecLin_of_prod_fin [Field K] [Fintype n] {k : ℕ} (hk : 
 
 /-- Sharpness at `k = 0`: when `α` is empty, `B.horizReplicate (α := α)` has rank `0`. -/
 @[simp]
-theorem rank_horizReplicate_of_isEmpty [CommSemiring R] [Nontrivial R] [Fintype n] [Fintype α]
-    [IsEmpty α] (B : Matrix m n R) :
+theorem rank_horizReplicate_of_isEmpty [CommSemiring R] [Nontrivial R] [IsEmpty α]
+    (B : Matrix m n R) :
     (B.horizReplicate (α := α)).rank = 0 := by
-  have hbot : LinearMap.range (B.horizReplicate (α := α)).mulVecLin = ⊥ := by
-    rw [eq_bot_iff]; rintro _ ⟨x, rfl⟩
-    have hx : x = 0 := funext fun p ↦ IsEmpty.elim ‹IsEmpty α› p.1
-    rw [hx, map_zero, Submodule.mem_bot]
-  rw [Matrix.rank, hbot, finrank_bot]
+  rw [← Matrix.finrank_span_range_col, Set.range_eq_empty, Submodule.span_empty, finrank_bot]
 
 end HorizReplicate
 
@@ -201,19 +208,6 @@ private lemma card_cc_of_connected {V : Type*} {G : SimpleGraph V}
     [Fintype G.ConnectedComponent] (hconn : G.Connected) :
     Fintype.card G.ConnectedComponent = 1 := by
   rw [← Nat.card_eq_fintype_card, G.card_connectedComponent_eq_one_iff.mpr hconn]
-
-private lemma rank_lapMatrix_real_aux {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] :
-    (G.lapMatrix ℝ).rank = Fintype.card V - Fintype.card G.ConnectedComponent := by
-  have hlin : (G.lapMatrix ℝ).mulVecLin = (G.lapMatrix ℝ).toLin' := by ext; rfl
-  have hsum := LinearMap.finrank_range_add_finrank_ker (G.lapMatrix ℝ).mulVecLin
-  rw [Module.finrank_fintype_fun_eq_card] at hsum
-  have hker : Module.finrank ℝ (LinearMap.ker (G.lapMatrix ℝ).mulVecLin) =
-      Fintype.card G.ConnectedComponent := by
-    rw [hlin, G.card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix]
-  change (G.lapMatrix ℝ).rank + Module.finrank ℝ (LinearMap.ker (G.lapMatrix ℝ).mulVecLin) =
-    Fintype.card V at hsum
-  omega
 
 private noncomputable def weightedSumLin {V : Type*} [Fintype V] (s : V → ℝ) :
     (V → ℝ) →ₗ[ℝ] ℝ where
@@ -266,13 +260,13 @@ theorem arcIncMatrix_def (R : Type*) [Ring R] (D : Digraph V) [DecidableEq V]
 @[simp, grind =]
 theorem arcIncMatrix_apply (R : Type*) [Ring R] (D : Digraph V) [DecidableEq V]
     [DecidableRel D.Adj] (w : V) (e : {e : V × V // D.Adj e.1 e.2}) :
-    D.arcIncMatrix R w e = D.incMatrix R w e.1 := rfl
+    D.arcIncMatrix R w e = D.incMatrix R w e.val := rfl
 
 /-- Every column of `D.arcIncMatrix R` sums to zero over finite `V`. -/
 theorem sum_arcIncMatrix_col [Fintype V] (R : Type*) [Ring R] (D : Digraph V) [DecidableEq V]
     [DecidableRel D.Adj] (e : {e : V × V // D.Adj e.1 e.2}) :
     ∑ w : V, D.arcIncMatrix R w e = 0 :=
-  D.sum_incMatrix_col R e.1
+  D.sum_incMatrix_col R e.val
 
 /-- For any orientation `D` of `G`, `Fintype.card {e : V × V // D.Adj e.1 e.2} = G.edgeFinset.card`.
 -/
@@ -287,7 +281,7 @@ theorem arcIncMatrix_mul_transpose_eq_incMatrix_mul_transpose [Fintype V] (R : T
     D.arcIncMatrix R * (D.arcIncMatrix R)ᵀ = D.incMatrix R * (D.incMatrix R)ᵀ := by
   classical
   ext u v; simp only [Matrix.mul_apply, Matrix.transpose_apply, arcIncMatrix_apply]
-  have hsub : (∑ e : {e : V × V // D.Adj e.1 e.2}, D.incMatrix R u e.1 * D.incMatrix R v e.1) =
+  have hsub : (∑ e : {e : V × V // D.Adj e.1 e.2}, D.incMatrix R u e.val * D.incMatrix R v e.val) =
       ∑ e ∈ Finset.univ.filter fun e : V × V ↦ D.Adj e.1 e.2,
         D.incMatrix R u e * D.incMatrix R v e :=
     (Finset.sum_subtype (Finset.univ.filter fun e : V × V ↦ D.Adj e.1 e.2)
@@ -310,7 +304,8 @@ theorem IsOrientationOf.rank_incMatrix [Fintype V] [DecidableEq V] {D : Digraph 
     {G : SimpleGraph V} [DecidableRel D.Adj] [DecidableRel G.Adj] (hD : D.IsOrientationOf G) :
     (D.incMatrix ℝ).rank = Fintype.card V - Fintype.card G.ConnectedComponent := by
   rw [← Matrix.rank_self_mul_transpose (D.incMatrix ℝ),
-    hD.incMatrix_mul_transpose_eq_lapMatrix ℝ, rank_lapMatrix_real_aux G]
+    hD.incMatrix_mul_transpose_eq_lapMatrix ℝ,
+    Nat.eq_sub_of_add_eq G.rank_lapMatrix_add_card_connectedComponent]
 
 /-- Real rank of `D.incMatrix ℝ` for an orientation `D` of connected `G`: `Fintype.card V - 1`. -/
 theorem IsOrientationOf.rank_incMatrix_of_connected [Fintype V] [DecidableEq V] {D : Digraph V}
@@ -324,7 +319,8 @@ theorem IsOrientationOf.rank_arcIncMatrix [Fintype V] [DecidableEq V] {D : Digra
     {G : SimpleGraph V} [DecidableRel D.Adj] [DecidableRel G.Adj] (hD : D.IsOrientationOf G) :
     (D.arcIncMatrix ℝ).rank = Fintype.card V - Fintype.card G.ConnectedComponent := by
   rw [← Matrix.rank_self_mul_transpose (D.arcIncMatrix ℝ),
-    hD.arcIncMatrix_mul_transpose_eq_lapMatrix ℝ, rank_lapMatrix_real_aux G]
+    hD.arcIncMatrix_mul_transpose_eq_lapMatrix ℝ,
+    Nat.eq_sub_of_add_eq G.rank_lapMatrix_add_card_connectedComponent]
 
 /-- Real rank of `D.arcIncMatrix ℝ` for connected `G`: `Fintype.card V - 1`. -/
 theorem IsOrientationOf.rank_arcIncMatrix_of_connected [Fintype V] [DecidableEq V] {D : Digraph V}
@@ -341,9 +337,9 @@ theorem IsOrientationOf.finrank_ker_arcIncMatrix_mulVecLin [Fintype V] [Decidabl
     Module.finrank ℝ (LinearMap.ker (D.arcIncMatrix ℝ).mulVecLin) =
       G.edgeFinset.card - (Fintype.card V - Fintype.card G.ConnectedComponent) := by
   have hsum := LinearMap.finrank_range_add_finrank_ker (D.arcIncMatrix ℝ).mulVecLin
-  rw [Module.finrank_fintype_fun_eq_card, hD.card_arc_subtype_eq_card_edgeFinset] at hsum
-  change (D.arcIncMatrix ℝ).rank + _ = G.edgeFinset.card at hsum
-  rw [hD.rank_arcIncMatrix] at hsum; omega
+  rw [Module.finrank_fintype_fun_eq_card, hD.card_arc_subtype_eq_card_edgeFinset,
+    Matrix.finrank_range_mulVecLin, hD.rank_arcIncMatrix] at hsum
+  omega
 
 /-- Nullity of `D.arcIncMatrix ℝ` for connected `G`: `G.edgeFinset.card - (Fintype.card V - 1)`. -/
 theorem IsOrientationOf.finrank_ker_arcIncMatrix_mulVecLin_of_connected [Fintype V] [DecidableEq V]
@@ -367,7 +363,7 @@ theorem IsOrientationOf.mem_range_arcIncMatrix_mulVecLin_iff_of_connected [Finty
       simp only [one_mul, Matrix.mulVec, dotProduct]; rw [Finset.sum_comm]
       exact Finset.sum_eq_zero fun e _ ↦ by
         rw [← Finset.sum_mul, D.sum_arcIncMatrix_col ℝ e, zero_mul])
-    (by change (D.arcIncMatrix ℝ).rank = _; exact hD.rank_arcIncMatrix_of_connected hconn) x
+    (by rw [Matrix.finrank_range_mulVecLin]; exact hD.rank_arcIncMatrix_of_connected hconn) x
   simpa using hiff
 
 /-- Exact range characterization for `D.incMatrix ℝ` when `G` is connected. -/
@@ -384,7 +380,7 @@ theorem IsOrientationOf.mem_range_incMatrix_mulVecLin_iff_of_connected [Fintype 
       simp only [one_mul, Matrix.mulVec, dotProduct]; rw [Finset.sum_comm]
       exact Finset.sum_eq_zero fun e _ ↦ by
         rw [← Finset.sum_mul, D.sum_incMatrix_col ℝ e, zero_mul])
-    (by change (D.incMatrix ℝ).rank = _; exact hD.rank_incMatrix_of_connected hconn) x
+    (by rw [Matrix.finrank_range_mulVecLin]; exact hD.rank_incMatrix_of_connected hconn) x
   simpa using hiff
 
 end ArcIncMatrix
@@ -400,6 +396,11 @@ variable {V E : Type*}
 /-- The oriented incidence matrix `Matrix V E R` associated to endpoint maps `src tgt : E → V`. -/
 def orientedIncMatrix (R : Type*) [Ring R] [DecidableEq V] (src tgt : E → V) : Matrix V E R :=
   Matrix.of fun v e ↦ (if v = src e then 1 else 0) - (if v = tgt e then 1 else 0)
+
+/-- Definitional expansion of `PaperLib.SimpleGraph.orientedIncMatrix`. -/
+theorem orientedIncMatrix_def (R : Type*) [Ring R] [DecidableEq V] (src tgt : E → V) :
+    orientedIncMatrix R src tgt =
+      Matrix.of fun v e ↦ (if v = src e then 1 else 0) - (if v = tgt e then 1 else 0) := rfl
 
 /-- Coordinate evaluation of `PaperLib.SimpleGraph.orientedIncMatrix`. -/
 @[simp, grind =]
@@ -420,21 +421,12 @@ section LapAndBlockOriented
 
 variable {V E : Type*}
 
-/-- Real rank of `G.lapMatrix ℝ`: `Fintype.card V - Fintype.card G.ConnectedComponent`. -/
-theorem rank_lapMatrix_real [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] :
-    (G.lapMatrix ℝ).rank = Fintype.card V - Fintype.card G.ConnectedComponent :=
-  rank_lapMatrix_real_aux G
-
 /-- Real rank of `G.lapMatrix ℝ` for connected `G`: `Fintype.card V - 1`. -/
 theorem Connected.rank_lapMatrix_real [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (hconn : G.Connected) :
     (G.lapMatrix ℝ).rank = Fintype.card V - 1 := by
-  rw [rank_lapMatrix_real_aux G, card_cc_of_connected hconn]
-
-/-- Definitional expansion of `PaperLib.SimpleGraph.orientedIncMatrix`. -/
-theorem orientedIncMatrix_def (R : Type*) [Ring R] [DecidableEq V] (src tgt : E → V) :
-    orientedIncMatrix R src tgt =
-      Matrix.of fun v e ↦ (if v = src e then 1 else 0) - (if v = tgt e then 1 else 0) := rfl
+  rw [Nat.eq_sub_of_add_eq G.rank_lapMatrix_add_card_connectedComponent,
+    card_cc_of_connected hconn]
 
 /-- Every column of `orientedIncMatrix R src tgt` sums to zero over finite `V`. -/
 theorem sum_orientedIncMatrix_col [Fintype V] (R : Type*) [Ring R] [DecidableEq V]
@@ -542,14 +534,17 @@ theorem IsGraphOrientation.orientedIncMatrix_mul_transpose_eq_lapMatrix [Fintype
 
 /-- Real rank of `orientedIncMatrix ℝ src tgt`:
 `Fintype.card V - Fintype.card G.ConnectedComponent`. -/
-theorem IsGraphOrientation.rank_orientedIncMatrix [Fintype V] [Fintype E] {G : SimpleGraph V}
+theorem IsGraphOrientation.rank_orientedIncMatrix [Fintype V] {G : SimpleGraph V}
     [DecidableEq V] [DecidableRel G.Adj] {src tgt : E → V} (h : IsGraphOrientation G src tgt) :
     (orientedIncMatrix ℝ src tgt).rank = Fintype.card V - Fintype.card G.ConnectedComponent := by
+  have _ : Finite E := Finite.of_injective (fun e ↦ s(src e, tgt e)) fun _ _ heq ↦ h.inj heq
+  let _ : Fintype E := Fintype.ofFinite E
   rw [← Matrix.rank_self_mul_transpose (orientedIncMatrix ℝ src tgt),
-    h.orientedIncMatrix_mul_transpose_eq_lapMatrix ℝ, rank_lapMatrix_real_aux G]
+    h.orientedIncMatrix_mul_transpose_eq_lapMatrix ℝ,
+    Nat.eq_sub_of_add_eq G.rank_lapMatrix_add_card_connectedComponent]
 
 /-- Real rank of `orientedIncMatrix ℝ src tgt` for connected `G`: `Fintype.card V - 1`. -/
-theorem IsGraphOrientation.rank_orientedIncMatrix_of_connected [Fintype V] [Fintype E]
+theorem IsGraphOrientation.rank_orientedIncMatrix_of_connected [Fintype V]
     {G : SimpleGraph V} [DecidableEq V] {src tgt : E → V}
     (h : IsGraphOrientation G src tgt) (hconn : G.Connected) :
     (orientedIncMatrix ℝ src tgt).rank = Fintype.card V - 1 := by
@@ -562,7 +557,8 @@ theorem IsGraphOrientation.finrank_range_blockIncidenceLinearMap [Fintype V] [Fi
     (h : IsGraphOrientation G src tgt) :
     Module.finrank ℝ (LinearMap.range (blockIncidenceLinearMap (R := ℝ) (H := ℝ) src tgt)) =
       Fintype.card V - Fintype.card G.ConnectedComponent := by
-  rw [← orientedIncMatrix_mulVecLin_eq_blockIncidenceLinearMap]; exact h.rank_orientedIncMatrix
+  rw [← orientedIncMatrix_mulVecLin_eq_blockIncidenceLinearMap, Matrix.finrank_range_mulVecLin]
+  exact h.rank_orientedIncMatrix
 
 /-- Range dimension of `blockIncidenceLinearMap (R := ℝ) (H := ℝ) src tgt` for connected `G`. -/
 theorem IsGraphOrientation.finrank_range_blockIncidenceLinearMap_of_connected [Fintype V]
@@ -570,7 +566,7 @@ theorem IsGraphOrientation.finrank_range_blockIncidenceLinearMap_of_connected [F
     (h : IsGraphOrientation G src tgt) (hconn : G.Connected) :
     Module.finrank ℝ (LinearMap.range (blockIncidenceLinearMap (R := ℝ) (H := ℝ) src tgt)) =
       Fintype.card V - 1 := by
-  rw [← orientedIncMatrix_mulVecLin_eq_blockIncidenceLinearMap]
+  rw [← orientedIncMatrix_mulVecLin_eq_blockIncidenceLinearMap, Matrix.finrank_range_mulVecLin]
   exact h.rank_orientedIncMatrix_of_connected hconn
 
 /-- Kernel dimension of `blockIncidenceLinearMap (R := ℝ) (H := ℝ) src tgt`. -/
@@ -626,9 +622,8 @@ theorem IsGraphOrientation.finrank_ker_blockIncidenceTransposeLinearMap [Fintype
     rw [blockIncidenceTransposeLinearMap_apply, Matrix.mulVecLin_apply,
       orientedIncMatrix_transpose_mulVec_eq_blockIncidenceTranspose]
   have hsum := LinearMap.finrank_range_add_finrank_ker (orientedIncMatrix ℝ src tgt)ᵀ.mulVecLin
-  rw [Module.finrank_fintype_fun_eq_card] at hsum
-  change (orientedIncMatrix ℝ src tgt)ᵀ.rank + _ = Fintype.card V at hsum
-  rw [Matrix.rank_transpose, h.rank_orientedIncMatrix] at hsum
+  rw [Module.finrank_fintype_fun_eq_card, Matrix.finrank_range_mulVecLin,
+    Matrix.rank_transpose, h.rank_orientedIncMatrix] at hsum
   have hcc : Fintype.card G.ConnectedComponent ≤ Fintype.card V := by
     rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card]
     exact Nat.card_le_card_of_surjective G.connectedComponentMk Quot.exists_rep
@@ -645,11 +640,6 @@ namespace SimpleGraph
 section UnorientedIncMatrix
 
 variable {V : Type*}
-
-/-- Over finite `V`, `Fintype.card G.edgeSet = G.edgeFinset.card`. -/
-theorem card_edgeSet_eq_card_edgeFinset [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] :
-    Fintype.card G.edgeSet = G.edgeFinset.card :=
-  (G.edgeFinset_card).symm
 
 /-- Action of `(G.incMatrix R)ᵀ` on `x : V → R` at `s(u, v)`. -/
 theorem incMatrix_transpose_mulVec_mk [Fintype V] {R : Type*} [NonAssocSemiring R]
@@ -698,7 +688,7 @@ theorem edgeIncMatrix_mul_transpose_eq_incMatrix_mul_transpose [Fintype V] (R : 
             (if e ∈ G.incidenceSet v then 1 else 0) := by
     rw [← Finset.sum_coe_sort G.edgeFinset]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
-    have he : (e : Sym2 V) ∈ G.edgeSet := G.mem_edgeFinset.mp e.2
+    have he : (e : Sym2 V) ∈ G.edgeSet := G.mem_edgeFinset.mp e.property
     simp only [SimpleGraph.incidenceSet, Set.mem_ofPred_eq, he, true_and]
   rw [hsub']
   refine Finset.sum_subset (Finset.subset_univ _) fun e _ he ↦ ?_
@@ -706,14 +696,11 @@ theorem edgeIncMatrix_mul_transpose_eq_incMatrix_mul_transpose [Fintype V] (R : 
   simp [hnu]
 
 /-- Gram factorization of `G.signlessLapMatrix R` along `G.incMatrix R`. -/
-theorem incMatrix_mul_transpose_eq_signlessLapMatrix [Fintype V] (R : Type*) [Semiring R]
+theorem incMatrix_mul_transpose_eq_signlessLapMatrix [Fintype V] (R : Type*) [NonAssocSemiring R]
     (G : SimpleGraph V) [DecidableEq V] [DecidableRel G.Adj] :
-    G.incMatrix R * (G.incMatrix R)ᵀ = G.signlessLapMatrix R := by
-  classical
-  rw [G.incMatrix_mul_transpose (R := R)]; ext u v
-  by_cases huv : u = v
-  · subst huv; simp [signlessLapMatrix_apply_eq]
-  · simp [huv, signlessLapMatrix_apply_ne]
+    G.incMatrix R * (G.incMatrix R)ᵀ = G.signlessLapMatrix R :=
+  ((G.unsignedIncMatrix_mul_transpose_eq_incMatrix_mul_transpose R).symm).trans
+    (G.unsignedIncMatrix_mul_transpose R)
 
 /-- Gram factorization of `G.signlessLapMatrix R` along `G.edgeIncMatrix R`. -/
 theorem edgeIncMatrix_mul_transpose_eq_signlessLapMatrix [Fintype V] (R : Type*) [Semiring R]
@@ -767,7 +754,7 @@ private lemma eq_zero_on_nonBipartite_component {G : SimpleGraph V}
     | @cons u m _ hadj _ ih =>
       rw [ih, show x u = -x m from eq_neg_of_add_eq_zero_left (hx u m hadj), abs_neg]
   have hcol : (G.induce C.supp).IsBipartite := by
-    refine ⟨Coloring.mk (fun u ↦ if 0 < x u.1 then (0 : Fin 2) else 1) ?_⟩
+    refine ⟨Coloring.mk (fun u ↦ if 0 < x u.val then (0 : Fin 2) else 1) ?_⟩
     rintro ⟨a, ha⟩ ⟨b, hb⟩ hadj
     obtain ⟨w⟩ := ConnectedComponent.exact (ha.trans hv.symm)
     have ha_ne : x a ≠ 0 := abs_ne_zero.mp ((haltern w) ▸ abs_ne_zero.mpr hne)
@@ -780,25 +767,25 @@ private lemma eq_zero_on_nonBipartite_component {G : SimpleGraph V}
 private noncomputable def bipComponentBasisVec (G : SimpleGraph V)
     (C : {C : G.ConnectedComponent // (G.induce C.supp).IsBipartite}) : V → ℝ := by
   classical
-  let c : (G.induce C.1.supp).Coloring (Fin 2) := Classical.choice C.2
-  exact fun v ↦ if hv : v ∈ C.1.supp then (if c ⟨v, hv⟩ = 0 then 1 else -1) else 0
+  let c : (G.induce C.val.supp).Coloring (Fin 2) := Classical.choice C.property
+  exact fun v ↦ if hv : v ∈ C.val.supp then (if c ⟨v, hv⟩ = 0 then 1 else -1) else 0
 
 private lemma bipComponentBasisVec_adj_eq_neg (G : SimpleGraph V)
     (C : {C : G.ConnectedComponent // (G.induce C.supp).IsBipartite})
     {u v : V} (hadj : G.Adj u v) :
     bipComponentBasisVec G C u = -bipComponentBasisVec G C v := by
   classical
-  have hc_iff : u ∈ C.1.supp ↔ v ∈ C.1.supp := ConnectedComponent.mem_supp_congr_adj C.1 hadj
+  have hc_iff : u ∈ C.val.supp ↔ v ∈ C.val.supp := ConnectedComponent.mem_supp_congr_adj C.val hadj
   dsimp only [bipComponentBasisVec]
-  by_cases hu : u ∈ C.1.supp
-  · have hv : v ∈ C.1.supp := hc_iff.mp hu
+  by_cases hu : u ∈ C.val.supp
+  · have hv : v ∈ C.val.supp := hc_iff.mp hu
     simp only [hu, hv, ↓reduceDIte]
-    let c := Classical.choice C.2; have hvalid : c ⟨u, hu⟩ ≠ c ⟨v, hv⟩ := c.valid hadj
+    let c := Classical.choice C.property; have hvalid : c ⟨u, hu⟩ ≠ c ⟨v, hv⟩ := c.valid hadj
     change (if c ⟨u, hu⟩ = 0 then (1 : ℝ) else -1) = -(if c ⟨v, hv⟩ = 0 then 1 else -1)
     have h01 : ∀ t : Fin 2, t = 0 ∨ t = 1 := fun t ↦ by fin_cases t <;> simp
     rcases h01 (c ⟨u, hu⟩) with hcu | hcu <;> rcases h01 (c ⟨v, hv⟩) with hcv | hcv <;>
       simp [hcu, hcv] at hvalid ⊢
-  · have hv : v ∉ C.1.supp := fun h ↦ hu (hc_iff.mpr h); simp [hu, hv]
+  · have hv : v ∉ C.val.supp := fun h ↦ hu (hc_iff.mpr h); simp [hu, hv]
 
 private lemma bipComponentBasisVec_mem_ker [Fintype V] (G : SimpleGraph V)
     [DecidableEq V] [DecidableRel G.Adj]
@@ -809,12 +796,13 @@ private lemma bipComponentBasisVec_mem_ker [Fintype V] (G : SimpleGraph V)
 
 private lemma bipComponentBasisVec_apply_notMem (G : SimpleGraph V)
     (C : {C : G.ConnectedComponent // (G.induce C.supp).IsBipartite})
-    {v : V} (hv : v ∉ C.1.supp) : bipComponentBasisVec G C v = 0 := by
+    {v : V} (hv : v ∉ C.val.supp) : bipComponentBasisVec G C v = 0 := by
   simp [bipComponentBasisVec, hv]
 
 private lemma bipComponentBasisVec_sq_eq_one (G : SimpleGraph V)
     (C : {C : G.ConnectedComponent // (G.induce C.supp).IsBipartite})
-    {v : V} (hv : v ∈ C.1.supp) : bipComponentBasisVec G C v * bipComponentBasisVec G C v = 1 := by
+    {v : V} (hv : v ∈ C.val.supp) : bipComponentBasisVec G C v * bipComponentBasisVec G C v =
+        1 := by
   simp only [bipComponentBasisVec, hv, ↓reduceDIte]; split_ifs <;> norm_num
 
 /-- Exact dimension of `ker (G.incMatrix ℝ)ᵀ.mulVecLin`: the number of bipartite connected
@@ -830,24 +818,24 @@ theorem finrank_ker_incMatrix_transpose_mulVecLin [Fintype V] (G : SimpleGraph V
     fun C ↦ ⟨bipComponentBasisVec G C, bipComponentBasisVec_mem_ker G C⟩
   have hli : LinearIndependent ℝ bvec := by
     rw [Fintype.linearIndependent_iff]; intro g hg C
-    obtain ⟨v₀, hv₀⟩ := C.1.nonempty_supp
-    have hv : (∑ C' : ι, g C' • (bvec C').1) v₀ = 0 := by
+    obtain ⟨v₀, hv₀⟩ := C.val.nonempty_supp
+    have hv : (∑ C' : ι, g C' • (bvec C').val) v₀ = 0 := by
       have h0 := congrArg Subtype.val hg; simpa using congrFun h0 v₀
     rw [Finset.sum_apply, Finset.sum_eq_single C] at hv
     · simp only [Pi.smul_apply, smul_eq_mul, bvec] at hv
       have h1 := congrArg (· * bipComponentBasisVec G C v₀) hv
       rw [mul_assoc, bipComponentBasisVec_sq_eq_one G C hv₀, mul_one, zero_mul] at h1; exact h1
     · intro C' _ hne
-      have hv' : v₀ ∉ C'.1.supp := fun hmem ↦ hne (Subtype.ext (hmem.symm.trans hv₀))
+      have hv' : v₀ ∉ C'.val.supp := fun hmem ↦ hne (Subtype.ext (hmem.symm.trans hv₀))
       simp [bvec, bipComponentBasisVec_apply_notMem G C' hv']
     · intro hm; exact False.elim (hm (Finset.mem_univ _))
   have hspan : ⊤ ≤ Submodule.span ℝ (Set.range bvec) := by
     intro x _; rw [Submodule.mem_span_range_iff_exists_fun]
-    have hx_adj : ∀ u v : V, G.Adj u v → x.1 u + x.1 v = 0 :=
-      (G.mem_ker_incMatrix_transpose_mulVecLin_iff x.1).mp x.2
+    have hx_adj : ∀ u v : V, G.Adj u v → x.val u + x.val v = 0 :=
+      (G.mem_ker_incMatrix_transpose_mulVecLin_iff x.val).mp x.property
     let rep : G.ConnectedComponent → V := fun C ↦ C.nonempty_supp.some
     have hrep_mem : ∀ C : G.ConnectedComponent, rep C ∈ C.supp := fun C ↦ C.nonempty_supp.some_mem
-    refine ⟨fun C ↦ bipComponentBasisVec G C (rep C.1) * x.1 (rep C.1), Subtype.ext ?_⟩
+    refine ⟨fun C ↦ bipComponentBasisVec G C (rep C.val) * x.val (rep C.val), Subtype.ext ?_⟩
     ext v; rw [Submodule.coe_sum]
     simp only [Submodule.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, bvec]
     let Cv : G.ConnectedComponent := G.connectedComponentMk v
@@ -856,28 +844,28 @@ theorem finrank_ker_incMatrix_transpose_mulVecLin [Fintype V] (G : SimpleGraph V
     · let Cv' : ι := ⟨Cv, hbip⟩
       rw [Finset.sum_eq_single Cv']
       · have hwalk : ∀ {a b : V}, G.Walk a b →
-            bipComponentBasisVec G Cv' a * x.1 a = bipComponentBasisVec G Cv' b * x.1 b :=
+            bipComponentBasisVec G Cv' a * x.val a = bipComponentBasisVec G Cv' b * x.val b :=
           @fun a b w ↦ by
             induction w with
             | nil => rfl
             | @cons u m _ hadj _ ih =>
               rw [← ih, bipComponentBasisVec_adj_eq_neg G Cv' hadj,
-                show x.1 u = -x.1 m from eq_neg_of_add_eq_zero_left (hx_adj u m hadj),
+                show x.val u = -x.val m from eq_neg_of_add_eq_zero_left (hx_adj u m hadj),
                 neg_mul_neg]
         obtain ⟨w⟩ := ConnectedComponent.exact (hrep_mem Cv).symm
-        calc (bipComponentBasisVec G Cv' (rep Cv) * x.1 (rep Cv)) *
+        calc (bipComponentBasisVec G Cv' (rep Cv) * x.val (rep Cv)) *
               bipComponentBasisVec G Cv' v
-            = (bipComponentBasisVec G Cv' v * x.1 v) * bipComponentBasisVec G Cv' v := by
+            = (bipComponentBasisVec G Cv' v * x.val v) * bipComponentBasisVec G Cv' v := by
               rw [hwalk w]
-          _ = (bipComponentBasisVec G Cv' v * bipComponentBasisVec G Cv' v) * x.1 v := by ring
-          _ = x.1 v := by rw [bipComponentBasisVec_sq_eq_one G Cv' hvCv, one_mul]
+          _ = (bipComponentBasisVec G Cv' v * bipComponentBasisVec G Cv' v) * x.val v := by ring
+          _ = x.val v := by rw [bipComponentBasisVec_sq_eq_one G Cv' hvCv, one_mul]
       · intro C' _ hne
-        have hv' : v ∉ C'.1.supp := fun hmem ↦ hne (Subtype.ext (hmem.symm.trans hvCv))
+        have hv' : v ∉ C'.val.supp := fun hmem ↦ hne (Subtype.ext (hmem.symm.trans hvCv))
         rw [bipComponentBasisVec_apply_notMem G C' hv', mul_zero]
       · intro hm; exact False.elim (hm (Finset.mem_univ _))
     · rw [eq_zero_on_nonBipartite_component hx_adj hbip v hvCv]
       exact Finset.sum_eq_zero fun C' _ ↦ by
-        have hv' : v ∉ C'.1.supp := fun hmem ↦ hbip ((hmem.symm.trans hvCv) ▸ C'.2)
+        have hv' : v ∉ C'.val.supp := fun hmem ↦ hbip ((hmem.symm.trans hvCv) ▸ C'.property)
         rw [bipComponentBasisVec_apply_notMem G C' hv', mul_zero]
   rw [Module.finrank_eq_card_basis (Module.Basis.mk hli hspan), Nat.card_eq_fintype_card]
 
@@ -888,14 +876,14 @@ theorem finrank_ker_edgeIncMatrix_transpose_mulVecLin [Fintype V] (G : SimpleGra
       Nat.card {C : G.ConnectedComponent // (G.induce C.supp).IsBipartite} := by
   rw [G.ker_edgeIncMatrix_transpose_mulVecLin_eq, G.finrank_ker_incMatrix_transpose_mulVecLin]
 
-private lemma rank_of_finrank_ker_transpose {W : Type*} [Fintype V] [Fintype W]
+private lemma rank_of_finrank_ker_transpose {W : Type*} [Fintype V] [Finite W]
     (A : Matrix V W ℝ) {k : ℕ}
     (hker : Module.finrank ℝ (LinearMap.ker Aᵀ.mulVecLin) = k) :
     A.rank = Fintype.card V - k := by
   have hsum := LinearMap.finrank_range_add_finrank_ker Aᵀ.mulVecLin
-  rw [Module.finrank_fintype_fun_eq_card, hker] at hsum
-  change Aᵀ.rank + k = Fintype.card V at hsum
-  rw [Matrix.rank_transpose] at hsum; omega
+  rw [Module.finrank_fintype_fun_eq_card, hker, Matrix.finrank_range_mulVecLin,
+    Matrix.rank_transpose] at hsum
+  omega
 
 /-- Real rank of `G.incMatrix ℝ` (Van Nuffelen / Grossman–Kulkarni–Schochetman):
 `(G.incMatrix ℝ).rank = Fintype.card V - Nat.card {C | (G.induce C.supp).IsBipartite}`. -/
@@ -930,9 +918,9 @@ theorem finrank_ker_edgeIncMatrix_mulVecLin [Fintype V] (G : SimpleGraph V)
         (Fintype.card V -
           Nat.card {C : G.ConnectedComponent // (G.induce C.supp).IsBipartite}) := by
   have hsum := LinearMap.finrank_range_add_finrank_ker (G.edgeIncMatrix ℝ).mulVecLin
-  rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe] at hsum
-  change (G.edgeIncMatrix ℝ).rank + _ = G.edgeFinset.card at hsum
-  rw [G.rank_edgeIncMatrix_real] at hsum; omega
+  rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe, Matrix.finrank_range_mulVecLin,
+    G.rank_edgeIncMatrix_real] at hsum
+  omega
 
 private lemma card_bipComponents_of_connected_of_isBipartite {G : SimpleGraph V}
     (hconn : G.Connected) (hb : G.IsBipartite) :
@@ -942,7 +930,7 @@ private lemma card_bipComponents_of_connected_of_isBipartite {G : SimpleGraph V}
   obtain ⟨c⟩ := hb
   have _ : Unique {C : G.ConnectedComponent // (G.induce C.supp).IsBipartite} :=
     { default := ⟨C₀, ⟨c.comp ⟨Subtype.val, fun h ↦ h⟩⟩⟩
-      uniq := fun C ↦ Subtype.ext (Subsingleton.elim C.1 C₀) }
+      uniq := fun C ↦ Subtype.ext (Subsingleton.elim C.val C₀) }
   exact Nat.card_unique
 
 private lemma card_bipComponents_of_connected_of_not_isBipartite {G : SimpleGraph V}
@@ -953,7 +941,7 @@ private lemma card_bipComponents_of_connected_of_not_isBipartite {G : SimpleGrap
   have hsupp : ∀ v : V, v ∈ C₀.supp := fun v ↦ Subsingleton.elim _ _
   have _ : IsEmpty {C : G.ConnectedComponent // (G.induce C.supp).IsBipartite} :=
     ⟨fun C ↦ by
-      obtain ⟨c⟩ := (Subsingleton.elim C.1 C₀) ▸ C.2
+      obtain ⟨c⟩ := (Subsingleton.elim C.val C₀) ▸ C.property
       exact hnb ⟨c.comp ⟨fun v ↦ ⟨v, hsupp v⟩, fun h ↦ h⟩⟩⟩
   simp
 
@@ -1083,7 +1071,7 @@ theorem Connected.mem_range_edgeIncMatrix_mulVecLin_iff_of_isBipartite [Fintype 
         dsimp only [s]; rcases h01 (c u) with hu | hu <;> rcases h01 (c v) with hv | hv <;>
           simp [hu, hv] at hvalid ⊢
       rw [hsum0, zero_mul]
-  · change (G.edgeIncMatrix ℝ).rank = _; exact hconn.rank_edgeIncMatrix_real_of_isBipartite ⟨c⟩
+  · rw [Matrix.finrank_range_mulVecLin]; exact hconn.rank_edgeIncMatrix_real_of_isBipartite ⟨c⟩
 
 end UnorientedIncMatrix
 

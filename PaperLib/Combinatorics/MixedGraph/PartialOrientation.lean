@@ -53,6 +53,11 @@ chains on trees:
 - `MixedGraph.partialPathFinFour`, `MixedGraph.orientedPathFinFour`,
   `MixedGraph.pathGraph_four_partialOrientation_dist_witness`,
   `MixedGraph.exists_fin_three_cycle_partialOrientation_dist_gt`
+
+## References
+
+* Peter Dankelmann, *On the Wiener Index of Orientations of Graphs*, arXiv:2209.08946 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

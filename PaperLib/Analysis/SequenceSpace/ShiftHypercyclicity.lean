@@ -41,6 +41,12 @@ mixing characterization on Fréchet sequence spaces with a bilateral basis.
   `SequenceSpace.norm_lpBiWeightedBackwardShiftCLE_symm_pow_single`,
   `SequenceSpace.isTopologicallyTransitive_lpBiWeightedBackwardShiftCLE`,
   `SequenceSpace.isHypercyclic_lpBiWeightedBackwardShiftCLE`.
+
+## References
+
+* Nilson C. Bernardes Jr., Félix Martínez-Giménez, Francisco Rodenas, *On Notions of Expansivity
+  for Operators on Locally Convex Spaces*, arXiv:2509.12410 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -483,7 +489,7 @@ noncomputable instance instIsFrechetSequenceSpaceLpInt (𝕜 : Type*) [RCLike �
     (fun i j ↦ by rw [seqCoord_lp_apply, lp.single_apply, Pi.single_apply])
     (fun f ↦ (lp.hasSum_single hp f).congr fun s ↦ Finset.sum_congr rfl fun j _ ↦
       lp.ext <| funext fun i ↦ by
-        rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, seqCoord_lp_apply,
+        rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, seqCoord_lp_apply,
           lp.single_apply, lp.single_apply, Pi.single_apply, Pi.single_apply, mul_ite, mul_one,
           mul_zero])
 
@@ -510,14 +516,14 @@ private theorem memℓp_mul_equiv {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞} 
     rw [norm_mul]
     exact mul_le_mul ((hM j).trans (le_max_left M 0)) le_rfl (norm_nonneg _) hC
   rcases eq_or_ne p ⊤ with rfl | hp_top
-  · obtain ⟨B, hB⟩ := f.2.bddAbove
+  · obtain ⟨B, hB⟩ := f.memℓp.bddAbove
     refine memℓp_infty ⟨C * max B 0, ?_⟩
     rintro _ ⟨j, rfl⟩
     exact (hpt j).trans (mul_le_mul_of_nonneg_left ((hB ⟨e j, rfl⟩).trans (le_max_left B 0)) hC)
   · have hp_pos : 0 < p.toReal :=
       ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp_top
     have hsum : Summable (fun j : ℤ ↦ C ^ p.toReal * ‖f (e j)‖ ^ p.toReal) :=
-      (e.summable_iff.mpr (f.2.summable hp_pos)).mul_left (C ^ p.toReal)
+      (e.summable_iff.mpr (f.memℓp.summable hp_pos)).mul_left (C ^ p.toReal)
     refine memℓp_gen (hsum.of_nonneg_of_le (fun _ ↦ by positivity) fun j ↦ ?_)
     calc ‖u j * f (e j)‖ ^ p.toReal
         ≤ (C * ‖f (e j)‖) ^ p.toReal := Real.rpow_le_rpow (norm_nonneg _) (hpt j) hp_pos.le
@@ -529,7 +535,7 @@ private theorem isBiBackwardInv_lp {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞}
   let ⟨M, hM⟩ := hbdd
   ⟨⟨fun j ↦ w (j + 1) * f (j + 1),
     memℓp_mul_equiv ⟨M, fun j ↦ hM (j + 1)⟩ (Equiv.addRight 1) f⟩,
-    fun j ↦ by rw [seqCoord_lp_apply, seqCoord_lp_apply]⟩
+    fun j ↦ by rw [seqCoord_lp_apply, seqCoord_lp_apply]; rfl⟩
 
 private theorem isBiBackwardSymmInv_lp {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {w : ℤ → 𝕜} (hpos : ∃ m : ℝ, 0 < m ∧ ∀ j : ℤ, m ≤ ‖w j‖) :
@@ -537,7 +543,7 @@ private theorem isBiBackwardSymmInv_lp {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0
   obtain ⟨m, hm, hmw⟩ := hpos
   refine ⟨⟨fun j ↦ (w j)⁻¹ * f (j - 1),
     memℓp_mul_equiv ⟨m⁻¹, fun j ↦ ?_⟩ (Equiv.subRight 1) f⟩,
-    fun j ↦ by rw [seqCoord_lp_apply, seqCoord_lp_apply]⟩
+    fun j ↦ by rw [seqCoord_lp_apply, seqCoord_lp_apply]; rfl⟩
   rw [norm_inv]; exact inv_anti₀ hm (hmw j)
 
 /-- **Invertible bilateral weighted backward shift on `lp (fun _ : ℤ ↦ 𝕜) p`** (`1 ≤ p ≤ ∞`):

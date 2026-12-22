@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Analysis.SpecialFunctions.ModifiedStruve
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Asymptotics
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Integral
@@ -34,6 +34,12 @@ series representation for Nicholson's modified Struve function `Real.modStruveL 
   limit for `Real.modStruveL 0`.
 * `Real.hasSum_besselI_odd_modStruveL_zero`: Neumann–Bessel expansion of `Real.modStruveL 0` in
   terms of odd-order modified Bessel functions `Real.besselI (2 * k + 1)`.
+
+## References
+
+* Alexander D. Kolesnik, *Marginals of the planar symmetric Markov random flight on long time
+  intervals behave like the Goldstein-Kac telegraph process*, arXiv:2507.07525 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

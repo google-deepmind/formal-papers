@@ -75,6 +75,8 @@ where
 * E. Gómez, M. A. Gómez-Villegas, and J. M. Marín, *A multivariate generalization of the power
   exponential family of distributions*, Communications in Statistics — Theory and Methods 27(3),
   589–600 (1998).
+* Zeyuan Yu, Zhi Chang, Shiwei Lan, *Probabilistic Geodesic Flow Matching on Location-Scale
+  Families*, arXiv:2609.34613 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -598,7 +600,7 @@ theorem integral_id_expPowerMeasure_zero_one (q : ℝ) :
     simpa using isSphericallySymmetric_expPowerMeasure_zero_smul (ι := ι) 1 q
   have : (expPowerMeasure (0 : EuclideanSpace ℝ ι) (1 : Matrix ι ι ℝ) q).IsNegInvariant :=
     ⟨hsym.map_neg_eq_self⟩
-  exact integral_eq_zero_of_odd fun _ ↦ rfl
+  exact integral_eq_zero_of_odd (Filter.Eventually.of_forall fun _ ↦ rfl)
 
 /-- The mean of `expPowerMeasure μ Sigma q` is `μ`. -/
 @[simp]

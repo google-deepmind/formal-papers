@@ -48,10 +48,10 @@ fast diffusion (`0 < m < 1`) equations:
   `PaperLib.PDE.cozzi_nonlinear_posTrunc_of_one_le`,
   `PaperLib.PDE.cozzi_nonlinear_posTrunc_of_le_one` (and `negTrunc` twins): Cozzi commutators.
 * `PaperLib.PDE.truncated_coercivity_max_posTrunc`,
-  `PaperLib.PDE.truncated_coercivity_max_negTrunc`,
-  `PaperLib.PDE.truncated_coercivity_min_posTrunc`,
-  `PaperLib.PDE.truncated_coercivity_min_negTrunc`: clamped level coercivity inequalities.
--/
+`PaperLib.PDE.truncated_coercivity_max_negTrunc`, `PaperLib.PDE.truncated_coercivity_min_posTrunc`,
+`PaperLib.PDE.truncated_coercivity_min_negTrunc`: clamped level coercivity inequalities.
+## References
+- Kyeongbae Kim et al., arXiv:2504.15735 (2025) (CC BY 4.0). -/
 
 public section
 

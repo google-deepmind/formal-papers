@@ -50,6 +50,12 @@ Lipschitz bounds on `E × [t₀, T]`.
   `OptimalControl.lipschitzOnWith_uncurry_bolzaValue`,
   `OptimalControl.continuousOn_uncurry_bolzaValue`: quantitative spatial and temporal Lipschitz
   continuity and joint continuity of the value function on `E × [t₀, T]`.
+
+## References
+
+* Maurizio Falcone, Gerhard Kirsten, Luca Saluzzi, *Approximation of Optimal Control Problems
+  for the Navier-Stokes equation via multilinear HJB-POD*, arXiv:2207.07349 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -301,7 +307,7 @@ theorem bolzaTrajectory_same (f : E → U → ℝ → E) (α : ℝ → U) (x : E
   split_ifs with h
   · let hf := Classical.choose_spec h
     have hp : (projIcc T T hf.le s : ℝ) = T :=
-      le_antisymm (projIcc T T hf.le s).2.2 (projIcc T T hf.le s).2.1
+      le_antisymm (projIcc T T hf.le s).property.2 (projIcc T T hf.le s).property.1
     change hf.forwardSol x (projIcc T T hf.le s : ℝ) = x
     rw [hp, hf.forwardSol_initial]
   · rfl

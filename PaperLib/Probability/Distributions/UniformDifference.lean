@@ -52,6 +52,12 @@ principles under standard Lean axioms.
   `ProbabilityTheory.expectation_abs_sub_uniform`,
   `ProbabilityTheory.variance_abs_sub_uniform`: pushforward laws, expectation, and variance for
   differences of independent `U(0, 1)` random variables.
+
+## References
+
+* Zheng Cao, Benjamin Lu Davis, Wanchaloem Wunkaew, Xinyu Chang, *Elevator Optimization:
+  Application of Spatial Process and Gibbs Random Field Approaches for Dumbwaiter Modeling and
+  Multi-Dumbwaiter Systems*, arXiv:2209.12401 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

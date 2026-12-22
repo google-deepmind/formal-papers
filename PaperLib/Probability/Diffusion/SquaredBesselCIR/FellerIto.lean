@@ -33,12 +33,15 @@ Lean axioms:
   predictable, square-integrable martingale realization of `TauCeti.Probability.IsItoIntegral`
   for every `TauCeti.BrownianIntegrable` integrand, with the Itô isometry, square compensator
   martingale, and Doob $L^2$ maximal bound.
-* `ProbabilityTheory.exists_bounded_simpleGains_approx_of_isItoIntegral`,
-  `ProbabilityTheory.properties_of_isItoIntegral_brownianIntegrable`,
-  `ProbabilityTheory.isItoIntegral_zero`, and
-  `ProbabilityTheory.isItoIntegral_sub_of_brownianIntegrable`: bounded simple-strategy
-  approximation, transferred $L^2$/maximal properties for any realization, zero-integrand base
-  case, and closure under subtraction.
+* `ProbabilityTheory.exists_bounded_simpleGains_approx_of_isItoIntegral` and
+  `ProbabilityTheory.properties_of_isItoIntegral_brownianIntegrable`: bounded simple-strategy
+  approximation and transferred $L^2$/maximal properties for any realization.
+
+## References
+
+* Miguel González, Pedro Martín-Chávez, Inés del Puerto, *Diffusion approximation of controlled
+  branching processes using limit theorems for random step processes*, arXiv:2112.09887 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -161,12 +164,12 @@ private lemma lintegral_sq_finset_sup_le_of_martingale {ℱ : Filtration ℝ≥0
     obtain ⟨j, hj⟩ := e.surjective ⟨T, Finset.mem_insert_self _ _⟩
     have hT_le : T ≤ g m := by
       have h1 : e j ≤ e ⟨m, Nat.lt_succ_self m⟩ :=
-        e.monotone (Fin.mk_le_mk.mpr (Nat.lt_succ_iff.mp j.2))
+        e.monotone (Fin.mk_le_mk.mpr (Nat.lt_succ_iff.mp j.isLt))
       have h2 : (e j : ℝ≥0) ≤ (e ⟨m, Nat.lt_succ_self m⟩ : ℝ≥0) := h1
       simpa [g, hj] using h2
-    exact le_antisymm (hmax _ (e _).2) hT_le
+    exact le_antisymm (hmax _ (e _).property) hT_le
   have hdisc_mart : Martingale (fun k ↦ M (g k)) (ℱ.comp hg_mono) P := by
-    refine ⟨fun k ↦ ?_, fun i j hij ↦ ?_⟩
+    refine ⟨fun k ↦ ?_, fun {i j} hij ↦ ?_⟩
     · rw [Filtration.comp_apply]; exact hM.stronglyAdapted (g k)
     · rw [Filtration.comp_apply]; exact hM.condExp_ae_eq (hg_mono hij)
   have hdoob := hdisc_mart.integral_sq_partialSups_norm_le m (by simpa [hg_last] using hMT)
@@ -182,12 +185,12 @@ private lemma lintegral_sq_finset_sup_le_of_martingale {ℱ : Filtration ℝ≥0
     refine iSup₂_le fun p hpF ↦ ?_
     obtain ⟨j, hj⟩ := e.surjective ⟨ratPt p,
       Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ hpF)⟩
-    have hgj : g j.1 = ratPt p := by
-      simp only [g, min_eq_left (Nat.lt_succ_iff.mp j.2)]
+    have hgj : g j.val = ratPt p := by
+      simp only [g, min_eq_left (Nat.lt_succ_iff.mp j.isLt)]
       exact congrArg Subtype.val hj
     rw [← hgj, ← ofReal_norm, hps_eval]
     exact ENNReal.ofReal_le_ofReal
-      (le_partialSups_of_le (fun k ↦ ‖M (g k) ω‖) (Nat.lt_succ_iff.mp j.2))
+      (le_partialSups_of_le (fun k ↦ ‖M (g k) ω‖) (Nat.lt_succ_iff.mp j.isLt))
   have hps_nn : ∀ ω, 0 ≤ partialSups (fun k ω' ↦ ‖M (g k) ω'‖) m ω := fun ω ↦ by
     rw [hps_eval]
     exact (norm_nonneg (M (g 0) ω)).trans
@@ -209,7 +212,7 @@ private lemma lintegral_sq_finset_sup_le_of_martingale {ℱ : Filtration ℝ≥0
       ≤ ∫⁻ ω, ENNReal.ofReal ((partialSups (fun k ω' ↦ ‖M (g k) ω'‖) m ω) ^ 2) ∂P := by
         refine lintegral_mono fun ω ↦ ?_
         rw [ENNReal.ofReal_pow (hps_nn ω)]
-        exact pow_le_pow_left' (hsup_le ω) 2
+        exact pow_le_pow_left (hsup_le ω) 2
     _ = ENNReal.ofReal (∫ ω, (partialSups (fun k ω' ↦ ‖M (g k) ω'‖) m ω) ^ 2 ∂P) :=
         (ofReal_integral_eq_lintegral_ofReal hps_int (.of_forall fun _ ↦ sq_nonneg _)).symm
     _ ≤ ENNReal.ofReal (4 * ∫ ω, ‖M (g m) ω‖ ^ 2 ∂P) := ENNReal.ofReal_le_ofReal hdoob
@@ -232,22 +235,22 @@ theorem lintegral_sq_runningSupNorm_le_of_martingale {ℱ : Filtration ℝ≥0 m
   let Q := {p : ℕ × ℕ // ratPt p ≤ T}
   have hQ_ne : Nonempty Q := ⟨⟨(0, 0), by simp [ratPt]⟩⟩
   obtain ⟨e, he⟩ := exists_surjective_nat Q
-  let F : ℕ → Finset (ℕ × ℕ) := fun n ↦ (Finset.range (n + 1)).image (fun k ↦ (e k).1)
+  let F : ℕ → Finset (ℕ × ℕ) := fun n ↦ (Finset.range (n + 1)).image (fun k ↦ (e k).val)
   have hFT : ∀ n, ∀ p ∈ F n, ratPt p ≤ T := fun n p hp ↦ by
     obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hp
-    exact (e k).2
+    exact (e k).property
   let f : ℕ → Ω → ℝ≥0∞ := fun n ω ↦ (⨆ p ∈ F n, ‖M (ratPt p) ω‖ₑ) ^ 2
   have hf_meas : ∀ n, Measurable (f n) := fun n ↦
     (Measurable.iSup fun p ↦ Measurable.iSup fun _ ↦
       ((hM.stronglyAdapted (ratPt p)).mono (ℱ.le _)).measurable.eNorm).pow_const 2
   have hf_mono : Monotone f := fun i j hij ω ↦ by
     dsimp only [f]
-    refine pow_le_pow_left' (iSup₂_le fun p hp ↦ ?_) 2
+    refine pow_le_pow_left (iSup₂_le fun p hp ↦ ?_) 2
     exact le_iSup₂_of_le p
       (Finset.image_subset_image (Finset.range_mono (Nat.add_le_add_right hij 1)) hp) le_rfl
   have hf_sup : ∀ ω, (⨆ n, f n ω) = (runningSupNorm M T ω) ^ 2 := fun ω ↦ by
     apply le_antisymm
-    · refine iSup_le fun n ↦ pow_le_pow_left' (iSup₂_le fun p hp ↦ ?_) 2
+    · refine iSup_le fun n ↦ pow_le_pow_left (iSup₂_le fun p hp ↦ ?_) 2
       rw [runningSupNorm_apply]
       exact le_iSup₂_of_le p (hFT n p hp) le_rfl
     · rw [runningSupNorm_apply]
@@ -259,7 +262,7 @@ theorem lintegral_sq_runningSupNorm_le_of_martingale {ℱ : Filtration ℝ≥0 m
           ⟨k, Finset.mem_range.mpr (Nat.lt_succ_self k), congrArg Subtype.val hk⟩
         exact le_iSup_of_le k (le_iSup₂_of_le p hpF le_rfl)
       calc (⨆ (p : ℕ × ℕ) (_ : ratPt p ≤ T), ‖M (ratPt p) ω‖ₑ) ^ 2
-          ≤ (⨆ n, ⨆ p ∈ F n, ‖M (ratPt p) ω‖ₑ) ^ 2 := pow_le_pow_left' h1 2
+          ≤ (⨆ n, ⨆ p ∈ F n, ‖M (ratPt p) ω‖ₑ) ^ 2 := pow_le_pow_left h1 2
         _ = ⨆ n, (⨆ p ∈ F n, ‖M (ratPt p) ω‖ₑ) ^ 2 := by
             apply le_antisymm
             · rw [sq, ENNReal.iSup_mul]
@@ -277,7 +280,7 @@ theorem lintegral_sq_runningSupNorm_le_of_martingale {ℱ : Filtration ℝ≥0 m
                     (le_max_right i j) 1)) hp) le_rfl
               exact (mul_le_mul' hi hj).trans (by rw [← sq]; exact le_iSup (fun n ↦ f n ω) m)
             · exact iSup_le fun n ↦
-                pow_le_pow_left' (le_iSup (fun k ↦ ⨆ p ∈ F k, ‖M (ratPt p) ω‖ₑ) n) 2
+                pow_le_pow_left (le_iSup (fun k ↦ ⨆ p ∈ F k, ‖M (ratPt p) ω‖ₑ) n) 2
   calc ∫⁻ ω, (runningSupNorm M T ω) ^ 2 ∂P
       = ∫⁻ ω, ⨆ n, f n ω ∂P := lintegral_congr fun ω ↦ (hf_sup ω).symm
     _ = ⨆ n, ∫⁻ ω, f n ω ∂P := lintegral_iSup hf_meas hf_mono
@@ -762,7 +765,7 @@ private lemma ae_eventually_runningSupNorm_le_of_cauchy {ℱ : Filtration ℝ≥
             runningSupNorm (G (m + 1) - G m) N ω} ⊆
           {ω | ((((1 / 2 : ℝ≥0) ^ m : ℝ≥0) : ℝ≥0∞) ^ 2) ≤
             (runningSupNorm (G (m + 1) - G m) N ω) ^ 2} :=
-        fun _ hω ↦ Set.mem_ofPred.mpr (pow_le_pow_left' (Set.mem_ofPred.mp hω) 2)
+        fun _ hω ↦ Set.mem_ofPred.mpr (pow_le_pow_left (Set.mem_ofPred.mp hω) 2)
       calc ((((1 / 2 : ℝ≥0) ^ m : ℝ≥0) : ℝ≥0∞) ^ 2) *
             P {ω | (((1 / 2 : ℝ≥0) ^ m : ℝ≥0) : ℝ≥0∞) ≤ runningSupNorm (G (m + 1) - G m) N ω}
           ≤ ((((1 / 2 : ℝ≥0) ^ m : ℝ≥0) : ℝ≥0∞) ^ 2) *
@@ -782,7 +785,7 @@ private lemma ae_eventually_runningSupNorm_le_of_cauchy {ℱ : Filtration ℝ≥
       change ∫⁻ ω, ‖(G (m + 1) N - G m N) ω‖ₑ ^ 2 ∂P ≤ _
       rw [← hpow]
       calc eLpNorm (G (m + 1) N - G m N) 2 P ^ 2
-          ≤ (2 * (((1 / 4 : ℝ≥0) ^ m : ℝ≥0) : ℝ≥0∞)) ^ 2 := pow_le_pow_left' hc 2
+          ≤ (2 * (((1 / 4 : ℝ≥0) ^ m : ℝ≥0) : ℝ≥0∞)) ^ 2 := pow_le_pow_left hc 2
         _ = 4 * (((1 / 16 : ℝ≥0) ^ m : ℝ≥0) : ℝ≥0∞) := by
             rw [mul_pow, ← ENNReal.coe_pow, ← pow_mul, Nat.mul_comm, pow_mul]
             norm_num
@@ -918,7 +921,7 @@ private lemma exists_isItoIntegral_core {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ�
       eLpNorm (fun p ↦ simpleHolding τ n a p.1 p.2 - H p.1 p.2) 2
         ((timeMeasure m).prod P) < (((1 / 4 : ℝ≥0) ^ m : ℝ≥0) : ℝ≥0∞) := fun m ↦
     ℱ.exists_simpleHolding_eLpNorm_sub_lt_timeMeasure P m hH.isStronglyPredictable
-      (by simpa only [NNReal.comap_volume_restrict_Ioc, timeMeasure_def] using hH.memLp m)
+      (hH.memLp_timeMeasure m)
       (by exact_mod_cast (pow_pos (by norm_num : (0 : ℝ≥0) < 1 / 4) m))
   choose n τ a C hτ0 hτ ha hb herr using hex
   let K : ℕ → ℝ≥0 → Ω → ℝ := fun m ↦ simpleHolding (τ m) (n m) (a m)
@@ -1063,7 +1066,7 @@ private lemma exists_isItoIntegral_core {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ�
     have hsp : I₀ t = G m t - (fun ω ↦ G m t ω - I₀ t ω) := by ext ω; simp
     rw [hsp]
     have hdiff_mem : MemLp (fun ω ↦ G m t ω - I₀ t ω) 2 P :=
-      hm.trans ENNReal.one_lt_top
+      (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).mpr (hm.trans ENNReal.one_lt_top)
     exact (hG_mem m t).sub hdiff_mem
   have hI₀_L1_conv : ∀ t : ℝ≥0,
       Tendsto (fun m ↦ eLpNorm (fun ω ↦ G m t ω - I₀ t ω) 1 P) atTop (𝓝 0) := fun t ↦ by
@@ -1114,8 +1117,8 @@ private lemma exists_isItoIntegral_core {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ�
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (ENNReal.tendsto_coe.mpr h1)
       (.of_forall fun _ ↦ bot_le) (eventually_atTop.mpr ⟨N, fun m hm ↦
         hK_err u m (hN.trans (by exact_mod_cast hm))⟩)
-  have hH_mem : ∀ u : ℝ≥0, MemLp (Function.uncurry H) 2 ((timeMeasure u).prod P) := fun u ↦ by
-    simpa only [NNReal.comap_volume_restrict_Ioc, timeMeasure_def] using hH.memLp u
+  have hH_mem : ∀ u : ℝ≥0, MemLp (Function.uncurry H) 2 ((timeMeasure u).prod P) := fun u ↦
+    hH.memLp_timeMeasure u
   have hI₀_iso : ∀ t : ℝ≥0,
       ∫ ω, I₀ t ω ^ 2 ∂P = ∫ p, H p.1 p.2 ^ 2 ∂((timeMeasure t).prod P) := by
     intro t
@@ -1264,12 +1267,12 @@ private lemma exists_isItoIntegral_core {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ�
   have hI_mem : ∀ t : ℝ≥0, MemLp (I t) 2 P :=
     fun t ↦ (hI₀_mem t).ae_eq (hI_indist.ae_eq_eval t).symm
   have hI_mart : Martingale I ℱ P :=
-    ⟨hI_adp, fun s t hst ↦ (condExp_congr_ae (hI_indist.ae_eq_eval t)).trans
+    ⟨hI_adp, fun {s t} hst ↦ (condExp_congr_ae (hI_indist.ae_eq_eval t)).trans
       ((hI₀_mart.condExp_ae_eq hst).trans (hI_indist.ae_eq_eval s).symm)⟩
   have hI_sq_mart :
       Martingale (fun t ω ↦ I t ω ^ 2 - ∫ u in (0 : ℝ)..(t : ℝ), H u.toNNReal ω ^ 2) ℱ P := by
     refine ⟨fun t ↦ ((hI_adp t).pow 2).sub (hH2_prog.stronglyAdapted_timeIntegral t),
-      fun s t hst ↦ ?_⟩
+      fun {s t} hst ↦ ?_⟩
     have hae : ∀ u : ℝ≥0, (fun ω ↦ I u ω ^ 2 - ∫ r in (0 : ℝ)..(u : ℝ), H r.toNNReal ω ^ 2) =ᵐ[P]
         fun ω ↦ I₀ u ω ^ 2 - ∫ r in (0 : ℝ)..(u : ℝ), H r.toNNReal ω ^ 2 := fun u ↦
       (hI_indist.ae_eq_eval u).mono fun ω hω ↦ by dsimp only; rw [hω]
@@ -1366,80 +1369,6 @@ theorem properties_of_isItoIntegral_brownianIntegrable {ℱ : Filtration ℝ≥0
         congr 1; refine iSup_congr fun p ↦ iSup_congr fun _ ↦ by rw [hω]
     rw [lintegral_congr_ae hsup]
     exact hdoob T
-
-/-- The zero process is an Itô integral of the zero integrand. -/
-theorem isItoIntegral_zero {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ≥0 → Ω → ℝ} {P : Measure Ω} :
-    IsItoIntegral ℱ P W (fun _ _ ↦ 0) (fun _ _ ↦ 0) := by
-  have hsh0 : simpleHolding (fun _ : ℕ ↦ (0 : ℝ≥0)) 0 (fun _ (_ : Ω) ↦ (0 : ℝ)) =
-      fun _ _ ↦ 0 := by
-    ext s ω; simp [simpleHolding_def]
-  have hsg0 : simpleGains (fun _ : ℕ ↦ (0 : ℝ≥0)) 0 (fun _ (_ : Ω) ↦ (0 : ℝ)) W =
-      fun _ _ ↦ 0 := by
-    ext s ω; simp [simpleGains_def]
-  refine ⟨hsh0 ▸ isStronglyPredictable_simpleHolding (ℱ := ℱ)
-      (fun _ hj ↦ absurd hj (Nat.not_lt_zero _)),
-    .of_forall fun _ ↦ continuous_const, fun t ↦ ?_⟩
-  refine ⟨fun _ ↦ 0, fun _ _ ↦ 0, fun _ _ _ ↦ 0,
-    fun _ _ _ _ _ _ ↦ le_rfl, fun _ _ hj ↦ absurd hj (Nat.not_lt_zero _),
-    fun ε hε ↦ by simp [hsh0, hε.not_ge], fun ε hε ↦ by simp [hsg0, hε.not_ge]⟩
-
-/-- The difference of two Itô integrals of `TauCeti.BrownianIntegrable` integrands is an Itô
-integral of the difference of their integrands. -/
-theorem isItoIntegral_sub_of_brownianIntegrable {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ≥0 → Ω → ℝ}
-    {P : Measure Ω} (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hcW : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω))
-    {H₁ H₂ I₁ I₂ : ℝ≥0 → Ω → ℝ} (hH₁ : BrownianIntegrable ℱ P H₁)
-    (hH₂ : BrownianIntegrable ℱ P H₂) (hI₁ : IsItoIntegral ℱ P W H₁ I₁)
-    (hI₂ : IsItoIntegral ℱ P W H₂ I₂) :
-    IsItoIntegral ℱ P W (fun t ω ↦ H₁ t ω - H₂ t ω) (fun t ω ↦ I₁ t ω - I₂ t ω) := by
-  have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hH_sub : BrownianIntegrable ℱ P (fun t ω ↦ H₁ t ω - H₂ t ω) :=
-    ⟨hH₁.isStronglyPredictable.sub hH₂.isStronglyPredictable, fun T ↦ by
-      change MemLp (Function.uncurry H₁ - Function.uncurry H₂) 2 _
-      exact (hH₁.memLp T).sub (hH₂.memLp T)⟩
-  obtain ⟨n₁, τ₁, a₁, C₁, _, hτ₁, ha₁, hb₁, hK₁, hG₁⟩ :=
-    exists_bounded_simpleGains_approx_of_isItoIntegral hW hcW hH₁ hI₁
-  obtain ⟨n₂, τ₂, a₂, C₂, _, hτ₂, ha₂, hb₂, hK₂, hG₂⟩ :=
-    exists_bounded_simpleGains_approx_of_isItoIntegral hW hcW hH₂ hI₂
-  choose n τ a _ hτ ha hhold hgain using fun m ↦ exists_simpleHolding_simpleGains_eq_sub ℱ
-    (hτ₁ m).monotoneOn (hτ₂ m).monotoneOn (ha₁ m) (ha₂ m)
-  have hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ I₁ t ω - I₂ t ω) :=
-    (hI₁.ae_continuous.and hI₂.ae_continuous).mono fun _ h ↦ h.1.sub h.2
-  refine ⟨hH_sub.isStronglyPredictable, hcont, fun t ↦
-    ⟨n, τ, a, fun m ↦ (hτ m).monotoneOn, ha, fun ε hε ↦ ?_, ?_⟩⟩
-  · have hlim0 : Tendsto (fun m ↦ eLpNorm
-        (fun p ↦ simpleHolding (τ m) (n m) (a m) p.1 p.2 - (H₁ p.1 p.2 - H₂ p.1 p.2)) 2
-        ((timeMeasure t).prod P)) atTop (𝓝 0) := by
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-        (by simpa using (hK₁ t).add (hK₂ t)) (fun _ ↦ bot_le) fun m ↦ ?_
-      have hsp : (fun p : ℝ≥0 × Ω ↦ simpleHolding (τ m) (n m) (a m) p.1 p.2 -
-          (H₁ p.1 p.2 - H₂ p.1 p.2)) =
-          (fun p ↦ simpleHolding (τ₁ m) (n₁ m) (a₁ m) p.1 p.2 - H₁ p.1 p.2) -
-          (fun p ↦ simpleHolding (τ₂ m) (n₂ m) (a₂ m) p.1 p.2 - H₂ p.1 p.2) := by
-        ext p; simp only [Pi.sub_apply, hhold]; ring
-      rw [hsp]; exact eLpNorm_sub_le one_le_two
-    exact tendsto_measure_lintegral_sq_of_eLpNorm
-      (D := fun m s ω ↦ simpleHolding (τ m) (n m) (a m) s ω - (H₁ s ω - H₂ s ω))
-      (fun m ↦ (isStronglyPredictable_simpleHolding (ha m)).sub hH_sub.isStronglyPredictable)
-      hlim0 hε
-  · have hmeas : ∀ m, AEStronglyMeasurable (simpleGains (τ m) (n m) (a m) W t) P := fun m ↦ by
-      have hm : ∀ {τ' : ℕ → ℝ≥0} {k : ℕ} {a' : ℕ → Ω → ℝ} {C' : ℝ},
-          MonotoneOn τ' (Set.Iic k) → (∀ j < k, StronglyMeasurable[ℱ (τ' j)] (a' j)) →
-          (∀ j < k, ∀ ω, ‖a' j ω‖ ≤ C') →
-          AEStronglyMeasurable (simpleGains τ' k a' W t) P := fun hτ' ha' hb' ↦
-        (((martingale_simpleGains_of_memLp hW hτ' ha' fun j hj ↦
-          MemLp.of_bound ((ha' j hj).mono (ℱ.le _)).aestronglyMeasurable _
-            (.of_forall (hb' j hj))).stronglyAdapted t).mono (ℱ.le t)).aestronglyMeasurable
-      have heq : simpleGains (τ m) (n m) (a m) W t =
-          fun ω ↦ simpleGains (τ₁ m) (n₁ m) (a₁ m) W t ω -
-            simpleGains (τ₂ m) (n₂ m) (a₂ m) W t ω := funext (hgain m W t)
-      rw [heq]
-      exact (hm (hτ₁ m).monotoneOn (ha₁ m) (hb₁ m)).sub (hm (hτ₂ m).monotoneOn (ha₂ m) (hb₂ m))
-    obtain ⟨N, hN⟩ := exists_nat_ge t
-    refine tendstoInMeasure_of_tendsto_ae hmeas ?_
-    filter_upwards [hG₁, hG₂] with ω h1 h2
-    simp_rw [hgain]
-    exact ((h1 N).tendsto_at ⟨bot_le, hN⟩).sub ((h2 N).tendsto_at ⟨bot_le, hN⟩)
 
 end ItoIntegralConstruction
 

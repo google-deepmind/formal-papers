@@ -30,7 +30,7 @@ bounds on the Euclidean unit sphere, and constructs an explicit `2 × 2` equalit
 
 ## Source correspondence
 
-- `\label{thm:an-matrix-kantorovich}`: `Matrix.posDef_of_smul_one_le`,
+- `Matrix.posDef_of_smul_one_le`,
   `Matrix.posDef_conjTranspose_mul_mul_of_isometry`, `Matrix.conjTranspose_mul_mul_inv_le`,
   `Matrix.conjTranspose_mul_inv_mul_le_kantorovich`,
   `Matrix.one_le_re_inner_mul_re_inner_inv`, `Matrix.re_inner_mul_re_inner_inv_le_kantorovich`,

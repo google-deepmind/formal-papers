@@ -6,6 +6,7 @@ public import Mathlib.Probability.Moments.Variance
 
 import TauCeti.Probability.Distributions.Gaussian.Support
 import TauCeti.Probability.Distributions.Mixture.Basic
+import TauCeti.Probability.Moments.Mixture
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -31,12 +32,11 @@ directly on `PaperLib.Statistics.Bayesian.ExpectedImprovement` and
    variable with law `gaussianReal m v`, together with nonnegativity, strict positivity for $s > 0$,
    the variance-contraction upper bound $\mathrm{VI}(y_{\mathrm{target}}, m, s) \le s^2$, and
    quadratic affine scaling for $a > 0$.
-3. **Markov-Kernel Law of Total Variance and Gaussian Location Mixtures**: law of total variance for
-   a Markov-kernel composition $\kappa \circ_m \mu$, the Gaussian location kernel
+3. **Gaussian Location Mixtures and Variance Reduction**: the Gaussian location kernel
    `ProbabilityTheory.gaussianLocationKernel`, exact location-mixture identity
    `gaussianLocationKernel v ∘ₘ gaussianReal m₀ v₀ = gaussianReal m₀ (v₀ + v)`, the resulting
-   one-step-ahead improvement-variance decomposition, and strict variance reduction whenever the
-   conditional mean has positive variance $v_0 > 0$.
+   one-step-ahead improvement-variance decomposition via `Kernel.variance_comp`, and
+   strict variance reduction whenever the conditional mean has positive variance $v_0 > 0$.
 
 ## Main declarations
 
@@ -54,11 +54,16 @@ directly on `PaperLib.Statistics.Bayesian.ExpectedImprovement` and
 * `ProbabilityTheory.improvementVariance_nonneg`, `ProbabilityTheory.improvementVariance_pos`,
   `ProbabilityTheory.improvementVariance_le_sq`, `ProbabilityTheory.improvementVariance_affine`:
   positivity, contraction bound, and affine scaling.
-* `ProbabilityTheory.variance_bind_eq_integral_variance_add_variance_integral`,
-  `ProbabilityTheory.gaussianLocationKernel`, `ProbabilityTheory.gaussianLocationKernel_comp`,
+* `ProbabilityTheory.gaussianLocationKernel`, `ProbabilityTheory.gaussianLocationKernel_comp`,
   `ProbabilityTheory.variance_improvement_gaussian_mixture`,
-  `ProbabilityTheory.integral_improvementVariance_lt_of_pos`: Markov-kernel law of total variance,
-  Gaussian location-mixture decomposition, and strict variance reduction.
+  `ProbabilityTheory.integral_improvementVariance_lt_of_pos`: Gaussian location-mixture
+  composition, one-step-ahead improvement-variance decomposition, and strict variance reduction.
+
+## References
+
+* Julien Pelamatti, Rodolphe Le Riche, Céline Helbert, Christophette Blanchet-Scalliet,
+  *Coupling and selecting constraints in Bayesian optimization under uncertainties*,
+  arXiv:2204.00527 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -114,7 +119,7 @@ private lemma integral_Iic_sq_sub_one_mul_gaussianPDFReal_zero_one (w : ℝ) :
     rw [hfun]
     exact (integrable_pow_mul_gaussianPDFReal_zero_one 2).sub (integrable_gaussianPDFReal 0 1)
   have hbot : Tendsto (fun z : ℝ ↦ -z * gaussianPDFReal 0 1 z) atBot (𝓝 0) := by
-    have h := (tendsto_mul_gaussianPDFReal_zero_one_cocompact.mono_left atBot_le_cocompact).neg
+    have h := ((tendsto_mul_gaussianPDFReal_cocompact 0 1).mono_left atBot_le_cocompact).neg
     simpa [neg_mul] using h
   rw [integral_Iic_of_hasDerivAt_of_tendsto' hderiv hint.integrableOn hbot, sub_zero]
 
@@ -543,20 +548,6 @@ end ClosedFormGaussianImprovementVariance
 
 section LawOfTotalVarianceAndGaussianMixture
 
-/-- **Law of total variance for Markov-kernel compositions**: for a probability measure $\mu$ on
-$Y$, a Markov kernel $\kappa$ from $Y$ to $Z$, and $g \in L^2(\kappa \circ_m \mu)$,
-$\mathrm{Var}_{\kappa \circ_m \mu}(g) =
-\int_Y \mathrm{Var}_{\kappa(y)}(g)\,\mathrm{d}\mu(y) +
-\mathrm{Var}_\mu(y \mapsto \int_Z g\,\mathrm{d}\kappa(y))$. -/
-theorem variance_bind_eq_integral_variance_add_variance_integral
-    {Y Z : Type*} [MeasurableSpace Y] [MeasurableSpace Z]
-    (μ : Measure Y) [IsProbabilityMeasure μ]
-    (κ : Kernel Y Z) [IsMarkovKernel κ]
-    {g : Z → ℝ} (hg : MemLp g 2 (κ ∘ₘ μ)) :
-    Var[g; κ ∘ₘ μ] =
-      (∫ y, Var[g; κ y] ∂μ) + Var[fun y ↦ ∫ z, g z ∂κ y; μ] :=
-  Kernel.variance_comp κ hg
-
 /-- The Gaussian location Markov kernel $y \mapsto \mathcal{N}(y, v)$ on $\mathbb{R}$ with fixed
 variance parameter $v \in \mathbb{R}_{\ge 0}$. -/
 noncomputable def gaussianLocationKernel (v : ℝ≥0) : Kernel ℝ ℝ :=
@@ -617,8 +608,7 @@ theorem variance_improvement_gaussian_mixture (yTarget m₀ : ℝ) (v₀ v : ℝ
       (gaussianLocationKernel v ∘ₘ gaussianReal m₀ v₀) := by
     rw [hcomp]
     exact memLp_improvement_gaussianReal yTarget m₀ (v₀ + v)
-  have hltv := variance_bind_eq_integral_variance_add_variance_integral
-    (gaussianReal m₀ v₀) (gaussianLocationKernel v) hmem
+  have hltv := Kernel.variance_comp (gaussianLocationKernel v) hmem
   rw [hcomp, variance_improvement_gaussianReal] at hltv
   simpa only [gaussianLocationKernel_apply, variance_improvement_gaussianReal,
     integral_improvement_gaussianReal] using hltv
@@ -644,9 +634,7 @@ theorem integral_improvementVariance_lt_of_pos (yTarget m₀ : ℝ) {v₀ : ℝ�
       rw [show (gaussianReal m₀ v₀).bind (gaussianLocationKernel v) =
           gaussianLocationKernel v ∘ₘ gaussianReal m₀ v₀ from rfl, hcomp]
       exact memLp_improvement_gaussianReal yTarget m₀ (v₀ + v)
-    have h := TauCeti.Probability.memLp_integral_bind
-      (gaussianLocationKernel v).measurable
-      (Eventually.of_forall fun _ ↦ inferInstance) hmem_z
+    have h := Kernel.memLp_integral (gaussianLocationKernel v) one_le_two hmem_z
     simpa only [gaussianLocationKernel_apply, integral_improvement_gaussianReal] using h
   have hae := ae_eq_integral_of_variance_eq_zero hmem hzero.symm
   set c : ℝ := ∫ y, expectedImprovement yTarget y (Real.sqrt (v : ℝ)) ∂gaussianReal m₀ v₀

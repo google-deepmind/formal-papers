@@ -1,16 +1,20 @@
 module
 
-public import PaperLib.Optimization.PiecewiseLinear.MaxMinLattice
 public import Mathlib.Algebra.MvPolynomial.CommRing
 public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Algebra.MvPolynomial.Monad
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Basic.Sign.Defs
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Topology.Algebra.MvPolynomial
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 import Mathlib.Basic.Real.Sign
 import Mathlib.Basic.Sign.Basic
 import Mathlib.Data.Fintype.Pi
+import Mathlib.Tactic.Linarith
+import Mathlib.Topology.Algebra.Ring.Real
+import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # Semialgebraic Polynomial Splines
@@ -53,6 +57,11 @@ This module develops the foundational theory of multivariate semialgebraic polyn
   `NumericalAnalysis.IsSemialgebraicSpline.comp`.
 - `NumericalAnalysis.isSemialgebraicSpline_relu_witness`,
   `NumericalAnalysis.not_isSemialgebraicSpline_zero_relu_witness`.
+
+## References
+
+* Zehua Lai, Lek-Heng Lim, Yucong Liu, *Attention is a smoothed cubic spline*, arXiv:2408.09624
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -112,12 +121,12 @@ end SignPartition
 
 section PolySubst
 
-private lemma totalDegree_bind₁_le {σ τ : Type*} (g : τ → MvPolynomial σ ℝ) {k : ℕ}
+private lemma totalDegree_aeval_le {σ τ : Type*} (g : τ → MvPolynomial σ ℝ) {k : ℕ}
     (hg : ∀ j, (g j).totalDegree ≤ k) (p : MvPolynomial τ ℝ) :
-    (MvPolynomial.bind₁ g p).totalDegree ≤ p.totalDegree * k := by
+    (MvPolynomial.aeval g p).totalDegree ≤ p.totalDegree * k := by
   conv_lhs => rw [p.as_sum, map_sum]
   refine MvPolynomial.totalDegree_finsetSum_le fun s hs ↦ ?_
-  rw [MvPolynomial.bind₁_monomial]
+  rw [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
   have hmul : (MvPolynomial.C (p.coeff s) * s.prod fun j e ↦ g j ^ e).totalDegree ≤
       (MvPolynomial.C (p.coeff s)).totalDegree + (s.prod fun j e ↦ g j ^ e).totalDegree :=
     MvPolynomial.totalDegree_mul _ _
@@ -133,13 +142,12 @@ private lemma totalDegree_bind₁_le {σ τ : Type*} (g : τ → MvPolynomial σ
     _ = (∑ j ∈ s.support, s j) * k := (Finset.sum_mul _ _ _).symm
     _ ≤ p.totalDegree * k := Nat.mul_le_mul_right k (MvPolynomial.le_totalDegree hs)
 
-private lemma eval_bind₁_eq {σ τ : Type*} (g : τ → MvPolynomial σ ℝ) (p : MvPolynomial τ ℝ)
+private lemma eval_aeval_eq {σ τ : Type*} (g : τ → MvPolynomial σ ℝ) (p : MvPolynomial τ ℝ)
     (x : σ → ℝ) :
-    MvPolynomial.eval x (MvPolynomial.bind₁ g p) =
+    MvPolynomial.eval x (MvPolynomial.aeval g p) =
       MvPolynomial.eval (fun j ↦ MvPolynomial.eval x (g j)) p := by
-  change MvPolynomial.eval x (MvPolynomial.eval₂ MvPolynomial.C g p) = _
-  rw [MvPolynomial.hom_eval₂]
-  have hring : ((MvPolynomial.eval x).comp MvPolynomial.C) = RingHom.id ℝ := by
+  rw [MvPolynomial.aeval_def, MvPolynomial.hom_eval₂]
+  have hring : ((MvPolynomial.eval x).comp (algebraMap ℝ (MvPolynomial σ ℝ))) = RingHom.id ℝ := by
     ext r
     simp
   rw [hring]
@@ -474,7 +482,7 @@ theorem IsSemialgebraicSpline.comp {k k' m : ℕ} {g : Fin m → (σ → ℝ) �
     let extra : Fin (N * c) → MvPolynomial σ ℝ := fun idx ↦
       let p := finProdFinEquiv.symm idx
       let θ := e.symm (p.1.cast hcard.symm)
-      MvPolynomial.bind₁ (ξChoice θ) (ρ p.2)
+      MvPolynomial.aeval (ξChoice θ) (ρ p.2)
     refine ⟨hcont, b + N * c, Fin.append π extra, ?_, fun ψ ↦ ?_⟩
     · intro i
       refine Fin.addCases (fun i₁ ↦ ?_) (fun idx ↦ ?_) i
@@ -482,15 +490,15 @@ theorem IsSemialgebraicSpline.comp {k k' m : ℕ} {g : Fin m → (σ → ℝ) �
       · simp only [Fin.append_right, extra]
         set p := finProdFinEquiv.symm idx
         set θ := e.symm (p.1.cast hcard.symm)
-        have hdeg := (totalDegree_bind₁_le (ξChoice θ) (hξ_deg θ) (ρ p.2)).trans
+        have hdeg := (totalDegree_aeval_le (ξChoice θ) (hξ_deg θ) (ρ p.2)).trans
           (Nat.mul_le_mul_right k (hρ p.2))
         simpa [Nat.mul_comm] using hdeg
     · let θ : Fin b → SignType := fun i ↦ ψ (Fin.castAdd (N * c) i)
       let φ : Fin c → SignType := fun r ↦
         ψ (Fin.natAdd b (finProdFinEquiv ((e θ).cast hcard, r)))
       rcases hfpiece φ with ⟨ζ, hζ, hζeq⟩
-      refine ⟨MvPolynomial.bind₁ (ξChoice θ) ζ, ?_, fun x hx ↦ ?_⟩
-      · have hdeg := (totalDegree_bind₁_le (ξChoice θ) (hξ_deg θ) ζ).trans
+      refine ⟨MvPolynomial.aeval (ξChoice θ) ζ, ?_, fun x hx ↦ ?_⟩
+      · have hdeg := (totalDegree_aeval_le (ξChoice θ) (hξ_deg θ) ζ).trans
           (Nat.mul_le_mul_right k hζ)
         simpa [Nat.mul_comm] using hdeg
       · have hxθ : x ∈ semialgSignCell π θ := fun i ↦ by
@@ -503,9 +511,9 @@ theorem IsSemialgebraicSpline.comp {k k' m : ℕ} {g : Fin m → (σ → ℝ) �
           have h := hx (Fin.natAdd b (finProdFinEquiv ((e θ).cast hcard, r)))
           simp only [Fin.append_right, extra, Equiv.symm_apply_apply, Fin.cast_cast,
             Fin.cast_eq_self] at h
-          rwa [eval_bind₁_eq] at h
-        change f (fun j ↦ g j x) = MvPolynomial.eval x (MvPolynomial.bind₁ (ξChoice θ) ζ)
-        rw [hζeq _ hgxφ, eval_bind₁_eq, ← hgx_eq]
+          rwa [eval_aeval_eq] at h
+        change f (fun j ↦ g j x) = MvPolynomial.eval x (MvPolynomial.aeval (ξChoice θ) ζ)
+        rw [hζeq _ hgxφ, eval_aeval_eq, ← hgx_eq]
 
 end Spline
 

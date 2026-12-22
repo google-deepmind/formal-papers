@@ -61,6 +61,12 @@ Fisher--Snedecor law `TauCeti.Probability.fisherSnedecorMeasure m n`:
 - `ProbabilityTheory.fisherSnedecorMeasure_two_two_half_moment_witness`,
   `ProbabilityTheory.fisherSnedecorMeasure_two_two_sharpness_witness`,
   `ProbabilityTheory.exists_nontrivial_fisherSnedecor_witness`.
+
+## References
+
+* Elena Kulinskaya, David C. Hoaglin, *Point and interval estimators of a changepoint in
+  stochastical dominance between two distributions*, arXiv:2512.08823 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

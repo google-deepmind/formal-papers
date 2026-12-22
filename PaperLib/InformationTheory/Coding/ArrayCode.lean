@@ -52,6 +52,11 @@ A linear array code is modeled directly as an `F`-linear submodule `LinearArrayC
   `TauCeti.IsMDSArrayCode.arrayShorten_isMSRCode_of_uniform`.
 * `TauCeti.exists_isMSRCode_fin_three_fin_two`, `TauCeti.exists_ne_bot_not_isMDSArrayCode`,
   `TauCeti.exists_isMDSArrayCode_not_isMSRCode`.
+
+## References
+
+* Ningning Wang, Guodong Li, Sihuang Hu, Min Ye, *Constructing MSR codes with subpacketization
+  $2^{n/3}$ for $k+1$ helper nodes*, arXiv:2208.04159 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -234,7 +239,7 @@ theorem arrayShorten_def (C : LinearArrayCode F ν α) (S : Set ν) :
 /-- Membership characterization for `arrayShorten`. -/
 @[simp, grind =]
 theorem mem_arrayShorten {C : LinearArrayCode F ν α} {S : Set ν} {y : S → (α → F)} :
-    y ∈ arrayShorten C S ↔ ∃ c ∈ C, (∀ i ∉ S, c i = 0) ∧ ∀ j : S, c j.1 = y j := by
+    y ∈ arrayShorten C S ↔ ∃ c ∈ C, (∀ i ∉ S, c i = 0) ∧ ∀ j : S, c j.val = y j := by
   rw [arrayShorten_def, Submodule.mem_map]
   simp only [Submodule.mem_inf, Submodule.mem_pi, Submodule.mem_bot, Set.mem_compl_iff,
     and_assoc]
@@ -265,7 +270,8 @@ theorem arrayCheckedBy_def (H : Matrix ρ (ν × α) F) :
 @[simp, grind =]
 theorem mem_arrayCheckedBy_iff {H : Matrix ρ (ν × α) F} {c : ν → (α → F)} :
     c ∈ arrayCheckedBy H ↔ H *ᵥ (arrayFlattenLinearEquiv F ν α c) = 0 := by
-  rw [arrayCheckedBy_def, Submodule.mem_comap, LinearEquiv.coe_coe, Matrix.mem_checkedBy_iff]
+  rw [arrayCheckedBy_def, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+      Matrix.mem_checkedBy_iff]
 
 /-- Dimension of the linear array code checked by `H`. -/
 @[simp]
@@ -326,13 +332,13 @@ variable {F ν α : Type*} [Field F] [Fintype ν]
 of nodes is a bijection `C → (s → α → F)`. -/
 def IsMDSArrayCode (C : LinearArrayCode F ν α) (k : ℕ) : Prop :=
   k ≤ Fintype.card ν ∧
-    ∀ s : Set ν, s.ncard = k → Function.Bijective (fun c : C ↦ fun i : s ↦ c.1 i)
+    ∀ s : Set ν, s.ncard = k → Function.Bijective (fun c : C ↦ fun i : s ↦ c.val i)
 
 /-- Defining conjunction for `IsMDSArrayCode`. -/
 theorem isMDSArrayCode_def (C : LinearArrayCode F ν α) (k : ℕ) :
     IsMDSArrayCode C k ↔
       k ≤ Fintype.card ν ∧
-        ∀ s : Set ν, s.ncard = k → Function.Bijective (fun c : C ↦ fun i : s ↦ c.1 i) :=
+        ∀ s : Set ν, s.ncard = k → Function.Bijective (fun c : C ↦ fun i : s ↦ c.val i) :=
   Iff.rfl
 
 /-- An `(n, k)` MDS array code satisfies `k ≤ Fintype.card ν`. -/
@@ -342,7 +348,7 @@ theorem IsMDSArrayCode.le_card {C : LinearArrayCode F ν α} {k : ℕ} (h : IsMD
 /-- Restriction of an `(n, k)` MDS array code to any `k`-subset of nodes is bijective. -/
 theorem IsMDSArrayCode.bijective_restrict {C : LinearArrayCode F ν α} {k : ℕ}
     (h : IsMDSArrayCode C k) {s : Set ν} (hs : s.ncard = k) :
-    Function.Bijective (fun c : C ↦ fun i : s ↦ c.1 i) := h.2 s hs
+    Function.Bijective (fun c : C ↦ fun i : s ↦ c.val i) := h.2 s hs
 
 /-- Linear equivalence identifying an `(n, k)` MDS array code with `s → (α → F)` for any
 `k`-subset `s` of nodes. -/
@@ -355,13 +361,13 @@ noncomputable def IsMDSArrayCode.equiv {C : LinearArrayCode F ν α} {k : ℕ}
 @[simp, grind =]
 theorem IsMDSArrayCode.equiv_apply {C : LinearArrayCode F ν α} {k : ℕ}
     (h : IsMDSArrayCode C k) {s : Set ν} (hs : s.ncard = k) (c : C) (i : s) :
-    h.equiv hs c i = c.1 i.1 := rfl
+    h.equiv hs c i = c.val i.val := rfl
 
 /-- Recovering values on nodes in `s` after decoding from `s` returns the input values. -/
 @[simp, grind =]
 theorem IsMDSArrayCode.equiv_symm_apply {C : LinearArrayCode F ν α} {k : ℕ}
     (h : IsMDSArrayCode C k) {s : Set ν} (hs : s.ncard = k) (v : s → (α → F)) (i : s) :
-    ((h.equiv hs).symm v).1 i.1 = v i :=
+    ((h.equiv hs).symm v).val i.val = v i :=
   congrFun ((h.equiv hs).apply_symm_apply v) i
 
 omit [Fintype ν] in
@@ -397,7 +403,7 @@ theorem IsMDSArrayCode.eq_zero_of_forall_notMem_eq_zero {C : LinearArrayCode F �
   have hinj := (h.bijective_restrict hs_card).1
   have hzero : (⟨c, hc⟩ : C) = 0 := hinj (by
     ext i a
-    exact congrFun (hc0 i.1 (hs_sub i.2)) a)
+    exact congrFun (hc0 i.val (hs_sub i.property)) a)
   exact congrArg Subtype.val hzero
 
 /-- Dimension-and-erasure characterization of `(n, k)` MDS array codes. -/
@@ -422,7 +428,7 @@ theorem isMDSArrayCode_iff_finrank_and_erase_zero [Fintype α]
         have hsum := Set.ncard_add_ncard_compl s
         rw [Nat.card_eq_fintype_card, hs] at hsum
         omega
-      refine Subtype.ext (herase sᶜ hsc c.1 c.2 fun i hi ↦ ?_)
+      refine Subtype.ext (herase sᶜ hsc c.val c.property fun i hi ↦ ?_)
       have his : i ∈ s := by simpa using hi
       exact congrFun hc ⟨i, his⟩
     have hfin : Module.finrank F C = Module.finrank F (s → (α → F)) := by
@@ -433,7 +439,7 @@ private lemma mulVec_arrayFlatten_eq_submatrix_mulVec {ρ : Type*} [Fintype α]
     (H : Matrix ρ (ν × α) F) (Fset : Finset ν) (c : ν → (α → F))
     (hc0 : ∀ i ∉ Fset, c i = 0) :
     H *ᵥ arrayFlattenLinearEquiv F ν α c =
-      H.submatrix id (fun p : Fset × α ↦ (p.1.1, p.2)) *ᵥ fun p ↦ c p.1.1 p.2 := by
+      H.submatrix id (fun p : Fset × α ↦ (p.1.val, p.2)) *ᵥ fun p ↦ c p.1.val p.2 := by
   ext r
   simp only [Matrix.mulVec, dotProduct, Matrix.submatrix_apply, id_eq]
   rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
@@ -442,7 +448,7 @@ private lemma mulVec_arrayFlatten_eq_submatrix_mulVec {ρ : Type*} [Fintype α]
         = ∑ i ∈ Fset, ∑ a : α, H r (i, a) * c i a := by
           refine (Finset.sum_subset (Finset.subset_univ Fset) fun i _ hi ↦ ?_).symm
           simp [hc0 i hi]
-    _ = ∑ i : Fset, ∑ a : α, H r (i.1, a) * c i.1 a := (Finset.sum_coe_sort Fset _).symm
+    _ = ∑ i : Fset, ∑ a : α, H r (i.val, a) * c i.val a := (Finset.sum_coe_sort Fset _).symm
 
 /-- Parity-check block injectivity characterization of `(n, k)` MDS array codes for a matrix `H`
 with `(Fintype.card ν - k) * Fintype.card α` rows. -/
@@ -452,7 +458,7 @@ theorem isMDSArrayCode_iff_arrayCheckedBy_submatrix_injective [Fintype α]
     IsMDSArrayCode (arrayCheckedBy H) k ↔
       ∀ Fset : Finset ν, Fset.card = Fintype.card ν - k →
         Function.Injective
-          (H.submatrix id (fun p : Fset × α ↦ (p.1.1, p.2))).mulVecLin := by
+          (H.submatrix id (fun p : Fset × α ↦ (p.1.val, p.2))).mulVecLin := by
   classical
   rw [isMDSArrayCode_iff_finrank_and_erase_zero]
   constructor
@@ -463,9 +469,9 @@ theorem isMDSArrayCode_iff_arrayCheckedBy_submatrix_injective [Fintype α]
     have hc_mem : c ∈ arrayCheckedBy H := by
       rw [mem_arrayCheckedBy_iff,
         mulVec_arrayFlatten_eq_submatrix_mulVec H Fset c fun i hi ↦ by ext a; simp [c, hi]]
-      have hce : (fun p : Fset × α ↦ c p.1.1 p.2) = x := by
+      have hce : (fun p : Fset × α ↦ c p.1.val p.2) = x := by
         ext ⟨i, a⟩
-        simp [c, i.2]
+        simp [c, i.property]
       rw [hce]
       exact hx
     have hFset : (Fset : Set ν).ncard = Fintype.card ν - k := by
@@ -474,7 +480,7 @@ theorem isMDSArrayCode_iff_arrayCheckedBy_submatrix_injective [Fintype α]
       ext a
       exact dite_eq_right_iff.mpr fun hmem ↦ absurd hmem hi
     ext ⟨i, a⟩
-    simpa [c, i.2] using congrFun (congrFun hc0 i.1) a
+    simpa [c, i.property] using congrFun (congrFun hc0 i.val) a
   · intro hinj
     have hsub_rk : Fintype.card ρ ≤ H.rank := by
       have hr : Fintype.card ν - k ≤ (Set.univ : Set ν).ncard := by
@@ -485,21 +491,16 @@ theorem isMDSArrayCode_iff_arrayCheckedBy_submatrix_injective [Fintype α]
       have hF : Fset.card = Fintype.card ν - k := by
         simpa [Fset, Set.ncard_eq_toFinset_card'] using hS
       have hlin := hinj Fset hF
-      let Hsub : Matrix ρ (Fset × α) F := H.submatrix id (fun p : Fset × α ↦ (p.1.1, p.2))
+      let Hsub : Matrix ρ (Fset × α) F := H.submatrix id (fun p : Fset × α ↦ (p.1.val, p.2))
       have hcard_col : Fintype.card (Fset × α) = Fintype.card ρ := by
         rw [Fintype.card_prod, Fintype.card_coe, hF, hρ]
       have hrank_sub : Hsub.rank = Fintype.card ρ := by
         have hrn := Hsub.mulVecLin.finrank_range_add_finrank_ker
-        rw [LinearMap.ker_eq_bot.mpr hlin, finrank_bot, add_zero,
+        rw [Matrix.finrank_range_mulVecLin, LinearMap.ker_eq_bot.mpr hlin, finrank_bot, add_zero,
           Module.finrank_fintype_fun_eq_card, hcard_col] at hrn
         exact hrn
-      have hle_rk : Hsub.rank ≤ H.rank := by
-        rw [← Matrix.rank_transpose, ← H.rank_transpose]
-        have hT : Hsubᵀ.row = fun p : Fset × α ↦ Hᵀ.row (p.1.1, p.2) := rfl
-        rw [Hsubᵀ.rank_eq_finrank_span_row, Hᵀ.rank_eq_finrank_span_row, hT]
-        refine Submodule.finrank_mono (Submodule.span_mono ?_)
-        rintro _ ⟨p, rfl⟩
-        exact ⟨(p.1.1, p.2), rfl⟩
+      have hle_rk : Hsub.rank ≤ H.rank :=
+        H.rank_submatrix_le id (fun p : Fset × α ↦ (p.1.val, p.2))
       omega
     have hrank_eq : H.rank = Fintype.card ρ := le_antisymm H.rank_le_card_height hsub_rk
     refine ⟨hk, ?_, fun Fset hF c hc hc0 ↦ ?_⟩
@@ -513,8 +514,8 @@ theorem isMDSArrayCode_iff_arrayCheckedBy_submatrix_injective [Fintype α]
       have hFfin : Ffin.card = Fintype.card ν - k := by
         simpa [Ffin, Set.ncard_eq_toFinset_card'] using hF
       have hc0' : ∀ i ∉ Ffin, c i = 0 := fun i hi ↦ hc0 i (by simpa [Ffin] using hi)
-      let Hsub : Matrix ρ (Ffin × α) F := H.submatrix id (fun p : Ffin × α ↦ (p.1.1, p.2))
-      let x : Ffin × α → F := fun p ↦ c p.1.1 p.2
+      let Hsub : Matrix ρ (Ffin × α) F := H.submatrix id (fun p : Ffin × α ↦ (p.1.val, p.2))
+      let x : Ffin × α → F := fun p ↦ c p.1.val p.2
       have hx0 : Hsub.mulVecLin x = 0 := by
         rw [Matrix.mulVecLin_apply, ← mulVec_arrayFlatten_eq_submatrix_mulVec H Ffin c hc0']
         exact mem_arrayCheckedBy_iff.mp hc
@@ -549,32 +550,32 @@ theorem IsMDSArrayCode.hammingMinDist_eq [Fintype α] [Nonempty α] [DecidableEq
     obtain ⟨a₀⟩ := ‹Nonempty α›
     let v : s → (α → F) := Pi.single ⟨i₀, hi₀⟩ (Pi.single a₀ (1 : F))
     let c := (h.equiv hs).symm v
-    have hc_ne : c.1 ≠ 0 := by
+    have hc_ne : c.val ≠ 0 := by
       intro h0
-      have hi : c.1 i₀ a₀ = 1 := by
+      have hi : c.val i₀ a₀ = 1 := by
         have hv := h.equiv_symm_apply hs v ⟨i₀, hi₀⟩
         have hva := congrFun hv a₀
         simpa [v] using hva
       rw [h0, Pi.zero_apply, Pi.zero_apply] at hi
       exact zero_ne_one hi
-    have hsupp : Function.support c.1 ⊆ insert i₀ sᶜ := by
+    have hsupp : Function.support c.val ⊆ insert i₀ sᶜ := by
       intro i hi
       by_cases his : i ∈ s
       · by_cases hii₀ : i = i₀
         · exact Or.inl hii₀
         · exfalso
           have hne : (⟨i, his⟩ : s) ≠ ⟨i₀, hi₀⟩ := fun hsub ↦ hii₀ (congrArg Subtype.val hsub)
-          have hci : c.1 i = 0 := by
+          have hci : c.val i = 0 := by
             have hv := h.equiv_symm_apply hs v ⟨i, his⟩
             simpa [c, v, Pi.single_eq_of_ne hne] using hv
           exact hi hci
       · exact Or.inr his
-    have hwt : hammingNorm c.1 ≤ 1 + sᶜ.ncard := by
+    have hwt : hammingNorm c.val ≤ 1 + sᶜ.ncard := by
       rw [hammingNorm_eq_ncard_support]
       exact (Set.ncard_le_ncard hsupp).trans ((Set.ncard_insert_le _ _).trans (by omega))
     have hsum := Set.ncard_add_ncard_compl s
     rw [Nat.card_eq_fintype_card, hs] at hsum
-    have hd := Set.hammingMinDist_le_hammingNorm C.zero_mem c.2 hc_ne
+    have hd := Set.hammingMinDist_le_hammingNorm C.zero_mem c.property hc_ne
     omega
   · rw [Set.le_hammingMinDist_iff hnt]
     intro x hx y hy hxy
@@ -606,9 +607,9 @@ theorem isMDSArrayCode_map_arrayEquiv {κ β : Type*} [Fintype κ]
         left_inv := fun f ↦ by ext j b; simp
         right_inv := fun g ↦ by ext i a; simp }
     have hcomp :
-        (fun c : C ↦ fun i : s ↦ c.1 i) =
-          φ ∘ (fun y : C.map (arrayEquiv F eν eα).toLinearMap ↦ fun j : s' ↦ y.1 j) ∘
-            fun c : C ↦ ⟨arrayEquiv F eν eα c.1, Submodule.mem_map_of_mem c.2⟩ := by
+        (fun c : C ↦ fun i : s ↦ c.val i) =
+          φ ∘ (fun y : C.map (arrayEquiv F eν eα).toLinearMap ↦ fun j : s' ↦ y.val j) ∘
+            fun c : C ↦ ⟨arrayEquiv F eν eα c.val, Submodule.mem_map_of_mem c.property⟩ := by
       ext c i a
       simp [φ, eS]
     rw [hcomp]
@@ -616,7 +617,7 @@ theorem isMDSArrayCode_map_arrayEquiv {κ β : Type*} [Fintype κ]
     exact
       ⟨fun _ _ h ↦ Subtype.ext ((arrayEquiv F eν eα).injective (congrArg Subtype.val h)),
        fun y ↦ by
-         rcases y.2 with ⟨c, hc, hcy⟩
+         rcases y.property with ⟨c, hc, hcy⟩
          exact ⟨⟨c, hc⟩, Subtype.ext hcy⟩⟩
   · rintro ⟨hk, hbij⟩
     refine ⟨hcard.symm ▸ hk, fun s' hs' ↦ ?_⟩
@@ -631,17 +632,17 @@ theorem isMDSArrayCode_map_arrayEquiv {κ β : Type*} [Fintype κ]
         left_inv := fun g ↦ by ext i a; simp
         right_inv := fun f ↦ by ext j b; simp }
     have hcomp :
-        (fun y : C.map (arrayEquiv F eν eα).toLinearMap ↦ fun j : s' ↦ y.1 j) =
-          φ ∘ (fun c : C ↦ fun i : s ↦ c.1 i) ∘
+        (fun y : C.map (arrayEquiv F eν eα).toLinearMap ↦ fun j : s' ↦ y.val j) =
+          φ ∘ (fun c : C ↦ fun i : s ↦ c.val i) ∘
             fun y : C.map (arrayEquiv F eν eα).toLinearMap ↦
-              ⟨(arrayEquiv F eν eα).symm y.1, (Submodule.mem_map_equiv C).mp y.2⟩ := by
+              ⟨(arrayEquiv F eν eα).symm y.val, (Submodule.mem_map_equiv C).mp y.property⟩ := by
       ext y j b
       simp [φ, eS]
     rw [hcomp]
     refine φ.bijective.comp (hb.comp ?_)
     exact
       ⟨fun _ _ h ↦ Subtype.ext ((arrayEquiv F eν eα).symm.injective (congrArg Subtype.val h)),
-       fun c ↦ ⟨⟨arrayEquiv F eν eα c.1, Submodule.mem_map_of_mem c.2⟩,
+       fun c ↦ ⟨⟨arrayEquiv F eν eα c.val, Submodule.mem_map_of_mem c.property⟩,
          Subtype.ext ((arrayEquiv F eν eα).symm_apply_apply _)⟩⟩
 
 /-- When the subpacket alphabet has size `1`, `(n, k)` MDS array codes of dimension `k ≥ 1`
@@ -668,21 +669,22 @@ theorem isMDSArrayCode_iff_isMDS_of_unique [Unique α] [DecidableEq F]
       left_inv := fun f ↦ by ext i a; rw [Subsingleton.elim a default]
       right_inv := fun _ ↦ rfl }
   let ψ : C ≃ D :=
-    { toFun := fun c ↦ ⟨arrayScalarEquiv F ν α c.1, Submodule.mem_map_of_mem c.2⟩
-      invFun := fun d ↦ ⟨(arrayScalarEquiv F ν α).symm d.1, (Submodule.mem_map_equiv C).mp d.2⟩
+    { toFun := fun c ↦ ⟨arrayScalarEquiv F ν α c.val, Submodule.mem_map_of_mem c.property⟩
+      invFun := fun d ↦ ⟨(arrayScalarEquiv F ν α).symm d.val,
+          (Submodule.mem_map_equiv C).mp d.property⟩
       left_inv := fun c ↦ Subtype.ext ((arrayScalarEquiv F ν α).symm_apply_apply _)
       right_inv := fun d ↦ Subtype.ext ((arrayScalarEquiv F ν α).apply_symm_apply _) }
   have hcomp :
-      (fun c : C ↦ fun i : s ↦ c.1 i) =
-        φ.symm ∘ (fun d : D ↦ fun i : s ↦ d.1 i) ∘ ψ := by
+      (fun c : C ↦ fun i : s ↦ c.val i) =
+        φ.symm ∘ (fun d : D ↦ fun i : s ↦ d.val i) ∘ ψ := by
     ext c i a
     simp [φ, ψ, Subsingleton.elim a default]
   rw [hcomp]
   constructor
   · intro hb
-    have hb1 : Function.Bijective (fun d : D ↦ fun i : s ↦ d.1 i) := by
-      have : (fun d : D ↦ fun i : s ↦ d.1 i) =
-          φ ∘ (fun c : C ↦ fun i : s ↦ c.1 i) ∘ ψ.symm := by
+    have hb1 : Function.Bijective (fun d : D ↦ fun i : s ↦ d.val i) := by
+      have : (fun d : D ↦ fun i : s ↦ d.val i) =
+          φ ∘ (fun c : C ↦ fun i : s ↦ c.val i) ∘ ψ.symm := by
         ext d i
         simp [φ, ψ]
       rw [this]
@@ -706,7 +708,7 @@ theorem IsMDSArrayCode.arrayShorten {C : LinearArrayCode F ν α} {k : ℕ}
   refine ⟨hS_le, fun U hU ↦ ?_⟩
   let V : Set ν := (Subtype.val '' U) ∪ Sᶜ
   have hdisj : Disjoint (Subtype.val '' U) Sᶜ :=
-    Set.disjoint_left.mpr fun _ ⟨x, _, hx⟩ hnx ↦ hnx (hx ▸ x.2)
+    Set.disjoint_left.mpr fun _ ⟨x, _, hx⟩ hnx ↦ hnx (hx ▸ x.property)
   have hUimg : (Subtype.val '' U).ncard = k' := by
     rwa [Set.ncard_image_of_injective _ Subtype.val_injective]
   have hV : V.ncard = k := by
@@ -717,23 +719,23 @@ theorem IsMDSArrayCode.arrayShorten {C : LinearArrayCode F ν α} {k : ℕ}
     obtain ⟨c₂, hc₂, hc₂0, hcy₂⟩ := mem_arrayShorten.mp hy₂
     have hc_eq : (⟨c₁, hc₁⟩ : C) = ⟨c₂, hc₂⟩ := (h.bijective_restrict hV).1 <| by
       ext v a
-      rcases v.2 with ⟨x, hxU, hxv⟩ | hvS
+      rcases v.property with ⟨x, hxU, hxv⟩ | hvS
       · have hy := congrFun (congrFun heq ⟨x, hxU⟩) a
         change y₁ x a = y₂ x a at hy
         have h1 := congrFun (hcy₁ x) a
         have h2 := congrFun (hcy₂ x) a
-        change c₁ v.1 a = c₂ v.1 a
+        change c₁ v.val a = c₂ v.val a
         rw [← hxv, h1, h2, hy]
-      · change c₁ v.1 a = c₂ v.1 a
-        rw [congrFun (hc₁0 v.1 hvS) a, congrFun (hc₂0 v.1 hvS) a]
+      · change c₁ v.val a = c₂ v.val a
+        rw [congrFun (hc₁0 v.val hvS) a, congrFun (hc₂0 v.val hvS) a]
     refine Subtype.ext (funext fun x ↦ ?_)
     have hc_val : c₁ = c₂ := congrArg Subtype.val hc_eq
     change y₁ x = y₂ x
     rw [← hcy₁ x, ← hcy₂ x, hc_val]
   · intro w
     let v : V → (α → F) := fun x ↦
-      if hxS : x.1 ∈ S then
-        if hxU : (⟨x.1, hxS⟩ : S) ∈ U then w ⟨⟨x.1, hxS⟩, hxU⟩ else 0
+      if hxS : x.val ∈ S then
+        if hxU : (⟨x.val, hxS⟩ : S) ∈ U then w ⟨⟨x.val, hxS⟩, hxU⟩ else 0
       else 0
     obtain ⟨⟨c, hc⟩, hcv⟩ := (h.bijective_restrict hV).2 v
     have hc0 : ∀ i ∉ S, c i = 0 := by
@@ -741,12 +743,12 @@ theorem IsMDSArrayCode.arrayShorten {C : LinearArrayCode F ν α} {k : ℕ}
       have hiV : i ∈ V := Or.inr hiS
       have hci := congrFun hcv ⟨i, hiV⟩
       simpa [v, hiS] using hci
-    let y : S → (α → F) := fun j ↦ c j.1
+    let y : S → (α → F) := fun j ↦ c j.val
     refine ⟨⟨y, mem_arrayShorten.mpr ⟨c, hc, hc0, fun _ ↦ rfl⟩⟩, ?_⟩
     ext x a
-    have hxV : x.1.1 ∈ V := Or.inl ⟨x.1, x.2, rfl⟩
-    have hcx := congrFun (congrFun hcv ⟨x.1.1, hxV⟩) a
-    simpa [y, v, x.1.2, x.2] using hcx
+    have hxV : x.val.val ∈ V := Or.inl ⟨x.val, x.property, rfl⟩
+    have hcx := congrFun (congrFun hcv ⟨x.val.val, hxV⟩) a
+    simpa [y, v, x.val.property, x.property] using hcx
 
 end MDSArrayCodes
 
@@ -831,7 +833,7 @@ def HasExactRepair {F ν α : Type*} (C : Set (ν → (α → F)))
   j ∉ D ∧
     ∃ (helper : ∀ i : D, (α → F) → (Fin (β i) → F))
       (recover : (∀ i : D, Fin (β i) → F) → (α → F)),
-      ∀ c ∈ C, recover (fun i ↦ helper i (c i.1)) = c j
+      ∀ c ∈ C, recover (fun i ↦ helper i (c i.val)) = c j
 
 /-- Defining formula for `HasExactRepair`. -/
 theorem hasExactRepair_def {F ν α : Type*} (C : Set (ν → (α → F)))
@@ -840,7 +842,7 @@ theorem hasExactRepair_def {F ν α : Type*} (C : Set (ν → (α → F)))
       j ∉ D ∧
         ∃ (helper : ∀ i : D, (α → F) → (Fin (β i) → F))
           (recover : (∀ i : D, Fin (β i) → F) → (α → F)),
-          ∀ c ∈ C, recover (fun i ↦ helper i (c i.1)) = c j :=
+          ∀ c ∈ C, recover (fun i ↦ helper i (c i.val)) = c j :=
   Iff.rfl
 
 /-- A linear exact-repair procedure for failed node `j` of a linear array code `C` from helper
@@ -850,7 +852,7 @@ def HasLinearRepair {F ν α : Type*} [Semiring F] (C : LinearArrayCode F ν α)
   j ∉ D ∧
     ∃ (helper : ∀ i : D, (α → F) →ₗ[F] (Fin (β i) → F))
       (recover : (∀ i : D, Fin (β i) → F) →ₗ[F] (α → F)),
-      ∀ c ∈ C, recover (fun i ↦ helper i (c i.1)) = c j
+      ∀ c ∈ C, recover (fun i ↦ helper i (c i.val)) = c j
 
 /-- Defining formula for `HasLinearRepair`. -/
 theorem hasLinearRepair_def {F ν α : Type*} [Semiring F] (C : LinearArrayCode F ν α)
@@ -859,7 +861,7 @@ theorem hasLinearRepair_def {F ν α : Type*} [Semiring F] (C : LinearArrayCode 
       j ∉ D ∧
         ∃ (helper : ∀ i : D, (α → F) →ₗ[F] (Fin (β i) → F))
           (recover : (∀ i : D, Fin (β i) → F) →ₗ[F] (α → F)),
-          ∀ c ∈ C, recover (fun i ↦ helper i (c i.1)) = c j :=
+          ∀ c ∈ C, recover (fun i ↦ helper i (c i.val)) = c j :=
   Iff.rfl
 
 /-- Every linear exact-repair procedure induces an exact-repair procedure on the underlying
@@ -895,7 +897,7 @@ private lemma hasLinearRepair_congr {F ν α : Type*} [Semiring F] {C : LinearAr
     HasLinearRepair C j₁ D₁ β₁ ↔ HasLinearRepair C j₂ D₂ β₂ := by
   subst hj
   subst hD
-  have hbeq : β₁ = β₂ := funext fun i ↦ hβ i.1 i.2 i.2
+  have hbeq : β₁ = β₂ := funext fun i ↦ hβ i.val i.property i.property
   subst hbeq
   rfl
 
@@ -905,12 +907,16 @@ theorem hasLinearRepair_map_arrayEquiv {F ν κ α γ : Type*} [Semiring F]
     (j : κ) (D : Set κ) (β : D → ℕ) :
     HasLinearRepair (C.map (arrayEquiv F eν eα).toLinearMap) j D β ↔
       HasLinearRepair C (eν j) (eν '' D)
-        (fun i ↦ β ⟨eν.symm i.1, by obtain ⟨x, hx, hxi⟩ := i.2; simpa [← hxi] using hx⟩) := by
+        (fun i ↦ β ⟨eν.symm i.val, by
+          obtain ⟨x, hx, hxi⟩ := i.property
+          simpa [← hxi] using hx⟩) := by
   let eD : D ≃ ↥(eν '' D) :=
-    { toFun := fun i ↦ ⟨eν i.1, Set.mem_image_of_mem eν i.2⟩
-      invFun := fun i ↦ ⟨eν.symm i.1, by obtain ⟨x, hx, hxi⟩ := i.2; simpa [← hxi] using hx⟩
-      left_inv := fun i ↦ Subtype.ext (eν.symm_apply_apply i.1)
-      right_inv := fun i ↦ Subtype.ext (eν.apply_symm_apply i.1) }
+    { toFun := fun i ↦ ⟨eν i.val, Set.mem_image_of_mem eν i.property⟩
+      invFun := fun i ↦ ⟨eν.symm i.val, by
+        obtain ⟨x, hx, hxi⟩ := i.property
+        simpa [← hxi] using hx⟩
+      left_inv := fun i ↦ Subtype.ext (eν.symm_apply_apply i.val)
+      right_inv := fun i ↦ Subtype.ext (eν.apply_symm_apply i.val) }
   let β' : ↥(eν '' D) → ℕ := fun i ↦ β (eD.symm i)
   change HasLinearRepair (C.map (arrayEquiv F eν eα).toLinearMap) j D β ↔
     HasLinearRepair C (eν j) (eν '' D) β'
@@ -927,13 +933,14 @@ theorem hasLinearRepair_map_arrayEquiv {F ν κ α γ : Type*} [Semiring F]
       eSub.toLinearMap.comp (recover.comp pull), fun c hc ↦ ?_⟩
     have hc' := hrec (arrayEquiv F eν eα c) (Submodule.mem_map_of_mem hc)
     have hcomp :
-        pull (fun i : ↥(eν '' D) ↦ helper (eD.symm i) (eSub.symm (c i.1))) =
-          fun i : D ↦ helper i (arrayEquiv F eν eα c i.1) := by
+        pull (fun i : ↥(eν '' D) ↦ helper (eD.symm i) (eSub.symm (c i.val))) =
+          fun i : D ↦ helper i (arrayEquiv F eν eα c i.val) := by
       ext1 i
       exact helper_cast_eq_right (fun i v ↦ helper i v) (eD.symm_apply_apply i) rfl (hβ_forw i)
     ext a
     have hfa := congrFun hc' (eα.symm a)
-    change (recover (pull fun i ↦ helper (eD.symm i) (eSub.symm (c i.1)))) (eα.symm a) = c (eν j) a
+    change (recover (pull fun i ↦ helper (eD.symm i) (eSub.symm (c i.val)))) (eα.symm a) =
+        c (eν j) a
     rw [hcomp, hfa]
     simp [arrayEquiv_apply]
   · rintro ⟨hjD, helper, recover, hrec⟩
@@ -950,41 +957,42 @@ theorem hasLinearRepair_map_arrayEquiv {F ν κ α γ : Type*} [Semiring F]
     obtain ⟨c, hc, rfl⟩ := Submodule.mem_map.mp hy
     have hc' := hrec c hc
     have hcomp :
-        pull' (fun i : D ↦ helper' i (arrayEquiv F eν eα c i.1)) =
-          fun i : ↥(eν '' D) ↦ helper i (c i.1) := by
+        pull' (fun i : D ↦ helper' i (arrayEquiv F eν eα c i.val)) =
+          fun i : ↥(eν '' D) ↦ helper i (c i.val) := by
       ext1 i
-      have hv : eSub (arrayEquiv F eν eα c (eD.symm i).1) = c i.1 := by
+      have hv : eSub (arrayEquiv F eν eα c (eD.symm i).val) = c i.val := by
         ext a
-        change c (eν (eν.symm i.1)) (eα (eα.symm a)) = c i.1 a
+        change c (eν (eν.symm i.val)) (eα (eα.symm a)) = c i.val a
         simp
       have heq := helper_cast_eq (fun i v ↦ helper i v) (eD.apply_symm_apply i) hv
         (hβ_forw (eD.symm i)).symm
       simpa [pull', helper', Fin.cast_cast, Fin.cast_refl] using heq
     ext b
     have hfa := congrFun hc' (eα b)
-    change (recover (pull' fun i ↦ helper' i (arrayEquiv F eν eα c i.1))) (eα b) =
+    change (recover (pull' fun i ↦ helper' i (arrayEquiv F eν eα c i.val))) (eα b) =
       c (eν j) (eα b)
     rw [hcomp, hfa]
 
 private lemma sum_sub_eq_sum_toFinset {ν : Type*} (D : Set ν) [Fintype D]
     [DecidablePred (· ∈ D)] (β : D → ℕ) :
     ∑ i : D, β i = ∑ i ∈ D.toFinset, (fun x ↦ if hx : x ∈ D then β ⟨x, hx⟩ else 0) i :=
-  Finset.sum_bij (fun i _ ↦ i.1) (fun i _ ↦ Set.mem_toFinset.mpr i.2)
+  Finset.sum_bij (fun i _ ↦ i.val) (fun i _ ↦ Set.mem_toFinset.mpr i.property)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun x hx ↦ ⟨⟨x, Set.mem_toFinset.mp hx⟩, Finset.mem_univ _, rfl⟩)
     fun i _ ↦ by
-      by_cases h : i.1 ∈ D
+      by_cases h : i.val ∈ D
       · simp [h]
-      · exact absurd i.2 h
+      · exact absurd i.property h
 
 private lemma sum_finset_subtype_eq {ν : Type*} (D : Set ν) [DecidablePred (· ∈ D)]
     (β : D → ℕ) (T : Finset ν) (hSD : (T : Set ν) ⊆ D) :
-    ∑ i : T, β ⟨i.1, hSD i.2⟩ = ∑ i ∈ T, (fun x ↦ if hx : x ∈ D then β ⟨x, hx⟩ else 0) i := by
-  refine Finset.sum_bij (fun i _ ↦ i.1) (fun i _ ↦ i.2) (fun _ _ _ _ h ↦ Subtype.ext h)
+    ∑ i : T, β ⟨i.val, hSD i.property⟩ =
+        ∑ i ∈ T, (fun x ↦ if hx : x ∈ D then β ⟨x, hx⟩ else 0) i := by
+  refine Finset.sum_bij (fun i _ ↦ i.val) (fun i _ ↦ i.property) (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun x hx ↦ ⟨⟨x, hx⟩, Finset.mem_univ _, rfl⟩) fun i _ ↦ ?_
   split_ifs with h
   · rfl
-  · exact absurd (hSD i.2) h
+  · exact absurd (hSD i.property) h
 
 private lemma cutSet_sdiff_insert_ncard {ν : Type*} [Finite ν] {j : ν} {D : Set ν}
     (hjD : j ∉ D) {T : Finset ν} (hTD : (T : Set ν) ⊆ D) {d k m : ℕ}
@@ -1018,30 +1026,30 @@ theorem IsMDSArrayCode.linear_cutSet_bound {F ν α : Type*} [Field F] [Fintype 
   let S' : Set ν := insert j (D \ (T : Set ν))
   have hS'_card : S'.ncard = k := cutSet_sdiff_insert_ncard hjD hSD hD hTcard rfl hkd
   let putJ : (α → F) →ₗ[F] (S' → α → F) :=
-    { toFun := fun v x ↦ if x.1 = j then v else 0
-      map_add' := fun v₁ v₂ ↦ by ext x; by_cases hxj : x.1 = j <;> simp [hxj]
-      map_smul' := fun r v ↦ by ext x; by_cases hxj : x.1 = j <;> simp [hxj] }
+    { toFun := fun v x ↦ if x.val = j then v else 0
+      map_add' := fun v₁ v₂ ↦ by ext x; by_cases hxj : x.val = j <;> simp [hxj]
+      map_smul' := fun r v ↦ by ext x; by_cases hxj : x.val = j <;> simp [hxj] }
   let extLin : (α → F) →ₗ[F] C := (h.equiv hS'_card).symm.toLinearMap.comp putJ
-  let projT : (α → F) →ₗ[F] (∀ i : T, Fin (β ⟨i.1, hSD i.2⟩) → F) :=
-    { toFun := fun v i ↦ helper ⟨i.1, hSD i.2⟩ ((extLin v).1 i.1)
+  let projT : (α → F) →ₗ[F] (∀ i : T, Fin (β ⟨i.val, hSD i.property⟩) → F) :=
+    { toFun := fun v i ↦ helper ⟨i.val, hSD i.property⟩ ((extLin v).val i.val)
       map_add' := fun v₁ v₂ ↦ by ext i b; simp
       map_smul' := fun r v ↦ by ext i b; simp }
   have hproj_inj : Function.Injective projT := by
     rw [injective_iff_map_eq_zero]
     intro v hv
-    have hall : ∀ i : D, helper i ((extLin v).1 i.1) = 0 := by
+    have hall : ∀ i : D, helper i ((extLin v).val i.val) = 0 := by
       intro i
-      by_cases hiT : i.1 ∈ T
-      · exact funext fun b ↦ congrFun (congrFun hv ⟨i.1, hiT⟩) b
-      · have hzero : (extLin v).1 i.1 = 0 := by
-          have hve := h.equiv_symm_apply hS'_card (putJ v) ⟨i.1, Or.inr ⟨i.2, hiT⟩⟩
-          have hne : i.1 ≠ j := fun heq ↦ hjD (heq ▸ i.2)
+      by_cases hiT : i.val ∈ T
+      · exact funext fun b ↦ congrFun (congrFun hv ⟨i.val, hiT⟩) b
+      · have hzero : (extLin v).val i.val = 0 := by
+          have hve := h.equiv_symm_apply hS'_card (putJ v) ⟨i.val, Or.inr ⟨i.property, hiT⟩⟩
+          have hne : i.val ≠ j := fun heq ↦ hjD (heq ▸ i.property)
           simpa [extLin, putJ, hne] using hve
         rw [hzero, map_zero]
-    have hrec0 := hrec (extLin v).1 (extLin v).2
-    have hall_zero : (fun i : D ↦ helper i ((extLin v).1 i.1)) = 0 := funext hall
+    have hrec0 := hrec (extLin v).val (extLin v).property
+    have hall_zero : (fun i : D ↦ helper i ((extLin v).val i.val)) = 0 := funext hall
     rw [hall_zero, map_zero] at hrec0
-    have hj_val : (extLin v).1 j = v := by
+    have hj_val : (extLin v).val j = v := by
       simpa [extLin, putJ] using h.equiv_symm_apply hS'_card (putJ v) ⟨j, Set.mem_insert j _⟩
     rw [hj_val] at hrec0
     exact hrec0.symm
@@ -1072,32 +1080,32 @@ theorem IsMDSArrayCode.cutSet_bound {F ν α : Type*} [Field F] [Finite F]
   let S' : Set ν := insert j (D \ (T : Set ν))
   have hS'_card : S'.ncard = k := cutSet_sdiff_insert_ncard hjD hSD hD hTcard rfl hkd
   let cOf : (α → F) → C := fun v ↦
-    (h.equiv hS'_card).symm fun x ↦ if x.1 = j then v else 0
-  let φ : (α → F) → (∀ i : T, Fin (β ⟨i.1, hSD i.2⟩) → F) :=
-    fun v i ↦ helper ⟨i.1, hSD i.2⟩ ((cOf v).1 i.1)
+    (h.equiv hS'_card).symm fun x ↦ if x.val = j then v else 0
+  let φ : (α → F) → (∀ i : T, Fin (β ⟨i.val, hSD i.property⟩) → F) :=
+    fun v i ↦ helper ⟨i.val, hSD i.property⟩ ((cOf v).val i.val)
   have hφ_inj : Function.Injective φ := by
     intro v₁ v₂ hv
-    have hall : ∀ i : D, helper i ((cOf v₁).1 i.1) = helper i ((cOf v₂).1 i.1) := by
+    have hall : ∀ i : D, helper i ((cOf v₁).val i.val) = helper i ((cOf v₂).val i.val) := by
       intro i
-      by_cases hiT : i.1 ∈ T
-      · exact funext fun b ↦ congrFun (congrFun hv ⟨i.1, hiT⟩) b
-      · have hiS' : i.1 ∈ S' := Or.inr ⟨i.2, hiT⟩
-        have hne : i.1 ≠ j := fun heq ↦ hjD (heq ▸ i.2)
-        have hc1 : (cOf v₁).1 i.1 = 0 := by
+      by_cases hiT : i.val ∈ T
+      · exact funext fun b ↦ congrFun (congrFun hv ⟨i.val, hiT⟩) b
+      · have hiS' : i.val ∈ S' := Or.inr ⟨i.property, hiT⟩
+        have hne : i.val ≠ j := fun heq ↦ hjD (heq ▸ i.property)
+        have hc1 : (cOf v₁).val i.val = 0 := by
           simpa [cOf, hne] using h.equiv_symm_apply hS'_card
-            (fun x : S' ↦ if x.1 = j then v₁ else 0) ⟨i.1, hiS'⟩
-        have hc2 : (cOf v₂).1 i.1 = 0 := by
+            (fun x : S' ↦ if x.val = j then v₁ else 0) ⟨i.val, hiS'⟩
+        have hc2 : (cOf v₂).val i.val = 0 := by
           simpa [cOf, hne] using h.equiv_symm_apply hS'_card
-            (fun x : S' ↦ if x.1 = j then v₂ else 0) ⟨i.1, hiS'⟩
+            (fun x : S' ↦ if x.val = j then v₂ else 0) ⟨i.val, hiS'⟩
         rw [hc1, hc2]
-    have h1 := hrec (cOf v₁).1 (cOf v₁).2
-    have h2 := hrec (cOf v₂).1 (cOf v₂).2
-    have hj1 : (cOf v₁).1 j = v₁ := by
+    have h1 := hrec (cOf v₁).val (cOf v₁).property
+    have h2 := hrec (cOf v₂).val (cOf v₂).property
+    have hj1 : (cOf v₁).val j = v₁ := by
       simpa [cOf] using h.equiv_symm_apply hS'_card
-        (fun x : S' ↦ if x.1 = j then v₁ else 0) ⟨j, Set.mem_insert j _⟩
-    have hj2 : (cOf v₂).1 j = v₂ := by
+        (fun x : S' ↦ if x.val = j then v₁ else 0) ⟨j, Set.mem_insert j _⟩
+    have hj2 : (cOf v₂).val j = v₂ := by
       simpa [cOf] using h.equiv_symm_apply hS'_card
-        (fun x : S' ↦ if x.1 = j then v₂ else 0) ⟨j, Set.mem_insert j _⟩
+        (fun x : S' ↦ if x.val = j then v₂ else 0) ⟨j, Set.mem_insert j _⟩
     rw [funext hall] at h1
     rw [← hj1, ← hj2, ← h1, ← h2]
   have hcard := Nat.card_le_card_of_injective φ hφ_inj
@@ -1186,10 +1194,10 @@ theorem isMSRCode_map_arrayEquiv {F ν κ α γ : Type*} [Field F] [Fintype ν] 
     obtain ⟨β, hlin, hbw⟩ := h j D hjD hD
     have hlin' := (hasLinearRepair_map_arrayEquiv C eν eα j D β).mp hlin
     let eD : D ≃ D' :=
-      { toFun := fun x ↦ ⟨eν x.1, x.2⟩
-        invFun := fun y ↦ ⟨eν.symm y.1, by simp [D]⟩
-        left_inv := fun x ↦ Subtype.ext (eν.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (eν.apply_symm_apply y.1) }
+      { toFun := fun x ↦ ⟨eν x.val, x.property⟩
+        invFun := fun y ↦ ⟨eν.symm y.val, by simp [D]⟩
+        left_inv := fun x ↦ Subtype.ext (eν.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (eν.apply_symm_apply y.val) }
     let β' : D' → ℕ := fun i ↦ β (eD.symm i)
     have hbw' : ∑ᶠ i : D', β' i = ∑ᶠ i : D, β i := finsum_comp_equiv eD.symm
     have hlin'' : HasLinearRepair C j' D' β' :=
@@ -1203,16 +1211,18 @@ theorem isMSRCode_map_arrayEquiv {F ν κ α γ : Type*} [Field F] [Fintype ν] 
     have hD' : D'.ncard = d := by rw [Set.ncard_image_of_injective _ eν.injective, hD]
     obtain ⟨β', hlin', hbw'⟩ := h j' D' hj' hD'
     let eD : D ≃ D' :=
-      { toFun := fun x ↦ ⟨eν x.1, Set.mem_image_of_mem eν x.2⟩
-        invFun := fun y ↦ ⟨eν.symm y.1, by
-          obtain ⟨x, hx, hxy⟩ := y.2
+      { toFun := fun x ↦ ⟨eν x.val, Set.mem_image_of_mem eν x.property⟩
+        invFun := fun y ↦ ⟨eν.symm y.val, by
+          obtain ⟨x, hx, hxy⟩ := y.property
           simpa [← hxy] using hx⟩
-        left_inv := fun x ↦ Subtype.ext (eν.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (eν.apply_symm_apply y.1) }
+        left_inv := fun x ↦ Subtype.ext (eν.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (eν.apply_symm_apply y.val) }
     let β : D → ℕ := fun i ↦ β' (eD i)
     have hlin_congr :
         HasLinearRepair C (eν j) (eν '' D)
-          (fun i ↦ β ⟨eν.symm i.1, by obtain ⟨x, hx, hxi⟩ := i.2; simpa [← hxi] using hx⟩) :=
+          (fun i ↦ β ⟨eν.symm i.val, by
+            obtain ⟨x, hx, hxi⟩ := i.property
+            simpa [← hxi] using hx⟩) :=
       (hasLinearRepair_congr rfl rfl fun i hi₁ hi₂ ↦ by
         simp only [β, eD, Equiv.coe_fn_mk, Equiv.apply_symm_apply]).mp hlin'
     have hlin : HasLinearRepair (C.map (arrayEquiv F eν eα).toLinearMap) j D β :=
@@ -1246,49 +1256,49 @@ theorem IsMDSArrayCode.arrayShorten_isMSRCode_of_uniform
     exact ⟨d' * b, by ring⟩
   refine ⟨hmds', hk', hkd', hd'n, hdiv, fun j' D' hj'D' hD' ↦ ?_⟩
   let Dfull : Set ν := (Subtype.val '' D') ∪ Sᶜ
-  have hjDfull : j'.1 ∉ Dfull := by
+  have hjDfull : j'.val ∉ Dfull := by
     rintro (⟨x, hx, hxj⟩ | hnx)
     · exact hj'D' (Subtype.ext hxj ▸ hx)
-    · exact hnx j'.2
+    · exact hnx j'.property
   have hdisj : Disjoint (Subtype.val '' D') Sᶜ :=
-    Set.disjoint_left.mpr fun _ ⟨x, _, hx⟩ hnx ↦ hnx (hx ▸ x.2)
+    Set.disjoint_left.mpr fun _ ⟨x, _, hx⟩ hnx ↦ hnx (hx ▸ x.property)
   have hDfull_card : Dfull.ncard = d := by
     rw [Set.ncard_union_eq hdisj, Set.ncard_image_of_injective _ Subtype.val_injective,
       hD', hd_eq]
-  obtain ⟨-, helper, recover, hrec⟩ := hrep j'.1 Dfull hjDfull hDfull_card
+  obtain ⟨-, helper, recover, hrec⟩ := hrep j'.val Dfull hjDfull hDfull_card
   let pad : (∀ i : D', Fin b → F) →ₗ[F] (∀ i : Dfull, Fin b → F) :=
     { toFun := fun f i ↦
-        if hiS : i.1 ∈ S then
-          if hiD : (⟨i.1, hiS⟩ : S) ∈ D' then f ⟨⟨i.1, hiS⟩, hiD⟩ else 0
+        if hiS : i.val ∈ S then
+          if hiD : (⟨i.val, hiS⟩ : S) ∈ D' then f ⟨⟨i.val, hiS⟩, hiD⟩ else 0
         else 0
       map_add' := fun f g ↦ by
         ext i x
-        by_cases hiS : i.1 ∈ S
-        · by_cases hiD : (⟨i.1, hiS⟩ : S) ∈ D' <;> simp [hiS, hiD]
+        by_cases hiS : i.val ∈ S
+        · by_cases hiD : (⟨i.val, hiS⟩ : S) ∈ D' <;> simp [hiS, hiD]
         · simp [hiS]
       map_smul' := fun r f ↦ by
         ext i x
-        by_cases hiS : i.1 ∈ S
-        · by_cases hiD : (⟨i.1, hiS⟩ : S) ∈ D' <;> simp [hiS, hiD]
+        by_cases hiS : i.val ∈ S
+        · by_cases hiD : (⟨i.val, hiS⟩ : S) ∈ D' <;> simp [hiS, hiD]
         · simp [hiS] }
-  refine ⟨fun _ ↦ b, ⟨hj'D', fun i ↦ helper ⟨i.1.1, Or.inl ⟨i.1, i.2, rfl⟩⟩,
+  refine ⟨fun _ ↦ b, ⟨hj'D', fun i ↦ helper ⟨i.val.val, Or.inl ⟨i.val, i.property, rfl⟩⟩,
     recover.comp pad, fun y hy ↦ ?_⟩, ?_⟩
   · obtain ⟨c, hcC, hc0, hcy⟩ := mem_arrayShorten.mp hy
     have hc_rec := hrec c hcC
-    have hmatch : pad (fun i : D' ↦ helper ⟨i.1.1, Or.inl ⟨i.1, i.2, rfl⟩⟩ (y i)) =
-        fun i : Dfull ↦ helper i (c i.1) := by
+    have hmatch : pad (fun i : D' ↦ helper ⟨i.val.val, Or.inl ⟨i.val, i.property, rfl⟩⟩ (y i)) =
+        fun i : Dfull ↦ helper i (c i.val) := by
       ext i m
-      by_cases hiS : i.1 ∈ S
-      · have hiD : (⟨i.1, hiS⟩ : S) ∈ D' := by
-          rcases i.2 with ⟨x, hx, hxi⟩ | hni
-          · have hx_eq : x = ⟨i.1, hiS⟩ := Subtype.ext hxi
+      by_cases hiS : i.val ∈ S
+      · have hiD : (⟨i.val, hiS⟩ : S) ∈ D' := by
+          rcases i.property with ⟨x, hx, hxi⟩ | hni
+          · have hx_eq : x = ⟨i.val, hiS⟩ := Subtype.ext hxi
             exact hx_eq ▸ hx
           · exact absurd hiS hni
-        have hyeq := hcy ⟨i.1, hiS⟩
+        have hyeq := hcy ⟨i.val, hiS⟩
         simp only [pad, LinearMap.coe_mk, AddHom.coe_mk, hiS, hiD, dite_true]
         rw [← hyeq]
       · simp only [pad, LinearMap.coe_mk, AddHom.coe_mk, hiS, dite_false]
-        rw [hc0 i.1 hiS, map_zero]
+        rw [hc0 i.val hiS, map_zero]
     change recover (pad fun i ↦ helper _ (y i)) = y j'
     rw [hmatch, hc_rec, ← hcy j']
   · rw [@finsum_const_of_fintype D' (Fintype.ofFinite D') b]

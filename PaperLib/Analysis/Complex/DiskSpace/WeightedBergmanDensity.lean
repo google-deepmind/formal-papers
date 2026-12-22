@@ -32,6 +32,12 @@ $A_\alpha^p(\mathbb{D})$ of operator norm at most $(\alpha + 1)^{-1/p}$.
   `Complex.DiskHardySpace.norm_toWeightedBergman_le`:
   sharp continuous complex-linear inclusion
   $H^p(\mathbb{D}) \hookrightarrow A_\alpha^p(\mathbb{D})$.
+
+## References
+
+* Jean-Pierre Gazeau, Mariano A. del Olmo, Hamed Pejhan, *Holomorphic Discrete Series of
+  SU(1,1): Orthogonality Relations, Character Formulas, and Multiplicities in Tensor Product
+  Decompositions*, arXiv:2504.03901 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -597,11 +603,11 @@ theorem memLp_weightedDiskAreaMeasure [Fact (-1 < α)] (f : DiskHardySpace p) :
             rw [setLIntegral_two_mul_r_mul_one_sub_sq_rpow hα,
               ← ENNReal.ofReal_mul (Real.rpow_nonneg (norm_nonneg _) _)]
     exact hbound.trans_lt ENNReal.ofReal_lt_top
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp0).ne'
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.mpr hp0).ne'
     ENNReal.ofReal_ne_top
     (aestronglyMeasurable_weightedDiskAreaMeasure_of_continuousOn f.continuousOn),
     ENNReal.toReal_ofReal hp0.le]
-  exact ENNReal.rpow_lt_top_of_nonneg (one_div_nonneg.mpr hp0.le) hlint_lt.ne
+  exact hlint_lt
 
 /-- Sharp norm bound for `DiskWeightedBergmanSpace.mkOfDifferentiableOn` applied to
 `f : DiskHardySpace p`. -/

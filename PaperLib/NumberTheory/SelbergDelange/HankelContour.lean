@@ -25,6 +25,11 @@ its exponential truncation remainder, and the Selberg–Delange singularity expa
 - `Complex.hankelSingularityIntegral`, `Complex.hankelSingularityIntegral_sub_one_pow`,
   `Complex.exists_norm_hankelSingularityIntegral_sub_sum_le`: shifted singularity integral and
   asymptotic $(\log x)^{z - 1 - k}$ expansion.
+
+## References
+
+* Robert Reynolds, Allan Stauffer, *A Method for Evaluating Definite Integrals in terms of
+  Special Functions with Examples*, arXiv:1906.04927 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -660,7 +665,7 @@ theorem hankelSingularityIntegral_sub_one_pow {ρ : ℝ} (hρ : 0 < ρ) (k : ℕ
       rw [ofReal_cpow_eq_exp_mul_log hx0, ← hL_def, ofReal_exp, ofReal_neg, ofReal_mul]; ring_nf
     have hL_cancel : (L : ℂ) ^ (z - k) * (L : ℂ) ^ (-(z - k)) = 1 := by
       rw [← cpow_add _ _ hLc_ne, add_neg_cancel, cpow_zero]
-    rw [hpow_u, hx_u, ofReal_mul, mul_cpow_ofReal_nonneg hL_pos.le hu_pos.le]
+    rw [hpow_u, hx_u, ofReal_mul, ofReal_mul_cpow hL_pos.le]
     linear_combination (-1 : ℂ) ^ k * (u : ℂ) ^ (-(z - k)) * (Real.exp (-(L * u)) : ℂ) *
       hL_cancel.symm
   · have hL_pow : (((L⁻¹ : ℝ) : ℂ)) ^ (1 - z) * (((L⁻¹ : ℝ) : ℂ)) ^ k = (L : ℂ) ^ (z - 1 - k) := by
@@ -676,7 +681,7 @@ theorem hankelSingularityIntegral_sub_one_pow {ρ : ℝ} (hρ : 0 < ρ) (k : ℕ
       rw [ofReal_cpow_eq_exp_mul_log hx0, ← hL_def, ← mul_assoc, ← ofReal_mul,
         mul_inv_cancel₀ hL_ne, ofReal_one]
     have hexp_k : exp (I * θ) ^ k * exp (I * (1 - z) * θ) = exp (I * (1 - (z - k)) * θ) := by
-      rw [← exp_nat_mul, ← exp_add]; congr 1; ring
+      rw [← exp_natCast_mul, ← exp_add]; congr 1; ring
     rw [add_sub_cancel_left, mul_pow, hx_θ]
     linear_combination ((((L⁻¹ : ℝ) : ℂ)) ^ k * exp (1 * exp (I * θ))) * hexp_k
 

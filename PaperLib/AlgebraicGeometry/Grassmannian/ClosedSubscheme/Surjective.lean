@@ -2,12 +2,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Points
 
-import PaperLib.AlgebraicGeometry.Grassmannian.Functoriality
-
--- Proof-only: expose `baseChangeMkQ` and `chartι` bodies for glued descent and base change.
-import all Mathlib.RingTheory.Grassmannian
-import all TauCeti.AlgebraicGeometry.Grassmannian.Basic
-
 /-!
 # Contravariant Pullback Along Surjective Linear Maps on Grassmannian Schemes
 
@@ -41,7 +35,7 @@ For any surjective `R`-linear map `f : M →ₗ[R] M'`, this module defines:
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry TensorProduct Module
+open CategoryTheory AlgebraicGeometry TensorProduct Module
 
 namespace Module.Grassmannian
 
@@ -141,101 +135,39 @@ variable {R M M' M'' : Type u} [CommRing R] [AddCommGroup M] [Module R M]
   [AddCommGroup M'] [Module R M'] [AddCommGroup M''] [Module R M'']
   {k : ℕ} {A : Type u} [CommRing A] [Algebra R A]
 
-private theorem overlap_surjective_eq (f : M →ₗ[R] M') (hf : Function.Surjective f)
-    (x' y' : Fin k → M') :
-    Spec.map (CommRingCat.ofHom (algebraMap (ChartAlgebra R x') (OverlapAlgebra R x' y'))) ≫
-        toSchemeHom (comapSurjective f hf (chartHomEquiv R x' _ (AlgHom.id R _)).1) =
-      (Spec.map (CommRingCat.ofHom
-          (transitionAlgEquiv R x' y' : OverlapAlgebra R y' x' →+* OverlapAlgebra R x' y')) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap (ChartAlgebra R y') (OverlapAlgebra R y' x')))) ≫
-        toSchemeHom (comapSurjective f hf (chartHomEquiv R y' _ (AlgHom.id R _)).1) := by
-  let f₁ : ChartAlgebra R x' →ₐ[R] OverlapAlgebra R x' y' :=
-    IsScalarTower.toAlgHom R (ChartAlgebra R x') (OverlapAlgebra R x' y')
-  let f₂ : ChartAlgebra R y' →ₐ[R] OverlapAlgebra R x' y' :=
-    (transitionAlgEquiv R x' y' : OverlapAlgebra R y' x' →ₐ[R] OverlapAlgebra R x' y').comp
-      (IsScalarTower.toAlgHom R (ChartAlgebra R y') (OverlapAlgebra R y' x'))
-  have h1 : Spec.map (CommRingCat.ofHom (algebraMap (ChartAlgebra R x') (OverlapAlgebra R x' y'))) ≫
-      toSchemeHom (comapSurjective f hf (chartHomEquiv R x' _ (AlgHom.id R _)).1) =
-      toSchemeHom (map f₁ (comapSurjective f hf (chartHomEquiv R x' _ (AlgHom.id R _)).1)) := by
-    rw [toSchemeHom_map]; rfl
-  have h2 : (Spec.map (CommRingCat.ofHom
-          (transitionAlgEquiv R x' y' : OverlapAlgebra R y' x' →+* OverlapAlgebra R x' y')) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap (ChartAlgebra R y') (OverlapAlgebra R y' x')))) ≫
-      toSchemeHom (comapSurjective f hf (chartHomEquiv R y' _ (AlgHom.id R _)).1) =
-      toSchemeHom (map f₂ (comapSurjective f hf (chartHomEquiv R y' _ (AlgHom.id R _)).1)) := by
-    rw [toSchemeHom_map, ← Spec.map_comp]; rfl
-  rw [h1, h2]; congr 1
-  rw [map_comapSurjective, map_comapSurjective]; congr 1
-  rw [← chartHomEquiv_comp, ← chartHomEquiv_comp, AlgHom.comp_id, AlgHom.comp_id]
-  have hf1 : (chartHomEquiv R x' (OverlapAlgebra R x' y') f₁).1 =
-      (overlapHomEquiv R x' y' (OverlapAlgebra R x' y') (AlgHom.id R _)).1 := by
-    rw [coe_overlapHomEquiv_apply, AlgHom.id_comp]
-  have hf2 : (chartHomEquiv R y' (OverlapAlgebra R x' y') f₂).1 =
-      (overlapHomEquiv R y' x' (OverlapAlgebra R x' y')
-        ((AlgHom.id R _).comp
-          (transitionAlgEquiv R x' y' : OverlapAlgebra R y' x' →ₐ[R] _))).1 := by
-    rw [coe_overlapHomEquiv_apply, AlgHom.id_comp]
-  rw [hf1, hf2, overlapHomEquiv_comp_transitionAlgEquiv]
-
 variable (k) in
 /-- The contravariant morphism of Grassmannian schemes `scheme R M' k ⟶ scheme R M k` induced by a
 surjective `R`-linear map `f : M →ₗ[R] M'`, glued across the standard chart cover `x' : Fin k → M'`
 from the classifying morphisms of `comapSurjective f hf` applied to the universal chart points. -/
 noncomputable def schemeSurjectiveHom (f : M →ₗ[R] M') (hf : Function.Surjective f) :
     scheme R M' k ⟶ scheme R M k :=
-  Multicoequalizer.desc _ _
-    (fun x' ↦ toSchemeHom (comapSurjective f hf (chartHomEquiv R x' _ (AlgHom.id R _)).1))
-    fun p ↦ by
-      obtain ⟨x', y'⟩ := p
-      rw [GlueData.diagram_fst, GlueData.diagram_snd]
-      exact overlap_surjective_eq f hf x' y'
-
-/-- `schemeSurjectiveHom k f hf` commutes with the structure morphisms to `Spec (.of R)`. -/
-@[reassoc (attr := simp)]
-theorem schemeSurjectiveHom_toSpec (f : M →ₗ[R] M') (hf : Function.Surjective f) :
-    schemeSurjectiveHom k f hf ≫ toSpec R M k = toSpec R M' k := by
-  refine scheme_hom_ext fun x' ↦ ?_
-  have hx' : chartι R x' ≫ schemeSurjectiveHom k f hf =
-      toSchemeHom (comapSurjective f hf (chartHomEquiv R x' _ (AlgHom.id R _)).1) :=
-    Multicoequalizer.π_desc _ _ _ _ _
-  rw [reassoc_of% hx', toSchemeHom_toSpec, chartι_toSpec]
+  homOfPoints
+    (fun _ _ _ N' ↦ toSchemeHom (comapSurjective f hf N'))
+    fun _ _ _ _ _ _ g N' ↦ by
+      rw [← map_comapSurjective, toSchemeHom_map]
 
 /-- `schemeSurjectiveHom k f hf` intertwines classifying morphisms `toSchemeHom` with
 `comapSurjective f hf`. -/
 @[reassoc (attr := simp)]
 theorem toSchemeHom_schemeSurjectiveHom (f : M →ₗ[R] M') (hf : Function.Surjective f)
     (N' : G(k, A ⊗[R] M'; A)) :
-    toSchemeHom N' ≫ schemeSurjectiveHom k f hf = toSchemeHom (comapSurjective f hf N') := by
-  let s : Set A := {a | ∃ x' : Fin k → M', a ∈ chartLocus N' (fun i ↦ (1 : A) ⊗ₜ[R] x' i)}
-  have hs : Ideal.span s = ⊤ := eq_top_iff.mpr <| (iSup_chartLocus_tmul_eq_top N').ge.trans <|
-    iSup_le fun x' _ ha ↦ Ideal.subset_span ⟨x', ha⟩
-  refine TauCeti.AlgebraicGeometry.Spec.hom_ext_of_span_eq_top s hs fun a ↦ ?_
-  obtain ⟨x', hx'⟩ := a.2
-  have hmem : map (IsScalarTower.toAlgHom R A (Localization.Away a.1)) N' ∈
-      chart (Localization.Away a.1) (fun i ↦ (1 : Localization.Away a.1) ⊗ₜ[R] x' i) :=
-    (map_mem_chart_iff _ N' _).2 <| Ideal.eq_top_of_isUnit_mem _
-      (Ideal.mem_map_of_mem _ hx') (IsLocalization.Away.algebraMap_isUnit a.1)
-  let g := (chartHomEquiv R x' (Localization.Away a.1)).symm ⟨_, hmem⟩
-  have hg : Spec.map (CommRingCat.ofHom (algebraMap A (Localization.Away a.1))) ≫ toSchemeHom N' =
-      Spec.map (CommRingCat.ofHom (g : _ →+* _)) ≫ chartι R x' :=
-    (specMap_comp_toSchemeHom_eq_iff N' (IsScalarTower.toAlgHom R A _) x' g).2 (by simp [g])
-  have hchart : chartι R x' ≫ schemeSurjectiveHom k f hf =
-      toSchemeHom (comapSurjective f hf (chartHomEquiv R x' _ (AlgHom.id R _)).1) :=
-    Multicoequalizer.π_desc _ _ _ _ _
-  rw [reassoc_of% hg, hchart, ← toSchemeHom_map, map_comapSurjective, ← chartHomEquiv_comp,
-    AlgHom.comp_id]
-  have hga : (chartHomEquiv R x' (Localization.Away a.1) g).1 =
-      map (IsScalarTower.toAlgHom R A (Localization.Away a.1)) N' := by simp [g]
-  rw [hga, ← map_comapSurjective, toSchemeHom_map]; rfl
+    toSchemeHom N' ≫ schemeSurjectiveHom k f hf = toSchemeHom (comapSurjective f hf N') :=
+  toSchemeHom_comp_homOfPoints _ _ N'
+
+/-- `schemeSurjectiveHom k f hf` commutes with the structure morphisms to `Spec (.of R)`. -/
+@[reassoc (attr := simp)]
+theorem schemeSurjectiveHom_toSpec (f : M →ₗ[R] M') (hf : Function.Surjective f) :
+    schemeSurjectiveHom k f hf ≫ toSpec R M k = toSpec R M' k := by
+  refine scheme_hom_ext fun A _ _ N' ↦ ?_
+  rw [← Category.assoc, toSchemeHom_schemeSurjectiveHom, toSchemeHom_toSpec, toSchemeHom_toSpec]
 
 /-- `schemeSurjectiveHom` at `LinearMap.id` is the identity morphism on `scheme R M k`. -/
 @[simp]
 theorem schemeSurjectiveHom_id :
     schemeSurjectiveHom k (LinearMap.id : M →ₗ[R] M) Function.surjective_id =
       𝟙 (scheme R M k) := by
-  refine scheme_hom_ext fun x ↦ ?_
-  rw [Category.comp_id, ← toSchemeHom_chartHomEquiv_id, toSchemeHom_schemeSurjectiveHom,
-    comapSurjective_id]
+  refine scheme_hom_ext fun A _ _ N ↦ ?_
+  rw [Category.comp_id, toSchemeHom_schemeSurjectiveHom, comapSurjective_id]
 
 /-- Contravariant functoriality of `schemeSurjectiveHom` under composition of surjective
 `R`-linear maps. -/
@@ -243,9 +175,9 @@ theorem schemeSurjectiveHom_comp (f : M →ₗ[R] M') (hf : Function.Surjective 
     (g : M' →ₗ[R] M'') (hg : Function.Surjective g) :
     schemeSurjectiveHom k (g ∘ₗ f) (hg.comp hf) =
       schemeSurjectiveHom k g hg ≫ schemeSurjectiveHom k f hf := by
-  refine scheme_hom_ext fun x'' ↦ ?_
-  rw [← toSchemeHom_chartHomEquiv_id, toSchemeHom_schemeSurjectiveHom,
-    toSchemeHom_schemeSurjectiveHom_assoc, toSchemeHom_schemeSurjectiveHom, comapSurjective_comp]
+  refine scheme_hom_ext fun A _ _ N'' ↦ ?_
+  rw [toSchemeHom_schemeSurjectiveHom, ← Category.assoc, toSchemeHom_schemeSurjectiveHom,
+    toSchemeHom_schemeSurjectiveHom, comapSurjective_comp]
 
 end SurjectiveScheme
 
@@ -270,7 +202,7 @@ theorem comapSurjective_proj_fin_two_int_witness :
   have hid : ∀ i : Fin 1, (LinearMap.id : (Fin 1 → ℤ) →ₗ[ℤ] (Fin 1 → ℤ)) (x' i) =
       Pi.single i 1 := fun i ↦ by fin_cases i; rfl
   let N' : G(1, ℤ ⊗[ℤ] (Fin 1 → ℤ); ℤ) :=
-    ((chartBaseChangeEquiv ℤ ℤ x').symm ⟨LinearMap.id, hid⟩).1
+    ((chartBaseChangeEquiv ℤ ℤ x').symm ⟨LinearMap.id, hid⟩).val
   have hker :
       N'.toSubmodule = LinearMap.ker ((LinearMap.id : (Fin 1 → ℤ) →ₗ[ℤ] _).liftBaseChange ℤ) :=
     toSubmodule_chartBaseChangeEquiv_symm_apply x' ⟨LinearMap.id, hid⟩

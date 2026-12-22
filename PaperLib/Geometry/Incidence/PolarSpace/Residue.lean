@@ -34,6 +34,11 @@ projective polar space $(P, L)$ of rank $n$:
   of order `(s, ..., s, t)` and preservation under passing to residues.
 - `PolarSpace.hyperbolicLine`, `PolarSpace.two_le_natCard_hyperbolicLine`,
   `PolarSpace.HasHyperbolicOrder`: hyperbolic lines $\{x, y\}^{\perp\perp}$ and hyperbolic order.
+
+## References
+
+* Antonio Pasini, *Computations regarding certain graphs associated to finite polar spaces*,
+  arXiv:2105.12616 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -832,7 +837,7 @@ private lemma exists_ltFun_bot_to_K (K : SingularSubspace P L) :
     simpa [SingularSubspace.Sub.val_bot, SingularSubspace.Sub.val_top,
       SingularSubspace.rank_bot] using hr
   refine ⟨fun i ↦ (s₀ (i.cast (by omega))).val, fun i ↦ ?_, ?_⟩
-  · exact (SingularSubspace.Sub.covBy_iff_val_covBy.mp (s₀.step ⟨i.1, by omega⟩)).lt
+  · exact (SingularSubspace.Sub.covBy_iff_val_covBy.mp (s₀.step ⟨i.val, by omega⟩)).lt
   · have hlast : (Fin.last K.rank).cast (by omega : K.rank + 1 = s₀.length + 1) =
         Fin.last s₀.length := by ext; simp [hlen]
     dsimp only
@@ -856,63 +861,63 @@ theorem isProjectivePolarSpace_residue (K : SingularSubspace P L) (hKn : K.rank 
     by_cases hc0 : (e (c 0)).val = K
     · let cFull : LTSeries (SingularSubspace P L) :=
         ⟨K.rank + c.length, fun i ↦
-          if h : i.1 ≤ K.rank then f ⟨i.1, Nat.lt_succ_of_le h⟩
-          else (e (c ⟨i.1 - K.rank, by omega⟩)).val, fun i ↦ ?_⟩
+          if h : i.val ≤ K.rank then f ⟨i.val, Nat.lt_succ_of_le h⟩
+          else (e (c ⟨i.val - K.rank, by omega⟩)).val, fun i ↦ ?_⟩
       · have hle := hPPS.chain_length_le cFull
         change K.rank + c.length ≤ n at hle
         omega
       · dsimp only
         simp only [Fin.val_castSucc, Fin.val_succ]
         split_ifs with h1 h2 h2
-        · exact hf_step ⟨i.1, by omega⟩
-        · have hi_eq : i.1 = K.rank := by omega
-          have hi_last : (⟨i.1, Nat.lt_succ_of_le h1⟩ : Fin (K.rank + 1)) = Fin.last K.rank := by
+        · exact hf_step ⟨i.val, by omega⟩
+        · have hi_eq : i.val = K.rank := by omega
+          have hi_last : (⟨i.val, Nat.lt_succ_of_le h1⟩ : Fin (K.rank + 1)) = Fin.last K.rank := by
             ext; exact hi_eq
-          have hi_one : (⟨i.1 + 1 - K.rank, by omega⟩ : Fin (c.length + 1)) =
+          have hi_one : (⟨i.val + 1 - K.rank, by omega⟩ : Fin (c.length + 1)) =
               (⟨0, by omega⟩ : Fin c.length).succ := by
-            ext; change i.1 + 1 - K.rank = 1; omega
+            ext; change i.val + 1 - K.rank = 1; omega
           have hstep : (e (c 0)).val < (e (c (⟨0, by omega⟩ : Fin c.length).succ)).val :=
             e.strictMono (c.step ⟨0, by omega⟩)
           rw [hc0] at hstep
           rw [hi_last, hf_last, hi_one]
           exact hstep
         · omega
-        · have hj : i.1 - K.rank < c.length := by omega
-          have hs1 : (⟨i.1 - K.rank, by omega⟩ : Fin (c.length + 1)) =
-              (⟨i.1 - K.rank, hj⟩ : Fin c.length).castSucc := rfl
-          have hs2 : (⟨i.1 + 1 - K.rank, by omega⟩ : Fin (c.length + 1)) =
-              (⟨i.1 - K.rank, hj⟩ : Fin c.length).succ := by
-            ext; change i.1 + 1 - K.rank = i.1 - K.rank + 1; omega
+        · have hj : i.val - K.rank < c.length := by omega
+          have hs1 : (⟨i.val - K.rank, by omega⟩ : Fin (c.length + 1)) =
+              (⟨i.val - K.rank, hj⟩ : Fin c.length).castSucc := rfl
+          have hs2 : (⟨i.val + 1 - K.rank, by omega⟩ : Fin (c.length + 1)) =
+              (⟨i.val - K.rank, hj⟩ : Fin c.length).succ := by
+            ext; change i.val + 1 - K.rank = i.val - K.rank + 1; omega
           rw [hs1, hs2]
-          exact e.strictMono (c.step ⟨i.1 - K.rank, hj⟩)
+          exact e.strictMono (c.step ⟨i.val - K.rank, hj⟩)
     · have hK_lt0 : K < (e (c 0)).val := lt_of_le_of_ne hK_le0 (Ne.symm hc0)
       let cFull : LTSeries (SingularSubspace P L) :=
         ⟨K.rank + 1 + c.length, fun i ↦
-          if h : i.1 ≤ K.rank then f ⟨i.1, Nat.lt_succ_of_le h⟩
-          else (e (c ⟨i.1 - (K.rank + 1), by omega⟩)).val, fun i ↦ ?_⟩
+          if h : i.val ≤ K.rank then f ⟨i.val, Nat.lt_succ_of_le h⟩
+          else (e (c ⟨i.val - (K.rank + 1), by omega⟩)).val, fun i ↦ ?_⟩
       · have hle := hPPS.chain_length_le cFull
         change K.rank + 1 + c.length ≤ n at hle
         omega
       · dsimp only
         simp only [Fin.val_castSucc, Fin.val_succ]
         split_ifs with h1 h2 h2
-        · exact hf_step ⟨i.1, by omega⟩
-        · have hi_eq : i.1 = K.rank := by omega
-          have hi_last : (⟨i.1, Nat.lt_succ_of_le h1⟩ : Fin (K.rank + 1)) = Fin.last K.rank := by
+        · exact hf_step ⟨i.val, by omega⟩
+        · have hi_eq : i.val = K.rank := by omega
+          have hi_last : (⟨i.val, Nat.lt_succ_of_le h1⟩ : Fin (K.rank + 1)) = Fin.last K.rank := by
             ext; exact hi_eq
-          have hi_zero : (⟨i.1 + 1 - (K.rank + 1), by omega⟩ : Fin (c.length + 1)) = 0 := by
-            ext; change i.1 + 1 - (K.rank + 1) = 0; omega
+          have hi_zero : (⟨i.val + 1 - (K.rank + 1), by omega⟩ : Fin (c.length + 1)) = 0 := by
+            ext; change i.val + 1 - (K.rank + 1) = 0; omega
           rw [hi_last, hf_last, hi_zero]
           exact hK_lt0
         · omega
-        · have hj : i.1 - (K.rank + 1) < c.length := by omega
-          have hs1 : (⟨i.1 - (K.rank + 1), by omega⟩ : Fin (c.length + 1)) =
-              (⟨i.1 - (K.rank + 1), hj⟩ : Fin c.length).castSucc := rfl
-          have hs2 : (⟨i.1 + 1 - (K.rank + 1), by omega⟩ : Fin (c.length + 1)) =
-              (⟨i.1 - (K.rank + 1), hj⟩ : Fin c.length).succ := by
-            ext; change i.1 + 1 - (K.rank + 1) = i.1 - (K.rank + 1) + 1; omega
+        · have hj : i.val - (K.rank + 1) < c.length := by omega
+          have hs1 : (⟨i.val - (K.rank + 1), by omega⟩ : Fin (c.length + 1)) =
+              (⟨i.val - (K.rank + 1), hj⟩ : Fin c.length).castSucc := rfl
+          have hs2 : (⟨i.val + 1 - (K.rank + 1), by omega⟩ : Fin (c.length + 1)) =
+              (⟨i.val - (K.rank + 1), hj⟩ : Fin c.length).succ := by
+            ext; change i.val + 1 - (K.rank + 1) = i.val - (K.rank + 1) + 1; omega
           rw [hs1, hs2]
-          exact e.strictMono (c.step ⟨i.1 - (K.rank + 1), hj⟩)
+          exact e.strictMono (c.step ⟨i.val - (K.rank + 1), hj⟩)
   · obtain ⟨M, hKM, hMmax⟩ := exists_le_isMax K
     obtain ⟨s, hs_head, hs_last⟩ :=
       exists_compositionSeries_Icc (M := M) (A := ⟨K, hKM⟩) (B := ⊤) le_top
@@ -983,55 +988,58 @@ private noncomputable def residueLineEquivLine {P L : Type*} [Membership P L] {n
     [IsProjectivePolarSpace P L n] (K : SingularSubspace P L) (Z : ResidueLine K)
     {l : L} (hlZ : lineSubspace L l ≤ Z.val) (hdisj : lineSubspace L l ⊓ K = ⊥) :
     {p : P // p ∈ l} ≃ {X : ResiduePoint K // X ∈ Z} := by
-  have hex : ∀ X : {X : ResiduePoint K // X ∈ Z}, ∃! p : P, p ∈ l ∧ p ∈ X.1.val := by
+  have hex : ∀ X : {X : ResiduePoint K // X ∈ Z}, ∃! p : P, p ∈ l ∧ p ∈ X.val.val := by
     intro X
-    have hinf_perp : X.1.val.IsPerp (lineSubspace L l) :=
-      fun x hx y hy ↦ Z.val.collinear (X.2 hx) (hlZ hy)
+    have hinf_perp : X.val.val.IsPerp (lineSubspace L l) :=
+      fun x hx y hy ↦ Z.val.collinear (X.property hx) (hlZ hy)
     have hsup_le : supOfIsPerp hinf_perp ≤ Z.val :=
-      supOfIsPerp_le hinf_perp X.2 hlZ
+      supOfIsPerp_le hinf_perp X.property hlZ
     have hgr := rank_supOfIsPerp_add_rank_inf_eq hinf_perp
     have hsup_rk : (supOfIsPerp hinf_perp).rank ≤ K.rank + 2 :=
       (rank_mono hsup_le).trans Z.rank_eq.le
     have hline_rk : (lineSubspace L l).rank = 2 := rank_lineSubspace l
-    have hX_rk : X.1.val.rank = K.rank + 1 := X.1.rank_val
-    have hinf_pos : 0 < (X.1.val ⊓ lineSubspace L l).rank := by omega
-    have hinf_ne : X.1.val ⊓ lineSubspace L l ≠ ⊥ := rank_pos_iff_ne_bot.mp hinf_pos
-    obtain ⟨p, hpX, hpl⟩ : ∃ p ∈ X.1.val, p ∈ l := by
+    have hX_rk : X.val.val.rank = K.rank + 1 := X.val.rank_val
+    have hinf_pos : 0 < (X.val.val ⊓ lineSubspace L l).rank := by omega
+    have hinf_ne : X.val.val ⊓ lineSubspace L l ≠ ⊥ := rank_pos_iff_ne_bot.mp hinf_pos
+    obtain ⟨p, hpX, hpl⟩ : ∃ p ∈ X.val.val, p ∈ l := by
       by_contra hnone
       push Not at hnone
       exact hinf_ne (ext fun z ↦ ⟨fun ⟨hzX, hzl⟩ ↦ absurd hzl (hnone z hzX),
         fun hz ↦ (SingularSubspace.mem_bot.mp hz).elim⟩)
     refine ⟨p, ⟨hpl, hpX⟩, fun q ⟨hql, hqX⟩ ↦ ?_⟩
     by_contra hqp
-    have hlX : lineSubspace L l ≤ X.1.val := fun w hw ↦ X.1.val.mem_of_line hqp hqX hpX hql hpl hw
+    have hlX : lineSubspace L l ≤ X.val.val :=
+        fun w hw ↦ X.val.val.mem_of_line hqp hqX hpX hql hpl hw
     have hKl_perp : K.IsPerp (lineSubspace L l) :=
-      fun k hk w hw ↦ X.1.val.collinear (X.1.le hk) (hlX hw)
+      fun k hk w hw ↦ X.val.val.collinear (X.val.le hk) (hlX hw)
     have hgr' := rank_supOfIsPerp_add_rank_inf_eq hKl_perp
-    have hsup_le' : supOfIsPerp hKl_perp ≤ X.1.val := supOfIsPerp_le hKl_perp X.1.le hlX
+    have hsup_le' : supOfIsPerp hKl_perp ≤ X.val.val := supOfIsPerp_le hKl_perp X.val.le hlX
     have hsup_rk' : (supOfIsPerp hKl_perp).rank ≤ K.rank + 1 :=
       (rank_mono hsup_le').trans hX_rk.le
     have hinf_zero : (K ⊓ lineSubspace L l).rank = 0 := by
       rw [inf_comm, hdisj, SingularSubspace.rank_bot]
     omega
-  have hKp_isPerp : ∀ p : {p : P // p ∈ l}, K.IsPerp (pointSubspace L p.1) :=
-    fun p k hk _ hu ↦ (mem_pointSubspace_iff (L := L)).mp hu ▸ Z.val.collinear (Z.le hk) (hlZ p.2)
+  have hKp_isPerp : ∀ p : {p : P // p ∈ l}, K.IsPerp (pointSubspace L p.val) :=
+    fun p k hk _ hu ↦ (mem_pointSubspace_iff (L :=
+        L)).mp hu ▸ Z.val.collinear (Z.le hk) (hlZ p.property)
   refine
-    { toFun := fun p ↦ ⟨⟨joinPoint K p.1 (fun k hk ↦ Z.val.collinear (Z.le hk) (hlZ p.2)),
+    { toFun := fun p ↦ ⟨⟨joinPoint K p.val (fun k hk ↦ Z.val.collinear (Z.le hk) (hlZ p.property)),
         covBy_supOfIsPerp_pointSubspace (fun hpK ↦ SingularSubspace.mem_bot.mp (hdisj ▸
-          mem_inf.mpr ⟨p.2, hpK⟩)) (hKp_isPerp p)⟩,
-        supOfIsPerp_le (hKp_isPerp p) Z.le (pointSubspace_le_iff.mpr (hlZ p.2))⟩
+          mem_inf.mpr ⟨p.property, hpK⟩)) (hKp_isPerp p)⟩,
+        supOfIsPerp_le (hKp_isPerp p) Z.le (pointSubspace_le_iff.mpr (hlZ p.property))⟩
       invFun := fun X ↦ ⟨(hex X).choose, (hex X).choose_spec.1.1⟩
       left_inv := fun p ↦ by
         apply Subtype.ext
-        exact ((hex _).choose_spec.2 p.1 ⟨p.2, le_supOfIsPerp_right (hKp_isPerp p) rfl⟩).symm
+        exact ((hex _).choose_spec.2 p.val ⟨p.property, le_supOfIsPerp_right
+            (hKp_isPerp p) rfl⟩).symm
       right_inv := fun X ↦ by
         apply Subtype.ext
         apply ResiduePoint.ext
         let p := (hex X).choose
-        have hp_spec : p ∈ l ∧ p ∈ X.1.val := (hex X).choose_spec.1
+        have hp_spec : p ∈ l ∧ p ∈ X.val.val := (hex X).choose_spec.1
         have hpK : p ∉ K := fun hpK ↦ SingularSubspace.mem_bot.mp (hdisj ▸
           mem_inf.mpr ⟨hp_spec.1, hpK⟩)
-        exact joinPoint_eq_of_covBy X.1.covBy hp_spec.2 hpK }
+        exact joinPoint_eq_of_covBy X.val.covBy hp_spec.2 hpK }
 
 private lemma rank_residueSubspaceOrderIso {P L : Type*} [Membership P L] {n : ℕ}
     [hPPS : IsProjectivePolarSpace P L n] (K : SingularSubspace P L) (hKn : K.rank + 2 ≤ n)
@@ -1049,7 +1057,7 @@ private lemma rank_residueSubspaceOrderIso {P L : Type*} [Membership P L] {n : �
     rw [hs_head, hs_last] at hr
     simpa [SingularSubspace.Sub.val_bot, SingularSubspace.Sub.val_top,
       SingularSubspace.rank_bot] using hr
-  have hstep : ∀ i : Fin (s.length + 1), (e (s i).val).val.rank = K.rank + i.1 := by
+  have hstep : ∀ i : Fin (s.length + 1), (e (s i).val).val.rank = K.rank + i.val := by
     intro i
     rcases i with ⟨i, hi⟩
     induction i with
@@ -1107,18 +1115,18 @@ theorem isFinitePolarSpace_residue {P L : Type*} [Membership P L] {n s t : ℕ}
     have he_iso :
         {M' : SingularSubspace (ResiduePoint K) (ResidueLine K) // H' ≤ M' ∧ IsMax M'} ≃
           {M : SingularSubspace P L // H ≤ M ∧ IsMax M} :=
-      { toFun := fun M' ↦ ⟨(e M'.1).val, e.monotone M'.2.1, fun X hMX ↦ by
-          have hKX : K ≤ X := (e M'.1).prop.trans hMX
-          have hle : M'.1 ≤ e.symm ⟨X, hKX⟩ := e.le_symm_apply.mpr hMX
-          exact (e.symm_apply_le.mp (M'.2.2 hle))⟩
-        invFun := fun M ↦ ⟨e.symm ⟨M.1, (e H').prop.trans M.2.1⟩,
-          e.le_symm_apply.mpr M.2.1, fun X' hX' ↦ by
-            have hle : M.1 ≤ (e X').val := e.symm_apply_le.mp hX'
-            exact e.le_symm_apply.mpr (M.2.2 hle)⟩
-        left_inv := fun M' ↦ Subtype.ext (e.symm_apply_apply M'.1)
+      { toFun := fun M' ↦ ⟨(e M'.val).val, e.monotone M'.property.1, fun X hMX ↦ by
+          have hKX : K ≤ X := (e M'.val).prop.trans hMX
+          have hle : M'.val ≤ e.symm ⟨X, hKX⟩ := e.le_symm_apply.mpr hMX
+          exact (e.symm_apply_le.mp (M'.property.2 hle))⟩
+        invFun := fun M ↦ ⟨e.symm ⟨M.val, (e H').prop.trans M.property.1⟩,
+          e.le_symm_apply.mpr M.property.1, fun X' hX' ↦ by
+            have hle : M.val ≤ (e X').val := e.symm_apply_le.mp hX'
+            exact e.le_symm_apply.mpr (M.property.2 hle)⟩
+        left_inv := fun M' ↦ Subtype.ext (e.symm_apply_apply M'.val)
         right_inv := fun M ↦ Subtype.ext
-          (congrArg (fun Y : { Y : SingularSubspace P L // K ≤ Y } ↦ Y.1)
-            (e.apply_symm_apply ⟨M.1, (e H').prop.trans M.2.1⟩)) }
+          (congrArg (fun Y : { Y : SingularSubspace P L // K ≤ Y } ↦ Y.val)
+            (e.apply_symm_apply ⟨M.val, (e H').prop.trans M.property.1⟩)) }
     rw [Nat.card_congr he_iso]
     exact hFPS.submax_max_card H hH_rk
 

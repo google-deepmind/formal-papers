@@ -39,6 +39,11 @@ $\mathbb{R}^2$.
   `Metric.euclidean_fin2_spaceOfDirections_witness`,
   `Metric.real_spaceOfDirections_quotient_noninjective_witness`: nontriviality instances and
   concrete direction witnesses.
+
+## References
+
+* Christine Breiner, Ben K. Dees, *On the Possible Orders of Harmonic Maps into Euclidean
+  Buildings*, arXiv:2604.16608 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

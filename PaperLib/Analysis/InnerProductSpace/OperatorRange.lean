@@ -30,6 +30,8 @@ unitary characterization of contractive Hilbert-space inclusions.
 * M. Dritschel and J. Rovnyak, *Extension theorems for contraction operators on Krein spaces*,
   Oper. Theory Adv. Appl. 47 (1990), 221–305.
 * P. A. Fillmore and J. P. Williams, *On operator ranges*, Adv. Math. 7 (1971), 254–281.
+* Seppo Hassi, Henk de Snoo, *Complementation and Lebesgue type decompositions of linear
+  operators and relations*, arXiv:2308.09408 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,7 +62,7 @@ namespace OperatorRangeSpace
 
 variable {B : E →L[𝕜] K}
 
-instance : CoeOut (OperatorRangeSpace B) K where coe x := x.toRange.1
+instance : CoeOut (OperatorRangeSpace B) K where coe x := x.toRange.val
 
 /-- Construct an element of `OperatorRangeSpace B` from `y : K` and `hy : y ∈ ran B`. -/
 def ofMem (B : E →L[𝕜] K) (y : K) (hy : y ∈ LinearMap.range B.toLinearMap) :
@@ -68,7 +70,7 @@ def ofMem (B : E →L[𝕜] K) (y : K) (hy : y ∈ LinearMap.range B.toLinearMap
 
 /-- Every element of `OperatorRangeSpace B` coerces into `LinearMap.range B.toLinearMap`. -/
 theorem mem_range (x : OperatorRangeSpace B) : (x : K) ∈ LinearMap.range B.toLinearMap :=
-  x.toRange.2
+  x.toRange.property
 
 @[simp, grind =] theorem coe_ofRange (y : ↥(LinearMap.range B.toLinearMap)) :
     ((ofRange y : OperatorRangeSpace B) : K) = (y : K) := rfl
@@ -161,7 +163,7 @@ def orthoKerLinearEquiv : ↥(LinearMap.ker B.toLinearMap)ᗮ ≃ₗ[𝕜] Opera
           LinearMap.ker B.toLinearMap ⊓ (LinearMap.ker B.toLinearMap)ᗮ :=
         ⟨by change B ((u : E) - (v : E)) = 0; rw [map_sub, sub_eq_zero]
             exact congrArg (fun x : OperatorRangeSpace B ↦ (x : K)) huv,
-          Submodule.sub_mem _ u.2 v.2⟩
+          Submodule.sub_mem _ u.property v.property⟩
       rw [(LinearMap.ker B.toLinearMap).orthogonal_disjoint.eq_bot, Submodule.mem_bot,
         sub_eq_zero] at hdiff; exact Subtype.ext hdiff,
      fun x ↦ by
@@ -347,7 +349,7 @@ theorem adjoint_inclusion : (inclusion B).adjoint = rangeMap B ∘L B.adjoint :=
           (LinearMap.ker B.toLinearMap)ᗮ.starProjection (u : E)⟫_𝕜 := inner_rangeMap _ _
     _ = ⟪B.adjoint ψ, (u : E)⟫_𝕜 := by
           rw [Submodule.starProjection_eq_self_iff.mpr hBadj,
-            Submodule.starProjection_eq_self_iff.mpr u.2]
+            Submodule.starProjection_eq_self_iff.mpr u.property]
     _ = ⟪ψ, (x : K)⟫_𝕜 := by rw [B.adjoint_inner_left (u : E) ψ, apply_orthoKerEquiv_symm]
 
 @[simp] theorem inclusion_comp_adjoint : inclusion B ∘L (inclusion B).adjoint = B ∘L B.adjoint := by

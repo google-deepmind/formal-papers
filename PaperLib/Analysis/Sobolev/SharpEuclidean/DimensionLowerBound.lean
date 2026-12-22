@@ -28,6 +28,11 @@ axioms.
   `S_{4,2}^{-2} = 8 π / √6`.
 * `Sobolev.two_mul_sub_one_lt_sharpSobolevConst_two_rpow_neg_two`: uniform strict lower bound
   `2 N - 1 < S_{N,2}^{-2}` for every `3 ≤ N`.
+
+## References
+
+* Chao Ji, Kai Sheng, *Sharp Born--Infeld Sobolev inequality and extremal functions on the
+  lattice graph $\mathbb Z^N$*, arXiv:2609.18142 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,7 +177,7 @@ private theorem gamma_odd_div_gamma_half_lt_rpow {m : ℕ} (hm : 1 ≤ m) :
     have h1 : (1 + 1 / a) ^ m ≤ Real.exp (1 / a) ^ m :=
       pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (1 / a)]) m
     have h2 : Real.exp (1 / a) ^ m = Real.exp ((m : ℝ) * (1 / a)) := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
     have h3 : (m : ℝ) * (1 / a) < 1 / 2 := by
       rw [mul_one_div, div_lt_div_iff₀ ha0 (by norm_num : (0 : ℝ) < 2)]
       dsimp [a]
@@ -181,7 +186,7 @@ private theorem gamma_odd_div_gamma_half_lt_rpow {m : ℕ} (hm : 1 ≤ m) :
   have hsqrt_bound : Real.exp (1 / 2) < √Real.pi * √a := by
     have hsq : Real.exp (1 / 2) ^ 2 < Real.pi * a := by
       have he : Real.exp (1 / 2) ^ 2 = Real.exp 1 := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         norm_num
       rw [he]
       have hexp1 : Real.exp 1 < 3 := Real.exp_one_lt_three

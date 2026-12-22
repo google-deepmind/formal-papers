@@ -48,6 +48,11 @@ Gaussian admissibility and Cauchy non-admissibility witnesses.
 * `LinearPMap.arakiGaussianWeight`, `LinearPMap.isArakiAdmissible_gaussian`,
   `LinearPMap.not_isArakiAdmissible_cauchyWeight`: concrete Gaussian witness and Cauchy
   moment-divergence counterexample.
+
+## References
+
+* Alain Connes, Walter D. van Suijlekom, *Quadratic Forms, Real Zeros and Echoes of the Spectral
+  Action*, arXiv:2511.23257 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -193,8 +198,8 @@ theorem laplace_arakiExpansionalTerm_neg (D : H →ₗ.[ℂ] H) (hD : IsSelfAdjo
           (fun u : ℝ ↦ D.expUnitary hD (-τ - u) (R (arakiExpansionalTerm D hD R u n x)))
           (a := (0 : ℝ)) (b := τ)
         simp only [neg_zero] at hneg
-        rw [intervalIntegral.integral_symm (-τ) 0, smul_neg, ← neg_smul, ← hneg,
-          intervalIntegral.integral_of_le hτ.le]
+        rw [intervalIntegral.integral_symm (-τ) 0, _root_.smul_neg, ← _root_.neg_smul,
+          ← hneg, intervalIntegral.integral_of_le hτ.le]
         exact congrArg ((-I) • ·) (setIntegral_congr_fun measurableSet_Ioc fun σ _ ↦ by
           congr 2; ring)
       have hstep :
@@ -357,8 +362,8 @@ theorem laplace_arakiExpansionalTerm_neg (D : H →ₗ.[ℂ] H) (hD : IsSelfAdjo
         have h1 := congrArg ((-I) • ·) (laplace_expUnitary_neg D hD (R y))
         rwa [smul_smul, show (-I : ℂ) * I = 1 by simp, one_smul] at h1
       rw [hrho_eq, hy_eq]
-      simp only [ContinuousLinearMap.map_smul, ContinuousLinearMap.map_neg, smul_neg, neg_neg,
-        smul_smul, show (-I : ℂ) * (-I) = -1 by simp, neg_one_smul, pow_succ']
+      simp only [ContinuousLinearMap.map_smul, ContinuousLinearMap.map_neg, _root_.smul_neg,
+        neg_neg, smul_smul, show (-I : ℂ) * (-I) = -1 by simp, neg_one_smul, pow_succ']
       rfl
 
 /-- Laplace–resolvent representation of Araki's Dyson expansional: writing
@@ -457,7 +462,7 @@ theorem laplace_arakiExpansional_neg (D : H →ₗ.[ℂ] H) (hD : IsSelfAdjoint 
   rw [hpull_t, smul_comm I (t ^ n), laplace_arakiExpansionalTerm_neg D hD R n x]
   have hRB : R.comp B₀ = -(R.comp (D.resolvent I)) := by ext v; simp [B₀]
   have hpow_neg : (-((t : ℂ) • (R.comp B₀))) ^ n =
-      (t : ℂ) ^ n • (R.comp (D.resolvent I)) ^ n := by rw [hRB, smul_neg, neg_neg, smul_pow]
+      (t : ℂ) ^ n • (R.comp (D.resolvent I)) ^ n := by rw [hRB, _root_.smul_neg, neg_neg, smul_pow]
   rw [hpow_neg]; simp [B₀, ← Complex.coe_smul]
 
 end LaplaceResolvent
@@ -1014,7 +1019,7 @@ theorem isArakiAdmissible_gaussian :
               linarith [Real.add_one_le_exp (-1 / 6 : ℝ)]
             have hpow6 : (5 / 6 : ℝ) ^ 6 ≤ Real.exp (-1) :=
               (pow_le_pow_left₀ (by norm_num) hstep 6).trans_eq
-                (by rw [← Real.exp_nat_mul]; congr 1; norm_num)
+                (by rw [← Real.exp_natCast_mul]; congr 1; norm_num)
             exact (by norm_num : (1 / 3 : ℝ) ≤ (5 / 6) ^ 6).trans hpow6
           have he3 : Real.exp 1 ≤ 3 := by
             rw [show (1 : ℝ) = -(-1) by ring, Real.exp_neg,

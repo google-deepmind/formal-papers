@@ -3,6 +3,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.ShapeOperator
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Riemann
 
+import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Immersion
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
@@ -117,7 +118,8 @@ private theorem inner_sum_secondFundamentalForm_eq_trace {i : V → E} {x : V}
     LinearMap.trace_eq_sum_inner (φ.conj (shapeOperator i x ν)) b]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [← inner_fderiv_shapeOperator_apply h, Submodule.coe_inner, LinearEquiv.conj_apply,
-    LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe, hφe k,
+    LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.coe_toLinearMap, hφe k,
     LinearEquiv.ofInjective_apply, ContinuousLinearMap.coe_coe, ← he k, real_inner_comm]
 
 /-- **Trace duality for the mean curvature vector.** Pairing `TauCeti.meanCurvatureVector i x`
@@ -343,7 +345,7 @@ theorem _root_.ContDiffAt.trace_shapeOperator_eq_zero {i : V → E} {x : V}
     have hJv : J v = Complex.I • v := rfl
     have hJS : ∀ w : V, J w = Complex.I • w := fun _ ↦ rfl
     rw [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.coe_coe, LinearEquiv.symm_symm, hJv,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_symm, hJv,
       hi.shapeOperator_apply_I_smul, ← hJS, map_neg, J.symm_apply_apply, LinearMap.neg_apply]
   have htr := congrArg (LinearMap.trace ℝ V) hconj
   rw [LinearMap.trace_conj', map_neg] at htr
@@ -383,7 +385,7 @@ private def quadBilin (a b : ℝ) :
     EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 3) :=
   let P0 := PiLp.proj (p := 2) (𝕜 := ℝ) (fun _ : Fin 2 ↦ ℝ) 0
   let P1 := PiLp.proj (p := 2) (𝕜 := ℝ) (fun _ : Fin 2 ↦ ℝ) 1
-  (ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin 2))
+  (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin 2))
       (EuclideanSpace ℝ (Fin 3))).flip (PiLp.single 2 (2 : Fin 3) (1 : ℝ)) ∘L
     (((2 * a) • P0).smulRight P0 + ((2 * b) • P1).smulRight P1)
 
@@ -664,18 +666,10 @@ theorem manifoldMeanCurvature_eq_sum {f : M → F} {x : M} {ι : Type*} [Fintype
     (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
     manifoldMeanCurvature I f x =
       ∑ k, manifoldSecondFundamentalForm I f x (b k) (b k) := by
-  refine ext_inner_left ℝ fun ν ↦ ?_
-  rw [manifoldMeanCurvature_def, inner_sum, inner_sum]
-  let B : LinearMap.BilinForm ℝ (TangentSpace I x) :=
-    (manifoldSecondFundamentalForm I f x).compr₂ (innerₗ F ν)
-  have h1 : (∑ k, ⟪ν, manifoldSecondFundamentalForm I f x
-      (stdOrthonormalBasis ℝ (TangentSpace I x) k)
-      (stdOrthonormalBasis ℝ (TangentSpace I x) k)⟫) = TauCeti.bilinFormTrace B :=
-    (TauCeti.bilinFormTrace_eq_sum B (stdOrthonormalBasis ℝ (TangentSpace I x))).symm
-  have h2 : (∑ k, ⟪ν, manifoldSecondFundamentalForm I f x (b k) (b k)⟫) =
-      TauCeti.bilinFormTrace B :=
-    (TauCeti.bilinFormTrace_eq_sum B b).symm
-  exact h1.trans h2.symm
+  rw [manifoldMeanCurvature_def,
+    ← LinearMap.BilinMap.metricTrace_eq_sum (manifoldSecondFundamentalForm I f x)
+      (stdOrthonormalBasis ℝ (TangentSpace I x)),
+    LinearMap.BilinMap.metricTrace_eq_sum (manifoldSecondFundamentalForm I f x) b]
 
 /-- **The vector Gauss formula.** For a map `f : M → F` that is `C²` at `x` and a vector field `Y`
 differentiable at `x`, the ambient directional derivative `D_{X_x}(df Y)` decomposes into the
@@ -708,7 +702,7 @@ theorem manifoldSecondFundamentalForm_mem_orthogonal {f : M → F} {x : M}
   rw [← hu, ← hv, manifoldSecondFundamentalForm_apply_of_mdifferentiableAt hf _ hY,
     ContinuousLinearMap.coe_coe, inner_sub_left, ← hg x _ w,
     (isLeviCivitaConnection_leviCivitaConnection (I := I) (M := M)).inner_apply_eq_inner_mvfderiv
-      hf hg hX hY w,
+      hf (.of_forall hg) hX hY w,
     sub_self]
 
 /-- For a `C²` isometric immersion `f : M → F`, the manifold mean curvature vector lies in the
@@ -806,7 +800,7 @@ private theorem inner_leviCivitaConnection_second_eq {f : M → F}
   rw [← hsplit] at hd_split
   have hgauss_nav :=
     (isLeviCivitaConnection_leviCivitaConnection (I := I) (M := M)).inner_apply_eq_inner_mvfderiv
-      (hf2 x) hg (hUd x) (hconnVWd x) (Z x)
+      (hf2 x) (.of_forall hg) (hUd x) (hconnVWd x) (Z x)
   have hgauss_Z : ⟪manifoldSecondFundamentalForm I f x (V x) (W x),
       mvfderiv I (fun y ↦ mvfderiv I f y (Z y)) x (U x)⟫ =
       ⟪manifoldSecondFundamentalForm I f x (U x) (Z x),
@@ -853,7 +847,7 @@ theorem riemannCurvatureTensor_eq_gauss {f : M → F}
     ((contMDiff_mlieBracket hX hY) x).mdifferentiableAt (by simp)
   have hgauss_br :=
     (isLeviCivitaConnection_leviCivitaConnection (I := I) (M := M)).inner_apply_eq_inner_mvfderiv
-      hf2 hg hbr_d (hWd x) (Z x)
+      hf2 (.of_forall hg) hbr_d (hWd x) (Z x)
   rw [riemannCurvatureTensor_apply, curvatureTensor_apply (leviCivitaConnection I M) x hX hY hW,
     curvatureOperator_apply, inner_sub_left, inner_sub_left,
     inner_leviCivitaConnection_second_eq hf hg hX hY hW hZ x,

@@ -15,7 +15,8 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fredholm.CompactPerturbation
 import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
-import TauCeti.Analysis.Sobolev.BesselPotential.Rellich
+import TauCeti.Analysis.Sobolev.BesselPotential.Rellich.Basic
+import TauCeti.Analysis.Sobolev.BesselPotential.Rellich.Lp
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 
 /-!
@@ -61,6 +62,11 @@ dilated Gaussians.
   `TauCeti.LaplacianH2Space.not_exists_coercive_realSchrodingerOp_zero_of_subsingleton`:
   sharpness of `δ > 0` witnessed by dilated Gaussians at `δ = 0, V = 0` (and vanishing `-Δ`
   in dimension `0`).
+
+## References
+
+* Vitali Vougalter, *Persistence of pulses for certain reaction-diffusion equations in
+  dimensions two and three*, arXiv:2412.16831 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -94,7 +100,7 @@ theorem denseRange_toZeroAtInfty :
         induction z using OnePoint.rec with
         | infty => simp
         | coe x =>
-          simp only [ContinuousMap.coe_mul, ContinuousMap.coe_add, Pi.mul_apply, Pi.add_apply,
+          simp only [FunLike.coe_mul, FunLike.coe_add, Pi.mul_apply, Pi.add_apply,
             ZeroAtInftyContinuousMap.toOnePoint_coe, ContinuousMap.const_apply,
             toZeroAtInfty_apply, add_apply, smul_apply, smul_eq_mul, pairing_apply_apply,
             ContinuousLinearMap.mul_apply']
@@ -106,8 +112,7 @@ theorem denseRange_toZeroAtInfty :
         induction z using OnePoint.rec with
         | infty => simp
         | coe x =>
-          simp only [ContinuousMap.coe_add, Pi.add_apply,
-            ZeroAtInftyContinuousMap.toOnePoint_coe, ContinuousMap.const_apply,
+          simp only [ZeroAtInftyContinuousMap.toOnePoint_coe, ContinuousMap.const_apply,
             toZeroAtInfty_apply, add_apply]
           ring
       algebraMap_mem' := fun r => by
@@ -182,7 +187,7 @@ theorem denseRange_toZeroAtInfty :
     have hx := ContinuousMap.norm_coe_le_norm
       (φ.toZeroAtInfty.toOnePoint + ContinuousMap.const (OnePoint E) c - V.toOnePoint)
       (x : OnePoint E)
-    simp only [ContinuousMap.coe_sub, ContinuousMap.coe_add, Pi.sub_apply, Pi.add_apply,
+    simp only [FunLike.coe_sub, FunLike.coe_add, Pi.sub_apply, Pi.add_apply,
       ZeroAtInftyContinuousMap.toOnePoint_coe, ContinuousMap.const_apply, ← dist_eq_norm,
       Real.dist_eq] at hx
     change |φ.toZeroAtInfty x - V x| ≤ _
@@ -201,8 +206,8 @@ end SchwartzMap
 namespace TauCeti
 
 open Filter InnerProductSpace Laplacian MeasureTheory Module TopologicalSpace
-open scoped BesselPotentialSpace BoundedContinuousFunction ENNReal Real SchwartzMap Topology
-  ZeroAtInfty
+open scoped BesselPotentialSpace BoundedContinuousFunction ENNReal Real RealInnerProductSpace
+  SchwartzMap Topology ZeroAtInfty
 
 private theorem volume_restrict_top (E : Type*) [MeasurableSpace E] [TopologicalSpace E]
     (μ : Measure E) :
@@ -219,53 +224,52 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E]
 
 /-- Pointwise multiplication by a bounded continuous function `V : E →ᵇ ℝ` as a continuous
-real-linear operator on `L²(E)`. -/
+real-linear operator on whole-space `Lp ℝ 2 (volume : Measure E)`. -/
 def mulBoundedContLpCLM (V : E →ᵇ ℝ) :
-    Lp ℝ 2 ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) →L[ℝ]
-      Lp ℝ 2 ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) :=
+    Lp ℝ 2 (volume : Measure E) →L[ℝ] Lp ℝ 2 (volume : Measure E) :=
   (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ).holderL
-    ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) ∞ 2 2
-    (BoundedContinuousFunction.toLpTop
-      ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) ℝ V)
+    (volume : Measure E) ∞ 2 2
+    (BoundedContinuousFunction.toLpTop (volume : Measure E) ℝ V)
 
 /-- Applying `TauCeti.mulBoundedContLpCLM V` multiplies `f ∈ L²(E)` pointwise by `V` almost
 everywhere. -/
-theorem mulBoundedContLpCLM_ae (V : E →ᵇ ℝ)
-    (f : Lp ℝ 2 ((volume : Measure E).restrict ((⊤ : Opens E) : Set E))) :
+theorem mulBoundedContLpCLM_ae (V : E →ᵇ ℝ) (f : Lp ℝ 2 (volume : Measure E)) :
     (mulBoundedContLpCLM V f : E → ℝ) =ᵐ[volume] fun x => V x * f x := by
-  let μTop : Measure E := (volume : Measure E).restrict ((⊤ : Opens E) : Set E)
-  have h1 := aeEq_of_aeEq_restrict_top
-    ((ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ).coeFn_holder (r := 2)
-      (BoundedContinuousFunction.toLpTop μTop ℝ V) f)
-  have h2 := aeEq_of_aeEq_restrict_top (BoundedContinuousFunction.coeFn_toLpTop μTop (𝕜 := ℝ) V)
+  have h1 := (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ).coeFn_holder (r := 2)
+    (BoundedContinuousFunction.toLpTop (volume : Measure E) ℝ V) f
+  have h2 := BoundedContinuousFunction.coeFn_toLpTop (volume : Measure E) (𝕜 := ℝ) V
   filter_upwards [h1, h2] with x hx1 hx2
-  change ((ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ).holderL μTop ∞ 2 2
-    (BoundedContinuousFunction.toLpTop μTop ℝ V) f : E → ℝ) x = V x * f x
+  change ((ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ).holderL (volume : Measure E) ∞ 2 2
+    (BoundedContinuousFunction.toLpTop (volume : Measure E) ℝ V) f : E → ℝ) x = V x * f x
   rw [ContinuousLinearMap.holderL_apply_apply, hx1]
   simp only [ContinuousLinearMap.lsmul_apply, smul_eq_mul]
   rw [hx2]
 
-/-- The operator norm of `TauCeti.mulBoundedContLpCLM V` is at most `‖V‖`. -/
-theorem opNorm_mulBoundedContLpCLM_le (V : E →ᵇ ℝ) :
-    ‖mulBoundedContLpCLM (E := E) V‖ ≤ ‖V‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg V) fun f => ?_
-  let μTop : Measure E := (volume : Measure E).restrict ((⊤ : Opens E) : Set E)
+/-- Pointwise `L²` norm bound `‖mulBoundedContLpCLM V f‖ ≤ ‖V‖ * ‖f‖`. -/
+theorem norm_mulBoundedContLpCLM_apply_le (V : E →ᵇ ℝ) (f : Lp ℝ 2 (volume : Measure E)) :
+    ‖mulBoundedContLpCLM V f‖ ≤ ‖V‖ * ‖f‖ := by
   have h1 : ‖mulBoundedContLpCLM V f‖ ≤
       ‖(ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ)‖ *
-        ‖BoundedContinuousFunction.toLpTop μTop ℝ V‖ * ‖f‖ := by
-    change ‖(ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ).holderL μTop ∞ 2 2
-      (BoundedContinuousFunction.toLpTop μTop ℝ V) f‖ ≤ _
+        ‖BoundedContinuousFunction.toLpTop (volume : Measure E) ℝ V‖ * ‖f‖ := by
+    change ‖(ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ).holderL
+      (volume : Measure E) ∞ 2 2
+      (BoundedContinuousFunction.toLpTop (volume : Measure E) ℝ V) f‖ ≤ _
     rw [ContinuousLinearMap.holderL_apply_apply]
     exact ContinuousLinearMap.norm_holder_apply_apply_le _ _ _
   have hB : ‖(ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ)‖ ≤ 1 :=
     ContinuousLinearMap.opNorm_lsmul_le
-  have hV : ‖BoundedContinuousFunction.toLpTop μTop ℝ V‖ ≤ ‖V‖ :=
-    BoundedContinuousFunction.norm_toLpTop_le μTop V
+  have hV : ‖BoundedContinuousFunction.toLpTop (volume : Measure E) ℝ V‖ ≤ ‖V‖ :=
+    BoundedContinuousFunction.norm_toLpTop_le (volume : Measure E) V
   calc ‖mulBoundedContLpCLM V f‖
       ≤ ‖(ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ)‖ *
-          ‖BoundedContinuousFunction.toLpTop μTop ℝ V‖ * ‖f‖ := h1
+          ‖BoundedContinuousFunction.toLpTop (volume : Measure E) ℝ V‖ * ‖f‖ := h1
     _ ≤ 1 * ‖V‖ * ‖f‖ := by gcongr
     _ = ‖V‖ * ‖f‖ := by rw [one_mul]
+
+/-- The operator norm of `TauCeti.mulBoundedContLpCLM V` is at most `‖V‖`. -/
+theorem opNorm_mulBoundedContLpCLM_le (V : E →ᵇ ℝ) :
+    ‖mulBoundedContLpCLM (E := E) V‖ ≤ ‖V‖ :=
+  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg V) (norm_mulBoundedContLpCLM_apply_le V)
 
 /-- Multiplication by the zero bounded continuous function is `0`. -/
 @[simp]
@@ -273,12 +277,29 @@ theorem mulBoundedContLpCLM_zero :
     mulBoundedContLpCLM (E := E) (0 : E →ᵇ ℝ) = 0 := by
   simp only [mulBoundedContLpCLM, map_zero]
 
+/-- Multiplication by a constant function `c` acts as scalar multiplication by `c`. -/
+@[simp]
+theorem mulBoundedContLpCLM_const (c : ℝ) :
+    mulBoundedContLpCLM (E := E) (BoundedContinuousFunction.const E c) =
+      c • ContinuousLinearMap.id ℝ (Lp ℝ 2 (volume : Measure E)) := by
+  refine ContinuousLinearMap.ext fun f => Lp.ext ?_
+  filter_upwards [mulBoundedContLpCLM_ae (BoundedContinuousFunction.const E c) f,
+    Lp.coeFn_smul c f] with x h1 h2
+  simpa only [BoundedContinuousFunction.const_apply, smul_apply,
+    ContinuousLinearMap.id_apply, h2, Pi.smul_apply, smul_eq_mul] using h1
+
 /-- Multiplication by bounded continuous functions is additive in the symbol. -/
 @[simp]
 theorem mulBoundedContLpCLM_add (V W : E →ᵇ ℝ) :
     mulBoundedContLpCLM (E := E) (V + W) =
       mulBoundedContLpCLM V + mulBoundedContLpCLM W := by
   simp only [mulBoundedContLpCLM, map_add]
+
+/-- Multiplication by bounded continuous functions preserves negation in the symbol. -/
+@[simp]
+theorem mulBoundedContLpCLM_neg (V : E →ᵇ ℝ) :
+    mulBoundedContLpCLM (E := E) (-V) = -mulBoundedContLpCLM V := by
+  simp only [mulBoundedContLpCLM, map_neg]
 
 /-- Multiplication by bounded continuous functions preserves subtraction in the symbol. -/
 @[simp]
@@ -293,6 +314,31 @@ theorem mulBoundedContLpCLM_smul (c : ℝ) (V : E →ᵇ ℝ) :
     mulBoundedContLpCLM (E := E) (c • V) = c • mulBoundedContLpCLM V := by
   simp only [mulBoundedContLpCLM, map_smul]
 
+/-- Symmetry of `TauCeti.mulBoundedContLpCLM V` in `L²(E)`. -/
+theorem inner_mulBoundedContLpCLM (V : E →ᵇ ℝ) (f g : Lp ℝ 2 (volume : Measure E)) :
+    ⟪mulBoundedContLpCLM V f, g⟫_ℝ = ⟪f, mulBoundedContLpCLM V g⟫_ℝ := by
+  rw [L2.inner_def, L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [mulBoundedContLpCLM_ae V f, mulBoundedContLpCLM_ae V g] with x h1 h2
+  rw [RCLike.inner_apply, RCLike.inner_apply, conj_trivial, conj_trivial, h1, h2]
+  ring
+
+/-- Quadratic-form formula `⟪mulBoundedContLpCLM V f, f⟫_ℝ = ∫ x, V x * |f x| ^ 2`. -/
+theorem inner_mulBoundedContLpCLM_self (V : E →ᵇ ℝ) (f : Lp ℝ 2 (volume : Measure E)) :
+    ⟪mulBoundedContLpCLM V f, f⟫_ℝ = ∫ x, V x * |f x| ^ 2 := by
+  rw [L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [mulBoundedContLpCLM_ae V f] with x h1
+  rw [RCLike.inner_apply, conj_trivial, h1, sq_abs]
+  ring
+
+/-- Nonnegativity of the quadratic form `⟪mulBoundedContLpCLM V f, f⟫_ℝ` for `0 ≤ V`. -/
+theorem inner_mulBoundedContLpCLM_self_nonneg {V : E →ᵇ ℝ} (hV : ∀ x, 0 ≤ V x)
+    (f : Lp ℝ 2 (volume : Measure E)) :
+    0 ≤ ⟪mulBoundedContLpCLM V f, f⟫_ℝ := by
+  rw [inner_mulBoundedContLpCLM_self]
+  exact integral_nonneg fun x => mul_nonneg (hV x) (sq_nonneg _)
+
 end BoundedMul
 
 namespace LaplacianH2Space
@@ -304,66 +350,107 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 continuous real-linear operator `TauCeti.LaplacianH2Space E →L[ℝ] L²(E)`. -/
 def mulC0CLM (V : C₀(E, ℝ)) :
     LaplacianH2Space E →L[ℝ] Lp ℝ 2 ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) :=
-  (mulBoundedContLpCLM V.toBCF).comp toL2CLM
+  (castLpₗᵢ (𝕜 := ℝ)
+      (volume_restrict_top E volume).symm).toLinearIsometry.toContinuousLinearMap.comp
+    ((mulBoundedContLpCLM V.toBCF).comp
+      ((castLpₗᵢ (𝕜 := ℝ)
+        (volume_restrict_top E volume)).toLinearIsometry.toContinuousLinearMap.comp toL2CLM))
 
 /-- Defining factorization of `TauCeti.LaplacianH2Space.mulC0CLM` through `mulBoundedContLpCLM`
 and `toL2CLM`. -/
 theorem mulC0CLM_def (V : C₀(E, ℝ)) :
-    mulC0CLM (E := E) V = (mulBoundedContLpCLM V.toBCF).comp toL2CLM := (rfl)
+    mulC0CLM (E := E) V =
+      (castLpₗᵢ (𝕜 := ℝ)
+          (by rw [Opens.coe_top, Measure.restrict_univ] :
+            volume = (volume : Measure E).restrict
+              ((⊤ : Opens E) : Set E))).toLinearIsometry.toContinuousLinearMap.comp
+        ((mulBoundedContLpCLM V.toBCF).comp
+          ((castLpₗᵢ (𝕜 := ℝ)
+            (by rw [Opens.coe_top, Measure.restrict_univ] :
+              (volume : Measure E).restrict ((⊤ : Opens E) : Set E) =
+                volume)).toLinearIsometry.toContinuousLinearMap.comp toL2CLM)) := (rfl)
 
 /-- Applying `TauCeti.LaplacianH2Space.mulC0CLM V` evaluates `mulBoundedContLpCLM V.toBCF` on
 `toL2CLM u`. -/
 theorem mulC0CLM_apply (V : C₀(E, ℝ)) (u : LaplacianH2Space E) :
-    mulC0CLM V u = mulBoundedContLpCLM V.toBCF (toL2CLM u) := (rfl)
+    mulC0CLM V u =
+      castLpₗᵢ (𝕜 := ℝ)
+          (by rw [Opens.coe_top, Measure.restrict_univ] :
+            volume = (volume : Measure E).restrict ((⊤ : Opens E) : Set E))
+        (mulBoundedContLpCLM V.toBCF
+          (castLpₗᵢ (𝕜 := ℝ)
+            (by rw [Opens.coe_top, Measure.restrict_univ] :
+              (volume : Measure E).restrict ((⊤ : Opens E) : Set E) = volume)
+            (toL2CLM u))) := (rfl)
 
 /-- Almost everywhere on `E`, `mulC0CLM V u` equals `x ↦ V x * toL2CLM u x`. -/
 theorem mulC0CLM_ae (V : C₀(E, ℝ)) (u : LaplacianH2Space E) :
     (mulC0CLM V u : E → ℝ) =ᵐ[volume] fun x => V x * toL2CLM u x := by
   rw [mulC0CLM_apply]
-  exact mulBoundedContLpCLM_ae V.toBCF (toL2CLM u)
+  filter_upwards [mulBoundedContLpCLM_ae V.toBCF
+    (castLpₗᵢ (𝕜 := ℝ) (volume_restrict_top E volume) (toL2CLM u))] with x hx
+  rw [coeFn_castLpₗᵢ, hx, coeFn_castLpₗᵢ, ZeroAtInftyContinuousMap.toBCF_apply]
 
 /-- The operator norm of `TauCeti.LaplacianH2Space.mulC0CLM V` is at most `‖V‖`. -/
 theorem opNorm_mulC0CLM_le (V : C₀(E, ℝ)) : ‖mulC0CLM (E := E) V‖ ≤ ‖V‖ := by
-  rw [mulC0CLM_def]
-  calc ‖(mulBoundedContLpCLM V.toBCF).comp (toL2CLM : LaplacianH2Space E →L[ℝ] _)‖
-      ≤ ‖mulBoundedContLpCLM (E := E) V.toBCF‖ * ‖(toL2CLM : LaplacianH2Space E →L[ℝ] _)‖ :=
-        ContinuousLinearMap.opNorm_comp_le _ _
-    _ ≤ ‖V.toBCF‖ * 1 :=
-        mul_le_mul (opNorm_mulBoundedContLpCLM_le V.toBCF) opNorm_toL2CLM_le
-          (norm_nonneg _) (norm_nonneg _)
-    _ = ‖V‖ := by
-        rw [mul_one, ZeroAtInftyContinuousMap.norm_toBCF_eq_norm]
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg V) fun u => ?_
+  rw [mulC0CLM_apply]
+  change ‖(castLpₗᵢ (𝕜 := ℝ) (volume_restrict_top E volume).symm) _‖ ≤ _
+  rw [LinearIsometryEquiv.norm_map]
+  calc ‖mulBoundedContLpCLM V.toBCF
+          (castLpₗᵢ (𝕜 := ℝ) (volume_restrict_top E volume) (toL2CLM u))‖
+      ≤ ‖V.toBCF‖ * ‖castLpₗᵢ (𝕜 := ℝ) (volume_restrict_top E volume) (toL2CLM u)‖ :=
+        norm_mulBoundedContLpCLM_apply_le V.toBCF _
+    _ = ‖V‖ * ‖toL2CLM u‖ := by
+        rw [ZeroAtInftyContinuousMap.norm_toBCF_eq_norm, LinearIsometryEquiv.norm_map]
+    _ ≤ ‖V‖ * ‖u‖ := mul_le_mul_of_nonneg_left (norm_toL2CLM_le u) (norm_nonneg V)
 
 /-- `mulC0CLM` is additive in the potential `V`. -/
 @[simp]
 theorem mulC0CLM_add (V W : C₀(E, ℝ)) :
     mulC0CLM (E := E) (V + W) = mulC0CLM V + mulC0CLM W := by
-  rw [mulC0CLM_def, mulC0CLM_def, mulC0CLM_def]
-  change (mulBoundedContLpCLM (V.toBCF + W.toBCF)).comp toL2CLM = _
-  rw [mulBoundedContLpCLM_add, ContinuousLinearMap.add_comp]
+  ext1 u
+  simp only [mulC0CLM_apply, add_apply]
+  change _ = (castLpₗᵢ (𝕜 := ℝ) (volume_restrict_top E volume).symm) _ +
+    (castLpₗᵢ (𝕜 := ℝ) (volume_restrict_top E volume).symm) _
+  rw [← map_add]
+  congr 1
+  change mulBoundedContLpCLM (V.toBCF + W.toBCF) _ = _
+  rw [mulBoundedContLpCLM_add, add_apply]
 
 /-- `mulC0CLM` preserves subtraction in the potential. -/
 @[simp]
 theorem mulC0CLM_sub (V W : C₀(E, ℝ)) :
     mulC0CLM (E := E) (V - W) = mulC0CLM V - mulC0CLM W := by
-  rw [mulC0CLM_def, mulC0CLM_def, mulC0CLM_def]
-  change (mulBoundedContLpCLM (V.toBCF - W.toBCF)).comp toL2CLM = _
-  rw [mulBoundedContLpCLM_sub, ContinuousLinearMap.sub_comp]
+  ext1 u
+  simp only [mulC0CLM_apply, sub_apply]
+  change _ = (castLpₗᵢ (𝕜 := ℝ) (volume_restrict_top E volume).symm) _ -
+    (castLpₗᵢ (𝕜 := ℝ) (volume_restrict_top E volume).symm) _
+  rw [← map_sub]
+  congr 1
+  change mulBoundedContLpCLM (V.toBCF - W.toBCF) _ = _
+  rw [mulBoundedContLpCLM_sub, sub_apply]
 
 /-- `mulC0CLM` is homogeneous in the potential. -/
 @[simp]
 theorem mulC0CLM_smul (c : ℝ) (V : C₀(E, ℝ)) :
     mulC0CLM (E := E) (c • V) = c • mulC0CLM V := by
-  rw [mulC0CLM_def, mulC0CLM_def]
-  change (mulBoundedContLpCLM (c • V.toBCF)).comp toL2CLM = _
-  rw [mulBoundedContLpCLM_smul, ContinuousLinearMap.smul_comp]
+  ext1 u
+  simp only [mulC0CLM_apply, smul_apply]
+  change _ = c • (castLpₗᵢ (𝕜 := ℝ) (volume_restrict_top E volume).symm) _
+  rw [← map_smul]
+  congr 1
+  change mulBoundedContLpCLM (c • V.toBCF) _ = _
+  rw [mulBoundedContLpCLM_smul, smul_apply]
 
 /-- Multiplication by the zero potential is `0`. -/
 @[simp]
 theorem mulC0CLM_zero : mulC0CLM (E := E) (0 : C₀(E, ℝ)) = 0 := by
-  rw [mulC0CLM_def]
-  change (mulBoundedContLpCLM (0 : E →ᵇ ℝ)).comp toL2CLM = 0
-  rw [mulBoundedContLpCLM_zero, ContinuousLinearMap.zero_comp]
+  ext1 u
+  rw [mulC0CLM_apply, zero_apply]
+  change (castLpₗᵢ (𝕜 := ℝ) (volume_restrict_top E volume).symm)
+    (mulBoundedContLpCLM (0 : E →ᵇ ℝ) _) = 0
+  rw [mulBoundedContLpCLM_zero, zero_apply, map_zero]
 
 /-! ### Rellich compactness for `C₀(E, ℝ)` potentials -/
 
@@ -599,8 +686,9 @@ private theorem exists_dilated_gaussian {t : ℝ} (ht : 0 < t) :
   have hΔψ : ((Δ ψ : 𝓢(E, ℝ)) : E → ℝ) = Δ (fun x : E => Real.exp (-t * ‖x‖ ^ 2)) := by
     ext x
     rw [SchwartzMap.laplacian_apply, hψ_coe]
-  exact exists_of_contDiff_memLp (hψ_coe ▸ ψ.smooth 2) (hψ_coe ▸ ψ.memLp 2 volume)
-    (hΔψ ▸ (Δ ψ).memLp 2 volume)
+  exact exists_of_contDiff_memLp (hψ_coe ▸ ψ.smooth 2)
+    (hψ_coe ▸ ψ.memLp 2 (by norm_num) volume)
+    (hΔψ ▸ (Δ ψ).memLp 2 (by norm_num) volume)
 
 private theorem norm_toL2CLM_gaussianH2_pos :
     0 < ‖toL2CLM (gaussianH2 (E := E))‖ :=
@@ -619,7 +707,7 @@ private theorem norm_laplacianCLM_gaussianH2_pos [Nontrivial E] :
       Δ g x = (4 * ‖x‖ ^ 2 - 2 * (finrank ℝ E : ℝ)) * Real.exp (-‖x‖ ^ 2) := by
     intro x
     change Δ (fun y : E => Real.exp (-‖y‖ ^ 2)) x = _
-    rw [hρ.laplacian_comp_norm_sq x]
+    rw [hρ.contDiffAt.laplacian_comp_norm_sq]
     have hd1 : deriv (fun r : ℝ => Real.exp (-r)) = fun r => -Real.exp (-r) := by
       ext r
       simpa using (((hasDerivAt_id r).neg).exp).deriv

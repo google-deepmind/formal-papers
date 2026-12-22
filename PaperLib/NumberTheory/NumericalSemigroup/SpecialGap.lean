@@ -40,6 +40,11 @@ finiteness for fixed genus, Frobenius number, or `(m, F)`; and concrete witnesse
   `AddSubmonoid.finite_setOf_isNumericalSemigroup_numericalFrobenius`,
   `AddSubmonoid.finite_setOf_isNumericalSemigroup_numericalMultiplicity_numericalFrobenius`:
   ratios, inverse pairs, and finiteness.
+
+## References
+
+* Mario Casas, José A. Madrid, J. C. Rosales, *Internal numerical semigroups*, arXiv:2608.19984
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -700,12 +705,12 @@ theorem mem_iff_sInf_modEq_le {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigrou
     x ∈ S ↔ sInf {s ∈ S | s ≡ x % n [MOD n]} ≤ x := by
   refine ⟨fun hx ↦ Nat.sInf_le ⟨hx, (Nat.mod_modEq x n).symm⟩, fun hle ↦ ?_⟩
   let w := ((hS.aperySetEquivFin hn hnpos).symm ⟨x % n, Nat.mod_lt x hnpos⟩ : ℕ)
-  have hw_ap := ((hS.aperySetEquivFin hn hnpos).symm ⟨x % n, Nat.mod_lt x hnpos⟩).2
+  have hw_ap := ((hS.aperySetEquivFin hn hnpos).symm ⟨x % n, Nat.mod_lt x hnpos⟩).property
   have hw_eq : w = sInf {s ∈ S | s ≡ x % n [MOD n]} :=
     IsNumericalSemigroup.aperySetEquivFin_symm_apply hS hn hnpos ⟨x % n, Nat.mod_lt x hnpos⟩
   have hw_mod : w ≡ x [MOD n] := by
     have hmod1 : w % n = (hS.aperySetEquivFin hn hnpos
-        ((hS.aperySetEquivFin hn hnpos).symm ⟨x % n, Nat.mod_lt x hnpos⟩)).1 := rfl
+        ((hS.aperySetEquivFin hn hnpos).symm ⟨x % n, Nat.mod_lt x hnpos⟩)).val := rfl
     rw [Equiv.apply_symm_apply] at hmod1; exact hmod1
   exact (mem_iff_aperySet_le hn hnpos x).mpr ⟨w, hw_ap, hw_mod, hw_eq.symm ▸ hle⟩
 
@@ -1082,7 +1087,7 @@ theorem finite_setOf_isNumericalSemigroup_numericalGenus (g : ℕ) :
   Set.Finite.of_finite_image ((Set.finite_lt_nat (2 * g)).powerset.subset <| by
     rintro _ ⟨S, ⟨hS, rfl⟩, rfl⟩ n hn
     exact lt_of_lt_of_le (numericalGaps_subset_Iio_numericalConductor hS hn)
-      (numericalConductor_le_two_mul_numericalGenus hS)) inj_numericalGaps.injOn
+      (numericalConductor_le_two_mul_numericalGenus S)) inj_numericalGaps.injOn
 
 /-- For every `F : ℤ`, there are only finitely many numerical semigroups with Frobenius number `F`.
 -/

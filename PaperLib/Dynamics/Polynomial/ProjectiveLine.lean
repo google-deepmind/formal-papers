@@ -4,7 +4,13 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import Mathlib.RingTheory.MvPolynomial.Tower
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Projective Line and Homogeneous Bivariate Polynomial Iterates
@@ -34,8 +40,8 @@ $\mathbb{P}^1(L)$ and $\mathbb{P}(L^2)$ with composition, iteration, and
   functoriality of projective evaluation, and surjectivity over algebraically closed fields.
 
 ## Source correspondence
-- Section `\label{sec:projective-line}`
-- Definition `\label{def:p1-projectivization}`: `P1`, `P1.instCoeTC`, `P1.instInhabited`,
+- Section
+- Definition: `P1`, `P1.instCoeTC`, `P1.instInhabited`,
   `P1.instNontrivial`, `P1.finite_injective`, `P1.finite_inj`, `P1.finite_ne_infty`,
   `P1.infty_ne_finite`, `P1.IsFinite`, `P1.isFinite_finite`, `P1.not_isFinite_infty`,
   `P1.isFinite_iff`, `P1.exists_isFinite`, `P1.exists_not_isFinite`, `P1.map`, `P1.map_finite`,
@@ -45,7 +51,7 @@ $\mathbb{P}^1(L)$ and $\mathbb{P}(L^2)$ with composition, iteration, and
   `P1.mkHom_toVec`, `P1.exists_smul_toVec_mkHom`, `P1.equivProjectivization`,
   `P1.equivProjectivization_apply`, `P1.equivProjectivization_symm_apply`,
   `P1.equivProjectivization_symm_mk`
-- Definition `\label{def:homogeneous-bivariate-iterates}`: `Nat.geomSumExp`, `Nat.geomSumExp_def`,
+- Definition: `Nat.geomSumExp`, `Nat.geomSumExp_def`,
   `Nat.geomSumExp_zero`, `Nat.geomSumExp_one`, `Nat.geomSumExp_succ`, `Nat.geomSumExp_succ'`,
   `MvPolynomial.mvComp`, `MvPolynomial.mvComp_def`, `MvPolynomial.aeval_mvComp`,
   `MvPolynomial.mvComp_assoc`, `MvPolynomial.map_mvComp`, `MvPolynomial.homIteratePair`,
@@ -64,7 +70,7 @@ $\mathbb{P}^1(L)$ and $\mathbb{P}(L^2)$ with composition, iteration, and
   `MvPolynomial.hasNoCommonProjRoot_iff_forall_p1`, `MvPolynomial.homEvalP1`,
   `MvPolynomial.homEvalP1_def`, `MvPolynomial.homEvalProjectivization`,
   `MvPolynomial.homEvalProjectivization_def`, `MvPolynomial.homEvalProjectivization_mk`
-- Proposition `\label{prop:homogeneous-iterates-properties}`:
+- Proposition:
   `MvPolynomial.IsHomogeneous.mvComp`, `MvPolynomial.aeval_scale_of_isHomogeneous`,
   `MvPolynomial.mvComp_C_mul_right`, `MvPolynomial.map_homIterateP`,
   `MvPolynomial.map_homIterateQ`, `MvPolynomial.isHomogeneous_homIterateP`,
@@ -797,10 +803,10 @@ noncomputable def homEvalProjectivization {P Q : MvPolynomial (Fin 2) R} {d : �
     (hP : P.IsHomogeneous d) (hQ : Q.IsHomogeneous d) (hPQ : HasNoCommonProjRoot L P Q) :
     Projectivization L (Fin 2 → L) → Projectivization L (Fin 2 → L) :=
   Projectivization.lift
-    (fun v ↦ Projectivization.mk L ![MvPolynomial.aeval v.1 P, MvPolynomial.aeval v.1 Q]
-      (hPQ.aeval_vec_ne_zero v.2))
+    (fun v ↦ Projectivization.mk L ![MvPolynomial.aeval v.val P, MvPolynomial.aeval v.val Q]
+      (hPQ.aeval_vec_ne_zero v.property))
     (fun a b t hab ↦ by
-      have ht : t ≠ 0 := fun ht0 ↦ a.2 (by simp [hab, ht0])
+      have ht : t ≠ 0 := fun ht0 ↦ a.property (by simp [hab, ht0])
       refine (Projectivization.mk_eq_mk_iff L _ _ _ _).mpr
         ⟨Units.mk0 (t ^ d) (pow_ne_zero d ht), ?_⟩
       ext i; fin_cases i <;>

@@ -37,6 +37,11 @@ Two foundational tools for nonsmooth convex optimization:
   `abs_sub_le_of_forall_exists_mem_hilbertSubdiff`,
   `mem_hilbertSubdiff_convexMcShaneExtension_iff_of_mem`.
 - **Quadratic pushback lemma**: `quadratic_pushback_le`, `eq_of_isMinOn_add_mul_norm_sq`.
+
+## References
+
+* Kamiar Asgari, Michael J. Neely, *Nonsmooth Projection-Free Optimization with Functional
+  Constraints*, arXiv:2311.11180 (2023) (source licensed under CC BY 4.0).
 -/
 
 open Set

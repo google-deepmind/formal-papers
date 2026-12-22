@@ -81,6 +81,8 @@ approximation operators parameterized by a triangular norm and a fuzzy implicati
   ISBN 3-540-10111-X.
 * B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed., Cambridge
   University Press, 2002, `doi:10.1017/CBO9780511809088`, ISBN 0-521-78451-4.
+* Dávid Gégény, Sándor Radeleczki, *On the lattice of fuzzy rough sets*, arXiv:2309.04280 (2023)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

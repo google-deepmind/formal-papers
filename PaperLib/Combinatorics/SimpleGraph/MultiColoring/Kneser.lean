@@ -75,6 +75,11 @@ principal unconditionally settled parameter regimes of Stahl's conjecture:
   `SimpleGraph.multiChromaticNumber_kneserGraph_sub`,
   `SimpleGraph.multiChromaticNumber_kneserGraph_two`,
   `SimpleGraph.multiChromaticNumber_kneserGraph_three`.
+
+## References
+
+* Jan van den Heuvel, Xinyi Xu, *Multi-Colouring of Kneser Graphs: Notes on Stahl's Conjecture*,
+  arXiv:2407.05730 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,72 +106,74 @@ private def stahlRawImg {n k : ℕ} (hk : 2 ≤ k) (hn : k + 1 ≤ n)
     (S : {s : Finset (Fin n) // s.card = k}) : Finset (Fin n) :=
   let top1 : Fin n := ⟨n - 2, by omega⟩
   let top2 : Fin n := ⟨n - 1, by omega⟩
-  if top1 ∈ S.1 ∧ top2 ∈ S.1 then
-    have hne : (Finset.univ \ S.1).Nonempty := Finset.card_pos.mp <| by
-      rw [Finset.card_sdiff_of_subset (Finset.subset_univ S.1), Finset.card_univ, Fintype.card_fin,
-        S.2]
+  if top1 ∈ S.val ∧ top2 ∈ S.val then
+    have hne : (Finset.univ \ S.val).Nonempty := Finset.card_pos.mp <| by
+      rw [Finset.card_sdiff_of_subset
+          (Finset.subset_univ S.val), Finset.card_univ, Fintype.card_fin,
+        S.property]
       omega
-    insert ((Finset.univ \ S.1).max' hne) ((S.1.erase top1).erase top2)
+    insert ((Finset.univ \ S.val).max' hne) ((S.val.erase top1).erase top2)
   else
-    S.1.erase (S.1.max' (Finset.card_pos.mp (by have := S.2; omega)))
+    S.val.erase (S.val.max' (Finset.card_pos.mp (by have := S.property; omega)))
 
 private lemma stahlRawImg_spec {n k : ℕ} (hk : 2 ≤ k) (hn : k + 1 ≤ n)
     (S : {s : Finset (Fin n) // s.card = k}) :
-    (stahlRawImg hk hn S).card = k - 1 ∧ ∀ y ∈ stahlRawImg hk hn S, y.1 < n - 2 := by
+    (stahlRawImg hk hn S).card = k - 1 ∧ ∀ y ∈ stahlRawImg hk hn S, y.val < n - 2 := by
   dsimp only [stahlRawImg]
   split_ifs with htop
   · set top1 : Fin n := ⟨n - 2, by omega⟩
     set top2 : Fin n := ⟨n - 1, by omega⟩
-    have hne : (Finset.univ \ S.1).Nonempty := Finset.card_pos.mp <| by
-      rw [Finset.card_sdiff_of_subset (Finset.subset_univ S.1), Finset.card_univ, Fintype.card_fin,
-        S.2]
+    have hne : (Finset.univ \ S.val).Nonempty := Finset.card_pos.mp <| by
+      rw [Finset.card_sdiff_of_subset
+          (Finset.subset_univ S.val), Finset.card_univ, Fintype.card_fin,
+        S.property]
       omega
-    set x := (Finset.univ \ S.1).max' hne
-    have hx_not : x ∉ S.1 := (Finset.mem_sdiff.mp (Finset.max'_mem _ hne)).2
+    set x := (Finset.univ \ S.val).max' hne
+    have hx_not : x ∉ S.val := (Finset.mem_sdiff.mp (Finset.max'_mem _ hne)).2
     have h12 : top2 ≠ top1 := fun h ↦ by
       have hv := congrArg Fin.val h; dsimp only [top1, top2] at hv; omega
-    have htop2_er : top2 ∈ S.1.erase top1 := Finset.mem_erase.mpr ⟨h12, htop.2⟩
-    have hx_er : x ∉ (S.1.erase top1).erase top2 := fun hx ↦
+    have htop2_er : top2 ∈ S.val.erase top1 := Finset.mem_erase.mpr ⟨h12, htop.2⟩
+    have hx_er : x ∉ (S.val.erase top1).erase top2 := fun hx ↦
       hx_not (Finset.erase_subset _ _ (Finset.erase_subset _ _ hx))
     refine ⟨?_, fun y hy ↦ ?_⟩
     · rw [Finset.card_insert_of_notMem hx_er, Finset.card_erase_of_mem htop2_er,
-        Finset.card_erase_of_mem htop.1, S.2]
+        Finset.card_erase_of_mem htop.1, S.property]
       omega
     · rcases Finset.mem_insert.mp hy with rfl | hy
-      · have hx1 : x.1 ≠ n - 2 := fun h ↦ hx_not ((Fin.ext h : x = top1) ▸ htop.1)
-        have hx2 : x.1 ≠ n - 1 := fun h ↦ hx_not ((Fin.ext h : x = top2) ▸ htop.2)
+      · have hx1 : x.val ≠ n - 2 := fun h ↦ hx_not ((Fin.ext h : x = top1) ▸ htop.1)
+        have hx2 : x.val ≠ n - 1 := fun h ↦ hx_not ((Fin.ext h : x = top2) ▸ htop.2)
         have hlt := x.isLt; omega
       · obtain ⟨hy2, hy'⟩ := Finset.mem_erase.mp hy
         obtain ⟨hy1, _⟩ := Finset.mem_erase.mp hy'
-        have hv1 : y.1 ≠ n - 2 := fun h ↦ hy1 (Fin.ext h)
-        have hv2 : y.1 ≠ n - 1 := fun h ↦ hy2 (Fin.ext h)
+        have hv1 : y.val ≠ n - 2 := fun h ↦ hy1 (Fin.ext h)
+        have hv2 : y.val ≠ n - 1 := fun h ↦ hy2 (Fin.ext h)
         have hlt := y.isLt; omega
-  · have hSne : S.1.Nonempty := Finset.card_pos.mp (by have := S.2; omega)
-    set m := S.1.max' hSne
-    have hm : m ∈ S.1 := Finset.max'_mem S.1 hSne
-    refine ⟨by rw [Finset.card_erase_of_mem hm, S.2], fun y hy ↦ ?_⟩
+  · have hSne : S.val.Nonempty := Finset.card_pos.mp (by have := S.property; omega)
+    set m := S.val.max' hSne
+    have hm : m ∈ S.val := Finset.max'_mem S.val hSne
+    refine ⟨by rw [Finset.card_erase_of_mem hm, S.property], fun y hy ↦ ?_⟩
     rw [Finset.mem_erase] at hy
-    have hlt_ym : y < m := lt_of_le_of_ne (Finset.le_max' S.1 y hy.2) hy.1
-    have hv_lt : y.1 < m.1 := hlt_ym
-    have hm_lt : m.1 < n := m.isLt
+    have hlt_ym : y < m := lt_of_le_of_ne (Finset.le_max' S.val y hy.2) hy.1
+    have hv_lt : y.val < m.val := hlt_ym
+    have hm_lt : m.val < n := m.isLt
     by_contra! hge
     exact htop ⟨(Fin.ext (by dsimp only; omega) : y = ⟨n - 2, by omega⟩) ▸ hy.2,
       (Fin.ext (by dsimp only; omega) : m = ⟨n - 1, by omega⟩) ▸ hm⟩
 
 private lemma stahlRawImg_disjoint_mixed {n k : ℕ} (hk : 2 ≤ k)
-    {S₁ S₂ : {s : Finset (Fin n) // s.card = k}} (hdisj : Disjoint S₁.1 S₂.1)
-    (hne : (Finset.univ \ S₁.1).Nonempty) (top1 top2 : Fin n) :
-    Disjoint (insert ((Finset.univ \ S₁.1).max' hne) ((S₁.1.erase top1).erase top2))
-      (S₂.1.erase (S₂.1.max' (Finset.card_pos.mp (by have := S₂.2; omega)))) := by
-  set x := (Finset.univ \ S₁.1).max' hne
-  have hS₂ne : S₂.1.Nonempty := Finset.card_pos.mp (by have := S₂.2; omega)
-  set m₂ := S₂.1.max' hS₂ne
-  have hm₂_mem : m₂ ∈ Finset.univ \ S₁.1 := Finset.mem_sdiff.mpr
-    ⟨Finset.mem_univ m₂, Finset.disjoint_right.mp hdisj (Finset.max'_mem S₂.1 hS₂ne)⟩
-  have hm₂_le_x : m₂ ≤ x := Finset.le_max' (Finset.univ \ S₁.1) m₂ hm₂_mem
+    {S₁ S₂ : {s : Finset (Fin n) // s.card = k}} (hdisj : Disjoint S₁.val S₂.val)
+    (hne : (Finset.univ \ S₁.val).Nonempty) (top1 top2 : Fin n) :
+    Disjoint (insert ((Finset.univ \ S₁.val).max' hne) ((S₁.val.erase top1).erase top2))
+      (S₂.val.erase (S₂.val.max' (Finset.card_pos.mp (by have := S₂.property; omega)))) := by
+  set x := (Finset.univ \ S₁.val).max' hne
+  have hS₂ne : S₂.val.Nonempty := Finset.card_pos.mp (by have := S₂.property; omega)
+  set m₂ := S₂.val.max' hS₂ne
+  have hm₂_mem : m₂ ∈ Finset.univ \ S₁.val := Finset.mem_sdiff.mpr
+    ⟨Finset.mem_univ m₂, Finset.disjoint_right.mp hdisj (Finset.max'_mem S₂.val hS₂ne)⟩
+  have hm₂_le_x : m₂ ≤ x := Finset.le_max' (Finset.univ \ S₁.val) m₂ hm₂_mem
   refine Finset.disjoint_left.mpr fun z hz₁ hz₂ ↦ ?_
   obtain ⟨hzm₂, hzS₂⟩ := Finset.mem_erase.mp hz₂
-  have hz_lt_x : z < x := (lt_of_le_of_ne (Finset.le_max' S₂.1 z hzS₂) hzm₂).trans_le hm₂_le_x
+  have hz_lt_x : z < x := (lt_of_le_of_ne (Finset.le_max' S₂.val z hzS₂) hzm₂).trans_le hm₂_le_x
   rcases Finset.mem_insert.mp hz₁ with rfl | hz₁'
   · exact lt_irrefl _ hz_lt_x
   · exact Finset.disjoint_left.mp hdisj
@@ -175,13 +182,13 @@ private lemma stahlRawImg_disjoint_mixed {n k : ℕ} (hk : 2 ≤ k)
 private noncomputable def stahlVertex {n k : ℕ} (hk : 2 ≤ k) (hn : k + 1 ≤ n)
     (S : {s : Finset (Fin n) // s.card = k}) : {t : Finset (Fin (n - 2)) // t.card = k - 1} :=
   let ι : Fin (n - 2) ↪ Fin n :=
-    ⟨fun j ↦ ⟨j.1, by omega⟩, fun a b h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩
+    ⟨fun j ↦ ⟨j.val, by omega⟩, fun a b h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩
   ⟨(stahlRawImg hk hn S).preimage ι ι.injective.injOn, by
     obtain ⟨hcard, hmem⟩ := stahlRawImg_spec hk hn S
     have hmap : ((stahlRawImg hk hn S).preimage ι ι.injective.injOn).map ι =
         stahlRawImg hk hn S := by
       ext y; simp only [Finset.mem_map, Finset.mem_preimage]
-      exact ⟨fun ⟨j, hj, hjy⟩ ↦ hjy ▸ hj, fun hy ↦ ⟨⟨y.1, hmem y hy⟩, hy, rfl⟩⟩
+      exact ⟨fun ⟨j, hj, hjy⟩ ↦ hjy ▸ hj, fun hy ↦ ⟨⟨y.val, hmem y hy⟩, hy, rfl⟩⟩
     rw [← Finset.card_map ι, hmap, hcard]⟩
 
 /-- **Stahl's Kneser reduction homomorphism** (Stahl, 1976): for `2 ≤ k` and `n ≠ k`, there is a
@@ -190,16 +197,16 @@ noncomputable def kneserGraphHomSubTwo {n k : ℕ} (hk : 2 ≤ k) (hnk : n ≠ k
     kneserGraph (Fin n) k →g kneserGraph (Fin (n - 2)) (k - 1) :=
   if hlt : n < k then
     { toFun := fun S ↦ False.elim <| by
-        have hle : S.1.card ≤ n := by simpa using S.1.card_le_univ
-        have hcard := S.2; omega
+        have hle : S.val.card ≤ n := by simpa using S.val.card_le_univ
+        have hcard := S.property; omega
       map_rel' := fun {S _} _ ↦ False.elim <| by
-        have hle : S.1.card ≤ n := by simpa using S.1.card_le_univ
-        have hcard := S.2; omega }
+        have hle : S.val.card ≤ n := by simpa using S.val.card_le_univ
+        have hcard := S.property; omega }
   else
     let hn : k + 1 ≤ n := by omega
     { toFun := stahlVertex hk hn
       map_rel' := fun {S₁ S₂} hadj ↦ by
-        have hdisj : Disjoint S₁.1 S₂.1 := hadj.2
+        have hdisj : Disjoint S₁.val S₂.val := hadj.2
         refine (kneserGraph_adj_iff_disjoint (by omega : 1 ≤ k - 1)
           (stahlVertex hk hn S₁) (stahlVertex hk hn S₂)).mpr ?_
         refine Finset.disjoint_left.mpr fun j hj₁ hj₂ ↦ ?_
@@ -220,8 +227,8 @@ theorem isEmpty_hom_kneserGraph_self_sub_two {k : ℕ} (hk : 2 ≤ k) :
     IsEmpty (kneserGraph (Fin k) k →g kneserGraph (Fin (k - 2)) (k - 1)) := by
   refine ⟨fun f ↦ ?_⟩
   let u : {s : Finset (Fin k) // s.card = k} := ⟨Finset.univ, by simp⟩
-  have hle : (f u).1.card ≤ k - 2 := by simpa using (f u).1.card_le_univ
-  have hcard : (f u).1.card = k - 1 := (f u).2
+  have hle : (f u).val.card ≤ k - 2 := by simpa using (f u).val.card_le_univ
+  have hcard : (f u).val.card = k - 1 := (f u).property
   omega
 
 /-- If `G` is `(n, k)`-colorable with `2 ≤ k` and `n ≠ k`, then `G` is
@@ -302,15 +309,15 @@ one edge. -/
 theorem kneserGraph_exists_adj {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ n) :
     ∃ u v, (kneserGraph (Fin n) k).Adj u v := by
   let emb₁ : Fin k ↪ Fin n :=
-    ⟨fun i ↦ ⟨i.1, by omega⟩, fun a b h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩
+    ⟨fun i ↦ ⟨i.val, by omega⟩, fun a b h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩
   let emb₂ : Fin k ↪ Fin n :=
-    ⟨fun i ↦ ⟨k + i.1, by omega⟩, fun a b h ↦ by
-      have hv : k + a.1 = k + b.1 := congrArg Fin.val h; exact Fin.ext (by omega)⟩
+    ⟨fun i ↦ ⟨k + i.val, by omega⟩, fun a b h ↦ by
+      have hv : k + a.val = k + b.val := congrArg Fin.val h; exact Fin.ext (by omega)⟩
   refine ⟨⟨Finset.univ.map emb₁, by simp⟩, ⟨Finset.univ.map emb₂, by simp⟩, ?_⟩
   refine (kneserGraph_adj_iff_disjoint hk _ _).mpr (Finset.disjoint_left.mpr fun x hx₁ hx₂ ↦ ?_)
   obtain ⟨i₁, _, rfl⟩ := Finset.mem_map.mp hx₁
   obtain ⟨i₂, _, heq⟩ := Finset.mem_map.mp hx₂
-  have hv : k + i₂.1 = i₁.1 := congrArg Fin.val heq
+  have hv : k + i₂.val = i₁.val := congrArg Fin.val heq
   omega
 
 /-- **Reduction of Stahl's conjecture to the maximal remainder `r = k - 1`**: if
@@ -561,7 +568,7 @@ theorem multiColorable_kneserGraph_pred_of_lt_card_isStarFamily {n k x b q : ℕ
   rcases Nat.eq_zero_or_pos q with rfl | hq
   · let emb : Fin (n - 1) ↪ Fin n := Fin.castLEEmb (by omega)
     let f : kneserGraph (Fin (n - 1)) k →g kneserGraph (Fin n) k :=
-      { toFun := fun s ↦ ⟨s.1.map emb, by simp [s.2]⟩
+      { toFun := fun s ↦ ⟨s.val.map emb, by simp [s.property]⟩
         map_rel' := fun {s₁ s₂} hadj ↦ (kneserGraph_adj_iff_disjoint hk _ _).mpr <|
           (Finset.disjoint_map emb).mpr ((kneserGraph_adj_iff_disjoint hk s₁ s₂).mp hadj) }
     exact ⟨C.comap f⟩
@@ -585,14 +592,14 @@ theorem multiColorable_kneserGraph_pred_of_lt_card_isStarFamily {n k x b q : ℕ
     obtain ⟨i₀, hi₀⟩ := hex
     obtain ⟨R, hR_sub, hR_card⟩ := Finset.exists_subset_card_eq hi₀
     let emb : Fin (n - 1) ↪ Fin n :=
-      ⟨fun j ↦ ⟨if j.1 < i₀.1 then j.1 else j.1 + 1, by split_ifs <;> omega⟩,
+      ⟨fun j ↦ ⟨if j.val < i₀.val then j.val else j.val + 1, by split_ifs <;> omega⟩,
         fun j₁ j₂ h ↦ by
-          have hv : (if j₁.1 < i₀.1 then j₁.1 else j₁.1 + 1) =
-              if j₂.1 < i₀.1 then j₂.1 else j₂.1 + 1 := congrArg Fin.val h
+          have hv : (if j₁.val < i₀.val then j₁.val else j₁.val + 1) =
+              if j₂.val < i₀.val then j₂.val else j₂.val + 1 := congrArg Fin.val h
           split_ifs at hv <;> exact Fin.ext (by omega)⟩
     have hemb_ne : ∀ j : Fin (n - 1), emb j ≠ i₀ := by
       intro j h
-      have hv : (if j.1 < i₀.1 then j.1 else j.1 + 1) = i₀.1 := congrArg Fin.val h
+      have hv : (if j.val < i₀.val then j.val else j.val + 1) = i₀.val := congrArg Fin.val h
       split_ifs at hv <;> omega
     let f := (kneserGraphMap emb k).toHom
     let C' := C.comap f
@@ -601,10 +608,10 @@ theorem multiColorable_kneserGraph_pred_of_lt_card_isStarFamily {n k x b q : ℕ
       Finset.mem_sdiff.mpr ⟨Finset.mem_univ a, fun haR ↦ by
         have ha_fib := Finset.mem_filter.mp (hR_sub haR)
         obtain ⟨j, _, hj⟩ := Finset.mem_map.mp <|
-          ha_fib.2 ▸ hcenter_mem ha_fib.1 (mem_kneserColorClassFamily.mpr ⟨(f s).2, ha⟩)
+          ha_fib.2 ▸ hcenter_mem ha_fib.1 (mem_kneserColorClassFamily.mpr ⟨(f s).property, ha⟩)
         exact hemb_ne j hj⟩
     let S_U (s : {s : Finset (Fin (n - 1)) // s.card = k}) : Finset U :=
-      U.attach.filter (fun u ↦ u.1 ∈ C' s)
+      U.attach.filter (fun u ↦ u.val ∈ C' s)
     have hmap_U (s : {s : Finset (Fin (n - 1)) // s.card = k}) :
         (S_U s).map (Function.Embedding.subtype _) = C' s := by
       ext a; simp only [S_U, Finset.mem_map, Finset.mem_filter, Finset.mem_attach, true_and,
@@ -752,18 +759,18 @@ theorem multiChromaticNumber_kneserGraph_one (n q : ℕ) :
 theorem colorable_two_kneserGraph_two_mul {k : ℕ} (hk : 1 ≤ k) :
     (kneserGraph (Fin (2 * k)) k).Colorable 2 := by
   let z₀ : Fin (2 * k) := ⟨0, by omega⟩
-  refine ⟨Coloring.mk (fun s ↦ if z₀ ∈ s.1 then 0 else 1) fun {s t} hadj heq ↦ ?_⟩
-  have hdisj : Disjoint s.1 t.1 := hadj.2
-  by_cases hs : z₀ ∈ s.1 <;> by_cases ht : z₀ ∈ t.1 <;> simp only [hs, ht, ↓reduceIte] at heq
+  refine ⟨Coloring.mk (fun s ↦ if z₀ ∈ s.val then 0 else 1) fun {s t} hadj heq ↦ ?_⟩
+  have hdisj : Disjoint s.val t.val := hadj.2
+  by_cases hs : z₀ ∈ s.val <;> by_cases ht : z₀ ∈ t.val <;> simp only [hs, ht, ↓reduceIte] at heq
   · exact Finset.disjoint_left.mp hdisj hs ht
   · exact absurd heq (by decide)
   · exact absurd heq (by decide)
-  · have hsub : s.1 ∪ t.1 ⊆ (Finset.univ : Finset (Fin (2 * k))).erase z₀ :=
+  · have hsub : s.val ∪ t.val ⊆ (Finset.univ : Finset (Fin (2 * k))).erase z₀ :=
       Finset.union_subset
         (fun x hx ↦ Finset.mem_erase.mpr ⟨fun h ↦ hs (h ▸ hx), Finset.mem_univ x⟩)
         (fun x hx ↦ Finset.mem_erase.mpr ⟨fun h ↦ ht (h ▸ hx), Finset.mem_univ x⟩)
     have hcard_le := Finset.card_le_card hsub
-    rw [Finset.card_union_of_disjoint hdisj, s.2, t.2,
+    rw [Finset.card_union_of_disjoint hdisj, s.property, t.property,
       Finset.card_erase_of_mem (Finset.mem_univ z₀), Finset.card_univ, Fintype.card_fin] at hcard_le
     omega
 

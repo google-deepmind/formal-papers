@@ -30,6 +30,11 @@ $P_k \le \mathrm{GL}_n(K)$ with block-$2\times 2$ Levi projections.
   `isIrreducible_minimalParabolic`, `minimalParabolicToGL2`, `gl2ToMinimalParabolic`,
   `minimalParabolicToGL2_mem_gl2Borel_iff`.
 * Witnesses: `exists_isIrreducible_glTwo_rat`, `minimalParabolic_finTwo_eq_top`.
+
+## References
+
+* Mark Colarusso, Sam Evens, *Orbits on a product of two flags and a line and the Bruhat Order,
+  I*, arXiv:2502.10912 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -431,26 +436,29 @@ end Block2Helpers
 def minimalParabolicToGL2 (n : ℕ) (K : Type*) [Field K] (k : Fin (n - 1)) :
     minimalParabolic n K k →* GL (Fin 2) K where
   toFun g :=
-    { val := block2 k (g.1 : Matrix (Fin n) (Fin n) K)
-      inv := block2 k ((g⁻¹).1 : Matrix (Fin n) (Fin n) K)
+    { val := block2 k (g.val : Matrix (Fin n) (Fin n) K)
+      inv := block2 k ((g⁻¹).val : Matrix (Fin n) (Fin n) K)
       val_inv := by
-        rw [← block2_mul k g.2 g⁻¹.2]
-        have hmul : (g.1 : Matrix (Fin n) (Fin n) K) * ((g⁻¹).1 : Matrix (Fin n) (Fin n) K) = 1 :=
-          g.1.val_inv
+        rw [← block2_mul k g.property g⁻¹.property]
+        have hmul : (g.val : Matrix (Fin n) (Fin n) K) * ((g⁻¹).val : Matrix (Fin n)
+            (Fin n) K) = 1 :=
+          g.val.val_inv
         rw [hmul, block2_one]
       inv_val := by
-        rw [← block2_mul k g⁻¹.2 g.2]
-        have hmul : ((g⁻¹).1 : Matrix (Fin n) (Fin n) K) * (g.1 : Matrix (Fin n) (Fin n) K) = 1 :=
-          g.1.inv_val
+        rw [← block2_mul k g⁻¹.property g.property]
+        have hmul : ((g⁻¹).val : Matrix (Fin n) (Fin n) K) * (g.val : Matrix (Fin n)
+            (Fin n) K) = 1 :=
+          g.val.inv_val
         rw [hmul, block2_one] }
   map_one' := Units.ext (block2_one k)
-  map_mul' g h := Units.ext (block2_mul k g.2 h.2)
+  map_mul' g h := Units.ext (block2_mul k g.property h.property)
 
 /-- Entrywise evaluation of `Matrix.GeneralLinearGroup.minimalParabolicToGL2`. -/
 @[simp, grind =] theorem minimalParabolicToGL2_apply {n : ℕ} {K : Type*} [Field K] (k : Fin (n - 1))
     (g : minimalParabolic n K k) (i j : Fin 2) :
     (minimalParabolicToGL2 n K k g : Matrix (Fin 2) (Fin 2) K) i j =
-      (g.1 : Matrix (Fin n) (Fin n) K) (if i = 0 then ⟨k.val, by omega⟩ else ⟨k.val + 1, by omega⟩)
+      (g.val : Matrix (Fin n) (Fin n) K) (if i =
+          0 then ⟨k.val, by omega⟩ else ⟨k.val + 1, by omega⟩)
         (if j = 0 then ⟨k.val, by omega⟩ else ⟨k.val + 1, by omega⟩) := by
   fin_cases i <;> fin_cases j <;> rfl
 
@@ -549,9 +557,9 @@ theorem minimalParabolicToGL2_mem_gl2Borel_iff {n : ℕ} {K : Type*} [Field K]
   simp only [minimalParabolicToGL2_apply, Fin.one_eq_zero_iff, Nat.reduceEqDiff, ↓reduceIte]
   refine ⟨fun h10 r c hcr ↦ ?_, fun hup ↦ hup (Fin.lt_def.2 (by simp))⟩
   by_cases hrc : r.val = k.val + 1 ∧ c.val = k.val
-  · exact (congr (congrArg (g.1 : Matrix (Fin n) (Fin n) K) (Fin.ext hrc.1))
+  · exact (congr (congrArg (g.val : Matrix (Fin n) (Fin n) K) (Fin.ext hrc.1))
       (Fin.ext hrc.2)).trans h10
-  · exact mem_minimalParabolic_iff.1 g.2 r c hcr hrc
+  · exact mem_minimalParabolic_iff.1 g.property r c hcr hrc
 
 end MinimalParabolic
 

@@ -56,6 +56,11 @@ axioms:
 - `LocallyConvex.isTopNormalCone_real`,
   `LocallyConvex.exists_partialOrder_not_isTopNormalCone_prod_real`: positive and negative
   separation witnesses on `ℝ` and `ℝ × ℝ`.
+
+## References
+
+* Eduard Emelyanov, Svetlana Gorokhova, *On automatic continuity of operators from ordered to
+  topological vector spaces*, arXiv:2601.00283 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

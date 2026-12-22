@@ -58,6 +58,11 @@ function (`Computability.zeroOnePermCount`), proves unconditional `#P`-membershi
   `Computability.zeroOnePermCount_zeroOneMatId`,
   `Computability.zeroOnePermCount_zeroOneMatAllOnes`,
   `Computability.zeroOnePermCount_zeroOneMatZero`, `Computability.zeroOneMat_two_witnesses`.
+
+## References
+
+* Peter Kagey, *Ranking and Unranking Restricted Permutations*, arXiv:2210.17021 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1021,34 +1026,34 @@ private lemma zeroOneMatBits_length (M : ZeroOneMat) : (zeroOneMatBits M).length
 
 private lemma flatMap_finRange_getElem {n : ℕ} (f : Fin n → List Bool)
     (hlen : ∀ i : Fin n, (f i).length = n) (i j : Fin n) :
-    ((List.finRange n).flatMap f)[i.1 * n + j.1]'(by
+    ((List.finRange n).flatMap f)[i.val * n + j.val]'(by
         rw [List.length_flatMap, List.map_congr_left (fun a _ ↦ hlen a), List.map_const',
-          List.length_finRange, List.sum_replicate, smul_eq_mul]; nlinarith [i.2, j.2]) =
-      (f i)[j.1]'(by rw [hlen i]; exact j.2) := by
+          List.length_finRange, List.sum_replicate, smul_eq_mul]; nlinarith [i.isLt, j.isLt]) =
+      (f i)[j.val]'(by rw [hlen i]; exact j.isLt) := by
   have haux : ∀ (L : List (Fin n)) (k : ℕ) (hk : k < L.length),
-      (L.flatMap f)[k * n + j.1]'(by
+      (L.flatMap f)[k * n + j.val]'(by
           rw [List.length_flatMap, List.map_congr_left (fun a _ ↦ hlen a), List.map_const',
-            List.sum_replicate, smul_eq_mul]; nlinarith [j.2]) =
-        (f (L[k]'hk))[j.1]'(by rw [hlen]; exact j.2) := by
+            List.sum_replicate, smul_eq_mul]; nlinarith [j.isLt]) =
+        (f (L[k]'hk))[j.val]'(by rw [hlen]; exact j.isLt) := by
     intro L; induction L with
     | nil => intro _ hk; cases hk
     | cons a as ih =>
       intro k hk; cases k with
       | zero =>
         simp only [List.flatMap_cons, zero_mul, zero_add, List.getElem_cons_zero]
-        rw [List.getElem_append_left (by rw [hlen]; exact j.2)]
+        rw [List.getElem_append_left (by rw [hlen]; exact j.isLt)]
       | succ k =>
         simp only [List.flatMap_cons, List.getElem_cons_succ]
         rw [List.getElem_append_right (by rw [hlen]; nlinarith)]
-        have hsub : (k + 1) * n + j.1 - (f a).length = k * n + j.1 := by
+        have hsub : (k + 1) * n + j.val - (f a).length = k * n + j.val := by
           rw [hlen, Nat.add_one_mul]; omega
         simp only [hsub]; exact ih k (Nat.lt_of_succ_lt_succ hk)
-  simpa using haux (List.finRange n) i.1 (by simp)
+  simpa using haux (List.finRange n) i.val (by simp)
 
 private lemma zeroOneMatBits_getD (M : ZeroOneMat) (i j : Fin M.1) :
-    (zeroOneMatBits M).getD (i.1 * M.1 + j.1) false = M.2 i j := by
-  have hidx : i.1 * M.1 + j.1 < (zeroOneMatBits M).length := by
-    rw [zeroOneMatBits_length]; nlinarith [i.2, j.2]
+    (zeroOneMatBits M).getD (i.val * M.1 + j.val) false = M.2 i j := by
+  have hidx : i.val * M.1 + j.val < (zeroOneMatBits M).length := by
+    rw [zeroOneMatBits_length]; nlinarith [i.isLt, j.isLt]
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hidx]
   simpa [zeroOneMatBits] using
     flatMap_finRange_getElem (fun a ↦ (List.finRange M.1).map fun b ↦ M.2 a b)
@@ -1069,7 +1074,8 @@ theorem encodeZeroOneMatrix_injective : Function.Injective encodeZeroOneMatrix :
     simpa [encodeProdList_apply, List.filterMap_append, List.filterMap_map,
       Function.comp_def] using congrArg (List.filterMap Sum.getRight?) hswap
   refine ZeroOneMat.ext hn fun i j ↦ ?_
-  have hidx : i.1 * M₁.1 + j.1 = (Fin.cast hn i).1 * M₂.1 + (Fin.cast hn j).1 := by simp [hn]
+  have hidx : i.val * M₁.1 + j.val = (Fin.cast hn i).val * M₂.1 + (Fin.cast hn j).val := by
+      simp [hn]
   rw [← zeroOneMatBits_getD M₁ i j, ← zeroOneMatBits_getD M₂ (Fin.cast hn i) (Fin.cast hn j),
     hbits, hidx]
 
@@ -1159,11 +1165,12 @@ private lemma permVerifier_eq_true_iff (M : ZeroOneMat) (w : List Bool) :
     · exact Or.inl (Bool.eq_false_iff.mpr hw)
 
 private lemma existsUnique_fin_of_filter_range_eq_one {n : ℕ} {P : ℕ → Bool}
-    (h : ((List.range n).filter P).length = 1) : ∃! k : Fin n, P k.1 = true := by
+    (h : ((List.range n).filter P).length = 1) : ∃! k : Fin n, P k.val = true := by
   obtain ⟨a, ha⟩ := List.length_eq_one_iff.mp h
   obtain ⟨harn, hPa⟩ := List.mem_filter.mp (by rw [ha]; simp : a ∈ (List.range n).filter P)
   refine ⟨⟨a, List.mem_range.mp harn⟩, hPa, fun k hk ↦ ?_⟩
-  have hkmem : k.1 ∈ (List.range n).filter P := List.mem_filter.mpr ⟨List.mem_range.mpr k.2, hk⟩
+  have hkmem : k.val ∈ (List.range n).filter P :=
+      List.mem_filter.mpr ⟨List.mem_range.mpr k.isLt, hk⟩
   rw [ha, List.mem_singleton] at hkmem; exact Fin.ext hkmem
 
 private lemma length_filter_range_eq_one {n k : ℕ} (hk : k < n) :
@@ -1188,9 +1195,9 @@ private lemma permToBits_length {n : ℕ} (σ : Equiv.Perm (Fin n)) :
   simp [permToBits, List.length_flatMap, List.sum_replicate]
 
 private lemma permToBits_getD {n : ℕ} (σ : Equiv.Perm (Fin n)) (i j : Fin n) :
-    (permToBits σ).getD (i.1 * n + j.1) false = decide (σ j = i) := by
-  have hidx : i.1 * n + j.1 < (permToBits σ).length := by
-    rw [permToBits_length]; nlinarith [i.2, j.2]
+    (permToBits σ).getD (i.val * n + j.val) false = decide (σ j = i) := by
+  have hidx : i.val * n + j.val < (permToBits σ).length := by
+    rw [permToBits_length]; nlinarith [i.isLt, j.isLt]
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hidx]
   simpa [permToBits] using
     flatMap_finRange_getElem (fun a ↦ (List.finRange n).map fun b ↦ decide (σ b = a))
@@ -1201,58 +1208,60 @@ private noncomputable def witnessToPerm (M : ZeroOneMat) (w : List Bool)
     {σ : Equiv.Perm (Fin M.1) // ∀ j, M.2 (σ j) j = true} := by
   classical
   obtain ⟨_, hsupp, hrow, hcol⟩ := (permVerifier_eq_true_iff M w).mp hw
-  have hrowU : ∀ i : Fin M.1, ∃! j : Fin M.1, w.getD (i.1 * M.1 + j.1) false = true :=
-    fun i ↦ existsUnique_fin_of_filter_range_eq_one (hrow i.1 i.2)
-  have hcolU : ∀ j : Fin M.1, ∃! i : Fin M.1, w.getD (i.1 * M.1 + j.1) false = true :=
-    fun j ↦ existsUnique_fin_of_filter_range_eq_one (hcol j.1 j.2)
+  have hrowU : ∀ i : Fin M.1, ∃! j : Fin M.1, w.getD (i.val * M.1 + j.val) false = true :=
+    fun i ↦ existsUnique_fin_of_filter_range_eq_one (hrow i.val i.isLt)
+  have hcolU : ∀ j : Fin M.1, ∃! i : Fin M.1, w.getD (i.val * M.1 + j.val) false = true :=
+    fun j ↦ existsUnique_fin_of_filter_range_eq_one (hcol j.val j.isLt)
   let f : Fin M.1 → Fin M.1 := fun j ↦ (hcolU j).exists.choose
   let g : Fin M.1 → Fin M.1 := fun i ↦ (hrowU i).exists.choose
-  have hf : ∀ j, w.getD ((f j).1 * M.1 + j.1) false = true := fun j ↦ (hcolU j).exists.choose_spec
-  have hg : ∀ i, w.getD (i.1 * M.1 + (g i).1) false = true := fun i ↦ (hrowU i).exists.choose_spec
+  have hf : ∀ j, w.getD ((f j).val * M.1 + j.val) false = true :=
+      fun j ↦ (hcolU j).exists.choose_spec
+  have hg : ∀ i, w.getD (i.val * M.1 + (g i).val) false = true :=
+      fun i ↦ (hrowU i).exists.choose_spec
   refine ⟨⟨f, g, fun j ↦ (hrowU (f j)).unique (hg (f j)) (hf j),
       fun i ↦ (hcolU (g i)).unique (hf (g i)) (hg i)⟩, fun j ↦ ?_⟩
-  have hmb := hsupp ((f j).1 * M.1 + j.1) (by nlinarith [(f j).2, j.2]) (hf j)
+  have hmb := hsupp ((f j).val * M.1 + j.val) (by nlinarith [(f j).isLt, j.isLt]) (hf j)
   rw [zeroOneMatBits_getD] at hmb; exact hmb
 
 private lemma witnessToPerm_getD (M : ZeroOneMat) (w : List Bool)
     (hw : permVerifier (M, w) = true) (j : Fin M.1) :
-    w.getD (((witnessToPerm M w hw).1 j).1 * M.1 + j.1) false = true := by
+    w.getD (((witnessToPerm M w hw).val j).val * M.1 + j.val) false = true := by
   classical
   dsimp only [witnessToPerm]
   exact (((existsUnique_fin_of_filter_range_eq_one
-    (((permVerifier_eq_true_iff M w).mp hw).2.2.2 j.1 j.2))).exists.choose_spec)
+    (((permVerifier_eq_true_iff M w).mp hw).2.2.2 j.val j.isLt))).exists.choose_spec)
 
 private noncomputable def permEquivWitness (M : ZeroOneMat) :
     {w : List Bool // permVerifier (M, w) = true} ≃
       {σ : Equiv.Perm (Fin M.1) // ∀ j, M.2 (σ j) j = true} := by
   let ofPerm (σ : {σ : Equiv.Perm (Fin M.1) // ∀ j, M.2 (σ j) j = true}) :
       {w : List Bool // permVerifier (M, w) = true} := by
-    refine ⟨permToBits σ.1, (permVerifier_eq_true_iff M (permToBits σ.1)).mpr ?_⟩
-    refine ⟨permToBits_length σ.1, fun idx hidx hw ↦ ?_, fun i hi ↦ ?_, fun j hj ↦ ?_⟩
+    refine ⟨permToBits σ.val, (permVerifier_eq_true_iff M (permToBits σ.val)).mpr ?_⟩
+    refine ⟨permToBits_length σ.val, fun idx hidx hw ↦ ?_, fun i hi ↦ ?_, fun j hj ↦ ?_⟩
     · have hn0 : 0 < M.1 := by by_contra h0; simp [Nat.eq_zero_of_not_pos h0] at hidx
       let r : Fin M.1 := ⟨idx / M.1, Nat.div_lt_of_lt_mul (by omega)⟩
       let c : Fin M.1 := ⟨idx % M.1, Nat.mod_lt _ hn0⟩
-      have hrc : r.1 * M.1 + c.1 = idx := by dsimp only [r, c]; rw [mul_comm, Nat.div_add_mod]
+      have hrc : r.val * M.1 + c.val = idx := by dsimp only [r, c]; rw [mul_comm, Nat.div_add_mod]
       rw [← hrc, permToBits_getD] at hw
-      rw [← hrc, zeroOneMatBits_getD, ← of_decide_eq_true hw]; exact σ.2 c
+      rw [← hrc, zeroOneMatBits_getD, ← of_decide_eq_true hw]; exact σ.property c
     · have hcongr : ((List.range M.1).filter fun j ↦
-          (permToBits σ.1).getD (i * M.1 + j) false) =
-          (List.range M.1).filter fun j ↦ decide (j = (σ.1.symm ⟨i, hi⟩).1) := by
+          (permToBits σ.val).getD (i * M.1 + j) false) =
+          (List.range M.1).filter fun j ↦ decide (j = (σ.val.symm ⟨i, hi⟩).val) := by
         refine List.filter_congr fun j hj ↦ ?_
         have hjm : j < M.1 := List.mem_range.mp hj
-        rw [permToBits_getD σ.1 ⟨i, hi⟩ ⟨j, hjm⟩, decide_eq_decide]
-        exact ⟨fun h ↦ congrArg Fin.val ((Equiv.eq_symm_apply σ.1).mpr h),
-          fun h ↦ (Equiv.eq_symm_apply σ.1).mp (Fin.ext h)⟩
-      rw [hcongr]; exact length_filter_range_eq_one (σ.1.symm ⟨i, hi⟩).2
+        rw [permToBits_getD σ.val ⟨i, hi⟩ ⟨j, hjm⟩, decide_eq_decide]
+        exact ⟨fun h ↦ congrArg Fin.val ((Equiv.eq_symm_apply σ.val).mpr h),
+          fun h ↦ (Equiv.eq_symm_apply σ.val).mp (Fin.ext h)⟩
+      rw [hcongr]; exact length_filter_range_eq_one (σ.val.symm ⟨i, hi⟩).isLt
     · have hcongr : ((List.range M.1).filter fun i ↦
-          (permToBits σ.1).getD (i * M.1 + j) false) =
-          (List.range M.1).filter fun i ↦ decide (i = (σ.1 ⟨j, hj⟩).1) := by
+          (permToBits σ.val).getD (i * M.1 + j) false) =
+          (List.range M.1).filter fun i ↦ decide (i = (σ.val ⟨j, hj⟩).val) := by
         refine List.filter_congr fun i hi ↦ ?_
         have him : i < M.1 := List.mem_range.mp hi
-        rw [permToBits_getD σ.1 ⟨i, him⟩ ⟨j, hj⟩, decide_eq_decide]
+        rw [permToBits_getD σ.val ⟨i, him⟩ ⟨j, hj⟩, decide_eq_decide]
         exact ⟨fun h ↦ congrArg Fin.val h.symm, fun h ↦ (Fin.ext h).symm⟩
-      rw [hcongr]; exact length_filter_range_eq_one (σ.1 ⟨j, hj⟩).2
-  refine ⟨fun w ↦ witnessToPerm M w.1 w.2, ofPerm, fun ⟨w, hw⟩ ↦ ?_, fun ⟨σ, hσ⟩ ↦ ?_⟩
+      rw [hcongr]; exact length_filter_range_eq_one (σ.val ⟨j, hj⟩).isLt
+  refine ⟨fun w ↦ witnessToPerm M w.val w.property, ofPerm, fun ⟨w, hw⟩ ↦ ?_, fun ⟨σ, hσ⟩ ↦ ?_⟩
   · obtain ⟨hlen, _, _, hcol⟩ := (permVerifier_eq_true_iff M w).mp hw
     apply Subtype.ext; dsimp only [ofPerm]
     refine List.ext_getElem (by rw [permToBits_length, hlen]) fun idx h1 h2 ↦ ?_
@@ -1260,22 +1269,23 @@ private noncomputable def permEquivWitness (M : ZeroOneMat) :
     have hn0 : 0 < M.1 := by by_contra h0; simp [Nat.eq_zero_of_not_pos h0] at hidx
     let r : Fin M.1 := ⟨idx / M.1, Nat.div_lt_of_lt_mul (by omega)⟩
     let c : Fin M.1 := ⟨idx % M.1, Nat.mod_lt _ hn0⟩
-    have hrc : r.1 * M.1 + c.1 = idx := by dsimp only [r, c]; rw [mul_comm, Nat.div_add_mod]
-    have hget_l : (permToBits (witnessToPerm M w hw).1)[idx]'h1 =
-        (permToBits (witnessToPerm M w hw).1).getD (r.1 * M.1 + c.1) false := by
+    have hrc : r.val * M.1 + c.val = idx := by dsimp only [r, c]; rw [mul_comm, Nat.div_add_mod]
+    have hget_l : (permToBits (witnessToPerm M w hw).val)[idx]'h1 =
+        (permToBits (witnessToPerm M w hw).val).getD (r.val * M.1 + c.val) false := by
       rw [hrc, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h1]; rfl
-    have hget_r : w[idx]'h2 = w.getD (r.1 * M.1 + c.1) false := by
+    have hget_r : w[idx]'h2 = w.getD (r.val * M.1 + c.val) false := by
       rw [hrc, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h2]; rfl
     rw [hget_l, hget_r, permToBits_getD]
     apply Bool.eq_iff_iff.mpr; simp only [decide_eq_true_eq]
-    have hcolU := existsUnique_fin_of_filter_range_eq_one (hcol c.1 c.2)
+    have hcolU := existsUnique_fin_of_filter_range_eq_one (hcol c.val c.isLt)
     have hf := witnessToPerm_getD M w hw c
     exact ⟨fun hr ↦ hr ▸ hf, fun hwt ↦ hcolU.unique hf hwt⟩
   · apply Subtype.ext; ext j
-    have hcol := ((permVerifier_eq_true_iff M (permToBits σ)).mp (ofPerm ⟨σ, hσ⟩).2).2.2.2 j.1 j.2
+    have hcol := ((permVerifier_eq_true_iff M (permToBits σ)).mp
+        (ofPerm ⟨σ, hσ⟩).property).2.2.2 j.val j.isLt
     have hcolU := existsUnique_fin_of_filter_range_eq_one hcol
-    have h1 := witnessToPerm_getD M (permToBits σ) (ofPerm ⟨σ, hσ⟩).2 j
-    have h2 : (permToBits σ).getD ((σ j).1 * M.1 + j.1) false = true := by
+    have h1 := witnessToPerm_getD M (permToBits σ) (ofPerm ⟨σ, hσ⟩).property j
+    have h2 : (permToBits σ).getD ((σ j).val * M.1 + j.val) false = true := by
       rw [permToBits_getD]; simp
     exact congrArg Fin.val (hcolU.unique h1 h2)
 

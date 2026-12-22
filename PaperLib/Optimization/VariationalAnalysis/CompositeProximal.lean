@@ -9,7 +9,7 @@ public import PaperLib.Optimization.VariationalAnalysis.ProximalCalculus
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Strongly Convex Composite Optimization, Relative Gâteaux Calculus, and Proximal Criticality
@@ -78,6 +78,12 @@ $U_1 \supseteq \mathrm{dom}(\psi)$, built on `VariationalAnalysis.effectiveDomai
   `VariationalAnalysis.lipschitzOnWith_compositeCriticality`,
   `VariationalAnalysis.continuousOn_compositeCriticality`,
   `VariationalAnalysis.dist_proximalOp_shiftedPotential_inv_alpha_le`.
+
+## References
+
+* Olena Melnikov, Johannes Milz, *Convergence Rates for Ensemble-Based Solutions to Optimal
+  Control of Uncertain Dynamical Systems*, arXiv:2407.18182 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

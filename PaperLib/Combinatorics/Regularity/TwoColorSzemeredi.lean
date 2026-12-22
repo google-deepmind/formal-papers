@@ -1250,9 +1250,9 @@ theorem exists_clique_three_and_hamiltonian_of_almostComplete {V : Type*} [Finty
     have hv_K : (1 - 2 * √ε) * s ≤ K.degree v := (mem_filter.mp (hW'_sub hv)).2
     have hdeg_eq : H.degree ⟨v, hv⟩ = #(K.neighborFinset v ∩ W') := by
       rw [← card_neighborFinset_eq_degree]
-      refine card_bij (fun w _ ↦ w.1)
-        (fun w hw ↦ mem_inter.mpr ⟨(mem_neighborFinset K v w.1).mpr
-          ((mem_neighborFinset H ⟨v, hv⟩ w).mp hw), w.2⟩)
+      refine card_bij (fun w _ ↦ w.val)
+        (fun w hw ↦ mem_inter.mpr ⟨(mem_neighborFinset K v w.val).mpr
+          ((mem_neighborFinset H ⟨v, hv⟩ w).mp hw), w.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun w hw ↦ ⟨⟨w, (mem_inter.mp hw).2⟩, (mem_neighborFinset H ⟨v, hv⟩ _).mpr
           ((mem_neighborFinset K v w).mp (mem_inter.mp hw).1), rfl⟩)

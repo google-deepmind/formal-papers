@@ -69,6 +69,12 @@ finite-dimensional continuous irreducibles:
   `TauCeti.SU2.nonempty_equiv_iff_character_eq'`,
   `TauCeti.SU2.nonempty_clebschGordanEquiv`:
   character determination of equivalence and representation-level Clebsch–Gordan decomposition.
+
+## References
+
+* Hacène Belbachir, José Ricardo G. Mendonça, *Bounded compositions and products of chains, or
+  bi(s)nomials everywhere from de Moivre's formula to spin multiplicities and constant-sum
+  codes*, arXiv:2610.31865 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -146,7 +152,7 @@ theorem traceEvalAlgHom_def :
 theorem traceEvalAlgHom_apply_apply (P : Polynomial ℂ) (g : SU2) :
     traceEvalAlgHom P g = P.eval (Matrix.trace (g : Matrix (Fin 2) (Fin 2) ℂ)) := by
   rw [traceEvalAlgHom_def, Polynomial.aeval_eq_sum_range, Polynomial.eval_eq_sum_range]
-  simp [ContinuousMap.sum_apply]
+  simp
 
 /-- Evaluating $X \in \mathbb{C}[X]$ along `traceEvalAlgHom` recovers $\chi_1$. -/
 @[simp, grind =]
@@ -263,7 +269,7 @@ theorem linearIndependent_symPowerCharacter :
       haarAverage_apply SU2 _]
     have hint : (∫ g, (symPowerCharacter j * star (symPowerCharacter i)) g ∂haarProb SU2) =
         if j = i then 1 else 0 := by
-      simp [ContinuousMap.mul_apply]
+      simp
     rw [hint]
     split_ifs <;> simp
   rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq' s i c, ite_eq_left hi] at h0
@@ -293,7 +299,7 @@ $\Phi_{\mathrm{tr}} : \mathbb{C}[X] \to C(\mathrm{SU}(2), \mathbb{C})$
 is injective: every real number in $[-2, 2]$ occurs as a trace on $\mathrm{SU}(2)$, so any
 polynomial in the kernel vanishes on an infinite set of complex numbers. -/
 theorem traceEvalAlgHom_injective : Function.Injective traceEvalAlgHom := by
-  rw [RingHom.injective_iff_ker_eq_bot, RingHom.ker_eq_bot_iff_eq_zero]
+  rw [injective_iff_map_eq_zero]
   intro P hP
   by_contra hP0
   have hroot : ∀ k : ℕ, P.IsRoot ((2 / ((k : ℝ) + 1) : ℝ) : ℂ) := by
@@ -303,7 +309,7 @@ theorem traceEvalAlgHom_injective : Function.Injective traceEvalAlgHom := by
       exact div_le_self (by norm_num) (by linarith [Nat.cast_nonneg (α := ℝ) k])
     obtain ⟨θ, _, htr⟩ := exists_trace_torusExp_eq_ofReal habs
     have heval := DFunLike.congr_fun hP (torusExp θ)
-    rw [traceEvalAlgHom_apply_apply, htr, ContinuousMap.zero_apply] at heval
+    rw [traceEvalAlgHom_apply_apply, htr, zero_apply] at heval
     exact heval
   have hinj : Function.Injective (fun k : ℕ ↦ ((2 / ((k : ℝ) + 1) : ℝ) : ℂ)) := by
     intro a b hab
@@ -427,7 +433,7 @@ theorem symPowerCharacter_mul (m n : ℕ) :
     symPowerCharacter m * symPowerCharacter n =
       ∑ k ∈ range (min m n + 1), symPowerCharacter (m + n - 2 * k) := by
   ext g
-  simp [ContinuousMap.sum_apply, character_symPower_mul]
+  simp [character_symPower_mul]
 
 end ClebschGordanCharacter
 
@@ -527,14 +533,14 @@ theorem integral_character_symPower_mul_mul_conj (a b c : ℕ) :
       Λ ((symPowerCharacter a * symPowerCharacter b) * star (symPowerCharacter c)) := by
     rw [haarAverage_apply]
     refine integral_congr_ae (Filter.Eventually.of_forall fun g ↦ ?_)
-    simp [ContinuousMap.mul_apply]
+    simp
   rw [h1, symPowerCharacter_mul, Finset.sum_mul, map_sum]
   have hterm : ∀ k ∈ range (min a b + 1),
       Λ (symPowerCharacter (a + b - 2 * k) * star (symPowerCharacter c)) =
         if a + b - 2 * k = c then 1 else 0 := by
     intro k _
     rw [haarAverage_apply]
-    simp [ContinuousMap.mul_apply]
+    simp
   rw [sum_congr rfl hterm]
   by_cases hcg : IsClebschGordanTriple a b c
   · rw [ite_eq_left hcg]
@@ -693,14 +699,14 @@ private theorem integral_character_eq_card_filter
       Λ ((∑ i : Fin r, symPowerCharacter (d i)) * star (symPowerCharacter k)) := by
     rw [haarAverage_apply]
     refine integral_congr_ae (Filter.Eventually.of_forall fun g ↦ ?_)
-    simp [hch g, ContinuousMap.sum_apply]
+    simp [hch g]
   rw [h1, Finset.sum_mul, map_sum]
   have hterm : ∀ i ∈ (Finset.univ : Finset (Fin r)),
       Λ (symPowerCharacter (d i) * star (symPowerCharacter k)) =
         if d i = k then 1 else 0 := by
     intro i _
     rw [haarAverage_apply]
-    simp [ContinuousMap.mul_apply]
+    simp
   rw [sum_congr rfl hterm, Finset.sum_boole]
 
 /-- **Character determination of equivalence for $\mathrm{SU}(2)$** (pointwise character equality):

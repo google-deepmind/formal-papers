@@ -524,10 +524,10 @@ noncomputable def walshGraphDensity (G : MetricGraph V BEdge ι) (p : ι → ℝ
     | .vertex _ => 0
     | .edge e _ => (IsEmpty.false e).elim
     | .ray j s => match x with
-      | .vertex v => if v = G.rayOrigin j then 2 * p j * heatKernel1D t s.1 else 0
+      | .vertex v => if v = G.rayOrigin j then 2 * p j * heatKernel1D t s.val else 0
       | .edge e _ => (IsEmpty.false e).elim
       | .ray i r =>
-        if G.rayOrigin i = G.rayOrigin j then walshSpiderDensity p t i r.1 j s.1 else 0
+        if G.rayOrigin i = G.rayOrigin j then walshSpiderDensity p t i r.val j s.val else 0
 
 /-- Casewise unfolding of `walshGraphDensity`. -/
 lemma walshGraphDensity_def [DecidableEq V] (G : MetricGraph V BEdge ι) (p : ι → ℝ) (t : ℝ)
@@ -535,10 +535,10 @@ lemma walshGraphDensity_def [DecidableEq V] (G : MetricGraph V BEdge ι) (p : ι
     walshGraphDensity G p t x y = match y with
       | .vertex _ => 0 | .edge e _ => (IsEmpty.false e).elim
       | .ray j s => match x with
-        | .vertex v => if v = G.rayOrigin j then 2 * p j * heatKernel1D t s.1 else 0
+        | .vertex v => if v = G.rayOrigin j then 2 * p j * heatKernel1D t s.val else 0
         | .edge e _ => (IsEmpty.false e).elim
         | .ray i r =>
-          if G.rayOrigin i = G.rayOrigin j then walshSpiderDensity p t i r.1 j s.1 else 0 := by
+          if G.rayOrigin i = G.rayOrigin j then walshSpiderDensity p t i r.val j s.val else 0 := by
   classical
   cases y with
   | vertex _ => simp [walshGraphDensity]
@@ -647,12 +647,12 @@ theorem walshGraphDensity_nonneg {V BEdge ι : Type*} [IsEmpty BEdge]
   | ray j s => cases x with
     | vertex v =>
       dsimp only; split_ifs
-      · exact mul_nonneg (mul_nonneg zero_le_two (hp j)) (heatKernel1D_nonneg t s.1)
+      · exact mul_nonneg (mul_nonneg zero_le_two (hp j)) (heatKernel1D_nonneg t s.val)
       · exact le_rfl
     | edge e _ => exact (IsEmpty.false e).elim
     | ray i r =>
       dsimp only; split_ifs
-      · exact walshSpiderDensity_nonneg hp t i r.2.le j s.2.le
+      · exact walshSpiderDensity_nonneg hp t i r.property.le j s.property.le
       · exact le_rfl
 
 /-- Pointwise nonnegativity of `skewHeatKernel` when $\beta \in [-1, 1]$. -/
@@ -788,7 +788,7 @@ theorem sum_integral_Ioi_walshGraphDensity {V BEdge ι : Type*} [Unique V] [IsEm
       exact hray i₀ le_rfl
     · rw [not_nonempty_iff] at hι; simp at hp_sum
   | edge e _ => exact (IsEmpty.false e).elim
-  | ray i r => rw [← G.rayMap_coe_Ioi i r]; exact hray i r.2.le
+  | ray i r => rw [← G.rayMap_coe_Ioi i r]; exact hray i r.property.le
 
 /-- Total Lebesgue mass conservation $\int_{\mathbb{R}} p_t^{(\beta)}(x, y)\,dy = 1$ ($t > 0$). -/
 @[simp, grind =] theorem integral_skewHeatKernel {t : ℝ} (ht : 0 < t) (β x : ℝ) :

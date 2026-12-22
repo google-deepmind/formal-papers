@@ -801,7 +801,8 @@ theorem IsNCEManyOneComplete.not_isPi_empty_one {β : Type*} [Primcodable β] {q
 /-- No `2`-c.e. many-one complete predicate is computable. -/
 theorem IsNCEManyOneComplete.not_computablePred {β : Type*} [Primcodable β] {q : β → Prop}
     (hq : IsNCEManyOneComplete 2 q) : ¬ ComputablePred q := fun hcomp ↦
-  hq.not_isSigma_empty_one (isDelta_iff.1 (isDelta_one_empty_iff_computablePred.2 hcomp)).1
+  hq.not_isSigma_empty_one
+    (isDelta_iff.1 (TauCeti.ArithmeticalHierarchy.isDelta_one_empty_iff_computablePred.2 hcomp)).1
 
 /-- Strictness of `dceCompleteSet` over $\Sigma^0_1(\emptyset)$. -/
 theorem not_isSigma_one_dceCompleteSet : ¬ IsSigma ∅ 1 (· ∈ dceCompleteSet) :=

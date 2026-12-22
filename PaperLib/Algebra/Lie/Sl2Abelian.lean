@@ -82,12 +82,12 @@ variable {R L₁ L₂ : Type*} [CommRing R] [LieRing L₁] [LieAlgebra R L₁]
 theorem isLieAbelian_map (f : L₁ →ₗ⁅R⁆ L₂) (A : LieSubalgebra R L₁) [hA : IsLieAbelian A] :
     IsLieAbelian (A.map f) where
   trivial x y := by
-    obtain ⟨a, ha, hax⟩ := x.2
-    obtain ⟨b, hb, hby⟩ := y.2
+    obtain ⟨a, ha, hax⟩ := x.property
+    obtain ⟨b, hb, hby⟩ := y.property
     refine Subtype.ext ?_
-    change ⁅x.1, y.1⁆ = 0
-    have hax' : f a = x.1 := hax
-    have hby' : f b = y.1 := hby
+    change ⁅x.val, y.val⁆ = 0
+    have hax' : f a = x.val := hax
+    have hby' : f b = y.val := hby
     rw [← hax', ← hby', ← LieHom.map_lie]
     have hab : ⁅a, b⁆ = 0 := congrArg Subtype.val (hA.trivial ⟨a, ha⟩ ⟨b, hb⟩)
     rw [hab, map_zero]
@@ -123,7 +123,7 @@ theorem not_injective_of_isLieAbelian_of_lt_finrank {A : Type*} [LieRing A] [Lie
     ¬ Function.Injective f := by
   intro hf
   have htop_ab : IsLieAbelian (⊤ : LieSubalgebra K A) :=
-    ⟨fun x y ↦ Subtype.ext (hA.trivial x.1 y.1)⟩
+    ⟨fun x y ↦ Subtype.ext (hA.trivial x.val y.val)⟩
   have hrange_ab : IsLieAbelian f.range := by
     rw [LieSubalgebra.map_top (f := f)]
     exact isLieAbelian_map f (⊤ : LieSubalgebra K A)
@@ -148,17 +148,18 @@ theorem finrank_le_add_of_prod_isLieAbelian (A : LieSubalgebra K (L₁ × L₂))
     rw [hrange_eq]
     exact h₁ (A.map (LieHom.fst K L₁ L₂)) (isLieAbelian_map (LieHom.fst K L₁ L₂) A)
   let K₁ : LieSubalgebra K A := (f.ker : LieSubalgebra K A)
-  have hK₁_ab : IsLieAbelian K₁ := ⟨fun x y ↦ Subtype.ext (hA.trivial x.1 y.1)⟩
+  have hK₁_ab : IsLieAbelian K₁ := ⟨fun x y ↦ Subtype.ext (hA.trivial x.val y.val)⟩
   let g : K₁ →ₗ⁅K⁆ L₂ := (LieHom.snd K L₁ L₂).comp (A.incl.comp K₁.incl)
   have hg_inj : Function.Injective g := by
     intro x y hxy
     refine Subtype.ext (Subtype.ext (Prod.ext ?_ hxy))
-    exact (x.2 : (x.1.1 : L₁ × L₂).1 = 0).trans (y.2 : (y.1.1 : L₁ × L₂).1 = 0).symm
+    exact (x.property : (x.val.val : L₁ × L₂).1 = 0).trans (y.property : (y.val.val : L₁ × L₂).1 =
+      0).symm
   have hker_eq : Module.finrank K (LinearMap.ker f.toLinearMap) = Module.finrank K g.range :=
     (LinearEquiv.ofInjective g.toLinearMap hg_inj).finrank_eq
   have hg_range_ab : IsLieAbelian g.range := by
     have htop_ab : IsLieAbelian (⊤ : LieSubalgebra K K₁) :=
-      ⟨fun x y ↦ Subtype.ext (hK₁_ab.trivial x.1 y.1)⟩
+      ⟨fun x y ↦ Subtype.ext (hK₁_ab.trivial x.val y.val)⟩
     rw [LieSubalgebra.map_top (f := g)]
     exact isLieAbelian_map g (⊤ : LieSubalgebra K K₁)
   have hker_le : Module.finrank K (LinearMap.ker f.toLinearMap) ≤ d₂ := by
@@ -369,7 +370,7 @@ theorem charTwoAbelianSubalgebra_toSubmodule :
 /-- `charTwoAbelianSubalgebra` is an abelian Lie subalgebra of `sl (Fin 2) (ZMod 2)`. -/
 instance instIsLieAbelianCharTwoAbelianSubalgebra :
     IsLieAbelian charTwoAbelianSubalgebra :=
-  ⟨fun x y ↦ Subtype.ext (lie_span_pair_eq_zero lie_charTwo_comm x.2 y.2)⟩
+  ⟨fun x y ↦ Subtype.ext (lie_span_pair_eq_zero lie_charTwo_comm x.property y.property)⟩
 
 /-- `charTwoAbelianSubalgebra` has `ZMod 2`-dimension `2`. -/
 theorem finrank_charTwoAbelianSubalgebra :
@@ -419,9 +420,9 @@ theorem slFinTwoAbelianLine_toSubmodule :
 instance instIsLieAbelianSlFinTwoAbelianLine : IsLieAbelian (slFinTwoAbelianLine K) where
   trivial x y := by
     refine Subtype.ext ?_
-    obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp x.2
-    obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.mp y.2
-    change ⁅x.1, y.1⁆ = 0
+    obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp x.property
+    obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.mp y.property
+    change ⁅x.val, y.val⁆ = 0
     rw [← ha, ← hb]
     simp
 
@@ -462,7 +463,7 @@ instance instIsLieAbelianSlFinTwoProdAbelianPlane :
     have hcomm :
         ⁅(single (0 : Fin 2) 1 zero_ne_one (1 : K), (0 : sl (Fin 2) K)),
           ((0 : sl (Fin 2) K), single (0 : Fin 2) 1 zero_ne_one (1 : K))⁆ = 0 := by simp
-    exact Subtype.ext (lie_span_pair_eq_zero hcomm x.2 y.2)
+    exact Subtype.ext (lie_span_pair_eq_zero hcomm x.property y.property)
 
 /-- `slFinTwoProdAbelianPlane K` has dimension `2` over every field `K`. -/
 theorem finrank_slFinTwoProdAbelianPlane :

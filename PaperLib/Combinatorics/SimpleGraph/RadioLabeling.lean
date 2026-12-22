@@ -27,6 +27,11 @@ the single-label (`m = 1`) specialization and open conjectures:
    `SimpleGraph.MultiLabelCycleRadioConjecture` (Togni, 2026), and specialization to `m = 1`.
 4. **Concrete examples**: explicit labelings, non-examples, and exact evaluations on
    `⊤ : SimpleGraph (Fin 2)` and `cycleGraph 4`.
+
+## References
+
+* Olivier Togni, *On Multi-label radio Labelings of Graphs*, arXiv:2610.25863 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -382,27 +387,27 @@ theorem exists_isMultiRadioLabeling (G : SimpleGraph V) [Finite V] (m k : ℕ) :
   classical
   let _ : Fintype V := Fintype.ofFinite V
   let e := Fintype.equivFin V; let n := Fintype.card V
-  refine ⟨fun v ↦ (Finset.range m).image (fun i ↦ (i * n + (e v).1) * (k + 1)), ?_⟩
+  refine ⟨fun v ↦ (Finset.range m).image (fun i ↦ (i * n + (e v).val) * (k + 1)), ?_⟩
   refine isMultiRadioLabeling_iff.mpr ⟨fun v ↦ ?_, fun x y cx hx cy hy hne ↦ ?_⟩
   · have hn : 0 < n := Fintype.card_pos_iff.mpr ⟨v⟩
     rw [Finset.card_image_of_injective _ (fun i j hij ↦ Nat.eq_of_mul_eq_mul_right hn
       (Nat.add_right_cancel (Nat.eq_of_mul_eq_mul_right (Nat.succ_pos k) hij))),
       Finset.card_range]
   · obtain ⟨ix, _, rfl⟩ := Finset.mem_image.mp hx; obtain ⟨iy, _, rfl⟩ := Finset.mem_image.mp hy
-    have hidx : ix * n + (e x).1 ≠ iy * n + (e y).1 := fun heq ↦ by
+    have hidx : ix * n + (e x).val ≠ iy * n + (e y).val := fun heq ↦ by
       have hxy : x = y := by
         have hmod := congrArg (· % n) heq
         rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt (e x).isLt,
           Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt (e y).isLt] at hmod
         exact e.injective (Fin.ext hmod)
       subst hxy; exact hne (Prod.ext rfl (congrArg (· * (k + 1)) heq))
-    have hfac : ((((ix * n + (e x).1) * (k + 1) : ℕ) : ℤ) -
-        (((iy * n + (e y).1) * (k + 1) : ℕ) : ℤ)) =
-        ((ix * n + (e x).1 : ℤ) - (iy * n + (e y).1 : ℤ)) * (k + 1 : ℕ) := by push_cast; ring
-    have habs : k + 1 ≤ Int.natAbs ((((ix * n + (e x).1) * (k + 1) : ℕ) : ℤ) -
-        (((iy * n + (e y).1) * (k + 1) : ℕ) : ℤ)) := by
+    have hfac : ((((ix * n + (e x).val) * (k + 1) : ℕ) : ℤ) -
+        (((iy * n + (e y).val) * (k + 1) : ℕ) : ℤ)) =
+        ((ix * n + (e x).val : ℤ) - (iy * n + (e y).val : ℤ)) * (k + 1 : ℕ) := by push_cast; ring
+    have habs : k + 1 ≤ Int.natAbs ((((ix * n + (e x).val) * (k + 1) : ℕ) : ℤ) -
+        (((iy * n + (e y).val) * (k + 1) : ℕ) : ℤ)) := by
       rw [hfac, Int.natAbs_mul, Int.natAbs_natCast]
-      have hpos : 1 ≤ Int.natAbs ((ix * n + (e x).1 : ℤ) - (iy * n + (e y).1 : ℤ)) := by omega
+      have hpos : 1 ≤ Int.natAbs ((ix * n + (e x).val : ℤ) - (iy * n + (e y).val : ℤ)) := by omega
       simpa only [one_mul] using Nat.mul_le_mul_right (k + 1) hpos
     exact le_add_of_le_right (Nat.cast_le.mpr habs)
 

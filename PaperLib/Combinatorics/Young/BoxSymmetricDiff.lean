@@ -9,12 +9,12 @@ public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Data.Finset.SymmDiff
 public import TauCeti.Combinatorics.Young.Addable
+public import TauCeti.Combinatorics.Young.Diagram
 
 import PaperLib.Combinatorics.Young.RowLens
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FinCases
-import TauCeti.Combinatorics.Young.Diagram
 
 /-!
 # Symmetric Differences, Box-Lattice Distances, and Rectangular Distance Sums
@@ -25,9 +25,9 @@ fitting inside rectangular bounding boxes `YoungDiagram.BoxDiagram a b`:
 - **Symmetric difference cardinality (`YoungDiagram.symmDiffCard`)**:
   basic properties (`symmDiffCard_self`, `symmDiffCard_comm`, `symmDiffCard_transpose`,
   `symmDiffCard_add_two_mul_inter`, `symmDiffCard_triangle`), addable-cell unit step, row-length
-  and column-length absolute-difference formulas, top-row stripping (`eraseTopRow`), and the
-  concrete `(6, 5, 2, 2, 1)` vs `(4, 4, 4, 3)` benchmark
-  (`symmDiffCard_sixFiveTwoTwoOne_fourFourFourThree = 7`).
+  and column-length absolute-difference formulas, top-row stripping
+  (`symmDiffCard_eq_add_dropRows_one`), and the concrete `(6, 5, 2, 2, 1)` vs `(4, 4, 4, 3)`
+  benchmark (`symmDiffCard_sixFiveTwoTwoOne_fourFourFourThree = 7`).
 - **Hasse diagram of `BoxDiagram a b`**:
   bounds `BoxDiagram.boxBot`, `BoxDiagram.transpose`, the covering
   relation `BoxDiagram.covBy_iff`, connectivity `preconnected_hasse_boxDiagram` and
@@ -47,7 +47,8 @@ fitting inside rectangular bounding boxes `YoungDiagram.BoxDiagram a b`:
   `YoungDiagram.symmDiffCard_eq_add_sub_two_mul_inter`, `YoungDiagram.symmDiffCard_of_le`,
   `YoungDiagram.symmDiffCard_triangle`, `YoungDiagram.symmDiffCard_addCell_of_isAddable`,
   `YoungDiagram.symmDiffCard_eq_sum_range_rowLen_abs`,
-  `YoungDiagram.symmDiffCard_eq_sum_range_colLen_abs`, `YoungDiagram.eraseTopRow`.
+  `YoungDiagram.symmDiffCard_eq_sum_range_colLen_abs`,
+  `YoungDiagram.symmDiffCard_eq_add_dropRows_one`.
 - `YoungDiagram.BoxDiagram.boxBot`, `YoungDiagram.BoxDiagram.instNonempty`,
   `YoungDiagram.BoxDiagram.transpose`, `YoungDiagram.BoxDiagram.transpose_transpose`,
   `YoungDiagram.BoxDiagram.le_iff_forall_rowLen_le`, `YoungDiagram.BoxDiagram.covBy_iff`,
@@ -63,6 +64,11 @@ fitting inside rectangular bounding boxes `YoungDiagram.BoxDiagram a b`:
 - `YoungDiagram.symmDiffCard_sixFiveTwoTwoOne_fourFourFourThree`,
   `YoungDiagram.symmDiffSumDiag_one_one`, `YoungDiagram.symmDiffSumDiag_one_three`,
   `YoungDiagram.symmDiffSumDiag_two_two`, `YoungDiagram.symmDiffSumDiag_three_one`.
+
+## References
+
+* Rebecca Bourn, William Q. Erickson, *Palindromicity of the numerator of a statistical
+  generating function*, arXiv:2307.02652 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -251,63 +257,19 @@ theorem symmDiffCard_eq_sum_range_colLen_abs {lam mu : YoungDiagram} {M : ℕ}
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [rowLen_transpose, rowLen_transpose]
 
-/-- The Young diagram obtained by removing the top row `0` from `lam` and shifting all lower
-rows upward by one index. -/
-def eraseTopRow (lam : YoungDiagram) : YoungDiagram where
-  cells := (lam.cells.filter fun c ↦ 0 < c.1).image fun c ↦ (c.1 - 1, c.2)
-  isLowerSet := by
-    intro a b hba ha
-    simp only [Finset.mem_coe, Finset.mem_image, Finset.mem_filter, mem_cells] at ha ⊢
-    rcases ha with ⟨c, ⟨hc, hpos⟩, rfl⟩
-    refine ⟨(b.1 + 1, b.2), ⟨lam.isLowerSet (Prod.mk_le_mk.mpr ⟨?_, hba.2⟩) hc, Nat.succ_pos _⟩,
-      rfl⟩
-    have := hba.1
-    omega
-
-/-- A cell `(i, j)` lies in `lam.eraseTopRow` iff `(i + 1, j)` lies in `lam`. -/
-@[simp]
-theorem mem_eraseTopRow_iff {lam : YoungDiagram} {i j : ℕ} :
-    (i, j) ∈ lam.eraseTopRow ↔ (i + 1, j) ∈ lam := by
-  rw [← mem_cells]
-  simp only [eraseTopRow, Finset.mem_image, Finset.mem_filter, mem_cells]
-  constructor
-  · rintro ⟨⟨c1, c2⟩, ⟨hc, hpos⟩, hc'⟩
-    rcases Prod.ext_iff.mp hc' with ⟨h1, h2⟩
-    dsimp only at h1 h2
-    have hc1 : c1 = i + 1 := by omega
-    subst hc1
-    subst h2
-    exact hc
-  · intro hmem
-    exact ⟨(i + 1, j), ⟨hmem, Nat.succ_pos i⟩, rfl⟩
-
-/-- Row `i` of `lam.eraseTopRow` has length `lam.rowLen (i + 1)`. -/
-@[simp, grind =]
-theorem rowLen_eraseTopRow (lam : YoungDiagram) (i : ℕ) :
-    lam.eraseTopRow.rowLen i = lam.rowLen (i + 1) := by
-  refine eq_of_forall_lt_iff fun j ↦ ?_
-  rw [← mem_iff_lt_rowLen, mem_eraseTopRow_iff, mem_iff_lt_rowLen]
-
 /-- Splitting off row `0` decomposes `lam.symmDiffCard mu` into the top-row length difference plus
-the symmetric difference size of `lam.eraseTopRow` and `mu.eraseTopRow`. -/
-theorem symmDiffCard_eq_add_eraseTopRow (lam mu : YoungDiagram) :
+the symmetric difference size of `lam.dropRows 1` and `mu.dropRows 1`. -/
+theorem symmDiffCard_eq_add_dropRows_one (lam mu : YoungDiagram) :
     lam.symmDiffCard mu =
       Int.natAbs ((lam.rowLen 0 : ℤ) - mu.rowLen 0) +
-        lam.eraseTopRow.symmDiffCard mu.eraseTopRow := by
+        (lam.dropRows 1).symmDiffCard (mu.dropRows 1) := by
   let N := max (lam.colLen 0) (mu.colLen 0) + 1
   have hNlam : lam.colLen 0 ≤ N := (le_max_left _ _).trans (Nat.le_succ _)
   have hNmu : mu.colLen 0 ≤ N := (le_max_right _ _).trans (Nat.le_succ _)
-  have hNe_lam : lam.eraseTopRow.colLen 0 ≤ N - 1 := by
-    by_contra! hgt
-    have hmem : (N - 1, 0) ∈ lam.eraseTopRow := mem_iff_lt_colLen.mpr hgt
-    rw [mem_eraseTopRow_iff, mem_iff_lt_colLen] at hmem
-    omega
-  have hNe_mu : mu.eraseTopRow.colLen 0 ≤ N - 1 := by
-    by_contra! hgt
-    have hmem : (N - 1, 0) ∈ mu.eraseTopRow := mem_iff_lt_colLen.mpr hgt
-    rw [mem_eraseTopRow_iff, mem_iff_lt_colLen] at hmem
-    omega
-  have hNpos : 1 ≤ N := by omega
+  have hNe_lam : (lam.dropRows 1).colLen 0 ≤ N - 1 := by
+    rw [colLen_dropRows]; omega
+  have hNe_mu : (mu.dropRows 1).colLen 0 ≤ N - 1 := by
+    rw [colLen_dropRows]; omega
   rw [symmDiffCard_eq_sum_range_rowLen_abs hNlam hNmu,
     symmDiffCard_eq_sum_range_rowLen_abs hNe_lam hNe_mu]
   have hsplit : N = 1 + (N - 1) := by omega
@@ -315,7 +277,7 @@ theorem symmDiffCard_eq_add_eraseTopRow (lam mu : YoungDiagram) :
   simp only [Finset.sum_range_one]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [add_comm 1 i, rowLen_eraseTopRow, rowLen_eraseTopRow]
+  rw [rowLen_dropRows, rowLen_dropRows]
 
 /-! ### Box diagrams: bounds, transpose, covers, and Hasse distance -/
 
@@ -330,15 +292,15 @@ instance instNonempty (k m : ℕ) : Nonempty (BoxDiagram k m) :=
   ⟨boxBot k m⟩
 
 /-- Definitional unfolding of `BoxDiagram.boxBot`. -/
-theorem boxBot_def (k m : ℕ) : (boxBot k m).1 = ⊥ := (rfl)
+theorem boxBot_def (k m : ℕ) : (boxBot k m).val = ⊥ := (rfl)
 
 /-- Coercion of `BoxDiagram.boxBot` to `YoungDiagram` is `⊥`. -/
 @[simp]
-theorem coe_boxBot (k m : ℕ) : (boxBot k m).1 = ⊥ := (rfl)
+theorem coe_boxBot (k m : ℕ) : (boxBot k m).val = ⊥ := (rfl)
 
 /-- `boxBot k m` lies below every element of `BoxDiagram k m`. -/
 theorem boxBot_le {k m : ℕ} (lam : BoxDiagram k m) : boxBot k m ≤ lam :=
-  show (⊥ : YoungDiagram) ≤ lam.1 from bot_le
+  show (⊥ : YoungDiagram) ≤ lam.val from bot_le
 
 /-- Every element of `BoxDiagram k m` lies below `boxTop k m`. -/
 theorem le_boxTop_val {k m : ℕ} (lam : BoxDiagram k m) : lam ≤ boxTop k m :=
@@ -346,54 +308,54 @@ theorem le_boxTop_val {k m : ℕ} (lam : BoxDiagram k m) : lam ≤ boxTop k m :=
 
 /-- Containment in `BoxDiagram k m` is pointwise row-length inequality. -/
 theorem le_iff_forall_rowLen_le {k m : ℕ} {lam mu : BoxDiagram k m} :
-    lam ≤ mu ↔ ∀ i, lam.1.rowLen i ≤ mu.1.rowLen i :=
+    lam ≤ mu ↔ ∀ i, lam.val.rowLen i ≤ mu.val.rowLen i :=
   YoungDiagram.le_iff_forall_rowLen_le
 
 /-- Reflection across the main diagonal sends `BoxDiagram k m` into `BoxDiagram m k`. -/
 def transpose {k m : ℕ} (lam : BoxDiagram k m) : BoxDiagram m k :=
-  ⟨lam.1.transpose, fitsInBox_iff.mpr
+  ⟨lam.val.transpose, fitsInBox_iff.mpr
     ⟨by simpa only [colLen_transpose] using lam.rowLen_le 0,
      by simpa only [rowLen_transpose] using lam.colLen_zero_le⟩⟩
 
 /-- Definitional unfolding of `BoxDiagram.transpose`. -/
 theorem transpose_def {k m : ℕ} (lam : BoxDiagram k m) :
-    lam.transpose.1 = lam.1.transpose := (rfl)
+    lam.transpose.val = lam.val.transpose := (rfl)
 
 /-- The underlying `YoungDiagram` of `lam.transpose` is `lam.1.transpose`. -/
 @[simp]
 theorem coe_transpose {k m : ℕ} (lam : BoxDiagram k m) :
-    lam.transpose.1 = lam.1.transpose := (rfl)
+    lam.transpose.val = lam.val.transpose := (rfl)
 
 /-- Transposition on `BoxDiagram` is involutive. -/
 @[simp]
 theorem transpose_transpose {k m : ℕ} (lam : BoxDiagram k m) :
     lam.transpose.transpose = lam :=
-  Subtype.ext lam.1.transpose_transpose
+  Subtype.ext lam.val.transpose_transpose
 
 private lemma exists_addable_le_of_lt {k m : ℕ} {lam mu : BoxDiagram k m} (h : lam < mu) :
-    ∃ c, lam.1.IsAddable c ∧ c ∈ (boxTop k m).1 ∧ lam.1.addCell c ≤ mu.1 := by
-  have hne : (mu.1.cells \ lam.1.cells).Nonempty := by
+    ∃ c, lam.val.IsAddable c ∧ c ∈ (boxTop k m).val ∧ lam.val.addCell c ≤ mu.val := by
+  have hne : (mu.val.cells \ lam.val.cells).Nonempty := by
     rw [Finset.sdiff_nonempty]
     intro hsub
     exact h.not_ge hsub
   obtain ⟨c, hc_mem, hc_min⟩ :=
-    (mu.1.cells \ lam.1.cells).exists_min_image (fun x : ℕ × ℕ ↦ x.1 + x.2) hne
-  have hc_mu : c ∈ mu.1 := (Finset.mem_sdiff.mp hc_mem).1
-  have hc_nlam : c ∉ lam.1 := (Finset.mem_sdiff.mp hc_mem).2
-  have hc_add : lam.1.IsAddable c := by
-    refine (isAddable_def lam.1 c).mpr ⟨hc_nlam, fun d hdc ↦ ?_⟩
-    have hd_mu : d ∈ mu.1 := mu.1.isLowerSet hdc.le hc_mu
+    (mu.val.cells \ lam.val.cells).exists_min_image (fun x : ℕ × ℕ ↦ x.1 + x.2) hne
+  have hc_mu : c ∈ mu.val := (Finset.mem_sdiff.mp hc_mem).1
+  have hc_nlam : c ∉ lam.val := (Finset.mem_sdiff.mp hc_mem).2
+  have hc_add : lam.val.IsAddable c := by
+    refine (isAddable_def lam.val c).mpr ⟨hc_nlam, fun d hdc ↦ ?_⟩
+    have hd_mu : d ∈ mu.val := mu.val.isLowerSet hdc.le hc_mu
     by_contra hd_nlam
     have hmin := hc_min d (Finset.mem_sdiff.mpr ⟨hd_mu, hd_nlam⟩)
     rcases Prod.lt_iff.mp hdc with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega
-  have hc_box : c ∈ (boxTop k m).1 := mu.le_boxTop hc_mu
-  have hle : lam.1.addCell c ≤ mu.1 := addCell_le_iff.mpr ⟨h.le, hc_mu⟩
+  have hc_box : c ∈ (boxTop k m).val := mu.le_boxTop hc_mu
+  have hle : lam.val.addCell c ≤ mu.val := addCell_le_iff.mpr ⟨h.le, hc_mu⟩
   exact ⟨c, hc_add, hc_box, hle⟩
 
 private lemma fitsInBox_addCell {k m : ℕ} {lam : BoxDiagram k m} {c : ℕ × ℕ}
-    (hbox : c ∈ (boxTop k m).1) :
-    (lam.1.addCell c).FitsInBox k m := by
-  have hle : lam.1.addCell c ≤ (boxTop k m).1 := addCell_le_iff.mpr ⟨lam.le_boxTop, hbox⟩
+    (hbox : c ∈ (boxTop k m).val) :
+    (lam.val.addCell c).FitsInBox k m := by
+  have hle : lam.val.addCell c ≤ (boxTop k m).val := addCell_le_iff.mpr ⟨lam.le_boxTop, hbox⟩
   exact fitsInBox_iff.mpr
     ⟨(YoungDiagram.colLen_le_of_le hle 0).trans (boxTop k m).colLen_zero_le,
      (YoungDiagram.rowLen_le_of_le hle 0).trans ((boxTop k m).rowLen_le 0)⟩
@@ -401,35 +363,35 @@ private lemma fitsInBox_addCell {k m : ℕ} {lam : BoxDiagram k m} {c : ℕ × �
 /-- Covering characterization in `BoxDiagram k m`: `lam ⋖ mu` iff `mu` is obtained from `lam` by
 adding a single addable cell inside the `k × m` rectangle. -/
 theorem covBy_iff {k m : ℕ} {lam mu : BoxDiagram k m} :
-    lam ⋖ mu ↔ ∃ c, lam.1.IsAddable c ∧ c ∈ (boxTop k m).1 ∧ mu.1 = lam.1.addCell c := by
+    lam ⋖ mu ↔ ∃ c, lam.val.IsAddable c ∧ c ∈ (boxTop k m).val ∧ mu.val = lam.val.addCell c := by
   constructor
   · intro hcov
     obtain ⟨c, hc_add, hc_box, hle⟩ := exists_addable_le_of_lt hcov.lt
-    let nu : BoxDiagram k m := ⟨lam.1.addCell c, fitsInBox_addCell hc_box⟩
+    let nu : BoxDiagram k m := ⟨lam.val.addCell c, fitsInBox_addCell hc_box⟩
     have hlt : lam < nu :=
-      lt_of_le_of_ne (show lam.1 ≤ nu.1 from le_addCell lam.1 c) fun heq ↦ by
-        have hcard := congrArg (fun x : BoxDiagram k m ↦ x.1.card) heq
+      lt_of_le_of_ne (show lam.val ≤ nu.val from le_addCell lam.val c) fun heq ↦ by
+        have hcard := congrArg (fun x : BoxDiagram k m ↦ x.val.card) heq
         dsimp only [nu] at hcard
         rw [hc_add.card_addCell] at hcard
         omega
     have hnu_eq : nu = mu := (hcov.eq_or_eq hlt.le hle).resolve_left hlt.ne'
     exact ⟨c, hc_add, hc_box, congrArg Subtype.val hnu_eq.symm⟩
   · rintro ⟨c, hc_add, _, hmu⟩
-    refine ⟨lt_of_le_of_ne (by change lam.1 ≤ mu.1; rw [hmu]; exact le_addCell lam.1 c)
+    refine ⟨lt_of_le_of_ne (by change lam.val ≤ mu.val; rw [hmu]; exact le_addCell lam.val c)
       fun heq ↦ ?_, fun nu h1 h2 ↦ ?_⟩
-    · have hcard := congrArg (fun x : BoxDiagram k m ↦ x.1.card) heq
-      change lam.1.card = mu.1.card at hcard
+    · have hcard := congrArg (fun x : BoxDiagram k m ↦ x.val.card) heq
+      change lam.val.card = mu.val.card at hcard
       rw [hmu, hc_add.card_addCell] at hcard
       omega
-    · have hcard1 : lam.1.card < nu.1.card := Finset.card_lt_card h1
-      have hcard2 : nu.1.card < mu.1.card := Finset.card_lt_card h2
+    · have hcard1 : lam.val.card < nu.val.card := Finset.card_lt_card h1
+      have hcard2 : nu.val.card < mu.val.card := Finset.card_lt_card h2
       rw [hmu, hc_add.card_addCell] at hcard2
       omega
 
 end BoxDiagram
 
 private lemma exists_walk_hasse_of_le {a b : ℕ} :
-    ∀ n : ℕ, ∀ {xi nu : BoxDiagram a b}, xi ≤ nu → nu.1.card - xi.1.card = n →
+    ∀ n : ℕ, ∀ {xi nu : BoxDiagram a b}, xi ≤ nu → nu.val.card - xi.val.card = n →
       ∃ w : (SimpleGraph.hasse (BoxDiagram a b)).Walk xi nu, w.length = n := by
   intro n
   induction n with
@@ -437,22 +399,22 @@ private lemma exists_walk_hasse_of_le {a b : ℕ} :
     intro xi nu hle hcard
     have heq : xi = nu := by
       refine Subtype.ext (YoungDiagram.ext (Finset.eq_of_subset_of_card_le hle ?_))
-      have hle_card : xi.1.card ≤ nu.1.card := Finset.card_le_card hle
-      change nu.1.card ≤ xi.1.card; omega
+      have hle_card : xi.val.card ≤ nu.val.card := Finset.card_le_card hle
+      change nu.val.card ≤ xi.val.card; omega
     subst heq
     exact ⟨.nil, rfl⟩
   | succ n ih =>
     intro xi nu hle hcard
     have hlt : xi < nu := lt_of_le_of_ne hle fun heq ↦ by subst heq; simp at hcard
     obtain ⟨c, hc_add, hc_box, hstep_le⟩ := BoxDiagram.exists_addable_le_of_lt hlt
-    let xi' : BoxDiagram a b := ⟨xi.1.addCell c, BoxDiagram.fitsInBox_addCell hc_box⟩
+    let xi' : BoxDiagram a b := ⟨xi.val.addCell c, BoxDiagram.fitsInBox_addCell hc_box⟩
     have hcov : xi ⋖ xi' := BoxDiagram.covBy_iff.mpr ⟨c, hc_add, hc_box, rfl⟩
     have hadj : (SimpleGraph.hasse (BoxDiagram a b)).Adj xi xi' :=
       SimpleGraph.hasse_adj.mpr (Or.inl hcov)
-    have hsub : nu.1.card - xi'.1.card = n := by
-      change nu.1.card - (xi.1.addCell c).card = n
+    have hsub : nu.val.card - xi'.val.card = n := by
+      change nu.val.card - (xi.val.addCell c).card = n
       rw [hc_add.card_addCell]
-      have hle_card : xi.1.card + 1 ≤ nu.1.card := by
+      have hle_card : xi.val.card + 1 ≤ nu.val.card := by
         rw [← hc_add.card_addCell]
         exact Finset.card_le_card hstep_le
       omega
@@ -464,13 +426,13 @@ theorem preconnected_hasse_boxDiagram (a b : ℕ) :
     (SimpleGraph.hasse (BoxDiagram a b)).Preconnected := by
   intro lam mu
   let meet : BoxDiagram a b :=
-    ⟨lam.1 ⊓ mu.1, fitsInBox_iff.mpr
+    ⟨lam.val ⊓ mu.val, fitsInBox_iff.mpr
       ⟨(YoungDiagram.colLen_le_of_le inf_le_left 0).trans lam.colLen_zero_le,
        (YoungDiagram.rowLen_le_of_le inf_le_left 0).trans (lam.rowLen_le 0)⟩⟩
-  obtain ⟨w1, _⟩ := exists_walk_hasse_of_le (lam.1.card - meet.1.card)
-    (show meet.1 ≤ lam.1 from inf_le_left) rfl
-  obtain ⟨w2, _⟩ := exists_walk_hasse_of_le (mu.1.card - meet.1.card)
-    (show meet.1 ≤ mu.1 from inf_le_right) rfl
+  obtain ⟨w1, _⟩ := exists_walk_hasse_of_le (lam.val.card - meet.val.card)
+    (show meet.val ≤ lam.val from inf_le_left) rfl
+  obtain ⟨w2, _⟩ := exists_walk_hasse_of_le (mu.val.card - meet.val.card)
+    (show meet.val ≤ mu.val from inf_le_right) rfl
   exact ⟨w1.reverse.append w2⟩
 
 /-- The Hasse diagram `SimpleGraph.hasse (BoxDiagram a b)` is connected. -/
@@ -481,39 +443,39 @@ theorem connected_hasse_boxDiagram (a b : ℕ) :
 /-- Shortest-path graph distance in the Hasse diagram `SimpleGraph.hasse (BoxDiagram a b)` equals
 symmetric difference cardinality `lam.1.symmDiffCard mu.1`. -/
 theorem dist_hasse_boxDiagram (a b : ℕ) (lam mu : BoxDiagram a b) :
-    (SimpleGraph.hasse (BoxDiagram a b)).dist lam mu = lam.1.symmDiffCard mu.1 := by
-  have hle : (SimpleGraph.hasse (BoxDiagram a b)).dist lam mu ≤ lam.1.symmDiffCard mu.1 := by
+    (SimpleGraph.hasse (BoxDiagram a b)).dist lam mu = lam.val.symmDiffCard mu.val := by
+  have hle : (SimpleGraph.hasse (BoxDiagram a b)).dist lam mu ≤ lam.val.symmDiffCard mu.val := by
     let meet : BoxDiagram a b :=
-      ⟨lam.1 ⊓ mu.1, fitsInBox_iff.mpr
+      ⟨lam.val ⊓ mu.val, fitsInBox_iff.mpr
         ⟨(YoungDiagram.colLen_le_of_le inf_le_left 0).trans lam.colLen_zero_le,
          (YoungDiagram.rowLen_le_of_le inf_le_left 0).trans (lam.rowLen_le 0)⟩⟩
-    obtain ⟨w1, hw1⟩ := exists_walk_hasse_of_le (lam.1.card - meet.1.card)
-      (show meet.1 ≤ lam.1 from inf_le_left) rfl
-    obtain ⟨w2, hw2⟩ := exists_walk_hasse_of_le (mu.1.card - meet.1.card)
-      (show meet.1 ≤ mu.1 from inf_le_right) rfl
-    have hwalk : (w1.reverse.append w2).length = lam.1.symmDiffCard mu.1 := by
+    obtain ⟨w1, hw1⟩ := exists_walk_hasse_of_le (lam.val.card - meet.val.card)
+      (show meet.val ≤ lam.val from inf_le_left) rfl
+    obtain ⟨w2, hw2⟩ := exists_walk_hasse_of_le (mu.val.card - meet.val.card)
+      (show meet.val ≤ mu.val from inf_le_right) rfl
+    have hwalk : (w1.reverse.append w2).length = lam.val.symmDiffCard mu.val := by
       rw [SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse, hw1, hw2]
-      have hinter : (lam.1.cells ∩ mu.1.cells).card = meet.1.card := rfl
-      have hsum := symmDiffCard_add_two_mul_inter lam.1 mu.1
-      have hm1 : meet.1.card ≤ lam.1.card := Finset.card_le_card inf_le_left
-      have hm2 : meet.1.card ≤ mu.1.card := Finset.card_le_card inf_le_right
+      have hinter : (lam.val.cells ∩ mu.val.cells).card = meet.val.card := rfl
+      have hsum := symmDiffCard_add_two_mul_inter lam.val mu.val
+      have hm1 : meet.val.card ≤ lam.val.card := Finset.card_le_card inf_le_left
+      have hm2 : meet.val.card ≤ mu.val.card := Finset.card_le_card inf_le_right
       omega
     exact hwalk ▸ SimpleGraph.dist_le (w1.reverse.append w2)
-  have hge : lam.1.symmDiffCard mu.1 ≤ (SimpleGraph.hasse (BoxDiagram a b)).dist lam mu := by
+  have hge : lam.val.symmDiffCard mu.val ≤ (SimpleGraph.hasse (BoxDiagram a b)).dist lam mu := by
     obtain ⟨w, hw⟩ := (connected_hasse_boxDiagram a b).exists_walk_length_eq_dist lam mu
     rw [← hw]
     clear hw hle
     induction w with
     | nil => simp
     | @cons x y z hadj w ih =>
-      have hadj1 : x.1.symmDiffCard y.1 = 1 := by
+      have hadj1 : x.val.symmDiffCard y.val = 1 := by
         rw [SimpleGraph.hasse_adj] at hadj
         rcases hadj with hxy | hyx
         · obtain ⟨c, hc, _, hy⟩ := BoxDiagram.covBy_iff.mp hxy
           rw [hy, symmDiffCard_addCell_of_isAddable hc]
         · obtain ⟨c, hc, _, hx⟩ := BoxDiagram.covBy_iff.mp hyx
           rw [symmDiffCard_comm, hx, symmDiffCard_addCell_of_isAddable hc]
-      have htri := symmDiffCard_triangle x.1 y.1 z.1
+      have htri := symmDiffCard_triangle x.val y.val z.val
       simp only [SimpleGraph.Walk.length_cons]
       omega
   exact le_antisymm hle hge
@@ -522,7 +484,7 @@ theorem dist_hasse_boxDiagram (a b : ℕ) (lam mu : BoxDiagram a b) :
 `lam.1.symmDiffCard mu.1` coerced to `ℕ∞`. -/
 @[simp]
 theorem edist_hasse_boxDiagram (a b : ℕ) (lam mu : BoxDiagram a b) :
-    (SimpleGraph.hasse (BoxDiagram a b)).edist lam mu = lam.1.symmDiffCard mu.1 := by
+    (SimpleGraph.hasse (BoxDiagram a b)).edist lam mu = lam.val.symmDiffCard mu.val := by
   rw [← (connected_hasse_boxDiagram a b lam mu).coe_dist_eq_edist, dist_hasse_boxDiagram]
 
 /-! ### Total symmetric difference sums, symmetry, and inclusion–exclusion recurrence -/
@@ -530,11 +492,12 @@ theorem edist_hasse_boxDiagram (a b : ℕ) (lam mu : BoxDiagram a b) :
 /-- Total symmetric difference size `S_⊖(a, b | c, d)` summed over all ordered pairs
 `(λ, μ) ∈ BoxDiagram a b × BoxDiagram c d`. -/
 def symmDiffSum (a b c d : ℕ) : ℕ :=
-  ∑ lam : BoxDiagram a b, ∑ mu : BoxDiagram c d, lam.1.symmDiffCard mu.1
+  ∑ lam : BoxDiagram a b, ∑ mu : BoxDiagram c d, lam.val.symmDiffCard mu.val
 
 /-- Definitional unfolding of `YoungDiagram.symmDiffSum`. -/
 theorem symmDiffSum_def (a b c d : ℕ) :
-    symmDiffSum a b c d = ∑ lam : BoxDiagram a b, ∑ mu : BoxDiagram c d, lam.1.symmDiffCard mu.1 :=
+    symmDiffSum a b c d =
+        ∑ lam : BoxDiagram a b, ∑ mu : BoxDiagram c d, lam.val.symmDiffCard mu.val :=
   (rfl)
 
 /-- Diagonal symmetric difference sum `S_⊖(a, b) = S_⊖(a, b | a, b)` over ordered pairs in
@@ -564,15 +527,15 @@ theorem symmDiffSum_transpose (a b c d : ℕ) :
       BoxDiagram.transpose_transpose, BoxDiagram.transpose_transpose⟩
   refine Fintype.sum_equiv e₁ _ _ fun lam ↦ ?_
   refine Fintype.sum_equiv e₂ _ _ fun mu ↦ ?_
-  change lam.1.symmDiffCard mu.1 = lam.transpose.1.symmDiffCard mu.transpose.1
+  change lam.val.symmDiffCard mu.val = lam.transpose.val.symmDiffCard mu.transpose.val
   simp only [BoxDiagram.coe_transpose]
-  exact (symmDiffCard_transpose lam.1 mu.1).symm
+  exact (symmDiffCard_transpose lam.val mu.val).symm
 
 private lemma eq_boxBot_of_fits_zero_left {b : ℕ} (lam : BoxDiagram 0 b) :
     lam = BoxDiagram.boxBot 0 b := by
   refine Subtype.ext (rowLen_injective (funext fun i ↦ ?_))
   rw [BoxDiagram.coe_boxBot, YoungDiagram.rowLen_bot]
-  exact YoungDiagram.rowLen_eq_zero_of_colLen_le (lam.colLen_zero_le.trans (Nat.zero_le i))
+  exact YoungDiagram.rowLen_eq_zero_iff.mpr (lam.colLen_zero_le.trans (Nat.zero_le i))
 
 private lemma eq_boxBot_of_fits_zero_right {a : ℕ} (lam : BoxDiagram a 0) :
     lam = BoxDiagram.boxBot a 0 := by
@@ -584,7 +547,7 @@ private lemma eq_boxBot_of_fits_zero_right {a : ℕ} (lam : BoxDiagram a 0) :
 `BoxDiagram c d`. -/
 @[simp]
 theorem symmDiffSum_zero_fst (b c d : ℕ) :
-    symmDiffSum 0 b c d = ∑ mu : BoxDiagram c d, mu.1.card := by
+    symmDiffSum 0 b c d = ∑ mu : BoxDiagram c d, mu.val.card := by
   rw [symmDiffSum_def]
   have huniq : (Finset.univ : Finset (BoxDiagram 0 b)) = {BoxDiagram.boxBot 0 b} := by
     ext lam; simp [eq_boxBot_of_fits_zero_left]
@@ -595,7 +558,7 @@ theorem symmDiffSum_zero_fst (b c d : ℕ) :
 `BoxDiagram c d`. -/
 @[simp]
 theorem symmDiffSum_zero_snd (a c d : ℕ) :
-    symmDiffSum a 0 c d = ∑ mu : BoxDiagram c d, mu.1.card := by
+    symmDiffSum a 0 c d = ∑ mu : BoxDiagram c d, mu.val.card := by
   rw [symmDiffSum_def]
   have huniq : (Finset.univ : Finset (BoxDiagram a 0)) = {BoxDiagram.boxBot a 0} := by
     ext lam; simp [eq_boxBot_of_fits_zero_right]
@@ -617,20 +580,20 @@ theorem symmDiffSumDiag_zero_right (a : ℕ) : symmDiffSumDiag a 0 = 0 := by
 /-- A diagram fitting in `k × l₁` embeds canonically into `BoxDiagram k l₂` when `l₁ ≤ l₂`. -/
 private def castWidthUp (k : ℕ) {l₁ l₂ : ℕ} (hl : l₁ ≤ l₂) (lam : BoxDiagram k l₁) :
     BoxDiagram k l₂ :=
-  ⟨lam.1, fitsInBox_iff.mpr ⟨lam.colLen_zero_le, (lam.rowLen_le 0).trans hl⟩⟩
+  ⟨lam.val, fitsInBox_iff.mpr ⟨lam.colLen_zero_le, (lam.rowLen_le 0).trans hl⟩⟩
 
 private lemma castWidthUp_injective (k : ℕ) {l₁ l₂ : ℕ} (hl : l₁ ≤ l₂) :
     Function.Injective (castWidthUp k hl) := fun _ _ h ↦
-  Subtype.ext (congrArg (fun z : BoxDiagram k l₂ ↦ z.1) h)
+  Subtype.ext (congrArg (fun z : BoxDiagram k l₂ ↦ z.val) h)
 
 /-- Monotonicity of `symmDiffSum` in the second box width `d`. -/
 theorem symmDiffSum_mono_right (a b c : ℕ) {d₁ d₂ : ℕ} (hd : d₁ ≤ d₂) :
     symmDiffSum a b c d₁ ≤ symmDiffSum a b c d₂ := by
   rw [symmDiffSum_def, symmDiffSum_def]
   refine Finset.sum_le_sum fun lam _ ↦ ?_
-  have himg : ∑ mu : BoxDiagram c d₁, lam.1.symmDiffCard mu.1 =
+  have himg : ∑ mu : BoxDiagram c d₁, lam.val.symmDiffCard mu.val =
       ∑ mu ∈ (Finset.univ : Finset (BoxDiagram c d₁)).image (castWidthUp c hd),
-        lam.1.symmDiffCard mu.1 := by
+        lam.val.symmDiffCard mu.val := by
     rw [Finset.sum_image (fun _ _ _ _ h ↦ castWidthUp_injective c hd h)]
     rfl
   rw [himg]
@@ -644,20 +607,18 @@ theorem symmDiffSum_mono_left_snd (a : ℕ) {b₁ b₂ : ℕ} (hb : b₁ ≤ b�
 
 private def eraseTopRowBox {k l : ℕ} (_hk : 0 < k) (lam : BoxDiagram k l) :
     BoxDiagram (k - 1) l :=
-  ⟨lam.1.eraseTopRow, fitsInBox_iff.mpr ⟨by
-    by_contra! hgt
-    have hmem : (k - 1, 0) ∈ lam.1.eraseTopRow := mem_iff_lt_colLen.mpr hgt
-    rw [mem_eraseTopRow_iff, mem_iff_lt_colLen] at hmem
+  ⟨lam.val.dropRows 1, fitsInBox_iff.mpr ⟨by
+    rw [colLen_dropRows]
     have := lam.colLen_zero_le
     omega,
     by
-      rw [rowLen_eraseTopRow]
+      rw [rowLen_dropRows]
       exact lam.rowLen_le 1⟩⟩
 
 private def consTopRowBox {k l : ℕ} (_hk : 0 < k) (nu : BoxDiagram (k - 1) l) :
     BoxDiagram k l :=
   let yd : YoungDiagram :=
-    { cells := ({0} ×ˢ Finset.range l) ∪ (nu.1.cells.image fun c ↦ (c.1 + 1, c.2))
+    { cells := ({0} ×ˢ Finset.range l) ∪ (nu.val.cells.image fun c ↦ (c.1 + 1, c.2))
       isLowerSet := by
         intro a b hba ha
         simp only [Finset.mem_coe, Finset.mem_union, Finset.mem_product, Finset.mem_singleton,
@@ -670,14 +631,14 @@ private def consTopRowBox {k l : ℕ} (_hk : 0 < k) (nu : BoxDiagram (k - 1) l) 
             have hcn := mem_iff_lt_rowLen.mp hc
             have hle := hcn.trans_le (nu.rowLen_le c.1)
             exact lt_of_le_of_lt hba.2 hle
-          · refine Or.inr ⟨(b.1 - 1, b.2), ⟨nu.1.isLowerSet (Prod.mk_le_mk.mpr ⟨?_, hba.2⟩) hc,
+          · refine Or.inr ⟨(b.1 - 1, b.2), ⟨nu.val.isLowerSet (Prod.mk_le_mk.mpr ⟨?_, hba.2⟩) hc,
               Prod.ext (by omega) rfl⟩⟩
             have := hba.1
             omega }
   ⟨yd, fitsInBox_iff.mpr ⟨by
       by_contra! hgt
       have hmem : (k, 0) ∈ yd := mem_iff_lt_colLen.mpr hgt
-      change (k, 0) ∈ ({0} ×ˢ Finset.range l) ∪ (nu.1.cells.image fun c ↦ (c.1 + 1, c.2)) at hmem
+      change (k, 0) ∈ ({0} ×ˢ Finset.range l) ∪ (nu.val.cells.image fun c ↦ (c.1 + 1, c.2)) at hmem
       simp only [Finset.mem_union, Finset.mem_product, Finset.mem_singleton, Finset.mem_range,
         Finset.mem_image, mem_cells] at hmem
       rcases hmem with ⟨hk0, _⟩ | ⟨c, ⟨hc, hc1⟩⟩
@@ -689,7 +650,7 @@ private def consTopRowBox {k l : ℕ} (_hk : 0 < k) (nu : BoxDiagram (k - 1) l) 
     by
       by_contra! hgt
       have hmem : (0, l) ∈ yd := mem_iff_lt_rowLen.mpr hgt
-      change (0, l) ∈ ({0} ×ˢ Finset.range l) ∪ (nu.1.cells.image fun c ↦ (c.1 + 1, c.2)) at hmem
+      change (0, l) ∈ ({0} ×ˢ Finset.range l) ∪ (nu.val.cells.image fun c ↦ (c.1 + 1, c.2)) at hmem
       simp only [Finset.mem_union, Finset.mem_product, Finset.mem_singleton, Finset.mem_range,
         Finset.mem_image, mem_cells] at hmem
       rcases hmem with ⟨_, hl⟩ | ⟨c, ⟨_, hc⟩⟩
@@ -697,20 +658,20 @@ private def consTopRowBox {k l : ℕ} (_hk : 0 < k) (nu : BoxDiagram (k - 1) l) 
       · exact Nat.succ_ne_zero c.1 (Prod.ext_iff.mp hc).1⟩⟩
 
 private lemma rowLen_zero_consTopRowBox {k l : ℕ} (hk : 0 < k) (nu : BoxDiagram (k - 1) l) :
-    (consTopRowBox hk nu).1.rowLen 0 = l := by
+    (consTopRowBox hk nu).val.rowLen 0 = l := by
   refine eq_of_forall_lt_iff fun j ↦ ?_
   rw [← mem_iff_lt_rowLen]
-  change (0, j) ∈ ({0} ×ˢ Finset.range l) ∪ (nu.1.cells.image fun c ↦ (c.1 + 1, c.2)) ↔ j < l
+  change (0, j) ∈ ({0} ×ˢ Finset.range l) ∪ (nu.val.cells.image fun c ↦ (c.1 + 1, c.2)) ↔ j < l
   simp
 
 private lemma eraseTopRowBox_consTopRowBox {k l : ℕ} (hk : 0 < k) (nu : BoxDiagram (k - 1) l) :
     eraseTopRowBox hk (consTopRowBox hk nu) = nu := by
   refine Subtype.ext (YoungDiagram.ext (Finset.ext fun ⟨i, j⟩ ↦ ?_))
   rw [mem_cells, mem_cells]
-  change (i, j) ∈ (consTopRowBox hk nu).1.eraseTopRow ↔ (i, j) ∈ nu.1
-  rw [mem_eraseTopRow_iff]
-  change (i + 1, j) ∈ ({0} ×ˢ Finset.range l) ∪ (nu.1.cells.image fun c ↦ (c.1 + 1, c.2)) ↔
-    (i, j) ∈ nu.1
+  change (i, j) ∈ (consTopRowBox hk nu).val.dropRows 1 ↔ (i, j) ∈ nu.val
+  rw [mem_dropRows, Nat.add_comm 1 i]
+  change (i + 1, j) ∈ ({0} ×ˢ Finset.range l) ∪ (nu.val.cells.image fun c ↦ (c.1 + 1, c.2)) ↔
+    (i, j) ∈ nu.val
   simp [Finset.mem_image, mem_cells]
 
 private lemma consTopRowBox_injective {k l : ℕ} (hk : 0 < k) :
@@ -719,11 +680,11 @@ private lemma consTopRowBox_injective {k l : ℕ} (hk : 0 < k) :
   rwa [eraseTopRowBox_consTopRowBox, eraseTopRowBox_consTopRowBox] at this
 
 private lemma consTopRowBox_eraseTopRowBox {k l : ℕ} (hk : 0 < k) (lam : BoxDiagram k l)
-    (hfull : lam.1.rowLen 0 = l) : consTopRowBox hk (eraseTopRowBox hk lam) = lam := by
+    (hfull : lam.val.rowLen 0 = l) : consTopRowBox hk (eraseTopRowBox hk lam) = lam := by
   refine Subtype.ext (YoungDiagram.ext (Finset.ext fun ⟨i, j⟩ ↦ ?_))
   rw [mem_cells, mem_cells]
   change (i, j) ∈ ({0} ×ˢ Finset.range l) ∪
-    ((eraseTopRowBox hk lam).1.cells.image fun c ↦ (c.1 + 1, c.2)) ↔ (i, j) ∈ lam.1
+    ((eraseTopRowBox hk lam).val.cells.image fun c ↦ (c.1 + 1, c.2)) ↔ (i, j) ∈ lam.val
   simp only [Finset.mem_union, Finset.mem_product, Finset.mem_singleton, Finset.mem_range,
     Finset.mem_image, mem_cells]
   cases i with
@@ -742,12 +703,12 @@ private lemma consTopRowBox_eraseTopRowBox {k l : ℕ} (hk : 0 < k) (lam : BoxDi
       · rcases Prod.ext_iff.mp hc' with ⟨h1, h2⟩
         dsimp only at h1 h2
         have hci : c1 = i' := by omega
-        change (c1, c2) ∈ lam.1.eraseTopRow at hc
+        change (c1, c2) ∈ lam.val.dropRows 1 at hc
         rw [hci, h2] at hc
-        exact mem_eraseTopRow_iff.mp hc
+        simpa [Nat.add_comm] using mem_dropRows.mp hc
     · intro hmem
       refine Or.inr ⟨(i', j), ?_, rfl⟩
-      exact mem_eraseTopRow_iff.mpr hmem
+      exact mem_dropRows.mpr (by simpa [Nat.add_comm] using hmem)
 
 /-- Addition-form inclusion–exclusion recurrence for `symmDiffSum k l k m` when `k, l, m ≥ 1`,
 written without `ℕ` subtraction truncation. -/
@@ -757,12 +718,12 @@ theorem symmDiffSum_add_rec (k l m : ℕ) (hk : 0 < k) (hl : 0 < l) (hm : 0 < m)
         symmDiffSum (k - 1) l (k - 1) m +
           Int.natAbs ((l : ℤ) - m) *
             Fintype.card (BoxDiagram (k - 1) l) * Fintype.card (BoxDiagram (k - 1) m) := by
-  let f : BoxDiagram k l × BoxDiagram k m → ℕ := fun p ↦ p.1.1.symmDiffCard p.2.1
+  let f : BoxDiagram k l × BoxDiagram k m → ℕ := fun p ↦ p.1.val.symmDiffCard p.2.val
   let U : Finset (BoxDiagram k l × BoxDiagram k m) := Finset.univ
-  let S₁ : Finset (BoxDiagram k l × BoxDiagram k m) := U.filter fun p ↦ p.1.1.rowLen 0 ≤ l - 1
-  let S₂ : Finset (BoxDiagram k l × BoxDiagram k m) := U.filter fun p ↦ p.2.1.rowLen 0 ≤ m - 1
+  let S₁ : Finset (BoxDiagram k l × BoxDiagram k m) := U.filter fun p ↦ p.1.val.rowLen 0 ≤ l - 1
+  let S₂ : Finset (BoxDiagram k l × BoxDiagram k m) := U.filter fun p ↦ p.2.val.rowLen 0 ≤ m - 1
   let Q : Finset (BoxDiagram k l × BoxDiagram k m) :=
-    U.filter fun p ↦ p.1.1.rowLen 0 = l ∧ p.2.1.rowLen 0 = m
+    U.filter fun p ↦ p.1.val.rowLen 0 = l ∧ p.2.val.rowLen 0 = m
   have hQ_compl : U \ Q = S₁ ∪ S₂ := by
     ext p
     simp only [U, Q, S₁, S₂, Finset.mem_sdiff, Finset.mem_univ, Finset.mem_filter,
@@ -783,7 +744,7 @@ theorem symmDiffSum_add_rec (k l m : ℕ) (hk : 0 < k) (hl : 0 < l) (hm : 0 < m)
     simp only [S₁, U, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
     constructor
     · intro hp
-      refine ⟨(⟨p.1.1, fitsInBox_iff.mpr ⟨p.1.colLen_zero_le, hp⟩⟩, p.2), ?_⟩
+      refine ⟨(⟨p.1.val, fitsInBox_iff.mpr ⟨p.1.colLen_zero_le, hp⟩⟩, p.2), ?_⟩
       exact Prod.ext (Subtype.ext rfl) rfl
     · rintro ⟨q, _, rfl⟩
       exact q.1.rowLen_le 0
@@ -802,7 +763,7 @@ theorem symmDiffSum_add_rec (k l m : ℕ) (hk : 0 < k) (hl : 0 < l) (hm : 0 < m)
     simp only [S₂, U, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
     constructor
     · intro hp
-      refine ⟨(p.1, ⟨p.2.1, fitsInBox_iff.mpr ⟨p.2.colLen_zero_le, hp⟩⟩), ?_⟩
+      refine ⟨(p.1, ⟨p.2.val, fitsInBox_iff.mpr ⟨p.2.colLen_zero_le, hp⟩⟩), ?_⟩
       exact Prod.ext rfl (Subtype.ext rfl)
     · rintro ⟨q, _, rfl⟩
       exact q.2.rowLen_le 0
@@ -822,8 +783,8 @@ theorem symmDiffSum_add_rec (k l m : ℕ) (hk : 0 < k) (hl : 0 < l) (hm : 0 < m)
       Finset.mem_image]
     constructor
     · rintro ⟨hp1, hp2⟩
-      refine ⟨(⟨p.1.1, fitsInBox_iff.mpr ⟨p.1.colLen_zero_le, hp1⟩⟩,
-        ⟨p.2.1, fitsInBox_iff.mpr ⟨p.2.colLen_zero_le, hp2⟩⟩), ?_⟩
+      refine ⟨(⟨p.1.val, fitsInBox_iff.mpr ⟨p.1.colLen_zero_le, hp1⟩⟩,
+        ⟨p.2.val, fitsInBox_iff.mpr ⟨p.2.colLen_zero_le, hp2⟩⟩), ?_⟩
       exact Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)
     · rintro ⟨q, _, rfl⟩
       exact ⟨q.1.rowLen_le 0, q.2.rowLen_le 0⟩
@@ -857,12 +818,12 @@ theorem symmDiffSum_add_rec (k l m : ℕ) (hk : 0 < k) (hl : 0 < l) (hm : 0 < m)
       symmDiffSum (k - 1) l (k - 1) m := by
     rw [hQ_img, Finset.sum_image (fun _ _ _ _ h ↦ hcQ_inj h)]
     have hterm : ∀ q : BoxDiagram (k - 1) l × BoxDiagram (k - 1) m,
-        f (cQ q) = Int.natAbs ((l : ℤ) - m) + q.1.1.symmDiffCard q.2.1 := fun q ↦ by
+        f (cQ q) = Int.natAbs ((l : ℤ) - m) + q.1.val.symmDiffCard q.2.val := fun q ↦ by
       dsimp only [f, cQ]
-      rw [symmDiffCard_eq_add_eraseTopRow, rowLen_zero_consTopRowBox, rowLen_zero_consTopRowBox]
-      have h1 : (consTopRowBox hk q.1).1.eraseTopRow = q.1.1 :=
+      rw [symmDiffCard_eq_add_dropRows_one, rowLen_zero_consTopRowBox, rowLen_zero_consTopRowBox]
+      have h1 : (consTopRowBox hk q.1).val.dropRows 1 = q.1.val :=
         congrArg Subtype.val (eraseTopRowBox_consTopRowBox hk q.1)
-      have h2 : (consTopRowBox hk q.2).1.eraseTopRow = q.2.1 :=
+      have h2 : (consTopRowBox hk q.2).val.dropRows 1 = q.2.val :=
         congrArg Subtype.val (eraseTopRowBox_consTopRowBox hk q.2)
       rw [h1, h2]
     simp_rw [hterm, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
@@ -924,9 +885,9 @@ theorem symmDiffCard_sixFiveTwoTwoOne_fourFourFourThree :
   decide
 
 private def boxOneEquivFin (b : ℕ) : BoxDiagram 1 b ≃ Fin (b + 1) where
-  toFun lam := ⟨lam.1.rowLen 0, Nat.lt_succ_of_le (lam.rowLen_le 0)⟩
+  toFun lam := ⟨lam.val.rowLen 0, Nat.lt_succ_of_le (lam.rowLen_le 0)⟩
   invFun x :=
-    ⟨ofRowLensFin (fun _ : Fin 1 ↦ x.1) antitone_const, fitsInBox_iff.mpr
+    ⟨ofRowLensFin (fun _ : Fin 1 ↦ x.val) antitone_const, fitsInBox_iff.mpr
       ⟨colLen_zero_ofRowLensFin_le _ _, by
         rw [rowLen_ofRowLensFin _ antitone_const ⟨0, Nat.one_pos⟩]
         exact Nat.lt_succ_iff.mp x.isLt⟩⟩
@@ -935,7 +896,7 @@ private def boxOneEquivFin (b : ℕ) : BoxDiagram 1 b ≃ Fin (b + 1) where
     | zero => exact rowLen_ofRowLensFin _ antitone_const ⟨0, Nat.one_pos⟩
     | succ i =>
       rw [rowLen_ofRowLensFin_eq_zero_of_le _ antitone_const (Nat.succ_le_succ (Nat.zero_le i)),
-        YoungDiagram.rowLen_eq_zero_of_colLen_le
+        YoungDiagram.rowLen_eq_zero_iff.mpr
           (lam.colLen_zero_le.trans (Nat.succ_le_succ (Nat.zero_le i)))]))
   right_inv x := Fin.ext (rowLen_ofRowLensFin _ antitone_const ⟨0, Nat.one_pos⟩)
 
@@ -946,7 +907,7 @@ private lemma symmDiffSumDiag_one (b : ℕ) :
   rw [Fintype.sum_equiv (boxOneEquivFin b) _
     (fun x : Fin (b + 1) ↦ ∑ y : Fin (b + 1), Int.natAbs (((x : ℕ) : ℤ) - (y : ℕ)))
     (fun lam ↦ Fintype.sum_equiv (boxOneEquivFin b) _
-      (fun y : Fin (b + 1) ↦ Int.natAbs ((lam.1.rowLen 0 : ℤ) - (y : ℕ)))
+      (fun y : Fin (b + 1) ↦ Int.natAbs ((lam.val.rowLen 0 : ℤ) - (y : ℕ)))
       (fun mu ↦ by
         rw [symmDiffCard_eq_sum_range_rowLen_abs lam.colLen_zero_le mu.colLen_zero_le,
           Finset.sum_range_one]
@@ -980,43 +941,44 @@ theorem symmDiffSumDiag_two_two : symmDiffSumDiag 2 2 = 56 := by
       fin_cases i
       exact (Finset.mem_filter.mp hp).2
   let inv22 : S22 → BoxDiagram 2 2 := fun p ↦
-    ⟨ofRowLensFin (fn2 p.1) (hanti p.1 p.2), fitsInBox_iff.mpr ⟨colLen_zero_ofRowLensFin_le _ _, by
-      change (ofRowLensFin (fn2 p.1) (hanti p.1 p.2)).rowLen (0 : Fin 2).1 ≤ 2
+    ⟨ofRowLensFin (fn2 p.val)
+        (hanti p.val p.property), fitsInBox_iff.mpr ⟨colLen_zero_ofRowLensFin_le _ _, by
+      change (ofRowLensFin (fn2 p.val) (hanti p.val p.property)).rowLen (0 : Fin 2).val ≤ 2
       rw [rowLen_ofRowLensFin]
-      have hp : p.1.1 < 3 :=
-        Finset.mem_range.mp (Finset.mem_product.mp (Finset.mem_filter.mp p.2).1).1
-      change p.1.1 ≤ 2
+      have hp : p.val.1 < 3 :=
+        Finset.mem_range.mp (Finset.mem_product.mp (Finset.mem_filter.mp p.property).1).1
+      change p.val.1 ≤ 2
       omega⟩⟩
   let equiv22 : BoxDiagram 2 2 ≃ S22 :=
-    { toFun := fun lam ↦ ⟨(lam.1.rowLen 0, lam.1.rowLen 1), Finset.mem_filter.mpr
+    { toFun := fun lam ↦ ⟨(lam.val.rowLen 0, lam.val.rowLen 1), Finset.mem_filter.mpr
         ⟨Finset.mem_product.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (lam.rowLen_le 0)),
           Finset.mem_range.mpr (Nat.lt_succ_of_le (lam.rowLen_le 1))⟩,
-         lam.1.rowLen_anti 0 1 (Nat.zero_le 1)⟩⟩
+         lam.val.rowLen_anti 0 1 (Nat.zero_le 1)⟩⟩
       invFun := inv22
       left_inv := fun lam ↦ Subtype.ext (rowLen_injective (funext fun i ↦ by
         rcases i with _ | _ | i
-        · change (ofRowLensFin _ _).rowLen (0 : Fin 2).1 = lam.1.rowLen 0
+        · change (ofRowLensFin _ _).rowLen (0 : Fin 2).val = lam.val.rowLen 0
           rw [rowLen_ofRowLensFin]; rfl
-        · change (ofRowLensFin _ _).rowLen (1 : Fin 2).1 = lam.1.rowLen 1
+        · change (ofRowLensFin _ _).rowLen (1 : Fin 2).val = lam.val.rowLen 1
           rw [rowLen_ofRowLensFin]; rfl
         · rw [rowLen_ofRowLensFin_eq_zero_of_le _ _ (by omega),
-            YoungDiagram.rowLen_eq_zero_of_colLen_le (lam.colLen_zero_le.trans (by omega))]))
+            YoungDiagram.rowLen_eq_zero_iff.mpr (lam.colLen_zero_le.trans (by omega))]))
       right_inv := fun p ↦ Subtype.ext (Prod.ext
         (by
-          change (ofRowLensFin _ _).rowLen (0 : Fin 2).1 = p.1.1
+          change (ofRowLensFin _ _).rowLen (0 : Fin 2).val = p.val.1
           rw [rowLen_ofRowLensFin]; rfl)
         (by
-          change (ofRowLensFin _ _).rowLen (1 : Fin 2).1 = p.1.2
+          change (ofRowLensFin _ _).rowLen (1 : Fin 2).val = p.val.2
           rw [rowLen_ofRowLensFin]; rfl)) }
   let g : ℕ × ℕ → ℕ × ℕ → ℕ :=
     fun p q ↦ Int.natAbs ((p.1 : ℤ) - q.1) + Int.natAbs ((p.2 : ℤ) - q.2)
-  rw [Fintype.sum_equiv equiv22 _ (fun p : S22 ↦ ∑ q : S22, g p.1 q.1) (fun lam ↦ by
-    refine Fintype.sum_equiv equiv22 _ (fun q : S22 ↦ g (equiv22 lam).1 q.1) (fun mu ↦ ?_)
+  rw [Fintype.sum_equiv equiv22 _ (fun p : S22 ↦ ∑ q : S22, g p.val q.val) (fun lam ↦ by
+    refine Fintype.sum_equiv equiv22 _ (fun q : S22 ↦ g (equiv22 lam).val q.val) (fun mu ↦ ?_)
     rw [symmDiffCard_eq_sum_range_rowLen_abs lam.colLen_zero_le mu.colLen_zero_le,
       Finset.sum_range_succ, Finset.sum_range_one]
     rfl)]
-  rw [Finset.sum_coe_sort S22 (fun p ↦ ∑ q : S22, g p q.1)]
-  have hinner : (∑ p ∈ S22, ∑ q : S22, g p q.1) = ∑ p ∈ S22, ∑ q ∈ S22, g p q :=
+  rw [Finset.sum_coe_sort S22 (fun p ↦ ∑ q : S22, g p q.val)]
+  have hinner : (∑ p ∈ S22, ∑ q : S22, g p q.val) = ∑ p ∈ S22, ∑ q ∈ S22, g p q :=
     Finset.sum_congr rfl fun p _ ↦ Finset.sum_coe_sort S22 (fun q ↦ g p q)
   rw [hinner]
   decide

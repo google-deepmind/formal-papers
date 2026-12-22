@@ -42,6 +42,11 @@ pairwise distinctness, exact multiplicities, and sharp `Real.distInt` formulatio
   `Dynamics.card_orbitPartitionGap_distInt_three`, `Dynamics.threeDist_witness_sqrt_two`:
   unconditional three-distance theorem, exact gap multiplicities, sharp `Real.distInt` bridges, and
   concrete witness at `√2`.
+
+## References
+
+* J. Beck, W. W. L. Chen, *Generalization of a density theorem of Khinchin and diophantine
+  approximation*, arXiv:2104.09089 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,7 +85,7 @@ theorem strictMono_sortedPt (x : Fin (n + 1) → ℝ) (hx : Function.Injective x
 
 /-- Every sorted point `sortedPt x hx i` lies in the finite image of `x`. -/
 theorem sortedPt_mem_image (x : Fin (n + 1) → ℝ) (hx : Function.Injective x) (i : Fin (n + 1)) :
-    sortedPt x hx i ∈ Finset.univ.image x := (sortedImageIso x hx i).2
+    sortedPt x hx i ∈ Finset.univ.image x := (sortedImageIso x hx i).property
 
 /-- Permutation `π : Equiv.Perm (Fin (n + 1))` placing an injective family `x : Fin (n + 1) → ℝ` in
 strictly increasing order, satisfying `x (π i) = sortedPt x hx i`. -/

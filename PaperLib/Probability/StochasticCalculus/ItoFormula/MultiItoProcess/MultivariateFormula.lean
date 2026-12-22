@@ -45,6 +45,11 @@ Itô processes on `MultiWienerSpace κ` (`[Fintype κ]`, `[Fintype ι] [Decidabl
   `ProbabilityTheory.exists_isBoundedMultiItoProcess_bivariate_comp`,
   `ProbabilityTheory.exists_not_isBoundedMultiItoProcess_bivariate_no_hessian`,
   `ProbabilityTheory.exists_not_isBoundedMultiItoProcess_bivariate_no_mixed`.
+
+## References
+
+* Gabriel Stoltz, *Error estimates and variance reduction for nonequilibrium stochastic
+  dynamics*, arXiv:2211.10717 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

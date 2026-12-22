@@ -92,7 +92,8 @@ variable {ι : Type*} [Fintype ι]
 vanishes (`∀ i, z i = 0`). -/
 theorem eq_zero_of_isBinaryVec_sum_eq_zero {z : ι → ℝ} (hz : IsBinaryVec z)
     (hsum : ∑ i, z i = 0) : ∀ i, z i = 0 := fun i ↦
-  (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ (hz k).nonneg).mp hsum i (Finset.mem_univ i)
+  (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ (isBinaryVec_iff.mp hz k).nonneg).mp hsum i
+    (Finset.mem_univ i)
 
 /-- If a binary vector `z : ι → ℝ` satisfies `∑ k, z k = 1` and `z i = 1`, then `z j = 0` for every
 `j ≠ i`. -/
@@ -102,7 +103,7 @@ theorem eq_zero_of_isBinaryVec_sum_eq_one_of_ne {z : ι → ℝ} {i j : ι} (hz 
   have herase : ∑ k ∈ Finset.univ.erase i, z k = 0 := by
     have hsplit := Finset.add_sum_erase Finset.univ z (Finset.mem_univ i)
     linarith
-  exact (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ (hz k).nonneg).mp herase j
+  exact (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ (isBinaryVec_iff.mp hz k).nonneg).mp herase j
     (Finset.mem_erase.mpr ⟨hne, Finset.mem_univ j⟩)
 
 /-- If a binary vector `z : ι → ℝ` satisfies `∑ i, z i = 1`, then there exists a unique index `i`
@@ -112,7 +113,7 @@ theorem existsUnique_eq_one_of_isBinaryVec_sum_eq_one {z : ι → ℝ} (hz : IsB
   have hex : ∃ i, z i = 1 := by
     by_contra hno
     push Not at hno
-    have hzero : ∀ i, z i = 0 := fun i ↦ (hz i).eq_zero_of_ne_one (hno i)
+    have hzero : ∀ i, z i = 0 := fun i ↦ (isBinaryVec_iff.mp hz i).eq_zero_of_ne_one (hno i)
     simp [hzero] at hsum
   rcases hex with ⟨i, hi⟩
   refine ⟨i, hi, fun j hj ↦ by_contra fun hne ↦ ?_⟩

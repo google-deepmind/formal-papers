@@ -77,6 +77,12 @@ totalized-division guard witnesses.
   `PaperLib.Nat.not_hasThreeTermEgyptianRep_seven_two`,
   `PaperLib.Nat.not_hasThreeTermEgyptianRep_four_zero_and_rat_eq`,
   `PaperLib.Nat.rat_four_two_eq_with_zero_denom`.
+
+## References
+
+* Philemon Urbain Mballa, *Partial Resolution of the Erdös-Straus, Sierpinski, and Generalized
+  Erdös-Straus Conjectures Using New Analytical Formulas*, arXiv:2502.20935 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -569,10 +575,10 @@ private lemma mod_840_mem_exceptions_of_residues {r : ℕ} (hr : r < 840) (h24 :
   have hk : r / 24 < 35 := by omega
   have hr_eq : r = 24 * (r / 24) + 1 := by omega
   have hall : ∀ j : Fin 35,
-      ((24 * j.1 + 1) % 5 = 1 ∨ (24 * j.1 + 1) % 5 = 4) →
-      ((24 * j.1 + 1) % 7 = 1 ∨ (24 * j.1 + 1) % 7 = 2 ∨ (24 * j.1 + 1) % 7 = 4) →
-      24 * j.1 + 1 = 1 ∨ 24 * j.1 + 1 = 121 ∨ 24 * j.1 + 1 = 169 ∨
-      24 * j.1 + 1 = 289 ∨ 24 * j.1 + 1 = 361 ∨ 24 * j.1 + 1 = 529 := by
+      ((24 * j.val + 1) % 5 = 1 ∨ (24 * j.val + 1) % 5 = 4) →
+      ((24 * j.val + 1) % 7 = 1 ∨ (24 * j.val + 1) % 7 = 2 ∨ (24 * j.val + 1) % 7 = 4) →
+      24 * j.val + 1 = 1 ∨ 24 * j.val + 1 = 121 ∨ 24 * j.val + 1 = 169 ∨
+      24 * j.val + 1 = 289 ∨ 24 * j.val + 1 = 361 ∨ 24 * j.val + 1 = 529 := by
     decide
   have hres := hall ⟨r / 24, hk⟩ (by simpa [← hr_eq] using h5) (by simpa [← hr_eq] using h7)
   simpa [← hr_eq] using hres

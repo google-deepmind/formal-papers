@@ -56,6 +56,8 @@ concrete witness checks over `ℚ` and `ZMod 2`).
   `doi:10.1070/sm1987v057n01abeh003060`.
 * M. Itoh and T. Umeda, *On Central Elements in the Universal Enveloping Algebras of the
   Orthogonal Lie Algebras*, Compositio Mathematica (2001), `doi:10.1023/a:1017571403369`.
+* Sandro Mattarei, *A sandwich in thin Lie algebras*, arXiv:2102.12662 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 open LieAlgebra LieAlgebra.Symplectic LieAlgebra.Orthogonal Matrix

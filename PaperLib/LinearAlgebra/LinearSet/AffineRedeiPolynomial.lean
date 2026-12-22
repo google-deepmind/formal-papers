@@ -36,6 +36,11 @@ blocking sets `U : Finset (K × K)` over finite fields `K`, proved under standar
 * `Projectivization.exists_minimal_affine_blocking_redei_zmod_two`,
   `Projectivization.exists_minimal_affine_blocking_redei_zmod_three`: concrete witnesses over
   `ZMod 2` and `ZMod 3`.
+
+## References
+
+* Sam Adriaensen, Peter Sziklai, Zsuzsa Weiner, *A note on short minimal codes from
+  subgeometries*, arXiv:2511.15372 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,14 +89,11 @@ theorem hasseDerivY_def [Semiring K] (k : ℕ) (P : (Polynomial K)[X]) :
 @[simp, grind =]
 theorem coeff_hasseDerivY [Semiring K] (k : ℕ) (P : (Polynomial K)[X]) (i : ℕ) :
     (hasseDerivY k P).coeff i = Polynomial.hasseDeriv k (P.coeff i) := by
-  simp only [hasseDerivY, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply]
-  by_cases hi : i < P.natDegree + 1
-  · rw [Finset.sum_eq_single i (fun j _ hji ↦ ite_eq_right_iff.mpr fun h ↦ absurd h hji)
-      (fun hi' ↦ absurd (Finset.mem_range.mpr hi) hi')]
-    simp
-  · rw [Finset.sum_eq_zero fun j hj ↦
-      ite_eq_right_iff.mpr fun hji ↦ by subst hji; exact absurd (Finset.mem_range.mp hj) hi,
-      Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), map_zero]
+  simp only [hasseDerivY, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply,
+    Finset.sum_ite_eq, Finset.mem_range]
+  split_ifs with hi
+  · rfl
+  · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), map_zero]
 
 /-- The bivariate Rédei polynomial in `(Polynomial K)[X]` associated to a finite affine point set
 `U : Finset (K × K)`. -/
@@ -432,14 +434,8 @@ theorem exists_affineRedeiPoly_decomp [Finite K] {U : Finset (K × K)} {k' : ℕ
   choose f_coeff hf_coeff using hdvd_coeff
   let F : (Polynomial K)[X] := ∑ i ∈ Finset.range q, Polynomial.monomial i (f_coeff i)
   have hF_coeff : ∀ i : ℕ, F.coeff i = if i < q then f_coeff i else 0 := fun i ↦ by
-    simp only [F, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply]
-    by_cases hi : i < q
-    · rw [ite_eq_left_iff.mpr (fun h ↦ absurd hi h), Finset.sum_eq_single i
-        (fun j _ hji ↦ ite_eq_right_iff.mpr fun h ↦ absurd h hji)
-        (fun hi' ↦ absurd (Finset.mem_range.mpr hi) hi')]
-      simp
-    · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hi), Finset.sum_eq_zero]
-      exact fun j hj ↦ ite_eq_right_iff.mpr fun hji ↦ absurd (hji ▸ Finset.mem_range.mp hj) hi
+    simp only [F, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply,
+      Finset.sum_ite_eq, Finset.mem_range]
   have hrem_eq : Polynomial.C (Polynomial.X ^ q - Polynomial.X) * F = rem := by
     ext i : 2; rw [Polynomial.coeff_C_mul, hF_coeff]
     by_cases hi : i < q
@@ -606,14 +602,12 @@ private noncomputable def sliceCoeff (m : ℕ) (P : (Polynomial K)[X]) : Polynom
 
 private lemma coeff_sliceCoeff (m : ℕ) (P : (Polynomial K)[X]) (i : ℕ) :
     (sliceCoeff m P).coeff i = (P.coeff i).coeff m := by
-  simp only [sliceCoeff, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply]
-  by_cases hi : i < P.natDegree + 1
-  · rw [Finset.sum_eq_single i (fun j _ hji ↦ ite_eq_right_iff.mpr fun h ↦ absurd h hji)
-      (fun hi' ↦ absurd (Finset.mem_range.mpr hi) hi')]
-    simp
-  · rw [Finset.sum_eq_zero fun j hj ↦
-      ite_eq_right_iff.mpr fun hji ↦ by subst hji; exact absurd (Finset.mem_range.mp hj) hi,
-      Polynomial.coeff_eq_zero_of_natDegree_lt (by omega : P.natDegree < i), Polynomial.coeff_zero]
+  simp only [sliceCoeff, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply,
+    Finset.sum_ite_eq, Finset.mem_range]
+  split_ifs with hi
+  · rfl
+  · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega : P.natDegree < i),
+      Polynomial.coeff_zero]
 
 private lemma natDegree_sliceCoeff_le (m : ℕ) (P : (Polynomial K)[X]) :
     (sliceCoeff m P).natDegree ≤ P.natDegree :=
@@ -890,7 +884,7 @@ private lemma coeff_shiftX_pow (a₀ b₀ : K) (m j : ℕ) :
   have hterm : ∀ l : ℕ,
       (((Polynomial.C (-Polynomial.C a₀) * Polynomial.X) ^ l * Polynomial.C w ^ (m - l) *
           (m.choose l : (Polynomial K)[X])).coeff j) =
-        if l = j then (m.choose l : Polynomial K) * w ^ (m - l) * (-Polynomial.C a₀) ^ l else 0 :=
+        if j = l then (m.choose l : Polynomial K) * w ^ (m - l) * (-Polynomial.C a₀) ^ l else 0 :=
     fun l ↦ by
       rw [mul_pow, ← Polynomial.C_pow, ← Polynomial.C_pow, ← Polynomial.C_eq_natCast,
         show Polynomial.C ((-Polynomial.C a₀) ^ l) * Polynomial.X ^ l * Polynomial.C (w ^ (m - l)) *
@@ -898,15 +892,7 @@ private lemma coeff_shiftX_pow (a₀ b₀ : K) (m j : ℕ) :
           Polynomial.C ((m.choose l : Polynomial K) * w ^ (m - l) * (-Polynomial.C a₀) ^ l) *
             Polynomial.X ^ l by simp only [map_mul]; ring,
         Polynomial.C_mul_X_pow_eq_monomial, Polynomial.coeff_monomial_apply]
-  simp_rw [hterm]
-  by_cases hj : j ≤ m
-  · rw [ite_eq_left_iff.mpr (fun h ↦ absurd hj h), Finset.sum_eq_single j
-      (fun l _ hlj ↦ ite_eq_right_iff.mpr fun h ↦ absurd h hlj)
-      (fun hj' ↦ absurd (Finset.mem_range.mpr (Nat.lt_succ_of_le hj)) hj'),
-      ite_eq_left_iff.mpr (fun h ↦ absurd rfl h)]
-  · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hj)]
-    exact Finset.sum_eq_zero fun l hl ↦ ite_eq_right_iff.mpr fun hlj ↦
-      absurd (hlj ▸ Nat.le_of_lt_succ (Finset.mem_range.mp hl)) hj
+  simp only [hterm, Finset.sum_ite_eq, Finset.mem_range, Nat.lt_succ_iff]
 
 private lemma coeff_shiftXYRingHom (a₀ b₀ : K) (P : (Polynomial K)[X]) (r : ℕ) :
     (shiftXYRingHom a₀ b₀ P).coeff r =
@@ -1067,8 +1053,7 @@ private lemma linFactor_dvd_Q_of_vanish_lt [Finite K] {U : Finset (K × K)}
       | succ n =>
         simp only [Nat.succ_ne_zero, ↓reduceIte, Polynomial.coeff_sub, Polynomial.coeff_C_succ,
           Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, show n + 1 + 1 ≠ q by omega, mul_zero,
-          sub_zero, X₁, Polynomial.coeff_X, show n + 1 + 1 ≠ 1 by omega,
-          show (1 : ℕ) ≠ n + 1 + 1 by omega]
+          sub_zero, X₁, Polynomial.coeff_X, show n + 1 + 1 ≠ 1 by omega]
   have hMY_coeff : ∀ r ≤ s,
       (Y₁ ^ q - Y₁).coeff r =
         if r = 0 then Polynomial.X ^ q - Polynomial.X
@@ -1088,8 +1073,7 @@ private lemma linFactor_dvd_Q_of_vanish_lt [Finite K] {U : Finset (K × K)}
       | succ n =>
         simp only [Nat.succ_ne_zero, ↓reduceIte, Polynomial.coeff_sub, Polynomial.coeff_add,
           Polynomial.coeff_C_succ, Polynomial.coeff_X_pow, show n + 1 + 1 ≠ q by omega, add_zero,
-          Y₁, Polynomial.coeff_X, show n + 1 + 1 ≠ 1 by omega, show (1 : ℕ) ≠ n + 1 + 1 by omega,
-          sub_zero]
+          Y₁, Polynomial.coeff_X, show n + 1 + 1 ≠ 1 by omega, sub_zero]
   have h0Y : ∀ P : (Polynomial K)[X], hasseDerivY 0 P = P := fun P ↦ by ext i : 2; simp
   have h0Z : ∀ k : ℕ, hasseDerivY k (0 : (Polynomial K)[X]) = 0 := fun k ↦ by ext i : 2; simp
   have hφG_lt : ∀ r < s, (φ G).coeff r = (hasseDerivY r G).eval w := fun r hr ↦ by

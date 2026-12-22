@@ -23,6 +23,12 @@ for `VariationalAnalysis.proximalOp` and `TauCeti.moreauYosidaResolvent`.
   `proximalOp_forwardBackward_rescaling`, `isFirmlyNonexpansive_proximalOp_rescaled`.
 - **Concrete nontrivial witnesses on $\mathbb{R}$**: `proximalOp_coe_mul_halfNormSq`,
   `proximalOp_abs_add_coe_mul_halfNormSq_witness`.
+
+## References
+
+* Emilie Chouzenoux, Cecile Della Valle, Jean-Christophe Pesquet, *Stability Bounds for the
+  Unfolded Forward-Backward Algorithm*, arXiv:2412.17888 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -2,11 +2,12 @@ module
 
 public import PaperLib.Optimization.NonlinearProgramming.MFCQ
 
-import PaperLib.Optimization.NonlinearProgramming.CRCQ
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Geometry.Convex.Cone.FiniteDuality
+import TauCeti.Geometry.Convex.Cone.Relations
 
 /-!
 # Approximate KKT Conditions, AKKT-Regularity, and RCPLD
@@ -46,6 +47,11 @@ nonlinear programs $\min \{ f(x) \mid h_i(x) = 0,\ g_j(x) \ge 0 \}$:
   `HasRCPLD.hasAKKTRegularity`, `HasMFCQ.hasRCPLD`.
 - `Optimization.exists_hasRCPLD_not_hasMFCQ_fin2`,
   `Optimization.exists_isAKKTPoint_not_isKKTPoint_fin2`.
+
+## References
+
+* Christian Kanzow, Felix Weiß, *An Exact Penalty Approach for General $ \ell_0 $-Sparse
+  Optimization Problems*, arXiv:2312.15706 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -594,11 +600,11 @@ inequality derivatives at `x` are not positively linearly dependent. -/
 theorem hasMFCQ_iff_not_isPosLinearDependent (P : NonlinearProgram E ιEq ιIneq) (x : E)
     [DecidablePred fun j : ιIneq ↦ j ∈ P.activeSet x] :
     P.HasMFCQ x ↔ ¬ IsPosLinearDependent (fun i : ιEq ↦ fderiv ℝ (P.eqCon i) x)
-      (fun j : {j : ιIneq // j ∈ P.activeSet x} ↦ fderiv ℝ (P.ineqCon j.1) x) := by
+      (fun j : {j : ιIneq // j ∈ P.activeSet x} ↦ fderiv ℝ (P.ineqCon j.val) x) := by
   classical
   let A := {j : ιIneq // j ∈ P.activeSet x}
   let c : ιEq → StrongDual ℝ E := fun i ↦ fderiv ℝ (P.eqCon i) x
-  let a : A → StrongDual ℝ E := fun j ↦ fderiv ℝ (P.ineqCon j.1) x
+  let a : A → StrongDual ℝ E := fun j ↦ fderiv ℝ (P.ineqCon j.val) x
   change P.HasMFCQ x ↔ ¬ IsPosLinearDependent c a
   constructor
   · intro hmfcq hdep
@@ -611,8 +617,8 @@ theorem hasMFCQ_iff_not_isPosLinearDependent (P : NonlinearProgram E ιEq ιIneq
       have hcz : ∑ i : ιEq, μ i * c i d = 0 := Finset.sum_eq_zero fun i _ ↦ by rw [hdEq i, mul_zero]
       linarith
     have hlam0 : lam = 0 := funext fun j ↦ (mul_eq_zero.1 ((Finset.sum_eq_zero_iff_of_nonneg fun
-      m _ ↦ mul_nonneg (hlam_nn m) (hdIneq m.1 m.2).le).1 hsum_d j
-        (Finset.mem_univ j))).resolve_right (hdIneq j.1 j.2).ne'
+      m _ ↦ mul_nonneg (hlam_nn m) (hdIneq m.val m.property).le).1 hsum_d j
+        (Finset.mem_univ j))).resolve_right (hdIneq j.val j.property).ne'
     have hμ0 : μ = 0 :=
       funext ((Fintype.linearIndependent_iff.1 hEqIndep) μ (by simpa [hlam0] using hsum))
     rcases hne with h | h <;> exact h (by assumption)
@@ -624,35 +630,31 @@ theorem hasMFCQ_iff_not_isPosLinearDependent (P : NonlinearProgram E ιEq ιIneq
     · have hex_j : ∀ j₀ : A,
           ∃ dj : E, (∀ i, c i dj = 0) ∧ (∀ j : A, 0 ≤ a j dj) ∧ 0 < a j₀ dj := by
         intro j₀; by_contra hno; push Not at hno
-        let f : (ιEq ⊕ ιEq) ⊕ A → StrongDual ℝ E := Sum.elim (Sum.elim c (-c)) a
-        have hFarkas : ∀ d : E, (∀ k, 0 ≤ f k d) → 0 ≤ (-a j₀) d := fun d hd ↦ by
-          have hc0 : ∀ i, c i d = 0 := fun i ↦ by
-            have h1 : 0 ≤ c i d := hd (Sum.inl (Sum.inl i))
-            have h2 : 0 ≤ -(c i d) := hd (Sum.inl (Sum.inr i))
-            linarith
-          have hle := hno d hc0 (fun j ↦ hd (Sum.inr j))
-          change -(a j₀ d) ≥ 0; linarith
-        obtain ⟨α, hα_nn, hα_sum⟩ := exists_nonneg_sum_smul_eq_of_forall_nonneg f (-a j₀) hFarkas
-        let μ : ιEq → ℝ := fun i ↦ α (Sum.inl (Sum.inl i)) - α (Sum.inl (Sum.inr i))
-        let lam : A → ℝ := fun j ↦ α (Sum.inr j) + if j = j₀ then 1 else 0
+        obtain ⟨α, hα_nn, ν, hαν⟩ :=
+          (TauCeti.forall_apply_nonpos_iff_exists_sum_smul_add_sum_smul_eq
+            (fun j : A ↦ -(a j).toLinearMap) (fun i : ιEq ↦ (c i).toLinearMap)
+            (a j₀).toLinearMap).1 fun d ha hc ↦
+              hno d hc fun j ↦ by simpa using ha j
+        let lam : A → ℝ := fun j ↦ α j + if j = j₀ then 1 else 0
         have hlam_ne : lam ≠ 0 := fun h0 ↦ by
           have hv := congr_fun h0 j₀; simp only [lam, ↓reduceIte, Pi.zero_apply] at hv
-          linarith [hα_nn (Sum.inr j₀)]
-        have hsum_eq : (∑ i, μ i • c i) + (∑ j, lam j • a j) = 0 := by
-          rw [Fintype.sum_sum_type, Fintype.sum_sum_type] at hα_sum
-          have h1 : ∑ i : ιEq, μ i • c i = (∑ i, α (Sum.inl (Sum.inl i)) • c i) +
-              (∑ i, α (Sum.inl (Sum.inr i)) • (-c i)) := by
-            rw [← Finset.sum_add_distrib]
-            exact Finset.sum_congr rfl fun i _ ↦ by
-              dsimp only [μ]; rw [sub_eq_add_neg, add_smul, neg_smul, smul_neg]
-          have h2 : ∑ j : A, lam j • a j = (∑ j, α (Sum.inr j) • a j) + a j₀ := by
-            simp only [lam, add_smul, Finset.sum_add_distrib, ite_smul, one_smul, zero_smul,
-              Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-          have hα' : (∑ x, α (Sum.inl (Sum.inl x)) • c x + ∑ x, α (Sum.inl (Sum.inr x)) • -c x) +
-              ∑ x, α (Sum.inr x) • a x = -a j₀ := by simpa [f] using hα_sum
-          rw [h1, h2, ← add_assoc, hα', neg_add_cancel]
+          have h0_le : 0 ≤ α j₀ := hα_nn j₀
+          linarith
+        have hsum_eq : (∑ i, (-ν i) • c i) + (∑ j, lam j • a j) = 0 := by
+          ext d
+          have hd := congr_arg (fun L : Module.Dual ℝ E ↦ L d) hαν
+          simp only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply,
+            LinearMap.neg_apply, ContinuousLinearMap.coe_coe, smul_eq_mul, mul_neg,
+            Finset.sum_neg_distrib] at hd
+          simp only [add_apply, FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply,
+            Pi.smul_apply, smul_eq_mul, zero_apply, lam, add_mul, Finset.sum_add_distrib,
+            ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte,
+            neg_mul, Finset.sum_neg_distrib]
+          linarith
         exact hnot ((isPosLinearDependent_iff c a).2
-          ⟨μ, lam, fun j ↦ by dsimp only [lam]; split_ifs <;> linarith [hα_nn (Sum.inr j)],
+          ⟨-ν, lam, fun j ↦ by
+            have hj : 0 ≤ α j := hα_nn j
+            dsimp only [lam]; split_ifs <;> linarith,
             Or.inr hlam_ne, hsum_eq⟩)
       choose dOf hdOf using hex_j
       refine ⟨∑ j₀ : A, dOf j₀, fun i ↦ ?_, fun j hj ↦ ?_⟩
@@ -675,38 +677,38 @@ def HasRCPLD (P : NonlinearProgram E ιEq ιIneq) (x : E) : Prop :=
   ∃ U ∈ 𝓝 x, (∀ y ∈ U, Module.finrank ℝ (Submodule.span ℝ (Set.range (fun i : ιEq ↦
       fderiv ℝ (P.eqCon i) y))) = Module.finrank ℝ (Submodule.span ℝ (Set.range (fun i : ιEq ↦
       fderiv ℝ (P.eqCon i) x)))) ∧
-    ∀ (I : Finset ιEq), LinearIndependent ℝ (fun i : I ↦ fderiv ℝ (P.eqCon i.1) x) →
-      Submodule.span ℝ (Set.range fun i : I ↦ fderiv ℝ (P.eqCon i.1) x) =
+    ∀ (I : Finset ιEq), LinearIndependent ℝ (fun i : I ↦ fderiv ℝ (P.eqCon i.val) x) →
+      Submodule.span ℝ (Set.range fun i : I ↦ fderiv ℝ (P.eqCon i.val) x) =
         Submodule.span ℝ (Set.range fun i : ιEq ↦ fderiv ℝ (P.eqCon i) x) →
       ∀ (J : Finset ιIneq), (J : Set ιIneq) ⊆ P.activeSet x → IsPosLinearDependent
-          (fun i : I ↦ fderiv ℝ (P.eqCon i.1) x) (fun j : J ↦ fderiv ℝ (P.ineqCon j.1) x) →
-        ∀ y ∈ U, ¬ LinearIndependent ℝ (Sum.elim (fun i : I ↦ fderiv ℝ (P.eqCon i.1) y)
-          (fun j : J ↦ fderiv ℝ (P.ineqCon j.1) y))
+          (fun i : I ↦ fderiv ℝ (P.eqCon i.val) x) (fun j : J ↦ fderiv ℝ (P.ineqCon j.val) x) →
+        ∀ y ∈ U, ¬ LinearIndependent ℝ (Sum.elim (fun i : I ↦ fderiv ℝ (P.eqCon i.val) y)
+          (fun j : J ↦ fderiv ℝ (P.ineqCon j.val) y))
 
 /-- Definitional unfolding of `NonlinearProgram.HasRCPLD`. -/
 theorem hasRCPLD_def (P : NonlinearProgram E ιEq ιIneq) (x : E) :
     P.HasRCPLD x = (∃ U ∈ 𝓝 x, (∀ y ∈ U, Module.finrank ℝ (Submodule.span ℝ (Set.range
         (fun i : ιEq ↦ fderiv ℝ (P.eqCon i) y))) = Module.finrank ℝ (Submodule.span ℝ
         (Set.range (fun i : ιEq ↦ fderiv ℝ (P.eqCon i) x)))) ∧
-      ∀ (I : Finset ιEq), LinearIndependent ℝ (fun i : I ↦ fderiv ℝ (P.eqCon i.1) x) →
-        Submodule.span ℝ (Set.range fun i : I ↦ fderiv ℝ (P.eqCon i.1) x) =
+      ∀ (I : Finset ιEq), LinearIndependent ℝ (fun i : I ↦ fderiv ℝ (P.eqCon i.val) x) →
+        Submodule.span ℝ (Set.range fun i : I ↦ fderiv ℝ (P.eqCon i.val) x) =
           Submodule.span ℝ (Set.range fun i : ιEq ↦ fderiv ℝ (P.eqCon i) x) →
         ∀ (J : Finset ιIneq), (J : Set ιIneq) ⊆ P.activeSet x → IsPosLinearDependent
-            (fun i : I ↦ fderiv ℝ (P.eqCon i.1) x) (fun j : J ↦ fderiv ℝ (P.ineqCon j.1) x) →
-          ∀ y ∈ U, ¬ LinearIndependent ℝ (Sum.elim (fun i : I ↦ fderiv ℝ (P.eqCon i.1) y)
-            (fun j : J ↦ fderiv ℝ (P.ineqCon j.1) y))) := rfl
+            (fun i : I ↦ fderiv ℝ (P.eqCon i.val) x) (fun j : J ↦ fderiv ℝ (P.ineqCon j.val) x) →
+          ∀ y ∈ U, ¬ LinearIndependent ℝ (Sum.elim (fun i : I ↦ fderiv ℝ (P.eqCon i.val) y)
+            (fun j : J ↦ fderiv ℝ (P.ineqCon j.val) y))) := rfl
 
 @[simp, grind =] theorem hasRCPLD_iff (P : NonlinearProgram E ιEq ιIneq) (x : E) :
     P.HasRCPLD x ↔ ∃ U ∈ 𝓝 x, (∀ y ∈ U, Module.finrank ℝ (Submodule.span ℝ (Set.range
         (fun i : ιEq ↦ fderiv ℝ (P.eqCon i) y))) = Module.finrank ℝ (Submodule.span ℝ
         (Set.range (fun i : ιEq ↦ fderiv ℝ (P.eqCon i) x)))) ∧
-      ∀ (I : Finset ιEq), LinearIndependent ℝ (fun i : I ↦ fderiv ℝ (P.eqCon i.1) x) →
-        Submodule.span ℝ (Set.range fun i : I ↦ fderiv ℝ (P.eqCon i.1) x) =
+      ∀ (I : Finset ιEq), LinearIndependent ℝ (fun i : I ↦ fderiv ℝ (P.eqCon i.val) x) →
+        Submodule.span ℝ (Set.range fun i : I ↦ fderiv ℝ (P.eqCon i.val) x) =
           Submodule.span ℝ (Set.range fun i : ιEq ↦ fderiv ℝ (P.eqCon i) x) →
         ∀ (J : Finset ιIneq), (J : Set ιIneq) ⊆ P.activeSet x → IsPosLinearDependent
-            (fun i : I ↦ fderiv ℝ (P.eqCon i.1) x) (fun j : J ↦ fderiv ℝ (P.ineqCon j.1) x) →
-          ∀ y ∈ U, ¬ LinearIndependent ℝ (Sum.elim (fun i : I ↦ fderiv ℝ (P.eqCon i.1) y)
-            (fun j : J ↦ fderiv ℝ (P.ineqCon j.1) y)) := Iff.rfl
+            (fun i : I ↦ fderiv ℝ (P.eqCon i.val) x) (fun j : J ↦ fderiv ℝ (P.ineqCon j.val) x) →
+          ∀ y ∈ U, ¬ LinearIndependent ℝ (Sum.elim (fun i : I ↦ fderiv ℝ (P.eqCon i.val) y)
+            (fun j : J ↦ fderiv ℝ (P.ineqCon j.val) y)) := Iff.rfl
 
 end RCPLDDefs
 
@@ -727,18 +729,18 @@ theorem HasMFCQ.hasRCPLD [Finite ιEq] {P : NonlinearProgram E ιEq ιIneq} {x :
       (fun i : ιEq ↦ fderiv ℝ (P.eqCon i) y) from hy)).trans (finrank_span_eq_card hEqIndep).symm,
     fun I hI_indep _ J hJ_sub hpos _ _ ↦ ?_⟩
   exfalso; obtain ⟨μ, lam, hlam_nn, hne, hsum⟩ := (isPosLinearDependent_iff _ _).1 hpos
-  have hsum_d : ∑ j : J, lam j * fderiv ℝ (P.ineqCon j.1) x d = 0 := by
+  have hsum_d : ∑ j : J, lam j * fderiv ℝ (P.ineqCon j.val) x d = 0 := by
     have h0 := congr_arg (fun L : StrongDual ℝ E ↦ L d) hsum
     simp only [add_apply, FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
       smul_eq_mul, zero_apply] at h0
-    have hcz : ∑ i : I, μ i * fderiv ℝ (P.eqCon i.1) x d = 0 :=
-      Finset.sum_eq_zero fun i _ ↦ by rw [hdEq i.1, mul_zero]
+    have hcz : ∑ i : I, μ i * fderiv ℝ (P.eqCon i.val) x d = 0 :=
+      Finset.sum_eq_zero fun i _ ↦ by rw [hdEq i.val, mul_zero]
     linarith
   have hlam0 : lam = 0 := funext fun j ↦ (mul_eq_zero.1 ((Finset.sum_eq_zero_iff_of_nonneg fun
-    m _ ↦ mul_nonneg (hlam_nn m) (hdIneq m.1 (hJ_sub m.2)).le).1 hsum_d j
-      (Finset.mem_univ j))).resolve_right (hdIneq j.1 (hJ_sub j.2)).ne'
-  have hsum_μ : ∑ i : I, μ i • fderiv ℝ (P.eqCon i.1) x = 0 := by
-    have h0 : ∑ j : J, lam j • fderiv ℝ (P.ineqCon j.1) x = 0 :=
+    m _ ↦ mul_nonneg (hlam_nn m) (hdIneq m.val (hJ_sub m.property)).le).1 hsum_d j
+      (Finset.mem_univ j))).resolve_right (hdIneq j.val (hJ_sub j.property)).ne'
+  have hsum_μ : ∑ i : I, μ i • fderiv ℝ (P.eqCon i.val) x = 0 := by
+    have h0 : ∑ j : J, lam j • fderiv ℝ (P.ineqCon j.val) x = 0 :=
       Finset.sum_eq_zero fun j _ ↦ by rw [hlam0, Pi.zero_apply, zero_smul]
     rwa [h0, add_zero] at hsum
   have hμ0 : μ = 0 := funext ((Fintype.linearIndependent_iff.1 hI_indep) μ hsum_μ)
@@ -857,18 +859,137 @@ private lemma conic_limit_of_not_isPosLinearDependent {V I J : Type*} [NormedAdd
     tendsto_nhds_unique (hw.comp hψ_mono.tendsto_atTop)
       (hw_lim.congr fun n ↦ (hwSeq_eq (ψ n)).symm)⟩
 
+private lemma exists_linearIndependent_subfamily_span_eq {V ι : Type*} [AddCommGroup V]
+    [Module ℝ V] [Finite ι] (v : ι → V) :
+    ∃ B : Finset ι, LinearIndependent ℝ (fun i : B ↦ v i.val) ∧
+      Submodule.span ℝ (Set.range fun i : B ↦ v i.val) = Submodule.span ℝ (Set.range v) := by
+  classical
+  obtain ⟨t, hts, hspan, hindep⟩ := exists_linearIndependent ℝ (Set.range v)
+  have hts_fin : t.Finite := (Set.finite_range v).subset hts
+  choose f hf using fun x : t ↦ hts x.property
+  have : Fintype t := hts_fin.fintype
+  let B : Finset ι := Finset.univ.image f
+  have hrange : Set.range (fun i : B ↦ v i.val) = t := by
+    ext z; constructor
+    · rintro ⟨⟨i, hi⟩, rfl⟩
+      obtain ⟨x, -, rfl⟩ := Finset.mem_image.1 hi; dsimp only; rw [hf x]; exact x.property
+    · intro hz
+      exact ⟨⟨f ⟨z, hz⟩, Finset.mem_image.2 ⟨⟨z, hz⟩, Finset.mem_univ _, rfl⟩⟩, hf ⟨z, hz⟩⟩
+  have hinj : Function.Injective (fun i : B ↦ v i.val) := by
+    rintro ⟨i₁, hi₁⟩ ⟨i₂, hi₂⟩ heq
+    obtain ⟨x₁, -, rfl⟩ := Finset.mem_image.1 hi₁
+    obtain ⟨x₂, -, rfl⟩ := Finset.mem_image.1 hi₂
+    have hx : x₁ = x₂ := Subtype.ext (by rw [← hf x₁, ← hf x₂]; exact heq)
+    subst hx; rfl
+  refine ⟨B, ?_, by rw [hrange, hspan]⟩
+  have hli_range : LinearIndependent ℝ ((↑) : Set.range (fun i : B ↦ v i.val) → V) := by
+    rw [hrange]; exact hindep
+  exact hli_range.comp (fun i : B ↦ ⟨v i.val, ⟨i, rfl⟩⟩) fun _ _ hab ↦ hinj (Subtype.mk.inj hab)
+
+private lemma exists_linearIndependent_conic_combination {V κ ι : Type*} [AddCommGroup V]
+    [Module ℝ V] [Fintype κ] [Fintype ι] (c : κ → V) (a : ι → V) (w : V)
+    (hc : LinearIndependent ℝ c)
+    (hrep : ∃ (μ : κ → ℝ) (lam : ι → ℝ), (∀ j, 0 ≤ lam j) ∧
+      w = (∑ i, μ i • c i) + (∑ j, lam j • a j)) :
+    ∃ (I : Finset ι) (μ : κ → ℝ) (lam : ι → ℝ),
+      (∀ j, 0 ≤ lam j) ∧ (∀ j, j ∉ I → lam j = 0) ∧
+      LinearIndependent ℝ (Sum.elim c (fun j : I ↦ a j.val)) ∧
+      w = (∑ i, μ i • c i) + (∑ j, lam j • a j) := by
+  classical
+  suffices h : ∀ n : ℕ, ∀ (μ : κ → ℝ) (lam : ι → ℝ),
+      (Finset.univ.filter (fun j : ι ↦ lam j ≠ 0)).card ≤ n → (∀ j, 0 ≤ lam j) →
+      w = (∑ i, μ i • c i) + (∑ j, lam j • a j) →
+      ∃ (I : Finset ι) (μ' : κ → ℝ) (lam' : ι → ℝ),
+        (∀ j, 0 ≤ lam' j) ∧ (∀ j, j ∉ I → lam' j = 0) ∧
+        LinearIndependent ℝ (Sum.elim c (fun j : I ↦ a j.val)) ∧
+        w = (∑ i, μ' i • c i) + (∑ j, lam' j • a j) by
+    obtain ⟨μ, lam, hnn, hw⟩ := hrep
+    exact h _ μ lam le_rfl hnn hw
+  intro n
+  induction n with
+  | zero =>
+    intro μ lam hcard hnn hw
+    have hlam0 : ∀ j, lam j = 0 := fun j ↦ by
+      by_contra hne
+      have hpos : 0 < (Finset.univ.filter (fun j : ι ↦ lam j ≠ 0)).card :=
+        Finset.card_pos.2 ⟨j, Finset.mem_filter.2 ⟨Finset.mem_univ j, hne⟩⟩
+      omega
+    refine ⟨∅, μ, lam, hnn, fun j _ ↦ hlam0 j, ?_, hw⟩
+    rw [Fintype.linearIndependent_iff]
+    intro g hg x
+    rcases x with i | ⟨j, hj⟩
+    · have hg' : ∑ i : κ, g (Sum.inl i) • c i = 0 := by
+        simpa [Fintype.sum_sum_type] using hg
+      exact Fintype.linearIndependent_iff.1 hc (fun i ↦ g (Sum.inl i)) hg' i
+    · exact (Finset.notMem_empty j hj).elim
+  | succ n ih =>
+    intro μ lam hcard hnn hw
+    let I : Finset ι := Finset.univ.filter (fun j : ι ↦ lam j ≠ 0)
+    by_cases hli : LinearIndependent ℝ (Sum.elim c (fun j : I ↦ a j.val))
+    · exact ⟨I, μ, lam, hnn, fun j hj ↦ by simpa [I] using hj, hli, hw⟩
+    · rw [Fintype.linearIndependent_iff] at hli; push Not at hli
+      obtain ⟨g, hg_sum, x₀, hx₀⟩ := hli
+      let u₀ : κ → ℝ := fun i ↦ g (Sum.inl i)
+      let v₀ : ι → ℝ := fun j ↦ if hj : j ∈ I then g (Sum.inr ⟨j, hj⟩) else 0
+      have huv₀ : (∑ i, u₀ i • c i) + (∑ j, v₀ j • a j) = 0 := by
+        rw [Fintype.sum_sum_type] at hg_sum
+        have hsum_v : ∑ j : ι, v₀ j • a j = ∑ j : I, g (Sum.inr j) • a j.val := by
+          rw [← Finset.sum_subset (Finset.subset_univ I) fun j _ hj ↦ by simp [v₀, hj],
+            ← Finset.sum_coe_sort I fun j ↦ v₀ j • a j]
+          exact Finset.sum_congr rfl fun j _ ↦ by simp [v₀, j.property]
+        simpa [u₀, hsum_v] using hg_sum
+      have hv₀_ne : ∃ j : ι, v₀ j ≠ 0 := by
+        by_contra hall; push Not at hall
+        have hu0 : ∀ i, u₀ i = 0 := Fintype.linearIndependent_iff.1 hc u₀ (by
+          have hvz : ∑ j : ι, v₀ j • a j = 0 :=
+            Finset.sum_eq_zero fun j _ ↦ by rw [hall j, zero_smul]
+          rwa [hvz, add_zero] at huv₀)
+        rcases x₀ with i | ⟨j, hj⟩
+        · exact hx₀ (hu0 i)
+        · exact hx₀ (by simpa [v₀, hj] using hall j)
+      obtain ⟨j₁, hj₁⟩ := hv₀_ne
+      have hex_pos : ∃ (u : κ → ℝ) (v : ι → ℝ),
+          (∑ i, u i • c i) + (∑ j, v j • a j) = 0 ∧
+          (∀ j, lam j = 0 → v j = 0) ∧ ∃ j, 0 < v j := by
+        rcases lt_or_gt_of_ne hj₁ with hlt | hgt
+        · refine ⟨-u₀, -v₀, ?_, fun j hj ↦ ?_, j₁, neg_pos.2 hlt⟩
+          · simp only [Pi.neg_apply, neg_smul, Finset.sum_neg_distrib, ← neg_add, huv₀, neg_zero]
+          · simp [v₀, I, hj]
+        · exact ⟨u₀, v₀, huv₀, fun j hj ↦ by simp [v₀, I, hj], j₁, hgt⟩
+      obtain ⟨u, v, huv, hv_zero, hv_pos⟩ := hex_pos
+      obtain ⟨s, -, hnn', hssub⟩ := TauCeti.exists_pos_sub_smul_nonneg_support_ssubset
+        (c := lam) (k := v) (fun j ↦ hnn j) (Set.toFinite _) hv_zero hv_pos
+      have hcard_lt : (Finset.univ.filter (fun j : ι ↦ (lam - s • v) j ≠ 0)).card < I.card := by
+        refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨fun j hj ↦ ?_, fun heq ↦ ?_⟩)
+        · rw [Finset.mem_filter] at hj ⊢
+          exact ⟨Finset.mem_univ j, hssub.1 hj.2⟩
+        · apply hssub.2
+          intro j hj
+          have hmem : j ∈ I := Finset.mem_filter.2 ⟨Finset.mem_univ j, hj⟩
+          rw [← heq, Finset.mem_filter] at hmem
+          exact hmem.2
+      refine ih (μ - s • u) (lam - s • v) (Nat.lt_succ_iff.1 (lt_of_lt_of_le hcard_lt hcard))
+        (fun j ↦ hnn' j) ?_
+      have hcomb : (∑ i, (μ - s • u) i • c i) + (∑ j, (lam - s • v) j • a j) =
+          ((∑ i, μ i • c i) + (∑ j, lam j • a j)) -
+            s • ((∑ i, u i • c i) + (∑ j, v j • a j)) := by
+        simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_smul, Finset.sum_sub_distrib,
+          smul_add, Finset.smul_sum, smul_smul]
+        abel
+      rw [hcomb, huv, smul_zero, sub_zero, ← hw]
+
 private lemma akktCone_basis_caratheodory {E ιEq ιIneq : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] [Fintype ιEq] [Fintype ιIneq] (P : NonlinearProgram E ιEq ιIneq)
     {x y : E} (I : Finset ιEq)
-    (hI_indep : LinearIndependent ℝ (fun i : I ↦ fderiv ℝ (P.eqCon i.1) y))
-    (hI_span : Submodule.span ℝ (Set.range fun i : I ↦ fderiv ℝ (P.eqCon i.1) y) =
+    (hI_indep : LinearIndependent ℝ (fun i : I ↦ fderiv ℝ (P.eqCon i.val) y))
+    (hI_span : Submodule.span ℝ (Set.range fun i : I ↦ fderiv ℝ (P.eqCon i.val) y) =
       Submodule.span ℝ (Set.range fun i : ιEq ↦ fderiv ℝ (P.eqCon i) y))
     {w : StrongDual ℝ E} (hw : w ∈ P.akktCone x y) :
     ∃ (J : Finset ιIneq) (μ : I → ℝ) (lam : J → ℝ), (J : Set ιIneq) ⊆ P.activeSet x ∧
-      (∀ j, 0 ≤ lam j) ∧ LinearIndependent ℝ (Sum.elim (fun i : I ↦ fderiv ℝ (P.eqCon i.1) y)
-        (fun j : J ↦ fderiv ℝ (P.ineqCon j.1) y)) ∧
-      w = (∑ i : I, μ i • fderiv ℝ (P.eqCon i.1) y) +
-        (∑ j : J, lam j • fderiv ℝ (P.ineqCon j.1) y) := by
+      (∀ j, 0 ≤ lam j) ∧ LinearIndependent ℝ (Sum.elim (fun i : I ↦ fderiv ℝ (P.eqCon i.val) y)
+        (fun j : J ↦ fderiv ℝ (P.ineqCon j.val) y)) ∧
+      w = (∑ i : I, μ i • fderiv ℝ (P.eqCon i.val) y) +
+        (∑ j : J, lam j • fderiv ℝ (P.ineqCon j.val) y) := by
   classical
   obtain ⟨μ₀, lam₀, hlam₀_nn, hlam₀_zero, hw_eq⟩ := (P.mem_akktCone_iff).1 hw
   obtain ⟨μ₁, hμ₁_eq⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1 (by
@@ -877,7 +998,7 @@ private lemma akktCone_basis_caratheodory {E ιEq ιIneq : Type*} [SeminormedAdd
       ∑ i : ιEq, μ₀ i • fderiv ℝ (P.eqCon i) y ∈ _)
   let A := {j : ιIneq // j ∈ P.activeSet x}
   have hsum_A : ∑ j : ιIneq, lam₀ j • fderiv ℝ (P.ineqCon j) y =
-      ∑ j : A, lam₀ j.1 • fderiv ℝ (P.ineqCon j.1) y := by
+      ∑ j : A, lam₀ j.val • fderiv ℝ (P.ineqCon j.val) y := by
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : ιIneq ↦ j ∈ P.activeSet x)]
     have hin : ∑ j ∈ Finset.univ.filter (fun j : ιIneq ↦ j ∉ P.activeSet x),
         lam₀ j • fderiv ℝ (P.ineqCon j) y = 0 := Finset.sum_eq_zero fun j hj ↦ by
@@ -887,38 +1008,40 @@ private lemma akktCone_basis_caratheodory {E ιEq ιIneq : Type*} [SeminormedAdd
       (p := fun j : ιIneq ↦ j ∈ P.activeSet x) (fun _ ↦ by simp)
       (fun j ↦ lam₀ j • fderiv ℝ (P.ineqCon j) y)
   obtain ⟨J_A, μ', lam', hlam'_nn, hlam'_supp, hli', hw'⟩ :=
-    PaperLib.Optimization.exists_linearIndependent_conic_combination
-      (fun i : I ↦ fderiv ℝ (P.eqCon i.1) y)
-      (fun j : A ↦ fderiv ℝ (P.ineqCon j.1) y) w hI_indep
-      ⟨μ₁, fun j ↦ lam₀ j.1, fun j ↦ hlam₀_nn j.1, by rw [hw_eq, ← hμ₁_eq, hsum_A]⟩
+    exists_linearIndependent_conic_combination
+      (fun i : I ↦ fderiv ℝ (P.eqCon i.val) y)
+      (fun j : A ↦ fderiv ℝ (P.ineqCon j.val) y) w hI_indep
+      ⟨μ₁, fun j ↦ lam₀ j.val, fun j ↦ hlam₀_nn j.val, by rw [hw_eq, ← hμ₁_eq, hsum_A]⟩
   let J : Finset ιIneq := J_A.image Subtype.val
   have hJ_sub : (J : Set ιIneq) ⊆ P.activeSet x := fun j hj ↦ by
-    obtain ⟨a', _, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hj); exact a'.2
+    obtain ⟨a', _, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hj); exact a'.property
   let eJ : J_A ≃ J :=
-    { toFun := fun a' ↦ ⟨a'.1, Finset.mem_image.2 ⟨a', a'.2, rfl⟩⟩
-      invFun := fun j ↦ ⟨⟨j.1, hJ_sub j.2⟩, by
-        obtain ⟨a', _, ha_eq⟩ := Finset.mem_image.1 j.2
-        rwa [← show a' = ⟨j.1, hJ_sub j.2⟩ from Subtype.ext ha_eq]⟩
+    { toFun := fun a' ↦ ⟨a'.val, Finset.mem_image.2 ⟨a', a'.property, rfl⟩⟩
+      invFun := fun j ↦ ⟨⟨j.val, hJ_sub j.property⟩, by
+        obtain ⟨a', _, ha_eq⟩ := Finset.mem_image.1 j.property
+        rwa [← show a' = ⟨j.val, hJ_sub j.property⟩ from Subtype.ext ha_eq]⟩
       left_inv := fun _ ↦ Subtype.ext rfl, right_inv := fun _ ↦ Subtype.ext rfl }
-  have hli_J : LinearIndependent ℝ (Sum.elim (fun i : I ↦ fderiv ℝ (P.eqCon i.1) y)
-      (fun j : J ↦ fderiv ℝ (P.ineqCon j.1) y)) := by
-    rw [show Sum.elim (fun i : I ↦ fderiv ℝ (P.eqCon i.1) y)
-        (fun j : J ↦ fderiv ℝ (P.ineqCon j.1) y) = (Sum.elim (fun i : I ↦ fderiv ℝ (P.eqCon i.1) y)
-        (fun a' : J_A ↦ fderiv ℝ (P.ineqCon a'.1.1) y)) ∘ Sum.map id eJ.symm from by
+  have hli_J : LinearIndependent ℝ (Sum.elim (fun i : I ↦ fderiv ℝ (P.eqCon i.val) y)
+      (fun j : J ↦ fderiv ℝ (P.ineqCon j.val) y)) := by
+    rw [show Sum.elim (fun i : I ↦ fderiv ℝ (P.eqCon i.val) y)
+        (fun j : J ↦ fderiv ℝ (P.ineqCon j.val) y) =
+            (Sum.elim (fun i : I ↦ fderiv ℝ (P.eqCon i.val) y)
+        (fun a' : J_A ↦ fderiv ℝ (P.ineqCon a'.val.val) y)) ∘ Sum.map id eJ.symm from by
       ext k; cases k <;> rfl]
     exact hli'.comp _ (Function.injective_id.sumMap eJ.symm.injective)
-  have hsum_J : ∑ j : A, lam' j • fderiv ℝ (P.ineqCon j.1) y =
-      ∑ j : J, lam' ⟨j.1, hJ_sub j.2⟩ • fderiv ℝ (P.ineqCon j.1) y := by
+  have hsum_J : ∑ j : A, lam' j • fderiv ℝ (P.ineqCon j.val) y =
+      ∑ j : J, lam' ⟨j.val, hJ_sub j.property⟩ • fderiv ℝ (P.ineqCon j.val) y := by
     rw [← Finset.sum_subset (Finset.subset_univ J_A) fun a' _ ha' ↦ by
         rw [hlam'_supp a' ha', zero_smul],
-      ← Finset.sum_coe_sort J_A (fun a' ↦ lam' a' • fderiv ℝ (P.ineqCon a'.1) y)]
+      ← Finset.sum_coe_sort J_A (fun a' ↦ lam' a' • fderiv ℝ (P.ineqCon a'.val) y)]
     exact Fintype.sum_equiv eJ _ _ fun _ ↦ rfl
-  exact ⟨J, μ', fun j ↦ lam' ⟨j.1, hJ_sub j.2⟩, hJ_sub, fun j ↦ hlam'_nn ⟨j.1, hJ_sub j.2⟩,
+  exact ⟨J, μ', fun j ↦ lam' ⟨j.val, hJ_sub j.property⟩, hJ_sub, fun j ↦ hlam'_nn ⟨j.val, hJ_sub
+      j.property⟩,
     hli_J, by rw [hw', hsum_J]⟩
 
 private lemma sum_finset_cast {α M : Type*} [AddCommMonoid M] [Module ℝ M] {J₁ J₂ : Finset α}
     (h : J₁ = J₂) (c : J₁ → ℝ) (f : α → M) :
-    (∑ j : J₁, c j • f j.1) = ∑ j : J₂, c ⟨j.1, h ▸ j.2⟩ • f j.1 := by subst h; rfl
+    (∑ j : J₁, c j • f j.val) = ∑ j : J₂, c ⟨j.val, h ▸ j.property⟩ • f j.val := by subst h; rfl
 
 /-- **RCPLD implies AKKT-regularity**: if `ιEq` and `ιIneq` are finite, all constraint Fréchet
 derivatives are continuous at `x`, and `P.HasRCPLD x`, then `P.HasAKKTRegularity x`. -/
@@ -929,20 +1052,20 @@ theorem HasRCPLD.hasAKKTRegularity {E ιEq ιIneq : Type*} [NormedAddCommGroup E
   classical
   obtain ⟨U, hU_mem, hfinrank, hdep⟩ := (P.hasRCPLD_iff x).1 hrcpld
   obtain ⟨I, hI_indep_x, hI_span_x⟩ :=
-    PaperLib.Optimization.exists_linearIndependent_subfamily_span_eq ℝ
+    exists_linearIndependent_subfamily_span_eq
       (fun i : ιEq ↦ fderiv ℝ (P.eqCon i) x)
-  have hV_mem : {y | LinearIndependent ℝ (fun i : I ↦ fderiv ℝ (P.eqCon i.1) y)} ∈ 𝓝 x :=
-    (continuousAt_pi.2 fun i : I ↦ hEqDeriv i.1).eventually hI_indep_x.eventually
+  have hV_mem : {y | LinearIndependent ℝ (fun i : I ↦ fderiv ℝ (P.eqCon i.val) y)} ∈ 𝓝 x :=
+    (continuousAt_pi.2 fun i : I ↦ hEqDeriv i.val).eventually hI_indep_x.eventually
   refine (P.hasAKKTRegularity_iff x).2 fun ySeq wSeq w hy_tend hw_mem hw_tend ↦ ?_
   obtain ⟨K₀, hK₀⟩ := eventually_atTop.1 (hy_tend.eventually (Filter.inter_mem hU_mem hV_mem))
   have hspan_y : ∀ k, K₀ ≤ k →
-      Submodule.span ℝ (Set.range fun i : I ↦ fderiv ℝ (P.eqCon i.1) (ySeq k)) =
+      Submodule.span ℝ (Set.range fun i : I ↦ fderiv ℝ (P.eqCon i.val) (ySeq k)) =
       Submodule.span ℝ (Set.range fun i : ιEq ↦ fderiv ℝ (P.eqCon i) (ySeq k)) := fun k hk ↦ by
-    let S_I := Submodule.span ℝ (Set.range fun i : I ↦ fderiv ℝ (P.eqCon i.1) (ySeq k))
+    let S_I := Submodule.span ℝ (Set.range fun i : I ↦ fderiv ℝ (P.eqCon i.val) (ySeq k))
     let S_all := Submodule.span ℝ (Set.range fun i : ιEq ↦ fderiv ℝ (P.eqCon i) (ySeq k))
     have : Module.Finite ℝ S_all := Module.Finite.span_of_finite ℝ (Set.finite_range _)
     refine Submodule.eq_of_le_of_finrank_eq
-      (Submodule.span_mono (by rintro _ ⟨i, rfl⟩; exact ⟨i.1, rfl⟩)) ?_
+      (Submodule.span_mono (by rintro _ ⟨i, rfl⟩; exact ⟨i.val, rfl⟩)) ?_
     rw [finrank_span_eq_card (hK₀ k hk).2, show Module.finrank ℝ S_all = Module.finrank ℝ
         (Submodule.span ℝ (Set.range fun i : ιEq ↦ fderiv ℝ (P.eqCon i) x)) from
       hfinrank (ySeq k) (hK₀ k hk).1, ← hI_span_x, finrank_span_eq_card hI_indep_x]
@@ -952,10 +1075,10 @@ theorem HasRCPLD.hasAKKTRegularity {E ιEq ιIneq : Type*} [NormedAddCommGroup E
   obtain ⟨J, hJ_freq⟩ := exists_frequently_eq_of_finite_akkt J_of
   obtain ⟨φ, hφ_mono, hφ_eq⟩ := Filter.extraction_of_frequently_atTop hJ_freq
   have hJ_sub' : (J : Set ιIneq) ⊆ P.activeSet x := hφ_eq 0 ▸ hJ_sub (φ 0)
-  have hnot_dep : ¬ IsPosLinearDependent (fun i : I ↦ fderiv ℝ (P.eqCon i.1) x)
-      (fun j : J ↦ fderiv ℝ (P.ineqCon j.1) x) := fun hpos ↦ by
-    have hli0' : LinearIndependent ℝ (Sum.elim (fun i : I ↦ fderiv ℝ (P.eqCon i.1)
-        (ySeq (φ 0 + K₀))) (fun j : J ↦ fderiv ℝ (P.ineqCon j.1) (ySeq (φ 0 + K₀)))) := by
+  have hnot_dep : ¬ IsPosLinearDependent (fun i : I ↦ fderiv ℝ (P.eqCon i.val) x)
+      (fun j : J ↦ fderiv ℝ (P.ineqCon j.val) x) := fun hpos ↦ by
+    have hli0' : LinearIndependent ℝ (Sum.elim (fun i : I ↦ fderiv ℝ (P.eqCon i.val)
+        (ySeq (φ 0 + K₀))) (fun j : J ↦ fderiv ℝ (P.ineqCon j.val) (ySeq (φ 0 + K₀)))) := by
       rw [← hφ_eq 0]; exact hli_of (φ 0)
     exact hdep I hI_indep_x hI_span_x J hJ_sub' hpos (ySeq (φ 0 + K₀))
       (hK₀ (φ 0 + K₀) (Nat.le_add_left _ _)).1 hli0'
@@ -964,24 +1087,24 @@ theorem HasRCPLD.hasAKKTRegularity {E ιEq ιIneq : Type*} [NormedAddCommGroup E
   have hshift : Tendsto (fun n ↦ ySeq (φ n + K₀)) atTop (𝓝 x) := hy_tend.comp hshift_idx
   have hw_shift : Tendsto (fun n ↦ wSeq (φ n + K₀)) atTop (𝓝 w) := hw_tend.comp hshift_idx
   obtain ⟨μ, lam, hlam_pos, hw_rep⟩ := conic_limit_of_not_isPosLinearDependent
-    (fun i : I ↦ (hEqDeriv i.1).tendsto.comp hshift)
-    (fun j : J ↦ (hIneqDeriv j.1).tendsto.comp hshift) hw_shift hnot_dep (fun n ↦
-      ⟨μ_of (φ n), fun j ↦ lam_of (φ n) ⟨j.1, (hφ_eq n) ▸ j.2⟩, fun j ↦ hlam_nn (φ n) _, by
+    (fun i : I ↦ (hEqDeriv i.val).tendsto.comp hshift)
+    (fun j : J ↦ (hIneqDeriv j.val).tendsto.comp hshift) hw_shift hnot_dep (fun n ↦
+      ⟨μ_of (φ n), fun j ↦ lam_of (φ n) ⟨j.val, (hφ_eq n) ▸ j.property⟩, fun j ↦ hlam_nn (φ n) _, by
         dsimp only [Function.comp_apply]
         rw [hwSeq_rep (φ n), sum_finset_cast (hφ_eq n) _
           (fun a ↦ fderiv ℝ (P.ineqCon a) (ySeq (φ n + K₀)))]⟩)
   let μ_all : ιEq → ℝ := fun i ↦ if hi : i ∈ I then μ ⟨i, hi⟩ else 0
   let lam_all : ιIneq → ℝ := fun j ↦ if hj : j ∈ J then lam ⟨j, hj⟩ else 0
   have hsum_I : ∑ i : ιEq, μ_all i • fderiv ℝ (P.eqCon i) x =
-      ∑ i : I, μ i • fderiv ℝ (P.eqCon i.1) x := by
+      ∑ i : I, μ i • fderiv ℝ (P.eqCon i.val) x := by
     rw [← Finset.sum_subset (Finset.subset_univ I) fun i _ hi ↦ by simp [μ_all, hi],
       ← Finset.sum_coe_sort I fun i ↦ μ_all i • fderiv ℝ (P.eqCon i) x]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [μ_all, i.2]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp [μ_all, i.property]
   have hsum_J : ∑ j : ιIneq, lam_all j • fderiv ℝ (P.ineqCon j) x =
-      ∑ j : J, lam j • fderiv ℝ (P.ineqCon j.1) x := by
+      ∑ j : J, lam j • fderiv ℝ (P.ineqCon j.val) x := by
     rw [← Finset.sum_subset (Finset.subset_univ J) fun j _ hj ↦ by simp [lam_all, hj],
       ← Finset.sum_coe_sort J fun j ↦ lam_all j • fderiv ℝ (P.ineqCon j) x]
-    exact Finset.sum_congr rfl fun j _ ↦ by simp [lam_all, j.2]
+    exact Finset.sum_congr rfl fun j _ ↦ by simp [lam_all, j.property]
   refine (P.mem_akktCone_iff).2 ⟨μ_all, lam_all, fun j ↦ by
       dsimp only [lam_all]; split_ifs with h <;> [exact hlam_pos ⟨j, h⟩; exact le_rfl],
     fun j hj ↦ by simp [lam_all, show j ∉ J from fun hmem ↦ hj (hJ_sub' hmem)],
@@ -1025,7 +1148,7 @@ theorem exists_hasRCPLD_not_hasMFCQ_fin2 :
       rw [hfun y, hfun 0]
     · exfalso; obtain ⟨μ, lam, _, hne, hsum⟩ := (isPosLinearDependent_iff _ _).1 hpos
       have hJ : J = ∅ := Finset.eq_empty_of_forall_notMem fun a _ ↦ isEmptyElim a; subst hJ
-      have hlam0 : lam = 0 := funext fun j ↦ (Finset.notMem_empty j.1 j.2).elim
+      have hlam0 : lam = 0 := funext fun j ↦ (Finset.notMem_empty j.val j.property).elim
       have hμ0 : μ = 0 :=
         funext ((Fintype.linearIndependent_iff.1 hI_indep) μ (by simpa [hlam0] using hsum))
       rcases hne with h | h <;> [exact h hμ0; exact h hlam0]

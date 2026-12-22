@@ -8,7 +8,6 @@ module
 public import PaperLib.Analysis.HigherOrderElliptic.ComplexSobolevCalculus
 
 import Mathlib.Dynamics.Ergodic.MeasurePreserving
-import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SobolevEmbedding
@@ -16,6 +15,7 @@ import TauCeti.Analysis.Sobolev.W1p.InteriorMorrey
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import TauCeti.Analysis.Sobolev.WeakDeriv.Classical
 import TauCeti.Analysis.Sobolev.Wkp.Embedding
+import TauCeti.Analysis.Sobolev.Wkp.Exponent
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import TauCeti.Topology.Sets.Opens
@@ -47,6 +47,11 @@ axioms.
 * `HigherOrderElliptic.MemComplexWkpLoc.memComplexLpLoc_of_subcritical`,
   `HigherOrderElliptic.MemComplexWkpLoc.memComplexLpLoc_of_supercritical`,
   `HigherOrderElliptic.MemComplexWkpLoc.memComplexCkHolderLoc_of_morrey`.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,173 +71,18 @@ section ExponentMonotonicity
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {U : Opens E}
 
-private lemma inv_toReal_sub_nonneg_of_le {p q : ℝ≥0∞} [Fact (1 ≤ q)] (hqp : q ≤ p) :
-    0 ≤ 1 / q.toReal - 1 / p.toReal := by
-  by_cases hq_top : q = ⊤
-  · have hp_top : p = ⊤ := top_unique (hq_top ▸ hqp)
-    simp [hq_top, hp_top]
-  · by_cases hp_top : p = ⊤
-    · simp only [hp_top, ENNReal.toReal_top, div_zero, sub_zero]
-      exact one_div_nonneg.2 ENNReal.toReal_nonneg
-    · have hq_pos : 0 < q.toReal :=
-        ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ q)).ne' hq_top
-      have hle : q.toReal ≤ p.toReal := (ENNReal.toReal_le_toReal hq_top hp_top).2 hqp
-      exact sub_nonneg.2 (one_div_le_one_div_of_le hq_pos hle)
-
-private def lpMonoExpL (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F] (hU : μ U ≠ ⊤)
-    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hqp : q ≤ p) :
-    Lp F p (μ.restrict U) →L[ℝ] Lp F q (μ.restrict U) :=
-  have : IsFiniteMeasure (μ.restrict (U : Set E)) :=
-    ⟨by rw [Measure.restrict_apply_univ]; exact hU.lt_top⟩
-  LinearMap.mkContinuous
-    { toFun := fun f ↦ ⟨f.1, Lp.antitone hqp f.2⟩
-      map_add' := fun _ _ ↦ Subtype.ext rfl
-      map_smul' := fun _ _ ↦ Subtype.ext rfl }
-    ((μ.real (U : Set E)) ^ (1 / q.toReal - 1 / p.toReal))
-    fun f ↦ by
-      have hq_pos : 0 < q := zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ q)
-      have hexp : 0 ≤ 1 / q.toReal - 1 / p.toReal := inv_toReal_sub_nonneg_of_le hqp
-      let fq : Lp F q (μ.restrict U) := ⟨f.1, Lp.antitone hqp f.2⟩
-      have hae : (fq : E → F) =ᵐ[μ.restrict U] (f : E → F) := EventuallyEq.rfl
-      have hle : eLpNorm (fq : E → F) q (μ.restrict U) ≤
-          eLpNorm (f : E → F) p (μ.restrict U) *
-            (μ.restrict U Set.univ) ^ (1 / q.toReal - 1 / p.toReal) := by
-        rw [eLpNorm_congr_ae hae]
-        exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hqp hq_pos
-      have hfin : eLpNorm (f : E → F) p (μ.restrict U) *
-          (μ.restrict U Set.univ) ^ (1 / q.toReal - 1 / p.toReal) ≠ ⊤ :=
-        ENNReal.mul_ne_top (Lp.eLpNorm_ne_top f)
-          (ENNReal.rpow_ne_top_of_nonneg hexp (by rwa [Measure.restrict_apply_univ]))
-      have hto := ENNReal.toReal_mono hfin hle
-      rw [ENNReal.toReal_mul, Measure.restrict_apply_univ, ← ENNReal.toReal_rpow,
-        ← Lp.norm_def, ← Lp.norm_def, mul_comm] at hto
-      exact hto
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
-private lemma coeFn_lpMonoExpL (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (hU : μ U ≠ ⊤) {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hqp : q ≤ p)
-    (f : Lp F p (μ.restrict U)) :
-    (lpMonoExpL F hU hqp f : E → F) =ᵐ[μ.restrict U] (f : E → F) :=
-  EventuallyEq.rfl
-
-private def w1pMonoExpL (hU : μ U ≠ ⊤) {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    (hqp : q ≤ p) : TauCeti.W1p μ U p →L[ℝ] TauCeti.W1p μ U q :=
-  have : IsFiniteMeasure (μ.restrict (U : Set E)) :=
-    ⟨by rw [Measure.restrict_apply_univ]; exact hU.lt_top⟩
-  W1p.ofExponentLEL hqp
-
-private lemma w1pMonoExpL_value_ae (hU : μ U ≠ ⊤) {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    (hqp : q ≤ p) (u : TauCeti.Wkp μ U p 1) :
-    (Wkp.value 1 (w1pMonoExpL hU hqp u) : E → ℝ) =ᵐ[μ.restrict U] Wkp.value 1 u := by
-  have : IsFiniteMeasure (μ.restrict (U : Set E)) :=
-    ⟨by rw [Measure.restrict_apply_univ]; exact hU.lt_top⟩
-  let u' : TauCeti.W1p μ U p := u
-  have hu1 : Wkp.value 1 u = W1p.value u' := Wkp.value_one u
-  have hu2 : Wkp.value 1 (w1pMonoExpL hU hqp u) = W1p.value (w1pMonoExpL hU hqp u') :=
-    Wkp.value_one (w1pMonoExpL hU hqp u)
-  rw [hu1, hu2, show w1pMonoExpL hU hqp u' = W1p.ofExponentLE hqp u' from
-    W1p.ofExponentLEL_apply hqp u']
-  exact Filter.EventuallyEq.of_eq (W1p.coeFn_value_ofExponentLE hqp u')
-
-private lemma w1pMonoExpL_gradient_ae (hU : μ U ≠ ⊤) {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    (hqp : q ≤ p) (u : TauCeti.Wkp μ U p 1) :
-    (Wkp.iteratedGradient 0 (w1pMonoExpL hU hqp u) : E → E) =ᵐ[μ.restrict U]
-      Wkp.iteratedGradient 0 u := by
-  have : IsFiniteMeasure (μ.restrict (U : Set E)) :=
-    ⟨by rw [Measure.restrict_apply_univ]; exact hU.lt_top⟩
-  let u' : TauCeti.W1p μ U p := u
-  have hg1 : Wkp.iteratedGradient 0 u = W1p.gradient u' := Wkp.iteratedGradient_zero u
-  have hg2 : Wkp.iteratedGradient 0 (w1pMonoExpL hU hqp u) =
-      W1p.gradient (w1pMonoExpL hU hqp u') :=
-    Wkp.iteratedGradient_zero (w1pMonoExpL hU hqp u)
-  rw [hg1, hg2, show w1pMonoExpL hU hqp u' = W1p.ofExponentLE hqp u' from
-    W1p.ofExponentLEL_apply hqp u']
-  exact Filter.EventuallyEq.of_eq (W1p.coeFn_gradient_ofExponentLE hqp u')
-
-private def wkpMonoExpPosAux (hU : μ U ≠ ⊤) {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    (hqp : q ≤ p) :
-    (j : ℕ) →
-      { T : TauCeti.Wkp μ U p (j + 1) →L[ℝ] TauCeti.Wkp μ U q (j + 1) //
-        ∀ u,
-          (Wkp.value (j + 1) (T u) : E → ℝ) =ᵐ[μ.restrict U] Wkp.value (j + 1) u ∧
-          (Wkp.iteratedGradient j (T u) : E → IteratedGradient E j) =ᵐ[μ.restrict U]
-            Wkp.iteratedGradient j u }
-  | 0 =>
-    ⟨w1pMonoExpL hU hqp, fun u ↦ ⟨w1pMonoExpL_value_ae hU hqp u, w1pMonoExpL_gradient_ae hU hqp u⟩⟩
-  | j + 1 =>
-    let ⟨Tj, hTj⟩ := wkpMonoExpPosAux hU hqp j
-    let Tlow : TauCeti.Wkp μ U p (j + 2) →L[ℝ] TauCeti.Wkp μ U q (j + 1) :=
-      Tj.comp (Wkp.lowerOrderL (j + 1))
-    let Tgrad : TauCeti.Wkp μ U p (j + 2) →L[ℝ]
-        Lp (IteratedGradient E (j + 1)) q (μ.restrict U) :=
-      (lpMonoExpL (IteratedGradient E (j + 1)) hU hqp).comp (Wkp.iteratedGradientL (j + 1))
-    have hTlow (u : TauCeti.Wkp μ U p (j + 2)) : Tlow u = Tj (Wkp.lowerOrder (j + 1) u) := by
-      rw [ContinuousLinearMap.comp_apply, Wkp.lowerOrderL_apply]
-    have hTgrad (u : TauCeti.Wkp μ U p (j + 2)) :
-        Tgrad u = lpMonoExpL (IteratedGradient E (j + 1)) hU hqp
-          (Wkp.iteratedGradient (j + 1) u) := by
-      rw [ContinuousLinearMap.comp_apply, Wkp.iteratedGradientL_apply]
-    have hweak (u : TauCeti.Wkp μ U p (j + 2)) :
-        HasWeakFDerivOn μ U (Wkp.iteratedGradient j (Tlow u)) (Tgrad u) := by
-      have hw := Wkp.hasWeakFDerivOn_iteratedGradient j u
-      have h1 : (Wkp.iteratedGradient j (Wkp.lowerOrder (j + 1) u) : E → _) =ᵐ[μ.restrict U]
-          Wkp.iteratedGradient j (Tlow u) := by
-        rw [hTlow u]
-        exact (hTj (Wkp.lowerOrder (j + 1) u)).2.symm
-      have h2 : (Wkp.iteratedGradient (j + 1) u : E → _) =ᵐ[μ.restrict U] Tgrad u := by
-        rw [hTgrad u]
-        exact (coeFn_lpMonoExpL (IteratedGradient E (j + 1)) hU hqp
-          (Wkp.iteratedGradient (j + 1) u)).symm
-      exact (hw.congr_ae h1).congr_ae_deriv h2
-    let F (u : TauCeti.Wkp μ U p (j + 2)) : TauCeti.Wkp μ U q (j + 2) :=
-      Wkp.mk j (Tlow u) (Tgrad u) (hweak u)
-    have hF (u : TauCeti.Wkp μ U p (j + 2)) : Wkp.lowerOrder (j + 1) (F u) = Tlow u :=
-      Wkp.lowerOrder_mk j (Tlow u) (Tgrad u) (hweak u)
-    have hG (u : TauCeti.Wkp μ U p (j + 2)) : Wkp.iteratedGradient (j + 1) (F u) = Tgrad u :=
-      Wkp.iteratedGradient_mk j (Tlow u) (Tgrad u) (hweak u)
-    have hadd (a b : TauCeti.Wkp μ U q (j + 2)) :
-        Wkp.lowerOrder (j + 1) (a + b) =
-          Wkp.lowerOrder (j + 1) a + Wkp.lowerOrder (j + 1) b := by
-      simp only [← Wkp.lowerOrderL_apply, map_add]
-    have hsmul (c : ℝ) (a : TauCeti.Wkp μ U q (j + 2)) :
-        Wkp.lowerOrder (j + 1) (c • a) = c • Wkp.lowerOrder (j + 1) a := by
-      simp only [← Wkp.lowerOrderL_apply, map_smul]
-    let Flin : TauCeti.Wkp μ U p (j + 2) →ₗ[ℝ] TauCeti.Wkp μ U q (j + 2) :=
-      { toFun := F
-        map_add' := fun u v ↦ Wkp.ext_lowerOrder (j + 1) (by
-          rw [hadd, hF, hF, hF, map_add])
-        map_smul' := fun c u ↦ Wkp.ext_lowerOrder (j + 1) (by
-          rw [RingHom.id_apply, hsmul, hF, hF, map_smul]) }
-    have hcont : Continuous Flin := by
-      refine (Wkp.continuous_iff_lowerOrder_iteratedGradient (j + 1)).2 ⟨?_, ?_⟩
-      · simp only [Flin, LinearMap.coe_mk, AddHom.coe_mk, hF]
-        exact Tlow.continuous
-      · simp only [Flin, LinearMap.coe_mk, AddHom.coe_mk, hG]
-        exact Tgrad.continuous
-    ⟨⟨Flin, hcont⟩, fun u ↦ by
-      refine ⟨?_, ?_⟩
-      · rw [Wkp.value_succ (j + 1), Wkp.value_succ (j + 1) u]
-        change (Wkp.value (j + 1) (Wkp.lowerOrder (j + 1) (F u)) : E → ℝ) =ᵐ[μ.restrict U] _
-        rw [hF u, hTlow u]
-        exact (hTj (Wkp.lowerOrder (j + 1) u)).1
-      · change (Wkp.iteratedGradient (j + 1) (F u) : E → _) =ᵐ[μ.restrict U] _
-        rw [hG u, hTgrad u]
-        exact coeFn_lpMonoExpL (IteratedGradient E (j + 1)) hU hqp
-          (Wkp.iteratedGradient (j + 1) u)⟩
-
 private def wkpMonoExpL (hU : μ U ≠ ⊤) {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    (hqp : q ≤ p) : (k : ℕ) → TauCeti.Wkp μ U p k →L[ℝ] TauCeti.Wkp μ U q k
-  | 0 => lpMonoExpL ℝ hU hqp
-  | j + 1 => (wkpMonoExpPosAux hU hqp j).1
+    (hqp : q ≤ p) (k : ℕ) : TauCeti.Wkp μ U p k →L[ℝ] TauCeti.Wkp μ U q k :=
+  have : IsFiniteMeasure (μ.restrict (U : Set E)) :=
+    ⟨by rw [Measure.restrict_apply_univ]; exact hU.lt_top⟩
+  Wkp.ofExponentLEL hqp k
 
 private lemma value_wkpMonoExpL_ae (hU : μ U ≠ ⊤) {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    (hqp : q ≤ p) :
-    ∀ (k : ℕ) (u : TauCeti.Wkp μ U p k),
-      (Wkp.value k (wkpMonoExpL hU hqp k u) : E → ℝ) =ᵐ[μ.restrict U] Wkp.value k u
-  | 0, u => by
-    rw [Wkp.value_zero, Wkp.value_zero]
-    exact coeFn_lpMonoExpL ℝ hU hqp u
-  | j + 1, u => ((wkpMonoExpPosAux hU hqp j).2 u).1
+    (hqp : q ≤ p) (k : ℕ) (u : TauCeti.Wkp μ U p k) :
+    (Wkp.value k (wkpMonoExpL hU hqp k u) : E → ℝ) =ᵐ[μ.restrict U] Wkp.value k u :=
+  have : IsFiniteMeasure (μ.restrict (U : Set E)) :=
+    ⟨by rw [Measure.restrict_apply_univ]; exact hU.lt_top⟩
+  Wkp.value_ofExponentLEL_ae hqp k u
 
 /-- Continuous `ℂ`-linear exponent-lowering inclusion `W^{k, p}(U, μ; ℂ) →L[ℂ] W^{k, q}(U, μ; ℂ)`
 for `1 ≤ q ≤ p ≤ ∞` on a finite-measure open set `U`. -/
@@ -735,29 +585,30 @@ private lemma ae_eq_morreyPreciseDeriv
     localWeakMultiDeriv α (Nat.le_succ_of_le hα) hu =ᵐ[volume.restrict (Ω : Set _)]
       morreyPreciseDeriv hu α hα := by
   have hcov : (Ω : Set (EuclideanSpace ℝ (Fin N))) =
-      ⋃ V : {V : Opens (EuclideanSpace ℝ (Fin N)) // IsCompactlyContained V Ω}, (V.1 : Set _) := by
+      ⋃ V : {V : Opens (EuclideanSpace ℝ (Fin N)) // IsCompactlyContained V Ω},
+          (V.val : Set _) := by
     ext x; refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
     · obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 Ω.isOpen x hx
       exact Set.mem_iUnion.2 ⟨⟨⟨Metric.ball x (r / 2), Metric.isOpen_ball⟩,
         isCompactlyContained_ball ((Metric.closedBall_subset_ball (half_lt_self hr)).trans hball)⟩,
         Metric.mem_ball_self (half_pos hr)⟩
     · obtain ⟨V, hxV⟩ := Set.mem_iUnion.1 hx
-      exact V.2.le hxV
-  refine TauCeti.ae_restrict_of_subset_iUnion_isOpen (fun V ↦ V.1.isOpen) hcov.subset fun V ↦ ?_
-  obtain ⟨w, hw⟩ := hu V.1 V.2
-  let wα : ComplexWkp volume V.1 p 1 :=
+      exact V.property.le hxV
+  refine TauCeti.ae_restrict_of_subset_iUnion_isOpen (fun V ↦ V.val.isOpen) hcov.subset fun V ↦ ?_
+  obtain ⟨w, hw⟩ := hu V.val V.property
+  let wα : ComplexWkp volume V.val p 1 :=
     ComplexWkp.lowerOrderLe (by omega : 1 ≤ k + 1 - MultiIndex.degree α)
       (weakMultiDerivL α (Nat.le_succ_of_le hα) w)
-  have heq := morreyPreciseDeriv_eqOn_of_isCompactlyContained V.2 hu w hw α hα
-  have hloc := localWeakMultiDeriv_ae_eq α (Nat.le_succ_of_le hα) hu V.2 w hw
+  have heq := morreyPreciseDeriv_eqOn_of_isCompactlyContained V.property hu w hw α hα
+  have hloc := localWeakMultiDeriv_ae_eq α (Nat.le_succ_of_le hα) hu V.property w hw
   have htoLp : ComplexWkp.toLp wα = weakMultiDeriv α (Nat.le_succ_of_le hα) w :=
     (ComplexWkp.toLp_lowerOrderLe _ _).trans (toLp_weakMultiDerivL α (Nat.le_succ_of_le hα) w)
   have hwα_ae := ComplexWkp.toLp_ae_eq wα
   rw [htoLp] at hwα_ae
-  filter_upwards [ae_restrict_mem V.1.isOpen.measurableSet, hloc, hwα_ae,
-    ae_eq_restrict_preciseRepresentative V.1.isOpen
+  filter_upwards [ae_restrict_mem V.val.isOpen.measurableSet, hloc, hwα_ae,
+    ae_eq_restrict_preciseRepresentative V.val.isOpen
       (Lp.locallyIntegrableOn (W1p.value wα.re) Fact.out),
-    ae_eq_restrict_preciseRepresentative V.1.isOpen
+    ae_eq_restrict_preciseRepresentative V.val.isOpen
       (Lp.locallyIntegrableOn (W1p.value wα.im) Fact.out)]
     with x hxV h1 h2 hpre hpim
   rw [h1, h2, heq hxV]
@@ -891,7 +742,7 @@ private lemma contDiffOn_morreyPreciseDeriv
               (by rw [MultiIndex.degree_add, MultiIndex.degree_single]; omega) x)) Ω := by
       refine ContDiffOn.sum fun i _ ↦ ?_
       let L : ℂ →L[ℝ] (EuclideanSpace ℝ (Fin N) →L[ℝ] ℂ) :=
-        ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin N)) ℂ
+        ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin N)) ℂ
           (EuclideanSpace.proj (𝕜 := ℝ) i)
       have hih := contDiffOn_morreyPreciseDeriv hp_dim hu m (Nat.le_of_succ_le hm)
         (Pi.single i 1 + α) (by rw [MultiIndex.degree_add, MultiIndex.degree_single]; omega)
@@ -938,7 +789,7 @@ private lemma eqOn_coordMultiDeriv_morreyPreciseDeriv_zero
               (by rw [MultiIndex.degree_add, MultiIndex.degree_single]; omega) x)) Ω := by
       refine (ContDiffOn.sum (𝕜 := ℝ) (n := (0 : ℕ∞ω)) fun i _ ↦ ?_).continuousOn
       let L : ℂ →L[ℝ] (EuclideanSpace ℝ (Fin N) →L[ℝ] ℂ) :=
-        ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin N)) ℂ
+        ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin N)) ℂ
           (EuclideanSpace.proj (𝕜 := ℝ) i)
       exact L.contDiff.comp_contDiffOn
         (contDiffOn_zero.2 (continuousOn_morreyPreciseDeriv hp_dim hu (Pi.single i 1 + α') _))
@@ -988,7 +839,7 @@ theorem MemComplexWkpLoc.memComplexCkHolderLoc_of_morrey
   let uTilde := morreyPreciseDeriv hu 0 (by simp)
   have hu_ae : u =ᵐ[volume.restrict (Ω : Set _)] uTilde := by
     have hcov : (Ω : Set (EuclideanSpace ℝ (Fin N))) =
-        ⋃ V : {V : Opens (EuclideanSpace ℝ (Fin N)) // IsCompactlyContained V Ω}, (V.1 : Set _) :=
+        ⋃ V : {V : Opens (EuclideanSpace ℝ (Fin N)) // IsCompactlyContained V Ω}, (V.val : Set _) :=
       by
       ext x; refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
       · obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 Ω.isOpen x hx
@@ -997,12 +848,13 @@ theorem MemComplexWkpLoc.memComplexCkHolderLoc_of_morrey
             ((Metric.closedBall_subset_ball (half_lt_self hr)).trans hball)⟩,
           Metric.mem_ball_self (half_pos hr)⟩
       · obtain ⟨V, hxV⟩ := Set.mem_iUnion.1 hx
-        exact V.2.le hxV
+        exact V.property.le hxV
     have hu0 : u =ᵐ[volume.restrict (Ω : Set _)]
         localWeakMultiDeriv (0 : MultiIndex N) (by simp) hu := by
-      refine TauCeti.ae_restrict_of_subset_iUnion_isOpen (fun V ↦ V.1.isOpen) hcov.subset fun V ↦ ?_
-      obtain ⟨w, hw⟩ := hu V.1 V.2
-      have hloc := localWeakMultiDeriv_ae_eq (0 : MultiIndex N) (by simp) hu V.2 w hw
+      refine TauCeti.ae_restrict_of_subset_iUnion_isOpen
+          (fun V ↦ V.val.isOpen) hcov.subset fun V ↦ ?_
+      obtain ⟨w, hw⟩ := hu V.val V.property
+      have hloc := localWeakMultiDeriv_ae_eq (0 : MultiIndex N) (by simp) hu V.property w hw
       rw [weakMultiDeriv_zero] at hloc
       exact hw.symm.trans hloc.symm
     exact hu0.trans (ae_eq_morreyPreciseDeriv hu 0 (by simp))

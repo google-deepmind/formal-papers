@@ -51,6 +51,8 @@ whenever `2 ≤ q i` for all `i` and `k` is sufficiently large.
   doi:10.1090/memo/1573, arXiv:1803.03872.
 - S. Gao and S. Jackson, *Countable abelian group actions and hyperfinite equivalence relations*,
   Inventiones Mathematicae, 2015, doi:10.1007/s00222-015-0603-y.
+* Su Gao, Ruijun Wang, Tianhao Wang, *Continuous Edge Chromatic Numbers of Abelian Group
+  Actions*, arXiv:2406.02825 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -373,22 +375,22 @@ private lemma exists_uniform_supBall_radius {n : ℕ} {A : Type*} [TopologicalSp
     [DiscreteTopology A] {X : Set (addFreePart Bool (Fin n → ℤ))} (hX : IsCompact X)
     {ψ : addFreePart Bool (Fin n → ℤ) → A} (hψ : Continuous ψ) :
     ∃ R : ℕ, ∀ z₁ ∈ X, ∀ z₂ ∈ X,
-      (∀ u ∈ supBallFinset n R, z₁.1 u = z₂.1 u) → ψ z₁ = ψ z₂ := by
+      (∀ u ∈ supBallFinset n R, z₁.val u = z₂.val u) → ψ z₁ = ψ z₂ := by
   have hcov : ∀ z : X, ∃ Rz : ℕ,
-      freeCylinder (supBallFinset n Rz) z.1.1 ⊆ {w | ψ w = ψ z.1} := fun z ↦ by
-    have hopen : IsOpen {w | ψ w = ψ z.1} :=
-      (isOpen_discrete ({ψ z.1} : Set A)).preimage hψ
+      freeCylinder (supBallFinset n Rz) z.val.val ⊆ {w | ψ w = ψ z.val} := fun z ↦ by
+    have hopen : IsOpen {w | ψ w = ψ z.val} :=
+      (isOpen_discrete ({ψ z.val} : Set A)).preimage hψ
     exact exists_freeCylinder_supBall_subset_of_isOpen hopen rfl
   choose Rz hRz using hcov
-  have hU_open : ∀ z : X, IsOpen (freeCylinder (supBallFinset n (Rz z)) z.1.1) := fun z ↦
-    isOpen_freeCylinder (supBallFinset n (Rz z)) z.1.1
-  have hX_sub : X ⊆ ⋃ z : X, freeCylinder (supBallFinset n (Rz z)) z.1.1 := fun z hz ↦
+  have hU_open : ∀ z : X, IsOpen (freeCylinder (supBallFinset n (Rz z)) z.val.val) := fun z ↦
+    isOpen_freeCylinder (supBallFinset n (Rz z)) z.val.val
+  have hX_sub : X ⊆ ⋃ z : X, freeCylinder (supBallFinset n (Rz z)) z.val.val := fun z hz ↦
     Set.mem_iUnion.mpr ⟨⟨z, hz⟩, self_mem_freeCylinder _ z⟩
   obtain ⟨S, hS_cov⟩ := hX.elim_finite_subcover _ hU_open hX_sub
   refine ⟨S.sup Rz, fun z₁ hz₁ z₂ _hz₂ heq ↦ ?_⟩
   rcases Set.mem_iUnion₂.mp (hS_cov hz₁) with ⟨z, hzS, hz₁_cyl⟩
   have hle : Rz z ≤ S.sup Rz := Finset.le_sup hzS
-  have hz₂_cyl : z₂ ∈ freeCylinder (supBallFinset n (Rz z)) z.1.1 := fun u hu ↦ by
+  have hz₂_cyl : z₂ ∈ freeCylinder (supBallFinset n (Rz z)) z.val.val := fun u hu ↦ by
     have huR : u ∈ supBallFinset n (S.sup Rz) :=
       mem_supBallFinset_iff.mpr ((mem_supBallFinset_iff.mp hu).trans hle)
     exact (heq u huR).symm.trans (hz₁_cyl u hu)
@@ -467,7 +469,7 @@ theorem exists_torus_map_respects_of_continuous_equivariant
     {n : ℕ} {Y : SymbolicDynamics.FullShift.Subshift A (Fin n → ℤ)} (hY : Y.IsOfFiniteType)
     (θ : addFreePart Bool (Fin n → ℤ) → Y) (hθ_cont : Continuous θ)
     (hθ_eqv : ∀ (g : Fin n → ℤ) (x : addFreePart Bool (Fin n → ℤ)),
-      (θ (freeShift g x)).1 = SymbolicDynamics.FullShift.shift g (θ x).1) :
+      (θ (freeShift g x)).val = SymbolicDynamics.FullShift.shift g (θ x).val) :
     ∀ q : Fin n → ℕ, (∀ i : Fin n, 2 ≤ q i) →
       ∃ K : ℕ, ∀ k : ℕ, K ≤ k →
         ∃ φ : ((i : Fin n) → ZMod (q i ^ k)) → A, Y.RespectedByTorus φ := by
@@ -476,12 +478,12 @@ theorem exists_torus_map_respects_of_continuous_equivariant
   | zero =>
     let x₀ : addFreePart Bool (Fin 0 → ℤ) :=
       ⟨fun _ ↦ false, fun g hg ↦ (hg (Subsingleton.elim g 0)).elim⟩
-    refine ⟨0, fun k _ ↦ ⟨fun _ ↦ (θ x₀).1 0, ?_⟩⟩
+    refine ⟨0, fun k _ ↦ ⟨fun _ ↦ (θ x₀).val 0, ?_⟩⟩
     rw [SymbolicDynamics.FullShift.Subshift.respectedByTorus_iff]
-    have heq : (fun _ : Fin 0 → ℤ ↦ (θ x₀).1 0) = (θ x₀).1 :=
-      funext fun g ↦ congrArg (θ x₀).1 (Subsingleton.elim 0 g)
+    have heq : (fun _ : Fin 0 → ℤ ↦ (θ x₀).val 0) = (θ x₀).val :=
+      funext fun g ↦ congrArg (θ x₀).val (Subsingleton.elim 0 g)
     rw [heq]
-    exact (θ x₀).2
+    exact (θ x₀).property
   | succ m =>
     -- Step 1: Build the Toeplitz seed and its compact free shift-orbit closure `X`.
     let n : ℕ := m + 1
@@ -506,9 +508,9 @@ theorem exists_torus_map_respects_of_continuous_equivariant
       have hmem : SymbolicDynamics.FullShift.shift g seed ∈ orb := ⟨g, rfl⟩
       exact subset_closure hmem
     -- Step 2: Choose a uniform continuity radius `R` on `X` and forbidden-pattern radius `W`.
-    let ψ : addFreePart Bool (Fin n → ℤ) → A := fun z ↦ (θ z).1 0
+    let ψ : addFreePart Bool (Fin n → ℤ) → A := fun z ↦ (θ z).val 0
     have hψ_cont : Continuous ψ :=
-      (continuous_apply 0).comp (continuous_subtype_val.comp hθ_cont)
+      (continuous_apply 0).comp (continuous_subtypeVal.comp hθ_cont)
     obtain ⟨R, hR⟩ := exists_uniform_supBall_radius hX_compact hψ_cont
     obtain ⟨F, hYF⟩ := SymbolicDynamics.FullShift.Subshift.isOfFiniteType_iff.mp hY
     classical
@@ -521,7 +523,7 @@ theorem exists_torus_map_respects_of_continuous_equivariant
       have hlt : k < q i ^ k := Nat.lt_pow_self (by have := hq i; omega)
       change 2 * (W + R + 1) ≤ q i ^ k
       omega
-    let φ : ((i : Fin n) → ZMod (P i)) → A := fun z ↦ (θ x_seed).1 (torusRep P z)
+    let φ : ((i : Fin n) → ZMod (P i)) → A := fun z ↦ (θ x_seed).val (torusRep P z)
     refine ⟨φ, ?_⟩
     -- Step 4: Any forbidden pattern occurring in the lift of `φ` at `g` pulls back to `θ x_seed`.
     rw [hYF, SymbolicDynamics.FullShift.Subshift.respectedByTorus_ofForbidden_iff]
@@ -529,7 +531,7 @@ theorem exists_torus_map_respects_of_continuous_equivariant
     have hpF : p ∈ F := Finset.mem_coe.mp hp
     let g₀ : Fin n → ℤ := torusRep P (intTorusProj P g)
     have hg₀_proj : intTorusProj P g₀ = intTorusProj P g := intTorusProj_torusRep P hP_pos _
-    have hmatch : ∀ v ∈ p.support, φ (intTorusProj P (g + v)) = (θ x_seed).1 (g₀ + v) := by
+    have hmatch : ∀ v ∈ p.support, φ (intTorusProj P (g + v)) = (θ x_seed).val (g₀ + v) := by
       intro v hv
       have hvW : intVecSupNorm v ≤ W :=
         Finset.le_sup (f := intVecSupNorm) (Finset.mem_biUnion.mpr ⟨p, hpF, hv⟩)
@@ -538,17 +540,17 @@ theorem exists_torus_map_respects_of_continuous_equivariant
         rw [map_add, map_add, hg₀_proj]
       have hm'_proj : intTorusProj P m' = intTorusProj P (g + v) := by
         rw [intTorusProj_torusRep P hP_pos, hm'_eq]
-      have hφ_eq : φ (intTorusProj P (g + v)) = (θ x_seed).1 m' := by
+      have hφ_eq : φ (intTorusProj P (g + v)) = (θ x_seed).val m' := by
         dsimp [φ]
         rw [hm'_eq]
       have hδ_inP : inP q k (g₀ + v - m') := by
         have hzero : intTorusProj P (g₀ + v - m') = 0 := by
           rw [map_sub, ← hm'_eq, hm'_proj, sub_self]
         exact (intTorusProj_eq_zero_iff P (g₀ + v - m')).mp hzero
-      have hψ_m' : ψ (freeShift m' x_seed) = (θ x_seed).1 m' := by
+      have hψ_m' : ψ (freeShift m' x_seed) = (θ x_seed).val m' := by
         dsimp [ψ]
         rw [hθ_eqv m' x_seed, SymbolicDynamics.FullShift.shift_apply, add_zero]
-      have hψ_gv : ψ (freeShift (g₀ + v) x_seed) = (θ x_seed).1 (g₀ + v) := by
+      have hψ_gv : ψ (freeShift (g₀ + v) x_seed) = (θ x_seed).val (g₀ + v) := by
         dsimp [ψ]
         rw [hθ_eqv (g₀ + v) x_seed, SymbolicDynamics.FullShift.shift_apply, add_zero]
       rw [hφ_eq, ← hψ_m', ← hψ_gv]
@@ -572,15 +574,15 @@ theorem exists_torus_map_respects_of_continuous_equivariant
         have heq_vec : g₀ + v + u = m' + u + (g₀ + v - m') := by abel
         rw [heq_vec]
         exact (toeplitzSeed_add_of_not_inP q hq hnot_u hδ_inP).symm
-    have hoc' : p.occursInAt (θ x_seed).1 g₀ := by
+    have hoc' : p.occursInAt (θ x_seed).val g₀ := by
       rw [SymbolicDynamics.FullShift.Pattern.occursInAt_iff]
       intro v hv
       have hoc_v := (SymbolicDynamics.FullShift.Pattern.occursInAt_iff.mp hoc) v hv
       rw [← hmatch v hv]
       exact hoc_v
     have hmem_forb :
-        (θ x_seed).1 ∈ SymbolicDynamics.FullShift.Subshift.ofForbidden (↑F : Set _) :=
-      hYF ▸ (θ x_seed).2
+        (θ x_seed).val ∈ SymbolicDynamics.FullShift.Subshift.ofForbidden (↑F : Set _) :=
+      hYF ▸ (θ x_seed).property
     exact SymbolicDynamics.FullShift.Subshift.mem_ofForbidden_iff.mp
       hmem_forb p hp g₀ hoc'
 
@@ -666,12 +668,12 @@ theorem exists_continuous_equivariant_top :
         (⊤ : SymbolicDynamics.FullShift.Subshift (Fin 2) (Fin 1 → ℤ)),
       Continuous θ ∧
         ∀ (g : Fin 1 → ℤ) (x : addFreePart Bool (Fin 1 → ℤ)),
-          (θ (freeShift g x)).1 = SymbolicDynamics.FullShift.shift g (θ x).1 := by
-  refine ⟨fun x ↦ ⟨fun g ↦ if x.1 g then 1 else 0,
+          (θ (freeShift g x)).val = SymbolicDynamics.FullShift.shift g (θ x).val := by
+  refine ⟨fun x ↦ ⟨fun g ↦ if x.val g then 1 else 0,
     SymbolicDynamics.FullShift.Subshift.mem_top _⟩, ?_, fun _ _ ↦ rfl⟩
   refine Continuous.subtype_mk (continuous_pi fun g ↦ ?_) _
   exact (continuous_of_discreteTopology (f := fun b : Bool ↦ if b then (1 : Fin 2) else 0)).comp
-    ((continuous_apply g).comp continuous_subtype_val)
+    ((continuous_apply g).comp continuous_subtypeVal)
 
 /-- Non-vacuity witness: for every `q : Fin 1 → ℕ` and `k : ℕ`, the full shift `⊤` over
 `Fin 2` admits a torus map respecting `⊤`. -/
@@ -687,7 +689,7 @@ theorem not_exists_continuous_equivariant_twoColoringSFT :
     ¬ ∃ θ : addFreePart Bool (Fin 1 → ℤ) → twoColoringSFT,
       Continuous θ ∧
         ∀ (g : Fin 1 → ℤ) (x : addFreePart Bool (Fin 1 → ℤ)),
-          (θ (freeShift g x)).1 = SymbolicDynamics.FullShift.shift g (θ x).1 := by
+          (θ (freeShift g x)).val = SymbolicDynamics.FullShift.shift g (θ x).val := by
   rintro ⟨θ, hθ_cont, hθ_eqv⟩
   obtain ⟨K, hK⟩ := exists_torus_map_respects_of_continuous_equivariant
     twoColoringSFT_isOfFiniteType θ hθ_cont hθ_eqv (fun _ ↦ 3) (fun _ ↦ by decide)

@@ -19,6 +19,11 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 ## Formalization notes
 
 None.
+
+## References
+
+* Pierre C. Bellec, Takuya Koriyama, *Error estimation and adaptive tuning for unregularized
+  robust M-estimator*, arXiv:2312.13257 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -641,7 +646,7 @@ private lemma cgmt_mEstimator_fiber_le {n m k' : ℕ} (p : ℕ → ℕ) (hn : 1 
             Fintype.card_fin, Nat.cast_sub (by simpa using (Finset.univ.map ι_emb).card_le_univ)]
           linarith only [hm_gt, hηn]
         have hgood_ι : ∀ j : Fin m, |δ (ι_emb j)| ≤ M ∧ |σ * z (ι_emb j)| ≤ 1 := fun j ↦ by
-          have hj : ι_emb j ∈ I_good := (I_good.equivFin.symm (Fin.castLE hm_le_I j)).2
+          have hj : ι_emb j ∈ I_good := (I_good.equivFin.symm (Fin.castLE hm_le_I j)).property
           rcases Finset.mem_sdiff.mp hj with ⟨h1', h2'⟩
           exact ⟨(Finset.mem_filter.mp h1').2,
             not_lt.mp fun hlt ↦ h2' (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩)⟩

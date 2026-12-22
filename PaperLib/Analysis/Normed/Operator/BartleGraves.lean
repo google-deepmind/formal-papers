@@ -234,7 +234,7 @@ def homeomorphKerProd {R S : Type*} [Ring R] [Ring S] {σ : R →+* S}
     ext <;> simp [hp, hfs p.2]
   continuous_toFun :=
     (Continuous.subtype_mk (continuous_id.sub (hs.comp f.continuous)) _).prodMk f.continuous
-  continuous_invFun := (continuous_subtype_val.comp continuous_fst).add (hs.comp continuous_snd)
+  continuous_invFun := (continuous_subtypeVal.comp continuous_fst).add (hs.comp continuous_snd)
 
 /-- Applying `PaperLib.ContinuousLinearMap.homeomorphKerProd` to `x : E`. -/
 @[simp]

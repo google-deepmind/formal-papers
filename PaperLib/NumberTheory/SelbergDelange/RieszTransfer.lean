@@ -32,6 +32,11 @@ Selberg–Delange master theorem for bounded nonnegative arithmetic functions (f
 - `ArithmeticFunction.exists_abs_sum_Icc_sub_selbergDelange_le`: Selberg–Delange Hankel transfer
   theorem yielding $\sum_{1 \le n \le x} f(n) = \frac{\mathrm{Re}(H(1))}{\Gamma(\beta)} x
   (\log x)^{\beta - 1} + O(x (\log x)^{\beta - 2})$ for all $x \ge 2$.
+
+## References
+
+* Greg Martin, Chau Nguyen, *The least primary factor of the multiplicative group*,
+  arXiv:2403.02548 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -56,6 +56,11 @@ Specifically, we prove:
   `Rat.isPerfectPower_neg_eight_div_twentySeven`, `Rat.not_isPerfectPower_four_div_twentySeven`,
   `Rat.exists_coprime_isPerfectPower_not_isPerfectPower_div`: intended-domain and sharpness
   witnesses.
+
+## References
+
+* Katerina Santicola, *Reverse Engineered Diophantine Equations over $\mathbb{Q}$*,
+  arXiv:2208.05145 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

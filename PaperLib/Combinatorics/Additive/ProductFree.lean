@@ -48,6 +48,11 @@ subsets across magmas, semigroups, monoids, finite groups, and cyclic residue ri
   `Set.isKSumFree_singleton_one_zmod_leastNonDivisorPred`,
   `Set.not_isStronglySumFree_four_singleton_one_zmod_two`: Łuczak–Schoen threshold `ρ(k)` and
   modular separation of `k`-sum-freeness from strong `k`-sum-freeness.
+
+## References
+
+* Miquel Ortega, Juanjo Rué, Oriol Serra, *Product-free sets in the free group*,
+  arXiv:2302.03748 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

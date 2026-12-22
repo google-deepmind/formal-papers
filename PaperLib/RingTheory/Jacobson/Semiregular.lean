@@ -2,6 +2,7 @@ module
 
 public import PaperLib.RingTheory.Idempotents.CleanExchange
 public import PaperLib.RingTheory.Semisimple.Homological
+public import TauCeti.RingTheory.Jacobson.Quotient
 
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Jacobson.MulOpposite
@@ -20,7 +21,8 @@ comaximal span descent, nilpotent-kernel split retracts, and concrete `[Nontrivi
 * `Ring.IsVonNeumannRegular.instIsSemiregularRing`,
   `TauCeti.IsSemiperfectRing.instIsSemiregularRing`, `IsSemiprimaryRing.isSemiregularRing`,
   `Ring.IsVonNeumannRegular.instIsExchangeRing`, `Ring.IsSemiregularRing.instIsExchangeRing`,
-  `RingEquiv.quotientJacobsonRingEquiv`, `Ring.IsSemiregularRing.exists_central_idempotent_decomp`,
+  `RingEquiv.quotientJacobsonCongr_symm_mk`,
+  `Ring.IsSemiregularRing.exists_central_idempotent_decomp`,
   `Ring.IsSemiregularRing.mul_mem_jacobson_pow_eq_zero_of_sandwich_left`,
   `Ring.IsSemiregularRing.mul_mem_jacobson_pow_eq_zero_of_sandwich_right`.
 * `Ring.IsSemiregularRing.instIsQuasiDuo`, `Ideal.Quotient.divisionRingOfIsLeftQuasiDuo`,
@@ -31,13 +33,17 @@ comaximal span descent, nilpotent-kernel split retracts, and concrete `[Nontrivi
   `Ideal.iSup_span_singleton_eq_top_of_twoSided_eq_top`,
   `Submodule.iSup_span_singleton_right_eq_top_of_twoSided_eq_top`.
 * `RingHom.ker_le_jacobson_of_isNilpotent_ker`,
-  `RingHom.comap_jacobson_of_retract_of_isNilpotent_ker`,
-  `RingHom.quotientJacobsonRingEquivOfRetract`,
+  `RingHom.quotientJacobsonEquivOfSurjective_symm_mk_of_comp_eq_id`,
   `RingHom.isSemiregularRing_iff_of_retract_of_isNilpotent_ker`,
   `RingHom.isSemiperfectRing_iff_of_retract_of_isNilpotent_ker`,
   `RingHom.isNilpotent_jacobson_iff_of_retract_of_isNilpotent_ker`,
   `RingHom.isSemiprimaryRing_iff_of_retract_of_isNilpotent_ker`,
   `RingHom.isIdempotentCentral_iff_of_retract_of_isNilpotent_ker`.
+
+## References
+
+* Peter Danchev, M. Zahiri, S. Zahiri, *Skew Generalized Power Series Rings With the McCoy
+  Property*, arXiv:2504.19241 (2025) (source licensed under CC BY 4.0).
 -/
 public section
 
@@ -132,40 +138,26 @@ instance (priority := 100) Ring.IsSemiregularRing.instIsExchangeRing {R : Type*}
 end Hierarchy
 
 section SymmetryAndEquiv
-/-- Canonical ring isomorphism `R ⧸ Ring.jacobson R ≃+* S ⧸ Ring.jacobson S` from `R ≃+* S`. -/
-noncomputable def RingEquiv.quotientJacobsonRingEquiv {R S : Type*} [Ring R] [Ring S]
-    (σ : R ≃+* S) : R ⧸ Ring.jacobson R ≃+* S ⧸ Ring.jacobson S := by
-  have hcomap : (Ring.jacobson S).comap (σ : R →+* S) = Ring.jacobson R :=
-    Module.comap_jacobson_of_bijective (f := (σ : R →+* S).toSemilinearMap) σ.bijective
-  have hker : RingHom.ker ((Ideal.Quotient.mk (Ring.jacobson S)).comp (σ : R →+* S)) =
-      Ring.jacobson R := by rw [← RingHom.comap_ker, Ideal.mk_ker, hcomap]
-  exact (Ideal.quotEquivOfEq hker.symm).trans
-    (RingHom.quotientKerEquivOfSurjective (Ideal.Quotient.mk_surjective.comp σ.surjective))
-
-@[simp, grind =] theorem RingEquiv.quotientJacobsonRingEquiv_mk {R S : Type*} [Ring R] [Ring S]
-    (σ : R ≃+* S) (r : R) : σ.quotientJacobsonRingEquiv (Ideal.Quotient.mk (Ring.jacobson R) r) =
-      Ideal.Quotient.mk (Ring.jacobson S) (σ r) := by
-  rw [RingEquiv.quotientJacobsonRingEquiv, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
-    RingHom.quotientKerEquivOfSurjective_apply_mk, RingHom.comp_apply, RingEquiv.coe_toRingHom]
-
-@[simp, grind =] theorem RingEquiv.quotientJacobsonRingEquiv_symm_mk {R S : Type*} [Ring R]
+/-- The inverse of `RingEquiv.quotientJacobsonCongr` sends the class of `s` to the class of
+`σ.symm s`. -/
+@[simp, grind =] theorem RingEquiv.quotientJacobsonCongr_symm_mk {R S : Type*} [Ring R]
     [Ring S] (σ : R ≃+* S) (s : S) :
-    σ.quotientJacobsonRingEquiv.symm (Ideal.Quotient.mk (Ring.jacobson S) s) =
+    σ.quotientJacobsonCongr.symm (Ideal.Quotient.mk (Ring.jacobson S) s) =
       Ideal.Quotient.mk (Ring.jacobson R) (σ.symm s) :=
-  (RingEquiv.symm_apply_eq _).mpr (by rw [quotientJacobsonRingEquiv_mk, σ.apply_symm_apply])
+  (RingEquiv.symm_apply_eq _).mpr (by rw [quotientJacobsonCongr_mk, σ.apply_symm_apply])
 
 /-- Semiregularity is invariant under ring isomorphism. -/
 theorem RingEquiv.isSemiregularRing_iff {R S : Type*} [Ring R] [Ring S] (σ : R ≃+* S) :
     Ring.IsSemiregularRing R ↔ Ring.IsSemiregularRing S := by
   rw [Ring.isSemiregularRing_iff, Ring.isSemiregularRing_iff,
-    σ.quotientJacobsonRingEquiv.isVonNeumannRegular_iff]
+    σ.quotientJacobsonCongr.isVonNeumannRegular_iff]
   refine and_congr_right' ⟨fun hlift e he ↦ ?_, fun hlift e he ↦ ?_⟩
-  · obtain ⟨f, hf, hfe⟩ := hlift _ (he.map σ.quotientJacobsonRingEquiv.symm)
+  · obtain ⟨f, hf, hfe⟩ := hlift _ (he.map σ.quotientJacobsonCongr.symm)
     refine ⟨σ f, hf.map σ, ?_⟩
-    rw [← σ.quotientJacobsonRingEquiv_mk, hfe, σ.quotientJacobsonRingEquiv.apply_symm_apply]
-  · obtain ⟨f, hf, hfe⟩ := hlift _ (he.map σ.quotientJacobsonRingEquiv)
-    refine ⟨σ.symm f, hf.map σ.symm, σ.quotientJacobsonRingEquiv.injective ?_⟩
-    rw [σ.quotientJacobsonRingEquiv_mk, σ.apply_symm_apply, hfe]
+    rw [← σ.quotientJacobsonCongr_mk, hfe, σ.quotientJacobsonCongr.apply_symm_apply]
+  · obtain ⟨f, hf, hfe⟩ := hlift _ (he.map σ.quotientJacobsonCongr)
+    refine ⟨σ.symm f, hf.map σ.symm, σ.quotientJacobsonCongr.injective ?_⟩
+    rw [σ.quotientJacobsonCongr_mk, σ.apply_symm_apply, hfe]
 
 /-- The opposite ring of a von Neumann regular ring is von Neumann regular. -/
 instance Ring.IsVonNeumannRegular.mulOpposite {R : Type*} [Ring R] [Ring.IsVonNeumannRegular R] :
@@ -204,25 +196,15 @@ instance Ring.IsSemiregularRing.mulOpposite {R : Type*} [Ring R] [Ring.IsSemireg
     exact (RingEquiv.opOp R).symm.isSemiregularRing_iff.mp
       (inferInstance : Ring.IsSemiregularRing Rᵐᵒᵖᵐᵒᵖ), fun _ ↦ inferInstance⟩
 
-private def idealOrderIsoOfRingEquiv {R S : Type*} [Semiring R] [Semiring S] (e : R ≃+* S) :
-    Ideal R ≃o Ideal S where
-  toFun I := I.comap e.symm.toRingHom
-  invFun J := J.comap e.toRingHom
-  left_inv I := by ext x; change e.symm (e x) ∈ I ↔ x ∈ I; rw [e.symm_apply_apply]
-  right_inv J := by ext y; change e (e.symm y) ∈ J ↔ y ∈ J; rw [e.apply_symm_apply]
-  map_rel_iff' {I₁ I₂} := ⟨fun h x hx ↦ by
-    have hy : e.symm (e x) ∈ I₂ := h (by change e.symm (e x) ∈ I₁; rwa [e.symm_apply_apply])
-    rwa [e.symm_apply_apply] at hy, fun h _ hy ↦ h hy⟩
-
 private lemma isLeftQuasiDuo_of_ringEquiv {R S : Type*} [Semiring R] [Semiring S] (σ : R ≃+* S)
     (hR : Ring.IsLeftQuasiDuo R) : Ring.IsLeftQuasiDuo S :=
   ⟨fun M hM ↦ by
-    have hmax : (M.comap σ.toRingHom).IsMaximal :=
-      Ideal.isMaximal_def.mpr (((idealOrderIsoOfRingEquiv σ).symm.isCoatom_iff M).mpr
+    have hmax : (M.comap (σ : R →+* S)).IsMaximal :=
+      Ideal.isMaximal_def.mpr ((σ.idealComapOrderIso.isCoatom_iff M).mpr
         (Ideal.isMaximal_def.mp hM))
-    have h2 : (M.comap σ.toRingHom).IsTwoSided := @hR.isTwoSided_of_isMaximal _ hmax
+    have h2 : (M.comap (σ : R →+* S)).IsTwoSided := @hR.isTwoSided_of_isMaximal _ hmax
     refine ⟨fun {a} b ha ↦ ?_⟩
-    have ha' : σ.symm a ∈ M.comap σ.toRingHom := by
+    have ha' : σ.symm a ∈ M.comap (σ : R →+* S) := by
       change σ (σ.symm a) ∈ M; rwa [σ.apply_symm_apply]
     have hmul : σ (σ.symm a * σ.symm b) ∈ M := h2.mul_mem_of_left _ ha'
     rwa [map_mul, σ.apply_symm_apply, σ.apply_symm_apply] at hmul⟩
@@ -582,15 +564,15 @@ end RightIdealRing
 section ComaximalSpanDescent
 private lemma submodule_sum_eq_iSup_subtype {S M : Type*} [Semiring S] [AddCommMonoid M]
     [Module S M] {ι : Type*} (s : Finset ι) (f : ι → Submodule S M) :
-    ∑ i ∈ s, f i = ⨆ i : s, f i.1 := by
+    ∑ i ∈ s, f i = ⨆ i : s, f i.val := by
   classical
   have hsup : ∑ i ∈ s, f i = s.sup f := by
     induction s using Finset.induction_on with
     | empty => simp
     | insert a s has ih => rw [Finset.sum_insert has, Finset.sup_insert, Submodule.add_eq_sup, ih]
   rw [hsup, Finset.sup_eq_iSup]
-  exact le_antisymm (iSup₂_le fun i hi ↦ le_iSup (fun j : s ↦ f j.1) ⟨i, hi⟩)
-    (iSup_le fun j ↦ le_iSup₂ (f := fun i (_ : i ∈ s) ↦ f i) j.1 j.2)
+  exact le_antisymm (iSup₂_le fun i hi ↦ le_iSup (fun j : s ↦ f j.val) ⟨i, hi⟩)
+    (iSup_le fun j ↦ le_iSup₂ (f := fun i (_ : i ∈ s) ↦ f i) j.val j.property)
 
 private lemma submodule_exists_sum_of_mem_sum {S M : Type*} [Semiring S] [AddCommMonoid M]
     [Module S M] {ι : Type*} (s : Finset ι) (f : ι → Submodule S M) {x : M}
@@ -642,7 +624,7 @@ theorem Ideal.exists_sum_mul_eq_one_of_twoSided_eq_top {R : Type*} [Ring R]
     rw [Ideal.sum_span_singleton_eq_top_of_twoSided_eq_top s h]; exact Submodule.mem_top
   obtain ⟨y, hy_mem, hy_sum⟩ := submodule_exists_sum_of_mem_sum s (fun i ↦ Ideal.span {a i}) h1
   classical
-  choose c hc using fun i : s ↦ Ideal.mem_span_singleton'.mp (hy_mem i.1 i.2)
+  choose c hc using fun i : s ↦ Ideal.mem_span_singleton'.mp (hy_mem i.val i.property)
   refine ⟨fun i ↦ if hi : i ∈ s then c ⟨i, hi⟩ else 0, ?_⟩
   rw [← hy_sum]; exact Finset.sum_congr rfl fun i hi ↦ by simp only [hi, ↓reduceDIte, hc ⟨i, hi⟩]
 
@@ -714,7 +696,7 @@ theorem Submodule.exists_sum_mul_right_eq_one_of_twoSided_eq_top {R : Type*} [Ri
   obtain ⟨y, hy_mem, hy_sum⟩ :=
     submodule_exists_sum_of_mem_sum s (fun i ↦ Submodule.span Rᵐᵒᵖ ({a i} : Set R)) h1
   classical
-  choose c hc using fun i : s ↦ Submodule.mem_span_singleton.mp (hy_mem i.1 i.2)
+  choose c hc using fun i : s ↦ Submodule.mem_span_singleton.mp (hy_mem i.val i.property)
   refine ⟨fun i ↦ if hi : i ∈ s then (c ⟨i, hi⟩).unop else 0, ?_⟩
   rw [← hy_sum]; exact Finset.sum_congr rfl fun i hi ↦ by
     simp only [hi, ↓reduceDIte, ← MulOpposite.smul_eq_mul_unop, hc ⟨i, hi⟩]
@@ -783,77 +765,59 @@ theorem RingHom.ker_le_jacobson_of_isNilpotent_ker (hker : IsNilpotent (RingHom.
     Ideal.pow_mem_pow ((RingHom.ker π).mul_mem_left y hx) n
   rwa [hn, Submodule.zero_eq_bot, Submodule.mem_bot] at hpow
 variable (ι : R →+* T)
-/-- Given `π.comp ι = RingHom.id R` and nilpotent `ker π`, `(Ring.jacobson R).comap π =
-Ring.jacobson T`. -/
-theorem RingHom.comap_jacobson_of_retract_of_isNilpotent_ker (hπι : π.comp ι = RingHom.id R)
-    (hker : IsNilpotent (RingHom.ker π)) : (Ring.jacobson R).comap π = Ring.jacobson T := by
-  have hsurj : Function.Surjective π := surjective_of_comp_eq_id π ι hπι
-  let _ : RingHomSurjective π := ⟨hsurj⟩
-  exact Module.comap_jacobson_of_ker_le (f := π.toSemilinearMap) hsurj
-    (π.ker_le_jacobson_of_isNilpotent_ker hker)
-
-/-- Canonical ring isomorphism `T ⧸ Ring.jacobson T ≃+* R ⧸ Ring.jacobson R` induced by a split
-retraction `π : T →+* R` (`π.comp ι = RingHom.id R`) with nilpotent kernel. -/
-noncomputable def RingHom.quotientJacobsonRingEquivOfRetract (hπι : π.comp ι = RingHom.id R)
-    (hker : IsNilpotent (RingHom.ker π)) : T ⧸ Ring.jacobson T ≃+* R ⧸ Ring.jacobson R := by
-  have hker_comp : RingHom.ker ((Ideal.Quotient.mk (Ring.jacobson R)).comp π) =
-      Ring.jacobson T := by
-    rw [← RingHom.comap_ker, Ideal.mk_ker]
-    exact π.comap_jacobson_of_retract_of_isNilpotent_ker ι hπι hker
-  exact (Ideal.quotEquivOfEq hker_comp.symm).trans (RingHom.quotientKerEquivOfSurjective
-    (Ideal.Quotient.mk_surjective.comp (surjective_of_comp_eq_id π ι hπι)))
-
-@[simp, grind =] theorem RingHom.quotientJacobsonRingEquivOfRetract_mk
-    (hπι : π.comp ι = RingHom.id R) (hker : IsNilpotent (RingHom.ker π)) (t : T) :
-    π.quotientJacobsonRingEquivOfRetract ι hπι hker (Ideal.Quotient.mk (Ring.jacobson T) t) =
-      Ideal.Quotient.mk (Ring.jacobson R) (π t) := by
-  rw [RingHom.quotientJacobsonRingEquivOfRetract, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
-    RingHom.quotientKerEquivOfSurjective_apply_mk, RingHom.comp_apply]
-
-@[simp, grind =] theorem RingHom.quotientJacobsonRingEquivOfRetract_symm_mk
-    (hπι : π.comp ι = RingHom.id R) (hker : IsNilpotent (RingHom.ker π)) (r : R) :
-    (π.quotientJacobsonRingEquivOfRetract ι hπι hker).symm
+/-- For a split surjection `π : T →+* R` (`π.comp ι = RingHom.id R`) whose kernel lies in
+`Ring.jacobson T`, the inverse of `RingHom.quotientJacobsonEquivOfSurjective` sends the class of
+`r` to the class of `ι r`. -/
+theorem RingHom.quotientJacobsonEquivOfSurjective_symm_mk_of_comp_eq_id
+    (hπι : π.comp ι = RingHom.id R) (hsurj : Function.Surjective π)
+    (hker : RingHom.ker π ≤ Ring.jacobson T) (r : R) :
+    (π.quotientJacobsonEquivOfSurjective hsurj hker).symm
         (Ideal.Quotient.mk (Ring.jacobson R) r) = Ideal.Quotient.mk (Ring.jacobson T) (ι r) :=
   (RingEquiv.symm_apply_eq _).mpr <| by
-    rw [quotientJacobsonRingEquivOfRetract_mk]
+    rw [quotientJacobsonEquivOfSurjective_mk]
     exact congrArg (Ideal.Quotient.mk (Ring.jacobson R)) (RingHom.congr_fun hπι r).symm
 
 /-- **Semiregular invariance along nilpotent-kernel split retracts**. -/
 theorem RingHom.isSemiregularRing_iff_of_retract_of_isNilpotent_ker
     (hπι : π.comp ι = RingHom.id R) (hker : IsNilpotent (RingHom.ker π)) :
     Ring.IsSemiregularRing T ↔ Ring.IsSemiregularRing R := by
-  let eqv := π.quotientJacobsonRingEquivOfRetract ι hπι hker
+  have hsurj : Function.Surjective π := surjective_of_comp_eq_id π ι hπι
+  have hle : RingHom.ker π ≤ Ring.jacobson T := π.ker_le_jacobson_of_isNilpotent_ker hker
+  let eqv := π.quotientJacobsonEquivOfSurjective hsurj hle
   rw [Ring.isSemiregularRing_iff, Ring.isSemiregularRing_iff, eqv.isVonNeumannRegular_iff]
   refine and_congr_right' ⟨fun hlift e he ↦ ?_, fun hlift E hE ↦ ?_⟩
   · obtain ⟨F, hF, hFe⟩ := hlift (eqv.symm e) (he.map eqv.symm)
     refine ⟨π F, hF.map π, ?_⟩
-    rw [← π.quotientJacobsonRingEquivOfRetract_mk ι hπι hker F, hFe, eqv.apply_symm_apply]
+    rw [← π.quotientJacobsonEquivOfSurjective_mk hsurj hle F, hFe, eqv.apply_symm_apply]
   · obtain ⟨f, hf, hfe⟩ := hlift (eqv E) (hE.map eqv)
     refine ⟨ι f, hf.map ι, eqv.injective ?_⟩
-    rw [π.quotientJacobsonRingEquivOfRetract_mk ι hπι hker (ι f),
+    rw [π.quotientJacobsonEquivOfSurjective_mk hsurj hle (ι f),
       show π (ι f) = f from RingHom.congr_fun hπι f, hfe]
 
 /-- **Semiperfect invariance along nilpotent-kernel split retracts**. -/
 theorem RingHom.isSemiperfectRing_iff_of_retract_of_isNilpotent_ker
     (hπι : π.comp ι = RingHom.id R) (hker : IsNilpotent (RingHom.ker π)) :
     TauCeti.IsSemiperfectRing T ↔ TauCeti.IsSemiperfectRing R := by
-  let eqv := π.quotientJacobsonRingEquivOfRetract ι hπι hker
+  have hsurj : Function.Surjective π := surjective_of_comp_eq_id π ι hπι
+  have hle : RingHom.ker π ≤ Ring.jacobson T := π.ker_le_jacobson_of_isNilpotent_ker hker
+  let eqv := π.quotientJacobsonEquivOfSurjective hsurj hle
   refine ⟨fun hT ↦ ?_, fun hR ↦ ?_⟩
   · refine ⟨eqv.isSemisimpleRing_iff.mp hT.isSemisimpleRing, fun e he ↦ ?_⟩
     obtain ⟨F, hF, hFe⟩ := hT.exists_isIdempotentElem_eq (eqv.symm e) (he.map eqv.symm)
     refine ⟨π F, hF.map π, ?_⟩
-    rw [← π.quotientJacobsonRingEquivOfRetract_mk ι hπι hker F, hFe, eqv.apply_symm_apply]
+    rw [← π.quotientJacobsonEquivOfSurjective_mk hsurj hle F, hFe, eqv.apply_symm_apply]
   · refine ⟨eqv.isSemisimpleRing_iff.mpr hR.isSemisimpleRing, fun E hE ↦ ?_⟩
     obtain ⟨f, hf, hfe⟩ := hR.exists_isIdempotentElem_eq (eqv E) (hE.map eqv)
     refine ⟨ι f, hf.map ι, eqv.injective ?_⟩
-    rw [π.quotientJacobsonRingEquivOfRetract_mk ι hπι hker (ι f),
+    rw [π.quotientJacobsonEquivOfSurjective_mk hsurj hle (ι f),
       show π (ι f) = f from RingHom.congr_fun hπι f, hfe]
 
 /-- **Nilpotence of `Ring.jacobson` along nilpotent-kernel split retracts**. -/
 theorem RingHom.isNilpotent_jacobson_iff_of_retract_of_isNilpotent_ker
     (hπι : π.comp ι = RingHom.id R) (hker : IsNilpotent (RingHom.ker π)) :
     IsNilpotent (Ring.jacobson T) ↔ IsNilpotent (Ring.jacobson R) := by
-  have hcomap := π.comap_jacobson_of_retract_of_isNilpotent_ker ι hπι hker
+  have hcomap := TauCeti.Ring.comap_jacobson_of_ker_le (surjective_of_comp_eq_id π ι hπι)
+    (π.ker_le_jacobson_of_isNilpotent_ker hker)
   refine ⟨fun ⟨n, hn⟩ ↦ ⟨n, ?_⟩, fun ⟨n, hn⟩ ↦ ?_⟩
   · rw [Submodule.zero_eq_bot, eq_bot_iff]; intro r hr
     have hι : ∀ a ∈ Ring.jacobson R, ι a ∈ Ring.jacobson T := fun a ha ↦ by
@@ -875,7 +839,8 @@ theorem RingHom.isSemiprimaryRing_iff_of_retract_of_isNilpotent_ker
     (hπι : π.comp ι = RingHom.id R) (hker : IsNilpotent (RingHom.ker π)) :
     IsSemiprimaryRing T ↔ IsSemiprimaryRing R := by
   rw [isSemiprimaryRing_iff, isSemiprimaryRing_iff,
-    (π.quotientJacobsonRingEquivOfRetract ι hπι hker).isSemisimpleRing_iff,
+    (π.quotientJacobsonEquivOfSurjective (surjective_of_comp_eq_id π ι hπι)
+      (π.ker_le_jacobson_of_isNilpotent_ker hker)).isSemisimpleRing_iff,
     π.isNilpotent_jacobson_iff_of_retract_of_isNilpotent_ker ι hπι hker]
 
 /-- **Abelian invariance along center-preserving nilpotent-kernel split retracts**. -/

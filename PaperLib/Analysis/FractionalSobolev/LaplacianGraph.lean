@@ -2,10 +2,16 @@ module
 
 public import PaperLib.Analysis.FractionalSobolev.SpectralLaplacian
 
+import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.TemperedDistribution.LaplacianResolvent
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
-import TauCeti.Analysis.Fourier.L2Multiplier
+import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+import TauCeti.Analysis.Fourier.L2Multiplier.L1
+import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
+import TauCeti.Analysis.Sobolev.BesselPotential.Laplacian.Power
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 
 /-!
@@ -66,6 +72,11 @@ Laplacian resolvent `(-Δ + c)⁻¹` (`c > 0`), and convolution smoothing from `
   `TauCeti.RealFracSobolev.laplacianCLM_kernelConvCLM_eq`,
   `TauCeti.RealFracSobolev.norm_kernelConvCLM_le`,
   `TauCeti.RealFracSobolev.toZeroAtInftyCLM_kernelConvCLM_apply`.
+
+## References
+
+* Vitali Vougalter, *On the solvability of some systems of quadratic integral equations in
+  dimensions two and three*, arXiv:2506.15069 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -222,7 +233,7 @@ theorem hasWeakLaplacianWhole_iff_laplacian_toTemperedDistribution_ofReal_eq
     apply TemperedDistribution.ext_real
     intro φ hφ
     let ψ : 𝓓((⊤ : Opens E), ℝ) := ⟨φ, φ.smooth ⊤, hφ, fun _ _ ↦ trivial⟩
-    rw [TemperedDistribution.laplacian_apply_apply, TauCeti.laplacian_postcompCLM,
+    rw [TemperedDistribution.laplacian_apply_apply, SchwartzMap.laplacian_postcompCLM,
       Lp.toTemperedDistribution_ofRealCLM_compLp_apply_postcompCLM,
       Lp.toTemperedDistribution_ofRealCLM_compLp_apply_postcompCLM]
     congr 1
@@ -234,7 +245,7 @@ theorem hasWeakLaplacianWhole_iff_laplacian_toTemperedDistribution_ofReal_eq
       (Lp.memLp w).locallyIntegrable Fact.out, fun φ ↦ ?_⟩
     let ψ : 𝓢(E, ℝ) := φ.hasCompactSupport.toSchwartzMap φ.contDiff
     have heq := congrArg (fun T : 𝓢'(E, ℂ) ↦ T (ψ.postcompCLM Complex.ofRealCLM)) h
-    rw [TemperedDistribution.laplacian_apply_apply, TauCeti.laplacian_postcompCLM,
+    rw [TemperedDistribution.laplacian_apply_apply, SchwartzMap.laplacian_postcompCLM,
       Lp.toTemperedDistribution_ofRealCLM_compLp_apply_postcompCLM,
       Lp.toTemperedDistribution_ofRealCLM_compLp_apply_postcompCLM] at heq
     have hinj := Complex.ofReal_injective heq
@@ -270,7 +281,7 @@ private lemma exists_hasWeakLaplacianWhole_of_realFracSobolev_two (u : RealFracS
     (Lp.memLp w).locallyIntegrable one_le_two, fun φ ↦ ?_⟩
   let ψ : 𝓢(E, ℝ) := φ.hasCompactSupport.toSchwartzMap φ.contDiff
   have heq := congrArg (fun T : 𝓢'(E, ℂ) ↦ T (ψ.postcompCLM Complex.ofRealCLM)) hW
-  rw [TemperedDistribution.laplacian_apply_apply, TauCeti.laplacian_postcompCLM,
+  rw [TemperedDistribution.laplacian_apply_apply, SchwartzMap.laplacian_postcompCLM,
     Lp.toTemperedDistribution_ofRealCLM_compLp_apply_postcompCLM,
     Lp.toTemperedDistribution_apply] at heq
   have hre := congrArg Complex.re heq
@@ -281,7 +292,7 @@ private lemma exists_hasWeakLaplacianWhole_of_realFracSobolev_two (u : RealFracS
   rw [hre]
   have hint : Integrable (fun x : E ↦ (ψ.postcompCLM Complex.ofRealCLM) x • W x) volume :=
     memLp_one_iff_integrable.mp
-      (((ψ.postcompCLM Complex.ofRealCLM).memLp 2 (μ := volume)).smul (Lp.memLp W))
+      (((ψ.postcompCLM Complex.ofRealCLM).memLp 2 two_ne_zero volume).smul (Lp.memLp W))
   change Complex.reCLM (∫ x : E, (ψ.postcompCLM Complex.ofRealCLM) x • W x) = _
   rw [← Complex.reCLM.integral_comp_comm hint]
   refine integral_congr_ae ?_
@@ -518,7 +529,8 @@ private lemma hasWeakLaplacianWhole_resolventLpAux {c : ℝ} (hc : 0 < c)
       refine Lp.ext ?_
       filter_upwards [Complex.reCLM.coeFn_compLp (Complex.ofRealCLM.compLp f),
         Complex.ofRealCLM.coeFn_compLp f] with x h1 h2
-      simp [h1, h2]
+      rw [h1, h2]
+      simp
     change Complex.reCLM.compLp W =
       Complex.reCLM.compLp (c • V) - Complex.reCLM.compLp (Complex.ofRealCLM.compLp f) at hsub
     change Complex.reCLM.compLp (c • V) = c • v at hsmul
@@ -527,15 +539,15 @@ private lemma hasWeakLaplacianWhole_resolventLpAux {c : ℝ} (hc : 0 < c)
     (Lp.memLp (c • v - f)).locallyIntegrable one_le_two, fun φ ↦ ?_⟩
   let ψ : 𝓢(E, ℝ) := φ.hasCompactSupport.toSchwartzMap φ.contDiff
   have heq := congrArg (fun T : 𝓢'(E, ℂ) ↦ T (ψ.postcompCLM Complex.ofRealCLM)) hW
-  rw [TemperedDistribution.laplacian_apply_apply, TauCeti.laplacian_postcompCLM,
+  rw [TemperedDistribution.laplacian_apply_apply, SchwartzMap.laplacian_postcompCLM,
     Lp.toTemperedDistribution_apply, Lp.toTemperedDistribution_apply] at heq
   have hre := congrArg Complex.reCLM heq
   have hint₁ : Integrable (fun x : E ↦ ((Δ ψ).postcompCLM Complex.ofRealCLM) x • V x) volume :=
     memLp_one_iff_integrable.mp
-      ((((Δ ψ).postcompCLM Complex.ofRealCLM).memLp 2 (μ := volume)).smul (Lp.memLp V))
+      ((((Δ ψ).postcompCLM Complex.ofRealCLM).memLp 2 two_ne_zero volume).smul (Lp.memLp V))
   have hint₂ : Integrable (fun x : E ↦ (ψ.postcompCLM Complex.ofRealCLM) x • W x) volume :=
     memLp_one_iff_integrable.mp
-      (((ψ.postcompCLM Complex.ofRealCLM).memLp 2 (μ := volume)).smul (Lp.memLp W))
+      (((ψ.postcompCLM Complex.ofRealCLM).memLp 2 two_ne_zero volume).smul (Lp.memLp W))
   rw [← Complex.reCLM.integral_comp_comm hint₁, ← Complex.reCLM.integral_comp_comm hint₂] at hre
   have hl : ∫ x : E, Complex.reCLM (((Δ ψ).postcompCLM Complex.ofRealCLM) x • V x) =
       ∫ x : E, Δ (φ : E → ℝ) x * v x := by
@@ -912,7 +924,7 @@ private lemma integral_compactSupport_mul_convolutionLp {ψ M : E → ℝ} (hψ 
   set s : Set E := tsupport ψ
   have hs_meas : MeasurableSet s := hc.isClosed.measurableSet
   have hμs : volume s < (∞ : ℝ≥0∞) := hc.measure_lt_top
-  have hconv_int := TauCeti.integrable_convolution_integrand_restrict hM (Lp.memLp f) hμs
+  have hconv_int := hM.convolution_integrand_restrict (Lp.memLp f) hμs
   obtain ⟨C, hC⟩ := hc.exists_bound_of_continuousOn hψ.continuousOn
   set B : ℝ := max C 0
   have hψ_le : ∀ x : E, ‖ψ x‖ ≤ B := fun x ↦ by

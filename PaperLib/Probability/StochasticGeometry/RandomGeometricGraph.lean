@@ -11,6 +11,7 @@ import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Distributions.Binomial.Cdf
 import TauCeti.Probability.Distributions.Binomial.StochasticOrder
+import TauCeti.Probability.Distributions.Binomial.Tail
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 
 /-!
@@ -48,7 +49,7 @@ strip-stepping graph-distance bounds.
   `ProbabilityTheory.measureReal_card_filter_mem_le_one_sub_mul_le_exp`,
   `ProbabilityTheory.closedBallProb`, `ProbabilityTheory.measure_mem_and_degree_uniformSample`,
   `ProbabilityTheory.measureReal_mem_and_degree_uniformSample`,
-  `ProbabilityTheory.binomial_real_Iic_anti_prob`, `ProbabilityTheory.binomial_real_Ici_mono_prob`,
+  `ProbabilityTheory.binomial_real_Iic_anti_prob`,
   `ProbabilityTheory.measureReal_mem_and_degree_ge_le_of_closedBallProb_le`,
   `ProbabilityTheory.measureReal_mem_and_degree_le_le_of_le_closedBallProb`,
   `ProbabilityTheory.measureReal_mem_and_degree_ge_real_le_of_closedBallProb_le`,
@@ -209,7 +210,7 @@ theorem reachable_and_dist_le_of_chain_closedBall (Ψ : V → X) {r δ : ℝ}
     {u v : V} (m : ℕ) (c : Fin m → X)
     (hzero : m = 0 → Dist.dist (Ψ u) (Ψ v) ≤ r)
     (hstart : ∀ hm : 0 < m, Dist.dist (Ψ u) (c ⟨0, hm⟩) ≤ (r + δ) / 2)
-    (hstep : ∀ (i : Fin m) (hi : i.1 + 1 < m), Dist.dist (c i) (c ⟨i.1 + 1, hi⟩) ≤ δ)
+    (hstep : ∀ (i : Fin m) (hi : i.val + 1 < m), Dist.dist (c i) (c ⟨i.val + 1, hi⟩) ≤ δ)
     (hend : ∀ hm : 0 < m, Dist.dist (c ⟨m - 1, Nat.sub_lt hm one_pos⟩) (Ψ v) ≤ (r + δ) / 2)
     (hball : ∀ i : Fin m, ∃ w : V, Ψ w ∈ Metric.closedBall (c i) ((r - δ) / 2)) :
     (geometricGraph Ψ r).Reachable u v ∧ (geometricGraph Ψ r).dist u v ≤ m + 1 := by
@@ -263,10 +264,10 @@ theorem reachable_and_dist_le_of_segment_closedBall
     (hdist : Dist.dist (Ψ u) (Ψ v) ≤ (m + 1 : ℝ) * δ)
     (hball : ∀ i : Fin m, ∃ w : V,
       Ψ w ∈ Metric.closedBall
-        ((1 - ((i.1 + 1 : ℝ) / (m + 1 : ℝ))) • Ψ u + ((i.1 + 1 : ℝ) / (m + 1 : ℝ)) • Ψ v)
+        ((1 - ((i.val + 1 : ℝ) / (m + 1 : ℝ))) • Ψ u + ((i.val + 1 : ℝ) / (m + 1 : ℝ)) • Ψ v)
         ((r - δ) / 2)) :
     (geometricGraph Ψ r).Reachable u v ∧ (geometricGraph Ψ r).dist u v ≤ m + 1 := by
-  let t : Fin m → ℝ := fun i ↦ (i.1 + 1 : ℝ) / (m + 1 : ℝ)
+  let t : Fin m → ℝ := fun i ↦ (i.val + 1 : ℝ) / (m + 1 : ℝ)
   let c : Fin m → E := fun i ↦ (1 - t i) • Ψ u + t i • Ψ v
   have hm1 : (0 : ℝ) < (m + 1 : ℝ) := by positivity
   have hseg : Dist.dist (Ψ u) (Ψ v) / (m + 1 : ℝ) ≤ δ := (div_le_iff₀ hm1).2 (by linarith [hdist])
@@ -285,7 +286,7 @@ theorem reachable_and_dist_le_of_segment_closedBall
     rw [show Ψ u = (1 - (0 : ℝ)) • Ψ u + (0 : ℝ) • Ψ v by simp, haff,
       show 0 - t ⟨0, hm⟩ = -(1 / (m + 1 : ℝ)) by simp [t], habs, one_div_mul_eq_div]; linarith
   · intro i hi
-    rw [haff, show t i - t ⟨i.1 + 1, hi⟩ = -(1 / (m + 1 : ℝ)) by simp only [t]; push_cast; ring,
+    rw [haff, show t i - t ⟨i.val + 1, hi⟩ = -(1 / (m + 1 : ℝ)) by simp only [t]; push_cast; ring,
       habs, one_div_mul_eq_div]; exact hseg
   · intro hm
     have hmsub : ((m - 1 : ℕ) : ℝ) + 1 = (m : ℝ) := by exact_mod_cast Nat.sub_add_cancel hm
@@ -726,9 +727,11 @@ theorem ae_pairwise_dist_ne_of_absolutelyContinuous {ι E : Type*} [Fintype ι]
   let bad : Set (E × ({i : ι // i ≠ w} → E)) :=
     {p | dist p.1 (p.2 ⟨w', hne_w.symm⟩) = dist (p.2 ⟨u₂, hwu₂.symm⟩) (p.2 ⟨v₂, hwv₂.symm⟩)}
   have hbad_meas : MeasurableSet bad := measurableSet_eq_fun (by fun_prop) (by fun_prop)
-  have hpre : (Equiv.piSplitAt w fun _ : ι ↦ E) ⁻¹' bad =
+  have hpre : (MeasurableEquiv.piSplitAt w fun _ : ι ↦ E) ⁻¹' bad =
       {Ψ : ι → E | dist (Ψ u₁) (Ψ v₁) = dist (Ψ u₂) (Ψ v₂)} := by
-    ext Ψ; simp only [Set.mem_preimage, Set.mem_ofPred_eq, bad, Equiv.piSplitAt_apply, hdist_eq Ψ]
+    ext Ψ
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, bad, MeasurableEquiv.piSplitAt_apply,
+      hdist_eq Ψ]
   rw [ae_iff]
   change uniformSampleMeasure ι ν {Ψ : ι → E | ¬ dist (Ψ u₁) (Ψ v₁) ≠ dist (Ψ u₂) (Ψ v₂)} = 0
   simp only [not_not, uniformSampleMeasure, ← hpre]
@@ -852,9 +855,9 @@ theorem measurable_coe_closedBallProb [OpensMeasurableSpace X] [SecondCountableT
 
 omit [MeasurableSpace X] in
 private lemma degree_geometricGraph_eq_card_subtype [DecidableEq ι] (Ψ : ι → X) (r : ℝ) (v : ι)
-    [DecidablePred fun w : {w : ι // w ≠ v} ↦ Ψ w.1 ∈ Metric.closedBall (Ψ v) r] :
+    [DecidablePred fun w : {w : ι // w ≠ v} ↦ Ψ w.val ∈ Metric.closedBall (Ψ v) r] :
     (SimpleGraph.geometricGraph Ψ r).degree v =
-      #{w : {w : ι // w ≠ v} | Ψ w.1 ∈ Metric.closedBall (Ψ v) r} := by
+      #{w : {w : ι // w ≠ v} | Ψ w.val ∈ Metric.closedBall (Ψ v) r} := by
   rw [← SimpleGraph.card_neighborFinset_eq_degree]
   refine Finset.card_bij (fun w hw ↦ ⟨w, ((SimpleGraph.mem_neighborFinset _ _ _).1 hw).1.symm⟩)
     (fun w hw ↦ ?_) (fun _ _ _ _ h ↦ congrArg Subtype.val h) (fun w hw ↦ ?_)
@@ -863,9 +866,9 @@ private lemma degree_geometricGraph_eq_card_subtype [DecidableEq ι] (Ψ : ι �
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Metric.mem_closedBall, dist_comm]
     exact hadj.2
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Metric.mem_closedBall] at hw
-    refine ⟨w.1, ?_, rfl⟩
+    refine ⟨w.val, ?_, rfl⟩
     rw [SimpleGraph.mem_neighborFinset, SimpleGraph.geometricGraph_adj]
-    exact ⟨w.2.symm, by rwa [dist_comm]⟩
+    exact ⟨w.property.symm, by rwa [dist_comm]⟩
 
 private lemma measurable_binomial_apply [OpensMeasurableSpace X] [SecondCountableTopology X]
     (ν : Measure X) [IsProbabilityMeasure ν] (n : ℕ) (r : ℝ) (A : Set ℕ) :
@@ -914,9 +917,10 @@ theorem measure_mem_and_degree_uniformSample
   have hEset_meas : MeasurableSet Eset :=
     (hS.preimage measurable_fst).inter
       ((MeasurableSet.of_discrete (s := {k | P k})).preimage hcnt_meas)
-  have hpre : (Equiv.piSplitAt v fun _ : ι ↦ X) ⁻¹' Eset =
+  have hpre : (MeasurableEquiv.piSplitAt v fun _ : ι ↦ X) ⁻¹' Eset =
       {Ψ : ι → X | Ψ v ∈ S ∧ P ((SimpleGraph.geometricGraph Ψ r).degree v)} := by
-    ext Ψ; simp only [Set.mem_preimage, Set.mem_ofPred_eq, Eset, Equiv.piSplitAt_apply, cnt]
+    ext Ψ
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, Eset, MeasurableEquiv.piSplitAt_apply, cnt]
     rw [degree_geometricGraph_eq_card_subtype Ψ r v]
   rw [uniformSampleMeasure, ← hpre, hsplit.measure_preimage hEset_meas.nullMeasurableSet,
     Measure.prod_apply hEset_meas, ← lintegral_indicator hS]
@@ -963,18 +967,6 @@ theorem binomial_real_Iic_anti_prob (n : ℕ) {p q : I} (hpq : p ≤ q) (k : ℕ
   rw [← hcdf q, ← hcdf p]
   exact TauCeti.Probability.cdf_map_cast_binomial_le_of_le_prob n hpq (k : ℝ)
 
-/-- Increasing the success probability increases `Bin(n, p).real (Set.Ici k)`. -/
-theorem binomial_real_Ici_mono_prob (n : ℕ) {p q : I} (hpq : p ≤ q) (k : ℕ) :
-    Bin(n, p).real (Set.Ici k) ≤ Bin(n, q).real (Set.Ici k) := by
-  cases k with
-  | zero => simp
-  | succ k =>
-    have hc : ∀ r : I, Bin(n, r).real (Set.Ici (k + 1)) = 1 - Bin(n, r).real (Set.Iic k) :=
-      fun r ↦ by
-        rw [show Set.Ici (k + 1) = (Set.Iic k)ᶜ by ext j; simp,
-          probReal_compl_eq_one_sub MeasurableSet.of_discrete]
-    rw [hc p, hc q]; linarith [binomial_real_Iic_anti_prob n hpq k]
-
 /-- **Upper stochastic-dominance degree tail bound (integer threshold)**. -/
 theorem measureReal_mem_and_degree_ge_le_of_closedBallProb_le
     [OpensMeasurableSpace X] [SecondCountableTopology X]
@@ -991,7 +983,7 @@ theorem measureReal_mem_and_degree_ge_le_of_closedBallProb_le
           (integrable_binomial_real_closedBallProb ν (Fintype.card ι - 1) r S (Set.Ici k))
           (integrable_const _) (by
             filter_upwards [ae_restrict_mem hS] with x hx
-            exact binomial_real_Ici_mono_prob (Fintype.card ι - 1) (hhi x hx) k)
+            exact TauCeti.Probability.monotone_binomial_tail (Fintype.card ι - 1) k (hhi x hx))
     _ = ν.real S * Bin(Fintype.card ι - 1, p_hi).real (Set.Ici k) := by
         rw [setIntegral_const, smul_eq_mul]
 

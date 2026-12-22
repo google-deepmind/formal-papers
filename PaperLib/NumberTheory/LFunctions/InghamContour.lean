@@ -38,6 +38,11 @@ vertical contour shifts for complex Dirichlet $L$-functions used in Ingham's zer
 - `DirichletCharacter.norm_ingham_contour_left_integral_le_of_ne_one` and
   `DirichletCharacter.norm_ingham_contour_left_integral_le_one`: vertical contour shifts from
   `Re w = 2` to `Re w = 1 / 2 - Re ρ`, accounting for the `s = 1` pole when `χ = 1`.
+
+## References
+
+* Wei Zhang, *On an exponential sum related to the Möbius function*, arXiv:2204.04613 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

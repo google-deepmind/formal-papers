@@ -64,6 +64,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 * [B. A. Davey and H. A. Priestley, *Introduction to lattices and order*][davey_priestley] (2002),
   2nd ed., Cambridge University Press, New York, Ch. 1–2, `doi:10.1017/cbo9780511809088`,
   ISBN 0-521-78451-4.
+* Guillermo Gamboa Quintero, Martín Matamala, Juan Pablo Peña, *A characterization of locally
+  ordered ternary relations in terms of digraphs*, arXiv:2509.11956 (2025) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -232,12 +235,12 @@ private lemma zmodCycleOrder_succ_iff_sbtw {n : ℕ} (i j k : ZMod (n + 1)) :
   let fj : Fin (n + 1) := j
   let fk : Fin (n + 1) := k
   have hsbtw : sbtw i j k ↔ sbtw fi fj fk := Iff.rfl
-  have hvi : i.val = fi.1 := rfl
-  have hvj : j.val = fj.1 := rfl
-  have hvk : k.val = fk.1 := rfl
-  have hi_lt := fi.2
-  have hj_lt := fj.2
-  have hk_lt := fk.2
+  have hvi : i.val = fi.val := rfl
+  have hvj : j.val = fj.val := rfl
+  have hvk : k.val = fk.val := rfl
+  have hi_lt := fi.isLt
+  have hj_lt := fj.isLt
+  have hk_lt := fk.isLt
   have hstep : ∀ {x y : ZMod (n + 1)} {m : ℕ},
       x.val + m = y.val ∨ x.val + m = (n + 1) + y.val → y = x + (m : ZMod (n + 1)) := by
     intro x y m hm
@@ -249,20 +252,23 @@ private lemma zmodCycleOrder_succ_iff_sbtw {n : ℕ} (i j k : ZMod (n + 1)) :
   simp only [Fin.lt_def]
   refine ⟨?_, ?_⟩
   · rintro ⟨l, t, s, hl, ht, hs, hsum, hj, hk, -⟩
-    have hj_val : fj.1 = (fi.1 + l) % (n + 1) := by
+    have hj_val : fj.val = (fi.val + l) % (n + 1) := by
       simpa [ZMod.val_add, ZMod.val_natCast, Nat.add_mod, hvi, hvj] using congrArg ZMod.val hj
-    have hk_val : fk.1 = (fj.1 + t) % (n + 1) := by
+    have hk_val : fk.val = (fj.val + t) % (n + 1) := by
       simpa [ZMod.val_add, ZMod.val_natCast, Nat.add_mod, hvj, hvk] using congrArg ZMod.val hk
     rw [mod_eq_of_lt_two_mul (by omega)] at hj_val
     split_ifs at hj_val with h1 <;>
       · rw [hj_val, mod_eq_of_lt_two_mul (by omega)] at hk_val
         split_ifs at hk_val with h2 <;> omega
   · rintro (⟨hij, hjk⟩ | ⟨hjk, hki⟩ | ⟨hki, hij⟩)
-    · exact ⟨fj.1 - fi.1, fk.1 - fj.1, (n + 1) + fi.1 - fk.1, by omega, by omega, by omega,
+    · exact ⟨fj.val - fi.val, fk.val - fj.val, (n + 1) +
+        fi.val - fk.val, by omega, by omega, by omega,
         by omega, hstep (by omega), hstep (by omega), hstep (by omega)⟩
-    · exact ⟨(n + 1) + fj.1 - fi.1, fk.1 - fj.1, fi.1 - fk.1, by omega, by omega, by omega,
+    · exact ⟨(n + 1) +
+        fj.val - fi.val, fk.val - fj.val, fi.val - fk.val, by omega, by omega, by omega,
         by omega, hstep (by omega), hstep (by omega), hstep (by omega)⟩
-    · exact ⟨fj.1 - fi.1, (n + 1) + fk.1 - fj.1, fi.1 - fk.1, by omega, by omega, by omega,
+    · exact ⟨fj.val - fi.val, (n + 1) +
+        fk.val - fj.val, fi.val - fk.val, by omega, by omega, by omega,
         by omega, hstep (by omega), hstep (by omega), hstep (by omega)⟩
 
 /-- For `p : ℕ` with `[NeZero p]`, `zmodCycleOrder p` coincides with `sbtw` on `ZMod p`. -/

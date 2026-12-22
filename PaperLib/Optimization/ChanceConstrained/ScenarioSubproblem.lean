@@ -234,7 +234,7 @@ theorem image_univ_orderIsoOfFin {m : ℕ} (I : Finset (Fin m)) :
     Finset.univ.image (fun j : Fin I.card ↦ (I.orderIsoOfFin rfl j : Fin m)) = I := by
   ext i
   simp only [Finset.mem_image, Finset.mem_univ, true_and]
-  refine ⟨fun ⟨j, hj⟩ ↦ hj ▸ (I.orderIsoOfFin rfl j).2, fun hi ↦ ?_⟩
+  refine ⟨fun ⟨j, hj⟩ ↦ hj ▸ (I.orderIsoOfFin rfl j).property, fun hi ↦ ?_⟩
   exact ⟨(I.orderIsoOfFin rfl).symm ⟨i, hi⟩, by simp⟩
 
 /-- Reindexing invariance of `scenarioFeasibleSet` along any index map `e : Fin k → Fin m`. -/
@@ -366,10 +366,10 @@ theorem card_le_finrank_of_forall_erase_cost_lt {Xset : Set X} (hX : Convex ℝ 
   let p : Option T₀ → X := fun q ↦
     match q with
     | none => xStar
-    | some i => (herase i.1 (hT₀T i.2)).choose
+    | some i => (herase i.val (hT₀T i.property)).choose
   have hp_spec : ∀ i : T₀,
-      p (some i) ∈ scenarioFeasibleSet Xset g D (K.erase i.1) ∧ J (p (some i)) < J xStar :=
-    fun i ↦ (herase i.1 (hT₀T i.2)).choose_spec
+      p (some i) ∈ scenarioFeasibleSet Xset g D (K.erase i.val) ∧ J (p (some i)) < J xStar :=
+    fun i ↦ (herase i.val (hT₀T i.property)).choose_spec
   have hcard : Fintype.card (Option T₀) = Module.finrank ℝ X + 2 := by
     rw [Fintype.card_option, Fintype.card_coe, hT₀_card]
   have hnot_ind : ¬ AffineIndependent ℝ p := by
@@ -410,7 +410,7 @@ theorem card_le_finrank_of_forall_erase_cost_lt {Xset : Set X} (hX : Convex ℝ 
           cases q with
           | none => exact ⟨hx_mem.1, hx_mem.2 k hk⟩
           | some i =>
-            have hne : i.1 ≠ k := by
+            have hne : i.val ≠ k := by
               intro heq
               have hqi : (some i : Option T₀) = qk := by
                 simp only [qk, Option.some.injEq]
@@ -424,7 +424,7 @@ theorem card_le_finrank_of_forall_erase_cost_lt {Xset : Set X} (hX : Convex ℝ 
           cases q with
           | none => exact absurd hq hnone_B
           | some i =>
-            have hne : i.1 ≠ k := by
+            have hne : i.val ≠ k := by
               intro heq
               have hqi : (some i : Option T₀) = qk := by
                 simp only [qk, Option.some.injEq]
@@ -438,7 +438,7 @@ theorem card_le_finrank_of_forall_erase_cost_lt {Xset : Set X} (hX : Convex ℝ 
         cases q with
         | none => exact absurd hq hnone_B
         | some i =>
-          have hne : k ≠ i.1 := fun heq ↦ hkT (heq ▸ i.2)
+          have hne : k ≠ i.val := fun heq ↦ hkT (heq ▸ i.property)
           exact ⟨(hp_spec i).1.1, (hp_spec i).1.2 k (Finset.mem_erase.mpr ⟨hne, hk⟩)⟩
       exact hmem.2
   exact hz_lt_set.2.not_ge (hx_opt z hz_feas)
@@ -561,7 +561,7 @@ theorem supportConstraints_eq_iff_of_nonDegenerate [Nonempty X] {Xset : Set X} {
     simp only [Finset.mem_image, Finset.mem_erase, Finset.mem_univ, and_true]
     constructor
     · rintro ⟨q, hqj, rfl⟩
-      exact ⟨fun heq ↦ hqj (he_inj heq), (I.orderIsoOfFin rfl q).2⟩
+      exact ⟨fun heq ↦ hqj (he_inj heq), (I.orderIsoOfFin rfl q).property⟩
     · rintro ⟨hk_ne, hkI⟩
       refine ⟨(I.orderIsoOfFin rfl).symm ⟨k, hkI⟩, fun hq ↦ ?_, ?_⟩
       · apply hk_ne
@@ -583,7 +583,7 @@ theorem supportConstraints_eq_iff_of_nonDegenerate [Nonempty X] {Xset : Set X} {
         (scenarioSolution Xset J g D Finset.univ)
       rw [isScenarioUniqueMinimizer_comp_iff, himg_erase]
       intro hmin_er
-      have hj_mem : e j ∈ supportConstraints Xset J g D := (Finset.orderIsoOfFin _ rfl j).2
+      have hj_mem : e j ∈ supportConstraints Xset J g D := (Finset.orderIsoOfFin _ rfl j).property
       have hsub : (supportConstraints Xset J g D).erase (e j) ⊆ Finset.univ.erase (e j) :=
         Finset.erase_subset_erase (e j) (Finset.subset_univ _)
       have hfeas_er : scenarioSolution Xset J g D Finset.univ ∈

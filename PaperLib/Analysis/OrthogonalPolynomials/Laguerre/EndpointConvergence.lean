@@ -47,6 +47,11 @@ and Cayley conformal map from the upper half-plane to the unit disk, under stand
   `Complex.integral_real_norm_sub_partialSum_sq`, `Complex.eLpNorm_real_sub_partialSum_eq`,
   `Complex.sppsHardyElement`, `Complex.diskFunction_sppsHardyElement`, `Complex.hardySpaceDiskExt`,
   `Complex.isInUnitDiskHardy_hardySpaceDiskExt`, `Complex.unitDiskHardyNormSq_hardySpaceDiskExt`.
+
+## References
+
+* Vladislav V. Kravchenko, *Spectral parameter power series for Zakharov-Shabat direct and
+  inverse scattering problems*, arXiv:2505.02169 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -380,7 +385,7 @@ theorem laguerreExpCoeff_laguerreExpFun (m n : ℕ) :
 private lemma exp_neg_mul_norm_sq (z : ℂ) (u : ℝ) :
     Real.exp (-u) * ‖z * (Real.exp (u / 2) : ℂ)‖ ^ 2 = ‖z‖ ^ 2 := by
   rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow,
-    ← Real.exp_nat_mul, show Real.exp (-u) * (‖z‖ ^ 2 * Real.exp ((2 : ℕ) * (u / 2))) =
+    ← Real.exp_natCast_mul, show Real.exp (-u) * (‖z‖ ^ 2 * Real.exp ((2 : ℕ) * (u / 2))) =
       (Real.exp (-u) * Real.exp ((2 : ℕ) * (u / 2))) * ‖z‖ ^ 2 by ring, ← Real.exp_add,
     show -u + (2 : ℕ) * (u / 2) = 0 by push_cast; ring, Real.exp_zero, one_mul]
 
@@ -414,7 +419,7 @@ private lemma repr_laguerreHilbertBasis_eq_coeff {f : ℝ → ℂ}
     TauCeti.Probability.integral_gammaMeasure_eq_integral_Ioi zero_lt_one zero_lt_one,
     laguerreExpCoeff_apply, ← integral_const_mul]
   refine setIntegral_congr_fun measurableSet_Ioi fun u _ ↦ ?_
-  dsimp only; rw [gammaWeight_one_one, Complex.real_smul, eval_orthonormalLaguerrePoly_one_one,
+  rw [gammaWeight_one_one, Complex.real_smul, eval_orthonormalLaguerrePoly_one_one,
     laguerreExpFun_apply]
   have hexpC : (Real.exp (-u) : ℂ) * (Real.exp (u / 2) : ℂ) = (Real.exp (-u / 2) : ℂ) := by
     exact_mod_cast (by rw [← Real.exp_add]; congr 1; ring :
@@ -931,7 +936,7 @@ theorem norm_integral_mul_exp_sub_partialSum_le {f : ℝ → ℂ}
       Real.sqrt (∑' k : ℕ, ‖Polynomial.laguerreExpCoeff f (N + 1 + k)‖ ^ 2) /
         Real.sqrt (2 * ρ.im) := by
   have hfn : (fun u : ℝ ↦ ‖exp (I * ρ * (u : ℂ))‖ ^ 2) = fun u : ℝ ↦ Real.exp ((-2 * ρ.im) * u) :=
-    funext fun u ↦ by rw [Complex.norm_exp, ← Real.exp_nat_mul]; congr 1; simp; ring
+    funext fun u ↦ by rw [Complex.norm_exp, ← Real.exp_natCast_mul]; congr 1; simp; ring
   have hexp_mem : MemLp (fun u : ℝ ↦ exp (I * ρ * (u : ℂ))) 2 (volume.restrict (Ioi (0 : ℝ))) :=
     (memLp_two_iff_integrable_sq_norm (Continuous.aestronglyMeasurable (by fun_prop))).mpr
       (hfn ▸ integrableOn_exp_mul_Ioi (by linarith) 0)
@@ -1103,9 +1108,9 @@ noncomputable def sppsHardyElement (c₀ : ℂ) (c : ℕ → ℂ)
 
 @[simp] theorem fourierCoeff_sppsHardyElement (c₀ : ℂ) (c : ℕ → ℂ)
     (hc : Summable (fun n : ℕ ↦ ‖c n‖ ^ 2)) (m : ℕ) :
-    fourierCoeff ((sppsHardyElement c₀ c hc : TauCeti.HardySpace) :
+    AddCircle.fourierCoeff ((sppsHardyElement c₀ c hc : TauCeti.HardySpace) :
       Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) m = sppsTaylorCoeff c₀ c m := by
-  rw [← TauCeti.hardyBasis_repr, sppsHardyElement, LinearIsometryEquiv.apply_symm_apply]
+  rw [← TauCeti.hardyBasis_repr, sppsHardyElement, LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
 
 /-- Disk-function formula `(sppsHardyElement c₀ c hc).diskFunction z` for `z ∈ openUnitDisk`. -/
 theorem diskFunction_sppsHardyElement (c₀ : ℂ) (c : ℕ → ℂ)

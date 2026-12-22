@@ -73,6 +73,11 @@ structure and uniqueness theory of Hadamard `3`-designs:
   `Finset.not_isSymmetricBIBD_powersetCard_one_fin_three`,
   `Finset.not_isTDesign_hadamardExtend_powersetCard_one_fin_three`: order-`8` witnesses and `t = 1`
   sharpness.
+
+## References
+
+* Sanja Rukavina, Vladimir D. Tonchev, *Symmetric 2-(35,17,8) designs with an automorphism of
+  order 2*, arXiv:2503.13722 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -332,14 +337,14 @@ point bijection `f : X₁ ≃ X₂` carrying `B₁` onto `B₂`. -/
 def ofPointEquiv {X₁ X₂ : Type*} {B₁ : Finset (Finset X₁)}
     {B₂ : Finset (Finset X₂)} (f : X₁ ≃ X₂)
     (hmem : ∀ γ : Finset X₁, γ ∈ B₁ ↔ γ.map f.toEmbedding ∈ B₂) :
-    Iso (fun b : B₁ ↦ b.1) (fun b : B₂ ↦ b.1) :=
+    Iso (fun b : B₁ ↦ b.val) (fun b : B₂ ↦ b.val) :=
   let bEquiv : B₁ ≃ B₂ :=
-    { toFun := fun b ↦ ⟨b.1.map f.toEmbedding, (hmem b.1).mp b.2⟩
+    { toFun := fun b ↦ ⟨b.val.map f.toEmbedding, (hmem b.val).mp b.property⟩
       invFun := fun b ↦
-        ⟨b.1.map f.symm.toEmbedding, (hmem _).mpr (by
-          have heq : (b.1.map f.symm.toEmbedding).map f.toEmbedding = b.1 := by ext x; simp
+        ⟨b.val.map f.symm.toEmbedding, (hmem _).mpr (by
+          have heq : (b.val.map f.symm.toEmbedding).map f.toEmbedding = b.val := by ext x; simp
           rw [heq]
-          exact b.2)⟩
+          exact b.property)⟩
       left_inv := fun b ↦ Subtype.ext (by ext x; simp)
       right_inv := fun b ↦ Subtype.ext (by ext x; simp) }
   Iso.mkOfEquivs f bEquiv fun x b ↦ by simp [bEquiv]
@@ -353,14 +358,14 @@ lemma ofPointEquiv_pointEquiv {X₁ X₂ : Type*} {B₁ : Finset (Finset X₁)}
   rfl
 
 private lemma mem_map_iff {P₁ P₂ : Type*} {E₁ : Finset (Finset P₁)} {E₂ : Finset (Finset P₂)}
-    (e : Iso (fun b : E₁ ↦ b.1) (fun b : E₂ ↦ b.1)) (γ : Finset P₁) :
+    (e : Iso (fun b : E₁ ↦ b.val) (fun b : E₂ ↦ b.val)) (γ : Finset P₁) :
     γ ∈ E₁ ↔ γ.map e.pointEquiv.toEmbedding ∈ E₂ := by
   constructor
   · intro hγ
     rw [Iso.blocks_map_eq e ⟨γ, hγ⟩]
-    exact (Iso.blockEquiv e ⟨γ, hγ⟩).2
+    exact (Iso.blockEquiv e ⟨γ, hγ⟩).property
   · intro hγ
-    have hback := (Iso.blockEquiv e.symm ⟨γ.map e.pointEquiv.toEmbedding, hγ⟩).2
+    have hback := (Iso.blockEquiv e.symm ⟨γ.map e.pointEquiv.toEmbedding, hγ⟩).property
     rw [← Iso.blocks_map_eq e.symm ⟨γ.map e.pointEquiv.toEmbedding, hγ⟩] at hback
     have heq : (γ.map e.pointEquiv.toEmbedding).map e.symm.pointEquiv.toEmbedding = γ := by
       ext x; simp
@@ -370,19 +375,20 @@ private lemma mem_map_iff {P₁ P₂ : Type*} {E₁ : Finset (Finset P₁)} {E�
 isomorphism between the derived designs `E₁.derivedDesign p₁` and `E₂.derivedDesign p₂`. -/
 def derivedDesign {P₁ P₂ : Type*} [DecidableEq P₁] [DecidableEq P₂]
     {E₁ : Finset (Finset P₁)} {E₂ : Finset (Finset P₂)}
-    (e : Iso (fun b : E₁ ↦ b.1) (fun b : E₂ ↦ b.1)) {p₁ : P₁} {p₂ : P₂}
+    (e : Iso (fun b : E₁ ↦ b.val) (fun b : E₂ ↦ b.val)) {p₁ : P₁} {p₂ : P₂}
     (hp : e.pointEquiv p₁ = p₂) :
-    Iso (fun b : E₁.derivedDesign p₁ ↦ b.1) (fun b : E₂.derivedDesign p₂ ↦ b.1) :=
+    Iso (fun b : E₁.derivedDesign p₁ ↦ b.val) (fun b : E₂.derivedDesign p₂ ↦ b.val) :=
   let f : {x : P₁ // x ≠ p₁} ≃ {y : P₂ // y ≠ p₂} :=
-    { toFun := fun x ↦ ⟨e.pointEquiv x.1, fun h ↦ x.2 (e.pointEquiv.injective (h.trans hp.symm))⟩
-      invFun := fun y ↦ ⟨e.pointEquiv.symm y.1,
-        fun h ↦ y.2 (by
-          have h1 : e.pointEquiv (e.pointEquiv.symm y.1) = e.pointEquiv p₁ :=
+    { toFun := fun x ↦ ⟨e.pointEquiv x.val, fun h ↦ x.property (e.pointEquiv.injective
+        (h.trans hp.symm))⟩
+      invFun := fun y ↦ ⟨e.pointEquiv.symm y.val,
+        fun h ↦ y.property (by
+          have h1 : e.pointEquiv (e.pointEquiv.symm y.val) = e.pointEquiv p₁ :=
             congrArg e.pointEquiv h
           rw [e.pointEquiv.apply_symm_apply, hp] at h1
           exact h1)⟩
-      left_inv := fun x ↦ Subtype.ext (e.pointEquiv.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.pointEquiv.apply_symm_apply y.1) }
+      left_inv := fun x ↦ Subtype.ext (e.pointEquiv.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.pointEquiv.apply_symm_apply y.val) }
   ofPointEquiv f fun γ ↦ by
     rw [Finset.mem_derivedDesign_iff, Finset.mem_derivedDesign_iff, mem_map_iff e]
     have hmap :
@@ -406,9 +412,9 @@ def derivedDesign {P₁ P₂ : Type*} [DecidableEq P₁] [DecidableEq P₂]
 designs `E₁.derivedDesign p₁` and `E₂.derivedDesign p₂`. -/
 theorem derivedDesign_iso {P₁ P₂ : Type*} [DecidableEq P₁] [DecidableEq P₂]
     {E₁ : Finset (Finset P₁)} {E₂ : Finset (Finset P₂)}
-    (e : Iso (fun b : E₁ ↦ b.1) (fun b : E₂ ↦ b.1)) {p₁ : P₁} {p₂ : P₂}
+    (e : Iso (fun b : E₁ ↦ b.val) (fun b : E₂ ↦ b.val)) {p₁ : P₁} {p₂ : P₂}
     (hp : e.pointEquiv p₁ = p₂) :
-    Nonempty (Iso (fun b : E₁.derivedDesign p₁ ↦ b.1) (fun b : E₂.derivedDesign p₂ ↦ b.1)) :=
+    Nonempty (Iso (fun b : E₁.derivedDesign p₁ ↦ b.val) (fun b : E₂.derivedDesign p₂ ↦ b.val)) :=
   ⟨e.derivedDesign hp⟩
 
 /-- Lift an incidence isomorphism `e` between `B₁` and `B₂` to an explicit incidence isomorphism
@@ -416,8 +422,8 @@ between `B₁.hadamardExtend` and `B₂.hadamardExtend` with point equivalence
 `e.pointEquiv.optionCongr`. -/
 def hadamardExtend {P₁ P₂ : Type*} [Fintype P₁] [DecidableEq P₁] [Fintype P₂] [DecidableEq P₂]
     {B₁ : Finset (Finset P₁)} {B₂ : Finset (Finset P₂)}
-    (e : Iso (fun b : B₁ ↦ b.1) (fun b : B₂ ↦ b.1)) :
-    Iso (fun b : B₁.hadamardExtend ↦ b.1) (fun b : B₂.hadamardExtend ↦ b.1) :=
+    (e : Iso (fun b : B₁ ↦ b.val) (fun b : B₂ ↦ b.val)) :
+    Iso (fun b : B₁.hadamardExtend ↦ b.val) (fun b : B₂.hadamardExtend ↦ b.val) :=
   ofPointEquiv e.pointEquiv.optionCongr fun γ ↦ by
     have himg : B₁.map (Finset.mapEmbedding e.pointEquiv.toEmbedding).toEmbedding = B₂ := by
       ext β₂
@@ -445,15 +451,15 @@ def hadamardExtend {P₁ P₂ : Type*} [Fintype P₁] [DecidableEq P₁] [Fintyp
 @[simp, grind =]
 lemma hadamardExtend_pointEquiv {P₁ P₂ : Type*} [Fintype P₁] [DecidableEq P₁] [Fintype P₂]
     [DecidableEq P₂] {B₁ : Finset (Finset P₁)} {B₂ : Finset (Finset P₂)}
-    (e : Iso (fun b : B₁ ↦ b.1) (fun b : B₂ ↦ b.1)) :
+    (e : Iso (fun b : B₁ ↦ b.val) (fun b : B₂ ↦ b.val)) :
     (e.hadamardExtend).pointEquiv = e.pointEquiv.optionCongr :=
   rfl
 
 /-- Isomorphic block families `B₁` and `B₂` have isomorphic Hadamard extensions. -/
 theorem hadamardExtend_iso {P₁ P₂ : Type*} [Fintype P₁] [DecidableEq P₁] [Fintype P₂]
     [DecidableEq P₂] {B₁ : Finset (Finset P₁)} {B₂ : Finset (Finset P₂)}
-    (h : Nonempty (Iso (fun b : B₁ ↦ b.1) (fun b : B₂ ↦ b.1))) :
-    Nonempty (Iso (fun b : B₁.hadamardExtend ↦ b.1) (fun b : B₂.hadamardExtend ↦ b.1)) :=
+    (h : Nonempty (Iso (fun b : B₁ ↦ b.val) (fun b : B₂ ↦ b.val))) :
+    Nonempty (Iso (fun b : B₁.hadamardExtend ↦ b.val) (fun b : B₂.hadamardExtend ↦ b.val)) :=
   let ⟨e⟩ := h
   ⟨e.hadamardExtend⟩
 
@@ -762,7 +768,7 @@ theorem IsTDesign.isSymmetricBIBD_derivedDesign {t : ℕ} {E : Finset (Finset V)
         rw [hγm, insert_erase hpβ]
       refine ⟨γ, mem_filter.mpr ⟨mem_derivedDesign_iff.mpr (hmap ▸ hβ.1), fun x hx ↦ ?_⟩, hmap⟩
       have hx' : (x : V) ∈ T' := mem_insert_of_mem (mem_map_of_mem _ hx)
-      exact mem_subtype.mpr (mem_erase.mpr ⟨x.2, hβ.2 hx'⟩)
+      exact mem_subtype.mpr (mem_erase.mpr ⟨x.property, hβ.2 hx'⟩)
   · rw [card_derivedDesign, hE.card_filter_mem_hadamardThree ht p]
 
 end FintypeDecidable
@@ -772,7 +778,7 @@ section OptionSomeNeNone
 /-- Canonical equivalence between `V` and `{x : Option V // x ≠ none}` via `Option.some`. -/
 def optionSomeNeNoneEquiv (V : Type*) : V ≃ {x : Option V // x ≠ none} where
   toFun x := ⟨some x, Option.some_ne_none x⟩
-  invFun y := y.1.get (Option.ne_none_iff_isSome.mp y.2)
+  invFun y := y.val.get (Option.ne_none_iff_isSome.mp y.property)
   left_inv _ := rfl
   right_inv y := by
     rcases y with ⟨_ | x, h⟩
@@ -831,8 +837,8 @@ theorem derivedDesign_hadamardExtend_none (B : Finset (Finset V)) :
 
 /-- Explicit canonical isomorphism from `(B.hadamardExtend).derivedDesign none` onto `B`. -/
 def derivedDesignHadamardExtendNoneIso (B : Finset (Finset V)) :
-    BlockIncidence.Iso (fun b : (B.hadamardExtend).derivedDesign none ↦ b.1)
-      (fun b : B ↦ b.1) :=
+    BlockIncidence.Iso (fun b : (B.hadamardExtend).derivedDesign none ↦ b.val)
+      (fun b : B ↦ b.val) :=
   BlockIncidence.Iso.ofPointEquiv (optionSomeNeNoneEquiv V).symm fun γ ↦ by
     have himg := derivedDesign_hadamardExtend_none B
     have hmem : γ.map (optionSomeNeNoneEquiv V).symm.toEmbedding ∈ B ↔
@@ -850,8 +856,8 @@ def derivedDesignHadamardExtendNoneIso (B : Finset (Finset V)) :
 
 /-- Deriving `B.hadamardExtend` at `none` yields a design canonically isomorphic to `B`. -/
 theorem nonempty_iso_derivedDesign_hadamardExtend_none (B : Finset (Finset V)) :
-    Nonempty (BlockIncidence.Iso (fun b : (B.hadamardExtend).derivedDesign none ↦ b.1)
-      (fun b : B ↦ b.1)) :=
+    Nonempty (BlockIncidence.Iso (fun b : (B.hadamardExtend).derivedDesign none ↦ b.val)
+      (fun b : B ↦ b.val)) :=
   ⟨derivedDesignHadamardExtendNoneIso B⟩
 
 end OptionSomeNeNone
@@ -1123,8 +1129,8 @@ theorem IsTDesign.map_hadamardExtend_derivedDesign {t : ℕ} {E : Finset (Finset
 bijection `Equiv.optionSubtypeNe p`. -/
 def IsTDesign.hadamardExtendDerivedDesignIso {t : ℕ} {E : Finset (Finset V)}
     (hE : E.IsTDesign 3 (4 * t) (2 * t) (t - 1)) (ht : 2 ≤ t) (p : V) :
-    BlockIncidence.Iso (fun b : (E.derivedDesign p).hadamardExtend ↦ b.1)
-      (fun b : E ↦ b.1) :=
+    BlockIncidence.Iso (fun b : (E.derivedDesign p).hadamardExtend ↦ b.val)
+      (fun b : E ↦ b.val) :=
   BlockIncidence.Iso.ofPointEquiv (Equiv.optionSubtypeNe p) fun γ ↦ by
     have himg := hE.map_hadamardExtend_derivedDesign ht p
     have hmem : γ ∈ (E.derivedDesign p).hadamardExtend ↔
@@ -1147,8 +1153,8 @@ lemma IsTDesign.hadamardExtendDerivedDesignIso_pointEquiv {t : ℕ} {E : Finset 
 `(E.derivedDesign p).hadamardExtend`. -/
 theorem IsTDesign.nonempty_iso_hadamardExtend_derivedDesign {t : ℕ} {E : Finset (Finset V)}
     (hE : E.IsTDesign 3 (4 * t) (2 * t) (t - 1)) (ht : 2 ≤ t) (p : V) :
-    Nonempty (BlockIncidence.Iso (fun b : (E.derivedDesign p).hadamardExtend ↦ b.1)
-      (fun b : E ↦ b.1)) :=
+    Nonempty (BlockIncidence.Iso (fun b : (E.derivedDesign p).hadamardExtend ↦ b.val)
+      (fun b : E ↦ b.val)) :=
   ⟨hE.hadamardExtendDerivedDesignIso ht p⟩
 
 /-- Lifting a derived isomorphism: if `e` is an isomorphism from `E₁.derivedDesign p₁` to
@@ -1158,9 +1164,9 @@ theorem IsTDesign.exists_iso_of_derivedDesign_iso {W : Type*} [Fintype W] [Decid
     (hE₁ : E₁.IsTDesign 3 (4 * t) (2 * t) (t - 1))
     (hE₂ : E₂.IsTDesign 3 (4 * t) (2 * t) (t - 1)) (ht : 2 ≤ t)
     (p₁ : V) (p₂ : W)
-    (e : BlockIncidence.Iso (fun b : E₁.derivedDesign p₁ ↦ b.1)
-      (fun b : E₂.derivedDesign p₂ ↦ b.1)) :
-    ∃ iso : BlockIncidence.Iso (fun b : E₁ ↦ b.1) (fun b : E₂ ↦ b.1),
+    (e : BlockIncidence.Iso (fun b : E₁.derivedDesign p₁ ↦ b.val)
+      (fun b : E₂.derivedDesign p₂ ↦ b.val)) :
+    ∃ iso : BlockIncidence.Iso (fun b : E₁ ↦ b.val) (fun b : E₂ ↦ b.val),
       iso.pointEquiv p₁ = p₂ := by
   refine ⟨(hE₁.hadamardExtendDerivedDesignIso ht p₁).symm.trans
     (e.hadamardExtend.trans (hE₂.hadamardExtendDerivedDesignIso ht p₂)), ?_⟩
@@ -1173,9 +1179,9 @@ theorem IsTDesign.nonempty_iso_of_derivedDesign_iso {W : Type*} [Fintype W] [Dec
     (hE₁ : E₁.IsTDesign 3 (4 * t) (2 * t) (t - 1))
     (hE₂ : E₂.IsTDesign 3 (4 * t) (2 * t) (t - 1)) (ht : 2 ≤ t)
     (p₁ : V) (p₂ : W)
-    (h : Nonempty (BlockIncidence.Iso (fun b : E₁.derivedDesign p₁ ↦ b.1)
-      (fun b : E₂.derivedDesign p₂ ↦ b.1))) :
-    Nonempty (BlockIncidence.Iso (fun b : E₁ ↦ b.1) (fun b : E₂ ↦ b.1)) :=
+    (h : Nonempty (BlockIncidence.Iso (fun b : E₁.derivedDesign p₁ ↦ b.val)
+      (fun b : E₂.derivedDesign p₂ ↦ b.val))) :
+    Nonempty (BlockIncidence.Iso (fun b : E₁ ↦ b.val) (fun b : E₂ ↦ b.val)) :=
   let ⟨e⟩ := h
   let ⟨iso, _⟩ := hE₁.exists_iso_of_derivedDesign_iso hE₂ ht p₁ p₂ e
   ⟨iso⟩
@@ -1187,8 +1193,8 @@ theorem IsTDesign.nonempty_iso_hadamardExtend_of_derivedDesign_iso {W : Type*} [
     [DecidableEq W] {t : ℕ} {B : Finset (Finset V)} {E : Finset (Finset W)}
     (hB : B.IsSymmetricBIBD (4 * t - 1) (2 * t - 1) (t - 1))
     (hE : E.IsTDesign 3 (4 * t) (2 * t) (t - 1)) (ht : 2 ≤ t) (p : W)
-    (h : Nonempty (BlockIncidence.Iso (fun b : E.derivedDesign p ↦ b.1) (fun b : B ↦ b.1))) :
-    Nonempty (BlockIncidence.Iso (fun b : E ↦ b.1) (fun b : B.hadamardExtend ↦ b.1)) := by
+    (h : Nonempty (BlockIncidence.Iso (fun b : E.derivedDesign p ↦ b.val) (fun b : B ↦ b.val))) :
+    Nonempty (BlockIncidence.Iso (fun b : E ↦ b.val) (fun b : B.hadamardExtend ↦ b.val)) := by
   rcases h with ⟨e⟩
   have hE' := hB.isTDesign_hadamardExtend ht
   exact hE.nonempty_iso_of_derivedDesign_iso hE' ht p none
@@ -1199,9 +1205,9 @@ points `i, j : V`, the derived designs `E.derivedDesign i` and `E.derivedDesign 
 if and only if some automorphism of `E` maps `i` to `j`. -/
 theorem IsTDesign.nonempty_iso_derivedDesign_iff_exists_aut {t : ℕ} {E : Finset (Finset V)}
     (hE : E.IsTDesign 3 (4 * t) (2 * t) (t - 1)) (ht : 2 ≤ t) (i j : V) :
-    Nonempty (BlockIncidence.Iso (fun b : E.derivedDesign i ↦ b.1)
-      (fun b : E.derivedDesign j ↦ b.1)) ↔
-      ∃ g : BlockIncidence.Aut (fun b : E ↦ b.1), g.pointEquiv i = j := by
+    Nonempty (BlockIncidence.Iso (fun b : E.derivedDesign i ↦ b.val)
+      (fun b : E.derivedDesign j ↦ b.val)) ↔
+      ∃ g : BlockIncidence.Aut (fun b : E ↦ b.val), g.pointEquiv i = j := by
   constructor
   · rintro ⟨e⟩
     obtain ⟨iso, hiso⟩ := hE.exists_iso_of_derivedDesign_iso hE ht i j e
@@ -1232,8 +1238,8 @@ the Fano `(7, 3, 1)`-BIBD. -/
 theorem nonempty_iso_derivedDesign_hadamardExtend_hadamardEight_none :
     Nonempty (BlockIncidence.Iso
       (fun b : ((Matrix.hadamardDesignFinset (m := 2) Matrix.hadamardEight).hadamardExtend
-        |>.derivedDesign none) ↦ b.1)
-      (fun b : Matrix.hadamardDesignFinset (m := 2) Matrix.hadamardEight ↦ b.1)) :=
+        |>.derivedDesign none) ↦ b.val)
+      (fun b : Matrix.hadamardDesignFinset (m := 2) Matrix.hadamardEight ↦ b.val)) :=
   nonempty_iso_derivedDesign_hadamardExtend_none _
 
 /-- Concrete `[Nontrivial]` witness of a Hadamard `3`-`(8, 4, 1)`-design with `14` blocks and

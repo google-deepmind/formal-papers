@@ -56,6 +56,11 @@ exponent ideals:
   `Matrix.LayeredTree.siblingExponent_eq_card_filter_eq_one`,
   `Matrix.LayeredTree.siblingExponent_eq_card_thresholdSet_eq_two`,
   `Matrix.LayeredTree.one_le_siblingExponent`
+
+## References
+
+* Garreth Kemp, Sanjaye Ramgoolam, *Gauge-string duality, monomial bases and graph
+  determinants*, arXiv:2603.05259 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -766,16 +771,16 @@ def truncatedTree (j : Fin n) (p q : Fin (T.width j.castSucc)) (hpq : p ≠ q) :
     · obtain ⟨v, hv⟩ := T.ancestorTo_surjective (castSucc_le_truncLayer j r.succ) p
       exact Finset.card_pos.mpr ⟨v, (T.mem_truncVerts j p q r.succ v).mpr (Or.inl hv)⟩
   parent r b :=
-    let v := ((T.truncVerts j p q r.succ).orderIsoOfFin rfl b).1
-    let hv := ((T.truncVerts j p q r.succ).orderIsoOfFin rfl b).2
+    let v := ((T.truncVerts j p q r.succ).orderIsoOfFin rfl b).val
+    let hv := ((T.truncVerts j p q r.succ).orderIsoOfFin rfl b).property
     let jr : Fin n := ⟨j.val + r.val, Nat.add_lt_of_lt_sub' r.isLt⟩
     let u := T.castLayer (truncLayer_castSucc j r).symm
       (T.parent jr (T.castLayer (truncLayer_succ j r) v))
     ((T.truncVerts j p q r.castSucc).orderIsoOfFin rfl).symm ⟨u, T.parent_truncLayer_mem hv⟩
   parent_surjective r a := by
-    let u := ((T.truncVerts j p q r.castSucc).orderIsoOfFin rfl a).1
+    let u := ((T.truncVerts j p q r.castSucc).orderIsoOfFin rfl a).val
     have hu : u ∈ T.truncVerts j p q r.castSucc :=
-      ((T.truncVerts j p q r.castSucc).orderIsoOfFin rfl a).2
+      ((T.truncVerts j p q r.castSucc).orderIsoOfFin rfl a).property
     let jr : Fin n := ⟨j.val + r.val, Nat.add_lt_of_lt_sub' r.isLt⟩
     obtain ⟨v₀, hv₀⟩ := T.parent_surjective jr (T.castLayer (truncLayer_castSucc j r) u)
     let v := T.castLayer (truncLayer_succ j r).symm v₀
@@ -810,19 +815,19 @@ theorem maxBranching_truncatedTree_le (j : Fin n) {p q : Fin (T.width j.castSucc
   rw [maxBranching_def, Finset.sup_le_iff]
   intro a' _
   let T' := T.truncatedTree j p q hpq
-  let u := ((T.truncVerts j p q r.castSucc).orderIsoOfFin rfl a').1
+  let u := ((T.truncVerts j p q r.castSucc).orderIsoOfFin rfl a').val
   let jr : Fin n := ⟨j.val + r.val, Nat.add_lt_of_lt_sub' r.isLt⟩
   have hcard : (T'.children r a').card ≤
       (T.children jr (T.castLayer (truncLayer_castSucc j r) u)).card := by
     refine Finset.card_le_card_of_injOn
       (fun v' ↦ T.castLayer (truncLayer_succ j r)
-        ((T.truncVerts j p q r.succ).orderIsoOfFin rfl v').1)
+        ((T.truncVerts j p q r.succ).orderIsoOfFin rfl v').val)
       (fun v' hv' ↦ ?_) (fun v₁ _ v₂ _ heq ↦ ?_)
     · rw [Finset.mem_coe, T'.mem_children] at hv'
       rw [Finset.mem_coe, T.mem_children]
       have hpar := congrArg
         (fun x ↦ T.castLayer (truncLayer_castSucc j r)
-          ((T.truncVerts j p q r.castSucc).orderIsoOfFin rfl x).1) hv'
+          ((T.truncVerts j p q r.castSucc).orderIsoOfFin rfl x).val) hv'
       dsimp only [T', truncatedTree] at hpar
       simpa [u, jr] using hpar
     · exact ((T.truncVerts j p q r.succ).orderIsoOfFin rfl).injective (Subtype.ext
@@ -833,7 +838,7 @@ private lemma mem_thresholdSet_truncatedTree_iff (j : Fin n) {p q : Fin (T.width
     (hpq : p ≠ q) (d' : Fin (n - j.val) → ℕ) (k : Fin ((n - j.val) + 1))
     (u' : Fin ((T.truncatedTree j p q hpq).width k)) :
     u' ∈ (T.truncatedTree j p q hpq).thresholdSet k d' ↔
-      ((T.truncVerts j p q k).orderIsoOfFin rfl u').1 ∈
+      ((T.truncVerts j p q k).orderIsoOfFin rfl u').val ∈
         T.thresholdSet (truncLayer j k)
           (fun r : Fin n ↦
             if h : j.val ≤ r.val then d' ⟨r.val - j.val, by have := r.isLt; omega⟩ else 1) := by
@@ -846,7 +851,7 @@ private lemma mem_thresholdSet_truncatedTree_iff (j : Fin n) {p q : Fin (T.width
     simp
   | cast r ih =>
     let T' := T.truncatedTree j p q hpq
-    let u := ((T.truncVerts j p q r.castSucc).orderIsoOfFin rfl u').1
+    let u := ((T.truncVerts j p q r.castSucc).orderIsoOfFin rfl u').val
     let jr : Fin n := ⟨j.val + r.val, Nat.add_lt_of_lt_sub' r.isLt⟩
     have hcast := truncLayer_castSucc j r
     have hsucc := truncLayer_succ j r
@@ -863,7 +868,7 @@ private lemma mem_thresholdSet_truncatedTree_iff (j : Fin n) {p q : Fin (T.width
     suffices hcard : (T'.children r u' ∩ T'.thresholdSet r.succ d').card =
         (T.children jr (T.castLayer hcast u) ∩ T.thresholdSet jr.succ d).card by rw [hcard]
     let φ := (T.truncVerts j p q r.succ).orderIsoOfFin rfl
-    refine Finset.card_bij (fun v' _ ↦ T.castLayer hsucc (φ v').1) ?_
+    refine Finset.card_bij (fun v' _ ↦ T.castLayer hsucc (φ v').val) ?_
       (fun _ _ _ _ heq ↦ φ.injective (Subtype.ext (by
         simpa using congrArg (T.castLayer hsucc.symm) heq))) ?_
     · intro v' hv'
@@ -871,7 +876,7 @@ private lemma mem_thresholdSet_truncatedTree_iff (j : Fin n) {p q : Fin (T.width
       rw [Finset.mem_inter, T.mem_children, T.castLayer_mem_thresholdSet_iff hsucc]
       refine ⟨?_, (ih v').mp hv'.2⟩
       have hpar := congrArg
-        (fun x ↦ T.castLayer hcast ((T.truncVerts j p q r.castSucc).orderIsoOfFin rfl x).1) hv'.1
+        (fun x ↦ T.castLayer hcast ((T.truncVerts j p q r.castSucc).orderIsoOfFin rfl x).val) hv'.1
       dsimp only [T', truncatedTree] at hpar
       simpa [φ, u, jr] using hpar
     · intro v₀ hv₀
@@ -882,7 +887,7 @@ private lemma mem_thresholdSet_truncatedTree_iff (j : Fin n) {p q : Fin (T.width
         rw [castLayer_trans, castLayer_rfl]
         exact hv₀.1
       have hv_trunc : v ∈ T.truncVerts j p q r.succ := by
-        have hu_trunc := ((T.truncVerts j p q r.castSucc).orderIsoOfFin rfl u').2
+        have hu_trunc := ((T.truncVerts j p q r.castSucc).orderIsoOfFin rfl u').property
         rw [T.mem_truncVerts] at hu_trunc ⊢
         rw [T.ancestorTo_truncLayer_succ j r v, hv_eq]
         simpa using hu_trunc
@@ -914,13 +919,13 @@ theorem card_truncatedTree_thresholdSet_zero (j : Fin n) {p q : Fin (T.width j.c
           if h : j.val ≤ r.val then d' ⟨r.val - j.val, by have := r.isLt; omega⟩ else 1)).card := by
   let φ := (T.truncVerts j p q 0).orderIsoOfFin rfl
   have h0 := truncLayer_zero j
-  refine Finset.card_bij (fun u' _ ↦ T.castLayer h0 (φ u').1) ?_
+  refine Finset.card_bij (fun u' _ ↦ T.castLayer h0 (φ u').val) ?_
     (fun _ _ _ _ heq ↦ φ.injective (Subtype.ext (by
       simpa using congrArg (T.castLayer h0.symm) heq))) ?_
   · intro u' hu'
-    have hu_trunc : (φ u').1 ∈ ({T.castLayer h0.symm p, T.castLayer h0.symm q} : Finset _) := by
+    have hu_trunc : (φ u').val ∈ ({T.castLayer h0.symm p, T.castLayer h0.symm q} : Finset _) := by
       rw [← T.truncVerts_zero]
-      exact (φ u').2
+      exact (φ u').property
     refine Finset.mem_inter.mpr ⟨?_, ?_⟩
     · simp only [Finset.mem_insert, Finset.mem_singleton] at hu_trunc ⊢
       rcases hu_trunc with h | h

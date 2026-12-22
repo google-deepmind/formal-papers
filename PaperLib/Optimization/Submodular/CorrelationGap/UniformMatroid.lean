@@ -53,6 +53,11 @@ matroids (`Matroid.unifOn` and `Matroid.unif`) under product Bernoulli distribut
   `PaperLib.Optimization.uniformMatroidCorrelationGap`
 * `PaperLib.Optimization.integral_min_sum_bernoulli_ge`,
   `PaperLib.Optimization.integral_min_card_gt_ge`
+
+## References
+
+* Minbo Gao, Zhengfeng Ji, Chenghua Liu, *A Correlation-Gap Bound for Nonlinear Gaussian PCA*,
+  arXiv:2607.15035 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

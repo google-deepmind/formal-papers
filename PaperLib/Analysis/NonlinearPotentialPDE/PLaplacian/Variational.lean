@@ -1,13 +1,15 @@
 module
 
 public import PaperLib.Analysis.NonlinearPotentialPDE.PLaplacian.WeakSolution
-public import PaperLib.Analysis.Variational.DirectMethod
+public import TauCeti.Analysis.Variational.BoundedSublevels
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
+import Mathlib.Analysis.Convex.Quasiconvex
 import PaperLib.Analysis.Sobolev.Duality.Basic
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Sobolev.Poincare.W1p0
+import TauCeti.Analysis.Variational.DirectMethod
 
 /-!
 # `p`-Poincaré Coercivity, Variational Solvability, Weak Comparison, and Radial Solutions
@@ -27,7 +29,7 @@ the planar unit disk.
   `TauCeti.PDE.pDirichletAction`, `TauCeti.PDE.isClosed_affineDirichletSet`,
   `TauCeti.PDE.convex_affineDirichletSet`, `TauCeti.PDE.continuousOn_pDirichletAction`,
   `TauCeti.PDE.convexOn_pDirichletAction`,
-  `TauCeti.PDE.isNormCoerciveOn_pDirichletAction_of_subset_affine`.
+  `TauCeti.PDE.hasBoundedSublevelsOn_pDirichletAction_of_subset_affine`.
 * `TauCeti.PDE.isWeakPLaplaceDirichletSol_iff_isMinOn`,
   `TauCeti.PDE.isWeakPLaplaceDirichletSol_iff_forall_le`,
   `TauCeti.PDE.existsUnique_isWeakPLaplaceDirichletSol`,
@@ -130,7 +132,7 @@ theorem pDirichletAction_add_coe (g : W1p m Ω p) (ℓ : StrongDual ℝ (W1p0 m 
     (w : W1p0 m Ω p) : pDirichletAction g ℓ (g + (w : W1p m Ω p)) =
       pDirichletEnergy (g + (w : W1p m Ω p)) - ℓ w := by
   have hmem : g + (w : W1p m Ω p) - g ∈ w1p0Submodule m Ω p := by
-    rw [add_sub_cancel_left]; exact w.2
+    rw [add_sub_cancel_left]; exact w.property
   rw [pDirichletAction_of_mem hmem]
   exact congrArg (pDirichletEnergy (g + (w : W1p m Ω p)) - ℓ ·)
     (Subtype.ext (add_sub_cancel_left g (w : W1p m Ω p)))
@@ -156,10 +158,10 @@ theorem continuousOn_pDirichletAction (hp_top : p ≠ ∞) (g : W1p m Ω p)
   let A := {v : W1p m Ω p | v - g ∈ w1p0Submodule m Ω p}
   have hcont_A : ContinuousOn (pDirichletAction g ℓ) A := by
     rw [continuousOn_iff_continuous_domRestrict, show A.domRestrict (pDirichletAction g ℓ) =
-      fun x : A ↦ pDirichletEnergy x.1 - ℓ ⟨x.1 - g, x.2⟩ from
-        funext fun x ↦ pDirichletAction_of_mem x.2]
-    exact ((continuous_pDirichletEnergy hp_top).comp continuous_subtype_val).sub
-      (ℓ.continuous.comp (Continuous.subtype_mk (continuous_subtype_val.sub continuous_const) _))
+      fun x : A ↦ pDirichletEnergy x.val - ℓ ⟨x.val - g, x.property⟩ from
+        funext fun x ↦ pDirichletAction_of_mem x.property]
+    exact ((continuous_pDirichletEnergy hp_top).comp continuous_subtypeVal).sub
+      (ℓ.continuous.comp (Continuous.subtype_mk (continuous_subtypeVal.sub continuous_const) _))
   exact hcont_A.mono hS
 
 /-- Convexity of `pDirichletAction g ℓ` on any convex subset `S` of the affine Dirichlet class. -/
@@ -179,27 +181,28 @@ theorem convexOn_pDirichletAction (hp_top : p ≠ ∞) (g : W1p m Ω p)
   have hE := (convexOn_univ_pDirichletEnergy hp_top).2 (mem_univ v₁) (mem_univ v₂) ha hb hab
   simp only [smul_eq_mul] at hE ⊢; linarith
 
-/-- **Norm coercivity of the inhomogeneous `p`-Dirichlet action on affine-compatible sets.**
-Under `SupportsPPoincare m Ω p C_P` and `1 < p < ∞`, `v ↦ (pDirichletAction g ℓ v : EReal)` is
-norm-coercive on every subset `S ⊆ {v ∈ W^{1,p}(Ω, m) | v - g ∈ W^{1,p}_0(Ω, m)}`. -/
-theorem isNormCoerciveOn_pDirichletAction_of_subset_affine (hp1 : 1 < p) (hp_top : p ≠ ∞)
+/-- **Bounded sublevels of the inhomogeneous `p`-Dirichlet action on affine-compatible sets.**
+Under `SupportsPPoincare m Ω p C_P` and `1 < p < ∞`, `pDirichletAction g ℓ` has bounded sublevels
+on every subset `S ⊆ {v ∈ W^{1,p}(Ω, m) | v - g ∈ W^{1,p}_0(Ω, m)}`. -/
+theorem hasBoundedSublevelsOn_pDirichletAction_of_subset_affine (hp1 : 1 < p) (hp_top : p ≠ ∞)
     {C_P : ℝ} (hP : SupportsPPoincare m Ω p C_P) (g : W1p m Ω p)
     (ℓ : StrongDual ℝ (W1p0 m Ω p)) {S : Set (W1p m Ω p)}
     (hS : S ⊆ {v : W1p m Ω p | v - g ∈ w1p0Submodule m Ω p}) :
-    IsNormCoerciveOn (fun v ↦ (pDirichletAction g ℓ v : EReal)) S := by
+    HasBoundedSublevelsOn (pDirichletAction g ℓ) S := by
   have hp_gt : 1 < p.toReal := by simpa using ENNReal.toReal_strict_mono hp_top hp1
   have hp_pos : 0 < p.toReal := zero_lt_one.trans hp_gt
+  have hp1_pos : 0 < p.toReal - 1 := sub_pos.mpr hp_gt
   have hC1_pos : 0 < 1 + C_P := by linarith [hP.1]
   set c₀ : ℝ := 1 / (2 ^ (p.toReal - 1) * p.toReal * (1 + C_P) ^ p.toReal)
+  have hc₀ : 0 < c₀ := by positivity
   set β₀ : ℝ := ‖W1p.gradient g‖ ^ p.toReal / p.toReal
   have hgrowth_w : ∀ w : W1p0 m Ω p,
-      ((c₀ * ‖w‖ ^ p.toReal - β₀ : ℝ) : EReal) ≤
-        (pDirichletEnergy (g + (w : W1p m Ω p)) : EReal) := fun w ↦ EReal.coe_le_coe_iff.mpr <| by
+      c₀ * ‖w‖ ^ p.toReal - β₀ ≤ pDirichletEnergy (g + (w : W1p m Ω p)) := fun w ↦ by
     have hw_tri : ‖W1p.gradient (w : W1p m Ω p)‖ ≤
         ‖W1p.gradient (g + (w : W1p m Ω p))‖ + ‖W1p.gradient g‖ := by
       have heq : W1p.gradient (w : W1p m Ω p) =
           W1p.gradient (g + (w : W1p m Ω p)) - W1p.gradient g := by
-        rw [W1p.gradient_add, add_sub_cancel_left]
+        rw [map_add, add_sub_cancel_left]
       rw [heq]; exact norm_sub_le _ _
     have hrpow_sum : ‖W1p.gradient (w : W1p m Ω p)‖ ^ p.toReal ≤
         2 ^ (p.toReal - 1) *
@@ -220,7 +223,7 @@ theorem isNormCoerciveOn_pDirichletAction_of_subset_affine (hp1 : 1 < p) (hp_top
         ‖W1p.gradient g‖ ^ p.toReal) * h2split
     have hpoin_pow : ‖w‖ ^ p.toReal ≤
         (1 + C_P) ^ p.toReal * ‖W1p.gradient (w : W1p m Ω p)‖ ^ p.toReal :=
-      (Real.rpow_le_rpow (norm_nonneg w) (hP.norm_le_one_add_mul_norm_gradient w.2)
+      (Real.rpow_le_rpow (norm_nonneg w) (hP.norm_le_one_add_mul_norm_gradient w.property)
         hp_pos.le).trans_eq (Real.mul_rpow hC1_pos.le (norm_nonneg _))
     have hD_pos : 0 < 2 ^ (p.toReal - 1) * p.toReal * (1 + C_P) ^ p.toReal := by positivity
     have hmain : c₀ * ‖w‖ ^ p.toReal ≤ pDirichletEnergy (g + (w : W1p m Ω p)) + β₀ := by
@@ -228,18 +231,41 @@ theorem isNormCoerciveOn_pDirichletAction_of_subset_affine (hp1 : 1 < p) (hp_top
       refine hpoin_pow.trans ((mul_le_mul_of_nonneg_left hrpow_sum (by positivity)).trans_eq ?_)
       field_simp [hp_pos.ne']
     linarith
-  have hw_coerc : IsNormCoercive
-      (fun w : W1p0 m Ω p ↦ (pDirichletEnergy (g + (w : W1p m Ω p)) - ℓ w : EReal)) :=
-    (TauCeti.isNormCoercive_add_strongDual_of_rpow_norm_le (by positivity : 0 < c₀) hp_gt
-      hgrowth_w (-ℓ)).mono fun w ↦ by simp [sub_eq_add_neg]
-  refine isNormCoerciveOn_iff.mpr fun t ↦ ?_
-  obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.mp (isNormCoercive_iff.mp hw_coerc t)
-  refine isBounded_iff_forall_norm_le.mpr ⟨‖g‖ + M, fun v ⟨hvS, hvt⟩ ↦ ?_⟩
+  refine hasBoundedSublevelsOn_iff.mpr fun t ↦ isBounded_iff_forall_norm_le.mpr ?_
+  let M : ℝ := max 1 (max ((2 * ‖ℓ‖ / c₀) ^ (p.toReal - 1)⁻¹)
+    ((2 * max (t + β₀) 0 / c₀) ^ p.toReal⁻¹))
+  refine ⟨‖g‖ + M, fun v ⟨hvS, hvt⟩ ↦ ?_⟩
   let w : W1p0 m Ω p := ⟨v - g, hS hvS⟩
   have hgv : g + (w : W1p m Ω p) = v := add_sub_cancel g v
   have hact : pDirichletAction g ℓ v = pDirichletEnergy (g + (w : W1p m Ω p)) - ℓ w := by
     rw [← hgv, pDirichletAction_add_coe, hgv]
-  have hw_norm : ‖w‖ ≤ M := hM w ((EReal.coe_sub _ _).symm.trans_le (hact ▸ hvt))
+  have hle_sum : c₀ * ‖w‖ ^ p.toReal ≤ ‖ℓ‖ * ‖w‖ + (t + β₀) := by
+    have h1 := hgrowth_w w
+    have h2 : ℓ w ≤ ‖ℓ‖ * ‖w‖ := (le_abs_self (ℓ w)).trans (ℓ.le_opNorm w)
+    linarith [hact ▸ hvt]
+  have hw_norm : ‖w‖ ≤ M := by
+    by_contra hlt
+    rw [not_le] at hlt
+    have hw_pos : 0 < ‖w‖ := zero_lt_one.trans ((le_max_left _ _).trans_lt hlt)
+    have hterm1 : ‖ℓ‖ * ‖w‖ ≤ (c₀ / 2) * ‖w‖ ^ p.toReal := by
+      have hpow1 : 2 * ‖ℓ‖ / c₀ ≤ ‖w‖ ^ (p.toReal - 1) := by
+        have h1 : (2 * ‖ℓ‖ / c₀) ^ (p.toReal - 1)⁻¹ ≤ ‖w‖ :=
+          ((le_max_left _ _).trans (le_max_right _ _)).trans hlt.le
+        have h2 := Real.rpow_le_rpow (by positivity) h1 hp1_pos.le
+        rwa [← Real.rpow_mul (by positivity), inv_mul_cancel₀ hp1_pos.ne', Real.rpow_one] at h2
+      have hsplit : ‖w‖ ^ p.toReal = ‖w‖ ^ (p.toReal - 1) * ‖w‖ := by
+        rw [← Real.rpow_add_one hw_pos.ne', sub_add_cancel]
+      rw [div_le_iff₀ hc₀] at hpow1
+      rw [hsplit]
+      nlinarith [hw_pos]
+    have hterm2 : t + β₀ < (c₀ / 2) * ‖w‖ ^ p.toReal := by
+      have h1 : (2 * max (t + β₀) 0 / c₀) ^ p.toReal⁻¹ < ‖w‖ :=
+        ((le_max_right _ _).trans (le_max_right _ _)).trans_lt hlt
+      have h2 := Real.rpow_lt_rpow (by positivity) h1 hp_pos
+      rw [← Real.rpow_mul (by positivity), inv_mul_cancel₀ hp_pos.ne', Real.rpow_one,
+        div_lt_iff₀ hc₀] at h2
+      linarith [le_max_left (t + β₀) 0]
+    linarith
   exact (hgv ▸ norm_add_le g (w : W1p m Ω p)).trans (add_le_add_right hw_norm ‖g‖)
 
 /-- **Euler–Lagrange characterization of the inhomogeneous `p`-Dirichlet problem.** For
@@ -270,7 +296,7 @@ theorem isWeakPLaplaceDirichletSol_iff_isMinOn (hp1 : 1 < p) (hp_top : p ≠ ∞
       have hmin_t : ∀ t : ℝ, h 0 ≤ h t := fun t ↦ by
         have ht_eq : u + t • (ψ : W1p m Ω p) - g = (u - g) + t • (ψ : W1p m Ω p) := by abel
         have ht_mem : u + t • (ψ : W1p m Ω p) - g ∈ w1p0Submodule m Ω p :=
-          ht_eq ▸ Submodule.add_mem _ hu_mem (Submodule.smul_mem _ t ψ.2)
+          ht_eq ▸ Submodule.add_mem _ hu_mem (Submodule.smul_mem _ t ψ.property)
         have hstep := isMinOn_iff.mp hmin (u + t • (ψ : W1p m Ω p)) ht_mem
         have hsub_eq : (⟨u + t • (ψ : W1p m Ω p) - g, ht_mem⟩ : W1p0 m Ω p) =
             ⟨u - g, hu_mem⟩ + t • ψ := Subtype.ext ht_eq
@@ -306,17 +332,15 @@ theorem existsUnique_isWeakPLaplaceDirichletSol (hp1 : 1 < p) (hp_top : p ≠ �
   let A := {v : W1p m Ω p | v - g ∈ w1p0Submodule m Ω p}
   have hA_closed : IsClosed A := isClosed_affineDirichletSet g
   have hA_conv : Convex ℝ A := convex_affineDirichletSet g
-  have hC_weak : IsWeakSeqClosed A := hA_closed.isWeakSeqClosed_of_convex hA_conv
-  have hJ_weak : IsWeakSeqLowerSemicontinuousOn (fun v ↦ (pDirichletAction g ℓ v : EReal)) A :=
-    (convexOn_pDirichletAction hp_top g ℓ hA_conv subset_rfl).isWeakSeqLowerSemicontinuousOn_coe
-      hA_closed (continuousOn_pDirichletAction hp_top g ℓ subset_rfl).lowerSemicontinuousOn
-  obtain ⟨u₀, hu₀A, hmin_ereal, -⟩ :=
-    TauCeti.exists_isMinOn_of_isWeakSeqLowerSemicontinuousOn (E := W1p m Ω p)
-      (W1p.surjective_inclusionInDoubleDual hp1 hp_top) ⟨g, by simp [A]⟩ hC_weak hJ_weak
-      (Or.inr (isNormCoerciveOn_pDirichletAction_of_subset_affine hp1 hp_top hP g ℓ subset_rfl))
+  have hqconv : QuasiconvexOn ℝ A (pDirichletAction g ℓ) :=
+    (convexOn_pDirichletAction hp_top g ℓ hA_conv subset_rfl).quasiconvexOn
+  obtain ⟨u₀, hu₀A, hmin⟩ :=
+    hqconv.exists_isMinOn_of_isClosed (W1p.surjective_inclusionInDoubleDual hp1 hp_top)
+      (continuousOn_pDirichletAction hp_top g ℓ subset_rfl).lowerSemicontinuousOn
+      ⟨g, by simp [A]⟩ hA_conv hA_closed
+      (hasBoundedSublevelsOn_pDirichletAction_of_subset_affine hp1 hp_top hP g ℓ subset_rfl)
   have hu₀_sol : IsWeakPLaplaceDirichletSol g ℓ u₀ :=
-    (isWeakPLaplaceDirichletSol_iff_isMinOn hp1 hp_top).mpr ⟨hu₀A,
-      isMinOn_iff.mpr fun v hv ↦ EReal.coe_le_coe_iff.mp (isMinOn_iff.mp hmin_ereal v hv)⟩
+    (isWeakPLaplaceDirichletSol_iff_isMinOn hp1 hp_top).mpr ⟨hu₀A, hmin⟩
   refine ⟨u₀, hu₀_sol, fun u₁ hu₁ ↦ ?_⟩
   have hdiff_mem : u₁ - u₀ ∈ w1p0Submodule m Ω p :=
     (show u₁ - u₀ = (u₁ - g) - (u₀ - g) by abel) ▸
@@ -326,7 +350,7 @@ theorem existsUnique_isWeakPLaplaceDirichletSol (hp1 : 1 < p) (hp_top : p ≠ �
     change pLaplacePairing u₁ (φ : W1p m Ω p) - pLaplacePairing u₀ (φ : W1p m Ω p) = 0
     rw [hu₁.pairing_eq φ, hu₀_sol.pairing_eq φ, sub_self]
   have hgrad_sub : W1p.gradient (u₁ - u₀) = 0 := by
-    rw [W1p.gradient_sub, (pLaplacePairing_sub_eq_zero_iff hp1 hp_top).mp hpair_eq, sub_self]
+    rw [map_sub, (pLaplacePairing_sub_eq_zero_iff hp1 hp_top).mp hpair_eq, sub_self]
   exact sub_eq_zero.mp (hP.eq_zero_of_gradient_eq_zero hdiff_mem hgrad_sub)
 
 /-- **Weak comparison principle for the `p`-Laplacian.** Under `SupportsPPoincare m Ω p C_P`
@@ -352,7 +376,7 @@ theorem ae_le_of_isWeakPSubsolution_of_isWeakPSupersolution (hp1 : 1 < p) (hp_to
       S.indicator (⇑(W1p.gradient u) - ⇑(W1p.gradient w)) := by
     have hsub : ⇑(W1p.gradient (u - w)) =ᵐ[m.restrict Ω]
         ⇑(W1p.gradient u) - ⇑(W1p.gradient w) :=
-      W1p.gradient_sub u w ▸ Lp.coeFn_sub (W1p.gradient u) (W1p.gradient w)
+      map_sub W1p.gradient u w ▸ Lp.coeFn_sub (W1p.gradient u) (W1p.gradient w)
     filter_upwards [W1p.gradient_posPart_ae hp_top (u - w), hsub] with x hx hgx
     rw [hx]; by_cases hxS : x ∈ S
     · rw [indicator_of_mem hxS, indicator_of_mem hxS]; exact hgx
@@ -383,7 +407,7 @@ theorem ae_le_of_isWeakPSubsolution_of_isWeakPSupersolution (hp1 : 1 < p) (hp_to
     hP.eq_zero_of_gradient_eq_zero hbdry (Lp.eq_zero_iff_ae_eq_zero.mpr hgrad_zero_ae)
   have hval_posPart0 : Lp.posPart (W1p.value (u - w)) = 0 := by
     rw [← W1p.value_posPart hp_top (u - w)]; change W1p.value (η : W1p m Ω p) = 0
-    rw [hη_eq0, ← W1p.valueL_apply, map_zero]
+    rw [hη_eq0, map_zero]
   filter_upwards [W1p.value_sub_ae u w, Lp.coeFn_posPart (W1p.value (u - w)),
     Lp.eq_zero_iff_ae_eq_zero.mp hval_posPart0] with x hsub_x hpos_x hz_x
   have hle_diff : W1p.value (u - w) x ≤ 0 := (le_max_left _ _).trans_eq (hpos_x.symm.trans hz_x)
@@ -643,7 +667,7 @@ private lemma unitBallR2BumpW1p0_value_ne_zero :
 `2`-Poincaré inequality with constant `0`. -/
 theorem not_supportsPPoincare_unitBallR2_zero : ¬ SupportsPPoincare volume unitBallR2 2 0 := by
   intro h0
-  have hv_le := h0.2 unitBallR2BumpW1p0.2
+  have hv_le := h0.2 unitBallR2BumpW1p0.property
   rw [zero_mul] at hv_le
   exact unitBallR2BumpW1p0_value_ne_zero (norm_le_zero_iff.mp hv_le)
 
@@ -666,7 +690,7 @@ theorem exists_weakPLaplace_witnesses_unitBallR2 :
     rwa [mul_one] at h
   let u : W1p volume unitBallR2 2 := unitBallR2BumpW1p0
   have hgrad_ne : W1p.gradient u ≠ 0 := fun h0 ↦ by
-    have hv_le := hP.2 unitBallR2BumpW1p0.2; rw [h0, norm_zero, mul_zero] at hv_le
+    have hv_le := hP.2 unitBallR2BumpW1p0.property; rw [h0, norm_zero, mul_zero] at hv_le
     exact unitBallR2BumpW1p0_value_ne_zero (norm_le_zero_iff.mp hv_le)
   have hpair_pos : 0 < pLaplacePairing u u := by
     rw [pLaplacePairing_self (by norm_num : (1 : ℝ≥0∞) < 2) ENNReal.ofNat_ne_top]

@@ -2,6 +2,7 @@ module
 
 public import PaperLib.InformationTheory.Renyi.Divergence
 
+import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Tilted
 
 /-!
@@ -38,6 +39,11 @@ dominating-product density formulas whenever $P \ll \mu_U \times \mu_V$.
 * `InformationTheory.sibsonJointDensity_ae_eq_of_ac`,
   `InformationTheory.sibsonJointPartition_eq_of_ac`,
   `InformationTheory.sibsonTiltedFst_eq_withDensity_of_ac`: dominating-product representations.
+
+## References
+
+* Ananya Omanwar, Fady Alajaji, Tamás Linder, *Bounds on the Excess Minimum Risk via Generalized
+  Information Divergence Measures*, arXiv:2505.24117 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

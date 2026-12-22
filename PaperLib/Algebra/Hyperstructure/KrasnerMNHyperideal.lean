@@ -38,6 +38,11 @@ their radicals, and finite-product perturbation identities modulo hyperideals an
   `Hyperstructure.Hyperideal.finsetProd_mem_of_perturb_mem`,
   `Hyperstructure.CommKrasnerMNHyperring.finsetProd_eq_of_perturb_zero`: finite-product
   perturbation identities.
+
+## References
+
+* Mahdi Anbarloei, *$\phi$-$(k,n)$-absorbing and $\phi$-$(k,n)$-absorbing primary hyperideals in
+  a krasner $(m,n)$-hyperring*, arXiv:2305.00364 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -463,7 +468,7 @@ theorem isHyperideal_iff_subhypergroup {m n : ℕ} {R : Type*} [CommKrasnerMNHyp
     rwa [hupd] at hrev
   · rintro ⟨⟨⟨a₀, ha₀⟩, hhadd, hrep⟩, hhmul⟩
     have h0 : (0 : R) ∈ S := by
-      let t : Fin n → R := fun j ↦ if j.1 = 0 then a₀ else 0
+      let t : Fin n → R := fun j ↦ if j.val = 0 then a₀ else 0
       have ht0 : t ⟨0, by omega⟩ ∈ S := by simpa [t] using ha₀
       have hmul0 : KrasnerMNHyperring.hmul m t = 0 :=
         KrasnerMNHyperring.hmul_zero (m := m) t ⟨1, by omega⟩ (by simp [t])
@@ -481,7 +486,7 @@ theorem isHyperideal_iff_subhypergroup {m n : ℕ} {R : Type*} [CommKrasnerMNHyp
         by_cases hk1 : k = ⟨1, by omega⟩
         · subst hk1; simp
         · rw [Function.update_of_ne hk1]
-          simp [singlePad_apply, pairPad_apply, show k.1 ≠ 1 from fun h ↦ hk1 (Fin.ext h)]
+          simp [singlePad_apply, pairPad_apply, show k.val ≠ 1 from fun h ↦ hk1 (Fin.ext h)]
       rw [hpair] at hy0
       rwa [CanonicalMAryHypergroup.neg_unique a y hy0] at hyS
     exact ⟨⟨S, h0, hneg, fun hx ↦ hhadd _ hx, fun i hi ↦ hhmul _ i hi⟩, rfl⟩
@@ -702,11 +707,11 @@ theorem mem_radical_iff_binPow {I : Hyperideal m n R} {a : R} :
     exact mem_radical_iff_forall_prime.mpr fun P hP hIP ↦ hP.mem_of_binPow_mem ht (hIP hpow)
 
 private lemma hmul_prefix_const_eq_binPow (a : R) (s : ℕ) (hs : s ≤ n) :
-    KrasnerMNHyperring.hmul m (fun i : Fin n ↦ if i.1 < s then a else 1) =
+    KrasnerMNHyperring.hmul m (fun i : Fin n ↦ if i.val < s then a else 1) =
       binPow (m := m) (n := n) a s := by
   induction s with
   | zero =>
-    have hfun : (fun i : Fin n ↦ if i.1 < 0 then a else (1 : R)) = singlePad (1 : R) 1 := by
+    have hfun : (fun i : Fin n ↦ if i.val < 0 then a else (1 : R)) = singlePad (1 : R) 1 := by
       funext i; simp [singlePad_apply]
     rw [hfun, hmul_one, binPow_zero]
   | succ s ih =>
@@ -717,7 +722,7 @@ products and iterated $n$-ary products `gIter`. -/
 theorem mem_radical_iff_hmul_or_gIter {I : Hyperideal m n R} {a : R} :
     a ∈ I.radical ↔
       (∃ s : ℕ, 0 < s ∧ s ≤ n ∧
-        KrasnerMNHyperring.hmul m (fun i : Fin n ↦ if i.1 < s then a else 1) ∈ I) ∨
+        KrasnerMNHyperring.hmul m (fun i : Fin n ↦ if i.val < s then a else 1) ∈ I) ∨
       (∃ l : ℕ, 0 < l ∧ gIter (m := m) (n := n) l (fun _ ↦ a) ∈ I) := by
   rw [mem_radical_iff_binPow]
   have hn := KrasnerMNHyperring.two_le_mul (m := m) (n := n) (R := R)
@@ -799,7 +804,7 @@ theorem IsPrimary.isPrime_radical {I : Hyperideal m n R} (hI : I.IsPrimary) :
       by_cases hk0 : k = ⟨0, by omega⟩
       · subst hk0; simp
       · rw [Function.update_of_ne hk0]
-        simp [pairPad_apply, show k.1 ≠ 0 from fun h ↦ hk0 (Fin.ext h)]
+        simp [pairPad_apply, show k.val ≠ 0 from fun h ↦ hk0 (Fin.ext h)]
     rw [hupd, ← binMul_def, one_binMul] at hrad
     rcases mem_radical_iff_binPow.mp hrad with ⟨s, hs, hys⟩
     rw [← binPow_mul] at hys

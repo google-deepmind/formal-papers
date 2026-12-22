@@ -3,12 +3,13 @@ module
 public import PaperLib.Optimization.Control.EnsembleReachability.Basic
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 
-import PaperLib.Optimization.Control.Controllability.Ackermann
 import PaperLib.Optimization.Control.Controllability.Hautus
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Uniform Ensemble Reachability Equivalences, Similarity Invariance, and Spectral Obstructions
@@ -82,6 +83,11 @@ uniform ensemble reachability of parameter-dependent linear systems `(A(θ), B(�
   `Matrix.not_exact_continuousForcedResponse_of_infinite`,
   `Matrix.isUniformEnsembleReachable_bool_fin_two_witness`,
   `Matrix.harmonicOscillator_isControllable_not_ensembleReachable`.
+
+## References
+
+* Michael Schönlein, *Feedback equivalence and uniform ensemble reachability*, arXiv:2106.00658
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -782,7 +788,7 @@ private lemma isPolynomialEnsembleReachable_conj_of [TopologicalSpace P] [Compac
   obtain ⟨C, _, hC⟩ := exists_entry_sum_bound_of_continuous P hT
   let M : ℝ := C + 1
   have hM_pos : 0 < M := by positivity
-  have hTinv : Continuous fun θ : P ↦ (T θ)⁻¹ := continuous_inv_of_det_ne_zero hT hdet
+  have hTinv : Continuous fun θ : P ↦ (T θ)⁻¹ := Continuous.matrix_inv hT hdet
   intro f ε hε
   let g : C(P, n → 𝕜) := ⟨fun θ ↦ (T θ)⁻¹ *ᵥ f θ, hTinv.matrix_mulVec f.continuous⟩
   obtain ⟨p, r, hr, hbound⟩ := hpoly g (div_pos hε hM_pos)
@@ -802,7 +808,7 @@ theorem isPolynomialEnsembleReachable_conj_iff [TopologicalSpace P] [CompactSpac
     IsPolynomialEnsembleReachable (fun θ ↦ T θ * A θ * (T θ)⁻¹) (fun θ ↦ T θ * B θ) ↔
       IsPolynomialEnsembleReachable A B := by
   refine ⟨fun h ↦ ?_, isPolynomialEnsembleReachable_conj_of hT hdet⟩
-  have hTinv : Continuous fun θ : P ↦ (T θ)⁻¹ := continuous_inv_of_det_ne_zero hT hdet
+  have hTinv : Continuous fun θ : P ↦ (T θ)⁻¹ := Continuous.matrix_inv hT hdet
   have hdet_inv : ∀ θ : P, ((T θ)⁻¹).det ≠ 0 := fun θ ↦ by
     rw [Matrix.det_nonsing_inv, Ring.inverse_eq_inv]; exact inv_ne_zero (hdet θ)
   have hback := isPolynomialEnsembleReachable_conj_of hTinv hdet_inv h
@@ -834,7 +840,7 @@ theorem isContinuousUniformEnsembleReachable_conj_iff [TopologicalSpace P] [Comp
     IsContinuousUniformEnsembleReachable (fun θ ↦ T θ * A θ * (T θ)⁻¹) (fun θ ↦ T θ * B θ) ↔
       IsContinuousUniformEnsembleReachable A B := by
   have hA' : Continuous fun θ ↦ T θ * A θ * (T θ)⁻¹ :=
-    (hT.matrix_mul hA).matrix_mul (continuous_inv_of_det_ne_zero hT hdet)
+    (hT.matrix_mul hA).matrix_mul (Continuous.matrix_inv hT hdet)
   exact ((uniformEnsembleReachability_tfae (T := 1) hA' (hT.matrix_mul hB) zero_lt_one).out 2 4)
     |>.trans ((isPolynomialEnsembleReachable_conj_iff hT hdet).trans
       ((uniformEnsembleReachability_tfae (T := 1) hA hB zero_lt_one).out 4 2))
@@ -848,7 +854,7 @@ theorem isContinuousUniformEnsembleReachableAt_conj_iff [TopologicalSpace P] [Co
     IsContinuousUniformEnsembleReachableAt τ (fun θ ↦ T θ * A θ * (T θ)⁻¹) (fun θ ↦ T θ * B θ) ↔
       IsContinuousUniformEnsembleReachableAt τ A B := by
   have hA' : Continuous fun θ ↦ T θ * A θ * (T θ)⁻¹ :=
-    (hT.matrix_mul hA).matrix_mul (continuous_inv_of_det_ne_zero hT hdet)
+    (hT.matrix_mul hA).matrix_mul (Continuous.matrix_inv hT hdet)
   exact ((uniformEnsembleReachability_tfae hA' (hT.matrix_mul hB) hτ).out 1 4).trans
     ((isPolynomialEnsembleReachable_conj_iff hT hdet).trans
       ((uniformEnsembleReachability_tfae hA hB hτ).out 4 1))
@@ -1085,8 +1091,8 @@ private lemma not_finiteDimensional_continuousMap [Infinite P] (n : ℕ) (hn : 0
         (RCLike.continuous_ofReal.comp (χ j).continuous) continuous_const⟩
   have hlin : LinearIndependent 𝕜 e := Fintype.linearIndependent_iff.2 fun c hc k ↦ by
     have hk := congrFun (DFunLike.congr_fun hc (θ k)) i₀
-    simp only [Finset.sum_apply, ContinuousMap.coe_sum, ContinuousMap.coe_smul, Pi.smul_apply,
-      ContinuousMap.coe_zero, Pi.zero_apply, e, ContinuousMap.coe_mk, smul_eq_mul] at hk
+    simp only [Finset.sum_apply, FunLike.coe_sum, FunLike.coe_smul, Pi.smul_apply,
+      FunLike.coe_zero, Pi.zero_apply, e, ContinuousMap.coe_mk, smul_eq_mul] at hk
     have hsum : (∑ j : Fin (d + 1),
         c j * (((χ j (θ k) : ℝ) : 𝕜) * Pi.single (M := fun _ : Fin n ↦ 𝕜) i₀ 1 i₀)) = c k := by
       rw [Finset.sum_eq_single k]
@@ -1189,7 +1195,7 @@ private lemma isCompact_closure_continuousForcedResponse_ball {n : ℕ}
       (hB.comp continuous_fst)
   have : CompactSpace (P × Set.Icc (0 : ℝ) (T : ℝ)) := inferInstance
   obtain ⟨K, hK_nonneg, hK⟩ := exists_entry_sum_bound_of_continuous (P × Set.Icc (0 : ℝ) (T : ℝ))
-    (hM_cont.comp (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)))
+    (hM_cont.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)))
   have hM_int : ∀ (θ : P) {u : ℝ → m → 𝕜}, IntervalIntegrable u volume 0 (T : ℝ) →
       IntervalIntegrable (fun s ↦ M θ s *ᵥ u s) volume 0 (T : ℝ) := fun θ {_} hu ↦
     intervalIntegrable_continuous_matrix_mulVec
@@ -1421,7 +1427,7 @@ share the eigenvalue $i$. -/
 theorem harmonicOscillator_isControllable_not_ensembleReachable :
     let P := Set.Icc (-1 : ℝ) 1
     let A : P → Matrix (Fin 2) (Fin 2) ℝ := fun θ ↦
-      Matrix.of fun i j ↦ if i = 0 ∧ j = 1 then 1 else if i = 1 ∧ j = 0 then -(θ.1 ^ 2) else 0
+      Matrix.of fun i j ↦ if i = 0 ∧ j = 1 then 1 else if i = 1 ∧ j = 0 then -(θ.val ^ 2) else 0
     let B : P → Matrix (Fin 2) (Fin 1) ℝ := fun _ ↦ singleInputFinTwo
     Continuous A ∧ Continuous B ∧ (∀ θ : P, IsControllable (A θ) (B θ)) ∧
       ¬ IsPolynomialEnsembleReachable A B ∧ ¬ IsDiscreteUniformEnsembleReachable A B ∧
@@ -1432,7 +1438,7 @@ theorem harmonicOscillator_isControllable_not_ensembleReachable :
     fin_cases i <;> fin_cases j <;> dsimp [A]
     · exact (continuous_const (y := (0 : ℝ))).congr fun _ ↦ by simp
     · exact (continuous_const (y := (1 : ℝ))).congr fun _ ↦ by simp
-    · exact (continuous_subtype_val.pow 2).neg.congr fun _ ↦ by simp
+    · exact (continuous_subtypeVal.pow 2).neg.congr fun _ ↦ by simp
     · exact (continuous_const (y := (0 : ℝ))).congr fun _ ↦ by simp
   have hB : Continuous B := continuous_const
   have hctrl : ∀ θ : P, IsControllable (A θ) (B θ) := fun θ ↦ by
@@ -1447,7 +1453,7 @@ theorem harmonicOscillator_isControllable_not_ensembleReachable :
   let θ₁ : P := ⟨-1, by norm_num [P]⟩
   let θ₂ : P := ⟨1, by norm_num [P]⟩
   have hne : θ₁ ≠ θ₂ := fun h ↦ by have h1 := congrArg Subtype.val h; norm_num [θ₁, θ₂] at h1
-  have hI_mem : ∀ θ : P, θ.1 ^ 2 = 1 →
+  have hI_mem : ∀ θ : P, θ.val ^ 2 = 1 →
       Complex.I ∈ spectrum ℂ ((A θ).map (algebraMap ℝ ℂ)) := fun θ hθ ↦ by
     rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one, Matrix.isUnit_iff_isUnit_det,
       isUnit_iff_ne_zero, not_not, ← Matrix.exists_mulVec_eq_zero_iff]
@@ -1455,7 +1461,7 @@ theorem harmonicOscillator_isControllable_not_ensembleReachable :
     refine ⟨w, fun hw0 ↦ by have h0 := congrFun hw0 0; simp [w] at h0, ?_⟩
     ext i; fin_cases i
     · simp [A, w, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-    · have hθℂ : (θ.1 : ℂ) ^ 2 = 1 := by exact_mod_cast hθ
+    · have hθℂ : (θ.val : ℂ) ^ 2 = 1 := by exact_mod_cast hθ
       simp [A, w, Matrix.mulVec, dotProduct, Fin.sum_univ_two, hθℂ]
   have hnot_disj : ¬ Disjoint (spectrum ℂ ((A θ₁).map (algebraMap ℝ ℂ)))
       (spectrum ℂ ((A θ₂).map (algebraMap ℝ ℂ))) :=

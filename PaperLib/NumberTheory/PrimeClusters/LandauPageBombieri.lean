@@ -53,6 +53,8 @@ $Q \le x^\theta (\log x)^{\beta_1}$, and $x \le z \le C_z x (\log x)^{\beta_2}$.
   Cambridge University Press, doi:10.1017/cbo9780511618314.
 - James Maynard (2016), *Dense clusters of primes in subsets*, Compositio Mathematica,
   doi:10.1112/s0010437x16007296.
+* Yong-Gao Chen, Yuchen Ding, *Quantitative results of the Romanov type representation
+  functions*, arXiv:2204.12287 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

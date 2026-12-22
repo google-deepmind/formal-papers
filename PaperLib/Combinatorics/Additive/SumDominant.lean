@@ -58,6 +58,11 @@ conjecture (`DihedralGroup.MillerVissuetConjecture`) verified on $D_6$ (`Dihedra
   `DihedralGroup.millerVissuetConjecture_iff`,
   `DihedralGroup.divDominantCount_lt_mulDominantCount_three`: the Miller--Vissuet conjecture for
   dihedral groups and its verification for $n = 3$.
+
+## References
+
+* Sagar Mandal, Neetu, *Exact and Asymptotic Counts of MSTD, MDTS, and Balanced Sets in Dicyclic
+  Groups*, arXiv:2602.09073 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

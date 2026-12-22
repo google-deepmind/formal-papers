@@ -53,6 +53,11 @@ derivatives, and dual `p*`-power upper bounds.
   `legendreConj_half_norm_sq`, `gradient_legendreConj_half_norm_sq`, `inGamma0_pow_four`,
   `subdifferential_pow_four`, `hasBregmanPGrowth_pow_four`, `isPConvexWith_pow_four_one_fourth`,
   `not_isPConvexWith_pow_four_of_gt`, `not_isPConvexWith_pow_four_one_third`.
+
+## References
+
+* Min Zhong, Wei Wang, *On the asymptotical regularization with convex constraints for inverse
+  problems*, arXiv:2110.03242 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

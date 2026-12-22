@@ -404,14 +404,15 @@ theorem sum_Icc_normCoeff_mul_eq_sum_idealsLE (f : IdealArithmeticFunction K) (h
         Nat.le_floor ((mem_normLE N).mp hB)⟩
     rw [← Finset.sum_fiberwise_of_maps_to hmaps (fun B : (Ideal (𝓞 K))⁰ ↦ f B * h (N B))]
     refine Finset.sum_congr rfl fun a ha ↦ ?_
-    rw [normCoeff_eq_sum_normFiber, Finset.sum_mul]
-    have hfib : (idealsLE K u).filter (fun B : (Ideal (𝓞 K))⁰ ↦ N B = a) = normFiber K a := by
+    rw [normCoeff_eq_sum_absNormFiber, Finset.sum_mul]
+    have hfib : (idealsLE K u).filter (fun B : (Ideal (𝓞 K))⁰ ↦ N B = a) =
+        Ideal.absNormFiber (𝓞 K) a := by
       ext B
-      rw [Finset.mem_filter, mem_normLE, mem_normFiber]
+      rw [Finset.mem_filter, mem_normLE, Ideal.mem_absNormFiber]
       exact ⟨And.right, fun hBa ↦
         ⟨hBa ▸ (Nat.cast_le.mpr (Finset.mem_Icc.mp ha).2).trans (Nat.floor_le hu0), hBa⟩⟩
     rw [hfib]
-    exact Finset.sum_congr rfl fun B hB ↦ by dsimp only [N]; rw [(mem_normFiber K).mp hB]
+    exact Finset.sum_congr rfl fun B hB ↦ by dsimp only [N]; rw [Ideal.mem_absNormFiber.mp hB]
 
 /-- Fiberwise reindexing of $\sum_{1 \le a \le \lfloor u \rfloor} a_f(a)\,S_g(x / a)$ into a sum
 over nonzero integral ideals $\mathfrak{b}$ of absolute norm at most $u$. -/

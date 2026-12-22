@@ -81,6 +81,8 @@ Hausdorff spaces via compact $\theta$-closed sets, and a 3-point non-regular sep
   **97** (1990), no. 4, 295–310, `doi:10.2307/2324512`.
 - R. Engelking, *General Topology*, 2nd ed., Heldermann Verlag, Berlin, 1989,
   ISBN `3-88538-006-4`.
+* Aleksandar Pavlović, *Relations between several topologies obtained by the ideal of countable
+  sets*, arXiv:2412.20624 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -429,7 +431,7 @@ theorem t2Space_iff_forall_isCompact_isThetaClosed (X : Type*) [TopologicalSpace
     by_contra hx_not
     have hcover : ∀ y : K, ∃ U V : Set X, IsOpen U ∧ IsOpen V ∧ x ∈ U ∧ (y : X) ∈ V ∧
         Disjoint U V :=
-      fun y ↦ t2_separation (fun hxy ↦ hx_not (hxy ▸ y.2))
+      fun y ↦ t2_separation (fun hxy ↦ hx_not (hxy ▸ y.property))
     choose U V hU_open hV_open hxU hyV hdisj using hcover
     obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun y : K ↦ V y) (fun y ↦ hV_open y)
       fun z hz ↦ Set.mem_iUnion.mpr ⟨⟨z, hz⟩, hyV ⟨z, hz⟩⟩

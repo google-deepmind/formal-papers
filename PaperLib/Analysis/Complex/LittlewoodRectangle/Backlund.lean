@@ -23,6 +23,11 @@ open-interval odd-multiple-of-`π` crossings (`Complex.natFloor_div_two_pi_le_nc
 * `Complex.abs_sub_argLift_le_pi_mul_add_one_of_finite_re_zeros`
 * `Complex.abs_sub_argLift_le_backlund`
 * `Complex.natFloor_div_two_pi_le_ncard_odd_pi`
+
+## References
+
+* Arindam Roy, Kevin You, *Non-zero values of a family of approximations of a class of
+  $L$-functions*, arXiv:2411.08364 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -437,7 +442,7 @@ theorem natFloor_div_two_pi_le_ncard_odd_pi {θ : ℝ → ℝ} {a b : ℝ} (hab 
   have hS_inj : ∀ j ∈ Finset.range (N - 1), ∃ t ∈ S, θ t = y j := fun j hj ↦
     h_cross (y j) (hy_mem j hj) (hy_exp j)
   choose t_fn htS htθ using hS_inj
-  let T_set : Finset ℝ := (Finset.range (N - 1)).attach.image fun j ↦ t_fn j.1 j.2
+  let T_set : Finset ℝ := (Finset.range (N - 1)).attach.image fun j ↦ t_fn j.val j.property
   have hT_sub : (T_set : Set ℝ) ⊆ S := by
     rintro x hx
     rw [Finset.mem_coe, Finset.mem_image] at hx

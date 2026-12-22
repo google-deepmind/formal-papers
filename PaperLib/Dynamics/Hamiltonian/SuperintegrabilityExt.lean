@@ -17,6 +17,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 import TauCeti.Geometry.Manifold.RegularValue.Rank
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # Superintegrable Hamiltonian Systems and Sundman Conformal Multipliers
@@ -153,7 +154,10 @@ theorem hamiltonianVectorField_mem_ker_of_isFirstIntegral
   rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
   refine funext fun a ↦ ?_
   change (mfderiv I 𝓘(ℝ, τ → ℝ) K x (σ.hamiltonianVectorField H x)) a = 0
-  rw [← mvfderiv_apply_eq_mfderiv_apply]
+  have hmv := mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := I) K x
+    (σ.hamiltonianVectorField H x)
+  rw [NormedSpace.fromTangentSpace_apply] at hmv
+  rw [← hmv]
   have hp : mvfderiv I (K · a) x (σ.hamiltonianVectorField H x) = 0 := by
     by_cases hinv : (σ.flat x).IsInvertible
     · have hflat : σ.flat x (σ.hamiltonianVectorField (K · a) x) = mvfderiv I (K · a) x := by
@@ -281,13 +285,13 @@ variable (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 /-- The standard symplectic form restricted to an open subset `Ω` of the phase space `V × V`. -/
 noncomputable def stdSymplecticFormOn (Ω : TopologicalSpace.Opens (V × V)) :
     TauCeti.SmoothTwoForm 𝓘(ℝ, V × V) Ω :=
-  TauCeti.SmoothForm.mpullback (Subtype.val : Ω → V × V) contMDiff_subtype_val
+  TauCeti.SmoothForm.mpullback (Subtype.val : Ω → V × V) contMDiff_subtypeVal
     (TauCeti.stdSymplecticForm (V := V)).constSmooth
 
 /-- Definitional equation for `Dynamics.stdSymplecticFormOn`. -/
 theorem stdSymplecticFormOn_def (Ω : TopologicalSpace.Opens (V × V)) :
     stdSymplecticFormOn V Ω =
-      TauCeti.SmoothForm.mpullback (Subtype.val : Ω → V × V) contMDiff_subtype_val
+      TauCeti.SmoothForm.mpullback (Subtype.val : Ω → V × V) contMDiff_subtypeVal
         (TauCeti.stdSymplecticForm (V := V)).constSmooth :=
   rfl
 
@@ -295,7 +299,7 @@ theorem stdSymplecticFormOn_def (Ω : TopologicalSpace.Opens (V × V)) :
 @[simp]
 theorem stdSymplecticFormOn_apply (Ω : TopologicalSpace.Opens (V × V)) (x : Ω)
     (v w : TangentSpace 𝓘(ℝ, V × V) x) :
-    (stdSymplecticFormOn V Ω).1 x ![v, w] =
+    (stdSymplecticFormOn V Ω).val x ![v, w] =
       ⟪(NormedSpace.fromTangentSpace (𝕜 := ℝ) (x : V × V)
           (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, V × V)) x v)).1,
         (NormedSpace.fromTangentSpace (𝕜 := ℝ) (x : V × V)
@@ -307,8 +311,8 @@ theorem stdSymplecticFormOn_apply (Ω : TopologicalSpace.Opens (V × V)) (x : Ω
   rw [← TauCeti.SmoothBundleForm.eval₂_apply, stdSymplecticFormOn_def,
     TauCeti.SmoothForm.eval₂_mpullback,
     TauCeti.SymplecticForm.eval₂_constSmooth_mfderiv_eq,
-    TauCeti.stdSymplecticForm_apply, mvfderiv_apply_eq_mfderiv_apply,
-    mvfderiv_apply_eq_mfderiv_apply, TauCeti.Manifold.mfderiv_subtype_val]
+    TauCeti.stdSymplecticForm_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, TauCeti.Manifold.mfderiv_subtype_val]
   rfl
 
 /-- The standard symplectic form on an open subset `Ω ⊆ V × V` is fiberwise nondegenerate. -/
@@ -326,9 +330,9 @@ theorem isSymplectic_stdSymplecticFormOn (Ω : TopologicalSpace.Opens (V × V)) 
 /-- Coordinate Poisson-bracket formula on an open phase-space domain `Ω ⊆ V × V`. -/
 theorem stdSymplecticFormOn_poissonBracket {Ω : TopologicalSpace.Opens (V × V)}
     {F G : Ω → ℝ} {F₀ G₀ : V × V → ℝ} {x : Ω} {a b c d : V}
-    (hF_eq : ∀ y : Ω, F y = F₀ y.1) (hG_eq : ∀ y : Ω, G y = G₀ y.1)
-    (hF : HasFDerivAt F₀ ((innerSL ℝ a).coprod (innerSL ℝ b)) x.1)
-    (hG : HasFDerivAt G₀ ((innerSL ℝ c).coprod (innerSL ℝ d)) x.1) :
+    (hF_eq : ∀ y : Ω, F y = F₀ y.val) (hG_eq : ∀ y : Ω, G y = G₀ y.val)
+    (hF : HasFDerivAt F₀ ((innerSL ℝ a).coprod (innerSL ℝ b)) x.val)
+    (hG : HasFDerivAt G₀ ((innerSL ℝ c).coprod (innerSL ℝ d)) x.val) :
     (stdSymplecticFormOn V Ω).poissonBracket F G x = ⟪a, d⟫_ℝ - ⟪b, c⟫_ℝ := by
   have hFfun : F = F₀ ∘ Subtype.val := funext hF_eq
   have hGfun : G = G₀ ∘ Subtype.val := funext hG_eq
@@ -339,7 +343,7 @@ theorem stdSymplecticFormOn_poissonBracket {Ω : TopologicalSpace.Opens (V × V)
     exact (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, V × V)) x).surjective
   have hcomp := (isNondegenerate_stdSymplecticFormOn V Ω).poissonBracket_comp
     (TauCeti.SymplecticForm.isNondegenerate_constSmooth (TauCeti.stdSymplecticForm (V := V)))
-    contMDiff_subtype_val (stdSymplecticFormOn_def V Ω).symm hsurj
+    contMDiff_subtypeVal (stdSymplecticFormOn_def V Ω).symm hsurj
     hF.differentiableAt.mdifferentiableAt hG.differentiableAt.mdifferentiableAt
   rw [hcomp, TauCeti.SymplecticForm.poissonBracket_constSmooth]
   exact TauCeti.stdSymplecticForm_poissonBracket hF hG
@@ -682,8 +686,10 @@ theorem isRegularPoint_iff_wedgeOneForms_ne_zero {k : ℕ} {F : M → Fin k → 
       TauCeti.mextDeriv (TauCeti.RoughForm.ofFunction I (F · i)) x ![v j] =
         mfderiv I 𝓘(ℝ, Fin k → ℝ) F x (v j) i := by
     intro v i j
-    rw [TauCeti.mextDeriv_ofFunction_apply, ← mvfderiv_apply_eq_mfderiv_apply,
-      ← mvfderiv_apply_eq_mfderiv_apply]
+    have h1 := mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := I) (F · i) x (v j)
+    have h2 := mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := I) F x (v j)
+    rw [NormedSpace.fromTangentSpace_apply] at h1 h2
+    rw [TauCeti.mextDeriv_ofFunction_apply, ← h1, ← h2]
     exact DFunLike.congr_fun (TauCeti.mvfderiv_apply hF i) (v j)
   constructor
   · intro hsurj hzero
@@ -728,7 +734,7 @@ theorem wedgeOneForms_eq_zero_of_last_eq_sum (k : ℕ)
   have hrow : M₀ (Fin.last k) = ∑ i : Fin k, c i • M₀ i.castSucc := by
     ext j
     simp only [M₀, Matrix.of_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, h,
-      ContinuousAlternatingMap.sum_apply, ContinuousAlternatingMap.smul_apply]
+      sum_apply, smul_apply]
   change M₀.det = 0
   let c' : Fin (k + 1) → ℝ := Fin.lastCases 0 c
   have hsum : (∑ i : Fin (k + 1), c' i • M₀ i) = M₀ (Fin.last k) := by
@@ -837,7 +843,7 @@ at some point `z₀ ∈ C a`. Then the regular points of `F := F₀|_Ω` are den
 theorem dense_setOf_isRegularPoint_of_analytic
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {k : ℕ} (Ω : TopologicalSpace.Opens E) (F₀ : E → Fin k → ℝ)
-    (hF₀ : ContDiffOn ℝ ω F₀ Ω) (F : Ω → Fin k → ℝ) (hF : ∀ z : Ω, F z = F₀ z.1)
+    (hF₀ : ContDiffOn ℝ ω F₀ Ω) (F : Ω → Fin k → ℝ) (hF : ∀ z : Ω, F z = F₀ z.val)
     (w : Fin k → E) {ι : Type*} (C : ι → Set E)
     (hC_open : ∀ a, IsOpen (C a)) (hC_conn : ∀ a, IsPreconnected (C a))
     (hC_sub : ∀ a, C a ⊆ Ω) (hC_cov : (Ω : Set E) ⊆ ⋃ a, C a)
@@ -865,31 +871,31 @@ theorem dense_setOf_isRegularPoint_of_analytic
     refine Finset.analyticAt_fun_sum Finset.univ fun σ _ ↦ ?_
     exact (analyticAt_const (𝕜 := ℝ)).mul
       (Finset.analyticAt_fun_prod Finset.univ fun i _ ↦ hentry (σ i) i z hz)
-  have hsub : {z : Ω | g z.1 ≠ 0} ⊆
+  have hsub : {z : Ω | g z.val ≠ 0} ⊆
       {z : Ω | TauCeti.IsRegularPoint 𝓘(ℝ, E) 𝓘(ℝ, Fin k → ℝ) F z} := by
     intro z hz
     rw [Set.mem_ofPred_eq, TauCeti.isRegularPoint_iff]
     have hFfun : F = F₀ ∘ Subtype.val := funext hF
-    have hF₀d : DifferentiableAt ℝ F₀ z.1 := (han z.1 z.2).differentiableAt
+    have hF₀d : DifferentiableAt ℝ F₀ z.val := (han z.val z.property).differentiableAt
     have hcomp : (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, Fin k → ℝ) F z : TangentSpace 𝓘(ℝ, E) z → Fin k → ℝ) =
-        (NormedSpace.fromTangentSpace (𝕜 := ℝ) (F₀ z.1)).symm ∘
-          (fderiv ℝ F₀ z.1) ∘ (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, E)) z) := by
+        (NormedSpace.fromTangentSpace (𝕜 := ℝ) (F₀ z.val)).symm ∘
+          (fderiv ℝ F₀ z.val) ∘ (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, E)) z) := by
       ext v
       rw [hFfun, mfderiv_comp z hF₀d.mdifferentiableAt
-        ((contMDiff_subtype_val (n := ∞)).mdifferentiableAt (by simp)),
+        ((contMDiff_subtypeVal (n := ∞)).mdifferentiableAt (by simp)),
         TauCeti.Manifold.mfderiv_subtype_val, mfderiv_eq_fderiv]
       rfl
     rw [hcomp]
-    exact (NormedSpace.fromTangentSpace (𝕜 := ℝ) (F₀ z.1)).symm.surjective.comp
-      ((surjective_of_det_ne_zero (fderiv ℝ F₀ z.1) w hz).comp
+    exact (NormedSpace.fromTangentSpace (𝕜 := ℝ) (F₀ z.val)).symm.surjective.comp
+      ((surjective_of_det_ne_zero (fderiv ℝ F₀ z.val) w hz).comp
         (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, E)) z).surjective)
   refine Dense.mono hsub ?_
   rw [dense_iff_inter_open]
   intro U hU ⟨z₁, hz₁⟩
-  obtain ⟨a, ha⟩ := Set.mem_iUnion.1 (hC_cov z₁.2)
+  obtain ⟨a, ha⟩ := Set.mem_iUnion.1 (hC_cov z₁.property)
   let V : Set E := Subtype.val '' U
   have hV_open : IsOpen V := Ω.isOpen.isOpenEmbedding_subtypeVal.isOpenMap U hU
-  have hVC_ne : (V ∩ C a).Nonempty := ⟨z₁.1, ⟨z₁, hz₁, rfl⟩, ha⟩
+  have hVC_ne : (V ∩ C a).Nonempty := ⟨z₁.val, ⟨z₁, hz₁, rfl⟩, ha⟩
   by_contra hdisj
   rw [Set.not_nonempty_iff_eq_empty] at hdisj
   have hg_zero_VC : ∀ x ∈ V ∩ C a, g x = 0 := by

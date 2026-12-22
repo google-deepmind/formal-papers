@@ -193,7 +193,7 @@ private lemma skeletonBaseTripleToSkeletonTriple'_inner (n : ℕ) :
       skeletonBasePairToSkeletonPair C n := by
   refine MorphismProperty.Arrow.Hom.ext ?_ ?_
   · ext x
-    exact Subtype.ext (congrArg (fun g ↦ (g x).1) (skeletonBasePairToSkeletonPair_snd C n)).symm
+    exact Subtype.ext (congrArg (fun g ↦ (g x).val) (skeletonBasePairToSkeletonPair_snd C n)).symm
   · ext x
     exact (congrArg (fun g ↦ g x) (skeletonBasePairToSkeletonPair_fst C n)).symm
 
@@ -215,8 +215,8 @@ private lemma skeletonPairKroneckerIso_hom_comp_d (n : ℕ) :
     skeletonPairKroneckerIso_hom_apply, cellularChainComplex_d]
   simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
   rw [cellularDifferential_eq_singularHomologyδ]
-  have hnat := TopTriple.singularCohomologyδ_naturality (skeletonBaseTriple C n)
-    (ModuleCat.of R R) M (skeletonBaseTripleToSkeletonTriple' C n) n (n + 1) rfl
+  have hnat := TopTriple.singularCohomologyδ_naturality (R := ModuleCat.of R R) (k := R) (M := M)
+    (skeletonBaseTripleToSkeletonTriple' C n) n (n + 1) rfl
   rw [skeletonBaseTripleToSkeletonTriple'_outer, TopPair.singularCohomologyMap_id,
     skeletonBaseTripleToSkeletonTriple'_inner] at hnat
   have hnat_α :

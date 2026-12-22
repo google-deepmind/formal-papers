@@ -29,6 +29,11 @@ coordinates and partial superderivations.
   `DifferentialGraded.bvAnti`, `DifferentialGraded.bvDerivCoord`,
   `DifferentialGraded.bvDerivAnti`:
   Darboux superderivations and unified coordinate/antifield evaluators.
+
+## References
+
+* Andrey Losev, Dmitrii Sheptunov, Xin Geng, *On induced L-infinity action of diffeomorphisms on
+  Cochains*, arXiv:2406.17922 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -55,7 +60,7 @@ private theorem semiFreeGrading_induction (ι₀ ι₁ : Type*)
   obtain ⟨t, rfl⟩ := Submodule.toBaseChange_surjective' _ _ ha
   clear ha
   induction t using TensorProduct.inductionOn with
-  | tmul p w => rw [Submodule.coe_toBaseChange_tmul]; exact htmul p w.1 w.2
+  | tmul p w => rw [Submodule.coe_toBaseChange_tmul]; exact htmul p w.val w.property
   | add _ _ hx hy => rw [map_add, Submodule.coe_add]; exact hadd _ _ hx hy
 
 /-- Even partial superderivation `∂ / ∂x_i` (`ZMod 2`-degree `0`) on `SemiFreeAlgebra R α β`
@@ -96,7 +101,7 @@ theorem evenPDeriv_oddGen (i : α) (j : β) :
 theorem isSuperderivation_evenPDeriv (i : α) :
     IsSuperderivation (semiFreeGrading R α β) 0 (evenPDeriv i) := by
   rw [isSuperderivation_iff]
-  refine ⟨TauCeti.LinearMap.isHomogeneous_def.mpr fun k x hx ↦ ?_, fun k x hx y ↦ ?_⟩
+  refine ⟨LinearMap.isHomogeneous_def.mpr fun k x hx ↦ ?_, fun k x hx y ↦ ?_⟩
   · refine semiFreeGrading_induction α β (fun z ↦ evenPDeriv i z ∈ semiFreeGrading R α β (k + 0))
       (fun p w hw ↦ ?_) (fun _ _ hx₁ hx₂ ↦ by rw [map_add]; exact add_mem hx₁ hx₂) hx
     rw [evenPDeriv_tmul, add_zero]
@@ -121,25 +126,27 @@ theorem evenPDeriv_comm (i₁ i₂ : α) (x : SemiFreeAlgebra R α β) :
   | add _ _ hx₁ hx₂ => simp only [map_add, hx₁, hx₂]
 
 /-- Odd partial superderivation `∂ / ∂θ_j` (`ZMod 2`-degree `1`) on `SemiFreeAlgebra R α β`
-acting on the exterior tensor factor via left interior contraction against `Finsupp.lapply j`. -/
+acting on the exterior tensor factor via left interior contraction against
+`FunLike.evalLinearMap R (β →₀ R) j`. -/
 noncomputable def oddPDeriv (j : β) :
     SemiFreeAlgebra R α β →ₗ[R] SemiFreeAlgebra R α β :=
   TensorProduct.map LinearMap.id
-    (CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R (β →₀ R))) (Finsupp.lapply j))
+    (CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R (β →₀ R)))
+      (FunLike.evalLinearMap R (β →₀ R) j))
 
 /-- Definitional formula for `oddPDeriv`. -/
 theorem oddPDeriv_def (j : β) :
     oddPDeriv (R := R) (α := α) j =
       TensorProduct.map LinearMap.id
         (CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R (β →₀ R)))
-          (Finsupp.lapply j)) := rfl
+          (FunLike.evalLinearMap R (β →₀ R) j)) := rfl
 
 /-- Evaluation of `oddPDeriv j` on a pure tensor `p ⊗ₜ w`. -/
 @[simp, grind =]
 theorem oddPDeriv_tmul (j : β) (p : MvPolynomial α R) (w : ExteriorAlgebra R (β →₀ R)) :
     oddPDeriv j (p ⊗ₜ[R] w) =
       p ⊗ₜ[R] CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R (β →₀ R)))
-        (Finsupp.lapply j) w := rfl
+        (FunLike.evalLinearMap R (β →₀ R) j) w := rfl
 
 /-- `oddPDeriv j` kills every even generator `evenGen i`. -/
 @[simp, grind =]
@@ -152,7 +159,7 @@ theorem oddPDeriv_evenGen (j : β) (i : α) :
 theorem oddPDeriv_oddGen_self (j : β) :
     oddPDeriv (R := R) (α := α) j (oddGen j) = 1 := by
   rw [oddGen_def, oddPDeriv_tmul,
-    CliffordAlgebra.contractLeft_ι (0 : QuadraticForm R (β →₀ R)), Finsupp.lapply_apply,
+    CliffordAlgebra.contractLeft_ι (0 : QuadraticForm R (β →₀ R)), FunLike.evalLinearMap_apply,
     Finsupp.single_eq_same, map_one]; rfl
 
 /-- `oddPDeriv j` kills `oddGen j'` whenever `j' ≠ j`. -/
@@ -160,14 +167,14 @@ theorem oddPDeriv_oddGen_self (j : β) :
 theorem oddPDeriv_oddGen_of_ne {j j' : β} (h : j' ≠ j) :
     oddPDeriv (R := R) (α := α) j (oddGen j') = 0 := by
   rw [oddGen_def, oddPDeriv_tmul,
-    CliffordAlgebra.contractLeft_ι (0 : QuadraticForm R (β →₀ R)), Finsupp.lapply_apply,
+    CliffordAlgebra.contractLeft_ι (0 : QuadraticForm R (β →₀ R)), FunLike.evalLinearMap_apply,
     Finsupp.single_eq_of_ne h.symm, map_zero, TensorProduct.tmul_zero]
 
 /-- `oddPDeriv j` is an odd (`ZMod 2`-degree `1`) superderivation on `SemiFreeAlgebra R α β`. -/
 theorem isSuperderivation_oddPDeriv (j : β) :
     IsSuperderivation (semiFreeGrading R α β) 1 (oddPDeriv j) := by
   rw [isSuperderivation_iff]
-  refine ⟨TauCeti.LinearMap.isHomogeneous_def.mpr fun k x hx ↦ ?_, fun k x hx y ↦ ?_⟩
+  refine ⟨LinearMap.isHomogeneous_def.mpr fun k x hx ↦ ?_, fun k x hx y ↦ ?_⟩
   · refine semiFreeGrading_induction α β (fun z ↦ oddPDeriv j z ∈ semiFreeGrading R α β (k + 1))
       (fun p _ hw ↦ tmul_mem_semiFreeGrading R α β p
         ((isSuperderivation_contractLeft _).map_mem hw))

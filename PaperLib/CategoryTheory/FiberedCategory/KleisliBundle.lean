@@ -89,6 +89,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 * S. Mac Lane, *Categories for the Working Mathematician*, 2nd ed., Graduate Texts in
   Mathematics, vol. 5, Springer-Verlag, New York, 1998, Ch. VI, ISBN 978-0-387-98403-2,
   doi:10.1007/978-1-4757-4721-8, MR1712872.
+* Daniel Romero Schellhorn, Till Mossakowski, Björn Gehrke, *NeSyCat Torch: A Differentiable
+  Tensor Implementation of Categorical Semantics for Neurosymbolic Learning*, arXiv:2606.19279
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

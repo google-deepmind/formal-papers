@@ -4,6 +4,7 @@ public import PaperLib.NumberTheory.QuadraticOrder.SingularPrime.Defs
 public import TauCeti.NumberTheory.NumberField.Global.Orders.IntAddMulOrder
 
 import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.OrderOfConductor
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 import TauCeti.RingTheory.Norm.Quadratic
 
@@ -97,7 +98,7 @@ theorem mem_singularPrime_iff (hK : Module.finrank ℚ K = 2) {f p : ℕ} [NeZer
   constructor
   · rintro ⟨u, hu, v, hv, rfl⟩
     obtain ⟨w, rfl⟩ := Ideal.mem_span_singleton.mp hu
-    obtain ⟨a, y₁, hw⟩ := mem_intAddMulOrder.mp w.2
+    obtain ⟨a, y₁, hw⟩ := mem_intAddMulOrder.mp w.property
     obtain ⟨y₂, hv'⟩ := (mem_conductorContraction_intAddMulOrder_iff hK).mp hv
     exact ⟨a, (p : 𝓞 K) * y₁ + y₂, by push_cast; rw [hw, hv']; ring⟩
   · rintro ⟨a, y, hxy⟩
@@ -130,7 +131,7 @@ private theorem ker_singularPrimeResidueHom (hK : Module.finrank ℚ K = 2) {f p
     (hp : p ∣ f) :
     RingHom.ker (singularPrimeResidueHom (K := K) hp) = singularPrime K f p := by
   ext x
-  obtain ⟨a, y, hx⟩ := mem_intAddMulOrder.mp x.2
+  obtain ⟨a, y, hx⟩ := mem_intAddMulOrder.mp x.property
   rw [RingHom.mem_ker, singularPrimeResidueHom_apply hp hx, ZMod.intCast_zmod_eq_zero_iff_dvd,
     mem_singularPrime_iff hK]
   refine ⟨fun ⟨c, hc⟩ ↦ ⟨c, y, by rw [hc] at hx; push_cast at hx ⊢; exact hx⟩, fun ⟨c, z, hcz⟩ ↦ ?_⟩
@@ -221,7 +222,7 @@ theorem conductorContraction_le_of_natCast_mem_isPrime (hK : Module.finrank ℚ 
   set wK : K := (m : K) * (Algebra.trace ℤ (𝓞 K) y : K) * (z : K) -
     (p : K) * (m : K) ^ 2 * (Algebra.norm ℤ y : K)
   have hw_mem : wK ∈ (intAddMulOrder K f).toSubalgebra :=
-    sub_mem (mul_mem (mul_mem (natCast_mem _ m) (intCast_mem _ _)) z.2)
+    sub_mem (mul_mem (mul_mem (natCast_mem _ m) (intCast_mem _ _)) z.property)
       (mul_mem (mul_mem (natCast_mem _ p) (pow_mem (natCast_mem _ m) 2)) (intCast_mem _ _))
   have hz_sq : z ^ 2 = (p : (intAddMulOrder K f).toSubalgebra) * ⟨wK, hw_mem⟩ := by
     apply Subtype.ext

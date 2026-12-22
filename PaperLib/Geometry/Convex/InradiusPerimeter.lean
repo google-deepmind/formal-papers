@@ -2,10 +2,10 @@ module
 
 public import PaperLib.Geometry.Convex.Epigraph.Inradius
 public import PaperLib.Geometry.Convex.JohnUniqueness
-public import PaperLib.Geometry.ConvexBoundary.ConvexPerimeter
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Affine.Isometry
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+public import TauCeti.Analysis.BoundedVariation.Perimeter
 
 import PaperLib.Geometry.Convex.HausdorffSymmDiff
 import PaperLib.Geometry.Convex.HausdorffVolume
@@ -24,6 +24,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Topology.MetricSpace.HausdorffDimension
 import TauCeti.Analysis.BoundedVariation.Ball
 import TauCeti.Analysis.BoundedVariation.Convex
+import TauCeti.Analysis.BoundedVariation.ParallelVolume
 
 /-!
 # Axis-Aligned Ellipsoids, Inradius–Perimeter Inequality, and Slab Width Bounds
@@ -76,6 +77,12 @@ inradius–diameter triangle area inequality:
   `Convex.volume_real_le_inradius_mul_diam_rpow`
 - `Convex.exists_slab_width_le_finrank_succ_mul_inradius`,
   `Convex.inradius_mul_diam_div_two_le_volume_real_finTwo`
+
+## References
+
+* Michiel van den Berg, Andrea Malchiodi, *On some variational problems involving capacity,
+  torsional rigidity, perimeter and measure*, arXiv:2109.04915 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -257,7 +264,7 @@ private lemma det_diagLinearEquiv {d : ℕ} {a : Fin d → ℝ} (ha : ∀ i, 0 <
         Matrix.diagonal a := by
     ext i j
     simp only [b, LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis_repr_apply,
-      OrthonormalBasis.coe_toBasis, EuclideanSpace.basisFun_repr, LinearEquiv.coe_coe,
+      OrthonormalBasis.coe_toBasis, EuclideanSpace.basisFun_repr, LinearEquiv.coe_toLinearMap,
       diagLinearEquiv_apply, EuclideanSpace.basisFun_apply, PiLp.single_apply,
       Matrix.diagonal_apply]
     split_ifs <;> simp
@@ -828,10 +835,10 @@ private lemma exists_sphere_net {d : ℕ} [NeZero d] {ε : ℝ} (hε : 0 < ε) :
   let E := EuclideanSpace ℝ (Fin d)
   let S : Set E := Metric.sphere (0 : E) 1
   obtain ⟨t, hcov⟩ := (isCompact_sphere (0 : E) 1).elim_finite_subcover
-    (fun u : S ↦ Metric.ball u.1 ε) (fun _ ↦ isOpen_ball)
+    (fun u : S ↦ Metric.ball u.val ε) (fun _ ↦ isOpen_ball)
     (fun x hx ↦ Set.mem_iUnion.2 ⟨⟨x, hx⟩, Metric.mem_ball_self hε⟩)
   let e : Fin t.card ≃ t := t.equivFin.symm
-  let ν : Fin t.card → E := fun j ↦ (e j).1.1
+  let ν : Fin t.card → E := fun j ↦ (e j).val.val
   have ht_ne : t.Nonempty := by
     have he₀ : EuclideanSpace.single (0 : Fin d) (1 : ℝ) ∈ S := by
       rw [Metric.mem_sphere, dist_zero_right, EuclideanSpace.norm_eq]; simp
@@ -840,7 +847,7 @@ private lemma exists_sphere_net {d : ℕ} [NeZero d] {ε : ℝ} (hε : 0 < ε) :
   refine ⟨t.card, ν, ht_ne.card_pos,
     Subtype.coe_injective.comp (Subtype.coe_injective.comp e.injective),
     fun j ↦ ?_, fun u hu ↦ ?_⟩
-  · have hj : (e j).1.1 ∈ Metric.sphere (0 : E) 1 := (e j).1.2
+  · have hj : (e j).val.val ∈ Metric.sphere (0 : E) 1 := (e j).val.property
     rwa [Metric.mem_sphere, dist_zero_right] at hj
   · obtain ⟨v, hv, huv⟩ := Set.mem_iUnion₂.1 (hcov (by simpa [S] using hu))
     exact ⟨e.symm ⟨v, hv⟩, by simpa [ν, dist_eq_norm] using huv⟩
@@ -1092,8 +1099,12 @@ private lemma volume_real_le_mul_perimeter_of_ball {d : ℕ} [NeZero d]
     have hper_tK : TauCeti.perimeter volume ⊤ (t • K) =
         ENNReal.ofReal (t ^ (d - 1)) * TauCeti.perimeter volume ⊤ Ω := by
       rw [TauCeti.perimeter_congr_ae (ae_restrict_of_ae htΩ_ae),
-        (hconv.smul t).perimeter_eq_euclideanHausdorffMeasure_frontier (hopen.smul₀ ht_pos.ne'),
-        hconv.perimeter_eq_euclideanHausdorffMeasure_frontier hopen, finrank_euclideanSpace_fin,
+        (hconv.smul t).perimeter_eq_euclideanHausdorffMeasure_frontier hbdd_tΩ
+          (by rw [(hopen.smul₀ ht_pos.ne').interior_eq]
+              exact ⟨t • hne.some, Set.smul_mem_smul_set hne.some_mem⟩),
+        hconv.perimeter_eq_euclideanHausdorffMeasure_frontier hbdd
+          (by rw [hopen.interior_eq]; exact hne),
+        finrank_euclideanSpace_fin,
         hfront_smul, Measure.euclideanHausdorffMeasure_smul₀ (d - 1) ht_pos.ne' (frontier Ω),
         ENNReal.smul_def, smul_eq_mul, ENNReal.coe_pow, show (‖t‖₊ : ℝ≥0∞) = ENNReal.ofReal t by
           rw [ENNReal.ofReal_eq_coe_nnreal ht_pos.le]; congr 1; exact Real.nnNorm_of_nonneg
@@ -1108,7 +1119,8 @@ private lemma volume_real_le_mul_perimeter_of_ball {d : ℕ} [NeZero d]
         _ = ENNReal.ofReal (t * r) * TauCeti.perimeter volume ⊤ Q := by
               rw [← Finset.mul_sum,
                 ← measure_iUnion_fin_eq_sum_of_inter_null _ F hF_meas hF_inter,
-                ← hfront_Q, hQ_conv.perimeter_eq_euclideanHausdorffMeasure_frontier hQ_open,
+                ← hfront_Q, hQ_conv.perimeter_eq_euclideanHausdorffMeasure_frontier
+                  (hbdd_tΩ.subset hQ_sub_tΩ) (by rw [hQ_open.interior_eq]; exact hne.mono hΩQ),
                 finrank_euclideanSpace_fin]
         _ ≤ ENNReal.ofReal (t * r) * TauCeti.perimeter volume ⊤ (t • K) := by
               gcongr; exact hQ_conv.perimeter_le_of_subset (hQP.trans hP_sub)
@@ -1160,8 +1172,11 @@ theorem volume_real_le_inradius_mul_perimeter {d : ℕ} [NeZero d]
   have hΩ₀_eq : Ω₀ = (Homeomorph.addLeft (-x₀)) '' Ω := by
     ext y; simp [Ω₀, Set.mem_vadd_set_iff_neg_vadd_mem]
   have hper : TauCeti.perimeter volume ⊤ Ω₀ = TauCeti.perimeter volume ⊤ Ω := by
-    rw [hΩ₀_conv.perimeter_eq_euclideanHausdorffMeasure_frontier hΩ₀_open,
-      hconv.perimeter_eq_euclideanHausdorffMeasure_frontier hopen,
+    rw [hΩ₀_conv.perimeter_eq_euclideanHausdorffMeasure_frontier (hbdd.vadd (-x₀))
+        (by rw [hΩ₀_open.interior_eq]
+            exact ⟨(-x₀) +ᵥ hne.some, Set.vadd_mem_vadd_set hne.some_mem⟩),
+      hconv.perimeter_eq_euclideanHausdorffMeasure_frontier hbdd
+        (by rw [hopen.interior_eq]; exact hne),
       hΩ₀_eq, ← (Homeomorph.addLeft (-x₀)).image_frontier Ω]
     exact (isometry_add_left (-x₀)).euclideanHausdorffMeasure_image (frontier Ω)
   have hineq := volume_real_le_mul_perimeter_of_ball hΩ₀_open (hbdd.vadd (-x₀)) hΩ₀_conv

@@ -4,6 +4,8 @@ public import PaperLib.Optimization.SumOfSquares.HessianForm
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 import Mathlib.Algebra.MvPolynomial.Funext
+import TauCeti.Algebra.MvPolynomial.Rename
+import TauCeti.Algebra.Ring.Semireal
 
 /-!
 # Linear Substitution Covariance, Reznick's Zero-Translation, and Coordinate Reduction
@@ -28,8 +30,7 @@ eliminating variables along nonzero zeroes:
    globally convex and vanishes at `z`, then `eval (x + t • z) p = eval x p` for all `x` and `t`
    (`eval_add_smul_eq_of_convexOn_of_isHomogeneous`).
 4. **Coordinate reduction via zeroes**: `Fin.castSucc` renaming equivalences
-   (`isHomogeneous_rename_castSucc_iff`, `isSumSq_rename_castSucc_iff`,
-   `convexOn_rename_castSucc_iff`, `isSOSConvex_rename_castSucc_iff`), the general invertible
+   (`convexOn_rename_castSucc_iff`, `isSOSConvex_rename_castSucc_iff`), the general invertible
    reduction `exists_rename_castSucc_of_eval_eq_zero_of_linearEquiv`, the existential reduction
    `exists_linearEquiv_rename_castSucc_of_eval_eq_zero`, and `[Nontrivial]` `Fin 3`/`Fin 2`
    witnesses.
@@ -56,15 +57,18 @@ eliminating variables along nonzero zeroes:
   `Optimization.SumOfSquares.convexOn_linearSubstOfLinearEquiv_iff`,
   `Optimization.SumOfSquares.isSOSConvex_linearSubstOfLinearEquiv_iff`.
 * `Optimization.SumOfSquares.eval_add_smul_eq_of_convexOn_of_isHomogeneous`.
-* `Optimization.SumOfSquares.isHomogeneous_rename_castSucc_iff`,
-  `Optimization.SumOfSquares.isSumSq_rename_castSucc_iff`,
-  `Optimization.SumOfSquares.convexOn_rename_castSucc_iff`,
+* `Optimization.SumOfSquares.convexOn_rename_castSucc_iff`,
   `Optimization.SumOfSquares.isSOSConvex_rename_castSucc_iff`,
   `Optimization.SumOfSquares.exists_rename_castSucc_of_eval_eq_zero_of_linearEquiv`,
   `Optimization.SumOfSquares.exists_linearEquiv_rename_castSucc_of_eval_eq_zero`.
 * `Optimization.SumOfSquares.zero_reduction_quartic_fin_three_witness`,
   `Optimization.SumOfSquares.not_convexOn_not_isSOSConvex_linearSubstOfLinearEquiv_neg_X_zero_sq`,
   `Optimization.SumOfSquares.not_zeroTranslation_nonconvex_quad_witness`.
+
+## References
+
+* Amir Ali Ahmadi, Grigoriy Blekherman, Pablo A. Parrilo, *Convex Ternary Quartics Are
+  SOS-Convex*, arXiv:2404.14440 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -350,14 +354,6 @@ open MvPolynomial
 
 section HessianCovarianceAndPreservation
 
-private lemma isSumSq_map {A B : Type*} [NonAssocSemiring A] [NonAssocSemiring B] (f : A →+* B)
-    {x : A} (hx : IsSumSq x) : IsSumSq (f x) := by
-  induction hx with
-  | zero => simp
-  | sq_add a _ ih =>
-    rw [map_add, map_mul]
-    exact IsSumSq.sq_add (f a) ih
-
 variable {σ τ R : Type*}
 
 /-- **Hessian Matrix Chain Rule**: for any `A : Matrix σ τ ℝ` and `p : MvPolynomial σ ℝ`,
@@ -423,7 +419,7 @@ theorem eval_hessianForm_linearSubstOfLinearEquiv [Fintype σ]
 theorem IsSumSq.linearSubstRect [Fintype τ] [CommSemiring R] {A : Matrix σ τ R}
     {p : MvPolynomial σ R} (hp : IsSumSq p) :
     IsSumSq (MvPolynomial.linearSubstRect A p) :=
-  isSumSq_map (MvPolynomial.linearSubstRect A).toRingHom hp
+  hp.map (MvPolynomial.linearSubstRect A)
 
 /-- Rectangular linear pullback preserves global convexity. -/
 theorem ConvexOn.linearSubstRect [Fintype τ] (A : Matrix σ τ ℝ) {p : MvPolynomial σ ℝ}
@@ -458,11 +454,9 @@ theorem isSumSq_linearSubstRectOfLinearEquiv_iff [Fintype σ] [Fintype τ] [Comm
     (T : (τ → R) ≃ₗ[R] (σ → R)) (p : MvPolynomial σ R) :
     IsSumSq (linearSubstRectOfLinearEquiv T p) ↔ IsSumSq p :=
   ⟨fun h ↦ by
-    have h' := isSumSq_map (linearSubstRectOfLinearEquiv T).symm.toRingHom h
-    change IsSumSq
-      ((linearSubstRectOfLinearEquiv T).symm (linearSubstRectOfLinearEquiv T p)) at h'
+    have h' := h.map (linearSubstRectOfLinearEquiv T).symm
     rwa [AlgEquiv.symm_apply_apply] at h',
-   fun h ↦ isSumSq_map (linearSubstRectOfLinearEquiv T).toRingHom h⟩
+   fun h ↦ h.map (linearSubstRectOfLinearEquiv T)⟩
 
 /-- Bidirectional preservation of global convexity under `linearSubstRectOfLinearEquiv`. -/
 theorem convexOn_linearSubstRectOfLinearEquiv_iff [Fintype σ] [Fintype τ]
@@ -571,30 +565,6 @@ end ReznickZeroTranslation
 /-! ### Part 4: Coordinate reduction via zeroes and witnesses -/
 
 section CoordinateReduction
-
-/-- `rename (Fin.castSucc : Fin n → Fin (n + 1))` preserves degree-`d` homogeneity
-bidirectionally. -/
-theorem isHomogeneous_rename_castSucc_iff {n d : ℕ} {R : Type*} [CommSemiring R]
-    (q : MvPolynomial (Fin n) R) :
-    (q.rename Fin.castSucc).IsHomogeneous d ↔ q.IsHomogeneous d :=
-  IsHomogeneous.rename_isHomogeneous_iff (Fin.castSucc_injective n)
-
-/-- `rename (Fin.castSucc : Fin n → Fin (n + 1))` preserves `IsSumSq` bidirectionally. -/
-theorem isSumSq_rename_castSucc_iff {n : ℕ} {R : Type*} [CommSemiring R]
-    (q : MvPolynomial (Fin n) R) :
-    IsSumSq (q.rename Fin.castSucc) ↔ IsSumSq q := by
-  constructor
-  · intro h
-    let π : MvPolynomial (Fin (n + 1)) R →ₐ[R] MvPolynomial (Fin n) R :=
-      aeval (Fin.snoc X 0)
-    have hcomp : π (q.rename Fin.castSucc) = q := by
-      rw [aeval_rename]
-      have harg : (Fin.snoc (X : Fin n → MvPolynomial (Fin n) R) 0) ∘ Fin.castSucc = X := by
-        ext i; simp
-      rw [harg, aeval_X_left, AlgHom.id_apply]
-    exact hcomp ▸ isSumSq_map π.toRingHom h
-  · intro h
-    exact isSumSq_map (rename Fin.castSucc).toRingHom h
 
 /-- `rename (Fin.castSucc : Fin n → Fin (n + 1))` preserves global convexity bidirectionally. -/
 theorem convexOn_rename_castSucc_iff {n : ℕ} (q : MvPolynomial (Fin n) ℝ) :
@@ -739,11 +709,12 @@ theorem exists_rename_castSucc_of_eval_eq_zero_of_linearEquiv {n d : ℕ}
       (fun x : Fin (n + 1) → ℝ ↦ eval x (linearSubstOfLinearEquiv T p)) :=
     (convexOn_linearSubstOfLinearEquiv_iff T p).mpr hconv
   have hq_hom : q.IsHomogeneous d :=
-    (isHomogeneous_rename_castSucc_iff q).mp (hred ▸ hTp_hom)
+    (IsHomogeneous.rename_isHomogeneous_iff (Fin.castSucc_injective n)).mp (hred ▸ hTp_hom)
   have hq_conv : ConvexOn ℝ Set.univ (fun y : Fin n → ℝ ↦ eval y q) :=
     (convexOn_rename_castSucc_iff q).mp (hred ▸ hTp_conv)
   have hq_sumsq : IsSumSq p ↔ IsSumSq q := by
-    rw [← isSumSq_linearSubstOfLinearEquiv_iff T p, hred, isSumSq_rename_castSucc_iff]
+    rw [← isSumSq_linearSubstOfLinearEquiv_iff T p, hred,
+      MvPolynomial.isSumSq_rename_iff (Fin.castSucc_injective n)]
   have hq_sos : IsSOSConvex p ↔ IsSOSConvex q := by
     rw [← isSOSConvex_linearSubstOfLinearEquiv_iff T p, hred, isSOSConvex_rename_castSucc_iff]
   exact ⟨q, hred, hn0, hq_hom, hq_conv, hq_sumsq, hq_sos⟩
@@ -860,7 +831,7 @@ theorem zero_reduction_quartic_fin_three_witness :
       (isHomogeneous_X ℝ 0).add (isHomogeneous_X ℝ 1)
     simpa only [p, one_mul, mul_one] using h1.pow 4
   have hsos : IsSOSConvex p := by
-    let A : Matrix (Fin 1) (Fin 3) ℝ := Matrix.of fun _ j ↦ if j.1 < 2 then 1 else 0
+    let A : Matrix (Fin 1) (Fin 3) ℝ := Matrix.of fun _ j ↦ if j.val < 2 then 1 else 0
     have hpull : linearSubstRect A ((X (0 : Fin 1) : MvPolynomial (Fin 1) ℝ) ^ 4) = p := by
       have hX : linearSubstRect A (X (0 : Fin 1) : MvPolynomial (Fin 1) ℝ) = X 0 + X 1 := by
         simp [A, linearSubstRect_X, Fin.sum_univ_three]

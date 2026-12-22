@@ -61,6 +61,12 @@ instability criteria:
   `ODE.isMatignonStable_fin_three_of_hopf_boundary`,
   `ODE.neg_det_of_isMatignonStable_fin_three`,
   `ODE.exists_isMatignonStable_witnesses`, `ODE.exists_not_isMatignonStable_sharpness`.
+
+## References
+
+* E. Okyere, J. Ackora-Prah, F. T. Oduro, *A Caputo based SIRS and SIS fractional order models
+  with standard incidence rate and varying population*, arXiv:1912.00504 (2019) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

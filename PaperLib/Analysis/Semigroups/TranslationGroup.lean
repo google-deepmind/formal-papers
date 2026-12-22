@@ -36,6 +36,11 @@ operator norms, nonnegative cones, and $(-\infty, 0]$-vanishing closed subspaces
   `mem_bucShiftGroup_domain_iff`, `bucShiftGroup_generator_apply`
 * `bucScaleCLM`, `norm_bucScaleCLM`, `bucNonnegCone`, `bucSupportIciZeroSubmodule`,
   `norm_eq_sSup_Ici_zero_of_mem_bucSupportIciZeroSubmodule`
+
+## References
+
+* Adolf Mirotin, *Some remarks on the solution of the cell growth equation*, arXiv:2307.03255
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -493,7 +498,8 @@ private lemma eLpNorm_comp_mul_left_real {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp :
 private lemma memLp_scale_real (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : p ≠ ∞) (c α : ℝ) (hα : 0 < α)
     (f : LpR p) : MemLp (fun x : ℝ ↦ c * (f : ℝ → ℝ) (α * x)) p volume := by
   refine (?_ : MemLp (fun x : ℝ ↦ (f : ℝ → ℝ) (α * x)) p volume).const_mul c
-  rw [memLp_iff, eLpNorm_comp_mul_left_real hp hα (Lp.aestronglyMeasurable f)]
+  rw [memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le Fact.out),
+    eLpNorm_comp_mul_left_real hp hα (Lp.aestronglyMeasurable f)]
   exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (Lp.eLpNorm_lt_top f)
 
 private lemma norm_scale_real_eq (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : p ≠ ∞) (c α : ℝ) (hα : 0 < α)
@@ -999,9 +1005,9 @@ theorem mem_bucSupportIciZeroSubmodule_iff_lt (f : BoundedUniformContinuousFun) 
 theorem isClosed_bucSupportIciZeroSubmodule :
     IsClosed (bucSupportIciZeroSubmodule : Set BoundedUniformContinuousFun) := by
   rw [show (bucSupportIciZeroSubmodule : Set BoundedUniformContinuousFun) =
-      ⋂ x : {x : ℝ // x ≤ 0}, bucEvalCLM x.1 ⁻¹' {0} by
+      ⋂ x : {x : ℝ // x ≤ 0}, bucEvalCLM x.val ⁻¹' {0} by
     ext f; simp [mem_bucSupportIciZeroSubmodule_iff]]
-  exact isClosed_iInter fun x ↦ isClosed_singleton.preimage (bucEvalCLM x.1).continuous
+  exact isClosed_iInter fun x ↦ isClosed_singleton.preimage (bucEvalCLM x.val).continuous
 
 /-- Every `f ∈ bucSupportIciZeroSubmodule` satisfies `f.val 0 = 0`. -/
 theorem apply_zero_of_mem_bucSupportIciZeroSubmodule {f : BoundedUniformContinuousFun}

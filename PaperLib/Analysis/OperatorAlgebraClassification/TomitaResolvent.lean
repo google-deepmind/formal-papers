@@ -154,24 +154,24 @@ theorem sakai_radon_nikodym_unit {M : VonNeumannAlgebra H} (Ω : H)
         _ = 1 := by rw [hst, one_smul]
   have hfin (F : Finset Msa) :
       (CWOT ∩ {A : H →WOT[ℂ] H | ∀ y ∈ F,
-        (⟪Ω, (ContinuousLinearMapWOT.toCLM A * y.1) Ω⟫_ℂ).re =
-          (⟪Ω, (y.1 * x') Ω⟫_ℂ).re}).Nonempty := by
+        (⟪Ω, (ContinuousLinearMapWOT.toCLM A * y.val) Ω⟫_ℂ).re =
+          (⟪Ω, (y.val * x') Ω⟫_ℂ).re}).Nonempty := by
     let E := EuclideanSpace ℝ F
     let ψ : (H →WOT[ℂ] H) → E := fun A ↦
-      WithLp.toLp 2 (fun y : F ↦ (⟪Ω, ContinuousLinearMapWOT.toCLM A (y.1.1 Ω)⟫_ℂ).re)
-    let v : E := WithLp.toLp 2 (fun y : F ↦ (⟪Ω, (y.1.1 * x') Ω⟫_ℂ).re)
+      WithLp.toLp 2 (fun y : F ↦ (⟪Ω, ContinuousLinearMapWOT.toCLM A (y.val.val Ω)⟫_ℂ).re)
+    let v : E := WithLp.toLp 2 (fun y : F ↦ (⟪Ω, (y.val.val * x') Ω⟫_ℂ).re)
     have hψ_cont : Continuous ψ := by
       refine (PiLp.continuous_toLp 2 (fun _ : F ↦ ℝ)).comp (continuous_pi fun y ↦ ?_)
       exact Complex.continuous_re.comp
-        (ContinuousLinearMapWOT.continuous_inner_apply continuous_id (y.1.1 Ω) Ω)
+        (ContinuousLinearMapWOT.continuous_inner_apply continuous_id (y.val.val Ω) Ω)
     have hK_comp : IsCompact (ψ '' CWOT) := hCWOT_comp.image hψ_cont
     have hK_conv : Convex ℝ (ψ '' CWOT) := by
       rintro _ ⟨_, ⟨a, haC, rfl⟩, rfl⟩ _ ⟨_, ⟨b, hbC, rfl⟩, rfl⟩ s t hs ht hst
       refine ⟨ContinuousLinearMapWOT.ofCLM (s • a + t • b),
         ⟨s • a + t • b, hC_convex haC hbC hs ht hst, rfl⟩, ?_⟩
       ext y
-      change (⟪Ω, (s • a + t • b) (y.1.1 Ω)⟫_ℂ).re =
-        s * (⟪Ω, a (y.1.1 Ω)⟫_ℂ).re + t * (⟪Ω, b (y.1.1 Ω)⟫_ℂ).re
+      change (⟪Ω, (s • a + t • b) (y.val.val Ω)⟫_ℂ).re =
+        s * (⟪Ω, a (y.val.val Ω)⟫_ℂ).re + t * (⟪Ω, b (y.val.val Ω)⟫_ℂ).re
       rw [add_apply, smul_apply, smul_apply, ← algebraMap_smul ℂ s, ← algebraMap_smul ℂ t,
         inner_add_right, inner_smul_right, inner_smul_right]
       simp
@@ -190,12 +190,12 @@ theorem sakai_radon_nikodym_unit {M : VonNeumannAlgebra H} (Ω : H)
       rw [h1, PiLp.inner_apply]
       refine Finset.sum_congr rfl fun y _ ↦ ?_
       simp [mul_comm]
-    let Y : H →L[ℂ] H := ∑ y : F, (c.ofLp y : ℂ) • y.1.1
-    have hYM : Y ∈ M := sum_mem fun y _ ↦ SMulMemClass.smul_mem _ y.1.2.1
+    let Y : H →L[ℂ] H := ∑ y : F, (c.ofLp y : ℂ) • y.val.val
+    have hYM : Y ∈ M := sum_mem fun y _ ↦ SMulMemClass.smul_mem _ y.val.property.1
     have hYsa : IsSelfAdjoint Y := by
       rw [IsSelfAdjoint, star_sum]
       refine Finset.sum_congr rfl fun y _ ↦ ?_
-      rw [star_smul, RCLike.star_def, Complex.conj_ofReal, y.1.2.2.star_eq]
+      rw [star_smul, RCLike.star_def, Complex.conj_ofReal, y.val.property.2.star_eq]
     have hstrict : ∀ a ∈ C, (⟪Ω, (a * Y) Ω⟫_ℂ).re < (⟪Ω, (Y * x') Ω⟫_ℂ).re := by
       intro a haC
       have h1 : f (ψ (ContinuousLinearMapWOT.ofCLM a)) < f v :=
@@ -304,21 +304,21 @@ theorem sakai_radon_nikodym_unit {M : VonNeumannAlgebra H} (Ω : H)
     exact not_lt.mpr hge (hstrict e ⟨he_M, he_nn, he_le1⟩)
   let Kset (F : Finset Msa) : Set (H →WOT[ℂ] H) :=
     CWOT ∩ {A : H →WOT[ℂ] H | ∀ y ∈ F,
-      (⟪Ω, (ContinuousLinearMapWOT.toCLM A * y.1) Ω⟫_ℂ).re =
-        (⟪Ω, (y.1 * x') Ω⟫_ℂ).re}
+      (⟪Ω, (ContinuousLinearMapWOT.toCLM A * y.val) Ω⟫_ℂ).re =
+        (⟪Ω, (y.val * x') Ω⟫_ℂ).re}
   have hKset_closed (F : Finset Msa) : IsClosed (Kset F) := by
     refine hCWOT_comp.isClosed.inter ?_
     have heq : {A : H →WOT[ℂ] H | ∀ y ∈ F,
-        (⟪Ω, (ContinuousLinearMapWOT.toCLM A * y.1) Ω⟫_ℂ).re =
-          (⟪Ω, (y.1 * x') Ω⟫_ℂ).re} =
+        (⟪Ω, (ContinuousLinearMapWOT.toCLM A * y.val) Ω⟫_ℂ).re =
+          (⟪Ω, (y.val * x') Ω⟫_ℂ).re} =
         ⋂ y ∈ F, {A : H →WOT[ℂ] H |
-          (⟪Ω, ContinuousLinearMapWOT.toCLM A (y.1 Ω)⟫_ℂ).re =
-            (⟪Ω, (y.1 * x') Ω⟫_ℂ).re} := by
+          (⟪Ω, ContinuousLinearMapWOT.toCLM A (y.val Ω)⟫_ℂ).re =
+            (⟪Ω, (y.val * x') Ω⟫_ℂ).re} := by
       ext A; simp [mul_apply_eq_comp]
     rw [heq]
     refine isClosed_biInter fun y _ ↦ isClosed_eq ?_ continuous_const
     exact Complex.continuous_re.comp
-      (ContinuousLinearMapWOT.continuous_inner_apply continuous_id (y.1 Ω) Ω)
+      (ContinuousLinearMapWOT.continuous_inner_apply continuous_id (y.val Ω) Ω)
   have hKset_dir : Directed (· ⊇ ·) Kset := fun F₁ F₂ ↦ by
     classical
     refine ⟨F₁ ∪ F₂,

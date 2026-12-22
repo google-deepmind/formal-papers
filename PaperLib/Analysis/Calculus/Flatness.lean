@@ -59,6 +59,11 @@ Characterizations of smooth flatness at a point on real normed and Euclidean spa
   one-dimensional boundary Taylor decay on convex sets.
 * `ContDiff.isFlatAt_expNegInvGlue`, `ContDiff.isFlatAt_expNegInvGlue_norm_sq`,
   `ContDiff.not_isFlatAt_pow`: positive and negative flatness witnesses.
+
+## References
+
+* Ali Taghavi, *A Dynamical approach to Quasi-Analytic type Problems*, arXiv:2103.16343 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

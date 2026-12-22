@@ -53,6 +53,11 @@ discrete Grönwall global convergence, and canonical linear-ODE examples on norm
   `NumericalAnalysis.exists_implicitMidpointLinearStep_witness`,
   `NumericalAnalysis.norm_implicitMidpointScalar_sub_exp_le`,
   `NumericalAnalysis.not_isTimeSymmetric_forwardEulerLinear`.
+
+## References
+
+* Yexin Li, Ping Jiang, Haochen Li, *A novel directly energy-preserving method for charged
+  particle dynamics*, arXiv:2403.17322 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -618,7 +623,7 @@ private lemma mul_geom_sum_le_gronwallEnvelope_local {h Λ : ℝ} (hh : 0 ≤ h)
       have hpow : (1 + h * Λ) ^ n ≤ Real.exp (Λ * (n * h)) := calc
         (1 + h * Λ) ^ n ≤ (Real.exp (h * Λ)) ^ n :=
           pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (h * Λ)]) n
-        _ = Real.exp (Λ * (n * h)) := by rw [← Real.exp_nat_mul]; ring_nf
+        _ = Real.exp (Λ * (n * h)) := by rw [← Real.exp_natCast_mul]; ring_nf
       have hident : h * (((1 + h * Λ) ^ n - 1) / (1 + h * Λ - 1)) =
           ((1 + h * Λ) ^ n - 1) / Λ := by
         have := hh_pos.ne'; have := hΛ_pos.ne'; field_simp; ring
@@ -657,7 +662,7 @@ theorem norm_iterate_closedBall_sub_le {Φ : ℝ → E → E} {γ : ℝ → E} {
     have hpow : (1 + h * Λ) ^ k ≤ Real.exp (Λ * (k * h)) := calc
       (1 + h * Λ) ^ k ≤ (Real.exp (h * Λ)) ^ k :=
         pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (h * Λ)]) k
-      _ = Real.exp (Λ * (k * h)) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (Λ * (k * h)) := by rw [← Real.exp_natCast_mul]; ring_nf
     calc
       (1 + h * Λ) ^ k * ‖y₀ - γ 0‖ + C_loc * h ^ (p + 1) * ∑ j ∈ Finset.range k, (1 + h * Λ) ^ j
           = (1 + h * Λ) ^ k * ‖y₀ - γ 0‖ +

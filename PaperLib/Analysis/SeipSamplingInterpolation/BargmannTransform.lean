@@ -26,9 +26,9 @@ boundedness for `2 ≤ p ≤ ∞`:
    normalized Gaussian `(2 / π)^{1/4} exp (-x²)`.
 2. **Bargmann kernel and integral operator (`bargmannKernel`, `bargmannIntegral`)**:
    defines `K_B(z, x) = (2 / π)^{1/4} exp (2 x z - x² - z² / 2)`, proves `K_B(z, ·) ∈ Lᵖ(ℝ)` for
-   all `p : ℝ≥0∞` with exact `L¹` and `L²` norms, proves entireness of `bargmannIntegral f` for
-   every `f ∈ Lᵖ(ℝ)` (`1 ≤ p ≤ ∞`), and evaluates `bargmannIntegral (scaledHermiteFunction n) z =
-   z ^ n / √(n!)` by ladder integration by parts.
+   all nonzero `p : ℝ≥0∞` with exact `L¹` and `L²` norms, proves entireness of `bargmannIntegral f`
+   for every `f ∈ Lᵖ(ℝ)` (`1 ≤ p ≤ ∞`), and evaluates
+   `bargmannIntegral (scaledHermiteFunction n) z = z ^ n / √(n!)` by ladder integration by parts.
 3. **Unitary Bargmann transform and inversion (`bargmannTransform`, `bargmannInverseIntegral`)**:
    constructs `bargmannTransform : Lp ℂ 2 volume ≃ₗᵢ[ℂ] BargmannFockSpace (1 : ℝ)` sending
    `scaledHermiteHilbertBasis n` to `fockMonomialBasis 1 n`, identifies its pointwise evaluation
@@ -217,12 +217,9 @@ theorem norm_bargmannKernel (z : ℂ) (x : ℝ) :
       Complex.re_ofNat, Complex.im_ofNat, sq, Complex.div_ofNat_re]; ring
   rw [hre, Complex.sq_norm, normSq_apply]; ring
 
-/-- For every `p : ℝ≥0∞` and `z : ℂ`, `bargmannKernel z` belongs to `Lᵖ(ℝ, ℂ)`. -/
-theorem bargmannKernel_memLp (p : ℝ≥0∞) (z : ℂ) :
+/-- For every nonzero `p : ℝ≥0∞` and `z : ℂ`, `bargmannKernel z` belongs to `Lᵖ(ℝ, ℂ)`. -/
+theorem bargmannKernel_memLp (p : ℝ≥0∞) (hp0 : p ≠ 0) (z : ℂ) :
     MemLp (bargmannKernel z) p (volume : Measure ℝ) := by
-  rcases eq_or_ne p 0 with rfl | hp0
-  · exact memLp_zero_iff_aestronglyMeasurable.mpr
-      (continuous_bargmannKernel z).aestronglyMeasurable
   rcases eq_or_ne p ∞ with rfl | hptop
   · refine memLp_top_of_bound (continuous_bargmannKernel z).aestronglyMeasurable
       ((2 / π) ^ ((1 : ℝ) / 4) * Real.exp (‖z‖ ^ 2 / 2)) (.of_forall fun x ↦ ?_)
@@ -260,7 +257,7 @@ theorem integral_norm_bargmannKernel_sq (z : ℂ) :
   have hfun : (fun x : ℝ ↦ ‖bargmannKernel z x‖ ^ 2) =
       fun x : ℝ ↦ (Real.sqrt (2 / π) * Real.exp (‖z‖ ^ 2)) * Real.exp (-2 * (x - z.re) ^ 2) := by
     ext x
-    rw [norm_bargmannKernel, mul_pow, mul_pow, ← Real.exp_nat_mul, ← Real.exp_nat_mul,
+    rw [norm_bargmannKernel, mul_pow, mul_pow, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul,
       Nat.cast_ofNat, ← Real.rpow_natCast ((2 / π) ^ ((1 : ℝ) / 4)) 2,
       ← Real.rpow_mul (by positivity), Nat.cast_ofNat,
       show (1 : ℝ) / 4 * 2 = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow,
@@ -281,7 +278,7 @@ theorem eLpNorm_bargmannKernel_two (z : ℂ) :
   simp only [ENNReal.toReal_ofNat, one_div]
   have hint : Integrable (fun x : ℝ ↦ ‖bargmannKernel z x‖ ^ 2) volume :=
     (memLp_two_iff_integrable_sq_norm (continuous_bargmannKernel z).aestronglyMeasurable).mp
-      (bargmannKernel_memLp 2 z)
+      (bargmannKernel_memLp 2 two_ne_zero z)
   have hl : ∫⁻ x : ℝ, ‖bargmannKernel z x‖ₑ ^ (2 : ℝ) = ENNReal.ofReal (Real.exp (‖z‖ ^ 2)) := by
     rw [← integral_norm_bargmannKernel_sq z,
       ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ sq_nonneg _)]
@@ -293,7 +290,7 @@ theorem eLpNorm_bargmannKernel_two (z : ℂ) :
 /-- The conjugate Bargmann kernel `x ↦ conj (K_B(z, x))` belongs to `L²(ℝ, ℂ)`. -/
 theorem bargmannKernel_conj_memLp (z : ℂ) :
     MemLp (fun x : ℝ ↦ conj (bargmannKernel z x)) 2 (volume : Measure ℝ) :=
-  (bargmannKernel_memLp 2 z).mono
+  (bargmannKernel_memLp 2 two_ne_zero z).mono
     ((continuous_conj.comp (continuous_bargmannKernel z) : Continuous fun x : ℝ ↦
       conj (bargmannKernel z x)).aestronglyMeasurable)
     (.of_forall fun x ↦ by simp)
@@ -341,7 +338,8 @@ theorem integrable_mul_bargmannKernel_of_memLp {p : ℝ≥0∞} (hp : 1 ≤ p) {
     Integrable (fun x : ℝ ↦ f x * bargmannKernel z x) (volume : Measure ℝ) := by
   have : ENNReal.HolderConjugate p p.conjExponent := ENNReal.HolderConjugate.conjExponent hp
   exact memLp_one_iff_integrable.mp <|
-    (ContinuousLinearMap.mul ℂ ℂ).memLp_of_bilin 1 hf (bargmannKernel_memLp p.conjExponent z)
+    (ContinuousLinearMap.mul ℂ ℂ).memLp_of_bilin 1 hf
+      (bargmannKernel_memLp p.conjExponent (by simp [ENNReal.conjExponent]) z)
 
 /-- Hölder bound on `‖bargmannIntegral f z‖ₑ` for `f ∈ Lᵖ(ℝ)` (`1 ≤ p ≤ ∞`). -/
 theorem enorm_bargmannIntegral_le_mul_eLpNorm {p : ℝ≥0∞} (hp : 1 ≤ p) {f : ℝ → ℂ}
@@ -378,11 +376,9 @@ theorem bargmannIntegral_const_mul (c : ℂ) (f : ℝ → ℂ) (z : ℂ) :
     bargmannIntegral (fun x ↦ c * f x) z = c * bargmannIntegral f z := by
   simp only [bargmannIntegral_apply, mul_assoc, integral_const_mul]
 
-private lemma memLp_abs_add_mul_exp_neg_half_sq (R : ℝ) (q : ℝ≥0∞) :
+private lemma memLp_abs_add_mul_exp_neg_half_sq (R : ℝ) (q : ℝ≥0∞) (hq0 : q ≠ 0) :
     MemLp (fun x : ℝ ↦ (2 * |x| + R) * Real.exp (-(x ^ 2 / 2))) q (volume : Measure ℝ) := by
   have hcont : Continuous fun x : ℝ ↦ (2 * |x| + R) * Real.exp (-(x ^ 2 / 2)) := by fun_prop
-  rcases eq_or_ne q 0 with rfl | hq0
-  · exact memLp_zero_iff_aestronglyMeasurable.mpr hcont.aestronglyMeasurable
   have hbound : ∀ x : ℝ, ‖(2 * |x| + R) * Real.exp (-(x ^ 2 / 2))‖ ≤
       (2 + |R|) * Real.exp (-(1 / 4) * x ^ 2) := fun x ↦ by
     have h1 : |x| ≤ Real.exp (x ^ 2 / 4) :=
@@ -425,7 +421,8 @@ theorem hasDerivAt_bargmannIntegral {p : ℝ≥0∞} (hp : 1 ≤ p) {f : ℝ →
   let bound : ℝ → ℝ := fun x ↦ ‖f x‖ * (c * ((2 * |x| + R) * Real.exp (-(x ^ 2 / 2))))
   have hbound_int : Integrable bound volume :=
     memLp_one_iff_integrable.mp <| (ContinuousLinearMap.mul ℝ ℝ).memLp_of_bilin 1 hf.norm
-      ((memLp_abs_add_mul_exp_neg_half_sq R p.conjExponent).const_mul c)
+      ((memLp_abs_add_mul_exp_neg_half_sq R p.conjExponent
+        (by simp [ENNReal.conjExponent])).const_mul c)
   have hdiff : ∀ x : ℝ, ∀ z : ℂ,
       HasDerivAt (fun w : ℂ ↦ f x * bargmannKernel w x)
         (f x * ((2 * (x : ℂ) - z) * bargmannKernel z x)) z := fun x z ↦ by
@@ -1079,7 +1076,8 @@ theorem memBargmannFockLp_two_iff (F : ℂ → ℂ) :
     MemBargmannFockLp F 2 ↔ Differentiable ℂ F ∧ MemLp F 2 (gaussianPlanarMeasure 1) := by
   simp only [memBargmannFockLp_iff]
   refine and_congr_right fun hF ↦ ?_
-  rw [memLp_iff, memLp_iff, eLpNorm_fockWeighted_two hF.continuous.aestronglyMeasurable]
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+    eLpNorm_fockWeighted_two hF.continuous.aestronglyMeasurable]
   refine ⟨fun hlt ↦ ?_, fun hlt ↦ ENNReal.mul_lt_top ENNReal.ofReal_lt_top hlt⟩
   refine lt_of_le_of_lt ?_ hlt
   calc eLpNorm F 2 (gaussianPlanarMeasure 1)
@@ -1162,7 +1160,7 @@ theorem norm_bargmannIntegral_mul_exp_le_of_memLp_top {f : ℝ → ℂ}
       ENNReal.ofReal ((2 * π) ^ ((1 : ℝ) / 4) * Real.exp (‖z‖ ^ 2 / 2)) := by
     rw [← integral_norm_bargmannKernel z,
       ofReal_integral_eq_lintegral_ofReal
-        (memLp_one_iff_integrable.mp (bargmannKernel_memLp 1 z)).norm
+        (memLp_one_iff_integrable.mp (bargmannKernel_memLp 1 one_ne_zero z)).norm
         (.of_forall fun _ ↦ norm_nonneg _)]
     exact lintegral_congr fun x ↦ by rw [ofReal_norm]
   rw [hl] at h1
@@ -1283,7 +1281,8 @@ theorem eLpNorm_fockWeighted_bargmannIntegral_le {p : ℝ≥0∞} (hp : 2 ≤ p)
           ENNReal.ofReal_eq_coe_nnreal (Real.sqrt_nonneg _)]
         exact le_rfl
       · have htop : eLpNorm (g : ℝ → ℂ) 2 (volume : Measure ℝ) = ∞ :=
-          by_contra fun hne ↦ hg2 (memLp_iff.mpr (lt_top_iff_ne_top.mpr hne))
+          by_contra fun hne ↦
+            hg2 ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr (lt_top_iff_ne_top.mpr hne))
         have hM₀_ne : (M₀ : ℝ≥0∞) ≠ 0 := by
           rw [ENNReal.coe_ne_zero, ← NNReal.coe_ne_zero]
           exact (Real.sqrt_pos.mpr Real.pi_pos).ne'
@@ -1328,7 +1327,8 @@ theorem eLpNorm_fockWeighted_bargmannIntegral_le {p : ℝ≥0∞} (hp : 2 ≤ p)
     have hzero_mul : Tendsto (fun n : ℕ ↦ eLpNorm (f - ⇑(s n)) p volume *
         eLpNorm (bargmannKernel z) p.conjExponent volume) atTop (𝓝 0) := by
       simpa using ENNReal.Tendsto.mul_const hlim_sub
-        (Or.inr (bargmannKernel_memLp p.conjExponent z).eLpNorm_lt_top.ne)
+        (Or.inr (bargmannKernel_memLp p.conjExponent
+          (by simp [ENNReal.conjExponent]) z).eLpNorm_lt_top.ne)
     obtain ⟨N, hN⟩ := (ENNReal.tendsto_atTop_zero.mp hzero_mul) (ENNReal.ofReal (ε / 2))
       (ENNReal.ofReal_pos.mpr (half_pos hε))
     refine ⟨N, fun n hn ↦ ?_⟩
@@ -1374,8 +1374,9 @@ theorem memBargmannFockLp_bargmannIntegral {p : ℝ≥0∞} (hp : 2 ≤ p) {f : 
     (hf : MemLp f p (volume : Measure ℝ)) :
     MemBargmannFockLp (bargmannIntegral f) p :=
   ⟨differentiable_bargmannIntegral (one_le_two.trans hp) hf,
-    memLp_iff.mpr <| (eLpNorm_fockWeighted_bargmannIntegral_le hp hf).trans_lt
-      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)⟩
+    (memLp_iff_eLpNorm_of_pos (zero_lt_two.trans_le hp)).mpr <|
+      (eLpNorm_fockWeighted_bargmannIntegral_le hp hf).trans_lt
+        (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)⟩
 
 /-- Normalized `Lᵖ → Fᵖ` boundedness of `bargmannIntegral` for every `2 ≤ p ≤ ∞`:
 `fockLpNorm (bargmannIntegral f) p ≤ (p / 2)^{1/p} (2π)^{(1 - 2/p)/4} * eLpNorm f p volume`. -/

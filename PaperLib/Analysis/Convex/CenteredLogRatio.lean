@@ -8,6 +8,7 @@ public import PaperLib.Analysis.GibbsMeasuresAs.LogSumExp
 public import PaperLib.Probability.ProbabilityMassFunction.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Geometry.Manifold.Diffeomorph
+public import TauCeti.Analysis.Convex.StdSimplex.Boundary
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 public import TauCeti.InformationTheory.Coding.Elementary.Basic
@@ -16,13 +17,13 @@ public import TauCeti.InformationTheory.Coding.Elementary.Basic
 # Centered Log-Ratio Coordinates, the Open Simplex, and the Softmax Diffeomorphism
 
 This module develops the finite-index centered log-ratio (CLR) coordinate theory bridging the open
-probability simplex `Convexity.openSimplex ι` and the zero-sum hyperplane
+probability simplex `TauCeti.openStdSimplex ℝ ι` and the zero-sum hyperplane
 `Convexity.zeroSumHyperplane ι` (defined as the canonical `TauCeti.singleParityCheckCode ℝ ι`) on
 `ι → ℝ` (`[Fintype ι]`):
 
-1. **Open and truncated probability simplices**: `Convexity.openSimplex` consists of strictly
+1. **Open and truncated probability simplices**: `TauCeti.openStdSimplex ℝ ι` consists of strictly
    positive probability vectors on `ι`, characterized as the complement of
-   `TauCeti.stdSimplexBoundary` in the standard simplex `Convexity.StdSimplex` and via positive
+   `TauCeti.stdSimplexBoundary ℝ ι` in the standard simplex `Convexity.StdSimplex` and via positive
    `ProbabilityTheory.IsProbDist` distributions. We establish convexity, upper coordinate bounds,
    barycenter membership, failure of closedness when `[Nontrivial ι]`, and closedness/compactness
    of `Convexity.truncatedSimplex ι ε` for `0 < ε`.
@@ -45,14 +46,13 @@ probability simplex `Convexity.openSimplex ι` and the zero-sum hyperplane
    `0⁺` while all other coordinates remain bounded below by `c > 0`, `centeredLogRatio` diverges
    to `-∞`.
 5. **Nontrivial witnesses**: positive and negative witnesses on `Fin 2` and `Fin 3` for
-   `openSimplex`, `truncatedSimplex`, `zeroSumHyperplane`, uniform barycenters, and explicit
-   non-uniform `centeredLogRatioEquiv` evaluations.
+   `TauCeti.openStdSimplex ℝ`, `truncatedSimplex`, `zeroSumHyperplane`, uniform barycenters, and
+   explicit non-uniform `centeredLogRatioEquiv` evaluations.
 
 ## Main declarations
 
-- `Convexity.openSimplex`, `Convexity.openSimplex_def`, `Convexity.mem_openSimplex_iff`,
-  `Convexity.openSimplex_eq_sdiff_stdSimplexBoundary`, `Convexity.openSimplex_iff_isProbDist_pos`,
-  `Convexity.convex_openSimplex`, `Convexity.apply_lt_one_of_mem_openSimplex`,
+- `Convexity.convex_openSimplex`, `Convexity.openSimplex_eq_sdiff_stdSimplexBoundary`,
+  `Convexity.openSimplex_iff_isProbDist_pos`, `Convexity.apply_lt_one_of_mem_openSimplex`,
   `Convexity.uniform_mem_openSimplex`, `Convexity.not_isClosed_openSimplex`.
 - `Convexity.truncatedSimplex`, `Convexity.truncatedSimplex_def`,
   `Convexity.mem_truncatedSimplex_iff`, `Convexity.truncatedSimplex_subset_openSimplex`,
@@ -84,6 +84,12 @@ probability simplex `Convexity.openSimplex ι` and the zero-sum hyperplane
   `Convexity.centeredLogRatio_le_of_others_ge`,
   `Convexity.tendsto_centeredLogRatio_atBot`,
   `Convexity.exists_mem_openSimplex_tendsto_centeredLogRatio_atBot`.
+
+## References
+
+* Xun Tang, Lexing Ying, *Solving the Fokker-Planck equation of discretized Dean-Kawasaki models
+  with functional hierarchical tensor*, arXiv:2503.22816 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -97,139 +103,131 @@ namespace Convexity
 
 section OpenSimplex
 
-/-- The open probability simplex on a finite index type `ι`: coordinate functions `π : ι → ℝ`
-with all coordinates strictly positive and total sum equal to `1`. -/
-def openSimplex (ι : Type*) [Fintype ι] : Set (ι → ℝ) := {π | (∀ i, 0 < π i) ∧ ∑ i, π i = 1}
-
-/-- Definitional expansion of `Convexity.openSimplex`. -/
-lemma openSimplex_def (ι : Type*) [Fintype ι] :
-    openSimplex ι = {π | (∀ i, 0 < π i) ∧ ∑ i, π i = 1} := rfl
-
-/-- `Convexity.openSimplex ι` is convex. -/
-theorem convex_openSimplex (ι : Type*) [Fintype ι] : Convex ℝ (openSimplex ι) := by
+/-- `TauCeti.openStdSimplex ℝ ι` is convex. -/
+theorem convex_openSimplex (ι : Type*) : Convex ℝ (TauCeti.openStdSimplex ℝ ι) := by
   intro π₁ h₁ π₂ h₂ a b ha hb hab
-  obtain ⟨hpos₁, hsum₁⟩ := h₁
-  obtain ⟨hpos₂, hsum₂⟩ := h₂
-  refine ⟨fun i ↦ ?_, ?_⟩
-  · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  obtain ⟨⟨s₁, rfl⟩, hpos₁⟩ := TauCeti.mem_openStdSimplex_iff.mp h₁
+  obtain ⟨⟨s₂, rfl⟩, hpos₂⟩ := TauCeti.mem_openStdSimplex_iff.mp h₂
+  refine TauCeti.mem_openStdSimplex_iff.mpr ⟨⟨⟨a • s₁.weights + b • s₂.weights, ?_, ?_⟩, rfl⟩, ?_⟩
+  · intro x
+    simpa using add_nonneg (mul_nonneg ha (s₁.weights_nonneg x))
+      (mul_nonneg hb (s₂.weights_nonneg x))
+  · simp [Finsupp.sum_add_index', Finsupp.sum_smul_index', ← Finsupp.mul_sum, s₁.total, s₂.total,
+      hab]
+  · intro i
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     rcases ha.eq_or_lt with rfl | ha'
     · have hb' : 0 < b := by linarith
       linarith [mul_pos hb' (hpos₂ i)]
     · linarith [mul_pos ha' (hpos₁ i), mul_nonneg hb (hpos₂ i).le]
-  · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib,
-      ← Finset.mul_sum, hsum₁, hsum₂, mul_one, hab]
+
+/-- Any type supporting a member of `TauCeti.openStdSimplex ℝ` is nonempty. -/
+theorem nonempty_of_mem_openSimplex {ι : Type*} {π : ι → ℝ} (hπ : π ∈ TauCeti.openStdSimplex ℝ ι) :
+    Nonempty ι := by
+  obtain ⟨s, _⟩ := TauCeti.openStdSimplex_subset hπ
+  exact s.nonempty
+
+/-- The open simplex equals the standard simplex minus its relative boundary
+`TauCeti.stdSimplexBoundary`. -/
+theorem openSimplex_eq_sdiff_stdSimplexBoundary {ι : Type*} :
+    TauCeti.openStdSimplex ℝ ι =
+      (range fun s : StdSimplex ℝ ι ↦ ⇑s.weights) \ TauCeti.stdSimplexBoundary ℝ ι := by
+  ext π
+  constructor
+  · intro hπ
+    refine ⟨TauCeti.openStdSimplex_subset hπ, fun hbd ↦ ?_⟩
+    obtain ⟨_, i, hi⟩ := TauCeti.mem_stdSimplexBoundary.mp hbd
+    exact ((TauCeti.mem_openStdSimplex_iff.mp hπ).2 i).ne' hi
+  · rintro ⟨hrange, hnotbd⟩
+    rcases TauCeti.mem_stdSimplexBoundary_or_forall_pos hrange with hbd | hpos
+    · exact (hnotbd hbd).elim
+    · exact TauCeti.mem_openStdSimplex_iff.mpr ⟨hrange, hpos⟩
+
+/-- Every coordinate of a point in `TauCeti.openStdSimplex ℝ` is at most `1`. -/
+theorem apply_le_one_of_mem_openSimplex {ι : Type*} {π : ι → ℝ}
+    (hπ : π ∈ TauCeti.openStdSimplex ℝ ι) (i : ι) : π i ≤ 1 := by
+  obtain ⟨s, rfl⟩ := TauCeti.openStdSimplex_subset hπ
+  exact s.weights_apply_le_one i
 
 section
 
 variable {ι : Type*} [Fintype ι]
 
-/-- Membership characterization for `Convexity.openSimplex`. -/
-@[simp, grind =]
-lemma mem_openSimplex_iff {π : ι → ℝ} :
-    π ∈ openSimplex ι ↔ (∀ i, 0 < π i) ∧ ∑ i, π i = 1 := Iff.rfl
-
-/-- Any type supporting a member of `Convexity.openSimplex` is nonempty. -/
-theorem nonempty_of_mem_openSimplex {π : ι → ℝ} (hπ : π ∈ openSimplex ι) : Nonempty ι := by
-  by_contra! h
-  have hsum : ∑ i : ι, π i = 0 := by simp
-  linarith [(mem_openSimplex_iff.mp hπ).2]
-
-/-- On an empty finite type, `Convexity.openSimplex` is empty. -/
-theorem openSimplex_eq_empty_of_isEmpty [IsEmpty ι] : openSimplex ι = ∅ := by
-  ext π; simp only [mem_openSimplex_iff, mem_empty_iff_false, iff_false, not_and]; intro _; simp
-
-/-- Every member of `Convexity.openSimplex` lies in the standard simplex weight range. -/
-theorem openSimplex_subset_range_stdSimplex :
-    openSimplex ι ⊆ range (fun s : StdSimplex ℝ ι ↦ ⇑s.weights) := by
-  intro π hπ
-  obtain ⟨hpos, hsum⟩ := mem_openSimplex_iff.mp hπ
-  exact StdSimplex.mem_range_toFun_comp_weights_iff.mpr ⟨fun i ↦ (hpos i).le, hsum⟩
-
-/-- The open simplex equals the standard simplex minus its relative boundary
-`TauCeti.stdSimplexBoundary`. -/
-theorem openSimplex_eq_sdiff_stdSimplexBoundary :
-    openSimplex ι = (range fun s : StdSimplex ℝ ι ↦ ⇑s.weights) \ TauCeti.stdSimplexBoundary ι := by
-  ext π
-  constructor
-  · intro hπ
-    refine ⟨openSimplex_subset_range_stdSimplex hπ, fun hbd ↦ ?_⟩
-    obtain ⟨_, i, hi⟩ := TauCeti.mem_stdSimplexBoundary.mp hbd
-    exact ((mem_openSimplex_iff.mp hπ).1 i).ne' hi
-  · rintro ⟨hrange, hnotbd⟩
-    rcases TauCeti.mem_stdSimplexBoundary_or_forall_pos hrange with hbd | hpos
-    · exact (hnotbd hbd).elim
-    · exact mem_openSimplex_iff.mpr
-        ⟨hpos, (StdSimplex.mem_range_toFun_comp_weights_iff.mp hrange).2⟩
-
-/-- Characterization of `Convexity.openSimplex` as strictly positive finite probability
+/-- Characterization of `TauCeti.openStdSimplex ℝ` as strictly positive finite probability
 distributions (`ProbabilityTheory.IsProbDist`). -/
 theorem openSimplex_iff_isProbDist_pos {π : ι → ℝ} :
-    π ∈ openSimplex ι ↔ ProbabilityTheory.IsProbDist π ∧ ∀ i, 0 < π i := by
-  rw [mem_openSimplex_iff, ProbabilityTheory.isProbDist_iff]
+    π ∈ TauCeti.openStdSimplex ℝ ι ↔ ProbabilityTheory.IsProbDist π ∧ ∀ i, 0 < π i := by
+  rw [TauCeti.mem_openStdSimplex_iff_sum_eq_one, ProbabilityTheory.isProbDist_iff]
   exact ⟨fun ⟨hpos, hsum⟩ ↦ ⟨⟨fun i ↦ (hpos i).le, hsum⟩, hpos⟩,
     fun ⟨⟨_, hsum⟩, hpos⟩ ↦ ⟨hpos, hsum⟩⟩
 
-/-- Every member of `Convexity.openSimplex` defines a simplex weight on `Finset.univ`. -/
-theorem isSimplexWeightOn_of_mem_openSimplex {π : ι → ℝ} (hπ : π ∈ openSimplex ι) :
+/-- Every member of `TauCeti.openStdSimplex ℝ` defines a simplex weight on `Finset.univ`. -/
+theorem isSimplexWeightOn_of_mem_openSimplex {π : ι → ℝ} (hπ : π ∈ TauCeti.openStdSimplex ℝ ι) :
     (Finset.univ : Finset ι).IsSimplexWeightOn π := by
-  obtain ⟨hpos, hsum⟩ := mem_openSimplex_iff.mp hπ
+  obtain ⟨hpos, hsum⟩ := TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp hπ
   exact Finset.isSimplexWeightOn_iff.mpr ⟨fun i _ ↦ (hpos i).le, hsum⟩
 
 /-- For any nonempty finite index type `ι` and vector `s : ι → ℝ`, `Finset.univ.softmax s`
-lies in `Convexity.openSimplex ι`. -/
-theorem softmax_mem_openSimplex [Nonempty ι] (s : ι → ℝ) : Finset.univ.softmax s ∈ openSimplex ι :=
-  mem_openSimplex_iff.mpr ⟨fun i ↦ Finset.softmax_pos Finset.univ_nonempty s i,
-    Finset.sum_softmax Finset.univ_nonempty s⟩
+lies in `TauCeti.openStdSimplex ℝ ι`. -/
+theorem softmax_mem_openSimplex [Nonempty ι] (s : ι → ℝ) :
+    Finset.univ.softmax s ∈ TauCeti.openStdSimplex ℝ ι :=
+  TauCeti.mem_openStdSimplex_iff_sum_eq_one.mpr
+    ⟨fun i ↦ Finset.softmax_pos Finset.univ_nonempty s i, Finset.sum_softmax Finset.univ_nonempty s⟩
 
-/-- Every coordinate of a point in `Convexity.openSimplex` is at most `1`. -/
-theorem apply_le_one_of_mem_openSimplex {π : ι → ℝ} (hπ : π ∈ openSimplex ι) (i : ι) :
-    π i ≤ 1 := by
-  obtain ⟨hpos, hsum⟩ := mem_openSimplex_iff.mp hπ
-  rw [← hsum]; exact Finset.single_le_sum (fun j _ ↦ (hpos j).le) (Finset.mem_univ i)
-
-/-- When `2 ≤ Fintype.card ι`, every coordinate of a point in `Convexity.openSimplex` is strictly
-less than `1`. -/
+/-- When `2 ≤ Fintype.card ι`, every coordinate of a point in `TauCeti.openStdSimplex ℝ` is
+strictly less than `1`. -/
 theorem apply_lt_one_of_mem_openSimplex (hcard : 2 ≤ Fintype.card ι) {π : ι → ℝ}
-    (hπ : π ∈ openSimplex ι) (i : ι) : π i < 1 := by
+    (hπ : π ∈ TauCeti.openStdSimplex ℝ ι) (i : ι) : π i < 1 := by
   have hnt : Nontrivial ι := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
   obtain ⟨j, hji⟩ := exists_ne i
   exact StdSimplex.apply_lt_one_of_mem_range_weights
-    (openSimplex_subset_range_stdSimplex hπ) hji ((mem_openSimplex_iff.mp hπ).1 j)
+    (TauCeti.openStdSimplex_subset hπ) hji
+    ((TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp hπ).1 j)
 
-/-- Every point of `Convexity.openSimplex` has supremum norm at most `1`. -/
-theorem norm_le_one_of_mem_openSimplex {π : ι → ℝ} (hπ : π ∈ openSimplex ι) : ‖π‖ ≤ 1 := by
+/-- Every point of `TauCeti.openStdSimplex ℝ` has supremum norm at most `1`. -/
+theorem norm_le_one_of_mem_openSimplex {π : ι → ℝ} (hπ : π ∈ TauCeti.openStdSimplex ℝ ι) :
+    ‖π‖ ≤ 1 := by
   have hmem := StdSimplex.range_toFun_comp_weights_subset_closedBall ι
-    (openSimplex_subset_range_stdSimplex hπ)
+    (TauCeti.openStdSimplex_subset hπ)
   simpa only [Metric.mem_closedBall, dist_zero_right] using hmem
 
 /-- On a nonempty finite type, the uniform barycenter `fun _ ↦ (Fintype.card ι : ℝ)⁻¹` lies in
-`Convexity.openSimplex ι`. -/
+`TauCeti.openStdSimplex ℝ ι`. -/
 theorem uniform_mem_openSimplex [Nonempty ι] :
-    (fun _ : ι ↦ (Fintype.card ι : ℝ)⁻¹) ∈ openSimplex ι := by
+    (fun _ : ι ↦ (Fintype.card ι : ℝ)⁻¹) ∈ TauCeti.openStdSimplex ℝ ι := by
   have hcard : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  refine mem_openSimplex_iff.mpr ⟨fun _ ↦ inv_pos.mpr (Nat.cast_pos.mpr Fintype.card_pos), ?_⟩
+  refine TauCeti.mem_openStdSimplex_iff_sum_eq_one.mpr
+    ⟨fun _ ↦ inv_pos.mpr (Nat.cast_pos.mpr Fintype.card_pos), ?_⟩
   simp [hcard]
 
-/-- `Convexity.openSimplex ι` is nonempty if and only if `ι` is nonempty. -/
-theorem openSimplex_nonempty_iff : (openSimplex ι).Nonempty ↔ Nonempty ι :=
-  ⟨fun ⟨_, hπ⟩ ↦ nonempty_of_mem_openSimplex hπ, fun _ ↦ ⟨_, uniform_mem_openSimplex⟩⟩
-
-/-- The weight vector of `Convexity.StdSimplex.barycenter` lies in `Convexity.openSimplex ι`. -/
+/-- The weight vector of `Convexity.StdSimplex.barycenter` lies in `TauCeti.openStdSimplex ℝ ι`. -/
 theorem weights_barycenter_mem_openSimplex [Nonempty ι] :
-    ⇑(StdSimplex.barycenter : StdSimplex ℝ ι).weights ∈ openSimplex ι := by
+    ⇑(StdSimplex.barycenter : StdSimplex ℝ ι).weights ∈ TauCeti.openStdSimplex ℝ ι := by
   convert uniform_mem_openSimplex (ι := ι) using 1
   ext i; exact StdSimplex.weights_barycenter_apply i
+
+end
+
+/-- `TauCeti.openStdSimplex ℝ ι` is nonempty if and only if `ι` is nonempty. -/
+theorem openSimplex_nonempty_iff {ι : Type*} [Finite ι] :
+    (TauCeti.openStdSimplex ℝ ι).Nonempty ↔ Nonempty ι := by
+  have := Fintype.ofFinite ι
+  exact ⟨fun ⟨_, hπ⟩ ↦ nonempty_of_mem_openSimplex hπ, fun _ ↦ ⟨_, uniform_mem_openSimplex⟩⟩
+
+section
+
+variable {ι : Type*} [Fintype ι]
 
 private noncomputable def boundaryRay [DecidableEq ι] (i₀ : ι) (t : ℝ) (j : ι) : ℝ :=
   if j = i₀ then t else (1 - t) / ((Fintype.card ι : ℝ) - 1)
 
 private lemma boundaryRay_mem_openSimplex [DecidableEq ι] (hcard : 2 ≤ Fintype.card ι)
     (i₀ : ι) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
-    boundaryRay i₀ t ∈ openSimplex ι := by
+    boundaryRay i₀ t ∈ TauCeti.openStdSimplex ℝ ι := by
   have hm1 : (0 : ℝ) < (Fintype.card ι : ℝ) - 1 := by
     have : (2 : ℝ) ≤ Fintype.card ι := by exact_mod_cast hcard
     linarith
-  refine mem_openSimplex_iff.mpr ⟨fun j ↦ ?_, ?_⟩
+  refine TauCeti.mem_openStdSimplex_iff_sum_eq_one.mpr ⟨fun j ↦ ?_, ?_⟩
   · simp only [boundaryRay]
     split_ifs
     · exact ht0
@@ -250,17 +248,21 @@ private lemma boundaryRay_mem_openSimplex [DecidableEq ι] (hcard : 2 ≤ Fintyp
     ring
 
 private lemma boundaryRay_inv_mem_openSimplex [DecidableEq ι] (hcard : 2 ≤ Fintype.card ι)
-    (i₀ : ι) (n : ℕ) : boundaryRay i₀ (n + 2 : ℝ)⁻¹ ∈ openSimplex ι :=
+    (i₀ : ι) (n : ℕ) : boundaryRay i₀ (n + 2 : ℝ)⁻¹ ∈ TauCeti.openStdSimplex ℝ ι :=
   boundaryRay_mem_openSimplex hcard i₀ (inv_pos.mpr (by positivity))
     (inv_lt_one_of_one_lt₀ (by linarith [show (0 : ℝ) ≤ n by positivity]))
+
+end
 
 private lemma tendsto_inv_add_two :
     Filter.Tendsto (fun n : ℕ ↦ (n + 2 : ℝ)⁻¹) Filter.atTop (nhds 0) :=
   tendsto_inv_atTop_zero.comp (Filter.tendsto_atTop_add_const_right Filter.atTop 2
     tendsto_natCast_atTop_atTop)
 
-/-- On any nontrivial finite type, `Convexity.openSimplex ι` is not closed in `ι → ℝ`. -/
-theorem not_isClosed_openSimplex [Nontrivial ι] : ¬ IsClosed (openSimplex ι) := by
+/-- On any nontrivial finite type, `TauCeti.openStdSimplex ℝ ι` is not closed in `ι → ℝ`. -/
+theorem not_isClosed_openSimplex {ι : Type*} [Finite ι] [Nontrivial ι] :
+    ¬ IsClosed (TauCeti.openStdSimplex ℝ ι) := by
+  have := Fintype.ofFinite ι
   classical
   intro hclosed
   have hcard : 2 ≤ Fintype.card ι := Fintype.one_lt_card
@@ -274,25 +276,23 @@ theorem not_isClosed_openSimplex [Nontrivial ι] : ¬ IsClosed (openSimplex ι) 
     · simpa only [seq, lim, boundaryRay, hj, ↓reduceIte] using tendsto_inv_add_two
     · simpa only [seq, lim, boundaryRay, hj, ↓reduceIte] using
         (tendsto_const_nhds.sub tendsto_inv_add_two).div_const _
-  have hlim_mem : lim ∈ openSimplex ι := hclosed.mem_of_tendsto htend
+  have hlim_mem : lim ∈ TauCeti.openStdSimplex ℝ ι := hclosed.mem_of_tendsto htend
     (Filter.Eventually.of_forall (boundaryRay_inv_mem_openSimplex hcard i₀))
-  have hi₀_pos : 0 < lim i₀ := (mem_openSimplex_iff.mp hlim_mem).1 i₀
+  have hi₀_pos : 0 < lim i₀ := (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp hlim_mem).1 i₀
   simp [lim, boundaryRay] at hi₀_pos
 
-end
-
-/-- The truncated probability simplex `{π ∈ openSimplex ι | ∀ i, ε ≤ π i}` bounded away from the
-relative boundary by coordinate threshold `ε`. -/
+/-- The truncated probability simplex `{π ∈ TauCeti.openStdSimplex ℝ ι | ∀ i, ε ≤ π i}` bounded
+away from the relative boundary by coordinate threshold `ε`. -/
 def truncatedSimplex (ι : Type*) [Fintype ι] (ε : ℝ) : Set (ι → ℝ) :=
-  {π ∈ openSimplex ι | ∀ i, ε ≤ π i}
+  {π ∈ TauCeti.openStdSimplex ℝ ι | ∀ i, ε ≤ π i}
 
 /-- Definitional expansion of `Convexity.truncatedSimplex`. -/
 lemma truncatedSimplex_def (ι : Type*) [Fintype ι] (ε : ℝ) :
-    truncatedSimplex ι ε = {π ∈ openSimplex ι | ∀ i, ε ≤ π i} := rfl
+    truncatedSimplex ι ε = {π ∈ TauCeti.openStdSimplex ℝ ι | ∀ i, ε ≤ π i} := rfl
 
-/-- Every truncated simplex is contained in `Convexity.openSimplex`. -/
+/-- Every truncated simplex is contained in `TauCeti.openStdSimplex ℝ`. -/
 theorem truncatedSimplex_subset_openSimplex (ι : Type*) [Fintype ι] (ε : ℝ) :
-    truncatedSimplex ι ε ⊆ openSimplex ι := fun _ h ↦ h.1
+    truncatedSimplex ι ε ⊆ TauCeti.openStdSimplex ℝ ι := fun _ h ↦ h.1
 
 /-- `Convexity.truncatedSimplex ι ε` is convex for every `ε : ℝ`. -/
 theorem convex_truncatedSimplex (ι : Type*) [Fintype ι] (ε : ℝ) :
@@ -313,17 +313,17 @@ variable {ι : Type*} [Fintype ι]
 /-- Membership characterization for `Convexity.truncatedSimplex`. -/
 @[simp, grind =]
 lemma mem_truncatedSimplex_iff {ε : ℝ} {π : ι → ℝ} :
-    π ∈ truncatedSimplex ι ε ↔ π ∈ openSimplex ι ∧ ∀ i, ε ≤ π i := Iff.rfl
+    π ∈ truncatedSimplex ι ε ↔ π ∈ TauCeti.openStdSimplex ℝ ι ∧ ∀ i, ε ≤ π i := Iff.rfl
 
 /-- `Convexity.truncatedSimplex` is antitone in the threshold `ε`. -/
 theorem truncatedSimplex_anti {ε₁ ε₂ : ℝ} (h : ε₁ ≤ ε₂) :
     truncatedSimplex ι ε₂ ⊆ truncatedSimplex ι ε₁ := fun _ hπ ↦ ⟨hπ.1, fun i ↦ h.trans (hπ.2 i)⟩
 
-/-- When `ε ≤ 0`, `Convexity.truncatedSimplex ι ε` coincides with `Convexity.openSimplex ι`. -/
+/-- When `ε ≤ 0`, `Convexity.truncatedSimplex ι ε` coincides with `TauCeti.openStdSimplex ℝ ι`. -/
 theorem truncatedSimplex_eq_openSimplex_of_nonpos {ε : ℝ} (hε : ε ≤ 0) :
-    truncatedSimplex ι ε = openSimplex ι := by
+    truncatedSimplex ι ε = TauCeti.openStdSimplex ℝ ι := by
   ext π; simp only [mem_truncatedSimplex_iff, and_iff_left_iff_imp]
-  exact fun hπ i ↦ hε.trans ((mem_openSimplex_iff.mp hπ).1 i).le
+  exact fun hπ i ↦ hε.trans ((TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp hπ).1 i).le
 
 /-- On a nonempty finite type, `Convexity.truncatedSimplex ι ε` is empty whenever
 `(Fintype.card ι : ℝ)⁻¹ < ε`. -/
@@ -334,7 +334,7 @@ theorem truncatedSimplex_eq_empty_of_lt [Nonempty ι] {ε : ℝ}
   have hsum_ge : (Fintype.card ι : ℝ) * ε ≤ ∑ i : ι, π i := by
     calc (Fintype.card ι : ℝ) * ε = ∑ _i : ι, ε := by simp
       _ ≤ ∑ i : ι, π i := Finset.sum_le_sum fun i _ ↦ hge i
-  rw [(mem_openSimplex_iff.mp hπ).2] at hsum_ge
+  rw [(TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp hπ).2] at hsum_ge
   have hcard : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr Fintype.card_pos
   have hlt : 1 < (Fintype.card ι : ℝ) * ε := by
     calc 1 = (Fintype.card ι : ℝ) * (Fintype.card ι : ℝ)⁻¹ := (mul_inv_cancel₀ hcard.ne').symm
@@ -346,8 +346,8 @@ half-spaces `{π | ε ≤ π i}` with the affine hyperplane `{π | ∑ i, π i =
 theorem truncatedSimplex_eq_inter_of_pos {ε : ℝ} (hε : 0 < ε) :
     truncatedSimplex ι ε = (⋂ i : ι, {π : ι → ℝ | ε ≤ π i}) ∩ {π | ∑ i, π i = 1} := by
   ext π
-  simp only [mem_truncatedSimplex_iff, mem_openSimplex_iff, mem_inter_iff, mem_iInter,
-    mem_ofPred_eq]
+  simp only [mem_truncatedSimplex_iff, TauCeti.mem_openStdSimplex_iff_sum_eq_one, mem_inter_iff,
+    mem_iInter, mem_ofPred_eq]
   exact ⟨fun ⟨⟨_, hsum⟩, hge⟩ ↦ ⟨hge, hsum⟩,
     fun ⟨hge, hsum⟩ ↦ ⟨⟨fun i ↦ hε.trans_le (hge i), hsum⟩, hge⟩⟩
 
@@ -363,7 +363,7 @@ theorem isCompact_truncatedSimplex {ε : ℝ} (hε : 0 < ε) : IsCompact (trunca
   have hcomp : IsCompact (range fun s : StdSimplex ℝ ι ↦ ⇑s.weights) :=
     isCompact_range (StdSimplex.isEmbedding_toFun_comp_weights ℝ ι).continuous
   exact hcomp.of_isClosed_subset (isClosed_truncatedSimplex hε)
-    ((truncatedSimplex_subset_openSimplex ι ε).trans openSimplex_subset_range_stdSimplex)
+    ((truncatedSimplex_subset_openSimplex ι ε).trans TauCeti.openStdSimplex_subset)
 
 /-- On a nonempty finite type, the uniform barycenter belongs to `Convexity.truncatedSimplex ι ε`
 if and only if `ε ≤ (Fintype.card ι : ℝ)⁻¹`. -/
@@ -428,16 +428,8 @@ lemma mem_zeroSumHyperplane {s : ι → ℝ} : s ∈ zeroSumHyperplane ι ↔ �
 /-- On a nonempty finite type `ι`, `Convexity.zeroSumHyperplane ι` has `ℝ`-rank
 `Fintype.card ι - 1`. -/
 theorem finrank_zeroSumHyperplane [Nonempty ι] :
-    Module.finrank ℝ (zeroSumHyperplane ι) = Fintype.card ι - 1 := by
-  classical
-  let sumLin : (ι → ℝ) →ₗ[ℝ] ℝ := ∑ i : ι, (LinearMap.proj i : (ι → ℝ) →ₗ[ℝ] ℝ)
-  have hrange : LinearMap.range sumLin = ⊤ := by
-    rw [eq_top_iff]; intro r _; obtain ⟨i₀⟩ := (inferInstance : Nonempty ι)
-    refine ⟨Pi.single i₀ r, ?_⟩; simp [sumLin, Pi.single_apply]
-  have hrk := sumLin.finrank_range_add_finrank_ker
-  rw [hrange, finrank_top, Module.finrank_self, Module.finrank_fintype_fun_eq_card,
-    ← zeroSumHyperplane_eq_ker] at hrk
-  omega
+    Module.finrank ℝ (zeroSumHyperplane ι) = Fintype.card ι - 1 :=
+  TauCeti.finrank_singleParityCheckCode ℝ ι
 
 end
 
@@ -556,15 +548,15 @@ theorem centeredLogRatio_eq_zero_iff [Nonempty ι] {π : ι → ℝ} (hπ : ∀ 
     rw [← hi, Real.exp_log (hπ i)]
   · rintro ⟨c, rfl⟩; exact centeredLogRatio_const c
 
-/-- A point `π ∈ openSimplex ι` has `centeredLogRatio π = 0` if and only if it is the uniform
-barycenter `fun _ ↦ (Fintype.card ι : ℝ)⁻¹`. -/
+/-- A point `π ∈ TauCeti.openStdSimplex ℝ ι` has `centeredLogRatio π = 0` if and only if it is the
+uniform barycenter `fun _ ↦ (Fintype.card ι : ℝ)⁻¹`. -/
 theorem centeredLogRatio_eq_zero_iff_eq_uniform [Nonempty ι] {π : ι → ℝ}
-    (hπ : π ∈ openSimplex ι) :
+    (hπ : π ∈ TauCeti.openStdSimplex ℝ ι) :
     centeredLogRatio π = 0 ↔ π = fun _ ↦ (Fintype.card ι : ℝ)⁻¹ := by
-  rw [centeredLogRatio_eq_zero_iff (mem_openSimplex_iff.mp hπ).1]
+  rw [centeredLogRatio_eq_zero_iff (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp hπ).1]
   constructor
   · rintro ⟨c, rfl⟩
-    have hsum := (mem_openSimplex_iff.mp hπ).2
+    have hsum := (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp hπ).2
     simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at hsum
     simp [eq_inv_of_mul_eq_one_right hsum]
   · exact fun h ↦ ⟨(Fintype.card ι : ℝ)⁻¹, h⟩
@@ -603,14 +595,15 @@ theorem softmax_centeredLogRatio {π : ι → ℝ} (hπ : ∀ i, 0 < π i) :
     Finset.univ.softmax (centeredLogRatio π) = fun i ↦ π i / ∑ j, π j :=
   funext (softmax_centeredLogRatio_apply hπ)
 
-/-- On `Convexity.openSimplex ι`, `Finset.univ.softmax` is an exact left inverse to
+/-- On `TauCeti.openStdSimplex ℝ ι`, `Finset.univ.softmax` is an exact left inverse to
 `Convexity.centeredLogRatio`. -/
 @[simp]
-theorem softmax_centeredLogRatio_of_mem_openSimplex {π : ι → ℝ} (hπ : π ∈ openSimplex ι) :
+theorem softmax_centeredLogRatio_of_mem_openSimplex {π : ι → ℝ}
+    (hπ : π ∈ TauCeti.openStdSimplex ℝ ι) :
     Finset.univ.softmax (centeredLogRatio π) = π := by
   ext i
-  rw [softmax_centeredLogRatio_apply (mem_openSimplex_iff.mp hπ).1 i,
-    (mem_openSimplex_iff.mp hπ).2, div_one]
+  rw [softmax_centeredLogRatio_apply (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp hπ).1 i,
+    (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp hπ).2, div_one]
 
 /-- General CLR inversion identity for `Finset.univ.softmax`: on a nonempty finite type,
 `centeredLogRatio (Finset.univ.softmax s) i = s i - (∑ j, s j) / Fintype.card ι`. -/
@@ -630,16 +623,17 @@ theorem centeredLogRatio_softmax_of_mem_zeroSumHyperplane [Nonempty ι] {s : ι 
     (hs : s ∈ zeroSumHyperplane ι) : centeredLogRatio (Finset.univ.softmax s) = s := by
   ext i; rw [centeredLogRatio_softmax_apply s i, mem_zeroSumHyperplane.mp hs, zero_div, sub_zero]
 
-/-- `Convexity.centeredLogRatio` is injective on `Convexity.openSimplex ι`. -/
-theorem centeredLogRatio_injOn_openSimplex : Set.InjOn centeredLogRatio (openSimplex ι) := by
+/-- `Convexity.centeredLogRatio` is injective on `TauCeti.openStdSimplex ℝ ι`. -/
+theorem centeredLogRatio_injOn_openSimplex :
+    Set.InjOn centeredLogRatio (TauCeti.openStdSimplex ℝ ι) := by
   intro π₁ h₁ π₂ h₂ heq
   rw [← softmax_centeredLogRatio_of_mem_openSimplex h₁,
     ← softmax_centeredLogRatio_of_mem_openSimplex h₂, heq]
 
-/-- On a nonempty finite type, the image of `Convexity.openSimplex ι` under
+/-- On a nonempty finite type, the image of `TauCeti.openStdSimplex ℝ ι` under
 `Convexity.centeredLogRatio` equals `Convexity.zeroSumHyperplane ι`. -/
 theorem centeredLogRatio_image_openSimplex [Nonempty ι] :
-    centeredLogRatio '' openSimplex ι = (zeroSumHyperplane ι : Set (ι → ℝ)) := by
+    centeredLogRatio '' TauCeti.openStdSimplex ℝ ι = (zeroSumHyperplane ι : Set (ι → ℝ)) := by
   ext s
   refine ⟨?_, fun hs ↦ ⟨Finset.univ.softmax s, softmax_mem_openSimplex s,
     centeredLogRatio_softmax_of_mem_zeroSumHyperplane hs⟩⟩
@@ -653,14 +647,14 @@ section EquivAndHomeomorph
 
 variable {ι : Type*} [Fintype ι]
 
-/-- Continuity of `Convexity.centeredLogRatio` restricted to `Convexity.openSimplex ι`. -/
+/-- Continuity of `Convexity.centeredLogRatio` restricted to `TauCeti.openStdSimplex ℝ ι`. -/
 theorem continuous_centeredLogRatio_openSimplex :
-    Continuous (fun π : openSimplex ι ↦ centeredLogRatio π.1) := by
+    Continuous (fun π : TauCeti.openStdSimplex ℝ ι ↦ centeredLogRatio π.val) := by
   rw [continuous_pi_iff]
   intro i
-  have hlog : ∀ j : ι, Continuous (fun π : openSimplex ι ↦ Real.log (π.1 j)) := fun j ↦
-    ((continuous_apply j).comp continuous_subtype_val).log fun π ↦
-      ((mem_openSimplex_iff.mp π.2).1 j).ne'
+  have hlog : ∀ j : ι, Continuous (fun π : TauCeti.openStdSimplex ℝ ι ↦ Real.log (π.val j)) :=
+    fun j ↦ ((continuous_apply j).comp continuous_subtypeVal).log fun π ↦
+      ((TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp π.property).1 j).ne'
   simp only [centeredLogRatio_apply]
   exact (hlog i).sub ((continuous_finsetSum Finset.univ fun j _ ↦ hlog j).div_const _)
 
@@ -673,43 +667,47 @@ theorem continuous_softmax [Nonempty ι] :
   simp only [Finset.softmax_apply]
   refine Continuous.div (Real.continuous_exp.comp (continuous_apply i))
     (continuous_finsetSum Finset.univ fun j _ ↦ Real.continuous_exp.comp (continuous_apply j))
-    fun s ↦ (Finset.sum_exp_pos Finset.univ_nonempty s).ne'
+    fun s ↦ (Finset.univ.sum_exp_pos Finset.univ_nonempty s).ne'
 
 variable (ι) [Nonempty ι]
 
-/-- Explicit bijection between `Convexity.openSimplex ι` and `Convexity.zeroSumHyperplane ι`
+/-- Explicit bijection between `TauCeti.openStdSimplex ℝ ι` and `Convexity.zeroSumHyperplane ι`
 witnessed by `Convexity.centeredLogRatio` and `Finset.univ.softmax`. -/
-noncomputable def centeredLogRatioEquiv : openSimplex ι ≃ zeroSumHyperplane ι where
-  toFun π := ⟨centeredLogRatio π.1, centeredLogRatio_mem_zeroSumHyperplane π.1⟩
-  invFun s := ⟨Finset.univ.softmax s.1, softmax_mem_openSimplex s.1⟩
-  left_inv π := Subtype.ext (softmax_centeredLogRatio_of_mem_openSimplex π.2)
-  right_inv s := Subtype.ext (centeredLogRatio_softmax_of_mem_zeroSumHyperplane s.2)
+noncomputable def centeredLogRatioEquiv :
+    TauCeti.openStdSimplex ℝ ι ≃ zeroSumHyperplane ι where
+  toFun π := ⟨centeredLogRatio π.val, centeredLogRatio_mem_zeroSumHyperplane π.val⟩
+  invFun s := ⟨Finset.univ.softmax s.val, softmax_mem_openSimplex s.val⟩
+  left_inv π := Subtype.ext (softmax_centeredLogRatio_of_mem_openSimplex π.property)
+  right_inv s := Subtype.ext (centeredLogRatio_softmax_of_mem_zeroSumHyperplane s.property)
 
 /-- Definitional expansion of `Convexity.centeredLogRatioEquiv`. -/
 lemma centeredLogRatioEquiv_def :
     centeredLogRatioEquiv ι =
-      { toFun := fun π ↦ ⟨centeredLogRatio π.1, centeredLogRatio_mem_zeroSumHyperplane π.1⟩
-        invFun := fun s ↦ ⟨Finset.univ.softmax s.1, softmax_mem_openSimplex s.1⟩
-        left_inv := fun π ↦ Subtype.ext (softmax_centeredLogRatio_of_mem_openSimplex π.2)
+      { toFun := fun π ↦ ⟨centeredLogRatio π.val, centeredLogRatio_mem_zeroSumHyperplane π.val⟩
+        invFun := fun s ↦ ⟨Finset.univ.softmax s.val, softmax_mem_openSimplex s.val⟩
+        left_inv := fun π ↦ Subtype.ext (softmax_centeredLogRatio_of_mem_openSimplex π.property)
         right_inv := fun s ↦
-          Subtype.ext (centeredLogRatio_softmax_of_mem_zeroSumHyperplane s.2) } := rfl
+          Subtype.ext (centeredLogRatio_softmax_of_mem_zeroSumHyperplane s.property) } := rfl
 
 /-- Forward evaluation of `Convexity.centeredLogRatioEquiv` on the underlying function. -/
 @[simp, grind =]
-lemma centeredLogRatioEquiv_apply (π : openSimplex ι) :
-    ((centeredLogRatioEquiv ι π : zeroSumHyperplane ι) : ι → ℝ) = centeredLogRatio π.1 := rfl
+lemma centeredLogRatioEquiv_apply (π : TauCeti.openStdSimplex ℝ ι) :
+    ((centeredLogRatioEquiv ι π : zeroSumHyperplane ι) : ι → ℝ) = centeredLogRatio π.val := rfl
 
 /-- Inverse evaluation of `Convexity.centeredLogRatioEquiv` on the underlying function. -/
 @[simp, grind =]
 lemma centeredLogRatioEquiv_symm_apply (s : zeroSumHyperplane ι) :
-    (((centeredLogRatioEquiv ι).symm s : openSimplex ι) : ι → ℝ) = Finset.univ.softmax s.1 := rfl
+    (((centeredLogRatioEquiv ι).symm s : TauCeti.openStdSimplex ℝ ι) : ι → ℝ) =
+      Finset.univ.softmax s.val := rfl
 
-/-- Explicit homeomorphism between `Convexity.openSimplex ι` and `Convexity.zeroSumHyperplane ι`
-induced by `Convexity.centeredLogRatio` and `Finset.univ.softmax`. -/
-noncomputable def centeredLogRatioHomeomorph : openSimplex ι ≃ₜ zeroSumHyperplane ι where
+/-- Explicit homeomorphism between `TauCeti.openStdSimplex ℝ ι` and
+`Convexity.zeroSumHyperplane ι` induced by `Convexity.centeredLogRatio` and
+`Finset.univ.softmax`. -/
+noncomputable def centeredLogRatioHomeomorph :
+    TauCeti.openStdSimplex ℝ ι ≃ₜ zeroSumHyperplane ι where
   toEquiv := centeredLogRatioEquiv ι
   continuous_toFun := continuous_centeredLogRatio_openSimplex.subtype_mk _
-  continuous_invFun := (continuous_softmax.comp continuous_subtype_val).subtype_mk _
+  continuous_invFun := (continuous_softmax.comp continuous_subtypeVal).subtype_mk _
 
 /-- The underlying equivalence of `Convexity.centeredLogRatioHomeomorph` is
 `Convexity.centeredLogRatioEquiv`. -/
@@ -718,14 +716,14 @@ lemma centeredLogRatioHomeomorph_toEquiv :
 
 /-- Forward evaluation of `Convexity.centeredLogRatioHomeomorph` on the underlying function. -/
 @[simp, grind =]
-lemma centeredLogRatioHomeomorph_apply (π : openSimplex ι) :
-    ((centeredLogRatioHomeomorph ι π : zeroSumHyperplane ι) : ι → ℝ) = centeredLogRatio π.1 := rfl
+lemma centeredLogRatioHomeomorph_apply (π : TauCeti.openStdSimplex ℝ ι) :
+    ((centeredLogRatioHomeomorph ι π : zeroSumHyperplane ι) : ι → ℝ) = centeredLogRatio π.val := rfl
 
 /-- Inverse evaluation of `Convexity.centeredLogRatioHomeomorph` on the underlying function. -/
 @[simp, grind =]
 lemma centeredLogRatioHomeomorph_symm_apply (s : zeroSumHyperplane ι) :
-    (((centeredLogRatioHomeomorph ι).symm s : openSimplex ι) : ι → ℝ) =
-      Finset.univ.softmax s.1 := rfl
+    (((centeredLogRatioHomeomorph ι).symm s : TauCeti.openStdSimplex ℝ ι) : ι → ℝ) =
+      Finset.univ.softmax s.val := rfl
 
 end EquivAndHomeomorph
 
@@ -752,11 +750,12 @@ theorem contDiffOn_centeredLogRatio (n : ℕ∞ω) :
     ContDiffOn ℝ n (centeredLogRatio (ι := ι)) {π : ι → ℝ | ∀ i, 0 < π i} :=
   fun _ hπ ↦ (contDiffAt_centeredLogRatio (fun i ↦ (hπ i).ne') n).contDiffWithinAt
 
-/-- `Convexity.centeredLogRatio` is `C^n` on `Convexity.openSimplex ι` for every regularity
+/-- `Convexity.centeredLogRatio` is `C^n` on `TauCeti.openStdSimplex ℝ ι` for every regularity
 `n : ℕ∞ω`. -/
 theorem contDiffOn_centeredLogRatio_openSimplex (n : ℕ∞ω) :
-    ContDiffOn ℝ n (centeredLogRatio (ι := ι)) (openSimplex ι) :=
-  (contDiffOn_centeredLogRatio n).mono fun _ hπ ↦ (mem_openSimplex_iff.mp hπ).1
+    ContDiffOn ℝ n (centeredLogRatio (ι := ι)) (TauCeti.openStdSimplex ℝ ι) :=
+  (contDiffOn_centeredLogRatio n).mono fun _ hπ ↦
+    (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp hπ).1
 
 /-- Global `C^n` regularity of `Finset.univ.softmax : (ι → ℝ) → (ι → ℝ)` on any nonempty finite
 index type `ι`, for every regularity `n : ℕ∞ω`. -/
@@ -767,7 +766,7 @@ theorem contDiff_softmax [Nonempty ι] (n : ℕ∞ω) :
     Real.contDiff_exp.comp (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) j).contDiff
   simp only [Finset.softmax_apply]
   exact (hexp i).div (ContDiff.sum fun j _ ↦ hexp j)
-    fun s ↦ (Finset.sum_exp_pos Finset.univ_nonempty s).ne'
+    fun s ↦ (Finset.univ.sum_exp_pos Finset.univ_nonempty s).ne'
 
 /-- Explicit Fréchet differential of `Convexity.centeredLogRatio` at `π : ι → ℝ`:
 `v ↦ (v i / π i - (∑ j, v j / π j) / |ι|)_i`. -/
@@ -848,7 +847,7 @@ theorem hasFDerivAt_softmax [Nonempty ι] (s : ι → ℝ) :
     HasFDerivAt (Finset.univ.softmax : (ι → ℝ) → (ι → ℝ)) (softmaxDerivCLM s) s := by
   rw [hasFDerivAt_pi']
   intro i
-  have hZpos : 0 < ∑ j : ι, Real.exp (s j) := Finset.sum_exp_pos Finset.univ_nonempty s
+  have hZpos : 0 < ∑ j : ι, Real.exp (s j) := Finset.univ.sum_exp_pos Finset.univ_nonempty s
   have hZne : (∑ j : ι, Real.exp (s j)) ≠ 0 := hZpos.ne'
   have hexp (j : ι) :
       HasFDerivAt (fun x : ι → ℝ ↦ Real.exp (x j))
@@ -894,12 +893,13 @@ theorem centeredLogRatioDerivCLM_comp_softmaxDerivCLM [Nonempty ι] (s : ι → 
 
 /-- Exact right-inverse identity between the Fréchet differentials of `Finset.univ.softmax` and
 `centeredLogRatio` on tangent vectors in `Convexity.zeroSumHyperplane ι`. -/
-theorem softmaxDerivCLM_comp_centeredLogRatioDerivCLM {π : ι → ℝ} (hπ : π ∈ openSimplex ι)
-    {v : ι → ℝ} (hv : v ∈ zeroSumHyperplane ι) :
+theorem softmaxDerivCLM_comp_centeredLogRatioDerivCLM {π : ι → ℝ}
+    (hπ : π ∈ TauCeti.openStdSimplex ℝ ι) {v : ι → ℝ} (hv : v ∈ zeroSumHyperplane ι) :
     softmaxDerivCLM (centeredLogRatio π) (centeredLogRatioDerivCLM π v) = v := by
   ext i
-  have hp : ∀ j, π j ≠ 0 := fun j ↦ ((mem_openSimplex_iff.mp hπ).1 j).ne'
-  have hsumπ : ∑ j : ι, π j = 1 := (mem_openSimplex_iff.mp hπ).2
+  have hp : ∀ j, π j ≠ 0 := fun j ↦
+    ((TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp hπ).1 j).ne'
+  have hsumπ : ∑ j : ι, π j = 1 := (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp hπ).2
   have hsumv : ∑ j : ι, v j = 0 := mem_zeroSumHyperplane.mp hv
   simp only [softmaxDerivCLM_apply, softmax_centeredLogRatio_of_mem_openSimplex hπ,
     centeredLogRatioDerivCLM_apply, mul_sub, Finset.sum_sub_distrib, mul_div_cancel₀ _ (hp _),
@@ -907,65 +907,67 @@ theorem softmaxDerivCLM_comp_centeredLogRatioDerivCLM {π : ι → ℝ} (hπ : �
 
 end
 
-/-- Open submanifold model of `Convexity.openSimplex ι` inside the Banach space
-`Convexity.zeroSumHyperplane ι`, obtained by translating `openSimplex ι` by the uniform barycenter
-`fun _ ↦ (Fintype.card ι : ℝ)⁻¹`. -/
+/-- Open submanifold model of `TauCeti.openStdSimplex ℝ ι` inside the Banach space
+`Convexity.zeroSumHyperplane ι`, obtained by translating `TauCeti.openStdSimplex ℝ ι` by the
+uniform barycenter `fun _ ↦ (Fintype.card ι : ℝ)⁻¹`. -/
 noncomputable def openSimplexOffset (ι : Type*) [Fintype ι] :
     TopologicalSpace.Opens (zeroSumHyperplane ι) where
-  carrier := {v : zeroSumHyperplane ι | ∀ i, 0 < (Fintype.card ι : ℝ)⁻¹ + v.1 i}
+  carrier := {v : zeroSumHyperplane ι | ∀ i, 0 < (Fintype.card ι : ℝ)⁻¹ + v.val i}
   is_open' := by
     have heq :
-        {v : zeroSumHyperplane ι | ∀ i, 0 < (Fintype.card ι : ℝ)⁻¹ + v.1 i} =
-          ⋂ i : ι, {v : zeroSumHyperplane ι | 0 < (Fintype.card ι : ℝ)⁻¹ + v.1 i} := by
+        {v : zeroSumHyperplane ι | ∀ i, 0 < (Fintype.card ι : ℝ)⁻¹ + v.val i} =
+          ⋂ i : ι, {v : zeroSumHyperplane ι | 0 < (Fintype.card ι : ℝ)⁻¹ + v.val i} := by
       ext v; simp
     rw [heq]
     exact isOpen_iInter_of_finite fun i ↦
       isOpen_lt continuous_const (continuous_const.add ((continuous_apply i).comp
-        continuous_subtype_val))
+        continuous_subtypeVal))
 
 /-- Membership characterization for `Convexity.openSimplexOffset`. -/
 @[simp, grind =]
 lemma mem_openSimplexOffset_iff {ι : Type*} [Fintype ι] {v : zeroSumHyperplane ι} :
-    v ∈ openSimplexOffset ι ↔ ∀ i, 0 < (Fintype.card ι : ℝ)⁻¹ + v.1 i := Iff.rfl
+    v ∈ openSimplexOffset ι ↔ ∀ i, 0 < (Fintype.card ι : ℝ)⁻¹ + v.val i := Iff.rfl
 
 /-- Canonical homeomorphism identifying `Convexity.openSimplexOffset ι` with
-`Convexity.openSimplex ι` via translation by the uniform barycenter. -/
+`TauCeti.openStdSimplex ℝ ι` via translation by the uniform barycenter. -/
 noncomputable def openSimplexOffsetHomeomorph (ι : Type*) [Fintype ι] [Nonempty ι] :
-    openSimplexOffset ι ≃ₜ openSimplex ι where
-  toFun v := ⟨fun i ↦ (Fintype.card ι : ℝ)⁻¹ + v.1.1 i, by
-    refine mem_openSimplex_iff.mpr ⟨v.2, ?_⟩
+    openSimplexOffset ι ≃ₜ TauCeti.openStdSimplex ℝ ι where
+  toFun v := ⟨fun i ↦ (Fintype.card ι : ℝ)⁻¹ + v.val.val i, by
+    refine TauCeti.mem_openStdSimplex_iff_sum_eq_one.mpr ⟨v.property, ?_⟩
     have hcard : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
     simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-      mul_inv_cancel₀ hcard, mem_zeroSumHyperplane.mp v.1.2, add_zero]⟩
-  invFun π := ⟨⟨fun i ↦ π.1 i - (Fintype.card ι : ℝ)⁻¹, by
+      mul_inv_cancel₀ hcard, mem_zeroSumHyperplane.mp v.val.property, add_zero]⟩
+  invFun π := ⟨⟨fun i ↦ π.val i - (Fintype.card ι : ℝ)⁻¹, by
     have hcard : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
     rw [mem_zeroSumHyperplane]
     simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-      mul_inv_cancel₀ hcard, (mem_openSimplex_iff.mp π.2).2, sub_self]⟩, fun i ↦ by
-    simpa only [add_sub_cancel] using (mem_openSimplex_iff.mp π.2).1 i⟩
+      mul_inv_cancel₀ hcard, (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp π.property).2,
+      sub_self]⟩, fun i ↦ by
+    simpa only [add_sub_cancel] using
+      (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp π.property).1 i⟩
   left_inv v := by ext i; simp
   right_inv π := by ext i; simp
   continuous_toFun := by
     refine Continuous.subtype_mk (continuous_pi fun i ↦ ?_) _
     exact continuous_const.add ((continuous_apply i).comp
-      (continuous_subtype_val.comp continuous_subtype_val))
+      (continuous_subtypeVal.comp continuous_subtypeVal))
   continuous_invFun := by
     refine Continuous.subtype_mk (Continuous.subtype_mk (continuous_pi fun i ↦ ?_) _) _
-    exact ((continuous_apply i).comp continuous_subtype_val).sub continuous_const
+    exact ((continuous_apply i).comp continuous_subtypeVal).sub continuous_const
 
 /-- Pointwise evaluation of `Convexity.openSimplexOffsetHomeomorph`. -/
 @[simp, grind =]
 lemma openSimplexOffsetHomeomorph_apply {ι : Type*} [Fintype ι] [Nonempty ι]
     (v : openSimplexOffset ι) (i : ι) :
-    ((openSimplexOffsetHomeomorph ι v : openSimplex ι) : ι → ℝ) i =
-      (Fintype.card ι : ℝ)⁻¹ + v.1.1 i := rfl
+    ((openSimplexOffsetHomeomorph ι v : TauCeti.openStdSimplex ℝ ι) : ι → ℝ) i =
+      (Fintype.card ι : ℝ)⁻¹ + v.val.val i := rfl
 
 /-- Pointwise inverse evaluation of `Convexity.openSimplexOffsetHomeomorph`. -/
 @[simp, grind =]
 lemma openSimplexOffsetHomeomorph_symm_apply {ι : Type*} [Fintype ι] [Nonempty ι]
-    (π : openSimplex ι) (i : ι) :
-    (((openSimplexOffsetHomeomorph ι).symm π : openSimplexOffset ι).1 : ι → ℝ) i =
-      π.1 i - (Fintype.card ι : ℝ)⁻¹ := rfl
+    (π : TauCeti.openStdSimplex ℝ ι) (i : ι) :
+    (((openSimplexOffsetHomeomorph ι).symm π : openSimplexOffset ι).val : ι → ℝ) i =
+      π.val i - (Fintype.card ι : ℝ)⁻¹ := rfl
 
 /-- Explicit `C^n` diffeomorphism between the open probability simplex (realized as the open
 submanifold `Convexity.openSimplexOffset ι` of `Convexity.zeroSumHyperplane ι`) and the zero-sum
@@ -978,32 +980,32 @@ noncomputable def centeredLogRatioDiffeomorph (ι : Type*) [Fintype ι] [Nonempt
   contMDiff_toFun := by
     intro v
     let g : zeroSumHyperplane ι → zeroSumHyperplane ι := fun u ↦
-      zeroSumProj ι (fun i ↦ Real.log ((Fintype.card ι : ℝ)⁻¹ + u.1 i))
+      zeroSumProj ι (fun i ↦ Real.log ((Fintype.card ι : ℝ)⁻¹ + u.val i))
     have hEq :
         ⇑((openSimplexOffsetHomeomorph ι).toEquiv.trans (centeredLogRatioEquiv ι)) =
-          fun w : openSimplexOffset ι ↦ g w.1 := by
+          fun w : openSimplexOffset ι ↦ g w.val := by
       ext w i
       rfl
     rw [hEq, contMDiffAt_subtype_iff, contMDiffAt_iff_contDiffAt]
     have hlog :
         ContDiffAt ℝ n (fun u : zeroSumHyperplane ι ↦
-          fun i ↦ Real.log ((Fintype.card ι : ℝ)⁻¹ + u.1 i)) v.1 := by
+          fun i ↦ Real.log ((Fintype.card ι : ℝ)⁻¹ + u.val i)) v.val := by
       refine contDiffAt_pi.mpr fun i ↦ ?_
-      have hcoord : ContDiff ℝ n (fun u : zeroSumHyperplane ι ↦ (Fintype.card ι : ℝ)⁻¹ + u.1 i) :=
+      have hcoord : ContDiff ℝ n (fun u : zeroSumHyperplane ι ↦ (Fintype.card ι : ℝ)⁻¹ + u.val i) :=
         contDiff_const.add ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i).contDiff.comp
           (zeroSumHyperplane ι).subtypeL.contDiff)
-      exact hcoord.contDiffAt.log (v.2 i).ne'
-    exact (zeroSumProj ι).contDiff.contDiffAt.comp v.1 hlog
+      exact hcoord.contDiffAt.log (v.property i).ne'
+    exact (zeroSumProj ι).contDiff.contDiffAt.comp v.val hlog
   contMDiff_invFun := by
     rw [← TauCeti.ContMDiff.subtypeVal_comp_iff (openSimplexOffset ι)]
     have hEq :
         (Subtype.val ∘
           ((openSimplexOffsetHomeomorph ι).toEquiv.trans (centeredLogRatioEquiv ι)).symm) =
-          fun s : zeroSumHyperplane ι ↦ zeroSumProj ι (Finset.univ.softmax s.1) := by
+          fun s : zeroSumHyperplane ι ↦ zeroSumProj ι (Finset.univ.softmax s.val) := by
       ext s i
-      change Finset.univ.softmax s.1 i - (Fintype.card ι : ℝ)⁻¹ =
-        Finset.univ.softmax s.1 i - (∑ j, Finset.univ.softmax s.1 j) / Fintype.card ι
-      rw [Finset.sum_softmax Finset.univ_nonempty s.1, one_div]
+      change Finset.univ.softmax s.val i - (Fintype.card ι : ℝ)⁻¹ =
+        Finset.univ.softmax s.val i - (∑ j, Finset.univ.softmax s.val j) / Fintype.card ι
+      rw [Finset.sum_softmax Finset.univ_nonempty s.val, one_div]
     rw [hEq, contMDiff_iff_contDiff]
     exact (zeroSumProj ι).contDiff.comp
       ((contDiff_softmax n).comp (zeroSumHyperplane ι).subtypeL.contDiff)
@@ -1013,16 +1015,16 @@ noncomputable def centeredLogRatioDiffeomorph (ι : Type*) [Fintype ι] [Nonempt
 lemma centeredLogRatioDiffeomorph_apply {ι : Type*} [Fintype ι] [Nonempty ι] (n : ℕ∞ω)
     (v : openSimplexOffset ι) :
     ((centeredLogRatioDiffeomorph ι n v : zeroSumHyperplane ι) : ι → ℝ) =
-      centeredLogRatio (openSimplexOffsetHomeomorph ι v).1 := rfl
+      centeredLogRatio (openSimplexOffsetHomeomorph ι v).val := rfl
 
 /-- Inverse evaluation of `Convexity.centeredLogRatioDiffeomorph` on the underlying function. -/
 @[simp, grind =]
 lemma centeredLogRatioDiffeomorph_symm_apply {ι : Type*} [Fintype ι] [Nonempty ι] (n : ℕ∞ω)
     (s : zeroSumHyperplane ι) :
     ((openSimplexOffsetHomeomorph ι ((centeredLogRatioDiffeomorph ι n).symm s) :
-        openSimplex ι) : ι → ℝ) = Finset.univ.softmax s.1 := by
+        TauCeti.openStdSimplex ℝ ι) : ι → ℝ) = Finset.univ.softmax s.val := by
   change (openSimplexOffsetHomeomorph ι ((openSimplexOffsetHomeomorph ι).symm
-    ((centeredLogRatioEquiv ι).symm s))).1 = _
+    ((centeredLogRatioEquiv ι).symm s))).val = _
   rw [Homeomorph.apply_symm_apply]
   rfl
 
@@ -1047,7 +1049,8 @@ theorem log_le_centeredLogRatio_of_mem_truncatedSimplex {ε : ℝ} (hε : 0 < ε
   have : Nonempty ι := ⟨i⟩
   have hcard : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr Fintype.card_pos
   have hlog_le_zero (j : ι) : Real.log (π j) ≤ 0 :=
-    Real.log_nonpos ((mem_openSimplex_iff.mp hπ.1).1 j).le (apply_le_one_of_mem_openSimplex hπ.1 j)
+    Real.log_nonpos ((TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp hπ.1).1 j).le
+      (apply_le_one_of_mem_openSimplex hπ.1 j)
   have hmean_nonpos : (∑ j : ι, Real.log (π j)) / Fintype.card ι ≤ 0 :=
     div_nonpos_of_nonpos_of_nonneg (Finset.sum_nonpos fun j _ ↦ hlog_le_zero j) hcard.le
   have hlog_ge : Real.log ε ≤ Real.log (π i) := Real.log_le_log hε (hπ.2 i)
@@ -1059,7 +1062,8 @@ theorem centeredLogRatio_le_neg_log_of_mem_truncatedSimplex {ε : ℝ} (hε : 0 
   have : Nonempty ι := ⟨i⟩
   have hcard : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr Fintype.card_pos
   have hlog_le_zero : Real.log (π i) ≤ 0 :=
-    Real.log_nonpos ((mem_openSimplex_iff.mp hπ.1).1 i).le (apply_le_one_of_mem_openSimplex hπ.1 i)
+    Real.log_nonpos ((TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp hπ.1).1 i).le
+      (apply_le_one_of_mem_openSimplex hπ.1 i)
   have hsum_ge : (Fintype.card ι : ℝ) * Real.log ε ≤ ∑ j : ι, Real.log (π j) := by
     calc (Fintype.card ι : ℝ) * Real.log ε = ∑ _j : ι, Real.log ε := by simp
       _ ≤ ∑ j : ι, Real.log (π j) := Finset.sum_le_sum fun j _ ↦ Real.log_le_log hε (hπ.2 j)
@@ -1139,10 +1143,11 @@ theorem centeredLogRatio_le_of_others_ge (hcard : 2 ≤ Fintype.card ι)
   linarith
 
 /-- Boundary divergence of `Convexity.centeredLogRatio`: when `2 ≤ Fintype.card ι`, for any
-sequence `π : ℕ → ι → ℝ` in `openSimplex ι` whose `i₀`-th coordinate converges to `0` while all
-other coordinates remain uniformly bounded below by `c > 0`, `centeredLogRatio (π n) i₀ → -∞`. -/
+sequence `π : ℕ → ι → ℝ` in `TauCeti.openStdSimplex ℝ ι` whose `i₀`-th coordinate converges to `0`
+while all other coordinates remain uniformly bounded below by `c > 0`,
+`centeredLogRatio (π n) i₀ → -∞`. -/
 theorem tendsto_centeredLogRatio_atBot (hcard : 2 ≤ Fintype.card ι) {i₀ : ι} {π : ℕ → ι → ℝ}
-    (hπ : ∀ n, π n ∈ openSimplex ι)
+    (hπ : ∀ n, π n ∈ TauCeti.openStdSimplex ℝ ι)
     (hlim : Filter.Tendsto (fun n ↦ π n i₀) Filter.atTop (nhds 0))
     {c : ℝ} (hc : 0 < c) (hother : ∀ n, ∀ j ≠ i₀, c ≤ π n j) :
     Filter.Tendsto (fun n ↦ centeredLogRatio (π n) i₀) Filter.atTop Filter.atBot := by
@@ -1151,7 +1156,8 @@ theorem tendsto_centeredLogRatio_atBot (hcard : 2 ≤ Fintype.card ι) {i₀ : �
     exact sub_pos.mpr (inv_lt_one_of_one_lt₀ (by linarith))
   have hnhdsGT : Filter.Tendsto (fun n ↦ π n i₀) Filter.atTop (nhdsWithin 0 (Set.Ioi 0)) :=
     tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hlim
-      (Filter.Eventually.of_forall fun n ↦ (mem_openSimplex_iff.mp (hπ n)).1 i₀)
+      (Filter.Eventually.of_forall fun n ↦
+        (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp (hπ n)).1 i₀)
   have hlog : Filter.Tendsto (fun n ↦ Real.log (π n i₀)) Filter.atTop Filter.atBot :=
     Real.tendsto_log_nhdsGT_zero.comp hnhdsGT
   have hbound : Filter.Tendsto (fun n ↦ (1 - (Fintype.card ι : ℝ)⁻¹) * Real.log (π n i₀) -
@@ -1161,10 +1167,11 @@ theorem tendsto_centeredLogRatio_atBot (hcard : 2 ≤ Fintype.card ι) {i₀ : �
   exact Filter.tendsto_atBot_mono
     (fun n ↦ centeredLogRatio_le_of_others_ge hcard hc (hother n)) hbound
 
-/-- Explicit sequence witness in `Convexity.openSimplex ι` approaching the `i₀`-th boundary facet
-with all other coordinates bounded away from zero, along which `centeredLogRatio (π n) i₀ → -∞`. -/
+/-- Explicit sequence witness in `TauCeti.openStdSimplex ℝ ι` approaching the `i₀`-th boundary
+facet with all other coordinates bounded away from zero, along which
+`centeredLogRatio (π n) i₀ → -∞`. -/
 theorem exists_mem_openSimplex_tendsto_centeredLogRatio_atBot (hcard : 2 ≤ Fintype.card ι)
-    (i₀ : ι) : ∃ (π : ℕ → ι → ℝ) (c : ℝ), 0 < c ∧ (∀ n, π n ∈ openSimplex ι) ∧
+    (i₀ : ι) : ∃ (π : ℕ → ι → ℝ) (c : ℝ), 0 < c ∧ (∀ n, π n ∈ TauCeti.openStdSimplex ℝ ι) ∧
       (∀ n, ∀ j ≠ i₀, c ≤ π n j) ∧ Filter.Tendsto (fun n ↦ π n i₀) Filter.atTop (nhds 0) ∧
       Filter.Tendsto (fun n ↦ centeredLogRatio (π n) i₀) Filter.atTop Filter.atBot := by
   classical
@@ -1175,7 +1182,7 @@ theorem exists_mem_openSimplex_tendsto_centeredLogRatio_atBot (hcard : 2 ≤ Fin
   let π : ℕ → ι → ℝ := fun n ↦ boundaryRay i₀ (n + 2 : ℝ)⁻¹
   let c : ℝ := (2 * m)⁻¹
   have hc : 0 < c := inv_pos.mpr (mul_pos two_pos hm)
-  have hmem : ∀ n, π n ∈ openSimplex ι := boundaryRay_inv_mem_openSimplex hcard i₀
+  have hmem : ∀ n, π n ∈ TauCeti.openStdSimplex ℝ ι := boundaryRay_inv_mem_openSimplex hcard i₀
   have hother : ∀ n, ∀ j ≠ i₀, c ≤ π n j := fun n j hj ↦ by
     have hle_half : (n + 2 : ℝ)⁻¹ ≤ (2 : ℝ)⁻¹ :=
       inv_anti₀ two_pos (by linarith [show (0 : ℝ) ≤ n by positivity])
@@ -1187,9 +1194,9 @@ theorem exists_mem_openSimplex_tendsto_centeredLogRatio_atBot (hcard : 2 ≤ Fin
   exact ⟨π, c, hc, hmem, hother, hlim, tendsto_centeredLogRatio_atBot hcard hmem hlim hc hother⟩
 
 /-- When `2 ≤ Fintype.card ι`, each coordinate of `Convexity.centeredLogRatio` is unbounded below
-on `Convexity.openSimplex ι`. -/
+on `TauCeti.openStdSimplex ℝ ι`. -/
 theorem not_bddBelow_centeredLogRatio_openSimplex (hcard : 2 ≤ Fintype.card ι) (i₀ : ι) :
-    ¬ BddBelow ((fun π : ι → ℝ ↦ centeredLogRatio π i₀) '' openSimplex ι) := by
+    ¬ BddBelow ((fun π : ι → ℝ ↦ centeredLogRatio π i₀) '' TauCeti.openStdSimplex ℝ ι) := by
   rintro ⟨B, hB⟩
   obtain ⟨π, _, _, hmem, _, _, hbot⟩ :=
     exists_mem_openSimplex_tendsto_centeredLogRatio_atBot hcard i₀
@@ -1203,52 +1210,67 @@ end BoundsAndBlowup
 
 section Witnesses
 
-/-- Positive witness: the uniform barycenter `(1/2, 1/2)` lies in `openSimplex (Fin 2)`. -/
-theorem uniform_fin2_mem_openSimplex : (fun _ : Fin 2 ↦ (2 : ℝ)⁻¹) ∈ openSimplex (Fin 2) := by
+/-- Positive witness: the uniform barycenter `(1/2, 1/2)` lies in
+`TauCeti.openStdSimplex ℝ (Fin 2)`. -/
+theorem uniform_fin2_mem_openSimplex :
+    (fun _ : Fin 2 ↦ (2 : ℝ)⁻¹) ∈ TauCeti.openStdSimplex ℝ (Fin 2) := by
   simpa only [Fintype.card_fin, Nat.cast_ofNat] using uniform_mem_openSimplex (ι := Fin 2)
 
-/-- Positive witness: `ProbabilityTheory.binaryPrior (1 / 4)` lies in `openSimplex (Fin 2)`. -/
+/-- Positive witness: `ProbabilityTheory.binaryPrior (1 / 4)` lies in
+`TauCeti.openStdSimplex ℝ (Fin 2)`. -/
 theorem binaryPrior_one_fourth_mem_openSimplex :
-    ProbabilityTheory.binaryPrior (1 / 4 : ℝ) ∈ openSimplex (Fin 2) := by
-  refine mem_openSimplex_iff.mpr ⟨fun i ↦ ?_, ProbabilityTheory.sum_binaryPrior _⟩
+    ProbabilityTheory.binaryPrior (1 / 4 : ℝ) ∈ TauCeti.openStdSimplex ℝ (Fin 2) := by
+  refine TauCeti.mem_openStdSimplex_iff_sum_eq_one.mpr
+    ⟨fun i ↦ ?_, ProbabilityTheory.sum_binaryPrior _⟩
   fin_cases i <;> norm_num
 
-/-- Positive witness: `(4/7, 2/7, 1/7)` lies in `openSimplex (Fin 3)`. -/
-theorem fin3_simplex_mem_openSimplex : ![(4 / 7 : ℝ), 2 / 7, 1 / 7] ∈ openSimplex (Fin 3) := by
-  refine mem_openSimplex_iff.mpr ⟨fun i ↦ ?_, by rw [Fin.sum_univ_three]; norm_num⟩
+/-- Positive witness: `(4/7, 2/7, 1/7)` lies in `TauCeti.openStdSimplex ℝ (Fin 3)`. -/
+theorem fin3_simplex_mem_openSimplex :
+    ![(4 / 7 : ℝ), 2 / 7, 1 / 7] ∈ TauCeti.openStdSimplex ℝ (Fin 3) := by
+  refine TauCeti.mem_openStdSimplex_iff_sum_eq_one.mpr
+    ⟨fun i ↦ ?_, by rw [Fin.sum_univ_three]; norm_num⟩
   fin_cases i <;> norm_num
 
-/-- Negative boundary witness: `Pi.single 0 1` lies in `TauCeti.stdSimplexBoundary (Fin 2)` and
-hence not in `openSimplex (Fin 2)`. -/
+/-- Negative boundary witness: `Pi.single 0 1` lies in `TauCeti.stdSimplexBoundary ℝ (Fin 2)` and
+hence not in `TauCeti.openStdSimplex ℝ (Fin 2)`. -/
 theorem pi_single_zero_fin2_not_mem_openSimplex :
-    Pi.single (0 : Fin 2) (1 : ℝ) ∉ openSimplex (Fin 2) := by
-  intro h; have h1 := (mem_openSimplex_iff.mp h).1 1; simp at h1
+    Pi.single (0 : Fin 2) (1 : ℝ) ∉ TauCeti.openStdSimplex ℝ (Fin 2) := by
+  intro h; have h1 := (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp h).1 1; simp at h1
 
-/-- Negative sign witness: `(-1, 2)` sums to `1` yet fails to lie in `openSimplex (Fin 2)`. -/
-theorem neg_coord_fin2_not_mem_openSimplex : ![(-1 : ℝ), 2] ∉ openSimplex (Fin 2) := by
-  intro h; have h0 : (0 : ℝ) < (![(-1 : ℝ), 2]) 0 := (mem_openSimplex_iff.mp h).1 0; norm_num at h0
+/-- Negative sign witness: `(-1, 2)` sums to `1` yet fails to lie in
+`TauCeti.openStdSimplex ℝ (Fin 2)`. -/
+theorem neg_coord_fin2_not_mem_openSimplex :
+    ![(-1 : ℝ), 2] ∉ TauCeti.openStdSimplex ℝ (Fin 2) := by
+  intro h
+  have h0 : (0 : ℝ) < (![(-1 : ℝ), 2]) 0 :=
+    (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp h).1 0
+  norm_num at h0
 
 /-- Negative boundary witness on `Fin 3`: `(1/2, 1/2, 0)` lies in the closed simplex yet fails to
-lie in `openSimplex (Fin 3)`. -/
+lie in `TauCeti.openStdSimplex ℝ (Fin 3)`. -/
 theorem boundary_fin3_not_mem_openSimplex :
-    ![(1 / 2 : ℝ), 1 / 2, 0] ∉ openSimplex (Fin 3) := by
-  intro h; have h2 : (0 : ℝ) < (![(1 / 2 : ℝ), 1 / 2, 0]) 2 := (mem_openSimplex_iff.mp h).1 2
+    ![(1 / 2 : ℝ), 1 / 2, 0] ∉ TauCeti.openStdSimplex ℝ (Fin 3) := by
+  intro h
+  have h2 : (0 : ℝ) < (![(1 / 2 : ℝ), 1 / 2, 0]) 2 :=
+    (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp h).1 2
   norm_num at h2
 
-/-- Nontrivial positive witness for `Convexity.openSimplex`. -/
+/-- Nontrivial positive witness for `TauCeti.openStdSimplex ℝ`. -/
 theorem exists_nontrivial_mem_openSimplex.{u} :
-    ∃ (ι : Type u) (_ : Fintype ι) (_ : Nontrivial ι) (π : ι → ℝ), π ∈ openSimplex ι := by
+    ∃ (ι : Type u) (_ : Fintype ι) (_ : Nontrivial ι) (π : ι → ℝ),
+      π ∈ TauCeti.openStdSimplex ℝ ι := by
   refine ⟨ULift.{u} (Fin 2), inferInstance, inferInstance, fun _ ↦ (2 : ℝ)⁻¹, ?_⟩
-  refine mem_openSimplex_iff.mpr ⟨fun _ ↦ by norm_num, ?_⟩
+  refine TauCeti.mem_openStdSimplex_iff_sum_eq_one.mpr ⟨fun _ ↦ by norm_num, ?_⟩
   simp
 
-/-- Nontrivial negative witness for `Convexity.openSimplex`. -/
+/-- Nontrivial negative witness for `TauCeti.openStdSimplex ℝ`. -/
 theorem exists_nontrivial_not_mem_openSimplex.{u} :
-    ∃ (ι : Type u) (_ : Fintype ι) (_ : Nontrivial ι) (π : ι → ℝ), π ∉ openSimplex ι := by
+    ∃ (ι : Type u) (_ : Fintype ι) (_ : Nontrivial ι) (π : ι → ℝ),
+      π ∉ TauCeti.openStdSimplex ℝ ι := by
   refine ⟨ULift.{u} (Fin 2), inferInstance, inferInstance,
     fun x ↦ if x.down = 0 then (1 : ℝ) else 0, ?_⟩
   intro h
-  have h1 := (mem_openSimplex_iff.mp h).1 (ULift.up.{u} (1 : Fin 2))
+  have h1 := (TauCeti.mem_openStdSimplex_iff_sum_eq_one.mp h).1 (ULift.up.{u} (1 : Fin 2))
   simp at h1
 
 /-- Positive witness: `(1/2, 1/2)` lies in `truncatedSimplex (Fin 2) (1 / 4)`. -/
@@ -1262,12 +1284,13 @@ theorem fin3_simplex_mem_truncatedSimplex :
   refine mem_truncatedSimplex_iff.mpr ⟨fin3_simplex_mem_openSimplex, fun i ↦ ?_⟩
   fin_cases i <;> norm_num
 
-/-- Negative separation witness on `Fin 2`: `binaryPrior (1 / 10)` lies in `openSimplex (Fin 2)`
-yet not in `truncatedSimplex (Fin 2) (1 / 4)`. -/
+/-- Negative separation witness on `Fin 2`: `binaryPrior (1 / 10)` lies in
+`TauCeti.openStdSimplex ℝ (Fin 2)` yet not in `truncatedSimplex (Fin 2) (1 / 4)`. -/
 theorem binaryPrior_one_tenth_mem_openSimplex_not_truncated :
-    ProbabilityTheory.binaryPrior (1 / 10 : ℝ) ∈ openSimplex (Fin 2) ∧
+    ProbabilityTheory.binaryPrior (1 / 10 : ℝ) ∈ TauCeti.openStdSimplex ℝ (Fin 2) ∧
       ProbabilityTheory.binaryPrior (1 / 10 : ℝ) ∉ truncatedSimplex (Fin 2) (1 / 4) := by
-  refine ⟨mem_openSimplex_iff.mpr ⟨fun i ↦ ?_, ProbabilityTheory.sum_binaryPrior _⟩, fun h ↦ ?_⟩
+  refine ⟨TauCeti.mem_openStdSimplex_iff_sum_eq_one.mpr
+      ⟨fun i ↦ ?_, ProbabilityTheory.sum_binaryPrior _⟩, fun h ↦ ?_⟩
   · fin_cases i <;> norm_num
   · have h0 := (mem_truncatedSimplex_iff.mp h).2 0; norm_num at h0
 
@@ -1321,9 +1344,10 @@ theorem centeredLogRatioEquiv_uniform_fin2 :
 /-- Explicit non-uniform `centeredLogRatioEquiv` witness on `Fin 2`:
 `(2/3, 1/3)` maps to `(log 2 / 2, -log 2 / 2)` and back via `.symm`. -/
 theorem centeredLogRatioEquiv_fin2_explicit :
-    let π : openSimplex (Fin 2) :=
+    let π : TauCeti.openStdSimplex ℝ (Fin 2) :=
       ⟨![(2 / 3 : ℝ), 1 / 3], by
-        refine mem_openSimplex_iff.mpr ⟨fun i ↦ ?_, by rw [Fin.sum_univ_two]; norm_num⟩
+        refine TauCeti.mem_openStdSimplex_iff_sum_eq_one.mpr
+          ⟨fun i ↦ ?_, by rw [Fin.sum_univ_two]; norm_num⟩
         fin_cases i <;> norm_num⟩
     let s : zeroSumHyperplane (Fin 2) :=
       ⟨![Real.log 2 / 2, -(Real.log 2 / 2)], by
@@ -1342,7 +1366,8 @@ theorem centeredLogRatioEquiv_fin2_explicit :
 /-- Explicit non-uniform `centeredLogRatioEquiv` witness on `Fin 3`:
 `(4/7, 2/7, 1/7)` maps to `(log 2, 0, -log 2)` and back via `.symm`. -/
 theorem centeredLogRatioEquiv_fin3_explicit :
-    let π : openSimplex (Fin 3) := ⟨![(4 / 7 : ℝ), 2 / 7, 1 / 7], fin3_simplex_mem_openSimplex⟩
+    let π : TauCeti.openStdSimplex ℝ (Fin 3) :=
+      ⟨![(4 / 7 : ℝ), 2 / 7, 1 / 7], fin3_simplex_mem_openSimplex⟩
     let s : zeroSumHyperplane (Fin 3) :=
       ⟨![Real.log 2, 0, -Real.log 2], by
         rw [mem_zeroSumHyperplane, Fin.sum_univ_three]; norm_num⟩

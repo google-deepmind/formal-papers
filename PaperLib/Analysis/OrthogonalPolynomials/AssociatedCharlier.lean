@@ -35,6 +35,12 @@ and the `γ = 0` specialization recovering `Polynomial.charlierPoly K a n`.
   coefficient, and nonvanishing.
 * `Polynomial.assocCharlier_zero_param`: specialization `assocCharlier a 0 n = charlierPoly K a n`
   for `a ≠ 0` over any field `K`.
+
+## References
+
+* Khalid Ahbli, *Closed-form expressions, generating function and Mehler-Heine type formula for
+  the associated Meixner polynomials and some applications*, arXiv:2103.08367 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

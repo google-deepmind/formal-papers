@@ -38,6 +38,11 @@ global Stampacchia $L^\infty$ a priori bound for weak Neumann solutions with zer
   $\|u\|_{L^\infty(\Omega)} + \|\gamma u\|_{L^\infty(\partial\Omega)} \le C_\infty M$
   for every zero-boundary-mean weak solution of $-\Delta u = 0$ in $\Omega$,
   $\partial_\nu u = \psi$ on $\partial\Omega$ with $\|\psi\|_{L^\infty(\partial\Omega)} \le M$.
+
+## References
+
+* ALzaki Fadlallah, *Linear elliptic system with nonlinear boundary conditions without
+  Landesman-Lazer conditions*, arXiv:1411.3184 (2014) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -1095,7 +1100,7 @@ private theorem ae_value_le_of_ae_frontierTraceEuclidL_le {d : ℕ} (hd : 0 < d)
     by_contra hne0
     have hpos : 0 < ‖w‖ := norm_pos_iff.mpr hne0
     linarith [mul_pos (mul_pos hcm_pos hpos) hpos]
-  have hval0 : W1p.value w = 0 := by rw [hw0, ← W1p.valueL_apply, map_zero]
+  have hval0 : W1p.value w = 0 := by rw [hw0, map_zero]
   filter_upwards [W1p.value_posPartAbove_ae ENNReal.ofNat_ne_top hB u,
     (Lp.ext_iff.mp hval0).trans (Lp.coeFn_zero ℝ 2 _)] with x h1 h2
   have hm0 : max (W1p.value u x - B) 0 = 0 := h1.symm.trans h2
@@ -1130,8 +1135,7 @@ theorem exists_ae_abs_le_of_weakNeumann {d : ℕ} (hd : 0 < d)
       ⟪W1p.gradient (-u), W1p.gradient v⟫_ℝ =
         ∫ x, (-ψ x) * (frontierTraceEuclidL hd hΩ v : EuclideanSpace ℝ (Fin d) → ℝ) x
           ∂euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d))) := fun v ↦ by
-    rw [← W1p.gradientL_apply, map_neg, W1p.gradientL_apply, inner_neg_left, hweak v,
-      ← integral_neg]
+    rw [map_neg, inner_neg_left, hweak v, ← integral_neg]
     refine integral_congr_ae (Eventually.of_forall fun x ↦ by ring)
   have htr_pos := hbd hM hψ hmean hweak
   have htr_neg := hbd hM hneg_ψ hneg_mean hneg_weak
@@ -1150,7 +1154,7 @@ theorem exists_ae_abs_le_of_weakNeumann {d : ℕ} (hd : 0 < d)
     (mul_nonneg hC_pos.le hM) hneg_weak htr_neg
   have hVneg : (W1p.value (-u) : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[
       volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))] fun x ↦ -(W1p.value u x) := by
-    rw [← W1p.valueL_apply, map_neg, W1p.valueL_apply]; exact Lp.coeFn_neg _
+    rw [map_neg]; exact Lp.coeFn_neg _
   have hval_abs : ∀ᵐ x ∂volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))),
       |W1p.value u x| ≤ C * M := by
     filter_upwards [hval_pos, hval_neg, hVneg] with x hp hn hvn

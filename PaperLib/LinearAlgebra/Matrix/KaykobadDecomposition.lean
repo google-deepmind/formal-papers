@@ -45,6 +45,11 @@ bound on `Matrix.completelyPositiveRank`.
   `Matrix.not_isCompletelyPositiveMatrix_two_neg_one_fin_two`,
   `Matrix.not_isCompletelyPositiveMatrix_one_two_fin_two`: concrete $2 \times 2$ benchmark witness
   and sharpness counterexamples.
+
+## References
+
+* Zhenyue Zhang, Bingjie Li, *Exterior Point Method for Completely Positive Factorization*,
+  arXiv:2102.08048 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,17 +138,17 @@ private theorem exists_nonneg_factor_of_le {A : Matrix n n ℝ} {m₁ m₂ : ℕ
     refine Matrix.ext fun i j ↦ ?_
     simp only [Matrix.mul_apply, transpose_apply, P, of_apply]
     let emb : Fin m₁ ↪ Fin m₂ :=
-      ⟨fun l ↦ ⟨l.1, lt_of_lt_of_le l.2 hle⟩, fun a b hab ↦ Fin.ext (Fin.mk.inj hab)⟩
+      ⟨fun l ↦ ⟨l.val, lt_of_lt_of_le l.isLt hle⟩, fun a b hab ↦ Fin.ext (Fin.mk.inj hab)⟩
     symm
     rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map emb))]
     · rw [Finset.sum_map]
       refine Finset.sum_congr rfl fun l _ ↦ ?_
-      have hl : ((emb l : Fin m₂) : ℕ) < m₁ := l.2
+      have hl : ((emb l : Fin m₂) : ℕ) < m₁ := l.isLt
       rw [dite_eq_left_of_eq_true (eq_true hl), dite_eq_left_of_eq_true (eq_true hl)]
       rfl
     · intro l _ hl
       have hnot : ¬ (l : ℕ) < m₁ := fun hlt ↦
-        hl (Finset.mem_map.mpr ⟨⟨l.1, hlt⟩, Finset.mem_univ _, rfl⟩)
+        hl (Finset.mem_map.mpr ⟨⟨l.val, hlt⟩, Finset.mem_univ _, rfl⟩)
       rw [dite_eq_right_of_eq_false (eq_false hnot), zero_mul]
 
 /-- For a completely positive matrix `A`, `A.completelyPositiveRank ≤ m` iff `A` admits an
@@ -185,7 +190,7 @@ theorem completelyPositiveRank_add_le {A₁ A₂ : Matrix n n ℝ}
   simpa using completelyPositiveRank_le_card_of_factor hC hsum
 
 /-- The matrix rank of a real completely positive matrix is at most its completely positive rank. -/
-theorem rank_le_completelyPositiveRank [Fintype n] {A : Matrix n n ℝ}
+theorem rank_le_completelyPositiveRank [Finite n] {A : Matrix n n ℝ}
     (hA : A.IsCompletelyPositiveMatrix) :
     A.rank ≤ A.completelyPositiveRank := by
   obtain ⟨B, -, hAB⟩ := completelyPositiveRank_spec hA
@@ -401,8 +406,8 @@ theorem isCompletelyPositiveMatrix_and_rank_le_of_isRowDiagDominant {n : Type*} 
   let B : Matrix n (E ⊕ D) ℝ :=
     Matrix.of fun r s ↦
       match s with
-      | Sum.inl p => Real.sqrt (A p.1.1 p.1.2) * pairVec p.1.1 p.1.2 r
-      | Sum.inr i => Real.sqrt (A.diagonalDominanceExcess i.1) * (if r = i.1 then 1 else 0)
+      | Sum.inl p => Real.sqrt (A p.val.1 p.val.2) * pairVec p.val.1 p.val.2 r
+      | Sum.inr i => Real.sqrt (A.diagonalDominanceExcess i.val) * (if r = i.val then 1 else 0)
   have hB : B.IsEntrywiseNonneg := by
     rintro r (p | i)
     · dsimp [B, pairVec]

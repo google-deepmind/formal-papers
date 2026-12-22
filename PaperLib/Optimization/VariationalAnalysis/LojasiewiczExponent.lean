@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
 
 /-!
 # Convex Limiting Subdifferentials, Projection Calculus, and the Łojasiewicz Exponent
@@ -25,10 +26,10 @@ reusable components of nonsmooth variational analysis and Kurdyka–Łojasiewicz
    and Darboux's intermediate value property) and is therefore `C¹` on `(0, η)`.
 2. **Convex limiting-subdifferential coincidence and Hilbert Riesz bridges**: for any
    extended-real functional with convex epigraph on a real normed space, `limitingSubdiff` agrees
-   with the global convex subdifferential `TauCeti.subdifferential (evalPairing E)`; on a real
-   Hilbert space, `InnerProductSpace.toDual` transports this to `TauCeti.subdifferential (innerₗ H)`
-   and preserves distances to `0`, paired with a guarded characterization of
-   `Metric.infDist 0 (limitingSubdiff φ x)`.
+   with the global convex subdifferential `TauCeti.subdifferential (topDualPairing ℝ E).flip`; on
+   a real Hilbert space, `InnerProductSpace.toDual` transports this to
+   `TauCeti.subdifferential (innerₗ H)` and preserves distances to `0`, paired with a guarded
+   characterization of `Metric.infDist 0 (limitingSubdiff φ x)`.
 3. **Exact first-coordinate projection calculus**: exact `↔` formulas for `frechetSubdiff` and
    `limitingSubdiff` of `(x₁, x₂) ↦ φ₁ x₁` on `E₁ × E₂`, transported to `WithLp 2 (E₁ × E₂)` and
    combined with smooth `C¹` perturbations `w ↦ φ w.fst + q w`.
@@ -46,7 +47,6 @@ reusable components of nonsmooth variational analysis and Kurdyka–Łojasiewicz
 - `VariationalAnalysis.continuousOn_deriv_of_isDesingularizingOn`,
   `VariationalAnalysis.contDiffOn_one_of_isDesingularizingOn`.
 - `VariationalAnalysis.limitingSubdiff_eq_subdifferential_of_convex_epigraph`,
-  `VariationalAnalysis.toDual_mem_subdifferential_evalPairing_iff`,
   `VariationalAnalysis.toDual_mem_limitingSubdiff_iff_mem_subdifferential`,
   `VariationalAnalysis.infDist_zero_limitingSubdiff_iff_forall_le`,
   `VariationalAnalysis.infDist_zero_image_toDual`.
@@ -144,15 +144,15 @@ section ConvexAndHilbert
 
 /-- For any extended-real functional `φ` with convex epigraph on a real normed space `E`,
 `limitingSubdiff φ x` coincides with the global convex subdifferential
-`TauCeti.subdifferential (evalPairing E) φ x`. -/
+`TauCeti.subdifferential (topDualPairing ℝ E).flip φ x`. -/
 theorem limitingSubdiff_eq_subdifferential_of_convex_epigraph {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {φ : E → EReal} {x : E}
     (hconv : Convex ℝ {p : E × ℝ | φ p.1 ≤ (p.2 : EReal)}) :
-    limitingSubdiff φ x = TauCeti.subdifferential (evalPairing E) φ x := by
+    limitingSubdiff φ x = TauCeti.subdifferential (topDualPairing ℝ E).flip φ x := by
   refine Subset.antisymm ?_
     (subdifferential_subset_frechetSubdiff.trans (frechetSubdiff_subset_limitingSubdiff φ x))
   rintro ξ ⟨hbot, htop, u, η, hmem, hu, hval, hη⟩
-  have hsub : ∀ n, η n ∈ TauCeti.subdifferential (evalPairing E) φ (u n) := fun n ↦ by
+  have hsub : ∀ n, η n ∈ TauCeti.subdifferential (topDualPairing ℝ E).flip φ (u n) := fun n ↦ by
     rw [← frechetSubdiff_eq_subdifferential_of_convex_epigraph hconv]
     exact hmem n
   rw [TauCeti.mem_subdifferential_iff]
@@ -160,32 +160,23 @@ theorem limitingSubdiff_eq_subdifferential_of_convex_epigraph {E : Type*}
   generalize hfy : φ y = z
   induction z with
   | bot =>
-    exact False.elim (TauCeti.apply_ne_bot_of_mem_subdifferential (evalPairing E) (hsub 0) y hfy)
+    exact False.elim
+      (TauCeti.apply_ne_bot_of_mem_subdifferential (topDualPairing ℝ E).flip (hsub 0) y hfy)
   | top => exact le_top
   | coe s =>
     have hreal : ∀ n, (φ (u n)).toReal + η n (y - u n) ≤ s := fun n ↦ by
-      have hn := TauCeti.add_le_of_mem_subdifferential (evalPairing E) (hsub n) y
-      rw [hfy, evalPairing_apply, ← EReal.coe_toReal (hmem n).2.1 (hmem n).1,
-        ← EReal.coe_add, EReal.coe_le_coe_iff] at hn
+      have hn := TauCeti.add_le_of_mem_subdifferential (topDualPairing ℝ E).flip (hsub n) y
+      rw [hfy, LinearMap.flip_apply, topDualPairing_apply,
+        ← EReal.coe_toReal (hmem n).2.1 (hmem n).1, ← EReal.coe_add, EReal.coe_le_coe_iff] at hn
       exact hn
     have hpair : Tendsto (fun n ↦ η n (y - u n)) atTop (𝓝 (ξ (y - x))) :=
       (isBoundedBilinearMap_apply.continuous.tendsto (ξ, y - x)).comp
         (hη.prodMk_nhds (tendsto_const_nhds.sub hu))
     have hlim : (φ x).toReal + ξ (y - x) ≤ s :=
       le_of_tendsto (hval.add hpair) (Eventually.of_forall hreal)
-    rw [evalPairing_apply, ← EReal.coe_toReal htop hbot, ← EReal.coe_add, EReal.coe_le_coe_iff]
+    rw [LinearMap.flip_apply, topDualPairing_apply, ← EReal.coe_toReal htop hbot,
+      ← EReal.coe_add, EReal.coe_le_coe_iff]
     exact hlim
-
-/-- On a real Hilbert space `H`, `InnerProductSpace.toDual ℝ H v` belongs to
-`TauCeti.subdifferential (evalPairing H) φ x` if and only if `v` belongs to
-`TauCeti.subdifferential (innerₗ H) φ x`. -/
-theorem toDual_mem_subdifferential_evalPairing_iff {H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
-    {φ : H → EReal} {x v : H} :
-    InnerProductSpace.toDual ℝ H v ∈ TauCeti.subdifferential (evalPairing H) φ x ↔
-      v ∈ TauCeti.subdifferential (innerₗ H) φ x := by
-  simp only [TauCeti.mem_subdifferential_iff, evalPairing_apply,
-    InnerProductSpace.toDual_apply_apply, innerₗ_apply_apply, real_inner_comm v]
 
 /-- For an extended-real functional `φ` with convex epigraph on a real Hilbert space `H`,
 `InnerProductSpace.toDual ℝ H v ∈ limitingSubdiff φ x` if and only if
@@ -196,8 +187,8 @@ theorem toDual_mem_limitingSubdiff_iff_mem_subdifferential {H : Type*}
     (hconv : Convex ℝ {p : H × ℝ | φ p.1 ≤ (p.2 : EReal)}) :
     InnerProductSpace.toDual ℝ H v ∈ limitingSubdiff φ x ↔
       v ∈ TauCeti.subdifferential (innerₗ H) φ x := by
-  rw [limitingSubdiff_eq_subdifferential_of_convex_epigraph hconv,
-    toDual_mem_subdifferential_evalPairing_iff]
+  rw [limitingSubdiff_eq_subdifferential_of_convex_epigraph hconv]
+  exact TauCeti.mem_subdifferential_innerₗ_iff.symm
 
 /-- Guarded infimal-distance characterization of the subdifferential lower bound: when
 `limitingSubdiff φ x` is nonempty and `0 ≤ c`, `1 ≤ c * ‖ξ‖` holds for all

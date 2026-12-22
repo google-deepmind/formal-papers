@@ -54,6 +54,11 @@ polynomial identities without constant term:
   `PaperLib.Ring.ad_eq_zero_of_ad_sq_eq_zero_of_evenPolyCentral`,
   `PaperLib.Ring.ad_eq_zero_of_ad_sq_eq_ad_of_evenPolyCentral`,
   `PaperLib.Ring.ad_sum_two_pow_eq_zero_of_ppow_sub_central`.
+
+## References
+
+* Michael Kinyon, Desmond MacHale, *Elementary proofs of ring commutativity theorems*,
+  arXiv:2601.12599 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

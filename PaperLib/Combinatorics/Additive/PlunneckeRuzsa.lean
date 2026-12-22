@@ -50,12 +50,17 @@ sharpness witnesses:
 * `Finset.card_pow_div_pow_mul_pow_div_pow_le`,
   `Finset.card_nsmul_sub_nsmul_add_nsmul_sub_nsmul_le`: iterated mixed sum-difference bound
   `#(a • B - b • B + c • A - d • A) ≤ max 1 K ^ (2 * (a + b) + c + d) * #A`.
-* `Finset.pow_union_eq_biUnion`, `Finset.nsmul_union_eq_biUnion`,
+* `Finset.pow_union_eq_biUnion`, `Finset.nsmul_union_eq_biUnion_range`,
   `Finset.card_pow_union_le`, `Finset.card_nsmul_union_le`: union sumset decomposition and upper
   bound `#(t • (A ∪ B)) ≤ (t + 1) * max 1 K ^ (2 * t) * #A`.
 * `Finset.pluennecke_ruzsa_sum_eq_singleton_zero_int`,
   `Finset.not_pluennecke_ruzsa_sum_le_empty_int`: attainment witness on `ℤ` (`X = {0}`) and
   sharpness counterexample for `X.Nonempty` (`X = ∅, Y 0 = {0}, α 0 = 1`).
+
+## References
+
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -737,7 +742,7 @@ variable {G : Type*} [CommMonoid G] [DecidableEq G]
 
 /-- Binomial-type expansion of an iterated productset of a union in a commutative monoid:
 `(A ∪ B) ^ t = (Finset.range (t + 1)).biUnion fun i ↦ A ^ i * B ^ (t - i)`. -/
-@[to_additive
+@[to_additive nsmul_union_eq_biUnion_range
 /-- Binomial-type expansion of an iterated sumset of a union in an additive commutative monoid:
 `t • (A ∪ B) = (Finset.range (t + 1)).biUnion fun i ↦ i • A + (t - i) • B`. -/]
 theorem pow_union_eq_biUnion (A B : Finset G) (t : ℕ) :

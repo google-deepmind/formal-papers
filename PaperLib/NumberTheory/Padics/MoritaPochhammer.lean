@@ -7,7 +7,8 @@ module
 public import PaperLib.NumberTheory.Padics.MoritaGamma
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import Mathlib.NumberTheory.Padics.PadicIntegers
 
 /-!
 # Rational Lifts, `p`-adic Gamma Congruences, and Rising Pochhammer Ratios
@@ -37,6 +38,11 @@ identities building on `PaperLib.NumberTheory.Padics.MoritaGamma` and
 * `PadicInt.ascPochhammer_eval_mul_moritaGamma_witness_five`,
   `PadicInt.ascPochhammer_eval_mul_moritaGamma_counterexample_five`: concrete $5$-adic non-vacuity
   and hypothesis-sharpness witnesses.
+
+## References
+
+* Victor J. W. Guo, Ji-Cai Liu, Michael J. Schlosser, *An extension of a supercongruence of Long
+  and Ramakrishna*, arXiv:2012.13672 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -401,7 +407,7 @@ section Witnesses
 /-! ### Concrete `5`-adic non-vacuity and hypothesis-sharpness witnesses -/
 
 /-- Local primality witness `Fact (Nat.Prime 5)` for concrete `5`-adic witnesses. -/
-local instance instFactPrimeFive : Fact (Nat.Prime 5) := ⟨by decide⟩
+local instance instFactPrimeFiveMoritaPochhammer : Fact (Nat.Prime 5) := ⟨by decide⟩
 
 /-- Non-vacuity witness at `p = 5`, `a = 1`, `n = 3`:
 `(1)_3 * Γ_5(1) = (-1) ^ 3 * Γ_5(4)`. -/

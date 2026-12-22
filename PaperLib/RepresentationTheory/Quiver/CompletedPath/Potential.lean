@@ -59,6 +59,11 @@ potentials and completed Jacobian algebras on `Quiver.CompletedPathAlgebra k Q`:
   `Quiver.CompletedPathAlgebra.IsRightEquivalent`.
 * `Quiver.CompletedPathAlgebra.triCyclePotentialWitness`,
   `Quiver.CompletedPathAlgebra.oneLoop_cyclicDerivative_sharpness`.
+
+## References
+
+* Wen Chang, QuanYu Tang, *Obstructions to Jacobi-Finiteness of Quivers with Potentials*,
+  arXiv:2609.11200 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -181,7 +186,7 @@ theorem isClosed_potentialSubmodule :
 theorem potentialSubmodule_eq_closure_span [Finite Q] [∀ i j : Q, Finite (i ⟶ j)] :
     (potentialSubmodule k Q : Set (CompletedPathAlgebra k Q)) =
       closure (Submodule.span k (Set.range fun c : {x : TauCeti.Quiver.TotalPath Q //
-        x.1 = x.2.1 ∧ 0 < x.2.2.length} ↦ (ofPath c.1 : CompletedPathAlgebra k Q)) :
+        x.1 = x.2.1 ∧ 0 < x.2.2.length} ↦ (ofPath c.val : CompletedPathAlgebra k Q)) :
         Set (CompletedPathAlgebra k Q)) := by
   refine Set.Subset.antisymm ?_ (closure_minimal ?_ (isClosed_potentialSubmodule k Q))
   · intro W hW
@@ -189,18 +194,18 @@ theorem potentialSubmodule_eq_closure_span [Finite Q] [∀ i j : Q, Finite (i �
     intro q _
     let _ := Fintype.ofFinite (ShortPath Q q)
     let trunc : CompletedPathAlgebra k Q :=
-      ∑ x : ShortPath Q q, coeff x.1 W • (ofPath x.1 : CompletedPathAlgebra k Q)
+      ∑ x : ShortPath Q q, coeff x.val W • (ofPath x.val : CompletedPathAlgebra k Q)
     refine ⟨trunc, ?_, ?_⟩
     · refine Submodule.sum_mem _ fun x _ ↦ ?_
-      by_cases hcoeff : coeff x.1 W = 0
+      by_cases hcoeff : coeff x.val W = 0
       · simp [hcoeff]
       · refine Submodule.smul_mem _ _ (Submodule.subset_span ?_)
-        exact ⟨⟨x.1, hW x.1 hcoeff⟩, rfl⟩
+        exact ⟨⟨x.val, hW x.val hcoeff⟩, rfl⟩
     · rw [Set.mem_ofPred_eq, mem_arrowIdealPow_iff]
       intro y hy
       rw [coeff_sub, coeff_sum]
-      have heq : ∑ x : ShortPath Q q, coeff y (coeff x.1 W •
-          (ofPath x.1 : CompletedPathAlgebra k Q)) = coeff y W := by
+      have heq : ∑ x : ShortPath Q q, coeff y (coeff x.val W •
+          (ofPath x.val : CompletedPathAlgebra k Q)) = coeff y W := by
         rw [Finset.sum_eq_single ⟨y, hy⟩]
         · rw [coeff_smul, smul_eq_mul, ofPath_eq_single, coeff_single_same, mul_one]
         · intro x _ hxy
@@ -363,7 +368,7 @@ noncomputable def cyclicDerivative {i j : Q} (a : i ⟶ j) :
         if h2 : y.2.1 = i then
           let r : _root_.Quiver.Path j i := h1 ▸ h2 ▸ y.2.2
           ∑ m : Fin (r.length + 1),
-            let s := r.splitRight m.1 (Nat.lt_succ_iff.mp m.2)
+            let s := r.splitRight m.val (Nat.lt_succ_iff.mp m.isLt)
             coeff ⟨s.1, s.1, s.2.2.comp (a.toPath.comp s.2.1)⟩ W
         else 0
       else 0
@@ -383,7 +388,7 @@ theorem coeff_cyclicDerivative_of_endpoints {i j : Q} (a : i ⟶ j) (W : Complet
     (r : _root_.Quiver.Path j i) :
     coeff ⟨j, i, r⟩ (cyclicDerivative a W) =
       ∑ m : Fin (r.length + 1),
-        let s := r.splitRight m.1 (Nat.lt_succ_iff.mp m.2)
+        let s := r.splitRight m.val (Nat.lt_succ_iff.mp m.isLt)
         coeff ⟨s.1, s.1, s.2.2.comp (a.toPath.comp s.2.1)⟩ W := by
   classical
   change (if h1 : j = j then if h2 : i = i then _ else 0 else 0) = _
@@ -490,7 +495,7 @@ theorem cyclicDerivative_mem_arrowIdealPow_of_mem_succ {q : ℕ} {i j : Q} (a : 
       rw [_root_.Quiver.Path.length_comp, _root_.Quiver.Path.length_comp,
         _root_.Quiver.Path.length_toPath, _root_.Quiver.Path.length_splitRight_snd,
         _root_.Quiver.Path.length_splitRight_fst]
-      have hm : m.1 ≤ r.length := Nat.lt_succ_iff.mp m.2
+      have hm : m.val ≤ r.length := Nat.lt_succ_iff.mp m.isLt
       omega
     · exact coeff_cyclicDerivative_of_snd_ne a f h2
   · exact coeff_cyclicDerivative_of_fst_ne a f h1
@@ -618,48 +623,48 @@ private theorem coeff_cyclicDerivative_ofArrow_mul_ofPath_eq {i j s b : Q} (a : 
     coeff_cyclicDerivative_of_endpoints, coeff_cyclicDerivative_of_endpoints]
   set L := r.length
   let f : Fin (L + 1) → Fin (L + 1) := fun m ↦
-    if hm : m.1 < L then ⟨m.1 + 1, Nat.succ_lt_succ hm⟩ else ⟨0, Nat.succ_pos L⟩
+    if hm : m.val < L then ⟨m.val + 1, Nat.succ_lt_succ hm⟩ else ⟨0, Nat.succ_pos L⟩
   let g : Fin (L + 1) → Fin (L + 1) := fun m ↦
-    if hm : m.1 = 0 then ⟨L, Nat.lt_succ_self L⟩ else ⟨m.1 - 1, by omega⟩
+    if hm : m.val = 0 then ⟨L, Nat.lt_succ_self L⟩ else ⟨m.val - 1, by omega⟩
   refine Finset.sum_nbij' f g (fun m _ ↦ Finset.mem_univ _) (fun m _ ↦ Finset.mem_univ _)
     (fun m _ ↦ ?_) (fun m _ ↦ ?_) (fun m _ ↦ ?_)
   · dsimp only [f, g]
-    by_cases hm : m.1 < L
+    by_cases hm : m.val < L
     · simp only [hm, ↓reduceDIte]
       ext
       simp
-    · have hmL : m.1 = L := by have := Nat.lt_succ_iff.mp m.2; omega
+    · have hmL : m.val = L := by have := Nat.lt_succ_iff.mp m.isLt; omega
       simp only [hm, ↓reduceDIte]
       ext
       simp [hmL]
   · dsimp only [f, g]
-    by_cases hm0 : m.1 = 0
+    by_cases hm0 : m.val = 0
     · simp only [hm0, ↓reduceDIte, lt_irrefl]
       ext
       exact hm0.symm
-    · have hm_lt : m.1 - 1 < L := by have := Nat.lt_succ_iff.mp m.2; omega
+    · have hm_lt : m.val - 1 < L := by have := Nat.lt_succ_iff.mp m.isLt; omega
       simp only [hm0, ↓reduceDIte, hm_lt]
       ext
       simp only
       omega
   · rw [ofPath_eq_single, ofPath_eq_single]
-    by_cases hm : m.1 < L
-    · have hfm : f m = ⟨m.1 + 1, Nat.succ_lt_succ hm⟩ := by simp [f, hm]
+    by_cases hm : m.val < L
+    · have hfm : f m = ⟨m.val + 1, Nat.succ_lt_succ hm⟩ := by simp [f, hm]
       rw [hfm]
       dsimp only
-      have hm_le : m.1 ≤ L := hm.le
-      have hm1_le : m.1 + 1 ≤ L := hm
-      set s₁ := r.splitRight m.1 hm_le
-      set s₂ := r.splitRight (m.1 + 1) hm1_le
+      have hm_le : m.val ≤ L := hm.le
+      have hm1_le : m.val + 1 ≤ L := hm
+      set s₁ := r.splitRight m.val hm_le
+      set s₂ := r.splitRight (m.val + 1) hm1_le
       have hulen : 1 ≤ s₁.2.1.length := by
-        have hlen := _root_.Quiver.Path.length_splitRight_fst r m.1 hm_le
+        have hlen := _root_.Quiver.Path.length_splitRight_fst r m.val hm_le
         dsimp only [s₁]
         omega
       obtain ⟨c, u₀, d, hu₀⟩ := s₁.2.1.length_ne_zero_iff_eq_cons.mp (by omega)
       have hs₂ : s₂ = ⟨c, u₀, d.toPath.comp s₁.2.2⟩ := by
         refine (_root_.Quiver.Path.eq_splitRight_of_comp_eq ?_ ?_ hm1_le).symm
         · rw [← _root_.Quiver.Path.comp_assoc, _root_.Quiver.Path.comp_toPath_eq_cons, ← hu₀]
-          exact _root_.Quiver.Path.comp_splitRight r m.1 hm_le
+          exact _root_.Quiver.Path.comp_splitRight r m.val hm_le
         · rw [_root_.Quiver.Path.length_comp, _root_.Quiver.Path.length_toPath,
             _root_.Quiver.Path.length_splitRight_snd, Nat.add_comm]
       have hcomp_s₁ : s₁.2.2.comp (a.toPath.comp s₁.2.1) =
@@ -715,7 +720,7 @@ private theorem coeff_cyclicDerivative_ofArrow_mul_ofPath_eq {i j s b : Q} (a : 
         rw [← hL, ← hR, coeff_single_same, coeff_single_same]
       · have hR := mt hiff.mpr hL
         rw [coeff_single_of_ne hL, coeff_single_of_ne hR]
-    · have hmL : m.1 = L := by have := Nat.lt_succ_iff.mp m.2; omega
+    · have hmL : m.val = L := by have := Nat.lt_succ_iff.mp m.isLt; omega
       have hfm : f m = ⟨0, Nat.succ_pos L⟩ := by simp [f, hm]
       have hm_eq : m = ⟨L, Nat.lt_succ_self L⟩ := Fin.ext hmL
       rw [hfm]
@@ -931,11 +936,11 @@ theorem pathAlgebraToCompleted_cyclicDerivative {k : Type w} {Q : Type u} [CommS
               simp only [hdq, ↓reduceIte]
           have hRHS :
               (∑ m : Fin (q.length + 1),
-                let s' := q.splitRight m.1 (Nat.lt_succ_iff.mp m.2)
+                let s' := q.splitRight m.val (Nat.lt_succ_iff.mp m.isLt)
                 coeff ⟨s'.1, s'.1, s'.2.2.comp (a.toPath.comp s'.2.1)⟩
                   (ofPath ⟨s, s, p⟩ : CompletedPathAlgebra k Q)) =
               ∑ m ∈ (Finset.univ : Finset (Fin (q.length + 1))).filter (fun m ↦
-                let s' := q.splitRight m.1 (Nat.lt_succ_iff.mp m.2)
+                let s' := q.splitRight m.val (Nat.lt_succ_iff.mp m.isLt)
                 (⟨s'.1, s'.1, s'.2.2.comp (a.toPath.comp s'.2.1)⟩ : TauCeti.Quiver.TotalPath Q) =
                   ⟨s, s, p⟩), (1 : k) := by
             rw [Finset.sum_filter]
@@ -943,10 +948,10 @@ theorem pathAlgebraToCompleted_cyclicDerivative {k : Type w} {Q : Type u} [CommS
             dsimp only
             rw [ofPath_eq_single]
             by_cases hm :
-                (⟨(q.splitRight m.1 (Nat.lt_succ_iff.mp m.2)).1,
-                    (q.splitRight m.1 (Nat.lt_succ_iff.mp m.2)).1,
-                    (q.splitRight m.1 (Nat.lt_succ_iff.mp m.2)).2.2.comp
-                      (a.toPath.comp (q.splitRight m.1 (Nat.lt_succ_iff.mp m.2)).2.1)⟩ :
+                (⟨(q.splitRight m.val (Nat.lt_succ_iff.mp m.isLt)).1,
+                    (q.splitRight m.val (Nat.lt_succ_iff.mp m.isLt)).1,
+                    (q.splitRight m.val (Nat.lt_succ_iff.mp m.isLt)).2.2.comp
+                      (a.toPath.comp (q.splitRight m.val (Nat.lt_succ_iff.mp m.isLt)).2.1)⟩ :
                   TauCeti.Quiver.TotalPath Q) = ⟨s, s, p⟩
             · rw [hm, coeff_single_same]
               simp only [↓reduceIte]
@@ -988,11 +993,11 @@ theorem pathAlgebraToCompleted_cyclicDerivative {k : Type w} {Q : Type u} [CommS
             exact Prod.ext hv hu
           · intro m hm
             rw [Finset.mem_filter] at hm
-            have hm_le : m.1 ≤ q.length := Nat.lt_succ_iff.mp m.2
-            have hcompq := _root_.Quiver.Path.comp_splitRight q m.1 hm_le
-            have hlen_snd := _root_.Quiver.Path.length_splitRight_snd q m.1 hm_le
+            have hm_le : m.val ≤ q.length := Nat.lt_succ_iff.mp m.isLt
+            have hcompq := _root_.Quiver.Path.comp_splitRight q m.val hm_le
+            have hlen_snd := _root_.Quiver.Path.length_splitRight_snd q m.val hm_le
             have hm_eq := hm.2
-            rcases hs' : q.splitRight m.1 hm_le with ⟨sv, u', v'⟩
+            rcases hs' : q.splitRight m.val hm_le with ⟨sv, u', v'⟩
             rw [hs'] at hcompq hlen_snd hm_eq
             dsimp only at hcompq hlen_snd hm_eq
             obtain ⟨rfl, hrest⟩ := Sigma.mk.inj hm_eq
@@ -1221,11 +1226,11 @@ theorem triCyclePotentialWitness :
     rw [coeff_cyclicDerivative_of_endpoints]
     have hlen : (a₁.toPath.comp a₂.toPath).length = 2 := by simp
     have hsplit : ∀ m : Fin ((a₁.toPath.comp a₂.toPath).length + 1),
-        coeff ⟨((a₁.toPath.comp a₂.toPath).splitRight m.1 (Nat.lt_succ_iff.mp m.2)).1,
-            ((a₁.toPath.comp a₂.toPath).splitRight m.1 (Nat.lt_succ_iff.mp m.2)).1,
-            ((a₁.toPath.comp a₂.toPath).splitRight m.1 (Nat.lt_succ_iff.mp m.2)).2.2.comp
-              (a₀.toPath.comp ((a₁.toPath.comp a₂.toPath).splitRight m.1
-                (Nat.lt_succ_iff.mp m.2)).2.1)⟩ W =
+        coeff ⟨((a₁.toPath.comp a₂.toPath).splitRight m.val (Nat.lt_succ_iff.mp m.isLt)).1,
+            ((a₁.toPath.comp a₂.toPath).splitRight m.val (Nat.lt_succ_iff.mp m.isLt)).1,
+            ((a₁.toPath.comp a₂.toPath).splitRight m.val (Nat.lt_succ_iff.mp m.isLt)).2.2.comp
+              (a₀.toPath.comp ((a₁.toPath.comp a₂.toPath).splitRight m.val
+                (Nat.lt_succ_iff.mp m.isLt)).2.1)⟩ W =
           if m = ⟨0, Nat.succ_pos _⟩ then (1 : ℚ) else 0 := by
       intro m
       rcases m with ⟨m, hm⟩
@@ -1248,7 +1253,7 @@ theorem triCyclePotentialWitness :
         have h1 : ((a₁.toPath.comp a₂.toPath).splitRight 1 (by simp)).1 = ⟨2⟩ := by
           simpa only [_root_.Quiver.Path.length_toPath] using congrArg Sigma.fst hs
         rw [h1] at hfst
-        exact absurd (congrArg (fun x : Q ↦ x.val.1) hfst) (by decide)
+        exact absurd (congrArg (fun x : Q ↦ x.val.val) hfst) (by decide)
       · simp only [Fin.mk.injEq, OfNat.ofNat_ne_zero, ↓reduceIte]
         rw [show W = ofPath ⟨⟨0⟩, ⟨0⟩, (a₀.toPath.comp a₁.toPath).comp a₂.toPath⟩ from rfl,
           ofPath_eq_single, coeff_single_of_ne]
@@ -1261,7 +1266,7 @@ theorem triCyclePotentialWitness :
         have h2' : ((a₁.toPath.comp a₂.toPath).splitRight 2 (by simp)).1 = ⟨1⟩ := by
           simpa only [hlen] using h2''
         rw [h2'] at hfst
-        exact absurd (congrArg (fun x : Q ↦ x.val.1) hfst) (by decide)
+        exact absurd (congrArg (fun x : Q ↦ x.val.val) hfst) (by decide)
     simp only [hsplit, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
     exact one_ne_zero
   exact ⟨h2, ⟨hWpot, hW3⟩, hcyc, jacobianIdeal_eq_of_cyclicEquiv hcyc,
@@ -1279,7 +1284,7 @@ private theorem oneLoop_cyclicDerivative_eq :
     have hterm (m : Fin ((_root_.Quiver.Path.nil :
         _root_.Quiver.Path TauCeti.Quiver.OneLoop.vertex
           TauCeti.Quiver.OneLoop.vertex).length + 1)) :
-        (let s := _root_.Quiver.Path.nil.splitRight m.1 (Nat.lt_succ_iff.mp m.2);
+        (let s := _root_.Quiver.Path.nil.splitRight m.val (Nat.lt_succ_iff.mp m.isLt);
           coeff ⟨s.1, s.1, s.2.2.comp (TauCeti.Quiver.OneLoop.loop.toPath.comp s.2.1)⟩
             (ofArrow TauCeti.Quiver.OneLoop.loop :
               CompletedPathAlgebra ℚ TauCeti.Quiver.OneLoop)) = 1 := by
@@ -1307,7 +1312,7 @@ private theorem oneLoop_cyclicDerivative_eq :
       simp only [_root_.Quiver.Path.length_comp, _root_.Quiver.Path.length_toPath,
         _root_.Quiver.Path.length_splitRight_snd, _root_.Quiver.Path.length_splitRight_fst]
         at hlen
-      have := Nat.lt_succ_iff.mp m.2
+      have := Nat.lt_succ_iff.mp m.isLt
       omega
     exact h0 (by
       obtain rfl : r = _root_.Quiver.Path.nil := r.eq_nil_of_length_zero hr

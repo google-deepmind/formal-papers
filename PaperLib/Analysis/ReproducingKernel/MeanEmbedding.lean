@@ -46,6 +46,12 @@ associated to a positive-semidefinite scalar kernel `k : Z → Z → ℝ`.
   `RKHS.kernelProjWeights_gaussian_indicators_Icc`, `RKHS.not_posDef_kernelEmbedGram_coincident`,
   `RKHS.not_injective_kernelMeanEmbedMeasure_const`, and
   `RKHS.not_posSemidef_toOpKernel_hardyForwardMultiquadric`.
+
+## References
+
+* Qi Cai, Zhuoran Yang, Zhaoran Wang, *Reinforcement Learning from Partial Observation: Linear
+  Function Approximation with Provable Sample Efficiency*, arXiv:2204.09787 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,7 +120,7 @@ theorem separableSpace_ofKernel [TopologicalSpace.SeparableSpace Z]
   have : Countable S := hS_count.to_subtype
   let H := OfKernel (toOpKernel k)
   let g_hom (s : S) : ℚ →+ H :=
-    { toFun := fun q ↦ (q : ℝ) • kerFun H s.1 1
+    { toFun := fun q ↦ (q : ℝ) • kerFun H s.val 1
       map_zero' := by simp
       map_add' := fun a b ↦ by rw [Rat.cast_add, add_smul] }
   let φ : (S →₀ ℚ) →+ H := Finsupp.liftAddHom g_hom
@@ -124,7 +130,7 @@ theorem separableSpace_ofKernel [TopologicalSpace.SeparableSpace Z]
     intro r z
     let ψ : ℚ × S → ℝ × Z := Prod.map ((↑) : ℚ → ℝ) Subtype.val
     have hψ_dense : DenseRange ψ :=
-      Rat.denseRange_cast.prodMap hS_dense.denseRange_val
+      Rat.denseRange_cast.prodMap hS_dense.denseRange_subtypeVal
     let f : ℝ × Z → H := fun p ↦ p.1 • kerFun H p.2 1
     have hf_cont : Continuous f :=
       continuous_fst.smul ((continuous_kerFun_one hk_cont).comp continuous_snd)

@@ -40,6 +40,12 @@ $O(\|z\|^{-2})$ variant).
   `Complex.re_digamma_stechkin_diff_le_sharp`,
   `Complex.re_digamma_stechkin_diff_le_sharp_uniform`:
   generalized Stechkin–McCurley digamma difference bounds and sharpened variants.
+
+## References
+
+* Steven Creech, Alia Hamieh, Simran Khunger, Kaneenika Sinha, Jakob Streipel, et al., *Explicit
+  zero-free regions for automorphic $L$-functions*, arXiv:2509.20873 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -727,7 +733,8 @@ private lemma norm_digamma_sub_log_add_inv_two_mul_le_of_mul_norm_add_le {s : �
       (((Int.fract t ^ 2 - Int.fract t) / 2 : ℝ) : ℂ) / (s + t) ^ 3‖ ≤
       1 / (8 * c ^ 3 * ‖s‖ ^ 2) := by
     refine hint.trans ?_
-    rw [intervalIntegral.integral_const_mul, Real.integral_one_div_add_sq hs0 hN]
+    rw [intervalIntegral.integral_const_mul,
+      Real.integral_one_div_add_sq (Set.notMem_uIcc_of_lt hs0 (by positivity))]
     have hN' : 0 ≤ (‖s‖ + (N : ℝ))⁻¹ := by positivity
     calc (8 * c ^ 3 * ‖s‖)⁻¹ * (‖s‖⁻¹ - (‖s‖ + (N : ℝ))⁻¹)
         ≤ (8 * c ^ 3 * ‖s‖)⁻¹ * ‖s‖⁻¹ := by gcongr; exact sub_le_self _ hN'
@@ -799,7 +806,8 @@ theorem norm_digamma_sub_log_add_inv_two_mul_le_inv_two_re {z : ℂ} (hz : 0 < z
   have hint_bd : ‖∫ t : ℝ in 0..(N : ℝ), ((Int.fract t - 1 / 2 : ℝ) : ℂ) / (z + t) ^ 2‖ ≤
       (2 * z.re)⁻¹ := by
     refine hint.trans ?_
-    rw [intervalIntegral.integral_const_mul, Real.integral_one_div_add_sq hz hN]
+    rw [intervalIntegral.integral_const_mul,
+      Real.integral_one_div_add_sq (Set.notMem_uIcc_of_lt hz (by positivity))]
     have hN' : 0 ≤ (z.re + (N : ℝ))⁻¹ := by positivity
     calc (1 / 2 : ℝ) * (z.re⁻¹ - (z.re + (N : ℝ))⁻¹)
         ≤ (1 / 2 : ℝ) * z.re⁻¹ := by gcongr; exact sub_le_self _ hN'

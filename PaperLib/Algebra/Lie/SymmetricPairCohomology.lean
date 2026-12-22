@@ -81,6 +81,9 @@ axioms, and constructs concrete witnesses for compact and complex rank-one symme
 * C. A. Weibel, *An Introduction to Homological Algebra*,
   Cambridge Studies in Advanced Mathematics, vol. 38, Cambridge University Press, 1994,
   `doi:10.1017/cbo9781139644136`.
+* Kieran Calvert, Karmen Grizelj, Andrey Krutov, Pavle Pandžić, *Clifford algebras and
+  Littlewood-Richardson coefficients*, arXiv:2411.11663 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -116,12 +119,12 @@ private lemma alternatingMap_eq_zero_of_isCompl_of_forall_mem
         · rw [Function.update_self, hkp]
         · rw [Function.update_of_ne hij]
       have hk : f (Function.update v j (k : 𝔤)) = 0 :=
-        AlternatingMap.map_eq_zero_of_curryLeft_eq_zero (hf k k.2)
+        AlternatingMap.map_eq_zero_of_curryLeft_eq_zero (hf k k.property)
           (Function.update_self j (k : 𝔤) v)
       have hp : f (Function.update v j (p : 𝔤)) = 0 := by
         refine ih (Nat.le_of_succ_le hs) (Function.update v j (p : 𝔤)) fun i hi ↦ ?_
         rcases eq_or_ne i j with rfl | hij
-        · rw [Function.update_self]; exact p.2
+        · rw [Function.update_self]; exact p.property
         · rw [Function.update_of_ne hij]
           refine hv i ?_
           have hne : (i : ℕ) ≠ s := fun h ↦ hij (Fin.ext h)
@@ -149,19 +152,19 @@ theorem d_eq_zero_of_isSymmetricDecomposition
     apply Subtype.ext
     rw [ZeroMemClass.coe_zero, coe_d]
     refine alternatingMap_eq_zero_of_isCompl_of_forall_mem h.isCompl _
-      ((mem_cochain_succ_iff R 𝔤 𝔨 M _).mp (d_mem_cochain ω.2)).1 fun w hw ↦ ?_
+      ((mem_cochain_succ_iff R 𝔤 𝔨 M _).mp (d_mem_cochain ω.property)).1 fun w hw ↦ ?_
     rw [TauCeti.LieModule.Cohomology.d_succ_apply]
     have h1 : ∀ i : Fin (m + 2),
-        (-1 : ℤ) ^ (i : ℕ) • ⁅w i, ω.1 (i.removeNth w)⁆ = 0 := fun i ↦ by
+        (-1 : ℤ) ^ (i : ℕ) • ⁅w i, ω.val (i.removeNth w)⁆ = 0 := fun i ↦ by
       rw [_root_.trivial_lie_zero, smul_zero]
     have h2 : ∀ (i : Fin (m + 1)) (j : Fin (m + 1)),
         (-1 : ℤ) ^ (i + j + 1 : ℕ) •
-          ω.1 (Matrix.vecCons ⁅w i.castSucc, w j.succ⁆
+          ω.val (Matrix.vecCons ⁅w i.castSucc, w j.succ⁆
             (j.removeNth (i.castSucc.removeNth w))) = 0 := fun i j ↦ by
       have hbr : ⁅w i.castSucc, w j.succ⁆ ∈ 𝔨 :=
         h.lie_mem_left (hw i.castSucc) (hw j.succ)
-      have hcur : ω.1.curryLeft ⁅w i.castSucc, w j.succ⁆ = 0 :=
-        ((mem_cochain_succ_iff R 𝔤 𝔨 M _).mp ω.2).1 _ hbr
+      have hcur : ω.val.curryLeft ⁅w i.castSucc, w j.succ⁆ = 0 :=
+        ((mem_cochain_succ_iff R 𝔤 𝔨 M _).mp ω.property).1 _ hbr
       rw [AlternatingMap.map_eq_zero_of_curryLeft_eq_zero hcur (j := 0) rfl, smul_zero]
     simp [h1, h2]
 
@@ -293,43 +296,43 @@ private lemma slTwoCartanDiagMatrix_invol (A : Matrix (Fin 2) (Fin 2) ℂ) :
     _ = A := by rw [slTwoCartanDiagMatrix_sq, Matrix.one_mul, Matrix.mul_one]
 
 private lemma trace_conj_slTwoCartanDiagMatrix (A : SpecialLinear.sl (Fin 2) ℂ) :
-    Matrix.trace (slTwoCartanDiagMatrix * A.1 * slTwoCartanDiagMatrix) = 0 := by
-  rw [Matrix.trace_mul_comm (slTwoCartanDiagMatrix * A.1) slTwoCartanDiagMatrix,
+    Matrix.trace (slTwoCartanDiagMatrix * A.val * slTwoCartanDiagMatrix) = 0 := by
+  rw [Matrix.trace_mul_comm (slTwoCartanDiagMatrix * A.val) slTwoCartanDiagMatrix,
     ← Matrix.mul_assoc, slTwoCartanDiagMatrix_sq, Matrix.one_mul]
-  exact A.2
+  exact A.property
 
 /-- The involutive `ℂ`-Lie algebra automorphism `A ↦ diag(1, -1) * A * diag(1, -1)` of `sl₂(ℂ)`
 fixing the diagonal Cartan subalgebra and negating the off-diagonal root spaces. -/
 noncomputable def slTwoCartanInvolution :
     SpecialLinear.sl (Fin 2) ℂ ≃ₗ⁅ℂ⁆ SpecialLinear.sl (Fin 2) ℂ where
-  toFun A := ⟨slTwoCartanDiagMatrix * A.1 * slTwoCartanDiagMatrix,
+  toFun A := ⟨slTwoCartanDiagMatrix * A.val * slTwoCartanDiagMatrix,
     trace_conj_slTwoCartanDiagMatrix A⟩
-  invFun A := ⟨slTwoCartanDiagMatrix * A.1 * slTwoCartanDiagMatrix,
+  invFun A := ⟨slTwoCartanDiagMatrix * A.val * slTwoCartanDiagMatrix,
     trace_conj_slTwoCartanDiagMatrix A⟩
-  left_inv A := Subtype.ext (slTwoCartanDiagMatrix_invol A.1)
-  right_inv A := Subtype.ext (slTwoCartanDiagMatrix_invol A.1)
+  left_inv A := Subtype.ext (slTwoCartanDiagMatrix_invol A.val)
+  right_inv A := Subtype.ext (slTwoCartanDiagMatrix_invol A.val)
   map_add' A B := Subtype.ext <| by
     simp only [AddMemClass.coe_add]
     noncomm_ring
   map_smul' c A := Subtype.ext <| by
     simp only [SetLike.val_smul, Matrix.smul_mul, Matrix.mul_smul, RingHom.id_apply]
   map_lie' {A B} := Subtype.ext <| by
-    change slTwoCartanDiagMatrix * (A.1 * B.1 - B.1 * A.1) * slTwoCartanDiagMatrix =
-      (slTwoCartanDiagMatrix * A.1 * slTwoCartanDiagMatrix) *
-        (slTwoCartanDiagMatrix * B.1 * slTwoCartanDiagMatrix) -
-      (slTwoCartanDiagMatrix * B.1 * slTwoCartanDiagMatrix) *
-        (slTwoCartanDiagMatrix * A.1 * slTwoCartanDiagMatrix)
+    change slTwoCartanDiagMatrix * (A.val * B.val - B.val * A.val) * slTwoCartanDiagMatrix =
+      (slTwoCartanDiagMatrix * A.val * slTwoCartanDiagMatrix) *
+        (slTwoCartanDiagMatrix * B.val * slTwoCartanDiagMatrix) -
+      (slTwoCartanDiagMatrix * B.val * slTwoCartanDiagMatrix) *
+        (slTwoCartanDiagMatrix * A.val * slTwoCartanDiagMatrix)
     calc
-      slTwoCartanDiagMatrix * (A.1 * B.1 - B.1 * A.1) * slTwoCartanDiagMatrix
-        = slTwoCartanDiagMatrix * (A.1 * (1 * B.1) - B.1 * (1 * A.1)) *
+      slTwoCartanDiagMatrix * (A.val * B.val - B.val * A.val) * slTwoCartanDiagMatrix
+        = slTwoCartanDiagMatrix * (A.val * (1 * B.val) - B.val * (1 * A.val)) *
             slTwoCartanDiagMatrix := by simp
-      _ = slTwoCartanDiagMatrix * (A.1 * (slTwoCartanDiagMatrix * slTwoCartanDiagMatrix * B.1) -
-            B.1 * (slTwoCartanDiagMatrix * slTwoCartanDiagMatrix * A.1)) *
+      _ = slTwoCartanDiagMatrix * (A.val * (slTwoCartanDiagMatrix * slTwoCartanDiagMatrix * B.val) -
+            B.val * (slTwoCartanDiagMatrix * slTwoCartanDiagMatrix * A.val)) *
             slTwoCartanDiagMatrix := by rw [slTwoCartanDiagMatrix_sq]
-      _ = (slTwoCartanDiagMatrix * A.1 * slTwoCartanDiagMatrix) *
-            (slTwoCartanDiagMatrix * B.1 * slTwoCartanDiagMatrix) -
-          (slTwoCartanDiagMatrix * B.1 * slTwoCartanDiagMatrix) *
-            (slTwoCartanDiagMatrix * A.1 * slTwoCartanDiagMatrix) := by noncomm_ring
+      _ = (slTwoCartanDiagMatrix * A.val * slTwoCartanDiagMatrix) *
+            (slTwoCartanDiagMatrix * B.val * slTwoCartanDiagMatrix) -
+          (slTwoCartanDiagMatrix * B.val * slTwoCartanDiagMatrix) *
+            (slTwoCartanDiagMatrix * A.val * slTwoCartanDiagMatrix) := by noncomm_ring
 
 /-- Underlying matrix formula for `slTwoCartanInvolution`. -/
 @[simp] theorem slTwoCartanInvolution_apply_val (A : SpecialLinear.sl (Fin 2) ℂ) :
@@ -506,7 +509,7 @@ def slTwoCartanTwoCochain :
 
 /-- Pointwise evaluation formula for `slTwoCartanTwoCochain`. -/
 @[simp] theorem slTwoCartanTwoCochain_apply (v : Fin 2 → SpecialLinear.sl (Fin 2) ℂ) :
-    slTwoCartanTwoCochain.1 v =
+    slTwoCartanTwoCochain.val v =
       (_root_.TrivialLieModule.equiv ℂ (SpecialLinear.sl (Fin 2) ℂ) ℂ).symm
         ((v 0 : Matrix (Fin 2) (Fin 2) ℂ) 0 1 * (v 1 : Matrix (Fin 2) (Fin 2) ℂ) 1 0 -
           (v 1 : Matrix (Fin 2) (Fin 2) ℂ) 0 1 * (v 0 : Matrix (Fin 2) (Fin 2) ℂ) 1 0) := by
@@ -520,7 +523,7 @@ theorem slTwoCartanTwoCochain_ne_zero : slTwoCartanTwoCochain ≠ 0 := by
   have hv := congrArg
     (fun η : cochain ℂ (SpecialLinear.sl (Fin 2) ℂ) (TauCeti.slTwoDiagonalCartan ℂ)
         (_root_.TrivialLieModule ℂ (SpecialLinear.sl (Fin 2) ℂ) ℂ) 2 ↦
-      _root_.TrivialLieModule.equiv ℂ (SpecialLinear.sl (Fin 2) ℂ) ℂ (η.1 ![E, F])) h0
+      _root_.TrivialLieModule.equiv ℂ (SpecialLinear.sl (Fin 2) ℂ) ℂ (η.val ![E, F])) h0
   simp [E, F] at hv
 
 /-- The degree-`2` relative cohomology `H²(sl₂(ℂ), 𝔥; ℂ)` is nontrivial. -/

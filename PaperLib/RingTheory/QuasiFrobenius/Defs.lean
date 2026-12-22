@@ -1,7 +1,10 @@
 module
 
 public import PaperLib.RingTheory.Artinian.QuasiFrobenius
-public import TauCeti.Algebra.Algebra.Frobenius.AdjoinRoot
+public import TauCeti.Algebra.Algebra.Frobenius.AdjoinRoot.Basic
+public import TauCeti.Algebra.Algebra.Frobenius.AdjoinRoot.DualBasis
+public import TauCeti.Algebra.Algebra.Frobenius.AdjoinRoot.PerfectPairing
+public import TauCeti.Algebra.Algebra.Frobenius.AdjoinRoot.Segre
 public import TauCeti.Algebra.Algebra.Frobenius.Matrix
 public import TauCeti.Algebra.Module.ZMod.Injective
 public import TauCeti.RingTheory.Jacobson.Semiperfect
@@ -66,6 +69,11 @@ canonical examples of self-injective and quasi-Frobenius rings:
   `Ring.isSelfInjective_nat_arrow_rat_and_not_isQuasiFrobenius`,
   `Ring.isLocalRing_trivSqZeroExt_prod_and_not_isSelfInjective`,
   `Ring.isArtinianRing_trivSqZeroExt_rat_prod_and_not_isLeftSelfInjective`.
+
+## References
+
+* Yang Xu, Haibin Kan, Guangyue Han, *A Galois Connection Approach to Wei-Type Duality
+  Theorems*, arXiv:2011.13599 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -203,14 +211,15 @@ private theorem moduleBaer_of_ringEquiv {R : Type u} {S : Type v} [Ring R] [Ring
       smul_mem' := fun c {r} hr ↦ by
         change e (c • r) ∈ J; rw [smul_eq_mul, map_mul]; exact J.mul_mem_left (e c) hr }
   let f : I →ₗ[R] R :=
-    { toFun := fun x ↦ e.symm (g ⟨e x.1, x.2⟩)
+    { toFun := fun x ↦ e.symm (g ⟨e x.val, x.property⟩)
       map_add' := fun x y ↦ by
-        have hxy : (⟨e (x + y).1, (x + y).2⟩ : J) = ⟨e x.1, x.2⟩ + ⟨e y.1, y.2⟩ :=
-          Subtype.ext (e.map_add x.1 y.1)
+        have hxy : (⟨e (x + y).val, (x + y).property⟩ : J) =
+            ⟨e x.val, x.property⟩ + ⟨e y.val, y.property⟩ :=
+          Subtype.ext (e.map_add x.val y.val)
         rw [hxy, map_add, map_add]
       map_smul' := fun r x ↦ by
-        have hrx : (⟨e (r • x).1, (r • x).2⟩ : J) = e r • ⟨e x.1, x.2⟩ :=
-          Subtype.ext (e.map_mul r x.1)
+        have hrx : (⟨e (r • x).val, (r • x).property⟩ : J) = e r • ⟨e x.val, x.property⟩ :=
+          Subtype.ext (e.map_mul r x.val)
         rw [RingHom.id_apply, hrx, map_smul, smul_eq_mul, map_mul, e.symm_apply_apply,
           smul_eq_mul] }
   obtain ⟨f', hf'⟩ := h I f
@@ -431,12 +440,13 @@ private theorem moduleBaer_pi_iff :
         zero_mem' := I.zero_mem
         smul_mem' := fun c _ hf ↦ I.smul_mem (c i) hf }
     let G : J →ₗ[∀ j, R j] ∀ j, R j :=
-      { toFun := fun x ↦ Pi.single i (g ⟨x.1 i, x.2⟩)
+      { toFun := fun x ↦ Pi.single i (g ⟨x.val i, x.property⟩)
         map_add' := fun x y ↦ by
-          have hxy : (⟨(x + y).1 i, (x + y).2⟩ : I) = ⟨x.1 i, x.2⟩ + ⟨y.1 i, y.2⟩ := rfl
+          have hxy : (⟨(x + y).val i, (x + y).property⟩ : I) =
+              ⟨x.val i, x.property⟩ + ⟨y.val i, y.property⟩ := rfl
           rw [hxy, map_add, Pi.single_add]
         map_smul' := fun c x ↦ by
-          have hcx : (⟨(c • x).1 i, (c • x).2⟩ : I) = c i • ⟨x.1 i, x.2⟩ := rfl
+          have hcx : (⟨(c • x).val i, (c • x).property⟩ : I) = c i • ⟨x.val i, x.property⟩ := rfl
           rw [RingHom.id_apply, hcx, map_smul]
           ext j; obtain rfl | hij := eq_or_ne j i <;> simp [*] }
     obtain ⟨G', hG'⟩ := hB J G
@@ -464,15 +474,15 @@ private theorem moduleBaer_pi_iff :
             ext j; obtain rfl | hij := eq_or_ne j i <;> simp [*]
           rw [hcr]; exact I.smul_mem (Pi.single i c) hr }
     let gc : ∀ i, Ic i →ₗ[R i] R i := fun i ↦
-      { toFun := fun x ↦ g ⟨Pi.single i x.1, x.2⟩ i
+      { toFun := fun x ↦ g ⟨Pi.single i x.val, x.property⟩ i
         map_add' := fun x y ↦ by
-          have hxy : (⟨Pi.single i (x + y).1, (x + y).2⟩ : I) =
-              ⟨Pi.single i x.1, x.2⟩ + ⟨Pi.single i y.1, y.2⟩ :=
-            Subtype.ext (Pi.single_add i x.1 y.1)
+          have hxy : (⟨Pi.single i (x + y).val, (x + y).property⟩ : I) =
+              ⟨Pi.single i x.val, x.property⟩ + ⟨Pi.single i y.val, y.property⟩ :=
+            Subtype.ext (Pi.single_add i x.val y.val)
           rw [hxy, map_add, Pi.add_apply]
         map_smul' := fun c x ↦ by
-          have hcx : (⟨Pi.single i (c • x).1, (c • x).2⟩ : I) =
-              Pi.single i c • ⟨Pi.single i x.1, x.2⟩ := by
+          have hcx : (⟨Pi.single i (c • x).val, (c • x).property⟩ : I) =
+              Pi.single i c • ⟨Pi.single i x.val, x.property⟩ := by
             refine Subtype.ext ?_; ext j; obtain rfl | hij := eq_or_ne j i <;> simp [*]
           rw [RingHom.id_apply, hcx, map_smul]; simp }
     choose h hh using fun i ↦ hB i (Ic i) (gc i)
@@ -846,13 +856,13 @@ theorem isLocalRing_trivSqZeroExt_prod_and_not_isSelfInjective (k : Type u) [Fie
         apply TrivSqZeroExt.ext; · simp [e1]
         ext <;> simp [e1, Prod.smul_mk]
     let g : I →ₗ[TrivSqZeroExt k (k × k)] TrivSqZeroExt k (k × k) :=
-      { toFun := fun x ↦ TrivSqZeroExt.inr (0, x.1.snd.1)
+      { toFun := fun x ↦ TrivSqZeroExt.inr (0, x.val.snd.1)
         map_add' := fun x y ↦ by
           apply TrivSqZeroExt.ext; · simp
           ext <;> simp
         map_smul' := fun r x ↦ by
-          obtain ⟨c, hc⟩ := (hmem_iff x.1).mp x.2
-          change TrivSqZeroExt.inr (0, (r * x.1).snd.1) = r * TrivSqZeroExt.inr (0, x.1.snd.1)
+          obtain ⟨c, hc⟩ := (hmem_iff x.val).mp x.property
+          change TrivSqZeroExt.inr (0, (r * x.val).snd.1) = r * TrivSqZeroExt.inr (0, x.val.snd.1)
           rw [hc]
           apply TrivSqZeroExt.ext; · simp
           ext <;> simp [Prod.smul_mk] }

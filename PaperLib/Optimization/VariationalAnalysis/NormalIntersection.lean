@@ -50,6 +50,11 @@ finite-dimensional variational rules needed for asymptotic and unconstrained err
   `VariationalAnalysis.innerLimitingSubdiff_add_subset_of_lowerSemicontinuous`,
   `VariationalAnalysis.innerHorizonSubdiff_add_subset_of_lowerSemicontinuous`,
   `VariationalAnalysis.innerHorizonSubdiff_sum_ereal_subset`.
+
+## References
+
+* Nguyen Van Tuyen, *On error bounds and optimality conditions at infinity*, arXiv:2311.01758
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -233,15 +238,16 @@ theorem exists_ereal_add_mul_dist_le_and_lt_add_mul_dist
     rw [hfb, ← EReal.coe_toReal hc_top (hbot c), ← EReal.coe_add, EReal.coe_le_coe_iff] at hcS
     linarith
   have hstep : ∀ p : {a : X // φ a ≠ ⊤} × ℕ,
-      ∃ q : {a : X // φ a ≠ ⊤}, q.1 ∈ S p.1.1 ∧ ∀ c ∈ S q.1, ε * dist c q.1 ≤ 1 / ((p.2 : ℝ) + 1) :=
+      ∃ q : {a : X // φ a ≠ ⊤}, q.val ∈ S p.1.val ∧
+          ∀ c ∈ S q.val, ε * dist c q.val ≤ 1 / ((p.2 : ℝ) + 1) :=
     fun ⟨⟨a, ha⟩, n⟩ ↦ by
       obtain ⟨b, hbS, hb_top, hb_le⟩ := hnext a ha (inv_nat_pos n)
       exact ⟨⟨b, hb_top⟩, hbS, hb_le⟩
   choose next hnext_mem hnext_le using hstep
   let seq : ℕ → {a : X // φ a ≠ ⊤} :=
     Nat.rec (next (⟨x₀, hx₀⟩, 0)) fun n a ↦ next (a, n + 1)
-  let u : ℕ → X := fun n ↦ (seq n).1
-  have hu_succ (n : ℕ) : u (n + 1) = (next (seq n, n + 1)).1 := rfl
+  let u : ℕ → X := fun n ↦ (seq n).val
+  have hu_succ (n : ℕ) : u (n + 1) = (next (seq n, n + 1)).val := rfl
   have hu_le (n : ℕ) : ∀ c ∈ S (u n), ε * dist c (u n) ≤ 1 / ((n : ℝ) + 1) := by
     cases n with
     | zero => exact hnext_le (⟨x₀, hx₀⟩, 0)
@@ -285,30 +291,31 @@ theorem exists_ekeland_ereal_two_param_on {Ω : Set X} (hΩ : IsClosed Ω) {φ :
     ∃ y ∈ Ω, φ y ≠ ⊤ ∧ φ y ≤ φ x₀ ∧ dist y x₀ ≤ lam ∧
       ∀ z ∈ Ω, z ≠ y → φ y < φ z + (((ε / lam) * dist z y : ℝ) : EReal) := by
   have hcm : CompleteSpace ↥Ω := hΩ.completeSpace_coe
-  have hφ_sub : LowerSemicontinuous (fun x : ↥Ω ↦ φ x.1) :=
+  have hφ_sub : LowerSemicontinuous (fun x : ↥Ω ↦ φ x.val) :=
     lowerSemicontinuous_restrict_iff.2 hφ
   have hx₀_top : φ x₀ ≠ ⊤ := fun htop ↦ by
     rw [htop] at hx₀_le
     exact EReal.coe_ne_top _ (top_le_iff.1 hx₀_le)
   obtain ⟨y, hy_top, hy_le, hy_min⟩ :=
     exists_ereal_add_mul_dist_le_and_lt_add_mul_dist
-      (X := ↥Ω) hφ_sub (fun x ↦ hbot x.1 x.2) (fun x ↦ hm x.1 x.2)
+      (X := ↥Ω) hφ_sub (fun x ↦ hbot x.val x.property) (fun x ↦ hm x.val x.property)
       (div_pos hε hlam) (x₀ := ⟨x₀, hx₀⟩) hx₀_top
-  have hy_sub : φ y.1 ≤ φ x₀ := le_trans (by
+  have hy_sub : φ y.val ≤ φ x₀ := le_trans (by
     have hnn : (0 : EReal) ≤ (((ε / lam) * dist y ⟨x₀, hx₀⟩ : ℝ) : EReal) :=
       EReal.coe_nonneg.2 (mul_nonneg (div_pos hε hlam).le dist_nonneg)
     exact le_add_of_nonneg_right hnn) hy_le
-  have hdist : dist y.1 x₀ ≤ lam := by
+  have hdist : dist y.val x₀ ≤ lam := by
     have h1 := hy_le.trans hx₀_le
-    have h2 : (m : EReal) ≤ φ y.1 := hm y.1 y.2
-    rw [← EReal.coe_toReal hy_top (hbot y.1 y.2), ← EReal.coe_add, EReal.coe_le_coe_iff] at h1
-    rw [← EReal.coe_toReal hy_top (hbot y.1 y.2), EReal.coe_le_coe_iff] at h2
-    have hd : dist y (⟨x₀, hx₀⟩ : ↥Ω) = dist y.1 x₀ := rfl
+    have h2 : (m : EReal) ≤ φ y.val := hm y.val y.property
+    rw [← EReal.coe_toReal hy_top
+        (hbot y.val y.property), ← EReal.coe_add, EReal.coe_le_coe_iff] at h1
+    rw [← EReal.coe_toReal hy_top (hbot y.val y.property), EReal.coe_le_coe_iff] at h2
+    have hd : dist y (⟨x₀, hx₀⟩ : ↥Ω) = dist y.val x₀ := rfl
     rw [hd] at h1
-    have hmul : (ε / lam) * dist y.1 x₀ ≤ ε := by linarith
+    have hmul : (ε / lam) * dist y.val x₀ ≤ ε := by linarith
     rw [div_mul_eq_mul_div, div_le_iff₀ hlam] at hmul
     exact (mul_le_mul_iff_left₀ hε).1 (by linarith)
-  refine ⟨y.1, y.2, hy_top, hy_sub, hdist, fun z hz hzy ↦ ?_⟩
+  refine ⟨y.val, y.property, hy_top, hy_sub, hdist, fun z hz hzy ↦ ?_⟩
   exact hy_min ⟨z, hz⟩ (fun h ↦ hzy (congrArg Subtype.val h))
 
 end ErealEkeland
@@ -808,7 +815,7 @@ theorem innerLimitingNormalCone_biInter_subset {ι : Type*} (s : Finset ι) {Ω 
       have hne : i ≠ a := fun h ↦ ha (h ▸ hi)
       simpa [u', hne] using hzero
     have hloc_s : ∃ r > (0 : ℝ), IsClosed ((⋂ i ∈ s, Ω i) ∩ Metric.closedBall xBar r) := by
-      choose r hr hcl using fun i : s ↦ hΩ_s i.1 i.2
+      choose r hr hcl using fun i : s ↦ hΩ_s i.val i.property
       by_cases hs : s.Nonempty
       · have hs_univ : (Finset.univ : Finset s).Nonempty :=
           ⟨⟨hs.choose, hs.choose_spec⟩, Finset.mem_univ _⟩
@@ -816,7 +823,7 @@ theorem innerLimitingNormalCone_biInter_subset {ι : Type*} (s : Finset ι) {Ω 
         have hr₀ : 0 < r₀ := (Finset.lt_inf'_iff hs_univ).2 fun i _ ↦ hr i
         refine ⟨r₀, hr₀, ?_⟩
         rw [show (⋂ i ∈ s, Ω i) ∩ Metric.closedBall xBar r₀ =
-            (⋂ i : s, (Ω i.1 ∩ Metric.closedBall xBar (r i))) ∩ Metric.closedBall xBar r₀ by
+            (⋂ i : s, (Ω i.val ∩ Metric.closedBall xBar (r i))) ∩ Metric.closedBall xBar r₀ by
           ext z
           simp only [mem_inter_iff, mem_iInter, Subtype.forall, Metric.mem_closedBall]
           refine ⟨fun ⟨hzΩ, hzd⟩ ↦ ⟨fun i hi ↦ ⟨hzΩ i hi,

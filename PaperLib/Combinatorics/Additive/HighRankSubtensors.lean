@@ -80,7 +80,7 @@ theorem one_le_disjointPartitionRank_iff {d : ℕ} (hd : 2 ≤ d) {K : Type u} [
     simp only [Function.onFun, X, Finset.disjoint_singleton]
     exact fun heq ↦ hij (hinj heq)
   let x₀ : ∀ i : Fin d, X i := fun i ↦ ⟨x i, Finset.mem_singleton_self (x i)⟩
-  let T_X : (∀ i : Fin d, X i) → K := fun z ↦ T (fun i ↦ (z i).1)
+  let T_X : (∀ i : Fin d, X i) → K := fun z ↦ T (fun i ↦ (z i).val)
   have hTX_ne : T_X ≠ 0 := fun h0 ↦ hx_ne (congrFun h0 x₀)
   have hpr_pos : 1 ≤ Function.partitionRank T_X := by
     by_contra hpr0
@@ -237,7 +237,7 @@ private lemma exists_interpolating_basis {K : Type u} [Field K] {Y : Type v} [Fi
   obtain ⟨ι, f0, hf0_inj, hf0_span, hf0_li⟩ := exists_linearIndependent' K M.col
   have _ : Fintype ι := Fintype.ofInjective f0 hf0_inj
   have hcard_ι : Fintype.card ι = r := by
-    rw [← finrank_span_eq_card hf0_li, hf0_span, ← Matrix.rank_eq_finrank_span_cols M, hM_rk]
+    rw [← finrank_span_eq_card hf0_li, hf0_span, Matrix.finrank_span_range_col M, hM_rk]
   let ef : Fin r ≃ ι := (Fintype.equivFinOfCardEq hcard_ι).symm
   let y : Fin r → Y := fun u ↦ f0 (ef u)
   let E : Matrix (Fin r) (Fin r) K := Matrix.of fun j u ↦ e j (y u)
@@ -283,12 +283,12 @@ private lemma isPartitionRankOne_reindex {ι₁ ι₂ : Type*} [Fintype ι₁] [
   rw [Function.isPartitionRankOne_iff_bipartition] at hT ⊢
   obtain ⟨A, hA, hAc, f, f', hfac⟩ := hT
   refine ⟨e ⁻¹' A, ?_, ?_,
-    fun u ↦ f (fun j ↦ cast (congrArg X₂ (e.apply_symm_apply j.1))
-      (g (e.symm j.1) (u ⟨e.symm j.1, by simp⟩))),
-    fun v ↦ f' (fun j ↦ cast (congrArg X₂ (e.apply_symm_apply j.1))
-      (g (e.symm j.1) (v ⟨e.symm j.1, by
+    fun u ↦ f (fun j ↦ cast (congrArg X₂ (e.apply_symm_apply j.val))
+      (g (e.symm j.val) (u ⟨e.symm j.val, by simp⟩))),
+    fun v ↦ f' (fun j ↦ cast (congrArg X₂ (e.apply_symm_apply j.val))
+      (g (e.symm j.val) (v ⟨e.symm j.val, by
         simp only [Set.mem_compl_iff, Set.mem_preimage, e.apply_symm_apply]
-        exact j.2⟩))),
+        exact j.property⟩))),
     fun x ↦ hfac _⟩
   · obtain ⟨j, hj⟩ := hA; exact ⟨e.symm j, by simpa using hj⟩
   · obtain ⟨j, hj⟩ := hAc; exact ⟨e.symm j, by simpa using hj⟩
@@ -308,41 +308,41 @@ private lemma partitionRank_reindex_le {ι₁ ι₂ : Type*} [Fintype ι₁] [Fi
   rw [hT, Finset.sum_apply, Finset.sum_apply]
 
 private def mergeSubset {d : ℕ} {X : Fin d → Type v} (J : Finset (Fin d))
-    (y : ∀ i : ↥Jᶜ, X i.1) (z : ∀ i : J, X i.1) : ∀ i : Fin d, X i :=
+    (y : ∀ i : ↥Jᶜ, X i.val) (z : ∀ i : J, X i.val) : ∀ i : Fin d, X i :=
   fun i ↦ if hi : i ∈ J then z ⟨i, hi⟩ else y ⟨i, Finset.mem_compl.mpr hi⟩
 
 private lemma mergeSubset_mem {d : ℕ} {X : Fin d → Type v} (J : Finset (Fin d))
-    (y : ∀ i : ↥Jᶜ, X i.1) (z : ∀ i : J, X i.1) (i : J) :
-    mergeSubset J y z i.1 = z i := by
-  unfold mergeSubset; exact dite_eq_left i.2
+    (y : ∀ i : ↥Jᶜ, X i.val) (z : ∀ i : J, X i.val) (i : J) :
+    mergeSubset J y z i.val = z i := by
+  unfold mergeSubset; exact dite_eq_left i.property
 
 private lemma mergeSubset_compl {d : ℕ} {X : Fin d → Type v} (J : Finset (Fin d))
-    (y : ∀ i : ↥Jᶜ, X i.1) (z : ∀ i : J, X i.1) (i : ↥Jᶜ) :
-    mergeSubset J y z i.1 = y i := by
-  unfold mergeSubset; exact dite_eq_right (Finset.mem_compl.mp i.2)
+    (y : ∀ i : ↥Jᶜ, X i.val) (z : ∀ i : J, X i.val) (i : ↥Jᶜ) :
+    mergeSubset J y z i.val = y i := by
+  unfold mergeSubset; exact dite_eq_right (Finset.mem_compl.mp i.property)
 
 private lemma subTensorMerge_apply_mem {d : ℕ} {X : Fin d → Type v} (J : Finset (Fin d))
-    (y : ∀ i : ↥Jᶜ, X i.1) (w : ∀ k : Fin J.card, X (J.orderIsoOfFin rfl k).1)
+    (y : ∀ i : ↥Jᶜ, X i.val) (w : ∀ k : Fin J.card, X (J.orderIsoOfFin rfl k).val)
     {i : Fin d} (hi : i ∈ J) :
     HEq (subTensorMerge J y w i) (w ((J.orderIsoOfFin rfl).symm ⟨i, hi⟩)) := by
   let k := (J.orderIsoOfFin rfl).symm ⟨i, hi⟩
-  have hk : (J.orderIsoOfFin rfl k).1 = i :=
+  have hk : (J.orderIsoOfFin rfl k).val = i :=
     congrArg Subtype.val ((J.orderIsoOfFin rfl).apply_symm_apply ⟨i, hi⟩)
-  have h1 : HEq (subTensorMerge J y w i) (subTensorMerge J y w (J.orderIsoOfFin rfl k).1) :=
+  have h1 : HEq (subTensorMerge J y w i) (subTensorMerge J y w (J.orderIsoOfFin rfl k).val) :=
     congr_arg_heq (subTensorMerge J y w) hk.symm
   exact h1.trans (heq_of_eq (subTensorMerge_orderIso J y w k))
 
 private lemma partitionRank_mergeSubset_le {d : ℕ} {K : Type u} [CommSemiring K]
     {X : Fin d → Type v} [∀ i, Finite (X i)] (T : (∀ i, X i) → K)
-    (J : Finset (Fin d)) (hJ : 2 ≤ J.card) (y : ∀ i : ↥Jᶜ, X i.1) :
-    Function.partitionRank (fun z : ∀ i : J, X i.1 ↦ T (mergeSubset J y z)) ≤
+    (J : Finset (Fin d)) (hJ : 2 ≤ J.card) (y : ∀ i : ↥Jᶜ, X i.val) :
+    Function.partitionRank (fun z : ∀ i : J, X i.val ↦ T (mergeSubset J y z)) ≤
       Function.partitionRank (subTensorSlice T J y) := by
   let e : J ≃ Fin J.card := (J.orderIsoOfFin rfl).symm.toEquiv
-  let g : ∀ i : J, X i.1 → X (J.orderIsoOfFin rfl (e i)) := fun i v ↦
-    cast (congrArg (fun p : J ↦ X p.1) ((J.orderIsoOfFin rfl).apply_symm_apply i).symm) v
+  let g : ∀ i : J, X i.val → X (J.orderIsoOfFin rfl (e i)) := fun i v ↦
+    cast (congrArg (fun p : J ↦ X p.val) ((J.orderIsoOfFin rfl).apply_symm_apply i).symm) v
   have hcard : 2 ≤ Fintype.card (Fin J.card) := by simpa using hJ
-  have hrew : (fun z : ∀ i : J, X i.1 ↦ T (mergeSubset J y z)) =
-      fun z : ∀ i : J, X i.1 ↦ subTensorSlice T J y
+  have hrew : (fun z : ∀ i : J, X i.val ↦ T (mergeSubset J y z)) =
+      fun z : ∀ i : J, X i.val ↦ subTensorSlice T J y
         (fun j ↦ cast (congrArg (fun k : Fin J.card ↦ X (J.orderIsoOfFin rfl k))
           (e.apply_symm_apply j)) (g (e.symm j) (z (e.symm j)))) := by
     funext z; rw [subTensorSlice_apply]; congr 1; funext i
@@ -362,9 +362,9 @@ private def HasZeroBlockDecomp {d : ℕ} (hd : 2 ≤ d) {K : Type u} [CommSemiri
   ∃ (m : ℕ) (_ : m ≤ M) (I : Fin m → Finset (Fin d))
     (_ : ∀ s, (⟨0, by omega⟩ : Fin d) ∈ I s)
     (_ : ∀ s, (I s).card ≤ k)
-    (a : ∀ s, (∀ i : I s, X i.1) → K)
-    (b : ∀ s, (∀ i : ↥(I s)ᶜ, X i.1) → K),
-    ∀ x, T x = ∑ s : Fin m, a s (fun i ↦ x i.1) * b s (fun i ↦ x i.1)
+    (a : ∀ s, (∀ i : I s, X i.val) → K)
+    (b : ∀ s, (∀ i : ↥(I s)ᶜ, X i.val) → K),
+    ∀ x, T x = ∑ s : Fin m, a s (fun i ↦ x i.val) * b s (fun i ↦ x i.val)
 
 private lemma hasZeroBlockDecomp_mono {d : ℕ} (hd : 2 ≤ d) {K : Type u} [CommSemiring K]
     {X : Fin d → Type v} {T : (∀ i, X i) → K} {k M₁ M₂ : ℕ} (hM : M₁ ≤ M₂)
@@ -385,33 +385,34 @@ private lemma hasZeroBlockDecomp_add {d : ℕ} (hd : 2 ≤ d) {K : Type u} [Comm
   obtain ⟨m₁, hm₁, I₁, hI0₁, hIc₁, a₁, b₁, hsum₁⟩ := h₁
   obtain ⟨m₂, hm₂, I₂, hI0₂, hIc₂, a₂, b₂, hsum₂⟩ := h₂
   let I : Fin (m₁ + m₂) → Finset (Fin d) := fun s ↦
-    if hs : s.1 < m₁ then I₁ ⟨s.1, hs⟩ else I₂ ⟨s.1 - m₁, by omega⟩
+    if hs : s.val < m₁ then I₁ ⟨s.val, hs⟩ else I₂ ⟨s.val - m₁, by omega⟩
   have hI0 : ∀ s, (⟨0, by omega⟩ : Fin d) ∈ I s := fun s ↦ by
     dsimp only [I]; split_ifs with hs
-    · exact hI0₁ ⟨s.1, hs⟩
-    · exact hI0₂ ⟨s.1 - m₁, by omega⟩
+    · exact hI0₁ ⟨s.val, hs⟩
+    · exact hI0₂ ⟨s.val - m₁, by omega⟩
   have hIc : ∀ s, (I s).card ≤ k := fun s ↦ by
     dsimp only [I]; split_ifs with hs
-    · exact hIc₁ ⟨s.1, hs⟩
-    · exact hIc₂ ⟨s.1 - m₁, by omega⟩
-  let a : ∀ s : Fin (m₁ + m₂), (∀ i : I s, X i.1) → K := fun s u ↦
-    if hs : s.1 < m₁ then
-      a₁ ⟨s.1, hs⟩ (fun i ↦ u ⟨i.1, by simp [I, hs, i.2]⟩)
+    · exact hIc₁ ⟨s.val, hs⟩
+    · exact hIc₂ ⟨s.val - m₁, by omega⟩
+  let a : ∀ s : Fin (m₁ + m₂), (∀ i : I s, X i.val) → K := fun s u ↦
+    if hs : s.val < m₁ then
+      a₁ ⟨s.val, hs⟩ (fun i ↦ u ⟨i.val, by simp [I, hs, i.property]⟩)
     else
-      a₂ ⟨s.1 - m₁, by omega⟩ (fun i ↦ u ⟨i.1, by simp [I, hs, i.2]⟩)
-  let b : ∀ s : Fin (m₁ + m₂), (∀ i : ↥(I s)ᶜ, X i.1) → K := fun s u ↦
-    if hs : s.1 < m₁ then
-      b₁ ⟨s.1, hs⟩ (fun i ↦ u ⟨i.1, by simp [I, hs]⟩)
+      a₂ ⟨s.val - m₁, by omega⟩ (fun i ↦ u ⟨i.val, by simp [I, hs, i.property]⟩)
+  let b : ∀ s : Fin (m₁ + m₂), (∀ i : ↥(I s)ᶜ, X i.val) → K := fun s u ↦
+    if hs : s.val < m₁ then
+      b₁ ⟨s.val, hs⟩ (fun i ↦ u ⟨i.val, by simp [I, hs]⟩)
     else
-      b₂ ⟨s.1 - m₁, by omega⟩ (fun i ↦ u ⟨i.1, by simp [I, hs]⟩)
+      b₂ ⟨s.val - m₁, by omega⟩ (fun i ↦ u ⟨i.val, by simp [I, hs]⟩)
   refine ⟨m₁ + m₂, Nat.add_le_add hm₁ hm₂, I, hI0, hIc, a, b, fun x ↦ ?_⟩
   rw [Pi.add_apply, hsum₁ x, hsum₂ x, Fin.sum_univ_add]
   congr 1
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp [a, b, i.isLt]
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hnot : ¬ m₁ + j.1 < m₁ := by omega
-    have hj : (⟨m₁ + j.1 - m₁, by omega⟩ : Fin m₂) = j := Fin.ext (Nat.add_sub_cancel_left m₁ j.1)
+    have hnot : ¬ m₁ + j.val < m₁ := by omega
+    have hj : (⟨m₁ + j.val - m₁, by omega⟩ : Fin m₂) = j :=
+      Fin.ext (Nat.add_sub_cancel_left m₁ j.val)
     simp only [a, b, Fin.val_natAdd, hnot, ↓reduceDIte]
     rw [hj]
 
@@ -449,7 +450,7 @@ private lemma hasZeroBlockDecomp_of_partitionRank {d : ℕ} (hd : 2 ≤ d) {K : 
         rw [Finset.card_compl, Fintype.card_fin]
         have := hJne.card_pos; omega
       exact ⟨1, le_rfl, fun _ ↦ Jᶜ, fun _ ↦ hi0c, fun _ ↦ hJc,
-        fun _ ↦ b, fun _ u ↦ a (fun i ↦ u ⟨i.1, by simp [i.2]⟩),
+        fun _ ↦ b, fun _ u ↦ a (fun i ↦ u ⟨i.val, by simp [i.property]⟩),
         fun x ↦ by simp [hfac x, mul_comm]⟩
   simpa using hasZeroBlockDecomp_sum hd (Finset.univ : Finset (Fin l)) f (fun _ ↦ 1)
     fun s _ ↦ hterm s
@@ -485,7 +486,7 @@ private lemma hasZeroBlockDecomp_step {d : ℕ} (hd : 2 ≤ d) {K : Type u} [Fie
   have hpart_card : Slt.card + ∑ J ∈ F, (Seq J).card = m := by
     rw [← Finset.card_biUnion hpw_SF, ← Finset.card_union_of_disjoint hdisj_SF, hunion_SF,
       Finset.card_univ, Fintype.card_fin]
-  let term : Fin m → (∀ i, X i) → K := fun s x ↦ a s (fun i ↦ x i.1) * b s (fun i ↦ x i.1)
+  let term : Fin m → (∀ i, X i) → K := fun s x ↦ a s (fun i ↦ x i.val) * b s (fun i ↦ x i.val)
   have hT_split : T = (∑ s ∈ Slt, term s) + ∑ J ∈ F, ∑ s ∈ Seq J, term s := by
     funext x
     rw [hsum x, Pi.add_apply, Finset.sum_apply, Finset.sum_apply]
@@ -504,31 +505,31 @@ private lemma hasZeroBlockDecomp_step {d : ℕ} (hd : 2 ≤ d) {K : Type u} [Fie
     obtain ⟨s0, _, hs0⟩ := Finset.mem_image.mp (Finset.mem_filter.mp hJF).1
     have hi0J : i0 ∈ J := hs0 ▸ hI0 s0
     let eS : Fin (Seq J).card ≃ Seq J := (Fintype.equivFinOfCardEq (Fintype.card_coe (Seq J))).symm
-    let aJ : Fin (Seq J).card → (∀ i : J, X i.1) → K := fun idx z ↦
-      a (eS idx).1 (fun i ↦ z ⟨i.1, by
-        have hs : I (eS idx).1 = J := (Finset.mem_filter.mp (eS idx).2).2
-        simpa [hs] using i.2⟩)
-    let bJ : Fin (Seq J).card → (∀ i : ↥Jᶜ, X i.1) → K := fun idx y ↦
-      b (eS idx).1 (fun i ↦ y ⟨i.1, Finset.mem_compl.mpr (by
-        have hs : I (eS idx).1 = J := (Finset.mem_filter.mp (eS idx).2).2
-        simpa [hs] using Finset.mem_compl.mp i.2)⟩)
+    let aJ : Fin (Seq J).card → (∀ i : J, X i.val) → K := fun idx z ↦
+      a (eS idx).val (fun i ↦ z ⟨i.val, by
+        have hs : I (eS idx).val = J := (Finset.mem_filter.mp (eS idx).property).2
+        simpa [hs] using i.property⟩)
+    let bJ : Fin (Seq J).card → (∀ i : ↥Jᶜ, X i.val) → K := fun idx y ↦
+      b (eS idx).val (fun i ↦ y ⟨i.val, Finset.mem_compl.mpr (by
+        have hs : I (eS idx).val = J := (Finset.mem_filter.mp (eS idx).property).2
+        simpa [hs] using Finset.mem_compl.mp i.property)⟩)
     have hTJ_eq : ∀ x, (∑ s ∈ Seq J, term s) x =
-        ∑ idx : Fin (Seq J).card, aJ idx (fun i ↦ x i.1) * bJ idx (fun i ↦ x i.1) := fun x ↦ by
+        ∑ idx : Fin (Seq J).card, aJ idx (fun i ↦ x i.val) * bJ idx (fun i ↦ x i.val) := fun x ↦ by
       rw [Finset.sum_apply, ← Finset.sum_coe_sort (Seq J), ← Equiv.sum_comp eS]
     obtain ⟨r, hr, y, c, hinterp⟩ := exists_interpolating_basis bJ
-    let U : Fin r → (∀ i : J, X i.1) → K := fun u z ↦
+    let U : Fin r → (∀ i : J, X i.val) → K := fun u z ↦
       ∑ idx : Fin (Seq J).card, aJ idx z * bJ idx (y u)
     have hTJ_interp : (∑ s ∈ Seq J, term s) =
-        ∑ u : Fin r, fun x ↦ U u (fun i ↦ x i.1) * c u (fun i ↦ x i.1) := by
+        ∑ u : Fin r, fun x ↦ U u (fun i ↦ x i.val) * c u (fun i ↦ x i.val) := by
       funext x
       rw [hTJ_eq x, Finset.sum_apply]
-      simp_rw [hinterp _ (fun i ↦ x i.1), Finset.mul_sum, ← mul_assoc]
+      simp_rw [hinterp _ (fun i ↦ x i.val), Finset.mul_sum, ← mul_assoc]
       rw [Finset.sum_comm]
       exact Finset.sum_congr rfl fun u _ ↦ by rw [Finset.sum_mul]
     have hU_pr : ∀ u : Fin r, Function.partitionRank (U u) ≤ l + M := fun u ↦ by
-      have hU_eq : U u = (fun z : ∀ i : J, X i.1 ↦ T (mergeSubset J (y u) z)) +
+      have hU_eq : U u = (fun z : ∀ i : J, X i.val ↦ T (mergeSubset J (y u) z)) +
           ∑ s ∈ Finset.univ \ Seq J,
-            fun z : ∀ i : J, X i.1 ↦ -term s (mergeSubset J (y u) z) := by
+            fun z : ∀ i : J, X i.val ↦ -term s (mergeSubset J (y u) z) := by
         funext z
         have hmerge_sum : T (mergeSubset J (y u) z) =
             U u z + ∑ s ∈ Finset.univ \ Seq J, term s (mergeSubset J (y u) z) := by
@@ -545,18 +546,18 @@ private lemma hasZeroBlockDecomp_step {d : ℕ} (hd : 2 ≤ d) {K : Type u} [Fie
           simpa [Finset.sum_apply] using hTJ_m
         rw [Pi.add_apply, Finset.sum_apply, hmerge_sum, Finset.sum_neg_distrib]
         ring
-      have hpr1 : Function.partitionRank (fun z : ∀ i : J, X i.1 ↦ T (mergeSubset J (y u) z)) ≤
+      have hpr1 : Function.partitionRank (fun z : ∀ i : J, X i.val ↦ T (mergeSubset J (y u) z)) ≤
           l :=
         (partitionRank_mergeSubset_le T J (by omega) (y u)).trans
           (hslice J (by omega) (by omega) (y u))
       have hpr_neg : ∀ s ∈ Finset.univ \ Seq J,
           Function.IsPartitionRankOne
-            (fun z : ∀ i : J, X i.1 ↦ -term s (mergeSubset J (y u) z)) := by
+            (fun z : ∀ i : J, X i.val ↦ -term s (mergeSubset J (y u) z)) := by
         intro s hs
         have hne : I s ≠ J := fun heq ↦
           (Finset.mem_sdiff.mp hs).2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, heq⟩)
         rw [Function.isPartitionRankOne_iff_bipartition]
-        let A : Set J := {i : J | i.1 ∈ I s}
+        let A : Set J := {i : J | i.val ∈ I s}
         have hAne : A.Nonempty := ⟨⟨i0, hi0J⟩, hI0 s⟩
         have hAcne : Aᶜ.Nonempty := by
           by_contra hempty
@@ -567,10 +568,10 @@ private lemma hasZeroBlockDecomp_step {d : ℕ} (hd : 2 ≤ d) {K : Type u} [Fie
           have hIsc := hIc s
           exact hne (Finset.eq_of_subset_of_card_le hsub (by omega)).symm
         refine ⟨A, hAne, hAcne,
-          fun w ↦ -(a s fun p ↦ if hp : p.1 ∈ J then w ⟨⟨p.1, hp⟩, p.2⟩
-            else y u ⟨p.1, Finset.mem_compl.mpr hp⟩),
-          fun w ↦ b s fun p ↦ if hp : p.1 ∈ J then w ⟨⟨p.1, hp⟩, Finset.mem_compl.mp p.2⟩
-            else y u ⟨p.1, Finset.mem_compl.mpr hp⟩,
+          fun w ↦ -(a s fun p ↦ if hp : p.val ∈ J then w ⟨⟨p.val, hp⟩, p.property⟩
+            else y u ⟨p.val, Finset.mem_compl.mpr hp⟩),
+          fun w ↦ b s fun p ↦ if hp : p.val ∈ J then w ⟨⟨p.val, hp⟩, Finset.mem_compl.mp p.property⟩
+            else y u ⟨p.val, Finset.mem_compl.mpr hp⟩,
           fun z ↦ ?_⟩
         dsimp only [term]
         rw [neg_mul]
@@ -578,11 +579,11 @@ private lemma hasZeroBlockDecomp_step {d : ℕ} (hd : 2 ≤ d) {K : Type u} [Fie
           (congrArg (a s) (funext fun p ↦ by unfold mergeSubset; split_ifs <;> rfl))
           (congrArg (b s) (funext fun p ↦ by unfold mergeSubset; split_ifs <;> rfl)))
       have hpr2 : Function.partitionRank (∑ s ∈ Finset.univ \ Seq J,
-          fun z : ∀ i : J, X i.1 ↦ -term s (mergeSubset J (y u) z)) ≤ M := by
+          fun z : ∀ i : J, X i.val ↦ -term s (mergeSubset J (y u) z)) ≤ M := by
         have hsum_le := Function.partitionRank_sum_le (Finset.univ \ Seq J)
           (fun s z ↦ -term s (mergeSubset J (y u) z))
         have h1 : ∑ s ∈ Finset.univ \ Seq J,
-            Function.partitionRank (fun z : ∀ i : J, X i.1 ↦ -term s (mergeSubset J (y u) z)) ≤
+            Function.partitionRank (fun z : ∀ i : J, X i.val ↦ -term s (mergeSubset J (y u) z)) ≤
             (Finset.univ \ Seq J).card := by
           calc _ ≤ ∑ _s ∈ Finset.univ \ Seq J, 1 :=
                 Finset.sum_le_sum fun s hs ↦ (hpr_neg s hs).hasPartitionRankLe_one.partitionRank_le
@@ -592,18 +593,19 @@ private lemma hasZeroBlockDecomp_step {d : ℕ} (hd : 2 ≤ d) {K : Type u} [Fie
       rw [hU_eq]
       exact (Function.partitionRank_add_le _ _).trans (Nat.add_le_add hpr1 hpr2)
     have hU_decomp : ∀ u : Fin r,
-        HasZeroBlockDecomp hd (fun x ↦ U u (fun i ↦ x i.1) * c u (fun i ↦ x i.1))
+        HasZeroBlockDecomp hd (fun x ↦ U u (fun i ↦ x i.val) * c u (fun i ↦ x i.val))
           (k - 1) (l + M) := fun u ↦ by
       have hcardJ : 2 ≤ Fintype.card J := by
         simpa [Fintype.card_coe] using (by omega : 2 ≤ J.card)
       obtain ⟨q, S, hq, hS, hUu⟩ := (Function.partitionRank_le_iff hcardJ).mp (hU_pr u)
-      have hrew : (fun x : ∀ i : Fin d, X i ↦ U u (fun i ↦ x i.1) * c u (fun i ↦ x i.1)) =
-          ∑ t : Fin q, fun x : ∀ i : Fin d, X i ↦ S t (fun i ↦ x i.1) * c u (fun i ↦ x i.1) := by
+      have hrew : (fun x : ∀ i : Fin d, X i ↦ U u (fun i ↦ x i.val) * c u (fun i ↦ x i.val)) =
+          ∑ t : Fin q,
+            fun x : ∀ i : Fin d, X i ↦ S t (fun i ↦ x i.val) * c u (fun i ↦ x i.val) := by
         funext x; rw [hUu, Finset.sum_apply, Finset.sum_apply, Finset.sum_mul]
       rw [hrew]
       have hterm_t : ∀ t : Fin q,
           HasZeroBlockDecomp hd (fun x : ∀ i : Fin d, X i ↦
-              S t (fun i ↦ x i.1) * c u (fun i ↦ x i.1))
+              S t (fun i ↦ x i.val) * c u (fun i ↦ x i.val))
             (k - 1) 1 := fun t ↦ by
         obtain ⟨A, hAne, hAcne, f, g, hfac⟩ :=
           Function.isPartitionRankOne_iff_bipartition.mp (hS t)
@@ -618,11 +620,12 @@ private lemma hasZeroBlockDecomp_step {d : ℕ} (hd : 2 ≤ d) {K : Type u} [Fie
           have hA'card : A'.card ≤ k - 1 := by
             have := Finset.card_lt_card hA'sub; omega
           refine ⟨1, le_rfl, fun _ ↦ A', fun _ ↦ hi0A', fun _ ↦ hA'card,
-            fun _ w ↦ f fun p ↦ w ⟨p.1.1, Finset.mem_filter.mpr ⟨p.1.2, p.1.2, p.2⟩⟩,
-            fun _ w ↦ g (fun p ↦ w ⟨p.1.1, Finset.mem_compl.mpr fun hA'p ↦
-              p.2 (Finset.mem_filter.mp hA'p).2.2⟩) *
-              c u (fun p ↦ w ⟨p.1, Finset.mem_compl.mpr fun hA'p ↦
-                Finset.mem_compl.mp p.2 (Finset.mem_filter.mp hA'p).1⟩),
+            fun _ w ↦ f fun p ↦ w
+              ⟨p.val.val, Finset.mem_filter.mpr ⟨p.val.property, p.val.property, p.property⟩⟩,
+            fun _ w ↦ g (fun p ↦ w ⟨p.val.val, Finset.mem_compl.mpr fun hA'p ↦
+              p.property (Finset.mem_filter.mp hA'p).2.2⟩) *
+              c u (fun p ↦ w ⟨p.val, Finset.mem_compl.mpr fun hA'p ↦
+                Finset.mem_compl.mp p.property (Finset.mem_filter.mp hA'p).1⟩),
             fun x ↦ by simp [hfac, mul_assoc]⟩
         · let B' : Finset (Fin d) := J.filter fun p ↦ ∃ hp : p ∈ J, (⟨p, hp⟩ : J) ∉ A
           have hi0B' : i0 ∈ B' := Finset.mem_filter.mpr ⟨hi0J, hi0J, hmem⟩
@@ -634,19 +637,20 @@ private lemma hasZeroBlockDecomp_step {d : ℕ} (hd : 2 ≤ d) {K : Type u} [Fie
           have hB'card : B'.card ≤ k - 1 := by
             have := Finset.card_lt_card hB'sub; omega
           refine ⟨1, le_rfl, fun _ ↦ B', fun _ ↦ hi0B', fun _ ↦ hB'card,
-            fun _ w ↦ g fun p ↦ w ⟨p.1.1, Finset.mem_filter.mpr ⟨p.1.2, p.1.2, p.2⟩⟩,
-            fun _ w ↦ f (fun p ↦ w ⟨p.1.1, Finset.mem_compl.mpr fun hB'p ↦
-              (Finset.mem_filter.mp hB'p).2.2 p.2⟩) *
-              c u (fun p ↦ w ⟨p.1, Finset.mem_compl.mpr fun hB'p ↦
-                Finset.mem_compl.mp p.2 (Finset.mem_filter.mp hB'p).1⟩),
+            fun _ w ↦ g fun p ↦ w
+              ⟨p.val.val, Finset.mem_filter.mpr ⟨p.val.property, p.val.property, p.property⟩⟩,
+            fun _ w ↦ f (fun p ↦ w ⟨p.val.val, Finset.mem_compl.mpr fun hB'p ↦
+              (Finset.mem_filter.mp hB'p).2.2 p.property⟩) *
+              c u (fun p ↦ w ⟨p.val, Finset.mem_compl.mpr fun hB'p ↦
+                Finset.mem_compl.mp p.property (Finset.mem_filter.mp hB'p).1⟩),
             fun x ↦ by simp [hfac]; ring⟩
       have hsum_t := hasZeroBlockDecomp_sum hd (Finset.univ : Finset (Fin q))
-        (fun t x ↦ S t (fun i ↦ x i.1) * c u (fun i ↦ x i.1)) (fun _ ↦ 1)
+        (fun t x ↦ S t (fun i ↦ x i.val) * c u (fun i ↦ x i.val)) (fun _ ↦ 1)
         fun t _ ↦ hterm_t t
       exact hasZeroBlockDecomp_mono hd (by simpa using hq) hsum_t
     rw [hTJ_interp]
     have hsum_u := hasZeroBlockDecomp_sum hd (Finset.univ : Finset (Fin r))
-      (fun u x ↦ U u (fun i ↦ x i.1) * c u (fun i ↦ x i.1)) (fun _ ↦ l + M)
+      (fun u x ↦ U u (fun i ↦ x i.val) * c u (fun i ↦ x i.val)) (fun _ ↦ l + M)
       fun u _ ↦ hU_decomp u
     refine hasZeroBlockDecomp_mono hd ?_ hsum_u
     simpa using Nat.mul_le_mul_right (l + M) hr
@@ -730,23 +734,24 @@ private lemma tensorRank_le_of_hasZeroBlockDecomp_one {d : ℕ} (hd : 2 ≤ d) {
     have hsub : ({0} : Finset (Fin (d + 1))) ⊆ I s := Finset.singleton_subset_iff.mpr (hI0 s)
     exact (Finset.eq_of_subset_of_card_le hsub (by simpa using hIc s)).symm
   let u : Fin m → X 0 → K := fun s x0 ↦ a s (fun i ↦ cast (congrArg X (by
-    have : i.1 ∈ ({0} : Finset (Fin (d + 1))) := hIeq s ▸ i.2
+    have : i.val ∈ ({0} : Finset (Fin (d + 1))) := hIeq s ▸ i.property
     exact (Finset.mem_singleton.mp this).symm)) x0)
   let v : Fin m → (∀ i : Fin d, X i.succ) → K := fun s x' ↦ b s (fun i ↦ by
-    have hne : i.1 ≠ 0 := by
-      have : i.1 ∉ ({0} : Finset (Fin (d + 1))) := hIeq s ▸ Finset.mem_compl.mp i.2
+    have hne : i.val ≠ 0 := by
+      have : i.val ∉ ({0} : Finset (Fin (d + 1))) := hIeq s ▸ Finset.mem_compl.mp i.property
       exact Finset.mem_singleton.not.mp this
-    exact cast (congrArg X (Fin.succ_pred i.1 hne)) (x' (i.1.pred hne)))
+    exact cast (congrArg X (Fin.succ_pred i.val hne)) (x' (i.val.pred hne)))
   have hT_uv : ∀ x, T x = ∑ s : Fin m, u s (x 0) * v s (fun i ↦ x i.succ) := fun x ↦ by
     rw [hsum x]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     congr 1
     · exact congrArg (a s) (funext fun i ↦ by
-        have hi : i.1 = 0 := Finset.mem_singleton.mp (hIeq s ▸ i.2)
+        have hi : i.val = 0 := Finset.mem_singleton.mp (hIeq s ▸ i.property)
         exact (cast_eq_iff_heq.mpr (congr_arg_heq x hi.symm)).symm)
     · exact congrArg (b s) (funext fun i ↦ by
-        have hne : i.1 ≠ 0 := Finset.mem_singleton.not.mp (hIeq s ▸ Finset.mem_compl.mp i.2)
-        exact (cast_eq_iff_heq.mpr (congr_arg_heq x (Fin.succ_pred i.1 hne))).symm)
+        have hne : i.val ≠ 0 :=
+          Finset.mem_singleton.not.mp (hIeq s ▸ Finset.mem_compl.mp i.property)
+        exact (cast_eq_iff_heq.mpr (congr_arg_heq x (Fin.succ_pred i.val hne))).symm)
   obtain ⟨r, hr, p, c, hinterp⟩ := exists_interpolating_basis u
   have hT_slices : T = ∑ k : Fin r, fun x : ∀ i : Fin (d + 1), X i ↦
       c k (x 0) * T (Fin.cons (p k) (fun i ↦ x i.succ)) := by
@@ -770,48 +775,49 @@ private lemma tensorRank_le_of_hasZeroBlockDecomp_one {d : ℕ} (hd : 2 ≤ d) {
 
 private lemma partitionRank_cons_slice_le {d : ℕ} {K : Type u} [CommSemiring K]
     {X : Fin (d + 1) → Type v} [∀ i, Finite (X i)] (T : (∀ i, X i) → K)
-    (p : X 0) (J : Finset (Fin d)) (hJ : 2 ≤ J.card) (y : ∀ i : ↥Jᶜ, X i.1.succ) :
+    (p : X 0) (J : Finset (Fin d)) (hJ : 2 ≤ J.card) (y : ∀ i : ↥Jᶜ, X i.val.succ) :
     Function.partitionRank (subTensorSlice (fun x' : ∀ i : Fin d, X i.succ ↦ T (Fin.cons p x'))
         J y) ≤
       Function.partitionRank (subTensorSlice T (J.map (Fin.succEmb d))
-        (fun i ↦ if hi : i.1 = 0 then cast (congrArg X hi.symm) p
-          else cast (congrArg X (Fin.succ_pred i.1 hi))
-            (y ⟨i.1.pred hi, Finset.mem_compl.mpr fun hm ↦
-              Finset.mem_compl.mp i.2
-                (Finset.mem_map.mpr ⟨i.1.pred hi, hm, Fin.succ_pred i.1 hi⟩)⟩))) := by
+        (fun i ↦ if hi : i.val = 0 then cast (congrArg X hi.symm) p
+          else cast (congrArg X (Fin.succ_pred i.val hi))
+            (y ⟨i.val.pred hi, Finset.mem_compl.mpr fun hm ↦
+              Finset.mem_compl.mp i.property
+                (Finset.mem_map.mpr ⟨i.val.pred hi, hm, Fin.succ_pred i.val hi⟩)⟩))) := by
   classical
   let I : Finset (Fin (d + 1)) := J.map (Fin.succEmb d)
-  let y' : ∀ i : ↥Iᶜ, X i.1 := fun i ↦
-    if hi : i.1 = 0 then cast (congrArg X hi.symm) p
-    else cast (congrArg X (Fin.succ_pred i.1 hi))
-      (y ⟨i.1.pred hi, Finset.mem_compl.mpr fun hm ↦
-        Finset.mem_compl.mp i.2
-          (Finset.mem_map.mpr ⟨i.1.pred hi, hm, Fin.succ_pred i.1 hi⟩)⟩)
+  let y' : ∀ i : ↥Iᶜ, X i.val := fun i ↦
+    if hi : i.val = 0 then cast (congrArg X hi.symm) p
+    else cast (congrArg X (Fin.succ_pred i.val hi))
+      (y ⟨i.val.pred hi, Finset.mem_compl.mpr fun hm ↦
+        Finset.mem_compl.mp i.property
+          (Finset.mem_map.mpr ⟨i.val.pred hi, hm, Fin.succ_pred i.val hi⟩)⟩)
   let eJI : J ≃ I :=
-    { toFun := fun j ↦ ⟨j.1.succ, Finset.mem_map.mpr ⟨j.1, j.2, rfl⟩⟩
+    { toFun := fun j ↦ ⟨j.val.succ, Finset.mem_map.mpr ⟨j.val, j.property, rfl⟩⟩
       invFun := fun i ↦
-        have hne : i.1 ≠ 0 := by
-          obtain ⟨j, _, hj⟩ := Finset.mem_map.mp i.2
+        have hne : i.val ≠ 0 := by
+          obtain ⟨j, _, hj⟩ := Finset.mem_map.mp i.property
           exact hj ▸ Fin.succ_ne_zero j
-        ⟨i.1.pred hne, by
-          obtain ⟨j, hj, hjeq⟩ := Finset.mem_map.mp i.2
-          have : i.1.pred hne = j := Fin.succ_injective _ (by simpa [Fin.succ_pred] using hjeq.symm)
+        ⟨i.val.pred hne, by
+          obtain ⟨j, hj, hjeq⟩ := Finset.mem_map.mp i.property
+          have : i.val.pred hne = j :=
+            Fin.succ_injective _ (by simpa [Fin.succ_pred] using hjeq.symm)
           exact this ▸ hj⟩
       left_inv := fun j ↦ Subtype.ext (by simp)
-      right_inv := fun i ↦ Subtype.ext (Fin.succ_pred i.1 (by
-        obtain ⟨j, _, hj⟩ := Finset.mem_map.mp i.2; exact hj ▸ Fin.succ_ne_zero j)) }
+      right_inv := fun i ↦ Subtype.ext (Fin.succ_pred i.val (by
+        obtain ⟨j, _, hj⟩ := Finset.mem_map.mp i.property; exact hj ▸ Fin.succ_ne_zero j)) }
   let e : Fin J.card ≃ Fin I.card :=
     (J.orderIsoOfFin rfl).toEquiv.trans (eJI.trans (I.orderIsoOfFin rfl).symm.toEquiv)
   have he_val : ∀ k : Fin J.card,
-      (I.orderIsoOfFin rfl (e k)).1 = (J.orderIsoOfFin rfl k).1.succ := fun k ↦ by
+      (I.orderIsoOfFin rfl (e k)).val = (J.orderIsoOfFin rfl k).val.succ := fun k ↦ by
     dsimp only [e, Equiv.trans_apply, OrderIso.coe_toEquiv]
     have h1 := (I.orderIsoOfFin rfl).apply_symm_apply (eJI (J.orderIsoOfFin rfl k))
     exact congrArg Subtype.val h1
-  let g : ∀ k : Fin J.card, X (J.orderIsoOfFin rfl k).1.succ →
-      X (I.orderIsoOfFin rfl (e k)).1 := fun k v ↦ cast (congrArg X (he_val k).symm) v
+  let g : ∀ k : Fin J.card, X (J.orderIsoOfFin rfl k).val.succ →
+      X (I.orderIsoOfFin rfl (e k)).val := fun k v ↦ cast (congrArg X (he_val k).symm) v
   have hrew : subTensorSlice (fun x' : ∀ i : Fin d, X i.succ ↦ T (Fin.cons p x')) J y =
       fun z ↦ subTensorSlice T I y'
-        (fun k ↦ cast (congrArg (fun t : Fin I.card ↦ X (I.orderIsoOfFin rfl t).1)
+        (fun k ↦ cast (congrArg (fun t : Fin I.card ↦ X (I.orderIsoOfFin rfl t).val)
           (e.apply_symm_apply k)) (g (e.symm k) (z (e.symm k)))) := by
     funext z
     rw [subTensorSlice_apply, subTensorSlice_apply]
@@ -829,7 +835,7 @@ private lemma partitionRank_cons_slice_le {d : ℕ} {K : Type u} [CommSemiring K
       · have hjI : j.succ ∈ I := Finset.mem_map.mpr ⟨j, hj, rfl⟩
         have hLHS := subTensorMerge_apply_mem (X := fun r : Fin d ↦ X r.succ) J y z hj
         have hRHS := subTensorMerge_apply_mem I y'
-          (fun t ↦ cast (congrArg (fun t : Fin I.card ↦ X (I.orderIsoOfFin rfl t).1)
+          (fun t ↦ cast (congrArg (fun t : Fin I.card ↦ X (I.orderIsoOfFin rfl t).val)
             (e.apply_symm_apply t)) (g (e.symm t) (z (e.symm t)))) hjI
         have hsym : e.symm ((I.orderIsoOfFin rfl).symm ⟨j.succ, hjI⟩) =
             (J.orderIsoOfFin rfl).symm ⟨j, hj⟩ := by
@@ -857,33 +863,34 @@ private lemma partitionRank_cons_slice_le {d : ℕ} {K : Type u} [CommSemiring K
   rw [hrew]
   have hIcard : 2 ≤ Fintype.card (Fin I.card) := by
     rw [Fintype.card_fin]; simpa [I, Finset.card_map] using hJ
-  exact partitionRank_reindex_le (X₂ := fun k : Fin I.card ↦ X (I.orderIsoOfFin rfl k).1)
+  exact partitionRank_reindex_le (X₂ := fun k : Fin I.card ↦ X (I.orderIsoOfFin rfl k).val)
     hIcard e g _
 
 private lemma partitionRank_cons_top_le {d : ℕ} (hd : 2 ≤ d) {K : Type u} [CommSemiring K]
     {X : Fin (d + 1) → Type v} [∀ i, Finite (X i)] (T : (∀ i, X i) → K) (p : X 0) :
     Function.partitionRank (fun x' : ∀ i : Fin d, X i.succ ↦ T (Fin.cons p x')) ≤
       Function.partitionRank (subTensorSlice T ({0}ᶜ) (fun i ↦ cast (congrArg X
-        (Finset.mem_singleton.mp (by simpa using i.2)).symm) p)) := by
+        (Finset.mem_singleton.mp (by simpa using i.property)).symm) p)) := by
   classical
   let I : Finset (Fin (d + 1)) := {0}ᶜ
-  let y' : ∀ i : ↥Iᶜ, X i.1 := fun i ↦
-    cast (congrArg X (Finset.mem_singleton.mp (by simpa [I] using i.2)).symm) p
+  let y' : ∀ i : ↥Iᶜ, X i.val := fun i ↦
+    cast (congrArg X (Finset.mem_singleton.mp (by simpa [I] using i.property)).symm) p
   let e0 : Fin d ≃ I :=
     { toFun := fun j ↦ ⟨j.succ, by simp [I]⟩
-      invFun := fun i ↦ i.1.pred (Finset.mem_singleton.not.mp (Finset.mem_compl.mp i.2))
+      invFun := fun i ↦ i.val.pred (Finset.mem_singleton.not.mp (Finset.mem_compl.mp i.property))
       left_inv := fun j ↦ by simp
       right_inv := fun i ↦
-        Subtype.ext (Fin.succ_pred i.1 (Finset.mem_singleton.not.mp (Finset.mem_compl.mp i.2))) }
+        Subtype.ext (Fin.succ_pred i.val
+          (Finset.mem_singleton.not.mp (Finset.mem_compl.mp i.property))) }
   let e : Fin d ≃ Fin I.card := e0.trans (I.orderIsoOfFin rfl).symm.toEquiv
-  have he_val : ∀ j : Fin d, (I.orderIsoOfFin rfl (e j)).1 = j.succ := fun j ↦ by
+  have he_val : ∀ j : Fin d, (I.orderIsoOfFin rfl (e j)).val = j.succ := fun j ↦ by
     dsimp only [e, Equiv.trans_apply, OrderIso.coe_toEquiv]
     exact congrArg Subtype.val ((I.orderIsoOfFin rfl).apply_symm_apply (e0 j))
-  let g : ∀ j : Fin d, X j.succ → X (I.orderIsoOfFin rfl (e j)).1 := fun j v ↦
+  let g : ∀ j : Fin d, X j.succ → X (I.orderIsoOfFin rfl (e j)).val := fun j v ↦
     cast (congrArg X (he_val j).symm) v
   have hrew : (fun x' : ∀ i : Fin d, X i.succ ↦ T (Fin.cons p x')) =
       fun x' ↦ subTensorSlice T I y'
-        (fun k ↦ cast (congrArg (fun t : Fin I.card ↦ X (I.orderIsoOfFin rfl t).1)
+        (fun k ↦ cast (congrArg (fun t : Fin I.card ↦ X (I.orderIsoOfFin rfl t).val)
           (e.apply_symm_apply k)) (g (e.symm k) (x' (e.symm k)))) := by
     funext x'
     rw [subTensorSlice_apply]; congr 1; funext i
@@ -895,7 +902,7 @@ private lemma partitionRank_cons_top_le {d : ℕ} (hd : 2 ≤ d) {K : Type u} [C
       have hjI : j.succ ∈ I := by simp [I]
       rw [Fin.cons_succ]
       have hRHS := subTensorMerge_apply_mem I y'
-        (fun k ↦ cast (congrArg (fun t : Fin I.card ↦ X (I.orderIsoOfFin rfl t).1)
+        (fun k ↦ cast (congrArg (fun t : Fin I.card ↦ X (I.orderIsoOfFin rfl t).val)
           (e.apply_symm_apply k)) (g (e.symm k) (x' (e.symm k)))) hjI
       have hsym : e.symm ((I.orderIsoOfFin rfl).symm ⟨j.succ, hjI⟩) = j := by
         apply e.injective; rw [e.apply_symm_apply]; rfl
@@ -904,7 +911,7 @@ private lemma partitionRank_cons_top_le {d : ℕ} (hd : 2 ≤ d) {K : Type u} [C
   rw [hrew]
   have hIcard : 2 ≤ Fintype.card (Fin I.card) := by
     rw [Fintype.card_fin, Finset.card_compl, Fintype.card_fin, Finset.card_singleton]; omega
-  exact partitionRank_reindex_le (X₂ := fun k : Fin I.card ↦ X (I.orderIsoOfFin rfl k).1)
+  exact partitionRank_reindex_le (X₂ := fun k : Fin I.card ↦ X (I.orderIsoOfFin rfl k).val)
     hIcard e g _
 
 private lemma tensorRank_le_two_mul_pow {n : ℕ} {K : Type u} [Field K]
@@ -1028,9 +1035,9 @@ private lemma disjointPartitionRank_congr_equiv {d : ℕ} {K : Type u} [CommSemi
         exact Finset.disjoint_left.mp (hdisjY hij) hb₁ (hbEq ▸ hb₂)
     refine le_disjointPartitionRank_iff.mpr ⟨X, hdisjX, hleY.trans ?_⟩
     let g : ∀ i : Fin d, Y i → X i := fun i u ↦
-      ⟨e.symm u.1, Finset.mem_map.mpr ⟨u.1, u.2, rfl⟩⟩
-    let TX : (∀ i, X i) → K := fun v ↦ T (fun i ↦ (v i).1)
-    have hEq : (fun u : ∀ i, Y i ↦ T' (fun i ↦ (u i).1)) =
+      ⟨e.symm u.val, Finset.mem_map.mpr ⟨u.val, u.property, rfl⟩⟩
+    let TX : (∀ i, X i) → K := fun v ↦ T (fun i ↦ (v i).val)
+    have hEq : (fun u : ∀ i, Y i ↦ T' (fun i ↦ (u i).val)) =
         fun u : ∀ i, Y i ↦ TX (fun i ↦ g i (u i)) := rfl
     rw [hEq]
     exact Function.partitionRank_comp_le TX g
@@ -1045,9 +1052,9 @@ private lemma disjointPartitionRank_congr_equiv {d : ℕ} {K : Type u} [CommSemi
         exact Finset.disjoint_left.mp (hdisjX hij) ha₁ (haEq ▸ ha₂)
     refine le_disjointPartitionRank_iff.mpr ⟨Y, hdisjY, hleX.trans ?_⟩
     let g : ∀ i : Fin d, X i → Y i := fun i u ↦
-      ⟨e u.1, Finset.mem_map.mpr ⟨u.1, u.2, rfl⟩⟩
-    let TY : (∀ i, Y i) → K := fun v ↦ T' (fun i ↦ (v i).1)
-    have hEq : (fun u : ∀ i, X i ↦ T (fun i ↦ (u i).1)) =
+      ⟨e u.val, Finset.mem_map.mpr ⟨u.val, u.property, rfl⟩⟩
+    let TY : (∀ i, Y i) → K := fun v ↦ T' (fun i ↦ (v i).val)
+    have hEq : (fun u : ∀ i, X i ↦ T (fun i ↦ (u i).val)) =
         fun u : ∀ i, X i ↦ TY (fun i ↦ g i (u i)) := by
       ext u; simp [TY, T', g]
     rw [hEq]

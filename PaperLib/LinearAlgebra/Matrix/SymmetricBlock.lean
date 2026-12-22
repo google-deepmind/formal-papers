@@ -39,6 +39,12 @@ Develops the unitriangular block shear diagonalization of symmetric `2 × 2` blo
   `Matrix.charpoly_reindex_fromBlocks_symm_fin_four`.
 * `Matrix.exists_fromBlocks_symm_noncomm_witness`,
   `Matrix.charpoly_fromBlocks_symm_fin_four_witness`.
+
+## References
+
+* Indranil Ghosh, Hammed Olawale Fatoyinbo, *Fractional order induced bifurcations in
+  Caputo-type denatured Morris-Lecar neurons*, arXiv:2502.17798 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

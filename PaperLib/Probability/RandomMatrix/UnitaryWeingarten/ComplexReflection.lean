@@ -33,6 +33,11 @@ embedding `V ↦ diag(V, 1)` (`Matrix.unitaryBlockDiagOne`), Neretin's projectio
   `(reflectionUnitary (lastColSphere U))⁻¹ * U = unitaryBlockDiagOne (neretinProj U)`, the
   measurable equivalence `S^{2n+1} × U(n) ≃ᵐ U(n + 1)`, and left-action compatibility
   (`Matrix.exists_unitaryBlockDiagOne_mul_reflectionUnitary`).
+
+## References
+
+* Benoît Collins, Sho Matsumoto, *Weingarten Calculus with Virtual Isometries*, arXiv:2510.21186
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -210,7 +215,7 @@ theorem isComplexReflection_iff_rank {n : ℕ} {R : Matrix (Fin n) (Fin n) ℂ} 
   have hmulVec : (1 - R).mulVecLin = 1 - R.mulVecLin := by
     ext v i
     simp
-  rw [isComplexReflection_def, Matrix.rank, hmulVec]
+  rw [isComplexReflection_def, ← Matrix.finrank_range_mulVecLin, hmulVec]
 
 /-- The identity matrix is a complex reflection. -/
 @[simp]
@@ -604,14 +609,14 @@ def reflectionUnitary {n : ℕ}
     (x : Metric.sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
     unitaryGroup (Fin (n + 1)) ℂ :=
   ⟨reflectionMat (x : EuclideanSpace ℂ (Fin (n + 1))),
-    reflectionMat_mem_unitaryGroup (mem_sphere_zero_iff_norm.mp x.2)⟩
+    reflectionMat_mem_unitaryGroup (mem_sphere_zero_iff_norm.mp x.property)⟩
 
 /-- Definitional unfolding of `Matrix.reflectionUnitary`. -/
 theorem reflectionUnitary_def {n : ℕ}
     (x : Metric.sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
     reflectionUnitary x =
       ⟨reflectionMat (x : EuclideanSpace ℂ (Fin (n + 1))),
-        reflectionMat_mem_unitaryGroup (mem_sphere_zero_iff_norm.mp x.2)⟩ :=
+        reflectionMat_mem_unitaryGroup (mem_sphere_zero_iff_norm.mp x.property)⟩ :=
   rfl
 
 /-- Underlying matrix of `Matrix.reflectionUnitary`. -/
@@ -766,7 +771,7 @@ theorem continuousOn_reflectionMat {n : ℕ} :
 @[fun_prop]
 theorem measurable_reflectionUnitary {n : ℕ} :
     Measurable (reflectionUnitary (n := n)) :=
-  Measurable.subtype_mk (measurable_reflectionMat.comp measurable_subtype_coe)
+  Measurable.subtype_mk (measurable_reflectionMat.comp measurable_subtypeVal)
 
 /-- Continuity of `reflectionUnitary` on the open set `{x | x (Fin.last n) ≠ 1}` of the unit
 sphere. -/
@@ -781,7 +786,7 @@ theorem continuousOn_reflectionUnitary {n : ℕ} :
           (x : EuclideanSpace ℂ (Fin (n + 1))) (Fin.last n) ≠ 1}
         {x : EuclideanSpace ℂ (Fin (n + 1)) | x (Fin.last n) ≠ 1} :=
     fun _ hx ↦ hx
-  exact (continuousOn_reflectionMat.comp continuous_subtype_val.continuousOn hsub).domRestrict
+  exact (continuousOn_reflectionMat.comp continuous_subtypeVal.continuousOn hsub).domRestrict
 
 end ReflectionMat
 
@@ -801,9 +806,9 @@ theorem blockSucc_mem_unitaryGroup_iff {n : ℕ} {M : Matrix (Fin n) (Fin n) ℂ
 def unitaryBlockDiagOne {n : ℕ} :
     unitaryGroup (Fin n) ℂ →* unitaryGroup (Fin (n + 1)) ℂ where
   toFun V := ⟨blockSucc (V : Matrix (Fin n) (Fin n) ℂ),
-    blockSucc_mem_unitaryGroup_iff.mpr V.2⟩
+    blockSucc_mem_unitaryGroup_iff.mpr V.property⟩
   map_one' := Subtype.ext blockSucc_one
-  map_mul' V W := Subtype.ext (blockSucc_mul V.1 W.1)
+  map_mul' V W := Subtype.ext (blockSucc_mul V.val W.val)
 
 /-- Underlying matrix of `Matrix.unitaryBlockDiagOne`. -/
 theorem coe_unitaryBlockDiagOne {n : ℕ} (V : unitaryGroup (Fin n) ℂ) :
@@ -816,22 +821,22 @@ theorem unitaryBlockDiagOne_apply_castSucc_castSucc {n : ℕ} (V : unitaryGroup 
     (i j : Fin n) :
     (unitaryBlockDiagOne V : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) i.castSucc j.castSucc =
       (V : Matrix (Fin n) (Fin n) ℂ) i j :=
-  blockSucc_castSucc_castSucc V.1 i j
+  blockSucc_castSucc_castSucc V.val i j
 
 @[simp]
 theorem unitaryBlockDiagOne_apply_castSucc_last {n : ℕ} (V : unitaryGroup (Fin n) ℂ) (i : Fin n) :
     (unitaryBlockDiagOne V : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) i.castSucc (Fin.last n) = 0 :=
-  blockSucc_castSucc_last V.1 i
+  blockSucc_castSucc_last V.val i
 
 @[simp]
 theorem unitaryBlockDiagOne_apply_last_castSucc {n : ℕ} (V : unitaryGroup (Fin n) ℂ) (j : Fin n) :
     (unitaryBlockDiagOne V : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) (Fin.last n) j.castSucc = 0 :=
-  blockSucc_last_castSucc V.1 j
+  blockSucc_last_castSucc V.val j
 
 @[simp]
 theorem unitaryBlockDiagOne_apply_last_last {n : ℕ} (V : unitaryGroup (Fin n) ℂ) :
     (unitaryBlockDiagOne V : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) (Fin.last n) (Fin.last n) = 1 :=
-  blockSucc_last_last V.1
+  blockSucc_last_last V.val
 
 /-- Continuity of `unitaryBlockDiagOne`. -/
 @[fun_prop]
@@ -848,13 +853,13 @@ theorem continuous_unitaryBlockDiagOne {n : ℕ} :
     | last => simpa using continuous_const
     | cast j =>
       simpa only [Function.comp_def, unitaryBlockDiagOne_apply_castSucc_castSucc] using
-        Continuous.matrix_elem continuous_subtype_val i j
+        Continuous.matrix_elem continuous_subtypeVal i j
 
 /-- Measurability of `unitaryBlockDiagOne`. -/
 @[fun_prop]
 theorem measurable_unitaryBlockDiagOne {n : ℕ} :
     Measurable (unitaryBlockDiagOne (n := n)) :=
-  Measurable.subtype_mk (TauCeti.measurable_matrix_blockSucc.comp measurable_subtype_coe)
+  Measurable.subtype_mk (TauCeti.measurable_matrix_blockSucc.comp measurable_subtypeVal)
 
 /-- Injectivity of `unitaryBlockDiagOne`. -/
 theorem unitaryBlockDiagOne_injective {n : ℕ} :
@@ -862,10 +867,10 @@ theorem unitaryBlockDiagOne_injective {n : ℕ} :
   Subtype.ext <| blockSucc_injective (congrArg Subtype.val h)
 
 private lemma unitary_last_row_eq_of_last_col_eq {n : ℕ} {U : unitaryGroup (Fin (n + 1)) ℂ}
-    (hcol : ∀ i : Fin (n + 1), U.1 i (Fin.last n) = if i = Fin.last n then 1 else 0)
+    (hcol : ∀ i : Fin (n + 1), U.val i (Fin.last n) = if i = Fin.last n then 1 else 0)
     (j : Fin (n + 1)) :
-    U.1 (Fin.last n) j = if Fin.last n = j then 1 else 0 := by
-  have h1 := congrFun (congrFun (mem_unitaryGroup_iff'.1 U.2) (Fin.last n)) j
+    U.val (Fin.last n) j = if Fin.last n = j then 1 else 0 := by
+  have h1 := congrFun (congrFun (mem_unitaryGroup_iff'.1 U.property) (Fin.last n)) j
   rw [star_eq_conjTranspose, Matrix.mul_apply, Matrix.one_apply] at h1
   simpa [conjTranspose_apply, hcol, apply_ite (star : ℂ → ℂ), ite_mul] using h1
 
@@ -873,15 +878,15 @@ private lemma unitary_last_row_eq_of_last_col_eq {n : ℕ} {U : unitaryGroup (Fi
 last column is the last standard basis vector `e_{n+1}`. -/
 theorem mem_range_unitaryBlockDiagOne_iff {n : ℕ} {U : unitaryGroup (Fin (n + 1)) ℂ} :
     U ∈ (unitaryBlockDiagOne (n := n)).range ↔
-      ∀ i : Fin (n + 1), U.1 i (Fin.last n) = if i = Fin.last n then 1 else 0 := by
+      ∀ i : Fin (n + 1), U.val i (Fin.last n) = if i = Fin.last n then 1 else 0 := by
   refine ⟨?_, fun hcol ↦ ?_⟩
   · rintro ⟨V, rfl⟩ i
     induction i using Fin.lastCases with
     | last => simp
     | cast i => simp [(Fin.castSucc_lt_last i).ne]
   · have hrow := unitary_last_row_eq_of_last_col_eq hcol
-    let V : Matrix (Fin n) (Fin n) ℂ := Matrix.of fun i j ↦ U.1 i.castSucc j.castSucc
-    have hUV : blockSucc V = U.1 := by
+    let V : Matrix (Fin n) (Fin n) ℂ := Matrix.of fun i j ↦ U.val i.castSucc j.castSucc
+    have hUV : blockSucc V = U.val := by
       ext i j
       induction i using Fin.lastCases with
       | last =>
@@ -899,7 +904,7 @@ theorem mem_range_unitaryBlockDiagOne_iff {n : ℕ} {U : unitaryGroup (Fin (n + 
           simp [(Fin.castSucc_lt_last i).ne]
         | cast j => simp [V]
     have hV : V ∈ unitaryGroup (Fin n) ℂ :=
-      blockSucc_mem_unitaryGroup_iff.mp (hUV ▸ U.2)
+      blockSucc_mem_unitaryGroup_iff.mp (hUV ▸ U.property)
     exact ⟨⟨V, hV⟩, Subtype.ext hUV⟩
 
 end BlockDiagOne
@@ -912,7 +917,7 @@ section Neretin
 column `i ↦ U i (Fin.last n)` on the unit sphere of `ℂⁿ⁺¹`. -/
 def lastColSphere {n : ℕ} (U : unitaryGroup (Fin (n + 1)) ℂ) :
     Metric.sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 :=
-  ⟨WithLp.toLp 2 (U.1.col (Fin.last n)), by
+  ⟨WithLp.toLp 2 (U.val.col (Fin.last n)), by
     have h := UnitaryGroup.toLinearIsometryEquiv_single U (Fin.last n)
     have hnorm : ‖EuclideanSpace.single (Fin.last n) (1 : ℂ)‖ = 1 :=
       (EuclideanSpace.orthonormal_single (𝕜 := ℂ) (ι := Fin (n + 1))).norm_eq_one (Fin.last n)
@@ -920,13 +925,13 @@ def lastColSphere {n : ℕ} (U : unitaryGroup (Fin (n + 1)) ℂ) :
 
 /-- Underlying Euclidean vector of `Matrix.lastColSphere`. -/
 theorem coe_lastColSphere {n : ℕ} (U : unitaryGroup (Fin (n + 1)) ℂ) :
-    (lastColSphere U : EuclideanSpace ℂ (Fin (n + 1))) = WithLp.toLp 2 (U.1.col (Fin.last n)) :=
+    (lastColSphere U : EuclideanSpace ℂ (Fin (n + 1))) = WithLp.toLp 2 (U.val.col (Fin.last n)) :=
   rfl
 
 /-- Coordinatewise evaluation of `Matrix.lastColSphere`. -/
 @[simp]
 theorem lastColSphere_apply {n : ℕ} (U : unitaryGroup (Fin (n + 1)) ℂ) (i : Fin (n + 1)) :
-    (lastColSphere U : EuclideanSpace ℂ (Fin (n + 1))) i = U.1 i (Fin.last n) :=
+    (lastColSphere U : EuclideanSpace ℂ (Fin (n + 1))) i = U.val i (Fin.last n) :=
   rfl
 
 /-- Continuity of `lastColSphere`. -/
@@ -935,7 +940,7 @@ theorem continuous_lastColSphere {n : ℕ} :
     Continuous (lastColSphere (n := n)) := by
   refine Continuous.subtype_mk ?_ _
   refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)
-  exact (Continuous.matrix_elem continuous_subtype_val i (Fin.last n))
+  exact (Continuous.matrix_elem continuous_subtypeVal i (Fin.last n))
 
 /-- Measurability of `lastColSphere`. -/
 @[fun_prop]
@@ -943,92 +948,94 @@ theorem measurable_lastColSphere {n : ℕ} :
     Measurable (lastColSphere (n := n)) := by
   refine Measurable.subtype_mk ((WithLp.measurable_toLp 2 _).comp ?_)
   exact Measurable.of_eval fun i ↦
-    measurable_subtype_coe.eval_matrix (i := i) (j := Fin.last n)
+    measurable_subtypeVal.eval_matrix (i := i) (j := Fin.last n)
 
 /-- Auxiliary identity factoring `(reflectionUnitary (lastColSphere U))⁻¹ * U` into `blockSucc` of
 the Neretin matrix. -/
 theorem star_reflectionUnitary_mul_eq_blockSucc {n : ℕ}
     (U : unitaryGroup (Fin (n + 1)) ℂ) :
-    ((reflectionUnitary (lastColSphere U))⁻¹ * U : unitaryGroup (Fin (n + 1)) ℂ).1 =
+    ((reflectionUnitary (lastColSphere U))⁻¹ * U : unitaryGroup (Fin (n + 1)) ℂ).val =
       blockSucc (Matrix.of fun i j : Fin n ↦
-        if U.1 (Fin.last n) (Fin.last n) = 1 then U.1 i.castSucc j.castSucc
+        if U.val (Fin.last n) (Fin.last n) = 1 then U.val i.castSucc j.castSucc
         else
-          U.1 i.castSucc j.castSucc +
-            U.1 i.castSucc (Fin.last n) * U.1 (Fin.last n) j.castSucc /
-              (1 - U.1 (Fin.last n) (Fin.last n))) := by
+          U.val i.castSucc j.castSucc +
+            U.val i.castSucc (Fin.last n) * U.val (Fin.last n) j.castSucc /
+              (1 - U.val (Fin.last n) (Fin.last n))) := by
   set x := lastColSphere U
   set R := reflectionUnitary x
   set W : unitaryGroup (Fin (n + 1)) ℂ := R⁻¹ * U
-  have hx_norm : ‖(x : EuclideanSpace ℂ (Fin (n + 1)))‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
+  have hx_norm : ‖(x : EuclideanSpace ℂ (Fin (n + 1)))‖ = 1 :=
+    mem_sphere_zero_iff_norm.mp x.property
   -- First check the last column of `W = R⁻¹ * U` is `e_{n+1}`.
-  have hcol : ∀ i : Fin (n + 1), W.1 i (Fin.last n) = if i = Fin.last n then 1 else 0 := by
+  have hcol : ∀ i : Fin (n + 1), W.val i (Fin.last n) = if i = Fin.last n then 1 else 0 := by
     intro i
-    have hmul : W.1 i (Fin.last n) =
-        ∑ k : Fin (n + 1), star (R.1 k i) * R.1 k (Fin.last n) := by
+    have hmul : W.val i (Fin.last n) =
+        ∑ k : Fin (n + 1), star (R.val k i) * R.val k (Fin.last n) := by
       simp only [W, Submonoid.coe_mul, UnitaryGroup.inv_val, Matrix.mul_apply, Matrix.star_apply]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [coe_reflectionUnitary, reflectionMat_apply_last hx_norm k]
       rfl
-    have hRR := congrFun (congrFun (mem_unitaryGroup_iff'.1 R.2) i) (Fin.last n)
+    have hRR := congrFun (congrFun (mem_unitaryGroup_iff'.1 R.property) i) (Fin.last n)
     rw [Matrix.mul_apply, Matrix.one_apply] at hRR
     simpa [Matrix.star_apply] using hmul.trans hRR
   have hrow := unitary_last_row_eq_of_last_col_eq hcol
   -- Compute the top-left block `W.1 i.castSucc j.castSucc`.
   have htop :
       ∀ i j : Fin n,
-        W.1 i.castSucc j.castSucc =
-          if U.1 (Fin.last n) (Fin.last n) = 1 then U.1 i.castSucc j.castSucc
+        W.val i.castSucc j.castSucc =
+          if U.val (Fin.last n) (Fin.last n) = 1 then U.val i.castSucc j.castSucc
           else
-            U.1 i.castSucc j.castSucc +
-              U.1 i.castSucc (Fin.last n) * U.1 (Fin.last n) j.castSucc /
-                (1 - U.1 (Fin.last n) (Fin.last n)) := by
+            U.val i.castSucc j.castSucc +
+              U.val i.castSucc (Fin.last n) * U.val (Fin.last n) j.castSucc /
+                (1 - U.val (Fin.last n) (Fin.last n)) := by
     intro i j
-    by_cases hu : U.1 (Fin.last n) (Fin.last n) = 1
+    by_cases hu : U.val (Fin.last n) (Fin.last n) = 1
     · have hx_last : (x : EuclideanSpace ℂ (Fin (n + 1))) (Fin.last n) = 1 := hu
-      have hR1 : R.1 = 1 := reflectionMat_of_last_eq_one hx_last
-      have hW : W.1 = U.1 := by
+      have hR1 : R.val = 1 := reflectionMat_of_last_eq_one hx_last
+      have hW : W.val = U.val := by
         simp [W, Submonoid.coe_mul, UnitaryGroup.inv_val, hR1]
       simp [hW, hu]
     · have hx_last : (x : EuclideanSpace ℂ (Fin (n + 1))) (Fin.last n) ≠ 1 := hu
-      have h1u : 1 - U.1 (Fin.last n) (Fin.last n) ≠ 0 :=
+      have h1u : 1 - U.val (Fin.last n) (Fin.last n) ≠ 0 :=
         sub_ne_zero.mpr (Ne.symm hu)
-      have h1cu : 1 - starRingEnd ℂ (U.1 (Fin.last n) (Fin.last n)) ≠ 0 := by
+      have h1cu : 1 - starRingEnd ℂ (U.val (Fin.last n) (Fin.last n)) ≠ 0 := by
         intro h
         apply h1u
         simpa [map_sub, map_one] using congrArg (starRingEnd ℂ) h
       have hcol_orth :
-          ∑ l : Fin n, starRingEnd ℂ (U.1 l.castSucc (Fin.last n)) * U.1 l.castSucc j.castSucc =
-            -(starRingEnd ℂ (U.1 (Fin.last n) (Fin.last n)) * U.1 (Fin.last n) j.castSucc) := by
-        have h0 := congrFun (congrFun (mem_unitaryGroup_iff'.1 U.2) (Fin.last n)) j.castSucc
+          ∑ l : Fin n, starRingEnd ℂ (U.val l.castSucc (Fin.last n)) * U.val l.castSucc j.castSucc =
+            -(starRingEnd ℂ (U.val (Fin.last n) (Fin.last n)) * U.val (Fin.last n) j.castSucc) := by
+        have h0 := congrFun (congrFun (mem_unitaryGroup_iff'.1 U.property) (Fin.last n)) j.castSucc
         rw [star_eq_conjTranspose, Matrix.mul_apply, Fin.sum_univ_castSucc,
           Matrix.one_apply_ne (Fin.castSucc_lt_last j).ne'] at h0
         simp only [conjTranspose_apply, RCLike.star_def] at h0
         exact eq_neg_of_add_eq_zero_left h0
       have hi_ne : i.castSucc ≠ Fin.last n := (Fin.castSucc_lt_last i).ne
-      rw [show W.1 i.castSucc j.castSucc =
-          ∑ k : Fin (n + 1), starRingEnd ℂ (R.1 k i.castSucc) * U.1 k j.castSucc by
+      rw [show W.val i.castSucc j.castSucc =
+          ∑ k : Fin (n + 1), starRingEnd ℂ (R.val k i.castSucc) * U.val k j.castSucc by
         simp [W, Submonoid.coe_mul, UnitaryGroup.inv_val, Matrix.mul_apply, Matrix.star_apply,
           RCLike.star_def]]
       rw [Fin.sum_univ_castSucc]
       have hsum_cast :
-          ∑ l : Fin n, starRingEnd ℂ (R.1 l.castSucc i.castSucc) * U.1 l.castSucc j.castSucc =
-            U.1 i.castSucc j.castSucc -
-              (U.1 i.castSucc (Fin.last n) / (1 - U.1 (Fin.last n) (Fin.last n))) *
+          ∑ l : Fin n, starRingEnd ℂ (R.val l.castSucc i.castSucc) * U.val l.castSucc j.castSucc =
+            U.val i.castSucc j.castSucc -
+              (U.val i.castSucc (Fin.last n) / (1 - U.val (Fin.last n) (Fin.last n))) *
                 ∑ l : Fin n,
-                  starRingEnd ℂ (U.1 l.castSucc (Fin.last n)) * U.1 l.castSucc j.castSucc := by
+                  starRingEnd ℂ (U.val l.castSucc (Fin.last n)) * U.val l.castSucc j.castSucc := by
         have hterm :
             ∀ l : Fin n,
-              starRingEnd ℂ (R.1 l.castSucc i.castSucc) * U.1 l.castSucc j.castSucc =
-                (if l = i then U.1 l.castSucc j.castSucc else 0) -
-                  (U.1 i.castSucc (Fin.last n) / (1 - U.1 (Fin.last n) (Fin.last n))) *
-                    (starRingEnd ℂ (U.1 l.castSucc (Fin.last n)) * U.1 l.castSucc j.castSucc) := by
+              starRingEnd ℂ (R.val l.castSucc i.castSucc) * U.val l.castSucc j.castSucc =
+                (if l = i then U.val l.castSucc j.castSucc else 0) -
+                  (U.val i.castSucc (Fin.last n) / (1 - U.val (Fin.last n) (Fin.last n))) *
+                    (starRingEnd ℂ (U.val l.castSucc (Fin.last n)) * U.val l.castSucc j.castSucc)
+                      := by
           intro l
           have hl_ne : l.castSucc ≠ Fin.last n := (Fin.castSucc_lt_last l).ne
           have hRl :
-              R.1 l.castSucc i.castSucc =
+              R.val l.castSucc i.castSucc =
                 (if l = i then 1 else 0) -
-                  U.1 l.castSucc (Fin.last n) * starRingEnd ℂ (U.1 i.castSucc (Fin.last n)) /
-                    (1 - starRingEnd ℂ (U.1 (Fin.last n) (Fin.last n))) := by
+                  U.val l.castSucc (Fin.last n) * starRingEnd ℂ (U.val i.castSucc (Fin.last n)) /
+                    (1 - starRingEnd ℂ (U.val (Fin.last n) (Fin.last n))) := by
             simp only [R, x, coe_reflectionUnitary, reflectionMat_apply, lastColSphere_apply,
               hu, hi_ne, hl_ne, ↓reduceIte, Fin.castSucc_inj]
           rw [hRl, map_sub, apply_ite (starRingEnd ℂ), map_one, map_zero, map_div₀, map_mul,
@@ -1036,21 +1043,21 @@ theorem star_reflectionUnitary_mul_eq_blockSucc {n : ℕ}
           simp only [sub_mul, ite_mul, one_mul, zero_mul]
           ring
         have hite_sum :
-            (∑ l : Fin n, if l = i then U.1 l.castSucc j.castSucc else 0) =
-              U.1 i.castSucc j.castSucc := by
+            (∑ l : Fin n, if l = i then U.val l.castSucc j.castSucc else 0) =
+              U.val i.castSucc j.castSucc := by
           simp
         simp_rw [hterm, Finset.sum_sub_distrib, hite_sum, ← Finset.mul_sum]
       have hlast_term :
-          starRingEnd ℂ (R.1 (Fin.last n) i.castSucc) * U.1 (Fin.last n) j.castSucc =
-            U.1 i.castSucc (Fin.last n) *
-              ((1 - starRingEnd ℂ (U.1 (Fin.last n) (Fin.last n))) /
-                (1 - U.1 (Fin.last n) (Fin.last n))) *
-              U.1 (Fin.last n) j.castSucc := by
+          starRingEnd ℂ (R.val (Fin.last n) i.castSucc) * U.val (Fin.last n) j.castSucc =
+            U.val i.castSucc (Fin.last n) *
+              ((1 - starRingEnd ℂ (U.val (Fin.last n) (Fin.last n))) /
+                (1 - U.val (Fin.last n) (Fin.last n))) *
+              U.val (Fin.last n) j.castSucc := by
         have hRlast :
-            R.1 (Fin.last n) i.castSucc =
-              ((1 - U.1 (Fin.last n) (Fin.last n)) /
-                  (1 - starRingEnd ℂ (U.1 (Fin.last n) (Fin.last n)))) *
-                starRingEnd ℂ (U.1 i.castSucc (Fin.last n)) := by
+            R.val (Fin.last n) i.castSucc =
+              ((1 - U.val (Fin.last n) (Fin.last n)) /
+                  (1 - starRingEnd ℂ (U.val (Fin.last n) (Fin.last n)))) *
+                starRingEnd ℂ (U.val i.castSucc (Fin.last n)) := by
           simp only [R, x, coe_reflectionUnitary, reflectionMat_apply, lastColSphere_apply,
             hu, hi_ne, ↓reduceIte]
         rw [hRlast, map_mul, map_div₀, map_sub, map_one, map_sub, map_one, Complex.conj_conj,
@@ -1075,23 +1082,23 @@ theorem star_reflectionUnitary_mul_eq_blockSucc {n : ℕ}
 /-- Neretin's projection `π_n : U(n + 1) → U(n)`. -/
 def neretinProj {n : ℕ} (U : unitaryGroup (Fin (n + 1)) ℂ) : unitaryGroup (Fin n) ℂ :=
   ⟨Matrix.of fun i j : Fin n ↦
-    if U.1 (Fin.last n) (Fin.last n) = 1 then U.1 i.castSucc j.castSucc
+    if U.val (Fin.last n) (Fin.last n) = 1 then U.val i.castSucc j.castSucc
     else
-      U.1 i.castSucc j.castSucc +
-        U.1 i.castSucc (Fin.last n) * U.1 (Fin.last n) j.castSucc /
-          (1 - U.1 (Fin.last n) (Fin.last n)),
+      U.val i.castSucc j.castSucc +
+        U.val i.castSucc (Fin.last n) * U.val (Fin.last n) j.castSucc /
+          (1 - U.val (Fin.last n) (Fin.last n)),
     blockSucc_mem_unitaryGroup_iff.mp
       (star_reflectionUnitary_mul_eq_blockSucc U ▸
-        ((reflectionUnitary (lastColSphere U))⁻¹ * U : unitaryGroup (Fin (n + 1)) ℂ).2)⟩
+        ((reflectionUnitary (lastColSphere U))⁻¹ * U : unitaryGroup (Fin (n + 1)) ℂ).property)⟩
 
 /-- Entrywise formula for Neretin's projection `Matrix.neretinProj`. -/
 theorem neretinProj_apply {n : ℕ} (U : unitaryGroup (Fin (n + 1)) ℂ) (i j : Fin n) :
     (neretinProj U : Matrix (Fin n) (Fin n) ℂ) i j =
-      if U.1 (Fin.last n) (Fin.last n) = 1 then U.1 i.castSucc j.castSucc
+      if U.val (Fin.last n) (Fin.last n) = 1 then U.val i.castSucc j.castSucc
       else
-        U.1 i.castSucc j.castSucc +
-          U.1 i.castSucc (Fin.last n) * U.1 (Fin.last n) j.castSucc /
-            (1 - U.1 (Fin.last n) (Fin.last n)) :=
+        U.val i.castSucc j.castSucc +
+          U.val i.castSucc (Fin.last n) * U.val (Fin.last n) j.castSucc /
+            (1 - U.val (Fin.last n) (Fin.last n)) :=
   rfl
 
 /-- Measurability of Neretin's projection `Matrix.neretinProj`. -/
@@ -1102,10 +1109,10 @@ theorem measurable_neretinProj {n : ℕ} :
   rw [Matrix.measurable_iff]
   intro i j
   have hentry (a b : Fin (n + 1)) :
-      Measurable fun U : unitaryGroup (Fin (n + 1)) ℂ ↦ U.1 a b :=
-    measurable_subtype_coe.eval_matrix (i := a) (j := b)
+      Measurable fun U : unitaryGroup (Fin (n + 1)) ℂ ↦ U.val a b :=
+    measurable_subtypeVal.eval_matrix (i := a) (j := b)
   have hset :
-      MeasurableSet {U : unitaryGroup (Fin (n + 1)) ℂ | U.1 (Fin.last n) (Fin.last n) = 1} :=
+      MeasurableSet {U : unitaryGroup (Fin (n + 1)) ℂ | U.val (Fin.last n) (Fin.last n) = 1} :=
     measurableSet_eq_fun (hentry (Fin.last n) (Fin.last n)) measurable_const
   refine Measurable.ite hset (hentry i.castSucc j.castSucc) ?_
   exact (hentry i.castSucc j.castSucc).add
@@ -1115,26 +1122,26 @@ theorem measurable_neretinProj {n : ℕ} :
 /-- Continuity of Neretin's projection `Matrix.neretinProj` away from `U_{n+1, n+1} = 1`. -/
 theorem continuousOn_neretinProj {n : ℕ} :
     ContinuousOn (neretinProj (n := n))
-      {U : unitaryGroup (Fin (n + 1)) ℂ | U.1 (Fin.last n) (Fin.last n) ≠ 1} := by
+      {U : unitaryGroup (Fin (n + 1)) ℂ | U.val (Fin.last n) (Fin.last n) ≠ 1} := by
   rw [continuousOn_iff_continuous_domRestrict, continuous_induced_rng]
   refine continuous_matrix fun i j ↦ ?_
   have hentry (a b : Fin (n + 1)) :
-      Continuous fun U : unitaryGroup (Fin (n + 1)) ℂ ↦ U.1 a b :=
-    Continuous.matrix_elem continuous_subtype_val a b
+      Continuous fun U : unitaryGroup (Fin (n + 1)) ℂ ↦ U.val a b :=
+    Continuous.matrix_elem continuous_subtypeVal a b
   have hcont :
       ContinuousOn
         (fun U : unitaryGroup (Fin (n + 1)) ℂ ↦
-          U.1 i.castSucc j.castSucc +
-            U.1 i.castSucc (Fin.last n) * U.1 (Fin.last n) j.castSucc /
-              (1 - U.1 (Fin.last n) (Fin.last n)))
-        {U : unitaryGroup (Fin (n + 1)) ℂ | U.1 (Fin.last n) (Fin.last n) ≠ 1} :=
+          U.val i.castSucc j.castSucc +
+            U.val i.castSucc (Fin.last n) * U.val (Fin.last n) j.castSucc /
+              (1 - U.val (Fin.last n) (Fin.last n)))
+        {U : unitaryGroup (Fin (n + 1)) ℂ | U.val (Fin.last n) (Fin.last n) ≠ 1} :=
     (hentry i.castSucc j.castSucc).continuousOn.add
       (((hentry i.castSucc (Fin.last n)).continuousOn.mul
         (hentry (Fin.last n) j.castSucc).continuousOn).div
         (continuousOn_const.sub (hentry (Fin.last n) (Fin.last n)).continuousOn)
         fun U hU h0 ↦ hU (sub_eq_zero.mp h0).symm)
   exact hcont.domRestrict.congr fun U ↦ by
-    have hU : U.1.1 (Fin.last n) (Fin.last n) ≠ 1 := U.2
+    have hU : U.val.val (Fin.last n) (Fin.last n) ≠ 1 := U.property
     simp [neretinProj_apply, hU]
 
 /-- Key factorization identity: `(reflectionUnitary (lastColSphere U))⁻¹ * U` equals
@@ -1160,12 +1167,13 @@ theorem reflectionUnitary_mul_unitaryBlockDiagOne_lastColSphere {n : ℕ}
   rw [lastColSphere_apply, Submonoid.coe_mul, Matrix.mul_apply]
   have hterm :
       ∀ k : Fin (n + 1),
-        (reflectionUnitary x).1 i k * (unitaryBlockDiagOne V).1 k (Fin.last n) =
+        (reflectionUnitary x).val i k * (unitaryBlockDiagOne V).val k (Fin.last n) =
           if k = Fin.last n then (x : EuclideanSpace ℂ (Fin (n + 1))) i else 0 := by
     intro k
     induction k using Fin.lastCases with
     | last =>
-      simp [coe_reflectionUnitary, reflectionMat_apply_last (mem_sphere_zero_iff_norm.mp x.2) i]
+      simp [coe_reflectionUnitary,
+        reflectionMat_apply_last (mem_sphere_zero_iff_norm.mp x.property) i]
     | cast k =>
       simp [(Fin.castSucc_lt_last k).ne]
   rw [Finset.sum_congr rfl fun k _ ↦ hterm k]
@@ -1196,8 +1204,8 @@ def reflectionBlockEquiv {n : ℕ} :
         Measurable fun q : unitaryGroup (Fin (n + 1)) ℂ × unitaryGroup (Fin (n + 1)) ℂ ↦
           q.1 * q.2 :=
       Measurable.subtype_mk
-        ((measurable_subtype_coe.comp measurable_fst).mul
-          (measurable_subtype_coe.comp measurable_snd))
+        ((measurable_subtypeVal.comp measurable_fst).mul
+          (measurable_subtypeVal.comp measurable_snd))
     exact hmul.comp ((measurable_reflectionUnitary.comp measurable_fst).prodMk
       (measurable_unitaryBlockDiagOne.comp measurable_snd))
   measurable_invFun := measurable_lastColSphere.prodMk measurable_neretinProj
@@ -1224,8 +1232,8 @@ theorem lastColSphere_mul_unitaryBlockDiagOne {n : ℕ} (U : unitaryGroup (Fin (
   rw [lastColSphere_apply, lastColSphere_apply, Submonoid.coe_mul, Matrix.mul_apply]
   have hterm :
       ∀ k : Fin (n + 1),
-        U.1 i k * (unitaryBlockDiagOne W).1 k (Fin.last n) =
-          if k = Fin.last n then U.1 i (Fin.last n) else 0 := by
+        U.val i k * (unitaryBlockDiagOne W).val k (Fin.last n) =
+          if k = Fin.last n then U.val i (Fin.last n) else 0 := by
     intro k
     induction k using Fin.lastCases with
     | last => simp
@@ -1263,7 +1271,7 @@ theorem lastColSphere_mul_reflectionUnitary {n : ℕ} (W : unitaryGroup (Fin (n 
     UnitaryGroup.toLinearIsometryEquiv_apply, WithLp.ofLp_toLp, Submonoid.coe_mul,
     Matrix.mulVec, Matrix.mul_apply, dotProduct]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [coe_reflectionUnitary, reflectionMat_apply_last (mem_sphere_zero_iff_norm.mp x.2) k]
+  rw [coe_reflectionUnitary, reflectionMat_apply_last (mem_sphere_zero_iff_norm.mp x.property) k]
 
 /-- Explicit left-action factorization of `W * reflectionUnitary x` in terms of
 `UnitaryGroup.toLinearIsometryEquiv W • x` and `neretinProj (W * reflectionUnitary x)`. -/

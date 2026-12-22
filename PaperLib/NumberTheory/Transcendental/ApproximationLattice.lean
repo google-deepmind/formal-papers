@@ -1,6 +1,5 @@
 module
 
-public import CslibFrontier.Foundations.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 
 /-!
@@ -16,11 +15,11 @@ Diophantine approximation:
    `Real.approxTargetVec`, `Real.smartS`, `Real.smartT`) on `EuclideanSpace ℝ (Fin (n + 1))` and
    the five Baker–Smart exponent reduction theorems (general error, nearest-integer, floor,
    logarithmic linear form, and multiplicative proximity).
-4. Canonical Gram–Schmidt decomposition and LLL-reduced basis predicates on real inner product
-   spaces (`InnerProductSpace.IsGramSchmidtDecomposition`, `InnerProductSpace.IsLLLReducedWith`,
+4. Canonical Gram–Schmidt coefficients, decomposition, and LLL-reduced basis predicates on inner
+   product spaces (`InnerProductSpace.gramSchmidtCoeff`,
+   `InnerProductSpace.IsGramSchmidtDecomposition`, `InnerProductSpace.IsLLLReducedWith`,
    `InnerProductSpace.IsLLLReducedBasisWith`, `InnerProductSpace.IsLLLReducedBasis`), bridging
-   directly to Mathlib's `InnerProductSpace.gramSchmidt` and CslibFrontier's
-   `InnerProductSpace.gramSchmidtCoeff`.
+   directly to Mathlib's `InnerProductSpace.gramSchmidt`.
 
 ## Main declarations
 
@@ -46,11 +45,12 @@ Diophantine approximation:
   `Real.le_div_log_sub_log_smartT_of_linearFormInLog`,
   `Real.le_div_log_sub_log_smartT_of_abs_mul_prod_zpow_sub_one_lt`: Smart's approximation lattice
   and Baker–Smart exponent reduction theorems.
-- `InnerProductSpace.gramSchmidtCoeff_def`, `InnerProductSpace.IsGramSchmidtDecomposition`,
+- `InnerProductSpace.gramSchmidtCoeff`, `InnerProductSpace.gramSchmidtCoeff_def`,
+  `InnerProductSpace.IsGramSchmidtDecomposition`,
   `InnerProductSpace.isGramSchmidtDecomposition_gramSchmidt`,
   `InnerProductSpace.IsLLLReducedWith`, `InnerProductSpace.IsLLLReducedBasisWith`,
   `InnerProductSpace.IsLLLReducedBasis`, `InnerProductSpace.isLLLReducedBasis_of_orthogonal`:
-  Gram–Schmidt decomposition and LLL reduction predicates.
+  Gram–Schmidt coefficients, decomposition, and LLL reduction predicates.
 -/
 
 public section
@@ -745,6 +745,15 @@ namespace InnerProductSpace
 
 section GramSchmidtAndLLL
 
+/-- The Gram–Schmidt coefficient $\mu_{i,j} = \langle f^*_j, f_i \rangle / \|f^*_j\|^2$ associated
+to Mathlib's `InnerProductSpace.gramSchmidt` (with $\mu_{i,j} = 0$ when $f^*_j = 0$). -/
+@[expose]
+noncomputable def gramSchmidtCoeff (𝕜 : Type*) {E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+    {ι : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
+    (f : ι → E) (i j : ι) : 𝕜 :=
+  inner 𝕜 (gramSchmidt 𝕜 f j) (f i) / (‖gramSchmidt 𝕜 f j‖ : 𝕜) ^ 2
+
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {k : ℕ}
 
 /-- Definitional expansion of `InnerProductSpace.gramSchmidtCoeff` over `ℝ`. -/
@@ -776,7 +785,7 @@ $(b, \mathrm{gramSchmidt}\,\mathbb{R}\,b, \mathrm{gramSchmidtCoeff}\,\mathbb{R}\
 Gram–Schmidt decomposition. -/
 theorem isGramSchmidtDecomposition_gramSchmidt (b : Fin k → V) :
     IsGramSchmidtDecomposition b (gramSchmidt ℝ b) (gramSchmidtCoeff ℝ b) :=
-  ⟨fun _ _ hne ↦ gramSchmidt_orthogonal ℝ b hne, fun i ↦ gramSchmidt_add_sum_coeff b i⟩
+  ⟨fun _ _ hne ↦ gramSchmidt_orthogonal ℝ b hne, fun i ↦ gramSchmidt_def'' ℝ b i⟩
 
 /-- A Gram–Schmidt pair $(b^*, \mu)$ is LLL-reduced with Lovász parameter $y \in \mathbb{R}$ if
 $|\mu_{i,j}| \le 1 / 2$ for all $j < i$ and
@@ -784,25 +793,25 @@ $y \|b^*_i\|^2 \le \|b^*_{i+1} + \mu_{i+1,i} b^*_i\|^2$ for all $i + 1 < k$. -/
 @[expose]
 def IsLLLReducedWith (y : ℝ) (bStar : Fin k → V) (μ : Fin k → Fin k → ℝ) : Prop :=
   (∀ i j : Fin k, j < i → |μ i j| ≤ 1 / 2) ∧
-    ∀ (i : Fin k) (hi : i.1 + 1 < k),
+    ∀ (i : Fin k) (hi : i.val + 1 < k),
       y * ‖bStar i‖ ^ 2 ≤
-        ‖bStar ⟨i.1 + 1, hi⟩ + μ ⟨i.1 + 1, hi⟩ i • bStar i‖ ^ 2
+        ‖bStar ⟨i.val + 1, hi⟩ + μ ⟨i.val + 1, hi⟩ i • bStar i‖ ^ 2
 
 /-- Definitional equality for `InnerProductSpace.IsLLLReducedWith`. -/
 lemma isLLLReducedWith_def (y : ℝ) (bStar : Fin k → V) (μ : Fin k → Fin k → ℝ) :
     IsLLLReducedWith y bStar μ =
       ((∀ i j : Fin k, j < i → |μ i j| ≤ 1 / 2) ∧
-        ∀ (i : Fin k) (hi : i.1 + 1 < k),
+        ∀ (i : Fin k) (hi : i.val + 1 < k),
           y * ‖bStar i‖ ^ 2 ≤
-            ‖bStar ⟨i.1 + 1, hi⟩ + μ ⟨i.1 + 1, hi⟩ i • bStar i‖ ^ 2) := rfl
+            ‖bStar ⟨i.val + 1, hi⟩ + μ ⟨i.val + 1, hi⟩ i • bStar i‖ ^ 2) := rfl
 
 /-- Unfolding equivalence for `InnerProductSpace.IsLLLReducedWith`. -/
 lemma isLLLReducedWith_iff {y : ℝ} {bStar : Fin k → V} {μ : Fin k → Fin k → ℝ} :
     IsLLLReducedWith y bStar μ ↔
       (∀ i j : Fin k, j < i → |μ i j| ≤ 1 / 2) ∧
-        ∀ (i : Fin k) (hi : i.1 + 1 < k),
+        ∀ (i : Fin k) (hi : i.val + 1 < k),
           y * ‖bStar i‖ ^ 2 ≤
-            ‖bStar ⟨i.1 + 1, hi⟩ + μ ⟨i.1 + 1, hi⟩ i • bStar i‖ ^ 2 := Iff.rfl
+            ‖bStar ⟨i.val + 1, hi⟩ + μ ⟨i.val + 1, hi⟩ i • bStar i‖ ^ 2 := Iff.rfl
 
 /-- Antitonicity in the Lovász parameter: if $y_1 \le y_2$ and $(b^*, \mu)$ is LLL-reduced with
 parameter $y_2$, then it is LLL-reduced with parameter $y_1$. -/
@@ -836,14 +845,14 @@ theorem IsLLLReducedBasisWith.mono {y₁ y₂ : ℝ} {b : Fin k → V}
 $y \|b_i\|^2 \le \|b_{i+1}\|^2$ for all $i + 1 < k$ is LLL-reduced with parameter $y$. -/
 theorem isLLLReducedBasisWith_of_orthogonal {y : ℝ} {b : Fin k → V}
     (horth : Pairwise (fun i j ↦ inner ℝ (b i) (b j) = 0))
-    (hnorm : ∀ (i : Fin k) (hi : i.1 + 1 < k),
-      y * ‖b i‖ ^ 2 ≤ ‖b ⟨i.1 + 1, hi⟩‖ ^ 2) :
+    (hnorm : ∀ (i : Fin k) (hi : i.val + 1 < k),
+      y * ‖b i‖ ^ 2 ≤ ‖b ⟨i.val + 1, hi⟩‖ ^ 2) :
     IsLLLReducedBasisWith y b := by
   have hgs : gramSchmidt ℝ b = b := gramSchmidt_of_orthogonal ℝ horth
   refine ⟨fun i j hij ↦ ?_, fun i hi ↦ ?_⟩
   · rw [gramSchmidtCoeff_def, hgs, horth hij.ne, zero_div, abs_zero]
     norm_num
-  · have hne : i ≠ ⟨i.1 + 1, hi⟩ := fun heq ↦ by simp [Fin.ext_iff] at heq
+  · have hne : i ≠ ⟨i.val + 1, hi⟩ := fun heq ↦ by simp [Fin.ext_iff] at heq
     rw [gramSchmidtCoeff_def, hgs, horth hne, zero_div, zero_smul, add_zero]
     exact hnorm i hi
 
@@ -865,8 +874,8 @@ lemma isLLLReducedBasis_iff {b : Fin k → V} :
 tuple $b : \mathrm{Fin}\,k \to V$ with $\frac{3}{4} \|b_i\|^2 \le \|b_{i+1}\|^2$ is LLL-reduced. -/
 theorem isLLLReducedBasis_of_orthogonal {b : Fin k → V}
     (horth : Pairwise (fun i j ↦ inner ℝ (b i) (b j) = 0))
-    (hnorm : ∀ (i : Fin k) (hi : i.1 + 1 < k),
-      (3 / 4 : ℝ) * ‖b i‖ ^ 2 ≤ ‖b ⟨i.1 + 1, hi⟩‖ ^ 2) :
+    (hnorm : ∀ (i : Fin k) (hi : i.val + 1 < k),
+      (3 / 4 : ℝ) * ‖b i‖ ^ 2 ≤ ‖b ⟨i.val + 1, hi⟩‖ ^ 2) :
     IsLLLReducedBasis b :=
   isLLLReducedBasisWith_of_orthogonal horth hnorm
 
@@ -874,7 +883,7 @@ theorem isLLLReducedBasis_of_orthogonal {b : Fin k → V}
 theorem isLLLReducedBasis_of_orthonormal {b : Fin k → V} (hb : Orthonormal ℝ b) :
     IsLLLReducedBasis b :=
   isLLLReducedBasis_of_orthogonal hb.2 fun i hi ↦ by
-    rw [hb.1 i, hb.1 ⟨i.1 + 1, hi⟩]
+    rw [hb.1 i, hb.1 ⟨i.val + 1, hi⟩]
     norm_num
 
 /-- On $\mathbb{R}^2$, the standard orthonormal basis forms a Gram–Schmidt decomposition. -/

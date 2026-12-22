@@ -56,6 +56,12 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   bilipschitz equivalence with the Euclidean distance.
 * `Geometry.riemannianDist_bounded_distortion`, `Geometry.riemannianDist_div_bounded_distortion`:
   two-sided metric distortion bounds between uniformly elliptic metric fields.
+
+## References
+
+* Leo Kozachkov, Patrick M. Wensing, Jean-Jacques Slotine, *Generalization in Supervised
+  Learning Through Riemannian Contraction*, arXiv:2201.06656 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

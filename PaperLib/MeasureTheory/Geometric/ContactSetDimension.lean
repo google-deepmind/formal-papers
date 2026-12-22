@@ -81,9 +81,10 @@ exponent $s$. -/
 theorem openBallHausdorffContent_empty (δ s : ℝ) :
     openBallHausdorffContent δ s (∅ : Set X) = 0 := by
   refine le_antisymm ?_ zero_le
-  refine iInf_le_of_le (∅ : Set ℕ) <| iInf_le_of_le (fun i : (∅ : Set ℕ) ↦ i.2.elim) <|
-    iInf_le_of_le (fun i : (∅ : Set ℕ) ↦ i.2.elim) <| iInf_le_of_le (fun i ↦ i.2.elim) <|
-    iInf_le_of_le (fun i ↦ i.2.elim) <| iInf_le_of_le (empty_subset _) (by simp)
+  refine iInf_le_of_le (∅ : Set ℕ) <| iInf_le_of_le (fun i : (∅ : Set ℕ) ↦ i.property.elim) <|
+    iInf_le_of_le (fun i : (∅ : Set ℕ) ↦ i.property.elim) <| iInf_le_of_le
+        (fun i ↦ i.property.elim) <|
+    iInf_le_of_le (fun i ↦ i.property.elim) <| iInf_le_of_le (empty_subset _) (by simp)
 
 /-- Monotonicity of `MeasureTheory.openBallHausdorffContent` with respect to set inclusion. -/
 theorem openBallHausdorffContent_mono {δ s : ℝ} {E F : Set X} (hEF : E ⊆ F) :
@@ -184,7 +185,7 @@ theorem hausdorffMeasure_le_mul_openBallHausdorffMeasure {s : ℝ} (hs : 0 < s) 
   let t : ℕ → Set X := fun n ↦ if h : n ∈ I then Metric.ball (x ⟨n, h⟩) (ρ ⟨n, h⟩) else ∅
   have ht_cov : E ⊆ ⋃ n, t n := fun y hy ↦ by
     obtain ⟨i, hi⟩ := mem_iUnion.mp (hcov hy)
-    exact mem_iUnion.mpr ⟨i.1, by simp [t, i.2, hi]⟩
+    exact mem_iUnion.mpr ⟨i.val, by simp [t, i.property, hi]⟩
   have ht_diam : ∀ n, Metric.ediam (t n) ≤ r := fun n ↦ by
     by_cases h : n ∈ I
     · simp only [t, dite_eq_left h]
@@ -198,7 +199,7 @@ theorem hausdorffMeasure_le_mul_openBallHausdorffMeasure {s : ℝ} (hs : 0 < s) 
         Metric.ediam (Metric.ball (x i) (ρ i)) ^ s) := by
     rw [← tsum_subtype_eq_of_support_subset (s := I)
       (f := fun n ↦ ⨆ _ : (t n).Nonempty, Metric.ediam (t n) ^ s)]
-    · exact tsum_congr fun i ↦ by simp [t, i.2]
+    · exact tsum_congr fun i ↦ by simp [t, i.property]
     · intro n hn; by_contra hnot; exact hn (by simp [t, dite_eq_right hnot])
   rw [htsum_eq]
   refine tsum_le_tsum fun i ↦ iSup_le fun _ ↦ ?_
@@ -235,21 +236,21 @@ private theorem openBallHausdorffContent_le_of_hausdorffMeasure_ne_top {s δ η 
     (Real.rpow_le_rpow (hσ_pos n).le (min_le_right _ _) hs.le).trans_eq <| by
       rw [← Real.rpow_mul (by positivity), one_div_mul_cancel hs.ne', Real.rpow_one]
   let ρ : I → ℝ := fun i ↦
-    if 0 < Metric.diam (t i.1) then (1 + η) * Metric.diam (t i.1) else σ i.1
+    if 0 < Metric.diam (t i.val) then (1 + η) * Metric.diam (t i.val) else σ i.val
   have hρ_pos : ∀ i, 0 < ρ i := fun i ↦ by
-    by_cases hd : 0 < Metric.diam (t i.1)
+    by_cases hd : 0 < Metric.diam (t i.val)
     · simp only [ρ, ite_eq_left hd]; exact mul_pos h1η_pos hd
-    · simp only [ρ, ite_eq_right hd]; exact hσ_pos i.1
+    · simp only [ρ, ite_eq_right hd]; exact hσ_pos i.val
   have hρ_lt : ∀ i, ρ i < δ := fun i ↦ by
-    by_cases hd : 0 < Metric.diam (t i.1)
+    by_cases hd : 0 < Metric.diam (t i.val)
     · simp only [ρ, ite_eq_left hd]
-      have hd_le : Metric.diam (t i.1) ≤ r₀ := by
+      have hd_le : Metric.diam (t i.val) ≤ r₀ := by
         rw [Metric.diam, ← ENNReal.toReal_ofReal hr₀_pos.le]
-        exact ENNReal.toReal_mono ENNReal.ofReal_ne_top (ht_diam i.1)
+        exact ENNReal.toReal_mono ENNReal.ofReal_ne_top (ht_diam i.val)
       have hmul : (1 + η) * r₀ = δ / 2 := by dsimp [r₀]; field_simp [h1η_pos.ne']
       linarith [mul_le_mul_of_nonneg_left hd_le h1η_pos.le]
     · simp only [ρ, ite_eq_right hd]; exact (min_le_left _ _).trans_lt (half_lt_self hδ)
-  have hcov_ball : E ⊆ ⋃ i : I, Metric.ball i.2.some (ρ i) := fun y hy ↦ by
+  have hcov_ball : E ⊆ ⋃ i : I, Metric.ball i.property.some (ρ i) := fun y hy ↦ by
     obtain ⟨n, hn⟩ := mem_iUnion.mp (ht_cov hy)
     have hne : (t n).Nonempty := ⟨y, hn⟩
     refine mem_iUnion.mpr ⟨⟨n, hne⟩, Metric.mem_ball.mpr ?_⟩
@@ -263,17 +264,17 @@ private theorem openBallHausdorffContent_le_of_hausdorffMeasure_ne_top {s δ η 
   let gterm : ℕ → ℝ≥0∞ := fun n ↦
     ENNReal.ofReal ((1 + η) ^ s) * (⨆ _ : (t n).Nonempty, Metric.ediam (t n) ^ s) +
       ENNReal.ofReal (ε * (1 / 2 : ℝ) ^ (n + 1))
-  have hterm : ∀ i : I, ENNReal.ofReal (ρ i ^ s) ≤ gterm i.1 := fun i ↦ by
-    by_cases hd : 0 < Metric.diam (t i.1)
-    · have hi : (t i.1).Nonempty := i.2
+  have hterm : ∀ i : I, ENNReal.ofReal (ρ i ^ s) ≤ gterm i.val := fun i ↦ by
+    by_cases hd : 0 < Metric.diam (t i.val)
+    · have hi : (t i.val).Nonempty := i.property
       simp only [ρ, ite_eq_left hd, gterm]; rw [ciSup_pos hi]
-      have hdiam_eq := ENNReal.ofReal_toReal ((ht_diam i.1).trans_lt ENNReal.ofReal_lt_top).ne
-      exact (show ENNReal.ofReal (((1 + η) * Metric.diam (t i.1)) ^ s) =
-        ENNReal.ofReal ((1 + η) ^ s) * Metric.ediam (t i.1) ^ s by
+      have hdiam_eq := ENNReal.ofReal_toReal ((ht_diam i.val).trans_lt ENNReal.ofReal_lt_top).ne
+      exact (show ENNReal.ofReal (((1 + η) * Metric.diam (t i.val)) ^ s) =
+        ENNReal.ofReal ((1 + η) ^ s) * Metric.ediam (t i.val) ^ s by
           rw [Real.mul_rpow h1η_pos.le hd.le, ENNReal.ofReal_mul h1ηs_pos.le,
             ← ENNReal.ofReal_rpow_of_pos hd, Metric.diam, hdiam_eq]).le.trans le_self_add
     · simp only [ρ, ite_eq_right hd, gterm]
-      exact (ENNReal.ofReal_le_ofReal (hσ_pow i.1)).trans le_add_self
+      exact (ENNReal.ofReal_le_ofReal (hσ_pow i.val)).trans le_add_self
   have hgeom : ∑' n : ℕ, ENNReal.ofReal (ε * (1 / 2 : ℝ) ^ (n + 1)) = ENNReal.ofReal ε := by
     have h1 : ∀ n : ℕ, ENNReal.ofReal (ε * (1 / 2 : ℝ) ^ (n + 1)) =
         ENNReal.ofReal ε * (2 : ℝ≥0∞)⁻¹ * ((2 : ℝ≥0∞)⁻¹) ^ n := fun n ↦ by
@@ -286,7 +287,7 @@ private theorem openBallHausdorffContent_le_of_hausdorffMeasure_ne_top {s δ η 
     openBallHausdorffContent δ s E
       ≤ ∑' i : I, ENNReal.ofReal (ρ i ^ s) :=
         openBallHausdorffContent_le_of_countable hρ_pos hρ_lt hcov_ball
-    _ ≤ ∑' i : I, gterm i.1 := tsum_le_tsum hterm
+    _ ≤ ∑' i : I, gterm i.val := tsum_le_tsum hterm
     _ ≤ ∑' n : ℕ, gterm n := tsum_comp_le_tsum_of_injective Subtype.val_injective gterm
     _ = ENNReal.ofReal ((1 + η) ^ s) *
           (∑' n : ℕ, ⨆ _ : (t n).Nonempty, Metric.ediam (t n) ^ s) +
@@ -357,23 +358,24 @@ theorem IsOpenBallAhlforsRegularWith.countable_of_pairwiseDisjoint_ball
       rw [← inter_iUnion, hT_univ, inter_univ]
     exact hpos.not_ge ((hball_eq ▸ measure_iUnion_le _).trans_eq (by simp [hzero]))
   have hFk_cnt : ∀ k, (Fk k).Countable := fun k ↦ by
-    have htsum_le : ∑' a : Fk k, μ (Metric.ball (y a.1) (r a.1) ∩ T k) ≤ μ (T k) := by
+    have htsum_le : ∑' a : Fk k, μ (Metric.ball (y a.val) (r a.val) ∩ T k) ≤ μ (T k) := by
       rw [tsum_eq_iSup_sum]
       refine iSup_le fun G ↦ ?_
       have hG_disj :
-          (G : Set (Fk k)).PairwiseDisjoint (fun a : Fk k ↦ Metric.ball (y a.1) (r a.1) ∩ T k) :=
-        fun a _ b _ hab ↦ (hdisj a.2.1 b.2.1 (Subtype.coe_ne_coe.mpr hab)).mono
+          (G : Set (Fk k)).PairwiseDisjoint (fun a : Fk k ↦ Metric.ball (y a.val) (r a.val) ∩ T k)
+            :=
+        fun a _ b _ hab ↦ (hdisj a.property.1 b.property.1 (Subtype.coe_ne_coe.mpr hab)).mono
           inter_subset_left inter_subset_left
       calc
-        ∑ a ∈ G, μ (Metric.ball (y a.1) (r a.1) ∩ T k)
-          = μ (⋃ a ∈ G, (Metric.ball (y a.1) (r a.1) ∩ T k)) :=
+        ∑ a ∈ G, μ (Metric.ball (y a.val) (r a.val) ∩ T k)
+          = μ (⋃ a ∈ G, (Metric.ball (y a.val) (r a.val) ∩ T k)) :=
             (measure_biUnion_finset hG_disj fun _ _ ↦
               Metric.isOpen_ball.measurableSet.inter (hT_meas k)).symm
         _ ≤ μ (T k) := measure_mono (iUnion₂_subset fun _ _ ↦ inter_subset_right)
     have hsupp_cnt := Summable.countable_support_ennreal (htsum_le.trans_lt (hT_fin k)).ne
     have hsupp_univ :
-        Function.support (fun a : Fk k ↦ μ (Metric.ball (y a.1) (r a.1) ∩ T k)) = Set.univ :=
-      eq_univ_iff_forall.mpr fun a ↦ a.2.2.ne'
+        Function.support (fun a : Fk k ↦ μ (Metric.ball (y a.val) (r a.val) ∩ T k)) = Set.univ :=
+      eq_univ_iff_forall.mpr fun a ↦ a.property.2.ne'
     exact countable_univ_iff.mp (hsupp_univ ▸ hsupp_cnt)
   exact (countable_iUnion hFk_cnt).mono hF_sub
 
@@ -415,14 +417,14 @@ private theorem exists_good_openBall_cover_step {E : Set X} (hE : IsSeparable E)
     simp only [iInf_lt_iff] at hlt
     obtain ⟨I₀, x₀, r₀, hr₀_pos, hr₀_lt, hcov₀, hsum₀⟩ := hlt
     let Im : Set ℕ := {n | ∃ h : n ∈ I₀, (Metric.ball (x₀ ⟨n, h⟩) (r₀ ⟨n, h⟩) ∩ E).Nonempty}
-    let xm : Im → X := fun i ↦ x₀ ⟨i.1, i.2.1⟩
-    let rm : Im → ℝ := fun i ↦ r₀ ⟨i.1, i.2.1⟩
+    let xm : Im → X := fun i ↦ x₀ ⟨i.val, i.property.1⟩
+    let rm : Im → ℝ := fun i ↦ r₀ ⟨i.val, i.property.1⟩
     have hprop : ∀ i : Im, 0 < rm i ∧ rm i < δ ∧ (Metric.ball (xm i) (rm i) ∩ E).Nonempty :=
-      fun i ↦ ⟨hr₀_pos ⟨i.1, i.2.1⟩, hr₀_lt ⟨i.1, i.2.1⟩, i.2.2⟩
+      fun i ↦ ⟨hr₀_pos ⟨i.val, i.property.1⟩, hr₀_lt ⟨i.val, i.property.1⟩, i.property.2⟩
     have hcov : E ⊆ ⋃ i : Im, Metric.ball (xm i) (rm i) := fun y hy ↦ by
       obtain ⟨i, hi⟩ := mem_iUnion.mp (hcov₀ hy)
-      exact mem_iUnion.mpr ⟨⟨i.1, i.2, ⟨y, hi, hy⟩⟩, hi⟩
-    let emb : Im → I₀ := fun i ↦ ⟨i.1, i.2.1⟩
+      exact mem_iUnion.mpr ⟨⟨i.val, i.property, ⟨y, hi, hy⟩⟩, hi⟩
+    let emb : Im → I₀ := fun i ↦ ⟨i.val, i.property.1⟩
     have hemb : Injective emb := fun a b hab ↦
       Subtype.ext (congrArg (Subtype.val : I₀ → ℕ) hab)
     have hsum_le : ∑' i : Im, ENNReal.ofReal (rm i ^ s) ≤ ∑' i : I₀, ENNReal.ofReal (r₀ i ^ s) :=
@@ -438,10 +440,10 @@ private theorem exists_good_openBall_cover_step {E : Set X} (hE : IsSeparable E)
     obtain ⟨f, hf⟩ := exists_injective_nat D'
     let e : D' ≃ range f := Equiv.ofInjective f hf
     let Im : Set ℕ := range f
-    let xm : Im → X := fun i ↦ (e.symm i).1
+    let xm : Im → X := fun i ↦ (e.symm i).val
     let rm : Im → ℝ := fun _ ↦ δ / 2
     have hprop : ∀ i : Im, 0 < rm i ∧ rm i < δ ∧ (Metric.ball (xm i) (rm i) ∩ E).Nonempty :=
-      fun i ↦ ⟨half_pos hδ, half_lt_self hδ, (e.symm i).2.2⟩
+      fun i ↦ ⟨half_pos hδ, half_lt_self hδ, (e.symm i).property.2⟩
     have hcov : E ⊆ ⋃ i : Im, Metric.ball (xm i) (rm i) := fun y hy ↦ by
       obtain ⟨d, hdD, hdy⟩ := Metric.mem_closure_iff.mp (hED hy) (δ / 2) (half_pos hδ)
       have hyb : y ∈ Metric.ball d (δ / 2) := Metric.mem_ball.mpr hdy
@@ -493,15 +495,15 @@ theorem exists_vitali_covering_seq_of_isSeparable {E : Set X} (hE : IsSeparable 
       Vitali.exists_disjoint_subfamily_covering_enlargement_ball (Set.univ : Set (I m))
         (x m) (r m) (δ m) (fun i _ ↦ (hprop m i).2.1.le) 5 (by norm_num)
     let Jm : Set ℕ := {n | ∃ h : n ∈ I m, (⟨n, h⟩ : I m) ∈ G}
-    refine ⟨Jm, fun j ↦ x m ⟨j.1, j.2.1⟩, fun j ↦ r m ⟨j.1, j.2.1⟩,
-      fun j ↦ hprop m ⟨j.1, j.2.1⟩, ?_, ?_⟩
+    refine ⟨Jm, fun j ↦ x m ⟨j.val, j.property.1⟩, fun j ↦ r m ⟨j.val, j.property.1⟩,
+      fun j ↦ hprop m ⟨j.val, j.property.1⟩, ?_, ?_⟩
     · intro a b hab
-      exact hG_disj a.2.2 b.2.2 fun heq ↦
+      exact hG_disj a.property.2 b.property.2 fun heq ↦
         hab (Subtype.ext (congrArg (Subtype.val : I m → ℕ) heq))
     · intro y hy
       obtain ⟨i, hi⟩ := mem_iUnion.mp (hcov m hy)
       obtain ⟨b, hbG, hsub⟩ := hG_cov i (mem_univ i)
-      exact mem_iUnion.mpr ⟨⟨b.1, b.2, hbG⟩, hsub hi⟩
+      exact mem_iUnion.mpr ⟨⟨b.val, b.property, hbG⟩, hsub hi⟩
   choose J x' r' hprop' hdisj' hcov' using hvitali
   have hlim_c := tendsto_openBallHausdorffContent_seq hδ_pos hδ_anti hδ_zero s E
   have hlim_sum : Tendsto (fun m ↦ ∑' i : I m, ENNReal.ofReal (r m i ^ s)) atTop
@@ -783,15 +785,15 @@ theorem hausdorffMeasure_contactSet_le_of_holder_invDist
         ∫⁻ x, ENNReal.ofReal (g x ^ 2) ∂μ := by
       rw [tsum_eq_iSup_sum]
       refine iSup_le fun F ↦ ?_
-      have hF_disj : (F : Set G).PairwiseDisjoint (fun z : G ↦ Metric.ball z.1 (rm m)) :=
-        fun a _ b _ hab ↦ hG_disj a.2 b.2 (Subtype.coe_ne_coe.mpr hab)
+      have hF_disj : (F : Set G).PairwiseDisjoint (fun z : G ↦ Metric.ball z.val (rm m)) :=
+        fun a _ b _ hab ↦ hG_disj a.property b.property (Subtype.coe_ne_coe.mpr hab)
       calc
         ∑ z ∈ F, ENNReal.ofReal κ * ENNReal.ofReal (rm m ^ s)
-          ≤ ∑ z ∈ F, ∫⁻ x in Metric.ball z.1 (rm m), ENNReal.ofReal (g x ^ 2) ∂μ :=
+          ≤ ∑ z ∈ F, ∫⁻ x in Metric.ball z.val (rm m), ENNReal.ofReal (g x ^ 2) ∂μ :=
             Finset.sum_le_sum fun z _ ↦ lintegral_sq_ge_of_holder_invDist_ball hμ hK hμS hα hCH
               hHolder hc hδ₀ hinv (hrm_pos m) (hrm_lt m)
-              ⟨z.1, Metric.mem_ball_self (hrm_pos m), hG_sub z.2⟩
-        _ = ∫⁻ x in ⋃ z ∈ F, Metric.ball z.1 (rm m), ENNReal.ofReal (g x ^ 2) ∂μ :=
+              ⟨z.val, Metric.mem_ball_self (hrm_pos m), hG_sub z.property⟩
+        _ = ∫⁻ x in ⋃ z ∈ F, Metric.ball z.val (rm m), ENNReal.ofReal (g x ^ 2) ∂μ :=
             (lintegral_biUnion_finset hF_disj
               (fun _ _ ↦ Metric.isOpen_ball.measurableSet) _).symm
         _ ≤ ∫⁻ x, ENNReal.ofReal (g x ^ 2) ∂μ := setLIntegral_le_lintegral _ _
@@ -820,9 +822,9 @@ theorem hausdorffMeasure_contactSet_le_of_holder_invDist
     simpa [ENNReal.ofReal_zero, Function.comp_def] using
       (ENNReal.continuous_ofReal.tendsto 0).comp h1
   have hdiam_le : ∀ m (z : G m),
-      Metric.ediam (Metric.ball z.1 (5 * rm m)) ≤ ENNReal.ofReal (10 * rm m) := fun m z ↦
-    (ediam_ball_le_ofReal_two_mul z.1 _).trans_eq (by congr 1; ring)
-  have hcov_sub : ∀ m, u ⁻¹' K ⊆ ⋃ z : G m, Metric.ball z.1 (5 * rm m) := fun m y hy ↦ by
+      Metric.ediam (Metric.ball z.val (5 * rm m)) ≤ ENNReal.ofReal (10 * rm m) := fun m z ↦
+    (ediam_ball_le_ofReal_two_mul z.val _).trans_eq (by congr 1; ring)
+  have hcov_sub : ∀ m, u ⁻¹' K ⊆ ⋃ z : G m, Metric.ball z.val (5 * rm m) := fun m y hy ↦ by
     obtain ⟨z, hzG, hzb⟩ := mem_iUnion₂.mp (hG_cov m hy)
     exact mem_iUnion.mpr ⟨⟨z, hzG⟩, hzb⟩
   have hconst_eq : ENNReal.ofReal (10 ^ s) * (ENNReal.ofReal κ)⁻¹ = ENNReal.ofReal A := by
@@ -838,7 +840,7 @@ theorem hausdorffMeasure_contactSet_le_of_holder_invDist
         = (10 ^ s * 2 ^ (2 * α)) * C * C_H ^ 2 / c ^ 2 := by
           field_simp [hC.ne', hCH.ne', h2a_ne, hc.ne']
       _ = 5 ^ s * 2 ^ q * C * C_H ^ 2 / c ^ 2 := by rw [h2_eq]
-  have hterm_m : ∀ m, ∑' z : G m, Metric.ediam (Metric.ball z.1 (5 * rm m)) ^ s ≤
+  have hterm_m : ∀ m, ∑' z : G m, Metric.ediam (Metric.ball z.val (5 * rm m)) ^ s ≤
       ENNReal.ofReal A * ∫⁻ x, ENNReal.ofReal (g x ^ 2) ∂μ := fun m ↦ by
     have hsum_div : ∑' z : G m, ENNReal.ofReal (rm m ^ s) ≤
         (ENNReal.ofReal κ)⁻¹ * ∫⁻ x, ENNReal.ofReal (g x ^ 2) ∂μ := by
@@ -850,7 +852,7 @@ theorem hausdorffMeasure_contactSet_le_of_holder_invDist
         _ ≤ (ENNReal.ofReal κ)⁻¹ * ∫⁻ x, ENNReal.ofReal (g x ^ 2) ∂μ :=
             mul_le_mul_of_nonneg_left (hG_sum m) zero_le
     calc
-      ∑' z : G m, Metric.ediam (Metric.ball z.1 (5 * rm m)) ^ s
+      ∑' z : G m, Metric.ediam (Metric.ball z.val (5 * rm m)) ^ s
         ≤ ∑' z : G m, ENNReal.ofReal (10 * rm m) ^ s :=
           tsum_le_tsum fun z ↦ ENNReal.rpow_le_rpow (hdiam_le m z) hs.le
       _ = ENNReal.ofReal (10 ^ s) * ∑' z : G m, ENNReal.ofReal (rm m ^ s) := by
@@ -865,10 +867,10 @@ theorem hausdorffMeasure_contactSet_le_of_holder_invDist
       _ = ENNReal.ofReal A * ∫⁻ x, ENNReal.ofReal (g x ^ 2) ∂μ := by rw [← mul_assoc, hconst_eq]
   calc
     μH[s] (u ⁻¹' K)
-      ≤ liminf (fun m ↦ ∑' z : G m, Metric.ediam (Metric.ball z.1 (5 * rm m)) ^ s) atTop :=
+      ≤ liminf (fun m ↦ ∑' z : G m, Metric.ediam (Metric.ball z.val (5 * rm m)) ^ s) atTop :=
         Measure.hausdorffMeasure_le_liminf_tsum s (u ⁻¹' K)
           (fun m ↦ ENNReal.ofReal (10 * rm m)) h10r_zero
-          (fun m (z : G m) ↦ Metric.ball z.1 (5 * rm m))
+          (fun m (z : G m) ↦ Metric.ball z.val (5 * rm m))
           (Eventually.of_forall hdiam_le) (Eventually.of_forall hcov_sub)
     _ ≤ ENNReal.ofReal A * ∫⁻ x, ENNReal.ofReal (g x ^ 2) ∂μ :=
         liminf_le_of_frequently_le' (Eventually.of_forall hterm_m).frequently

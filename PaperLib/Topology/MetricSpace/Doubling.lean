@@ -41,24 +41,29 @@ $\ell^\infty(\mathbb{N}) = (\mathbb{N} \to_b \mathbb{R})$).
 
 ## Source correspondence
 
-* `\label{sec:doubling_metric_spaces}` — `Metric.IsDoublingWith`, `Metric.IsDoubling`,
+* — `Metric.IsDoublingWith`, `Metric.IsDoubling`,
   `Metric.isDoubling_iff_exists_ball_cover`, `Metric.isDoubling_iff_packingNumber_le`,
   `Metric.properSpace_of_completeSpace_of_isDoubling`.
-* `\label{def:doubling_metric_space}` — `Metric.IsDoublingWith`, `Metric.isDoublingWith_def`,
+* — `Metric.IsDoublingWith`, `Metric.isDoublingWith_def`,
   `Metric.isDoublingWith_iff`, `Metric.IsDoubling`, `Metric.isDoubling_iff`,
   `Metric.IsDoublingWith.isDoubling`.
-* `\label{prop:doubling_covering_and_multiscale}` —
+* —
   `Metric.isDoublingWith_iff_externalCoveringNumber`, `Metric.IsDoublingWith.mono`,
   `Metric.IsDoublingWith.exists_finset_cover_pow`,
   `Metric.IsDoublingWith.externalCoveringNumber_closedBall_div_two_pow_le`.
-* `\label{thm:doubling_open_ball_and_packing}` — `Metric.isDoubling_iff_exists_ball_cover`,
+* — `Metric.isDoubling_iff_exists_ball_cover`,
   `Metric.isDoubling_iff_packingNumber_le`.
-* `\label{thm:doubling_permanence_and_properness}` — `Metric.Subtype.instIsDoubling`,
+* — `Metric.Subtype.instIsDoubling`,
   `Metric.Prod.instIsDoubling`, `Metric.Pi.instIsDoubling`, `Metric.Snowflaking.isDoubling_iff`,
   `Metric.Snowflaking.instIsDoubling`, `Metric.IsBounded.totallyBounded_of_isDoubling`,
   `Metric.properSpace_of_completeSpace_of_isDoubling`, `Metric.isDoublingWith_two_real`,
   `Metric.Real.instIsDoubling`, `Metric.EuclideanSpace.instIsDoubling`,
   `Metric.not_isDoubling_boundedContinuousFunction_nat_real`.
+
+## References
+
+* Paz Hashash, Arkady Poliakovsky, *Fine properties of Besov functions $B^r_{q,\infty}$ in
+  metric spaces*, arXiv:2603.12954 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

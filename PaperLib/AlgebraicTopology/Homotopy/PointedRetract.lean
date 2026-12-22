@@ -222,7 +222,8 @@ private def wedgeHomeomorphAux {ι : Type*} {F : ι → Type*} [∀ i, Topologic
       by simp⟩
   | n + 1 =>
     let p := wedgeHomeomorphAux x n
-    ⟨((succHomeomorph (WedgeSum.base x) n).trans (ReducedSuspension.congrHomeomorph p.1 p.2)).trans
+    ⟨((succHomeomorph (WedgeSum.base x) n).trans
+        (ReducedSuspension.congrHomeomorph p.val p.property)).trans
         ((ReducedSuspension.wedgeHomeomorph (fun i ↦ basepoint (x i) n)).trans
           (WedgeSum.congrHomeomorph (fun i ↦ (succHomeomorph (x i) n).symm)
             (fun i ↦ succHomeomorph_symm_basepoint (x i) n))),
@@ -232,13 +233,13 @@ private def wedgeHomeomorphAux {ι : Type*} {F : ι → Type*} [∀ i, Topologic
 def wedgeHomeomorph {ι : Type*} {F : ι → Type*} [∀ i, TopologicalSpace (F i)]
     (x : ∀ i, F i) (n : ℕ) :
     IterReducedSuspension (WedgeSum x) (WedgeSum.base x) n ≃ₜ
-      WedgeSum (fun i ↦ basepoint (x i) n) := (wedgeHomeomorphAux x n).1
+      WedgeSum (fun i ↦ basepoint (x i) n) := (wedgeHomeomorphAux x n).val
 
 @[simp, grind =]
 theorem wedgeHomeomorph_basepoint {ι : Type*} {F : ι → Type*} [∀ i, TopologicalSpace (F i)]
     (x : ∀ i, F i) (n : ℕ) :
     wedgeHomeomorph x n (basepoint (WedgeSum.base x) n) =
-      WedgeSum.base (fun i ↦ basepoint (x i) n) := (wedgeHomeomorphAux x n).2
+      WedgeSum.base (fun i ↦ basepoint (x i) n) := (wedgeHomeomorphAux x n).property
 
 end IterReducedSuspension
 
@@ -264,7 +265,7 @@ private def iterReducedSuspensionLeftHomeomorphAux {X : Type u} {Y : Type v}
           (IterReducedSuspension.succHomeomorph_basepoint x₀ n)
           (Homeomorph.refl Y) (homeo_refl_apply y₀)).trans
         ((reducedSuspensionLeftHomeomorph (IterReducedSuspension.basepoint x₀ n) y₀).trans
-          (ReducedSuspension.congrHomeomorph p.1 p.2))).trans
+          (ReducedSuspension.congrHomeomorph p.val p.property))).trans
         (IterReducedSuspension.succHomeomorph (basepoint x₀ y₀) n).symm,
       by simp⟩
 
@@ -274,7 +275,7 @@ def iterReducedSuspensionLeftHomeomorph {X : Type u} {Y : Type v}
     (x₀ : X) (y₀ : Y) (n : ℕ) :
     SmashProduct (IterReducedSuspension X x₀ n) (IterReducedSuspension.basepoint x₀ n) Y y₀ ≃ₜ
       IterReducedSuspension (SmashProduct X x₀ Y y₀) (basepoint x₀ y₀) n :=
-  (iterReducedSuspensionLeftHomeomorphAux x₀ y₀ n).1
+  (iterReducedSuspensionLeftHomeomorphAux x₀ y₀ n).val
 
 @[simp, grind =]
 theorem iterReducedSuspensionLeftHomeomorph_basepoint {X : Type u} {Y : Type v}
@@ -283,7 +284,7 @@ theorem iterReducedSuspensionLeftHomeomorph_basepoint {X : Type u} {Y : Type v}
     iterReducedSuspensionLeftHomeomorph x₀ y₀ n
         (basepoint (IterReducedSuspension.basepoint x₀ n) y₀) =
       IterReducedSuspension.basepoint (basepoint x₀ y₀) n :=
-  (iterReducedSuspensionLeftHomeomorphAux x₀ y₀ n).2
+  (iterReducedSuspensionLeftHomeomorphAux x₀ y₀ n).property
 
 end SmashProduct
 

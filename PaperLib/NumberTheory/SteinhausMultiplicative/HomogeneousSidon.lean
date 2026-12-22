@@ -29,6 +29,12 @@ nondecreasing $(m-1)$-tuples of prime dyadic levels, this module proves the full
 ## Main declarations
 
 - `SteinhausMultiplicative.homogeneous_sidon_bounds`
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -43,17 +49,17 @@ namespace SteinhausMultiplicative
 private lemma dyadic_shell_card_le {C_P : ℝ}
     (hCP : ∀ u : ℕ, 1 ≤ u → (Nat.primeCounting (2 ^ (u + 1)) : ℝ) ≤ C_P * ((2 : ℝ) ^ u / (u : ℝ)))
     {R u : ℕ} (hu : 1 ≤ u) :
-    ((Finset.univ.filter (fun j : Fin R ↦ Nat.log 2 (nthPrime j.1) = u)).card : ℝ) ≤
+    ((Finset.univ.filter (fun j : Fin R ↦ Nat.log 2 (nthPrime j.val) = u)).card : ℝ) ≤
       C_P * ((2 : ℝ) ^ u / (u : ℝ)) := by
-  set F := Finset.univ.filter (fun j : Fin R ↦ Nat.log 2 (nthPrime j.1) = u)
+  set F := Finset.univ.filter (fun j : Fin R ↦ Nat.log 2 (nthPrime j.val) = u)
   have hmaps : Set.MapsTo Fin.val (F : Set (Fin R))
       (Finset.range (Nat.primeCounting (2 ^ (u + 1))) : Set ℕ) := by
     intro j hj
     simp only [F, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hj
-    have hlt_pow : nthPrime j.1 < 2 ^ (u + 1) := by
+    have hlt_pow : nthPrime j.val < 2 ^ (u + 1) := by
       rw [← hj]
       exact Nat.lt_pow_succ_log_self one_lt_two _
-    have hlt_pc : j.1 < Nat.primeCounting (2 ^ (u + 1)) :=
+    have hlt_pc : j.val < Nat.primeCounting (2 ^ (u + 1)) :=
       nthPrime_le_iff_lt_primeCounting.mp hlt_pow.le
     exact Finset.mem_coe.mpr (Finset.mem_range.mpr hlt_pc)
   have hcard : F.card ≤ Nat.primeCounting (2 ^ (u + 1)) := by
@@ -98,7 +104,7 @@ private lemma list_ofFn_count_eq_card_filter {d : ℕ} (f : Fin d → ℕ) (u : 
     simp only [beq_iff_eq]
 
 private lemma list_ofFn_concat_eq_of_length {d : ℕ} (l : List ℕ) (hl : l.length = d + 1) :
-    List.ofFn (fun i : Fin d ↦ l[i.1]'(by omega)) ++ [l[d]'(by omega)] = l := by
+    List.ofFn (fun i : Fin d ↦ l[i.val]'(by omega)) ++ [l[d]'(by omega)] = l := by
   refine List.ext_getElem (by simp [hl]) fun k hk1 hk2 ↦ ?_
   by_cases hkd : k < d
   · rw [List.getElem_append_left (by simp [hkd]), List.getElem_ofFn]
@@ -115,25 +121,25 @@ private lemma dyadic_shell_prod_le {R d a : ℕ} {C_P : ℝ}
         C_P * ((2 : ℝ) ^ u / (u : ℝ)))
     (s : Fin d → ℕ) (hs1 : ∀ i, 1 ≤ s i) (hs_le : ∀ i, s i ≤ a) :
     let g : ℕ → ℝ := fun u ↦ √(C_P * ((2 : ℝ) ^ u / (u : ℝ)))
-    let F := fun b : Fin a ↦ Finset.univ.filter (fun j : Fin R ↦ dyadicLevel j = b.1 + 1)
-    let E := fun b : Fin a ↦ (Finset.univ.filter fun i : Fin d ↦ s i = b.1 + 1).card
+    let F := fun b : Fin a ↦ Finset.univ.filter (fun j : Fin R ↦ dyadicLevel j = b.val + 1)
+    let E := fun b : Fin a ↦ (Finset.univ.filter fun i : Fin d ↦ s i = b.val + 1).card
     ∏ b : Fin a, √((F b).card : ℝ) ^ E b ≤ ∏ i : Fin d, g (s i) := by
   intro g F E
-  have hstep1 : ∏ b : Fin a, √((F b).card : ℝ) ^ E b ≤ ∏ b : Fin a, g (b.1 + 1) ^ E b := by
+  have hstep1 : ∏ b : Fin a, √((F b).card : ℝ) ^ E b ≤ ∏ b : Fin a, g (b.val + 1) ^ E b := by
     refine Finset.prod_le_prod₀ (fun _ _ ↦ pow_nonneg (Real.sqrt_nonneg _) _) fun b _ ↦ ?_
     exact pow_le_pow_left₀ (Real.sqrt_nonneg _)
-      (Real.sqrt_le_sqrt (hF_card (b.1 + 1) (by omega))) _
+      (Real.sqrt_le_sqrt (hF_card (b.val + 1) (by omega))) _
   let map_i (i : Fin d) : Fin a := ⟨s i - 1, by have := hs1 i; have := hs_le i; omega⟩
-  have hstep2 : ∏ b : Fin a, g (b.1 + 1) ^ E b = ∏ i : Fin d, g (s i) := by
+  have hstep2 : ∏ b : Fin a, g (b.val + 1) ^ E b = ∏ i : Fin d, g (s i) := by
     rw [← Finset.prod_fiberwise_of_maps_to (g := map_i) (t := Finset.univ)
       (fun _ _ ↦ Finset.mem_univ _)]
     refine Finset.prod_congr rfl fun b _ ↦ ?_
     have hfilt : Finset.univ.filter (fun i : Fin d ↦ map_i i = b) =
-        Finset.univ.filter (fun i : Fin d ↦ s i = b.1 + 1) := by
+        Finset.univ.filter (fun i : Fin d ↦ s i = b.val + 1) := by
       ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, map_i, Fin.ext_iff]
       have := hs1 i; omega
     have hcongr : ∏ i ∈ Finset.univ.filter (fun i : Fin d ↦ map_i i = b), g (s i) =
-        ∏ _i ∈ Finset.univ.filter (fun i : Fin d ↦ map_i i = b), g (b.1 + 1) :=
+        ∏ _i ∈ Finset.univ.filter (fun i : Fin d ↦ map_i i = b), g (b.val + 1) :=
       Finset.prod_congr rfl fun i hi ↦ by
         rw [hfilt] at hi
         rw [(Finset.mem_filter.mp hi).2]
@@ -169,15 +175,15 @@ private lemma tuple_slice_gt_le {R m d : ℕ} (hdm : d + 1 = m) {K : ℕ} {C_P :
       Fin.castSucc ⟨dyadicLevel j - 1, by have := (hdl_bounds j).1; omega⟩
     else Fin.last a
   let eA : Fin (a + 1) → ℕ :=
-    Fin.lastCases 1 fun b : Fin a ↦ (Finset.univ.filter fun i : Fin d ↦ s i = b.1 + 1).card
+    Fin.lastCases 1 fun b : Fin a ↦ (Finset.univ.filter fun i : Fin d ↦ s i = b.val + 1).card
   let map_i_A (i : Fin d) : Fin a :=
     ⟨s i - 1, by have := (hs_mem i).1; have := hs_le_a i; omega⟩
   have hF_A_eq : ∀ b : Fin a, Finset.univ.filter (fun j : Fin R ↦ ℓA j = Fin.castSucc b) =
-      Finset.univ.filter (fun j : Fin R ↦ dyadicLevel j = b.1 + 1) := fun b ↦ by
+      Finset.univ.filter (fun j : Fin R ↦ dyadicLevel j = b.val + 1) := fun b ↦ by
     ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, ℓA]
     split_ifs with hle
     · simp only [Fin.ext_iff, Fin.val_castSucc]; have := (hdl_bounds j).1; omega
-    · have hb_lt : b.1 < a := b.isLt
+    · have hb_lt : b.val < a := b.isLt
       exact iff_of_false (Fin.castSucc_ne_last b).symm (by omega)
   have hcard_sum_A : ∑ b : Fin a, eA (Fin.castSucc b) = d := by
     have hfib := Finset.card_eq_sum_card_fiberwise (f := map_i_A) (s := Finset.univ)
@@ -194,7 +200,7 @@ private lemma tuple_slice_gt_le {R m d : ℕ} (hdm : d + 1 = m) {K : ℕ} {C_P :
     obtain ⟨hsum_abs, hcnt⟩ := hα_props α hαS
     have hcast_deg : ∀ b : Fin a, blockDeg ℓA α (Fin.castSucc b) = eA (Fin.castSucc b) :=
       fun b ↦ by
-        rw [blockDeg_def, hF_A_eq b, ← hlm_count, hcnt (b.1 + 1), htu]
+        rw [blockDeg_def, hF_A_eq b, ← hlm_count, hcnt (b.val + 1), htu]
         simp only [eA, Fin.lastCases_castSucc]
         rw [ite_eq_right_iff.mpr (fun h ↦ absurd h (by omega)), add_zero]
     rw [Finset.mem_filter]
@@ -216,8 +222,8 @@ private lemma tuple_slice_gt_le {R m d : ℕ} (hdm : d + 1 = m) {K : ℕ} {C_P :
     have heq : (∏ b : Fin a, √((Finset.univ.filter
         (fun j : Fin R ↦ ℓA j = Fin.castSucc b)).card : ℝ) ^ eA (Fin.castSucc b)) =
         ∏ b : Fin a, √((Finset.univ.filter
-          (fun j : Fin R ↦ dyadicLevel j = b.1 + 1)).card : ℝ) ^
-          (Finset.univ.filter fun i : Fin d ↦ s i = b.1 + 1).card := by
+          (fun j : Fin R ↦ dyadicLevel j = b.val + 1)).card : ℝ) ^
+          (Finset.univ.filter fun i : Fin d ↦ s i = b.val + 1).card := by
       refine Finset.prod_congr rfl fun b _ ↦ ?_
       rw [hF_A_eq b]; simp only [eA, Fin.lastCases_castSucc]
     rw [heq]
@@ -266,7 +272,7 @@ private lemma tuple_slice_eq_le {R m d : ℕ} (hdm : d + 1 = m) {K : ℕ} {C_P :
   let map_i_B (i : Fin d) : Fin (B_eq + 1) :=
     ⟨s i - 1, by have := (hs_mem i).1; have := hs_le_a i; omega⟩
   have hcard_sum_B :
-      (∑ b : Fin B_eq, (Finset.univ.filter fun i : Fin d ↦ s i = b.1 + 1).card) + c_top = d := by
+      (∑ b : Fin B_eq, (Finset.univ.filter fun i : Fin d ↦ s i = b.val + 1).card) + c_top = d := by
     have hfib := Finset.card_eq_sum_card_fiberwise (f := map_i_B) (s := Finset.univ)
       (t := Finset.univ) (fun _ _ ↦ Finset.mem_univ _)
     rw [Finset.card_univ, Fintype.card_fin] at hfib
@@ -299,7 +305,7 @@ private lemma tuple_slice_eq_le {R m d : ℕ} (hdm : d + 1 = m) {K : ℕ} {C_P :
   let eC : Fin ((B_eq + 1) + 1) → ℕ :=
     Fin.lastCases (c_top + 1)
       (Fin.lastCases 0 fun b : Fin B_eq ↦
-        (Finset.univ.filter fun i : Fin d ↦ s i = b.1 + 1).card)
+        (Finset.univ.filter fun i : Fin d ↦ s i = b.val + 1).card)
   have hH_C_eq : Finset.univ.filter (fun j : Fin R ↦ ℓC j = Fin.last (B_eq + 1)) =
       Finset.univ.filter (fun j : Fin R ↦ dyadicLevel j = a) := by
     ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, ℓC]
@@ -309,11 +315,11 @@ private lemma tuple_slice_eq_le {R m d : ℕ} (hdm : d + 1 = m) {K : ℕ} {C_P :
     · exact iff_of_false (Fin.castSucc_ne_last _) h2
   have hF_C_eq : ∀ b : Fin B_eq, Finset.univ.filter
       (fun j : Fin R ↦ ℓC j = Fin.castSucc (Fin.castSucc b)) =
-      Finset.univ.filter (fun j : Fin R ↦ dyadicLevel j = b.1 + 1) := fun b ↦ by
+      Finset.univ.filter (fun j : Fin R ↦ dyadicLevel j = b.val + 1) := fun b ↦ by
     ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, ℓC]
     split_ifs with h1 h2
     · simp only [Fin.ext_iff, Fin.val_castSucc]
-      have := (hdl_bounds j).1; have hb_lt : b.1 < B_eq := b.isLt; omega
+      have := (hdl_bounds j).1; have hb_lt : b.val < B_eq := b.isLt; omega
     · exact iff_of_false (Fin.castSucc_ne_last _).symm (by have := b.isLt; omega)
     · exact iff_of_false (fun h ↦ Fin.castSucc_ne_last b (Fin.castSucc_inj.mp h).symm)
         (by have := b.isLt; omega)
@@ -334,9 +340,9 @@ private lemma tuple_slice_eq_le {R m d : ℕ} (hdm : d + 1 = m) {K : ℕ} {C_P :
       · exact absurd hj'.symm (Fin.castSucc_ne_last _)
       · omega
     · intro b
-      rw [blockDeg_def, hF_C_eq b, ← hlm_count, hcnt (b.1 + 1), htu, htop_eq]
+      rw [blockDeg_def, hF_C_eq b, ← hlm_count, hcnt (b.val + 1), htu, htop_eq]
       simp only [eC, Fin.lastCases_castSucc]
-      have hb_lt : b.1 < B_eq := b.isLt
+      have hb_lt : b.val < B_eq := b.isLt
       rw [ite_eq_right_iff.mpr (fun h ↦ absurd h (by omega)), add_zero]
   have hbdC := sum_norm_blockFilter_le ℓC eC (by simp [eC]) S hS_nn c hM htorus
   dsimp only at hbdC
@@ -351,37 +357,38 @@ private lemma tuple_slice_eq_le {R m d : ℕ} (hdm : d + 1 = m) {K : ℕ} {C_P :
   have hFC_le : ∏ x : Fin (B_eq + 1),
       √((Finset.univ.filter (fun j : Fin R ↦ ℓC j = Fin.castSucc x)).card : ℝ) ^
         eC (Fin.castSucc x) ≤
-      ∏ b : Fin B_eq, g (b.1 + 1) ^ (Finset.univ.filter fun i : Fin d ↦ s i = b.1 + 1).card := by
+      ∏ b : Fin B_eq, g (b.val + 1) ^ (Finset.univ.filter fun i : Fin d ↦ s i =
+          b.val + 1).card := by
     rw [Fin.prod_univ_castSucc]
     have hlast0 : eC (Fin.castSucc (Fin.last B_eq)) = 0 := by simp [eC]
     rw [hlast0, pow_zero, mul_one]
     refine Finset.prod_le_prod₀ (fun _ _ ↦ pow_nonneg (Real.sqrt_nonneg _) _) fun b _ ↦ ?_
     simp only [eC, Fin.lastCases_castSucc, hF_C_eq b]
     exact pow_le_pow_left₀ (Real.sqrt_nonneg _)
-      (Real.sqrt_le_sqrt (hF_card (b.1 + 1) (by omega))) _
-  have hprod_all_C : (∏ b : Fin B_eq, g (b.1 + 1) ^
-        (Finset.univ.filter fun i : Fin d ↦ s i = b.1 + 1).card) * g a ^ c_top =
+      (Real.sqrt_le_sqrt (hF_card (b.val + 1) (by omega))) _
+  have hprod_all_C : (∏ b : Fin B_eq, g (b.val + 1) ^
+        (Finset.univ.filter fun i : Fin d ↦ s i = b.val + 1).card) * g a ^ c_top =
       ∏ i : Fin d, g (s i) := by
-    have heq2 : (∏ b : Fin (B_eq + 1), g (b.1 + 1) ^
-          (Finset.univ.filter fun i : Fin d ↦ s i = b.1 + 1).card) =
+    have heq2 : (∏ b : Fin (B_eq + 1), g (b.val + 1) ^
+          (Finset.univ.filter fun i : Fin d ↦ s i = b.val + 1).card) =
         ∏ i : Fin d, g (s i) := by
       rw [← Finset.prod_fiberwise_of_maps_to (g := map_i_B) (t := Finset.univ)
         (fun _ _ ↦ Finset.mem_univ _)]
       refine Finset.prod_congr rfl fun b _ ↦ ?_
       have hfilt : Finset.univ.filter (fun i : Fin d ↦ map_i_B i = b) =
-          Finset.univ.filter (fun i : Fin d ↦ s i = b.1 + 1) := by
+          Finset.univ.filter (fun i : Fin d ↦ s i = b.val + 1) := by
         ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, map_i_B, Fin.ext_iff]
         have := (hs_mem i).1; omega
       have hcongr : ∏ i ∈ Finset.univ.filter (fun i : Fin d ↦ map_i_B i = b), g (s i) =
-          ∏ _i ∈ Finset.univ.filter (fun i : Fin d ↦ map_i_B i = b), g (b.1 + 1) :=
+          ∏ _i ∈ Finset.univ.filter (fun i : Fin d ↦ map_i_B i = b), g (b.val + 1) :=
         Finset.prod_congr rfl fun i hi ↦ by
           rw [hfilt] at hi
           rw [(Finset.mem_filter.mp hi).2]
       rw [hcongr, Finset.prod_const, hfilt]
-    calc (∏ b : Fin B_eq, g (b.1 + 1) ^
-          (Finset.univ.filter fun i : Fin d ↦ s i = b.1 + 1).card) * g a ^ c_top
-        = ∏ b : Fin (B_eq + 1), g (b.1 + 1) ^
-            (Finset.univ.filter fun i : Fin d ↦ s i = b.1 + 1).card := by
+    calc (∏ b : Fin B_eq, g (b.val + 1) ^
+          (Finset.univ.filter fun i : Fin d ↦ s i = b.val + 1).card) * g a ^ c_top
+        = ∏ b : Fin (B_eq + 1), g (b.val + 1) ^
+            (Finset.univ.filter fun i : Fin d ↦ s i = b.val + 1).card := by
             rw [Fin.prod_univ_castSucc]
             simp only [Fin.val_castSucc, Fin.val_last]
             have ha_eq : B_eq + 1 = a := Nat.sub_add_cancel ha1
@@ -404,8 +411,8 @@ private lemma tuple_slice_eq_le {R m d : ℕ} (hdm : d + 1 = m) {K : ℕ} {C_P :
             √((Finset.univ.filter (fun j : Fin R ↦ ℓC j = Fin.castSucc x)).card : ℝ) ^
               eC (Fin.castSucc x)) * M := hcoeff_bd
     _ ≤ (64 * Real.exp 1) ^ m *
-          ((∏ b : Fin B_eq, g (b.1 + 1) ^
-            (Finset.univ.filter fun i : Fin d ↦ s i = b.1 + 1).card) * g a ^ c_top) * M := by
+          ((∏ b : Fin B_eq, g (b.val + 1) ^
+            (Finset.univ.filter fun i : Fin d ↦ s i = b.val + 1).card) * g a ^ c_top) * M := by
         rw [mul_comm (∏ b : Fin B_eq, _), mul_assoc ((64 * Real.exp 1) ^ m)]
         refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
           (mul_le_mul hHC_le hFC_le
@@ -437,7 +444,8 @@ private lemma tuple_slice_bound {R m d : ℕ} (hd1 : 1 ≤ d) (hdm : d + 1 = m) 
   intro g
   set a : ℕ := s ⟨d - 1, by omega⟩
   have ha1 : 1 ≤ a := (hs_mem ⟨d - 1, by omega⟩).1
-  have hs_le_a : ∀ i : Fin d, s i ≤ a := fun i ↦ hs_mono (Fin.le_def.mpr (Nat.le_sub_one_of_lt i.2))
+  have hs_le_a : ∀ i : Fin d, s i ≤ a :=
+      fun i ↦ hs_mono (Fin.le_def.mpr (Nat.le_sub_one_of_lt i.isLt))
   set S_s := S.filter (fun α ↦ tupleOf α = s)
   have hsplit_s : ∑ α ∈ S_s, ‖c α‖ =
       ∑ α ∈ S_s.filter (fun α ↦ a < topOf α), ‖c α‖ +
@@ -547,7 +555,7 @@ private lemma sum_tuple_main_le {m d K : ℕ} (hd1 : 1 ≤ d) (hdm : d + 1 = m) 
     fun s hs ↦ by
       obtain ⟨hs_mem, hs_mono, hs_sumK⟩ := hT_spec s (Finset.mem_filter.mp hs).1
       have hs_le : ∀ i : Fin d, s i ≤ s i_last := fun i ↦
-        hs_mono (Fin.le_def.mpr (Nat.le_sub_one_of_lt i.2))
+        hs_mono (Fin.le_def.mpr (Nat.le_sub_one_of_lt i.isLt))
       have hu_mem : uOf s ∈ U_box := Fintype.mem_piFinset.mpr fun i ↦
         Finset.mem_Icc.mpr ⟨Nat.zero_le _, (Nat.sub_le _ _).trans (hs_mem i_last).2⟩
       have hsum_add : (∑ i : Fin d, s i) + ∑ i : Fin d, uOf s i = d * s i_last := by
@@ -586,8 +594,8 @@ private lemma sum_tuple_main_le {m d K : ℕ} (hd1 : 1 ≤ d) (hdm : d + 1 = m) 
         have hu₁ := (Finset.mem_filter.mp hs₁).2
         have hu₂ := (Finset.mem_filter.mp hs₂).2
         ext i
-        have hle₁ : s₁ i ≤ s₁ i_last := hs₁_mono (Fin.le_def.mpr (Nat.le_sub_one_of_lt i.2))
-        have hle₂ : s₂ i ≤ s₂ i_last := hs₂_mono (Fin.le_def.mpr (Nat.le_sub_one_of_lt i.2))
+        have hle₁ : s₁ i ≤ s₁ i_last := hs₁_mono (Fin.le_def.mpr (Nat.le_sub_one_of_lt i.isLt))
+        have hle₂ : s₂ i ≤ s₂ i_last := hs₂_mono (Fin.le_def.mpr (Nat.le_sub_one_of_lt i.isLt))
         have hui₁ : s₁ i_last - s₁ i = u i := congrFun hu₁ i
         have hui₂ : s₂ i_last - s₂ i = u i := congrFun hu₂ i
         dsimp only at ha_eq; omega
@@ -750,7 +758,7 @@ private lemma sum_tuple_tail_le {m d K : ℕ} (hd1 : 1 ≤ d) (hdm : d + 1 = m) 
         split_ifs with hi
         · subst hi; exact le_rfl
         · have hle_last : (s i : ℝ) ≤ (s i_last : ℝ) := by
-            exact_mod_cast hs_mono (Fin.le_def.mpr (Nat.le_sub_one_of_lt i.2))
+            exact_mod_cast hs_mono (Fin.le_def.mpr (Nat.le_sub_one_of_lt i.isLt))
           linarith
       have hsum_point := Finset.sum_le_sum (s := Finset.univ) fun i _ ↦ hpoint i
       simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
@@ -927,7 +935,7 @@ private lemma homogeneous_sidon_upper_ge_two {m : ℕ} (hm : 2 ≤ m) :
       (Real.log x) ^ (((m : ℝ) - 1) / 2) := by positivity
   rw [PontryaginDual.sidonConstant_le_iff (by positivity)]
   intro p
-  set q : C(Fin R → Circle, ℂ) := p.1
+  set q : C(Fin R → Circle, ℂ) := p.val
   set M : ℝ := ‖p‖
   have hM : 0 ≤ M := norm_nonneg p
   let χOf : (Fin R → ℤ) → PontryaginDual (Fin R → Circle) :=
@@ -935,7 +943,7 @@ private lemma homogeneous_sidon_upper_ge_two {m : ℕ} (hm : 2 ≤ m) :
   let c : (Fin R → ℤ) → ℂ := fun α ↦ PontryaginDual.fourierCoeff q (χOf α)
   have hq_eq : q = ∑ γ ∈ PontryaginDual.torusSpectrum S,
       PontryaginDual.fourierCoeff q γ • PontryaginDual.toContinuousMap γ :=
-    PaperLib.PontryaginDual.eq_sum_fourierCoeff_of_mem_trigPolySubmodule p.2
+    PaperLib.PontryaginDual.eq_sum_fourierCoeff_of_mem_trigPolySubmodule p.property
   have hq_sum : q = ∑ α ∈ S, c α • PontryaginDual.toContinuousMap (χOf α) := by
     rw [hq_eq, PontryaginDual.torusSpectrum_def, Finset.sum_map]; rfl
   have hcoeff_lhs : ∑ γ ∈ PontryaginDual.torusSpectrum S,
@@ -944,12 +952,12 @@ private lemma homogeneous_sidon_upper_ge_two {m : ℕ} (hm : 2 ≤ m) :
     rw [PontryaginDual.torusSpectrum_def, Finset.sum_map]; rfl
   have hS_nn : ∀ α ∈ S, ∀ j : Fin R, 0 ≤ α j := fun α hα j ↦ by
     obtain ⟨n, _, rfl⟩ := Finset.mem_image.mp hα
-    rw [truncExpVec_apply]; exact primeExpFinsupp_nonneg n j.1
+    rw [truncExpVec_apply]; exact primeExpFinsupp_nonneg n j.val
   have htorus : ∀ z : Fin R → Circle,
       ‖∑ α ∈ S, c α * ∏ j : Fin R, (z j : ℂ) ^ (α j)‖ ≤ M := fun z ↦ by
     have hqz : q z = ∑ α ∈ S, c α * ∏ j : Fin R, (z j : ℂ) ^ (α j) := by
       conv_lhs => rw [hq_sum]
-      simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply,
+      simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply,
         PontryaginDual.toContinuousMap_apply, smul_eq_mul, χOf,
         PaperLib.PontryaginDual.piChar_apply, PontryaginDual.zpowHom_apply]
       refine Finset.sum_congr rfl fun α _ ↦ congrArg (c α * ·) ?_
@@ -957,11 +965,11 @@ private lemma homogeneous_sidon_upper_ge_two {m : ℕ} (hm : 2 ≤ m) :
       rw [map_prod]; exact Finset.prod_congr rfl fun j _ ↦ Circle.coe_zpow (z j) (α j)
     rw [← hqz]; exact q.norm_coe_le_norm z
   rw [hcoeff_lhs]
-  let dyadicLevel (j : Fin R) : ℕ := Nat.log 2 (nthPrime j.1)
+  let dyadicLevel (j : Fin R) : ℕ := Nat.log 2 (nthPrime j.val)
   have hdl_bounds : ∀ j : Fin R, 1 ≤ dyadicLevel j ∧ dyadicLevel j ≤ K := fun j ↦
-    ⟨(by decide : 1 = Nat.log 2 2).symm ▸ Nat.log_mono_right (two_le_nthPrime j.1),
+    ⟨(by decide : 1 = Nat.log 2 2).symm ▸ Nat.log_mono_right (two_le_nthPrime j.val),
       Nat.log_mono_right
-        (nthPrime_le_iff_lt_primeCounting.mpr (show j.1 < Nat.primeCounting ⌊x⌋₊ from j.2))⟩
+        (nthPrime_le_iff_lt_primeCounting.mpr (show j.val < Nat.primeCounting ⌊x⌋₊ from j.isLt))⟩
   let levelMultiset (α : Fin R → ℤ) : Multiset ℕ :=
     ∑ j : Fin R, Multiset.replicate (α j).natAbs (dyadicLevel j)
   have hlm_count : ∀ (α : Fin R → ℤ) (u : ℕ),
@@ -971,7 +979,7 @@ private lemma homogeneous_sidon_upper_ge_two {m : ℕ} (hm : 2 ≤ m) :
       simp only [levelMultiset, Multiset.count_sum', Multiset.count_replicate, Finset.sum_filter]
   let sortedLevels (α : Fin R → ℤ) : List ℕ := (levelMultiset α).sort (· ≤ ·)
   let tupleOf (α : Fin R → ℤ) (i : Fin d) : ℕ :=
-    if h : i.1 < (sortedLevels α).length then (sortedLevels α)[i.1] else 0
+    if h : i.val < (sortedLevels α).length then (sortedLevels α)[i.val] else 0
   let topOf (α : Fin R → ℤ) : ℕ :=
     if h : d < (sortedLevels α).length then (sortedLevels α)[d] else 0
   have hα_props : ∀ α ∈ S,
@@ -997,9 +1005,9 @@ private lemma homogeneous_sidon_upper_ge_two {m : ℕ} (hm : 2 ≤ m) :
               rw [← Finset.prod_pow_eq_pow_sum]
           _ = ∏ j : Fin R, (2 ^ dyadicLevel j) ^ (truncExpVec R n j).natAbs :=
               Finset.prod_congr rfl fun j _ ↦ pow_mul 2 _ _
-          _ ≤ ∏ j : Fin R, nthPrime j.1 ^ (truncExpVec R n j).natAbs :=
+          _ ≤ ∏ j : Fin R, nthPrime j.val ^ (truncExpVec R n j).natAbs :=
               Finset.prod_le_prod₀ (fun _ _ ↦ Nat.zero_le _) fun j _ ↦
-                Nat.pow_le_pow_left (Nat.pow_log_le_self 2 (prime_nthPrime j.1).ne_zero) _
+                Nat.pow_le_pow_left (Nat.pow_log_le_self 2 (prime_nthPrime j.val).ne_zero) _
           _ = n := by rw [← prodNthPrimePow_def, hn_eq]
           _ ≤ ⌊x⌋₊ := Nat.le_floor hnx
       have hlt := (Nat.pow_lt_pow_iff_right one_lt_two).mp
@@ -1013,7 +1021,7 @@ private lemma homogeneous_sidon_upper_ge_two {m : ℕ} (hm : 2 ≤ m) :
       have h1 := list_ofFn_concat_eq_of_length (sortedLevels (truncExpVec R n))
         (hlen.trans hdm.symm)
       have hfn : List.ofFn (tupleOf (truncExpVec R n)) =
-          List.ofFn (fun i : Fin d ↦ (sortedLevels (truncExpVec R n))[i.1]'(by omega)) :=
+          List.ofFn (fun i : Fin d ↦ (sortedLevels (truncExpVec R n))[i.val]'(by omega)) :=
         List.ext_getElem (by simp) fun k hk1 _ ↦ by
           simp only [List.length_ofFn] at hk1
           simp only [List.getElem_ofFn, tupleOf]
@@ -1030,19 +1038,19 @@ private lemma homogeneous_sidon_upper_ge_two {m : ℕ} (hm : 2 ≤ m) :
     have hmono : Monotone (tupleOf (truncExpVec R n)) := fun i₁ i₂ hi ↦ by
       rcases eq_or_lt_of_le hi with rfl | hlt
       · exact le_rfl
-      · have hi₁ : i₁.1 < (sortedLevels (truncExpVec R n)).length := by omega
-        have hi₂ : i₂.1 < (sortedLevels (truncExpVec R n)).length := by omega
-        change (if h : i₁.1 < (sortedLevels _).length then _ else 0) ≤
-          if h : i₂.1 < (sortedLevels _).length then _ else 0
+      · have hi₁ : i₁.val < (sortedLevels (truncExpVec R n)).length := by omega
+        have hi₂ : i₂.val < (sortedLevels (truncExpVec R n)).length := by omega
+        change (if h : i₁.val < (sortedLevels _).length then _ else 0) ≤
+          if h : i₂.val < (sortedLevels _).length then _ else 0
         split_ifs
-        exact List.pairwise_iff_getElem.mp hpw i₁.1 i₂.1 hi₁ hi₂ hlt
+        exact List.pairwise_iff_getElem.mp hpw i₁.val i₂.val hi₁ hi₂ hlt
     have hmem : ∀ i : Fin d, 1 ≤ tupleOf (truncExpVec R n) i ∧ tupleOf (truncExpVec R n) i ≤ K :=
       fun i ↦ by
-        have hi : i.1 < (sortedLevels (truncExpVec R n)).length := by omega
-        have hteq : tupleOf (truncExpVec R n) i = (sortedLevels (truncExpVec R n))[i.1]'hi := by
+        have hi : i.val < (sortedLevels (truncExpVec R n)).length := by omega
+        have hteq : tupleOf (truncExpVec R n) i = (sortedLevels (truncExpVec R n))[i.val]'hi := by
           dsimp only [tupleOf]; split_ifs; rfl
         rw [hteq]
-        have hmem_m : (sortedLevels (truncExpVec R n))[i.1]'hi ∈
+        have hmem_m : (sortedLevels (truncExpVec R n))[i.val]'hi ∈
             levelMultiset (truncExpVec R n) :=
           (Multiset.mem_sort (r := (· ≤ ·))).mp (List.getElem_mem hi)
         change _ ∈ ∑ j ∈ Finset.univ, Multiset.replicate _ (dyadicLevel j) at hmem_m

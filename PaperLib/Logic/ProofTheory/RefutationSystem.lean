@@ -58,6 +58,12 @@ are all `(A, R)`-refutable and `P'`-unprovable while `P' r.concl` holds.
   `ProofTheory.refutable_g3_bool_example`, `ProofTheory.not_refutable_g3_id_bool`: standalone
   right-implication invertibility and Ł-correctness benchmark on Kleene–Schütte $\mathrm{G3}$
   with positive and negative Boolean witnesses.
+
+## References
+
+* Joseph Vidal-Rosset, *A Proof in Coq that Core Logic is not Paraconsistent*, arXiv:2606.05953
+  (2026) (source licensed under CC BY 4.0); companion mechanization:
+  https://github.com/joseph-vidal-rosset/core_logic_is_not_paraconsistent.
 -/
 
 public section

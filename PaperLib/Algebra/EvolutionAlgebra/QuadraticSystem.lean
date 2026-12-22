@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Algebra.EvolutionAlgebra.Idempotent
 public import PaperLib.Algebra.EvolutionAlgebra.Support
+public import Mathlib.Basic.Complex.Basic
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
@@ -80,6 +81,11 @@ evolution algebras:
   real sharpness counterexamples, and the solvability conjecture for complex evolution algebras
   follow Xabier García-Martínez and Andrés Pérez-Rodríguez, *A note on complete evolution
   algebras* (2025).
+
+## References
+
+* Xabier García-Martínez, Andrés Pérez-Rodríguez, *A note on complete evolution algebras*,
+  arXiv:2512.12418 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -446,15 +452,16 @@ theorem exists_card_support_ge_two_sq_eq_mulVec {n : ℕ} {K : Type*} [Field K] 
     omega
   let Q := idempotentQuot A
   have hex_idem : ∀ x : S_fin, ∃ e : Q,
-      evalPoint A x.1 (hS_fin.mem_toFinset.mp x.2) e = 1 ∧
-        ∀ q : Q, q * e = evalPoint A x.1 (hS_fin.mem_toFinset.mp x.2) q • e := fun x ↦
-    exists_nakayama_idempotent_at A hdet x.1 (hS_fin.mem_toFinset.mp x.2)
-      (hsupp_le x.1 (hS_fin.mem_toFinset.mp x.2))
+      evalPoint A x.val (hS_fin.mem_toFinset.mp x.property) e = 1 ∧
+        ∀ q : Q, q * e = evalPoint A x.val (hS_fin.mem_toFinset.mp x.property) q • e := fun x ↦
+    exists_nakayama_idempotent_at A hdet x.val (hS_fin.mem_toFinset.mp x.property)
+      (hsupp_le x.val (hS_fin.mem_toFinset.mp x.property))
   let e : S_fin → Q := fun x ↦ Classical.choose (hex_idem x)
-  have he_one : ∀ x : S_fin, evalPoint A x.1 (hS_fin.mem_toFinset.mp x.2) (e x) = 1 := fun x ↦
+  have he_one : ∀ x : S_fin, evalPoint A x.val (hS_fin.mem_toFinset.mp x.property) (e x) = 1 :=
+      fun x ↦
     (Classical.choose_spec (hex_idem x)).1
   have he_mul : ∀ (x : S_fin) (q : Q),
-      q * e x = evalPoint A x.1 (hS_fin.mem_toFinset.mp x.2) q • e x := fun x ↦
+      q * e x = evalPoint A x.val (hS_fin.mem_toFinset.mp x.property) q • e x := fun x ↦
     (Classical.choose_spec (hex_idem x)).2
   let I_S : Ideal Q := Ideal.span (Set.range e)
   have hI_top : I_S = ⊤ := by

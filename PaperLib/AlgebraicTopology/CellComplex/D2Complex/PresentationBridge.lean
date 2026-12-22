@@ -64,6 +64,11 @@ algebraic relation module `PresentedGroup.RelationAbelianization R`:
   $\partial_2$ with $\iota_R$, and the cellular $2$-cycle criterion from relation-module identities.
 * `AlgebraicTopology.exists_nontrivial_presentationComplex_cwEulerChar`: concrete `[Nontrivial]`
   witness on the torus presentation $\langle a, b \mid [a, b] \rangle$ ($\chi = 0$).
+
+## References
+
+* Wajid Mannan, *Explicit generators for the relation module in the example of
+  Gruenberg-Linnell*, arXiv:2308.12930 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -258,10 +263,11 @@ private def liftedKernelLoop (γ : Path (WedgeSum.base fun _ : S ↦ (1 : Circle
   let y₀ := PresentationComplex.basepoint R
   let e₀ : UniversalCover y₀ := UniversalCover.basepointLift y₀
   let δ : Path y₀ y₀ := γ.map (PresentationComplex.incl R).continuous
-  let hδ0 : δ 0 = e₀.proj := δ.source.trans (UniversalCover.proj_basepointLift y₀).symm
-  let Γ : C(I, UniversalCover y₀) := (coverQuo R).isCoveringMap.liftPath δ e₀ hδ0
+  let hδ0 : δ.toContinuousMap 0 = e₀.proj :=
+    δ.source.trans (UniversalCover.proj_basepointLift y₀).symm
+  let Γ : C(I, UniversalCover y₀) := (coverQuo R).isCoveringMap.liftPath δ.toContinuousMap e₀ hδ0
   have hΓ_proj : ∀ t : I, (Γ t).proj = PresentationComplex.incl R (γ t) := fun t ↦
-    congr_fun ((coverQuo R).isCoveringMap.liftPath_lifts δ e₀ hδ0) t
+    congr_fun ((coverQuo R).isCoveringMap.liftPath_lifts δ.toContinuousMap e₀ hδ0) t
   have hδ_class : FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk δ) = 1 := by
     apply (PresentationComplex.fundamentalGroupMulEquiv R).injective
     rw [map_one, ← FundamentalGroup.map_fromPath (PresentationComplex.incl R) _ γ,
@@ -271,15 +277,15 @@ private def liftedKernelLoop (γ : Path (WedgeSum.base fun _ : S ↦ (1 : Circle
     have hmon : ((coverQuo R).isCoveringMap.monodromy (Path.Homotopic.Quotient.mk δ)
         (UniversalCover.basepointLift y₀) : UniversalCover y₀) = Γ 1 :=
       (coverQuo R).isCoveringMap.monodromy_eq_apply_one
-        ((coverQuo R).isCoveringMap.liftPath_lifts δ e₀ hδ0)
-        ((coverQuo R).isCoveringMap.liftPath_zero δ e₀ hδ0)
+        ((coverQuo R).isCoveringMap.liftPath_lifts δ.toContinuousMap e₀ hδ0)
+        ((coverQuo R).isCoveringMap.liftPath_zero δ.toContinuousMap e₀ hδ0)
     have hpath : (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk δ)).toPath =
         Path.Homotopic.Quotient.mk δ := rfl
     rw [← hmon, ← hpath, hδ_class, UniversalCover.monodromy_basepointLift, inv_one, one_smul]
   { toFun := fun t ↦ ⟨Γ t, mem_cover_skeletonLT_two_of_proj R
         (by rw [hΓ_proj t]; exact incl_mem_skeletonLT_two R (γ t))⟩
     continuous_toFun := Γ.continuous.subtype_mk _
-    source' := Subtype.ext ((coverQuo R).isCoveringMap.liftPath_zero δ e₀ hδ0)
+    source' := Subtype.ext ((coverQuo R).isCoveringMap.liftPath_zero δ.toContinuousMap e₀ hδ0)
     target' := Subtype.ext hΓ1 }
 
 private lemma coe_liftedKernelLoop_apply
@@ -290,7 +296,8 @@ private lemma coe_liftedKernelLoop_apply
         (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ))) = 1) (t : I) :
     ((liftedKernelLoop R γ hγ t : skeletonObj (coverSet R) 2) :
       UniversalCover (PresentationComplex.basepoint R)) =
-      (coverQuo R).isCoveringMap.liftPath (γ.map (PresentationComplex.incl R).continuous)
+      (coverQuo R).isCoveringMap.liftPath
+        (γ.map (PresentationComplex.incl R).continuous).toContinuousMap
         (UniversalCover.basepointLift (PresentationComplex.basepoint R))
         ((γ.map (PresentationComplex.incl R).continuous).source.trans
           (UniversalCover.proj_basepointLift (PresentationComplex.basepoint R)).symm) t := (rfl)
@@ -315,13 +322,15 @@ private lemma liftedKernelLoop_homotopic_of_homotopic
     F.map (PresentationComplex.incl R)
   let δ₁ := γ₁.map (PresentationComplex.incl R).continuous
   let δ₂ := γ₂.map (PresentationComplex.incl R).continuous
-  have hδ₁0 : δ₁ 0 = e₀.proj := δ₁.source.trans (UniversalCover.proj_basepointLift y₀).symm
-  have hδ₂0 : δ₂ 0 = e₀.proj := δ₂.source.trans (UniversalCover.proj_basepointLift y₀).symm
-  let f₀' := (coverQuo R).isCoveringMap.liftPath δ₁ e₀ hδ₁0
-  let f₁' := (coverQuo R).isCoveringMap.liftPath δ₂ e₀ hδ₂0
+  have hδ₁0 : δ₁.toContinuousMap 0 = e₀.proj :=
+    δ₁.source.trans (UniversalCover.proj_basepointLift y₀).symm
+  have hδ₂0 : δ₂.toContinuousMap 0 = e₀.proj :=
+    δ₂.source.trans (UniversalCover.proj_basepointLift y₀).symm
+  let f₀' := (coverQuo R).isCoveringMap.liftPath δ₁.toContinuousMap e₀ hδ₁0
+  let f₁' := (coverQuo R).isCoveringMap.liftPath δ₂.toContinuousMap e₀ hδ₂0
   have hF_0 : ∀ a : I, Fy (0, a) = (f₀' a).proj := fun a ↦
     (Fy.apply_zero a).trans
-      (congr_fun ((coverQuo R).isCoveringMap.liftPath_lifts δ₁ e₀ hδ₁0) a).symm
+      (congr_fun ((coverQuo R).isCoveringMap.liftPath_lifts δ₁.toContinuousMap e₀ hδ₁0) a).symm
   let Hmap : C(I × I, UniversalCover y₀) :=
     (coverQuo R).isCoveringMap.liftHomotopy Fy.toContinuousMap f₀' hF_0
   have hH_lifts : ∀ q : I × I, (Hmap q).proj = Fy q := fun q ↦
@@ -342,17 +351,18 @@ private lemma liftedKernelLoop_homotopic_of_homotopic
       (by fun_prop) f₁'.continuous ?_ (0 : I) ?_) t
     · funext a
       rw [Function.comp_apply, Function.comp_apply, hH_lifts, Fy.apply_one]
-      exact (congr_fun ((coverQuo R).isCoveringMap.liftPath_lifts δ₂ e₀ hδ₂0) a).symm
+      exact (congr_fun
+        ((coverQuo R).isCoveringMap.liftPath_lifts δ₂.toContinuousMap e₀ hδ₂0) a).symm
     · exact (hH_rel 1 0 (Or.inl rfl)).trans
-        (((coverQuo R).isCoveringMap.liftPath_zero δ₁ e₀ hδ₁0).trans
-          ((coverQuo R).isCoveringMap.liftPath_zero δ₂ e₀ hδ₂0).symm)
+        (((coverQuo R).isCoveringMap.liftPath_zero δ₁.toContinuousMap e₀ hδ₁0).trans
+          ((coverQuo R).isCoveringMap.liftPath_zero δ₂.toContinuousMap e₀ hδ₂0).symm)
   have hH_mem : ∀ q : I × I,
       Hmap q ∈ (skeletonLT (coverSet R) ((2 : ℕ) : ℕ∞) : Set (UniversalCover y₀)) := fun q ↦ by
     apply mem_cover_skeletonLT_two_of_proj R
     rw [hH_lifts q]
     exact incl_mem_skeletonLT_two R (F q)
   have hf₀_0 : f₀' 0 = (basepointLiftSkeleton R : UniversalCover y₀) :=
-    (coverQuo R).isCoveringMap.liftPath_zero δ₁ e₀ hδ₁0
+    (coverQuo R).isCoveringMap.liftPath_zero δ₁.toContinuousMap e₀ hδ₁0
   have hf₀_1 : f₀' 1 = (basepointLiftSkeleton R : UniversalCover y₀) :=
     congrArg Subtype.val (liftedKernelLoop R γ₁ hγ₁).target
   refine ⟨{
@@ -370,58 +380,58 @@ private lemma liftedKernelLoop_homotopic_of_homotopic
 
 private def kerToChainFun (x : (PresentedGroup.mk R).ker) :
     (cellularChainGroup (coverSet R) (ModuleCat.of ℤ ℤ) 1 : ModuleCat ℤ) :=
-  let γ := PresentationComplex.attachingLoop x.1
+  let γ := PresentationComplex.attachingLoop x.val
   have hγ : PresentedGroup.mk R
       (WedgeSum.circleFundamentalGroupMulEquiv S
         (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ))) = 1 := by
     rw [PresentationComplex.circleFundamentalGroupMulEquiv_attachingLoop]
-    exact x.2
+    exact x.property
   (skeletonPairπ (coverSet R) (ModuleCat.of ℤ ℤ) 1).hom
-    (HurewiczOne.H₁AddEquivHomology (skeletonObj (coverSet R) 2)
-      (HurewiczOne.loopClass (liftedKernelLoop R γ hγ)))
+    (HurewiczOne.H₁AddEquivHomology ℤ (skeletonObj (coverSet R) 2)
+      (HurewiczOne.loopClass ℤ (liftedKernelLoop R γ hγ)))
 
 private lemma kerToChainFun_eq_of_loop (x : (PresentedGroup.mk R).ker)
     (γ : Path (WedgeSum.base fun _ : S ↦ (1 : Circle))
       (WedgeSum.base fun _ : S ↦ (1 : Circle)))
     (hw : WedgeSum.circleFundamentalGroupMulEquiv S
-      (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ)) = x.1) :
+      (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ)) = x.val) :
     kerToChainFun R x =
       (skeletonPairπ (coverSet R) (ModuleCat.of ℤ ℤ) 1).hom
-        (HurewiczOne.H₁AddEquivHomology (skeletonObj (coverSet R) 2)
-          (HurewiczOne.loopClass
-            (liftedKernelLoop R γ (by rw [hw]; exact x.2)))) := by
+        (HurewiczOne.H₁AddEquivHomology ℤ (skeletonObj (coverSet R) 2)
+          (HurewiczOne.loopClass ℤ
+            (liftedKernelLoop R γ (by rw [hw]; exact x.property)))) := by
   have hfrom : FundamentalGroup.fromPath
-        (Path.Homotopic.Quotient.mk (PresentationComplex.attachingLoop x.1)) =
+        (Path.Homotopic.Quotient.mk (PresentationComplex.attachingLoop x.val)) =
       FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ) := by
     apply (WedgeSum.circleFundamentalGroupMulEquiv S).injective
     rw [PresentationComplex.circleFundamentalGroupMulEquiv_attachingLoop, hw]
-  have hq : Path.Homotopic.Quotient.mk (PresentationComplex.attachingLoop x.1) =
+  have hq : Path.Homotopic.Quotient.mk (PresentationComplex.attachingLoop x.val) =
       Path.Homotopic.Quotient.mk γ :=
     congrArg FundamentalGroup.toPath hfrom
-  have hhom : (PresentationComplex.attachingLoop x.1).Homotopic γ := Quotient.exact hq
+  have hhom : (PresentationComplex.attachingLoop x.val).Homotopic γ := Quotient.exact hq
   have hlift := liftedKernelLoop_homotopic_of_homotopic R hhom
-    (by rw [PresentationComplex.circleFundamentalGroupMulEquiv_attachingLoop]; exact x.2)
-  have hclass : HurewiczOne.loopClass
-      (liftedKernelLoop R (PresentationComplex.attachingLoop x.1) _) =
-      HurewiczOne.loopClass (liftedKernelLoop R γ (by rw [hw]; exact x.2)) :=
+    (by rw [PresentationComplex.circleFundamentalGroupMulEquiv_attachingLoop]; exact x.property)
+  have hclass : HurewiczOne.loopClass ℤ
+      (liftedKernelLoop R (PresentationComplex.attachingLoop x.val) _) =
+      HurewiczOne.loopClass ℤ (liftedKernelLoop R γ (by rw [hw]; exact x.property)) :=
     (HurewiczOne.loopClass_eq_iff _ _).2
-      (HurewiczOne.pathChain_sub_mem_boundaries₁_of_homotopy hlift.some)
+      (HurewiczOne.pathChain_sub_mem_boundaries₁_of_homotopy ℤ hlift.some)
   dsimp only [kerToChainFun]
   rw [hclass]
 
 private lemma kerToChainFun_mul (x₁ x₂ : (PresentedGroup.mk R).ker) :
     kerToChainFun R (x₁ * x₂) = kerToChainFun R x₁ + kerToChainFun R x₂ := by
-  let γ₁ := PresentationComplex.attachingLoop x₁.1
-  let γ₂ := PresentationComplex.attachingLoop x₂.1
+  let γ₁ := PresentationComplex.attachingLoop x₁.val
+  let γ₂ := PresentationComplex.attachingLoop x₂.val
   have hγ₁ : WedgeSum.circleFundamentalGroupMulEquiv S
-      (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ₁)) = x₁.1 :=
-    PresentationComplex.circleFundamentalGroupMulEquiv_attachingLoop x₁.1
+      (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ₁)) = x₁.val :=
+    PresentationComplex.circleFundamentalGroupMulEquiv_attachingLoop x₁.val
   have hγ₂ : WedgeSum.circleFundamentalGroupMulEquiv S
-      (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ₂)) = x₂.1 :=
-    PresentationComplex.circleFundamentalGroupMulEquiv_attachingLoop x₂.1
+      (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ₂)) = x₂.val :=
+    PresentationComplex.circleFundamentalGroupMulEquiv_attachingLoop x₂.val
   have hprod : WedgeSum.circleFundamentalGroupMulEquiv S
       (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (γ₂.trans γ₁))) =
-        (x₁ * x₂).1 := by
+        (x₁ * x₂).val := by
     have hmul : FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (γ₂.trans γ₁)) =
         FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ₁) *
           FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ₂) :=
@@ -429,9 +439,9 @@ private lemma kerToChainFun_mul (x₁ x₂ : (PresentedGroup.mk R).ker) :
     rw [hmul, map_mul, hγ₁, hγ₂]
     rfl
   rw [kerToChainFun_eq_of_loop R (x₁ * x₂) (γ₂.trans γ₁) hprod]
-  let l₁ := liftedKernelLoop R γ₁ (by rw [hγ₁]; exact x₁.2)
-  let l₂ := liftedKernelLoop R γ₂ (by rw [hγ₂]; exact x₂.2)
-  let l₁₂ := liftedKernelLoop R (γ₂.trans γ₁) (by rw [hprod]; exact (x₁ * x₂).2)
+  let l₁ := liftedKernelLoop R γ₁ (by rw [hγ₁]; exact x₁.property)
+  let l₂ := liftedKernelLoop R γ₂ (by rw [hγ₂]; exact x₂.property)
+  let l₁₂ := liftedKernelLoop R (γ₂.trans γ₁) (by rw [hprod]; exact (x₁ * x₂).property)
   have hl_eq : ∀ t : I, l₁₂ t = (l₂.trans l₁) t := by
     intro t
     apply Subtype.ext
@@ -440,22 +450,25 @@ private lemma kerToChainFun_mul (x₁ x₂ : (PresentedGroup.mk R).ker) :
     let δ₁ := γ₁.map (PresentationComplex.incl R).continuous
     let δ₂ := γ₂.map (PresentationComplex.incl R).continuous
     let δ₁₂ := (γ₂.trans γ₁).map (PresentationComplex.incl R).continuous
-    have hδ₁0 : δ₁ 0 = e₀.proj := δ₁.source.trans (UniversalCover.proj_basepointLift y₀).symm
-    have hδ₂0 : δ₂ 0 = e₀.proj := δ₂.source.trans (UniversalCover.proj_basepointLift y₀).symm
-    have hδ₁₂0 : δ₁₂ 0 = e₀.proj := δ₁₂.source.trans (UniversalCover.proj_basepointLift y₀).symm
-    have htrans : ((l₂.trans l₁).map continuous_subtype_val : C(I, UniversalCover y₀)) =
-        (coverQuo R).isCoveringMap.liftPath δ₁₂ e₀ hδ₁₂0 := by
+    have hδ₁0 : δ₁.toContinuousMap 0 = e₀.proj :=
+      δ₁.source.trans (UniversalCover.proj_basepointLift y₀).symm
+    have hδ₂0 : δ₂.toContinuousMap 0 = e₀.proj :=
+      δ₂.source.trans (UniversalCover.proj_basepointLift y₀).symm
+    have hδ₁₂0 : δ₁₂.toContinuousMap 0 = e₀.proj :=
+      δ₁₂.source.trans (UniversalCover.proj_basepointLift y₀).symm
+    have htrans : ((l₂.trans l₁).map continuous_subtypeVal).toContinuousMap =
+        (coverQuo R).isCoveringMap.liftPath δ₁₂.toContinuousMap e₀ hδ₁₂0 := by
       rw [(coverQuo R).isCoveringMap.eq_liftPath_iff']
       refine ⟨?_, congrArg Subtype.val (l₂.trans l₁).source⟩
       ext s
-      simp only [Function.comp_apply, ContinuousMap.coe_ofClass, Path.map_coe, Path.trans_apply,
-        δ₁₂]
+      simp only [Function.comp_apply, Path.coe_toContinuousMap, Path.map_coe, Path.trans_apply, δ₁₂]
       split_ifs with hs
-      · exact congr_fun ((coverQuo R).isCoveringMap.liftPath_lifts δ₂ e₀ hδ₂0) _
-      · exact congr_fun ((coverQuo R).isCoveringMap.liftPath_lifts δ₁ e₀ hδ₁0) _
+      · exact congr_fun ((coverQuo R).isCoveringMap.liftPath_lifts δ₂.toContinuousMap e₀ hδ₂0) _
+      · exact congr_fun ((coverQuo R).isCoveringMap.liftPath_lifts δ₁.toContinuousMap e₀ hδ₁0) _
     exact (coe_liftedKernelLoop_apply R (γ₂.trans γ₁) _ t).trans
       (DFunLike.congr_fun htrans.symm t)
-  have hloop : HurewiczOne.loopClass l₁₂ = HurewiczOne.loopClass l₁ + HurewiczOne.loopClass l₂ := by
+  have hloop : HurewiczOne.loopClass ℤ l₁₂ =
+      HurewiczOne.loopClass ℤ l₁ + HurewiczOne.loopClass ℤ l₂ := by
     rw [HurewiczOne.loopClass_eq_of_apply_eq l₁₂ (l₂.trans l₁) hl_eq,
       HurewiczOne.loopClass_trans, add_comm]
   dsimp only [kerToChainFun, γ₁, γ₂]
@@ -463,11 +476,11 @@ private lemma kerToChainFun_mul (x₁ x₂ : (PresentedGroup.mk R).ker) :
   exact LinearMap.map_add (skeletonPairπ (coverSet R) (ModuleCat.of ℤ ℤ) 1).hom _ _
 
 private lemma loopClass_trans_trans_symm {Z : TopCat.{0}} {a b : Z} (p : Path a b) (l : Path b b) :
-    HurewiczOne.loopClass (p.trans (l.trans p.symm)) = HurewiczOne.loopClass l := by
+    HurewiczOne.loopClass ℤ (p.trans (l.trans p.symm)) = HurewiczOne.loopClass ℤ l := by
   refine (HurewiczOne.loopClass_eq_iff _ _).2 ?_
-  have h₁ := HurewiczOne.pathChain_add_sub_trans_mem_boundaries₁ p (l.trans p.symm)
-  have h₂ := HurewiczOne.pathChain_add_sub_trans_mem_boundaries₁ l p.symm
-  have h₃ := HurewiczOne.pathChain_add_symm_mem_boundaries₁ p
+  have h₁ := HurewiczOne.pathChain_add_sub_trans_mem_boundaries₁ ℤ p (l.trans p.symm)
+  have h₂ := HurewiczOne.pathChain_add_sub_trans_mem_boundaries₁ ℤ l p.symm
+  have h₃ := HurewiczOne.pathChain_add_symm_mem_boundaries₁ ℤ p
   have hmem := add_mem (sub_mem (neg_mem h₁) h₂) h₃
   convert hmem using 1
   abel
@@ -482,17 +495,17 @@ private lemma kerToChainFun_conj (v : FreeGroup S) (x : (PresentedGroup.mk R).ke
   let g : FundamentalGroup (PresentationComplex R) y₀ :=
     PresentationComplex.fundamentalGroupHom R (PresentedGroup.mk R v)
   let γ_v := PresentationComplex.attachingLoop v
-  let γ_x := PresentationComplex.attachingLoop x.1
+  let γ_x := PresentationComplex.attachingLoop x.val
   let γ_conj := γ_v.symm.trans (γ_x.trans γ_v)
   have hγ_v : WedgeSum.circleFundamentalGroupMulEquiv S
       (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ_v)) = v :=
     PresentationComplex.circleFundamentalGroupMulEquiv_attachingLoop v
   have hγ_x : WedgeSum.circleFundamentalGroupMulEquiv S
-      (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ_x)) = x.1 :=
-    PresentationComplex.circleFundamentalGroupMulEquiv_attachingLoop x.1
+      (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ_x)) = x.val :=
+    PresentationComplex.circleFundamentalGroupMulEquiv_attachingLoop x.val
   have hγ_conj : WedgeSum.circleFundamentalGroupMulEquiv S
       (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ_conj)) =
-        (MulAut.conjNormal v x).1 := by
+        (MulAut.conjNormal v x).val := by
     have hmul : FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ_conj) =
         (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ_v) *
           FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ_x)) *
@@ -522,24 +535,25 @@ private lemma kerToChainFun_conj (v : FreeGroup S) (x : (PresentedGroup.mk R).ke
         (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk δ_v))⁻¹ :=
       End.ext rfl
     rw [hsymm, h1]
-  have hδ_v0 : δ_v.symm 0 = e₀.proj :=
+  have hδ_v0 : δ_v.symm.toContinuousMap 0 = e₀.proj :=
     δ_v.symm.source.trans (UniversalCover.proj_basepointLift y₀).symm
-  let Γ_v : C(I, UniversalCover y₀) := (coverQuo R).isCoveringMap.liftPath δ_v.symm e₀ hδ_v0
+  let Γ_v : C(I, UniversalCover y₀) :=
+    (coverQuo R).isCoveringMap.liftPath δ_v.symm.toContinuousMap e₀ hδ_v0
   have hΓ_v_proj : ∀ t : I, (Γ_v t).proj = PresentationComplex.incl R (γ_v.symm t) := fun t ↦
-    congr_fun ((coverQuo R).isCoveringMap.liftPath_lifts δ_v.symm e₀ hδ_v0) t
+    congr_fun ((coverQuo R).isCoveringMap.liftPath_lifts δ_v.symm.toContinuousMap e₀ hδ_v0) t
   have hΓ_v1 : Γ_v 1 = g • e₀ := by
     have hmon : ((coverQuo R).isCoveringMap.monodromy (Path.Homotopic.Quotient.mk δ_v.symm)
         (UniversalCover.basepointLift y₀) : UniversalCover y₀) = Γ_v 1 :=
       (coverQuo R).isCoveringMap.monodromy_eq_apply_one
-        ((coverQuo R).isCoveringMap.liftPath_lifts δ_v.symm e₀ hδ_v0)
-        ((coverQuo R).isCoveringMap.liftPath_zero δ_v.symm e₀ hδ_v0)
+        ((coverQuo R).isCoveringMap.liftPath_lifts δ_v.symm.toContinuousMap e₀ hδ_v0)
+        ((coverQuo R).isCoveringMap.liftPath_zero δ_v.symm.toContinuousMap e₀ hδ_v0)
     have hpath : (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk δ_v.symm)).toPath =
         Path.Homotopic.Quotient.mk δ_v.symm := rfl
     rw [← hmon, ← hpath, hδ_v_class, UniversalCover.monodromy_basepointLift, inv_inv]
   let smulSkel : skeletonObj (coverSet R) 2 ⟶ skeletonObj (coverSet R) 2 :=
     skeletonMap (coverSet R) (coverSet R)
       (isCellular_preimageSMul (univ : Set (PresentationComplex R)) (coverQuo R) g) 2
-  have hsmul_val : ∀ q : skeletonObj (coverSet R) 2, (smulSkel q : UniversalCover y₀) = g • q.1 :=
+  have hsmul_val : ∀ q : skeletonObj (coverSet R) 2, (smulSkel q : UniversalCover y₀) = g • q.val :=
     fun q ↦ (congrArg Subtype.val (skeletonMap_apply (coverSet R) (coverSet R)
       (isCellular_preimageSMul (univ : Set (PresentationComplex R)) (coverQuo R) g) 2 q)).trans
       (coe_preimageSMul_apply (univ : Set (PresentationComplex R)) (coverQuo R) g _)
@@ -548,26 +562,27 @@ private lemma kerToChainFun_conj (v : FreeGroup S) (x : (PresentedGroup.mk R).ke
     { toFun := fun t ↦ ⟨Γ_v t, mem_cover_skeletonLT_two_of_proj R
           (by rw [hΓ_v_proj t]; exact incl_mem_skeletonLT_two R (γ_v.symm t))⟩
       continuous_toFun := Γ_v.continuous.subtype_mk _
-      source' := Subtype.ext ((coverQuo R).isCoveringMap.liftPath_zero δ_v.symm e₀ hδ_v0)
+      source' := Subtype.ext
+        ((coverQuo R).isCoveringMap.liftPath_zero δ_v.symm.toContinuousMap e₀ hδ_v0)
       target' := Subtype.ext (hΓ_v1.trans (hsmul_val (basepointLiftSkeleton R)).symm) }
-  let l_x := liftedKernelLoop R γ_x (by rw [hγ_x]; exact x.2)
+  let l_x := liftedKernelLoop R γ_x (by rw [hγ_x]; exact x.property)
   let l_gx : Path b_g b_g := l_x.map smulSkel.hom.continuous
-  let l_conj := liftedKernelLoop R γ_conj (by rw [hγ_conj]; exact (MulAut.conjNormal v x).2)
+  let l_conj := liftedKernelLoop R γ_conj (by rw [hγ_conj]; exact (MulAut.conjNormal v x).property)
   have hl_conj_eq : ∀ t : I, l_conj t = (p_v.trans (l_gx.trans p_v.symm)) t := by
     intro t
     apply Subtype.ext
     let δ_conj := γ_conj.map (PresentationComplex.incl R).continuous
-    have hδ_conj0 : δ_conj 0 = e₀.proj :=
+    have hδ_conj0 : δ_conj.toContinuousMap 0 = e₀.proj :=
       δ_conj.source.trans (UniversalCover.proj_basepointLift y₀).symm
     let δ_x := γ_x.map (PresentationComplex.incl R).continuous
-    have hδ_x0 : δ_x 0 = e₀.proj := δ_x.source.trans (UniversalCover.proj_basepointLift y₀).symm
-    have htrans : ((p_v.trans (l_gx.trans p_v.symm)).map continuous_subtype_val :
-          C(I, UniversalCover y₀)) =
-        (coverQuo R).isCoveringMap.liftPath δ_conj e₀ hδ_conj0 := by
+    have hδ_x0 : δ_x.toContinuousMap 0 = e₀.proj :=
+      δ_x.source.trans (UniversalCover.proj_basepointLift y₀).symm
+    have htrans : ((p_v.trans (l_gx.trans p_v.symm)).map continuous_subtypeVal).toContinuousMap =
+        (coverQuo R).isCoveringMap.liftPath δ_conj.toContinuousMap e₀ hδ_conj0 := by
       rw [(coverQuo R).isCoveringMap.eq_liftPath_iff']
       refine ⟨?_, congrArg Subtype.val (p_v.trans (l_gx.trans p_v.symm)).source⟩
       ext s
-      change ((p_v.trans (l_gx.trans p_v.symm)) s).1.proj = PresentationComplex.incl R (γ_conj s)
+      change ((p_v.trans (l_gx.trans p_v.symm)) s).val.proj = PresentationComplex.incl R (γ_conj s)
       dsimp only [γ_conj]
       rw [Path.trans_apply, Path.trans_apply]
       split_ifs with hs1
@@ -576,20 +591,21 @@ private lemma kerToChainFun_conj (v : FreeGroup S) (x : (PresentedGroup.mk R).ke
         split_ifs with hs2
         · change (smulSkel (l_x _) : UniversalCover y₀).proj = _
           rw [hsmul_val, UniversalCover.proj_smul]
-          exact congr_fun ((coverQuo R).isCoveringMap.liftPath_lifts δ_x e₀ hδ_x0) _
+          exact congr_fun ((coverQuo R).isCoveringMap.liftPath_lifts δ_x.toContinuousMap e₀ hδ_x0) _
         · generalize (⟨2 * (2 * (s : ℝ) - 1) - 1, _⟩ : I) = u
           change (Γ_v (unitInterval.symm u)).proj = PresentationComplex.incl R (γ_v u)
           rw [hΓ_v_proj]
           exact congrArg (PresentationComplex.incl R) (by simp [Path.symm_apply])
     exact (coe_liftedKernelLoop_apply R γ_conj _ t).trans (DFunLike.congr_fun htrans.symm t)
-  have hclass : HurewiczOne.loopClass l_conj = HurewiczOne.loopClass l_gx := by
+  have hclass : HurewiczOne.loopClass ℤ l_conj = HurewiczOne.loopClass ℤ l_gx := by
     rw [HurewiczOne.loopClass_eq_of_apply_eq l_conj _ hl_conj_eq, loopClass_trans_trans_symm]
   rw [show liftedKernelLoop R γ_conj _ = l_conj from rfl, hclass]
   have hnat_loop :
-      HurewiczOne.H₁AddEquivHomology (skeletonObj (coverSet R) 2) (HurewiczOne.loopClass l_gx) =
+      HurewiczOne.H₁AddEquivHomology ℤ (skeletonObj (coverSet R) 2)
+          (HurewiczOne.loopClass ℤ l_gx) =
         (HomologicalComplex.homologyMap ((singularChains ℤ).map smulSkel) 1).hom
-          (HurewiczOne.H₁AddEquivHomology (skeletonObj (coverSet R) 2)
-            (HurewiczOne.loopClass l_x)) :=
+          (HurewiczOne.H₁AddEquivHomology ℤ (skeletonObj (coverSet R) 2)
+            (HurewiczOne.loopClass ℤ l_x)) :=
     (HurewiczOne.homologyMap_H₁AddEquivHomology_loopClass smulSkel l_x).symm
   rw [hnat_loop]
   have hπ_mor := TopPair.singularHomologyπ_naturality
@@ -598,7 +614,7 @@ private lemma kerToChainFun_conj (v : FreeGroup S) (x : (PresentedGroup.mk R).ke
     (R := ModuleCat.of ℤ ℤ) 1
   rw [skeletonPairMap_fst] at hπ_mor
   have hπ := ConcreteCategory.congr_hom hπ_mor
-    (HurewiczOne.H₁AddEquivHomology (skeletonObj (coverSet R) 2) (HurewiczOne.loopClass l_x))
+    (HurewiczOne.H₁AddEquivHomology ℤ (skeletonObj (coverSet R) 2) (HurewiczOne.loopClass ℤ l_x))
   rw [cellularChainRepresentation_apply, cellularChainGroupMap_def]
   exact hπ
 
@@ -645,14 +661,16 @@ private def liftedRelatorSquarePkg (r : R) :
     { F : C(I × I, UniversalCover (PresentationComplex.basepoint R)) //
       F (1, 0) = UniversalCover.basepointLift (PresentationComplex.basepoint R) ∧
       ∀ q : I × I, (F q).proj =
-        TwoCellAttachment.cell (fun r : R ↦ PresentationComplex.attachingLoop r.1) r q } :=
+        TwoCellAttachment.cell (fun r : R ↦ PresentationComplex.attachingLoop r.val) r q } :=
   let y₀ := PresentationComplex.basepoint R
   let e₀ : UniversalCover y₀ := UniversalCover.basepointLift y₀
   let F_r : C(I × I, PresentationComplex R) :=
-    TwoCellAttachment.cell (fun r : R ↦ PresentationComplex.attachingLoop r.1) r
+    TwoCellAttachment.cell (fun r : R ↦ PresentationComplex.attachingLoop r.val) r
   let box : Set (ℝ × ℝ) := Set.Icc (0 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) 1
-  let toProd : C(box, I × I) := ⟨fun p ↦ (⟨p.1.1, p.2.1⟩, ⟨p.1.2, p.2.2⟩), by fun_prop⟩
-  let fromProd : C(I × I, box) := ⟨fun q ↦ ⟨(q.1.1, q.2.1), ⟨q.1.2, q.2.2⟩⟩, by fun_prop⟩
+  let toProd : C(box, I × I) :=
+      ⟨fun p ↦ (⟨p.val.1, p.property.1⟩, ⟨p.val.2, p.property.2⟩), by fun_prop⟩
+  let fromProd : C(I × I, box) :=
+      ⟨fun q ↦ ⟨(q.1.val, q.2.val), ⟨q.1.property, q.2.property⟩⟩, by fun_prop⟩
   let x10 : box := fromProd (1, 0)
   have h10 : e₀.proj = (F_r.comp toProd) x10 :=
     (UniversalCover.proj_basepointLift y₀).trans (TwoCellAttachment.cell_apply_one r 0).symm
@@ -662,17 +680,17 @@ private def liftedRelatorSquarePkg (r : R) :
 
 private def liftedRelatorSquare (r : R) :
     C(I × I, UniversalCover (PresentationComplex.basepoint R)) :=
-  (liftedRelatorSquarePkg R r).1
+  (liftedRelatorSquarePkg R r).val
 
 private lemma liftedRelatorSquare_one_zero (r : R) :
     liftedRelatorSquare R r (1, 0) =
       UniversalCover.basepointLift (PresentationComplex.basepoint R) :=
-  (liftedRelatorSquarePkg R r).2.1
+  (liftedRelatorSquarePkg R r).property.1
 
 private lemma proj_liftedRelatorSquare (r : R) (q : I × I) :
     (liftedRelatorSquare R r q).proj =
-      TwoCellAttachment.cell (fun r : R ↦ PresentationComplex.attachingLoop r.1) r q :=
-  (liftedRelatorSquarePkg R r).2.2 q
+      TwoCellAttachment.cell (fun r : R ↦ PresentationComplex.attachingLoop r.val) r q :=
+  (liftedRelatorSquarePkg R r).property.2 q
 
 private lemma liftedRelatorSquare_apply_one (r : R) (t : I) :
     liftedRelatorSquare R r (1, t) =
@@ -700,16 +718,17 @@ private lemma liftedRelatorSquare_target (r : R) (s : I) :
 
 private lemma liftedRelatorSquare_apply_zero (r : R) (t : I) :
     liftedRelatorSquare R r (0, t) =
-      ((liftedKernelLoop R (PresentationComplex.attachingLoop r.1) (by
+      ((liftedKernelLoop R (PresentationComplex.attachingLoop r.val) (by
           rw [PresentationComplex.circleFundamentalGroupMulEquiv_attachingLoop]
-          exact PresentedGroup.one_of_mem r.2) t : skeletonObj (coverSet R) 2) :
+          exact PresentedGroup.one_of_mem r.property) t : skeletonObj (coverSet R) 2) :
         UniversalCover (PresentationComplex.basepoint R)) := by
   let y₀ := PresentationComplex.basepoint R
   let e₀ : UniversalCover y₀ := UniversalCover.basepointLift y₀
-  let δ := (PresentationComplex.attachingLoop r.1).map (PresentationComplex.incl R).continuous
-  have hδ0 : δ 0 = e₀.proj := δ.source.trans (UniversalCover.proj_basepointLift y₀).symm
+  let δ := (PresentationComplex.attachingLoop r.val).map (PresentationComplex.incl R).continuous
+  have hδ0 : δ.toContinuousMap 0 = e₀.proj :=
+    δ.source.trans (UniversalCover.proj_basepointLift y₀).symm
   let g0 : C(I, UniversalCover y₀) := ⟨fun u ↦ liftedRelatorSquare R r (0, u), by fun_prop⟩
-  have hg0 : g0 = (coverQuo R).isCoveringMap.liftPath δ e₀ hδ0 := by
+  have hg0 : g0 = (coverQuo R).isCoveringMap.liftPath δ.toContinuousMap e₀ hδ0 := by
     rw [(coverQuo R).isCoveringMap.eq_liftPath_iff']
     refine ⟨?_, liftedRelatorSquare_source R r 0⟩
     ext u
@@ -756,7 +775,7 @@ private lemma map_liftedRelatorCell (r : R) (y : closedBall (0 : Fin 2 → ℝ) 
     have h1 : (map (C := coverSet R) 2 (liftedRelatorCell R r) w).proj =
         map 2 ((PresentationComplex.cellTwoEquiv R).symm r) w := by
       unfold liftedRelatorCell
-      exact apply_map_cellPreimageEquiv_symm _ (coverQuo R).isCoveringMap _ w.2
+      exact apply_map_cellPreimageEquiv_symm _ (coverQuo R).isCoveringMap _ w.property
     change (map (C := coverSet R) 2 (liftedRelatorCell R r) w).proj =
       (liftedRelatorSquare R r _).proj
     rw [h1, proj_liftedRelatorSquare, PresentationComplex.map_cellTwoEquiv_symm,
@@ -770,9 +789,9 @@ private lemma cellAttachingMap_liftedRelatorCell (r : R) :
     cellAttachingMap (C := coverSet R) (liftedRelatorCell R r) =
       universalBoundaryToCircle ≫
         TopCat.ofHom
-          (liftedKernelLoop R (PresentationComplex.attachingLoop r.1) (by
+          (liftedKernelLoop R (PresentationComplex.attachingLoop r.val) (by
             rw [PresentationComplex.circleFundamentalGroupMulEquiv_attachingLoop]
-            exact PresentedGroup.one_of_mem r.2)).toCircle := by
+            exact PresentedGroup.one_of_mem r.property)).toCircle := by
   refine ConcreteCategory.hom_ext _ _ fun z ↦ Subtype.ext ?_
   change (cellAttachingMap (C := coverSet R) (liftedRelatorCell R r) z :
     UniversalCover (PresentationComplex.basepoint R)) = _
@@ -784,7 +803,7 @@ private lemma cellAttachingMap_liftedRelatorCell (r : R) :
   dsimp only at hub
   change liftedRelatorSquare R r
       (Homeomorph.piFinTwo (fun _ ↦ I) (diskHomeomorphCube 2 (TopCat.diskBoundaryInclusion 2 z))) =
-    ((liftedKernelLoop R (PresentationComplex.attachingLoop r.1) _).toCircle
+    ((liftedKernelLoop R (PresentationComplex.attachingLoop r.val) _).toCircle
       (universalBoundaryToCircle z) : UniversalCover (PresentationComplex.basepoint R))
   rw [hub]
   generalize Homeomorph.piFinTwo (fun _ ↦ I)
@@ -810,14 +829,15 @@ private theorem exists_universalBoundaryCoeff :
         (coverQuo R).isCoveringMap.t2Space
       (cellularDifferential (coverSet R) (ModuleCat.of ℤ ℤ) 1).hom
           (cellularChainBasis (coverSet R) ℤ 2 (liftedRelatorCell R r)) =
-        c₀ • relAbToChainAdd R (PresentedGroup.RelationAbelianization.ofRelator r.2) := by
+        c₀ • relAbToChainAdd R (PresentedGroup.RelationAbelianization.ofRelator r.property) := by
   let sphGen : ((singularChains ℤ).obj (TopCat.diskBoundary.{0} 2)).homology 1 :=
     (reducedSingularHomologyι (ModuleCat.of ℤ ℤ) 1).app (TopCat.diskBoundary.{0} 2)
       ((reducedSingularHomologyTopCatSphereIso (ModuleCat.of ℤ ℤ) 1).inv 1)
   let u₀ : ((singularChains ℤ).obj (TopCat.of Circle)).homology 1 :=
     (SSet.homologyMap (TopCat.toSSet.map universalBoundaryToCircle) (ModuleCat.of ℤ ℤ) 1).hom sphGen
   let a₀ : Additive (Group.Abelianization (FundamentalGroup Circle (1 : Circle))) :=
-    (HurewiczOne.hurewiczHomologyAddEquiv (X := TopCat.of Circle) (1 : Circle)).symm u₀
+    (HurewiczOne.hurewiczHomologyAddEquiv (X := TopCat.of Circle) (1 : Circle)
+      (RingEquiv.refl ℤ)).symm u₀
   obtain ⟨g₀, hg₀⟩ := Quot.exists_rep a₀.toMul
   let c₀ : ℤ := Multiplicative.toAdd (Circle.fundamentalGroupMulEquiv (1 : Circle) g₀)
   have hg₀_eq : g₀ =
@@ -827,11 +847,12 @@ private theorem exists_universalBoundaryCoeff :
     change _ = Multiplicative.ofAdd (c₀ • (1 : ℤ))
     rw [zsmul_one]
     exact (ofAdd_toAdd _).symm
-  have hu₀ : u₀ = c₀ • HurewiczOne.H₁AddEquivHomology (TopCat.of Circle)
-      (HurewiczOne.loopClass Circle.expLoop) := by
-    have ha₀ : u₀ = HurewiczOne.hurewiczHomologyAddEquiv (X := TopCat.of Circle) (1 : Circle) a₀ :=
+  have hu₀ : u₀ = c₀ • HurewiczOne.H₁AddEquivHomology ℤ (TopCat.of Circle)
+      (HurewiczOne.loopClass ℤ Circle.expLoop) := by
+    have ha₀ : u₀ = HurewiczOne.hurewiczHomologyAddEquiv (X := TopCat.of Circle) (1 : Circle)
+        (RingEquiv.refl ℤ) a₀ :=
       ((HurewiczOne.hurewiczHomologyAddEquiv (X := TopCat.of Circle)
-        (1 : Circle)).apply_symm_apply u₀).symm
+        (1 : Circle) (RingEquiv.refl ℤ)).apply_symm_apply u₀).symm
     have ha₀_mul : a₀ = c₀ • Additive.ofMul
         (Group.Abelianization.of (FundamentalGroup.fromPath
           (Path.Homotopic.Quotient.mk Circle.expLoop))) := by
@@ -844,9 +865,9 @@ private theorem exists_universalBoundaryCoeff :
   let _ : CWComplex (coverSet R) := cwComplexPreimage _ (coverQuo R).isCoveringMap
   have _ : T2Space (UniversalCover (PresentationComplex.basepoint R)) :=
     (coverQuo R).isCoveringMap.t2Space
-  let l := liftedKernelLoop R (PresentationComplex.attachingLoop r.1) (by
+  let l := liftedKernelLoop R (PresentationComplex.attachingLoop r.val) (by
     rw [PresentationComplex.circleFundamentalGroupMulEquiv_attachingLoop]
-    exact PresentedGroup.one_of_mem r.2)
+    exact PresentedGroup.one_of_mem r.property)
   have hδ := skeletonPairδ_cellularChainBasis (coverSet R) ℤ 1 (liftedRelatorCell R r)
   have hdiff : (cellularDifferential (coverSet R) (ModuleCat.of ℤ ℤ) 1).hom
       (cellularChainBasis (coverSet R) ℤ 2 (liftedRelatorCell R r)) =
@@ -870,11 +891,11 @@ private theorem exists_universalBoundaryCoeff :
   rw [HurewiczOne.loopClass_eq_of_apply_eq _ l hexp_map]
   have hπ_zsmul :
       (skeletonPairπ (coverSet R) (ModuleCat.of ℤ ℤ) 1).hom
-        (c₀ • HurewiczOne.H₁AddEquivHomology (skeletonObj (coverSet R) 2)
-          (HurewiczOne.loopClass l)) =
+        (c₀ • HurewiczOne.H₁AddEquivHomology ℤ (skeletonObj (coverSet R) 2)
+          (HurewiczOne.loopClass ℤ l)) =
       c₀ • (skeletonPairπ (coverSet R) (ModuleCat.of ℤ ℤ) 1).hom
-        (HurewiczOne.H₁AddEquivHomology (skeletonObj (coverSet R) 2)
-          (HurewiczOne.loopClass l)) :=
+        (HurewiczOne.H₁AddEquivHomology ℤ (skeletonObj (coverSet R) 2)
+          (HurewiczOne.loopClass ℤ l)) :=
     map_zsmul (skeletonPairπ (coverSet R) (ModuleCat.of ℤ ℤ) 1).hom c₀ _
   exact hπ_zsmul.trans (by
     rw [PresentedGroup.RelationAbelianization.ofRelator_def, relAbToChainAdd_of]; rfl)
@@ -886,7 +907,8 @@ private theorem exists_universalBoundarySign :
         (coverQuo R).isCoveringMap.t2Space
       (cellularDifferential (coverSet R) (ModuleCat.of ℤ ℤ) 1).hom
           (cellularChainBasis (coverSet R) ℤ 2 (liftedRelatorCell R r)) =
-        (ε₀ : ℤ) • relAbToChainAdd R (PresentedGroup.RelationAbelianization.ofRelator r.2) := by
+        (ε₀ : ℤ) • relAbToChainAdd R
+            (PresentedGroup.RelationAbelianization.ofRelator r.property) := by
   obtain ⟨c₀, hc₀⟩ := exists_universalBoundaryCoeff
   let a₀ : FreeGroup PUnit.{1} := FreeGroup.of PUnit.unit
   let R₀ : Set (FreeGroup PUnit.{1}) := {a₀}
@@ -932,7 +954,7 @@ private theorem exists_universalBoundarySign :
         (p : UniversalCover (PresentationComplex.basepoint R₀)) ∈
           openCell (C := coverSet R₀) 0 i := by
       intro p
-      have hp := p.2
+      have hp := p.property
       simp only [SetLike.mem_coe, CWComplex.mem_skeletonLT_iff] at hp
       obtain ⟨m, hm, i', x, hx, hxp⟩ := hp
       have hm0 : m = 0 := by
@@ -962,7 +984,8 @@ private theorem exists_universalBoundarySign :
     have hsub_sing : Subsingleton
         (((singularChains ℤ).obj (TopCat.of (UniversalCover y₀))).homology 1) :=
       (HurewiczOne.hurewiczHomologyAddEquiv
-        (X := TopCat.of (UniversalCover y₀)) (UniversalCover.basepointLift y₀)).symm.subsingleton
+        (X := TopCat.of (UniversalCover y₀)) (UniversalCover.basepointLift y₀)
+        (RingEquiv.refl ℤ)).symm.subsingleton
     have hzero_sing : IsZero
         (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (ModuleCat.of ℤ ℤ)).obj
           (TopCat.of (UniversalCover y₀))) :=
@@ -1007,9 +1030,9 @@ private theorem exists_universalBoundarySign :
         (cellPreimageEquiv _ (coverQuo R₀).isCoveringMap 2 (liftedRelatorCell R₀ r₀)).1 := by
       apply (PresentationComplex.cellTwoEquiv R₀).injective; apply Subtype.ext
       have hc := ((PresentationComplex.cellTwoEquiv R₀)
-        (cellPreimageEquiv _ (coverQuo R₀).isCoveringMap 2 c).1).2
+        (cellPreimageEquiv _ (coverQuo R₀).isCoveringMap 2 c).1).property
       have hr := ((PresentationComplex.cellTwoEquiv R₀)
-        (cellPreimageEquiv _ (coverQuo R₀).isCoveringMap 2 (liftedRelatorCell R₀ r₀)).1).2
+        (cellPreimageEquiv _ (coverQuo R₀).isCoveringMap 2 (liftedRelatorCell R₀ r₀)).1).property
       rw [Set.mem_singleton_iff] at hc hr; exact hc.trans hr.symm
     rcases hc' : cellPreimageEquiv _ (coverQuo R₀).isCoveringMap 2 c with ⟨j, ej⟩
     rcases hr' : cellPreimageEquiv _ (coverQuo R₀).isCoveringMap 2 (liftedRelatorCell R₀ r₀) with
@@ -1021,7 +1044,7 @@ private theorem exists_universalBoundarySign :
   let m : ℤ := (cellularChainBasis (coverSet R₀) ℤ 2).repr v₂ (liftedRelatorCell R₀ r₀)
   have hv₂_eq : v₂ = m • cellularChainBasis (coverSet R₀) ℤ 2 (liftedRelatorCell R₀ r₀) := by
     apply (cellularChainBasis (coverSet R₀) ℤ 2).repr.injective; ext c
-    rw [huniq2 c, map_zsmul, Module.Basis.repr_self, Finsupp.smul_apply, Finsupp.single_eq_same,
+    rw [huniq2 c, map_zsmul, Module.Basis.repr_self, smul_apply, Finsupp.single_eq_same,
       smul_eq_mul, mul_one]
   have hd_eq : eqK1.hom.hom ((K.d 2 1).hom u₂) =
       (cellularDifferential (coverSet R₀) (ModuleCat.of ℤ ℤ) 1).hom v₂ := by
@@ -1039,9 +1062,9 @@ private theorem exists_universalBoundarySign :
       cellularChainBasis (coverSet R₀) ℤ 1 cLift1 := by rw [← hd_eq, hu₂, hb₁_eq]
   rw [hv₂_eq, map_zsmul, hc₀ R₀ r₀, smul_smul] at hu₂'
   let k : ℤ := (cellularChainBasis (coverSet R₀) ℤ 1).repr
-    (relAbToChainAdd R₀ (PresentedGroup.RelationAbelianization.ofRelator r₀.2)) cLift1
+    (relAbToChainAdd R₀ (PresentedGroup.RelationAbelianization.ofRelator r₀.property)) cLift1
   have hcoord := congrArg (fun v ↦ (cellularChainBasis (coverSet R₀) ℤ 1).repr v cLift1) hu₂'
-  rw [map_zsmul, Finsupp.smul_apply, smul_eq_mul, Module.Basis.repr_self,
+  rw [map_zsmul, smul_apply, smul_eq_mul, Module.Basis.repr_self,
     Finsupp.single_eq_same] at hcoord
   have hunit : IsUnit c₀ := IsUnit.of_mul_eq_one (m * k) (by linear_combination hcoord)
   exact ⟨hunit.unit, fun {S} R r ↦ by rw [IsUnit.unit_spec]; exact hc₀ R r⟩
@@ -1213,7 +1236,7 @@ theorem exists_presentationBoundarySign :
           (PresentationComplex.basepoint R') ℤ).d 2 1).hom
         (presentationTwoCellBasisElem R' r) =
       (ε₀ : ℤ) • presentationRelAbToC1 R'
-        (PresentedGroup.RelationAbelianization.ofRelator r.2) := by
+        (PresentedGroup.RelationAbelianization.ofRelator r.property) := by
   obtain ⟨ε₀, hε₀⟩ := exists_universalBoundarySign
   refine ⟨ε₀, fun {S'} R' r ↦ ?_⟩
   let _ : CWComplex (coverSet R') := cwComplexPreimage _ (coverQuo R').isCoveringMap
@@ -1248,7 +1271,7 @@ $\sum_{j \in s} \psi(u_j) \cdot \hat e_{r_j} \in C_2(\widetilde Y; \mathbb{Z})$ 
 $\ker(\partial_2)$. -/
 theorem presentationBoundary_linearCombination_eq_zero {ι : Type*} (s : Finset ι)
     (u : ι → MonoidAlgebra ℤ (PresentedGroup R)) (rel : ι → R)
-    (hrel : ∑ j ∈ s, u j • PresentedGroup.RelationAbelianization.ofRelator (rel j).2 = 0) :
+    (hrel : ∑ j ∈ s, u j • PresentedGroup.RelationAbelianization.ofRelator (rel j).property = 0) :
     let K := universalCoverCellularChainComplexRep (PresentationComplex R)
       (PresentationComplex.basepoint R) ℤ
     let ψ := MonoidAlgebra.mapDomainRingHom ℤ (PresentationComplex.fundamentalGroupHom R)
@@ -1261,7 +1284,7 @@ theorem presentationBoundary_linearCombination_eq_zero {ι : Type*} (s : Finset 
   have hterm : ∀ j ∈ s,
       (K.d 2 1).hom (((K.X 2).ρ.asAlgebraHom (ψ (u j))) (presentationTwoCellBasisElem R (rel j))) =
         presentationRelAbToC1 R
-          ((ε₀ : ℤ) • (u j • PresentedGroup.RelationAbelianization.ofRelator (rel j).2)) :=
+          ((ε₀ : ℤ) • (u j • PresentedGroup.RelationAbelianization.ofRelator (rel j).property)) :=
     fun j _ ↦ by
       rw [intertwiningMap_map_asAlgebraHom (K.d 2 1), hε₀ R (rel j), map_zsmul,
         ← presentationRelAbToC1_smul_alg R (u j), map_zsmul]

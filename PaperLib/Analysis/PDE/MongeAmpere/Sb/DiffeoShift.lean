@@ -1241,32 +1241,33 @@ theorem DomainShiftFamily.exists_diffQuot_holder_of_c1Alpha {m : ℕ}
         exact hI_hol s ⟨hs.1.le, hs.2⟩ x (subset_closure hx) y (subset_closure hy)
     simpa [sub_zero, abs_one, mul_one] using hle
   have hdense_cl : ∀ {t : Set (closure Ω)}, IsClosed t →
-      (∀ z : closure Ω, z.1 ∈ Ω → z ∈ t) → ∀ z : closure Ω, z ∈ t := fun hcl hsub z ↦
+      (∀ z : closure Ω, z.val ∈ Ω → z ∈ t) → ∀ z : closure Ω, z ∈ t := fun hcl hsub z ↦
     ((dense_open_in_closure Ω).closure_eq ▸
-      closure_minimal (s := {w : closure Ω | w.1 ∈ Ω}) hsub hcl) (mem_univ z)
+      closure_minimal (s := {w : closure Ω | w.val ∈ Ω}) hsub hcl) (mem_univ z)
   constructor
   · intro x hx
-    have hclosed : IsClosed {z : closure Ω | ‖h⁻¹ • (f (S.Ψ h z.1) - f z.1)‖ ≤ (C_S * M₁ : ℝ≥0)} :=
+    have hclosed : IsClosed {z : closure Ω | ‖h⁻¹ • (f (S.Ψ h z.val) - f z.val)‖ ≤
+        (C_S * M₁ : ℝ≥0)} :=
       isClosed_le (continuousOn_iff_continuous_domRestrict.1 hq_cont).norm continuous_const
-    exact hdense_cl hclosed (fun z hz ↦ hbdd_Ω z.1 hz) ⟨x, hx⟩
+    exact hdense_cl hclosed (fun z hz ↦ hbdd_Ω z.val hz) ⟨x, hx⟩
   · refine HolderOnWith.of_dist_le fun x hx y hy ↦ ?_
     have hstep1 : ∀ u ∈ Ω, ∀ v ∈ closure Ω,
         dist (h⁻¹ • (f (S.Ψ h u) - f u)) (h⁻¹ • (f (S.Ψ h v) - f v)) ≤
           ((C_S * (M₁ + K₁) : ℝ≥0) : ℝ) * dist u v ^ (α : ℝ) := fun u hu v hv ↦ by
       have hcl : IsClosed {z : closure Ω |
-          dist (h⁻¹ • (f (S.Ψ h u) - f u)) (h⁻¹ • (f (S.Ψ h z.1) - f z.1)) ≤
-            ((C_S * (M₁ + K₁) : ℝ≥0) : ℝ) * dist u z.1 ^ (α : ℝ)} :=
+          dist (h⁻¹ • (f (S.Ψ h u) - f u)) (h⁻¹ • (f (S.Ψ h z.val) - f z.val)) ≤
+            ((C_S * (M₁ + K₁) : ℝ≥0) : ℝ) * dist u z.val ^ (α : ℝ)} :=
         isClosed_le (continuous_const.dist (continuousOn_iff_continuous_domRestrict.1 hq_cont))
-          (continuous_const.mul ((continuous_const.dist continuous_subtype_val).rpow_const
+          (continuous_const.mul ((continuous_const.dist continuous_subtypeVal).rpow_const
             fun _ ↦ Or.inr (NNReal.coe_nonneg α)))
       exact hdense_cl hcl (fun z hz ↦ hhol_Ω.dist_le hu hz) ⟨v, hv⟩
     have hcl2 : IsClosed {z : closure Ω |
-        dist (h⁻¹ • (f (S.Ψ h z.1) - f z.1)) (h⁻¹ • (f (S.Ψ h y) - f y)) ≤
-          ((C_S * (M₁ + K₁) : ℝ≥0) : ℝ) * dist z.1 y ^ (α : ℝ)} :=
+        dist (h⁻¹ • (f (S.Ψ h z.val) - f z.val)) (h⁻¹ • (f (S.Ψ h y) - f y)) ≤
+          ((C_S * (M₁ + K₁) : ℝ≥0) : ℝ) * dist z.val y ^ (α : ℝ)} :=
       isClosed_le ((continuousOn_iff_continuous_domRestrict.1 hq_cont).dist continuous_const)
-        (continuous_const.mul ((continuous_subtype_val.dist continuous_const).rpow_const
+        (continuous_const.mul ((continuous_subtypeVal.dist continuous_const).rpow_const
           fun _ ↦ Or.inr (NNReal.coe_nonneg α)))
-    exact hdense_cl hcl2 (fun z hz ↦ hstep1 z.1 hz y hy) ⟨x, hx⟩
+    exact hdense_cl hcl2 (fun z hz ↦ hstep1 z.val hz y hy) ⟨x, hx⟩
 
 end UniformBounds
 

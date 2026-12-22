@@ -38,6 +38,11 @@ Foundational theory of general (possibly infinite) thick generalized quadrangles
   `Configuration.not_isGeneralizedQuadrangle_fanoCyclic`,
   `Configuration.not_isGeneralizedQuadrangle_gridTwo`: positive (`W(2)`) and negative (Fano
   plane, `2 × 2` grid) `[Nontrivial]` witnesses.
+
+## References
+
+* Koen Thas, *Infinite cyclic projective skew translation quadrangles do not exist*,
+  arXiv:2206.06812 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1253,8 +1258,8 @@ abbrev DerivedPlaneLine (x : P) : Type _ := { y : P // y ∈ perp L x }
 instance instMembershipDerivedPlane {x : P} :
     Membership (DerivedPlanePoint L x) (DerivedPlaneLine L x) where
   mem y p := match p with
-    | DerivedPlanePoint.ofLine l _ => y.1 ∈ l
-    | DerivedPlanePoint.ofHyperbolic S _ => y.1 ∈ S
+    | DerivedPlanePoint.ofLine l _ => y.val ∈ l
+    | DerivedPlanePoint.ofHyperbolic S _ => y.val ∈ S
 
 /-- A regular point `x : P` is *projective* if `Γ_x` admits a `ProjectivePlane` structure. -/
 def IsProjectivePoint (x : P) : Prop :=
@@ -1264,11 +1269,11 @@ end
 variable {P L : Type*} [Membership P L]
 
 @[simp] lemma mem_derivedPlane_ofLine {x : P} (l : L) (hl : x ∈ l) (y : DerivedPlaneLine L x) :
-    DerivedPlanePoint.ofLine l hl ∈ y ↔ y.1 ∈ l := Iff.rfl
+    DerivedPlanePoint.ofLine l hl ∈ y ↔ y.val ∈ l := Iff.rfl
 
 @[simp] lemma mem_derivedPlane_ofHyperbolic {x : P} (S : Set P)
     (hS : ∃ u : P, ¬ Collinear L x u ∧ S = setPerp L {u, x}) (y : DerivedPlaneLine L x) :
-    DerivedPlanePoint.ofHyperbolic S hS ∈ y ↔ y.1 ∈ S := Iff.rfl
+    DerivedPlanePoint.ofHyperbolic S hS ∈ y ↔ y.val ∈ S := Iff.rfl
 
 @[simp, grind =] lemma isProjectivePoint_iff {x : P} :
     IsProjectivePoint L x ↔ IsRegularPoint L x ∧
@@ -1299,7 +1304,7 @@ theorem IsRegularPoint.partialLinear_derivedPlane [IsGeneralizedQuadrangle P L] 
     by_cases hy : y₁ = y₂
     · exact Or.inr hy
     left
-    have hne : y₁.1 ≠ y₂.1 := fun h ↦ hy (Subtype.ext h)
+    have hne : y₁.val ≠ y₂.val := fun h ↦ hy (Subtype.ext h)
     cases p₁ with
     | ofLine l₁ hl₁ =>
       cases p₂ with
@@ -1314,8 +1319,8 @@ theorem IsRegularPoint.partialLinear_derivedPlane [IsGeneralizedQuadrangle P L] 
         exact hnc₁ ⟨l₂, hl₂, mem_of_collinear hne h₂₁ h₂₂ (h₁₁ u₁ (by simp)) (h₁₂ u₁ (by simp))⟩
       | ofHyperbolic S₂ hS₂ =>
         rcases hS₁ with ⟨u₁, hnc₁, rfl⟩; rcases hS₂ with ⟨u₂, hnc₂, rfl⟩
-        have hnc_y : ¬ Collinear L y₁.1 y₂.1 := fun ⟨l, hy₁l, hy₂l⟩ ↦
-          hnc₁ ⟨l, mem_of_collinear hne hy₁l hy₂l y₁.2 y₂.2,
+        have hnc_y : ¬ Collinear L y₁.val y₂.val := fun ⟨l, hy₁l, hy₂l⟩ ↦
+          hnc₁ ⟨l, mem_of_collinear hne hy₁l hy₂l y₁.property y₂.property,
             mem_of_collinear hne hy₁l hy₂l (h₁₁ u₁ (by simp)) (h₁₂ u₁ (by simp))⟩
         congr 1
         exact Set.Subset.antisymm

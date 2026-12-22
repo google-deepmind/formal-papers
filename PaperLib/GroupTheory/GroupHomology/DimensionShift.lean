@@ -766,7 +766,7 @@ abbrev threeSubgroup : Subgroup SymThree := alternatingGroup (Fin 3)
 
 private def finTwoEquivTwoSubgroup : Fin 2 ≃ twoSubgroup where
   toFun i := if i = 0 then ⟨1, Or.inl rfl⟩ else ⟨swapElem, Or.inr rfl⟩
-  invFun g := if g.1 = 1 then 0 else 1
+  invFun g := if g.val = 1 then 0 else 1
   left_inv i := by revert i; decide
   right_inv x := by
     rcases x with ⟨g, rfl | rfl⟩
@@ -889,7 +889,7 @@ theorem isZero_H1_zmodThreeRep : IsZero (H1 zmodThreeRep) := by
   | add u v hu hv => rw [hu, hv, add_zero]
 
 private def threeSubgroupToZModThree : threeSubgroup →* Multiplicative (ZMod 3) where
-  toFun g := if g.1 = 1 then 1 else if g.1 = cycleElem then Multiplicative.ofAdd 1
+  toFun g := if g.val = 1 then 1 else if g.val = cycleElem then Multiplicative.ofAdd 1
     else Multiplicative.ofAdd 2
   map_one' := rfl
   map_mul' a b := by revert a b; decide

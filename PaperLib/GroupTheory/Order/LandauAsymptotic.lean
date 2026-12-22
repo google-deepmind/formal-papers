@@ -7,10 +7,10 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Data.Nat.Factorization.Basic
 public import Mathlib.NumberTheory.PrimeCounting
-import PaperLib.NumberTheory.SelbergDelange.PrimePowerSums
 import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.NumberTheory.Chebyshev
+import Mathlib.NumberTheory.LSeries.WeakPNT
 
 /-!
 # Landau's Asymptotic Formula for Maximum Permutation Orders
@@ -20,11 +20,10 @@ symmetric group $S_n$ (`Equiv.Perm.landau`):
 $$
   \log g(n) \sim \sqrt{n \log n} \qquad (n \to \infty).
 $$
-All results are proved under standard Lean axioms using the prime number theorem bridges
-`ArithmeticFunction.theta_isEquivalent_id` and
-`ArithmeticFunction.primeCounting_floor_isEquivalent_div_log` from
-`PaperLib.NumberTheory.SelbergDelange.PrimePowerSums` together with Landau's partition-LCM
-characterization from `PaperLib.GroupTheory.Order.MinMax`.
+All results are proved under standard Lean axioms using the Mathlib prime number theorem
+`Chebyshev.tendsto_theta_div_atTop` and `Nat.isEquivalent_primeCounting`
+(`Mathlib.NumberTheory.LSeries.WeakPNT`) together with Landau's partition-LCM characterization
+from `PaperLib.GroupTheory.Order.MinMax`.
 
 ## Main declarations
 
@@ -38,6 +37,11 @@ characterization from `PaperLib.GroupTheory.Order.MinMax`.
   $\log g(n) / \sqrt{n \log n} \to 1$ as $n \to \infty$.
 - `Equiv.Perm.tendsto_log_landau_floor_div_sqrt_mul_log`:
   $\log g(\lfloor x \rfloor) / \sqrt{x \log x} \to 1$ as $x \to \infty$.
+
+## References
+
+* Manuel M. Aguilera, *On the Modern Structure of the Gauss-Landau Theorem*, arXiv:2506.15101
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -239,7 +243,7 @@ private lemma sum_le_prod_of_two_le {α : Type*} (s : Finset α) (f : α → ℕ
     have hih := ih hfs
     by_cases hs : s = ∅
     · subst hs; simp
-    · obtain ⟨b, hb⟩ := Finset.nonempty_iff_ne_empty.mpr hs
+    · obtain ⟨b, hb⟩ := Finset.ne_empty_iff_nonempty.mp hs
       have hprod_ge : 2 ≤ ∏ x ∈ s, f x := by
         have hfb : 2 ≤ f b := hfs b hb
         have hle : f b ≤ ∏ x ∈ s, f x :=
@@ -486,7 +490,7 @@ theorem sum_primesLE_isEquivalent :
   have hpi_nat :
       (fun N : ℕ ↦ (Nat.primeCounting N : ℝ)) ~[atTop]
         (fun N : ℕ ↦ (N : ℝ) / Real.log (N : ℝ)) := by
-    have hcomp := ArithmeticFunction.primeCounting_floor_isEquivalent_div_log.comp_tendsto
+    have hcomp := Nat.isEquivalent_primeCounting.comp_tendsto
       tendsto_natCast_atTop_atTop
     simpa [Function.comp_def, Nat.floor_natCast] using hcomp
   have hpi_tendsto :
@@ -771,12 +775,7 @@ private lemma eventually_log_landau_div_ge {ε : ℝ} (hε : 0 < ε) (hε2 : ε 
           rw [hy_sq]
           field_simp
   have htheta_ratio : Tendsto (fun n ↦ Chebyshev.theta (N n : ℝ) / y n) atTop (𝓝 c) := by
-    have hth : Tendsto (fun x : ℝ ↦ Chebyshev.theta x / x) atTop (𝓝 1) := by
-      refine (Asymptotics.isEquivalent_iff_tendsto_one ?_).mp
-        ArithmeticFunction.theta_isEquivalent_id
-      filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
-      exact ne_of_gt hx
-    have h1 := hth.comp (tendsto_natCast_atTop_atTop.comp hN_atTop)
+    have h1 := Chebyshev.tendsto_theta_div_atTop.comp (tendsto_natCast_atTop_atTop.comp hN_atTop)
     have hprod := h1.mul hN_div_y
     rw [one_mul] at hprod
     refine hprod.congr' ?_
@@ -966,13 +965,8 @@ private lemma eventually_log_landau_div_le {ε : ℝ} (hε : 0 < ε) :
         rw [hy_sq]
         field_simp
       _ = (Real.log (y n) / y n) * (n : ℝ) / y n := by field_simp
-  have hterm2 : Tendsto (fun n ↦ Chebyshev.theta (y n) / y n) atTop (𝓝 1) := by
-    have hth : Tendsto (fun x : ℝ ↦ Chebyshev.theta x / x) atTop (𝓝 1) := by
-      refine (Asymptotics.isEquivalent_iff_tendsto_one ?_).mp
-        ArithmeticFunction.theta_isEquivalent_id
-      filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
-      exact ne_of_gt hx
-    exact hth.comp hy_atTop
+  have hterm2 : Tendsto (fun n ↦ Chebyshev.theta (y n) / y n) atTop (𝓝 1) :=
+    Chebyshev.tendsto_theta_div_atTop.comp hy_atTop
   have hterm3 : Tendsto (fun n ↦ (Real.log (y n) / y n) *
       (∑ p ∈ Nat.primesLE ⌊y n⌋₊, (p : ℝ)) / y n) atTop (𝓝 (1 / 2)) := by
     let M : ℕ → ℕ := fun n ↦ ⌊y n⌋₊

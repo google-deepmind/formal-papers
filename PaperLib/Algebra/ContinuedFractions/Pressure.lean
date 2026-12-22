@@ -57,6 +57,12 @@ Thermodynamic formalism for symbolic subshifts of the classical Gauss continued-
   `GenContFract.tendsto_gaussContinuantSum`,
   `GenContFract.gaussSubsystemPressure_Icc_one_two_zero`,
   `GenContFract.gaussPressure_gaussGeomPotential_zero`
+
+## References
+
+* Mumtaz Hussain, Bixuan Li, Nikita Shulga, *A Hausdorff dimension analysis of sets with the
+  product of consecutive vs single partial quotients in continued fractions*, arXiv:2208.09091
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,8 +166,8 @@ theorem gaussWordSeq_def {n : ℕ} (w : Fin n → ℕ) (k : ℕ) :
   simp [gaussWordSeq_def]
 
 @[simp, grind =] theorem gaussWordSeq_succ {n : ℕ} (w : Fin n → ℕ) (i : Fin n) :
-    gaussWordSeq w (i.1 + 1) = w i := by
-  have h : 1 ≤ i.1 + 1 ∧ i.1 + 1 ≤ n := ⟨by omega, by omega⟩
+    gaussWordSeq w (i.val + 1) = w i := by
+  have h : 1 ≤ i.val + 1 ∧ i.val + 1 ≤ n := ⟨by omega, by omega⟩
   simp [gaussWordSeq_def, h]
 
 /-- On `{1, …, n}`, `gaussWordSeq w k` evaluates to `w ⟨k - 1, _⟩`. -/
@@ -242,9 +248,9 @@ theorem gaussWordParam_succ_last (n : ℕ) (w : Fin (n + 1) → ℕ) {x : ℝ}
     gaussWordParam (m + k) (Fin.append u v) x =
       gaussWordParam m u (gaussWordParam k v x) := by
   have huv : ∀ i : Fin (m + k), 1 ≤ Fin.append u v i := fun i ↦ by
-    rcases lt_or_ge i.1 m with hlt | hge
-    · rw [show i = Fin.castAdd k ⟨i.1, hlt⟩ from Fin.ext rfl, Fin.append_left]; exact hu _
-    · rw [show i = Fin.natAdd m ⟨i.1 - m, by omega⟩ by ext; simp; omega, Fin.append_right]
+    rcases lt_or_ge i.val m with hlt | hge
+    · rw [show i = Fin.castAdd k ⟨i.val, hlt⟩ from Fin.ext rfl, Fin.append_left]; exact hu _
+    · rw [show i = Fin.natAdd m ⟨i.val - m, by omega⟩ by ext; simp; omega, Fin.append_right]
       exact hv _
   rw [gaussWordParam_eq_foldr huv hx, gaussWordParam_eq_foldr hu (gaussWordParam_nonneg hv hx),
     gaussWordParam_eq_foldr hv hx, ← List.foldr_append]
@@ -518,23 +524,24 @@ theorem gaussCylinderVar_antitone (ψ : ℝ → ℝ) : Antitone (gaussCylinderVa
 /-- Level-`n` supremum partition sum `Z_n(A, ψ)` over `A^n` in `ℝ≥0∞`. -/
 noncomputable def gaussPartitionSum (A : Set ℕ) (ψ : ℝ → ℝ) (n : ℕ) : ℝ≥0∞ :=
   ∑' w : {u : Fin n → ℕ // ∀ i, u i ∈ A},
-    ⨆ x ∈ gaussSubshift A, ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ n (gaussWordParam n w.1 x)))
+    ⨆ x ∈ gaussSubshift A,
+      ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ n (gaussWordParam n w.val x)))
 
 theorem gaussPartitionSum_def (A : Set ℕ) (ψ : ℝ → ℝ) (n : ℕ) :
     gaussPartitionSum A ψ n =
       ∑' w : {u : Fin n → ℕ // ∀ i, u i ∈ A},
         ⨆ x ∈ gaussSubshift A,
-          ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ n (gaussWordParam n w.1 x))) := by rfl
+          ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ n (gaussWordParam n w.val x))) := by rfl
 
 /-- Level-`n` pointwise partition sum `Z_n(A, ψ, x₀)` evaluated at a base point `x₀ : ℝ`. -/
 noncomputable def gaussPointwisePartitionSum (A : Set ℕ) (ψ : ℝ → ℝ) (n : ℕ) (x₀ : ℝ) : ℝ≥0∞ :=
   ∑' w : {u : Fin n → ℕ // ∀ i, u i ∈ A},
-    ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ n (gaussWordParam n w.1 x₀)))
+    ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ n (gaussWordParam n w.val x₀)))
 
 theorem gaussPointwisePartitionSum_def (A : Set ℕ) (ψ : ℝ → ℝ) (n : ℕ) (x₀ : ℝ) :
     gaussPointwisePartitionSum A ψ n x₀ =
       ∑' w : {u : Fin n → ℕ // ∀ i, u i ∈ A},
-        ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ n (gaussWordParam n w.1 x₀))) := by rfl
+        ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ n (gaussWordParam n w.val x₀))) := by rfl
 
 /-- Guarded normalized logarithmic pressure ratio `n⁻¹ log Z` in `EReal`, sending `⊤` to `⊤` and
 `0` to `⊥`. -/
@@ -585,13 +592,13 @@ private lemma gaussPartitionSum_mono {A B : Set ℕ} (hAB : A ⊆ B) (ψ : ℝ �
     gaussPartitionSum A ψ n ≤ gaussPartitionSum B ψ n := by
   rw [gaussPartitionSum_def, gaussPartitionSum_def]
   let ι : {u : Fin n → ℕ // ∀ i, u i ∈ A} → {u : Fin n → ℕ // ∀ i, u i ∈ B} :=
-    fun w ↦ ⟨w.1, fun i ↦ hAB (w.2 i)⟩
+    fun w ↦ ⟨w.val, fun i ↦ hAB (w.property i)⟩
   have hinj : Injective ι := fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
   refine (tsum_le_tsum fun w ↦ iSup₂_le fun x hx ↦
     le_iSup₂_of_le x (gaussSubshift_mono hAB hx) le_rfl).trans
     (tsum_comp_le_tsum_of_injective hinj fun w : {u : Fin n → ℕ // ∀ i, u i ∈ B} ↦
       ⨆ x ∈ gaussSubshift B,
-        ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ n (gaussWordParam n w.1 x))))
+        ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ n (gaussWordParam n w.val x))))
 
 /-- Monotonicity of `gaussSubsystemPressure` in the digit alphabet `A`. -/
 theorem gaussSubsystemPressure_mono {A B : Set ℕ} (hAB : A ⊆ B) (ψ : ℝ → ℝ) :
@@ -621,20 +628,21 @@ private def wordZeroEquiv (A : Set ℕ) : {u : Fin 0 → ℕ // ∀ i, u i ∈ A
 private def wordAddEquiv (A : Set ℕ) (m k : ℕ) :
     {u : Fin m → ℕ // ∀ i, u i ∈ A} × {v : Fin k → ℕ // ∀ j, v j ∈ A} ≃
       {w : Fin (m + k) → ℕ // ∀ i, w i ∈ A} where
-  toFun p := ⟨Fin.append p.1.1 p.2.1, fun i ↦ by
-    rcases lt_or_ge i.1 m with hlt | hge
-    · rw [show i = Fin.castAdd k ⟨i.1, hlt⟩ from Fin.ext rfl, Fin.append_left]; exact p.1.2 _
-    · rw [show i = Fin.natAdd m ⟨i.1 - m, by omega⟩ by ext; simp; omega, Fin.append_right]
-      exact p.2.2 _⟩
-  invFun w := (⟨fun i ↦ w.1 (Fin.castAdd k i), fun _ ↦ w.2 _⟩,
-    ⟨fun j ↦ w.1 (Fin.natAdd m j), fun _ ↦ w.2 _⟩)
-  left_inv p := by ext i <;> [exact Fin.append_left p.1.1 p.2.1 i;
-    exact Fin.append_right p.1.1 p.2.1 i]
+  toFun p := ⟨Fin.append p.1.val p.2.val, fun i ↦ by
+    rcases lt_or_ge i.val m with hlt | hge
+    · rw [show i =
+      Fin.castAdd k ⟨i.val, hlt⟩ from Fin.ext rfl, Fin.append_left]; exact p.1.property _
+    · rw [show i = Fin.natAdd m ⟨i.val - m, by omega⟩ by ext; simp; omega, Fin.append_right]
+      exact p.2.property _⟩
+  invFun w := (⟨fun i ↦ w.val (Fin.castAdd k i), fun _ ↦ w.property _⟩,
+    ⟨fun j ↦ w.val (Fin.natAdd m j), fun _ ↦ w.property _⟩)
+  left_inv p := by ext i <;> [exact Fin.append_left p.1.val p.2.val i;
+    exact Fin.append_right p.1.val p.2.val i]
   right_inv w := by
     ext i; dsimp only
-    rcases lt_or_ge i.1 m with hlt | hge
-    · rw [show i = Fin.castAdd k ⟨i.1, hlt⟩ from Fin.ext rfl, Fin.append_left]
-    · rw [show i = Fin.natAdd m ⟨i.1 - m, by omega⟩ by ext; simp; omega, Fin.append_right]
+    rcases lt_or_ge i.val m with hlt | hge
+    · rw [show i = Fin.castAdd k ⟨i.val, hlt⟩ from Fin.ext rfl, Fin.append_left]
+    · rw [show i = Fin.natAdd m ⟨i.val - m, by omega⟩ by ext; simp; omega, Fin.append_right]
 
 private noncomputable def cumVar (ψ : ℝ → ℝ) (n : ℕ) : ℝ :=
   ∑ j ∈ Finset.range n, (gaussCylinderVar ψ (j + 1)).toReal
@@ -726,7 +734,7 @@ private lemma gaussPointwisePartitionSum_pos {A : Set ℕ} (hne : A.Nonempty) (�
   rw [gaussPointwisePartitionSum_def]
   exact (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).trans_le
     (le_tsum (fun w : {u : Fin n → ℕ // ∀ i, u i ∈ A} ↦
-      ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ n (gaussWordParam n w.1 x₀)))) w₀)
+      ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ n (gaussWordParam n w.val x₀)))) w₀)
 
 private lemma gaussPointwisePartitionSum_le {A : Set ℕ} (ψ : ℝ → ℝ) (n : ℕ) {x₀ : ℝ}
     (hx₀ : x₀ ∈ gaussSubshift A) :
@@ -743,7 +751,7 @@ private lemma gaussPartitionSum_le_mul_pointwise {A : Set ℕ} (hA : A ⊆ {k : 
   refine tsum_le_tsum fun w ↦ iSup₂_le fun x hx ↦ ?_
   rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
   refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr ?_)
-  have hdist := abs_gaussBirkhoffSum_sub_le_cumVar hvar1 (fun i ↦ hA (w.2 i))
+  have hdist := abs_gaussBirkhoffSum_sub_le_cumVar hvar1 (fun i ↦ hA (w.property i))
     (gaussSubshift_mono hA hx) (gaussSubshift_mono hA hx₀)
   linarith [(abs_le.mp hdist).2]
 
@@ -753,7 +761,7 @@ private lemma gaussPartitionSum_zero {A : Set ℕ} (hne : (gaussSubshift A).None
   rw [gaussPartitionSum_def, ← (wordZeroEquiv A).symm.tsum_eq
     (fun w : {u : Fin 0 → ℕ // ∀ i, u i ∈ A} ↦
       ⨆ x ∈ gaussSubshift A,
-        ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ 0 (gaussWordParam 0 w.1 x))))]
+        ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ 0 (gaussWordParam 0 w.val x))))]
   have hsup : (⨆ x ∈ gaussSubshift A, ENNReal.ofReal (1 : ℝ)) = 1 :=
     le_antisymm (iSup₂_le fun _ _ ↦ by simp) (le_iSup₂_of_le x₀ hx₀ (by simp))
   simpa [gaussWordParam_zero, gaussBirkhoffSum_zero] using hsup
@@ -764,19 +772,19 @@ private lemma gaussPartitionSum_add_le {A : Set ℕ} (hA : A ⊆ {k : ℕ | 1 �
   rw [gaussPartitionSum_def A ψ m, gaussPartitionSum_def A ψ k, ennreal_tsum_mul_tsum,
     gaussPartitionSum_def A ψ (m + k), ← (wordAddEquiv A m k).tsum_eq]
   refine tsum_le_tsum fun ⟨u, v⟩ ↦ iSup₂_le fun x hx ↦ ?_
-  have hu1 : ∀ i, 1 ≤ u.1 i := fun i ↦ hA (u.2 i)
-  have hv1 : ∀ j, 1 ≤ v.1 j := fun j ↦ hA (v.2 j)
+  have hu1 : ∀ i, 1 ≤ u.val i := fun i ↦ hA (u.property i)
+  have hv1 : ∀ j, 1 ≤ v.val j := fun j ↦ hA (v.property j)
   have hx_full : x ∈ gaussFullSubshift := gaussSubshift_mono hA hx
   have hx0 : 0 ≤ x := (gaussFullSubshift_subset_Ioo hx_full).1.le
-  have hvx_sub : gaussWordParam k v.1 x ∈ gaussSubshift A :=
-    gaussWordParam_mem_gaussSubshift hA v.2 hx
-  have hvx_full : gaussWordParam k v.1 x ∈ gaussFullSubshift := gaussSubshift_mono hA hvx_sub
+  have hvx_sub : gaussWordParam k v.val x ∈ gaussSubshift A :=
+    gaussWordParam_mem_gaussSubshift hA v.property hx
+  have hvx_full : gaussWordParam k v.val x ∈ gaussFullSubshift := gaussSubshift_mono hA hvx_sub
   change ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ (m + k)
-      (gaussWordParam (m + k) (Fin.append u.1 v.1) x))) ≤ _
+      (gaussWordParam (m + k) (Fin.append u.val v.val) x))) ≤ _
   rw [gaussWordParam_append hu1 hv1 hx0, gaussBirkhoffSum_add,
     iterate_gaussMap_gaussWordParam_self m hu1 hvx_full, Real.exp_add,
     ENNReal.ofReal_mul (Real.exp_pos _).le]
-  exact mul_le_mul (le_iSup₂_of_le (gaussWordParam k v.1 x) hvx_sub le_rfl)
+  exact mul_le_mul (le_iSup₂_of_le (gaussWordParam k v.val x) hvx_sub le_rfl)
     (le_iSup₂_of_le x hx le_rfl) zero_le zero_le
 
 private lemma le_gaussPointwisePartitionSum_add {A : Set ℕ} (hA : A ⊆ {k : ℕ | 1 ≤ k})
@@ -789,14 +797,14 @@ private lemma le_gaussPointwisePartitionSum_add {A : Set ℕ} (hA : A ⊆ {k : �
     ennreal_tsum_mul_tsum, ← ENNReal.tsum_mul_left,
     gaussPointwisePartitionSum_def A ψ (m + k) x₀, ← (wordAddEquiv A m k).tsum_eq]
   refine tsum_le_tsum fun ⟨u, v⟩ ↦ ?_
-  have hu1 : ∀ i, 1 ≤ u.1 i := fun i ↦ hA (u.2 i)
-  have hv1 : ∀ j, 1 ≤ v.1 j := fun j ↦ hA (v.2 j)
+  have hu1 : ∀ i, 1 ≤ u.val i := fun i ↦ hA (u.property i)
+  have hv1 : ∀ j, 1 ≤ v.val j := fun j ↦ hA (v.property j)
   have hx_full : x₀ ∈ gaussFullSubshift := gaussSubshift_mono hA hx₀
   have hx0 : 0 ≤ x₀ := (gaussFullSubshift_subset_Ioo hx_full).1.le
-  have hvx_full : gaussWordParam k v.1 x₀ ∈ gaussFullSubshift :=
+  have hvx_full : gaussWordParam k v.val x₀ ∈ gaussFullSubshift :=
     gaussWordParam_mem_gaussFullSubshift hv1 hx_full
   change _ ≤ ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ (m + k)
-      (gaussWordParam (m + k) (Fin.append u.1 v.1) x₀)))
+      (gaussWordParam (m + k) (Fin.append u.val v.val) x₀)))
   rw [gaussWordParam_append hu1 hv1 hx0, gaussBirkhoffSum_add,
     iterate_gaussMap_gaussWordParam_self m hu1 hvx_full,
     ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← ENNReal.ofReal_mul (Real.exp_pos _).le,
@@ -824,7 +832,7 @@ private lemma exp_mul_le_gaussPartitionSum {A : Set ℕ} (hA : A ⊆ {k : ℕ | 
   have hx₀ : x₀ ∈ gaussSubshift A := infEvalInt_const_mem_gaussSubshift hA ha₀
   have h1 : ∀ i, 1 ≤ i → 1 ≤ (fun _ : ℕ ↦ a₀) i := fun _ _ ↦ hA ha₀
   let w₀ : {u : Fin n → ℕ // ∀ i, u i ∈ A} := ⟨fun _ ↦ a₀, fun _ ↦ ha₀⟩
-  have hbirk : gaussBirkhoffSum ψ n (gaussWordParam n w₀.1 x₀) = (n : ℝ) * ψ x₀ := by
+  have hbirk : gaussBirkhoffSum ψ n (gaussWordParam n w₀.val x₀) = (n : ℝ) * ψ x₀ := by
     rw [gaussWordParam_const_infEvalInt (hA ha₀) n, gaussBirkhoffSum_def]
     have hiter : ∀ k, gaussMap^[k] x₀ = x₀ := fun k ↦ by
       simpa [x₀] using iterate_gaussMap_infEvalInt_zero h1 k
@@ -832,7 +840,7 @@ private lemma exp_mul_le_gaussPartitionSum {A : Set ℕ} (hA : A ⊆ {k : ℕ | 
         = ∑ _ ∈ Finset.range n, ψ x₀ := Finset.sum_congr rfl fun k _ ↦ by rw [hiter k]
       _ = (n : ℝ) * ψ x₀ := by simp [nsmul_eq_mul]
   refine (le_of_eq (by rw [hbirk])).trans ((le_tsum (fun w : {u : Fin n → ℕ // ∀ i, u i ∈ A} ↦
-    ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ n (gaussWordParam n w.1 x₀)))) w₀).trans ?_)
+    ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ n (gaussWordParam n w.val x₀)))) w₀).trans ?_)
   rw [← gaussPointwisePartitionSum_def]; exact gaussPointwisePartitionSum_le ψ n hx₀
 
 private lemma gaussPressureRatio_le_add_of_le_mul {Z A : ℝ≥0∞} {c : ℝ} (n : ℕ)
@@ -1107,34 +1115,35 @@ theorem gaussPressure_eq_iSup_Icc {ψ : ℝ → ℝ} (hvar1 : gaussCylinderVar �
         (ENNReal.ofReal_toReal htop)
   rw [gaussPointwisePartitionSum_def, tsum_eq_iSup_sum, lt_iSup_iff] at hexp_lt
   obtain ⟨s, hs⟩ := hexp_lt
-  let M : ℕ := max 1 (s.sup fun w ↦ Finset.univ.sup fun i : Fin m ↦ w.1 i)
+  let M : ℕ := max 1 (s.sup fun w ↦ Finset.univ.sup fun i : Fin m ↦ w.val i)
   have hM1 : 1 ≤ M := le_max_left _ _
-  have hs_mem : ∀ w ∈ s, ∀ i : Fin m, w.1 i ∈ Set.Icc 1 M := fun w hw i ↦
-    ⟨w.2 i, le_trans (le_trans (Finset.le_sup (f := fun j : Fin m ↦ w.1 j) (Finset.mem_univ i))
+  have hs_mem : ∀ w ∈ s, ∀ i : Fin m, w.val i ∈ Set.Icc 1 M := fun w hw i ↦
+    ⟨w.property i, le_trans (le_trans (Finset.le_sup (f :=
+      fun j : Fin m ↦ w.val j) (Finset.mem_univ i))
       (Finset.le_sup (f := fun u : {u : Fin m → ℕ // ∀ j, 1 ≤ u j} ↦
-        Finset.univ.sup fun j : Fin m ↦ u.1 j) hw)) (le_max_right 1 _)⟩
+        Finset.univ.sup fun j : Fin m ↦ u.val j) hw)) (le_max_right 1 _)⟩
   have hsum_le : ENNReal.ofReal (Real.exp ((m : ℝ) * (R' - δ))) ≤
       gaussPointwisePartitionSum (Set.Icc 1 M) ψ m x₁ := by
     refine hs.le.trans ?_
     classical
     let emb : {w // w ∈ s} → {u : Fin m → ℕ // ∀ i, u i ∈ Set.Icc 1 M} :=
-      fun w ↦ ⟨w.1.1, hs_mem w.1 w.2⟩
+      fun w ↦ ⟨w.val.val, hs_mem w.val w.property⟩
     have hemb_inj : Injective emb := fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h))
     rw [← Finset.sum_attach s, gaussPointwisePartitionSum_def]
     calc ∑ w ∈ s.attach,
-          ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ m (gaussWordParam m w.1.1 x₁)))
+          ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ m (gaussWordParam m w.val.val x₁)))
         = ∑ u ∈ s.attach.image emb,
-            ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ m (gaussWordParam m u.1 x₁))) := by
+            ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ m (gaussWordParam m u.val x₁))) := by
           rw [Finset.sum_image fun _ _ _ _ h ↦ hemb_inj h]
       _ ≤ ∑' u : {u : Fin m → ℕ // ∀ i, u i ∈ Set.Icc 1 M},
-            ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ m (gaussWordParam m u.1 x₁))) :=
+            ENNReal.ofReal (Real.exp (gaussBirkhoffSum ψ m (gaussWordParam m u.val x₁))) :=
           sum_le_tsum _
   have hfin_M : gaussPointwisePartitionSum (Set.Icc 1 M) ψ m x₁ ≠ ⊤ := by
     have : Finite {u : Fin m → ℕ // ∀ i, u i ∈ Set.Icc 1 M} := by
       have : Finite (Set.Icc 1 M) := Set.finite_Icc 1 M
       exact Finite.of_equiv (Fin m → Set.Icc 1 M)
-        { toFun := fun f ↦ ⟨fun i ↦ (f i).1, fun i ↦ (f i).2⟩
-          invFun := fun w i ↦ ⟨w.1 i, w.2 i⟩
+        { toFun := fun f ↦ ⟨fun i ↦ (f i).val, fun i ↦ (f i).property⟩
+          invFun := fun w i ↦ ⟨w.val i, w.property i⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
     cases nonempty_fintype {u : Fin m → ℕ // ∀ i, u i ∈ Set.Icc 1 M}
@@ -1333,13 +1342,13 @@ theorem tendsto_gaussCylinderVar_gaussGeomPotential (s c : ℝ) :
 /-- Level-`n` continuant partition sum `Q_n(A, s, c) = ∑'_{w ∈ A^n} e^{n c} (q_n(w)^2)^{-s}`. -/
 noncomputable def gaussContinuantSum (A : Set ℕ) (s c : ℝ) (n : ℕ) : ℝ≥0∞ :=
   ∑' w : {u : Fin n → ℕ // ∀ i, u i ∈ A},
-    ENNReal.ofReal (Real.exp ((n : ℝ) * c) * (((cfDenSeq (gaussWordSeq w.1) n : ℝ) ^ 2) ^ (-s)))
+    ENNReal.ofReal (Real.exp ((n : ℝ) * c) * (((cfDenSeq (gaussWordSeq w.val) n : ℝ) ^ 2) ^ (-s)))
 
 theorem gaussContinuantSum_def (A : Set ℕ) (s c : ℝ) (n : ℕ) :
     gaussContinuantSum A s c n =
       ∑' w : {u : Fin n → ℕ // ∀ i, u i ∈ A},
         ENNReal.ofReal
-          (Real.exp ((n : ℝ) * c) * (((cfDenSeq (gaussWordSeq w.1) n : ℝ) ^ 2) ^ (-s))) := by rfl
+          (Real.exp ((n : ℝ) * c) * (((cfDenSeq (gaussWordSeq w.val) n : ℝ) ^ 2) ^ (-s))) := by rfl
 
 /-- Continuant partition-sum limit formula for `gaussGeomPotential s c` (`0 ≤ s`). -/
 theorem tendsto_gaussContinuantSum {A : Set ℕ} (hA : A ⊆ {k : ℕ | 1 ≤ k}) (hne : A.Nonempty)
@@ -1351,14 +1360,14 @@ theorem tendsto_gaussContinuantSum {A : Set ℕ} (hA : A ⊆ {k : ℕ | 1 ≤ k}
   have hpos_Q : ∀ n : ℕ, 0 < gaussContinuantSum A s c n := fun n ↦ by
     obtain ⟨a₀, ha₀⟩ := hne
     let w₀ : {u : Fin n → ℕ // ∀ i, u i ∈ A} := ⟨fun _ ↦ a₀, fun _ ↦ ha₀⟩
-    have hq : (0 : ℝ) < cfDenSeq (gaussWordSeq w₀.1) n :=
+    have hq : (0 : ℝ) < cfDenSeq (gaussWordSeq w₀.val) n :=
       Nat.cast_pos.mpr (cfDenSeq_pos fun j _ _ ↦ one_le_gaussWordSeq (fun _ ↦ hA ha₀) j)
     rw [gaussContinuantSum_def]
     exact (ENNReal.ofReal_pos.mpr
       (mul_pos (Real.exp_pos _) (Real.rpow_pos_of_pos (sq_pos_of_pos hq) (-s)))).trans_le
       (le_tsum (fun w : {u : Fin n → ℕ // ∀ i, u i ∈ A} ↦
         ENNReal.ofReal
-          (Real.exp ((n : ℝ) * c) * (((cfDenSeq (gaussWordSeq w.1) n : ℝ) ^ 2) ^ (-s)))) w₀)
+          (Real.exp ((n : ℝ) * c) * (((cfDenSeq (gaussWordSeq w.val) n : ℝ) ^ 2) ^ (-s)))) w₀)
   have hbirk_eq : ∀ (n : ℕ) (w : Fin n → ℕ),
       gaussBirkhoffSum (gaussGeomPotential s c) n (gaussWordParam n w x₀) =
         -s * (∑ k ∈ Finset.range n,
@@ -1370,17 +1379,17 @@ theorem tendsto_gaussContinuantSum {A : Set ℕ} (hA : A ⊆ {k : ℕ | 1 ≤ k}
         gaussContinuantSum A s c n := fun n ↦ by
     rw [gaussPointwisePartitionSum_def, gaussContinuantSum_def]
     refine tsum_le_tsum fun w ↦ ENNReal.ofReal_le_ofReal ?_
-    have hw1 : ∀ i, 1 ≤ w.1 i := fun i ↦ hA (w.2 i)
-    have hq : (0 : ℝ) < cfDenSeq (gaussWordSeq w.1) n :=
+    have hw1 : ∀ i, 1 ≤ w.val i := fun i ↦ hA (w.property i)
+    have hq : (0 : ℝ) < cfDenSeq (gaussWordSeq w.val) n :=
       Nat.cast_pos.mpr (cfDenSeq_pos fun j _ _ ↦ one_le_gaussWordSeq hw1 j)
     have hlog := log_cfDenSeq_sq_le_sum_log_abs_deriv_gaussMap n hw1 hx₀_full
-    have hle : gaussBirkhoffSum (gaussGeomPotential s c) n (gaussWordParam n w.1 x₀) ≤
-        (n : ℝ) * c + Real.log ((cfDenSeq (gaussWordSeq w.1) n : ℝ) ^ 2) * (-s) := by
+    have hle : gaussBirkhoffSum (gaussGeomPotential s c) n (gaussWordParam n w.val x₀) ≤
+        (n : ℝ) * c + Real.log ((cfDenSeq (gaussWordSeq w.val) n : ℝ) ^ 2) * (-s) := by
       rw [hbirk_eq]; nlinarith
-    calc Real.exp (gaussBirkhoffSum (gaussGeomPotential s c) n (gaussWordParam n w.1 x₀))
-        ≤ Real.exp ((n : ℝ) * c + Real.log ((cfDenSeq (gaussWordSeq w.1) n : ℝ) ^ 2) * (-s)) :=
+    calc Real.exp (gaussBirkhoffSum (gaussGeomPotential s c) n (gaussWordParam n w.val x₀))
+        ≤ Real.exp ((n : ℝ) * c + Real.log ((cfDenSeq (gaussWordSeq w.val) n : ℝ) ^ 2) * (-s)) :=
           Real.exp_le_exp.mpr hle
-      _ = Real.exp ((n : ℝ) * c) * (((cfDenSeq (gaussWordSeq w.1) n : ℝ) ^ 2) ^ (-s)) := by
+      _ = Real.exp ((n : ℝ) * c) * (((cfDenSeq (gaussWordSeq w.val) n : ℝ) ^ 2) ^ (-s)) := by
           rw [Real.exp_add, ← Real.rpow_def_of_pos (sq_pos_of_pos hq)]
   have hQ_le_Z : ∀ n : ℕ,
       gaussContinuantSum A s c n ≤
@@ -1390,20 +1399,20 @@ theorem tendsto_gaussContinuantSum {A : Set ℕ} (hA : A ⊆ {k : ℕ | 1 ≤ k}
     refine tsum_le_tsum fun w ↦ ?_
     rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
     refine ENNReal.ofReal_le_ofReal ?_
-    have hw1 : ∀ i, 1 ≤ w.1 i := fun i ↦ hA (w.2 i)
-    have hq : (0 : ℝ) < cfDenSeq (gaussWordSeq w.1) n :=
+    have hw1 : ∀ i, 1 ≤ w.val i := fun i ↦ hA (w.property i)
+    have hq : (0 : ℝ) < cfDenSeq (gaussWordSeq w.val) n :=
       Nat.cast_pos.mpr (cfDenSeq_pos fun j _ _ ↦ one_le_gaussWordSeq hw1 j)
     have hlog := sum_log_abs_deriv_gaussMap_le_log_four_mul_cfDenSeq_sq n hw1 hx₀_full
     rw [Real.log_mul (by norm_num) (sq_pos_of_pos hq).ne'] at hlog
-    have hge : (n : ℝ) * c + Real.log ((cfDenSeq (gaussWordSeq w.1) n : ℝ) ^ 2) * (-s) ≤
+    have hge : (n : ℝ) * c + Real.log ((cfDenSeq (gaussWordSeq w.val) n : ℝ) ^ 2) * (-s) ≤
         s * Real.log 4 +
-          gaussBirkhoffSum (gaussGeomPotential s c) n (gaussWordParam n w.1 x₀) := by
+          gaussBirkhoffSum (gaussGeomPotential s c) n (gaussWordParam n w.val x₀) := by
       rw [hbirk_eq]; nlinarith
-    calc Real.exp ((n : ℝ) * c) * (((cfDenSeq (gaussWordSeq w.1) n : ℝ) ^ 2) ^ (-s))
-        = Real.exp ((n : ℝ) * c + Real.log ((cfDenSeq (gaussWordSeq w.1) n : ℝ) ^ 2) * (-s)) := by
+    calc Real.exp ((n : ℝ) * c) * (((cfDenSeq (gaussWordSeq w.val) n : ℝ) ^ 2) ^ (-s))
+        = Real.exp ((n : ℝ) * c + Real.log ((cfDenSeq (gaussWordSeq w.val) n : ℝ) ^ 2) * (-s)) := by
           rw [Real.exp_add, ← Real.rpow_def_of_pos (sq_pos_of_pos hq)]
       _ ≤ Real.exp (s * Real.log 4 +
-            gaussBirkhoffSum (gaussGeomPotential s c) n (gaussWordParam n w.1 x₀)) :=
+            gaussBirkhoffSum (gaussGeomPotential s c) n (gaussWordParam n w.val x₀)) :=
           Real.exp_le_exp.mpr hge
   exact tendsto_gaussPressureRatio_of_sandwich
     (Z₁ := fun n ↦ gaussPointwisePartitionSum A (gaussGeomPotential s c) n x₀)
@@ -1426,13 +1435,13 @@ theorem gaussSubsystemPressure_Icc_one_two_zero :
     filter_upwards [eventually_ge_atTop 1] with n hn
     have hcard : gaussContinuantSum (Set.Icc 1 2) 0 0 n = (2 : ℝ≥0∞) ^ n := by
       let eqv : {u : Fin n → ℕ // ∀ i, u i ∈ Set.Icc 1 2} ≃ (Fin n → Bool) :=
-        { toFun := fun w i ↦ w.1 i == 2
+        { toFun := fun w i ↦ w.val i == 2
           invFun := fun f ↦ ⟨fun i ↦ if f i then 2 else 1,
             fun _ ↦ by dsimp only; split_ifs <;> norm_num⟩
           left_inv := fun w ↦ by
             ext i; dsimp only
-            have hi := Set.mem_Icc.mp (w.2 i)
-            rcases (by omega : w.1 i = 1 ∨ w.1 i = 2) with h1 | h2
+            have hi := Set.mem_Icc.mp (w.property i)
+            rcases (by omega : w.val i = 1 ∨ w.val i = 2) with h1 | h2
             · simp [h1]
             · simp [h2]
           right_inv := fun f ↦ by ext i; dsimp only; cases f i <;> simp }

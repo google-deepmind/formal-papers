@@ -27,6 +27,12 @@ homogeneous Dirichlet curvature Hilbert space `DirichletCurvature.DirichletCurva
   `DirichletCurvature.DirichletCurvatureSpace.reproducingKernel_diag`,
   `DirichletCurvature.DirichletCurvatureSpace.norm_reproducingElem_sq`,
   `DirichletCurvature.DirichletCurvatureSpace.norm_eval_sq`.
+
+## References
+
+* Patricia Díaz de Alba, Luisa Fermo, Federica Pes, Giuseppe Rodriguez, *Regularized
+  minimal-norm solution of an overdetermined system of first kind integral equations*,
+  arXiv:2201.12054 (2022) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -210,14 +216,14 @@ theorem reproducingKernel_eq_integral (hab : a < b) (y t : Icc a b) :
     reproducingKernel a b y t =
       ∫ z in a..b, greenSecondKernel a b y z * greenSecondKernel a b t z := by
   by_cases hty : (t : ℝ) ≤ y
-  · rw [integral_greenSecondKernel_mul_of_le hab t.2 y.2 hty]
-    simp [reproducingKernel, y.2.1, y.2.2, t.2.1, t.2.2, hty]
+  · rw [integral_greenSecondKernel_mul_of_le hab t.property y.property hty]
+    simp [reproducingKernel, y.property.1, y.property.2, t.property.1, t.property.2, hty]
   · have hyt : (y : ℝ) ≤ t := le_of_not_ge hty
     have hcomm : (fun z ↦ greenSecondKernel a b (y : ℝ) z * greenSecondKernel a b (t : ℝ) z) =
         fun z ↦ greenSecondKernel a b (t : ℝ) z * greenSecondKernel a b (y : ℝ) z := by
       ext z; ring
-    rw [hcomm, integral_greenSecondKernel_mul_of_le hab y.2 t.2 hyt]
-    simp [reproducingKernel, y.2.1, y.2.2, t.2.1, t.2.2, hty]
+    rw [hcomm, integral_greenSecondKernel_mul_of_le hab y.property t.property hyt]
+    simp [reproducingKernel, y.property.1, y.property.2, t.property.1, t.property.2, hty]
 
 /-- Closed-form evaluation `reproducingElem a b hab y t = reproducingKernel a b y t`. -/
 @[simp]
@@ -250,7 +256,7 @@ theorem reproducingKernel_diag (hab : a < b) {y : ℝ} (hy : y ∈ Icc a b) :
 theorem norm_reproducingElem_sq (y : Icc a b) :
     ‖reproducingElem a b hab y‖ ^ 2 = ((y : ℝ) - a) ^ 2 * (b - y) ^ 2 / (3 * (b - a)) := by
   rw [← real_inner_self_eq_norm_sq, inner_reproducingElem, reproducingElem_apply,
-    reproducingKernel_diag hab y.2]
+    reproducingKernel_diag hab y.property]
 
 /-- Squared operator norm of point evaluation `RKHS.eval (DirichletCurvatureSpace a b hab) y`. -/
 theorem norm_eval_sq (y : Icc a b) :

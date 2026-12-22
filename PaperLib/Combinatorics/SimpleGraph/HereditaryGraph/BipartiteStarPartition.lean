@@ -64,10 +64,10 @@ variable {A B : Type*}
 private def subtypeImageEquiv {α : Type*} {U : Set α} (U' : Set ↑U) :
     ↑(Subtype.val '' U') ≃ ↑U' where
   toFun a :=
-    ⟨⟨a.1, let ⟨x, _, hx⟩ := a.2; hx ▸ x.2⟩, by
-      rcases a.2 with ⟨x, hxU, hx⟩
-      simpa only [show (⟨a.1, hx ▸ x.2⟩ : ↑U) = x from Subtype.ext hx.symm] using hxU⟩
-  invFun a := ⟨a.1.1, ⟨a.1, a.2, rfl⟩⟩
+    ⟨⟨a.val, let ⟨x, _, hx⟩ := a.property; hx ▸ x.property⟩, by
+      rcases a.property with ⟨x, hxU, hx⟩
+      simpa only [show (⟨a.val, hx ▸ x.property⟩ : ↑U) = x from Subtype.ext hx.symm] using hxU⟩
+  invFun a := ⟨a.val.val, ⟨a.val, a.property, rfl⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -101,7 +101,7 @@ private lemma sumPartition_spec {α : Type*} {u₁ u₂ : ℕ} {S : Set α}
     change (⋃ i, P₁ i) ∪ (⋃ i, P₂ i) = Set.univ; rw [hP₁_u, hP₂_u, Set.compl_union_self]
 
 private def constPartition {α : Type*} (X : Set α) (m : ℕ) (i : Fin m) : Set α :=
-  if i.1 = 0 then X else ∅
+  if i.val = 0 then X else ∅
 
 private lemma constPartition_univ_spec {α : Type*} {M : ℕ} (hM : 0 < M) :
     Pairwise (fun i j : Fin M ↦ Disjoint (constPartition (Set.univ : Set α) M i)
@@ -138,7 +138,7 @@ private lemma exists_subsingleton_partition_of_ncard_le {α : Type*} [Finite α]
   have hcard : Fintype.card α ≤ M := by
     simpa [Set.ncard_univ, Nat.card_eq_fintype_card] using hM
   let e : α ≃ Fin (Fintype.card α) := Fintype.equivFin α
-  let P : Fin M → Set α := fun i ↦ if hi : i.1 < Fintype.card α then {e.symm ⟨i.1, hi⟩} else ∅
+  let P : Fin M → Set α := fun i ↦ if hi : i.val < Fintype.card α then {e.symm ⟨i.val, hi⟩} else ∅
   refine ⟨P, fun i j hij ↦ ?_, ?_, fun i ↦ ?_⟩
   · dsimp [P]; split_ifs with hi hj
     · exact Set.disjoint_singleton.mpr (e.symm.injective.ne (fun h ↦ hij (Fin.ext (by
@@ -147,7 +147,7 @@ private lemma exists_subsingleton_partition_of_ncard_le {α : Type*} [Finite α]
     · exact disjoint_bot_left
     · exact disjoint_bot_left
   · ext x; simp only [Set.mem_iUnion, Set.mem_univ, iff_true, P]
-    exact ⟨Fin.castLE hcard (e x), by simp [(e x).2]⟩
+    exact ⟨Fin.castLE hcard (e x), by simp [(e x).isLt]⟩
   · dsimp [P]; split_ifs; exacts [Set.subsingleton_singleton, Set.subsingleton_empty]
 
 private lemma isInducedSubgraphFree_nLambda_two_of_subsingleton {G : BipartiteGraph A B} {s : ℕ}
@@ -155,7 +155,7 @@ private lemma isInducedSubgraphFree_nLambda_two_of_subsingleton {G : BipartiteGr
     (G.induce U V).IsInducedSubgraphFree (nLambda 2 s) := by
   rintro ⟨f⟩
   have heq : f.topEmbedding (0, ()) = f.topEmbedding (1, ()) :=
-    Subtype.ext (hU (f.topEmbedding (0, ())).2 (f.topEmbedding (1, ())).2)
+    Subtype.ext (hU (f.topEmbedding (0, ())).property (f.topEmbedding (1, ())).property)
   exact absurd (congrArg Prod.fst (f.topEmbedding.injective heq)) (by decide)
 
 private lemma isInducedSubgraphFree_nUpsilon_two_of_subsingleton {G : BipartiteGraph A B} {s : ℕ}

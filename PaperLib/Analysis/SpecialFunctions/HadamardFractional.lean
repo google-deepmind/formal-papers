@@ -56,6 +56,12 @@ fractional derivatives on Banach spaces over $\mathbb{R}$:
   and derivative formulas for normalized logarithmic powers.
 - `MeasureTheory.exists_hadamardIntegral_ne_zero`,
   `MeasureTheory.exists_hadamardIntegralRight_ne_zero`: nontriviality witnesses.
+
+## References
+
+* Munirah Alotaibi, Mohamed Jleli, Maria Alessandra Ragusa, Bessem Samet, *On the absence of
+  global weak solutions for a nonlinear time-fractional Schrödinger equation*, arXiv:2201.11229
+  (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

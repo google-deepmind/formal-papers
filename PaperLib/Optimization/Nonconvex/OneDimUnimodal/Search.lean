@@ -28,15 +28,17 @@ one-dimensional optimization on compact real intervals:
   refinement monotonicity (`PaperLib.Optimization.uniformGridMin_le_of_eq`,
   `PaperLib.Optimization.uniformGridMin_mul_le`,
   `PaperLib.Optimization.uniformGridMin_refined_bracket_le`).
-- **Golden Section Search**: the golden reduction ratio `PaperLib.Optimization.goldenTau`, its
-  algebraic identities (`PaperLib.Optimization.goldenTau_eq_inv`,
-  `PaperLib.Optimization.one_sub_goldenTau_eq_sq`,
-  `PaperLib.Optimization.one_sub_goldenTau_lt_goldenTau`), the step and iterate operators
-  (`PaperLib.Optimization.goldenSectionStep`, `PaperLib.Optimization.goldenSectionIter`), exact
-  `φ⁻ᵏ` width contraction (`PaperLib.Optimization.goldenSectionIter_width`), strict unimodality
-  bracket preservation (`PaperLib.Optimization.goldenSectionIter_mem_bracket`), midpoint error
-  bounds (`PaperLib.Optimization.abs_midpoint_goldenSectionIter_sub_le`), and convergence
-  (`PaperLib.Optimization.tendsto_goldenSectionIter`).
+- **Golden Section Search**: the golden reduction ratio `PaperLib.Optimization.goldenTau`,
+  golden interior probes (`PaperLib.Optimization.goldenSectionLeft`,
+  `PaperLib.Optimization.goldenSectionRight`) with affine representations, strict ordering, and
+  single-evaluation reuse identities (`PaperLib.Optimization.goldenSectionRight_goldenSectionRight`,
+  `PaperLib.Optimization.goldenSectionLeft_goldenSectionLeft`), minimization and maximization step
+  and iterate operators (`PaperLib.Optimization.goldenSectionStep`,
+  `PaperLib.Optimization.goldenSectionIter`, `PaperLib.Optimization.goldenSectionStepMax`,
+  `PaperLib.Optimization.goldenSectionIterMax`), exact reflection–negation duality, exact `φ⁻ᵏ`
+  width contraction, absolute and relative finite termination, strict unimodality bracket
+  preservation, general point-in-bracket and midpoint error bounds, convergence of endpoints,
+  midpoints, and interior probes, and a non-unimodal sharpness counterexample.
 - **Fibonacci Search**: the Fibonacci step, finite schedule, and `ε`-perturbed final midpoint step
   (`PaperLib.Optimization.fibSearchStep`, `PaperLib.Optimization.fibSearchIter`,
   `PaperLib.Optimization.fibSearchFinalStep`), exact `(Nat.fib (N - k) / Nat.fib N) * (b - a)`
@@ -44,8 +46,8 @@ one-dimensional optimization on compact real intervals:
   `k ≤ N - 3` (`PaperLib.Optimization.fibSearchIter_mem_bracket`), and `ε`-perturbed final step
   (`PaperLib.Optimization.fibSearchFinalStep_after_iter`).
 - **Concrete Quadratic & Sharpness Witnesses**: explicit iterates on `fun x ↦ (x - 1 / 3) ^ 2`
-  over `[0, 1]` for both golden section and Fibonacci search, plus a sharpness counterexample at
-  `m = 1` where `F₁ = F₂ = 1` collapses the interior test points.
+  over `[0, 1]` for both golden section and Fibonacci search, plus sharpness counterexamples for
+  non-unimodal golden section search and for `m = 1` in Fibonacci search.
 
 ## Main declarations
 
@@ -59,12 +61,30 @@ one-dimensional optimization on compact real intervals:
   `PaperLib.Optimization.one_sub_goldenTau_eq_sq`, `PaperLib.Optimization.goldenTau_pos`,
   `PaperLib.Optimization.goldenTau_lt_one`,
   `PaperLib.Optimization.one_sub_goldenTau_lt_goldenTau`,
+  `PaperLib.Optimization.goldenSectionLeft`, `PaperLib.Optimization.goldenSectionRight`,
+  `PaperLib.Optimization.goldenSectionRight_goldenSectionRight`,
+  `PaperLib.Optimization.goldenSectionLeft_goldenSectionLeft`,
   `PaperLib.Optimization.goldenSectionStep`, `PaperLib.Optimization.goldenSectionIter`,
   `PaperLib.Optimization.goldenSectionIter_width`,
+  `PaperLib.Optimization.exists_goldenSectionIter_width_lt`,
+  `PaperLib.Optimization.exists_goldenSectionIter_relWidth_lt`,
   `PaperLib.Optimization.isStrictUnimodalMinOn_goldenSectionIter`,
   `PaperLib.Optimization.goldenSectionIter_mem_bracket`,
+  `PaperLib.Optimization.abs_sub_le_of_mem_goldenSectionIter`,
   `PaperLib.Optimization.abs_midpoint_goldenSectionIter_sub_le`,
+  `PaperLib.Optimization.tendsto_of_mem_Icc_goldenSectionIter`,
   `PaperLib.Optimization.tendsto_goldenSectionIter`.
+- `PaperLib.Optimization.goldenSectionStepMax`, `PaperLib.Optimization.goldenSectionIterMax`,
+  `PaperLib.Optimization.goldenSectionStepMax_eq_neg_swap_goldenSectionStep`,
+  `PaperLib.Optimization.goldenSectionIterMax_eq_neg_swap_goldenSectionIter`,
+  `PaperLib.Optimization.goldenSectionIterMax_width`,
+  `PaperLib.Optimization.exists_goldenSectionIterMax_width_lt`,
+  `PaperLib.Optimization.exists_goldenSectionIterMax_relWidth_lt`,
+  `PaperLib.Optimization.isStrictUnimodalMaxOn_goldenSectionIterMax`,
+  `PaperLib.Optimization.abs_sub_le_of_mem_goldenSectionIterMax`,
+  `PaperLib.Optimization.tendsto_goldenSectionLeft_iterMax`,
+  `PaperLib.Optimization.tendsto_goldenSectionRight_iterMax`,
+  `PaperLib.Optimization.exists_not_mem_goldenSectionStepMax_globalMax`.
 - `PaperLib.Optimization.fibSearchStep`, `PaperLib.Optimization.fibSearchIter`,
   `PaperLib.Optimization.fibSearchIter_width`,
   `PaperLib.Optimization.isStrictUnimodalMinOn_fibSearchIter`,
@@ -76,6 +96,12 @@ one-dimensional optimization on compact real intervals:
   `PaperLib.Optimization.fibSearchIter_quad_five_one`,
   `PaperLib.Optimization.fibSearchIter_quad_five_two`,
   `PaperLib.Optimization.fibSearchFinalStep_quad_five`.
+
+## References
+
+* Gustavo E. O. Celis, Reza Arefidamghani, Hamidreza Anbarlooei, Daniel O. A. Cruz, *An
+  optimization approach to study the phase changing behavior of multi-component mixtures*,
+  arXiv:2306.16327 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -273,9 +299,9 @@ theorem uniformGridMin_le_of_eq {f : ℝ → ℝ} {a b a' b' : ℝ} {n m : ℕ}
 theorem uniformGridMin_mul_le (f : ℝ → ℝ) (a b : ℝ) {n k : ℕ} (hn : 0 < n) (hk : 0 < k) :
     uniformGridMin f a b (k * n) ≤ uniformGridMin f a b n := by
   obtain ⟨i₀, hi₀, -⟩ := exists_isMinOn_uniformGrid f a b n
-  have hkn : k * i₀.1 < k * n + 1 :=
+  have hkn : k * i₀.val < k * n + 1 :=
     Nat.lt_succ_of_le (Nat.mul_le_mul_left k (Fin.is_le i₀))
-  refine uniformGridMin_le_of_eq hi₀ (j₀ := ⟨k * i₀.1, hkn⟩) ?_
+  refine uniformGridMin_le_of_eq hi₀ (j₀ := ⟨k * i₀.val, hkn⟩) ?_
   rw [uniformGridNode_def, uniformGridNode_def]
   have hk0 : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hk.ne'
   have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
@@ -289,28 +315,28 @@ as a fine node, guarantees `min_fine ≤ min_coarse`, and shrinks the bracket wi
 theorem uniformGridMin_refined_bracket_le {f : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b) {n k : ℕ}
     (hn : 0 < n) (hk : 0 < k) {i₀ : Fin (n + 1)}
     (hi₀ : f (uniformGridNode a b n i₀) = uniformGridMin f a b n) :
-    let a' := uniformGridNode a b n ⟨i₀.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i₀.2⟩
-    let b' := uniformGridNode a b n ⟨min (i₀.1 + 1) n, Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩
+    let a' := uniformGridNode a b n ⟨i₀.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i₀.isLt⟩
+    let b' := uniformGridNode a b n ⟨min (i₀.val + 1) n, Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩
     uniformGridMin f a' b' (2 * k) ≤ uniformGridMin f a b n ∧ b' - a' ≤ 2 * (b - a) / n := by
   intro a' b'
   have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
   have hk0 : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hk.ne'
   have hmin_le : uniformGridMin f a' b' (2 * k) ≤ uniformGridMin f a b n := by
-    by_cases hi0 : i₀.1 = 0
+    by_cases hi0 : i₀.val = 0
     · refine uniformGridMin_le_of_eq hi₀ (j₀ := 0) ?_
       rw [uniformGridNode_zero]
       dsimp [a']; congr 1; ext; simp [hi0]
-    · by_cases hin : i₀.1 = n
+    · by_cases hin : i₀.val = n
       · refine uniformGridMin_le_of_eq hi₀ (j₀ := Fin.last (2 * k)) ?_
         rw [uniformGridNode_last a' b' (Nat.mul_pos two_pos hk)]
         dsimp [b']; congr 1; ext; simp [hin]
-      · have hi_pos : 0 < i₀.1 := Nat.pos_of_ne_zero hi0
-        have hi_lt : i₀.1 < n := lt_of_le_of_ne (Fin.is_le i₀) hin
+      · have hi_pos : 0 < i₀.val := Nat.pos_of_ne_zero hi0
+        have hi_lt : i₀.val < n := lt_of_le_of_ne (Fin.is_le i₀) hin
         refine uniformGridMin_le_of_eq hi₀ (j₀ := ⟨k, by omega⟩) ?_
-        have ha' : a' = a + ((i₀.1 : ℝ) - 1) * (b - a) / n := by
+        have ha' : a' = a + ((i₀.val : ℝ) - 1) * (b - a) / n := by
           dsimp [a']; rw [uniformGridNode_def]; dsimp only [Fin.val_mk]
           rw [Nat.cast_sub hi_pos, Nat.cast_one]
-        have hb' : b' = a + ((i₀.1 : ℝ) + 1) * (b - a) / n := by
+        have hb' : b' = a + ((i₀.val : ℝ) + 1) * (b - a) / n := by
           dsimp [b']; rw [uniformGridNode_def]; dsimp only [Fin.val_mk]
           rw [Nat.min_eq_left hi_lt]; push_cast; rfl
         rw [uniformGridNode_def, uniformGridNode_def, ha', hb']; dsimp only [Fin.val_mk]
@@ -319,16 +345,16 @@ theorem uniformGridMin_refined_bracket_le {f : ℝ → ℝ} {a b : ℝ} (hab : a
     dsimp [a', b']
     rw [uniformGridNode_def, uniformGridNode_def]
     dsimp only [Fin.val_mk]
-    have hnat_le : i₀.1 - 1 ≤ min (i₀.1 + 1) n := by omega
-    have hnat_diff : min (i₀.1 + 1) n - (i₀.1 - 1) ≤ 2 := by omega
-    have hdiff : ((min (i₀.1 + 1) n : ℕ) : ℝ) - ((i₀.1 - 1 : ℕ) : ℝ) ≤ 2 := by
+    have hnat_le : i₀.val - 1 ≤ min (i₀.val + 1) n := by omega
+    have hnat_diff : min (i₀.val + 1) n - (i₀.val - 1) ≤ 2 := by omega
+    have hdiff : ((min (i₀.val + 1) n : ℕ) : ℝ) - ((i₀.val - 1 : ℕ) : ℝ) ≤ 2 := by
       rw [← Nat.cast_sub hnat_le]; exact_mod_cast hnat_diff
     have hba : 0 ≤ b - a := sub_nonneg.mpr hab
     have hn_nonneg : (0 : ℝ) ≤ n := Nat.cast_nonneg n
     calc
-      a + ((min (i₀.1 + 1) n : ℕ) : ℝ) * (b - a) / n -
-          (a + ((i₀.1 - 1 : ℕ) : ℝ) * (b - a) / n)
-          = (((min (i₀.1 + 1) n : ℕ) : ℝ) - ((i₀.1 - 1 : ℕ) : ℝ)) * (b - a) / n := by ring
+      a + ((min (i₀.val + 1) n : ℕ) : ℝ) * (b - a) / n -
+          (a + ((i₀.val - 1 : ℕ) : ℝ) * (b - a) / n)
+          = (((min (i₀.val + 1) n : ℕ) : ℝ) - ((i₀.val - 1 : ℕ) : ℝ)) * (b - a) / n := by ring
       _ ≤ 2 * (b - a) / n := by gcongr
   exact ⟨hmin_le, hwidth⟩
 
@@ -379,11 +405,111 @@ theorem one_sub_goldenTau_lt_goldenTau : 1 - goldenTau < goldenTau := by
   rw [one_sub_goldenTau_eq_sq, sq]
   exact mul_lt_of_lt_one_left goldenTau_pos goldenTau_lt_one
 
+/-- Left golden interior probe `b - τ * (b - a)` of `[a, b]`. -/
+noncomputable def goldenSectionLeft (a b : ℝ) : ℝ :=
+  b - goldenTau * (b - a)
+
+/-- Right golden interior probe `a + τ * (b - a)` of `[a, b]`. -/
+noncomputable def goldenSectionRight (a b : ℝ) : ℝ :=
+  a + goldenTau * (b - a)
+
+/-- Affine representation `goldenSectionLeft a b = b - (b - a) / Real.goldenRatio`. -/
+theorem goldenSectionLeft_eq_sub_div (a b : ℝ) :
+    goldenSectionLeft a b = b - (b - a) / Real.goldenRatio := by
+  rw [goldenSectionLeft, goldenTau_eq_inv, inv_mul_eq_div]
+
+/-- Affine representation `goldenSectionRight a b = a + (b - a) / Real.goldenRatio`. -/
+theorem goldenSectionRight_eq_add_div (a b : ℝ) :
+    goldenSectionRight a b = a + (b - a) / Real.goldenRatio := by
+  rw [goldenSectionRight, goldenTau_eq_inv, inv_mul_eq_div]
+
+/-- Affine representation `goldenSectionLeft a b = a + (b - a) / Real.goldenRatio ^ 2`. -/
+theorem goldenSectionLeft_eq_add_div_sq (a b : ℝ) :
+    goldenSectionLeft a b = a + (b - a) / Real.goldenRatio ^ 2 := by
+  have hid : goldenSectionLeft a b = a + (1 - goldenTau) * (b - a) := by
+    rw [goldenSectionLeft]; ring
+  rw [hid, one_sub_goldenTau_eq_sq, goldenTau_eq_inv, inv_pow, inv_mul_eq_div]
+
+/-- Weighted-average representation `goldenSectionLeft a b = (b + φ * a) / (1 + φ)`. -/
+theorem goldenSectionLeft_eq_div_one_add (a b : ℝ) :
+    goldenSectionLeft a b = (b + Real.goldenRatio * a) / (1 + Real.goldenRatio) := by
+  rw [goldenSectionLeft_eq_add_div_sq]
+  have hphi2 : (1 : ℝ) + Real.goldenRatio = Real.goldenRatio ^ 2 := by
+    linarith [Real.goldenRatio_sq]
+  have hsq : Real.goldenRatio ^ 2 ≠ 0 := pow_ne_zero 2 Real.goldenRatio_ne_zero
+  rw [hphi2]
+  apply mul_right_cancel₀ hsq
+  rw [add_mul, div_mul_cancel₀ _ hsq, div_mul_cancel₀ _ hsq, Real.goldenRatio_sq]
+  ring
+
+/-- Complement representation `goldenSectionRight a b = a + (b - goldenSectionLeft a b)`. -/
+theorem goldenSectionRight_eq_add_sub_left (a b : ℝ) :
+    goldenSectionRight a b = a + (b - goldenSectionLeft a b) := by
+  rw [goldenSectionRight, goldenSectionLeft]; ring
+
+/-- Symmetry of the two golden interior probes around the midpoint of `[a, b]`. -/
+theorem goldenSectionLeft_add_goldenSectionRight (a b : ℝ) :
+    goldenSectionLeft a b + goldenSectionRight a b = a + b := by
+  rw [goldenSectionLeft, goldenSectionRight]; ring
+
+/-- Strict left-endpoint ordering `a < goldenSectionLeft a b` whenever `a < b`. -/
+theorem lt_goldenSectionLeft {a b : ℝ} (h : a < b) : a < goldenSectionLeft a b := by
+  rw [goldenSectionLeft]
+  linarith [mul_pos one_sub_goldenTau_pos (sub_pos.mpr h)]
+
+/-- Strict interior probe ordering `goldenSectionLeft a b < goldenSectionRight a b` when `a < b`.
+-/
+theorem goldenSectionLeft_lt_goldenSectionRight {a b : ℝ} (h : a < b) :
+    goldenSectionLeft a b < goldenSectionRight a b := by
+  rw [goldenSectionLeft, goldenSectionRight]
+  linarith [mul_pos (sub_pos.mpr one_sub_goldenTau_lt_goldenTau) (sub_pos.mpr h)]
+
+/-- Strict right-endpoint ordering `goldenSectionRight a b < b` whenever `a < b`. -/
+theorem goldenSectionRight_lt {a b : ℝ} (h : a < b) : goldenSectionRight a b < b := by
+  rw [goldenSectionRight]
+  linarith [mul_pos one_sub_goldenTau_pos (sub_pos.mpr h)]
+
+/-- Exact reuse identity on the left golden subbracket: the right probe of `[a, x_R(a, b)]` is
+precisely `x_L(a, b)`. -/
+theorem goldenSectionRight_goldenSectionRight (a b : ℝ) :
+    goldenSectionRight a (goldenSectionRight a b) = goldenSectionLeft a b := by
+  rw [goldenSectionRight, goldenSectionRight, goldenSectionLeft]
+  have hsq := one_sub_goldenTau_eq_sq
+  linear_combination (a - b) * hsq
+
+/-- Exact reuse identity on the right golden subbracket: the left probe of `[x_L(a, b), b]` is
+precisely `x_R(a, b)`. -/
+theorem goldenSectionLeft_goldenSectionLeft (a b : ℝ) :
+    goldenSectionLeft (goldenSectionLeft a b) b = goldenSectionRight a b := by
+  rw [goldenSectionLeft, goldenSectionLeft, goldenSectionRight]
+  have hsq := one_sub_goldenTau_eq_sq
+  linear_combination (b - a) * hsq
+
+/-- Width of the left golden subbracket `[a, goldenSectionRight a b]`. -/
+theorem goldenSectionRight_sub_left (a b : ℝ) :
+    goldenSectionRight a b - a = (b - a) / Real.goldenRatio := by
+  rw [goldenSectionRight_eq_add_div]; ring
+
+/-- Width of the right golden subbracket `[goldenSectionLeft a b, b]`. -/
+theorem right_sub_goldenSectionLeft (a b : ℝ) :
+    b - goldenSectionLeft a b = (b - a) / Real.goldenRatio := by
+  rw [goldenSectionLeft_eq_sub_div]; ring
+
+/-- Reflection identity `goldenSectionLeft (-b) (-a) = -goldenSectionRight a b`. -/
+theorem goldenSectionLeft_neg (a b : ℝ) :
+    goldenSectionLeft (-b) (-a) = -goldenSectionRight a b := by
+  rw [goldenSectionLeft, goldenSectionRight]; ring
+
+/-- Reflection identity `goldenSectionRight (-b) (-a) = -goldenSectionLeft a b`. -/
+theorem goldenSectionRight_neg (a b : ℝ) :
+    goldenSectionRight (-b) (-a) = -goldenSectionLeft a b := by
+  rw [goldenSectionLeft, goldenSectionRight]; ring
+
 /-- One golden section bracket-reduction step on `p = (u, v)`, evaluating `f` at
 `x₁ = v - τ * (v - u)` and `x₂ = u + τ * (v - u)`. -/
 noncomputable def goldenSectionStep (f : ℝ → ℝ) (p : ℝ × ℝ) : ℝ × ℝ :=
-  let x₁ := p.2 - goldenTau * (p.2 - p.1)
-  let x₂ := p.1 + goldenTau * (p.2 - p.1)
+  let x₁ := goldenSectionLeft p.1 p.2
+  let x₂ := goldenSectionRight p.1 p.2
   if f x₁ ≤ f x₂ then (p.1, x₂) else (x₁, p.2)
 
 /-- Definitional unfolding of `PaperLib.Optimization.goldenSectionStep`. -/
@@ -404,6 +530,12 @@ theorem goldenSectionStep_le {f : ℝ → ℝ} {p : ℝ × ℝ} (hp : p.1 ≤ p.
     (goldenSectionStep f p).1 ≤ (goldenSectionStep f p).2 := by
   rw [← sub_nonneg, goldenSectionStep_width]
   exact mul_nonneg goldenTau_pos.le (sub_nonneg.mpr hp)
+
+/-- Strict non-degeneracy preservation `p.1 < p.2 → (step p).1 < (step p).2`. -/
+theorem goldenSectionStep_lt {f : ℝ → ℝ} {p : ℝ × ℝ} (hp : p.1 < p.2) :
+    (goldenSectionStep f p).1 < (goldenSectionStep f p).2 := by
+  rw [← sub_pos, goldenSectionStep_width]
+  exact mul_pos goldenTau_pos (sub_pos.mpr hp)
 
 /-- Left-endpoint monotonicity `p.1 ≤ (step p).1` when `p.1 ≤ p.2`. -/
 theorem goldenSectionStep_fst_ge {f : ℝ → ℝ} {p : ℝ × ℝ} (hp : p.1 ≤ p.2) :
@@ -429,16 +561,12 @@ theorem isStrictUnimodalMinOn_goldenSectionStep {f : ℝ → ℝ} {p : ℝ × �
   · have hx₀p : x₀ = p.1 := le_antisymm (hp_eq ▸ h.le_right) h.le_left
     rw [goldenSectionStep_def]; dsimp only
     split_ifs <;> simp [← hp_eq, hx₀p, isStrictUnimodalMinOn_self]
-  · rw [goldenSectionStep_def]; dsimp only
-    set x₁ := p.2 - goldenTau * (p.2 - p.1)
-    set x₂ := p.1 + goldenTau * (p.2 - p.1)
-    have hax₁ : p.1 ≤ x₁ := by
-      linarith [mul_nonneg one_sub_goldenTau_pos.le (sub_nonneg.mpr hp_lt.le)]
-    have hx₁₂ : x₁ < x₂ := by
-      linarith [mul_pos (sub_pos.mpr one_sub_goldenTau_lt_goldenTau) (sub_pos.mpr hp_lt)]
-    have hx₂b : x₂ ≤ p.2 := by
-      linarith [mul_nonneg one_sub_goldenTau_pos.le (sub_nonneg.mpr hp_lt.le)]
-    by_cases hcmp : f x₁ ≤ f x₂
+  · unfold goldenSectionStep; dsimp only
+    have hax₁ : p.1 ≤ goldenSectionLeft p.1 p.2 := (lt_goldenSectionLeft hp_lt).le
+    have hx₁₂ : goldenSectionLeft p.1 p.2 < goldenSectionRight p.1 p.2 :=
+      goldenSectionLeft_lt_goldenSectionRight hp_lt
+    have hx₂b : goldenSectionRight p.1 p.2 ≤ p.2 := (goldenSectionRight_lt hp_lt).le
+    by_cases hcmp : f (goldenSectionLeft p.1 p.2) ≤ f (goldenSectionRight p.1 p.2)
     · simp only [hcmp, ↓reduceIte]; exact isStrictUnimodalMinOn_left_of_le h hax₁ hx₁₂ hx₂b hcmp
     · simp only [hcmp, ↓reduceIte]
       exact isStrictUnimodalMinOn_right_of_le h hax₁ hx₁₂ hx₂b (le_of_not_ge hcmp)
@@ -481,6 +609,68 @@ theorem goldenSectionIter_le (f : ℝ → ℝ) (k : ℕ) {a b : ℝ} (hab : a �
     rw [goldenSectionIter_succ]
     exact goldenSectionStep_le ih
 
+/-- Strict non-degeneracy `a < b → a_k < b_k` along golden section iteration. -/
+theorem goldenSectionIter_lt (f : ℝ → ℝ) (k : ℕ) {a b : ℝ} (hab : a < b) :
+    (goldenSectionIter f k a b).1 < (goldenSectionIter f k a b).2 := by
+  induction k with
+  | zero => simpa using hab
+  | succ k ih =>
+    rw [goldenSectionIter_succ]
+    exact goldenSectionStep_lt ih
+
+/-- The left endpoints of golden section search form a monotone nondecreasing sequence. -/
+theorem goldenSectionIter_fst_mono (f : ℝ → ℝ) {a b : ℝ} (hab : a ≤ b) :
+    Monotone fun k ↦ (goldenSectionIter f k a b).1 :=
+  monotone_nat_of_le_succ fun k ↦ by
+    rw [goldenSectionIter_succ]
+    exact goldenSectionStep_fst_ge (goldenSectionIter_le f k hab)
+
+/-- The right endpoints of golden section search form an antitone nonincreasing sequence. -/
+theorem goldenSectionIter_snd_anti (f : ℝ → ℝ) {a b : ℝ} (hab : a ≤ b) :
+    Antitone fun k ↦ (goldenSectionIter f k a b).2 :=
+  antitone_nat_of_succ_le fun k ↦ by
+    rw [goldenSectionIter_succ]
+    exact goldenSectionStep_snd_le (goldenSectionIter_le f k hab)
+
+/-- Every iterate bracket `[a_k, b_k]` is contained in the initial bracket `[a, b]` when `a ≤ b`.
+-/
+theorem goldenSectionIter_Icc_subset (f : ℝ → ℝ) {a b : ℝ} (hab : a ≤ b) (k : ℕ) :
+    Set.Icc (goldenSectionIter f k a b).1 (goldenSectionIter f k a b).2 ⊆ Set.Icc a b :=
+  Set.Icc_subset_Icc (goldenSectionIter_fst_mono f hab (Nat.zero_le k))
+    (goldenSectionIter_snd_anti f hab (Nat.zero_le k))
+
+private lemma tendsto_goldenRatio_inv_pow_mul (c : ℝ) :
+    Tendsto (fun k : ℕ ↦ (Real.goldenRatio⁻¹) ^ k * c) atTop (𝓝 0) := by
+  have h0 : (0 : ℝ) ≤ Real.goldenRatio⁻¹ := inv_nonneg.mpr Real.goldenRatio_pos.le
+  have h1 : Real.goldenRatio⁻¹ < 1 := inv_lt_one_of_one_lt₀ Real.one_lt_goldenRatio
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one h0 h1).mul_const c
+
+/-- The golden section bracket width converges geometrically to `0`. -/
+theorem tendsto_goldenSectionIter_width (f : ℝ → ℝ) (a b : ℝ) :
+    Tendsto (fun k ↦ (goldenSectionIter f k a b).2 - (goldenSectionIter f k a b).1)
+      atTop (𝓝 0) := by
+  simpa only [goldenSectionIter_width] using tendsto_goldenRatio_inv_pow_mul (b - a)
+
+/-- Finite termination of golden section search under an absolute width tolerance `ε > 0`. -/
+theorem exists_goldenSectionIter_width_lt (f : ℝ → ℝ) (a b : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ N : ℕ, ∀ k ≥ N, (goldenSectionIter f k a b).2 - (goldenSectionIter f k a b).1 < ε :=
+  Filter.eventually_atTop.mp ((tendsto_goldenSectionIter_width f a b).eventually (gt_mem_nhds hε))
+
+/-- Finite termination of golden section search under the relative width tolerance
+`(b_k - a_k) / b_k < ε` when `0 < a < b` and `0 < ε`. -/
+theorem exists_goldenSectionIter_relWidth_lt (f : ℝ → ℝ) {a b : ℝ} (ha : 0 < a) (hab : a < b)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ N : ℕ, ∀ k ≥ N,
+      ((goldenSectionIter f k a b).2 - (goldenSectionIter f k a b).1) /
+        (goldenSectionIter f k a b).2 < ε := by
+  obtain ⟨N, hN⟩ := exists_goldenSectionIter_width_lt f a b (mul_pos hε ha)
+  refine ⟨N, fun k hk ↦ ?_⟩
+  have hle_right : a ≤ (goldenSectionIter f k a b).2 :=
+    (goldenSectionIter_fst_mono f hab.le (Nat.zero_le k)).trans
+      (goldenSectionIter_lt f k hab).le
+  rw [div_lt_iff₀ (ha.trans_le hle_right)]
+  exact (hN k hk).trans_le (mul_le_mul_of_nonneg_left hle_right hε.le)
+
 /-- Strict unimodality invariance across all `k` iterations of golden section search. -/
 theorem isStrictUnimodalMinOn_goldenSectionIter {f : ℝ → ℝ} {a b x₀ : ℝ}
     (h : IsStrictUnimodalMinOn f a b x₀) (k : ℕ) :
@@ -496,32 +686,30 @@ minimizer `x₀` lies in `[a_k, b_k]` and `[a_k, b_k] ⊆ [a, b]`. -/
 theorem goldenSectionIter_mem_bracket {f : ℝ → ℝ} {a b x₀ : ℝ}
     (h : IsStrictUnimodalMinOn f a b x₀) (k : ℕ) :
     x₀ ∈ Set.Icc (goldenSectionIter f k a b).1 (goldenSectionIter f k a b).2 ∧
-      Set.Icc (goldenSectionIter f k a b).1 (goldenSectionIter f k a b).2 ⊆ Set.Icc a b := by
-  refine ⟨(isStrictUnimodalMinOn_goldenSectionIter h k).mem_Icc, ?_⟩
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have hle : (goldenSectionIter f k a b).1 ≤ (goldenSectionIter f k a b).2 :=
-      goldenSectionIter_le f k h.le
-    rw [goldenSectionIter_succ]
-    exact (Set.Icc_subset_Icc (goldenSectionStep_fst_ge hle) (goldenSectionStep_snd_le hle)).trans
-      ih
+      Set.Icc (goldenSectionIter f k a b).1 (goldenSectionIter f k a b).2 ⊆ Set.Icc a b :=
+  ⟨(isStrictUnimodalMinOn_goldenSectionIter h k).mem_Icc, goldenSectionIter_Icc_subset f h.le k⟩
+
+/-- Quantitative error bound: any point `y` inside the `k`-th golden section bracket satisfies
+`|y - x₀| ≤ (Real.goldenRatio⁻¹) ^ k * (b - a)`. -/
+theorem abs_sub_le_of_mem_goldenSectionIter {f : ℝ → ℝ} {a b x₀ y : ℝ}
+    (h : IsStrictUnimodalMinOn f a b x₀) (k : ℕ)
+    (hy : y ∈ Set.Icc (goldenSectionIter f k a b).1 (goldenSectionIter f k a b).2) :
+    |y - x₀| ≤ (Real.goldenRatio⁻¹) ^ k * (b - a) := by
+  have hx₀ := (goldenSectionIter_mem_bracket h k).1
+  rw [← goldenSectionIter_width f k a b, abs_le]
+  constructor <;> linarith [hy.1, hy.2, hx₀.1, hx₀.2]
 
 /-- Left-endpoint error bound `|a_k - x₀| ≤ (Real.goldenRatio⁻¹) ^ k * (b - a)`. -/
 theorem abs_fst_goldenSectionIter_sub_le {f : ℝ → ℝ} {a b x₀ : ℝ}
     (h : IsStrictUnimodalMinOn f a b x₀) (k : ℕ) :
-    |(goldenSectionIter f k a b).1 - x₀| ≤ (Real.goldenRatio⁻¹) ^ k * (b - a) := by
-  have hx₀ := (goldenSectionIter_mem_bracket h k).1
-  rw [← goldenSectionIter_width f k a b, abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hx₀.1)]
-  linarith [hx₀.2]
+    |(goldenSectionIter f k a b).1 - x₀| ≤ (Real.goldenRatio⁻¹) ^ k * (b - a) :=
+  abs_sub_le_of_mem_goldenSectionIter h k ⟨le_rfl, goldenSectionIter_le f k h.le⟩
 
 /-- Right-endpoint error bound `|b_k - x₀| ≤ (Real.goldenRatio⁻¹) ^ k * (b - a)`. -/
 theorem abs_snd_goldenSectionIter_sub_le {f : ℝ → ℝ} {a b x₀ : ℝ}
     (h : IsStrictUnimodalMinOn f a b x₀) (k : ℕ) :
-    |(goldenSectionIter f k a b).2 - x₀| ≤ (Real.goldenRatio⁻¹) ^ k * (b - a) := by
-  have hx₀ := (goldenSectionIter_mem_bracket h k).1
-  rw [← goldenSectionIter_width f k a b, abs_of_nonneg (sub_nonneg.mpr hx₀.2)]
-  linarith [hx₀.1]
+    |(goldenSectionIter f k a b).2 - x₀| ≤ (Real.goldenRatio⁻¹) ^ k * (b - a) :=
+  abs_sub_le_of_mem_goldenSectionIter h k ⟨goldenSectionIter_le f k h.le, le_rfl⟩
 
 /-- Midpoint error bound `|midpoint ℝ a_k b_k - x₀| ≤ (Real.goldenRatio⁻¹) ^ k * (b - a) / 2`. -/
 theorem abs_midpoint_goldenSectionIter_sub_le {f : ℝ → ℝ} {a b x₀ : ℝ}
@@ -535,27 +723,27 @@ theorem abs_midpoint_goldenSectionIter_sub_le {f : ℝ → ℝ} {a b x₀ : ℝ}
   rw [hmid, ← goldenSectionIter_width f k a b, abs_sub_le_iff]
   constructor <;> linarith [hx₀.1, hx₀.2]
 
-private lemma tendsto_goldenRatio_inv_pow_mul (c : ℝ) :
-    Tendsto (fun k : ℕ ↦ (Real.goldenRatio⁻¹) ^ k * c) atTop (𝓝 0) := by
-  have h0 : (0 : ℝ) ≤ Real.goldenRatio⁻¹ := inv_nonneg.mpr Real.goldenRatio_pos.le
-  have h1 : Real.goldenRatio⁻¹ < 1 := inv_lt_one_of_one_lt₀ Real.one_lt_goldenRatio
-  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one h0 h1).mul_const c
+/-- Any sequence `x k ∈ [a_k, b_k]` inside the golden section brackets converges to `x₀`. -/
+theorem tendsto_of_mem_Icc_goldenSectionIter {f : ℝ → ℝ} {a b x₀ : ℝ}
+    (h : IsStrictUnimodalMinOn f a b x₀) {x : ℕ → ℝ}
+    (hx : ∀ k, x k ∈ Set.Icc (goldenSectionIter f k a b).1 (goldenSectionIter f k a b).2) :
+    Tendsto x atTop (𝓝 x₀) := by
+  rw [← tendsto_sub_nhds_zero_iff, tendsto_zero_iff_abs_tendsto_zero]
+  exact squeeze_zero (fun _ ↦ abs_nonneg _)
+    (fun k ↦ abs_sub_le_of_mem_goldenSectionIter h k (hx k))
+    (tendsto_goldenRatio_inv_pow_mul (b - a))
 
 /-- Left endpoint of golden section search converges to `x₀`. -/
 theorem tendsto_goldenSectionIter_fst {f : ℝ → ℝ} {a b x₀ : ℝ}
     (h : IsStrictUnimodalMinOn f a b x₀) :
-    Tendsto (fun k ↦ (goldenSectionIter f k a b).1) atTop (𝓝 x₀) := by
-  rw [← tendsto_sub_nhds_zero_iff, tendsto_zero_iff_abs_tendsto_zero]
-  exact squeeze_zero (fun _ ↦ abs_nonneg _) (fun k ↦ abs_fst_goldenSectionIter_sub_le h k)
-    (tendsto_goldenRatio_inv_pow_mul (b - a))
+    Tendsto (fun k ↦ (goldenSectionIter f k a b).1) atTop (𝓝 x₀) :=
+  tendsto_of_mem_Icc_goldenSectionIter h fun k ↦ ⟨le_rfl, goldenSectionIter_le f k h.le⟩
 
 /-- Right endpoint of golden section search converges to `x₀`. -/
 theorem tendsto_goldenSectionIter_snd {f : ℝ → ℝ} {a b x₀ : ℝ}
     (h : IsStrictUnimodalMinOn f a b x₀) :
-    Tendsto (fun k ↦ (goldenSectionIter f k a b).2) atTop (𝓝 x₀) := by
-  rw [← tendsto_sub_nhds_zero_iff, tendsto_zero_iff_abs_tendsto_zero]
-  exact squeeze_zero (fun _ ↦ abs_nonneg _) (fun k ↦ abs_snd_goldenSectionIter_sub_le h k)
-    (tendsto_goldenRatio_inv_pow_mul (b - a))
+    Tendsto (fun k ↦ (goldenSectionIter f k a b).2) atTop (𝓝 x₀) :=
+  tendsto_of_mem_Icc_goldenSectionIter h fun k ↦ ⟨goldenSectionIter_le f k h.le, le_rfl⟩
 
 /-- Midpoint of golden section search converges to `x₀`. -/
 theorem tendsto_midpoint_goldenSectionIter {f : ℝ → ℝ} {a b x₀ : ℝ}
@@ -572,6 +760,281 @@ theorem tendsto_goldenSectionIter {f : ℝ → ℝ} {a b x₀ : ℝ}
     (h : IsStrictUnimodalMinOn f a b x₀) :
     Tendsto (fun k ↦ goldenSectionIter f k a b) atTop (𝓝 (x₀, x₀)) :=
   (tendsto_goldenSectionIter_fst h).prodMk_nhds (tendsto_goldenSectionIter_snd h)
+
+/-- One maximization golden section bracket-reduction step on `p = (u, v)`: retain `(u, x₂)` when
+`f x₁ > f x₂` and `(x₁, v)` otherwise. -/
+noncomputable def goldenSectionStepMax (f : ℝ → ℝ) (p : ℝ × ℝ) : ℝ × ℝ :=
+  let x₁ := goldenSectionLeft p.1 p.2
+  let x₂ := goldenSectionRight p.1 p.2
+  if f x₁ > f x₂ then (p.1, x₂) else (x₁, p.2)
+
+/-- Branch characterization of `PaperLib.Optimization.goldenSectionStepMax`. -/
+theorem goldenSectionStepMax_eq (f : ℝ → ℝ) (p : ℝ × ℝ) :
+    goldenSectionStepMax f p =
+      if f (goldenSectionLeft p.1 p.2) > f (goldenSectionRight p.1 p.2) then
+        (p.1, goldenSectionRight p.1 p.2)
+      else
+        (goldenSectionLeft p.1 p.2, p.2) := by
+  rfl
+
+/-- Exact reflection–negation duality relating `goldenSectionStepMax` to `goldenSectionStep` for
+every function `f : ℝ → ℝ` and every bracket `p : ℝ × ℝ` (including ties). -/
+theorem goldenSectionStepMax_eq_neg_swap_goldenSectionStep (f : ℝ → ℝ) (p : ℝ × ℝ) :
+    goldenSectionStepMax f p =
+      (-(goldenSectionStep (fun x ↦ -f (-x)) (-p.2, -p.1)).2,
+        -(goldenSectionStep (fun x ↦ -f (-x)) (-p.2, -p.1)).1) := by
+  unfold goldenSectionStepMax goldenSectionStep
+  dsimp only
+  rw [goldenSectionLeft_neg, goldenSectionRight_neg]
+  simp only [neg_neg, neg_le_neg_iff]
+  by_cases h : f (goldenSectionLeft p.1 p.2) > f (goldenSectionRight p.1 p.2)
+  · simp [h, not_le.mpr h]
+  · simp [h, not_lt.mp h]
+
+/-- `k`-fold iteration of maximization golden section search starting from `[a, b]`. -/
+noncomputable def goldenSectionIterMax (f : ℝ → ℝ) (k : ℕ) (a b : ℝ) : ℝ × ℝ :=
+  (goldenSectionStepMax f)^[k] (a, b)
+
+/-- Base case `k = 0` of maximization golden section iteration. -/
+@[simp, grind =]
+theorem goldenSectionIterMax_zero (f : ℝ → ℝ) (a b : ℝ) :
+    goldenSectionIterMax f 0 a b = (a, b) := by
+  rfl
+
+/-- Recursive step `k + 1` of maximization golden section iteration. -/
+@[simp, grind =]
+theorem goldenSectionIterMax_succ (f : ℝ → ℝ) (k : ℕ) (a b : ℝ) :
+    goldenSectionIterMax f (k + 1) a b =
+      goldenSectionStepMax f (goldenSectionIterMax f k a b) :=
+  Function.iterate_succ_apply' _ _ _
+
+/-- Exact reflection–negation duality relating `goldenSectionIterMax` to `goldenSectionIter` across
+all iterations `k : ℕ`. -/
+theorem goldenSectionIterMax_eq_neg_swap_goldenSectionIter (f : ℝ → ℝ) (k : ℕ) (a b : ℝ) :
+    goldenSectionIterMax f k a b =
+      (-(goldenSectionIter (fun x ↦ -f (-x)) k (-b) (-a)).2,
+        -(goldenSectionIter (fun x ↦ -f (-x)) k (-b) (-a)).1) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [goldenSectionIterMax_succ, ih, goldenSectionStepMax_eq_neg_swap_goldenSectionStep]
+    simp [goldenSectionIter_succ]
+
+/-- Single-step width contraction for maximization golden section search. -/
+theorem goldenSectionStepMax_width (f : ℝ → ℝ) (p : ℝ × ℝ) :
+    (goldenSectionStepMax f p).2 - (goldenSectionStepMax f p).1 =
+      (p.2 - p.1) / Real.goldenRatio := by
+  rw [goldenSectionStepMax_eq_neg_swap_goldenSectionStep]
+  have hw := goldenSectionStep_width (fun x ↦ -f (-x)) (-p.2, -p.1)
+  rw [goldenTau_eq_inv, inv_mul_eq_div] at hw
+  dsimp only at hw ⊢
+  rw [show -p.1 - -p.2 = p.2 - p.1 by ring] at hw
+  linarith
+
+/-- Exact geometric width contraction for maximization golden section search. -/
+theorem goldenSectionIterMax_width (f : ℝ → ℝ) (k : ℕ) (a b : ℝ) :
+    (goldenSectionIterMax f k a b).2 - (goldenSectionIterMax f k a b).1 =
+      (b - a) / Real.goldenRatio ^ k := by
+  rw [goldenSectionIterMax_eq_neg_swap_goldenSectionIter]
+  have hw := goldenSectionIter_width (fun x ↦ -f (-x)) k (-b) (-a)
+  rw [inv_pow, inv_mul_eq_div] at hw
+  dsimp only
+  rw [show -a - -b = b - a by ring] at hw
+  linarith
+
+/-- Strict non-degeneracy preservation for one maximization golden section step. -/
+theorem goldenSectionStepMax_lt {f : ℝ → ℝ} {p : ℝ × ℝ} (hp : p.1 < p.2) :
+    (goldenSectionStepMax f p).1 < (goldenSectionStepMax f p).2 := by
+  rw [goldenSectionStepMax_eq_neg_swap_goldenSectionStep]
+  exact neg_lt_neg (goldenSectionStep_lt (p := (-p.2, -p.1)) (neg_lt_neg hp))
+
+/-- Left-endpoint monotonicity for one maximization golden section step. -/
+theorem goldenSectionStepMax_fst_ge {f : ℝ → ℝ} {p : ℝ × ℝ} (hp : p.1 ≤ p.2) :
+    p.1 ≤ (goldenSectionStepMax f p).1 := by
+  rw [goldenSectionStepMax_eq_neg_swap_goldenSectionStep]
+  simpa using neg_le_neg
+    (goldenSectionStep_snd_le (f := fun x ↦ -f (-x)) (p := (-p.2, -p.1)) (neg_le_neg hp))
+
+/-- Right-endpoint antitonicity for one maximization golden section step. -/
+theorem goldenSectionStepMax_snd_le {f : ℝ → ℝ} {p : ℝ × ℝ} (hp : p.1 ≤ p.2) :
+    (goldenSectionStepMax f p).2 ≤ p.2 := by
+  rw [goldenSectionStepMax_eq_neg_swap_goldenSectionStep]
+  simpa using neg_le_neg
+    (goldenSectionStep_fst_ge (f := fun x ↦ -f (-x)) (p := (-p.2, -p.1)) (neg_le_neg hp))
+
+/-- Strict non-degeneracy preservation across all iterations of maximization golden section search.
+-/
+theorem goldenSectionIterMax_lt (f : ℝ → ℝ) (k : ℕ) {a b : ℝ} (hab : a < b) :
+    (goldenSectionIterMax f k a b).1 < (goldenSectionIterMax f k a b).2 := by
+  rw [goldenSectionIterMax_eq_neg_swap_goldenSectionIter]
+  exact neg_lt_neg (goldenSectionIter_lt (fun x ↦ -f (-x)) k (neg_lt_neg hab))
+
+/-- The left endpoints of maximization golden section search are monotone nondecreasing. -/
+theorem goldenSectionIterMax_fst_mono (f : ℝ → ℝ) {a b : ℝ} (hab : a ≤ b) :
+    Monotone fun k ↦ (goldenSectionIterMax f k a b).1 := fun _ _ hkl ↦ by
+  simp only [goldenSectionIterMax_eq_neg_swap_goldenSectionIter]
+  exact neg_le_neg (goldenSectionIter_snd_anti (fun x ↦ -f (-x)) (neg_le_neg hab) hkl)
+
+/-- The right endpoints of maximization golden section search are antitone nonincreasing. -/
+theorem goldenSectionIterMax_snd_anti (f : ℝ → ℝ) {a b : ℝ} (hab : a ≤ b) :
+    Antitone fun k ↦ (goldenSectionIterMax f k a b).2 := fun _ _ hkl ↦ by
+  simp only [goldenSectionIterMax_eq_neg_swap_goldenSectionIter]
+  exact neg_le_neg (goldenSectionIter_fst_mono (fun x ↦ -f (-x)) (neg_le_neg hab) hkl)
+
+/-- Every iterate bracket of maximization golden section search lies inside `[a, b]`. -/
+theorem goldenSectionIterMax_Icc_subset (f : ℝ → ℝ) {a b : ℝ} (hab : a ≤ b) (k : ℕ) :
+    Set.Icc (goldenSectionIterMax f k a b).1 (goldenSectionIterMax f k a b).2 ⊆ Set.Icc a b :=
+  Set.Icc_subset_Icc (goldenSectionIterMax_fst_mono f hab (Nat.zero_le k))
+    (goldenSectionIterMax_snd_anti f hab (Nat.zero_le k))
+
+/-- The maximization golden section bracket width converges geometrically to `0`. -/
+theorem tendsto_goldenSectionIterMax_width (f : ℝ → ℝ) (a b : ℝ) :
+    Tendsto (fun k ↦ (goldenSectionIterMax f k a b).2 - (goldenSectionIterMax f k a b).1)
+      atTop (𝓝 0) := by
+  have hrew : (fun k ↦ (goldenSectionIterMax f k a b).2 - (goldenSectionIterMax f k a b).1) =
+      fun k ↦ (Real.goldenRatio⁻¹) ^ k * (b - a) := by
+    ext k; rw [goldenSectionIterMax_width, inv_pow, inv_mul_eq_div]
+  rw [hrew]
+  exact tendsto_goldenRatio_inv_pow_mul (b - a)
+
+/-- Finite termination of maximization golden section search under absolute width tolerance
+`ε > 0`. -/
+theorem exists_goldenSectionIterMax_width_lt (f : ℝ → ℝ) (a b : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ N : ℕ, ∀ k ≥ N,
+      (goldenSectionIterMax f k a b).2 - (goldenSectionIterMax f k a b).1 < ε :=
+  Filter.eventually_atTop.mp
+    ((tendsto_goldenSectionIterMax_width f a b).eventually (gt_mem_nhds hε))
+
+/-- Finite termination of maximization golden section search under relative width tolerance
+`(b_k - a_k) / b_k < ε` when `0 < a < b` and `0 < ε`. -/
+theorem exists_goldenSectionIterMax_relWidth_lt (f : ℝ → ℝ) {a b : ℝ} (ha : 0 < a) (hab : a < b)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ N : ℕ, ∀ k ≥ N,
+      ((goldenSectionIterMax f k a b).2 - (goldenSectionIterMax f k a b).1) /
+        (goldenSectionIterMax f k a b).2 < ε := by
+  obtain ⟨N, hN⟩ := exists_goldenSectionIterMax_width_lt f a b (mul_pos hε ha)
+  refine ⟨N, fun k hk ↦ ?_⟩
+  have hle_right : a ≤ (goldenSectionIterMax f k a b).2 :=
+    (goldenSectionIterMax_fst_mono f hab.le (Nat.zero_le k)).trans
+      (goldenSectionIterMax_lt f k hab).le
+  rw [div_lt_iff₀ (ha.trans_le hle_right)]
+  exact (hN k hk).trans_le (mul_le_mul_of_nonneg_left hle_right hε.le)
+
+/-- One maximization golden section step preserves strict unimodal maximization with mode `x₀`. -/
+theorem isStrictUnimodalMaxOn_goldenSectionStepMax {f : ℝ → ℝ} {p : ℝ × ℝ} {x₀ : ℝ}
+    (h : IsStrictUnimodalMaxOn f p.1 p.2 x₀) :
+    IsStrictUnimodalMaxOn f (goldenSectionStepMax f p).1 (goldenSectionStepMax f p).2 x₀ := by
+  rw [isStrictUnimodalMaxOn_iff_isStrictUnimodalMinOn_neg_comp_neg] at h ⊢
+  rw [goldenSectionStepMax_eq_neg_swap_goldenSectionStep]
+  simpa only [neg_neg] using isStrictUnimodalMinOn_goldenSectionStep h
+
+/-- Strict unimodal maximization invariance across all `k` iterations of maximization golden
+section search. -/
+theorem isStrictUnimodalMaxOn_goldenSectionIterMax {f : ℝ → ℝ} {a b x₀ : ℝ}
+    (h : IsStrictUnimodalMaxOn f a b x₀) (k : ℕ) :
+    IsStrictUnimodalMaxOn f (goldenSectionIterMax f k a b).1 (goldenSectionIterMax f k a b).2
+      x₀ := by
+  rw [isStrictUnimodalMaxOn_iff_isStrictUnimodalMinOn_neg_comp_neg] at h ⊢
+  rw [goldenSectionIterMax_eq_neg_swap_goldenSectionIter]
+  simpa only [neg_neg] using isStrictUnimodalMinOn_goldenSectionIter h k
+
+/-- Bracket containment and nestedness for maximization golden section search. -/
+theorem goldenSectionIterMax_mem_bracket {f : ℝ → ℝ} {a b x₀ : ℝ}
+    (h : IsStrictUnimodalMaxOn f a b x₀) (k : ℕ) :
+    x₀ ∈ Set.Icc (goldenSectionIterMax f k a b).1 (goldenSectionIterMax f k a b).2 ∧
+      Set.Icc (goldenSectionIterMax f k a b).1 (goldenSectionIterMax f k a b).2 ⊆ Set.Icc a b :=
+  ⟨(isStrictUnimodalMaxOn_goldenSectionIterMax h k).mem_Icc,
+    goldenSectionIterMax_Icc_subset f h.le k⟩
+
+/-- Quantitative error bound for maximization golden section search: any `y ∈ [a_k, b_k]` satisfies
+`|y - x₀| ≤ (b - a) / Real.goldenRatio ^ k`. -/
+theorem abs_sub_le_of_mem_goldenSectionIterMax {f : ℝ → ℝ} {a b x₀ y : ℝ}
+    (h : IsStrictUnimodalMaxOn f a b x₀) (k : ℕ)
+    (hy : y ∈ Set.Icc (goldenSectionIterMax f k a b).1 (goldenSectionIterMax f k a b).2) :
+    |y - x₀| ≤ (b - a) / Real.goldenRatio ^ k := by
+  have hx₀ := (goldenSectionIterMax_mem_bracket h k).1
+  rw [← goldenSectionIterMax_width f k a b, abs_le]
+  constructor <;> linarith [hy.1, hy.2, hx₀.1, hx₀.2]
+
+/-- Convergence of any sequence `x k ∈ [a_k, b_k]` inside the maximization golden section brackets
+to the mode `x₀`. -/
+theorem tendsto_of_mem_Icc_goldenSectionIterMax {f : ℝ → ℝ} {a b x₀ : ℝ}
+    (h : IsStrictUnimodalMaxOn f a b x₀) {x : ℕ → ℝ}
+    (hx : ∀ k, x k ∈ Set.Icc (goldenSectionIterMax f k a b).1 (goldenSectionIterMax f k a b).2) :
+    Tendsto x atTop (𝓝 x₀) := by
+  rw [← tendsto_sub_nhds_zero_iff, tendsto_zero_iff_abs_tendsto_zero]
+  refine squeeze_zero (fun _ ↦ abs_nonneg _) (fun k ↦ ?_)
+    (tendsto_goldenRatio_inv_pow_mul (b - a))
+  simpa only [Function.comp_apply, inv_pow, inv_mul_eq_div] using
+    abs_sub_le_of_mem_goldenSectionIterMax h k (hx k)
+
+/-- Left endpoints of maximization golden section search converge to the mode `x₀`. -/
+theorem tendsto_goldenSectionIterMax_fst {f : ℝ → ℝ} {a b x₀ : ℝ}
+    (h : IsStrictUnimodalMaxOn f a b x₀) :
+    Tendsto (fun k ↦ (goldenSectionIterMax f k a b).1) atTop (𝓝 x₀) :=
+  tendsto_of_mem_Icc_goldenSectionIterMax h fun k ↦
+    ⟨le_rfl, (isStrictUnimodalMaxOn_goldenSectionIterMax h k).le⟩
+
+/-- Right endpoints of maximization golden section search converge to the mode `x₀`. -/
+theorem tendsto_goldenSectionIterMax_snd {f : ℝ → ℝ} {a b x₀ : ℝ}
+    (h : IsStrictUnimodalMaxOn f a b x₀) :
+    Tendsto (fun k ↦ (goldenSectionIterMax f k a b).2) atTop (𝓝 x₀) :=
+  tendsto_of_mem_Icc_goldenSectionIterMax h fun k ↦
+    ⟨(isStrictUnimodalMaxOn_goldenSectionIterMax h k).le, le_rfl⟩
+
+/-- Left golden interior probes of maximization golden section search converge to the mode `x₀`. -/
+theorem tendsto_goldenSectionLeft_iterMax {f : ℝ → ℝ} {a b x₀ : ℝ}
+    (h : IsStrictUnimodalMaxOn f a b x₀) :
+    Tendsto (fun k ↦ goldenSectionLeft (goldenSectionIterMax f k a b).1
+      (goldenSectionIterMax f k a b).2) atTop (𝓝 x₀) :=
+  tendsto_of_mem_Icc_goldenSectionIterMax h fun k ↦ by
+    have hle : (goldenSectionIterMax f k a b).1 ≤ (goldenSectionIterMax f k a b).2 :=
+      (isStrictUnimodalMaxOn_goldenSectionIterMax h k).le
+    rw [Set.mem_Icc, goldenSectionLeft]
+    exact ⟨by linarith [mul_nonneg one_sub_goldenTau_pos.le (sub_nonneg.mpr hle)],
+      by linarith [mul_nonneg goldenTau_pos.le (sub_nonneg.mpr hle)]⟩
+
+/-- Right golden interior probes of maximization golden section search converge to the mode `x₀`.
+-/
+theorem tendsto_goldenSectionRight_iterMax {f : ℝ → ℝ} {a b x₀ : ℝ}
+    (h : IsStrictUnimodalMaxOn f a b x₀) :
+    Tendsto (fun k ↦ goldenSectionRight (goldenSectionIterMax f k a b).1
+      (goldenSectionIterMax f k a b).2) atTop (𝓝 x₀) :=
+  tendsto_of_mem_Icc_goldenSectionIterMax h fun k ↦ by
+    have hle : (goldenSectionIterMax f k a b).1 ≤ (goldenSectionIterMax f k a b).2 :=
+      (isStrictUnimodalMaxOn_goldenSectionIterMax h k).le
+    rw [Set.mem_Icc, goldenSectionRight]
+    exact ⟨by linarith [mul_nonneg goldenTau_pos.le (sub_nonneg.mpr hle)],
+      by linarith [mul_nonneg one_sub_goldenTau_pos.le (sub_nonneg.mpr hle)]⟩
+
+/-- Sharpness counterexample: without unimodality, there exist a function `f` and a non-degenerate
+interval `[a, b]` whose global maximizer is discarded by one maximization golden section step. -/
+theorem exists_not_mem_goldenSectionStepMax_globalMax :
+    ∃ (f : ℝ → ℝ) (a b x₀ : ℝ),
+      a < b ∧ IsMaxOn f (Set.Icc a b) x₀ ∧ x₀ ∈ Set.Icc a b ∧
+      x₀ ∉ Set.Icc (goldenSectionStepMax f (a, b)).1 (goldenSectionStepMax f (a, b)).2 := by
+  let f : ℝ → ℝ := fun x ↦ if x = 0 then 10 else if x = goldenSectionRight 0 1 then 1 else 0
+  refine ⟨f, 0, 1, 0, zero_lt_one, ?_, ⟨le_rfl, zero_le_one⟩, ?_⟩
+  · intro y _
+    change f y ≤ f 0
+    have h0 : f 0 = 10 := by simp [f]
+    rw [h0]; dsimp only [f]; split_ifs <;> norm_num
+  · have hL_ne0 : goldenSectionLeft 0 1 ≠ 0 := (lt_goldenSectionLeft zero_lt_one).ne'
+    have hR_ne0 : goldenSectionRight 0 1 ≠ 0 :=
+      ((lt_goldenSectionLeft zero_lt_one).trans
+        (goldenSectionLeft_lt_goldenSectionRight zero_lt_one)).ne'
+    have hLR : goldenSectionLeft 0 1 ≠ goldenSectionRight 0 1 :=
+      (goldenSectionLeft_lt_goldenSectionRight zero_lt_one).ne
+    have hstep : goldenSectionStepMax f (0, 1) = (goldenSectionLeft 0 1, 1) := by
+      unfold goldenSectionStepMax
+      dsimp only
+      rw [ite_eq_right]
+      intro hgt
+      simp [f, hL_ne0, hR_ne0, hLR] at hgt
+      linarith
+    rw [hstep]
+    simp only [Set.mem_Icc, not_and_or, not_le]
+    exact Or.inl (lt_goldenSectionLeft zero_lt_one)
 
 end GoldenSection
 

@@ -46,6 +46,11 @@ and sharpness for Gaussian linear-trend processes with $\mathrm{AR}(1)$ innovati
   delayed estimators.
 - `ProbabilityTheory.ses_gaussianLinearTrend_canonical_witness`: sharpness of the tracking bound
   for Gaussian linear-trend processes on `(ℤ → ℝ, stdGaussianSeqMeasure)`.
+
+## References
+
+* Enrico Bernardi, Alberto Lanconelli, Christopher S. A. Lauria, *A Novel Theoretical Framework
+  for Exponential Smoothing*, arXiv:2403.04345 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

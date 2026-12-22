@@ -116,7 +116,8 @@ theorem ncard_subspace_eq_qSum [Finite K] [FiniteDimensional K V] (S : Subspace 
     ext p; simp only [Set.mem_image, Set.mem_univ, true_and, SetLike.mem_coe]
     constructor
     · rintro ⟨q, rfl⟩
-      induction q using ind with | h v hv => rw [map_mk, ← Subspace.mem_submodule_iff S]; exact v.2
+      induction q using ind with | h v hv => rw [map_mk, ← Subspace.mem_submodule_iff S]; exact
+          v.property
     · intro hpS; induction p using ind with | h v hv =>
       have hvS : v ∈ S.submodule := (Subspace.mem_submodule_iff S hv).mpr hpS
       exact ⟨mk K ⟨v, hvS⟩ (fun h ↦ hv (congrArg Subtype.val h)), map_mk _ _ _ _⟩
@@ -394,7 +395,7 @@ theorem IsBlockingSet.semilinearMapEquiv {σ : K →+* L} {τ : L →+* K}
   have hS' : Module.finrank K S'.submodule = k := by
     rw [Subspace.submodule_comap]
     have hmap : S.submodule.comap e.toLinearMap = S.submodule.map e.symm.toLinearMap := by
-      ext v; simp only [Submodule.mem_comap, Submodule.mem_map, LinearEquiv.coe_coe]
+      ext v; simp only [Submodule.mem_comap, Submodule.mem_map, LinearEquiv.coe_toLinearMap]
       exact ⟨fun hv ↦ ⟨e v, hv, e.symm_apply_apply v⟩,
         fun ⟨w, hw, hwv⟩ ↦ by rw [← hwv, e.apply_symm_apply]; exact hw⟩
     rw [hmap]
@@ -450,7 +451,8 @@ private lemma ncard_preimage_subspace_eq_inter {V : Type*} [AddCommGroup V] [Mod
     constructor
     · rintro ⟨q, hqB, rfl⟩
       refine ⟨?_, hqB⟩
-      induction q using ind with | h v hv => rw [map_mk, ← Subspace.mem_submodule_iff H]; exact v.2
+      induction q using ind with | h v hv => rw [map_mk, ← Subspace.mem_submodule_iff H]; exact
+          v.property
     · rintro ⟨hpH, hpB⟩; induction p using ind with | h v hv =>
       have hvH : v ∈ H.submodule := (Subspace.mem_submodule_iff H hv).mpr hpH
       exact ⟨mk K ⟨v, hvH⟩ (fun h ↦ hv (congrArg Subtype.val h)),
@@ -566,7 +568,7 @@ theorem exists_disjoint_subspace_of_ncard_lt_qSum [Finite K] {V : Type*} [AddCom
     (hcard : B.ncard < qSum (Nat.card K) (Module.finrank K V - k + 1)) :
     ∃ S : Subspace K V, Module.finrank K S.submodule = k ∧ Disjoint (S : Set (ℙ K V)) B := by
   by_contra h; push Not at h
-  have hB : IsBlockingSet k B := fun S hS ↦ Set.nonempty_iff_ne_empty.mpr
+  have hB : IsBlockingSet k B := fun S hS ↦ Set.ne_empty_iff_nonempty.mp
     fun hempty ↦ h S hS (Set.disjoint_iff_inter_eq_empty.mpr hempty)
   exact (not_le_of_gt hcard) (bose_burton_card_le hk1 hkn hB)
 

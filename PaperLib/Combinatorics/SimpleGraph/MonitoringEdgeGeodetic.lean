@@ -51,6 +51,8 @@ All results in this module are proved under standard Lean axioms (`propext`, `Cl
   Science **13947**, Springer (2023), 245–256, doi:10.1007/978-3-031-25211-2_19.
 * J. Haslegrave, *Monitoring edge-geodetic sets: Hardness and graph products*, Discrete Applied
   Mathematics **340** (2023), 79–84, doi:10.1016/j.dam.2023.06.033.
+* Giordano Colli, *Monitoring graph edges via shortest paths: computational complexity and
+  approximation algorithms*, arXiv:2506.12021 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -17,6 +17,7 @@ import Mathlib.Data.List.Chain
 import Mathlib.GroupTheory.FreeGroup.Reduce
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Group
+import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 import TauCeti.NumberTheory.Modular.Relations
@@ -775,7 +776,7 @@ theorem noZeroDivisors_monoidAlgebra_of_hom_isBiOrderable
       · exact absurd he₁_eq h
     · intro x _ hx; dsimp only [f]; split_ifs with h
       · rw [MonoidAlgebra.coeff_single, Finsupp.single_apply, ite_eq_right_iff]
-        intro heq; have hval := congrArg Subtype.val heq
+        intro heq; have hval := congrArg Subtype.val heq.symm
         simp only [OneMemClass.coe_one, inv_mul_eq_one] at hval; exact absurd hval.symm hx
       · simp [MonoidAlgebra.coeff_zero]
   have hb₀_one : b₀.coeff 1 = b.coeff e₂ := by
@@ -787,7 +788,7 @@ theorem noZeroDivisors_monoidAlgebra_of_hom_isBiOrderable
       · exact absurd he₂_eq h
     · intro y _ hy; dsimp only [g]; split_ifs with h
       · rw [MonoidAlgebra.coeff_single, Finsupp.single_apply, ite_eq_right_iff]
-        intro heq; have hval := congrArg Subtype.val heq
+        intro heq; have hval := congrArg Subtype.val heq.symm
         simp only [OneMemClass.coe_one, mul_inv_eq_one] at hval; exact absurd hval hy
       · simp [MonoidAlgebra.coeff_zero]
   have ha₀_ne : a₀ ≠ 0 := fun h ↦
@@ -823,21 +824,22 @@ theorem noZeroDivisors_monoidAlgebra_of_hom_isBiOrderable
             _ = _ := by group⟩
       by_cases hxy : x * y = e₁ * (k : E) * e₂
       · rw [ite_eq_left_iff.mpr fun h ↦ (h hxy).elim,
-          ite_eq_left_iff.mpr fun h ↦ (h (heqv.2 hxy)).elim]
+          ite_eq_left_iff.mpr fun h ↦ (h (heqv.2 hxy).symm).elim]
       · rw [ite_eq_right_iff.mpr fun h ↦ (hxy h).elim,
-          ite_eq_right_iff.mpr fun h ↦ (hxy (heqv.1 h)).elim]
+          ite_eq_right_iff.mpr fun h ↦ (hxy (heqv.1 h.symm)).elim]
     · have hg : g y = 0 := by simp [g, hy2]
-      rw [hg, mul_zero, MonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply,
+      rw [hg, mul_zero, MonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply,
         ite_eq_right_iff]
       intro hxy; exfalso
       have hlt_y : q₂ < φ y :=
         lt_of_le_of_ne (Finset.min'_le _ _ (Finset.mem_image_of_mem φ hy)) (Ne.symm hy2)
       have hφ := congrArg φ hxy
-      rw [map_mul, map_mul, map_mul, hx1, he₁_eq, he₂_eq, MonoidHom.mem_ker.mp k.2, mul_one] at hφ
+      rw [map_mul, map_mul, map_mul, hx1, he₁_eq, he₂_eq, MonoidHom.mem_ker.mp k.property,
+        mul_one] at hφ
       exact (mul_lt_mul_right hlt_y q₁).ne hφ.symm
     all_goals
       have hf : f x = 0 := by simp [f, hx1]
-      rw [hf, zero_mul, MonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply,
+      rw [hf, zero_mul, MonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply,
         ite_eq_right_iff]
       intro hxy; exfalso
       have hlt_x : q₁ < φ x :=
@@ -847,7 +849,8 @@ theorem noZeroDivisors_monoidAlgebra_of_hom_isBiOrderable
         · rw [← hy_eq]; exact mul_lt_mul_left hlt_x q₂
         · exact lt_trans (mul_lt_mul_left hlt_x q₂) (mul_lt_mul_right hlt_y (φ x))
       have hφ := congrArg φ hxy
-      rw [map_mul, map_mul, map_mul, he₁_eq, he₂_eq, MonoidHom.mem_ker.mp k.2, mul_one] at hφ
+      rw [map_mul, map_mul, map_mul, he₁_eq, he₂_eq, MonoidHom.mem_ker.mp k.property,
+        mul_one] at hφ
       exact hlt.ne hφ.symm
   have hk_ne : (a₀ * b₀).coeff k ≠ 0 := Finsupp.mem_support_iff.mp hk_supp
   rw [← hcoeff, hab, MonoidAlgebra.coeff_zero] at hk_ne; exact hk_ne rfl
@@ -860,12 +863,12 @@ theorem noZeroDivisors_monoidAlgebra_of_isBiOrderable
   refine noZeroDivisors_monoidAlgebra_of_hom_isBiOrderable (MonoidHom.id G) ⟨fun {x y} hxy ↦ ?_⟩ hG
   have hm : ∀ z : MonoidAlgebra R (MonoidHom.id G).ker, z = MonoidAlgebra.single 1 (z.coeff 1) :=
     fun z ↦ MonoidAlgebra.coeff_injective <| Finsupp.ext fun k ↦ by
-      have hk : k = 1 := Subtype.ext (MonoidHom.mem_ker.mp k.2)
+      have hk : k = 1 := Subtype.ext (MonoidHom.mem_ker.mp k.property)
       subst hk; rw [MonoidAlgebra.coeff_single, Finsupp.single_eq_same]
   have h1 : x.coeff 1 * y.coeff 1 = 0 := by
     have hcoeff := congrArg (fun z : MonoidAlgebra R (MonoidHom.id G).ker ↦ z.coeff 1) hxy
     rw [hm x, hm y, MonoidAlgebra.single_mul_single, one_mul, MonoidAlgebra.coeff_single,
-      Finsupp.single_eq_same, MonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hcoeff
+      Finsupp.single_eq_same, MonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at hcoeff
     exact hcoeff
   rcases mul_eq_zero.mp h1 with hx | hy
   · exact Or.inl (by rw [hm x, hx, MonoidAlgebra.single_zero])
@@ -963,8 +966,8 @@ private noncomputable def coprodAction :
     Monoid.Coprod (Multiplicative (ZMod 2)) (Multiplicative (ZMod 3)) →*
       Equiv.Perm ((ZMod 2 × ZMod 3) × FreeGroup (Fin 2)) :=
   Monoid.Coprod.lift
-    (ModularGroup.cyclicZModHom 2 permA permA_sq)
-    (ModularGroup.cyclicZModHom 3 permB permB_cube)
+    ((TauCeti.zmodMonoidHomEquiv 2 _).symm ⟨permA, permA_sq⟩)
+    ((TauCeti.zmodMonoidHomEquiv 3 _).symm ⟨permB, permB_cube⟩)
 
 private lemma coprodAction_fst
     (g : Monoid.Coprod (Multiplicative (ZMod 2)) (Multiplicative (ZMod 3)))
@@ -975,19 +978,20 @@ private lemma coprodAction_fst
     obtain ⟨i, rfl⟩ := Multiplicative.ofAdd.surjective m
     rcases zmod2_cases i with rfl | rfl
     · simp [coprodAction]
-    · simp only [coprodAction, Monoid.Coprod.lift_apply_inl, ModularGroup.cyclicZModHom_apply,
-        toAdd_ofAdd, show (1 : ZMod 2).val = 1 by decide, pow_one, permA, Equiv.coe_fn_mk,
-        coprodZMod23Ab_inl, add_comm]
+    · simp only [coprodAction, Monoid.Coprod.lift_apply_inl,
+        TauCeti.zmodMonoidHomEquiv_symm_apply_ofAdd_one, permA, Equiv.coe_fn_mk,
+        coprodZMod23Ab_inl, toAdd_ofAdd, add_comm]
   | inr m =>
     obtain ⟨j, rfl⟩ := Multiplicative.ofAdd.surjective m
     rcases zmod3_cases j with rfl | rfl | rfl
     · simp [coprodAction]
-    · simp only [coprodAction, Monoid.Coprod.lift_apply_inr, ModularGroup.cyclicZModHom_apply,
-        toAdd_ofAdd, show (1 : ZMod 3).val = 1 by decide, pow_one, permB, Equiv.coe_fn_mk, bFun,
-        coprodZMod23Ab_inr]
+    · simp only [coprodAction, Monoid.Coprod.lift_apply_inr,
+        TauCeti.zmodMonoidHomEquiv_symm_apply_ofAdd_one, permB, Equiv.coe_fn_mk, bFun,
+        coprodZMod23Ab_inr, toAdd_ofAdd]
       rcases q with ⟨a, b⟩; ext <;> simp [add_comm]
-    · simp only [coprodAction, Monoid.Coprod.lift_apply_inr, ModularGroup.cyclicZModHom_apply,
-        toAdd_ofAdd, show (2 : ZMod 3).val = 2 by decide, pow_two, Equiv.Perm.mul_apply, permB,
+    · simp only [coprodAction, Monoid.Coprod.lift_apply_inr,
+        TauCeti.zmodMonoidHomEquiv_symm_apply, toAdd_ofAdd,
+        show (2 : ZMod 3).val = 2 by decide, pow_two, Equiv.Perm.mul_apply, permB,
         Equiv.coe_fn_mk, bFun, coprodZMod23Ab_inr]
       rcases q with ⟨a, b⟩; ext <;> simp [add_comm]; ring
   | mul x y hx hy =>
@@ -1004,9 +1008,14 @@ private lemma coprodAction_mul_right
         simp only [Set.mem_ofPred_eq, Equiv.Perm.mul_apply] at hσ hτ ⊢; rw [hτ, hσ] }
   have hmem : coprodAction g ∈ S := by
     induction g using Monoid.Coprod.induction_on with
-    | inl m => simpa [coprodAction] using S.pow_mem (fun _ _ _ ↦ rfl) (Multiplicative.toAdd m).val
-    | inr m => simpa [coprodAction] using
-        S.pow_mem (fun q w u ↦ by simp [permB, bFun, mul_assoc]) (Multiplicative.toAdd m).val
+    | inl m =>
+      obtain ⟨i, rfl⟩ := Multiplicative.ofAdd.surjective m
+      simpa [coprodAction, TauCeti.zmodMonoidHomEquiv_symm_apply] using
+        S.pow_mem (fun _ _ _ ↦ rfl) i.val
+    | inr m =>
+      obtain ⟨j, rfl⟩ := Multiplicative.ofAdd.surjective m
+      simpa [coprodAction, TauCeti.zmodMonoidHomEquiv_symm_apply] using
+        S.pow_mem (fun q w u ↦ by simp [permB, bFun, mul_assoc]) j.val
     | mul _ _ hx hy => rw [map_mul]; exact S.mul_mem hx hy
   exact hmem q w u
 
@@ -1036,15 +1045,17 @@ noncomputable def kerCoprodZMod23AbEquivFreeGroup :
   let y₀ : coprodZMod23Ab.ker := ⟨y₀Val, hy₀_ker⟩
   let y₁ : coprodZMod23Ab.ker := ⟨y₁Val, hy₁_ker⟩
   let ψ : coprodZMod23Ab.ker →* FreeGroup (Fin 2) :=
-    { toFun := fun g ↦ (coprodAction g.1 ((0, 0), 1)).2
+    { toFun := fun g ↦ (coprodAction g.val ((0, 0), 1)).2
       map_one' := rfl
       map_mul' := fun g h ↦ by
-        have h1 : (coprodAction h.1 ((0, 0), 1)).1 = (0, 0) := by
-          rw [coprodAction_fst, MonoidHom.mem_ker.mp h.2]; simp
+        have h1 : (coprodAction h.val ((0, 0), 1)).1 = (0, 0) := by
+          rw [coprodAction_fst, MonoidHom.mem_ker.mp h.property]; simp
         rw [Subgroup.coe_mul, map_mul, Equiv.Perm.mul_apply,
-          show coprodAction h.1 ((0, 0), 1) = ((0, 0), (coprodAction h.1 ((0, 0), 1)).2) from
+          show coprodAction h.val ((0, 0), 1) =
+              ((0, 0), (coprodAction h.val ((0, 0), 1)).2) from
             Prod.ext h1 rfl,
-          show (coprodAction h.1 ((0, 0), 1)).2 = 1 * (coprodAction h.1 ((0, 0), 1)).2 from
+          show (coprodAction h.val ((0, 0), 1)).2 =
+              1 * (coprodAction h.val ((0, 0), 1)).2 from
             (one_mul _).symm, coprodAction_mul_right, one_mul] }
   have hact_a (q : ZMod 2 × ZMod 3) (w : FreeGroup (Fin 2)) :
       coprodAction a (q, w) = (q + (1, 0), w) := by
@@ -1158,9 +1169,9 @@ noncomputable def kerCoprodZMod23AbEquivFreeGroup :
         obtain ⟨k₁, hk₁, h₁⟩ := hx (Multiplicative.toAdd (coprodZMod23Ab y) + q)
         exact ⟨k₁ * k₂, K.mul_mem hk₁ hk₂, by
           rw [mul_assoc, h₂, ← mul_assoc, h₁, map_mul, toAdd_mul, add_assoc, mul_assoc]⟩
-    intro g; obtain ⟨k, hk, hgk⟩ := hK_all g.1 (0, 0)
-    have hge : g.1 = k := by
-      rw [MonoidHom.mem_ker.mp g.2, toAdd_one, zero_add] at hgk; simpa [t] using hgk
+    intro g; obtain ⟨k, hk, hgk⟩ := hK_all g.val (0, 0)
+    have hge : g.val = k := by
+      rw [MonoidHom.mem_ker.mp g.property, toAdd_one, zero_add] at hgk; simpa [t] using hgk
     have hle : K ≤ (coprodZMod23Ab.ker.subtype.comp η).range := by
       rw [Subgroup.closure_le]; rintro z (rfl | rfl)
       · exact ⟨FreeGroup.of 0, by simp [η, y₀]⟩

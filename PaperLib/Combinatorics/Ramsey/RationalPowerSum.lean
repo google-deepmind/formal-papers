@@ -36,6 +36,11 @@ specializations (`Combinatorics.exists_mono_rat_pow_and_arithProg`,
   `Combinatorics.exists_mono_rat_inv_pow_and_arithProg`.
 - `Combinatorics.exists_mono_rat_pow_add_floorParityColoring`,
   `Combinatorics.floorParityColoring_add_eval_one_ne`, `Combinatorics.not_exists_mono_rat_id`.
+
+## References
+
+* Rongzhong Xiao, *Monochromatic quotients, products and polynomial sums in the rationals*,
+  arXiv:2212.09244 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,7 +67,7 @@ private lemma finsupp_sum_apply {ι : Type*} (s : Finset ι) (f : ι → (ℕ �
     (∑ i ∈ s, f i) j = ∑ i ∈ s, f i j := by
   classical induction s using Finset.induction with
   | empty => simp
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finsupp.add_apply, ih, Finset.sum_insert ha]
+  | insert a s ha ih => rw [Finset.sum_insert ha, add_apply, ih, Finset.sum_insert ha]
 
 private lemma exists_finsuppShift_chain {κ : Type*} [Finite κ] (m : ℕ) {M : ℕ} (hM : 1 ≤ M) :
     ∃ B : ℕ, 1 ≤ B ∧ ∀ g : (ℕ →₀ ℕ) → κ, ∃ z : Fin m → (ℕ →₀ ℕ),
@@ -87,7 +92,7 @@ private lemma exists_finsuppShift_chain {κ : Type*} [Finite κ] (m : ℕ) {M : 
     have hψ_le (x : Option (Fin m)) (j : ℕ) : ψ x j ≤ B₀ := by
       cases x with | none => simp [ψ] | some r =>
         cases j with | zero => simp [ψ] | succ j => simp [ψ, hz_le r j]
-    obtain ⟨l, _, hl⟩ := hn fun w (k₀ : Fin M) ↦ g ((k₀.1 + 1) • (base + ∑ i : Fin n, ψ (w i)))
+    obtain ⟨l, _, hl⟩ := hn fun w (k₀ : Fin M) ↦ g ((k₀.val + 1) • (base + ∑ i : Fin n, ψ (w i)))
     obtain ⟨a, d, hd_pos, hd_le, hsum⟩ := Combinatorics.Line.exists_sum_apply_eq_add_nsmul l ψ
     have ha_eq : a = ∑ i : Fin n, ψ (l none i) := by simpa [ψ] using (hsum none).symm
     have ha_supp (j : ℕ) (hj : m < j) : a j = 0 := by
@@ -100,17 +105,17 @@ private lemma exists_finsuppShift_chain {κ : Type*} [Finite κ] (m : ℕ) {M : 
       fun r' j hj ↦ Fin.lastCases ?_ (fun r ↦ ?_) r' hj,
       fun r' j ↦ Fin.lastCases ?_ (fun r ↦ ?_) r',
       fun r' s' hrs k hk1 hkM ↦ Fin.lastCases ?_ (fun s ↦ ?_) s' hrs⟩
-    · simp only [z', base, Fin.snoc_last, Finsupp.add_apply, Finsupp.single_eq_same]; omega
-    · simp only [z', Fin.snoc_castSucc, Finsupp.smul_apply, smul_eq_mul]
+    · simp only [z', base, Fin.snoc_last, add_apply, Finsupp.single_eq_same]; omega
+    · simp only [z', Fin.snoc_castSucc, smul_apply, smul_eq_mul]
       exact Nat.mul_pos hd_pos (hz0 r)
     · intro hj_last
       have hbase0 : base j = 0 := by rw [Finsupp.single_apply]; split_ifs with h <;> omega
       simp [z', hbase0, ha_supp j hj_last]
-    · intro hj_cast; simp only [z', Fin.snoc_castSucc, Finsupp.smul_apply, smul_eq_mul]
+    · intro hj_cast; simp only [z', Fin.snoc_castSucc, smul_apply, smul_eq_mul]
       rw [hz_supp r j (by simpa using hj_cast), mul_zero]
     · have hbase_le : base j ≤ 1 := by rw [Finsupp.single_apply]; split_ifs with h <;> omega
-      have := ha_le j; simp only [z', Fin.snoc_last, Finsupp.add_apply]; dsimp only [B]; omega
-    · simp only [z', Fin.snoc_castSucc, Finsupp.smul_apply, smul_eq_mul]
+      have := ha_le j; simp only [z', Fin.snoc_last, add_apply]; dsimp only [B]; omega
+    · simp only [z', Fin.snoc_castSucc, smul_apply, smul_eq_mul]
       have := Nat.mul_le_mul (hd_le.trans (le_max_left n 1)) (hz_le r j); dsimp only [B]; omega
     · refine Fin.lastCases (fun h ↦ absurd h (lt_irrefl _)) (fun r _ ↦ ?_) r'
       have hmono := congrFun ((hl (some r)).trans (hl none).symm) ⟨k - 1, by omega⟩
@@ -136,8 +141,8 @@ theorem exists_mono_finsuppShift_add {κ : Type*} [Finite κ] :
   obtain ⟨r, s, hrs, hgrs⟩ : ∃ r s : Fin R, r < s ∧ g (z r) = g (z s) := by
     rcases lt_or_gt_of_ne hne with hlt | hgt
     exacts [⟨r₁, r₂, hlt, eK.injective heq⟩, ⟨r₂, r₁, hgt, (eK.injective heq).symm⟩]
-  refine ⟨z r, z s, g (z s), hz0 r, hz0 s, fun m hm ↦ ⟨hz_supp r m (r.2.trans_le hm),
-    hz_supp s m (s.2.trans_le hm)⟩, fun m ↦ ⟨hz_le r m, hz_le s m⟩, hgrs, rfl, ?_⟩
+  refine ⟨z r, z s, g (z s), hz0 r, hz0 s, fun m hm ↦ ⟨hz_supp r m (r.isLt.trans_le hm),
+    hz_supp s m (s.isLt.trans_le hm)⟩, fun m ↦ ⟨hz_le r m, hz_le s m⟩, hgrs, rfl, ?_⟩
   simpa only [one_smul, add_comm] using hz_col r s hrs 1 le_rfl le_rfl
 
 /-! ### 2. Monochromatic rational powers, quotients, and zero-constant polynomial sums -/
@@ -175,7 +180,7 @@ private lemma exists_orderEmb_mono_family {τ κ : Type*} [Finite τ] [Finite κ
     obtain ⟨col_last, S, hScard, hSmono⟩ := Finset.isHypergraphRamsey_iff.mp hRam (C (Fin.last m))
     let emb₁ : Fin N₀ ↪o Fin N := S.orderEmbOfFin hScard
     obtain ⟨emb₀, f₀, hf₀⟩ := h_ih fun t e ↦
-      C t.castSucc ⟨e.1.map emb₁.toEmbedding, (Finset.card_map _).trans e.2⟩
+      C t.castSucc ⟨e.val.map emb₁.toEmbedding, (Finset.card_map _).trans e.property⟩
     refine ⟨emb₀.trans emb₁, Fin.snoc f₀ col_last,
       fun t e he ↦ Fin.lastCases ?_ (fun r ↦ ?_) t he⟩
     · intro _; rw [Fin.snoc_last]; refine Finset.isUniformMono_iff.mp hSmono _ _ fun x hx ↦ ?_
@@ -185,7 +190,7 @@ private lemma exists_orderEmb_mono_family {τ κ : Type*} [Finite τ] [Finite κ
 
 private lemma exists_orderEmb_of_filter_eq (xs ys : List ℕ) (hys : xs.filter (· ≠ 0) = ys)
     (f : Fin xs.length → ℚ) : ∃ ι : Fin ys.length ↪o Fin xs.length,
-      (∏ t : Fin xs.length, f t ^ xs[t.1]) = ∏ t : Fin ys.length, f (ι t) ^ ys[t.1] := by
+      (∏ t : Fin xs.length, f t ^ xs[t.val]) = ∏ t : Fin ys.length, f (ι t) ^ ys[t.val] := by
   induction xs generalizing ys with
   | nil =>
     simp only [List.filter_nil] at hys; subst hys; exact ⟨(OrderIso.refl _).toOrderEmbedding, rfl⟩
@@ -196,8 +201,8 @@ private lemma exists_orderEmb_of_filter_eq (xs ys : List ℕ) (hys : xs.filter (
       let g₀ : Fin ys.length → Fin (tl.length + 1) := fun t ↦ (ι₀ t).succ
       have hg₀ : StrictMono g₀ := fun _ _ h ↦ Fin.succ_lt_succ_iff.mpr (ι₀.strictMono h)
       refine ⟨OrderEmbedding.ofStrictMono g₀ hg₀, ?_⟩
-      change (∏ t : Fin (tl.length + 1), f t ^ (0 :: tl)[t.1]) =
-        ∏ t : Fin ys.length, f (g₀ t) ^ ys[t.1]
+      change (∏ t : Fin (tl.length + 1), f t ^ (0 :: tl)[t.val]) =
+        ∏ t : Fin ys.length, f (g₀ t) ^ ys[t.val]
       rw [Fin.prod_univ_succ]; simpa only [Fin.val_zero, Fin.val_succ, List.getElem_cons_zero,
         pow_zero, one_mul, List.getElem_cons_succ, g₀] using hι₀
     · rw [List.filter_cons_of_pos (by simp [ha])] at hys; subst hys
@@ -209,52 +214,52 @@ private lemma exists_orderEmb_of_filter_eq (xs ys : List ℕ) (hys : xs.filter (
         (fun _ ↦ Fin.cases (fun h ↦ absurd h (not_lt_of_ge (Fin.zero_le _)))
           (fun _ hij ↦ by simpa [g] using ι₀.strictMono (Fin.succ_lt_succ_iff.mp hij)) j) i
       refine ⟨OrderEmbedding.ofStrictMono g hg_mono, ?_⟩
-      change (∏ t : Fin (tl.length + 1), f t ^ (a :: tl)[t.1]) =
-        ∏ t : Fin ((tl.filter (· ≠ 0)).length + 1), f (g t) ^ (a :: tl.filter (· ≠ 0))[t.1]
+      change (∏ t : Fin (tl.length + 1), f t ^ (a :: tl)[t.val]) =
+        ∏ t : Fin ((tl.filter (· ≠ 0)).length + 1), f (g t) ^ (a :: tl.filter (· ≠ 0))[t.val]
       rw [Fin.prod_univ_succ, Fin.prod_univ_succ]; exact congrArg (f 0 ^ a * ·) hι₀
 
-private abbrev ExpProfile (L_max E : ℕ) : Type := Σ ℓ : Fin L_max, (Fin (ℓ.1 + 1) → Fin (E + 1))
+private abbrev ExpProfile (L_max E : ℕ) : Type := Σ ℓ : Fin L_max, (Fin (ℓ.val + 1) → Fin (E + 1))
 
 private def listToProfile {L_max E : ℕ} (xs : List ℕ) (h1 : 1 ≤ xs.length)
     (h2 : xs.length ≤ L_max) (hE : ∀ a ∈ xs, a ≤ E) : ExpProfile L_max E :=
-  ⟨⟨xs.length - 1, by omega⟩, fun t ↦ ⟨xs[t.1]'(by have := t.2; dsimp at this; omega),
+  ⟨⟨xs.length - 1, by omega⟩, fun t ↦ ⟨xs[t.val]'(by have := t.isLt; dsimp at this; omega),
     Nat.lt_succ_of_le (hE _ (List.getElem_mem _))⟩⟩
 
 private lemma color_prod_eq_listToProfile {κ : Type*} {L_max E N : ℕ} {c : ℚ → κ}
     {u_big : Fin N → ℚ} {emb : Fin L_max ↪o Fin N} {f_col : ExpProfile L_max E → κ}
-    (hf_col : ∀ (p : ExpProfile L_max E) (e : Finset (Fin L_max)) (he : e.card = p.1.1 + 1),
-      c (∏ t : Fin (p.1.1 + 1), u_big ((e.map emb.toEmbedding).orderEmbOfFin
+    (hf_col : ∀ (p : ExpProfile L_max E) (e : Finset (Fin L_max)) (he : e.card = p.1.val + 1),
+      c (∏ t : Fin (p.1.val + 1), u_big ((e.map emb.toEmbedding).orderEmbOfFin
         ((Finset.card_map _).trans he) t) ^ (p.2 t : ℕ)) = f_col p)
     (xs : List ℕ) (h1 : 1 ≤ xs.length) (h2 : xs.length ≤ L_max) (hE : ∀ a ∈ xs, a ≤ E)
     (ι : Fin xs.length ↪o Fin L_max) :
-    c (∏ t : Fin xs.length, u_big (emb (ι t)) ^ xs[t.1]) = f_col (listToProfile xs h1 h2 hE) := by
+    c (∏ t : Fin xs.length, u_big (emb (ι t)) ^ xs[t.val]) = f_col (listToProfile xs h1 h2 hE) := by
   let p : ExpProfile L_max E := listToProfile xs h1 h2 hE
-  have hlen : p.1.1 + 1 = xs.length := by dsimp only [p, listToProfile]; omega
-  let iso : Fin (p.1.1 + 1) ≃o Fin xs.length := Fin.castOrderIso hlen
-  let ι' : Fin (p.1.1 + 1) ↪o Fin L_max := iso.toOrderEmbedding.trans ι
+  have hlen : p.1.val + 1 = xs.length := by dsimp only [p, listToProfile]; omega
+  let iso : Fin (p.1.val + 1) ≃o Fin xs.length := Fin.castOrderIso hlen
+  let ι' : Fin (p.1.val + 1) ↪o Fin L_max := iso.toOrderEmbedding.trans ι
   let e : Finset (Fin L_max) := Finset.univ.map ι'.toEmbedding
-  have he : e.card = p.1.1 + 1 := by simp [e]
+  have he : e.card = p.1.val + 1 := by simp [e]
   have hemb_eq : (e.map emb.toEmbedding).orderEmbOfFin ((Finset.card_map _).trans he) =
       ι'.trans emb := (Finset.orderEmbOfFin_unique' ((Finset.card_map _).trans he) fun t ↦
       Finset.mem_map_of_mem _ (Finset.mem_map_of_mem _ (Finset.mem_univ t))).symm
   rw [← hf_col p e he]; congr 1
-  rw [← iso.toEquiv.prod_comp (fun s : Fin xs.length ↦ u_big (emb (ι s)) ^ xs[s.1])]
+  rw [← iso.toEquiv.prod_comp (fun s : Fin xs.length ↦ u_big (emb (ι s)) ^ xs[s.val])]
   exact Finset.prod_congr rfl fun t _ ↦ by rw [hemb_eq]; rfl
 
 private lemma color_prod_of_filter_eq {κ : Type*} {L_max E N : ℕ} {c : ℚ → κ}
     {u_big : Fin N → ℚ} {emb : Fin L_max ↪o Fin N} {f_col : ExpProfile L_max E → κ}
-    (hf_col : ∀ (p : ExpProfile L_max E) (e : Finset (Fin L_max)) (he : e.card = p.1.1 + 1),
-      c (∏ t : Fin (p.1.1 + 1), u_big ((e.map emb.toEmbedding).orderEmbOfFin
+    (hf_col : ∀ (p : ExpProfile L_max E) (e : Finset (Fin L_max)) (he : e.card = p.1.val + 1),
+      c (∏ t : Fin (p.1.val + 1), u_big ((e.map emb.toEmbedding).orderEmbOfFin
         ((Finset.card_map _).trans he) t) ^ (p.2 t : ℕ)) = f_col p)
     {word : List (ℕ × ℕ)} (proj : ℕ × ℕ → ℕ) {target : List ℕ}
     (hflt : (word.map proj).filter (· ≠ 0) = target) (hw_le : word.length ≤ L_max)
     (h1 : 1 ≤ target.length) (h2 : target.length ≤ L_max) (hE : ∀ a ∈ target, a ≤ E) :
-    c (∏ t : Fin word.length, u_big (emb (Fin.castLE hw_le t)) ^ proj word[t.1]) =
+    c (∏ t : Fin word.length, u_big (emb (Fin.castLE hw_le t)) ^ proj word[t.val]) =
       f_col (listToProfile target h1 h2 hE) := by
   let ι_w : Fin word.length ↪o Fin L_max := Fin.castLEOrderEmb hw_le
   let e_len := Fin.castOrderIso (List.length_map (as := word) proj)
-  have hmap_prod : (∏ t : Fin word.length, u_big (emb (ι_w t)) ^ proj word[t.1]) =
-      ∏ t : Fin (word.map proj).length, u_big (emb (ι_w (e_len t))) ^ (word.map proj)[t.1] :=
+  have hmap_prod : (∏ t : Fin word.length, u_big (emb (ι_w t)) ^ proj word[t.val]) =
+      ∏ t : Fin (word.map proj).length, u_big (emb (ι_w (e_len t))) ^ (word.map proj)[t.val] :=
     (Fintype.prod_equiv e_len.toEquiv _ _ fun _ ↦ by simp [e_len]).symm
   obtain ⟨ι_f, hι_f⟩ := exists_orderEmb_of_filter_eq (word.map proj) target hflt
     (fun t ↦ u_big (emb (ι_w (e_len t))))
@@ -322,7 +327,7 @@ private lemma map_combo_buildWord (n : ℕ) (u₀ v₀ : ℕ →₀ ℕ) : ∀ K
   | m + 2 => by
     rw [buildWord, expList, List.map_append, List.map_append, List.map_replicate,
       List.map_replicate, map_combo_buildWord n u₀ v₀ (m + 1)]
-    simp only [add_zero, zero_mul, zero_add, ← pow_succ, Finsupp.add_apply, finsuppShift_succ]
+    simp only [add_zero, zero_mul, zero_add, ← pow_succ, add_apply, finsuppShift_succ]
     rw [← List.replicate_add]
 
 private lemma exists_snoc_buildWord (n : ℕ) (u₀ v₀ : ℕ →₀ ℕ) (hv₀ : 1 ≤ v₀ 0) :
@@ -350,44 +355,45 @@ private lemma mem_buildWord_bounds {n : ℕ} (hn : 1 ≤ n) (u₀ v₀ : ℕ →
       exact ⟨ha.trans h2, hb.trans h2, hc.trans h2⟩
 
 private def subOrderEmb {L_max N : ℕ} (emb : Fin L_max ↪o Fin N) (i : Fin L_max) :
-    Fin i.1 ↪ Fin (emb i).1 where
-  toFun j := ⟨(emb (j.castLT (j.2.trans i.2))).1, emb.lt_iff_lt.mpr j.2⟩
+    Fin i.val ↪ Fin (emb i).val where
+  toFun j := ⟨(emb (j.castLT (j.isLt.trans i.isLt))).val, emb.lt_iff_lt.mpr j.isLt⟩
   inj' _ _ h := Fin.ext (Fin.mk.inj (emb.injective (Fin.ext (Fin.mk.inj h))))
 
 private lemma pull_dependsOnlyOnLeading_along_orderEmb {κ : Type*} {L_max N E M : ℕ}
     {c : ℚ → κ} {u_big : Fin N → ℚ} (emb : Fin L_max ↪o Fin N)
-    (hlead_big : ∀ (I : Fin N) (e : Fin I.1 → Fin (E + 1)), DependsOnlyOnLeading c (M : ℝ)
-      (u_big I * ∏ k : Fin I.1, u_big (k.castLT (k.2.trans I.2)) ^ (e k : ℕ))
-      (fun f : {f : Fin I.1 → Fin (E + 1) // f ≠ 0} ↦
-        ∏ k : Fin I.1, u_big (k.castLT (k.2.trans I.2)) ^ (f.1 k : ℕ)))
-    (i : Fin L_max) (e : Fin i.1 → Fin (E + 1)) : DependsOnlyOnLeading c (M : ℝ)
-      (u_big (emb i) * ∏ j : Fin i.1, u_big (emb (j.castLT (j.2.trans i.2))) ^ (e j : ℕ))
-      (fun f : {f : Fin i.1 → Fin (E + 1) // f ≠ 0} ↦
-        ∏ j : Fin i.1, u_big (emb (j.castLT (j.2.trans i.2))) ^ (f.1 j : ℕ)) := by
+    (hlead_big : ∀ (I : Fin N) (e : Fin I.val → Fin (E + 1)), DependsOnlyOnLeading c (M : ℝ)
+      (u_big I * ∏ k : Fin I.val, u_big (k.castLT (k.isLt.trans I.isLt)) ^ (e k : ℕ))
+      (fun f : {f : Fin I.val → Fin (E + 1) // f ≠ 0} ↦
+        ∏ k : Fin I.val, u_big (k.castLT (k.isLt.trans I.isLt)) ^ (f.val k : ℕ)))
+    (i : Fin L_max) (e : Fin i.val → Fin (E + 1)) : DependsOnlyOnLeading c (M : ℝ)
+      (u_big (emb i) * ∏ j : Fin i.val, u_big (emb (j.castLT (j.isLt.trans i.isLt))) ^ (e j : ℕ))
+      (fun f : {f : Fin i.val → Fin (E + 1) // f ≠ 0} ↦
+        ∏ j : Fin i.val, u_big (emb (j.castLT (j.isLt.trans i.isLt))) ^ (f.val j : ℕ)) := by
   classical
   let emb_lt := subOrderEmb emb i
-  let extExp (g : Fin i.1 → Fin (E + 1)) (k : Fin (emb i).1) : Fin (E + 1) :=
-    if hk : ∃ j : Fin i.1, emb_lt j = k then g hk.choose else 0
-  have hext_apply (g : Fin i.1 → Fin (E + 1)) (j : Fin i.1) : extExp g (emb_lt j) = g j := by
+  let extExp (g : Fin i.val → Fin (E + 1)) (k : Fin (emb i).val) : Fin (E + 1) :=
+    if hk : ∃ j : Fin i.val, emb_lt j = k then g hk.choose else 0
+  have hext_apply (g : Fin i.val → Fin (E + 1)) (j : Fin i.val) : extExp g (emb_lt j) = g j := by
     dsimp only [extExp]; split_ifs with hk
     exacts [congrArg g (emb_lt.injective hk.choose_spec), absurd ⟨j, rfl⟩ hk]
-  have hprod_ext (g : Fin i.1 → Fin (E + 1)) :
-      (∏ k : Fin (emb i).1, u_big (k.castLT (k.2.trans (emb i).2)) ^ (extExp g k : ℕ)) =
-        ∏ j : Fin i.1, u_big (emb (j.castLT (j.2.trans i.2))) ^ (g j : ℕ) := by
+  have hprod_ext (g : Fin i.val → Fin (E + 1)) :
+      (∏ k : Fin (emb i).val, u_big (k.castLT (k.isLt.trans (emb i).isLt)) ^ (extExp g k : ℕ)) =
+        ∏ j : Fin i.val, u_big (emb (j.castLT (j.isLt.trans i.isLt))) ^ (g j : ℕ) := by
     have hsup : (∏ k ∈ Finset.univ.map emb_lt,
-          u_big (k.castLT (k.2.trans (emb i).2)) ^ (extExp g k : ℕ)) =
-        ∏ k : Fin (emb i).1, u_big (k.castLT (k.2.trans (emb i).2)) ^ (extExp g k : ℕ) :=
+          u_big (k.castLT (k.isLt.trans (emb i).isLt)) ^ (extExp g k : ℕ)) =
+        ∏ k : Fin (emb i).val, u_big (k.castLT (k.isLt.trans (emb i).isLt)) ^ (extExp g k : ℕ) :=
       Finset.prod_subset (Finset.subset_univ _) fun k _ hk ↦ by
-        have hnot : ¬ ∃ j : Fin i.1, emb_lt j = k := by simpa [Finset.mem_map] using hk
+        have hnot : ¬ ∃ j : Fin i.val, emb_lt j = k := by simpa [Finset.mem_map] using hk
         simp [extExp, hnot]
     rw [← hsup, Finset.prod_map]; exact Finset.prod_congr rfl fun j _ ↦ by rw [hext_apply]; rfl
-  let injTrailing (f : {f : Fin i.1 → Fin (E + 1) // f ≠ 0}) :
-      {f' : Fin (emb i).1 → Fin (E + 1) // f' ≠ 0} :=
-    ⟨extExp f.1, fun h0 ↦ f.2 (funext fun j ↦ by simpa [hext_apply] using congrFun h0 (emb_lt j))⟩
+  let injTrailing (f : {f : Fin i.val → Fin (E + 1) // f ≠ 0}) :
+      {f' : Fin (emb i).val → Fin (E + 1) // f' ≠ 0} :=
+    ⟨extExp f.val, fun h0 ↦ f.property <| funext fun j ↦ by
+      simpa [hext_apply] using congrFun h0 (emb_lt j)⟩
   have hinj : Function.Injective injTrailing := fun f₁ f₂ h ↦ Subtype.ext <| funext fun j ↦ by
     simpa [injTrailing, hext_apply] using congrFun (congrArg Subtype.val h) (emb_lt j)
   have h0 := hlead_big (emb i) (extExp e); rw [hprod_ext e] at h0
-  exact h0.comp_injective injTrailing hinj (fun f ↦ (hprod_ext f.1).symm)
+  exact h0.comp_injective injTrailing hinj (fun f ↦ (hprod_ext f.val).symm)
 
 private lemma rat_prod_le_prod {ι : Type*} (s : Finset ι) {f g : ι → ℚ}
     (hf : ∀ i ∈ s, 0 ≤ f i) (hfg : ∀ i ∈ s, f i ≤ g i) : (∏ i ∈ s, f i) ≤ ∏ i ∈ s, g i := by
@@ -415,17 +421,18 @@ private lemma rat_single_le_prod {ι : Type*} [Fintype ι] {f : ι → ℚ} (hf 
 private lemma prod_word_snoc {L_max : ℕ} (v : Fin L_max → ℚ) {word initWord : List (ℕ × ℕ)}
     (hsnoc : word = initWord ++ [(0, 1)]) (hw_le : word.length ≤ L_max)
     (hinit_lt : initWord.length < L_max) (proj : ℕ × ℕ → ℕ) :
-    (∏ t : Fin word.length, v (Fin.castLE hw_le t) ^ proj word[t.1]) =
-      (∏ j : Fin initWord.length, v (j.castLT (j.2.trans (⟨initWord.length, hinit_lt⟩ :
-        Fin L_max).2)) ^ proj initWord[j.1]) * v ⟨initWord.length, hinit_lt⟩ ^ proj (0, 1) := by
+    (∏ t : Fin word.length, v (Fin.castLE hw_le t) ^ proj word[t.val]) =
+      (∏ j : Fin initWord.length, v (j.castLT (j.isLt.trans (⟨initWord.length, hinit_lt⟩ :
+        Fin L_max).isLt)) ^ proj initWord[j.val]) * v ⟨initWord.length, hinit_lt⟩ ^ proj
+            (0, 1) := by
   have hlen : word.length = initWord.length + 1 := by rw [hsnoc, List.length_append]; simp
   let e := (Fin.castOrderIso hlen.symm).toEquiv
   rw [← e.prod_comp, Fin.prod_univ_castSucc]; congr 1
   · refine Finset.prod_congr rfl fun j _ ↦ ?_
-    have hget : word[(e j.castSucc).1] = initWord[j.1] := by
-      change word[j.1] = initWord[j.1]; simp [hsnoc, List.getElem_append_left j.2]
+    have hget : word[(e j.castSucc).val] = initWord[j.val] := by
+      change word[j.val] = initWord[j.val]; simp [hsnoc, List.getElem_append_left j.isLt]
     rw [hget]; rfl
-  · have hlast : word[(e (Fin.last initWord.length)).1] = (0, 1) := by
+  · have hlast : word[(e (Fin.last initWord.length)).val] = (0, 1) := by
       change word[initWord.length] = (0, 1); simp [hsnoc]
     rw [hlast]; rfl
 
@@ -448,16 +455,18 @@ private lemma exists_mono_rat_pow_and_poly_sum_of_one_le {κ : Type*} [Finite κ
     exact (Nat.le_ceil _).trans (by exact_mod_cast
       (Finset.le_sup (f := fun q ↦ ⌈Height.mulHeight₁ q⌉₊) hmem).trans (le_max_right _ _))
   obtain ⟨N, _, hRam⟩ :=
-    exists_orderEmb_mono_family (τ := ExpProfile L_max E) (κ := κ) (fun p ↦ p.1.1 + 1) L_max
+    exists_orderEmb_mono_family (τ := ExpProfile L_max E) (κ := κ) (fun p ↦ p.1.val + 1) L_max
   obtain ⟨u_big, hu_gt1, _, hu_dom, hu_lead⟩ :=
     exists_strictMono_pos_dependsOnlyOnLeading_boundedExp N E M c
   obtain ⟨emb, f_col, hf_col⟩ := hRam fun (p : ExpProfile L_max E) e ↦
-    c (∏ t : Fin (p.1.1 + 1), u_big (e.1.orderEmbOfFin e.2 t) ^ (p.2 t : ℕ))
+    c (∏ t : Fin (p.1.val + 1), u_big (e.val.orderEmbOfFin e.property t) ^ (p.2 t : ℕ))
   let v (j : Fin L_max) : ℚ := u_big (emb j)
   have hv_gt1 (j : Fin L_max) : 1 < v j := hu_gt1 (emb j)
-  have hv_dom (i : Fin L_max) : (∏ j : Fin i.1, v (j.castLT (j.2.trans i.2)) ^ E) < v i := by
-    have hmap : (∏ j : Fin i.1, v (j.castLT (j.2.trans i.2)) ^ E) =
-        ∏ k ∈ Finset.univ.map (subOrderEmb emb i), u_big (k.castLT (k.2.trans (emb i).2)) ^ E :=
+  have hv_dom (i : Fin L_max) : (∏ j : Fin i.val, v (j.castLT
+      (j.isLt.trans i.isLt)) ^ E) < v i := by
+    have hmap : (∏ j : Fin i.val, v (j.castLT (j.isLt.trans i.isLt)) ^ E) =
+        ∏ k ∈ Finset.univ.map (subOrderEmb emb i), u_big (k.castLT (k.isLt.trans
+            (emb i).isLt)) ^ E :=
       by rw [Finset.prod_map]; rfl
     rw [hmap]; exact hu_dom (emb i) _
   let GoodBox (w : ℕ →₀ ℕ) : Prop := 1 ≤ w 0 ∧ ∀ m, w m ≤ 2 * B
@@ -478,14 +487,14 @@ private lemma exists_mono_rat_pow_and_poly_sum_of_one_le {κ : Type*} [Finite κ
     | zero => simp; have := (huv_le 0).2; omega
     | succ m =>
       have := (huv_le m).1; have := (huv_le (m + 1)).2
-      simp only [Finsupp.add_apply, finsuppShift_succ]; omega⟩
+      simp only [add_apply, finsuppShift_succ]; omega⟩
   let word : List (ℕ × ℕ) := buildWord n u₀ v₀ R'
   have hword_combo : word.map (fun p ↦ p.1 * n + p.2) = expList n (finsuppShift u₀ + v₀) R' :=
     map_combo_buildWord n u₀ v₀ R'
   have hword_len_le : word.length ≤ L_max := by
     simpa [← hword_combo] using (hGood_len huv_good).2
-  let y : ℚ := ∏ t : Fin word.length, v (Fin.castLE hword_len_le t) ^ word[t.1].1
-  let x : ℚ := ∏ t : Fin word.length, v (Fin.castLE hword_len_le t) ^ word[t.1].2
+  let y : ℚ := ∏ t : Fin word.length, v (Fin.castLE hword_len_le t) ^ word[t.val].1
+  let x : ℚ := ∏ t : Fin word.length, v (Fin.castLE hword_len_le t) ^ word[t.val].2
   have hflt_u : (word.map Prod.fst).filter (· ≠ 0) = expList n u₀ R' := by
     simpa [word, R', expList, (huv_supp R le_rfl).1] using filter_fst_buildWord hn u₀ v₀ R
   have hcy : c y = col := (color_prod_of_filter_eq hf_col Prod.fst hflt_u hword_len_le
@@ -496,7 +505,7 @@ private lemma exists_mono_rat_pow_and_poly_sum_of_one_le {κ : Type*} [Finite κ
     (hexp_le_E v₀)).trans (by simpa [g, hv_good] using hgv)
   have hcxy : c (x * y ^ n) = col := by
     have hxy_prod : x * y ^ n = ∏ t : Fin word.length,
-        u_big (emb (Fin.castLE hword_len_le t)) ^ (word[t.1].1 * n + word[t.1].2) := by
+        u_big (emb (Fin.castLE hword_len_le t)) ^ (word[t.val].1 * n + word[t.val].2) := by
       dsimp only [x, y, v]; rw [← Finset.prod_pow, ← Finset.prod_mul_distrib]
       exact Finset.prod_congr rfl fun _ _ ↦ by rw [pow_add, pow_mul, mul_comm]
     have hflt_uv : (word.map (fun p ↦ p.1 * n + p.2)).filter (· ≠ 0) =
@@ -509,15 +518,16 @@ private lemma exists_mono_rat_pow_and_poly_sum_of_one_le {κ : Type*} [Finite κ
   have hL₀_lt : L₀ < L_max := by
     have := congrArg List.length hword_snoc; simp at this; omega
   let i_max : Fin L_max := ⟨L₀, hL₀_lt⟩
-  have hinit_bds (j : Fin L₀) : initWord[j.1].1 ≤ n ^ R' ∧ initWord[j.1].2 ≤ n ^ R' ∧
-      initWord[j.1].1 * n + initWord[j.1].2 ≤ n ^ R' := mem_buildWord_bounds hn u₀ v₀ (by
+  have hinit_bds (j : Fin L₀) : initWord[j.val].1 ≤ n ^ R' ∧ initWord[j.val].2 ≤ n ^ R' ∧
+      initWord[j.val].1 * n + initWord[j.val].2 ≤ n ^ R' := mem_buildWord_bounds hn u₀ v₀ (by
     rw [show R' = R + 1 from rfl, hword_snoc₀]; exact List.mem_append_left _ (List.getElem_mem _))
-  have hy_init : y = ∏ j : Fin L₀, v (j.castLT (j.2.trans i_max.2)) ^ initWord[j.1].1 := by
+  have hy_init : y = ∏ j : Fin L₀, v (j.castLT (j.isLt.trans i_max.isLt)) ^ initWord[j.val].1 := by
     simpa [y, i_max, L₀] using prod_word_snoc v hword_snoc hword_len_le hL₀_lt Prod.fst
-  have hx_init : x = v i_max * ∏ j : Fin L₀, v (j.castLT (j.2.trans i_max.2)) ^ initWord[j.1].2 :=
+  have hx_init : x =
+      v i_max * ∏ j : Fin L₀, v (j.castLT (j.isLt.trans i_max.isLt)) ^ initWord[j.val].2 :=
     by simpa [x, i_max, L₀, mul_comm] using
       prod_word_snoc v hword_snoc hword_len_le hL₀_lt Prod.snd
-  obtain ⟨j₀, hj₀_pos⟩ : ∃ j₀ : Fin L₀, 1 ≤ initWord[j₀.1].1 := by
+  obtain ⟨j₀, hj₀_pos⟩ : ∃ j₀ : Fin L₀, 1 ≤ initWord[j₀.val].1 := by
     have hne : ((initWord.map Prod.fst).filter (· ≠ 0)) ≠ [] := fun hemp ↦ by
       have h1 := hflt_u; rw [hword_snoc, List.map_append, List.filter_append] at h1
       simp only [List.map_cons, List.map_nil, ne_eq, not_true_eq_false, decide_false,
@@ -540,36 +550,38 @@ private lemma exists_mono_rat_pow_and_poly_sum_of_one_le {κ : Type*} [Finite κ
       (fun j _ ↦ pow_le_pow_right₀ (hv_gt1 _).le ((hinit_bds j).1.trans hnR'_le_E))).trans_lt
       (hv_dom i_max)
   have hvmax_le_x : v i_max ≤ x := by
-    have h1 : (1 : ℚ) ≤ ∏ j : Fin L₀, v (j.castLT (j.2.trans i_max.2)) ^ initWord[j.1].2 :=
+    have h1 : (1 : ℚ) ≤ ∏ j : Fin L₀, v (j.castLT (j.isLt.trans i_max.isLt)) ^ initWord[j.val].2 :=
       rat_one_le_prod Finset.univ fun j _ ↦ one_le_pow₀ (hv_gt1 _).le
     have h2 : (0 : ℚ) < v i_max := zero_lt_one.trans (hv_gt1 i_max); rw [hx_init]; nlinarith
-  let degToExp (d : Fin D) : {f : Fin i_max.1 → Fin (E + 1) // f ≠ 0} :=
-    ⟨fun j ↦ ⟨(d.1 + 1) * initWord[j.1].1,
-        Nat.lt_succ_of_le (Nat.mul_le_mul d.2 (hinit_bds j).1)⟩, fun h0 ↦ by
-      have hval : (d.1 + 1) * initWord[j₀.1].1 = 0 := congrArg Fin.val (congrFun h0 j₀)
-      have : 1 ≤ (d.1 + 1) * initWord[j₀.1].1 := Nat.mul_pos (Nat.succ_pos _) hj₀_pos; omega⟩
+  let degToExp (d : Fin D) : {f : Fin i_max.val → Fin (E + 1) // f ≠ 0} :=
+    ⟨fun j ↦ ⟨(d.val + 1) * initWord[j.val].1,
+        Nat.lt_succ_of_le (Nat.mul_le_mul d.isLt (hinit_bds j).1)⟩, fun h0 ↦ by
+      have hval : (d.val + 1) * initWord[j₀.val].1 = 0 := congrArg Fin.val (congrFun h0 j₀)
+      have : 1 ≤ (d.val + 1) * initWord[j₀.val].1 := Nat.mul_pos (Nat.succ_pos _) hj₀_pos; omega⟩
   have hdeg_inj : Function.Injective degToExp := fun d₁ d₂ h ↦ by
     have hval := congrArg Fin.val (congrFun (congrArg Subtype.val h) j₀)
     dsimp only [degToExp] at hval
     have := Nat.eq_of_mul_eq_mul_right hj₀_pos hval; exact Fin.ext (by omega)
-  have hdeg_mon (d : Fin D) : y ^ (d.1 + 1) =
-      ∏ j : Fin i_max.1, u_big (emb (j.castLT (j.2.trans i_max.2))) ^ ((degToExp d).1 j : ℕ) := by
+  have hdeg_mon (d : Fin D) : y ^ (d.val + 1) =
+      ∏ j : Fin i_max.val, u_big (emb (j.castLT (j.isLt.trans i_max.isLt))) ^
+          ((degToExp d).val j : ℕ) := by
     rw [hy_init, ← Finset.prod_pow]
     exact Finset.prod_congr rfl fun j _ ↦ by dsimp only [v, degToExp]; rw [mul_comm, pow_mul]
-  let e_x (j : Fin i_max.1) : Fin (E + 1) :=
-    ⟨initWord[j.1].2, Nat.lt_succ_of_le ((hinit_bds j).2.1.trans hnR'_le_E)⟩
-  let e_xy (j : Fin i_max.1) : Fin (E + 1) :=
-    ⟨initWord[j.1].1 * n + initWord[j.1].2, Nat.lt_succ_of_le ((hinit_bds j).2.2.trans hnR'_le_E)⟩
-  have hlead_x : DependsOnlyOnLeading c (M : ℝ) x (fun d : Fin D ↦ y ^ (d.1 + 1)) := by
+  let e_x (j : Fin i_max.val) : Fin (E + 1) :=
+    ⟨initWord[j.val].2, Nat.lt_succ_of_le ((hinit_bds j).2.1.trans hnR'_le_E)⟩
+  let e_xy (j : Fin i_max.val) : Fin (E + 1) :=
+    ⟨initWord[j.val].1 * n +
+        initWord[j.val].2, Nat.lt_succ_of_le ((hinit_bds j).2.2.trans hnR'_le_E)⟩
+  have hlead_x : DependsOnlyOnLeading c (M : ℝ) x (fun d : Fin D ↦ y ^ (d.val + 1)) := by
     have h0 := (pull_dependsOnlyOnLeading_along_orderEmb emb hu_lead i_max e_x).comp_injective
       degToExp hdeg_inj hdeg_mon
-    rwa [show u_big (emb i_max) * (∏ j : Fin i_max.1,
-      u_big (emb (j.castLT (j.2.trans i_max.2))) ^ (e_x j : ℕ)) = x from hx_init.symm] at h0
-  have hlead_xy : DependsOnlyOnLeading c (M : ℝ) (x * y ^ n) (fun d : Fin D ↦ y ^ (d.1 + 1)) := by
+    rwa [show u_big (emb i_max) * (∏ j : Fin i_max.val,
+      u_big (emb (j.castLT (j.isLt.trans i_max.isLt))) ^ (e_x j : ℕ)) = x from hx_init.symm] at h0
+  have hlead_xy : DependsOnlyOnLeading c (M : ℝ) (x * y ^ n) (fun d : Fin D ↦ y ^ (d.val + 1)) := by
     have h0 := (pull_dependsOnlyOnLeading_along_orderEmb emb hu_lead i_max e_xy).comp_injective
       degToExp hdeg_inj hdeg_mon
-    have hxy_eq : u_big (emb i_max) * (∏ j : Fin i_max.1,
-        u_big (emb (j.castLT (j.2.trans i_max.2))) ^ (e_xy j : ℕ)) = x * y ^ n := by
+    have hxy_eq : u_big (emb i_max) * (∏ j : Fin i_max.val,
+        u_big (emb (j.castLT (j.isLt.trans i_max.isLt))) ^ (e_xy j : ℕ)) = x * y ^ n := by
       rw [hx_init, hy_init, mul_assoc, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
       refine congrArg (v i_max * ·) (Finset.prod_congr rfl fun j _ ↦ ?_)
       dsimp only [v, e_xy]; rw [pow_add, pow_mul, mul_comm]
@@ -578,11 +590,11 @@ private lemma exists_mono_rat_pow_and_poly_sum_of_one_le {κ : Type*} [Finite κ
   have hp_deg : p.natDegree ≤ D :=
     (Finset.le_sup (f := Polynomial.natDegree) hp).trans (le_max_right _ _)
   have hp0 : p.coeff 0 = 0 := by rw [Polynomial.coeff_zero_eq_eval_zero, hF p hp]
-  have hp_eval : p.eval y = ∑ d : Fin D, p.coeff (d.1 + 1) * y ^ (d.1 + 1) := by
+  have hp_eval : p.eval y = ∑ d : Fin D, p.coeff (d.val + 1) * y ^ (d.val + 1) := by
     rw [Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hp_deg), Finset.sum_range_succ', hp0,
       zero_mul, add_zero, ← Fin.sum_univ_eq_sum_range (fun k ↦ p.coeff (k + 1) * y ^ (k + 1))]
-  have ha_ht (d : Fin D) : Height.mulHeight₁ (p.coeff (d.1 + 1)) ≤ (M : ℝ) :=
-    hcoeff_ht p hp (d.1 + 1) d.2
+  have ha_ht (d : Fin D) : Height.mulHeight₁ (p.coeff (d.val + 1)) ≤ (M : ℝ) :=
+    hcoeff_ht p hp (d.val + 1) d.isLt
   rw [hp_eval]
   exact ⟨(hlead_x.eval_one_add hM1 ha_ht).trans hcx, (hlead_xy.eval_one_add hM1 ha_ht).trans hcxy⟩
 

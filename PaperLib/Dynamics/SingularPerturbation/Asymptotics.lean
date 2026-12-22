@@ -54,6 +54,11 @@ All declarations in this module are proved under standard Lean axioms (`propext`
   vector-field approximation bound.
 * `Dynamics.norm_sub_linearDecay_le_of_perturbation`: uniform-in-time Grönwall tracking under
   linear contraction.
+
+## References
+
+* Ludovic Righetti, Jonas Buchli, Auke J. Ijspeert, *Slow-fast dynamics of strongly coupled
+  adaptive frequency oscillators*, arXiv:2108.07423 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -405,7 +410,7 @@ theorem exists_uniform_reducedField_bound_of_isCompact {g : Ef → Es → ℝ �
     exact ⟨hδ_prop hy' (hdist.trans_le (min_le_left _ _)), hdist.trans_le (min_le_right _ _)⟩
   classical
   choose r η hr_pos hη_pos hr_sub hr_bd hη_prop using fun y (hy : y ∈ Ks) ↦ hloc y hy
-  let Ucov : (y : Ks) → Set Es := fun y ↦ Metric.ball y.1 (η y.1 y.2)
+  let Ucov : (y : Ks) → Set Es := fun y ↦ Metric.ball y.val (η y.val y.property)
   have hcover : Ks ⊆ ⋃ y : Ks, Ucov y :=
     fun y hy ↦ mem_iUnion.mpr ⟨⟨y, hy⟩, Metric.mem_ball_self (hη_pos y hy)⟩
   obtain ⟨s, hs⟩ := hKs_comp.elim_finite_subcover Ucov (fun _ ↦ Metric.isOpen_ball) hcover
@@ -413,16 +418,16 @@ theorem exists_uniform_reducedField_bound_of_isCompact {g : Ef → Es → ℝ �
     rcases hKs_ne with ⟨y, hy⟩
     rcases mem_iUnion₂.mp (hs hy) with ⟨y₀, hy₀, _⟩
     exact ⟨y₀, hy₀⟩
-  let r₀ : ℝ := s.inf' hs_ne (fun y ↦ r y.1 y.2 / 2)
-  let Lg : ℝ := s.sup' hs_ne (fun y ↦ ‖fderiv ℝ G (h0 y.1, y.1, (0 : ℝ))‖ + 1)
+  let r₀ : ℝ := s.inf' hs_ne (fun y ↦ r y.val y.property / 2)
+  let Lg : ℝ := s.sup' hs_ne (fun y ↦ ‖fderiv ℝ G (h0 y.val, y.val, (0 : ℝ))‖ + 1)
   have hr₀_pos : 0 < r₀ := by
     rw [Finset.lt_inf'_iff]
     intro y _
-    exact half_pos (hr_pos y.1 y.2)
+    exact half_pos (hr_pos y.val y.property)
   have hLg_nonneg : 0 ≤ Lg := by
     rcases hs_ne with ⟨y₀, hy₀⟩
     exact le_trans (add_nonneg (norm_nonneg _) zero_le_one)
-      (Finset.le_sup' (fun z : Ks ↦ ‖fderiv ℝ G (h0 z.1, z.1, (0 : ℝ))‖ + 1) hy₀)
+      (Finset.le_sup' (fun z : Ks ↦ ‖fderiv ℝ G (h0 z.val, z.val, (0 : ℝ))‖ + 1) hy₀)
   let ε₁ : ℝ := min (ε₀ / 2) (min (r₀ / (2 * (C₀ + 1))) (r₀ / 2))
   have hε₁_pos : 0 < ε₁ :=
     lt_min (half_pos hε₀) (lt_min (div_pos hr₀_pos (by linarith)) (half_pos hr₀_pos))
@@ -430,8 +435,9 @@ theorem exists_uniform_reducedField_bound_of_isCompact {g : Ef → Es → ℝ �
   refine ⟨ε₁, ⟨hε₁_pos, hε₁_lt⟩, Lg * max C₀ 1,
     mul_nonneg hLg_nonneg (le_trans zero_le_one (le_max_right _ _)), fun y hy ε hε ↦ ?_⟩
   rcases mem_iUnion₂.mp (hs hy) with ⟨y₀, hy₀, hy_ball⟩
-  have hy₀_prop := hη_prop y₀.1 y₀.2 y hy hy_ball
-  have hr₀_le : r₀ ≤ r y₀.1 y₀.2 / 2 := Finset.inf'_le (fun z : Ks ↦ r z.1 z.2 / 2) hy₀
+  have hy₀_prop := hη_prop y₀.val y₀.property y hy hy_ball
+  have hr₀_le : r₀ ≤ r y₀.val y₀.property / 2 :=
+      Finset.inf'_le (fun z : Ks ↦ r z.val z.property / 2) hy₀
   have hε_abs : |ε| < ε₁ := by
     simpa only [Metric.mem_ball, Real.dist_eq, sub_zero] using hε
   have hε_lt_ε₀ : ε ∈ Metric.ball (0 : ℝ) ε₀ := Metric.ball_subset_ball hε₁_lt.le hε
@@ -445,32 +451,35 @@ theorem exists_uniform_reducedField_bound_of_isCompact {g : Ef → Es → ℝ �
         refine mul_lt_mul_of_pos_left ?_ (by linarith)
         exact hε_abs.trans_le ((min_le_right _ _).trans (min_le_left _ _))
       _ = r₀ / 2 := by field_simp
-  have hpt0_ball : (h0 y, y, (0 : ℝ)) ∈ Metric.ball (h0 y₀.1, y₀.1, (0 : ℝ)) (r y₀.1 y₀.2) := by
+  have hpt0_ball : (h0 y, y, (0 : ℝ)) ∈ Metric.ball (h0 y₀.val, y₀.val, (0 : ℝ))
+      (r y₀.val y₀.property) := by
     rw [Metric.mem_ball, Prod.dist_eq, Prod.dist_eq, max_lt_iff, max_lt_iff]
-    refine ⟨hy₀_prop.1.trans_le (half_le_self (hr_pos y₀.1 y₀.2).le),
-      hy₀_prop.2.trans_le (half_le_self (hr_pos y₀.1 y₀.2).le), ?_⟩
-    simpa only [dist_self] using hr_pos y₀.1 y₀.2
-  have hptε_ball : (h y ε, y, ε) ∈ Metric.ball (h0 y₀.1, y₀.1, (0 : ℝ)) (r y₀.1 y₀.2) := by
+    refine ⟨hy₀_prop.1.trans_le (half_le_self (hr_pos y₀.val y₀.property).le),
+      hy₀_prop.2.trans_le (half_le_self (hr_pos y₀.val y₀.property).le), ?_⟩
+    simpa only [dist_self] using hr_pos y₀.val y₀.property
+  have hptε_ball : (h y ε, y, ε) ∈ Metric.ball (h0 y₀.val, y₀.val, (0 : ℝ))
+      (r y₀.val y₀.property) := by
     rw [Metric.mem_ball, Prod.dist_eq, Prod.dist_eq, max_lt_iff, max_lt_iff]
-    refine ⟨?_, hy₀_prop.2.trans_le (half_le_self (hr_pos y₀.1 y₀.2).le), ?_⟩
-    · calc dist (h y ε) (h0 y₀.1)
-        _ ≤ dist (h y ε) (h0 y) + dist (h0 y) (h0 y₀.1) := dist_triangle _ _ _
-        _ < r₀ / 2 + r y₀.1 y₀.2 / 2 := add_lt_add hh_diff hy₀_prop.1
-        _ ≤ r y₀.1 y₀.2 / 2 + r y₀.1 y₀.2 / 2 := by linarith
-        _ = r y₀.1 y₀.2 := add_halves _
+    refine ⟨?_, hy₀_prop.2.trans_le (half_le_self (hr_pos y₀.val y₀.property).le), ?_⟩
+    · calc dist (h y ε) (h0 y₀.val)
+        _ ≤ dist (h y ε) (h0 y) + dist (h0 y) (h0 y₀.val) := dist_triangle _ _ _
+        _ < r₀ / 2 + r y₀.val y₀.property / 2 := add_lt_add hh_diff hy₀_prop.1
+        _ ≤ r y₀.val y₀.property / 2 + r y₀.val y₀.property / 2 := by linarith
+        _ = r y₀.val y₀.property := add_halves _
     · calc dist ε (0 : ℝ) = |ε| := by simp
         _ < r₀ / 2 := hε_lt_half
-        _ < r y₀.1 y₀.2 :=
-          (half_lt_self hr₀_pos).trans_le (hr₀_le.trans (half_le_self (hr_pos y₀.1 y₀.2).le))
-  refine ⟨(hr_sub y₀.1 y₀.2 hptε_ball).1, ?_⟩
-  have hdiff_on : ∀ q ∈ Metric.ball (h0 y₀.1, y₀.1, (0 : ℝ)) (r y₀.1 y₀.2),
+        _ < r y₀.val y₀.property :=
+          (half_lt_self hr₀_pos).trans_le (hr₀_le.trans (half_le_self
+              (hr_pos y₀.val y₀.property).le))
+  refine ⟨(hr_sub y₀.val y₀.property hptε_ball).1, ?_⟩
+  have hdiff_on : ∀ q ∈ Metric.ball (h0 y₀.val, y₀.val, (0 : ℝ)) (r y₀.val y₀.property),
       HasFDerivWithinAt G (fderiv ℝ G q)
-        (Metric.ball (h0 y₀.1, y₀.1, (0 : ℝ)) (r y₀.1 y₀.2)) q :=
-    fun q hq ↦ ((hg.contDiffAt (hP_open.mem_nhds (hr_sub y₀.1 y₀.2 hq))).differentiableAt
+        (Metric.ball (h0 y₀.val, y₀.val, (0 : ℝ)) (r y₀.val y₀.property)) q :=
+    fun q hq ↦ ((hg.contDiffAt (hP_open.mem_nhds (hr_sub y₀.val y₀.property hq))).differentiableAt
       (by simp)).hasFDerivAt.hasFDerivWithinAt
   have hmvt := (convex_ball _ _).norm_image_sub_le_of_norm_hasFDerivWithin_le hdiff_on
-    (fun q hq ↦ (hr_bd y₀.1 y₀.2 q hq).trans (Finset.le_sup'
-      (fun z : Ks ↦ ‖fderiv ℝ G (h0 z.1, z.1, (0 : ℝ))‖ + 1) hy₀))
+    (fun q hq ↦ (hr_bd y₀.val y₀.property q hq).trans (Finset.le_sup'
+      (fun z : Ks ↦ ‖fderiv ℝ G (h0 z.val, z.val, (0 : ℝ))‖ + 1) hy₀))
     hpt0_ball hptε_ball
   have hnorm_arg : ‖(h y ε, y, ε) - (h0 y, y, (0 : ℝ))‖ ≤ max C₀ 1 * |ε| := by
     have hsub_eq : (h y ε, y, ε) - (h0 y, y, (0 : ℝ)) = (h y ε - h0 y, (0 : Es), ε) := by

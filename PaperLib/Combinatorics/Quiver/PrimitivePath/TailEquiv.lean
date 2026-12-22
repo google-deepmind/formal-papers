@@ -57,6 +57,8 @@ witnesses on `Quiver.CompleteTwoQuiver`. All results are proved under standard L
   2191, Springer, 2017, doi:10.1007/978-1-4471-7344-1.
 * M. Lothaire, *Combinatorics on Words*, Cambridge Mathematical Library, Cambridge University
   Press, 1997, ISBN 0-521-59924-5.
+* Shigeru Kuroda, Tran Giang Nam, *Anick type automorphisms and new irreducible representations
+  of Leavitt path algebras*, arXiv:2103.00698 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

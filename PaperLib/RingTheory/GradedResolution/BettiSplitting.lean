@@ -243,10 +243,10 @@ noncomputable abbrev idealMayerVietorisShortComplex (J K : Ideal (MvPolynomial V
     (GradedModuleCat.ofHom
       (M := ofIdealObj V k (J ⊓ K) (hJ.inf hK))
       (N := prodObj (ofIdealObj V k J hJ) (ofIdealObj V k K hK))
-      { toFun := fun x ↦ (⟨x.1, x.2.1⟩, ⟨-x.1, K.neg_mem x.2.2⟩)
-        map_add' := fun x y ↦ Prod.ext (Subtype.ext rfl) (Subtype.ext (neg_add x.1 y.1))
+      { toFun := fun x ↦ (⟨x.val, x.property.1⟩, ⟨-x.val, K.neg_mem x.property.2⟩)
+        map_add' := fun x y ↦ Prod.ext (Subtype.ext rfl) (Subtype.ext (neg_add x.val y.val))
         map_smul' := fun r x ↦ Prod.ext (Subtype.ext rfl)
-          (Subtype.ext (mul_neg r x.1).symm) }
+          (Subtype.ext (mul_neg r x.val).symm) }
       (LinearMap.isHomogeneous_def.mpr fun p x hx ↦ by
         rw [add_zero, InternalGrading.prod_piece]
         rw [GradedModuleCat.mem_ofIdeal_piece_iff] at hx
@@ -255,7 +255,7 @@ noncomputable abbrev idealMayerVietorisShortComplex (J K : Ideal (MvPolynomial V
     (GradedModuleCat.ofHom
       (M := prodObj (ofIdealObj V k J hJ) (ofIdealObj V k K hK))
       (N := ofIdealObj V k (J ⊔ K) (hJ.sup hK))
-      { toFun := fun x ↦ ⟨x.1.1 + x.2.1, Submodule.add_mem_sup x.1.2 x.2.2⟩
+      { toFun := fun x ↦ ⟨x.1.val + x.2.val, Submodule.add_mem_sup x.1.property x.2.property⟩
         map_add' := fun x y ↦ Subtype.ext (by simp; ring)
         map_smul' := fun r x ↦ Subtype.ext (by simp [mul_add]) }
       (LinearMap.isHomogeneous_def.mpr fun p x hx ↦ by
@@ -263,7 +263,7 @@ noncomputable abbrev idealMayerVietorisShortComplex (J K : Ideal (MvPolynomial V
         rw [InternalGrading.prod_piece] at hx
         exact add_mem ((GradedModuleCat.mem_ofIdeal_piece_iff hJ).mp hx.1)
           ((GradedModuleCat.mem_ofIdeal_piece_iff hK).mp hx.2)))
-    (GradedModuleCat.hom_ext <| LinearMap.ext fun x ↦ Subtype.ext (add_neg_cancel x.1))
+    (GradedModuleCat.hom_ext <| LinearMap.ext fun x ↦ Subtype.ext (add_neg_cancel x.val))
 
 /-- The graded Mayer–Vietoris short complex `0 → J ⊓ K → J × K → J ⊔ K → 0` is short exact. -/
 theorem idealMayerVietorisShortComplex_shortExact (J K : Ideal (MvPolynomial V k))
@@ -272,7 +272,7 @@ theorem idealMayerVietorisShortComplex_shortExact (J K : Ideal (MvPolynomial V k
     (idealMayerVietorisShortComplex J K hJ hK).ShortExact where
   exact := GradedModuleCat.exact_iff.mpr fun ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ ↦ by
     change (⟨a + b, Submodule.add_mem_sup ha hb⟩ : ↥(J ⊔ K)) = 0 ↔
-      ∃ x : ↥(J ⊓ K), (⟨x.1, x.2.1⟩, ⟨-x.1, K.neg_mem x.2.2⟩) =
+      ∃ x : ↥(J ⊓ K), (⟨x.val, x.property.1⟩, ⟨-x.val, K.neg_mem x.property.2⟩) =
         ((⟨a, ha⟩, ⟨b, hb⟩) : ↥J × ↥K)
     constructor
     · intro h0
@@ -281,11 +281,11 @@ theorem idealMayerVietorisShortComplex_shortExact (J K : Ideal (MvPolynomial V k
       exact ⟨⟨a, ha, haK⟩, Prod.ext (Subtype.ext rfl)
         (Subtype.ext (eq_neg_of_add_eq_zero_right hab).symm)⟩
     · rintro ⟨x, hx⟩
-      have h1 : x.1 = a := congrArg (fun p : ↥J × ↥K ↦ p.1.1) hx
-      have h2 : -x.1 = b := congrArg (fun p : ↥J × ↥K ↦ p.2.1) hx
+      have h1 : x.val = a := congrArg (fun p : ↥J × ↥K ↦ p.1.val) hx
+      have h2 : -x.val = b := congrArg (fun p : ↥J × ↥K ↦ p.2.val) hx
       exact Subtype.ext (show a + b = 0 by rw [← h1, ← h2, add_neg_cancel])
   mono_f := (GradedModuleCat.mono_iff_injective _).mpr fun x y hxy ↦
-    Subtype.ext (congrArg (fun p : ↥J × ↥K ↦ p.1.1) hxy)
+    Subtype.ext (congrArg (fun p : ↥J × ↥K ↦ p.1.val) hxy)
   epi_g := (GradedModuleCat.epi_iff_surjective _).mpr fun ⟨z, hz⟩ ↦ by
     obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp hz
     exact ⟨(⟨a, ha⟩, ⟨b, hb⟩), Subtype.ext rfl⟩
@@ -380,9 +380,9 @@ private theorem subsingleton_gradedExt_of_piece_eq_bot_le
       by_cases hp : p = d₀ + i
       · subst hp
         rw [(Submodule.eq_bot_iff _).mp hvan _
-          (DirectSum.decompose (r.grading i).piece x (d₀ + i)).2, map_zero]
+          (DirectSum.decompose (r.grading i).piece x (d₀ + i)).property, map_zero]
       · exact (Submodule.eq_bot_iff _).mp (residueShift_piece_eq_bot (d₀ + i) p hp) _
-          (GradedModuleCat.map_mem f (DirectSum.decompose (r.grading i).piece x p).2)
+          (GradedModuleCat.map_mem f (DirectSum.decompose (r.grading i).piece x p).property)
   have : Subsingleton (Ext.{u} M ((GradedModuleCat.shiftFunctor (d₀ + i)).obj
       (mvPolynomialResidueObj V k)) i) :=
     (hr.subsingleton_ext_iff (Kp.positive_smul_top_eq_bot_of_concentrated (d₀ + i)
@@ -464,7 +464,7 @@ theorem precomp_smul_eq_zero_on_ext {M : GradedModuleCat.{u} (mvPolynomialGrade 
       rw [hgf, Ext.mk₀_zero]
   | succ n =>
       let r' : GradedProjectiveResolution.{u, u, u, u} (mvPolynomialGrade V k)
-          (M.shiftObj e).grading := r.shiftGrading (-e)
+          (M.shiftObj e).grading := r.shiftObj e
       let φ_term (m : ℕ) : r'.termObj (M := M.shiftObj e) m ⟶ r.termObj (M := M) m :=
         GradedModuleCat.ofHom
           (M := r'.termObj (M := M.shiftObj e) m) (N := r.termObj (M := M) m)
@@ -637,19 +637,19 @@ theorem isBettiSplitting_of_linear_of_le_mul_var [Finite V]
             (by_contra fun hne ↦ hm (hJlin n m hne))
         rw [Subsingleton.elim ((Ext.mk₀ inl).comp α (zero_add n)) 0, Ext.comp_zero]
     have h2 : (Ext.mk₀ (S.f ≫ snd)).comp ((Ext.mk₀ inr).comp α (zero_add n)) (zero_add n) = 0 := by
-      have hdiv : ∀ x : ↥(J ⊓ K), ∃ y : ↥K, a * y.1 = -x.1 := fun x ↦ by
-        obtain ⟨y, hyK, hy⟩ := Ideal.mem_span_singleton_mul.mp (hJKle ((J ⊓ K).neg_mem x.2))
+      have hdiv : ∀ x : ↥(J ⊓ K), ∃ y : ↥K, a * y.val = -x.val := fun x ↦ by
+        obtain ⟨y, hyK, hy⟩ := Ideal.mem_span_singleton_mul.mp (hJKle ((J ⊓ K).neg_mem x.property))
         exact ⟨⟨y, hyK⟩, hy⟩
       choose q hq using hdiv
       let qHom : ofIdealObj V k (J ⊓ K) (hJ.inf hK) ⟶ (ofIdealObj V k K hK).shiftObj e :=
         GradedModuleCat.ofHom
           { toFun := q
             map_add' := fun x y ↦ Subtype.ext (mul_left_cancel₀ ha0 <| by
-              change a * (q (x + y)).1 = a * ((q x).1 + (q y).1)
+              change a * (q (x + y)).val = a * ((q x).val + (q y).val)
               rw [mul_add, hq (x + y), hq x, hq y]
-              change -(x.1 + y.1) = -x.1 + -y.1; ring)
+              change -(x.val + y.val) = -x.val + -y.val; ring)
             map_smul' := fun r x ↦ Subtype.ext (mul_left_cancel₀ ha0 <| by
-              change a * (q (r • x)).1 = a * (r * (q x).1)
+              change a * (q (r • x)).val = a * (r * (q x).val)
               rw [hq, mul_left_comm, hq]; simp) }
           (LinearMap.isHomogeneous_def.mpr fun p x hx ↦ by
             classical
@@ -657,35 +657,35 @@ theorem isBettiSplitting_of_linear_of_le_mul_var [Finite V]
               GradedModuleCat.mem_ofIdeal_piece_iff]
             rw [GradedModuleCat.mem_ofIdeal_piece_iff] at hx
             have hzero : ∀ t ≠ p - e,
-                (DirectSum.decompose (mvPolynomialGrade V k) (q x).1 t : MvPolynomial V k) = 0 :=
+                (DirectSum.decompose (mvPolynomialGrade V k) (q x).val t : MvPolynomial V k) = 0 :=
               fun t ht ↦ mul_left_cancel₀ ha0 <| by
                 rw [mul_zero]
                 have hsum := congrArg (fun z ↦ (DirectSum.decompose (mvPolynomialGrade V k) z
                     (t + e) : MvPolynomial V k)) (hq x)
-                have hlhs : (DirectSum.decompose (mvPolynomialGrade V k) (a * (q x).1)
+                have hlhs : (DirectSum.decompose (mvPolynomialGrade V k) (a * (q x).val)
                     (t + e) : MvPolynomial V k) =
-                    a * (DirectSum.decompose (mvPolynomialGrade V k) (q x).1 t :
+                    a * (DirectSum.decompose (mvPolynomialGrade V k) (q x).val t :
                       MvPolynomial V k) := by
                   have hmul_hom : LinearMap.IsHomogeneous
                       (LinearMap.mulLeft k a) (mvPolynomialGrade V k) (mvPolynomialGrade V k) e :=
                     LinearMap.isHomogeneous_def.mpr fun r z hz ↦ by
                       simpa [add_comm] using SetLike.mul_mem_graded ha hz
-                  exact (hmul_hom.map_decompose t (q x).1).symm
-                have hrhs : (DirectSum.decompose (mvPolynomialGrade V k) (-x.1)
+                  exact (hmul_hom.map_decompose t (q x).val).symm
+                have hrhs : (DirectSum.decompose (mvPolynomialGrade V k) (-x.val)
                     (t + e) : MvPolynomial V k) = 0 := by
                   have hd := DirectSum.decompose_of_mem_ne (mvPolynomialGrade V k)
                     (neg_mem hx) (by omega : p ≠ t + e)
                   exact hd
                 exact hlhs.symm.trans (hsum.trans hrhs)
-            have hdecomp : (q x).1 =
-                (DirectSum.decompose (mvPolynomialGrade V k) (q x).1 (p - e) :
+            have hdecomp : (q x).val =
+                (DirectSum.decompose (mvPolynomialGrade V k) (q x).val (p - e) :
                   MvPolynomial V k) := by
-              conv_lhs => rw [← DirectSum.sum_support_decompose (mvPolynomialGrade V k) (q x).1]
+              conv_lhs => rw [← DirectSum.sum_support_decompose (mvPolynomialGrade V k) (q x).val]
               rw [Finset.sum_eq_single (p - e) (fun t _ ht ↦ hzero t ht)
                 (fun hnot ↦ by simp [DFinsupp.notMem_support_iff.mp hnot])]
-            change (q x).1 ∈ mvPolynomialGrade V k (p - e)
+            change (q x).val ∈ mvPolynomialGrade V k (p - e)
             rw [hdecomp]
-            exact (DirectSum.decompose (mvPolynomialGrade V k) (q x).1 (p - e)).2)
+            exact (DirectSum.decompose (mvPolynomialGrade V k) (q x).val (p - e)).property)
       let mulA : (ofIdealObj V k K hK).shiftObj e ⟶ ofIdealObj V k K hK :=
         GradedModuleCat.ofHom
           (M := (ofIdealObj V k K hK).shiftObj e) (N := ofIdealObj V k K hK)
@@ -749,37 +749,38 @@ private lemma polyBetti_ofIdealObj_zero_ne_zero_of_mem_minimal [Finite V]
   let mk : MvPolynomial V k →+* MvPolynomial V k ⧸ idealOfVars V k :=
     Ideal.Quotient.mk (idealOfVars V k)
   let φlin : ↥M →ₗ[MvPolynomial V k] ↥(K.shiftObj (α.degree : ℤ)) :=
-    { toFun := fun x ↦ mk (MvPolynomial.C (x.1.coeff α))
+    { toFun := fun x ↦ mk (MvPolynomial.C (x.val.coeff α))
       map_add' := fun x y ↦ by
-        change mk (MvPolynomial.C ((x.1 + y.1).coeff α)) =
-          mk (MvPolynomial.C (x.1.coeff α)) + mk (MvPolynomial.C (y.1.coeff α))
-        have hadd : (x.1 + y.1).coeff α = x.1.coeff α + y.1.coeff α :=
-          congrArg (fun g : (V →₀ ℕ) →₀ k ↦ g α) (AddMonoidAlgebra.coeff_add x.1 y.1)
+        change mk (MvPolynomial.C ((x.val + y.val).coeff α)) =
+          mk (MvPolynomial.C (x.val.coeff α)) + mk (MvPolynomial.C (y.val.coeff α))
+        have hadd : (x.val + y.val).coeff α = x.val.coeff α + y.val.coeff α :=
+          congrArg (fun g : (V →₀ ℕ) →₀ k ↦ g α) (AddMonoidAlgebra.coeff_add x.val y.val)
         rw [hadd, map_add, map_add]
       map_smul' := fun r x ↦ by
-        change mk (MvPolynomial.C ((r * x.1).coeff α)) = mk r * mk (MvPolynomial.C (x.1.coeff α))
-        rw [coeff_mul_eq_constantCoeff_mul_of_minimal_exp hI hα r x.2, map_mul, map_mul]
+        change mk (MvPolynomial.C ((r * x.val).coeff α)) =
+            mk r * mk (MvPolynomial.C (x.val.coeff α))
+        rw [coeff_mul_eq_constantCoeff_mul_of_minimal_exp hI hα r x.property, map_mul, map_mul]
         congr 1
         apply (mvPolynomialResidueAlgEquiv V k).injective
         simp [mk] }
   let φ : M ⟶ K.shiftObj (α.degree : ℤ) :=
     GradedModuleCat.ofHom φlin <| LinearMap.isHomogeneous_def.mpr fun p x hx ↦ by
       rw [add_zero, GradedModuleCat.mem_shiftObj_piece_iff]
-      have hxm : x.1 ∈ mvPolynomialGrade V k p :=
+      have hxm : x.val ∈ mvPolynomialGrade V k p :=
         (GradedModuleCat.mem_ofIdeal_piece_iff hIhom).mp hx
       by_cases hp : p = (α.degree : ℤ)
       · subst hp; rw [sub_self]
         refine (mem_quotientIdealGrading_piece_iff V k (isHomogeneous_idealOfVars V k)).mpr
-          ⟨MvPolynomial.C (x.1.coeff α), ?_, rfl⟩
+          ⟨MvPolynomial.C (x.val.coeff α), ?_, rfl⟩
         rw [← Nat.cast_zero, mvPolynomialGrade_natCast, MvPolynomial.mem_homogeneousSubmodule]
-        exact MvPolynomial.isHomogeneous_C V (x.1.coeff α)
-      · have hcoeff0 : x.1.coeff α = 0 := by
+        exact MvPolynomial.isHomogeneous_C V (x.val.coeff α)
+      · have hcoeff0 : x.val.coeff α = 0 := by
           rcases lt_or_ge p 0 with hneg | hnn
           · rw [mvPolynomialGrade_of_neg V k hneg, Submodule.mem_bot] at hxm; simp [hxm]
           · lift p to ℕ using hnn
             rw [mvPolynomialGrade_natCast, MvPolynomial.mem_homogeneousSubmodule] at hxm
             exact hxm.coeff_eq_zero fun heq ↦ hp (congrArg Nat.cast heq.symm)
-        change mk (MvPolynomial.C (x.1.coeff α)) ∈ _
+        change mk (MvPolynomial.C (x.val.coeff α)) ∈ _
         rw [hcoeff0, map_zero, map_zero]; exact Submodule.zero_mem _
   have hφne : φ ≠ 0 := fun h0 ↦ by
     have hev := LinearMap.congr_fun (congrArg GradedModuleCat.Hom.hom h0)
@@ -831,11 +832,11 @@ theorem isBettiSplitting_of_monomial_var_linear [Finite V]
       · exact (Submodule.mem_bot k).mp (mvPolynomialGrade_of_neg V k hp0 ▸ hxdeg)
       · lift p to ℕ using (not_lt.mp hp0)
         rw [mvPolynomialGrade_natCast, MvPolynomial.mem_homogeneousSubmodule] at hxdeg
-        ext γ; change x.1.coeff γ = 0; by_contra hγ
+        ext γ; change x.val.coeff γ = 0; by_contra hγ
         have hγJ : MvPolynomial.monomial γ (1 : k) ∈ J :=
-          hJmon.mem_iff.mp x.2.1 γ (MvPolynomial.mem_support_iff.mpr hγ)
+          hJmon.mem_iff.mp x.property.1 γ (MvPolynomial.mem_support_iff.mpr hγ)
         have hγK : MvPolynomial.monomial γ (1 : k) ∈ K :=
-          hKmon.mem_iff.mp x.2.2 γ (MvPolynomial.mem_support_iff.mpr hγ)
+          hKmon.mem_iff.mp x.property.2 γ (MvPolynomial.mem_support_iff.mpr hγ)
         obtain ⟨α, hαmin, hαγ⟩ := MvPolynomial.exists_minimalMonomialExponents_le hγJ
         have hne_αγ : α ≠ γ := fun heq ↦ hJnotK α hαmin (heq ▸ hγK)
         have hlt_deg : α.degree < γ.degree := by
@@ -863,7 +864,7 @@ theorem isBettiSplitting_of_monomial_var_linear [Finite V]
     have hγv : 1 ≤ γ v := (hJvar α hαmin).trans (hαγ v)
     have hle : Finsupp.single v 1 + β ≤ γ := fun w ↦ by
       classical
-      rw [Finsupp.add_apply, Finsupp.single_apply]
+      rw [add_apply, Finsupp.single_apply]
       split_ifs with hw
       · subst hw; rw [hβv, add_zero]; exact hγv
       · rw [zero_add]; exact hβγ w
@@ -933,8 +934,9 @@ theorem isBettiSplitting_of_principal_monomial_var [Finite V]
           · exact (Submodule.mem_bot k).mp (mvPolynomialGrade_of_neg V k hp0 ▸ hxdeg)
           · lift p to ℕ using (not_lt.mp hp0)
             rw [mvPolynomialGrade_natCast, MvPolynomial.mem_homogeneousSubmodule] at hxdeg
-            ext γ; change x.1.coeff γ = 0; by_contra hγ
-            have hαγ := hmemJ_le (hJmon.mem_iff.mp x.2 γ (MvPolynomial.mem_support_iff.mpr hγ))
+            ext γ; change x.val.coeff γ = 0; by_contra hγ
+            have hαγ := hmemJ_le (hJmon.mem_iff.mp x.property γ
+                (MvPolynomial.mem_support_iff.mpr hγ))
             have hdeg_le : α.degree ≤ γ.degree := by
               classical
               have hsub : α.support ⊆ γ.support := fun u hu ↦
@@ -959,10 +961,10 @@ theorem isBettiSplitting_of_principal_monomial_var [Finite V]
       · exact (Submodule.mem_bot k).mp (mvPolynomialGrade_of_neg V k hp0 ▸ hxdeg)
       · lift p to ℕ using (not_lt.mp hp0)
         rw [mvPolynomialGrade_natCast, MvPolynomial.mem_homogeneousSubmodule] at hxdeg
-        ext γ; change x.1.coeff γ = 0; by_contra hγ
-        have hαγ := hmemJ_le (hJmon.mem_iff.mp x.2.1 γ (MvPolynomial.mem_support_iff.mpr hγ))
+        ext γ; change x.val.coeff γ = 0; by_contra hγ
+        have hαγ := hmemJ_le (hJmon.mem_iff.mp x.property.1 γ (MvPolynomial.mem_support_iff.mpr hγ))
         have hγK : MvPolynomial.monomial γ (1 : k) ∈ K :=
-          hKmon.mem_iff.mp x.2.2 γ (MvPolynomial.mem_support_iff.mpr hγ)
+          hKmon.mem_iff.mp x.property.2 γ (MvPolynomial.mem_support_iff.mpr hγ)
         have hne_αγ : α ≠ γ := fun heq ↦ hαK (heq ▸ hγK)
         have hlt_deg : α.degree < γ.degree := by
           obtain ⟨w, hw⟩ : ∃ w, α w < γ w := by
@@ -990,7 +992,7 @@ theorem isBettiSplitting_of_principal_monomial_var [Finite V]
     have hγv : 1 ≤ γ v := hαv.trans (hαγ v)
     have hle : Finsupp.single v 1 + β ≤ γ := fun w ↦ by
       classical
-      rw [Finsupp.add_apply, Finsupp.single_apply]
+      rw [add_apply, Finsupp.single_apply]
       split_ifs with hw
       · subst hw; rw [hβv, add_zero]; exact hγv
       · rw [zero_add]; exact hβγ w
@@ -1021,7 +1023,7 @@ private noncomputable def finsetExp (S : Finset V) : V →₀ ℕ :=
 private theorem finsetExp_apply [DecidableEq V] (S : Finset V) (v : V) :
     finsetExp S v = if v ∈ S then 1 else 0 := by
   have hsum : finsetExp S v = ∑ u ∈ S, Finsupp.single u 1 v :=
-    map_sum (Finsupp.lapply v : (V →₀ ℕ) →ₗ[ℕ] ℕ) (fun u ↦ Finsupp.single u 1) S
+    map_sum (FunLike.evalLinearMap ℕ (V →₀ ℕ) v) (fun u ↦ Finsupp.single u 1) S
   rw [hsum]
   split_ifs with hv
   · rw [Finset.sum_eq_single v
@@ -1084,7 +1086,7 @@ theorem polyPd_and_polyReg_ofIdealObj_privateVarSquarefree [Finite V] [Decidable
           simp only [Set.mem_range, Set.mem_singleton_iff,
             MvPolynomial.squarefreeMonomial_eq_monomial]
           refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun h ↦ ⟨0, h.symm⟩⟩
-          have hy0 : y = 0 := Fin.ext (Nat.lt_one_iff.mp y.2)
+          have hy0 : y = 0 := Fin.ext (Nat.lt_one_iff.mp y.isLt)
           subst hy0; exact hy.symm
         have hIhom := isHomogeneous_ideal_of_isMonomialIdeal V k
           (isMonomialIdeal_squarefreeFamilyIdeal (k := k) m)
@@ -1103,7 +1105,7 @@ theorem polyPd_and_polyReg_ofIdealObj_privateVarSquarefree [Finite V] [Decidable
           congr 1; ext v
           simp only [Finset.mem_biUnion, Finset.mem_univ, true_and]
           refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun hv ↦ ⟨0, hv⟩⟩
-          have hy0 : y = 0 := Fin.ext (Nat.lt_one_iff.mp y.2)
+          have hy0 : y = 0 := Fin.ext (Nat.lt_one_iff.mp y.isLt)
           rwa [hy0] at hy
         refine ⟨hpd, ?_⟩
         rw [hreg, hbi]; congr 1; push_cast; omega
@@ -1182,7 +1184,7 @@ theorem polyPd_and_polyReg_ofIdealObj_privateVarSquarefree [Finite V] [Decidable
             rw [hKspan, MvPolynomial.mem_ideal_span_monomial_image] at hγK
             obtain ⟨_, ⟨s, rfl⟩, hsγ⟩ := hγK γ (by simp)
             have hle : α + finsetExp (m'' s) ≤ γ := fun w ↦ by
-              simp only [Finsupp.add_apply, α, m'', finsetExp_apply, Finset.mem_sdiff]
+              simp only [add_apply, α, m'', finsetExp_apply, Finset.mem_sdiff]
               have h1 := hαγ w; have h2 := hsγ w
               simp only [α, finsetExp_apply] at h1 h2
               by_cases hw1 : w ∈ m last <;> by_cases hw2 : w ∈ m' s <;> simp_all
@@ -1212,7 +1214,7 @@ theorem polyPd_and_polyReg_ofIdealObj_privateVarSquarefree [Finite V] [Decidable
                 (hαβ₁.trans (le_self_add.trans hle)) (Ideal.subset_span rfl),
               MvPolynomial.monomial_one_mem_of_le (fun w ↦ ?_) hmemK⟩
             have h1 := hαβ₁ w; have h2 := hsβ₂ w; have h3 := hle w
-            simp only [Finsupp.add_apply] at h3
+            simp only [add_apply] at h3
             simp only [α, m'', finsetExp_apply, Finset.mem_sdiff] at h1 h2 ⊢
             by_cases hw1 : w ∈ m' s <;> by_cases hw2 : w ∈ m last <;> simp_all <;> omega
         -- Induction hypothesis on `K` and `L`.

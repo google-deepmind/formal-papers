@@ -3,6 +3,8 @@ module
 public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
+public import TauCeti.GroupTheory.Commutator.Basic
+public import TauCeti.GroupTheory.Nilpotent.LowerCentralSeries
 
 import TauCeti.GroupTheory.Perm.FinThree.Basic
 
@@ -11,34 +13,31 @@ import TauCeti.GroupTheory.Perm.FinThree.Basic
 
 Given a group $G$ and subgroups $A, B, C, K \le G$, Philip Hall's absolute three-subgroups lemma
 (`Subgroup.commutator_commutator_eq_bot_of_rotate`) asserts that $[[B, C], A] = \{1\}$ and
-$[[C, A], B] = \{1\}$ force $[[A, B], C] = \{1\}$. Passing to the subgroup $M = A \vee B \vee C$
-and its normal intersection $K \cap M \trianglelefteq M$ lifts this criterion to any target
-subgroup $K$ normalized by $A$, $B$, and $C$, unlocking exact index laws across the lower central
-series $\gamma_n(H)$, the derived series $G^{(d)}$, and the upper central series $Z_n(G)$, together
-with class-two nilpotency of derived centralizers and centralization of perfect subgroups.
+$[[C, A], B] = \{1\}$ force $[[A, B], C] = \{1\}$, and `TauCeti.commutator_commutator_le_of_rotate`
+generalizes this to any normal subgroup $N \trianglelefteq G$. Passing to the subgroup
+$M = A \vee B \vee C$ and its normal intersection $K \cap M \trianglelefteq M$ lifts this
+criterion to any target subgroup $K$ normalized by $A$, $B$, and $C$, unlocking exact index laws
+across the lower central series $\gamma_n(H)$, the derived series $G^{(d)}$, and the upper central
+series $Z_n(G)$ (complementing `Subgroup.commutator_lowerCentralSeries_le` and
+`TauCeti.derivedSeries_le_lowerCentralSeries_top_two_pow_sub_one` from
+`TauCeti.GroupTheory.Nilpotent.LowerCentralSeries`), together with class-two nilpotency of derived
+centralizers and centralization of perfect subgroups.
 
 1. **Relative three-subgroups calculus**:
    - `Subgroup.commutator_commutator_le_of_le_normalizer` and its right-nested counterpart
      `Subgroup.commutator_commutator_right_le_of_le_normalizer`: if $A, B, C \le N_G(K)$,
      $[[B, C], A] \le K$, and $[[C, A], B] \le K$, then $[[A, B], C] \le K$ (and
      $[C, [A, B]] \le K$).
-   - `Subgroup.commutator_commutator_le_of_rotate` and
-     `Subgroup.commutator_commutator_right_le_of_rotate`: specialization to a normal subgroup
-     $N \trianglelefteq G$.
+   - `Subgroup.commutator_commutator_right_le_of_rotate`: right-nested counterpart of
+     `TauCeti.commutator_commutator_le_of_rotate` for a normal subgroup $N \trianglelefteq G$.
    - `Subgroup.commutator_commutator_le_normalClosure_sup` and
      `Subgroup.commutator_commutator_le_sup_of_normal`: unconditional normal-closure bound
      $[[A, B], C] \le \langle\!\langle [[B, C], A] \vee [[C, A], B] \rangle\!\rangle_G$, collapsing
      to $[[B, C], A] \vee [[C, A], B]$ when both factors are normal in $G$.
 2. **Central-series and derived-series commutator index laws**:
-   - `Subgroup.commutator_subgroup_lowerCentralSeries_le`,
-     `Subgroup.commutator_lowerCentralSeries_le`, and
-     `Subgroup.commutator_top_lowerCentralSeries_le`: relative submultiplicativity
-     $[\gamma_m(H), \gamma_n(H)] \le \gamma_{m + n + 1}(H)$ for every subgroup $H \le G$ and all
-     $m, n \in \mathbb{N}$.
-   - `Subgroup.derivedSeries_le_lowerCentralSeries_two_pow_sub_one` and
-     `Subgroup.derivedSeries_eq_bot_of_lowerCentralSeries_eq_bot`: exponential bound
-     $G^{(d)} \le \gamma_{2^d - 1}(G)$ and solvable-length vanishing when $\gamma_c(G) = \{1\}$
-     with $c \le 2^d - 1$.
+   - `Subgroup.derivedSeries_eq_bot_of_lowerCentralSeries_eq_bot`: solvable-length vanishing
+     $G^{(d)} = \{1\}$ when $\gamma_c(G) = \{1\}$ with $c \le 2^d - 1$, deduced from
+     `TauCeti.derivedSeries_le_lowerCentralSeries_top_two_pow_sub_one`.
    - `Subgroup.commutator_lowerCentralSeries_upperCentralSeries_le`,
      `Subgroup.commutator_lowerCentralSeries_upperCentralSeries_le_of_lt`,
      `Subgroup.commutator_lowerCentralSeries_upperCentralSeries_eq_bot`,
@@ -82,15 +81,10 @@ with class-two nilpotency of derived centralizers and centralization of perfect 
 
 * `Subgroup.commutator_commutator_le_of_le_normalizer`,
   `Subgroup.commutator_commutator_right_le_of_le_normalizer`,
-  `Subgroup.commutator_commutator_le_of_rotate`,
   `Subgroup.commutator_commutator_right_le_of_rotate`,
   `Subgroup.commutator_commutator_le_normalClosure_sup`,
   `Subgroup.commutator_commutator_le_sup_of_normal`: relative three-subgroups calculus.
-* `Subgroup.commutator_subgroup_lowerCentralSeries_le`,
-  `Subgroup.commutator_lowerCentralSeries_le`,
-  `Subgroup.commutator_top_lowerCentralSeries_le`,
-  `Subgroup.derivedSeries_le_lowerCentralSeries_two_pow_sub_one`,
-  `Subgroup.derivedSeries_eq_bot_of_lowerCentralSeries_eq_bot`,
+* `Subgroup.derivedSeries_eq_bot_of_lowerCentralSeries_eq_bot`,
   `Subgroup.commutator_lowerCentralSeries_upperCentralSeries_le`,
   `Subgroup.commutator_lowerCentralSeries_upperCentralSeries_le_of_lt`,
   `Subgroup.commutator_lowerCentralSeries_upperCentralSeries_eq_bot`,
@@ -140,15 +134,6 @@ private lemma subgroupOf_commutator_eq {M X Y : Subgroup G} (hX : X ≤ M) (hY :
   rw [← map_subtype_inj, map_commutator, map_subgroupOf_eq_of_le hX, map_subgroupOf_eq_of_le hY,
     map_subgroupOf_eq_of_le (commutator_le_of_le hX hY)]
 
-private lemma map_mk_subgroupOf_commutator_commutator_eq_bot {M K X Y Z : Subgroup G}
-    [(K.subgroupOf M).Normal] (hX : X ≤ M) (hY : Y ≤ M) (hZ : Z ≤ M) (hK : ⁅⁅X, Y⁆, Z⁆ ≤ K) :
-    ⁅⁅(X.subgroupOf M).map (QuotientGroup.mk' (K.subgroupOf M)),
-      (Y.subgroupOf M).map (QuotientGroup.mk' (K.subgroupOf M))⁆,
-      (Z.subgroupOf M).map (QuotientGroup.mk' (K.subgroupOf M))⁆ = ⊥ := by
-  rw [← map_commutator, ← map_commutator, subgroupOf_commutator_eq hX hY,
-    subgroupOf_commutator_eq (commutator_le_of_le hX hY) hZ, map_eq_bot_iff, QuotientGroup.ker_mk']
-  exact subgroupOf_mono M hK
-
 /-- **Relative Three-Subgroups Lemma (normalizer form)**: if subgroups $A, B, C \le G$ normalize a
 subgroup $K \le G$ and satisfy $[[B, C], A] \le K$ and $[[C, A], B] \le K$, then
 $[[A, B], C] \le K$. -/
@@ -162,15 +147,21 @@ theorem commutator_commutator_le_of_le_normalizer {A B C K : Subgroup G}
   have hBM : B ≤ M := le_sup_of_le_left le_sup_right
   have hCM : C ≤ M := le_sup_right
   have hAB_M : ⁅⁅A, B⁆, C⁆ ≤ M := commutator_le_of_le (commutator_le_of_le hAM hBM) hCM
-  have hnorm : (K.subgroupOf M).Normal :=
+  have : (K.subgroupOf M).Normal :=
     normal_subgroupOf_of_le_normalizer (sup_le (sup_le hA hB) hC)
-  have hbot := commutator_commutator_eq_bot_of_rotate
-    (map_mk_subgroupOf_commutator_commutator_eq_bot hBM hCM hAM hBC)
-    (map_mk_subgroupOf_commutator_commutator_eq_bot hCM hAM hBM hCA)
-  rw [← map_commutator, ← map_commutator, subgroupOf_commutator_eq hAM hBM,
-    subgroupOf_commutator_eq (commutator_le_of_le hAM hBM) hCM, map_eq_bot_iff,
-    QuotientGroup.ker_mk'] at hbot
-  have hmap := map_mono (f := M.subtype) hbot
+  have hBC' : ⁅⁅B.subgroupOf M, C.subgroupOf M⁆, A.subgroupOf M⁆ ≤ K.subgroupOf M := by
+    rw [subgroupOf_commutator_eq hBM hCM,
+      subgroupOf_commutator_eq (commutator_le_of_le hBM hCM) hAM]
+    exact subgroupOf_mono M hBC
+  have hCA' : ⁅⁅C.subgroupOf M, A.subgroupOf M⁆, B.subgroupOf M⁆ ≤ K.subgroupOf M := by
+    rw [subgroupOf_commutator_eq hCM hAM,
+      subgroupOf_commutator_eq (commutator_le_of_le hCM hAM) hBM]
+    exact subgroupOf_mono M hCA
+  have hrot : ⁅⁅A.subgroupOf M, B.subgroupOf M⁆, C.subgroupOf M⁆ ≤ K.subgroupOf M :=
+    TauCeti.commutator_commutator_le_of_rotate hBC' hCA'
+  rw [subgroupOf_commutator_eq hAM hBM,
+    subgroupOf_commutator_eq (commutator_le_of_le hAM hBM) hCM] at hrot
+  have hmap := map_mono (f := M.subtype) hrot
   rw [map_subgroupOf_eq_of_le hAB_M, subgroupOf_map_subtype] at hmap
   exact hmap.trans inf_le_left
 
@@ -184,21 +175,13 @@ theorem commutator_commutator_right_le_of_le_normalizer {A B C K : Subgroup G}
   rw [commutator_comm C ⁅A, B⁆]
   exact commutator_commutator_le_of_le_normalizer hA hB hC hBC hCA
 
-/-- **Relative Three-Subgroups Lemma (normal subgroup form)**: if $N \trianglelefteq G$ is a normal
-subgroup with $[[B, C], A] \le N$ and $[[C, A], B] \le N$, then $[[A, B], C] \le N$. -/
-theorem commutator_commutator_le_of_rotate {A B C N : Subgroup G} [N.Normal]
-    (hBC : ⁅⁅B, C⁆, A⁆ ≤ N) (hCA : ⁅⁅C, A⁆, B⁆ ≤ N) :
-    ⁅⁅A, B⁆, C⁆ ≤ N :=
-  commutator_commutator_le_of_le_normalizer
-    le_normalizer_of_normal le_normalizer_of_normal le_normalizer_of_normal hBC hCA
-
 /-- Right-nested normal-subgroup form of the relative three-subgroups lemma: if
 $N \trianglelefteq G$, $[[B, C], A] \le N$, and $[[C, A], B] \le N$, then $[C, [A, B]] \le N$. -/
 theorem commutator_commutator_right_le_of_rotate {A B C N : Subgroup G} [N.Normal]
     (hBC : ⁅⁅B, C⁆, A⁆ ≤ N) (hCA : ⁅⁅C, A⁆, B⁆ ≤ N) :
     ⁅C, ⁅A, B⁆⁆ ≤ N := by
   rw [commutator_comm C ⁅A, B⁆]
-  exact commutator_commutator_le_of_rotate hBC hCA
+  exact TauCeti.commutator_commutator_le_of_rotate hBC hCA
 
 /-- For any subgroups $A, B, C \le G$, the iterated commutator $[[A, B], C]$ is contained in the
 normal closure of $[[B, C], A] \vee [[C, A], B]$ in $G$. -/
@@ -207,14 +190,14 @@ theorem commutator_commutator_le_normalClosure_sup (A B C : Subgroup G) :
   have hle : (⁅⁅B, C⁆, A⁆ ⊔ ⁅⁅C, A⁆, B⁆ : Subgroup G) ≤
       normalClosure ((⁅⁅B, C⁆, A⁆ ⊔ ⁅⁅C, A⁆, B⁆ : Subgroup G) : Set G) :=
     le_normalClosure
-  exact commutator_commutator_le_of_rotate (le_sup_left.trans hle) (le_sup_right.trans hle)
+  exact TauCeti.commutator_commutator_le_of_rotate (le_sup_left.trans hle) (le_sup_right.trans hle)
 
 /-- When both $[[B, C], A]$ and $[[C, A], B]$ are normal in $G$, the iterated commutator
 $[[A, B], C]$ lies in their join $[[B, C], A] \vee [[C, A], B]$. -/
 theorem commutator_commutator_le_sup_of_normal (A B C : Subgroup G)
     [⁅⁅B, C⁆, A⁆.Normal] [⁅⁅C, A⁆, B⁆.Normal] :
     ⁅⁅A, B⁆, C⁆ ≤ ⁅⁅B, C⁆, A⁆ ⊔ ⁅⁅C, A⁆, B⁆ :=
-  commutator_commutator_le_of_rotate le_sup_left le_sup_right
+  TauCeti.commutator_commutator_le_of_rotate le_sup_left le_sup_right
 
 end RelativeThreeSubgroups
 
@@ -222,82 +205,13 @@ end RelativeThreeSubgroups
 
 section CentralSeriesIndexLaws
 
-/-- Ambient-group lower central submultiplicativity helper before specializing to an arbitrary
-subgroup via `H.subtype`. -/
-private lemma commutator_top_lowerCentralSeries_le_aux (G : Type*) [Group G] (m n : ℕ) :
-    ⁅(⊤ : Subgroup G).lowerCentralSeries m, (⊤ : Subgroup G).lowerCentralSeries n⁆ ≤
-      (⊤ : Subgroup G).lowerCentralSeries (m + n + 1) := by
-  induction n generalizing m with
-  | zero =>
-    rw [lowerCentralSeries_zero, add_zero, lowerCentralSeries_succ]
-  | succ n ih =>
-    let N := (⊤ : Subgroup G).lowerCentralSeries (m + (n + 1) + 1)
-    have hBC : ⁅⁅(⊤ : Subgroup G).lowerCentralSeries n, (⊤ : Subgroup G).lowerCentralSeries m⁆,
-        (⊤ : Subgroup G)⁆ ≤ N := by
-      rw [commutator_comm ((⊤ : Subgroup G).lowerCentralSeries n)]
-      have hidx : m + (n + 1) + 1 = (m + n + 1) + 1 := by omega
-      change _ ≤ (⊤ : Subgroup G).lowerCentralSeries (m + (n + 1) + 1)
-      rw [hidx, lowerCentralSeries_succ]
-      exact commutator_mono_left (ih m)
-    have hCA : ⁅⁅(⊤ : Subgroup G).lowerCentralSeries m, (⊤ : Subgroup G)⁆,
-        (⊤ : Subgroup G).lowerCentralSeries n⁆ ≤ N := by
-      rw [← lowerCentralSeries_succ]
-      have hidx : m + (n + 1) + 1 = (m + 1) + n + 1 := by omega
-      change _ ≤ (⊤ : Subgroup G).lowerCentralSeries (m + (n + 1) + 1)
-      rw [hidx]
-      exact ih (m + 1)
-    have hrot : ⁅⁅(⊤ : Subgroup G), (⊤ : Subgroup G).lowerCentralSeries n⁆,
-        (⊤ : Subgroup G).lowerCentralSeries m⁆ ≤ N :=
-      commutator_commutator_le_of_rotate hBC hCA
-    rw [lowerCentralSeries_succ, commutator_comm ((⊤ : Subgroup G).lowerCentralSeries m),
-      commutator_comm ((⊤ : Subgroup G).lowerCentralSeries n)]
-    exact hrot
-
-/-- **Relative lower central submultiplicativity**: for any subgroup $H \le G$ and all
-$m, n \in \mathbb{N}$, $[\gamma_m(H), \gamma_n(H)] \le \gamma_{m + n + 1}(H)$. -/
-theorem commutator_subgroup_lowerCentralSeries_le {G : Type*} [Group G] (H : Subgroup G)
-    (m n : ℕ) :
-    ⁅H.lowerCentralSeries m, H.lowerCentralSeries n⁆ ≤ H.lowerCentralSeries (m + n + 1) := by
-  rw [← H.top_subtype_lowerCentralSeries m, ← H.top_subtype_lowerCentralSeries n,
-    ← H.top_subtype_lowerCentralSeries (m + n + 1), ← map_commutator]
-  exact map_mono (commutator_top_lowerCentralSeries_le_aux H m n)
-
-/-- Full-group lower central submultiplicativity (implicit group binder): for all
-$m, n \in \mathbb{N}$, $[\gamma_m(G), \gamma_n(G)] \le \gamma_{m + n + 1}(G)$. -/
-theorem commutator_lowerCentralSeries_le {G : Type*} [Group G] (m n : ℕ) :
-    ⁅(⊤ : Subgroup G).lowerCentralSeries m, (⊤ : Subgroup G).lowerCentralSeries n⁆ ≤
-      (⊤ : Subgroup G).lowerCentralSeries (m + n + 1) :=
-  commutator_subgroup_lowerCentralSeries_le ⊤ m n
-
-/-- Full-group specialization of `Subgroup.commutator_subgroup_lowerCentralSeries_le`: for all
-$m, n \in \mathbb{N}$, $[\gamma_m(G), \gamma_n(G)] \le \gamma_{m + n + 1}(G)$. -/
-theorem commutator_top_lowerCentralSeries_le (G : Type*) [Group G] (m n : ℕ) :
-    ⁅(⊤ : Subgroup G).lowerCentralSeries m, (⊤ : Subgroup G).lowerCentralSeries n⁆ ≤
-      (⊤ : Subgroup G).lowerCentralSeries (m + n + 1) :=
-  commutator_lowerCentralSeries_le m n
-
-/-- **Exponential derived-to-lower-central bound**: for every group $G$ and $d \in \mathbb{N}$, the
-$d$-th derived subgroup satisfies $G^{(d)} \le \gamma_{2^d - 1}(G)$. -/
-theorem derivedSeries_le_lowerCentralSeries_two_pow_sub_one (G : Type*) [Group G] (d : ℕ) :
-    Subgroup.derivedSeries G d ≤ (⊤ : Subgroup G).lowerCentralSeries (2 ^ d - 1) := by
-  induction d with
-  | zero =>
-    simp
-  | succ d ih =>
-    rw [derivedSeries_succ]
-    have hpos : 1 ≤ 2 ^ d := Nat.one_le_two_pow
-    have hidx : (2 ^ d - 1) + (2 ^ d - 1) + 1 = 2 ^ (d + 1) - 1 := by
-      rw [pow_succ]
-      omega
-    exact (commutator_mono ih ih).trans
-      (hidx ▸ commutator_top_lowerCentralSeries_le G (2 ^ d - 1) (2 ^ d - 1))
-
-/-- Solvable-length consequence of `Subgroup.derivedSeries_le_lowerCentralSeries_two_pow_sub_one`:
-if $\gamma_c(G) = \{1\}$ and $c \le 2^d - 1$, then $G^{(d)} = \{1\}$. -/
+/-- Solvable-length consequence of
+`TauCeti.derivedSeries_le_lowerCentralSeries_top_two_pow_sub_one`: if $\gamma_c(G) = \{1\}$ and
+$c \le 2^d - 1$, then $G^{(d)} = \{1\}$. -/
 theorem derivedSeries_eq_bot_of_lowerCentralSeries_eq_bot {G : Type*} [Group G] {c d : ℕ}
     (hc : (⊤ : Subgroup G).lowerCentralSeries c = ⊥) (hcd : c ≤ 2 ^ d - 1) :
     Subgroup.derivedSeries G d = ⊥ :=
-  le_bot_iff.mp <| (derivedSeries_le_lowerCentralSeries_two_pow_sub_one G d).trans <|
+  le_bot_iff.mp <| (TauCeti.derivedSeries_le_lowerCentralSeries_top_two_pow_sub_one d).trans <|
     ((⊤ : Subgroup G).lowerCentralSeries_antitone hcd).trans_eq hc
 
 /-- **Lower-against-upper central pairing**: for every group $G$ and all $m, n \in \mathbb{N}$,
@@ -356,7 +270,7 @@ theorem commutator_lowerCentralSeries_upperCentralSeries_le (G : Type*) [Group G
         exact (commutator_mono_left hm_le).trans
           (commutator_upperCentralSeries_top_le G ((k + 1) - (m + 2)))
       rw [lowerCentralSeries_succ]
-      exact commutator_commutator_le_of_rotate hBC hCA
+      exact TauCeti.commutator_commutator_le_of_rotate hBC hCA
 
 /-- Strict-index specialization of `Subgroup.commutator_lowerCentralSeries_upperCentralSeries_le`:
 when $m < n$, $[\gamma_m(G), Z_n(G)] \le Z_{n - 1 - m}(G)$ without outer clamping. -/

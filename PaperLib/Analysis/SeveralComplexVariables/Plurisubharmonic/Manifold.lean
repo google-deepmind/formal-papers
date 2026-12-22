@@ -40,6 +40,11 @@ boundaryless complex manifolds `M` modelled on a complex normed space `E` via a 
   `Complex.onePoint_eq_const_of_isManifoldPlurisubharmonicOn`: strong maximum principle, `-∞`
   identity principle, Liouville theorem on compact connected complex manifolds, and the Riemann
   sphere witness `OnePoint ℂ`.
+
+## References
+
+* Zbigniew Slodkowski, *Compact pseudoconcave sets*, arXiv:2211.05887 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -390,7 +395,7 @@ theorem IsManifoldPlurisubharmonicOn.comp_mdifferentiableOn
     (hf : MDifferentiableOn I I' f U₀) (hmaps : MapsTo f U₀ U) :
     IsManifoldPlurisubharmonicOn I (u ∘ f) U₀ := by
   refine isManifoldPlurisubharmonicOn_of_locally I hU₀ fun p hp ↦ ?_
-  have hf_cont : ContinuousAt f p := (hf p hp).1.continuousAt (hU₀.mem_nhds hp)
+  have hf_cont : ContinuousAt f p := (hf p hp).continuousWithinAt.continuousAt (hU₀.mem_nhds hp)
   have hW_pre : f ⁻¹' (extChartAt I' (f p)).source ∈ 𝓝 p :=
     hf_cont.preimage_mem_nhds (extChartAt_source_mem_nhds (I := I') (f p))
   obtain ⟨W₀, hW₀_sub, hW₀_open, hpW₀⟩ := mem_nhds_iff.1 hW_pre

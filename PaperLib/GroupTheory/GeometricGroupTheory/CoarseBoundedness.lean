@@ -753,25 +753,25 @@ theorem IsCoarselyBounded.isCoarselyBoundedNhds [IsTopologicalGroup G]
   classical
   intro V hV
   let step : {W : Set G // W ∈ nhds (1 : G)} → {W : Set G // W ∈ nhds (1 : G)} := fun W ↦
-    let h := exists_open_symm_cube_subset W.2
+    let h := exists_open_symm_cube_subset W.property
     ⟨Classical.choose h, (Classical.choose_spec h).1.mem_nhds (Classical.choose_spec h).2.1⟩
   let chain : ℕ → {W : Set G // W ∈ nhds (1 : G)} :=
     fun m ↦ Nat.rec (step ⟨V, hV⟩) (fun _ Wm ↦ step Wm) m
-  let U : ℕ → Set G := fun m ↦ (chain m).1
+  let U : ℕ → Set G := fun m ↦ (chain m).val
   have hspec0 := Classical.choose_spec (exists_open_symm_cube_subset hV)
   exact isCoarselyBoundedNhds_of_nhds_chain hA hV U
     (fun
       | 0 => hspec0.1
-      | m + 1 => (Classical.choose_spec (exists_open_symm_cube_subset (chain m).2)).1)
+      | m + 1 => (Classical.choose_spec (exists_open_symm_cube_subset (chain m).property)).1)
     (fun
       | 0 => hspec0.2.1
-      | m + 1 => (Classical.choose_spec (exists_open_symm_cube_subset (chain m).2)).2.1)
+      | m + 1 => (Classical.choose_spec (exists_open_symm_cube_subset (chain m).property)).2.1)
     (fun
       | 0 => hspec0.2.2.1
-      | m + 1 => (Classical.choose_spec (exists_open_symm_cube_subset (chain m).2)).2.2.1)
+      | m + 1 => (Classical.choose_spec (exists_open_symm_cube_subset (chain m).property)).2.2.1)
     (fun x hx ↦ hspec0.2.2.2 (mem_mul.mpr ⟨x * 1,
       mem_mul.mpr ⟨x, hx, 1, hspec0.2.1, rfl⟩, 1, hspec0.2.1, by simp⟩))
-    (fun m ↦ (Classical.choose_spec (exists_open_symm_cube_subset (chain m).2)).2.2.2)
+    (fun m ↦ (Classical.choose_spec (exists_open_symm_cube_subset (chain m).property)).2.2.2)
 
 /-- Rosendal--Birkhoff--Kakutani characterization on separable topological groups: a subset $A
 \subseteq G$ is coarsely bounded if and only if it is neighborhood word-bounded. -/

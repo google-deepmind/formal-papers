@@ -78,6 +78,11 @@ $$m_A(X) = (I - A A^*)^{-1/2}(X + A)(I + A^* X)^{-1}(I - A^* A)^{1/2}.$$
 * `ContinuousLinearMap.exists_potapovMobius_contraction_witness_finTwo`,
   `ContinuousLinearMap.exists_not_potapovMobius_contraction_witness_finTwo`,
   `ContinuousLinearMap.exists_rpow_neg_half_taylor_witness_finTwo`.
+
+## References
+
+* Michael Hartz, John E. McCarthy, *From Clouâtre-Ostermann-Ransford to Okubo-Ando*,
+  arXiv:2606.02922 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -439,7 +444,7 @@ theorem adjoint_scalarAmplifyCLM (H : Type*) {𝕜 m n : Type*} [RCLike 𝕜] [F
   map_add' M₁ M₂ := by ext ξ i; simp [add_smul, Finset.sum_add_distrib]
   commutes' c := by
     ext ξ i
-    simp [Algebra.algebraMap_eq_smul_one, CStarMatrix.one_apply]
+    simp [Algebra.algebraMap_eq_smul_one, Matrix.one_apply]
   map_star' M := by
     have hs : CStarMatrix.ofMatrix.symm (star M) = (CStarMatrix.ofMatrix.symm M)ᴴ := by
       ext i j; simp [CStarMatrix.star_apply]
@@ -670,8 +675,8 @@ private def blockSubalgebra (K : Type*) [NormedAddCommGroup K] [InnerProductSpac
 
 private lemma mem_blockSubalgebra {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     {n : ℕ} {A : Subalgebra ℂ (K →L[ℂ] K)} (B : blockSubalgebra K n A) (i j : Fin n) :
-    blockEntryCLM K n i j B.1 ∈ A :=
-  B.2 i j
+    blockEntryCLM K n i j B.val ∈ A :=
+  B.property i j
 
 private lemma isClosed_blockSubalgebra {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     {n : ℕ} {A : Subalgebra ℂ (K →L[ℂ] K)} (hA : IsClosed (A : Set (K →L[ℂ] K))) :
@@ -752,24 +757,25 @@ private noncomputable def liftBlockAlgHom {H K : Type*} [NormedAddCommGroup H]
     {A : Subalgebra ℂ (K →L[ℂ] K)} {n : ℕ} (θ : A →ₐ[ℂ] (H →L[ℂ] H)) :
     blockSubalgebra K n A →ₐ[ℂ]
       (PiLp 2 (fun _ : Fin n ↦ H) →L[ℂ] PiLp 2 (fun _ : Fin n ↦ H)) where
-  toFun B := blockCLM (Matrix.of fun i j ↦ θ ⟨blockEntryCLM K n i j B.1, mem_blockSubalgebra B i j⟩)
+  toFun B := blockCLM (Matrix.of fun i j ↦ θ ⟨blockEntryCLM K n i j B.val, mem_blockSubalgebra B i
+      j⟩)
   map_one' := by
-    have hmat : (Matrix.of fun i j ↦ θ ⟨blockEntryCLM K n i j (1 : blockSubalgebra K n A).1,
+    have hmat : (Matrix.of fun i j ↦ θ ⟨blockEntryCLM K n i j (1 : blockSubalgebra K n A).val,
         mem_blockSubalgebra (1 : blockSubalgebra K n A) i j⟩) = 1 := by
       refine Matrix.ext fun i j ↦ ?_
-      have he : blockEntryCLM K n i j (1 : blockSubalgebra K n A).1 =
+      have he : blockEntryCLM K n i j (1 : blockSubalgebra K n A).val =
           if i = j then (1 : K →L[ℂ] K) else 0 := by
         change blockEntryCLM K n i j (1 : PiLp 2 (fun _ : Fin n ↦ K) →L[ℂ] _) = _
         rw [← blockCLM_one K (𝕜 := ℂ) (n := Fin n), blockEntryCLM_blockCLM]
         simp [Matrix.one_apply]
       by_cases hij : i = j
       · subst hij
-        have h1 : (⟨blockEntryCLM K n i i (1 : blockSubalgebra K n A).1,
+        have h1 : (⟨blockEntryCLM K n i i (1 : blockSubalgebra K n A).val,
             mem_blockSubalgebra (1 : blockSubalgebra K n A) i i⟩ : A) = 1 :=
           Subtype.ext (he.trans (by simp))
         change θ ⟨blockEntryCLM K n i i _, _⟩ = (1 : Matrix (Fin n) (Fin n) (H →L[ℂ] H)) i i
         rw [h1, map_one]; simp
-      · have h0 : (⟨blockEntryCLM K n i j (1 : blockSubalgebra K n A).1,
+      · have h0 : (⟨blockEntryCLM K n i j (1 : blockSubalgebra K n A).val,
             mem_blockSubalgebra (1 : blockSubalgebra K n A) i j⟩ : A) = 0 :=
           Subtype.ext (he.trans (by simp [hij]))
         change θ ⟨blockEntryCLM K n i j _, _⟩ = (1 : Matrix (Fin n) (Fin n) (H →L[ℂ] H)) i j
@@ -779,48 +785,48 @@ private noncomputable def liftBlockAlgHom {H K : Type*} [NormedAddCommGroup H]
     rw [ContinuousLinearMap.mul_def, blockCLM_mul]
     congr 1
     refine Matrix.ext fun i j ↦ ?_
-    have hm : blockEntryCLM K n i j (B₁.1 * B₂.1) =
-        ∑ k : Fin n, blockEntryCLM K n i k B₁.1 * blockEntryCLM K n k j B₂.1 := by
-      conv_lhs => rw [← blockCLM_blockEntryCLM B₁.1, ← blockCLM_blockEntryCLM B₂.1, mul_def,
+    have hm : blockEntryCLM K n i j (B₁.val * B₂.val) =
+        ∑ k : Fin n, blockEntryCLM K n i k B₁.val * blockEntryCLM K n k j B₂.val := by
+      conv_lhs => rw [← blockCLM_blockEntryCLM B₁.val, ← blockCLM_blockEntryCLM B₂.val, mul_def,
         blockCLM_mul, blockEntryCLM_blockCLM]
       simp [Matrix.mul_apply]
-    have hmA : (⟨blockEntryCLM K n i j (B₁ * B₂).1, mem_blockSubalgebra (B₁ * B₂) i j⟩ : A) =
-        ∑ k : Fin n, ⟨blockEntryCLM K n i k B₁.1, mem_blockSubalgebra B₁ i k⟩ *
-          ⟨blockEntryCLM K n k j B₂.1, mem_blockSubalgebra B₂ k j⟩ := Subtype.ext <| by
-      change blockEntryCLM K n i j (B₁.1 * B₂.1) = _
+    have hmA : (⟨blockEntryCLM K n i j (B₁ * B₂).val, mem_blockSubalgebra (B₁ * B₂) i j⟩ : A) =
+        ∑ k : Fin n, ⟨blockEntryCLM K n i k B₁.val, mem_blockSubalgebra B₁ i k⟩ *
+          ⟨blockEntryCLM K n k j B₂.val, mem_blockSubalgebra B₂ k j⟩ := Subtype.ext <| by
+      change blockEntryCLM K n i j (B₁.val * B₂.val) = _
       rw [hm]; simp
-    change θ ⟨blockEntryCLM K n i j (B₁ * B₂).1, _⟩ =
-      ((Matrix.of fun r s ↦ θ ⟨blockEntryCLM K n r s B₁.1, _⟩) *
-        (Matrix.of fun r s ↦ θ ⟨blockEntryCLM K n r s B₂.1, _⟩)) i j
+    change θ ⟨blockEntryCLM K n i j (B₁ * B₂).val, _⟩ =
+      ((Matrix.of fun r s ↦ θ ⟨blockEntryCLM K n r s B₁.val, _⟩) *
+        (Matrix.of fun r s ↦ θ ⟨blockEntryCLM K n r s B₂.val, _⟩)) i j
     rw [hmA, map_sum, Matrix.mul_apply]
     exact Finset.sum_congr rfl fun k _ ↦ map_mul θ _ _
   map_zero' := by
-    have hmat : (Matrix.of fun i j ↦ θ ⟨blockEntryCLM K n i j (0 : blockSubalgebra K n A).1,
+    have hmat : (Matrix.of fun i j ↦ θ ⟨blockEntryCLM K n i j (0 : blockSubalgebra K n A).val,
         mem_blockSubalgebra (0 : blockSubalgebra K n A) i j⟩) = 0 := by
       refine Matrix.ext fun i j ↦ ?_
-      have h0 : (⟨blockEntryCLM K n i j (0 : blockSubalgebra K n A).1,
+      have h0 : (⟨blockEntryCLM K n i j (0 : blockSubalgebra K n A).val,
           mem_blockSubalgebra (0 : blockSubalgebra K n A) i j⟩ : A) = 0 :=
         Subtype.ext (map_zero (blockEntryCLM K n i j))
-      change θ ⟨blockEntryCLM K n i j (0 : blockSubalgebra K n A).1, _⟩ = 0
+      change θ ⟨blockEntryCLM K n i j (0 : blockSubalgebra K n A).val, _⟩ = 0
       rw [h0, map_zero]
     rw [hmat]; ext ξ i; simp [blockCLM_apply]
   map_add' B₁ B₂ := by
     rw [← blockCLM_add]
     congr 1; refine Matrix.ext fun i j ↦ ?_
-    have ha : (⟨blockEntryCLM K n i j (B₁ + B₂).1, mem_blockSubalgebra (B₁ + B₂) i j⟩ : A) =
-        ⟨blockEntryCLM K n i j B₁.1, mem_blockSubalgebra B₁ i j⟩ +
-          ⟨blockEntryCLM K n i j B₂.1, mem_blockSubalgebra B₂ i j⟩ :=
-      Subtype.ext (map_add (blockEntryCLM K n i j) B₁.1 B₂.1)
-    change θ ⟨blockEntryCLM K n i j (B₁ + B₂).1, _⟩ =
-      θ ⟨blockEntryCLM K n i j B₁.1, _⟩ + θ ⟨blockEntryCLM K n i j B₂.1, _⟩
+    have ha : (⟨blockEntryCLM K n i j (B₁ + B₂).val, mem_blockSubalgebra (B₁ + B₂) i j⟩ : A) =
+        ⟨blockEntryCLM K n i j B₁.val, mem_blockSubalgebra B₁ i j⟩ +
+          ⟨blockEntryCLM K n i j B₂.val, mem_blockSubalgebra B₂ i j⟩ :=
+      Subtype.ext (map_add (blockEntryCLM K n i j) B₁.val B₂.val)
+    change θ ⟨blockEntryCLM K n i j (B₁ + B₂).val, _⟩ =
+      θ ⟨blockEntryCLM K n i j B₁.val, _⟩ + θ ⟨blockEntryCLM K n i j B₂.val, _⟩
     rw [ha, map_add]
   commutes' c := by
     have hmat : (Matrix.of fun i j ↦ θ ⟨blockEntryCLM K n i j
-        (algebraMap ℂ (blockSubalgebra K n A) c).1,
+        (algebraMap ℂ (blockSubalgebra K n A) c).val,
         mem_blockSubalgebra (algebraMap ℂ (blockSubalgebra K n A) c) i j⟩) =
         c • (1 : Matrix (Fin n) (Fin n) (H →L[ℂ] H)) := by
       refine Matrix.ext fun i j ↦ ?_
-      have he : blockEntryCLM K n i j (algebraMap ℂ (blockSubalgebra K n A) c).1 =
+      have he : blockEntryCLM K n i j (algebraMap ℂ (blockSubalgebra K n A) c).val =
           if i = j then (algebraMap ℂ A c : K →L[ℂ] K) else 0 := by
         change blockEntryCLM K n i j (algebraMap ℂ _ c) = _
         rw [Algebra.algebraMap_eq_smul_one, map_smul, ← blockCLM_one K (𝕜 := ℂ) (n := Fin n),
@@ -830,13 +836,13 @@ private noncomputable def liftBlockAlgHom {H K : Type*} [NormedAddCommGroup H]
         · simp [hij]
       by_cases hij : i = j
       · subst hij
-        have hc : (⟨blockEntryCLM K n i i (algebraMap ℂ (blockSubalgebra K n A) c).1,
+        have hc : (⟨blockEntryCLM K n i i (algebraMap ℂ (blockSubalgebra K n A) c).val,
             mem_blockSubalgebra (algebraMap ℂ (blockSubalgebra K n A) c) i i⟩ : A) =
             algebraMap ℂ A c := Subtype.ext (he.trans (by simp))
         change θ ⟨blockEntryCLM K n i i _, _⟩ =
           (c • (1 : Matrix (Fin n) (Fin n) (H →L[ℂ] H))) i i
         rw [hc, θ.commutes, Algebra.algebraMap_eq_smul_one]; simp
-      · have h0 : (⟨blockEntryCLM K n i j (algebraMap ℂ (blockSubalgebra K n A) c).1,
+      · have h0 : (⟨blockEntryCLM K n i j (algebraMap ℂ (blockSubalgebra K n A) c).val,
             mem_blockSubalgebra (algebraMap ℂ (blockSubalgebra K n A) c) i j⟩ : A) = 0 :=
           Subtype.ext (he.trans (by simp [hij]))
         change θ ⟨blockEntryCLM K n i j _, _⟩ =
@@ -881,16 +887,16 @@ private lemma continuous_liftBlockAlgHom {H K : Type*} [NormedAddCommGroup H]
     (liftBlockAlgHom (H := H) (K := K) (A := A) (n := n) θ) ((n : ℝ) * (n : ℝ) * ‖θCLM‖)
     fun B ↦ ?_
   rw [show liftBlockAlgHom θ B = blockCLM (Matrix.of fun i j ↦
-      θ ⟨blockEntryCLM K n i j B.1, mem_blockSubalgebra B i j⟩) from rfl]
+      θ ⟨blockEntryCLM K n i j B.val, mem_blockSubalgebra B i j⟩) from rfl]
   calc ‖blockCLM (Matrix.of fun i j ↦
-          θ ⟨blockEntryCLM K n i j B.1, mem_blockSubalgebra B i j⟩)‖
+          θ ⟨blockEntryCLM K n i j B.val, mem_blockSubalgebra B i j⟩)‖
       ≤ ∑ i : Fin n, ∑ j : Fin n,
-          ‖θCLM ⟨blockEntryCLM K n i j B.1, mem_blockSubalgebra B i j⟩‖ :=
+          ‖θCLM ⟨blockEntryCLM K n i j B.val, mem_blockSubalgebra B i j⟩‖ :=
         norm_blockCLM_le_sum _
     _ ≤ ∑ i : Fin n, ∑ j : Fin n, ‖θCLM‖ * ‖B‖ := by
         refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ ?_
         exact (θCLM.le_opNorm _).trans
-          (mul_le_mul_of_nonneg_left (norm_blockEntryCLM_le i j B.1) (norm_nonneg θCLM))
+          (mul_le_mul_of_nonneg_left (norm_blockEntryCLM_le i j B.val) (norm_nonneg θCLM))
     _ = ((n : ℝ) * (n : ℝ) * ‖θCLM‖) * ‖B‖ := by
         simp [Finset.sum_const, nsmul_eq_mul]; ring
 
@@ -899,14 +905,14 @@ private lemma liftBlockAlgHom_blockCLM {H K : Type*} [NormedAddCommGroup H]
     {A : Subalgebra ℂ (K →L[ℂ] K)} {n : ℕ} (θ : A →ₐ[ℂ] (H →L[ℂ] H))
     (a : Matrix (Fin n) (Fin n) A) :
     liftBlockAlgHom θ ⟨blockCLM (a.map A.val),
-      blockCLM_mem_blockSubalgebra fun i j ↦ (a i j).2⟩ =
+      blockCLM_mem_blockSubalgebra fun i j ↦ (a i j).property⟩ =
       blockCLM (a.map θ) := by
   change blockCLM (Matrix.of fun i j ↦
     θ ⟨blockEntryCLM K n i j (blockCLM (a.map A.val)), _⟩) = blockCLM (a.map θ)
   congr 1; refine Matrix.ext fun i j ↦ ?_
   have heq : (⟨blockEntryCLM K n i j (blockCLM (a.map A.val)),
       mem_blockSubalgebra ⟨blockCLM (a.map A.val),
-        blockCLM_mem_blockSubalgebra fun r s ↦ (a r s).2⟩ i j⟩ : A) = a i j :=
+        blockCLM_mem_blockSubalgebra fun r s ↦ (a r s).property⟩ i j⟩ : A) = a i j :=
     Subtype.ext (blockEntryCLM_blockCLM (a.map A.val) i j)
   exact congrArg θ heq
 
@@ -951,7 +957,7 @@ theorem blockCLM_map_algHom_potapovMobius {H K : Type*} [NormedAddCommGroup H]
   have hSKadj_mem : S_K.adjoint ∈ SA := by
     rw [adjoint_scalarAmplifyCLM]
     exact scalarAmplifyCLM_mem_blockSubalgebra A Mᴴ
-  have hXK_mem : X_K ∈ SA := blockCLM_mem_blockSubalgebra fun i j ↦ (a i j).2
+  have hXK_mem : X_K ∈ SA := blockCLM_mem_blockSubalgebra fun i j ↦ (a i j).property
   have hf1_mem : (1 - S_K * S_K.adjoint) ^ (-(1 / 2 : ℝ)) ∈ SA := by
     rw [rpow_neg_half_scalarAmplify K hM]
     exact scalarAmplifyCLM_mem_blockSubalgebra A (scalarDefectInvSqrt M)
@@ -1028,10 +1034,10 @@ theorem blockCLM_map_algHom_potapovMobius {H K : Type*} [NormedAddCommGroup H]
       ← liftBlockAlgHom_scalarAmplifyCLM (H := H) (K := K) θ (scalarDefectSqrt M)]
     exact congrArg Φ (Subtype.ext (cfcSqrt_scalarAmplify K hM))
   have hb_sub : (⟨blockCLM (b.map A.val),
-      blockCLM_mem_blockSubalgebra fun i j ↦ (b i j).2⟩ : SA) = f1 * f2 * f3 * f4 :=
+      blockCLM_mem_blockSubalgebra fun i j ↦ (b i j).property⟩ : SA) = f1 * f2 * f3 * f4 :=
     Subtype.ext (hb.trans (potapovMobius_def S_K X_K))
   calc blockCLM (b.map θ)
-      = Φ ⟨blockCLM (b.map A.val), blockCLM_mem_blockSubalgebra fun i j ↦ (b i j).2⟩ :=
+      = Φ ⟨blockCLM (b.map A.val), blockCLM_mem_blockSubalgebra fun i j ↦ (b i j).property⟩ :=
           (liftBlockAlgHom_blockCLM θ b).symm
     _ = Φ (f1 * f2 * f3 * f4) := by rw [hb_sub]
     _ = Φ f1 * Φ f2 * Φ f3 * Φ f4 := by simp only [map_mul]

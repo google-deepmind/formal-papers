@@ -1,7 +1,8 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-public import TauCeti.Analysis.ODE.LiouvilleTransformation
+public import TauCeti.Analysis.ODE.Liouville.Green
+public import TauCeti.Analysis.ODE.Liouville.Transformation
 
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
@@ -57,6 +58,8 @@ Teukolsky's tortoise Schrödinger ODE, and `PaperLib.SpinTeukolsky.complexWronsk
   on slowly rotating Kerr backgrounds*, Invent. Math. 185 (2011), DOI `10.1007/s00222-010-0309-0`.
 * Y. Choquet-Bruhat, *General Relativity and the Einstein Equations*, Oxford Univ. Press (2008).
 * R. Penrose, W. Rindler, *Spinors and Space-Time*, Cambridge University Press (1984).
+* Elena Giorgi, Jingbo Wan, *Physical-space estimates for axisymmetric waves on extremal Kerr
+  spacetime*, arXiv:2212.13164 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

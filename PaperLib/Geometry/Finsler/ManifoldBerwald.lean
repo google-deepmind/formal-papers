@@ -51,6 +51,11 @@ arbitrary signature on smooth manifolds, proved under standard Lean axioms:
   `FinslerGeometry.finslerRicciTensor_symm`,
   `FinslerGeometry.finslerRicciTensor_self_of_isPosHomogeneousOn`,
   `FinslerGeometry.finslerRicciScalar_eq_zero_iff_finslerRicciTensor_eq_zero`.
+
+## References
+
+* Sjors Heefer, *Berwald m-Kropina spaces of arbitrary signature: Metrizability and
+  Ricci-flatness*, arXiv:2407.00094 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,11 +97,11 @@ theorem manifoldHalfSq_apply {I : ModelWithCorners ℝ E H} (F : TangentBundle I
 realized via `TauCeti.legendreMap` on `manifoldHalfSq F`. -/
 def fiberHalfSqDeriv (F : TangentBundle I M → ℝ) (x : M) (y : TangentSpace I x) :
     TangentSpace I x →L[ℝ] ℝ :=
-  (TauCeti.legendreMap (manifoldHalfSq F) ⟨x, y⟩).2
+  (TauCeti.legendreMap (manifoldHalfSq F) ⟨x, y⟩).snd
 
 /-- Unapplied definitional equation for `fiberHalfSqDeriv`. -/
 theorem fiberHalfSqDeriv_def (F : TangentBundle I M → ℝ) (x : M) (y : TangentSpace I x) :
-    fiberHalfSqDeriv I F x y = (TauCeti.legendreMap (manifoldHalfSq F) ⟨x, y⟩).2 := by
+    fiberHalfSqDeriv I F x y = (TauCeti.legendreMap (manifoldHalfSq F) ⟨x, y⟩).snd := by
   rfl
 
 /-- Evaluation of `fiberHalfSqDeriv` as the fiberwise Fréchet derivative of `½ F(x, ·)²`. -/

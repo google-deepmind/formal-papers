@@ -112,20 +112,22 @@ theorem isHilbertFrame_expIccPiLp_int :
   refine InnerProductSpace.isHilbertFrame_iff.mpr ⟨h2pi_pos, le_rfl, fun f ↦ ?_⟩
   have hfL2 : MemLp (f : ℝ → ℂ) 2 (volume.restrict (Set.Ioc (-Real.pi) Real.pi)) := by
     rw [← restrict_Icc_pi_eq_Ioc]; exact Lp.memLp f
-  have hparseval := hasSum_sq_fourierCoeffOn hpi hfL2
+  have hparseval := AddCircle.hasSum_sq_fourierCoeffOn hpi hfL2
   have hcoeff : ∀ n : ℤ,
-      fourierCoeffOn hpi (f : ℝ → ℂ) n = (((2 * Real.pi)⁻¹ : ℝ) : ℂ) * ⟪expIccPiLp (n : ℝ), f⟫_ℂ :=
+      AddCircle.fourierCoeffOn hpi (f : ℝ →
+          ℂ) n = (((2 * Real.pi)⁻¹ : ℝ) : ℂ) * ⟪expIccPiLp (n : ℝ), f⟫_ℂ :=
     fun n ↦ by
-      rw [fourierCoeffOn_eq_integral, inner_expIccPiLp_eq_integral, integral_Icc_eq_integral_Ioc,
+      rw [AddCircle.fourierCoeffOn_eq_integral, inner_expIccPiLp_eq_integral,
+          integral_Icc_eq_integral_Ioc,
         ← intervalIntegral.integral_of_le hpi.le,
         show Real.pi - -Real.pi = 2 * Real.pi by ring, one_div, Complex.real_smul]
       congr 1
       refine intervalIntegral.integral_congr fun t _ ↦ ?_
-      rw [fourier_coe_apply, smul_eq_mul]; congr 2
+      rw [AddCircle.fourier_coe_apply, smul_eq_mul]; congr 2
       have hpi0 : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
       push_cast; field_simp [hpi0]
   have hterm : (fun n : ℤ ↦ ‖⟪expIccPiLp (n : ℝ), f⟫_ℂ‖ ^ 2) =
-      fun n : ℤ ↦ (2 * Real.pi) ^ 2 * ‖fourierCoeffOn hpi (f : ℝ → ℂ) n‖ ^ 2 := by
+      fun n : ℤ ↦ (2 * Real.pi) ^ 2 * ‖AddCircle.fourierCoeffOn hpi (f : ℝ → ℂ) n‖ ^ 2 := by
     funext n
     rw [hcoeff n, norm_mul, Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.mpr h2pi_pos.le)]
     field_simp [h2pi_pos.ne']
@@ -426,17 +428,17 @@ private instance fact_two_pi_pos : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
 private instance fact_four_pi_pos : Fact (0 < 4 * Real.pi) := ⟨by positivity⟩
 
 private lemma fourierCoeff_cosFunc {μ : ℝ} (hμ : |μ| < 1) (k : ℤ) :
-    fourierCoeff (AddCircle.liftIoc (2 * Real.pi) (-Real.pi)
+    AddCircle.fourierCoeff (AddCircle.liftIoc (2 * Real.pi) (-Real.pi)
       (fun s : ℝ ↦ ((1 - Real.cos (μ * s) : ℝ) : ℂ))) k =
       if k = 0 then (kadecCosCoeff μ 0 : ℂ) else ((kadecCosCoeff μ k.natAbs / 2 : ℝ) : ℂ) := by
-  rw [fourierCoeff_liftIoc_eq, fourierCoeffOn_eq_integral,
+  rw [AddCircle.fourierCoeff_liftIoc_eq, AddCircle.fourierCoeffOn_eq_integral,
     show -Real.pi + 2 * Real.pi - -Real.pi = 2 * Real.pi by ring,
     show -Real.pi + 2 * Real.pi = Real.pi by ring, one_div, Complex.real_smul]
-  have hpt : ∀ s : ℝ, fourier (T := 2 * Real.pi) (-k) (s : AddCircle (2 * Real.pi)) •
+  have hpt : ∀ s : ℝ, AddCircle.fourier (T := 2 * Real.pi) (-k) (s : AddCircle (2 * Real.pi)) •
       ((1 - Real.cos (μ * s) : ℝ) : ℂ) =
       ((Real.cos ((k : ℝ) * s) * (1 - Real.cos (μ * s)) : ℝ) : ℂ) -
         Complex.I * ((Real.sin ((k : ℝ) * s) * (1 - Real.cos (μ * s)) : ℝ) : ℂ) := fun s ↦ by
-    rw [fourier_coe_apply, smul_eq_mul]
+    rw [AddCircle.fourier_coe_apply, smul_eq_mul]
     have hpi0 : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
     have hexp : 2 * (Real.pi : ℂ) * Complex.I * (-k : ℤ) * (s : ℂ) / ((2 * Real.pi : ℝ) : ℂ) =
         (-(((k : ℝ) * s : ℝ) : ℂ)) * Complex.I := by push_cast; field_simp [hpi0]
@@ -510,10 +512,10 @@ theorem hasSum_kadecCosCoeff {μ : ℝ} (hμ : |μ| < 1) {t : ℝ}
     simp [f, show -Real.pi + 2 * Real.pi = Real.pi by ring, mul_neg]
   let F : C(AddCircle (2 * Real.pi), ℂ) :=
     ⟨AddCircle.liftIoc (2 * Real.pi) (-Real.pi) f, AddCircle.liftIoc_continuous hper (by fun_prop)⟩
-  have hcoeff : ∀ k : ℤ, fourierCoeff F k =
+  have hcoeff : ∀ k : ℤ, AddCircle.fourierCoeff F k =
       if k = 0 then (kadecCosCoeff μ 0 : ℂ) else ((kadecCosCoeff μ k.natAbs / 2 : ℝ) : ℂ) :=
     fourierCoeff_cosFunc hμ
-  have hsum_coeff : Summable (fourierCoeff F) := by
+  have hsum_coeff : Summable (AddCircle.fourierCoeff F) := by
     refine Summable.of_norm ?_
     have h1 : 0 < 1 - μ ^ 2 := by nlinarith [abs_lt.mp hμ]
     let C : ℝ := |2 * μ * Real.sin (Real.pi * μ)| / (2 * Real.pi * (1 - μ ^ 2))
@@ -533,19 +535,20 @@ theorem hasSum_kadecCosCoeff {μ : ℝ} (hμ : |μ| < 1) {t : ℝ}
               (Real.pi * ((1 - μ ^ 2) * ((n + 1 : ℕ) : ℝ) ^ 2) * 2) := by gcongr
         _ = |2 * μ * Real.sin (Real.pi * μ)| / (2 * Real.pi * (1 - μ ^ 2)) /
               ((n + 1 : ℕ) : ℝ) ^ 2 := by field_simp [Real.pi_ne_zero, h1.ne']
-    have h_pos : Summable (fun n : ℕ ↦ ‖fourierCoeff F (n : ℤ)‖) := by
+    have h_pos : Summable (fun n : ℕ ↦ ‖AddCircle.fourierCoeff F (n : ℤ)‖) := by
       rw [← summable_nat_add_iff 1]
       refine hnat.congr fun n ↦ ?_
       rw [hcoeff _, ite_eq_right_iff.mpr (fun h ↦ absurd h (by positivity)), Complex.norm_real,
         Real.norm_eq_abs, Int.natAbs_natCast, abs_div, abs_of_pos (two_pos : (0 : ℝ) < 2)]
-    have h_neg : Summable (fun n : ℕ ↦ ‖fourierCoeff F (-(n : ℤ))‖) := by
+    have h_neg : Summable (fun n : ℕ ↦ ‖AddCircle.fourierCoeff F (-(n : ℤ))‖) := by
       rw [← summable_nat_add_iff 1]
       refine hnat.congr fun n ↦ ?_
       rw [hcoeff _, ite_eq_right_iff.mpr (fun h ↦ by omega), Complex.norm_real,
         Real.norm_eq_abs, Int.natAbs_neg, Int.natAbs_natCast, abs_div,
         abs_of_pos (two_pos : (0 : ℝ) < 2)]
     exact summable_int_iff_summable_nat_and_neg.mpr ⟨h_pos, h_neg⟩
-  have hpt := has_pointwise_sum_fourier_series_of_summable hsum_coeff (t : AddCircle (2 * Real.pi))
+  have hpt := AddCircle.hasSum_fourier_series_apply_of_summable hsum_coeff (t : AddCircle
+      (2 * Real.pi))
   have hFt : F (t : AddCircle (2 * Real.pi)) = f t :=
     liftIoc_eval_Icc hper ⟨ht.1, by linarith [ht.2]⟩
   rw [hFt] at hpt
@@ -555,15 +558,17 @@ theorem hasSum_kadecCosCoeff {μ : ℝ} (hμ : |μ| < 1) {t : ℝ}
   rw [hlim] at hre
   refine hre.congr_fun fun n ↦ ?_
   cases n with
-  | zero => simp [hcoeff 0]
+  | zero => simp [hcoeff]
   | succ n =>
     have hpi0 : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-    have hf1 : fourier (T := 2 * Real.pi) ((n + 1 : ℕ) : ℤ) (t : AddCircle (2 * Real.pi)) =
+    have hf1 : AddCircle.fourier (T :=
+        2 * Real.pi) ((n + 1 : ℕ) : ℤ) (t : AddCircle (2 * Real.pi)) =
         Complex.exp ((((n + 1 : ℕ) : ℝ) * t : ℝ) * Complex.I) := by
-      rw [fourier_coe_apply]; congr 1; push_cast; field_simp [hpi0]
-    have hf2 : fourier (T := 2 * Real.pi) (-((n + 1 : ℕ) : ℤ)) (t : AddCircle (2 * Real.pi)) =
+      rw [AddCircle.fourier_coe_apply]; congr 1; push_cast; field_simp [hpi0]
+    have hf2 : AddCircle.fourier (T :=
+        2 * Real.pi) (-((n + 1 : ℕ) : ℤ)) (t : AddCircle (2 * Real.pi)) =
         Complex.exp (-((((n + 1 : ℕ) : ℝ) * t : ℝ) * Complex.I)) := by
-      rw [fourier_coe_apply]; congr 1; push_cast; field_simp [hpi0]
+      rw [AddCircle.fourier_coe_apply]; congr 1; push_cast; field_simp [hpi0]
     have hcos_id : Complex.exp ((((n + 1 : ℕ) : ℝ) * t : ℝ) * Complex.I) +
         Complex.exp (-((((n + 1 : ℕ) : ℝ) * t : ℝ) * Complex.I)) =
         2 * (Real.cos (((n + 1 : ℕ) : ℝ) * t) : ℂ) := by
@@ -571,9 +576,10 @@ theorem hasSum_kadecCosCoeff {μ : ℝ} (hμ : |μ| < 1) {t : ℝ}
         -((((n + 1 : ℕ) : ℝ) * t : ℝ) : ℂ) * Complex.I by ring]; ring
     have hne1 : ((n + 1 : ℕ) : ℤ) ≠ 0 := by positivity
     have hne2 : -((n + 1 : ℕ) : ℤ) ≠ 0 := by omega
-    simp only [Nat.succ_ne_zero, ↓reduceIte, hcoeff _, ite_eq_right_iff.mpr (fun h ↦ absurd h hne1),
-      ite_eq_right_iff.mpr (fun h ↦ absurd h hne2), Int.natAbs_natCast, Int.natAbs_neg,
-      smul_eq_mul, hf1, hf2]
+    simp only [Nat.succ_ne_zero, ↓reduceIte, hcoeff,
+      ite_eq_right_iff.mpr (fun h ↦ absurd h hne1),
+      ite_eq_right_iff.mpr (fun h ↦ absurd h hne2), Int.natAbs_natCast, Int.natAbs_neg, smul_eq_mul,
+      hf1, hf2]
     rw [← mul_add, hcos_id, show ((kadecCosCoeff μ (n + 1) / 2 : ℝ) : ℂ) *
       (2 * (Real.cos (((n + 1 : ℕ) : ℝ) * t) : ℂ)) =
       ((kadecCosCoeff μ (n + 1) * Real.cos (((n + 1 : ℕ) : ℝ) * t) : ℝ) : ℂ) by push_cast; ring,
@@ -589,13 +595,14 @@ private lemma continuous_kadecHalfSinExt (μ : ℝ) : Continuous (kadecHalfSinEx
 
 private lemma continuous_fourier_smul_halfSinExt (μ : ℝ) (k : ℤ) :
     Continuous (fun s : ℝ ↦
-      fourier (T := 4 * Real.pi) k (s : AddCircle (4 * Real.pi)) • kadecHalfSinExt μ s) :=
-  (((map_continuous (fourier (T := 4 * Real.pi) k)).comp continuous_quotient_mk').smul
+      AddCircle.fourier (T := 4 * Real.pi) k (s : AddCircle (4 * Real.pi)) • kadecHalfSinExt μ s) :=
+  (((map_continuous (AddCircle.fourier (T := 4 * Real.pi) k)).comp continuous_quotient_mk').smul
     (continuous_kadecHalfSinExt μ))
 
 private lemma fourierCoeff_halfSinExt_even (μ : ℝ) (m : ℤ) :
-    fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi) (kadecHalfSinExt μ)) (2 * m) = 0 := by
-  rw [fourierCoeff_liftIoc_eq, fourierCoeffOn_eq_integral,
+    AddCircle.fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi) (kadecHalfSinExt μ))
+        (2 * m) = 0 := by
+  rw [AddCircle.fourierCoeff_liftIoc_eq, AddCircle.fourierCoeffOn_eq_integral,
     show -Real.pi + 4 * Real.pi - -Real.pi = 4 * Real.pi by ring,
     show -Real.pi + 4 * Real.pi = 3 * Real.pi by ring, smul_eq_zero]
   right
@@ -604,24 +611,26 @@ private lemma fourierCoeff_halfSinExt_even (μ : ℝ) (m : ℤ) :
     (hcont.intervalIntegrable (-Real.pi) Real.pi)
     (hcont.intervalIntegrable Real.pi (3 * Real.pi))]
   have hcomp := intervalIntegral.integral_comp_add_right
-    (f := fun s : ℝ ↦ fourier (T := 4 * Real.pi) (-(2 * m)) (s : AddCircle (4 * Real.pi)) •
-      kadecHalfSinExt μ s) (a := -Real.pi) (b := Real.pi) (2 * Real.pi)
+    (f := fun s : ℝ ↦
+      AddCircle.fourier (T := 4 * Real.pi) (-(2 * m)) (s : AddCircle (4 * Real.pi)) •
+        kadecHalfSinExt μ s) (a := -Real.pi) (b := Real.pi) (2 * Real.pi)
   rw [show -Real.pi + 2 * Real.pi = Real.pi by ring,
     show Real.pi + 2 * Real.pi = 3 * Real.pi by ring] at hcomp
   have hneg : ∫ s in -Real.pi..Real.pi,
-      fourier (T := 4 * Real.pi) (-(2 * m)) ((s + 2 * Real.pi : ℝ) : AddCircle (4 * Real.pi)) •
+      AddCircle.fourier (T := 4 * Real.pi) (-(2 * m))
+        ((s + 2 * Real.pi : ℝ) : AddCircle (4 * Real.pi)) •
         kadecHalfSinExt μ (s + 2 * Real.pi) =
       -(∫ s in -Real.pi..Real.pi,
-        fourier (T := 4 * Real.pi) (-(2 * m)) (s : AddCircle (4 * Real.pi)) •
+        AddCircle.fourier (T := 4 * Real.pi) (-(2 * m)) (s : AddCircle (4 * Real.pi)) •
           kadecHalfSinExt μ s) := by
     rw [← intervalIntegral.integral_neg]
     refine intervalIntegral.integral_congr_ae (Eventually.of_forall fun s hs ↦ ?_)
     rw [Set.uIoc_of_le (by linarith [Real.pi_pos])] at hs
     have hpi0 : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-    have hfper : fourier (T := 4 * Real.pi) (-(2 * m))
+    have hfper : AddCircle.fourier (T := 4 * Real.pi) (-(2 * m))
         ((s + 2 * Real.pi : ℝ) : AddCircle (4 * Real.pi)) =
-        fourier (T := 4 * Real.pi) (-(2 * m)) (s : AddCircle (4 * Real.pi)) := by
-      simp only [fourier_coe_apply]
+        AddCircle.fourier (T := 4 * Real.pi) (-(2 * m)) (s : AddCircle (4 * Real.pi)) := by
+      simp only [AddCircle.fourier_coe_apply]
       rw [show 2 * (Real.pi : ℂ) * Complex.I * (-(2 * m) : ℤ) * ((s + 2 * Real.pi : ℝ) : ℂ) /
           ((4 * Real.pi : ℝ) : ℂ) =
           2 * (Real.pi : ℂ) * Complex.I * (-(2 * m) : ℤ) * (s : ℂ) / ((4 * Real.pi : ℝ) : ℂ) +
@@ -635,11 +644,11 @@ private lemma fourierCoeff_halfSinExt_even (μ : ℝ) (m : ℤ) :
   rw [← hcomp, hneg, add_neg_cancel]
 
 private lemma fourierCoeff_halfSinExt_odd (μ : ℝ) {k : ℤ} (hk : Odd k) :
-    fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi) (kadecHalfSinExt μ)) k =
+    AddCircle.fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi) (kadecHalfSinExt μ)) k =
       (-Complex.I / (2 * Real.pi : ℂ)) *
         ((∫ s in -Real.pi..Real.pi, Real.sin (((k : ℝ) / 2) * s) * Real.sin (μ * s) : ℝ) : ℂ) := by
   have hpi0 : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-  rw [fourierCoeff_liftIoc_eq, fourierCoeffOn_eq_integral,
+  rw [AddCircle.fourierCoeff_liftIoc_eq, AddCircle.fourierCoeffOn_eq_integral,
     show -Real.pi + 4 * Real.pi - -Real.pi = 4 * Real.pi by ring,
     show -Real.pi + 4 * Real.pi = 3 * Real.pi by ring]
   have hcont := continuous_fourier_smul_halfSinExt μ (-k)
@@ -648,11 +657,13 @@ private lemma fourierCoeff_halfSinExt_odd (μ : ℝ) {k : ℤ} (hk : Odd k) :
     (hcont.intervalIntegrable Real.pi (3 * Real.pi))]
   have hshift :
       ∫ s in Real.pi..3 * Real.pi,
-        fourier (T := 4 * Real.pi) (-k) (s : AddCircle (4 * Real.pi)) • kadecHalfSinExt μ s =
+        AddCircle.fourier (T := 4 * Real.pi) (-k) (s : AddCircle (4 * Real.pi)) •
+          kadecHalfSinExt μ s =
       ∫ s in -Real.pi..Real.pi,
-        fourier (T := 4 * Real.pi) (-k) (s : AddCircle (4 * Real.pi)) • kadecHalfSinExt μ s := by
+        AddCircle.fourier (T := 4 * Real.pi) (-k) (s : AddCircle (4 * Real.pi)) •
+          kadecHalfSinExt μ s := by
     have hcomp := intervalIntegral.integral_comp_add_right
-      (f := fun s : ℝ ↦ fourier (T := 4 * Real.pi) (-k) (s : AddCircle (4 * Real.pi)) •
+      (f := fun s : ℝ ↦ AddCircle.fourier (T := 4 * Real.pi) (-k) (s : AddCircle (4 * Real.pi)) •
         kadecHalfSinExt μ s) (a := -Real.pi) (b := Real.pi) (2 * Real.pi)
     rw [show -Real.pi + 2 * Real.pi = Real.pi by ring,
       show Real.pi + 2 * Real.pi = 3 * Real.pi by ring] at hcomp
@@ -660,10 +671,10 @@ private lemma fourierCoeff_halfSinExt_odd (μ : ℝ) {k : ℤ} (hk : Odd k) :
     refine intervalIntegral.integral_congr_ae (Eventually.of_forall fun s hs ↦ ?_)
     rw [Set.uIoc_of_le (by linarith [Real.pi_pos])] at hs
     obtain ⟨m, rfl⟩ := hk
-    have hfper : fourier (T := 4 * Real.pi) (-(2 * m + 1))
+    have hfper : AddCircle.fourier (T := 4 * Real.pi) (-(2 * m + 1))
         ((s + 2 * Real.pi : ℝ) : AddCircle (4 * Real.pi)) =
-        -fourier (T := 4 * Real.pi) (-(2 * m + 1)) (s : AddCircle (4 * Real.pi)) := by
-      simp only [fourier_coe_apply]
+        -AddCircle.fourier (T := 4 * Real.pi) (-(2 * m + 1)) (s : AddCircle (4 * Real.pi)) := by
+      simp only [AddCircle.fourier_coe_apply]
       rw [show 2 * (Real.pi : ℂ) * Complex.I * (-(2 * m + 1) : ℤ) * ((s + 2 * Real.pi : ℝ) : ℂ) /
           ((4 * Real.pi : ℝ) : ℂ) =
           2 * (Real.pi : ℂ) * Complex.I * (-(2 * m + 1) : ℤ) * (s : ℂ) / ((4 * Real.pi : ℝ) : ℂ) +
@@ -678,13 +689,14 @@ private lemma fourierCoeff_halfSinExt_odd (μ : ℝ) {k : ℤ} (hk : Odd k) :
       Real.sin_neg, Complex.ofReal_neg]; ring
   rw [hshift]
   have hcongr : ∫ s in -Real.pi..Real.pi,
-      fourier (T := 4 * Real.pi) (-k) (s : AddCircle (4 * Real.pi)) • kadecHalfSinExt μ s =
+      AddCircle.fourier (T := 4 * Real.pi) (-k) (s : AddCircle (4 * Real.pi)) •
+        kadecHalfSinExt μ s =
       ∫ s in -Real.pi..Real.pi,
         (((Real.cos (((k : ℝ) / 2) * s) * Real.sin (μ * s) : ℝ) : ℂ) -
           Complex.I * ((Real.sin (((k : ℝ) / 2) * s) * Real.sin (μ * s) : ℝ) : ℂ)) := by
     refine intervalIntegral.integral_congr fun s hs ↦ ?_
     rw [Set.uIcc_of_le (by linarith [Real.pi_pos])] at hs
-    rw [fourier_coe_apply, smul_eq_mul]
+    rw [AddCircle.fourier_coe_apply, smul_eq_mul]
     simp only [kadecHalfSinExt, hs.2, ↓reduceIte]
     rw [show 2 * (Real.pi : ℂ) * Complex.I * (-k : ℤ) * (s : ℂ) / ((4 * Real.pi : ℝ) : ℂ) =
       (-((((k : ℝ) / 2) * s : ℝ) : ℂ)) * Complex.I by push_cast; field_simp [hpi0]; ring,
@@ -699,7 +711,7 @@ private lemma fourierCoeff_halfSinExt_odd (μ : ℝ) {k : ℤ} (hk : Odd k) :
   push_cast; field_simp [hpi0]; ring
 
 private lemma fourierCoeff_halfSinExt_pos_odd {μ : ℝ} (hμ : |μ| < 1 / 2) (n : ℕ) :
-    fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi) (kadecHalfSinExt μ))
+    AddCircle.fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi) (kadecHalfSinExt μ))
       (2 * (n : ℤ) + 1) = (-Complex.I / 2) * (kadecSinCoeff μ n : ℂ) := by
   rw [fourierCoeff_halfSinExt_odd μ ⟨n, rfl⟩,
     show ((2 * (n : ℤ) + 1 : ℤ) : ℝ) / 2 = (n : ℝ) + 1 / 2 by push_cast; ring]
@@ -743,8 +755,10 @@ theorem hasSum_kadecSinCoeff {μ : ℝ} (hμ : |μ| < 1 / 2) {t : ℝ}
     ⟨AddCircle.liftIoc (4 * Real.pi) (-Real.pi) (kadecHalfSinExt μ),
       AddCircle.liftIoc_continuous hg_per (continuous_kadecHalfSinExt μ).continuousOn⟩
   have hcoeff_neg_odd : ∀ n : ℕ,
-      fourierCoeff G (-(2 * (n : ℤ) + 1)) = (Complex.I / 2) * (kadecSinCoeff μ n : ℂ) := fun n ↦ by
-    change fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi) (kadecHalfSinExt μ)) _ = _
+      AddCircle.fourierCoeff G (-(2 * (n : ℤ) + 1)) =
+          (Complex.I / 2) * (kadecSinCoeff μ n : ℂ) := fun n ↦ by
+    change AddCircle.fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi)
+        (kadecHalfSinExt μ)) _ = _
     rw [fourierCoeff_halfSinExt_odd μ ⟨-(n : ℤ) - 1, by ring⟩,
       show ((-(2 * (n : ℤ) + 1) : ℤ) : ℝ) / 2 = -((n : ℝ) + 1 / 2) by push_cast; ring]
     have hneg : ∫ s in -Real.pi..Real.pi, Real.sin (-((n : ℝ) + 1 / 2) * s) * Real.sin (μ * s) =
@@ -754,7 +768,7 @@ theorem hasSum_kadecSinCoeff {μ : ℝ} (hμ : |μ| < 1 / 2) {t : ℝ}
     rw [fourierCoeff_halfSinExt_odd μ ⟨n, rfl⟩,
       show ((2 * (n : ℤ) + 1 : ℤ) : ℝ) / 2 = (n : ℝ) + 1 / 2 by push_cast; ring] at hpos
     rw [hneg, Complex.ofReal_neg]; linear_combination -hpos
-  have hsum_coeff : Summable (fourierCoeff G) := by
+  have hsum_coeff : Summable (AddCircle.fourierCoeff G) := by
     refine Summable.of_norm ?_
     have h1 : 0 < 1 - 4 * μ ^ 2 := by nlinarith [abs_lt.mp hμ]
     let C : ℝ := |2 * μ * Real.cos (Real.pi * μ)| / (2 * Real.pi * (1 - 4 * μ ^ 2))
@@ -777,23 +791,25 @@ theorem hasSum_kadecSinCoeff {μ : ℝ} (hμ : |μ| < 1 / 2) {t : ℝ}
               (4 * ((n : ℝ) + 1 / 2) ^ 2) := by field_simp [Real.pi_ne_zero, h1.ne']
         _ ≤ 4 * (|2 * μ * Real.cos (Real.pi * μ)| / (2 * Real.pi * (1 - 4 * μ ^ 2))) /
               ((n + 1 : ℕ) : ℝ) ^ 2 := by gcongr
-    have h_pos : Summable (fun n : ℕ ↦ ‖fourierCoeff G (n : ℤ)‖) := by
+    have h_pos : Summable (fun n : ℕ ↦ ‖AddCircle.fourierCoeff G (n : ℤ)‖) := by
       refine Summable.even_add_odd ?_ ?_
       · exact summable_zero.congr fun k ↦ by
-          change 0 = ‖fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi) (kadecHalfSinExt μ))
+          change 0 = ‖AddCircle.fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi)
+              (kadecHalfSinExt μ))
             ((2 * k : ℕ) : ℤ)‖
           rw [Nat.cast_mul, Nat.cast_ofNat, fourierCoeff_halfSinExt_even, norm_zero]
       · refine hnat_odd.congr fun m ↦ ?_
         change |kadecSinCoeff μ m| / 2 =
-          ‖fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi) (kadecHalfSinExt μ))
+          ‖AddCircle.fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi) (kadecHalfSinExt μ))
             ((2 * m + 1 : ℕ) : ℤ)‖
         rw [show ((2 * m + 1 : ℕ) : ℤ) = 2 * (m : ℤ) + 1 by push_cast; rfl,
           fourierCoeff_halfSinExt_pos_odd hμ m, norm_mul, norm_div, norm_neg, Complex.norm_I,
           RCLike.norm_ofNat, Complex.norm_real, Real.norm_eq_abs]; ring
-    have h_neg : Summable (fun n : ℕ ↦ ‖fourierCoeff G (-(n : ℤ))‖) := by
+    have h_neg : Summable (fun n : ℕ ↦ ‖AddCircle.fourierCoeff G (-(n : ℤ))‖) := by
       refine Summable.even_add_odd ?_ ?_
       · exact summable_zero.congr fun k ↦ by
-          change 0 = ‖fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi) (kadecHalfSinExt μ))
+          change 0 = ‖AddCircle.fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi)
+              (kadecHalfSinExt μ))
             (-((2 * k : ℕ) : ℤ))‖
           rw [show -((2 * k : ℕ) : ℤ) = 2 * (-(k : ℤ)) by push_cast; ring,
             fourierCoeff_halfSinExt_even, norm_zero]
@@ -802,7 +818,8 @@ theorem hasSum_kadecSinCoeff {μ : ℝ} (hμ : |μ| < 1 / 2) {t : ℝ}
           hcoeff_neg_odd m, norm_mul, norm_div, Complex.norm_I, RCLike.norm_ofNat,
           Complex.norm_real, Real.norm_eq_abs]; ring
     exact summable_int_iff_summable_nat_and_neg.mpr ⟨h_pos, h_neg⟩
-  have hpt := has_pointwise_sum_fourier_series_of_summable hsum_coeff (t : AddCircle (4 * Real.pi))
+  have hpt := AddCircle.hasSum_fourier_series_apply_of_summable hsum_coeff (t : AddCircle
+      (4 * Real.pi))
   have hGt : G (t : AddCircle (4 * Real.pi)) = (Real.sin (μ * t) : ℂ) := by
     have hev := liftIoc_eval_Icc hg_per ⟨ht.1, by linarith [ht.2, Real.pi_pos]⟩
     simpa [G, kadecHalfSinExt, ht.2] using hev
@@ -811,33 +828,38 @@ theorem hasSum_kadecSinCoeff {μ : ℝ} (hμ : |μ| < 1 / 2) {t : ℝ}
   have hodd_inj : Function.Injective (fun n : ℕ ↦ 2 * n + 1) := fun a b h ↦ by
     dsimp only at h; omega
   have hodd_sum : HasSum (fun n : ℕ ↦
-      fourierCoeff G ((2 * n + 1 : ℕ) : ℤ) •
-        fourier ((2 * n + 1 : ℕ) : ℤ) (t : AddCircle (4 * Real.pi)) +
-      fourierCoeff G (-((2 * n + 1 : ℕ) : ℤ)) •
-        fourier (-((2 * n + 1 : ℕ) : ℤ)) (t : AddCircle (4 * Real.pi)))
+      AddCircle.fourierCoeff G ((2 * n + 1 : ℕ) : ℤ) •
+        AddCircle.fourier ((2 * n + 1 : ℕ) : ℤ) (t : AddCircle (4 * Real.pi)) +
+      AddCircle.fourierCoeff G (-((2 * n + 1 : ℕ) : ℤ)) •
+        AddCircle.fourier (-((2 * n + 1 : ℕ) : ℤ)) (t : AddCircle (4 * Real.pi)))
       (Real.sin (μ * t) : ℂ) := by
     have hsub := (hodd_inj.hasSum_iff (f := fun n : ℕ ↦
-      if n = 0 then fourierCoeff G 0 • fourier 0 (t : AddCircle (4 * Real.pi))
-      else fourierCoeff G (n : ℤ) • fourier (n : ℤ) (t : AddCircle (4 * Real.pi)) +
-        fourierCoeff G (-(n : ℤ)) • fourier (-(n : ℤ)) (t : AddCircle (4 * Real.pi))) ?_).mpr hpair
+      if n = 0 then AddCircle.fourierCoeff G 0 • AddCircle.fourier 0 (t : AddCircle (4 * Real.pi))
+      else AddCircle.fourierCoeff G (n : ℤ) • AddCircle.fourier (n : ℤ) (t : AddCircle
+          (4 * Real.pi)) +
+        AddCircle.fourierCoeff G (-(n : ℤ)) • AddCircle.fourier (-(n : ℤ)) (t : AddCircle
+            (4 * Real.pi))) ?_).mpr hpair
     · exact hsub.congr_fun fun n ↦ by simp only [Function.comp_apply, Nat.succ_ne_zero, ↓reduceIte]
     · intro m hm
       rcases Nat.even_or_odd m with ⟨k, rfl⟩ | ⟨k, rfl⟩
       · by_cases hk : k = 0
         · subst hk
-          have h0 : fourierCoeff G 0 = 0 := by
-            change fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi) (kadecHalfSinExt μ))
+          have h0 : AddCircle.fourierCoeff G 0 = 0 := by
+            change AddCircle.fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi)
+                (kadecHalfSinExt μ))
               (2 * 0) = 0
             exact fourierCoeff_halfSinExt_even μ 0
           simp only [add_zero, ↓reduceIte, h0, zero_smul]
         · have hne : k + k ≠ 0 := by omega
-          have h1 : fourierCoeff G ((k + k : ℕ) : ℤ) = 0 := by
-            change fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi) (kadecHalfSinExt μ))
+          have h1 : AddCircle.fourierCoeff G ((k + k : ℕ) : ℤ) = 0 := by
+            change AddCircle.fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi)
+                (kadecHalfSinExt μ))
               ((k + k : ℕ) : ℤ) = 0
             rw [show ((k + k : ℕ) : ℤ) = 2 * (k : ℤ) by push_cast; ring]
             exact fourierCoeff_halfSinExt_even μ k
-          have h2 : fourierCoeff G (-((k + k : ℕ) : ℤ)) = 0 := by
-            change fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi) (kadecHalfSinExt μ))
+          have h2 : AddCircle.fourierCoeff G (-((k + k : ℕ) : ℤ)) = 0 := by
+            change AddCircle.fourierCoeff (AddCircle.liftIoc (4 * Real.pi) (-Real.pi)
+                (kadecHalfSinExt μ))
               (-((k + k : ℕ) : ℤ)) = 0
             rw [show -((k + k : ℕ) : ℤ) = 2 * (-(k : ℤ)) by push_cast; ring]
             exact fourierCoeff_halfSinExt_even μ (-k)
@@ -848,22 +870,24 @@ theorem hasSum_kadecSinCoeff {μ : ℝ} (hμ : |μ| < 1 / 2) {t : ℝ}
     rw [Complex.reCLM_apply]; exact Complex.ofReal_re _] at hre
   refine hre.congr_fun fun n ↦ ?_
   have hpi0 : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-  have hf1 : fourier (T := 4 * Real.pi) ((2 * n + 1 : ℕ) : ℤ) (t : AddCircle (4 * Real.pi)) =
+  have hf1 : AddCircle.fourier (T :=
+      4 * Real.pi) ((2 * n + 1 : ℕ) : ℤ) (t : AddCircle (4 * Real.pi)) =
       Complex.exp ((((n : ℝ) + 1 / 2) * t : ℝ) * Complex.I) := by
-    rw [fourier_coe_apply]; congr 1; push_cast; field_simp [hpi0]; ring
-  have hf2 : fourier (T := 4 * Real.pi) (-((2 * n + 1 : ℕ) : ℤ)) (t : AddCircle (4 * Real.pi)) =
+    rw [AddCircle.fourier_coe_apply]; congr 1; push_cast; field_simp [hpi0]; ring
+  have hf2 : AddCircle.fourier (T :=
+      4 * Real.pi) (-((2 * n + 1 : ℕ) : ℤ)) (t : AddCircle (4 * Real.pi)) =
       Complex.exp (-((((n : ℝ) + 1 / 2) * t : ℝ) * Complex.I)) := by
-    rw [fourier_coe_apply]; congr 1; push_cast; field_simp [hpi0]; ring
+    rw [AddCircle.fourier_coe_apply]; congr 1; push_cast; field_simp [hpi0]; ring
   have hsin_id : (-Complex.I / 2) * Complex.exp ((((n : ℝ) + 1 / 2) * t : ℝ) * Complex.I) +
       (Complex.I / 2) * Complex.exp (-((((n : ℝ) + 1 / 2) * t : ℝ) * Complex.I)) =
       (Real.sin (((n : ℝ) + 1 / 2) * t) : ℂ) := by
     rw [Complex.ofReal_sin, Complex.sin, div_eq_mul_inv]
     field_simp [Complex.I_ne_zero]; ring
-  have hc1 : fourierCoeff G ((2 * n + 1 : ℕ) : ℤ) =
+  have hc1 : AddCircle.fourierCoeff G ((2 * n + 1 : ℕ) : ℤ) =
       (-Complex.I / 2) * (kadecSinCoeff μ n : ℂ) := by
     rw [show ((2 * n + 1 : ℕ) : ℤ) = 2 * (n : ℤ) + 1 by push_cast; rfl]
     exact fourierCoeff_halfSinExt_pos_odd hμ n
-  have hc2 : fourierCoeff G (-((2 * n + 1 : ℕ) : ℤ)) =
+  have hc2 : AddCircle.fourierCoeff G (-((2 * n + 1 : ℕ) : ℤ)) =
       (Complex.I / 2) * (kadecSinCoeff μ n : ℂ) := by
     rw [show -((2 * n + 1 : ℕ) : ℤ) = -(2 * (n : ℤ) + 1) by push_cast; rfl]
     exact hcoeff_neg_odd n

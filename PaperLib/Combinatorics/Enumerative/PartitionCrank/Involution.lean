@@ -28,6 +28,11 @@ of partitions with $\mathrm{crank} \ge j$ and $\mathrm{crank} \le -j$ for $n \ge
   `Nat.Partition.crankCount_neg`, `Nat.Partition.card_filter_le_crank_eq`:
   crank-sign symmetry for `n ≥ 2` and `C(m, n) = C(-m, n)` for all `m : ℤ`, `n : ℕ`.
 - `Nat.Partition.crankFlip_witnesses`: concrete orbit and `n = 1` sharpness witnesses.
+
+## References
+
+* Isaac Konan, *A Bijective Proof of a Generalization of the Non-Negative Crank-Odd Mex
+  Identity*, arXiv:2203.04267 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -290,7 +295,7 @@ theorem crankFlipCase2_anti {μ : YoungDiagram} (hw : 0 < μ.onesCount) (he : 0 
         · rw [ite_eq_right hk0, ite_eq_right (by omega : ¬ k < μ.onesCount), ite_eq_right hkr]
   intro i j hij
   suffices h : ∀ a b : ℕ, a ≤ b → b < crankFlipRho μ + μ.gtOnesCount →
-      crankFlipCase2Row μ b ≤ crankFlipCase2Row μ a from h i.1 j.1 hij j.isLt
+      crankFlipCase2Row μ b ≤ crankFlipCase2Row μ a from h i.val j.val hij j.isLt
   intro a b hab hb
   induction b with
   | zero => rw [Nat.le_zero.mp hab]
@@ -818,7 +823,7 @@ private theorem crankFlip_case1a_case1b {μ : YoungDiagram} (hcard : 2 ≤ μ.ca
       dsimp [crankFlipCase1aRow]
       rw [ite_eq_left (by omega), Nat.sub_add_cancel hipos]
     · rw [rowLen_ofRowLensFin_eq_zero_of_le _ _ (Nat.not_lt.mp hi)]
-      exact (rowLen_eq_zero_of_colLen_le (by rw [hν_col1] at hi; omega)).symm
+      exact (rowLen_eq_zero_iff.mpr (by rw [hν_col1] at hi; omega)).symm
 
 private theorem crankFlip_case1b_case1a {μ : YoungDiagram} (hcard : 2 ≤ μ.card)
     (hw : 0 < μ.onesCount) (he : μ.gtOnesCount = 0) : μ.crankFlip.crankFlip = μ := by
@@ -850,7 +855,7 @@ private theorem crankFlip_case1b_case1a {μ : YoungDiagram} (hcard : 2 ≤ μ.ca
       rw [hν_col0] at hilt
       exact (rowLen_eq_one_of_colLen_one_le (by omega) (by omega)).symm
   · rw [rowLen_ofRowLensFin_eq_zero_of_le _ _ (Nat.not_lt.mp hi)]
-    exact (rowLen_eq_zero_of_colLen_le (by omega)).symm
+    exact (rowLen_eq_zero_iff.mpr (by omega)).symm
 
 private theorem crankFlip_case2_case2 {μ : YoungDiagram} (hcard : 2 ≤ μ.card)
     (hw : 0 < μ.onesCount) (he : 0 < μ.gtOnesCount) : μ.crankFlip.crankFlip = μ := by
@@ -996,7 +1001,7 @@ private theorem crankFlip_case2_case2 {μ : YoungDiagram} (hcard : 2 ≤ μ.card
           rw [hν_rho] at hirho
           exact (rowLen_eq_one_of_colLen_one_le (Nat.not_lt.mp hirho) (by omega)).symm
   · rw [rowLen_ofRowLensFin_eq_zero_of_le _ _ (Nat.not_lt.mp hi)]
-    exact (rowLen_eq_zero_of_colLen_le (by omega)).symm
+    exact (rowLen_eq_zero_iff.mpr (by omega)).symm
 
 /-- `YoungDiagram.crankFlip` is an involution on `YoungDiagram`. -/
 @[simp]
@@ -1133,7 +1138,7 @@ theorem crankFlip_witnesses :
         YoungDiagram.mem_iff_lt_rowLen.mp (YoungDiagram.mem_iff_lt_colLen.mpr (by omega))
       dsimp only [p11] at hpos ⊢; omega
     · rw [YoungDiagram.rowLen_ofRowLensFin_eq_zero_of_le _ _ (by rw [hr0, hcol0]; omega),
-        YoungDiagram.rowLen_eq_zero_of_colLen_le (by omega)]
+        YoungDiagram.rowLen_eq_zero_iff.mpr (by omega)]
   have hflip2 : p11.crankFlip = p2 := by rw [← hflip1, crankFlip_crankFlip]
   have hne1 : #{p : Partition 1 | (1 : ℤ) ≤ p.crank} ≠ #{p : Partition 1 | p.crank ≤ (-1 : ℤ)} := by
     have hL : #{p : Partition 1 | (1 : ℤ) ≤ p.crank} = 0 := by

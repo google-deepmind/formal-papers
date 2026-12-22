@@ -60,6 +60,11 @@ and concludes $\Lambda = 0$ via the complex Stone–Weierstrass theorem on each 
   `Fourier.not_complete_integer_exponentials_two_intervals`: intended-domain non-vacuity and
   sharpness witness showing unperturbed integer frequencies $\{e^{2\pi i n t}\}_{n \in \mathbb{N}}$
   fail to be complete on $\Omega_{1/4, 1}$.
+
+## References
+
+* Nir Lev, *Completeness of uniformly discrete translates in $L^p(\mathbb{R})$*,
+  arXiv:2401.15588 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,19 +144,19 @@ theorem pairwiseDisjoint_landauInterval {h : ℝ} (hh : 0 < h) :
 
 /-- The continuous exponential function `t ↦ exp (2 * π * I * lam * t)` on `landauDomain h K`. -/
 def landauExp (h : ℝ) (K : ℕ) (lam : ℝ) : C(landauDomain h K, ℂ) :=
-  ⟨fun t ↦ Complex.exp (2 * Real.pi * Complex.I * (lam : ℂ) * (t.1 : ℂ)),
+  ⟨fun t ↦ Complex.exp (2 * Real.pi * Complex.I * (lam : ℂ) * (t.val : ℂ)),
     by fun_prop⟩
 
 /-- Definitional unfolding of `Fourier.landauExp`. -/
 theorem landauExp_def (h : ℝ) (K : ℕ) (lam : ℝ) :
     ⇑(landauExp h K lam) =
       fun t : landauDomain h K ↦
-        Complex.exp (2 * Real.pi * Complex.I * (lam : ℂ) * (t.1 : ℂ)) := by
+        Complex.exp (2 * Real.pi * Complex.I * (lam : ℂ) * (t.val : ℂ)) := by
   rfl
 
 @[simp, grind =]
 theorem landauExp_apply (h : ℝ) (K : ℕ) (lam : ℝ) (t : landauDomain h K) :
-    landauExp h K lam t = Complex.exp (2 * Real.pi * Complex.I * (lam : ℂ) * (t.1 : ℂ)) := by
+    landauExp h K lam t = Complex.exp (2 * Real.pi * Complex.I * (lam : ℂ) * (t.val : ℂ)) := by
   rfl
 
 /-! ### Section 2: Explicit Super-Exponential Block Partition and Landau Sequence -/
@@ -322,7 +327,7 @@ private abbrev landauInterval (h : ℝ) (k : ℤ) : Set ℝ :=
   Set.Icc ((k : ℝ) + h) ((k : ℝ) + 1 - h)
 
 private def landauIdx (K : ℕ) (j : Fin (2 * K + 1)) : ℤ :=
-  -(K : ℤ) + (j.1 : ℤ)
+  -(K : ℤ) + (j.val : ℤ)
 
 private lemma landauIdx_mem_bounds (K : ℕ) (j : Fin (2 * K + 1)) :
     -(K : ℤ) ≤ landauIdx K j ∧ landauIdx K j ≤ (K : ℤ) := by
@@ -335,8 +340,8 @@ private lemma landauIdx_injective (K : ℕ) : Function.Injective (landauIdx K) :
   exact Fin.ext (by omega)
 
 private lemma exists_landauIdx_of_mem_landauDomain {h : ℝ} {K : ℕ} (t : landauDomain h K) :
-    ∃ j : Fin (2 * K + 1), t.1 ∈ landauInterval h (landauIdx K j) := by
-  obtain ⟨k, hk1, hk2, ht1, ht2⟩ := mem_landauDomain_iff.mp t.2
+    ∃ j : Fin (2 * K + 1), t.val ∈ landauInterval h (landauIdx K j) := by
+  obtain ⟨k, hk1, hk2, ht1, ht2⟩ := mem_landauDomain_iff.mp t.property
   let m : ℕ := (k + (K : ℤ)).toNat
   have hm : m < 2 * K + 1 := by omega
   refine ⟨⟨m, hm⟩, ?_⟩
@@ -392,11 +397,11 @@ private lemma bumpInterval_eq_zero_of_mem_other {h : ℝ} (hh0 : 0 < h) {k j : �
 
 private def landauExtendMap {h : ℝ} (hh1 : h < 1 / 2) (K : ℕ) (k : ℤ)
     (g : C(landauInterval h k, ℂ)) : C(landauDomain h K, ℂ) where
-  toFun t := (bumpInterval h k t.1 : ℂ) * g (clampInterval hh1 k t.1)
+  toFun t := (bumpInterval h k t.val : ℂ) * g (clampInterval hh1 k t.val)
   continuous_toFun := by
-    have hclamp : Continuous fun t : landauDomain h K ↦ clampInterval hh1 k t.1 :=
+    have hclamp : Continuous fun t : landauDomain h K ↦ clampInterval hh1 k t.val :=
       Continuous.subtype_mk (by fun_prop) _
-    have hbump : Continuous fun t : landauDomain h K ↦ (bumpInterval h k t.1 : ℂ) := by
+    have hbump : Continuous fun t : landauDomain h K ↦ (bumpInterval h k t.val : ℂ) := by
       dsimp [bumpInterval]
       fun_prop
     exact hbump.mul (g.continuous.comp hclamp)
@@ -415,35 +420,36 @@ private def landauExtendCLM {h : ℝ} (hh1 : h < 1 / 2) (K : ℕ) (k : ℤ) :
     (fun g ↦ by
       rw [one_mul]
       refine (ContinuousMap.norm_le _ (norm_nonneg g)).mpr fun t ↦ ?_
-      change ‖(bumpInterval h k t.1 : ℂ) * g (clampInterval hh1 k t.1)‖ ≤ ‖g‖
-      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (bumpInterval_bounds h k t.1).1]
-      calc bumpInterval h k t.1 * ‖g (clampInterval hh1 k t.1)‖
+      change ‖(bumpInterval h k t.val : ℂ) * g (clampInterval hh1 k t.val)‖ ≤ ‖g‖
+      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (bumpInterval_bounds h k t.val).1]
+      calc bumpInterval h k t.val * ‖g (clampInterval hh1 k t.val)‖
           ≤ 1 * ‖g‖ :=
-            mul_le_mul (bumpInterval_bounds h k t.1).2
+            mul_le_mul (bumpInterval_bounds h k t.val).2
               (ContinuousMap.norm_coe_le_norm g _) (norm_nonneg _) zero_le_one
         _ = ‖g‖ := one_mul _)
 
 private def landauRestrict (h : ℝ) (K : ℕ) (j : Fin (2 * K + 1))
     (F : C(landauDomain h K, ℂ)) : C(landauInterval h (landauIdx K j), ℂ) where
-  toFun s := F ⟨s.1, mem_landauDomain_iff.mpr
-    ⟨landauIdx K j, (landauIdx_mem_bounds K j).1, (landauIdx_mem_bounds K j).2, s.2.1, s.2.2⟩⟩
-  continuous_toFun := F.continuous.comp (Continuous.subtype_mk continuous_subtype_val _)
+  toFun s := F ⟨s.val, mem_landauDomain_iff.mpr
+    ⟨landauIdx K j, (landauIdx_mem_bounds K j).1,
+        (landauIdx_mem_bounds K j).2, s.property.1, s.property.2⟩⟩
+  continuous_toFun := F.continuous.comp (Continuous.subtype_mk continuous_subtypeVal _)
 
 private lemma sum_landauExtendCLM_restrict {h : ℝ} (hh0 : 0 < h) (hh1 : h < 1 / 2) (K : ℕ)
     (F : C(landauDomain h K, ℂ)) :
     ∑ j : Fin (2 * K + 1),
       landauExtendCLM hh1 K (landauIdx K j) (landauRestrict h K j F) = F := by
   ext t
-  rw [ContinuousMap.coe_sum, Finset.sum_apply]
+  rw [FunLike.coe_sum, Finset.sum_apply]
   obtain ⟨j₀, hj₀⟩ := exists_landauIdx_of_mem_landauDomain t
   rw [Finset.sum_eq_single j₀]
-  · change (bumpInterval h (landauIdx K j₀) t.1 : ℂ) *
-        landauRestrict h K j₀ F (clampInterval hh1 (landauIdx K j₀) t.1) = F t
+  · change (bumpInterval h (landauIdx K j₀) t.val : ℂ) *
+        landauRestrict h K j₀ F (clampInterval hh1 (landauIdx K j₀) t.val) = F t
     rw [bumpInterval_eq_one_of_mem hh0 hj₀, clampInterval_eq_of_mem hh1 hj₀]
     simp [landauRestrict]
   · intro j _ hjne
-    change (bumpInterval h (landauIdx K j) t.1 : ℂ) *
-        landauRestrict h K j F (clampInterval hh1 (landauIdx K j) t.1) = 0
+    change (bumpInterval h (landauIdx K j) t.val : ℂ) *
+        landauRestrict h K j F (clampInterval hh1 (landauIdx K j) t.val) = 0
     have hkne : landauIdx K j ≠ landauIdx K j₀ := (landauIdx_injective K).ne hjne
     rw [bumpInterval_eq_zero_of_mem_other hh0 hkne hj₀]
     simp
@@ -451,7 +457,7 @@ private lemma sum_landauExtendCLM_restrict {h : ℝ} (hh0 : 0 < h) (hh1 : h < 1 
     exact (hj₀_mem (Finset.mem_univ j₀)).elim
 
 private def midCoord (h : ℝ) (k : ℤ) : C(landauInterval h k, ℂ) :=
-  ⟨fun s ↦ 2 * Real.pi * Complex.I * ((s.1 - ((k : ℝ) + 1 / 2) : ℝ) : ℂ), by fun_prop⟩
+  ⟨fun s ↦ 2 * Real.pi * Complex.I * ((s.val - ((k : ℝ) + 1 / 2) : ℝ) : ℂ), by fun_prop⟩
 
 private local instance instCompleteSpaceContinuousMapInterval (h : ℝ) (k : ℤ) :
     CompleteSpace C(landauInterval h k, ℂ) :=
@@ -462,7 +468,7 @@ private def expMid (h : ℝ) (k : ℤ) (w : ℂ) : C(landauInterval h k, ℂ) :=
 
 private lemma expMid_apply (h : ℝ) (k : ℤ) (w : ℂ) (s : landauInterval h k) :
     expMid h k w s =
-      Complex.exp (2 * Real.pi * Complex.I * w * ((s.1 - ((k : ℝ) + 1 / 2) : ℝ) : ℂ)) := by
+      Complex.exp (2 * Real.pi * Complex.I * w * ((s.val - ((k : ℝ) + 1 / 2) : ℝ) : ℂ)) := by
   let ev : C(landauInterval h k, ℂ) →+* ℂ :=
     { toFun := fun f ↦ f s
       map_one' := rfl
@@ -474,7 +480,7 @@ private lemma expMid_apply (h : ℝ) (k : ℤ) (w : ℂ) (s : landauInterval h k
   change ev (NormedSpace.exp (w • midCoord h k)) = _
   rw [hmap, ← Complex.exp_eq_exp_ℂ]
   congr 1
-  change w * (2 * Real.pi * Complex.I * ((s.1 - ((k : ℝ) + 1 / 2) : ℝ) : ℂ)) = _
+  change w * (2 * Real.pi * Complex.I * ((s.val - ((k : ℝ) + 1 / 2) : ℝ) : ℂ)) = _
   ring
 
 private lemma differentiable_expMid (h : ℝ) (k : ℤ) :
@@ -486,10 +492,10 @@ private lemma norm_expMid_le (h : ℝ) (k : ℤ) (w : ℂ) :
   refine (ContinuousMap.norm_le _ (Real.exp_pos _).le).mpr fun s ↦ ?_
   rw [expMid_apply, Complex.norm_exp]
   apply Real.exp_le_exp.mpr
-  set u : ℝ := s.1 - ((k : ℝ) + 1 / 2)
+  set u : ℝ := s.val - ((k : ℝ) + 1 / 2)
   have hu_le : |u| ≤ (1 - 2 * h) / 2 := by
     rw [abs_le]
-    exact ⟨by dsimp [u]; linarith [s.2.1], by dsimp [u]; linarith [s.2.2]⟩
+    exact ⟨by dsimp [u]; linarith [s.property.1], by dsimp [u]; linarith [s.property.2]⟩
   have hre : (2 * Real.pi * Complex.I * w * (u : ℂ)).re = -(2 * Real.pi * w.im * u) := by
     simp [Complex.mul_re, Complex.mul_im]
   rw [hre]
@@ -507,19 +513,19 @@ private lemma phase_mul_expMid_nat_eq (h : ℝ) (K : ℕ) (j : Fin (2 * K + 1)) 
       expMid h (landauIdx K j) ((n : ℂ) + (θ : ℂ)) =
     ((-1 : ℂ) ^ n) • landauRestrict h K j (landauExp h K ((n : ℝ) + θ)) := by
   ext s
-  simp only [ContinuousMap.smul_apply, smul_eq_mul, expMid_apply, landauRestrict,
+  simp only [smul_apply, smul_eq_mul, expMid_apply, landauRestrict,
     ContinuousMap.coe_mk, landauExp_apply]
   have hexp :
       2 * Real.pi * Complex.I * (θ : ℂ) * (((landauIdx K j : ℝ) + 1 / 2 : ℝ) : ℂ) +
         2 * Real.pi * Complex.I * ((n : ℂ) + (θ : ℂ)) *
-          ((s.1 - ((landauIdx K j : ℝ) + 1 / 2) : ℝ) : ℂ) =
+          ((s.val - ((landauIdx K j : ℝ) + 1 / 2) : ℝ) : ℂ) =
       (n : ℂ) * (Real.pi * Complex.I) +
         ((-(landauIdx K j + 1) * (n : ℤ) : ℤ) : ℂ) * (2 * Real.pi * Complex.I) +
-        2 * Real.pi * Complex.I * (((n : ℝ) + θ : ℝ) : ℂ) * (s.1 : ℂ) := by
+        2 * Real.pi * Complex.I * (((n : ℝ) + θ : ℝ) : ℂ) * (s.val : ℂ) := by
     push_cast
     ring
   rw [← Complex.exp_add, hexp, Complex.exp_add, Complex.exp_add,
-    Complex.exp_int_mul_two_pi_mul_I, mul_one, Complex.exp_nat_mul, Complex.exp_pi_mul_I]
+    Complex.exp_int_mul_two_pi_mul_I, mul_one, Complex.exp_natCast_mul, Complex.exp_pi_mul_I]
 
 private lemma expMid_zero (h : ℝ) (k : ℤ) :
     expMid h k 0 = 1 := by
@@ -530,7 +536,7 @@ private lemma expMid_zero (h : ℝ) (k : ℤ) :
 private lemma expMid_add (h : ℝ) (k : ℤ) (w₁ w₂ : ℂ) :
     expMid h k (w₁ + w₂) = expMid h k w₁ * expMid h k w₂ := by
   ext s
-  simp only [ContinuousMap.mul_apply, expMid_apply, ← Complex.exp_add]
+  simp only [mul_apply, expMid_apply, ← Complex.exp_add]
   congr 1
   ring
 
@@ -606,20 +612,20 @@ private lemma expMidStarSubalgebra_separatesPoints {h : ℝ} (hh0 : 0 < h) (k : 
     obtain ⟨m, hm⟩ := heq
     have h2piI : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
       simp [Real.pi_ne_zero, Complex.I_ne_zero]
-    have hsub_c : ((s₁.1 - s₂.1 : ℝ) : ℂ) = (m : ℂ) := by
+    have hsub_c : ((s₁.val - s₂.val : ℝ) : ℂ) = (m : ℂ) := by
       apply mul_left_cancel₀ h2piI
-      calc 2 * Real.pi * Complex.I * ((s₁.1 - s₂.1 : ℝ) : ℂ)
-          = 2 * Real.pi * Complex.I * ((s₁.1 - ((k : ℝ) + 1 / 2) : ℝ) : ℂ) -
-              2 * Real.pi * Complex.I * ((s₂.1 - ((k : ℝ) + 1 / 2) : ℝ) : ℂ) := by
+      calc 2 * Real.pi * Complex.I * ((s₁.val - s₂.val : ℝ) : ℂ)
+          = 2 * Real.pi * Complex.I * ((s₁.val - ((k : ℝ) + 1 / 2) : ℝ) : ℂ) -
+              2 * Real.pi * Complex.I * ((s₂.val - ((k : ℝ) + 1 / 2) : ℝ) : ℂ) := by
               push_cast; ring
         _ = (m : ℂ) * (2 * Real.pi * Complex.I) := by rw [hm]; ring
         _ = 2 * Real.pi * Complex.I * (m : ℂ) := by ring
-    have hsub : s₁.1 - s₂.1 = (m : ℝ) := by
+    have hsub : s₁.val - s₂.val = (m : ℝ) := by
       have := congrArg Complex.re hsub_c
       simpa using this
     have hm0 : m = 0 := by
-      have hlt1 : (m : ℝ) < 1 := by linarith [s₁.2.2, s₂.2.1]
-      have hgt1 : (-1 : ℝ) < (m : ℝ) := by linarith [s₁.2.1, s₂.2.2]
+      have hlt1 : (m : ℝ) < 1 := by linarith [s₁.property.2, s₂.property.1]
+      have hgt1 : (-1 : ℝ) < (m : ℝ) := by linarith [s₁.property.1, s₂.property.2]
       have hm_le : m ≤ 0 := Int.lt_add_one_iff.mp (by exact_mod_cast hlt1)
       have hm_ge : 0 ≤ m := Int.lt_iff_add_one_le.mp (by exact_mod_cast hgt1)
       omega
@@ -775,26 +781,26 @@ theorem landau_annihilator_eq_zero {ε h : ℝ} (hε : 0 < ε) (hh0 : 0 < h) (hh
   have hΦ_zero : ∀ (w : ℂ) (j : Fin (2 * K + 1)), Φ j w = 0 := by
     intro w
     let f : Fin (2 * K + 1) → ℂ :=
-      fun i ↦ Complex.exp (2 * Real.pi * Complex.I * (landauShift ε i.1 : ℂ))
+      fun i ↦ Complex.exp (2 * Real.pi * Complex.I * (landauShift ε i.val : ℂ))
     have hf_inj : Function.Injective f := fun i₁ i₂ heq ↦
       Fin.ext (exp_landauShift_injective hε heq)
     have hsum_zero :
         ∀ i : Fin (2 * K + 1), ∑ j : Fin (2 * K + 1), f i ^ (j : ℕ) * Φ j w = 0 := by
       intro i
-      have hΨ_eval : Ψ i.1 (w - (landauShift ε i.1 : ℂ)) = 0 := by
-        rw [hΨ_zero i.1]
+      have hΨ_eval : Ψ i.val (w - (landauShift ε i.val : ℂ)) = 0 := by
+        rw [hΨ_zero i.val]
         rfl
       dsimp [Ψ] at hΨ_eval
       simp only [sub_add_cancel] at hΨ_eval
-      let c : ℂ := Complex.exp (2 * Real.pi * Complex.I * (landauShift ε i.1 : ℂ) *
+      let c : ℂ := Complex.exp (2 * Real.pi * Complex.I * (landauShift ε i.val : ℂ) *
         ((-(K : ℝ) + 1 / 2 : ℝ) : ℂ))
       have hc_ne : c ≠ 0 := Complex.exp_ne_zero _
-      have hfactor : ∀ j : Fin (2 * K + 1), phase i.1 j = c * f i ^ (j : ℕ) := by
+      have hfactor : ∀ j : Fin (2 * K + 1), phase i.val j = c * f i ^ (j : ℕ) := by
         intro j
         dsimp [phase, c, f]
-        rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+        rw [← Complex.exp_natCast_mul, ← Complex.exp_add]
         congr 1
-        have hj : (landauIdx K j : ℝ) = -(K : ℝ) + (j.1 : ℝ) := by
+        have hj : (landauIdx K j : ℝ) = -(K : ℝ) + (j.val : ℝ) := by
           dsimp [landauIdx]
           push_cast
           ring
@@ -818,10 +824,10 @@ theorem landau_annihilator_eq_zero {ε h : ℝ} (hε : 0 < ε) (hh0 : 0 < h) (hh
 theorem landau_complete_continuousMap {ε h : ℝ} (hε : 0 < ε) (hh0 : 0 < h) (hh1 : h < 1 / 2)
     (K N : ℕ) :
     Dense (Submodule.span ℂ
-      (Set.range fun n : {n : ℕ // N < n} ↦ landauExp h K (landauSeq ε n.1)) :
+      (Set.range fun n : {n : ℕ // N < n} ↦ landauExp h K (landauSeq ε n.val)) :
       Set C(landauDomain h K, ℂ)) := by
   let W : Submodule ℂ C(landauDomain h K, ℂ) :=
-    Submodule.span ℂ (Set.range fun n : {n : ℕ // N < n} ↦ landauExp h K (landauSeq ε n.1))
+    Submodule.span ℂ (Set.range fun n : {n : ℕ // N < n} ↦ landauExp h K (landauSeq ε n.val))
   rw [dense_iff_closure_eq]
   refine Set.eq_univ_of_forall fun f ↦ ?_
   by_contra hf
@@ -857,7 +863,7 @@ theorem exists_landau_complete_exponentials {ε : ℝ} (hε : 0 < ε) :
     ∃ lam : ℕ → ℝ, (∀ n : ℕ, |lam n - (n : ℝ)| < ε) ∧
       ∀ {h : ℝ}, 0 < h → h < 1 / 2 → ∀ K N : ℕ,
         Dense (Submodule.span ℂ
-          (Set.range fun n : {n : ℕ // N < n} ↦ landauExp h K (lam n.1)) :
+          (Set.range fun n : {n : ℕ // N < n} ↦ landauExp h K (lam n.val)) :
           Set C(landauDomain h K, ℂ)) :=
   ⟨landauSeq ε, abs_landauSeq_sub_lt hε,
     fun hh0 hh1 K N ↦ landau_complete_continuousMap hε hh0 hh1 K N⟩
@@ -891,8 +897,8 @@ theorem not_complete_integer_exponentials_two_intervals :
     · rintro _ ⟨n, rfl⟩
       rw [landauExp_apply, landauExp_apply]
       have hshift :
-          2 * Real.pi * Complex.I * ((n : ℝ) : ℂ) * (x₀.1 : ℂ) =
-            2 * Real.pi * Complex.I * ((n : ℝ) : ℂ) * (x₁.1 : ℂ) +
+          2 * Real.pi * Complex.I * ((n : ℝ) : ℂ) * (x₀.val : ℂ) =
+            2 * Real.pi * Complex.I * ((n : ℝ) : ℂ) * (x₁.val : ℂ) +
               ((n : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
         change 2 * Real.pi * Complex.I * ((n : ℝ) : ℂ) * ((1 / 2 : ℝ) : ℂ) =
           2 * Real.pi * Complex.I * ((n : ℝ) : ℂ) * ((-1 / 2 : ℝ) : ℂ) +
@@ -910,7 +916,7 @@ theorem not_complete_integer_exponentials_two_intervals :
   have hcl : closure (S : Set C(landauDomain (1 / 4) 1, ℂ)) ⊆
       {g : C(landauDomain (1 / 4) 1, ℂ) | g x₀ = g x₁} :=
     closure_minimal (fun g hg ↦ hper_span g hg) hclosed
-  let f : C(landauDomain (1 / 4) 1, ℂ) := ⟨fun t ↦ (t.1 : ℂ), by fun_prop⟩
+  let f : C(landauDomain (1 / 4) 1, ℂ) := ⟨fun t ↦ (t.val : ℂ), by fun_prop⟩
   have hf_eq : f x₀ = f x₁ := hcl (hdense f)
   have hf_re : (f x₀).re = (f x₁).re := congrArg Complex.re hf_eq
   change (1 / 2 : ℝ) = (-1 / 2 : ℝ) at hf_re

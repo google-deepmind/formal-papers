@@ -42,6 +42,12 @@ Radon transform `MeasureTheory.planarRadonTransform` on $\mathbb{R} \times \math
   `MeasureTheory.planarRadonTransform_translate`,
   `MeasureTheory.planarRadonTransform_rotate`: exact Radon line transformation and rigid-motion
   equivariance of `planarRadonTransform`.
+
+## References
+
+* Monica Dessole, Marta Gatto, Davide Poggiali, Francesca Tedeschi, *Exact sinogram: an
+  analytical approach to the Radon transform of phantoms*, arXiv:2302.06283 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

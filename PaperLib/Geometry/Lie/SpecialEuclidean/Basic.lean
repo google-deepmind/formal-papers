@@ -31,6 +31,11 @@ $\mathrm{GL}_{n+1}(\mathbb{R})$.
 * `Matrix.specialEuclideanHomeomorph`, `Matrix.isClosed_specialEuclideanSubgroup`,
   `Matrix.continuous_iff_specialEuclideanSubgroup`,
   `Matrix.continuous_iff_val_specialEuclideanSubgroup`.
+
+## References
+
+* A. Sanand Amita Dilip, Chirayu D. Athalye, *Structural Controllability of Bilinear Systems on
+  $\mathbb{SE(n)}$*, arXiv:2310.00589 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -287,15 +292,15 @@ theorem inv_affineHomogeneousMatrix_of_mem_orthogonalGroup {Q : Matrix (Fin n) (
 `Q ∈ SO(n)` and a translation vector `v : Fin n → ℝ`. -/
 def affineHomogeneousGL (Q : Matrix.specialOrthogonalGroup (Fin n) ℝ) (v : Fin n → ℝ) :
     GL (Fin (n + 1)) ℝ where
-  val := affineHomogeneousMatrix Q.1 v
-  inv := affineHomogeneousMatrix Q.1ᵀ (-(Q.1ᵀ *ᵥ v))
-  val_inv := affineHomogeneousMatrix_mul_orthogonal_inv Q.2.1 v
-  inv_val := affineHomogeneousMatrix_orthogonal_inv_mul Q.2.1 v
+  val := affineHomogeneousMatrix Q.val v
+  inv := affineHomogeneousMatrix Q.valᵀ (-(Q.valᵀ *ᵥ v))
+  val_inv := affineHomogeneousMatrix_mul_orthogonal_inv Q.property.1 v
+  inv_val := affineHomogeneousMatrix_orthogonal_inv_mul Q.property.1 v
 
 @[simp, grind =]
 theorem coe_affineHomogeneousGL (Q : Matrix.specialOrthogonalGroup (Fin n) ℝ) (v : Fin n → ℝ) :
     ((affineHomogeneousGL Q v : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
-      affineHomogeneousMatrix Q.1 v :=
+      affineHomogeneousMatrix Q.val v :=
   rfl
 
 @[simp, grind =]
@@ -303,7 +308,7 @@ theorem coe_affineHomogeneousGL_inv (Q : Matrix.specialOrthogonalGroup (Fin n) �
     (v : Fin n → ℝ) :
     (((affineHomogeneousGL Q v)⁻¹ : GL (Fin (n + 1)) ℝ) :
       Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
-      affineHomogeneousMatrix Q.1ᵀ (-(Q.1ᵀ *ᵥ v)) :=
+      affineHomogeneousMatrix Q.valᵀ (-(Q.valᵀ *ᵥ v)) :=
   rfl
 
 end HomogeneousMatrices
@@ -329,14 +334,14 @@ def specialEuclideanSubgroup (n : ℕ) : Subgroup (GL (Fin (n + 1)) ℝ) where
     obtain ⟨hg_so, hg_row, hg_last⟩ := hg
     obtain ⟨hh_so, hh_row, hh_last⟩ := hh
     have hg_eq : (g : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
-        affineHomogeneousMatrix (seRotBlock g.1) (seTransVec g.1) :=
-      (eq_affineHomogeneousMatrix_iff g.1).mpr ⟨hg_row, hg_last⟩
+        affineHomogeneousMatrix (seRotBlock g.val) (seTransVec g.val) :=
+      (eq_affineHomogeneousMatrix_iff g.val).mpr ⟨hg_row, hg_last⟩
     have hh_eq : (h : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
-        affineHomogeneousMatrix (seRotBlock h.1) (seTransVec h.1) :=
-      (eq_affineHomogeneousMatrix_iff h.1).mpr ⟨hh_row, hh_last⟩
+        affineHomogeneousMatrix (seRotBlock h.val) (seTransVec h.val) :=
+      (eq_affineHomogeneousMatrix_iff h.val).mpr ⟨hh_row, hh_last⟩
     have hmul : ((g * h : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
-        affineHomogeneousMatrix (seRotBlock g.1 * seRotBlock h.1)
-          (seRotBlock g.1 *ᵥ seTransVec h.1 + seTransVec g.1) := by
+        affineHomogeneousMatrix (seRotBlock g.val * seRotBlock h.val)
+          (seRotBlock g.val *ᵥ seTransVec h.val + seTransVec g.val) := by
       rw [Units.val_mul]
       conv_lhs => rw [hg_eq, hh_eq, affineHomogeneousMatrix_mul]
     refine ⟨?_, fun j ↦ ?_, ?_⟩
@@ -353,18 +358,18 @@ def specialEuclideanSubgroup (n : ℕ) : Subgroup (GL (Fin (n + 1)) ℝ) where
   inv_mem' {g} hg := by
     obtain ⟨hg_so, hg_row, hg_last⟩ := hg
     have hg_eq : (g : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
-        affineHomogeneousMatrix (seRotBlock g.1) (seTransVec g.1) :=
-      (eq_affineHomogeneousMatrix_iff g.1).mpr ⟨hg_row, hg_last⟩
-    let Q : Matrix.specialOrthogonalGroup (Fin n) ℝ := ⟨seRotBlock g.1, hg_so⟩
-    have hg_gl : g = affineHomogeneousGL Q (seTransVec g.1) := by
+        affineHomogeneousMatrix (seRotBlock g.val) (seTransVec g.val) :=
+      (eq_affineHomogeneousMatrix_iff g.val).mpr ⟨hg_row, hg_last⟩
+    let Q : Matrix.specialOrthogonalGroup (Fin n) ℝ := ⟨seRotBlock g.val, hg_so⟩
+    have hg_gl : g = affineHomogeneousGL Q (seTransVec g.val) := by
       ext i j
       exact congrFun (congrFun hg_eq i) j
-    have hinv_gl : g⁻¹ = (affineHomogeneousGL Q (seTransVec g.1))⁻¹ :=
+    have hinv_gl : g⁻¹ = (affineHomogeneousGL Q (seTransVec g.val))⁻¹ :=
       congrArg Inv.inv hg_gl
     have hinv_eq : ((g⁻¹ : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
-        affineHomogeneousMatrix Q.1ᵀ (-(Q.1ᵀ *ᵥ seTransVec g.1)) := by
+        affineHomogeneousMatrix Q.valᵀ (-(Q.valᵀ *ᵥ seTransVec g.val)) := by
       rw [hinv_gl, coe_affineHomogeneousGL_inv]
-    have hQt : Q.1ᵀ ∈ Matrix.specialOrthogonalGroup (Fin n) ℝ := (Q⁻¹).2
+    have hQt : Q.valᵀ ∈ Matrix.specialOrthogonalGroup (Fin n) ℝ := (Q⁻¹).property
     refine ⟨?_, fun j ↦ ?_, ?_⟩
     · change seRotBlock ((g⁻¹ : GL (Fin (n + 1)) ℝ) :
         Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) ∈ _
@@ -397,8 +402,8 @@ theorem mem_specialEuclideanSubgroup_iff_exists (g : GL (Fin (n + 1)) ℝ) :
   constructor
   · intro hg
     obtain ⟨hg_so, hg_row, hg_last⟩ := (mem_specialEuclideanSubgroup_iff g).mp hg
-    exact ⟨seRotBlock g.1, hg_so, seTransVec g.1,
-      (eq_affineHomogeneousMatrix_iff g.1).mpr ⟨hg_row, hg_last⟩⟩
+    exact ⟨seRotBlock g.val, hg_so, seTransVec g.val,
+      (eq_affineHomogeneousMatrix_iff g.val).mpr ⟨hg_row, hg_last⟩⟩
   · rintro ⟨Q, hQ, v, hv⟩
     rw [mem_specialEuclideanSubgroup_iff, hv]
     exact ⟨by simpa using hQ, fun j ↦ by simp, by simp⟩
@@ -408,7 +413,7 @@ translation vector `v : Fin n → ℝ`. -/
 def seMk (Q : Matrix.specialOrthogonalGroup (Fin n) ℝ) (v : Fin n → ℝ) :
     specialEuclideanSubgroup n :=
   ⟨affineHomogeneousGL Q v,
-    (mem_specialEuclideanSubgroup_iff_exists _).mpr ⟨Q.1, Q.2, v, rfl⟩⟩
+    (mem_specialEuclideanSubgroup_iff_exists _).mpr ⟨Q.val, Q.property, v, rfl⟩⟩
 
 /-- Definitional unfolding of `Matrix.seMk`. -/
 theorem seMk_def (Q : Matrix.specialOrthogonalGroup (Fin n) ℝ) (v : Fin n → ℝ) :
@@ -418,7 +423,7 @@ theorem seMk_def (Q : Matrix.specialOrthogonalGroup (Fin n) ℝ) (v : Fin n → 
 /-- The special orthogonal rotation component of an element of `SE(n)`. -/
 def seRot (g : specialEuclideanSubgroup n) : Matrix.specialOrthogonalGroup (Fin n) ℝ :=
   ⟨seRotBlock ((g : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ),
-    ((mem_specialEuclideanSubgroup_iff g.1).mp g.2).1⟩
+    ((mem_specialEuclideanSubgroup_iff g.val).mp g.property).1⟩
 
 /-- Definitional unfolding of `Matrix.seRot`. -/
 theorem seRot_def (g : specialEuclideanSubgroup n) :
@@ -439,15 +444,15 @@ theorem seTrans_def (g : specialEuclideanSubgroup n) :
 theorem coe_seMk (Q : Matrix.specialOrthogonalGroup (Fin n) ℝ) (v : Fin n → ℝ) :
     (((seMk Q v : specialEuclideanSubgroup n) : GL (Fin (n + 1)) ℝ) :
       Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
-      affineHomogeneousMatrix Q.1 v :=
+      affineHomogeneousMatrix Q.val v :=
   rfl
 
 /-- Underlying matrix decomposition of an element of `Matrix.specialEuclideanSubgroup n`. -/
 theorem coe_specialEuclideanSubgroup_eq (g : specialEuclideanSubgroup n) :
     ((g : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
       affineHomogeneousMatrix (seRot g : Matrix (Fin n) (Fin n) ℝ) (seTrans g) := by
-  have h := (mem_specialEuclideanSubgroup_iff g.1).mp g.2
-  exact (eq_affineHomogeneousMatrix_iff g.1.1).mpr h.2
+  have h := (mem_specialEuclideanSubgroup_iff g.val).mp g.property
+  exact (eq_affineHomogeneousMatrix_iff g.val.val).mpr h.2
 
 @[simp, grind =]
 theorem seRot_seMk (Q : Matrix.specialOrthogonalGroup (Fin n) ℝ) (v : Fin n → ℝ) :
@@ -497,7 +502,7 @@ theorem seTrans_one : seTrans (1 : specialEuclideanSubgroup n) = 0 := by
 
 @[simp, grind =]
 theorem seMk_mul (Q₁ Q₂ : Matrix.specialOrthogonalGroup (Fin n) ℝ) (v₁ v₂ : Fin n → ℝ) :
-    seMk Q₁ v₁ * seMk Q₂ v₂ = seMk (Q₁ * Q₂) (Q₁.1 *ᵥ v₂ + v₁) := by
+    seMk Q₁ v₁ * seMk Q₂ v₂ = seMk (Q₁ * Q₂) (Q₁.val *ᵥ v₂ + v₁) := by
   apply Subtype.ext
   apply Units.ext
   simp
@@ -514,10 +519,10 @@ theorem seTrans_mul (g h : specialEuclideanSubgroup n) :
 
 @[simp, grind =]
 theorem seMk_inv (Q : Matrix.specialOrthogonalGroup (Fin n) ℝ) (v : Fin n → ℝ) :
-    (seMk Q v)⁻¹ = seMk Q⁻¹ (-(Q⁻¹.1 *ᵥ v)) := by
+    (seMk Q v)⁻¹ = seMk Q⁻¹ (-(Q⁻¹.val *ᵥ v)) := by
   refine inv_eq_of_mul_eq_one_right ?_
   rw [seMk_mul, mul_inv_cancel, mulVec_neg, mulVec_mulVec,
-    show Q.1 * Q⁻¹.1 = 1 from congrArg Subtype.val (mul_inv_cancel Q),
+    show Q.val * Q⁻¹.val = 1 from congrArg Subtype.val (mul_inv_cancel Q),
     one_mulVec, neg_add_cancel, seMk_one_zero]
 
 @[simp, grind =]
@@ -571,23 +576,23 @@ instance instNormalSeTransSubgroup (n : ℕ) : (seTransSubgroup n).Normal :=
 /-- Group isomorphism identifying `Matrix.seTransSubgroup n` with `Multiplicative (Fin n → ℝ)`. -/
 def seTransSubgroupMulEquiv (n : ℕ) :
     seTransSubgroup n ≃* Multiplicative (Fin n → ℝ) where
-  toFun g := Multiplicative.ofAdd (seTrans g.1)
+  toFun g := Multiplicative.ofAdd (seTrans g.val)
   invFun v := ⟨seMk 1 (Multiplicative.toAdd v), by simp⟩
   left_inv g := by
     apply Subtype.ext
     apply specialEuclideanSubgroup_ext
-    · simpa using ((mem_seTransSubgroup_iff g.1).mp g.2).symm
+    · simpa using ((mem_seTransSubgroup_iff g.val).mp g.property).symm
     · simp
   right_inv v := by simp
   map_mul' g h := by
-    have hg : (seRot g.1 : Matrix (Fin n) (Fin n) ℝ) = 1 := by
-      rw [(mem_seTransSubgroup_iff g.1).mp g.2]
+    have hg : (seRot g.val : Matrix (Fin n) (Fin n) ℝ) = 1 := by
+      rw [(mem_seTransSubgroup_iff g.val).mp g.property]
       rfl
     simp [seTrans_mul, hg, add_comm]
 
 @[simp]
 theorem seTransSubgroupMulEquiv_apply (g : seTransSubgroup n) :
-    seTransSubgroupMulEquiv n g = Multiplicative.ofAdd (seTrans g.1) :=
+    seTransSubgroupMulEquiv n g = Multiplicative.ofAdd (seTrans g.val) :=
   rfl
 
 @[simp]
@@ -601,12 +606,12 @@ multiplication, defining the semidirect product `ℝⁿ ⋊ SO(n)`. -/
 def seSemidirectAction (n : ℕ) :
     Matrix.specialOrthogonalGroup (Fin n) ℝ →* MulAut (Multiplicative (Fin n → ℝ)) where
   toFun Q :=
-    { toFun := fun v ↦ Multiplicative.ofAdd (Q.1 *ᵥ Multiplicative.toAdd v)
-      invFun := fun v ↦ Multiplicative.ofAdd (Q.1ᵀ *ᵥ Multiplicative.toAdd v)
+    { toFun := fun v ↦ Multiplicative.ofAdd (Q.val *ᵥ Multiplicative.toAdd v)
+      invFun := fun v ↦ Multiplicative.ofAdd (Q.valᵀ *ᵥ Multiplicative.toAdd v)
       left_inv := fun v ↦ by
-        simp [mulVec_mulVec, transpose_mul_orthogonal Q.2.1]
+        simp [mulVec_mulVec, transpose_mul_orthogonal Q.property.1]
       right_inv := fun v ↦ by
-        simp [mulVec_mulVec, orthogonal_mul_transpose Q.2.1]
+        simp [mulVec_mulVec, orthogonal_mul_transpose Q.property.1]
       map_mul' := fun u v ↦ by
         simp [mulVec_add] }
   map_one' := by
@@ -619,7 +624,7 @@ def seSemidirectAction (n : ℕ) :
 @[simp]
 theorem seSemidirectAction_apply (Q : Matrix.specialOrthogonalGroup (Fin n) ℝ)
     (v : Multiplicative (Fin n → ℝ)) :
-    seSemidirectAction n Q v = Multiplicative.ofAdd (Q.1 *ᵥ Multiplicative.toAdd v) :=
+    seSemidirectAction n Q v = Multiplicative.ofAdd (Q.val *ᵥ Multiplicative.toAdd v) :=
   rfl
 
 /-- Bundled group isomorphism $\mathrm{SE}(n) \simeq^* \mathbb{R}^n \rtimes \mathrm{SO}(n)$. -/
@@ -678,7 +683,7 @@ theorem continuous_iff_specialEuclideanSubgroup {X : Type*} [TopologicalSpace X]
   · intro hf
     have hmat : Continuous (fun x ↦
         ((f x : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)) :=
-      Units.continuous_val.comp (continuous_subtype_val.comp hf)
+      Units.continuous_val.comp (continuous_subtypeVal.comp hf)
     refine ⟨?_, ?_⟩
     · refine Continuous.subtype_mk ?_ _
       apply continuous_matrix
@@ -698,7 +703,7 @@ theorem continuous_iff_specialEuclideanSubgroup {X : Type*} [TopologicalSpace X]
       change Continuous (fun x ↦ (((f x : specialEuclideanSubgroup n) : GL (Fin (n + 1)) ℝ) :
           Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ))
       rw [hfun]
-      exact continuous_affineHomogeneousMatrix (continuous_subtype_val.comp hR) hv
+      exact continuous_affineHomogeneousMatrix (continuous_subtypeVal.comp hR) hv
     · have hfunInv : (fun x ↦ (((((f x : specialEuclideanSubgroup n) : GL (Fin (n + 1)) ℝ)⁻¹ :
           GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ))) =
           fun x ↦ affineHomogeneousMatrix
@@ -709,7 +714,7 @@ theorem continuous_iff_specialEuclideanSubgroup {X : Type*} [TopologicalSpace X]
           GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)))
       rw [hfunInv]
       have hRt : Continuous (fun x ↦ (seRot (f x) : Matrix (Fin n) (Fin n) ℝ)ᵀ) :=
-        (continuous_subtype_val.comp hR).matrix_transpose
+        (continuous_subtypeVal.comp hR).matrix_transpose
       have hvt : Continuous (fun x ↦
           -((seRot (f x) : Matrix (Fin n) (Fin n) ℝ)ᵀ *ᵥ seTrans (f x))) := by
         refine Continuous.neg ?_
@@ -730,7 +735,7 @@ theorem continuous_iff_val_specialEuclideanSubgroup {X : Type*} [TopologicalSpac
     Continuous f ↔
       Continuous (fun x ↦ ((f x : GL (Fin (n + 1)) ℝ) :
         Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)) := by
-  refine ⟨fun hf ↦ Units.continuous_val.comp (continuous_subtype_val.comp hf), fun hf ↦ ?_⟩
+  refine ⟨fun hf ↦ Units.continuous_val.comp (continuous_subtypeVal.comp hf), fun hf ↦ ?_⟩
   rw [continuous_iff_specialEuclideanSubgroup]
   refine ⟨Continuous.subtype_mk ?_ _, continuous_pi fun i ↦ ?_⟩
   · apply continuous_matrix

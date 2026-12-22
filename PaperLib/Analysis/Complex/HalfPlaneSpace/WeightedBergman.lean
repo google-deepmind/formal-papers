@@ -43,6 +43,11 @@ $$
   `Complex.HalfPlaneWeightedBergmanSpace.HasBoundedCompOp`,
   `Complex.HalfPlaneWeightedBergmanSpace.compOp`: bounded composition operators on
   $\mathcal{A}^2_{\alpha}(\mathbb{C}_+)$.
+
+## References
+
+* Artur Blois, Osmar R. Severiano, *Dynamics for affine composition operators on weighted
+  Bergman space of a half plane*, arXiv:2506.15822 (2025) (source licensed under CC BY 4.0).
 -/
 
 open scoped ComplexConjugate InnerProductSpace ENNReal
@@ -526,7 +531,7 @@ private lemma measurable_ofReal_norm_sq (f : HalfPlaneWeightedBergmanSpace α) :
       ((fun z : ℂ ↦ ENNReal.ofReal (‖f z‖ ^ 2)) ⁻¹' s)) :=
     (continuousOn_iff_continuous_domRestrict.mp hcont).measurable hs
   have himg :=
-    (MeasurableEmbedding.subtype_coe
+    (MeasurableEmbedding.subtypeVal
       isOpen_openRightHalfPlane.measurableSet).measurableSet_image.mpr hsub
   convert himg using 1
   ext z; simp [and_comm]

@@ -9,7 +9,8 @@ public import PaperLib.Combinatorics.NowhereZeroFlow.Lifting
 public import PaperLib.Probability.Combinatorics.ConfigurationModel.SimpleProb
 
 import Mathlib.MeasureTheory.Measure.Real
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Modulo-$k$ Orientations, Nowhere-Zero $3$-Flows, and Configuration-Model Transfer
@@ -73,6 +74,11 @@ Bollobás–Wormald configuration-model-to-simple-graph asymptotic transfer theo
   `SimpleGraph.tendsto_cond_measure_real_of_tendsto_one`.
 * `SimpleGraph.exists_nineRegular_eightEdgeConnected_hasModuloOrientation_five`,
   `SimpleGraph.not_hasModuloOrientation_three_top_fin_two`.
+
+## References
+
+* Michelle Delcourt, Reaz Huq, Pawel Pralat, *Almost all 9-regular graphs have a modulo-5
+  orientation*, arXiv:2210.12103 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -355,20 +361,23 @@ private theorem boundary_const_one_eq_sub_zmod [Fintype V] (G : SimpleGraph V) (
   congr 1
   · congr 1
     rw [Digraph.inDegree_eq_card_filter]
-    refine Finset.card_bij (fun e _ ↦ (o.tail e).1) ?_ ?_ ?_
+    refine Finset.card_bij (fun e _ ↦ (o.tail e).val) ?_ ?_ ?_
     · intro e he
-      have hhead : (o.head e).1 = v := Subtype.ext_iff.mp (Finset.mem_filter.mp he).2
-      have hlink := (Graph.ofSimpleGraph_isLink G e.1 (o.tail e).1 (o.head e).1).mp (o.isLink e)
-      have he_eq : e.1 = s((o.tail e).1, v) := hlink.1.trans (by rw [hhead])
-      have hadj : G.Adj (o.tail e).1 v := (G.mem_edgeSet).mp (he_eq ▸ e.2)
-      have hedge : (⟨s((o.tail e).1, v), (G.mem_edgeSet).mpr hadj⟩ : E(Graph.ofSimpleGraph G)) =
+      have hhead : (o.head e).val = v := Subtype.ext_iff.mp (Finset.mem_filter.mp he).2
+      have hlink := (Graph.ofSimpleGraph_isLink G e.val (o.tail e).val (o.head e).val).mp
+          (o.isLink e)
+      have he_eq : e.val = s((o.tail e).val, v) := hlink.1.trans (by rw [hhead])
+      have hadj : G.Adj (o.tail e).val v := (G.mem_edgeSet).mp (he_eq ▸ e.property)
+      have hedge : (⟨s((o.tail e).val, v), (G.mem_edgeSet).mpr hadj⟩ : E(Graph.ofSimpleGraph G)) =
           e := Subtype.ext he_eq.symm
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hadj, by simp [hedge], by simp [hedge, hhead]⟩
     · intro e₁ h1 e₂ h2 htail
-      have hh1 : (o.head e₁).1 = v := Subtype.ext_iff.mp (Finset.mem_filter.mp h1).2
-      have hh2 : (o.head e₂).1 = v := Subtype.ext_iff.mp (Finset.mem_filter.mp h2).2
-      have hl1 := (Graph.ofSimpleGraph_isLink G e₁.1 (o.tail e₁).1 (o.head e₁).1).mp (o.isLink e₁)
-      have hl2 := (Graph.ofSimpleGraph_isLink G e₂.1 (o.tail e₂).1 (o.head e₂).1).mp (o.isLink e₂)
+      have hh1 : (o.head e₁).val = v := Subtype.ext_iff.mp (Finset.mem_filter.mp h1).2
+      have hh2 : (o.head e₂).val = v := Subtype.ext_iff.mp (Finset.mem_filter.mp h2).2
+      have hl1 := (Graph.ofSimpleGraph_isLink G e₁.val (o.tail e₁).val (o.head e₁).val).mp
+          (o.isLink e₁)
+      have hl2 := (Graph.ofSimpleGraph_isLink G e₂.val (o.tail e₂).val (o.head e₂).val).mp
+          (o.isLink e₂)
       exact Subtype.ext (hl1.1.trans (by rw [htail, hh1, ← hh2, ← hl2.1]))
     · intro u hu
       rcases (Finset.mem_filter.mp hu).2 with ⟨hadj, htail, hhead⟩
@@ -376,20 +385,23 @@ private theorem boundary_const_one_eq_sub_zmod [Fintype V] (G : SimpleGraph V) (
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Subtype.ext hhead⟩
   · congr 1
     rw [Digraph.outDegree_eq_card_filter]
-    refine Finset.card_bij (fun e _ ↦ (o.head e).1) ?_ ?_ ?_
+    refine Finset.card_bij (fun e _ ↦ (o.head e).val) ?_ ?_ ?_
     · intro e he
-      have htail : (o.tail e).1 = v := Subtype.ext_iff.mp (Finset.mem_filter.mp he).2
-      have hlink := (Graph.ofSimpleGraph_isLink G e.1 (o.tail e).1 (o.head e).1).mp (o.isLink e)
-      have he_eq : e.1 = s(v, (o.head e).1) := hlink.1.trans (by rw [htail])
-      have hadj : G.Adj v (o.head e).1 := (G.mem_edgeSet).mp (he_eq ▸ e.2)
-      have hedge : (⟨s(v, (o.head e).1), (G.mem_edgeSet).mpr hadj⟩ : E(Graph.ofSimpleGraph G)) =
+      have htail : (o.tail e).val = v := Subtype.ext_iff.mp (Finset.mem_filter.mp he).2
+      have hlink := (Graph.ofSimpleGraph_isLink G e.val (o.tail e).val (o.head e).val).mp
+          (o.isLink e)
+      have he_eq : e.val = s(v, (o.head e).val) := hlink.1.trans (by rw [htail])
+      have hadj : G.Adj v (o.head e).val := (G.mem_edgeSet).mp (he_eq ▸ e.property)
+      have hedge : (⟨s(v, (o.head e).val), (G.mem_edgeSet).mpr hadj⟩ : E(Graph.ofSimpleGraph G)) =
           e := Subtype.ext he_eq.symm
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hadj, by simp [hedge, htail], by simp [hedge]⟩
     · intro e₁ h1 e₂ h2 hhead
-      have ht1 : (o.tail e₁).1 = v := Subtype.ext_iff.mp (Finset.mem_filter.mp h1).2
-      have ht2 : (o.tail e₂).1 = v := Subtype.ext_iff.mp (Finset.mem_filter.mp h2).2
-      have hl1 := (Graph.ofSimpleGraph_isLink G e₁.1 (o.tail e₁).1 (o.head e₁).1).mp (o.isLink e₁)
-      have hl2 := (Graph.ofSimpleGraph_isLink G e₂.1 (o.tail e₂).1 (o.head e₂).1).mp (o.isLink e₂)
+      have ht1 : (o.tail e₁).val = v := Subtype.ext_iff.mp (Finset.mem_filter.mp h1).2
+      have ht2 : (o.tail e₂).val = v := Subtype.ext_iff.mp (Finset.mem_filter.mp h2).2
+      have hl1 := (Graph.ofSimpleGraph_isLink G e₁.val (o.tail e₁).val (o.head e₁).val).mp
+          (o.isLink e₁)
+      have hl2 := (Graph.ofSimpleGraph_isLink G e₂.val (o.tail e₂).val (o.head e₂).val).mp
+          (o.isLink e₂)
       exact Subtype.ext (hl1.1.trans (by rw [hhead, ht1, ← ht2, ← hl2.1]))
     · intro w hw
       rcases (Finset.mem_filter.mp hw).2 with ⟨hadj, htail, hhead⟩
@@ -425,7 +437,7 @@ theorem hasNowhereZeroFlow_zmod_three_iff_hasModuloOrientation_three [Fintype V]
       have hne_th : o.tail e ≠ o.head e := fun h ↦ by
         have hlink := o.isLink e
         rw [h] at hlink
-        have hadj : G.Adj (o.head e).1 (o.head e).1 :=
+        have hadj : G.Adj (o.head e).val (o.head e).val :=
           (G.mem_edgeSet).mp (hlink.1 ▸ hlink.2)
         exact G.loopless.irrefl _ hadj
       rcases h12 with h1 | h2
@@ -451,8 +463,8 @@ theorem hasNowhereZeroFlow_zmod_three_iff_hasModuloOrientation_three [Fintype V]
       exact congrArg Subtype.val h
     refine ⟨o, fun _ ↦ (1 : ZMod 3), (o.isNowhereZeroFlow_def _).mpr
       ⟨(o.isFlow_def _).mpr fun v ↦ ?_, fun _ ↦ by decide⟩⟩
-    rw [boundary_const_one_eq_sub_zmod G 3 o v.1, hDo, sub_eq_zero]
-    exact (isModuloOrientation_iff_zmod.mp hD).2 v.1
+    rw [boundary_const_one_eq_sub_zmod G 3 o v.val, hDo, sub_eq_zero]
+    exact (isModuloOrientation_iff_zmod.mp hD).2 v.val
 
 /-- **Tutte's modulo-3 equivalence (integer `3`-flow form)**: a finite simple graph `G` admits a
 nowhere-zero integer `3`-flow if and only if it admits a modulo-`3` orientation. -/
@@ -609,14 +621,14 @@ noncomputable def pairingOrientationEquivDigraphOrientation {σ : Equiv.Perm (Ha
       {D : Digraph V // D.IsOrientationOf (pairingToSimpleGraph σ)} := by
   classical
   refine
-    { toFun := fun dir ↦ ⟨⟨fun u v ↦ ∃ i : Fin (d u), (σ ⟨u, i⟩).1 = v ∧ dir.1 ⟨u, i⟩ = false⟩,
+    { toFun := fun dir ↦ ⟨⟨fun u v ↦ ∃ i : Fin (d u), (σ ⟨u, i⟩).1 = v ∧ dir.val ⟨u, i⟩ = false⟩,
         by
           refine ⟨?_, ?_⟩
           · rintro u v ⟨i, hiu, hdi⟩ ⟨j, hjv, hdj⟩
             have h1 : σ ⟨v, j⟩ = ⟨u, i⟩ := hσ.eq_of_fst_eq hjv (by
               rw [hσ.isPairing.apply_apply]
               exact hiu.symm)
-            have hdir' := dir.2 ⟨v, j⟩
+            have hdir' := dir.property ⟨v, j⟩
             rw [h1, hdi, hdj] at hdir'
             exact Bool.noConfusion hdir'
           · ext u v
@@ -630,7 +642,7 @@ noncomputable def pairingOrientationEquivDigraphOrientation {σ : Equiv.Perm (Ha
                 rw [hsig, hσ.isPairing.apply_apply]
             · rintro ⟨i, hiu⟩
               refine ⟨fun huv ↦ hσ.fst_apply_ne ⟨u, i⟩ (hiu.trans huv.symm), ?_⟩
-              cases hbi : dir.1 ⟨u, i⟩ with
+              cases hbi : dir.val ⟨u, i⟩ with
               | false => exact Or.inl ⟨i, hiu, hbi⟩
               | true =>
                 right
@@ -640,17 +652,17 @@ noncomputable def pairingOrientationEquivDigraphOrientation {σ : Equiv.Perm (Ha
                   rw [hsig, hσ.isPairing.apply_apply]
                 · have hsig : (⟨v, hiu ▸ (σ ⟨u, i⟩).2⟩ : HalfEdge d) = σ ⟨u, i⟩ := by
                     cases hiu; rfl
-                  rw [hsig, dir.2 ⟨u, i⟩, hbi]
+                  rw [hsig, dir.property ⟨u, i⟩, hbi]
                   rfl⟩
-      invFun := fun D ↦ ⟨fun x ↦ decide (D.1.Adj (σ x).1 x.1), by
+      invFun := fun D ↦ ⟨fun x ↦ decide (D.val.Adj (σ x).1 x.1), by
         intro x
         simp only [hσ.isPairing.apply_apply]
         have hadj : (pairingToSimpleGraph σ).Adj x.1 (σ x).1 :=
           hσ.pairingToSimpleGraph_adj.mpr ⟨x.2, rfl⟩
-        rcases D.2.adj_or_adj_of_adj hadj with h1 | h2
-        · have hn2 : ¬ D.1.Adj (σ x).1 x.1 := D.2.isOriented.not_adj_symm h1
+        rcases D.property.adj_or_adj_of_adj hadj with h1 | h2
+        · have hn2 : ¬ D.val.Adj (σ x).1 x.1 := D.property.isOriented.not_adj_symm h1
           simp [h1, hn2]
-        · have hn1 : ¬ D.1.Adj x.1 (σ x).1 := D.2.isOriented.not_adj_symm h2
+        · have hn1 : ¬ D.val.Adj x.1 (σ x).1 := D.property.isOriented.not_adj_symm h2
           simp [h2, hn1]⟩
       left_inv := ?_
       right_inv := ?_ }
@@ -694,8 +706,8 @@ noncomputable def pairingOrientationEquivDigraphOrientation {σ : Equiv.Perm (Ha
 theorem pairingOrientationEquivDigraphOrientation_adj {σ : Equiv.Perm (HalfEdge d)}
     (hσ : IsSimplePairing σ) (dir : {dir : HalfEdge d → Bool // IsPairingOrientation σ dir})
     (u v : V) :
-    (pairingOrientationEquivDigraphOrientation hσ dir).1.Adj u v ↔
-      ∃ i : Fin (d u), (σ ⟨u, i⟩).1 = v ∧ dir.1 ⟨u, i⟩ = false := by
+    (pairingOrientationEquivDigraphOrientation hσ dir).val.Adj u v ↔
+      ∃ i : Fin (d u), (σ ⟨u, i⟩).1 = v ∧ dir.val ⟨u, i⟩ = false := by
   classical
   simp [pairingOrientationEquivDigraphOrientation]
 
@@ -704,8 +716,8 @@ theorem pairingOrientationEquivDigraphOrientation_adj {σ : Equiv.Perm (HalfEdge
 theorem pairingOrientationEquivDigraphOrientation_symm_apply {σ : Equiv.Perm (HalfEdge d)}
     (hσ : IsSimplePairing σ) (D : {D : Digraph V // D.IsOrientationOf (pairingToSimpleGraph σ)})
     (x : HalfEdge d) :
-    ((pairingOrientationEquivDigraphOrientation hσ).symm D).1 x = true ↔
-      D.1.Adj (σ x).1 x.1 := by
+    ((pairingOrientationEquivDigraphOrientation hσ).symm D).val x = true ↔
+      D.val.Adj (σ x).1 x.1 := by
   classical
   simp [pairingOrientationEquivDigraphOrientation]
 
@@ -715,8 +727,8 @@ in-degrees: the digraph in-degree of `v` equals `pairingInDegree dir v`. -/
 theorem inDegree_pairingOrientationEquivDigraphOrientation [Fintype V]
     {σ : Equiv.Perm (HalfEdge d)} (hσ : IsSimplePairing σ)
     (dir : {dir : HalfEdge d → Bool // IsPairingOrientation σ dir}) (v : V) :
-    (pairingOrientationEquivDigraphOrientation hσ dir).1.inDegree v =
-      pairingInDegree dir.1 v := by
+    (pairingOrientationEquivDigraphOrientation hσ dir).val.inDegree v =
+      pairingInDegree dir.val v := by
   classical
   rw [Digraph.inDegree_eq_card_filter, pairingInDegree_def]
   refine (Finset.card_bij (fun j _ ↦ (σ ⟨v, j⟩).1) ?_ ?_ ?_).symm
@@ -727,7 +739,7 @@ theorem inDegree_pairingOrientationEquivDigraphOrientation [Fintype V]
     · have hsig : (⟨(σ ⟨v, j⟩).1, (σ ⟨v, j⟩).2⟩ : HalfEdge d) = σ ⟨v, j⟩ := rfl
       rw [hsig, hσ.isPairing.apply_apply]
     · have hsig : (⟨(σ ⟨v, j⟩).1, (σ ⟨v, j⟩).2⟩ : HalfEdge d) = σ ⟨v, j⟩ := rfl
-      rw [hsig, dir.2 ⟨v, j⟩, hj]
+      rw [hsig, dir.property ⟨v, j⟩, hj]
       rfl
   · intro j₁ _ j₂ _ heq
     exact hσ.fst_apply_inj v heq
@@ -738,7 +750,7 @@ theorem inDegree_pairingOrientationEquivDigraphOrientation [Fintype V]
     refine ⟨hiu ▸ (σ ⟨u, i⟩).2, ?_, ?_⟩
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       have hsig : (⟨v, hiu ▸ (σ ⟨u, i⟩).2⟩ : HalfEdge d) = σ ⟨u, i⟩ := by cases hiu; rfl
-      rw [hsig, dir.2 ⟨u, i⟩, hdi]
+      rw [hsig, dir.property ⟨u, i⟩, hdi]
       rfl
     · have hsig : (⟨v, hiu ▸ (σ ⟨u, i⟩).2⟩ : HalfEdge d) = σ ⟨u, i⟩ := by cases hiu; rfl
       rw [hsig, hσ.isPairing.apply_apply]
@@ -750,19 +762,19 @@ theorem isModuloOrientation_pairingOrientationEquivDigraphOrientation_iff [Finty
     {σ : Equiv.Perm (HalfEdge d)} (hσ : IsSimplePairing σ) (k : ℕ)
     (dir : {dir : HalfEdge d → Bool // IsPairingOrientation σ dir}) :
     (pairingToSimpleGraph σ).IsModuloOrientation k
-        (pairingOrientationEquivDigraphOrientation hσ dir).1 ↔
-      IsModuloPairingOrientation k σ dir.1 := by
+        (pairingOrientationEquivDigraphOrientation hσ dir).val ↔
+      IsModuloPairingOrientation k σ dir.val := by
   classical
   let D := pairingOrientationEquivDigraphOrientation hσ dir
-  rw [isModuloOrientation_iff, isModuloPairingOrientation_iff, and_iff_right D.2,
-    and_iff_right dir.2]
+  rw [isModuloOrientation_iff, isModuloPairingOrientation_iff, and_iff_right D.property,
+    and_iff_right dir.property]
   refine forall_congr' fun v ↦ ?_
-  have hin : D.1.inDegree v = pairingInDegree dir.1 v :=
+  have hin : D.val.inDegree v = pairingInDegree dir.val v :=
     inDegree_pairingOrientationEquivDigraphOrientation hσ dir v
   have hdeg : (pairingToSimpleGraph σ).degree v = d v := hσ.degree_pairingToSimpleGraph v
-  have hsum : D.1.inDegree v + D.1.outDegree v = d v :=
-    (inDegree_add_outDegree_eq_degree D.2 v).trans hdeg
-  have hout : D.1.outDegree v = d v - pairingInDegree dir.1 v := by omega
+  have hsum : D.val.inDegree v + D.val.outDegree v = d v :=
+    (inDegree_add_outDegree_eq_degree D.property v).trans hdeg
+  have hout : D.val.outDegree v = d v - pairingInDegree dir.val v := by omega
   rw [hin, hout]
 
 /-- **Modulo-orientation equivalence on simple pairings**: when `σ` is a simple pairing, `σ`
@@ -774,14 +786,14 @@ theorem exists_isModuloPairingOrientation_iff_hasModuloOrientation [Fintype V]
       (pairingToSimpleGraph σ).HasModuloOrientation k := by
   constructor
   · rintro ⟨dir, hdir⟩
-    refine ⟨(pairingOrientationEquivDigraphOrientation hσ ⟨dir, hdir.1⟩).1, ?_⟩
+    refine ⟨(pairingOrientationEquivDigraphOrientation hσ ⟨dir, hdir.1⟩).val, ?_⟩
     exact (isModuloOrientation_pairingOrientationEquivDigraphOrientation_iff hσ k
       ⟨dir, hdir.1⟩).mpr hdir
   · rintro ⟨D, hD⟩
     let dir := (pairingOrientationEquivDigraphOrientation hσ).symm ⟨D, hD.1⟩
-    refine ⟨dir.1, ?_⟩
+    refine ⟨dir.val, ?_⟩
     rw [← isModuloOrientation_pairingOrientationEquivDigraphOrientation_iff hσ k dir]
-    have hback : (pairingOrientationEquivDigraphOrientation hσ dir).1 = D :=
+    have hback : (pairingOrientationEquivDigraphOrientation hσ dir).val = D :=
       congrArg Subtype.val
         ((pairingOrientationEquivDigraphOrientation hσ).apply_symm_apply ⟨D, hD.1⟩)
     rwa [hback]

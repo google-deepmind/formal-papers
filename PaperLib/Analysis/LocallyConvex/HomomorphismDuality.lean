@@ -10,6 +10,8 @@ public import PaperLib.Analysis.LocallyConvex.Nuclear
 
 import PaperLib.Analysis.LocallyConvex.OpenMapping.DeWilde
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import Mathlib.Topology.Baire.CompleteMetrizable
+import TauCeti.Analysis.LocallyConvex.Separation
 
 /-!
 # Quotient Permanence and Homomorphism–Transpose Duality for Fréchet Spaces
@@ -626,7 +628,7 @@ theorem LinearMap.IsInjectiveTopologicalHomomorphism.surjective_precomp
     u.continuous.subtype_mk fun x ↦ LinearMap.mem_range_self u.toLinearMap x
   have huR_emb : Topology.IsEmbedding uR := by
     have hcomp : (u : E → F) = Subtype.val ∘ uR := rfl
-    exact Topology.IsEmbedding.of_comp huR_cont continuous_subtype_val (hcomp ▸ hu.isEmbedding)
+    exact Topology.IsEmbedding.of_comp huR_cont continuous_subtypeVal (hcomp ▸ hu.isEmbedding)
   have huR_symm_cont : Continuous uR.symm := by
     have hsymm : (uR.symm : R → E) = (huR_emb.toHomeomorphOfSurjective uR.surjective).symm := by
       funext y
@@ -655,7 +657,7 @@ theorem LinearMap.IsInjectiveTopologicalHomomorphism.surjective_precomp_of_local
     {u : E →L[𝕜] F} (hu : LinearMap.IsInjectiveTopologicalHomomorphism u.toLinearMap) :
     Function.Surjective (fun ψ : F →L[𝕜] 𝕜 ↦ ψ.comp u) := by
   have : ContinuousSMul ℝ F := IsScalarTower.continuousSMul 𝕜
-  let _ : LocallyConvexSpace 𝕜 F := LocallyConvexSpace.of_real
+  let _ : LocallyConvexSpace 𝕜 F := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   let _ : PolynormableSpace 𝕜 F := LocallyConvexSpace.toPolynormableSpace
   exact hu.surjective_precomp
 
@@ -719,7 +721,7 @@ private lemma exists_seminorm_dom_of_surjective_precomp
       change ‖ψ.toStrongDual y‖ ≤ ((R⁻¹)⁻¹.toNNReal : ℝ) * q m y at hy
       rwa [inv_inv, Real.coe_toNNReal _ hR_pos.le] at hy
     · have hcl_eval : MapClusterPt (ψ (u x)) atTop (fun n ↦ ψw n (u x)) :=
-        hψ_cl.map (WeakDual.eval_continuous (u x)).continuousAt tendsto_map
+        hψ_cl.map (WeakDual.continuous_eval continuous_id (u x)).continuousAt tendsto_map
       have hlim_eval : Tendsto (fun n ↦ ψw n (u x)) atTop (𝓝 (φ (p.toLocalCompletion x))) := by
         have heq : (fun n ↦ ψw n (u x)) = fun n ↦ φs n (p.toLocalCompletion x) :=
           funext fun n ↦ hψs_eq n x

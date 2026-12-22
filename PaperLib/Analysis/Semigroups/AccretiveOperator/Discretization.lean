@@ -44,6 +44,9 @@ Kobayashi's discrete and integral double-index bounds (`kobayashi_double_index_e
   (1977), 1–42.
 * Y. Kobayashi, *Difference approximation of Cauchy problems for quasi-dissipative operators and
   generation of nonlinear semigroups*, J. Math. Soc. Japan 27 (1975), 640–665.
+* Davide Bianchi, Alberto G. Setti, Radosław K. Wojciechowski, *The generalized porous medium
+  equation on graphs: existence and uniqueness of solutions with ℓ^1 data*, arXiv:2112.01733
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,40 +96,41 @@ theorem sum_stepSize {n : ℕ} (t : Fin (n + 1) → ℝ) :
     rw [Fin.succ_last]; linarith
 
 private lemma filter_Ico_self_eq_empty {n : ℕ} (i₀ : Fin (n + 1)) :
-    Finset.filter (fun k : Fin n ↦ i₀.1 ≤ k.1 ∧ k.1 < i₀.1) Finset.univ = ∅ := by
+    Finset.filter (fun k : Fin n ↦ i₀.val ≤ k.val ∧ k.val < i₀.val) Finset.univ = ∅ := by
   ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
   omega
 
 private lemma sum_filter_Ico_succ {n : ℕ} (g : Fin n → ℝ) {i₀ : Fin (n + 1)}
     {p : Fin n} (hp : i₀ ≤ p.castSucc) :
-    (∑ k ∈ Finset.filter (fun k : Fin n ↦ i₀.1 ≤ k.1 ∧ k.1 < p.succ.1) Finset.univ, g k) =
+    (∑ k ∈ Finset.filter (fun k : Fin n ↦ i₀.val ≤ k.val ∧ k.val < p.succ.val) Finset.univ, g k) =
       g p +
-        ∑ k ∈ Finset.filter (fun k : Fin n ↦ i₀.1 ≤ k.1 ∧ k.1 < p.castSucc.1) Finset.univ,
+        ∑ k ∈ Finset.filter (fun k : Fin n ↦ i₀.val ≤ k.val ∧ k.val < p.castSucc.val) Finset.univ,
           g k := by
-  have hp0 : i₀.1 ≤ p.1 := hp
+  have hp0 : i₀.val ≤ p.val := hp
   have hfilter :
-      Finset.filter (fun k : Fin n ↦ i₀.1 ≤ k.1 ∧ k.1 < p.succ.1) Finset.univ =
+      Finset.filter (fun k : Fin n ↦ i₀.val ≤ k.val ∧ k.val < p.succ.val) Finset.univ =
         insert p
-          (Finset.filter (fun k : Fin n ↦ i₀.1 ≤ k.1 ∧ k.1 < p.castSucc.1) Finset.univ) := by
+          (Finset.filter (fun k : Fin n ↦ i₀.val ≤ k.val ∧
+            k.val < p.castSucc.val) Finset.univ) := by
     ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
       Fin.ext_iff, Fin.val_succ, Fin.val_castSucc]; omega
   have hp_notMem :
-      p ∉ Finset.filter (fun k : Fin n ↦ i₀.1 ≤ k.1 ∧ k.1 < p.castSucc.1) Finset.univ := by
+      p ∉ Finset.filter (fun k : Fin n ↦ i₀.val ≤ k.val ∧ k.val < p.castSucc.val) Finset.univ := by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_castSucc, not_and, not_lt]
     exact fun _ ↦ le_rfl
   rw [hfilter, Finset.sum_insert hp_notMem]
 
 private lemma sum_stepSize_filter {n : ℕ} (t : Fin (n + 1) → ℝ) {i₀ i : Fin (n + 1)}
     (h : i₀ ≤ i) :
-    ∑ k ∈ Finset.filter (fun k : Fin n ↦ i₀.1 ≤ k.1 ∧ k.1 < i.1) Finset.univ, stepSize t k =
+    ∑ k ∈ Finset.filter (fun k : Fin n ↦ i₀.val ≤ k.val ∧ k.val < i.val) Finset.univ, stepSize t k =
       t i - t i₀ := by
-  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (show i₀.1 ≤ i.1 from h)
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (show i₀.val ≤ i.val from h)
   induction d generalizing i with
   | zero =>
     have hi_eq : i = i₀ := Fin.ext (by omega)
     rw [hi_eq, filter_Ico_self_eq_empty, Finset.sum_empty, sub_self]
   | succ d ih =>
-    let p : Fin n := ⟨i.1 - 1, by omega⟩
+    let p : Fin n := ⟨i.val - 1, by omega⟩
     have hp_succ : p.succ = i := Fin.ext (by dsimp [p]; omega)
     have hp_ge : i₀ ≤ p.castSucc := Fin.le_def.mpr (by dsimp [p]; omega)
     rw [← hp_succ, sum_filter_Ico_succ (stepSize t) hp_ge, ih hp_ge (by dsimp [p]; omega),
@@ -264,7 +268,7 @@ private lemma lipschitzWith_ramp (c : ℝ) {w : ℝ} (hw : 0 < w) :
   exact (hlin.const_min 1).const_max 0
 
 private lemma uIcc_step_subset_uIcc {n : ℕ} {t : Fin (n + 1) → ℝ} (ht : StrictMono t)
-    {i₀ i : Fin (n + 1)} (hi : i₀ ≤ i) {k : Fin n} (hk1 : i₀.1 ≤ k.1) (hk2 : k.1 < i.1) :
+    {i₀ i : Fin (n + 1)} (hi : i₀ ≤ i) {k : Fin n} (hk1 : i₀.val ≤ k.val) (hk2 : k.val < i.val) :
     Set.uIcc (t k.castSucc) (t k.succ) ⊆ Set.uIcc (t i₀) (t i) := by
   rw [Set.uIcc_of_le (ht (Fin.castSucc_lt_succ (i := k))).le, Set.uIcc_of_le (ht.monotone hi)]
   exact Set.Icc_subset_Icc (ht.monotone (Fin.le_def.mpr hk1)) (ht.monotone (Fin.le_def.mpr hk2))
@@ -272,16 +276,16 @@ private lemma uIcc_step_subset_uIcc {n : ℕ} {t : Fin (n + 1) → ℝ} (ht : St
 private lemma sum_adjacent_intervalIntegrals {n : ℕ} {t : Fin (n + 1) → ℝ} (ht : StrictMono t)
     {φ : ℝ → ℝ} {i₀ i : Fin (n + 1)} (hi : i₀ ≤ i)
     (hφ : IntervalIntegrable φ volume (t i₀) (t i)) :
-    ∑ k ∈ Finset.filter (fun k : Fin n ↦ i₀.1 ≤ k.1 ∧ k.1 < i.1) Finset.univ,
+    ∑ k ∈ Finset.filter (fun k : Fin n ↦ i₀.val ≤ k.val ∧ k.val < i.val) Finset.univ,
         ∫ r in t k.castSucc..t k.succ, φ r =
       ∫ r in t i₀..t i, φ r := by
-  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (show i₀.1 ≤ i.1 from hi)
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (show i₀.val ≤ i.val from hi)
   induction d generalizing i with
   | zero =>
     have hi_eq : i = i₀ := Fin.ext (by omega)
     rw [hi_eq, filter_Ico_self_eq_empty, Finset.sum_empty, intervalIntegral.integral_same]
   | succ d ih =>
-    let p : Fin n := ⟨i.1 - 1, by omega⟩
+    let p : Fin n := ⟨i.val - 1, by omega⟩
     have hp_succ : p.succ = i := Fin.ext (by dsimp [p]; omega)
     have hp_ge : i₀ ≤ p.castSucc := Fin.le_def.mpr (by dsimp [p]; omega)
     have hle0 : t i₀ ≤ t p.castSucc := ht.monotone hp_ge
@@ -313,10 +317,10 @@ private lemma sum_stepSize_norm_disc_sub_lip {n : ℕ} {t : Fin (n + 1) → ℝ}
     (ht_err : (∑ k : Fin n, ∫ r in t k.castSucc..t k.succ, ‖f r - f_disc k‖) ≤ ε)
     {L : ℝ≥0} {F : ℝ → E} (hF_lip : LipschitzWith L F)
     {i₀ i : Fin (n + 1)} (hi : i₀ ≤ i) (hf : IntervalIntegrable f volume (t i₀) (t i)) :
-    (∑ k ∈ Finset.filter (fun k : Fin n ↦ i₀.1 ≤ k.1 ∧ k.1 < i.1) Finset.univ,
+    (∑ k ∈ Finset.filter (fun k : Fin n ↦ i₀.val ≤ k.val ∧ k.val < i.val) Finset.univ,
         stepSize t k * ‖f_disc k - F (t k.succ)‖) ≤
       ε + (∫ r in t i₀..t i, ‖f r - F r‖) + (L : ℝ) * ε * (t i - t i₀) := by
-  let I := Finset.filter (fun k : Fin n ↦ i₀.1 ≤ k.1 ∧ k.1 < i.1) Finset.univ
+  let I := Finset.filter (fun k : Fin n ↦ i₀.val ≤ k.val ∧ k.val < i.val) Finset.univ
   have hstep :
       ∀ k ∈ I,
         stepSize t k * ‖f_disc k - F (t k.succ)‖ ≤
@@ -374,8 +378,8 @@ private lemma kobayashi_boundary_mul_le {M : ℝ} (w_x : E) (L : ℝ≥0) {a b r
 variable [NormedSpace ℝ E]
 
 private noncomputable def rampApprox (h : ℝ → E) (a δ : ℝ) (m : ℕ) (r : ℝ) : E :=
-  h a + ∑ k : Fin m, ramp (a + (k.1 : ℝ) * δ) δ r •
-    (h (a + ((k.1 + 1 : ℕ) : ℝ) * δ) - h (a + (k.1 : ℝ) * δ))
+  h a + ∑ k : Fin m, ramp (a + (k.val : ℝ) * δ) δ r •
+    (h (a + ((k.val + 1 : ℕ) : ℝ) * δ) - h (a + (k.val : ℝ) * δ))
 
 private lemma uniform_ramp_approx {a b : ℝ} (hab_lt : a < b) {h : ℝ → E} {η' ρ : ℝ}
     (hρ : ∀ x ∈ Set.Icc a b, ∀ y ∈ Set.Icc a b, dist x y < ρ → dist (h x) (h y) < η')
@@ -476,34 +480,36 @@ theorem exists_lipschitzWith_integral_sub_le {a b : ℝ} (hab : a ≤ b) {f : �
     exact (div_lt_iff₀ hm_real).mpr (by linarith [(div_lt_iff₀ hρ_pos).mp hm_gt])
   let x : ℕ → ℝ := fun k ↦ a + (k : ℝ) * δ
   let F : ℝ → E := rampApprox h a δ m
-  let L : ℝ≥0 := ⟨∑ k : Fin m, δ⁻¹ * ‖h (x (k.1 + 1)) - h (x k.1)‖,
+  let L : ℝ≥0 := ⟨∑ k : Fin m, δ⁻¹ * ‖h (x (k.val + 1)) - h (x k.val)‖,
     Finset.sum_nonneg fun k _ ↦ mul_nonneg (inv_nonneg.mpr hδ_pos.le) (norm_nonneg _)⟩
-  let M : ℝ := ‖h a‖ + ∑ k : Fin m, ‖h (x (k.1 + 1)) - h (x k.1)‖
+  let M : ℝ := ‖h a‖ + ∑ k : Fin m, ‖h (x (k.val + 1)) - h (x k.val)‖
   have hF_lip : LipschitzWith L F := LipschitzWith.of_dist_le_mul fun r₁ r₂ ↦ by
     rw [dist_eq_norm, Real.dist_eq, show F r₁ - F r₂ = ∑ k : Fin m,
-      (ramp (x k.1) δ r₁ - ramp (x k.1) δ r₂) • (h (x (k.1 + 1)) - h (x k.1)) by
+      (ramp (x k.val) δ r₁ - ramp (x k.val) δ r₂) • (h (x (k.val + 1)) - h (x k.val)) by
         dsimp [F, rampApprox]; rw [add_sub_add_left_eq_sub, ← Finset.sum_sub_distrib]
         exact Finset.sum_congr rfl fun k _ ↦ (sub_smul _ _ _).symm]
-    calc ‖∑ k : Fin m, (ramp (x k.1) δ r₁ - ramp (x k.1) δ r₂) • (h (x (k.1 + 1)) - h (x k.1))‖
-        ≤ ∑ k : Fin m, |ramp (x k.1) δ r₁ - ramp (x k.1) δ r₂| * ‖h (x (k.1 + 1)) - h (x k.1)‖ :=
+    calc ‖∑ k : Fin m, (ramp (x k.val) δ r₁ - ramp (x k.val) δ r₂) • (h (x (k.val +
+      1)) - h (x k.val))‖
+        ≤ ∑ k : Fin m, |ramp (x k.val) δ r₁ - ramp (x k.val) δ r₂| * ‖h (x (k.val +
+          1)) - h (x k.val)‖ :=
           (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun k _ ↦ by
             rw [norm_smul, Real.norm_eq_abs])
-      _ ≤ ∑ k : Fin m, (δ⁻¹ * |r₁ - r₂|) * ‖h (x (k.1 + 1)) - h (x k.1)‖ :=
+      _ ≤ ∑ k : Fin m, (δ⁻¹ * |r₁ - r₂|) * ‖h (x (k.val + 1)) - h (x k.val)‖ :=
           Finset.sum_le_sum fun k _ ↦ by
-            have hlk := (lipschitzWith_ramp (x k.1) hδ_pos).dist_le_mul r₁ r₂
+            have hlk := (lipschitzWith_ramp (x k.val) hδ_pos).dist_le_mul r₁ r₂
             rw [Real.dist_eq, Real.dist_eq] at hlk
             exact mul_le_mul_of_nonneg_right hlk (norm_nonneg _)
       _ = (L : ℝ) * |r₁ - r₂| := by
-          change (∑ k : Fin m, δ⁻¹ * |r₁ - r₂| * ‖h (x (k.1 + 1)) - h (x k.1)‖) =
-            (∑ k : Fin m, δ⁻¹ * ‖h (x (k.1 + 1)) - h (x k.1)‖) * |r₁ - r₂|
+          change (∑ k : Fin m, δ⁻¹ * |r₁ - r₂| * ‖h (x (k.val + 1)) - h (x k.val)‖) =
+            (∑ k : Fin m, δ⁻¹ * ‖h (x (k.val + 1)) - h (x k.val)‖) * |r₁ - r₂|
           rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun k _ ↦ by ring
   refine ⟨L, M, F, hF_lip, fun r ↦ ?_, ?_⟩
   · dsimp [F, rampApprox, M]
-    calc ‖h a + ∑ k : Fin m, ramp (x k.1) δ r • (h (x (k.1 + 1)) - h (x k.1))‖
-        ≤ ‖h a‖ + ∑ k : Fin m, |ramp (x k.1) δ r| * ‖h (x (k.1 + 1)) - h (x k.1)‖ :=
+    calc ‖h a + ∑ k : Fin m, ramp (x k.val) δ r • (h (x (k.val + 1)) - h (x k.val))‖
+        ≤ ‖h a‖ + ∑ k : Fin m, |ramp (x k.val) δ r| * ‖h (x (k.val + 1)) - h (x k.val)‖ :=
           (norm_add_le _ _).trans (add_le_add le_rfl ((norm_sum_le _ _).trans_eq
             (Finset.sum_congr rfl fun k _ ↦ by rw [norm_smul, Real.norm_eq_abs])))
-      _ ≤ ‖h a‖ + ∑ k : Fin m, ‖h (x (k.1 + 1)) - h (x k.1)‖ := by
+      _ ≤ ‖h a‖ + ∑ k : Fin m, ‖h (x (k.val + 1)) - h (x k.val)‖ := by
           gcongr with k; rw [abs_of_nonneg (ramp_nonneg _ _ _)]
           exact mul_le_of_le_one_left (norm_nonneg _) (ramp_le_one _ _ _)
   · have h_int_fh : ∫ r in Set.Icc a b, ‖f r - h r‖ ≤ η / 2 := by
@@ -539,28 +545,29 @@ private lemma exists_good_sampling_offset {g : ℝ → ℝ} {T ε : ℝ} (hT : 0
     (hg_int : IntervalIntegrable g volume 0 T) (hg_le : ∫ r in Set.Icc 0 T, g r ≤ ε / 4)
     {n : ℕ} (hn_pos : 0 < n) {S' : Set ℝ} (hS'_null : volume S' = 0) :
     let ℓ : ℝ := T / n
-    ∃ τ ∈ Set.Ioo 0 ℓ, τ ∉ S' ∧ ∑ i : Fin n, ℓ * g (τ + (i.1 : ℝ) * ℓ) ≤ ε / 3 := by
+    ∃ τ ∈ Set.Ioo 0 ℓ, τ ∉ S' ∧ ∑ i : Fin n, ℓ * g (τ + (i.val : ℝ) * ℓ) ≤ ε / 3 := by
   intro ℓ
   have hn_real : (0 : ℝ) < n := Nat.cast_pos.mpr hn_pos
   have hℓ_pos : 0 < ℓ := div_pos hT hn_real
   have hnℓ : (n : ℝ) * ℓ = T := by dsimp [ℓ]; field_simp [hn_real.ne']
   by_contra hnone; push Not at hnone
-  have hint_g_shift : ∀ i : Fin n, IntervalIntegrable (fun τ ↦ g (τ + (i.1 : ℝ) * ℓ)) volume 0 ℓ :=
+  have hint_g_shift : ∀ i : Fin n, IntervalIntegrable (fun τ ↦ g (τ +
+    (i.val : ℝ) * ℓ)) volume 0 ℓ :=
     fun i ↦ by
       rw [IntervalIntegrable.comp_add_right_iff]
-      have hi_lt : (i.1 : ℝ) + 1 ≤ n := by exact_mod_cast i.2
+      have hi_lt : (i.val : ℝ) + 1 ≤ n := by exact_mod_cast i.isLt
       exact hg_int.mono_set (Set.uIcc_subset_uIcc
         (Set.mem_uIcc.mpr (.inl ⟨by positivity, by nlinarith [hℓ_pos.le]⟩))
         (Set.mem_uIcc.mpr (.inl ⟨by positivity, by nlinarith [hℓ_pos.le]⟩)))
   have hint_sum :
-      IntervalIntegrable (fun τ ↦ ∑ i : Fin n, ℓ * g (τ + (i.1 : ℝ) * ℓ)) volume 0 ℓ := by
-    rw [show (fun τ ↦ ∑ i : Fin n, ℓ * g (τ + (i.1 : ℝ) * ℓ)) =
-        ∑ i : Fin n, fun τ ↦ ℓ * g (τ + (i.1 : ℝ) * ℓ) by ext; simp]
+      IntervalIntegrable (fun τ ↦ ∑ i : Fin n, ℓ * g (τ + (i.val : ℝ) * ℓ)) volume 0 ℓ := by
+    rw [show (fun τ ↦ ∑ i : Fin n, ℓ * g (τ + (i.val : ℝ) * ℓ)) =
+        ∑ i : Fin n, fun τ ↦ ℓ * g (τ + (i.val : ℝ) * ℓ) by ext; simp]
     exact IntervalIntegrable.sum Finset.univ fun i _ ↦ (hint_g_shift i).const_mul ℓ
   have hae_S' : ∀ᵐ τ ∂volume, τ ∉ S' := ae_iff.mpr (by simpa using hS'_null)
   have hae_le :
       (fun _ : ℝ ↦ ε / 3) ≤ᵐ[volume.restrict (Set.Icc 0 ℓ)]
-        (fun τ ↦ ∑ i : Fin n, ℓ * g (τ + (i.1 : ℝ) * ℓ)) := by
+        (fun τ ↦ ∑ i : Fin n, ℓ * g (τ + (i.val : ℝ) * ℓ)) := by
     filter_upwards [ae_restrict_of_ae_eq_of_ae_restrict Ioo_ae_eq_Icc
       (ae_restrict_mem measurableSet_Ioo), ae_restrict_of_ae hae_S'] with τ hτIoo hτS'
     exact (hnone τ hτIoo hτS').le
@@ -568,13 +575,14 @@ private lemma exists_good_sampling_offset {g : ℝ → ℝ} {T ε : ℝ} (hT : 0
     intervalIntegrable_const hint_sum hae_le
   have h_lhs : (∫ _ in (0 : ℝ)..ℓ, ε / 3) = (ε / 3) * ℓ := by
     rw [intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_comm]
-  have h_rhs : (∫ τ in (0 : ℝ)..ℓ, ∑ i : Fin n, ℓ * g (τ + (i.1 : ℝ) * ℓ)) ≤ ℓ * (ε / 4) := by
+  have h_rhs : (∫ τ in (0 : ℝ)..ℓ, ∑ i : Fin n, ℓ * g (τ + (i.val : ℝ) * ℓ)) ≤ ℓ * (ε / 4) := by
     rw [intervalIntegral.integral_finsetSum fun i _ ↦ (hint_g_shift i).const_mul ℓ]
     simp_rw [intervalIntegral.integral_const_mul,
       intervalIntegral.integral_comp_add_right, zero_add]
     rw [← Finset.mul_sum]
     have h_adj :
-        (∑ i : Fin n, ∫ u in (i.1 : ℝ) * ℓ..(ℓ + (i.1 : ℝ) * ℓ), g u) = ∫ u in (0 : ℝ)..T, g u := by
+        (∑ i : Fin n, ∫ u in (i.val : ℝ) * ℓ..(ℓ + (i.val : ℝ) * ℓ), g u) =
+          ∫ u in (0 : ℝ)..T, g u := by
       rw [Fin.sum_univ_eq_sum_range (fun k ↦ ∫ u in (k : ℝ) * ℓ..(ℓ + (k : ℝ) * ℓ), g u),
         Finset.sum_congr rfl fun k _ ↦ by rw [show ℓ + (k : ℝ) * ℓ = ((k + 1 : ℕ) : ℝ) * ℓ by
           push_cast; ring],
@@ -621,25 +629,25 @@ theorem exists_sampledEpsDiscretization_avoiding {f : ℝ → E} {T ε : ℝ} (h
   have hg_int_full : IntervalIntegrable g volume 0 T :=
     (intervalIntegrable_iff_integrableOn_Icc_of_le hT.le).mpr
       (hF_lip.continuous.continuousOn.integrableOn_Icc.sub hf).norm
-  let S' : Set ℝ := ⋃ i : Fin n, (fun τ : ℝ ↦ τ + (i.1 : ℝ) * ℓ) ⁻¹' S
+  let S' : Set ℝ := ⋃ i : Fin n, (fun τ : ℝ ↦ τ + (i.val : ℝ) * ℓ) ⁻¹' S
   have hS'_null : volume S' = 0 := measure_iUnion_null fun i ↦ by
-    have hpre : (fun τ : ℝ ↦ τ + (i.1 : ℝ) * ℓ) ⁻¹' S = (((i.1 : ℝ) * ℓ) +ᵥ ·) ⁻¹' S := by
+    have hpre : (fun τ : ℝ ↦ τ + (i.val : ℝ) * ℓ) ⁻¹' S = (((i.val : ℝ) * ℓ) +ᵥ ·) ⁻¹' S := by
       ext τ; simp [add_comm]
     rw [hpre, measure_preimage_vadd, hS]
   obtain ⟨τ, hτ_mem, hτ_avoid, hτ_sum⟩ := exists_good_sampling_offset hT hε hg_int_full
     (by simpa [g, norm_sub_rev] using hF_int) hn_pos hS'_null
-  let t : Fin (n + 1) → ℝ := fun k ↦ if k.1 = 0 then 0 else τ + ((k.1 - 1 : ℕ) : ℝ) * ℓ
+  let t : Fin (n + 1) → ℝ := fun k ↦ if k.val = 0 then 0 else τ + ((k.val - 1 : ℕ) : ℝ) * ℓ
   let f_disc : Fin n → E := fun i ↦ f (t i.succ)
   have ht_zero : t 0 = 0 := by simp [t]
-  have ht_succ : ∀ i : Fin n, t i.succ = τ + (i.1 : ℝ) * ℓ := fun i ↦ by simp [t, Fin.succ]
+  have ht_succ : ∀ i : Fin n, t i.succ = τ + (i.val : ℝ) * ℓ := fun i ↦ by simp [t, Fin.succ]
   have ht_strict : StrictMono t := fun j k hjk ↦ by
-    have hj_lt : j.1 < k.1 := hjk
-    by_cases hj0 : j.1 = 0
-    · simp only [t, hj0, ↓reduceIte, show k.1 ≠ 0 by omega]
-      linarith [hτ_mem.1, show (0 : ℝ) ≤ ((k.1 - 1 : ℕ) : ℝ) * ℓ by positivity]
-    · simp only [t, hj0, ↓reduceIte, show k.1 ≠ 0 by omega]
-      have hj_lt_k : ((j.1 - 1 : ℕ) : ℝ) < ((k.1 - 1 : ℕ) : ℝ) := by
-        exact_mod_cast (by omega : j.1 - 1 < k.1 - 1)
+    have hj_lt : j.val < k.val := hjk
+    by_cases hj0 : j.val = 0
+    · simp only [t, hj0, ↓reduceIte, show k.val ≠ 0 by omega]
+      linarith [hτ_mem.1, show (0 : ℝ) ≤ ((k.val - 1 : ℕ) : ℝ) * ℓ by positivity]
+    · simp only [t, hj0, ↓reduceIte, show k.val ≠ 0 by omega]
+      have hj_lt_k : ((j.val - 1 : ℕ) : ℝ) < ((k.val - 1 : ℕ) : ℝ) := by
+        exact_mod_cast (by omega : j.val - 1 < k.val - 1)
       nlinarith [hℓ_pos]
   have ht_last_eq : t (Fin.last n) = τ + ((n - 1 : ℕ) : ℝ) * ℓ := by simp [t, hn_pos.ne']
   have hn_sub : ((n - 1 : ℕ) : ℝ) + 1 = n := by exact_mod_cast Nat.sub_add_cancel hn_pos
@@ -647,14 +655,14 @@ theorem exists_sampledEpsDiscretization_avoiding {f : ℝ → E} {T ε : ℝ} (h
     rw [ht_last_eq, ← hnℓ, ← hn_sub]; linarith [hτ_mem.2]
   have ht_step_le : ∀ i : Fin n, stepSize t i ≤ ℓ := fun i ↦ by
     rw [stepSize_apply, ht_succ i]
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · have hi0_eq : i.castSucc = 0 := Fin.ext (by simp [hi0])
       rw [hi0_eq, ht_zero, hi0]
       simp only [Nat.cast_zero, zero_mul, add_zero, sub_zero]
       exact hτ_mem.2.le
-    · have hcast : t i.castSucc = τ + ((i.1 - 1 : ℕ) : ℝ) * ℓ := by
+    · have hcast : t i.castSucc = τ + ((i.val - 1 : ℕ) : ℝ) * ℓ := by
         simp only [t, Fin.val_castSucc, hi0, ↓reduceIte]
-      have hi_sub : ((i.1 - 1 : ℕ) : ℝ) + 1 = (i.1 : ℝ) := by
+      have hi_sub : ((i.val - 1 : ℕ) : ℝ) + 1 = (i.val : ℝ) := by
         exact_mod_cast Nat.sub_add_cancel (Nat.pos_of_ne_zero hi0)
       rw [hcast]; nlinarith
   have ht_part : IsPartition T t := ⟨ht_zero, ht_strict, ht_last_lt.le⟩
@@ -693,8 +701,8 @@ theorem exists_sampledEpsDiscretization_avoiding {f : ℝ → E} {T ε : ℝ} (h
       have hfF_sub := hfF_full.mono_set (Set.uIcc_subset_uIcc
         (Set.mem_uIcc.mpr (.inl (ht_part.mem_Icc 0)))
         (Set.mem_uIcc.mpr (.inl (ht_part.mem_Icc (Fin.last n)))))
-      have hfilter_univ : Finset.filter (fun k : Fin n ↦ (0 : Fin (n + 1)).1 ≤ k.1 ∧
-          k.1 < (Fin.last n).1) Finset.univ = Finset.univ := by ext k; simp
+      have hfilter_univ : Finset.filter (fun k : Fin n ↦ (0 : Fin (n + 1)).val ≤ k.val ∧
+          k.val < (Fin.last n).val) Finset.univ = Finset.univ := by ext k; simp
       rw [← hfilter_univ,
         sum_adjacent_intervalIntegrals ht_strict (Fin.zero_le (Fin.last n)) hfF_sub]
       have hle_full := intervalIntegral.integral_mono_interval (by rw [ht_zero])
@@ -1071,15 +1079,15 @@ private lemma eulerChain_anchor_bound {A : E → Set E} (hA : IsAccretive A)
     {x w_x : E} (hwx : w_x ∈ A x) {M : ℝ} {F : ℝ → E} (hF_bd : ∀ r : ℝ, ‖F r‖ ≤ M)
     {i₀ i : Fin (n + 1)} (hi : i₀ ≤ i) :
     ‖u i - x‖ ≤ ‖u i₀ - x‖ +
-      (∑ k ∈ Finset.filter (fun k : Fin n ↦ i₀.1 ≤ k.1 ∧ k.1 < i.1) Finset.univ,
+      (∑ k ∈ Finset.filter (fun k : Fin n ↦ i₀.val ≤ k.val ∧ k.val < i.val) Finset.univ,
         stepSize t k * ‖f_disc k - F (t k.succ)‖) + (M + ‖w_x‖) * (t i - t i₀) := by
-  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (show i₀.1 ≤ i.1 from hi)
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (show i₀.val ≤ i.val from hi)
   induction d generalizing i with
   | zero =>
     have hi_eq : i = i₀ := Fin.ext (by omega)
     rw [hi_eq, filter_Ico_self_eq_empty, Finset.sum_empty, sub_self, mul_zero, add_zero, add_zero]
   | succ d ih =>
-    let p : Fin n := ⟨i.1 - 1, by omega⟩
+    let p : Fin n := ⟨i.val - 1, by omega⟩
     have hp_succ : p.succ = i := Fin.ext (by dsimp [p]; omega)
     have hp_ge : i₀ ≤ p.castSucc := Fin.le_def.mpr (by dsimp [p]; omega)
     have hih := ih hp_ge (by dsimp [p]; omega)
@@ -1122,11 +1130,11 @@ theorem kobayashi_double_index_estimate {A : E → Set E} (hA : IsAccretive A)
     (hG_lip : LipschitzWith L G)
     (hF_bd : ∀ r : ℝ, ‖F r‖ ≤ M) (hG_bd : ∀ r : ℝ, ‖G r‖ ≤ M) :
     ‖u i - v j‖ ≤ ‖u i₀ - v j₀‖ + 2 * ‖u i₀ - x‖ +
-      (∑ k ∈ Finset.filter (fun k : Fin n ↦ i₀.1 ≤ k.1 ∧ k.1 < i.1) Finset.univ,
+      (∑ k ∈ Finset.filter (fun k : Fin n ↦ i₀.val ≤ k.val ∧ k.val < i.val) Finset.univ,
         stepSize t k * ‖f_disc k - F (t k.succ)‖) +
-      (∑ l ∈ Finset.filter (fun l : Fin m ↦ j₀.1 ≤ l.1 ∧ l.1 < j.1) Finset.univ,
+      (∑ l ∈ Finset.filter (fun l : Fin m ↦ j₀.val ≤ l.val ∧ l.val < j.val) Finset.univ,
         stepSize s l * ‖g_disc l - G (s l.succ)‖) +
-      (∑ k ∈ Finset.filter (fun k : Fin n ↦ i₀.1 ≤ k.1 ∧ k.1 < i.1) Finset.univ,
+      (∑ k ∈ Finset.filter (fun k : Fin n ↦ i₀.val ≤ k.val ∧ k.val < i.val) Finset.univ,
         stepSize t k * ‖F (t k.succ) - G (t k.succ)‖) +
       (L : ℝ) * |t i₀ - s j₀| * (t i - t i₀) +
       (M + M + ‖w_x‖ + (L : ℝ) * ((t i - t i₀) + (s j - s j₀))) *
@@ -1135,17 +1143,17 @@ theorem kobayashi_double_index_estimate {A : E → Set E} (hA : IsAccretive A)
   have heps_t : ∀ i' : Fin (n + 1), i₀ ≤ i' → 0 ≤ ε₁ * (t i' - t i₀) := fun i' hi' ↦ by
     rcases eq_or_lt_of_le hi' with rfl | hlt
     · simp
-    · let k₀ : Fin n := ⟨i₀.1, lt_of_lt_of_le hlt (Nat.le_of_lt_succ i'.2)⟩
+    · let k₀ : Fin n := ⟨i₀.val, lt_of_lt_of_le hlt (Nat.le_of_lt_succ i'.isLt)⟩
       exact mul_nonneg ((stepSize_pos ht k₀).trans_le (ht_step k₀)).le
         (sub_nonneg.mpr (ht.monotone hi'))
   have heps_s : ∀ j' : Fin (m + 1), j₀ ≤ j' → 0 ≤ ε₂ * (s j' - s j₀) := fun j' hj' ↦ by
     rcases eq_or_lt_of_le hj' with rfl | hlt
     · simp
-    · let l₀ : Fin m := ⟨j₀.1, lt_of_lt_of_le hlt (Nat.le_of_lt_succ j'.2)⟩
+    · let l₀ : Fin m := ⟨j₀.val, lt_of_lt_of_le hlt (Nat.le_of_lt_succ j'.isLt)⟩
       exact mul_nonneg ((stepSize_pos hs l₀).trans_le (hs_step l₀)).le
         (sub_nonneg.mpr (hs.monotone hj'))
-  obtain ⟨dx, hdx⟩ := Nat.exists_eq_add_of_le (show i₀.1 ≤ i.1 from hi)
-  obtain ⟨dy, hdy⟩ := Nat.exists_eq_add_of_le (show j₀.1 ≤ j.1 from hj)
+  obtain ⟨dx, hdx⟩ := Nat.exists_eq_add_of_le (show i₀.val ≤ i.val from hi)
+  obtain ⟨dy, hdy⟩ := Nat.exists_eq_add_of_le (show j₀.val ≤ j.val from hj)
   induction dx generalizing i j dy with
   | zero =>
     have hi_eq : i = i₀ := Fin.ext (by omega)
@@ -1177,13 +1185,14 @@ theorem kobayashi_double_index_estimate {A : E → Set E} (hA : IsAccretive A)
       have hC_ge := kobayashi_boundary_mul_le w_x L hM_nonneg ha_nonneg le_rfl ha_nonneg
         (heps_t i hi) (by rw [sub_zero, abs_of_nonneg ha_nonneg])
       rw [add_zero] at hC_ge
-      linarith [Finset.sum_nonneg (s := Finset.filter (fun k : Fin n ↦ i₀.1 ≤ k.1 ∧ k.1 < i.1)
+      linarith [Finset.sum_nonneg (s :=
+        Finset.filter (fun k : Fin n ↦ i₀.val ≤ k.val ∧ k.val < i.val)
           Finset.univ) (f := fun k ↦ stepSize t k * ‖F (t k.succ) - G (t k.succ)‖)
           fun k _ ↦ mul_nonneg (stepSize_pos ht k).le (norm_nonneg _),
         mul_nonneg (mul_nonneg L.coe_nonneg (abs_nonneg (t i₀ - s j₀))) ha_nonneg]
     | succ dy ihy =>
-      let p : Fin n := ⟨i.1 - 1, by omega⟩
-      let q : Fin m := ⟨j.1 - 1, by omega⟩
+      let p : Fin n := ⟨i.val - 1, by omega⟩
+      let q : Fin m := ⟨j.val - 1, by omega⟩
       have hp_succ : p.succ = i := Fin.ext (by dsimp [p]; omega)
       have hq_succ : q.succ = j := Fin.ext (by dsimp [q]; omega)
       have hp_ge : i₀ ≤ p.castSucc := Fin.le_def.mpr (by dsimp [p]; omega)
@@ -1268,11 +1277,11 @@ theorem kobayashi_double_index_estimate_zero {A : E → Set E} (hA : IsAccretive
     (hG_lip : LipschitzWith L G)
     (hF_bd : ∀ r : ℝ, ‖F r‖ ≤ M) (hG_bd : ∀ r : ℝ, ‖G r‖ ≤ M) :
     ‖u i - v j‖ ≤ ‖u 0 - v 0‖ + 2 * ‖u 0 - x‖ +
-      (∑ k ∈ Finset.filter (fun k : Fin n ↦ k.1 < i.1) Finset.univ,
+      (∑ k ∈ Finset.filter (fun k : Fin n ↦ k.val < i.val) Finset.univ,
         stepSize t k * ‖f_disc k - F (t k.succ)‖) +
-      (∑ l ∈ Finset.filter (fun l : Fin m ↦ l.1 < j.1) Finset.univ,
+      (∑ l ∈ Finset.filter (fun l : Fin m ↦ l.val < j.val) Finset.univ,
         stepSize s l * ‖g_disc l - G (s l.succ)‖) +
-      (∑ k ∈ Finset.filter (fun k : Fin n ↦ k.1 < i.1) Finset.univ,
+      (∑ k ∈ Finset.filter (fun k : Fin n ↦ k.val < i.val) Finset.univ,
         stepSize t k * ‖F (t k.succ) - G (t k.succ)‖) +
       (M + M + ‖w_x‖ + (L : ℝ) * (t i + s j)) *
         Real.sqrt ((t i - s j) ^ 2 + ε₁ * t i + ε₂ * s j) := by
@@ -1310,7 +1319,7 @@ theorem kobayashi_double_index_integral_bound {A : E → Set E} (hA : IsAccretiv
     hwx hG_lip hF_bd hG_bd
   have hsum1 := sum_stepSize_norm_disc_sub_lip ht ht_step ht_err hF_lip hi hf
   have hsum2 := sum_stepSize_norm_disc_sub_lip hs hs_step hs_err hG_lip hj hg_s
-  let I := Finset.filter (fun k : Fin n ↦ i₀.1 ≤ k.1 ∧ k.1 < i.1) Finset.univ
+  let I := Finset.filter (fun k : Fin n ↦ i₀.val ≤ k.val ∧ k.val < i.val) Finset.univ
   have hsum3 : (∑ k ∈ I, stepSize t k * ‖F (t k.succ) - G (t k.succ)‖) ≤
       (∫ r in t i₀..t i, ‖f r - F r‖) + (∫ r in t i₀..t i, ‖f r - g r‖) +
         (∫ r in t i₀..t i, ‖g r - G r‖) + 2 * (L : ℝ) * ε₁ * (t i - t i₀) := by

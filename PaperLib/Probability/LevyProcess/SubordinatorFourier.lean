@@ -727,7 +727,7 @@ theorem IsLevyProcess.comp_measurePreserving [NormedAddCommGroup E] [OpensMeasur
     fun ω ↦ h.isCadlag (f ω), fun ω ↦ h.zero_apply (f ω)⟩
   · intro n t ht; rw [iIndepFun_iff_measure_inter_preimage_eq_mul]; intro S s hs
     have hm (i : Fin n) : Measurable (fun ω' ↦ X (t i.succ : ℝ) ω' - X (t i.castSucc : ℝ) ω') :=
-      (h.measurable_eval (t i.succ).2).sub (h.measurable_eval (t i.castSucc).2)
+      (h.measurable_eval (t i.succ).val_nonneg).sub (h.measurable_eval (t i.castSucc).val_nonneg)
     have hmi : MeasurableSet (⋂ i ∈ S,
         (fun ω' ↦ X (t i.succ : ℝ) ω' - X (t i.castSucc : ℝ) ω') ⁻¹' s i) :=
       MeasurableSet.biInter S.countable_toSet fun i hi ↦ hm i (hs i hi)
@@ -781,7 +781,8 @@ theorem indepFun_prod_fst_snd_process [IsProbabilityMeasure P₁] [IsProbability
     (h₂ : ∀ ⦃t : ℝ⦄, 0 ≤ t → Measurable (X₂ t)) :
     IndepFun (fun (p : Ω₁ × Ω₂) (t : ℝ≥0) ↦ X₁ (t : ℝ) p.1)
       (fun (p : Ω₁ × Ω₂) (t : ℝ≥0) ↦ X₂ (t : ℝ) p.2) (P₁.prod P₂) :=
-  indepFun_prod (Measurable.of_eval fun t ↦ h₁ t.2) (Measurable.of_eval fun t ↦ h₂ t.2)
+  indepFun_prod (Measurable.of_eval fun t ↦ h₁ t.val_nonneg)
+      (Measurable.of_eval fun t ↦ h₂ t.val_nonneg)
 
 /-- Pairwise marginal independence on `(Ω₁ × Ω₂, P₁.prod P₂)` for any two times $s, t \ge 0$. -/
 theorem indepFun_prod_eval [IsProbabilityMeasure P₁] [IsProbabilityMeasure P₂] {X₁ : ℝ → Ω₁ → E₁}
@@ -832,8 +833,10 @@ theorem isLevyProcess_prod_add [NormedAddCommGroup E] [OpensMeasurableSpace E] [
     fun p ↦ by simp [h₁.zero_apply p.1, h₂.zero_apply p.2]⟩
   · intro n t ht
     convert (iIndepFun_prod_pair
-      (fun i ↦ (h₁.measurable_eval (t i.succ).2).sub (h₁.measurable_eval (t i.castSucc).2))
-      (fun i ↦ (h₂.measurable_eval (t i.succ).2).sub (h₂.measurable_eval (t i.castSucc).2))
+      (fun i ↦ (h₁.measurable_eval (t i.succ).val_nonneg).sub (h₁.measurable_eval
+          (t i.castSucc).val_nonneg))
+      (fun i ↦ (h₂.measurable_eval (t i.succ).val_nonneg).sub (h₂.measurable_eval
+          (t i.castSucc).val_nonneg))
       (h₁.hasIndepIncrements n t ht) (h₂.hasIndepIncrements n t ht)).comp
       (fun (_ : Fin n) (q : E × E) ↦ q.1 + q.2) (fun _ ↦ measurable_add) using 2 with i
     ext; exact add_sub_add_comm _ _ _ _

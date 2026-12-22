@@ -30,6 +30,12 @@ interpolation:
 * `TauCeti.isPositiveDefiniteSub_of_polya`, `TauCeti.polya_criterion`,
   `TauCeti.nullSingletonClass_of_polya`,
   `TauCeti.existsUnique_probabilityMeasure_charFun_exp_neg_mul_abs_rpow`.
+
+## References
+
+* Jonghyeon Lee, Boumediene Hamzi, Boya Hou, Houman Owhadi, Gabriele Santin, et al., *Kernel
+  Methods for the Approximation of the Eigenfunctions of the Koopman Operator*, arXiv:2412.16588
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

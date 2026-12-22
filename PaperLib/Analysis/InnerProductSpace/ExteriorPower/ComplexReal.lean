@@ -49,6 +49,11 @@ Hausdorff measures, and the geometric Jacobian `LinearMap.normDet`:
   measure of realified blades and parallelepipeds.
 * `LinearMap.normDet_restrictScalars`, `LinearMap.normDet_comp_realLinearIsometryEquiv`:
   `(f.restrictScalars ℝ).normDet = f.normDet ^ 2`.
+
+## References
+
+* André L. G. Mandolesi, *Hermitian Geometry of Complex Multivectors, Determinants and
+  Orientations*, arXiv:2403.17022 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -90,15 +95,15 @@ namespace MeasureTheory.Measure
 theorem euclideanHausdorffMeasure_parallelepiped_eq_sqrt_det_gram {p : ℕ} {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
     (v : Fin p → E) :
-    (μHE[p] : Measure E) (parallelepiped v) = ENNReal.ofReal √(Matrix.gram ℝ v).det := by
+    (μHE[p] : Measure E) (parallelepiped ℝ v) = ENNReal.ofReal √(Matrix.gram ℝ v).det := by
   let b := EuclideanSpace.basisFun (Fin p) ℝ
   let T : EuclideanSpace ℝ (Fin p) →ₗ[ℝ] E := b.toBasis.constr ℝ v
-  have himg : T '' parallelepiped b = parallelepiped v := by
+  have himg : T '' parallelepiped ℝ b = parallelepiped ℝ v := by
     rw [image_parallelepiped]
     congr 1
     funext i
     simp [T]
-  have hmeas := T.euclideanHausdorffMeasure_image_eq_normDet_mul_volume (parallelepiped b)
+  have hmeas := T.euclideanHausdorffMeasure_image_eq_normDet_mul_volume (parallelepiped ℝ b)
   rw [himg, finrank_euclideanSpace_fin, b.volume_parallelepiped, mul_one] at hmeas
   have hnorm : T.normDet = √(Matrix.gram ℝ v).det := by
     have hsq := T.normDet_sq_eq_det_gram b
@@ -107,12 +112,12 @@ theorem euclideanHausdorffMeasure_parallelepiped_eq_sqrt_det_gram {p : ℕ} {E :
     rw [← hsq, Real.sqrt_sq T.normDet_nonneg]
   rw [hmeas, hnorm]
 
-/-- In a finite-dimensional real inner product space, `μHE[p] (parallelepiped v)` equals
+/-- In a finite-dimensional real inner product space, `μHE[p] (parallelepiped ℝ v)` equals
 `ENNReal.ofReal ‖exteriorPower.ιMulti ℝ p v‖`. -/
 theorem euclideanHausdorffMeasure_parallelepiped {p : ℕ} {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (v : Fin p → E) :
-    (μHE[p] : Measure E) (parallelepiped v) = ENNReal.ofReal ‖exteriorPower.ιMulti ℝ p v‖ := by
+    (μHE[p] : Measure E) (parallelepiped ℝ v) = ENNReal.ofReal ‖exteriorPower.ιMulti ℝ p v‖ := by
   rw [euclideanHausdorffMeasure_parallelepiped_eq_sqrt_det_gram, ← exteriorPower.norm_ιMulti_sq,
     Real.sqrt_sq (norm_nonneg _)]
 
@@ -120,7 +125,7 @@ theorem euclideanHausdorffMeasure_parallelepiped {p : ℕ} {E : Type*}
 theorem toReal_euclideanHausdorffMeasure_parallelepiped_eq_sqrt_det_gram {p : ℕ} {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
     (v : Fin p → E) :
-    ((μHE[p] : Measure E) (parallelepiped v)).toReal = √(Matrix.gram ℝ v).det := by
+    ((μHE[p] : Measure E) (parallelepiped ℝ v)).toReal = √(Matrix.gram ℝ v).det := by
   rw [euclideanHausdorffMeasure_parallelepiped_eq_sqrt_det_gram,
     ENNReal.toReal_ofReal (Real.sqrt_nonneg _)]
 
@@ -128,7 +133,7 @@ theorem toReal_euclideanHausdorffMeasure_parallelepiped_eq_sqrt_det_gram {p : �
 theorem toReal_euclideanHausdorffMeasure_parallelepiped {p : ℕ} {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (v : Fin p → E) :
-    ((μHE[p] : Measure E) (parallelepiped v)).toReal = ‖exteriorPower.ιMulti ℝ p v‖ := by
+    ((μHE[p] : Measure E) (parallelepiped ℝ v)).toReal = ‖exteriorPower.ιMulti ℝ p v‖ := by
   rw [euclideanHausdorffMeasure_parallelepiped, ENNReal.toReal_ofReal (norm_nonneg _)]
 
 /-- If `V` is a finite-dimensional real subspace of `E`, `f : E →ₗ[ℝ] F`, and `S ⊆ V`, then
@@ -219,7 +224,7 @@ theorem MeasureTheory.Measure.euclideanHausdorffMeasure_parallelepiped_comp_comp
     {p : ℕ} {E E' : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [MeasurableSpace E'] [BorelSpace E']
     (e : E →ₗᵢ[ℝ] E') (v : Fin p → E) :
-    (μHE[2 * p] : Measure E') (parallelepiped (e ∘ TauCeti.complexToRealFamily v)) =
+    (μHE[2 * p] : Measure E') (parallelepiped ℝ (e ∘ TauCeti.complexToRealFamily v)) =
       ENNReal.ofReal ‖(Matrix.gram ℂ v).det‖ := by
   rw [euclideanHausdorffMeasure_parallelepiped_eq_sqrt_det_gram,
     Matrix.det_gram_comp_complexToRealFamily, Real.sqrt_sq (norm_nonneg _)]
@@ -306,11 +311,11 @@ theorem exteriorPower.norm_ιMulti_complexToRealFamily {p : ℕ} {E : Type*}
   simpa using exteriorPower.norm_ιMulti_comp_complexToRealFamily (LinearIsometry.id : E →ₗᵢ[ℝ] E) v
 
 /-- Under `InnerProductSpace.complexToReal`, the `2p`-dimensional Euclidean Hausdorff measure of
-`parallelepiped (complexToRealFamily v)` equals `ENNReal.ofReal (‖ιMulti ℂ p v‖ ^ 2)`. -/
+`parallelepiped ℝ (complexToRealFamily v)` equals `ENNReal.ofReal (‖ιMulti ℂ p v‖ ^ 2)`. -/
 theorem MeasureTheory.Measure.euclideanHausdorffMeasure_parallelepiped_complexToRealFamily
     {p : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     [FiniteDimensional ℂ E] [MeasurableSpace E] [BorelSpace E] (v : Fin p → E) :
-    (μHE[2 * p] : Measure E) (parallelepiped (TauCeti.complexToRealFamily v)) =
+    (μHE[2 * p] : Measure E) (parallelepiped ℝ (TauCeti.complexToRealFamily v)) =
       ENNReal.ofReal (‖exteriorPower.ιMulti ℂ p v‖ ^ 2) := by
   have h := MeasureTheory.Measure.euclideanHausdorffMeasure_parallelepiped_comp_complexToRealFamily
     (LinearIsometry.id : E →ₗᵢ[ℝ] E) v
@@ -343,8 +348,8 @@ theorem MeasureTheory.Measure.euclideanHausdorffMeasure_image_linearMap_complex_
   let instF : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   have instFinV : FiniteDimensional ℝ V := Module.Finite.trans ℂ V
   let eV : ↥(V.restrictScalars ℝ) ≃ₗᵢ[ℝ] ↥V :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩
-      invFun := fun x ↦ ⟨x.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun x ↦ ⟨x.val, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
@@ -398,7 +403,7 @@ theorem complex_real_parallelepiped_witness :
     let e := TauCeti.complexEuclideanRealLinearIsometryEquiv 1
     let v : Fin 1 → EuclideanSpace ℂ (Fin 1) := ![WithLp.toLp 2 ![2]]
     (μHE[2] : Measure (EuclideanSpace ℝ (Fin 2)))
-      (parallelepiped (e.toLinearIsometry ∘ TauCeti.complexToRealFamily v)) =
+      (parallelepiped ℝ (e.toLinearIsometry ∘ TauCeti.complexToRealFamily v)) =
         ENNReal.ofReal 4 := by
   dsimp only
   have h := MeasureTheory.Measure.euclideanHausdorffMeasure_parallelepiped_comp_complexToRealFamily

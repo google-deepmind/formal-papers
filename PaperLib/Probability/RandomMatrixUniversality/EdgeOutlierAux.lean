@@ -313,7 +313,7 @@ theorem largeRe_schur_at_pt {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
       let MC := (blockResolvent E.B z).submatrix (Subtype.val : {a // a ∈ C} → Fin N)
         (Subtype.val : {a // a ∈ C} → Fin N)
       ∀ a b : {a // a ∈ C},
-        ‖(GC⁻¹ - MC⁻¹) a b + (if a = b then ∑ k : Fin N, (E.s a.1 k : ℂ) *
+        ‖(GC⁻¹ - MC⁻¹) a b + (if a = b then ∑ k : Fin N, (E.s a.val k : ℂ) *
           (E.res g z k k - blockResolvent E.B z k k) else 0)‖ ≤ ε_R) ∧
     (∀ i : Fin N, i ∉ blockVerts E.T →
       ‖rowFluct E i (fun g' ↦ (E.res g' z i i)⁻¹) g‖ ≤ ε_F ∧

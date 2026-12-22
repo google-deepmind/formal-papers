@@ -61,6 +61,8 @@ and on-shell PDE Lie point symmetries:
 
 - Peter J. Olver, *Applications of Lie Groups to Differential Equations*, 2nd ed., Graduate Texts
   in Mathematics 107, Springer-Verlag, New York, 1993. doi:10.1007/978-1-4612-4350-2
+* Yadollah AryaNejad, Nishteman Zandi, *2D viscoelastic equation from the perspective of Lie
+  groups*, arXiv:2110.06849 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -337,8 +339,8 @@ section Prolongation
 variable {m n : ℕ}
 
 private lemma one_add_degree_le {r : ℕ} (J : JetMultiIndex m r) :
-    MultiIndex.degree J.1 + 1 ≤ r + 1 := by
-  rw [MultiIndex.degree_def]; exact Nat.add_le_add_right J.2 1
+    MultiIndex.degree J.val + 1 ≤ r + 1 := by
+  rw [MultiIndex.degree_def]; exact Nat.add_le_add_right J.property 1
 
 /-- Recursive `r`-th prolongation coefficients `φ^{(r)α}_J` of a point vector field `V`. -/
 @[expose] noncomputable def prolongCoeff (V : PdePointVectorField m n) :
@@ -346,7 +348,7 @@ private lemma one_add_degree_le {r : ℕ} (J : JetMultiIndex m r) :
   | 0, w, _, α => V.phi w.1 (w.2 0) α
   | r + 1, w, J, α =>
       if hJ : J.order ≤ r then
-        prolongCoeff V r (truncJet (Nat.le_succ r) w) ⟨J.1, hJ⟩ α
+        prolongCoeff V r (truncJet (Nat.le_succ r) w) ⟨J.val, hJ⟩ α
       else
         let hpos : 0 < J.order := by have := J.order_le; omega
         let i := JetMultiIndex.firstPosIndex J hpos
@@ -471,7 +473,7 @@ private theorem prolongCoeff_step_eq_char {r : ℕ} (V : PdePointVectorField m n
       (fun p : (Fin m → ℝ) × (Fin n → ℝ) ↦ V.phi p.1 p.2))
     (ih : ∀ (w' : JetPoint m n (r + 1)) (J : JetMultiIndex m r) (α : Fin n),
       V.prolongCoeff r (truncJet (Nat.le_succ r) w') J α =
-        totalDerivList (multiIndexToList J.1) (V.characteristic α)
+        totalDerivList (multiIndexToList J.val) (V.characteristic α)
           (truncJet (by rw [length_multiIndexToList]; exact one_add_degree_le J) w') +
           ∑ k : Fin m, V.xi w'.1 (w'.2 0) k * w'.2 (J.addSingle k) α)
     (i : Fin m) (J : JetMultiIndex m r) (α : Fin n) (w'' : JetPoint m n (r + 2)) :
@@ -479,14 +481,14 @@ private theorem prolongCoeff_step_eq_char {r : ℕ} (V : PdePointVectorField m n
         ∑ k : Fin m, (truncJet (Nat.le_succ (r + 1)) w'').2 (J.addSingle k) α *
           totalDeriv i (liftBase (fun p ↦ V.xi p.1 p.2 k))
             (truncJet (Nat.le_succ (r + 1)) w'') =
-      totalDerivList (multiIndexToList (J.addSingle i).1) (V.characteristic α)
+      totalDerivList (multiIndexToList (J.addSingle i).val) (V.characteristic α)
           (truncJet (by rw [length_multiIndexToList]; exact one_add_degree_le (J.addSingle i))
             w'') +
         ∑ k : Fin m, V.xi w''.1 (w''.2 0) k * w''.2 ((J.addSingle i).addSingle k) α := by
   have hQ := contDiff_characteristic V hxi hphi α
-  let l := multiIndexToList J.1
+  let l := multiIndexToList J.val
   have hlen : l.length ≤ r := by
-    simp only [l, length_multiIndexToList, MultiIndex.degree_def]; exact J.2
+    simp only [l, length_multiIndexToList, MultiIndex.degree_def]; exact J.property
   have hle1 : l.length + 1 ≤ r + 1 := Nat.add_le_add_right hlen 1
   have hQ_l1 : ContDiff ℝ 1 (totalDerivList l (V.characteristic α)) :=
     (contDiff_totalDerivList hQ l (hlen.trans (Nat.le_succ r))).of_le
@@ -522,7 +524,8 @@ private theorem prolongCoeff_step_eq_char {r : ℕ} (V : PdePointVectorField m n
     simp only [liftBase_truncJet, truncJet_snd_apply]
   simp_rw [hcancel]
   simp_rw [liftBase_def, truncJet_fst, truncJet_snd_apply, JetMultiIndex.castLe_zero]
-  have hp : (i :: l).Perm (multiIndexToList (J.addSingle i).1) := perm_cons_multiIndexToList J.1 i
+  have hp : (i :: l).Perm (multiIndexToList (J.addSingle i).val) :=
+      perm_cons_multiIndexToList J.val i
   let w_len : JetPoint m n ((i :: l).length + 1) :=
     truncJet (by simp only [List.length_cons]; exact Nat.add_le_add_right hle1 1) w''
   have hperm := totalDerivList_perm hp hQ (by simp only [List.length_cons]; omega) w_len
@@ -533,7 +536,7 @@ private theorem prolongCoeff_step_eq_char {r : ℕ} (V : PdePointVectorField m n
     exact haux _ _ _
   have hperm' : totalDeriv i (totalDerivList l (V.characteristic α))
       (truncJet (Nat.add_le_add_right hle1 1) w'') =
-      totalDerivList (multiIndexToList (J.addSingle i).1) (V.characteristic α)
+      totalDerivList (multiIndexToList (J.addSingle i).val) (V.characteristic α)
         (truncJet (by rw [length_multiIndexToList]; exact one_add_degree_le (J.addSingle i))
           w'') := by
     change totalDerivList (i :: l) (V.characteristic α) w_len = _; rw [hperm, hcast]
@@ -553,12 +556,12 @@ private theorem prolongCoeff_eq_characteristic (V : PdePointVectorField m n) :
       ContDiff ℝ (r : ℕ∞ω) (fun p : (Fin m → ℝ) × (Fin n → ℝ) ↦ V.phi p.1 p.2) →
       ∀ (w' : JetPoint m n (r + 1)) (J : JetMultiIndex m r) (α : Fin n),
         V.prolongCoeff r (truncJet (Nat.le_succ r) w') J α =
-          totalDerivList (multiIndexToList J.1) (V.characteristic α)
+          totalDerivList (multiIndexToList J.val) (V.characteristic α)
             (truncJet (by rw [length_multiIndexToList]; exact one_add_degree_le J) w') +
             ∑ k : Fin m, V.xi w'.1 (w'.2 0) k * w'.2 (J.addSingle k) α
   | 0, _, _, w', J, α => by
     have hJ := JetMultiIndex.eq_zero_of_zero J; subst hJ
-    have hl0 : multiIndexToList (0 : JetMultiIndex m 0).1 = [] := multiIndexToList_zero
+    have hl0 : multiIndexToList (0 : JetMultiIndex m 0).val = [] := multiIndexToList_zero
     rw [totalDerivList_eq_of_eq_nil hl0]
     simp only [prolongCoeff, truncJet_fst, truncJet_snd_apply, JetMultiIndex.castLe_zero,
       characteristic_def, JetMultiIndex.zero_addSingle]
@@ -569,7 +572,7 @@ private theorem prolongCoeff_eq_characteristic (V : PdePointVectorField m n) :
       (hphi.of_le (Nat.cast_le.mpr (Nat.le_succ r)))
     change (if hK : K.order ≤ r then _ else _) = _
     split_ifs with hK
-    · let K' : JetMultiIndex m r := ⟨K.1, hK⟩
+    · let K' : JetMultiIndex m r := ⟨K.val, hK⟩
       have hih := ih (truncJet (Nat.le_succ (r + 1)) w'') K' α
       have hKcast : K'.castLe (Nat.le_succ r) = K := rfl
       simpa only [truncJet_truncJet, truncJet_fst, truncJet_snd_apply,
@@ -580,10 +583,10 @@ private theorem prolongCoeff_eq_characteristic (V : PdePointVectorField m n) :
       have hadd : J₀.addSingle i₀ = K := JetMultiIndex.addSingle_peelSingle K i₀ _
       have hstep := prolongCoeff_step_eq_char V hxi hphi ih i₀ J₀ α w''
       have hK_eq : ∀ {A B : JetMultiIndex m (r + 1)} (hAB : A = B)
-          (hA : (multiIndexToList A.1).length + 1 ≤ r + 2)
-          (hB : (multiIndexToList B.1).length + 1 ≤ r + 2),
-          totalDerivList (multiIndexToList A.1) (V.characteristic α) (truncJet hA w'') =
-            totalDerivList (multiIndexToList B.1) (V.characteristic α) (truncJet hB w'') := by
+          (hA : (multiIndexToList A.val).length + 1 ≤ r + 2)
+          (hB : (multiIndexToList B.val).length + 1 ≤ r + 2),
+          totalDerivList (multiIndexToList A.val) (V.characteristic α) (truncJet hA w'') =
+            totalDerivList (multiIndexToList B.val) (V.characteristic α) (truncJet hB w'') := by
         rintro A _ rfl hA hB; rfl
       rw [hK_eq hadd _ _, hadd] at hstep
       exact hstep
@@ -615,10 +618,10 @@ theorem contDiff_prolongCoeff (V : PdePointVectorField m n) {r s : ℕ} (hrs : r
     (hphi : ContDiff ℝ (s : ℕ∞ω) (fun p : (Fin m → ℝ) × (Fin n → ℝ) ↦ V.phi p.1 p.2))
     (J : JetMultiIndex m r) (α : Fin n) :
     ContDiff ℝ ((s - r : ℕ) : ℕ∞ω) (fun w : JetPoint m n r ↦ V.prolongCoeff r w J α) := by
-  have hle : (multiIndexToList J.1).length + 1 ≤ r + 1 := by
+  have hle : (multiIndexToList J.val).length + 1 ≤ r + 1 := by
     rw [length_multiIndexToList]; exact one_add_degree_le J
   have hfun : (fun w : JetPoint m n r ↦ V.prolongCoeff r w J α) = fun w ↦
-      totalDerivList (multiIndexToList J.1) (V.characteristic α)
+      totalDerivList (multiIndexToList J.val) (V.characteristic α)
         (truncJet hle (jetExtend (Nat.le_succ r) w)) +
       ∑ k : Fin m, liftBase (r := r) (fun p ↦ V.xi p.1 p.2 k) w *
         jetCoordCLM (J.addSingle k) α (jetExtend (Nat.le_succ r) w) := by
@@ -631,12 +634,12 @@ theorem contDiff_prolongCoeff (V : PdePointVectorField m n) {r s : ℕ} (hrs : r
     simp only [liftBase_def, jetExtend_fst, jetExtend_snd_zero, jetCoordCLM_apply]
   rw [hfun]
   have hQ := contDiff_characteristic V hxi hphi α
-  have hlen : (multiIndexToList J.1).length ≤ s := by
-    rw [length_multiIndexToList]; exact J.2.trans hrs
+  have hlen : (multiIndexToList J.val).length ≤ s := by
+    rw [length_multiIndexToList]; exact J.property.trans hrs
   have hQ_l : ContDiff ℝ ((s - r : ℕ) : ℕ∞ω)
-      (totalDerivList (multiIndexToList J.1) (V.characteristic α)) :=
+      (totalDerivList (multiIndexToList J.val) (V.characteristic α)) :=
     (contDiff_totalDerivList hQ _ hlen).of_le
-      (by exact_mod_cast Nat.sub_le_sub_left (by rw [length_multiIndexToList]; exact J.2) s)
+      (by exact_mod_cast Nat.sub_le_sub_left (by rw [length_multiIndexToList]; exact J.property) s)
   exact (hQ_l.comp ((truncJet hle).contDiff.comp (jetExtend (Nat.le_succ r)).contDiff)).add
     (ContDiff.sum fun k _ ↦
       ((contDiff_liftBase_coord hxi k).of_le (Nat.cast_le.mpr (Nat.sub_le s r))).mul
@@ -776,8 +779,8 @@ theorem prolongCoeff_add {V W : PdePointVectorField m n} {r : ℕ}
     (V + W).prolongCoeff r w J α = V.prolongCoeff r w J α + W.prolongCoeff r w J α := by
   let w' := jetExtend (Nat.le_succ r) w
   have hw : truncJet (Nat.le_succ r) w' = w := truncJet_jetExtend _ w
-  have hle : (multiIndexToList J.1).length ≤ r := by
-    rw [length_multiIndexToList, MultiIndex.degree_def]; exact J.2
+  have hle : (multiIndexToList J.val).length ≤ r := by
+    rw [length_multiIndexToList, MultiIndex.degree_def]; exact J.property
   have hch : (V + W).characteristic α = fun z ↦ V.characteristic α z + W.characteristic α z := by
     funext z; simp only [characteristic_def, add_phi, add_xi, Pi.add_apply, mul_add,
       Finset.sum_add_distrib]; ring
@@ -1110,17 +1113,17 @@ theorem not_isPdePointSymmetryOn_heatSqVertical :
   let px0 : (Fin 2 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) 0
   have hu0 : (fun y : Fin 2 → ℝ ↦ u y 0) = px0 := rfl
   have hw0_1 : w0.2 (JetMultiIndex.single 1) 0 = 0 := by
-    have hl : multiIndexToList (JetMultiIndex.single (m := 2) (r := 1) 1).1 = [1] := by
+    have hl : multiIndexToList (JetMultiIndex.single (m := 2) (r := 1) 1).val = [1] := by
       rw [multiIndexToList_def]; simp [List.finRange_succ]
     rw [jetLift_snd, iteratedCoordDeriv_eq_iteratedFDerivAlong, hl, hu0]
     simp [px0, TauCeti.iteratedFDerivAlong_cons_apply]
   have hw0_0 : w0.2 (JetMultiIndex.single 0) 0 = 1 := by
-    have hl : multiIndexToList (JetMultiIndex.single (m := 2) (r := 1) 0).1 = [0] := by
+    have hl : multiIndexToList (JetMultiIndex.single (m := 2) (r := 1) 0).val = [0] := by
       rw [multiIndexToList_def]; simp [List.finRange_succ]
     rw [jetLift_snd, iteratedCoordDeriv_eq_iteratedFDerivAlong, hl, hu0]
     simp [px0, TauCeti.iteratedFDerivAlong_cons_apply]
   have hw0_00 : w0.2 ((JetMultiIndex.single 0).addSingle 0) 0 = 0 := by
-    have hl : multiIndexToList ((JetMultiIndex.single (m := 2) (r := 0) 0).addSingle 0).1 =
+    have hl : multiIndexToList ((JetMultiIndex.single (m := 2) (r := 0) 0).addSingle 0).val =
         [0, 0] := by
       rw [multiIndexToList_def]; simp [List.finRange_succ]
     rw [jetLift_snd, iteratedCoordDeriv_eq_iteratedFDerivAlong, hl, hu0]

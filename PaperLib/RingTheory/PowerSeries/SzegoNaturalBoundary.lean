@@ -61,6 +61,8 @@ eventual period.
   (1918), 237–245 (`doi:10.1007/bf01458206`).
 * R. Remmert, *Theory of Complex Functions*, Springer-Verlag, New York, 1991
   (`doi:10.1007/978-1-4612-0939-3`).
+* Ashot V. Kakosyan, Lev B. Klebanov, *On an arithmetical property of moments and cumulants*,
+  arXiv:2403.11906 (2024) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -882,7 +884,7 @@ private theorem szego_maxModulus_contradiction {f : ℂ⟦X⟧} {F : ℂ → ℂ
   have hU0_norm : ‖Ufun 0‖ = Real.exp ((ε / 2) * (k₀ : ℝ)) *
       ‖_root_.PowerSeries.coeff (N₁ + k₀) f - _root_.PowerSeries.coeff (N₂ + k₀) f‖ := by
     simp only [Ufun, ↓reduceIte, norm_mul, norm_pow, hw₁_norm, hw₂_norm, one_mul, hφ0_norm]
-    rw [← Real.exp_nat_mul, mul_comm (k₀ : ℝ) (ε / 2)]
+    rw [← Real.exp_natCast_mul, mul_comm (k₀ : ℝ) (ε / 2)]
   have hexp_mono : Real.exp ((ε / 2) * (L : ℝ)) ≤ Real.exp ((ε / 2) * (k₀ : ℝ)) :=
     Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (Nat.cast_le.mpr hL_le_k₀) (by linarith))
   have hU0_ge : δ * Real.exp ((ε / 2) * (L : ℝ)) ≤ ‖Ufun 0‖ := by

@@ -2,7 +2,15 @@ module
 
 public import PaperLib.Probability.Concentration.Bennett
 public import PaperLib.Probability.Concentration.SubGamma
-public import TauCeti.MeasureTheory.Integral.Entropy
+public import TauCeti.MeasureTheory.Integral.Entropy.Basic
+public import TauCeti.MeasureTheory.Integral.Entropy.Duality
+public import TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic
+public import TauCeti.MeasureTheory.Integral.Entropy.Finite.Comparison
+public import TauCeti.MeasureTheory.Integral.Entropy.Finite.Perturbation
+public import TauCeti.MeasureTheory.Integral.Entropy.Han
+public import TauCeti.MeasureTheory.Integral.Entropy.Pi
+public import TauCeti.MeasureTheory.Integral.Entropy.Product
+public import TauCeti.MeasureTheory.Integral.Entropy.RelativeEntropy
 
 import PaperLib.Probability.Concentration.EntropyMethod
 import PaperLib.Probability.LogSobolev.Entropy
@@ -19,8 +27,8 @@ inequalities:
 1. **Lower-tail exponential entropy inequality**: for a bounded nonnegative measurable function `Z`
    on `(∀ i, α i, Measure.pi P)` admitting measurable coordinate-wise leave-one-out approximations
    `Z_loo i` satisfying `0 ≤ Z x - Z_loo i x ≤ 1` and `∑ i, (Z x - Z_loo i x) ≤ a * Z x + b`,
-   tensorizing `Measure.entropy_le_integral_entropyDefect` via `Measure.entropy_pi_le` and
-   convexity of `bennettPhi` yields
+   tensorizing `Measure.entropy_le_integral_entropyDefect` via `TauCeti.entropy_pi_le_sum_integral`
+   and convexity of `bennettPhi` yields
    `(Measure.pi P).entropy (exp (-s * Z)) ≤ bennettPhi s * ∫ (a * Z + b) * exp (-s * Z)`.
 2. **Log-MGF ODE and lower-tail concentration for `(1, b)`-self-bounding functions**:
    `log_integral_exp_neg_le_of_entropy_le` integrates the differential inequality for
@@ -68,6 +76,8 @@ inequalities:
   *Concentration Inequalities: A Nonasymptotic Theory of Independence*,
   Oxford University Press, 2013.
   DOI: `10.1093/acprof:oso/9780199535255.001.0001`.
+* Louigi Addario-Berry, Pat Morin, Ralph Neininger, *Patricia's Bad Distributions*,
+  arXiv:2403.05269 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,8 +192,9 @@ private lemma integral_entropy_update_exp_neg_le_selfBounding {ι : Type*} [Fint
         calc Δ x * g x ≤ 1 * 1 :=
               mul_le_mul (hdiff x).2 (hg_le_one x) (Real.exp_nonneg _) zero_le_one
           _ = 1 := one_mul 1)
-  have hlhs_int := Measure.integrable_entropy_update_pi P
-    (fun _ ↦ (Real.exp_pos _).le) hg_int hglog_int i
+  have hlhs_int :=
+    (TauCeti.integrable_entropyAlong P hg_int.aestronglyMeasurable hglog_int i).congr
+      (ae_of_all _ fun x ↦ TauCeti.entropyAlong_def P _ i x)
   let H : (∀ j, α j) × α i → ℝ :=
     fun p ↦ Δ (Function.update p.1 i p.2) * g (Function.update p.1 i p.2)
   have hmp := TauCeti.measurePreserving_update_prod_pi P i
@@ -288,7 +299,9 @@ theorem entropy_exp_neg_le_of_selfBounding
       (hloo_meas i) (hloo_upd i) (hdiff i)
   calc μ.entropy g
       ≤ ∑ i : ι, ∫ x, (P i).entropy (fun y ↦ g (Function.update x i y)) ∂μ :=
-        Measure.entropy_pi_le P (fun _ ↦ (Real.exp_pos _).le) hg_int hglog_int
+        (TauCeti.entropy_pi_le_sum_integral P (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)
+          hg_int.aestronglyMeasurable hglog_int).trans_eq
+          (by simp only [TauCeti.entropyAlong_def, g, μ])
     _ ≤ ∑ i : ι, bennettPhi s * ∫ x, (Z x - Z_loo i x) * g x ∂μ :=
         Finset.sum_le_sum fun i _ ↦ hslice_le i
     _ = bennettPhi s * ∫ x, ∑ i : ι, (Z x - Z_loo i x) * g x ∂μ := by
@@ -524,7 +537,7 @@ theorem measureReal_sub_integral_ge_le_exp_of_selfBounding
     have hent_Z := entropy_exp_neg_le_of_selfBounding P (a := 1) (b := b)
       hZ hZ_nn hZ_le hloo_meas hloo_upd hdiff
       (fun x ↦ by simpa only [one_mul] using hsum x) hs
-    rw [hscale, Measure.entropy_const_mul (Real.exp_pos _).le hg_int hglog_int]
+    rw [hscale, Measure.entropy_const_mul μ (Real.exp (-s * b)) _ hg_int hglog_int]
     calc Real.exp (-s * b) * μ.entropy (fun x ↦ Real.exp (-s * Z x))
         ≤ Real.exp (-s * b) *
             (bennettPhi s * ∫ x, (1 * Z x + b) * Real.exp (-s * Z x) ∂μ) :=
@@ -691,8 +704,9 @@ theorem entropy_exp_le_of_selfBounding
       ∫ x, (P i).entropy (fun y ↦ E (Function.update x i y)) ∂μ ≤
         lam ^ 2 * ∫ x, E x *
           (∫ y, (max (Z x - Z (Function.update x i y)) 0) ^ 2 ∂(P i)) ∂μ := fun i ↦ by
-    have hlhs_int := Measure.integrable_entropy_update_pi P
-      (fun _ ↦ (Real.exp_pos _).le) hE_int hElog_int i
+    have hlhs_int :=
+      (TauCeti.integrable_entropyAlong P hE_int.aestronglyMeasurable hElog_int i).congr
+        (ae_of_all _ fun x ↦ TauCeti.entropyAlong_def P _ i x)
     let hfn : (∀ j, α j) → ℝ := fun x ↦
       E x * (∫ y', (max (Z x - Z (Function.update x i y')) 0) ^ 2 ∂(P i))
     let H : (∀ j, α j) × α i → ℝ := fun p ↦ hfn (Function.update p.1 i p.2)
@@ -725,7 +739,9 @@ theorem entropy_exp_le_of_selfBounding
         exact mul_le_mul (hE_le x) h1 hnn (Real.exp_nonneg _))
   calc μ.entropy E
       ≤ ∑ i : ι, ∫ x, (P i).entropy (fun y ↦ E (Function.update x i y)) ∂μ :=
-        Measure.entropy_pi_le P (fun _ ↦ (Real.exp_pos _).le) hE_int hElog_int
+        (TauCeti.entropy_pi_le_sum_integral P (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)
+          hE_int.aestronglyMeasurable hElog_int).trans_eq
+          (by simp only [TauCeti.entropyAlong_def, E, μ])
     _ ≤ lam ^ 2 * ∫ x, ∑ i : ι, E x *
           (∫ y, (max (Z x - Z (Function.update x i y)) 0) ^ 2 ∂(P i)) ∂μ := by
         rw [integral_finsetSum _ fun i _ ↦ hterm_int i, Finset.mul_sum]
@@ -1130,7 +1146,7 @@ private theorem exists_selfBounding_unitJump_sharpness_witness :
     have h4e : (4 : ℝ) < Real.exp 2 := by
       calc (4 : ℝ) = 2 ^ 2 := by norm_num
         _ < (Real.exp 1) ^ 2 := by nlinarith
-        _ = Real.exp 2 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 2 := by rw [← Real.exp_natCast_mul]; norm_num
     rw [Real.exp_neg, show (1 / 4 : ℝ) = (4 : ℝ)⁻¹ by norm_num]
     exact inv_strictAnti₀ (by norm_num) h4e
   refine ⟨Z, Z_loo, measurable_of_finite Z, hZ_nn, hZ_le,

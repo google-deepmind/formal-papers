@@ -31,6 +31,11 @@ are self-adjoint idempotent projections.
   classes on `X →L[K] X` with unfolding equivalences, algebraic closure, and canonical coordinate
   projections (`isPadicProjection_inl_comp_fst`, `isPadicProjection_inr_comp_snd`,
   `isPadicProjection_single_comp_proj`, `isPadicProjection_singleCLM_comp_evalCLM`).
+
+## References
+
+* K. Mahesh Krishna, *p-adic Magic Contractions, p-adic von Neumann Inequality and p-adic
+  Sz.-Nagy Dilation*, arXiv:2209.12012 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

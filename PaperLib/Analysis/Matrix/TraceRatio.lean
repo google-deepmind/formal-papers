@@ -5,7 +5,8 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.Matrix.Spectrum
 
 import Mathlib.Algebra.Order.Star.Real
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.InnerProductSpace.KyFan
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
@@ -68,6 +69,9 @@ V^\top V = I_k\}$ inside `namespace Matrix`.
 * G. Ferrandi, I. V. Kravchenko, M. E. Hochstenbach, and M. R. Oliveira, *On the trace ratio
   method and Fisher's discriminant analysis for robust multigroup classification* (2022),
   Conjecture 1.
+* Giulia Ferrandi, Igor V. Kravchenko, Michiel E. Hochstenbach, M. Rosário Oliveira, *On the
+  trace ratio method and Fisher's discriminant analysis for robust multigroup classification*,
+  arXiv:2211.08120 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,7 +133,7 @@ private lemma filter_val_lt_eq_map_castLE {N k : ℕ} (hk : k ≤ N) :
     Finset.univ.filter (fun j : Fin N ↦ (j : ℕ) < k) = Finset.univ.map (Fin.castLEEmb hk) := by
   ext j
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, Fin.castLEEmb_apply]
-  exact ⟨fun hj ↦ ⟨⟨j.1, hj⟩, Fin.ext rfl⟩, fun ⟨i, hi⟩ ↦ by rw [← hi]; exact i.2⟩
+  exact ⟨fun hj ↦ ⟨⟨j.val, hj⟩, Fin.ext rfl⟩, fun ⟨i, hi⟩ ↦ by rw [← hi]; exact i.isLt⟩
 
 private noncomputable def topEigMat {n : Type*} [Fintype n] [DecidableEq n]
     {H : Matrix n n ℝ} (hH : H.IsHermitian) {k : ℕ} (hk : k ≤ Fintype.card n) :
@@ -154,21 +158,6 @@ private lemma topEigMat_mem_stiefel {n : Type*} [Fintype n] [DecidableEq n]
     simp only [Matrix.one_apply_eq, real_inner_self_eq_norm_sq, b.norm_eq_one, one_pow]
   · have hne : Fin.castLE hk i ≠ Fin.castLE hk j := fun h ↦ hij (Fin.castLE_injective hk h)
     rw [Matrix.one_apply_ne hij, b.orthonormal.2 hne]
-
-private lemma eigenvalues₀_neg_eq {n : Type*} [Fintype n] [DecidableEq n]
-    {H : Matrix n n ℝ} (hH : H.IsHermitian) (j : Fin (Fintype.card n)) :
-    hH.neg.eigenvalues₀ j = -hH.eigenvalues₀ j.rev := by
-  have hT := isSymmetric_toEuclideanLin_iff.mpr hH
-  let w := (hT.eigenvectorBasis finrank_euclideanSpace).reindex Fin.revPerm
-  let μ : Fin (Fintype.card n) → ℝ := fun r ↦ -hH.eigenvalues₀ r.rev
-  have hw : ∀ r, (-H).toEuclideanLin (w r) = μ r • w r := fun r ↦ by
-    simp only [w, OrthonormalBasis.reindex_apply, Fin.revPerm_symm, Fin.revPerm_apply,
-      map_neg, LinearMap.neg_apply, hT.apply_eigenvectorBasis finrank_euclideanSpace r.rev,
-      μ, IsHermitian.eigenvalues₀, RCLike.ofReal_real_eq_id, id_eq, neg_smul]
-  have heq := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
-    (isSymmetric_toEuclideanLin_iff.mpr hH.neg) finrank_euclideanSpace w
-    (fun _ _ hrs ↦ neg_le_neg (hH.eigenvalues₀_antitone (Fin.rev_le_rev.mpr hrs))) hw
-  simpa only [IsHermitian.eigenvalues₀, μ] using congrFun heq j
 
 end PrivateHelpers
 
@@ -407,16 +396,16 @@ $\sum_{i = 0}^{k - 1} \lambda_{|n| - k + i}(W) \le \mathrm{tr}(V^\top W V)$. -/
 theorem sum_eigenvalues₀_bottom_le_trace_transpose_mul [DecidableEq n] {W : Matrix n n ℝ}
     (hW : W.IsHermitian) {k : ℕ} (hk : k ≤ Fintype.card n) {V : Matrix n (Fin k) ℝ}
     (hV : V ∈ stiefelMatrixSet n (Fin k)) :
-    ∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.1, by omega⟩ ≤
+    ∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.val, by omega⟩ ≤
       (Vᵀ * W * V).trace := by
   have htop := trace_transpose_mul_le_sum_eigenvalues₀_top hW.neg hk hV
   have hlhs : (Vᵀ * (-W) * V).trace = -(Vᵀ * W * V).trace := by
     rw [Matrix.mul_neg, Matrix.neg_mul, trace_neg]
   have hrhs : ∑ i : Fin k, hW.neg.eigenvalues₀ (Fin.castLE hk i) =
-      -∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.1, by omega⟩ := by
+      -∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.val, by omega⟩ := by
     rw [← Finset.sum_neg_distrib]
     refine (Equiv.sum_comp Fin.revPerm _).symm.trans (Finset.sum_congr rfl fun i _ ↦ ?_)
-    rw [Fin.revPerm_apply, eigenvalues₀_neg_eq hW]
+    rw [Fin.revPerm_apply, hW.eigenvalues₀_neg]
     congr 2
     ext
     simp only [Fin.val_rev, Fin.val_castLE]
@@ -439,9 +428,9 @@ the sum of the $k$ smallest eigenvalues of $W$ is strictly positive. -/
 theorem sum_bottom_eigenvalues₀_pos_of_rank_ge [DecidableEq n] {W : Matrix n n ℝ}
     (hW : W.PosSemidef) {k : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ Fintype.card n)
     (hrank : Fintype.card n - k + 1 ≤ W.rank) :
-    0 < ∑ i : Fin k, hW.isHermitian.eigenvalues₀ ⟨Fintype.card n - k + i.1, by omega⟩ := by
+    0 < ∑ i : Fin k, hW.isHermitian.eigenvalues₀ ⟨Fintype.card n - k + i.val, by omega⟩ := by
   let i₀ : Fin k := ⟨0, Nat.lt_of_lt_of_le Nat.zero_lt_one hk1⟩
-  let j₀ : Fin (Fintype.card n) := ⟨Fintype.card n - k + i₀.1, by omega⟩
+  let j₀ : Fin (Fintype.card n) := ⟨Fintype.card n - k + i₀.val, by omega⟩
   have hj₀_pos : 0 < hW.isHermitian.eigenvalues₀ j₀ := by
     by_contra hle
     have hzero : hW.isHermitian.eigenvalues₀ j₀ = 0 :=
@@ -457,7 +446,7 @@ theorem sum_bottom_eigenvalues₀_pos_of_rank_ge [DecidableEq n] {W : Matrix n n
     omega
   exact lt_of_lt_of_le hj₀_pos
     (Finset.single_le_sum
-      (f := fun i : Fin k ↦ hW.isHermitian.eigenvalues₀ ⟨Fintype.card n - k + i.1, by omega⟩)
+      (f := fun i : Fin k ↦ hW.isHermitian.eigenvalues₀ ⟨Fintype.card n - k + i.val, by omega⟩)
       (fun i _ ↦ hW.eigenvalues₀_nonneg _) (Finset.mem_univ i₀))
 
 /-- If $W \succeq 0$ satisfies $1 \le k \le |n|$ and $\mathrm{rank}(W) \ge |n| - k + 1$, then
@@ -822,7 +811,7 @@ theorem isRayleighStiefelMax_eq_topEigenspace_of_gap [DecidableEq n] {H : Matrix
     rw [hV₀_apply x]
     refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ ?_
     have hμ : hH.eigenvalues₀ ⟨k - 1, by omega⟩ ≤ hH.eigenvalues₀ (Fin.castLE hk.le i) :=
-      hH.eigenvalues₀_antitone (Fin.mk_le_mk.mpr (by have := i.2; omega))
+      hH.eigenvalues₀_antitone (Fin.mk_le_mk.mpr (by have := i.isLt; omega))
     refine Submodule.mem_iSup_of_mem (hH.eigenvalues₀ (Fin.castLE hk.le i))
       (Submodule.mem_iSup_of_mem hμ ?_)
     rw [Module.End.mem_eigenspace_iff]

@@ -55,6 +55,11 @@ D. N. Lehmer, *Asymptotic evaluation of certain totient sums*, Amer. J. Math. 22
   `PythagoreanTriple.tsum_inv_two_mul_hyp_sq_lt_six_hundredths`,
   `PythagoreanTriple.tsum_inv_two_mul_hyp_sq_lt`,
   `PythagoreanTriple.sum_posPrimitiveBelow_inv_two_mul_hyp_sq_lt`.
+
+## References
+
+* Eyvindur A. Palsson, Edward Yu, *On Optimal Point Sets Determining Distinct Triangles*,
+  arXiv:2308.13107 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -567,10 +572,11 @@ private lemma hasSum_moebiusSqTerm : HasSum moebiusSqTerm (6 / Real.pi ^ 2) := b
     hf_norm.of_norm.hasSum.mul hg_norm.of_norm.hasSum
       (summable_mul_of_summable_norm hf_norm hg_norm)
   have hfib_val : ∀ n : ℕ,
-      (∑' z : (fun p : ℕ × ℕ ↦ p.1 * p.2) ⁻¹' {n}, moebiusSqTerm z.1.1 * g z.1.2) =
+      (∑' z : (fun p : ℕ × ℕ ↦ p.1 * p.2) ⁻¹' {n}, moebiusSqTerm z.val.1 * g z.val.2) =
         if n = 1 then 1 else 0 := fun n ↦ by
     rcases eq_or_ne n 0 with rfl | hn0
-    · have hz : ∀ z : (fun p : ℕ × ℕ ↦ p.1 * p.2) ⁻¹' {0}, moebiusSqTerm z.1.1 * g z.1.2 = 0 := by
+    · have hz : ∀ z : (fun p : ℕ × ℕ ↦ p.1 * p.2) ⁻¹' {0}, moebiusSqTerm z.val.1 * g z.val.2 =
+      0 := by
         rintro ⟨⟨a, b⟩, hab⟩
         rcases mul_eq_zero.mp (mem_singleton_iff.mp hab) with rfl | rfl <;>
           simp [moebiusSqTerm, g]
@@ -579,8 +585,9 @@ private lemma hasSum_moebiusSqTerm : HasSum moebiusSqTerm (6 / Real.pi ^ 2) := b
           (fun p : ℕ × ℕ ↦ p.1 * p.2) ⁻¹' {n} := by
         ext p; simp [Nat.mem_divisorsAntidiagonal, hn0]
       let e : (n.divisorsAntidiagonal : Set (ℕ × ℕ)) ≃ ((fun p : ℕ × ℕ ↦ p.1 * p.2) ⁻¹' {n}) :=
-        ⟨fun z ↦ ⟨z.1, hbij ▸ z.2⟩, fun z ↦ ⟨z.1, hbij.symm ▸ z.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-      have htsum : (∑' z : (fun p : ℕ × ℕ ↦ p.1 * p.2) ⁻¹' {n}, moebiusSqTerm z.1.1 * g z.1.2) =
+        ⟨fun z ↦ ⟨z.val, hbij ▸ z.property⟩, fun z ↦ ⟨z.val, hbij.symm ▸ z.property⟩, fun _ ↦ rfl,
+          fun _ ↦ rfl⟩
+      have htsum : (∑' z : (fun p : ℕ × ℕ ↦ p.1 * p.2) ⁻¹' {n}, moebiusSqTerm z.val.1 * g z.val.2) =
           ∑ p ∈ n.divisorsAntidiagonal, moebiusSqTerm p.1 * g p.2 := by
         rw [← Finset.tsum_subtype' n.divisorsAntidiagonal
           (fun p : ℕ × ℕ ↦ moebiusSqTerm p.1 * g p.2)]
@@ -811,15 +818,18 @@ private abbrev EuclidPair : Type := {p : ℕ × ℕ // IsEuclidPair p}
 
 private noncomputable def euclidSumEquiv : EuclidPair ⊕ EuclidPair ≃ PosPrimitiveTriple := by
   refine Equiv.ofBijective (Sum.elim
-    (fun p ↦ ⟨euclidOddTriple p.1, isPosPrimitive_euclid_odd_left (by exact_mod_cast p.2.1)
-      (by exact_mod_cast p.2.2.1) p.2.2.2.1 (by exact_mod_cast p.2.2.2.2)⟩)
-    (fun p ↦ ⟨euclidEvenTriple p.1, isPosPrimitive_euclid_even_left (by exact_mod_cast p.2.1)
-      (by exact_mod_cast p.2.2.1) p.2.2.2.1 (by exact_mod_cast p.2.2.2.2)⟩)) ⟨?_, ?_⟩
+    (fun p ↦ ⟨euclidOddTriple p.val, isPosPrimitive_euclid_odd_left (by exact_mod_cast p.property.1)
+      (by exact_mod_cast p.property.2.1) p.property.2.2.1 (by exact_mod_cast p.property.2.2.2)⟩)
+    (fun p ↦ ⟨euclidEvenTriple p.val,
+      isPosPrimitive_euclid_even_left (by exact_mod_cast p.property.1)
+      (by exact_mod_cast p.property.2.1) p.property.2.2.1 (by exact_mod_cast p.property.2.2.2)⟩))
+        ⟨?_, ?_⟩
   · rintro (p₁ | p₁) (p₂ | p₂) h
     · exact congrArg Sum.inl (Subtype.ext (euclidOddTriple_injective (congrArg Subtype.val h)))
-    · exact False.elim (euclidOddTriple_ne_euclidEvenTriple p₁.2.2.2.2 (congrArg Subtype.val h))
+    · exact False.elim (euclidOddTriple_ne_euclidEvenTriple p₁.property.2.2.2
+        (congrArg Subtype.val h))
     · exact False.elim
-        (euclidOddTriple_ne_euclidEvenTriple p₂.2.2.2.2 (congrArg Subtype.val h).symm)
+        (euclidOddTriple_ne_euclidEvenTriple p₂.property.2.2.2 (congrArg Subtype.val h).symm)
     · exact congrArg Sum.inr (Subtype.ext (euclidEvenTriple_injective (congrArg Subtype.val h)))
   · rintro ⟨⟨x, y, z⟩, hp⟩
     obtain ⟨m, n, hn, hnm, hcop, hpar, hxy, rfl⟩ := isPosPrimitive_iff_euclid.mp hp
@@ -856,26 +866,26 @@ private lemma hasSum_rowSum :
       simp [euclidWeight, hnot]
 
 private lemma euclidSumEquiv_hyp_inl (p : EuclidPair) :
-    (euclidSumEquiv (Sum.inl p)).1.2.2 = (p.1.1 : ℤ) ^ 2 + (p.1.2 : ℤ) ^ 2 :=
+    (euclidSumEquiv (Sum.inl p)).val.2.2 = (p.val.1 : ℤ) ^ 2 + (p.val.2 : ℤ) ^ 2 :=
   rfl
 
 private lemma euclidSumEquiv_hyp_inr (p : EuclidPair) :
-    (euclidSumEquiv (Sum.inr p)).1.2.2 = (p.1.1 : ℤ) ^ 2 + (p.1.2 : ℤ) ^ 2 :=
+    (euclidSumEquiv (Sum.inr p)).val.2.2 = (p.val.1 : ℤ) ^ 2 + (p.val.2 : ℤ) ^ 2 :=
   rfl
 
 private lemma hasSum_inv_two_mul_hyp_sq :
-    HasSum (fun t : PosPrimitiveTriple ↦ (1 : ℝ) / (2 * (t.1.2.2 : ℝ) ^ 2))
+    HasSum (fun t : PosPrimitiveTriple ↦ (1 : ℝ) / (2 * (t.val.2.2 : ℝ) ^ 2))
       (∑' m : ℕ, ∑ n ∈ Finset.range m, euclidWeight (m, n)) := by
   rw [← euclidSumEquiv.hasSum_iff]
-  have hsub : HasSum (fun p : EuclidPair ↦ euclidWeight p.1)
+  have hsub : HasSum (fun p : EuclidPair ↦ euclidWeight p.val)
       (∑' p : ℕ × ℕ, euclidWeight p) := by
     refine (hasSum_subtype_iff_indicator (s := {p : ℕ × ℕ | IsEuclidPair p})
       (f := euclidWeight)).mpr ?_
     exact summable_euclidWeight.hasSum.congr_fun fun p ↦ by
       dsimp [Set.indicator, euclidWeight]; split_ifs <;> rfl
   have hhalf := hsub.mul_left (1 / 2 : ℝ)
-  have hsum := HasSum.sum (f := Sum.elim (fun p : EuclidPair ↦ (1 / 2 : ℝ) * euclidWeight p.1)
-    (fun p : EuclidPair ↦ (1 / 2 : ℝ) * euclidWeight p.1)) hhalf hhalf
+  have hsum := HasSum.sum (f := Sum.elim (fun p : EuclidPair ↦ (1 / 2 : ℝ) * euclidWeight p.val)
+    (fun p : EuclidPair ↦ (1 / 2 : ℝ) * euclidWeight p.val)) hhalf hhalf
   have htot : (1 / 2 : ℝ) * (∑' p : ℕ × ℕ, euclidWeight p) +
       (1 / 2 : ℝ) * (∑' p : ℕ × ℕ, euclidWeight p) =
       ∑' m : ℕ, ∑ n ∈ Finset.range m, euclidWeight (m, n) := by
@@ -884,30 +894,30 @@ private lemma hasSum_inv_two_mul_hyp_sq :
   refine hsum.congr_fun ?_
   rintro (p | p)
   · dsimp only [Function.comp_apply, Sum.elim_inl, euclidWeight]
-    rw [euclidSumEquiv_hyp_inl, ite_eq_left p.2, one_div_mul_one_div]
+    rw [euclidSumEquiv_hyp_inl, ite_eq_left p.property, one_div_mul_one_div]
     push_cast; rfl
   · dsimp only [Function.comp_apply, Sum.elim_inr, euclidWeight]
-    rw [euclidSumEquiv_hyp_inr, ite_eq_left p.2, one_div_mul_one_div]
+    rw [euclidSumEquiv_hyp_inr, ite_eq_left p.property, one_div_mul_one_div]
     push_cast; rfl
 
 /-- The inverse-square hypotenuse series `∑' t, 1 / (2 * r(t) ^ 2)` over all positive primitive
 Pythagorean triples is summable. -/
 theorem summable_inv_two_mul_hyp_sq :
-    Summable (fun t : PosPrimitiveTriple ↦ (1 : ℝ) / (2 * (t.1.2.2 : ℝ) ^ 2)) :=
+    Summable (fun t : PosPrimitiveTriple ↦ (1 : ℝ) / (2 * (t.val.2.2 : ℝ) ^ 2)) :=
   hasSum_inv_two_mul_hyp_sq.summable
 
 /-- The inverse-square hypotenuse series `∑' t, 1 / r(t) ^ 2` over all positive primitive
 Pythagorean triples is summable. -/
 theorem summable_inv_hyp_sq :
-    Summable (fun t : PosPrimitiveTriple ↦ (1 : ℝ) / (t.1.2.2 : ℝ) ^ 2) :=
+    Summable (fun t : PosPrimitiveTriple ↦ (1 : ℝ) / (t.val.2.2 : ℝ) ^ 2) :=
   ((hasSum_inv_two_mul_hyp_sq.mul_left (2 : ℝ)).congr_fun fun _ ↦ by
     rw [← one_div_mul_one_div]; ring).summable
 
 /-- The inverse-square hypotenuse sum equals twice the normalized series
 `∑' t, 1 / (2 * r(t) ^ 2)`. -/
 theorem tsum_inv_hyp_sq_eq_two_mul :
-    (∑' t : PosPrimitiveTriple, (1 : ℝ) / (t.1.2.2 : ℝ) ^ 2) =
-      2 * ∑' t : PosPrimitiveTriple, (1 : ℝ) / (2 * (t.1.2.2 : ℝ) ^ 2) := by
+    (∑' t : PosPrimitiveTriple, (1 : ℝ) / (t.val.2.2 : ℝ) ^ 2) =
+      2 * ∑' t : PosPrimitiveTriple, (1 : ℝ) / (2 * (t.val.2.2 : ℝ) ^ 2) := by
   rw [← tsum_mul_left]
   exact tsum_congr fun _ ↦ by rw [← one_div_mul_one_div]; ring
 
@@ -915,12 +925,13 @@ theorem tsum_inv_hyp_sq_eq_two_mul :
 the full series over `PosPrimitiveTriple`. -/
 theorem sum_posPrimitiveBelow_inv_two_mul_hyp_sq_le_tsum (K : ℕ) :
     (∑ t ∈ posPrimitiveBelow K, (1 : ℝ) / (2 * (t.2.2 : ℝ) ^ 2)) ≤
-      ∑' t : PosPrimitiveTriple, (1 : ℝ) / (2 * (t.1.2.2 : ℝ) ^ 2) := by
+      ∑' t : PosPrimitiveTriple, (1 : ℝ) / (2 * (t.val.2.2 : ℝ) ^ 2) := by
   let emb : {t // t ∈ posPrimitiveBelow K} ↪ PosPrimitiveTriple :=
-    ⟨fun x ↦ ⟨x.1, (mem_posPrimitiveBelow.mp x.2).1⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+    ⟨fun x ↦ ⟨x.val, (mem_posPrimitiveBelow.mp x.property).1⟩,
+      fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
   rw [← Finset.sum_attach (posPrimitiveBelow K)]
-  have hmap : ∑ x ∈ (posPrimitiveBelow K).attach, (1 : ℝ) / (2 * (x.1.2.2 : ℝ) ^ 2) =
-      ∑ t ∈ (posPrimitiveBelow K).attach.map emb, (1 : ℝ) / (2 * (t.1.2.2 : ℝ) ^ 2) := by
+  have hmap : ∑ x ∈ (posPrimitiveBelow K).attach, (1 : ℝ) / (2 * (x.val.2.2 : ℝ) ^ 2) =
+      ∑ t ∈ (posPrimitiveBelow K).attach.map emb, (1 : ℝ) / (2 * (t.val.2.2 : ℝ) ^ 2) := by
     rw [Finset.sum_map]; rfl
   rw [hmap]
   exact summable_inv_two_mul_hyp_sq.sum_le_tsum _ fun _ _ ↦ by positivity
@@ -938,7 +949,7 @@ private lemma sum_range_seven_rowSum_bounds :
 /-- Lower bound on the inverse-square hypotenuse series over positive primitive Pythagorean
 triples: summing the eight Euclid pairs with `m ≤ 6` already exceeds `0.0537`. -/
 theorem tsum_inv_two_mul_hyp_sq_gt :
-    (0.0537 : ℝ) < ∑' t : PosPrimitiveTriple, (1 : ℝ) / (2 * (t.1.2.2 : ℝ) ^ 2) := by
+    (0.0537 : ℝ) < ∑' t : PosPrimitiveTriple, (1 : ℝ) / (2 * (t.val.2.2 : ℝ) ^ 2) := by
   rw [hasSum_inv_two_mul_hyp_sq.tsum_eq]
   exact sum_range_seven_rowSum_bounds.1.trans_le
     (hasSum_rowSum.summable.sum_le_tsum (Finset.range 7) fun _ _ ↦
@@ -1000,7 +1011,7 @@ private lemma rowSum_le_telescope {m : ℕ} (hm : 7 ≤ m) :
 /-- Sharp upper bound `< 0.06` on the inverse-square hypotenuse series over positive primitive
 Pythagorean triples. -/
 theorem tsum_inv_two_mul_hyp_sq_lt_six_hundredths :
-    (∑' t : PosPrimitiveTriple, (1 : ℝ) / (2 * (t.1.2.2 : ℝ) ^ 2)) < 0.06 := by
+    (∑' t : PosPrimitiveTriple, (1 : ℝ) / (2 * (t.val.2.2 : ℝ) ^ 2)) < 0.06 := by
   rw [hasSum_inv_two_mul_hyp_sq.tsum_eq, ← hasSum_rowSum.summable.sum_add_tsum_nat_add 7]
   let tele : ℕ → ℝ := fun k ↦
     (1 / 4 : ℝ) * (1 / (((k + 6 : ℕ) : ℝ) * ((k + 7 : ℕ) : ℝ)) -
@@ -1046,7 +1057,7 @@ theorem tsum_inv_two_mul_hyp_sq_lt_six_hundredths :
 /-- Bound `< 0.0633` on the inverse-square hypotenuse series over positive primitive Pythagorean
 triples. -/
 theorem tsum_inv_two_mul_hyp_sq_lt :
-    (∑' t : PosPrimitiveTriple, (1 : ℝ) / (2 * (t.1.2.2 : ℝ) ^ 2)) < 0.0633 :=
+    (∑' t : PosPrimitiveTriple, (1 : ℝ) / (2 * (t.val.2.2 : ℝ) ^ 2)) < 0.0633 :=
   tsum_inv_two_mul_hyp_sq_lt_six_hundredths.trans (by norm_num)
 
 /-- Uniform `< 0.0633` upper bound on every finite partial sum over `posPrimitiveBelow K`. -/

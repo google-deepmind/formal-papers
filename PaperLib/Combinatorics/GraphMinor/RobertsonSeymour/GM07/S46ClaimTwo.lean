@@ -81,7 +81,7 @@ of the disc in a connected set. -/
     (hpO : p ∈ O) : ∃ W : Set S, IsOpen W ∧ p ∈ W ∧ W ⊆ O ∧ IsPreconnected (W ∩ discInt Z) := by
   obtain ⟨e⟩ := hZ
   obtain ⟨Ws, hWs, hpWs, hWsO, hconn⟩ := closed_disc_connected_approach e ⟨p, hp⟩
-      (Subtype.val ⁻¹' O) (hO.preimage continuous_subtype_val) hpO
+      (Subtype.val ⁻¹' O) (hO.preimage continuous_subtypeVal) hpO
   obtain ⟨O', hO', hWs'⟩ := isOpen_induced_iff.mp hWs
   refine ⟨O' ∩ O, hO'.inter hO, ⟨?_, hpO⟩, inter_subset_right, ?_⟩
   · have : (⟨p, hp⟩ : Z) ∈ Subtype.val ⁻¹' O' := hWs' ▸ hpWs
@@ -93,13 +93,13 @@ of the disc in a connected set. -/
       rw [← hWs']
       exact hz1
     · rintro _ ⟨w, ⟨hw, hwb⟩, rfl⟩
-      refine ⟨⟨?_, hWsO hw⟩, w.2, ?_⟩
+      refine ⟨⟨?_, hWsO hw⟩, w.property, ?_⟩
       · have : w ∈ Subtype.val ⁻¹' O' := hWs' ▸ hw
         exact this
       · rintro ⟨w', hw', he⟩
         exact hwb (Subtype.ext he ▸ hw')
   rw [heq]
-  exact hconn.image _ continuous_subtype_val.continuousOn
+  exact hconn.image _ continuous_subtypeVal.continuousOn
 
 /-- **Claim (2) of VII (4.6)**, page 229, in general form. A continuous map with finite fibres
 between surfaces that is one to one on the

@@ -92,20 +92,20 @@ theorem extend_apply_of_mem (f : SmoothMap Ω F) {x : E} (hx : x ∈ Ω) :
     f.extend x = f ⟨x, hx⟩ :=
   Subtype.val_injective.extend_apply f.toFun (0 : E → F) ⟨x, hx⟩
 
-theorem extend_coe (f : SmoothMap Ω F) (x : Ω) : f.extend x.1 = f x :=
-  f.extend_apply_of_mem x.2
+theorem extend_coe (f : SmoothMap Ω F) (x : Ω) : f.extend x.val = f x :=
+  f.extend_apply_of_mem x.property
 
 @[simp, grind =]
 theorem extend_apply_of_notMem (f : SmoothMap Ω F) {x : E} (hx : x ∉ Ω) :
     f.extend x = 0 := by
   refine Function.extend_apply' f.toFun (0 : E → F) x ?_
   rintro ⟨y, rfl⟩
-  exact hx y.2
+  exact hx y.property
 
 /-- If `u : Ω → F` agrees on `Ω` with a `C^∞` ambient function `g : E → F`, then the zero-extension
 of `u` is `C^∞` on `Ω`. -/
 theorem contDiffOn_extend_of_eqOn {u : Ω → F} {g : E → F} (hg : ContDiffOn ℝ ∞ g Ω)
-    (h : ∀ x : Ω, u x = g x.1) :
+    (h : ∀ x : Ω, u x = g x.val) :
     ContDiffOn ℝ ∞ (Function.extend Subtype.val u (0 : E → F)) Ω :=
   hg.congr fun x hx ↦ by rw [Subtype.val_injective.extend_apply u (0 : E → F) ⟨x, hx⟩, h ⟨x, hx⟩]
 
@@ -121,8 +121,8 @@ theorem contDiffAt_extend (f : SmoothMap Ω F) {x : E} (hx : x ∈ Ω) :
 /-- Every smooth map `f : SmoothMap Ω F` is continuous on `Ω`. -/
 @[continuity, fun_prop]
 protected theorem continuous (f : SmoothMap Ω F) : Continuous f := by
-  have hcont : Continuous (fun x : Ω ↦ f.extend x.1) :=
-    f.contDiffOn_extend.continuousOn.comp_continuous continuous_subtype_val (fun x ↦ x.2)
+  have hcont : Continuous (fun x : Ω ↦ f.extend x.val) :=
+    f.contDiffOn_extend.continuousOn.comp_continuous continuous_subtypeVal (fun x ↦ x.property)
   exact hcont.congr fun x ↦ f.extend_coe x
 
 /-- `ContinuousMapClass` instance for `SmoothMap Ω F`. -/
@@ -139,7 +139,7 @@ theorem iteratedFDerivWithin_extend_eq_iteratedFDeriv (f : SmoothMap Ω F) (n : 
 /-- If an ambient map `g : E → F` agrees with `f : SmoothMap Ω F` on `Ω`, then their iterated
 Fréchet derivatives within `Ω` agree at every point of `Ω`. -/
 theorem iteratedFDerivWithin_extend_eq_of_eqOn (f : SmoothMap Ω F) {g : E → F}
-    (hg : ∀ x : Ω, g x.1 = f x) (n : ℕ) {x : E} (hx : x ∈ Ω) :
+    (hg : ∀ x : Ω, g x.val = f x) (n : ℕ) {x : E} (hx : x ∈ Ω) :
     iteratedFDerivWithin ℝ n f.extend Ω x = iteratedFDerivWithin ℝ n g Ω x :=
   iteratedFDerivWithin_congr (fun y hy ↦ by rw [f.extend_apply_of_mem hy, hg ⟨y, hy⟩]) hx n
 
@@ -152,7 +152,7 @@ theorem fderivWithin_extend_eq_fderiv (f : SmoothMap Ω F) {x : E} (hx : x ∈ �
 /-- If an ambient map `g : E → F` agrees with `f : SmoothMap Ω F` on `Ω`, then their Fréchet
 derivatives within `Ω` agree at every point of `Ω`. -/
 theorem fderivWithin_extend_eq_of_eqOn (f : SmoothMap Ω F) {g : E → F}
-    (hg : ∀ x : Ω, g x.1 = f x) {x : E} (hx : x ∈ Ω) :
+    (hg : ∀ x : Ω, g x.val = f x) {x : E} (hx : x ∈ Ω) :
     fderivWithin ℝ f.extend Ω x = fderivWithin ℝ g Ω x :=
   fderivWithin_congr (fun y hy ↦ by rw [f.extend_apply_of_mem hy, hg ⟨y, hy⟩])
     (by rw [f.extend_apply_of_mem hx, hg ⟨x, hx⟩])
@@ -161,12 +161,12 @@ theorem fderivWithin_extend_eq_of_eqOn (f : SmoothMap Ω F) {g : E → F}
 
 /-- Construct a `SmoothMap Ω F` from an ambient function `g : E → F` that is `C^∞` on `Ω`. -/
 def ofContDiffOn (g : E → F) (hg : ContDiffOn ℝ ∞ g Ω) : SmoothMap Ω F where
-  toFun x := g x.1
+  toFun x := g x.val
   contDiffOn' := contDiffOn_extend_of_eqOn hg fun _ ↦ rfl
 
 @[simp, grind =]
 theorem ofContDiffOn_apply (g : E → F) (hg : ContDiffOn ℝ ∞ g Ω) (x : Ω) :
-    ofContDiffOn g hg x = g x.1 :=
+    ofContDiffOn g hg x = g x.val :=
   rfl
 
 /-- The zero-extension of `ofContDiffOn g hg` agrees with `g` on `Ω`. -/
@@ -180,7 +180,7 @@ def ofContDiff (g : E → F) (hg : ContDiff ℝ ∞ g) : SmoothMap Ω F :=
 
 @[simp, grind =]
 theorem ofContDiff_apply (g : E → F) (hg : ContDiff ℝ ∞ g) (x : Ω) :
-    ofContDiff g hg x = g x.1 :=
+    ofContDiff g hg x = g x.val :=
   rfl
 
 /-- The constant smooth map on `Ω` with value `c : F`. -/
@@ -360,20 +360,20 @@ section Seminorms
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens E}
 
 private theorem bddAbove_norm_iteratedFDerivWithin (K : Compacts Ω) (n : ℕ) (f : SmoothMap Ω F) :
-    BddAbove ((fun x : K ↦ ‖iteratedFDerivWithin ℝ n f.extend Ω x.1.1‖) '' Set.univ) := by
+    BddAbove ((fun x : K ↦ ‖iteratedFDerivWithin ℝ n f.extend Ω x.val.val‖) '' Set.univ) := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp K.isCompact
-  have hcont : Continuous (fun x : K ↦ ‖iteratedFDerivWithin ℝ n f.extend Ω x.1.1‖) :=
+  have hcont : Continuous (fun x : K ↦ ‖iteratedFDerivWithin ℝ n f.extend Ω x.val.val‖) :=
     ((f.contDiffOn_extend.continuousOn_iteratedFDerivWithin
       (mod_cast le_top) Ω.isOpen.uniqueDiffOn).norm).comp_continuous
-      (continuous_subtype_val.comp continuous_subtype_val) (fun x ↦ x.1.2)
+      (continuous_subtypeVal.comp continuous_subtypeVal) (fun x ↦ x.val.property)
   exact (isCompact_univ.image hcont).bddAbove
 
 private def seminormAux (K : Compacts Ω) (n : ℕ) (f : SmoothMap Ω F) : ℝ :=
-  sSup ((fun x : K ↦ ‖iteratedFDerivWithin ℝ n f.extend Ω x.1.1‖) '' Set.univ)
+  sSup ((fun x : K ↦ ‖iteratedFDerivWithin ℝ n f.extend Ω x.val.val‖) '' Set.univ)
 
 private theorem image_eq_empty_of_not_nonempty {K : Compacts Ω} (hK : ¬ (K : Set Ω).Nonempty)
     (n : ℕ) (f : SmoothMap Ω F) :
-    ((fun x : K ↦ ‖iteratedFDerivWithin ℝ n f.extend Ω x.1.1‖) '' Set.univ) = ∅ := by
+    ((fun x : K ↦ ‖iteratedFDerivWithin ℝ n f.extend Ω x.val.val‖) '' Set.univ) = ∅ := by
   ext r
   simp only [mem_image, mem_univ, true_and, mem_empty_iff_false, iff_false, not_exists]
   intro ⟨x, hx⟩
@@ -388,11 +388,11 @@ private theorem seminormAux_nonneg (K : Compacts Ω) (n : ℕ) (f : SmoothMap Ω
   · simp [seminormAux, image_eq_empty_of_not_nonempty hK n f]
 
 private theorem le_seminormAux (K : Compacts Ω) (n : ℕ) (f : SmoothMap Ω F) {x : Ω} (hx : x ∈ K) :
-    ‖iteratedFDerivWithin ℝ n f.extend Ω x.1‖ ≤ seminormAux K n f :=
+    ‖iteratedFDerivWithin ℝ n f.extend Ω x.val‖ ≤ seminormAux K n f :=
   le_csSup (bddAbove_norm_iteratedFDerivWithin K n f) ⟨⟨x, hx⟩, Set.mem_univ _, rfl⟩
 
 private theorem seminormAux_le_bound (K : Compacts Ω) (n : ℕ) (f : SmoothMap Ω F) {M : ℝ}
-    (hM0 : 0 ≤ M) (hM : ∀ x ∈ K, ‖iteratedFDerivWithin ℝ n f.extend Ω x.1‖ ≤ M) :
+    (hM0 : 0 ≤ M) (hM : ∀ x ∈ K, ‖iteratedFDerivWithin ℝ n f.extend Ω x.val‖ ≤ M) :
     seminormAux K n f ≤ M := by
   by_cases hK : (K : Set Ω).Nonempty
   · obtain ⟨x₀, hx₀⟩ := hK
@@ -405,7 +405,7 @@ private theorem seminormAux_zero (K : Compacts Ω) (n : ℕ) :
     seminormAux K n (0 : SmoothMap Ω F) = 0 := by
   refine le_antisymm (seminormAux_le_bound K n 0 le_rfl fun x _ ↦ ?_) (seminormAux_nonneg K n 0)
   rw [extend_zero]
-  change ‖iteratedFDerivWithin ℝ n (fun _ : E ↦ (0 : F)) Ω x.1‖ ≤ 0
+  change ‖iteratedFDerivWithin ℝ n (fun _ : E ↦ (0 : F)) Ω x.val‖ ≤ 0
   cases n with
   | zero => simp
   | succ n => simp
@@ -414,11 +414,11 @@ private theorem seminormAux_add_le (K : Compacts Ω) (n : ℕ) (f g : SmoothMap 
     seminormAux K n (f + g) ≤ seminormAux K n f + seminormAux K n g := by
   refine seminormAux_le_bound K n (f + g)
     (add_nonneg (seminormAux_nonneg K n f) (seminormAux_nonneg K n g)) fun x hx ↦ ?_
-  have hf : ContDiffWithinAt ℝ n f.extend Ω x.1 :=
-    (f.contDiffOn_extend.of_le (mod_cast le_top)).contDiffWithinAt x.2
-  have hg : ContDiffWithinAt ℝ n g.extend Ω x.1 :=
-    (g.contDiffOn_extend.of_le (mod_cast le_top)).contDiffWithinAt x.2
-  rw [extend_add, iteratedFDerivWithin_add_apply hf hg Ω.isOpen.uniqueDiffOn x.2]
+  have hf : ContDiffWithinAt ℝ n f.extend Ω x.val :=
+    (f.contDiffOn_extend.of_le (mod_cast le_top)).contDiffWithinAt x.property
+  have hg : ContDiffWithinAt ℝ n g.extend Ω x.val :=
+    (g.contDiffOn_extend.of_le (mod_cast le_top)).contDiffWithinAt x.property
+  rw [extend_add, iteratedFDerivWithin_add_apply hf hg Ω.isOpen.uniqueDiffOn x.property]
   exact (norm_add_le _ _).trans (add_le_add (le_seminormAux K n f hx) (le_seminormAux K n g hx))
 
 variable (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
@@ -427,9 +427,10 @@ private theorem seminormAux_smul_le (K : Compacts Ω) (n : ℕ) (c : 𝕜) (f : 
     seminormAux K n (c • f) ≤ ‖c‖ * seminormAux K n f := by
   refine seminormAux_le_bound K n (c • f)
     (mul_nonneg (norm_nonneg c) (seminormAux_nonneg K n f)) fun x hx ↦ ?_
-  have hf : ContDiffWithinAt ℝ n f.extend Ω x.1 :=
-    (f.contDiffOn_extend.of_le (mod_cast le_top)).contDiffWithinAt x.2
-  rw [extend_smul, iteratedFDerivWithin_const_smul_apply hf Ω.isOpen.uniqueDiffOn x.2, norm_smul]
+  have hf : ContDiffWithinAt ℝ n f.extend Ω x.val :=
+    (f.contDiffOn_extend.of_le (mod_cast le_top)).contDiffWithinAt x.property
+  rw [extend_smul, iteratedFDerivWithin_const_smul_apply hf Ω.isOpen.uniqueDiffOn x.property,
+    norm_smul]
   exact mul_le_mul_of_nonneg_left (le_seminormAux K n f hx) (norm_nonneg c)
 
 /-- The compact-open `C^∞` seminorm `p_{K, n}(f) = sup_{x ∈ K} ‖D^n f(x)‖` on `SmoothMap Ω F`
@@ -441,18 +442,18 @@ def seminorm (K : Compacts Ω) (n : ℕ) : Seminorm 𝕜 (SmoothMap Ω F) :=
 
 theorem seminorm_def (K : Compacts Ω) (n : ℕ) (f : SmoothMap Ω F) :
     SmoothMap.seminorm 𝕜 K n f =
-      sSup ((fun x : K ↦ ‖iteratedFDerivWithin ℝ n f.extend Ω x.1.1‖) '' Set.univ) := by
+      sSup ((fun x : K ↦ ‖iteratedFDerivWithin ℝ n f.extend Ω x.val.val‖) '' Set.univ) := by
   rfl
 
 /-- Every point `x ∈ K` has its `n`-th iterated derivative norm bounded by `seminorm 𝕜 K n f`. -/
 theorem le_seminorm (K : Compacts Ω) (n : ℕ) (f : SmoothMap Ω F) {x : Ω} (hx : x ∈ K) :
-    ‖iteratedFDerivWithin ℝ n f.extend Ω x.1‖ ≤ SmoothMap.seminorm 𝕜 K n f :=
+    ‖iteratedFDerivWithin ℝ n f.extend Ω x.val‖ ≤ SmoothMap.seminorm 𝕜 K n f :=
   le_seminormAux K n f hx
 
 /-- If `M ≥ 0` bounds `‖D^n f(x)‖` for all `x ∈ K`, then `seminorm 𝕜 K n f ≤ M`. The nonnegativity
 hypothesis `0 ≤ M` guards the empty compact set `K = ⊥`. -/
 theorem seminorm_le_bound (K : Compacts Ω) (n : ℕ) (f : SmoothMap Ω F) {M : ℝ} (hM0 : 0 ≤ M)
-    (hM : ∀ x ∈ K, ‖iteratedFDerivWithin ℝ n f.extend Ω x.1‖ ≤ M) :
+    (hM : ∀ x ∈ K, ‖iteratedFDerivWithin ℝ n f.extend Ω x.val‖ ≤ M) :
     SmoothMap.seminorm 𝕜 K n f ≤ M :=
   seminormAux_le_bound K n f hM0 hM
 
@@ -555,7 +556,7 @@ theorem continuous_of_seminorm_bound (𝕜 : Type*) [NormedField 𝕜] [NormedSp
     [TopologicalSpace G] {p : SeminormFamily 𝕜 G ι} (hp : WithSeminorms p)
     (L : G →ₗ[𝕜] SmoothMap Ω F)
     (hbound : ∀ (K : Compacts Ω) (n : ℕ), ∃ (s : Finset ι) (C : ℝ), 0 ≤ C ∧
-      ∀ g : G, ∀ x ∈ K, ‖iteratedFDerivWithin ℝ n (L g).extend Ω x.1‖ ≤ C * (s.sup p) g) :
+      ∀ g : G, ∀ x ∈ K, ‖iteratedFDerivWithin ℝ n (L g).extend Ω x.val‖ ≤ C * (s.sup p) g) :
     Continuous L := by
   refine WithSeminorms.continuous_of_isBounded hp
     (withSeminorms_seminormFamily (Ω := Ω) (F := F) 𝕜) L fun ⟨K, n⟩ ↦ ?_
@@ -577,7 +578,7 @@ theorem continuous_linearMap_of_seminorm_bound (𝕜 : Type*) [NormedField 𝕜]
     (hbound : ∀ (K : Compacts Ω₂) (n : ℕ),
       ∃ (s : Finset (Compacts Ω₁ × ℕ)) (C : ℝ), 0 ≤ C ∧
         ∀ f : SmoothMap Ω₁ F₁, ∀ x ∈ K,
-          ‖iteratedFDerivWithin ℝ n (L f).extend Ω₂ x.1‖ ≤
+          ‖iteratedFDerivWithin ℝ n (L f).extend Ω₂ x.val‖ ≤
             C * (s.sup (SmoothMap.seminormFamily 𝕜 Ω₁ F₁)) f) :
     Continuous L :=
   continuous_of_seminorm_bound 𝕜 (withSeminorms_seminormFamily (Ω := Ω₁) (F := F₁) 𝕜) L hbound
@@ -601,29 +602,29 @@ def restrictCLM {Ω₁ Ω₂ : Opens E} (h : Ω₁ ≤ Ω₂) :
     cont := by
       refine continuous_linearMap_of_seminorm_bound 𝕜 L fun K n ↦ ?_
       have hcont_inc : Continuous (Set.inclusion h : Ω₁ → Ω₂) :=
-        continuous_subtype_val.subtype_mk (fun x ↦ h x.2)
+        continuous_subtypeVal.subtype_mk (fun x ↦ h x.property)
       let K₂ : Compacts Ω₂ := K.map (Set.inclusion h) hcont_inc
       refine ⟨{(K₂, n)}, 1, zero_le_one, fun f x hx ↦ ?_⟩
       simp only [Finset.sup_singleton, seminormFamily_apply, one_mul]
-      have heq : iteratedFDerivWithin ℝ n (L f).extend Ω₁ x.1 =
-          iteratedFDerivWithin ℝ n f.extend Ω₂ x.1 := by
+      have heq : iteratedFDerivWithin ℝ n (L f).extend Ω₁ x.val =
+          iteratedFDerivWithin ℝ n f.extend Ω₂ x.val := by
         calc
-          iteratedFDerivWithin ℝ n (L f).extend Ω₁ x.1
-              = iteratedFDerivWithin ℝ n f.extend Ω₁ x.1 := by
-                refine iteratedFDerivWithin_extend_eq_of_eqOn (L f) (fun y ↦ ?_) n x.2
-                simp [L, ofContDiffOn_apply, extend_apply_of_mem _ (h y.2)]
-          _ = iteratedFDeriv ℝ n f.extend x.1 :=
-                iteratedFDerivWithin_of_isOpen n Ω₁.isOpen x.2
-          _ = iteratedFDerivWithin ℝ n f.extend Ω₂ x.1 :=
-                (iteratedFDerivWithin_of_isOpen n Ω₂.isOpen (h x.2)).symm
+          iteratedFDerivWithin ℝ n (L f).extend Ω₁ x.val
+              = iteratedFDerivWithin ℝ n f.extend Ω₁ x.val := by
+                refine iteratedFDerivWithin_extend_eq_of_eqOn (L f) (fun y ↦ ?_) n x.property
+                simp [L, ofContDiffOn_apply, extend_apply_of_mem _ (h y.property)]
+          _ = iteratedFDeriv ℝ n f.extend x.val :=
+                iteratedFDerivWithin_of_isOpen n Ω₁.isOpen x.property
+          _ = iteratedFDerivWithin ℝ n f.extend Ω₂ x.val :=
+                (iteratedFDerivWithin_of_isOpen n Ω₂.isOpen (h x.property)).symm
       rw [heq]
       exact le_seminorm 𝕜 K₂ n f ⟨x, hx, rfl⟩ }
 
 @[simp, grind =]
 theorem restrictCLM_apply {Ω₁ Ω₂ : Opens E} (h : Ω₁ ≤ Ω₂) (f : SmoothMap Ω₂ F) (x : Ω₁) :
-    restrictCLM 𝕜 h f x = f ⟨x.1, h x.2⟩ := by
-  change f.extend x.1 = f ⟨x.1, h x.2⟩
-  exact f.extend_apply_of_mem (h x.2)
+    restrictCLM 𝕜 h f x = f ⟨x.val, h x.property⟩ := by
+  change f.extend x.val = f ⟨x.val, h x.property⟩
+  exact f.extend_apply_of_mem (h x.property)
 
 @[simp]
 theorem restrictCLM_id {Ω : Opens E} :
@@ -653,64 +654,66 @@ def lineDerivCLM (v : E) : SmoothMap Ω F →L[𝕜] SmoothMap Ω F :=
             (f.contDiffOn_extend.fderivWithin Ω.isOpen.uniqueDiffOn (by simp))
       map_add' := fun f g ↦ by
         ext x
-        have hf : DifferentiableWithinAt ℝ f.extend Ω x.1 :=
-          (f.contDiffOn_extend.differentiableOn (by simp)) x.1 x.2
-        have hg : DifferentiableWithinAt ℝ g.extend Ω x.1 :=
-          (g.contDiffOn_extend.differentiableOn (by simp)) x.1 x.2
-        change fderivWithin ℝ (f + g).extend Ω x.1 v =
-          fderivWithin ℝ f.extend Ω x.1 v + fderivWithin ℝ g.extend Ω x.1 v
-        rw [extend_add, fderivWithin_add (Ω.isOpen.uniqueDiffWithinAt x.2) hf hg]; rfl
+        have hf : DifferentiableWithinAt ℝ f.extend Ω x.val :=
+          (f.contDiffOn_extend.differentiableOn (by simp)) x.val x.property
+        have hg : DifferentiableWithinAt ℝ g.extend Ω x.val :=
+          (g.contDiffOn_extend.differentiableOn (by simp)) x.val x.property
+        change fderivWithin ℝ (f + g).extend Ω x.val v =
+          fderivWithin ℝ f.extend Ω x.val v + fderivWithin ℝ g.extend Ω x.val v
+        rw [extend_add, fderivWithin_add (Ω.isOpen.uniqueDiffWithinAt x.property) hf hg]; rfl
       map_smul' := fun c f ↦ by
         ext x
-        have hf : DifferentiableWithinAt ℝ f.extend Ω x.1 :=
-          (f.contDiffOn_extend.differentiableOn (by simp)) x.1 x.2
-        change fderivWithin ℝ (c • f).extend Ω x.1 v =
-          c • fderivWithin ℝ f.extend Ω x.1 v
-        rw [extend_smul, fderivWithin_const_smul (Ω.isOpen.uniqueDiffWithinAt x.2) hf]; rfl }
+        have hf : DifferentiableWithinAt ℝ f.extend Ω x.val :=
+          (f.contDiffOn_extend.differentiableOn (by simp)) x.val x.property
+        change fderivWithin ℝ (c • f).extend Ω x.val v =
+          c • fderivWithin ℝ f.extend Ω x.val v
+        rw [extend_smul, fderivWithin_const_smul (Ω.isOpen.uniqueDiffWithinAt x.property) hf]; rfl }
   { toLinearMap := L
     cont := by
       refine continuous_linearMap_of_seminorm_bound 𝕜 L fun K n ↦ ?_
       refine ⟨{(K, n + 1)}, ‖v‖, norm_nonneg v, fun f x hx ↦ ?_⟩
       simp only [Finset.sup_singleton, seminormFamily_apply]
-      have hcongr : iteratedFDerivWithin ℝ n (L f).extend Ω x.1 =
-          iteratedFDerivWithin ℝ n (fun y ↦ fderivWithin ℝ f.extend Ω y v) Ω x.1 :=
-        iteratedFDerivWithin_extend_eq_of_eqOn (L f) (fun _ ↦ rfl) n x.2
+      have hcongr : iteratedFDerivWithin ℝ n (L f).extend Ω x.val =
+          iteratedFDerivWithin ℝ n (fun y ↦ fderivWithin ℝ f.extend Ω y v) Ω x.val :=
+        iteratedFDerivWithin_extend_eq_of_eqOn (L f) (fun _ ↦ rfl) n x.property
       rw [hcongr]
-      have hfd : ContDiffWithinAt ℝ ∞ (fderivWithin ℝ f.extend Ω) Ω x.1 :=
-        (f.contDiffOn_extend.fderivWithin Ω.isOpen.uniqueDiffOn (by simp)).contDiffWithinAt x.2
+      have hfd : ContDiffWithinAt ℝ ∞ (fderivWithin ℝ f.extend Ω) Ω x.val :=
+        (f.contDiffOn_extend.fderivWithin Ω.isOpen.uniqueDiffOn
+          (by simp)).contDiffWithinAt x.property
       calc
-        ‖iteratedFDerivWithin ℝ n (fun y ↦ fderivWithin ℝ f.extend Ω y v) Ω x.1‖
-            ≤ ‖v‖ * ‖iteratedFDerivWithin ℝ n (fderivWithin ℝ f.extend Ω) Ω x.1‖ :=
-              norm_iteratedFDerivWithin_clm_apply_const hfd Ω.isOpen.uniqueDiffOn x.2
+        ‖iteratedFDerivWithin ℝ n (fun y ↦ fderivWithin ℝ f.extend Ω y v) Ω x.val‖
+            ≤ ‖v‖ * ‖iteratedFDerivWithin ℝ n (fderivWithin ℝ f.extend Ω) Ω x.val‖ :=
+              norm_iteratedFDerivWithin_clm_apply_const hfd Ω.isOpen.uniqueDiffOn x.property
                 (mod_cast le_top)
-        _ = ‖v‖ * ‖iteratedFDerivWithin ℝ (n + 1) f.extend Ω x.1‖ := by
-              rw [norm_iteratedFDerivWithin_fderivWithin Ω.isOpen.uniqueDiffOn x.2]
+        _ = ‖v‖ * ‖iteratedFDerivWithin ℝ (n + 1) f.extend Ω x.val‖ := by
+              rw [norm_iteratedFDerivWithin_fderivWithin Ω.isOpen.uniqueDiffOn x.property]
         _ ≤ ‖v‖ * SmoothMap.seminorm 𝕜 K (n + 1) f :=
               mul_le_mul_of_nonneg_left (le_seminorm 𝕜 K (n + 1) f hx) (norm_nonneg v) }
 
 @[simp, grind =]
 theorem lineDerivCLM_apply (v : E) (f : SmoothMap Ω F) (x : Ω) :
-    lineDerivCLM 𝕜 v f x = fderivWithin ℝ f.extend Ω x.1 v :=
+    lineDerivCLM 𝕜 v f x = fderivWithin ℝ f.extend Ω x.val v :=
   rfl
 
 theorem lineDerivCLM_apply_eq_fderiv (v : E) (f : SmoothMap Ω F) (x : Ω) :
-    lineDerivCLM 𝕜 v f x = fderiv ℝ f.extend x.1 v := by
-  rw [lineDerivCLM_apply, fderivWithin_of_isOpen Ω.isOpen x.2]
+    lineDerivCLM 𝕜 v f x = fderiv ℝ f.extend x.val v := by
+  rw [lineDerivCLM_apply, fderivWithin_of_isOpen Ω.isOpen x.property]
 
 /-- Evaluating `lineDerivCLM` on `ofContDiffOn g hg` recovers the directional derivative of `g`. -/
 theorem lineDerivCLM_ofContDiffOn (v : E) (g : E → F) (hg : ContDiffOn ℝ ∞ g Ω) (x : Ω) :
-    lineDerivCLM 𝕜 v (ofContDiffOn g hg) x = fderivWithin ℝ g Ω x.1 v := by
-  rw [lineDerivCLM_apply, fderivWithin_extend_eq_of_eqOn (ofContDiffOn g hg) (fun _ ↦ rfl) x.2]
+    lineDerivCLM 𝕜 v (ofContDiffOn g hg) x = fderivWithin ℝ g Ω x.val v := by
+  rw [lineDerivCLM_apply,
+    fderivWithin_extend_eq_of_eqOn (ofContDiffOn g hg) (fun _ ↦ rfl) x.property]
 
 /-- Evaluating `lineDerivCLM` on `ofContDiffOn g hg` recovers the ambient Fréchet derivative of
 `g` at every point of the open set `Ω`. -/
 theorem lineDerivCLM_ofContDiffOn_eq_fderiv (v : E) (g : E → F) (hg : ContDiffOn ℝ ∞ g Ω) (x : Ω) :
-    lineDerivCLM 𝕜 v (ofContDiffOn g hg) x = fderiv ℝ g x.1 v := by
-  rw [lineDerivCLM_ofContDiffOn, fderivWithin_of_isOpen Ω.isOpen x.2]
+    lineDerivCLM 𝕜 v (ofContDiffOn g hg) x = fderiv ℝ g x.val v := by
+  rw [lineDerivCLM_ofContDiffOn, fderivWithin_of_isOpen Ω.isOpen x.property]
 
 /-- Evaluating `lineDerivCLM` on `ofContDiff g hg` recovers `fderiv ℝ g x v`. -/
 theorem lineDerivCLM_ofContDiff_eq_fderiv (v : E) (g : E → F) (hg : ContDiff ℝ ∞ g) (x : Ω) :
-    lineDerivCLM 𝕜 v (ofContDiff g hg) x = fderiv ℝ g x.1 v :=
+    lineDerivCLM 𝕜 v (ofContDiff g hg) x = fderiv ℝ g x.val v :=
   lineDerivCLM_ofContDiffOn_eq_fderiv 𝕜 v g hg.contDiffOn x
 
 @[simp]
@@ -724,20 +727,20 @@ theorem lineDerivCLM_const (v : E) (c : F) :
 theorem lineDerivCLM_comm (v w : E) (f : SmoothMap Ω F) :
     lineDerivCLM 𝕜 v (lineDerivCLM 𝕜 w f) = lineDerivCLM 𝕜 w (lineDerivCLM 𝕜 v f) := by
   ext x
-  have hfd_at : DifferentiableAt ℝ (fderiv ℝ f.extend) x.1 :=
-    ((f.contDiffAt_extend x.2).fderiv_right (m := 1) (by simp)).differentiableAt one_ne_zero
+  have hfd_at : DifferentiableAt ℝ (fderiv ℝ f.extend) x.val :=
+    ((f.contDiffAt_extend x.property).fderiv_right (m := 1) (by simp)).differentiableAt one_ne_zero
   have h1 : ∀ a b : E, lineDerivCLM 𝕜 a (lineDerivCLM 𝕜 b f) x =
-      fderiv ℝ (fderiv ℝ f.extend) x.1 a b := fun a b ↦ by
-    have hcongr : fderiv ℝ (lineDerivCLM 𝕜 b f).extend x.1 =
-        fderiv ℝ (⇑(ContinuousLinearMap.apply ℝ F b) ∘ fderiv ℝ f.extend) x.1 := by
+      fderiv ℝ (fderiv ℝ f.extend) x.val a b := fun a b ↦ by
+    have hcongr : fderiv ℝ (lineDerivCLM 𝕜 b f).extend x.val =
+        fderiv ℝ (⇑(ContinuousLinearMap.apply ℝ F b) ∘ fderiv ℝ f.extend) x.val := by
       refine Filter.EventuallyEq.fderiv_eq ?_
-      filter_upwards [Ω.isOpen.mem_nhds x.2] with y hy
+      filter_upwards [Ω.isOpen.mem_nhds x.property] with y hy
       rw [(lineDerivCLM 𝕜 b f).extend_apply_of_mem hy, lineDerivCLM_apply_eq_fderiv]; rfl
     rw [lineDerivCLM_apply_eq_fderiv, hcongr,
-      ((ContinuousLinearMap.apply ℝ F b).hasFDerivAt.comp x.1 hfd_at.hasFDerivAt).fderiv]; rfl
+      ((ContinuousLinearMap.apply ℝ F b).hasFDerivAt.comp x.val hfd_at.hasFDerivAt).fderiv]; rfl
   rw [h1 v w, h1 w v]
-  have hf_ev : ∀ᶠ y in 𝓝 x.1, HasFDerivAt f.extend (fderiv ℝ f.extend y) y := by
-    filter_upwards [Ω.isOpen.mem_nhds x.2] with y hy
+  have hf_ev : ∀ᶠ y in 𝓝 x.val, HasFDerivAt f.extend (fderiv ℝ f.extend y) y := by
+    filter_upwards [Ω.isOpen.mem_nhds x.property] with y hy
     exact ((f.contDiffAt_extend hy).differentiableAt (by simp)).hasFDerivAt
   exact second_derivative_symmetric_of_eventually hf_ev hfd_at.hasFDerivAt v w
 
@@ -747,8 +750,8 @@ theorem lineDerivCLM_comp_restrictCLM {Ω₁ Ω₂ : Opens E} (h : Ω₁ ≤ Ω�
       (restrictCLM 𝕜 h).comp (lineDerivCLM 𝕜 v (Ω := Ω₂) (F := F)) := by
   ext f x
   simp only [ContinuousLinearMap.comp_apply, restrictCLM_apply, lineDerivCLM_apply_eq_fderiv]
-  have hcongr : (restrictCLM 𝕜 h f).extend =ᶠ[𝓝 x.1] f.extend := by
-    filter_upwards [Ω₁.isOpen.mem_nhds x.2] with y hy
+  have hcongr : (restrictCLM 𝕜 h f).extend =ᶠ[𝓝 x.val] f.extend := by
+    filter_upwards [Ω₁.isOpen.mem_nhds x.property] with y hy
     rw [(restrictCLM 𝕜 h f).extend_apply_of_mem hy, restrictCLM_apply,
       f.extend_apply_of_mem (h hy)]
   rw [hcongr.fderiv_eq]
@@ -767,7 +770,7 @@ theorem partialDerivCLM_def {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))} 
 @[simp, grind =]
 theorem partialDerivCLM_apply {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))} (j : Fin d)
     (f : SmoothMap Ω F) (x : Ω) :
-    partialDerivCLM 𝕜 j f x = fderivWithin ℝ f.extend Ω x.1 (EuclideanSpace.single j 1) :=
+    partialDerivCLM 𝕜 j f x = fderivWithin ℝ f.extend Ω x.val (EuclideanSpace.single j 1) :=
   rfl
 
 /-- Coordinate partial derivatives on `SmoothMap Ω F` commute. -/
@@ -807,24 +810,24 @@ def mulLeftCLM (g : SmoothMap Ω 𝕜) : SmoothMap Ω F →L[𝕜] SmoothMap Ω 
       have hC : 0 ≤ C := Finset.sum_nonneg fun i _ ↦
         mul_nonneg (Nat.cast_nonneg _) (apply_nonneg _ _)
       refine ⟨s, C, hC, fun f x hx ↦ ?_⟩
-      have hcongr : iteratedFDerivWithin ℝ n (L f).extend Ω x.1 =
-          iteratedFDerivWithin ℝ n (fun y ↦ g.extend y • f.extend y) Ω x.1 :=
-        iteratedFDerivWithin_extend_eq_of_eqOn (L f) (fun _ ↦ rfl) n x.2
+      have hcongr : iteratedFDerivWithin ℝ n (L f).extend Ω x.val =
+          iteratedFDerivWithin ℝ n (fun y ↦ g.extend y • f.extend y) Ω x.val :=
+        iteratedFDerivWithin_extend_eq_of_eqOn (L f) (fun _ ↦ rfl) n x.property
       rw [hcongr]
       calc
-        ‖iteratedFDerivWithin ℝ n (fun y ↦ g.extend y • f.extend y) Ω x.1‖
+        ‖iteratedFDerivWithin ℝ n (fun y ↦ g.extend y • f.extend y) Ω x.val‖
             ≤ ∑ i ∈ Finset.range (n + 1),
-                (n.choose i : ℝ) * ‖iteratedFDerivWithin ℝ i g.extend Ω x.1‖ *
-                  ‖iteratedFDerivWithin ℝ (n - i) f.extend Ω x.1‖ :=
+                (n.choose i : ℝ) * ‖iteratedFDerivWithin ℝ i g.extend Ω x.val‖ *
+                  ‖iteratedFDerivWithin ℝ (n - i) f.extend Ω x.val‖ :=
               norm_iteratedFDerivWithin_smul_le g.contDiffOn_extend f.contDiffOn_extend
-                Ω.isOpen.uniqueDiffOn x.2 (mod_cast le_top)
+                Ω.isOpen.uniqueDiffOn x.property (mod_cast le_top)
         _ ≤ ∑ i ∈ Finset.range (n + 1),
               (n.choose i : ℝ) * SmoothMap.seminorm 𝕜 K i g *
                 (s.sup (SmoothMap.seminormFamily 𝕜 Ω F)) f := by
               refine Finset.sum_le_sum fun i _ ↦ ?_
               have hmem : (K, n - i) ∈ s := Finset.mem_image.mpr
                 ⟨n - i, Finset.mem_range.mpr (Nat.lt_succ_of_le (Nat.sub_le n i)), rfl⟩
-              have hf_le : ‖iteratedFDerivWithin ℝ (n - i) f.extend Ω x.1‖ ≤
+              have hf_le : ‖iteratedFDerivWithin ℝ (n - i) f.extend Ω x.val‖ ≤
                   (s.sup (SmoothMap.seminormFamily 𝕜 Ω F)) f :=
                 (le_seminorm 𝕜 K (n - i) f hx).trans
                   (Seminorm.le_def.mp (Finset.le_sup (f := SmoothMap.seminormFamily 𝕜 Ω F) hmem) f)
@@ -836,7 +839,7 @@ def mulLeftCLM (g : SmoothMap Ω 𝕜) : SmoothMap Ω F →L[𝕜] SmoothMap Ω 
 @[simp, grind =]
 theorem mulLeftCLM_apply (g : SmoothMap Ω 𝕜) (f : SmoothMap Ω F) (x : Ω) :
     mulLeftCLM g f x = g x • f x := by
-  change g.extend x.1 • f.extend x.1 = g x • f x
+  change g.extend x.val • f.extend x.val = g x • f x
   rw [g.extend_coe, f.extend_coe]
 
 @[simp]
@@ -859,12 +862,12 @@ theorem lineDerivCLM_mulLeftCLM (v : E) (g : SmoothMap Ω 𝕜) (f : SmoothMap �
     lineDerivCLM 𝕜 v (mulLeftCLM g f) =
       mulLeftCLM (lineDerivCLM 𝕜 v g) f + mulLeftCLM g (lineDerivCLM 𝕜 v f) := by
   ext x
-  have hg : HasFDerivAt g.extend (fderiv ℝ g.extend x.1) x.1 :=
-    ((g.contDiffAt_extend x.2).differentiableAt (by simp)).hasFDerivAt
-  have hf : HasFDerivAt f.extend (fderiv ℝ f.extend x.1) x.1 :=
-    ((f.contDiffAt_extend x.2).differentiableAt (by simp)).hasFDerivAt
-  have hcongr : (mulLeftCLM g f).extend =ᶠ[𝓝 x.1] g.extend • f.extend := by
-    filter_upwards [Ω.isOpen.mem_nhds x.2] with y hy
+  have hg : HasFDerivAt g.extend (fderiv ℝ g.extend x.val) x.val :=
+    ((g.contDiffAt_extend x.property).differentiableAt (by simp)).hasFDerivAt
+  have hf : HasFDerivAt f.extend (fderiv ℝ f.extend x.val) x.val :=
+    ((f.contDiffAt_extend x.property).differentiableAt (by simp)).hasFDerivAt
+  have hcongr : (mulLeftCLM g f).extend =ᶠ[𝓝 x.val] g.extend • f.extend := by
+    filter_upwards [Ω.isOpen.mem_nhds x.property] with y hy
     change (mulLeftCLM g f).extend y = g.extend y • f.extend y
     rw [(mulLeftCLM g f).extend_apply_of_mem hy, g.extend_apply_of_mem hy,
       f.extend_apply_of_mem hy, mulLeftCLM_apply]
@@ -894,16 +897,16 @@ def compCLM {Ω₁ : Opens E₁} {Ω₂ : Opens E₂}
     cont := by
       classical
       refine continuous_linearMap_of_seminorm_bound 𝕜 L fun K n ↦ ?_
-      have hφSub_cont : Continuous (fun x : Ω₁ ↦ (⟨φ x.1, hmaps x.2⟩ : Ω₂)) :=
-        (hφ.continuousOn.comp_continuous continuous_subtype_val (fun x ↦ x.2)).subtype_mk _
-      let K₂ : Compacts Ω₂ := K.map (fun x : Ω₁ ↦ (⟨φ x.1, hmaps x.2⟩ : Ω₂)) hφSub_cont
+      have hφSub_cont : Continuous (fun x : Ω₁ ↦ (⟨φ x.val, hmaps x.property⟩ : Ω₂)) :=
+        (hφ.continuousOn.comp_continuous continuous_subtypeVal (fun x ↦ x.property)).subtype_mk _
+      let K₂ : Compacts Ω₂ := K.map (fun x : Ω₁ ↦ (⟨φ x.val, hmaps x.property⟩ : Ω₂)) hφSub_cont
       have hbdd : ∀ i : ℕ, ∃ M : ℝ, 0 ≤ M ∧
-          ∀ x ∈ K, ‖iteratedFDerivWithin ℝ i φ Ω₁ x.1‖ ≤ M := fun i ↦ by
+          ∀ x ∈ K, ‖iteratedFDerivWithin ℝ i φ Ω₁ x.val‖ ≤ M := fun i ↦ by
         have : CompactSpace K := isCompact_iff_compactSpace.mp K.isCompact
-        have hcont : Continuous (fun x : K ↦ ‖iteratedFDerivWithin ℝ i φ Ω₁ x.1.1‖) :=
+        have hcont : Continuous (fun x : K ↦ ‖iteratedFDerivWithin ℝ i φ Ω₁ x.val.val‖) :=
           ((hφ.continuousOn_iteratedFDerivWithin
             (mod_cast le_top) Ω₁.isOpen.uniqueDiffOn).norm).comp_continuous
-            (continuous_subtype_val.comp continuous_subtype_val) (fun x ↦ x.1.2)
+            (continuous_subtypeVal.comp continuous_subtypeVal) (fun x ↦ x.val.property)
         obtain ⟨M, hM⟩ := (isCompact_univ.image hcont).bddAbove
         exact ⟨max M 0, le_max_right M 0, fun x hx ↦
           le_trans (hM ⟨⟨x, hx⟩, Set.mem_univ _, rfl⟩) (le_max_left M 0)⟩
@@ -912,17 +915,17 @@ def compCLM {Ω₁ : Opens E₁} {Ω₂ : Opens E₂}
       have hD1 : 1 ≤ D := by simpa [D] using Finset.sum_nonneg fun i _ ↦ hM0 i
       let s : Finset (Compacts Ω₂ × ℕ) := (Finset.range (n + 1)).image (fun i ↦ (K₂, i))
       refine ⟨s, (Nat.factorial n : ℝ) * D ^ n, by positivity, fun f x hx ↦ ?_⟩
-      have hcongr : iteratedFDerivWithin ℝ n (L f).extend Ω₁ x.1 =
-          iteratedFDerivWithin ℝ n (f.extend ∘ φ) Ω₁ x.1 :=
-        iteratedFDerivWithin_extend_eq_of_eqOn (L f) (fun _ ↦ rfl) n x.2
+      have hcongr : iteratedFDerivWithin ℝ n (L f).extend Ω₁ x.val =
+          iteratedFDerivWithin ℝ n (f.extend ∘ φ) Ω₁ x.val :=
+        iteratedFDerivWithin_extend_eq_of_eqOn (L f) (fun _ ↦ rfl) n x.property
       rw [hcongr]
-      have hC : ∀ i, i ≤ n → ‖iteratedFDerivWithin ℝ i f.extend Ω₂ (φ x.1)‖ ≤
+      have hC : ∀ i, i ≤ n → ‖iteratedFDerivWithin ℝ i f.extend Ω₂ (φ x.val)‖ ≤
           (s.sup (SmoothMap.seminormFamily 𝕜 Ω₂ F)) f := fun i hi ↦ by
         have hmem : (K₂, i) ∈ s :=
           Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr (Nat.lt_succ_of_le hi), rfl⟩
         exact (le_seminorm 𝕜 K₂ i f ⟨x, hx, rfl⟩).trans
           (Seminorm.le_def.mp (Finset.le_sup (f := SmoothMap.seminormFamily 𝕜 Ω₂ F) hmem) f)
-      have hD : ∀ i, 1 ≤ i → i ≤ n → ‖iteratedFDerivWithin ℝ i φ Ω₁ x.1‖ ≤ D ^ i :=
+      have hD : ∀ i, 1 ≤ i → i ≤ n → ‖iteratedFDerivWithin ℝ i φ Ω₁ x.val‖ ≤ D ^ i :=
         fun i hi1 hin ↦ by
           have hMi_le : M i ≤ D := by
             have hle : M i ≤ ∑ j ∈ Finset.range (n + 1), M j :=
@@ -932,16 +935,16 @@ def compCLM {Ω₁ : Opens E₁} {Ω₂ : Opens E₂}
           exact (hM i x hx).trans
             (hMi_le.trans (le_self_pow₀ hD1 (Nat.pos_of_ne_zero (by omega)).ne'))
       have hcomp := norm_iteratedFDerivWithin_comp_le f.contDiffOn_extend hφ (mod_cast le_top)
-        Ω₂.isOpen.uniqueDiffOn Ω₁.isOpen.uniqueDiffOn hmaps x.2 hC hD
+        Ω₂.isOpen.uniqueDiffOn Ω₁.isOpen.uniqueDiffOn hmaps x.property hC hD
       linarith }
 
 @[simp, grind =]
 theorem compCLM_apply {Ω₁ : Opens E₁} {Ω₂ : Opens E₂}
     (φ : E₁ → E₂) (hφ : ContDiffOn ℝ ∞ φ Ω₁) (hmaps : MapsTo φ Ω₁ Ω₂)
     (f : SmoothMap Ω₂ F) (x : Ω₁) :
-    compCLM 𝕜 φ hφ hmaps f x = f ⟨φ x.1, hmaps x.2⟩ := by
-  change f.extend (φ x.1) = f ⟨φ x.1, hmaps x.2⟩
-  exact f.extend_apply_of_mem (hmaps x.2)
+    compCLM 𝕜 φ hφ hmaps f x = f ⟨φ x.val, hmaps x.property⟩ := by
+  change f.extend (φ x.val) = f ⟨φ x.val, hmaps x.property⟩
+  exact f.extend_apply_of_mem (hmaps x.property)
 
 @[simp]
 theorem compCLM_const {Ω₁ : Opens E₁} {Ω₂ : Opens E₂}
@@ -1022,20 +1025,20 @@ def toSmoothMapTopCLM : 𝓢(E, F) →L[𝕜] SmoothMap (⊤ : Opens E) F :=
       refine SmoothMap.continuous_of_seminorm_bound 𝕜 (schwartz_withSeminorms 𝕜 E F) L fun K n ↦ ?_
       refine ⟨{(0, n)}, 1, zero_le_one, fun f x _ ↦ ?_⟩
       simp only [Finset.sup_singleton, schwartzSeminormFamily_apply, one_mul]
-      have hcongr : iteratedFDerivWithin ℝ n (L f).extend (⊤ : Opens E) x.1 =
-          iteratedFDeriv ℝ n f x.1 := by
+      have hcongr : iteratedFDerivWithin ℝ n (L f).extend (⊤ : Opens E) x.val =
+          iteratedFDeriv ℝ n f x.val := by
         calc
-          iteratedFDerivWithin ℝ n (L f).extend (⊤ : Opens E) x.1
-              = iteratedFDerivWithin ℝ n f (⊤ : Opens E) x.1 :=
-                SmoothMap.iteratedFDerivWithin_extend_eq_of_eqOn (L f) (fun _ ↦ rfl) n x.2
-          _ = iteratedFDeriv ℝ n f x.1 :=
-                iteratedFDerivWithin_of_isOpen n isOpen_univ x.2
+          iteratedFDerivWithin ℝ n (L f).extend (⊤ : Opens E) x.val
+              = iteratedFDerivWithin ℝ n f (⊤ : Opens E) x.val :=
+                SmoothMap.iteratedFDerivWithin_extend_eq_of_eqOn (L f) (fun _ ↦ rfl) n x.property
+          _ = iteratedFDeriv ℝ n f x.val :=
+                iteratedFDerivWithin_of_isOpen n isOpen_univ x.property
       rw [hcongr]
-      exact SchwartzMap.norm_iteratedFDeriv_le_seminorm 𝕜 f n x.1 }
+      exact SchwartzMap.norm_iteratedFDeriv_le_seminorm 𝕜 f n x.val }
 
 @[simp, grind =]
 theorem toSmoothMapTopCLM_apply (f : 𝓢(E, F)) (x : (⊤ : Opens E)) :
-    toSmoothMapTopCLM 𝕜 f x = f x.1 :=
+    toSmoothMapTopCLM 𝕜 f x = f x.val :=
   rfl
 
 /-- The inclusion `SchwartzMap.toSmoothMapTopCLM` is injective. -/
@@ -1051,7 +1054,7 @@ theorem toSmoothMapTopCLM_lineDerivOp (v : E) (f : 𝓢(E, F)) :
     toSmoothMapTopCLM 𝕜 (LineDeriv.lineDerivOp v f) =
       SmoothMap.lineDerivCLM 𝕜 v (toSmoothMapTopCLM 𝕜 f) := by
   ext x
-  change fderiv ℝ f x.1 v = SmoothMap.lineDerivCLM 𝕜 v (SmoothMap.ofContDiff f (f.smooth ⊤)) x
+  change fderiv ℝ f x.val v = SmoothMap.lineDerivCLM 𝕜 v (SmoothMap.ofContDiff f (f.smooth ⊤)) x
   rw [SmoothMap.lineDerivCLM_ofContDiff_eq_fderiv]
 
 end SchwartzMap

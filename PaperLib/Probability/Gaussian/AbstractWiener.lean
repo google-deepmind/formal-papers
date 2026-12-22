@@ -60,6 +60,11 @@ equipped with the centered canonical Gaussian measure `μ` of variance `1` along
 * `ProbabilityTheory.isAbstractWienerSpace_stdGaussian`,
   `ProbabilityTheory.isAbstractWienerSpace_stdGaussian_fin2`: standard Gaussian witnesses on
   finite-dimensional real Hilbert spaces and `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Rémi Lassalle, *Contraction criteria for Brownian filtrations samplings*, arXiv:2103.12093
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,7 +177,8 @@ theorem isAbstractWienerSpace_iff (j : H →L[ℝ] E) (μ : Measure E) :
     IsAbstractWienerSpace j μ ↔
       Function.Injective j ∧ DenseRange j ∧ IsProbabilityMeasure μ ∧
         ∀ l : StrongDual ℝ E, charFunDual μ l = Complex.exp (-(‖rieszDual j l‖ ^ 2 : ℂ) / 2) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
+  ⟨fun h ↦ ⟨h.injective, h.denseRange, h.isProbabilityMeasure, h.charFunDual_eq⟩, fun ⟨h1, h2, h3,
+    h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
 
 /-- Definitional characterization of `IsAbstractWienerSpace`. -/
 theorem isAbstractWienerSpace_def (j : H →L[ℝ] E) (μ : Measure E) :
@@ -799,10 +805,10 @@ private noncomputable def dualGS {H E : Type*} [NormedAddCommGroup H] [InnerProd
     [CompleteSpace H] [NormedAddCommGroup E] [NormedSpace ℝ E]
     (j : H →L[ℝ] E) (φ : ℕ → StrongDual ℝ E) : ℕ → StrongDual ℝ E
   | n => φ n - ∑ i : Finset.Iio n,
-      (⟪rieszDual j (dualGS j φ i.1), rieszDual j (φ n)⟫ /
-        ‖rieszDual j (dualGS j φ i.1)‖ ^ 2) • dualGS j φ i.1
+      (⟪rieszDual j (dualGS j φ i.val), rieszDual j (φ n)⟫ /
+        ‖rieszDual j (dualGS j φ i.val)‖ ^ 2) • dualGS j φ i.val
 termination_by n => n
-decreasing_by exact Finset.mem_Iio.1 i.2
+decreasing_by exact Finset.mem_Iio.1 i.property
 
 private lemma dualGS_eq {H E : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     [CompleteSpace H] [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -810,7 +816,7 @@ private lemma dualGS_eq {H E : Type*} [NormedAddCommGroup H] [InnerProductSpace 
     dualGS j φ n = φ n - ∑ i ∈ Finset.Iio n,
       (⟪rieszDual j (dualGS j φ i), rieszDual j (φ n)⟫ /
         ‖rieszDual j (dualGS j φ i)‖ ^ 2) • dualGS j φ i := by
-  conv_lhs => rw [dualGS]
+  conv_lhs => rw [dualGS]; dsimp only
   rw [Finset.sum_coe_sort (Finset.Iio n) (fun i ↦
     (⟪rieszDual j (dualGS j φ i), rieszDual j (φ n)⟫ /
       ‖rieszDual j (dualGS j φ i)‖ ^ 2) • dualGS j φ i)]
@@ -852,18 +858,18 @@ theorem mutuallySingular_map_add_of_notMem_range [SecondCountableTopology E] [Bo
   let g : ℕ → StrongDual ℝ E := dualGS j φ
   let I : Type := { n : ℕ // rieszDual j (g n) ≠ 0 }
   let mRaw : ℕ → StrongDual ℝ E := fun n ↦ ‖rieszDual j (g n)‖⁻¹ • g n
-  let e : I → H := fun i ↦ rieszDual j (mRaw i.1)
+  let e : I → H := fun i ↦ rieszDual j (mRaw i.val)
   have he_ortho : Orthonormal ℝ e := by
     refine ⟨fun i ↦ ?_, fun i₁ i₂ hne ↦ ?_⟩
     · simp only [e, mRaw, map_smul]
-      exact norm_smul_inv_norm i.2
-    · have hne1 : i₁.1 ≠ i₂.1 := fun h ↦ hne (Subtype.ext h)
+      exact norm_smul_inv_norm i.property
+    · have hne1 : i₁.val ≠ i₂.val := fun h ↦ hne (Subtype.ext h)
       simp only [e, mRaw, map_smul, inner_smul_left, inner_smul_right]
-      have hg_orth : ⟪rieszDual j (g i₁.1), rieszDual j (g i₂.1)⟫ = 0 := by
+      have hg_orth : ⟪rieszDual j (g i₁.val), rieszDual j (g i₂.val)⟫ = 0 := by
         simp only [g, rieszDual_dualGS]
         exact InnerProductSpace.gramSchmidt_orthogonal ℝ (fun k ↦ rieszDual j (φ k)) hne1
       simp [hg_orth]
-  have hz_of_mRaw : ∀ z : E, (∀ i : I, mRaw i.1 z = 0) → z = 0 := by
+  have hz_of_mRaw : ∀ z : E, (∀ i : I, mRaw i.val z = 0) → z = 0 := by
     intro z hz
     refine eq_zero_of_forall_sepDualSeq_eq_zero (forall_dualGS_eq_zero_imp (j := j) fun k ↦ ?_)
     by_cases hk : rieszDual j (g k) = 0
@@ -874,7 +880,7 @@ theorem mutuallySingular_map_add_of_notMem_range [SecondCountableTopology E] [Bo
       have hm := hz ⟨k, hk⟩
       simp only [mRaw, smul_apply, smul_eq_mul, mul_eq_zero, hk', false_or] at hm
       exact hm
-  let c : I → ℝ := fun i ↦ mRaw i.1 y
+  let c : I → ℝ := fun i ↦ mRaw i.val y
   have h_not_sum : ¬ Summable (fun i : I ↦ c i ^ 2) := by
     intro hs
     have h_orth_fam :
@@ -890,7 +896,7 @@ theorem mutuallySingular_map_add_of_notMem_range [SecondCountableTopology E] [Bo
     have hy_eq : y - j h = 0 := by
       refine hz_of_mRaw (y - j h) fun i ↦ ?_
       rw [map_sub, sub_eq_zero]
-      have h_inner : mRaw i.1 (j h) = ⟪e i, h⟫ := (inner_rieszDual_left j (mRaw i.1) h).symm
+      have h_inner : mRaw i.val (j h) = ⟪e i, h⟫ := (inner_rieszDual_left j (mRaw i.val) h).symm
       rw [h_inner]
       have h_map := ((innerSL ℝ (e i)).map_tsum h_sum_e).symm
       simp only [innerSL_apply_apply] at h_map
@@ -913,10 +919,10 @@ theorem mutuallySingular_map_add_of_notMem_range [SecondCountableTopology E] [Bo
   let σ2 : ℕ → ℝ := fun m ↦ ∑ i ∈ T m, c i ^ 2
   have hσ2_gt : ∀ m : ℕ, (2 : ℝ) ^ m < σ2 m := hT
   have hσ2_pos : ∀ m : ℕ, 0 < σ2 m := fun m ↦ lt_trans (by positivity) (hσ2_gt m)
-  let L : ℕ → StrongDual ℝ E := fun m ↦ (σ2 m)⁻¹ • ∑ i ∈ T m, c i • mRaw i.1
+  let L : ℕ → StrongDual ℝ E := fun m ↦ (σ2 m)⁻¹ • ∑ i ∈ T m, c i • mRaw i.val
   have hLy : ∀ m : ℕ, L m y = 1 := fun m ↦ by
     simp only [L, smul_apply, FunLike.coe_sum, Finset.sum_apply, smul_eq_mul]
-    have h_sum_eq : (∑ i ∈ T m, c i * mRaw i.1 y) = σ2 m := by
+    have h_sum_eq : (∑ i ∈ T m, c i * mRaw i.val y) = σ2 m := by
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       simp [c, sq]
     rw [h_sum_eq, inv_mul_cancel₀ (hσ2_pos m).ne']

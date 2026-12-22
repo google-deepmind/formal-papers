@@ -33,6 +33,11 @@ witnesses.
   `NonAssocAlg.finrank_derivationLieAlgebra_eq_finrank_matrixSubmodule`
 - `NonAssocAlg.charThreeUnitMul`, `NonAssocAlg.charTwoNonNilpMul`,
   `NonAssocAlg.dimFiveNonTwoStepMul` and their Mock-Lie and non-two-step-nilpotency theorems
+
+## References
+
+* Imed Basdouri, Bouzid Mosbahi, *Matrix Representations of Derivations for Low-Dimensional
+  Mock-Lie Algebras*, arXiv:2504.15064 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -394,16 +399,16 @@ private lemma mulLeft_sq_eq_zero_of_finrank_le_four (h2 : (2 : F) ≠ 0) (h3 : (
     exact (Submodule.equivMapOfInjective R1.subtype Subtype.val_injective
       (LinearMap.range TR1)).finrank_eq
   let eKer : LinearMap.ker TR1 ≃ₗ[F] ↥(K1 ⊓ R1) :=
-    { toFun := fun v ↦ ⟨v.1.1, by
-        refine ⟨?_, v.1.2⟩
-        change v.1.1 ∈ K1
+    { toFun := fun v ↦ ⟨v.val.val, by
+        refine ⟨?_, v.val.property⟩
+        change v.val.val ∈ K1
         rw [LinearMap.mem_ker]
-        have hv := v.2
+        have hv := v.property
         rw [LinearMap.mem_ker] at hv
         exact congrArg Subtype.val hv⟩
-      invFun := fun v ↦ ⟨⟨v.1, v.2.2⟩, by
+      invFun := fun v ↦ ⟨⟨v.val, v.property.2⟩, by
         rw [LinearMap.mem_ker]
-        exact Subtype.ext (LinearMap.mem_ker.mp v.2.1)⟩
+        exact Subtype.ext (LinearMap.mem_ker.mp v.property.1)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl

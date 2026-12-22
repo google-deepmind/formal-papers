@@ -41,6 +41,11 @@ This module proves Littlewood's circular integral-mean subordination inequalitie
 - `Complex.circleAverage_norm_sq_one_add_comp_rotation`,
   `Complex.not_forall_circleAverage_norm_sq_comp_le_without_map_zero`: rotational equality on
   `1 + z` at `r = 2` and sharpness counterexample `ω = fun _ ↦ 1` when `ω 0 = 0` is omitted.
+
+## References
+
+* N. A. Rather, Suhail Gulzar, *Integral mean estimates for the polar derivative of a
+  polynomial*, arXiv:1302.7066 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -70,11 +75,11 @@ private lemma continuousOn_circleAverage_comp_scaled {φ : ℂ → ℝ} (hφ : C
     hω.comp_continuous ((continuous_circleMap 0 1).comp continuous_snd) hmem_ω
   have hprod_cont : Continuous
       (fun p : Icc (0 : ℝ) 1 × ℝ ↦ (((p.1 : ℝ) : ℂ) * ω (circleMap 0 1 p.2))) :=
-    (Complex.continuous_ofReal.comp (continuous_subtype_val.comp continuous_fst)).mul hω_sub
+    (Complex.continuous_ofReal.comp (continuous_subtypeVal.comp continuous_fst)).mul hω_sub
   have hprod_mem : ∀ p : Icc (0 : ℝ) 1 × ℝ,
       ((p.1 : ℝ) : ℂ) * ω (circleMap 0 1 p.2) ∈ Metric.closedBall (0 : ℂ) 1 := fun p ↦ by
-    rw [mem_closedBall_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg p.1.2.1]
-    exact (mul_le_of_le_one_left (norm_nonneg _) p.1.2.2).trans
+    rw [mem_closedBall_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg p.1.property.1]
+    exact (mul_le_of_le_one_left (norm_nonneg _) p.1.property.2).trans
       (mem_closedBall_zero_iff.mp (hmaps (hmem_ω p)))
   have hint_cont : Continuous
       (fun p : Icc (0 : ℝ) 1 × ℝ ↦ φ (g (((p.1 : ℝ) : ℂ) * ω (circleMap 0 1 p.2)))) :=

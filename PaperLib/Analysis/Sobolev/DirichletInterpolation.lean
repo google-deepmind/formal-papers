@@ -4,9 +4,9 @@ public import PaperLib.Analysis.FunctionalSpaces.GagliardoNirenberg
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 
 import PaperLib.Analysis.FunctionalSpaces.SobolevInterpolation
+import TauCeti.Analysis.Sobolev.Embedding
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -40,10 +40,6 @@ admissible parabolic Sobolev exponent pair characterization (`IsParabolicSobolev
   `TauCeti.isParabolicSobolevPair_dim_ge_three_iff`:
   admissible parabolic space-time exponent pairs `(q, r)` and their dimension-by-dimension
   characterizations.
-* `TauCeti.W1p.isClosed_setOf_eLpNorm_value_le_interp`,
-  `TauCeti.W1p.eLpNorm_value_le_interp_of_forall_testFunction`:
-  sequential lower-semicontinuity closedness and test-function transfer principle for
-  multiplicative interpolation inequalities on `W^{1,2}_0(Ω, μ)`.
 * `TauCeti.exists_pos_eLpNorm_value_le_dirichletGN`, `TauCeti.dirichletGNConst`,
   `TauCeti.dirichletGNConst_pos`, `TauCeti.eLpNorm_value_le_dirichletGNConst`,
   `TauCeti.memLp_value_of_isDirichletGNExponent`,
@@ -55,6 +51,11 @@ admissible parabolic Sobolev exponent pair characterization (`IsParabolicSobolev
   `TauCeti.not_exists_dirichletGN_without_zero_boundary`,
   `TauCeti.not_exists_dirichletGN_without_zero_boundary_ball`:
   non-vacuity and boundary-condition necessity witnesses.
+
+## References
+
+* Emilia Anna Alfano, Luisa Fattorusso, Lubomira Softova, *Boundedness of the solutions of a
+  kind of nonlinear parabolic systems*, arXiv:2201.13166 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -390,107 +391,6 @@ theorem isParabolicSobolevPair_dim_three_six_two : IsParabolicSobolevPair 3 6 2 
 
 end Exponents
 
-/-! ### Lower-semicontinuity transfer to `W^{1,2}_0(Ω, μ)` -/
-
-section Transfer
-
-variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
-  {Omega : Opens E}
-
-omit [FiniteDimensional ℝ E] in
-/-- Sequential closedness of multiplicative interpolation inequalities in `W^{1,2}(Ω, μ)`.
-The RHS is continuous in `u` (even at `0 ^ 0 = 1`), while the LHS is lower semicontinuous
-along `L²` convergence via convergence in measure and Fatou's lemma. -/
-theorem W1p.isClosed_setOf_eLpNorm_value_le_interp (q : ℝ≥0∞) {K α : ℝ}
-    (hα0 : 0 ≤ α) (hα1 : α ≤ 1) :
-    IsClosed {u : W1p mu Omega 2 |
-      eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega) ≤
-        ENNReal.ofReal K *
-          eLpNorm (W1p.value u : E → ℝ) 2 (mu.restrict Omega) ^ (1 - α) *
-          ‖W1p.gradient u‖ₑ ^ α} := by
-  refine IsSeqClosed.isClosed fun v u hv hvu ↦ ?_
-  have hvalue : Tendsto (fun k ↦ W1p.value (v k)) atTop (𝓝 (W1p.value u)) := by
-    simpa only [W1p.valueL_apply, Function.comp_def] using
-      ((map_continuous (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))).tendsto u).comp hvu
-  have hgradient : Tendsto (fun k ↦ W1p.gradient (v k)) atTop (𝓝 (W1p.gradient u)) := by
-    simpa only [W1p.gradientL_apply, Function.comp_def] using
-      ((map_continuous (W1p.gradientL (mu := mu) (Omega := Omega) (p := 2))).tendsto u).comp hvu
-  have hval_eLp : Tendsto
-      (fun k ↦ eLpNorm (W1p.value (v k) : E → ℝ) 2 (mu.restrict Omega))
-      atTop (𝓝 (eLpNorm (W1p.value u : E → ℝ) 2 (mu.restrict Omega))) := by
-    simp_rw [← Lp.eNorm_def]
-    exact (continuous_eNorm.tendsto _).comp hvalue
-  have hgrad_e : Tendsto (fun k ↦ ‖W1p.gradient (v k)‖ₑ) atTop (𝓝 ‖W1p.gradient u‖ₑ) :=
-    (continuous_eNorm.tendsto _).comp hgradient
-  have hpow1 : Tendsto
-      (fun k ↦ eLpNorm (W1p.value (v k) : E → ℝ) 2 (mu.restrict Omega) ^ (1 - α))
-      atTop (𝓝 (eLpNorm (W1p.value u : E → ℝ) 2 (mu.restrict Omega) ^ (1 - α))) :=
-    hval_eLp.ennrpow_const (1 - α)
-  have hpow2 : Tendsto (fun k ↦ ‖W1p.gradient (v k)‖ₑ ^ α) atTop (𝓝 (‖W1p.gradient u‖ₑ ^ α)) :=
-    hgrad_e.ennrpow_const α
-  have hnt1 : eLpNorm (W1p.value u : E → ℝ) 2 (mu.restrict Omega) ^ (1 - α) ≠ ∞ :=
-    ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.mpr hα1) (Lp.memLp (W1p.value u)).eLpNorm_ne_top
-  have hnt2 : ‖W1p.gradient u‖ₑ ^ α ≠ ∞ :=
-    ENNReal.rpow_ne_top_of_nonneg hα0 eNorm_ne_top
-  have hmul1 : Tendsto
-      (fun k ↦ ENNReal.ofReal K *
-        eLpNorm (W1p.value (v k) : E → ℝ) 2 (mu.restrict Omega) ^ (1 - α))
-      atTop (𝓝 (ENNReal.ofReal K *
-        eLpNorm (W1p.value u : E → ℝ) 2 (mu.restrict Omega) ^ (1 - α))) :=
-    ENNReal.Tendsto.const_mul hpow1 (Or.inr ENNReal.ofReal_ne_top)
-  have hbound : Tendsto
-      (fun k ↦ ENNReal.ofReal K *
-        eLpNorm (W1p.value (v k) : E → ℝ) 2 (mu.restrict Omega) ^ (1 - α) *
-        ‖W1p.gradient (v k)‖ₑ ^ α)
-      atTop (𝓝 (ENNReal.ofReal K *
-        eLpNorm (W1p.value u : E → ℝ) 2 (mu.restrict Omega) ^ (1 - α) *
-        ‖W1p.gradient u‖ₑ ^ α)) :=
-    ENNReal.Tendsto.mul hmul1 (Or.inr hnt2) hpow2
-      (Or.inr (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hnt1))
-  obtain ⟨ns, hns, hae⟩ :=
-    (tendstoInMeasure_of_tendsto_Lp hvalue).exists_seq_tendsto_ae
-  calc eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega)
-      ≤ atTop.liminf fun i ↦ eLpNorm (W1p.value (v (ns i)) : E → ℝ) q (mu.restrict Omega) :=
-        Lp.eLpNorm_lim_le_liminf_eLpNorm (fun _ ↦ Lp.aestronglyMeasurable _) _
-          (Lp.aestronglyMeasurable _) hae
-    _ ≤ atTop.liminf fun i ↦ ENNReal.ofReal K *
-          eLpNorm (W1p.value (v (ns i)) : E → ℝ) 2 (mu.restrict Omega) ^ (1 - α) *
-          ‖W1p.gradient (v (ns i))‖ₑ ^ α :=
-        liminf_le_liminf (.of_forall fun i ↦ hv (ns i))
-    _ = ENNReal.ofReal K *
-          eLpNorm (W1p.value u : E → ℝ) 2 (mu.restrict Omega) ^ (1 - α) *
-          ‖W1p.gradient u‖ₑ ^ α :=
-        (hbound.comp hns.tendsto_atTop).liminf_eq
-
-/-- Transfer principle for multiplicative interpolation inequalities from test functions
-`𝓓(Ω, ℝ)` to `W^{1,2}_0(Ω, μ)`. -/
-theorem W1p.eLpNorm_value_le_interp_of_forall_testFunction {q : ℝ≥0∞} {K α : ℝ}
-    (hα0 : 0 ≤ α) (hα1 : α ≤ 1)
-    (h : ∀ phi : 𝓓(Omega, ℝ),
-      eLpNorm (phi : E → ℝ) q mu ≤
-        ENNReal.ofReal K * eLpNorm (phi : E → ℝ) 2 mu ^ (1 - α) *
-          eLpNorm (fderiv ℝ (phi : E → ℝ)) 2 mu ^ α)
-    {u : W1p mu Omega 2} (hu : u ∈ w1p0Submodule mu Omega 2) :
-    eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega) ≤
-      ENNReal.ofReal K *
-        eLpNorm (W1p.value u : E → ℝ) 2 (mu.restrict Omega) ^ (1 - α) *
-        ‖W1p.gradient u‖ₑ ^ α := by
-  refine w1p0Submodule_subset_of_isClosed
-    (W1p.isClosed_setOf_eLpNorm_value_le_interp q hα0 hα1) (fun phi ↦ ?_) hu
-  have hval (s : ℝ≥0∞) :
-      eLpNorm (W1p.value (W1p.ofTestFunctionₗ mu Omega 2 phi) : E → ℝ) s (mu.restrict Omega) =
-        eLpNorm (phi : E → ℝ) s mu := by
-    rw [W1p.value_ofTestFunctionₗ, eLpNorm_congr_ae (testFunctionLp_apply_ae 2 phi),
-      eLpNorm_restrict_eq_of_support_subset phi.aestronglyMeasurable
-        ((subset_tsupport _).trans phi.tsupport_subset)]
-  have hgrad : ‖W1p.gradient (W1p.ofTestFunctionₗ mu Omega 2 phi)‖ₑ =
-      eLpNorm (fderiv ℝ (phi : E → ℝ)) 2 mu := by
-    rw [W1p.gradient_ofTestFunctionₗ, enorm_gradientTestFunctionLp_eq_eLpNorm_fderiv]
-  simpa only [Set.mem_ofPred_eq, hval q, hval 2, hgrad] using h phi
-
-end Transfer
-
 /-! ### 1D `L^∞` interpolation on test functions -/
 
 section OneDimEndpoint
@@ -524,7 +424,8 @@ private lemma eLpNorm_top_le_real_of_hasCompactSupport {v : ℝ → ℝ} (hv : C
       (by rw [eLpNorm_eNorm _ hv.continuous.aestronglyMeasurable,
             eLpNorm_eNorm _ (hv.continuous_fderiv one_ne_zero).aestronglyMeasurable])
   have hf_int : Integrable f volume := by
-    rw [← memLp_one_iff_integrable, memLp_iff, eLpNorm_one_eq_lintegral_eNorm hf_meas]
+    rw [← memLp_one_iff_integrable, memLp_iff_eLpNorm_of_ne_zero one_ne_zero,
+      eLpNorm_one_eq_lintegral_eNorm hf_meas]
     exact hf_lint.trans_lt (ENNReal.mul_lt_top hv_mem2.eLpNorm_lt_top hdv_mem2.eLpNorm_lt_top)
   have hf_eq : ENNReal.ofReal (∫ t, f t) = ∫⁻ t, ‖f t‖ₑ := by
     rw [ofReal_integral_eq_lintegral_ofReal hf_int (Eventually.of_forall fun _ ↦ by positivity)]
@@ -708,11 +609,11 @@ theorem exists_pos_eLpNorm_value_le_dirichletGN (q : ℝ≥0∞)
     refine ⟨K, hK, fun Omega u hu ↦ ?_⟩
     have hα_half : dirichletGNAlpha (finrank ℝ E) ∞ = 1 / 2 := by
       rw [hdim1, dirichletGNAlpha_top]; norm_num
-    rw [hα_half, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num]
-    simpa only [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num] using
-      W1p.eLpNorm_value_le_interp_of_forall_testFunction (α := 1 / 2)
-        (by norm_num) (by norm_num) (fun phi ↦ by
-          simpa only [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num] using htest Omega phi) hu
+    rw [hα_half, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← Lp.eNorm_def,
+      ENNReal.ofReal_eq_coe_nnreal hK.le]
+    exact W1p.eLpNorm_value_le_mul_rpow_mul_rpow_of_forall_testFunction
+      (by norm_num) (by norm_num)
+      (fun phi ↦ by simpa only [ENNReal.ofReal_eq_coe_nnreal hK.le] using htest Omega phi) hu
   · set q' : ℝ≥0 := q.toNNReal
     have hq'_coe : (q' : ℝ≥0∞) = q := ENNReal.coe_toNNReal hq_top
     have h2q' : (2 : ℝ≥0) ≤ q' := by
@@ -737,12 +638,14 @@ theorem exists_pos_eLpNorm_value_le_dirichletGN (q : ℝ≥0∞)
       rw [← hq'_coe]
       exact dirichletGNAlpha_eq_gagliardoNirenbergExponent (finrank ℝ E) hq'_pos
     refine ⟨K, hK, fun Omega u hu ↦ ?_⟩
-    refine W1p.eLpNorm_value_le_interp_of_forall_testFunction hα.1 hα.2 (fun phi ↦ ?_) hu
+    rw [← Lp.eNorm_def, ENNReal.ofReal_eq_coe_nnreal hK.le]
+    refine W1p.eLpNorm_value_le_mul_rpow_mul_rpow_of_forall_testFunction
+      (sub_nonneg.mpr hα.2) hα.1 (fun phi ↦ ?_) hu
     have hmem := MeasureTheory.memSobolevW1_of_hasCompactSupport (μ := mu)
       (phi.contDiff.of_le (by simp)) phi.hasCompactSupport 2 2
     have hgn_phi := (hgn hmem).2.1
     norm_num at hgn_phi
-    simpa only [hq'_coe, hα_eq] using hgn_phi
+    simpa only [hq'_coe, hα_eq, ENNReal.ofReal_eq_coe_nnreal hK.le] using hgn_phi
 
 /-- Canonical spatial Gagliardo--Nirenberg interpolation constant `K(E, μ, q) > 0` for
 `W^{1,2}_0(Ω, μ) ↪ L^q(Ω, μ)`, independent of the open set `Ω`. -/
@@ -773,7 +676,9 @@ theorem memLp_value_of_isDirichletGNExponent {Omega : Opens E} {q : ℝ≥0∞}
     (hq : IsDirichletGNExponent (finrank ℝ E) q) {u : W1p mu Omega 2}
     (hu : u ∈ w1p0Submodule mu Omega 2) :
     MemLp (W1p.value u : E → ℝ) q (mu.restrict Omega) := by
-  refine memLp_iff.mpr ((eLpNorm_value_le_dirichletGNConst hq hu).trans_lt ?_)
+  have hq0 : q ≠ 0 := (lt_of_lt_of_le (by norm_num) hq.2.1).ne'
+  refine (memLp_iff_eLpNorm_of_ne_zero hq0).mpr
+    ((eLpNorm_value_le_dirichletGNConst hq hu).trans_lt ?_)
   have hα := hq.dirichletGNAlpha_mem_Icc
   exact ENNReal.mul_lt_top
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
@@ -966,7 +871,7 @@ theorem not_exists_dirichletGN_without_zero_boundary {E : Type*} [MeasurableSpac
       ‖W1p.gradient u‖ₑ ^ dirichletGNAlpha (finrank ℝ E) q = 0 := by
     rw [show u = W1p.const 1 from rfl, W1p.gradient_const, eNorm_zero,
       ENNReal.zero_rpow_of_pos hα_pos, mul_zero]
-  rw [hrhs, le_zero_iff] at hu
+  rw [hrhs, nonpos_iff_eq_zero] at hu
   have hval_ae : (W1p.value u : E → ℝ) =ᵐ[mu.restrict Omega] (fun _ ↦ (1 : ℝ)) := by
     rw [show u = W1p.const 1 from rfl, W1p.value_const]
     exact Lp.coeFn_const 2 (mu.restrict Omega) 1

@@ -35,6 +35,11 @@ provides a general derivative-monotonicity endpoint-maximum criterion on `(0, �
   `PaperLib.ProbabilityTheory.integral_sq_log_gammaMeasure_one`.
 - **Endpoint-maximum criterion (`PaperLib.Real`)**:
   `PaperLib.Real.endpoint_max_of_mul_sq_deriv_strictMonoOn`.
+
+## References
+
+* S. B. Kologrivova, E. A. Pchelintsev, *Improved parameter estimation for a family of
+  exponential distributions*, arXiv:2308.02641 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -367,7 +372,7 @@ private lemma one_sub_exp_neg_sq_sub_sq_mul_exp_neg_pos {t : ℝ} (ht : 0 < t) :
     rw [← hfact]; exact mul_lt_mul_of_pos_right (by linarith) (exp_pos _)
   have hsq_lt := sq_lt_sq' (by nlinarith [exp_pos (-(t / 2)), h1]) hlt
   have hexp_sq : (t * exp (-(t / 2))) ^ 2 = t ^ 2 * exp (-t) := by
-    rw [mul_pow, ← exp_nat_mul]; congr 2; ring
+    rw [mul_pow, ← exp_natCast_mul]; congr 2; ring
   linarith
 
 private lemma hasDerivAt_digamma_of_pos {x : ℝ} (hx : 0 < x) :

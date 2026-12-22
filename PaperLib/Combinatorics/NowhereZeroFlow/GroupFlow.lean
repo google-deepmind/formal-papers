@@ -43,6 +43,11 @@ equal cardinality, and derives Tutte's Group-Flow Theorem via `Graph.Orientation
   `Graph.flowCount_banana_bool_fin_two_klein_eq_zmod_four`, `Graph.flowCount_k4_zmod_two`,
   `Graph.flowCount_k4_zmod_three`, `Graph.flowCount_k4_klein_eq_zmod_four`,
   `Graph.exists_k4_fin_three_zmod_two_flow_iff_int_eight_flow`.
+
+## References
+
+* Shiva Kintali, *Three-Bit Flows and Cycle Covers. Part I*, arXiv:2607.14140 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,10 +169,11 @@ theorem Iso.flowCount_eq [Finite E(G)] [Finite E(H)] (Φ : G.Iso H) (A : Type w)
   let _ := Fintype.ofFinite E(G); let _ := Fintype.ofFinite E(H); classical
   rw [oG.flowCount_def A, oH.flowCount_def A]
   exact Fintype.card_congr
-    { toFun := fun f ↦ ⟨f.1 ∘ Φ.edgeEquiv.symm,
-        (isNowhereZeroFlow_mapOrientation_iff Φ oG f.1).mpr f.2⟩
-      invFun := fun g ↦ ⟨g.1 ∘ Φ.edgeEquiv,
-        (isNowhereZeroFlow_mapOrientation_iff Φ oG _).mp (by simpa [Function.comp_assoc] using g.2)⟩
+    { toFun := fun f ↦ ⟨f.val ∘ Φ.edgeEquiv.symm,
+        (isNowhereZeroFlow_mapOrientation_iff Φ oG f.val).mpr f.property⟩
+      invFun := fun g ↦ ⟨g.val ∘ Φ.edgeEquiv,
+        (isNowhereZeroFlow_mapOrientation_iff Φ oG _).mp
+            (by simpa [Function.comp_assoc] using g.property)⟩
       left_inv := fun _ ↦ Subtype.ext (funext fun _ ↦ by simp)
       right_inv := fun _ ↦ Subtype.ext (funext fun _ ↦ by simp) }
 
@@ -191,32 +197,32 @@ theorem flowCount_eq_zero_of_isBridge [Finite E(G)] {e : β} (hb : G.IsBridge e)
   let o := Orientation.ofEdgeEnds G; rw [← o.flowCount_eq A, o.flowCount_eq_zero_iff A]
   rintro ⟨f, hf⟩; obtain ⟨S, -, hS⟩ := hb.isEdgeCut_singleton.exists_edgeCut
   let V_inc : Finset V(G) := (Finset.univ.image o.tail) ∪ (Finset.univ.image o.head)
-  let S_fin : Finset V(G) := V_inc.filter (fun v ↦ v.1 ∈ S)
+  let S_fin : Finset V(G) := V_inc.filter (fun v ↦ v.val ∈ S)
   have hsum0 : ∑ v ∈ S_fin, o.boundary f v = 0 :=
     Finset.sum_eq_zero fun v _ ↦ (o.isFlow_def f).mp ((o.isNowhereZeroFlow_def f).mp hf).1 v
   have hq (q : E(G) → V(G)) (hqm : ∀ e', q e' ∈ V_inc) :
       (∑ v ∈ S_fin, ∑ e' : E(G) with q e' = v, f e') =
-        ∑ e' : E(G), if (q e').1 ∈ S then f e' else 0 := by
+        ∑ e' : E(G), if (q e').val ∈ S then f e' else 0 := by
     simp_rw [Finset.sum_filter]; rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun e' _ ↦ ?_
     rw [Finset.sum_ite_eq]; simp [S_fin, hqm e']
   have hsum_eq : ∑ v ∈ S_fin, o.boundary f v =
-      ∑ e' : E(G), ((if (o.head e').1 ∈ S then f e' else 0) -
-        (if (o.tail e').1 ∈ S then f e' else 0)) := by
+      ∑ e' : E(G), ((if (o.head e').val ∈ S then f e' else 0) -
+        (if (o.tail e').val ∈ S then f e' else 0)) := by
     rw [Finset.sum_congr rfl (fun v _ ↦ o.boundary_eq_sum f v), Finset.sum_sub_distrib,
       hq o.head (fun _ ↦ by simp [V_inc]), hq o.tail (fun _ ↦ by simp [V_inc]),
       ← Finset.sum_sub_distrib]
   rw [hsum_eq] at hsum0; let e₀ : E(G) := ⟨e, hb.mem_edgeSet⟩
-  have hsingle : ∑ e' : E(G), ((if (o.head e').1 ∈ S then f e' else 0) -
-      (if (o.tail e').1 ∈ S then f e' else 0)) =
-      (if (o.head e₀).1 ∈ S then f e₀ else 0) - (if (o.tail e₀).1 ∈ S then f e₀ else 0) := by
+  have hsingle : ∑ e' : E(G), ((if (o.head e').val ∈ S then f e' else 0) -
+      (if (o.tail e').val ∈ S then f e' else 0)) =
+      (if (o.head e₀).val ∈ S then f e₀ else 0) - (if (o.tail e₀).val ∈ S then f e₀ else 0) := by
     refine Finset.sum_eq_single e₀ (fun e' _ hne ↦ ?_) (fun h ↦ absurd (Finset.mem_univ _) h)
-    have hnot : e'.1 ∉ G.edgeCut S := by rw [hS]; exact fun h ↦ hne (Subtype.ext h)
+    have hnot : e'.val ∉ G.edgeCut S := by rw [hS]; exact fun h ↦ hne (Subtype.ext h)
     rw [(o.isLink e').mem_edgeCut_iff] at hnot; push Not at hnot
-    by_cases hs : (o.tail e').1 ∈ S
+    by_cases hs : (o.tail e').val ∈ S
     · simp [hs, hnot.1 hs]
-    · have hh : (o.head e').1 ∉ S := fun hh ↦ absurd (hnot.2 hh) hs; simp [hs, hh]
-  rw [hsingle] at hsum0; have hecut : e₀.1 ∈ G.edgeCut S := by rw [hS]; rfl
+    · have hh : (o.head e').val ∉ S := fun hh ↦ absurd (hnot.2 hh) hs; simp [hs, hh]
+  rw [hsingle] at hsum0; have hecut : e₀.val ∈ G.edgeCut S := by rw [hS]; rfl
   rw [(o.isLink e₀).mem_edgeCut_iff] at hecut
   exact ((o.isNowhereZeroFlow_def f).mp hf).2 e₀ (by
     rcases hecut with ⟨ht, hh⟩ | ⟨hh, ht⟩ <;> simp_all)
@@ -242,15 +248,15 @@ instance instFiniteEdgeSetContractEdges [Finite E(G)] (C : Set β) :
 
 private def sdiffEdge {α' : Type*} {G' : Graph α' β} {C : Set β}
     (hE' : E(G') = E(G) \ C) (e : E(G')) : E(G) :=
-  ⟨e.1, (hE'.subset e.2).1⟩
+  ⟨e.val, (hE'.subset e.property).1⟩
 
 private theorem sdiffEdge_ne {α' : Type*} {G' : Graph α' β} {e : β}
-    (hE' : E(G') = E(G) \ {e}) (e' : E(G')) : (sdiffEdge hE' e').1 ≠ e :=
-  fun h ↦ (hE'.subset e'.2).2 (Set.mem_singleton_iff.mpr h)
+    (hE' : E(G') = E(G) \ {e}) (e' : E(G')) : (sdiffEdge hE' e').val ≠ e :=
+  fun h ↦ (hE'.subset e'.property).2 (Set.mem_singleton_iff.mpr h)
 
 private noncomputable def sdiffExtendZero {α' : Type*} {G' : Graph α' β} {e : β}
     (hE' : E(G') = E(G) \ {e}) {A : Type w} [Zero A] (g : E(G') → A) (e' : E(G)) : A := by
-  classical exact if h : e'.1 = e then 0 else g ⟨e'.1, hE'.symm.subset ⟨e'.2, h⟩⟩
+  classical exact if h : e'.val = e then 0 else g ⟨e'.val, hE'.symm.subset ⟨e'.property, h⟩⟩
 
 private theorem sdiffExtendZero_self {α' : Type*} {G' : Graph α' β} {e : β}
     (hE' : E(G') = E(G) \ {e}) {A : Type w} [Zero A] (g : E(G') → A) (he : e ∈ E(G)) :
@@ -259,7 +265,7 @@ private theorem sdiffExtendZero_self {α' : Type*} {G' : Graph α' β} {e : β}
 
 private theorem sdiffExtendZero_ne {α' : Type*} {G' : Graph α' β} {e : β}
     (hE' : E(G') = E(G) \ {e}) {A : Type w} [Zero A] (g : E(G') → A) {e' : E(G)}
-    (h : e'.1 ≠ e) : sdiffExtendZero hE' g e' = g ⟨e'.1, hE'.symm.subset ⟨e'.2, h⟩⟩ := by
+    (h : e'.val ≠ e) : sdiffExtendZero hE' g e' = g ⟨e'.val, hE'.symm.subset ⟨e'.property, h⟩⟩ := by
   classical dsimp only [sdiffExtendZero]; split_ifs with h'; exacts [absurd h' h, rfl]
 
 private theorem sdiffExtendZero_sdiffEdge {α' : Type*} {G' : Graph α' β} {e : β}
@@ -271,23 +277,28 @@ namespace Orientation
 
 /-- Push an orientation `o` of `G` forward to the edge contraction `G.contractEdges C`. -/
 @[expose] def contractEdges (o : G.Orientation) (C : Set β) : (G.contractEdges C).Orientation where
-  tail e := ⟨G.contractProj C (o.tail ⟨e.1, ((G.edgeSet_contractEdges C).subset e.2).1⟩).1, by
-    rw [vertexSet_contractEdges]; exact Set.mem_image_of_mem _ (o.tail _).2⟩
-  head e := ⟨G.contractProj C (o.head ⟨e.1, ((G.edgeSet_contractEdges C).subset e.2).1⟩).1, by
-    rw [vertexSet_contractEdges]; exact Set.mem_image_of_mem _ (o.head _).2⟩
+  tail e := ⟨G.contractProj C (o.tail ⟨e.val,
+      ((G.edgeSet_contractEdges C).subset e.property).1⟩).val, by
+    rw [vertexSet_contractEdges]; exact Set.mem_image_of_mem _ (o.tail _).property⟩
+  head e := ⟨G.contractProj C (o.head ⟨e.val,
+      ((G.edgeSet_contractEdges C).subset e.property).1⟩).val, by
+    rw [vertexSet_contractEdges]; exact Set.mem_image_of_mem _ (o.head _).property⟩
   isLink e := by
-    rw [contractEdges_isLink]; have he := (G.edgeSet_contractEdges C).subset e.2
-    exact ⟨(o.tail ⟨e.1, he.1⟩).1, (o.head ⟨e.1, he.1⟩).1, o.isLink ⟨e.1, he.1⟩, he.2, rfl, rfl⟩
+    rw [contractEdges_isLink]; have he := (G.edgeSet_contractEdges C).subset e.property
+    exact ⟨(o.tail ⟨e.val, he.1⟩).val,
+        (o.head ⟨e.val, he.1⟩).val, o.isLink ⟨e.val, he.1⟩, he.2, rfl, rfl⟩
 
 @[simp, grind =] theorem contractEdges_tail (o : G.Orientation) (C : Set β)
     (e : E(G.contractEdges C)) :
-    ((o.contractEdges C).tail e).1 =
-      G.contractProj C (o.tail ⟨e.1, ((G.edgeSet_contractEdges C).subset e.2).1⟩).1 := rfl
+    ((o.contractEdges C).tail e).val =
+      G.contractProj C (o.tail ⟨e.val,
+          ((G.edgeSet_contractEdges C).subset e.property).1⟩).val := rfl
 
 @[simp, grind =] theorem contractEdges_head (o : G.Orientation) (C : Set β)
     (e : E(G.contractEdges C)) :
-    ((o.contractEdges C).head e).1 =
-      G.contractProj C (o.head ⟨e.1, ((G.edgeSet_contractEdges C).subset e.2).1⟩).1 := rfl
+    ((o.contractEdges C).head e).val =
+      G.contractProj C (o.head ⟨e.val,
+          ((G.edgeSet_contractEdges C).subset e.property).1⟩).val := rfl
 
 end Orientation
 
@@ -300,7 +311,7 @@ private theorem card_ne_zero_eq (A : Type w) [Zero A] [Fintype A] [Fintype {a : 
   rw [hu] at hcomp; convert hcomp
 
 private theorem sum_filter_sdiff_eq [Fintype E(G)] {α' : Type*} {G' : Graph α' β} [Fintype E(G')]
-    {A : Type w} [AddCommGroup A] (e₀ : E(G)) (hE' : E(G') = E(G) \ {e₀.1})
+    {A : Type w} [AddCommGroup A] (e₀ : E(G)) (hE' : E(G') = E(G) \ {e₀.val})
     (P : E(G) → Prop) [DecidablePred P] (Q : E(G') → Prop) [DecidablePred Q]
     (hPQ : ∀ e : E(G'), Q e ↔ P (sdiffEdge hE' e)) (φ : E(G) → A) :
     (∑ e : E(G) with P e, φ e) =
@@ -313,23 +324,24 @@ private theorem sum_filter_sdiff_eq [Fintype E(G)] {α' : Type*} {G' : Graph α'
     (fun e _ ↦ Finset.mem_erase.mpr
       ⟨fun heq ↦ sdiffEdge_ne hE' e (congrArg Subtype.val heq), Finset.mem_univ _⟩)
     (fun _ _ _ _ h ↦ Subtype.ext (by simpa [sdiffEdge] using congrArg Subtype.val h))
-    (fun e he ↦ ⟨⟨e.1, hE'.symm.subset ⟨e.2, fun h ↦ (Finset.mem_erase.mp he).1 (Subtype.ext h)⟩⟩,
+    (fun e he ↦ ⟨⟨e.val, hE'.symm.subset ⟨e.property, fun h ↦ (Finset.mem_erase.mp he).1
+        (Subtype.ext h)⟩⟩,
       Finset.mem_univ _, Subtype.ext rfl⟩) fun e _ ↦ by simp only [hPQ e]).symm
 
 private theorem boundary_restrictDeleteEdges [Finite E(G)] [DecidableEq V(G)] {A : Type w}
     [AddCommGroup A] (o : G.Orientation) {e : β} (he : e ∈ E(G)) (f : E(G) → A) (x : V(G)) :
     (o.restrictDeleteEdges {e}).boundary
-        (fun e' ↦ f (sdiffEdge (G.edgeSet_deleteEdges {e}) e')) ⟨x.1, x.2⟩ =
+        (fun e' ↦ f (sdiffEdge (G.edgeSet_deleteEdges {e}) e')) ⟨x.val, x.property⟩ =
       o.boundary f x -
         ((if o.head ⟨e, he⟩ = x then f ⟨e, he⟩ else 0) -
           (if o.tail ⟨e, he⟩ = x then f ⟨e, he⟩ else 0)) := by
   let _ := Fintype.ofFinite E(G); let _ := Fintype.ofFinite E(G.deleteEdges {e}); classical
   let e₀ : E(G) := ⟨e, he⟩; let hE' := G.edgeSet_deleteEdges {e}
   have h1 := sum_filter_sdiff_eq e₀ hE' (fun e' ↦ o.head e' = x)
-    (fun e' ↦ (o.restrictDeleteEdges {e}).head e' = ⟨x.1, x.2⟩)
+    (fun e' ↦ (o.restrictDeleteEdges {e}).head e' = ⟨x.val, x.property⟩)
     (fun e' ↦ by simp [Subtype.ext_iff, sdiffEdge]) f
   have h2 := sum_filter_sdiff_eq e₀ hE' (fun e' ↦ o.tail e' = x)
-    (fun e' ↦ (o.restrictDeleteEdges {e}).tail e' = ⟨x.1, x.2⟩)
+    (fun e' ↦ (o.restrictDeleteEdges {e}).tail e' = ⟨x.val, x.property⟩)
     (fun e' ↦ by simp [Subtype.ext_iff, sdiffEdge]) f
   rw [(o.restrictDeleteEdges {e}).boundary_eq_sum, o.boundary_eq_sum, h1, h2]; abel
 
@@ -337,7 +349,7 @@ private theorem boundary_restrictDeleteEdges_of_eq_zero [Finite E(G)] {A : Type 
     [AddCommGroup A] (o : G.Orientation) {e : β} (he : e ∈ E(G)) (f : E(G) → A)
     (hf0 : f ⟨e, he⟩ = 0) (x : V(G)) :
     (o.restrictDeleteEdges {e}).boundary
-        (fun e' ↦ f (sdiffEdge (G.edgeSet_deleteEdges {e}) e')) ⟨x.1, x.2⟩ =
+        (fun e' ↦ f (sdiffEdge (G.edgeSet_deleteEdges {e}) e')) ⟨x.val, x.property⟩ =
       o.boundary f x := by
   classical
   rw [boundary_restrictDeleteEdges o he f x, hf0]; simp
@@ -346,7 +358,7 @@ private theorem boundary_restrictDeleteEdges_of_isLoopAt [Finite E(G)] {A : Type
     [AddCommGroup A] (o : G.Orientation) {e : β} {v : α} (hl : G.IsLoopAt e v)
     (f : E(G) → A) (x : V(G)) :
     (o.restrictDeleteEdges {e}).boundary
-        (fun e' ↦ f (sdiffEdge (G.edgeSet_deleteEdges {e}) e')) ⟨x.1, x.2⟩ =
+        (fun e' ↦ f (sdiffEdge (G.edgeSet_deleteEdges {e}) e')) ⟨x.val, x.property⟩ =
       o.boundary f x := by
   classical
   have hht : o.head ⟨e, hl.edge_mem⟩ = o.tail ⟨e, hl.edge_mem⟩ :=
@@ -374,26 +386,28 @@ theorem flowCount_deleteEdges_isLoopAt [Finite E(G)] {e : β} {v : α} (hl : G.I
       {f : E(G) → A // o.IsNowhereZeroFlow f} ≃
         {a : A // a ≠ 0} × {g : E(G.deleteEdges {e}) → A // o'.IsNowhereZeroFlow g} :=
     { toFun := fun f ↦
-        (⟨f.1 e₀, ((o.isNowhereZeroFlow_def f.1).mp f.2).2 e₀⟩,
-          ⟨fun e' ↦ f.1 (sdiffEdge hE' e'), (o'.isNowhereZeroFlow_def _).mpr
+        (⟨f.val e₀, ((o.isNowhereZeroFlow_def f.val).mp f.property).2 e₀⟩,
+          ⟨fun e' ↦ f.val (sdiffEdge hE' e'), (o'.isNowhereZeroFlow_def _).mpr
             ⟨(o'.isFlow_def _).mpr fun x ↦ by
-              rw [boundary_restrictDeleteEdges_of_isLoopAt o hl f.1 ⟨x.1, x.2⟩]
-              exact (o.isFlow_def f.1).mp ((o.isNowhereZeroFlow_def f.1).mp f.2).1 ⟨x.1, x.2⟩,
-            fun e' ↦ ((o.isNowhereZeroFlow_def f.1).mp f.2).2 (sdiffEdge hE' e')⟩⟩)
+              rw [boundary_restrictDeleteEdges_of_isLoopAt o hl f.val ⟨x.val, x.property⟩]
+              exact (o.isFlow_def f.val).mp
+                  ((o.isNowhereZeroFlow_def f.val).mp f.property).1 ⟨x.val, x.property⟩,
+            fun e' ↦ ((o.isNowhereZeroFlow_def f.val).mp f.property).2 (sdiffEdge hE' e')⟩⟩)
       invFun := fun ⟨⟨a, ha⟩, ⟨g, hg⟩⟩ ↦ ⟨ext g a, (o.isNowhereZeroFlow_def _).mpr
         ⟨(o.isFlow_def _).mpr fun x ↦ by
           rw [← boundary_restrictDeleteEdges_of_isLoopAt o hl (ext g a) x, hfn]
-          exact (o'.isFlow_def g).mp ((o'.isNowhereZeroFlow_def g).mp hg).1 ⟨x.1, x.2⟩,
+          exact (o'.isFlow_def g).mp ((o'.isNowhereZeroFlow_def g).mp hg).1 ⟨x.val, x.property⟩,
         fun e' ↦ by
           by_cases he : e' = e₀
           · simp [ext, he, ha]
-          · have hne : e'.1 ≠ e := fun h ↦ he (Subtype.ext h)
+          · have hne : e'.val ≠ e := fun h ↦ he (Subtype.ext h)
             simp only [ext, he, ↓reduceIte, sdiffExtendZero_ne hE' g hne]
-            exact ((o'.isNowhereZeroFlow_def g).mp hg).2 ⟨e'.1, hE'.symm.subset ⟨e'.2, hne⟩⟩⟩⟩
+            exact ((o'.isNowhereZeroFlow_def g).mp hg).2 ⟨e'.val, hE'.symm.subset ⟨e'.property,
+                hne⟩⟩⟩⟩
       left_inv := fun ⟨f, _⟩ ↦ Subtype.ext (funext fun e' ↦ by
         by_cases he : e' = e₀
         · simp [ext, he]
-        · have hne : e'.1 ≠ e := fun h ↦ he (Subtype.ext h)
+        · have hne : e'.val ≠ e := fun h ↦ he (Subtype.ext h)
           simp only [ext, he, ↓reduceIte, sdiffExtendZero_ne hE' _ hne]; rfl)
       right_inv := fun ⟨⟨a, _⟩, ⟨g, _⟩⟩ ↦
         Prod.ext (Subtype.ext (by simp [ext])) (Subtype.ext (hfn g a)) }
@@ -439,9 +453,10 @@ private theorem boundary_contractEdges_of_eq_zero [Finite E(G)] {A : Type w} [Ad
       rw [vertexSet_contractEdges]; exact Set.mem_image_of_mem _ hlink.left_mem⟩
     o_c.boundary g w₀ =
         o.boundary f ⟨u, hlink.left_mem⟩ + o.boundary f ⟨v, hlink.right_mem⟩ ∧
-      ∀ (x : V(G)), x.1 ≠ u → x.1 ≠ v →
-        o_c.boundary g ⟨G.contractProj {e} x.1, by
-          rw [vertexSet_contractEdges]; exact Set.mem_image_of_mem _ x.2⟩ = o.boundary f x := by
+      ∀ (x : V(G)), x.val ≠ u → x.val ≠ v →
+        o_c.boundary g ⟨G.contractProj {e} x.val, by
+          rw [vertexSet_contractEdges]; exact Set.mem_image_of_mem _ x.property⟩ =
+              o.boundary f x := by
   let _ := Fintype.ofFinite E(G); let _ := Fintype.ofFinite E(G.contractEdges {e}); classical
   intro o_c g w₀
   let e₀ : E(G) := ⟨e, hlink.edge_mem⟩; let uV : V(G) := ⟨u, hlink.left_mem⟩
@@ -449,11 +464,11 @@ private theorem boundary_contractEdges_of_eq_zero [Finite E(G)] {A : Type w} [Ad
   have hEc := G.edgeSet_contractEdges {e}
   have hsum_split (Q : E(G) → V(G)) :
       (∑ e' : E(G.contractEdges {e}) with
-        G.contractProj {e} (Q (sdiffEdge hEc e')).1 = G.contractProj {e} u,
+        G.contractProj {e} (Q (sdiffEdge hEc e')).val = G.contractProj {e} u,
         f (sdiffEdge hEc e')) =
       (∑ e' : E(G) with Q e' = uV, f e') + (∑ e' : E(G) with Q e' = vV, f e') := by
     have hfilt : (Finset.univ.filter fun e' : E(G.contractEdges {e}) ↦
-        G.contractProj {e} (Q (sdiffEdge hEc e')).1 = G.contractProj {e} u) =
+        G.contractProj {e} (Q (sdiffEdge hEc e')).val = G.contractProj {e} u) =
         (Finset.univ.filter fun e' : E(G.contractEdges {e}) ↦ Q (sdiffEdge hEc e') = uV) ∪
           (Finset.univ.filter fun e' : E(G.contractEdges {e}) ↦ Q (sdiffEdge hEc e') = vV) := by
       ext e'; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
@@ -470,7 +485,7 @@ private theorem boundary_contractEdges_of_eq_zero [Finite E(G)] {A : Type w} [Ad
   refine ⟨?_, fun x hxu hxv ↦ ?_⟩
   · rw [o_c.boundary_eq_sum, o.boundary_eq_sum, o.boundary_eq_sum]
     have hw {Q : E(G) → V(G)} {Qc : E(G.contractEdges {e}) → V(G.contractEdges {e})}
-        (hQc : ∀ e', (Qc e').1 = G.contractProj {e} (Q (sdiffEdge hEc e')).1) :
+        (hQc : ∀ e', (Qc e').val = G.contractProj {e} (Q (sdiffEdge hEc e')).val) :
         (∑ e' : E(G.contractEdges {e}) with Qc e' = w₀, g e') =
           (∑ e' : E(G) with Q e' = uV, f e') + (∑ e' : E(G) with Q e' = vV, f e') := by
       rw [← hsum_split Q]
@@ -478,12 +493,12 @@ private theorem boundary_contractEdges_of_eq_zero [Finite E(G)] {A : Type w} [Ad
         fun _ _ ↦ rfl
     rw [hw (Orientation.contractEdges_head o {e}), hw (Orientation.contractEdges_tail o {e})]; abel
   · rw [o_c.boundary_eq_sum, o.boundary_eq_sum]
-    have hproj : ∀ z : α, G.contractProj {e} z = G.contractProj {e} x.1 ↔ z = x.1 := fun z ↦ by
-      rw [eq_comm, contractProj_singleton_eq_iff hlink x.2]; simp [hxu, hxv, eq_comm]
-    let xC : V(G.contractEdges {e}) := ⟨G.contractProj {e} x.1, by
-      rw [vertexSet_contractEdges]; exact Set.mem_image_of_mem _ x.2⟩
+    have hproj : ∀ z : α, G.contractProj {e} z = G.contractProj {e} x.val ↔ z = x.val := fun z ↦ by
+      rw [eq_comm, contractProj_singleton_eq_iff hlink x.property]; simp [hxu, hxv, eq_comm]
+    let xC : V(G.contractEdges {e}) := ⟨G.contractProj {e} x.val, by
+      rw [vertexSet_contractEdges]; exact Set.mem_image_of_mem _ x.property⟩
     have hx {Q : E(G) → V(G)} {Qc : E(G.contractEdges {e}) → V(G.contractEdges {e})}
-        (hQc : ∀ e', (Qc e').1 = G.contractProj {e} (Q (sdiffEdge hEc e')).1) :
+        (hQc : ∀ e', (Qc e').val = G.contractProj {e} (Q (sdiffEdge hEc e')).val) :
         (∑ e' : E(G.contractEdges {e}) with Qc e' = xC, g e') =
           ∑ e' : E(G) with Q e' = x, f e' := by
       have h := sum_filter_sdiff_eq e₀ hEc (fun e' ↦ Q e' = x) (fun e' ↦ Qc e' = xC)
@@ -494,7 +509,7 @@ private theorem boundary_contractEdges_of_eq_zero [Finite E(G)] {A : Type w} [Ad
 private noncomputable def contractEdgesFlowEquiv [Finite E(G)] (o : G.Orientation) {e : β}
     {u v : α} (hlink : G.IsLink e u v) (hne : u ≠ v) (A : Type w) [AddCommGroup A] :
     {g : E(G.contractEdges {e}) → A // (o.contractEdges {e}).IsNowhereZeroFlow g} ≃
-      {f : E(G) → A // o.IsFlow f ∧ ∀ e' : E(G), e'.1 ≠ e → f e' ≠ 0} := by
+      {f : E(G) → A // o.IsFlow f ∧ ∀ e' : E(G), e'.val ≠ e → f e' ≠ 0} := by
   classical
   let o_c := o.contractEdges {e}; let e₀ : E(G) := ⟨e, hlink.edge_mem⟩
   let uV : V(G) := ⟨u, hlink.left_mem⟩; let vV : V(G) := ⟨v, hlink.right_mem⟩
@@ -512,7 +527,7 @@ private noncomputable def contractEdgesFlowEquiv [Finite E(G)] (o : G.Orientatio
         o.boundary (fun e' ↦ if e' = e₀ then c else 0) vV = 0 := by
     rw [boundary_single, boundary_single]
     rcases hends with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> simp [ht, hh, hne_uvV, hne_uvV.symm]
-  have hsingle_off (c : A) {x : V(G)} (hxu : x.1 ≠ u) (hxv : x.1 ≠ v) :
+  have hsingle_off (c : A) {x : V(G)} (hxu : x.val ≠ u) (hxv : x.val ≠ v) :
       o.boundary (fun e' ↦ if e' = e₀ then c else 0) x = 0 := by
     rw [boundary_single]
     rcases hends with ⟨ht, hh⟩ | ⟨ht, hh⟩
@@ -528,7 +543,7 @@ private noncomputable def contractEdgesFlowEquiv [Finite E(G)] (o : G.Orientatio
     by_cases h : e'' = e₀
     · rw [h]; simp only [Pi.add_apply, ↓reduceIte]
       rw [sdiffExtendZero_self hEc _ hlink.edge_mem, zero_add]
-    · have h1 : e''.1 ≠ e := fun hv ↦ h (Subtype.ext hv)
+    · have h1 : e''.val ≠ e := fun hv ↦ h (Subtype.ext hv)
       simp only [Pi.add_apply, sdiffExtendZero_ne hEc _ h1, h, ↓reduceIte, add_zero]; rfl
   exact
     { toFun := fun ⟨g, hg⟩ ↦ ⟨extCon g, by
@@ -557,12 +572,13 @@ private noncomputable def contractEdgesFlowEquiv [Finite E(G)] (o : G.Orientatio
             · have hset : x = uV ∨ x = vV ↔ x = o.tail e₀ ∨ x = o.head e₀ := by
                 rcases hends with ⟨ht, hh⟩ | ⟨ht, hh⟩ <;> rw [ht, hh]; simp [or_comm]
               have hne_uv : x ≠ uV ∧ x ≠ vV := not_or.mp (mt hset.mp (not_or.mpr ⟨hxt, hxh⟩))
-              have hxu : x.1 ≠ u := fun h ↦ hne_uv.1 (Subtype.ext h)
-              have hxv : x.1 ≠ v := fun h ↦ hne_uv.2 (Subtype.ext h)
+              have hxu : x.val ≠ u := fun h ↦ hne_uv.1 (Subtype.ext h)
+              have hxv : x.val ≠ v := fun h ↦ hne_uv.2 (Subtype.ext h)
               rw [hsingle_off c hxu hxv, add_zero, ← hc_other x hxu hxv]; exact hg_flow _
         · have hne' : e' ≠ e₀ := fun h ↦ he' (congrArg Subtype.val h)
           simp only [extCon, hne', ↓reduceIte, sdiffExtendZero_ne hEc g he']
-          exact ((o_c.isNowhereZeroFlow_def g).mp hg).2 ⟨e'.1, hEc.symm.subset ⟨e'.2, he'⟩⟩⟩
+          exact ((o_c.isNowhereZeroFlow_def g).mp hg).2 ⟨e'.val, hEc.symm.subset ⟨e'.property,
+              he'⟩⟩⟩
       invFun := fun ⟨f, hf_flow, hf_nz⟩ ↦ ⟨fun e' ↦ f (sdiffEdge hEc e'), by
         let g : E(G.contractEdges {e}) → A := fun e' ↦ f (sdiffEdge hEc e')
         let f₀ := sdiffExtendZero hEc g
@@ -578,8 +594,8 @@ private noncomputable def contractEdgesFlowEquiv [Finite E(G)] (o : G.Orientatio
         by_cases hw : w = w₀
         · subst hw; rw [hc_w0, hf_sub, o.boundary_sub, o.boundary_sub, hfl uV, hfl vV, zero_sub,
             zero_sub, ← neg_add, hsum_single (f e₀), neg_zero]
-        · obtain ⟨x, hxV, hxw⟩ := (vertexSet_contractEdges G {e} ▸ w.2 :
-            w.1 ∈ G.contractProj {e} '' V(G))
+        · obtain ⟨x, hxV, hxw⟩ := (vertexSet_contractEdges G {e} ▸ w.property :
+            w.val ∈ G.contractProj {e} '' V(G))
           have hxu : x ≠ u := fun h ↦ hw (Subtype.ext (by rw [← hxw, h]))
           have hxv : x ≠ v := fun h ↦ hw (Subtype.ext (by
             have hp : G.contractProj {e} u = G.contractProj {e} v :=
@@ -600,12 +616,12 @@ private noncomputable def contractEdgesFlowEquiv [Finite E(G)] (o : G.Orientatio
           simp only [hne_th.symm, ↓reduceIte, zero_sub] at h0
           rw [he]; simp only [extCon, ↓reduceIte]
           exact eq_of_sub_eq_zero (by simpa [sub_eq_add_neg] using h0)
-        · have h1 : e'.1 ≠ e := fun hv ↦ he (Subtype.ext hv)
+        · have h1 : e'.val ≠ e := fun hv ↦ he (Subtype.ext hv)
           simp only [extCon, he, ↓reduceIte, sdiffExtendZero_ne hEc _ h1]; rfl) }
 
 private noncomputable def deleteEdgesZeroFlowEquiv [Finite E(G)] (o : G.Orientation) {e : β}
     (heG : e ∈ E(G)) (A : Type w) [AddCommGroup A] :
-    {f : E(G) → A // (o.IsFlow f ∧ ∀ e' : E(G), e'.1 ≠ e → f e' ≠ 0) ∧ ¬ f ⟨e, heG⟩ ≠ 0} ≃
+    {f : E(G) → A // (o.IsFlow f ∧ ∀ e' : E(G), e'.val ≠ e → f e' ≠ 0) ∧ ¬ f ⟨e, heG⟩ ≠ 0} ≃
       {h : E(G.deleteEdges {e}) → A // (o.restrictDeleteEdges {e}).IsNowhereZeroFlow h} := by
   classical
   let e₀ : E(G) := ⟨e, heG⟩; let o_d := o.restrictDeleteEdges {e}
@@ -614,20 +630,21 @@ private noncomputable def deleteEdgesZeroFlowEquiv [Finite E(G)] (o : G.Orientat
     { toFun := fun ⟨f, ⟨hf_flow, hf_nz⟩, hfe0⟩ ↦ ⟨fun e' ↦ f (sdiffEdge hEd e'), by
         refine (o_d.isNowhereZeroFlow_def _).mpr ⟨(o_d.isFlow_def _).mpr fun x ↦ ?_,
           fun e' ↦ hf_nz (sdiffEdge hEd e') (sdiffEdge_ne hEd e')⟩
-        rw [boundary_restrictDeleteEdges_of_eq_zero o heG f (not_not.mp hfe0) ⟨x.1, x.2⟩]
-        exact (o.isFlow_def f).mp hf_flow ⟨x.1, x.2⟩⟩
+        rw [boundary_restrictDeleteEdges_of_eq_zero o heG f (not_not.mp hfe0) ⟨x.val, x.property⟩]
+        exact (o.isFlow_def f).mp hf_flow ⟨x.val, x.property⟩⟩
       invFun := fun ⟨h, hh⟩ ↦ ⟨sdiffExtendZero hEd h, by
         have hf0 := sdiffExtendZero_self hEd h heG
         refine ⟨⟨(o.isFlow_def _).mpr fun x ↦ ?_, fun e' he' ↦ ?_⟩, not_not.mpr hf0⟩
         · rw [← boundary_restrictDeleteEdges_of_eq_zero o heG _ hf0 x,
             show (fun e' ↦ sdiffExtendZero hEd h (sdiffEdge hEd e')) = h from
               funext fun e' ↦ sdiffExtendZero_sdiffEdge hEd h e']
-          exact (o_d.isFlow_def h).mp ((o_d.isNowhereZeroFlow_def h).mp hh).1 ⟨x.1, x.2⟩
+          exact (o_d.isFlow_def h).mp ((o_d.isNowhereZeroFlow_def h).mp hh).1 ⟨x.val, x.property⟩
         · rw [sdiffExtendZero_ne hEd h he']
-          exact ((o_d.isNowhereZeroFlow_def h).mp hh).2 ⟨e'.1, hEd.symm.subset ⟨e'.2, he'⟩⟩⟩
+          exact ((o_d.isNowhereZeroFlow_def h).mp hh).2 ⟨e'.val, hEd.symm.subset ⟨e'.property,
+              he'⟩⟩⟩
       left_inv := fun ⟨f, _, hfe0⟩ ↦ Subtype.ext (funext fun e' ↦ by
         change sdiffExtendZero hEd (fun e'' ↦ f (sdiffEdge hEd e'')) e' = f e'
-        by_cases he : e'.1 = e
+        by_cases he : e'.val = e
         · rw [show e' = e₀ from Subtype.ext he, sdiffExtendZero_self hEd _ heG,
             (not_not.mp hfe0).symm]
         · rw [sdiffExtendZero_ne hEd _ he]; rfl)
@@ -646,21 +663,22 @@ theorem flowCount_contractEdges_eq_add_deleteEdges [Finite E(G)] {e : β} {u v :
   rw [← o.flowCount_eq A, ← o_c.flowCount_eq A, ← o_d.flowCount_eq A,
     o.flowCount_def A, o_c.flowCount_def A, o_d.flowCount_def A]
   have heq_nz :
-      {f : E(G) → A // (o.IsFlow f ∧ ∀ e' : E(G), e'.1 ≠ e → f e' ≠ 0) ∧ f e₀ ≠ 0} ≃
+      {f : E(G) → A // (o.IsFlow f ∧ ∀ e' : E(G), e'.val ≠ e → f e' ≠ 0) ∧ f e₀ ≠ 0} ≃
         {f : E(G) → A // o.IsNowhereZeroFlow f} :=
     Equiv.subtypeEquivRight fun f ↦ by
       rw [o.isNowhereZeroFlow_def]
       exact ⟨fun ⟨⟨hf, hne'⟩, h0⟩ ↦ ⟨hf, fun e' ↦
-        if he : e'.1 = e then (Subtype.ext he : e' = e₀) ▸ h0 else hne' e' he⟩,
+        if he : e'.val = e then (Subtype.ext he : e' = e₀) ▸ h0 else hne' e' he⟩,
         fun ⟨hf, hne'⟩ ↦ ⟨⟨hf, fun e' _ ↦ hne' e'⟩, hne' e₀⟩⟩
   have hwrap (Q : (E(G) → A) → Prop) [DecidablePred Q] :
-      Fintype.card {x : {f : E(G) → A // o.IsFlow f ∧ ∀ e' : E(G), e'.1 ≠ e → f e' ≠ 0} //
-        Q x.1} =
-      Fintype.card {f : E(G) → A // (o.IsFlow f ∧ ∀ e' : E(G), e'.1 ≠ e → f e' ≠ 0) ∧ Q f} :=
-    Fintype.card_congr ⟨fun x ↦ ⟨x.1.1, x.1.2, x.2⟩, fun x ↦ ⟨⟨x.1, x.2.1⟩, x.2.2⟩,
+      Fintype.card {x : {f : E(G) → A // o.IsFlow f ∧ ∀ e' : E(G), e'.val ≠ e → f e' ≠ 0} //
+        Q x.val} =
+      Fintype.card {f : E(G) → A // (o.IsFlow f ∧ ∀ e' : E(G), e'.val ≠ e → f e' ≠ 0) ∧ Q f} :=
+    Fintype.card_congr ⟨fun x ↦ ⟨x.val.val, x.val.property, x.property⟩, fun x ↦ ⟨⟨x.val,
+        x.property.1⟩, x.property.2⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
-  let P : {f : E(G) → A // o.IsFlow f ∧ ∀ e' : E(G), e'.1 ≠ e → f e' ≠ 0} → Prop :=
-    fun f ↦ f.1 e₀ ≠ 0
+  let P : {f : E(G) → A // o.IsFlow f ∧ ∀ e' : E(G), e'.val ≠ e → f e' ≠ 0} → Prop :=
+    fun f ↦ f.val e₀ ≠ 0
   have hcomp := Fintype.card_subtype_compl P; have hle := Fintype.card_subtype_le P
   have hc1 : Fintype.card {x // P x} = Fintype.card {f : E(G) → A // o.IsNowhereZeroFlow f} :=
     (hwrap (fun f ↦ f e₀ ≠ 0)).trans (Fintype.card_congr heq_nz)
@@ -688,7 +706,7 @@ private theorem flowCount_eq_of_card_eq_aux (A : Type w) [AddCommGroup A] [Finty
     intro α G _ hn
     by_cases hE : E(G) = ∅
     · rw [flowCount_eq_one_of_edgeSet_empty hE A, flowCount_eq_one_of_edgeSet_empty hE B]
-    · obtain ⟨e, he⟩ := Set.nonempty_iff_ne_empty.mpr hE
+    · obtain ⟨e, he⟩ := Set.ne_empty_iff_nonempty.mp hE
       obtain ⟨u, v, hlink⟩ := G.exists_isLink_of_mem_edgeSet he
       have hdel := ih E(G.deleteEdges {e}).ncard (by
           rw [edgeSet_deleteEdges, ← hn]
@@ -771,15 +789,15 @@ private def bananaOrient (n : ℕ) :
 private theorem banana_boundary_eq (n : ℕ) {A : Type w} [AddCommGroup A]
     (f : E(Graph.banana false true (Set.univ : Set (Fin n))) → A)
     (v : V(Graph.banana false true (Set.univ : Set (Fin n)))) :
-    (bananaOrient n).boundary f v = if v.1 = true then ∑ i : Fin n, f ⟨i, Set.mem_univ _⟩
+    (bananaOrient n).boundary f v = if v.val = true then ∑ i : Fin n, f ⟨i, Set.mem_univ _⟩
       else -(∑ i : Fin n, f ⟨i, Set.mem_univ _⟩) := by
   let _ : Fintype E(Graph.banana false true (Set.univ : Set (Fin n))) := Fintype.ofFinite _
   rw [(bananaOrient n).boundary_eq_sum]
   have hsum : (∑ e : E(Graph.banana false true (Set.univ : Set (Fin n))), f e) =
       ∑ i : Fin n, f ⟨i, Set.mem_univ _⟩ :=
-    Finset.sum_bij (fun e _ ↦ e.1) (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext h)
+    Finset.sum_bij (fun e _ ↦ e.val) (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun i _ ↦ ⟨⟨i, Set.mem_univ _⟩, Finset.mem_univ _, rfl⟩) fun _ _ ↦ rfl
-  rcases (show v.1 = false ∨ v.1 = true by cases v.1 <;> simp) with hv | hv <;>
+  rcases (show v.val = false ∨ v.val = true by cases v.val <;> simp) with hv | hv <;>
     · have hv' : v = ⟨_, by simp⟩ := Subtype.ext hv; subst hv'; simp [bananaOrient, hsum]
 
 private theorem banana_isFlow_iff (n : ℕ) {A : Type w} [AddCommGroup A]
@@ -804,9 +822,10 @@ theorem flowCount_banana_bool_fin_two (A : Type w) [AddCommGroup A] [Fintype A] 
   let _ := Fintype.ofFinite E(G); classical
   rw [← o.flowCount_eq A, o.flowCount_def A]
   have heq : {f : E(G) → A // o.IsNowhereZeroFlow f} ≃ {a : A // a ≠ 0} :=
-    { toFun := fun f ↦ ⟨f.1 ⟨0, Set.mem_univ _⟩, ((o.isNowhereZeroFlow_def f.1).mp f.2).2 _⟩
+    { toFun := fun f ↦ ⟨f.val ⟨0, Set.mem_univ _⟩,
+        ((o.isNowhereZeroFlow_def f.val).mp f.property).2 _⟩
       invFun := fun ⟨a, ha⟩ ↦
-        ⟨fun e ↦ if e.1 = 0 then a else -a, (o.isNowhereZeroFlow_def _).mpr
+        ⟨fun e ↦ if e.val = 0 then a else -a, (o.isNowhereZeroFlow_def _).mpr
           ⟨(banana_isFlow_iff 2 _).mpr (by simp [Fin.sum_univ_two]),
             fun ⟨i, _⟩ ↦ by fin_cases i <;> simp [ha]⟩⟩
       left_inv := fun ⟨f, hf⟩ ↦ Subtype.ext (funext fun ⟨i, _⟩ ↦ by
@@ -828,10 +847,10 @@ private abbrev k4Graph : Graph (Fin 4) (Sym2 (Fin 4)) :=
   Graph.ofSimpleGraph (⊤ : SimpleGraph (Fin 4))
 
 private def k4Orient : k4Graph.Orientation where
-  tail e := ⟨Sym2.lift ⟨fun a b ↦ min a b, fun a b ↦ min_comm a b⟩ e.1, Set.mem_univ _⟩
-  head e := ⟨Sym2.lift ⟨fun a b ↦ max a b, fun a b ↦ max_comm a b⟩ e.1, Set.mem_univ _⟩
+  tail e := ⟨Sym2.lift ⟨fun a b ↦ min a b, fun a b ↦ min_comm a b⟩ e.val, Set.mem_univ _⟩
+  head e := ⟨Sym2.lift ⟨fun a b ↦ max a b, fun a b ↦ max_comm a b⟩ e.val, Set.mem_univ _⟩
   isLink e := by
-    obtain ⟨s, hs⟩ := e; induction s with | h a b =>
+    obtain ⟨s, hs⟩ := e; induction s with | mk a b =>
     have hab : a ≠ b := by simpa [k4Graph, SimpleGraph.mem_edgeSet, Sym2.mk_isDiag_iff] using hs
     rw [ofSimpleGraph_isLink]; refine ⟨?_, by simpa [SimpleGraph.top_adj] using hab⟩
     rcases le_total a b with h | h
@@ -846,11 +865,11 @@ private def k4EdgeOfFin : Fin 6 → E(k4Graph)
 private def k4EdgeEquiv : Fin 6 ≃ E(k4Graph) where
   toFun := k4EdgeOfFin
   invFun e :=
-    if e.1 = s(0, 1) then 0 else if e.1 = s(0, 2) then 1 else if e.1 = s(0, 3) then 2
-    else if e.1 = s(1, 2) then 3 else if e.1 = s(1, 3) then 4 else 5
+    if e.val = s(0, 1) then 0 else if e.val = s(0, 2) then 1 else if e.val = s(0, 3) then 2
+    else if e.val = s(1, 2) then 3 else if e.val = s(1, 3) then 4 else 5
   left_inv k := by fin_cases k <;> decide
   right_inv e := by
-    obtain ⟨s, hs⟩ := e; induction s with | h a b =>
+    obtain ⟨s, hs⟩ := e; induction s with | mk a b =>
     have hab : a ≠ b := by simpa [k4Graph, SimpleGraph.mem_edgeSet, Sym2.mk_isDiag_iff] using hs
     fin_cases a <;> fin_cases b <;>
       first | exact absurd rfl hab | exact Subtype.ext (by simp [k4EdgeOfFin])
@@ -869,20 +888,21 @@ private noncomputable def k4_flow_equiv {A : Type w} [AddCommGroup A] :
         f e01 = f e12 + f e13 ∧ f e02 = f e23 - f e12 ∧ f e03 = -(f e13 + f e23) := by
     let _ : Fintype E(k4Graph) := Fintype.ofFinite E(k4Graph)
     have hb (v : Fin 4) : k4Orient.boundary f ⟨v, Set.mem_univ _⟩ =
-        (∑ k : Fin 6, if (k4Orient.head (k4EdgeEquiv k)).1 = v then f (k4EdgeEquiv k) else 0) -
-        (∑ k : Fin 6, if (k4Orient.tail (k4EdgeEquiv k)).1 = v then f (k4EdgeEquiv k) else 0) := by
+        (∑ k : Fin 6, if (k4Orient.head (k4EdgeEquiv k)).val = v then f (k4EdgeEquiv k) else 0) -
+        (∑ k : Fin 6, if (k4Orient.tail (k4EdgeEquiv k)).val =
+            v then f (k4EdgeEquiv k) else 0) := by
       have hp (q : E(k4Graph) → V(k4Graph)) :
           (∑ e : E(k4Graph) with q e = ⟨v, Set.mem_univ _⟩, f e) =
-            ∑ k : Fin 6, if (q (k4EdgeEquiv k)).1 = v then f (k4EdgeEquiv k) else 0 := by
+            ∑ k : Fin 6, if (q (k4EdgeEquiv k)).val = v then f (k4EdgeEquiv k) else 0 := by
         rw [Finset.sum_filter]
         exact (Fintype.sum_equiv k4EdgeEquiv _ _ fun k ↦ by simp [Subtype.ext_iff]).symm
       rw [k4Orient.boundary_eq_sum, hp, hp]
-    have ht : (k4Orient.tail e01).1 = 0 ∧ (k4Orient.tail e02).1 = 0 ∧
-        (k4Orient.tail e03).1 = 0 ∧ (k4Orient.tail e12).1 = 1 ∧
-        (k4Orient.tail e13).1 = 1 ∧ (k4Orient.tail e23).1 = 2 := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
-    have hh : (k4Orient.head e01).1 = 1 ∧ (k4Orient.head e02).1 = 2 ∧
-        (k4Orient.head e03).1 = 3 ∧ (k4Orient.head e12).1 = 2 ∧
-        (k4Orient.head e13).1 = 3 ∧ (k4Orient.head e23).1 = 3 := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+    have ht : (k4Orient.tail e01).val = 0 ∧ (k4Orient.tail e02).val = 0 ∧
+        (k4Orient.tail e03).val = 0 ∧ (k4Orient.tail e12).val = 1 ∧
+        (k4Orient.tail e13).val = 1 ∧ (k4Orient.tail e23).val = 2 := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+    have hh : (k4Orient.head e01).val = 1 ∧ (k4Orient.head e02).val = 2 ∧
+        (k4Orient.head e03).val = 3 ∧ (k4Orient.head e12).val = 2 ∧
+        (k4Orient.head e13).val = 3 ∧ (k4Orient.head e23).val = 3 := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
     have h0123 : (∀ v : V(k4Graph), k4Orient.boundary f v = 0) ↔
         (-(f e01 + f e02 + f e03) = 0 ∧ f e01 - (f e12 + f e13) = 0 ∧
           (f e02 + f e12) - f e23 = 0 ∧ f e03 + f e13 + f e23 = 0) := by
@@ -979,8 +999,8 @@ theorem exists_k4_fin_three_zmod_two_flow_iff_int_eight_flow :
   refine ⟨k4Graph.exists_isNowhereZeroFlow_iff_exists_isIntKFlow (by omega)
     (by simp [ZMod.card]), k4Orient,
     (k4_flow_equiv.symm ⟨(![1, 0, 0], ![0, 1, 0], ![1, 1, 0]), by
-      exact ⟨by decide, by decide, by decide, by decide, by decide, by decide⟩⟩).1,
-    (k4_flow_equiv.symm _).2⟩
+      exact ⟨by decide, by decide, by decide, by decide, by decide, by decide⟩⟩).val,
+    (k4_flow_equiv.symm _).property⟩
 
 end Witnesses
 

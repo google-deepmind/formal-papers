@@ -378,7 +378,7 @@ def Subalgebra.idealOfDoubleMem {A : Type u} [UPAlgebra A] (B : Subalgebra A) (S
     (h0 : upZero ∈ S)
     (hdbl : ∀ x ∈ B, ∀ a ∈ S, ∀ b ∈ S, upOp (upOp b (upOp a x)) x ∈ S) : Ideal B :=
   Ideal.ofDoubleMem {x : B | (x : A) ∈ S} h0 fun x a b ha hb ↦
-    hdbl x.1 x.2 a.1 ha b.1 hb
+    hdbl x.val x.property a.val ha b.val hb
 
 @[simp]
 theorem Subalgebra.mem_idealOfDoubleMem {A : Type u} [UPAlgebra A] (B : Subalgebra A) {S : Set A}

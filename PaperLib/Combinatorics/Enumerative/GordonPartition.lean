@@ -58,6 +58,11 @@ to the formal Gordon product `PowerSeries.gordonProduct`, Andrews's bivariate se
   `Nat.Partition.gordonBSeries_eq_andrewsGordonSum`.
 * `Nat.Partition.isGordonA_witness`, `Nat.Partition.isGordonB_witness`,
   `Nat.Partition.gordon_two_two_five_witness`, `Nat.Partition.gordon_three_three_seven_witness`.
+
+## References
+
+* Pooneh Afsharijoo, Hussein Mourtada, *Neighborly partitions, hypergraphs and Gordon's
+  identities*, arXiv:2309.13334 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -264,7 +269,7 @@ theorem isGordonB_iff_sort_diff_ge_two {r i n : ℕ} (hr : 1 ≤ r) (p : Nat.Par
     have hℓ_pos : 1 ≤ ℓ := p.parts_pos ((Multiset.mem_sort (· ≥ ·)).mp (List.getElem_mem hj_b))
     have hle_ℓ1 : b[j]'(by omega) ≤ ℓ + 1 := by change b[j]'(by omega) - ℓ < 2 at hlt; omega
     have hsub : (Finset.Icc j (j + (r - 1))).attach.image
-        (fun x ↦ (⟨x.1, by have := Finset.mem_Icc.mp x.2; omega⟩ : Fin b.length)) ⊆
+        (fun x ↦ (⟨x.val, by have := Finset.mem_Icc.mp x.property; omega⟩ : Fin b.length)) ⊆
         Finset.univ.filter (fun k : Fin b.length ↦ b[k] = ℓ ∨ b[k] = ℓ + 1) := by
       intro k hk
       simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists,
@@ -278,7 +283,8 @@ theorem isGordonB_iff_sort_diff_ge_two {r i n : ℕ} (hr : 1 ≤ r) (p : Nat.Par
       omega
     have hcard_lhs :
         #((Finset.Icc j (j + (r - 1))).attach.image
-          (fun x ↦ (⟨x.1, by have := Finset.mem_Icc.mp x.2; omega⟩ : Fin b.length))) = r := by
+          (fun x ↦ (⟨x.val, by have :=
+              Finset.mem_Icc.mp x.property; omega⟩ : Fin b.length))) = r := by
       rw [Finset.card_image_of_injective _ fun x y h ↦ Subtype.ext (congrArg Fin.val h),
         Finset.card_attach, Nat.card_Icc]
       omega
@@ -306,26 +312,26 @@ theorem isGordonB_iff_sort_diff_ge_two {r i n : ℕ} (hr : 1 ≤ r) (p : Nat.Par
     let jmax : Fin b.length := S.max' hSne
     have hjmin_mem : jmin ∈ S := Finset.min'_mem S hSne
     have hjmax_mem : jmax ∈ S := Finset.max'_mem S hSne
-    have hSsub : S.image Fin.val ⊆ Finset.Icc jmin.1 jmax.1 := by
+    have hSsub : S.image Fin.val ⊆ Finset.Icc jmin.val jmax.val := by
       intro idx hidx
       rw [Finset.mem_image] at hidx
       obtain ⟨k, hk, rfl⟩ := hidx
       exact Finset.mem_Icc.mpr ⟨S.min'_le k hk, S.le_max' k hk⟩
-    have hcard_le : #S ≤ jmax.1 + 1 - jmin.1 := by
+    have hcard_le : #S ≤ jmax.val + 1 - jmin.val := by
       have h1 := Finset.card_le_card hSsub
       rw [Finset.card_image_of_injective _ Fin.val_injective, Nat.card_Icc] at h1
       exact h1
-    have hj_lt : jmin.1 + (r - 1) < b.length := by omega
-    have h2 : b[jmin.1]'(by omega) - b[jmin.1 + (r - 1)]'hj_lt ≥ 2 := hdiff jmin.1 hj_lt
-    have hhi : b[jmin.1]'(by omega) ≤ ℓ + 1 := by
+    have hj_lt : jmin.val + (r - 1) < b.length := by omega
+    have h2 : b[jmin.val]'(by omega) - b[jmin.val + (r - 1)]'hj_lt ≥ 2 := hdiff jmin.val hj_lt
+    have hhi : b[jmin.val]'(by omega) ≤ ℓ + 1 := by
       simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hjmin_mem
-      change b[jmin.1]'jmin.2 = ℓ ∨ b[jmin.1]'jmin.2 = ℓ + 1 at hjmin_mem
+      change b[jmin.val]'jmin.isLt = ℓ ∨ b[jmin.val]'jmin.isLt = ℓ + 1 at hjmin_mem
       omega
-    have hlo : ℓ ≤ b[jmin.1 + (r - 1)]'hj_lt := by
-      have hstep : b[jmax.1]'jmax.2 ≤ b[jmin.1 + (r - 1)]'hj_lt :=
-        list_sort_ge_antitone hpair (by omega) jmax.2
+    have hlo : ℓ ≤ b[jmin.val + (r - 1)]'hj_lt := by
+      have hstep : b[jmax.val]'jmax.isLt ≤ b[jmin.val + (r - 1)]'hj_lt :=
+        list_sort_ge_antitone hpair (by omega) jmax.isLt
       simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hjmax_mem
-      change b[jmax.1]'jmax.2 = ℓ ∨ b[jmax.1]'jmax.2 = ℓ + 1 at hjmax_mem
+      change b[jmax.val]'jmax.isLt = ℓ ∨ b[jmax.val]'jmax.isLt = ℓ + 1 at hjmax_mem
       omega
     omega
 
@@ -462,7 +468,7 @@ theorem gordonBSeriesBiv_def (R : Type*) [Semiring R] (r i : ℕ) :
   rw [gordonBSeriesBiv_def, PowerSeries.coeff_mk, ← Polynomial.lcoeff_apply, map_sum]
   simp_rw [Polynomial.lcoeff_apply, Polynomial.coeff_monomial_apply]
   by_cases hmn : m ≤ n
-  · rw [Finset.sum_eq_single m (fun k _ hk ↦ ite_eq_right_iff.mpr fun h ↦ (hk h).elim)
+  · rw [Finset.sum_eq_single m (fun k _ hk ↦ ite_eq_right_iff.mpr fun h ↦ (hk h.symm).elim)
       (fun hnot ↦ absurd (Finset.mem_range.mpr (by omega)) hnot)]
     simp
   · rw [Finset.sum_eq_zero fun k hk ↦ ite_eq_right_iff.mpr fun h ↦ by

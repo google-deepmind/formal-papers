@@ -2,51 +2,52 @@ module
 
 public import PaperLib.NumberTheory.LSeries.BarnesZeta.Basic
 public import PaperLib.NumberTheory.Bernoulli.Norlund
+public import PaperLib.NumberTheory.BernoulliPolynomial.DoubleBernoulli
 public import Mathlib.NumberTheory.LSeries.HurwitzZeta
 public import PaperLib.NumberTheory.LSeries.ComplexHurwitz
+public import PaperLib.NumberTheory.LSeries.LerchZeta
 
 import PaperLib.NumberTheory.LSeries.HurwitzZetaDeriv
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Module.Connected
+import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Special Values, Reflections, Derivatives, and Hurwitz Reductions of Barnes Zeta Functions
 
 This module establishes special-value evaluations at nonpositive integers, general reflection
-identities, Hurwitz zeta comparisons, derivative formulas, multichoose Dirichlet series, and
-finite Hurwitz zeta expansions for `BarnesZeta.barnesZeta`.
+identities, Hurwitz zeta comparisons, derivative formulas, multichoose Dirichlet series, finite
+Hurwitz zeta expansions, scaling homogeneity, and two-dimensional Mellin, double-Bernoulli, and
+sublattice identities for `BarnesZeta.barnesZeta`.
 
 ## Main declarations
 
-- `PaperLib.BarnesZeta.barnesZeta_neg_nat`, `PaperLib.BarnesZeta.barnesZeta_zero`,
-  `PaperLib.BarnesZeta.barnesZeta_neg_nat_sumElim_neg`: closed-form values of
-  `BarnesZeta.barnesZeta` at nonpositive integers in terms of
-  `PaperLib.Polynomial.weightedNorlundBernoulli`.
-- `PaperLib.BarnesZeta.barnesZeta_neg_nat_reflection`,
-  `PaperLib.BarnesZeta.barnesZeta_zero_odd_reflection`,
-  `PaperLib.BarnesZeta.barnesZeta_zero_odd_midpoint`,
-  `PaperLib.BarnesZeta.barnesZeta_neg_nat_reflection_ones`,
-  `PaperLib.BarnesZeta.barnesZeta_zero_odd_reflection_ones`,
-  `PaperLib.BarnesZeta.barnesZeta_zero_odd_midpoint_ones`: reflection identities at nonpositive
-  integers and odd-dimensional midpoint vanishing at `s = 0` for general nonzero real weights and
-  unit weights.
-- `PaperLib.BarnesZeta.barnesZeta_finOne_one_eq_hurwitzZeta`,
-  `PaperLib.BarnesZeta.deriv_barnesZeta_finOne_one_zero`,
-  `PaperLib.BarnesZeta.deriv_barnesZeta_finOne_one_zero_half`,
-  `PaperLib.BarnesZeta.deriv_barnesZeta_finOne_one_zero_one`,
-  `PaperLib.BarnesZeta.deriv_barnesZeta_reversal`,
-  `PaperLib.BarnesZeta.deriv_barnesZeta_reversal_zero`,
-  `PaperLib.BarnesZeta.deriv_barnesZeta_optionElim_sub`,
-  `PaperLib.BarnesZeta.deriv_barnesZeta_optionElim_sub_zero`: one-dimensional comparison with
-  `HurwitzZeta.hurwitzZeta`, Lerch's derivative at `s = 0`, and derivative identities for
-  frequency reversal and shift-difference recurrences.
+- `PaperLib.BarnesZeta.barnesZeta_neg_nat`, `barnesZeta_zero`, `barnesZeta_neg_nat_sumElim_neg`:
+  closed-form values of `BarnesZeta.barnesZeta` at nonpositive integers.
+- `PaperLib.BarnesZeta.barnesZeta_neg_nat_reflection`, `barnesZeta_zero_odd_reflection`,
+  `barnesZeta_zero_odd_midpoint`, `barnesZeta_neg_nat_reflection_ones`,
+  `barnesZeta_zero_odd_reflection_ones`, `barnesZeta_zero_odd_midpoint_ones`: reflection identities
+  and odd-dimensional midpoint vanishing at `s = 0`.
+- `PaperLib.BarnesZeta.barnesZeta_finOne_one_eq_hurwitzZeta`, `deriv_barnesZeta_finOne_one_zero`,
+  `deriv_barnesZeta_finOne_one_zero_half`, `deriv_barnesZeta_finOne_one_zero_one`,
+  `deriv_barnesZeta_reversal`, `deriv_barnesZeta_reversal_zero`, `deriv_barnesZeta_optionElim_sub`,
+  `deriv_barnesZeta_optionElim_sub_zero`: 1D Hurwitz comparison and derivative identities.
 - `PaperLib.BarnesZeta.barnesZeta_ones_eq_tsum_multichoose`,
-  `PaperLib.BarnesZeta.barnesZeta_unit_eq_sum_complexHurwitzZeta`,
-  `PaperLib.BarnesZeta.barnesZeta_unit_eq_sum_hurwitzZeta`: multichoose Dirichlet series and
-  general reductions of unit-weight Barnes zeta functions to `HurwitzZeta.complexHurwitzZeta`
-  and `HurwitzZeta.hurwitzZeta`.
+  `barnesZeta_unit_eq_sum_complexHurwitzZeta`, `barnesZeta_unit_eq_sum_hurwitzZeta`: multichoose
+  Dirichlet series and finite Hurwitz reductions of unit-weight Barnes zeta functions.
+- `PaperLib.BarnesZeta.eval_weightedNorlundBernoulli_finTwo`, `barnesZeta_finTwo_neg_nat`,
+  `barnesZeta_finTwo_neg_one`, `barnesZeta_finTwo_neg_one_closed`, `barnesZeta_finTwo_swap`,
+  `barnesZeta_finTwo_eq_mellin_of_two_lt_re`, `barnesZeta_finTwo_eq_integral_exp_of_two_lt_re`,
+  `barnesZeta_finTwo_eq_tsum_of_two_lt_re`, `barnesZeta_finTwo_eq_iterated_tsum_of_two_lt_re`,
+  `barnesZeta_smul`, `barnesZeta_finTwo_smul`, `barnesZeta_finTwo_eq_sum_mod`,
+  `hasDerivAt_ofReal_cpow_neg`, `differentiableAt_lerchZeta_zero`,
+  `lerchZeta_zero_sub_one_add_one_sub_mul_eq_hurwitzZeta`, `hasDerivAt_barnesLerchSum`,
+  `barnesZeta_finTwo_nat_eq_sum_lerchZeta`, `deriv_barnesZeta_finTwo_nat_eq_sum_lerchZeta`,
+  `barnesZeta_finTwo_nat_eq_sum_hurwitzZeta`, `barnesZeta_finTwo_one_one_one`,
+  `deriv_barnesZeta_finTwo_one_one_one`, `barnesZeta_finTwo_one_two_two_add_three_two_two`:
+  scaling homogeneity, 2D Mellin/double-Bernoulli identities, and Lerch/Hurwitz reductions.
 
 ## References
 
@@ -58,6 +59,8 @@ finite Hurwitz zeta expansions for `BarnesZeta.barnesZeta`.
   DOI:10.1017/cbo9781107325937.
 - H. M. Srivastava and J. Choi, *Series Associated with the Zeta and Related Functions*, Springer
   (2001), DOI:10.1007/978-94-015-9672-5.
+* J. S. Dowker, *A note on the functional determinant of higher-derivative scalar fields on
+  sphere products*, arXiv:2310.12027 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -355,7 +358,7 @@ private lemma intervalIntegral_cexp_int_mul_I (k : ℤ) :
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
         (hcont.intervalIntegrable 0 (2 * Real.pi)), Complex.ofReal_mul, Complex.ofReal_ofNat,
       show Complex.I * (k : ℂ) * (2 * (Real.pi : ℂ)) = (k : ℤ) * (2 * Real.pi * Complex.I) by
-        ring, Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow]
+        ring, Complex.exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow]
     simp
 
 /-- Closed-form evaluation of `barnesZeta ω a (-m)` at any nonpositive integer `-m` (`m : ℕ`)
@@ -395,8 +398,8 @@ theorem barnesZeta_neg_nat {ι : Type*} [Fintype ι] {ω : ι → ℝ} (hω : �
       rw [Complex.cpow_neg, Complex.cpow_natCast,
         show Complex.I * (-(m : ℂ)) * ((θ : ℂ) - (Real.pi : ℂ)) =
           (m : ℂ) * ((Real.pi : ℂ) * Complex.I) + (-((m : ℂ) * (Complex.I * (θ : ℂ)))) by ring,
-        Complex.exp_add, Complex.exp_nat_mul, Complex.exp_pi_mul_I, Complex.exp_neg,
-        Complex.exp_nat_mul]
+        Complex.exp_add, Complex.exp_natCast_mul, Complex.exp_pi_mul_I, Complex.exp_neg,
+        Complex.exp_natCast_mul]
       simp only [z, mul_pow, mul_inv]; ring
     have hterm_eq : ∀ θ : ℝ, (-Complex.I) * (r : ℂ) ^ (-(m : ℂ)) *
         Complex.exp (Complex.I * (-(m : ℂ)) * ((θ : ℂ) - (Real.pi : ℂ))) * mainF (z θ) =
@@ -411,7 +414,7 @@ theorem barnesZeta_neg_nat {ι : Type*} [Fintype ι] {ω : ι → ℝ} (hω : �
           ← zpow_natCast (z θ) (d + m), ← div_eq_mul_inv, ← zpow_sub₀ (hz_ne θ), Nat.cast_add]
       have hz_split : (z θ) ^ ((n : ℤ) - (d + m : ℤ)) = (r : ℂ) ^ ((n : ℤ) - (d + m : ℤ)) *
           Complex.exp (Complex.I * (((n : ℤ) - (d + m : ℤ) : ℤ) : ℂ) * (θ : ℂ)) := by
-        simp only [z, mul_zpow, ← Complex.exp_int_mul]; congr 2; ring
+        simp only [z, mul_zpow, ← Complex.exp_intCast_mul]; congr 2; ring
       dsimp only [coeffN]
       linear_combination ((-Complex.I) * (-1 : ℂ) ^ m * D₁⁻¹ *
         PowerSeries.coeff n G * (-1 : ℂ) ^ n) * (hzp.trans hz_split)
@@ -805,7 +808,7 @@ private lemma hasSum_barnesZeta_ones_multichoose (d : ℕ) {a s : ℂ}
       (barnesZeta (fun _ : Fin d ↦ (1 : ℝ)) a s) := by
   let F := fun k : ℕ ↦ (Finset.univ : Finset (Fin d)).finsuppAntidiag k
   let e : (Σ k : ℕ, ↥(F k)) ≃ (Fin d → ℕ) :=
-    { toFun := fun p i ↦ p.2.1 i
+    { toFun := fun p i ↦ p.2.val i
       invFun := fun n ↦ ⟨∑ i : Fin d, n i, ⟨Finsupp.equivFunOnFinite.symm n,
         Finset.mem_finsuppAntidiag.mpr ⟨by simp, Finset.subset_univ _⟩⟩⟩
       left_inv := fun ⟨k, ⟨f, hf⟩⟩ ↦ by
@@ -949,5 +952,536 @@ theorem barnesZeta_unit_eq_sum_hurwitzZeta (d : ℕ) {a : ℝ} (ha : a ∈ Set.I
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hsj : s - (j : ℂ) ≠ 1 := fun h ↦ hs (j + 1) (by omega) (by push_cast; linear_combination h)
   rw [HurwitzZeta.complexHurwitzZeta_ofReal_eq_hurwitzZeta ha hsj]
+
+/-! ### 5. Double-Bernoulli, two-dimensional Mellin, scaling, and integer-period identities -/
+
+/-- Evaluation of `weightedNorlundBernoulli n ![α, β]` at `γ : ℝ` equals
+`Real.doubleBernoulli n γ α β`. -/
+theorem eval_weightedNorlundBernoulli_finTwo (n : ℕ) (γ α β : ℝ) :
+    (PaperLib.Polynomial.weightedNorlundBernoulli n ![α, β]).eval γ =
+      Real.doubleBernoulli n γ α β := by
+  have heq_elim : ![α, β] =
+      Sum.elim (fun _ : Fin 1 ↦ α) (fun _ : Fin 1 ↦ β) ∘ finSumFinEquiv.symm := by
+    ext i; fin_cases i <;> rfl
+  rw [PaperLib.Polynomial.eval_weightedNorlundBernoulli_eq_sum_eval_zero, Real.doubleBernoulli_def]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  suffices h : (PaperLib.Polynomial.weightedNorlundBernoulli i ![α, β]).eval 0 =
+      ∑ j ∈ Finset.range (i + 1),
+        (i.choose j : ℝ) * (bernoulli j : ℝ) * (bernoulli (i - j) : ℝ) * α ^ j * β ^ (i - j) by
+    rw [h]; ring
+  rw [heq_elim, PaperLib.Polynomial.weightedNorlundBernoulli_comp_equiv finSumFinEquiv.symm,
+    ← zero_add (0 : ℝ), PaperLib.Polynomial.eval_weightedNorlundBernoulli_sum_elim_add
+      (R := ℝ) i 0 0 (fun _ : Fin 1 ↦ α) (fun _ : Fin 1 ↦ β)]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  have hα0 := PaperLib.Polynomial.eval_weightedNorlundBernoulli_finOne_mul (R := ℝ) j α 0
+  have hβ0 := PaperLib.Polynomial.eval_weightedNorlundBernoulli_finOne_mul (R := ℝ) (i - j) β 0
+  simp only [mul_zero, Polynomial.aeval_def, Polynomial.eval₂_at_zero,
+    Polynomial.coeff_zero_eq_eval_zero, Polynomial.bernoulli_eval_zero, eq_ratCast] at hα0 hβ0
+  rw [hα0, hβ0]; ring
+
+/-- Closed form of `barnesZeta ![α, β] (γ : ℂ)` at nonpositive integers `-(k : ℂ)` (`k : ℕ`)
+in terms of `Real.doubleBernoulli` for `γ, α, β > 0`. -/
+theorem barnesZeta_finTwo_neg_nat (k : ℕ) {γ α β : ℝ}
+    (hγ : 0 < γ) (hα : 0 < α) (hβ : 0 < β) :
+    barnesZeta ![α, β] (γ : ℂ) (-(k : ℂ)) =
+      ((Real.doubleBernoulli (k + 2) γ α β /
+        (((k + 1 : ℕ) : ℝ) * ((k + 2 : ℕ) : ℝ) * α * β) : ℝ) : ℂ) := by
+  have hω : ∀ i : Fin 2, ![α, β] i ≠ 0 := by rintro (⟨⟨_ | _⟩⟩) <;> simp [hα.ne', hβ.ne']
+  have ha : 0 < (barnesEffectiveOffset ![α, β] (γ : ℂ)).re := by
+    rw [barnesEffectiveOffset_of_nonneg (by rintro (⟨⟨_ | _⟩⟩) <;> simp [hα.le, hβ.le])]
+    simpa using hγ
+  rw [barnesZeta_neg_nat hω ha k, Fintype.card_fin, Fin.prod_univ_two,
+    show (PaperLib.Polynomial.weightedNorlundBernoulli (2 + k)
+      (fun i : Fin 2 ↦ (![α, β] i : ℂ))).eval (γ : ℂ) =
+      ((Real.doubleBernoulli (k + 2) γ α β : ℝ) : ℂ) by
+      rw [show (fun i : Fin 2 ↦ (![α, β] i : ℂ)) = Complex.ofRealHom ∘ ![α, β] from rfl,
+        ← PaperLib.Polynomial.map_weightedNorlundBernoulli Complex.ofRealHom,
+        Polynomial.eval_map, show (γ : ℂ) = Complex.ofRealHom γ from rfl,
+        Polynomial.eval₂_hom, eval_weightedNorlundBernoulli_finTwo, add_comm 2 k]; rfl]
+  have hfac : ((2 + k).factorial : ℂ) =
+      (((k + 1 : ℕ) : ℂ) * ((k + 2 : ℕ) : ℂ)) * (k.factorial : ℂ) := by
+    rw [add_comm 2 k, Nat.factorial_succ, Nat.factorial_succ]; push_cast; ring
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Complex.ofReal_div, Complex.ofReal_mul,
+    Complex.ofReal_natCast, hfac]
+  field_simp [Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k), Nat.cast_ne_zero.mpr
+    (Nat.succ_ne_zero k), Nat.cast_ne_zero.mpr (Nat.succ_ne_zero (k + 1)),
+    Complex.ofReal_ne_zero.mpr hα.ne', Complex.ofReal_ne_zero.mpr hβ.ne']
+
+/-- Special value `barnesZeta ![α, β] (γ : ℂ) (-1) = doubleBernoulli 3 γ α β / (6 * α * β)`
+for `γ, α, β > 0`. -/
+theorem barnesZeta_finTwo_neg_one {γ α β : ℝ} (hγ : 0 < γ) (hα : 0 < α) (hβ : 0 < β) :
+    barnesZeta ![α, β] (γ : ℂ) (-1) =
+      ((Real.doubleBernoulli 3 γ α β / (6 * α * β) : ℝ) : ℂ) := by
+  have h := barnesZeta_finTwo_neg_nat 1 hγ hα hβ; norm_num at h ⊢; exact h
+
+/-- Polynomial closed form of `barnesZeta ![α, β] (γ : ℂ) (-1)` for `γ, α, β > 0`. -/
+theorem barnesZeta_finTwo_neg_one_closed {γ α β : ℝ}
+    (hγ : 0 < γ) (hα : 0 < α) (hβ : 0 < β) :
+    barnesZeta ![α, β] (γ : ℂ) (-1) =
+      (((2 * γ - α - β) * (2 * γ * (γ - α - β) + α * β) / (24 * α * β) : ℝ) : ℂ) := by
+  rw [barnesZeta_finTwo_neg_one hγ hα hβ, Real.doubleBernoulli_three]; congr 1; ring
+
+/-- Period symmetry `barnesZeta ![β, α] a s = barnesZeta ![α, β] a s`. -/
+theorem barnesZeta_finTwo_swap (α β : ℝ) (a s : ℂ) :
+    barnesZeta ![β, α] a s = barnesZeta ![α, β] a s := by
+  have hcomp : ![β, α] = ![α, β] ∘ Equiv.swap 0 1 := by ext i; fin_cases i <;> rfl
+  rw [hcomp, barnesZeta_comp_equiv]
+
+private lemma cpow_sub_three_mul_sq {t : ℝ} (ht : t ≠ 0) (s : ℂ) :
+    (t : ℂ) ^ (s - 3) * (t : ℂ) ^ (2 : ℕ) = (t : ℂ) ^ (s - 1) := by
+  rw [← Complex.cpow_natCast (t : ℂ) 2, ← Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr ht)]
+  congr 1; push_cast; ring
+
+/-- Mellin integral representation of `barnesZeta ![α, β] (γ : ℂ) s` in terms of
+`Real.barnesGeneratingKernel` for `2 < s.re`, `s ∉ ℤ_{\ge 1}`, and `γ, α, β > 0`. -/
+theorem barnesZeta_finTwo_eq_mellin_of_two_lt_re {s : ℂ} (hs2 : 2 < s.re)
+    (hs : ∀ n : ℕ, 1 ≤ n → s ≠ (n : ℂ))
+    {γ α β : ℝ} (hγ : 0 < γ) (hα : 0 < α) (hβ : 0 < β) :
+    barnesZeta ![α, β] (γ : ℂ) s =
+      (Complex.Gamma s)⁻¹ *
+        ∫ t in Set.Ioi (0 : ℝ),
+          (t : ℂ) ^ (s - 3) * ((Real.barnesGeneratingKernel γ α β t : ℝ) : ℂ) := by
+  have hω : ∀ i : Fin 2, 0 < ![α, β] i := by rintro (⟨⟨_ | _⟩⟩) <;> simp [hα, hβ]
+  rw [barnesZeta_eq_mellin_of_pos hω (a := (γ : ℂ)) (by simpa using hγ) (by simpa using hs2) hs]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
+  rw [Real.barnesGeneratingKernel_of_ne_zero γ hα hβ ht.ne', barnesKernel_def, Fin.prod_univ_two]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Complex.ofReal_div, Complex.ofReal_mul,
+    Complex.ofReal_pow, Complex.ofReal_exp, Complex.ofReal_sub, Complex.ofReal_one,
+    Complex.ofReal_neg]
+  rw [← cpow_sub_three_mul_sq ht.ne' s]; ring
+
+/-- Explicit exponential Mellin integral representation of `barnesZeta ![α, β] (γ : ℂ) s`
+for `2 < s.re`, `s ∉ ℤ_{\ge 1}`, and `γ, α, β > 0`. -/
+theorem barnesZeta_finTwo_eq_integral_exp_of_two_lt_re {s : ℂ} (hs2 : 2 < s.re)
+    (hs : ∀ n : ℕ, 1 ≤ n → s ≠ (n : ℂ))
+    {γ α β : ℝ} (hγ : 0 < γ) (hα : 0 < α) (hβ : 0 < β) :
+    barnesZeta ![α, β] (γ : ℂ) s =
+      (Complex.Gamma s)⁻¹ *
+        ∫ t in Set.Ioi (0 : ℝ),
+          (t : ℂ) ^ (s - 1) * (Real.exp (-γ * t) : ℂ) /
+            ((1 - (Real.exp (-α * t) : ℂ)) * (1 - (Real.exp (-β * t) : ℂ))) := by
+  rw [barnesZeta_finTwo_eq_mellin_of_two_lt_re hs2 hs hγ hα hβ]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
+  rw [Real.barnesGeneratingKernel_of_ne_zero γ hα hβ ht.ne']
+  push_cast
+  rw [← cpow_sub_three_mul_sq ht.ne' s]; ring
+
+private def finTwoFunNatEquiv : (Fin 2 → ℕ) ≃ ℕ × ℕ where
+  toFun n := (n 0, n 1)
+  invFun p := ![p.1, p.2]
+  left_inv n := by ext i; fin_cases i <;> rfl
+  right_inv p := by ext <;> rfl
+
+private lemma hasSum_barnesZeta_finTwo_prod {s : ℂ} (hs2 : 2 < s.re)
+    (hs : ∀ n : ℕ, 1 ≤ n → s ≠ (n : ℂ))
+    {γ α β : ℝ} (hγ : 0 < γ) (hα : 0 < α) (hβ : 0 < β) :
+    HasSum (fun p : ℕ × ℕ ↦ 1 / ((γ + (p.1 : ℝ) * α + (p.2 : ℝ) * β : ℝ) : ℂ) ^ s)
+      (barnesZeta ![α, β] (γ : ℂ) s) := by
+  have hω : ∀ i : Fin 2, 0 < ![α, β] i := by rintro (⟨⟨_ | _⟩⟩) <;> simp [hα, hβ]
+  have hsum := hasSum_barnesZeta_of_pos hω (a := (γ : ℂ)) (by simpa using hγ)
+    (by simpa using hs2) hs
+  refine ((Equiv.hasSum_iff finTwoFunNatEquiv.symm).mpr hsum).congr_fun fun p ↦ ?_
+  simp only [Function.comp_apply, finTwoFunNatEquiv, Equiv.coe_fn_symm_mk, Fin.sum_univ_two,
+    Matrix.cons_val_zero, Matrix.cons_val_one, one_div, Complex.cpow_neg]
+  push_cast; ring_nf
+
+/-- Double `tsum` Dirichlet series representation of `barnesZeta ![α, β] (γ : ℂ) s` over
+`ℕ × ℕ` for `2 < s.re`, `s ∉ ℤ_{\ge 1}`, and `γ, α, β > 0`. -/
+theorem barnesZeta_finTwo_eq_tsum_of_two_lt_re {s : ℂ} (hs2 : 2 < s.re)
+    (hs : ∀ n : ℕ, 1 ≤ n → s ≠ (n : ℂ))
+    {γ α β : ℝ} (hγ : 0 < γ) (hα : 0 < α) (hβ : 0 < β) :
+    barnesZeta ![α, β] (γ : ℂ) s =
+      ∑' p : ℕ × ℕ, 1 / ((γ + (p.1 : ℝ) * α + (p.2 : ℝ) * β : ℝ) : ℂ) ^ s :=
+  (hasSum_barnesZeta_finTwo_prod hs2 hs hγ hα hβ).tsum_eq.symm
+
+/-- Iterated double Dirichlet series representation of `barnesZeta ![α, β] (γ : ℂ) s`
+for `2 < s.re`, `s ∉ ℤ_{\ge 1}`, and `γ, α, β > 0`. -/
+theorem barnesZeta_finTwo_eq_iterated_tsum_of_two_lt_re {s : ℂ} (hs2 : 2 < s.re)
+    (hs : ∀ n : ℕ, 1 ≤ n → s ≠ (n : ℂ))
+    {γ α β : ℝ} (hγ : 0 < γ) (hα : 0 < α) (hβ : 0 < β) :
+    barnesZeta ![α, β] (γ : ℂ) s =
+      ∑' m : ℕ, ∑' n : ℕ, 1 / ((γ + (m : ℝ) * α + (n : ℝ) * β : ℝ) : ℂ) ^ s := by
+  have hs_prod := hasSum_barnesZeta_finTwo_prod hs2 hs hγ hα hβ
+  rw [← hs_prod.tsum_eq, hs_prod.summable.tsum_prod]
+
+private lemma ofReal_mul_cpow_eq {c : ℝ} (hc : 0 < c) {w : ℂ} (hw : w ≠ 0) (z : ℂ) :
+    ((c : ℂ) * w) ^ z = (c : ℂ) ^ z * w ^ z := by
+  have hc0 : (c : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hc.ne'
+  rw [Complex.cpow_def_of_ne_zero (mul_ne_zero hc0 hw), Complex.cpow_def_of_ne_zero hc0,
+    Complex.cpow_def_of_ne_zero hw, Complex.log_ofReal_mul hc hw, ← Complex.exp_add]
+  congr 1; rw [← Complex.ofReal_log hc.le]; ring
+
+/-- Complex `s`-derivative of `(x : ℂ) ^ (-s)` for positive real `x`. -/
+theorem hasDerivAt_ofReal_cpow_neg {x : ℝ} (hx : 0 < x) (s : ℂ) :
+    HasDerivAt (fun z : ℂ ↦ (x : ℂ) ^ (-z)) (-(Real.log x : ℂ) * (x : ℂ) ^ (-s)) s := by
+  have hd := (hasDerivAt_neg s).const_cpow (Or.inl (Complex.ofReal_ne_zero.mpr hx.ne'))
+  rw [← Complex.ofReal_log hx.le] at hd; exact hd.congr_deriv (by ring)
+
+/-- Global scaling homogeneity `barnesZeta (c • ω) (c * a) s = c ^ (-s) * barnesZeta ω a s`
+for `0 < c`, `∀ i, 0 < ω i`, `0 < a.re`, and `s ∉ ℤ_{\ge 1}`. -/
+theorem barnesZeta_smul {ι : Type*} [Fintype ι] {c : ℝ} (hc : 0 < c)
+    {ω : ι → ℝ} (hω : ∀ i, 0 < ω i) {a s : ℂ} (ha : 0 < a.re)
+    (hs : ∀ n : ℕ, 1 ≤ n → s ≠ (n : ℂ)) :
+    barnesZeta (c • ω) ((c : ℂ) * a) s = (c : ℂ) ^ (-s) * barnesZeta ω a s := by
+  let U : Set ℂ := {z : ℂ | ∀ n : ℕ, 1 ≤ n → z ≠ (n : ℂ)}
+  have hωc : ∀ i, 0 < (c • ω) i := fun i ↦ mul_pos hc (hω i)
+  have hca_re : 0 < ((c : ℂ) * a).re := by simpa [Complex.mul_re] using mul_pos hc ha
+  have ha_eff : 0 < (barnesEffectiveOffset ω a).re := by
+    rwa [barnesEffectiveOffset_of_nonneg fun i ↦ (hω i).le]
+  have hca_eff : 0 < (barnesEffectiveOffset (c • ω) ((c : ℂ) * a)).re := by
+    rwa [barnesEffectiveOffset_of_nonneg fun i ↦ (hωc i).le]
+  have hf := analyticOnNhd_barnesZeta_of_ne_nat (fun i ↦ (hωc i).ne') hca_eff
+  have hg : AnalyticOnNhd ℂ (fun z : ℂ ↦ (c : ℂ) ^ (-z) * barnesZeta ω a z) U :=
+    ((DifferentiableOn.analyticOnNhd
+      (fun z _ ↦ (hasDerivAt_ofReal_cpow_neg hc z).differentiableAt.differentiableWithinAt)
+      isOpen_univ).mono (Set.subset_univ U)).mul
+      (analyticOnNhd_barnesZeta_of_ne_nat (fun i ↦ (hω i).ne') ha_eff)
+  let d : ℕ := Fintype.card ι
+  have hmid : ((d : ℂ) + 1 / 2) ∈ U :=
+    (re_gt_and_ne_nat_of_mem_ball (Metric.mem_ball_self (by norm_num : (0 : ℝ) < 1 / 4))).2
+  have hev : barnesZeta (c • ω) ((c : ℂ) * a) =ᶠ[𝓝 ((d : ℂ) + 1 / 2)]
+      fun z : ℂ ↦ (c : ℂ) ^ (-z) * barnesZeta ω a z := by
+    filter_upwards [Metric.ball_mem_nhds ((d : ℂ) + 1 / 2) (by norm_num : (0 : ℝ) < 1 / 4)]
+      with z hz
+    obtain ⟨hz_gt, hz_ne⟩ := re_gt_and_ne_nat_of_mem_ball hz
+    rw [barnesZeta_eq_tsum_of_pos hωc hca_re (by simpa [d] using hz_gt) hz_ne,
+      barnesZeta_eq_tsum_of_pos hω ha (by simpa [d] using hz_gt) hz_ne, ← tsum_mul_left]
+    refine tsum_congr fun n ↦ ?_
+    let w : ℂ := a + ∑ i : ι, (n i : ℂ) * (ω i : ℂ)
+    have hw_re : 0 < w.re := by
+      simp only [w, Complex.add_re, Complex.re_sum, Complex.mul_re, Complex.natCast_re,
+        Complex.ofReal_re, Complex.natCast_im, Complex.ofReal_im, mul_zero, sub_zero]
+      exact add_pos_of_pos_of_nonneg ha
+        (Finset.sum_nonneg fun i _ ↦ mul_nonneg (Nat.cast_nonneg _) (hω i).le)
+    have hw_ne : w ≠ 0 := fun h0 ↦ by rw [h0, Complex.zero_re] at hw_re; exact lt_irrefl 0 hw_re
+    have hsum_eq : (c : ℂ) * a + ∑ i : ι, (n i : ℂ) * ((c • ω) i : ℂ) = (c : ℂ) * w := by
+      simp only [w, Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul]
+      rw [mul_add, Finset.mul_sum]; congr 1; exact Finset.sum_congr rfl fun i _ ↦ by ring
+    rw [hsum_eq, ofReal_mul_cpow_eq hc hw_ne (-z)]
+  exact hf.eqOn_of_preconnected_of_eventuallyEq hg isPreconnected_barnesZetaDomain hmid hev hs
+
+/-- Two-dimensional scaling homogeneity for `barnesZeta ![α, β] (γ : ℂ) s`. -/
+theorem barnesZeta_finTwo_smul {c : ℝ} (hc : 0 < c) {γ α β : ℝ}
+    (hγ : 0 < γ) (hα : 0 < α) (hβ : 0 < β) {s : ℂ}
+    (hs : ∀ n : ℕ, 1 ≤ n → s ≠ (n : ℂ)) :
+    barnesZeta ![c * α, c * β] ((c * γ : ℝ) : ℂ) s =
+      (c : ℂ) ^ (-s) * barnesZeta ![α, β] (γ : ℂ) s := by
+  have hsm : c • ![α, β] = ![c * α, c * β] := by ext i; fin_cases i <;> simp
+  rw [← hsm, Complex.ofReal_mul]
+  exact barnesZeta_smul hc (fun i ↦ by fin_cases i <;> assumption) (by simpa using hγ) hs
+
+private def modDivProdEquiv {a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b) :
+    (ℕ × ℕ) ≃ (Fin b × Fin a) × (ℕ × ℕ) where
+  toFun p := ((⟨p.1 % b, Nat.mod_lt p.1 hb⟩, ⟨p.2 % a, Nat.mod_lt p.2 ha⟩), (p.1 / b, p.2 / a))
+  invFun q := (b * q.2.1 + q.1.1.val, a * q.2.2 + q.1.2.val)
+  left_inv p := Prod.ext (Nat.div_add_mod p.1 b) (Nat.div_add_mod p.2 a)
+  right_inv q := by
+    rcases q with ⟨⟨⟨j, hj⟩, ⟨k, hk⟩⟩, ⟨M, N⟩⟩
+    ext <;> simp [Nat.mod_eq_of_lt hj, Nat.mod_eq_of_lt hk,
+      Nat.mul_add_div hb, Nat.mul_add_div ha, Nat.div_eq_of_lt hj, Nat.div_eq_of_lt hk]
+
+/-- Global two-dimensional sublattice distribution identity for `barnesZeta` on
+`ℂ \ ℤ_{\ge 1}`. -/
+theorem barnesZeta_finTwo_eq_sum_mod {a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b)
+    {γ α β : ℝ} (hγ : 0 < γ) (hα : 0 < α) (hβ : 0 < β) {s : ℂ}
+    (hs : ∀ n : ℕ, 1 ≤ n → s ≠ (n : ℂ)) :
+    barnesZeta ![α, β] (γ : ℂ) s =
+      ∑ j ∈ Finset.range b, ∑ k ∈ Finset.range a,
+        barnesZeta ![(b : ℝ) * α, (a : ℝ) * β]
+          ((γ + (j : ℝ) * α + (k : ℝ) * β : ℝ) : ℂ) s := by
+  let U : Set ℂ := {z : ℂ | ∀ n : ℕ, 1 ≤ n → z ≠ (n : ℂ)}
+  have haR : (0 : ℝ) < (a : ℝ) := Nat.cast_pos.mpr ha
+  have hbR : (0 : ℝ) < (b : ℝ) := Nat.cast_pos.mpr hb
+  have ha_eff : 0 < (barnesEffectiveOffset ![α, β] (γ : ℂ)).re := by
+    rw [barnesEffectiveOffset_of_nonneg (by rintro (⟨⟨_ | _⟩⟩) <;> simp [hα.le, hβ.le])]
+    simpa using hγ
+  have hf := analyticOnNhd_barnesZeta_of_ne_nat
+    (by rintro (⟨⟨_ | _⟩⟩) <;> simp [hα.ne', hβ.ne']) ha_eff
+  have hg : AnalyticOnNhd ℂ (fun z : ℂ ↦ ∑ j ∈ Finset.range b, ∑ k ∈ Finset.range a,
+      barnesZeta ![(b : ℝ) * α, (a : ℝ) * β]
+        ((γ + (j : ℝ) * α + (k : ℝ) * β : ℝ) : ℂ) z) U :=
+    Finset.analyticOnNhd_fun_sum _ fun j _ ↦ Finset.analyticOnNhd_fun_sum _ fun k _ ↦
+      analyticOnNhd_barnesZeta_of_ne_nat
+        (by rintro (⟨⟨_ | _⟩⟩) <;> simp [(mul_pos hbR hα).ne', (mul_pos haR hβ).ne'])
+        (by
+          have hnn : ∀ i : Fin 2, 0 ≤ ![(b : ℝ) * α, (a : ℝ) * β] i := by
+            rintro (⟨⟨_ | _⟩⟩) <;> simp [(mul_pos hbR hα).le, (mul_pos haR hβ).le]
+          rw [barnesEffectiveOffset_of_nonneg hnn]
+          simpa using add_pos_of_pos_of_nonneg (add_pos_of_pos_of_nonneg hγ
+            (mul_nonneg (Nat.cast_nonneg j) hα.le)) (mul_nonneg (Nat.cast_nonneg k) hβ.le))
+  have hmid : (((2 : ℕ) : ℂ) + 1 / 2) ∈ U :=
+    (re_gt_and_ne_nat_of_mem_ball (Metric.mem_ball_self (by norm_num : (0 : ℝ) < 1 / 4))).2
+  have hev : barnesZeta ![α, β] (γ : ℂ) =ᶠ[𝓝 (((2 : ℕ) : ℂ) + 1 / 2)] fun z : ℂ ↦
+      ∑ j ∈ Finset.range b, ∑ k ∈ Finset.range a,
+        barnesZeta ![(b : ℝ) * α, (a : ℝ) * β]
+          ((γ + (j : ℝ) * α + (k : ℝ) * β : ℝ) : ℂ) z := by
+    filter_upwards [Metric.ball_mem_nhds (((2 : ℕ) : ℂ) + 1 / 2) (by norm_num : (0 : ℝ) < 1 / 4)]
+      with z hz
+    obtain ⟨hz_gt, hz_ne⟩ := re_gt_and_ne_nat_of_mem_ball hz
+    have hz2 : 2 < z.re := by simpa using hz_gt
+    let e := modDivProdEquiv ha hb
+    let F : ℕ × ℕ → ℂ := fun p ↦ 1 / ((γ + (p.1 : ℝ) * α + (p.2 : ℝ) * β : ℝ) : ℂ) ^ z
+    have hsum_e : Summable (F ∘ e.symm) :=
+      e.symm.summable_iff.mpr (hasSum_barnesZeta_finTwo_prod hz2 hz_ne hγ hα hβ).summable
+    have hprod := hsum_e.tsum_prod
+    dsimp only [Function.comp_apply] at hprod
+    rw [barnesZeta_finTwo_eq_tsum_of_two_lt_re hz2 hz_ne hγ hα hβ, ← Equiv.tsum_eq e.symm F,
+      hprod, tsum_fintype, Fintype.sum_prod_type]
+    simp only [F, e, modDivProdEquiv, Equiv.coe_fn_symm_mk]
+    rw [Fin.sum_univ_eq_sum_range (fun j ↦ ∑ y : Fin a, ∑' c : ℕ × ℕ,
+      1 / ((γ + ((b * c.1 + j : ℕ) : ℝ) * α + ((a * c.2 + (y : ℕ) : ℕ) : ℝ) * β : ℝ) : ℂ) ^ z)]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [Fin.sum_univ_eq_sum_range (fun k ↦ ∑' c : ℕ × ℕ,
+      1 / ((γ + ((b * c.1 + j : ℕ) : ℝ) * α + ((a * c.2 + k : ℕ) : ℝ) * β : ℝ) : ℂ) ^ z)]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    have hpos : 0 < γ + (j : ℝ) * α + (k : ℝ) * β := add_pos_of_pos_of_nonneg
+      (add_pos_of_pos_of_nonneg hγ (mul_nonneg (Nat.cast_nonneg j) hα.le))
+      (mul_nonneg (Nat.cast_nonneg k) hβ.le)
+    rw [barnesZeta_finTwo_eq_tsum_of_two_lt_re hz2 hz_ne hpos
+      (mul_pos hbR hα) (mul_pos haR hβ)]
+    exact tsum_congr fun q ↦ by congr 3; push_cast; ring
+  exact hf.eqOn_of_preconnected_of_eventuallyEq hg isPreconnected_barnesZetaDomain hmid hev hs
+
+/-- Global complex differentiability of `lerchZeta 0 w` at every `s ≠ 1` for `0 < w`. -/
+theorem differentiableAt_lerchZeta_zero {w : ℝ} (hw : 0 < w) {s : ℂ} (hs : s ≠ 1) :
+    DifferentiableAt ℂ (lerchZeta 0 w) s := by
+  have hw₀ : 0 < w - (Nat.ceil (w - 1) : ℝ) := by
+    by_cases hle : w ≤ 1
+    · simp [Nat.ceil_eq_zero.mpr (by linarith : w - 1 ≤ 0), hw]
+    · push Not at hle; linarith [Nat.ceil_lt_add_one (show 0 ≤ w - 1 by linarith)]
+  rw [funext (lerchZeta_of_int (α := 0) ⟨0, by norm_num⟩ hw)]
+  exact (HurwitzZeta.differentiableAt_hurwitzZeta _ hs).sub (DifferentiableAt.fun_sum fun k _ ↦
+    (hasDerivAt_ofReal_cpow_neg (by positivity) s).differentiableAt)
+
+/-- Cancellation of the initial-term shift between `lerchZeta 0 w` and `HurwitzZeta.hurwitzZeta`
+for `w ∈ Set.Ioc 0 2`. -/
+theorem lerchZeta_zero_sub_one_add_one_sub_mul_eq_hurwitzZeta {w : ℝ}
+    (hw : w ∈ Ioc (0 : ℝ) 2) (s : ℂ) :
+    lerchZeta 0 w (s - 1) + ((1 - w : ℝ) : ℂ) * lerchZeta 0 w s =
+      HurwitzZeta.hurwitzZeta (w : UnitAddCircle) (s - 1) +
+        ((1 - w : ℝ) : ℂ) * HurwitzZeta.hurwitzZeta (w : UnitAddCircle) s := by
+  by_cases hw1 : w ≤ 1
+  · rw [lerchZeta_zero_eq_hurwitzZeta ⟨hw.1, hw1⟩ (s - 1),
+      lerchZeta_zero_eq_hurwitzZeta ⟨hw.1, hw1⟩ s]
+  · push Not at hw1
+    let w₀ : ℝ := w - 1
+    have hw₀ : w₀ ∈ Ioc (0 : ℝ) 1 := ⟨by linarith, by linarith [hw.2]⟩
+    have hw_eq : w = w₀ + 1 := by simp [w₀]
+    rw [hw_eq, AddCircle.coe_add_period,
+      lerchZeta_beta_add_one_of_int (α := 0) ⟨0, by norm_num⟩ hw₀.1 (s - 1),
+      lerchZeta_beta_add_one_of_int (α := 0) ⟨0, by norm_num⟩ hw₀.1 s,
+      lerchZeta_zero_eq_hurwitzZeta hw₀ (s - 1), lerchZeta_zero_eq_hurwitzZeta hw₀ s]
+    have hpow : (w₀ : ℂ) * (w₀ : ℂ) ^ (-s) = (w₀ : ℂ) ^ (-(s - 1)) := by
+      nth_rw 1 [← cpow_one (w₀ : ℂ)]
+      rw [← cpow_add _ _ (Complex.ofReal_ne_zero.mpr hw₀.1.ne')]; congr 1; ring
+    rw [show ((1 - (w₀ + 1) : ℝ) : ℂ) = -(w₀ : ℂ) by push_cast; ring, ← hpow]; ring
+
+private def antidiagSigmaEquiv : (ℕ × ℕ) ≃ Σ ν : ℕ, Fin (ν + 1) where
+  toFun q := ⟨q.1 + q.2, ⟨q.1, by omega⟩⟩
+  invFun x := (x.2.val, x.1 - x.2.val)
+  left_inv q := by ext <;> simp
+  right_inv x := by
+    rcases x with ⟨ν, ⟨M, hM⟩⟩
+    have haux : ∀ (ν' : ℕ) (_ : M + (ν - M) = ν') (h1 : M < M + (ν - M) + 1) (h2 : M < ν' + 1),
+        (⟨M + (ν - M), ⟨M, h1⟩⟩ : Σ n : ℕ, Fin (n + 1)) = ⟨ν', ⟨M, h2⟩⟩ := by
+      rintro _ rfl _ _; rfl
+    exact haux ν (Nat.add_sub_of_le (Nat.lt_succ_iff.mp hM)) _ hM
+
+private lemma tsum_antidiag_cpow {w : ℝ} (hw : 0 < w) {s : ℂ} (hs2 : 2 < s.re)
+    (hs : ∀ n : ℕ, 1 ≤ n → s ≠ (n : ℂ)) :
+    (∑' q : ℕ × ℕ, 1 / ((((q.1 + q.2 : ℕ) : ℝ) + w : ℝ) : ℂ) ^ s) =
+      lerchZeta 0 w (s - 1) + ((1 - w : ℝ) : ℂ) * lerchZeta 0 w s := by
+  let F : ℕ × ℕ → ℂ := fun q ↦ 1 / ((((q.1 + q.2 : ℕ) : ℝ) + w : ℝ) : ℂ) ^ s
+  have hsum_pair : Summable F := by
+    simpa [F, one_mul, add_assoc, add_comm w] using
+      (hasSum_barnesZeta_finTwo_prod hs2 hs hw zero_lt_one zero_lt_one).summable
+  have hprod := (antidiagSigmaEquiv.symm.summable_iff.mpr hsum_pair).tsum_sigma
+  dsimp only [Function.comp_apply] at hprod
+  change ∑' q, F q = _
+  rw [← Equiv.tsum_eq antidiagSigmaEquiv.symm F, hprod]
+  have hinner : ∀ ν : ℕ, (∑' i : Fin (ν + 1), F (antidiagSigmaEquiv.symm ⟨ν, i⟩)) =
+      1 / (((ν : ℝ) + w : ℝ) : ℂ) ^ (s - 1) +
+        ((1 - w : ℝ) : ℂ) * (1 / (((ν : ℝ) + w : ℝ) : ℂ) ^ s) := fun ν ↦ by
+    have hconst : ∀ i : Fin (ν + 1), F (antidiagSigmaEquiv.symm ⟨ν, i⟩) =
+        1 / (((ν : ℝ) + w : ℝ) : ℂ) ^ s := fun i ↦ by
+      simp only [F, antidiagSigmaEquiv, Equiv.coe_fn_symm_mk]
+      rw [Nat.add_sub_of_le (Nat.lt_succ_iff.mp i.isLt)]
+    simp_rw [hconst, tsum_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul]
+    set z : ℂ := (((ν : ℝ) + w : ℝ) : ℂ)
+    have hz : z ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
+    have hzpow : z * (1 / z ^ s) = 1 / z ^ (s - 1) := by
+      rw [one_div, one_div, ← cpow_neg, ← cpow_neg]
+      nth_rw 1 [← cpow_one z]; rw [← cpow_add _ _ hz]; congr 1; ring
+    rw [show ((ν + 1 : ℕ) : ℂ) = z + ((1 - w : ℝ) : ℂ) by dsimp only [z]; push_cast; ring,
+      add_mul, hzpow]
+  simp_rw [hinner]
+  have hs1 : HasSum (fun ν : ℕ ↦ 1 / (((ν : ℝ) + w : ℝ) : ℂ) ^ (s - 1))
+      (lerchZeta 0 w (s - 1)) := by
+    simpa using hasSum_lerchZeta_of_one_lt_re 0 hw (s := s - 1) (by simp; linarith)
+  have hs2' : HasSum (fun ν : ℕ ↦ 1 / (((ν : ℝ) + w : ℝ) : ℂ) ^ s) (lerchZeta 0 w s) := by
+    simpa using hasSum_lerchZeta_of_one_lt_re 0 hw (s := s) (by linarith)
+  exact (hs1.add (hs2'.mul_left ((1 - w : ℝ) : ℂ))).tsum_eq
+
+/-- Complex derivative of the integer-period Lerch zeta combination away from `{1, 2}`. -/
+theorem hasDerivAt_barnesLerchSum {a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b) {γ : ℝ} (hγ : 0 < γ)
+    {s : ℂ} (hs1 : s ≠ 1) (hs2 : s ≠ 2) :
+    HasDerivAt
+      (fun z : ℂ ↦ (((a * b : ℕ) : ℂ) ^ (-z)) *
+        ∑ j ∈ Finset.range b, ∑ k ∈ Finset.range a,
+          let w : ℝ := (γ + (j : ℝ) * (a : ℝ) + (k : ℝ) * (b : ℝ)) / ((a * b : ℕ) : ℝ)
+          (lerchZeta 0 w (z - 1) + ((1 - w : ℝ) : ℂ) * lerchZeta 0 w z))
+      ((-(Real.log ((a * b : ℕ) : ℝ) : ℂ) * (((a * b : ℕ) : ℂ) ^ (-s))) *
+          (∑ j ∈ Finset.range b, ∑ k ∈ Finset.range a,
+            let w : ℝ := (γ + (j : ℝ) * (a : ℝ) + (k : ℝ) * (b : ℝ)) / ((a * b : ℕ) : ℝ)
+            (lerchZeta 0 w (s - 1) + ((1 - w : ℝ) : ℂ) * lerchZeta 0 w s)) +
+        (((a * b : ℕ) : ℂ) ^ (-s)) *
+          ∑ j ∈ Finset.range b, ∑ k ∈ Finset.range a,
+            let w : ℝ := (γ + (j : ℝ) * (a : ℝ) + (k : ℝ) * (b : ℝ)) / ((a * b : ℕ) : ℝ)
+            (deriv (lerchZeta 0 w) (s - 1) + ((1 - w : ℝ) : ℂ) * deriv (lerchZeta 0 w) s)) s := by
+  have habR : (0 : ℝ) < ((a * b : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.mul_pos ha hb)
+  have hpref : HasDerivAt (fun z : ℂ ↦ (((a * b : ℕ) : ℂ) ^ (-z)))
+      (-(Real.log ((a * b : ℕ) : ℝ) : ℂ) * (((a * b : ℕ) : ℂ) ^ (-s))) s := by
+    simpa only [Complex.ofReal_natCast] using hasDerivAt_ofReal_cpow_neg habR s
+  refine hpref.mul (HasDerivAt.fun_sum fun j _ ↦ HasDerivAt.fun_sum fun k _ ↦ ?_)
+  set w : ℝ := (γ + (j : ℝ) * (a : ℝ) + (k : ℝ) * (b : ℝ)) / ((a * b : ℕ) : ℝ)
+  have hw : 0 < w := div_pos (by positivity) habR
+  have hs2' : s - 1 ≠ 1 := fun h ↦ hs2 (by linear_combination h)
+  exact (((differentiableAt_lerchZeta_zero hw hs2').hasDerivAt.comp s
+    ((hasDerivAt_id s).sub_const 1)).congr_deriv (mul_one _)).add
+    ((differentiableAt_lerchZeta_zero hw hs1).hasDerivAt.const_mul _)
+
+/-- Global integer-period reduction of `barnesZeta ![(a : ℝ), (b : ℝ)] (γ : ℂ) s` to a finite
+sum of shifted Hurwitz/Lerch zeta combinations on `ℂ \ ℤ_{\ge 1}`. -/
+theorem barnesZeta_finTwo_nat_eq_sum_lerchZeta {a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b)
+    {γ : ℝ} (hγ : 0 < γ) {s : ℂ} (hs : ∀ n : ℕ, 1 ≤ n → s ≠ (n : ℂ)) :
+    barnesZeta ![(a : ℝ), (b : ℝ)] (γ : ℂ) s =
+      (((a * b : ℕ) : ℂ) ^ (-s)) *
+        ∑ j ∈ Finset.range b, ∑ k ∈ Finset.range a,
+          let w : ℝ := (γ + (j : ℝ) * (a : ℝ) + (k : ℝ) * (b : ℝ)) / ((a * b : ℕ) : ℝ)
+          (lerchZeta 0 w (s - 1) + ((1 - w : ℝ) : ℂ) * lerchZeta 0 w s) := by
+  let U : Set ℂ := {z : ℂ | ∀ n : ℕ, 1 ≤ n → z ≠ (n : ℂ)}
+  have haR : (0 : ℝ) < (a : ℝ) := Nat.cast_pos.mpr ha
+  have hbR : (0 : ℝ) < (b : ℝ) := Nat.cast_pos.mpr hb
+  have habR : (0 : ℝ) < ((a * b : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.mul_pos ha hb)
+  have hω_ne : ∀ i : Fin 2, ![(a : ℝ), (b : ℝ)] i ≠ 0 := by
+    rintro (⟨⟨_ | _⟩⟩) <;> simp [haR.ne', hbR.ne']
+  have ha_eff : 0 < (barnesEffectiveOffset ![(a : ℝ), (b : ℝ)] (γ : ℂ)).re := by
+    rw [barnesEffectiveOffset_of_nonneg (by rintro (⟨⟨_ | _⟩⟩) <;> simp [haR.le, hbR.le])]
+    simpa using hγ
+  have hf := analyticOnNhd_barnesZeta_of_ne_nat hω_ne ha_eff
+  have hg : AnalyticOnNhd ℂ (fun z : ℂ ↦ (((a * b : ℕ) : ℂ) ^ (-z)) *
+      ∑ j ∈ Finset.range b, ∑ k ∈ Finset.range a,
+        let w : ℝ := (γ + (j : ℝ) * (a : ℝ) + (k : ℝ) * (b : ℝ)) / ((a * b : ℕ) : ℝ)
+        (lerchZeta 0 w (z - 1) + ((1 - w : ℝ) : ℂ) * lerchZeta 0 w z)) U :=
+    DifferentiableOn.analyticOnNhd
+      (fun _ hz ↦ (hasDerivAt_barnesLerchSum ha hb hγ (by simpa using hz 1 le_rfl)
+        (by simpa using hz 2 (by decide))).differentiableAt.differentiableWithinAt)
+      isOpen_barnesZetaDomain
+  have hmid : (((2 : ℕ) : ℂ) + 1 / 2) ∈ U :=
+    (re_gt_and_ne_nat_of_mem_ball (Metric.mem_ball_self (by norm_num : (0 : ℝ) < 1 / 4))).2
+  have hev : barnesZeta ![(a : ℝ), (b : ℝ)] (γ : ℂ) =ᶠ[𝓝 (((2 : ℕ) : ℂ) + 1 / 2)]
+      fun z : ℂ ↦ (((a * b : ℕ) : ℂ) ^ (-z)) *
+        ∑ j ∈ Finset.range b, ∑ k ∈ Finset.range a,
+          let w : ℝ := (γ + (j : ℝ) * (a : ℝ) + (k : ℝ) * (b : ℝ)) / ((a * b : ℕ) : ℝ)
+          (lerchZeta 0 w (z - 1) + ((1 - w : ℝ) : ℂ) * lerchZeta 0 w z) := by
+    filter_upwards [Metric.ball_mem_nhds (((2 : ℕ) : ℂ) + 1 / 2) (by norm_num : (0 : ℝ) < 1 / 4)]
+      with z hz
+    obtain ⟨hz_gt, hz_ne⟩ := re_gt_and_ne_nat_of_mem_ball hz
+    have hz2 : 2 < z.re := by simpa using hz_gt
+    rw [barnesZeta_finTwo_eq_sum_mod ha hb hγ haR hbR hz_ne, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ ↦ ?_
+    set w : ℝ := (γ + (j : ℝ) * (a : ℝ) + (k : ℝ) * (b : ℝ)) / ((a * b : ℕ) : ℝ)
+    have hw : 0 < w := div_pos (by positivity) habR
+    rw [show γ + (j : ℝ) * (a : ℝ) + (k : ℝ) * (b : ℝ) = ((a * b : ℕ) : ℝ) * w by
+        dsimp only [w]; field_simp [habR.ne'],
+      show (b : ℝ) * (a : ℝ) = ((a * b : ℕ) : ℝ) * 1 by push_cast; ring,
+      show (a : ℝ) * (b : ℝ) = ((a * b : ℕ) : ℝ) * 1 by push_cast; ring,
+      barnesZeta_finTwo_smul habR hw zero_lt_one zero_lt_one hz_ne, Complex.ofReal_natCast,
+      barnesZeta_finTwo_eq_tsum_of_two_lt_re hz2 hz_ne hw zero_lt_one zero_lt_one,
+      ← tsum_antidiag_cpow hw hz2 hz_ne]
+    congr 1; exact tsum_congr fun q ↦ by congr 3; push_cast; ring
+  exact hf.eqOn_of_preconnected_of_eventuallyEq hg isPreconnected_barnesZetaDomain hmid hev hs
+
+/-- Complex `s`-derivative of `barnesZeta ![(a : ℝ), (b : ℝ)] (γ : ℂ)` on `ℂ \ ℤ_{\ge 1}`. -/
+theorem deriv_barnesZeta_finTwo_nat_eq_sum_lerchZeta {a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b)
+    {γ : ℝ} (hγ : 0 < γ) {s : ℂ} (hs : ∀ n : ℕ, 1 ≤ n → s ≠ (n : ℂ)) :
+    deriv (fun z : ℂ ↦ barnesZeta ![(a : ℝ), (b : ℝ)] (γ : ℂ) z) s =
+      -(Real.log ((a * b : ℕ) : ℝ) : ℂ) * barnesZeta ![(a : ℝ), (b : ℝ)] (γ : ℂ) s +
+        (((a * b : ℕ) : ℂ) ^ (-s)) *
+          ∑ j ∈ Finset.range b, ∑ k ∈ Finset.range a,
+            let w : ℝ := (γ + (j : ℝ) * (a : ℝ) + (k : ℝ) * (b : ℝ)) / ((a * b : ℕ) : ℝ)
+            (deriv (lerchZeta 0 w) (s - 1) + ((1 - w : ℝ) : ℂ) * deriv (lerchZeta 0 w) s) := by
+  have hev : (fun z : ℂ ↦ barnesZeta ![(a : ℝ), (b : ℝ)] (γ : ℂ) z) =ᶠ[𝓝 s] fun z : ℂ ↦
+      (((a * b : ℕ) : ℂ) ^ (-z)) *
+        ∑ j ∈ Finset.range b, ∑ k ∈ Finset.range a,
+          let w : ℝ := (γ + (j : ℝ) * (a : ℝ) + (k : ℝ) * (b : ℝ)) / ((a * b : ℕ) : ℝ)
+          (lerchZeta 0 w (z - 1) + ((1 - w : ℝ) : ℂ) * lerchZeta 0 w z) :=
+    Filter.eventually_of_mem (isOpen_barnesZetaDomain.mem_nhds hs) fun _ hz ↦
+      barnesZeta_finTwo_nat_eq_sum_lerchZeta ha hb hγ hz
+  rw [hev.deriv_eq, (hasDerivAt_barnesLerchSum ha hb hγ (by simpa using hs 1 le_rfl)
+      (by simpa using hs 2 (by decide))).deriv, mul_assoc (-(Real.log ((a * b : ℕ) : ℝ) : ℂ)),
+    ← barnesZeta_finTwo_nat_eq_sum_lerchZeta ha hb hγ hs]
+
+/-- Global integer-period decomposition of `barnesZeta ![(a : ℝ), (b : ℝ)] (γ : ℂ) s` directly
+into `HurwitzZeta.hurwitzZeta` whenever `0 < γ ≤ a + b`. -/
+theorem barnesZeta_finTwo_nat_eq_sum_hurwitzZeta {a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b)
+    {γ : ℝ} (hγ : 0 < γ) (hγ_le : γ ≤ (a : ℝ) + (b : ℝ)) {s : ℂ}
+    (hs : ∀ n : ℕ, 1 ≤ n → s ≠ (n : ℂ)) :
+    barnesZeta ![(a : ℝ), (b : ℝ)] (γ : ℂ) s =
+      (((a * b : ℕ) : ℂ) ^ (-s)) *
+        ∑ j ∈ Finset.range b, ∑ k ∈ Finset.range a,
+          let w : ℝ := (γ + (j : ℝ) * (a : ℝ) + (k : ℝ) * (b : ℝ)) / ((a * b : ℕ) : ℝ)
+          (HurwitzZeta.hurwitzZeta (w : UnitAddCircle) (s - 1) +
+            ((1 - w : ℝ) : ℂ) * HurwitzZeta.hurwitzZeta (w : UnitAddCircle) s) := by
+  rw [barnesZeta_finTwo_nat_eq_sum_lerchZeta ha hb hγ hs]; congr 1
+  refine Finset.sum_congr rfl fun j hj ↦ Finset.sum_congr rfl fun k hk ↦ ?_
+  rw [Finset.mem_range] at hj hk
+  have habR : (0 : ℝ) < ((a * b : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.mul_pos ha hb)
+  have hj_le : (j : ℝ) ≤ (b : ℝ) - 1 := by linarith [show (j : ℝ) + 1 ≤ b by exact_mod_cast hj]
+  have hk_le : (k : ℝ) ≤ (a : ℝ) - 1 := by linarith [show (k : ℝ) + 1 ≤ a by exact_mod_cast hk]
+  exact lerchZeta_zero_sub_one_add_one_sub_mul_eq_hurwitzZeta
+    ⟨div_pos (by positivity) habR, (div_le_iff₀ habR).mpr (by push_cast; nlinarith)⟩ s
+
+/-- Unit-period Riemann zeta specialization `barnesZeta ![1, 1] 1 s = riemannZeta (s - 1)` on
+`ℂ \ ℤ_{\ge 1}`. -/
+theorem barnesZeta_finTwo_one_one_one {s : ℂ} (hs : ∀ n : ℕ, 1 ≤ n → s ≠ (n : ℂ)) :
+    barnesZeta ![1, 1] 1 s = riemannZeta (s - 1) := by
+  have h := barnesZeta_finTwo_nat_eq_sum_lerchZeta (a := 1) (b := 1) le_rfl le_rfl zero_lt_one hs
+  norm_num at h; rw [h, lerchZeta_zero_one_eq_riemannZeta]
+
+/-- Derivative of the unit-period two-dimensional Barnes zeta function:
+`deriv (barnesZeta ![1, 1] 1) s = deriv riemannZeta (s - 1)` on `ℂ \ ℤ_{\ge 1}`. -/
+theorem deriv_barnesZeta_finTwo_one_one_one {s : ℂ} (hs : ∀ n : ℕ, 1 ≤ n → s ≠ (n : ℂ)) :
+    deriv (barnesZeta ![1, 1] 1) s = deriv riemannZeta (s - 1) := by
+  have hs2 : s - 1 ≠ 1 := fun h ↦ hs 2 (by decide) (by linear_combination h)
+  have hev : barnesZeta ![1, 1] 1 =ᶠ[𝓝 s] fun w : ℂ ↦ riemannZeta (w - 1) :=
+    Filter.eventually_of_mem (isOpen_barnesZetaDomain.mem_nhds hs) fun _ hw ↦
+      barnesZeta_finTwo_one_one_one hw
+  rw [hev.deriv_eq]
+  exact (((differentiableAt_riemannZeta hs2).hasDerivAt.comp s
+    ((hasDerivAt_id s).sub_const 1)).congr_deriv (mul_one _)).deriv
+
+/-- Period-2 parity sum corollary:
+`barnesZeta ![2, 2] 1 s + barnesZeta ![2, 2] 3 s = (1 - 2 ^ (1 - s)) * riemannZeta (s - 1)`
+on `ℂ \ ℤ_{\ge 1}`. -/
+theorem barnesZeta_finTwo_one_two_two_add_three_two_two {s : ℂ}
+    (hs : ∀ n : ℕ, 1 ≤ n → s ≠ (n : ℂ)) :
+    barnesZeta ![2, 2] 1 s + barnesZeta ![2, 2] 3 s =
+      (1 - (2 : ℂ) ^ (1 - s)) * riemannZeta (s - 1) := by
+  have hmod := barnesZeta_finTwo_eq_sum_mod (a := 2) (b := 2) (by decide) (by decide)
+    zero_lt_one zero_lt_one zero_lt_one hs
+  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add] at hmod
+  norm_num at hmod
+  have h222 : barnesZeta ![2, 2] 2 s = (2 : ℂ) ^ (-s) * riemannZeta (s - 1) := by
+    have hsm := barnesZeta_finTwo_smul (c := 2) zero_lt_two zero_lt_one zero_lt_one zero_lt_one hs
+    norm_num at hsm; rw [hsm, barnesZeta_finTwo_one_one_one hs]
+  have hpow : (2 : ℂ) * (2 : ℂ) ^ (-s) = (2 : ℂ) ^ (1 - s) := by
+    nth_rw 1 [← Complex.cpow_one (2 : ℂ)]; rw [← Complex.cpow_add _ _ two_ne_zero, sub_eq_add_neg]
+  rw [barnesZeta_finTwo_one_one_one hs, h222] at hmod
+  linear_combination -hmod - riemannZeta (s - 1) * hpow
 
 end PaperLib.BarnesZeta

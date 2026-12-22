@@ -225,7 +225,7 @@ theorem integrable_dqmIntegrand (P Q : Measure 𝒳) [IsFiniteMeasure P] [IsFini
         (3 * (t / 2) ^ 2) * ((P.rnDeriv μ x).toReal * g x ^ 2)) μ :=
     ((hQ_int.const_mul 3).add (hP_int.const_mul 3)).add (hgP_int.const_mul (3 * (t / 2) ^ 2))
   refine h_dom.mono' ?_ (ae_of_all _ fun x ↦ ?_)
-  · have hg_meas : Measurable (g : 𝒳 → ℝ) := g.1.measurable
+  · have hg_meas : Measurable (g : 𝒳 → ℝ) := g.val.measurable
     have hp_meas : Measurable (fun x ↦ √((P.rnDeriv μ x).toReal)) :=
       Real.continuous_sqrt.measurable.comp (Measure.measurable_rnDeriv P μ).ennreal_toReal
     have hq_meas : Measurable (fun x ↦ √((Q.rnDeriv μ x).toReal)) :=

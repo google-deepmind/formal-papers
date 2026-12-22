@@ -39,6 +39,11 @@ indices and factorial direct powers of alternating groups $A_n$ ($n \ge 5$).
   point-stabilizer index bound $q(A_n)^2 < |A_n|$, exact rank $\mathrm{rk}(A_n^{n!}) = 3$ for
   every $n \ge 5$, and the subquadratic minimal-index predicate with alternating and prime-cyclic
   witnesses.
+
+## References
+
+* Michael Best, Alexander Lubotzky, *Random Non-Commutative Error-Correcting Codes*,
+  arXiv:2610.38804 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -221,7 +226,7 @@ theorem isCoatom_diagonalTypeMaximal [hH : Group.IsNonabelianSimple H] {i j : Fi
       exact Subgroup.mem_top _
     rw [mem_diagonalTypeMaximal_iff] at hm
     exact hx (by simpa [hij.symm] using hm)
-  · have hsurj_coord : ∀ l : Fin m, Function.Surjective (fun x : M ↦ x.1 l) := fun l t ↦ by
+  · have hsurj_coord : ∀ l : Fin m, Function.Surjective (fun x : M ↦ x.val l) := fun l t ↦ by
       by_cases hlj : l = j
       · subst hlj
         let f : Fin m → H := MonoidHom.mulSingle (fun _ : Fin m ↦ H) i (α.symm t) *
@@ -244,10 +249,10 @@ theorem isCoatom_diagonalTypeMaximal [hH : Group.IsNonabelianSimple H] {i j : Fi
     · let p : (Fin m → H) →* H × H :=
         MonoidHom.prod (Pi.evalMonoidHom (fun _ : Fin m ↦ H) i)
           (Pi.evalMonoidHom (fun _ : Fin m ↦ H) j)
-      have h1 : Function.Surjective (fun x : M.map p ↦ x.1.1) := fun t ↦ by
+      have h1 : Function.Surjective (fun x : M.map p ↦ x.val.1) := fun t ↦ by
         obtain ⟨⟨s, hs⟩, hst⟩ := hsurj_coord i t
         exact ⟨⟨p s, ⟨s, hs, rfl⟩⟩, hst⟩
-      have h2 : Function.Surjective (fun x : M.map p ↦ x.1.2) := fun t ↦ by
+      have h2 : Function.Surjective (fun x : M.map p ↦ x.val.2) := fun t ↦ by
         obtain ⟨⟨s, hs⟩, hst⟩ := hsurj_coord j t
         exact ⟨⟨p s, ⟨s, hs, rfl⟩⟩, hst⟩
       have hmap_top : M.map p = ⊤ := by
@@ -408,10 +413,10 @@ theorem isCoatom_finPi_iff_of_isNonabelianSimple [Group.IsNonabelianSimple H]
         (∃ (i j : Fin m) (_ : i < j) (α : MulAut H), M = diagonalTypeMaximal i j α) := by
   constructor
   · intro hM
-    by_cases hsurj_all : ∀ i : Fin m, Function.Surjective (fun x : M ↦ x.1 i)
+    by_cases hsurj_all : ∀ i : Fin m, Function.Surjective (fun x : M ↦ x.val i)
     · right
       have hnot_pair : ∃ i j : Fin m, i ≠ j ∧
-          ¬ Function.Surjective (fun x : M ↦ (x.1 i, x.1 j)) := by
+          ¬ Function.Surjective (fun x : M ↦ (x.val i, x.val j)) := by
         by_contra hall
         push Not at hall
         exact hM.1 (Subgroup.eq_top_of_surjective_pair_finPi M hsurj_all hall)
@@ -422,22 +427,22 @@ theorem isCoatom_finPi_iff_of_isNonabelianSimple [Group.IsNonabelianSimple H]
         rcases lt_or_gt_of_ne hij₀ with hlt | hgt
         · simpa [i, j, min_eq_left hlt.le, max_eq_right hlt.le] using hlt
         · simpa [i, j, min_eq_right hgt.le, max_eq_left hgt.le] using hgt
-      have hnsur' : ¬ Function.Surjective (fun x : M ↦ (x.1 i, x.1 j)) := by
+      have hnsur' : ¬ Function.Surjective (fun x : M ↦ (x.val i, x.val j)) := by
         rcases lt_or_gt_of_ne hij₀ with hlt | hgt
         · simpa [i, j, min_eq_left hlt.le, max_eq_right hlt.le] using hnsur
         · intro hsur
           refine hnsur fun ⟨a, b⟩ ↦ ?_
           obtain ⟨x, hx⟩ := hsur (b, a)
-          have h1 : x.1 j₀ = b := by simpa [i, min_eq_right hgt.le] using congrArg Prod.fst hx
-          have h2 : x.1 i₀ = a := by simpa [j, max_eq_left hgt.le] using congrArg Prod.snd hx
+          have h1 : x.val j₀ = b := by simpa [i, min_eq_right hgt.le] using congrArg Prod.fst hx
+          have h2 : x.val i₀ = a := by simpa [j, max_eq_left hgt.le] using congrArg Prod.snd hx
           exact ⟨x, Prod.ext h2 h1⟩
       let p : (Fin m → H) →* H × H :=
         MonoidHom.prod (Pi.evalMonoidHom (fun _ : Fin m ↦ H) i)
           (Pi.evalMonoidHom (fun _ : Fin m ↦ H) j)
-      have h1 : Function.Surjective (fun x : M.map p ↦ x.1.1) := fun t ↦ by
+      have h1 : Function.Surjective (fun x : M.map p ↦ x.val.1) := fun t ↦ by
         obtain ⟨⟨s, hs⟩, hst⟩ := hsurj_all i t
         exact ⟨⟨p s, ⟨s, hs, rfl⟩⟩, hst⟩
-      have h2 : Function.Surjective (fun x : M.map p ↦ x.1.2) := fun t ↦ by
+      have h2 : Function.Surjective (fun x : M.map p ↦ x.val.2) := fun t ↦ by
         obtain ⟨⟨s, hs⟩, hst⟩ := hsurj_all j t
         exact ⟨⟨p s, ⟨s, hs, rfl⟩⟩, hst⟩
       rcases Subgroup.eq_top_or_exists_mulEquiv_of_subdirect_prod (M.map p) h1 h2 with
@@ -640,31 +645,31 @@ theorem minimalProperIndex_finPi (H : Type*) [Group H] [Finite H] [Nontrivial H]
           (hall_top l).symm ▸ Subgroup.mem_top t
         exact hm'
       refine top_unique fun f _ ↦ ?_
-      have hind : ∀ k ≤ m, (fun j : Fin m ↦ if j.1 < k then f j else 1) ∈ M := by
+      have hind : ∀ k ≤ m, (fun j : Fin m ↦ if j.val < k then f j else 1) ∈ M := by
         intro k hk
         induction k with
         | zero =>
-          have h1 : (fun j : Fin m ↦ if j.1 < 0 then f j else 1) = 1 := funext fun j ↦ by simp
+          have h1 : (fun j : Fin m ↦ if j.val < 0 then f j else 1) = 1 := funext fun j ↦ by simp
           exact h1 ▸ M.one_mem
         | succ k ih =>
-          let fk : Fin m → H := fun j ↦ if j.1 < k then f j else 1
+          let fk : Fin m → H := fun j ↦ if j.val < k then f j else 1
           have hfk : fk ∈ M := ih (by omega)
           let idx : Fin m := ⟨k, hk⟩
           have hmul : fk * MonoidHom.mulSingle (fun _ : Fin m ↦ H) idx (f idx) =
-              (fun j : Fin m ↦ if j.1 < k + 1 then f j else 1) := funext fun j ↦ by
-            by_cases hjk : j.1 < k
+              (fun j : Fin m ↦ if j.val < k + 1 then f j else 1) := funext fun j ↦ by
+            by_cases hjk : j.val < k
             · have hjne : j ≠ idx := Fin.ne_of_val_ne (by dsimp [idx]; omega)
               simp [fk, hjk, Nat.lt_succ_of_lt hjk, hjne]
             · by_cases hjeq : j = idx
               · subst hjeq
                 simp [fk, idx]
-              · have hjv : j.1 ≠ k := fun hv ↦ hjeq (Fin.ext hv)
-                have hjgt : ¬ j.1 < k + 1 := by omega
+              · have hjv : j.val ≠ k := fun hv ↦ hjeq (Fin.ext hv)
+                have hjgt : ¬ j.val < k + 1 := by omega
                 simp [fk, hjk, hjeq, hjgt]
           exact hmul ▸ M.mul_mem hfk (hgen idx (f idx))
       have hall_m := hind m le_rfl
-      have heq_f : (fun j : Fin m ↦ if j.1 < m then f j else 1) = f :=
-        funext fun j ↦ ite_eq_left_iff.mpr fun h ↦ absurd j.2 h
+      have heq_f : (fun j : Fin m ↦ if j.val < m then f j else 1) = f :=
+        funext fun j ↦ ite_eq_left_iff.mpr fun h ↦ absurd j.isLt h
       exact heq_f ▸ hall_m
     exact hMlt.ne hMtop
   obtain ⟨i, hi_lt⟩ := hex
@@ -694,8 +699,8 @@ theorem card_mul_eulerianRank_le_succ (G : Type*) [Group G] [Finite G] (k : ℕ)
   cases nonempty_fintype G
   let snocGen : G × {x : Fin k → G // Subgroup.closure (Set.range x) = ⊤} →
       {x : Fin (k + 1) → G // Subgroup.closure (Set.range x) = ⊤} := fun p ↦
-    ⟨Fin.snoc p.2.1 p.1, top_unique <|
-      p.2.2.symm.le.trans <| Subgroup.closure_mono fun _ ⟨i, hi⟩ ↦
+    ⟨Fin.snoc p.2.val p.1, top_unique <|
+      p.2.property.symm.le.trans <| Subgroup.closure_mono fun _ ⟨i, hi⟩ ↦
         hi ▸ ⟨i.castSucc, by simp⟩⟩
   rw [eulerianRank_def, eulerianRank_def, eulerianCard_def, eulerianCard_def,
     Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
@@ -788,17 +793,17 @@ theorem rank_finPi_le_iff_of_isNonabelianSimple (m k : ℕ) :
       have hcard : Fintype.card (Fin m) ≤ Fintype.card Orb := by simpa using hm
       exact Function.Embedding.nonempty_of_card_le hcard
     obtain ⟨emb⟩ := hemb
-    let g : Fin k → Fin m → H := fun r i ↦ (emb i).out.1 r
+    let g : Fin k → Fin m → H := fun r i ↦ (emb i).out.val r
     refine ⟨⟨g, ?_⟩, inferInstance⟩
     let S : Subgroup (Fin m → H) := Subgroup.closure (Set.range g)
-    have hsurj_coord : ∀ i : Fin m, Function.Surjective (fun s : S ↦ s.1 i) := fun i t ↦ by
+    have hsurj_coord : ∀ i : Fin m, Function.Surjective (fun s : S ↦ s.val i) := fun i t ↦ by
       have hmap : S.map (Pi.evalMonoidHom (fun _ : Fin m ↦ H) i) = ⊤ := by
         rw [MonoidHom.map_closure]
         have hrange : (Pi.evalMonoidHom (fun _ : Fin m ↦ H) i) '' Set.range g =
-            Set.range (emb i).out.1 := by
+            Set.range (emb i).out.val := by
           ext u; simp [g, Set.mem_range]
         rw [hrange]
-        exact (emb i).out.2
+        exact (emb i).out.property
       have ht : t ∈ S.map (Pi.evalMonoidHom (fun _ : Fin m ↦ H) i) :=
         hmap.symm ▸ Subgroup.mem_top t
       obtain ⟨f, hf, hft⟩ := ht
@@ -808,10 +813,10 @@ theorem rank_finPi_le_iff_of_isNonabelianSimple (m k : ℕ) :
     let p : (Fin m → H) →* H × H :=
       MonoidHom.prod (Pi.evalMonoidHom (fun _ : Fin m ↦ H) i)
         (Pi.evalMonoidHom (fun _ : Fin m ↦ H) j)
-    have h1 : Function.Surjective (fun x : S.map p ↦ x.1.1) := fun t ↦ by
+    have h1 : Function.Surjective (fun x : S.map p ↦ x.val.1) := fun t ↦ by
       obtain ⟨⟨s, hs⟩, hst⟩ := hsurj_coord i t
       exact ⟨⟨p s, ⟨s, hs, rfl⟩⟩, hst⟩
-    have h2 : Function.Surjective (fun x : S.map p ↦ x.1.2) := fun t ↦ by
+    have h2 : Function.Surjective (fun x : S.map p ↦ x.val.2) := fun t ↦ by
       obtain ⟨⟨s, hs⟩, hst⟩ := hsurj_coord j t
       exact ⟨⟨p s, ⟨s, hs, rfl⟩⟩, hst⟩
     rcases Subgroup.eq_top_or_exists_mulEquiv_of_subdirect_prod (S.map p) h1 h2 with
@@ -969,7 +974,7 @@ private lemma isPretransitive_alternatingGroup_fin {n : ℕ} (hn : 3 ≤ n) :
   · subst hxy; exact ⟨1, rfl⟩
   · obtain ⟨z, hzx, hzy⟩ : ∃ z : Fin n, z ≠ x ∧ z ≠ y := by
       have hcard : ({x, y} : Finset (Fin n))ᶜ.Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty, ne_eq, Finset.compl_eq_empty_iff]
+        rw [← Finset.ne_empty_iff_nonempty, ne_eq, Finset.compl_eq_empty_iff]
         intro huniv
         have hc := congrArg Finset.card huniv
         rw [Finset.card_pair hxy, Finset.card_univ, Fintype.card_fin] at hc
@@ -1040,9 +1045,9 @@ private lemma closure_eq_top_of_threeCycles_zero_one {n : ℕ} (hn : 3 ≤ n)
       ∃ g ∈ H, (g : Equiv.Perm (Fin n)) = Equiv.swap f0 u * Equiv.swap f0 f1 := fun u hu0 ↦ by
     by_cases hu1 : u = f1
     · subst hu1; exact ⟨1, H.one_mem, (Equiv.swap_mul_self f0 f1).symm⟩
-    · have hv0 : u.1 ≠ 0 := fun h ↦ hu0 (Fin.ext h)
-      have hv1 : u.1 ≠ 1 := fun h ↦ hu1 (Fin.ext h)
-      exact h3cyc u.1 (by omega) u.2
+    · have hv0 : u.val ≠ 0 := fun h ↦ hu0 (Fin.ext h)
+      have hv1 : u.val ≠ 1 := fun h ↦ hu1 (Fin.ext h)
+      exact h3cyc u.val (by omega) u.isLt
   have h0uv : ∀ u v : Fin n, u ≠ f0 → v ≠ f0 →
       ∃ g ∈ H, (g : Equiv.Perm (Fin n)) = Equiv.swap f0 u * Equiv.swap f0 v :=
     fun u v hu0 hv0 ↦ by
@@ -1083,9 +1088,9 @@ private lemma closure_eq_top_of_threeCycles_zero_one {n : ℕ} (hn : 3 ≤ n)
       simp [mul_assoc]
   rw [eq_top_iff, ← alternatingGroup.closure_isThreeCycles_eq_top, Subgroup.closure_le]
   rintro ⟨g, hgA⟩ hg3
-  obtain ⟨x, hx⟩ := hg3.isCycle.nonempty_support
-  have heq := hg3.eq_swap_mul_swap_iff_mem_support.mpr hx
-  have hgx : g x ≠ x := Equiv.Perm.mem_support.mp hx
+  obtain ⟨x, hx⟩ := hg3.isCycle.nonempty_supportFinset
+  have heq := hg3.eq_swap_mul_swap_iff_mem_supportFinset.mpr hx
+  have hgx : g x ≠ x := Equiv.Perm.mem_supportFinset_iff.mp hx
   have hggx : g (g x) ≠ g x := fun h ↦ hgx (g.injective h)
   obtain ⟨h, hhH, hh⟩ := hpair_swaps x (g x) (g x) (g (g x)) (Ne.symm hgx) (Ne.symm hggx)
   have hsub : h = ⟨g, hgA⟩ := Subtype.ext (hh.trans heq.symm)
@@ -1143,9 +1148,9 @@ private lemma natCard_perm_le_natCard_mulAut_alternatingGroup {n : ℕ} (hn : 4 
 private lemma formPerm_tail_mem_alternating {n : ℕ} (k : ℕ) (hk : k + 2 ≤ n)
     (hodd_len : Odd (n - k)) :
     let l : List (Fin n) := (List.finRange (n - k)).map
-      (fun j : Fin (n - k) ↦ (⟨k + j.1, by omega⟩ : Fin n))
+      (fun j : Fin (n - k) ↦ (⟨k + j.val, by omega⟩ : Fin n))
     l.formPerm ∈ alternatingGroup (Fin n) ∧
-      (∀ x : Fin n, x.1 < k → l.formPerm x = x) ∧
+      (∀ x : Fin n, x.val < k → l.formPerm x = x) ∧
       (∀ j : ℕ, (hj : j + 1 < n - k) →
         l.formPerm ⟨k + j, by have := hj; omega⟩ = ⟨k + (j + 1), by have := hj; omega⟩) := by
   intro l
@@ -1156,8 +1161,8 @@ private lemma formPerm_tail_mem_alternating {n : ℕ} (k : ℕ) (hk : k + 2 ≤ 
   have hcyc : Equiv.Perm.IsCycle l.formPerm := List.isCycle_formPerm hl_nodup (by omega)
   have hnot_single : ∀ x : Fin n, l ≠ [x] := fun x hx ↦ by
     have := congrArg List.length hx; simp [hl_len] at this; omega
-  have hsupp_card : l.formPerm.support.card = n - k := by
-    rw [List.support_formPerm_of_nodup l hl_nodup hnot_single,
+  have hsupp_card : l.formPerm.supportFinset.card = n - k := by
+    rw [List.supportFinset_formPerm_of_nodup l hl_nodup hnot_single,
       List.toFinset_card_of_nodup hl_nodup, hl_len]
   have hmemA : l.formPerm ∈ alternatingGroup (Fin n) := by
     rw [Equiv.Perm.mem_alternatingGroup, hcyc.sign, hsupp_card]
@@ -1200,7 +1205,7 @@ private lemma closure_threeCycle_tailCycle_eq_alternating {n : ℕ} (hn : 5 ≤ 
     change (Equiv.swap f0 f2 * Equiv.swap f0 f1) f2 = f0
     rw [Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne (Ne.symm h02) (Ne.symm h12),
       Equiv.swap_apply_right]
-  have hσb_ge3 : ∀ x : Fin n, 3 ≤ x.1 → σb x = x := fun x hx ↦ by
+  have hσb_ge3 : ∀ x : Fin n, 3 ≤ x.val → σb x = x := fun x hx ↦ by
     have hx0 : x ≠ f0 := Fin.ne_of_val_ne (by dsimp [f0]; omega)
     have hx1 : x ≠ f1 := Fin.ne_of_val_ne (by dsimp [f1]; omega)
     have hx2 : x ≠ f2 := Fin.ne_of_val_ne (by dsimp [f2]; omega)
@@ -1212,7 +1217,7 @@ private lemma closure_threeCycle_tailCycle_eq_alternating {n : ℕ} (hn : 5 ≤ 
     have hn6 : 6 ≤ n := by obtain ⟨t, rfl⟩ := heven; omega
     have hodd_sub : Odd (n - 1) := by obtain ⟨t, rfl⟩ := heven; exact ⟨t - 1, by omega⟩
     let l : List (Fin n) := (List.finRange (n - 1)).map
-      (fun j : Fin (n - 1) ↦ (⟨1 + j.1, by omega⟩ : Fin n))
+      (fun j : Fin (n - 1) ↦ (⟨1 + j.val, by omega⟩ : Fin n))
     obtain ⟨hσaA, hσa_fix, hσa_step⟩ := formPerm_tail_mem_alternating 1 (by omega) hodd_sub
     let σa : Equiv.Perm (Fin n) := l.formPerm
     let a : alternatingGroup (Fin n) := ⟨σa, hσaA⟩
@@ -1268,7 +1273,7 @@ private lemma closure_threeCycle_tailCycle_eq_alternating {n : ℕ} (hn : 5 ≤ 
   · -- Odd `n ≥ 5`: `a = (2, 3, ..., n - 1)`.
     have hodd_sub : Odd (n - 2) := by obtain ⟨t, rfl⟩ := hodd; exact ⟨t - 1, by omega⟩
     let l : List (Fin n) := (List.finRange (n - 2)).map
-      (fun j : Fin (n - 2) ↦ (⟨2 + j.1, by omega⟩ : Fin n))
+      (fun j : Fin (n - 2) ↦ (⟨2 + j.val, by omega⟩ : Fin n))
     obtain ⟨hσaA, hσa_fix, hσa_step⟩ := formPerm_tail_mem_alternating 2 (by omega) hodd_sub
     let σa : Equiv.Perm (Fin n) := l.formPerm
     let a : alternatingGroup (Fin n) := ⟨σa, hσaA⟩

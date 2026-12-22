@@ -57,6 +57,8 @@ endomorphisms and the Hano–Benson–Gordon rigidity theorem, all proved under 
   (1988), 513–518. DOI: `10.1016/0040-9383(88)90029-8`.
 * A. L. Besse, *Einstein Manifolds*, Ergebnisse der Mathematik und ihrer Grenzgebiete (3), Vol. 10,
   Springer-Verlag, Berlin, 1987. ISBN: `978-3-540-15279-8`.
+* Mohamed Boucetta, *Kenmotsu LIe groups*, arXiv:2407.16506 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -519,14 +521,16 @@ theorem of_linearIsometryEquiv {L₂ : Type*} [PaperLib.NormedLieRing L₂]
     IsKahlerLieAlgebra
       ((e.toLinearEquiv : L →ₗ[ℝ] L₂).comp (J.comp (e.symm.toLinearEquiv : L₂ →ₗ[ℝ] L))) where
   apply_apply X := by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv,
-      LinearIsometryEquiv.symm_apply_apply, hJ.apply_apply, map_neg,
-      LinearIsometryEquiv.apply_symm_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv, LinearIsometryEquiv.symm_apply_apply,
+      hJ.apply_apply, map_neg, LinearIsometryEquiv.apply_symm_apply]
   inner_map_map X Y := by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv,
-      e.inner_map_map, hJ.inner_map_map, e.symm.inner_map_map]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv, e.inner_map_map, hJ.inner_map_map,
+      e.symm.inner_map_map]
   metricLeviCivita_apply X Y := by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv]
     have hX : X = e (e.symm X) := (e.apply_symm_apply X).symm
     have hY : Y = e (e.symm Y) := (e.apply_symm_apply Y).symm
     conv_lhs => rw [hX]

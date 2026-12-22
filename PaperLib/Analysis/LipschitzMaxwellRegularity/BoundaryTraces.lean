@@ -1072,7 +1072,7 @@ theorem memBoundaryH3HalfVec_const_e0_ball :
     MemBoundaryH3HalfVec (ball (0 : Euclid3) 1) (fun _ ↦ EuclideanSpace.single 0 1) := by
   let g₀ : Euclid3 → Vec3C := fun _ ↦ EuclideanSpace.single 0 1
   let U₀ : multiIndicesLe 3 2 → Euclid3 → Vec3C :=
-    fun α _ ↦ if α.1 = 0 then EuclideanSpace.single 0 1 else 0
+    fun α _ ↦ if α.val = 0 then EuclideanSpace.single 0 1 else 0
   have : IsFiniteMeasure (volume.restrict (ball (0 : Euclid3) 1)) :=
     isFiniteMeasure_restrict_of_isBounded isBounded_ball
   refine ⟨g₀, U₀, continuousOn_const, ?_, fun _ _ ↦ rfl⟩
@@ -1080,7 +1080,7 @@ theorem memBoundaryH3HalfVec_const_e0_ball :
   refine ⟨fun α j ↦ ?_, fun α ↦ ?_, EventuallyEq.of_eq (funext fun _ ↦ by simp [U₀, g₀])⟩
   · have hre_g : (fun x ↦ (g₀ x j).re) = fun _ ↦ (g₀ 0 j).re := rfl
     have him_g : (fun x ↦ (g₀ x j).im) = fun _ ↦ (g₀ 0 j).im := rfl
-    by_cases hα : α.1 = 0
+    by_cases hα : α.val = 0
     · simp only [U₀, hα, ↓reduceIte, hasComplexMultiIndexWeakDeriv_iff, hre_g, him_g]
       exact ⟨hasMultiIndexWeakDeriv_zero_index (locallyIntegrableOn_const _),
         hasMultiIndexWeakDeriv_zero_index (locallyIntegrableOn_const _)⟩
@@ -1089,7 +1089,7 @@ theorem memBoundaryH3HalfVec_const_e0_ball :
       rw [hasComplexMultiIndexWeakDeriv_iff, hre_z, him_z, hre_g, him_g]
       exact ⟨hasMultiIndexWeakDeriv_const_zero_of_ne hα _,
         hasMultiIndexWeakDeriv_const_zero_of_ne hα _⟩
-  · by_cases hα : α.1 = 0 <;> simp [U₀, hα, memLp_const]
+  · by_cases hα : α.val = 0 <;> simp [U₀, hα, memLp_const]
 
 /-- Non-degeneracy of continuous $\mathbf{H}^2(B(0, 1))$ liftings of $e_0$: every continuous
 $2$-jet lifting $e_0$ on $S^2$ has strictly positive $H^2(B(0, 1))$ norm. -/

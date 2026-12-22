@@ -33,6 +33,11 @@ reductions removing `0`, splitting into positive and negative parts, and reflect
   doubling-constant and existential forms of Solymosi's theorem.
 * `Finset.solymosi_mulEnergy_pair_one_two`, `Finset.solymosi_mulEnergy_signed_zero_witness`:
   concrete non-vacuity and strictness witnesses on `{1, 2}` and `{-1, 0, 1}`.
+
+## References
+
+* Oliver Roche-Newton, Audie Warren, *Additive and multiplicative Sidon sets*, arXiv:2103.13066
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -156,8 +161,8 @@ if `0 ∉ A` and `0 ∉ B`, then `Eₘ[A ∪ B] ≤ 8 * (Eₘ[A] + Eₘ[B])`. -/
 theorem mulEnergy_union_le_eight_mul_add_of_not_mem_zero {α : Type*} [DecidableEq α]
     [CommGroupWithZero α] {A B : Finset α} (hA : (0 : α) ∉ A) (hB : (0 : α) ∉ B) :
     Eₘ[A ∪ B] ≤ 8 * (Eₘ[A] + Eₘ[B]) := by
-  let U : Finset αˣ := A.attach.image fun x ↦ Units.mk0 x.1 (fun h ↦ hA (h ▸ x.2))
-  let V : Finset αˣ := B.attach.image fun x ↦ Units.mk0 x.1 (fun h ↦ hB (h ▸ x.2))
+  let U : Finset αˣ := A.attach.image fun x ↦ Units.mk0 x.val (fun h ↦ hA (h ▸ x.property))
+  let V : Finset αˣ := B.attach.image fun x ↦ Units.mk0 x.val (fun h ↦ hB (h ▸ x.property))
   have hU : U.image (Units.val : αˣ → α) = A := by
     ext x
     simp only [U, mem_image, mem_attach, true_and, Subtype.exists]
@@ -240,12 +245,12 @@ private lemma mulEnergy_eq_sum_card_rayPoints_sq {A : Finset ℝ} (hA : ∀ a �
     ring
 
 private lemma sum_fin_eq_init_add_last {L : ℕ} (hL : 0 < L) (g : Fin L → ℕ) :
-    ∑ i : Fin L, g i = (∑ i : Fin (L - 1), g ⟨i.1, by omega⟩) + g ⟨L - 1, by omega⟩ := by
+    ∑ i : Fin L, g i = (∑ i : Fin (L - 1), g ⟨i.val, by omega⟩) + g ⟨L - 1, by omega⟩ := by
   have herase := (add_sum_erase (univ : Finset (Fin L)) g (mem_univ ⟨L - 1, by omega⟩)).symm
   rw [herase, add_comm]
   congr 1
   symm
-  refine sum_bij (fun (i : Fin (L - 1)) _ ↦ (⟨i.1, by omega⟩ : Fin L)) ?_ ?_ ?_ (fun _ _ ↦ rfl)
+  refine sum_bij (fun (i : Fin (L - 1)) _ ↦ (⟨i.val, by omega⟩ : Fin L)) ?_ ?_ ?_ (fun _ _ ↦ rfl)
   · intro i _
     refine mem_erase.mpr ⟨?_, mem_univ _⟩
     intro heq
@@ -255,10 +260,10 @@ private lemma sum_fin_eq_init_add_last {L : ℕ} (hL : 0 < L) (g : Fin L → ℕ
     exact Fin.ext (Fin.mk.inj h)
   · intro j hj
     obtain ⟨hne, _⟩ := mem_erase.mp hj
-    have hlt : j.1 < L - 1 := by
-      have hne' : j.1 ≠ L - 1 := fun h ↦ hne (Fin.ext h)
+    have hlt : j.val < L - 1 := by
+      have hne' : j.val ≠ L - 1 := fun h ↦ hne (Fin.ext h)
       omega
-    exact ⟨⟨j.1, hlt⟩, mem_univ _, Fin.ext rfl⟩
+    exact ⟨⟨j.val, hlt⟩, mem_univ _, Fin.ext rfl⟩
 
 private lemma solymosi_dyadic_layer_le {A : Finset ℝ} (hA_ne : A.Nonempty)
     (hA : ∀ a ∈ A, 0 < a) (j : ℕ) :
@@ -286,7 +291,7 @@ private lemma solymosi_dyadic_layer_le {A : Finset ℝ} (hA_ne : A.Nonempty)
       exact hlt.le
     let f : (ℝ × ℝ) × (ℝ × ℝ) → ℝ × ℝ := fun pq ↦ (pq.1.1 + pq.2.1, pq.1.2 + pq.2.2)
     let W : Fin (L - 1) → Finset (ℝ × ℝ) := fun i ↦
-      (rayPoints A (e ⟨i.1, by omega⟩) ×ˢ rayPoints A (e ⟨i.1 + 1, by omega⟩)).image f
+      (rayPoints A (e ⟨i.val, by omega⟩) ×ˢ rayPoints A (e ⟨i.val + 1, by omega⟩)).image f
     have hW_sub : ∀ i : Fin (L - 1), W i ⊆ (A + A) ×ˢ (A + A) := by
       intro i
       rintro ⟨u, v⟩ huv
@@ -296,24 +301,25 @@ private lemma solymosi_dyadic_layer_le {A : Finset ℝ} (hA_ne : A.Nonempty)
       rw [← hfeq.1, ← hfeq.2]
       exact mem_product.mpr ⟨add_mem_add hp.1.1 hp.2.1, add_mem_add hp.1.2.1 hp.2.2.1⟩
     have hW_card : ∀ i : Fin (L - 1),
-        #(W i) = #(rayPoints A (e ⟨i.1, by omega⟩)) * #(rayPoints A (e ⟨i.1 + 1, by omega⟩)) := by
+        #(W i) = #(rayPoints A (e ⟨i.val, by omega⟩)) * #(rayPoints A (e ⟨i.val +
+          1, by omega⟩)) := by
       intro i
       rw [← card_product]
       refine card_image_of_injOn ?_
       rintro ⟨⟨x₁, y₁⟩, ⟨x₂, y₂⟩⟩ hp ⟨⟨x₁', y₁'⟩, ⟨x₂', y₂'⟩⟩ hp' hfeq
       simp only [mem_coe, mem_product, mem_rayPoints_iff] at hp hp'
       simp only [f, Prod.mk.injEq] at hfeq
-      have hlt : e ⟨i.1, by omega⟩ < e ⟨i.1 + 1, by omega⟩ :=
-        e.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.1))
-      have hdiff_ne : e ⟨i.1 + 1, by omega⟩ - e ⟨i.1, by omega⟩ ≠ 0 := sub_ne_zero.mpr hlt.ne'
+      have hlt : e ⟨i.val, by omega⟩ < e ⟨i.val + 1, by omega⟩ :=
+        e.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.val))
+      have hdiff_ne : e ⟨i.val + 1, by omega⟩ - e ⟨i.val, by omega⟩ ≠ 0 := sub_ne_zero.mpr hlt.ne'
       have hx1_eq : x₁ = x₁' := by
-        have hlin : (e ⟨i.1 + 1, by omega⟩ - e ⟨i.1, by omega⟩) * x₁ =
-            (e ⟨i.1 + 1, by omega⟩ - e ⟨i.1, by omega⟩) * x₁' := by
-          have h1 : (e ⟨i.1 + 1, by omega⟩ - e ⟨i.1, by omega⟩) * x₁ =
-              e ⟨i.1 + 1, by omega⟩ * (x₁ + x₂) - (y₁ + y₂) := by
+        have hlin : (e ⟨i.val + 1, by omega⟩ - e ⟨i.val, by omega⟩) * x₁ =
+            (e ⟨i.val + 1, by omega⟩ - e ⟨i.val, by omega⟩) * x₁' := by
+          have h1 : (e ⟨i.val + 1, by omega⟩ - e ⟨i.val, by omega⟩) * x₁ =
+              e ⟨i.val + 1, by omega⟩ * (x₁ + x₂) - (y₁ + y₂) := by
             rw [hp.1.2.2, hp.2.2.2]; ring
-          have h2 : (e ⟨i.1 + 1, by omega⟩ - e ⟨i.1, by omega⟩) * x₁' =
-              e ⟨i.1 + 1, by omega⟩ * (x₁' + x₂') - (y₁' + y₂') := by
+          have h2 : (e ⟨i.val + 1, by omega⟩ - e ⟨i.val, by omega⟩) * x₁' =
+              e ⟨i.val + 1, by omega⟩ * (x₁' + x₂') - (y₁' + y₂') := by
             rw [hp'.1.2.2, hp'.2.2.2]; ring
           rw [h1, h2, hfeq.1, hfeq.2]
         exact mul_left_cancel₀ hdiff_ne hlin
@@ -322,15 +328,15 @@ private lemma solymosi_dyadic_layer_le {A : Finset ℝ} (hA_ne : A.Nonempty)
       have hy2_eq : y₂ = y₂' := by rw [hp.2.2.2, hp'.2.2.2, hx2_eq]
       exact Prod.ext (Prod.ext hx1_eq hy1_eq) (Prod.ext hx2_eq hy2_eq)
     have hW_slope : ∀ (i : Fin (L - 1)) (u v : ℝ), (u, v) ∈ W i →
-        0 < u ∧ e ⟨i.1, by omega⟩ * u < v ∧ v < e ⟨i.1 + 1, by omega⟩ * u := by
+        0 < u ∧ e ⟨i.val, by omega⟩ * u < v ∧ v < e ⟨i.val + 1, by omega⟩ * u := by
       intro i u v huv
       obtain ⟨⟨⟨x₁, y₁⟩, ⟨x₂, y₂⟩⟩, hp, hfeq⟩ := mem_image.mp huv
       simp only [mem_product, mem_rayPoints_iff] at hp
       simp only [f, Prod.mk.injEq] at hfeq
       have hx₁_pos : 0 < x₁ := hA x₁ hp.1.1
       have hx₂_pos : 0 < x₂ := hA x₂ hp.2.1
-      have hlt : e ⟨i.1, by omega⟩ < e ⟨i.1 + 1, by omega⟩ :=
-        e.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.1))
+      have hlt : e ⟨i.val, by omega⟩ < e ⟨i.val + 1, by omega⟩ :=
+        e.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.val))
       rw [← hfeq.1, ← hfeq.2, hp.1.2.2, hp.2.2.2]
       refine ⟨add_pos hx₁_pos hx₂_pos, ?_, ?_⟩ <;> nlinarith
     have hW_disj : ((univ : Finset (Fin (L - 1))) : Set (Fin (L - 1))).PairwiseDisjoint W := by
@@ -340,10 +346,10 @@ private lemma solymosi_dyadic_layer_le {A : Finset ℝ} (hA_ne : A.Nonempty)
       obtain ⟨hu, hlo, hhi⟩ := hW_slope i u v hi
       obtain ⟨_, hlo', hhi'⟩ := hW_slope i' u v hi'
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-      · have hle : e ⟨i.1 + 1, by omega⟩ ≤ e ⟨i'.1, by omega⟩ :=
+      · have hle : e ⟨i.val + 1, by omega⟩ ≤ e ⟨i'.val, by omega⟩ :=
           e.monotone (Fin.mk_le_mk.mpr hlt)
         nlinarith
-      · have hle : e ⟨i'.1 + 1, by omega⟩ ≤ e ⟨i.1, by omega⟩ :=
+      · have hle : e ⟨i'.val + 1, by omega⟩ ≤ e ⟨i.val, by omega⟩ :=
           e.monotone (Fin.mk_le_mk.mpr hgt)
         nlinarith
     have hpack : (L - 1) * 4 ^ j ≤ #(A + A) ^ 2 := by
@@ -354,7 +360,7 @@ private lemma solymosi_dyadic_layer_le {A : Finset ℝ} (hA_ne : A.Nonempty)
                 rw [← mul_pow]; norm_num
               rw [h4]
         _ ≤ ∑ i : Fin (L - 1),
-              #(rayPoints A (e ⟨i.1, by omega⟩)) * #(rayPoints A (e ⟨i.1 + 1, by omega⟩)) :=
+              #(rayPoints A (e ⟨i.val, by omega⟩)) * #(rayPoints A (e ⟨i.val + 1, by omega⟩)) :=
             sum_le_sum fun i _ ↦ Nat.mul_le_mul (he_lb _) (he_lb _)
         _ = ∑ i : Fin (L - 1), #(W i) := sum_congr rfl fun i _ ↦ (hW_card i).symm
         _ = #(univ.biUnion W) := (card_biUnion hW_disj).symm
@@ -375,12 +381,12 @@ private lemma solymosi_dyadic_layer_le {A : Finset ℝ} (hA_ne : A.Nonempty)
       exact card_le_card_of_injOn (fun a ↦ a + a₀) (fun a ha ↦ add_mem_add ha ha₀)
         (fun a₁ _ a₂ _ h ↦ add_right_cancel h)
     have hsplit : ∑ i : Fin L, #(rayPoints A (e i)) ^ 2 =
-        (∑ i : Fin (L - 1), #(rayPoints A (e ⟨i.1, by omega⟩)) ^ 2) +
+        (∑ i : Fin (L - 1), #(rayPoints A (e ⟨i.val, by omega⟩)) ^ 2) +
           #(rayPoints A (e ⟨L - 1, by omega⟩)) ^ 2 :=
       sum_fin_eq_init_add_last hL_pos (fun i ↦ #(rayPoints A (e i)) ^ 2)
-    have hinit : ∑ i : Fin (L - 1), #(rayPoints A (e ⟨i.1, by omega⟩)) ^ 2 ≤
+    have hinit : ∑ i : Fin (L - 1), #(rayPoints A (e ⟨i.val, by omega⟩)) ^ 2 ≤
         4 * #(A + A) ^ 2 := by
-      calc ∑ i : Fin (L - 1), #(rayPoints A (e ⟨i.1, by omega⟩)) ^ 2
+      calc ∑ i : Fin (L - 1), #(rayPoints A (e ⟨i.val, by omega⟩)) ^ 2
           ≤ ∑ _i : Fin (L - 1), (2 ^ (j + 1)) ^ 2 :=
             sum_le_sum fun i _ ↦ Nat.pow_le_pow_left (he_ub _) 2
         _ = (L - 1) * (2 ^ (j + 1)) ^ 2 := by

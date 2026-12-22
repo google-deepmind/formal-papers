@@ -50,6 +50,12 @@ rectangle sharpness witness on `Fin 2 → ℝ`.
   `MeasureTheory.planarOpenRect`, `MeasureTheory.volume_planarOpenRect`,
   `MeasureTheory.finite_and_ncard_int_vec_mem_planarOpenRect`: integer-lattice Van der Corput
   specialization on `η → ℝ` and the planar open rectangle sharpness witness on `Fin 2 → ℝ`.
+
+## References
+
+* Afonso S. Bandeira, Antoine Maillard, Nikita Zhivotovskiy, *A remark on Kashin's discrepancy
+  argument and partial coloring in the Koml\'{o}s conjecture*, arXiv:2206.08734 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -184,10 +190,10 @@ variable (L) in
 onto `orbitHitSet L s z` with inverse `u ↦ u - h`. -/
 def orbitHitSetVAddEquiv (s : Set E) (h : L) (z : E) :
     orbitHitSet L s (h +ᵥ z) ≃ orbitHitSet L s z where
-  toFun g := ⟨g.1 + h, mem_orbitHitSet_vadd_iff.mp g.2⟩
-  invFun u := ⟨u.1 - h, mem_orbitHitSet_vadd_iff.mpr (by simp [sub_add_cancel, u.2])⟩
-  left_inv g := Subtype.ext (add_sub_cancel_right g.1 h)
-  right_inv u := Subtype.ext (sub_add_cancel u.1 h)
+  toFun g := ⟨g.val + h, mem_orbitHitSet_vadd_iff.mp g.property⟩
+  invFun u := ⟨u.val - h, mem_orbitHitSet_vadd_iff.mpr (by simp [sub_add_cancel, u.property])⟩
+  left_inv g := Subtype.ext (add_sub_cancel_right g.val h)
+  right_inv u := Subtype.ext (sub_add_cancel u.val h)
 
 /-- Forward evaluation of `MeasureTheory.orbitHitSetVAddEquiv`: it acts on underlying group
 elements by right translation `g ↦ g + h`. -/
@@ -513,7 +519,7 @@ theorem exists_finset_antipodalFree_sub_of_card_eq_real
     { toFun := toLex, map_zero' := rfl, map_add' := fun x y ↦ rfl }
   let Φ : W →+ Lex (Fin (finrank ℝ W) → ℝ) := toLexHom.comp b.equivFun.toAddMonoidHom
   have hΦ : Function.Injective Φ := toLex.injective.comp b.equivFun.injective
-  let ιA : {x // x ∈ A} → W := fun x ↦ ⟨x.1, Submodule.subset_span x.2⟩
+  let ιA : {x // x ∈ A} → W := fun x ↦ ⟨x.val, Submodule.subset_span x.property⟩
   have hιA : Function.Injective ιA := fun x y hxy ↦
     Subtype.ext (congrArg (Subtype.val : W → E) hxy)
   have hAW_card : (A.attach.image ιA).card = k + 1 := by
@@ -537,7 +543,7 @@ theorem exists_finset_antipodalFree_sub_of_card_eq_real
     obtain ⟨_, x, hx, y, hy, rfl⟩ := hPW_mem w hw
     rcases Finset.mem_image.mp hx with ⟨a, -, rfl⟩
     rcases Finset.mem_image.mp hy with ⟨b, -, rfl⟩
-    exact ⟨a.1, a.2, b.1, b.2, rfl⟩
+    exact ⟨a.val, a.property, b.val, b.property, rfl⟩
 
 /-- Every finite subset `A : Finset E` of cardinality `k + 1` in a real vector space `E` determines
 a `(2 * k + 1)`-element finite subset `Q` of pairwise differences `{a - b | a ∈ A, b ∈ A}`. -/
@@ -631,26 +637,26 @@ theorem exists_finset_antipodalFree_mem_lattice_of_measure_mul_two_pow_lt_measur
     obtain ⟨u, hu, v, hv, rfl⟩ := hPE_sub x hx
     rcases Finset.mem_image.mp hu with ⟨a, ha, rfl⟩
     rcases Finset.mem_image.mp hv with ⟨b, hb, rfl⟩
-    exact ⟨L.sub_mem a.2 b.2, hhalf_sub (hA_sub a ha b hb)⟩
-  let toL : {x // x ∈ P_E} → L := fun x ↦ ⟨x.1, (hPE_in_Ls x.1 x.2).1⟩
+    exact ⟨L.sub_mem a.property b.property, hhalf_sub (hA_sub a ha b hb)⟩
+  let toL : {x // x ∈ P_E} → L := fun x ↦ ⟨x.val, (hPE_in_Ls x.val x.property).1⟩
   have htoL_inj : Function.Injective toL := fun x y hxy ↦
     Subtype.ext (congrArg (Subtype.val : L → E) hxy)
   refine ⟨P_E.attach.image toL, ?_, ?_, ?_, ?_⟩
   · rw [Finset.card_image_of_injective _ htoL_inj, Finset.card_attach, hPE_card]
   · intro h0
     rcases Finset.mem_image.mp h0 with ⟨x, -, hx0⟩
-    have hx_val : x.1 = 0 := by simpa [toL] using congrArg (Subtype.val : L → E) hx0
-    exact hPE_zero (hx_val ▸ x.2)
+    have hx_val : x.val = 0 := by simpa [toL] using congrArg (Subtype.val : L → E) hx0
+    exact hPE_zero (hx_val ▸ x.property)
   · rw [Set.disjoint_left]
     intro u hu hnu
     rcases Finset.mem_image.mp (Finset.mem_coe.mp hu) with ⟨x₁, -, rfl⟩
     rcases Finset.mem_image.mp (Finset.mem_coe.mp (Set.mem_neg.mp hnu)) with ⟨x₂, -, hx₂_eq⟩
-    have hx_neg : x₂.1 = -x₁.1 := by simpa [toL] using congrArg (Subtype.val : L → E) hx₂_eq
-    exact Set.disjoint_left.mp hPE_disj (Finset.mem_coe.mpr x₁.2)
-      (Set.mem_neg.mpr (Finset.mem_coe.mpr (by simpa [hx_neg] using x₂.2)))
+    have hx_neg : x₂.val = -x₁.val := by simpa [toL] using congrArg (Subtype.val : L → E) hx₂_eq
+    exact Set.disjoint_left.mp hPE_disj (Finset.mem_coe.mpr x₁.property)
+      (Set.mem_neg.mpr (Finset.mem_coe.mpr (by simpa [hx_neg] using x₂.property)))
   · intro u hu
     rcases Finset.mem_image.mp hu with ⟨x, -, rfl⟩
-    exact (hPE_in_Ls x.1 x.2).2
+    exact (hPE_in_Ls x.val x.property).2
 
 /-- **Van der Corput's Convex Body Theorem (Strict Inequality Form, `2 * k + 1` Lattice Points)**.
 Under `μ F * k * 2 ^ finrank ℝ E < μ s`, the convex origin-symmetric set `s` contains a finite
@@ -684,7 +690,7 @@ theorem two_mul_add_one_le_encard_inter_lattice_of_measure_mul_two_pow_lt_measur
   have hQE_sub : (Q_E : Set E) ⊆ s ∩ (L : Set E) := by
     intro x hx
     rcases Finset.mem_image.mp (Finset.mem_coe.mp hx) with ⟨u, hu, rfl⟩
-    exact ⟨hQ_mem u hu, u.2⟩
+    exact ⟨hQ_mem u hu, u.property⟩
   rw [← hQE_card, ← Set.encard_coe_eq_coe_finsetCard]
   exact Set.encard_le_encard hQE_sub
 
@@ -755,7 +761,7 @@ theorem exists_finset_antipodalFree_mem_lattice_of_measure_mul_two_pow_le_measur
       · exact (h_conv.starConvex h0_mem).smul_mem hy (by positivity) (by linarith)
       · change (2 : ℝ) • ((2⁻¹ * r) • y) = r • y
         rw [smul_smul, mul_inv_cancel_left₀ (two_ne_zero' ℝ)]
-    have hrinv : r⁻¹ • (u : E) ∈ sᶜ := hrG (u : E) ⟨⟨hu2, u.2⟩, hus⟩
+    have hrinv : r⁻¹ • (u : E) ∈ sᶜ := hrG (u : E) ⟨⟨hu2, u.property⟩, hus⟩
     rw [← hyu, inv_smul_smul₀ hr_pos.ne'] at hrinv
     exact hrinv hy
   refine ⟨hfin_s, ?_, P, hP_card, hP_zero, hP_disj, hP_in_s⟩
@@ -768,7 +774,7 @@ theorem exists_finset_antipodalFree_mem_lattice_of_measure_mul_two_pow_le_measur
   have hQE_sub : (Q_E : Set E) ⊆ s ∩ (L : Set E) := by
     intro x hx
     rcases Finset.mem_image.mp (Finset.mem_coe.mp hx) with ⟨u, hu, rfl⟩
-    exact ⟨hQ_mem u hu, u.2⟩
+    exact ⟨hQ_mem u hu, u.property⟩
   rw [← hQE_card, ← Set.ncard_coe_finset Q_E]
   exact Set.ncard_le_ncard hQE_sub hfin_s
 
@@ -822,7 +828,7 @@ theorem exists_finset_antipodalFree_int_vec_mem_of_mul_two_pow_le_volume
     Set.Finite.of_finite_image (himg_eq.symm ▸ hfin_L) hcast_inj.injOn
   have hncard_Z : 2 * k + 1 ≤ {z : η → ℤ | castVec z ∈ s}.ncard := by
     rwa [← Set.ncard_image_of_injective _ hcast_inj, himg_eq]
-  choose toZ htoZ using fun u : L ↦ (hmem_L_iff u.1).mp u.2
+  choose toZ htoZ using fun u : L ↦ (hmem_L_iff u.val).mp u.property
   have htoZ_inj : Function.Injective toZ := fun u₁ u₂ h ↦
     Subtype.ext ((htoZ u₁).symm.trans ((congrArg castVec h).trans (htoZ u₂)))
   refine ⟨hfin_Z, hncard_Z, P_L.image toZ, ?_, ?_, ?_, ?_⟩

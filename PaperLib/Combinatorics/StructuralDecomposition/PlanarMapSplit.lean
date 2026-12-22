@@ -41,15 +41,15 @@ variable {V : Type*}
 
 /-- Canonical inclusion of darts of an induced subgraph `G.induce S` into `G.Dart`. -/
 def dartIncl (G : SimpleGraph V) (S : Set V) (d : (G.induce S).Dart) : G.Dart :=
-  ⟨(d.fst.1, d.snd.1), d.adj⟩
+  ⟨(d.fst.val, d.snd.val), d.adj⟩
 
 @[simp]
 theorem dartIncl_fst (G : SimpleGraph V) (S : Set V) (d : (G.induce S).Dart) :
-    (dartIncl G S d).fst = d.fst.1 := rfl
+    (dartIncl G S d).fst = d.fst.val := rfl
 
 @[simp]
 theorem dartIncl_snd (G : SimpleGraph V) (S : Set V) (d : (G.induce S).Dart) :
-    (dartIncl G S d).snd = d.snd.1 := rfl
+    (dartIncl G S d).snd = d.snd.val := rfl
 
 @[simp]
 theorem dartIncl_symm (G : SimpleGraph V) (S : Set V) (d : (G.induce S).Dart) :
@@ -99,35 +99,35 @@ theorem isVertexConnected_two_of_two_cut [Finite V] {G : SimpleGraph V}
   classical
   rw [isVertexConnected_two_iff_card]
   refine ⟨by rwa [← Nat.card_eq_fintype_card], fun z ↦ ?_⟩
-  have hGz := ((isVertexConnected_two_iff_card G).mp hG).2 z.1
+  have hGz := ((isVertexConnected_two_iff_card G).mp hG).2 z.val
   have hne : Nonempty (({z}ᶜ : Set V₁) : Set V₁) := by
     have hcard' : 3 ≤ Fintype.card V₁ := by rwa [← Nat.card_eq_fintype_card]
     obtain ⟨x, hx⟩ := Fintype.exists_ne_of_one_lt_card (by omega) z
     exact ⟨⟨x, hx⟩⟩
   refine (connected_iff _).mpr ⟨fun ⟨a, ha⟩ ⟨b, hb⟩ ↦ ?_, hne⟩
-  have haz : a.1 ≠ z.1 := fun h ↦ ha (Subtype.ext h)
-  have hbz : b.1 ≠ z.1 := fun h ↦ hb (Subtype.ext h)
-  obtain ⟨p⟩ := hGz.preconnected ⟨a.1, haz⟩ ⟨b.1, hbz⟩
-  let φ : G.induce ({z.1}ᶜ : Set V) →g G := ⟨Subtype.val, fun h ↦ h⟩
-  have hpz : ∀ v ∈ (p.map φ).support, v ≠ z.1 := by
+  have haz : a.val ≠ z.val := fun h ↦ ha (Subtype.ext h)
+  have hbz : b.val ≠ z.val := fun h ↦ hb (Subtype.ext h)
+  obtain ⟨p⟩ := hGz.preconnected ⟨a.val, haz⟩ ⟨b.val, hbz⟩
+  let φ : G.induce ({z.val}ᶜ : Set V) →g G := ⟨Subtype.val, fun h ↦ h⟩
+  have hpz : ∀ v ∈ (p.map φ).support, v ≠ z.val := by
     intro v hv
     rw [Walk.support_map, List.mem_map] at hv
     obtain ⟨y, _, rfl⟩ := hv
-    exact y.2
-  suffices hmain : ∀ (n : ℕ) (v : V) (hv : v ∈ V₁) (hx : (⟨v, hv⟩ : V₁) ≠ z) (q : G.Walk v b.1),
-      q.length ≤ n → (∀ s ∈ q.support, s ≠ z.1) →
+    exact y.property
+  suffices hmain : ∀ (n : ℕ) (v : V) (hv : v ∈ V₁) (hx : (⟨v, hv⟩ : V₁) ≠ z) (q : G.Walk v b.val),
+      q.length ≤ n → (∀ s ∈ q.support, s ≠ z.val) →
       ((G.induce V₁).induce ({z}ᶜ : Set V₁)).Reachable ⟨⟨v, hv⟩, hx⟩ ⟨b, hb⟩ from
-    hmain (p.map φ).length a.1 a.2 ha (p.map φ) le_rfl hpz
+    hmain (p.map φ).length a.val a.property ha (p.map φ) le_rfl hpz
   intro n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
     intro v hv hx q hlen hqz
     cases q with
     | nil =>
-      have hxb : (⟨⟨b.1, hv⟩, hx⟩ : ({z}ᶜ : Set V₁)) = ⟨b, hb⟩ := Subtype.ext (Subtype.ext rfl)
+      have hxb : (⟨⟨b.val, hv⟩, hx⟩ : ({z}ᶜ : Set V₁)) = ⟨b, hb⟩ := Subtype.ext (Subtype.ext rfl)
       rw [hxb]
     | @cons _ y _ hxy rest =>
-      have hyz : y ≠ z.1 := hqz y (by simp)
+      have hyz : y ≠ z.val := hqz y (by simp)
       by_cases hy : y ∈ V₁
       · have hyne : (⟨y, hy⟩ : V₁) ≠ z := fun h ↦ hyz (congrArg Subtype.val h)
         have hstep : ((G.induce V₁).induce ({z}ᶜ : Set V₁)).Adj
@@ -143,9 +143,9 @@ theorem isVertexConnected_two_of_two_cut [Finite V] {G : SimpleGraph V}
           have hmem : v ∈ ({u, w} : Set V) := hinter ▸ ⟨hv, hxV₂⟩
           simpa using hmem
         obtain ⟨t, ht, q₂, htuw, hq₂len, hq₂z⟩ :=
-          exists_first_entry_walk hinter hadj_sub hy b.2 rest
+          exists_first_entry_walk hinter hadj_sub hy b.property rest
             (fun s hs ↦ hqz s (List.mem_cons_of_mem _ hs))
-        have htz : t ≠ z.1 := hq₂z t (Walk.start_mem_support q₂)
+        have htz : t ≠ z.val := hq₂z t (Walk.start_mem_support q₂)
         have htne : (⟨t, ht⟩ : V₁) ≠ z := fun h ↦ htz (congrArg Subtype.val h)
         have hrec := ih q₂.length (by simp at hlen; omega) t ht htne q₂ le_rfl hq₂z
         by_cases hxt : v = t

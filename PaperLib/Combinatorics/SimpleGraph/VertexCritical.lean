@@ -146,11 +146,11 @@ theorem isVertexCritical_one_iff : G.IsVertexCritical 1 ↔ Nonempty V ∧ Subsi
 
 private def isoInduceComplSingleton (e : G ≃g H) {v : V} {w : W} (hvw : e v = w) :
     G.induce ({v}ᶜ : Set V) ≃g H.induce ({w}ᶜ : Set W) where
-  toFun x := ⟨e x.1, fun h ↦ x.2 (e.injective (h.trans hvw.symm))⟩
-  invFun y := ⟨e.symm y.1, fun h ↦ y.2 <|
-    (e.apply_symm_apply y.1).symm.trans ((congrArg e h).trans hvw)⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, fun h ↦ x.property (e.injective (h.trans hvw.symm))⟩
+  invFun y := ⟨e.symm y.val, fun h ↦ y.property <|
+    (e.apply_symm_apply y.val).symm.trans ((congrArg e h).trans hvw)⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := fun {_ _} ↦ e.map_rel_iff'
 
 /-- Vertex-criticality transfers along a graph isomorphism. -/
@@ -228,7 +228,7 @@ theorem isVertexCritical_cycleGraph_five : (cycleGraph 5).IsVertexCritical 3 := 
     exact absurd (h3 ▸ hc.chromaticNumber_le : (3 : ℕ∞) ≤ 2) (by decide)
   · have hcol : ∀ a b : Fin 5, a ≠ 0 → b ≠ 0 → (cycleGraph 5).Adj a b →
         a.val % 2 ≠ b.val % 2 := by decide
-    refine ⟨Coloring.mk (fun x ↦ ⟨x.1.val % 2, Nat.mod_lt _ Nat.zero_lt_two⟩) ?_⟩
+    refine ⟨Coloring.mk (fun x ↦ ⟨x.val.val % 2, Nat.mod_lt _ Nat.zero_lt_two⟩) ?_⟩
     rintro ⟨a, ha⟩ ⟨b, hb⟩ hab heq
     exact hcol a b ha hb hab (congrArg Fin.val heq)
   · intro v
@@ -336,12 +336,13 @@ theorem IsIndepSet.isInducedSubgraphFree_top_fin_three_induce_union {A B : Set V
     (G.induce (A ∪ B)).IsInducedSubgraphFree (⊤ : SimpleGraph (Fin 3)) := by
   rw [isInducedSubgraphFree_iff]
   refine ⟨fun f ↦ ?_⟩
-  have hadj : ∀ {i j : Fin 3}, i ≠ j → G.Adj (f i).1 (f j).1 := fun {i j} hij ↦
+  have hadj : ∀ {i j : Fin 3}, i ≠ j → G.Adj (f i).val (f j).val := fun {i j} hij ↦
     f.map_rel_iff'.mpr hij
   have hcontra : ∀ {S : Set V}, G.IsIndepSet S → ∀ {i j : Fin 3}, i ≠ j →
-      (f i).1 ∈ S → (f j).1 ∈ S → False := fun {_} hS {_ _} hij hi hj ↦
+      (f i).val ∈ S → (f j).val ∈ S → False := fun {_} hS {_ _} hij hi hj ↦
     hS hi hj (G.ne_of_adj (hadj hij)) (hadj hij)
-  rcases (f 0).2 with h0 | h0 <;> rcases (f 1).2 with h1 | h1 <;> rcases (f 2).2 with h2 | h2
+  rcases (f 0).property with h0 | h0 <;> rcases (f 1).property with h1 | h1 <;> rcases
+      (f 2).property with h2 | h2
   · exact hcontra hA (by decide : (0 : Fin 3) ≠ 1) h0 h1
   · exact hcontra hA (by decide : (0 : Fin 3) ≠ 1) h0 h1
   · exact hcontra hA (by decide : (0 : Fin 3) ≠ 2) h0 h2
@@ -563,12 +564,12 @@ theorem IsInducedSubgraphFree.card_le_of_isIndepSet {s : ℕ}
     omega
   obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le hle
   let f : (⊥ : SimpleGraph (Fin (s + 1))) ↪g G :=
-    { toFun := fun i ↦ (e i).1
+    { toFun := fun i ↦ (e i).val
       inj' := Subtype.val_injective.comp e.injective
       map_rel_iff' := fun {i j} ↦ by
         simp only [bot_adj, iff_false]
         intro hadj
-        exact hI (e i).2 (e j).2 (G.ne_of_adj hadj) hadj }
+        exact hI (e i).property (e j).property (G.ne_of_adj hadj) hadj }
   exact (isInducedSubgraphFree_iff G _).mp hfree |>.false f
 
 /-- Order bound for `(k + 1)`-vertex-critical graphs with bounded independence number: if `V` is

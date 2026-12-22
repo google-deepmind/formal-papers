@@ -106,21 +106,21 @@ private def finProd {G : Type*} [Monoid G] : ∀ {n : ℕ}, (Fin n → G) → G
   | _ + 1, f => finProd (fun i ↦ f i.castSucc) * f (Fin.last _)
 
 private theorem finProd_conj_eq_mul_pow_mul_inv_pow {G : Type*} [Group G] (a b : G) :
-    ∀ n : ℕ, finProd (fun k : Fin n ↦ a ^ (k.1 + 1) * b * (a ^ (k.1 + 1))⁻¹) =
+    ∀ n : ℕ, finProd (fun k : Fin n ↦ a ^ (k.val + 1) * b * (a ^ (k.val + 1))⁻¹) =
       (a * b) ^ n * a⁻¹ ^ n
   | 0 => by simp [finProd]
   | n + 1 => by
-      change finProd (fun k : Fin n ↦ a ^ (k.1 + 1) * b * (a ^ (k.1 + 1))⁻¹) *
+      change finProd (fun k : Fin n ↦ a ^ (k.val + 1) * b * (a ^ (k.val + 1))⁻¹) *
         (a ^ (n + 1) * b * (a ^ (n + 1))⁻¹) = (a * b) ^ (n + 1) * a⁻¹ ^ (n + 1)
       rw [finProd_conj_eq_mul_pow_mul_inv_pow a b n, pow_succ (a * b) n, pow_succ a⁻¹ n,
         ← inv_pow]
       group
 
 private theorem finProd_conj_zero_eq_mul_pow_mul_inv_pow {G : Type*} [Group G] (u c : G) :
-    ∀ n : ℕ, finProd (fun k : Fin n ↦ c ^ k.1 * u * (c ^ k.1)⁻¹) = (u * c) ^ n * c⁻¹ ^ n
+    ∀ n : ℕ, finProd (fun k : Fin n ↦ c ^ k.val * u * (c ^ k.val)⁻¹) = (u * c) ^ n * c⁻¹ ^ n
   | 0 => by simp [finProd]
   | n + 1 => by
-      change finProd (fun k : Fin n ↦ c ^ k.1 * u * (c ^ k.1)⁻¹) *
+      change finProd (fun k : Fin n ↦ c ^ k.val * u * (c ^ k.val)⁻¹) *
         (c ^ n * u * (c ^ n)⁻¹) = (u * c) ^ (n + 1) * c⁻¹ ^ (n + 1)
       rw [finProd_conj_zero_eq_mul_pow_mul_inv_pow u c n, pow_succ (u * c) n, pow_succ c⁻¹ n,
         ← inv_pow]
@@ -136,7 +136,7 @@ private theorem len_finProd_le {G : Type*} [Group G] (len : G → ℝ)
 
 private theorem tendsto_riemannSum_right {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] (g : ℝ → E) (hg : Continuous g) :
-    Tendsto (fun n : ℕ ↦ ∑ k : Fin n, ((n : ℝ)⁻¹ • g (((k.1 + 1 : ℕ) : ℝ) / n)))
+    Tendsto (fun n : ℕ ↦ ∑ k : Fin n, ((n : ℝ)⁻¹ • g (((k.val + 1 : ℕ) : ℝ) / n)))
       atTop (𝓝 (∫ t in (0 : ℝ)..1, g t)) := by
   rw [Metric.tendsto_atTop]
   intro ε hε
@@ -157,12 +157,12 @@ private theorem tendsto_riemannSum_right {E : Type*} [NormedAddCommGroup E] [Nor
   have ha0 : a 0 = 0 := by simp [a]
   have han : a n = 1 := by simp [a, div_self hn_pos.ne']
   have hint_split : ∫ t in (0 : ℝ)..1, g t =
-      ∑ k : Fin n, ∫ t in a k.1..a (k.1 + 1), g t := by
+      ∑ k : Fin n, ∫ t in a k.val..a (k.val + 1), g t := by
     rw [← ha0, ← han, Fin.sum_univ_eq_sum_range (fun k ↦ ∫ t in a k..a (k + 1), g t)]
     exact (intervalIntegral.sum_integral_adjacent_intervals
       (fun k _ ↦ hg.intervalIntegrable _ _)).symm
   have hterm_eq : ∀ k : Fin n,
-      (n : ℝ)⁻¹ • g (a (k.1 + 1)) = ∫ _t in a k.1..a (k.1 + 1), g (a (k.1 + 1)) := by
+      (n : ℝ)⁻¹ • g (a (k.val + 1)) = ∫ _t in a k.val..a (k.val + 1), g (a (k.val + 1)) := by
     intro k
     rw [intervalIntegral.integral_const]
     congr 1
@@ -170,50 +170,50 @@ private theorem tendsto_riemannSum_right {E : Type*} [NormedAddCommGroup E] [Nor
     field_simp [hn_pos.ne']
     ring
   rw [dist_eq_norm, hint_split]
-  have hdiff : (∑ k : Fin n, (n : ℝ)⁻¹ • g (((k.1 + 1 : ℕ) : ℝ) / n)) -
-      ∑ k : Fin n, ∫ t in a k.1..a (k.1 + 1), g t =
-      ∑ k : Fin n, ∫ t in a k.1..a (k.1 + 1), (g (a (k.1 + 1)) - g t) := by
+  have hdiff : (∑ k : Fin n, (n : ℝ)⁻¹ • g (((k.val + 1 : ℕ) : ℝ) / n)) -
+      ∑ k : Fin n, ∫ t in a k.val..a (k.val + 1), g t =
+      ∑ k : Fin n, ∫ t in a k.val..a (k.val + 1), (g (a (k.val + 1)) - g t) := by
     rw [← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    change (n : ℝ)⁻¹ • g (a (k.1 + 1)) - ∫ t in a k.1..a (k.1 + 1), g t = _
+    change (n : ℝ)⁻¹ • g (a (k.val + 1)) - ∫ t in a k.val..a (k.val + 1), g t = _
     rw [hterm_eq k, ← intervalIntegral.integral_sub (continuous_const.intervalIntegrable _ _)
       (hg.intervalIntegrable _ _)]
   rw [hdiff]
-  have hle : ‖∑ k : Fin n, ∫ t in a k.1..a (k.1 + 1), (g (a (k.1 + 1)) - g t)‖ ≤
+  have hle : ‖∑ k : Fin n, ∫ t in a k.val..a (k.val + 1), (g (a (k.val + 1)) - g t)‖ ≤
       ∑ k : Fin n, (ε / 2) * (n : ℝ)⁻¹ := by
     refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
-    have hsub_le : a k.1 ≤ a (k.1 + 1) := by
+    have hsub_le : a k.val ≤ a (k.val + 1) := by
       simp only [a]
       gcongr
-      exact Nat.le_succ k.1
-    have hbound : ∀ t ∈ Set.uIoc (a k.1) (a (k.1 + 1)),
-        ‖g (a (k.1 + 1)) - g t‖ ≤ ε / 2 := by
+      exact Nat.le_succ k.val
+    have hbound : ∀ t ∈ Set.uIoc (a k.val) (a (k.val + 1)),
+        ‖g (a (k.val + 1)) - g t‖ ≤ ε / 2 := by
       intro t ht
       rw [Set.uIoc_of_le hsub_le] at ht
       have ht_mem : t ∈ Set.Icc (0 : ℝ) 1 := by
         refine ⟨le_trans (by positivity) ht.1.le, le_trans ht.2 ?_⟩
         simp only [a]
-        exact (div_le_one hn_pos).mpr (by exact_mod_cast k.2)
-      have hak_mem : a (k.1 + 1) ∈ Set.Icc (0 : ℝ) 1 := by
+        exact (div_le_one hn_pos).mpr (by exact_mod_cast k.isLt)
+      have hak_mem : a (k.val + 1) ∈ Set.Icc (0 : ℝ) 1 := by
         refine ⟨by positivity, ?_⟩
         simp only [a]
-        exact (div_le_one hn_pos).mpr (by exact_mod_cast k.2)
-      have hdist : dist (a (k.1 + 1)) t < δ := by
+        exact (div_le_one hn_pos).mpr (by exact_mod_cast k.isLt)
+      have hdist : dist (a (k.val + 1)) t < δ := by
         rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr ht.2)]
-        have hlen : a (k.1 + 1) - a k.1 = (n : ℝ)⁻¹ := by
+        have hlen : a (k.val + 1) - a k.val = (n : ℝ)⁻¹ := by
           simp only [a, Nat.cast_add, Nat.cast_one]
           field_simp [hn_pos.ne']
           ring
         linarith [ht.1]
       simpa [dist_eq_norm] using (hδ_bound _ hak_mem _ ht_mem hdist).le
     have hnorm := intervalIntegral.norm_integral_le_of_norm_le_const hbound
-    have hlen : |a (k.1 + 1) - a k.1| = (n : ℝ)⁻¹ := by
+    have hlen : |a (k.val + 1) - a k.val| = (n : ℝ)⁻¹ := by
       rw [abs_of_nonneg (sub_nonneg.mpr hsub_le)]
       simp only [a, Nat.cast_add, Nat.cast_one]
       field_simp [hn_pos.ne']
       ring
     rwa [hlen] at hnorm
-  calc ‖∑ k : Fin n, ∫ t in a k.1..a (k.1 + 1), (g (a (k.1 + 1)) - g t)‖
+  calc ‖∑ k : Fin n, ∫ t in a k.val..a (k.val + 1), (g (a (k.val + 1)) - g t)‖
       ≤ ∑ _k : Fin n, (ε / 2) * (n : ℝ)⁻¹ := hle
     _ = (n : ℝ) * ((ε / 2) * (n : ℝ)⁻¹) := by simp
     _ = ε / 2 := by field_simp [hn_pos.ne']
@@ -378,7 +378,7 @@ private theorem tendsto_exp_add_approx (Z W : 𝔤) :
         rw [← D.exp_nsmul, smul_smul, mul_inv_cancel₀ hn_pos.ne', one_smul]
       have hab_eq : a * b = u * c := by simp [u]
       have hprod_eq : (a * b) ^ n * (D.exp (Z + W))⁻¹ =
-          finProd (fun k : Fin n ↦ c ^ k.1 * u * (c ^ k.1)⁻¹) := by
+          finProd (fun k : Fin n ↦ c ^ k.val * u * (c ^ k.val)⁻¹) := by
         rw [hab_eq, ← hcn, ← inv_pow, finProd_conj_zero_eq_mul_pow_mul_inv_pow]
       have hu_len : D.len u ≤ D.C * ‖(n : ℝ)⁻¹ • Z‖ * ‖(n : ℝ)⁻¹ • W‖ := by
         have h := D.bch_quad ((n : ℝ)⁻¹ • Z) (by simpa [Metric.mem_ball, dist_zero_right] using hZ)
@@ -393,15 +393,15 @@ private theorem tendsto_exp_add_approx (Z W : 𝔤) :
         exact (D.len_exp_lower Y hY_ball).trans (by rwa [hY_exp])
       rw [hprod_eq]
       refine (len_finProd_le D.len D.len_one D.len_mul_le _).trans ?_
-      have hterm : ∀ k : Fin n, D.len (c ^ k.1 * u * (c ^ k.1)⁻¹) ≤ M / (n : ℝ) ^ 2 := by
+      have hterm : ∀ k : Fin n, D.len (c ^ k.val * u * (c ^ k.val)⁻¹) ≤ M / (n : ℝ) ^ 2 := by
         intro k
-        have hck : c ^ k.1 = D.exp (((k.1 : ℝ) / n) • (Z + W)) := by
+        have hck : c ^ k.val = D.exp (((k.val : ℝ) / n) • (Z + W)) := by
           rw [← D.exp_nsmul, smul_smul, div_eq_mul_inv]
-        let Yk : 𝔤 := (NormedSpace.exp ((((k.1 : ℝ) / n) • D.ad (Z + W)))) Y
-        have hconj : c ^ k.1 * u * (c ^ k.1)⁻¹ = D.exp Yk := by
+        let Yk : 𝔤 := (NormedSpace.exp ((((k.val : ℝ) / n) • D.ad (Z + W)))) Y
+        have hconj : c ^ k.val * u * (c ^ k.val)⁻¹ = D.exp Yk := by
           rw [hck, ← hY_exp, D.conj_exp, D.Ad_exp, map_smul]
-        have hk_mem : (k.1 : ℝ) / n ∈ Set.Icc (0 : ℝ) 1 :=
-          ⟨by positivity, (div_le_one hn_pos).mpr (by exact_mod_cast k.2.le)⟩
+        have hk_mem : (k.val : ℝ) / n ∈ Set.Icc (0 : ℝ) 1 :=
+          ⟨by positivity, (div_le_one hn_pos).mpr (by exact_mod_cast k.isLt.le)⟩
         have hYk_norm : ‖Yk‖ ≤ E * ‖Y‖ :=
           (ContinuousLinearMap.le_opNorm _ _).trans
             (mul_le_mul_of_nonneg_right (hE_bound _ hk_mem) (norm_nonneg _))
@@ -418,7 +418,7 @@ private theorem tendsto_exp_add_approx (Z W : 𝔤) :
           _ = M / (n : ℝ) ^ 2 := by
               simp only [M, norm_smul, Real.norm_eq_abs, abs_inv, Nat.abs_cast]
               field_simp [D.hc₁_pos.ne', hn_pos.ne']
-      calc ∑ k : Fin n, D.len (c ^ k.1 * u * (c ^ k.1)⁻¹)
+      calc ∑ k : Fin n, D.len (c ^ k.val * u * (c ^ k.val)⁻¹)
           ≤ ∑ _k : Fin n, M / (n : ℝ) ^ 2 := Finset.sum_le_sum fun k _ ↦ hterm k
         _ = (n : ℝ) * (M / (n : ℝ) ^ 2) := by simp
         _ = M / (n : ℝ) := by field_simp [hn_pos.ne']
@@ -452,7 +452,7 @@ private theorem exp_add_mul_inv_approx (Z W : 𝔤) {E : ℝ}
   have hg_cont : Continuous g :=
     (ContinuousLinearMap.apply ℝ 𝔤 W).continuous.comp hexp_cont
   have hRiem : Tendsto (fun n : ℕ ↦ ∑ k : Fin n,
-      ((n : ℝ)⁻¹ • (NormedSpace.exp ((((k.1 + 1 : ℕ) : ℝ) / n) • D.ad Z)) W))
+      ((n : ℝ)⁻¹ • (NormedSpace.exp ((((k.val + 1 : ℕ) : ℝ) / n) • D.ad Z)) W))
       atTop (𝓝 (D.Φ Z W)) := by
     have hint_eq : ∫ t in (0 : ℝ)..1, g t = D.Φ Z W := by
       have h1 : oneSubExpNegDivSelf ℝ (-D.ad Z) =
@@ -470,7 +470,7 @@ private theorem exp_add_mul_inv_approx (Z W : 𝔤) {E : ℝ}
       D.len (((D.exp ((n : ℝ)⁻¹ • Z) * D.exp ((n : ℝ)⁻¹ • W)) ^ n * (D.exp Z)⁻¹) *
         (D.exp (∑ k : Fin n,
           ((n : ℝ)⁻¹ • (NormedSpace.exp
-            ((((k.1 + 1 : ℕ) : ℝ) / n) • D.ad Z)) W)))⁻¹))
+            ((((k.val + 1 : ℕ) : ℝ) / n) • D.ad Z)) W)))⁻¹))
       atTop (𝓝 (D.len ((D.exp (Z + W) * (D.exp Z)⁻¹) * (D.exp (D.Φ Z W))⁻¹))) := by
     refine D.continuous_len.continuousAt.tendsto.comp ?_
     refine ((D.tendsto_exp_add_approx Z W).mul tendsto_const_nhds).mul ?_
@@ -481,10 +481,10 @@ private theorem exp_add_mul_inv_approx (Z W : 𝔤) {E : ℝ}
   let a := D.exp ((n : ℝ)⁻¹ • Z)
   let b := D.exp ((n : ℝ)⁻¹ • W)
   let X : Fin n → 𝔤 := fun k ↦
-    (n : ℝ)⁻¹ • (NormedSpace.exp ((((k.1 + 1 : ℕ) : ℝ) / n) • D.ad Z)) W
-  have hX_exp : ∀ k : Fin n, D.exp (X k) = a ^ (k.1 + 1) * b * (a ^ (k.1 + 1))⁻¹ := by
+    (n : ℝ)⁻¹ • (NormedSpace.exp ((((k.val + 1 : ℕ) : ℝ) / n) • D.ad Z)) W
+  have hX_exp : ∀ k : Fin n, D.exp (X k) = a ^ (k.val + 1) * b * (a ^ (k.val + 1))⁻¹ := by
     intro k
-    have hak : a ^ (k.1 + 1) = D.exp ((((k.1 + 1 : ℕ) : ℝ) / n) • Z) := by
+    have hak : a ^ (k.val + 1) = D.exp ((((k.val + 1 : ℕ) : ℝ) / n) • Z) := by
       rw [← D.exp_nsmul, smul_smul, div_eq_mul_inv]
     rw [hak, D.conj_exp, D.Ad_exp, map_smul, map_smul]
   have hprod_eq : finProd (fun k : Fin n ↦ D.exp (X k)) = (a * b) ^ n * (D.exp Z)⁻¹ := by
@@ -498,8 +498,8 @@ private theorem exp_add_mul_inv_approx (Z W : 𝔤) {E : ℝ}
       rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
       gcongr
       refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
-      have hk_mem : ((k.1 + 1 : ℕ) : ℝ) / n ∈ Set.Icc (0 : ℝ) 1 :=
-        ⟨by positivity, (div_le_one hn_pos).mpr (by exact_mod_cast k.2)⟩
+      have hk_mem : ((k.val + 1 : ℕ) : ℝ) / n ∈ Set.Icc (0 : ℝ) 1 :=
+        ⟨by positivity, (div_le_one hn_pos).mpr (by exact_mod_cast k.isLt)⟩
       exact mul_le_mul_of_nonneg_right (hE_bound _ hk_mem) (norm_nonneg _)
     calc ∑ k : Fin n, ‖X k‖
         ≤ ∑ _k : Fin n, (n : ℝ)⁻¹ * (E * ‖W‖) :=
@@ -764,12 +764,12 @@ private theorem exists_contDiffOn_localMul :
       exact ⟨A, B, hA_open, h0A, hB_open, htB, fun p hp r hr ↦ hAB ⟨hAA₀ hp, hBB₀ hr⟩⟩
     choose A B hA_open h0A hB_open htB hAB using hpt
     obtain ⟨fin, hfin⟩ := isCompact_Icc.elim_finite_subcover
-      (fun t : Set.Icc (0 : ℝ) 1 ↦ B t.1 t.2) (fun t ↦ hB_open t.1 t.2)
+      (fun t : Set.Icc (0 : ℝ) 1 ↦ B t.val t.property) (fun t ↦ hB_open t.val t.property)
       (fun t ht ↦ Set.mem_iUnion.mpr ⟨⟨t, ht⟩, htB t ht⟩)
     filter_upwards [(Filter.biInter_mem fin.finite_toSet).mpr
-      fun t _ ↦ (hA_open t.1 t.2).mem_nhds (h0A t.1 t.2)] with p hp r hr
+      fun t _ ↦ (hA_open t.val t.property).mem_nhds (h0A t.val t.property)] with p hp r hr
     obtain ⟨t, htfin, hrt⟩ := Set.mem_iUnion₂.mp (hfin hr)
-    exact hOT (hAB t.1 t.2 p (Set.mem_iInter₂.mp hp t htfin) r hrt)
+    exact hOT (hAB t.val t.property p (Set.mem_iInter₂.mp hp t htfin) r hrt)
   have hev_open_V : ∀ᶠ p : 𝔤 × 𝔤 in 𝓝 (0, 0),
       ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ᶠ s in 𝓝 t, D.exp (s • p.1) * D.exp p.2 ∈ D.V := by
     filter_upwards [hcurve_V] with p hp t ht

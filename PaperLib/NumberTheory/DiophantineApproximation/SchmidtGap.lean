@@ -74,7 +74,7 @@ theorem linearIndependent_unitriangular {n : ℕ} {x : Fin n → Fin n → K}
   have hcoeff : ∀ l : Fin n, a l + ∑ j ∈ univ.filter (l < ·), a j * ξ j l = 0 :=
     Fintype.linearIndependent_iff.mp hx _ hsum
   -- Prove `a j = 0` by downward induction on `j.1`.
-  have hdown : ∀ m : ℕ, ∀ j : Fin n, n - m ≤ j.1 → a j = 0 := by
+  have hdown : ∀ m : ℕ, ∀ j : Fin n, n - m ≤ j.val → a j = 0 := by
     intro m
     induction m with
     | zero => intro j hj; omega
@@ -94,24 +94,24 @@ theorem linearIndependent_unitriangular {n : ℕ} {x : Fin n → Fin n → K}
 theorem span_init_unitriangular_eq {n : ℕ} {x : Fin n → Fin n → K}
     (hx : LinearIndependent K x) (ξ : Fin n → Fin n → K) {k : ℕ} (hk : k ≤ n) :
     Submodule.span K ((fun j : Fin n ↦ x j + ∑ l ∈ univ.filter (· < j), ξ j l • x l) ''
-        {l : Fin n | l.1 < k}) =
-      Submodule.span K (x '' {l : Fin n | l.1 < k}) := by
+        {l : Fin n | l.val < k}) =
+      Submodule.span K (x '' {l : Fin n | l.val < k}) := by
   classical
   let y : Fin n → Fin n → K := fun j ↦ x j + ∑ l ∈ univ.filter (· < j), ξ j l • x l
   have hy : LinearIndependent K y := linearIndependent_unitriangular hx ξ
-  have hle : Submodule.span K (y '' {l : Fin n | l.1 < k}) ≤
-      Submodule.span K (x '' {l : Fin n | l.1 < k}) := by
+  have hle : Submodule.span K (y '' {l : Fin n | l.val < k}) ≤
+      Submodule.span K (x '' {l : Fin n | l.val < k}) := by
     rw [Submodule.span_le]
     rintro _ ⟨j, hj, rfl⟩
     refine Submodule.add_mem _ (Submodule.subset_span ⟨j, hj, rfl⟩) ?_
     refine Submodule.sum_mem _ fun l hl ↦ Submodule.smul_mem _ _ ?_
     have hlt : l < j := (mem_filter.mp hl).2
-    exact Submodule.subset_span ⟨l, show l.1 < k from lt_trans (Fin.lt_def.mp hlt) hj, rfl⟩
-  have hdim_y : finrank K (Submodule.span K (y '' {l : Fin n | l.1 < k})) = k := by
+    exact Submodule.subset_span ⟨l, show l.val < k from lt_trans (Fin.lt_def.mp hlt) hj, rfl⟩
+  have hdim_y : finrank K (Submodule.span K (y '' {l : Fin n | l.val < k})) = k := by
     rw [Set.image_eq_range]
     refine (finrank_span_eq_card (hy.comp _ Subtype.val_injective)).trans ?_
     simpa [Fintype.card_fin] using Fintype.card_fin_lt_of_le (n := n) hk
-  have hdim_x : finrank K (Submodule.span K (x '' {l : Fin n | l.1 < k})) = k := by
+  have hdim_x : finrank K (Submodule.span K (x '' {l : Fin n | l.val < k})) = k := by
     rw [Set.image_eq_range]
     refine (finrank_span_eq_card (hx.comp _ Subtype.val_injective)).trans ?_
     simpa [Fintype.card_fin] using Fintype.card_fin_lt_of_le (n := n) hk
@@ -121,8 +121,8 @@ theorem span_init_unitriangular_eq {n : ℕ} {x : Fin n → Fin n → K}
 `span (range y)` equals the `(n - 1)`-hyperplane of every realizing basis `x`. -/
 theorem span_range_eq_span_init_of_lt_last {n : ℕ} (hn : 2 ≤ n)
     {S₀ : Finset (FinitePlace K)} {L : AbsoluteValue K ℝ → Fin n → Dual K (Fin n → K)}
-    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.1))
-    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.1))
+    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
+    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val))
     {c : AbsoluteValue K ℝ → Fin n → ℝ} {Q t : ℝ} (hQ : 0 < Q) (ht : 0 < t)
     {y : Fin (n - 1) → Fin n → K} (hy_li : LinearIndependent K y)
     (hy_mod : ∀ a, y a ∈ approxModule S₀ L c Q)
@@ -132,7 +132,7 @@ theorem span_range_eq_span_init_of_lt_last {n : ℕ} (hn : 2 ≤ n)
     (hx_mod : ∀ l, x l ∈ approxModule S₀ L c Q)
     (hx_body : ∀ l : Fin n, (fun j ↦ mixedEmbedding K (x l j)) ∈
       (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) l • approxBody L c Q) :
-    Submodule.span K (Set.range y) = Submodule.span K (x '' {l : Fin n | l.1 < n - 1}) := by
+    Submodule.span K (Set.range y) = Submodule.span K (x '' {l : Fin n | l.val < n - 1}) := by
   classical
   let Λ := approxModule S₀ L c Q
   let _ := discreteTopology_mixedImage_approxModule hLfin c Q
@@ -183,10 +183,10 @@ theorem span_range_eq_span_init_of_lt_last {n : ℕ} (hn : 2 ≤ n)
 
 /-- No infinite place of a number field is nonarchimedean. -/
 theorem infinitePlace_not_isNonarchimedean (v : InfinitePlace K) :
-    ¬IsNonarchimedean (v.1 : K → ℝ) := by
+    ¬IsNonarchimedean (v.val : K → ℝ) := by
   intro hna
-  have h1 : v.1 (1 + 1 : K) ≤ max (v.1 1) (v.1 1) := hna 1 1
-  have h2 : v.1 (1 + 1 : K) = (2 : ℝ) := by
+  have h1 : v.val (1 + 1 : K) ≤ max (v.val 1) (v.val 1) := hna 1 1
+  have h2 : v.val (1 + 1 : K) = (2 : ℝ) := by
     change v (1 + 1 : K) = 2
     rw [← InfinitePlace.norm_embedding_eq, map_add, map_one, one_add_one_eq_two,
       Complex.norm_ofNat]
@@ -195,7 +195,7 @@ theorem infinitePlace_not_isNonarchimedean (v : InfinitePlace K) :
 
 /-- Every finite place of a number field is nonarchimedean. -/
 theorem finitePlace_isNonarchimedean (v : FinitePlace K) :
-    IsNonarchimedean (v.1 : K → ℝ) := v.add_le
+    IsNonarchimedean (v.val : K → ℝ) := v.add_le
 
 /-- Bounding `|log μ / log Q|` from polynomial bounds `c_lo * Q^(-A) ≤ μ ≤ c_hi * Q^(n * A)`
 when `1 ≤ log Q`. -/
@@ -281,8 +281,8 @@ realizing basis `x` has its hyperplane `span {x 0, …, x (n - 2)}` in `T`. -/
 theorem exists_finset_hyperplanes_of_gap {n : ℕ} (hn : 2 ≤ n)
     (S₀ : Finset (FinitePlace K))
     {L : AbsoluteValue K ℝ → Fin n → Dual K (Fin n → K)}
-    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.1))
-    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.1))
+    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
+    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val))
     (c : AbsoluteValue K ℝ → Fin n → ℝ)
     {δ : ℝ} (hδ : 0 < δ) :
     ∃ (Q₀ : ℝ) (T : Finset (Submodule K (Fin n → K))),
@@ -296,7 +296,7 @@ theorem exists_finset_hyperplanes_of_gap {n : ℕ} (hn : 2 ≤ n)
           (∀ l, x l ∈ approxModule S₀ L c Q) →
           (∀ l : Fin n, (fun j ↦ mixedEmbedding K (x l j)) ∈
             (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) l • approxBody L c Q) →
-          Submodule.span K (x '' {l : Fin n | l.1 < n - 1}) ∈ T := by
+          Submodule.span K (x '' {l : Fin n | l.val < n - 1}) ∈ T := by
   classical
   let D : ℕ := finrank ℚ K
   have hD_pos : (0 : ℝ) < D := Nat.cast_pos.mpr Module.finrank_pos
@@ -332,38 +332,38 @@ theorem exists_finset_hyperplanes_of_gap {n : ℕ} (hn : 2 ≤ n)
   let Idx := (InfinitePlace K → Equiv.Perm (Fin n)) ×
     (Fin n → {z : ℤ // z ∈ Finset.Icc (-(N_g : ℤ)) (N_g : ℤ)})
   let s_shift : Idx → Fin n → ℝ := fun p j ↦
-    (p.2 j : ℝ) * ε + if j.1 = n - 1 then -(δ / 2) else δ / (2 * ((n - 1 : ℕ) : ℝ))
+    (p.2 j : ℝ) * ε + if j.val = n - 1 then -(δ / 2) else δ / (2 * ((n - 1 : ℕ) : ℝ))
   let Δ : Idx → ℝ := fun p ↦
     (approxWeight S₀ c + (D : ℝ) * ∑ j : Fin n, (p.2 j : ℝ) * ε) / ((D : ℝ) * n)
   let c' : Idx → AbsoluteValue K ℝ → Fin n → ℝ := fun p abv i ↦
-    if h : ∃ v : InfinitePlace K, v.1 = abv then
+    if h : ∃ v : InfinitePlace K, v.val = abv then
       c abv i + s_shift p ((p.1 h.choose).symm i) - Δ p
     else c abv i
   have hc'_inf (p : Idx) (v : InfinitePlace K) (i : Fin n) :
-      c' p v.1 i = c v.1 i + s_shift p ((p.1 v).symm i) - Δ p := by
-    have h : ∃ w : InfinitePlace K, w.1 = v.1 := ⟨v, rfl⟩
+      c' p v.val i = c v.val i + s_shift p ((p.1 v).symm i) - Δ p := by
+    have h : ∃ w : InfinitePlace K, w.val = v.val := ⟨v, rfl⟩
     have hch : h.choose = v := Subtype.ext h.choose_spec
     simp only [c', h, ↓reduceDIte, hch]
-  have hc'_fin (p : Idx) (v : FinitePlace K) (i : Fin n) : c' p v.1 i = c v.1 i := by
-    have h : ¬∃ w : InfinitePlace K, w.1 = v.1 := by
+  have hc'_fin (p : Idx) (v : FinitePlace K) (i : Fin n) : c' p v.val i = c v.val i := by
+    have h : ¬∃ w : InfinitePlace K, w.val = v.val := by
       rintro ⟨w, hw⟩
       exact infinitePlace_not_isNonarchimedean w (hw ▸ finitePlace_isNonarchimedean v)
     simp only [c', h, ↓reduceDIte]
   have hc'_weight0 (p : Idx) : approxWeight S₀ (c' p) = 0 := by
     rw [approxWeight_def]
     have hsum_ite :
-        ∑ j : Fin n, (if j.1 = n - 1 then -(δ / 2) else δ / (2 * ((n - 1 : ℕ) : ℝ))) = 0 := by
+        ∑ j : Fin n, (if j.val = n - 1 then -(δ / 2) else δ / (2 * ((n - 1 : ℕ) : ℝ))) = 0 := by
       let jlast : Fin n := ⟨n - 1, by omega⟩
       rw [← add_sum_erase univ _ (mem_univ jlast)]
-      have h1 : (if jlast.1 = n - 1 then -(δ / 2) else δ / (2 * ((n - 1 : ℕ) : ℝ))) = -(δ / 2) :=
+      have h1 : (if jlast.val = n - 1 then -(δ / 2) else δ / (2 * ((n - 1 : ℕ) : ℝ))) = -(δ / 2) :=
         by simp [jlast]
       have h2 : ∑ j ∈ univ.erase jlast,
-            (if j.1 = n - 1 then -(δ / 2) else δ / (2 * ((n - 1 : ℕ) : ℝ))) = δ / 2 := by
+            (if j.val = n - 1 then -(δ / 2) else δ / (2 * ((n - 1 : ℕ) : ℝ))) = δ / 2 := by
         have hcon : ∑ j ∈ univ.erase jlast,
-              (if j.1 = n - 1 then -(δ / 2) else δ / (2 * ((n - 1 : ℕ) : ℝ))) =
+              (if j.val = n - 1 then -(δ / 2) else δ / (2 * ((n - 1 : ℕ) : ℝ))) =
             ∑ _ ∈ univ.erase jlast, (δ / (2 * ((n - 1 : ℕ) : ℝ))) :=
           sum_congr rfl fun j hj ↦ by
-            have hne : j.1 ≠ n - 1 := fun heq ↦ (mem_erase.mp hj).1 (Fin.ext heq)
+            have hne : j.val ≠ n - 1 := fun heq ↦ (mem_erase.mp hj).1 (Fin.ext heq)
             simp only [hne, ↓reduceIte]
         rw [hcon, sum_const, card_erase_of_mem (mem_univ jlast), card_fin, nsmul_eq_mul]
         field_simp [hn1_pos.ne']
@@ -372,12 +372,12 @@ theorem exists_finset_hyperplanes_of_gap {n : ℕ} (hn : 2 ≤ n)
         ∑ i : Fin n, s_shift p ((p.1 v).symm i) = ∑ j : Fin n, (p.2 j : ℝ) * ε := by
       rw [Equiv.sum_comp (p.1 v).symm (s_shift p)]
       simp only [s_shift, sum_add_distrib, hsum_ite, add_zero]
-    have hinf_sum : ∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, c' p v.1 i =
-        (∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, c v.1 i) +
+    have hinf_sum : ∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, c' p v.val i =
+        (∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, c v.val i) +
           (D : ℝ) * (∑ j : Fin n, (p.2 j : ℝ) * ε) - (D : ℝ) * n * Δ p := by
       have hstep (v : InfinitePlace K) :
-          ∑ i : Fin n, c' p v.1 i =
-            (∑ i : Fin n, c v.1 i) + (∑ j : Fin n, (p.2 j : ℝ) * ε) - n * Δ p := by
+          ∑ i : Fin n, c' p v.val i =
+            (∑ i : Fin n, c v.val i) + (∑ j : Fin n, (p.2 j : ℝ) * ε) - n * Δ p := by
         simp_rw [hc'_inf p v, sum_sub_distrib, sum_add_distrib, hsum_s v, sum_const, card_fin,
           nsmul_eq_mul]
       simp_rw [hstep, mul_sub, mul_add, sum_sub_distrib, sum_add_distrib, ← sum_mul]
@@ -385,7 +385,7 @@ theorem exists_finset_hyperplanes_of_gap {n : ℕ} (hn : 2 ≤ n)
         rw [← Nat.cast_sum, InfinitePlace.sum_mult_eq]
       rw [hDsum]
       ring
-    have hfin_sum : ∑ v ∈ S₀, ∑ i : Fin n, c' p v.1 i = ∑ v ∈ S₀, ∑ i : Fin n, c v.1 i :=
+    have hfin_sum : ∑ v ∈ S₀, ∑ i : Fin n, c' p v.val i = ∑ v ∈ S₀, ∑ i : Fin n, c v.val i :=
       sum_congr rfl fun v _ ↦ sum_congr rfl fun i _ ↦ hc'_fin p v i
     rw [hinf_sum, hfin_sum]
     have hcancel : (D : ℝ) * n * Δ p =
@@ -447,8 +447,8 @@ theorem exists_finset_hyperplanes_of_gap {n : ℕ} (hn : 2 ≤ n)
         rwa [abs_of_pos hQ_pos] at h)
     let y : Fin n → Fin n → K := fun j ↦ x j + ∑ l ∈ univ.filter (· < j), ξ j l • x l
     have hy_li : LinearIndependent K y := linearIndependent_unitriangular hx_li ξ
-    have hy_span : Submodule.span K (y '' {l : Fin n | l.1 < n - 1}) =
-        Submodule.span K (x '' {l : Fin n | l.1 < n - 1}) :=
+    have hy_span : Submodule.span K (y '' {l : Fin n | l.val < n - 1}) =
+        Submodule.span K (x '' {l : Fin n | l.val < n - 1}) :=
       span_init_unitriangular_eq hx_li ξ (Nat.sub_le n 1)
     -- Step 2: Approximate `t j := log (μ j) / log Q` on the finite grid.
     let t : Fin n → ℝ := fun j ↦ Real.log (μ j) / Real.log Q
@@ -460,7 +460,7 @@ theorem exists_finset_hyperplanes_of_gap {n : ℕ} (hn : 2 ≤ n)
       simpa only [t, M₀, mul_div_assoc] using hres
     choose g hg_mem hg_lo hg_hi using fun j : Fin n ↦
       exists_grid_approx hM₀_nn hε_pos (t j) (ht_abs j)
-    let p : Idx := (fun v ↦ π_all v.1, fun j ↦ ⟨g j, hg_mem j⟩)
+    let p : Idx := (fun v ↦ π_all v.val, fun j ↦ ⟨g j, hg_mem j⟩)
     -- Step 3: Bound `|Δ p|` using Minkowski's product bounds.
     have hΔ_abs : |Δ p| ≤ ε + M_sum / (n * Real.log Q) := by
       have ⟨hM1, hM2⟩ := hMink c hQ_pos
@@ -539,7 +539,7 @@ theorem exists_finset_hyperplanes_of_gap {n : ℕ} (hn : 2 ≤ n)
       rw [mem_approxModule]
       refine ⟨fun v hv k ↦ ?_, fun v hv a ↦ ?_⟩
       · rw [hc'_fin p v k, abs_of_pos hQ_pos]
-        let i := (π_all v.1).symm k
+        let i := (π_all v.val).symm k
         have h1 := hEv_fin v hv i j
         have heq_y : B_x j + ∑ l ∈ univ.filter (· < j), ξ j l • B_x l = y j := by
           simp only [y, hBx]
@@ -581,8 +581,8 @@ theorem exists_finset_hyperplanes_of_gap {n : ℕ} (hn : 2 ≤ n)
       have heq_y : B_x al + ∑ l ∈ univ.filter (· < al), ξ al l • B_x l = y al := by
         simp only [y, hBx]
       rw [heq_y] at h1
-      have h1' : v (L v.1 i (y al)) ≤ C * Q ^ c v.1 i * min (μ i') (μ al) := by
-        have hpi : π_all v.1 i' = i := hi_eq
+      have h1' : v (L v.val i (y al)) ≤ C * Q ^ c v.val i * min (μ i') (μ al) := by
+        have hpi : π_all v.val i' = i := hi_eq
         rw [hpi] at h1
         simp only [ν, μ_ev, infinitePlace_not_isNonarchimedean v, ↓reduceIte] at h1
         refine h1.trans ?_
@@ -596,7 +596,7 @@ theorem exists_finset_hyperplanes_of_gap {n : ℕ} (hn : 2 ≤ n)
       have hΔ_le : Δ p ≤ ε + δ / (16 * n) := ((le_abs_self _).trans hΔ_abs).trans (by linarith)
       refine h1'.trans ?_
       rw [hc'_inf p v i, ← Real.rpow_add hQ_pos]
-      by_cases hi'_last : i'.1 = n - 1
+      by_cases hi'_last : i'.val = n - 1
       · -- Case `i' = n - 1`: use `min (μ i') (μ a) ≤ μ (n - 2) ≤ Q^(-δ) * μ (n - 1)`.
         have hmin : min (μ i') (μ al) ≤ Q ^ (-δ) * μ i' := by
           have ha_le : μ al ≤ μ ⟨n - 2, by omega⟩ :=
@@ -606,14 +606,14 @@ theorem exists_finset_hyperplanes_of_gap {n : ℕ} (hn : 2 ≤ n)
             rw [hi'_eq]
             exact (div_le_iff₀ (hμ_pos ⟨n - 1, by omega⟩)).mp hgap
           exact (min_le_right _ _).trans (ha_le.trans hgap')
-        calc C * Q ^ c v.1 i * min (μ i') (μ al)
-            ≤ C * Q ^ c v.1 i * (Q ^ (-δ) * μ i') :=
+        calc C * Q ^ c v.val i * min (μ i') (μ al)
+            ≤ C * Q ^ c v.val i * (Q ^ (-δ) * μ i') :=
               mul_le_mul_of_nonneg_left hmin (by positivity)
-          _ = Q ^ (Real.log C / Real.log Q + c v.1 i - δ + t i') := by
+          _ = Q ^ (Real.log C / Real.log Q + c v.val i - δ + t i') := by
               conv_lhs => rw [hC_rpow, hμ_rpow i']
               rw [← Real.rpow_add hQ_pos, ← Real.rpow_add hQ_pos, ← Real.rpow_add hQ_pos]
               congr 1; ring
-          _ ≤ Q ^ (-δ' + (c v.1 i + s_shift p i' - Δ p)) := by
+          _ ≤ Q ^ (-δ' + (c v.val i + s_shift p i' - Δ p)) := by
               refine Real.rpow_le_rpow_of_exponent_le hQ_gt1.le ?_
               have hs_eq : s_shift p i' = (p.2 i' : ℝ) * ε - δ / 2 := by
                 simp only [s_shift, hi'_last, ↓reduceIte]; ring
@@ -633,13 +633,13 @@ theorem exists_finset_hyperplanes_of_gap {n : ℕ} (hn : 2 ≤ n)
               dsimp only [ε] at hΔ_le hti ⊢
               linarith
       · -- Case `i' < n - 1`: use `min (μ i') (μ a) ≤ μ i'`.
-        calc C * Q ^ c v.1 i * min (μ i') (μ al)
-            ≤ C * Q ^ c v.1 i * μ i' :=
+        calc C * Q ^ c v.val i * min (μ i') (μ al)
+            ≤ C * Q ^ c v.val i * μ i' :=
               mul_le_mul_of_nonneg_left (min_le_left _ _) (by positivity)
-          _ = Q ^ (Real.log C / Real.log Q + c v.1 i + t i') := by
+          _ = Q ^ (Real.log C / Real.log Q + c v.val i + t i') := by
               conv_lhs => rw [hC_rpow, hμ_rpow i']
               rw [← Real.rpow_add hQ_pos, ← Real.rpow_add hQ_pos]
-          _ ≤ Q ^ (-δ' + (c v.1 i + s_shift p i' - Δ p)) := by
+          _ ≤ Q ^ (-δ' + (c v.val i + s_shift p i' - Δ p)) := by
               refine Real.rpow_le_rpow_of_exponent_le hQ_gt1.le ?_
               have hs_eq : s_shift p i' = (p.2 i' : ℝ) * ε + δ / (2 * ((n - 1 : ℕ) : ℝ)) := by
                 simp only [s_shift, hi'_last, ↓reduceIte]
@@ -687,7 +687,7 @@ theorem exists_finset_hyperplanes_of_gap {n : ℕ} (hn : 2 ≤ n)
         calc ∏ l ∈ univ.erase jlast, μ' l
             ≤ ∏ _ ∈ univ.erase jlast, Q ^ (-δ') :=
               prod_le_prod₀ (fun l _ ↦ (hμ'_pos l).le) fun l hl ↦ by
-                have hne : l.1 ≠ n - 1 := fun h ↦ (mem_erase.mp hl).1 (Fin.ext h)
+                have hne : l.val ≠ n - 1 := fun h ↦ (mem_erase.mp hl).1 (Fin.ext h)
                 have hle_idx : l ≤ ⟨n - 2, by omega⟩ := by simp [Fin.le_def]; omega
                 exact (hμ'_mono hle_idx).trans hμ'_le
           _ = (Q ^ (-δ')) ^ (n - 1) := by
@@ -728,17 +728,17 @@ theorem exists_finset_hyperplanes_of_gap {n : ℕ} (hn : 2 ≤ n)
     -- Pick a realizing basis `x'` for `c' p` and match its hyperplane with `span (x '' {l < n-1})`.
     obtain ⟨x', hx'_li, hx'_mod, hx'_body⟩ := exists_realizing_basis hLinf hLfin (c' p) hQ_pos
     have hspan_eq : Submodule.span K (Set.range y_init) =
-        Submodule.span K (x' '' {l : Fin n | l.1 < n - 1}) :=
+        Submodule.span K (x' '' {l : Fin n | l.val < n - 1}) :=
       span_range_eq_span_init_of_lt_last hn hLinf hLfin hQ_pos (Real.rpow_pos_of_pos hQ_pos _)
         hy_init_li (fun a ↦ hy_mod _) hy_body hμ'_last_gt hx'_li hx'_mod hx'_body
     have hrange_eq : Submodule.span K (Set.range y_init) =
-        Submodule.span K (y '' {l : Fin n | l.1 < n - 1}) := by
+        Submodule.span K (y '' {l : Fin n | l.val < n - 1}) := by
       congr 1
       ext v
       simp only [Set.mem_range, Set.mem_image, Set.mem_ofPred_eq, y_init]
       constructor
-      · rintro ⟨a, rfl⟩; exact ⟨⟨a.1, by omega⟩, a.isLt, rfl⟩
-      · rintro ⟨l, hl, rfl⟩; exact ⟨⟨l.1, hl⟩, rfl⟩
+      · rintro ⟨a, rfl⟩; exact ⟨⟨a.val, by omega⟩, a.isLt, rfl⟩
+      · rintro ⟨l, hl, rfl⟩; exact ⟨⟨l.val, hl⟩, rfl⟩
     have hQp_le : Q_p p ≤ Q :=
       ((single_le_sum (f := Q_p) (fun q _ ↦ zero_le_one.trans (hQp1 q)) (mem_univ p)).trans
         (le_max_right _ _)).trans hQ_ge

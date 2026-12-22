@@ -62,6 +62,11 @@ and the Johnson distance and diameter on finite set families:
 - `Finset.exists_completeOn_isTIntersecting_isTCritical_fin_four`,
   `Finset.exists_trivialIntersectingStar_not_isTCritical_fin_four`,
   `Finset.exists_johnsonDist_johnsonDiam_fin_four`: concrete `[Nontrivial]` witnesses on `Fin 4`.
+
+## References
+
+* Lu Lu, Rongrong Lu, Qifan Wang, Tingzeng Wu, *An improved range for the maximum critically
+  $t$-intersecting hypergraphs*, arXiv:2607.28253 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

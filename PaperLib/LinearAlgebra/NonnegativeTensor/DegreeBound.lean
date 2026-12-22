@@ -48,6 +48,11 @@ Layer 3 theory completing `PaperLib.LinearAlgebra.NonnegativeTensor.Reachability
   `Hypermatrix.primitiveDegree_wielandtOrderThreeFinThree`,
   `Hypermatrix.cyclicOrderThreeFinThree`,
   `Hypermatrix.not_isPrimitive_cyclicOrderThreeFinThree`
+
+## References
+
+* Zilong He, Pingzhi Yuan, Lihua You, *On the exponent set of nonnegative primitive tensors*,
+  arXiv:1404.1567 (2014) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -150,7 +155,7 @@ private lemma reachSet_empty_of_one_empty (hm : 2 ≤ m) {A : Hypermatrix m V �
     simp only [Finset.notMem_empty, iff_false]
     rw [mem_supportStep_iff]
     rintro ⟨idx, -, hrest, -⟩
-    have h1ne : (⟨1, by omega⟩ : Fin m).1 ≠ 0 := by simp
+    have h1ne : (⟨1, by omega⟩ : Fin m).val ≠ 0 := by simp
     exact Finset.notMem_empty _ (hrest ⟨1, by omega⟩ h1ne)
 
 private lemma reachSet_fixed_singleton {A : Hypermatrix m V ℝ} {j : V}
@@ -714,13 +719,13 @@ section Witnesses
 `[[0, 1, 1], [1, 0, 0], [0, 1, 0]]` and whose off-majorization entries vanish. -/
 def wielandtOrderThreeFinThree : Hypermatrix 3 (Fin 3) ℝ := fun idx ↦
   if idx 1 = idx 2 then
-    if (idx 0 = 0 ∧ (idx 1 = 1 ∨ idx 1 = 2)) ∨ (idx 0).1 = (idx 1).1 + 1 then 1 else 0
+    if (idx 0 = 0 ∧ (idx 1 = 1 ∨ idx 1 = 2)) ∨ (idx 0).val = (idx 1).val + 1 then 1 else 0
   else 0
 
 theorem wielandtOrderThreeFinThree_def :
     wielandtOrderThreeFinThree = fun idx : Fin 3 → Fin 3 ↦
       if idx 1 = idx 2 then
-        if (idx 0 = 0 ∧ (idx 1 = 1 ∨ idx 1 = 2)) ∨ (idx 0).1 = (idx 1).1 + 1 then 1 else 0
+        if (idx 0 = 0 ∧ (idx 1 = 1 ∨ idx 1 = 2)) ∨ (idx 0).val = (idx 1).val + 1 then 1 else 0
       else 0 :=
   rfl
 
@@ -728,7 +733,7 @@ theorem wielandtOrderThreeFinThree_def :
 theorem wielandtOrderThreeFinThree_apply (idx : Fin 3 → Fin 3) :
     wielandtOrderThreeFinThree idx =
       if idx 1 = idx 2 then
-        if (idx 0 = 0 ∧ (idx 1 = 1 ∨ idx 1 = 2)) ∨ (idx 0).1 = (idx 1).1 + 1 then 1 else 0
+        if (idx 0 = 0 ∧ (idx 1 = 1 ∨ idx 1 = 2)) ∨ (idx 0).val = (idx 1).val + 1 then 1 else 0
       else 0 :=
   rfl
 
@@ -741,7 +746,7 @@ theorem wielandtOrderThreeFinThree_nonneg : wielandtOrderThreeFinThree.IsNonneg 
 private lemma majorizationMatrix_wielandtOrderThreeFinThree :
     wielandtOrderThreeFinThree.majorizationMatrix =
       Matrix.of fun i j : Fin 3 ↦
-        if (i = 0 ∧ (j = 1 ∨ j = 2)) ∨ i.1 = j.1 + 1 then (1 : ℝ) else 0 := by
+        if (i = 0 ∧ (j = 1 ∨ j = 2)) ∨ i.val = j.val + 1 then (1 : ℝ) else 0 := by
   ext i j
   rw [majorizationMatrix_apply]
   fin_cases i <;> fin_cases j <;> simp
@@ -829,17 +834,17 @@ theorem primitiveDegree_wielandtOrderThreeFinThree :
 /-- Directed `3`-cycle order-`3` hypermatrix on `Fin 3` (`0 → 1 → 2 → 0`), non-primitive despite
 having every vertex of out-degree `1` in its reversed support digraph. -/
 def cyclicOrderThreeFinThree : Hypermatrix 3 (Fin 3) ℝ := fun idx ↦
-  if idx 1 = idx 2 ∧ (idx 0).1 = ((idx 1).1 + 1) % 3 then 1 else 0
+  if idx 1 = idx 2 ∧ (idx 0).val = ((idx 1).val + 1) % 3 then 1 else 0
 
 theorem cyclicOrderThreeFinThree_def :
     cyclicOrderThreeFinThree = fun idx : Fin 3 → Fin 3 ↦
-      if idx 1 = idx 2 ∧ (idx 0).1 = ((idx 1).1 + 1) % 3 then 1 else 0 :=
+      if idx 1 = idx 2 ∧ (idx 0).val = ((idx 1).val + 1) % 3 then 1 else 0 :=
   rfl
 
 @[simp, grind =]
 theorem cyclicOrderThreeFinThree_apply (idx : Fin 3 → Fin 3) :
     cyclicOrderThreeFinThree idx =
-      if idx 1 = idx 2 ∧ (idx 0).1 = ((idx 1).1 + 1) % 3 then 1 else 0 :=
+      if idx 1 = idx 2 ∧ (idx 0).val = ((idx 1).val + 1) % 3 then 1 else 0 :=
   rfl
 
 /-- `cyclicOrderThreeFinThree` is entrywise nonnegative. -/

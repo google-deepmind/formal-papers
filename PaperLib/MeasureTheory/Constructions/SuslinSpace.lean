@@ -192,7 +192,7 @@ theorem AnalyticSet.isSuslinSpace {X : Type*} [TopologicalSpace X] [T2Space X] {
 then $S$ is an analytic subset of $X$. -/
 theorem IsSuslinSpace.analyticSet {X : Type*} [TopologicalSpace X] (S : Set X) [IsSuslinSpace S] :
     AnalyticSet S := by
-  have h := (IsSuslinSpace.analyticSet_univ (X := S)).image_of_continuous continuous_subtype_val
+  have h := (IsSuslinSpace.analyticSet_univ (X := S)).image_of_continuous continuous_subtypeVal
   simpa using h
 
 /-- In a Hausdorff topological space $X$, a subset $S \subseteq X$ is analytic if and only if $S$
@@ -327,7 +327,8 @@ instance weakDual (E : Type*) [SeminormedAddCommGroup E] [NormedSpace ℝ E]
   let x : ℕ → E := denseSeq E
   have hx : DenseRange x := denseRange_denseSeq E
   let Φ : WeakDual ℝ E → (ℕ → ℝ) := fun φ k ↦ φ (x k)
-  have hΦ_cont : Continuous Φ := continuous_pi fun k ↦ WeakDual.eval_continuous (x k)
+  have hΦ_cont : Continuous Φ :=
+    continuous_pi fun k ↦ WeakDual.continuous_eval continuous_id (x k)
   have hΦ_inj : Injective Φ := by
     intro φ ψ hφψ
     refine DFunLike.ext'_iff.mpr ?_
@@ -339,7 +340,7 @@ instance weakDual (E : Type*) [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     have : CompactSpace (B m) :=
       isCompact_iff_compactSpace.mp (WeakDual.isCompact_closedBall 0 m)
     have hemb : IsClosedEmbedding (fun φ : B m ↦ Φ φ) :=
-      (hΦ_cont.comp continuous_subtype_val).isClosedEmbedding
+      (hΦ_cont.comp continuous_subtypeVal).isClosedEmbedding
         (hΦ_inj.comp Subtype.val_injective)
     exact IsSuslinSpace.of_isClosedEmbedding hemb
   have hcov : (⋃ m : ℕ, B m) = Set.univ := by

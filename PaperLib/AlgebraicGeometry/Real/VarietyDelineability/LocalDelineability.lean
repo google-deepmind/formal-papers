@@ -22,6 +22,12 @@ at least one fiber partial derivative.
 - `PaperLib.AlgebraicGeometry.exists_local_analyticVarietyDelineable_of_constant_multiplicity`:
   every point `x₀ ∈ S` admits an open neighborhood `U ⊆ ℝ^d` such that `![f, g]` is analytic
   variety delineable over `S ∩ U`.
+
+## References
+
+* James H. Davenport, Matthew England, Scott McCallum, Ali K. Uncu, *Iterated Resultants and
+  Rational Functions in Real Quantifier Elimination*, arXiv:2312.16210 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -135,14 +141,14 @@ theorem exists_local_analyticVarietyDelineable_of_constant_multiplicity {d dim N
   let W₀_real : Finset (Fin 2 → ℂ) := W₀.filter isReal
   have hbranch_real : ∀ w : W₀_real,
       ∃ (U_w : Set (Fin d → ℝ)) (V_w : Set (Fin 2 → ℂ)) (θ_w : (Fin d → ℝ) → Fin 2 → ℝ),
-        IsOpen U_w ∧ x₀ ∈ U_w ∧ IsOpen V_w ∧ w.1 ∈ V_w ∧
-        V_w ⊆ Metric.ball w.1 ε ∧ AnalyticOnNhd ℝ θ_w U_w ∧
+        IsOpen U_w ∧ x₀ ∈ U_w ∧ IsOpen V_w ∧ w.val ∈ V_w ∧
+        V_w ⊆ Metric.ball w.val ε ∧ AnalyticOnNhd ℝ θ_w U_w ∧
         (∀ x ∈ U_w, (fun j ↦ (θ_w x j : ℂ)) ∈ V_w) ∧
         (∀ x ∈ S ∩ U_w, ∀ z ∈ V_w,
           (MvPolynomial.eval z (spec x f) = 0 ∧ MvPolynomial.eval z (spec x g) = 0) ↔
           z = fun j ↦ (θ_w x j : ℂ)) ∧
         (∀ x ∈ S ∩ U_w,
-          complexIntersectionMult (sys x) (fun j ↦ (θ_w x j : ℂ)) = (m w.1 : ℕ∞)) := by
+          complexIntersectionMult (sys x) (fun j ↦ (θ_w x j : ℂ)) = (m w.val : ℕ∞)) := by
     rintro ⟨w, hw_filt⟩
     obtain ⟨hw₀, hwr⟩ := Finset.mem_filter.1 hw_filt
     let y₀ : Fin 2 → ℝ := fun j ↦ (w j).re
@@ -174,15 +180,16 @@ theorem exists_local_analyticVarietyDelineable_of_constant_multiplicity {d dim N
     hθ_real_an hθ_real_in hθ_real_iff hθ_real_mult using hbranch_real
   have hnbhd_all : ∀ w : W₀,
       ∃ (U_w : Set (Fin d → ℝ)) (V_w : Set (Fin 2 → ℂ)),
-        IsOpen U_w ∧ x₀ ∈ U_w ∧ IsOpen V_w ∧ w.1 ∈ V_w ∧
-        V_w ⊆ Metric.ball w.1 ε ∧
-        (isReal w.1 → ∀ (hr : w.1 ∈ W₀_real), V_w = V_real ⟨w.1, hr⟩ ∧ U_w = U_real ⟨w.1, hr⟩) ∧
-        (¬ isReal w.1 → ∀ z ∈ V_w, ∃ j : Fin 2, (z j).im ≠ 0) ∧
+        IsOpen U_w ∧ x₀ ∈ U_w ∧ IsOpen V_w ∧ w.val ∈ V_w ∧
+        V_w ⊆ Metric.ball w.val ε ∧
+        (isReal w.val → ∀ (hr : w.val ∈ W₀_real),
+          V_w = V_real ⟨w.val, hr⟩ ∧ U_w = U_real ⟨w.val, hr⟩) ∧
+        (¬ isReal w.val → ∀ z ∈ V_w, ∃ j : Fin 2, (z j).im ≠ 0) ∧
         (∀ x ∈ S ∩ U_w, ∀ (W WV : Finset (Fin 2 → ℂ)),
           (↑W : Set (Fin 2 → ℂ)) = {z : Fin 2 → ℂ |
             MvPolynomial.eval z (spec x f) = 0 ∧ MvPolynomial.eval z (spec x g) = 0} →
           (∀ z, z ∈ WV ↔ z ∈ W ∧ z ∈ V_w) →
-          (m w.1 : ℕ∞) ≤ ∑ z ∈ WV, complexIntersectionMult (sys x) z) := by
+          (m w.val : ℕ∞) ≤ ∑ z ∈ WV, complexIntersectionMult (sys x) z) := by
     rintro ⟨w, hw₀⟩
     by_cases hwr : isReal w
     · have hw_filt : w ∈ W₀_real := Finset.mem_filter.2 ⟨hw₀, hwr⟩
@@ -228,8 +235,8 @@ theorem exists_local_analyticVarietyDelineable_of_constant_multiplicity {d dim N
   have hU_open : IsOpen U := isOpen_iInter_of_finite hU_all
   have hx₀U : x₀ ∈ U := Set.mem_iInter.2 hU_all_mem
   have hU_sub_real (wr : W₀_real) : U ⊆ U_real wr := by
-    let w : W₀ := ⟨wr.1, (Finset.mem_filter.1 wr.2).1⟩
-    have hEq := (hV_all_real w (Finset.mem_filter.1 wr.2).2 wr.2).2
+    let w : W₀ := ⟨wr.val, (Finset.mem_filter.1 wr.property).1⟩
+    have hEq := (hV_all_real w (Finset.mem_filter.1 wr.property).2 wr.property).2
     exact (Set.iInter_subset U_all w).trans hEq.subset
   have hcover_complex : ∀ x ∈ S ∩ U, ∀ z : Fin 2 → ℂ,
       MvPolynomial.eval z (spec x f) = 0 → MvPolynomial.eval z (spec x g) = 0 →
@@ -249,20 +256,20 @@ theorem exists_local_analyticVarietyDelineable_of_constant_multiplicity {d dim N
       change Disjoint (WV w₁) (WV w₂)
       rw [Finset.disjoint_left]
       intro u hu₁ hu₂
-      have hu₁V : u ∈ Metric.ball w₁.1 ε := hV_all_ball w₁ (Finset.mem_filter.1 hu₁).2
-      have hu₂V : u ∈ Metric.ball w₂.1 ε := hV_all_ball w₂ (Finset.mem_filter.1 hu₂).2
+      have hu₁V : u ∈ Metric.ball w₁.val ε := hV_all_ball w₁ (Finset.mem_filter.1 hu₁).2
+      have hu₂V : u ∈ Metric.ball w₂.val ε := hV_all_ball w₂ (Finset.mem_filter.1 hu₂).2
       exact Set.disjoint_left.1
-        (hε_disj w₁.1 w₁.2 w₂.1 w₂.2 (Subtype.coe_ne_coe.2 hne)) hu₁V hu₂V
+        (hε_disj w₁.val w₁.property w₂.val w₂.property (Subtype.coe_ne_coe.2 hne)) hu₁V hu₂V
     let W_union : Finset (Fin 2 → ℂ) := (Finset.univ : Finset W₀).biUnion WV
     have hsub_union : W_union ⊆ W := by
       intro u hu
       obtain ⟨w, _, huw⟩ := Finset.mem_biUnion.1 hu
       exact (Finset.mem_filter.1 huw).1
-    have hsum_N : (N : ℕ∞) = ∑ w : W₀, (m w.1 : ℕ∞) := by
+    have hsum_N : (N : ℕ∞) = ∑ w : W₀, (m w.val : ℕ∞) := by
       rw [← hW₀_sum, ← Finset.sum_attach W₀]
-      exact Finset.sum_congr rfl fun w _ ↦ (hm_eq w.1 w.2).symm
+      exact Finset.sum_congr rfl fun w _ ↦ (hm_eq w.val w.property).symm
     have hle_union : (N : ℕ∞) ≤ ∑ u ∈ W_union, complexIntersectionMult (sys x) u := by
-      calc (N : ℕ∞) = ∑ w : W₀, (m w.1 : ℕ∞) := hsum_N
+      calc (N : ℕ∞) = ∑ w : W₀, (m w.val : ℕ∞) := hsum_N
         _ ≤ ∑ w : W₀, ∑ u ∈ WV w, complexIntersectionMult (sys x) u :=
             Finset.sum_le_sum fun w _ ↦
               hlower_all w x ⟨hx.1, Set.mem_iInter.1 hx.2 w⟩ W (WV w) hW_set
@@ -299,7 +306,7 @@ theorem exists_local_analyticVarietyDelineable_of_constant_multiplicity {d dim N
   let k : ℕ := W₀_real.card
   let e : Fin k ≃ W₀_real := (Finset.equivFin W₀_real).symm
   let θ : Fin k → (Fin d → ℝ) → (Fin 2 → ℝ) := fun j ↦ θ_real (e j)
-  let m_sec : Fin k → ℕ := fun j ↦ m (e j).1
+  let m_sec : Fin k → ℕ := fun j ↦ m (e j).val
   refine ⟨U, hU_open, hx₀U, ?_⟩
   rw [isAnalyticVarietyDelineable_iff]
   refine ⟨k, θ, m_sec, ?_, ?_, ?_, ?_, ?_⟩
@@ -308,15 +315,15 @@ theorem exists_local_analyticVarietyDelineable_of_constant_multiplicity {d dim N
     exact ((hθ_real_an (e j)).mono hSU_sub).analyticOnSubmanifold
       (hS.inter hU_open ⟨x₀, hx₀, hx₀U⟩)
   · intro i j hij x hx hEq
-    have hi_ball : (fun l ↦ (θ i x l : ℂ)) ∈ Metric.ball (e i).1 ε :=
+    have hi_ball : (fun l ↦ (θ i x l : ℂ)) ∈ Metric.ball (e i).val ε :=
       hV_real_ball (e i) (hθ_real_in (e i) x (hU_sub_real (e i) hx.2))
-    have hj_ball : (fun l ↦ (θ j x l : ℂ)) ∈ Metric.ball (e j).1 ε :=
+    have hj_ball : (fun l ↦ (θ j x l : ℂ)) ∈ Metric.ball (e j).val ε :=
       hV_real_ball (e j) (hθ_real_in (e j) x (hU_sub_real (e j) hx.2))
     rw [hEq] at hi_ball
-    have hne : (e i).1 ≠ (e j).1 := Subtype.coe_ne_coe.2 (e.injective.ne hij)
+    have hne : (e i).val ≠ (e j).val := Subtype.coe_ne_coe.2 (e.injective.ne hij)
     exact Set.disjoint_left.1
-      (hε_disj (e i).1 (Finset.mem_filter.1 (e i).2).1
-        (e j).1 (Finset.mem_filter.1 (e j).2).1 hne) hi_ball hj_ball
+      (hε_disj (e i).val (Finset.mem_filter.1 (e i).property).1
+        (e j).val (Finset.mem_filter.1 (e j).property).1 hne) hi_ball hj_ball
   · intro x hx y
     constructor
     · intro hy
@@ -326,12 +333,12 @@ theorem exists_local_analyticVarietyDelineable_of_constant_multiplicity {d dim N
       have hzg : MvPolynomial.eval z (spec x g) = 0 := by
         rw [← ofReal_eval_eq_eval_specializeBase]; exact_mod_cast hy 1
       obtain ⟨w, hzw⟩ := hcover_complex x hx z hzf hzg
-      have hwr : isReal w.1 := by
+      have hwr : isReal w.val := by
         by_contra hnr
         obtain ⟨l, hl⟩ := hV_all_nonreal w hnr z hzw
         simp [z] at hl
-      have hw_filt : w.1 ∈ W₀_real := Finset.mem_filter.2 ⟨w.2, hwr⟩
-      let wr : W₀_real := ⟨w.1, hw_filt⟩
+      have hw_filt : w.val ∈ W₀_real := Finset.mem_filter.2 ⟨w.property, hwr⟩
+      let wr : W₀_real := ⟨w.val, hw_filt⟩
       have hz_Vr : z ∈ V_real wr := (hV_all_real w hwr hw_filt).1 ▸ hzw
       have hz_eq : z = fun l ↦ (θ_real wr x l : ℂ) :=
         (hθ_real_iff wr x ⟨hx.1, hU_sub_real wr hx.2⟩ z hz_Vr).1 ⟨hzf, hzg⟩
@@ -349,7 +356,7 @@ theorem exists_local_analyticVarietyDelineable_of_constant_multiplicity {d dim N
       · exact Complex.ofReal_eq_zero.1 <| by
           rw [ofReal_eval_eq_eval_specializeBase]; exact hzeros.2
   · intro j
-    exact hm_pos (e j).1 (Finset.mem_filter.1 (e j).2).1
+    exact hm_pos (e j).val (Finset.mem_filter.1 (e j).property).1
   · intro j x hx
     change complexIntersectionMult
         (fun i : Fin 2 ↦ specializeBase (algebraMap ℝ ℂ) (fun r ↦ (x r : ℂ)) (![f, g] i))

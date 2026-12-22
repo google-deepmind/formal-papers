@@ -37,6 +37,11 @@ symmetric pure-jump Lévy processes on $\mathbb{R}^d$ (`EuclideanSpace ℝ (Fin 
   `ProbabilityTheory.integrable_toReal_closedBallExitTime`,
   `ProbabilityTheory.integral_eval_closedBallExitTime_eq`,
   `ProbabilityTheory.le_lintegral_closedBallExitTime`.
+
+## References
+
+* Michal Ryznar, *On the mean exit time from a ball for a symmetric stable process*,
+  arXiv:2503.12272 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -99,7 +104,7 @@ theorem setOf_closedBallExitTime_lt_ofReal {Ω : Type*} [MeasurableSpace Ω] {P 
     {X : ℝ → Ω → EuclideanSpace ℝ (Fin d)} (hX : IsLevyProcess P X) (ρ : ℝ)
     (x : EuclideanSpace ℝ (Fin d)) (t : ℝ) :
     {ω | closedBallExitTime ρ X x ω < ENNReal.ofReal t} =
-      ⋃ q : {q : ℚ // 0 < (q : ℝ) ∧ (q : ℝ) < t}, {ω | ρ < ‖x + X (q.1 : ℝ) ω‖} := by
+      ⋃ q : {q : ℚ // 0 < (q : ℝ) ∧ (q : ℝ) < t}, {ω | ρ < ‖x + X (q.val : ℝ) ω‖} := by
   ext ω
   simp only [mem_ofPred_eq, mem_iUnion, closedBallExitTime_apply]
   refine ⟨fun hlt ↦ ?_, fun ⟨q, hq⟩ ↦ ?_⟩
@@ -118,9 +123,11 @@ theorem setOf_closedBallExitTime_lt_ofReal {Ω : Type*} [MeasurableSpace Ω] {P 
       rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hsq.le)]
       linarith [hqb.trans_le (min_le_right _ _)])
     rw [Real.dist_eq] at hd; linarith [(abs_lt.mp hd).1]
-  · have hin : ENNReal.ofReal (q.1 : ℝ) ∈
-        ENNReal.ofReal '' {s : ℝ | 0 < s ∧ ρ < ‖x + X s ω‖} := ⟨(q.1 : ℝ), ⟨q.2.1, hq⟩, rfl⟩
-    exact (sInf_le hin).trans_lt ((ENNReal.ofReal_lt_ofReal_iff (q.2.1.trans q.2.2)).mpr q.2.2)
+  · have hin : ENNReal.ofReal (q.val : ℝ) ∈
+        ENNReal.ofReal '' {s : ℝ | 0 < s ∧ ρ < ‖x + X s ω‖} :=
+            ⟨(q.val : ℝ), ⟨q.property.1, hq⟩, rfl⟩
+    exact (sInf_le hin).trans_lt ((ENNReal.ofReal_lt_ofReal_iff
+        (q.property.1.trans q.property.2)).mpr q.property.2)
 
 /-- Measurability of `closedBallExitTime ρ X x` for any càdlàg Lévy process `X`. -/
 theorem measurable_closedBallExitTime {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
@@ -132,7 +139,7 @@ theorem measurable_closedBallExitTime {Ω : Type*} [MeasurableSpace Ω] {P : Mea
   have hm_ofReal (t : ℝ) : MeasurableSet {ω | closedBallExitTime ρ X x ω < ENNReal.ofReal t} := by
     rw [setOf_closedBallExitTime_lt_ofReal hX ρ x t]
     exact MeasurableSet.iUnion fun q ↦ measurableSet_lt measurable_const
-      (((measurable_const_add x).comp (hX.measurable_eval q.2.1.le)).norm)
+      (((measurable_const_add x).comp (hX.measurable_eval q.property.1.le)).norm)
   rcases eq_or_ne c ⊤ with rfl | hfin
   · rw [show {ω | closedBallExitTime ρ X x ω < ⊤} =
         ⋃ n : ℕ, {ω | closedBallExitTime ρ X x ω < ENNReal.ofReal ((n : ℝ) + 1)} by
@@ -287,14 +294,14 @@ private lemma indepFun_pre_step_aux {Ω E : Type*} [MeasurableSpace Ω] [NormedA
     exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hij) hh.le
   let Δ (r : ℕ) (ω : Ω) : E := X (u (r + 1) : ℝ) ω - X (u r : ℝ) ω
   have hΔ_meas (r : ℕ) : Measurable (Δ r) :=
-    (hX.measurable_eval (u (r + 1)).2).sub (hX.measurable_eval (u r).2)
+    (hX.measurable_eval (u (r + 1)).val_nonneg).sub (hX.measurable_eval (u r).val_nonneg)
   have hind_B := (hX.hasIndepIncrements.nat hu_mono).indepFun_finset
     (Finset.range k) {k} (Finset.disjoint_singleton_right.mpr (Finset.notMem_range_self)) hΔ_meas
   let pref (v : Finset.range k → E) (j : ℕ) : E :=
-    x + ∑ r : Finset.range k, if r.1 < j then v r else 0
+    x + ∑ r : Finset.range k, if r.val < j then v r else 0
   have hpref_meas (j : ℕ) : Measurable (fun v : Finset.range k → E ↦ pref v j) :=
     (measurable_const_add x).comp (Finset.measurable_sum Finset.univ fun r _ ↦ by
-      by_cases hrj : r.1 < j
+      by_cases hrj : r.val < j
       · simp only [hrj, ite_true]; exact measurable_pi_apply r
       · simp only [hrj, ite_false]; exact measurable_const)
   let S : Set (Finset.range k → E) := ⋂ j ∈ Finset.range (k + 1), {v | ‖pref v j‖ ≤ ρ}
@@ -307,11 +314,11 @@ private lemma indepFun_pre_step_aux {Ω E : Type*} [MeasurableSpace Ω] [NormedA
   have hproj_meas : Measurable proj :=
     measurable_pi_apply (⟨k, Finset.mem_singleton_self k⟩ : ({k} : Finset ℕ))
   have hpref_eq (ω : Ω) {j : ℕ} (hj : j ≤ k) :
-      pref (fun r : Finset.range k ↦ Δ r.1 ω) j = x + X ((j : ℝ) * h) ω := by
-    have hsum : (∑ r : Finset.range k, if r.1 < j then Δ r.1 ω else 0) =
+      pref (fun r : Finset.range k ↦ Δ r.val ω) j = x + X ((j : ℝ) * h) ω := by
+    have hsum : (∑ r : Finset.range k, if r.val < j then Δ r.val ω else 0) =
         ∑ m ∈ Finset.range j, (X (((m + 1 : ℕ) : ℝ) * h) ω - X ((m : ℝ) * h) ω) := by
       rw [← Finset.sum_filter]
-      refine Finset.sum_nbij (fun r ↦ r.1)
+      refine Finset.sum_nbij (fun r ↦ r.val)
         (fun r hr ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hr).2)
         (fun _ _ _ _ h12 ↦ Subtype.ext h12)
         (fun m hm ↦ ⟨⟨m, Finset.mem_range.mpr ((Finset.mem_range.mp hm).trans_le hj)⟩,
@@ -324,7 +331,7 @@ private lemma indepFun_pre_step_aux {Ω E : Type*} [MeasurableSpace Ω] [NormedA
   refine (hind_B.comp hψ_meas hproj_meas).congr (ae_of_all _ fun ω ↦ ?_) (ae_of_all _ fun _ ↦ rfl)
   dsimp only [Function.comp_apply, ψ]
   rw [hpref_eq ω le_rfl]; congr 1
-  have hmem : (fun r : Finset.range k ↦ Δ r.1 ω) ∈ S ↔
+  have hmem : (fun r : Finset.range k ↦ Δ r.val ω) ∈ S ↔
       ω ∈ {ω' : Ω | ∀ j ≤ k, ‖x + X ((j : ℝ) * h) ω'‖ ≤ ρ} := by
     simp only [S, mem_iInter, Finset.mem_range, Nat.lt_succ_iff, mem_ofPred_eq]
     exact ⟨fun hall j hj ↦ by simpa [hpref_eq ω hj] using hall j hj,
@@ -351,9 +358,9 @@ private lemma dyadicExitStep_cond_integral {Ω : Type*} [MeasurableSpace Ω] {P 
   have hf_bd : ∀ y, |f y| ≤ M₀ := fun y ↦ (hM y).trans (le_max_left _ _)
   let E : Set Ω := {ω | dyadicSurvive (a := fun j ↦ x + X ((j : ℝ) * h) ω) ρ k}
   have hE_meas : MeasurableSet E := by
-    rw [show E = ⋂ j : Fin (k + 1), {ω | ‖x + X ((j.1 : ℝ) * h) ω‖ ≤ ρ} by
+    rw [show E = ⋂ j : Fin (k + 1), {ω | ‖x + X ((j.val : ℝ) * h) ω‖ ≤ ρ} by
       ext ω; simp only [E, dyadicSurvive, mem_ofPred_eq, mem_iInter]
-      exact ⟨fun hall j ↦ hall j.1 (Nat.lt_succ_iff.mp j.2),
+      exact ⟨fun hall j ↦ hall j.val (Nat.lt_succ_iff.mp j.isLt),
         fun hall j hj ↦ hall ⟨j, Nat.lt_succ_of_le hj⟩⟩]
     exact MeasurableSet.iInter fun j ↦ measurableSet_le
       (((measurable_const_add x).comp (hX.measurable_eval
@@ -485,9 +492,9 @@ theorem integral_eval_min_closedBallExitTime_sub_eq {Ω : Type*} [MeasurableSpac
   have hsurv_meas (n k : ℕ) :
       MeasurableSet {ω | dyadicSurvive (a := fun j ↦ x + X ((j : ℝ) * hn n) ω) ρ k} := by
     rw [show {ω | dyadicSurvive (a := fun j ↦ x + X ((j : ℝ) * hn n) ω) ρ k} =
-        ⋂ j : Fin (k + 1), {ω | ‖x + X ((j.1 : ℝ) * hn n) ω‖ ≤ ρ} by
+        ⋂ j : Fin (k + 1), {ω | ‖x + X ((j.val : ℝ) * hn n) ω‖ ≤ ρ} by
       ext ω; simp only [dyadicSurvive, mem_ofPred_eq, mem_iInter]
-      exact ⟨fun h j ↦ h j.1 (Nat.lt_succ_iff.mp j.2),
+      exact ⟨fun h j ↦ h j.val (Nat.lt_succ_iff.mp j.isLt),
         fun h j hj ↦ h ⟨j, Nat.lt_succ_of_le hj⟩⟩]
     exact MeasurableSet.iInter fun j ↦ measurableSet_le
       (((measurable_const_add x).comp (hX.measurable_eval (by positivity))).norm) measurable_const

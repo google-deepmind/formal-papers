@@ -1,8 +1,8 @@
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.FaultTolerantMetric
-public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Topology.Order.Real
 
 /-!
@@ -42,6 +42,7 @@ fractional metric dimension `SimpleGraph.fractionalMetricDim`, and fractional ed
   `SimpleGraph.Connected.nontrivial_edgeSet_of_three_le_natCard`,
   `SimpleGraph.Connected.nontrivial_edgeSet_of_three_le_card`.
 * `SimpleGraph.IsResolvingFun`, `SimpleGraph.fractionalMetricDim`,
+  `SimpleGraph.exists_isMin_sum_unitCube_of_two_le_card`,
   `SimpleGraph.exists_isResolvingFun_sum_eq_fractionalMetricDim`,
   `SimpleGraph.one_le_fractionalMetricDim_of_nontrivial`,
   `SimpleGraph.fractionalMetricDim_le_half_card`, `SimpleGraph.fractionalMetricDim_le_metricDim`,
@@ -62,9 +63,22 @@ fractional metric dimension `SimpleGraph.fractionalMetricDim`, and fractional ed
   `SimpleGraph.not_one_le_add_isEdgeResolvingFun_completeGraph_fin_two`,
   `SimpleGraph.fractionalMetricDim_completeGraph_fin_three`,
   `SimpleGraph.fractionalEdgeMetricDim_completeGraph_fin_three`.
+
+## References
+
+* G. Chartrand, L. Eroh, M. A. Johnson, O. R. Oellermann, "Resolvability in graphs and the metric
+  dimension of a graph", *Discrete Applied Mathematics* 105 (2000), 99–113.
+* S. Arumugam, V. Mathew, "The fractional metric dimension of graphs", *Discrete Mathematics* 312
+  (2012), 1584–1590.
+* M. Feng, B. Lv, K. Wang, "On the fractional metric dimension of graphs", *Discrete Applied
+  Mathematics* 170 (2014), 55–63.
+* A. Kelenc, N. Tratnik, I. G. Yero, "Uniquely identifying the edges of a graph: The edge metric
+  dimension", *Discrete Applied Mathematics* 251 (2018), 204–220.
+* Eunjeong Yi, *On the edge dimension and fractional edge dimension of graphs*, arXiv:2103.07375
+  (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -76,7 +90,7 @@ variable {V W : Type*}
 
 /-- The vertex resolving set `R_v{x, y}` of all vertices `z` having distinct extended distances
 to `x` and `y` in `G`. -/
-def vertexResolvingSet (G : SimpleGraph V) (x y : V) : Set V :=
+@[expose] def vertexResolvingSet (G : SimpleGraph V) (x y : V) : Set V :=
   {z : V | G.edist z x ≠ G.edist z y}
 
 /-- Definitional expansion of `SimpleGraph.vertexResolvingSet`. -/
@@ -128,7 +142,7 @@ theorem isMetricGenerator_iff_vertexResolvingSet (G : SimpleGraph V) (S : Set V)
 
 /-- The edge resolving set `R_e{e₁, e₂}` of all vertices `z` having distinct extended distances
 to `e₁` and `e₂` in `G`. -/
-def edgeResolvingSet (G : SimpleGraph V) (e₁ e₂ : Sym2 V) : Set V :=
+@[expose] def edgeResolvingSet (G : SimpleGraph V) (e₁ e₂ : Sym2 V) : Set V :=
   {z : V | G.edgeEDist z e₁ ≠ G.edgeEDist z e₂}
 
 /-- Definitional expansion of `SimpleGraph.edgeResolvingSet`. -/
@@ -151,7 +165,7 @@ theorem mem_edgeResolvingSet_of_mem_notMem (G : SimpleGraph V) {v : V} {e₁ e�
   exact fun h ↦ hv₂ ((G.edgeEDist_eq_zero_iff).mp h.symm)
 
 private lemma exists_mem_notMem_sym2_of_ne {G : SimpleGraph V} {e₁ e₂ : G.edgeSet}
-    (hne : e₁ ≠ e₂) : ∃ v : V, v ∈ e₁.1 ∧ v ∉ e₂.1 := by
+    (hne : e₁ ≠ e₂) : ∃ v : V, v ∈ e₁.val ∧ v ∉ e₂.val := by
   rcases e₁ with ⟨s₁, hs₁⟩
   rcases e₂ with ⟨s₂, hs₂⟩
   induction s₁ using Sym2.ind with
@@ -169,7 +183,7 @@ private lemma exists_mem_notMem_sym2_of_ne {G : SimpleGraph V} {e₁ e₂ : G.ed
 
 /-- For distinct edges `e₁ ≠ e₂`, `G.edgeResolvingSet e₁.1 e₂.1` is nonempty. -/
 theorem nonempty_edgeResolvingSet_of_ne {G : SimpleGraph V} {e₁ e₂ : G.edgeSet} (he : e₁ ≠ e₂) :
-    (G.edgeResolvingSet e₁.1 e₂.1).Nonempty :=
+    (G.edgeResolvingSet e₁.val e₂.val).Nonempty :=
   let ⟨v, hv₁, hv₂⟩ := exists_mem_notMem_sym2_of_ne he
   ⟨v, G.mem_edgeResolvingSet_of_mem_notMem hv₁ hv₂⟩
 
@@ -191,7 +205,7 @@ theorem Iso.mem_edgeResolvingSet_iff {G : SimpleGraph V} {H : SimpleGraph W}
 every pair of distinct edges `e₁ ≠ e₂`. -/
 theorem isEdgeMetricGenerator_iff_edgeResolvingSet (G : SimpleGraph V) (S : Set V) :
     G.IsEdgeMetricGenerator S ↔
-      ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ → (S ∩ G.edgeResolvingSet e₁.1 e₂.1).Nonempty := by
+      ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ → (S ∩ G.edgeResolvingSet e₁.val e₂.val).Nonempty := by
   simp [isEdgeMetricGenerator_def, Set.Nonempty, mem_edgeResolvingSet_iff]
 
 /-- A connected graph containing three pairwise distinct vertices has at least two edges. -/
@@ -216,7 +230,7 @@ theorem Connected.nontrivial_edgeSet_of_exists_three_ne {G : SimpleGraph V} (hco
   let e₁ : G.edgeSet := ⟨s(a, y), hay⟩
   let e₂ : G.edgeSet := ⟨s(d.fst, d.snd), d.adj⟩
   refine ⟨⟨e₁, e₂, fun heq ↦ hd_out ?_⟩⟩
-  have hmem : d.snd ∈ e₂.1 := Sym2.mem_mk_right d.fst d.snd
+  have hmem : d.snd ∈ e₂.val := Sym2.mem_mk_right d.fst d.snd
   rw [← heq] at hmem
   rcases Sym2.mem_iff.mp hmem with rfl | rfl <;> simp
 
@@ -247,7 +261,7 @@ section FractionalMetricDimension
 variable {V W : Type*} [Fintype V]
 
 /-- Finite vertex resolving set `R_v{x, y}` as a `Finset V`. -/
-noncomputable def vertexResolvingFinset (G : SimpleGraph V) (x y : V) : Finset V :=
+@[expose] noncomputable def vertexResolvingFinset (G : SimpleGraph V) (x y : V) : Finset V :=
   (Set.toFinite (G.vertexResolvingSet x y)).toFinset
 
 /-- Definitional expansion of `SimpleGraph.vertexResolvingFinset`. -/
@@ -276,7 +290,7 @@ theorem two_le_card_vertexResolvingFinset_of_ne (G : SimpleGraph V) {x y : V} (h
   simpa [Finset.card_pair hxy] using Finset.card_le_card hsub
 
 /-- Finite edge resolving set `R_e{e₁, e₂}` as a `Finset V`. -/
-noncomputable def edgeResolvingFinset (G : SimpleGraph V) (e₁ e₂ : Sym2 V) : Finset V :=
+@[expose] noncomputable def edgeResolvingFinset (G : SimpleGraph V) (e₁ e₂ : Sym2 V) : Finset V :=
   (Set.toFinite (G.edgeResolvingSet e₁ e₂)).toFinset
 
 /-- Definitional expansion of `SimpleGraph.edgeResolvingFinset`. -/
@@ -295,12 +309,12 @@ theorem edgeResolvingFinset_comm (G : SimpleGraph V) (e₁ e₂ : Sym2 V) :
 
 /-- For distinct edges `e₁ ≠ e₂`, `G.edgeResolvingFinset e₁.1 e₂.1` has cardinality at least `2`. -/
 theorem two_le_card_edgeResolvingFinset_of_ne {G : SimpleGraph V} {e₁ e₂ : G.edgeSet}
-    (he : e₁ ≠ e₂) : 2 ≤ (G.edgeResolvingFinset e₁.1 e₂.1).card := by
+    (he : e₁ ≠ e₂) : 2 ≤ (G.edgeResolvingFinset e₁.val e₂.val).card := by
   classical
   obtain ⟨v₁, hv₁₁, hv₁₂⟩ := exists_mem_notMem_sym2_of_ne he
   obtain ⟨v₂, hv₂₂, hv₂₁⟩ := exists_mem_notMem_sym2_of_ne he.symm
   have hne : v₁ ≠ v₂ := fun h ↦ hv₁₂ (h ▸ hv₂₂)
-  have hsub : ({v₁, v₂} : Finset V) ⊆ G.edgeResolvingFinset e₁.1 e₂.1 := by
+  have hsub : ({v₁, v₂} : Finset V) ⊆ G.edgeResolvingFinset e₁.val e₂.val := by
     intro z hz
     rw [mem_edgeResolvingFinset_iff, ← G.mem_edgeResolvingSet_iff]
     rcases Finset.mem_insert.mp hz with rfl | hz2
@@ -311,7 +325,7 @@ theorem two_le_card_edgeResolvingFinset_of_ne {G : SimpleGraph V} {e₁ e₂ : G
 
 /-- A function `g : V → ℝ` is a *resolving function* of `G` if `g v ∈ [0, 1]` for every `v` and
 `∑ z ∈ R_v{x, y}, g z ≥ 1` for every pair of distinct vertices `x ≠ y`. -/
-def IsResolvingFun (G : SimpleGraph V) (g : V → ℝ) : Prop :=
+@[expose] def IsResolvingFun (G : SimpleGraph V) (g : V → ℝ) : Prop :=
   (∀ v : V, 0 ≤ g v ∧ g v ≤ 1) ∧ ∀ ⦃x y : V⦄, x ≠ y → 1 ≤ ∑ z ∈ G.vertexResolvingFinset x y, g z
 
 /-- Definitional expansion of `SimpleGraph.IsResolvingFun`. -/
@@ -425,7 +439,7 @@ theorem Iso.isResolvingFun_iff [Fintype W] {G : SimpleGraph V} {H : SimpleGraph 
     exact h1
 
 /-- The *fractional metric dimension* `dim_f(G)` of a finite simple graph `G`. -/
-noncomputable def fractionalMetricDim (G : SimpleGraph V) : ℝ :=
+@[expose] noncomputable def fractionalMetricDim (G : SimpleGraph V) : ℝ :=
   sInf {w : ℝ | ∃ g : V → ℝ, G.IsResolvingFun g ∧ ∑ v : V, g v = w}
 
 /-- Definitional expansion of `SimpleGraph.fractionalMetricDim`. -/
@@ -471,32 +485,47 @@ private lemma exists_optimal_in_box {P : (V → ℝ) → Prop} (hclosed : IsClos
     hcomp.exists_isMinOn hne (continuous_finset_sum_eval Finset.univ).continuousOn
   exact ⟨g₀, hg₀, fun g' hg' ↦ hmin hg'⟩
 
+/-- General compactness attainment on `[0, 1]^V` for any family of resolving sets `R : ι → Finset V`
+of cardinality at least `2`. -/
+theorem exists_isMin_sum_unitCube_of_two_le_card {ι : Type*} (R : ι → Finset V)
+    (hcard : ∀ i : ι, 2 ≤ (R i).card) :
+    ∃ g : V → ℝ, ((∀ v : V, 0 ≤ g v ∧ g v ≤ 1) ∧ ∀ i : ι, 1 ≤ ∑ z ∈ R i, g z) ∧
+      (∀ g' : V → ℝ, ((∀ v : V, 0 ≤ g' v ∧ g' v ≤ 1) ∧ ∀ i : ι, 1 ≤ ∑ z ∈ R i, g' z) →
+        ∑ v : V, g v ≤ ∑ v : V, g' v) := by
+  have h1 : IsClosed {g : V → ℝ | ∀ v : V, 0 ≤ g v ∧ g v ≤ 1} := by
+    rw [show {g : V → ℝ | ∀ v : V, 0 ≤ g v ∧ g v ≤ 1} =
+        ⋂ v : V, ({g : V → ℝ | 0 ≤ g v} ∩ {g : V → ℝ | g v ≤ 1}) by ext g; simp]
+    exact isClosed_iInter fun v ↦
+      (isClosed_le continuous_const (continuous_apply v)).inter
+        (isClosed_le (continuous_apply v) continuous_const)
+  have h2 : IsClosed {g : V → ℝ | ∀ i : ι, 1 ≤ ∑ z ∈ R i, g z} := by
+    rw [show {g : V → ℝ | ∀ i : ι, 1 ≤ ∑ z ∈ R i, g z} =
+        ⋂ i : ι, {g : V → ℝ | 1 ≤ ∑ z ∈ R i, g z} by ext g; simp]
+    exact isClosed_iInter fun i ↦
+      isClosed_le continuous_const (continuous_finset_sum_eval (R i))
+  have hclosed :
+      IsClosed {g : V → ℝ | (∀ v : V, 0 ≤ g v ∧ g v ≤ 1) ∧ ∀ i : ι, 1 ≤ ∑ z ∈ R i, g z} :=
+    h1.inter h2
+  have hhalf : (∀ v : V, 0 ≤ (1 / 2 : ℝ) ∧ (1 / 2 : ℝ) ≤ 1) ∧
+      ∀ i : ι, 1 ≤ ∑ _z ∈ R i, (1 / 2 : ℝ) :=
+    ⟨fun _ ↦ ⟨by norm_num, by norm_num⟩, fun i ↦ by
+      have hc : (2 : ℝ) ≤ ((R i).card : ℝ) := by exact_mod_cast hcard i
+      simp only [Finset.sum_const, nsmul_eq_mul]
+      linarith⟩
+  exact exists_optimal_in_box hclosed (fun _ hg v ↦ hg.1 v) ⟨fun _ ↦ 1 / 2, hhalf⟩
+
 /-- Compactness attainment: every finite simple graph admits an optimal resolving function
 attaining `G.fractionalMetricDim`. -/
 theorem exists_isResolvingFun_sum_eq_fractionalMetricDim (G : SimpleGraph V) :
     ∃ g : V → ℝ, G.IsResolvingFun g ∧ ∑ v : V, g v = G.fractionalMetricDim := by
-  have hclosed : IsClosed {g : V → ℝ | G.IsResolvingFun g} := by
-    have h1 : IsClosed {g : V → ℝ | ∀ v : V, 0 ≤ g v ∧ g v ≤ 1} := by
-      rw [show {g : V → ℝ | ∀ v : V, 0 ≤ g v ∧ g v ≤ 1} =
-          ⋂ v : V, ({g : V → ℝ | 0 ≤ g v} ∩ {g : V → ℝ | g v ≤ 1}) by ext g; simp]
-      exact isClosed_iInter fun v ↦
-        (isClosed_le continuous_const (continuous_apply v)).inter
-          (isClosed_le (continuous_apply v) continuous_const)
-    have h2 : IsClosed {g : V → ℝ | ∀ ⦃x y : V⦄, x ≠ y →
-        1 ≤ ∑ z ∈ G.vertexResolvingFinset x y, g z} := by
-      rw [show {g : V → ℝ | ∀ ⦃x y : V⦄, x ≠ y → 1 ≤ ∑ z ∈ G.vertexResolvingFinset x y, g z} =
-          ⋂ (x : V) (y : V) (_ : x ≠ y),
-            {g : V → ℝ | 1 ≤ ∑ z ∈ G.vertexResolvingFinset x y, g z} by ext g; simp]
-      exact isClosed_iInter fun x ↦ isClosed_iInter fun y ↦ isClosed_iInter fun _ ↦
-        isClosed_le continuous_const (continuous_finset_sum_eval (G.vertexResolvingFinset x y))
-    have heq : {g : V → ℝ | G.IsResolvingFun g} =
-        {g : V → ℝ | ∀ v : V, 0 ≤ g v ∧ g v ≤ 1} ∩
-          {g : V → ℝ | ∀ ⦃x y : V⦄, x ≠ y → 1 ≤ ∑ z ∈ G.vertexResolvingFinset x y, g z} := rfl
-    rw [heq]
-    exact h1.inter h2
-  obtain ⟨g, hg, hmin⟩ := exists_optimal_in_box hclosed (fun _ hg v ↦ hg.1 v)
-    ⟨_, G.isResolvingFun_const_one⟩
-  exact ⟨g, hg, le_antisymm (le_fractionalMetricDim_of_forall hmin) (fractionalMetricDim_le_sum hg)⟩
+  let R : {p : V × V // p.1 ≠ p.2} → Finset V :=
+    fun p ↦ G.vertexResolvingFinset p.val.1 p.val.2
+  obtain ⟨g, ⟨hg1, hg2⟩, hmin⟩ := exists_isMin_sum_unitCube_of_two_le_card R
+    fun p ↦ G.two_le_card_vertexResolvingFinset_of_ne p.property
+  have hg : G.IsResolvingFun g := ⟨hg1, fun x y hxy ↦ hg2 ⟨(x, y), hxy⟩⟩
+  refine ⟨g, hg, le_antisymm (le_fractionalMetricDim_of_forall fun g' hg' ↦ ?_)
+    (fractionalMetricDim_le_sum hg)⟩
+  exact hmin g' ⟨hg'.1, fun p ↦ hg'.2 p.property⟩
 
 /-- Every nontrivial finite graph has `1 ≤ G.fractionalMetricDim`. -/
 theorem one_le_fractionalMetricDim_of_nontrivial [Nontrivial V] (G : SimpleGraph V) :
@@ -545,22 +574,22 @@ theorem Iso.fractionalMetricDim_eq [Fintype W] {G : SimpleGraph V} {H : SimpleGr
 
 /-- A function `g : V → ℝ` is an *edge resolving function* of `G` if `g v ∈ [0, 1]` for every `v`
 and `∑ z ∈ R_e{e₁, e₂}, g z ≥ 1` for every pair of distinct edges `e₁ ≠ e₂`. -/
-def IsEdgeResolvingFun (G : SimpleGraph V) (g : V → ℝ) : Prop :=
+@[expose] def IsEdgeResolvingFun (G : SimpleGraph V) (g : V → ℝ) : Prop :=
   (∀ v : V, 0 ≤ g v ∧ g v ≤ 1) ∧
-    ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ → 1 ≤ ∑ z ∈ G.edgeResolvingFinset e₁.1 e₂.1, g z
+    ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ → 1 ≤ ∑ z ∈ G.edgeResolvingFinset e₁.val e₂.val, g z
 
 /-- Definitional expansion of `SimpleGraph.IsEdgeResolvingFun`. -/
 theorem isEdgeResolvingFun_def (G : SimpleGraph V) (g : V → ℝ) :
     G.IsEdgeResolvingFun g ↔
       (∀ v : V, 0 ≤ g v ∧ g v ≤ 1) ∧
-        ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ → 1 ≤ ∑ z ∈ G.edgeResolvingFinset e₁.1 e₂.1, g z :=
+        ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ → 1 ≤ ∑ z ∈ G.edgeResolvingFinset e₁.val e₂.val, g z :=
   Iff.rfl
 
 /-- Unfolding characterization of `SimpleGraph.IsEdgeResolvingFun`. -/
 theorem isEdgeResolvingFun_iff {G : SimpleGraph V} {g : V → ℝ} :
     G.IsEdgeResolvingFun g ↔
       (∀ v : V, 0 ≤ g v ∧ g v ≤ 1) ∧
-        ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ → 1 ≤ ∑ z ∈ G.edgeResolvingFinset e₁.1 e₂.1, g z :=
+        ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ → 1 ≤ ∑ z ∈ G.edgeResolvingFinset e₁.val e₂.val, g z :=
   Iff.rfl
 
 theorem IsEdgeResolvingFun.nonneg {G : SimpleGraph V} {g : V → ℝ}
@@ -571,7 +600,7 @@ theorem IsEdgeResolvingFun.le_one {G : SimpleGraph V} {g : V → ℝ}
 
 theorem IsEdgeResolvingFun.one_le_sum {G : SimpleGraph V} {g : V → ℝ}
     (hg : G.IsEdgeResolvingFun g) {e₁ e₂ : G.edgeSet} (he : e₁ ≠ e₂) :
-    1 ≤ ∑ z ∈ G.edgeResolvingFinset e₁.1 e₂.1, g z := hg.2 he
+    1 ≤ ∑ z ∈ G.edgeResolvingFinset e₁.val e₂.val, g z := hg.2 he
 
 theorem IsEdgeResolvingFun.sum_nonneg {G : SimpleGraph V} {g : V → ℝ}
     (hg : G.IsEdgeResolvingFun g) : 0 ≤ ∑ v : V, g v :=
@@ -588,7 +617,7 @@ theorem IsEdgeResolvingFun.mono {G : SimpleGraph V} {g h : V → ℝ} (hg : G.Is
 theorem isEdgeResolvingFun_const_half (G : SimpleGraph V) :
     G.IsEdgeResolvingFun (fun _ ↦ (1 / 2 : ℝ)) :=
   ⟨fun _ ↦ ⟨by norm_num, by norm_num⟩, fun e₁ e₂ he ↦ by
-    have hcard : (2 : ℝ) ≤ ((G.edgeResolvingFinset e₁.1 e₂.1).card : ℝ) := by
+    have hcard : (2 : ℝ) ≤ ((G.edgeResolvingFinset e₁.val e₂.val).card : ℝ) := by
       exact_mod_cast two_le_card_edgeResolvingFinset_of_ne he
     simp only [Finset.sum_const, nsmul_eq_mul]
     linarith⟩
@@ -611,19 +640,19 @@ theorem isEdgeResolvingFun_indicator_iff (G : SimpleGraph V) (S : Finset V) :
         ((G.edgeResolvingFinset e₁ e₂ ∩ S).card : ℝ) := fun e₁ e₂ ↦ by
     rw [Finset.sum_boole, Finset.filter_mem_eq_inter]
   refine ⟨fun h e₁ e₂ he ↦ ?_, fun h ↦ ⟨hbnd, fun e₁ e₂ he ↦ ?_⟩⟩
-  · have hpos : (0 : ℝ) < ((G.edgeResolvingFinset e₁.1 e₂.1 ∩ S).card : ℝ) := by
+  · have hpos : (0 : ℝ) < ((G.edgeResolvingFinset e₁.val e₂.val ∩ S).card : ℝ) := by
       have h1 := h.one_le_sum he
       rw [hsum] at h1
       linarith
-    have hcard : 0 < (G.edgeResolvingFinset e₁.1 e₂.1 ∩ S).card := by exact_mod_cast hpos
+    have hcard : 0 < (G.edgeResolvingFinset e₁.val e₂.val ∩ S).card := by exact_mod_cast hpos
     obtain ⟨v, hv⟩ := Finset.card_pos.mp hcard
     rw [Finset.mem_inter, mem_edgeResolvingFinset_iff] at hv
     exact ⟨v, hv.2, hv.1⟩
   · rw [hsum]
     obtain ⟨v, hvS, hdiff⟩ := h he
-    have hpos : 0 < (G.edgeResolvingFinset e₁.1 e₂.1 ∩ S).card :=
+    have hpos : 0 < (G.edgeResolvingFinset e₁.val e₂.val ∩ S).card :=
       Finset.card_pos.mpr ⟨v, Finset.mem_inter.mpr
-        ⟨(mem_edgeResolvingFinset_iff G e₁.1 e₂.1 v).mpr hdiff, hvS⟩⟩
+        ⟨(mem_edgeResolvingFinset_iff G e₁.val e₂.val v).mpr hdiff, hvS⟩⟩
     exact_mod_cast hpos
 
 /-- On a connected finite graph, `IsEdgeResolvingFun` can be checked using `G.edgeDist`. -/
@@ -632,7 +661,8 @@ theorem Connected.isEdgeResolvingFun_iff_dist {G : SimpleGraph V} (hconn : G.Con
     G.IsEdgeResolvingFun g ↔
       (∀ v : V, 0 ≤ g v ∧ g v ≤ 1) ∧
         ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ →
-          1 ≤ ∑ z ∈ (Finset.univ.filter fun w ↦ G.edgeDist w e₁.1 ≠ G.edgeDist w e₂.1), g z := by
+          1 ≤ ∑ z ∈ (Finset.univ.filter fun w ↦ G.edgeDist w e₁.val ≠ G.edgeDist w e₂.val), g z :=
+              by
   classical
   have hfilt : ∀ e₁ e₂ : Sym2 V, G.edgeResolvingFinset e₁ e₂ =
       Finset.univ.filter fun w ↦ G.edgeDist w e₁ ≠ G.edgeDist w e₂ := by
@@ -657,20 +687,20 @@ theorem Iso.isEdgeResolvingFun_iff [Fintype W] {G : SimpleGraph V} {H : SimpleGr
   refine ⟨fun h ↦ ⟨fun v ↦ h.1 (f v), fun e₁ e₂ he ↦ ?_⟩,
     fun h ↦ ⟨fun w ↦ f.apply_symm_apply w ▸ h.1 (f.symm w), fun e₁ e₂ he ↦ ?_⟩⟩
   · have h1 := h.one_le_sum (f.mapEdgeSet.injective.ne he)
-    change 1 ≤ ∑ z ∈ H.edgeResolvingFinset (e₁.1.map f) (e₂.1.map f), g z at h1
+    change 1 ≤ ∑ z ∈ H.edgeResolvingFinset (e₁.val.map f) (e₂.val.map f), g z at h1
     rw [himg, Finset.sum_image (fun _ _ _ _ h' ↦ f.injective h')] at h1
     exact h1
   · have h1 := h.one_le_sum (f.mapEdgeSet.symm.injective.ne he)
-    have heq := himg (e₁.1.map f.symm) (e₂.1.map f.symm)
+    have heq := himg (e₁.val.map f.symm) (e₂.val.map f.symm)
     simp only [Sym2.map_map, Function.comp_def, f.apply_symm_apply, Sym2.map_id'] at heq
-    have hmap : H.edgeResolvingFinset e₁.1 e₂.1 =
-        (G.edgeResolvingFinset (e₁.1.map f.symm) (e₂.1.map f.symm)).image f := by
+    have hmap : H.edgeResolvingFinset e₁.val e₂.val =
+        (G.edgeResolvingFinset (e₁.val.map f.symm) (e₂.val.map f.symm)).image f := by
       simpa using heq
     rw [hmap, Finset.sum_image (fun _ _ _ _ h' ↦ f.injective h')]
     exact h1
 
 /-- The *fractional edge metric dimension* `edim_f(G)` of a finite simple graph `G`. -/
-noncomputable def fractionalEdgeMetricDim (G : SimpleGraph V) : ℝ :=
+@[expose] noncomputable def fractionalEdgeMetricDim (G : SimpleGraph V) : ℝ :=
   sInf {w : ℝ | ∃ g : V → ℝ, G.IsEdgeResolvingFun g ∧ ∑ v : V, g v = w}
 
 /-- Definitional expansion of `SimpleGraph.fractionalEdgeMetricDim`. -/
@@ -698,31 +728,14 @@ theorem fractionalEdgeMetricDim_le_sum {G : SimpleGraph V} {g : V → ℝ}
 attaining `G.fractionalEdgeMetricDim`. -/
 theorem exists_isEdgeResolvingFun_sum_eq_fractionalEdgeMetricDim (G : SimpleGraph V) :
     ∃ g : V → ℝ, G.IsEdgeResolvingFun g ∧ ∑ v : V, g v = G.fractionalEdgeMetricDim := by
-  have hclosed : IsClosed {g : V → ℝ | G.IsEdgeResolvingFun g} := by
-    have h1 : IsClosed {g : V → ℝ | ∀ v : V, 0 ≤ g v ∧ g v ≤ 1} := by
-      rw [show {g : V → ℝ | ∀ v : V, 0 ≤ g v ∧ g v ≤ 1} =
-          ⋂ v : V, ({g : V → ℝ | 0 ≤ g v} ∩ {g : V → ℝ | g v ≤ 1}) by ext g; simp]
-      exact isClosed_iInter fun v ↦
-        (isClosed_le continuous_const (continuous_apply v)).inter
-          (isClosed_le (continuous_apply v) continuous_const)
-    have h2 : IsClosed {g : V → ℝ | ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ →
-        1 ≤ ∑ z ∈ G.edgeResolvingFinset e₁.1 e₂.1, g z} := by
-      rw [show {g : V → ℝ | ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ →
-              1 ≤ ∑ z ∈ G.edgeResolvingFinset e₁.1 e₂.1, g z} =
-          ⋂ (e₁ : G.edgeSet) (e₂ : G.edgeSet) (_ : e₁ ≠ e₂),
-            {g : V → ℝ | 1 ≤ ∑ z ∈ G.edgeResolvingFinset e₁.1 e₂.1, g z} by ext g; simp]
-      exact isClosed_iInter fun e₁ ↦ isClosed_iInter fun e₂ ↦ isClosed_iInter fun _ ↦
-        isClosed_le continuous_const (continuous_finset_sum_eval (G.edgeResolvingFinset e₁.1 e₂.1))
-    have heq : {g : V → ℝ | G.IsEdgeResolvingFun g} =
-        {g : V → ℝ | ∀ v : V, 0 ≤ g v ∧ g v ≤ 1} ∩
-          {g : V → ℝ | ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ →
-            1 ≤ ∑ z ∈ G.edgeResolvingFinset e₁.1 e₂.1, g z} := rfl
-    rw [heq]
-    exact h1.inter h2
-  obtain ⟨g, hg, hmin⟩ := exists_optimal_in_box hclosed (fun _ hg v ↦ hg.1 v)
-    ⟨_, G.isEdgeResolvingFun_const_one⟩
-  exact ⟨g, hg, le_antisymm (le_fractionalEdgeMetricDim_of_forall hmin)
+  let R : {p : G.edgeSet × G.edgeSet // p.1 ≠ p.2} → Finset V :=
+    fun p ↦ G.edgeResolvingFinset p.val.1.val p.val.2.val
+  obtain ⟨g, ⟨hg1, hg2⟩, hmin⟩ := exists_isMin_sum_unitCube_of_two_le_card R
+    fun p ↦ two_le_card_edgeResolvingFinset_of_ne p.property
+  have hg : G.IsEdgeResolvingFun g := ⟨hg1, fun e₁ e₂ he ↦ hg2 ⟨(e₁, e₂), he⟩⟩
+  refine ⟨g, hg, le_antisymm (le_fractionalEdgeMetricDim_of_forall fun g' hg' ↦ ?_)
     (fractionalEdgeMetricDim_le_sum hg)⟩
+  exact hmin g' ⟨hg'.1, fun p ↦ hg'.2 p.property⟩
 
 /-- Every finite graph with at least two edges has `1 ≤ G.fractionalEdgeMetricDim`. -/
 theorem one_le_fractionalEdgeMetricDim_of_nontrivial_edgeSet (G : SimpleGraph V)
@@ -843,12 +856,12 @@ theorem IsEdgeResolvingFun.one_le_add_of_common_neighbor_of_isTwin [Fintype V] {
   let e₁ : G.edgeSet := ⟨s(z, x), hx⟩
   let e₂ : G.edgeSet := ⟨s(z, y), hy⟩
   have he : e₁ ≠ e₂ := fun heq ↦ by
-    have hx_mem : x ∈ e₂.1 := by rw [← congrArg Subtype.val heq]; simp [e₁]
+    have hx_mem : x ∈ e₂.val := by rw [← congrArg Subtype.val heq]; simp [e₁]
     rcases Sym2.mem_iff.mp (by simpa [e₂] using hx_mem) with rfl | rfl
     · exact hzx rfl
     · exact ht.ne rfl
   have h1 := hh.one_le_sum he
-  have heq_set : G.edgeResolvingFinset e₁.1 e₂.1 = {x, y} := by
+  have heq_set : G.edgeResolvingFinset e₁.val e₂.val = {x, y} := by
     ext w
     rw [mem_edgeResolvingFinset_iff, ← G.mem_edgeResolvingSet_iff]
     change w ∈ G.edgeResolvingSet s(z, x) s(z, y) ↔ _

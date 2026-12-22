@@ -12,6 +12,7 @@ public import TauCeti.FieldTheory.FunctionField.Consequences.WeierstrassGaps
 import TauCeti.FieldTheory.FunctionField.Consequences.Clifford
 import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 import TauCeti.FieldTheory.FunctionField.Divisor.ConstantField
+import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
 import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
@@ -59,10 +60,9 @@ whose Riemann--Roch space `L(D)` has dimension at least `r + 1`.
   `FunctionField.higherGonality_eq_add_genus_of_place_degree_eq_one`,
   `FunctionField.higherGonality_ratFunc`: Weierstrass pole-number bounds, Clifford--Riemann--Roch
   bounds (`min (2 * r) (r + g) ≤ γ_r ≤ r + g`), nonspecial exactness, and `γ_r(k(X) / k) = r`.
-* `FunctionField.finite_setOf_place_degree_eq_one`,
-  `FunctionField.natCard_place_degree_eq_one_le_card_add_one_mul_gonality`,
-  `FunctionField.ncard_setOf_place_degree_eq_one_le_card_add_one_mul_gonality`: finiteness and the
-  finite-field rational-place gonality bound `N_1(F / k) ≤ (|k| + 1) * γ(F / k)`.
+* `FunctionField.natCard_place_degree_eq_one_le_card_add_one_mul_gonality`,
+  `FunctionField.ncard_setOf_place_degree_eq_one_le_card_add_one_mul_gonality`: the finite-field
+  rational-place gonality bound `N_1(F / k) ≤ (|k| + 1) * γ(F / k)`.
 * `FunctionField.higherGonality_ratFunc_rat`,
   `FunctionField.higherGonality_pointlessConic_rat_witness`,
   `FunctionField.natCard_place_degree_eq_one_ratFunc_zmod_two`: explicit rational, pointless-conic,
@@ -74,6 +74,9 @@ whose Riemann--Roch space `L(D)` has dimension at least `r + 1`.
   254, Springer-Verlag Berlin Heidelberg, 2009, Ch. 1, Ch. 3, and Ch. 5.
 * M. Rosen, *Number Theory in Function Fields*, Graduate Texts in Mathematics, Springer-Verlag
   New York, 2002, ISBN 978-0-387-95335-9, Ch. 5.
+* Eliseo Sarmiento-Rosales, José Alberto Guzmán-Vega, Juan Carlos Jiménez-Cervantes,
+  *Generalized Hamming Weights of AJ-Gorenstein One-Point Codes*, arXiv:2608.29508 (2026)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -251,7 +254,7 @@ private lemma mem_higherGonalityDegreeSet_of_ringEquiv {k k' F F' : Type*} [Fiel
   let φ := Place.equivOfRingEquiv σ τ h
   refine ⟨Finsupp.domCongr φ D, WeilDivisor.le_iff.mpr fun P' ↦ ?_, ?_, ?_⟩
   · have hP' := WeilDivisor.coeff_le_coeff hDeff (φ.symm P')
-    simpa only [WeilDivisor.coeff, WeilDivisor.coeff_zero, Finsupp.zero_apply,
+    simpa only [WeilDivisor.coeff, WeilDivisor.coeff_zero, zero_apply,
       Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply] using hP'
   · rwa [Divisor.dim_domCongr_equivOfRingEquiv]
   · rwa [Divisor.degree_domCongr_equivOfRingEquiv]
@@ -296,7 +299,7 @@ theorem higherGonality_le_finrank_mul_higherGonality {k E F : Type*} [Field k] [
     exact hmul
   let f : riemannRochSpace D →ₗ[k] riemannRochSpace D' :=
     ((IsScalarTower.toAlgHom k E F).toLinearMap.domRestrict (riemannRochSpace D)).codRestrict
-      (riemannRochSpace D') fun x ↦ (mem_riemannRochSpace_conorm_iff hF D x.1).mpr x.2
+      (riemannRochSpace D') fun x ↦ (mem_riemannRochSpace_conorm_iff hF D x.val).mpr x.property
   have hinj : Function.Injective f := fun x y hxy ↦
     Subtype.ext ((algebraMap E F).injective (congrArg Subtype.val hxy))
   have _ : FiniteDimensional k (riemannRochSpace D') :=
@@ -478,19 +481,19 @@ private lemma finite_and_natCard_place_degree_eq_one_le_finrank [Finite k]
       algebraMap k k⟮x⟯ (RingEquiv.refl k c) := fun c ↦ e.commutes c
   let τ : Place k (_root_.RatFunc k) ≃ Place k k⟮x⟯ :=
     Place.equivOfRingEquiv (RingEquiv.refl k) e.toRingEquiv hc
-  let basePlace (o : Option k) : Place k k⟮x⟯ := τ (Place.ratFuncDegreeOneEquiv k o).1
+  let basePlace (o : Option k) : Place k k⟮x⟯ := τ (Place.ratFuncDegreeOneEquiv k o).val
   have hbase_inj : Function.Injective basePlace := fun o₁ o₂ h ↦
     (Place.ratFuncDegreeOneEquiv k).injective (Subtype.ext (τ.injective h))
-  have hdeg_rest (Q : {P : Place k F // P.degree = 1}) : (Q.1.restrict k k⟮x⟯).degree = 1 := by
-    have hmul := Place.degree_eq_degree_restrict_mul_relativeDegree k k⟮x⟯ Q.1
-    rw [Q.2] at hmul
+  have hdeg_rest (Q : {P : Place k F // P.degree = 1}) : (Q.val.restrict k k⟮x⟯).degree = 1 := by
+    have hmul := Place.degree_eq_degree_restrict_mul_relativeDegree k k⟮x⟯ Q.val
+    rw [Q.property] at hmul
     exact (mul_eq_one.mp hmul.symm).1
   have hbase_surj (Q : {P : Place k F // P.degree = 1}) :
-      ∃ o : Option k, Q.1.restrict k k⟮x⟯ = basePlace o := by
-    let P₀ : Place k (_root_.RatFunc k) := τ.symm (Q.1.restrict k k⟮x⟯)
+      ∃ o : Option k, Q.val.restrict k k⟮x⟯ = basePlace o := by
+    let P₀ : Place k (_root_.RatFunc k) := τ.symm (Q.val.restrict k k⟮x⟯)
     have hP₀ : P₀.degree = 1 := by
       have h1 := Place.degree_equivOfRingEquiv (RingEquiv.refl k) e.toRingEquiv hc P₀
-      have hτP₀ : τ P₀ = Q.1.restrict k k⟮x⟯ := τ.apply_symm_apply _
+      have hτP₀ : τ P₀ = Q.val.restrict k k⟮x⟯ := τ.apply_symm_apply _
       rw [hτP₀, hdeg_rest Q] at h1
       exact h1.symm
     refine ⟨(Place.ratFuncDegreeOneEquiv k).symm ⟨P₀, hP₀⟩, ?_⟩
@@ -499,18 +502,18 @@ private lemma finite_and_natCard_place_degree_eq_one_le_finrank [Finite k]
   let fiber (o : Option k) :=
     {Q : Place k F // Q.restrict k k⟮x⟯ = basePlace o ∧ Q.degree = 1}
   let partEquiv : (Σ o : Option k, fiber o) ≃ {P : Place k F // P.degree = 1} :=
-    Equiv.ofBijective (fun p ↦ ⟨p.2.1, p.2.2.2⟩)
+    Equiv.ofBijective (fun p ↦ ⟨p.2.val, p.2.property.2⟩)
       ⟨fun ⟨o₁, Q₁⟩ ⟨o₂, Q₂⟩ h ↦ by
-          have hQ : Q₁.1 = Q₂.1 := congrArg Subtype.val h
-          have ho : o₁ = o₂ := hbase_inj (by rw [← Q₁.2.1, ← Q₂.2.1, hQ])
+          have hQ : Q₁.val = Q₂.val := congrArg Subtype.val h
+          have ho : o₁ = o₂ := hbase_inj (by rw [← Q₁.property.1, ← Q₂.property.1, hQ])
           subst ho
           exact congrArg (Sigma.mk o₁) (Subtype.ext hQ),
         fun Q ↦ by
           obtain ⟨o, ho⟩ := hbase_surj Q
-          exact ⟨⟨o, ⟨Q.1, ho, Q.2⟩⟩, rfl⟩⟩
+          exact ⟨⟨o, ⟨Q.val, ho, Q.property⟩⟩, rfl⟩⟩
   have hinj_fib (o : Option k) :
       Function.Injective (fun Q : fiber o ↦
-        (⟨Q.1, Q.2.1⟩ : {Q : Place k F // Q.restrict k k⟮x⟯ = basePlace o})) := by
+        (⟨Q.val, Q.property.1⟩ : {Q : Place k F // Q.restrict k k⟮x⟯ = basePlace o})) := by
     rintro ⟨Q₁, _⟩ ⟨Q₂, _⟩ h
     exact Subtype.ext (Subtype.mk.inj h)
   have _ (o : Option k) : Finite (fiber o) := Finite.of_injective _ (hinj_fib o)
@@ -535,21 +538,13 @@ private lemma finite_and_natCard_place_degree_eq_one_le_finrank [Finite k]
     _ = (Nat.card k + 1) * Module.finrank k⟮x⟯ F := by
         rw [Fintype.card_option, Nat.card_eq_fintype_card]
 
-/-- Over a finite constant field `k`, every algebraic function field `F / k` has only finitely
-many rational places (`P.degree = 1`). -/
-theorem finite_setOf_place_degree_eq_one [Finite k] (hF : IsFunctionField k F) :
-    {P : Place k F | P.degree = 1}.Finite := by
-  obtain ⟨x, hx⟩ := hF.exists_transcendental
-  exact Set.finite_coe_iff.mp
-    (finite_and_natCard_place_degree_eq_one_le_finrank hF hx).1
-
 /-- **Rational-place gonality bound over a finite field**: over a finite constant field `k`, the
 number of rational places of an algebraic function field `F / k` is at most
 `(Nat.card k + 1) * gonality k F`. -/
 theorem natCard_place_degree_eq_one_le_card_add_one_mul_gonality [Finite k]
     (hF : IsFunctionField k F) :
     Nat.card {P : Place k F // P.degree = 1} ≤ (Nat.card k + 1) * gonality k F := by
-  obtain ⟨x, hx, -, hrank⟩ := exists_transcendental_finrank_eq_gonality hF
+  obtain ⟨x, hx, hrank⟩ := exists_finrank_adjoin_eq_gonality hF
   simpa only [hrank] using
     (finite_and_natCard_place_degree_eq_one_le_finrank hF hx).2
 
@@ -616,7 +611,7 @@ example : higherGonality (ZMod 2) (_root_.RatFunc (ZMod 2)) 2 = 2 :=
   higherGonality_ratFunc (ZMod 2) 2
 
 example : {P : Place (ZMod 2) (_root_.RatFunc (ZMod 2)) | P.degree = 1}.Finite :=
-  finite_setOf_place_degree_eq_one (IsFunctionField.ratFunc (ZMod 2))
+  Place.finite_setOf_degree_eq (IsFunctionField.ratFunc (ZMod 2)) 1
 
 end Examples
 

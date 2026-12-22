@@ -247,9 +247,9 @@ variable (k G) in
 noncomputable def repRingSplitAugEquiv : repRing k G ≃+ ℤ × repRingAugIdeal k G where
   toFun x := (repRingRank k G x, ⟨x - (repRingRank k G x : repRing k G), by
     rw [mem_repRingAugIdeal_iff]; simp⟩)
-  invFun p := (p.1 : repRing k G) + p.2.1
+  invFun p := (p.1 : repRing k G) + p.2.val
   left_inv x := by simp
-  right_inv p := by ext <;> simp [mem_repRingAugIdeal_iff.mp p.2.2]
+  right_inv p := by ext <;> simp [mem_repRingAugIdeal_iff.mp p.2.property]
   map_add' x y := by
     ext
     · simp
@@ -263,7 +263,7 @@ $x \mapsto (\varepsilon(x), x - \varepsilon(x))$. -/
 
 /-- Inverse action of `repRingSplitAugEquiv` sending $(n, y) \mapsto n + y$. -/
 @[simp, grind =] theorem repRingSplitAugEquiv_symm_apply (p : ℤ × repRingAugIdeal k G) :
-    (repRingSplitAugEquiv k G).symm p = (p.1 : repRing k G) + p.2.1 := (rfl)
+    (repRingSplitAugEquiv k G).symm p = (p.1 : repRing k G) + p.2.val := (rfl)
 
 /-- Evaluating $\chi_{k, G}(x)$ at $1 \in G$ recovers $(\varepsilon_{k, G}(x) : k)$. -/
 @[simp, grind =] theorem repRingCharacter_apply_one (x : repRing k G) :

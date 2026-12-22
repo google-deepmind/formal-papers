@@ -26,6 +26,11 @@ Moran--Hutchinson equation, and concrete positive and zero dimension witnesses o
   `SymbolicDynamics.FullShift.dimH_image_eq_weightedSubshiftDim_of_biLipschitz`: exact Hausdorff
   dimension formula in `PiNat.weightedSymMetricSpace r hr0 hr1`, bi-Lipschitz transfer, full-shift
   Moran--Hutchinson formulas, and binary witnesses.
+
+## References
+
+* Jian Lu, Wolfgang Steiner, Yuru Zou, *Hausdorff dimension of double base expansions and binary
+  shifts with a hole*, arXiv:2509.04227 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,7 +85,7 @@ theorem weightedPrefixSum_def (r : A → ℝ) (X : Set (ℕ → A)) (s : ℝ) (n
 private lemma weightedPrefixSum_eq_sum_subtype (r : A → ℝ) (X : Set (ℕ → A)) (s : ℝ) (n : ℕ) :
     weightedPrefixSum r X s n = by
       classical
-      exact ∑ w : prefixBlocks X n, PiNat.wordWeight r (List.ofFn w.1) ^ s := by
+      exact ∑ w : prefixBlocks X n, PiNat.wordWeight r (List.ofFn w.val) ^ s := by
   classical
   rw [weightedPrefixSum_def]
   exact Finset.sum_subtype (Finset.univ.filter (· ∈ prefixBlocks X n)) (fun _ ↦ by simp)
@@ -146,7 +151,7 @@ theorem weightedPrefixSum_pos {r : A → ℝ} (hr0 : ∀ a, 0 < r a) {X : Set (�
   have ⟨x, hx⟩ := hX
   rw [weightedPrefixSum_def]
   refine Finset.sum_pos (fun w _ ↦ Real.rpow_pos_of_pos (PiNat.wordWeight_pos hr0 _) s) ?_
-  exact ⟨fun i ↦ x i.1, Finset.mem_filter.mpr
+  exact ⟨fun i ↦ x i.val, Finset.mem_filter.mpr
     ⟨Finset.mem_univ _, mem_prefixBlocks_iff.mpr ⟨x, hx, rfl⟩⟩⟩
 
 /-- For strictly positive weights `0 < r a`, `weightedPrefixSum r X s n = 0` iff `X = ∅`. -/
@@ -192,7 +197,7 @@ theorem weightedPrefixSum_succ_le_sum_mul {r : A → ℝ} (hr0 : ∀ a, 0 ≤ r 
       (by simpa [emb] using congrFun h (Fin.last n))
   have hsub : Sₙ₁ ⊆ (Sₙ ×ˢ (Finset.univ : Finset A)).image emb := fun u hu ↦ by
     rcases mem_prefixBlocks_iff.mp (Finset.mem_filter.mp hu).2 with ⟨x, hx, rfl⟩
-    refine Finset.mem_image.mpr ⟨(fun i ↦ x i.1, x n), Finset.mem_product.mpr
+    refine Finset.mem_image.mpr ⟨(fun i ↦ x i.val, x n), Finset.mem_product.mpr
       ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, mem_prefixBlocks_iff.mpr ⟨x, hx, rfl⟩⟩,
         Finset.mem_univ _⟩, ?_⟩
     ext j; rcases Fin.eq_castSucc_or_eq_last j with ⟨i, rfl⟩ | rfl <;> simp [emb]
@@ -223,21 +228,21 @@ theorem rpow_inf_mul_weightedPrefixSum_le_succ [Nonempty A] {r : A → ℝ} (hr0
   have hrmin0 : 0 ≤ rmin := le_of_lt ((Finset.lt_inf'_iff _).mpr fun a _ ↦ hr0 a)
   let Sₙ := Finset.univ.filter (· ∈ prefixBlocks X n)
   let Sₙ₁ := Finset.univ.filter (· ∈ prefixBlocks X (n + 1))
-  choose xw hxw using fun w : Sₙ ↦ mem_prefixBlocks_iff.mp (Finset.mem_filter.mp w.2).2
-  let extW : Sₙ → Fin (n + 1) → A := fun w j ↦ xw w j.1
+  choose xw hxw using fun w : Sₙ ↦ mem_prefixBlocks_iff.mp (Finset.mem_filter.mp w.property).2
+  let extW : Sₙ → Fin (n + 1) → A := fun w j ↦ xw w j.val
   have hext_mem : ∀ w : Sₙ, extW w ∈ Sₙ₁ := fun w ↦
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, mem_prefixBlocks_iff.mpr ⟨xw w, (hxw w).1, rfl⟩⟩
   have hext_inj : Function.Injective extW := fun w₁ w₂ h ↦ Subtype.ext <| by
     rw [← (hxw w₁).2, ← (hxw w₂).2]; exact funext fun i ↦ congrFun h i.castSucc
   rw [weightedPrefixSum_def, weightedPrefixSum_def, Finset.mul_sum, ← Finset.sum_attach Sₙ]
   calc
-    (∑ w ∈ Sₙ.attach, rmin ^ s * PiNat.wordWeight r (List.ofFn w.1) ^ s)
+    (∑ w ∈ Sₙ.attach, rmin ^ s * PiNat.wordWeight r (List.ofFn w.val) ^ s)
         ≤ ∑ w ∈ Sₙ.attach, PiNat.wordWeight r (List.ofFn (extW w)) ^ s := by
       refine Finset.sum_le_sum fun w _ ↦ ?_
-      have hprod : (∏ i : Fin n, r (extW w i.castSucc) ^ s) = ∏ i : Fin n, r (w.1 i) ^ s :=
+      have hprod : (∏ i : Fin n, r (extW w i.castSucc) ^ s) = ∏ i : Fin n, r (w.val i) ^ s :=
         Finset.prod_congr rfl fun i _ ↦ by dsimp [extW]; rw [congrFun (hxw w).2 i]
       rw [wordWeight_ofFn_rpow_eq_prod (fun a ↦ (hr0 a).le) s (extW w), Fin.prod_univ_castSucc,
-        hprod, ← wordWeight_ofFn_rpow_eq_prod (fun a ↦ (hr0 a).le) s w.1, mul_comm (rmin ^ s)]
+        hprod, ← wordWeight_ofFn_rpow_eq_prod (fun a ↦ (hr0 a).le) s w.val, mul_comm (rmin ^ s)]
       exact mul_le_mul_of_nonneg_left
         (Real.rpow_le_rpow hrmin0 (Finset.inf'_le r (Finset.mem_univ _)) hs)
         (Real.rpow_nonneg (PiNat.wordWeight_nonneg (fun a ↦ (hr0 a).le) _) s)
@@ -822,10 +827,10 @@ private lemma exists_finite_wordCylinder_cover_lt_one
     (hr0 (Classical.arbitrary A)).trans_le (Finset.le_sup' r (Finset.mem_univ _))
   have hrmax1 : rmax < 1 := (Finset.sup'_lt_iff _).mpr fun a _ ↦ hr1 a
   let I := {i : ℕ // (t i).Nonempty}
-  have hcyl : ∀ i : I, ∃ w : List A, 1 ≤ w.length ∧ t i.1 ⊆ PiNat.wordCylinder w ∧
+  have hcyl : ∀ i : I, ∃ w : List A, 1 ≤ w.length ∧ t i.val ⊆ PiNat.wordCylinder w ∧
       ENNReal.ofReal (PiNat.wordWeight r w ^ α) ≤
-        (⨆ _ : (t i.1).Nonempty, Metric.ediam (t i.1) ^ α) +
-          ENNReal.ofReal ((1 / 4 : ℝ) * (1 / 2 : ℝ) ^ i.1) := by
+        (⨆ _ : (t i.val).Nonempty, Metric.ediam (t i.val) ^ α) +
+          ENNReal.ofReal ((1 / 4 : ℝ) * (1 / 2 : ℝ) ^ i.val) := by
     intro ⟨i, x, hx⟩
     by_cases hd0 : Metric.ediam (t i) = 0
     · have hsing : t i ⊆ {x} := fun y hy ↦
@@ -833,7 +838,7 @@ private lemma exists_finite_wordCylinder_cover_lt_one
       have hrα1 : rmax ^ α < 1 := Real.rpow_lt_one hrmax0.le hrmax1 hα
       obtain ⟨m, hm⟩ := exists_pow_lt_of_lt_one (by positivity : (0 : ℝ) < (1 / 4) * (1 / 2) ^ i)
         hrα1
-      let w : List A := List.ofFn (fun j : Fin (m + 1) ↦ x j.1)
+      let w : List A := List.ofFn (fun j : Fin (m + 1) ↦ x j.val)
       refine ⟨w, by simp [w], hsing.trans (singleton_subset_iff.mpr
         (PiNat.mem_wordCylinder_iff.mpr fun j _ ↦ by simp only [w, List.getElem_ofFn])), ?_⟩
       have h1 : PiNat.wordWeight r w ≤ rmax ^ (m + 1) := by
@@ -858,7 +863,7 @@ private lemma exists_finite_wordCylinder_cover_lt_one
         rwa [ENNReal.toReal_ofReal (by norm_num)] at h
       obtain ⟨k, hball, hw_le, _⟩ :=
         PiNat.exists_wordCylinder_eq_closedBall_weightedSym hr0 hr1 x hρ0
-      let w : List A := List.ofFn (fun j : Fin k ↦ x j.1)
+      let w : List A := List.ofFn (fun j : Fin k ↦ x j.val)
       have hk1 : 1 ≤ w.length := by
         by_contra hk0
         have hw_nil : w = [] := List.eq_nil_iff_length_eq_zero.mpr (by omega)
@@ -890,12 +895,12 @@ private lemma exists_finite_wordCylinder_cover_lt_one
     exact mem_biUnion (Finset.mem_image_of_mem w hiJ) hxi
   · have hsum_enn : ENNReal.ofReal (∑ v ∈ F, PiNat.wordWeight r v ^ α) < 1 := by
       let J_nat : Finset ℕ := J.image Subtype.val
-      have hterm1 : (∑ i ∈ J, ⨆ _ : (t i.1).Nonempty, Metric.ediam (t i.1) ^ α) <
+      have hterm1 : (∑ i ∈ J, ⨆ _ : (t i.val).Nonempty, Metric.ediam (t i.val) ^ α) <
           ENNReal.ofReal (1 / 4) := by
         rw [← Finset.sum_image (f := fun n : ℕ ↦ ⨆ _ : (t n).Nonempty, Metric.ediam (t n) ^ α)
           fun _ _ _ _ h ↦ Subtype.ext h]
         exact (sum_le_tsum J_nat).trans_lt ht_sum
-      have hterm2 : (∑ i ∈ J, ENNReal.ofReal ((1 / 4 : ℝ) * (1 / 2 : ℝ) ^ i.1)) ≤
+      have hterm2 : (∑ i ∈ J, ENNReal.ofReal ((1 / 4 : ℝ) * (1 / 2 : ℝ) ^ i.val)) ≤
           ENNReal.ofReal (1 / 2) := by
         rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
         refine ENNReal.ofReal_le_ofReal ?_
@@ -909,8 +914,8 @@ private lemma exists_finite_wordCylinder_cover_lt_one
             Real.rpow_nonneg (PiNat.wordWeight_nonneg (fun a ↦ (hr0 a).le) _) α]
           exact ENNReal.ofReal_le_ofReal (Finset.sum_image_le_of_nonneg fun _ _ ↦
             Real.rpow_nonneg (PiNat.wordWeight_nonneg (fun a ↦ (hr0 a).le) _) α)
-        _ ≤ (∑ i ∈ J, ⨆ _ : (t i.1).Nonempty, Metric.ediam (t i.1) ^ α) +
-              ∑ i ∈ J, ENNReal.ofReal ((1 / 4 : ℝ) * (1 / 2 : ℝ) ^ i.1) := by
+        _ ≤ (∑ i ∈ J, ⨆ _ : (t i.val).Nonempty, Metric.ediam (t i.val) ^ α) +
+              ∑ i ∈ J, ENNReal.ofReal ((1 / 4 : ℝ) * (1 / 2 : ℝ) ^ i.val) := by
           rw [← Finset.sum_add_distrib]; exact Finset.sum_le_sum fun i _ ↦ hw_bound i
         _ < ENNReal.ofReal (1 / 4) + ENNReal.ofReal (1 / 2) :=
           ENNReal.add_lt_add_of_lt_of_le
@@ -926,13 +931,13 @@ private lemma exists_finite_wordCylinder_cover_lt_one
 private def concatTupleWords {A : Type*} {F : Finset (List A)} :
     ∀ k : ℕ, (Fin k → F) → List A
   | 0, _ => []
-  | k + 1, t => (t 0).1 ++ concatTupleWords k (fun j ↦ t j.succ)
+  | k + 1, t => (t 0).val ++ concatTupleWords k (fun j ↦ t j.succ)
 
 private lemma wordWeight_concatTupleWords_rpow {A : Type*} {r : A → ℝ} (hr0 : ∀ a, 0 ≤ r a)
     {F : Finset (List A)} (α : ℝ) :
     ∀ (k : ℕ) (t : Fin k → F),
       PiNat.wordWeight r (concatTupleWords k t) ^ α =
-        ∏ j : Fin k, PiNat.wordWeight r (t j).1 ^ α
+        ∏ j : Fin k, PiNat.wordWeight r (t j).val ^ α
   | 0, _ => by simp [concatTupleWords]
   | k + 1, t => by
     simp only [concatTupleWords, PiNat.wordWeight_append,
@@ -941,9 +946,9 @@ private lemma wordWeight_concatTupleWords_rpow {A : Type*} {r : A → ℝ} (hr0 
 
 private lemma concatTupleWords_snoc {A : Type*} {F : Finset (List A)} :
     ∀ (k : ℕ) (t : Fin k → F) (v : F),
-      concatTupleWords (k + 1) (Fin.snoc (α := fun _ ↦ F) t v) = concatTupleWords k t ++ v.1
+      concatTupleWords (k + 1) (Fin.snoc (α := fun _ ↦ F) t v) = concatTupleWords k t ++ v.val
   | 0, t, v => by
-    change (Fin.snoc (α := fun _ ↦ F) t v (Fin.last 0)).1 ++ [] = [] ++ v.1
+    change (Fin.snoc (α := fun _ ↦ F) t v (Fin.last 0)).val ++ [] = [] ++ v.val
     rw [Fin.snoc_last]; simp
   | k + 1, t, v => by
     have hsucc : (fun j : Fin (k + 1) ↦ Fin.snoc (α := fun _ ↦ F) t v j.succ) =
@@ -951,9 +956,9 @@ private lemma concatTupleWords_snoc {A : Type*} {F : Finset (List A)} :
       ext j; rcases Fin.eq_castSucc_or_eq_last j with ⟨i, rfl⟩ | rfl
       · rw [Fin.succ_castSucc, Fin.snoc_castSucc, Fin.snoc_castSucc]
       · rw [Fin.succ_last, Fin.snoc_last, Fin.snoc_last]
-    change (Fin.snoc (α := fun _ ↦ F) t v ((0 : Fin (k + 1)).castSucc)).1 ++
+    change (Fin.snoc (α := fun _ ↦ F) t v ((0 : Fin (k + 1)).castSucc)).val ++
       concatTupleWords (k + 1) (fun j ↦ Fin.snoc (α := fun _ ↦ F) t v j.succ) =
-      ((t 0).1 ++ concatTupleWords k (fun j ↦ t j.succ)) ++ v.1
+      ((t 0).val ++ concatTupleWords k (fun j ↦ t j.succ)) ++ v.val
     rw [Fin.snoc_castSucc, hsucc, concatTupleWords_snoc k, List.append_assoc]
 
 private lemma length_concatTupleWords_bounds {A : Type*} {F : Finset (List A)} {M : ℕ}
@@ -963,8 +968,8 @@ private lemma length_concatTupleWords_bounds {A : Type*} {F : Finset (List A)} {
   | 0, _ => by simp [concatTupleWords]
   | k + 1, t => by
     simp only [concatTupleWords, List.length_append, Nat.succ_mul]
-    have h0a := hlen1 (t 0).1 (t 0).2
-    have h0b := hlenM (t 0).1 (t 0).2
+    have h0a := hlen1 (t 0).val (t 0).property
+    have h0b := hlenM (t 0).val (t 0).property
     obtain ⟨h1, h2⟩ := length_concatTupleWords_bounds hlen1 hlenM k (fun j ↦ t j.succ)
     exact ⟨by omega, by omega⟩
 
@@ -993,16 +998,16 @@ private lemma weightedPrefixSum_le_of_wordCylinder_cover
   let C₀ : ℝ := (rmin ^ M)⁻¹ ^ α
   have hC₀_pos : 0 < C₀ := Real.rpow_pos_of_pos (inv_pos.mpr (pow_pos hrmin0 M)) α
   let C : ℝ := C₀ * (1 - θ)⁻¹
-  have hcov_sub : ∀ y : X, ∃ v : F, y.1 ∈ PiNat.wordCylinder v.1 := fun y ↦ by
-    rcases mem_iUnion₂.mp (hF_cov y.2) with ⟨v, hvF, hyv⟩; exact ⟨⟨v, hvF⟩, hyv⟩
+  have hcov_sub : ∀ y : X, ∃ v : F, y.val ∈ PiNat.wordCylinder v.val := fun y ↦ by
+    rcases mem_iUnion₂.mp (hF_cov y.property) with ⟨v, hvF, hyv⟩; exact ⟨⟨v, hvF⟩, hyv⟩
   choose peelWord hpeelWord using hcov_sub
   let peelNext : X → X := fun y ↦
-    ⟨shift (peelWord y).1.length y.1, mapsTo_shift_of_mapsTo_one hinv _ y.2⟩
-  have hpeel_eq : ∀ y : X, PiNat.prependWord (peelWord y).1 (peelNext y).1 = y.1 := fun y ↦
+    ⟨shift (peelWord y).val.length y.val, mapsTo_shift_of_mapsTo_one hinv _ y.property⟩
+  have hpeel_eq : ∀ y : X, PiNat.prependWord (peelWord y).val (peelNext y).val = y.val := fun y ↦
     PiNat.prependWord_eq_self (PiNat.mem_wordCylinder_iff.mp (hpeelWord y))
-  let wordSeq : X → (k : ℕ) → (Fin k → F) := fun y k j ↦ peelWord (peelNext^[j.1] y)
+  let wordSeq : X → (k : ℕ) → (Fin k → F) := fun y k j ↦ peelWord (peelNext^[j.val] y)
   have hiter_eq : ∀ (k : ℕ) (y : X),
-      PiNat.prependWord (concatTupleWords k (wordSeq y k)) (peelNext^[k] y).1 = y.1 := by
+      PiNat.prependWord (concatTupleWords k (wordSeq y k)) (peelNext^[k] y).val = y.val := by
     intro k; induction k with
     | zero => intro y; simp [concatTupleWords]
     | succ k ih =>
@@ -1010,17 +1015,17 @@ private lemma weightedPrefixSum_le_of_wordCylinder_cover
       have hshift_seq : (fun j : Fin k ↦ wordSeq y (k + 1) j.succ) = wordSeq (peelNext y) k := by
         ext j; simp [wordSeq, Function.iterate_succ_apply]
       calc
-        PiNat.prependWord (concatTupleWords (k + 1) (wordSeq y (k + 1))) (peelNext^[k + 1] y).1
-            = PiNat.prependWord (peelWord y).1
+        PiNat.prependWord (concatTupleWords (k + 1) (wordSeq y (k + 1))) (peelNext^[k + 1] y).val
+            = PiNat.prependWord (peelWord y).val
                 (PiNat.prependWord (concatTupleWords k (wordSeq (peelNext y) k))
-                  (peelNext^[k] (peelNext y)).1) := by
+                  (peelNext^[k] (peelNext y)).val) := by
           simp only [concatTupleWords, hshift_seq, PiNat.prependWord_append,
             Function.iterate_succ_apply]; rfl
-        _ = PiNat.prependWord (peelWord y).1 (peelNext y).1 := by rw [ih (peelNext y)]
-        _ = y.1 := hpeel_eq y
+        _ = PiNat.prependWord (peelWord y).val (peelNext y).val := by rw [ih (peelNext y)]
+        _ = y.val := hpeel_eq y
   refine ⟨M, C, θ, hM_ge, mul_pos hC₀_pos (inv_pos.mpr (sub_pos.mpr hF_sum)), hθ0, hF_sum,
     fun n hn ↦ ?_⟩
-  choose x_of hx_of using fun u : prefixBlocks X n ↦ mem_prefixBlocks_iff.mp u.2
+  choose x_of hx_of using fun u : prefixBlocks X n ↦ mem_prefixBlocks_iff.mp u.property
   let y_of : prefixBlocks X n → X := fun u ↦ ⟨x_of u, (hx_of u).1⟩
   have hex_k : ∀ u : prefixBlocks X n,
       ∃ k : ℕ, n ≤ (concatTupleWords k (wordSeq (y_of u) k)).length := fun u ↦
@@ -1057,75 +1062,75 @@ private lemma weightedPrefixSum_le_of_wordCylinder_cover
       ext j; rcases Fin.eq_castSucc_or_eq_last j with ⟨i, rfl⟩ | rfl <;> simp [wordSeq]
     have hcongr : concatTupleWords (k_of u) (wordSeq (y_of u) (k_of u)) =
         concatTupleWords (km + 1) (wordSeq (y_of u) (km + 1)) := by rw [hk_eq]
-    have hv_le := hF_leM _ (peelWord (peelNext^[km] (y_of u))).2
+    have hv_le := hF_leM _ (peelWord (peelNext^[km] (y_of u))).property
     rw [hcongr, hsnoc, concatTupleWords_snoc, List.length_append]; omega
   let Idx := {k : ℕ // k ∈ Finset.Icc (n / M) n}
-  let Tgt := Σ k : Idx, (Fin k.1 → F)
+  let Tgt := Σ k : Idx, (Fin k.val → F)
   let code : prefixBlocks X n → Tgt := fun u ↦
     ⟨⟨k_of u, Finset.mem_Icc.mpr ⟨hk_div u, hk_le_n u⟩⟩, wordSeq (y_of u) (k_of u)⟩
   have hu_eq_take : ∀ u : prefixBlocks X n,
-      List.ofFn u.1 = (concatTupleWords (k_of u) (wordSeq (y_of u) (k_of u))).take n := fun u ↦ by
+      List.ofFn u.val = (concatTupleWords (k_of u) (wordSeq (y_of u) (k_of u))).take n := fun u ↦ by
     set W := concatTupleWords (k_of u) (wordSeq (y_of u) (k_of u))
     have hW_len : n ≤ W.length := hk_spec u
-    have hy_mem : (y_of u).1 ∈ PiNat.wordCylinder W := by
+    have hy_mem : (y_of u).val ∈ PiNat.wordCylinder W := by
       rw [← hiter_eq (k_of u) (y_of u)]; exact PiNat.prependWord_mem_wordCylinder W _
     refine List.ext_getElem (by rw [List.length_ofFn, List.length_take, Nat.min_eq_left hW_len])
       fun i hi1 _ ↦ ?_
     simp only [List.getElem_ofFn, List.getElem_take]
     have hi_n : i < n := by simpa using hi1
-    have hux : u.1 ⟨i, hi_n⟩ = (y_of u).1 i := (congrFun (hx_of u).2 ⟨i, hi_n⟩).symm
+    have hux : u.val ⟨i, hi_n⟩ = (y_of u).val i := (congrFun (hx_of u).2 ⟨i, hi_n⟩).symm
     rw [hux, PiNat.mem_wordCylinder_iff.mp hy_mem i (lt_of_lt_of_le hi_n hW_len)]
   have hcode_inj : Function.Injective code := fun u₁ u₂ h ↦ by
-    have hW_eq : concatTupleWords (code u₁).1.1 (code u₁).2 =
-        concatTupleWords (code u₂).1.1 (code u₂).2 := by rw [h]
-    have hlist : List.ofFn u₁.1 = List.ofFn u₂.1 := by rw [hu_eq_take u₁, hu_eq_take u₂, hW_eq]
-    exact Subtype.ext (funext fun i ↦ by simpa using congrArg (fun l : List A ↦ l[i.1]?) hlist)
+    have hW_eq : concatTupleWords (code u₁).1.val (code u₁).2 =
+        concatTupleWords (code u₂).1.val (code u₂).2 := by rw [h]
+    have hlist : List.ofFn u₁.val = List.ofFn u₂.val := by rw [hu_eq_take u₁, hu_eq_take u₂, hW_eq]
+    exact Subtype.ext (funext fun i ↦ by simpa using congrArg (fun l : List A ↦ l[i.val]?) hlist)
   have hweight_le : ∀ u : prefixBlocks X n,
-      PiNat.wordWeight r (List.ofFn u.1) ^ α ≤
-        C₀ * ∏ j : Fin (code u).1.1, PiNat.wordWeight r ((code u).2 j).1 ^ α := fun u ↦ by
+      PiNat.wordWeight r (List.ofFn u.val) ^ α ≤
+        C₀ * ∏ j : Fin (code u).1.val, PiNat.wordWeight r ((code u).2 j).val ^ α := fun u ↦ by
     set W := concatTupleWords (k_of u) (wordSeq (y_of u) (k_of u))
-    have hsplit : W = List.ofFn u.1 ++ W.drop n := by rw [hu_eq_take u, List.take_append_drop]
+    have hsplit : W = List.ofFn u.val ++ W.drop n := by rw [hu_eq_take u, List.take_append_drop]
     have hdrop_len : (W.drop n).length ≤ M := by
       have h1 : W.length ≤ n + M := hlen_lt u
       rw [List.length_drop]; omega
     have hdrop_ge : rmin ^ M ≤ PiNat.wordWeight r (W.drop n) :=
       (pow_le_pow_of_le_one hrmin0.le hrmin1.le hdrop_len).trans
         (PiNat.pow_inf_le_wordWeight (fun a ↦ (hr0 a).le) (W.drop n))
-    have hw_le : PiNat.wordWeight r (List.ofFn u.1) ≤ (rmin ^ M)⁻¹ * PiNat.wordWeight r W := by
+    have hw_le : PiNat.wordWeight r (List.ofFn u.val) ≤ (rmin ^ M)⁻¹ * PiNat.wordWeight r W := by
       refine (le_inv_mul_iff₀' (pow_pos hrmin0 M)).mpr ?_
       calc
-        PiNat.wordWeight r (List.ofFn u.1) * rmin ^ M
-            ≤ PiNat.wordWeight r (List.ofFn u.1) * PiNat.wordWeight r (W.drop n) :=
+        PiNat.wordWeight r (List.ofFn u.val) * rmin ^ M
+            ≤ PiNat.wordWeight r (List.ofFn u.val) * PiNat.wordWeight r (W.drop n) :=
           mul_le_mul_of_nonneg_left hdrop_ge (PiNat.wordWeight_nonneg (fun a ↦ (hr0 a).le) _)
         _ = PiNat.wordWeight r W := by conv_rhs => rw [hsplit, PiNat.wordWeight_append]
     calc
-      PiNat.wordWeight r (List.ofFn u.1) ^ α ≤ ((rmin ^ M)⁻¹ * PiNat.wordWeight r W) ^ α :=
+      PiNat.wordWeight r (List.ofFn u.val) ^ α ≤ ((rmin ^ M)⁻¹ * PiNat.wordWeight r W) ^ α :=
         Real.rpow_le_rpow (PiNat.wordWeight_nonneg (fun a ↦ (hr0 a).le) _) hw_le hα.le
       _ = C₀ * PiNat.wordWeight r W ^ α :=
         Real.mul_rpow (inv_nonneg.mpr (pow_nonneg hrmin0.le M))
           (PiNat.wordWeight_nonneg (fun a ↦ (hr0 a).le) W)
-      _ = C₀ * ∏ j : Fin (code u).1.1, PiNat.wordWeight r ((code u).2 j).1 ^ α := by
+      _ = C₀ * ∏ j : Fin (code u).1.val, PiNat.wordWeight r ((code u).2 j).val ^ α := by
         rw [wordWeight_concatTupleWords_rpow (fun a ↦ (hr0 a).le) α]
   rw [weightedPrefixSum_eq_sum_subtype]
   calc
-    (∑ u : prefixBlocks X n, PiNat.wordWeight r (List.ofFn u.1) ^ α)
+    (∑ u : prefixBlocks X n, PiNat.wordWeight r (List.ofFn u.val) ^ α)
         ≤ ∑ u : prefixBlocks X n,
-            C₀ * ∏ j : Fin (code u).1.1, PiNat.wordWeight r ((code u).2 j).1 ^ α :=
+            C₀ * ∏ j : Fin (code u).1.val, PiNat.wordWeight r ((code u).2 j).val ^ α :=
       Finset.sum_le_sum fun u _ ↦ hweight_le u
     _ = C₀ * ∑ z ∈ Finset.univ.image code,
-          ∏ j : Fin z.1.1, PiNat.wordWeight r (z.2 j).1 ^ α := by
+          ∏ j : Fin z.1.val, PiNat.wordWeight r (z.2 j).val ^ α := by
       rw [← Finset.mul_sum, ← Finset.sum_image
-        (f := fun z : Tgt ↦ ∏ j : Fin z.1.1, PiNat.wordWeight r (z.2 j).1 ^ α)
+        (f := fun z : Tgt ↦ ∏ j : Fin z.1.val, PiNat.wordWeight r (z.2 j).val ^ α)
         fun _ _ _ _ h ↦ hcode_inj h]
-    _ ≤ C₀ * ∑ z : Tgt, ∏ j : Fin z.1.1, PiNat.wordWeight r (z.2 j).1 ^ α :=
+    _ ≤ C₀ * ∑ z : Tgt, ∏ j : Fin z.1.val, PiNat.wordWeight r (z.2 j).val ^ α :=
       mul_le_mul_of_nonneg_left
         (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun z _ _ ↦
           Finset.prod_nonneg fun j _ ↦
             Real.rpow_nonneg (PiNat.wordWeight_nonneg (fun a ↦ (hr0 a).le) _) α) hC₀_pos.le
     _ = C₀ * ∑ k ∈ Finset.Icc (n / M) n, θ ^ k := by
       congr 1; rw [Fintype.sum_sigma]
-      simp_rw [sum_pi_prod_eq_pow (fun v : F ↦ PiNat.wordWeight r v.1 ^ α)]
-      have hθ_coe : (∑ v : F, PiNat.wordWeight r v.1 ^ α) = θ :=
+      simp_rw [sum_pi_prod_eq_pow (fun v : F ↦ PiNat.wordWeight r v.val ^ α)]
+      have hθ_coe : (∑ v : F, PiNat.wordWeight r v.val ^ α) = θ :=
         Finset.sum_coe_sort F (fun v ↦ PiNat.wordWeight r v ^ α)
       simp_rw [hθ_coe]
       exact Finset.sum_coe_sort (Finset.Icc (n / M) n) (fun k ↦ θ ^ k)
@@ -1159,7 +1164,7 @@ theorem dimH_weightedSym_eq_weightedSubshiftDim
       rw [weightedSubshiftPressure_of_nonempty hXne]
       have h1 : ∀ n : ℕ, wordComplexity X (n + 1) = 1 := fun n ↦ by
         have hu : Unique (prefixBlocks X (n + 1)) :=
-          ⟨⟨⟨fun i ↦ x₀ i.1, mem_prefixBlocks_iff.mpr ⟨x₀, hx₀, rfl⟩⟩⟩,
+          ⟨⟨⟨fun i ↦ x₀ i.val, mem_prefixBlocks_iff.mpr ⟨x₀, hx₀, rfl⟩⟩⟩,
             fun u ↦ Subtype.ext (funext fun _ ↦ Subsingleton.elim _ _)⟩
         rw [wordComplexity_def, Nat.card_unique]
       have himg : ((fun n : ℕ ↦
@@ -1193,21 +1198,21 @@ theorem dimH_weightedSym_eq_weightedSubshiftDim
       ENNReal.ofReal_zero ▸ (ENNReal.continuous_ofReal.tendsto 0).comp
         (tendsto_pow_atTop_nhds_zero_of_lt_one hrmax0.le hrmax1)
     have hdiam : ∀ (n : ℕ) (w : prefixBlocks X n),
-        Metric.ediam (PiNat.wordCylinder (List.ofFn w.1)) ≤ ENNReal.ofReal (rmax ^ n) :=
+        Metric.ediam (PiNat.wordCylinder (List.ofFn w.val)) ≤ ENNReal.ofReal (rmax ^ n) :=
       fun _ w ↦ by
         rw [PiNat.ediam_wordCylinder_weightedSym hr0 hr1]
         exact ENNReal.ofReal_le_ofReal
-          (by simpa using PiNat.wordWeight_le_pow_sup (fun a ↦ (hr0 a).le) (List.ofFn w.1))
-    have hcov : ∀ n : ℕ, X ⊆ ⋃ w : prefixBlocks X n, PiNat.wordCylinder (List.ofFn w.1) :=
-      fun n x hx ↦ mem_iUnion.mpr ⟨⟨fun i : Fin n ↦ x i.1, mem_prefixBlocks_iff.mpr ⟨x, hx, rfl⟩⟩,
+          (by simpa using PiNat.wordWeight_le_pow_sup (fun a ↦ (hr0 a).le) (List.ofFn w.val))
+    have hcov : ∀ n : ℕ, X ⊆ ⋃ w : prefixBlocks X n, PiNat.wordCylinder (List.ofFn w.val) :=
+      fun n x hx ↦ mem_iUnion.mpr ⟨⟨fun i : Fin n ↦ x i.val, mem_prefixBlocks_iff.mpr ⟨x, hx, rfl⟩⟩,
         PiNat.mem_wordCylinder_iff.mpr fun _ _ ↦ by simp only [List.getElem_ofFn]⟩
     have hH_le : μH[(t : ℝ)] X ≤ 1 := by
       have hle := Measure.hausdorffMeasure_le_liminf_sum (t : ℝ) X
         (fun n ↦ ENNReal.ofReal (rmax ^ n)) hr_tend
-        (fun n (w : prefixBlocks X n) ↦ PiNat.wordCylinder (List.ofFn w.1))
+        (fun n (w : prefixBlocks X n) ↦ PiNat.wordCylinder (List.ofFn w.val))
         (Eventually.of_forall hdiam) (Eventually.of_forall hcov)
       have hsum_eq : ∀ n : ℕ, (∑ w : prefixBlocks X n,
-          Metric.ediam (PiNat.wordCylinder (List.ofFn w.1)) ^ (t : ℝ)) =
+          Metric.ediam (PiNat.wordCylinder (List.ofFn w.val)) ^ (t : ℝ)) =
           ENNReal.ofReal (weightedPrefixSum r X (t : ℝ) n) := fun n ↦ by
         rw [weightedPrefixSum_eq_sum_subtype, ENNReal.ofReal_sum_of_nonneg fun w _ ↦
           Real.rpow_nonneg (PiNat.wordWeight_nonneg (fun a ↦ (hr0 a).le) _) _]

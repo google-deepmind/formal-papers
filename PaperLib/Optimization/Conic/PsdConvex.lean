@@ -17,6 +17,11 @@ import Mathlib.Analysis.LocallyConvex.Separation
 This module develops positive-semidefinite matrix convexity (`Matrix.IsPsdConvexOn`,
 `Matrix.IsPsdConcaveOn`) in the Loewner partial order, Schur-complement LMI equivalences, and
 semidefinite Karush–Kuhn–Tucker (KKT) optimality conditions under Slater's condition.
+
+## References
+
+* Brayan M. Shali, Henk J. van Waarde, *Kernel-based identification of nonlinear
+  port-Hamiltonian systems*, arXiv:2606.12163 (2026) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

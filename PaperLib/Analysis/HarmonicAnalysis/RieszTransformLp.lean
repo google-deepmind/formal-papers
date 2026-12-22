@@ -6,10 +6,9 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Fourier.RieszTransform.Basic
-import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.Lp.Duality
-import PaperLib.Analysis.PDE.LogarithmicLaplacian.RealMultiplier
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
 # Riesz Transforms on $L^p$ Spaces
@@ -17,18 +16,24 @@ import PaperLib.Analysis.PDE.LogarithmicLaplacian.RealMultiplier
 This module extends the directional Riesz transforms `TauCeti.rieszTransform` from $L^2(E, F)$ to
 $L^p(E, F)$ for all $1 < p < \infty$, where $E$ is a nontrivial finite-dimensional real inner
 product space and $F$ is a complex Hilbert space. Using the Mihlin--Hörmander $L^p$ bound from
-`TauCeti.Analysis.Fourier.RieszTransform.Basic` and density of $L^2 \cap L^p$ in $L^p$, we obtain
-a unique continuous $\mathbb{C}$-linear operator `MeasureTheory.rieszTransformLp` agreeing almost
-everywhere with the spectral $L^2$ Riesz transform on $L^2 \cap L^p$ and on Schwartz functions.
+`TauCeti.Analysis.Fourier.RieszTransform.Basic` and `LinearMap.strongTypeExtension` from
+`TauCeti.MeasureTheory.Function.Lp.Operator.Extension`, we obtain a unique continuous
+$\mathbb{C}$-linear operator `MeasureTheory.rieszTransformLp` agreeing almost everywhere with the
+spectral $L^2$ Riesz transform on $L^2 \cap L^p$ and on Schwartz functions.
 
 We also establish:
 * `MeasureTheory.conjugateMax`, the symmetric exponent quantity $\max(p, p / (p - 1))$ for $p > 1$;
 * $L^p$--$L^{p'}$ skew-adjointness of `MeasureTheory.rieszTransformLp`;
-* commutation of the scalar $L^2$ Riesz transform with complex conjugation via the Hermitian
-  symmetry of its Fourier symbol, yielding the real-valued $L^p$ Riesz transform
-  `MeasureTheory.rieszTransformRealLp` and its real skew-adjoint duality.
+* the real-valued $L^p$ Riesz transform `MeasureTheory.rieszTransformRealLp`, its compatibility
+  with `rieszTransformLp ℂ` via `TauCeti.star_rieszTransform_apply`, and its real skew-adjoint
+  duality.
 
 All results in this module are proved under standard Lean axioms.
+
+## References
+
+* M. A. Perelmuter, *A short note on Meyers' theorem*, arXiv:2608.07030 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -124,134 +129,13 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [Nontrivial E] [MeasurableSpace E] [BorelSpace E]
   [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
-/-- The $\mathbb{C}$-linear subspace $L^p \cap L^2$ inside $L^p(E, F)$. -/
-private def lpTwoSubmoduleComplex (p : ℝ≥0∞) :
-    Submodule ℂ (Lp F p (volume : Measure E)) where
-  carrier := {f | MemLp (f : E → F) 2 (volume : Measure E)}
-  zero_mem' := (MemLp.zero : MemLp (0 : E → F) 2 volume).ae_eq (Lp.coeFn_zero F p volume).symm
-  add_mem' hf hg := (hf.add hg).ae_eq (Lp.coeFn_add _ _).symm
-  smul_mem' c _ hf := (hf.const_smul c).ae_eq (Lp.coeFn_smul c _).symm
-
-/-- View an element of $L^p \cap L^2$ as an element of $L^2(E, F)$, $\mathbb{C}$-linearly. -/
-private def lpTwoSubmoduleComplexToL2 (p : ℝ≥0∞) :
-    lpTwoSubmoduleComplex (E := E) (F := F) p →ₗ[ℂ] Lp F 2 (volume : Measure E) where
-  toFun f := f.property.toLp (f.1 : E → F)
-  map_add' f g := by
-    apply Lp.ext
-    filter_upwards [(f + g).property.coeFn_toLp, f.property.coeFn_toLp, g.property.coeFn_toLp,
-      Lp.coeFn_add (f.1 : Lp F p volume) g.1,
-      Lp.coeFn_add (f.property.toLp (f.1 : E → F)) (g.property.toLp (g.1 : E → F))]
-      with x h₁ h₂ h₃ h₄ h₅
-    calc
-      _ = (f.1 : E → F) x + (g.1 : E → F) x := h₁.trans h₄
-      _ = (f.property.toLp (f.1 : E → F) : E → F) x +
-          (g.property.toLp (g.1 : E → F) : E → F) x := by rw [h₂, h₃]
-      _ = _ := h₅.symm
-  map_smul' c f := by
-    apply Lp.ext
-    filter_upwards [(c • f).property.coeFn_toLp, f.property.coeFn_toLp,
-      Lp.coeFn_smul c (f.1 : Lp F p volume),
-      Lp.coeFn_smul c (f.property.toLp (f.1 : E → F))] with x h₁ h₂ h₃ h₄
-    calc
-      _ = ((c • f).1 : E → F) x := h₁
-      _ = c • (f.1 : E → F) x := h₃
-      _ = c • (f.property.toLp (f.1 : E → F) : E → F) x := by rw [h₂]
-      _ = _ := h₄.symm
-
-omit [Nontrivial E] [CompleteSpace F] in
-private theorem lpTwoSubmoduleComplexToL2_ae (p : ℝ≥0∞)
-    (f : lpTwoSubmoduleComplex (E := E) (F := F) p) :
-    (lpTwoSubmoduleComplexToL2 p f : E → F) =ᵐ[volume] f.1 :=
-  f.property.coeFn_toLp
-
-private theorem memLp_rieszTransform_of_memLp {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞)
-    (v : E) (f : Lp F 2 (volume : Measure E)) (hf : MemLp f p volume) :
-    MemLp (TauCeti.rieszTransform F v f) p volume := by
-  obtain ⟨C, hC⟩ := TauCeti.exists_eLpNorm_rieszTransform_le (E := E) (F := F) hp hp_top
-  exact (hC v f).trans_lt (ENNReal.mul_lt_top (by finiteness) hf.eLpNorm_lt_top)
-
-/-- The Riesz transform restricted to the dense $\mathbb{C}$-subspace $L^p \cap L^2$. -/
-private def rieszTransformOnInter (v : E) (p : ℝ≥0∞) (hp : 1 < p) (hp_top : p ≠ ∞) :
-    lpTwoSubmoduleComplex (E := E) (F := F) p →ₗ[ℂ] Lp F p (volume : Measure E) where
-  toFun f :=
-    (memLp_rieszTransform_of_memLp hp hp_top v (lpTwoSubmoduleComplexToL2 p f)
-      ((Lp.memLp f.1).ae_eq (lpTwoSubmoduleComplexToL2_ae p f).symm)).toLp
-      (TauCeti.rieszTransform F v (lpTwoSubmoduleComplexToL2 p f))
-  map_add' f g := by
-    apply Lp.ext
-    have hfg := memLp_rieszTransform_of_memLp hp hp_top v (lpTwoSubmoduleComplexToL2 p (f + g))
-      ((Lp.memLp (f + g).1).ae_eq (lpTwoSubmoduleComplexToL2_ae p (f + g)).symm)
-    have hf := memLp_rieszTransform_of_memLp hp hp_top v (lpTwoSubmoduleComplexToL2 p f)
-      ((Lp.memLp f.1).ae_eq (lpTwoSubmoduleComplexToL2_ae p f).symm)
-    have hg := memLp_rieszTransform_of_memLp hp hp_top v (lpTwoSubmoduleComplexToL2 p g)
-      ((Lp.memLp g.1).ae_eq (lpTwoSubmoduleComplexToL2_ae p g).symm)
-    filter_upwards [hfg.coeFn_toLp, hf.coeFn_toLp, hg.coeFn_toLp,
-      Lp.coeFn_add (TauCeti.rieszTransform F v (lpTwoSubmoduleComplexToL2 p f))
-        (TauCeti.rieszTransform F v (lpTwoSubmoduleComplexToL2 p g)),
-      Lp.coeFn_add (hf.toLp _) (hg.toLp _)] with x h₁ h₂ h₃ h₄ h₅
-    calc
-      _ = (TauCeti.rieszTransform F v (lpTwoSubmoduleComplexToL2 p (f + g)) : E → F) x := h₁
-      _ = ((TauCeti.rieszTransform F v (lpTwoSubmoduleComplexToL2 p f) +
-            TauCeti.rieszTransform F v (lpTwoSubmoduleComplexToL2 p g) : Lp F 2 volume) :
-          E → F) x := by rw [map_add, map_add]
-      _ = (TauCeti.rieszTransform F v (lpTwoSubmoduleComplexToL2 p f) : E → F) x +
-          (TauCeti.rieszTransform F v (lpTwoSubmoduleComplexToL2 p g) : E → F) x := h₄
-      _ = (hf.toLp _ : E → F) x + (hg.toLp _ : E → F) x := by rw [h₂, h₃]
-      _ = _ := h₅.symm
-  map_smul' c f := by
-    apply Lp.ext
-    have hcf := memLp_rieszTransform_of_memLp hp hp_top v (lpTwoSubmoduleComplexToL2 p (c • f))
-      ((Lp.memLp (c • f).1).ae_eq (lpTwoSubmoduleComplexToL2_ae p (c • f)).symm)
-    have hf := memLp_rieszTransform_of_memLp hp hp_top v (lpTwoSubmoduleComplexToL2 p f)
-      ((Lp.memLp f.1).ae_eq (lpTwoSubmoduleComplexToL2_ae p f).symm)
-    filter_upwards [hcf.coeFn_toLp, hf.coeFn_toLp,
-      Lp.coeFn_smul c (TauCeti.rieszTransform F v (lpTwoSubmoduleComplexToL2 p f)),
-      Lp.coeFn_smul c (hf.toLp _)] with x h₁ h₂ h₃ h₄
-    calc
-      _ = (TauCeti.rieszTransform F v (lpTwoSubmoduleComplexToL2 p (c • f)) : E → F) x := h₁
-      _ = (c • TauCeti.rieszTransform F v (lpTwoSubmoduleComplexToL2 p f) : Lp F 2 volume) x := by
-          rw [map_smul, map_smul]
-      _ = c • (TauCeti.rieszTransform F v (lpTwoSubmoduleComplexToL2 p f) : E → F) x := h₃
-      _ = c • (hf.toLp _ : E → F) x := by rw [h₂]
-      _ = _ := h₄.symm
-
-private theorem rieszTransformOnInter_ae (v : E) (p : ℝ≥0∞) (hp : 1 < p) (hp_top : p ≠ ∞)
-    (f : lpTwoSubmoduleComplex (E := E) (F := F) p) :
-    (rieszTransformOnInter v p hp hp_top f : E → F) =ᵐ[volume]
-      TauCeti.rieszTransform F v (lpTwoSubmoduleComplexToL2 p f) :=
-  (memLp_rieszTransform_of_memLp hp hp_top v (lpTwoSubmoduleComplexToL2 p f)
-    ((Lp.memLp f.1).ae_eq (lpTwoSubmoduleComplexToL2_ae p f).symm)).coeFn_toLp
-
-private theorem norm_rieszTransformOnInter_le_of_bound (v : E) (p : ℝ≥0∞)
-    (hp : 1 < p) (hp_top : p ≠ ∞) {M : ℝ≥0}
-    (hM : ∀ f : Lp F 2 (volume : Measure E),
-      eLpNorm (TauCeti.rieszTransform F v f) p volume ≤ M * eLpNorm f p volume)
-    (f : lpTwoSubmoduleComplex (E := E) (F := F) p) :
-    ‖rieszTransformOnInter v p hp hp_top f‖ ≤ M * ‖f.1‖ := by
-  have hfp : MemLp (lpTwoSubmoduleComplexToL2 p f : E → F) p volume :=
-    (Lp.memLp f.1).ae_eq (lpTwoSubmoduleComplexToL2_ae p f).symm
-  have hbound := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hfp.eLpNorm_lt_top.ne)
-    (hM (lpTwoSubmoduleComplexToL2 p f))
-  have heq : eLpNorm (lpTwoSubmoduleComplexToL2 p f : E → F) p volume = eLpNorm f.1 p volume :=
-    eLpNorm_congr_ae (lpTwoSubmoduleComplexToL2_ae p f)
-  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (rieszTransformOnInter_ae v p hp hp_top f)]
-  simpa [heq, ENNReal.toReal_mul] using hbound
-
-private theorem exists_norm_rieszTransformOnInter_le (v : E) (p : ℝ≥0∞)
-    (hp : 1 < p) (hp_top : p ≠ ∞) :
-    ∃ M : ℝ≥0, ∀ f : lpTwoSubmoduleComplex (E := E) (F := F) p,
-      ‖rieszTransformOnInter v p hp hp_top f‖ ≤ M * ‖f.1‖ := by
-  obtain ⟨C, hC⟩ := TauCeti.exists_eLpNorm_rieszTransform_le (E := E) (F := F) hp hp_top
-  refine ⟨C * ‖v‖₊, norm_rieszTransformOnInter_le_of_bound v p hp hp_top fun f ↦ ?_⟩
-  simpa [ENNReal.coe_mul] using hC v f
-
-omit [Nontrivial E] [CompleteSpace F] in
-private theorem denseRange_lpTwoSubmoduleComplex_subtype {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp_top : p ≠ ∞) :
-    DenseRange (lpTwoSubmoduleComplex (E := E) (F := F) p).subtype := by
-  refine denseRange_subtype_val.2 ?_
-  exact (dense_lpTwoSubmodule (E := F) (p := p) (μ := volume) hp_top).mono fun f hf ↦
-    (mem_lpTwoSubmodule f).1 hf
+private lemma eLpNorm_rieszTransform_le_choose {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞)
+    (v : E) (f : Lp F 2 (volume : Measure E)) :
+    eLpNorm (TauCeti.rieszTransform F v f) p volume ≤
+      ((TauCeti.exists_eLpNorm_rieszTransform_le (E := E) (F := F) hp hp_top).choose *
+        ‖v‖₊ : ℝ≥0) * eLpNorm f p volume := by
+  simpa [ENNReal.coe_mul] using
+    (TauCeti.exists_eLpNorm_rieszTransform_le (E := E) (F := F) hp hp_top).choose_spec v f
 
 variable (F) in
 /-- The directional **Riesz transform** $R_v$ on $L^p(E, F)$ for $1 < p < \infty$, constructed as
@@ -259,24 +143,17 @@ the unique continuous $\mathbb{C}$-linear extension of the spectral $L^2$ Riesz 
 $L^2 \cap L^p$. -/
 def rieszTransformLp (v : E) (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ∞) :
     Lp F p (volume : Measure E) →L[ℂ] Lp F p (volume : Measure E) :=
-  (rieszTransformOnInter v p hp hp_top).extendOfNorm
-    (lpTwoSubmoduleComplex (E := E) (F := F) p).subtype
+  (TauCeti.rieszTransform F v).toLinearMap.strongTypeExtension
+    ((TauCeti.exists_eLpNorm_rieszTransform_le (E := E) (F := F) hp hp_top).choose * ‖v‖₊)
+    fun f _ ↦ eLpNorm_rieszTransform_le_choose hp hp_top v f
 
 /-- On $L^2 \cap L^p$, `rieszTransformLp` agrees almost everywhere with the spectral $L^2$ Riesz
 transform `TauCeti.rieszTransform`. -/
 theorem rieszTransformLp_apply_of_memLp (v : E) (p : ℝ≥0∞) [Fact (1 ≤ p)]
     (hp : 1 < p) (hp_top : p ≠ ∞) (f : Lp F 2 (volume : Measure E)) (hf : MemLp f p volume) :
     (rieszTransformLp F v p hp hp_top (hf.toLp f) : E → F) =ᵐ[volume]
-      TauCeti.rieszTransform F v f := by
-  have h2 : MemLp (hf.toLp f : E → F) 2 volume := (Lp.memLp f).ae_eq hf.coeFn_toLp.symm
-  let g : lpTwoSubmoduleComplex (E := E) (F := F) p := ⟨hf.toLp f, h2⟩
-  have hg : lpTwoSubmoduleComplexToL2 p g = f := Lp.ext (h2.coeFn_toLp.trans hf.coeFn_toLp)
-  obtain ⟨M, hM⟩ := exists_norm_rieszTransformOnInter_le (F := F) v p hp hp_top
-  have hval : rieszTransformLp F v p hp hp_top g.1 = rieszTransformOnInter v p hp hp_top g :=
-    LinearMap.extendOfNorm_eq (denseRange_lpTwoSubmoduleComplex_subtype hp_top) ⟨M, hM⟩ g
-  change (rieszTransformLp F v p hp hp_top g.1 : E → F) =ᵐ[volume] TauCeti.rieszTransform F v f
-  rw [hval]
-  simpa only [hg] using rieszTransformOnInter_ae v p hp hp_top g
+      TauCeti.rieszTransform F v f :=
+  LinearMap.strongTypeExtension_apply_of_memLp _ _ _ hp_top f hf
 
 /-- On Schwartz functions, `rieszTransformLp` agrees almost everywhere with the spectral $L^2$
 Riesz transform. -/
@@ -286,8 +163,9 @@ theorem rieszTransformLp_toLp (v : E) (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : 1 
       TauCeti.rieszTransform F v (u.toLp 2 (volume : Measure E)) := by
   let u2 : Lp F 2 (volume : Measure E) := u.toLp 2 (volume : Measure E)
   let up : Lp F p (volume : Measure E) := u.toLp p (volume : Measure E)
-  have hu2 : (u2 : E → F) =ᵐ[volume] u := u.coeFn_toLp 2 (volume : Measure E)
-  have hup : (up : E → F) =ᵐ[volume] u := u.coeFn_toLp p (volume : Measure E)
+  have hu2 : (u2 : E → F) =ᵐ[volume] u := u.coeFn_toLp (by norm_num) (volume : Measure E)
+  have hup : (up : E → F) =ᵐ[volume] u :=
+    u.coeFn_toLp (zero_lt_one.trans hp).ne' (volume : Measure E)
   have hmem : MemLp (u2 : E → F) p (volume : Measure E) :=
     (Lp.memLp up).ae_eq (hup.trans hu2.symm)
   have heq : hmem.toLp u2 = up :=
@@ -301,29 +179,12 @@ theorem norm_rieszTransformLp_le (v : E) (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp :
     (hM : ∀ f : Lp F 2 (volume : Measure E),
       eLpNorm (TauCeti.rieszTransform F v f) p volume ≤ M * eLpNorm f p volume) :
     ‖rieszTransformLp F v p hp hp_top‖ ≤ M := by
-  refine ContinuousLinearMap.opNorm_le_bound _ M.2 fun f ↦ ?_
-  have hclosed : IsClosed {g : Lp F p (volume : Measure E) |
-      ‖rieszTransformLp F v p hp hp_top g‖ ≤ M * ‖g‖} :=
-    isClosed_le (continuous_norm.comp (rieszTransformLp F v p hp hp_top).continuous)
-      (continuous_const.mul continuous_norm)
-  have hsub : Set.univ ⊆ {g : Lp F p (volume : Measure E) |
-      ‖rieszTransformLp F v p hp hp_top g‖ ≤ M * ‖g‖} := by
-    rw [← (denseRange_lpTwoSubmoduleComplex_subtype (E := E) (F := F) hp_top).closure_eq]
-    refine hclosed.closure_subset_iff.2 ?_
-    rintro _ ⟨g, rfl⟩
-    have hgp : MemLp (lpTwoSubmoduleComplexToL2 p g : E → F) p volume :=
-      (Lp.memLp g.1).ae_eq (lpTwoSubmoduleComplexToL2_ae p g).symm
-    have hto : hgp.toLp (lpTwoSubmoduleComplexToL2 p g) = g.1 :=
-      Lp.ext (hgp.coeFn_toLp.trans (lpTwoSubmoduleComplexToL2_ae p g))
-    have hae : (rieszTransformLp F v p hp hp_top g.1 : E → F) =ᵐ[volume]
-        TauCeti.rieszTransform F v (lpTwoSubmoduleComplexToL2 p g) := by
-      have h := rieszTransformLp_apply_of_memLp v p hp hp_top (lpTwoSubmoduleComplexToL2 p g) hgp
-      rwa [hto] at h
-    have h1 : ‖rieszTransformLp F v p hp hp_top g.1‖ = ‖rieszTransformOnInter v p hp hp_top g‖ := by
-      rw [Lp.norm_def, Lp.norm_def,
-        eLpNorm_congr_ae (hae.trans (rieszTransformOnInter_ae v p hp hp_top g).symm)]
-    simpa [h1] using norm_rieszTransformOnInter_le_of_bound v p hp hp_top hM g
-  exact hsub (Set.mem_univ f)
+  have heq : rieszTransformLp F v p hp hp_top =
+      (TauCeti.rieszTransform F v).toLinearMap.strongTypeExtension M fun f _ ↦ hM f :=
+    LinearMap.strongTypeExtension_unique_of_ae _ M (fun f _ ↦ hM f) hp_top _
+      (rieszTransformLp_apply_of_memLp v p hp hp_top)
+  rw [heq]
+  exact LinearMap.norm_strongTypeExtension_le _ M fun f _ ↦ hM f
 
 /-- A continuous $\mathbb{C}$-linear operator on $L^p(E, F)$ equals `rieszTransformLp` if and only
 if it agrees almost everywhere with `TauCeti.rieszTransform` on $L^2 \cap L^p$. -/
@@ -331,22 +192,9 @@ theorem eq_rieszTransformLp_iff (v : E) (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : 
     (T : Lp F p (volume : Measure E) →L[ℂ] Lp F p (volume : Measure E)) :
     T = rieszTransformLp F v p hp hp_top ↔
       ∀ (f : Lp F 2 (volume : Measure E)) (hf : MemLp f p volume),
-        (T (hf.toLp f) : E → F) =ᵐ[volume] TauCeti.rieszTransform F v f := by
-  constructor
-  · rintro rfl f hf
-    exact rieszTransformLp_apply_of_memLp v p hp hp_top f hf
-  · intro h
-    apply DFunLike.coe_injective
-    refine (denseRange_lpTwoSubmoduleComplex_subtype hp_top).equalizer T.continuous
-      (rieszTransformLp F v p hp hp_top).continuous (funext fun g ↦ ?_)
-    have hgp : MemLp (lpTwoSubmoduleComplexToL2 p g : E → F) p volume :=
-      (Lp.memLp g.1).ae_eq (lpTwoSubmoduleComplexToL2_ae p g).symm
-    have hto : hgp.toLp (lpTwoSubmoduleComplexToL2 p g) = g.1 :=
-      Lp.ext (hgp.coeFn_toLp.trans (lpTwoSubmoduleComplexToL2_ae p g))
-    have h1 := h (lpTwoSubmoduleComplexToL2 p g) hgp
-    have h2 := rieszTransformLp_apply_of_memLp v p hp hp_top (lpTwoSubmoduleComplexToL2 p g) hgp
-    rw [hto] at h1 h2
-    exact Lp.ext (h1.trans h2.symm)
+        (T (hf.toLp f) : E → F) =ᵐ[volume] TauCeti.rieszTransform F v f :=
+  ⟨by rintro rfl f hf; exact rieszTransformLp_apply_of_memLp v p hp hp_top f hf,
+    LinearMap.strongTypeExtension_unique_of_ae _ _ _ hp_top T⟩
 
 /-- At $p = 2$, `rieszTransformLp` recovers `TauCeti.rieszTransform`. -/
 @[simp]
@@ -413,56 +261,27 @@ theorem rieszTransformLp_smul (c : ℝ) (v : E) (p : ℝ≥0∞) [Fact (1 ≤ p)
   rw [h₁, h₂, Pi.smul_apply, Pi.smul_apply, h₃]
 
 omit [Nontrivial E] [CompleteSpace F] in
-private theorem integrable_inner_of_holder {p q : ℝ≥0∞} [p.HolderConjugate q]
-    (f : Lp F p (volume : Measure E)) (g : Lp F q (volume : Measure E)) :
-    Integrable (fun x ↦ ⟪f x, g x⟫_ℂ) (volume : Measure E) := by
-  rw [← memLp_one_iff_integrable]
-  have h := eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm_of_pos (μ := (volume : Measure E))
-    (p := p) (q := q) (fun a b : F ↦ ⟪a, b⟫_ℂ) 1 continuous_inner
-    (ae_of_all _ fun x ↦ by simpa using norm_inner_le_norm (f x) (g x)) zero_lt_one
-  simp only [ENNReal.coe_one, one_mul] at h
-  exact memLp_iff.2
-    (h.trans_lt (ENNReal.mul_lt_top (Lp.memLp f).eLpNorm_lt_top (Lp.memLp g).eLpNorm_lt_top))
-
-omit [Nontrivial E] [CompleteSpace F] in
-private theorem norm_integral_inner_sub_le {p q : ℝ≥0∞}
-    [p.HolderConjugate q] (f₁ f₂ : Lp F p (volume : Measure E))
-    (g : Lp F q (volume : Measure E)) :
-    ‖(∫ x, ⟪f₁ x, g x⟫_ℂ) - (∫ x, ⟪f₂ x, g x⟫_ℂ)‖ ≤ ‖f₁ - f₂‖ * ‖g‖ := by
-  have heq : (∫ x, ⟪f₁ x, g x⟫_ℂ) - (∫ x, ⟪f₂ x, g x⟫_ℂ) = ∫ x, ⟪(f₁ - f₂) x, g x⟫_ℂ := by
-    rw [← integral_sub (integrable_inner_of_holder f₁ g) (integrable_inner_of_holder f₂ g)]
-    refine integral_congr_ae ?_
-    filter_upwards [Lp.coeFn_sub f₁ f₂] with x hx
-    rw [hx, Pi.sub_apply, inner_sub_left]
-  rw [heq, ← toReal_eNorm]
-  have h := TauCeti.enorm_integral_inner_le (μ := (volume : Measure E)) (𝕜 := ℂ)
-    (p := p) (q := q) (u := f₁ - f₂) (v := g)
-  have hfin : eLpNorm (f₁ - f₂) p volume * eLpNorm g q volume ≠ ∞ :=
-    ENNReal.mul_ne_top (Lp.memLp (f₁ - f₂)).eLpNorm_lt_top.ne (Lp.memLp g).eLpNorm_lt_top.ne
-  calc (‖∫ x, ⟪(f₁ - f₂) x, g x⟫_ℂ‖ₑ).toReal
-      ≤ (eLpNorm (f₁ - f₂) p volume * eLpNorm g q volume).toReal := ENNReal.toReal_mono hfin h
-    _ = ‖f₁ - f₂‖ * ‖g‖ := by rw [ENNReal.toReal_mul, Lp.norm_def, Lp.norm_def]
+private theorem continuous_integral_inner_right {p q : ℝ≥0∞} [Fact (1 ≤ q)]
+    [p.HolderConjugate q] (f : Lp F p (volume : Measure E)) :
+    Continuous fun g : Lp F q (volume : Measure E) ↦ ∫ x, ⟪f x, g x⟫_ℂ := by
+  have heq : (fun g : Lp F q (volume : Measure E) ↦ ∫ x, ⟪f x, g x⟫_ℂ) =
+      (Lp.memLp f).innerLpCLM ℂ :=
+    funext fun g ↦ ((Lp.memLp f).innerLpCLM_apply g).symm
+  rw [heq]
+  exact ((Lp.memLp f).innerLpCLM ℂ).continuous
 
 omit [Nontrivial E] [CompleteSpace F] in
 private theorem continuous_integral_inner_left {p q : ℝ≥0∞} [Fact (1 ≤ p)]
     [p.HolderConjugate q] (g : Lp F q (volume : Measure E)) :
     Continuous fun f : Lp F p (volume : Measure E) ↦ ∫ x, ⟪f x, g x⟫_ℂ := by
-  refine (LipschitzWith.of_dist_le_mul (K := ‖g‖₊) fun f₁ f₂ ↦ ?_).continuous
-  rw [dist_eq_norm, dist_eq_norm, mul_comm]
-  exact norm_integral_inner_sub_le f₁ f₂ g
-
-omit [Nontrivial E] [CompleteSpace F] in
-private theorem continuous_integral_inner_right {p q : ℝ≥0∞} [Fact (1 ≤ q)]
-    [p.HolderConjugate q] (f : Lp F p (volume : Measure E)) :
-    Continuous fun g : Lp F q (volume : Measure E) ↦ ∫ x, ⟪f x, g x⟫_ℂ := by
-  have heq : (fun g : Lp F q (volume : Measure E) ↦ ∫ x, ⟪f x, g x⟫_ℂ) =
-      fun g ↦ star (∫ x, ⟪g x, f x⟫_ℂ) := by
-    ext g
+  have heq : (fun f : Lp F p (volume : Measure E) ↦ ∫ x, ⟪f x, g x⟫_ℂ) =
+      fun f ↦ star (∫ x, ⟪g x, f x⟫_ℂ) := by
+    ext f
     rw [Complex.star_def, ← integral_conj]
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
     exact (inner_conj_symm (𝕜 := ℂ) (x := f x) (y := g x)).symm
   rw [heq]
-  exact continuous_star.comp (continuous_integral_inner_left f)
+  exact continuous_star.comp (continuous_integral_inner_right g)
 
 /-- $L^p$--$L^{p'}$ skew-adjoint duality for the complex Hilbert-space-valued Riesz transform. -/
 theorem integral_inner_rieszTransformLp (v : E) {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
@@ -471,60 +290,55 @@ theorem integral_inner_rieszTransformLp (v : E) {p q : ℝ≥0∞} [Fact (1 ≤ 
     ∫ x, ⟪rieszTransformLp F v p hp hp_top f x, g x⟫_ℂ =
       - ∫ x, ⟪f x, rieszTransformLp F v q hq hq_top g x⟫_ℂ := by
   -- First prove the identity for `f ∈ L^p ∩ L^2` and `g ∈ L^q ∩ L^2`, then extend by density.
-  have hdense : ∀ (f₀ : lpTwoSubmoduleComplex (E := E) (F := F) p)
-      (g₀ : lpTwoSubmoduleComplex (E := E) (F := F) q),
-      ∫ x, ⟪rieszTransformLp F v p hp hp_top f₀.1 x, g₀.1 x⟫_ℂ =
-        - ∫ x, ⟪f₀.1 x, rieszTransformLp F v q hq hq_top g₀.1 x⟫_ℂ := by
-    intro f₀ g₀
-    set f₂ := lpTwoSubmoduleComplexToL2 p f₀
-    set g₂ := lpTwoSubmoduleComplexToL2 q g₀
-    have hf₂p : MemLp (f₂ : E → F) p volume :=
-      (Lp.memLp f₀.1).ae_eq (lpTwoSubmoduleComplexToL2_ae p f₀).symm
-    have hg₂q : MemLp (g₂ : E → F) q volume :=
-      (Lp.memLp g₀.1).ae_eq (lpTwoSubmoduleComplexToL2_ae q g₀).symm
-    have hfeq : hf₂p.toLp f₂ = f₀.1 :=
-      Lp.ext (hf₂p.coeFn_toLp.trans (lpTwoSubmoduleComplexToL2_ae p f₀))
-    have hgeq : hg₂q.toLp g₂ = g₀.1 :=
-      Lp.ext (hg₂q.coeFn_toLp.trans (lpTwoSubmoduleComplexToL2_ae q g₀))
-    have hRf : (rieszTransformLp F v p hp hp_top f₀.1 : E → F) =ᵐ[volume]
+  have hdense : ∀ (f₀ : Lp F p (volume : Measure E)) (hf₀ : MemLp f₀ 2 volume)
+      (g₀ : Lp F q (volume : Measure E)) (hg₀ : MemLp g₀ 2 volume),
+      ∫ x, ⟪rieszTransformLp F v p hp hp_top f₀ x, g₀ x⟫_ℂ =
+        - ∫ x, ⟪f₀ x, rieszTransformLp F v q hq hq_top g₀ x⟫_ℂ := by
+    intro f₀ hf₀ g₀ hg₀
+    set f₂ : Lp F 2 (volume : Measure E) := hf₀.toLp f₀
+    set g₂ : Lp F 2 (volume : Measure E) := hg₀.toLp g₀
+    have hf₂p : MemLp (f₂ : E → F) p volume := (Lp.memLp f₀).ae_eq hf₀.coeFn_toLp.symm
+    have hg₂q : MemLp (g₂ : E → F) q volume := (Lp.memLp g₀).ae_eq hg₀.coeFn_toLp.symm
+    have hfeq : hf₂p.toLp f₂ = f₀ := Lp.ext (hf₂p.coeFn_toLp.trans hf₀.coeFn_toLp)
+    have hgeq : hg₂q.toLp g₂ = g₀ := Lp.ext (hg₂q.coeFn_toLp.trans hg₀.coeFn_toLp)
+    have hRf : (rieszTransformLp F v p hp hp_top f₀ : E → F) =ᵐ[volume]
         TauCeti.rieszTransform F v f₂ := by
       have h := rieszTransformLp_apply_of_memLp v p hp hp_top f₂ hf₂p
       rwa [hfeq] at h
-    have hRg : (rieszTransformLp F v q hq hq_top g₀.1 : E → F) =ᵐ[volume]
+    have hRg : (rieszTransformLp F v q hq hq_top g₀ : E → F) =ᵐ[volume]
         TauCeti.rieszTransform F v g₂ := by
       have h := rieszTransformLp_apply_of_memLp v q hq hq_top g₂ hg₂q
       rwa [hgeq] at h
-    have hL : ∫ x, ⟪rieszTransformLp F v p hp hp_top f₀.1 x, g₀.1 x⟫_ℂ =
+    have hL : ∫ x, ⟪rieszTransformLp F v p hp hp_top f₀ x, g₀ x⟫_ℂ =
         ⟪TauCeti.rieszTransform F v f₂, g₂⟫_ℂ := by
       rw [L2.inner_def]
       refine integral_congr_ae ?_
-      filter_upwards [hRf, lpTwoSubmoduleComplexToL2_ae q g₀] with x h₁ h₂
+      filter_upwards [hRf, hg₀.coeFn_toLp] with x h₁ h₂
       rw [h₁, h₂]
-    have hR : ∫ x, ⟪f₀.1 x, rieszTransformLp F v q hq hq_top g₀.1 x⟫_ℂ =
+    have hR : ∫ x, ⟪f₀ x, rieszTransformLp F v q hq hq_top g₀ x⟫_ℂ =
         ⟪f₂, TauCeti.rieszTransform F v g₂⟫_ℂ := by
       rw [L2.inner_def]
       refine integral_congr_ae ?_
-      filter_upwards [lpTwoSubmoduleComplexToL2_ae p f₀, hRg] with x h₁ h₂
+      filter_upwards [hf₀.coeFn_toLp, hRg] with x h₁ h₂
       rw [h₁, h₂]
     rw [hL, hR, ← ContinuousLinearMap.adjoint_inner_right, TauCeti.adjoint_rieszTransform,
       neg_apply, inner_neg_right]
-  have hstep1 : ∀ (f₀ : lpTwoSubmoduleComplex (E := E) (F := F) p)
+  have hstep1 : ∀ (f₀ : Lp F p (volume : Measure E)) (hf₀ : MemLp f₀ 2 volume)
       (g : Lp F q (volume : Measure E)),
-      ∫ x, ⟪rieszTransformLp F v p hp hp_top f₀.1 x, g x⟫_ℂ =
-        - ∫ x, ⟪f₀.1 x, rieszTransformLp F v q hq hq_top g x⟫_ℂ := by
-    intro f₀
-    refine funext_iff.1 <|
-      (denseRange_lpTwoSubmoduleComplex_subtype (E := E) (F := F) hq_top).equalizer
-        (continuous_integral_inner_right (rieszTransformLp F v p hp hp_top f₀.1))
+      ∫ x, ⟪rieszTransformLp F v p hp hp_top f₀ x, g x⟫_ℂ =
+        - ∫ x, ⟪f₀ x, rieszTransformLp F v q hq hq_top g x⟫_ℂ := fun f₀ hf₀ ↦
+    funext_iff.1 <|
+      (continuous_integral_inner_right (rieszTransformLp F v p hp hp_top f₀)).ext_on
+        (Lp.dense_setOf_memLp hq_top 2)
         (continuous_neg.comp
-          ((continuous_integral_inner_right f₀.1).comp
+          ((continuous_integral_inner_right f₀).comp
             (rieszTransformLp F v q hq hq_top).continuous))
-        (funext fun g₀ ↦ hdense f₀ g₀)
+        (fun g₀ hg₀ ↦ hdense f₀ hf₀ g₀ hg₀)
   exact funext_iff.1
-    ((denseRange_lpTwoSubmoduleComplex_subtype (E := E) (F := F) hp_top).equalizer
-      ((continuous_integral_inner_left g).comp (rieszTransformLp F v p hp hp_top).continuous)
+    (((continuous_integral_inner_left g).comp (rieszTransformLp F v p hp hp_top).continuous).ext_on
+      (Lp.dense_setOf_memLp hp_top 2)
       (continuous_neg.comp (continuous_integral_inner_left (rieszTransformLp F v q hq hq_top g)))
-      (funext fun f₀ ↦ hstep1 f₀ g)) f
+      (fun f₀ hf₀ ↦ hstep1 f₀ hf₀ g)) f
 
 end ComplexLp
 
@@ -534,37 +348,6 @@ section RealLp
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [Nontrivial E] [MeasurableSpace E] [BorelSpace E]
-
-omit [FiniteDimensional ℝ E] [Nontrivial E] [MeasurableSpace E] [BorelSpace E] in
-private theorem rieszSymbol_neg_right (v ξ : E) :
-    TauCeti.rieszSymbol v (-ξ) = -TauCeti.rieszSymbol v ξ := by
-  rw [TauCeti.rieszSymbol_apply, TauCeti.rieszSymbol_apply, inner_neg_left, norm_neg, neg_div,
-    Complex.ofReal_neg, mul_neg]
-
-omit [Nontrivial E] in
-/-- The scalar $L^2$ Riesz transform commutes with complex conjugation. -/
-theorem star_rieszTransform (v : E) (f : Lp ℂ 2 (volume : Measure E)) :
-    star (TauCeti.rieszTransform ℂ v f) = TauCeti.rieszTransform ℂ v (star f) := by
-  apply (Lp.fourierTransformₗᵢ E ℂ).injective
-  change (𝓕 (star (TauCeti.rieszTransform ℂ v f)) : Lp ℂ 2 (volume : Measure E)) =
-    𝓕 (TauCeti.rieszTransform ℂ v (star f))
-  apply Lp.ext
-  have hqmp := (Measure.measurePreserving_neg (volume : Measure E)).quasiMeasurePreserving
-  have hF₁ : (𝓕 (TauCeti.rieszTransform ℂ v f) : Lp ℂ 2 (volume : Measure E)) =ᵐ[volume]
-      fun ξ ↦ TauCeti.rieszSymbolLp v ξ • (𝓕 f : Lp ℂ 2 (volume : Measure E)) ξ := by
-    rw [TauCeti.fourier_rieszTransform]
-    exact Lp.coeFn_lpSMul (TauCeti.rieszSymbolLp v) (𝓕 f)
-  have hF₂ : (𝓕 (TauCeti.rieszTransform ℂ v (star f)) : Lp ℂ 2 (volume : Measure E)) =ᵐ[volume]
-      fun ξ ↦ TauCeti.rieszSymbolLp v ξ • (𝓕 (star f) : Lp ℂ 2 (volume : Measure E)) ξ := by
-    rw [TauCeti.fourier_rieszTransform]
-    exact Lp.coeFn_lpSMul (TauCeti.rieszSymbolLp v) (𝓕 (star f))
-  filter_upwards [Lp.fourier_star_ae_eq_star_neg (TauCeti.rieszTransform ℂ v f),
-    hqmp.ae_eq_comp hF₁, hqmp.ae_eq_comp (TauCeti.coeFn_rieszSymbolLp v),
-    hF₂, TauCeti.coeFn_rieszSymbolLp v, Lp.fourier_star_ae_eq_star_neg f]
-    with ξ h₁ h₂ h₃ h₄ h₅ h₆
-  dsimp only [Function.comp_apply] at h₂ h₃
-  rw [h₁, h₂, h₃, smul_eq_mul, star_mul', h₄, h₅, h₆, smul_eq_mul,
-    rieszSymbol_neg_right, star_neg, TauCeti.star_rieszSymbol, neg_neg, mul_comm]
 
 /-- The directional **real Riesz transform** $R_v$ on $L^p(E, \mathbb{R})$ for $1 < p < \infty$,
 defined by conjugating the complex scalar Riesz transform with the real-to-complex embedding and
@@ -609,17 +392,16 @@ theorem compLpL_ofReal_rieszTransformRealLp (v : E) (p : ℝ≥0∞) [Fact (1 �
     ((rieszTransformLp ℂ v p hp hp_top).restrictScalars ℝ).comp
       (Complex.ofRealCLM.compLpL p volume)
   change lhs f = rhs f
-  have hd : DenseRange (lpTwoSubmodule (E := ℝ) (p := p) (μ := (volume : Measure E))).subtype :=
-    denseRange_subtype_val.2 (dense_lpTwoSubmodule (E := ℝ) (p := p) (μ := volume) hp_top)
-  refine funext_iff.1 (hd.equalizer lhs.continuous rhs.continuous (funext fun g ↦ ?_)) f
-  set g₂ : Lp ℝ 2 (volume : Measure E) := lpTwoSubmodule.toL2 g
+  refine congrArg (fun T : Lp ℝ p (volume : Measure E) →L[ℝ] Lp ℂ p (volume : Measure E) ↦ T f) <|
+    Lp.continuousLinearMap_ext_of_memLp hp_top (r := 2) fun g hg ↦ ?_
+  set g₂ : Lp ℝ 2 (volume : Measure E) := hg.toLp g
   set w₂ : Lp ℂ 2 (volume : Measure E) := Complex.ofRealCLM.compLpL 2 volume g₂
   have hw₂_star : star w₂ = w₂ := by
     apply Lp.ext
     filter_upwards [Lp.coeFn_star w₂, coeFn_compLpL_ofReal g₂] with x h₁ h₂
     rw [h₁, Pi.star_apply, h₂, Complex.star_def, Complex.conj_ofReal]
   have hRw₂_star : star (TauCeti.rieszTransform ℂ v w₂) = TauCeti.rieszTransform ℂ v w₂ := by
-    rw [star_rieszTransform, hw₂_star]
+    rw [TauCeti.star_rieszTransform_apply, hw₂_star]
   have hRw₂_im : ∀ᵐ x ∂(volume : Measure E), (TauCeti.rieszTransform ℂ v w₂ x).im = 0 := by
     filter_upwards [Lp.coeFn_star (TauCeti.rieszTransform ℂ v w₂)] with x hx
     have h := congrArg Complex.im (show star (TauCeti.rieszTransform ℂ v w₂ x) =
@@ -627,24 +409,23 @@ theorem compLpL_ofReal_rieszTransformRealLp (v : E) (p : ℝ≥0∞) [Fact (1 �
     simp only [Complex.star_def, Complex.conj_im] at h
     linarith
   have hw₂p : MemLp (w₂ : E → ℂ) p volume := by
-    have hgp : MemLp (g₂ : E → ℝ) p volume :=
-      (Lp.memLp g.1).ae_eq (lpTwoSubmodule.toL2_ae g).symm
+    have hgp : MemLp (g₂ : E → ℝ) p volume := (Lp.memLp g).ae_eq hg.coeFn_toLp.symm
     exact (Complex.ofRealCLM.comp_memLp' hgp).ae_eq (coeFn_compLpL_ofReal g₂).symm
-  have hweq : hw₂p.toLp w₂ = Complex.ofRealCLM.compLpL p volume g.1 := by
+  have hweq : hw₂p.toLp w₂ = Complex.ofRealCLM.compLpL p volume g := by
     apply Lp.ext
-    filter_upwards [hw₂p.coeFn_toLp, coeFn_compLpL_ofReal g₂, lpTwoSubmodule.toL2_ae g,
-      coeFn_compLpL_ofReal g.1] with x h₁ h₂ h₃ h₄
+    filter_upwards [hw₂p.coeFn_toLp, coeFn_compLpL_ofReal g₂, hg.coeFn_toLp,
+      coeFn_compLpL_ofReal g] with x h₁ h₂ h₃ h₄
     rw [h₁, h₂, h₃, h₄]
-  have hRp : (rhs g.1 : E → ℂ) =ᵐ[volume] TauCeti.rieszTransform ℂ v w₂ := by
+  have hRp : (rhs g : E → ℂ) =ᵐ[volume] TauCeti.rieszTransform ℂ v w₂ := by
     have h := rieszTransformLp_apply_of_memLp v p hp hp_top w₂ hw₂p
     rwa [hweq] at h
   apply Lp.ext
-  filter_upwards [coeFn_compLpL_ofReal (rieszTransformRealLp v p hp hp_top g.1),
-    coeFn_compLpL_re (rhs g.1), hRp, hRw₂_im] with x h₁ h₂ h₃ h₄
-  change (Complex.ofRealCLM.compLpL p volume (rieszTransformRealLp v p hp hp_top g.1) :
-      E → ℂ) x = (rhs g.1 : E → ℂ) x
+  filter_upwards [coeFn_compLpL_ofReal (rieszTransformRealLp v p hp hp_top g),
+    coeFn_compLpL_re (rhs g), hRp, hRw₂_im] with x h₁ h₂ h₃ h₄
+  change (Complex.ofRealCLM.compLpL p volume (rieszTransformRealLp v p hp hp_top g) :
+      E → ℂ) x = (rhs g : E → ℂ) x
   rw [h₁]
-  have hre : (rieszTransformRealLp v p hp hp_top g.1 : E → ℝ) x = ((rhs g.1 : E → ℂ) x).re := h₂
+  have hre : (rieszTransformRealLp v p hp hp_top g : E → ℝ) x = ((rhs g : E → ℂ) x).re := h₂
   rw [hre]
   exact Complex.ext rfl (by simp [h₃, h₄])
 

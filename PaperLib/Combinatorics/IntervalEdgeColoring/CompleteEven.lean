@@ -36,6 +36,11 @@ outside `A_c` in round `c - 1` from color `c` to color `c + 2m + 1`. Each twin p
   `SimpleGraph.minIntervalColors_completeGraph_fin_four`,
   `SimpleGraph.maxIntervalColors_completeGraph_card_four`,
   `SimpleGraph.maxIntervalColors_completeGraph_fin_four`: concrete witnesses on `K₂` and `K₄`.
+
+## References
+
+* Petros A. Petrosyan, Hayk H. Tepanyan, *Interval edge-colorings of composition of graphs*,
+  arXiv:1508.00158 (2015) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

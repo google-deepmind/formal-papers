@@ -4,7 +4,8 @@ public import Mathlib.Analysis.RCLike.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 
-import PaperLib.Analysis.SpecialFunctions.ComplexArctan
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Complex.Laurent.Expansion
 import TauCeti.Analysis.Complex.Sqrt
@@ -56,6 +57,11 @@ disks.
   `Complex.isAlgebraicBranchOnAnnulus_arcsec_one`: order-$p$ algebraic branches on punctured disks,
   uniqueness and existence of convergent Puiseux--Laurent expansions, order-$1$ equivalence with
   holomorphy, and order-$2$ instantiation for `Complex.arcsec` at $z = 1$.
+
+## References
+
+* Andrey A. Shoom, *Computation of the Schläfli Function*, arXiv:2401.11517 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -828,6 +834,49 @@ private lemma div_sqrt_two_add_sq_norm_lt_one {w : ℂ} (hw : w ∈ Metric.ball 
   rw [norm_div]
   exact (div_lt_one (zero_lt_one.trans hden)).mpr (hw1.trans hden)
 
+private lemma arctan_eq_of_norm_lt_one {z : ℂ} (hz : ‖z‖ < 1) :
+    Complex.arctan z = -I / 2 * (Complex.log (1 + z * I) - Complex.log (1 - z * I)) := by
+  rw [Complex.arctan, ← Complex.hasSum_arctan_aux hz, ← sub_eq_add_neg]
+
+private lemma arctan_neg_of_norm_lt_one {z : ℂ} (hz : ‖z‖ < 1) :
+    Complex.arctan (-z) = -Complex.arctan z := by
+  rw [arctan_eq_of_norm_lt_one (by simpa using hz), arctan_eq_of_norm_lt_one hz]
+  simp only [neg_mul, sub_neg_eq_add, ← sub_eq_add_neg]
+  ring
+
+private lemma hasDerivAt_arctan_of_norm_lt_one {z : ℂ} (hz : ‖z‖ < 1) :
+    HasDerivAt Complex.arctan (1 / (1 + z ^ 2)) z := by
+  have him : |z.im| < 1 := (abs_im_le_norm z).trans_lt hz
+  have h1 : 1 + z * I ∈ Complex.slitPlane := Or.inl <| by
+    simp only [add_re, one_re, mul_re, I_re, mul_zero, I_im, mul_one, zero_sub]
+    linarith [(abs_lt.mp him).2]
+  have h2 : 1 - z * I ∈ Complex.slitPlane := Or.inl <| by
+    simp only [sub_re, one_re, mul_re, I_re, mul_zero, I_im, mul_one, zero_sub]
+    linarith [(abs_lt.mp him).1]
+  have hd1 : HasDerivAt (fun w : ℂ ↦ 1 + w * I) I z := by
+    simpa using ((hasDerivAt_id z).mul_const I).const_add (1 : ℂ)
+  have hd2 : HasDerivAt (fun w : ℂ ↦ 1 - w * I) (-I) z := by
+    simpa using ((hasDerivAt_id z).mul_const I).const_sub (1 : ℂ)
+  have hd : HasDerivAt
+      (fun w : ℂ ↦ -I / 2 * (Complex.log (1 + w * I) - Complex.log (1 - w * I)))
+      (-I / 2 * (I / (1 + z * I) - -I / (1 - z * I))) z :=
+    ((hd1.clog h1).sub (hd2.clog h2)).const_mul (-I / 2)
+  have hev : Complex.arctan =ᶠ[𝓝 z]
+      fun w : ℂ ↦ -I / 2 * (Complex.log (1 + w * I) - Complex.log (1 - w * I)) := by
+    filter_upwards [isOpen_ball.mem_nhds (show z ∈ Metric.ball (0 : ℂ) 1 by simpa using hz)]
+      with w hw
+    exact arctan_eq_of_norm_lt_one (by simpa using hw)
+  refine (hd.congr_of_eventuallyEq hev).congr_deriv ?_
+  have h1ne : 1 + z * I ≠ 0 := slitPlane_ne_zero h1
+  have h2ne : 1 - z * I ≠ 0 := slitPlane_ne_zero h2
+  have hsq : (1 + z * I) * (1 - z * I) = 1 + z ^ 2 := by linear_combination -z ^ 2 * I_sq
+  have hsub : I / (1 + z * I) - -I / (1 - z * I) = 2 * I / (1 + z ^ 2) := by
+    rw [← hsq, div_sub_div _ _ h1ne h2ne]; ring
+  rw [hsub]
+  have hsqne : 1 + z ^ 2 ≠ 0 := hsq ▸ mul_ne_zero h1ne h2ne
+  rw [div_mul_div_comm, div_eq_div_iff (mul_ne_zero two_ne_zero hsqne) hsqne]
+  linear_combination -2 * (1 + z ^ 2) * I_sq
+
 private lemma differentiableOn_arcsecOddAux :
     DifferentiableOn ℂ arcsecOddAux (Metric.ball (0 : ℂ) 1) := by
   intro w hw
@@ -843,13 +892,11 @@ private lemma differentiableOn_arcsecOddAux :
     sqrt_ne_zero_of_ne_zero (slitPlane_ne_zero hslit)
   have hquot_diff : DifferentiableAt ℂ (fun z : ℂ ↦ z / Complex.sqrt (2 + z ^ 2)) w :=
     differentiableAt_id.div hsqrt_diff hsqrt_ne
-  have hatan_mem : w / Complex.sqrt (2 + w ^ 2) ∈ Complex.arctanSlitPlane :=
-    mem_arctanSlitPlane_iff.mpr (Or.inr ((abs_im_le_norm _).trans_lt
-      (div_sqrt_two_add_sq_norm_lt_one hw)))
   have hatan_diff : DifferentiableAt ℂ
       (fun z : ℂ ↦ Complex.arctan (z / Complex.sqrt (2 + z ^ 2))) w := by
     have hc := DifferentiableAt.comp w
-      (hasDerivAt_arctan_of_mem_arctanSlitPlane hatan_mem).differentiableAt hquot_diff
+      (hasDerivAt_arctan_of_norm_lt_one (div_sqrt_two_add_sq_norm_lt_one hw)).differentiableAt
+      hquot_diff
     exact hc
   exact (hatan_diff.const_mul 2).const_mul _
 
@@ -870,10 +917,10 @@ private lemma deriv_arcsecOddAux_zero : deriv arcsecOddAux 0 = 1 := by
       ((Complex.ofReal (Real.sqrt 2))⁻¹) 0 := by
     refine ((hasDerivAt_id' (0 : ℂ)).div hd_sqrt (hsqrt0 ▸ hrt2_ne)).congr_deriv ?_
     rw [hsqrt0]; field_simp [hrt2_ne]; ring
-  have h0_mem : (0 : ℂ) / Complex.sqrt ((2 : ℂ) + (0 : ℂ) ^ 2) ∈ Complex.arctanSlitPlane := by
-    rw [zero_div]; exact zero_mem_arctanSlitPlane
+  have h0_lt : ‖(0 : ℂ) / Complex.sqrt ((2 : ℂ) + (0 : ℂ) ^ 2)‖ < 1 := by
+    rw [zero_div, norm_zero]; exact zero_lt_one
   have hd_atan0 := HasDerivAt.comp (0 : ℂ)
-    (hasDerivAt_arctan_of_mem_arctanSlitPlane h0_mem) hd_quot
+    (hasDerivAt_arctan_of_norm_lt_one h0_lt) hd_quot
   have hd_atan : HasDerivAt (fun z : ℂ ↦ Complex.arctan (z / Complex.sqrt (2 + z ^ 2)))
       (1 / (1 + ((0 : ℂ) / Complex.sqrt (2 + (0 : ℂ) ^ 2)) ^ 2) *
         (Complex.ofReal (Real.sqrt 2))⁻¹) 0 := hd_atan0
@@ -891,11 +938,8 @@ private lemma deriv_arcsecOddAux_zero : deriv arcsecOddAux 0 = 1 := by
 
 private lemma arcsecOddAux_neg {w : ℂ} (hw : w ∈ Metric.ball (0 : ℂ) 1) :
     arcsecOddAux (-w) = -arcsecOddAux w := by
-  have hatan_mem : w / Complex.sqrt (2 + w ^ 2) ∈ Complex.arctanSlitPlane :=
-    mem_arctanSlitPlane_iff.mpr (Or.inr ((abs_im_le_norm _).trans_lt
-      (div_sqrt_two_add_sq_norm_lt_one hw)))
   dsimp [arcsecOddAux]
-  rw [neg_sq, neg_div, arctan_neg_of_mem_arctanSlitPlane hatan_mem]; ring
+  rw [neg_sq, neg_div, arctan_neg_of_norm_lt_one (div_sqrt_two_add_sq_norm_lt_one hw)]; ring
 
 private lemma exists_hasFPowerSeriesOnBall_arcsecReg :
     ∃ q : FormalMultilinearSeries ℂ ℂ ℂ,
@@ -904,7 +948,7 @@ private lemma exists_hasFPowerSeriesOnBall_arcsecReg :
   have hg_an : AnalyticOnNhd ℂ g (Metric.ball 0 1) :=
     (differentiableOn_arcsecOddAux.analyticOnNhd isOpen_ball).dslope 0
   have hg0 : g 0 = 1 := by simp [g, deriv_arcsecOddAux_zero]
-  have ha0 : arcsecOddAux 0 = 0 := by simp [arcsecOddAux]
+  have ha0 : arcsecOddAux 0 = 0 := by simp [arcsecOddAux, Complex.arctan]
   have hg_even : ∀ w ∈ Metric.ball (0 : ℂ) 1, g (-w) = g w := by
     intro w hw
     rcases eq_or_ne w 0 with rfl | hw_ne
@@ -1122,7 +1166,7 @@ theorem isAlgebraicBranchOnAnnulus_iff {f : ℂ → ℂ} {a : ℂ} {r : ℝ} {p 
 and $k \in \mathbb{Z}$. -/
 theorem cpow_one_div_zpow {w : ℂ} (hw : w ≠ 0) (p : ℕ) (k : ℤ) :
     (w ^ ((1 : ℂ) / (p : ℂ))) ^ k = w ^ ((k : ℂ) / (p : ℂ)) := by
-  rw [cpow_def_of_ne_zero hw, cpow_def_of_ne_zero hw, ← exp_int_mul]
+  rw [cpow_def_of_ne_zero hw, cpow_def_of_ne_zero hw, ← exp_intCast_mul]
   congr 1; ring
 
 private lemma puncturedDisk_eq_eball_sdiff (R : ℝ) :

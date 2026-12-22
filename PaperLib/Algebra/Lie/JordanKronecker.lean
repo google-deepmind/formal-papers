@@ -8,7 +8,7 @@ public import PaperLib.Algebra.Lie.Frobenius.Basic
 public import PaperLib.LinearAlgebra.Alternating.PencilPolyKernel
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.PDeriv
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.LieModule
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
 
 import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.Roots
@@ -63,6 +63,8 @@ All declarations are proved under standard Lean axioms (`propext`, `Classical.ch
   **54** (2004), no. 6, 1793–1810. DOI: 10.5802/aif.2066.
 * J. Dixmier, *Enveloping Algebras*, Graduate Studies in Mathematics **11**, AMS, 1996.
   DOI: 10.1090/gsm/011.
+* I. K. Kozlov, *A note on Jordan-Kronecker invariants of semi-direct sums of sl(n) with a
+  commutative ideal*, arXiv:2409.04454 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -32,6 +32,12 @@ uniform attainment and Gaussian/Dirac sharpness witnesses.
   `1 / 12 < densityMax (gaussianReal 0 1) ^ 2 * Var[id; gaussianReal 0 1]`.
 * `ProbabilityTheory.densityEssSup_sq_mul_evariance_dirac_zero`: Dirac point mass counterexample
   showing necessity of the density hypothesis (`0 < 1 / 12`).
+
+## References
+
+* Sergey G. Bobkov, Alexey A. Naumov, Vladimir V. Ulyanov, *Two-sided inequalities for the
+  density function's maximum of weighted sum of chi-square variables*, arXiv:2012.10747 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -236,7 +242,7 @@ attains equality in the real-valued Statulyavichus inequality. -/
 theorem densityMax_sq_mul_variance_uniformMeasure {a b : ℝ} (hab : a < b) :
     densityMax (TauCeti.Probability.uniformMeasure a b) ^ 2 *
         Var[id; TauCeti.Probability.uniformMeasure a b] = 1 / 12 := by
-  rw [densityMax_uniformMeasure hab, TauCeti.Probability.variance_id_uniformMeasure hab]
+  rw [densityMax_uniformMeasure hab, TauCeti.Probability.variance_id_uniformMeasure hab.le]
   have hba : b - a ≠ 0 := (sub_pos.mpr hab).ne'
   field_simp
 
@@ -252,7 +258,7 @@ theorem densityEssSup_sq_mul_evariance_uniformMeasure {a b : ℝ} (hab : a < b) 
     exact TauCeti.Probability.integrable_uniformMeasure
       ((continuous_pow 2).continuousOn.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self)
   rw [densityEssSup_uniformMeasure hab, ← ofReal_variance hmem,
-    TauCeti.Probability.variance_id_uniformMeasure hab]
+    TauCeti.Probability.variance_id_uniformMeasure hab.le]
   have hba_pos : 0 < b - a := sub_pos.mpr hab
   have hba_ne : b - a ≠ 0 := hba_pos.ne'
   rw [← ENNReal.ofReal_pow (inv_nonneg.mpr hba_pos.le) 2,

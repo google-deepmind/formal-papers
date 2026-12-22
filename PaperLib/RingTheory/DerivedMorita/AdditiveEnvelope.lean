@@ -5,7 +5,9 @@ public import PaperLib.RepresentationTheory.SiltingMutation.Defs
 public import Mathlib.CategoryTheory.Triangulated.Adjunction
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Functor
 public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
-public import TauCeti.CategoryTheory.Preadditive.Projectivization
+public import TauCeti.CategoryTheory.Preadditive.Projectivization.Basic
+public import TauCeti.CategoryTheory.Preadditive.Projectivization.GlobalDimension
+public import TauCeti.CategoryTheory.Preadditive.Projectivization.SelfInjective
 
 import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.CategoryTheory.Linear.LinearFunctor
@@ -43,6 +45,11 @@ and (5) nontriviality over `ℤ` and sharpness of `[IsIdempotentComplete C]` ove
   `TauCeti.instNontrivialCatCenterFiniteProjectiveInt`,
   `TauCeti.not_isIdempotentComplete_finiteFreeModulesProdInt`,
   `TauCeti.not_essSurj_projectivizationFunctor_finiteFreeProdInt`: nontriviality and sharpness.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -434,7 +441,7 @@ def finiteProjectiveCatCenterRingEquiv (A : Type u) [Ring A] :
       have hnat : fP ((1 : A) • x) = fA 1 • x := LinearMap.congr_fun
         (ModuleCat.hom_ext_iff.mp (congrArg InducedCategory.Hom.hom (η.naturality lx))) (1 : A)
       rw [one_smul] at hnat; exact hnat.symm
-  right_inv z := Subtype.ext (mul_one z.1)
+  right_inv z := Subtype.ext (mul_one z.val)
   map_mul' η₁ η₂ := Subtype.ext <| by
     let f₁ : A →ₗ[A] A := (η₁.app (finiteProjectiveRegularObj A)).hom.hom
     let f₂ : A →ₗ[A] A := (η₂.app (finiteProjectiveRegularObj A)).hom.hom
@@ -457,7 +464,7 @@ def finiteProjectiveCatCenterRingEquiv (A : Type u) [Ring A] :
 
 @[grind =] theorem finiteProjectiveCatCenterRingEquiv_symm_apply_app_hom_apply {A : Type u}
     [Ring A] (z : Subring.center A) (P : (finiteProjectiveModules A).FullSubcategory) (x : P.obj) :
-    (((finiteProjectiveCatCenterRingEquiv A).symm z).app P).hom.hom x = z.1 • x := rfl
+    (((finiteProjectiveCatCenterRingEquiv A).symm z).app P).hom.hom x = z.val • x := rfl
 
 @[simp] theorem pullbackCatCenterRingHom_finiteProjectiveModules_ι {A : Type u} [Ring A]
     (ζ : CatCenter (ModuleCat.{u} A)) :
@@ -804,14 +811,14 @@ theorem isIdempotentElem_centerToBoundedProjective_prodFst (A₁ A₂ : Type u) 
 theorem centerToBoundedProjective_prodFst_ne_zero (A₁ A₂ : Type u) [Ring A₁] [Ring A₂]
     [Nontrivial A₁] :
     centerToBoundedProjectiveCatCenterRingHom (A₁ × A₂) (prodFstCenterElem A₁ A₂) ≠ 0 := fun h0 ↦
-  one_ne_zero (congrArg (fun z : Subring.center (A₁ × A₂) ↦ z.1.1)
+  one_ne_zero (congrArg (fun z : Subring.center (A₁ × A₂) ↦ z.val.1)
     ((centerToBoundedProjectiveCatCenterRingHom_injective (A₁ × A₂)) (h0.trans (map_zero _).symm)))
 
 /-- Whenever `A₂` is nontrivial, `σ_{A₁ × A₂}(1, 0) ≠ 1` in `CatCenter (K^b(proj-(A₁ × A₂)))`. -/
 theorem centerToBoundedProjective_prodFst_ne_one (A₁ A₂ : Type u) [Ring A₁] [Ring A₂]
     [Nontrivial A₂] :
     centerToBoundedProjectiveCatCenterRingHom (A₁ × A₂) (prodFstCenterElem A₁ A₂) ≠ 1 := fun h1 ↦
-  zero_ne_one (congrArg (fun z : Subring.center (A₁ × A₂) ↦ z.1.2)
+  zero_ne_one (congrArg (fun z : Subring.center (A₁ × A₂) ↦ z.val.2)
     ((centerToBoundedProjectiveCatCenterRingHom_injective (A₁ × A₂)) (h1.trans (map_one _).symm)))
 
 /-! ### 7. Nontriviality over `ℤ` and Sharpness of `[IsIdempotentComplete C]` over `ℤ × ℤ` -/

@@ -74,6 +74,11 @@ sets, and benchmark computations on $K_n$, $\overline{K_n}$, and $C_4$.
   `SimpleGraph.dominationNumber_bot_fin`, `SimpleGraph.packingNumber_bot_fin`,
   `SimpleGraph.dominationNumber_cycleGraph_four`, `SimpleGraph.packingNumber_cycleGraph_four`,
   `SimpleGraph.packingNumber_lt_dominationNumber_cycleGraph_four`.
+
+## References
+
+* Wouter Cames van Batenburg, *Domination-packing ratio for planar and unit disk graphs*,
+  arXiv:2607.13424 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -884,7 +889,7 @@ private lemma preimage_connectedComponentSigmaIso (G : SimpleGraph V) (X : Set V
       connectedComponentSigmaIso_symm_apply] at hsymm
     exact hsymm ▸ hv
   · intro hx
-    refine ⟨x.1, hx, ?_⟩
+    refine ⟨x.val, hx, ?_⟩
     apply G.connectedComponentSigmaIso.symm.injective
     simp
 

@@ -46,6 +46,11 @@ the Beurling irrationality measure.
   `PaperLib.Beurling.irrationalityMeasure_empty`, `PaperLib.Beurling.irrationalityMeasure_of_neg`,
   `PaperLib.Beurling.irrationalityMeasure_div_eq_top`: Beurling irrationality measure $\mu_P(x) \in
   [0, \infty]$ and its order, monotonicity, and Beurling-rational pole properties.
+
+## References
+
+* Frederik Broucke, Athanasios Kouroupis, Karl-Mikael Perfekt, *A note on Bohr's theorem for
+  Beurling integer systems*, arXiv:2301.11782 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,7 +71,7 @@ structure IsPrimeSet (P : Set ℝ) : Prop where
   /-- Every bounded interval $(1, x]$ contains only finitely many elements of $P$. -/
   finite_inter_Ioc : ∀ x : ℝ, (P ∩ Set.Ioc 1 x).Finite
   /-- The logarithms of elements of $P$ are linearly independent over $\mathbb{Q}$. -/
-  linearIndependent_log : LinearIndependent ℚ (fun p : P ↦ Real.log p.1)
+  linearIndependent_log : LinearIndependent ℚ (fun p : P ↦ Real.log p.val)
 
 /-- Characterization of `PaperLib.Beurling.IsPrimeSet` by its three defining axioms. -/
 @[grind =]
@@ -74,7 +79,7 @@ theorem isPrimeSet_iff {P : Set ℝ} :
     IsPrimeSet P ↔
       (∀ ⦃p : ℝ⦄, p ∈ P → 1 < p) ∧
       (∀ x : ℝ, (P ∩ Set.Ioc 1 x).Finite) ∧
-      LinearIndependent ℚ (fun p : P ↦ Real.log p.1) :=
+      LinearIndependent ℚ (fun p : P ↦ Real.log p.val) :=
   ⟨fun h ↦ ⟨h.one_lt, h.finite_inter_Ioc, h.linearIndependent_log⟩,
    fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
@@ -158,7 +163,7 @@ theorem IsPrimeSeq.isPrimeSet_range {q : ℕ → ℝ} (hq : IsPrimeSeq q) :
     by_contra! hle
     linarith [hN n hle]
   · let e : ℕ ≃ Set.range q := Equiv.ofInjective q hq.strictMono.injective
-    have hcomp : (fun p : Set.range q ↦ Real.log p.1) ∘ e = fun n : ℕ ↦ Real.log (q n) := by
+    have hcomp : (fun p : Set.range q ↦ Real.log p.val) ∘ e = fun n : ℕ ↦ Real.log (q n) := by
       ext n; rfl
     exact (linearIndependent_equiv e).mp (hcomp ▸ hq.linearIndependent_log)
 
@@ -174,17 +179,17 @@ noncomputable def orderIsoNatOfLocallyFinite {S : Set ℝ}
   classical
   have hwf : WellFoundedLT S := by
     refine RelEmbedding.wellFounded_iff_isEmpty.mpr ⟨fun f ↦ ?_⟩
-    have hf_anti : StrictAnti (fun n : ℕ ↦ (f n).1) := fun m n hmn ↦
+    have hf_anti : StrictAnti (fun n : ℕ ↦ (f n).val) := fun m n hmn ↦
       (RelEmbedding.map_rel_iff f).mpr hmn
-    have hmem : ∀ n : ℕ, (f n).1 ∈ S ∩ Set.Iic (f 0).1 := fun n ↦
-      ⟨(f n).2, hf_anti.antitone (Nat.zero_le n)⟩
-    exact (hfin (f 0).1).not_infinite
+    have hmem : ∀ n : ℕ, (f n).val ∈ S ∩ Set.Iic (f 0).val := fun n ↦
+      ⟨(f n).property, hf_anti.antitone (Nat.zero_le n)⟩
+    exact (hfin (f 0).val).not_infinite
       ((Set.infinite_range_of_injective hf_anti.injective).mono (Set.range_subset_iff.mpr hmem))
   have : WellFoundedLT S := hwf
   have : Infinite S := hinf.to_subtype
   have hsucc : ∀ a : S, ∃ b : S, a < b := fun a ↦ by
     by_contra! hmax
-    exact hinf ((hfin a.1).subset fun x hx ↦ ⟨hx, hmax ⟨x, hx⟩⟩)
+    exact hinf ((hfin a.val).subset fun x hx ↦ ⟨hx, hmax ⟨x, hx⟩⟩)
   have hmin_ex : ∃ a : S, ∀ b : S, a ≤ b := by
     obtain ⟨a, _, ha⟩ := hwf.has_min Set.univ Set.univ_nonempty
     exact ⟨a, fun b ↦ not_lt.mp (ha b trivial)⟩
@@ -203,8 +208,8 @@ noncomputable def orderIsoNatOfLocallyFinite {S : Set ℝ}
     · exact hy_mem ⟨0, hy0.symm⟩
     · have hlt0 : s₀ < y := lt_of_le_of_ne (hs₀_min y) (Ne.symm hy0)
       have hfin_below : {n : ℕ | seq n < y}.Finite :=
-        ((hfin y.1).preimage (Subtype.val_injective.comp hstrict.injective).injOn).subset
-          fun n hn ↦ ⟨(seq n).2, le_of_lt hn⟩
+        ((hfin y.val).preimage (Subtype.val_injective.comp hstrict.injective).injOn).subset
+          fun n hn ↦ ⟨(seq n).property, le_of_lt hn⟩
       have hne_below : {n : ℕ | seq n < y}.Nonempty := ⟨0, hlt0⟩
       let m := hfin_below.toFinset.max' (hfin_below.toFinset_nonempty.mpr hne_below)
       have hm_lt : seq m < y := hfin_below.mem_toFinset.mp
@@ -226,7 +231,7 @@ theorem tendsto_coe_orderIsoNatOfLocallyFinite {S : Set ℝ}
   rw [tendsto_atTop_atTop]
   intro b
   have hfb : {n : ℕ | (e n : ℝ) ≤ b}.Finite :=
-    ((hfin b).preimage hstrict.injective.injOn).subset fun n hn ↦ ⟨(e n).2, hn⟩
+    ((hfin b).preimage hstrict.injective.injOn).subset fun n hn ↦ ⟨(e n).property, hn⟩
   classical
   refine ⟨hfb.toFinset.sup id + 1, fun n hn ↦ ?_⟩
   by_contra! hle
@@ -237,15 +242,15 @@ theorem tendsto_coe_orderIsoNatOfLocallyFinite {S : Set ℝ}
 theorem IsPrimeSet.exists_unique_isPrimeSeq {P : Set ℝ} (hP : IsPrimeSet P) (hinf : P.Infinite) :
     ∃! q : ℕ → ℝ, IsPrimeSeq q ∧ Set.range q = P := by
   let e := orderIsoNatOfLocallyFinite hP.finite_inter_Iic hinf
-  let q : ℕ → ℝ := fun n ↦ (e n).1
+  let q : ℕ → ℝ := fun n ↦ (e n).val
   have hq_strict : StrictMono q := fun _ _ hmn ↦ e.strictMono hmn
   have hq_range : Set.range q = P := by
     ext x
     simp only [Set.mem_range, q]
-    exact ⟨fun ⟨n, hn⟩ ↦ hn ▸ (e n).2,
+    exact ⟨fun ⟨n, hn⟩ ↦ hn ▸ (e n).property,
       fun hx ↦ ⟨e.symm ⟨x, hx⟩, congrArg Subtype.val (e.apply_symm_apply _)⟩⟩
   have hq_seq : IsPrimeSeq q :=
-    ⟨hq_strict, hP.one_lt (e 0).2,
+    ⟨hq_strict, hP.one_lt (e 0).property,
      tendsto_coe_orderIsoNatOfLocallyFinite hP.finite_inter_Iic hinf,
      hP.linearIndependent_log.comp e e.injective⟩
   refine ⟨q, ⟨hq_seq, hq_range⟩, fun q' ⟨hq'_seq, hq'_range⟩ ↦ ?_⟩
@@ -327,18 +332,19 @@ theorem integerCounting_apply (P : Set ℝ) (x : ℝ) :
 /-- The finitely supported exponent evaluation map $(P \to_0 \mathbb{N}) \to \mathbb{N}_P$
 sending $e$ to $\prod_{p \in P} p^{e(p)}$. -/
 noncomputable def factorizationMap (P : Set ℝ) (e : P →₀ ℕ) : integers P :=
-  ⟨e.prod (fun p k ↦ p.1 ^ k),
-    Submonoid.prod_mem _ fun p _ ↦ Submonoid.pow_mem _ (subset_integers P p.2) _⟩
+  ⟨e.prod (fun p k ↦ p.val ^ k),
+    Submonoid.prod_mem _ fun p _ ↦ Submonoid.pow_mem _ (subset_integers P p.property) _⟩
 
 /-- Definitional unfolding of `PaperLib.Beurling.factorizationMap`. -/
 theorem factorizationMap_def (P : Set ℝ) (e : P →₀ ℕ) :
     factorizationMap P e =
-      ⟨e.prod (fun p k ↦ p.1 ^ k),
-        Submonoid.prod_mem _ fun p _ ↦ Submonoid.pow_mem _ (subset_integers P p.2) _⟩ := by rfl
+      ⟨e.prod (fun p k ↦ p.val ^ k),
+        Submonoid.prod_mem _ fun p _ ↦ Submonoid.pow_mem _ (subset_integers P p.property) _⟩ := by
+          rfl
 
 @[simp, grind =]
 theorem coe_factorizationMap (P : Set ℝ) (e : P →₀ ℕ) :
-    (factorizationMap P e : ℝ) = e.prod (fun p k ↦ p.1 ^ k) := by rfl
+    (factorizationMap P e : ℝ) = e.prod (fun p k ↦ p.val ^ k) := by rfl
 
 @[simp]
 theorem factorizationMap_zero (P : Set ℝ) :
@@ -355,16 +361,16 @@ theorem factorizationMap_add (P : Set ℝ) (e₁ e₂ : P →₀ ℕ) :
 
 /-- Value of `PaperLib.Beurling.factorizationMap` on a single prime power `Finsupp.single p k`. -/
 theorem factorizationMap_single (P : Set ℝ) (p : P) (k : ℕ) :
-    (factorizationMap P (Finsupp.single p k) : ℝ) = p.1 ^ k := by
+    (factorizationMap P (Finsupp.single p k) : ℝ) = p.val ^ k := by
   simp [coe_factorizationMap]
 
 /-- Logarithm of a Beurling prime product $\prod_{p \in P} p^{e(p)}$ equals the linear combination
 $\sum_{p \in P} e(p) \log p$. -/
 theorem log_coe_factorizationMap {P : Set ℝ} (hP : IsPrimeSet P) (e : P →₀ ℕ) :
     Real.log (factorizationMap P e : ℝ) =
-      e.sum (fun p k ↦ (k : ℚ) • Real.log p.1) := by
+      e.sum (fun p k ↦ (k : ℚ) • Real.log p.val) := by
   simp only [coe_factorizationMap, Finsupp.prod, Finsupp.sum]
-  rw [Real.log_prod (fun p _ ↦ pow_ne_zero _ (zero_lt_one.trans (hP.one_lt p.2)).ne')]
+  rw [Real.log_prod (fun p _ ↦ pow_ne_zero _ (zero_lt_one.trans (hP.one_lt p.property)).ne')]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rw [Real.log_pow, Rat.smul_def, Rat.cast_natCast]
 
@@ -383,15 +389,15 @@ noncomputable def factorizationMulEquiv {P : Set ℝ} (hP : IsPrimeSet P) :
     apply Multiplicative.toAdd.injective
     have hlog : Real.log (factorizationMap P (Multiplicative.toAdd x) : ℝ) =
         Real.log (factorizationMap P (Multiplicative.toAdd y) : ℝ) :=
-      congrArg (fun z : integers P ↦ Real.log z.1) hxy
+      congrArg (fun z : integers P ↦ Real.log z.val) hxy
     rw [log_coe_factorizationMap hP, log_coe_factorizationMap hP] at hlog
     let lx : P →₀ ℚ := (Multiplicative.toAdd x).mapRange Nat.cast Nat.cast_zero
     let ly : P →₀ ℚ := (Multiplicative.toAdd y).mapRange Nat.cast Nat.cast_zero
-    have hlx : Finsupp.linearCombination ℚ (fun p : P ↦ Real.log p.1) lx =
-        (Multiplicative.toAdd x).sum (fun p k ↦ (k : ℚ) • Real.log p.1) := by
+    have hlx : Finsupp.linearCombination ℚ (fun p : P ↦ Real.log p.val) lx =
+        (Multiplicative.toAdd x).sum (fun p k ↦ (k : ℚ) • Real.log p.val) := by
       simp [lx, Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index]
-    have hly : Finsupp.linearCombination ℚ (fun p : P ↦ Real.log p.1) ly =
-        (Multiplicative.toAdd y).sum (fun p k ↦ (k : ℚ) • Real.log p.1) := by
+    have hly : Finsupp.linearCombination ℚ (fun p : P ↦ Real.log p.val) ly =
+        (Multiplicative.toAdd y).sum (fun p k ↦ (k : ℚ) • Real.log p.val) := by
       simp [ly, Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index]
     have heq_q : lx = ly := hP.linearIndependent_log (by rw [hlx, hly, hlog])
     ext p
@@ -407,12 +413,12 @@ noncomputable def factorizationMulEquiv {P : Set ℝ} (hP : IsPrimeSet P) :
 theorem coe_factorizationMulEquiv_apply {P : Set ℝ} (hP : IsPrimeSet P)
     (e : Multiplicative (P →₀ ℕ)) :
     (factorizationMulEquiv hP e : ℝ) =
-      (Multiplicative.toAdd e).prod (fun p k ↦ p.1 ^ k) := by rfl
+      (Multiplicative.toAdd e).prod (fun p k ↦ p.val ^ k) := by rfl
 
 @[simp]
 theorem factorizationMulEquiv_symm_single {P : Set ℝ} (hP : IsPrimeSet P) (p : P) (k : ℕ) :
     Multiplicative.toAdd ((factorizationMulEquiv hP).symm
-      ⟨p.1 ^ k, Submonoid.pow_mem _ (subset_integers P p.2) k⟩) = Finsupp.single p k := by
+      ⟨p.val ^ k, Submonoid.pow_mem _ (subset_integers P p.property) k⟩) = Finsupp.single p k := by
   apply Multiplicative.ofAdd.injective
   apply (factorizationMulEquiv hP).injective
   ext
@@ -429,12 +435,12 @@ theorem IsPrimeSet.countable_integers {P : Set ℝ} (hP : IsPrimeSet P) :
   exact Set.countable_coe_iff.mp inferInstance
 
 private theorem one_le_prod_pow {P : Set ℝ} (hP : IsPrimeSet P) (e : P →₀ ℕ) (s : Finset P) :
-    1 ≤ ∏ q ∈ s, q.1 ^ e q := by
+    1 ≤ ∏ q ∈ s, q.val ^ e q := by
   induction s using Finset.induction_on with
   | empty => simp
   | @insert a s ha ih =>
     rw [Finset.prod_insert ha]
-    exact one_le_mul_of_one_le_of_one_le (one_le_pow₀ (hP.one_lt a.2).le) ih
+    exact one_le_mul_of_one_le_of_one_le (one_le_pow₀ (hP.one_lt a.property).le) ih
 
 /-- Local finiteness of Beurling integers: for every Beurling prime set $P$ and every $x \in
 \mathbb{R}$, $\mathbb{N}_P \cap (-\infty, x]$ is finite. -/
@@ -457,40 +463,41 @@ theorem finite_integers_inter_Iic {P : Set ℝ} (hP : IsPrimeSet P) (x : ℝ) :
       have hlog_pos : 0 < Real.log p₀ := Real.log_pos hp₀_gt
       let B : ℕ := ⌊Real.log x / Real.log p₀⌋₊ + 1
       let box : Finset (F → ℕ) := Fintype.piFinset (fun _ : F ↦ Finset.range B)
-      let evalTuple : (F → ℕ) → ℝ := fun f ↦ ∏ q : F, q.1 ^ f q
+      let evalTuple : (F → ℕ) → ℝ := fun f ↦ ∏ q : F, q.val ^ f q
       refine (box.image evalTuple).finite_toSet.subset ?_
       rintro y ⟨hy, hyx⟩
       obtain ⟨e_mul, he_eq⟩ := (factorizationMulEquiv hP).surjective ⟨y, hy⟩
       let e : P →₀ ℕ := Multiplicative.toAdd e_mul
-      have hy_prod : e.prod (fun p k ↦ p.1 ^ k) = y := congrArg Subtype.val he_eq
-      have hsupp_le : ∀ p ∈ e.support, p.1 ∈ F := by
+      have hy_prod : e.prod (fun p k ↦ p.val ^ k) = y := congrArg Subtype.val he_eq
+      have hsupp_le : ∀ p ∈ e.support, p.val ∈ F := by
         intro p hp
         have hke_pos : 0 < e p := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hp)
-        have hp_le_prod : p.1 ≤ e.prod (fun q k ↦ q.1 ^ k) := by
-          have hp_pow : p.1 ≤ p.1 ^ e p := le_self_pow₀ (hP.one_lt p.2).le hke_pos.ne'
-          have hdvd : p.1 ^ e p ≤ ∏ q ∈ e.support, q.1 ^ e q := by
-            rw [← Finset.mul_prod_erase e.support (fun q : P ↦ q.1 ^ e q) hp]
+        have hp_le_prod : p.val ≤ e.prod (fun q k ↦ q.val ^ k) := by
+          have hp_pow : p.val ≤ p.val ^ e p := le_self_pow₀ (hP.one_lt p.property).le hke_pos.ne'
+          have hdvd : p.val ^ e p ≤ ∏ q ∈ e.support, q.val ^ e q := by
+            rw [← Finset.mul_prod_erase e.support (fun q : P ↦ q.val ^ e q) hp]
             exact le_mul_of_one_le_right
-              (pow_nonneg (zero_lt_one.trans (hP.one_lt p.2)).le _)
+              (pow_nonneg (zero_lt_one.trans (hP.one_lt p.property)).le _)
               (one_le_prod_pow hP e _)
           exact hp_pow.trans hdvd
-        exact (hP.finite_inter_Iic x).mem_toFinset.mpr ⟨p.2, hp_le_prod.trans (hy_prod ▸ hyx)⟩
+        exact (hP.finite_inter_Iic x).mem_toFinset.mpr ⟨p.property,
+          hp_le_prod.trans (hy_prod ▸ hyx)⟩
       let f : F → ℕ := fun q ↦
-        e ⟨q.1, ((hP.finite_inter_Iic x).mem_toFinset.mp q.2).1⟩
+        e ⟨q.val, ((hP.finite_inter_Iic x).mem_toFinset.mp q.property).1⟩
       have hf_mem : f ∈ box := by
         rw [Fintype.mem_piFinset]
         intro q
         rw [Finset.mem_range]
-        have hqP : q.1 ∈ P := ((hP.finite_inter_Iic x).mem_toFinset.mp q.2).1
+        have hqP : q.val ∈ P := ((hP.finite_inter_Iic x).mem_toFinset.mp q.property).1
         have hpow_le : p₀ ^ f q ≤ x := by
           calc
-            p₀ ^ f q ≤ q.1 ^ f q :=
-              pow_le_pow_left₀ (zero_lt_one.trans hp₀_gt).le (F.min'_le q.1 q.2) (f q)
-            _ ≤ e.prod (fun p k ↦ p.1 ^ k) := by
+            p₀ ^ f q ≤ q.val ^ f q :=
+              pow_le_pow_left₀ (zero_lt_one.trans hp₀_gt).le (F.min'_le q.val q.property) (f q)
+            _ ≤ e.prod (fun p k ↦ p.val ^ k) := by
               by_cases hfq : f q = 0
               · rw [hfq, pow_zero]
                 exact one_le_prod_pow hP e e.support
-              · rw [Finsupp.prod, ← Finset.mul_prod_erase e.support (fun p : P ↦ p.1 ^ e p)
+              · rw [Finsupp.prod, ← Finset.mul_prod_erase e.support (fun p : P ↦ p.val ^ e p)
                   (Finsupp.mem_support_iff.mpr hfq)]
                 exact le_mul_of_one_le_right
                   (pow_nonneg (zero_lt_one.trans (hP.one_lt hqP)).le _)
@@ -506,33 +513,34 @@ theorem finite_integers_inter_Iic {P : Set ℝ} (hP : IsPrimeSet P) (x : ℝ) :
       rw [← hy_prod, Finsupp.prod]
       symm
       let emb : F ↪ P :=
-        ⟨fun q ↦ ⟨q.1, ((hP.finite_inter_Iic x).mem_toFinset.mp q.2).1⟩,
+        ⟨fun q ↦ ⟨q.val, ((hP.finite_inter_Iic x).mem_toFinset.mp q.property).1⟩,
          fun q₁ q₂ h ↦ Subtype.ext (congrArg (Subtype.val : P → ℝ) h)⟩
       have hsub : e.support ⊆ Finset.univ.map emb := fun p hp ↦ by
         simp only [Finset.mem_map, Finset.mem_univ, true_and, emb]
-        exact ⟨⟨p.1, hsupp_le p hp⟩, rfl⟩
+        exact ⟨⟨p.val, hsupp_le p hp⟩, rfl⟩
       rw [Finset.prod_subset hsub (fun p _ hp ↦ by
         rw [Finsupp.notMem_support_iff.mp hp, pow_zero])]
-      exact Finset.prod_map Finset.univ emb (fun p : P ↦ p.1 ^ e p)
+      exact Finset.prod_map Finset.univ emb (fun p : P ↦ p.val ^ e p)
     · rw [Finset.not_nonempty_iff_eq_empty] at hF
       refine (Set.finite_singleton (1 : ℝ)).subset ?_
       rintro y ⟨hy, hyx⟩
       obtain ⟨e_mul, he_eq⟩ := (factorizationMulEquiv hP).surjective ⟨y, hy⟩
       let e : P →₀ ℕ := Multiplicative.toAdd e_mul
-      have hy_prod : e.prod (fun p k ↦ p.1 ^ k) = y := congrArg Subtype.val he_eq
+      have hy_prod : e.prod (fun p k ↦ p.val ^ k) = y := congrArg Subtype.val he_eq
       have he0 : e = 0 := by
         ext p
         by_contra hne
-        have hp_le : p.1 ≤ y := by
+        have hp_le : p.val ≤ y := by
           rw [← hy_prod, Finsupp.prod,
-            ← Finset.mul_prod_erase e.support (fun q : P ↦ q.1 ^ e q)
+            ← Finset.mul_prod_erase e.support (fun q : P ↦ q.val ^ e q)
               (Finsupp.mem_support_iff.mpr hne)]
           calc
-            p.1 ≤ p.1 ^ e p := le_self_pow₀ (hP.one_lt p.2).le hne
-            _ ≤ p.1 ^ e p * ∏ q ∈ e.support.erase p, q.1 ^ e q :=
-              le_mul_of_one_le_right (pow_nonneg (zero_lt_one.trans (hP.one_lt p.2)).le _)
+            p.val ≤ p.val ^ e p := le_self_pow₀ (hP.one_lt p.property).le hne
+            _ ≤ p.val ^ e p * ∏ q ∈ e.support.erase p, q.val ^ e q :=
+              le_mul_of_one_le_right (pow_nonneg (zero_lt_one.trans (hP.one_lt p.property)).le _)
                 (one_le_prod_pow hP e _)
-        have hpF : p.1 ∈ F := (hP.finite_inter_Iic x).mem_toFinset.mpr ⟨p.2, hp_le.trans hyx⟩
+        have hpF : p.val ∈ F :=
+          (hP.finite_inter_Iic x).mem_toFinset.mpr ⟨p.property, hp_le.trans hyx⟩
         rw [hF] at hpF
         exact Finset.notMem_empty _ hpF
       rw [Set.mem_singleton_iff, ← hy_prod, he0, Finsupp.prod_zero_index]
@@ -554,11 +562,11 @@ theorem infinite_integers {P : Set ℝ} (hP : IsPrimeSet P) (hne : P.Nonempty) :
 theorem wellFoundedLT_integers {P : Set ℝ} (hP : IsPrimeSet P) :
     WellFoundedLT (integers P) := by
   refine RelEmbedding.wellFounded_iff_isEmpty.mpr ⟨fun f ↦ ?_⟩
-  have hf_anti : StrictAnti (fun n : ℕ ↦ (f n).1) := fun m n hmn ↦
+  have hf_anti : StrictAnti (fun n : ℕ ↦ (f n).val) := fun m n hmn ↦
     (RelEmbedding.map_rel_iff f).mpr hmn
-  have hmem : ∀ n : ℕ, (f n).1 ∈ (integers P : Set ℝ) ∩ Set.Iic (f 0).1 := fun n ↦
-    ⟨(f n).2, hf_anti.antitone (Nat.zero_le n)⟩
-  exact (finite_integers_inter_Iic hP (f 0).1).not_infinite
+  have hmem : ∀ n : ℕ, (f n).val ∈ (integers P : Set ℝ) ∩ Set.Iic (f 0).val := fun n ↦
+    ⟨(f n).property, hf_anti.antitone (Nat.zero_le n)⟩
+  exact (finite_integers_inter_Iic hP (f 0).val).not_infinite
     ((Set.infinite_range_of_injective hf_anti.injective).mono (Set.range_subset_iff.mpr hmem))
 
 /-- Equivalence between `ℕ` and `integers P` induced by the strictly increasing enumeration of
@@ -570,11 +578,11 @@ noncomputable def integerOrderIsoNat {P : Set ℝ} (hP : IsPrimeSet P) (hne : P.
 /-- The canonical strictly increasing enumeration $(\nu_n)_{n \in \mathbb{N}}$ of the Beurling
 integers $\mathbb{N}_P$ for a nonempty Beurling prime set $P$. -/
 noncomputable def integerSeq {P : Set ℝ} (hP : IsPrimeSet P) (hne : P.Nonempty) (n : ℕ) : ℝ :=
-  (integerOrderIsoNat hP hne n).1
+  (integerOrderIsoNat hP hne n).val
 
 /-- Definitional unfolding of `PaperLib.Beurling.integerSeq`. -/
 theorem integerSeq_def {P : Set ℝ} (hP : IsPrimeSet P) (hne : P.Nonempty) (n : ℕ) :
-    integerSeq hP hne n = (integerOrderIsoNat hP hne n).1 := by rfl
+    integerSeq hP hne n = (integerOrderIsoNat hP hne n).val := by rfl
 
 @[simp]
 theorem coe_integerOrderIsoNat_apply {P : Set ℝ} (hP : IsPrimeSet P) (hne : P.Nonempty) (n : ℕ) :
@@ -588,7 +596,7 @@ theorem integerSeq_strictMono {P : Set ℝ} (hP : IsPrimeSet P) (hne : P.Nonempt
 /-- Every term $\nu_n$ of `integerSeq` belongs to $\mathbb{N}_P$. -/
 theorem integerSeq_mem_integers {P : Set ℝ} (hP : IsPrimeSet P) (hne : P.Nonempty) (n : ℕ) :
     integerSeq hP hne n ∈ integers P :=
-  (integerOrderIsoNat hP hne n).2
+  (integerOrderIsoNat hP hne n).property
 
 /-- The range of `integerSeq` equals the Beurling integer set $\mathbb{N}_P$. -/
 @[simp]
@@ -596,7 +604,7 @@ theorem range_integerSeq {P : Set ℝ} (hP : IsPrimeSet P) (hne : P.Nonempty) :
     Set.range (integerSeq hP hne) = (integers P : Set ℝ) := by
   ext x
   simp only [Set.mem_range, integerSeq]
-  refine ⟨fun ⟨n, hn⟩ ↦ hn ▸ (integerOrderIsoNat hP hne n).2, fun hx ↦ ?_⟩
+  refine ⟨fun ⟨n, hn⟩ ↦ hn ▸ (integerOrderIsoNat hP hne n).property, fun hx ↦ ?_⟩
   obtain ⟨n, hn⟩ := (integerOrderIsoNat hP hne).surjective ⟨x, hx⟩
   exact ⟨n, congrArg Subtype.val hn⟩
 
@@ -667,7 +675,7 @@ theorem ordinaryPrimeSet_nonempty : ordinaryPrimeSet.Nonempty :=
 /-- The logarithms $\{\log p : p \text{ prime}\}$ of the rational primes are linearly independent
 over $\mathbb{Z}$. -/
 theorem linearIndependent_int_log_prime :
-    LinearIndependent ℤ (fun p : {p : ℕ | p.Prime} ↦ Real.log (p.1 : ℝ)) := by
+    LinearIndependent ℤ (fun p : {p : ℕ | p.Prime} ↦ Real.log (p.val : ℝ)) := by
   rw [linearIndependent_iff']
   intro s g hsum p₀ hp₀
   let posPart : {p : ℕ | p.Prime} → ℕ := fun p ↦ (g p).toNat
@@ -676,43 +684,43 @@ theorem linearIndependent_int_log_prime :
     dsimp [posPart, negPart]
     omega
   have hlog_eq :
-      Real.log ((∏ p ∈ s, p.1 ^ posPart p : ℕ) : ℝ) =
-        Real.log ((∏ p ∈ s, p.1 ^ negPart p : ℕ) : ℝ) := by
-    have hprod_ne : ∀ f : {p : ℕ | p.Prime} → ℕ, ∀ p ∈ s, ((p.1 : ℝ) ^ f p) ≠ 0 :=
-      fun f p _ ↦ pow_ne_zero _ (Nat.cast_ne_zero.mpr p.2.ne_zero)
+      Real.log ((∏ p ∈ s, p.val ^ posPart p : ℕ) : ℝ) =
+        Real.log ((∏ p ∈ s, p.val ^ negPart p : ℕ) : ℝ) := by
+    have hprod_ne : ∀ f : {p : ℕ | p.Prime} → ℕ, ∀ p ∈ s, ((p.val : ℝ) ^ f p) ≠ 0 :=
+      fun f p _ ↦ pow_ne_zero _ (Nat.cast_ne_zero.mpr p.property.ne_zero)
     push_cast
     rw [Real.log_prod (hprod_ne posPart), Real.log_prod (hprod_ne negPart)]
     simp only [Real.log_pow]
     have hdiff :
-        (∑ p ∈ s, (posPart p : ℝ) * Real.log (p.1 : ℝ)) -
-          (∑ p ∈ s, (negPart p : ℝ) * Real.log (p.1 : ℝ)) = 0 := by
+        (∑ p ∈ s, (posPart p : ℝ) * Real.log (p.val : ℝ)) -
+          (∑ p ∈ s, (negPart p : ℝ) * Real.log (p.val : ℝ)) = 0 := by
       rw [← Finset.sum_sub_distrib]
       convert hsum using 1
       refine Finset.sum_congr rfl fun p _ ↦ ?_
       rw [zsmul_eq_mul, hg_split p, Int.cast_sub, Int.cast_natCast, Int.cast_natCast, sub_mul]
     exact sub_eq_zero.mp hdiff
-  have hpos_prod : ∀ f : {p : ℕ | p.Prime} → ℕ, 0 < (∏ p ∈ s, p.1 ^ f p : ℕ) :=
-    fun f ↦ Finset.prod_pos fun p _ ↦ pow_pos p.2.pos _
+  have hpos_prod : ∀ f : {p : ℕ | p.Prime} → ℕ, 0 < (∏ p ∈ s, p.val ^ f p : ℕ) :=
+    fun f ↦ Finset.prod_pos fun p _ ↦ pow_pos p.property.pos _
   have hreal_eq :
-      ((∏ p ∈ s, p.1 ^ posPart p : ℕ) : ℝ) = ((∏ p ∈ s, p.1 ^ negPart p : ℕ) : ℝ) :=
+      ((∏ p ∈ s, p.val ^ posPart p : ℕ) : ℝ) = ((∏ p ∈ s, p.val ^ negPart p : ℕ) : ℝ) :=
     Real.log_injOn_pos
       (Nat.cast_pos.mpr (hpos_prod posPart))
       (Nat.cast_pos.mpr (hpos_prod negPart)) hlog_eq
-  have hnat_eq : (∏ p ∈ s, p.1 ^ posPart p) = ∏ p ∈ s, p.1 ^ negPart p :=
+  have hnat_eq : (∏ p ∈ s, p.val ^ posPart p) = ∏ p ∈ s, p.val ^ negPart p :=
     Nat.cast_injective hreal_eq
-  have hfact := congrArg (fun n : ℕ ↦ n.factorization p₀.1) hnat_eq
-  have hne_term : ∀ f : {p : ℕ | p.Prime} → ℕ, ∀ p ∈ s, p.1 ^ f p ≠ 0 :=
-    fun f p _ ↦ pow_ne_zero _ p.2.ne_zero
+  have hfact := congrArg (fun n : ℕ ↦ n.factorization p₀.val) hnat_eq
+  have hne_term : ∀ f : {p : ℕ | p.Prime} → ℕ, ∀ p ∈ s, p.val ^ f p ≠ 0 :=
+    fun f p _ ↦ pow_ne_zero _ p.property.ne_zero
   rw [Nat.factorization_prod_apply (hne_term posPart),
     Nat.factorization_prod_apply (hne_term negPart)] at hfact
   have heval : ∀ f : {p : ℕ | p.Prime} → ℕ,
-      (∑ p ∈ s, (p.1 ^ f p).factorization p₀.1) = f p₀ := fun f ↦ by
+      (∑ p ∈ s, (p.val ^ f p).factorization p₀.val) = f p₀ := fun f ↦ by
     rw [Finset.sum_eq_single p₀]
-    · exact Nat.factorization_pow_self p₀.2
+    · exact Nat.factorization_pow_self p₀.property
     · intro p _ hpne
-      have hndvd : ¬ p₀.1 ∣ p.1 := fun hdvd ↦
-        hpne (Subtype.ext ((p.2.dvd_iff_eq p₀.2.ne_one).mp hdvd))
-      rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul,
+      have hndvd : ¬ p₀.val ∣ p.val := fun hdvd ↦
+        hpne (Subtype.ext ((p.property.dvd_iff_eq p₀.property.ne_one).mp hdvd))
+      rw [Nat.factorization_pow, smul_apply, smul_eq_mul,
         Nat.factorization_eq_zero_of_not_dvd hndvd, mul_zero]
     · intro hnot
       exact absurd hp₀ hnot
@@ -722,7 +730,7 @@ theorem linearIndependent_int_log_prime :
 /-- The logarithms $\{\log p : p \text{ prime}\}$ of the rational primes are linearly independent
 over $\mathbb{Q}$. -/
 theorem linearIndependent_rat_log_prime :
-    LinearIndependent ℚ (fun p : {p : ℕ | p.Prime} ↦ Real.log (p.1 : ℝ)) := by
+    LinearIndependent ℚ (fun p : {p : ℕ | p.Prime} ↦ Real.log (p.val : ℝ)) := by
   rw [linearIndependent_iff']
   intro s g hsum p₀ hp₀
   let D : ℕ := ∏ p ∈ s, (g p).den
@@ -745,8 +753,8 @@ theorem linearIndependent_rat_log_prime :
         field_simp [hden_ne]
       _ = ((g p).num : ℝ) * (D : ℝ) / ((g p).den : ℝ) := by rw [mul_assoc, hmul]
       _ = (D : ℝ) * (((g p).num : ℝ) / ((g p).den : ℝ)) := by ring
-  have hsum_int : ∑ p ∈ s, c p • Real.log (p.1 : ℝ) = 0 := by
-    have hmul0 : (D : ℝ) * (∑ p ∈ s, g p • Real.log (p.1 : ℝ)) = 0 := by
+  have hsum_int : ∑ p ∈ s, c p • Real.log (p.val : ℝ) = 0 := by
+    have hmul0 : (D : ℝ) * (∑ p ∈ s, g p • Real.log (p.val : ℝ)) = 0 := by
       rw [hsum, mul_zero]
     rw [Finset.mul_sum] at hmul0
     convert hmul0 using 1
@@ -783,8 +791,8 @@ theorem isPrimeSet_ordinaryPrimeSet : IsPrimeSet ordinaryPrimeSet := by
       exact ⟨p, Nat.lt_succ_of_le (Nat.le_floor hpx), rfl⟩
   · let e : {p : ℕ | p.Prime} ≃ ordinaryPrimeSet :=
       Equiv.Set.image Nat.cast {p : ℕ | p.Prime} Nat.cast_injective
-    have hcomp : (fun q : ordinaryPrimeSet ↦ Real.log q.1) ∘ e =
-        fun p : {p : ℕ | p.Prime} ↦ Real.log (p.1 : ℝ) := by
+    have hcomp : (fun q : ordinaryPrimeSet ↦ Real.log q.val) ∘ e =
+        fun p : {p : ℕ | p.Prime} ↦ Real.log (p.val : ℝ) := by
       ext p; rfl
     exact (linearIndependent_equiv e).mp (hcomp ▸ linearIndependent_rat_log_prime)
 
@@ -1029,7 +1037,7 @@ theorem IsPrimeSet.mem_approxExponentSet_of_le {P : Set ℝ} (hP : IsPrimeSet P)
     r₂ ∈ approxExponentSet P x := by
   refine ⟨hr₁.1.trans_le hle, hr₁.2.subset ?_⟩
   intro q hq
-  have h1 : 1 ≤ (q.2 : ℝ) := hP.one_le_of_mem_integers q.2.2
+  have h1 : 1 ≤ (q.2 : ℝ) := hP.one_le_of_mem_integers q.2.property
   have hpow : ((q.2 : ℝ)) ^ (-(r₂ : ℝ)) ≤ ((q.2 : ℝ)) ^ (-(r₁ : ℝ)) :=
     Real.rpow_le_rpow_of_exponent_le h1 (neg_le_neg (NNReal.coe_le_coe.mpr hle))
   exact lt_of_lt_of_le hq hpow
@@ -1091,7 +1099,7 @@ theorem irrationalityMeasure_mono {P₁ P₂ : Set ℝ} (hsub : P₁ ⊆ P₂) (
   rintro _ ⟨r, hr, rfl⟩
   refine ⟨r, ⟨hr.1, ?_⟩, rfl⟩
   let incl : integers P₁ × integers P₁ → integers P₂ × integers P₂ :=
-    fun q ↦ (⟨q.1.1, integers_mono hsub q.1.2⟩, ⟨q.2.1, integers_mono hsub q.2.2⟩)
+    fun q ↦ (⟨q.1.val, integers_mono hsub q.1.property⟩, ⟨q.2.val, integers_mono hsub q.2.property⟩)
   have hinj : Function.Injective incl := by
     rintro ⟨⟨a₁, _⟩, ⟨b₁, _⟩⟩ ⟨⟨a₂, _⟩, ⟨b₂, _⟩⟩ h
     cases h
@@ -1120,8 +1128,8 @@ $x \in \mathbb{R}$. -/
 theorem irrationalityMeasure_empty (x : ℝ) :
     irrationalityMeasure (∅ : Set ℝ) x = 0 := by
   have : Subsingleton (integers (∅ : Set ℝ)) := ⟨fun a b ↦ Subtype.ext <| by
-    have ha : a.1 = 1 := by simpa [integers_empty, Submonoid.mem_bot] using a.2
-    have hb : b.1 = 1 := by simpa [integers_empty, Submonoid.mem_bot] using b.2
+    have ha : a.val = 1 := by simpa [integers_empty, Submonoid.mem_bot] using a.property
+    have hb : b.val = 1 := by simpa [integers_empty, Submonoid.mem_bot] using b.property
     rw [ha, hb]⟩
   exact irrationalityMeasure_eq_zero_of_forall fun r hr ↦ ⟨hr, Set.toFinite _⟩
 
@@ -1142,8 +1150,8 @@ theorem irrationalityMeasure_of_neg {P : Set ℝ} (hP : IsPrimeSet P) {x : ℝ} 
         (F₁ : Set ℝ) ×ˢ (F₂ : Set ℝ) := by
     rintro _ ⟨⟨μ, ν⟩, hq, rfl⟩
     simp only [Set.mem_ofPred_eq] at hq
-    have hμ_ge : 1 ≤ (μ : ℝ) := hP.one_le_of_mem_integers μ.2
-    have hν_ge : 1 ≤ (ν : ℝ) := hP.one_le_of_mem_integers ν.2
+    have hμ_ge : 1 ≤ (μ : ℝ) := hP.one_le_of_mem_integers μ.property
+    have hν_ge : 1 ≤ (ν : ℝ) := hP.one_le_of_mem_integers ν.property
     have hν_pos : 0 < (ν : ℝ) := zero_lt_one.trans_le hν_ge
     have hdiv_pos : 0 < (μ : ℝ) / (ν : ℝ) := div_pos (zero_lt_one.trans_le hμ_ge) hν_pos
     have habs : -x + (μ : ℝ) / (ν : ℝ) = |x - (μ : ℝ) / (ν : ℝ)| := by
@@ -1167,8 +1175,8 @@ theorem irrationalityMeasure_of_neg {P : Set ℝ} (hP : IsPrimeSet P) {x : ℝ} 
         have := (div_le_iff₀ hν_pos).mp (by linarith : (μ : ℝ) / (ν : ℝ) ≤ 1 - x)
         linarith
       exact hmul_le.trans (mul_le_mul_of_nonneg_right hν_le (by linarith))
-    exact ⟨(finite_integers_inter_Iic hP B₁).mem_toFinset.mpr ⟨μ.2, hμ_le⟩,
-      (finite_integers_inter_Iic hP B₂).mem_toFinset.mpr ⟨ν.2, hν_le⟩⟩
+    exact ⟨(finite_integers_inter_Iic hP B₁).mem_toFinset.mpr ⟨μ.property, hμ_le⟩,
+      (finite_integers_inter_Iic hP B₂).mem_toFinset.mpr ⟨ν.property, hν_le⟩⟩
   have hinj : Function.Injective
       (fun q : integers P × integers P ↦ ((q.1 : ℝ), (q.2 : ℝ))) := fun ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ h ↦ by
     simp only [Prod.mk.injEq] at h
@@ -1230,7 +1238,7 @@ theorem not_isPrimeSet_two_four : ¬ IsPrimeSet ({2, 4} : Set ℝ) := by
   let p₄ : ({2, 4} : Set ℝ) := ⟨4, h4⟩
   have hp_ne : p₂ ≠ p₄ := fun heq ↦ h24 (congrArg Subtype.val heq)
   let c : ({2, 4} : Set ℝ) →₀ ℚ := Finsupp.single p₂ 2 - Finsupp.single p₄ 1
-  have hcomb : Finsupp.linearCombination ℚ (fun p : ({2, 4} : Set ℝ) ↦ Real.log p.1) c = 0 := by
+  have hcomb : Finsupp.linearCombination ℚ (fun p : ({2, 4} : Set ℝ) ↦ Real.log p.val) c = 0 := by
     simp only [c, map_sub, Finsupp.linearCombination_single, p₂, p₄]
     have hlog4 : Real.log (4 : ℝ) = 2 * Real.log 2 := by
       have hsq : (4 : ℝ) = (2 : ℝ) ^ (2 : ℕ) := by norm_num

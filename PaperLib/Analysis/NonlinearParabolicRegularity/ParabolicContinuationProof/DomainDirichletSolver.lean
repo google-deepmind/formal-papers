@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.PDE.ParabolicParametrix.DomainLinearPieces
 
+import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.HalfSpaceDirichlet
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.PDE.Parabolic.Holder.Bilinear
@@ -101,13 +102,13 @@ private lemma var_neumann_solve {Q : Set (EuclideanSpace ℝ (Fin n))}
       (∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ,
         timeDerivL w (slabMk x t) -
           (∑ i : Fin n, ∑ j : Fin n,
-              a i j (slabMk x ⟨t.1, t.2.1, t.2.2.trans hτ_tmax⟩) *
+              a i j (slabMk x ⟨t.val, t.property.1, t.property.2.trans hτ_tmax⟩) *
                 spatialSecondFDerivL w (slabMk x t)
                   (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
             ∑ i : Fin n,
-              b i (slabMk x ⟨t.1, t.2.1, t.2.2.trans hτ_tmax⟩) *
+              b i (slabMk x ⟨t.val, t.property.1, t.property.2.trans hτ_tmax⟩) *
                 spatialFDerivL w (slabMk x t) (EuclideanSpace.single i 1) +
-            c (slabMk x ⟨t.1, t.2.1, t.2.2.trans hτ_tmax⟩) * w (slabMk x t)) =
+            c (slabMk x ⟨t.val, t.property.1, t.property.2.trans hτ_tmax⟩) * w (slabMk x t)) =
           f (slabMk x t)) ∧
       ‖w‖ ≤ 2 * (C_P + 1) * ‖f‖ := by
   classical
@@ -157,25 +158,25 @@ private lemma var_neumann_solve {Q : Set (EuclideanSpace ℝ (Fin n))}
     Nat.rec ⟨((0 : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ), fQ),
       fun _ ↦ by simp,
       fun _ _ _ ↦ by simp, hfQ_zero⟩ fun _ prev ↦
-      let h := hstep_next prev.1.2 prev.2.2.2
+      let h := hstep_next prev.val.2 prev.property.2.2
       ⟨h.choose, h.choose_spec.1, h.choose_spec.2.1, h.choose_spec.2.2.2.2.2⟩
   let uSeq : ℕ → ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ :=
-    fun m ↦ (seq (m + 1)).1.1
-  let rSeq : ℕ → HolderSpace (1 / 2 : ℝ≥0) (QSlab Q τ) ℝ := fun m ↦ (seq m).1.2
+    fun m ↦ (seq (m + 1)).val.1
+  let rSeq : ℕ → HolderSpace (1 / 2 : ℝ≥0) (QSlab Q τ) ℝ := fun m ↦ (seq m).val.2
   have hr_bound : ∀ m, ‖rSeq m‖ ≤ (1 / 2 : ℝ) ^ m * ‖f‖ := fun m ↦ by
     induction m with
     | zero => simpa [rSeq, seq] using norm_resQSlabL_le f
     | succ k ih =>
-        have hk := (hstep_next (seq k).1.2 (seq k).2.2.2).choose_spec.2.2.2.2.1
+        have hk := (hstep_next (seq k).val.2 (seq k).property.2.2).choose_spec.2.2.2.2.1
         change ‖rSeq (k + 1)‖ ≤ (1 / 2 : ℝ) ^ (k + 1) * ‖f‖
         calc ‖rSeq (k + 1)‖ ≤ (1 / 2 : ℝ) * ‖rSeq k‖ := hk
           _ ≤ (1 / 2 : ℝ) * ((1 / 2 : ℝ) ^ k * ‖f‖) :=
               mul_le_mul_of_nonneg_left ih (by norm_num)
           _ = (1 / 2 : ℝ) ^ (k + 1) * ‖f‖ := by ring
   have hu_bound : ∀ m, ‖uSeq m‖ ≤ C_P * (1 / 2 : ℝ) ^ m * ‖f‖ := fun m ↦ by
-    have hm := (hstep_next (seq m).1.2 (seq m).2.2.2).choose_spec.2.2.1
-    change ‖((hstep_next (seq m).1.2 (seq m).2.2.2).choose).1‖ ≤ C_P * ‖rSeq m‖ at hm
-    have hchoose : uSeq m = ((hstep_next (seq m).1.2 (seq m).2.2.2).choose).1 := rfl
+    have hm := (hstep_next (seq m).val.2 (seq m).property.2.2).choose_spec.2.2.1
+    change ‖((hstep_next (seq m).val.2 (seq m).property.2.2).choose).1‖ ≤ C_P * ‖rSeq m‖ at hm
+    have hchoose : uSeq m = ((hstep_next (seq m).val.2 (seq m).property.2.2).choose).1 := rfl
     rw [hchoose]
     exact hm.trans ((mul_le_mul_of_nonneg_left (hr_bound m) hCP_nn).trans_eq (by ring))
   have hgeom : Summable (fun m : ℕ ↦ C_P * (1 / 2 : ℝ) ^ m * ‖f‖) :=
@@ -190,19 +191,19 @@ private lemma var_neumann_solve {Q : Set (EuclideanSpace ℝ (Fin n))}
         (valueL (α := (1 / 2 : ℝ≥0)) (E := EuclideanSpace ℝ (Fin n)) (F := ℝ) (hab := hτ))
     change ev w = 0
     rw [ev.map_tsum hu_summable]
-    simp [ev, uSeq, (seq _).2.1 x]
+    simp [ev, uSeq, (seq _).property.1 x]
   · let ev : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ →L[ℝ] ℝ :=
       (BoundedContinuousFunction.evalCLM ℝ (slabMk x t)).comp
         (valueL (α := (1 / 2 : ℝ≥0)) (E := EuclideanSpace ℝ (Fin n)) (F := ℝ) (hab := hτ))
     change ev w = 0
     rw [ev.map_tsum hu_summable]
-    simp [ev, uSeq, (seq _).2.2.1 x hx t]
+    simp [ev, uSeq, (seq _).property.2.1 x hx t]
   · have hLw_sum : HasSum (fun m ↦ resQSlabL (Q := Q) (L (uSeq m))) (resQSlabL (Q := Q) (L w)) :=
       ((resQSlabL (Q := Q)).comp L).hasSum hu_summable.hasSum
     have htele : ∀ N, ∑ m ∈ Finset.range N, resQSlabL (Q := Q) (L (uSeq m)) = fQ - rSeq N :=
       fun N ↦ by
       have hstep_eq : ∀ m, resQSlabL (Q := Q) (L (uSeq m)) = rSeq m - rSeq (m + 1) := fun m ↦ by
-        have heq := (hstep_next (seq m).1.2 (seq m).2.2.2).choose_spec.2.2.2.1
+        have heq := (hstep_next (seq m).val.2 (seq m).property.2.2).choose_spec.2.2.2.1
         change rSeq (m + 1) = rSeq m - resQSlabL (L (uSeq m)) at heq
         rw [heq]; abel
       simp_rw [hstep_eq]
@@ -341,10 +342,10 @@ private lemma domain_bdry_piece_step {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (
             ‖w‖ ≤ C_hs * ‖f‖)
     {K_bdry_tau K_bdry_sup : ℝ} (hKbt_nn : 0 ≤ K_bdry_tau) (hKbs_nn : 0 ≤ K_bdry_sup)
     (hKbt_eq :
-      (n : ℝ) ^ 2 * (2 * pcLatticeBumpConst n *
+      (n : ℝ) ^ 2 * (2 * domainLatticeBumpConst n *
             ((n : ℝ) ^ 2 * (3 * K_fwd ^ 2 * M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ))) +
           (n : ℝ) ^ 2 * (K_fwd ^ 2 * M_a0) *
-            (K_fwd + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ)) +
+            (K_fwd + 2 * domainLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ)) +
           (n : ℝ) ^ 2 * (9 * K_fwd ^ 2 * M_a0)) +
         (n : ℝ) ^ 3 * M_a0 * (1 + 2 * max 1 (domainBumpBound n r)) * (72 * K_fwd ^ 2) +
         ((n : ℝ) ^ 2 * M_a0 * 24 * (6 * domainBumpBound n r + (1 + 3 * domainBumpBound n r)) +
@@ -366,15 +367,15 @@ private lemma domain_bdry_piece_step {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (
         (∀ x, u_j (slabMk x ⟨0, left_mem_Icc.mpr hτ.le⟩) = 0) ∧
         (∀ x ∈ frontier Q, ∀ t : Icc (0 : ℝ) τ, u_j (slabMk x t) = 0) ∧
         ‖u_j‖ ≤ 1200 * (1 + 3 * domainBumpBound n r) * C_pb * C_piece * ‖g‖ ∧
-        (∀ p, p.1.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) →
+        (∀ p, p.val.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) →
           err_j p = 0) ∧
         (∀ p : QSlab Q τ,
           (euclideanParabolicOperatorL half_le_one_nn
               (fun i l ↦ restrictSlabHolder hτ_tmax (a i l))
               (fun i ↦ restrictSlabHolder hτ_tmax (b i))
               (restrictSlabHolder hτ_tmax c) u_j -
-            mulH (valueHolderL half_le_one_nn (domainBumpC2 hτ hr j)) g_glob) p.1 =
-          err_j p.1) ∧
+            valueHolderL half_le_one_nn (domainBumpC2 hτ hr j) * g_glob) p.val =
+          err_j p.val) ∧
         ‖err_j‖ ≤ ((n : ℝ) ^ 4 * (3 * K_fwd ^ 2 * M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ)) *
             K_fwd * r ^ (1 / 2 : ℝ) + K_bdry_tau * τ ^ (1 / 4 : ℝ)) * C_piece * ‖g‖ ∧
         ‖err_j.toBoundedContinuousFunction‖ ≤ K_bdry_sup * τ ^ (1 / 4 : ℝ) * C_piece * ‖g‖ := by
@@ -540,8 +541,8 @@ private lemma domain_int_piece_step {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (F
           ‖v_j‖ ≤ C_piece * ‖g_glob‖)
     {K_int_tau K_int_sup : ℝ} (hKit_nn : 0 ≤ K_int_tau) (hKis_nn : 0 ≤ K_int_sup)
     (hKit_eq :
-      (n : ℝ) ^ 2 * (2 * pcLatticeBumpConst n * (M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ)) +
-          M_a0 * (1 + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ)) + M_a0) +
+      (n : ℝ) ^ 2 * (2 * domainLatticeBumpConst n * (M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ)) +
+          M_a0 * (1 + 2 * domainLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ)) + M_a0) +
         (n : ℝ) ^ 2 * M_a0 * 24 * (6 * domainBumpBound n r + (1 + 3 * domainBumpBound n r)) +
         (M_b + M_c) * 24 * (1 + 2 * max 1 (domainBumpBound n r) + 3 * domainBumpBound n r) =
       K_int_tau)
@@ -559,13 +560,13 @@ private lemma domain_int_piece_step {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (F
         (∀ x, u_j (slabMk x ⟨0, left_mem_Icc.mpr hτ.le⟩) = 0) ∧
         (∀ x ∈ frontier Q, ∀ t : Icc (0 : ℝ) τ, u_j (slabMk x t) = 0) ∧
         ‖u_j‖ ≤ 1200 * (1 + 3 * domainBumpBound n r) * C_pb * C_piece * ‖g‖ ∧
-        (∀ p, p.1.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) →
+        (∀ p, p.val.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) →
           err_j p = 0) ∧
         euclideanParabolicOperatorL (ht := hτ) half_le_one_nn
             (fun i l ↦ restrictSlabHolder hτ_tmax (a i l))
             (fun i ↦ restrictSlabHolder hτ_tmax (b i))
             (restrictSlabHolder hτ_tmax c) u_j -
-          mulH (valueHolderL half_le_one_nn (domainBumpC2 hτ hr j)) g_glob = err_j ∧
+          valueHolderL half_le_one_nn (domainBumpC2 hτ hr j) * g_glob = err_j ∧
         ‖err_j‖ ≤ ((n : ℝ) ^ 2 * M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ) * r ^ (1 / 2 : ℝ) +
           K_int_tau * τ ^ (1 / 4 : ℝ)) * C_piece * ‖g‖ ∧
         ‖err_j.toBoundedContinuousFunction‖ ≤ K_int_sup * τ ^ (1 / 4 : ℝ) * C_piece * ‖g‖ := by
@@ -637,27 +638,27 @@ private lemma sum_attach_parabolic_norm_le {τ : ℝ} {hτ : 0 < τ} {ι : Type*
     (s : Finset ι)
     (u : (j : ι) → j ∈ s → ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     {S : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ}
-    (hS : S = ∑ j ∈ s.attach, u j.1 j.2) {M : ℝ} (hbd : ∀ j (hj : j ∈ s), ‖u j hj‖ ≤ M) :
+    (hS : S = ∑ j ∈ s.attach, u j.val j.property) {M : ℝ} (hbd : ∀ j (hj : j ∈ s), ‖u j hj‖ ≤ M) :
     ‖valueL S‖ + ‖spatialFDerivL S‖ + (‖spatialSecondFDerivL S‖ + ‖timeDerivL S‖) ≤
       (s.card : ℝ) * M := by
   rw [hS, map_sum, map_sum, map_sum, map_sum]
-  have ha := norm_sum_le s.attach fun j ↦ valueL (u j.1 j.2)
-  have hb := norm_sum_le s.attach fun j ↦ spatialFDerivL (u j.1 j.2)
-  have hc := norm_sum_le s.attach fun j ↦ spatialSecondFDerivL (u j.1 j.2)
-  have hd := norm_sum_le s.attach fun j ↦ timeDerivL (u j.1 j.2)
-  have hsum : (∑ j ∈ s.attach, ‖valueL (u j.1 j.2)‖) +
-      (∑ j ∈ s.attach, ‖spatialFDerivL (u j.1 j.2)‖) +
-      ((∑ j ∈ s.attach, ‖spatialSecondFDerivL (u j.1 j.2)‖) +
-        (∑ j ∈ s.attach, ‖timeDerivL (u j.1 j.2)‖)) =
-      ∑ j ∈ s.attach, ‖u j.1 j.2‖ := by
+  have ha := norm_sum_le s.attach fun j ↦ valueL (u j.val j.property)
+  have hb := norm_sum_le s.attach fun j ↦ spatialFDerivL (u j.val j.property)
+  have hc := norm_sum_le s.attach fun j ↦ spatialSecondFDerivL (u j.val j.property)
+  have hd := norm_sum_le s.attach fun j ↦ timeDerivL (u j.val j.property)
+  have hsum : (∑ j ∈ s.attach, ‖valueL (u j.val j.property)‖) +
+      (∑ j ∈ s.attach, ‖spatialFDerivL (u j.val j.property)‖) +
+      ((∑ j ∈ s.attach, ‖spatialSecondFDerivL (u j.val j.property)‖) +
+        (∑ j ∈ s.attach, ‖timeDerivL (u j.val j.property)‖)) =
+      ∑ j ∈ s.attach, ‖u j.val j.property‖ := by
     have hnorm (j : { x // x ∈ s }) :
-        ‖valueL (u j.1 j.2)‖ + ‖spatialFDerivL (u j.1 j.2)‖ +
-          (‖spatialSecondFDerivL (u j.1 j.2)‖ + ‖timeDerivL (u j.1 j.2)‖) =
-          ‖u j.1 j.2‖ :=
-      (ParabolicC2HolderSpace.norm_eq (u j.1 j.2)).symm
+        ‖valueL (u j.val j.property)‖ + ‖spatialFDerivL (u j.val j.property)‖ +
+          (‖spatialSecondFDerivL (u j.val j.property)‖ + ‖timeDerivL (u j.val j.property)‖) =
+          ‖u j.val j.property‖ :=
+      (ParabolicC2HolderSpace.norm_eq (u j.val j.property)).symm
     simp only [← Finset.sum_add_distrib, hnorm]
-  have hsum_bd : (∑ j ∈ s.attach, ‖u j.1 j.2‖) ≤ (s.card : ℝ) * M :=
-    (Finset.sum_le_sum fun j _ ↦ hbd j.1 j.2).trans_eq (by simp)
+  have hsum_bd : (∑ j ∈ s.attach, ‖u j.val j.property‖) ≤ (s.card : ℝ) * M :=
+    (Finset.sum_le_sum fun j _ ↦ hbd j.val j.property).trans_eq (by simp)
   exact ((add_le_add (add_le_add ha hb) (add_le_add hc hd)).trans_eq hsum).trans hsum_bd
 
 private lemma domain_neumann_err_bound {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin n))}
@@ -687,16 +688,16 @@ private lemma domain_neumann_err_bound {hn : 0 < n} {Q : Set (EuclideanSpace ℝ
       HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (g : HolderSpace (1 / 2 : ℝ≥0) (QSlab Q τ) ℝ)
     (g_glob : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
-    (hg_glob : ∀ p : QSlab Q τ, g_glob p.1 = g p)
+    (hg_glob : ∀ p : QSlab Q τ, g_glob p.val = g p)
     (u_int : (j : Fin n → ℤ) → j ∈ P_part.intIdx →
       ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (err_int : (j : Fin n → ℤ) → j ∈ P_part.intIdx →
       HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (hu_int_supp : ∀ j (hj : j ∈ P_part.intIdx) p,
-      p.1.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) →
+      p.val.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) →
         err_int j hj p = 0)
     (hu_int_eq : ∀ j (hj : j ∈ P_part.intIdx),
-      L (u_int j hj) - mulH (valueHolderL half_le_one_nn (domainBumpC2 hτ hr j)) g_glob =
+      L (u_int j hj) - valueHolderL half_le_one_nn (domainBumpC2 hτ hr j) * g_glob =
         err_int j hj)
     (hu_int_n : ∀ j (hj : j ∈ P_part.intIdx),
       ‖err_int j hj‖ ≤ ((n : ℝ) ^ 2 * M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ) * r ^ (1 / 2 : ℝ) +
@@ -709,11 +710,11 @@ private lemma domain_neumann_err_bound {hn : 0 < n} {Q : Set (EuclideanSpace ℝ
     (err_bdry : (j : Fin n → ℤ) → j ∈ P_part.bdryIdx →
       HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (hu_bdry_supp : ∀ j (hj : j ∈ P_part.bdryIdx) p,
-      p.1.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) →
+      p.val.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) →
         err_bdry j hj p = 0)
     (hu_bdry_eq : ∀ j (hj : j ∈ P_part.bdryIdx) (p : QSlab Q τ),
-      (L (u_bdry j hj) - mulH (valueHolderL half_le_one_nn (domainBumpC2 hτ hr j)) g_glob) p.1 =
-        err_bdry j hj p.1)
+      (L (u_bdry j hj) - valueHolderL half_le_one_nn (domainBumpC2 hτ hr j) * g_glob) p.val =
+        err_bdry j hj p.val)
     (hu_bdry_n : ∀ j (hj : j ∈ P_part.bdryIdx),
       ‖err_bdry j hj‖ ≤
         ((n : ℝ) ^ 4 * (3 * K_fwd ^ 2 * M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ)) *
@@ -722,8 +723,8 @@ private lemma domain_neumann_err_bound {hn : 0 < n} {Q : Set (EuclideanSpace ℝ
       ‖(err_bdry j hj).toBoundedContinuousFunction‖ ≤
         K_bdry_sup * τ ^ (1 / 4 : ℝ) * C_piece * ‖g‖)
     {U_int U_bdry u : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ}
-    (hU_int_eq : U_int = ∑ j ∈ P_part.intIdx.attach, u_int j.1 j.2)
-    (hU_bdry_eq : U_bdry = ∑ j ∈ P_part.bdryIdx.attach, u_bdry j.1 j.2)
+    (hU_int_eq : U_int = ∑ j ∈ P_part.intIdx.attach, u_int j.val j.property)
+    (hU_bdry_eq : U_bdry = ∑ j ∈ P_part.bdryIdx.attach, u_bdry j.val j.property)
     (hu_eq : u = U_int + U_bdry) :
     ‖resQSlabL (L u) - g‖ ≤ (1 / 2 : ℝ) * ‖g‖ := by
   classical
@@ -735,42 +736,42 @@ private lemma domain_neumann_err_bound {hn : 0 < n} {Q : Set (EuclideanSpace ℝ
     ext p
     rw [HolderSpace.sub_apply, resQSlabL_apply, resQSlabL_apply]
     have hL_sum : L u =
-        (∑ j ∈ P_part.intIdx.attach, L (u_int j.1 j.2)) +
-          (∑ j ∈ P_part.bdryIdx.attach, L (u_bdry j.1 j.2)) := by
+        (∑ j ∈ P_part.intIdx.attach, L (u_int j.val j.property)) +
+          (∑ j ∈ P_part.bdryIdx.attach, L (u_bdry j.val j.property)) := by
       rw [hu_eq, hU_int_eq, hU_bdry_eq, map_add, map_sum, map_sum]
     have hg_part : g p =
         (∑ j ∈ P_part.intIdx.attach,
-            mulH (valueHolderL half_le_one_nn (domainBumpC2 hτ hr j.1)) g_glob p.1) +
+            (valueHolderL half_le_one_nn (domainBumpC2 hτ hr j.val) * g_glob) p.val) +
           (∑ j ∈ P_part.bdryIdx.attach,
-            mulH (valueHolderL half_le_one_nn (domainBumpC2 hτ hr j.1)) g_glob p.1) := by
-      have hsum_bump := P_part.sum_eta_eq_one p.1.1.space p.2
+            (valueHolderL half_le_one_nn (domainBumpC2 hτ hr j.val) * g_glob) p.val) := by
+      have hsum_bump := P_part.sum_eta_eq_one p.val.val.space p.property
       rw [Finset.sum_union P_part.disjoint_J] at hsum_bump
-      have hgp : g_glob p.1 = g p := hg_glob p
-      simp only [mulH_apply, valueHolderL_apply, domainBumpC2_apply, hgp,
+      have hgp : g_glob p.val = g p := hg_glob p
+      simp only [HolderSpace.mul_apply, valueHolderL_apply, domainBumpC2_apply, hgp,
         ← Finset.sum_mul,
-        Finset.sum_attach P_part.intIdx (fun j ↦ domainLatticeBump r j p.1.1.space),
-        Finset.sum_attach P_part.bdryIdx (fun j ↦ domainLatticeBump r j p.1.1.space),
+        Finset.sum_attach P_part.intIdx (fun j ↦ domainLatticeBump r j p.val.val.space),
+        Finset.sum_attach P_part.bdryIdx (fun j ↦ domainLatticeBump r j p.val.val.space),
         ← add_mul, hsum_bump, one_mul]
     rw [hL_sum, HolderSpace.add_apply, HolderSpace.sum_apply, HolderSpace.sum_apply, hg_part]
-    have h1 : (∑ j ∈ P_part.intIdx.attach, L (u_int j.1 j.2) p.1) -
+    have h1 : (∑ j ∈ P_part.intIdx.attach, L (u_int j.val j.property) p.val) -
         (∑ j ∈ P_part.intIdx.attach,
-          mulH (valueHolderL half_le_one_nn (domainBumpC2 hτ hr j.1)) g_glob p.1) =
-        E_int p.1 := by
+          (valueHolderL half_le_one_nn (domainBumpC2 hτ hr j.val) * g_glob) p.val) =
+        E_int p.val := by
       rw [← Finset.sum_sub_distrib]
       simp only [E_int, HolderSpace.sum_apply]
       rw [← Finset.sum_attach P_part.intIdx]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      simp only [j.2, ↓reduceDIte, ← hu_int_eq j.1 j.2, HolderSpace.sub_apply]
-    have h2 : (∑ j ∈ P_part.bdryIdx.attach, L (u_bdry j.1 j.2) p.1) -
+      simp only [j.property, ↓reduceDIte, ← hu_int_eq j.val j.property, HolderSpace.sub_apply]
+    have h2 : (∑ j ∈ P_part.bdryIdx.attach, L (u_bdry j.val j.property) p.val) -
         (∑ j ∈ P_part.bdryIdx.attach,
-          mulH (valueHolderL half_le_one_nn (domainBumpC2 hτ hr j.1)) g_glob p.1) =
-        E_bdry p.1 := by
+          (valueHolderL half_le_one_nn (domainBumpC2 hτ hr j.val) * g_glob) p.val) =
+        E_bdry p.val := by
       rw [← Finset.sum_sub_distrib]
       simp only [E_bdry, HolderSpace.sum_apply]
       rw [← Finset.sum_attach P_part.bdryIdx]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      simp only [j.2, ↓reduceDIte]
-      exact hu_bdry_eq j.1 j.2 p
+      simp only [j.property, ↓reduceDIte]
+      exact hu_bdry_eq j.val j.property p
     rw [HolderSpace.add_apply, ← h1, ← h2]; ring
   have hMintH : 0 ≤ ((n : ℝ) ^ 2 * M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ) * r ^ (1 / 2 : ℝ) +
       K_int_tau * τ ^ (1 / 4 : ℝ)) * C_piece * ‖g‖ :=
@@ -896,8 +897,8 @@ private lemma domain_neumann_step {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin
     (hKit_nn : 0 ≤ K_int_tau) (hKis_nn : 0 ≤ K_int_sup)
     (hKbt_nn : 0 ≤ K_bdry_tau) (hKbs_nn : 0 ≤ K_bdry_sup)
     (hKit_eq :
-      (n : ℝ) ^ 2 * (2 * pcLatticeBumpConst n * (M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ)) +
-          M_a0 * (1 + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ)) + M_a0) +
+      (n : ℝ) ^ 2 * (2 * domainLatticeBumpConst n * (M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ)) +
+          M_a0 * (1 + 2 * domainLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ)) + M_a0) +
         (n : ℝ) ^ 2 * M_a0 * 24 * (6 * domainBumpBound n r + (1 + 3 * domainBumpBound n r)) +
         (M_b + M_c) * 24 * (1 + 2 * max 1 (domainBumpBound n r) + 3 * domainBumpBound n r) =
       K_int_tau)
@@ -907,10 +908,10 @@ private lemma domain_neumann_step {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin
         (M_b + M_c) * 24 * (1 + 2 * max 1 (domainBumpBound n r) + 3 * domainBumpBound n r) =
       K_int_sup)
     (hKbt_eq :
-      (n : ℝ) ^ 2 * (2 * pcLatticeBumpConst n *
+      (n : ℝ) ^ 2 * (2 * domainLatticeBumpConst n *
             ((n : ℝ) ^ 2 * (3 * K_fwd ^ 2 * M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ))) +
           (n : ℝ) ^ 2 * (K_fwd ^ 2 * M_a0) *
-            (K_fwd + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ)) +
+            (K_fwd + 2 * domainLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ)) +
           (n : ℝ) ^ 2 * (9 * K_fwd ^ 2 * M_a0)) +
         (n : ℝ) ^ 3 * M_a0 * (1 + 2 * max 1 (domainBumpBound n r)) * (72 * K_fwd ^ 2) +
         ((n : ℝ) ^ 2 * M_a0 * 24 * (6 * domainBumpBound n r + (1 + 3 * domainBumpBound n r)) +
@@ -967,9 +968,9 @@ private lemma domain_neumann_step {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin
         (∀ x, u_j (slabMk x ⟨0, left_mem_Icc.mpr hτ.le⟩) = 0) ∧
         (∀ x ∈ frontier Q, ∀ t : Icc (0 : ℝ) τ, u_j (slabMk x t) = 0) ∧
         ‖u_j‖ ≤ 1200 * (1 + 3 * domainBumpBound n r) * C_pb * C_piece * ‖g‖ ∧
-        (∀ p, p.1.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) →
+        (∀ p, p.val.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) →
           err_j p = 0) ∧
-        L u_j - mulH (valueHolderL half_le_one_nn (domainBumpC2 hτ hr j)) g_glob = err_j ∧
+        L u_j - valueHolderL half_le_one_nn (domainBumpC2 hτ hr j) * g_glob = err_j ∧
         ‖err_j‖ ≤ ((n : ℝ) ^ 2 * M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ) * r ^ (1 / 2 : ℝ) +
           K_int_tau * τ ^ (1 / 4 : ℝ)) * C_piece * ‖g‖ ∧
         ‖err_j.toBoundedContinuousFunction‖ ≤ K_int_sup * τ ^ (1 / 4 : ℝ) * C_piece * ‖g‖ :=
@@ -982,10 +983,10 @@ private lemma domain_neumann_step {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin
         (∀ x, u_j (slabMk x ⟨0, left_mem_Icc.mpr hτ.le⟩) = 0) ∧
         (∀ x ∈ frontier Q, ∀ t : Icc (0 : ℝ) τ, u_j (slabMk x t) = 0) ∧
         ‖u_j‖ ≤ 1200 * (1 + 3 * domainBumpBound n r) * C_pb * C_piece * ‖g‖ ∧
-        (∀ p, p.1.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) →
+        (∀ p, p.val.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) →
           err_j p = 0) ∧
-        (∀ p : QSlab Q τ, (L u_j - mulH (valueHolderL half_le_one_nn (domainBumpC2 hτ hr j))
-          g_glob) p.1 = err_j p.1) ∧
+        (∀ p : QSlab Q τ, (L u_j - valueHolderL half_le_one_nn (domainBumpC2 hτ hr j) *
+          g_glob) p.val = err_j p.val) ∧
         ‖err_j‖ ≤ ((n : ℝ) ^ 4 * (3 * K_fwd ^ 2 * M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ)) *
             K_fwd * r ^ (1 / 2 : ℝ) + K_bdry_tau * τ ^ (1 / 4 : ℝ)) * C_piece * ‖g‖ ∧
         ‖err_j.toBoundedContinuousFunction‖ ≤ K_bdry_sup * τ ^ (1 / 4 : ℝ) * C_piece * ‖g‖ :=
@@ -998,30 +999,30 @@ private lemma domain_neumann_step {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin
   choose u_bdry err_bdry hu_bdry using hbdry_j
   obtain ⟨U_int, hU_int_eq⟩ : ∃ U_int : ParabolicC2HolderSpace (1 / 2 : ℝ≥0)
       (EuclideanSpace ℝ (Fin n)) ℝ hτ,
-      U_int = ∑ j ∈ P_part.intIdx.attach, u_int j.1 j.2 := ⟨_, rfl⟩
+      U_int = ∑ j ∈ P_part.intIdx.attach, u_int j.val j.property := ⟨_, rfl⟩
   obtain ⟨U_bdry, hU_bdry_eq⟩ : ∃ U_bdry : ParabolicC2HolderSpace (1 / 2 : ℝ≥0)
       (EuclideanSpace ℝ (Fin n)) ℝ hτ,
-      U_bdry = ∑ j ∈ P_part.bdryIdx.attach, u_bdry j.1 j.2 := ⟨_, rfl⟩
+      U_bdry = ∑ j ∈ P_part.bdryIdx.attach, u_bdry j.val j.property := ⟨_, rfl⟩
   obtain ⟨u, hu_eq⟩ : ∃ u : ParabolicC2HolderSpace (1 / 2 : ℝ≥0)
       (EuclideanSpace ℝ (Fin n)) ℝ hτ, u = U_int + U_bdry := ⟨_, rfl⟩
   refine ⟨u, fun x ↦ ?_, fun x hx t ↦ ?_, ?_, ?_⟩
   · have h1 : U_int (slabMk x ⟨0, left_mem_Icc.mpr hτ.le⟩) = 0 := by
       rw [hU_int_eq, ← ParabolicC2HolderSpace.valueL_apply, map_sum, bcf_sum_apply,
         Finset.sum_eq_zero]
-      intro j _; exact (hu_int j.1 j.2).1 x
+      intro j _; exact (hu_int j.val j.property).1 x
     have h2 : U_bdry (slabMk x ⟨0, left_mem_Icc.mpr hτ.le⟩) = 0 := by
       rw [hU_bdry_eq, ← ParabolicC2HolderSpace.valueL_apply, map_sum, bcf_sum_apply,
         Finset.sum_eq_zero]
-      intro j _; exact (hu_bdry j.1 j.2).1 x
+      intro j _; exact (hu_bdry j.val j.property).1 x
     rw [hu_eq, ParabolicC2HolderSpace.add_apply, h1, h2, add_zero]
   · have h1 : U_int (slabMk x t) = 0 := by
       rw [hU_int_eq, ← ParabolicC2HolderSpace.valueL_apply, map_sum, bcf_sum_apply,
         Finset.sum_eq_zero]
-      intro j _; exact (hu_int j.1 j.2).2.1 x hx t
+      intro j _; exact (hu_int j.val j.property).2.1 x hx t
     have h2 : U_bdry (slabMk x t) = 0 := by
       rw [hU_bdry_eq, ← ParabolicC2HolderSpace.valueL_apply, map_sum, bcf_sum_apply,
         Finset.sum_eq_zero]
-      intro j _; exact (hu_bdry j.1 j.2).2.1 x hx t
+      intro j _; exact (hu_bdry j.val j.property).2.1 x hx t
     rw [hu_eq, ParabolicC2HolderSpace.add_apply, h1, h2, add_zero]
   · have h1 : ‖valueL U_int‖ + ‖spatialFDerivL U_int‖ +
         (‖spatialSecondFDerivL U_int‖ + ‖timeDerivL U_int‖) ≤
@@ -1071,7 +1072,7 @@ private lemma domain_neumann_step {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin
       _ = C_P * ‖g‖ := by rw [← hCP_eq, ← add_mul, ← mul_assoc]
   · exact domain_neumann_err_bound cov N_ov hNov hτ hr P_part hKfwd1 hMa0 hCpiece_pos
       hKit_nn hKis_nn hKbt_nn hKbs_nn hClead_eq hCtau_eq hClead_r hCtau_tau L g g_glob
-      (fun p ↦ mcshaneQSlabExt_apply_mem half_pos_nn half_le_one_nn hQ_ne hτ g p.2)
+      (fun p ↦ mcshaneQSlabExt_apply_mem half_pos_nn half_le_one_nn hQ_ne hτ g p.property)
       (fun j hj ↦ u_int j hj) (fun j hj ↦ err_int j hj)
       (fun j hj p hp ↦ (hu_int j hj).2.2.2.1 p hp)
       (fun j hj ↦ (hu_int j hj).2.2.2.2.1)
@@ -1110,13 +1111,14 @@ theorem exists_domain_dirichlet_solver_var (hn : 0 < n)
           (∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ,
             timeDerivL w (slabMk x t) -
               (∑ i : Fin n, ∑ j : Fin n,
-                  a i j (slabMk x ⟨t.1, t.2.1, t.2.2.trans (hτ_le.trans hτ_var_le)⟩) *
+                  a i j (slabMk x ⟨t.val, t.property.1, t.property.2.trans
+                      (hτ_le.trans hτ_var_le)⟩) *
                     spatialSecondFDerivL w (slabMk x t)
                       (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
                 ∑ i : Fin n,
-                  b i (slabMk x ⟨t.1, t.2.1, t.2.2.trans (hτ_le.trans hτ_var_le)⟩) *
+                  b i (slabMk x ⟨t.val, t.property.1, t.property.2.trans (hτ_le.trans hτ_var_le)⟩) *
                     spatialFDerivL w (slabMk x t) (EuclideanSpace.single i 1) +
-                c (slabMk x ⟨t.1, t.2.1, t.2.2.trans (hτ_le.trans hτ_var_le)⟩) *
+                c (slabMk x ⟨t.val, t.property.1, t.property.2.trans (hτ_le.trans hτ_var_le)⟩) *
                   w (slabMk x t)) =
               f (slabMk x t)) ∧
           ‖w‖ ≤ C_var * ‖f‖ := by
@@ -1178,10 +1180,10 @@ theorem exists_domain_dirichlet_solver_var (hn : 0 < n)
         _ = 1 / 4 := mul_one _
     obtain ⟨P_part⟩ := exists_scaleLatticePartition hn hQ cov r hr hrr
     have hDB_nn : 0 ≤ domainBumpBound n r := domainBumpBound_nonneg hr
-    have hB_nn : 0 ≤ pcLatticeBumpConst n := by linarith [one_le_pcLatticeBumpConst n]
+    have hB_nn : 0 ≤ domainLatticeBumpConst n := by linarith [one_le_domainLatticeBumpConst n]
     let K_int_tau : ℝ :=
-      (n : ℝ) ^ 2 * (2 * pcLatticeBumpConst n * (M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ)) +
-          M_a0 * (1 + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ)) + M_a0) +
+      (n : ℝ) ^ 2 * (2 * domainLatticeBumpConst n * (M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ)) +
+          M_a0 * (1 + 2 * domainLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ)) + M_a0) +
         (n : ℝ) ^ 2 * M_a0 * 24 * (6 * domainBumpBound n r + (1 + 3 * domainBumpBound n r)) +
         (M_b + M_c) * 24 * (1 + 2 * max 1 (domainBumpBound n r) + 3 * domainBumpBound n r)
     let K_int_sup : ℝ :=
@@ -1189,10 +1191,10 @@ theorem exists_domain_dirichlet_solver_var (hn : 0 < n)
         (n : ℝ) ^ 2 * M_a0 * 24 * (6 * domainBumpBound n r + (1 + 3 * domainBumpBound n r)) +
         (M_b + M_c) * 24 * (1 + 2 * max 1 (domainBumpBound n r) + 3 * domainBumpBound n r)
     let K_bdry_tau : ℝ :=
-      (n : ℝ) ^ 2 * (2 * pcLatticeBumpConst n *
+      (n : ℝ) ^ 2 * (2 * domainLatticeBumpConst n *
             ((n : ℝ) ^ 2 * (3 * K_fwd ^ 2 * M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ))) +
           (n : ℝ) ^ 2 * (K_fwd ^ 2 * M_a0) *
-            (K_fwd + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ)) +
+            (K_fwd + 2 * domainLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ)) +
           (n : ℝ) ^ 2 * (9 * K_fwd ^ 2 * M_a0)) +
         (n : ℝ) ^ 3 * M_a0 * (1 + 2 * max 1 (domainBumpBound n r)) * (72 * K_fwd ^ 2) +
         ((n : ℝ) ^ 2 * M_a0 * 24 * (6 * domainBumpBound n r + (1 + 3 * domainBumpBound n r)) +
@@ -1251,7 +1253,7 @@ theorem exists_domain_dirichlet_solver_var (hn : 0 < n)
       have hv_eq := (euclideanCauchyDataCLE_symm_eq_iff hτ half_pos_nn half_lt_one_nn A_j 0 0
         hlam hAj_low g_glob 0 v_j).mp hv_j_eq.symm
       refine ⟨v_j, fun x ↦ ?_, hv_eq.1, ?_⟩
-      · simpa [spatialTrace_apply] using
+      · simpa [spatialTraceL_apply] using
           congrArg (fun φ : CkHolderSpace 2 (1 / 2 : ℝ≥0) _ ℝ ↦ φ x) hv_eq.2
       · have h1 := (hCcau hτ (by linarith : τ - 0 ≤ 1) A_j 0 0 hAj_low hAj_up hAj_bd
           (fun _ ↦ by simpa using hMa0) (by simpa using hMa0)).1 g_glob 0
@@ -1320,8 +1322,8 @@ theorem exists_domain_dirichlet_solver_frozen (hn : 0 < n)
     have hlip : ∀ x y, |g x - g y| ≤ L * ‖x - y‖ := fun x y ↦ by
       rw [← Real.norm_eq_abs, ← dist_eq_norm, ← dist_eq_norm]
       exact (hL₀.dist_le_mul x y).trans (mul_le_mul_of_nonneg_right (le_max_right _ _) dist_nonneg)
-    refine ⟨mkRealHolder half_pos_nn (fun p ↦ g p.1.space) (by positivity)
-      (fun p ↦ hbd p.1.space)
+    refine ⟨mkRealHolder half_pos_nn (fun p ↦ g p.val.space) (by positivity)
+      (fun p ↦ hbd p.val.space)
       (spatialLip_holder_bound half_pos_nn half_le_one_nn g (le_max_left 0 M₀) hbd hlip),
       fun x hx t ↦ ?_⟩
     simp only [mkRealHolder_apply, space_slabMk]
@@ -1339,7 +1341,8 @@ theorem exists_domain_dirichlet_solver_frozen (hn : 0 < n)
   have h1 := hwpde x hx t
   simp only [Pi.zero_apply, HolderSpace.zero_apply, zero_mul, Finset.sum_const_zero,
     add_zero] at h1
-  have ha_x : ∀ i j, a i j (slabMk x ⟨t.1, t.2.1, t.2.2.trans (hτ_le.trans hτ_le1)⟩) = a₀ x i j :=
+  have ha_x : ∀ i j, a i j (slabMk x ⟨t.val, t.property.1, t.property.2.trans
+      (hτ_le.trans hτ_le1)⟩) = a₀ x i j :=
     fun i j ↦ ha_eq i j x hx _
   simpa only [ha_x] using h1
 
@@ -1356,7 +1359,7 @@ theorem exists_domain_dirichlet_solver_unitBall_fin1_witness :
       (∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 1)) 1, ∀ t : Icc (0 : ℝ) τ,
         timeDerivL w (slabMk x t) -
           spatialSecondFDerivL w (slabMk x t)
-            (EuclideanSpace.single 0 1) (EuclideanSpace.single 0 1) = t.1) ∧
+            (EuclideanSpace.single 0 1) (EuclideanSpace.single 0 1) = t.val) ∧
       w ≠ 0 := by
   let Q : Set (EuclideanSpace ℝ (Fin 1)) := Metric.ball 0 1
   have hQ : IsSmoothBoundedDomain Q := isSmoothBoundedDomain_ball 0 zero_lt_one
@@ -1367,25 +1370,26 @@ theorem exists_domain_dirichlet_solver_unitBall_fin1_witness :
     (n := 1) Nat.zero_lt_one hQ isOpen_univ (subset_univ _) (fun _ ↦ 1)
     (fun _ _ _ _ ↦ contDiffAt_const) zero_lt_one le_rfl hpar
   let f : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin 1)) 0 τ_lin) ℝ :=
-    mkRealHolder half_pos_nn (fun p ↦ p.1.time) zero_le_one
+    mkRealHolder half_pos_nn (fun p ↦ p.val.time) zero_le_one
       (fun p ↦ by
-        rw [abs_of_nonneg (mem_slab.mp p.2).1]
-        exact (mem_slab.mp p.2).2.trans hτ_le1)
+        rw [abs_of_nonneg (mem_slab.mp p.property).1]
+        exact (mem_slab.mp p.property).2.trans hτ_le1)
       (fun p q ↦ by
-        have hdt : |p.1.time - q.1.time| ≤ 1 := by
-          rw [abs_le]; constructor <;> linarith [(mem_slab.mp p.2).1, (mem_slab.mp p.2).2,
-            (mem_slab.mp q.2).1, (mem_slab.mp q.2).2]
-        have h1 : |p.1.time - q.1.time| ≤ |p.1.time - q.1.time| ^ (1 / 4 : ℝ) := by
-          rcases eq_or_lt_of_le (abs_nonneg (p.1.time - q.1.time)) with h0 | hpos
+        have hdt : |p.val.time - q.val.time| ≤ 1 := by
+          rw [abs_le]; constructor <;> linarith [(mem_slab.mp p.property).1,
+              (mem_slab.mp p.property).2,
+            (mem_slab.mp q.property).1, (mem_slab.mp q.property).2]
+        have h1 : |p.val.time - q.val.time| ≤ |p.val.time - q.val.time| ^ (1 / 4 : ℝ) := by
+          rcases eq_or_lt_of_le (abs_nonneg (p.val.time - q.val.time)) with h0 | hpos
           · rw [← h0]; norm_num
-          · conv_lhs => rw [← Real.rpow_one |p.1.time - q.1.time|]
+          · conv_lhs => rw [← Real.rpow_one |p.val.time - q.val.time|]
             exact Real.rpow_le_rpow_of_exponent_ge hpos hdt (by norm_num)
-        have h2 : |p.1.time - q.1.time| ^ (1 / 4 : ℝ) =
-            (Real.sqrt |p.1.time - q.1.time|) ^ (1 / 2 : ℝ) := by
+        have h2 : |p.val.time - q.val.time| ^ (1 / 4 : ℝ) =
+            (Real.sqrt |p.val.time - q.val.time|) ^ (1 / 2 : ℝ) := by
           rw [Real.sqrt_eq_rpow, ← Real.rpow_mul (abs_nonneg _)]; norm_num
-        have h3 : Real.sqrt |p.1.time - q.1.time| ≤ dist p q := by
+        have h3 : Real.sqrt |p.val.time - q.val.time| ≤ dist p q := by
           rw [Subtype.dist_eq, ParabolicSpaceTime.dist_eq, dist_eq_norm]
-          linarith [norm_nonneg (p.1.space - q.1.space)]
+          linarith [norm_nonneg (p.val.space - q.val.space)]
         exact (h1.trans_eq h2).trans (by
           rw [one_mul]; exact Real.rpow_le_rpow (Real.sqrt_nonneg _) h3 (by norm_num)))
   obtain ⟨w, hw0, hwb, hwpde, -⟩ := hsol hτ_pos le_rfl f fun x _ ↦ by

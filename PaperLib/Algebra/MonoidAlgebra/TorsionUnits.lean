@@ -4,10 +4,9 @@ public import PaperLib.Algebra.MonoidAlgebra.PartialAugmentation
 public import PaperLib.NumberTheory.TwoPowerCyclotomic.GroupRingUnit
 public import Mathlib.GroupTheory.Exponent
 
+import PaperLib.Algebra.MonoidAlgebra.BermanHigman
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.FieldTheory.Finite.Basic
-import TauCeti.Algebra.MonoidAlgebra.Trace
-import TauCeti.LinearAlgebra.End.FiniteOrder
 
 /-!
 # Torsion Units in Integral Group Rings
@@ -53,6 +52,11 @@ integral group rings `MonoidAlgebra ℤ G` under standard Lean axioms:
   `MonoidAlgebra.orderOf_permFinThreeCycleNormalizedUnit`,
   `MonoidAlgebra.neg_one_units_permFinThree_sharpness`,
   `MonoidAlgebra.partialAugmentation_noncenter_permFinThree_ne_zero`.
+
+## References
+
+* Victor Bovdi, Attila Maroti, *On partial augmentations of elements in integral group rings*,
+  arXiv:2108.06977 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,119 +67,23 @@ namespace MonoidAlgebra
 
 section BermanHigman
 
-private theorem mulLeft_pow_eq {R G : Type*} [CommSemiring R] [Monoid G]
-    (x : MonoidAlgebra R G) (n : ℕ) :
-    (LinearMap.mulLeft R x) ^ n = LinearMap.mulLeft R (x ^ n) := by
-  induction n with
-  | zero =>
-    ext y
-    simp
-  | succ n ih =>
-    rw [pow_succ, pow_succ, ih]
-    ext y
-    simp
-
-private theorem coeff_mapRingHom_apply {R S G : Type*} [Semiring R] [Semiring S] [Monoid G]
-    (f : R →+* S) (x : MonoidAlgebra R G) (g : G) :
-    (mapRingHom G f x).coeff g = f (x.coeff g) := by
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add a b ha hb => simp [ha, hb]
-  | single h r =>
-    classical
-    simp [MonoidAlgebra.coeff_single, Finsupp.single_apply, apply_ite f]
-
 /-- **Berman–Higman Identity-Coefficient Theorem**: if `G` is a finite group and
 `u : MonoidAlgebra ℤ G` has finite multiplicative order with `u.coeff 1 ≠ 0`, then
 `u = 1 ∨ u = -1`. -/
 theorem eq_one_or_neg_one_of_coeff_one_ne_zero_of_isOfFinOrder {G : Type*} [Group G] [Finite G]
     {u : MonoidAlgebra ℤ G} (hu : IsOfFinOrder u) (h1 : u.coeff 1 ≠ 0) :
     u = 1 ∨ u = -1 := by
-  let _ : Fintype G := Fintype.ofFinite G
+  by_contra hne
+  push Not at hne
+  let v : (MonoidAlgebra ℤ G)ˣ := hu.unit
+  have hv_val : (v : MonoidAlgebra ℤ G) = u := rfl
   obtain ⟨d, hd_pos, hud⟩ := isOfFinOrder_iff_pow_eq_one.mp hu
-  have hd : d ≠ 0 := hd_pos.ne'
-  let uC : MonoidAlgebra ℂ G := mapRingHom G (Int.castRingHom ℂ) u
-  have huC_pow : uC ^ d = 1 := by
-    rw [← map_pow, hud, map_one]
-  let f : Module.End ℂ (MonoidAlgebra ℂ G) := LinearMap.mulLeft ℂ uC
-  have hf_pow : f ^ d = 1 := by
-    rw [mulLeft_pow_eq, huC_pow]
-    ext x
-    simp
-  have hfinrank : Module.finrank ℂ (MonoidAlgebra ℂ G) = Nat.card G := by
-    rw [Module.finrank_eq_card_basis (MonoidAlgebra.basis G ℂ), Nat.card_eq_fintype_card]
-  have hdC : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hd
-  have htr1 := Module.End.trace_pow_eq_sum_eigenvalue_pow hdC hf_pow 1
-  rw [pow_one] at htr1
-  have htr0 := Module.End.trace_pow_eq_sum_eigenvalue_pow hdC hf_pow 0
-  rw [pow_zero, LinearMap.trace_one] at htr0
-  have hdim_sum :
-      ∑ μ ∈ (Module.End.finite_hasEigenvalue f).toFinset,
-        (Module.finrank ℂ (f.eigenspace μ) : ℝ) =
-          (Module.finrank ℂ (MonoidAlgebra ℂ G) : ℝ) := by
-    have hnat : ∑ μ ∈ (Module.End.finite_hasEigenvalue f).toFinset,
-        Module.finrank ℂ (f.eigenspace μ) = Module.finrank ℂ (MonoidAlgebra ℂ G) :=
-      Nat.cast_injective (R := ℂ) (by simpa using htr0.symm)
-    exact_mod_cast hnat
-  have htr_le : ‖LinearMap.trace ℂ (MonoidAlgebra ℂ G) f‖ ≤
-      (Module.finrank ℂ (MonoidAlgebra ℂ G) : ℝ) := by
-    rw [htr1, ← hdim_sum]
-    refine (norm_sum_le _ _).trans (le_of_eq (Finset.sum_congr rfl fun μ hμ ↦ ?_))
-    have hμ_pow : μ ^ d = 1 :=
-      Module.End.pow_eq_one_of_hasEigenvalue hf_pow
-        ((Module.End.finite_hasEigenvalue f).mem_toFinset.mp hμ)
-    rw [pow_one, norm_mul, Complex.norm_natCast, Complex.norm_eq_one_of_pow_eq_one hμ_pow hd,
-      mul_one]
-  have htr_eval : LinearMap.trace ℂ (MonoidAlgebra ℂ G) f = (Nat.card G : ℂ) * (u.coeff 1 : ℂ) := by
-    rw [MonoidAlgebra.trace_mulLeft, coeff_mapRingHom_apply, eq_intCast]
-  have hnorm_tr : ‖LinearMap.trace ℂ (MonoidAlgebra ℂ G) f‖ =
-      (Nat.card G : ℝ) * (|u.coeff 1| : ℤ) := by
-    rw [htr_eval, norm_mul, Complex.norm_natCast, Complex.norm_intCast]
-    exact_mod_cast rfl
-  have habs_ge : (1 : ℤ) ≤ |u.coeff 1| := Int.one_le_abs h1
-  have hG_pos : (0 : ℝ) < Nat.card G := Nat.cast_pos.mpr Nat.card_pos
-  have htr_ge : (Module.finrank ℂ (MonoidAlgebra ℂ G) : ℝ) ≤
-      ‖LinearMap.trace ℂ (MonoidAlgebra ℂ G) f‖ := by
-    rw [hfinrank, hnorm_tr]
-    have hcast : (1 : ℝ) ≤ ((|u.coeff 1| : ℤ) : ℝ) := by exact_mod_cast habs_ge
-    simpa using mul_le_mul_of_nonneg_left hcast hG_pos.le
-  have htr_eq : ‖LinearMap.trace ℂ (MonoidAlgebra ℂ G) f‖ =
-      (Module.finrank ℂ (MonoidAlgebra ℂ G) : ℝ) :=
-    le_antisymm htr_le htr_ge
-  have habs_eq_one : |u.coeff 1| = 1 := by
-    have hmul_eq : (Nat.card G : ℝ) * ((|u.coeff 1| : ℤ) : ℝ) = (Nat.card G : ℝ) * 1 := by
-      rw [← hnorm_tr, htr_eq, hfinrank, mul_one]
-    have hreal_eq : ((|u.coeff 1| : ℤ) : ℝ) = (1 : ℤ) := by
-      simpa using mul_left_cancel₀ hG_pos.ne' hmul_eq
-    exact_mod_cast hreal_eq
-  obtain ⟨μ, -, hf_eq⟩ := Module.End.exists_eq_smul_of_norm_trace_eq_finrank hd hf_pow htr_eq
-  have huC_eq : uC = single 1 μ := by
-    have heval := LinearMap.congr_fun hf_eq (1 : MonoidAlgebra ℂ G)
-    rw [LinearMap.mulLeft_apply, mul_one] at heval
-    simpa [one_def] using heval
-  have hμ_eq : μ = (u.coeff 1 : ℂ) := by
-    have hc1 := congrArg (fun x : MonoidAlgebra ℂ G ↦ x.coeff 1) huC_eq
-    rw [coeff_mapRingHom_apply, eq_intCast, coeff_single, Finsupp.single_eq_same] at hc1
-    exact hc1.symm
-  have hu_eq_single : u = single 1 (u.coeff 1) := by
-    classical
-    ext g
-    apply Int.cast_injective (α := ℂ)
-    have hcg := congrArg (fun x : MonoidAlgebra ℂ G ↦ x.coeff g) huC_eq
-    rw [coeff_mapRingHom_apply, eq_intCast, hμ_eq, coeff_single, Finsupp.single_apply] at hcg
-    rw [hcg, coeff_single, Finsupp.single_apply]
-    split_ifs <;> simp
-  have hc1_cases : u.coeff 1 = 1 ∨ u.coeff 1 = -1 := by
-    rcases le_or_gt 0 (u.coeff 1) with hnonneg | hneg
-    · rw [abs_of_nonneg hnonneg] at habs_eq_one
-      exact Or.inl habs_eq_one
-    · rw [abs_of_neg hneg] at habs_eq_one
-      exact Or.inr (by omega)
-  rcases hc1_cases with hc1 | hc1
-  · left
-    rw [hu_eq_single, hc1, ← one_def]
-  · right
-    rw [hu_eq_single, hc1, single_neg, ← one_def]
+  have hv_fin : IsOfFinOrder v := isOfFinOrder_iff_pow_eq_one.mpr ⟨d, hd_pos, by
+    apply Units.ext
+    rw [Units.val_pow_eq_pow_val, hv_val, hud, Units.val_one]⟩
+  have hv1 : v ≠ 1 := fun h ↦ hne.1 (by rw [← hv_val, h, Units.val_one])
+  have hvNeg : v ≠ -1 := fun h ↦ hne.2 (by rw [← hv_val, h, Units.val_neg, Units.val_one])
+  exact h1 (hv_val ▸ coeff_one_eq_zero_of_isOfFinOrder_units hv_fin hv1 hvNeg)
 
 /-- **Berman–Higman Theorem for Normalized Units**: for any finite group `G` and nontrivial
 finite-order normalized unit `u : normalizedUnits ℤ G` (`u ≠ 1`), the identity coefficient of `u`
@@ -183,19 +91,10 @@ vanishes. -/
 theorem coeff_one_eq_zero_of_mem_normalizedUnits_of_isOfFinOrder {G : Type*} [Group G] [Finite G]
     {u : normalizedUnits ℤ G} (hu : IsOfFinOrder u) (hne : u ≠ 1) :
     ((u : (MonoidAlgebra ℤ G)ˣ) : MonoidAlgebra ℤ G).coeff 1 = 0 := by
-  by_contra h1
   obtain ⟨d, hd_pos, hud⟩ := isOfFinOrder_iff_pow_eq_one.mp hu
-  have hu_alg : IsOfFinOrder (((u : (MonoidAlgebra ℤ G)ˣ) : MonoidAlgebra ℤ G)) := by
-    refine isOfFinOrder_iff_pow_eq_one.mpr ⟨d, hd_pos, ?_⟩
-    rw [← Units.val_pow_eq_pow_val, ← Subgroup.coe_pow, hud]
-    rfl
-  rcases eq_one_or_neg_one_of_coeff_one_ne_zero_of_isOfFinOrder hu_alg h1 with hpos | hneg
-  · apply hne
-    apply Subtype.ext
-    apply Units.ext
-    exact hpos
-  · have hu_neg_one : (u : (MonoidAlgebra ℤ G)ˣ) = -1 := Units.ext hneg
-    exact neg_one_notMem_normalizedUnits (R := ℤ) (G := G) (hu_neg_one ▸ u.2)
+  have hu_fin : IsOfFinOrder (u : (MonoidAlgebra ℤ G)ˣ) :=
+    isOfFinOrder_iff_pow_eq_one.mpr ⟨d, hd_pos, by rw [← Subgroup.coe_pow, hud]; rfl⟩
+  exact coeff_one_eq_zero_of_isOfFinOrder u.property hu_fin (fun h ↦ hne (Subtype.ext h))
 
 /-- Partial-augmentation form of the Berman–Higman identity-coefficient theorem: for any finite
 group `G` and nontrivial finite-order normalized unit `u : normalizedUnits ℤ G`,
@@ -223,11 +122,11 @@ private theorem coeff_one_mul_single_inv {R G : Type*} [Semiring R] [Group G]
   induction x using MonoidAlgebra.induction_linear with
   | zero => simp
   | add a b ha hb =>
-    rw [add_mul, coeff_add, coeff_add, Finsupp.add_apply, Finsupp.add_apply, ha, hb]
+    rw [add_mul, coeff_add, coeff_add, add_apply, add_apply, ha, hb]
   | single g r =>
     rw [single_mul_single, mul_one, coeff_single, coeff_single, Finsupp.single_apply,
       Finsupp.single_apply]
-    exact if_congr mul_inv_eq_one rfl rfl
+    exact if_congr (eq_comm.trans (mul_inv_eq_one.trans eq_comm)) rfl rfl
 
 private theorem partialAugmentation_eq_coeff_of_mem_center {R G : Type*} [Semiring R] [Group G]
     {z : G} (hz : z ∈ Subgroup.center G) (x : MonoidAlgebra R G) :
@@ -241,10 +140,10 @@ private theorem partialAugmentation_eq_coeff_of_mem_center {R G : Type*} [Semiri
   induction x using MonoidAlgebra.induction_linear with
   | zero => simp
   | add a b ha hb =>
-    rw [partialAugmentation_add, coeff_add, Finsupp.add_apply, ha, hb]
+    rw [partialAugmentation_add, coeff_add, add_apply, ha, hb]
   | single g r =>
     rw [partialAugmentation_single, coeff_single, Finsupp.single_apply]
-    exact if_congr ((hconj g).trans eq_comm) rfl rfl
+    exact if_congr (hconj g) rfl rfl
 
 /-- **Berman–Higman Central-Coefficient Theorem**: if `G` is a finite group,
 `u : normalizedUnits ℤ G` has finite order, `z ∈ Subgroup.center G`, and `u ≠ single z 1` in
@@ -457,7 +356,7 @@ private theorem finsupp_finset_sum_apply {ι α M : Type*} [AddCommMonoid M] (s 
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert x t hx ih => rw [Finset.sum_insert hx, Finset.sum_insert hx, Finsupp.add_apply, ih]
+  | insert x t hx ih => rw [Finset.sum_insert hx, Finset.sum_insert hx, add_apply, ih]
 
 private theorem classTraceLinearMap_zmod_pow_prime_pow {G : Type*} [Group G] {p : ℕ}
     (hp : p.Prime) (k : ℕ) (S : Finset G) (c : G → ZMod p) :
@@ -540,7 +439,7 @@ private theorem classTraceLinearMap_zmod_pow_prime_pow {G : Type*} [Group G] {p 
   rw [hnonfixed, add_zero]
   refine Finset.sum_bij (fun (w : W) _ ↦ (w.fn 0 : G)) ?_ ?_ ?_ ?_
   · intro w _
-    exact (w.fn 0).2
+    exact (w.fn 0).property
   · intro w₁ hw₁ w₂ hw₂ h0
     apply (cycTupleEquiv (m + 1) S).injective
     funext j
@@ -583,7 +482,7 @@ theorem classTrace_pow_prime_pow_modEq {G : Type*} [Group G] {p : ℕ} (hp : p.P
   let π : ℤ →+* ZMod p := Int.castRingHom (ZMod p)
   have hu_sum : mapRingHom G π u = ∑ g ∈ u.coeff.support, single g (π (u.coeff g)) := by
     ext g
-    rw [coeff_mapRingHom_apply]
+    rw [coeff_mapRingHom]
     have hsum_coeff :
         (∑ h ∈ u.coeff.support, single h (π (u.coeff h))).coeff g =
           ∑ h ∈ u.coeff.support, (single h (π (u.coeff h))).coeff g := by
@@ -605,6 +504,7 @@ theorem classTrace_pow_prime_pow_modEq {G : Type*} [Group G] {p : ℕ} (hp : p.P
     rw [Finset.sum_filter, map_sum]
     exact Finset.sum_congr rfl fun g _ ↦ by
       rw [Finsupp.single_apply, apply_ite π, map_zero]
+      exact if_congr eq_comm rfl rfl
   rw [hrhs] at hmod
   exact (ZMod.intCast_eq_intCast_iff _ _ p).mp hmod
 
@@ -696,7 +596,7 @@ theorem exists_orderOf_eq_prime_pow_of_mem_normalizedUnits {G : Type*} [Group G]
     change Int.ModEq p (1 - 0) (∑ g ∈ A, u₀.coeff g - ∑ g ∈ B, u₀.coeff g) at hsub
     simpa [hsplit] using hsub
   have hnonempty : (A \ B).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     rw [hemp, Finset.sum_empty] at hmod_diff
     have hdvd_one : (p : ℤ) ∣ 1 - 0 := (Int.modEq_iff_dvd.mp hmod_diff.symm)
@@ -859,7 +759,7 @@ theorem neg_one_units_permFinThree_sharpness :
   have hc1 :
       ((-1 : (MonoidAlgebra ℤ (Equiv.Perm (Fin 3)))ˣ) :
         MonoidAlgebra ℤ (Equiv.Perm (Fin 3))).coeff 1 = -1 := by
-    rw [Units.val_neg, Units.val_one, coeff_neg, one_def, coeff_single, Finsupp.neg_apply,
+    rw [Units.val_neg, Units.val_one, coeff_neg, one_def, coeff_single, _root_.neg_apply,
       Finsupp.single_eq_same]
   have hne1 : (-1 : (MonoidAlgebra ℤ (Equiv.Perm (Fin 3)))ˣ) ≠ 1 := by
     intro h

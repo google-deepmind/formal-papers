@@ -139,11 +139,11 @@ theorem det_gram_sumElim_eq_mul [FiniteDimensional ℝ E]
       simpa using (orthonormal_iff_ite.mp e₁.orthonormal) i i'
     · change inner ℝ (e₁ i : E) (e₂ j' : E) = _
       simp only [Sum.inl_ne_inr, ↓reduceIte]
-      exact Submodule.inner_right_of_mem_orthogonal (e₁ i).2 (e₂ j').2.2
+      exact Submodule.inner_right_of_mem_orthogonal (e₁ i).property (e₂ j').property.2
     · change inner ℝ (e₂ j : E) (e₁ i' : E) = _
       simp only [Sum.inr_ne_inl, ↓reduceIte]
       rw [real_inner_comm]
-      exact Submodule.inner_right_of_mem_orthogonal (e₁ i').2 (e₂ j).2.2
+      exact Submodule.inner_right_of_mem_orthogonal (e₁ i').property (e₂ j).property.2
     · change inner ℝ (e₂ j : E) (e₂ j' : E) = _
       simpa using (orthonormal_iff_ite.mp e₂.orthonormal) j j'
   let e : OrthonormalBasis (ι₁ ⊕ ι₂) ℝ W :=
@@ -207,7 +207,7 @@ theorem det_gram_sumElim_eq_mul [FiniteDimensional ℝ E]
       change inner ℝ (e₂ j : E) (v₁ i') = 0
       rw [real_inner_comm]
       exact Submodule.inner_right_of_mem_orthogonal
-        (Submodule.subset_span (Set.mem_range_self i') : v₁ i' ∈ W₁) (e₂ j).2.2
+        (Submodule.subset_span (Set.mem_range_self i') : v₁ i' ∈ W₁) (e₂ j).property.2
     · simp only [Module.Basis.toMatrix_apply, Matrix.fromBlocks_apply₂₂,
         OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply, e,
         OrthonormalBasis.coe_of_orthogonal_eq_bot_mk, Sum.elim_inr]
@@ -217,7 +217,7 @@ theorem det_gram_sumElim_eq_mul [FiniteDimensional ℝ E]
       have h0 : inner ℝ (e₂ j : E) (W₁.starProjection (v₂ j') : E) = 0 := by
         rw [real_inner_comm]
         exact Submodule.inner_right_of_mem_orthogonal
-          (Submodule.starProjection_apply_mem W₁ _) (e₂ j).2.2
+          (Submodule.starProjection_apply_mem W₁ _) (e₂ j).property.2
       rw [h0, sub_zero]
   rw [hmat, Matrix.det_fromBlocks_zero₂₁, mul_pow]
 
@@ -286,7 +286,7 @@ theorem exists_primitive_short_vector
     have hcx' : c • (⟨x, hx⟩ : L) = vL := Subtype.ext hcx
     have hrepr : ∀ i : Fin d, c * bL.repr ⟨x, hx⟩ i = r i / (g : ℤ) := fun i ↦ by
       have h1 := congrArg (fun z : L ↦ bL.repr z i) hcx'
-      rw [map_zsmul, Finsupp.smul_apply, zsmul_eq_mul] at h1
+      rw [map_zsmul, smul_apply, zsmul_eq_mul] at h1
       simpa [vL, Finsupp.single_apply] using h1
     have hc_dvd : c.natAbs * g ∣ g := by
       refine Finset.dvd_gcd fun i _ ↦ ?_
@@ -314,7 +314,7 @@ theorem exists_primitive_short_vector
     have hg1 : (1 : ℝ) ≤ (g : ℝ) := by exact_mod_cast hg_pos
     have hv_le_w : ‖(vL : E)‖ ≤ ‖w‖ := by nlinarith [norm_nonneg (vL : E)]
     exact hv_le_w.trans hw_norm
-  exact ⟨vL.1, vL.2, hv_ne, hv_prim, hv_norm⟩
+  exact ⟨vL.val, vL.property, hv_ne, hv_prim, hv_norm⟩
 
 end PrimitiveShortVector
 
@@ -332,9 +332,9 @@ omit [FiniteDimensional ℝ E] in
 private theorem discreteTopology_comap_span (Λ : Submodule ℤ E) [DiscreteTopology Λ] :
     DiscreteTopology (Λ.comap ((Submodule.span ℝ (Λ : Set E)).subtype.restrictScalars ℤ)) := by
   let f : (Λ.comap ((Submodule.span ℝ (Λ : Set E)).subtype.restrictScalars ℤ)) → Λ :=
-    fun x ↦ ⟨x.1.1, x.2⟩
+    fun x ↦ ⟨x.val.val, x.property⟩
   have hf_cont : Continuous f :=
-    Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val) _
+    Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal) _
   have hf_inj : Function.Injective f := fun _ _ hxy ↦
     Subtype.ext (Subtype.ext (congrArg (Subtype.val : Λ → E) hxy))
   exact DiscreteTopology.of_continuous_injective hf_cont hf_inj
@@ -360,8 +360,8 @@ private theorem isZLattice_comap_span (Λ : Submodule ℤ E) [DiscreteTopology �
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 private def equivComapSub (Λ : Submodule ℤ E) (W : Submodule ℝ E)
     (hW : ∀ x ∈ Λ, x ∈ W) : Λ ≃ₗ[ℤ] Λ.comap (W.subtype.restrictScalars ℤ) :=
-  { toFun := fun x ↦ ⟨⟨x.1, hW x.1 x.2⟩, x.2⟩
-    invFun := fun x ↦ ⟨x.1.1, x.2⟩
+  { toFun := fun x ↦ ⟨⟨x.val, hW x.val x.property⟩, x.property⟩
+    invFun := fun x ↦ ⟨x.val.val, x.property⟩
     left_inv := fun _ ↦ rfl
     right_inv := fun _ ↦ rfl
     map_add' := fun _ _ ↦ rfl
@@ -414,7 +414,7 @@ theorem sublatticeCovolume_sq_eq_det_gram (Λ : Submodule ℤ E) [DiscreteTopolo
   let eW : Λ ≃ₗ[ℤ] Λ' := equivComapSub Λ W fun _ hx ↦ Submodule.subset_span hx
   let iso : W ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℤ Λ)) := spanIso
   let mapW : Λ →ₗ[ℤ] W :=
-    { toFun := fun x ↦ ⟨x.1, Submodule.subset_span x.2⟩
+    { toFun := fun x ↦ ⟨x.val, Submodule.subset_span x.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ Subtype.ext rfl }
   let mapIso : Λ →ₗ[ℤ] EuclideanSpace ℝ (Fin (Module.finrank ℤ Λ)) :=
@@ -531,7 +531,7 @@ theorem sublatticeCovolume_eq_relIndex_mul {Λ₁ Λ₂ : Submodule ℤ E}
       (fun c y hy ih ↦ Submodule.smul_mem _ c ih) hx
   let iso : W ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℤ Λ₂)) := spanIso
   let mapW : Λ₂ →ₗ[ℤ] W :=
-    { toFun := fun x ↦ ⟨x.1, Submodule.subset_span x.2⟩
+    { toFun := fun x ↦ ⟨x.val, Submodule.subset_span x.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ Subtype.ext rfl }
   let mapIso : Λ₂ →ₗ[ℤ] EuclideanSpace ℝ (Fin (Module.finrank ℤ Λ₂)) :=
@@ -588,7 +588,7 @@ theorem sublatticeCovolume_eq_relIndex_mul {Λ₁ Λ₂ : Submodule ℤ E}
   have : IsZLattice ℝ L₁ := ⟨by rw [hspan1]; exact ZSpan.span_top _⟩
   have hL : L₁ ≤ L₂ := by
     rintro z ⟨x, rfl⟩
-    exact ⟨⟨x.1, hle x.2⟩, rfl⟩
+    exact ⟨⟨x.val, hle x.property⟩, rfl⟩
   have hdiv := _root_.ZLattice.covolume_div_covolume_eq_relIndex' L₁ L₂ hL
   let e2 : Λ₂ ≃ₗ[ℤ] L₂ := LinearEquiv.ofInjective mapIso hmap_inj
   let e1 : Λ₁ ≃ₗ[ℤ] L₁ := LinearEquiv.ofInjective mapIso1 hmap1_inj
@@ -618,9 +618,9 @@ theorem sublatticeCovolume_eq_relIndex_mul {Λ₁ Λ₂ : Submodule ℤ E}
         AddEquiv.coe_toAddMonoidHom]
       constructor
       · rintro ⟨x, hx⟩
-        exact ⟨⟨x.1, hle x.2⟩, x.2, Subtype.ext hx⟩
+        exact ⟨⟨x.val, hle x.property⟩, x.property, Subtype.ext hx⟩
       · rintro ⟨x, hx, rfl⟩
-        exact ⟨⟨x.1, hx⟩, rfl⟩
+        exact ⟨⟨x.val, hx⟩, rfl⟩
     rw [AddSubgroup.relIndex, AddSubgroup.relIndex, hcomap, AddSubgroup.index_map_of_bijective
       φ.bijective]
   rw [hcov1, hcov2, hidx] at hdiv
@@ -642,8 +642,8 @@ theorem eq_of_le_of_finrank_eq_of_isSaturated {Λ₁ Λ₂ : Submodule ℤ E}
   have hadd := Submodule.finrank_quotient_add_finrank Λ₁'
   have hΛ₁'_rk : Module.finrank ℤ Λ₁' = Module.finrank ℤ Λ₁ := by
     let e : Λ₁' ≃ₗ[ℤ] Λ₁ :=
-      { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-        invFun := fun x ↦ ⟨⟨x.1, hle x.2⟩, x.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+        invFun := fun x ↦ ⟨⟨x.val, hle x.property⟩, x.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_add' := fun _ _ ↦ rfl
@@ -665,7 +665,7 @@ private lemma linearIndependent_real_of_discrete {Λ₀ : Submodule ℤ E} [Disc
     {ι : Type*} [Finite ι] (f : ι → Λ₀) (hf : LinearIndependent ℤ f) :
     LinearIndependent ℝ (fun i : ι ↦ (f i : E)) := by
   let N : Submodule ℤ E := Submodule.span ℤ (Set.range fun i ↦ (f i : E))
-  have hN_le : N ≤ Λ₀ := Submodule.span_le.mpr fun _ ⟨i, hi⟩ ↦ hi ▸ (f i).2
+  have hN_le : N ≤ Λ₀ := Submodule.span_le.mpr fun _ ⟨i, hi⟩ ↦ hi ▸ (f i).property
   have : DiscreteTopology N :=
     DiscreteTopology.of_continuous_injective
       (continuous_inclusion hN_le) (Set.inclusion_injective hN_le)
@@ -697,7 +697,7 @@ omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 private lemma sub_mem_of_mkQ_eq {Λ₁ Λ₀ : Submodule ℤ E}
     {Λ₁' : Submodule ℤ Λ₀} (hΛ : Λ₁' = Λ₁.comap Λ₀.subtype)
     {x y : Λ₀} (h : Submodule.mkQ Λ₁' y = Submodule.mkQ Λ₁' x) :
-    (x - y).1 ∈ Λ₁ := by
+    (x - y).val ∈ Λ₁ := by
   subst hΛ
   change x - y ∈ Λ₁.comap Λ₀.subtype
   rw [← Submodule.Quotient.mk_eq_zero]
@@ -714,8 +714,8 @@ private theorem finrank_quot_of_sat {Λ₁ Λ₀ : Submodule ℤ E} [DiscreteTop
   have hadd := Submodule.finrank_quotient_add_finrank Λ₁'
   have hΛ₁'_rk : Module.finrank ℤ Λ₁' = Module.finrank ℤ Λ₁ := by
     let e : Λ₁' ≃ₗ[ℤ] Λ₁ :=
-      { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-        invFun := fun x ↦ ⟨⟨x.1, hle x.2⟩, x.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+        invFun := fun x ↦ ⟨⟨x.val, hle x.property⟩, x.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_add' := fun _ _ ↦ rfl
@@ -775,7 +775,7 @@ private theorem exists_orth_proj_basis_data {Λ₁ Λ₀ : Submodule ℤ E}
   choose b₂ hb₂ using fun j ↦ Submodule.Quotient.mk_surjective Λ₁' (bQ (eqvQ j))
   let b₁ := Module.Free.chooseBasis ℤ Λ₁
   let f₀ : Module.Free.ChooseBasisIndex ℤ Λ₁ ⊕ Fin r' → Λ₀ :=
-    Sum.elim (fun i ↦ ⟨(b₁ i).1, hle (b₁ i).2⟩) b₂
+    Sum.elim (fun i ↦ ⟨(b₁ i).val, hle (b₁ i).property⟩) b₂
   have hf₀_li : LinearIndependent ℤ f₀ := by
     rw [Fintype.linearIndependent_iff]
     intro c hc
@@ -783,10 +783,10 @@ private theorem exists_orth_proj_basis_data {Λ₁ Λ₀ : Submodule ℤ E}
       have h0 := congrArg (Submodule.mkQ Λ₁') hc
       rw [map_sum, map_zero, Fintype.sum_sum_type] at h0
       simp only [f₀, Sum.elim_inl, Sum.elim_inr] at h0
-      have h1 : ∑ i, Submodule.mkQ Λ₁' (c (Sum.inl i) • ⟨(b₁ i).1, hle (b₁ i).2⟩) = 0 :=
+      have h1 : ∑ i, Submodule.mkQ Λ₁' (c (Sum.inl i) • ⟨(b₁ i).val, hle (b₁ i).property⟩) = 0 :=
         Finset.sum_eq_zero fun i _ ↦ by
-          have hz : Submodule.mkQ Λ₁' ⟨(b₁ i).1, hle (b₁ i).2⟩ = 0 :=
-            (Submodule.Quotient.mk_eq_zero Λ₁').mpr (b₁ i).2
+          have hz : Submodule.mkQ Λ₁' ⟨(b₁ i).val, hle (b₁ i).property⟩ = 0 :=
+            (Submodule.Quotient.mk_eq_zero Λ₁').mpr (b₁ i).property
           rw [map_zsmul, hz, smul_zero]
       rw [h1, zero_add] at h0
       convert h0 using 2 with j
@@ -816,7 +816,7 @@ private theorem exists_orth_proj_basis_data {Λ₁ Λ₀ : Submodule ℤ E}
     let y : Λ₀ := ∑ j : Fin r', bQ.repr (Submodule.mkQ Λ₁' x) (eqvQ j) • b₂ j
     have hy_mem : y ∈ Submodule.span ℤ (Set.range f₀) :=
       Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨Sum.inr j, rfl⟩)
-    have hdiff : (x - y).1 ∈ Λ₁ := sub_mem_of_mkQ_eq rfl (by
+    have hdiff : (x - y).val ∈ Λ₁ := sub_mem_of_mkQ_eq rfl (by
       dsimp only [y]
       rw [map_sum]
       have hterm : ∀ j, Submodule.mkQ Λ₁' (bQ.repr (Submodule.mkQ Λ₁' x) (eqvQ j) • b₂ j) =
@@ -828,9 +828,9 @@ private theorem exists_orth_proj_basis_data {Λ₁ Λ₀ : Submodule ℤ E}
       rw [Fintype.sum_equiv eqvQ _ (fun k ↦ bQ.repr (Submodule.mkQ Λ₁' x) k • bQ k) (fun _ ↦ rfl)]
       exact bQ.sum_repr _)
     have hdiff_mem : x - y ∈ Submodule.span ℤ (Set.range f₀) := by
-      have hEq : x - y = ∑ i, b₁.repr ⟨(x - y).1, hdiff⟩ i • f₀ (Sum.inl i) := by
+      have hEq : x - y = ∑ i, b₁.repr ⟨(x - y).val, hdiff⟩ i • f₀ (Sum.inl i) := by
         apply Subtype.ext
-        have hsr := congrArg (Subtype.val : Λ₁ → E) (b₁.sum_repr ⟨(x - y).1, hdiff⟩)
+        have hsr := congrArg (Subtype.val : Λ₁ → E) (b₁.sum_repr ⟨(x - y).val, hdiff⟩)
         simp only [Submodule.coe_sum, SetLike.val_smul] at hsr ⊢
         exact hsr.symm
       rw [hEq]
@@ -848,7 +848,7 @@ private theorem exists_orth_proj_basis_data {Λ₁ Λ₀ : Submodule ℤ E}
         rw [heq]; exact Submodule.starProjection_apply_mem W₁ _
       by_contra hxnot
       have hli_ext : LinearIndependent ℤ
-          (Sum.elim (fun i ↦ (⟨(b₁ i : E), hle (b₁ i).2⟩ : Λ₀)) (fun _ : Fin 1 ↦ x)) := by
+          (Sum.elim (fun i ↦ (⟨(b₁ i : E), hle (b₁ i).property⟩ : Λ₀)) (fun _ : Fin 1 ↦ x)) := by
         rw [Fintype.linearIndependent_iff]
         intro c hc
         rw [Fintype.sum_sum_type, Fin.sum_univ_one] at hc
@@ -860,7 +860,7 @@ private theorem exists_orth_proj_basis_data {Λ₁ Λ₀ : Submodule ℤ E}
           have heq : c (Sum.inr 0) • (x : E) = -∑ i, c (Sum.inl i) • (b₁ i : E) :=
             eq_neg_of_add_eq_zero_right hval
           rw [heq]
-          exact Λ₁.neg_mem (Λ₁.sum_mem fun i _ ↦ Λ₁.smul_mem _ (b₁ i).2)
+          exact Λ₁.neg_mem (Λ₁.sum_mem fun i _ ↦ Λ₁.smul_mem _ (b₁ i).property)
         have hsat_x : ∀ m : ℤ, m ≠ 0 → m • (x : E) ∈ Λ₁ → (x : E) ∈ Λ₁ := by
           intro m hm hmx'
           exact ((Submodule.isSaturated_iff_forall_ne_zero).mp hsat) hm
@@ -882,7 +882,7 @@ private theorem exists_orth_proj_basis_data {Λ₁ Λ₀ : Submodule ℤ E}
       have hli_real := linearIndependent_real_of_discrete _ hli_ext
       have hW₁_eq : W₁ = Submodule.span ℝ (Set.range fun i ↦ (b₁ i : E)) := by
         refine le_antisymm (Submodule.span_le.mpr fun y hy ↦ ?_)
-            (Submodule.span_mono (Set.range_subset_iff.mpr fun i ↦ (b₁ i).2))
+            (Submodule.span_mono (Set.range_subset_iff.mpr fun i ↦ (b₁ i).property))
         have hy' : (⟨y, hy⟩ : Λ₁) = ∑ i, b₁.repr ⟨y, hy⟩ i • b₁ i :=
           (b₁.sum_repr ⟨y, hy⟩).symm
         have hy_val : y = ∑ i, (b₁.repr ⟨y, hy⟩ i : ℝ) • (b₁ i : E) := by
@@ -894,7 +894,8 @@ private theorem exists_orth_proj_basis_data {Λ₁ Λ₀ : Submodule ℤ E}
       rw [hW₁_eq, Finsupp.mem_span_range_iff_exists_finsupp] at hmemW₁
       rcases hmemW₁ with ⟨g, hg⟩
       have hzero : ∑ s, (Sum.elim (fun i ↦ g i) (fun _ : Fin 1 ↦ (-1 : ℝ))) s •
-          ((Sum.elim (fun i ↦ (⟨(b₁ i : E), hle (b₁ i).2⟩ : Λ₀)) (fun _ : Fin 1 ↦ x) s : Λ₀) :
+          ((Sum.elim (fun i ↦ (⟨(b₁ i : E), hle (b₁ i).property⟩ : Λ₀))
+              (fun _ : Fin 1 ↦ x) s : Λ₀) :
             E) = 0 := by
         rw [Fintype.sum_sum_type, Fin.sum_univ_one]
         simp only [Sum.elim_inl, Sum.elim_inr, neg_one_smul]
@@ -906,7 +907,7 @@ private theorem exists_orth_proj_basis_data {Λ₁ Λ₀ : Submodule ℤ E}
       have hmem : (x : E) ∈ W₁ := Submodule.subset_span hx
       rw [Submodule.starProjection_eq_self_iff.mpr hmem, sub_self]
   have hW₁_eq : Submodule.span ℝ (Set.range fun i ↦ (b₁ i : E)) = W₁ := by
-    refine le_antisymm (Submodule.span_mono (Set.range_subset_iff.mpr fun i ↦ (b₁ i).2))
+    refine le_antisymm (Submodule.span_mono (Set.range_subset_iff.mpr fun i ↦ (b₁ i).property))
       (Submodule.span_le.mpr fun y hy ↦ ?_)
     have hy' : (⟨y, hy⟩ : Λ₁) = ∑ i, b₁.repr ⟨y, hy⟩ i • b₁ i := (b₁.sum_repr ⟨y, hy⟩).symm
     have hy_val : y = ∑ i, (b₁.repr ⟨y, hy⟩ i : ℝ) • (b₁ i : E) := by
@@ -971,7 +972,7 @@ private theorem exists_orth_proj_basis_data {Λ₁ Λ₀ : Submodule ℤ E}
       exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, by simp [b₀, f₀, p]⟩)
     · intro hz
       refine Submodule.span_induction
-        (fun _ ⟨j, hj⟩ ↦ hj ▸ ⟨(b₂ j).1, (b₂ j).2, rfl⟩)
+        (fun _ ⟨j, hj⟩ ↦ hj ▸ ⟨(b₂ j).val, (b₂ j).property, rfl⟩)
         ⟨0, Λ₀.zero_mem, by simp⟩
         (fun _ _ _ _ ⟨x₁, hx₁, h₁⟩ ⟨x₂, hx₂, h₂⟩ ↦
           ⟨x₁ + x₂, Λ₀.add_mem hx₁ hx₂, by rw [← h₁, ← h₂, map_add]; abel⟩)
@@ -1004,11 +1005,11 @@ theorem discreteTopology_orthProjSubmodule {Λ₁ Λ₀ : Submodule ℤ E} [Disc
   have hmem_L' : ∀ y ∈ orthProjSubmodule Λ₁ Λ₀, ∃ w ∈ L', (w : E) = y := fun y hy ↦
     Submodule.mem_map.mp (hL'_eq.symm ▸ hy)
   let f : orthProjSubmodule Λ₁ Λ₀ → L' := fun x ↦
-    ⟨(hmem_L' x.1 x.2).choose, (hmem_L' x.1 x.2).choose_spec.1⟩
+    ⟨(hmem_L' x.val x.property).choose, (hmem_L' x.val x.property).choose_spec.1⟩
   have hf_val : (fun x : orthProjSubmodule Λ₁ Λ₀ ↦ ((f x : Wp) : E)) = Subtype.val :=
-    funext fun x ↦ (hmem_L' x.1 x.2).choose_spec.2
+    funext fun x ↦ (hmem_L' x.val x.property).choose_spec.2
   have hf_cont_val : Continuous (fun x : orthProjSubmodule Λ₁ Λ₀ ↦ ((f x : Wp) : E)) := by
-    rw [hf_val]; exact continuous_subtype_val
+    rw [hf_val]; exact continuous_subtypeVal
   have hf_cont : Continuous f := Continuous.subtype_mk (Continuous.subtype_mk hf_cont_val _) _
   have hf_inj : Function.Injective f := fun x y hxy ↦
     Subtype.ext (congrFun hf_val x ▸ congrFun hf_val y ▸ congrArg (fun z : L' ↦ ((z : Wp) : E)) hxy)
@@ -1120,10 +1121,10 @@ theorem exists_orth_proj_lattice {Λ₁ Λ₀ : Submodule ℤ E}
     ((stdOrthonormalBasis ℝ Wperp).reindex (finCongr hdimP)).repr
   let projW : Λ₀ →ₗ[ℤ] Wperp :=
     { toFun := fun x ↦ ⟨(x : E) - W₁.starProjection (x : E),
-        Submodule.subset_span (mem_orthProjSubmodule_iff.mpr ⟨x.1, x.2, rfl⟩)⟩
+        Submodule.subset_span (mem_orthProjSubmodule_iff.mpr ⟨x.val, x.property, rfl⟩)⟩
       map_add' := fun x y ↦ Subtype.ext (by simp only [Submodule.coe_add, map_add]; abel)
       map_smul' := fun c x ↦ Subtype.ext (by
-        change ((c • x).1 : E) - W₁.starProjection ((c • x).1 : E) = _
+        change ((c • x).val : E) - W₁.starProjection ((c • x).val : E) = _
         simp only [SetLike.val_smul, ← Int.cast_smul_eq_zsmul ℝ, map_smul, smul_sub]
         rfl) }
   let proj : Λ₀ →ₗ[ℤ] EuclideanSpace ℝ (Fin r') :=
@@ -1141,7 +1142,7 @@ theorem exists_orth_proj_lattice {Λ₁ Λ₀ : Submodule ℤ E}
     constructor
     · rintro ⟨x, rfl⟩
       have hx_mem : (x : E) - W₁.starProjection (x : E) ∈ orthProjSubmodule Λ₁ Λ₀ :=
-        mem_orthProjSubmodule_iff.mpr ⟨x.1, x.2, rfl⟩
+        mem_orthProjSubmodule_iff.mpr ⟨x.val, x.property, rfl⟩
       rw [hspan_p] at hx_mem
       have hx_span : projW x ∈ Submodule.span ℤ (Set.range fun j : Fin r' ↦ projW (b₂ j)) := by
         refine Submodule.span_induction

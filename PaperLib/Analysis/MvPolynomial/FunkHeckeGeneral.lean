@@ -182,9 +182,9 @@ theorem integrable_toSphere_comp_inner_mul_harmonic_general {n l : ℕ} (hn : 1 
           (Y : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, ℝ)) η)
       (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere := by
   have hKS := integrable_toSphere_comp_inner hn ξ hK
-  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn Y.1.continuous.continuousOn
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn Y.val.continuous.continuousOn
   refine (hKS.norm.mul_const C).mono'
-    (hKS.aestronglyMeasurable.mul Y.1.continuous.aestronglyMeasurable) (ae_of_all _ fun η ↦ ?_)
+    (hKS.aestronglyMeasurable.mul Y.val.continuous.aestronglyMeasurable) (ae_of_all _ fun η ↦ ?_)
   rw [norm_mul]; exact mul_le_mul_of_nonneg_left (hC η (mem_univ η)) (norm_nonneg _)
 
 private lemma exists_polynomial_weighted_L1_near {n : ℕ} (hn : 2 ≤ n) {K : ℝ → ℝ}
@@ -365,10 +365,10 @@ theorem integral_toSphere_funkHecke_of_two_le {n l : ℕ} (hn : 2 ≤ n)
   have hw_cont : ContinuousOn w (uIcc (-1 : ℝ) 1) :=
     ContinuousOn.rpow_const (by fun_prop) fun _ _ ↦ Or.inr (by linarith)
   have hgeg (k : ℕ) :
-      ∫ η : S, (Polynomial.gegenbauerPoly ℝ lam k).eval ⟪(ξ : E), (η : E)⟫ * Y.1 η
+      ∫ η : S, (Polynomial.gegenbauerPoly ℝ lam k).eval ⟪(ξ : E), (η : E)⟫ * Y.val η
           ∂(volume : Measure E).toSphere =
         funkHeckeEigenvalueGeneral n l (fun t ↦ (Polynomial.gegenbauerPoly ℝ lam k).eval t) *
-          Y.1 ξ := by
+          Y.val ξ := by
     have hZ (η : S) : (Polynomial.gegenbauerPoly ℝ lam k).eval ⟪(ξ : E), (η : E)⟫ =
         (((n : ℝ) - 1) / (2 * (k : ℝ) + (n : ℝ) - 1)) * (zonalHarmonic k ξ : C(S, ℝ)) η := by
       rw [zonalHarmonic_fin_succ_apply hn k ξ η]
@@ -394,12 +394,12 @@ theorem integral_toSphere_funkHecke_of_two_le {n l : ℕ} (hn : 2 ≤ n)
               ext t; rw [hlam_sub, sq]; ring]
         exact Polynomial.integral_gegenbauerPoly_sq hlam k
       change (((n : ℝ) - 1) / (2 * (k : ℝ) + (n : ℝ) - 1)) *
-          (TauCeti.roundSphereVolume n * Y.1 ξ) =
+          (TauCeti.roundSphereVolume n * Y.val ξ) =
         ((4 * Real.pi) ^ lam *
           ((Nat.factorial k : ℝ) * Real.Gamma lam / Real.Gamma ((k : ℝ) + (n : ℝ) - 1)) *
           ∫ t in (-1 : ℝ)..1, (Polynomial.gegenbauerPoly ℝ lam k).eval t *
             (Polynomial.gegenbauerPoly ℝ lam k).eval t * (1 - t ^ 2) ^ (((n : ℝ) - 2) / 2)) *
-          Y.1 ξ
+          Y.val ξ
       rw [hsq, TauCeti.roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma,
         show ((n : ℝ) + 1) / 2 = lam + 1 by dsimp only [lam]; ring,
         Real.Gamma_add_one hlam.ne',
@@ -429,21 +429,21 @@ theorem integral_toSphere_funkHecke_of_two_le {n l : ℕ} (hn : 2 ≤ n)
               (Polynomial.gegenbauerPoly ℝ lam k).eval t *
               (Polynomial.gegenbauerPoly ℝ lam l).eval t by ext t; rw [hlam_sub]; ring]
         exact Polynomial.integral_gegenbauerPoly_mul_eq_zero hlam hkl
-      rcases mem_sphericalHarmonicSubmodule_iff.mp (zonalHarmonic k ξ).2 with ⟨p, hp, hpeq⟩
-      rcases mem_sphericalHarmonicSubmodule_iff.mp Y.2 with ⟨q, hq, hqeq⟩
+      rcases mem_sphericalHarmonicSubmodule_iff.mp (zonalHarmonic k ξ).property with ⟨p, hp, hpeq⟩
+      rcases mem_sphericalHarmonicSubmodule_iff.mp Y.property with ⟨q, hq, hqeq⟩
       change (((n : ℝ) - 1) / (2 * (k : ℝ) + (n : ℝ) - 1)) *
           (TauCeti.roundSphereVolume n *
-            ∫ η : S, (zonalHarmonic k ξ : C(S, ℝ)) η * Y.1 η ∂uniformSphereMeasure E) =
+            ∫ η : S, (zonalHarmonic k ξ : C(S, ℝ)) η * Y.val η ∂uniformSphereMeasure E) =
         ((4 * Real.pi) ^ lam *
           ((Nat.factorial l : ℝ) * Real.Gamma lam / Real.Gamma ((l : ℝ) + (n : ℝ) - 1)) *
           ∫ t in (-1 : ℝ)..1, (Polynomial.gegenbauerPoly ℝ lam k).eval t *
             (Polynomial.gegenbauerPoly ℝ lam l).eval t * (1 - t ^ 2) ^ (((n : ℝ) - 2) / 2)) *
-          Y.1 ξ
+          Y.val ξ
       rw [← hpeq, ← hqeq, integral_sphereEval_mul_uniformSphereMeasure_eq_zero_of_ne hp hq hkl,
         horth_g, mul_zero, mul_zero, mul_zero, zero_mul]
   have hpoly (P : Polynomial ℝ) :
-      ∫ η : S, P.eval ⟪(ξ : E), (η : E)⟫ * Y.1 η ∂(volume : Measure E).toSphere =
-        funkHeckeEigenvalueGeneral n l (fun t ↦ P.eval t) * Y.1 ξ := by
+      ∫ η : S, P.eval ⟪(ξ : E), (η : E)⟫ * Y.val η ∂(volume : Measure E).toSphere =
+        funkHeckeEigenvalueGeneral n l (fun t ↦ P.eval t) * Y.val ξ := by
     obtain ⟨c, hP⟩ := exists_gegenbauerPoly_expansion hlam P.natDegree P le_rfl
     have hev (t : ℝ) : P.eval t =
         ∑ k ∈ Finset.range (P.natDegree + 1), c k * (Polynomial.gegenbauerPoly ℝ lam k).eval t := by
@@ -452,7 +452,7 @@ theorem integral_toSphere_funkHecke_of_two_le {n l : ℕ} (hn : 2 ≤ n)
       exact Finset.sum_congr rfl fun k _ ↦ by simp only [Polynomial.eval_mul, Polynomial.eval_C]
     simp_rw [hev, Finset.sum_mul, mul_assoc]
     rw [integral_finsetSum (f := fun k (η : S) ↦
-          c k * ((Polynomial.gegenbauerPoly ℝ lam k).eval ⟪(ξ : E), (η : E)⟫ * Y.1 η)) _
+          c k * ((Polynomial.gegenbauerPoly ℝ lam k).eval ⟪(ξ : E), (η : E)⟫ * Y.val η)) _
         fun k _ ↦ ((integrable_toSphere_comp_inner_mul_harmonic_general (by omega : 1 ≤ n) ξ
           (((Polynomial.gegenbauerPoly ℝ lam k).continuous.continuousOn.mul hw_cont)
             |>.intervalIntegrable) Y).const_mul (c k)),
@@ -470,13 +470,13 @@ theorem integral_toSphere_funkHecke_of_two_le {n l : ℕ} (hn : 2 ≤ n)
     rw [integral_const_mul, intervalIntegral.integral_const_mul, hgeg k,
       funkHeckeEigenvalueGeneral_def]
     simp_rw [mul_assoc]; ring
-  obtain ⟨CY, hCY⟩ := isCompact_univ.exists_bound_of_continuousOn Y.1.continuous.continuousOn
+  obtain ⟨CY, hCY⟩ := isCompact_univ.exists_bound_of_continuousOn Y.val.continuous.continuousOn
   set C1 : ℝ := max CY 0
   set ω : ℝ := TauCeti.roundSphereVolume (n - 1)
   have hω_pos : 0 < ω := TauCeti.roundSphereVolume_pos (n - 1)
-  set M : ℝ := ω * (C1 + |Y.1 ξ|)
-  let I (g : ℝ → ℝ) : ℝ := ∫ η : S, g ⟪(ξ : E), (η : E)⟫ * Y.1 η ∂(volume : Measure E).toSphere
-  let Δ (g : ℝ → ℝ) : ℝ := I g - funkHeckeEigenvalueGeneral n l g * Y.1 ξ
+  set M : ℝ := ω * (C1 + |Y.val ξ|)
+  let I (g : ℝ → ℝ) : ℝ := ∫ η : S, g ⟪(ξ : E), (η : E)⟫ * Y.val η ∂(volume : Measure E).toSphere
+  let Δ (g : ℝ → ℝ) : ℝ := I g - funkHeckeEigenvalueGeneral n l g * Y.val ξ
   have hIcc_of {h : ℝ → ℝ} (hh : IntervalIntegrable h volume (-1) 1) :
       IntegrableOn h (Icc (-1 : ℝ) 1) volume :=
     (integrableOn_Icc_iff_integrableOn_Ioc (μ := volume)).mpr
@@ -506,9 +506,9 @@ theorem integral_toSphere_funkHecke_of_two_le {n l : ℕ} (hn : 2 ≤ n)
       · rw [integral_mul_const, integral_toSphere_comp_inner (by omega : 1 ≤ n) ξ hKg_abs,
           intervalIntegral.integral_of_le (by norm_num : (-1 : ℝ) ≤ 1),
           Measure.restrict_congr_set Ioc_ae_eq_Icc]; ring
-    have h2 : |funkHeckeEigenvalueGeneral n l K * Y.1 ξ -
-          funkHeckeEigenvalueGeneral n l g * Y.1 ξ| ≤
-        ω * |Y.1 ξ| * ∫ t in Icc (-1 : ℝ) 1, |K t - g t| * w t := by
+    have h2 : |funkHeckeEigenvalueGeneral n l K * Y.val ξ -
+          funkHeckeEigenvalueGeneral n l g * Y.val ξ| ≤
+        ω * |Y.val ξ| * ∫ t in Icc (-1 : ℝ) 1, |K t - g t| * w t := by
       have hC_cont : ContinuousOn (fun t : ℝ ↦ (Polynomial.gegenbauerPoly ℝ lam l).eval t)
           (uIcc (-1 : ℝ) 1) := (Polynomial.gegenbauerPoly ℝ lam l).continuous.continuousOn
       have hC1_pos : 0 < (Polynomial.gegenbauerPoly ℝ lam l).eval 1 :=
@@ -545,16 +545,17 @@ theorem integral_toSphere_funkHecke_of_two_le {n l : ℕ} (hn : 2 ≤ n)
       calc ω / (Polynomial.gegenbauerPoly ℝ lam l).eval 1 *
             |∫ t in Icc (-1 : ℝ) 1,
               (K t * (Polynomial.gegenbauerPoly ℝ lam l).eval t * w t -
-                g t * (Polynomial.gegenbauerPoly ℝ lam l).eval t * w t)| * |Y.1 ξ|
+                g t * (Polynomial.gegenbauerPoly ℝ lam l).eval t * w t)| * |Y.val ξ|
           ≤ ω / (Polynomial.gegenbauerPoly ℝ lam l).eval 1 *
               ((Polynomial.gegenbauerPoly ℝ lam l).eval 1 *
-                ∫ t in Icc (-1 : ℝ) 1, |K t - g t| * w t) * |Y.1 ξ| := by gcongr
-        _ = ω * |Y.1 ξ| * ∫ t in Icc (-1 : ℝ) 1, |K t - g t| * w t := by
+                ∫ t in Icc (-1 : ℝ) 1, |K t - g t| * w t) * |Y.val ξ| := by gcongr
+        _ = ω * |Y.val ξ| * ∫ t in Icc (-1 : ℝ) 1, |K t - g t| * w t := by
             field_simp [hC1_pos.ne']
     have htri := abs_sub (I K - I g)
-      (funkHeckeEigenvalueGeneral n l K * Y.1 ξ - funkHeckeEigenvalueGeneral n l g * Y.1 ξ)
+      (funkHeckeEigenvalueGeneral n l K * Y.val ξ - funkHeckeEigenvalueGeneral n l g * Y.val ξ)
     have heq : Δ K - Δ g = (I K - I g) -
-        (funkHeckeEigenvalueGeneral n l K * Y.1 ξ - funkHeckeEigenvalueGeneral n l g * Y.1 ξ) := by
+        (funkHeckeEigenvalueGeneral n l K * Y.val ξ -
+            funkHeckeEigenvalueGeneral n l g * Y.val ξ) := by
       dsimp only [Δ]; ring
     rw [heq]; dsimp only [M] at *; linarith
   have hΔ_le : ∀ ε > 0, |Δ K| ≤ ε := fun ε hε ↦ by

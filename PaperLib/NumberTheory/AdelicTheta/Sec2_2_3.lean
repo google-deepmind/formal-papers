@@ -107,7 +107,7 @@ def standardAdelicGaussianSchwartz : adelicSchwartz K :=
           rwa [finiteIdealHat_one] at h) 1)⟩
 
 /-- `standardAdelicGaussianSchwartz K` takes value `1` at `0 : 𝔸[K]`, hence is nonzero. -/
-theorem standardAdelicGaussian_zero : (standardAdelicGaussianSchwartz K).1 0 = 1 := by
+theorem standardAdelicGaussian_zero : (standardAdelicGaussianSchwartz K).val 0 = 1 := by
   change adelicPureTensor K (archGaussianSchwartz (K := K) 1 fun _ ↦ zero_lt_one)
     ((integralAdeles (𝓞 K) K : Set 𝔸ᶠ[K]).indicator (fun _ ↦ (1 : ℂ))) 0 = 1
   rw [adelicPureTensor_apply]
@@ -120,7 +120,7 @@ theorem standardAdelicGaussian_zero : (standardAdelicGaussianSchwartz K).1 0 = 1
 theorem standardAdelicGaussian_ne_zero : standardAdelicGaussianSchwartz K ≠ 0 := by
   intro h0
   have h1 := standardAdelicGaussian_zero K
-  have h2 : (standardAdelicGaussianSchwartz K).1 0 = 0 := by
+  have h2 : (standardAdelicGaussianSchwartz K).val 0 = 0 := by
     rw [h0]
     rfl
   exact one_ne_zero (h1.symm.trans h2)
@@ -178,20 +178,20 @@ theorem nonempty_nonzero_adelicSchwartzZero :
   let f : adelicSchwartz K :=
     g 1 zero_lt_one + ((-(α + 1) : ℝ) : ℂ) • g 2 (by norm_num) +
       ((α : ℝ) : ℂ) • g 4 (by norm_num)
-  have hg_zero : ∀ (t : ℝ) (ht : 0 < t), (g t ht).1 0 = 1 := fun t ht ↦ by
+  have hg_zero : ∀ (t : ℝ) (ht : 0 < t), (g t ht).val 0 = 1 := fun t ht ↦ by
     change adelicPureTensor K (archGaussianSchwartz (K := K) (fun _ ↦ t) (fun _ ↦ ht)) ind 0 = 1
     rw [adelicPureTensor_apply]
     have hfst : (0 : 𝔸[K]).1 = 0 := rfl
     have hsnd : (0 : 𝔸[K]).2 = 0 := rfl
     rw [hfst, hsnd, map_zero, archGaussianSchwartz_apply, archGaussian_zero, hind_zero, mul_one]
-  have hf_zero : f.1 0 = 0 := by
-    change (g 1 zero_lt_one).1 0 + ((-(α + 1) : ℝ) : ℂ) * (g 2 (by norm_num)).1 0 +
-      ((α : ℝ) : ℂ) * (g 4 (by norm_num)).1 0 = 0
+  have hf_zero : f.val 0 = 0 := by
+    change (g 1 zero_lt_one).val 0 + ((-(α + 1) : ℝ) : ℂ) * (g 2 (by norm_num)).val 0 +
+      ((α : ℝ) : ℂ) * (g 4 (by norm_num)).val 0 = 0
     rw [hg_zero, hg_zero, hg_zero]
     push_cast
     ring
   have hFg_zero : ∀ (t : ℝ) (ht : 0 < t),
-      (adelicFourier K (g t ht)).1 0 =
+      (adelicFourier K (g t ht)).val 0 =
         ((((2 : ℝ) ^ nrComplexPlaces K : ℝ) : ℂ) *
           (((Real.sqrt (t ^ d))⁻¹ : ℝ) : ℂ)) * finiteAdelicFourier K ind 0 := fun t ht ↦ by
     rw [coe_adelicFourier]
@@ -201,16 +201,16 @@ theorem nonempty_nonzero_adelicSchwartzZero :
     have hfst : (0 : 𝔸[K]).1 = 0 := rfl
     have hsnd : (0 : 𝔸[K]).2 = 0 := rfl
     rw [hfst, hsnd, map_zero, archTraceFourier_archGaussianSchwartz_const_zero]
-  have hFf_zero : (adelicFourier K f).1 0 = 0 := by
+  have hFf_zero : (adelicFourier K f).val 0 = 0 := by
     have hlin : adelicFourier K f =
         adelicFourier K (g 1 zero_lt_one) +
           ((-(α + 1) : ℝ) : ℂ) • adelicFourier K (g 2 (by norm_num)) +
           ((α : ℝ) : ℂ) • adelicFourier K (g 4 (by norm_num)) := by
       simp only [f, map_add, map_smul]
     rw [hlin]
-    change (adelicFourier K (g 1 zero_lt_one)).1 0 +
-      ((-(α + 1) : ℝ) : ℂ) * (adelicFourier K (g 2 (by norm_num))).1 0 +
-      ((α : ℝ) : ℂ) * (adelicFourier K (g 4 (by norm_num))).1 0 = 0
+    change (adelicFourier K (g 1 zero_lt_one)).val 0 +
+      ((-(α + 1) : ℝ) : ℂ) * (adelicFourier K (g 2 (by norm_num))).val 0 +
+      ((α : ℝ) : ℂ) * (adelicFourier K (g 4 (by norm_num))).val 0 = 0
     rw [hFg_zero, hFg_zero, hFg_zero, one_pow, Real.sqrt_one, inv_one, hα_sq]
     have hα_ne : (α : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hα_pos.ne'
     push_cast
@@ -252,28 +252,29 @@ theorem nonempty_nonzero_adelicSchwartzZero :
       rw [← Real.rpow_natCast r d, ← Real.rpow_mul hr_pos.le, mul_inv_cancel₀ hd_ne,
         Real.rpow_one]
     have ha_val : ∀ (t : ℝ) (ht : 0 < t),
-        (g t ht).1 (radialIdele K t_rad : 𝔸[K]) =
+        (g t ht).val (radialIdele K t_rad : 𝔸[K]) =
           Real.exp (-Real.pi * (t * (r ^ 2 * mixedInner K 1 1))) := fun t ht ↦ by
       change adelicPureTensor K (archGaussianSchwartz (K := K) (fun _ ↦ t) (fun _ ↦ ht)) ind
         (radialIdele K t_rad : 𝔸[K]) = _
       rw [adelicPureTensor_apply, hr_rad]
       have hsnd : ((radialIdele K t_rad : IdeleGroup (𝓞 K) K) : 𝔸[K]).2 = 1 := by
         rw [← IdeleGroup.coe_toFiniteIdele, toFiniteIdele_radialIdele, Units.val_one]
-      rw [hsnd, hind_one, mul_one, archGaussianSchwartz_apply, archGaussian_const]
+      rw [hsnd, hind_one, mul_one, archGaussianSchwartz_apply, archGaussian_const,
+        mixedGaussian_apply]
       congr 3
       have hbil : mixedInner K (r • (1 : mixedSpace K)) (r • (1 : mixedSpace K)) =
           r ^ 2 * mixedInner K 1 1 := by
         simp only [← mixedInnerBilin_apply, map_smul, LinearMap.smul_apply, smul_eq_mul]
         ring
       rw [hbil]
-    have hf_rad : f.1 (radialIdele K t_rad : 𝔸[K]) = 0 := by rw [h0]; rfl
+    have hf_rad : f.val (radialIdele K t_rad : 𝔸[K]) = 0 := by rw [h0]; rfl
     have hre_rad : Real.exp (-Real.pi * (1 * (r ^ 2 * mixedInner K 1 1))) -
         (α + 1) * Real.exp (-Real.pi * (2 * (r ^ 2 * mixedInner K 1 1))) +
         α * Real.exp (-Real.pi * (4 * (r ^ 2 * mixedInner K 1 1))) = 0 := by
-      have hfeq : f.1 (radialIdele K t_rad : 𝔸[K]) =
-          (g 1 zero_lt_one).1 (radialIdele K t_rad : 𝔸[K]) +
-          ((-(α + 1) : ℝ) : ℂ) * (g 2 (by norm_num)).1 (radialIdele K t_rad : 𝔸[K]) +
-          ((α : ℝ) : ℂ) * (g 4 (by norm_num)).1 (radialIdele K t_rad : 𝔸[K]) := rfl
+      have hfeq : f.val (radialIdele K t_rad : 𝔸[K]) =
+          (g 1 zero_lt_one).val (radialIdele K t_rad : 𝔸[K]) +
+          ((-(α + 1) : ℝ) : ℂ) * (g 2 (by norm_num)).val (radialIdele K t_rad : 𝔸[K]) +
+          ((α : ℝ) : ℂ) * (g 4 (by norm_num)).val (radialIdele K t_rad : 𝔸[K]) := rfl
       rw [hfeq, ha_val, ha_val, ha_val] at hf_rad
       have hre' := congrArg Complex.re hf_rad
       simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
@@ -282,12 +283,12 @@ theorem nonempty_nonzero_adelicSchwartzZero :
     set u : ℝ := Real.exp (-Real.pi * (r ^ 2 * mixedInner K 1 1))
     have hu_pos : 0 < u := Real.exp_pos _
     have hu2 : Real.exp (-Real.pi * (2 * (r ^ 2 * mixedInner K 1 1))) = u ^ 2 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1
       push_cast
       ring
     have hu4 : Real.exp (-Real.pi * (4 * (r ^ 2 * mixedInner K 1 1))) = u ^ 4 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1
       push_cast
       ring

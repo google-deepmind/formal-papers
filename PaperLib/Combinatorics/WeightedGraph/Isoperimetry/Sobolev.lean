@@ -34,6 +34,11 @@ and verifies concrete benchmarks and sharpness on $K_3$.
 - **Complete-graph $K_3$ benchmarks**: `WeightedGraph.isoperimetry_completeGraph_fin3`,
   `WeightedGraph.dirichlet_l2_sobolev_completeGraph_fin3`,
   `WeightedGraph.not_homogeneous_sobolev_completeGraph_fin3`.
+
+## References
+
+* Stefano Nardulli, Francesco G. Russo, *Two bounds on the noncommuting graph*, arXiv:1502.01287
+  (2015) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

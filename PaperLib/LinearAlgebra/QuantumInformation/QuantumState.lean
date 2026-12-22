@@ -98,7 +98,7 @@ theorem matAction_mul {n : ℕ} (M N : Matrix (Fin n → Bool) (Fin n → Bool) 
 /-- Action of a matrix `M` on a computational basis ket `ket y`. -/
 theorem matAction_ket {n : ℕ} (M : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) (y : Fin n → Bool) :
     matAction M (ket y) = ∑ x, M x y • ket x := by
-  ext z; simp [Finset.sum_apply]
+  ext z; simp [Finset.sum_apply, Pi.single_apply]
 
 /-- Coordinate evaluation of `matAction M (ket y)`. -/
 lemma matAction_ket_apply {n : ℕ} (M : Matrix (Fin n → Bool) (Fin n → Bool) ℂ)
@@ -233,7 +233,7 @@ lemma ketZero_apply (n : ℕ) (x : Fin n → Bool) :
 /-- `ketZero n` is a normalized state for every `n`. -/
 theorem isNormalizedState_ketZero (n : ℕ) : IsNormalizedState (ketZero n) := by
   rw [isNormalizedState_iff, ketZero_def]
-  exact Cslib.Quantum.norm_ket _
+  simp [ket]
 
 /-- The $n$-qubit plus state $|+\rangle^{\otimes n} = H^{\otimes n}|0\rangle^{\otimes n}$. -/
 noncomputable def ketPlus (n : ℕ) : QubitSpace n :=

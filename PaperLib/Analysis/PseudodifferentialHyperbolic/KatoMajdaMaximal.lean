@@ -179,7 +179,7 @@ the same initial data `U₀`. -/
 private theorem km_icc_unique {𝒪 : Set (Fin M → ℂ)}
     {𝒜₀ : (Fin M → ℂ) → Matrix (Fin M) (Fin M) ℂ}
     {𝒜 : Fin d → (Fin M → ℂ) → Matrix (Fin M) (Fin M) ℂ} {ℱ : (Fin M → ℂ) → (Fin M → ℂ)}
-    (hSys : KmQuasilinearData 𝒪 𝒜₀ 𝒜 ℱ) {s : ℝ} (hs : (d : ℝ) / 2 + 1 < s)
+    (hSys : IsSmoothQuasilinearSymmetricHyperbolic 𝒪 𝒜₀ 𝒜 ℱ) {s : ℝ} (hs : (d : ℝ) / 2 + 1 < s)
     {U₀ : Fin M → H^{s}(CoordinateSpace d, ℂ)} {T₁ T₂ : ℝ}
     {U V : ℝ → Fin M → H^{s}(CoordinateSpace d, ℂ)}
     {dtU dtV : ℝ → Fin M → H^{s - 1}(CoordinateSpace d, ℂ)}
@@ -191,9 +191,9 @@ private theorem km_icc_unique {𝒪 : Set (Fin M → ℂ)}
   have hT_pos : 0 < T := lt_min hU.1 hV.1
   have hsub1 : Set.Icc 0 T ⊆ Set.Icc 0 T₁ := Set.Icc_subset_Icc_right (min_le_left _ _)
   have hsub2 : Set.Icc 0 T ⊆ Set.Icc 0 T₂ := Set.Icc_subset_Icc_right (min_le_right _ _)
-  obtain ⟨K₁, hK₁, hK₁_sub, hU_K₁⟩ := km_compact_range_on_Icc (kmQuasilinearData_zero_mem hSys)
+  obtain ⟨K₁, hK₁, hK₁_sub, hU_K₁⟩ := km_compact_range_on_Icc hSys.2.1
     hs0 hT_pos.le (hU.2.2.1.mono hsub1) (fun t ht x ↦ hU.2.2.2.2.2.1 t (hsub1 ht) x)
-  obtain ⟨K₂, hK₂, hK₂_sub, hV_K₂⟩ := km_compact_range_on_Icc (kmQuasilinearData_zero_mem hSys)
+  obtain ⟨K₂, hK₂, hK₂_sub, hV_K₂⟩ := km_compact_range_on_Icc hSys.2.1
     hs0 hT_pos.le (hV.2.2.1.mono hsub2) (fun t ht x ↦ hV.2.2.2.2.2.1 t (hsub2 ht) x)
   obtain ⟨S, hS_eq⟩ := exists_kmGlobalCoeff hSys (hK₁.union hK₂) (Set.union_subset hK₁_sub hK₂_sub)
   have hpde_U (t : ℝ) (ht : t ∈ Set.Icc 0 T) :
@@ -283,7 +283,8 @@ derivative `≤ Mg`, extends `(U, dtU)` continuously and differentiably to the c
 private theorem km_extend_to_closed_Icc {𝒪 : Set (Fin M → ℂ)}
     {𝒜₀ : (Fin M → ℂ) → Matrix (Fin M) (Fin M) ℂ}
     {𝒜 : Fin d → (Fin M → ℂ) → Matrix (Fin M) (Fin M) ℂ} {ℱ : (Fin M → ℂ) → (Fin M → ℂ)}
-    (hSys : KmQuasilinearData 𝒪 𝒜₀ 𝒜 ℱ) {s T₀ : ℝ} (hs : (d : ℝ) / 2 + 1 < s) (hT₀ : 0 < T₀)
+    (hSys : IsSmoothQuasilinearSymmetricHyperbolic 𝒪 𝒜₀ 𝒜 ℱ) {s T₀ : ℝ}
+    (hs : (d : ℝ) / 2 + 1 < s) (hT₀ : 0 < T₀)
     {U : ℝ → Fin M → H^{s}(CoordinateSpace d, ℂ)}
     {dtU : ℝ → Fin M → H^{s - 1}(CoordinateSpace d, ℂ)}
     (hU_cont : ContinuousOn U (Set.Ico 0 T₀))
@@ -739,7 +740,8 @@ derivative `‖fderiv ℝ (kmRep U) x‖ ≤ Mg`, then `(U, dtU)` extends to a `
 private theorem km_extend_beyond_T0 {𝒪 : Set (Fin M → ℂ)}
     {𝒜₀ : (Fin M → ℂ) → Matrix (Fin M) (Fin M) ℂ}
     {𝒜 : Fin d → (Fin M → ℂ) → Matrix (Fin M) (Fin M) ℂ} {ℱ : (Fin M → ℂ) → (Fin M → ℂ)}
-    (hSys : KmQuasilinearData 𝒪 𝒜₀ 𝒜 ℱ) {s T₀ : ℝ} (hs : (d : ℝ) / 2 + 1 < s) (hT₀ : 0 < T₀)
+    (hSys : IsSmoothQuasilinearSymmetricHyperbolic 𝒪 𝒜₀ 𝒜 ℱ) {s T₀ : ℝ}
+    (hs : (d : ℝ) / 2 + 1 < s) (hT₀ : 0 < T₀)
     {U₀ : Fin M → H^{s}(CoordinateSpace d, ℂ)}
     {U : ℝ → Fin M → H^{s}(CoordinateSpace d, ℂ)}
     {dtU : ℝ → Fin M → H^{s - 1}(CoordinateSpace d, ℂ)}
@@ -880,7 +882,8 @@ global-existence / compact-escape / gradient-blow-up alternative. -/
 theorem exists_km_maximal_solution {𝒪 : Set (Fin M → ℂ)}
     {𝒜₀ : (Fin M → ℂ) → Matrix (Fin M) (Fin M) ℂ}
     {𝒜 : Fin d → (Fin M → ℂ) → Matrix (Fin M) (Fin M) ℂ} {ℱ : (Fin M → ℂ) → (Fin M → ℂ)}
-    (hSys : KmQuasilinearData 𝒪 𝒜₀ 𝒜 ℱ) {s : ℝ} (hs : (d : ℝ) / 2 + 1 < s)
+    (hSys : IsSmoothQuasilinearSymmetricHyperbolic 𝒪 𝒜₀ 𝒜 ℱ) {s : ℝ}
+    (hs : (d : ℝ) / 2 + 1 < s)
     (U₀ : Fin M → H^{s}(CoordinateSpace d, ℂ)) {K₀ : Set (Fin M → ℂ)} (hK₀ : IsCompact K₀)
     (hK₀_sub : K₀ ⊆ 𝒪) (hU₀ : ∀ x, kmRep (by linarith) U₀ x ∈ K₀) :
     ∃ (Tstar : WithTop ℝ) (U : ℝ → Fin M → H^{s}(CoordinateSpace d, ℂ))

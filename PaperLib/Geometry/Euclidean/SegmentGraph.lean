@@ -36,6 +36,12 @@ crossing-segment witnesses in `EuclideanSpace ℝ (Fin 2)`.
   `EuclideanGeometry.totalLength_crossingSegmentGraph`,
   `EuclideanGeometry.not_endpointDistMin_le_dist_of_crossing`,
   `EuclideanGeometry.not_endpointDistMin_le_dist_segments_crossing`.
+
+## References
+
+* Lavinia Amorosi, Justo Puerto, Carlos Valverde, *Coordinating drones with mothership vehicles:
+  The mothership and multiple drones routing problem with Graphs*, arXiv:2109.01447 (2021)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

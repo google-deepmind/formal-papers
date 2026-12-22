@@ -8,10 +8,15 @@ public import Mathlib.Analysis.Normed.Module.DoubleDual
 import PaperLib.Analysis.LocallyConvex.OpenMapping.Ptak
 import Mathlib.Analysis.LocallyConvex.WeakSpace
 import Mathlib.Analysis.Normed.Operator.Extend
+import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Analysis.LocallyConvex.Bipolar
+import TauCeti.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Dual
 
 /-!
@@ -55,6 +60,11 @@ dense `ℓ¹` disk operators (`LocallyConvex.finitelySupportedLpOne`, `LocallyCo
   `LocallyConvex.not_isLocallyComplete_finitelySupportedLp2`,
   `LocallyConvex.finitelySupportedLpOne_nat_witness`: `[Nontrivial]` positive and negative
   witnesses.
+
+## References
+
+* Saak Gabriyelyan, *Limited type subsets of locally convex spaces*, arXiv:2403.02016 (2024)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -77,12 +87,12 @@ class IsQuasiComplete : Prop where
 /-- Definitional unfolding of `IsQuasiComplete`. -/
 theorem isQuasiComplete_def : IsQuasiComplete 𝕜 E = (∀ ⦃s : Set E⦄, IsClosed s →
     IsVonNBounded 𝕜 s → @IsComplete E (IsTopologicalAddGroup.rightUniformSpace E) s) :=
-  propext ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  propext ⟨fun h ↦ h.isComplete_of_isClosed_of_isVonNBounded, fun h ↦ ⟨h⟩⟩
 
 /-- Characterization of `IsQuasiComplete`. -/
 @[simp, grind =] theorem isQuasiComplete_iff : IsQuasiComplete 𝕜 E ↔ (∀ ⦃s : Set E⦄, IsClosed s →
     IsVonNBounded 𝕜 s → @IsComplete E (IsTopologicalAddGroup.rightUniformSpace E) s) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isComplete_of_isClosed_of_isVonNBounded, fun h ↦ ⟨h⟩⟩
 
 /-- A topological additive group `E` with a `𝕜`-action is **von Neumann precompactly complete**
 (`IsVonNComplete`) if every totally bounded von Neumann bounded subset has compact closure. -/
@@ -94,12 +104,14 @@ class IsVonNComplete : Prop where
 /-- Definitional unfolding of `IsVonNComplete`. -/
 theorem isVonNComplete_def : IsVonNComplete 𝕜 E = (∀ ⦃s : Set E⦄,
     @TotallyBounded E (IsTopologicalAddGroup.rightUniformSpace E) s →
-      IsVonNBounded 𝕜 s → IsCompact (closure s)) := propext ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+      IsVonNBounded 𝕜 s → IsCompact (closure s)) :=
+          propext ⟨fun h ↦ h.isCompact_closure_of_totallyBounded_of_isVonNBounded, fun h ↦ ⟨h⟩⟩
 
 /-- Characterization of `IsVonNComplete`. -/
 @[simp, grind =] theorem isVonNComplete_iff : IsVonNComplete 𝕜 E ↔ (∀ ⦃s : Set E⦄,
     @TotallyBounded E (IsTopologicalAddGroup.rightUniformSpace E) s →
-      IsVonNBounded 𝕜 s → IsCompact (closure s)) := ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+      IsVonNBounded 𝕜 s → IsCompact (closure s)) :=
+          ⟨fun h ↦ h.isCompact_closure_of_totallyBounded_of_isVonNBounded, fun h ↦ ⟨h⟩⟩
 
 end GroupCompleteness
 
@@ -222,12 +234,12 @@ class IsReflexiveLCS : Prop where
 /-- Definitional unfolding of `IsReflexiveLCS`. -/
 theorem isReflexiveLCS_def : IsReflexiveLCS 𝕜 E =
     (∃ e : E ≃L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E), ∀ x : E, e x = evalStrongDual 𝕜 E x) :=
-  propext ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  propext ⟨fun h ↦ h.exists_continuousLinearEquiv_evalStrongDual, fun h ↦ ⟨h⟩⟩
 
 /-- Characterization of `IsReflexiveLCS`. -/
 @[simp, grind =] theorem isReflexiveLCS_iff : IsReflexiveLCS 𝕜 E ↔
     ∃ e : E ≃L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E), ∀ x : E, e x = evalStrongDual 𝕜 E x :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_continuousLinearEquiv_evalStrongDual, fun h ↦ ⟨h⟩⟩
 
 end DualityDefs
 
@@ -254,15 +266,17 @@ theorem isReflexiveLCS_iff_bijective_continuous_isOpenMap :
 
 /-- Every reflexive LCS is Hausdorff (`T2Space`). -/
 theorem IsReflexiveLCS.t2Space [h : IsReflexiveLCS 𝕜 E] : T2Space E :=
-  let ⟨e, _⟩ := h.1; e.toHomeomorph.isEmbedding.t2Space
+  let ⟨e, _⟩ := h.exists_continuousLinearEquiv_evalStrongDual; e.toHomeomorph.isEmbedding.t2Space
 
 /-- Canonical isomorphism `E ≃L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)` witnessing reflexivity. -/
 noncomputable def IsReflexiveLCS.evalEquiv [h : IsReflexiveLCS 𝕜 E] :
-    E ≃L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E) := Classical.choose h.1
+    E ≃L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E) :=
+        Classical.choose h.exists_continuousLinearEquiv_evalStrongDual
 
 /-- Application of `IsReflexiveLCS.evalEquiv` agrees with `evalStrongDual 𝕜 E`. -/
 @[simp, grind =] theorem IsReflexiveLCS.evalEquiv_apply [h : IsReflexiveLCS 𝕜 E] (x : E) :
-    IsReflexiveLCS.evalEquiv (𝕜 := 𝕜) x = evalStrongDual 𝕜 E x := Classical.choose_spec h.1 x
+    IsReflexiveLCS.evalEquiv (𝕜 := 𝕜) x = evalStrongDual 𝕜 E x :=
+        Classical.choose_spec h.exists_continuousLinearEquiv_evalStrongDual x
 
 /-- In a reflexive LCS, `evalStrongDual 𝕜 E` is continuous. -/
 theorem IsReflexiveLCS.continuous_evalStrongDual [IsReflexiveLCS 𝕜 E] :
@@ -284,12 +298,13 @@ private noncomputable def strongDualEquivStrongDualB (𝕜 E : Type*) [RCLike �
     intro B ε hε
     have hmem := (ContinuousLinearMap.hasBasis_nhds_zero (𝕜₁ := 𝕜) (𝕜₂ := 𝕜)
       (σ := RingHom.id 𝕜) (E := E) (F := 𝕜)).mem_of_mem
-      (i := (B.1, Metric.closedBall (0 : 𝕜) (ε / 2)))
-      ⟨B.2, Metric.closedBall_mem_nhds (0 : 𝕜) (half_pos hε)⟩
+      (i := (B.val, Metric.closedBall (0 : 𝕜) (ε / 2)))
+      ⟨B.property, Metric.closedBall_mem_nhds (0 : 𝕜) (half_pos hε)⟩
     refine Filter.mem_of_superset hmem fun φ hφ ↦ ?_
-    simp only [mem_ofPred_eq, sub_zero, StrongDualB.seminormFamily_apply, LinearEquiv.coe_coe,
+    simp only [mem_ofPred_eq, sub_zero, StrongDualB.seminormFamily_apply,
+        LinearEquiv.coe_toLinearMap,
       LinearEquiv.symm_apply_apply]
-    exact ((boundedPolarSeminorm_le_iff B.2 (half_pos hε).le).mpr fun x hx ↦ by
+    exact ((boundedPolarSeminorm_le_iff B.property (half_pos hε).le).mpr fun x hx ↦ by
       simpa [Metric.mem_closedBall, dist_zero_right] using hφ x hx).trans_lt (half_lt_self hε)
   continuous_invFun := continuous_of_continuousAt_zero (toStrongDualB 𝕜 E).symm.toLinearMap <| by
     rw [ContinuousAt, map_zero,
@@ -331,16 +346,8 @@ theorem isSemiReflexive_def (𝕜 E : Type*) [RCLike 𝕜] [AddCommGroup E] [Mod
 instance IsReflexiveLCS.toIsSemiReflexive [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
     [ContinuousSMul 𝕜 E] [h : IsReflexiveLCS 𝕜 E] : IsSemiReflexive 𝕜 E :=
   isSemiReflexive_iff_surjective_evalStrongDual.mpr <|
-    let ⟨e, he⟩ := h.1; fun Φ ↦ ⟨e.symm Φ, by rw [← he, e.apply_symm_apply]⟩
-
-/-- Over `[RCLike 𝕜]`, every `T1Space` locally convex TVS has a separating continuous `𝕜`-dual. -/
-theorem separatingDual_of_locallyConvex_t1 [AddCommGroup E] [Module 𝕜 E] [Module ℝ E]
-    [IsScalarTower ℝ 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E]
-    [LocallyConvexSpace ℝ E] [T1Space E] : SeparatingDual 𝕜 E := by
-  have _ : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  refine ⟨fun x hx ↦ ?_⟩
-  obtain ⟨g, hg⟩ := SeparatingDual.exists_ne_zero (R := ℝ) hx
-  exact ⟨g.extendRCLike, fun h0 ↦ hg (by simpa using congr_arg RCLike.re h0)⟩
+    let ⟨e, he⟩ := h.exists_continuousLinearEquiv_evalStrongDual; fun Φ ↦ ⟨e.symm Φ, by rw [← he,
+        e.apply_symm_apply]⟩
 
 /-- On a normed space over `[RCLike 𝕜]`, `IsReflexiveLCS 𝕜 E` coincides with surjectivity of
 `NormedSpace.inclusionInDoubleDual 𝕜 E`. -/
@@ -360,7 +367,6 @@ variable [AddCommGroup E] [Module 𝕜 E] [Module ℝ E] [IsScalarTower ℝ 𝕜
 /-- In a Hausdorff locally convex semi-reflexive space, `evalStrongDual 𝕜 E` is bijective. -/
 theorem IsSemiReflexive.bijective_evalStrongDual [h : IsSemiReflexive 𝕜 E] :
     Bijective (evalStrongDual 𝕜 E) :=
-  have _ : SeparatingDual 𝕜 E := separatingDual_of_locallyConvex_t1 (E := E)
   ⟨evalStrongDual_injective, isSemiReflexive_iff_surjective_evalStrongDual.mp h⟩
 
 /-- In a Hausdorff locally convex semi-reflexive space over `[RCLike 𝕜]`,
@@ -368,24 +374,17 @@ theorem IsSemiReflexive.bijective_evalStrongDual [h : IsSemiReflexive 𝕜 E] :
 theorem IsSemiReflexive.isCompact_toWeakSpace_closedAbsConvexHull [h : IsSemiReflexive 𝕜 E]
     {S : Set E} (hS : IsVonNBounded 𝕜 S) :
     IsCompact (toWeakSpace 𝕜 E '' closedAbsConvexHull 𝕜 (insert (0 : E) S)) := by
-  have _ : SeparatingDual 𝕜 E := separatingDual_of_locallyConvex_t1 (E := E)
   let e := LinearEquiv.ofBijective (evalStrongDual 𝕜 E) h.bijective_evalStrongDual
   let wHomeo : WeakSpace 𝕜 E ≃ₜ WeakDual 𝕜 (StrongDual 𝕜 E) :=
     { toFun := fun x ↦ StrongDual.toWeakDual (e ((toWeakSpace 𝕜 E).symm x))
       invFun := fun Φ ↦ toWeakSpace 𝕜 E (e.symm Φ.toStrongDual)
       left_inv := fun _ ↦ by simp, right_inv := fun _ ↦ by simp
-      continuous_toFun := WeakBilin.continuous_of_continuous_eval _ fun φ ↦ by
-        change Continuous fun x : WeakBilin (topDualPairing 𝕜 E).flip ↦
-          (topDualPairing 𝕜 E).flip x φ
-        exact WeakBilin.eval_continuous (topDualPairing 𝕜 E).flip φ
+      continuous_toFun := WeakBilin.continuous_of_continuous_eval _ fun φ ↦
+        LinearMap.IsWeak.continuous_eval (WeakBilin.pairing (topDualPairing 𝕜 E).flip) φ
       continuous_invFun := WeakBilin.continuous_of_continuous_eval _ fun φ ↦ by
-        have heq : (fun Φ : WeakDual 𝕜 (StrongDual 𝕜 E) ↦ ((topDualPairing 𝕜 E).flip
-            (toWeakSpace 𝕜 E (e.symm Φ.toStrongDual))) φ) = fun Φ ↦ Φ φ := by
-          ext Φ; exact congr_arg (fun Ψ : StrongDual 𝕜 (StrongDual 𝕜 E) ↦ Ψ φ)
-            (e.apply_symm_apply Φ.toStrongDual)
-        change Continuous (fun Φ : WeakDual 𝕜 (StrongDual 𝕜 E) ↦
-          ((topDualPairing 𝕜 E).flip (toWeakSpace 𝕜 E (e.symm Φ.toStrongDual))) φ)
-        rw [heq]; exact WeakDual.eval_continuous φ }
+        convert WeakDual.continuous_eval continuous_id φ using 1
+        ext Φ; exact congr_arg (fun Ψ : StrongDual 𝕜 (StrongDual 𝕜 E) ↦ Ψ φ)
+          (e.apply_symm_apply Φ.toStrongDual) }
   have hU_nhds : StrongDual.polar 𝕜 S ∈ 𝓝 (0 : StrongDual 𝕜 E) := by
     have hmem := (ContinuousLinearMap.hasBasis_nhds_zero (𝕜₁ := 𝕜) (𝕜₂ := 𝕜)
       (σ := RingHom.id 𝕜) (E := E) (F := 𝕜)).mem_of_mem
@@ -405,9 +404,8 @@ theorem IsSemiReflexive.isCompact_toWeakSpace_closedAbsConvexHull [h : IsSemiRef
 
 /-- Every Hausdorff locally convex semi-reflexive space over `[RCLike 𝕜]` is quasi-complete. -/
 theorem IsSemiReflexive.isQuasiComplete [IsSemiReflexive 𝕜 E] : IsQuasiComplete 𝕜 E := by
-  have _ : SeparatingDual 𝕜 E := separatingDual_of_locallyConvex_t1 (E := E)
   have _ : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have _ : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+  have _ : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   let _ : UniformSpace E := IsTopologicalAddGroup.rightUniformSpace E
   have _ : IsUniformAddGroup E := isUniformAddGroup_of_addCommGroup
   refine ⟨fun s hs_cl hs_bdd ℱ hℱ_cau hℱ_le ↦ ?_⟩
@@ -464,12 +462,12 @@ class IsLocallyComplete : Prop where
 /-- Definitional unfolding of `IsLocallyComplete`. -/
 theorem isLocallyComplete_def : IsLocallyComplete 𝕜 E =
     (∀ u : ℕ → E, Tendsto u atTop (𝓝 0) → IsCompact (closedAbsConvexHull 𝕜 (range u))) :=
-  propext ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  propext ⟨fun h ↦ h.isCompact_closedAbsConvexHull_range_of_tendsto_zero, fun h ↦ ⟨h⟩⟩
 
 /-- Characterization of `IsLocallyComplete`. -/
 @[simp, grind =] theorem isLocallyComplete_iff : IsLocallyComplete 𝕜 E ↔
     ∀ u : ℕ → E, Tendsto u atTop (𝓝 0) → IsCompact (closedAbsConvexHull 𝕜 (range u)) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isCompact_closedAbsConvexHull_range_of_tendsto_zero, fun h ↦ ⟨h⟩⟩
 
 end LocallyCompleteDef
 
@@ -830,14 +828,14 @@ private lemma finset_sum_mem_smul_of_absConvex {ι : Type*} {s : Finset ι} {V :
         ((Finset.single_le_sum hw0 hi).trans hW_eq.symm.le) (hw0 i hi)
       obtain ⟨_, _, hfi⟩ := hmem i hi; dsimp only at hfi; rw [← hfi, hwi, zero_smul]
     rw [Finset.sum_eq_zero hf0]; exact ⟨0, hV0, smul_zero R⟩
-  · choose v hvV hfv using fun i : s ↦ hmem i.1 i.2
+  · choose v hvV hfv using fun i : s ↦ hmem i.val i.property
     have hconv : W⁻¹ • ∑ i ∈ s, f i ∈ V := by
-      have heq : W⁻¹ • ∑ i ∈ s, f i = ∑ i ∈ s.attach, (w i.1 / W) • v i := by
+      have heq : W⁻¹ • ∑ i ∈ s, f i = ∑ i ∈ s.attach, (w i.val / W) • v i := by
         rw [Finset.smul_sum, ← Finset.sum_attach]
         exact Finset.sum_congr rfl fun i _ ↦ by
           dsimp only at hfv; rw [← hfv i, smul_smul, div_eq_inv_mul]
       rw [heq]
-      refine (hV_abs.2.lift ℝ).sum_mem (fun i _ ↦ div_nonneg (hw0 i.1 i.2) hW_pos.le) ?_
+      refine (hV_abs.2.lift ℝ).sum_mem (fun i _ ↦ div_nonneg (hw0 i.val i.property) hW_pos.le) ?_
         (fun i _ ↦ hvV i)
       rw [← Finset.sum_div, Finset.sum_attach s w]; change W / W = 1; exact div_self hW_pos.ne'
     have hbal : (W / R) • (W⁻¹ • ∑ i ∈ s, f i) ∈ V := by
@@ -853,7 +851,7 @@ private lemma finset_sum_mem_smul_of_absConvex {ι : Type*} {s : Finset ι} {V :
           rw [show R * ((W / R) * W⁻¹) = 1 by field_simp [hR.ne', hW_ne], one_smul]
 
 private noncomputable def lpOneToFinsupp (x : finitelySupportedLpOne 𝕜 α) : α →₀ 𝕜 :=
-  Finsupp.ofSupportFinite (x.1 : α → 𝕜) x.2
+  Finsupp.ofSupportFinite (x.val : α → 𝕜) x.property
 
 omit [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E]
   [LocallyConvexSpace ℝ E] in
@@ -865,22 +863,23 @@ private lemma lpOneFamilySubLinear_mem_smul (v : α → E) {B : Set E} (hB0 : (0
     have h0 : lpOneToFinsupp (0 : finitelySupportedLpOne 𝕜 α) = 0 := by ext a; rfl
     rw [hx_eq, h0, map_zero, norm_zero, zero_smul_set ⟨0, hB0⟩]; exact mem_singleton 0
   · rw [Finsupp.linearCombination_apply]
-    have hnorm_sum : ∑ a ∈ (lpOneToFinsupp x).support, ‖x.1 a‖ ≤ ‖x‖ := by
-      have hn : ‖x‖ = ∑ a ∈ (lpOneToFinsupp x).support, ‖x.1 a‖ := by
-        change ‖x.1‖ = _; rw [← (lp.hasSum_norm_one x.1).tsum_eq]
+    have hnorm_sum : ∑ a ∈ (lpOneToFinsupp x).support, ‖x.val a‖ ≤ ‖x‖ := by
+      have hn : ‖x‖ = ∑ a ∈ (lpOneToFinsupp x).support, ‖x.val a‖ := by
+        change ‖x.val‖ = _; rw [← (lp.hasSum_norm_one x.val).tsum_eq]
         exact tsum_eq_sum fun a ha ↦ by
           have ha0 : (lpOneToFinsupp x) a = 0 := Finsupp.notMem_support_iff.mp ha
-          change x.1 a = 0 at ha0; simp [ha0]
+          change x.val a = 0 at ha0; simp [ha0]
       exact hn.symm.le
     refine finset_sum_mem_smul_of_absConvex hB0 hB_abs hx_pos (fun _ _ ↦ norm_nonneg _)
       (fun a _ ↦ ?_) hnorm_sum
-    rcases eq_or_ne (x.1 a) 0 with h0 | hne
+    rcases eq_or_ne (x.val a) 0 with h0 | hne
     · have h0' : (lpOneToFinsupp x) a = 0 := h0
       exact ⟨0, hB0, by dsimp only; rw [h0', zero_smul, h0, norm_zero, zero_smul]⟩
-    · have hnorm : ‖x.1 a‖ ≠ 0 := norm_ne_zero_iff.mpr hne
-      refine ⟨((‖x.1 a‖⁻¹ : ℝ) • x.1 a) • v a, hB_abs.1.smul_mem ?_ (hvB (mem_range_self a)), ?_⟩
+    · have hnorm : ‖x.val a‖ ≠ 0 := norm_ne_zero_iff.mpr hne
+      refine ⟨((‖x.val a‖⁻¹ : ℝ) • x.val a) • v a, hB_abs.1.smul_mem ?_ (hvB
+          (mem_range_self a)), ?_⟩
       · rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (norm_nonneg _)), inv_mul_cancel₀ hnorm]
-      · dsimp only; have h1 : (‖x.1 a‖ : 𝕜) * (‖x.1 a‖ : 𝕜)⁻¹ = 1 :=
+      · dsimp only; have h1 : (‖x.val a‖ : 𝕜) * (‖x.val a‖ : 𝕜)⁻¹ = 1 :=
           mul_inv_cancel₀ (by exact_mod_cast hnorm)
         rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), smul_smul, RCLike.real_smul_eq_coe_mul]
         push_cast; rw [← mul_assoc, h1, one_mul]; rfl
@@ -890,19 +889,20 @@ private lemma lpOneFamilySubLinear_mem_smul (v : α → E) {B : Set E} (hB0 : (0
 noncomputable def lpOneFamilySubCLM (v : α → E) (hv : IsVonNBounded 𝕜 (range v)) :
     finitelySupportedLpOne 𝕜 α →L[𝕜] E :=
   let L : finitelySupportedLpOne 𝕜 α →ₗ[𝕜] E :=
-    { toFun := fun x ↦ Finsupp.linearCombination 𝕜 v (Finsupp.ofSupportFinite (x.1 : α → 𝕜) x.2)
+    { toFun := fun x ↦ Finsupp.linearCombination 𝕜 v (Finsupp.ofSupportFinite (x.val : α →
+        𝕜) x.property)
       map_add' := fun x y ↦ by
-        have h : Finsupp.ofSupportFinite ((x + y).1 : α → 𝕜) (x + y).2 =
-            Finsupp.ofSupportFinite (x.1 : α → 𝕜) x.2 +
-              Finsupp.ofSupportFinite (y.1 : α → 𝕜) y.2 := by ext a; rfl
+        have h : Finsupp.ofSupportFinite ((x + y).val : α → 𝕜) (x + y).property =
+            Finsupp.ofSupportFinite (x.val : α → 𝕜) x.property +
+              Finsupp.ofSupportFinite (y.val : α → 𝕜) y.property := by ext a; rfl
         rw [h, map_add]
       map_smul' := fun c x ↦ by
-        have h : Finsupp.ofSupportFinite ((c • x).1 : α → 𝕜) (c • x).2 =
-            c • Finsupp.ofSupportFinite (x.1 : α → 𝕜) x.2 := by ext a; rfl
+        have h : Finsupp.ofSupportFinite ((c • x).val : α → 𝕜) (c • x).property =
+            c • Finsupp.ofSupportFinite (x.val : α → 𝕜) x.property := by ext a; rfl
         rw [h, map_smul]; rfl }
   { toLinearMap := L
     cont := by
-      have _ : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+      have _ : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
       refine continuous_of_continuousAt_zero L ?_; rw [continuousAt_def, map_zero]; intro U hU
       obtain ⟨B, ⟨hB_nhds, hB_abs⟩, hBU⟩ := (nhds_hasBasis_absConvex 𝕜 E).mem_iff.mp hU
       obtain ⟨r, hr_pos, hr⟩ := (hv hB_nhds).exists_pos
@@ -922,7 +922,7 @@ noncomputable def lpOneFamilySubCLM (v : α → E) (hv : IsVonNBounded 𝕜 (ran
 /-- Pointwise `tsum` formula for `lpOneFamilySubCLM`. -/
 theorem lpOneFamilySubCLM_apply (v : α → E) (hv : IsVonNBounded 𝕜 (range v))
     (x : finitelySupportedLpOne 𝕜 α) :
-    lpOneFamilySubCLM v hv x = ∑' a : α, x.1 a • v a := by
+    lpOneFamilySubCLM v hv x = ∑' a : α, x.val a • v a := by
   change Finsupp.linearCombination 𝕜 v (lpOneToFinsupp x) = _
   rw [Finsupp.linearCombination_apply]
   exact (tsum_eq_sum fun a ha ↦ by
@@ -976,7 +976,7 @@ theorem exists_lpOneFamilyCLM (v : α → E) (hv : IsVonNBounded 𝕜 (range v))
         exact lpOneFamilySubLinear_mem_smul v hB0 hB_abs hvB x
   let FB := fB.extend (finitelySupportedLpOne 𝕜 α).subtypeL
   have hdense : DenseRange (finitelySupportedLpOne 𝕜 α).subtypeL :=
-    (dense_finitelySupportedLpOne 𝕜 α).denseRange_val
+    (dense_finitelySupportedLpOne 𝕜 α).denseRange_subtypeVal
   have hFB_norm : ‖FB‖ ≤ 1 := by
     have he : ∀ x : finitelySupportedLpOne 𝕜 α,
         ‖x‖ ≤ ((1 : ℝ≥0) : ℝ) * ‖(finitelySupportedLpOne 𝕜 α).subtypeL x‖ := fun x ↦ by simp
@@ -984,7 +984,7 @@ theorem exists_lpOneFamilyCLM (v : α → E) (hv : IsVonNBounded 𝕜 (range v))
       (by simpa using LinearMap.mkContinuous_norm_le _ zero_le_one _)
   refine ⟨(diskSpanInclusionRCLike B hB_abs.1).comp FB, fun x ↦ ?_, fun y hy ↦ ?_⟩
   · have heq := ContinuousLinearMap.extend_eq fB hdense
-      isUniformEmbedding_subtype_val.isUniformInducing x
+      isUniformEmbedding_subtypeVal.isUniformInducing x
     change ((FB ((finitelySupportedLpOne 𝕜 α).subtypeL x) : DiskSpan B) : E) = _
     rw [heq]; rfl
   · have hnorm : ‖FB y‖ ≤ 1 := (FB.le_opNorm y).trans
@@ -1043,11 +1043,11 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [Module
 `lp.single 1 a 1` to `(a : E)`, for any von Neumann bounded subset `A ⊆ E`. -/
 noncomputable def diskLpOneSubCLM (A : Set E) (hA : IsVonNBounded 𝕜 A) :
     finitelySupportedLpOne 𝕜 A →L[𝕜] E :=
-  lpOneFamilySubCLM (Subtype.val : A → E) (hA.subset fun _ ⟨x, h⟩ ↦ h ▸ x.2)
+  lpOneFamilySubCLM (Subtype.val : A → E) (hA.subset fun _ ⟨x, h⟩ ↦ h ▸ x.property)
 
 /-- Evaluation of `diskLpOneSubCLM` as a finite-support series. -/
 theorem diskLpOneSubCLM_apply (A : Set E) (hA : IsVonNBounded 𝕜 A)
-    (x : finitelySupportedLpOne 𝕜 A) : diskLpOneSubCLM A hA x = ∑' a : A, x.1 a • (a : E) :=
+    (x : finitelySupportedLpOne 𝕜 A) : diskLpOneSubCLM A hA x = ∑' a : A, x.val a • (a : E) :=
   lpOneFamilySubCLM_apply (Subtype.val : A → E) _ x
 
 /-- Action of `diskLpOneSubCLM` on coordinate vectors `e_a`. -/
@@ -1062,7 +1062,7 @@ variable [T2Space E] [ConvenientSpace E]
 for any von Neumann bounded subset `A ⊆ E` of a Hausdorff convenient LCS. -/
 noncomputable def diskLpOneCLM (A : Set E) (hA : IsVonNBounded 𝕜 A) :
     lp (fun _ : A ↦ 𝕜) 1 →L[𝕜] E :=
-  lpOneFamilyCLM (Subtype.val : A → E) (hA.subset fun _ ⟨x, h⟩ ↦ h ▸ x.2)
+  lpOneFamilyCLM (Subtype.val : A → E) (hA.subset fun _ ⟨x, h⟩ ↦ h ▸ x.property)
 
 /-- `diskLpOneCLM` agrees with `diskLpOneSubCLM` on `finitelySupportedLpOne 𝕜 A`. -/
 @[simp, grind =] theorem diskLpOneCLM_coe (A : Set E) (hA : IsVonNBounded 𝕜 A)
@@ -1088,7 +1088,7 @@ theorem diskLpOneCLM_mem_closedAbsConvexHull (A : Set E) (hA : IsVonNBounded �
     {y : lp (fun _ : A ↦ 𝕜) 1} (hy : ‖y‖ ≤ 1) :
     diskLpOneCLM A hA y ∈ closedAbsConvexHull 𝕜 (insert (0 : E) A) := by
   have hsub : insert (0 : E) (range (Subtype.val : A → E)) ⊆ insert 0 A :=
-    insert_subset_insert (fun _ ⟨x, h⟩ ↦ h ▸ x.2)
+    insert_subset_insert (fun _ ⟨x, h⟩ ↦ h ▸ x.property)
   exact (closedAbsConvexHull 𝕜).monotone hsub
     (lpOneFamilyCLM_mem_closedAbsConvexHull (Subtype.val : A → E) _ hy)
 end Extension
@@ -1153,7 +1153,6 @@ is weakly compact. -/
 theorem isCompact_toWeakSpace_closedAbsConvexHull_range [ConvenientSpace E]
     {u : ℕ → E} (hu : Tendsto (toWeakSpace 𝕜 E ∘ u) atTop (𝓝 0)) :
     IsCompact (toWeakSpace 𝕜 E '' closedAbsConvexHull 𝕜 (range u)) := by
-  have _ : SeparatingDual 𝕜 E := separatingDual_of_locallyConvex_t1 (E := E)
   have _ : T2Space (WeakSpace 𝕜 E) := inferInstance
   have _ : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
   have hu_bdd : IsVonNBounded 𝕜 (range u) :=
@@ -1184,7 +1183,7 @@ theorem isCompact_toWeakSpace_closedAbsConvexHull_range [ConvenientSpace E]
         simpa only [ZeroAtInftyContinuousMap.dualEquiv_symm_apply, e] using hsum
       exact hhas'.unique hdual
     change Continuous (fun Λ : WeakDual 𝕜 C₀(ℕ, 𝕜) ↦ φ ((toWeakSpace 𝕜 E).symm (Tw (e Λ))))
-    rw [heq]; exact WeakDual.eval_continuous gφ
+    rw [heq]; exact WeakDual.continuous_eval continuous_id gφ
   have hcpt_img : IsCompact (toWeakSpace 𝕜 E '' (T '' Metric.closedBall 0 1)) := by
     rw [← image_comp]; exact isCompact_lpOne_closedBall_image Tw hcont.continuousOn
   have hcl_eq : toWeakSpace 𝕜 E '' closedAbsConvexHull 𝕜 (range u) =
@@ -1202,7 +1201,7 @@ theorem isCompact_toWeakSpace_closedAbsConvexHull_range [ConvenientSpace E]
 /-- Every Hausdorff locally convex `ConvenientSpace` over `[RCLike 𝕜]` is locally complete. -/
 theorem isLocallyComplete [ConvenientSpace E] : IsLocallyComplete 𝕜 E := by
   have _ : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have _ : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+  have _ : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   refine ⟨fun u hu ↦ ?_⟩
   have hu_bdd : IsVonNBounded 𝕜 (range u) := hu.isVonNBounded_range 𝕜
   let T := lpOneFamilyCLM u hu_bdd
@@ -1237,8 +1236,8 @@ theorem isLocallyComplete [ConvenientSpace E] : IsLocallyComplete 𝕜 E := by
     let M : Set (WeakDual 𝕜 C₀(ℕ, 𝕜)) :=
       ⋂ n ∈ Finset.range N, {Λ | ‖(Λ - Λ₀) (ZeroAtInftyContinuousMap.single n (1 : 𝕜))‖ < δ}
     have hM_open : IsOpen M := isOpen_biInter_finset fun n _ ↦
-      isOpen_lt ((WeakDual.eval_continuous (ZeroAtInftyContinuousMap.single n (1 : 𝕜))).sub
-        continuous_const).norm continuous_const
+      isOpen_lt ((WeakDual.continuous_eval continuous_id
+        (ZeroAtInftyContinuousMap.single n (1 : 𝕜))).sub continuous_const).norm continuous_const
     have hΛ₀M : Λ₀ ∈ M := mem_iInter₂.mpr fun n _ ↦ by
       have h0 : (Λ₀ - Λ₀) (ZeroAtInftyContinuousMap.single n (1 : 𝕜)) = 0 := by rw [sub_self]; rfl
       rw [mem_ofPred_eq, h0, norm_zero]; exact hδ_pos
@@ -1265,7 +1264,7 @@ theorem isLocallyComplete [ConvenientSpace E] : IsLocallyComplete 𝕜 E := by
           (w := fun _ ↦ δ * r) (fun _ _ ↦ mul_nonneg hδ_pos.le hr_pos.le) (fun n hn ↦ ?_) ?_
         · have han : ‖a n‖ < δ := by
             have ha_eq : a n = (Λ - Λ₀) (ZeroAtInftyContinuousMap.single n (1 : 𝕜)) := by
-              dsimp only [a, e]; rw [lp.coeFn_sub, Pi.sub_apply,
+              dsimp only [a, e]; rw [FunLike.coe_sub, Pi.sub_apply,
                 ZeroAtInftyContinuousMap.dualEquiv_symm_apply,
                 ZeroAtInftyContinuousMap.dualEquiv_symm_apply]; rfl
             simpa [ha_eq] using mem_iInter₂.mp hΛM n hn
@@ -1383,7 +1382,7 @@ theorem IsLocallyComplete.convenientSpace [h : IsLocallyComplete 𝕜 E] : Conve
     have hveq : v = (fun k ↦ (2 : ℝ) ^ k * μ (n k)) • b := funext hvb
     rw [hveq]; exact hB.isVonNBounded.smul_tendsto_zero (Eventually.of_forall hbB) hcoeff
   let K : Set E := closedAbsConvexHull 𝕜 (range v)
-  have hK_cpt : IsCompact K := h.1 v hv_lim
+  have hK_cpt : IsCompact K := h.isCompact_closedAbsConvexHull_range_of_tendsto_zero v hv_lim
   have hK0 : (0 : E) ∈ K := absConvexHull_subset_closedAbsConvexHull zero_mem_absConvexHull
   have hK_abs : AbsConvex 𝕜 K := absConvex_convexClosedHull
   let w : ℕ → ℝ := fun k ↦ (1 / 2 : ℝ) ^ k
@@ -1472,7 +1471,7 @@ theorem finitelySupportedLpOne_nat_witness :
       Dense (finitelySupportedLpOne ℝ ℕ : Set (lp (fun _ : ℕ ↦ ℝ) 1)) ∧
       (finitelySupportedLpOne ℝ ℕ : Submodule ℝ (lp (fun _ : ℕ ↦ ℝ) 1)) ≠ ⊤ := by
   refine ⟨⟨0, ⟨lp.single 1 0 1, single_mem_finitelySupportedLpOne 0 1⟩, fun h ↦ by
-    simpa using congr_arg (fun z : finitelySupportedLpOne ℝ ℕ ↦ (z.1 : ℕ → ℝ) 0) h⟩,
+    simpa using congr_arg (fun z : finitelySupportedLpOne ℝ ℕ ↦ (z.val : ℕ → ℝ) 0) h⟩,
     dense_finitelySupportedLpOne ℝ ℕ, fun htop ↦ ?_⟩
   let g : lp (fun _ : ℕ ↦ ℝ) 1 :=
     ⟨fun n ↦ (1 / 2 : ℝ) ^ n, Memℓp.of_norm_le_geometric (C := 1) (r := (1 / 2 : ℝ))
@@ -1480,7 +1479,7 @@ theorem finitelySupportedLpOne_nat_witness :
   have hg_mem : g ∈ finitelySupportedLpOne ℝ ℕ := htop ▸ Submodule.mem_top
   rw [mem_finitelySupportedLpOne_iff] at hg_mem
   have hsupp : Function.support (g : ℕ → ℝ) = univ :=
-    Set.eq_univ_of_forall fun n ↦ ne_of_gt (by positivity)
+    Set.eq_univ_of_forall fun n ↦ ne_of_gt (show (0 : ℝ) < (1 / 2) ^ n by positivity)
   rw [hsupp] at hg_mem; exact Set.infinite_univ hg_mem
 
 end LocallyConvex

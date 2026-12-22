@@ -63,6 +63,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 * C.-K. Li and N.-K. Tsing, "Linear preserver problems: A brief introduction and some special
   techniques", *Linear Algebra Appl.* **162–164** (1992), 217–235,
   doi:10.1016/0024-3795(92)90377-m.
+* Shavkat Ayupov, Karimbergen Kudaybergenov, *Local automorphisms on finite-dimensional Lie and
+  Leibniz algebras*, arXiv:1803.03142 (2018) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -77,16 +79,16 @@ private theorem sl_eq_zero_of_subsingleton {R ι : Type*} [CommRing R] [Fintype 
     [Subsingleton ι] (z : sl ι R) : z = 0 := by
   ext i j
   rw [Subsingleton.elim j i]
-  have htr : Matrix.trace z.1 = 0 := z.2
+  have htr : Matrix.trace z.val = 0 := z.property
   simpa [Matrix.trace, Matrix.diag, Fintype.sum_subsingleton _ i] using htr
 
 private theorem semrl_squareZero_preserver_sl_fin
     {K : Type*} [Field K] [IsAlgClosed K] [CharZero K] {n : ℕ}
     (Ψ : sl (Fin n) K ≃ₗ[K] sl (Fin n) K)
-    (hΨ : ∀ x : sl (Fin n) K, x.1 ^ 2 = 0 → (Ψ x).1 ^ 2 = 0) :
+    (hΨ : ∀ x : sl (Fin n) K, x.val ^ 2 = 0 → (Ψ x).val ^ 2 = 0) :
     ∃ (c : K) (a : Matrix.GeneralLinearGroup (Fin n) K), c ≠ 0 ∧
-      ((∀ x : sl (Fin n) K, (Ψ x).1 = c • (a.val * x.1 * (a⁻¹).val)) ∨
-        (∀ x : sl (Fin n) K, (Ψ x).1 = c • (a.val * x.1ᵀ * (a⁻¹).val))) := by
+      ((∀ x : sl (Fin n) K, (Ψ x).val = c • (a.val * x.val * (a⁻¹).val)) ∨
+        (∀ x : sl (Fin n) K, (Ψ x).val = c • (a.val * x.valᵀ * (a⁻¹).val))) := by
   by_cases hn1 : n ≤ 1
   · have : Subsingleton (Fin n) := Fintype.card_le_one_iff_subsingleton.mp (by simpa using hn1)
     refine ⟨1, 1, one_ne_zero, Or.inl fun x ↦ ?_⟩
@@ -99,7 +101,7 @@ private theorem semrl_squareZero_preserver_sl_fin
       exact ⟨c, a, hc, Or.inl hform⟩
     · have hn3 : 3 ≤ n := by omega
       have hiff := sq_eq_zero_iff_of_linearEquiv Ψ hΨ
-      have hrank1 : ∀ x : sl (Fin n) K, x.1 ^ 2 = 0 → x.1.rank = 1 → (Ψ x).1.rank = 1 :=
+      have hrank1 : ∀ x : sl (Fin n) K, x.val ^ 2 = 0 → x.val.rank = 1 → (Ψ x).val.rank = 1 :=
         fun x hx hr ↦ rank_map_eq_one_of_sq_eq_zero hn3 Ψ hiff hx hr
       exact semrl_squareZero_preserver_sl_of_three_le hn3 Ψ hrank1
 
@@ -122,10 +124,10 @@ theorem semrl_squareZero_preserver_sl
     {K : Type*} [Field K] [IsAlgClosed K] [CharZero K]
     {ι : Type*} [Fintype ι] [DecidableEq ι]
     (Φ : sl ι K ≃ₗ[K] sl ι K)
-    (hsq : ∀ x : sl ι K, x.1 ^ 2 = 0 → (Φ x).1 ^ 2 = 0) :
+    (hsq : ∀ x : sl ι K, x.val ^ 2 = 0 → (Φ x).val ^ 2 = 0) :
     ∃ (c : K) (a : Matrix.GeneralLinearGroup ι K), c ≠ 0 ∧
-      ((∀ x : sl ι K, (Φ x).1 = c • (a.val * x.1 * (a⁻¹).val)) ∨
-        (∀ x : sl ι K, (Φ x).1 = c • (a.val * x.1ᵀ * (a⁻¹).val))) :=
+      ((∀ x : sl ι K, (Φ x).val = c • (a.val * x.val * (a⁻¹).val)) ∨
+        (∀ x : sl ι K, (Φ x).val = c • (a.val * x.valᵀ * (a⁻¹).val))) :=
   semrl_squareZero_preserver_sl_of_fin semrl_squareZero_preserver_sl_fin Φ hsq
 
 /-! ### 2. Scaled Conjugation and Transpose Conjugation on `sl ι R` -/
@@ -165,55 +167,55 @@ private theorem sq_smul_conj_eq_zero {c : R} {a : Matrix.GeneralLinearGroup ι R
 /-- Scaled conjugation by an invertible matrix preserves trace zero, hence maps `sl ι R` into
 itself. -/
 theorem mem_sl_smul_conj (c : R) (a : Matrix.GeneralLinearGroup ι R) (x : sl ι R) :
-    c • (a.val * x.1 * (a⁻¹).val) ∈ sl ι R := by
-  change Matrix.trace (c • (a.val * x.1 * (a⁻¹).val)) = 0
-  have hx : Matrix.trace x.1 = 0 := x.2
+    c • (a.val * x.val * (a⁻¹).val) ∈ sl ι R := by
+  change Matrix.trace (c • (a.val * x.val * (a⁻¹).val)) = 0
+  have hx : Matrix.trace x.val = 0 := x.property
   rw [trace_smul_conj, hx, smul_zero]
 
 /-- Scaled transpose conjugation by an invertible matrix preserves trace zero, hence maps `sl ι R`
 into itself. -/
 theorem mem_sl_smul_conj_transpose (c : R) (a : Matrix.GeneralLinearGroup ι R) (x : sl ι R) :
-    c • (a.val * x.1ᵀ * (a⁻¹).val) ∈ sl ι R := by
-  change Matrix.trace (c • (a.val * x.1ᵀ * (a⁻¹).val)) = 0
-  have hx : Matrix.trace x.1 = 0 := x.2
+    c • (a.val * x.valᵀ * (a⁻¹).val) ∈ sl ι R := by
+  change Matrix.trace (c • (a.val * x.valᵀ * (a⁻¹).val)) = 0
+  have hx : Matrix.trace x.val = 0 := x.property
   rw [trace_smul_conj, Matrix.trace_transpose, hx, smul_zero]
 
 /-- The $R$-linear endomorphism of `sl ι R` given by $X \mapsto c (A X A^{-1})$. -/
 def conjSl (c : R) (a : Matrix.GeneralLinearGroup ι R) : sl ι R →ₗ[R] sl ι R where
-  toFun x := ⟨c • (a.val * x.1 * (a⁻¹).val), mem_sl_smul_conj c a x⟩
+  toFun x := ⟨c • (a.val * x.val * (a⁻¹).val), mem_sl_smul_conj c a x⟩
   map_add' x y := by
     ext : 1
-    change c • (a.val * (x.1 + y.1) * (a⁻¹).val) =
-      c • (a.val * x.1 * (a⁻¹).val) + c • (a.val * y.1 * (a⁻¹).val)
+    change c • (a.val * (x.val + y.val) * (a⁻¹).val) =
+      c • (a.val * x.val * (a⁻¹).val) + c • (a.val * y.val * (a⁻¹).val)
     simp only [Matrix.mul_add, Matrix.add_mul, smul_add]
   map_smul' r x := by
     ext : 1
-    change c • (a.val * (r • x.1) * (a⁻¹).val) = r • (c • (a.val * x.1 * (a⁻¹).val))
+    change c • (a.val * (r • x.val) * (a⁻¹).val) = r • (c • (a.val * x.val * (a⁻¹).val))
     rw [Matrix.mul_smul, Matrix.smul_mul, smul_comm r c]
 
 /-- Evaluation formula for `conjSl`. -/
 @[simp]
 theorem val_conjSl (c : R) (a : Matrix.GeneralLinearGroup ι R) (x : sl ι R) :
-    (conjSl c a x).1 = c • (a.val * x.1 * (a⁻¹).val) := by
+    (conjSl c a x).val = c • (a.val * x.val * (a⁻¹).val) := by
   rfl
 
 /-- The $R$-linear endomorphism of `sl ι R` given by $X \mapsto c (A X^{\mathsf{T}} A^{-1})$. -/
 def conjTransposeSl (c : R) (a : Matrix.GeneralLinearGroup ι R) : sl ι R →ₗ[R] sl ι R where
-  toFun x := ⟨c • (a.val * x.1ᵀ * (a⁻¹).val), mem_sl_smul_conj_transpose c a x⟩
+  toFun x := ⟨c • (a.val * x.valᵀ * (a⁻¹).val), mem_sl_smul_conj_transpose c a x⟩
   map_add' x y := by
     ext : 1
-    change c • (a.val * (x.1 + y.1)ᵀ * (a⁻¹).val) =
-      c • (a.val * x.1ᵀ * (a⁻¹).val) + c • (a.val * y.1ᵀ * (a⁻¹).val)
+    change c • (a.val * (x.val + y.val)ᵀ * (a⁻¹).val) =
+      c • (a.val * x.valᵀ * (a⁻¹).val) + c • (a.val * y.valᵀ * (a⁻¹).val)
     simp only [Matrix.transpose_add, Matrix.mul_add, Matrix.add_mul, smul_add]
   map_smul' r x := by
     ext : 1
-    change c • (a.val * (r • x.1)ᵀ * (a⁻¹).val) = r • (c • (a.val * x.1ᵀ * (a⁻¹).val))
+    change c • (a.val * (r • x.val)ᵀ * (a⁻¹).val) = r • (c • (a.val * x.valᵀ * (a⁻¹).val))
     rw [Matrix.transpose_smul, Matrix.mul_smul, Matrix.smul_mul, smul_comm r c]
 
 /-- Evaluation formula for `conjTransposeSl`. -/
 @[simp]
 theorem val_conjTransposeSl (c : R) (a : Matrix.GeneralLinearGroup ι R) (x : sl ι R) :
-    (conjTransposeSl c a x).1 = c • (a.val * x.1ᵀ * (a⁻¹).val) := by
+    (conjTransposeSl c a x).val = c • (a.val * x.valᵀ * (a⁻¹).val) := by
   rfl
 
 /-- Scaled conjugation by $c \in R^\times$ and $A \in \mathrm{GL}_\iota(R)$ as a linear
@@ -224,22 +226,22 @@ def conjSlEquiv (c : Rˣ) (a : Matrix.GeneralLinearGroup ι R) : sl ι R ≃ₗ[
   left_inv x := by
     ext : 1
     simp only [LinearMap.toFun_eq_coe, val_conjSl, inv_inv]
-    exact smul_conj_cancel_left c a x.1
+    exact smul_conj_cancel_left c a x.val
   right_inv x := by
     ext : 1
     simp only [LinearMap.toFun_eq_coe, val_conjSl]
-    simpa [inv_inv] using smul_conj_cancel_left c⁻¹ a⁻¹ x.1
+    simpa [inv_inv] using smul_conj_cancel_left c⁻¹ a⁻¹ x.val
 
 /-- Evaluation formula for `conjSlEquiv`. -/
 @[simp]
 theorem val_conjSlEquiv (c : Rˣ) (a : Matrix.GeneralLinearGroup ι R) (x : sl ι R) :
-    (conjSlEquiv c a x).1 = (c : R) • (a.val * x.1 * (a⁻¹).val) := by
+    (conjSlEquiv c a x).val = (c : R) • (a.val * x.val * (a⁻¹).val) := by
   rfl
 
 /-- Evaluation formula for `(conjSlEquiv c a).symm`. -/
 @[simp]
 theorem val_conjSlEquiv_symm (c : Rˣ) (a : Matrix.GeneralLinearGroup ι R) (x : sl ι R) :
-    ((conjSlEquiv c a).symm x).1 = ((c⁻¹ : Rˣ) : R) • ((a⁻¹).val * x.1 * a.val) := by
+    ((conjSlEquiv c a).symm x).val = ((c⁻¹ : Rˣ) : R) • ((a⁻¹).val * x.val * a.val) := by
   rfl
 
 /-- Scaled transpose conjugation by $c \in R^\times$ and $A \in \mathrm{GL}_\iota(R)$ as a linear
@@ -247,11 +249,11 @@ automorphism of `sl ι R`. -/
 def conjTransposeSlEquiv (c : Rˣ) (a : Matrix.GeneralLinearGroup ι R) :
     sl ι R ≃ₗ[R] sl ι R where
   toLinearMap := conjTransposeSl (c : R) a
-  invFun := fun x ↦ ⟨((c⁻¹ : Rˣ) : R) • (a.valᵀ * x.1ᵀ * (a⁻¹).valᵀ), by
-    change Matrix.trace (((c⁻¹ : Rˣ) : R) • (a.valᵀ * x.1ᵀ * (a⁻¹).valᵀ)) = 0
-    have htr : Matrix.trace x.1 = 0 := x.2
+  invFun := fun x ↦ ⟨((c⁻¹ : Rˣ) : R) • (a.valᵀ * x.valᵀ * (a⁻¹).valᵀ), by
+    change Matrix.trace (((c⁻¹ : Rˣ) : R) • (a.valᵀ * x.valᵀ * (a⁻¹).valᵀ)) = 0
+    have htr : Matrix.trace x.val = 0 := x.property
     rw [Matrix.trace_smul, ← Matrix.transpose_mul, ← Matrix.transpose_mul,
-      Matrix.trace_transpose, Matrix.trace_mul_comm (a⁻¹).val (x.1 * a.val),
+      Matrix.trace_transpose, Matrix.trace_mul_comm (a⁻¹).val (x.val * a.val),
       Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one, htr, smul_zero]⟩
   left_inv x := by
     ext : 1
@@ -263,41 +265,41 @@ def conjTransposeSlEquiv (c : Rˣ) (a : Matrix.GeneralLinearGroup ι R) :
     simp only [Matrix.mul_smul, Matrix.smul_mul, smul_smul, ← Units.val_mul, inv_mul_cancel,
       Units.val_one, one_smul]
     calc
-      a.valᵀ * ((a⁻¹).valᵀ * (x.1 * a.valᵀ)) * (a⁻¹).valᵀ
-          = (a.valᵀ * (a⁻¹).valᵀ) * x.1 * (a.valᵀ * (a⁻¹).valᵀ) := by
+      a.valᵀ * ((a⁻¹).valᵀ * (x.val * a.valᵀ)) * (a⁻¹).valᵀ
+          = (a.valᵀ * (a⁻¹).valᵀ) * x.val * (a.valᵀ * (a⁻¹).valᵀ) := by
             simp only [Matrix.mul_assoc]
-      _ = x.1 := by rw [h1, Matrix.one_mul, Matrix.mul_one]
+      _ = x.val := by rw [h1, Matrix.one_mul, Matrix.mul_one]
   right_inv x := by
     ext : 1
     simp only [LinearMap.toFun_eq_coe, val_conjTransposeSl]
     rw [Matrix.transpose_smul, Matrix.transpose_mul, Matrix.transpose_mul,
       Matrix.transpose_transpose, Matrix.transpose_transpose, Matrix.transpose_transpose]
-    simpa [inv_inv, Matrix.mul_assoc] using smul_conj_cancel_left c⁻¹ a⁻¹ x.1
+    simpa [inv_inv, Matrix.mul_assoc] using smul_conj_cancel_left c⁻¹ a⁻¹ x.val
 
 /-- Evaluation formula for `conjTransposeSlEquiv`. -/
 @[simp]
 theorem val_conjTransposeSlEquiv (c : Rˣ) (a : Matrix.GeneralLinearGroup ι R) (x : sl ι R) :
-    (conjTransposeSlEquiv c a x).1 = (c : R) • (a.val * x.1ᵀ * (a⁻¹).val) := by
+    (conjTransposeSlEquiv c a x).val = (c : R) • (a.val * x.valᵀ * (a⁻¹).val) := by
   rfl
 
 /-- Evaluation formula for `(conjTransposeSlEquiv c a).symm`. -/
 @[simp]
 theorem val_conjTransposeSlEquiv_symm (c : Rˣ) (a : Matrix.GeneralLinearGroup ι R) (x : sl ι R) :
-    ((conjTransposeSlEquiv c a).symm x).1 =
-      ((c⁻¹ : Rˣ) : R) • (a.valᵀ * x.1ᵀ * (a⁻¹).valᵀ) := by
+    ((conjTransposeSlEquiv c a).symm x).val =
+      ((c⁻¹ : Rˣ) : R) • (a.valᵀ * x.valᵀ * (a⁻¹).valᵀ) := by
   rfl
 
 /-- Scaled conjugation preserves square-zero elements in `sl ι R` over any commutative ring `R`. -/
 theorem squareZeroPreserver_of_conj {c : R} {a : Matrix.GeneralLinearGroup ι R} {x : sl ι R}
-    (hx : x.1 ^ 2 = 0) :
-    (c • (a.val * x.1 * (a⁻¹).val)) ^ 2 = 0 :=
+    (hx : x.val ^ 2 = 0) :
+    (c • (a.val * x.val * (a⁻¹).val)) ^ 2 = 0 :=
   sq_smul_conj_eq_zero hx
 
 /-- Scaled transpose conjugation preserves square-zero elements in `sl ι R` over any commutative
 ring `R`. -/
 theorem squareZeroPreserver_of_conj_transpose {c : R} {a : Matrix.GeneralLinearGroup ι R}
-    {x : sl ι R} (hx : x.1 ^ 2 = 0) :
-    (c • (a.val * x.1ᵀ * (a⁻¹).val)) ^ 2 = 0 := by
+    {x : sl ι R} (hx : x.val ^ 2 = 0) :
+    (c • (a.val * x.valᵀ * (a⁻¹).val)) ^ 2 = 0 := by
   refine sq_smul_conj_eq_zero ?_
   rw [sq, ← Matrix.transpose_mul, ← sq, hx, Matrix.transpose_zero]
 
@@ -320,8 +322,8 @@ theorem semrl_squareZero_preserver_sl_subsingleton {K : Type*} [Field K]
     {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hcard : Fintype.card ι ≤ 1) (Φ : sl ι K ≃ₗ[K] sl ι K) :
     ∃ (c : K) (a : Matrix.GeneralLinearGroup ι K), c ≠ 0 ∧
-      ((∀ x : sl ι K, (Φ x).1 = c • (a.val * x.1 * (a⁻¹).val)) ∨
-        (∀ x : sl ι K, (Φ x).1 = c • (a.val * x.1ᵀ * (a⁻¹).val))) := by
+      ((∀ x : sl ι K, (Φ x).val = c • (a.val * x.val * (a⁻¹).val)) ∨
+        (∀ x : sl ι K, (Φ x).val = c • (a.val * x.valᵀ * (a⁻¹).val))) := by
   have : Subsingleton (sl ι K) := subsingleton_sl_of_card_le_one hcard
   refine ⟨1, 1, one_ne_zero, Or.inl fun x ↦ ?_⟩
   rw [Subsingleton.elim (Φ x) 0, Subsingleton.elim x 0]
@@ -330,12 +332,12 @@ theorem semrl_squareZero_preserver_sl_subsingleton {K : Type*} [Field K]
 /-- On `sl (Fin 2) R`, the square of a traceless `2 × 2` matrix equals `(-det X) • 1` by
 Cayley–Hamilton. -/
 theorem sl_fin_two_sq_eq_neg_det_smul_one {R : Type*} [CommRing R] (x : sl (Fin 2) R) :
-    x.1 ^ 2 = (-x.1.det) • (1 : Matrix (Fin 2) (Fin 2) R) := by
+    x.val ^ 2 = (-x.val.det) • (1 : Matrix (Fin 2) (Fin 2) R) := by
   rw [slFinTwoDetForm_sq, slFinTwoDetForm_apply]
 
 /-- On `sl (Fin 2) R`, a matrix is square-zero if and only if its determinant vanishes. -/
 theorem sl_fin_two_sq_eq_zero_iff_det_eq_zero {R : Type*} [CommRing R] (x : sl (Fin 2) R) :
-    x.1 ^ 2 = 0 ↔ x.1.det = 0 := by
+    x.val ^ 2 = 0 ↔ x.val.det = 0 := by
   rw [sl_fin_two_sq_eq_neg_det_smul_one]
   constructor
   · intro h
@@ -354,18 +356,18 @@ section Sharpness
 /-- The zero linear map on `sl (Fin 2) K` preserves square-zero elements, yet is neither bijective
 nor of scaled conjugation / transpose-conjugation form. -/
 theorem zero_map_not_bijective_sl (K : Type*) [Field K] :
-    (∀ x : sl (Fin 2) K, x.1 ^ 2 = 0 →
-      ((0 : sl (Fin 2) K →ₗ[K] sl (Fin 2) K) x).1 ^ 2 = 0) ∧
+    (∀ x : sl (Fin 2) K, x.val ^ 2 = 0 →
+      ((0 : sl (Fin 2) K →ₗ[K] sl (Fin 2) K) x).val ^ 2 = 0) ∧
     ¬ Function.Bijective (0 : sl (Fin 2) K →ₗ[K] sl (Fin 2) K) ∧
     ¬ ∃ (c : K) (a : Matrix.GeneralLinearGroup (Fin 2) K), c ≠ 0 ∧
       ((∀ x : sl (Fin 2) K,
-          ((0 : sl (Fin 2) K →ₗ[K] sl (Fin 2) K) x).1 = c • (a.val * x.1 * (a⁻¹).val)) ∨
+          ((0 : sl (Fin 2) K →ₗ[K] sl (Fin 2) K) x).val = c • (a.val * x.val * (a⁻¹).val)) ∨
         (∀ x : sl (Fin 2) K,
-          ((0 : sl (Fin 2) K →ₗ[K] sl (Fin 2) K) x).1 = c • (a.val * x.1ᵀ * (a⁻¹).val))) := by
+          ((0 : sl (Fin 2) K →ₗ[K] sl (Fin 2) K) x).val = c • (a.val * x.valᵀ * (a⁻¹).val))) := by
   let x₀ : sl (Fin 2) K := single (0 : Fin 2) (1 : Fin 2) (by decide) 1
   have hx₀_ne : x₀ ≠ 0 := by
     intro h
-    have h01 := congrArg (fun m : sl (Fin 2) K ↦ m.1 0 1) h
+    have h01 := congrArg (fun m : sl (Fin 2) K ↦ m.val 0 1) h
     simp [x₀] at h01
   refine ⟨fun _ _ ↦ by simp, fun hbij ↦ hx₀_ne (hbij.1 (by simp)), ?_⟩
   rintro ⟨c, a, hc, hform⟩
@@ -377,10 +379,10 @@ theorem zero_map_not_bijective_sl (K : Type*) [Field K] :
       rw [hM', Matrix.mul_zero, Matrix.zero_mul]
     simpa [Matrix.mul_assoc, Units.inv_mul_cancel_left, Units.inv_mul_cancel_right] using hM''
   rcases hform with h1 | h2
-  · exact hx₀_ne (Subtype.ext (hconj_zero x₀.1 (by simpa using (h1 x₀).symm)))
-  · have hx₀_t_zero := hconj_zero x₀.1ᵀ (by simpa using (h2 x₀).symm)
-    have hx₀_zero : x₀.1 = 0 := by
-      rw [← Matrix.transpose_transpose x₀.1, hx₀_t_zero, Matrix.transpose_zero]
+  · exact hx₀_ne (Subtype.ext (hconj_zero x₀.val (by simpa using (h1 x₀).symm)))
+  · have hx₀_t_zero := hconj_zero x₀.valᵀ (by simpa using (h2 x₀).symm)
+    have hx₀_zero : x₀.val = 0 := by
+      rw [← Matrix.transpose_transpose x₀.val, hx₀_t_zero, Matrix.transpose_zero]
     exact hx₀_ne (Subtype.ext hx₀_zero)
 
 private def shearMatrix {K : Type*} [Field K] (s : K) (M : Matrix (Fin 2) (Fin 2) K) :
@@ -397,22 +399,23 @@ private theorem trace_shearMatrix {K : Type*} [Field K] (s : K) (M : Matrix (Fin
 via `(a, b; c, -a) ↦ (a, 2*b; c, -a)`. -/
 def shearSl2Equiv {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) :
     sl (Fin 2) K ≃ₗ[K] sl (Fin 2) K where
-  toFun x := ⟨shearMatrix 2 x.1, by
-    change Matrix.trace (shearMatrix 2 x.1) = 0
+  toFun x := ⟨shearMatrix 2 x.val, by
+    change Matrix.trace (shearMatrix 2 x.val) = 0
     rw [trace_shearMatrix]
-    exact x.2⟩
-  invFun x := ⟨shearMatrix (2 : K)⁻¹ x.1, by
-    change Matrix.trace (shearMatrix (2 : K)⁻¹ x.1) = 0
+    exact x.property⟩
+  invFun x := ⟨shearMatrix (2 : K)⁻¹ x.val, by
+    change Matrix.trace (shearMatrix (2 : K)⁻¹ x.val) = 0
     rw [trace_shearMatrix]
-    exact x.2⟩
+    exact x.property⟩
   map_add' x y := by
     ext i j
-    change shearMatrix 2 (x.1 + y.1) i j = shearMatrix 2 x.1 i j + shearMatrix 2 y.1 i j
+    change shearMatrix 2 (x.val + y.val) i j =
+      shearMatrix 2 x.val i j + shearMatrix 2 y.val i j
     simp only [shearMatrix, Matrix.of_apply, Matrix.add_apply]
     split_ifs <;> ring
   map_smul' r x := by
     ext i j
-    change shearMatrix 2 (r • x.1) i j = r * shearMatrix 2 x.1 i j
+    change shearMatrix 2 (r • x.val) i j = r * shearMatrix 2 x.val i j
     simp only [shearMatrix, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul]
     split_ifs <;> ring
   left_inv x := by
@@ -432,22 +435,22 @@ def shearSl2Equiv {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) :
 @[simp]
 theorem val_shearSl2Equiv {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) (x : sl (Fin 2) K)
     (i j : Fin 2) :
-    (shearSl2Equiv h2 x).1 i j = if i = 0 ∧ j = 1 then 2 * x.1 i j else x.1 i j := by
+    (shearSl2Equiv h2 x).val i j = if i = 0 ∧ j = 1 then 2 * x.val i j else x.val i j := by
   rfl
 
 /-- Entrywise evaluation formula for `(shearSl2Equiv h2).symm`. -/
 @[simp]
 theorem val_shearSl2Equiv_symm {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) (x : sl (Fin 2) K)
     (i j : Fin 2) :
-    ((shearSl2Equiv h2).symm x).1 i j =
-      if i = 0 ∧ j = 1 then (2 : K)⁻¹ * x.1 i j else x.1 i j := by
+    ((shearSl2Equiv h2).symm x).val i j =
+      if i = 0 ∧ j = 1 then (2 : K)⁻¹ * x.val i j else x.val i j := by
   rfl
 
 /-- Sharpness counterexample: for `(2 : K) ≠ 0`, `shearSl2Equiv h2` is a linear automorphism of
 `sl (Fin 2) K` that fails to preserve square-zero matrices, witnessed by
 `[[1, 1], [-1, -1]]`. -/
 theorem shear_not_squareZeroPreserver_sl2 {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) :
-    ∃ x : sl (Fin 2) K, x.1 ^ 2 = 0 ∧ (shearSl2Equiv h2 x).1 ^ 2 ≠ 0 := by
+    ∃ x : sl (Fin 2) K, x.val ^ 2 = 0 ∧ (shearSl2Equiv h2 x).val ^ 2 ≠ 0 := by
   let Xm : Matrix (Fin 2) (Fin 2) K :=
     Matrix.of fun i j ↦ match i, j with
       | 0, 0 => 1

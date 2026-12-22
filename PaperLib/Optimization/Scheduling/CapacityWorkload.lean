@@ -43,6 +43,11 @@ on makespan.
   `Scheduling.sum_procTime_le_capacity_mul_makespan`, and `Scheduling.div_capacity_le_makespan`.
 - **Concrete witnesses and sharpness counterexamples**: `Scheduling.respectsCapacity_fin3_witness`,
   `Scheduling.sharpness_zero_procTime_capacity`, and `Scheduling.sharpness_zero_capacity_disjoint`.
+
+## References
+
+* Roderich Wallrath, *Transformer-Based Flow Shop Scheduling Using MILP-Generated Training
+  Data*, arXiv:2608.29690 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -391,7 +396,7 @@ theorem sum_procTime_le_capacity_mul_sub {A : Finset ι} {s p : ι → ℝ} {c :
     intro f x hx hlt
     obtain ⟨k, rfl⟩ := hmem_range x hx
     have hk : f.castSucc < k := hB_strict.lt_iff_lt.mp hlt
-    exact hB_mono (by change f.1 + 1 ≤ k.1; exact Nat.succ_le_of_lt hk)
+    exact hB_mono (by change f.val + 1 ≤ k.val; exact Nat.succ_le_of_lt hk)
   have hpart_i : ∀ i ∈ A,
       p i = ∑ f : Fin F,
         Optimization.exactOverlapLen (s i) (s i + p i) (B f.castSucc) (B f.succ) := by

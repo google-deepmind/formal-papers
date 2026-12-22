@@ -12,7 +12,7 @@ This module develops finite and extended directed metric invariants (`dist`, `ec
 layers (`distLayer`) and `k`-vertex-strong layer-size and diameter bounds for directed graphs
 (`Digraph V`, permitting self-loops unless looplessness is assumed explicitly).
 
-### Boundary regimes (`\label{rem:digraph_metric_boundary}`)
+### Boundary regimes
 Extended metric invariants (`eccent`, `ediam`, `eradius`) take values in `ℕ∞` and avoid junk values
 on disconnected or empty digraphs: on an empty vertex type `ediam = 0` and `eradius = ⊤`, while on
 a nontrivial disconnected digraph unreachable pairs contribute `⊤`. Finite projections (`dist`,
@@ -36,6 +36,11 @@ minima are taken). Average eccentricity and average distance divide by `|V|` and
   `Digraph.two_add_mul_diam_sub_one_le_card_of_isVertexStrong`,
   `Digraph.diam_le_div_of_isVertexStrong`
 - `Digraph.cycleFinThree_metric_witness`, `Digraph.ediam_bot_fin_three`
+
+## References
+
+* Patrick Hompe, *Proof of the Caccetta–Häggkvist conjecture for digraphs with small
+  independence number*, arXiv:1908.02902 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

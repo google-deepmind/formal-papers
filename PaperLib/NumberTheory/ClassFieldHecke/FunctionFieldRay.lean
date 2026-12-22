@@ -196,16 +196,17 @@ theorem prod_char_one_sub {G : Type*} [CommGroup G] [Fintype G] (g : G) (z : ℂ
     refine Finset.prod_congr rfl fun ψ _ ↦ ?_
     obtain ⟨χ₀, hχ₀⟩ := hsurj ψ
     let eFib : res.ker ≃ {χ : G →* ℂˣ // res χ = ψ} :=
-      { toFun := fun k ↦ ⟨k.1 * χ₀, by rw [map_mul, MonoidHom.mem_ker.mp k.2, one_mul, hχ₀]⟩
-        invFun := fun χ ↦ ⟨χ.1 * χ₀⁻¹, by simp [map_mul, χ.2, hχ₀]⟩
+      { toFun := fun k ↦ ⟨k.val * χ₀, by rw [map_mul, MonoidHom.mem_ker.mp k.property, one_mul,
+        hχ₀]⟩
+        invFun := fun χ ↦ ⟨χ.val * χ₀⁻¹, by simp [map_mul, χ.property, hχ₀]⟩
         left_inv := fun k ↦ Subtype.ext (by simp)
         right_inv := fun χ ↦ Subtype.ext (by simp) }
     have hconst : ∀ χ : {χ : G →* ℂˣ // res χ = ψ},
-        ((1 : ℂ) - ((χ.1 g : ℂˣ) : ℂ) * z) =
+        ((1 : ℂ) - ((χ.val g : ℂˣ) : ℂ) * z) =
           ((1 : ℂ) - ((ψ ⟨g, Subgroup.mem_zpowers g⟩ : ℂˣ) : ℂ) * z) := by
       intro χ
-      have hg : χ.1 g = ψ ⟨g, Subgroup.mem_zpowers g⟩ :=
-        congrArg (fun f : H →* ℂˣ ↦ f ⟨g, Subgroup.mem_zpowers g⟩) χ.2
+      have hg : χ.val g = ψ ⟨g, Subgroup.mem_zpowers g⟩ :=
+        congrArg (fun f : H →* ℂˣ ↦ f ⟨g, Subgroup.mem_zpowers g⟩) χ.property
       rw [hg]
     simp only [hconst, Finset.prod_const, Finset.card_univ, ← Nat.card_eq_fintype_card,
       ← Nat.card_congr eFib, hker]
@@ -221,8 +222,8 @@ theorem prod_char_one_sub {G : Type*} [CommGroup G] [Fintype G] (g : G) (z : ℂ
   have hζ_mul (i : Fin d) (k : ℤ) : (ζu ^ (i : ℕ)) ^ ((d : ℤ) * k) = 1 := by
     rw [zpow_mul, zpow_natCast, ← pow_mul, mul_comm (i : ℕ) d, pow_mul, hζu_pow,
       one_pow, one_zpow]
-  let expH (x : H) : ℤ := (Subgroup.mem_zpowers_iff.mp x.2).choose
-  have hexpH (x : H) : g ^ expH x = x.1 := (Subgroup.mem_zpowers_iff.mp x.2).choose_spec
+  let expH (x : H) : ℤ := (Subgroup.mem_zpowers_iff.mp x.property).choose
+  have hexpH (x : H) : g ^ expH x = x.val := (Subgroup.mem_zpowers_iff.mp x.property).choose_spec
   let mkChar : Fin d → (H →* ℂˣ) := fun i ↦
     { toFun := fun x ↦ (ζu ^ (i : ℕ)) ^ expH x
       map_one' := by
@@ -435,7 +436,7 @@ noncomputable def rayDeg (hF : IsFunctionField k F) (S : Finset (Place k F))
 @[simp]
 theorem rayDeg_mk (hF : IsFunctionField k F) (S : Finset (Place k F))
     (m : Place k F → ℕ) (hm : ∀ P ∈ S, 1 ≤ m P) (D : divAway S) :
-    rayDeg hF S m hm (QuotientAddGroup.mk D) = Divisor.degree D.1 :=
+    rayDeg hF S m hm (QuotientAddGroup.mk D) = Divisor.degree D.val :=
   QuotientAddGroup.lift_mk _ _ D
 
 /-- The prime divisor class of a place `P ∉ S` in `RayCl hF S m hm`. -/
@@ -467,38 +468,39 @@ theorem finite_ker_rayDeg (hF : IsFunctionField k F) [Finite k] (S : Finset (Pla
         exact (Divisor.divisorClass_eq_zero_iff hF).mpr ⟨x, rfl⟩)
   have hdeg_toCl (c : RayCl hF S m hm) : Divisor.degreeClass hF (toCl c) = rayDeg hF S m hm c := by
     induction c using QuotientAddGroup.induction_on with | H D =>
-      exact Divisor.degreeClass_divisorClass hF D.1
+      exact Divisor.degreeClass_divisorClass hF D.val
   let f : (rayDeg hF S m hm).ker →+ (Divisor.degreeClass hF).ker :=
     (toCl.comp (rayDeg hF S m hm).ker.subtype).codRestrict _ fun c ↦ by
       rw [AddMonoidHom.mem_ker, AddMonoidHom.comp_apply, AddSubgroup.coe_subtype, hdeg_toCl]
-      exact c.2
+      exact c.property
   have _ : Finite (Divisor.degreeClass hF).ker := Divisor.finite_ker_degreeClass hF
-  have _ (P : S) : Finite (↥(P.1.filtration 0) ⧸
-      (P.1.filtration (m P.1)).submoduleOf (P.1.filtration 0)) := by
-    have _ : Module.Finite k P.1.ResidueField := P.1.finiteDimensional_residueField hF
+  have _ (P : S) : Finite (↥(P.val.filtration 0) ⧸
+      (P.val.filtration (m P.val)).submoduleOf (P.val.filtration 0)) := by
+    have _ : Module.Finite k P.val.ResidueField := P.val.finiteDimensional_residueField hF
     have _ : FiniteDimensional k
-        (↥(P.1.filtration 0) ⧸ (P.1.filtration (m P.1)).submoduleOf (P.1.filtration 0)) :=
-      Place.finiteDimensional_quotient_filtration P.1 0 (m P.1)
+        (↥(P.val.filtration 0) ⧸ (P.val.filtration (m P.val)).submoduleOf (P.val.filtration 0)) :=
+      Place.finiteDimensional_quotient_filtration P.val 0 (m P.val)
     exact Module.finite_of_finite k
-  let Q := ∀ P : S, ↥(P.1.filtration 0) ⧸ (P.1.filtration (m P.1)).submoduleOf (P.1.filtration 0)
+  let Q := ∀ P : S,
+    ↥(P.val.filtration 0) ⧸ (P.val.filtration (m P.val)).submoduleOf (P.val.filtration 0)
   have _ : Finite Q := inferInstance
   have hker_fin : Finite f.ker := by
     have hrep : ∀ c : f.ker, ∃ (x : Fˣ) (hx : ∀ P ∈ S, P.ord (x : F) = 0),
         QuotientAddGroup.mk ⟨Divisor.principal hF x, fun P hP ↦ by
-          rw [Divisor.coeff_principal]; exact hx P hP⟩ = (c.1 : RayCl hF S m hm) := by
+          rw [Divisor.coeff_principal]; exact hx P hP⟩ = (c.val : RayCl hF S m hm) := by
       rintro ⟨⟨c, hc0⟩, hfc⟩
       induction c using QuotientAddGroup.induction_on with | H D =>
-        have hcl0 : (Place.orderSystem hF).divisorClass D.1 = 0 := congrArg Subtype.val hfc
+        have hcl0 : (Place.orderSystem hF).divisorClass D.val = 0 := congrArg Subtype.val hfc
         obtain ⟨x, hx⟩ := (Divisor.divisorClass_eq_zero_iff hF).mp hcl0
         have hord : ∀ P ∈ S, P.ord (x : F) = 0 := fun P hP ↦ by
           rw [← Divisor.coeff_principal hF x P, hx]
-          exact D.2 P hP
+          exact D.property P hP
         exact ⟨x, hord, congrArg QuotientAddGroup.mk (Subtype.ext hx)⟩
     let φ : f.ker → Q := fun c P ↦
       let x := Classical.choose (hrep c)
-      Submodule.Quotient.mk ⟨(x : F), P.1.mem_filtration_zero_iff.mpr
-        (P.1.mem_integers_iff_ord_nonneg.mpr
-          (by rw [(Classical.choose_spec (hrep c)).choose P.1 P.2]))⟩
+      Submodule.Quotient.mk ⟨(x : F), P.val.mem_filtration_zero_iff.mpr
+        (P.val.mem_integers_iff_ord_nonneg.mpr
+          (by rw [(Classical.choose_spec (hrep c)).choose P.val P.property]))⟩
     refine Finite.of_injective φ fun c₁ c₂ hφ ↦ ?_
     set x₁ := Classical.choose (hrep c₁)
     set x₂ := Classical.choose (hrep c₂)
@@ -507,10 +509,10 @@ theorem finite_ker_rayDeg (hF : IsFunctionField k F) [Finite k] (S : Finset (Pla
     have hord₁ : ∀ P ∈ S, P.ord (x₁ : F) = 0 := hspec₁.choose
     have hord₂ : ∀ P ∈ S, P.ord (x₂ : F) = 0 := hspec₂.choose
     have hmk₁ : QuotientAddGroup.mk ⟨Divisor.principal hF x₁, fun P hP ↦ by
-        rw [Divisor.coeff_principal]; exact hord₁ P hP⟩ = (c₁.1 : RayCl hF S m hm) :=
+        rw [Divisor.coeff_principal]; exact hord₁ P hP⟩ = (c₁.val : RayCl hF S m hm) :=
       hspec₁.choose_spec
     have hmk₂ : QuotientAddGroup.mk ⟨Divisor.principal hF x₂, fun P hP ↦ by
-        rw [Divisor.coeff_principal]; exact hord₂ P hP⟩ = (c₂.1 : RayCl hF S m hm) :=
+        rw [Divisor.coeff_principal]; exact hord₂ P hP⟩ = (c₂.val : RayCl hF S m hm) :=
       hspec₂.choose_spec
     have hdiff : ∀ P ∈ S, ((x₁⁻¹ * x₂ : Fˣ) : F) - 1 ∈ P.filtration (m P) := by
       intro P hP
@@ -541,7 +543,7 @@ theorem finite_ker_rayDeg (hF : IsFunctionField k F) [Finite k] (S : Finset (Pla
   have _ : Finite f.ker := hker_fin
   have _ : Finite ((rayDeg hF S m hm).ker ⧸ f.ker) := hquot_fin
   let ψ : ((rayDeg hF S m hm).ker ⧸ f.ker) × f.ker → (rayDeg hF S m hm).ker :=
-    fun p ↦ p.1.out + p.2.1
+    fun p ↦ p.1.out + p.2.val
   refine Finite.of_surjective ψ fun a ↦ ?_
   let q : (rayDeg hF S m hm).ker ⧸ f.ker := QuotientAddGroup.mk a
   have hmem : a - q.out ∈ f.ker := by
@@ -566,7 +568,7 @@ theorem natCard_rayEffSet_eq (hF : IsFunctionField k F) [Finite k] {S : Finset (
       Nat.card k ^ (rayDeg hF S m hm c - Divisor.degree (rayModulus S m) - γ₀).toNat := by
   classical
   obtain ⟨Dc, rfl⟩ := QuotientAddGroup.mk_surjective c
-  have hdeg_c : rayDeg hF S m hm (QuotientAddGroup.mk Dc) = Divisor.degree Dc.1 :=
+  have hdeg_c : rayDeg hF S m hm (QuotientAddGroup.mk Dc) = Divisor.degree Dc.val :=
     rayDeg_mk hF S m hm Dc
   rw [hdeg_c] at hc ⊢
   let M : Divisor k F := rayModulus S m
@@ -575,30 +577,32 @@ theorem natCard_rayEffSet_eq (hF : IsFunctionField k F) [Finite k] {S : Finset (
     rw [coeff_rayModulus]
     split_ifs <;> positivity
   have hdegM_nonneg : 0 ≤ Divisor.degree M := Divisor.degree_nonneg hM_nonneg
-  have hdim_Dc : (Divisor.dim Dc.1 : ℤ) = Divisor.degree Dc.1 - γ₀ :=
-    hRR Dc.1 (by linarith)
-  have hdim_DcM : (Divisor.dim (Dc.1 - M) : ℤ) = Divisor.degree Dc.1 - Divisor.degree M - γ₀ := by
-    have h := hRR (Dc.1 - M) (by rw [Divisor.degree_sub]; linarith)
+  have hdim_Dc : (Divisor.dim Dc.val : ℤ) = Divisor.degree Dc.val - γ₀ :=
+    hRR Dc.val (by linarith)
+  have hdim_DcM : (Divisor.dim (Dc.val - M) : ℤ) =
+    Divisor.degree Dc.val - Divisor.degree M - γ₀ := by
+    have h := hRR (Dc.val - M) (by rw [Divisor.degree_sub]; linarith)
     rwa [Divisor.degree_sub] at h
-  let Q := ∀ P : S, ↥(P.1.filtration 0) ⧸ (P.1.filtration (m P.1)).submoduleOf (P.1.filtration 0)
-  have hmem_filt0 (f : riemannRochSpace Dc.1) (P : S) : (f : F) ∈ P.1.filtration 0 := by
-    have hf := (mem_riemannRochSpace_iff (D := Dc.1) (f := (f : F))).mp f.2 P.1
-    rw [Dc.2 P.1 P.2] at hf
+  let Q := ∀ P : S,
+    ↥(P.val.filtration 0) ⧸ (P.val.filtration (m P.val)).submoduleOf (P.val.filtration 0)
+  have hmem_filt0 (f : riemannRochSpace Dc.val) (P : S) : (f : F) ∈ P.val.filtration 0 := by
+    have hf := (mem_riemannRochSpace_iff (D := Dc.val) (f := (f : F))).mp f.property P.val
+    rw [Dc.property P.val P.property] at hf
     simpa [Place.mem_filtration_iff] using hf
-  let ev : riemannRochSpace Dc.1 →ₗ[k] Q :=
+  let ev : riemannRochSpace Dc.val →ₗ[k] Q :=
     { toFun := fun f P ↦ Submodule.Quotient.mk ⟨(f : F), hmem_filt0 f P⟩
       map_add' := fun x y ↦ funext fun P ↦ by
         change Submodule.Quotient.mk
-          ((⟨(x : F), hmem_filt0 x P⟩ : P.1.filtration 0) + ⟨(y : F), hmem_filt0 y P⟩) = _
+          ((⟨(x : F), hmem_filt0 x P⟩ : P.val.filtration 0) + ⟨(y : F), hmem_filt0 y P⟩) = _
         rw [Submodule.Quotient.mk_add]
         rfl
       map_smul' := fun c x ↦ funext fun P ↦ by
         change Submodule.Quotient.mk
-          (c • (⟨(x : F), hmem_filt0 x P⟩ : P.1.filtration 0)) = _
+          (c • (⟨(x : F), hmem_filt0 x P⟩ : P.val.filtration 0)) = _
         rw [Submodule.Quotient.mk_smul]
         rfl }
   have hker_ev : LinearMap.ker ev =
-      (riemannRochSpace (Dc.1 - M)).submoduleOf (riemannRochSpace Dc.1) := by
+      (riemannRochSpace (Dc.val - M)).submoduleOf (riemannRochSpace Dc.val) := by
     ext f
     rw [LinearMap.mem_ker, Submodule.submoduleOf, Submodule.mem_comap, Submodule.coe_subtype,
       mem_riemannRochSpace_iff]
@@ -610,38 +614,39 @@ theorem natCard_rayEffSet_eq (hF : IsFunctionField k F) [Finite k] {S : Finset (
           (⟨(f : F), hmem_filt0 f ⟨P, hPS⟩⟩ : P.filtration 0) = 0 at hq
         rw [Submodule.Quotient.mk_eq_zero] at hq
         have hfm : (f : F) ∈ P.filtration (m P) := hq
-        simp only [M, WeilDivisor.coeff_sub, Dc.2 P hPS, coeff_rayModulus, hPS, ↓reduceIte,
+        simp only [M, WeilDivisor.coeff_sub, Dc.property P hPS, coeff_rayModulus, hPS, ↓reduceIte,
           zero_sub]
         exact P.mem_filtration_iff.mp hfm
       · simp only [M, WeilDivisor.coeff_sub, coeff_rayModulus, hPS, ↓reduceIte, sub_zero]
-        exact mem_riemannRochSpace_iff.mp f.2 P
+        exact mem_riemannRochSpace_iff.mp f.property P
     · intro hf
       funext P
-      change Submodule.Quotient.mk (⟨(f : F), hmem_filt0 f P⟩ : P.1.filtration 0) = 0
+      change Submodule.Quotient.mk (⟨(f : F), hmem_filt0 f P⟩ : P.val.filtration 0) = 0
       rw [Submodule.Quotient.mk_eq_zero]
-      change (f : F) ∈ P.1.filtration (m P.1)
-      have hP := hf P.1
-      simp only [M, WeilDivisor.coeff_sub, Dc.2 P.1 P.2, coeff_rayModulus, P.2, ↓reduceIte,
+      change (f : F) ∈ P.val.filtration (m P.val)
+      have hP := hf P.val
+      simp only [M, WeilDivisor.coeff_sub, Dc.property P.val P.property, coeff_rayModulus,
+        P.property, ↓reduceIte,
         zero_sub] at hP
-      exact P.1.mem_filtration_iff.mpr hP
-  have _ : FiniteDimensional k (riemannRochSpace Dc.1) :=
-    finiteDimensional_riemannRochSpace hF Dc.1
-  have _ : FiniteDimensional k (riemannRochSpace (Dc.1 - M)) :=
-    finiteDimensional_riemannRochSpace hF (Dc.1 - M)
-  have _ (P : S) : Module.Finite k P.1.ResidueField := P.1.finiteDimensional_residueField hF
+      exact P.val.mem_filtration_iff.mpr hP
+  have _ : FiniteDimensional k (riemannRochSpace Dc.val) :=
+    finiteDimensional_riemannRochSpace hF Dc.val
+  have _ : FiniteDimensional k (riemannRochSpace (Dc.val - M)) :=
+    finiteDimensional_riemannRochSpace hF (Dc.val - M)
+  have _ (P : S) : Module.Finite k P.val.ResidueField := P.val.finiteDimensional_residueField hF
   have _ (P : S) : FiniteDimensional k
-      (↥(P.1.filtration 0) ⧸ (P.1.filtration (m P.1)).submoduleOf (P.1.filtration 0)) :=
-    Place.finiteDimensional_quotient_filtration P.1 0 (m P.1)
+      (↥(P.val.filtration 0) ⧸ (P.val.filtration (m P.val)).submoduleOf (P.val.filtration 0)) :=
+    Place.finiteDimensional_quotient_filtration P.val 0 (m P.val)
   have _ : FiniteDimensional k Q := inferInstance
-  have hsub_le : riemannRochSpace (Dc.1 - M) ≤ riemannRochSpace Dc.1 :=
-    riemannRochSpace_mono (sub_le_self Dc.1 hM_nonneg)
-  have hker_finrank : Module.finrank k (LinearMap.ker ev) = Divisor.dim (Dc.1 - M) := by
+  have hsub_le : riemannRochSpace (Dc.val - M) ≤ riemannRochSpace Dc.val :=
+    riemannRochSpace_mono (sub_le_self Dc.val hM_nonneg)
+  have hker_finrank : Module.finrank k (LinearMap.ker ev) = Divisor.dim (Dc.val - M) := by
     rw [hker_ev, Divisor.dim_def]
     exact (Submodule.submoduleOfEquivOfLe hsub_le).finrank_eq
   have hQ_finrank : (Module.finrank k Q : ℤ) = Divisor.degree M := by
     rw [Module.finrank_pi_fintype, Nat.cast_sum, degree_rayModulus, ← Finset.sum_coe_sort S]
     refine Finset.sum_congr rfl fun P _ ↦ ?_
-    have hfr := Place.finrank_quotient_filtration_add P.1 0 (m P.1)
+    have hfr := Place.finrank_quotient_filtration_add P.val 0 (m P.val)
     rw [zero_add] at hfr
     rw [hfr, Nat.cast_mul]
   have hev_surj : Function.Surjective ev := by
@@ -649,64 +654,64 @@ theorem natCard_rayEffSet_eq (hF : IsFunctionField k F) [Finite k] {S : Finset (
     refine Submodule.eq_top_of_finrank_eq ?_
     have hrn := LinearMap.finrank_range_add_finrank_ker ev
     rw [hker_finrank] at hrn
-    have hdim1 : Module.finrank k (riemannRochSpace Dc.1) = Divisor.dim Dc.1 :=
-      (Divisor.dim_def Dc.1).symm
+    have hdim1 : Module.finrank k (riemannRochSpace Dc.val) = Divisor.dim Dc.val :=
+      (Divisor.dim_def Dc.val).symm
     omega
-  let ones : Q := fun P ↦ Submodule.Quotient.mk ⟨1, P.1.mem_filtration_zero_iff.mpr (one_mem _)⟩
+  let ones : Q := fun P ↦ Submodule.Quotient.mk ⟨1, P.val.mem_filtration_zero_iff.mpr (one_mem _)⟩
   obtain ⟨f₀, hf₀⟩ := hev_surj ones
-  let fiber : Set (riemannRochSpace Dc.1) := {f | ev f = ones}
+  let fiber : Set (riemannRochSpace Dc.val) := {f | ev f = ones}
   have _ : Fintype k := Fintype.ofFinite k
   have _ : Finite (LinearMap.ker ev) := Module.finite_of_finite k
   have _ : Fintype (LinearMap.ker ev) := Fintype.ofFinite _
   have hfiber_card : Nat.card fiber =
-      Nat.card k ^ (Divisor.degree Dc.1 - Divisor.degree M - γ₀).toNat := by
+      Nat.card k ^ (Divisor.degree Dc.val - Divisor.degree M - γ₀).toNat := by
     let eKer : LinearMap.ker ev ≃ fiber :=
-      { toFun := fun v ↦ ⟨f₀ + v.1, by
-          change ev (f₀ + v.1) = ones
-          rw [map_add, hf₀, LinearMap.mem_ker.mp v.2, add_zero]⟩
-        invFun := fun f ↦ ⟨f.1 - f₀, by
-          rw [LinearMap.mem_ker, map_sub, f.2, hf₀, sub_self]⟩
-        left_inv := fun v ↦ Subtype.ext (add_sub_cancel_left f₀ v.1)
-        right_inv := fun f ↦ Subtype.ext (add_sub_cancel f₀ f.1) }
+      { toFun := fun v ↦ ⟨f₀ + v.val, by
+          change ev (f₀ + v.val) = ones
+          rw [map_add, hf₀, LinearMap.mem_ker.mp v.property, add_zero]⟩
+        invFun := fun f ↦ ⟨f.val - f₀, by
+          rw [LinearMap.mem_ker, map_sub, f.property, hf₀, sub_self]⟩
+        left_inv := fun v ↦ Subtype.ext (add_sub_cancel_left f₀ v.val)
+        right_inv := fun f ↦ Subtype.ext (add_sub_cancel f₀ f.val) }
     rw [← Nat.card_congr eKer, Nat.card_eq_fintype_card, Module.card_eq_pow_finrank (K := k),
       hker_finrank, ← Nat.card_eq_fintype_card]
     congr 1
     omega
-  have hne_zero (f : fiber) : (f.1 : F) ≠ 0 := by
+  have hne_zero (f : fiber) : (f.val : F) ≠ 0 := by
     obtain ⟨P, hPS⟩ := hS
-    have hq := congrFun f.2 ⟨P, hPS⟩
-    change Submodule.Quotient.mk (⟨(f.1 : F), hmem_filt0 f.1 ⟨P, hPS⟩⟩ : P.filtration 0) =
+    have hq := congrFun f.property ⟨P, hPS⟩
+    change Submodule.Quotient.mk (⟨(f.val : F), hmem_filt0 f.val ⟨P, hPS⟩⟩ : P.filtration 0) =
       Submodule.Quotient.mk ⟨1, P.mem_filtration_zero_iff.mpr (one_mem _)⟩ at hq
     rw [Submodule.Quotient.eq] at hq
-    have hf1 : (f.1 : F) - 1 ∈ P.filtration 1 :=
+    have hf1 : (f.val : F) - 1 ∈ P.filtration 1 :=
       P.filtration_antitone (by exact_mod_cast hm P hPS) hq
     intro h0
     rw [h0, zero_sub] at hf1
     have hlt := P.mem_filtration_one_iff.mp hf1
     simp at hlt
-  have hsub1 (f : fiber) (P : Place k F) (hPS : P ∈ S) : (f.1 : F) - 1 ∈ P.filtration (m P) := by
-    have hq := congrFun f.2 ⟨P, hPS⟩
-    change Submodule.Quotient.mk (⟨(f.1 : F), hmem_filt0 f.1 ⟨P, hPS⟩⟩ : P.filtration 0) =
+  have hsub1 (f : fiber) (P : Place k F) (hPS : P ∈ S) : (f.val : F) - 1 ∈ P.filtration (m P) := by
+    have hq := congrFun f.property ⟨P, hPS⟩
+    change Submodule.Quotient.mk (⟨(f.val : F), hmem_filt0 f.val ⟨P, hPS⟩⟩ : P.filtration 0) =
       Submodule.Quotient.mk ⟨1, P.mem_filtration_zero_iff.mpr (one_mem _)⟩ at hq
     rw [Submodule.Quotient.eq] at hq
     exact hq
   let Φ : fiber → rayEffSet hF S m hm (QuotientAddGroup.mk Dc) := fun f ↦
-    let u : Fˣ := Units.mk0 (f.1 : F) (hne_zero f)
-    let D : divAway S := ⟨Divisor.principal hF u + Dc.1, fun P hPS ↦ by
-      rw [WeilDivisor.coeff_add, Divisor.coeff_principal, Dc.2 P hPS, add_zero]
+    let u : Fˣ := Units.mk0 (f.val : F) (hne_zero f)
+    let D : divAway S := ⟨Divisor.principal hF u + Dc.val, fun P hPS ↦ by
+      rw [WeilDivisor.coeff_add, Divisor.coeff_principal, Dc.property P hPS, add_zero]
       exact ord_eq_zero_of_sub_one_mem_filtration_one
         (P.filtration_antitone (by exact_mod_cast hm P hPS) (hsub1 f P hPS))⟩
     ⟨D, by
       refine ⟨(WeilDivisor.nonneg_iff _).mpr fun P ↦ ?_, ?_⟩
       · rw [WeilDivisor.coeff_add, Divisor.coeff_principal, Units.val_mk0]
-        have hord := (mem_riemannRochSpace_iff_neg_le_ord (hne_zero f)).mp f.1.2 P
+        have hord := (mem_riemannRochSpace_iff_neg_le_ord (hne_zero f)).mp f.val.property P
         omega
       · rw [QuotientAddGroup.eq]
         refine ⟨u⁻¹, ?_, fun P hPS ↦ ?_⟩
-        · change -(Divisor.principal hF u + Dc.1) + Dc.1 = Divisor.principal hF u⁻¹
+        · change -(Divisor.principal hF u + Dc.val) + Dc.val = Divisor.principal hF u⁻¹
           rw [Divisor.principal_inv]
           abel
-        · have h1 : (f.1 : F) - 1 ∈ P.filtration 1 :=
+        · have h1 : (f.val : F) - 1 ∈ P.filtration 1 :=
             P.filtration_antitone (by exact_mod_cast hm P hPS) (hsub1 f P hPS)
           have hinv0 : ((u⁻¹ : Fˣ) : F) ∈ P.filtration 0 :=
             P.mem_filtration_zero_iff.mpr (inv_mem_integers_of_sub_one_mem_filtration_one h1)
@@ -722,16 +727,16 @@ theorem natCard_rayEffSet_eq (hF : IsFunctionField k F) [Finite k] {S : Finset (
           exact (P.filtration (m P)).neg_mem hmul⟩
   have hΦ_inj : Function.Injective Φ := by
     intro f₁ f₂ hEq
-    have hD : Divisor.principal hF (Units.mk0 (f₁.1 : F) (hne_zero f₁)) + Dc.1 =
-        Divisor.principal hF (Units.mk0 (f₂.1 : F) (hne_zero f₂)) + Dc.1 :=
-      congrArg (fun x ↦ (x.1 : Divisor k F)) hEq
+    have hD : Divisor.principal hF (Units.mk0 (f₁.val : F) (hne_zero f₁)) + Dc.val =
+        Divisor.principal hF (Units.mk0 (f₂.val : F) (hne_zero f₂)) + Dc.val :=
+      congrArg (fun x ↦ (x.val : Divisor k F)) hEq
     have hprin := add_right_cancel hD
-    let g : F := (f₁.1 : F) / (f₂.1 : F)
+    let g : F := (f₁.val : F) / (f₂.val : F)
     obtain ⟨P₀, hP₀S⟩ := hS
     have hg0 : g - 1 ∈ riemannRochSpace (-WeilDivisor.ofPoint P₀) := by
       rw [mem_riemannRochSpace_iff]
       intro P
-      have hord_eq : P.ord (f₁.1 : F) = P.ord (f₂.1 : F) := by
+      have hord_eq : P.ord (f₁.val : F) = P.ord (f₂.val : F) := by
         have h := congrArg (fun E : Divisor k F ↦ E.coeff P) hprin
         simpa [Divisor.coeff_principal] using h
       have hg_int : g ∈ P.filtration 0 := by
@@ -742,20 +747,20 @@ theorem natCard_rayEffSet_eq (hF : IsFunctionField k F) [Finite k] {S : Finset (
       by_cases hPP₀ : P = P₀
       · subst hPP₀
         rw [WeilDivisor.coeff_neg, WeilDivisor.coeff_ofPoint_self]
-        have hf1 : (f₁.1 : F) - 1 ∈ P.filtration 1 :=
+        have hf1 : (f₁.val : F) - 1 ∈ P.filtration 1 :=
           P.filtration_antitone (by exact_mod_cast hm P hP₀S) (hsub1 f₁ P hP₀S)
-        have hf2 : (f₂.1 : F) - 1 ∈ P.filtration 1 :=
+        have hf2 : (f₂.val : F) - 1 ∈ P.filtration 1 :=
           P.filtration_antitone (by exact_mod_cast hm P hP₀S) (hsub1 f₂ P hP₀S)
-        have hinv2 : ((Units.mk0 (f₂.1 : F) (hne_zero f₂))⁻¹ : Fˣ).val ∈ P.filtration 0 :=
+        have hinv2 : ((Units.mk0 (f₂.val : F) (hne_zero f₂))⁻¹ : Fˣ).val ∈ P.filtration 0 :=
           P.mem_filtration_zero_iff.mpr (inv_mem_integers_of_sub_one_mem_filtration_one hf2)
-        have hdiff : (f₁.1 : F) - (f₂.1 : F) ∈ P.filtration 1 := by
-          have : (f₁.1 : F) - (f₂.1 : F) = ((f₁.1 : F) - 1) - ((f₂.1 : F) - 1) := by ring
+        have hdiff : (f₁.val : F) - (f₂.val : F) ∈ P.filtration 1 := by
+          have : (f₁.val : F) - (f₂.val : F) = ((f₁.val : F) - 1) - ((f₂.val : F) - 1) := by ring
           rw [this]
           exact (P.filtration 1).sub_mem hf1 hf2
-        have hmul : ((f₂.1 : F))⁻¹ * ((f₁.1 : F) - (f₂.1 : F)) ∈ P.filtration 1 := by
+        have hmul : ((f₂.val : F))⁻¹ * ((f₁.val : F) - (f₂.val : F)) ∈ P.filtration 1 := by
           simpa only [zero_add, Units.val_inv_eq_inv_val, Units.val_mk0] using
             P.mul_mem_filtration hinv2 hdiff
-        have hident : g - 1 = ((f₂.1 : F))⁻¹ * ((f₁.1 : F) - (f₂.1 : F)) := by
+        have hident : g - 1 = ((f₂.val : F))⁻¹ * ((f₁.val : F) - (f₂.val : F)) := by
           dsimp only [g]
           have hf20 := hne_zero f₂
           field_simp [hf20]
@@ -769,7 +774,7 @@ theorem natCard_rayEffSet_eq (hF : IsFunctionField k F) [Finite k] {S : Finset (
       have hpos := P₀.one_le_degree_of_isFunctionField hF
       omega
     rw [hbot, Submodule.mem_bot] at hg0
-    have hdiv1 : (f₁.1 : F) / (f₂.1 : F) = 1 := sub_eq_zero.mp hg0
+    have hdiv1 : (f₁.val : F) / (f₂.val : F) = 1 := sub_eq_zero.mp hg0
     exact Subtype.ext (Subtype.ext ((div_eq_one_iff_eq (hne_zero f₂)).mp hdiv1))
   have hΦ_surj : Function.Surjective Φ := by
     rintro ⟨E, hEnonneg, hEclass⟩
@@ -777,10 +782,10 @@ theorem natCard_rayEffSet_eq (hF : IsFunctionField k F) [Finite k] {S : Finset (
       have h := QuotientAddGroup.eq.mp hEclass.symm
       simpa [sub_eq_neg_add] using h
     obtain ⟨x, hxD, hx⟩ := hsub_mem
-    have hEeq : (E : Divisor k F) = Divisor.principal hF x + Dc.1 := by
-      have h : (E : Divisor k F) - Dc.1 = Divisor.principal hF x := hxD
+    have hEeq : (E : Divisor k F) = Divisor.principal hF x + Dc.val := by
+      have h : (E : Divisor k F) - Dc.val = Divisor.principal hF x := hxD
       exact eq_add_of_sub_eq h
-    have hx_mem : (x : F) ∈ riemannRochSpace Dc.1 := by
+    have hx_mem : (x : F) ∈ riemannRochSpace Dc.val := by
       rw [mem_riemannRochSpace_iff_neg_le_ord x.ne_zero]
       intro P
       have h0 := (WeilDivisor.nonneg_iff _).mp hEnonneg P
@@ -788,12 +793,12 @@ theorem natCard_rayEffSet_eq (hF : IsFunctionField k F) [Finite k] {S : Finset (
       omega
     refine ⟨⟨⟨(x : F), hx_mem⟩, funext fun P ↦ ?_⟩, ?_⟩
     · change Submodule.Quotient.mk
-        (⟨(x : F), hmem_filt0 ⟨(x : F), hx_mem⟩ P⟩ : P.1.filtration 0) =
-        Submodule.Quotient.mk ⟨1, P.1.mem_filtration_zero_iff.mpr (one_mem _)⟩
+        (⟨(x : F), hmem_filt0 ⟨(x : F), hx_mem⟩ P⟩ : P.val.filtration 0) =
+        Submodule.Quotient.mk ⟨1, P.val.mem_filtration_zero_iff.mpr (one_mem _)⟩
       rw [Submodule.Quotient.eq]
-      exact hx P.1 P.2
+      exact hx P.val P.property
     · refine Subtype.ext (Subtype.ext ?_)
-      change Divisor.principal hF (Units.mk0 (x : F) _) + Dc.1 = E.1
+      change Divisor.principal hF (Units.mk0 (x : F) _) + Dc.val = E.val
       rw [hEeq]
       congr 1
       exact congrArg (Divisor.principal hF) (Units.ext rfl)

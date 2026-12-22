@@ -54,6 +54,11 @@ of a canonical Jordan matrix:
   `Matrix.JordanForm.finrank_arnoldSubmodule_eq_finrank_ker_rightCommutator`,
   `Matrix.JordanForm.arnoldParamEquiv`, `Matrix.JordanForm.arnoldToeplitzParamEquiv`,
   `Matrix.one_mem_range_rightCommutator_inf_lowerToeplitz_zmod`.
+
+## References
+
+* Andrii Dmytryshyn, *Versal deformations: A tool of linear algebra*, arXiv:2312.14910 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,12 +94,12 @@ theorem mem_zeroLeftSubmodule_iff {R : Type*} [Semiring R] {m r : ℕ}
 def zeroLeftEquivOfPos (R : Type*) [Semiring R] (m : ℕ) {r : ℕ} (hr : 0 < r) :
     (Fin m → R) ≃ₗ[R] zeroLeftSubmodule R m r where
   toFun v := ⟨of fun a b ↦ if (b : ℕ) = 0 then v a else 0, fun _ _ hb ↦ by simp [hb]⟩
-  invFun M a := M.1 a ⟨0, hr⟩
+  invFun M a := M.val a ⟨0, hr⟩
   left_inv v := funext fun _ ↦ by simp
   right_inv M := Subtype.ext <| ext fun a b ↦ by
     by_cases hb : (b : ℕ) = 0
     · obtain rfl : b = ⟨0, hr⟩ := Fin.ext hb; simp
-    · simp [hb, M.2 a b hb]
+    · simp [hb, M.property a b hb]
   map_add' _ _ := Subtype.ext <| ext fun _ b ↦ by by_cases hb : (b : ℕ) = 0 <;> simp [hb]
   map_smul' _ _ := Subtype.ext <| ext fun _ b ↦ by by_cases hb : (b : ℕ) = 0 <;> simp [hb]
 
@@ -103,17 +108,17 @@ for arbitrary `m, r : ℕ`. -/
 def zeroLeftEquiv (R : Type*) [Semiring R] (m r : ℕ) :
     (Fin (if r = 0 then 0 else m) → R) ≃ₗ[R] zeroLeftSubmodule R m r where
   toFun v := ⟨of fun a b ↦
-    if (b : ℕ) = 0 then v ⟨a.1, by have := b.isLt; split_ifs <;> [omega; exact a.isLt]⟩
+    if (b : ℕ) = 0 then v ⟨a.val, by have := b.isLt; split_ifs <;> [omega; exact a.isLt]⟩
     else 0, fun _ _ hb ↦ by simp [hb]⟩
   invFun M x := if hr : r = 0 then (Fin.cast (by simp [hr]) x).elim0
-    else M.1 (Fin.cast (by simp [hr]) x) ⟨0, Nat.pos_of_ne_zero hr⟩
+    else M.val (Fin.cast (by simp [hr]) x) ⟨0, Nat.pos_of_ne_zero hr⟩
   left_inv v := funext fun x ↦ by
     by_cases hr : r = 0 <;> [exact (Fin.cast (by simp [hr]) x).elim0; simp [hr]]
   right_inv M := Subtype.ext <| ext fun a b ↦ by
     by_cases hb : (b : ℕ) = 0
     · have hr : r ≠ 0 := by have := b.isLt; omega
       obtain rfl : b = ⟨0, Nat.pos_of_ne_zero hr⟩ := Fin.ext hb; simp [hr]
-    · simp [hb, M.2 a b hb]
+    · simp [hb, M.property a b hb]
   map_add' _ _ := Subtype.ext <| ext fun _ b ↦ by by_cases hb : (b : ℕ) = 0 <;> simp [hb]
   map_smul' _ _ := Subtype.ext <| ext fun _ b ↦ by by_cases hb : (b : ℕ) = 0 <;> simp [hb]
 
@@ -148,13 +153,13 @@ theorem mem_zeroDownSubmodule_iff {R : Type*} [Semiring R] {m r : ℕ}
 def zeroDownEquivOfPos (R : Type*) [Semiring R] {m : ℕ} (hm : 0 < m) (r : ℕ) :
     (Fin r → R) ≃ₗ[R] zeroDownSubmodule R m r where
   toFun v := ⟨of fun a b ↦ if (a : ℕ) + 1 = m then v b else 0, fun _ _ ha ↦ by simp [ha]⟩
-  invFun M b := M.1 ⟨m - 1, Nat.sub_lt hm Nat.zero_lt_one⟩ b
+  invFun M b := M.val ⟨m - 1, Nat.sub_lt hm Nat.zero_lt_one⟩ b
   left_inv v := funext fun _ ↦ by simp [Nat.sub_add_cancel hm]
   right_inv M := Subtype.ext <| ext fun a b ↦ by
     by_cases ha : (a : ℕ) + 1 = m
     · obtain rfl : a = ⟨m - 1, Nat.sub_lt hm Nat.zero_lt_one⟩ := Fin.ext (by dsimp; omega)
       simp [Nat.sub_add_cancel hm]
-    · simp [ha, M.2 a b ha]
+    · simp [ha, M.property a b ha]
   map_add' _ _ := Subtype.ext <| ext fun a _ ↦ by by_cases ha : (a : ℕ) + 1 = m <;> simp [ha]
   map_smul' _ _ := Subtype.ext <| ext fun a _ ↦ by by_cases ha : (a : ℕ) + 1 = m <;> simp [ha]
 
@@ -163,10 +168,11 @@ for arbitrary `m, r : ℕ`. -/
 def zeroDownEquiv (R : Type*) [Semiring R] (m r : ℕ) :
     (Fin (if m = 0 then 0 else r) → R) ≃ₗ[R] zeroDownSubmodule R m r where
   toFun v := ⟨of fun a b ↦
-    if (a : ℕ) + 1 = m then v ⟨b.1, by have := a.isLt; split_ifs <;> [omega; exact b.isLt]⟩
+    if (a : ℕ) + 1 = m then v ⟨b.val, by have := a.isLt; split_ifs <;> [omega; exact b.isLt]⟩
     else 0, fun _ _ ha ↦ by simp [ha]⟩
   invFun M x := if hm : m = 0 then (Fin.cast (by simp [hm]) x).elim0
-    else M.1 ⟨m - 1, Nat.sub_lt (Nat.pos_of_ne_zero hm) Nat.zero_lt_one⟩ (Fin.cast (by simp [hm]) x)
+    else M.val ⟨m - 1, Nat.sub_lt (Nat.pos_of_ne_zero hm) Nat.zero_lt_one⟩
+      (Fin.cast (by simp [hm]) x)
   left_inv v := funext fun x ↦ by
     by_cases hm : m = 0
     · exact (Fin.cast (by simp [hm]) x).elim0
@@ -177,7 +183,7 @@ def zeroDownEquiv (R : Type*) [Semiring R] (m r : ℕ) :
       obtain rfl : a = ⟨m - 1, Nat.sub_lt (Nat.pos_of_ne_zero hm) Nat.zero_lt_one⟩ :=
         Fin.ext (by dsimp; omega)
       simp [hm, Nat.sub_add_cancel (Nat.pos_of_ne_zero hm)]
-    · simp [ha, M.2 a b ha]
+    · simp [ha, M.property a b ha]
   map_add' _ _ := Subtype.ext <| ext fun a _ ↦ by by_cases ha : (a : ℕ) + 1 = m <;> simp [ha]
   map_smul' _ _ := Subtype.ext <| ext fun a _ ↦ by by_cases ha : (a : ℕ) + 1 = m <;> simp [ha]
 
@@ -279,7 +285,7 @@ def lowerToeplitzEquiv (R : Type*) [Semiring R] (m r : ℕ) :
         ite_eq_right_iff.mpr fun h ↦ by have := k.isLt; omega, mul_zero]
     · simp only [Matrix.sum_apply, Matrix.smul_apply, lowerToeplitzBasisMatrix_apply]
       exact Finset.sum_congr rfl fun k _ ↦ congrArg (v k • ·) (if_congr (by omega) rfl rfl)⟩
-  invFun M k := M.1 ⟨m - min m r + k, by have := k.isLt; omega⟩ ⟨0, by have := k.isLt; omega⟩
+  invFun M k := M.val ⟨m - min m r + k, by have := k.isLt; omega⟩ ⟨0, by have := k.isLt; omega⟩
   left_inv v := funext fun k ↦ by
     simp only [Matrix.sum_apply, Matrix.smul_apply, lowerToeplitzBasisMatrix_apply, smul_eq_mul]
     rw [Finset.sum_eq_single k]
@@ -289,14 +295,14 @@ def lowerToeplitzEquiv (R : Type*) [Semiring R] (m r : ℕ) :
   right_inv M := Subtype.ext <| ext fun a b ↦ by
     simp only [Matrix.sum_apply, Matrix.smul_apply, lowerToeplitzBasisMatrix_apply, smul_eq_mul]
     by_cases hab : (a : ℕ) < (b : ℕ) ∨ (a : ℕ) + r < (b : ℕ) + m
-    · rw [M.2.1 a b hab, Finset.sum_eq_zero]
+    · rw [M.property.1 a b hab, Finset.sum_eq_zero]
       exact fun k _ ↦ by
         simp [show (a : ℕ) ≠ (b : ℕ) + (m - min m r + (k : ℕ)) by have := k.isLt; omega]
     · let k₀ : Fin (min m r) :=
         ⟨(a : ℕ) - (b : ℕ) - (m - min m r), by have := a.isLt; have := b.isLt; omega⟩
       rw [Finset.sum_eq_single k₀]
       · have heq : (a : ℕ) = (b : ℕ) + (m - min m r + (k₀ : ℕ)) := by dsimp [k₀]; omega
-        simp only [heq, ↓reduceIte, mul_one]; exact M.2.2 _ a _ b (by dsimp [k₀]; omega)
+        simp only [heq, ↓reduceIte, mul_one]; exact M.property.2 _ a _ b (by dsimp [k₀]; omega)
       · exact fun k _ hk ↦ by
           simp [show (a : ℕ) ≠ (b : ℕ) + (m - min m r + (k : ℕ)) from
             fun h ↦ hk (Fin.ext (by dsimp [k₀]; omega))]
@@ -334,11 +340,11 @@ def upperToeplitzEquiv (R : Type*) [Semiring R] (m r : ℕ) :
     (Fin (min m r) → R) ≃ₗ[R] upperToeplitzSparseSubmodule R m r :=
   (LinearEquiv.funCongrLeft R R (finCongr (Nat.min_comm r m))).trans <|
     (lowerToeplitzEquiv R r m).trans
-      { toFun M := ⟨M.1ᵀ, transpose_mem_lowerToeplitzSparseSubmodule_iff.mp
-          (by rw [transpose_transpose]; exact M.2)⟩
-        invFun M := ⟨M.1ᵀ, transpose_mem_lowerToeplitzSparseSubmodule_iff.mpr M.2⟩
-        left_inv M := Subtype.ext (transpose_transpose M.1)
-        right_inv M := Subtype.ext (transpose_transpose M.1)
+      { toFun M := ⟨M.valᵀ, transpose_mem_lowerToeplitzSparseSubmodule_iff.mp
+          (by rw [transpose_transpose]; exact M.property)⟩
+        invFun M := ⟨M.valᵀ, transpose_mem_lowerToeplitzSparseSubmodule_iff.mpr M.property⟩
+        left_inv M := Subtype.ext (transpose_transpose M.val)
+        right_inv M := Subtype.ext (transpose_transpose M.val)
         map_add' _ _ := Subtype.ext (transpose_add _ _)
         map_smul' _ _ := Subtype.ext (transpose_smul _ _) }
 
@@ -732,9 +738,9 @@ private lemma rectDiagSum_lowerToeplitzBasisMatrix {m r s t : ℕ} (ht₁ : m - 
         exact Finset.sum_eq_zero fun b _ ↦ by simp [show (a : ℕ) ≠ (b : ℕ) + s by omega]
     simp only [↓reduceIte, hrow, Finset.sum_boole]; congr 1
     let e : {a : Fin m // s ≤ (a : ℕ)} ≃ Fin (m - s) :=
-      { toFun a := ⟨(a.1 : ℕ) - s, by have := a.1.isLt; have := a.2; omega⟩
+      { toFun a := ⟨(a.val : ℕ) - s, by have := a.val.isLt; have := a.property; omega⟩
         invFun k := ⟨⟨(k : ℕ) + s, by have := k.isLt; omega⟩, by dsimp; omega⟩
-        left_inv a := Subtype.ext <| Fin.ext (by dsimp; have := a.2; omega)
+        left_inv a := Subtype.ext <| Fin.ext (by dsimp; have := a.property; omega)
         right_inv k := Fin.ext (by dsimp; omega) }
     rw [← Fintype.card_subtype]; exact (Fintype.card_congr e).trans (Fintype.card_fin _)
   · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hst]
@@ -980,8 +986,9 @@ theorem arnoldSubmodule_def (J : JordanForm K n) :
         J.extractBlock D i p i q ∈ zeroDownSubmodule K (J.blockSize i p) (J.blockSize i q)) ∧
       (∀ (i : Fin J.r) (p q : Fin (J.numBlocks i)), q < p →
         J.extractBlock D i p i q ∈ zeroLeftSubmodule K (J.blockSize i p) (J.blockSize i q)) := by
-  simp only [arnoldSubmodule_def, Submodule.mem_comap, LinearEquiv.coe_coe, Submodule.mem_pi,
-    Set.mem_univ, forall_true_left, Sigma.forall, blockDecompEquiv_apply, arnoldBlockSubmodule]
+  simp only [arnoldSubmodule_def, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+    Submodule.mem_pi, Set.mem_univ, forall_true_left, Sigma.forall, blockDecompEquiv_apply,
+    arnoldBlockSubmodule]
   refine ⟨fun h ↦ ⟨fun i₁ j₁ i₂ j₂ hne ↦ by simpa [hne] using h i₁ j₁ i₂ j₂,
     fun i p q hpq ↦ by simpa [show (p : ℕ) ≤ (q : ℕ) from hpq] using h i p i q,
     fun i p q hqp ↦ by simpa [show ¬ (p : ℕ) ≤ (q : ℕ) by omega] using h i p i q⟩,
@@ -1021,7 +1028,7 @@ theorem arnoldToeplitzSubmodule_def (J : JordanForm K n) :
       (∀ (i : Fin J.r) (p q : Fin (J.numBlocks i)),
         J.extractBlock D i p i q ∈
           lowerToeplitzSparseSubmodule K (J.blockSize i p) (J.blockSize i q)) := by
-  simp only [arnoldToeplitzSubmodule_def, Submodule.mem_comap, LinearEquiv.coe_coe,
+  simp only [arnoldToeplitzSubmodule_def, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
     Submodule.mem_pi, Set.mem_univ, forall_true_left, Sigma.forall, blockDecompEquiv_apply,
     arnoldToeplitzBlockSubmodule]
   refine ⟨fun h ↦ ⟨fun i₁ j₁ i₂ j₂ hne ↦ by simpa [hne] using h i₁ j₁ i₂ j₂,
@@ -1045,7 +1052,7 @@ private lemma range_rightCommutator_eq_comap_pi (J : JordanForm K n) :
         Submodule.pi Set.univ fun b₂ : J.BlockPair ↦
           LinearMap.range (rectJordanSylvester (J.blockSize b₁.1 b₁.2) (J.blockSize b₂.1 b₂.2)
             (J.eigenval b₁.1) (J.eigenval b₂.1))).comap J.blockDecompEquiv.toLinearMap := by
-  ext W; simp only [LinearMap.mem_range, Submodule.mem_comap, LinearEquiv.coe_coe,
+  ext W; simp only [LinearMap.mem_range, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
     Submodule.mem_pi, Set.mem_univ, forall_true_left, blockDecompEquiv_apply]
   refine ⟨fun ⟨X, hX⟩ ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ ↦ ⟨J.extractBlock X i₁ j₁ i₂ j₂, by
       rw [← hX, J.extractBlock_rightCommutator_toMatrix]⟩, fun h ↦ ?_⟩
@@ -1061,7 +1068,7 @@ private lemma ker_rightCommutator_eq_comap_pi (J : JordanForm K n) :
         Submodule.pi Set.univ fun b₂ : J.BlockPair ↦
           LinearMap.ker (rectJordanSylvester (J.blockSize b₁.1 b₁.2) (J.blockSize b₂.1 b₂.2)
             (J.eigenval b₁.1) (J.eigenval b₂.1))).comap J.blockDecompEquiv.toLinearMap := by
-  ext X; simp only [LinearMap.mem_ker, Submodule.mem_comap, LinearEquiv.coe_coe,
+  ext X; simp only [LinearMap.mem_ker, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
     Submodule.mem_pi, Set.mem_univ, forall_true_left, blockDecompEquiv_apply,
     ← J.extractBlock_rightCommutator_toMatrix]
   exact ⟨fun h ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ ↦ by rw [h]; rfl,
@@ -1123,9 +1130,9 @@ private def comapPiTwoEquiv (J : JordanForm K n)
     ((Submodule.pi Set.univ fun b₁ : J.BlockPair ↦
         Submodule.pi Set.univ fun b₂ : J.BlockPair ↦ S b₁ b₂).comap
       J.blockDecompEquiv.toLinearMap) ≃ₗ[K] ∀ (b₁ b₂ : J.BlockPair), S b₁ b₂ where
-  toFun M b₁ b₂ := ⟨J.blockDecompEquiv M.1 b₁ b₂, M.2 b₁ trivial b₂ trivial⟩
-  invFun f := ⟨J.blockDecompEquiv.symm fun b₁ b₂ ↦ (f b₁ b₂).1, fun b₁ _ b₂ _ ↦ by simp⟩
-  left_inv M := Subtype.ext <| J.blockDecompEquiv.symm_apply_apply M.1
+  toFun M b₁ b₂ := ⟨J.blockDecompEquiv M.val b₁ b₂, M.property b₁ trivial b₂ trivial⟩
+  invFun f := ⟨J.blockDecompEquiv.symm fun b₁ b₂ ↦ (f b₁ b₂).val, fun b₁ _ b₂ _ ↦ by simp⟩
+  left_inv M := Subtype.ext <| J.blockDecompEquiv.symm_apply_apply M.val
   right_inv f := funext fun b₁ ↦ funext fun b₂ ↦ Subtype.ext <|
     congrFun (congrFun (J.blockDecompEquiv.apply_symm_apply _) b₁) b₂
   map_add' _ _ := rfl

@@ -7,6 +7,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
 import TauCeti.Analysis.Matrix.PosDef
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.Vec
 
 /-!
@@ -41,6 +42,11 @@ Riemann-sum convergence for trigonometric-polynomial Toeplitz symbols.
   `Matrix.tendsto_inv_mul_sum_comp_two_pi_div_of_continuousOn`,
   `Matrix.tendsto_inv_mul_log_re_det_toeplitzSymbol_fourierTrigPoly`,
   `Matrix.tendsto_inv_mul_log_det_realToeplitzSymbol_realTrigPoly`.
+
+## References
+
+* Ferenc Cole Thierrin, Fady Alajaji, Tamás Linder, *On the R\'{e}nyi Cross-Entropy*,
+  arXiv:2206.14329 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -65,7 +71,7 @@ private lemma intervalIntegral_exp_int_mul_I (k : ℤ) :
     simp_rw [mul_assoc] at h ⊢; rw [h]
     have hpos : Complex.exp ((k : ℂ) * (Complex.I * Real.pi)) = (-1 : ℂ) ^ k := by
       rw [show (k : ℂ) * (Complex.I * Real.pi) = (k : ℂ) * (Real.pi * Complex.I) by ring,
-        Complex.exp_int_mul, Complex.exp_pi_mul_I]
+        exp_intCast_mul, Complex.exp_pi_mul_I]
     have hneg : Complex.exp ((k : ℂ) * (Complex.I * (-Real.pi : ℝ))) =
         (Complex.exp ((k : ℂ) * (Complex.I * Real.pi)))⁻¹ := by
       rw [← Complex.exp_neg]; congr 1; push_cast; ring
@@ -308,7 +314,7 @@ theorem conjTranspose_fourierUnitary_mul_self {N : ℕ} (hN : 0 < N) :
         simp [mul_comm, Complex.conj_ofNat, neg_div]
       simp only [Complex.star_def, ← Complex.exp_conj]
       rw [hsqrt, hconj, mul_assoc, ← mul_assoc ((Real.sqrt N)⁻¹ : ℂ), inv_sqrt_mul_inv_sqrt,
-        ← mul_assoc, mul_comm (Complex.exp _), mul_assoc, ← Complex.exp_add, ← Complex.exp_nat_mul]
+        ← mul_assoc, mul_comm (Complex.exp _), mul_assoc, ← Complex.exp_add, ← exp_natCast_mul]
       congr 3; ring
   simp_rw [hterm, ← Finset.mul_sum]
   set ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I * ((k : ℂ) - (j : ℂ)) / (N : ℂ))
@@ -316,7 +322,7 @@ theorem conjTranspose_fourierUnitary_mul_self {N : ℕ} (hN : 0 < N) :
   · subst hjk; simp [ζ, hN_ne]
   · rw [ite_eq_right_iff.mpr (fun h ↦ (hjk h).elim)]
     have hζ_pow : ζ ^ N = 1 := by
-      rw [← Complex.exp_nat_mul,
+      rw [← exp_natCast_mul,
         show (N : ℂ) * (2 * Real.pi * Complex.I * ((k : ℂ) - (j : ℂ)) / (N : ℂ)) =
           (((k : ℤ) - (j : ℤ) : ℤ) : ℂ) * (2 * Real.pi * Complex.I) by
           push_cast; field_simp [hN_ne],
@@ -635,13 +641,13 @@ theorem toeplitzSymbol_fourierTrigPoly_apply (N K : ℕ) (c : ℤ → ℂ) (i j 
 /-- The middle `(N - 2 * K)` principal-submatrix index embedding `Fin (N - 2 * K) ↪ Fin N`
 sending `i` to `i + K`. -/
 def toeplitzMidEmbed (N K : ℕ) (hN : 2 * K < N) : Fin (N - 2 * K) ↪ Fin N where
-  toFun i := ⟨i.1 + K, by omega⟩
+  toFun i := ⟨i.val + K, by omega⟩
   inj' _ _ h := Fin.ext (by simp only [Fin.mk.injEq] at h; omega)
 
 /-- Application formula for `Matrix.toeplitzMidEmbed`. -/
 @[simp, grind =]
 theorem toeplitzMidEmbed_apply (N K : ℕ) (hN : 2 * K < N) (i : Fin (N - 2 * K)) :
-    toeplitzMidEmbed N K hN i = ⟨i.1 + K, by omega⟩ := rfl
+    toeplitzMidEmbed N K hN i = ⟨i.val + K, by omega⟩ := rfl
 
 /-- Middle `(N - 2 * K) × (N - 2 * K)` principal submatrix agreement between the Toeplitz and
 circulant matrices of `fourierTrigPoly K c` (`K ≤ i < N - K`) whenever `N > 2 * K` and
@@ -887,33 +893,34 @@ theorem tendsto_inv_mul_sum_comp_two_pi_div_of_continuousOn {g : ℝ → ℝ}
   have hpts_int : ∀ r < N, IntervalIntegrable g volume (pts r) (pts (r + 1)) := fun r hr ↦
     (hg.mono (Set.uIcc_subset_Icc (hpts_mem r hr.le) (hpts_mem (r + 1) hr))).intervalIntegrable
   have hint_split : ∫ θ in (0 : ℝ)..(2 * Real.pi), g θ =
-      ∑ r : Fin N, ∫ θ in pts r.1..pts (r.1 + 1), g θ := by
+      ∑ r : Fin N, ∫ θ in pts r.val..pts (r.val + 1), g θ := by
     have hsum := intervalIntegral.sum_integral_adjacent_intervals
       (a := pts) (μ := volume) (n := N) (f := g) hpts_int
     rw [show pts 0 = 0 by simp [pts], show pts N = 2 * Real.pi by simp [pts, hN_ne]] at hsum
     rw [← hsum, ← Fin.sum_univ_eq_sum_range (fun k ↦ ∫ θ in pts k..pts (k + 1), g θ)]
-  have hsum_const : (N : ℝ)⁻¹ * ∑ r : Fin N, g (pts r.1) =
-      (2 * Real.pi)⁻¹ * ∑ r : Fin N, ∫ _ in pts r.1..pts (r.1 + 1), g (pts r.1) := by
+  have hsum_const : (N : ℝ)⁻¹ * ∑ r : Fin N, g (pts r.val) =
+      (2 * Real.pi)⁻¹ * ∑ r : Fin N, ∫ _ in pts r.val..pts (r.val + 1), g (pts r.val) := by
     simp_rw [intervalIntegral.integral_const, smul_eq_mul, hstep, ← Finset.mul_sum]
     field_simp [two_pi_ne_zero, hN_ne]
   have hterm_diff : ∀ r : Fin N,
-      |(∫ _ in pts r.1..pts (r.1 + 1), g (pts r.1)) -
-          (∫ θ in pts r.1..pts (r.1 + 1), g θ)| ≤ (2 * Real.pi / N) * (ε / 2) := fun r ↦ by
-    have hle : pts r.1 ≤ pts (r.1 + 1) := sub_nonneg.mp (by rw [hstep]; positivity)
+      |(∫ _ in pts r.val..pts (r.val + 1), g (pts r.val)) -
+          (∫ θ in pts r.val..pts (r.val + 1), g θ)| ≤ (2 * Real.pi / N) * (ε / 2) := fun r ↦ by
+    have hle : pts r.val ≤ pts (r.val + 1) := sub_nonneg.mp (by rw [hstep]; positivity)
     rw [abs_sub_comm,
-      ← intervalIntegral.integral_sub (hpts_int r.1 r.isLt) intervalIntegrable_const]
+      ← intervalIntegral.integral_sub (hpts_int r.val r.isLt) intervalIntegrable_const]
     have hint_bd := intervalIntegral.norm_integral_le_of_norm_le_const
-      (a := pts r.1) (b := pts (r.1 + 1)) (C := ε / 2) (f := fun θ ↦ g θ - g (pts r.1))
+      (a := pts r.val) (b := pts (r.val + 1)) (C := ε / 2) (f := fun θ ↦ g θ - g (pts r.val))
       fun θ hθ ↦ by
         rw [Set.uIoc_of_le hle] at hθ; have hθ' := Set.Ioc_subset_Icc_self hθ
-        have hdist : dist θ (pts r.1) < δ := by
-          rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hθ'.1)]; linarith [hθ'.2, hstep r.1]
-        exact (hδ θ ⟨(hpts_mem r.1 r.isLt.le).1.trans hθ'.1,
-          hθ'.2.trans (hpts_mem (r.1 + 1) r.isLt).2⟩ (pts r.1) (hpts_mem r.1 r.isLt.le) hdist).le
+        have hdist : dist θ (pts r.val) < δ := by
+          rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hθ'.1)]; linarith [hθ'.2, hstep r.val]
+        exact (hδ θ ⟨(hpts_mem r.val r.isLt.le).1.trans hθ'.1,
+          hθ'.2.trans (hpts_mem (r.val +
+              1) r.isLt).2⟩ (pts r.val) (hpts_mem r.val r.isLt.le) hdist).le
     rwa [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hle), hstep, mul_comm] at hint_bd
   have hsum_le : |∑ r : Fin N,
-      ((∫ _ in pts r.1..pts (r.1 + 1), g (pts r.1)) -
-        (∫ θ in pts r.1..pts (r.1 + 1), g θ))| ≤ 2 * Real.pi * (ε / 2) := by
+      ((∫ _ in pts r.val..pts (r.val + 1), g (pts r.val)) -
+        (∫ θ in pts r.val..pts (r.val + 1), g θ))| ≤ 2 * Real.pi * (ε / 2) := by
     refine (Finset.abs_sum_le_sum_abs _ _).trans
       ((Finset.sum_le_sum fun r _ ↦ hterm_diff r).trans ?_)
     rw [Finset.sum_const, Finset.card_fin, nsmul_eq_mul, ← mul_assoc, mul_div_cancel₀ _ hN_ne]

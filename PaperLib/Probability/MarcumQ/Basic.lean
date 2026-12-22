@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Probability.CDF
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 public import TauCeti.Probability.Distributions.NoncentralChiSquared.Cdf
 
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Basic
@@ -45,6 +45,11 @@ $$
 * `ProbabilityTheory.marcumQ1_zero_sqrt_two_mul_log_two`,
   `ProbabilityTheory.exp_neg_sq_div_two_lt_marcumQ1`:
   concrete evaluation and strict lower bound witnesses.
+
+## References
+
+* Menghuai Xu, Jiang Zhu, Jun Fang, Ning Zhang, Zhiwei Xu, *CFAR based NOMP for Line Spectral
+  Estimation and Detection*, arXiv:2210.10302 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

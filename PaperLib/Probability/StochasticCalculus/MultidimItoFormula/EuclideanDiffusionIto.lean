@@ -27,6 +27,11 @@ raw filtrations `ℱ` (without right-continuity or null-completion assumptions):
 * `ProbabilityTheory.IsFilteredIndepPreBrownian.ito_formula_contDiff_euclidean_predictable`
 * `ProbabilityTheory.IsFilteredIndepPreBrownian.ito_formula_contDiffOn_euclidean`
 * `ProbabilityTheory.IsFilteredIndepPreBrownian.ito_formula_contDiffOn_euclidean_predictable`
+
+## References
+
+* Tim Johnston, Sotirios Sabanis, *A Tamed Euler Scheme for SDEs with Non-Locally Integrable
+  Drift Coefficient*, arXiv:2408.08118 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,25 +161,25 @@ private lemma exists_strictMono_ae_quadVar_fin {d : ℕ} {Ω : Type*} {mΩ : Mea
   let TimePt := Unit ⊕ Q_rat
   let timeVal : TimePt → ℝ≥0
     | Sum.inl () => T
-    | Sum.inr q => ⟨q.1, q.2.1⟩
+    | Sum.inr q => ⟨q.val, q.property.1⟩
   have htimeVal_le (a : TimePt) : timeVal a ≤ T := by
-    cases a with | inl _ => exact le_rfl | inr q => exact NNReal.coe_le_coe.mp q.2.2
+    cases a with | inl _ => exact le_rfl | inr q => exact NNReal.coe_le_coe.mp q.property.2
   let Pair := {p : Fin d × Fin d // p.1 ≠ p.2}
   let Query := (Fin d × TimePt) ⊕ (Pair × Bool × TimePt)
   let pairSign (p : Pair) (b : Bool) : Fin 2 → ℝ≥0 → Ω → ℝ :=
-    if b then ![σ p.1.1, σ p.1.2] else ![σ p.1.1, fun s ω ↦ (-1 : ℝ) * σ p.1.2 s ω]
-  let pairHBM (p : Pair) := isFilteredIndepPreBrownian_pair_fin hB p.2
+    if b then ![σ p.val.1, σ p.val.2] else ![σ p.val.1, fun s ω ↦ (-1 : ℝ) * σ p.val.2 s ω]
+  let pairHBM (p : Pair) := isFilteredIndepPreBrownian_pair_fin hB p.property
   have hpair_hc (p : Pair) : ∀ k : Fin 2, ∀ᵐ ω ∂P,
-      Continuous (fun t ↦ (![B p.1.1, B p.1.2] : Fin 2 → _) k t ω)
-    | 0 => hc p.1.1 | 1 => hc p.1.2
+      Continuous (fun t ↦ (![B p.val.1, B p.val.2] : Fin 2 → _) k t ω)
+    | 0 => hc p.val.1 | 1 => hc p.val.2
   have hpair_bi (p : Pair) (b : Bool) : ∀ k : Fin 2, BrownianIntegrable ℱ P (pairSign p b k) := by
     cases b
     · intro k; fin_cases k
-      · exact hσ p.1.1
-      · exact (hσ p.1.2).const_mul (-1)
+      · exact hσ p.val.1
+      · exact (hσ p.val.2).const_mul (-1)
     · intro k; fin_cases k
-      · exact hσ p.1.1
-      · exact hσ p.1.2
+      · exact hσ p.val.1
+      · exact hσ p.val.2
   let f : Query → ℕ → Ω → ℝ
     | Sum.inl (i, a), m, ω =>
         covariationSum (fun s ↦ (hBi i).itoIntegral (σ i) s ω)
@@ -186,7 +191,7 @@ private lemma exists_strictMono_ae_quadVar_fin {d : ℕ} {Ω : Type*} {mΩ : Mea
   let lim : Query → Ω → ℝ
     | Sum.inl (i, a), ω => ∫ s in Ioc 0 (timeVal a), (σ i s ω) ^ 2 ∂nnvolume
     | Sum.inr (p, _, a), ω =>
-        ∫ s in Ioc 0 (timeVal a), ((σ p.1.1 s ω) ^ 2 + (σ p.1.2 s ω) ^ 2) ∂nnvolume
+        ∫ s in Ioc 0 (timeVal a), ((σ p.val.1 s ω) ^ 2 + (σ p.val.2 s ω) ^ 2) ∂nnvolume
   have hmesh_min (u : ℝ≥0) :
       Tendsto (fun m ↦ (partitionMesh (fun k ↦ min (grid m k) u) : ℝ)) atTop (𝓝 0) :=
     squeeze_zero (fun _ ↦ NNReal.coe_nonneg _)
@@ -198,7 +203,7 @@ private lemma exists_strictMono_ae_quadVar_fin {d : ℕ} {Ω : Type*} {mΩ : Mea
         (hBi i).tendstoInMeasure_covariationSum_itoIntegral (hc i) (hσ i)
           (fun m ↦ isGridPartition_min (htimeVal_le a) (hgrid m)) (hmesh_min (timeVal a))
     · have hQ_eq : multiItoQuadVar (pairSign p b) (timeVal a) =ᵐ[P] lim (Sum.inr (p, b, a)) := by
-        filter_upwards [hsq p.1.1, hsq p.1.2] with ω h1 h2
+        filter_upwards [hsq p.val.1, hsq p.val.2] with ω h1 h2
         rw [multiItoQuadVar_apply, Fin.sum_univ_two]
         dsimp only [lim]
         cases b
@@ -227,7 +232,7 @@ private lemma exists_strictMono_ae_quadVar_fin {d : ℕ} {Ω : Type*} {mΩ : Mea
     ae_all_iff.mpr hsq,
     ae_all_iff.mpr fun p : Pair ↦ ae_all_iff.mpr fun b : Bool ↦
       (pairHBM p).ae_continuous_indepMultiIto (hpair_hc p) (hpair_bi p b),
-    ae_all_iff.mpr fun p : Pair ↦ hM_minus p.1.1 p.1.2 p.2, hae]
+    ae_all_iff.mpr fun p : Pair ↦ hM_minus p.val.1 p.val.2 p.property, hae]
     with ω hcM hsqω hcPair hmin hω
   refine ⟨fun i S ↦ hsqω i S, fun i j S ↦ (hsqω i S).add (hsqω j S), fun i ↦ ?_,
     fun i j hij ↦ ⟨?_, ?_⟩⟩
@@ -996,7 +1001,7 @@ theorem exists_not_forall_mem_open_euclidean_of_contDiffOn :
       (measurable_gluedWienerProcess u).comp (measurable_pi_apply i)).stronglyMeasurable
   let ℱ := Filtration.natural (fun u ω (i : Fin 1) ↦ B i u ω) hmeas
   let hB : IsFilteredIndepPreBrownian ℱ B P :=
-    (isIndepPreBrownian_piGluedWienerProcess (Fin 1)).isFilteredIndepPreBrownian_natural hmeas
+    (isPreBrownianVector_piGluedWienerProcess (Fin 1)).isFilteredIndepPreBrownian_natural hmeas
   let U : Set (EuclideanSpace ℝ (Fin 1)) := {x | 0 < x 0}
   let F : EuclideanSpace ℝ (Fin 1) → ℝ := fun x ↦ (x 0)⁻¹
   let X (t : ℝ≥0) (ω : Ω) : EuclideanSpace ℝ (Fin 1) :=

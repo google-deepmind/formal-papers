@@ -48,6 +48,12 @@ norms on finite-dimensional Hausdorff real TVSs without `[NormedAddCommGroup]`):
   `Seminorm.not_isEssentiallyStrictlyConvex_normSeminorm_finTwo`,
   `Metric.chebyshevCenters_equilateralTriangleEuclideanFinTwo`,
   `Metric.not_subsingleton_chebyshevCenters_equilateralTriangleFinTwo`.
+
+## References
+
+* Amir Shakouri, Henk J. van Waarde, M. Kanat Camlibel, *Chebyshev centers and radii for sets
+  induced by quadratic matrix inequalities*, arXiv:2403.05315 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

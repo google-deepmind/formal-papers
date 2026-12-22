@@ -10,9 +10,11 @@ public import PaperLib.Analysis.OperatorAlgebraClassification.StateStandardForm
 public import PaperLib.Analysis.OperatorAlgebraClassification.TracialAFD
 public import PaperLib.Analysis.OperatorAlgebraClassification.TypeIIISplit
 
+import Mathlib.Analysis.CStarAlgebra.Matrix
 import PaperLib.Analysis.OperatorAlgebraClassification.NuclearIntertwining.Nuclear
 import PaperLib.Analysis.OperatorAlgebraClassification.TracialSlice
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Completely Positive Approximation Properties for von Neumann Algebras
@@ -31,7 +33,7 @@ properties:
   satisfies `HasStrongCPAP`.
 -/
 
-@[expose] public section
+public section
 
 open scoped CStarAlgebra ComplexOrder ENNReal InnerProductSpace Matrix Topology
 open Filter Metric TauCeti TopologicalSpace
@@ -44,7 +46,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 /-- Point-ultraweak unital contractive completely positive matrix approximation property
 (Effros–Lance semidiscreteness). -/
-def HasUltraweakCPAP (M : VonNeumannAlgebra H) : Prop :=
+@[expose] def HasUltraweakCPAP (M : VonNeumannAlgebra H) : Prop :=
   ∀ (F : Finset M) (G : Finset (Hlp H × Hlp H)) {ε : ℝ}, 0 < ε →
     ∃ (n : ℕ) (φ : M →CP CStarMatrix (Fin n) (Fin n) ℂ)
       (ψ : CStarMatrix (Fin n) (Fin n) ℂ →CP M), φ.IsContractive ∧ ψ.IsContractive ∧
@@ -53,7 +55,7 @@ def HasUltraweakCPAP (M : VonNeumannAlgebra H) : Prop :=
           ((ψ (φ x) : H →L[ℂ] H) - (x : H →L[ℂ] H)) p.1⟫_ℂ‖ < ε
 
 /-- Point-SOT unital contractive completely positive matrix approximation property. -/
-def HasStrongCPAP (M : VonNeumannAlgebra H) : Prop :=
+@[expose] def HasStrongCPAP (M : VonNeumannAlgebra H) : Prop :=
   ∀ (F : Finset M) (V : Finset H) {ε : ℝ}, 0 < ε →
     ∃ (n : ℕ) (φ : M →CP CStarMatrix (Fin n) (Fin n) ℂ)
       (ψ : CStarMatrix (Fin n) (Fin n) ℂ →CP M), φ.IsContractive ∧ ψ.IsContractive ∧
@@ -62,26 +64,8 @@ def HasStrongCPAP (M : VonNeumannAlgebra H) : Prop :=
 
 omit [CompleteSpace H] in
 lemma norm_ampliation_nat_le (T : H →L[ℂ] H) :
-    ‖lp.ampliation ℕ 2 T‖ ≤ ‖T‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg T) fun u ↦ ?_
-  have hsum_u : HasSum (fun i : ℕ ↦ ‖u i‖ ^ 2) (‖u‖ ^ 2) := by
-    simpa using lp.hasSum_norm (p := 2) (by norm_num) u
-  have hsum_Tu :
-      HasSum (fun i : ℕ ↦ ‖T (u i)‖ ^ 2) (‖lp.ampliation ℕ 2 T u‖ ^ 2) := by
-    simpa [lp.ampliation_apply_apply] using
-      lp.hasSum_norm (p := 2) (by norm_num) (lp.ampliation ℕ 2 T u)
-  have hle : ∀ i : ℕ, ‖T (u i)‖ ^ 2 ≤ ‖T‖ ^ 2 * ‖u i‖ ^ 2 := fun i ↦ by
-    have h1 := T.le_opNorm (u i)
-    have h2 : 0 ≤ ‖T‖ * ‖u i‖ := mul_nonneg (norm_nonneg T) (norm_nonneg (u i))
-    nlinarith [sq_le_sq₀ (norm_nonneg (T (u i))) h2 |>.mpr h1]
-  have hsq : ‖lp.ampliation ℕ 2 T u‖ ^ 2 ≤ (‖T‖ * ‖u‖) ^ 2 := by
-    calc ‖lp.ampliation ℕ 2 T u‖ ^ 2 = ∑' i : ℕ, ‖T (u i)‖ ^ 2 := hsum_Tu.tsum_eq.symm
-      _ ≤ ∑' i : ℕ, ‖T‖ ^ 2 * ‖u i‖ ^ 2 :=
-          hsum_Tu.summable.tsum_le_tsum hle (hsum_u.summable.mul_left _)
-      _ = ‖T‖ ^ 2 * ∑' i : ℕ, ‖u i‖ ^ 2 := tsum_mul_left
-      _ = (‖T‖ * ‖u‖) ^ 2 := by rw [hsum_u.tsum_eq, mul_pow]
-  have hnn : 0 ≤ ‖T‖ * ‖u‖ := mul_nonneg (norm_nonneg T) (norm_nonneg u)
-  nlinarith [norm_nonneg (lp.ampliation ℕ 2 T u), hnn]
+    ‖lp.ampliation ℕ 2 T‖ ≤ ‖T‖ :=
+  lp.norm_ampliation_le T
 
 omit [CompleteSpace H] in
 private lemma inner_ampliation_trunc (T : H →L[ℂ] H) (u v : Hlp H) (R : ℕ) :
@@ -157,7 +141,7 @@ theorem HasStrongCPAP.hasUltraweakCPAP {M : VonNeumannAlgebra H} (hM : M.HasStro
       (p.2 - ∑ i ∈ Finset.range R, lpIncl i (p.2 i)) (lp.ampliation ℕ 2 T p.1)
     have h2 : ‖lp.ampliation ℕ 2 T p.1‖ ≤ (2 * C) * ‖p.1‖ :=
       ((lp.ampliation ℕ 2 T).le_opNorm p.1).trans
-        (mul_le_mul_of_nonneg_right ((norm_ampliation_nat_le T).trans hT_norm) (norm_nonneg p.1))
+        (mul_le_mul_of_nonneg_right ((lp.norm_ampliation_le T).trans hT_norm) (norm_nonneg p.1))
     have h3 :
         ‖p.2 - ∑ i ∈ Finset.range R, lpIncl i (p.2 i)‖ * ‖lp.ampliation ℕ 2 T p.1‖ ≤
         ‖p.2 - ∑ i ∈ Finset.range R, lpIncl i (p.2 i)‖ * (2 * C) * ‖p.1‖ := by
@@ -199,53 +183,6 @@ theorem HasStrongCPAP.hasUltraweakCPAP {M : VonNeumannAlgebra H} (hM : M.HasStro
   rw [inner_ampliation_trunc T p.1 p.2 R]
   exact (norm_add_le _ _).trans_lt (by linarith)
 
-/-- Canonical $*$-isomorphism between `CStarMatrix (Fin n) (Fin n) ℂ` and `End(ℂ^n)`. -/
-private noncomputable def cstarMatrixEquivEuclideanCLM (n : ℕ) :
-    CStarMatrix (Fin n) (Fin n) ℂ ≃⋆ₐ[ℂ]
-      (EuclideanSpace ℂ (Fin n) →L[ℂ] EuclideanSpace ℂ (Fin n)) where
-  toFun A := (Matrix.toEuclideanLin (CStarMatrix.ofMatrix.symm A)).toContinuousLinearMap
-  invFun T := CStarMatrix.ofMatrix (Matrix.toEuclideanLin.symm T.toLinearMap)
-  left_inv A := by
-    change CStarMatrix.ofMatrix (Matrix.toEuclideanLin.symm
-      (Matrix.toEuclideanLin (CStarMatrix.ofMatrix.symm A))) = A
-    simp
-  right_inv T := ContinuousLinearMap.ext fun _ ↦ by
-    simp [LinearMap.toContinuousLinearMap]
-  map_mul' A B := by
-    have hmul : CStarMatrix.ofMatrix.symm (A * B) =
-        CStarMatrix.ofMatrix.symm A * CStarMatrix.ofMatrix.symm B := by
-      ext i j; rfl
-    apply ContinuousLinearMap.coe_injective
-    change Matrix.toEuclideanLin (CStarMatrix.ofMatrix.symm (A * B)) =
-      (Matrix.toEuclideanLin (CStarMatrix.ofMatrix.symm A)).comp
-        (Matrix.toEuclideanLin (CStarMatrix.ofMatrix.symm B))
-    rw [hmul, Matrix.toLpLin_mul_same]
-  map_add' A B := by
-    have hadd : CStarMatrix.ofMatrix.symm (A + B) =
-        CStarMatrix.ofMatrix.symm A + CStarMatrix.ofMatrix.symm B := by
-      ext i j; rfl
-    apply ContinuousLinearMap.coe_injective
-    change Matrix.toEuclideanLin (CStarMatrix.ofMatrix.symm (A + B)) = _
-    rw [hadd, map_add]; rfl
-  map_smul' c A := by
-    have hsmul : CStarMatrix.ofMatrix.symm (c • A) = c • CStarMatrix.ofMatrix.symm A := by
-      ext i j; rfl
-    apply ContinuousLinearMap.coe_injective
-    change Matrix.toEuclideanLin (CStarMatrix.ofMatrix.symm (c • A)) = _
-    rw [hsmul, map_smul]; rfl
-  map_star' A := by
-    have hstar : CStarMatrix.ofMatrix.symm (star A) =
-        (CStarMatrix.ofMatrix.symm A)ᴴ := by
-      ext i j; rfl
-    apply ContinuousLinearMap.coe_injective
-    change (Matrix.toEuclideanLin (CStarMatrix.ofMatrix.symm (star A)) :
-        EuclideanSpace ℂ (Fin n) →ₗ[ℂ] EuclideanSpace ℂ (Fin n)) =
-      (star ((Matrix.toEuclideanLin (CStarMatrix.ofMatrix.symm A)).toContinuousLinearMap) :
-        EuclideanSpace ℂ (Fin n) →L[ℂ] EuclideanSpace ℂ (Fin n)).toLinearMap
-    rw [hstar, Matrix.toEuclideanLin_conjTranspose_eq_adjoint,
-      ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.adjoint_toLinearMap]
-    rfl
-
 end CPAPDefinitions
 
 section CPAPIdx
@@ -256,7 +193,7 @@ private def cpapIdx (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
 private instance instPreorderCpapIdx {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     [CompleteSpace H] (M : VonNeumannAlgebra H) : Preorder (cpapIdx H M) where
-  le a b := a.1 ⊆ b.1 ∧ a.2.1 ⊆ b.2.1 ∧ b.2.2.1 ≤ a.2.2.1
+  le a b := a.1 ⊆ b.1 ∧ a.2.1 ⊆ b.2.1 ∧ b.2.2.val ≤ a.2.2.val
   le_refl _ := ⟨Finset.Subset.rfl, Finset.Subset.rfl, le_rfl⟩
   le_trans _ _ _ h1 h2 := ⟨h1.1.trans h2.1, h1.2.1.trans h2.2.1, h2.2.2.trans h1.2.2⟩
 
@@ -265,7 +202,7 @@ private instance instIsDirectedCpapIdx {H : Type*} [NormedAddCommGroup H] [Inner
   directed a b := by
     classical
     refine ⟨⟨a.1 ∪ b.1, a.2.1 ∪ b.2.1,
-      ⟨min a.2.2.1 b.2.2.1, lt_min a.2.2.2 b.2.2.2⟩⟩,
+      ⟨min a.2.2.val b.2.2.val, lt_min a.2.2.property b.2.2.property⟩⟩,
       ⟨Finset.subset_union_left, Finset.subset_union_left, min_le_left _ _⟩,
       ⟨Finset.subset_union_right, Finset.subset_union_right, min_le_right _ _⟩⟩
 
@@ -286,18 +223,22 @@ theorem HasUltraweakCPAP.isInjective {M : VonNeumannAlgebra H} (hM : M.HasUltraw
   have hex : ∀ a : cpapIdx H M, ∃ Φa : (H →L[ℂ] H) →CP (H →L[ℂ] H),
       (∀ T, Φa T ∈ M) ∧ (∀ T, ‖Φa T‖ ≤ ‖T‖) ∧
       ∀ x ∈ a.1, ∀ ξ ∈ a.2.1, ∀ η ∈ a.2.1,
-        ‖⟪ξ, (Φa x.1 - x.1) η⟫_ℂ‖ < a.2.2.1 := fun a ↦ by
+        ‖⟪ξ, (Φa x.val - x.val) η⟫_ℂ‖ < a.2.2.val := fun a ↦ by
     let G : Finset (Hlp H × Hlp H) :=
       (a.2.1 ×ˢ a.2.1).image fun p ↦ (lpIncl 0 p.2, lpIncl 0 p.1)
-    obtain ⟨n, φ, ψ, _, hψc, hφ1, _, happrox⟩ := hM a.1 G a.2.2.2
-    let e := cstarMatrixEquivEuclideanCLM n
+    obtain ⟨n, φ, ψ, _, hψc, hφ1, _, happrox⟩ := hM a.1 G a.2.2.property
+    let e : CStarMatrix (Fin n) (Fin n) ℂ ≃⋆ₐ[ℂ]
+        (EuclideanSpace ℂ (Fin n) →L[ℂ] EuclideanSpace ℂ (Fin n)) :=
+      (CStarMatrix.ofMatrixStarAlgEquiv (n := Fin n) (A := ℂ)).symm.trans Matrix.toEuclideanCLM
     let φE : M →CP (EuclideanSpace ℂ (Fin n) →L[ℂ] EuclideanSpace ℂ (Fin n)) :=
-      (CompletelyPositiveMap.ofNonUnitalStarAlgHom e.toNonUnitalStarAlgHom).comp φ
+      PaperLib.Analysis.OperatorAlgebraClassification.comp
+        (CompletelyPositiveMap.ofNonUnitalStarAlgHom e.toNonUnitalStarAlgHom) φ
     obtain ⟨φ_extE, hφ_extE⟩ :=
       PaperLib.CStarAlgebra.arveson_extension_euclideanSpace
         (ι := M.toStarSubalgebra.subtype) Subtype.val_injective φE
     let φ_ext : (H →L[ℂ] H) →CP CStarMatrix (Fin n) (Fin n) ℂ :=
-      (CompletelyPositiveMap.ofNonUnitalStarAlgHom e.symm.toNonUnitalStarAlgHom).comp φ_extE
+      PaperLib.Analysis.OperatorAlgebraClassification.comp
+        (CompletelyPositiveMap.ofNonUnitalStarAlgHom e.symm.toNonUnitalStarAlgHom) φ_extE
     have hφ_ext_1 : φ_ext 1 = 1 := by
       change e.symm (φ_extE (M.toStarSubalgebra.subtype 1)) = 1
       rw [hφ_extE 1]
@@ -319,11 +260,16 @@ theorem HasUltraweakCPAP.isInjective {M : VonNeumannAlgebra H} (hM : M.HasUltraw
         exact norm_one.le
     let inclM : M →CP (H →L[ℂ] H) :=
       CompletelyPositiveMap.ofNonUnitalStarAlgHom M.toStarSubalgebra.subtype.toNonUnitalStarAlgHom
-    let Φa : (H →L[ℂ] H) →CP (H →L[ℂ] H) := inclM.comp (ψ.comp φ_ext)
-    refine ⟨Φa, fun T ↦ (ψ (φ_ext T)).2, fun T ↦ ?_, fun x hx ξ hξ η hη ↦ ?_⟩
+    let
+      Φa :
+      (H →L[ℂ]
+      H) →CP
+      (H →L[ℂ] H) := PaperLib.Analysis.OperatorAlgebraClassification.comp inclM
+        (PaperLib.Analysis.OperatorAlgebraClassification.comp ψ φ_ext)
+    refine ⟨Φa, fun T ↦ (ψ (φ_ext T)).property, fun T ↦ ?_, fun x hx ξ hξ η hη ↦ ?_⟩
     · change ‖(ψ (φ_ext T) : H →L[ℂ] H)‖ ≤ ‖T‖
       exact (hψc (φ_ext T)).trans (hφ_ext_c T)
-    · have hΦx : Φa x.1 = (ψ (φ x) : H →L[ℂ] H) := by
+    · have hΦx : Φa x.val = (ψ (φ x) : H →L[ℂ] H) := by
         change (ψ (e.symm (φ_extE (M.toStarSubalgebra.subtype x))) : H →L[ℂ] H) = _
         rw [hφ_extE x]
         change (ψ (e.symm (e (φ x))) : H →L[ℂ] H) = _
@@ -331,7 +277,7 @@ theorem HasUltraweakCPAP.isInjective {M : VonNeumannAlgebra H} (hM : M.HasUltraw
       have hpG : (lpIncl 0 η, lpIncl 0 ξ) ∈ G :=
         Finset.mem_image.mpr ⟨(ξ, η), Finset.mem_product.mpr ⟨hξ, hη⟩, rfl⟩
       have hbd := happrox x hx (lpIncl 0 η, lpIncl 0 ξ) hpG
-      have heq : ⟪ξ, (Φa x.1 - x.1) η⟫_ℂ =
+      have heq : ⟪ξ, (Φa x.val - x.val) η⟫_ℂ =
           ⟪lpIncl 0 ξ, lp.ampliation ℕ 2 ((ψ (φ x) : H →L[ℂ] H) - (x : H →L[ℂ] H))
             (lpIncl 0 η)⟫_ℂ := by
         rw [hΦx, inner_lpIncl_left, lp.ampliation_apply_apply, lpIncl_apply, lp.single_apply,
@@ -370,29 +316,6 @@ private lemma smul_nonneg_of_nonneg_cstar {A : Type*} [NonUnitalCStarAlgebra A]
   rw [heq]
   exact star_mul_self_nonneg _
 
-private noncomputable def cpMix {A B : Type*}
-    [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-    [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-    (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (φ₁ φ₂ : A →CP B) : A →CP B where
-  toLinearMap := (a : ℂ) • φ₁.toLinearMap + (b : ℂ) • φ₂.toLinearMap
-  map_cstarMatrix_nonneg' k M hM := by
-    rw [CStarMatrix.nonneg_iff_forall_sum_nonneg]
-    intro v
-    have h1 := CStarMatrix.nonneg_iff_forall_sum_nonneg.mp
-      (φ₁.map_cstarMatrix_nonneg' k M hM) v
-    have h2 := CStarMatrix.nonneg_iff_forall_sum_nonneg.mp
-      (φ₂.map_cstarMatrix_nonneg' k M hM) v
-    have hsplit : (∑ i : Fin k, ∑ j : Fin k,
-        star (v i) * ((a : ℂ) • φ₁ (M i j) + (b : ℂ) • φ₂ (M i j)) * v j) =
-        (a : ℂ) • (∑ i : Fin k, ∑ j : Fin k, star (v i) * φ₁ (M i j) * v j) +
-        (b : ℂ) • (∑ i : Fin k, ∑ j : Fin k, star (v i) * φ₂ (M i j) * v j) := by
-      simp_rw [mul_add, add_mul, Finset.sum_add_distrib, mul_smul_comm, smul_mul_assoc,
-        ← Finset.smul_sum]
-    change 0 ≤ ∑ i : Fin k, ∑ j : Fin k,
-      star (v i) * ((a : ℂ) • φ₁ (M i j) + (b : ℂ) • φ₂ (M i j)) * v j
-    rw [hsplit]
-    exact add_nonneg (smul_nonneg_of_nonneg_cstar ha h1) (smul_nonneg_of_nonneg_cstar hb h2)
-
 private lemma convex_proj_ineq {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     [CompleteSpace E] {C : Set E} (hC_ne : C.Nonempty) (hC_conv : Convex ℝ C)
     {x₀ : E} (hx₀ : x₀ ∉ closure C) :
@@ -415,7 +338,7 @@ private lemma convex_proj_ineq {E : Type*} [NormedAddCommGroup E] [InnerProductS
     have hmin_t : ‖x₀ - c₀‖ ^ 2 ≤ ‖(x₀ - c₀) - t • (c - c₀)‖ ^ 2 := by
       have hle : ‖x₀ - c₀‖ ≤ ‖x₀ - ((1 - t) • c₀ + t • c)‖ := by
         rw [hc₀_min]
-        exact ciInf_le (f := fun z : closure C ↦ ‖x₀ - z.1‖)
+        exact ciInf_le (f := fun z : closure C ↦ ‖x₀ - z.val‖)
           ⟨0, Set.forall_mem_range.mpr fun _ ↦ norm_nonneg _⟩
           ⟨(1 - t) • c₀ + t • c, hct_mem⟩
       have hsub : x₀ - ((1 - t) • c₀ + t • c) = (x₀ - c₀) - t • (c - c₀) := by
@@ -459,10 +382,10 @@ theorem HasUltraweakCPAP.hasStrongCPAP {M : VonNeumannAlgebra H} (hM : M.HasUltr
   let C : Set E := {c : E | ∃ (n : ℕ) (φ : M →CP CStarMatrix (Fin n) (Fin n) ℂ)
       (ψ : CStarMatrix (Fin n) (Fin n) ℂ →CP M),
       φ.IsContractive ∧ ψ.IsContractive ∧ φ 1 = 1 ∧ ψ 1 = 1 ∧
-      ∀ p : F × V, c p = (ψ (φ p.1)).1 p.2}
+      ∀ p : F × V, c p = (ψ (φ p.1)).val p.2}
   have hC_ne : C.Nonempty := by
     obtain ⟨n, φ, ψ, hφc, hψc, hφ1, hψ1, _⟩ := hM ∅ ∅ one_pos
-    exact ⟨WithLp.toLp 2 (fun p : F × V ↦ (ψ (φ p.1)).1 p.2),
+    exact ⟨WithLp.toLp 2 (fun p : F × V ↦ (ψ (φ p.1)).val p.2),
       n, φ, ψ, hφc, hψc, hφ1, hψ1, fun _ ↦ rfl⟩
   have hC_conv : Convex ℝ C := by
     rintro c₁ ⟨n₁, φ₁, ψ₁, hφ₁c, hψ₁c, hφ₁1, hψ₁1, hc₁⟩
@@ -472,10 +395,19 @@ theorem HasUltraweakCPAP.hasStrongCPAP {M : VonNeumannAlgebra H} (hM : M.HasUltr
           CStarMatrix (Fin (n₁ + n₂)) (Fin (n₁ + n₂)) ℂ :=
       CompletelyPositiveMap.ofNonUnitalStarAlgHom (CStarMatrix.blockDiagStarAlgHom n₁ n₂)
     let φ : M →CP CStarMatrix (Fin (n₁ + n₂)) (Fin (n₁ + n₂)) ℂ :=
-      incl.comp (φ₁.prod φ₂)
+      _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp incl (φ₁.prod φ₂)
+    let ψL := _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp ψ₁
+      (CStarMatrix.compressLeftCP n₁ n₂)
+    let ψR := _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp ψ₂
+      (CStarMatrix.compressRightCP n₁ n₂)
     let ψ : CStarMatrix (Fin (n₁ + n₂)) (Fin (n₁ + n₂)) ℂ →CP M :=
-      cpMix a b ha hb (ψ₁.comp (CStarMatrix.compressLeftCP n₁ n₂))
-        (ψ₂.comp (CStarMatrix.compressRightCP n₁ n₂))
+      { toLinearMap := (a : ℂ) • ψL.toLinearMap + (b : ℂ) • ψR.toLinearMap
+        map_cstarMatrix_nonneg' := fun k X hX ↦ by
+          change 0 ≤ X.map ((a : ℂ) • ψL.toLinearMap + (b : ℂ) • ψR.toLinearMap)
+          rw [CStarMatrix.map_add_linearMap, CStarMatrix.map_smul_linearMap,
+            CStarMatrix.map_smul_linearMap]
+          exact add_nonneg (smul_nonneg_of_nonneg_cstar ha (ψL.map_cstarMatrix_nonneg X hX))
+            (smul_nonneg_of_nonneg_cstar hb (ψR.map_cstarMatrix_nonneg X hX)) }
     have hφ_c : φ.IsContractive :=
       (CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _).comp (hφ₁c.prod hφ₂c)
     have hφ_1 : φ 1 = 1 := by
@@ -518,12 +450,12 @@ theorem HasUltraweakCPAP.hasStrongCPAP {M : VonNeumannAlgebra H} (hM : M.HasUltr
       change (a : ℂ) • ψ₁ (CStarMatrix.compressLeftCP n₁ n₂ (φ p.1)) +
         (b : ℂ) • ψ₂ (CStarMatrix.compressRightCP n₁ n₂ (φ p.1)) = _
       rw [hL, hR]
-    change a • c₁.ofLp p + b • c₂.ofLp p = (ψ (φ p.1)).1 p.2
+    change a • c₁.ofLp p + b • c₂.ofLp p = (ψ (φ p.1)).val p.2
     rw [hmix, hc₁ p, hc₂ p]
-    change a • (ψ₁ (φ₁ p.1)).1 p.2 + b • (ψ₂ (φ₂ p.1)).1 p.2 =
-      ((a : ℂ) • (ψ₁ (φ₁ p.1)).1 + (b : ℂ) • (ψ₂ (φ₂ p.1)).1) p.2
+    change a • (ψ₁ (φ₁ p.1)).val p.2 + b • (ψ₂ (φ₂ p.1)).val p.2 =
+      ((a : ℂ) • (ψ₁ (φ₁ p.1)).val + (b : ℂ) • (ψ₂ (φ₂ p.1)).val) p.2
     simp
-  let x₀ : E := WithLp.toLp 2 (fun p : F × V ↦ p.1.1.1 p.2.1)
+  let x₀ : E := WithLp.toLp 2 (fun p : F × V ↦ p.1.val.val p.2.val)
   have hx₀_mem : x₀ ∈ closure C := by
     by_contra hx₀_nmem
     obtain ⟨w, hw_pos, hproj_le⟩ := convex_proj_ineq hC_ne hC_conv hx₀_nmem
@@ -531,9 +463,9 @@ theorem HasUltraweakCPAP.hasStrongCPAP {M : VonNeumannAlgebra H} (hM : M.HasUltr
     let ε : ℝ := ‖w‖ ^ 2 / (2 * ((Np : ℝ) + 1))
     have hε : 0 < ε := by positivity
     let G : Finset (Hlp H × Hlp H) :=
-      (Finset.univ : Finset (F × V)).image fun p ↦ (lpIncl 0 p.2.1, lpIncl 0 (w p))
+      (Finset.univ : Finset (F × V)).image fun p ↦ (lpIncl 0 p.2.val, lpIncl 0 (w p))
     obtain ⟨n, φ, ψ, hφc, hψc, hφ1, hψ1, happrox⟩ := hM F G hε
-    let c : E := WithLp.toLp 2 (fun p : F × V ↦ (ψ (φ p.1.1)).1 p.2.1)
+    let c : E := WithLp.toLp 2 (fun p : F × V ↦ (ψ (φ p.1.val)).val p.2.val)
     have hc_mem : c ∈ C := ⟨n, φ, ψ, hφc, hψc, hφ1, hψ1, fun _ ↦ rfl⟩
     have hlt_sum : (⟪w, x₀ - c⟫_ℂ).re < ‖w‖ ^ 2 := by
       have hinner_eq : ⟪w, x₀ - c⟫_ℂ =
@@ -542,11 +474,11 @@ theorem HasUltraweakCPAP.hasStrongCPAP {M : VonNeumannAlgebra H} (hM : M.HasUltr
       rw [hinner_eq, Complex.re_sum]
       have hterm : ∀ p ∈ (Finset.univ : Finset (F × V)),
           (⟪w.ofLp p, x₀.ofLp p - c.ofLp p⟫_ℂ).re ≤ ε := fun p _ ↦ by
-        have hpG : (lpIncl 0 p.2.1, lpIncl 0 (w p)) ∈ G :=
+        have hpG : (lpIncl 0 p.2.val, lpIncl 0 (w p)) ∈ G :=
           Finset.mem_image.mpr ⟨p, Finset.mem_univ p, rfl⟩
-        have hbd := happrox p.1.1 p.1.2 (lpIncl 0 p.2.1, lpIncl 0 (w p)) hpG
+        have hbd := happrox p.1.val p.1.property (lpIncl 0 p.2.val, lpIncl 0 (w p)) hpG
         have heq : ⟪lpIncl 0 (w p), lp.ampliation ℕ 2
-            ((ψ (φ p.1.1) : H →L[ℂ] H) - (p.1.1 : H →L[ℂ] H)) (lpIncl 0 p.2.1)⟫_ℂ =
+            ((ψ (φ p.1.val) : H →L[ℂ] H) - (p.1.val : H →L[ℂ] H)) (lpIncl 0 p.2.val)⟫_ℂ =
             -(⟪w.ofLp p, x₀.ofLp p - c.ofLp p⟫_ℂ) := by
           rw [inner_lpIncl_left, lp.ampliation_apply_apply, lpIncl_apply, lp.single_apply,
             Pi.single_eq_same, sub_apply, inner_sub_right, ← neg_sub, inner_sub_right]
@@ -566,10 +498,10 @@ theorem HasUltraweakCPAP.hasStrongCPAP {M : VonNeumannAlgebra H} (hM : M.HasUltr
     Metric.mem_closure_iff.mp hx₀_mem δ hδ
   refine ⟨n, φ, ψ, hφc, hψc, hφ1, hψ1, fun x hx v hv ↦ ?_⟩
   let p : F × V := (⟨x, hx⟩, ⟨v, hv⟩)
-  have hcomp : ‖(ψ (φ x) - x : M).1 v‖ ≤ ‖c - x₀‖ := by
+  have hcomp : ‖(ψ (φ x) - x : M).val v‖ ≤ ‖c - x₀‖ := by
     have hnorm := PiLp.norm_apply_le (c - x₀) p
-    have heq : (c - x₀).ofLp p = (ψ (φ x) - x : M).1 v := by
-      change c.ofLp p - x₀.ofLp p = (ψ (φ x)).1 v - x.1 v
+    have heq : (c - x₀).ofLp p = (ψ (φ x) - x : M).val v := by
+      change c.ofLp p - x₀.ofLp p = (ψ (φ x)).val v - x.val v
       rw [hc p]
     rwa [← heq]
   exact hcomp.trans_lt (by rw [norm_sub_rev, ← dist_eq_norm]; exact hc_dist)
@@ -577,14 +509,14 @@ theorem HasUltraweakCPAP.hasStrongCPAP {M : VonNeumannAlgebra H} (hM : M.HasUltr
 private def sotIdx (H₁ : Type*) := Finset H₁ × {ε : ℝ // 0 < ε}
 
 private instance instPreorderSotIdx (H₁ : Type*) : Preorder (sotIdx H₁) where
-  le a b := a.1 ⊆ b.1 ∧ b.2.1 ≤ a.2.1
+  le a b := a.1 ⊆ b.1 ∧ b.2.val ≤ a.2.val
   le_refl _ := ⟨Finset.Subset.rfl, le_rfl⟩
   le_trans _ _ _ h1 h2 := ⟨h1.1.trans h2.1, h2.2.trans h1.2⟩
 
 private instance instIsDirectedSotIdx (H₁ : Type*) : IsDirectedOrder (sotIdx H₁) where
   directed a b := by
     classical
-    refine ⟨(a.1 ∪ b.1, ⟨min a.2.1 b.2.1, lt_min a.2.2 b.2.2⟩),
+    refine ⟨(a.1 ∪ b.1, ⟨min a.2.val b.2.val, lt_min a.2.property b.2.property⟩),
       ⟨Finset.subset_union_left, min_le_left _ _⟩,
       ⟨Finset.subset_union_right, min_le_right _ _⟩⟩
 
@@ -606,16 +538,16 @@ theorem HasStrongCPAP.of_starAlgEquiv {H₁ H₂ : Type*}
       ∃ (n : ℕ) (φ : M₁ →CP CStarMatrix (Fin n) (Fin n) ℂ)
         (ψ : CStarMatrix (Fin n) (Fin n) ℂ →CP M₁),
         φ.IsContractive ∧ ψ.IsContractive ∧ φ 1 = 1 ∧ ψ 1 = 1 ∧
-        ∀ x ∈ F₁, ∀ v ∈ a.1, ‖(ψ (φ x) - x : M₁).1 v‖ < a.2.1 :=
-    fun a ↦ hM₁ F₁ a.1 a.2.2
+        ∀ x ∈ F₁, ∀ v ∈ a.1, ‖(ψ (φ x) - x : M₁).val v‖ < a.2.val :=
+    fun a ↦ hM₁ F₁ a.1 a.2.property
   choose n φ₁ ψ₁ hφ₁c hψ₁c hφ₁1 hψ₁1 happrox₁ using hex
   have htend : ∀ x ∈ F₁, ∀ v ∈ V₂,
       Tendsto (fun a : sotIdx H₁ ↦ (θ (ψ₁ a (φ₁ a x) - x) : H₂ →L[ℂ] H₂) v)
         atTop (𝓝 0) := by
     intro x hx v _
-    refine starAlgEquiv_sot_tendsto_zero θ (B := 2 * ‖x.1‖) ?_ ?_ v
+    refine starAlgEquiv_sot_tendsto_zero θ (B := 2 * ‖x.val‖) ?_ ?_ v
     · refine Eventually.of_forall fun a ↦ ?_
-      have h1 : ‖(ψ₁ a (φ₁ a x) : H₁ →L[ℂ] H₁)‖ ≤ ‖x.1‖ :=
+      have h1 : ‖(ψ₁ a (φ₁ a x) : H₁ →L[ℂ] H₁)‖ ≤ ‖x.val‖ :=
         (hψ₁c a (φ₁ a x)).trans (hφ₁c a x)
       exact (norm_sub_le _ _).trans (by linarith)
     · intro u
@@ -647,9 +579,11 @@ theorem HasStrongCPAP.of_starAlgEquiv {H₁ H₂ : Type*}
         · exact hsa p hp'
   obtain ⟨a, ha⟩ := (hev_sub (F₁ ×ˢ V₂) fun _ h ↦ h).exists
   let φ : M₂ →CP CStarMatrix (Fin (n a)) (Fin (n a)) ℂ :=
-    (φ₁ a).comp (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.symm.toNonUnitalStarAlgHom)
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (φ₁ a)
+      (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.symm.toNonUnitalStarAlgHom)
   let ψ : CStarMatrix (Fin (n a)) (Fin (n a)) ℂ →CP M₂ :=
-    (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.toNonUnitalStarAlgHom).comp (ψ₁ a)
+    PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.toNonUnitalStarAlgHom) (ψ₁ a)
   refine ⟨n a, φ, ψ,
     (hφ₁c a).comp (CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _),
     (CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _).comp (hψ₁c a), ?_, ?_,
@@ -660,9 +594,9 @@ theorem HasStrongCPAP.of_starAlgEquiv {H₁ H₂ : Type*}
     rw [hψ₁1 a, map_one]
   · have hy1 : θ.symm y ∈ F₁ := Finset.mem_image.mpr ⟨y, hy, rfl⟩
     have hbd := ha (θ.symm y, v) (Finset.mem_product.mpr ⟨hy1, hv⟩)
-    have heq : (ψ (φ y) - y : M₂).1 =
+    have heq : (ψ (φ y) - y : M₂).val =
         (θ (ψ₁ a (φ₁ a (θ.symm y)) - θ.symm y) : H₂ →L[ℂ] H₂) := by
-      change (θ (ψ₁ a (φ₁ a (θ.symm y))) - y : M₂).1 = _
+      change (θ (ψ₁ a (φ₁ a (θ.symm y))) - y : M₂).val = _
       rw [map_sub θ, θ.apply_symm_apply]
     change ‖((ψ (φ y) - y : M₂) : H₂ →L[ℂ] H₂) v‖ < δ
     rw [heq]
@@ -749,7 +683,7 @@ private noncomputable def abelianCPMapPhi (M : VonNeumannAlgebra H) {n : ℕ}
     (u : Fin n → H) : M →CP CStarMatrix (Fin n) (Fin n) ℂ where
   toLinearMap :=
     { toFun := fun a ↦ CStarMatrix.ofMatrix (Matrix.of fun i j ↦
-        if i = j then ⟪u i, a.1 (u i)⟫_ℂ else 0)
+        if i = j then ⟪u i, a.val (u i)⟫_ℂ else 0)
       map_add' := fun a b ↦ by
         ext i j
         simp only [CStarMatrix.ofMatrix_apply, Matrix.of_apply, AddMemClass.coe_add,
@@ -767,21 +701,21 @@ private noncomputable def abelianCPMapPhi (M : VonNeumannAlgebra H) {n : ℕ}
     intro y
     have hterm (i : Fin n) :
         0 ≤ ∑ r : Fin k, ∑ s : Fin k,
-          star (∑ a : Fin n, v r i a * y a) * ⟪u i, (X r s).1 (u i)⟫_ℂ *
+          star (∑ a : Fin n, v r i a * y a) * ⟪u i, (X r s).val (u i)⟫_ℂ *
           (∑ b : Fin n, v s i b * y b) := by
       let c : Fin k → M := fun r ↦ (∑ a : Fin n, v r i a * y a) • (1 : M)
       have hXnn := CStarMatrix.nonneg_iff_forall_sum_nonneg.mp hX c
       have hre_nn :
-          0 ≤ ⟪u i, (∑ r : Fin k, ∑ s : Fin k, star (c r) * X r s * c s).1 (u i)⟫_ℂ :=
+          0 ≤ ⟪u i, (∑ r : Fin k, ∑ s : Fin k, star (c r) * X r s * c s).val (u i)⟫_ℂ :=
         inner_nonneg_of_nonneg hXnn (u i)
       have hsum_eq :
-          ⟪u i, (∑ r : Fin k, ∑ s : Fin k, star (c r) * X r s * c s).1 (u i)⟫_ℂ =
+          ⟪u i, (∑ r : Fin k, ∑ s : Fin k, star (c r) * X r s * c s).val (u i)⟫_ℂ =
           ∑ r : Fin k, ∑ s : Fin k,
-            star (∑ a : Fin n, v r i a * y a) * ⟪u i, (X r s).1 (u i)⟫_ℂ *
+            star (∑ a : Fin n, v r i a * y a) * ⟪u i, (X r s).val (u i)⟫_ℂ *
             (∑ b : Fin n, v s i b * y b) := by
         have hcoe_sum :
-            (∑ r : Fin k, ∑ s : Fin k, star (c r) * X r s * c s).1 =
-              ∑ r : Fin k, ∑ s : Fin k, (star (c r) * X r s * c s).1 := by
+            (∑ r : Fin k, ∑ s : Fin k, star (c r) * X r s * c s).val =
+              ∑ r : Fin k, ∑ s : Fin k, (star (c r) * X r s * c s).val := by
           change M.toStarSubalgebra.subtype
             (∑ r : Fin k, ∑ s : Fin k, star (c r) * X r s * c s) = _
           rw [map_sum]
@@ -794,66 +728,66 @@ private noncomputable def abelianCPMapPhi (M : VonNeumannAlgebra H) {n : ℕ}
       rwa [← hsum_eq]
     have hmul_entry : ∀ r s : Fin k, ∀ a b : Fin n,
         ((star (v r) * CStarMatrix.ofMatrix (Matrix.of fun i j ↦
-            if i = j then ⟪u i, (X r s).1 (u i)⟫_ℂ else 0) * v s) a b) =
-        ∑ i : Fin n, star (v r i a) * ⟪u i, (X r s).1 (u i)⟫_ℂ * v s i b := by
+            if i = j then ⟪u i, (X r s).val (u i)⟫_ℂ else 0) * v s) a b) =
+        ∑ i : Fin n, star (v r i a) * ⟪u i, (X r s).val (u i)⟫_ℂ * v s i b := by
       intro r s a b
       simp only [CStarMatrix.mul_apply, CStarMatrix.star_apply,
         CStarMatrix.ofMatrix_apply, Matrix.of_apply]
       calc ∑ j : Fin n, (∑ i : Fin n, star (v r i a) *
-              (if i = j then ⟪u i, (X r s).1 (u i)⟫_ℂ else 0)) * v s j b
-          = ∑ j : Fin n, (star (v r j a) * ⟪u j, (X r s).1 (u j)⟫_ℂ) * v s j b := by
+              (if i = j then ⟪u i, (X r s).val (u i)⟫_ℂ else 0)) * v s j b
+          = ∑ j : Fin n, (star (v r j a) * ⟪u j, (X r s).val (u j)⟫_ℂ) * v s j b := by
             refine Finset.sum_congr rfl fun j _ ↦ ?_
             rw [Finset.sum_eq_single j]
             · simp
             · intro i _ hij; simp [hij]
             · intro hj; exact absurd (Finset.mem_univ j) hj
-        _ = ∑ i : Fin n, star (v r i a) * ⟪u i, (X r s).1 (u i)⟫_ℂ * v s i b := rfl
+        _ = ∑ i : Fin n, star (v r i a) * ⟪u i, (X r s).val (u i)⟫_ℂ * v s i b := rfl
     have hinner_ab (a b : Fin n) :
         star (y a) * ((∑ r : Fin k, ∑ s : Fin k,
           star (v r) * CStarMatrix.ofMatrix (Matrix.of fun i j ↦
-            if i = j then ⟪u i, (X r s).1 (u i)⟫_ℂ else 0) * v s) a b) * y b =
+            if i = j then ⟪u i, (X r s).val (u i)⟫_ℂ else 0) * v s) a b) * y b =
         ∑ r : Fin k, ∑ s : Fin k, ∑ i : Fin n,
-          star (y a) * (star (v r i a) * ⟪u i, (X r s).1 (u i)⟫_ℂ * v s i b) * y b := by
+          star (y a) * (star (v r i a) * ⟪u i, (X r s).val (u i)⟫_ℂ * v s i b) * y b := by
       simp only [CStarMatrix.sum_apply, hmul_entry, Finset.mul_sum, Finset.sum_mul]
     have htotal :
         (∑ a : Fin n, ∑ b : Fin n,
           star (y a) * ((∑ r : Fin k, ∑ s : Fin k,
             star (v r) * CStarMatrix.ofMatrix (Matrix.of fun i j ↦
-              if i = j then ⟪u i, (X r s).1 (u i)⟫_ℂ else 0) * v s) a b) * y b) =
+              if i = j then ⟪u i, (X r s).val (u i)⟫_ℂ else 0) * v s) a b) * y b) =
         ∑ i : Fin n, ∑ r : Fin k, ∑ s : Fin k,
-          star (∑ a : Fin n, v r i a * y a) * ⟪u i, (X r s).1 (u i)⟫_ℂ *
+          star (∑ a : Fin n, v r i a * y a) * ⟪u i, (X r s).val (u i)⟫_ℂ *
           (∑ b : Fin n, v s i b * y b) := by
       simp_rw [hinner_ab]
       calc ∑ a : Fin n, ∑ b : Fin n, ∑ r : Fin k, ∑ s : Fin k, ∑ i : Fin n,
-              star (y a) * (star (v r i a) * ⟪u i, (X r s).1 (u i)⟫_ℂ * v s i b) * y b
+              star (y a) * (star (v r i a) * ⟪u i, (X r s).val (u i)⟫_ℂ * v s i b) * y b
           = ∑ r : Fin k, ∑ s : Fin k, ∑ i : Fin n, ∑ a : Fin n, ∑ b : Fin n,
               star (y a) *
-                (star (v r i a) * ⟪u i, (X r s).1 (u i)⟫_ℂ * v s i b) * y b := by
+                (star (v r i a) * ⟪u i, (X r s).val (u i)⟫_ℂ * v s i b) * y b := by
             trans ∑ a : Fin n, ∑ r : Fin k, ∑ b : Fin n, ∑ s : Fin k, ∑ i : Fin n,
-                star (y a) * (star (v r i a) * ⟪u i, (X r s).1 (u i)⟫_ℂ * v s i b) * y b
+                star (y a) * (star (v r i a) * ⟪u i, (X r s).val (u i)⟫_ℂ * v s i b) * y b
             · exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_comm
             rw [Finset.sum_comm]
             refine Finset.sum_congr rfl fun r _ ↦ ?_
             trans ∑ a : Fin n, ∑ s : Fin k, ∑ b : Fin n, ∑ i : Fin n,
-                star (y a) * (star (v r i a) * ⟪u i, (X r s).1 (u i)⟫_ℂ * v s i b) * y b
+                star (y a) * (star (v r i a) * ⟪u i, (X r s).val (u i)⟫_ℂ * v s i b) * y b
             · exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_comm
             rw [Finset.sum_comm]
             refine Finset.sum_congr rfl fun s _ ↦ ?_
             trans ∑ a : Fin n, ∑ i : Fin n, ∑ b : Fin n,
-                star (y a) * (star (v r i a) * ⟪u i, (X r s).1 (u i)⟫_ℂ * v s i b) * y b
+                star (y a) * (star (v r i a) * ⟪u i, (X r s).val (u i)⟫_ℂ * v s i b) * y b
             · exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_comm
             exact Finset.sum_comm
         _ = ∑ i : Fin n, ∑ r : Fin k, ∑ s : Fin k,
-              star (∑ a : Fin n, v r i a * y a) * ⟪u i, (X r s).1 (u i)⟫_ℂ *
+              star (∑ a : Fin n, v r i a * y a) * ⟪u i, (X r s).val (u i)⟫_ℂ *
               (∑ b : Fin n, v s i b * y b) := by
             have hsw :
                 (∑ r : Fin k, ∑ s : Fin k, ∑ i : Fin n, ∑ a : Fin n, ∑ b : Fin n,
-                  star (y a) * (star (v r i a) * ⟪u i, (X r s).1 (u i)⟫_ℂ * v s i b) * y b) =
+                  star (y a) * (star (v r i a) * ⟪u i, (X r s).val (u i)⟫_ℂ * v s i b) * y b) =
                 ∑ i : Fin n, ∑ r : Fin k, ∑ s : Fin k, ∑ a : Fin n, ∑ b : Fin n,
                   star (y a) * (star (v r i a) *
-                    ⟪u i, (X r s).1 (u i)⟫_ℂ * v s i b) * y b := by
+                    ⟪u i, (X r s).val (u i)⟫_ℂ * v s i b) * y b := by
               trans ∑ r : Fin k, ∑ i : Fin n, ∑ s : Fin k, ∑ a : Fin n, ∑ b : Fin n,
-                  star (y a) * (star (v r i a) * ⟪u i, (X r s).1 (u i)⟫_ℂ * v s i b) * y b
+                  star (y a) * (star (v r i a) * ⟪u i, (X r s).val (u i)⟫_ℂ * v s i b) * y b
               · exact Finset.sum_congr rfl fun r _ ↦ Finset.sum_comm
               rw [Finset.sum_comm]
             rw [hsw]
@@ -866,7 +800,7 @@ private noncomputable def abelianCPMapPhi (M : VonNeumannAlgebra H) {n : ℕ}
     change 0 ≤ ∑ a : Fin n, ∑ b : Fin n,
       star (y a) * ((∑ r : Fin k, ∑ s : Fin k,
         star (v r) * CStarMatrix.ofMatrix (Matrix.of fun i j ↦
-          if i = j then ⟪u i, (X r s).1 (u i)⟫_ℂ else 0) * v s) a b) * y b
+          if i = j then ⟪u i, (X r s).val (u i)⟫_ℂ else 0) * v s) a b) * y b
     rw [htotal]
     exact Finset.sum_nonneg fun i _ ↦ hterm i
 
@@ -883,76 +817,36 @@ private noncomputable def abelianCPMapPsi {M : VonNeumannAlgebra H} {n : ℕ}
   map_cstarMatrix_nonneg' := fun k X hX ↦ by
     rw [CStarMatrix.nonneg_iff_forall_sum_nonneg]
     intro v
-    have hX_sa : ∀ r s : Fin k, star (X s r) = X r s := fun r s ↦ by
-      have h := congrArg (fun M : CStarMatrix (Fin k) (Fin k) (CStarMatrix (Fin n) (Fin n) ℂ) ↦
-        M r s) (IsSelfAdjoint.of_nonneg hX).star_eq
-      simpa [CStarMatrix.star_apply] using h
     have hdiag_nn (i : Fin n) :
-        0 ≤ (cstarMatrixEquivEuclideanCLM k
-          (CStarMatrix.ofMatrix (Matrix.of fun r s ↦ (X r s) i i))) := by
-      let A : CStarMatrix (Fin k) (Fin k) ℂ :=
-        CStarMatrix.ofMatrix (Matrix.of fun r s ↦ (X r s) i i)
-      rw [ContinuousLinearMap.nonneg_iff_isPositive, ContinuousLinearMap.isPositive_iff']
-      refine ⟨?_, fun c ↦ ?_⟩
-      · rw [IsSelfAdjoint, ← map_star]
-        congr 1
-        ext r s
-        have h := congrArg (fun M : CStarMatrix (Fin n) (Fin n) ℂ ↦ M i i) (hX_sa r s)
-        simpa [A, CStarMatrix.star_apply, CStarMatrix.ofMatrix_apply, Matrix.of_apply] using h
-      · let w : Fin k → CStarMatrix (Fin n) (Fin n) ℂ := fun r ↦
-          CStarMatrix.ofMatrix (Matrix.of fun j a ↦ if j = i ∧ a = i then c r else 0)
-        have hX_w := CStarMatrix.nonneg_iff_forall_sum_nonneg.mp hX w
-        have hy := CStarMatrix.nonneg_iff_forall_sum_nonneg.mp hX_w
-          (fun a ↦ if a = i then 1 else 0)
-        have hy_eq : (∑ a : Fin n, ∑ b : Fin n,
-              star (if a = i then (1 : ℂ) else 0) *
-                ((∑ r : Fin k, ∑ s : Fin k, star (w r) * X r s * w s) a b) *
-                (if b = i then (1 : ℂ) else 0)) =
-            (∑ r : Fin k, ∑ s : Fin k, star (w r) * X r s * w s) i i := by
-          simp
-        have hii : (∑ r : Fin k, ∑ s : Fin k, star (w r) * X r s * w s) i i =
-            ∑ r : Fin k, ∑ s : Fin k, star (c r) * (X r s) i i * c s := by
-          simp only [CStarMatrix.sum_apply]
-          refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun s _ ↦ ?_
-          rw [CStarMatrix.mul_apply, Finset.sum_eq_single i]
-          · rw [CStarMatrix.mul_apply, Finset.sum_eq_single i]
-            · simp [w, CStarMatrix.star_apply]
-            · intro a _ ha; simp [w, CStarMatrix.star_apply, ha]
-            · intro hi; exact (hi (Finset.mem_univ i)).elim
-          · intro x _ hx; simp [w, hx]
+        0 ≤ CStarMatrix.ofMatrix (Matrix.of fun r s : Fin k ↦ (X r s) i i) := by
+      rw [CStarMatrix.nonneg_iff_forall_sum_nonneg]
+      intro c
+      let w : Fin k → CStarMatrix (Fin n) (Fin n) ℂ := fun r ↦
+        CStarMatrix.ofMatrix (Matrix.of fun j a ↦ if j = i ∧ a = i then c r else 0)
+      have hX_w := CStarMatrix.nonneg_iff_forall_sum_nonneg.mp hX w
+      have hy := CStarMatrix.nonneg_iff_forall_sum_nonneg.mp hX_w
+        (fun a ↦ if a = i then 1 else 0)
+      have hy_eq : (∑ a : Fin n, ∑ b : Fin n,
+            star (if a = i then (1 : ℂ) else 0) *
+              ((∑ r : Fin k, ∑ s : Fin k, star (w r) * X r s * w s) a b) *
+              (if b = i then (1 : ℂ) else 0)) =
+          (∑ r : Fin k, ∑ s : Fin k, star (w r) * X r s * w s) i i := by
+        simp
+      have hii : (∑ r : Fin k, ∑ s : Fin k, star (w r) * X r s * w s) i i =
+          ∑ r : Fin k, ∑ s : Fin k, star (c r) * (X r s) i i * c s := by
+        simp only [CStarMatrix.sum_apply]
+        refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun s _ ↦ ?_
+        rw [CStarMatrix.mul_apply, Finset.sum_eq_single i]
+        · rw [CStarMatrix.mul_apply, Finset.sum_eq_single i]
+          · simp [w, CStarMatrix.star_apply]
+          · intro a _ ha; simp [w, CStarMatrix.star_apply, ha]
           · intro hi; exact (hi (Finset.mem_univ i)).elim
-        have hinner_eq : ⟪cstarMatrixEquivEuclideanCLM k A c, c⟫_ℂ =
-            ∑ r : Fin k, ∑ s : Fin k, star (c r) * (X r s) i i * c s := by
-          rw [PiLp.inner_apply]
-          have hcoord (r : Fin k) :
-              ((cstarMatrixEquivEuclideanCLM k A) c).ofLp r = ∑ s : Fin k, A r s * c s := by
-            change (Matrix.toLpLin 2 2 (CStarMatrix.ofMatrix.symm A) c).ofLp r = _
-            rw [Matrix.toLpLin_apply]
-            rfl
-          simp_rw [hcoord, RCLike.inner_apply, starRingEnd_apply, star_sum, star_mul,
-            Finset.mul_sum]
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun s _ ↦ Finset.sum_congr rfl fun r _ ↦ ?_
-          have hsa : star (A r s) = (X s r) i i := by
-            have h := congrArg (fun M : CStarMatrix (Fin n) (Fin n) ℂ ↦ M i i) (hX_sa s r)
-            simpa [A, CStarMatrix.star_apply, CStarMatrix.ofMatrix_apply, Matrix.of_apply] using h
-          rw [hsa]
-          change c.ofLp r * (star (c.ofLp s) * (X s r) i i) =
-            star (c.ofLp s) * (X s r) i i * c.ofLp r
-          ring
-        rw [hinner_eq, ← hii, ← hy_eq]
-        exact hy
+        · intro x _ hx; simp [w, hx]
+        · intro hi; exact (hi (Finset.mem_univ i)).elim
+      simpa only [CStarMatrix.ofMatrix_apply, Matrix.of_apply, ← hii, ← hy_eq] using hy
     have hterm (i : Fin n) :
         0 ≤ ∑ r : Fin k, ∑ s : Fin k, (X r s) i i • (star (v r) * p i * v s) := by
-      obtain ⟨S, hS⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp (hdiag_nn i)
-      let Y : CStarMatrix (Fin k) (Fin k) ℂ := (cstarMatrixEquivEuclideanCLM k).symm S
-      have hY : CStarMatrix.ofMatrix (Matrix.of fun r s ↦ (X r s) i i) = star Y * Y := by
-        apply (cstarMatrixEquivEuclideanCLM k).injective
-        change (cstarMatrixEquivEuclideanCLM k)
-            (CStarMatrix.ofMatrix (Matrix.of fun r s ↦ (X r s) i i)) =
-          (cstarMatrixEquivEuclideanCLM k) (star Y * Y)
-        rw [hS, map_mul, map_star]
-        simp [Y]
+      obtain ⟨Y, hY⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp (hdiag_nn i)
       have hentry (r s : Fin k) : (X r s) i i = ∑ t : Fin k, star (Y t r) * Y t s := by
         have h := congrArg (fun M : CStarMatrix (Fin k) (Fin k) ℂ ↦ M r s) hY
         simpa [CStarMatrix.mul_apply, CStarMatrix.star_apply] using h
@@ -1031,14 +925,14 @@ private lemma abelianCP_coord_norm {M : VonNeumannAlgebra H} {d K n : ℕ} (hK_p
     (hws : ∑ f, w f = 1)
     (hwm : ∀ f l, w f * q l (f l) = w f)
     {S : Finset (Fin d → Fin K)} (hS_def : ∀ f, f ∈ S ↔ w f ≠ 0)
-    (eS : Fin n ≃ S) (hw_sum_S : ∑ i : Fin n, w (eS i).1 = 1)
-    (u : Fin n → H) (hu_norm : ∀ i, ‖u i‖ = 1) (hu_fix : ∀ i, (w (eS i).1).1 (u i) = u i)
+    (eS : Fin n ≃ S) (hw_sum_S : ∑ i : Fin n, w (eS i).val = 1)
+    (u : Fin n → H) (hu_norm : ∀ i, ‖u i‖ = 1) (hu_fix : ∀ i, (w (eS i).val).val (u i) = u i)
     (l : Fin d) :
-    ‖abelianCPMapPsi (fun i ↦ w (eS i).1) (fun i ↦ (hwc (eS i).1).isStarProjection)
+    ‖abelianCPMapPsi (fun i ↦ w (eS i).val) (fun i ↦ (hwc (eS i).val).isStarProjection)
         (abelianCPMapPhi M u (z l)) - z l‖ ≤ 2 / (K : ℝ) := by
-  let ψ := abelianCPMapPsi (fun i ↦ w (eS i).1) (fun i ↦ (hwc (eS i).1).isStarProjection)
+  let ψ := abelianCPMapPsi (fun i ↦ w (eS i).val) (fun i ↦ (hwc (eS i).val).isStarProjection)
   let φ := abelianCPMapPhi M u
-  let avg : M := ∑ i : Fin n, (((((eS i).1 l : ℕ) : ℝ) / K : ℝ) : ℂ) • w (eS i).1
+  let avg : M := ∑ i : Fin n, (((((eS i).val l : ℕ) : ℝ) / K : ℝ) : ℂ) • w (eS i).val
   have hK_real : (0 : ℝ) < K := Nat.cast_pos.mpr hK_pos
   have hlow_f : ∀ f, ((((f l : ℕ) : ℝ) / K : ℝ) : ℂ) • w f ≤ w f * z l := fun f ↦ by
     have h1 := mul_nonneg_of_central_proj (hwc f) (hql l (f l))
@@ -1096,124 +990,124 @@ private lemma abelianCP_coord_norm {M : VonNeumannAlgebra H} {d K n : ℕ} (hK_p
         _ = ((1 / K : ℝ) : ℂ) • (1 : M) := by rw [hws]
     exact norm_le_of_nonneg_le_smul_one h0 (one_div_pos.mpr hK_real) h1
   have hcoeff_bd (i : Fin n) :
-      ‖⟪u i, (z l).1 (u i)⟫_ℂ -
-        (((((eS i).1 l : ℕ) : ℝ) / K : ℝ) : ℂ)‖ ≤ 1 / (K : ℝ) := by
-    have hwi : (w (eS i).1 * z l).1 (u i) = (z l).1 (u i) := by
-      change (w (eS i).1).1 ((z l).1 (u i)) = _
-      have hcomm := congrArg (fun a : M ↦ a.1 (u i)) ((hwc (eS i).1).mul_comm (z l))
-      calc (w (eS i).1).1 ((z l).1 (u i))
-          = (z l).1 ((w (eS i).1).1 (u i)) := hcomm.symm
-        _ = (z l).1 (u i) := by rw [hu_fix i]
-    have hre_0 : 0 ≤ (⟪u i, (w (eS i).1 * z l -
-        (((((eS i).1 l : ℕ) : ℝ) / K : ℝ) : ℂ) • w (eS i).1).1 (u i)⟫_ℂ).re := by
-      have h := inner_nonneg_of_nonneg (Subtype.coe_le_coe.mpr (hdiff_f (eS i).1).1) (u i)
+      ‖⟪u i, (z l).val (u i)⟫_ℂ -
+        (((((eS i).val l : ℕ) : ℝ) / K : ℝ) : ℂ)‖ ≤ 1 / (K : ℝ) := by
+    have hwi : (w (eS i).val * z l).val (u i) = (z l).val (u i) := by
+      change (w (eS i).val).val ((z l).val (u i)) = _
+      have hcomm := congrArg (fun a : M ↦ a.val (u i)) ((hwc (eS i).val).mul_comm (z l))
+      calc (w (eS i).val).val ((z l).val (u i))
+          = (z l).val ((w (eS i).val).val (u i)) := hcomm.symm
+        _ = (z l).val (u i) := by rw [hu_fix i]
+    have hre_0 : 0 ≤ (⟪u i, (w (eS i).val * z l -
+        (((((eS i).val l : ℕ) : ℝ) / K : ℝ) : ℂ) • w (eS i).val).val (u i)⟫_ℂ).re := by
+      have h := inner_nonneg_of_nonneg (Subtype.coe_le_coe.mpr (hdiff_f (eS i).val).1) (u i)
       rw [Complex.nonneg_iff] at h
       exact h.1
-    have hre_1 : (⟪u i, (w (eS i).1 * z l -
-        (((((eS i).1 l : ℕ) : ℝ) / K : ℝ) : ℂ) • w (eS i).1).1 (u i)⟫_ℂ).re ≤
+    have hre_1 : (⟪u i, (w (eS i).val * z l -
+        (((((eS i).val l : ℕ) : ℝ) / K : ℝ) : ℂ) • w (eS i).val).val (u i)⟫_ℂ).re ≤
         1 / (K : ℝ) := by
-      have hsub : 0 ≤ ((1 / K : ℝ) : ℂ) • w (eS i).1 - (w (eS i).1 * z l -
-          (((((eS i).1 l : ℕ) : ℝ) / K : ℝ) : ℂ) • w (eS i).1) :=
-        sub_nonneg.mpr (hdiff_f (eS i).1).2
+      have hsub : 0 ≤ ((1 / K : ℝ) : ℂ) • w (eS i).val - (w (eS i).val * z l -
+          (((((eS i).val l : ℕ) : ℝ) / K : ℝ) : ℂ) • w (eS i).val) :=
+        sub_nonneg.mpr (hdiff_f (eS i).val).2
       have h := (Complex.nonneg_iff.mp
         (inner_nonneg_of_nonneg (Subtype.coe_le_coe.mpr hsub) (u i))).1
       have hinn :
-          ⟪u i, (((1 / K : ℝ) : ℂ) • w (eS i).1).1 (u i)⟫_ℂ =
+          ⟪u i, (((1 / K : ℝ) : ℂ) • w (eS i).val).val (u i)⟫_ℂ =
             ((1 / K : ℝ) : ℂ) := by
         rw [SetLike.val_smul, smul_apply, inner_smul_right, hu_fix i,
           inner_self_eq_norm_sq_to_K, hu_norm i]
         simp
-      have hcoe_sub : ∀ a b : M, (a - b : M).1 = a.1 - b.1 := fun _ _ ↦ rfl
+      have hcoe_sub : ∀ a b : M, (a - b : M).val = a.val - b.val := fun _ _ ↦ rfl
       rw [hcoe_sub, sub_apply, inner_sub_right, hinn,
         Complex.sub_re, Complex.ofReal_re, sub_nonneg] at h
       exact h
-    have him_0 : (⟪u i, (w (eS i).1 * z l -
-        (((((eS i).1 l : ℕ) : ℝ) / K : ℝ) : ℂ) • w (eS i).1).1 (u i)⟫_ℂ).im = 0 := by
-      have h := inner_nonneg_of_nonneg (Subtype.coe_le_coe.mpr (hdiff_f (eS i).1).1) (u i)
+    have him_0 : (⟪u i, (w (eS i).val * z l -
+        (((((eS i).val l : ℕ) : ℝ) / K : ℝ) : ℂ) • w (eS i).val).val (u i)⟫_ℂ).im = 0 := by
+      have h := inner_nonneg_of_nonneg (Subtype.coe_le_coe.mpr (hdiff_f (eS i).val).1) (u i)
       rw [Complex.nonneg_iff] at h
       exact h.2.symm
-    have heq : ⟪u i, (w (eS i).1 * z l -
-        (((((eS i).1 l : ℕ) : ℝ) / K : ℝ) : ℂ) • w (eS i).1).1 (u i)⟫_ℂ =
-        ⟪u i, (z l).1 (u i)⟫_ℂ - (((((eS i).1 l : ℕ) : ℝ) / K : ℝ) : ℂ) := by
-      have hcoe_sub : ∀ a b : M, (a - b : M).1 = a.1 - b.1 := fun _ _ ↦ rfl
+    have heq : ⟪u i, (w (eS i).val * z l -
+        (((((eS i).val l : ℕ) : ℝ) / K : ℝ) : ℂ) • w (eS i).val).val (u i)⟫_ℂ =
+        ⟪u i, (z l).val (u i)⟫_ℂ - (((((eS i).val l : ℕ) : ℝ) / K : ℝ) : ℂ) := by
+      have hcoe_sub : ∀ a b : M, (a - b : M).val = a.val - b.val := fun _ _ ↦ rfl
       rw [hcoe_sub, sub_apply, inner_sub_right, hwi,
         SetLike.val_smul, smul_apply, inner_smul_right, hu_fix i,
         inner_self_eq_norm_sq_to_K, hu_norm i]
       simp
     rw [← heq]
-    have hreal : ⟪u i, (w (eS i).1 * z l -
-        (((((eS i).1 l : ℕ) : ℝ) / K : ℝ) : ℂ) • w (eS i).1).1 (u i)⟫_ℂ =
-        ((⟪u i, (w (eS i).1 * z l -
-          (((((eS i).1 l : ℕ) : ℝ) / K : ℝ) : ℂ) •
-            w (eS i).1).1 (u i)⟫_ℂ).re : ℂ) :=
+    have hreal : ⟪u i, (w (eS i).val * z l -
+        (((((eS i).val l : ℕ) : ℝ) / K : ℝ) : ℂ) • w (eS i).val).val (u i)⟫_ℂ =
+        ((⟪u i, (w (eS i).val * z l -
+          (((((eS i).val l : ℕ) : ℝ) / K : ℝ) : ℂ) •
+            w (eS i).val).val (u i)⟫_ℂ).re : ℂ) :=
       Complex.ext rfl him_0
     rw [hreal, Complex.norm_real, Real.norm_of_nonneg hre_0]
     exact hre_1
   have hdiag_norm : ‖ψ (φ (z l)) - avg‖ ≤ 1 / (K : ℝ) := by
     have hsum_diff : ψ (φ (z l)) - avg =
         ∑ i : Fin n,
-          (⟪u i, (z l).1 (u i)⟫_ℂ - (((((eS i).1 l : ℕ) : ℝ) / K : ℝ) : ℂ)) •
-            w (eS i).1 := by
-      change (∑ i : Fin n, (if i = i then ⟪u i, (z l).1 (u i)⟫_ℂ else 0) • w (eS i).1) -
-          (∑ i : Fin n, (((((eS i).1 l : ℕ) : ℝ) / K : ℝ) : ℂ) • w (eS i).1) = _
+          (⟪u i, (z l).val (u i)⟫_ℂ - (((((eS i).val l : ℕ) : ℝ) / K : ℝ) : ℂ)) •
+            w (eS i).val := by
+      change (∑ i : Fin n, (if i = i then ⟪u i, (z l).val (u i)⟫_ℂ else 0) • w (eS i).val) -
+          (∑ i : Fin n, (((((eS i).val l : ℕ) : ℝ) / K : ℝ) : ℂ) • w (eS i).val) = _
       simp only [↓reduceIte, ← Finset.sum_sub_distrib, ← sub_smul]
     refine ContinuousLinearMap.opNorm_le_bound _ (one_div_nonneg.mpr hK_real.le) fun v ↦ ?_
-    have hsq : ‖(ψ (φ (z l)) - avg).1 v‖ ^ 2 ≤ ((1 / (K : ℝ)) * ‖v‖) ^ 2 := by
+    have hsq : ‖(ψ (φ (z l)) - avg).val v‖ ^ 2 ≤ ((1 / (K : ℝ)) * ‖v‖) ^ 2 := by
       rw [hsum_diff]
       let t : Fin n → H := fun i ↦
-        ((⟪u i, (z l).1 (u i)⟫_ℂ - (((((eS i).1 l : ℕ) : ℝ) / K : ℝ) : ℂ)) •
-          (w (eS i).1).1 v)
+        ((⟪u i, (z l).val (u i)⟫_ℂ - (((((eS i).val l : ℕ) : ℝ) / K : ℝ) : ℂ)) •
+          (w (eS i).val).val v)
       have hsum_v : (∑ i : Fin n,
-          (⟪u i, (z l).1 (u i)⟫_ℂ - (((((eS i).1 l : ℕ) : ℝ) / K : ℝ) : ℂ)) •
-            w (eS i).1).1 v = ∑ i : Fin n, t i := by
+          (⟪u i, (z l).val (u i)⟫_ℂ - (((((eS i).val l : ℕ) : ℝ) / K : ℝ) : ℂ)) •
+            w (eS i).val).val v = ∑ i : Fin n, t i := by
         change (M.toStarSubalgebra.subtype (∑ i : Fin n,
-          (⟪u i, (z l).1 (u i)⟫_ℂ - (((((eS i).1 l : ℕ) : ℝ) / K : ℝ) : ℂ)) •
-            w (eS i).1)) v = _
+          (⟪u i, (z l).val (u i)⟫_ℂ - (((((eS i).val l : ℕ) : ℝ) / K : ℝ) : ℂ)) •
+            w (eS i).val)) v = _
         rw [map_sum]
         simp [t]
       have horth_t : ∀ i j : Fin n, i ≠ j → ⟪t i, t j⟫_ℂ = 0 := fun i j hij ↦ by
         dsimp only [t]
         rw [inner_smul_left, inner_smul_right]
-        have hww : ⟪(w (eS i).1).1 v, (w (eS j).1).1 v⟫_ℂ = 0 := by
-          have hadj : ContinuousLinearMap.adjoint (w (eS i).1).1 = (w (eS i).1).1 := by
+        have hww : ⟪(w (eS i).val).val v, (w (eS j).val).val v⟫_ℂ = 0 := by
+          have hadj : ContinuousLinearMap.adjoint (w (eS i).val).val = (w (eS i).val).val := by
             rw [← ContinuousLinearMap.star_eq_adjoint]
-            exact congrArg Subtype.val (hwc (eS i).1).isStarProjection.isSelfAdjoint.star_eq
+            exact congrArg Subtype.val (hwc (eS i).val).isStarProjection.isSelfAdjoint.star_eq
           rw [← ContinuousLinearMap.adjoint_inner_right, hadj]
-          have h0' : (w (eS i).1 * w (eS j).1).1 = 0 := by
+          have h0' : (w (eS i).val * w (eS j).val).val = 0 := by
             rw [hwo (fun h ↦ hij (eS.injective (Subtype.ext h)))]; rfl
-          change ⟪v, (w (eS i).1 * w (eS j).1).1 v⟫_ℂ = 0
+          change ⟪v, (w (eS i).val * w (eS j).val).val v⟫_ℂ = 0
           rw [h0', zero_apply, inner_zero_right]
         rw [hww, mul_zero, mul_zero]
       have hpyth : ‖∑ i : Fin n, t i‖ ^ 2 = ∑ i : Fin n, ‖t i‖ ^ 2 :=
         norm_sum_sq_of_orth Finset.univ t fun i _ j _ hij ↦ horth_t i j hij
-      have hv_orth : ‖v‖ ^ 2 = ∑ i : Fin n, ‖(w (eS i).1).1 v‖ ^ 2 := by
-        have hsum1 : v = ∑ i : Fin n, (w (eS i).1).1 v := by
-          have h1 : (∑ i : Fin n, w (eS i).1).1 v = v :=
-            congrArg (fun a : M ↦ a.1 v) hw_sum_S
-          change (M.toStarSubalgebra.subtype (∑ i : Fin n, w (eS i).1)) v = v at h1
+      have hv_orth : ‖v‖ ^ 2 = ∑ i : Fin n, ‖(w (eS i).val).val v‖ ^ 2 := by
+        have hsum1 : v = ∑ i : Fin n, (w (eS i).val).val v := by
+          have h1 : (∑ i : Fin n, w (eS i).val).val v = v :=
+            congrArg (fun a : M ↦ a.val v) hw_sum_S
+          change (M.toStarSubalgebra.subtype (∑ i : Fin n, w (eS i).val)) v = v at h1
           rw [map_sum] at h1
           simpa using h1.symm
         conv_lhs => rw [hsum1]
-        exact norm_sum_sq_of_orth Finset.univ (fun i ↦ (w (eS i).1).1 v)
+        exact norm_sum_sq_of_orth Finset.univ (fun i ↦ (w (eS i).val).val v)
           fun i _ j _ hij ↦ by
-            have hadj : ContinuousLinearMap.adjoint (w (eS i).1).1 = (w (eS i).1).1 := by
+            have hadj : ContinuousLinearMap.adjoint (w (eS i).val).val = (w (eS i).val).val := by
               rw [← ContinuousLinearMap.star_eq_adjoint]
-              exact congrArg Subtype.val (hwc (eS i).1).isStarProjection.isSelfAdjoint.star_eq
+              exact congrArg Subtype.val (hwc (eS i).val).isStarProjection.isSelfAdjoint.star_eq
             rw [← ContinuousLinearMap.adjoint_inner_right, hadj]
-            have h0' : (w (eS i).1 * w (eS j).1).1 = 0 := by
+            have h0' : (w (eS i).val * w (eS j).val).val = 0 := by
               rw [hwo (fun h ↦ hij (eS.injective (Subtype.ext h)))]; rfl
-            change ⟪v, (w (eS i).1 * w (eS j).1).1 v⟫_ℂ = 0
+            change ⟪v, (w (eS i).val * w (eS j).val).val v⟫_ℂ = 0
             rw [h0', zero_apply, inner_zero_right]
       rw [hsum_v, hpyth]
       calc ∑ i : Fin n, ‖t i‖ ^ 2
-          ≤ ∑ i : Fin n, (1 / (K : ℝ)) ^ 2 * ‖(w (eS i).1).1 v‖ ^ 2 := by
+          ≤ ∑ i : Fin n, (1 / (K : ℝ)) ^ 2 * ‖(w (eS i).val).val v‖ ^ 2 := by
             refine Finset.sum_le_sum fun i _ ↦ ?_
             dsimp only [t]
             rw [norm_smul, mul_pow]
             exact mul_le_mul_of_nonneg_right
               (sq_le_sq₀ (norm_nonneg _) (one_div_nonneg.mpr hK_real.le) |>.mpr (hcoeff_bd i))
               (sq_nonneg _)
-        _ = (1 / (K : ℝ)) ^ 2 * ∑ i : Fin n, ‖(w (eS i).1).1 v‖ ^ 2 :=
+        _ = (1 / (K : ℝ)) ^ 2 * ∑ i : Fin n, ‖(w (eS i).val).val v‖ ^ 2 :=
             (Finset.mul_sum _ _ _).symm
         _ = ((1 / (K : ℝ)) * ‖v‖) ^ 2 := by rw [← hv_orth]; ring
     exact (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (one_div_nonneg.mpr hK_real.le)
@@ -1240,8 +1134,8 @@ theorem HasStrongCPAP.of_isAbelian {M : VonNeumannAlgebra H} (hM : M ≤ M.commu
   rw [not_subsingleton_iff_nontrivial] at hH
   let m : ℕ := Fintype.card F
   let eF : Fin m ≃ F := (Fintype.equivFin F).symm
-  let hR : Fin m → M := fun j ↦ (1 / 2 : ℂ) • ((eF j).1 + star (eF j).1)
-  let hI : Fin m → M := fun j ↦ (-(Complex.I / 2)) • ((eF j).1 - star (eF j).1)
+  let hR : Fin m → M := fun j ↦ (1 / 2 : ℂ) • ((eF j).val + star (eF j).val)
+  let hI : Fin m → M := fun j ↦ (-(Complex.I / 2)) • ((eF j).val - star (eF j).val)
   have hhR_sa (j : Fin m) : IsSelfAdjoint (hR j) := by
     dsimp only [hR]
     rw [IsSelfAdjoint, star_smul, star_add, star_star, add_comm]
@@ -1274,7 +1168,7 @@ theorem HasStrongCPAP.of_isAbelian {M : VonNeumannAlgebra H} (hM : M ≤ M.commu
     · dsimp only [z]; rw [Fin.append_right]
       exact (shiftBounds_pos (hI j) (hhI_sa j)).2
   have hz_cent (l : Fin (m + m)) : IsCentral (z l) := fun a ↦
-    Subtype.ext (mem_commutant_iff.mp (hM (z l).2) a.1 a.2).symm
+    Subtype.ext (mem_commutant_iff.mp (hM (z l).property) a.val a.property).symm
   let B : ℝ := 1 + ∑ j : Fin m, (2 * cR j + 2 * cI j)
   let MV : ℝ := 1 + ∑ v ∈ V, ‖v‖
   have hB_pos : 0 < B := by
@@ -1308,10 +1202,10 @@ theorem HasStrongCPAP.of_isAbelian {M : VonNeumannAlgebra H} (hM : M ≤ M.commu
     exact one_ne_zero h10
   let n : ℕ := Fintype.card S
   let eS : Fin n ≃ S := (Fintype.equivFin S).symm
-  have hw_sum_S : ∑ i : Fin n, w (eS i).1 = 1 := by
-    have h1 : ∑ i : Fin n, w (eS i).1 = ∑ f ∈ S, w f := by
+  have hw_sum_S : ∑ i : Fin n, w (eS i).val = 1 := by
+    have h1 : ∑ i : Fin n, w (eS i).val = ∑ f ∈ S, w f := by
       rw [← Finset.sum_coe_sort S]
-      exact Fintype.sum_equiv eS (fun i ↦ w (eS i).1) (fun f ↦ w f.1) (fun _ ↦ rfl)
+      exact Fintype.sum_equiv eS (fun i ↦ w (eS i).val) (fun f ↦ w f.val) (fun _ ↦ rfl)
     have h2 : ∑ f ∈ S, w f = ∑ f : Fin (m + m) → Fin K, w f := by
       rw [← Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset (Fin (m + m) → Fin K))
         (fun f ↦ w f ≠ 0)]
@@ -1319,12 +1213,12 @@ theorem HasStrongCPAP.of_isAbelian {M : VonNeumannAlgebra H} (hM : M ≤ M.commu
         Finset.sum_eq_zero fun f hf ↦ not_not.mp (Finset.mem_filter.mp hf).2
       rw [h0, add_zero]
     rw [h1, h2, hws]
-  have hu_ex : ∀ i : Fin n, ∃ u : H, ‖u‖ = 1 ∧ (w (eS i).1).1 u = u := fun i ↦ by
-    have hne : w (eS i).1 ≠ 0 := (Finset.mem_filter.mp (eS i).2).2
-    obtain ⟨v, hv⟩ : ∃ v : H, (w (eS i).1).1 v ≠ 0 := by
+  have hu_ex : ∀ i : Fin n, ∃ u : H, ‖u‖ = 1 ∧ (w (eS i).val).val u = u := fun i ↦ by
+    have hne : w (eS i).val ≠ 0 := (Finset.mem_filter.mp (eS i).property).2
+    obtain ⟨v, hv⟩ : ∃ v : H, (w (eS i).val).val v ≠ 0 := by
       by_contra hall; push Not at hall
       exact hne (Subtype.ext (ContinuousLinearMap.ext hall))
-    let u : H := ((‖(w (eS i).1).1 v‖⁻¹ : ℝ) : ℂ) • (w (eS i).1).1 v
+    let u : H := ((‖(w (eS i).val).val v‖⁻¹ : ℝ) : ℂ) • (w (eS i).val).val v
     refine ⟨u, ?_, ?_⟩
     · dsimp only [u]
       rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.mpr (norm_nonneg _)),
@@ -1332,12 +1226,13 @@ theorem HasStrongCPAP.of_isAbelian {M : VonNeumannAlgebra H} (hM : M ≤ M.commu
     · dsimp only [u]
       rw [map_smul]
       congr 1
-      have hid := congrArg (fun a : M ↦ a.1 v) (hwc (eS i).1).isStarProjection.isIdempotentElem.eq
+      have hid := congrArg (fun a : M ↦ a.val v) (hwc
+          (eS i).val).isStarProjection.isIdempotentElem.eq
       exact hid
   choose u hu_norm hu_fix using hu_ex
   let φ : M →CP CStarMatrix (Fin n) (Fin n) ℂ := abelianCPMapPhi M u
   let ψ : CStarMatrix (Fin n) (Fin n) ℂ →CP M :=
-    abelianCPMapPsi (fun i ↦ w (eS i).1) (fun i ↦ (hwc (eS i).1).isStarProjection)
+    abelianCPMapPsi (fun i ↦ w (eS i).val) (fun i ↦ (hwc (eS i).val).isStarProjection)
   have hφ_1 : φ 1 = 1 := by
     ext i j
     change (if i = j then ⟪u i, (1 : H →L[ℂ] H) (u i)⟫_ℂ else 0) =
@@ -1345,7 +1240,7 @@ theorem HasStrongCPAP.of_isAbelian {M : VonNeumannAlgebra H} (hM : M ≤ M.commu
     rw [one_apply_eq_self, inner_self_eq_norm_sq_to_K, hu_norm i]
     norm_num [CStarMatrix.one_apply]
   have hψ_1 : ψ 1 = 1 := by
-    change ∑ i : Fin n, (1 : CStarMatrix (Fin n) (Fin n) ℂ) i i • w (eS i).1 = 1
+    change ∑ i : Fin n, (1 : CStarMatrix (Fin n) (Fin n) ℂ) i i • w (eS i).val = 1
     simpa [CStarMatrix.one_apply] using hw_sum_S
   have hφ_c : φ.IsContractive := by
     rw [CompletelyPositiveMap.isContractive_iff_norm_map_one_le, hφ_1]
@@ -1367,8 +1262,8 @@ theorem HasStrongCPAP.of_isAbelian {M : VonNeumannAlgebra H} (hM : M ≤ M.commu
       eS hw_sum_S u hu_norm hu_fix l
   refine ⟨n, φ, ψ, hφ_c, hψ_c, hφ_1, hψ_1, fun x hx v hv ↦ ?_⟩
   let j : Fin m := eF.symm ⟨x, hx⟩
-  have hx_eq : x = (eF j).1 := by simp [j]
-  have hdecomp : (eF j).1 = ((2 * cR j : ℝ) : ℂ) • zR j +
+  have hx_eq : x = (eF j).val := by simp [j]
+  have hdecomp : (eF j).val = ((2 * cR j : ℝ) : ℂ) • zR j +
       (((2 * cI j : ℝ) : ℂ) * Complex.I) • zI j +
       (-((cR j : ℂ) + Complex.I * (cI j : ℂ))) • (1 : M) := by
     have hR_eq : hR j = ((2 * cR j : ℝ) : ℂ) • zR j - (cR j : ℂ) • (1 : M) := by
@@ -1385,14 +1280,14 @@ theorem HasStrongCPAP.of_isAbelian {M : VonNeumannAlgebra H} (hM : M ≤ M.commu
       have hmul1 : ((2 * cI j : ℝ) : ℂ) * (((2 * cI j)⁻¹ : ℝ) : ℂ) = 1 := by
         exact_mod_cast mul_inv_cancel₀ (by positivity : 0 < 2 * cI j).ne'
       rw [hmul1, one_smul, add_sub_cancel_right]
-    have hRI : (eF j).1 = hR j + Complex.I • hI j := by
+    have hRI : (eF j).val = hR j + Complex.I • hI j := by
       dsimp only [hR, hI]
       rw [smul_smul, show Complex.I * -(Complex.I / 2) = 1 / 2 by
         calc Complex.I * -(Complex.I / 2) = -(Complex.I * Complex.I) / 2 := by ring
           _ = -(-1) / 2 := by rw [Complex.I_mul_I]
           _ = 1 / 2 := by ring]
       module
-    calc (eF j).1
+    calc (eF j).val
         = hR j + Complex.I • hI j := hRI
       _ = (((2 * cR j : ℝ) : ℂ) • zR j - (cR j : ℂ) • (1 : M)) +
             Complex.I • (((2 * cI j : ℝ) : ℂ) • zI j - (cI j : ℂ) • (1 : M)) := by
@@ -1429,8 +1324,8 @@ theorem HasStrongCPAP.of_isAbelian {M : VonNeumannAlgebra H} (hM : M ≤ M.commu
   have hv_le_MV : ‖v‖ ≤ MV := by
     have := Finset.single_le_sum (f := fun v' : H ↦ ‖v'‖) (fun _ _ ↦ norm_nonneg _) hv
     dsimp only [MV]; linarith
-  calc ‖(ψ (φ x) - x : M).1 v‖
-      ≤ ‖ψ (φ x) - x‖ * ‖v‖ := (ψ (φ x) - x).1.le_opNorm v
+  calc ‖(ψ (φ x) - x : M).val v‖
+      ≤ ‖ψ (φ x) - x‖ * ‖v‖ := (ψ (φ x) - x).val.le_opNorm v
     _ ≤ ((2 * cR j + 2 * cI j) * (2 / (K : ℝ))) * MV :=
         mul_le_mul hnorm_op hv_le_MV (norm_nonneg _) (by positivity)
     _ ≤ (B * (2 / (K : ℝ))) * MV :=

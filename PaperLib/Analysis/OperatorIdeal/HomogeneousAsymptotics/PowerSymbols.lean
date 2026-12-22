@@ -56,6 +56,11 @@ $\mathbb{R}^d \setminus \{0\}$ ($d \ge 1$, $\alpha > -d$, $p = d / (d + \alpha) 
 - `MeasureTheory.integral_toSphere_abs_inner_rpow`
 - `MeasureTheory.gradHomogConst_toSphere_real_vec_eq`
 - `MeasureTheory.gradHomogConst_erratum_three_neg_two`
+
+## References
+
+* Alexander V. Sobolev, *Eigenvalue asymptotics for the one-particle density matrix*,
+  arXiv:2103.11896 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -269,7 +274,7 @@ theorem norm_homogPrincipalSymbol_gradNormRpowKernel {d : ℕ} [NeZero d] {α : 
 /-- One-dimensional spherical marginal Beta formula on $\mathbb{S}^{d-1}$ ($d \ge 1$, $p > 0$). -/
 theorem integral_toSphere_abs_inner_rpow {d : ℕ} [NeZero d] {p : ℝ} (hp : 0 < p)
     (v : EuclideanSpace ℝ (Fin d)) :
-    ∫ u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1, |inner ℝ v u.1| ^ p
+    ∫ u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1, |inner ℝ v u.val| ^ p
         ∂(volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere =
       (2 * Real.pi ^ (((d : ℝ) - 1) / 2) * Real.Gamma ((p + 1) / 2) /
         Real.Gamma (((d : ℝ) + p) / 2)) * ‖v‖ ^ p := by
@@ -291,26 +296,26 @@ theorem integral_toSphere_abs_inner_rpow {d : ℕ} [NeZero d] {p : ℝ} (hp : 0 
       (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).toSphere := by
     rw [LinearIsometryEquiv.map_toSphere R volume, R.measurePreserving.map_eq]
   have hrot : ∫ u : sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1,
-        |inner ℝ u₀ u.1| ^ p ∂(volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).toSphere =
+        |inner ℝ u₀ u.val| ^ p ∂(volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).toSphere =
       ∫ u : sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1,
-        |u.1 (Fin.last m)| ^ p
+        |u.val (Fin.last m)| ^ p
           ∂(volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).toSphere := by
     conv_rhs => rw [← hmap]
     have hg_cont0 : Continuous (fun y : sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1 ↦
-        |y.1 (Fin.last m)| ^ p) :=
+        |y.val (Fin.last m)| ^ p) :=
       (Continuous.abs ((EuclideanSpace.proj (Fin.last m)).continuous.comp
-        continuous_subtype_val)).rpow_const fun _ ↦ Or.inr hp.le
+        continuous_subtypeVal)).rpow_const fun _ ↦ Or.inr hp.le
     rw [integral_map (R.continuous.measurable.subtype_map _).aemeasurable
       hg_cont0.aestronglyMeasurable]
     refine integral_congr_ae (.of_forall fun u ↦ ?_)
-    have hcoe : (gR u : EuclideanSpace ℝ (Fin (m + 1))) = R u.1 := rfl
+    have hcoe : (gR u : EuclideanSpace ℝ (Fin (m + 1))) = R u.val := rfl
     dsimp only
-    rw [hcoe, ← show inner ℝ e_last (R u.1) = (R u.1) (Fin.last m) by
+    rw [hcoe, ← show inner ℝ e_last (R u.val) = (R u.val) (Fin.last m) by
       simp [e_last, EuclideanSpace.inner_single_left], ← hR_u₀, R.inner_map_map]
   have hsc : ∫ u : sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1,
-        |inner ℝ v u.1| ^ p ∂(volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).toSphere =
+        |inner ℝ v u.val| ^ p ∂(volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).toSphere =
       ‖v‖ ^ p * ∫ u : sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1,
-        |u.1 (Fin.last m)| ^ p
+        |u.val (Fin.last m)| ^ p
           ∂(volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).toSphere := by
     conv_lhs =>
       rw [show v = ‖v‖ • u₀ by simp [u₀, smul_smul, mul_inv_cancel₀ hv_pos.ne']]
@@ -319,7 +324,7 @@ theorem integral_toSphere_abs_inner_rpow {d : ℕ} [NeZero d] {p : ℝ} (hp : 0 
   rw [hsc, mul_comm (‖v‖ ^ p)]; congr 1
   cases m with
   | zero =>
-    have h1 : ∀ u : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1, |u.1 (Fin.last 0)| ^ p = 1 :=
+    have h1 : ∀ u : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1, |u.val (Fin.last 0)| ^ p = 1 :=
       fun u ↦ by
         have hnorm := norm_eq_of_mem_sphere u
         rw [EuclideanSpace.norm_eq, Fin.sum_univ_one, Real.norm_eq_abs, Real.sqrt_sq_eq_abs,
@@ -333,10 +338,10 @@ theorem integral_toSphere_abs_inner_rpow {d : ℕ} [NeZero d] {p : ℝ} (hp : 0 
     field_simp [(Real.Gamma_pos_of_pos (by positivity : 0 < (p + 1) / 2)).ne']
   | succ k =>
     have hg_cont : Continuous (fun u : sphere (0 : EuclideanSpace ℝ (Fin (k + 2))) 1 ↦
-        |u.1 (Fin.last (k + 1))| ^ p) :=
+        |u.val (Fin.last (k + 1))| ^ p) :=
       (Continuous.abs ((EuclideanSpace.proj (Fin.last (k + 1))).continuous.comp
-        continuous_subtype_val)).rpow_const fun _ ↦ Or.inr hp.le
-    rw [integral_toSphere_fin_succ_comp k (g := fun u ↦ |u.1 (Fin.last (k + 1))| ^ p)
+        continuous_subtypeVal)).rpow_const fun _ ↦ Or.inr hp.le
+    rw [integral_toSphere_fin_succ_comp k (g := fun u ↦ |u.val (Fin.last (k + 1))| ^ p)
       (f := fun _ ↦ 1) (φ := fun s ↦ |Real.sin s| ^ p) hg_cont.aestronglyMeasurable
       (integrable_const 1)
       (((by fun_prop : Continuous fun s : ℝ ↦ Real.cos s ^ k * |Real.sin s| ^ p
@@ -444,7 +449,7 @@ theorem gradHomogConst_toSphere_real_vec_eq {d : ℕ} [NeZero d] {α : ℝ} (hα
     (v : EuclideanSpace ℝ (Fin d)) :
     let p := (d : ℝ) / ((d : ℝ) + α)
     ((d : ℝ) * (2 * Real.pi) ^ d)⁻¹ * |gradHomogFourierConst d α| ^ p *
-        (∫ u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1, |inner ℝ v u.1| ^ p
+        (∫ u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1, |inner ℝ v u.val| ^ p
           ∂(volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere) =
       gradHomogConst d α *
         (Real.Gamma ((p + 1) / 2) * Real.Gamma ((d : ℝ) / 2) /

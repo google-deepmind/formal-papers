@@ -61,6 +61,11 @@ reduction from `d ≥ 4` to `d = 3`.
   `TopologicalAddGroup.exists_four_endomorphisms_int_sum_zero_not_finiteIndex_pair`:
   unconditional base-case, finite cyclic group, and `d = 4` non-reductibility theorems under
   standard Lean axioms.
+
+## References
+
+* John T. Griesmer, Anh N. Le, Thái Hoàng Lê, *Bohr sets in sumsets II: countable abelian
+  groups*, arXiv:2207.04150 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

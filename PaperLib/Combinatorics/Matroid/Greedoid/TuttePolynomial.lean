@@ -72,6 +72,11 @@ Gordon–McMahon (1989), Korte–Lovász–Schrader (1991), and Knapp–Noble (2
   `PaperLib.Greedoid.not_exists_matroid_tuttePoly_eq_chainGreedoidFin2`: Gordon–McMahon greedoid
   Tutte polynomial, structural properties, matroid agreement, and separation from matroid Tutte
   polynomials.
+
+## References
+
+* Jianxuan Luo, Tingzeng Wu, Hong-Jian Lai, *On the Greedoid Tutte Polynomial for simple rooted
+  graphs*, arXiv:2608.20843 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,7 +112,7 @@ private lemma bddAbove_card_image_subset (ℱ : Set (Finset α)) (A : Finset α)
 theorem greedoidRank_le_card (ℱ : Set (Finset α)) (A : Finset α) :
     greedoidRank ℱ A ≤ A.card := by
   rcases (Finset.card '' {F ∈ ℱ | F ⊆ A}).eq_empty_or_nonempty with hemp | hne
-  · rw [greedoidRank_def, hemp, csSup_empty]
+  · rw [greedoidRank_def, hemp, sSup_empty]
     exact bot_le
   · refine csSup_le hne ?_
     rintro _ ⟨F, ⟨_, hFA⟩, rfl⟩
@@ -132,7 +137,7 @@ theorem greedoidRank_eq_card_of_mem {ℱ : Set (Finset α)} {F : Finset α} (hF 
 theorem greedoidRank_mono (ℱ : Set (Finset α)) {A B : Finset α} (hAB : A ⊆ B) :
     greedoidRank ℱ A ≤ greedoidRank ℱ B := by
   rcases (Finset.card '' {F ∈ ℱ | F ⊆ A}).eq_empty_or_nonempty with hemp | hne
-  · rw [greedoidRank_def, hemp, csSup_empty]
+  · rw [greedoidRank_def, hemp, sSup_empty]
     exact bot_le
   · refine csSup_le hne ?_
     rintro _ ⟨F, ⟨hF, hFA⟩, rfl⟩
@@ -413,8 +418,8 @@ theorem greedoidRank_greedoidPiDirectSum [DecidableEq α] {ι : Type*} {s : Fins
     exact Finset.subset_inter ((Finset.subset_biUnion_of_mem f hi).trans hFA) (hf_sub i hi)
   · classical
     have hex : ∀ i : {i // i ∈ s},
-        ∃ F ∈ ℱ i.1, F ⊆ A ∩ E i.1 ∧ F.card = greedoidRank (ℱ i.1) (A ∩ E i.1) :=
-      fun i ↦ exists_mem_subset_card_eq_greedoidRank (hG i.1 i.2).empty_mem (A ∩ E i.1)
+        ∃ F ∈ ℱ i.val, F ⊆ A ∩ E i.val ∧ F.card = greedoidRank (ℱ i.val) (A ∩ E i.val) :=
+      fun i ↦ exists_mem_subset_card_eq_greedoidRank (hG i.val i.property).empty_mem (A ∩ E i.val)
     choose g hg_mem hg_sub hg_card using hex
     let f : ι → Finset α := fun i ↦ if hi : i ∈ s then g ⟨i, hi⟩ else ∅
     have hf_mem : ∀ i ∈ s, f i ∈ ℱ i := fun i hi ↦ by simpa [f, hi] using hg_mem ⟨i, hi⟩
@@ -969,21 +974,21 @@ theorem coeff_one_one_greedoidTuttePoly_chainGreedoidFin2 :
     rw [greedoidTuttePoly_chainGreedoidFin2, ← h1, ← h2, ← MvPolynomial.X, ← MvPolynomial.X,
       map_neg, map_ofNat]
     ring
-  have hne1 : Finsupp.single (0 : Fin 2) 2 + Finsupp.single 1 1 ≠ m := by
+  have hne1 : m ≠ Finsupp.single (0 : Fin 2) 2 + Finsupp.single 1 1 := by
     intro hEq
     have hval := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) hEq
     simp [m] at hval
-  have hne3 : Finsupp.single (0 : Fin 2) 1 ≠ m := by
+  have hne3 : m ≠ Finsupp.single (0 : Fin 2) 1 := by
     intro hEq
     have hval := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) hEq
     simp [m] at hval
-  have hne4 : Finsupp.single (1 : Fin 2) 1 ≠ m := by
+  have hne4 : m ≠ Finsupp.single (1 : Fin 2) 1 := by
     intro hEq
     have hval := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) hEq
     simp [m] at hval
   change (greedoidTuttePoly (Finset.univ : Finset (Fin 2)) chainGreedoidFin2).coeff m = -2
   rw [hexp, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add]
-  simp only [Finsupp.add_apply, MvPolynomial.coeff_monomial, ↓reduceIte, ite_eq_right hne1,
+  simp only [add_apply, MvPolynomial.coeff_monomial, ↓reduceIte, ite_eq_right hne1,
     ite_eq_right hne3, ite_eq_right hne4]
   norm_num
 

@@ -32,6 +32,12 @@ $0 \le l_1 < l_2$):
   `Real.cexp_laplace_sinhRatioKernel`, `Real.cexp_laplace_coshRatioKernel`,
   `Real.laplace_sinhRatioKernel`, `Real.laplace_coshRatioKernel`,
   `Real.integral_sinhRatioKernel_Ioi`, `Real.integral_coshRatioKernel_Ioi`
+
+## References
+
+* Soura Sana, Bankim C. Mandal, *Dirichlet-Neumann Waveform Relaxation Algorithm for Time
+  Fractional Diffusion Equation in Heterogeneous Media*, arXiv:2301.12909 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -726,17 +732,6 @@ private lemma sector_decay_and_zero_bounds {α l₁ l₂ φ : ℝ} (hα₀ : 0 <
             mul_le_mul_of_nonneg_right (le_trans (le_max_left _ _) (le_max_right _ _))
               (Real.rpow_nonneg (norm_nonneg _) _)
 
-private lemma csinh_conj (z : ℂ) :
-    Complex.sinh (starRingEnd ℂ z) = starRingEnd ℂ (Complex.sinh z) := by
-  rw [csinh_eq_div_two, csinh_eq_div_two, map_div₀, map_sub, ← map_neg, Complex.exp_conj,
-    Complex.exp_conj, Complex.conj_ofNat]
-
-private lemma ccosh_conj (z : ℂ) :
-    Complex.cosh (starRingEnd ℂ z) = starRingEnd ℂ (Complex.cosh z) := by
-  rw [ccosh_eq_div_two, ccosh_eq_div_two, map_div₀, map_add, ← map_neg, Complex.exp_conj,
-    Complex.exp_conj, Complex.conj_ofNat]
-
-
 private lemma integrableOn_sinh_and_cosh_ratio {α l₁ l₂ : ℝ} (hα₀ : 0 < α) (hα₁ : α < 1)
     (hl₁ : 0 ≤ l₁) (hl₁₂ : l₁ < l₂) :
     IntegrableOn (sinhRatioKernel α l₁ l₂) (Ioi 0) volume ∧
@@ -764,6 +759,11 @@ private lemma integrableOn_sinh_and_cosh_ratio {α l₁ l₂ : ℝ} (hα₀ : 0 
             (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ by
               simpa [Real.norm_eq_abs] using hKd t (lt_trans zero_lt_one ht))
       rw [← Ioc_union_Ioi_eq_Ioi (zero_le_one : (0 : ℝ) ≤ 1)]; exact h1.union h2
+  have hcpow_conj : ∀ {s : ℂ}, s ∈ Complex.slitPlane →
+      (starRingEnd ℂ s) ^ (α : ℂ) = starRingEnd ℂ (s ^ (α : ℂ)) := fun {s} hs ↦ by
+    simpa [Complex.conj_ofReal] using
+      (congrArg (starRingEnd ℂ)
+        (Complex.cpow_conj s (α : ℂ) (Complex.mem_slitPlane_iff_arg.mp hs).1)).symm
   refine ⟨hI_of_dec (continuous_sinhRatioKernel hα₀ hα₁ hl₁ hl₁₂) fun t ht ↦ ?_,
     hI_of_dec (continuous_coshRatioKernel hα₀ hα₁ hl₁ hl₁₂) fun t ht ↦ ?_⟩
   · have hre := congrArg Complex.re
@@ -772,16 +772,14 @@ private lemma integrableOn_sinh_and_cosh_ratio {α l₁ l₂ : ℝ} (hα₀ : 0 
     exact hankel_decay_of_sector hα₀ hα₁ hC₁ hκ hr₀ hM hC₂ ht one_pos hφ1 hφ2 hαφ hFd1
       (fun s hs0 harg hrs ↦ (htail s hs0 harg hrs).1) (fun s hs0 harg ↦ (hbd s hs0 harg).1)
       (fun s hs0 harg ↦ (hzero s hs0 harg).1) fun s hs ↦ by
-        simp only [map_div₀, ← csinh_conj, map_mul, Complex.conj_ofReal,
-          ← cpow_conj_of_mem_slitPlane hs]
+        simp only [map_div₀, ← Complex.sinh_conj, map_mul, Complex.conj_ofReal, ← hcpow_conj hs]
   · have hre := congrArg Complex.re
       (verticalLineIntegral_coshRatioKernel hα₀ hα₁ hl₁ hl₁₂ one_pos (t := t)).symm
     rw [Complex.ofReal_re] at hre; rw [hre]
     exact hankel_decay_of_sector hα₀ hα₁ hC₁ hκ hr₀ hM hC₂ ht one_pos hφ1 hφ2 hαφ hFd2
       (fun s hs0 harg hrs ↦ (htail s hs0 harg hrs).2) (fun s hs0 harg ↦ (hbd s hs0 harg).2)
       (fun s hs0 harg ↦ (hzero s hs0 harg).2) fun s hs ↦ by
-        simp only [map_div₀, ← ccosh_conj, map_mul, Complex.conj_ofReal,
-          ← cpow_conj_of_mem_slitPlane hs]
+        simp only [map_div₀, ← Complex.cosh_conj, map_mul, Complex.conj_ofReal, ← hcpow_conj hs]
 
 /-- Global $L^1(0, \infty)$ integrability of `Real.sinhRatioKernel`. -/
 theorem integrableOn_sinhRatioKernel_Ioi {α l₁ l₂ : ℝ} (hα₀ : 0 < α) (hα₁ : α < 1)
@@ -882,10 +880,10 @@ theorem cexp_laplace_coshRatioKernel {α l₁ l₂ : ℝ} {s : ℂ} (hα₀ : 0 
         Complex.cosh ((l₁ : ℂ) * z ^ (α : ℂ)) / Complex.cosh ((l₂ : ℂ) * z ^ (α : ℂ))) s := by
       by_cases hs0 : s = 0
       · subst hs0
-        refine ((Complex.continuous_cosh.continuousAt.comp
-          (continuousAt_const.mul (cpow_continuous_at_zero hα₀))).div
-          (Complex.continuous_cosh.continuousAt.comp
-            (continuousAt_const.mul (cpow_continuous_at_zero hα₀))) ?_)
+        have hc : ContinuousAt (fun z : ℂ ↦ z ^ (α : ℂ)) 0 :=
+          Complex.continuousAt_cpow_const_of_re_pos (Or.inl le_rfl) (by simpa using hα₀)
+        refine ((Complex.continuous_cosh.continuousAt.comp (continuousAt_const.mul hc)).div
+          (Complex.continuous_cosh.continuousAt.comp (continuousAt_const.mul hc)) ?_)
         rw [Complex.zero_cpow (Complex.ofReal_ne_zero.mpr hα₀.ne'), mul_zero, Complex.cosh_zero]
         exact one_ne_zero
       · let φ : ℝ := (π / 2 + min π (π / (2 * α))) / 2

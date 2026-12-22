@@ -414,7 +414,7 @@ private noncomputable def radialVolterraOp (m ℓ : ℕ) (hm : 1 ≤ m) {h : ℝ
     {lam R δ : ℝ} (hR : 0 < R) (hδ_pos : 0 < δ) (hδ : δ ≤ R) (hh : ContDiffOn ℝ 1 h (Icc 0 R))
     (y : Icc (0 : ℝ) δ →ᵇ ℝ) : Icc (0 : ℝ) δ →ᵇ ℝ :=
   let f : Icc (0 : ℝ) δ → ℝ := fun t ↦
-    1 + ∫ s in (0 : ℝ)..t.1, radialSlope m ℓ h lam R (extendIcc hδ_pos.le y) s
+    1 + ∫ s in (0 : ℝ)..t.val, radialSlope m ℓ h lam R (extendIcc hδ_pos.le y) s
   have hcont : ContinuousOn (radialSlope m ℓ h lam R (extendIcc hδ_pos.le y)) (Icc 0 δ) :=
     continuousOn_radialSlope hm hR hδ_pos hδ hh (continuous_extendIcc hδ_pos.le y).continuousOn
   have hprim : ContinuousOn (fun t : ℝ ↦
@@ -429,7 +429,7 @@ private lemma radialVolterraOp_apply {m ℓ : ℕ} (hm : 1 ≤ m) {h : ℝ → �
     {lam R δ : ℝ} (hR : 0 < R) (hδ_pos : 0 < δ) (hδ : δ ≤ R) (hh : ContDiffOn ℝ 1 h (Icc 0 R))
     (y : Icc (0 : ℝ) δ →ᵇ ℝ) (t : Icc (0 : ℝ) δ) :
     radialVolterraOp m ℓ hm hR hδ_pos hδ hh (lam := lam) y t =
-      1 + ∫ s in (0 : ℝ)..t.1, radialSlope m ℓ h lam R (extendIcc hδ_pos.le y) s :=
+      1 + ∫ s in (0 : ℝ)..t.val, radialSlope m ℓ h lam R (extendIcc hδ_pos.le y) s :=
   BoundedContinuousFunction.mkOfCompact_apply _ t
 
 private lemma contractingWith_radialVolterraOp {m ℓ : ℕ} (hm : 1 ≤ m) {h : ℝ → ℝ}
@@ -448,34 +448,36 @@ private lemma contractingWith_radialVolterraOp {m ℓ : ℕ} (hm : 1 ≤ m) {h :
   have hs (y : Icc (0 : ℝ) δ →ᵇ ℝ) :=
     continuousOn_radialSlope (m := m) (ℓ := ℓ) (lam := lam) hm hR hδ_pos hδ hh
       (continuous_extendIcc hδ_pos.le y).continuousOn
-  have hsub_int : (∫ s in (0 : ℝ)..t.1, radialSlope m ℓ h lam R (extendIcc hδ_pos.le y₁) s) -
-      ∫ s in (0 : ℝ)..t.1, radialSlope m ℓ h lam R (extendIcc hδ_pos.le y₂) s =
-      ∫ s in (0 : ℝ)..t.1, radialSlope m ℓ h lam R
+  have hsub_int : (∫ s in (0 : ℝ)..t.val, radialSlope m ℓ h lam R (extendIcc hδ_pos.le y₁) s) -
+      ∫ s in (0 : ℝ)..t.val, radialSlope m ℓ h lam R (extendIcc hδ_pos.le y₂) s =
+      ∫ s in (0 : ℝ)..t.val, radialSlope m ℓ h lam R
         (fun u ↦ extendIcc hδ_pos.le y₁ u - extendIcc hδ_pos.le y₂ u) s := by
     rw [← intervalIntegral.integral_sub
-      (((hs y₁).mono (Icc_subset_Icc_right t.2.2)).intervalIntegrable_of_Icc (μ := volume) t.2.1)
-      (((hs y₂).mono (Icc_subset_Icc_right t.2.2)).intervalIntegrable_of_Icc (μ := volume) t.2.1)]
+      (((hs y₁).mono (Icc_subset_Icc_right t.property.2)).intervalIntegrable_of_Icc (μ :=
+          volume) t.property.1)
+      (((hs y₂).mono (Icc_subset_Icc_right t.property.2)).intervalIntegrable_of_Icc (μ :=
+          volume) t.property.1)]
     refine intervalIntegral.integral_congr fun s hs' ↦ ?_
-    rw [uIcc_of_le t.2.1] at hs'
+    rw [uIcc_of_le t.property.1] at hs'
     exact radialSlope_sub hs'.1
       ((continuous_extendIcc hδ_pos.le y₁).continuousOn.mono (Icc_subset_Icc_right hs'.2))
       ((continuous_extendIcc hδ_pos.le y₂).continuousOn.mono (Icc_subset_Icc_right hs'.2))
-      (fun _ ↦ hs'.2.trans (t.2.2.trans hδ)) (fun _ ↦ hh)
+      (fun _ ↦ hs'.2.trans (t.property.2.trans hδ)) (fun _ ↦ hh)
   rw [hsub_int]
-  have hbound : ∀ s ∈ uIoc 0 t.1,
+  have hbound : ∀ s ∈ uIoc 0 t.val,
       ‖radialSlope m ℓ h lam R (fun u ↦ extendIcc hδ_pos.le y₁ u - extendIcc hδ_pos.le y₂ u) s‖ ≤
         Em * Ep * (D + |lam| * R) * dist y₁ y₂ := fun s hs' ↦ by
-    rw [uIoc_of_le t.2.1] at hs'; rw [Real.norm_eq_abs]
+    rw [uIoc_of_le t.property.1] at hs'; rw [Real.norm_eq_abs]
     refine radialSlope_abs_le hm hR hδ hEp hEm hD hE dist_nonneg
       (fun s hs ↦ ⟨(hb s hs).1, (hb s hs).2.1, fun _ ↦ (hb s hs).2.2⟩) (fun u _ ↦ ?_)
-      ⟨hs'.1.le, hs'.2.trans t.2.2⟩
+      ⟨hs'.1.le, hs'.2.trans t.property.2⟩
     simpa only [dist_eq_norm] using abs_extendIcc_sub_le hδ_pos.le y₁ y₂ u
   have hnorm := intervalIntegral.norm_integral_le_of_norm_le_const hbound
-  rw [Real.norm_eq_abs, sub_zero, abs_of_nonneg t.2.1] at hnorm
-  calc |∫ s in (0 : ℝ)..t.1, radialSlope m ℓ h lam R
+  rw [Real.norm_eq_abs, sub_zero, abs_of_nonneg t.property.1] at hnorm
+  calc |∫ s in (0 : ℝ)..t.val, radialSlope m ℓ h lam R
         (fun u ↦ extendIcc hδ_pos.le y₁ u - extendIcc hδ_pos.le y₂ u) s|
       ≤ (Em * Ep * (D + |lam| * R) * dist y₁ y₂) * δ :=
-        hnorm.trans (mul_le_mul_of_nonneg_left t.2.2 (by positivity))
+        hnorm.trans (mul_le_mul_of_nonneg_left t.property.2 (by positivity))
     _ = δ * (Em * Ep * (D + |lam| * R)) * dist y₁ y₂ := by ring
     _ ≤ (1 / 2 : ℝ) * dist y₁ y₂ := by gcongr
 
@@ -592,7 +594,7 @@ private lemma continuous_radialExtMatrix (m ℓ : ℕ) {h : ℝ → ℝ} {R δ :
     Continuous (Function.uncurry (radialExtMatrix m ℓ h R δ hR)) := by
   have hdh_cont : Continuous (fun t ↦ derivWithin h (Icc 0 R) (Set.projIcc 0 R hR.le t)) :=
     (continuousOn_derivWithin_Icc hR hh).comp_continuous
-      (continuous_subtype_val.comp continuous_projIcc) fun t ↦ (Set.projIcc 0 R hR.le t).2
+      (continuous_subtypeVal.comp continuous_projIcc) fun t ↦ (Set.projIcc 0 R hR.le t).property
   have hτ_cont : Continuous (fun t : ℝ ↦ max (δ / 2) t) := continuous_const.max continuous_id
   have hτ_ne : ∀ t : ℝ, max (δ / 2) t ≠ 0 :=
     fun t ↦ (lt_of_lt_of_le (half_pos hδ_pos) (le_max_left _ _)).ne'
@@ -820,7 +822,8 @@ private lemma radialGluedPair_eq_of_step_le {m ℓ : ℕ} (hm : 1 ≤ m) {h : �
   have hc₁ := contractingWith_radialVolterraOp (ℓ := ℓ) (lam := lam) hm hR hδ₁_pos hδ₁ hh hEp hEm
     hD hE hb ((mul_le_mul_of_nonneg_right hδ₁₂ (by positivity)).trans hK₂)
   let y₂_res : Icc (0 : ℝ) δ₁ →ᵇ ℝ :=
-    BoundedContinuousFunction.mkOfCompact ⟨fun t ↦ y₂ ⟨t.1, t.2.1, t.2.2.trans hδ₁₂⟩,
+    BoundedContinuousFunction.mkOfCompact ⟨fun t ↦ y₂ ⟨t.val, t.property.1, t.property.2.trans
+        hδ₁₂⟩,
       y₂.continuous.comp (continuous_id.subtype_map fun _ hx ↦ ⟨hx.1, hx.2.trans hδ₁₂⟩)⟩
   have hext_eq : EqOn (extendIcc hδ₁_pos.le y₂_res) (extendIcc hδ₂_pos.le y₂) (Icc 0 δ₁) :=
     fun s hs ↦ by
@@ -831,11 +834,12 @@ private lemma radialGluedPair_eq_of_step_le {m ℓ : ℕ} (hm : 1 ≤ m) {h : �
       Function.IsFixedPt (radialVolterraOp m ℓ hm hR hδ₁_pos hδ₁ hh (lam := lam)) y₂_res := by
     ext t
     rw [radialVolterraOp_apply, BoundedContinuousFunction.mkOfCompact_apply]
-    have ht' := congrArg (fun f : Icc (0 : ℝ) δ₂ →ᵇ ℝ ↦ f ⟨t.1, t.2.1, t.2.2.trans hδ₁₂⟩) hfix₂
+    have ht' := congrArg (fun f : Icc
+        (0 : ℝ) δ₂ →ᵇ ℝ ↦ f ⟨t.val, t.property.1, t.property.2.trans hδ₁₂⟩) hfix₂
     rw [radialVolterraOp_apply] at ht'
     refine (congrArg (1 + ·) (intervalIntegral.integral_congr fun s hs ↦ ?_)).trans ht'
-    rw [uIcc_of_le t.2.1] at hs
-    exact radialSlope_congr hs.1 (hext_eq.mono (Icc_subset_Icc_right (hs.2.trans t.2.2)))
+    rw [uIcc_of_le t.property.1] at hs
+    exact radialSlope_congr hs.1 (hext_eq.mono (Icc_subset_Icc_right (hs.2.trans t.property.2)))
   have hext₁₂ : EqOn (extendIcc hδ₁_pos.le y₁) (extendIcc hδ₂_pos.le y₂) (Icc 0 δ₁) := by
     rw [hc₁.fixedPoint_unique' hfix₁ hres_fix]; exact hext_eq
   obtain ⟨hleft₁, hmid₁, _⟩ := radialGluedPair_pieces hm hR hδ₁_pos hδ₁ hh y₁ hfix₁
@@ -962,47 +966,47 @@ private lemma radialCanonicalPair_eq_fixedPair (m ℓ : ℕ) (hm : 1 ≤ m) {h :
 private lemma continuous_radialFixedLoc (m ℓ : ℕ) (hm : 1 ≤ m) {h : ℝ → ℝ} {R : ℝ}
     (hR : 0 < R) (hh : ContDiffOn ℝ 1 h (Icc 0 R)) {B : ℝ} :
     Continuous (fun p : Icc (-B) B ↦
-      radialFixedLoc m ℓ hm hR hh B p.1 (abs_le.2 ⟨p.2.1, p.2.2⟩)) := by
+      radialFixedLoc m ℓ hm hR hh B p.val (abs_le.2 ⟨p.property.1, p.property.2⟩)) := by
   rw [Metric.continuous_iff]; intro p₀ ε hε
   set Ep := (exists_radialBounds hR hh).choose
   set Em := (exists_radialBounds hR hh).choose_spec.choose
   obtain ⟨hEp, hEm, _, hE, hb⟩ := (exists_radialBounds hR hh).choose_spec.choose_spec.choose_spec
   set δ := radialStep h R hR hh B
   have hδ_pos := radialStep_pos hR hh B; have hδ_le := radialStep_le hR hh B
-  let y₀ := radialFixedLoc m ℓ hm hR hh B p₀.1 (abs_le.2 ⟨p₀.2.1, p₀.2.2⟩)
+  let y₀ := radialFixedLoc m ℓ hm hR hh B p₀.val (abs_le.2 ⟨p₀.property.1, p₀.property.2⟩)
   let C : ℝ := 2 * δ * Em * Ep * R * ‖y₀‖ + 1
   have hC_pos : 0 < C := by positivity
   refine ⟨ε / C, div_pos hε hC_pos, fun p hp ↦ ?_⟩
-  have hp_abs : |p.1| ≤ B := abs_le.2 ⟨p.2.1, p.2.2⟩
+  have hp_abs : |p.val| ≤ B := abs_le.2 ⟨p.property.1, p.property.2⟩
   have hd_le := (contractingWith_radialStep m ℓ hm hR hh hp_abs).dist_le_of_fixedPoint y₀
     (radialFixedLoc_isFixedPt m ℓ hm hR hh hp_abs)
-  have hT_dist : dist y₀ (radialVolterraOp m ℓ hm hR hδ_pos hδ_le hh (lam := p.1) y₀) ≤
-      δ * (Em * Ep * R * ‖y₀‖ * |p₀.1 - p.1|) := by
-    have hy₀_fix : y₀ = radialVolterraOp m ℓ hm hR hδ_pos hδ_le hh (lam := p₀.1) y₀ :=
-      (radialFixedLoc_isFixedPt m ℓ hm hR hh (abs_le.2 ⟨p₀.2.1, p₀.2.2⟩)).symm
+  have hT_dist : dist y₀ (radialVolterraOp m ℓ hm hR hδ_pos hδ_le hh (lam := p.val) y₀) ≤
+      δ * (Em * Ep * R * ‖y₀‖ * |p₀.val - p.val|) := by
+    have hy₀_fix : y₀ = radialVolterraOp m ℓ hm hR hδ_pos hδ_le hh (lam := p₀.val) y₀ :=
+      (radialFixedLoc_isFixedPt m ℓ hm hR hh (abs_le.2 ⟨p₀.property.1, p₀.property.2⟩)).symm
     nth_rw 1 [hy₀_fix]
     rw [BoundedContinuousFunction.dist_le (by positivity)]; intro t
     simp only [radialVolterraOp_apply, Real.dist_eq, add_sub_add_left_eq_sub]
     have hs (lam : ℝ) := ((continuousOn_radialSlope (m := m) (ℓ := ℓ) (lam := lam) hm hR hδ_pos
       hδ_le hh (continuous_extendIcc hδ_pos.le y₀).continuousOn).mono
-      (Icc_subset_Icc_right t.2.2)).intervalIntegrable_of_Icc (μ := volume) t.2.1
-    rw [← intervalIntegral.integral_sub (hs p₀.1) (hs p.1)]
-    have hbd : ∀ s ∈ uIoc 0 t.1,
-        ‖radialSlope m ℓ h p₀.1 R (extendIcc hδ_pos.le y₀) s -
-          radialSlope m ℓ h p.1 R (extendIcc hδ_pos.le y₀) s‖ ≤
-          Em * Ep * R * ‖y₀‖ * |p₀.1 - p.1| := fun s hs' ↦ by
-      rw [uIoc_of_le t.2.1] at hs'; rw [Real.norm_eq_abs]
-      exact radialSlope_sub_lam_abs_le (ℓ := ℓ) (lam₁ := p₀.1) (lam₂ := p.1) hm hR hδ_le hEp hEm
+      (Icc_subset_Icc_right t.property.2)).intervalIntegrable_of_Icc (μ := volume) t.property.1
+    rw [← intervalIntegral.integral_sub (hs p₀.val) (hs p.val)]
+    have hbd : ∀ s ∈ uIoc 0 t.val,
+        ‖radialSlope m ℓ h p₀.val R (extendIcc hδ_pos.le y₀) s -
+          radialSlope m ℓ h p.val R (extendIcc hδ_pos.le y₀) s‖ ≤
+          Em * Ep * R * ‖y₀‖ * |p₀.val - p.val| := fun s hs' ↦ by
+      rw [uIoc_of_le t.property.1] at hs'; rw [Real.norm_eq_abs]
+      exact radialSlope_sub_lam_abs_le (ℓ := ℓ) (lam₁ := p₀.val) (lam₂ := p.val) hm hR hδ_le hEp hEm
         hE (norm_nonneg y₀) hb (continuous_extendIcc hδ_pos.le y₀).continuousOn hh
         (fun u _ ↦ by simpa [extendIcc, Real.norm_eq_abs] using
-          y₀.norm_coe_le_norm (Set.projIcc 0 δ hδ_pos.le u)) ⟨hs'.1.le, hs'.2.trans t.2.2⟩
+          y₀.norm_coe_le_norm (Set.projIcc 0 δ hδ_pos.le u)) ⟨hs'.1.le, hs'.2.trans t.property.2⟩
     have hnorm := intervalIntegral.norm_integral_le_of_norm_le_const hbd
-    rw [Real.norm_eq_abs, sub_zero, abs_of_nonneg t.2.1] at hnorm
-    exact hnorm.trans ((mul_le_mul_of_nonneg_left t.2.2 (by positivity)).trans_eq (by ring))
+    rw [Real.norm_eq_abs, sub_zero, abs_of_nonneg t.property.1] at hnorm
+    exact hnorm.trans ((mul_le_mul_of_nonneg_left t.property.2 (by positivity)).trans_eq (by ring))
   have h12 : (1 : ℝ) - ((1 / 2 : ℝ≥0) : ℝ) = 1 / 2 := by norm_num
   rw [dist_comm]
-  calc dist y₀ (radialFixedLoc m ℓ hm hR hh B p.1 hp_abs)
-      ≤ (δ * (Em * Ep * R * ‖y₀‖ * |p₀.1 - p.1|)) / (1 / 2) := by
+  calc dist y₀ (radialFixedLoc m ℓ hm hR hh B p.val hp_abs)
+      ≤ (δ * (Em * Ep * R * ‖y₀‖ * |p₀.val - p.val|)) / (1 / 2) := by
         rw [h12] at hd_le; exact hd_le.trans (div_le_div_of_nonneg_right hT_dist (by norm_num))
     _ = 2 * δ * Em * Ep * R * ‖y₀‖ * dist p p₀ := by
         rw [Subtype.dist_eq, Real.dist_eq, abs_sub_comm]; ring
@@ -1013,8 +1017,9 @@ private lemma continuous_radialFixedLoc (m ℓ : ℕ) (hm : 1 ≤ m) {h : ℝ �
 private lemma continuous_radialFixedSlope (m ℓ : ℕ) (hm : 1 ≤ m) {h : ℝ → ℝ} {R : ℝ}
     (hR : 0 < R) (hh : ContDiffOn ℝ 1 h (Icc 0 R)) {B : ℝ} (hB : 0 ≤ B) :
     Continuous (fun q : Icc (-B) B × Icc (0 : ℝ) (radialStep h R hR hh B) ↦
-      radialSlope m ℓ h q.1.1 R (extendIcc (radialStep_pos hR hh B).le
-        (radialFixedLoc m ℓ hm hR hh B q.1.1 (abs_le.2 ⟨q.1.2.1, q.1.2.2⟩))) q.2.1) := by
+      radialSlope m ℓ h q.1.val R (extendIcc (radialStep_pos hR hh B).le
+        (radialFixedLoc m ℓ hm hR hh B q.1.val
+            (abs_le.2 ⟨q.1.property.1, q.1.property.2⟩))) q.2.val) := by
   set Ep := (exists_radialBounds hR hh).choose
   set Em := (exists_radialBounds hR hh).choose_spec.choose
   set D := (exists_radialBounds hR hh).choose_spec.choose_spec.choose
@@ -1025,7 +1030,7 @@ private lemma continuous_radialFixedSlope (m ℓ : ℕ) (hm : 1 ≤ m) {h : ℝ 
   rw [Metric.continuous_iff]
   rintro ⟨p₀, t₀⟩ ε hε
   let yF : Icc (-B) B → (Icc (0 : ℝ) δ →ᵇ ℝ) := fun p ↦
-    radialFixedLoc m ℓ hm hR hh B p.1 (abs_le.2 ⟨p.2.1, p.2.2⟩)
+    radialFixedLoc m ℓ hm hR hh B p.val (abs_le.2 ⟨p.property.1, p.property.2⟩)
   let K₁ : ℝ := Em * Ep * (D + B * R) + 1
   let K₂ : ℝ := Em * Ep * R * ‖yF p₀‖ + 1
   have hK₁_pos : 0 < K₁ := by positivity
@@ -1034,7 +1039,7 @@ private lemma continuous_radialFixedSlope (m ℓ : ℕ) (hm : 1 ≤ m) {h : ℝ 
     (continuous_radialFixedLoc m ℓ hm hR hh).continuousAt (ε / 3 / K₁)
     (div_pos (by linarith) hK₁_pos)
   have ht_cont : Continuous (fun t : Icc (0 : ℝ) δ ↦
-      radialSlope m ℓ h p₀.1 R (extendIcc hδ_pos.le (yF p₀)) t.1) :=
+      radialSlope m ℓ h p₀.val R (extendIcc hδ_pos.le (yF p₀)) t.val) :=
     continuousOn_iff_continuous_domRestrict.1 (continuousOn_radialSlope hm hR hδ_pos hδ_le hh
       (continuous_extendIcc hδ_pos.le (yF p₀)).continuousOn)
   obtain ⟨η₃, hη₃_pos, hη₃⟩ :=
@@ -1047,34 +1052,36 @@ private lemma continuous_radialFixedSlope (m ℓ : ℕ) (hm : 1 ≤ m) {h : ℝ 
     (lt_of_lt_of_le hdist ((min_le_right _ _).trans (min_le_left _ _)))
   have ht_d3 : dist t t₀ < η₃ := (le_max_right _ _).trans_lt
     (lt_of_lt_of_le hdist ((min_le_right _ _).trans (min_le_right _ _)))
-  have hp_abs : |p.1| ≤ B := abs_le.2 ⟨p.2.1, p.2.2⟩
-  set S₁ := radialSlope m ℓ h p.1 R (extendIcc hδ_pos.le (yF p)) t.1
-  set S₂ := radialSlope m ℓ h p.1 R (extendIcc hδ_pos.le (yF p₀)) t.1
-  set S₃ := radialSlope m ℓ h p₀.1 R (extendIcc hδ_pos.le (yF p₀)) t.1
-  set S₄ := radialSlope m ℓ h p₀.1 R (extendIcc hδ_pos.le (yF p₀)) t₀.1
+  have hp_abs : |p.val| ≤ B := abs_le.2 ⟨p.property.1, p.property.2⟩
+  set S₁ := radialSlope m ℓ h p.val R (extendIcc hδ_pos.le (yF p)) t.val
+  set S₂ := radialSlope m ℓ h p.val R (extendIcc hδ_pos.le (yF p₀)) t.val
+  set S₃ := radialSlope m ℓ h p₀.val R (extendIcc hδ_pos.le (yF p₀)) t.val
+  set S₄ := radialSlope m ℓ h p₀.val R (extendIcc hδ_pos.le (yF p₀)) t₀.val
   have hb1 : |S₁ - S₂| < ε / 3 := by
-    rw [radialSlope_sub t.2.1
-      ((continuous_extendIcc hδ_pos.le (yF p)).continuousOn.mono (Icc_subset_Icc_right t.2.2))
-      ((continuous_extendIcc hδ_pos.le (yF p₀)).continuousOn.mono (Icc_subset_Icc_right t.2.2))
-      (fun _ ↦ t.2.2.trans hδ_le) (fun _ ↦ hh)]
-    have hle := radialSlope_abs_le (ℓ := ℓ) (lam := p.1) hm hR hδ_le hEp hEm hD hE dist_nonneg
+    rw [radialSlope_sub t.property.1
+      ((continuous_extendIcc hδ_pos.le (yF p)).continuousOn.mono
+          (Icc_subset_Icc_right t.property.2))
+      ((continuous_extendIcc hδ_pos.le (yF p₀)).continuousOn.mono
+          (Icc_subset_Icc_right t.property.2))
+      (fun _ ↦ t.property.2.trans hδ_le) (fun _ ↦ hh)]
+    have hle := radialSlope_abs_le (ℓ := ℓ) (lam := p.val) hm hR hδ_le hEp hEm hD hE dist_nonneg
       (fun s hs ↦ ⟨(hb s hs).1, (hb s hs).2.1, fun _ ↦ (hb s hs).2.2⟩)
       (y := fun u ↦ extendIcc hδ_pos.le (yF p) u - extendIcc hδ_pos.le (yF p₀) u)
       (M := dist (yF p) (yF p₀))
       (fun u _ ↦ by simpa only [dist_eq_norm] using abs_extendIcc_sub_le hδ_pos.le (yF p) (yF p₀) u)
-      t.2
-    calc |radialSlope m ℓ h p.1 R
-          (fun u ↦ extendIcc hδ_pos.le (yF p) u - extendIcc hδ_pos.le (yF p₀) u) t.1|
+      t.property
+    calc |radialSlope m ℓ h p.val R
+          (fun u ↦ extendIcc hδ_pos.le (yF p) u - extendIcc hδ_pos.le (yF p₀) u) t.val|
         ≤ K₁ * dist (yF p) (yF p₀) :=
-          hle.trans ((by gcongr : Em * Ep * (D + |p.1| * R) * _ ≤ Em * Ep * (D + B * R) * _).trans
+          hle.trans ((by gcongr : Em * Ep * (D + |p.val| * R) * _ ≤ Em * Ep * (D + B * R) * _).trans
             (mul_le_mul_of_nonneg_right (by dsimp only [K₁]; linarith) dist_nonneg))
       _ < K₁ * (ε / 3 / K₁) := by gcongr; exact hη₁ hp_d1
       _ = ε / 3 := mul_div_cancel₀ _ hK₁_pos.ne'
   have hb2 : |S₂ - S₃| < ε / 3 := by
-    have hle := radialSlope_sub_lam_abs_le (ℓ := ℓ) (lam₁ := p.1) (lam₂ := p₀.1) hm hR hδ_le hEp
+    have hle := radialSlope_sub_lam_abs_le (ℓ := ℓ) (lam₁ := p.val) (lam₂ := p₀.val) hm hR hδ_le hEp
       hEm hE (norm_nonneg (yF p₀)) hb (continuous_extendIcc hδ_pos.le (yF p₀)).continuousOn hh
       (fun u _ ↦ by simpa [extendIcc, Real.norm_eq_abs] using
-        (yF p₀).norm_coe_le_norm (Set.projIcc 0 δ hδ_pos.le u)) t.2
+        (yF p₀).norm_coe_le_norm (Set.projIcc 0 δ hδ_pos.le u)) t.property
     calc |S₂ - S₃| ≤ K₂ * dist p p₀ := by
           rw [Subtype.dist_eq, Real.dist_eq]
           exact hle.trans (mul_le_mul_of_nonneg_right (by dsimp only [K₂]; linarith) (abs_nonneg _))
@@ -1090,31 +1097,31 @@ private lemma continuous_radialFixedSlope (m ℓ : ℕ) (hm : 1 ≤ m) {h : ℝ 
 private lemma continuous_radialFixedPair (m ℓ : ℕ) (hm : 1 ≤ m) {h : ℝ → ℝ} {R : ℝ}
     (hR : 0 < R) (hh : ContDiffOn ℝ 1 h (Icc 0 R)) {B : ℝ} (hB : 0 ≤ B) :
     Continuous (fun q : Icc (-B) B × ℝ ↦
-      radialFixedPair m ℓ hm hR hh B q.1.1 (abs_le.2 ⟨q.1.2.1, q.1.2.2⟩) q.2) := by
+      radialFixedPair m ℓ hm hR hh B q.1.val (abs_le.2 ⟨q.1.property.1, q.1.property.2⟩) q.2) := by
   set δ := radialStep h R hR hh B
   have hδ_pos : 0 < δ := radialStep_pos hR hh B
   have hδ_le : δ ≤ R := radialStep_le hR hh B
   let yF : Icc (-B) B → (Icc (0 : ℝ) δ →ᵇ ℝ) := fun p ↦
-    radialFixedLoc m ℓ hm hR hh B p.1 (abs_le.2 ⟨p.2.1, p.2.2⟩)
+    radialFixedLoc m ℓ hm hR hh B p.val (abs_le.2 ⟨p.property.1, p.property.2⟩)
   have hyF_cont : Continuous yF := continuous_radialFixedLoc m ℓ hm hR hh
   have hsl_cont := continuous_radialFixedSlope m ℓ hm hR hh hB
   let F : Icc (-B) B × ℝ → ℝ × ℝ := fun q ↦
-    radialFixedPair m ℓ hm hR hh B q.1.1 (abs_le.2 ⟨q.1.2.1, q.1.2.2⟩) q.2
+    radialFixedPair m ℓ hm hR hh B q.1.val (abs_le.2 ⟨q.1.property.1, q.1.property.2⟩) q.2
   change Continuous F
   let t_mid : Icc (0 : ℝ) δ := ⟨δ / 2, (half_pos hδ_pos).le, by linarith⟩
   let G₁ : Icc (-B) B × ℝ → ℝ × ℝ := fun q ↦
-    let s₀ := radialSlope m ℓ h q.1.1 R (extendIcc hδ_pos.le (yF q.1)) 0
+    let s₀ := radialSlope m ℓ h q.1.val R (extendIcc hδ_pos.le (yF q.1)) 0
     (1 + q.2 * s₀, s₀)
   let G₂ : Icc (-B) B × ℝ → ℝ × ℝ := fun q ↦
     let t := Set.projIcc 0 δ hδ_pos.le q.2
-    (yF q.1 t, radialSlope m ℓ h q.1.1 R (extendIcc hδ_pos.le (yF q.1)) t.1)
+    (yF q.1 t, radialSlope m ℓ h q.1.val R (extendIcc hδ_pos.le (yF q.1)) t.val)
   let G₃ : Icc (-B) B × ℝ → ℝ × ℝ := fun q ↦
-    radialDysonExt m ℓ h R δ hR q.1.1
-      (yF q.1 t_mid, radialSlope m ℓ h q.1.1 R (extendIcc hδ_pos.le (yF q.1)) t_mid.1) q.2
+    radialDysonExt m ℓ h R δ hR q.1.val
+      (yF q.1 t_mid, radialSlope m ℓ h q.1.val R (extendIcc hδ_pos.le (yF q.1)) t_mid.val) q.2
   have hG₁_cont : Continuous G₁ := by
     have hs₀ : Continuous (fun q : Icc (-B) B × ℝ ↦
-        radialSlope m ℓ h q.1.1 R (extendIcc hδ_pos.le (yF q.1))
-          (⟨0, le_rfl, hδ_pos.le⟩ : Icc (0 : ℝ) δ).1) :=
+        radialSlope m ℓ h q.1.val R (extendIcc hδ_pos.le (yF q.1))
+          (⟨0, le_rfl, hδ_pos.le⟩ : Icc (0 : ℝ) δ).val) :=
       hsl_cont.comp (continuous_fst.prodMk continuous_const)
     exact (continuous_const.add (continuous_snd.mul hs₀)).prodMk hs₀
   have hG₂_cont : Continuous G₂ := by
@@ -1124,21 +1131,23 @@ private lemma continuous_radialFixedPair (m ℓ : ℕ) (hm : 1 ≤ m) {h : ℝ �
       (hsl_cont.comp (continuous_fst.prodMk hproj))
   have hG₃_cont : Continuous G₃ :=
     (continuous_radialDysonExt m ℓ hR hδ_pos hh).comp
-      (((continuous_subtype_val.comp continuous_fst).prodMk
+      (((continuous_subtypeVal.comp continuous_fst).prodMk
         (((BoundedContinuousFunction.evalCLM ℝ t_mid).continuous.comp
           (hyF_cont.comp continuous_fst)).prodMk
           (hsl_cont.comp (continuous_fst.prodMk continuous_const)))).prodMk continuous_snd)
   have hF_G₁ : ∀ q : Icc (-B) B × ℝ, q.2 ≤ 0 → F q = G₁ q := fun q hq ↦
     (radialGluedPair_pieces hm hR hδ_pos hδ_le hh (yF q.1)
-      (radialFixedLoc_isFixedPt m ℓ hm hR hh (abs_le.2 ⟨q.1.2.1, q.1.2.2⟩))).1 q.2 hq
+      (radialFixedLoc_isFixedPt m ℓ hm hR hh (abs_le.2 ⟨q.1.property.1, q.1.property.2⟩))).1 q.2 hq
   have hF_G₂ : ∀ q : Icc (-B) B × ℝ, q.2 ∈ Icc 0 δ → F q = G₂ q := fun q hq ↦ by
     have hm := (radialGluedPair_pieces hm hR hδ_pos hδ_le hh (yF q.1)
-      (radialFixedLoc_isFixedPt m ℓ hm hR hh (abs_le.2 ⟨q.1.2.1, q.1.2.2⟩))).2.1 q.2 hq
+      (radialFixedLoc_isFixedPt m ℓ hm hR hh
+          (abs_le.2 ⟨q.1.property.1, q.1.property.2⟩))).2.1 q.2 hq
     dsimp only [F, radialFixedPair, G₂] at hm ⊢
     rw [hm, Set.projIcc_of_mem hδ_pos.le hq, extendIcc_of_mem hδ_pos.le (yF q.1) hq]
   have hF_G₃ : ∀ q : Icc (-B) B × ℝ, δ / 2 ≤ q.2 → F q = G₃ q := fun q hq ↦
     (radialGluedPair_pieces hm hR hδ_pos hδ_le hh (yF q.1)
-      (radialFixedLoc_isFixedPt m ℓ hm hR hh (abs_le.2 ⟨q.1.2.1, q.1.2.2⟩))).2.2 q.2 hq
+      (radialFixedLoc_isFixedPt m ℓ hm hR hh
+          (abs_le.2 ⟨q.1.property.1, q.1.property.2⟩))).2.2 q.2 hq
   rw [continuous_iff_continuousAt]
   intro q₀
   rcases lt_trichotomy q₀.2 0 with hr0 | hr0 | hr0
@@ -1307,7 +1316,7 @@ theorem contDiffOn_two_weightedRadialShootFactor (m ℓ : ℕ) {h : ℝ → ℝ}
     funext (deriv_weightedRadialShootFactor_eq m ℓ hm hR hh lam)
   have hdh_cont : Continuous (fun t ↦ derivWithin h (Icc 0 R) (Set.projIcc 0 R hR.le t)) :=
     (continuousOn_derivWithin_Icc hR hh).comp_continuous
-      (continuous_subtype_val.comp continuous_projIcc) fun t ↦ (Set.projIcc 0 R hR.le t).2
+      (continuous_subtypeVal.comp continuous_projIcc) fun t ↦ (Set.projIcc 0 R hR.le t).property
   have hpair_cont : Continuous (radialCanonicalPair m ℓ hm hR hh lam) :=
     (continuous_radialCanonicalPair m ℓ hm hR hh).comp (continuous_const.prodMk continuous_id)
   have hy₂_cont : ContinuousOn (fun r ↦

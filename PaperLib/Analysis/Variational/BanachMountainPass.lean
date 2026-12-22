@@ -45,6 +45,12 @@ field, following Willem's path-localized Ekeland deformation method:
 - `TauCeti.ambrosetti_rabinowitz_mountain_pass_banach`
 - `TauCeti.IsPalaisSmale.ambrosetti_rabinowitz_mountain_pass_banach`
 - `TauCeti.doubleWellPotentialLInf`, `TauCeti.brezisNirenbergPotentialLInf`
+
+## References
+
+* Jean-Baptiste Casteras, Juraj Foldes, *Existence of traveling waves for a fourth order Schr\"
+  odinger equation with mixed dispersion in the Helmholtz regime*, arXiv:2103.11440 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -151,12 +157,12 @@ private lemma exists_path_pseudogradient {φ : X → ℝ} (hφ : ContDiff ℝ 1 
   have hψ_zero {t : Icc (0 : ℝ) 1} (ht : t ∈ K) : ψ t ⟨0, by simp⟩ = 0 := by
     have hrt := (hrv t ht).2.1
     have hd : dist (⟨0, by simp⟩ : Icc (0 : ℝ) 1) t = (t : ℝ) := by
-      rw [Subtype.dist_eq, Real.dist_eq, zero_sub, abs_neg, abs_of_nonneg t.2.1]
+      rw [Subtype.dist_eq, Real.dist_eq, zero_sub, abs_neg, abs_of_nonneg t.property.1]
     simp only [ψ, hd]; exact max_eq_left (by linarith)
   have hψ_one {t : Icc (0 : ℝ) 1} (ht : t ∈ K) : ψ t ⟨1, by simp⟩ = 0 := by
     have hrt := (hrv t ht).2.2.1
     have hd : dist (⟨1, by simp⟩ : Icc (0 : ℝ) 1) t = 1 - (t : ℝ) := by
-      rw [Subtype.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr t.2.2)]
+      rw [Subtype.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr t.property.2)]
     simp only [ψ, hd]; exact max_eq_left (by linarith)
   let S : Icc (0 : ℝ) 1 → ℝ := fun s ↦ ∑ t ∈ F, ψ t s
   have hS_cont : Continuous S := continuous_sum_finset F fun t _ ↦ hψ_cont t
@@ -240,7 +246,7 @@ private lemma exists_high_slice_small_fderiv_of_ekeland {φ : X → ℝ} (hφ : 
     exact ⟨t_max, by change sweepoutSup φ γ - δ ^ 2 ≤ φ (γ t_max); rw [ht_max]; nlinarith⟩
   rw [mem_mountainPassPaths_iff] at hγ_mem
   have hK_int (t : Icc (0 : ℝ) 1) (ht : t ∈ K) : 0 < (t : ℝ) ∧ (t : ℝ) < 1 := by
-    refine ⟨lt_of_le_of_ne t.2.1 fun h0 ↦ ?_, lt_of_le_of_ne t.2.2 fun h1 ↦ ?_⟩
+    refine ⟨lt_of_le_of_ne t.property.1 fun h0 ↦ ?_, lt_of_le_of_ne t.property.2 fun h1 ↦ ?_⟩
     · have ht0 : t = ⟨0, by simp⟩ := Subtype.ext h0.symm
       have hφt : φ (γ t) = φ x₀ := by rw [ht0, hγ_mem.1]
       linarith [show sweepoutSup φ γ - δ ^ 2 ≤ φ (γ t) from ht, le_max_left (φ x₀) (φ x₁)]
@@ -253,7 +259,7 @@ private lemma exists_high_slice_small_fderiv_of_ekeland {φ : X → ℝ} (hφ : 
     ⟨fun p ↦ fderiv ℝ φ (γ p.1 + (p.2 : ℝ) • w p.1),
       (hφ.continuous_fderiv one_ne_zero).comp
         ((γ.continuous.comp continuous_fst).add
-          ((continuous_subtype_val.comp continuous_snd).smul (w.continuous.comp continuous_fst)))⟩
+          ((continuous_subtypeVal.comp continuous_snd).smul (w.continuous.comp continuous_fst)))⟩
   let M : ℝ := max 1 ‖F‖
   have hM_pos : 0 < M := zero_lt_one.trans_le (le_max_left _ _)
   obtain ⟨η_uc, hη_uc, huc⟩ := F.uniform_continuity (δ / 2) (half_pos hδ)
@@ -567,8 +573,8 @@ theorem mountainPassLevel_doubleWellPotentialLInf :
       fun _ hx ↦ one_le_doubleWellPotentialLInf_of_norm_sub_eq_one hx)
   refine (mountainPassLevel_le_sweepoutSup_segment contDiff_doubleWellPotentialLInf.continuous
     doubleWellLeftLInf doubleWellRightLInf).trans (sweepoutSup_le fun t ↦ ?_)
-  have ht₀ : 0 ≤ (t : ℝ) := t.2.1
-  have ht₁ : (t : ℝ) ≤ 1 := t.2.2
+  have ht₀ : 0 ≤ (t : ℝ) := t.property.1
+  have ht₁ : (t : ℝ) ≤ 1 := t.property.2
   have hcoord₀ : (mountainPassSegment doubleWellLeftLInf doubleWellRightLInf t) 0 =
       2 * (t : ℝ) - 1 := by
     simp [mountainPassSegment_apply]; ring

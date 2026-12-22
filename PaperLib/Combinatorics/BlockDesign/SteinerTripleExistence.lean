@@ -35,6 +35,11 @@ alongside `[Nontrivial]` witnesses at order `9` (`12` blocks) and nonexistence a
   `SteinerTriple.exists_nontrivial_boseBlocks`,
   `SteinerTriple.not_exists_isSteinerTriple_fin_six`: general existence for orders congruent to `3`
   modulo `6`, `[Nontrivial]` order-`9` witness, and nonexistence at order `6`.
+
+## References
+
+* Kristóf Bérczi, Endre Boros, Kazuhisa Makino, *Matroid Horn functions*, arXiv:2301.06642
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

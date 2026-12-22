@@ -82,6 +82,8 @@ are proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   Cambridge, 2009, ISBN 978-0-521-42426-4.
 - O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer, Cham, 2021,
   doi:10.1007/978-3-030-61871-1, ISBN 978-3-030-61871-1.
+* Michael Stephen Fiske, *Dynamic Level Sets*, arXiv:2602.22530 (2026) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 
@@ -491,20 +493,20 @@ theorem computable_probMachineStageProbRat :
 
 private lemma cantorBernoulliMeasure_real_wordCylinder {p : ℝ≥0} (hp : p ≤ 1) (w : List Bool) :
     (cantorBernoulliMeasure p).real (PiNat.wordCylinder w) =
-      ∏ i : Fin w.length, if w[i.1]'i.2 then (1 - (p : ℝ)) else (p : ℝ) := by
+      ∏ i : Fin w.length, if w[i.val]'i.isLt then (1 - (p : ℝ)) else (p : ℝ) := by
   rw [MeasureTheory.measureReal_def, cantorBernoulliMeasure_wordCylinder hp w,
     ENNReal.toReal_prod]
-  exact Finset.prod_congr rfl fun i _ ↦ by cases w[i.1]'i.2 <;> simp [hp]
+  exact Finset.prod_congr rfl fun i _ ↦ by cases w[i.val]'i.isLt <;> simp [hp]
 
 private lemma wordBernoulliWeightRat_cast {q : ℚ} (w : List Bool) :
     (wordBernoulliWeightRat q w : ℝ) =
-      ∏ i : Fin w.length, if w[i.1]'i.2 then (1 - (q : ℝ)) else (q : ℝ) := by
+      ∏ i : Fin w.length, if w[i.val]'i.isLt then (1 - (q : ℝ)) else (q : ℝ) := by
   induction w with
   | nil => simp
   | cons b w ih =>
     rw [wordBernoulliWeightRat_cons, Rat.cast_mul, ih]
     have hsplit := Fin.prod_univ_succ
-      (fun i : Fin (w.length + 1) ↦ if (b :: w)[i.1]'i.2 then (1 - (q : ℝ)) else (q : ℝ))
+      (fun i : Fin (w.length + 1) ↦ if (b :: w)[i.val]'i.isLt then (1 - (q : ℝ)) else (q : ℝ))
     cases b <;> simpa using hsplit.symm
 
 private lemma abs_prod_sub_prod_le {d : ℕ} {a b : Fin d → ℝ} {δ : ℝ}
@@ -584,19 +586,19 @@ theorem abs_probMachineStageProb_sub_rat_le {p : ℝ≥0} (hp : p ≤ 1) {q : �
     intro w hw
     have hwlen : w.length = s := length_mem_probMachineAcceptWords (List.mem_toFinset.mp hw)
     rw [cantorBernoulliMeasure_real_wordCylinder hp w, wordBernoulliWeightRat_cast w]
-    have hp0 : (0 : ℝ) ≤ p := p.2
+    have hp0 : (0 : ℝ) ≤ p := p.val_nonneg
     have hp1 : (p : ℝ) ≤ 1 := NNReal.coe_le_one.mpr hp
     have hq0r : (0 : ℝ) ≤ q := by exact_mod_cast hq₀
     have hq1r : (q : ℝ) ≤ 1 := by exact_mod_cast hq₁
     have hdiff := abs_prod_sub_prod_le
-      (a := fun i : Fin w.length ↦ if w[i.1]'i.2 then (1 - (p : ℝ)) else (p : ℝ))
-      (b := fun i : Fin w.length ↦ if w[i.1]'i.2 then (1 - (q : ℝ)) else (q : ℝ))
+      (a := fun i : Fin w.length ↦ if w[i.val]'i.isLt then (1 - (p : ℝ)) else (p : ℝ))
+      (b := fun i : Fin w.length ↦ if w[i.val]'i.isLt then (1 - (q : ℝ)) else (q : ℝ))
       (δ := |(p : ℝ) - (q : ℝ)|)
-      (fun i ↦ by cases w[i.1]'i.2 <;> simp only [↓reduceIte, Bool.false_eq_true] <;>
+      (fun i ↦ by cases w[i.val]'i.isLt <;> simp only [↓reduceIte, Bool.false_eq_true] <;>
         exact ⟨by linarith, by linarith⟩)
-      (fun i ↦ by cases w[i.1]'i.2 <;> simp only [↓reduceIte, Bool.false_eq_true] <;>
+      (fun i ↦ by cases w[i.val]'i.isLt <;> simp only [↓reduceIte, Bool.false_eq_true] <;>
         exact ⟨by linarith, by linarith⟩)
-      (fun i ↦ by cases w[i.1]'i.2 <;> simp [abs_sub_comm (q : ℝ)])
+      (fun i ↦ by cases w[i.val]'i.isLt <;> simp [abs_sub_comm (q : ℝ)])
     simpa [hwlen] using hdiff
   have hcard : W.toFinset.card ≤ 2 ^ s := by
     rw [List.toFinset_card_of_nodup hnodup, ← length_allBinaryWords s]

@@ -82,6 +82,11 @@ $W : y^2 = f(x) = x^3 + a_2 x^2 + a_4 x + a_6$ in characteristic $\neq 2$ normal
   `2`-descent cardinality formula and rank-`0` / rank-`1` parity criteria over a number field.
 - `WeierstrassCurve.Affine.card_range_μ_curveX3SubX_zmod_three`: concrete witness on
   $y^2 = x^3 - x$ over $\mathbb{F}_3$, where $|\mathrm{im}(\mu)| = |\ker(\mathrm{normM})| = 4$.
+
+## References
+
+* Adam Logan, David McKinnon, *Modular curves and bad reduction*, arXiv:2604.09536 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -210,17 +215,18 @@ private theorem algebraMap_norm_eq_norm_mapA {R S : Type*} [CommRing R] [CommRin
       change W.mapA S (AdjoinRoot.mk W.f (C (pbR.basis.repr (a * pbR.basis j) k))) =
         AdjoinRoot.mk (W⁄S).toAffine.f (C (algebraMap R S (pbR.basis.repr (a * pbR.basis j) k)))
       rw [mapA_mk, Polynomial.map_C]
-    have heq := congrArg (fun x ↦ Finsupp.lapply (R := S) (i.cast hdim) (pbS.basis.repr x)) hsum
+    have heq := congrArg
+      (fun x ↦ FunLike.evalLinearMap S _ (i.cast hdim) (pbS.basis.repr x)) hsum
     change pbS.basis.repr (W.mapA S a * pbS.basis (j.cast hdim)) (i.cast hdim) =
-      Finsupp.lapply (R := S) (i.cast hdim) (pbS.basis.repr _) at heq
+      FunLike.evalLinearMap S _ (i.cast hdim) (pbS.basis.repr _) at heq
     rw [map_sum, map_sum, Finset.sum_eq_single i] at heq
-    · simp only [Finsupp.lapply_apply, map_smul, pbS.basis.repr_self,
+    · simp only [FunLike.evalLinearMap_apply, map_smul, pbS.basis.repr_self,
         Finsupp.single_eq_same, smul_eq_mul, mul_one] at heq
       exact heq.symm
     · intro k _ hki
       have hne : Fin.cast hdim i ≠ Fin.cast hdim k := fun h ↦
         hki (Fin.ext (congrArg Fin.val h).symm)
-      simp only [Finsupp.lapply_apply, map_smul, pbS.basis.repr_self,
+      simp only [FunLike.evalLinearMap_apply, map_smul, pbS.basis.repr_self,
         Finsupp.single_eq_of_ne hne, smul_zero]
     · intro hi; exact absurd (Finset.mem_univ i) hi
   rw [hmat]
@@ -505,7 +511,7 @@ private theorem henselian_dvr_of_finite_henselian {O B : Type*} [CommRing O] [Is
     [Module.Finite O B] :
     HenselianLocalRing B ∧ IsDiscreteValuationRing B ∧ Finite (ResidueField B) := by
   have : Algebra.IsIntegral O B := Algebra.IsIntegral.of_finite O B
-  have hhens : HenselianLocalRing B := TauCeti.HenselianLocalRing.of_finite O B
+  have hhens : HenselianLocalRing B := TauCeti.HenselianLocalRing.of_isIntegral O B
   have hnotfield : ¬ IsField B := fun hf ↦
     IsDiscreteValuationRing.not_isField O <|
       (Algebra.IsIntegral.isField_iff_isField (R := O) (S := B)
@@ -516,7 +522,9 @@ private theorem henselian_dvr_of_finite_henselian {O B : Type*} [CommRing O] [Is
     finite_quot_maximalIdeal_map (O := O) (B := B)
   have hJ_le : (maximalIdeal O).map (algebraMap O B) ≤ maximalIdeal B :=
     Ideal.map_le_iff_le_comap.mpr
-      (Ideal.comap_eq_maximalIdeal_of_isIntegral (maximalIdeal B)).ge
+      (IsLocalRing.eq_maximalIdeal
+        (Ideal.isMaximal_comap_of_isIntegral_of_isMaximal (algebraMap O B)
+          (Algebra.IsIntegral.isIntegral (R := O)) (maximalIdeal B))).ge
   exact ⟨hhens, hdvr, Finite.of_surjective _ (Ideal.Quotient.factor_surjective hJ_le)⟩
 
 /-- For a Henselian discrete valuation ring `B` with finite residue field of odd characteristic
@@ -580,39 +588,46 @@ private theorem card_roots_baseChange_eq_residue (v : HeightOneSpectrum R)
     have hint : _root_.IsIntegral Ov x :=
       ⟨W₀.f, W₀.monic_f, by rw [← Polynomial.eval_map, hf_eq, hx]⟩
     obtain ⟨y, hy⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
-    exact hy ▸ y.2
+    exact hy ▸ y.property
   have hWO_eval (y : Ov) (hx : Wv.f.eval (y : Kv) = 0) : W₀.f.eval y = 0 := by
     apply Subtype.ext
     change algebraMap Ov Kv (W₀.f.eval y) = 0
     rw [← W₀.eval_baseChange_f Kv y]
     exact hx
   let red : {x : Kv // Wv.f.eval x = 0} → {x : ResidueField Ov // Wk.f.eval x = 0} :=
-    fun x ↦ ⟨residue Ov ⟨x.1, hroot_mem x.1 x.2⟩, by
-      change (W₀.map (residue Ov)).toAffine.f.eval (residue Ov ⟨x.1, hroot_mem x.1 x.2⟩) = 0
-      rw [W₀.eval_map_f (residue Ov), hWO_eval ⟨x.1, hroot_mem x.1 x.2⟩ x.2, map_zero]⟩
+    fun x ↦ ⟨residue Ov ⟨x.val, hroot_mem x.val x.property⟩, by
+      change (W₀.map (residue Ov)).toAffine.f.eval (residue Ov ⟨x.val,
+        hroot_mem x.val x.property⟩) =
+        0
+      rw [W₀.eval_map_f (residue Ov), hWO_eval ⟨x.val, hroot_mem x.val x.property⟩ x.property,
+        map_zero]⟩
   refine Nat.card_congr (Equiv.ofBijective red ⟨?_, ?_⟩)
   · intro x y hxy
-    have hxO : W₀.f.eval ⟨x.1, hroot_mem x.1 x.2⟩ = 0 := hWO_eval _ x.2
-    have hyO : W₀.f.eval ⟨y.1, hroot_mem y.1 y.2⟩ = 0 := hWO_eval _ y.2
-    have hres : residue Ov ⟨x.1, hroot_mem x.1 x.2⟩ = residue Ov ⟨y.1, hroot_mem y.1 y.2⟩ :=
+    have hxO : W₀.f.eval ⟨x.val, hroot_mem x.val x.property⟩ = 0 := hWO_eval _ x.property
+    have hyO : W₀.f.eval ⟨y.val, hroot_mem y.val y.property⟩ = 0 := hWO_eval _ y.property
+    have hres : residue Ov ⟨x.val, hroot_mem x.val x.property⟩ =
+      residue Ov ⟨y.val, hroot_mem y.val y.property⟩ :=
       congrArg Subtype.val hxy
     by_contra hne
-    have hneO : (⟨x.1, hroot_mem x.1 x.2⟩ : Ov) ≠ ⟨y.1, hroot_mem y.1 y.2⟩ :=
+    have hneO : (⟨x.val, hroot_mem x.val x.property⟩ : Ov) ≠ ⟨y.val, hroot_mem y.val y.property⟩ :=
       fun h ↦ hne (Subtype.ext (congrArg (Subtype.val : Ov → Kv) h))
-    have hfac := congrArg (Polynomial.eval ⟨y.1, hroot_mem y.1 y.2⟩)
-      (W₀.fCofactor_mul_eq ⟨x.1, hroot_mem x.1 x.2⟩)
+    have hfac := congrArg (Polynomial.eval ⟨y.val, hroot_mem y.val y.property⟩)
+      (W₀.fCofactor_mul_eq ⟨x.val, hroot_mem x.val x.property⟩)
     simp only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C,
       hxO, hyO, sub_zero] at hfac
-    have hcof0 : (W₀.fCofactor ⟨x.1, hroot_mem x.1 x.2⟩).eval ⟨y.1, hroot_mem y.1 y.2⟩ = 0 :=
+    have hcof0 : (W₀.fCofactor ⟨x.val, hroot_mem x.val x.property⟩).eval ⟨y.val,
+      hroot_mem y.val y.property⟩ = 0 :=
       (mul_eq_zero.mp hfac).resolve_right (sub_ne_zero.mpr hneO.symm)
-    have hcof_res : (Wk.fCofactor (residue Ov ⟨x.1, hroot_mem x.1 x.2⟩)).eval
-        (residue Ov ⟨x.1, hroot_mem x.1 x.2⟩) = 0 := by
+    have hcof_res : (Wk.fCofactor (residue Ov ⟨x.val, hroot_mem x.val x.property⟩)).eval
+        (residue Ov ⟨x.val, hroot_mem x.val x.property⟩) = 0 := by
       have hmap := congrArg (residue Ov) hcof0
       rw [map_zero, ← Polynomial.eval_map_apply, W₀.map_fCofactor (residue Ov), ← hres] at hmap
       exact hmap
     rw [Wk.eval_fCofactor_self] at hcof_res
     exact Wk.deriv_f_ne_zero (by
-      change (W₀.map (residue Ov)).toAffine.f.eval (residue Ov ⟨x.1, hroot_mem x.1 x.2⟩) = 0
+      change (W₀.map (residue Ov)).toAffine.f.eval (residue Ov ⟨x.val,
+        hroot_mem x.val x.property⟩) =
+        0
       rw [W₀.eval_map_f (residue Ov), hxO, map_zero]) hcof_res
   · intro ⟨xbar, hxbar⟩
     obtain ⟨x₀, rfl⟩ := residue_surjective xbar
@@ -713,8 +728,10 @@ private theorem card_selmerGroupA_empty_inf_ker_normM_le (v : HeightOneSpectrum 
       rw [Wv.mem_selmerGroupFactor_unit_iff Ov ∅ q u, HeightOneSpectrum.primesAbove_empty,
         selmerGroup_empty_mem_iff]
       simp only [Set.mem_empty_iff_false, not_false_eq_true, forall_const]
-      exact forall_congr' fun w ↦
-        (HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff w 2 u).symm
+      exact forall_congr' fun w ↦ by
+        rw [HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff,
+          ← HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log]
+        rfl
     rw [heq_sg]
     exact card_selmerGroup_empty_le_two_of_dvr (B := Bq) (L := Lq) h2B
   have hcard_A_eq := Wv.card_selmerGroupA Ov ∅
@@ -772,8 +789,8 @@ private theorem card_selmerGroupA_empty_inf_ker_normM_le (v : HeightOneSpectrum 
       ⟨⟨1, ⟨_, ⟨_, rfl⟩⟩, fun h1 ↦ hφ_ne (congrArg Subtype.val h1).symm⟩⟩
   have hker_card : Nat.card ↥(Wv.selmerGroupA Ov ∅ ⊓ Wv.normM.ker) = Nat.card φ.ker :=
     Nat.card_congr
-      { toFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, x.2.2⟩
-        invFun := fun x ↦ ⟨x.1.1, x.1.2, x.2⟩
+      { toFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, x.property.2⟩
+        invFun := fun x ↦ ⟨x.val.val, x.val.property, x.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   have hfin_inf : Finite ↥(Wv.selmerGroupA Ov ∅ ⊓ Wv.normM.ker) :=
@@ -965,7 +982,7 @@ private theorem localRes_mem_selmerGroupA_of_notMem {S : Set (HeightOneSpectrum 
   have hcomp_R := AdjoinRoot.map_comp_algebraMap v hq
   have hint (x : W.ringOfIntegersFactor R p) :
       _root_.IsIntegral Ov (φ (x : AdjoinRoot (p : K[X]))) := by
-    obtain ⟨P, hPm, hPe⟩ := x.2
+    obtain ⟨P, hPm, hPe⟩ := x.property
     refine ⟨P.map (algebraMap R Ov), hPm.map _, ?_⟩
     have h2 := congrArg φ hPe
     rw [map_zero, Polynomial.hom_eval₂] at h2
@@ -985,9 +1002,10 @@ private theorem localRes_mem_selmerGroupA_of_notMem {S : Set (HeightOneSpectrum 
       IsLocalRing.eq_maximalIdeal (HeightOneSpectrum.under Ov w).isMaximal
     rw [h1, ← Ideal.under_def, HeightOneSpectrum.under_maximalIdeal_adicCompletionIntegers]
   have hne : w.asIdeal.comap ψ ≠ ⊥ :=
-    Ideal.ne_bot_of_comap_ne_bot _
+    Ideal.ne_bot_of_comap_ne_bot (algebraMap R (W.ringOfIntegersFactor R p))
       (FaithfulSMul.algebraMap_injective R (W.ringOfIntegersFactor R p))
-      (by rw [hcomap]; exact v.ne_bot)
+      (by change Ideal.comap (algebraMap R (W.ringOfIntegersFactor R p)) _ ≠ ⊥
+          rw [hcomap]; exact v.ne_bot)
   have hunder : HeightOneSpectrum.under R (HeightOneSpectrum.comapOfNeBot ψ w hne) = v :=
     HeightOneSpectrum.ext (by
       simpa [HeightOneSpectrum.under, HeightOneSpectrum.comapOfNeBot_asIdeal] using hcomap)
@@ -1154,8 +1172,8 @@ theorem card_range_μ_mul_card_sha_two_eq_card_selmerGroup₂ :
     rw [hsel_eq]
     let e1 : ↥(W.selmerGroup τV 2 ⊓ W.selmerGroup τL 2) ≃
         ↥(W.selmerGroup τV 2 ⊓ W.selmerGroup τL 2).toSubgroup :=
-      { toFun := fun x ↦ ⟨Multiplicative.ofAdd x.1, x.2⟩
-        invFun := fun x ↦ ⟨Multiplicative.toAdd x.1, x.2⟩
+      { toFun := fun x ↦ ⟨Multiplicative.ofAdd x.val, x.property⟩
+        invFun := fun x ↦ ⟨Multiplicative.toAdd x.val, x.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     exact Nat.card_congr <| e1.trans

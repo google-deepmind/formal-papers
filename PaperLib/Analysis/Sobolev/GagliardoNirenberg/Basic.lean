@@ -64,6 +64,11 @@ spaces `E` equipped with canonical Lebesgue volume `volume`:
   `MeasureTheory.gagliardoNirenberg_scaling_exponent_eq`,
   `MeasureTheory.exists_gagliardoNirenberg_oscillation_counterexample`,
   `MeasureTheory.exists_gagliardoNirenberg_fixedSupport_oscillation_counterexample`.
+
+## References
+
+* Pablo López-Rivera, *A uniform rate of convergence for the entropic potentials in the
+  quadratic Euclidean setting*, arXiv:2502.00084 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -600,6 +605,7 @@ theorem memLp_iteratedFDeriv_one_top
     (hu : ContDiff ℝ 2 u) (hu2 : MemLp u 2 volume)
     (hD2 : MemLp (iteratedFDeriv ℝ 2 u) ⊤ volume) :
     MemLp (iteratedFDeriv ℝ 1 u) ⊤ volume := by
+  rw [memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero]
   refine (eLpNorm_fderiv_top_le_iteratedFDeriv_two_mul_eLpNorm_two hu hu2 hD2).trans_lt ?_
   have h1 : (gnInfGradConst E : ℝ≥0∞) *
       (eLpNorm (iteratedFDeriv ℝ 2 u) ⊤ volume) ^

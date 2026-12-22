@@ -47,6 +47,9 @@ chi-squared test calibration and an active non-vacuity witness on `Bool × Bool`
 * S. S. Wilks, *The large-sample distribution of the likelihood ratio for testing composite
   hypotheses*, Ann. Math. Statist. 9 (1938), 60–62.
 * A. Agresti, *Categorical Data Analysis*, 3rd ed., Wiley, 2013, §3.2 and §16.3.
+* Amadou Diadié Bâ, *Bias-Corrected Estimators for Joint Entropy, Conditional Entropy, and
+  Mutual Information in the Discrete Bivariate Case: Theory and an Application to Motor
+  Insurance*, arXiv:2610.02558 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -541,7 +544,7 @@ private lemma interactionProj_norm_sq {α β : Type*} [Fintype α] [Fintype β]
       simp only [B, Matrix.toEuclideanLin, PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
       refine Finset.sum_congr rfl fun z _ ↦ mul_comm _ _
     have hbp : ⟪(bW k : EuclideanSpace ℝ (α × β)), pRow + pCol⟫ = 0 :=
-      Submodule.inner_left_of_mem_orthogonal hp_mem (bW k).2
+      Submodule.inner_left_of_mem_orthogonal hp_mem (bW k).property
     have hur : u = (pRow + pCol) + r := by dsimp [r]; abel
     rw [hbu, hur, inner_add_right, hbp, zero_add]
     rfl
@@ -701,7 +704,7 @@ private lemma projMatrix_mul_covMatrix_mul_transpose {α β : Type*} [Fintype α
       simp only [B, PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
       refine Finset.sum_congr rfl fun z _ ↦ mul_comm _ _
     rw [hinner]
-    exact Submodule.inner_left_of_mem_orthogonal hw_mem (bW m).2
+    exact Submodule.inner_left_of_mem_orthogonal hw_mem (bW m).property
   have hterm (z₁ : α × β) :
       (∑ z₂ : α × β, B k z₂ * ((if z₂ = z₁ then (1 : ℝ) else 0) -
         tableWeight p₁ p₂ z₂ * tableWeight p₁ p₂ z₁)) = B k z₁ := by
@@ -833,8 +836,8 @@ private lemma tendstoInDistribution_congr_target_law {J E Ω₁ Ω₂ : Type*} {
     {X : (i : J) → Ω i → E} {Z₁ : Ω₁ → E} {Z₂ : Ω₂ → E} {l : Filter J}
     (hZ₁ : AEMeasurable Z₁ P₁) (hZ₂ : AEMeasurable Z₂ P₂) (hmap : P₁.map Z₁ = P₂.map Z₂) :
     TendstoInDistribution X l Z₁ P P₁ ↔ TendstoInDistribution X l Z₂ P P₂ := by
-  have hpm : (⟨P₁.map Z₁, inferInstance⟩ : ProbabilityMeasure E) = ⟨P₂.map Z₂, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective hmap
+  have hpm : (P₁.map Z₁).toProbabilityMeasure = (P₂.map Z₂).toProbabilityMeasure :=
+    (Measure.toProbabilityMeasure_inj _ _).mpr hmap
   exact ⟨fun h ↦ ⟨h.forall_aemeasurable, hZ₂, hpm ▸ h.tendsto⟩,
     fun h ↦ ⟨h.forall_aemeasurable, hZ₁, hpm.symm ▸ h.tendsto⟩⟩
 
@@ -852,7 +855,7 @@ private lemma tendsto_measureReal_abs_ge_of_tendstoInDistribution_zero {Ω Ω' :
     rw [Measure.map_const, measure_univ, one_smul, Measure.dirac_apply' _ hF_closed.measurableSet]
     simp only [F, Set.indicator_apply, Set.mem_ofPred_eq, abs_zero, not_le_of_gt hε, ↓reduceIte]
   have hlimsup := ProbabilityMeasure.limsup_measure_closed_le_of_tendsto hR.tendsto hF_closed
-  simp only [ProbabilityMeasure.coe_mk, hF_zero] at hlimsup
+  simp only [Measure.coe_toProbabilityMeasure, hF_zero] at hlimsup
   have hlt : atTop.limsup (fun n ↦ (P.map (R n)) F) < ENNReal.ofReal η :=
     hlimsup.trans_lt (ENNReal.ofReal_pos.mpr hη)
   filter_upwards [eventually_lt_of_limsup_lt hlt] with n hn

@@ -25,6 +25,11 @@ line piercing conjecture over real vector spaces and `EuclideanSpace ℝ (Fin 2)
   of non-adjacent cyclic pairs), and $C_k$-free families.
 - `Convex.ckFreePiercingNumber`, `Convex.CkFreePiercingConjecture`: the planar $C_k$-free line
   piercing number for convex bodies and the conjecture that it equals `⌈k / 2⌉` for all `k ≥ 4`.
+
+## References
+
+* Daniel McGinnis, *Piercing families of convex sets in the plane that avoid a certain subfamily
+  with lines*, arXiv:2204.10490 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,14 +152,14 @@ section CkFree
 
 /-- Cyclic successor on `Fin k` for `C_k`-configurations. -/
 @[expose] def ckCyclicSucc {k : ℕ} (i : Fin k) : Fin k :=
-  ⟨(i.1 + 1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩
+  ⟨(i.val + 1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩
 
 theorem ckCyclicSucc_def {k : ℕ} (i : Fin k) :
-    ckCyclicSucc i = ⟨(i.1 + 1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩ := (rfl)
+    ckCyclicSucc i = ⟨(i.val + 1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩ := (rfl)
 
 @[simp, grind =]
 theorem ckCyclicSucc_val {k : ℕ} (i : Fin k) :
-    (ckCyclicSucc i).1 = (i.1 + 1) % k := (rfl)
+    (ckCyclicSucc i).val = (i.val + 1) % k := (rfl)
 
 @[simp]
 theorem ckCyclicSucc_eq_add_one {k : ℕ} [NeZero k] (hk : 2 ≤ k) (i : Fin k) :

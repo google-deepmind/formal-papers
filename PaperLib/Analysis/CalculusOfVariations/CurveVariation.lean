@@ -7,7 +7,8 @@ module
 
 public import PaperLib.Analysis.CalculusOfVariations.BoundaryVariation
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
-public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan
+public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Basic
+public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Stability
 public import TauCeti.Topology.JordanCurve.Basic
 
 import PaperLib.Analysis.HarmonicAnalysis.CliffordAnalysis.BallGaussGreen
@@ -23,7 +24,10 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
 import TauCeti.Analysis.Green.Jordan
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Compression
+import TauCeti.Analysis.InnerProductSpace.NormDet.Derivative
+import TauCeti.Analysis.InnerProductSpace.NormDet.Hyperplane
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Circle
 import TauCeti.MeasureTheory.Function.AreaFormula.Integral
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
@@ -86,6 +90,9 @@ This module develops planar curve shape calculus on `EuclideanSpace ℝ (Fin 2)`
 * M. C. Delfour and J.-P. Zolésio, *Structure of shape derivatives for nonsmooth domains* (1992),
   Journal of Functional Analysis 104(1), 1--33.
 * E. Giusti, *Minimal Surfaces and Functions of Bounded Variation* (1984), Birkhäuser.
+* Shafeequdheen P, Jyotiranjan Nayak, Vijayakrishna Rowthu, *Shape Gradient Based Non-Parametric
+  Mumford-Shah Segmentation Without Level Sets*, arXiv:2505.01791 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -398,7 +405,7 @@ private lemma measurable_invFunOn_curve
       have hnot_img : x ∉ (Ico 0 L).domRestrict γ '' (((↑) : Ico 0 L → ℝ) ⁻¹' B) := by
         rintro ⟨⟨t, ht⟩, -, rfl⟩; exact hx ⟨t, ht, rfl⟩
       by_cases h0B : (0 : ℝ) ∈ B <;> simp [h0B, hx, hnot_img]
-  rw [hpre]; refine (he.measurableSet_image.mpr (measurable_subtype_coe hB)).union ?_
+  rw [hpre]; refine (he.measurableSet_image.mpr (measurable_subtypeVal hB)).union ?_
   by_cases h0B : (0 : ℝ) ∈ B <;> simp [h0B, hC_meas.compl]
 
 /-- Borel measurability of `PaperLib.Calculus.curveOutwardNormal` for any regular simple closed
@@ -830,7 +837,7 @@ theorem hasDerivAt_planarBoundaryIntegral_identityPerturb_zero
       ext x; simp only [mem_image, Subtype.exists, domRestrict_apply, mem_preimage]
       exact ⟨fun ⟨s, hs, hxs⟩ ↦ ⟨s, ⟨by linarith [hs.1], hs.2⟩, hs, hxs⟩,
         fun ⟨s, _, hs, hxs⟩ ↦ ⟨s, hs, hxs⟩⟩
-    rw [hsub]; exact he.measurableSet_image.mpr (measurable_subtype_coe measurableSet_Ico)
+    rw [hsub]; exact he.measurableSet_image.mpr (measurable_subtypeVal measurableSet_Ico)
   have hint_rhs : IntegrableOn
       (fun x ↦ ⟪∇ φ x, V₀ x⟫_ℝ + φ x * tangentialDivergence (curveOutwardNormal γ L) V₀ x)
       (frontier Ω) μHE[1] := by

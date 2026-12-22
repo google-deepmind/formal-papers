@@ -23,6 +23,11 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 `Complex.chebyshevSqrtWeight`, `Complex.chebyshevPolyWeight`, `Complex.chebyshevMoment`,
 interval localization (`Complex.hilbertTransformPV_eq_pv_Icc`), polynomial evaluations, and
 `Complex.hilbertTransformPV_cubic_chebyshev_deriv`.
+
+## References
+
+* Matvei Fedin, Kirill Gubarev, Andrey Morozov, *Limits of the inverse scattering problem*,
+  arXiv:2608.13105 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

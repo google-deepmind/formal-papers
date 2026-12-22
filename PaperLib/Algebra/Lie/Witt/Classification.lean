@@ -10,7 +10,6 @@ import TauCeti.Algebra.Lie.Weights.Eigenvector
 
 /-!
 # Augmentation Quotients and Multivariate Finite-Jet Vanishing for $A \rtimes \mathrm{Der}_K(A)$
-
 For $A = K[t_1^{\pm 1}, \dots, t_n^{\pm 1}]$ and $\mathcal{W}_n = \mathrm{Der}_K(A)$ over a field
 $K$ of characteristic zero, this module develops the structural prerequisites for Eswara Rao's
 classification of irreducible associative-compatible weight modules $V$ over
@@ -36,30 +35,26 @@ with unique dominant integral $\mu \in K^n$ is completed in
 
 * S. Eswara Rao, J. Algebra **182** (1996), 401–421, Theorem 2.9;
   J. Math. Phys. **45** (2004), 3322–3333.
--/
+* Priyanshu Chakraborty, S. Eswara Rao, *Partial classification of irreducible modules for
+  loop-Witt algebras*, arXiv:2105.03722 (2021) (CC0 1.0). -/
 
 public section
 namespace Derivation
 private abbrev LAlg (K : Type*) (n : ℕ) [CommSemiring K] := AddMonoidAlgebra K (Fin n → ℤ)
 private abbrev WDer (K : Type*) (n : ℕ) [CommRing K] :=
   Derivation K (AddMonoidAlgebra K (Fin n → ℤ)) (AddMonoidAlgebra K (Fin n → ℤ))
-
 section AugmentationQuotient
 variable (K : Type*) (n : ℕ) (V : Type*) [CommRing K] [AddCommGroup V] [Module K V]
   [Module (AddMonoidAlgebra K (Fin n → ℤ)) V]
   [IsScalarTower K (AddMonoidAlgebra K (Fin n → ℤ)) V]
-
 /-- The augmentation action submodule $\mathfrak{m}V \le V$, spanned over `K` by
 `(single r 1 - 1) • v` for `r : Fin n → ℤ` and `v : V`. -/
 noncomputable def augActionSubmodule : Submodule K V :=
   Submodule.span K {w | ∃ (r : Fin n → ℤ) (v : V),
     (AddMonoidAlgebra.single r (1 : K) - 1) • v = w}
-
 /-- The augmentation quotient $V / \mathfrak{m}V$. -/
 abbrev AugQuotient := V ⧸ augActionSubmodule K n V
-
 variable {K n V}
-
 omit [IsScalarTower K (AddMonoidAlgebra K (Fin n → ℤ)) V] in
 /-- Every `(single r 1 - 1) • v` belongs to `augActionSubmodule K n V`. -/
 theorem single_sub_one_smul_mem_augActionSubmodule (r : Fin n → ℤ) (v : V) :
@@ -101,23 +96,23 @@ theorem mem_augIdealAtOne_smul_mem_augActionSubmodule
 private theorem augDeriv_apply_mem_augIdealAtOne
     (x : augIdealDerivSubalgebra K n 1 le_rfl) (f : AddMonoidAlgebra K (Fin n → ℤ)) :
     (x : WDer K n) f ∈ AddMonoidAlgebra.augIdealAtOne K n := by
-  rw [eq_sum_smul_wittBasisDeriv_zero x.1]
+  rw [eq_sum_smul_wittBasisDeriv_zero x.val]
   change (∑ i : Fin n,
       (AddMonoidAlgebra.single (-Pi.single i 1 : Fin n → ℤ) (1 : K) *
-        x.1 (AddMonoidAlgebra.single (Pi.single i 1 : Fin n → ℤ) 1)) •
+        x.val (AddMonoidAlgebra.single (Pi.single i 1 : Fin n → ℤ) 1)) •
         wittBasisDeriv i 0) f ∈ AddMonoidAlgebra.augIdealAtOne K n
   have hsum : (∑ i : Fin n,
       (AddMonoidAlgebra.single (-Pi.single i 1 : Fin n → ℤ) (1 : K) *
-        x.1 (AddMonoidAlgebra.single (Pi.single i 1 : Fin n → ℤ) 1)) •
+        x.val (AddMonoidAlgebra.single (Pi.single i 1 : Fin n → ℤ) 1)) •
         wittBasisDeriv i 0) f =
       ∑ i : Fin n,
         (AddMonoidAlgebra.single (-Pi.single i 1 : Fin n → ℤ) (1 : K) *
-          x.1 (AddMonoidAlgebra.single (Pi.single i 1 : Fin n → ℤ) 1)) *
+          x.val (AddMonoidAlgebra.single (Pi.single i 1 : Fin n → ℤ) 1)) *
           wittBasisDeriv i 0 f := by
     simp [smul_apply, smul_eq_mul]
   rw [hsum]
   refine Ideal.sum_mem _ fun i _ ↦ Ideal.mul_mem_right _ _ ?_
-  simpa only [pow_one] using (mem_augIdealDerivSubalgebra_iff.mp x.2) i
+  simpa only [pow_one] using (mem_augIdealDerivSubalgebra_iff.mp x.property) i
 
 variable [LieRingModule (wittSemiDirect K n) V] [LieModule K (wittSemiDirect K n) V]
   [IsAssociativeWittSemiDirectModule K n V]
@@ -125,7 +120,7 @@ variable [LieRingModule (wittSemiDirect K n) V] [LieModule K (wittSemiDirect K n
 /-- The Lie subalgebra $\mathfrak{m}\mathcal{W}_n$ preserves `augActionSubmodule K n V`. -/
 theorem augDeriv_lie_mem_augActionSubmodule
     (x : augIdealDerivSubalgebra K n 1 le_rfl) {w : V} (hw : w ∈ augActionSubmodule K n V) :
-    ⁅wittInr x.1, w⁆ ∈ augActionSubmodule K n V := by
+    ⁅wittInr x.val, w⁆ ∈ augActionSubmodule K n V := by
   induction hw using Submodule.span_induction with
   | mem _ h =>
     rcases h with ⟨r, v, rfl⟩
@@ -148,7 +143,7 @@ theorem augDeriv_lie_mem_augActionSubmodule
     LieRingModule (augIdealDerivSubalgebra K n 1 le_rfl) (AugQuotient K n V) where
   bracket x q := Submodule.liftQ (augActionSubmodule K n V)
     ((augActionSubmodule K n V).mkQ.comp
-      (LieModule.toEnd K (wittSemiDirect K n) V (wittInr x.1)))
+      (LieModule.toEnd K (wittSemiDirect K n) V (wittInr x.val)))
     (fun v hv ↦ by
       rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
         Submodule.Quotient.mk_eq_zero]
@@ -156,16 +151,16 @@ theorem augDeriv_lie_mem_augActionSubmodule
   add_lie x y q := by
     induction q using Submodule.Quotient.induction_on with
     | H v =>
-      change (Submodule.Quotient.mk ⁅wittInr (x.1 + y.1), v⁆ : AugQuotient K n V) =
-        Submodule.Quotient.mk ⁅wittInr x.1, v⁆ + Submodule.Quotient.mk ⁅wittInr y.1, v⁆
+      change (Submodule.Quotient.mk ⁅wittInr (x.val + y.val), v⁆ : AugQuotient K n V) =
+        Submodule.Quotient.mk ⁅wittInr x.val, v⁆ + Submodule.Quotient.mk ⁅wittInr y.val, v⁆
       rw [wittInr_add, add_lie, Submodule.Quotient.mk_add]
   lie_add x q₁ q₂ := map_add (Submodule.liftQ (augActionSubmodule K n V) _ _) q₁ q₂
   leibniz_lie x y q := by
     induction q using Submodule.Quotient.induction_on with
     | H v =>
-      change (Submodule.Quotient.mk ⁅wittInr x.1, ⁅wittInr y.1, v⁆⁆ : AugQuotient K n V) =
-        Submodule.Quotient.mk ⁅wittInr ⁅x.1, y.1⁆, v⁆ +
-          Submodule.Quotient.mk ⁅wittInr y.1, ⁅wittInr x.1, v⁆⁆
+      change (Submodule.Quotient.mk ⁅wittInr x.val, ⁅wittInr y.val, v⁆⁆ : AugQuotient K n V) =
+        Submodule.Quotient.mk ⁅wittInr ⁅x.val, y.val⁆, v⁆ +
+          Submodule.Quotient.mk ⁅wittInr y.val, ⁅wittInr x.val, v⁆⁆
       rw [← lie_wittInr, leibniz_lie, Submodule.Quotient.mk_add]
 
 /-- `LieModule` structure on `AugQuotient K n V` over `augIdealDerivSubalgebra K n 1 le_rfl`. -/
@@ -176,20 +171,20 @@ theorem instLieModuleAugQuotient :
   { smul_lie := fun c x q ↦ by
       induction q using Submodule.Quotient.induction_on with
       | H v =>
-        change (Submodule.Quotient.mk ⁅wittInr (c • x).1, v⁆ : AugQuotient K n V) =
-          c • Submodule.Quotient.mk ⁅wittInr x.1, v⁆
+        change (Submodule.Quotient.mk ⁅wittInr (c • x).val, v⁆ : AugQuotient K n V) =
+          c • Submodule.Quotient.mk ⁅wittInr x.val, v⁆
         rw [Submodule.coe_smul, wittInr_smul, smul_lie, Submodule.Quotient.mk_smul]
     lie_smul := fun c x q ↦ by
       induction q using Submodule.Quotient.induction_on with
       | H v =>
-        change (Submodule.Quotient.mk ⁅wittInr x.1, c • v⁆ : AugQuotient K n V) =
-          c • Submodule.Quotient.mk ⁅wittInr x.1, v⁆
+        change (Submodule.Quotient.mk ⁅wittInr x.val, c • v⁆ : AugQuotient K n V) =
+          c • Submodule.Quotient.mk ⁅wittInr x.val, v⁆
         rw [lie_smul, Submodule.Quotient.mk_smul] }
 
 @[simp] theorem lie_mk_augQuotient (x : augIdealDerivSubalgebra K n 1 le_rfl) (v : V) :
     (let _ := instLieRingModuleAugQuotient (K := K) (n := n) (V := V)
      ⁅x, (Submodule.Quotient.mk v : AugQuotient K n V)⁆) =
-      Submodule.Quotient.mk ⁅wittInr x.1, v⁆ := by rfl
+      Submodule.Quotient.mk ⁅wittInr x.val, v⁆ := by rfl
 
 end AugmentationQuotient
 
@@ -230,7 +225,7 @@ private theorem shiftBackFromWeightSpace_apply_zero (α : Fin n → K)
   have hu₀_mem : (u : V) ∈ W 0 := by
     change (u : V) ∈
       LieModule.weightSpace V (wittCartanWeight K n (α + fun i ↦ ((0 : Fin n → ℤ) i : K)))
-    rw [h0]; exact u.2
+    rw [h0]; exact u.property
   let u₀ : W 0 := ⟨(u : V), hu₀_mem⟩
   have hcoe : DirectSum.coeLinearMap W (DirectSum.of (fun i ↦ W i) (0 : Fin n → ℤ) u₀) =
       (u₀ : V) := DirectSum.coeLinearMap_of W (0 : Fin n → ℤ) u₀
@@ -266,7 +261,7 @@ private theorem shiftBackFromWeightSpace_lie_wittMonomial (α : Fin n → K)
     have hw_mem : ⁅wittMonomial (K := K) r, (w : V)⁆ ∈ W (m + r) := by
       change ⁅wittMonomial (K := K) r, (w : V)⁆ ∈
         LieModule.weightSpace V (wittCartanWeight K n (α + fun i ↦ ((m + r) i : K)))
-      rw [← hshift]; exact lie_wittMonomial_mem_weightSpace w.2 r
+      rw [← hshift]; exact lie_wittMonomial_mem_weightSpace w.property r
     let w' : W (m + r) := ⟨⁅wittMonomial (K := K) r, (w : V)⁆, hw_mem⟩
     have hcoe1 : DirectSum.coeLinearMap W (DirectSum.of (fun i ↦ W i) (m + r) w') = (w' : V) :=
       DirectSum.coeLinearMap_of W (m + r) w'
@@ -371,8 +366,9 @@ private theorem wittSemiDirectBasisDeriv_lie_mem_weightSpace
       ⁅(x : wittSemiDirect K n), wittSemiDirectBasisDeriv (K := K) i r⁆ =
         (wittCartanWeight K n (fun j ↦ (r j : K)) x - wittCartanWeight K n 0 x) •
           wittSemiDirectBasisDeriv (K := K) i r := fun x ↦ by
-    obtain ⟨c, u, hcu⟩ := mem_wittSemiDirectCartan_iff.mp x.2
-    have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv u 0, hcu ▸ x.2⟩ := Subtype.ext hcu.symm
+    obtain ⟨c, u, hcu⟩ := mem_wittSemiDirectCartan_iff.mp x.property
+    have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv u 0, hcu ▸ x.property⟩ :=
+        Subtype.ext hcu.symm
     have hz : ⁅wittMonomial (K := K) (0 : Fin n → ℤ),
         wittSemiDirectBasisDeriv (K := K) i r⁆ = 0 := by
       rw [← lie_skew, lie_wittSemiDirectBasisDeriv_wittMonomial, Pi.zero_apply, Int.cast_zero,
@@ -390,8 +386,9 @@ private theorem wittSemiDirectBasisDeriv_lie_mem_weightSpace
         ⇑(wittCartanWeight K n α)) =
       ⇑(wittCartanWeight K n (α + fun j ↦ (r j : K))) := by
     ext x
-    obtain ⟨c, u, hcu⟩ := mem_wittSemiDirectCartan_iff.mp x.2
-    have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv u 0, hcu ▸ x.2⟩ := Subtype.ext hcu.symm
+    obtain ⟨c, u, hcu⟩ := mem_wittSemiDirectCartan_iff.mp x.property
+    have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv u 0, hcu ▸ x.property⟩ :=
+        Subtype.ext hcu.symm
     simp only [hx, Pi.add_apply, LinearMap.sub_apply, wittCartanWeight_apply_mk, dotProduct_zero,
       add_zero, dotProduct_add]
     ring
@@ -510,7 +507,7 @@ theorem isIrreducible_augQuotient [LieModule.IsIrreducible K (wittSemiDirect K n
               let v₁ : V := ⁅wittSemiDirectBasisDeriv (K := K) i r, (u : V)⁆
               have hv₁ : v₁ ∈
                   LieModule.weightSpace V (wittCartanWeight K n (α + fun j ↦ (r j : K))) :=
-                wittSemiDirectBasisDeriv_lie_mem_weightSpace u.2 i r
+                wittSemiDirectBasisDeriv_lie_mem_weightSpace u.property i r
               let u₁ : W₀ := (wittWeightSpaceEquiv (V := V) α r).symm ⟨v₁, hv₁⟩
               have hv₁_eq : v₁ = ⁅wittMonomial (K := K) r, (u₁ : V)⁆ := by
                 rw [wittWeightSpaceEquiv_symm_apply, wittMonomial_lie_wittMonomial_lie,
@@ -534,7 +531,8 @@ theorem isIrreducible_augQuotient [LieModule.IsIrreducible K (wittSemiDirect K n
               have hv₁_split : v₁ =
                   ⁅wittInr (wittBasisDeriv (K := K) i r - wittBasisDeriv i 0), (u : V)⁆ +
                     α i • (u : V) := by
-                have h0 := (LieModule.mem_weightSpace (wittCartanWeight K n α) (u : V)).mp u.2
+                have h0 := (LieModule.mem_weightSpace (wittCartanWeight K n α)
+                    (u : V)).mp u.property
                   ⟨wittSemiDirectBasisDeriv i 0,
                     wittSemiDirectBasisDeriv_zero_mem_wittSemiDirectCartan i⟩
                 rw [LieSubalgebra.coe_bracket_of_module,
@@ -634,55 +632,55 @@ private noncomputable def coordAugDerivLieHom (K : Type*) (n : ℕ) [CommRing K]
   toFun x :=
     ⟨coordEmbedAlgHom K n j
         (AddMonoidAlgebra.single (-Pi.single 0 1 : Fin 1 → ℤ) (1 : K) *
-          x.1 (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1)) •
+          x.val (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1)) •
         wittBasisDeriv j 0,
       smul_wittBasisDeriv_mem_augIdealDerivSubalgebra le_rfl
         (by
           rw [pow_one]
           exact coordEmbedAlgHom_mem_augIdealAtOne j
-            (by simpa only [pow_one] using (mem_augIdealDerivSubalgebra_iff.mp x.2) 0)) j⟩
+            (by simpa only [pow_one] using (mem_augIdealDerivSubalgebra_iff.mp x.property) 0)) j⟩
   map_add' x y := Subtype.ext <| by
     change coordEmbedAlgHom K n j
         (AddMonoidAlgebra.single (-Pi.single 0 1 : Fin 1 → ℤ) (1 : K) *
-          (x.1 + y.1) (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1)) •
+          (x.val + y.val) (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1)) •
         wittBasisDeriv j 0 =
       coordEmbedAlgHom K n j
         (AddMonoidAlgebra.single (-Pi.single 0 1 : Fin 1 → ℤ) (1 : K) *
-          x.1 (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1)) •
+          x.val (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1)) •
         wittBasisDeriv j 0 +
       coordEmbedAlgHom K n j
         (AddMonoidAlgebra.single (-Pi.single 0 1 : Fin 1 → ℤ) (1 : K) *
-          y.1 (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1)) •
+          y.val (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1)) •
         wittBasisDeriv j 0
     simp only [add_apply, mul_add, _root_.map_add, add_smul]
   map_smul' c x := Subtype.ext <| by
     change coordEmbedAlgHom K n j
         (AddMonoidAlgebra.single (-Pi.single 0 1 : Fin 1 → ℤ) (1 : K) *
-          (c • x.1) (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1)) •
+          (c • x.val) (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1)) •
         wittBasisDeriv j 0 =
       c • (coordEmbedAlgHom K n j
         (AddMonoidAlgebra.single (-Pi.single 0 1 : Fin 1 → ℤ) (1 : K) *
-          x.1 (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1)) •
+          x.val (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1)) •
         wittBasisDeriv j 0)
     simp only [smul_apply, mul_smul_comm, _root_.map_smul, smul_assoc]
   map_lie' {x y} := Subtype.ext <| by
     set fx : AddMonoidAlgebra K (Fin 1 → ℤ) :=
       AddMonoidAlgebra.single (-Pi.single 0 1 : Fin 1 → ℤ) (1 : K) *
-        x.1 (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1)
+        x.val (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1)
     set fy : AddMonoidAlgebra K (Fin 1 → ℤ) :=
       AddMonoidAlgebra.single (-Pi.single 0 1 : Fin 1 → ℤ) (1 : K) *
-        y.1 (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1)
-    have hx_eq : x.1 = fx • wittBasisDeriv 0 0 := by
-      have h := eq_sum_smul_wittBasisDeriv_zero x.1; simpa [fx] using h
-    have hy_eq : y.1 = fy • wittBasisDeriv 0 0 := by
-      have h := eq_sum_smul_wittBasisDeriv_zero y.1; simpa [fy] using h
-    have hbr1 : ⁅x.1, y.1⁆ =
+        y.val (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1)
+    have hx_eq : x.val = fx • wittBasisDeriv 0 0 := by
+      have h := eq_sum_smul_wittBasisDeriv_zero x.val; simpa [fx] using h
+    have hy_eq : y.val = fy • wittBasisDeriv 0 0 := by
+      have h := eq_sum_smul_wittBasisDeriv_zero y.val; simpa [fy] using h
+    have hbr1 : ⁅x.val, y.val⁆ =
         (fx * wittBasisDeriv 0 0 fy - fy * wittBasisDeriv 0 0 fx) • wittBasisDeriv 0 0 := by
       rw [hx_eq, hy_eq]; refine Derivation.ext fun g ↦ ?_
       simp only [Derivation.commutator_apply, smul_apply, smul_eq_mul, leibniz]; ring
     have hcoeff1 :
         AddMonoidAlgebra.single (-Pi.single 0 1 : Fin 1 → ℤ) (1 : K) *
-          ⁅x.1, y.1⁆ (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1) =
+          ⁅x.val, y.val⁆ (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1) =
         fx * wittBasisDeriv 0 0 fy - fy * wittBasisDeriv 0 0 fx := by
       rw [hbr1, smul_apply, wittBasisDeriv_apply_single, zero_add, Pi.single_eq_same,
         Int.cast_one, one_smul, smul_eq_mul, mul_left_comm, AddMonoidAlgebra.single_mul_single,
@@ -695,7 +693,7 @@ private noncomputable def coordAugDerivLieHom (K : Type*) (n : ℕ) [CommRing K]
       (wittBasisDeriv_zero_coordEmbedAlgHom (K := K) j fx).symm
     change (coordEmbedAlgHom K n j
         (AddMonoidAlgebra.single (-Pi.single 0 1 : Fin 1 → ℤ) (1 : K) *
-          ⁅x.1, y.1⁆ (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1))) •
+          ⁅x.val, y.val⁆ (AddMonoidAlgebra.single (Pi.single 0 1 : Fin 1 → ℤ) 1))) •
         wittBasisDeriv j 0 =
       ⁅coordEmbedAlgHom K n j fx • wittBasisDeriv j 0,
         coordEmbedAlgHom K n j fy • wittBasisDeriv j 0⁆
@@ -851,7 +849,7 @@ theorem exists_forall_mem_augIdealDerivIdeal_lie_eq_zero_general
   · have hn_eq : n = 0 := by omega
     subst hn_eq
     refine ⟨0, fun x _ v ↦ ?_⟩
-    have hx0 : x = 0 := by apply Subtype.ext; rw [eq_sum_smul_wittBasisDeriv_zero x.1]; simp
+    have hx0 : x = 0 := by apply Subtype.ext; rw [eq_sum_smul_wittBasisDeriv_zero x.val]; simp
     rw [hx0, zero_lie]
   · exact exists_forall_mem_augIdealDerivIdeal_lie_eq_zero
   · let L := augIdealDerivSubalgebra K n 1 le_rfl
@@ -1376,13 +1374,13 @@ theorem exists_forall_mem_augIdealDerivIdeal_lie_eq_zero_general
     rw [mem_augIdealDerivIdeal_iff, mem_augIdealDerivSubalgebra_iff] at hx
     have hx_sum : x = ∑ i : Fin n,
         (⟨(AddMonoidAlgebra.single (-Pi.single i 1 : Fin n → ℤ) (1 : K) *
-          x.1 (AddMonoidAlgebra.single (Pi.single i 1 : Fin n → ℤ) 1)) •
+          x.val (AddMonoidAlgebra.single (Pi.single i 1 : Fin n → ℤ) 1)) •
           wittBasisDeriv (K := K) i 0,
           smul_wittBasisDeriv_mem_augIdealDerivSubalgebra le_rfl
             (by simpa only [pow_one] using
               Ideal.pow_le_self (by omega : n * (K₀ + 5) + 1 ≠ 0) (hx i)) i⟩ : L) := by
-      apply Subtype.ext; change x.1 = L.incl (∑ i : Fin n, _)
-      rw [map_sum]; exact eq_sum_smul_wittBasisDeriv_zero x.1
+      apply Subtype.ext; change x.val = L.incl (∑ i : Fin n, _)
+      rw [map_sum]; exact eq_sum_smul_wittBasisDeriv_zero x.val
     rw [hx_sum, sum_lie]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
     have hprod_mem : ∀ (m : ℕ) (idx : Fin m → Fin n),

@@ -51,6 +51,11 @@ quadratic form $1 - \|u\|^2 / 2$ while preserving chordal distance $\|\Phi(u) - 
   around both $(\theta, \omega)$ and $(-\theta, -\omega)$.
 - `Microlocal.exists_sphere_height_nonstationary_bound`: uniform $O((1 + |\lambda|)^{-k})$
   non-stationary decay for spherical height integrals localized near any $\zeta_0 \neq \pm \theta$.
+
+## References
+
+* Maxim N. Demchenko, *Asymptotic properties of solutions to the characteristic problem for the
+  ultrahyperbolic equation*, arXiv:2605.05839 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,7 +165,7 @@ theorem exists_orthogonal_linearIsometry {F : Type*}
   let b : OrthonormalBasis (Fin m) ℝ ↥Kᗮ :=
     (stdOrthonormalBasis ℝ ↥Kᗮ).reindex (finCongr hKperp)
   refine ⟨(Kᗮ : Submodule ℝ F).subtypeₗᵢ.comp b.repr.symm.toLinearIsometry, fun u ↦ ?_⟩
-  simpa using (b.repr.symm u).2 (θ : F) (Submodule.mem_span_singleton_self (θ : F))
+  simpa using (b.repr.symm u).property (θ : F) (Submodule.mem_span_singleton_self (θ : F))
 
 end LambertCap
 
@@ -606,9 +611,11 @@ theorem integral_toSphere_eq_lambertSphereCap {F E : Type*}
   let gExt : F → ℂ := fun x ↦ if hx : x ∈ sphere (0 : F) 1 then g ⟨x, hx⟩ else 0
   have h1 : (∫ ζ : sphere (0 : F) 1, g ζ ∂(volume : Measure F).toSphere) =
       ∫ ζ : sphere (0 : F) 1, gExt (ζ : F) ∂(volume : Measure F).toSphere := by
-    congr 1 with ζ; exact (dite_eq_left_iff.mpr fun h ↦ absurd ζ.2 h).symm
+    congr 1 with ζ; exact (dite_eq_left_iff.mpr fun h ↦ absurd ζ.property h).symm
   rw [h1, integral_toSphere_coe_eq_lambertSphereCap hU hdim
-    (fun ζ hζ ↦ by dsimp [gExt]; exact (dite_eq_left_iff.mpr fun h ↦ absurd ζ.2 h).trans (hg ζ hζ))]
+    (fun ζ hζ ↦ by
+      dsimp [gExt]
+      exact (dite_eq_left_iff.mpr fun h ↦ absurd ζ.property h).trans (hg ζ hζ))]
   refine setIntegral_congr_fun measurableSet_ball fun u hu ↦ ?_
   have hu2 : ‖u‖ ≤ 2 := (mem_ball_zero_iff.mp hu).le.trans (by norm_num)
   have hmem := lambertSphereCap_mem_sphere hU hu2
@@ -815,8 +822,8 @@ theorem exists_sphereProd_heightDiff_stationaryPhase {Fm Fp : Type*}
     fun p ↦ WithLp.toLp 2 ((p.1 : Fm), (p.2 : Fp))
   have hcEmb : Continuous emb :=
     (WithLp.prodContinuousLinearEquiv 2 ℝ Fm Fp).symm.continuous.comp
-      ((continuous_subtype_val.comp continuous_fst).prodMk
-        (continuous_subtype_val.comp continuous_snd))
+      ((continuous_subtypeVal.comp continuous_fst).prodMk
+        (continuous_subtypeVal.comp continuous_snd))
   have hsphere_cont : Continuous fun p ↦ G (emb p) :=
     continuous_iff_continuousAt.mpr fun ⟨ζ, σ⟩ ↦ by
     by_cases hnear : ‖(ζ : Fm) - (θ : Fm)‖ ^ 2 + ‖(σ : Fp) - (om : Fp)‖ ^ 2 < 3 / 4
@@ -833,9 +840,9 @@ theorem exists_sphereProd_heightDiff_stationaryPhase {Fm Fp : Type*}
       have hopen : IsOpen {p : sphere (0 : Fm) 1 × sphere (0 : Fp) 1 |
           1 / 2 < ‖(p.1 : Fm) - (θ : Fm)‖ ∨ 1 / 2 < ‖(p.2 : Fp) - (om : Fp)‖} :=
         (isOpen_lt continuous_const
-          (((continuous_subtype_val.comp continuous_fst).sub continuous_const).norm)).union
+          (((continuous_subtypeVal.comp continuous_fst).sub continuous_const).norm)).union
           (isOpen_lt continuous_const
-            (((continuous_subtype_val.comp continuous_snd).sub continuous_const).norm))
+            (((continuous_subtypeVal.comp continuous_snd).sub continuous_const).norm))
       refine continuousAt_const.congr (f := fun _ ↦ (0 : ℂ)) ?_
       filter_upwards [hopen.mem_nhds hfar] with q hq
       symm; by_contra hne

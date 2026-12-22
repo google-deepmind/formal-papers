@@ -36,6 +36,12 @@ standard Lean axioms.
   `RoughPath.pRoughDist_same_fst_add_linear_area`, `RoughPath.pRoughDist_same_fst_pos_of_ne_zero`,
   `RoughPath.pRoughDist_linear_lift_zero`: exact closed-form evaluations on linear paths and strict
   separation of step-two paths sharing an identical first-level trajectory.
+
+## References
+
+* Zhongmin Qian, Xingcheng Xu, *Lévy Area Analysis and Parameter Estimation for fOU Processes
+  via Non-Geometric Rough Path Theory*, arXiv:1803.11039 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -57,6 +57,12 @@ skew-Hermitian matrices `U * M * Uᴴ = diagonal (fun i ↦ (ρ i : ℂ) * Compl
   `Matrix.exists_skewHermitian_nondiag_fin_two`,
   `Matrix.exists_not_skewHermitian_diag_I_fin_two`: non-vacuity and sharpness witnesses on
   `Fin 2`.
+
+## References
+
+* Cailing Yao, Bingzhe Hou, *Diagonalization of skew-Hermitian dual quaternion matrices and
+  $ϕ$-Hermitian dual quaternion matrices*, arXiv:2610.14692 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -308,7 +314,7 @@ private lemma autonneTakagi_fin :
     let Uext : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ :=
       liftFirstOne (U1 : Matrix (Fin d) (Fin d) ℂ)
     let U : unitaryGroup (Fin (d + 1)) ℂ :=
-      ⟨Q, hQ⟩ * ⟨Uext, liftFirstOne_mem_unitaryGroup U1.2⟩
+      ⟨Q, hQ⟩ * ⟨Uext, liftFirstOne_mem_unitaryGroup U1.property⟩
     refine ⟨U, Fin.cases σ d1, fun i ↦ Fin.cases hσ hd1_nonneg i, ?_⟩
     have hconj : (U : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ)ᵀ * A *
         (U : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) = Uextᵀ * B * Uext := by
@@ -343,7 +349,7 @@ private lemma permMatrix_mem_unitary {ι R : Type*} [Fintype ι] [DecidableEq ι
 private lemma unitaryGroup_map_star_mul_transpose {n : Type*} [Fintype n] [DecidableEq n]
     (U : unitaryGroup n ℂ) :
     (U : Matrix n n ℂ).map star * (U : Matrix n n ℂ)ᵀ = 1 := by
-  have h1 : (U : Matrix n n ℂ) * (U : Matrix n n ℂ)ᴴ = 1 := mem_unitaryGroup_iff.mp U.2
+  have h1 : (U : Matrix n n ℂ) * (U : Matrix n n ℂ)ᴴ = 1 := mem_unitaryGroup_iff.mp U.property
   have h2 := congrArg Matrix.transpose h1
   rw [transpose_mul, transpose_one, conjTranspose_transpose] at h2
   exact h2
@@ -351,7 +357,7 @@ private lemma unitaryGroup_map_star_mul_transpose {n : Type*} [Fintype n] [Decid
 private lemma unitaryGroup_transpose_mul_map_star {n : Type*} [Fintype n] [DecidableEq n]
     (U : unitaryGroup n ℂ) :
     (U : Matrix n n ℂ)ᵀ * (U : Matrix n n ℂ).map star = 1 := by
-  have h1 : (U : Matrix n n ℂ)ᴴ * (U : Matrix n n ℂ) = 1 := mem_unitaryGroup_iff'.mp U.2
+  have h1 : (U : Matrix n n ℂ)ᴴ * (U : Matrix n n ℂ) = 1 := mem_unitaryGroup_iff'.mp U.property
   have h2 := congrArg Matrix.transpose h1
   rw [transpose_mul, transpose_one, conjTranspose_transpose] at h2
   exact h2
@@ -366,7 +372,7 @@ private lemma eq_conj_mul_diagonal_mul_conjTranspose_of_transpose {n : Type*} [F
     (h : (U : Matrix n n ℂ)ᵀ * A * (U : Matrix n n ℂ) = diagonal d) :
     A = (U : Matrix n n ℂ).map star * diagonal d * (U : Matrix n n ℂ)ᴴ := by
   have hU_mul : (U : Matrix n n ℂ) * (U : Matrix n n ℂ)ᴴ = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.property
   calc
     A = ((U : Matrix n n ℂ).map star * (U : Matrix n n ℂ)ᵀ) * A *
           ((U : Matrix n n ℂ) * (U : Matrix n n ℂ)ᴴ) := by
@@ -418,7 +424,7 @@ theorem IsSymm.exists_unitaryGroup_transpose_mul_mul_eq_diagonal {n : Type*} [Fi
   obtain ⟨Ufin, dfin, hdfin, hdiag⟩ := autonneTakagi_fin (Fintype.card n) Afin (hA.reindex e)
   let Umat : Matrix n n ℂ :=
     (Ufin : Matrix (Fin (Fintype.card n)) (Fin (Fintype.card n)) ℂ).submatrix e e
-  have hU : Umat ∈ unitaryGroup n ℂ := submatrix_equiv_mem_unitary.mpr Ufin.2
+  have hU : Umat ∈ unitaryGroup n ℂ := submatrix_equiv_mem_unitary.mpr Ufin.property
   refine ⟨⟨Umat, hU⟩, dfin ∘ e, fun i ↦ hdfin (e i), ?_⟩
   have hA_eq : A = Afin.submatrix e e := by
     ext i j
@@ -571,7 +577,7 @@ theorem IsSymm.conjTranspose_mul_self_of_unitaryGroup_transpose_mul_mul_eq_diago
     rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, hD_conj, hUmap,
       Matrix.mul_assoc]
   have hU_star_mul : (U : Matrix n n ℂ)ᴴ * (U : Matrix n n ℂ) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
   calc
     (U : Matrix n n ℂ)ᴴ * (Aᴴ * A) * (U : Matrix n n ℂ)
       = ((U : Matrix n n ℂ)ᴴ * (U : Matrix n n ℂ)) * D *
@@ -605,7 +611,7 @@ theorem IsSymm.eq_of_unitaryGroup_transpose_mul_mul_eq_diagonal_monotone {n : �
         (Aᴴ * A).charpoly := by
     rw [Matrix.charpoly_mul_comm, ← Matrix.mul_assoc]
     have hUU : (U : Matrix (Fin n) (Fin n) ℂ) * (U : Matrix (Fin n) (Fin n) ℂ)ᴴ = 1 := by
-      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.2
+      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.property
     rw [hUU, Matrix.one_mul]
   have hchar : (diagonal (fun i ↦ ((d₁ i ^ 2 : ℝ) : ℂ))).charpoly =
       (diagonal (fun i ↦ ((d₂ i ^ 2 : ℝ) : ℂ))).charpoly := by
@@ -707,7 +713,7 @@ theorem conjTranspose_eq_neg_of_unitaryGroup_mul_mul_conjTranspose_eq_diagonal_I
       diagonal (fun i ↦ (ρ i : ℂ) * Complex.I)) :
     Mᴴ = -M := by
   have hU2 : (U : Matrix n n ℂ)ᴴ * (U : Matrix n n ℂ) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
   have hM : M = (U : Matrix n n ℂ)ᴴ * diagonal (fun i ↦ (ρ i : ℂ) * Complex.I) *
       (U : Matrix n n ℂ) := by
     calc
@@ -773,7 +779,7 @@ theorem eq_of_unitaryGroup_mul_mul_conjTranspose_eq_diagonal_I_monotone {n : ℕ
         (U : Matrix (Fin n) (Fin n) ℂ)ᴴ).charpoly = ((-Complex.I) • M).charpoly := by
     rw [Matrix.charpoly_mul_comm, ← Matrix.mul_assoc]
     have hUU : (U : Matrix (Fin n) (Fin n) ℂ)ᴴ * (U : Matrix (Fin n) (Fin n) ℂ) = 1 := by
-      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
     rw [hUU, Matrix.one_mul]
   have hchar : (diagonal (fun i ↦ (ρ₁ i : ℂ))).charpoly =
       (diagonal (fun i ↦ (ρ₂ i : ℂ))).charpoly := by
@@ -796,8 +802,7 @@ private lemma witnessUnitaryFinTwoMat_mem :
   rw [mem_unitaryGroup_iff']
   ext i j
   fin_cases i <;> fin_cases j <;>
-    (simp [witnessUnitaryFinTwoMat, Matrix.mul_apply, Fin.sum_univ_two, map_div₀, map_ofNat,
-      map_mul, map_neg]; ring_nf; norm_num)
+    (simp [witnessUnitaryFinTwoMat, Matrix.mul_apply, Fin.sum_univ_two]; ring_nf; norm_num)
 
 /-- Concrete non-vacuity witness on `Fin 2`: there exists a non-diagonal, non-Hermitian complex
 symmetric matrix admitting an explicit ordered Autonne--Takagi factorization with strictly
@@ -878,8 +883,7 @@ theorem exists_skewHermitian_nondiag_fin_two :
   · norm_num [ρ]
   · ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [U, witnessUnitaryFinTwoMat, M, ρ, Matrix.mul_apply, Fin.sum_univ_two, map_div₀,
-        map_ofNat, map_mul, map_neg]
+      simp [U, witnessUnitaryFinTwoMat, M, ρ, Matrix.mul_apply, Fin.sum_univ_two]
     all_goals ring_nf
     norm_num
 

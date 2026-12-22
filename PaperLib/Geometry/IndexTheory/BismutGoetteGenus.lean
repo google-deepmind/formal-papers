@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Analysis.SpecialFunctions.HyperbolicCotangent
+public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 
 import Mathlib.Analysis.Calculus.SmoothSeries
@@ -23,7 +23,7 @@ secondary $I$-genus and its hyperbolic cotangent interpolant $\Phi_s$.
 
 ## Main declarations
 
-* `Complex.coth_mul_I`, `Complex.coth_I_mul`: hyperbolic-trigonometric cotangent identity
+* `Complex.coth_I_mul`: hyperbolic-trigonometric cotangent identity
   $\coth(i z) = -i \cot z$.
 * `Complex.summable_cot_sub_term`, `Complex.cot_sub_cot_series_rep`,
   `Complex.coth_half_sub_coth_half_series_rep`: unconditionally convergent Mittag-Leffler
@@ -83,18 +83,10 @@ private lemma summable_const_div_int_sq (C : ℝ) :
   simpa [div_eq_mul_inv, mul_comm] using
     (Real.summable_one_div_int_pow.mpr (by decide : 1 < 2)).mul_left C
 
-/-- Complex hyperbolic-trigonometric cotangent relation $\coth(z i) = -i \cot z$. -/
-@[simp, grind =]
-theorem coth_mul_I (z : ℂ) : coth (z * I) = -I * cot z := by
-  rw [coth_def, cot_eq_cos_div_sin, cosh_mul_I, sinh_mul_I]
-  by_cases hsin : sin z = 0
-  · simp [hsin]
-  · field_simp [hsin, I_ne_zero]; linear_combination cos z * I_sq
-
 /-- Complex hyperbolic-trigonometric cotangent relation $\coth(i z) = -i \cot z$. -/
 @[simp, grind =]
 theorem coth_I_mul (z : ℂ) : coth (I * z) = -I * cot z := by
-  rw [mul_comm I z, coth_mul_I]
+  rw [mul_comm I z, coth_mul_I]; ring
 
 private lemma half_abs_int_le_norm_add {z : ℂ} {k : ℤ} (hz : 2 * ‖z‖ ≤ |(k : ℝ)|) :
     |(k : ℝ)| / 2 ≤ ‖z + k‖ := by
@@ -191,8 +183,8 @@ theorem coth_half_sub_coth_half_series_rep {w₁ w₂ : ℂ}
     coth_mul_I, coth_mul_I]
   have hcot := congrArg (fun u : ℂ ↦ (-I / (2 * (π : ℂ))) * u)
     (cot_sub_cot_series_rep hw₁ hw₂)
-  have hlhs : (-I * cot ((π : ℂ) * (w₁ / (2 * (π : ℂ) * I))) -
-      -I * cot ((π : ℂ) * (w₂ / (2 * (π : ℂ) * I)))) / 2 =
+  have hlhs : (-cot ((π : ℂ) * (w₁ / (2 * (π : ℂ) * I))) * I -
+      -cot ((π : ℂ) * (w₂ / (2 * (π : ℂ) * I))) * I) / 2 =
       (-I / (2 * (π : ℂ))) * ((π : ℂ) * cot ((π : ℂ) * (w₁ / (2 * (π : ℂ) * I))) -
         (π : ℂ) * cot ((π : ℂ) * (w₂ / (2 * (π : ℂ) * I)))) := by field_simp [hpi_ne]; ring
   rw [hlhs, hcot, ← tsum_mul_left]
@@ -1396,8 +1388,8 @@ theorem bismutGoettePhi_half_pi_div_two_pi_zero :
   have harg2 : (Complex.I * ((Real.pi / 2 : ℝ) : ℂ) + Complex.I * (Real.pi : ℂ) + 0) / 2 =
       ((3 * Real.pi / 4 : ℝ) : ℂ) * Complex.I := by push_cast; ring
   have hcoth1 : Complex.coth (((Real.pi / 2 : ℝ) : ℂ) * Complex.I) = 0 := by
-    rw [Complex.coth_def, Complex.cosh_mul_I, Complex.sinh_mul_I, ← Complex.ofReal_cos,
-      ← Complex.ofReal_sin, Real.cos_pi_div_two, Real.sin_pi_div_two]
+    rw [Complex.coth_eq_cosh_div_sinh, Complex.cosh_mul_I, Complex.sinh_mul_I,
+      ← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_pi_div_two, Real.sin_pi_div_two]
     simp
   have hcoth2 : Complex.coth (((3 * Real.pi / 4 : ℝ) : ℂ) * Complex.I) = Complex.I := by
     rw [Complex.coth_mul_I, Complex.cot_eq_cos_div_sin, ← Complex.ofReal_cos,

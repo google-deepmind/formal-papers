@@ -49,6 +49,11 @@ continuity/discontinuity witnesses.
 * `MeasureTheory.continuous_planarLogPotential_volume_closedBall`,
   `MeasureTheory.not_continuousAt_planarLogPotential_dirac`:
   positive and sharpness witnesses.
+
+## References
+
+* Yingying Cai, Cole Jeznach, Xavier Tolsa, *Failure of dimension drop for harmonic measure on
+  Ahlfors regular flat boundaries*, arXiv:2610.15805 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -128,7 +133,7 @@ theorem harmonicOnNhd_planarLogPotential {μ : Measure ℂ} [IsFiniteMeasure μ]
   have hK_meas : MeasurableSet K := hK.isClosed.measurableSet
   have hfin : IsFiniteMeasure μK := ⟨by
     rw [Measure.comap_apply Subtype.val Subtype.val_injective
-      (fun _ hs ↦ (MeasurableEmbedding.subtype_coe hK_meas).measurableSet_image.mpr hs)
+      (fun _ hs ↦ (MeasurableEmbedding.subtypeVal hK_meas).measurableSet_image.mpr hs)
       _ MeasurableSet.univ, Subtype.coe_image_univ]
     exact measure_lt_top μ K⟩
   let W : Set (ℂ × ℂ) := {p : ℂ × ℂ | p.1 ≠ p.2}
@@ -147,10 +152,10 @@ theorem harmonicOnNhd_planarLogPotential {μ : Measure ℂ} [IsFiniteMeasure μ]
       field_simp [Real.pi_ne_zero]
     rw [heq]
     exact ((TauCeti.harmonicOnNhd_planarNewtonianKernel_sub (y : ℂ)).mono
-      fun x (hx : x ∈ Kᶜ) (hxy : x = (y : ℂ)) ↦ hx (hxy ▸ y.2)).const_smul
+      fun x (hx : x ∈ Kᶜ) (hxy : x = (y : ℂ)) ↦ hx (hxy ▸ y.property)).const_smul
   have hparam := TauCeti.harmonicOnNhd_integral_smul_of_contDiffOn (μ := μK)
-    (integrable_const (1 : ℝ)) continuous_subtype_val hW hF hK.isClosed.isOpen_compl
-    (fun x hx y (hxy : x = (y : ℂ)) ↦ hx (hxy ▸ y.2)) hharm
+    (integrable_const (1 : ℝ)) continuous_subtypeVal hW hF hK.isClosed.isOpen_compl
+    (fun x hx y (hxy : x = (y : ℂ)) ↦ hx (hxy ▸ y.property)) hharm
   have hpot_eq : (fun x ↦ ∫ y : K, (1 : ℝ) • F (x, (y : ℂ)) ∂μK) = planarLogPotential μ := by
     ext x
     simp only [one_smul, F, planarLogPotential_def]

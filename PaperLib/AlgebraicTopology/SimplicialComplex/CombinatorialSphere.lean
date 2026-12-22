@@ -54,6 +54,12 @@ $\binom{|V|-1}{n}$.
   `PreAbstractSimplicialComplex.ridgeFacetMatrix_fin_three_witness`,
   `PreAbstractSimplicialComplex.ridgeFacetMatrix_fin_three_nonPseudomanifold_witness`:
   positive and negative witnesses.
+
+## References
+
+* Suyoung Choi, Hyeontae Jang, Mathieu Vallée, *The characterization of $(n-1)$-spheres with
+  $n+4$ vertices having maximal Buchstaber number*, arXiv:2301.00806 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -158,7 +164,7 @@ private lemma bistellar_flip_stellar_le [DecidableEq ι] {F₁ F₂ : Finset (Fi
       ρ.image Option.some ∈ M.map Option.some ↔ ρ ∈ M := fun _ ρ ↦
     ⟨fun h ↦ let ⟨_, h', e⟩ := mem_map_iff.mp h; (image_inj (Option.some_injective ι)).mp e ▸ h',
       fun h ↦ mem_map_iff.mpr ⟨ρ, h, rfl⟩⟩
-  refine IsConcreteLE.le_iff.mpr fun ω hω ↦ ?_
+  refine le_iff_mem_imp_mem.mpr fun ω hω ↦ ?_
   by_cases hnone : none ∈ ω
   · obtain ⟨ρ, hρ⟩ := himg (ω.erase none) (notMem_erase none ω)
     rw [show ω = insert none (ρ.image Option.some) by rw [hρ, insert_erase hnone],
@@ -542,7 +548,7 @@ theorem isClosedWeakPseudomanifold_suspension {K : PreAbstractSimplicialComplex 
         (fun h0 ↦ ⟨false, card_eq_zero.mp h0 ▸ empty_subset _⟩)
         (fun h1 ↦ let ⟨b, hb⟩ := card_eq_one.mp h1; ⟨b, hb.subset⟩)
     obtain ⟨τ, hτK, hστ, hτc⟩ : ∃ τ ∈ K, σ.toRight ⊆ τ ∧ τ.card = n + 1 := hright.elim
-      (fun h0 ↦ let ⟨η, hη, _⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hKne)
+      (fun h0 ↦ let ⟨η, hη, _⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hKne)
         let ⟨τ, hτK, _, hτc⟩ := hKpure.exists_coface hη; ⟨τ, hτK, h0 ▸ empty_subset τ, hτc⟩)
       hKpure.exists_coface
     exact ⟨({b} : Finset Bool).disjSum τ, hmemS b τ hτK,
@@ -704,52 +710,52 @@ theorem ridgeSet_powersetCard [DecidableEq ι] {V : Finset ι} {n : ℕ}
 
 /-- The ridge-facet incidence matrix over a semiring `R` (`1` if `r ⊆ σ`, `0` otherwise). -/
 def ridgeFacetMatrix (R : Type*) [Semiring R] [DecidableEq ι] (F : Finset (Finset ι)) :
-    Matrix (ridgeSet F) F R := Matrix.of fun r σ ↦ if r.1 ⊆ σ.1 then 1 else 0
+    Matrix (ridgeSet F) F R := Matrix.of fun r σ ↦ if r.val ⊆ σ.val then 1 else 0
 
 /-- Definitional equation for `PreAbstractSimplicialComplex.ridgeFacetMatrix`. -/
 theorem ridgeFacetMatrix_def (R : Type*) [Semiring R] [DecidableEq ι] (F : Finset (Finset ι)) :
-    ridgeFacetMatrix R F = Matrix.of fun r σ ↦ if r.1 ⊆ σ.1 then 1 else 0 := by rfl
+    ridgeFacetMatrix R F = Matrix.of fun r σ ↦ if r.val ⊆ σ.val then 1 else 0 := by rfl
 
 /-- Entry evaluation of `PreAbstractSimplicialComplex.ridgeFacetMatrix`. -/
 @[simp, grind =]
 theorem ridgeFacetMatrix_apply (R : Type*) [Semiring R] [DecidableEq ι] (F : Finset (Finset ι))
     (r : ridgeSet F) (σ : F) :
-    ridgeFacetMatrix R F r σ = if r.1 ⊆ σ.1 then 1 else 0 := by rfl
+    ridgeFacetMatrix R F r σ = if r.val ⊆ σ.val then 1 else 0 := by rfl
 
 /-- Facet indicator vector of `K` on a candidate facet family `F` over a semiring `R`. -/
 noncomputable def facetCharVec (R : Type*) [Semiring R]
     (K : PreAbstractSimplicialComplex ι) (F : Finset (Finset ι)) : F → R :=
-  fun σ ↦ Set.indicator K.faces (fun _ ↦ (1 : R)) σ.1
+  fun σ ↦ Set.indicator K.faces (fun _ ↦ (1 : R)) σ.val
 
 /-- Definitional equation for `PreAbstractSimplicialComplex.facetCharVec`. -/
 theorem facetCharVec_def (R : Type*) [Semiring R]
     (K : PreAbstractSimplicialComplex ι) (F : Finset (Finset ι)) :
-    facetCharVec R K F = fun σ ↦ Set.indicator K.faces (fun _ ↦ (1 : R)) σ.1 := by rfl
+    facetCharVec R K F = fun σ ↦ Set.indicator K.faces (fun _ ↦ (1 : R)) σ.val := by rfl
 
 /-- Evaluation of `PreAbstractSimplicialComplex.facetCharVec` at a facet in `K`. -/
 @[simp, grind =]
 theorem facetCharVec_apply_of_mem {R : Type*} [Semiring R]
-    {K : PreAbstractSimplicialComplex ι} {F : Finset (Finset ι)} {σ : F} (hσ : σ.1 ∈ K) :
+    {K : PreAbstractSimplicialComplex ι} {F : Finset (Finset ι)} {σ : F} (hσ : σ.val ∈ K) :
     facetCharVec R K F σ = 1 := Set.indicator_of_mem hσ _
 
 /-- Evaluation of `PreAbstractSimplicialComplex.facetCharVec` at a facet not in `K`. -/
 @[simp, grind =]
 theorem facetCharVec_apply_of_notMem {R : Type*} [Semiring R]
-    {K : PreAbstractSimplicialComplex ι} {F : Finset (Finset ι)} {σ : F} (hσ : σ.1 ∉ K) :
+    {K : PreAbstractSimplicialComplex ι} {F : Finset (Finset ι)} {σ : F} (hσ : σ.val ∉ K) :
     facetCharVec R K F σ = 0 := Set.indicator_of_notMem hσ _
 
 private lemma ridgeFacetMatrix_mulVec_nat [DecidableEq ι] {K : PreAbstractSimplicialComplex ι}
     {F : Finset (Finset ι)} {n : ℕ} (hn : 2 ≤ n) (hFcard : ∀ σ ∈ F, σ.card = n)
     (hKF : ∀ σ ∈ K, σ.card = n → σ ∈ F) (r : ridgeSet F) :
-    (ridgeFacetMatrix ℕ F *ᵥ facetCharVec ℕ K F) r = (K.incidentFacets (n - 1) r.1).ncard := by
+    (ridgeFacetMatrix ℕ F *ᵥ facetCharVec ℕ K F) r = (K.incidentFacets (n - 1) r.val).ncard := by
   classical
   have hsum : (ridgeFacetMatrix ℕ F *ᵥ facetCharVec ℕ K F) r =
-      (F.filter fun σ ↦ r.1 ⊆ σ ∧ σ ∈ K).card := by
+      (F.filter fun σ ↦ r.val ⊆ σ ∧ σ ∈ K).card := by
     rw [Matrix.mulVec, dotProduct, card_filter,
-      ← sum_coe_sort F (fun σ ↦ if r.1 ⊆ σ ∧ σ ∈ K then 1 else 0)]
+      ← sum_coe_sort F (fun σ ↦ if r.val ⊆ σ ∧ σ ∈ K then 1 else 0)]
     refine sum_congr rfl fun σ _ ↦ ?_
-    by_cases hsub : r.1 ⊆ σ.1 <;> by_cases hmem : σ.1 ∈ K <;> simp [hsub, hmem]
-  have hset : K.incidentFacets (n - 1) r.1 = ↑(F.filter fun σ ↦ r.1 ⊆ σ ∧ σ ∈ K) := by
+    by_cases hsub : r.val ⊆ σ.val <;> by_cases hmem : σ.val ∈ K <;> simp [hsub, hmem]
+  have hset : K.incidentFacets (n - 1) r.val = ↑(F.filter fun σ ↦ r.val ⊆ σ ∧ σ ∈ K) := by
     ext σ; simp only [mem_incidentFacets_iff, mem_coe, mem_filter]
     exact ⟨fun ⟨hσK, hrσ, hσc⟩ ↦ ⟨hKF σ hσK (by omega), hrσ, hσK⟩,
       fun ⟨hσF, hrσ, hσK⟩ ↦ ⟨hσK, hrσ, by have := hFcard σ hσF; omega⟩⟩
@@ -761,7 +767,7 @@ private lemma ridgeFacetMatrix_mulVec_zmod2 [DecidableEq ι] (K : PreAbstractSim
       ((ridgeFacetMatrix ℕ F *ᵥ facetCharVec ℕ K F) r : ZMod 2) := by
   simp only [Matrix.mulVec, dotProduct, Nat.cast_sum, Nat.cast_mul]
   refine sum_congr rfl fun σ _ ↦ ?_
-  by_cases h1 : r.1 ⊆ σ.1 <;> by_cases h2 : σ.1 ∈ K <;> simp [h1, h2]
+  by_cases h1 : r.val ⊆ σ.val <;> by_cases h2 : σ.val ∈ K <;> simp [h1, h2]
 
 /-- Matrix characterization of closed weak pseudomanifolds (`2 ≤ n`). -/
 theorem isClosedWeakPseudomanifold_iff_ridgeFacetMatrix_mulVec [DecidableEq ι]
@@ -779,15 +785,15 @@ theorem isClosedWeakPseudomanifold_iff_ridgeFacetMatrix_mulVec [DecidableEq ι]
     isClosedWeakPseudomanifold_of_encard_eq_two hKpure fun ρ hρ ↦ ?_⟩
   · obtain ⟨hKw, hKbot⟩ := isClosedWeakPseudomanifold_iff.mp hK
     rw [ridgeFacetMatrix_mulVec_nat hn hFcard hKF r]
-    obtain ⟨σ₀, hσ₀F, -, hrc⟩ := mem_ridgeSet_iff.mp r.2
-    by_cases hrK : r.1 ∈ K
+    obtain ⟨σ₀, hσ₀F, -, hrc⟩ := mem_ridgeSet_iff.mp r.property
+    by_cases hrK : r.val ∈ K
     · right
       have hint := (isInteriorRidge_iff.mp ((hKw.isBoundaryRidge_or_isInteriorRidge
         (isRidge_iff.mpr ⟨hrK, hFcard σ₀ hσ₀F ▸ hrc⟩)).resolve_left
-          (pseudomanifoldBoundary_eq_bot_iff.mp hKbot r.1))).2
-      rw [← (hfin r.1).cast_ncard_eq] at hint; exact_mod_cast hint
+          (pseudomanifoldBoundary_eq_bot_iff.mp hKbot r.val))).2
+      rw [← (hfin r.val).cast_ncard_eq] at hint; exact_mod_cast hint
     · left
-      have hempty : K.incidentFacets (n - 1) r.1 = ∅ := Set.eq_empty_iff_forall_notMem.mpr
+      have hempty : K.incidentFacets (n - 1) r.val = ∅ := Set.eq_empty_iff_forall_notMem.mpr
         fun _ hσ ↦ by obtain ⟨hσK, hrσ, -⟩ := mem_incidentFacets_iff.mp hσ
                       exact hrK ((K.isRelLowerSet_faces hσK).2 hrσ
                         (card_pos.mp (by rw [hrc, hFcard σ₀ hσ₀F]; omega)))
@@ -824,49 +830,52 @@ theorem finrank_ker_ridgeFacetMatrix_powersetCard [DecidableEq ι]
   let M := ridgeFacetMatrix (ZMod 2) F
   have hTF : ∀ {τ : Finset ι}, τ ∈ T → τ ∈ F := fun hτ ↦ mem_powersetCard.mpr
     ⟨(mem_powersetCard.mp hτ).1.trans (erase_subset v₀ V), (mem_powersetCard.mp hτ).2⟩
-  let b : T → (F → ZMod 2) := fun τ σ ↦ if σ.1 ⊆ insert v₀ τ.1 then 1 else 0
+  let b : T → (F → ZMod 2) := fun τ σ ↦ if σ.val ⊆ insert v₀ τ.val then 1 else 0
   have hb_ker : ∀ τ : T, b τ ∈ LinearMap.ker M.mulVecLin := fun τ ↦ by
     rw [LinearMap.mem_ker, Matrix.mulVecLin_apply]
-    have hτsub := (mem_powersetCard.mp τ.2).1; have hτc := (mem_powersetCard.mp τ.2).2
-    have hWc : (insert v₀ τ.1).card = n + 1 := by
+    have hτsub := (mem_powersetCard.mp τ.property).1; have hτc := (mem_powersetCard.mp τ.property).2
+    have hWc : (insert v₀ τ.val).card = n + 1 := by
       rw [card_insert_of_notMem (fun h ↦ notMem_erase v₀ V (hτsub h)), hτc]
-    have hWsub : insert v₀ τ.1 ⊆ V := insert_subset hv₀ (hτsub.trans (erase_subset v₀ V))
+    have hWsub : insert v₀ τ.val ⊆ V := insert_subset hv₀ (hτsub.trans (erase_subset v₀ V))
     ext r; simp only [Pi.zero_apply, Matrix.mulVec, dotProduct]
     have hsum : (∑ σ : F, M r σ * b τ σ) =
-        ((F.filter fun σ ↦ r.1 ⊆ σ ∧ σ ⊆ insert v₀ τ.1).card : ZMod 2) := by
+        ((F.filter fun σ ↦ r.val ⊆ σ ∧ σ ⊆ insert v₀ τ.val).card : ZMod 2) := by
       rw [card_filter, Nat.cast_sum,
-        ← sum_coe_sort F (fun σ ↦ ((if r.1 ⊆ σ ∧ σ ⊆ insert v₀ τ.1 then 1 else 0 : ℕ) : ZMod 2))]
+        ← sum_coe_sort F (fun σ ↦ ((if r.val ⊆ σ ∧
+            σ ⊆ insert v₀ τ.val then 1 else 0 : ℕ) : ZMod 2))]
       refine sum_congr rfl fun σ _ ↦ ?_
-      by_cases h1 : r.1 ⊆ σ.1 <;> by_cases h2 : σ.1 ⊆ insert v₀ τ.1 <;> simp [M, b, h1, h2]
+      by_cases h1 : r.val ⊆ σ.val <;> by_cases h2 : σ.val ⊆ insert v₀ τ.val <;> simp [M, b, h1, h2]
     rw [hsum]
-    by_cases hrW : r.1 ⊆ insert v₀ τ.1
-    · obtain ⟨σ₀, hσ₀, -, hrc⟩ := mem_ridgeSet_iff.mp r.2
-      have hrc' : r.1.card = n - 1 := (mem_powersetCard.mp hσ₀).2 ▸ hrc
-      have hflt : (F.filter fun σ ↦ r.1 ⊆ σ ∧ σ ⊆ insert v₀ τ.1) =
-          (insert v₀ τ.1 \ r.1).image (insert · r.1) := by
+    by_cases hrW : r.val ⊆ insert v₀ τ.val
+    · obtain ⟨σ₀, hσ₀, -, hrc⟩ := mem_ridgeSet_iff.mp r.property
+      have hrc' : r.val.card = n - 1 := (mem_powersetCard.mp hσ₀).2 ▸ hrc
+      have hflt : (F.filter fun σ ↦ r.val ⊆ σ ∧ σ ⊆ insert v₀ τ.val) =
+          (insert v₀ τ.val \ r.val).image (insert · r.val) := by
         ext σ; simp only [F, mem_filter, mem_powersetCard, mem_image, mem_sdiff]
         refine ⟨fun ⟨⟨_, hσc⟩, hrσ, hσW⟩ ↦ ?_, fun ⟨x, ⟨hxW, hxr⟩, h⟩ ↦ h ▸
           ⟨⟨(insert_subset hxW hrW).trans hWsub,
             by rw [card_insert_of_notMem hxr, hrc']; omega⟩,
-            subset_insert x r.1, insert_subset hxW hrW⟩⟩
+            subset_insert x r.val, insert_subset hxW hrW⟩⟩
         obtain ⟨x, hx⟩ := card_eq_one.mp
-          (by rw [card_sdiff_of_subset hrσ, hσc, hrc']; omega : (σ \ r.1).card = 1)
+          (by rw [card_sdiff_of_subset hrσ, hσc, hrc']; omega : (σ \ r.val).card = 1)
         have hxs := mem_sdiff.mp (hx.symm ▸ mem_singleton_self x)
         exact ⟨x, ⟨hσW hxs.1, hxs.2⟩, by rw [← singleton_union, ← hx, sdiff_union_of_subset hrσ]⟩
-      have hinj : Set.InjOn (insert · r.1) ↑(insert v₀ τ.1 \ r.1) := fun x hx _ _ hxy ↦
-        (mem_insert.mp (show x ∈ insert _ r.1 by
-          dsimp only at hxy; rw [← hxy]; exact mem_insert_self x r.1)
+      have hinj : Set.InjOn (insert · r.val) ↑(insert v₀ τ.val \ r.val) := fun x hx _ _ hxy ↦
+        (mem_insert.mp (show x ∈ insert _ r.val by
+          dsimp only at hxy; rw [← hxy]; exact mem_insert_self x r.val)
           ).resolve_right (mem_sdiff.mp (mem_coe.mp hx)).2
       rw [hflt, card_image_of_injOn hinj, card_sdiff_of_subset hrW, hWc, hrc',
         show n + 1 - (n - 1) = 2 by omega]; rfl
-    · rw [filter_eq_empty_iff.mpr fun _ _ (h : r.1 ⊆ _ ∧ _ ⊆ insert v₀ τ.1) ↦
+    · rw [filter_eq_empty_iff.mpr fun _ _ (h : r.val ⊆ _ ∧ _ ⊆ insert v₀ τ.val) ↦
         hrW (h.1.trans h.2), card_empty, Nat.cast_zero]
-  have hb_diag : ∀ τ σ : T, b τ ⟨σ.1, hTF σ.2⟩ = if σ = τ then 1 else 0 := fun τ σ ↦ by
-    have hiff : σ.1 ⊆ insert v₀ τ.1 ↔ σ = τ := by
-      rw [subset_insert_iff_of_notMem (fun h ↦ notMem_erase v₀ V ((mem_powersetCard.mp σ.2).1 h)),
+  have hb_diag : ∀ τ σ : T, b τ ⟨σ.val, hTF σ.property⟩ = if σ = τ then 1 else 0 := fun τ σ ↦ by
+    have hiff : σ.val ⊆ insert v₀ τ.val ↔ σ = τ := by
+      rw [subset_insert_iff_of_notMem (fun h ↦ notMem_erase v₀ V
+          ((mem_powersetCard.mp σ.property).1 h)),
         Subtype.ext_iff]
       exact ⟨fun h ↦ eq_of_subset_of_card_le h
-        (by rw [(mem_powersetCard.mp σ.2).2, (mem_powersetCard.mp τ.2).2]), fun h ↦ h ▸ Subset.rfl⟩
+        (by rw [(mem_powersetCard.mp σ.property).2,
+            (mem_powersetCard.mp τ.property).2]), fun h ↦ h ▸ Subset.rfl⟩
     simp only [b]; by_cases h : σ = τ <;> simp [hiff, h]
   let Φ : (T → ZMod 2) →ₗ[ZMod 2] LinearMap.ker M.mulVecLin :=
     { toFun := fun c ↦ ⟨∑ τ : T, c τ • b τ,
@@ -874,31 +883,34 @@ theorem finrank_ker_ridgeFacetMatrix_powersetCard [DecidableEq ι]
       map_add' := fun _ _ ↦ Subtype.ext (by simp [add_smul, sum_add_distrib])
       map_smul' := fun _ _ ↦ Subtype.ext (by simp [smul_sum, mul_smul]) }
   let Ψ : LinearMap.ker M.mulVecLin →ₗ[ZMod 2] (T → ZMod 2) :=
-    { toFun := fun x τ ↦ x.1 ⟨τ.1, hTF τ.2⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun x τ ↦ x.val ⟨τ.val, hTF τ.property⟩, map_add' := fun _ _ ↦ rfl, map_smul' :=
+        fun _ _ ↦ rfl }
   have hleft : ∀ c : T → ZMod 2, Ψ (Φ c) = c := fun c ↦ by ext σ; simp [Ψ, Φ, hb_diag]
   have hright : ∀ x : LinearMap.ker M.mulVecLin, Φ (Ψ x) = x := fun x ↦ by
-    let y : F → ZMod 2 := x.1 - (Φ (Ψ x)).1
+    let y : F → ZMod 2 := x.val - (Φ (Ψ x)).val
     have hy_ker : M *ᵥ y = 0 := by
-      have hx0 := LinearMap.mem_ker.mp x.2; have hφ0 := LinearMap.mem_ker.mp (Φ (Ψ x)).2
+      have hx0 := LinearMap.mem_ker.mp x.property; have hφ0 :=
+          LinearMap.mem_ker.mp (Φ (Ψ x)).property
       simp only [Matrix.mulVecLin_apply] at hx0 hφ0
-      rw [show y = x.1 - (Φ (Ψ x)).1 from rfl, Matrix.mulVec_sub, hx0, hφ0, sub_self]
-    have hy_T : ∀ σ : F, v₀ ∉ σ.1 → y σ = 0 := fun σ hσv ↦ sub_eq_zero.mpr (congrFun (hleft (Ψ x))
-      ⟨σ.1, mem_powersetCard.mpr ⟨subset_erase.mpr ⟨(mem_powersetCard.mp σ.2).1, hσv⟩,
-        (mem_powersetCard.mp σ.2).2⟩⟩).symm
+      rw [show y = x.val - (Φ (Ψ x)).val from rfl, Matrix.mulVec_sub, hx0, hφ0, sub_self]
+    have hy_T : ∀ σ : F, v₀ ∉ σ.val → y σ = 0 := fun σ hσv ↦ sub_eq_zero.mpr (congrFun (hleft (Ψ x))
+      ⟨σ.val, mem_powersetCard.mpr ⟨subset_erase.mpr ⟨(mem_powersetCard.mp σ.property).1, hσv⟩,
+        (mem_powersetCard.mp σ.property).2⟩⟩).symm
     have hy0 : y = 0 := by
-      ext σ; by_cases hv₀σ : v₀ ∈ σ.1
-      · have hr : σ.1.erase v₀ ∈ ridgeSet F := mem_ridgeSet_iff.mpr
-          ⟨σ.1, σ.2, erase_subset v₀ σ.1, card_erase_of_mem hv₀σ⟩
-        have hrow := congrFun hy_ker ⟨σ.1.erase v₀, hr⟩
+      ext σ; by_cases hv₀σ : v₀ ∈ σ.val
+      · have hr : σ.val.erase v₀ ∈ ridgeSet F := mem_ridgeSet_iff.mpr
+          ⟨σ.val, σ.property, erase_subset v₀ σ.val, card_erase_of_mem hv₀σ⟩
+        have hrow := congrFun hy_ker ⟨σ.val.erase v₀, hr⟩
         simp only [Pi.zero_apply, Matrix.mulVec, dotProduct] at hrow
         rw [sum_eq_single σ] at hrow
         · simpa [M, erase_subset] using hrow
         · intro ω _ hωσ
-          by_cases hsub : σ.1.erase v₀ ⊆ ω.1
-          · by_cases hv₀ω : v₀ ∈ ω.1
+          by_cases hsub : σ.val.erase v₀ ⊆ ω.val
+          · by_cases hv₀ω : v₀ ∈ ω.val
             · exact absurd (Subtype.ext (eq_of_subset_of_card_le
                 (insert_erase hv₀σ ▸ insert_subset hv₀ω hsub)
-                (by rw [(mem_powersetCard.mp ω.2).2, (mem_powersetCard.mp σ.2).2])).symm) hωσ
+                (by rw [(mem_powersetCard.mp ω.property).2,
+                    (mem_powersetCard.mp σ.property).2])).symm) hωσ
             · rw [hy_T ω hv₀ω, mul_zero]
           · simp [M, hsub]
         · exact fun h ↦ absurd (mem_univ σ) h

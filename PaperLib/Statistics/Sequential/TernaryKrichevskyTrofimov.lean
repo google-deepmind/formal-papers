@@ -30,6 +30,12 @@ $\mathrm{Dir}(1/3, 1/3, 1/3)$ on the $2$-simplex:
    `ProbabilityTheory.ternaryDirichletCodeConst = 10`.
 
 All results in this module rely strictly on standard Lean axioms.
+
+## References
+
+* Manan Mittal, Kanad Sarkar, Ryan M. Corey, John R. Buck, Andrew C. Singer, *Universal
+  Short-Time Fourier Transform: Data-Adaptive Window-Length Selection for Time-Frequency
+  Analysis*, arXiv:2610.37795 (2026) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -501,7 +507,8 @@ private lemma choose_le_exp_two_mul_mul_pow {M k s : ℕ} (hk1 : 1 ≤ k) (hkM :
         (((k : ℝ) + 1) / (s : ℝ)) ^ s
             ≤ (Real.exp (((k : ℝ) + 1 - (s : ℝ)) / (s : ℝ))) ^ s :=
           pow_le_pow_left₀ (by positivity) h1 s
-        _ = Real.exp ((s : ℝ) * (((k : ℝ) + 1 - (s : ℝ)) / (s : ℝ))) := by rw [← Real.exp_nat_mul]
+        _ = Real.exp ((s : ℝ) * (((k : ℝ) + 1 - (s : ℝ)) / (s : ℝ))) := by
+            rw [← Real.exp_natCast_mul]
         _ = Real.exp ((k : ℝ) + 1 - (s : ℝ)) := by
           have hsne : (s : ℝ) ≠ 0 := by positivity
           rw [mul_div_cancel₀ _ hsne]
@@ -638,7 +645,7 @@ theorem ternaryDirichletNegLogWeight_le {M k r g u : ℕ}
       have hk_sq : ((k : ℝ) + 1) ^ 2 ≤ Real.exp (2 * (k : ℝ)) := by
         calc
           ((k : ℝ) + 1) ^ 2 ≤ (Real.exp (k : ℝ)) ^ 2 := pow_le_pow_left₀ (by positivity) hk_exp 2
-          _ = Real.exp (2 * (k : ℝ)) := by rw [← Real.exp_nat_mul]; ring_nf
+          _ = Real.exp (2 * (k : ℝ)) := by rw [← Real.exp_natCast_mul]; ring_nf
       have hM_id : (M : ℝ) ^ 2 = ((k : ℝ) + 1) ^ 2 * ((M : ℝ) / ((k : ℝ) + 1)) ^ 2 := by
         have hkne : (k : ℝ) + 1 ≠ 0 := by positivity
         rw [div_pow, mul_div_cancel₀ _ (pow_ne_zero 2 hkne)]
@@ -649,11 +656,11 @@ theorem ternaryDirichletNegLogWeight_le {M k r g u : ℕ}
         calc
           (6 : ℝ) ≤ (3 : ℝ) ^ 2 := by norm_num
           _ ≤ (Real.exp 2) ^ 2 := pow_le_pow_left₀ (by positivity) h3 2
-          _ = Real.exp 4 := by rw [← Real.exp_nat_mul]; norm_num
+          _ = Real.exp 4 := by rw [← Real.exp_natCast_mul]; norm_num
       calc
         (6 : ℝ) ^ (r + g) ≤ (6 : ℝ) ^ k := pow_le_pow_right₀ (by norm_num) hrg
         _ ≤ (Real.exp 4) ^ k := pow_le_pow_left₀ (by positivity) h6 k
-        _ = Real.exp (4 * (k : ℝ)) := by rw [← Real.exp_nat_mul]; ring_nf
+        _ = Real.exp (4 * (k : ℝ)) := by rw [← Real.exp_natCast_mul]; ring_nf
     have hch := choose_le_exp_two_mul_mul_pow hk1 hk hrg
     have hw00 : (1 : ℝ) ≤ (M : ℝ) ^ 2 * ternaryDirichletWeight 0 0 u := by
       have h1 := inv_sq_le_ternaryDirichletWeight_zero_zero u

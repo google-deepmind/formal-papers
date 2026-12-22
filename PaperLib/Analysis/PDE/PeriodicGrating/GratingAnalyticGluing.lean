@@ -27,6 +27,11 @@ canonical real-analytic `α`-quasi-periodic representative via Petrowsky regular
 
 Foundational results proved under standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Jue Wang, Yujie Wang, Lei Zhang, Enxi Zheng, *Near-field reconstruction of periodic structures
+  with superimposed illumination*, arXiv:2404.07763 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -330,7 +335,7 @@ private lemma integrableOn_rayleighExpansion_box {Λ α κ h R : ℝ} (hΛ : 0 <
           rw [mul_comm, ← ENNReal.ofReal_mul (sub_nonneg.mpr hR.le)]
   have hmemLp : MemLp (fun z : ℝ × ℝ ↦ rayleighExpansion Λ α κ h γ (e.symm z)) 2
       ((volume.restrict (Ioo 0 Λ)).prod (volume.restrict (Ioo h R))) :=
-    (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num) haesm).mpr
+    (memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num) haesm).mpr
       (by simpa only [ENNReal.toReal_ofNat] using hlin.trans_lt ENNReal.ofReal_lt_top)
   have hfin : IsFiniteMeasure ((volume.restrict (Ioo 0 Λ)).prod (volume.restrict (Ioo h R))) := by
     have _ : IsFiniteMeasure (volume.restrict (Ioo 0 Λ)) := ⟨by simp⟩
@@ -1082,7 +1087,7 @@ private lemma isWeakHelmholtzOn_gluedField {f : ℝ → ℝ} {Λ h : ℝ} (hΛ :
     have hi_grad : IntegrableOn (fun p ↦ ⟪Elasticity.planarGrad ψ p, weakPlanarGrad w p⟫_ℂ)
         (gratingCell f Λ h) volume := by
       rw [IntegrableOn, ← coe_gratingCellOpens hf Λ h]
-      refine (integrable_inner_weakPlanarGrad_gag v.1 w).congr ?_
+      refine (integrable_inner_weakPlanarGrad_gag v.val w).congr ?_
       filter_upwards [weakPlanarGrad_ofSmoothCoreGrating_ae hf Λ h α hψ_core] with p hp
       rw [hp]
     have h_ibp' := h_ibp ψ hψ_core
@@ -1091,15 +1096,15 @@ private lemma isWeakHelmholtzOn_gluedField {f : ℝ → ℝ} {Λ h : ℝ} (hΛ :
     rw [gratingCellFullForm_apply] at h_full'
     have h_form_eq :
         ∫ p in gratingCell f Λ h,
-          (⟪weakPlanarGrad v.1 p, weakPlanarGrad w p⟫_ℂ -
-            (κ : ℂ) ^ 2 * w₀ p * star (MagneticSchrodinger.ComplexW12.toLp v.1 p)) =
+          (⟪weakPlanarGrad v.val p, weakPlanarGrad w p⟫_ℂ -
+            (κ : ℂ) ^ 2 * w₀ p * star (MagneticSchrodinger.ComplexW12.toLp v.val p)) =
         (∫ p in gratingCell f Λ h, ⟪Elasticity.planarGrad ψ p, weakPlanarGrad w p⟫_ℂ) -
           ∫ p in gratingCell f Λ h, ((κ ^ 2 : ℝ) : ℂ) * w₀ p * star (ψ p) := by
       rw [← integral_sub hi_grad hi_val, ← coe_gratingCellOpens hf Λ h]
       refine integral_congr_ae ?_
       filter_upwards [toLp_ofSmoothCoreGrating_ae hf Λ h α hψ_core,
         weakPlanarGrad_ofSmoothCoreGrating_ae hf Λ h α hψ_core] with p hpv hpg
-      have hpv' : (MagneticSchrodinger.ComplexW12.toLp v.1 : E₂ → ℂ) p = ψ p := by
+      have hpv' : (MagneticSchrodinger.ComplexW12.toLp v.val : E₂ → ℂ) p = ψ p := by
         simpa only [gratingValL_apply] using hpv
       rw [hpv', hpg]; push_cast; rfl
     rw [h_form_eq] at h_full'
@@ -1282,10 +1287,10 @@ theorem exists_analytic_glued_of_gratingSesqForm_eq_zero {f : ℝ → ℝ} {Λ h
         U (Elasticity.planarRealVecMk (p 0 + Λ) (p 1)) =
           Complex.exp (Complex.I * ((α * Λ : ℝ) : ℂ)) * U p) ∧
       (∀ᵐ p ∂volume.restrict (gratingCell f Λ h),
-        U p = MagneticSchrodinger.ComplexW12.toLp u.1 p) ∧
+        U p = MagneticSchrodinger.ComplexW12.toLp u.val p) ∧
       (∀ p : EuclideanSpace ℝ (Fin 2), h < p 1 →
         U p = rayleighExpansion Λ α κ h (gratingTopTrace hf hΛ h α u) p) :=
-  exists_analytic_glued_of_traceIBP hΛ hf hf_per hfh α κ u.1 (gratingTopTrace hf hΛ h α u)
+  exists_analytic_glued_of_traceIBP hΛ hf hf_per hfh α κ u.val (gratingTopTrace hf hΛ h α u)
     (fun v ↦ (gratingSesqForm_eq_gratingCellFullForm hf hΛ h α κ u v).symm.trans (h_sesq v))
     (fun _ hψ ↦ topTraceIBP_of_quasiPeriodicGratingH1 hf hΛ hfh α u hψ)
 
@@ -1304,7 +1309,7 @@ theorem exists_analytic_glued_sub_of_gratingCellFullForm_eq_zero {f : ℝ → �
         Complex.exp (Complex.I * ((α * Λ : ℝ) : ℂ)) * u₀ p)
     (h_sub : ∀ v : QuasiPeriodicGratingH1 hf Λ h α,
       gratingCellFullForm hf hΛ h α κ
-        (u.1 - ofContDiffQuasiPeriodicCell hf Λ h α hU₀ hhU₀ hu₀)
+        (u.val - ofContDiffQuasiPeriodicCell hf Λ h α hU₀ hhU₀ hu₀)
         (gratingTopTrace hf hΛ h α u -
           smoothTopTrace hΛ α h hU₀ (fun x ↦ hhU₀ _ (by simp)) hu₀
             (by intro x; simpa using hu₀_qp (Elasticity.planarRealVecMk x h) (by simp)))
@@ -1318,7 +1323,7 @@ theorem exists_analytic_glued_sub_of_gratingCellFullForm_eq_zero {f : ℝ → �
           Complex.exp (Complex.I * ((α * Λ : ℝ) : ℂ)) * U p) ∧
       (∀ᵐ p ∂volume.restrict (gratingCell f Λ h),
         U p = MagneticSchrodinger.ComplexW12.toLp
-          (u.1 - ofContDiffQuasiPeriodicCell hf Λ h α hU₀ hhU₀ hu₀) p) ∧
+          (u.val - ofContDiffQuasiPeriodicCell hf Λ h α hU₀ hhU₀ hu₀) p) ∧
       (∀ p : EuclideanSpace ℝ (Fin 2), h < p 1 →
         U p = rayleighExpansion Λ α κ h
           (gratingTopTrace hf hΛ h α u -
@@ -1327,7 +1332,7 @@ theorem exists_analytic_glued_sub_of_gratingCellFullForm_eq_zero {f : ℝ → �
   let w₀ := ofContDiffQuasiPeriodicCell hf Λ h α hU₀ hhU₀ hu₀
   let γ₀ := smoothTopTrace hΛ α h hU₀ (fun x ↦ hhU₀ _ (by simp)) hu₀
     (by intro x; simpa using hu₀_qp (Elasticity.planarRealVecMk x h) (by simp))
-  refine exists_analytic_glued_of_traceIBP hΛ hf hf_per hfh α κ (u.1 - w₀)
+  refine exists_analytic_glued_of_traceIBP hΛ hf hf_per hfh α κ (u.val - w₀)
     (gratingTopTrace hf hΛ h α u - γ₀) h_sub fun ψ hψ ↦ ?_
   have h1 := topTraceIBP_of_quasiPeriodicGratingH1 hf hΛ hfh α u hψ
   have h2 := topTraceIBP_of_contDiffQuasiPeriodicCell hf hΛ hfh α hU₀ hhU₀ hu₀ hu₀_qp hψ
@@ -1375,13 +1380,13 @@ theorem exists_analytic_glued_sub_of_gratingCellFullForm_eq_zero {f : ℝ → �
     nlinarith [sq_nonneg (‖a.coeff n‖ - ‖ψ_y.coeff n‖)]
   have hlhs_sub :
       ∫ p in gratingCell f Λ h,
-        (MagneticSchrodinger.ComplexW12.toLp (u.1 - w₀) p *
+        (MagneticSchrodinger.ComplexW12.toLp (u.val - w₀) p *
             star (Elasticity.planarScalarLaplacian ψ p) +
-          ⟪Elasticity.planarGrad ψ p, weakPlanarGrad (u.1 - w₀) p⟫_ℂ) =
+          ⟪Elasticity.planarGrad ψ p, weakPlanarGrad (u.val - w₀) p⟫_ℂ) =
       (∫ p in gratingCell f Λ h,
-          (MagneticSchrodinger.ComplexW12.toLp u.1 p *
+          (MagneticSchrodinger.ComplexW12.toLp u.val p *
               star (Elasticity.planarScalarLaplacian ψ p) +
-            ⟪Elasticity.planarGrad ψ p, weakPlanarGrad u.1 p⟫_ℂ)) -
+            ⟪Elasticity.planarGrad ψ p, weakPlanarGrad u.val p⟫_ℂ)) -
         ∫ p in gratingCell f Λ h,
           (MagneticSchrodinger.ComplexW12.toLp w₀ p *
               star (Elasticity.planarScalarLaplacian ψ p) +
@@ -1424,31 +1429,31 @@ theorem exists_analytic_glued_sub_of_gratingCellFullForm_eq_zero {f : ℝ → �
           (gratingCell f Λ h) volume := by
         rw [IntegrableOn, ← coe_gratingCellOpens hf Λ h]
         refine (integrable_inner_weakPlanarGrad_gag
-          (ofSmoothCoreGrating hf Λ h α hψ).1 z).congr ?_
+          (ofSmoothCoreGrating hf Λ h α hψ).val z).congr ?_
         filter_upwards [weakPlanarGrad_ofSmoothCoreGrating_ae hf Λ h α hψ] with p hp
         rw [hp]
       exact hi_l.add hi_g
-    rw [← integral_sub (hint_part u.1) (hint_part w₀), ← coe_gratingCellOpens hf Λ h]
+    rw [← integral_sub (hint_part u.val) (hint_part w₀), ← coe_gratingCellOpens hf Λ h]
     refine integral_congr_ae ?_
-    have htoLp_sub : (MagneticSchrodinger.ComplexW12.toLp (u.1 - w₀) : E₂ → ℂ) =ᵐ[volume.restrict
+    have htoLp_sub : (MagneticSchrodinger.ComplexW12.toLp (u.val - w₀) : E₂ → ℂ) =ᵐ[volume.restrict
         (gratingCellOpens hf Λ h)] fun p ↦
-        MagneticSchrodinger.ComplexW12.toLp u.1 p - MagneticSchrodinger.ComplexW12.toLp w₀ p := by
+        MagneticSchrodinger.ComplexW12.toLp u.val p - MagneticSchrodinger.ComplexW12.toLp w₀ p := by
       rw [map_sub]
-      exact Lp.coeFn_sub (MagneticSchrodinger.ComplexW12.toLp u.1)
+      exact Lp.coeFn_sub (MagneticSchrodinger.ComplexW12.toLp u.val)
         (MagneticSchrodinger.ComplexW12.toLp w₀)
-    have hre_sub : (TauCeti.W1p.gradient (u.1 - w₀).re : E₂ → E₂) =ᵐ[volume.restrict
+    have hre_sub : (TauCeti.W1p.gradient (u.val - w₀).re : E₂ → E₂) =ᵐ[volume.restrict
         (gratingCellOpens hf Λ h)] fun p ↦
-        TauCeti.W1p.gradient u.1.re p - TauCeti.W1p.gradient w₀.re p := by
-      rw [MagneticSchrodinger.ComplexW12.re_sub, TauCeti.W1p.gradient_sub]
-      exact Lp.coeFn_sub (TauCeti.W1p.gradient u.1.re) (TauCeti.W1p.gradient w₀.re)
-    have him_sub : (TauCeti.W1p.gradient (u.1 - w₀).im : E₂ → E₂) =ᵐ[volume.restrict
+        TauCeti.W1p.gradient u.val.re p - TauCeti.W1p.gradient w₀.re p := by
+      rw [MagneticSchrodinger.ComplexW12.re_sub, map_sub]
+      exact Lp.coeFn_sub (TauCeti.W1p.gradient u.val.re) (TauCeti.W1p.gradient w₀.re)
+    have him_sub : (TauCeti.W1p.gradient (u.val - w₀).im : E₂ → E₂) =ᵐ[volume.restrict
         (gratingCellOpens hf Λ h)] fun p ↦
-        TauCeti.W1p.gradient u.1.im p - TauCeti.W1p.gradient w₀.im p := by
-      rw [MagneticSchrodinger.ComplexW12.im_sub, TauCeti.W1p.gradient_sub]
-      exact Lp.coeFn_sub (TauCeti.W1p.gradient u.1.im) (TauCeti.W1p.gradient w₀.im)
+        TauCeti.W1p.gradient u.val.im p - TauCeti.W1p.gradient w₀.im p := by
+      rw [MagneticSchrodinger.ComplexW12.im_sub, map_sub]
+      exact Lp.coeFn_sub (TauCeti.W1p.gradient u.val.im) (TauCeti.W1p.gradient w₀.im)
     filter_upwards [htoLp_sub, hre_sub, him_sub] with p hlp hre him
     rw [hlp]
-    have hwg : weakPlanarGrad (u.1 - w₀) p = weakPlanarGrad u.1 p - weakPlanarGrad w₀ p := by
+    have hwg : weakPlanarGrad (u.val - w₀) p = weakPlanarGrad u.val p - weakPlanarGrad w₀ p := by
       apply Elasticity.euclideanFinTwo_ext
       · simp only [weakPlanarGrad_def, MagneticSchrodinger.ComplexW12.reGrad_apply,
           MagneticSchrodinger.ComplexW12.imGrad_apply, hre, him, PiLp.sub_apply,

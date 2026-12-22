@@ -43,6 +43,12 @@ toroidal grid graphs `SimpleGraph.toroidalGridGraph N M` on `Fin N × Fin M`:
 - `SimpleGraph.toroidalGridTranslateIso`, `SimpleGraph.toroidalGridNegFstIso`,
   `SimpleGraph.toroidalGridNegSndIso`, `SimpleGraph.toroidalGridSwapIso`,
   `SimpleGraph.exists_toroidalGridIso_adj`, `SimpleGraph.exists_toroidalGridIso_frame`.
+
+## References
+
+* Ge Chen, Yongyuan Yu, *Convergence Analysis and Strategy Control of Evolutionary Games with
+  Imitation Rule on Toroidal Grid: A Full Version*, arXiv:2306.16628 (2023) (source licensed
+  under CC0 1.0).
 -/
 
 public section

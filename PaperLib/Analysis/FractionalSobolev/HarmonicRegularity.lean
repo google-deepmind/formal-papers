@@ -63,6 +63,9 @@ covers all `0 < s ≤ 1` and `[Nontrivial E]` (`N = finrank ℝ E ≥ 1`) in thr
   J. Math. Pures Appl. (9) **58** (1979), no. 2, 137–151, Theorem 2.3.
 * D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Springer (2001), Ch. 8, Theorems 8.15 and 8.22.
+* Hichem Hajaiej, Linjie Song, *Comment on the Uniqueness of the Ground State Solutions of a
+  Fractional NLS with a Harmonic Potential*, arXiv:2209.05389 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -519,7 +522,7 @@ private theorem ae_le_rpow_of_isHarmonicWeakSolution_decay [Nontrivial E] {s q l
   have hcoerc_lp : ‖w.toLp‖ ^ 2 ≤ ⟪(u.toFracSobolev - φ).toLp, w.toLp⟫_ℝ := by
     dsimp only [w]
     rw [toLp_posPartSub]
-    exact norm_posPartSubLp_sq_le_inner (le_refl 0) (u.toFracSobolev - φ).toLp
+    exact norm_posPartAbove_sq_le_inner (le_refl 0) (u.toFracSobolev - φ).toLp
   have hφ_eq : φ.fracDirichletForm w + 1 * ⟪φ.toLp, w.toLp⟫_ℝ = ⟪f₀, w.toLp⟫_ℝ :=
     fracDirichletForm_fracResolvent_add_inner hs hs₁ zero_lt_one f₀ w
   have hu_eq := hu wH
@@ -753,9 +756,10 @@ private theorem exists_continuous_rep_of_isHarmonicWeakSolution_decay [Nontrivia
     continuous_fracResolventConv_of_memLp_top hs hs₁ zero_lt_one hf_top, ?_⟩
   have hk := integrable_fracResolventKernel (E := E) hs hs₁ zero_lt_one
   have hconv_top : MemLp (fracResolventConv s 1 f) ⊤ volume :=
-    memLp_iff.mpr ((eLpNorm_fracResolventConv_le_inv_mul hs hs₁ zero_lt_one le_top
-      hf_top.aestronglyMeasurable).trans_lt
-      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf_top.eLpNorm_lt_top))
+    (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).mpr
+      ((eLpNorm_fracResolventConv_le_inv_mul hs hs₁ zero_lt_one le_top
+        hf_top.aestronglyMeasurable).trans_lt
+        (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf_top.eLpNorm_lt_top))
   have hball_ae : ∀ n : ℕ, (u.toFracSobolev.toLp : E → ℝ) =ᵐ[
       volume.restrict (closedBall (0 : E) ((n : ℝ) + 1))] fracResolventConv s 1 f := by
     intro n

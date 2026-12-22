@@ -73,6 +73,12 @@ logarithmic specialization via imaginary powers, and concrete atomic and exponen
   `ProbabilityTheory.gilPelaezSymmetricCdf_dirac_zero_ne_cdf`,
   `ProbabilityTheory.not_isCdf_gilPelaezSymmetricCdf_dirac`,
   `ProbabilityTheory.tendsto_gilPelaez_rpow_expMeasure`: atomic and exponential examples.
+
+## References
+
+* Howard H. Yang, Ahmed Arafa, Tony Q. S. Quek, H. Vincent Poor, *Spatiotemporal Analysis for
+  Age of Information in Random Access Networks under Last-Come First-Serve with Replacement
+  Protocol*, arXiv:2109.08825 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

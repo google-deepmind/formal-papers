@@ -5,7 +5,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Positivity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Hessian
 
@@ -42,11 +45,11 @@ infinitesimal conformal and isometric symmetries on compact boundaryless Riemann
 
 ## Source correspondence
 
-- `\label{sec:conformal_killing}`:
+-
   `TauCeti.Manifold.isHomotheticField_iff_isKillingField_of_compactSpace`,
   `TauCeti.Manifold.IsKillingField.half_mul_laplaceBeltrami_norm_sq`,
   `TauCeti.Manifold.IsKillingField.eq_zero_of_ricciTensor_neg`
-- `\label{thm:closed_homothetic_and_bochner_vanishing}`:
+-
   `TauCeti.Manifold.IsHomotheticFieldWith.eq_zero_of_compactSpace`,
   `TauCeti.Manifold.IsHomotheticFieldWith.isKillingField_of_compactSpace`,
   `TauCeti.Manifold.IsHomotheticField.isKillingField_of_compactSpace`,

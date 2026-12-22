@@ -552,10 +552,10 @@ namespace Set.powersetCard
 @[simp, grind =]
 theorem coe_ofFinEmbEquiv_symm_ofLtTriple {ι : Type*} [LinearOrder ι]
     (t : {t : ι × ι × ι // t.1 < t.2.1 ∧ t.2.1 < t.2.2}) :
-    ⇑(ofFinEmbEquiv.symm (ofLtTriple t)) = ![t.1.1, t.1.2.1, t.1.2.2] := by
+    ⇑(ofFinEmbEquiv.symm (ofLtTriple t)) = ![t.val.1, t.val.2.1, t.val.2.2] := by
   rw [ofFinEmbEquiv_symm_apply]
-  have hmono : StrictMono (![t.1.1, t.1.2.1, t.1.2.2] : Fin 3 → ι) :=
-    Fin.strictMono_iff_lt_succ.mpr fun m ↦ by fin_cases m; exacts [t.2.1, t.2.2]
+  have hmono : StrictMono (![t.val.1, t.val.2.1, t.val.2.2] : Fin 3 → ι) :=
+    Fin.strictMono_iff_lt_succ.mpr fun m ↦ by fin_cases m; exacts [t.property.1, t.property.2]
   refine (Finset.orderEmbOfFin_unique (ofLtTriple t).prop (fun a ↦ ?_) hmono).symm
   rw [val_ofLtTriple]; fin_cases a <;> simp
 

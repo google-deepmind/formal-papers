@@ -54,51 +54,8 @@ open scoped Matrix.Norms.L2Operator
 
 /-- Complexification does not increase the Euclidean `L2Operator` norm of a real matrix. -/
 theorem l2_opNorm_map_ofReal_le {p : Type*} [Fintype p] [Fintype q] [DecidableEq q]
-    (A : Matrix p q ℝ) : ‖A.map Complex.ofReal‖ ≤ ‖A‖ := by
-  rw [Matrix.l2_opNorm_def]
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg A) fun x ↦ ?_
-  let u : EuclideanSpace ℝ q := WithLp.toLp 2 fun j ↦ (x j).re
-  let v : EuclideanSpace ℝ q := WithLp.toLp 2 fun j ↦ (x j).im
-  let fC := (Matrix.toEuclideanLin ≪≫ₗ LinearMap.toContinuousLinearMap) (A.map Complex.ofReal)
-  let fR := (Matrix.toEuclideanLin ≪≫ₗ LinearMap.toContinuousLinearMap) A
-  have hx_sq : ‖x‖ ^ 2 = ‖u‖ ^ 2 + ‖v‖ ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq,
-      ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
-    simp only [u, v, Real.norm_eq_abs, sq_abs]
-    ring
-  have hAx_sq : ‖fC x‖ ^ 2 = ‖fR u‖ ^ 2 + ‖fR v‖ ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq,
-      ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hre : (fC x i).re = fR u i := by
-      change ((A.map Complex.ofReal *ᵥ x.ofLp) i).re = (A *ᵥ u.ofLp) i
-      simp [mulVec, dotProduct, u]
-    have him : (fC x i).im = fR v i := by
-      change ((A.map Complex.ofReal *ᵥ x.ofLp) i).im = (A *ᵥ v.ofLp) i
-      simp [mulVec, dotProduct, v]
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, hre, him]
-    simp only [Real.norm_eq_abs, sq_abs]
-    ring
-  have hu : ‖fR u‖ ≤ ‖A‖ * ‖u‖ := by
-    simpa only [fR, ← Matrix.l2_opNorm_def] using fR.le_opNorm u
-  have hv : ‖fR v‖ ≤ ‖A‖ * ‖v‖ := by
-    simpa only [fR, ← Matrix.l2_opNorm_def] using fR.le_opNorm v
-  have hsq : ‖fC x‖ ^ 2 ≤ (‖A‖ * ‖x‖) ^ 2 := by
-    rw [hAx_sq, mul_pow, hx_sq, mul_add]
-    exact add_le_add
-      ((sq_le_sq₀ (norm_nonneg _) (by positivity)).2 hu |>.trans_eq (mul_pow _ _ _))
-      ((sq_le_sq₀ (norm_nonneg _) (by positivity)).2 hv |>.trans_eq (mul_pow _ _ _))
-  exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 hsq
-
-/-- For a square complex matrix `A`, `‖toEuclideanCLM Aᴴ‖ = ‖toEuclideanCLM A‖`. -/
-theorem norm_toEuclideanCLM_conjTranspose [Fintype q] [DecidableEq q] (A : Matrix q q ℂ) :
-    ‖(Matrix.toEuclideanCLM (n := q) (𝕜 := ℂ)) Aᴴ‖ =
-      ‖(Matrix.toEuclideanCLM (n := q) (𝕜 := ℂ)) A‖ := by
-  have h (M : Matrix q q ℂ) : ‖(Matrix.toEuclideanCLM (n := q) (𝕜 := ℂ)) M‖ = ‖M‖ := by
-    rw [Matrix.l2_opNorm_def]; rfl
-  rw [h, h, ← star_eq_conjTranspose, norm_star]
+    (A : Matrix p q ℝ) : ‖A.map Complex.ofReal‖ ≤ ‖A‖ :=
+  (Matrix.l2_opNorm_map_ofReal A).le
 
 end RealToComplexOpNorm
 
@@ -134,23 +91,18 @@ theorem frobenius_norm_mul_sq_le_toEuclideanCLM_sq_mul (A B : Matrix q q ℂ) :
   exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).2
     (((Matrix.toEuclideanCLM (n := q) (𝕜 := ℂ)) A).le_opNorm colB)
 
-/-- Squared Frobenius norm is invariant under conjugate transpose. -/
-theorem frobenius_norm_conjTranspose_sq (A : Matrix q q ℂ) : ‖Aᴴ‖ ^ 2 = ‖A‖ ^ 2 := by
-  rw [frobenius_norm_sq_eq_sum_normSq, frobenius_norm_sq_eq_sum_normSq, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  simp [conjTranspose_apply, Complex.normSq_conj]
-
 /-- Squared Frobenius norm bound for right multiplication by a complex square matrix in Euclidean
 operator norm. -/
 theorem frobenius_norm_mul_sq_le_mul_toEuclideanCLM_sq (A B : Matrix q q ℂ) :
     ‖A * B‖ ^ 2 ≤ ‖A‖ ^ 2 * ‖(Matrix.toEuclideanCLM (n := q) (𝕜 := ℂ)) B‖ ^ 2 := by
   calc
-    ‖A * B‖ ^ 2 = ‖(A * B)ᴴ‖ ^ 2 := (frobenius_norm_conjTranspose_sq _).symm
+    ‖A * B‖ ^ 2 = ‖(A * B)ᴴ‖ ^ 2 := by rw [frobenius_norm_conjTranspose]
     _ = ‖Bᴴ * Aᴴ‖ ^ 2 := by rw [conjTranspose_mul]
     _ ≤ ‖(Matrix.toEuclideanCLM (n := q) (𝕜 := ℂ)) Bᴴ‖ ^ 2 * ‖Aᴴ‖ ^ 2 :=
       frobenius_norm_mul_sq_le_toEuclideanCLM_sq_mul Bᴴ Aᴴ
     _ = ‖A‖ ^ 2 * ‖(Matrix.toEuclideanCLM (n := q) (𝕜 := ℂ)) B‖ ^ 2 := by
-      rw [norm_toEuclideanCLM_conjTranspose, frobenius_norm_conjTranspose_sq, mul_comm]
+      rw [← star_eq_conjTranspose (M := B), map_star, norm_star,
+        frobenius_norm_conjTranspose, mul_comm]
 
 end FrobeniusOpNorm
 
@@ -159,39 +111,6 @@ end FrobeniusOpNorm
 section ResolventPositivity
 
 variable {q : Type*} [Fintype q] [DecidableEq q]
-
-/-- Spectral expansion of a Hermitian resolvent quadratic form `star u ⬝ᵥ ((S - z • 1)⁻¹ *ᵥ u)`. -/
-theorem IsHermitian.star_dotProduct_inv_sub_smul_one_mulVec_eq_sum {S : Matrix q q ℂ}
-    (hS : S.IsHermitian) {z : ℂ} (hz : z.im ≠ 0) (u : q → ℂ) :
-    star u ⬝ᵥ ((S - z • 1)⁻¹ *ᵥ u) =
-      ∑ k : q,
-        ((‖((hS.eigenvectorUnitary : Matrix q q ℂ)ᴴ *ᵥ u) k‖ ^ 2 : ℝ) : ℂ) *
-          ((hS.eigenvalues k : ℂ) - z)⁻¹ := by
-  let U : Matrix q q ℂ := hS.eigenvectorUnitary
-  let d : q → ℂ := fun k ↦ ((hS.eigenvalues k : ℂ) - z)⁻¹
-  let v : q → ℂ := Uᴴ *ᵥ u
-  have hR : (S - z • 1)⁻¹ = U * diagonal d * Uᴴ := by
-    simpa [U, d, Unitary.conjStarAlgAut_apply, star_eq_conjTranspose] using
-      hS.inv_sub_smul_one_eq_conjStarAlgAut_diagonal (hS.notMem_spectrum_of_im_ne_zero hz)
-  have hvec : star u ᵥ* U = star v := by
-    ext k
-    simp only [vecMul, dotProduct, Pi.star_apply, v, mulVec, conjTranspose_apply, star_sum,
-      star_mul', star_star]
-    refine Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
-  calc
-    star u ⬝ᵥ ((S - z • 1)⁻¹ *ᵥ u)
-        = star u ⬝ᵥ ((U * (diagonal d * Uᴴ)) *ᵥ u) := by rw [hR, Matrix.mul_assoc]
-    _ = (star u ᵥ* U) ⬝ᵥ ((diagonal d * Uᴴ) *ᵥ u) := by
-          rw [← mulVec_mulVec, dotProduct_mulVec]
-    _ = star v ⬝ᵥ (diagonal d *ᵥ v) := by rw [hvec, ← mulVec_mulVec]
-    _ = ∑ k : q, ((‖v k‖ ^ 2 : ℝ) : ℂ) * d k := by
-          simp only [dotProduct, mulVec_diagonal, Pi.star_apply]
-          refine Finset.sum_congr rfl fun k _ ↦ ?_
-          have hnorm : star (v k) * v k = ((‖v k‖ ^ 2 : ℝ) : ℂ) := by
-            rw [Complex.star_def, Complex.conj_mul', Complex.ofReal_pow]
-          calc
-            star (v k) * (d k * v k) = (star (v k) * v k) * d k := by ring
-            _ = ((‖v k‖ ^ 2 : ℝ) : ℂ) * d k := by rw [hnorm]
 
 /-- For a real number `r` and `0 < z.im`, `0 ≤ Im ((r - z)⁻¹)`. -/
 theorem im_inv_ofReal_sub_nonneg (r : ℝ) {z : ℂ} (hz : 0 < z.im) :
@@ -216,21 +135,29 @@ imaginary part. -/
 theorem IsHermitian.im_star_dotProduct_inv_sub_smul_one_mulVec_nonneg {S : Matrix q q ℂ}
     (hS : S.IsHermitian) {z : ℂ} (hz : 0 < z.im) (u : q → ℂ) :
     0 ≤ (star u ⬝ᵥ ((S - z • 1)⁻¹ *ᵥ u)).im := by
-  rw [hS.star_dotProduct_inv_sub_smul_one_mulVec_eq_sum hz.ne', Complex.im_sum]
-  refine Finset.sum_nonneg fun k _ ↦ ?_
-  rw [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero]
-  exact mul_nonneg (sq_nonneg _) (im_inv_ofReal_sub_nonneg _ hz)
+  have hdet : IsUnit (S - z • 1).det :=
+    (isUnit_iff_isUnit_det _).mp (hS.isUnit_sub_smul_one_of_im_ne_zero hz.ne')
+  set w := (S - z • 1)⁻¹ *ᵥ u
+  have hu : u = (S - z • 1) *ᵥ w := by
+    rw [mulVec_mulVec, mul_nonsing_inv _ hdet, one_mulVec]
+  have hq : star u ⬝ᵥ w = star w ⬝ᵥ (S *ᵥ w) - star z * (star w ⬝ᵥ w) := by
+    conv_lhs => rw [hu]
+    rw [star_mulVec, ← dotProduct_mulVec, conjTranspose_sub, hS.eq, conjTranspose_smul,
+      conjTranspose_one, sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul,
+      smul_eq_mul]
+  have ha : (star w ⬝ᵥ (S *ᵥ w)).im = 0 := hS.im_star_dotProduct_mulVec_self w
+  have hw := RCLike.nonneg_iff.mp (dotProduct_star_self_nonneg w)
+  rw [hq, Complex.sub_im, ha, zero_sub, Complex.mul_im, Complex.star_def, Complex.conj_re,
+    Complex.conj_im, show (star w ⬝ᵥ w).im = 0 from hw.2, mul_zero, zero_add, neg_mul, neg_neg]
+  exact mul_nonneg hz.le hw.1
 
 /-- For a positive-semidefinite matrix `S` and `0 < z.im`, `Im (z * ⟨u, (S - z • 1)⁻¹ u⟩) ≥ 0`. -/
 theorem PosSemidef.im_mul_star_dotProduct_inv_sub_smul_one_mulVec_nonneg {S : Matrix q q ℂ}
     (hS : S.PosSemidef) {z : ℂ} (hz : 0 < z.im) (u : q → ℂ) :
     0 ≤ (z * (star u ⬝ᵥ ((S - z • 1)⁻¹ *ᵥ u))).im := by
-  rw [hS.isHermitian.star_dotProduct_inv_sub_smul_one_mulVec_eq_sum hz.ne', Finset.mul_sum,
-    Complex.im_sum]
-  refine Finset.sum_nonneg fun k _ ↦ ?_
-  rw [← mul_assoc, mul_comm z, mul_assoc, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-    zero_mul, add_zero]
-  exact mul_nonneg (sq_nonneg _) (im_mul_inv_ofReal_sub_nonneg (hS.eigenvalues_nonneg k) hz)
+  rw [← RCLike.im_eq_complex_im, hS.isHermitian.im_mul_dotProduct_inv_sub_smul_one_mulVec u z]
+  exact mul_nonneg hz.le
+    (RCLike.nonneg_iff.mp (hS.dotProduct_mulVec_nonneg ((S - z • 1)⁻¹ *ᵥ u))).1
 
 omit [DecidableEq q] in
 /-- Express `tr ((B * B) * R)` for Hermitian `B` as a sum of quadratic forms `⟨B_i, R B_i⟩`. -/
@@ -270,22 +197,8 @@ theorem im_mul_trace_mul_self_inv_sub_smul_one_nonneg {B S : Matrix q q ℂ}
 theorem PosSemidef.norm_inv_one_add_mul_dotProduct_inv_sub_smul_one_le {S : Matrix q q ℂ}
     (hS : S.PosSemidef) {c : ℝ} (hc : 0 ≤ c) (u : q → ℂ) {z : ℂ} (hz : 0 < z.im) :
     ‖(1 + (c : ℂ) * (star u ⬝ᵥ ((S - z • 1)⁻¹ *ᵥ u)))⁻¹‖ ≤ ‖z‖ / z.im := by
-  set den : ℂ := 1 + (c : ℂ) * (star u ⬝ᵥ ((S - z • 1)⁻¹ *ᵥ u))
-  have him : z.im ≤ (z * den).im := by
-    have hexp : z * den = z + (c : ℂ) * (z * (star u ⬝ᵥ ((S - z • 1)⁻¹ *ᵥ u))) := by
-      dsimp only [den]; ring
-    rw [hexp, Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-      zero_mul, add_zero]
-    have hnn := mul_nonneg hc (hS.im_mul_star_dotProduct_inv_sub_smul_one_mulVec_nonneg hz u)
-    linarith
-  have hnorm_ge : z.im ≤ ‖z * den‖ :=
-    him.trans ((le_abs_self _).trans (Complex.abs_im_le_norm _))
-  have hden_ne : den ≠ 0 :=
-    hS.isHermitian.one_add_mul_dotProduct_inv_sub_smul_one_ne_zero c u hz.ne'
-  have hmul : z.im ≤ ‖z‖ * ‖den‖ := by rwa [norm_mul] at hnorm_ge
-  have hden_pos : 0 < ‖den‖ := norm_pos_iff.mpr hden_ne
-  rw [norm_inv, inv_le_iff_one_le_mul₀' hden_pos, ← mul_div_assoc, one_le_div hz, mul_comm]
-  exact hmul
+  simpa only [RCLike.ofReal_eq_complex_ofReal, RCLike.im_eq_complex_im, abs_of_pos hz] using
+    hS.norm_inv_one_add_mul_dotProduct_inv_sub_smul_one_mulVec_le hc u hz.ne'
 
 /-- Rank-one Woodbury column identity:
 `(S + c u uᴴ - z • 1)⁻¹ *ᵥ u = (1 + c ⟨u, R₀ u⟩)⁻¹ • (R₀ *ᵥ u)`. -/
@@ -366,14 +279,12 @@ theorem IsHermitian.vecMul_inv_add_smul_vecMulVec_sub_smul_one {S : Matrix q q �
   conv_rhs => arg 2; rw [hstep2]
   rw [smul_smul, inv_mul_cancel₀ hden, one_smul]
 
-omit [DecidableEq q] in
+omit [Fintype q] [DecidableEq q] in
 /-- Rank of a scaled outer product `c • vecMulVec u v` is at most `1`. -/
-theorem rank_smul_vecMulVec_le_one (c : ℂ) (u v : q → ℂ) :
+theorem rank_smul_vecMulVec_le_one [Finite q] (c : ℂ) (u v : q → ℂ) :
     (c • vecMulVec u v).rank ≤ 1 := by
-  rw [rank_le_iff_exists_eq_mul]
-  refine ⟨of fun i _ ↦ c * u i, of fun _ j ↦ v j, ?_⟩
-  ext i j
-  simp [Matrix.mul_apply, vecMulVec_apply, mul_assoc]
+  rw [← smul_vecMulVec]
+  exact rank_vecMulVec_le (c • u) v
 
 /-- Weighted low-rank resolvent trace perturbation bound:
 `‖tr (M R₁) - tr (M R₂)‖ ≤ rank (S₁ - S₂) * ‖M‖ / |z.im|`. -/
@@ -419,7 +330,7 @@ private theorem smul_sub_smul_one_eq_conj_diagonal {A : Matrix q q ℂ} (hA : A.
         diagonal (fun k ↦ β * (hA.eigenvalues k : ℂ) - z) *
         (hA.eigenvectorUnitary : Matrix q q ℂ)ᴴ := by
   let U : Matrix q q ℂ := hA.eigenvectorUnitary
-  have hUU : U * Uᴴ = 1 := Unitary.mul_star_self_of_mem hA.eigenvectorUnitary.2
+  have hUU : U * Uᴴ = 1 := Unitary.mul_star_self_of_mem hA.eigenvectorUnitary.property
   have hspec : A = U * diagonal (fun k ↦ (hA.eigenvalues k : ℂ)) * Uᴴ := by
     simpa [U, Unitary.conjStarAlgAut_apply, RCLike.ofReal_eq_complex_ofReal,
       star_eq_conjTranspose, Function.comp_def] using hA.spectral_theorem
@@ -460,8 +371,8 @@ theorem PosSemidef.inv_smul_sub_smul_one_eq_conj_diagonal {A : Matrix q q ℂ} (
           diagonal (fun k ↦ (β * (hA.isHermitian.eigenvalues k : ℂ) - z)⁻¹) *
           (hA.isHermitian.eigenvectorUnitary : Matrix q q ℂ)ᴴ := by
   let U : Matrix q q ℂ := hA.isHermitian.eigenvectorUnitary
-  have hUU : U * Uᴴ = 1 := Unitary.mul_star_self_of_mem hA.isHermitian.eigenvectorUnitary.2
-  have hU'U : Uᴴ * U = 1 := Unitary.star_mul_self_of_mem hA.isHermitian.eigenvectorUnitary.2
+  have hUU : U * Uᴴ = 1 := Unitary.mul_star_self_of_mem hA.isHermitian.eigenvectorUnitary.property
+  have hU'U : Uᴴ * U = 1 := Unitary.star_mul_self_of_mem hA.isHermitian.eigenvectorUnitary.property
   let Q : Matrix q q ℂ :=
     U * diagonal (fun k ↦ (β * (hA.isHermitian.eigenvalues k : ℂ) - z)⁻¹) * Uᴴ
   have hne (k : q) : β * (hA.isHermitian.eigenvalues k : ℂ) - z ≠ 0 :=
@@ -516,7 +427,7 @@ theorem PosSemidef.one_add_mul_normalized_trace_inv_smul_sub_smul_one [Nonempty 
         ∫ t : ℝ, (t : ℂ) / (1 + (t : ℂ) * (-z⁻¹ * β))
           ∂(A.spectralMeasure hA.isHermitian : Measure ℝ) := by
   let U : Matrix q q ℂ := hA.isHermitian.eigenvectorUnitary
-  have hU'U : Uᴴ * U = 1 := Unitary.star_mul_self_of_mem hA.isHermitian.eigenvectorUnitary.2
+  have hU'U : Uᴴ * U = 1 := Unitary.star_mul_self_of_mem hA.isHermitian.eigenvectorUnitary.property
   have htr : (β • A - z • 1)⁻¹.trace =
       ∑ k : q, (β * (hA.isHermitian.eigenvalues k : ℂ) - z)⁻¹ := by
     rw [(hA.inv_smul_sub_smul_one_eq_conj_diagonal hβ hz).2, trace_mul_comm, ← Matrix.mul_assoc,
@@ -675,16 +586,17 @@ theorem rank_anisoColSum_sub_le_two (B : Matrix (Fin p) (Fin p) ℂ) (n : ℕ)
   calc
     (M₁ + (-M₂)).rank ≤ M₁.rank + (-M₂).rank := rank_add_le M₁ (-M₂)
     _ = M₁.rank + M₂.rank := by rw [rank_neg]
-    _ ≤ 1 + 1 := Nat.add_le_add (rank_smul_vecMulVec_le_one _ _ _)
-        (rank_smul_vecMulVec_le_one _ _ _)
+    _ ≤ 1 + 1 := Nat.add_le_add
+        (by dsimp only [M₁]; rw [← smul_vecMulVec]; exact rank_vecMulVec_le _ _)
+        (by dsimp only [M₂]; rw [← smul_vecMulVec]; exact rank_vecMulVec_le _ _)
     _ = 2 := rfl
 
 /-- Removing a single column changes `anisoColSum` by a matrix of rank at most `1`. -/
 theorem rank_anisoColSum_sub_erase_le_one (B : Matrix (Fin p) (Fin p) ℂ) (n : ℕ)
     (cols : Fin n → Fin p → ℝ) (j : Fin n) :
     (anisoColSum B n cols - anisoColSumErase B n cols j).rank ≤ 1 := by
-  rw [anisoColSum_eq_erase_add B n cols j, add_sub_cancel_left]
-  exact rank_smul_vecMulVec_le_one _ _ _
+  rw [anisoColSum_eq_erase_add B n cols j, add_sub_cancel_left, ← smul_vecMulVec]
+  exact rank_vecMulVec_le _ _
 
 /-- **Silverstein companion Stieltjes trace identity**: for `S = anisoColSum B n cols`,
 `R = (S - z • 1)⁻¹`, and `d j = (1 + n⁻¹ ⟨u_j, R^{(j)} u_j⟩)⁻¹`,

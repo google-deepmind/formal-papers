@@ -5,14 +5,15 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Topology.LocallyCompactGroupLie.Basic
+public import Mathlib.Geometry.Manifold.Instances.Real
+public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.Homotopy.HomotopyGroup
+public import TauCeti.Geometry.Manifold.Algebra.LieGroup
 
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.InnerProductSpace.Spectrum
-import Mathlib.Geometry.Manifold.Instances.Real
 import Mathlib.Topology.Covering.Quotient
 import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.HigherHomotopy
@@ -27,7 +28,7 @@ import TauCeti.Geometry.Lie.Subgroup.Torus.Exhaustion
 import TauCeti.Geometry.Lie.Subgroup.Weyl.Density
 import TauCeti.Geometry.Lie.Subgroup.Weyl.Finite
 import TauCeti.Geometry.Manifold.Sard.Basic
-import TauCeti.Geometry.Manifold.SmoothApprox
+import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Topology.Homotopy.GenLoop.Homotopic
@@ -85,15 +86,11 @@ private structure WithBilin {V : Type*} [AddCommGroup V] [Module ℝ V]
 
 private instance {V : Type*} [AddCommGroup V] [Module ℝ V] (B : LinearMap.BilinForm ℝ V) :
     AddCommGroup (WithBilin B) :=
-  Equiv.addCommGroup
-    { toFun := WithBilin.val, invFun := WithBilin.mk, left_inv := fun _ ↦ rfl,
-      right_inv := fun _ ↦ rfl }
+  Equiv.addCommGroup ⟨WithBilin.val, WithBilin.mk, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 private instance {V : Type*} [AddCommGroup V] [Module ℝ V] (B : LinearMap.BilinForm ℝ V) :
     Module ℝ (WithBilin B) :=
-  AddEquiv.module ℝ
-    { toFun := WithBilin.val, invFun := WithBilin.mk, left_inv := fun _ ↦ rfl,
-      right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl }
+  AddEquiv.module ℝ ⟨⟨WithBilin.val, WithBilin.mk, fun _ ↦ rfl, fun _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
 
 private def withBilinEquiv {V : Type*} [AddCommGroup V] [Module ℝ V]
     (B : LinearMap.BilinForm ℝ V) : WithBilin B ≃ₗ[ℝ] V :=
@@ -135,19 +132,18 @@ private theorem isOrthogonal_det_eq_one_of_connected {T V : Type*} [Group T] [To
     rw [Matrix.det_mul, Matrix.det_transpose, Matrix.det_one] at hdet
     rw [← LinearMap.det_toMatrix e.toBasis (ρ s), pow_two]; exact hdet
   have hdet_cont : Continuous fun s : T ↦ LinearMap.det (ρ s) := by
-    rw [show (fun s : T ↦ LinearMap.det (ρ s)) =
-      fun s ↦ (LinearMap.toMatrix e.toBasis e.toBasis (ρ s)).det from
+    rw [show (fun s : T ↦ LinearMap.det (ρ s)) = fun s ↦
+      (LinearMap.toMatrix e.toBasis e.toBasis (ρ s)).det from
       funext fun s ↦ (LinearMap.det_toMatrix e.toBasis (ρ s)).symm]
     refine Continuous.matrix_det (continuous_pi fun i ↦ continuous_pi fun j ↦ ?_)
     simp only [LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis_repr_apply,
       OrthonormalBasis.coe_toBasis, OrthonormalBasis.repr_apply_apply]
     exact continuous_const.inner (hcont (e j))
   have hopen1 : IsOpen { s : T | LinearMap.det (ρ s) = 1 } := by
-    have heq : { s : T | LinearMap.det (ρ s) = 1 } =
-        (fun s ↦ LinearMap.det (ρ s)) ⁻¹' Set.Ioi 0 := by
+    rw [show { s : T | LinearMap.det (ρ s) = 1 } = (fun s ↦ LinearMap.det (ρ s)) ⁻¹' Set.Ioi 0 by
       ext s; simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_Ioi]
-      rcases sq_eq_one_iff.mp (hsq s) with h | h <;> [simp [h]; (rw [h]; norm_num)]
-    rw [heq]; exact isOpen_Ioi.preimage hdet_cont
+      rcases sq_eq_one_iff.mp (hsq s) with h | h <;> [simp [h]; (rw [h]; norm_num)]]
+    exact isOpen_Ioi.preimage hdet_cont
   have htop : { s : T | LinearMap.det (ρ s) = 1 } = Set.univ :=
     (isClopen_iff.mp ⟨isClosed_singleton.preimage hdet_cont, hopen1⟩).resolve_left
       (Set.Nonempty.ne_empty ⟨1, by simp⟩)
@@ -163,9 +159,9 @@ private theorem eq_id_of_finrank_two_of_det_one_of_fixed {V : Type*} [NormedAddC
     have h1 : finrank ℝ L₁ = 1 := finrank_span_singleton (K := ℝ) hv₁; omega
   have : Nontrivial L₁ᗮ := Module.finrank_pos_iff (R := ℝ).mp (by omega)
   obtain ⟨u₂, hu₂⟩ := exists_ne (0 : L₁ᗮ)
-  let v₂ : V := u₂.1
+  let v₂ : V := u₂.val
   have hv₂ : v₂ ≠ 0 := fun h ↦ hu₂ (Subtype.ext h)
-  have hperp : ⟪v₁, v₂⟫ = 0 := u₂.2 v₁ (Submodule.subset_span (Set.mem_singleton v₁))
+  have hperp : ⟪v₁, v₂⟫ = 0 := u₂.property v₁ (Submodule.subset_span (Set.mem_singleton v₁))
   have hlin : LinearIndependent ℝ ![v₁, v₂] := Fintype.linearIndependent_iff.mpr fun c hc ↦ by
     have hsum : c 0 • v₁ + c 1 • v₂ = 0 := by simpa [Fin.sum_univ_two] using hc
     have h0 : c 0 = 0 := by
@@ -227,23 +223,23 @@ private theorem exists_two_dim_invariant_planes {T V : Type*} [Group T] [Topolog
       exact (Submodule.mem_bot ℝ).mp ((Submodule.finrank_eq_zero.mp (hdimW.trans h0)) ▸ hw)
     · have : Nontrivial W := Module.finrank_pos_iff (R := ℝ).mp (by omega)
       let R : W →ₗ[ℝ] W :=
-        { toFun := fun w ↦ ⟨ρ t₀ w.1, hW_inv t₀ w.1 w.2⟩
-          map_add' := fun a b ↦ Subtype.ext (map_add (ρ t₀) a.1 b.1)
-          map_smul' := fun r a ↦ Subtype.ext (map_smul (ρ t₀) r a.1) }
+        { toFun := fun w ↦ ⟨ρ t₀ w.val, hW_inv t₀ w.val w.property⟩
+          map_add' := fun a b ↦ Subtype.ext (map_add (ρ t₀) a.val b.val)
+          map_smul' := fun r a ↦ Subtype.ext (map_smul (ρ t₀) r a.val) }
       let Rinv : W →ₗ[ℝ] W :=
-        { toFun := fun w ↦ ⟨ρ t₀⁻¹ w.1, hW_inv t₀⁻¹ w.1 w.2⟩
-          map_add' := fun a b ↦ Subtype.ext (map_add (ρ t₀⁻¹) a.1 b.1)
-          map_smul' := fun r a ↦ Subtype.ext (map_smul (ρ t₀⁻¹) r a.1) }
+        { toFun := fun w ↦ ⟨ρ t₀⁻¹ w.val, hW_inv t₀⁻¹ w.val w.property⟩
+          map_add' := fun a b ↦ Subtype.ext (map_add (ρ t₀⁻¹) a.val b.val)
+          map_smul' := fun r a ↦ Subtype.ext (map_smul (ρ t₀⁻¹) r a.val) }
       have hRRinv : ∀ w : W, R (Rinv w) = w := fun w ↦ Subtype.ext (by
-        change ρ t₀ (ρ t₀⁻¹ w.1) = w.1
+        change ρ t₀ (ρ t₀⁻¹ w.val) = w.val
         rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one]; rfl)
       have hRinvR : ∀ w : W, Rinv (R w) = w := fun w ↦ Subtype.ext (by
-        change ρ t₀⁻¹ (ρ t₀ w.1) = w.1
+        change ρ t₀⁻¹ (ρ t₀ w.val) = w.val
         rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one]; rfl)
       have hRadj : ∀ x y : W, ⟪R x, y⟫ = ⟪x, Rinv y⟫ := fun x y ↦ by
-        change ⟪ρ t₀ x.1, y.1⟫ = ⟪x.1, ρ t₀⁻¹ y.1⟫
-        rw [← horth t₀⁻¹ (ρ t₀ x.1) y.1]
-        have h1 : ρ t₀⁻¹ (ρ t₀ x.1) = x.1 := by
+        change ⟪ρ t₀ x.val, y.val⟫ = ⟪x.val, ρ t₀⁻¹ y.val⟫
+        rw [← horth t₀⁻¹ (ρ t₀ x.val) y.val]
+        have h1 : ρ t₀⁻¹ (ρ t₀ x.val) = x.val := by
           rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one]; rfl
         rw [h1]
       have hS_symm : (R + Rinv).IsSymmetric := fun x y ↦ by
@@ -258,15 +254,15 @@ private theorem exists_two_dim_invariant_planes {T V : Type*} [Group T] [Topolog
       let lam : ℝ := hS_symm.eigenvalues rfl i₀
       have hSv₀ : R v₀ + Rinv v₀ = lam • v₀ := by
         simpa [v₀, lam] using hS_symm.apply_eigenvectorBasis rfl i₀
-      let U : Submodule ℝ V := Submodule.span ℝ {v₀.1, (R v₀).1}
+      let U : Submodule ℝ V := Submodule.span ℝ {v₀.val, (R v₀).val}
       have hUW : U ≤ W := Submodule.span_le.mpr (by
-        intro x hx; rcases hx with rfl | rfl; exacts [v₀.2, (R v₀).2])
+        intro x hx; rcases hx with rfl | rfl; exacts [v₀.property, (R v₀).property])
       have hU_t₀ : ∀ u ∈ U, ρ t₀ u ∈ U := fun u hu ↦
         Submodule.span_induction (fun x hx ↦ by
           rcases hx with rfl | rfl
           · exact Submodule.subset_span (Set.mem_insert_of_mem _ rfl)
-          · have hR2 : ρ t₀ (R v₀).1 = lam • (R v₀).1 - v₀.1 := by
-              have h1 := congrArg (fun z : W ↦ (R z).1) hSv₀
+          · have hR2 : ρ t₀ (R v₀).val = lam • (R v₀).val - v₀.val := by
+              have h1 := congrArg (fun z : W ↦ (R z).val) hSv₀
               simp only [map_add, map_smul, hRRinv] at h1; exact eq_sub_of_add_eq h1
             rw [hR2]
             exact U.sub_mem (U.smul_mem lam (Submodule.subset_span (Set.mem_insert_of_mem _ rfl)))
@@ -276,12 +272,12 @@ private theorem exists_two_dim_invariant_planes {T V : Type*} [Group T] [Topolog
       have hU_t₀inv : ∀ u ∈ U, ρ t₀⁻¹ u ∈ U := fun u hu ↦
         Submodule.span_induction (fun x hx ↦ by
           rcases hx with rfl | rfl
-          · have hRi : ρ t₀⁻¹ v₀.1 = lam • v₀.1 - (R v₀).1 :=
+          · have hRi : ρ t₀⁻¹ v₀.val = lam • v₀.val - (R v₀).val :=
               eq_sub_of_add_eq' (congrArg Subtype.val hSv₀)
             rw [hRi]
             exact U.sub_mem (U.smul_mem lam (Submodule.subset_span (Set.mem_insert _ _)))
               (Submodule.subset_span (Set.mem_insert_of_mem _ rfl))
-          · have hRi2 : ρ t₀⁻¹ (R v₀).1 = v₀.1 := congrArg Subtype.val (hRinvR v₀)
+          · have hRi2 : ρ t₀⁻¹ (R v₀).val = v₀.val := congrArg Subtype.val (hRinvR v₀)
             rw [hRi2]
             exact Submodule.subset_span (Set.mem_insert _ _))
           (by simp) (fun _ _ _ _ ha hb ↦ by rw [map_add]; exact U.add_mem ha hb)
@@ -304,23 +300,23 @@ private theorem exists_two_dim_invariant_planes {T V : Type*} [Group T] [Topolog
         hv₀ (Subtype.ext ((Submodule.mem_bot ℝ).mp
           ((Submodule.finrank_eq_zero.mp h0U) ▸ Submodule.subset_span (Set.mem_insert _ _))))
       have hU_le2 : finrank ℝ U ≤ 2 := by
-        have hset : ({v₀.1, (R v₀).1} : Set V) = Set.range ![v₀.1, (R v₀).1] := by
+        have hset : ({v₀.val, (R v₀).val} : Set V) = Set.range ![v₀.val, (R v₀).val] := by
           ext x; simp; tauto
-        have hrange : U = LinearMap.range (Fintype.linearCombination ℝ ![v₀.1, (R v₀).1]) := by
+        have hrange : U = LinearMap.range (Fintype.linearCombination ℝ ![v₀.val, (R v₀).val]) := by
           rw [Fintype.range_linearCombination, ← hset]
         rw [hrange]; exact (LinearMap.finrank_range_le _).trans (by simp)
       have hU_ne1 : finrank ℝ U ≠ 1 := fun h1U ↦ by
         let ρU : T →* U →ₗ[ℝ] U :=
           { toFun := fun t ↦
-              { toFun := fun x ↦ ⟨ρ t x.1, hU_inv t x.1 x.2⟩
-                map_add' := fun a b ↦ Subtype.ext (map_add (ρ t) a.1 b.1)
-                map_smul' := fun r a ↦ Subtype.ext (map_smul (ρ t) r a.1) }
+              { toFun := fun x ↦ ⟨ρ t x.val, hU_inv t x.val x.property⟩
+                map_add' := fun a b ↦ Subtype.ext (map_add (ρ t) a.val b.val)
+                map_smul' := fun r a ↦ Subtype.ext (map_smul (ρ t) r a.val) }
             map_one' := LinearMap.ext fun x ↦ Subtype.ext (by simp)
             map_mul' := fun s t ↦ LinearMap.ext fun x ↦ Subtype.ext (by simp) }
         have hdet1 := isOrthogonal_det_eq_one_of_connected ρU
-          (fun x ↦ (hcont x.1).subtype_mk _) (fun t x y ↦ horth t x.1 y.1)
-        have hfix : ∀ t : T, ρ t v₀.1 = v₀.1 := fun t ↦ by
-          let u₀ : U := ⟨v₀.1, Submodule.subset_span (Set.mem_insert _ _)⟩
+          (fun x ↦ (hcont x.val).subtype_mk _) (fun t x y ↦ horth t x.val y.val)
+        have hfix : ∀ t : T, ρ t v₀.val = v₀.val := fun t ↦ by
+          let u₀ : U := ⟨v₀.val, Submodule.subset_span (Set.mem_insert _ _)⟩
           have hu₀ : u₀ ≠ 0 := fun h ↦ hv₀ (Subtype.ext (congrArg (Subtype.val : U → V) h))
           have htop : Submodule.span ℝ {u₀} = ⊤ :=
             Submodule.eq_top_of_finrank_eq ((finrank_span_singleton hu₀).trans h1U.symm)
@@ -342,7 +338,7 @@ private theorem exists_two_dim_invariant_planes {T V : Type*} [Group T] [Topolog
             have h1 := LinearMap.det_toMatrix b1 (ρU t)
             rw [hM1, Matrix.det_fin_one, hdet1 t] at h1; simpa using h1
           exact congrArg Subtype.val (show ρU t u₀ = u₀ by rw [← hc, hc1, one_smul])
-        exact hv₀ (Subtype.ext (hnofix v₀.1 hfix))
+        exact hv₀ (Subtype.ext (hnofix v₀.val hfix))
       have hU_dim2 : finrank ℝ U = 2 := by omega
       let W' : Submodule ℝ V := W ⊓ Uᗮ
       have hW'_inv : ∀ t : T, ∀ w ∈ W', ρ t w ∈ W' := fun t w ⟨hwW, hwU⟩ ↦ by
@@ -387,9 +383,7 @@ private def conjQuotMap {K : Type u} [Group K] (T : Subgroup K) [IsMulCommutativ
 
 @[simp]
 private theorem conjQuotMap_mk {K : Type u} [Group K] (T : Subgroup K) [IsMulCommutative T]
-    (g : K) (t : T) :
-    conjQuotMap (K := K) T (QuotientGroup.mk g, t) = g * (t : K) * g⁻¹ :=
-  rfl
+    (g : K) (t : T) : conjQuotMap (K := K) T (QuotientGroup.mk g, t) = g * (t : K) * g⁻¹ := rfl
 
 private theorem continuous_conjQuotMap {K : Type u} [TopologicalSpace K] [Group K]
     [IsTopologicalGroup K] (T : Subgroup K) [IsMulCommutative T] :
@@ -397,7 +391,7 @@ private theorem continuous_conjQuotMap {K : Type u} [TopologicalSpace K] [Group 
   have hq : IsQuotientMap (Prod.map (QuotientGroup.mk : K → K ⧸ T) (id : T → T)) :=
     ((QuotientGroup.isOpenQuotientMap_mk (N := T)).prodMap IsOpenQuotientMap.id).isQuotientMap
   rw [hq.continuous_iff]
-  exact ((continuous_fst.mul (continuous_subtype_val.comp continuous_snd)).mul continuous_fst.inv)
+  exact ((continuous_fst.mul (continuous_subtypeVal.comp continuous_snd)).mul continuous_fst.inv)
 
 section WeylCovering
 
@@ -446,7 +440,7 @@ private theorem exists_Ad_invariant_compl (T : Subgroup K) [IsMulCommutative T] 
   rw [Submodule.mem_orthogonal] at hx ⊢
   intro y hy
   have hfix : TauCeti.Lie.Ad (I := 𝓡 d) (t : K)⁻¹ (e y) = e y :=
-    TauCeti.Lie.Ad_apply_eq_self_of_mem_lieSubalgebraOfSubgroup (T.inv_mem t.2) hy
+    TauCeti.Lie.Ad_apply_eq_self_of_mem_lieSubalgebraOfSubgroup (T.inv_mem t.property) hy
   change B (e y) (TauCeti.Lie.Ad (I := 𝓡 d) (t : K) (e x)) = 0
   have hinv : B (TauCeti.Lie.Ad (I := 𝓡 d) (t : K)⁻¹ (e y))
       (TauCeti.Lie.Ad (I := 𝓡 d) (t : K)⁻¹ (TauCeti.Lie.Ad (I := 𝓡 d) (t : K) (e x))) =
@@ -454,9 +448,10 @@ private theorem exists_Ad_invariant_compl (T : Subgroup K) [IsMulCommutative T] 
     simpa [ContRepresentation.toRepresentation_apply,
       TauCeti.Lie.continuousAdjointRepresentation_apply] using
       hAd.apply (t : K)⁻¹ (e y) (TauCeti.Lie.Ad (I := 𝓡 d) (t : K) (e x))
-  rw [hfix, ← LieEquiv.trans_apply, ← TauCeti.Lie.Ad_mul, inv_mul_cancel,
-    TauCeti.Lie.Ad_one] at hinv
-  rw [← hinv]; exact hx y hy
+  rw [hfix, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one] at hinv
+  have hinv' : B (e y) (e x) = B (e y) (TauCeti.Lie.Ad (I := 𝓡 d) (t : K) (e x)) := by
+    simpa using hinv
+  rw [← hinv']; exact hx y hy
 
 omit [IsTopologicalGroup K] [ConnectedSpace K] in
 private theorem mem_regularTorusSet_iff_weylDensity_ne_zero (T : Subgroup K) [IsMulCommutative T]
@@ -470,33 +465,33 @@ private theorem mem_regularTorusSet_iff_weylDensity_ne_zero (T : Subgroup K) [Is
         𝔮.subtype
   have hA_apply : ∀ z : 𝔮,
       (A z : LeftInvariantDerivation (𝓡 d) K) =
-        TauCeti.Lie.Ad (I := 𝓡 d) (t : K)⁻¹ z.1 - z.1 := fun z ↦ by
-    have hmem : TauCeti.Lie.Ad (I := 𝓡 d) (t : K)⁻¹ z.1 - z.1 ∈ 𝔮 :=
-      𝔮.sub_mem (h𝔮_inv t⁻¹ z.1 z.2) z.2
+        TauCeti.Lie.Ad (I := 𝓡 d) (t : K)⁻¹ z.val - z.val := fun z ↦ by
+    have hmem : TauCeti.Lie.Ad (I := 𝓡 d) (t : K)⁻¹ z.val - z.val ∈ 𝔮 :=
+      𝔮.sub_mem (h𝔮_inv t⁻¹ z.val z.property) z.property
     have hproj := Submodule.projectionOnto_apply_left hcompl.symm
-      (⟨TauCeti.Lie.Ad (I := 𝓡 d) (t : K)⁻¹ z.1 - z.1, hmem⟩ : 𝔮)
+      (⟨TauCeti.Lie.Ad (I := 𝓡 d) (t : K)⁻¹ z.val - z.val, hmem⟩ : 𝔮)
     simpa [A] using congrArg Subtype.val hproj
   rw [TauCeti.Lie.weylDensity_eq_abs_det_compression T hcompl t, ne_eq, abs_eq_zero,
     LinearMap.det_eq_zero_iff_ker_ne_bot, not_not, Submodule.eq_bot_iff]
   constructor
   · intro hreg z hz
-    have h0 : TauCeti.Lie.Ad (I := 𝓡 d) (t : K)⁻¹ z.1 - z.1 = 0 := by
+    have h0 : TauCeti.Lie.Ad (I := 𝓡 d) (t : K)⁻¹ z.val - z.val = 0 := by
       rw [← hA_apply z, LinearMap.mem_ker.mp hz]; rfl
-    have hfix : TauCeti.Lie.Ad (I := 𝓡 d) (t : K) z.1 = z.1 := by
+    have hfix : TauCeti.Lie.Ad (I := 𝓡 d) (t : K) z.val = z.val := by
       have h1 := congrArg (TauCeti.Lie.Ad (I := 𝓡 d) (t : K)) (sub_eq_zero.mp h0)
-      rw [← LieEquiv.trans_apply, ← TauCeti.Lie.Ad_mul, mul_inv_cancel, TauCeti.Lie.Ad_one] at h1
-      exact h1.symm
-    exact Subtype.ext ((Submodule.mem_bot ℝ).mp (hcompl.inf_eq_bot ▸ ⟨hreg z.1 hfix, z.2⟩))
+      rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one] at h1
+      simpa using h1.symm
+    exact Subtype.ext ((Submodule.mem_bot ℝ).mp (hcompl.inf_eq_bot ▸ ⟨hreg z.val hfix, z.property⟩))
   · intro hker X hX
     have hX_sup : X ∈ 𝔱 ⊔ 𝔮 := by rw [hcompl.sup_eq_top]; exact Submodule.mem_top
     obtain ⟨Y, hY, Z, hZ, rfl⟩ := Submodule.mem_sup.mp hX_sup
     have hfixZ : TauCeti.Lie.Ad (I := 𝓡 d) (t : K) Z = Z := by
-      rw [map_add, TauCeti.Lie.Ad_apply_eq_self_of_mem_lieSubalgebraOfSubgroup t.2 hY] at hX
+      rw [map_add, TauCeti.Lie.Ad_apply_eq_self_of_mem_lieSubalgebraOfSubgroup t.property hY] at hX
       exact add_left_cancel hX
     have hfixZinv : TauCeti.Lie.Ad (I := 𝓡 d) (t : K)⁻¹ Z = Z := by
       have h1 := congrArg (TauCeti.Lie.Ad (I := 𝓡 d) (t : K)⁻¹) hfixZ
-      rw [← LieEquiv.trans_apply, ← TauCeti.Lie.Ad_mul, inv_mul_cancel, TauCeti.Lie.Ad_one] at h1
-      exact h1.symm
+      rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one] at h1
+      simpa using h1.symm
     have hZ0 : Z = 0 := congrArg Subtype.val (hker ⟨Z, hZ⟩ (by
       rw [LinearMap.mem_ker]; apply Subtype.ext; rw [hA_apply, hfixZinv, sub_self]; rfl))
     exact show Y + Z ∈ 𝔱 by simpa [hZ0] using hY
@@ -567,7 +562,7 @@ omit [ConnectedSpace K] in
 private theorem isOpenMap_conjQuotMap_regular (T : Subgroup K) [IsMulCommutative T]
     (hT_closed : IsClosed (T : Set K)) :
     IsOpenMap (fun p : (K ⧸ T) × regularTorusSet (d := d) T ↦
-      conjQuotMap (K := K) T (p.1, p.2.1)) := by
+      conjQuotMap (K := K) T (p.1, p.2.val)) := by
   let 𝔱 := (TauCeti.Lie.lieSubalgebraOfSubgroup (I := 𝓡 d) T).toSubmodule
   obtain ⟨𝔮, hcompl, h𝔮_inv⟩ := exists_Ad_invariant_compl (d := d) T
   intro U hU
@@ -615,22 +610,23 @@ private theorem isOpenMap_conjQuotMap_regular (T : Subgroup K) [IsMulCommutative
   have hL_inj : Function.Injective L_clm.toLinearMap := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     rintro ⟨X, Y⟩ hXY
-    have hsum : TauCeti.Lie.Ad (I := 𝓡 d) (t₀ : K)⁻¹ X.1 - X.1 + Y.1 = 0 := by
-      have h1 : eG (TauCeti.Lie.Ad (I := 𝓡 d) (t₀ : K)⁻¹ X.1 + Y.1 + -X.1) = 0 := by
+    have hsum : TauCeti.Lie.Ad (I := 𝓡 d) (t₀ : K)⁻¹ X.val - X.val + Y.val = 0 := by
+      have h1 : eG (TauCeti.Lie.Ad (I := 𝓡 d) (t₀ : K)⁻¹ X.val + Y.val + -X.val) = 0 := by
         simpa [L_clm, L_Ad, L_t, L_neg, map_add] using LinearMap.mem_ker.mp hXY
       simpa [sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using
         eG.injective (h1.trans (map_zero eG).symm)
-    have hnegY : TauCeti.Lie.Ad (I := 𝓡 d) (t₀ : K)⁻¹ X.1 - X.1 = -Y.1 :=
+    have hnegY : TauCeti.Lie.Ad (I := 𝓡 d) (t₀ : K)⁻¹ X.val - X.val = -Y.val :=
       eq_neg_of_add_eq_zero_left hsum
-    have h0 : TauCeti.Lie.Ad (I := 𝓡 d) (t₀ : K)⁻¹ X.1 - X.1 = 0 :=
+    have h0 : TauCeti.Lie.Ad (I := 𝓡 d) (t₀ : K)⁻¹ X.val - X.val = 0 :=
       (Submodule.mem_bot ℝ).mp (hcompl.inf_eq_bot ▸
-        ⟨hnegY ▸ 𝔱.neg_mem Y.2, 𝔮.sub_mem (h𝔮_inv t₀⁻¹ X.1 X.2) X.2⟩)
-    have hY0 : Y.1 = 0 := neg_eq_zero.mp (h0 ▸ hnegY).symm
-    have hfix : TauCeti.Lie.Ad (I := 𝓡 d) (t₀ : K) X.1 = X.1 := by
+        ⟨hnegY ▸ 𝔱.neg_mem Y.property, 𝔮.sub_mem (h𝔮_inv t₀⁻¹ X.val X.property) X.property⟩)
+    have hY0 : Y.val = 0 := neg_eq_zero.mp (h0 ▸ hnegY).symm
+    have hfix : TauCeti.Lie.Ad (I := 𝓡 d) (t₀ : K) X.val = X.val := by
       have h1 := congrArg (TauCeti.Lie.Ad (I := 𝓡 d) (t₀ : K)) (sub_eq_zero.mp h0)
-      rw [← LieEquiv.trans_apply, ← TauCeti.Lie.Ad_mul, mul_inv_cancel, TauCeti.Lie.Ad_one] at h1
-      exact h1.symm
-    have hX0 : X.1 = 0 := (Submodule.mem_bot ℝ).mp (hcompl.inf_eq_bot ▸ ⟨ht₀ X.1 hfix, X.2⟩)
+      rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one] at h1
+      simpa using h1.symm
+    have hX0 : X.val = 0 :=
+        (Submodule.mem_bot ℝ).mp (hcompl.inf_eq_bot ▸ ⟨ht₀ X.val hfix, X.property⟩)
     exact Prod.ext (Subtype.ext hX0) (Subtype.ext hY0)
   have hdim_eq : finrank ℝ (𝔮 × 𝔱) = finrank ℝ (EuclideanSpace ℝ (Fin d)) := by
     rw [finrank_prod, add_comm, Submodule.finrank_add_eq_of_isCompl hcompl]
@@ -649,14 +645,14 @@ private theorem isOpenMap_conjQuotMap_regular (T : Subgroup K) [IsMulCommutative
   have hF_map_nhds : Filter.map F (𝓝 (0 : 𝔮 × 𝔱)) = 𝓝 (extChartAt (𝓡 d) (1 : K) 1) := by
     simpa [F, hη0] using hF_strict.map_nhds_eq_of_equiv
   let φ_base : 𝔮 × 𝔱 → (K ⧸ T) × T := fun z ↦
-    (QuotientGroup.mk (g₀ * lieExp (I := 𝓡 d) z.1.1),
-      t₀ * ⟨lieExp (I := 𝓡 d) z.2.1,
-        TauCeti.Lie.lieExp_mem_of_mem_lieSubalgebraOfSubgroup hT_closed z.2.2⟩)
+    (QuotientGroup.mk (g₀ * lieExp (I := 𝓡 d) z.1.val),
+      t₀ * ⟨lieExp (I := 𝓡 d) z.2.val,
+        TauCeti.Lie.lieExp_mem_of_mem_lieSubalgebraOfSubgroup hT_closed z.2.property⟩)
   have hφ_cont : Continuous φ_base := Continuous.prodMk
     (QuotientGroup.continuous_mk.comp (continuous_const.mul
-      (hexp.continuous.comp (continuous_subtype_val.comp continuous_fst))))
+      (hexp.continuous.comp (continuous_subtypeVal.comp continuous_fst))))
     (continuous_const.mul (Continuous.subtype_mk
-      (hexp.continuous.comp (continuous_subtype_val.comp continuous_snd)) _))
+      (hexp.continuous.comp (continuous_subtypeVal.comp continuous_snd)) _))
   let V : Set (𝔮 × 𝔱) := φ_base ⁻¹'
     (Prod.map id (Subtype.val : regularTorusSet (d := d) T → T) '' U)
   have hV_nhds : V ∈ 𝓝 (0 : 𝔮 × 𝔱) := by
@@ -692,17 +688,17 @@ private theorem isOpenMap_conjQuotMap_regular (T : Subgroup K) [IsMulCommutative
     Homeomorph.coe_mulLeft, Subgroup.coe_mul, η, L_Ad, L_t, L_neg,
     LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply, LinearMap.fst_apply,
     LinearMap.snd_apply, LinearMap.neg_apply, Submodule.coe_subtype]
-  change g₀ * lieExp (I := 𝓡 d) z.1.1 * ((t₀ : K) * lieExp (I := 𝓡 d) z.2.1) *
-      (g₀ * lieExp (I := 𝓡 d) z.1.1)⁻¹ =
-    g₀ * (t₀ : K) * (lieExp (I := 𝓡 d) (TauCeti.Lie.Ad (I := 𝓡 d) (t₀ : K)⁻¹ z.1.1) *
-      lieExp (I := 𝓡 d) z.2.1 * lieExp (I := 𝓡 d) (-z.1.1) * g₀⁻¹)
-  rw [← TauCeti.Lie.conj_lieExp (I := 𝓡 d) (t₀ : K)⁻¹ z.1.1, inv_inv, lieExp_neg]
+  change g₀ * lieExp (I := 𝓡 d) z.1.val * ((t₀ : K) * lieExp (I := 𝓡 d) z.2.val) *
+      (g₀ * lieExp (I := 𝓡 d) z.1.val)⁻¹ =
+    g₀ * (t₀ : K) * (lieExp (I := 𝓡 d) (TauCeti.Lie.Ad (I := 𝓡 d) (t₀ : K)⁻¹ z.1.val) *
+      lieExp (I := 𝓡 d) z.2.val * lieExp (I := 𝓡 d) (-z.1.val) * g₀⁻¹)
+  rw [← TauCeti.Lie.conj_lieExp (I := 𝓡 d) (t₀ : K)⁻¹ z.1.val, inv_inv, lieExp_neg]
   group
 
 /-- Restricted conjugation map `(K ⧸ T) × T_reg → K_reg`. -/
 private def conjQuotMapReg (T : Subgroup K) [IsMulCommutative T] :
     (K ⧸ T) × regularTorusSet (d := d) T → regularGroupSet (d := d) T :=
-  fun p ↦ ⟨conjQuotMap (K := K) T (p.1, p.2.1), ⟨(p.1, p.2.1), ⟨trivial, p.2.2⟩, rfl⟩⟩
+  fun p ↦ ⟨conjQuotMap (K := K) T (p.1, p.2.val), ⟨(p.1, p.2.val), ⟨trivial, p.2.property⟩, rfl⟩⟩
 
 omit [ConnectedSpace K] in
 private theorem isCoveringMap_conjQuotMapReg (T : Subgroup K) [IsMulCommutative T]
@@ -716,18 +712,18 @@ private theorem isCoveringMap_conjQuotMapReg (T : Subgroup K) [IsMulCommutative 
     Quotient.liftOn' u (fun g : K ↦ QuotientGroup.mk (g * (n : K)⁻¹)) fun g₁ g₂ hrel ↦ by
       apply QuotientGroup.eq.mpr
       rw [show (g₁ * (n : K)⁻¹)⁻¹ * (g₂ * (n : K)⁻¹) = (n : K) * (g₁⁻¹ * g₂) * (n : K)⁻¹ by group]
-      exact (n.2 (g₁⁻¹ * g₂)).mp (QuotientGroup.leftRel_apply.mp hrel)
+      exact (n.property (g₁⁻¹ * g₂)).mp (QuotientGroup.leftRel_apply.mp hrel)
   let actT : Subgroup.normalizer (T : Set K) → regularTorusSet (d := d) T →
       regularTorusSet (d := d) T := fun n t ↦
-    ⟨⟨(n : K) * (t.1 : K) * (n : K)⁻¹, (n.2 (t.1 : K)).mp t.1.2⟩, fun X hX ↦ by
-      have hX' : TauCeti.Lie.Ad (I := 𝓡 d) (t.1 : K) (TauCeti.Lie.Ad (I := 𝓡 d) (n : K)⁻¹ X) =
+    ⟨⟨(n : K) * (t.val : K) * (n : K)⁻¹, (n.property (t.val : K)).mp t.val.property⟩, fun X hX ↦ by
+      have hX' : TauCeti.Lie.Ad (I := 𝓡 d) (t.val : K) (TauCeti.Lie.Ad (I := 𝓡 d) (n : K)⁻¹ X) =
           TauCeti.Lie.Ad (I := 𝓡 d) (n : K)⁻¹ X := by
         have h1 := congrArg (TauCeti.Lie.Ad (I := 𝓡 d) (n : K)⁻¹) hX
-        rwa [← LieEquiv.trans_apply, ← TauCeti.Lie.Ad_mul, ← mul_assoc, inv_mul_cancel_left,
-          TauCeti.Lie.Ad_mul, LieEquiv.trans_apply] at h1
-      have hmem := TauCeti.Lie.Ad_mem_lieSubalgebraOfSubgroup (I := 𝓡 d) n.2 (t.2 _ hX')
-      rwa [← LieEquiv.trans_apply, ← TauCeti.Lie.Ad_mul, mul_inv_cancel,
-        TauCeti.Lie.Ad_one] at hmem⟩
+        rwa [← mul_apply_eq_comp, ← map_mul, ← mul_assoc, inv_mul_cancel_left,
+          map_mul, mul_apply_eq_comp] at h1
+      have hmem :=
+        TauCeti.Lie.Ad_mem_lieSubalgebraOfSubgroup (I := 𝓡 d) n.property (t.property _ hX')
+      rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one] at hmem; simpa using hmem⟩
   let act : W → E → E := fun w p ↦
     Quotient.liftOn' w (fun n ↦ (actQ n p.1, actT n p.2)) fun n₁ n₂ hrel ↦ by
       have hs : (n₁ : K)⁻¹ * (n₂ : K) ∈ T := by
@@ -738,23 +734,22 @@ private theorem isCoveringMap_conjQuotMapReg (T : Subgroup K) [IsMulCommutative 
         rw [← hg]; apply QuotientGroup.eq.mpr
         rw [show (g * (n₁ : K)⁻¹)⁻¹ * (g * (n₂ : K)⁻¹) =
           (n₂ : K) * ((n₁ : K)⁻¹ * (n₂ : K))⁻¹ * (n₂ : K)⁻¹ by group]
-        exact (n₂.2 _).mp (T.inv_mem hs)
+        exact (n₂.property _).mp (T.inv_mem hs)
       · apply Subtype.ext; apply Subtype.ext
-        have hcomm : ((n₁ : K)⁻¹ * (n₂ : K)) * (p.2.1 : K) =
-            (p.2.1 : K) * ((n₁ : K)⁻¹ * (n₂ : K)) :=
-          congrArg Subtype.val (mul_comm' (⟨_, hs⟩ : T) p.2.1)
-        calc (n₁ : K) * (p.2.1 : K) * (n₁ : K)⁻¹
-            = (n₁ : K) * (((n₁ : K)⁻¹ * (n₂ : K)) * (p.2.1 : K) *
+        have hcomm : ((n₁ : K)⁻¹ * (n₂ : K)) * (p.2.val : K) =
+            (p.2.val : K) * ((n₁ : K)⁻¹ * (n₂ : K)) :=
+          congrArg Subtype.val (mul_comm' (⟨_, hs⟩ : T) p.2.val)
+        calc (n₁ : K) * (p.2.val : K) * (n₁ : K)⁻¹
+            = (n₁ : K) * (((n₁ : K)⁻¹ * (n₂ : K)) * (p.2.val : K) *
                 ((n₁ : K)⁻¹ * (n₂ : K))⁻¹) * (n₁ : K)⁻¹ := by rw [hcomm]; group
-          _ = (n₂ : K) * (p.2.1 : K) * (n₂ : K)⁻¹ := by group
+          _ = (n₂ : K) * (p.2.val : K) * (n₂ : K)⁻¹ := by group
   let _ : MulAction W E :=
     { smul := act
       one_smul := fun ⟨u, t⟩ ↦ by
         obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective u
         ext1
         · change QuotientGroup.mk (g * (1 : K)⁻¹) = QuotientGroup.mk g; simp
-        · apply Subtype.ext; apply Subtype.ext
-          change (1 : K) * (t.1 : K) * (1 : K)⁻¹ = (t.1 : K); simp
+        · exact Subtype.ext (Subtype.ext (by change (1 : K) * (t.val : K) * (1 : K)⁻¹ = _; simp))
       mul_smul := fun w₁ w₂ ⟨u, t⟩ ↦ by
         obtain ⟨n₁, rfl⟩ := T.normalizerQuotientMk_surjective w₁
         obtain ⟨n₂, rfl⟩ := T.normalizerQuotientMk_surjective w₂
@@ -763,25 +758,24 @@ private theorem isCoveringMap_conjQuotMapReg (T : Subgroup K) [IsMulCommutative 
         · change QuotientGroup.mk (g * ((n₁ : K) * (n₂ : K))⁻¹) =
             QuotientGroup.mk (g * (n₂ : K)⁻¹ * (n₁ : K)⁻¹)
           rw [mul_inv_rev, mul_assoc]
-        · apply Subtype.ext; apply Subtype.ext
-          change ((n₁ : K) * (n₂ : K)) * (t.1 : K) * ((n₁ : K) * (n₂ : K))⁻¹ =
-            (n₁ : K) * ((n₂ : K) * (t.1 : K) * (n₂ : K)⁻¹) * (n₁ : K)⁻¹
-          group }
+        · exact Subtype.ext (Subtype.ext (by
+            change ((n₁ : K) * (n₂ : K)) * (t.val : K) * ((n₁ : K) * (n₂ : K))⁻¹ =
+              (n₁ : K) * ((n₂ : K) * (t.val : K) * (n₂ : K)⁻¹) * (n₁ : K)⁻¹; group)) }
   have hcont_smul : ContinuousConstSMul W E := ⟨fun w ↦ by
     obtain ⟨n, rfl⟩ := T.normalizerQuotientMk_surjective w
     refine Continuous.prodMk (Continuous.comp (g := actQ n) ?_ continuous_fst)
       (Continuous.subtype_mk (Continuous.subtype_mk ((continuous_const.mul
-        (continuous_subtype_val.comp (continuous_subtype_val.comp continuous_snd))).mul
+        (continuous_subtypeVal.comp (continuous_subtypeVal.comp continuous_snd))).mul
         continuous_const) _) _)
     rw [(QuotientGroup.isOpenQuotientMap_mk (N := T)).isQuotientMap.continuous_iff]
     exact QuotientGroup.continuous_mk.comp (continuous_id.mul continuous_const)⟩
   have hquot : IsQuotientMap (conjQuotMapReg (d := d) T) := by
     have hcont : Continuous (conjQuotMapReg (d := d) T) := Continuous.subtype_mk
       ((continuous_conjQuotMap (K := K) T).comp (continuous_fst.prodMk
-        (continuous_subtype_val.comp continuous_snd))) _
+        (continuous_subtypeVal.comp continuous_snd))) _
     have hopen : IsOpenMap (conjQuotMapReg (d := d) T) := fun U hU ↦ by
       rw [isOpen_induced_iff]
-      refine ⟨(fun p : E ↦ conjQuotMap (K := K) T (p.1, p.2.1)) '' U,
+      refine ⟨(fun p : E ↦ conjQuotMap (K := K) T (p.1, p.2.val)) '' U,
         isOpenMap_conjQuotMap_regular (d := d) T hT.isTorus.isClosed U hU, ?_⟩
       ext ⟨k, hk⟩
       exact ⟨fun ⟨p, hpU, hpk⟩ ↦ ⟨p, hpU, Subtype.ext hpk⟩,
@@ -796,13 +790,13 @@ private theorem isCoveringMap_conjQuotMapReg (T : Subgroup K) [IsMulCommutative 
     obtain ⟨X, hX, rfl⟩ := hx'
     rw [TauCeti.Lie.conj_lieExp (I := 𝓡 d) a X]
     refine TauCeti.Lie.lieExp_mem_of_mem_lieSubalgebraOfSubgroup hT.isTorus.isClosed (ht₁ _ ?_)
-    have hfix2 := TauCeti.Lie.Ad_apply_eq_self_of_mem_lieSubalgebraOfSubgroup t₂.2 hX
+    have hfix2 := TauCeti.Lie.Ad_apply_eq_self_of_mem_lieSubalgebraOfSubgroup t₂.property hX
     calc TauCeti.Lie.Ad (I := 𝓡 d) (t₁ : K) (TauCeti.Lie.Ad (I := 𝓡 d) a X)
         = TauCeti.Lie.Ad (I := 𝓡 d) (a * (t₂ : K) * a⁻¹ * a) X := by
-            rw [← ha, ← LieEquiv.trans_apply, ← TauCeti.Lie.Ad_mul]
+            rw [← ha, ← mul_apply_eq_comp, ← map_mul]
       _ = TauCeti.Lie.Ad (I := 𝓡 d) (a * (t₂ : K)) X := by simp [mul_assoc]
       _ = TauCeti.Lie.Ad (I := 𝓡 d) a (TauCeti.Lie.Ad (I := 𝓡 d) (t₂ : K) X) := by
-            rw [TauCeti.Lie.Ad_mul, LieEquiv.trans_apply]
+            rw [map_mul, mul_apply_eq_comp]
       _ = TauCeti.Lie.Ad (I := 𝓡 d) a X := by rw [hfix2]
   have horbit : ∀ {e₁ e₂ : E},
       conjQuotMapReg (d := d) T e₁ = conjQuotMapReg (d := d) T e₂ ↔
@@ -830,7 +824,7 @@ private theorem isCoveringMap_conjQuotMapReg (T : Subgroup K) [IsMulCommutative 
       have hrel : g₁⁻¹ * (g₂ * (n : K)⁻¹) ∈ T :=
         QuotientGroup.eq.mp (congrArg Prod.fst hw).symm
       have h2 : (t₁ : K) = (n : K) * (t₂ : K) * (n : K)⁻¹ :=
-        (congrArg (fun e : E ↦ (e.2.1 : K)) hw).symm
+        (congrArg (fun e : E ↦ (e.2.val : K)) hw).symm
       have hcomm : (g₁⁻¹ * (g₂ * (n : K)⁻¹)) * (t₁ : K) =
           (t₁ : K) * (g₁⁻¹ * (g₂ * (n : K)⁻¹)) :=
         congrArg Subtype.val (mul_comm' (⟨_, hrel⟩ : T) t₁)
@@ -910,11 +904,11 @@ private theorem exists_singular_cover_subgroups (T : Subgroup K) [IsMulCommutati
     { toFun := fun t ↦ e.symm.toLinearMap ∘ₗ
         (TauCeti.Lie.Ad (I := 𝓡 d) (t : K)).toLinearEquiv.toLinearMap ∘ₗ e.toLinearMap
       map_one' := LinearMap.ext fun _ ↦ by simp [e, withBilinEquiv]
-      map_mul' := fun _ _ ↦ LinearMap.ext fun _ ↦ by simp [e, withBilinEquiv, TauCeti.Lie.Ad_mul] }
+      map_mul' := fun _ _ ↦ LinearMap.ext fun _ ↦ by simp [e, withBilinEquiv] }
   have hρ_cont : ∀ v : WithBilin B, Continuous fun t : T ↦ ρ t v := fun v ↦
     e.symm.toLinearMap.continuous_of_finiteDimensional.comp
       ((TauCeti.Lie.contMDiff_Ad_apply (I := 𝓡 d) (G := K)).continuous.comp
-        (continuous_subtype_val.prodMk continuous_const))
+        (continuous_subtypeVal.prodMk continuous_const))
   have hρ_orth : ∀ (t : T) (x y : WithBilin B), ⟪ρ t x, ρ t y⟫ = ⟪x, y⟫ := fun t x y ↦ by
     change B (TauCeti.Lie.Ad (I := 𝓡 d) (t : K) (e x))
         (TauCeti.Lie.Ad (I := 𝓡 d) (t : K) (e y)) = B (e x) (e y)
@@ -923,7 +917,7 @@ private theorem exists_singular_cover_subgroups (T : Subgroup K) [IsMulCommutati
   have h𝔮'_inv : ∀ (t : T), ∀ w ∈ 𝔮', ρ t w ∈ 𝔮' := fun t w hw ↦
     (Submodule.mem_orthogonal _ _).mpr fun u hu ↦ by
       have hfix : ρ t⁻¹ u = u := e.injective
-        (TauCeti.Lie.Ad_apply_eq_self_of_mem_lieSubalgebraOfSubgroup (T.inv_mem t.2) hu)
+        (TauCeti.Lie.Ad_apply_eq_self_of_mem_lieSubalgebraOfSubgroup (T.inv_mem t.property) hu)
       rw [← hρ_orth t⁻¹ u (ρ t w), hfix]
       have hcancel : ρ t⁻¹ (ρ t w) = w := by
         rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one]; rfl
@@ -941,9 +935,9 @@ private theorem exists_singular_cover_subgroups (T : Subgroup K) [IsMulCommutati
     exact inner_self_eq_zero.mp (hv v hv_cent)
   let ρq : T →* 𝔮' →ₗ[ℝ] 𝔮' :=
     { toFun := fun t ↦
-        { toFun := fun w ↦ ⟨ρ t w.1, h𝔮'_inv t w.1 w.2⟩
-          map_add' := fun a b ↦ Subtype.ext (map_add (ρ t) a.1 b.1)
-          map_smul' := fun r a ↦ Subtype.ext (map_smul (ρ t) r a.1) }
+        { toFun := fun w ↦ ⟨ρ t w.val, h𝔮'_inv t w.val w.property⟩
+          map_add' := fun a b ↦ Subtype.ext (map_add (ρ t) a.val b.val)
+          map_smul' := fun r a ↦ Subtype.ext (map_smul (ρ t) r a.val) }
       map_one' := LinearMap.ext fun _ ↦ Subtype.ext (by simp)
       map_mul' := fun _ _ ↦ LinearMap.ext fun _ ↦ Subtype.ext (by simp) }
   obtain ⟨t₀, ht₀_mem, ht₀_eq⟩ := hT.isTorus.exists_closedZpowers_eq (I := 𝓡 d)
@@ -961,9 +955,9 @@ private theorem exists_singular_cover_subgroups (T : Subgroup K) [IsMulCommutati
     rw [himg]; have hx' : x ∈ TauCeti.closedZpowers t₀ := by rw [ht₀_eq]; exact hx
     rwa [TauCeti.closedZpowers_def] at hx'
   obtain ⟨m, Pq, _, hPq_dim, hPq_inv, hPq_orth⟩ :=
-    exists_two_dim_invariant_planes ρq (fun w ↦ (hρ_cont w.1).subtype_mk _)
-      (fun t x y ↦ hρ_orth t x.1 y.1) t₀' ht₀'
-      (fun w hw ↦ Subtype.ext (hnofix_𝔮' w.1 w.2 fun t ↦ congrArg Subtype.val (hw t)))
+    exists_two_dim_invariant_planes ρq (fun w ↦ (hρ_cont w.val).subtype_mk _)
+      (fun t x y ↦ hρ_orth t x.val y.val) t₀' ht₀'
+      (fun w hw ↦ Subtype.ext (hnofix_𝔮' w.val w.property fun t ↦ congrArg Subtype.val (hw t)))
       (finrank ℝ (⊤ : Submodule ℝ 𝔮')) ⊤ rfl (fun _ _ _ ↦ trivial)
   let P : Fin m → Submodule ℝ (WithBilin B) := fun j ↦ (Pq j).map 𝔮'.subtype
   let V : Fin m → Submodule ℝ (LeftInvariantDerivation (𝓡 d) K) := fun j ↦ (P j).map e.toLinearMap
@@ -977,17 +971,16 @@ private theorem exists_singular_cover_subgroups (T : Subgroup K) [IsMulCommutati
   let H : Fin m → Subgroup K := fun j ↦
     { carrier := { k : K | k ∈ T ∧ ∀ X ∈ V j, TauCeti.Lie.Ad (I := 𝓡 d) k X = X }
       mul_mem' := fun ⟨haT, ha⟩ ⟨hbT, hb⟩ ↦ ⟨T.mul_mem haT hbT, fun X hX ↦ by
-        rw [TauCeti.Lie.Ad_mul, LieEquiv.trans_apply, hb X hX, ha X hX]⟩
+        rw [map_mul, mul_apply_eq_comp, hb X hX, ha X hX]⟩
       one_mem' := ⟨T.one_mem, fun _ _ ↦ by simp⟩
       inv_mem' := fun {a} ⟨haT, ha⟩ ↦ ⟨T.inv_mem haT, fun X hX ↦ by
         have h1 := congrArg (TauCeti.Lie.Ad (I := 𝓡 d) a⁻¹) (ha X hX)
-        rw [← LieEquiv.trans_apply, ← TauCeti.Lie.Ad_mul, inv_mul_cancel,
-          TauCeti.Lie.Ad_one] at h1
-        exact h1.symm⟩ }
+        rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one] at h1
+        simpa using h1.symm⟩ }
   let Z : Fin m → Subgroup K := fun j ↦ Subgroup.centralizer (H j : Set K)
   have hH_closed : ∀ j, IsClosed (H j : Set K) := fun j ↦ by
     have heq : (H j : Set K) =
-        (T : Set K) ∩ ⋂ X : V j, { k : K | TauCeti.Lie.Ad (I := 𝓡 d) k X.1 = X.1 } := by
+        (T : Set K) ∩ ⋂ X : V j, { k : K | TauCeti.Lie.Ad (I := 𝓡 d) k X.val = X.val } := by
       ext k; simp [H]
     rw [heq]
     refine hT.isTorus.isClosed.inter (isClosed_iInter fun X ↦ isClosed_eq ?_ continuous_const)
@@ -1015,10 +1008,10 @@ private theorem exists_singular_cover_subgroups (T : Subgroup K) [IsMulCommutati
         exact TauCeti.Lie.lieExp_mem_of_mem_lieSubalgebraOfSubgroup (hH_closed j) hXH
       have : Nontrivial (V j) := Module.finrank_pos_iff (R := ℝ).mp (by rw [hV_dim j]; omega)
       obtain ⟨v, hv⟩ := exists_ne (0 : V j)
-      obtain ⟨w, hwP, hwv⟩ := Submodule.mem_map.mp v.2
+      obtain ⟨w, hwP, hwv⟩ := Submodule.mem_map.mp v.property
       have hw0 : w = 0 := hnofix_𝔮' w (hP_le j hwP) fun t ↦ e.injective (by
         change TauCeti.Lie.Ad (I := 𝓡 d) (t : K) (e.toLinearMap w) = e.toLinearMap w
-        rw [hwv]; exact (hT_le_H t.2).2 v.1 v.2)
+        rw [hwv]; exact (hT_le_H t.property).2 v.val v.property)
       exact hv (Subtype.ext (by rw [← hwv, hw0, map_zero]; rfl))
     have hLieT_le_LieZ :
         𝔱 ≤ (TauCeti.Lie.lieSubalgebraOfSubgroup (I := 𝓡 d) (Z j)).toSubmodule :=
@@ -1073,33 +1066,33 @@ private theorem exists_singular_cover_subgroups (T : Subgroup K) [IsMulCommutati
       exact sub_eq_sub_iff_add_eq_add.mpr (by abel_nf at h1 ⊢; exact h1.symm)
     have hrhs : w - ρq ⟨t, htT⟩ w ∈ (Pq j)ᗮ :=
       (Pq j)ᗮ.sub_mem hw_perp ((Submodule.mem_orthogonal _ _).mpr fun a ha ↦ by
-        have h1 : ⟪(ρq ⟨t, htT⟩⁻¹ a).1, w.1⟫ = 0 :=
+        have h1 : ⟪(ρq ⟨t, htT⟩⁻¹ a).val, w.val⟫ = 0 :=
           hw_perp (ρq ⟨t, htT⟩⁻¹ a) (hPq_inv j ⟨t, htT⟩⁻¹ a ha)
-        rw [← hρ_orth ⟨t, htT⟩ (ρq ⟨t, htT⟩⁻¹ a).1 w.1] at h1
-        have hcancel : ρ ⟨t, htT⟩ (ρq ⟨t, htT⟩⁻¹ a).1 = a.1 := by
-          change ρ ⟨t, htT⟩ (ρ ⟨t, htT⟩⁻¹ a.1) = a.1
+        rw [← hρ_orth ⟨t, htT⟩ (ρq ⟨t, htT⟩⁻¹ a).val w.val] at h1
+        have hcancel : ρ ⟨t, htT⟩ (ρq ⟨t, htT⟩⁻¹ a).val = a.val := by
+          change ρ ⟨t, htT⟩ (ρ ⟨t, htT⟩⁻¹ a.val) = a.val
           rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one]; rfl
         rw [hcancel] at h1; exact h1)
     exact sub_eq_zero.mp (inner_self_eq_zero.mp
       ((hdiff ▸ hrhs) _ ((Pq j).sub_mem (hPq_inv j ⟨t, htT⟩ u hu_mem) hu_mem)))
   let ρj : T →* Pq j →ₗ[ℝ] Pq j :=
     { toFun := fun s ↦
-        { toFun := fun a ↦ ⟨ρq s a.1, hPq_inv j s a.1 a.2⟩
-          map_add' := fun a b ↦ Subtype.ext (map_add (ρq s) a.1 b.1)
-          map_smul' := fun r a ↦ Subtype.ext (map_smul (ρq s) r a.1) }
+        { toFun := fun a ↦ ⟨ρq s a.val, hPq_inv j s a.val a.property⟩
+          map_add' := fun a b ↦ Subtype.ext (map_add (ρq s) a.val b.val)
+          map_smul' := fun r a ↦ Subtype.ext (map_smul (ρq s) r a.val) }
       map_one' := LinearMap.ext fun _ ↦ Subtype.ext (by simp)
       map_mul' := fun _ _ ↦ LinearMap.ext fun _ ↦ Subtype.ext (by simp) }
   have hid : ρj ⟨t, htT⟩ = LinearMap.id :=
     eq_id_of_finrank_two_of_det_one_of_fixed (hPq_dim j) (ρj ⟨t, htT⟩)
-      (fun a b ↦ hρ_orth ⟨t, htT⟩ a.1.1 b.1.1)
+      (fun a b ↦ hρ_orth ⟨t, htT⟩ a.val.val b.val.val)
       (isOrthogonal_det_eq_one_of_connected ρj
-        (fun a ↦ ((hρ_cont a.1.1).subtype_mk _).subtype_mk _)
-        (fun s a b ↦ hρ_orth s a.1.1 b.1.1) ⟨t, htT⟩)
+        (fun a ↦ ((hρ_cont a.val.val).subtype_mk _).subtype_mk _)
+        (fun s a b ↦ hρ_orth s a.val.val b.val.val) ⟨t, htT⟩)
       (v₁ := ⟨u, hu_mem⟩) (fun h ↦ hu_ne (congrArg Subtype.val h)) (Subtype.ext hu_fix)
   refine Set.mem_iUnion.mpr ⟨j, ⟨g, t, ⟨htT, fun Y hY ↦ ?_⟩, rfl⟩⟩
   obtain ⟨w', hw'P, rfl⟩ := Submodule.mem_map.mp hY
   obtain ⟨a, haPq, rfl⟩ := Submodule.mem_map.mp hw'P
-  simpa [ρj, ρq, ρ] using congrArg (fun b : Pq j ↦ e b.1.1) (DFunLike.congr_fun hid ⟨a, haPq⟩)
+  simpa [ρj, ρq, ρ] using congrArg (fun b : Pq j ↦ e b.val.val) (DFunLike.congr_fun hid ⟨a, haPq⟩)
 
 private theorem exists_leftMul_mem_regularGroupSet (T : Subgroup K) [IsMulCommutative T]
     (hT : TauCeti.Lie.IsMaximalTorus T) {g : (Fin 2 → ℝ) → K}
@@ -1125,7 +1118,7 @@ private theorem exists_leftMul_mem_regularGroupSet (T : Subgroup K) [IsMulCommut
       Quotient.liftOn' p.1 (fun y : K ↦ y * (p.2 : K) * y⁻¹) fun y₁ y₂ hrel ↦ by
         have hmem : y₁⁻¹ * y₂ ∈ Z j := QuotientGroup.leftRel_apply.mp hrel
         rw [hZ_eq j] at hmem
-        have hcomm := Subgroup.mem_centralizer_iff.mp hmem (p.2 : K) p.2.2
+        have hcomm := Subgroup.mem_centralizer_iff.mp hmem (p.2 : K) p.2.property
         calc y₁ * (p.2 : K) * y₁⁻¹
             = y₁ * ((y₁⁻¹ * y₂) * (p.2 : K) * (y₁⁻¹ * y₂)⁻¹) * y₁⁻¹ := by rw [← hcomm]; group
           _ = y₂ * (p.2 : K) * y₂⁻¹ := by group
@@ -1189,15 +1182,13 @@ private local instance : BoundarylessManifold (𝓡 d) K := ContMDiffMul.boundar
 `[2/3, 1]`. -/
 private noncomputable def collarRamp : C(unitInterval, unitInterval) :=
   ⟨fun t ↦ Set.projIcc (0 : ℝ) 1 zero_le_one (3 * (t : ℝ) - 1),
-    continuous_projIcc.comp ((continuous_const.mul continuous_subtype_val).sub continuous_const)⟩
+    continuous_projIcc.comp ((continuous_const.mul continuous_subtypeVal).sub continuous_const)⟩
 
 private theorem collarRamp_eq_zero_of_le {t : unitInterval} (ht : (t : ℝ) ≤ 1 / 3) :
-    collarRamp t = 0 :=
-  Set.projIcc_of_le_left zero_le_one (by linarith)
+    collarRamp t = 0 := Set.projIcc_of_le_left zero_le_one (by linarith)
 
 private theorem collarRamp_eq_one_of_ge {t : unitInterval} (ht : (2 / 3 : ℝ) ≤ (t : ℝ)) :
-    collarRamp t = 1 :=
-  Set.projIcc_of_right_le zero_le_one (by linarith)
+    collarRamp t = 1 := Set.projIcc_of_right_le zero_le_one (by linarith)
 
 omit [IsTopologicalGroup K] [ConnectedSpace K] in
 private theorem exists_smooth_homotopic_genLoop (p : Ω^ (Fin 2) K (1 : K)) :
@@ -1207,7 +1198,7 @@ private theorem exists_smooth_homotopic_genLoop (p : Ω^ (Fin 2) K (1 : K)) :
       GenLoop.Homotopic p q := by
   let p₁ : Ω^ (Fin 2) K (1 : K) :=
     ⟨⟨fun z ↦ p fun i ↦ collarRamp (z i),
-        p.1.continuous.comp
+        p.val.continuous.comp
           (continuous_pi fun i ↦ collarRamp.continuous.comp (continuous_apply i))⟩,
       fun z ⟨i, hi⟩ ↦ GenLoop.boundary p _ ⟨i, by
         rcases hi with h0 | h1
@@ -1220,7 +1211,7 @@ private theorem exists_smooth_homotopic_genLoop (p : Ω^ (Fin 2) K (1 : K)) :
   let clamp : C(Fin 2 → ℝ, Fin 2 → unitInterval) :=
     ⟨fun x i ↦ Set.projIcc (0 : ℝ) 1 zero_le_one (x i),
       continuous_pi fun i ↦ continuous_projIcc.comp (continuous_apply i)⟩
-  let f : C(Fin 2 → ℝ, K) := p₁.1.comp clamp
+  let f : C(Fin 2 → ℝ, K) := p₁.val.comp clamp
   let S : Set (Fin 2 → ℝ) := { x : Fin 2 → ℝ | ∃ i : Fin 2, x i ≤ 0 ∨ 1 ≤ x i }
   let U : Set (Fin 2 → ℝ) := { x : Fin 2 → ℝ | ∃ i : Fin 2, x i < 1 / 3 ∨ 2 / 3 < x i }
   have hS_closed : IsClosed S := by
@@ -1250,9 +1241,9 @@ private theorem exists_smooth_homotopic_genLoop (p : Ω^ (Fin 2) K (1 : K)) :
     f.exists_contMDiff_homotopicRel (I := 𝓘(ℝ, Fin 2 → ℝ)) (J := 𝓡 d) ⊤ hS_closed
       (hU_open.mem_nhdsSet.mpr hSU) (contMDiffOn_const.congr hf_on_U)
   let ι : C(Fin 2 → unitInterval, Fin 2 → ℝ) :=
-    ⟨fun z i ↦ (z i : ℝ), continuous_pi fun i ↦ continuous_subtype_val.comp (continuous_apply i)⟩
+    ⟨fun z i ↦ (z i : ℝ), continuous_pi fun i ↦ continuous_subtypeVal.comp (continuous_apply i)⟩
   have hclamp_ι : ∀ z : Fin 2 → unitInterval, clamp (ι z) = z := fun z ↦
-    funext fun i ↦ Set.projIcc_of_mem zero_le_one (z i).2
+    funext fun i ↦ Set.projIcc_of_mem zero_le_one (z i).property
   have hι_bd : ∀ z ∈ Cube.boundary (Fin 2), ι z ∈ S := fun z ⟨i, hi⟩ ↦
     hi.elim (fun h0 ↦ ⟨i, Or.inl (by simp [ι, h0])⟩) (fun h1 ↦ ⟨i, Or.inr (by simp [ι, h1])⟩)
   let q : Ω^ (Fin 2) K (1 : K) :=
@@ -1331,24 +1322,24 @@ private theorem subsingleton_secondHomotopyGroup_compact_aux {d : ℕ} {K : Type
     ⟨fun z ↦ ⟨k * g fun i ↦ (z i : ℝ), hk_reg _⟩,
       Continuous.subtype_mk
         (continuous_const.mul (g.continuous.comp (continuous_pi fun i ↦
-          continuous_subtype_val.comp (continuous_apply i)))) _⟩
+          continuous_subtypeVal.comp (continuous_apply i)))) _⟩
   let z₀ : Fin 2 → unitInterval := fun _ ↦ 0
   have hz₀_bd : z₀ ∈ Cube.boundary (Fin 2) := ⟨0, Or.inl rfl⟩
   have hh_z₀ : (h z₀ : K) = k := by
     change k * g (fun i ↦ (z₀ i : ℝ)) = k
     rw [← hq_eq z₀, GenLoop.boundary q z₀ hz₀_bd, mul_one]
-  have hk_in : k ∈ regularGroupSet (d := d) T := by simpa [hh_z₀] using (h z₀).2
+  have hk_in : k ∈ regularGroupSet (d := d) T := by simpa [hh_z₀] using (h z₀).property
   obtain ⟨⟨u₀, t₀⟩, ⟨-, ht₀⟩, huv₀_val⟩ := id hk_in
   let v₀ : regularTorusSet (d := d) T := ⟨t₀, ht₀⟩
   have huv₀ : conjQuotMapReg (d := d) T (u₀, v₀) = ⟨k, hk_in⟩ := Subtype.ext huv₀_val
   let eI : (Fin 2 → unitInterval) ≃ₜ Set.pi Set.univ (fun _ : Fin 2 ↦ Set.Icc (0 : ℝ) 1) :=
-    { toFun := fun z ↦ ⟨fun i ↦ (z i : ℝ), fun i _ ↦ (z i).2⟩
-      invFun := fun z i ↦ ⟨z.1 i, z.2 i trivial⟩
+    { toFun := fun z ↦ ⟨fun i ↦ (z i : ℝ), fun i _ ↦ (z i).property⟩
+      invFun := fun z i ↦ ⟨z.val i, z.property i trivial⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       continuous_toFun := Continuous.subtype_mk
-        (continuous_pi fun i ↦ continuous_subtype_val.comp (continuous_apply i)) _
+        (continuous_pi fun i ↦ continuous_subtypeVal.comp (continuous_apply i)) _
       continuous_invFun := continuous_pi fun i ↦
-        Continuous.subtype_mk ((continuous_apply i).comp continuous_subtype_val) _ }
+        Continuous.subtype_mk ((continuous_apply i).comp continuous_subtypeVal) _ }
   have hconv : Convex ℝ (Set.pi Set.univ (fun _ : Fin 2 ↦ Set.Icc (0 : ℝ) 1)) :=
     convex_pi fun _ _ ↦ convex_Icc (0 : ℝ) 1
   have : ContractibleSpace (Set.pi Set.univ (fun _ : Fin 2 ↦ Set.Icc (0 : ℝ) 1)) :=
@@ -1362,7 +1353,7 @@ private theorem subsingleton_secondHomotopyGroup_compact_aux {d : ℕ} {K : Type
     hcov.existsUnique_continuousMap_lifts h z₀ (u₀, v₀) (huv₀.trans (Subtype.ext hh_z₀.symm))
   let u : C(Fin 2 → unitInterval, K ⧸ T) := ContinuousMap.fst.comp lift
   let v : C(Fin 2 → unitInterval, T) :=
-    ⟨fun z ↦ (lift z).2.1, continuous_subtype_val.comp (continuous_snd.comp lift.continuous)⟩
+    ⟨fun z ↦ (lift z).2.val, continuous_subtypeVal.comp (continuous_snd.comp lift.continuous)⟩
   have hcomp_val : ∀ z : Fin 2 → unitInterval, conjQuotMap (K := K) T (u z, v z) = k * q z :=
     fun z ↦ by
       have h1 := congrArg Subtype.val (congrFun hlift_comp z)
@@ -1371,36 +1362,36 @@ private theorem subsingleton_secondHomotopyGroup_compact_aux {d : ℕ} {K : Type
     have : DiscreteTopology (conjQuotMapReg (d := d) T ⁻¹' {⟨k, hk_in⟩}) :=
       (hcov ⟨k, hk_in⟩).discreteTopology_fiber
     let lift_bd : Cube.boundary (Fin 2) → (conjQuotMapReg (d := d) T ⁻¹' {⟨k, hk_in⟩}) :=
-      fun z ↦ ⟨lift z.1, Subtype.ext (by
-        change conjQuotMap (K := K) T (u z.1, v z.1) = k
-        rw [hcomp_val z.1, GenLoop.boundary q z.1 z.2, mul_one])⟩
+      fun z ↦ ⟨lift z.val, Subtype.ext (by
+        change conjQuotMap (K := K) T (u z.val, v z.val) = k
+        rw [hcomp_val z.val, GenLoop.boundary q z.val z.property, mul_one])⟩
     have : PreconnectedSpace (Cube.boundary (Fin 2)) :=
       isPreconnected_iff_preconnectedSpace.mp isConnected_cube_boundary_fin_two.isPreconnected
     have hlc : IsLocallyConstant lift_bd :=
       (IsLocallyConstant.iff_continuous lift_bd).mpr
-        (Continuous.subtype_mk (lift.continuous.comp continuous_subtype_val) _)
+        (Continuous.subtype_mk (lift.continuous.comp continuous_subtypeVal) _)
     intro z hz
     exact (congrArg Subtype.val
       (hlc.apply_eq_of_isPreconnected isPreconnected_univ
         (mem_univ (⟨z, hz⟩ : Cube.boundary (Fin 2))) (mem_univ ⟨z₀, hz₀_bd⟩))).trans hlift_z₀
   have hu_bd : ∀ z ∈ Cube.boundary (Fin 2), u z = u₀ := fun z hz ↦
     congrArg Prod.fst (hbd_const z hz)
-  let vLoop : Ω^ (Fin 2) T v₀.1 :=
-    ⟨v, fun z hz ↦ by change (lift z).2.1 = v₀.1; rw [hbd_const z hz]⟩
-  have hT_sub : Subsingleton (π_ 2 T v₀.1) :=
-    subsingleton_secondHomotopyGroup_of_torus (d := d) T hT.isTorus v₀.1
-  obtain ⟨Hv⟩ := Quotient.exact (hT_sub.elim (⟦vLoop⟧ : π_ 2 T v₀.1) ⟦GenLoop.const⟧)
+  let vLoop : Ω^ (Fin 2) T v₀.val :=
+    ⟨v, fun z hz ↦ by change (lift z).2.val = v₀.val; rw [hbd_const z hz]⟩
+  have hT_sub : Subsingleton (π_ 2 T v₀.val) :=
+    subsingleton_secondHomotopyGroup_of_torus (d := d) T hT.isTorus v₀.val
+  obtain ⟨Hv⟩ := Quotient.exact (hT_sub.elim (⟦vLoop⟧ : π_ 2 T v₀.val) ⟦GenLoop.const⟧)
   have hT_path : PathConnectedSpace T := by
     obtain ⟨eT⟩ := hT.isTorus.nonempty_continuousMulEquiv_pi_circle (I := 𝓡 d)
     exact eT.symm.surjective.pathConnectedSpace eT.symm.continuous
-  let α : Path v₀.1 (1 : T) := PathConnectedSpace.somePath v₀.1 1
-  have hΦ0 : conjQuotMap (K := K) T (u₀, v₀.1) = k := congrArg Subtype.val huv₀
+  let α : Path v₀.val (1 : T) := PathConnectedSpace.somePath v₀.val 1
+  have hΦ0 : conjQuotMap (K := K) T (u₀, v₀.val) = k := congrArg Subtype.val huv₀
   let q₁ : Ω^ (Fin 2) K (1 : K) :=
-    ⟨⟨fun z ↦ k⁻¹ * conjQuotMap (K := K) T (u z, v₀.1),
+    ⟨⟨fun z ↦ k⁻¹ * conjQuotMap (K := K) T (u z, v₀.val),
         continuous_const.mul ((continuous_conjQuotMap (K := K) T).comp
           (u.continuous.prodMk continuous_const))⟩,
       fun z hz ↦ by
-        change k⁻¹ * conjQuotMap (K := K) T (u z, v₀.1) = 1
+        change k⁻¹ * conjQuotMap (K := K) T (u z, v₀.val) = 1
         rw [hu_bd z hz, hΦ0, inv_mul_cancel]⟩
   have hq_q₁ : GenLoop.Homotopic q q₁ :=
     GenLoop.homotopic_of_continuousMap
@@ -1447,12 +1438,16 @@ GTM 98, Chapter V, §7): every compact connected Hausdorff finite-dimensional sm
 group `K` has trivial second homotopy group `π_ 2 K (1 : K)`. Proved unconditionally under
 standard Lean axioms. -/
 theorem subsingleton_secondHomotopyGroup_of_compactSpace (K : Type u) [Group K]
-    [TopologicalSpace K] (hK : _root_.TopologicalGroup.IsFiniteDimRealLieGroup K)
+    [TopologicalSpace K]
+    (hK : T2Space K ∧ ∃ (d : ℕ) (cs : ChartedSpace (EuclideanSpace ℝ (Fin d)) K),
+      let _ := cs; LieGroup (𝓡 d) ∞ K)
     [CompactSpace K] [ConnectedSpace K] :
     Subsingleton (π_ 2 K (1 : K)) := by
-  have _ : IsTopologicalGroup K := hK.isTopologicalGroup
   obtain ⟨hT2, d, cs, hLie⟩ := hK
   let _ : ChartedSpace (EuclideanSpace ℝ (Fin d)) K := cs; have _ : LieGroup (𝓡 d) ∞ K := hLie
+  have _ : IsTopologicalGroup K :=
+    { continuous_mul := (contMDiff_mul (𝓡 d) ∞).continuous
+      continuous_inv := (contMDiff_inv (𝓡 d) ∞).continuous }
   exact subsingleton_secondHomotopyGroup_compact_aux (d := d) (K := K)
 
 /-- **Unconditional Reduction of `π_ 2 G` to a Compact Factor of `G°`**: if `G` is a topological
@@ -1462,11 +1457,16 @@ Proved unconditionally under standard Lean axioms. -/
 theorem subsingleton_secondHomotopyGroup_of_homeomorph_compact_prod_euclidean
     (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
     (K : Type u) [Group K] [TopologicalSpace K]
-    (hK : _root_.TopologicalGroup.IsFiniteDimRealLieGroup K)
+    (hK : T2Space K ∧ ∃ (d : ℕ) (cs : ChartedSpace (EuclideanSpace ℝ (Fin d)) K),
+      let _ := cs; LieGroup (𝓡 d) ∞ K)
     [CompactSpace K] [ConnectedSpace K] (m : ℕ)
     (e : K × EuclideanSpace ℝ (Fin m) ≃ₜ Subgroup.connectedComponentOfOne G) :
     Subsingleton (π_ 2 G (1 : G)) := by
-  have _ : IsTopologicalGroup K := hK.isTopologicalGroup
+  have _ : IsTopologicalGroup K := by
+    obtain ⟨_, d, cs, hLie⟩ := hK
+    let _ := cs; have _ : LieGroup (𝓡 d) ∞ K := hLie
+    exact { continuous_mul := (contMDiff_mul (𝓡 d) ∞).continuous
+            continuous_inv := (contMDiff_inv (𝓡 d) ∞).continuous }
   let p₀ := e.symm 1
   have : Subsingleton (π_ 2 K p₀.1) :=
     (HomotopyGroup.homeomorphEquivOfEq (N := Fin 2) (Homeomorph.mulLeft p₀.1)
@@ -1482,15 +1482,15 @@ theorem subsingleton_secondHomotopyGroup_of_homeomorph_compact_prod_euclidean
   suffices htriv : ∀ x : π_ 2 G (1 : G), x = ⟦GenLoop.const⟧ by rw [htriv a, htriv b]
   rintro ⟨p⟩
   have hp_mem : ∀ z : Fin 2 → unitInterval, p z ∈ Subgroup.connectedComponentOfOne G := fun z ↦
-    (isPreconnected_range p.1.continuous).subset_connectedComponent
+    (isPreconnected_range p.val.continuous).subset_connectedComponent
       ⟨fun _ ↦ 0, GenLoop.boundary p (fun _ ↦ 0) ⟨0, Or.inl rfl⟩⟩ ⟨z, rfl⟩
   let p₀_loop : Ω^ (Fin 2) (Subgroup.connectedComponentOfOne G) 1 :=
-    ⟨⟨fun z ↦ ⟨p z, hp_mem z⟩, p.1.continuous.subtype_mk hp_mem⟩,
+    ⟨⟨fun z ↦ ⟨p z, hp_mem z⟩, p.val.continuous.subtype_mk hp_mem⟩,
       fun z hz ↦ Subtype.ext (GenLoop.boundary p z hz)⟩
   obtain ⟨H⟩ := Quotient.exact (hG0_sub.elim
     (⟦p₀_loop⟧ : π_ 2 (Subgroup.connectedComponentOfOne G) 1) ⟦GenLoop.const⟧)
   exact Quotient.sound (GenLoop.homotopic_of_continuousMap
-    ⟨fun w ↦ (H w : G), continuous_subtype_val.comp H.continuous⟩
+    ⟨fun w ↦ (H w : G), continuous_subtypeVal.comp H.continuous⟩
     (fun z ↦ congrArg Subtype.val (H.apply_zero z))
     (fun z ↦ congrArg Subtype.val (H.apply_one z))
     (fun s z hz ↦ congrArg Subtype.val ((H.eq_fst s hz).trans (GenLoop.boundary p₀_loop z hz))))

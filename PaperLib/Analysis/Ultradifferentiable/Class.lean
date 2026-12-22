@@ -1073,8 +1073,8 @@ theorem isDenjoyCarlemanOn_of_analyticOnNhd (hM : IsWeightSeq M) (hU : IsOpen U)
       _ ≤ max C 1 * (α.degree.factorial : ℝ) * (2 / r) ^ α.degree * M α.degree :=
           le_mul_of_one_le_right (by positivity) (hM.one_le α.degree)
       _ = max C 1 * (2 / r) ^ α.degree * (α.degree.factorial : ℝ) * M α.degree := by ring
-  choose r hr A hA hbd using fun x : K ↦ hloc x.1 x.2
-  obtain ⟨s, hs⟩ := hKc.elim_finite_subcover (fun x : K ↦ ball x.1 (r x)) (fun _ ↦ isOpen_ball)
+  choose r hr A hA hbd using fun x : K ↦ hloc x.val x.property
+  obtain ⟨s, hs⟩ := hKc.elim_finite_subcover (fun x : K ↦ ball x.val (r x)) (fun _ ↦ isOpen_ball)
     (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hr ⟨x, hx⟩)⟩)
   let Amax : ℝ := 1 + ∑ x ∈ s, A x
   let Bmax : ℝ := 1 + ∑ x ∈ s, (2 / r x)

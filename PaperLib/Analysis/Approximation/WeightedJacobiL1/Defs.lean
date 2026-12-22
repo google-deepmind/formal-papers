@@ -94,6 +94,8 @@ $W_r^p(w)$ (`Polynomial.MemWeightedSobolev`, `Polynomial.weightedSobolevNorm`).
 * G. Mastroianni and G. V. Milovanović, *Interpolation Processes: Basic Theory and Applications*,
   Springer, 2008.
 * R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Springer, 1993.
+* Concetta Laurita, *An error estimate for the Gauss-Jacobi-Lobatto quadrature rule*,
+  arXiv:2201.08454 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -376,7 +378,8 @@ theorem memWeightedLp_iff_memLp {w : ℝ → ℝ} {p : ℝ} {f : ℝ → ℝ} :
         ← ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) (by linarith), ← Real.eNorm_eq_ofReal_abs]
   constructor
   · rintro ⟨hm, hint⟩
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hpt hm, hp_real]
+    rw [memLp_iff_eLpNorm_of_ne_zero hp0, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hpt hm,
+      hp_real]
     have hf0 := ((intervalIntegrable_iff_integrableOn_Ioc_of_le
       (by norm_num)).mp hint).hasFiniteIntegral
     rw [hasFiniteIntegral_def] at hf0

@@ -46,9 +46,14 @@ axioms.
   `Combinatorics.forall_classicalOutcome_isSome_iff_isParkingFunction`,
   `Combinatorics.exists_classicalOutcome_eq_some_of_isParkingFunction`,
   `Combinatorics.classicalOutcome_fin3_fin4_fail`.
+
+## References
+
+* Spencer Daugherty, Pamela E. Harris, Ian Klein, Matt McClinton, *Metered Parking Functions*,
+  arXiv:2406.12941 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Combinatorics
 
@@ -62,7 +67,7 @@ variable {n : ℕ}
 `pref : Fin n`, `firstAvailableSpot occ pref` returns `some p` where `p` is the smallest
 unoccupied spot `s ≥ pref` when such a spot exists, and `none` when all spots `s ≥ pref` lie in
 `occ`. -/
-def firstAvailableSpot (occ : Finset (Fin n)) (pref : Fin n) : Option (Fin n) :=
+@[expose] def firstAvailableSpot (occ : Finset (Fin n)) (pref : Fin n) : Option (Fin n) :=
   if h : (Finset.univ.filter fun s : Fin n ↦ pref ≤ s ∧ s ∉ occ).Nonempty then
     some ((Finset.univ.filter fun s : Fin n ↦ pref ≤ s ∧ s ∉ occ).min' h)
   else
@@ -189,7 +194,7 @@ variable {m' m n : ℕ}
 
 /-- Set of spots occupied after the first `t` cars (`0 ≤ t`) have sequentially attempted to park
 under `x : Fin m → Fin n` (stabilizing once `t ≥ m`). -/
-def classicalOccupiedPrefix (x : Fin m → Fin n) : ℕ → Finset (Fin n)
+@[expose] def classicalOccupiedPrefix (x : Fin m → Fin n) : ℕ → Finset (Fin n)
   | 0 => ∅
   | t + 1 =>
     if ht : t < m then
@@ -200,17 +205,17 @@ def classicalOccupiedPrefix (x : Fin m → Fin n) : ℕ → Finset (Fin n)
 
 /-- The finset of spots already occupied by cars `k < i` before car `i` attempts to park under
 `classicalOutcome x`. -/
-def classicalOccupiedBefore (x : Fin m → Fin n) (i : Fin m) : Finset (Fin n) :=
-  classicalOccupiedPrefix x i.1
+@[expose] def classicalOccupiedBefore (x : Fin m → Fin n) (i : Fin m) : Finset (Fin n) :=
+  classicalOccupiedPrefix x i.val
 
 /-- Definitional unfolding of `Combinatorics.classicalOccupiedBefore`. -/
 theorem classicalOccupiedBefore_def (x : Fin m → Fin n) (i : Fin m) :
-    classicalOccupiedBefore x i = classicalOccupiedPrefix x i.1 :=
+    classicalOccupiedBefore x i = classicalOccupiedPrefix x i.val :=
   rfl
 
 /-- Sequential parking outcome of a preference tuple `x : Fin m → Fin n`: each car `i : Fin m`
 probes from its preferred spot `x i` past all spots already occupied by earlier cars `k < i`. -/
-def classicalOutcome (x : Fin m → Fin n) (i : Fin m) : Option (Fin n) :=
+@[expose] def classicalOutcome (x : Fin m → Fin n) (i : Fin m) : Option (Fin n) :=
   firstAvailableSpot (classicalOccupiedBefore x i) (x i)
 
 /-- Definitional unfolding of `Combinatorics.classicalOutcome`. -/
@@ -230,7 +235,7 @@ private lemma mem_option_elim_singleton {α : Type*} {o : Option α} {p : α} :
 private lemma mem_classicalOccupiedPrefix_of_le (x : Fin m → Fin n) {t : ℕ} (ht : t ≤ m)
     {p : Fin n} :
     p ∈ classicalOccupiedPrefix x t ↔
-      ∃ k : Fin m, k.1 < t ∧ classicalOutcome x k = some p := by
+      ∃ k : Fin m, k.val < t ∧ classicalOutcome x k = some p := by
   induction t with
   | zero =>
     simp [classicalOccupiedPrefix]
@@ -252,8 +257,8 @@ at `p`. -/
 @[simp, grind =]
 theorem mem_classicalOccupiedBefore {x : Fin m → Fin n} {i : Fin m} {p : Fin n} :
     p ∈ classicalOccupiedBefore x i ↔
-      ∃ k : Fin m, k.1 < i.1 ∧ classicalOutcome x k = some p :=
-  mem_classicalOccupiedPrefix_of_le x (le_of_lt i.2)
+      ∃ k : Fin m, k.val < i.val ∧ classicalOutcome x k = some p :=
+  mem_classicalOccupiedPrefix_of_le x (le_of_lt i.isLt)
 
 /-- Pointwise characterization of `classicalOutcome x i = some p`: car `i` parks at `p` if and
 only if `x i ≤ p`, `p` was unoccupied before car `i`, and every spot in `[x i, p)` was already
@@ -328,14 +333,14 @@ private lemma card_biUnion_outcome_le (x : Fin m → Fin n) (s : Finset (Fin m))
 
 /-- At most `i.1` spots are occupied before car `i`. -/
 theorem card_classicalOccupiedBefore_le (x : Fin m → Fin n) (i : Fin m) :
-    (classicalOccupiedBefore x i).card ≤ i.1 := by
+    (classicalOccupiedBefore x i).card ≤ i.val := by
   rw [classicalOccupiedBefore_eq_biUnion_Iio]
   exact (card_biUnion_outcome_le x (Finset.Iio i)).trans (Fin.card_Iio i).le
 
 /-- If all cars `k < i` succeed in parking, exactly `i.1` spots are occupied before car `i`. -/
 theorem card_classicalOccupiedBefore_eq_of_isSome {x : Fin m → Fin n} {i : Fin m}
     (h : ∀ k : Fin m, k < i → (classicalOutcome x k).isSome) :
-    (classicalOccupiedBefore x i).card = i.1 := by
+    (classicalOccupiedBefore x i).card = i.val := by
   rw [← Fin.card_Iio i]
   refine (Finset.card_bij
     (fun k hk ↦ (classicalOutcome x k).get (h k (Finset.mem_Iio.mp hk)))
@@ -366,7 +371,7 @@ theorem classicalOccupiedBefore_mono (x : Fin m → Fin n) {i j : Fin m} (hij : 
 theorem classicalOutcome_congr_le {x y : Fin m → Fin n} {i : Fin m}
     (hxy : ∀ k : Fin m, k ≤ i → x k = y k) :
     classicalOutcome x i = classicalOutcome y i := by
-  induction hx_ind : i.1 using Nat.strong_induction_on generalizing i with
+  induction hx_ind : i.val using Nat.strong_induction_on generalizing i with
   | _ d ih =>
     subst hx_ind
     rw [classicalOutcome_eq_firstAvailableSpot, classicalOutcome_eq_firstAvailableSpot,
@@ -375,7 +380,7 @@ theorem classicalOutcome_congr_le {x y : Fin m → Fin n} {i : Fin m}
     ext p
     simp only [mem_classicalOccupiedBefore]
     refine exists_congr fun k ↦ and_congr_right fun hk ↦ ?_
-    rw [ih k.1 hk (fun r hr ↦ hxy r (le_trans hr (le_of_lt hk))) rfl]
+    rw [ih k.val hk (fun r hr ↦ hxy r (le_trans hr (le_of_lt hk))) rfl]
 
 /-- Strict-prefix congruence for `classicalOccupiedBefore`: agreeing on all cars `k < i` preserves
 the set of spots occupied before car `i`. -/
@@ -391,7 +396,7 @@ theorem classicalOccupiedBefore_congr_lt {x y : Fin m → Fin n} {i : Fin m}
 @[simp, grind =]
 theorem classicalOutcome_castLE (hm : m' ≤ m) (x : Fin m → Fin n) (i : Fin m') :
     classicalOutcome (x ∘ Fin.castLE hm) i = classicalOutcome x (Fin.castLE hm i) := by
-  induction hd : i.1 using Nat.strong_induction_on generalizing i with
+  induction hd : i.val using Nat.strong_induction_on generalizing i with
   | _ d ih =>
     subst hd
     rw [classicalOutcome_eq_firstAvailableSpot, classicalOutcome_eq_firstAvailableSpot,
@@ -402,12 +407,12 @@ theorem classicalOutcome_castLE (hm : m' ≤ m) (x : Fin m → Fin n) (i : Fin m
     constructor
     · rintro ⟨k, hk, hkp⟩
       refine ⟨Fin.castLE hm k, hk, ?_⟩
-      rwa [ih k.1 hk k rfl] at hkp
+      rwa [ih k.val hk k rfl] at hkp
     · rintro ⟨k, hk, hkp⟩
-      let k' : Fin m' := ⟨k.1, lt_trans hk i.2⟩
+      let k' : Fin m' := ⟨k.val, lt_trans hk i.isLt⟩
       have hcast : Fin.castLE hm k' = k := Fin.ext rfl
       refine ⟨k', hk, ?_⟩
-      rw [ih k'.1 hk k' rfl, hcast]
+      rw [ih k'.val hk k' rfl, hcast]
       exact hkp
 
 /-- Prefix invariance for `classicalOccupiedBefore` along `Fin.castLE hm`. -/
@@ -422,7 +427,7 @@ theorem classicalOccupiedBefore_castLE (hm : m' ≤ m) (x : Fin m → Fin n) (i 
     rw [classicalOutcome_castLE] at hkp
     exact ⟨Fin.castLE hm k, hk, hkp⟩
   · rintro ⟨k, hk, hkp⟩
-    let k' : Fin m' := ⟨k.1, lt_trans hk i.2⟩
+    let k' : Fin m' := ⟨k.val, lt_trans hk i.isLt⟩
     have hcast : Fin.castLE hm k' = k := Fin.ext rfl
     refine ⟨k', hk, ?_⟩
     rw [classicalOutcome_castLE, hcast]
@@ -435,13 +440,13 @@ end ClassicalOutcome
 section PrefixThreshold
 
 private lemma card_filter_le_add_card_filter_gt_fin {n : ℕ} (j : Fin n) :
-    j.1 + 1 + (Finset.univ.filter fun s : Fin n ↦ j < s).card = n := by
-  have hle : (Finset.univ.filter fun s : Fin n ↦ s ≤ j).card = j.1 + 1 := by
-    rw [← Finset.card_range (j.1 + 1)]
-    refine Finset.card_bij (fun s _ ↦ s.1)
+    j.val + 1 + (Finset.univ.filter fun s : Fin n ↦ j < s).card = n := by
+  have hle : (Finset.univ.filter fun s : Fin n ↦ s ≤ j).card = j.val + 1 := by
+    rw [← Finset.card_range (j.val + 1)]
+    refine Finset.card_bij (fun s _ ↦ s.val)
       (fun s hs ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.mem_filter.mp hs).2))
       (fun _ _ _ _ h ↦ Fin.ext h)
-      (fun k hk ↦ ⟨⟨k, lt_of_lt_of_le (Finset.mem_range.mp hk) j.2⟩,
+      (fun k hk ↦ ⟨⟨k, lt_of_lt_of_le (Finset.mem_range.mp hk) j.isLt⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)⟩,
         rfl⟩)
   have hcompl : (Finset.univ.filter fun s : Fin n ↦ j < s) =
@@ -463,7 +468,8 @@ parking on an `n`-spot street under `classicalOutcome x` if and only if `m ≤ n
 threshold `j : Fin n`, `m + j.1 + 1 ≤ n + #{i : Fin m | x i ≤ j}`. -/
 theorem forall_classicalOutcome_isSome_iff {m n : ℕ} (x : Fin m → Fin n) :
     (∀ i : Fin m, (classicalOutcome x i).isSome) ↔
-      m ≤ n ∧ ∀ j : Fin n, m + j.1 + 1 ≤ n + (Finset.univ.filter fun i : Fin m ↦ x i ≤ j).card := by
+      m ≤ n ∧ ∀ j : Fin n, m + j.val + 1 ≤ n + (Finset.univ.filter fun i : Fin m ↦ x i ≤
+          j).card := by
   constructor
   · intro hall
     let f : Fin m → Fin n := fun i ↦ (classicalOutcome x i).get (hall i)
@@ -482,7 +488,7 @@ theorem forall_classicalOutcome_isSome_iff {m n : ℕ} (x : Fin m → Fin n) :
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
         lt_of_lt_of_le (Finset.mem_filter.mp hi).2 (le_of_classicalOutcome_eq_some (hf_eq i))⟩
     have hspots := card_filter_le_add_card_filter_gt_fin j
-    change m + j.1 + 1 ≤ n + Lo.card
+    change m + j.val + 1 ≤ n + Lo.card
     omega
   · rintro ⟨hmn, hthresh⟩
     by_contra hnot
@@ -564,8 +570,8 @@ theorem forall_classicalOutcome_isSome_iff {m n : ℕ} (x : Fin m → Fin n) :
       (Finset.card_le_card hAbove_sub).trans (card_biUnion_outcome_le x (Hi.erase i₀))
     have hHi_erase : (Hi.erase i₀).card + 1 = Hi.card := Finset.card_erase_add_one hi₀_Hi
     have hpart : Lo.card + Hi.card = m := card_filter_le_add_card_filter_gt_car x q
-    have hspots : q.1 + 1 + AboveQ.card = n := card_filter_le_add_card_filter_gt_fin q
-    have hth_q : m + q.1 + 1 ≤ n + Lo.card := hthresh q
+    have hspots : q.val + 1 + AboveQ.card = n := card_filter_le_add_card_filter_gt_fin q
+    have hth_q : m + q.val + 1 ≤ n + Lo.card := hthresh q
     omega
 
 /-- For `n` cars on `n` spots, every car successfully parks under `classicalOutcome x` if and only

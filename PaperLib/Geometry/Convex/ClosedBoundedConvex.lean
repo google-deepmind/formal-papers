@@ -70,6 +70,11 @@ infinite-dimensional sharpness witnesses:
 - `ClosedBoundedConvex.not_isCompact_coe_closedBall_lpTwo`,
   `ClosedBoundedConvex.not_mem_range_toClosedBoundedConvex_closedBall_lpTwo`: infinite-dimensional
   non-compactness witnesses.
+
+## References
+
+* V. Kadets, O. Zavarzina, *Strong Law of Large Numbers for Random Sets in Banach spaces*,
+  arXiv:2410.04832 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -321,6 +326,14 @@ instance instAdd : Add (ClosedBoundedConvex V) where
 theorem coe_add (A B : ClosedBoundedConvex V) :
     (↑(A + B) : Set V) = closure ((A : Set V) + (B : Set V)) := by
   rfl
+
+/-- Closure-Minkowski addition on `ClosedBoundedConvex V` is monotone on the left. -/
+instance instAddLeftMono : AddLeftMono (ClosedBoundedConvex V) where
+  elim _ _ _ h := closure_mono (add_subset_add_left h)
+
+/-- Closure-Minkowski addition on `ClosedBoundedConvex V` is monotone on the right. -/
+instance instAddRightMono : AddRightMono (ClosedBoundedConvex V) where
+  elim _ _ _ h := closure_mono (add_subset_add_right h)
 
 section T1Algebra
 
@@ -1248,7 +1261,7 @@ theorem not_isCompact_coe_closedBall_lpTwo :
   have h_coord : (e (φ N) - e (φ (N + 1))) (φ N) = 1 := by
     change (⇑(lp.single (E := fun _ : ℕ ↦ ℝ) 2 (φ N) (1 : ℝ) -
       lp.single (E := fun _ : ℕ ↦ ℝ) 2 (φ (N + 1)) (1 : ℝ))) (φ N) = 1
-    rw [lp.coeFn_sub, Pi.sub_apply, lp.single_apply_self, lp.single_apply_ne _ _ _ hne.symm,
+    rw [FunLike.coe_sub, Pi.sub_apply, lp.single_apply_self, lp.single_apply_ne _ _ _ hne.symm,
       sub_zero]
   have h_ge_one : (1 : ℝ) ≤ dist (e (φ N)) (e (φ (N + 1))) := by
     rw [dist_eq_norm]

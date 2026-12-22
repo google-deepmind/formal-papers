@@ -47,6 +47,8 @@ Planar straight-line geometric graph theory in `EuclideanSpace ℝ (Fin 2)`:
   `doi:10.1007/978-1-4613-0039-7`.
 * P. Valtr, *On Geometric Graphs with No k Pairwise Parallel Edges*, Discrete and Computational
   Geometry (1998), `doi:10.1007/pl00009364`.
+* Tim Gehrunger, *Linear crossing families via dual levels*, arXiv:2609.29449 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -299,22 +301,22 @@ theorem AreCrossingSegments.inGeneralPosition {a b c d : EuclideanSpace ℝ (Fin
     EuclideanSpace.InGeneralPosition ![a, b, c, d] := by
   let q : Fin 4 → EuclideanSpace ℝ (Fin 2) := ![a, b, c, d]
   rw [EuclideanSpace.inGeneralPosition_iff]; intro s hs
-  have hinj_sub : Function.Injective (fun i : s ↦ q i.1) :=
+  have hinj_sub : Function.Injective (fun i : s ↦ q i.val) :=
     h.injective_vertices.comp Subtype.val_injective
   by_cases h1 : s.card ≤ 1
   · have : Subsingleton s := Fintype.card_le_one_iff_subsingleton.mp (by simpa using h1)
     exact affineIndependent_of_subsingleton ℝ _
   · by_cases h2 : s.card = 2
     · obtain ⟨e⟩ := Fintype.truncEquivFinOfCardEq (show Fintype.card s = 2 by simpa using h2)
-      rw [← affineIndependent_equiv e.symm, show ((fun i : s ↦ q i.1) ∘ e.symm) =
-        ![q (e.symm 0).1, q (e.symm 1).1] by ext k; fin_cases k <;> rfl]
+      rw [← affineIndependent_equiv e.symm, show ((fun i : s ↦ q i.val) ∘ e.symm) =
+        ![q (e.symm 0).val, q (e.symm 1).val] by ext k; fin_cases k <;> rfl]
       exact affineIndependent_of_ne ℝ
         ((hinj_sub.comp e.symm.injective).ne (by decide : (0 : Fin 2) ≠ 1))
     · have hs3 : s.card = 3 := by omega
       obtain ⟨e⟩ := Fintype.truncEquivFinOfCardEq (show Fintype.card s = 3 by simpa using hs3)
       rw [← affineIndependent_equiv e.symm]
-      let u₀ := (e.symm 0).1; let u₁ := (e.symm 1).1; let u₂ := (e.symm 2).1
-      rw [show ((fun i : s ↦ q i.1) ∘ e.symm) = ![q u₀, q u₁, q u₂] by ext k; fin_cases k <;> rfl,
+      let u₀ := (e.symm 0).val; let u₁ := (e.symm 1).val; let u₂ := (e.symm 2).val
+      rw [show ((fun i : s ↦ q i.val) ∘ e.symm) = ![q u₀, q u₁, q u₂] by ext k; fin_cases k <;> rfl,
         affineIndependent_iff_not_collinear_set]
       intro hcol
       obtain ⟨j, hj⟩ : ∃ j : Fin 4, j ∉ s := by
@@ -327,7 +329,7 @@ theorem AreCrossingSegments.inGeneralPosition {a b c d : EuclideanSpace ℝ (Fin
       have hm : ∀ i : Fin 4, i ≠ j → q i ∈ ({q u₀, q u₁, q u₂} : Set _) := fun i hij ↦ by
         obtain ⟨k, hk⟩ : ∃ k : Fin 3,
             e ⟨i, hs_eq ▸ Finset.mem_erase.mpr ⟨hij, Finset.mem_univ i⟩⟩ = k := ⟨_, rfl⟩
-        have hval : (e.symm k).1 = i := by
+        have hval : (e.symm k).val = i := by
           rw [← hk]; exact congrArg Subtype.val (e.symm_apply_apply _)
         rw [← hval]; fin_cases k <;> simp [u₀, u₁, u₂]
       have hkill : ∀ i₁ i₂ i₃ : Fin 4, i₁ ≠ j → i₂ ≠ j → i₃ ≠ j →
@@ -544,7 +546,7 @@ private lemma affineIndependent_three_of_inGeneralPosition
     (Finset.card_le_three.trans (by decide))
   let f : Fin 3 ↪ ({x, y, z} : Finset V) :=
     ⟨fun k ↦ ⟨q k, by fin_cases k <;> simp [q]⟩, fun _ _ hij ↦ hq (congrArg Subtype.val hij)⟩
-  simpa [show ((fun i : ({x, y, z} : Finset V) ↦ p i.1) ∘ f) = ![p x, p y, p z] by
+  simpa [show ((fun i : ({x, y, z} : Finset V) ↦ p i.val) ∘ f) = ![p x, p y, p z] by
     ext k; fin_cases k <;> rfl] using hind'.comp_embedding f
 
 private lemma disjoint_openSegment_of_shared_endpoint {x y z : EuclideanSpace ℝ (Fin 2)}
@@ -552,12 +554,12 @@ private lemma disjoint_openSegment_of_shared_endpoint {x y z : EuclideanSpace �
     Disjoint (openSegment ℝ x y) (openSegment ℝ x z) := by
   let e : Fin 2 ≃ {i : Fin 3 // i ≠ 0} :=
     { toFun := fun | 0 => ⟨1, by decide⟩ | 1 => ⟨2, by decide⟩
-      invFun := fun i ↦ if i.1 = 1 then 0 else 1
+      invFun := fun i ↦ if i.val = 1 then 0 else 1
       left_inv := fun i ↦ by fin_cases i <;> rfl
       right_inv := fun ⟨i, hi⟩ ↦ by fin_cases i <;> [exact absurd rfl hi; rfl; rfl] }
   have hli : LinearIndependent ℝ ![y - x, z - x] := by
     rw [show (![y - x, z - x] : Fin 2 → EuclideanSpace ℝ (Fin 2)) =
-        (fun i : {i : Fin 3 // i ≠ 0} ↦ ![x, y, z] i.1 -ᵥ ![x, y, z] 0) ∘ e by
+        (fun i : {i : Fin 3 // i ≠ 0} ↦ ![x, y, z] i.val -ᵥ ![x, y, z] 0) ∘ e by
       ext k; fin_cases k <;> rfl]
     exact ((affineIndependent_iff_linearIndependent_vsub ℝ ![x, y, z] 0).mp hind).comp
       e e.injective
@@ -691,13 +693,13 @@ private lemma ahkDoubleStar_exists_iso_doubleStar {V : Type*} [Finite V]
   let eL := L.equivFin; let eR := R.equivFin
   have hLR_ne : ∀ {v : V}, v ∈ L ∨ v ∈ R → v ≠ a ∧ v ≠ b := fun hv ↦ by
     rcases hv with h | h <;> rw [Finset.mem_filter] at h <;> exact ⟨h.2.1, h.2.2.1⟩
-  have hLn := fun i ↦ hLR_ne (Or.inl (eL.symm i).2)
-  have hRn := fun j ↦ hLR_ne (Or.inr (eR.symm j).2)
-  have hL_adj : ∀ i : Fin L.card, (ahkDoubleStar p a b).Adj a (eL.symm i).1 := fun i ↦ by
-    have hv := (Finset.mem_filter.mp (eL.symm i).2).2
+  have hLn := fun i ↦ hLR_ne (Or.inl (eL.symm i).property)
+  have hRn := fun j ↦ hLR_ne (Or.inr (eR.symm j).property)
+  have hL_adj : ∀ i : Fin L.card, (ahkDoubleStar p a b).Adj a (eL.symm i).val := fun i ↦ by
+    have hv := (Finset.mem_filter.mp (eL.symm i).property).2
     exact ⟨hv.1.symm, Or.inr (Or.inr (Or.inl ⟨rfl, hv⟩))⟩
-  have hR_adj : ∀ j : Fin R.card, (ahkDoubleStar p a b).Adj b (eR.symm j).1 := fun j ↦ by
-    have hv := (Finset.mem_filter.mp (eR.symm j).2).2
+  have hR_adj : ∀ j : Fin R.card, (ahkDoubleStar p a b).Adj b (eR.symm j).val := fun j ↦ by
+    have hv := (Finset.mem_filter.mp (eR.symm j).property).2
     exact ⟨hv.2.1.symm, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hv⟩))))⟩
   have hmem_or : ∀ v : V, v ≠ a → v ≠ b → v ∈ L ∨ v ∈ R := fun v hva hvb ↦ by
     rcases lt_or_gt_of_ne (ahkDoubleStar_areaForm_ne_zero hp hab hva hvb) with hlt | hgt
@@ -705,8 +707,8 @@ private lemma ahkDoubleStar_exists_iso_doubleStar {V : Type*} [Finite V]
     · exact Or.inl (Finset.mem_filter.mpr ⟨Finset.mem_univ v, hva, hvb, hgt⟩)
   let equiv : Option (Fin L.card) ⊕ Option (Fin R.card) ≃ V :=
     { toFun
-        | .inl none => a | .inl (some i) => (eL.symm i).1
-        | .inr none => b | .inr (some j) => (eR.symm j).1
+        | .inl none => a | .inl (some i) => (eL.symm i).val
+        | .inr none => b | .inr (some j) => (eR.symm j).val
       invFun := fun v ↦
         if ha : v = a then .inl none else if hb : v = b then .inr none
         else if hvL : v ∈ L then .inl (some (eL ⟨v, hvL⟩))
@@ -714,25 +716,25 @@ private lemma ahkDoubleStar_exists_iso_doubleStar {V : Type*} [Finite V]
       left_inv := fun
         | .inl none => by simp
         | .inr none => by simp [hab.symm]
-        | .inl (some i) => by simp [(hLn i).1, (hLn i).2, (eL.symm i).2]
+        | .inl (some i) => by simp [(hLn i).1, (hLn i).2, (eL.symm i).property]
         | .inr (some j) => by
-          have hnot : (eR.symm j).1 ∉ L := fun hL ↦ by
+          have hnot : (eR.symm j).val ∉ L := fun hL ↦ by
             have h1' := (Finset.mem_filter.mp hL).2.2.2
-            have h2' := (Finset.mem_filter.mp (eR.symm j).2).2.2.2; linarith
+            have h2' := (Finset.mem_filter.mp (eR.symm j).property).2.2.2; linarith
           simp [(hRn j).1, (hRn j).2, hnot]
       right_inv := fun v ↦ by
         by_cases ha : v = a; · simp [ha]
         by_cases hb : v = b; · simp [hb, hab.symm]
         by_cases hvL : v ∈ L <;> simp [ha, hb, hvL] }
-  have hnot_aR : ∀ j : Fin R.card, ¬ (ahkDoubleStar p a b).Adj a (eR.symm j).1 :=
+  have hnot_aR : ∀ j : Fin R.card, ¬ (ahkDoubleStar p a b).Adj a (eR.symm j).val :=
     fun j ⟨_, h⟩ ↦ by
-      have hneg := (Finset.mem_filter.mp (eR.symm j).2).2.2.2
+      have hneg := (Finset.mem_filter.mp (eR.symm j).property).2.2.2
       rcases h with ⟨_, hq⟩ | ⟨hba, _⟩ | ⟨_, _, _, hp⟩ | ⟨hva, _⟩ | ⟨hba, _⟩ | ⟨hvb, _⟩ <;>
         first | exact (hRn j).2 hq | exact hab hba | exact (hRn j).1 hva |
           exact (hRn j).2 hvb | linarith
-  have hnot_bL : ∀ i : Fin L.card, ¬ (ahkDoubleStar p a b).Adj b (eL.symm i).1 :=
+  have hnot_bL : ∀ i : Fin L.card, ¬ (ahkDoubleStar p a b).Adj b (eL.symm i).val :=
     fun i ⟨_, h⟩ ↦ by
-      have hpos := (Finset.mem_filter.mp (eL.symm i).2).2.2.2
+      have hpos := (Finset.mem_filter.mp (eL.symm i).property).2.2.2
       rcases h with ⟨hba, _⟩ | ⟨_, hq⟩ | ⟨hba, _⟩ | ⟨hva, _⟩ | ⟨_, _, _, hn⟩ | ⟨hvb, _⟩ <;>
         first | exact hab hba.symm | exact (hLn i).1 hq | exact (hLn i).1 hva |
           exact (hLn i).2 hvb | linarith
@@ -946,11 +948,11 @@ theorem exists_edgeDisjoint_plane_spanning_double_star_of_crossingFamily
       (∀ i, ∃ m n : ℕ, Nonempty ((T i) ≃g doubleStar m n)) ∧
       Pairwise fun i j ↦ Disjoint (T i).edgeSet (T j).edgeSet := by
   classical
-  let eEquiv := F.equivFin; let vert : Fin F.card → V × V := fun i ↦ (eEquiv.symm i).1.out
+  let eEquiv := F.equivFin; let vert : Fin F.card → V × V := fun i ↦ (eEquiv.symm i).val.out
   have hvert_ne : ∀ i, (vert i).1 ≠ (vert i).2 := fun i heq ↦
-    hF_cross.1 _ (Finset.mem_image_of_mem _ (eEquiv.symm i).2) <| by
-      rw [← sym2_mk_out (eEquiv.symm i).1,
-        show (eEquiv.symm i).1.out.1 = (eEquiv.symm i).1.out.2 from heq, Sym2.map_mk]; simp
+    hF_cross.1 _ (Finset.mem_image_of_mem _ (eEquiv.symm i).property) <| by
+      rw [← sym2_mk_out (eEquiv.symm i).val,
+        show (eEquiv.symm i).val.out.1 = (eEquiv.symm i).val.out.2 from heq, Sym2.map_mk]; simp
   let T : Fin F.card → SimpleGraph V := fun i ↦ ahkDoubleStar p (vert i).1 (vert i).2
   have hiso : ∀ i, ∃ m n : ℕ, Nonempty (T i ≃g doubleStar m n) :=
     fun i ↦ ahkDoubleStar_exists_iso_doubleStar hp (hvert_ne i)
@@ -960,7 +962,8 @@ theorem exists_edgeDisjoint_plane_spanning_double_star_of_crossingFamily
     exact ⟨by simpa [_root_.SimpleGraph.diam] using ENat.toNat_le_of_le_natCast hed, hed⟩
   · intro i j hij
     exact ahkDoubleStar_disjoint_edgeSet (crossingFamily_pair_crossing hp hF_cross
-      (eEquiv.symm i).2 (eEquiv.symm j).2 fun heq ↦ hij (eEquiv.symm.injective (Subtype.ext heq)))
+      (eEquiv.symm i).property (eEquiv.symm j).property fun heq ↦ hij (eEquiv.symm.injective
+          (Subtype.ext heq)))
 
 /-- **Bose--Hurtado--Rivera-Campo--Wood Plane Tree Partition Theorem**: given a finite point set
 `V` in general position in `ℝ²` and a crossing family `F` of `k` edges on `V`, the complete graph
@@ -988,25 +991,28 @@ theorem exists_plane_tree_partition_of_crossingFamily
     rwa [Finset.card_image_of_injective _ (Sym2.map.injective hpinj),
       Finset.card_image_of_injective _ hpinj, Finset.card_univ] at hle
   let Ufin : Finset V := F.biUnion Sym2.toFinset
-  let eEquiv := F.equivFin; let vert : Fin F.card → V × V := fun i ↦ (eEquiv.symm i).1.out
-  have hvert_eq : ∀ i, s((vert i).1, (vert i).2) = (eEquiv.symm i).1 := fun i ↦ sym2_mk_out _
+  let eEquiv := F.equivFin; let vert : Fin F.card → V × V := fun i ↦ (eEquiv.symm i).val.out
+  have hvert_eq : ∀ i, s((vert i).1, (vert i).2) = (eEquiv.symm i).val := fun i ↦ sym2_mk_out _
   have hvert_mem : ∀ i, (vert i).1 ∈ Ufin ∧ (vert i).2 ∈ Ufin := fun i ↦
-    ⟨Finset.mem_biUnion.mpr ⟨_, (eEquiv.symm i).2, Sym2.mem_toFinset.mpr (Sym2.out_fst_mem _)⟩,
-     Finset.mem_biUnion.mpr ⟨_, (eEquiv.symm i).2, Sym2.mem_toFinset.mpr (Sym2.out_snd_mem _)⟩⟩
+    ⟨Finset.mem_biUnion.mpr ⟨_, (eEquiv.symm i).property, Sym2.mem_toFinset.mpr
+        (Sym2.out_fst_mem _)⟩,
+     Finset.mem_biUnion.mpr ⟨_, (eEquiv.symm i).property, Sym2.mem_toFinset.mpr
+         (Sym2.out_snd_mem _)⟩⟩
   have hvert_ne : ∀ i, (vert i).1 ≠ (vert i).2 := fun i heq ↦
-    hF_not_diag _ (eEquiv.symm i).2 (by rw [← hvert_eq i, heq]; simp)
+    hF_not_diag _ (eEquiv.symm i).property (by rw [← hvert_eq i, heq]; simp)
   have hcross_pair : ∀ {i j : Fin F.card}, i ≠ j →
       AreCrossingSegments (p (vert i).1) (p (vert i).2) (p (vert j).1) (p (vert j).2) :=
-    fun {i j} hij ↦ crossingFamily_pair_crossing hp hF_cross (eEquiv.symm i).2 (eEquiv.symm j).2
+    fun {i j} hij ↦ crossingFamily_pair_crossing hp hF_cross (eEquiv.symm i).property
+        (eEquiv.symm j).property
       (fun heq ↦ hij (eEquiv.symm.injective (Subtype.ext heq)))
   have hU_card : Ufin.card = 2 * F.card := crossingFamily_card_biUnion hpinj hF_cross hF_not_diag
   let Wfin : Finset V := Finset.univ \ Ufin
   have hW_card : Wfin.card = Fintype.card V - 2 * F.card := by
     rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, hU_card]
   let eW := Wfin.equivFin.trans (finCongr hW_card)
-  let w : Fin (Fintype.card V - 2 * F.card) → V := fun r ↦ (eW.symm r).1
+  let w : Fin (Fintype.card V - 2 * F.card) → V := fun r ↦ (eW.symm r).val
   have hw_inj : Function.Injective w := Subtype.val_injective.comp eW.symm.injective
-  have hw_notU : ∀ r, w r ∉ Ufin := fun r ↦ (Finset.mem_sdiff.mp (eW.symm r).2).2
+  have hw_notU : ∀ r, w r ∉ Ufin := fun r ↦ (Finset.mem_sdiff.mp (eW.symm r).property).2
   have hnotU_mem : ∀ v : V, v ∉ Ufin → ∃ r, w r = v := fun v hv ↦
     ⟨eW ⟨v, Finset.mem_sdiff.mpr ⟨Finset.mem_univ v, hv⟩⟩,
       congrArg Subtype.val (eW.symm_apply_apply _)⟩

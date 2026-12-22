@@ -75,6 +75,8 @@ topological duality of abstract variational problems on $C([0, T], X)$.
   Society for Industrial and Applied Mathematics (2006), DOI `10.1137/1.9780898718782`.
 * H. Brezis, *Functional Analysis, Sobolev Spaces and Partial Differential Equations*,
   Springer (2010), DOI `10.1007/978-0-387-70914-7`.
+* Piotr Bartman, Anna Ochal, Mircea Sofonea, *Duality Arguments in the Analysis of a
+  Viscoelastic Contact Problem*, arXiv:2309.04356 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

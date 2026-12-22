@@ -3,6 +3,7 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.Algebra.GroupAction.Trivial
 public import TauCeti.GroupTheory.GroupExtension.Cohomology
+public import TauCeti.GroupTheory.GroupExtension.Pullback
 public import TauCeti.GroupTheory.GroupExtension.ZModFour
 
 import TauCeti.GroupTheory.GroupExtension.Splitting
@@ -18,9 +19,10 @@ isomorphism $\mathrm{Ext}_{\mathrm{grp}}(G, M) \simeq_+ H^2(G, M)$.
 ## Main declarations
 
 * `Rep.resOfMulDistribMulActionHom`, `Rep.ofMulDistribMulActionHom`,
-  `TauCeti.FactorSet.instCommGroup`, `TauCeti.FactorSet.comap`,
+  `TauCeti.FactorSet.instCommGroup`,
   `TauCeti.FactorSet.cohomologyClassAddHom`, `TauCeti.FactorSet.cohomologyClassAddEquiv`.
-* `GroupExtension.PullbackGroup`, `GroupExtension.pullback`, `GroupExtension.PushoutGroup`,
+* `GroupExtension.pullbackLift`, `GroupExtension.Section.pullback`,
+  `GroupExtension.Splitting.pullback`, `GroupExtension.PushoutGroup`,
   `GroupExtension.pushout`, `GroupExtension.prodExt`, `GroupExtension.baerSkewHom`,
   `GroupExtension.baerSum`, `GroupExtension.baerSumViaPushoutEquiv`.
 * `SemidirectProduct.inducesAction_toGroupExtension`, `GroupExtension.ExtClass`,
@@ -146,22 +148,6 @@ instance instPowInt : Pow (FactorSet G M) ℤ :=
 instance instCommGroup : CommGroup (FactorSet G M) :=
   DFunLike.coe_injective.commGroup _ (funext one_apply) (fun _ _ ↦ rfl) (fun _ ↦ rfl)
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
-
-/-- Contravariant pullback of `α : FactorSet G M` along `f : G' →* G`. -/
-def comap {G' : Type*} [Group G'] [MulDistribMulAction G' M] (α : FactorSet G M) (f : G' →* G)
-    (hsmul : ∀ (g' : G') (m : M), g' • m = f g' • m) : FactorSet G' M :=
-  ⟨fun p ↦ α (f p.1, f p.2), fun g h j ↦ by
-    dsimp only; rw [_root_.map_mul f, _root_.map_mul f, hsmul]
-    exact α.isMulCocycle₂ (f g) (f h) (f j), by simp⟩
-
-/-- Function-level unfolding of `FactorSet.comap`. -/
-theorem comap_def {G' : Type*} [Group G'] [MulDistribMulAction G' M] (α : FactorSet G M)
-    (f : G' →* G) (hsmul : ∀ (g' : G') (m : M), g' • m = f g' • m) :
-    ⇑(α.comap f hsmul) = fun p ↦ α (f p.1, f p.2) := rfl
-
-@[simp, grind =] theorem comap_apply {G' : Type*} [Group G'] [MulDistribMulAction G' M]
-    (α : FactorSet G M) (f : G' →* G) (hsmul : ∀ (g' : G') (m : M), g' • m = f g' • m)
-    (p : G' × G') : α.comap f hsmul p = α (f p.1, f p.2) := rfl
 end CommGroup
 section CohomologyHom
 variable {G M : Type} [Group G] [CommGroup M] [MulDistribMulAction G M]
@@ -222,7 +208,7 @@ theorem cohomologyClass_comap {G' : Type} [Group G'] [MulDistribMulAction G' M]
     (α.comap f hsmul).cohomologyClass =
       groupCohomology.map f (Rep.resOfMulDistribMulActionHom f hsmul) 2 α.cohomologyClass :=
   cohomologyClass_eq_map₂ α (α.comap f hsmul) f (Rep.resOfMulDistribMulActionHom f hsmul)
-    fun _ _ ↦ by rw [coe_toCocycles₂, coe_toCocycles₂]; rfl
+    fun _ _ ↦ by rw [coe_toCocycles₂, coe_toCocycles₂]; simp only [comap_apply]; rfl
 
 variable (G M) in
 /-- `TauCeti.FactorSet.cohomologyClass` bundled as `Additive (FactorSet G M) →+ H²(G, M)`. -/
@@ -296,90 +282,52 @@ namespace GroupExtension
 section Pullback
 variable {N E G G' : Type*} [Group N] [Group E] [Group G] [Group G']
   (S : GroupExtension N E G) (f : G' →* G)
-/-- Fiber-product subgroup `{(e, g') : E × G' | S.rightHom e = f g'}` along `f : G' →* G`. -/
-def PullbackGroup : Subgroup (E × G') :=
-  MonoidHom.eqLocus (S.rightHom.comp (MonoidHom.fst E G')) (f.comp (MonoidHom.snd E G'))
-
-/-- Unfolding of `GroupExtension.PullbackGroup`. -/
-theorem pullbackGroup_def : S.PullbackGroup f =
-    MonoidHom.eqLocus (S.rightHom.comp (MonoidHom.fst E G')) (f.comp (MonoidHom.snd E G')) := rfl
-
-@[simp, grind =] theorem mem_pullbackGroup_iff {p : E × G'} :
-    p ∈ S.PullbackGroup f ↔ S.rightHom p.1 = f p.2 := Iff.rfl
-
-/-- Canonical projection `S.PullbackGroup f →* E` onto the original extension group. -/
-def pullbackFst : S.PullbackGroup f →* E := (MonoidHom.fst E G').comp (S.PullbackGroup f).subtype
-
-@[simp, grind =] theorem pullbackFst_apply (x : S.PullbackGroup f) :
-    S.pullbackFst f x = x.1.1 := rfl
-
-/-- **Pullback of a group extension** `S : GroupExtension N E G` along `f : G' →* G`. -/
-def pullback : GroupExtension N (S.PullbackGroup f) G' where
-  inl := (S.inl.prod 1).codRestrict (S.PullbackGroup f) fun _ ↦ by simp
-  rightHom := (MonoidHom.snd E G').comp (S.PullbackGroup f).subtype
-  inl_injective _ _ h := S.inl_injective (congrArg (fun x : S.PullbackGroup f ↦ x.1.1) h)
-  range_inl_eq_ker_rightHom := by
-    ext ⟨⟨e, g'⟩, hp⟩
-    refine ⟨fun ⟨n, hn⟩ ↦ congrArg (fun x : S.PullbackGroup f ↦ x.1.2) hn.symm, fun hg' ↦ ?_⟩
-    have hg1 : g' = 1 := hg'; subst hg1
-    obtain ⟨n, rfl⟩ : e ∈ S.inl.range := S.range_inl_eq_ker_rightHom ▸ by simpa using hp
-    exact ⟨n, rfl⟩
-  rightHom_surjective g' := let ⟨e, he⟩ := S.rightHom_surjective (f g'); ⟨⟨(e, g'), he⟩, rfl⟩
-
-@[simp, grind =] theorem coe_pullback_inl (n : N) :
-    ((S.pullback f).inl n : E × G') = (S.inl n, 1) := rfl
-
-@[simp, grind =] theorem pullback_rightHom_apply (x : S.PullbackGroup f) :
-    (S.pullback f).rightHom x = x.1.2 := rfl
-
-@[simp] theorem pullbackFst_inl (n : N) : S.pullbackFst f ((S.pullback f).inl n) = S.inl n := rfl
-
-@[simp] theorem pullbackFst_comp_inl : (S.pullbackFst f).comp (S.pullback f).inl = S.inl := rfl
-
-/-- Commutativity `S.rightHom (S.pullbackFst f x) = f ((S.pullback f).rightHom x)`. -/
-theorem rightHom_pullbackFst (x : S.PullbackGroup f) :
-    S.rightHom (S.pullbackFst f x) = f ((S.pullback f).rightHom x) := x.2
-
-/-- **Universal property of `S.PullbackGroup f`** for homomorphisms equalizing projections. -/
+/-- **Universal property of `S.pullbackSubgroup f`** for homomorphisms equalizing projections. -/
 def pullbackLift {H : Type*} [Group H] (φE : H →* E) (φG' : H →* G')
-    (hcomm : S.rightHom.comp φE = f.comp φG') : H →* S.PullbackGroup f :=
-  (φE.prod φG').codRestrict (S.PullbackGroup f) fun h ↦ DFunLike.congr_fun hcomm h
+    (hcomm : S.rightHom.comp φE = f.comp φG') : H →* S.pullbackSubgroup f :=
+  (φG'.prod φE).codRestrict (S.pullbackSubgroup f) fun h ↦
+    (S.mem_pullbackSubgroup f).2 (DFunLike.congr_fun hcomm h).symm
 
 @[simp, grind =] theorem coe_pullbackLift_apply {H : Type*} [Group H] (φE : H →* E)
     (φG' : H →* G') (hcomm : S.rightHom.comp φE = f.comp φG') (h : H) :
-    (S.pullbackLift f φE φG' hcomm h : E × G') = (φE h, φG' h) := rfl
+    (S.pullbackLift f φE φG' hcomm h : G' × E) = (φG' h, φE h) := rfl
 
-@[simp] theorem pullbackFst_comp_pullbackLift {H : Type*} [Group H] (φE : H →* E) (φG' : H →* G')
+@[simp] theorem pullbackSnd_comp_pullbackLift {H : Type*} [Group H] (φE : H →* E) (φG' : H →* G')
     (hcomm : S.rightHom.comp φE = f.comp φG') :
-    (S.pullbackFst f).comp (S.pullbackLift f φE φG' hcomm) = φE := rfl
+    (S.pullbackSnd f).comp (S.pullbackLift f φE φG' hcomm) = φE := by
+  ext h; simp
 
 @[simp] theorem pullback_rightHom_comp_pullbackLift {H : Type*} [Group H] (φE : H →* E)
     (φG' : H →* G') (hcomm : S.rightHom.comp φE = f.comp φG') :
-    (S.pullback f).rightHom.comp (S.pullbackLift f φE φG' hcomm) = φG' := rfl
+    (S.pullback f).rightHom.comp (S.pullbackLift f φE φG' hcomm) = φG' := by
+  ext h; simp
 
-/-- Uniqueness of the universal lift into `S.PullbackGroup f`. -/
+/-- Uniqueness of the universal lift into `S.pullbackSubgroup f`. -/
 theorem pullbackLift_unique {H : Type*} [Group H] {φE : H →* E} {φG' : H →* G'}
-    (hcomm : S.rightHom.comp φE = f.comp φG') {ψ : H →* S.PullbackGroup f}
-    (h₁ : (S.pullbackFst f).comp ψ = φE) (h₂ : (S.pullback f).rightHom.comp ψ = φG') :
+    (hcomm : S.rightHom.comp φE = f.comp φG') {ψ : H →* S.pullbackSubgroup f}
+    (h₁ : (S.pullbackSnd f).comp ψ = φE) (h₂ : (S.pullback f).rightHom.comp ψ = φG') :
     ψ = S.pullbackLift f φE φG' hcomm := by
-  ext h <;> [exact DFunLike.congr_fun h₁ h; exact DFunLike.congr_fun h₂ h]
+  ext h
+  · exact (S.pullback_rightHom_apply f (ψ h)).symm.trans (DFunLike.congr_fun h₂ h)
+  · exact (S.pullbackSnd_apply f (ψ h)).symm.trans (DFunLike.congr_fun h₁ h)
 
-/-- Conjugation on the kernel in `S.pullback f` factors through `S.pullbackFst f`. -/
-@[simp] theorem pullback_conjAct (x : S.PullbackGroup f) :
-    (S.pullback f).conjAct x = S.conjAct (S.pullbackFst f x) := by
-  ext n; apply S.inl_injective; rw [pullbackFst_apply, S.inl_conjAct_comm]
-  simpa only [coe_pullback_inl, Subgroup.coe_mul, Subgroup.coe_inv, Prod.fst_mul, Prod.fst_inv]
-    using congrArg (fun y : S.PullbackGroup f ↦ y.1.1)
+/-- Conjugation on the kernel in `S.pullback f` factors through `S.pullbackSnd f`. -/
+@[simp] theorem pullback_conjAct (x : S.pullbackSubgroup f) :
+    (S.pullback f).conjAct x = S.conjAct (S.pullbackSnd f x) := by
+  ext n; apply S.inl_injective; rw [pullbackSnd_apply, S.inl_conjAct_comm]
+  simpa only [coe_pullback_inl, Subgroup.coe_mul, Subgroup.coe_inv, Prod.snd_mul, Prod.snd_inv]
+    using congrArg (fun y : S.pullbackSubgroup f ↦ y.val.2)
       ((S.pullback f).inl_conjAct_comm (e := x) (n := n))
 end Pullback
 section PullbackSection
 variable {N E G G' : Type*} [Group N] [Group E] [Group G] [Group G'] {S : GroupExtension N E G}
 /-- Pullback of a set-theoretic section along `f : G' →* G`. -/
 def Section.pullback (σ : S.Section) (f : G' →* G) : (S.pullback f).Section :=
-  ⟨fun g' ↦ ⟨(σ (f g'), g'), σ.rightHom_section (f g')⟩, fun _ ↦ rfl⟩
+  ⟨fun g' ↦ ⟨(g', σ (f g')), (S.mem_pullbackSubgroup f).2 (σ.rightHom_section (f g')).symm⟩,
+    fun _ ↦ by simp⟩
 
 @[simp, grind =] theorem Section.coe_pullback_apply (σ : S.Section) (f : G' →* G) (g' : G') :
-    (σ.pullback f g' : E × G') = (σ (f g'), g') := rfl
+    (σ.pullback f g' : G' × E) = (g', σ (f g')) := rfl
 
 @[simp] theorem Section.pullback_one_eq_one_iff (σ : S.Section) (f : G' →* G) :
     σ.pullback f 1 = 1 ↔ σ 1 = 1 := by simp [Subtype.ext_iff, Prod.ext_iff]
@@ -388,21 +336,29 @@ def Section.pullback (σ : S.Section) (f : G' →* G) : (S.pullback f).Section :
     TauCeti.GroupExtension.factorSetFun (σ.pullback f) (g', h') =
       TauCeti.GroupExtension.factorSetFun σ (f g', f h') := S.inl_injective <| by
   rw [TauCeti.GroupExtension.inl_factorSetFun σ (f g') (f h')]
-  simpa only [coe_pullback_inl, Subgroup.coe_mul, Subgroup.coe_inv, Prod.fst_mul, Prod.fst_inv,
-    Section.coe_pullback_apply, map_mul] using congrArg (fun y : S.PullbackGroup f ↦ y.1.1)
+  simpa only [coe_pullback_inl, Subgroup.coe_mul, Subgroup.coe_inv, Prod.snd_mul, Prod.snd_inv,
+    Section.coe_pullback_apply, map_mul] using congrArg (fun y : S.pullbackSubgroup f ↦ y.val.2)
       (TauCeti.GroupExtension.inl_factorSetFun (σ.pullback f) g' h')
 
 /-- Pullback of a homomorphic splitting along `f : G' →* G`. -/
 def Splitting.pullback (s : S.Splitting) (f : G' →* G) : (S.pullback f).Splitting :=
-  { toFun := s.toSection.pullback f, map_one' := Subtype.ext <| Prod.ext (by simp) rfl,
-    map_mul' _ _ := Subtype.ext <| Prod.ext (by simp [map_mul]) rfl,
-    rightInverse_rightHom _ := rfl }
+  { toFun := s.toSection.pullback f, map_one' := Subtype.ext <| Prod.ext rfl (by simp),
+    map_mul' _ _ := Subtype.ext <| Prod.ext rfl (by simp [map_mul]),
+    rightInverse_rightHom _ := by simp }
 
 @[simp] theorem Splitting.pullback_toSection (s : S.Splitting) (f : G' →* G) :
     (s.pullback f).toSection = s.toSection.pullback f := rfl
 
 @[simp, grind =] theorem Splitting.coe_pullback_apply (s : S.Splitting) (f : G' →* G) (g' : G') :
-    (s.pullback f g' : E × G') = (s (f g'), g') := rfl
+    (s.pullback f g' : G' × E) = (g', s (f g')) := rfl
+
+/-- Pulling back an extension preserves `InducesAction` for any compatible quotient action. -/
+theorem InducesAction.pullback [MulDistribMulAction G N] [MulDistribMulAction G' N]
+    (hact : S.InducesAction) (f : G' →* G) (hsmul : ∀ (g' : G') (n : N), g' • n = f g' • n) :
+    (S.pullback f).InducesAction := by
+  rw [inducesAction_iff]; intro x n
+  rw [pullback_conjAct, inducesAction_iff.mp hact, pullbackSnd_apply,
+    ← (S.mem_pullbackSubgroup f).1 x.property, pullback_rightHom_apply, ← hsmul]
 end PullbackSection
 /-! ### Pushout of group extensions -/
 private theorem con_mk_eq_one_iff {H : Type*} [Group H] {K : Subgroup H} (hK : K.Normal) (x : H) :
@@ -431,7 +387,6 @@ variable {M'} in
     S.pushoutAct M' e m' = S.rightHom e • m' := rfl
 end PushoutAct
 section Pushout
-open TauCeti.GroupExtension (InducesAction inducesAction_iff)
 variable {G M M' E : Type*} [Group G] [CommGroup M] [CommGroup M'] [Group E]
   [MulDistribMulAction G M] [MulDistribMulAction G M']
 /-- Anti-diagonal homomorphism `m ↦ ⟨(φ m)⁻¹, S.inl m⟩` into `M' ⋊[S.pushoutAct M'] E`. -/
@@ -617,24 +572,16 @@ namespace TauCeti.GroupExtension
 section PullbackPushoutFactorSet
 variable {G M E : Type*} [Group G] [CommGroup M] [Group E] [MulDistribMulAction G M]
   {S : GroupExtension M E G}
-/-- Pulling back an extension preserves `InducesAction` for any compatible quotient action. -/
-theorem InducesAction.pullback {G' : Type*} [Group G'] [MulDistribMulAction G' M]
-    (hact : InducesAction S) (f : G' →* G) (hsmul : ∀ (g' : G') (m : M), g' • m = f g' • m) :
-    InducesAction (S.pullback f) := by
-  rw [inducesAction_iff]; intro x m
-  rw [_root_.GroupExtension.pullback_conjAct, inducesAction_iff.mp hact,
-    S.rightHom_pullbackFst f x, ← hsmul]
-
 /-- **Factor set of a pulled-back section** equals `(factorSet σ hσ hact).comap f hsmul`. -/
 theorem factorSet_pullback {G' : Type*} [Group G'] [MulDistribMulAction G' M]
-    (σ : S.Section) (hσ : σ 1 = 1) (hact : InducesAction S) (f : G' →* G)
+    (σ : S.Section) (hσ : σ 1 = 1) (hact : S.InducesAction) (f : G' →* G)
     (hsmul : ∀ (g' : G') (m : M), g' • m = f g' • m) :
     factorSet (σ.pullback f) ((σ.pullback_one_eq_one_iff f).mpr hσ) (hact.pullback f hsmul) =
       (factorSet σ hσ hact).comap f hsmul := by ext ⟨g', h'⟩; simp
 
 /-- **Factor set of a pushed-out section** equals `(factorSet σ hσ hact).map φ`. -/
 theorem factorSet_pushout {M' : Type*} [CommGroup M'] [MulDistribMulAction G M']
-    (σ : S.Section) (hσ : σ 1 = 1) (hact : InducesAction S) (φ : M →*[G] M') :
+    (σ : S.Section) (hσ : σ 1 = 1) (hact : S.InducesAction) (φ : M →*[G] M') :
     factorSet (σ.pushout hact φ) (by simp [hσ]) (S.inducesAction_pushout hact φ) =
       (factorSet σ hσ hact).map φ :=
   factorSet_monoidHomComp σ hσ hact (S.inducesAction_pushout hact φ) φ (S.toPushout hact φ)
@@ -646,7 +593,7 @@ variable {G G' M M' : Type} [Group G] [Group G'] [CommGroup M] [CommGroup M']
   {E : Type*} [Group E] {S : GroupExtension M E G}
 /-- Pulling back `S` along `f : G' →* G` applies `groupCohomology.map f _ 2` to its `H²` class. -/
 theorem cohomologyClass_factorSet_pullback (σ : S.Section) (hσ : σ 1 = 1)
-    (hact : InducesAction S) (f : G' →* G) (hsmul : ∀ (g' : G') (m : M), g' • m = f g' • m) :
+    (hact : S.InducesAction) (f : G' →* G) (hsmul : ∀ (g' : G') (m : M), g' • m = f g' • m) :
     (factorSet (σ.pullback f) ((σ.pullback_one_eq_one_iff f).mpr hσ)
       (hact.pullback f hsmul)).cohomologyClass = groupCohomology.map f
         (Rep.resOfMulDistribMulActionHom f hsmul) 2 (factorSet σ hσ hact).cohomologyClass := by
@@ -654,7 +601,7 @@ theorem cohomologyClass_factorSet_pullback (σ : S.Section) (hσ : σ 1 = 1)
 
 /-- Pushing out `S` along `φ : M →*[G] M'` applies `groupCohomology.map (MonoidHom.id G) _ 2`. -/
 theorem cohomologyClass_factorSet_pushout (σ : S.Section) (hσ : σ 1 = 1)
-    (hact : InducesAction S) (φ : M →*[G] M') :
+    (hact : S.InducesAction) (φ : M →*[G] M') :
     (factorSet (σ.pushout hact φ) (by simp [hσ]) (S.inducesAction_pushout hact φ)).cohomologyClass =
       groupCohomology.map (MonoidHom.id G) (Rep.ofMulDistribMulActionHom φ) 2
         (factorSet σ hσ hact).cohomologyClass := by
@@ -720,7 +667,6 @@ variable {S₁ S₂} in
     x ∈ baerSkewSubgroup S₁ S₂ ↔ ∃ m : M, baerSkewHom S₁ S₂ m = x := Iff.rfl
 end BaerSkew
 section BaerSum
-open TauCeti.GroupExtension (InducesAction inducesAction_iff)
 variable {G M E₁ E₂ : Type*} [Group G] [CommGroup M] [Group E₁] [Group E₂]
   [MulDistribMulAction G M] {S₁ : GroupExtension M E₁ G} {S₂ : GroupExtension M E₂ G}
   (h₁ : InducesAction S₁) (h₂ : InducesAction S₂)
@@ -767,9 +713,10 @@ def baerSum : GroupExtension M (BaerSumGroup h₁ h₂) G where
   inl_injective m₁ m₂ h := by
     rw [← mul_inv_eq_one] at h ⊢
     obtain ⟨m, hm⟩ := (baerSumMk_eq_one_iff h₁ h₂ _).mp (by rwa [← map_inv, ← map_mul] at h)
-    have hsnd : S₂.inl m⁻¹ = 1 := congrArg (fun y : BaerPullback S₁ S₂ ↦ y.1.2) hm
+    have hsnd : S₂.inl m⁻¹ = 1 := congrArg (fun y : BaerPullback S₁ S₂ ↦ y.val.2) hm
     obtain rfl : m = 1 := inv_eq_one.mp (S₂.inl_injective (hsnd.trans (map_one S₂.inl).symm))
-    exact S₁.inl_injective (by simpa using (congrArg (fun y : BaerPullback S₁ S₂ ↦ y.1.1) hm).symm)
+    exact S₁.inl_injective (by simpa using (congrArg (fun y : BaerPullback S₁ S₂ ↦
+      y.val.1) hm).symm)
   range_inl_eq_ker_rightHom := by
     ext q; refine Con.induction_on q fun ⟨⟨e₁, e₂⟩, hp⟩ ↦ ?_
     change (∃ m, baerSumMk h₁ h₂ ⟨(S₁.inl m, 1), _⟩ = baerSumMk h₁ h₂ ⟨(e₁, e₂), hp⟩) ↔
@@ -779,7 +726,7 @@ def baerSum : GroupExtension M (BaerSumGroup h₁ h₂) G where
           baerSkewSubgroup S₁ S₂ := by
         rw [← baerSumMk_eq_one_iff h₁ h₂, map_mul, map_inv, hm, inv_mul_cancel]
       have he₁ : (S₁.inl m)⁻¹ * e₁ = S₁.inl n :=
-        (congrArg (fun y : BaerPullback S₁ S₂ ↦ y.1.1) hn).symm
+        (congrArg (fun y : BaerPullback S₁ S₂ ↦ y.val.1) hn).symm
       rw [inv_mul_eq_iff_eq_mul.mp he₁, map_mul, S₁.rightHom_inl, S₁.rightHom_inl, mul_one]
     · obtain ⟨m₁, rfl⟩ : e₁ ∈ S₁.inl.range := S₁.range_inl_eq_ker_rightHom ▸ he₁
       obtain ⟨m₂, rfl⟩ : e₂ ∈ S₂.inl.range := S₂.range_inl_eq_ker_rightHom ▸ hp.symm.trans he₁
@@ -792,7 +739,7 @@ def baerSum : GroupExtension M (BaerSumGroup h₁ h₂) G where
     (baerSum h₁ h₂).inl m = baerSumMk h₁ h₂ ⟨(S₁.inl m, 1), by simp⟩ := rfl
 
 @[simp, grind =] theorem baerSum_rightHom_mk (x : BaerPullback S₁ S₂) :
-    (baerSum h₁ h₂).rightHom (baerSumMk h₁ h₂ x) = S₁.rightHom x.1.1 := rfl
+    (baerSum h₁ h₂).rightHom (baerSumMk h₁ h₂ x) = S₁.rightHom x.val.1 := rfl
 
 @[simp] theorem baerSumMk_inl_inl (m₁ m₂ : M) :
     baerSumMk h₁ h₂ ⟨(S₁.inl m₁, S₂.inl m₂), by simp⟩ = (baerSum h₁ h₂).inl (m₁ * m₂) :=
@@ -824,12 +771,14 @@ theorem baerSumSection_one {σ₁ : S₁.Section} {σ₂ : S₂.Section} (hσ₁
 /-- Pulling back `S₁.prodExt S₂` along the diagonal induces the `G`-action on `M × M`. -/
 theorem inducesAction_pullback_prodExt_diag :
     InducesAction ((S₁.prodExt S₂).pullback ((MonoidHom.id G).prod (MonoidHom.id G))) := by
-  rw [inducesAction_iff]; intro ⟨⟨⟨e₁, e₂⟩, g⟩, hg⟩ ⟨m₁, m₂⟩
-  have hg₁ : S₁.rightHom e₁ = g := congrArg Prod.fst (hg : (_, _) = (g, g))
-  have hg₂ : S₂.rightHom e₂ = g := congrArg Prod.snd (hg : (_, _) = (g, g))
+  rw [inducesAction_iff]; intro ⟨⟨g, ⟨e₁, e₂⟩⟩, hg⟩ ⟨m₁, m₂⟩
+  have hg' := ((S₁.prodExt S₂).mem_pullbackSubgroup ((MonoidHom.id G).prod (MonoidHom.id G))).1 hg
+  have hg₁ : S₁.rightHom e₁ = g := (congrArg Prod.fst hg').symm
+  have hg₂ : S₂.rightHom e₂ = g := (congrArg Prod.snd hg').symm
   apply ((S₁.prodExt S₂).pullback ((MonoidHom.id G).prod (MonoidHom.id G))).inl_injective
   rw [GroupExtension.inl_conjAct_comm]; apply Subtype.ext
-  refine Prod.ext (Prod.ext ?_ ?_) (by simp)
+  simp only [coe_pullback_inl, pullback_rightHom_apply, Subgroup.coe_mul, Subgroup.coe_inv]
+  refine Prod.ext (by simp) (Prod.ext ?_ ?_)
   · exact (S₁.inl_conjAct_comm.symm.trans (congrArg S₁.inl (inducesAction_iff.mp h₁ e₁ m₁))).trans
       (congrArg (fun x ↦ S₁.inl (x • m₁)) hg₁)
   · exact (S₂.inl_conjAct_comm.symm.trans (congrArg S₂.inl (inducesAction_iff.mp h₂ e₂ m₂))).trans
@@ -848,13 +797,20 @@ noncomputable def baerSumViaPushoutEquiv : (baerSumViaPushout h₁ h₂).Equiv (
     (inducesAction_pullback_prodExt_diag h₁ h₂) (MulDistribMulActionHom.mul G M)
     (baerSum h₁ h₂) (inducesAction_baerSum h₁ h₂)
     ((baerSumMk h₁ h₂).comp
-      (((S₁.prodExt S₂).pullbackFst ((MonoidHom.id G).prod (MonoidHom.id G))).codRestrict
+      (((S₁.prodExt S₂).pullbackSnd ((MonoidHom.id G).prod (MonoidHom.id G))).codRestrict
         (BaerPullback S₁ S₂) fun x ↦ by
-          have hx : (S₁.rightHom x.1.1.1, S₂.rightHom x.1.1.2) = (x.1.2, x.1.2) := x.2
-          exact (congrArg Prod.fst hx).trans (congrArg Prod.snd hx).symm))
-    (MonoidHom.ext fun ⟨m₁, m₂⟩ ↦ baerSumMk_inl_inl h₁ h₂ m₁ m₂)
-    (MonoidHom.ext fun x ↦
-      congrArg Prod.fst (x.2 : (S₁.rightHom x.1.1.1, S₂.rightHom x.1.1.2) = (x.1.2, x.1.2)))
+          have hx := ((S₁.prodExt S₂).mem_pullbackSubgroup
+            ((MonoidHom.id G).prod (MonoidHom.id G))).1 x.property
+          simpa using (congrArg Prod.fst hx).symm.trans (congrArg Prod.snd hx)))
+    (MonoidHom.ext fun ⟨m₁, m₂⟩ ↦ by
+      have h : ((S₁.prodExt S₂).pullbackSnd ((MonoidHom.id G).prod (MonoidHom.id G)))
+          (((S₁.prodExt S₂).pullback ((MonoidHom.id G).prod (MonoidHom.id G))).inl (m₁, m₂)) =
+          (S₁.inl m₁, S₂.inl m₂) := by simp
+      exact (congrArg (baerSumMk h₁ h₂) (Subtype.ext h)).trans (baerSumMk_inl_inl h₁ h₂ m₁ m₂))
+    (MonoidHom.ext fun x ↦ by
+      have hx := ((S₁.prodExt S₂).mem_pullbackSubgroup
+        ((MonoidHom.id G).prod (MonoidHom.id G))).1 x.property
+      simpa using (congrArg Prod.fst hx).symm)
 end Core
 /-- Congruence of `baerSum` across equivalences of group extensions. -/
 noncomputable def baerSumCongr {E₁' E₂' : Type*} [Group E₁'] [Group E₂']
@@ -864,8 +820,8 @@ noncomputable def baerSumCongr {E₁' E₂' : Type*} [Group E₁'] [Group E₂']
   let φP : BaerPullback S₁ S₂ →* BaerPullback S₁' S₂' :=
     ((e₁.toMulEquiv.toMonoidHom.prodMap e₂.toMulEquiv.toMonoidHom).comp
       (BaerPullback S₁ S₂).subtype).codRestrict (BaerPullback S₁' S₂') fun x ↦ by
-        change S₁'.rightHom (e₁ x.1.1) = S₂'.rightHom (e₂ x.1.2)
-        rw [e₁.rightHom_map, e₂.rightHom_map]; exact x.2
+        change S₁'.rightHom (e₁ x.val.1) = S₂'.rightHom (e₂ x.val.2)
+        rw [e₁.rightHom_map, e₂.rightHom_map]; exact x.property
   Equiv.ofMonoidHom
     (Con.lift _ ((baerSumMk h₁' h₂').comp φP) <| by
       rw [con_le_ker_iff]; rintro _ ⟨m, rfl⟩; rw [MonoidHom.mem_ker, MonoidHom.comp_apply]
@@ -874,14 +830,14 @@ noncomputable def baerSumCongr {E₁' E₂' : Type*} [Group E₁'] [Group E₂']
       rw [hskew, baerSumMk_eq_one_iff]; exact ⟨m, rfl⟩)
     (MonoidHom.ext fun m ↦ congrArg (baerSumMk h₁' h₂') (Subtype.ext (Prod.ext (e₁.map_inl m)
       (map_one e₂))))
-    (MonoidHom.ext fun q ↦ Con.induction_on q fun x ↦ e₁.rightHom_map x.1.1)
+    (MonoidHom.ext fun q ↦ Con.induction_on q fun x ↦ e₁.rightHom_map x.val.1)
 end BaerSum
 end GroupExtension
 namespace TauCeti.GroupExtension
 /-- **Factor-set product theorem**: `factorSet (baerSumSection ...)` is the pointwise product. -/
 theorem factorSet_baerSumSection {G M E₁ E₂ : Type*} [Group G] [CommGroup M] [Group E₁] [Group E₂]
     [MulDistribMulAction G M] {S₁ : GroupExtension M E₁ G} {S₂ : GroupExtension M E₂ G}
-    (h₁ : InducesAction S₁) (h₂ : InducesAction S₂) (σ₁ : S₁.Section) (σ₂ : S₂.Section)
+    (h₁ : S₁.InducesAction) (h₂ : S₂.InducesAction) (σ₁ : S₁.Section) (σ₂ : S₂.Section)
     (hσ₁ : σ₁ 1 = 1) (hσ₂ : σ₂ 1 = 1) :
     factorSet (_root_.GroupExtension.baerSumSection h₁ h₂ σ₁ σ₂)
       (_root_.GroupExtension.baerSumSection_one h₁ h₂ hσ₁ hσ₂)
@@ -896,7 +852,7 @@ theorem factorSet_baerSumSection {G M E₁ E₂ : Type*} [Group G] [CommGroup M]
 /-- In $H^2(G, M)$, the cohomology class of `baerSum h₁ h₂` is the sum of the two classes. -/
 theorem cohomologyClass_factorSet_baerSumSection {G M : Type} [Group G] [CommGroup M]
     [MulDistribMulAction G M] {E₁ E₂ : Type*} [Group E₁] [Group E₂] {S₁ : GroupExtension M E₁ G}
-    {S₂ : GroupExtension M E₂ G} (h₁ : InducesAction S₁) (h₂ : InducesAction S₂) (σ₁ : S₁.Section)
+    {S₂ : GroupExtension M E₂ G} (h₁ : S₁.InducesAction) (h₂ : S₂.InducesAction) (σ₁ : S₁.Section)
     (σ₂ : S₂.Section) (hσ₁ : σ₁ 1 = 1) (hσ₂ : σ₂ 1 = 1) :
     (factorSet (_root_.GroupExtension.baerSumSection h₁ h₂ σ₁ σ₂)
       (_root_.GroupExtension.baerSumSection_one h₁ h₂ hσ₁ hσ₂)
@@ -909,9 +865,9 @@ open scoped IsMulCommutative in
 ambient `MulDistribMulAction G M` on its commutative kernel `M`. -/
 theorem SemidirectProduct.inducesAction_toGroupExtension {G M : Type*} [Group G] [Group M]
     [IsMulCommutative M] [MulDistribMulAction G M] :
-    TauCeti.GroupExtension.InducesAction
+    GroupExtension.InducesAction
       (SemidirectProduct.toGroupExtension (MulDistribMulAction.toMulAut G M)) := by
-  rw [TauCeti.GroupExtension.inducesAction_iff]; intro x m
+  rw [GroupExtension.inducesAction_iff]; intro x m
   apply (SemidirectProduct.toGroupExtension (MulDistribMulAction.toMulAut G M)).inl_injective
   rw [GroupExtension.inl_conjAct_comm]
   ext <;> simp [SemidirectProduct.toGroupExtension_inl, SemidirectProduct.toGroupExtension_rightHom,
@@ -932,8 +888,8 @@ structure AbelianExtension : Type 1 where
 attribute [instance] AbelianExtension.instGroup
 /-- Equivalence relation `Nonempty (S₁.Equiv S₂)` on `AbelianExtension G M`. -/
 def AbelianExtension.equivSetoid : Setoid (AbelianExtension G M) :=
-  ⟨fun X Y ↦ Nonempty (X.extension.1.Equiv Y.extension.1),
-    ⟨fun X ↦ ⟨Equiv.refl X.extension.1⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e₁⟩ ⟨e₂⟩ ↦ ⟨e₁.trans e₂⟩⟩⟩
+  ⟨fun X Y ↦ Nonempty (X.extension.val.Equiv Y.extension.val),
+    ⟨fun X ↦ ⟨Equiv.refl X.extension.val⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e₁⟩ ⟨e₂⟩ ↦ ⟨e₁.trans e₂⟩⟩⟩
 
 /-- **Equivalence classes $\mathrm{Ext}_{\mathrm{grp}}(G, M)$ of abelian group extensions**. -/
 def ExtClass : Type 1 := Quotient (AbelianExtension.equivSetoid G M)
@@ -959,14 +915,15 @@ theorem ExtClass.zero_def : (0 : ExtClass G M) =
 
 /-- Geometric Baer sum addition on `ExtClass G M`. -/
 noncomputable instance ExtClass.instAdd : Add (ExtClass G M) :=
-  ⟨Quotient.map₂ (fun X Y ↦ ⟨_, ⟨baerSum X.extension.2 Y.extension.2,
-    inducesAction_baerSum X.extension.2 Y.extension.2⟩⟩)
+  ⟨Quotient.map₂ (fun X Y ↦ ⟨_, ⟨baerSum X.extension.property Y.extension.property,
+    inducesAction_baerSum X.extension.property Y.extension.property⟩⟩)
     fun _ _ ⟨e₁⟩ _ _ ⟨e₂⟩ ↦ ⟨baerSumCongr _ _ _ _ e₁ e₂⟩⟩
 
 /-- Geometric negation on `ExtClass G M` via pushout along `m ↦ m⁻¹`. -/
 noncomputable instance ExtClass.instNeg : Neg (ExtClass G M) :=
-  ⟨Quotient.map (fun X ↦ ⟨_, ⟨X.extension.1.pushout X.extension.2 (MulDistribMulActionHom.inv G M),
-    X.extension.1.inducesAction_pushout X.extension.2 (MulDistribMulActionHom.inv G M)⟩⟩)
+  ⟨Quotient.map (fun X ↦ ⟨_,
+    ⟨X.extension.val.pushout X.extension.property (MulDistribMulActionHom.inv G M),
+    X.extension.val.inducesAction_pushout X.extension.property (MulDistribMulActionHom.inv G M)⟩⟩)
     fun _ _ ⟨e⟩ ↦ ⟨pushoutCongr _ _ _ e⟩⟩
 
 @[simp] theorem ExtClass.mk_add_mk {E₁ E₂ : Type} [Group E₁] [Group E₂]
@@ -995,15 +952,15 @@ variable (G M) in
 noncomputable def extClassEquivH2 : ExtClass G M ≃ H2 (Rep.ofMulDistribMulAction G M) :=
   _root_.Equiv.ofBijective
     (Quotient.lift (fun X : AbelianExtension G M ↦
-      (factorSet (normalizeSection X.extension.1.surjInvRightHom) (normalizeSection_one _)
-        X.extension.2).cohomologyClass)
+      (factorSet (normalizeSection X.extension.val.surjInvRightHom) (normalizeSection_one _)
+        X.extension.property).cohomologyClass)
       fun _ _ hXY ↦ (nonempty_equiv_iff_cohomologyClass_factorSet_eq _ _ _ _ _ _).mp hXY)
     ⟨fun x y ↦ Quotient.inductionOn₂ x y fun _ _ h ↦ Quotient.sound
       ((nonempty_equiv_iff_cohomologyClass_factorSet_eq _ _ _ _ _ _).mpr h),
       fun c ↦ let ⟨α, hα⟩ := FactorSet.exists_cohomologyClass_eq c
-        ⟨ExtClass.mk α.groupExtension (inducesAction_groupExtension α),
+        ⟨ExtClass.mk α.groupExtension α.inducesAction_groupExtension,
           (cohomologyClass_factorSet_eq _ α.canonicalSection _ α.canonicalSection_one
-            (inducesAction_groupExtension α)).trans
+            α.inducesAction_groupExtension).trans
             ((congrArg FactorSet.cohomologyClass (factorSet_canonicalSection α)).trans hα)⟩⟩
 
 private theorem extClassEquivH2_zero : extClassEquivH2 G M 0 = 0 := by
@@ -1018,21 +975,23 @@ private theorem extClassEquivH2_zero : extClassEquivH2 G M 0 = 0 := by
 private theorem extClassEquivH2_add (x y : ExtClass G M) :
     extClassEquivH2 G M (x + y) = extClassEquivH2 G M x + extClassEquivH2 G M y :=
   Quotient.inductionOn₂ x y fun X Y ↦
-    let σX := normalizeSection X.extension.1.surjInvRightHom
-    let σY := normalizeSection Y.extension.1.surjInvRightHom
-    (cohomologyClass_factorSet_eq _ (baerSumSection X.extension.2 Y.extension.2 σX σY) _
+    let σX := normalizeSection X.extension.val.surjInvRightHom
+    let σY := normalizeSection Y.extension.val.surjInvRightHom
+    (cohomologyClass_factorSet_eq _
+      (baerSumSection X.extension.property Y.extension.property σX σY) _
       (baerSumSection_one _ _ (normalizeSection_one _) (normalizeSection_one _))
-      (inducesAction_baerSum X.extension.2 Y.extension.2)).trans
-      (cohomologyClass_factorSet_baerSumSection X.extension.2 Y.extension.2 σX σY
+      (inducesAction_baerSum X.extension.property Y.extension.property)).trans
+      (cohomologyClass_factorSet_baerSumSection X.extension.property Y.extension.property σX σY
         (normalizeSection_one _) (normalizeSection_one _))
 
 private theorem extClassEquivH2_neg (x : ExtClass G M) :
     extClassEquivH2 G M (-x) = -extClassEquivH2 G M x :=
   Quotient.inductionOn x fun X ↦ by
-    set σX := normalizeSection X.extension.1.surjInvRightHom
-    set α := factorSet σX (normalizeSection_one _) X.extension.2
-    refine (cohomologyClass_factorSet_eq _ (σX.pushout X.extension.2 _) _ (by simp [σX]) _).trans ?_
-    rw [factorSet_pushout σX (normalizeSection_one _) X.extension.2 _,
+    set σX := normalizeSection X.extension.val.surjInvRightHom
+    set α := factorSet σX (normalizeSection_one _) X.extension.property
+    refine (cohomologyClass_factorSet_eq _ (σX.pushout X.extension.property _) _ (by simp
+      [σX]) _).trans ?_
+    rw [factorSet_pushout σX (normalizeSection_one _) X.extension.property _,
       show α.map (MulDistribMulActionHom.inv G M) = α⁻¹ by ext; simp]
     exact FactorSet.cohomologyClass_inv α
 
@@ -1066,7 +1025,7 @@ theorem extClassAddEquivH2_mk_of_section {E : Type} [Group E] (S : GroupExtensio
 
 @[simp, grind =] theorem extClassAddEquivH2_symm_cohomologyClass (α : FactorSet G M) :
     (extClassAddEquivH2 G M).symm α.cohomologyClass =
-      ExtClass.mk α.groupExtension (inducesAction_groupExtension α) := by
+      ExtClass.mk α.groupExtension α.inducesAction_groupExtension := by
   apply (extClassAddEquivH2 G M).injective
   rw [AddEquiv.apply_symm_apply, extClassAddEquivH2_mk_of_section _ _ α.canonicalSection
     α.canonicalSection_one, factorSet_canonicalSection]

@@ -41,6 +41,12 @@ Oxford Univ. Press, 1991; and M. Rosen, *Number Theory in Function Fields*, GTM 
   `Polynomial.HayesCharacter.sum_univ_mul_conj`,
   `Polynomial.HayesCharacter.sum_monicPolysOfNatDegree_evalPoly`,
   `Polynomial.HayesCharacter.sum_hayesCharactersFinset_evalPoly_mul_conj`.
+
+## References
+
+* Ofir Gorodetsky, *Mean values of arithmetic functions in short intervals and in arithmetic
+  progressions in the large-degree limit*, arXiv:1810.00483 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -179,19 +185,19 @@ variable {R : Type*} [CommRing R]
 /-- The Hayes congruence relation modulo `(ℜ_ℓ, M)` on `monics R`: congruence modulo `M` together
 with equality of the first `ℓ` next-to-leading coefficients. -/
 def hayesRel (ℓ : ℕ) (M : R[X]) (f g : monics R) : Prop :=
-  M ∣ (f.1 - g.1) ∧ ∀ j, 1 ≤ j → j ≤ ℓ → nextToLeadingCoeff f.1 j = nextToLeadingCoeff g.1 j
+  M ∣ (f.val - g.val) ∧ ∀ j, 1 ≤ j → j ≤ ℓ → nextToLeadingCoeff f.val j = nextToLeadingCoeff g.val j
 
 /-- Definitional unfolding of `Polynomial.hayesRel`. -/
 theorem hayesRel_def (ℓ : ℕ) (M : R[X]) :
-    hayesRel ℓ M = fun f g : monics R ↦ M ∣ (f.1 - g.1) ∧
-      ∀ j, 1 ≤ j → j ≤ ℓ → nextToLeadingCoeff f.1 j = nextToLeadingCoeff g.1 j := by
+    hayesRel ℓ M = fun f g : monics R ↦ M ∣ (f.val - g.val) ∧
+      ∀ j, 1 ≤ j → j ≤ ℓ → nextToLeadingCoeff f.val j = nextToLeadingCoeff g.val j := by
   rfl
 
 /-- Characterization of `Polynomial.hayesRel`. -/
 @[simp, grind =]
 theorem hayesRel_iff {ℓ : ℕ} {M : R[X]} {f g : monics R} :
-    hayesRel ℓ M f g ↔ M ∣ (f.1 - g.1) ∧
-      ∀ j, 1 ≤ j → j ≤ ℓ → nextToLeadingCoeff f.1 j = nextToLeadingCoeff g.1 j :=
+    hayesRel ℓ M f g ↔ M ∣ (f.val - g.val) ∧
+      ∀ j, 1 ≤ j → j ≤ ℓ → nextToLeadingCoeff f.val j = nextToLeadingCoeff g.val j :=
   Iff.rfl
 
 /-- Reflexivity of `Polynomial.hayesRel`. -/
@@ -213,8 +219,10 @@ theorem hayesRel.trans {ℓ : ℕ} {M : R[X]} {f g k : monics R}
 theorem hayesRel.mul {ℓ : ℕ} {M : R[X]} {f₁ f₂ g₁ g₂ : monics R}
     (hf : hayesRel ℓ M f₁ f₂) (hg : hayesRel ℓ M g₁ g₂) :
     hayesRel ℓ M (f₁ * g₁) (f₂ * g₂) := by
-  refine ⟨?_, fun k _ hk₂ ↦ nextToLeadingCoeff_mul_congr f₁.2 f₂.2 g₁.2 g₂.2 hf.2 hg.2 hk₂⟩
-  have heq : f₁.1 * g₁.1 - f₂.1 * g₂.1 = (f₁.1 - f₂.1) * g₁.1 + f₂.1 * (g₁.1 - g₂.1) := by ring
+  refine ⟨?_, fun k _ hk₂ ↦ nextToLeadingCoeff_mul_congr f₁.property f₂.property g₁.property
+      g₂.property hf.2 hg.2 hk₂⟩
+  have heq : f₁.val * g₁.val - f₂.val * g₂.val =
+      (f₁.val - f₂.val) * g₁.val + f₂.val * (g₁.val - g₂.val) := by ring
   exact heq ▸ dvd_add (dvd_mul_of_dvd_left hf.1 _) (dvd_mul_of_dvd_right hg.1 _)
 
 end HayesCongr
@@ -272,7 +280,7 @@ private theorem coeff_finset_sum {ι : Type*} (s : Finset ι) (g : ι → F[X]) 
   classical induction s using Finset.induction_on <;> simp [*]
 
 private noncomputable def hayesTopPoly {ℓ : ℕ} (n : ℕ) (v : Fin ℓ → F) : F[X] :=
-  X ^ n + ∑ j : Fin ℓ, C (v j) * X ^ (n - (j.1 + 1))
+  X ^ n + ∑ j : Fin ℓ, C (v j) * X ^ (n - (j.val + 1))
 
 private theorem coeff_hayesTopPoly_of_gt {ℓ n m : ℕ} (v : Fin ℓ → F) (hm : n < m) :
     (hayesTopPoly n v).coeff m = 0 := by
@@ -284,29 +292,29 @@ private theorem coeff_hayesTopPoly_of_gt {ℓ n m : ℕ} (v : Fin ℓ → F) (hm
 private theorem coeff_hayesTopPoly_self {ℓ n : ℕ} (hℓ : ℓ ≤ n) (v : Fin ℓ → F) :
     (hayesTopPoly n v).coeff n = 1 := by
   rw [hayesTopPoly, coeff_add, coeff_X_pow, ite_eq_left rfl, coeff_finset_sum]
-  suffices ∑ x : Fin ℓ, (C (v x) * X ^ (n - (x.1 + 1))).coeff n = 0 by rw [this, add_zero]
+  suffices ∑ x : Fin ℓ, (C (v x) * X ^ (n - (x.val + 1))).coeff n = 0 by rw [this, add_zero]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
-  have hj := j.2
+  have hj := j.isLt
   rw [coeff_C_mul, coeff_X_pow, ite_eq_right (by omega), mul_zero]
 
 private theorem coeff_hayesTopPoly_sub {ℓ n : ℕ} (hℓ : ℓ ≤ n) (v : Fin ℓ → F) (j : Fin ℓ) :
-    (hayesTopPoly n v).coeff (n - (j.1 + 1)) = v j := by
-  have hj := j.2
+    (hayesTopPoly n v).coeff (n - (j.val + 1)) = v j := by
+  have hj := j.isLt
   rw [hayesTopPoly, coeff_add, coeff_X_pow, ite_eq_right (by omega), zero_add, coeff_finset_sum]
-  have hsum : ∀ i : Fin ℓ, (C (v i) * X ^ (n - (i.1 + 1))).coeff (n - (j.1 + 1)) =
+  have hsum : ∀ i : Fin ℓ, (C (v i) * X ^ (n - (i.val + 1))).coeff (n - (j.val + 1)) =
       if i = j then v j else 0 := fun i ↦ by
-    have hi := i.2
+    have hi := i.isLt
     rw [coeff_C_mul, coeff_X_pow]
     by_cases hij : i = j
     · subst hij; simp
-    · have hne : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+    · have hne : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
       rw [ite_eq_right (by omega), mul_zero, ite_eq_right hij]
   simp [hsum]
 
 private theorem monic_and_natDegree_hayesTopPoly_add {ℓ n : ℕ} (hℓ : ℓ ≤ n) (v : Fin ℓ → F)
     {r : F[X]} (hr : r.degree < ((n - ℓ : ℕ) : WithBot ℕ)) :
     (hayesTopPoly n v + r).Monic ∧ (hayesTopPoly n v + r).natDegree = n ∧
-      ∀ j : Fin ℓ, nextToLeadingCoeff (hayesTopPoly n v + r) (j.1 + 1) = v j := by
+      ∀ j : Fin ℓ, nextToLeadingCoeff (hayesTopPoly n v + r) (j.val + 1) = v j := by
   have hr_gt : ∀ m : ℕ, n - ℓ ≤ m → r.coeff m = 0 := fun m hm ↦
     coeff_eq_zero_of_degree_lt (lt_of_lt_of_le hr (Nat.cast_le.mpr hm))
   have hdeg : (hayesTopPoly n v + r).natDegree = n := by
@@ -319,20 +327,20 @@ private theorem monic_and_natDegree_hayesTopPoly_add {ℓ n : ℕ} (hℓ : ℓ �
     rw [Monic, leadingCoeff, hdeg, coeff_add, coeff_hayesTopPoly_self hℓ v, hr_gt n (by omega),
       add_zero]
   refine ⟨hmonic, hdeg, fun j ↦ ?_⟩
-  have hj := j.2
+  have hj := j.isLt
   rw [nextToLeadingCoeff_of_le_natDegree (by omega), hdeg, coeff_add,
-    coeff_hayesTopPoly_sub hℓ v j, hr_gt (n - (j.1 + 1)) (by omega), add_zero]
+    coeff_hayesTopPoly_sub hℓ v j, hr_gt (n - (j.val + 1)) (by omega), add_zero]
 
 private theorem degree_sub_hayesTopPoly_lt {ℓ n : ℕ} (hℓ : ℓ ≤ n) {f : F[X]} (hf : f.Monic)
     (hfn : f.natDegree = n) :
-    (f - hayesTopPoly n (fun j : Fin ℓ ↦ nextToLeadingCoeff f (j.1 + 1))).degree <
+    (f - hayesTopPoly n (fun j : Fin ℓ ↦ nextToLeadingCoeff f (j.val + 1))).degree <
       ((n - ℓ : ℕ) : WithBot ℕ) := by
   rw [degree_lt_iff_coeff_zero]
   intro m hm
   rw [coeff_sub, sub_eq_zero]
   rcases lt_trichotomy m n with hmn | rfl | hmn
   · let j : Fin ℓ := ⟨n - 1 - m, by omega⟩
-    have hmj : n - (j.1 + 1) = m := by dsimp [j]; omega
+    have hmj : n - (j.val + 1) = m := by dsimp [j]; omega
     rw [← hmj, coeff_hayesTopPoly_sub hℓ _ j,
       nextToLeadingCoeff_of_le_natDegree (by dsimp [j]; omega), hfn]
   · rw [← hfn, coeff_natDegree, hf.leadingCoeff, hfn, coeff_hayesTopPoly_self hℓ]
@@ -351,10 +359,10 @@ private theorem monicAssoc_spec {M : F[X]} (hM : M ≠ 0) :
 
 private theorem monicModHayesToProd_bijective (ℓ : ℕ) {M : F[X]} (hM : M ≠ 0) :
     Function.Bijective (Con.liftOn · (fun f : monics F ↦
-      (fun j : Fin ℓ ↦ nextToLeadingCoeff f.1 (j.1 + 1),
-        Ideal.Quotient.mk (Ideal.span {M}) f.1)) fun f g h ↦ by
+      (fun j : Fin ℓ ↦ nextToLeadingCoeff f.val (j.val + 1),
+        Ideal.Quotient.mk (Ideal.span {M}) f.val)) fun f g h ↦ by
       ext j
-      · exact h.2 (j.1 + 1) (by omega) (by omega)
+      · exact h.2 (j.val + 1) (by omega) (by omega)
       · exact Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr h.1) :
       MonicModHayes F ℓ M → (Fin ℓ → F) × (F[X] ⧸ Ideal.span {M})) := by
   refine ⟨?_, ?_⟩
@@ -375,7 +383,7 @@ private theorem monicModHayesToProd_bijective (ℓ : ℕ) {M : F[X]} (hM : M ≠
       rwa [degree_eq_natDegree hM₀.ne_zero, hd₀, show M.natDegree = n₀ - ℓ by omega] at hlt
     obtain ⟨hf, _, hfv⟩ := monic_and_natDegree_hayesTopPoly_add (by omega) v hrem_deg
     refine ⟨hayesQuotMk ℓ M ⟨P₀ + rem, hf⟩, ?_⟩
-    change ((fun j ↦ nextToLeadingCoeff (P₀ + rem) (j.1 + 1)),
+    change ((fun j ↦ nextToLeadingCoeff (P₀ + rem) (j.val + 1)),
       Ideal.Quotient.mk (Ideal.span {M}) (P₀ + rem)) = (v, Ideal.Quotient.mk (Ideal.span {M}) y)
     refine congrArg₂ Prod.mk (_root_.funext hfv) ?_
     symm
@@ -394,8 +402,8 @@ noncomputable def monicModHayesEquivProd (ℓ : ℕ) {M : F[X]} (hM : M ≠ 0) :
 @[simp, grind =]
 theorem monicModHayesEquivProd_apply_mk (ℓ : ℕ) {M : F[X]} (hM : M ≠ 0) (f : monics F) :
     monicModHayesEquivProd ℓ hM (hayesQuotMk ℓ M f) =
-      (fun j : Fin ℓ ↦ nextToLeadingCoeff f.1 (j.1 + 1),
-        Ideal.Quotient.mk (Ideal.span {M}) f.1) := by
+      (fun j : Fin ℓ ↦ nextToLeadingCoeff f.val (j.val + 1),
+        Ideal.Quotient.mk (Ideal.span {M}) f.val) := by
   rfl
 
 private theorem divByMonic_mem_degreeLT {ℓ n : ℕ} {M : F[X]} (hM : M ≠ 0)
@@ -421,26 +429,27 @@ polynomials of natural degree `n` into their Hayes congruence class in `MonicMod
 free polynomial parameter in `degreeLT F (n - (ℓ + M.natDegree))`. -/
 noncomputable def monicDegreeSliceHayesEquiv (ℓ : ℕ) {M : F[X]} (hM : M ≠ 0) {n : ℕ}
     (hn : ℓ + M.natDegree ≤ n) :
-    {f : monics F // f.1.natDegree = n} ≃
+    {f : monics F // f.val.natDegree = n} ≃
       MonicModHayes F ℓ M × degreeLT F (n - (ℓ + M.natDegree)) := by
   refine Equiv.ofBijective (fun f ↦
-    (hayesQuotMk ℓ M f.1,
-      ⟨(f.1.1 - hayesTopPoly n (fun j : Fin ℓ ↦ nextToLeadingCoeff f.1.1 (j.1 + 1))) /ₘ
+    (hayesQuotMk ℓ M f.val,
+      ⟨(f.val.val - hayesTopPoly n (fun j : Fin ℓ ↦ nextToLeadingCoeff f.val.val (j.val + 1))) /ₘ
         monicAssoc M,
-      divByMonic_mem_degreeLT hM hn (degree_sub_hayesTopPoly_lt (by omega) f.1.2 f.2)⟩)) ⟨?_, ?_⟩
+      divByMonic_mem_degreeLT hM hn (degree_sub_hayesTopPoly_lt
+          (by omega) f.val.property f.property)⟩)) ⟨?_, ?_⟩
   · rintro ⟨f, hfn⟩ ⟨g, hgn⟩ h
     obtain ⟨hrel_mk, hq_eq⟩ := Prod.mk.inj h
     have hrel : hayesRel ℓ M f g := hayesQuotMk_eq_iff.mp hrel_mk
     obtain ⟨hM₀, _, hassoc⟩ := monicAssoc_spec hM
-    have htop : hayesTopPoly n (fun j : Fin ℓ ↦ nextToLeadingCoeff f.1 (j.1 + 1)) =
-        hayesTopPoly n (fun j : Fin ℓ ↦ nextToLeadingCoeff g.1 (j.1 + 1)) := by
-      congr 1; ext j; exact hrel.2 (j.1 + 1) (by omega) (by omega)
-    set rf := f.1 - hayesTopPoly n (fun j : Fin ℓ ↦ nextToLeadingCoeff f.1 (j.1 + 1))
-    set rg := g.1 - hayesTopPoly n (fun j : Fin ℓ ↦ nextToLeadingCoeff g.1 (j.1 + 1))
+    have htop : hayesTopPoly n (fun j : Fin ℓ ↦ nextToLeadingCoeff f.val (j.val + 1)) =
+        hayesTopPoly n (fun j : Fin ℓ ↦ nextToLeadingCoeff g.val (j.val + 1)) := by
+      congr 1; ext j; exact hrel.2 (j.val + 1) (by omega) (by omega)
+    set rf := f.val - hayesTopPoly n (fun j : Fin ℓ ↦ nextToLeadingCoeff f.val (j.val + 1))
+    set rg := g.val - hayesTopPoly n (fun j : Fin ℓ ↦ nextToLeadingCoeff g.val (j.val + 1))
     have hdiv_eq : rf /ₘ monicAssoc M = rg /ₘ monicAssoc M := by
       simpa [rf, rg] using congr_arg Subtype.val hq_eq
     have hdvd_M₀ : monicAssoc M ∣ rf - rg := by
-      rw [show rf - rg = f.1 - g.1 by simp [rf, rg, htop]]; exact hassoc.symm.dvd.trans hrel.1
+      rw [show rf - rg = f.val - g.val by simp [rf, rg, htop]]; exact hassoc.symm.dvd.trans hrel.1
     have hmod_eq : rf %ₘ monicAssoc M = rg %ₘ monicAssoc M := by
       have h0 := (modByMonic_eq_zero_iff_dvd hM₀).mpr hdvd_M₀
       exact sub_eq_zero.mp ((sub_modByMonic rf rg (monicAssoc M)).symm.trans h0)
@@ -448,24 +457,24 @@ noncomputable def monicDegreeSliceHayesEquiv (ℓ : ℕ) {M : F[X]} (hM : M ≠ 
       rw [← modByMonic_add_div rf (monicAssoc M), ← modByMonic_add_div rg (monicAssoc M),
         hmod_eq, hdiv_eq]
     ext1; ext1
-    calc f.1 = rf + hayesTopPoly n (fun j : Fin ℓ ↦ nextToLeadingCoeff f.1 (j.1 + 1)) :=
+    calc f.val = rf + hayesTopPoly n (fun j : Fin ℓ ↦ nextToLeadingCoeff f.val (j.val + 1)) :=
           (sub_add_cancel _ _).symm
-      _ = g.1 := by rw [hrf_rg, htop, sub_add_cancel]
+      _ = g.val := by rw [hrf_rg, htop, sub_add_cancel]
   · rintro ⟨c, Q⟩
     obtain ⟨hM₀, hd₀, hassoc⟩ := monicAssoc_spec hM
     let vx := monicModHayesEquivProd ℓ hM c
     obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective vx.2
     let P₀ := hayesTopPoly n vx.1
     let rem := (y - P₀) %ₘ monicAssoc M
-    let r := rem + monicAssoc M * Q.1
+    let r := rem + monicAssoc M * Q.val
     have hr_deg : r.degree < ((n - ℓ : ℕ) : WithBot ℕ) := by
       refine lt_of_le_of_lt (degree_add_le _ _) (max_lt ?_ ?_)
       · refine lt_of_lt_of_le (degree_modByMonic_lt _ hM₀) ?_
         rw [degree_eq_natDegree hM₀.ne_zero, hd₀]; exact Nat.cast_le.mpr (by omega)
-      · by_cases hQ : Q.1 = 0
+      · by_cases hQ : Q.val = 0
         · rw [hQ, mul_zero, degree_zero]; exact WithBot.bot_lt_coe _
-        · have hQlt : Q.1.natDegree < n - (ℓ + M.natDegree) := by
-            have hmem := mem_degreeLT.mp Q.2
+        · have hQlt : Q.val.natDegree < n - (ℓ + M.natDegree) := by
+            have hmem := mem_degreeLT.mp Q.property
             rwa [degree_eq_natDegree hQ, Nat.cast_lt] at hmem
           rw [degree_mul, degree_eq_natDegree hM₀.ne_zero, degree_eq_natDegree hQ, hd₀,
             ← Nat.cast_add, Nat.cast_lt]; omega
@@ -479,30 +488,30 @@ noncomputable def monicDegreeSliceHayesEquiv (ℓ : ℕ) {M : F[X]} (hM : M ≠ 
         Ideal.mem_span_singleton]
       have hsub : y - P₀ - rem = monicAssoc M * ((y - P₀) /ₘ monicAssoc M) :=
         (eq_sub_of_add_eq' (modByMonic_add_div (y - P₀) (monicAssoc M))).symm
-      refine ⟨Q.1 - (y - P₀) /ₘ monicAssoc M, ?_⟩
-      calc (P₀ + (rem + monicAssoc M * Q.1)) - y
-          = monicAssoc M * Q.1 - ((y - P₀) - rem) := by ring
-        _ = monicAssoc M * (Q.1 - (y - P₀) /ₘ monicAssoc M) := by rw [hsub, mul_sub]
+      refine ⟨Q.val - (y - P₀) /ₘ monicAssoc M, ?_⟩
+      calc (P₀ + (rem + monicAssoc M * Q.val)) - y
+          = monicAssoc M * Q.val - ((y - P₀) - rem) := by ring
+        _ = monicAssoc M * (Q.val - (y - P₀) /ₘ monicAssoc M) := by rw [hsub, mul_sub]
     · ext1; dsimp
       have htop_eq :
-          hayesTopPoly n (fun j : Fin ℓ ↦ nextToLeadingCoeff (P₀ + r) (j.1 + 1)) = P₀ :=
+          hayesTopPoly n (fun j : Fin ℓ ↦ nextToLeadingCoeff (P₀ + r) (j.val + 1)) = P₀ :=
         congr_arg (hayesTopPoly n) (_root_.funext hfv)
       rw [htop_eq, add_sub_cancel_left]
-      exact (div_modByMonic_unique Q.1 rem hM₀ ⟨rfl, degree_modByMonic_lt _ hM₀⟩).1
+      exact (div_modByMonic_unique Q.val rem hM₀ ⟨rfl, degree_modByMonic_lt _ hM₀⟩).1
 
 /-- First coordinate of `monicDegreeSliceHayesEquiv` is `hayesQuotMk ℓ M`. -/
 @[simp, grind =]
 theorem monicDegreeSliceHayesEquiv_fst (ℓ : ℕ) {M : F[X]} (hM : M ≠ 0) {n : ℕ}
-    (hn : ℓ + M.natDegree ≤ n) (f : {f : monics F // f.1.natDegree = n}) :
-    (monicDegreeSliceHayesEquiv ℓ hM hn f).1 = hayesQuotMk ℓ M f.1 := by
+    (hn : ℓ + M.natDegree ≤ n) (f : {f : monics F // f.val.natDegree = n}) :
+    (monicDegreeSliceHayesEquiv ℓ hM hn f).1 = hayesQuotMk ℓ M f.val := by
   rfl
 
 private noncomputable def hayesModSpanHom {R : Type*} [CommRing R] (ℓ : ℕ) (M : R[X]) :
     MonicModHayes R ℓ M →* (R[X] ⧸ Ideal.span {M}) :=
   (hayesCongr R ℓ M).lift
-    { toFun := fun f ↦ Ideal.Quotient.mk (Ideal.span {M}) f.1
+    { toFun := fun f ↦ Ideal.Quotient.mk (Ideal.span {M}) f.val
       map_one' := map_one (Ideal.Quotient.mk (Ideal.span {M}))
-      map_mul' := fun f g ↦ map_mul (Ideal.Quotient.mk (Ideal.span {M})) f.1 g.1 }
+      map_mul' := fun f g ↦ map_mul (Ideal.Quotient.mk (Ideal.span {M})) f.val g.val }
     fun _ _ h ↦ Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr h.1)
 
 private noncomputable def hayesForgetModHom {R : Type*} [CommRing R] (ℓ : ℕ) (M : R[X]) :
@@ -536,11 +545,11 @@ noncomputable def monicModHayesMulEquiv (ℓ : ℕ) {M : F[X]} (hM : M ≠ 0) :
     fun ⟨c₁, x⟩ ↦ by
       obtain ⟨f₁, rfl⟩ := hayesQuotMk_surjective ℓ 1 c₁
       obtain ⟨c, hc⟩ := (monicModHayesEquivProd ℓ hM).surjective
-        (fun j ↦ nextToLeadingCoeff f₁.1 (j.1 + 1), x)
+        (fun j ↦ nextToLeadingCoeff f₁.val (j.val + 1), x)
       obtain ⟨f, rfl⟩ := hayesQuotMk_surjective ℓ M c
       rw [monicModHayesEquivProd_apply_mk] at hc
       refine ⟨hayesQuotMk ℓ M f, ?_⟩
-      change (hayesQuotMk ℓ 1 f, Ideal.Quotient.mk (Ideal.span {M}) f.1) = (hayesQuotMk ℓ 1 f₁, x)
+      change (hayesQuotMk ℓ 1 f, Ideal.Quotient.mk (Ideal.span {M}) f.val) = (hayesQuotMk ℓ 1 f₁, x)
       refine congrArg₂ Prod.mk ?_ (Prod.mk.inj hc).2
       refine hayesQuotMk_eq_iff.mpr ⟨one_dvd _, fun j hj₁ hj₂ ↦ ?_⟩
       simpa [Nat.sub_add_cancel hj₁] using congr_fun (congr_arg Prod.fst hc) ⟨j - 1, by omega⟩⟩
@@ -565,7 +574,7 @@ private theorem coeff_truncRecipPoly {ℓ k : ℕ} (hk : k ≤ ℓ) (f : F[X]) :
 private noncomputable def truncRecipHom (ℓ : ℕ) :
     MonicModHayes F ℓ 1 →* (F[X] ⧸ Ideal.span {(X : F[X]) ^ (ℓ + 1)}) :=
   (hayesCongr F ℓ 1).lift
-    { toFun := fun f ↦ Ideal.Quotient.mk (Ideal.span {X ^ (ℓ + 1)}) (truncRecipPoly ℓ f.1)
+    { toFun := fun f ↦ Ideal.Quotient.mk (Ideal.span {X ^ (ℓ + 1)}) (truncRecipPoly ℓ f.val)
       map_one' := by
         change Ideal.Quotient.mk _ (truncRecipPoly ℓ 1) = Ideal.Quotient.mk _ 1
         rw [Ideal.Quotient.eq, Ideal.mem_span_singleton, X_pow_dvd_iff]
@@ -578,10 +587,10 @@ private noncomputable def truncRecipHom (ℓ : ℕ) :
       map_mul' := fun f g ↦ by
         rw [← map_mul, Ideal.Quotient.eq, Ideal.mem_span_singleton, X_pow_dvd_iff]
         intro k hk
-        change (truncRecipPoly ℓ (f.1 * g.1) -
-          truncRecipPoly ℓ f.1 * truncRecipPoly ℓ g.1).coeff k = 0
+        change (truncRecipPoly ℓ (f.val * g.val) -
+          truncRecipPoly ℓ f.val * truncRecipPoly ℓ g.val).coeff k = 0
         rw [coeff_sub, coeff_truncRecipPoly (by omega), coeff_mul,
-          nextToLeadingCoeff_mul_of_monic f.2 g.2 k]
+          nextToLeadingCoeff_mul_of_monic f.property g.property k]
         refine sub_eq_zero.mpr (Finset.sum_congr rfl fun p hp ↦ ?_).symm
         rw [Finset.mem_antidiagonal] at hp
         rw [coeff_truncRecipPoly (by omega), coeff_truncRecipPoly (by omega)] }
@@ -590,16 +599,16 @@ private noncomputable def truncRecipHom (ℓ : ℕ) :
         (Finset.sum_congr rfl fun j hj ↦ ?_)
       rw [Finset.mem_range] at hj
       rcases Nat.eq_zero_or_pos j with rfl | hj0
-      · rw [nextToLeadingCoeff_zero_right f.2, nextToLeadingCoeff_zero_right g.2]
+      · rw [nextToLeadingCoeff_zero_right f.property, nextToLeadingCoeff_zero_right g.property]
       · rw [h.2 j hj0 (by omega)]
 
 /-- Every element of the pure short-interval Hayes monoid `MonicModHayes F ℓ 1` is a unit. -/
 theorem isUnit_monicModHayes_one (ℓ : ℕ) (c : MonicModHayes F ℓ 1) : IsUnit c := by
   obtain ⟨f, rfl⟩ := hayesQuotMk_surjective ℓ 1 c
-  let p := truncRecipPoly ℓ f.1
+  let p := truncRecipPoly ℓ f.val
   have hp0 : (1 - p).coeff 0 = 0 := by
     rw [coeff_sub, coeff_truncRecipPoly (Nat.zero_le _),
-      nextToLeadingCoeff_zero_right f.2]
+      nextToLeadingCoeff_zero_right f.property]
     simp
   let t : F[X] ⧸ Ideal.span {(X : F[X]) ^ (ℓ + 1)} := Ideal.Quotient.mk _ (1 - p)
   have ht_nil : t ^ (ℓ + 1) = 0 := by
@@ -613,16 +622,16 @@ theorem isUnit_monicModHayes_one (ℓ : ℕ) (c : MonicModHayes F ℓ 1) : IsUni
       rw [pow_succ]
       exact X_dvd_iff.mp (dvd_mul_of_dvd_right (X_dvd_iff.mpr hp0) _)
   obtain ⟨c', hc'⟩ := (monicModHayesEquivProd ℓ (one_ne_zero : (1 : F[X]) ≠ 0)).surjective
-    (fun j : Fin ℓ ↦ q_poly.coeff (j.1 + 1), 0)
+    (fun j : Fin ℓ ↦ q_poly.coeff (j.val + 1), 0)
   obtain ⟨g, rfl⟩ := hayesQuotMk_surjective ℓ 1 c'
   rw [monicModHayesEquivProd_apply_mk] at hc'
   have htr_g : truncRecipHom ℓ (hayesQuotMk ℓ 1 g) = Ideal.Quotient.mk _ q_poly := by
-    change Ideal.Quotient.mk _ (truncRecipPoly ℓ g.1) = Ideal.Quotient.mk _ q_poly
+    change Ideal.Quotient.mk _ (truncRecipPoly ℓ g.val) = Ideal.Quotient.mk _ q_poly
     rw [Ideal.Quotient.eq, Ideal.mem_span_singleton, X_pow_dvd_iff]
     intro k hk
     rw [coeff_sub, coeff_truncRecipPoly (by omega)]
     rcases Nat.eq_zero_or_pos k with rfl | hk0
-    · rw [nextToLeadingCoeff_zero_right g.2, hq0, sub_self]
+    · rw [nextToLeadingCoeff_zero_right g.property, hq0, sub_self]
     · have hj := congr_fun (congr_arg Prod.fst hc') ⟨k - 1, by omega⟩
       dsimp at hj; rw [Nat.sub_add_cancel hk0] at hj; rw [hj, sub_self]
   have hprod : truncRecipHom ℓ (hayesQuotMk ℓ 1 f * hayesQuotMk ℓ 1 g) = 1 := by
@@ -659,9 +668,9 @@ private theorem isUnit_quotient_span_mk_iff {M g : F[X]} :
 /-- Over a field `F` with `M ≠ 0`, the Hayes class of `f : monics F` is a unit in
 `MonicModHayes F ℓ M` if and only if `f.1` and `M` are coprime. -/
 theorem isUnit_hayesQuotMk_iff (ℓ : ℕ) {M : F[X]} (hM : M ≠ 0) (f : monics F) :
-    IsUnit (hayesQuotMk ℓ M f) ↔ IsCoprime f.1 M := by
+    IsUnit (hayesQuotMk ℓ M f) ↔ IsCoprime f.val M := by
   rw [← MulEquiv.isUnit_map (monicModHayesMulEquiv ℓ hM)]
-  change IsUnit (hayesQuotMk ℓ 1 f, Ideal.Quotient.mk (Ideal.span {M}) f.1) ↔ _
+  change IsUnit (hayesQuotMk ℓ 1 f, Ideal.Quotient.mk (Ideal.span {M}) f.val) ↔ _
   rw [Prod.isUnit_iff, and_iff_right (isUnit_monicModHayes_one ℓ _), isUnit_quotient_span_mk_iff]
 
 /-- Unit-group isomorphism `(MonicModHayes F 0 M)ˣ ≃* (F[X] ⧸ Ideal.span {M})ˣ` for `M ≠ 0`. -/
@@ -717,17 +726,18 @@ theorem card_filter_monicPolysOfNatDegree_hayesQuotMk [Finite F] (ℓ : ℕ) {M 
   have hbij : S ≃ degreeLT F (n - (ℓ + M.natDegree)) :=
     { toFun := fun f ↦
         (monicDegreeSliceHayesEquiv ℓ hM hn
-          ⟨⟨f.1, ((mem_monicPolysOfNatDegree n).mp (Finset.mem_filter.mp f.2).1).1⟩,
-            ((mem_monicPolysOfNatDegree n).mp (Finset.mem_filter.mp f.2).1).2⟩).2
+          ⟨⟨f.val, ((mem_monicPolysOfNatDegree n).mp (Finset.mem_filter.mp f.property).1).1⟩,
+            ((mem_monicPolysOfNatDegree n).mp (Finset.mem_filter.mp f.property).1).2⟩).2
       invFun := fun Q ↦
         let x := (monicDegreeSliceHayesEquiv ℓ hM hn).symm (c, Q)
-        ⟨x.1.1, Finset.mem_filter.mpr ⟨(mem_monicPolysOfNatDegree n).mpr ⟨x.1.2, x.2⟩, x.1.2,
+        ⟨x.val.val, Finset.mem_filter.mpr ⟨(mem_monicPolysOfNatDegree n).mpr ⟨x.val.property,
+            x.property⟩, x.val.property,
           congr_arg Prod.fst ((monicDegreeSliceHayesEquiv ℓ hM hn).apply_symm_apply (c, Q))⟩⟩
       left_inv := fun f ↦ by
         ext1
-        obtain ⟨hmem, _, hfc⟩ := Finset.mem_filter.mp f.2
+        obtain ⟨hmem, _, hfc⟩ := Finset.mem_filter.mp f.property
         obtain ⟨hf, hfn⟩ := (mem_monicPolysOfNatDegree n).mp hmem
-        set x : {g : monics F // g.1.natDegree = n} := ⟨⟨f.1, hf⟩, hfn⟩
+        set x : {g : monics F // g.val.natDegree = n} := ⟨⟨f.val, hf⟩, hfn⟩
         have hpair : (c, (monicDegreeSliceHayesEquiv ℓ hM hn x).2) =
             monicDegreeSliceHayesEquiv ℓ hM hn x := Prod.ext hfc.symm rfl
         dsimp; rw [hpair, Equiv.symm_apply_apply]
@@ -1053,22 +1063,23 @@ theorem sum_monicPolysOfNatDegree_evalPoly {ℓ n : ℕ} {M : F[X]} (hM : M ≠ 
   let m := n - (ℓ + M.natDegree)
   have _ : Finite (degreeLT F m) := Finite.of_equiv _ (degreeLTEquiv F m).symm.toEquiv
   let _ : Fintype (degreeLT F m) := Fintype.ofFinite _
-  let _ : Fintype {f : monics F // f.1.natDegree = n} :=
+  let _ : Fintype {f : monics F // f.val.natDegree = n} :=
     Fintype.ofEquiv _ (monicDegreeSliceHayesEquiv ℓ hM hn).symm
   have hsum1 : ∑ f ∈ monicPolysOfNatDegree F n, χ.evalPoly f =
-      ∑ x : {f : monics F // f.1.natDegree = n}, χ (hayesQuotMk ℓ M x.1) := by
+      ∑ x : {f : monics F // f.val.natDegree = n}, χ (hayesQuotMk ℓ M x.val) := by
     rw [← Finset.sum_coe_sort (monicPolysOfNatDegree F n)]
     refine Fintype.sum_equiv
-      { toFun := fun f ↦ ⟨⟨f.1, ((mem_monicPolysOfNatDegree n).mp f.2).1⟩,
-          ((mem_monicPolysOfNatDegree n).mp f.2).2⟩
-        invFun := fun x ↦ ⟨x.1.1, (mem_monicPolysOfNatDegree n).mpr ⟨x.1.2, x.2⟩⟩
+      { toFun := fun f ↦ ⟨⟨f.val, ((mem_monicPolysOfNatDegree n).mp f.property).1⟩,
+          ((mem_monicPolysOfNatDegree n).mp f.property).2⟩
+        invFun := fun x ↦ ⟨x.val.val,
+            (mem_monicPolysOfNatDegree n).mpr ⟨x.val.property, x.property⟩⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl } _ _ fun f ↦
-      evalPoly_of_monic χ ((mem_monicPolysOfNatDegree n).mp f.2).1
-  have hsum2 : ∑ x : {f : monics F // f.1.natDegree = n}, χ (hayesQuotMk ℓ M x.1) =
+      evalPoly_of_monic χ ((mem_monicPolysOfNatDegree n).mp f.property).1
+  have hsum2 : ∑ x : {f : monics F // f.val.natDegree = n}, χ (hayesQuotMk ℓ M x.val) =
       (Fintype.card (degreeLT F m) : ℂ) * ∑ c : MonicModHayes F ℓ M, χ c := by
     have heq := Fintype.sum_equiv (monicDegreeSliceHayesEquiv ℓ hM hn)
-      (fun x ↦ χ (hayesQuotMk ℓ M x.1)) (fun p ↦ χ p.1) fun _ ↦ rfl
+      (fun x ↦ χ (hayesQuotMk ℓ M x.val)) (fun p ↦ χ p.1) fun _ ↦ rfl
     rw [heq, Fintype.sum_prod_type]
     simp_rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
     rw [← Finset.mul_sum]

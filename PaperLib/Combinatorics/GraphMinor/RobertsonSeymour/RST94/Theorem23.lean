@@ -62,7 +62,7 @@ theorem grid_model {G : Graph α β} {hV : V(G).Finite} {hE : E(G).Finite}
           G.IsLink (ηe e) x y := by
   classical
   have hdisj : ∀ u v : Fin g × Fin g, u ≠ v → Disjoint (W u.1 u.2) (W v.1 v.2) := fun u v hne =>
-    hW.disj _ u.1.2 _ u.2.2 _ v.1.2 _ v.2.2 fun e => hne
+    hW.disj _ u.1.isLt _ u.2.isLt _ v.1.isLt _ v.2.isLt fun e => hne
         (Prod.ext (Fin.ext (Prod.ext_iff.1 e).1) (Fin.ext (Prod.ext_iff.1 e).2))
   have hadj : ∀ u v : Fin g × Fin g, (SimpleGraph.pathGraph g □ SimpleGraph.pathGraph g).Adj u v →
       ∃ x ∈ W u.1 u.2, ∃ y ∈ W v.1 v.2, ∃ f, G.IsLink f x y := by
@@ -81,13 +81,13 @@ theorem grid_model {G : Graph α β} {hV : V(G).Finite} {hE : E(G).Finite}
     · simp only at h₁ h₂
       subst h₂
       rcases SimpleGraph.pathGraph_adj.1 h₁ with h | h
-      · exact (key u₁.1 v₁.1 u₂.1 u₂.2 h.symm v₁.2).1
-      · exact hsym (key v₁.1 u₁.1 u₂.1 u₂.2 h.symm u₁.2).1
+      · exact (key u₁.val v₁.val u₂.val u₂.isLt h.symm v₁.isLt).1
+      · exact hsym (key v₁.val u₁.val u₂.val u₂.isLt h.symm u₁.isLt).1
     · simp only at h₁ h₂
       subst h₂
       rcases SimpleGraph.pathGraph_adj.1 h₁ with h | h
-      · exact (key u₂.1 v₂.1 u₁.1 u₁.2 h.symm v₂.2).2
-      · exact hsym (key v₂.1 u₂.1 u₁.1 u₁.2 h.symm u₂.2).2
+      · exact (key u₂.val v₂.val u₁.val u₁.isLt h.symm v₂.isLt).2
+      · exact hsym (key v₂.val u₂.val u₁.val u₁.isLt h.symm u₂.isLt).2
   have hch : ∀ e : Sym2 (Fin g × Fin g), ∃ f, e ∈ E(GM01.gridGraph g) → ∃ u v x y, e = s(u, v) ∧ u ≠
       v ∧ x ∈ W u.1 u.2 ∧ y ∈ W v.1 v.2 ∧ G.IsLink f x y := fun e => by
     by_cases he : e ∈ E(GM01.gridGraph g)
@@ -114,7 +114,8 @@ theorem grid_model {G : Graph α β} {hV : V(G).Finite} {hE : E(G).Finite}
     · rintro (rfl | rfl)
       · exact ⟨v, heq, he⟩
       · exact ⟨u, heq.trans Sym2.eq_swap, he⟩
-  refine ⟨ηe, ⟨fun v _ => (hW.conn _ v.1.2 _ v.2.2).1, fun v _ => hW.sub _ v.1.2 _ v.2.2,
+  refine ⟨ηe, ⟨fun v _ =>
+      (hW.conn _ v.1.isLt _ v.2.isLt).1, fun v _ => hW.sub _ v.1.isLt _ v.2.isLt,
       fun e he => ?_, fun v₁ _ v₂ _ hne => hdisj v₁ v₂ hne, fun e₁ he₁ e₂ he₂ hee => ?_,
       fun w _ e he => ?_, fun w _ e he => ?_, fun v _ => ?_⟩, hηe⟩
   · obtain ⟨_, _, _, _, -, -, -, -, h⟩ := hηe e he
@@ -146,7 +147,8 @@ theorem grid_model {G : Graph α β} {hV : V(G).Finite} {hE : E(G).Finite}
     · intro hall
       exact absurd ((hsame (hall x h.inc_left) hx).symm.trans (hsame (hall y h.inc_right) hy)) hne
   · refine ⟨(G.deleteEdges (ηe '' E(GM01.gridGraph g))).induce (W v.1 v.2),
-        induce_le (hW.sub _ v.1.2 _ v.2.2), rfl, graphConnected_of_conn (hW.conn _ v.1.2 _ v.2.2)
+        induce_le (hW.sub _ v.1.isLt _ v.2.isLt), rfl, graphConnected_of_conn
+            (hW.conn _ v.1.isLt _ v.2.isLt)
         ?_⟩
     rintro _ ⟨e, he, rfl⟩ a b hab ha hb
     obtain ⟨u, v', x, y, -, hne, hx, hy, h⟩ := hηe e he
@@ -248,7 +250,7 @@ theorem no_row {G : Graph α β} {hV : V(G).Finite} {hE : E(G).Finite}
     by_contra hbA
     obtain ⟨a, ha, hba⟩ := hb
     have hbB : b ∈ B.vertexSet := (mem_V_or hs (hW.sub a ha j hj' hba)).resolve_left hbA
-    obtain ⟨v, hv, hvS⟩ := (hCc j hj').meets_sep hs ⟨i, i.2, hx⟩ ⟨a, ha, hba⟩ hxA hbB
+    obtain ⟨v, hv, hvS⟩ := (hCc j hj').meets_sep hs ⟨i, i.isLt, hx⟩ ⟨a, ha, hba⟩ hxA hbB
     exact disjoint_left.1 hd hv hvS
   have h₁ := hW.rank j hj'
   have heq : (⋃ a ∈ {a | a < g}, W a j) = C j := by

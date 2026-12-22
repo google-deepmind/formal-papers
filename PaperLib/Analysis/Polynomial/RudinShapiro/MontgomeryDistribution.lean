@@ -35,6 +35,11 @@ $D = \{z \in \mathbb{C} : |z| < 1\}$:
   `Polynomial.tendsto_volume_addCircle_rudinShapiroP_mem_ennreal`,
   `Polynomial.tendsto_volume_addCircle_rudinShapiroQ_mem_ennreal`.
 - `Polynomial.exists_measurableSet_subset_ball_not_tendsto_montgomery`.
+
+## References
+
+* Tamás Erdélyi, *Improved results on the oscillation of the modulus of the Rudin-Shapiro
+  polynomials on the unit circle*, arXiv:1802.02906 (2018) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -194,7 +199,7 @@ private lemma tendsto_volume_mem_of_equidist {u : ℕ → ℝ → ℂ} (hu_cont 
     (continuous_const.sub (continuous_const.mul (Metric.continuous_infDist_pt (closure E))))
   have hφ_cont : ∀ n, Continuous (φ n) := fun n ↦ continuous_const.min
     (continuous_const.mul (Metric.continuous_infDist_pt (interior E)ᶜ))
-  have hψ_dct := tendsto_integral_distApprox_upper (Set.nonempty_iff_ne_empty.mpr hEempty).closure
+  have hψ_dct := tendsto_integral_distApprox_upper (Set.ne_empty_iff_nonempty.mp hEempty).closure
     isClosed_closure (closure_minimal hEsub Metric.isClosed_closedBall)
   have hφ_dct := tendsto_integral_distApprox_lower isOpen_interior (interior_subset.trans hEsub)
   rw [hclo_eq] at hψ_dct; rw [hint_eq] at hφ_dct

@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Measure.WithDensity
@@ -477,12 +478,13 @@ theorem StrongConvexOn.hasFiniteMoment_logConcaveMeasure {κ : ℝ} {V : E → �
   refine ⟨0, ?_⟩
   by_cases hp0 : p = 0
   · subst hp0
-    exact memLp_zero_iff_aestronglyMeasurable.mpr
-      (continuous_const.edist continuous_id).measurable.aestronglyMeasurable
+    exact memLp_zero_iff.mpr
+      ⟨(continuous_const.edist continuous_id).measurable.aestronglyMeasurable, measure_lt_top _ _⟩
   · obtain ⟨C, α, hC, hα, hbound⟩ := hV.exists_gaussian_envelope_logConcaveDensity hκ
     have hmeas : AEStronglyMeasurable (fun y : E ↦ edist (0 : E) y) (logConcaveMeasure V) :=
       (continuous_const.edist continuous_id').measurable.aestronglyMeasurable
-    rw [memLp_iff, eLpNorm_eq_eLpNorm' hp0 hp hmeas, eLpNorm'_eq_lintegral_eNorm]
+    rw [memLp_iff_eLpNorm_of_ne_zero hp0, eLpNorm_eq_eLpNorm' hp0 hp hmeas,
+      eLpNorm'_eq_lintegral_eNorm]
     refine ENNReal.rpow_lt_top_of_nonneg (by positivity) (ne_of_lt ?_)
     rw [logConcaveMeasure_def, lintegral_withDensity_eq_lintegral_mul _
       hV.continuous_logConcaveDensity.measurable.ennreal_ofReal

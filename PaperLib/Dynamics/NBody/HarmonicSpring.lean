@@ -38,6 +38,10 @@ together with standing-wave periodic normal-mode brake trajectories.
   `Dynamics.harmonicModeOrbit_pi_div`, `Dynamics.harmonicModeOrbit_pi_div_two_mul`:
   standing-wave normal-mode brake trajectories, minimal positive period $2\pi / \omega$,
   half-period inversion, and quarter-period total collision at the origin.
+
+## References
+
+* Richard Montgomery, *Dropping Bodies*, arXiv:2207.02582 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -509,7 +513,7 @@ theorem exists_eigenbasis_pairwiseSpringOp_centerOfMassSubspace
     by_contra hle
     push Not at hle
     have hbi_ne : (b i : Fin N → E) ≠ 0 := fun h ↦ b.ne_zero i (Subtype.ext h)
-    exact pairwiseSpringOp_ne_nonpos_smul hm hk_symm hk_pos (b i).2 hbi_ne hle (hb_eigen i)
+    exact pairwiseSpringOp_ne_nonpos_smul hm hk_symm hk_pos (b i).property hbi_ne hle (hb_eigen i)
   refine ⟨b, fun i ↦ Real.sqrt (lam i), fun i ↦ Real.sqrt_pos.mpr (hlam_pos i), fun i ↦ ?_⟩
   rw [Real.sq_sqrt (hlam_pos i).le]
   exact hb_eigen i

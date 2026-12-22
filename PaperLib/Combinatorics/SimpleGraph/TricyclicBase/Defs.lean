@@ -53,6 +53,11 @@ tricyclic graphs:
 * `SimpleGraph.tricyclicBase1` .. `SimpleGraph.tricyclicBase8`,
   `SimpleGraph.IsTricyclicBase1` .. `SimpleGraph.IsTricyclicBase8`,
   `SimpleGraph.Iso.isTricyclicBase1_iff` .. `SimpleGraph.Iso.isTricyclicBase8_iff`
+
+## References
+
+* Xiaoxia Fan, Yanfeng Luo, *Tricyclic graphs with exactly two main eigenvalues*,
+  arXiv:1012.0963 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -80,14 +85,14 @@ def chainGraphReindexIso
     · rfl
     · exact Sym2.eq_swap
   let mapIdx : ∀ (e : E₁), Fin (len₁ e - 1) → Fin (len₂ (eE e) - 1) := fun e i ↦
-    if flip e then ⟨len₁ e - 2 - i.1, by have := hlen e; have := i.2; omega⟩
-    else ⟨i.1, by have := hlen e; have := i.2; omega⟩
+    if flip e then ⟨len₁ e - 2 - i.val, by have := hlen e; have := i.isLt; omega⟩
+    else ⟨i.val, by have := hlen e; have := i.isLt; omega⟩
   let invIdx : ∀ (e : E₂), Fin (len₂ e - 1) → Fin (len₁ (eE.symm e) - 1) := fun e j ↦
     if flip (eE.symm e) then
-      ⟨len₁ (eE.symm e) - 2 - j.1, by
-        have h := hlen (eE.symm e); rw [eE.apply_symm_apply] at h; have := j.2; omega⟩
+      ⟨len₁ (eE.symm e) - 2 - j.val, by
+        have h := hlen (eE.symm e); rw [eE.apply_symm_apply] at h; have := j.isLt; omega⟩
     else
-      ⟨j.1, by have h := hlen (eE.symm e); rw [eE.apply_symm_apply] at h; have := j.2; omega⟩
+      ⟨j.val, by have h := hlen (eE.symm e); rw [eE.apply_symm_apply] at h; have := j.isLt; omega⟩
   let toFun : (B₁ ⊕ Σ e : E₁, Fin (len₁ e - 1)) → (B₂ ⊕ Σ e : E₂, Fin (len₂ e - 1))
     | Sum.inl u => Sum.inl (eB u)
     | Sum.inr ⟨e, i⟩ => Sum.inr ⟨eE e, mapIdx e i⟩
@@ -100,41 +105,41 @@ def chainGraphReindexIso
     · simp only [toFun, invFun, Sum.inr.injEq]
       refine Sigma.ext (eE.symm_apply_apply e) ?_
       have hcast : ∀ {a b : E₁} (hab : a = b) (x : Fin (len₁ a - 1)) (y : Fin (len₁ b - 1)),
-          x.1 = y.1 → HEq x y := by rintro a _ rfl x y hxy; exact heq_of_eq (Fin.ext hxy)
+          x.val = y.val → HEq x y := by rintro a _ rfl x y hxy; exact heq_of_eq (Fin.ext hxy)
       refine hcast (eE.symm_apply_apply e) _ _ ?_
       have hl := congrArg len₁ (eE.symm_apply_apply e)
       have hf := congrArg flip (eE.symm_apply_apply e)
-      have hval : (invIdx (eE e) (mapIdx e i)).1 =
-          if flip e then len₁ e - 2 - (mapIdx e i).1 else (mapIdx e i).1 := by
+      have hval : (invIdx (eE e) (mapIdx e i)).val =
+          if flip e then len₁ e - 2 - (mapIdx e i).val else (mapIdx e i).val := by
         dsimp only [invIdx]; cases hfl : flip e
         · rw [ite_eq_right (by rw [hf, hfl]; decide)]; rfl
         · rw [ite_eq_left (by rw [hf, hfl])]; dsimp only; rw [hl]; rfl
       rw [hval]; dsimp only [mapIdx]; cases hfl : flip e
       · simp
-      · simp only [↓reduceIte]; have := i.2; omega
+      · simp only [↓reduceIte]; have := i.isLt; omega
   have hright : Function.RightInverse invFun toFun := by
     rintro (u | ⟨e, j⟩)
     · simp [toFun, invFun]
     · simp only [toFun, invFun, Sum.inr.injEq]
       refine Sigma.ext (eE.apply_symm_apply e) ?_
       have hcast : ∀ {a b : E₂} (hab : a = b) (x : Fin (len₂ a - 1)) (y : Fin (len₂ b - 1)),
-          x.1 = y.1 → HEq x y := by rintro a _ rfl x y hxy; exact heq_of_eq (Fin.ext hxy)
+          x.val = y.val → HEq x y := by rintro a _ rfl x y hxy; exact heq_of_eq (Fin.ext hxy)
       refine hcast (eE.apply_symm_apply e) _ _ ?_
       have hl : len₂ e = len₁ (eE.symm e) := by simpa [eE.apply_symm_apply] using hlen (eE.symm e)
       dsimp only [invIdx, mapIdx]; cases flip (eE.symm e)
       · simp
-      · simp only [↓reduceIte]; have := j.2; omega
+      · simp only [↓reduceIte]; have := j.isLt; omega
   have hmap_inr : ∀ (u : B₁) (e : E₁) (i : Fin (len₁ e - 1)),
       (chainGraph src₂ dst₂ len₂).Adj (Sum.inl (eB u)) (Sum.inr ⟨eE e, mapIdx e i⟩) ↔
         (chainGraph src₁ dst₁ len₁).Adj (Sum.inl u) (Sum.inr ⟨e, i⟩) := by
     intro u e i
     simp only [chainGraph_adj_inl_inr]
-    have hval : (mapIdx e i).1 = if flip e then len₁ e - 2 - i.1 else i.1 := by
+    have hval : (mapIdx e i).val = if flip e then len₁ e - 2 - i.val else i.val := by
       dsimp only [mapIdx]; cases flip e <;> rfl
     rw [hsrc e, hdst e, hval, hlen e]
     cases flip e
     · simp only [Bool.false_eq_true, ↓reduceIte, eB.injective.eq_iff]
-    · simp only [↓reduceIte, eB.injective.eq_iff]; have hi := i.2
+    · simp only [↓reduceIte, eB.injective.eq_iff]; have hi := i.isLt
       constructor
       · rintro (⟨rfl, h⟩ | ⟨rfl, h⟩)
         · exact Or.inr ⟨rfl, by omega⟩
@@ -164,7 +169,7 @@ def chainGraphReindexIso
   · rw [adj_comm, adj_comm (G := chainGraph src₁ dst₁ len₁)]; exact hmap_inr v e₁ i₁
   · simp only [Equiv.coe_fn_mk, toFun, chainGraph_adj_inr_inr, eE.injective.eq_iff]
     refine and_congr_right fun h ↦ ?_; subst h
-    have h1 := i₁.2; have h2 := i₂.2
+    have h1 := i₁.isLt; have h2 := i₂.isLt
     dsimp only [mapIdx]; cases flip e₁
     · simp only [Bool.false_eq_true, ↓reduceIte]
     · simp only [↓reduceIte]; omega
@@ -194,12 +199,12 @@ def attachTadpole (G : SimpleGraph V) (v₀ : V) (L c : ℕ) :
     SimpleGraph (V ⊕ Fin (L + c - 1)) where
   Adj
     | Sum.inl u, Sum.inl v => G.Adj u v
-    | Sum.inl u, Sum.inr i => u = v₀ ∧ (i.1 = 0 ∨ (L = 0 ∧ i.1 + 1 = c - 1))
-    | Sum.inr i, Sum.inl u => u = v₀ ∧ (i.1 = 0 ∨ (L = 0 ∧ i.1 + 1 = c - 1))
+    | Sum.inl u, Sum.inr i => u = v₀ ∧ (i.val = 0 ∨ (L = 0 ∧ i.val + 1 = c - 1))
+    | Sum.inr i, Sum.inl u => u = v₀ ∧ (i.val = 0 ∨ (L = 0 ∧ i.val + 1 = c - 1))
     | Sum.inr i, Sum.inr j =>
-        (i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) ∨
-        (0 < L ∧ 2 ≤ c ∧ ((i.1 = L - 1 ∧ j.1 + 1 = L + c - 1) ∨
-                          (j.1 = L - 1 ∧ i.1 + 1 = L + c - 1)))
+        (i.val + 1 = j.val ∨ j.val + 1 = i.val) ∨
+        (0 < L ∧ 2 ≤ c ∧ ((i.val = L - 1 ∧ j.val + 1 = L + c - 1) ∨
+                          (j.val = L - 1 ∧ i.val + 1 = L + c - 1)))
   symm := ⟨by
     rintro (u | i) (v | j) h
     · exact h.symm
@@ -218,12 +223,12 @@ def attachTadpole (G : SimpleGraph V) (v₀ : V) (L c : ℕ) :
 theorem attachTadpole_def (G : SimpleGraph V) (v₀ : V) (L c : ℕ) :
     (G.attachTadpole v₀ L c).Adj = fun x y ↦ match x, y with
       | Sum.inl u, Sum.inl v => G.Adj u v
-      | Sum.inl u, Sum.inr i => u = v₀ ∧ (i.1 = 0 ∨ (L = 0 ∧ i.1 + 1 = c - 1))
-      | Sum.inr i, Sum.inl u => u = v₀ ∧ (i.1 = 0 ∨ (L = 0 ∧ i.1 + 1 = c - 1))
+      | Sum.inl u, Sum.inr i => u = v₀ ∧ (i.val = 0 ∨ (L = 0 ∧ i.val + 1 = c - 1))
+      | Sum.inr i, Sum.inl u => u = v₀ ∧ (i.val = 0 ∨ (L = 0 ∧ i.val + 1 = c - 1))
       | Sum.inr i, Sum.inr j =>
-          (i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) ∨
-          (0 < L ∧ 2 ≤ c ∧ ((i.1 = L - 1 ∧ j.1 + 1 = L + c - 1) ∨
-                            (j.1 = L - 1 ∧ i.1 + 1 = L + c - 1))) := rfl
+          (i.val + 1 = j.val ∨ j.val + 1 = i.val) ∨
+          (0 < L ∧ 2 ≤ c ∧ ((i.val = L - 1 ∧ j.val + 1 = L + c - 1) ∨
+                            (j.val = L - 1 ∧ i.val + 1 = L + c - 1))) := rfl
 
 @[simp, grind =]
 theorem attachTadpole_adj_inl_inl (G : SimpleGraph V) (v₀ : V) (L c : ℕ) (u v : V) :
@@ -233,34 +238,34 @@ theorem attachTadpole_adj_inl_inl (G : SimpleGraph V) (v₀ : V) (L c : ℕ) (u 
 theorem attachTadpole_adj_inl_inr (G : SimpleGraph V) (v₀ : V) (L c : ℕ)
     (u : V) (i : Fin (L + c - 1)) :
     (G.attachTadpole v₀ L c).Adj (Sum.inl u) (Sum.inr i) ↔
-      u = v₀ ∧ (i.1 = 0 ∨ (L = 0 ∧ i.1 + 1 = c - 1)) := Iff.rfl
+      u = v₀ ∧ (i.val = 0 ∨ (L = 0 ∧ i.val + 1 = c - 1)) := Iff.rfl
 
 @[simp, grind =]
 theorem attachTadpole_adj_inr_inl (G : SimpleGraph V) (v₀ : V) (L c : ℕ)
     (i : Fin (L + c - 1)) (u : V) :
     (G.attachTadpole v₀ L c).Adj (Sum.inr i) (Sum.inl u) ↔
-      u = v₀ ∧ (i.1 = 0 ∨ (L = 0 ∧ i.1 + 1 = c - 1)) := Iff.rfl
+      u = v₀ ∧ (i.val = 0 ∨ (L = 0 ∧ i.val + 1 = c - 1)) := Iff.rfl
 
 @[simp, grind =]
 theorem attachTadpole_adj_inr_inr (G : SimpleGraph V) (v₀ : V) (L c : ℕ)
     (i j : Fin (L + c - 1)) :
     (G.attachTadpole v₀ L c).Adj (Sum.inr i) (Sum.inr j) ↔
-      (i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) ∨
-      (0 < L ∧ 2 ≤ c ∧ ((i.1 = L - 1 ∧ j.1 + 1 = L + c - 1) ∨
-                        (j.1 = L - 1 ∧ i.1 + 1 = L + c - 1))) := Iff.rfl
+      (i.val + 1 = j.val ∨ j.val + 1 = i.val) ∨
+      (0 < L ∧ 2 ≤ c ∧ ((i.val = L - 1 ∧ j.val + 1 = L + c - 1) ∨
+                        (j.val = L - 1 ∧ i.val + 1 = L + c - 1))) := Iff.rfl
 
 /-- Decidable adjacency on `G.attachTadpole v₀ L c`. -/
 instance instDecidableRelAttachTadpole [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (v₀ : V) (L c : ℕ) : DecidableRel (G.attachTadpole v₀ L c).Adj
   | Sum.inl u, Sum.inl v => inferInstanceAs (Decidable (G.Adj u v))
   | Sum.inl u, Sum.inr i =>
-      inferInstanceAs (Decidable (u = v₀ ∧ (i.1 = 0 ∨ (L = 0 ∧ i.1 + 1 = c - 1))))
+      inferInstanceAs (Decidable (u = v₀ ∧ (i.val = 0 ∨ (L = 0 ∧ i.val + 1 = c - 1))))
   | Sum.inr i, Sum.inl u =>
-      inferInstanceAs (Decidable (u = v₀ ∧ (i.1 = 0 ∨ (L = 0 ∧ i.1 + 1 = c - 1))))
+      inferInstanceAs (Decidable (u = v₀ ∧ (i.val = 0 ∨ (L = 0 ∧ i.val + 1 = c - 1))))
   | Sum.inr i, Sum.inr j =>
-      inferInstanceAs (Decidable ((i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) ∨
-        (0 < L ∧ 2 ≤ c ∧ ((i.1 = L - 1 ∧ j.1 + 1 = L + c - 1) ∨
-                          (j.1 = L - 1 ∧ i.1 + 1 = L + c - 1)))))
+      inferInstanceAs (Decidable ((i.val + 1 = j.val ∨ j.val + 1 = i.val) ∨
+        (0 < L ∧ 2 ≤ c ∧ ((i.val = L - 1 ∧ j.val + 1 = L + c - 1) ∨
+                          (j.val = L - 1 ∧ i.val + 1 = L + c - 1)))))
 
 /-- Graph isomorphisms commute with `attachTadpole`. -/
 def attachTadpoleCongr {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
@@ -346,14 +351,14 @@ theorem degree_attachTadpole_inl_self [Fintype V] [DecidableEq V] (G : SimpleGra
 theorem degree_attachTadpole_inr [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (v₀ : V) (L c : ℕ) (hc : 3 ≤ c) (i : Fin (L + c - 1)) :
     (G.attachTadpole v₀ L c).degree (Sum.inr i) =
-      if 0 < L ∧ i.1 = L - 1 then 3 else 2 := by
+      if 0 < L ∧ i.val = L - 1 then 3 else 2 := by
   classical
-  rw [← card_neighborFinset_eq_degree]; have hi := i.2
-  by_cases hjunc : 0 < L ∧ i.1 = L - 1
+  rw [← card_neighborFinset_eq_degree]; have hi := i.isLt
+  by_cases hjunc : 0 < L ∧ i.val = L - 1
   · rw [ite_eq_left hjunc]; obtain ⟨hL, hiL⟩ := hjunc
     let prevV : V ⊕ Fin (L + c - 1) :=
-      if h0 : i.1 = 0 then Sum.inl v₀ else Sum.inr ⟨i.1 - 1, by omega⟩
-    let nextV : V ⊕ Fin (L + c - 1) := Sum.inr ⟨i.1 + 1, by omega⟩
+      if h0 : i.val = 0 then Sum.inl v₀ else Sum.inr ⟨i.val - 1, by omega⟩
+    let nextV : V ⊕ Fin (L + c - 1) := Sum.inr ⟨i.val + 1, by omega⟩
     let endV : V ⊕ Fin (L + c - 1) := Sum.inr ⟨L + c - 2, by omega⟩
     have h12 : prevV ≠ nextV := by
       dsimp only [prevV, nextV]; split_ifs
@@ -373,21 +378,21 @@ theorem degree_attachTadpole_inr [Fintype V] [DecidableEq V] (G : SimpleGraph V)
         · simp [h0]
         · simp only [iff_false, not_and]; intro _; push Not; exact ⟨h0, fun hL0 ↦ by omega⟩
       · rw [mem_neighborFinset, attachTadpole_adj_inr_inr]
-        simp only [Finset.mem_insert, Finset.mem_singleton]; have hj := j.2
+        simp only [Finset.mem_insert, Finset.mem_singleton]; have hj := j.isLt
         dsimp only [prevV, nextV, endV]; split_ifs with h0
         · simp only [false_or, Sum.inr.injEq, Fin.ext_iff]; omega
         · simp only [Sum.inr.injEq, Fin.ext_iff]; omega
     rw [hset, Finset.card_insert_of_notMem (by simp [h12, h13]), Finset.card_pair h23]
   · rw [ite_eq_right hjunc]
     let leftV : V ⊕ Fin (L + c - 1) :=
-      if h0 : i.1 = 0 then Sum.inl v₀ else Sum.inr ⟨i.1 - 1, by omega⟩
+      if h0 : i.val = 0 then Sum.inl v₀ else Sum.inr ⟨i.val - 1, by omega⟩
     let rightV : V ⊕ Fin (L + c - 1) :=
-      if h1 : i.1 + 1 = L + c - 1 then
+      if h1 : i.val + 1 = L + c - 1 then
         if hL : L = 0 then Sum.inl v₀ else Sum.inr ⟨L - 1, by omega⟩
-      else Sum.inr ⟨i.1 + 1, by omega⟩
+      else Sum.inr ⟨i.val + 1, by omega⟩
     have hne : leftV ≠ rightV := by
       dsimp only [leftV, rightV]
-      by_cases h0 : i.1 = 0 <;> by_cases h1 : i.1 + 1 = L + c - 1
+      by_cases h0 : i.val = 0 <;> by_cases h1 : i.val + 1 = L + c - 1
       · omega
       · rw [dite_eq_left h0, dite_eq_right h1]; exact Sum.inl_ne_inr
       · rw [dite_eq_right h0, dite_eq_left h1]; by_cases hL : L = 0
@@ -400,19 +405,19 @@ theorem degree_attachTadpole_inr [Fintype V] [DecidableEq V] (G : SimpleGraph V)
       ext (u | j)
       · rw [mem_neighborFinset, attachTadpole_adj_inr_inl]
         simp only [Finset.mem_insert, Finset.mem_singleton]; dsimp only [leftV, rightV]
-        by_cases h0 : i.1 = 0 <;> by_cases h1 : i.1 + 1 = L + c - 1
+        by_cases h0 : i.val = 0 <;> by_cases h1 : i.val + 1 = L + c - 1
         · omega
         · rw [dite_eq_left h0, dite_eq_right h1]; simp [h0]
         · rw [dite_eq_right h0, dite_eq_left h1]; by_cases hL : L = 0
-          · rw [dite_eq_left hL]; simp [hL, h0, show i.1 + 1 = c - 1 by omega]
+          · rw [dite_eq_left hL]; simp [hL, h0, show i.val + 1 = c - 1 by omega]
           · rw [dite_eq_right hL]; simp [h0, hL]
         · rw [dite_eq_right h0, dite_eq_right h1]
           simp only [reduceCtorEq, or_self, iff_false, not_and]
           intro _; push Not; exact ⟨h0, fun hL ↦ by omega⟩
       · rw [mem_neighborFinset, attachTadpole_adj_inr_inr]
-        simp only [Finset.mem_insert, Finset.mem_singleton]; have hj := j.2
+        simp only [Finset.mem_insert, Finset.mem_singleton]; have hj := j.isLt
         dsimp only [leftV, rightV]
-        by_cases h0 : i.1 = 0 <;> by_cases h1 : i.1 + 1 = L + c - 1
+        by_cases h0 : i.val = 0 <;> by_cases h1 : i.val + 1 = L + c - 1
         · omega
         · rw [dite_eq_left h0, dite_eq_right h1]
           simp only [reduceCtorEq, false_or, Sum.inr.injEq, Fin.ext_iff]; omega
@@ -449,8 +454,8 @@ theorem card_edgeFinset_attachTadpole [Fintype V] [DecidableEq V] (G : SimpleGra
     · simp only [hL, ↓reduceIte]
       let j₀ : Fin (L + c - 1) := ⟨L - 1, by omega⟩
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j₀)]
-      have hj₀ : (if 0 < L ∧ j₀.1 = L - 1 then 3 else 2) = 3 := ite_eq_left ⟨by omega, rfl⟩
-      have her : ∑ i ∈ Finset.univ.erase j₀, (if 0 < L ∧ i.1 = L - 1 then 3 else 2) =
+      have hj₀ : (if 0 < L ∧ j₀.val = L - 1 then 3 else 2) = 3 := ite_eq_left ⟨by omega, rfl⟩
+      have her : ∑ i ∈ Finset.univ.erase j₀, (if 0 < L ∧ i.val = L - 1 then 3 else 2) =
           ∑ i ∈ Finset.univ.erase j₀, 2 :=
         Finset.sum_congr rfl fun i hi ↦ ite_eq_right fun ⟨_, h⟩ ↦
           Finset.ne_of_mem_erase hi (Fin.ext h)
@@ -687,7 +692,7 @@ theorem connected_attachTadpole_iff (G : SimpleGraph V) (v₀ : V) (L c : ℕ) (
         (G.attachTadpole v₀ L c).Reachable (Sum.inl v₀) (Sum.inr i) := fun i ↦
       (Adj.reachable ((attachTadpole_adj_inl_inr G v₀ L c v₀ ⟨0, by omega⟩).mpr
         ⟨rfl, Or.inl rfl⟩)).trans
-        ⟨(attachTadpoleSegWalk G v₀ L c i.1 0 (by have := i.2; omega)).copy rfl
+        ⟨(attachTadpoleSegWalk G v₀ L c i.val 0 (by have := i.isLt; omega)).copy rfl
           (congrArg Sum.inr (Fin.ext (by simp)))⟩
     refine ⟨fun x y ↦ ?_⟩
     rcases x with u | i <;> rcases y with v | j
@@ -724,21 +729,21 @@ length `len e₀` at `Sum.inl b₀`. -/
 def chainGraphLoopIsoAttachTadpole [DecidableEq E] {src dst : E → B} {len : E → ℕ}
     (e₀ : E) (b₀ : B) (hs : src e₀ = b₀) (hd : dst e₀ = b₀) (hc : 3 ≤ len e₀) :
     chainGraph src dst len ≃g
-      (chainGraph (fun e : {e : E // e ≠ e₀} ↦ src e.1)
-                  (fun e : {e : E // e ≠ e₀} ↦ dst e.1)
-                  (fun e : {e : E // e ≠ e₀} ↦ len e.1)).attachTadpole
+      (chainGraph (fun e : {e : E // e ≠ e₀} ↦ src e.val)
+                  (fun e : {e : E // e ≠ e₀} ↦ dst e.val)
+                  (fun e : {e : E // e ≠ e₀} ↦ len e.val)).attachTadpole
         (Sum.inl b₀) 0 (len e₀) := by
   let toFun : (B ⊕ Σ e : E, Fin (len e - 1)) →
-      ((B ⊕ Σ e : {e : E // e ≠ e₀}, Fin (len e.1 - 1)) ⊕ Fin (0 + len e₀ - 1))
+      ((B ⊕ Σ e : {e : E // e ≠ e₀}, Fin (len e.val - 1)) ⊕ Fin (0 + len e₀ - 1))
     | Sum.inl u => Sum.inl (Sum.inl u)
     | Sum.inr ⟨e, i⟩ =>
-      if h : e = e₀ then Sum.inr ⟨i.1, by subst h; have := i.2; omega⟩
+      if h : e = e₀ then Sum.inr ⟨i.val, by subst h; have := i.isLt; omega⟩
       else Sum.inl (Sum.inr ⟨⟨e, h⟩, i⟩)
-  let invFun : ((B ⊕ Σ e : {e : E // e ≠ e₀}, Fin (len e.1 - 1)) ⊕ Fin (0 + len e₀ - 1)) →
+  let invFun : ((B ⊕ Σ e : {e : E // e ≠ e₀}, Fin (len e.val - 1)) ⊕ Fin (0 + len e₀ - 1)) →
       (B ⊕ Σ e : E, Fin (len e - 1))
     | Sum.inl (Sum.inl u) => Sum.inl u
-    | Sum.inl (Sum.inr ⟨e, i⟩) => Sum.inr ⟨e.1, i⟩
-    | Sum.inr i => Sum.inr ⟨e₀, ⟨i.1, by have := i.2; omega⟩⟩
+    | Sum.inl (Sum.inr ⟨e, i⟩) => Sum.inr ⟨e.val, i⟩
+    | Sum.inr i => Sum.inr ⟨e₀, ⟨i.val, by have := i.isLt; omega⟩⟩
   have hleft : Function.LeftInverse invFun toFun := by
     rintro (u | ⟨e, i⟩)
     · rfl
@@ -751,9 +756,9 @@ def chainGraphLoopIsoAttachTadpole [DecidableEq E] {src dst : E → B} {len : E 
     · simp [invFun, toFun, he]
     · simp [invFun, toFun]
   have h_inl_inr : ∀ (u : B) (e : E) (i : Fin (len e - 1)),
-      ((chainGraph (fun e : {e : E // e ≠ e₀} ↦ src e.1)
-          (fun e : {e : E // e ≠ e₀} ↦ dst e.1)
-          (fun e : {e : E // e ≠ e₀} ↦ len e.1)).attachTadpole
+      ((chainGraph (fun e : {e : E // e ≠ e₀} ↦ src e.val)
+          (fun e : {e : E // e ≠ e₀} ↦ dst e.val)
+          (fun e : {e : E // e ≠ e₀} ↦ len e.val)).attachTadpole
         (Sum.inl b₀) 0 (len e₀)).Adj (toFun (Sum.inl u)) (toFun (Sum.inr ⟨e, i⟩)) ↔
       (chainGraph src dst len).Adj (Sum.inl u) (Sum.inr ⟨e, i⟩) := by
     intro u e i; dsimp only [toFun]; by_cases h : e = e₀
@@ -793,34 +798,34 @@ def chainGraphLeafLoopIsoAttachTadpole [DecidableEq B] [DecidableEq E]
     (hother : ∀ e : E, e ≠ eBr → e ≠ eLoop → src e ≠ bL ∧ dst e ≠ bL) :
     chainGraph src dst len ≃g
       (chainGraph (B := {b : B // b ≠ bL}) (E := {e : E // e ≠ eBr ∧ e ≠ eLoop})
-        (fun e ↦ ⟨src e.1, (hother e.1 e.2.1 e.2.2).1⟩)
-        (fun e ↦ ⟨dst e.1, (hother e.1 e.2.1 e.2.2).2⟩)
-        (fun e ↦ len e.1)).attachTadpole (Sum.inl ⟨b₀, hbne⟩) (len eBr) (len eLoop) := by
+        (fun e ↦ ⟨src e.val, (hother e.val e.property.1 e.property.2).1⟩)
+        (fun e ↦ ⟨dst e.val, (hother e.val e.property.1 e.property.2).2⟩)
+        (fun e ↦ len e.val)).attachTadpole (Sum.inl ⟨b₀, hbne⟩) (len eBr) (len eLoop) := by
   let B' := {b : B // b ≠ bL}
   let E' := {e : E // e ≠ eBr ∧ e ≠ eLoop}
   let L := len eBr; let c := len eLoop
   let toFun : (B ⊕ Σ e : E, Fin (len e - 1)) →
-      ((B' ⊕ Σ e : E', Fin (len e.1 - 1)) ⊕ Fin (L + c - 1))
+      ((B' ⊕ Σ e : E', Fin (len e.val - 1)) ⊕ Fin (L + c - 1))
     | Sum.inl u => if h : u = bL then Sum.inr ⟨L - 1, by omega⟩ else Sum.inl (Sum.inl ⟨u, h⟩)
     | Sum.inr ⟨e, i⟩ =>
-      if h1 : e = eBr then Sum.inr ⟨i.1, by subst h1; have := i.2; omega⟩
-      else if h2 : e = eLoop then Sum.inr ⟨L + i.1, by subst h2; have := i.2; omega⟩
+      if h1 : e = eBr then Sum.inr ⟨i.val, by subst h1; have := i.isLt; omega⟩
+      else if h2 : e = eLoop then Sum.inr ⟨L + i.val, by subst h2; have := i.isLt; omega⟩
       else Sum.inl (Sum.inr ⟨⟨e, h1, h2⟩, i⟩)
-  let invFun : ((B' ⊕ Σ e : E', Fin (len e.1 - 1)) ⊕ Fin (L + c - 1)) →
+  let invFun : ((B' ⊕ Σ e : E', Fin (len e.val - 1)) ⊕ Fin (L + c - 1)) →
       (B ⊕ Σ e : E, Fin (len e - 1))
-    | Sum.inl (Sum.inl u) => Sum.inl u.1
-    | Sum.inl (Sum.inr ⟨e, i⟩) => Sum.inr ⟨e.1, i⟩
+    | Sum.inl (Sum.inl u) => Sum.inl u.val
+    | Sum.inl (Sum.inr ⟨e, i⟩) => Sum.inr ⟨e.val, i⟩
     | Sum.inr k =>
-      if h1 : k.1 < L - 1 then Sum.inr ⟨eBr, ⟨k.1, h1⟩⟩
-      else if h2 : k.1 = L - 1 then Sum.inl bL
-      else Sum.inr ⟨eLoop, ⟨k.1 - L, by have := k.2; omega⟩⟩
+      if h1 : k.val < L - 1 then Sum.inr ⟨eBr, ⟨k.val, h1⟩⟩
+      else if h2 : k.val = L - 1 then Sum.inl bL
+      else Sum.inr ⟨eLoop, ⟨k.val - L, by have := k.isLt; omega⟩⟩
   have hleft : Function.LeftInverse invFun toFun := by
     rintro (u | ⟨e, i⟩)
     · dsimp only [toFun]; by_cases h : u = bL
       · subst h; simp [invFun]
       · simp [h, invFun]
     · dsimp only [toFun]; by_cases h1 : e = eBr
-      · subst h1; have hi : i.1 < L - 1 := i.2; simp [invFun, hi]
+      · subst h1; have hi : i.val < L - 1 := i.isLt; simp [invFun, hi]
       · by_cases h2 : e = eLoop
         · subst h2; simp only [h1, ↓reduceDIte, invFun]
           rw [dite_eq_right (by omega), dite_eq_right (by omega)]
@@ -830,17 +835,18 @@ def chainGraphLeafLoopIsoAttachTadpole [DecidableEq B] [DecidableEq E]
     rintro ((⟨u, hu⟩ | ⟨⟨e, he1, he2⟩, i⟩) | k)
     · simp [invFun, toFun, hu]
     · simp [invFun, toFun, he1, he2]
-    · dsimp only [invFun]; by_cases h1 : k.1 < L - 1
+    · dsimp only [invFun]; by_cases h1 : k.val < L - 1
       · simp [h1, toFun]
-      · by_cases h2 : k.1 = L - 1
+      · by_cases h2 : k.val = L - 1
         · rw [dite_eq_right h1, dite_eq_left h2]; simp only [toFun, ↓reduceDIte]
           exact congrArg Sum.inr (Fin.ext (by dsimp only; omega))
         · simp only [h1, h2, ↓reduceDIte, toFun, hene.symm, Sum.inr.injEq, Fin.ext_iff]
-          have := k.2; omega
+          have := k.isLt; omega
   have hL0 : len eBr ≠ 0 := by omega
   let G' := (chainGraph (B := B') (E := E')
-    (fun e ↦ ⟨src e.1, (hother e.1 e.2.1 e.2.2).1⟩)
-    (fun e ↦ ⟨dst e.1, (hother e.1 e.2.1 e.2.2).2⟩) (fun e ↦ len e.1)).attachTadpole
+    (fun e ↦ ⟨src e.val, (hother e.val e.property.1 e.property.2).1⟩)
+    (fun e ↦ ⟨dst e.val, (hother e.val e.property.1 e.property.2).2⟩)
+        (fun e ↦ len e.val)).attachTadpole
     (Sum.inl ⟨b₀, hbne⟩) (len eBr) (len eLoop)
   have h_bL_ne : ∀ (v : B) (hv : v ≠ bL),
       G'.Adj (toFun (Sum.inl bL)) (toFun (Sum.inl v)) ↔
@@ -868,7 +874,7 @@ def chainGraphLeafLoopIsoAttachTadpole [DecidableEq B] [DecidableEq E]
   have h_inl_inr : ∀ (u : B) (e : E) (i : Fin (len e - 1)),
       G'.Adj (toFun (Sum.inl u)) (toFun (Sum.inr ⟨e, i⟩)) ↔
         (chainGraph src dst len).Adj (Sum.inl u) (Sum.inr ⟨e, i⟩) := by
-    intro u e i; dsimp only [toFun, G']; have hi := i.2
+    intro u e i; dsimp only [toFun, G']; have hi := i.isLt
     by_cases hu : u = bL <;> by_cases h1 : e = eBr
     · subst hu; subst h1; simp only [↓reduceDIte, attachTadpole_adj_inr_inr,
         chainGraph_adj_inl_inr, hsBr, hdBr, hbne.symm, false_and, false_or, true_and]
@@ -904,7 +910,7 @@ def chainGraphLeafLoopIsoAttachTadpole [DecidableEq B] [DecidableEq E]
     · simp only [Equiv.coe_fn_mk, toFun, hu, hv, ↓reduceDIte, attachTadpole_adj_inl_inl,
         chainGraph_adj_inl_inl, ne_eq, Subtype.mk.injEq]
       refine and_congr_right fun _ ↦ ⟨?_, ?_⟩
-      · rintro ⟨e, hl1, hsym⟩; refine ⟨e.1, hl1, ?_⟩; rw [Sym2.eq_iff] at hsym ⊢
+      · rintro ⟨e, hl1, hsym⟩; refine ⟨e.val, hl1, ?_⟩; rw [Sym2.eq_iff] at hsym ⊢
         rcases hsym with ⟨h1, h2⟩ | ⟨h1, h2⟩
         · exact Or.inl ⟨congrArg Subtype.val h1, congrArg Subtype.val h2⟩
         · exact Or.inr ⟨congrArg Subtype.val h1, congrArg Subtype.val h2⟩
@@ -923,20 +929,20 @@ def chainGraphLeafLoopIsoAttachTadpole [DecidableEq B] [DecidableEq E]
   · rw [adj_comm, adj_comm (G := chainGraph src dst len)]; exact h_inl_inr v e₁ i₁
   · dsimp only [Equiv.coe_fn_mk, toFun]
     by_cases h1a : e₁ = eBr <;> by_cases h2a : e₂ = eBr
-    · subst h1a; subst h2a; have := i₁.2; have := i₂.2; simp only [↓reduceDIte,
+    · subst h1a; subst h2a; have := i₁.isLt; have := i₂.isLt; simp only [↓reduceDIte,
         attachTadpole_adj_inr_inr, chainGraph_adj_inr_inr, true_and]; omega
     · subst h1a; by_cases h2b : e₂ = eLoop
-      · subst h2b; have := i₁.2; have := i₂.2; simp only [↓reduceDIte, h2a,
+      · subst h2b; have := i₁.isLt; have := i₂.isLt; simp only [↓reduceDIte, h2a,
           attachTadpole_adj_inr_inr, chainGraph_adj_inr_inr, hene, false_and, iff_false]
         dsimp only [L, c]; omega
       · simp [h2a, h2b, Ne.symm h2a]
     · subst h2a; by_cases h1b : e₁ = eLoop
-      · subst h1b; have := i₁.2; have := i₂.2; simp only [↓reduceDIte, h1a,
+      · subst h1b; have := i₁.isLt; have := i₂.isLt; simp only [↓reduceDIte, h1a,
           attachTadpole_adj_inr_inr, chainGraph_adj_inr_inr, false_and, iff_false]
         dsimp only [L, c]; omega
       · simp [h1a, h1b]
     · by_cases h1b : e₁ = eLoop <;> by_cases h2b : e₂ = eLoop
-      · subst h1b; subst h2b; have := i₁.2; have := i₂.2; simp only [h1a, ↓reduceDIte,
+      · subst h1b; subst h2b; have := i₁.isLt; have := i₂.isLt; simp only [h1a, ↓reduceDIte,
           attachTadpole_adj_inr_inr, chainGraph_adj_inr_inr, true_and]; dsimp only [L, c]; omega
       · subst h1b; simp [h1a, h2a, h2b, Ne.symm h2b]
       · subst h2b; simp [h1a, h2a, h1b]

@@ -182,17 +182,16 @@ theorem pfaffian_congr {m : ℕ} (A P : Matrix (Fin (2 * m)) (Fin (2 * m)) ℝ) 
     pfaffian (Pᵀ * A * P) = P.det * pfaffian A := by
   have hcomp := congrFun (congrArg DFunLike.coe
     (AlternatingMap.compLinearMap_eq_det_smul (Pi.basisFun ℝ (Fin (2 * m)))
-      (pfaffianAlt A) (Matrix.toLin' P))) (Pi.basisFun ℝ (Fin (2 * m)))
+      (pfaffianAlt A) P.mulVecLin)) (Pi.basisFun ℝ (Fin (2 * m)))
   simp only [AlternatingMap.compLinearMap_apply, smul_apply, smul_eq_mul,
-    LinearMap.det_toLin'] at hcomp
-  have hlhs : (pfaffianAlt A) (fun i ↦ (Matrix.toLin' P) (Pi.basisFun ℝ (Fin (2 * m)) i)) =
+    Matrix.det_mulVecLin] at hcomp
+  have hlhs : (pfaffianAlt A) (fun i ↦ P.mulVecLin (Pi.basisFun ℝ (Fin (2 * m)) i)) =
       pfaffian (Pᵀ * A * P) := by
     rw [pfaffian_def]; dsimp only [pfaffianAlt, AlternatingMap.coe_mk, MultilinearMap.coe_mk]
     congr 1; refine Finset.sum_congr rfl fun σ _ ↦ ?_; congr 1
     refine Finset.prod_congr rfl fun r _ ↦ ?_
-    have hcol (k : Fin (2 * m)) : (Matrix.toLin' P) (Pi.basisFun ℝ (Fin (2 * m)) k) = Pᵀ k := by
-      ext i; simp [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Pi.basisFun_apply,
-        Pi.single_apply]
+    have hcol (k : Fin (2 * m)) : P.mulVecLin (Pi.basisFun ℝ (Fin (2 * m)) k) = Pᵀ k := by
+      ext i; simp [Matrix.mulVec, dotProduct, Pi.basisFun_apply, Pi.single_apply]
     rw [hcol, hcol]
     simp only [Matrix.mulVec, dotProduct, Matrix.mul_apply, Matrix.transpose_apply,
       Finset.mul_sum, Finset.sum_mul, mul_assoc]
@@ -249,8 +248,8 @@ private lemma swapPair_sq {m : ℕ} (r₀ : Fin (m + 1)) : swapPair r₀ * swapP
     set s1 : Equiv.Perm (Fin (2 * (m + 1))) :=
       Equiv.swap ⟨1, by omega⟩ ⟨2 * r₀.val + 1, by omega⟩
     have hdisj : Equiv.Perm.Disjoint s0 s1 := by
-      rw [Equiv.Perm.disjoint_iff_disjoint_support, Finset.disjoint_left]
-      intro a ha hb; rw [Equiv.Perm.mem_support] at ha hb
+      rw [Equiv.Perm.disjoint_iff_disjoint_supportFinset, Finset.disjoint_left]
+      intro a ha hb; rw [Equiv.Perm.mem_supportFinset_iff] at ha hb
       have h1 : a = ⟨0, by omega⟩ ∨ a = ⟨2 * r₀.val, by omega⟩ := by
         by_contra h; push Not at h; exact ha (Equiv.swap_apply_of_ne_of_ne h.1 h.2)
       have h2 : a = ⟨1, by omega⟩ ∨ a = ⟨2 * r₀.val + 1, by omega⟩ := by

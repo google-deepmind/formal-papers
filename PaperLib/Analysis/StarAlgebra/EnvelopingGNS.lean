@@ -89,28 +89,28 @@ def AdmissibleState : Type _ :=
 variable {A} in
 /-- Coercion from `AdmissibleState A` to `AdmissibleQuasiState A`. -/
 def AdmissibleState.toQuasiState (φ : AdmissibleState A) : AdmissibleQuasiState A :=
-  ⟨φ.1, φ.2.isAdmissibleQuasiState⟩
+  ⟨φ.val, φ.property.isAdmissibleQuasiState⟩
 
 variable {A} in
 /-- The underlying positive functional of `φ.toQuasiState` equals `φ.1`. -/
 @[simp, grind =] theorem AdmissibleState.coe_toQuasiState (φ : AdmissibleState A) :
-    (φ.toQuasiState).1 = φ.1 := rfl
+    (φ.toQuasiState).val = φ.val := rfl
 
 /-- The Gelfand–Raikov ⋆-radical `rad_*(A) = ⋂_{φ ∈ Q_adm(A)} N_φ` as a `ℂ`-linear submodule. -/
 def starRadical : Submodule ℂ A :=
-  ⨅ φ : AdmissibleQuasiState A, φ.1.nullSubmodule
+  ⨅ φ : AdmissibleQuasiState A, φ.val.nullSubmodule
 
 /-- Definitional equality unfolding `starRadical A`. -/
 theorem starRadical_def :
-    starRadical A = ⨅ φ : AdmissibleQuasiState A, φ.1.nullSubmodule := rfl
+    starRadical A = ⨅ φ : AdmissibleQuasiState A, φ.val.nullSubmodule := rfl
 
 variable {A} in
 /-- Membership characterization of `starRadical A` via vanishing of `φ.1 (star a * a)`. -/
 @[simp, grind =] theorem mem_starRadical_iff {a : A} :
-    a ∈ starRadical A ↔ ∀ φ : AdmissibleQuasiState A, φ.1 (star a * a) = 0 := by
+    a ∈ starRadical A ↔ ∀ φ : AdmissibleQuasiState A, φ.val (star a * a) = 0 := by
   rw [starRadical_def, Submodule.mem_iInf]
   exact forall_congr' fun φ ↦
-    φ.1.mem_nullSubmodule_iff_apply_star_mul_self_eq_zero a
+    φ.val.mem_nullSubmodule_iff_apply_star_mul_self_eq_zero a
 
 /-- A unital complex ⋆-algebra `A` is *⋆-semisimple* (or *reduced*) if `starRadical A = ⊥`. -/
 class IsStarSemisimple : Prop where
@@ -120,17 +120,17 @@ class IsStarSemisimple : Prop where
 variable {A} in
 /-- Propositional equality unfolding `IsStarSemisimple A`. -/
 theorem isStarSemisimple_def : IsStarSemisimple A = (starRadical A = ⊥) :=
-  propext ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  propext ⟨fun h ↦ h.starRadical_eq_bot, fun h ↦ ⟨h⟩⟩
 
 variable {A} in
 /-- Characterization of `IsStarSemisimple A` as `starRadical A = ⊥`. -/
 @[simp, grind =] theorem isStarSemisimple_iff :
-    IsStarSemisimple A ↔ starRadical A = ⊥ := ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+    IsStarSemisimple A ↔ starRadical A = ⊥ := ⟨fun h ↦ h.starRadical_eq_bot, fun h ↦ ⟨h⟩⟩
 
 /-- The universal GNS Hilbert space `⨁_{φ ∈ Q_adm(A)}^{ℓ²} H_φ` of a unital complex ⋆-algebra
 `A`. -/
 abbrev UniversalGNSHilbert : Type _ :=
-  lp (fun φ : AdmissibleQuasiState A ↦ φ.1.HilbertGNS) 2
+  lp (fun φ : AdmissibleQuasiState A ↦ φ.val.HilbertGNS) 2
 
 end Defs
 
@@ -195,9 +195,9 @@ UniversalGNSHilbert A)` acting coordinatewise by `φ.1.boundedRepresentation φ.
 def universalGNSRepresentation :
     A →⋆ₐ[ℂ] (UniversalGNSHilbert A →L[ℂ] UniversalGNSHilbert A) where
   toFun a :=
-    lp.mapCLM 2 (fun φ : AdmissibleQuasiState A ↦ φ.1.boundedRepresentation φ.2.1 a)
+    lp.mapCLM 2 (fun φ : AdmissibleQuasiState A ↦ φ.val.boundedRepresentation φ.property.1 a)
       (CStarSeminorm.apply_nonneg (envelopingSeminorm A) a)
-      (fun φ ↦ norm_boundedRepresentation_le_envelopingSeminorm φ.2.1 a)
+      (fun φ ↦ norm_boundedRepresentation_le_envelopingSeminorm φ.property.1 a)
   map_one' := by ext x φ; simp
   map_mul' a b := by ext x φ; simp [mul_apply_eq_comp]
   map_zero' := by ext x φ; simp
@@ -205,48 +205,49 @@ def universalGNSRepresentation :
   commutes' c := by ext x φ; simp [Algebra.algebraMap_eq_smul_one]
   map_star' a := by
     rw [lp.star_mapCLM
-      (fun φ : AdmissibleQuasiState A ↦ φ.1.boundedRepresentation φ.2.1 a)
+      (fun φ : AdmissibleQuasiState A ↦ φ.val.boundedRepresentation φ.property.1 a)
       (CStarSeminorm.apply_nonneg (envelopingSeminorm A) a)
-      (fun φ ↦ norm_boundedRepresentation_le_envelopingSeminorm φ.2.1 a)
+      (fun φ ↦ norm_boundedRepresentation_le_envelopingSeminorm φ.property.1 a)
       (CStarSeminorm.apply_nonneg (envelopingSeminorm A) (star a))
       (fun φ ↦ by
         rw [← StarHomClass.map_star]
-        exact norm_boundedRepresentation_le_envelopingSeminorm φ.2.1 (star a))]
+        exact norm_boundedRepresentation_le_envelopingSeminorm φ.property.1 (star a))]
     ext x φ
     simp [StarHomClass.map_star]
 
 /-- Definitional equality unfolding `universalGNSRepresentation A a` as an `lp.mapCLM`. -/
 theorem universalGNSRepresentation_def (a : A) :
     universalGNSRepresentation A a =
-      lp.mapCLM 2 (fun φ : AdmissibleQuasiState A ↦ φ.1.boundedRepresentation φ.2.1 a)
+      lp.mapCLM 2 (fun φ : AdmissibleQuasiState A ↦ φ.val.boundedRepresentation φ.property.1 a)
         (CStarSeminorm.apply_nonneg (envelopingSeminorm A) a)
-        (fun φ ↦ norm_boundedRepresentation_le_envelopingSeminorm φ.2.1 a) := rfl
+        (fun φ ↦ norm_boundedRepresentation_le_envelopingSeminorm φ.property.1 a) := rfl
 
 /-- Coordinatewise action of `universalGNSRepresentation A a` on `UniversalGNSHilbert A`. -/
 @[simp, grind =] theorem universalGNSRepresentation_apply
     (a : A) (ξ : UniversalGNSHilbert A) (φ : AdmissibleQuasiState A) :
-    universalGNSRepresentation A a ξ φ = φ.1.boundedRepresentation φ.2.1 a (ξ φ) := rfl
+    universalGNSRepresentation A a ξ φ = φ.val.boundedRepresentation φ.property.1 a (ξ φ) := rfl
 
 /-- The operator norm of `universalGNSRepresentation A a` is the supremum of
 `‖φ.1.boundedRepresentation φ.2.1 a‖` over `φ : AdmissibleQuasiState A`. -/
 theorem norm_universalGNSRepresentation_eq_iSup (a : A) :
     ‖universalGNSRepresentation A a‖ =
-      ⨆ φ : AdmissibleQuasiState A, ‖φ.1.boundedRepresentation φ.2.1 a‖ :=
-  lp.norm_mapCLM (fun φ : AdmissibleQuasiState A ↦ φ.1.boundedRepresentation φ.2.1 a)
+      ⨆ φ : AdmissibleQuasiState A, ‖φ.val.boundedRepresentation φ.property.1 a‖ :=
+  lp.norm_mapCLM (fun φ : AdmissibleQuasiState A ↦ φ.val.boundedRepresentation φ.property.1 a)
     (CStarSeminorm.apply_nonneg (envelopingSeminorm A) a)
-    (fun φ ↦ norm_boundedRepresentation_le_envelopingSeminorm φ.2.1 a)
+    (fun φ ↦ norm_boundedRepresentation_le_envelopingSeminorm φ.property.1 a)
 
 /-- The set of GNS operator norms over `AdmissibleQuasiState A` is bounded above. -/
 theorem bddAbove_range_norm_boundedRepresentation (a : A) :
-    BddAbove (Set.range fun φ : AdmissibleQuasiState A ↦ ‖φ.1.boundedRepresentation φ.2.1 a‖) :=
+    BddAbove (Set.range fun φ : AdmissibleQuasiState A ↦ ‖φ.val.boundedRepresentation φ.property.1
+        a‖) :=
   ⟨envelopingSeminorm A a, by
-    rintro _ ⟨φ, rfl⟩; exact norm_boundedRepresentation_le_envelopingSeminorm φ.2.1 a⟩
+    rintro _ ⟨φ, rfl⟩; exact norm_boundedRepresentation_le_envelopingSeminorm φ.property.1 a⟩
 
 /-- The set of `√(φ.1 (star a * a)).re` over `AdmissibleQuasiState A` is bounded above. -/
 theorem bddAbove_range_sqrt_re_apply_star_mul_self (a : A) :
-    BddAbove (Set.range fun φ : AdmissibleQuasiState A ↦ √(φ.1 (star a * a)).re) :=
+    BddAbove (Set.range fun φ : AdmissibleQuasiState A ↦ √(φ.val (star a * a)).re) :=
   ⟨envelopingSeminorm A a, by
-    rintro _ ⟨φ, rfl⟩; exact sqrt_re_apply_star_mul_self_le_envelopingSeminorm φ.2 a⟩
+    rintro _ ⟨φ, rfl⟩; exact sqrt_re_apply_star_mul_self_le_envelopingSeminorm φ.property a⟩
 
 end UniversalGNS
 
@@ -325,7 +326,7 @@ variable {A : Type*} [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A] [I
 such that `√(ψ.1 (star a * a)).re = envelopingSeminorm A a`. -/
 theorem exists_admissibleState_sqrt_eq_envelopingSeminorm_of_pos {a : A}
     (ha : 0 < envelopingSeminorm A a) :
-    ∃ ψ : AdmissibleState A, √(ψ.1 (star a * a)).re = envelopingSeminorm A a := by
+    ∃ ψ : AdmissibleState A, √(ψ.val (star a * a)).re = envelopingSeminorm A a := by
   let _ : PartialOrder (EnvelopingCStarAlgebra A) :=
     CStarAlgebra.spectralOrder (EnvelopingCStarAlgebra A)
   have _ : StarOrderedRing (EnvelopingCStarAlgebra A) :=
@@ -339,7 +340,7 @@ theorem exists_admissibleState_sqrt_eq_envelopingSeminorm_of_pos {a : A}
     ⟨pullBackCStarState (toEnveloping A) φ hφ,
       isAdmissibleState_pullBackCStarState (toEnveloping A) φ hφ⟩
   refine ⟨ψ, ?_⟩
-  have hval : ψ.1 (star a * a) = ((envelopingSeminorm A a ^ 2 : ℝ) : ℂ) := by
+  have hval : ψ.val (star a * a) = ((envelopingSeminorm A a ^ 2 : ℝ) : ℂ) := by
     dsimp [ψ]
     rw [pullBackCStarState_apply, map_mul, StarHomClass.map_star, hφy,
       CStarRing.norm_star_mul_self, norm_toEnveloping, sq, Complex.ofReal_mul]
@@ -348,10 +349,10 @@ theorem exists_admissibleState_sqrt_eq_envelopingSeminorm_of_pos {a : A}
 /-- For every `a : A`, there exists an admissible quasi-state `ψ : AdmissibleQuasiState A` attaining
 `√(ψ.1 (star a * a)).re = envelopingSeminorm A a`. -/
 theorem exists_isAdmissibleQuasiState_sqrt_eq_envelopingSeminorm (a : A) :
-    ∃ ψ : AdmissibleQuasiState A, √(ψ.1 (star a * a)).re = envelopingSeminorm A a := by
+    ∃ ψ : AdmissibleQuasiState A, √(ψ.val (star a * a)).re = envelopingSeminorm A a := by
   rcases eq_or_lt_of_le (CStarSeminorm.apply_nonneg (envelopingSeminorm A) a) with h0 | hpos
   · refine ⟨default, ?_⟩
-    rw [← h0, show (default : AdmissibleQuasiState A).1 = 0 from rfl]
+    rw [← h0, show (default : AdmissibleQuasiState A).val = 0 from rfl]
     simp
   · obtain ⟨ψ, hψ⟩ := exists_admissibleState_sqrt_eq_envelopingSeminorm_of_pos hpos
     exact ⟨ψ.toQuasiState, hψ⟩
@@ -363,30 +364,31 @@ theorem envelopingSeminorm_eq_norm_universalGNSRepresentation (a : A) :
   refine le_antisymm ?_ (norm_starAlgHom_le_envelopingSeminorm (universalGNSRepresentation A) a)
   obtain ⟨ψ, hψ⟩ := exists_isAdmissibleQuasiState_sqrt_eq_envelopingSeminorm a
   rw [← hψ, norm_universalGNSRepresentation_eq_iSup]
-  exact (sqrt_re_apply_star_mul_self_le_norm_boundedRepresentation ψ.2 a).trans
+  exact (sqrt_re_apply_star_mul_self_le_norm_boundedRepresentation ψ.property a).trans
     (le_ciSup (bddAbove_range_norm_boundedRepresentation a) ψ)
 
 /-- **Dixmier–Raikov enveloping supremum formula (quasi-state operator norms)**:
 `envelopingSeminorm A a = ⨆ φ : AdmissibleQuasiState A, ‖φ.1.boundedRepresentation φ.2.1 a‖`. -/
 theorem envelopingSeminorm_eq_iSup_norm_boundedRepresentation (a : A) :
     envelopingSeminorm A a =
-      ⨆ φ : AdmissibleQuasiState A, ‖φ.1.boundedRepresentation φ.2.1 a‖ := by
+      ⨆ φ : AdmissibleQuasiState A, ‖φ.val.boundedRepresentation φ.property.1 a‖ := by
   rw [envelopingSeminorm_eq_norm_universalGNSRepresentation,
     norm_universalGNSRepresentation_eq_iSup]
 
 /-- `sSup` form of the Dixmier–Raikov quasi-state operator-norm formula. -/
 theorem envelopingSeminorm_eq_sSup_norm_boundedRepresentation (a : A) :
     envelopingSeminorm A a =
-      sSup (Set.range fun φ : AdmissibleQuasiState A ↦ ‖φ.1.boundedRepresentation φ.2.1 a‖) := by
+      sSup (Set.range fun φ : AdmissibleQuasiState A ↦ ‖φ.val.boundedRepresentation φ.property.1
+          a‖) := by
   rw [envelopingSeminorm_eq_iSup_norm_boundedRepresentation, sSup_range]
 
 /-- **Dixmier–Raikov enveloping supremum formula (quasi-state quadratic root)**:
 `envelopingSeminorm A a = ⨆ φ : AdmissibleQuasiState A, √(φ.1 (star a * a)).re`. -/
 theorem envelopingSeminorm_eq_iSup_sqrt_re_apply_star_mul_self (a : A) :
     envelopingSeminorm A a =
-      ⨆ φ : AdmissibleQuasiState A, √(φ.1 (star a * a)).re := by
+      ⨆ φ : AdmissibleQuasiState A, √(φ.val (star a * a)).re := by
   refine le_antisymm ?_
-    (ciSup_le fun φ ↦ sqrt_re_apply_star_mul_self_le_envelopingSeminorm φ.2 a)
+    (ciSup_le fun φ ↦ sqrt_re_apply_star_mul_self_le_envelopingSeminorm φ.property a)
   obtain ⟨ψ, hψ⟩ := exists_isAdmissibleQuasiState_sqrt_eq_envelopingSeminorm a
   rw [← hψ]
   exact le_ciSup (bddAbove_range_sqrt_re_apply_star_mul_self a) ψ
@@ -394,7 +396,7 @@ theorem envelopingSeminorm_eq_iSup_sqrt_re_apply_star_mul_self (a : A) :
 /-- `sSup` form of the Dixmier–Raikov quasi-state quadratic-root formula. -/
 theorem envelopingSeminorm_eq_sSup_sqrt_re_apply_star_mul_self (a : A) :
     envelopingSeminorm A a =
-      sSup (Set.range fun φ : AdmissibleQuasiState A ↦ √(φ.1 (star a * a)).re) := by
+      sSup (Set.range fun φ : AdmissibleQuasiState A ↦ √(φ.val (star a * a)).re) := by
   rw [envelopingSeminorm_eq_iSup_sqrt_re_apply_star_mul_self, sSup_range]
 
 /-- `AdmissibleState A` is nonempty if and only if `envelopingSeminorm A 1 = 1`. -/
@@ -402,8 +404,8 @@ theorem nonempty_admissibleState_iff_envelopingSeminorm_one_eq_one :
     Nonempty (AdmissibleState A) ↔ envelopingSeminorm A 1 = 1 := by
   refine ⟨fun ⟨φ⟩ ↦ le_antisymm (CStarSeminorm.map_one_le_one (envelopingSeminorm A)) ?_,
     fun h1 ↦ ?_⟩
-  · have h := sqrt_re_apply_star_mul_self_le_envelopingSeminorm φ.2.isAdmissibleQuasiState 1
-    simpa [φ.2.2] using h
+  · have h := sqrt_re_apply_star_mul_self_le_envelopingSeminorm φ.property.isAdmissibleQuasiState 1
+    simpa [φ.property.2] using h
   · obtain ⟨ψ, _⟩ := exists_admissibleState_sqrt_eq_envelopingSeminorm_of_pos (a := (1 : A))
       (by linarith)
     exact ⟨ψ⟩
@@ -413,23 +415,24 @@ theorem nonempty_admissibleState_iff_envelopingSeminorm_one_eq_one :
 theorem envelopingSeminorm_eq_sSup_admissibleState_norm_boundedRepresentation
     [hne : Nonempty (AdmissibleState A)] (a : A) :
     envelopingSeminorm A a =
-      sSup (Set.range fun φ : AdmissibleState A ↦ ‖φ.1.boundedRepresentation φ.2.1 a‖) := by
+      sSup (Set.range fun φ : AdmissibleState A ↦ ‖φ.val.boundedRepresentation φ.property.1 a‖) :=
+          by
   refine le_antisymm ?_
     (csSup_le (Set.range_nonempty _) (by
-      rintro _ ⟨φ, rfl⟩; exact norm_boundedRepresentation_le_envelopingSeminorm φ.2.1 a))
+      rintro _ ⟨φ, rfl⟩; exact norm_boundedRepresentation_le_envelopingSeminorm φ.property.1 a))
   rcases eq_or_lt_of_le (CStarSeminorm.apply_nonneg (envelopingSeminorm A) a) with h0 | hpos
   · obtain ⟨φ₀⟩ := hne
     rw [← h0]
-    exact (norm_nonneg (φ₀.1.boundedRepresentation φ₀.2.1 a)).trans
+    exact (norm_nonneg (φ₀.val.boundedRepresentation φ₀.property.1 a)).trans
       (le_csSup ⟨envelopingSeminorm A a, by
-        rintro _ ⟨φ, rfl⟩; exact norm_boundedRepresentation_le_envelopingSeminorm φ.2.1 a⟩
+        rintro _ ⟨φ, rfl⟩; exact norm_boundedRepresentation_le_envelopingSeminorm φ.property.1 a⟩
         ⟨φ₀, rfl⟩)
   · obtain ⟨ψ, hψ⟩ := exists_admissibleState_sqrt_eq_envelopingSeminorm_of_pos hpos
     rw [← hψ]
     exact (sqrt_re_apply_star_mul_self_le_norm_boundedRepresentation
-      ψ.2.isAdmissibleQuasiState a).trans
+      ψ.property.isAdmissibleQuasiState a).trans
       (le_csSup ⟨envelopingSeminorm A a, by
-        rintro _ ⟨φ, rfl⟩; exact norm_boundedRepresentation_le_envelopingSeminorm φ.2.1 a⟩
+        rintro _ ⟨φ, rfl⟩; exact norm_boundedRepresentation_le_envelopingSeminorm φ.property.1 a⟩
         ⟨ψ, rfl⟩)
 
 /-- When `AdmissibleState A` is nonempty, `envelopingSeminorm A a` is the supremum of
@@ -437,24 +440,24 @@ theorem envelopingSeminorm_eq_sSup_admissibleState_norm_boundedRepresentation
 theorem envelopingSeminorm_eq_sSup_admissibleState_sqrt
     [hne : Nonempty (AdmissibleState A)] (a : A) :
     envelopingSeminorm A a =
-      sSup (Set.range fun φ : AdmissibleState A ↦ √(φ.1 (star a * a)).re) := by
+      sSup (Set.range fun φ : AdmissibleState A ↦ √(φ.val (star a * a)).re) := by
   refine le_antisymm ?_
     (csSup_le (Set.range_nonempty _) (by
       rintro _ ⟨φ, rfl⟩
-      exact sqrt_re_apply_star_mul_self_le_envelopingSeminorm φ.2.isAdmissibleQuasiState a))
+      exact sqrt_re_apply_star_mul_self_le_envelopingSeminorm φ.property.isAdmissibleQuasiState a))
   rcases eq_or_lt_of_le (CStarSeminorm.apply_nonneg (envelopingSeminorm A) a) with h0 | hpos
   · obtain ⟨φ₀⟩ := hne
     rw [← h0]
     exact (Real.sqrt_nonneg _).trans
       (le_csSup ⟨envelopingSeminorm A a, by
         rintro _ ⟨φ, rfl⟩
-        exact sqrt_re_apply_star_mul_self_le_envelopingSeminorm φ.2.isAdmissibleQuasiState a⟩
+        exact sqrt_re_apply_star_mul_self_le_envelopingSeminorm φ.property.isAdmissibleQuasiState a⟩
         ⟨φ₀, rfl⟩)
   · obtain ⟨ψ, hψ⟩ := exists_admissibleState_sqrt_eq_envelopingSeminorm_of_pos hpos
     rw [← hψ]
     exact le_csSup ⟨envelopingSeminorm A a, by
       rintro _ ⟨φ, rfl⟩
-      exact sqrt_re_apply_star_mul_self_le_envelopingSeminorm φ.2.isAdmissibleQuasiState a⟩
+      exact sqrt_re_apply_star_mul_self_le_envelopingSeminorm φ.property.isAdmissibleQuasiState a⟩
       ⟨ψ, rfl⟩
 
 end DixmierRaikov
@@ -487,12 +490,12 @@ theorem tfae_mem_starRadical (a : A) :
     intro φ
     have h0 : envelopingSeminorm A a = 0 := by
       rw [envelopingSeminorm_eq_norm_universalGNSRepresentation, h, norm_zero]
-    have hle := sqrt_re_apply_star_mul_self_le_envelopingSeminorm φ.2 a
+    have hle := sqrt_re_apply_star_mul_self_le_envelopingSeminorm φ.property a
     rw [h0] at hle
-    have hsq0 : √(φ.1 (star a * a)).re = 0 := le_antisymm hle (Real.sqrt_nonneg _)
-    have hre : (φ.1 (star a * a)).re = 0 :=
-      (Real.sqrt_eq_zero (φ.1.square_nonneg a).1).mp hsq0
-    exact Complex.ext hre (φ.1.square_nonneg a).2.symm
+    have hsq0 : √(φ.val (star a * a)).re = 0 := le_antisymm hle (Real.sqrt_nonneg _)
+    have hre : (φ.val (star a * a)).re = 0 :=
+      (Real.sqrt_eq_zero (φ.val.square_nonneg a).1).mp hsq0
+    exact Complex.ext hre (φ.val.square_nonneg a).2.symm
   tfae_finish
 
 /-- An element belongs to `starRadical A` iff `envelopingSeminorm A a = 0`. -/
@@ -551,12 +554,13 @@ theorem tfae_isStarSemisimple :
       [IsStarSemisimple A,
        Function.Injective (toEnveloping A),
        Function.Injective (universalGNSRepresentation A),
-       ∀ a : A, a ≠ 0 → ∃ φ : AdmissibleQuasiState A, φ.1 a ≠ 0] := by
+       ∀ a : A, a ≠ 0 → ∃ φ : AdmissibleQuasiState A, φ.val a ≠ 0] := by
   tfae_have 1 → 2 := by
     intro h
     rw [toEnveloping_injective_iff]
     intro a ha
-    rw [← mem_starRadical_iff_envelopingSeminorm_eq_zero, h.1, Submodule.mem_bot] at ha
+    rw [← mem_starRadical_iff_envelopingSeminorm_eq_zero, h.starRadical_eq_bot, Submodule.mem_bot]
+        at ha
     exact ha
   tfae_have 2 → 3 := by
     intro hinj
@@ -589,7 +593,7 @@ theorem tfae_isStarSemisimple :
     rw [Submodule.mem_bot]
     by_contra ha0
     obtain ⟨φ, hφa⟩ := hsep a ha0
-    have hcs := φ.1.norm_apply_sq_le a
+    have hcs := φ.val.norm_apply_sq_le a
     rw [mem_starRadical_iff.mp ha φ, Complex.zero_re, mul_zero] at hcs
     exact hφa (norm_eq_zero.mp (sq_eq_zero_iff.mp (le_antisymm hcs (sq_nonneg _))))
   tfae_finish
@@ -607,7 +611,7 @@ theorem isStarSemisimple_iff_injective_universalGNSRepresentation :
 /-- `A` is ⋆-semisimple if and only if `AdmissibleQuasiState A` separates nonzero elements from
 `0`. -/
 theorem isStarSemisimple_iff_forall_ne_zero_exists_admissibleQuasiState :
-    IsStarSemisimple A ↔ ∀ a : A, a ≠ 0 → ∃ φ : AdmissibleQuasiState A, φ.1 a ≠ 0 :=
+    IsStarSemisimple A ↔ ∀ a : A, a ≠ 0 → ∃ φ : AdmissibleQuasiState A, φ.val a ≠ 0 :=
   (tfae_isStarSemisimple A).out 1 4
 
 end StarRadicalAndSemisimplicity

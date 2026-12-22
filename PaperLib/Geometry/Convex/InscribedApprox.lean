@@ -76,6 +76,12 @@ This module develops reusable Euclidean convex-approximation and projection-stab
   `Convex.mem_slantedUnitSquareFinTwo_iff`,
   `Convex.exists_unbounded_projection_perturbation_unitSquareFinTwo`: positive disk witnesses and
   planar square sharpness counterexample.
+
+## References
+
+* Gehui Xu, Guanpu Chen, Hongsheng Qi, Yiguang Hong, *Efficient algorithm for approximating Nash
+  equilibrium of distributed aggregative games*, arXiv:2108.12142 (2021) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -277,8 +283,8 @@ private lemma exists_mem_cubeFaceNet_dist_le {n : ℕ} (hn : 1 ≤ n)
       rw [hs_false]
       simp [hneg]
   have hcoord : ∀ j : {j : Fin n // j ≠ i},
-      ∃ m : Fin (k + 1), |(y - x₀).ofLp j.1 - gridCoord R k m| ≤ 2 * R / (k : ℝ) := fun j ↦ by
-    have hj := abs_le.mp (hy_le j.1)
+      ∃ m : Fin (k + 1), |(y - x₀).ofLp j.val - gridCoord R k m| ≤ 2 * R / (k : ℝ) := fun j ↦ by
+    have hj := abs_le.mp (hy_le j.val)
     exact exists_gridCoord_dist_le hR hk (by linarith) (by linarith)
   let c : {j : Fin n // j ≠ i} → Fin (k + 1) := fun j ↦ (hcoord j).choose
   let g : EuclideanSpace ℝ (Fin n) := facePoint x₀ R k i s c

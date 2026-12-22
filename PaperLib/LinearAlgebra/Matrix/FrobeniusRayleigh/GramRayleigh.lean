@@ -12,11 +12,13 @@ public import PaperLib.LinearAlgebra.Matrix.FrobeniusRayleigh.FrobeniusAPI
 
 import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.Analysis.Matrix.PosDef
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Rayleigh Quotients, Extreme Eigenvalues, Courant–Fischer, and Cauchy Interlacing
@@ -80,6 +82,8 @@ All results are proved under standard Lean axioms.
   ISBN 978-0-521-54823-6, Theorems 4.2.2, 4.2.6, 4.3.1, and 4.3.28.
 * R. Bhatia, *Matrix Analysis*, Graduate Texts in Mathematics 169, Springer, 1997,
   ISBN 978-0-387-94846-1, Chapter III.
+* William M. Kirby, Andrew Tranter, Peter J. Love, *Contextual Subspace Variational Quantum
+  Eigensolver*, arXiv:2011.10027 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -327,8 +331,8 @@ theorem minEigenval_eq_iInf_rayleighQuot [Nonempty n] (hA : A.IsHermitian) :
   have : Nonempty {x : EuclideanSpace 𝕜 n // x ≠ 0} := ⟨⟨v, hv0⟩⟩
   have hbdd : BddBelow (Set.range fun x : {x : EuclideanSpace 𝕜 n // x ≠ 0} ↦
       rayleighQuot hA x) :=
-    ⟨minEigenval hA, by rintro _ ⟨x, rfl⟩; exact minEigenval_le_rayleighQuot hA x.2⟩
-  refine le_antisymm (le_ciInf fun x ↦ minEigenval_le_rayleighQuot hA x.2) ?_
+    ⟨minEigenval hA, by rintro _ ⟨x, rfl⟩; exact minEigenval_le_rayleighQuot hA x.property⟩
+  refine le_antisymm (le_ciInf fun x ↦ minEigenval_le_rayleighQuot hA x.property) ?_
   calc
     ⨅ x : {x : EuclideanSpace 𝕜 n // x ≠ 0}, rayleighQuot hA x
         ≤ rayleighQuot hA v := ciInf_le hbdd ⟨v, hv0⟩
@@ -345,8 +349,8 @@ theorem maxEigenval_eq_iSup_rayleighQuot [Nonempty n] (hA : A.IsHermitian) :
   have : Nonempty {x : EuclideanSpace 𝕜 n // x ≠ 0} := ⟨⟨v, hv0⟩⟩
   have hbdd : BddAbove (Set.range fun x : {x : EuclideanSpace 𝕜 n // x ≠ 0} ↦
       rayleighQuot hA x) :=
-    ⟨maxEigenval hA, by rintro _ ⟨x, rfl⟩; exact rayleighQuot_le_maxEigenval hA x.2⟩
-  refine le_antisymm ?_ (ciSup_le fun x ↦ rayleighQuot_le_maxEigenval hA x.2)
+    ⟨maxEigenval hA, by rintro _ ⟨x, rfl⟩; exact rayleighQuot_le_maxEigenval hA x.property⟩
+  refine le_antisymm ?_ (ciSup_le fun x ↦ rayleighQuot_le_maxEigenval hA x.property)
   calc
     maxEigenval hA = rayleighQuot hA v := hvq.symm
     _ ≤ ⨆ x : {x : EuclideanSpace 𝕜 n // x ≠ 0}, rayleighQuot hA x := le_ciSup hbdd ⟨v, hv0⟩
@@ -457,7 +461,7 @@ theorem courant_fischer_maxMin (hA : A.IsHermitian) (k : Fin (Fintype.card n)) :
     finrank_euclideanSpace k
   refine hcf.trans ?_
   refine iSup_congr fun V ↦ iInf_congr fun x ↦ ?_
-  rw [rayleighQuot_eq_re_inner_left hA, x.2.2]
+  rw [rayleighQuot_eq_re_inner_left hA, x.property.right]
   simp
 
 /-- Helper relating the sorted eigenvalues of `-A` to the reversed negated sorted eigenvalues of
@@ -472,15 +476,15 @@ private theorem eigenvalues₀_neg (hA : A.IsHermitian) (j : Fin (Fintype.card n
     intro i₁ i₂ hle
     dsimp [μ]
     exact neg_le_neg (hA.eigenvalues₀_antitone (Fin.rev_le_rev.mpr hle))
-  have hw : ∀ i, (-A).toEuclideanLin (w i) = (μ i : 𝕜) • w i := by
+  have hw : ∀ i, (-A).toEuclideanLin (w.toBasis i) = (μ i : 𝕜) • w.toBasis i := by
     intro i
-    have hwi : w i = b i.rev := by simp [w]
+    have hwi : w.toBasis i = b i.rev := by simp [w]
     rw [hwi, map_neg, LinearMap.neg_apply,
       (isSymmetric_toEuclideanLin_iff.mpr hA).apply_eigenvectorBasis finrank_euclideanSpace i.rev]
     change -((hA.eigenvalues₀ i.rev : 𝕜) • b i.rev) = _
     simp [μ]
   have heq := (isSymmetric_toEuclideanLin_iff.mpr hA.neg).eigenvalues_eq_of_eigenbasis
-    finrank_euclideanSpace w hμ hw
+    finrank_euclideanSpace w.toBasis hμ hw
   exact congrFun heq j
 
 open scoped Pointwise in

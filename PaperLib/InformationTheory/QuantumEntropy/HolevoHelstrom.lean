@@ -63,6 +63,11 @@ This module extends `Matrix.traceDist` (`PaperLib.InformationTheory.QuantumEntro
   `Matrix.re_trace_pureVecDensity_mul_pureVecDensity`, `Matrix.traceDist_pureVecDensity_eq`.
 - `Matrix.traceDist_pureVecDensity_fin_two_witness`, `Matrix.exists_helstrom_saturation_fin_two`,
   `Matrix.exists_not_isEffect`.
+
+## References
+
+* Nana Liu, *Fundamental questions on robustness and accuracy for classical and quantum learning
+  algorithms*, arXiv:2602.15079 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

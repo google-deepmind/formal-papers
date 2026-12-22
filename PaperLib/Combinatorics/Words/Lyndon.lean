@@ -51,6 +51,11 @@ covering:
   enumeration.
 - `List.isLyndon_witness_00101`, `List.not_isLyndon_witness_011011`,
   `List.lyndonCountWithPrefix_true_false_eq_zero`: concrete binary witnesses over `Bool`.
+
+## References
+
+* Peter Kagey, *Ranking and Unranking Restricted Permutations*, arXiv:2210.17021 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -477,7 +477,7 @@ the two-dimensional paraboloid. -/
 theorem exists_isHypersurfaceDecouplingSupported_fin2 :
     ∃ f : {f : EuclideanSpace ℝ (Fin 2) → 𝓢(EuclideanSpace ℝ (Fin 3), ℂ) // f 0 ≠ 0},
       IsHypersurfaceDecouplingSupported (fun x ↦ (1 / 2 : ℝ) * ‖x‖ ^ 2) (1 / 4) 1
-        {0} f.1 := by
+        {0} f.val := by
   obtain ⟨W, hW0, hWts⟩ := exists_hypersurfaceWitnessWavePacket 0
   have hW_ne : W ≠ 0 := fun h0 ↦ by
     have h2 : 𝓕 (W : EuclideanSpace ℝ (Fin 3) → ℂ) 0 = 0 := by simp [h0, Real.fourier_eq]
@@ -1036,7 +1036,7 @@ theorem not_hasNonzeroGaussianCurvatureOnUnitCube_zero {m : ℕ} (hm : 1 ≤ m) 
 /-- Nonzero quadratic curve $\eta(t) = \frac{1}{2} t^2$ witnessing
 `IsNonvanishingC2CurveOnUnitInterval` on $[-1, 1]$. -/
 theorem exists_isNonvanishingC2CurveOnUnitInterval :
-    ∃ η : {η : ℝ → ℝ // η ≠ 0}, IsNonvanishingC2CurveOnUnitInterval η.1 1 1 := by
+    ∃ η : {η : ℝ → ℝ // η ≠ 0}, IsNonvanishingC2CurveOnUnitInterval η.val 1 1 := by
   let η : ℝ → ℝ := fun t ↦ (1 / 2 : ℝ) * t ^ 2
   have hne : η ≠ 0 := fun h0 ↦ by have h1 := congr_fun h0 1; norm_num [η] at h1
   have hsm : ContDiff ℝ 2 η := contDiff_const.mul (contDiff_fun_id.pow 2)

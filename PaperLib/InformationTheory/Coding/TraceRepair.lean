@@ -41,6 +41,12 @@ constructions for Generalized Reed–Solomon (`grsCode`) and Reed–Solomon (`re
 * `InformationTheory.exists_traceRepair_reedSolomon_four_two`: concrete $[4, 2, 3]$ RS witness over
   $\mathbb{F}_4 / \mathbb{F}_2$ comparing naive repair (bandwidth `4`) against 1D
   subspace-polynomial repair (optimal bandwidth `3`).
+
+## References
+
+* Thi Xinh Dinh, Luu Y Nhi Nguyen, Lakshmi J. Mohan, Serdar Boztas, Tran Thi Luong, et al.,
+  *Practical Considerations in Repairing Reed-Solomon Codes*, arXiv:2205.11015 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -236,18 +242,18 @@ theorem isMDSArrayCode_scalarToArrayCode {F K ι α : Type*} [Field F] [Field K]
   have hinfo := (isMDS_iff_forall_isInformationSet hmds.ne_bot).mp hmds s hs
   let e : (ι → K) ≃ (ι → α → F) := scalarToArrayEquiv F b
   let φ : C ≃ scalarToArrayCode F C b :=
-    { toFun := fun c ↦ ⟨e c.1, mem_scalarToArrayCode.mpr ⟨c.1, c.2, fun _ _ ↦ rfl⟩⟩
-      invFun := fun y ↦ ⟨e.symm y.1, by
-        obtain ⟨c, hc, hcy⟩ := mem_scalarToArrayCode.mp y.2
-        have hyc : y.1 = e c := funext fun i ↦ funext fun a ↦ (hcy i a).symm
+    { toFun := fun c ↦ ⟨e c.val, mem_scalarToArrayCode.mpr ⟨c.val, c.property, fun _ _ ↦ rfl⟩⟩
+      invFun := fun y ↦ ⟨e.symm y.val, by
+        obtain ⟨c, hc, hcy⟩ := mem_scalarToArrayCode.mp y.property
+        have hyc : y.val = e c := funext fun i ↦ funext fun a ↦ (hcy i a).symm
         simpa [hyc, e.symm_apply_apply] using hc⟩
-      left_inv := fun c ↦ Subtype.ext (e.symm_apply_apply c.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+      left_inv := fun c ↦ Subtype.ext (e.symm_apply_apply c.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   let ψ : (s → K) ≃ (s → (α → F)) := scalarToArrayEquiv F b
   have hcomp :
-      (fun y : scalarToArrayCode F C b ↦ fun i : s ↦ y.1 i) =
-        ψ ∘ (fun c : C ↦ fun i : s ↦ c.1 i) ∘ φ.symm := by
-    ext y i a; exact (congrFun (b.equivFun.apply_symm_apply (y.1 i.1)) a).symm
+      (fun y : scalarToArrayCode F C b ↦ fun i : s ↦ y.val i) =
+        ψ ∘ (fun c : C ↦ fun i : s ↦ c.val i) ∘ φ.symm := by
+    ext y i a; exact (congrFun (b.equivFun.apply_symm_apply (y.val i.val)) a).symm
   rw [hcomp]; exact ψ.bijective.comp (hinfo.bijective.comp φ.symm.bijective)
 
 end TraceRepairBandwidthDefs
@@ -267,63 +273,63 @@ theorem IsTraceRepairScheme.hasLinearRepair {K ι α : Type*} [Field K] [Fintype
     [FiniteDimensional F K] [Algebra.IsSeparable F K] (b : Module.Basis α F K)
     {jStar : ι} {ℓ : ℕ} {g : Fin ℓ → (ι → K)} (h : C.IsTraceRepairScheme F jStar g) :
     HasLinearRepair (scalarToArrayCode F C b) jStar {j | j ≠ jStar}
-      (fun j ↦ helperTraceRank F g j.1) := by
+      (fun j ↦ helperTraceRank F g j.val) := by
   classical
   let _ : Finite α := Module.Finite.finite_basis b
   let D : Set ι := {j | j ≠ jStar}
-  let V : D → Submodule F K := fun j ↦ Submodule.span F (Set.range fun i : Fin ℓ ↦ g i j.1)
-  let u : ∀ j : D, Module.Basis (Fin (helperTraceRank F g j.1)) F (V j) :=
+  let V : D → Submodule F K := fun j ↦ Submodule.span F (Set.range fun i : Fin ℓ ↦ g i j.val)
+  let u : ∀ j : D, Module.Basis (Fin (helperTraceRank F g j.val)) F (V j) :=
     fun j ↦ Module.finBasis F (V j)
-  let helper : ∀ j : D, (α → F) →ₗ[F] (Fin (helperTraceRank F g j.1) → F) := fun j ↦
+  let helper : ∀ j : D, (α → F) →ₗ[F] (Fin (helperTraceRank F g j.val) → F) := fun j ↦
     { toFun := fun v s ↦ Algebra.trace F K (b.equivFun.symm v * (u j s : K))
       map_add' := fun v₁ v₂ ↦ by ext s; simp [add_mul]
       map_smul' := fun r v ↦ by ext s; simp [Algebra.smul_mul_assoc] }
   let _ : Fintype D := Fintype.ofFinite D
-  let coeffFun : Fin ℓ → (∀ j : D, Fin (helperTraceRank F g j.1) → F) →ₗ[F] F := fun i ↦
-    { toFun := fun m ↦ - ∑ j : D, ∑ s : Fin (helperTraceRank F g j.1),
-        (u j).repr ⟨g i j.1, Submodule.subset_span ⟨i, rfl⟩⟩ s * m j s
+  let coeffFun : Fin ℓ → (∀ j : D, Fin (helperTraceRank F g j.val) → F) →ₗ[F] F := fun i ↦
+    { toFun := fun m ↦ - ∑ j : D, ∑ s : Fin (helperTraceRank F g j.val),
+        (u j).repr ⟨g i j.val, Submodule.subset_span ⟨i, rfl⟩⟩ s * m j s
       map_add' := fun m₁ m₂ ↦ by simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib, neg_add]
       map_smul' := fun r m ↦ by
         simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; rw [mul_neg, Finset.mul_sum]
         congr 1; refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun s _ ↦ by ring }
-  let recover : (∀ j : D, Fin (helperTraceRank F g j.1) → F) →ₗ[F] (α → F) :=
+  let recover : (∀ j : D, Fin (helperTraceRank F g j.val) → F) →ₗ[F] (α → F) :=
     { toFun := fun m ↦ b.equivFun (∑ i : Fin ℓ, coeffFun i m • h.basis.traceDual i)
       map_add' := fun m₁ m₂ ↦ by simp only [map_add, add_smul, Finset.sum_add_distrib]
       map_smul' := fun r m ↦ by
         simp only [map_smul, smul_eq_mul, mul_smul]; rw [← Finset.smul_sum, map_smul]; rfl }
   refine ⟨fun hj ↦ hj rfl, helper, recover, fun y hy ↦ ?_⟩
   obtain ⟨c, hc, hcy⟩ := mem_scalarToArrayCode.mp hy
-  have hsum_coeff : ∀ i : Fin ℓ, coeffFun i (fun j ↦ helper j (y j.1)) =
+  have hsum_coeff : ∀ i : Fin ℓ, coeffFun i (fun j ↦ helper j (y j.val)) =
       - ∑ j ∈ Finset.univ.erase jStar, Algebra.trace F K (c j * g i j) := by
     intro i; dsimp only [coeffFun, LinearMap.coe_mk, AddHom.coe_mk, helper]; congr 1
-    have hinner : ∀ j : D, (∑ s : Fin (helperTraceRank F g j.1),
-        (u j).repr ⟨g i j.1, Submodule.subset_span ⟨i, rfl⟩⟩ s *
-          Algebra.trace F K (b.equivFun.symm (y j.1) * (u j s : K))) =
-        Algebra.trace F K (c j.1 * g i j.1) := by
+    have hinner : ∀ j : D, (∑ s : Fin (helperTraceRank F g j.val),
+        (u j).repr ⟨g i j.val, Submodule.subset_span ⟨i, rfl⟩⟩ s *
+          Algebra.trace F K (b.equivFun.symm (y j.val) * (u j s : K))) =
+        Algebra.trace F K (c j.val * g i j.val) := by
       intro j
-      have hyj : b.equivFun.symm (y j.1) = c j.1 := by
-        have heq : y j.1 = b.equivFun (c j.1) := funext fun a ↦ (hcy j.1 a).symm
+      have hyj : b.equivFun.symm (y j.val) = c j.val := by
+        have heq : y j.val = b.equivFun (c j.val) := funext fun a ↦ (hcy j.val a).symm
         rw [heq, b.equivFun.symm_apply_apply]
-      have hrepr : (∑ s : Fin (helperTraceRank F g j.1),
-          (u j).repr ⟨g i j.1, Submodule.subset_span ⟨i, rfl⟩⟩ s • (u j s : K)) = g i j.1 := by
-        have hs := congrArg Subtype.val ((u j).sum_repr ⟨g i j.1, Submodule.subset_span ⟨i, rfl⟩⟩)
+      have hrepr : (∑ s : Fin (helperTraceRank F g j.val),
+          (u j).repr ⟨g i j.val, Submodule.subset_span ⟨i, rfl⟩⟩ s • (u j s : K)) = g i j.val := by
+        have hs := congrArg Subtype.val ((u j).sum_repr ⟨g i j.val, Submodule.subset_span ⟨i, rfl⟩⟩)
         simpa only [Submodule.coe_sum, SetLike.val_smul] using hs
       rw [hyj]
-      calc (∑ s, (u j).repr ⟨g i j.1, Submodule.subset_span ⟨i, rfl⟩⟩ s *
-              Algebra.trace F K (c j.1 * (u j s : K)))
-          = Algebra.trace F K (∑ s, (u j).repr ⟨g i j.1, Submodule.subset_span ⟨i, rfl⟩⟩ s •
-              (c j.1 * (u j s : K))) := by
+      calc (∑ s, (u j).repr ⟨g i j.val, Submodule.subset_span ⟨i, rfl⟩⟩ s *
+              Algebra.trace F K (c j.val * (u j s : K)))
+          = Algebra.trace F K (∑ s, (u j).repr ⟨g i j.val, Submodule.subset_span ⟨i, rfl⟩⟩ s •
+              (c j.val * (u j s : K))) := by
             rw [map_sum]; refine Finset.sum_congr rfl fun s _ ↦ by rw [map_smul, smul_eq_mul]
-        _ = Algebra.trace F K (c j.1 * g i j.1) := by
+        _ = Algebra.trace F K (c j.val * g i j.val) := by
             congr 1; conv_rhs => rw [← hrepr, Finset.mul_sum]
             exact Finset.sum_congr rfl fun s _ ↦ (mul_smul_comm _ _ _).symm
     simp_rw [hinner]
-    exact Finset.sum_bij (fun j _ ↦ j.1)
-      (fun j _ ↦ Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩)
+    exact Finset.sum_bij (fun j _ ↦ j.val)
+      (fun j _ ↦ Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun x hx ↦ ⟨⟨x, (Finset.mem_erase.mp hx).1⟩, Finset.mem_univ _, rfl⟩) fun _ _ ↦ rfl
-  change b.equivFun (∑ i : Fin ℓ, coeffFun i (fun j ↦ helper j (y j.1)) • h.basis.traceDual i) =
+  change b.equivFun (∑ i : Fin ℓ, coeffFun i (fun j ↦ helper j (y j.val)) • h.basis.traceDual i) =
     y jStar
   simp_rw [hsum_coeff]; rw [← h.recover hc]; ext a; exact hcy jStar a
 
@@ -346,10 +352,10 @@ theorem IsTraceRepairScheme.cutSet_bound {K ι : Type*} [Field K] [Fintype ι]
     rw [heq, Set.ncard_compl, Set.ncard_singleton, Nat.card_eq_fintype_card]
   have hcut := (isMDSArrayCode_scalarToArrayCode b hmds).linear_cutSet_bound
     hk1 hD (by omega) (h.hasLinearRepair b)
-  have hsum : ∑ j : D, helperTraceRank F g j.1 = traceRepairBandwidth F jStar g := by
+  have hsum : ∑ j : D, helperTraceRank F g j.val = traceRepairBandwidth F jStar g := by
     rw [traceRepairBandwidth_def]
-    exact Finset.sum_bij (fun j _ ↦ j.1)
-      (fun j _ ↦ Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩)
+    exact Finset.sum_bij (fun j _ ↦ j.val)
+      (fun j _ ↦ Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩)
       (fun _ _ _ _ heq ↦ Subtype.ext heq)
       (fun x hx ↦ ⟨⟨x, (Finset.mem_erase.mp hx).1⟩, Finset.mem_univ _, rfl⟩) fun _ _ ↦ rfl
   have hm : Fintype.card ι - 1 - Module.finrank K C + 1 = Fintype.card ι - Module.finrank K C := by

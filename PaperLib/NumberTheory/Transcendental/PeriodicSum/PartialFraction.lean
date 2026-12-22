@@ -40,6 +40,11 @@ dichotomy for convergent rational series $\sum_{n=0}^{\infty} P(n)/Q(n)$.
 - `PaperLib.NumberTheory.eq_zero_or_transcendental_tsum_div_of_isReducedRationalDenom`,
   `PaperLib.NumberTheory.exists_tijdeman_decomp_tsum_div_of_squarefree_splits`: the
   Adhikari–Saradha–Shorey–Tijdeman (2001) transcendence dichotomy.
+
+## References
+
+* Pingzhi Yuan, Juan Li, *On the transcendence of some infinite sums*, arXiv:0909.2387 (2009)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -99,16 +104,16 @@ theorem exists_prod_of_squarefree_of_splits {Q : ℚ[X]} (hQ0 : Q ≠ 0)
     rw [Multiset.toFinset_card_of_nodup hnodup, ← hQsp.natDegree_eq_card_roots]
   let e : Fin Q.natDegree ≃ Q.roots.toFinset :=
     (Q.roots.toFinset.equivFinOfCardEq hcard).symm
-  let ρ : Fin Q.natDegree → ℚ := fun i ↦ (e i).1
+  let ρ : Fin Q.natDegree → ℚ := fun i ↦ (e i).val
   refine ⟨Q.leadingCoeff, ρ, Polynomial.leadingCoeff_ne_zero.mpr hQ0,
     fun i j hij ↦ e.injective (Subtype.ext hij),
-    fun i ↦ (Polynomial.mem_roots hQ0).mp (Multiset.mem_toFinset.mp (e i).2), ?_⟩
+    fun i ↦ (Polynomial.mem_roots hQ0).mp (Multiset.mem_toFinset.mp (e i).property), ?_⟩
   conv_lhs => rw [hQsp.eq_prod_roots]
   congr 1
   have hfinset :
       ∏ i : Fin Q.natDegree, (Polynomial.X - Polynomial.C (ρ i)) =
         ∏ r ∈ Q.roots.toFinset, (Polynomial.X - Polynomial.C r) :=
-    (Fintype.prod_equiv e _ (fun x ↦ Polynomial.X - Polynomial.C x.1) fun _ ↦ rfl).trans
+    (Fintype.prod_equiv e _ (fun x ↦ Polynomial.X - Polynomial.C x.val) fun _ ↦ rfl).trans
       (Finset.prod_coe_sort Q.roots.toFinset (fun r ↦ Polynomial.X - Polynomial.C r))
   rw [hfinset, Finset.prod_eq_multiset_prod]
   simp [Multiset.toFinset_val, Multiset.dedup_eq_self.mpr hnodup]
@@ -864,7 +869,7 @@ theorem adjoin_range_lagrangePartialFractionCoeff_eq
       rfl
     have hk_eq : P.coeff k = L₁.subtype (P₀.coeff k) := by rw [← hmap, Polynomial.coeff_map]
     rw [hk_eq]
-    exact (P₀.coeff k).2
+    exact (P₀.coeff k).property
 
 /-- Preservation of algebraicity over `ℚ` for `lagrangePartialFractionCoeff`. -/
 theorem isAlgebraic_lagrangePartialFractionCoeff {m : ℕ} {q : ℕ}

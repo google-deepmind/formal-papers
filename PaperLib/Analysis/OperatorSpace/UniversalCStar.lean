@@ -16,6 +16,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Data.Finsupp.Encodable
 import Mathlib.SetTheory.Cardinal.Free
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Universal Group and Spherical $C^*$-Algebras and Concrete $2 \times 2$ Block Dilations
@@ -59,6 +60,12 @@ and universal unital completely positive (UCP) map constructors:
 
 - Universal group and spherical $C^*$-algebras and $2 \times 2$ block dilations supporting
   operator-space and lifting-theoretic applications in `PaperLib.Analysis.OperatorSpace`.
+
+## References
+
+* Douglas Farenick, Chi-Kwong Li, Sushil Singla, *Geometry of essential matrix ranges and the
+  Smith–Ward problem for operator systems*, arXiv:2510.08322 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -116,7 +123,7 @@ private lemma separableSpace_of_dense_span_countable {E ι : Type*}
       have hc0 : c = 0 := Finsupp.support_eq_empty.mp hsupp
       subst hc0; simpa [φ] using hε
     · have hcard : 0 < (c.support.card : ℝ) :=
-        Nat.cast_pos.mpr (Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hsupp))
+        Nat.cast_pos.mpr (Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hsupp))
       have hpick : ∀ i ∈ c.support, ∃ q : ℚ × ℚ,
           ‖c i - ((q.1 : ℂ) + (q.2 : ℂ) * Complex.I)‖ <
             ε / ((c.support.card : ℝ) * (‖f i‖ + 1)) := fun i _ ↦
@@ -135,7 +142,7 @@ private lemma separableSpace_of_dense_span_countable {E ι : Type*}
           ≤ ∑ i ∈ c.support, ‖c i • f i - (((g i).1 : ℂ) + ((g i).2 : ℂ) * Complex.I) • f i‖ :=
             norm_sum_le _ _
         _ < ∑ _i ∈ c.support, (ε / (c.support.card : ℝ)) := by
-            refine Finset.sum_lt_sum_of_nonempty (Finset.nonempty_iff_ne_empty.mpr hsupp)
+            refine Finset.sum_lt_sum_of_nonempty (Finset.ne_empty_iff_nonempty.mp hsupp)
               fun i hi ↦ ?_
             have hgi : g i = q i hi := by
               dsimp only [g]; rw [Finsupp.onFinset_apply, dite_eq_left hi]
@@ -301,7 +308,7 @@ theorem freeUnitaryTuple_def (d : ℕ) (i : Fin d) :
 /-- Each generator `freeUnitaryTuple d i` is unitary in `FreeGroupCStar d`. -/
 theorem freeUnitaryTuple_mem_unitary (d : ℕ) (i : Fin d) :
     freeUnitaryTuple d i ∈ unitary (FreeGroupCStar d) :=
-  (FullGroupCStar.ofGroup (FreeGroup.of i)).2
+  (FullGroupCStar.ofGroup (FreeGroup.of i)).property
 
 namespace FreeGroupCStar
 
@@ -607,21 +614,15 @@ def lift {d : ℕ} {B : Type w} [CStarAlgebra B] (c : Fin d → B)
 `sphericalGen d`. -/
 theorem hom_ext {d : ℕ} {B : Type w} [CStarAlgebra B] {φ ψ : SphericalCStar d →⋆ₐ[ℂ] B}
     (h : ∀ i : Fin d, φ (sphericalGen d i) = ψ (sphericalGen d i)) : φ = ψ := by
-  ext x
-  obtain ⟨y, rfl⟩ := TwoSidedIdeal.Quotient.mk_surjective (sphericalIdeal d) x
-  have hcomp : φ.comp (TwoSidedIdeal.Quotient.mkUnitalStarAlgHom (sphericalIdeal d)) =
-      ψ.comp (TwoSidedIdeal.Quotient.mkUnitalStarAlgHom (sphericalIdeal d)) := by
-    refine EnvelopingCStar.hom_ext fun p ↦ ?_
-    have hpoly : (φ.comp (TwoSidedIdeal.Quotient.mkUnitalStarAlgHom (sphericalIdeal d))).comp
-        EnvelopingCStar.of =
-        (ψ.comp (TwoSidedIdeal.Quotient.mkUnitalStarAlgHom (sphericalIdeal d))).comp
-          EnvelopingCStar.of :=
-      TauCeti.StarPolynomial.hom_ext fun i ↦ by
-        simp only [StarAlgHom.comp_apply, TwoSidedIdeal.Quotient.mkUnitalStarAlgHom_apply]
-        exact h i
-    exact DFunLike.congr_fun hpoly p
-  simpa only [StarAlgHom.comp_apply, TwoSidedIdeal.Quotient.mkUnitalStarAlgHom_apply] using
-    DFunLike.congr_fun hcomp y
+  refine TwoSidedIdeal.Quotient.starAlgHom_ext (EnvelopingCStar.hom_ext fun p ↦ ?_)
+  have hpoly : (φ.comp (TwoSidedIdeal.Quotient.mkUnitalStarAlgHom (sphericalIdeal d))).comp
+      EnvelopingCStar.of =
+      (ψ.comp (TwoSidedIdeal.Quotient.mkUnitalStarAlgHom (sphericalIdeal d))).comp
+        EnvelopingCStar.of :=
+    TauCeti.StarPolynomial.hom_ext fun i ↦ by
+      simp only [StarAlgHom.comp_apply, TwoSidedIdeal.Quotient.mkUnitalStarAlgHom_apply]
+      exact h i
+  exact DFunLike.congr_fun hpoly p
 
 end SphericalCStar
 

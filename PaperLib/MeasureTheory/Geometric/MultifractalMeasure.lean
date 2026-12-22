@@ -5,7 +5,6 @@ public import Mathlib.MeasureTheory.Covering.Besicovitch
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
-import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Olsen's Multifractal Hausdorff and Packing Measures
@@ -17,6 +16,11 @@ $\mu(\overline{B}(x, r))^q (2 r)^t \in [0, \infty]$, packing and centered Hausdo
 outer measures, and Borel measures $P_\mu^{q,t}, \mathcal{P}_\mu^{q,t},
 \overline{\mathcal{H}}_\mu^{q,t}, \mathcal{H}_\mu^{q,t}$, Besicovitch comparison, and $q = 0$
 bridges.
+
+## References
+
+* Bilel Selmi, *Multifractal dimensions for projections of measures*, arXiv:1806.04636 (2018)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -175,23 +179,23 @@ theorem multifractalWeight_anti_exp (μ : Measure X) (q : ℝ) {s t : ℝ} (hst 
 end Weight
 
 private lemma tsum_set_eq {A B : Set ℕ} (h : A = B) (f : ℕ → ℝ≥0∞) :
-    (∑' i : A, f i.1) = ∑' i : B, f i.1 := by subst h; rfl
+    (∑' i : A, f i.val) = ∑' i : B, f i.val := by subst h; rfl
 
 private lemma tsum_iUnion_natPair_eq {ι : Type*} (k : ι → ℕ) (hk : Injective k)
     (I : ι → Set ℕ) (f : ι → ℕ → ℝ≥0∞) (g : ℕ → ℝ≥0∞)
     (hg : ∀ a i, i ∈ I a → g (Nat.pair (k a) i) = f a i) :
-    (∑' m : ↥(⋃ a, Nat.pair (k a) '' I a), g m.1) = ∑' a, ∑' i : I a, f a i.1 := by
+    (∑' m : ↥(⋃ a, Nat.pair (k a) '' I a), g m.val) = ∑' a, ∑' i : I a, f a i.val := by
   have hdisj : Set.univ.PairwiseDisjoint (fun a ↦ Nat.pair (k a) '' I a) :=
     fun _ _ _ _ hab ↦ disjoint_left.mpr fun _ ⟨_, _, ha⟩ ⟨_, _, hb⟩ ↦ hab (hk (by
       have := congrArg (Prod.fst ∘ Nat.unpair) (ha.trans hb.symm); simpa using this))
   rw [tsum_iUnion (f := g) hdisj]; refine tsum_congr fun a ↦ ?_
   let e : ↥(I a) ≃ ↥(Nat.pair (k a) '' I a) :=
-    { toFun := fun i ↦ ⟨Nat.pair (k a) i.1, i.1, i.2, rfl⟩
-      invFun := fun m ↦ ⟨(Nat.unpair m.1).2, by
-        obtain ⟨x, hx, hm⟩ := m.2; rw [← hm, Nat.unpair_pair]; exact hx⟩
+    { toFun := fun i ↦ ⟨Nat.pair (k a) i.val, i.val, i.property, rfl⟩
+      invFun := fun m ↦ ⟨(Nat.unpair m.val).2, by
+        obtain ⟨x, hx, hm⟩ := m.property; rw [← hm, Nat.unpair_pair]; exact hx⟩
       left_inv := fun ⟨_, _⟩ ↦ by simp
       right_inv := fun ⟨m, hm⟩ ↦ Subtype.ext (by obtain ⟨x, _, rfl⟩ := hm; simp) }
-  rw [← e.tsum_eq]; exact tsum_congr fun i ↦ hg a i.1 i.2
+  rw [← e.tsum_eq]; exact tsum_congr fun i ↦ hg a i.val i.property
 
 private lemma exists_scale_mul_rpow_le {s t : ℝ} (hst : s < t) {M : ℝ≥0∞} (hM : M ≠ ⊤)
     {ε : ℝ≥0} (hε : 0 < ε) :
@@ -256,7 +260,7 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
 noncomputable def multifractalPackingPreMeasureAux (μ : Measure X) (q t δ : ℝ)
     (E : Set X) : ℝ≥0∞ :=
   ⨆ (I : Set ℕ) (x : ℕ → X) (r : ℕ → ℝ) (_ : IsCenteredBallPacking δ E I x r),
-    ∑' i : I, multifractalWeight μ q t (x i.1) (r i.1)
+    ∑' i : I, multifractalWeight μ q t (x i.val) (r i.val)
 
 /-- Olsen's $(q, t)$-multifractal packing pre-measure $P_\mu^{q,t}(E)$. -/
 noncomputable def multifractalPackingPreMeasure (μ : Measure X) (q t : ℝ) (E : Set X) : ℝ≥0∞ :=
@@ -266,7 +270,7 @@ noncomputable def multifractalPackingPreMeasure (μ : Measure X) (q t : ℝ) (E 
 theorem multifractalPackingPreMeasureAux_def (μ : Measure X) (q t δ : ℝ) (E : Set X) :
     multifractalPackingPreMeasureAux μ q t δ E =
       ⨆ (I : Set ℕ) (x : ℕ → X) (r : ℕ → ℝ) (_ : IsCenteredBallPacking δ E I x r),
-        ∑' i : I, multifractalWeight μ q t (x i.1) (r i.1) := by rfl
+        ∑' i : I, multifractalWeight μ q t (x i.val) (r i.val) := by rfl
 
 /-- Definitional unfolding of `MeasureTheory.multifractalPackingPreMeasure`. -/
 theorem multifractalPackingPreMeasure_def (μ : Measure X) (q t : ℝ) (E : Set X) :
@@ -276,14 +280,14 @@ theorem multifractalPackingPreMeasure_def (μ : Measure X) (q t : ℝ) (E : Set 
 /-- Any centered $\delta$-packing bounds `multifractalPackingPreMeasureAux` from below. -/
 theorem le_multifractalPackingPreMeasureAux {μ : Measure X} {q t δ : ℝ} {E : Set X}
     {I : Set ℕ} {x : ℕ → X} {r : ℕ → ℝ} (hp : IsCenteredBallPacking δ E I x r) :
-    (∑' i : I, multifractalWeight μ q t (x i.1) (r i.1)) ≤
+    (∑' i : I, multifractalWeight μ q t (x i.val) (r i.val)) ≤
       multifractalPackingPreMeasureAux μ q t δ E := by
   rw [multifractalPackingPreMeasureAux_def]; exact le_iSup₂_of_le I x <| le_iSup₂_of_le r hp le_rfl
 
 /-- Upper bound criterion for `multifractalPackingPreMeasureAux`. -/
 theorem multifractalPackingPreMeasureAux_le {μ : Measure X} {q t δ : ℝ} {E : Set X} {B : ℝ≥0∞}
     (h : ∀ (I : Set ℕ) (x : ℕ → X) (r : ℕ → ℝ), IsCenteredBallPacking δ E I x r →
-      (∑' i : I, multifractalWeight μ q t (x i.1) (r i.1)) ≤ B) :
+      (∑' i : I, multifractalWeight μ q t (x i.val) (r i.val)) ≤ B) :
     multifractalPackingPreMeasureAux μ q t δ E ≤ B := by
   rw [multifractalPackingPreMeasureAux_def]; exact iSup₂_le fun I x ↦ iSup₂_le fun r hp ↦ h I x r hp
 
@@ -305,14 +309,16 @@ theorem multifractalPackingPreMeasureAux_eq_iSup_fin (μ : Measure X) (q t δ : 
     (iSup₂_le fun n x ↦ iSup₂_le fun r hfin ↦ ?_)
   · rw [tsum_eq_iSup_sum]; refine iSup_le fun s ↦ ?_
     let e : Fin s.card ≃ s := (Finset.equivFin s).symm
-    have hfin : (∀ k : Fin s.card, x (e k).1.1 ∈ E ∧ 0 < r (e k).1.1 ∧ r (e k).1.1 < δ) ∧
-        Pairwise (Function.onFun Disjoint fun k ↦ closedBall (x (e k).1.1) (r (e k).1.1)) :=
-      ⟨fun k ↦ hp.1 _ (e k).1.2, fun _ _ hk ↦ hp.pairwise_disjoint (e _).1.2 (e _).1.2
+    have hfin : (∀ k : Fin s.card, x (e k).val.val ∈ E ∧ 0 < r (e k).val.val ∧
+        r (e k).val.val < δ) ∧
+        Pairwise (Function.onFun Disjoint fun k ↦ closedBall (x (e k).val.val) (r (e k).val.val)) :=
+      ⟨fun k ↦ hp.1 _ (e k).val.property, fun _ _ hk ↦ hp.pairwise_disjoint (e _).val.property
+          (e _).val.property
         (Subtype.coe_injective.ne (Subtype.coe_injective.ne (e.injective.ne hk)))⟩
-    refine le_iSup₂_of_le s.card (fun k ↦ x (e k).1.1) <|
-      le_iSup₂_of_le (fun k ↦ r (e k).1.1) hfin ?_
+    refine le_iSup₂_of_le s.card (fun k ↦ x (e k).val.val) <|
+      le_iSup₂_of_le (fun k ↦ r (e k).val.val) hfin ?_
     rw [← Finset.sum_coe_sort s]
-    exact (e.sum_comp fun i : s ↦ multifractalWeight μ q t (x i.1.1) (r i.1.1)).ge
+    exact (e.sum_comp fun i : s ↦ multifractalWeight μ q t (x i.val.val) (r i.val.val)).ge
   · cases n with
     | zero => simp
     | succ m =>
@@ -325,11 +331,11 @@ theorem multifractalPackingPreMeasureAux_eq_iSup_fin (μ : Measure X) (q t δ : 
         ⟨fun i hi ↦ by simpa [x', r', hidx i hi] using hfin.1 ⟨i, hi⟩, fun i hi j hj hij ↦ by
           simpa [Function.onFun, x', r', hidx i hi, hidx j hj] using hfin.2 (Fin.ne_of_val_ne hij)⟩
       let e : Fin (m + 1) ≃ Set.Iio (m + 1) :=
-        ⟨fun k ↦ ⟨k.1, k.2⟩, fun i ↦ ⟨i.1, i.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+        ⟨fun k ↦ ⟨k.val, k.isLt⟩, fun i ↦ ⟨i.val, i.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
       have hsum : (∑ k : Fin (m + 1), multifractalWeight μ q t (x k) (r k)) =
-          ∑' i : Set.Iio (m + 1), multifractalWeight μ q t (x' i.1) (r' i.1) := by
-        rw [Fintype.sum_equiv e _ (fun i ↦ multifractalWeight μ q t (x' i.1) (r' i.1))
-          (fun k ↦ by simp [e, x', r', hidx k.1 k.isLt])]
+          ∑' i : Set.Iio (m + 1), multifractalWeight μ q t (x' i.val) (r' i.val) := by
+        rw [Fintype.sum_equiv e _ (fun i ↦ multifractalWeight μ q t (x' i.val) (r' i.val))
+          (fun k ↦ by simp [e, x', r', hidx k.val k.isLt])]
         exact (tsum_eq_sum fun i hi ↦ (hi (Finset.mem_univ i)).elim).symm
       exact hsum ▸ le_multifractalPackingPreMeasureAux hp'
 
@@ -380,11 +386,11 @@ theorem multifractalPackingPreMeasureAux_union_le (μ : Measure X) (q t δ : ℝ
   have hpF : IsCenteredBallPacking δ F IF x r :=
     hp.subset (fun _ h ↦ h.1) fun _ h ↦ (hp.center_mem h.1).resolve_left h.2
   calc
-    (∑' i : I, multifractalWeight μ q t (x i.1) (r i.1))
-      = ∑' i : ↑(IE ∪ IF), multifractalWeight μ q t (x i.1) (r i.1) :=
+    (∑' i : I, multifractalWeight μ q t (x i.val) (r i.val))
+      = ∑' i : ↑(IE ∪ IF), multifractalWeight μ q t (x i.val) (r i.val) :=
         tsum_set_eq hpart fun i ↦ multifractalWeight μ q t (x i) (r i)
-    _ = (∑' i : IE, multifractalWeight μ q t (x i.1) (r i.1)) +
-        ∑' i : IF, multifractalWeight μ q t (x i.1) (r i.1) :=
+    _ = (∑' i : IE, multifractalWeight μ q t (x i.val) (r i.val)) +
+        ∑' i : IF, multifractalWeight μ q t (x i.val) (r i.val) :=
         tsum_union_of_disjoint (f := fun i ↦ multifractalWeight μ q t (x i) (r i)) hdisj
     _ ≤ multifractalPackingPreMeasureAux μ q t δ E +
         multifractalPackingPreMeasureAux μ q t δ F :=
@@ -411,8 +417,8 @@ theorem multifractalPackingPreMeasure_anti_exp (μ : Measure X) (q : ℝ) {s t :
   rw [multifractalPackingPreMeasure_def μ q s E]; refine le_iInf₂ fun δ hδ ↦ ?_
   refine (multifractalPackingPreMeasure_le_aux μ q t (lt_min hδ (by norm_num : (0 : ℝ) < 1 / 2))
     E).trans (multifractalPackingPreMeasureAux_le fun I x r hp ↦ ?_)
-  exact (tsum_le_tsum fun i ↦ multifractalWeight_anti_exp μ q hs (hp.radius_pos i.2)
-    ((hp.radius_lt i.2).le.trans (min_le_right _ _))).trans
+  exact (tsum_le_tsum fun i ↦ multifractalWeight_anti_exp μ q hs (hp.radius_pos i.property)
+    ((hp.radius_lt i.property).le.trans (min_le_right _ _))).trans
     ((le_multifractalPackingPreMeasureAux hp).trans
       (multifractalPackingPreMeasureAux_mono_scale (min_le_left _ _) E))
 
@@ -429,12 +435,12 @@ theorem multifractalPackingPreMeasure_eq_zero_of_lt {μ : Measure X} {q s t : �
   refine (multifractalPackingPreMeasure_le_aux μ q t hδ_pos E).trans ?_
   refine (multifractalPackingPreMeasureAux_le fun I x r hp ↦ ?_).trans
     (hbd δ hδ_pos (min_le_right _ _))
-  have hsum_le : (∑' i : I, multifractalWeight μ q t (x i.1) (r i.1)) ≤
+  have hsum_le : (∑' i : I, multifractalWeight μ q t (x i.val) (r i.val)) ≤
       ENNReal.ofReal (2 * δ) ^ (t - s) *
-        ∑' i : I, multifractalWeight μ q s (x i.1) (r i.1) := by
+        ∑' i : I, multifractalWeight μ q s (x i.val) (r i.val) := by
     rw [← ENNReal.tsum_mul_left]
     exact tsum_le_tsum fun i ↦ multifractalWeight_le_mul_of_le μ q hst.le
-      (hp.radius_pos i.2) (hp.radius_lt i.2).le
+      (hp.radius_pos i.property) (hp.radius_lt i.property).le
   exact hsum_le.trans (mul_le_mul' le_rfl
     (le_multifractalPackingPreMeasureAux (hp.mono (min_le_left _ _) Subset.rfl)))
 
@@ -494,9 +500,9 @@ theorem multifractalPackingPreMeasure_inter_add_inter_le_of_areSeparated (μ : M
         · simpa [Function.onFun, x', r'] using
             hp₂.pairwise_disjoint hi hj fun h ↦ hmn (congrArg (Nat.pair 1) h)
     have hsum_eq : (∑' m : ↥(⋃ b : Bool, Nat.pair (cond b 1 0) '' Ib b),
-          multifractalWeight μ q t (x' m.1) (r' m.1)) =
-        (∑' i : I₁, multifractalWeight μ q t (x₁ i.1) (r₁ i.1)) +
-          ∑' j : I₂, multifractalWeight μ q t (x₂ j.1) (r₂ j.1) := by
+          multifractalWeight μ q t (x' m.val) (r' m.val)) =
+        (∑' i : I₁, multifractalWeight μ q t (x₁ i.val) (r₁ i.val)) +
+          ∑' j : I₂, multifractalWeight μ q t (x₂ j.val) (r₂ j.val) := by
       rw [tsum_iUnion_natPair_eq (fun b : Bool ↦ cond b 1 0)
           (fun a b h ↦ by cases a <;> cases b <;> simp_all) Ib
           (fun b i ↦ multifractalWeight μ q t (cond b (x₂ i) (x₁ i)) (cond b (r₂ i) (r₁ i)))
@@ -649,7 +655,7 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
 noncomputable def multifractalHausdorffPreMeasureAux (μ : Measure X) (q t δ : ℝ)
     (E : Set X) : ℝ≥0∞ :=
   ⨆ (_ : E.Nonempty), ⨅ (I : Set ℕ) (x : ℕ → X) (r : ℕ → ℝ) (_ : IsCenteredBallCover δ E I x r),
-    ∑' i : I, multifractalWeight μ q t (x i.1) (r i.1)
+    ∑' i : I, multifractalWeight μ q t (x i.val) (r i.val)
 
 /-- Olsen's centered $(q, t)$-multifractal Hausdorff pre-measure $\overline{\mathcal{H}}_\mu^{q,t}$.
 -/
@@ -661,7 +667,7 @@ noncomputable def multifractalHausdorffPreMeasure (μ : Measure X) (q t : ℝ) (
 theorem multifractalHausdorffPreMeasureAux_def (μ : Measure X) (q t δ : ℝ) (E : Set X) :
     multifractalHausdorffPreMeasureAux μ q t δ E = ⨆ (_ : E.Nonempty),
       ⨅ (I : Set ℕ) (x : ℕ → X) (r : ℕ → ℝ) (_ : IsCenteredBallCover δ E I x r),
-        ∑' i : I, multifractalWeight μ q t (x i.1) (r i.1) := by rfl
+        ∑' i : I, multifractalWeight μ q t (x i.val) (r i.val) := by rfl
 
 /-- Definitional unfolding of `MeasureTheory.multifractalHausdorffPreMeasure`. -/
 theorem multifractalHausdorffPreMeasure_def (μ : Measure X) (q t : ℝ) (E : Set X) :
@@ -673,7 +679,7 @@ theorem multifractalHausdorffPreMeasureAux_eq_iInf [Nonempty X] (μ : Measure X)
     (E : Set X) :
     multifractalHausdorffPreMeasureAux μ q t δ E =
       ⨅ (I : Set ℕ) (x : ℕ → X) (r : ℕ → ℝ) (_ : IsCenteredBallCover δ E I x r),
-        ∑' i : I, multifractalWeight μ q t (x i.1) (r i.1) := by
+        ∑' i : I, multifractalWeight μ q t (x i.val) (r i.val) := by
   rcases E.eq_empty_or_nonempty with rfl | hE
   · refine le_antisymm (by simp [multifractalHausdorffPreMeasureAux_def]) ?_
     exact iInf_le_of_le (∅ : Set ℕ) <| iInf_le_of_le (fun _ ↦ Classical.arbitrary X) <|
@@ -684,7 +690,7 @@ theorem multifractalHausdorffPreMeasureAux_eq_iInf [Nonempty X] (μ : Measure X)
 theorem multifractalHausdorffPreMeasureAux_le {μ : Measure X} {q t δ : ℝ} {E : Set X}
     {I : Set ℕ} {x : ℕ → X} {r : ℕ → ℝ} (hc : IsCenteredBallCover δ E I x r) :
     multifractalHausdorffPreMeasureAux μ q t δ E ≤
-      ∑' i : I, multifractalWeight μ q t (x i.1) (r i.1) := by
+      ∑' i : I, multifractalWeight μ q t (x i.val) (r i.val) := by
   rw [multifractalHausdorffPreMeasureAux_def]
   exact iSup_le fun _ ↦ iInf_le_of_le I <| iInf_le_of_le x <| iInf_le_of_le r <|
     iInf_le_of_le hc le_rfl
@@ -728,7 +734,7 @@ private lemma multifractalHausdorffPreMeasureAux_iUnion_le (μ : Measure X) (q t
   obtain ⟨ε', hε'0, hε'⟩ := ENNReal.exists_pos_sum_of_countable (ENNReal.coe_pos.mpr hε).ne' ℕ
   have hex : ∀ n : ℕ, ∃ (I : Set ℕ) (x : ℕ → X) (r : ℕ → ℝ),
       IsCenteredBallCover δ (E n) I x r ∧
-        (∑' i : I, multifractalWeight μ q t (x i.1) (r i.1)) <
+        (∑' i : I, multifractalWeight μ q t (x i.val) (r i.val)) <
           multifractalHausdorffPreMeasureAux μ q t δ (E n) + ε' n := fun n ↦ by
     rcases (E n).eq_empty_or_nonempty with hEn | hEn
     · rw [hEn]; exact ⟨∅, fun _ ↦ x₀, fun _ ↦ 1, isCenteredBallCover_empty δ _ _, by simp [hε'0 n]⟩
@@ -752,9 +758,9 @@ private lemma multifractalHausdorffPreMeasureAux_iUnion_le (μ : Measure X) (q t
         by simpa [x', r'] using hzi⟩
   calc
     multifractalHausdorffPreMeasureAux μ q t δ (⋃ n, E n)
-      ≤ ∑' k : ↥(⋃ n, Nat.pair n '' I n), multifractalWeight μ q t (x' k.1) (r' k.1) :=
+      ≤ ∑' k : ↥(⋃ n, Nat.pair n '' I n), multifractalWeight μ q t (x' k.val) (r' k.val) :=
         multifractalHausdorffPreMeasureAux_le hcov'
-    _ = ∑' n : ℕ, ∑' i : I n, multifractalWeight μ q t (x n i.1) (r n i.1) :=
+    _ = ∑' n : ℕ, ∑' i : I n, multifractalWeight μ q t (x n i.val) (r n i.val) :=
         tsum_iUnion_natPair_eq id injective_id I
           (fun n i ↦ multifractalWeight μ q t (x n i) (r n i))
           (fun k ↦ multifractalWeight μ q t (x' k) (r' k))
@@ -808,7 +814,7 @@ theorem multifractalHausdorffOuterMeasure_anti_exp (μ : Measure X) (q : ℝ) {s
     rw [multifractalHausdorffPreMeasureAux_def, multifractalHausdorffPreMeasureAux_def]
     exact iSup_mono fun _ ↦ iInf_mono fun _ ↦ iInf_mono fun _ ↦ iInf_mono fun _ ↦
       iInf_mono fun hc ↦ tsum_le_tsum fun i ↦ multifractalWeight_anti_exp μ q hs
-        (hc.radius_pos i.2) ((hc.radius_lt i.2).le.trans (min_le_right _ _))
+        (hc.radius_pos i.property) ((hc.radius_lt i.property).le.trans (min_le_right _ _))
   exact hle.trans ((multifractalHausdorffPreMeasureAux_le_preMeasure μ q s hδ' F).trans
     (le_iSup₂_of_le F hF le_rfl))
 
@@ -834,12 +840,12 @@ theorem multifractalHausdorffOuterMeasure_zero_or_top {μ : Measure X} {q s t : 
       (ENNReal.lt_add_right hs_ne one_ne_zero)
   rw [multifractalHausdorffPreMeasureAux_def, iSup_pos hF] at hlt
   obtain ⟨I, x, r, hc, hsum⟩ := by simpa only [iInf_lt_iff, exists_prop] using hlt
-  have hsum_t : (∑' i : I, multifractalWeight μ q t (x i.1) (r i.1)) ≤
+  have hsum_t : (∑' i : I, multifractalWeight μ q t (x i.val) (r i.val)) ≤
       ENNReal.ofReal (2 * δ') ^ (t - s) *
-        ∑' i : I, multifractalWeight μ q s (x i.1) (r i.1) := by
+        ∑' i : I, multifractalWeight μ q s (x i.val) (r i.val) := by
     rw [← ENNReal.tsum_mul_left]
     exact tsum_le_tsum fun i ↦ multifractalWeight_le_mul_of_le μ q hst.le
-      (hc.radius_pos i.2) (hc.radius_lt i.2).le
+      (hc.radius_pos i.property) (hc.radius_lt i.property).le
   exact ((multifractalHausdorffPreMeasureAux_le (hc.mono_scale (min_le_left δ c))).trans
     hsum_t).trans ((mul_le_mul' le_rfl hsum.le).trans (hbd δ' hδ'_pos (min_le_right _ _)))
 
@@ -897,14 +903,14 @@ theorem multifractalHausdorffOuterMeasure_union_of_areSeparated (μ : Measure X)
       calc
         multifractalHausdorffPreMeasureAux μ q t δ (F ∩ A) +
             multifractalHausdorffPreMeasureAux μ q t δ (F ∩ B)
-          ≤ (∑' i : IA, multifractalWeight μ q t (x i.1) (r i.1)) +
-              ∑' i : IB, multifractalWeight μ q t (x i.1) (r i.1) :=
+          ≤ (∑' i : IA, multifractalWeight μ q t (x i.val) (r i.val)) +
+              ∑' i : IB, multifractalWeight μ q t (x i.val) (r i.val) :=
             add_le_add (multifractalHausdorffPreMeasureAux_le hcA)
               (multifractalHausdorffPreMeasureAux_le hcB)
-        _ = ∑' i : ↑(IA ∪ IB), multifractalWeight μ q t (x i.1) (r i.1) :=
+        _ = ∑' i : ↑(IA ∪ IB), multifractalWeight μ q t (x i.val) (r i.val) :=
             (tsum_union_of_disjoint (f := fun i ↦ multifractalWeight μ q t (x i) (r i))
               hdisjI).symm
-        _ = ∑' i : I, multifractalWeight μ q t (x i.1) (r i.1) :=
+        _ = ∑' i : I, multifractalWeight μ q t (x i.val) (r i.val) :=
             tsum_set_eq hpart fun i ↦ multifractalWeight μ q t (x i) (r i)
     exact (add_le_add
       (multifractalHausdorffPreMeasureAux_anti_scale ((min_le_left _ _).trans (min_le_left _ _)) _)
@@ -1014,39 +1020,40 @@ theorem exists_nat_multifractalHausdorff_le_mul_packing {X : Type*} [MetricSpace
     let enc : ∀ i : Fin N, Encodable ↥(s i) := fun i ↦ (hs_cnt i).toEncodable
     let Ii : Fin N → Set ℕ := fun i ↦ Set.range (@Encodable.encode _ (enc i))
     let xi : Fin N → ℕ → X := fun i k ↦
-      match (@Encodable.decode _ (enc i) k) with | some y => y.1.1 | none => x₀
+      match (@Encodable.decode _ (enc i) k) with | some y => y.val.val | none => x₀
     let ri : ℕ → ℝ := fun _ ↦ δ / 2
-    have hxi_enc (i : Fin N) (y : ↥(s i)) : xi i (@Encodable.encode _ (enc i) y) = y.1.1 := by
+    have hxi_enc (i : Fin N) (y : ↥(s i)) : xi i (@Encodable.encode _ (enc i) y) = y.val.val := by
       dsimp [xi]; rw [@Encodable.encodek _ (enc i) y]
     have hpack : ∀ i : Fin N, IsCenteredBallPacking δ F (Ii i) (xi i) ri := fun i ↦ by
       refine ⟨fun _ ⟨y, hy⟩ ↦ ?_, fun _ ⟨y, hy⟩ _ ⟨z, hz⟩ hne ↦ ?_⟩
-      · subst hy; rw [hxi_enc]; exact ⟨y.1.2, half_pos hδ, half_lt_self hδ⟩
+      · subst hy; rw [hxi_enc]; exact ⟨y.val.property, half_pos hδ, half_lt_self hδ⟩
       · subst hy; subst hz
-        have hyz : y.1 ≠ z.1 :=
+        have hyz : y.val ≠ z.val :=
           fun h ↦ hne (congrArg (@Encodable.encode _ (enc i)) (Subtype.ext h))
         change Disjoint (closedBall (xi i (@Encodable.encode _ (enc i) y)) (δ / 2))
           (closedBall (xi i (@Encodable.encode _ (enc i) z)) (δ / 2))
-        rw [hxi_enc, hxi_enc]; exact hs_disj i y.2 z.2 hyz
+        rw [hxi_enc, hxi_enc]; exact hs_disj i y.property z.property hyz
     let x : ℕ → X := fun m ↦ if hi : (Nat.unpair m).1 < N then
       xi ⟨(Nat.unpair m).1, hi⟩ (Nat.unpair m).2 else x₀
-    have hcov : IsCenteredBallCover δ F (⋃ i : Fin N, Nat.pair i.1 '' Ii i) x ri := by
+    have hcov : IsCenteredBallCover δ F (⋃ i : Fin N, Nat.pair i.val '' Ii i) x ri := by
       refine ⟨fun m hm ↦ ?_, fun z hz ↦ ?_⟩
       · obtain ⟨i, k, hk, rfl⟩ := by simpa using hm
         simpa [x, i.isLt] using (hpack i).1 k hk
       · have hz_rng : z ∈ Set.range pkg.c := by simpa [pkg] using hz
         obtain ⟨i, y, hys, hzy⟩ := by simpa only [mem_iUnion, exists_prop] using hs_cov hz_rng
         let k : ℕ := @Encodable.encode _ (enc i) ⟨y, hys⟩
-        refine mem_iUnion₂.mpr ⟨Nat.pair i.1 k, mem_iUnion.mpr ⟨i, k, Set.mem_range_self _, rfl⟩,
+        refine mem_iUnion₂.mpr ⟨Nat.pair i.val k, mem_iUnion.mpr ⟨i, k, Set.mem_range_self _, rfl⟩,
           ?_⟩
-        have hx_eq : x (Nat.pair i.1 k) = y.1 := by
+        have hx_eq : x (Nat.pair i.val k) = y.val := by
           dsimp [x]; rw [Nat.unpair_pair, dite_eq_left_of_eq_true (eq_true i.isLt)]
           exact hxi_enc i _
         exact hx_eq ▸ ball_subset_closedBall hzy
     calc
       multifractalHausdorffPreMeasureAux μ q t δ F
-        ≤ ∑' m : ↥(⋃ i : Fin N, Nat.pair i.1 '' Ii i),
-            multifractalWeight μ q t (x m.1) (ri m.1) := multifractalHausdorffPreMeasureAux_le hcov
-      _ = ∑' i : Fin N, ∑' k : Ii i, multifractalWeight μ q t (xi i k.1) (ri k.1) :=
+        ≤ ∑' m : ↥(⋃ i : Fin N, Nat.pair i.val '' Ii i),
+            multifractalWeight μ q t (x m.val) (ri m.val) :=
+                multifractalHausdorffPreMeasureAux_le hcov
+      _ = ∑' i : Fin N, ∑' k : Ii i, multifractalWeight μ q t (xi i k.val) (ri k.val) :=
           tsum_iUnion_natPair_eq Fin.val Fin.val_injective Ii
             (fun i k ↦ multifractalWeight μ q t (xi i k) (ri k))
             (fun m ↦ multifractalWeight μ q t (x m) (ri m)) (fun i k _ ↦ by simp [x, ri, i.isLt])
@@ -1232,18 +1239,18 @@ theorem mul_multifractalHausdorffOuterMeasure_zero_le_hausdorffMeasure (μ : Mea
   simp only [multifractalWeight_zero_left]
   let g : ℕ → ℝ≥0∞ := fun n ↦
     ENNReal.ofReal (2 ^ t) * (⨆ _ : (A n).Nonempty, ediam (A n) ^ t) + η n
-  have hsub_le : (∑' n : I, ENNReal.ofReal (2 * r n.1) ^ t) ≤ ∑' n : ℕ, g n := by
+  have hsub_le : (∑' n : I, ENNReal.ofReal (2 * r n.val) ^ t) ≤ ∑' n : ℕ, g n := by
     rw [tsum_eq_iSup_sum]
     refine iSup_le fun s ↦ ?_
     calc
-      ∑ i ∈ s, ENNReal.ofReal (2 * r i.1) ^ t
-        ≤ ∑ i ∈ s, g i.1 := Finset.sum_le_sum fun i _ ↦ by
-          have hAne : (A i.1).Nonempty := i.2.mono inter_subset_right
-          simpa [g, hAne] using hρ_bd i.1
+      ∑ i ∈ s, ENNReal.ofReal (2 * r i.val) ^ t
+        ≤ ∑ i ∈ s, g i.val := Finset.sum_le_sum fun i _ ↦ by
+          have hAne : (A i.val).Nonempty := i.property.mono inter_subset_right
+          simpa [g, hAne] using hρ_bd i.val
       _ = ∑ n ∈ s.image Subtype.val, g n := (Finset.sum_image fun _ _ _ _ h ↦ Subtype.ext h).symm
       _ ≤ ∑' n : ℕ, g n := sum_le_tsum _
   calc
-    ∑' n : I, ENNReal.ofReal (2 * r n.1) ^ t ≤ ∑' n : ℕ, g n := hsub_le
+    ∑' n : I, ENNReal.ofReal (2 * r n.val) ^ t ≤ ∑' n : ℕ, g n := hsub_le
     _ = (∑' n : ℕ, ENNReal.ofReal (2 ^ t) * (⨆ _ : (A n).Nonempty, ediam (A n) ^ t)) +
           ∑' n : ℕ, (η n : ℝ≥0∞) := tsum_add
     _ ≤ (∑' n : ℕ, ENNReal.ofReal (2 ^ t) * (⨆ _ : (A n).Nonempty, ediam (A n) ^ t)) + ε :=
@@ -1259,7 +1266,7 @@ theorem hausdorffMeasure_le_multifractalHausdorffOuterMeasure_zero (μ : Measure
   rcases eq_or_ne M ⊤ with hM | hM; · simp [hM]
   have hex : ∀ n : ℕ, ∃ (I : Set ℕ) (x : ℕ → X) (r : ℕ → ℝ),
       IsCenteredBallCover (1 / (n + 1 : ℝ)) E I x r ∧
-        (∑' i : I, ENNReal.ofReal (2 * r i.1) ^ t) ≤ M + ((n : ℝ≥0∞) + 1)⁻¹ := fun n ↦ by
+        (∑' i : I, ENNReal.ofReal (2 * r i.val) ^ t) ≤ M + ((n : ℝ≥0∞) + 1)⁻¹ := fun n ↦ by
     have hlt : multifractalHausdorffPreMeasureAux μ 0 t (1 / (n + 1 : ℝ)) E <
         M + ((n : ℝ≥0∞) + 1)⁻¹ :=
       ((multifractalHausdorffPreMeasureAux_le_preMeasure μ 0 t Nat.one_div_pos_of_nat E).trans
@@ -1274,19 +1281,23 @@ theorem hausdorffMeasure_le_multifractalHausdorffOuterMeasure_zero (μ : Measure
   have hlim : Tendsto (fun n : ℕ ↦ M + ((n : ℝ≥0∞) + 1)⁻¹) atTop (𝓝 M) := by
     simpa using tendsto_const_nhds.add (ENNReal.tendsto_inv_nat_nhds_zero.comp
       (tendsto_add_atTop_nat 1))
+  have hediam : ∀ n (i : I n), ediam (closedBall (x n i.val) (r n i.val)) ≤
+      ENNReal.ofReal (2 * r n i.val) := fun n i ↦ by
+    simpa [ENNReal.ofReal_mul zero_le_two] using
+      (ediam_closedBall_le (x := x n i.val) (r := r n i.val))
   calc
     μH[t] E
-      ≤ liminf (fun n ↦ ∑' i : I n, ediam (closedBall (x n i.1) (r n i.1)) ^ t) atTop :=
+      ≤ liminf (fun n ↦ ∑' i : I n, ediam (closedBall (x n i.val) (r n i.val)) ^ t) atTop :=
         Measure.hausdorffMeasure_le_liminf_tsum t E _ hδ
-          (fun n (i : I n) ↦ closedBall (x n i.1) (r n i.1))
-          (Eventually.of_forall fun n i ↦ (ediam_closedBall_le _ _).trans
-            (ENNReal.ofReal_le_ofReal (by linarith [(hc n).radius_lt i.2])))
+          (fun n (i : I n) ↦ closedBall (x n i.val) (r n i.val))
+          (Eventually.of_forall fun n i ↦ (hediam n i).trans
+            (ENNReal.ofReal_le_ofReal (by linarith [(hc n).radius_lt i.property])))
           (Eventually.of_forall fun n z hz ↦ by
             obtain ⟨i, hi, hzi⟩ := mem_iUnion₂.mp ((hc n).subset_iUnion hz)
             exact mem_iUnion.mpr ⟨⟨i, hi⟩, hzi⟩)
     _ ≤ liminf (fun n : ℕ ↦ M + ((n : ℝ≥0∞) + 1)⁻¹) atTop :=
         liminf_le_liminf (Eventually.of_forall fun n ↦
-          (tsum_le_tsum fun i ↦ ENNReal.rpow_le_rpow (ediam_closedBall_le _ _) ht).trans (hsum n))
+          (tsum_le_tsum fun i ↦ ENNReal.rpow_le_rpow (hediam n i) ht).trans (hsum n))
     _ = M := hlim.liminf_eq
 
 /-- Upper comparison at $q = 0$ and $t \ge 0$ for Borel multifractal Hausdorff measure. -/

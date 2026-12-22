@@ -23,19 +23,23 @@ Gödel's Soundness and Completeness Theorem (`Theory.provable_iff_models`).
   `FirstOrder.Language.BoundedFormula.liftSentence`: de Bruijn variable substitution and iterated
   sentence lifting.
 - `FirstOrder.Language.Theory.Provable`, `FirstOrder.Language.Theory.Provable.mono`,
-  `FirstOrder.Language.Theory.Provable.models`,
-  `FirstOrder.Language.Theory.exists_finset_provable`,
-  `FirstOrder.Language.Theory.provable_imp_iff_provable_insert`: Hilbert-style first-order proof
-  system, soundness, finite support, and the deduction theorem.
+`FirstOrder.Language.Theory.Provable.models`, `FirstOrder.Language.Theory.exists_finset_provable`,
+`FirstOrder.Language.Theory.provable_imp_iff_provable_insert`: Hilbert-style first-order proof
+system, soundness, finite support, and the deduction theorem.
 - `FirstOrder.Language.Theory.isSatisfiable_of_not_provable_bot`,
   `FirstOrder.Language.Theory.isSatisfiable_iff_not_provable_bot`,
   `FirstOrder.Language.Theory.provable_iff_models`: Henkin model existence and Gödel's
   Completeness Theorem.
 - Non-vacuity and separation witnesses: `Theory.provable_top`, `Theory.not_provable_bot_empty`,
   `Theory.provable_singleton_bot`.
+
+## References
+
+* Stefan Hetzl, Jannik Vierling, *Induction and Skolemization in saturation theorem proving*,
+  arXiv:2105.07734 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 universe u u' v
 
@@ -51,6 +55,7 @@ variable {L : Language.{u, v}}
 
 /-- Variable map substituting `u : L.Term (Empty ⊕ Fin k)` for bound variable `k ≤ n` inside
 scope `n + 1` and decrementing bound variables `> k` by `1`. -/
+@[expose]
 def substIdxVar {k n : ℕ} (hk : k ≤ n) (u : L.Term (Empty ⊕ Fin k)) :
     Empty ⊕ Fin (n + 1) → L.Term (Empty ⊕ Fin n)
   | .inl e => e.elim
@@ -60,11 +65,13 @@ def substIdxVar {k n : ℕ} (hk : k ≤ n) (u : L.Term (Empty ⊕ Fin k)) :
     else Term.var (.inr ⟨i.val - 1, by omega⟩)
 
 /-- Substitute `u : L.Term (Empty ⊕ Fin k)` for bound variable `k ≤ n` inside a term. -/
+@[expose]
 def Term.substIdx {k n : ℕ} (hk : k ≤ n) (t : L.Term (Empty ⊕ Fin (n + 1)))
     (u : L.Term (Empty ⊕ Fin k)) : L.Term (Empty ⊕ Fin n) :=
   t.subst (substIdxVar hk u)
 
 /-- Substitute `u : L.Term (Empty ⊕ Fin k)` for bound variable `k ≤ n` inside a bounded formula. -/
+@[expose]
 def BoundedFormula.substIdx {k : ℕ} :
     ∀ {n : ℕ}, k ≤ n → L.BoundedFormula Empty (n + 1) → L.Term (Empty ⊕ Fin k) →
       L.BoundedFormula Empty n
@@ -76,6 +83,7 @@ def BoundedFormula.substIdx {k : ℕ} :
 
 /-- Substitute `u : L.Term (Empty ⊕ Fin k)` for the outermost bound variable `Fin.last k` in a
 bounded formula `φ : L.BoundedFormula Empty (k + 1)`. -/
+@[expose]
 def BoundedFormula.substIdxLast {k : ℕ} (φ : L.BoundedFormula Empty (k + 1))
     (u : L.Term (Empty ⊕ Fin k)) : L.BoundedFormula Empty k :=
   φ.substIdx le_rfl u
@@ -84,6 +92,7 @@ def BoundedFormula.substIdxLast {k : ℕ} (φ : L.BoundedFormula Empty (k + 1))
 theorem BoundedFormula.substIdxLast_def {k : ℕ} (φ : L.BoundedFormula Empty (k + 1))
     (u : L.Term (Empty ⊕ Fin k)) : φ.substIdxLast u = φ.substIdx le_rfl u := rfl
 
+/-- Alias for `BoundedFormula.substIdxLast` substituting `u` for the outermost bound variable. -/
 abbrev BoundedFormula.substLast {k : ℕ} (φ : L.BoundedFormula Empty (k + 1))
     (u : L.Term (Empty ⊕ Fin k)) : L.BoundedFormula Empty k := φ.substIdxLast u
 
@@ -225,6 +234,7 @@ theorem BoundedFormula.realize_substIdxLast {M : Type*} [L.Structure M] {k : ℕ
 alias BoundedFormula.realize_substLast := BoundedFormula.realize_substIdxLast
 
 /-- Iterated lifting of a sentence `σ : L.Sentence` to bound-variable level `n`. -/
+@[expose]
 def BoundedFormula.liftSentence : ∀ (n : ℕ), L.Sentence → L.BoundedFormula Empty n
   | 0, σ => σ
   | n + 1, σ => (liftSentence n σ).liftAt 1 n
@@ -318,62 +328,67 @@ theorem exists_finset_provable {n : ℕ} {φ : L.BoundedFormula Empty n} (h : Pr
   | weaken _ ih => obtain ⟨F, hF, hp⟩ := ih; exact ⟨F, hF, .weaken hp⟩
   | _ => exact ⟨∅, by simp, by constructor!⟩
 
-/-- **Soundness of the Hilbert calculus**: every derivable bounded formula is semantically
-entailed by `T`. -/
-theorem Provable.models {n : ℕ} {φ : L.BoundedFormula Empty n} (h : Provable T φ) : T ⊨ᵇ φ := by
+/-- **Soundness Theorem**: every bounded formula provable from `T` holds at every tuple in every
+nonempty model `M ⊨ T`. -/
+theorem Provable.sound {n : ℕ} {φ : L.BoundedFormula Empty n} (h : Provable T φ)
+    (M : Type*) [L.Structure M] [Nonempty M] [M ⊨ T] (xs : Fin n → M) :
+    φ.Realize Empty.elim xs := by
   induction h with
-  | ax hmem => exact models_sentence_of_mem hmem
-  | propK _ _ => intro _ _ _; simp only [BoundedFormula.realize_imp]; intro h _; exact h
-  | propS _ _ _ => intro _ _ _; simp only [BoundedFormula.realize_imp]; tauto
-  | propDNE _ => intro _ _ _; simp
+  | @ax σ hmem =>
+    have hM : M ⊨ σ := realize_sentence_of_mem T hmem
+    simpa only [Sentence.Realize, Formula.Realize,
+      Subsingleton.elim (default : Empty → M) Empty.elim,
+      Subsingleton.elim (default : Fin 0 → M) xs] using hM
+  | propK _ _ => simp only [BoundedFormula.realize_imp]; intro h _; exact h
+  | propS _ _ _ => simp only [BoundedFormula.realize_imp]; tauto
+  | propDNE _ => simp
   | allInst φ t =>
-    intro M v xs
-    have hv : v = Empty.elim := funext fun e ↦ e.elim
-    subst hv
     simp only [BoundedFormula.realize_imp, BoundedFormula.realize_all,
       BoundedFormula.realize_substIdxLast]
     intro hall; exact hall _
   | allDist _ _ =>
-    intro M v xs
     simp only [BoundedFormula.realize_imp, BoundedFormula.realize_all]
     exact fun h₁ h₂ a ↦ h₁ a (h₂ a)
   | allVac _ =>
-    intro M v xs
     simp only [BoundedFormula.realize_imp, BoundedFormula.realize_all,
       BoundedFormula.realize_liftAt_one_self]
     intro hφ a
     have hcomp : Fin.snoc xs a ∘ Fin.castSucc = xs := funext fun i ↦ by simp
     rwa [hcomp]
   | allNonempty _ =>
-    intro M v xs
     simp only [BoundedFormula.realize_imp, BoundedFormula.realize_all,
       BoundedFormula.realize_liftAt_one_self]
     intro hall; obtain ⟨a⟩ := (inferInstance : Nonempty M)
     have hcomp : Fin.snoc xs a ∘ Fin.castSucc = xs := funext fun i ↦ by simp
     simpa [hcomp] using hall a
-  | eqRefl _ => intro _ _ _; simp
-  | eqSymm _ _ => intro _ _ _; simp [eq_comm]
+  | eqRefl _ => simp
+  | eqSymm _ _ => simp [eq_comm]
   | eqTrans _ _ _ =>
-    intro _ _ _; simp only [BoundedFormula.realize_imp, BoundedFormula.realize_bdEqual]
+    simp only [BoundedFormula.realize_imp, BoundedFormula.realize_bdEqual]
     exact Eq.trans
   | funcCong f ts₁ ts₂ =>
-    intro M v xs; rw [BoundedFormula.realize_foldr_imp]; intro heq
+    rw [BoundedFormula.realize_foldr_imp]; intro heq
     simp only [BoundedFormula.realize_bdEqual, Term.realize_func]; congr 1; ext i
     simpa only [BoundedFormula.realize_bdEqual] using
       heq ((ts₁ i).bdEqual (ts₂ i)) (List.mem_ofFn.2 ⟨i, rfl⟩)
   | relCong R ts₁ ts₂ =>
-    intro M v xs; rw [BoundedFormula.realize_foldr_imp]; intro heq
+    rw [BoundedFormula.realize_foldr_imp]; intro heq
     simp only [BoundedFormula.Realize]
-    have hts : (fun i ↦ (ts₁ i).realize (Sum.elim v xs)) =
-        (fun i ↦ (ts₂ i).realize (Sum.elim v xs)) := funext fun i ↦ by
+    have hts : (fun i ↦ (ts₁ i).realize (Sum.elim Empty.elim xs)) =
+        (fun i ↦ (ts₂ i).realize (Sum.elim Empty.elim xs)) := funext fun i ↦ by
       simpa only [BoundedFormula.realize_bdEqual] using
         heq ((ts₁ i).bdEqual (ts₂ i)) (List.mem_ofFn.2 ⟨i, rfl⟩)
     rw [hts]; exact id
-  | mp _ _ ih₁ ih₂ => intro M v xs; exact ih₁ M v xs (ih₂ M v xs)
-  | gen _ ih =>
-    intro M v xs; simp only [BoundedFormula.realize_all]; exact fun a ↦ ih M v (Fin.snoc xs a)
-  | weaken _ ih =>
-    intro M v xs; rw [BoundedFormula.realize_liftAt_one_self]; exact ih M v (xs ∘ Fin.castSucc)
+  | mp _ _ ih₁ ih₂ => exact ih₁ xs (ih₂ xs)
+  | gen _ ih => simp only [BoundedFormula.realize_all]; exact fun a ↦ ih (Fin.snoc xs a)
+  | weaken _ ih => rw [BoundedFormula.realize_liftAt_one_self]; exact ih (xs ∘ Fin.castSucc)
+
+/-- **Soundness of the Hilbert calculus**: every derivable bounded formula is semantically
+entailed by `T`. -/
+theorem Provable.models {n : ℕ} {φ : L.BoundedFormula Empty n} (h : Provable T φ) : T ⊨ᵇ φ :=
+  fun M v xs ↦ by
+    have hv : v = Empty.elim := funext fun e ↦ e.elim
+    subst hv; exact h.sound M xs
 
 /-- Reflexivity of implication `T ⊢ φ ⟹ φ`. -/
 theorem Provable.imp_refl {n : ℕ} (φ : L.BoundedFormula Empty n) : Provable T (φ ⟹ φ) :=

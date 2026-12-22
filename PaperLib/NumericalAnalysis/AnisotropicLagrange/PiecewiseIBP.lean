@@ -47,6 +47,12 @@ Poincaré inequalities on both `W_0^{1,2}((0, 1)^2)` and piecewise-`C^1` functio
   `norm_value_w1p0_sq_le_half_norm_gradient_sq`, `w1p0_coercivity_le`,
   `l2NormSq_le_half_l2NormSq_partialDerivX`, `l2NormSq_le_half_l2NormSq_partialDerivY`,
   `l2NormSq_le_half_h1SeminormSq`.
+
+## References
+
+* Jin Zhang, Yanhui Lv, *Finite element method for singularly perturbed problems with two
+  parameters on a Bakhvalov-type mesh in 2D*, arXiv:2011.12718 (2020) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -963,7 +969,7 @@ theorem norm_piecewiseC1ToW1p_sq {T : TensorMesh} (hT : T.IsRegular)
 @[simp] theorem piecewiseC1ToW1p_zero {T : TensorMesh} (hT : T.IsRegular) :
     piecewiseC1ToW1p hT T.isPiecewiseC1_zero = 0 := by
   refine TauCeti.W1p.ext_value ?_
-  rw [← TauCeti.W1p.valueL_apply (0 : TauCeti.W1p volume unitSquareOpenBox 2), map_zero]
+  rw [map_zero]
   refine Lp.ext ((value_piecewiseC1ToW1p_ae hT T.isPiecewiseC1_zero).trans ?_)
   filter_upwards [Lp.coeFn_zero ℝ 2
     (volume.restrict (unitSquareOpenBox : Set (EuclideanSpace ℝ (Fin 2))))] with x hx
@@ -1075,15 +1081,16 @@ theorem hasWeakFDerivOn_top_indicator_piecewiseC1 {T : TensorMesh} (hT : T.IsReg
 `TauCeti.W1p0 volume unitSquareOpenBox 2`. -/
 def finiteElementToW1p0 {T : TensorMesh} (hT : T.IsRegular) (k : ℕ) :
     T.finiteElementSubmodule k →ₗ[ℝ] TauCeti.W1p0 volume unitSquareOpenBox 2 where
-  toFun u := ⟨piecewiseC1ToW1p hT u.2.isPiecewiseC1,
-    piecewiseC1ToW1p_mem_w1p0Submodule_of_memFiniteElementSpace hT u.2⟩
-  map_add' u v := Subtype.ext (piecewiseC1ToW1p_add hT u.2.isPiecewiseC1 v.2.isPiecewiseC1)
-  map_smul' c u := Subtype.ext (piecewiseC1ToW1p_const_mul hT c u.2.isPiecewiseC1)
+  toFun u := ⟨piecewiseC1ToW1p hT u.property.isPiecewiseC1,
+    piecewiseC1ToW1p_mem_w1p0Submodule_of_memFiniteElementSpace hT u.property⟩
+  map_add' u v :=
+      Subtype.ext (piecewiseC1ToW1p_add hT u.property.isPiecewiseC1 v.property.isPiecewiseC1)
+  map_smul' c u := Subtype.ext (piecewiseC1ToW1p_const_mul hT c u.property.isPiecewiseC1)
 
 @[simp, grind =] theorem coe_finiteElementToW1p0 {T : TensorMesh} (hT : T.IsRegular) (k : ℕ)
     (u : T.finiteElementSubmodule k) :
     (finiteElementToW1p0 hT k u : TauCeti.W1p volume unitSquareOpenBox 2) =
-      piecewiseC1ToW1p hT u.2.isPiecewiseC1 := rfl
+      piecewiseC1ToW1p hT u.property.isPiecewiseC1 := rfl
 
 private lemma eqOn_zero_unitSquareClosed_of_l2NormSq_eq_zero {w : ℝ × ℝ → ℝ}
     (hw : ContinuousOn w unitSquareClosed) (h0 : l2NormSq w = 0) :
@@ -1114,20 +1121,23 @@ theorem finiteElementToW1p0_eq_iff {T : TensorMesh} (hT : T.IsRegular) (k : ℕ)
       Set.EqOn (u : ℝ × ℝ → ℝ) (v : ℝ × ℝ → ℝ) unitSquareClosed := by
   constructor
   · intro heq
-    have hw1p : piecewiseC1ToW1p hT (u.2.isPiecewiseC1.sub v.2.isPiecewiseC1) = 0 := by
-      rw [piecewiseC1ToW1p_sub hT u.2.isPiecewiseC1 v.2.isPiecewiseC1,
-        show piecewiseC1ToW1p hT u.2.isPiecewiseC1 = piecewiseC1ToW1p hT v.2.isPiecewiseC1
+    have hw1p : piecewiseC1ToW1p hT (u.property.isPiecewiseC1.sub v.property.isPiecewiseC1) =
+        0 := by
+      rw [piecewiseC1ToW1p_sub hT u.property.isPiecewiseC1 v.property.isPiecewiseC1,
+        show piecewiseC1ToW1p hT u.property.isPiecewiseC1 =
+            piecewiseC1ToW1p hT v.property.isPiecewiseC1
           from congrArg Subtype.val heq, sub_self]
     have hnorm : l2NormSq ((u : ℝ × ℝ → ℝ) - (v : ℝ × ℝ → ℝ)) = 0 := by
-      rw [← norm_value_piecewiseC1ToW1p_sq hT (u.2.isPiecewiseC1.sub v.2.isPiecewiseC1), hw1p,
-        ← TauCeti.W1p.valueL_apply, map_zero, norm_zero, zero_pow two_ne_zero]
+      rw [← norm_value_piecewiseC1ToW1p_sq hT
+          (u.property.isPiecewiseC1.sub v.property.isPiecewiseC1), hw1p,
+        map_zero, norm_zero, zero_pow two_ne_zero]
     have hzero := eqOn_zero_unitSquareClosed_of_l2NormSq_eq_zero
-      (u.2.isPiecewiseC1.sub v.2.isPiecewiseC1).continuousOn_unitSquareClosed hnorm
+      (u.property.isPiecewiseC1.sub v.property.isPiecewiseC1).continuousOn_unitSquareClosed hnorm
     exact fun _ hp ↦ sub_eq_zero.mp (hzero hp)
   · intro heq
     refine Subtype.ext (TauCeti.W1p.ext_value (Lp.ext ?_))
-    filter_upwards [value_piecewiseC1ToW1p_ae hT u.2.isPiecewiseC1,
-      value_piecewiseC1ToW1p_ae hT v.2.isPiecewiseC1,
+    filter_upwards [value_piecewiseC1ToW1p_ae hT u.property.isPiecewiseC1,
+      value_piecewiseC1ToW1p_ae hT v.property.isPiecewiseC1,
       ae_restrict_mem unitSquareOpenBox.isOpen.measurableSet] with x hux hvx hx
     rw [coe_finiteElementToW1p0, coe_finiteElementToW1p0, hux, hvx, Function.comp_apply,
       Function.comp_apply]
@@ -1151,24 +1161,24 @@ def TensorMesh.zeroExtendedFiniteElementSubmodule (T : TensorMesh) (k : ℕ) :
 `TauCeti.W1p0 volume unitSquareOpenBox 2`. -/
 def zeroExtendedFiniteElementToW1p0 {T : TensorMesh} (hT : T.IsRegular) (k : ℕ) :
     T.zeroExtendedFiniteElementSubmodule k →ₗ[ℝ] TauCeti.W1p0 volume unitSquareOpenBox 2 where
-  toFun u := finiteElementToW1p0 hT k ⟨u.1, u.2.1⟩
-  map_add' u v := map_add (finiteElementToW1p0 hT k) ⟨u.1, u.2.1⟩ ⟨v.1, v.2.1⟩
-  map_smul' c u := map_smul (finiteElementToW1p0 hT k) c ⟨u.1, u.2.1⟩
+  toFun u := finiteElementToW1p0 hT k ⟨u.val, u.property.1⟩
+  map_add' u v := map_add (finiteElementToW1p0 hT k) ⟨u.val, u.property.1⟩ ⟨v.val, v.property.1⟩
+  map_smul' c u := map_smul (finiteElementToW1p0 hT k) c ⟨u.val, u.property.1⟩
 
 @[simp, grind =] theorem coe_zeroExtendedFiniteElementToW1p0 {T : TensorMesh} (hT : T.IsRegular)
     (k : ℕ) (u : T.zeroExtendedFiniteElementSubmodule k) :
     (zeroExtendedFiniteElementToW1p0 hT k u : TauCeti.W1p volume unitSquareOpenBox 2) =
-      piecewiseC1ToW1p hT u.2.1.isPiecewiseC1 := rfl
+      piecewiseC1ToW1p hT u.property.1.isPiecewiseC1 := rfl
 
 /-- Strict injectivity of `zeroExtendedFiniteElementToW1p0` on
 `T.zeroExtendedFiniteElementSubmodule k`. -/
 theorem zeroExtendedFiniteElementToW1p0_injective {T : TensorMesh} (hT : T.IsRegular) (k : ℕ) :
     Function.Injective (zeroExtendedFiniteElementToW1p0 hT k) := by
   intro u v huv
-  have heq := (finiteElementToW1p0_eq_iff hT k ⟨u.1, u.2.1⟩ ⟨v.1, v.2.1⟩).mp huv
+  have heq := (finiteElementToW1p0_eq_iff hT k ⟨u.val, u.property.1⟩ ⟨v.val, v.property.1⟩).mp huv
   ext p; by_cases hp : p ∈ unitSquareClosed
   · exact heq hp
-  · rw [u.2.2 p hp, v.2.2 p hp]
+  · rw [u.property.2 p hp, v.property.2 p hp]
 
 /-- Concrete intended-domain non-vacuity witness: whenever `1 ≤ k` and `2 ≤ T.N ∨ 2 ≤ k`,
 `T.zeroExtendedFiniteElementSubmodule k` contains a function whose conforming image in
@@ -1202,7 +1212,7 @@ theorem exists_zeroExtendedFiniteElement_pos_w1p0_norm {T : TensorMesh} (hT : T.
         TauCeti.W1p volume unitSquareOpenBox 2)‖ = 0 :=
       le_antisymm (not_lt.mp hle) (norm_nonneg _)
     have hsq : l2NormSq (unitSquareClosed.indicator w) = 0 := by
-      rw [← norm_value_piecewiseC1ToW1p_sq hT u.2.1.isPiecewiseC1,
+      rw [← norm_value_piecewiseC1ToW1p_sq hT u.property.1.isPiecewiseC1,
         ← coe_zeroExtendedFiniteElementToW1p0 hT k u, h0, zero_pow two_ne_zero]
     have heq0 := eqOn_zero_unitSquareClosed_of_l2NormSq_eq_zero hw0_cont hsq
       (unitSquareOpen_subset_unitSquareClosed hp₀)
@@ -1323,28 +1333,27 @@ theorem norm_value_w1p0_sq_le_half_integral_gradient_coord_sq
     volume.restrict (unitSquareOpenBox : Set (EuclideanSpace ℝ (Fin 2)))
   let P : TauCeti.W1p volume unitSquareOpenBox 2 →L[ℝ] Lp ℝ 2 μΩ :=
     ((EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin 2) i).compLpL 2 μΩ).comp
-      (TauCeti.W1p.gradientL (mu := volume) (Omega := unitSquareOpenBox) (p := 2))
+      (TauCeti.W1p.gradient (mu := volume) (Omega := unitSquareOpenBox) (p := 2))
   have hP_norm : ∀ w : TauCeti.W1p volume unitSquareOpenBox 2,
       ‖P w‖ ^ 2 = ∫ x in unitSquareOpenBox, (TauCeti.W1p.gradient w x i) ^ 2 ∂volume := fun w ↦ by
     rw [← Lp.integral_norm_sq_eq_norm_sq (P w)]
     refine integral_congr_ae ?_
     filter_upwards [(EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin 2) i).coeFn_compLpL
-      (p := 2) (μ := μΩ) (TauCeti.W1p.gradientL w)] with x hx
+      (p := 2) (μ := μΩ) (TauCeti.W1p.gradient w)] with x hx
     simp only [P, ContinuousLinearMap.comp_apply]
-    rw [hx, TauCeti.W1p.gradientL_apply, Real.norm_eq_abs, sq_abs]; rfl
+    rw [hx, Real.norm_eq_abs, sq_abs]; rfl
   rw [← hP_norm (u : TauCeti.W1p volume unitSquareOpenBox 2)]
   have hv_cont : Continuous
-      (fun w : TauCeti.W1p volume unitSquareOpenBox 2 ↦ ‖TauCeti.W1p.value w‖) := by
-    simp_rw [← TauCeti.W1p.valueL_apply]
-    exact continuous_norm.comp
-      (TauCeti.W1p.valueL (mu := volume) (Omega := unitSquareOpenBox) (p := 2)).continuous
+      (fun w : TauCeti.W1p volume unitSquareOpenBox 2 ↦ ‖TauCeti.W1p.value w‖) :=
+    continuous_norm.comp
+      (TauCeti.W1p.value (mu := volume) (Omega := unitSquareOpenBox) (p := 2)).continuous
   have hP_cont : Continuous (fun w : TauCeti.W1p volume unitSquareOpenBox 2 ↦ ‖P w‖) :=
     continuous_norm.comp P.continuous
   have hclosed : IsClosed
       {w : TauCeti.W1p volume unitSquareOpenBox 2 |
         ‖TauCeti.W1p.value w‖ ^ 2 ≤ (1 / 2 : ℝ) * ‖P w‖ ^ 2} :=
     isClosed_le (hv_cont.pow 2) (continuous_const.mul (hP_cont.pow 2))
-  refine TauCeti.w1p0Submodule_subset_of_isClosed hclosed (fun φ ↦ ?_) u.2
+  refine TauCeti.w1p0Submodule_subset_of_isClosed hclosed (fun φ ↦ ?_) u.property
   obtain ⟨hψ1, hψ_bc, _, _⟩ := testFunction_comp_toEuc2_props φ
   have hT1 := TensorMesh.isRegular_uniformMesh Nat.one_pos
   have hEqW1p : TauCeti.W1p.ofTestFunctionₗ volume unitSquareOpenBox 2 φ =

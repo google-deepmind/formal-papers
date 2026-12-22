@@ -11,16 +11,20 @@ Given a measure space $(\Omega, \mathcal{F}, \mu)$ and an arbitrary (possibly un
 $\mathcal{U}$ of measurable functions, the pointwise supremum $\sup_{U \in \mathcal{U}} U(\omega)$
 need not be measurable and need not agree almost everywhere with the measure-theoretic essential
 supremum. Following Neveu (Proposition VI.1.1) and Föllmer–Schied (Appendix A.5), this module
-develops the extended-real and real-valued essential supremum of arbitrary families on
-$\sigma$-finite measure spaces by negation duality against `MeasureTheory.familyEssInfEReal` and
-`MeasureTheory.familyEssInf`, together with sub-$\sigma$-algebra restrictions via `μ.trim` and
-measurable upper envelopes:
+develops the extended-real and real-valued essential supremum of arbitrary and indexed families on
+$s$-finite (and $\sigma$-finite) measure spaces by negation duality against
+`MeasureTheory.familyEssInfEReal` and `MeasureTheory.familyEssInf`, together with
+absolute-continuity transport, extended-real convex calculus, sub-$\sigma$-algebra restrictions via
+`μ.trim`, and measurable upper envelopes:
 
 1. **Extended-real essential supremum** (`MeasureTheory.IsFamilyEssSupEReal`,
-   `MeasureTheory.familyEssSupEReal`): universal specification, equivalence with
+   `MeasureTheory.familyEssSupEReal`): universal specification (including competitor minimality
+   without measurability via `MeasureTheory.familyEssSupEReal_ae_le_of_le_ae`), equivalence with
    `IsFamilyEssInfEReal` on the negated family, unconditional measurability, singleton,
-   monotonicity, and a.e.-congruence laws, and countable supremum and running-maximum sequence
-   attainment (`MeasureTheory.exists_seq_iSup_ae_eq_familyEssSupEReal`).
+   monotonicity, a.e.-congruence, and absolute-continuity transport laws, countable supremum and
+   running-maximum sequence attainment (`MeasureTheory.exists_seq_iSup_ae_eq_familyEssSupEReal`),
+   indexed-family convenience wrappers for `X : ι → Ω → EReal` (`Set.range X`), and extended-real
+   convex calculus (subadditivity, positive/nonnegative homogeneity, and translation equivariance).
 2. **Real-valued essential supremum** (`MeasureTheory.IsFamilyEssSup`,
    `MeasureTheory.familyEssSup`): defined canonically via `-familyEssInf μ (Neg.neg '' 𝒰)`,
    proving unconditional measurability, existence and universal property under an a.e. measurable
@@ -30,13 +34,13 @@ measurable upper envelopes:
    and upward-directed monotone sequence attainment
    (`MeasureTheory.exists_monotone_seq_tendsto_ae_familyEssSup`).
 3. **Sub-$\sigma$-algebra essential supremum and measurable upper envelopes**
-   (`MeasureTheory.ae_le_familyEssSup_trim`, `MeasureTheory.familyEssSup_trim_ae_le`,
-   `MeasureTheory.isFamilyEssSup_trim`,
+   (`MeasureTheory.isFamilyEssSupEReal_trim`, `MeasureTheory.ae_le_familyEssSup_trim`,
+   `MeasureTheory.familyEssSup_trim_ae_le`, `MeasureTheory.isFamilyEssSup_trim`,
    `MeasureTheory.exists_monotone_seq_tendsto_ae_familyEssSup_trim`,
    `MeasureTheory.exists_measurable_family_upperEnvelope`,
    `MeasureTheory.exists_measurable_upperEnvelope`): restriction along `μ.trim hm` for $m \le m_0$
-   with `[SigmaFinite (μ.trim hm)]` and the smallest $m$-measurable upper envelope above an
-   arbitrary family or function bounded above by an $m$-measurable function.
+   with `[SFinite (μ.trim hm)]` and the smallest $m$-measurable upper envelope above an arbitrary
+   family or function bounded above by an $m$-measurable function.
 4. **Separation and sharpness witnesses on Lebesgue measure**: an uncountable point-spike family
    on $([0, 1], dx)$ with essential supremum $0$ a.e. but pointwise supremum $1$ everywhere, the
    complementary half-interval pair $\{U_1, U_2\}$ witnessing sharpness of pairwise-max closure
@@ -54,9 +58,24 @@ measurable upper envelopes:
   `MeasureTheory.familyEssSupEReal_empty`, `MeasureTheory.measurable_familyEssSupEReal`,
   `MeasureTheory.isFamilyEssSupEReal_familyEssSupEReal`,
   `MeasureTheory.ae_le_familyEssSupEReal`, `MeasureTheory.familyEssSupEReal_ae_le`,
+  `MeasureTheory.familyEssSupEReal_ae_le_of_le_ae`,
   `MeasureTheory.familyEssSupEReal_singleton`, `MeasureTheory.familyEssSupEReal_mono`,
   `MeasureTheory.familyEssSupEReal_congr_ae`,
-  `MeasureTheory.exists_seq_iSup_ae_eq_familyEssSupEReal`.
+  `MeasureTheory.exists_seq_iSup_ae_eq_familyEssSupEReal`,
+  `MeasureTheory.ae_le_familyEssSupEReal_of_ac`,
+  `MeasureTheory.familyEssSupEReal_le_familyEssSupEReal_of_ac`,
+  `MeasureTheory.familyEssSupEReal_ae_eq_of_ac`,
+  `MeasureTheory.familyEssSupEReal_range_of_isEmpty`,
+  `MeasureTheory.isFamilyEssSupEReal_range`, `MeasureTheory.ae_le_familyEssSupEReal_range`,
+  `MeasureTheory.familyEssSupEReal_range_ae_le`,
+  `MeasureTheory.exists_countable_eq_familyEssSupEReal_range`,
+  `MeasureTheory.familyEssSupEReal_range_ae_eq_iSup`,
+  `MeasureTheory.familyEssSupEReal_range_mono`,
+  `MeasureTheory.familyEssSupEReal_range_congr_ae`, `MeasureTheory.familyEssSupEReal_const`,
+  `MeasureTheory.familyEssSupEReal_range_coe_add_le`,
+  `MeasureTheory.familyEssSupEReal_range_coe_const_mul_of_pos`,
+  `MeasureTheory.familyEssSupEReal_range_coe_const_mul_of_nonneg`,
+  `MeasureTheory.familyEssSupEReal_range_coe_add_right`.
 * `MeasureTheory.IsFamilyEssSup`, `MeasureTheory.isFamilyEssSup_iff`,
   `MeasureTheory.IsFamilyEssSup.aemeasurable`, `MeasureTheory.IsFamilyEssSup.le_ae`,
   `MeasureTheory.IsFamilyEssSup.ae_le`, `MeasureTheory.IsFamilyEssSup.ae_eq`,
@@ -71,7 +90,14 @@ measurable upper envelopes:
   `MeasureTheory.familyEssSup_mono`, `MeasureTheory.familyEssSup_congr_ae`,
   `MeasureTheory.exists_seq_runningMax_tendsto_ae_familyEssSup`,
   `MeasureTheory.exists_monotone_seq_tendsto_ae_familyEssSup`.
-* `MeasureTheory.ae_le_familyEssSup_trim`, `MeasureTheory.familyEssSup_trim_ae_le`,
+* `MeasureTheory.ae_le_familyEssSupEReal_trim`, `MeasureTheory.familyEssSupEReal_trim_ae_le`,
+  `MeasureTheory.isFamilyEssSupEReal_trim`,
+  `MeasureTheory.familyEssSupEReal_trim_range_ae_eq_iSup`,
+  `MeasureTheory.familyEssSupEReal_trim_range_coe_add_le`,
+  `MeasureTheory.familyEssSupEReal_trim_range_coe_const_mul_of_pos`,
+  `MeasureTheory.familyEssSupEReal_trim_range_coe_const_mul_of_nonneg`,
+  `MeasureTheory.familyEssSupEReal_trim_range_coe_add_right`,
+  `MeasureTheory.ae_le_familyEssSup_trim`, `MeasureTheory.familyEssSup_trim_ae_le`,
   `MeasureTheory.isFamilyEssSup_trim`,
   `MeasureTheory.exists_monotone_seq_tendsto_ae_familyEssSup_trim`,
   `MeasureTheory.exists_measurable_family_upperEnvelope`,
@@ -84,6 +110,11 @@ measurable upper envelopes:
   `MeasureTheory.familyEssSup_pair_halfStep_ae_eq_one`,
   `MeasureTheory.not_exists_seq_halfStep_tendsto_ae_one`,
   `MeasureTheory.measurable_bot_upperEnvelope_step_ae_eq_one`.
+
+## References
+
+* Lóránt Nagy, Miklós Rásonyi, *On the utility problem in a market where price impact is
+  transient*, arXiv:2511.12093 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,6 +134,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 `𝒰 : Set (Ω → EReal)`: `Y` is `μ`-a.e. measurable, `U ≤ᵐ[μ] Y` for every `U ∈ 𝒰`, and every
 `μ`-a.e. measurable function `Z` satisfying `U ≤ᵐ[μ] Z` for all `U ∈ 𝒰` also satisfies
 `Y ≤ᵐ[μ] Z`. -/
+@[expose]
 def IsFamilyEssSupEReal (μ : Measure Ω) (𝒰 : Set (Ω → EReal)) (Y : Ω → EReal) : Prop :=
   AEMeasurable Y μ ∧ (∀ U ∈ 𝒰, U ≤ᵐ[μ] Y) ∧
     ∀ Z : Ω → EReal, AEMeasurable Z μ → (∀ U ∈ 𝒰, U ≤ᵐ[μ] Z) → Y ≤ᵐ[μ] Z
@@ -205,6 +237,7 @@ theorem isFamilyEssSupEReal_empty_iff (μ : Measure Ω) (Y : Ω → EReal) :
 /-- Canonical extended-real essential supremum `familyEssSupEReal μ 𝒰` of a family
 `𝒰 : Set (Ω → EReal)` on `(Ω, μ)`, defined by negation duality from
 `MeasureTheory.familyEssInfEReal`. -/
+@[expose]
 noncomputable def familyEssSupEReal (μ : Measure Ω) (𝒰 : Set (Ω → EReal)) : Ω → EReal :=
   -familyEssInfEReal μ (Neg.neg '' 𝒰)
 
@@ -233,10 +266,10 @@ private lemma aemeasurable_neg_image_ereal {𝒰 : Set (Ω → EReal)}
   rintro _ ⟨U, hU, rfl⟩
   exact aemeasurable_erealNeg_iff.mpr (h𝒰_meas U hU)
 
-/-- On any $\sigma$-finite measure space, `MeasureTheory.familyEssSupEReal μ 𝒰` satisfies
+/-- On any $s$-finite measure space, `MeasureTheory.familyEssSupEReal μ 𝒰` satisfies
 `IsFamilyEssSupEReal μ 𝒰` for every nonempty family of `μ`-a.e. measurable extended-real
 functions. -/
-theorem isFamilyEssSupEReal_familyEssSupEReal [SigmaFinite μ] {𝒰 : Set (Ω → EReal)}
+theorem isFamilyEssSupEReal_familyEssSupEReal [SFinite μ] {𝒰 : Set (Ω → EReal)}
     (h𝒰_ne : 𝒰.Nonempty) (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ) :
     IsFamilyEssSupEReal μ 𝒰 (familyEssSupEReal μ 𝒰) := by
   rw [isFamilyEssSupEReal_iff_isFamilyEssInfEReal_neg, familyEssSupEReal_def, neg_neg]
@@ -244,22 +277,35 @@ theorem isFamilyEssSupEReal_familyEssSupEReal [SigmaFinite μ] {𝒰 : Set (Ω �
     (aemeasurable_neg_image_ereal h𝒰_meas)
 
 /-- Upper-bound property: `U ≤ᵐ[μ] familyEssSupEReal μ 𝒰` for every `U ∈ 𝒰`. -/
-theorem ae_le_familyEssSupEReal [SigmaFinite μ] {𝒰 : Set (Ω → EReal)}
+theorem ae_le_familyEssSupEReal [SFinite μ] {𝒰 : Set (Ω → EReal)}
     (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ) {U : Ω → EReal} (hU : U ∈ 𝒰) :
     U ≤ᵐ[μ] familyEssSupEReal μ 𝒰 :=
   (isFamilyEssSupEReal_familyEssSupEReal ⟨U, hU⟩ h𝒰_meas).le_ae hU
 
 /-- Least-upper-bound property: any `μ`-a.e. measurable `Z` lying `μ`-a.e. above every
 `U ∈ 𝒰` satisfies `familyEssSupEReal μ 𝒰 ≤ᵐ[μ] Z`. -/
-theorem familyEssSupEReal_ae_le [SigmaFinite μ] {𝒰 : Set (Ω → EReal)} (h𝒰_ne : 𝒰.Nonempty)
+theorem familyEssSupEReal_ae_le [SFinite μ] {𝒰 : Set (Ω → EReal)} (h𝒰_ne : 𝒰.Nonempty)
     (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ) {Z : Ω → EReal} (hZ : AEMeasurable Z μ)
     (hUZ : ∀ U ∈ 𝒰, U ≤ᵐ[μ] Z) :
     familyEssSupEReal μ 𝒰 ≤ᵐ[μ] Z :=
   (isFamilyEssSupEReal_familyEssSupEReal h𝒰_ne h𝒰_meas).ae_le hZ hUZ
 
+/-- Competitor minimality without assuming measurability of `Z`: any function `Z : Ω → EReal`
+lying `μ`-a.e. above every `U ∈ 𝒰` satisfies `familyEssSupEReal μ 𝒰 ≤ᵐ[μ] Z` (including
+`𝒰 = ∅`). -/
+theorem familyEssSupEReal_ae_le_of_le_ae [SFinite μ] {𝒰 : Set (Ω → EReal)}
+    (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ) {Z : Ω → EReal} (hUZ : ∀ U ∈ 𝒰, U ≤ᵐ[μ] Z) :
+    familyEssSupEReal μ 𝒰 ≤ᵐ[μ] Z := by
+  have hZU_neg : ∀ V ∈ Neg.neg '' 𝒰, -Z ≤ᵐ[μ] V := by
+    rintro _ ⟨U, hU, rfl⟩
+    exact ae_le_erealNeg_iff.mpr (hUZ U hU)
+  have h_inf := ae_le_familyEssInfEReal_of_ae_le (aemeasurable_neg_image_ereal h𝒰_meas) hZU_neg
+  filter_upwards [h_inf] with ω hω
+  exact EReal.neg_le_of_neg_le hω
+
 /-- Singleton law for `MeasureTheory.familyEssSupEReal`:
 `familyEssSupEReal μ {U} =ᵐ[μ] U`. -/
-theorem familyEssSupEReal_singleton [SigmaFinite μ] {U : Ω → EReal} (hU : AEMeasurable U μ) :
+theorem familyEssSupEReal_singleton [SFinite μ] {U : Ω → EReal} (hU : AEMeasurable U μ) :
     familyEssSupEReal μ {U} =ᵐ[μ] U :=
   (isFamilyEssSupEReal_familyEssSupEReal (singleton_nonempty U)
     (fun _ hV ↦ hV ▸ hU)).ae_eq ⟨hU, fun _ hV ↦ hV ▸ ae_of_all _ fun _ ↦ le_rfl,
@@ -267,7 +313,7 @@ theorem familyEssSupEReal_singleton [SigmaFinite μ] {U : Ω → EReal} (hU : AE
 
 /-- Monotonicity of `MeasureTheory.familyEssSupEReal` with respect to family inclusion: if
 `𝒰₁ ⊆ 𝒰₂`, then `familyEssSupEReal μ 𝒰₁ ≤ᵐ[μ] familyEssSupEReal μ 𝒰₂`. -/
-theorem familyEssSupEReal_mono [SigmaFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → EReal)}
+theorem familyEssSupEReal_mono [SFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → EReal)}
     (h𝒰₁_ne : 𝒰₁.Nonempty) (h𝒰₂_meas : ∀ U ∈ 𝒰₂, AEMeasurable U μ) (hsub : 𝒰₁ ⊆ 𝒰₂) :
     familyEssSupEReal μ 𝒰₁ ≤ᵐ[μ] familyEssSupEReal μ 𝒰₂ := by
   have h𝒰₁_meas : ∀ U ∈ 𝒰₁, AEMeasurable U μ := fun U hU ↦ h𝒰₂_meas U (hsub hU)
@@ -277,7 +323,7 @@ theorem familyEssSupEReal_mono [SigmaFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → E
 
 /-- Almost-everywhere congruence of `MeasureTheory.familyEssSupEReal` for two families whose
 members match up to `μ`-a.e. equality. -/
-theorem familyEssSupEReal_congr_ae [SigmaFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → EReal)}
+theorem familyEssSupEReal_congr_ae [SFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → EReal)}
     (h𝒰₁_ne : 𝒰₁.Nonempty) (h𝒰₂_ne : 𝒰₂.Nonempty)
     (h𝒰₁_meas : ∀ U ∈ 𝒰₁, AEMeasurable U μ) (h𝒰₂_meas : ∀ V ∈ 𝒰₂, AEMeasurable V μ)
     (h₁₂ : ∀ U ∈ 𝒰₁, ∃ V ∈ 𝒰₂, U =ᵐ[μ] V) (h₂₁ : ∀ V ∈ 𝒰₂, ∃ U ∈ 𝒰₁, V =ᵐ[μ] U) :
@@ -309,7 +355,7 @@ private lemma ereal_neg_finset_inf' {ι : Type*} (s : Finset ι) (hs : s.Nonempt
 there exists a sequence `u : ℕ → Ω → EReal` in `𝒰` such that
 `familyEssSupEReal μ 𝒰 =ᵐ[μ] ⨆ n, u n` and the pointwise running maxima converge `μ`-almost
 everywhere to `familyEssSupEReal μ 𝒰`. -/
-theorem exists_seq_iSup_ae_eq_familyEssSupEReal [SigmaFinite μ] {𝒰 : Set (Ω → EReal)}
+theorem exists_seq_iSup_ae_eq_familyEssSupEReal [SFinite μ] {𝒰 : Set (Ω → EReal)}
     (h𝒰_ne : 𝒰.Nonempty) (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ) :
     ∃ u : ℕ → Ω → EReal, (∀ n, u n ∈ 𝒰) ∧
       (familyEssSupEReal μ 𝒰 =ᵐ[μ] fun ω ↦ ⨆ n, u n ω) ∧
@@ -344,6 +390,224 @@ theorem exists_seq_iSup_ae_eq_familyEssSupEReal [SigmaFinite μ] {𝒰 : Set (Ω
     rw [h_sup]
     exact hω.neg
 
+/-- Absolute-continuity transport: if `ν ≪ μ`, then `U ≤ᵐ[ν] familyEssSupEReal μ 𝒰` for every
+`U ∈ 𝒰`. -/
+theorem ae_le_familyEssSupEReal_of_ac [SFinite μ] {ν : Measure Ω} (hν : ν ≪ μ)
+    {𝒰 : Set (Ω → EReal)} (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ)
+    {U : Ω → EReal} (hU : U ∈ 𝒰) :
+    U ≤ᵐ[ν] familyEssSupEReal μ 𝒰 :=
+  hν.ae_le (ae_le_familyEssSupEReal h𝒰_meas hU)
+
+/-- Passing to an absolutely continuous measure `ν ≪ μ` can only decrease `familyEssSupEReal`
+`ν`-almost everywhere. -/
+theorem familyEssSupEReal_le_familyEssSupEReal_of_ac [SFinite μ] {ν : Measure Ω} [SFinite ν]
+    (hν : ν ≪ μ) {𝒰 : Set (Ω → EReal)} (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ) :
+    familyEssSupEReal ν 𝒰 ≤ᵐ[ν] familyEssSupEReal μ 𝒰 :=
+  familyEssSupEReal_ae_le_of_le_ae (fun U hU ↦ (h𝒰_meas U hU).mono_ac hν)
+    fun _ hU ↦ ae_le_familyEssSupEReal_of_ac hν h𝒰_meas hU
+
+/-- Mutually absolutely continuous $s$-finite measures yield `μ`-almost-everywhere equal
+extended-real essential suprema. -/
+theorem familyEssSupEReal_ae_eq_of_ac [SFinite μ] {ν : Measure Ω} [SFinite ν]
+    (hμν : μ ≪ ν) (hνμ : ν ≪ μ) {𝒰 : Set (Ω → EReal)} (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ) :
+    familyEssSupEReal μ 𝒰 =ᵐ[μ] familyEssSupEReal ν 𝒰 :=
+  EventuallyLE.antisymm
+    (familyEssSupEReal_le_familyEssSupEReal_of_ac hμν
+      fun U hU ↦ (h𝒰_meas U hU).mono_ac hνμ)
+    (hμν.ae_le (familyEssSupEReal_le_familyEssSupEReal_of_ac hνμ h𝒰_meas))
+
+/-! #### Indexed-family convenience wrappers (`ι → Ω → EReal`) and convex calculus -/
+
+/-- On an empty index sort, `familyEssSupEReal μ (range X)` is identically `⊥`. -/
+@[simp]
+theorem familyEssSupEReal_range_of_isEmpty (μ : Measure Ω) {ι : Sort*} [IsEmpty ι]
+    (X : ι → Ω → EReal) :
+    familyEssSupEReal μ (range X) = fun _ ↦ ⊥ := by
+  rw [range_eq_empty, familyEssSupEReal_empty]
+
+/-- On an $s$-finite measure space, `familyEssSupEReal μ (range X)` satisfies
+`IsFamilyEssSupEReal μ (range X)` for any indexed family `X : ι → Ω → EReal` of `μ`-a.e.
+measurable functions (including empty `ι`). -/
+theorem isFamilyEssSupEReal_range [SFinite μ] {ι : Sort*} {X : ι → Ω → EReal}
+    (hX : ∀ i, AEMeasurable (X i) μ) :
+    IsFamilyEssSupEReal μ (range X) (familyEssSupEReal μ (range X)) := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · rw [range_eq_empty, isFamilyEssSupEReal_empty_iff, familyEssSupEReal_empty]
+  · refine isFamilyEssSupEReal_familyEssSupEReal (range_nonempty X) ?_
+    rintro _ ⟨i, rfl⟩
+    exact hX i
+
+/-- Upper-bound property for an indexed family: `X i ≤ᵐ[μ] familyEssSupEReal μ (range X)`. -/
+theorem ae_le_familyEssSupEReal_range [SFinite μ] {ι : Sort*} {X : ι → Ω → EReal}
+    (hX : ∀ i, AEMeasurable (X i) μ) (i : ι) :
+    X i ≤ᵐ[μ] familyEssSupEReal μ (range X) :=
+  ae_le_familyEssSupEReal (by rintro _ ⟨j, rfl⟩; exact hX j) (mem_range_self i)
+
+/-- Least-upper-bound property for an indexed family without requiring measurability of `Z`:
+if `X i ≤ᵐ[μ] Z` for all `i`, then `familyEssSupEReal μ (range X) ≤ᵐ[μ] Z`. -/
+theorem familyEssSupEReal_range_ae_le [SFinite μ] {ι : Sort*} {X : ι → Ω → EReal}
+    (hX : ∀ i, AEMeasurable (X i) μ) {Z : Ω → EReal} (hXZ : ∀ i, X i ≤ᵐ[μ] Z) :
+    familyEssSupEReal μ (range X) ≤ᵐ[μ] Z :=
+  familyEssSupEReal_ae_le_of_le_ae (by rintro _ ⟨j, rfl⟩; exact hX j)
+    (by rintro _ ⟨i, rfl⟩; exact hXZ i)
+
+/-- Countable subfamily extraction for an indexed family `X : ι → Ω → EReal`: there exists a
+countable `J : Set ι` (nonempty whenever `ι` is nonempty) with
+`familyEssSupEReal μ (range X) =ᵐ[μ] fun ω ↦ ⨆ i ∈ J, X i ω`. -/
+theorem exists_countable_eq_familyEssSupEReal_range [SFinite μ] {ι : Type*}
+    {X : ι → Ω → EReal} (hX : ∀ i, AEMeasurable (X i) μ) :
+    ∃ J : Set ι, J.Countable ∧ (Nonempty ι → J.Nonempty) ∧
+      familyEssSupEReal μ (range X) =ᵐ[μ] fun ω ↦ ⨆ i ∈ J, X i ω := by
+  classical
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · refine ⟨∅, countable_empty, fun h ↦ absurd h (not_nonempty_iff.mpr hι), ?_⟩
+    rw [familyEssSupEReal_range_of_isEmpty]
+    exact ae_of_all _ fun ω ↦ by simp
+  · obtain ⟨u, hu, h_eq, _⟩ := exists_seq_iSup_ae_eq_familyEssSupEReal (μ := μ)
+      (range_nonempty X) (by rintro _ ⟨i, rfl⟩; exact hX i)
+    choose idx hidx using hu
+    refine ⟨range idx, countable_range idx, fun _ ↦ range_nonempty idx, ?_⟩
+    filter_upwards [h_eq] with ω hω
+    rw [hω]
+    refine le_antisymm ?_ ?_
+    · refine iSup_le fun n ↦ ?_
+      rw [← hidx n]
+      exact le_biSup (fun i ↦ X i ω) (mem_range_self n)
+    · refine iSup₂_le fun i hi ↦ ?_
+      obtain ⟨n, rfl⟩ := hi
+      exact (congrFun (hidx n) ω).le.trans (le_iSup (fun k ↦ u k ω) n)
+
+/-- Over a countable index sort, `familyEssSupEReal μ (range X)` agrees `μ`-almost everywhere
+with the pointwise supremum `fun ω ↦ ⨆ i, X i ω`. -/
+theorem familyEssSupEReal_range_ae_eq_iSup [SFinite μ] {ι : Sort*} [Countable ι]
+    {X : ι → Ω → EReal} (hX : ∀ i, AEMeasurable (X i) μ) :
+    familyEssSupEReal μ (range X) =ᵐ[μ] fun ω ↦ ⨆ i, X i ω := by
+  have hge : (fun ω ↦ ⨆ i, X i ω) ≤ᵐ[μ] familyEssSupEReal μ (range X) := by
+    filter_upwards [ae_all_iff.mpr fun i ↦ ae_le_familyEssSupEReal_range hX i] with ω hω
+    exact iSup_le hω
+  exact (familyEssSupEReal_range_ae_le hX fun i ↦
+    ae_of_all μ fun ω ↦ le_iSup (fun j ↦ X j ω) i).antisymm hge
+
+/-- Monotonicity of `familyEssSupEReal μ (range ·)` under indexwise `μ`-a.e. dominance. -/
+theorem familyEssSupEReal_range_mono [SFinite μ] {ι : Sort*} {X Y : ι → Ω → EReal}
+    (hX : ∀ i, AEMeasurable (X i) μ) (hY : ∀ i, AEMeasurable (Y i) μ)
+    (hXY : ∀ i, X i ≤ᵐ[μ] Y i) :
+    familyEssSupEReal μ (range X) ≤ᵐ[μ] familyEssSupEReal μ (range Y) :=
+  familyEssSupEReal_range_ae_le hX fun i ↦ (hXY i).trans (ae_le_familyEssSupEReal_range hY i)
+
+/-- Congruence of `familyEssSupEReal μ (range ·)` under indexwise `μ`-a.e. equality. -/
+theorem familyEssSupEReal_range_congr_ae [SFinite μ] {ι : Sort*} {X Y : ι → Ω → EReal}
+    (hX : ∀ i, AEMeasurable (X i) μ) (hY : ∀ i, AEMeasurable (Y i) μ)
+    (hXY : ∀ i, X i =ᵐ[μ] Y i) :
+    familyEssSupEReal μ (range X) =ᵐ[μ] familyEssSupEReal μ (range Y) :=
+  (familyEssSupEReal_range_mono hX hY fun i ↦ (hXY i).le).antisymm
+    (familyEssSupEReal_range_mono hY hX fun i ↦ (hXY i).symm.le)
+
+/-- Over a nonempty index sort, `familyEssSupEReal` of a constant `μ`-a.e. measurable family `f`
+agrees with `f` `μ`-almost everywhere. -/
+theorem familyEssSupEReal_const [SFinite μ] {ι : Sort*} [Nonempty ι] {f : Ω → EReal}
+    (hf : AEMeasurable f μ) :
+    familyEssSupEReal μ (range fun _ : ι ↦ f) =ᵐ[μ] f :=
+  let ⟨i₀⟩ := ‹Nonempty ι›
+  (familyEssSupEReal_range_ae_le (fun _ ↦ hf) fun _ ↦ EventuallyLE.rfl).antisymm
+    (ae_le_familyEssSupEReal_range (fun _ ↦ hf) i₀)
+
+/-- Subadditivity of `familyEssSupEReal μ (range ·)` for real-valued `μ`-a.e. measurable
+families viewed in `EReal`. -/
+theorem familyEssSupEReal_range_coe_add_le [SFinite μ] {ι : Sort*} {f g : ι → Ω → ℝ}
+    (hf : ∀ i, AEMeasurable (f i) μ) (hg : ∀ i, AEMeasurable (g i) μ) :
+    familyEssSupEReal μ (range fun i ω ↦ ((f i ω + g i ω : ℝ) : EReal)) ≤ᵐ[μ]
+      familyEssSupEReal μ (range fun i ω ↦ (f i ω : EReal)) +
+        familyEssSupEReal μ (range fun i ω ↦ (g i ω : EReal)) := by
+  refine familyEssSupEReal_range_ae_le (fun i ↦ ((hf i).add (hg i)).coe_real_ereal) fun i ↦ ?_
+  filter_upwards [ae_le_familyEssSupEReal_range (fun j ↦ (hf j).coe_real_ereal) i,
+    ae_le_familyEssSupEReal_range (fun j ↦ (hg j).coe_real_ereal) i] with ω hωf hωg
+  dsimp only [Pi.add_apply]
+  rw [EReal.coe_add]
+  exact add_le_add hωf hωg
+
+/-- Positive scalar homogeneity of `familyEssSupEReal μ (range ·)` for real-valued `μ`-a.e.
+measurable families (`0 < c`). -/
+theorem familyEssSupEReal_range_coe_const_mul_of_pos [SFinite μ] {ι : Sort*}
+    {f : ι → Ω → ℝ} {c : ℝ} (hc : 0 < c) (hf : ∀ i, AEMeasurable (f i) μ) :
+    familyEssSupEReal μ (range fun i ω ↦ ((c * f i ω : ℝ) : EReal)) =ᵐ[μ]
+      fun ω ↦ (c : EReal) * familyEssSupEReal μ (range fun i ω ↦ (f i ω : EReal)) ω := by
+  have hcE : (0 : EReal) ≤ (c : EReal) := EReal.coe_nonneg.2 hc.le
+  have hle : familyEssSupEReal μ (range fun i ω ↦ ((c * f i ω : ℝ) : EReal)) ≤ᵐ[μ]
+      fun ω ↦ (c : EReal) * familyEssSupEReal μ (range fun i ω ↦ (f i ω : EReal)) ω :=
+    familyEssSupEReal_range_ae_le (fun i ↦ ((hf i).const_mul c).coe_real_ereal) fun i ↦
+      (ae_le_familyEssSupEReal_range (fun j ↦ (hf j).coe_real_ereal) i).mono fun ω hω ↦ by
+        dsimp only at hω ⊢
+        rw [EReal.coe_mul]
+        exact mul_le_mul_of_nonneg_left hω hcE
+  have hge_inv : familyEssSupEReal μ (range fun i ω ↦ ((c⁻¹ * (c * f i ω) : ℝ) : EReal)) ≤ᵐ[μ]
+      fun ω ↦ ((c⁻¹ : ℝ) : EReal) *
+        familyEssSupEReal μ (range fun i ω ↦ ((c * f i ω : ℝ) : EReal)) ω :=
+    familyEssSupEReal_range_ae_le
+      (fun i ↦ (((hf i).const_mul c).const_mul c⁻¹).coe_real_ereal) fun i ↦
+      (ae_le_familyEssSupEReal_range
+        (fun j ↦ ((hf j).const_mul c).coe_real_ereal) i).mono fun ω hω ↦ by
+        dsimp only at hω ⊢
+        rw [EReal.coe_mul]
+        exact mul_le_mul_of_nonneg_left hω (EReal.coe_nonneg.2 (inv_pos.2 hc).le)
+  have hrew : (fun i ω ↦ ((c⁻¹ * (c * f i ω) : ℝ) : EReal)) = fun i ω ↦ (f i ω : EReal) := by
+    ext i ω
+    rw [inv_mul_cancel_left₀ hc.ne']
+  rw [hrew] at hge_inv
+  refine hle.antisymm (hge_inv.mono fun ω hω ↦ ?_)
+  calc (c : EReal) * familyEssSupEReal μ (range fun i ω ↦ (f i ω : EReal)) ω
+      ≤ (c : EReal) * (((c⁻¹ : ℝ) : EReal) *
+          familyEssSupEReal μ (range fun i ω ↦ ((c * f i ω : ℝ) : EReal)) ω) :=
+        mul_le_mul_of_nonneg_left hω hcE
+    _ = familyEssSupEReal μ (range fun i ω ↦ ((c * f i ω : ℝ) : EReal)) ω := by
+        rw [← mul_assoc, ← EReal.coe_mul, mul_inv_cancel₀ hc.ne', EReal.coe_one, one_mul]
+
+/-- Nonnegative scalar homogeneity of `familyEssSupEReal μ (range ·)` over a nonempty index sort
+(`0 ≤ c`). -/
+theorem familyEssSupEReal_range_coe_const_mul_of_nonneg [SFinite μ] {ι : Sort*} [Nonempty ι]
+    {f : ι → Ω → ℝ} {c : ℝ} (hc : 0 ≤ c) (hf : ∀ i, AEMeasurable (f i) μ) :
+    familyEssSupEReal μ (range fun i ω ↦ ((c * f i ω : ℝ) : EReal)) =ᵐ[μ]
+      fun ω ↦ (c : EReal) * familyEssSupEReal μ (range fun i ω ↦ (f i ω : EReal)) ω := by
+  rcases hc.eq_or_lt with rfl | hpos
+  · simp only [zero_mul, EReal.coe_zero]
+    exact familyEssSupEReal_const (μ := μ) (ι := ι) (f := fun _ ↦ 0) aemeasurable_const
+  · exact familyEssSupEReal_range_coe_const_mul_of_pos hpos hf
+
+/-- Translation equivariance of `familyEssSupEReal μ (range ·)` under adding a `μ`-a.e.
+measurable real shift `h : Ω → ℝ`. -/
+theorem familyEssSupEReal_range_coe_add_right [SFinite μ] {ι : Sort*} {f : ι → Ω → ℝ}
+    {h : Ω → ℝ} (hf : ∀ i, AEMeasurable (f i) μ) (hh : AEMeasurable h μ) :
+    familyEssSupEReal μ (range fun i ω ↦ ((f i ω + h ω : ℝ) : EReal)) =ᵐ[μ]
+      fun ω ↦ familyEssSupEReal μ (range fun i ω ↦ (f i ω : EReal)) ω + (h ω : EReal) := by
+  have hle : familyEssSupEReal μ (range fun i ω ↦ ((f i ω + h ω : ℝ) : EReal)) ≤ᵐ[μ]
+      fun ω ↦ familyEssSupEReal μ (range fun i ω ↦ (f i ω : EReal)) ω + (h ω : EReal) :=
+    familyEssSupEReal_range_ae_le (fun i ↦ ((hf i).add hh).coe_real_ereal) fun i ↦
+      (ae_le_familyEssSupEReal_range (fun j ↦ (hf j).coe_real_ereal) i).mono fun ω hω ↦ by
+        dsimp only [Pi.add_apply] at hω ⊢
+        rw [EReal.coe_add]
+        exact add_le_add_left hω _
+  have hge_sub :
+      familyEssSupEReal μ (range fun i ω ↦ (((f i ω + h ω) + -h ω : ℝ) : EReal)) ≤ᵐ[μ]
+        fun ω ↦
+          familyEssSupEReal μ (range fun i ω ↦ ((f i ω + h ω : ℝ) : EReal)) ω + (-h ω : ℝ) :=
+    familyEssSupEReal_range_ae_le (fun i ↦ (((hf i).add hh).add hh.neg).coe_real_ereal) fun i ↦
+      (ae_le_familyEssSupEReal_range
+        (fun j ↦ ((hf j).add hh).coe_real_ereal) i).mono fun ω hω ↦ by
+        dsimp only [Pi.add_apply, Pi.neg_apply] at hω ⊢
+        rw [EReal.coe_add]
+        exact add_le_add_left hω _
+  have hrew :
+      (fun i ω ↦ (((f i ω + h ω) + -h ω : ℝ) : EReal)) = fun i ω ↦ (f i ω : EReal) := by
+    ext i ω
+    rw [add_neg_cancel_right]
+  rw [hrew] at hge_sub
+  refine hle.antisymm (hge_sub.mono fun ω hω ↦ ?_)
+  calc familyEssSupEReal μ (range fun i ω ↦ (f i ω : EReal)) ω + (h ω : EReal)
+      ≤ (familyEssSupEReal μ (range fun i ω ↦ ((f i ω + h ω : ℝ) : EReal)) ω - (h ω : EReal)) +
+          (h ω : EReal) := by
+        simpa only [EReal.coe_neg, sub_eq_add_neg] using add_le_add_left hω (h ω : EReal)
+    _ = familyEssSupEReal μ (range fun i ω ↦ ((f i ω + h ω : ℝ) : EReal)) ω := EReal.sub_add_cancel
+
 end FamilyEssSupEReal
 
 /-! ### 2. Real-Valued Essential Supremum of a Family -/
@@ -356,6 +620,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 `𝒰 : Set (Ω → ℝ)`: `Y` is `μ`-a.e. measurable, `U ≤ᵐ[μ] Y` for every `U ∈ 𝒰`, and every
 `μ`-a.e. measurable function `Z : Ω → ℝ` satisfying `U ≤ᵐ[μ] Z` for all `U ∈ 𝒰` also satisfies
 `Y ≤ᵐ[μ] Z`. -/
+@[expose]
 def IsFamilyEssSup (μ : Measure Ω) (𝒰 : Set (Ω → ℝ)) (Y : Ω → ℝ) : Prop :=
   AEMeasurable Y μ ∧ (∀ U ∈ 𝒰, U ≤ᵐ[μ] Y) ∧
     ∀ Z : Ω → ℝ, AEMeasurable Z μ → (∀ U ∈ 𝒰, U ≤ᵐ[μ] Z) → Y ≤ᵐ[μ] Z
@@ -435,6 +700,7 @@ theorem isFamilyEssSup_iff_isFamilyEssInf_neg (μ : Measure Ω) (𝒰 : Set (Ω 
 
 /-- Canonical real-valued essential supremum of `𝒰 : Set (Ω → ℝ)` on `(Ω, μ)`, defined by
 negation duality from `MeasureTheory.familyEssInf`. -/
+@[expose]
 noncomputable def familyEssSup (μ : Measure Ω) (𝒰 : Set (Ω → ℝ)) (ω : Ω) : ℝ :=
   -familyEssInf μ (Neg.neg '' 𝒰) ω
 
@@ -478,7 +744,7 @@ private lemma exists_lower_neg_image {𝒰 : Set (Ω → ℝ)}
 /-- When `𝒰` is nonempty, consists of `μ`-a.e. measurable functions, and is bounded above
 `μ`-almost everywhere by a `μ`-a.e. measurable function, `familyEssSup μ 𝒰` coincides
 `μ`-almost everywhere (as an `EReal`-valued function) with `familyEssSupEReal`. -/
-theorem familyEssSup_coe_ae_eq_familyEssSupEReal [SigmaFinite μ] {𝒰 : Set (Ω → ℝ)}
+theorem familyEssSup_coe_ae_eq_familyEssSupEReal [SFinite μ] {𝒰 : Set (Ω → ℝ)}
     (h𝒰_ne : 𝒰.Nonempty) (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ)
     (hB : ∃ B : Ω → ℝ, AEMeasurable B μ ∧ ∀ U ∈ 𝒰, U ≤ᵐ[μ] B) :
     (fun ω ↦ (familyEssSup μ 𝒰 ω : EReal)) =ᵐ[μ]
@@ -504,10 +770,10 @@ theorem familyEssSup_coe_ae_eq_familyEssSupEReal [SigmaFinite μ] {𝒰 : Set (�
       -familyEssInfEReal μ (Neg.neg '' ((fun U ω ↦ (U ω : EReal)) '' 𝒰)) ω := rfl
   rw [h_lhs, h_rhs, ← h_img, hω]
 
-/-- On any $\sigma$-finite measure space, `MeasureTheory.familyEssSup μ 𝒰` satisfies
+/-- On any $s$-finite measure space, `MeasureTheory.familyEssSup μ 𝒰` satisfies
 `IsFamilyEssSup μ 𝒰` for every nonempty family of `μ`-a.e. measurable functions bounded above
 `μ`-a.e. by a `μ`-a.e. measurable function. -/
-theorem isFamilyEssSup_familyEssSup [SigmaFinite μ] {𝒰 : Set (Ω → ℝ)}
+theorem isFamilyEssSup_familyEssSup [SFinite μ] {𝒰 : Set (Ω → ℝ)}
     (h𝒰_ne : 𝒰.Nonempty) (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ)
     (hB : ∃ B : Ω → ℝ, AEMeasurable B μ ∧ ∀ U ∈ 𝒰, U ≤ᵐ[μ] B) :
     IsFamilyEssSup μ 𝒰 (familyEssSup μ 𝒰) := by
@@ -516,7 +782,7 @@ theorem isFamilyEssSup_familyEssSup [SigmaFinite μ] {𝒰 : Set (Ω → ℝ)}
     (aemeasurable_neg_image_real h𝒰_meas) (exists_lower_neg_image hB)
 
 /-- Upper-bound property: `U ≤ᵐ[μ] familyEssSup μ 𝒰` for every `U ∈ 𝒰`. -/
-theorem ae_le_familyEssSup [SigmaFinite μ] {𝒰 : Set (Ω → ℝ)}
+theorem ae_le_familyEssSup [SFinite μ] {𝒰 : Set (Ω → ℝ)}
     (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ)
     (hB : ∃ B : Ω → ℝ, AEMeasurable B μ ∧ ∀ U ∈ 𝒰, U ≤ᵐ[μ] B)
     {U : Ω → ℝ} (hU : U ∈ 𝒰) :
@@ -525,7 +791,7 @@ theorem ae_le_familyEssSup [SigmaFinite μ] {𝒰 : Set (Ω → ℝ)}
 
 /-- Least-upper-bound property: any `μ`-a.e. measurable `Z : Ω → ℝ` lying `μ`-a.e. above every
 `U ∈ 𝒰` satisfies `familyEssSup μ 𝒰 ≤ᵐ[μ] Z`. -/
-theorem familyEssSup_ae_le [SigmaFinite μ] {𝒰 : Set (Ω → ℝ)} (h𝒰_ne : 𝒰.Nonempty)
+theorem familyEssSup_ae_le [SFinite μ] {𝒰 : Set (Ω → ℝ)} (h𝒰_ne : 𝒰.Nonempty)
     (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ)
     (hB : ∃ B : Ω → ℝ, AEMeasurable B μ ∧ ∀ U ∈ 𝒰, U ≤ᵐ[μ] B)
     {Z : Ω → ℝ} (hZ : AEMeasurable Z μ) (hUZ : ∀ U ∈ 𝒰, U ≤ᵐ[μ] Z) :
@@ -533,7 +799,7 @@ theorem familyEssSup_ae_le [SigmaFinite μ] {𝒰 : Set (Ω → ℝ)} (h𝒰_ne 
   (isFamilyEssSup_familyEssSup h𝒰_ne h𝒰_meas hB).ae_le hZ hUZ
 
 /-- Singleton law for `MeasureTheory.familyEssSup`: `familyEssSup μ {U} =ᵐ[μ] U`. -/
-theorem familyEssSup_singleton [SigmaFinite μ] {U : Ω → ℝ} (hU : AEMeasurable U μ) :
+theorem familyEssSup_singleton [SFinite μ] {U : Ω → ℝ} (hU : AEMeasurable U μ) :
     familyEssSup μ {U} =ᵐ[μ] U := by
   have hB : ∃ B : Ω → ℝ, AEMeasurable B μ ∧ ∀ V ∈ ({U} : Set (Ω → ℝ)), V ≤ᵐ[μ] B :=
     ⟨U, hU, fun _ hV ↦ hV ▸ ae_of_all _ fun _ ↦ le_rfl⟩
@@ -543,7 +809,7 @@ theorem familyEssSup_singleton [SigmaFinite μ] {U : Ω → ℝ} (hU : AEMeasura
 
 /-- Monotonicity of `MeasureTheory.familyEssSup` with respect to family inclusion: if
 `𝒰₁ ⊆ 𝒰₂`, then `familyEssSup μ 𝒰₁ ≤ᵐ[μ] familyEssSup μ 𝒰₂`. -/
-theorem familyEssSup_mono [SigmaFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → ℝ)} (h𝒰₁_ne : 𝒰₁.Nonempty)
+theorem familyEssSup_mono [SFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → ℝ)} (h𝒰₁_ne : 𝒰₁.Nonempty)
     (h𝒰₂_meas : ∀ U ∈ 𝒰₂, AEMeasurable U μ)
     (hB : ∃ B : Ω → ℝ, AEMeasurable B μ ∧ ∀ U ∈ 𝒰₂, U ≤ᵐ[μ] B) (hsub : 𝒰₁ ⊆ 𝒰₂) :
     familyEssSup μ 𝒰₁ ≤ᵐ[μ] familyEssSup μ 𝒰₂ := by
@@ -555,7 +821,7 @@ theorem familyEssSup_mono [SigmaFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → ℝ)} 
 
 /-- Almost-everywhere congruence of `MeasureTheory.familyEssSup` for two families whose members
 match up to `μ`-a.e. equality. -/
-theorem familyEssSup_congr_ae [SigmaFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → ℝ)}
+theorem familyEssSup_congr_ae [SFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → ℝ)}
     (h𝒰₁_ne : 𝒰₁.Nonempty) (h𝒰₂_ne : 𝒰₂.Nonempty)
     (h𝒰₁_meas : ∀ U ∈ 𝒰₁, AEMeasurable U μ) (h𝒰₂_meas : ∀ V ∈ 𝒰₂, AEMeasurable V μ)
     (hB : ∃ B : Ω → ℝ, AEMeasurable B μ ∧ ∀ U ∈ 𝒰₁, U ≤ᵐ[μ] B)
@@ -588,7 +854,7 @@ private lemma real_neg_finset_inf' {ι : Type*} (s : Finset ι) (hs : s.Nonempty
 exists a sequence `u : ℕ → Ω → ℝ` in `𝒰` whose pointwise running maxima
 `r n ω = (Finset.range (n + 1)).sup' Finset.nonempty_range_add_one (fun j ↦ u j ω)` are
 nondecreasing in `n` everywhere and converge `μ`-almost everywhere to `familyEssSup μ 𝒰`. -/
-theorem exists_seq_runningMax_tendsto_ae_familyEssSup [SigmaFinite μ] {𝒰 : Set (Ω → ℝ)}
+theorem exists_seq_runningMax_tendsto_ae_familyEssSup [SFinite μ] {𝒰 : Set (Ω → ℝ)}
     (h𝒰_ne : 𝒰.Nonempty) (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ)
     (hB : ∃ B : Ω → ℝ, AEMeasurable B μ ∧ ∀ U ∈ 𝒰, U ≤ᵐ[μ] B) :
     ∃ u : ℕ → Ω → ℝ, (∀ n, u n ∈ 𝒰) ∧
@@ -621,7 +887,7 @@ theorem exists_seq_runningMax_tendsto_ae_familyEssSup [SigmaFinite μ] {𝒰 : S
 Föllmer–Schied, Appendix A.5): if `𝒰` is closed under pairwise pointwise maxima, then there
 exists a nondecreasing sequence `u : ℕ → Ω → ℝ` in `𝒰` converging `μ`-almost everywhere to
 `familyEssSup μ 𝒰`. -/
-theorem exists_monotone_seq_tendsto_ae_familyEssSup [SigmaFinite μ] {𝒰 : Set (Ω → ℝ)}
+theorem exists_monotone_seq_tendsto_ae_familyEssSup [SFinite μ] {𝒰 : Set (Ω → ℝ)}
     (h𝒰_ne : 𝒰.Nonempty) (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ)
     (hB : ∃ B : Ω → ℝ, AEMeasurable B μ ∧ ∀ U ∈ 𝒰, U ≤ᵐ[μ] B)
     (hmax : ∀ U ∈ 𝒰, ∀ V ∈ 𝒰, (fun ω ↦ max (U ω) (V ω)) ∈ 𝒰) :
@@ -660,9 +926,95 @@ section SubSigmaAlgebra
 
 variable {Ω : Type*} {m m₀ : MeasurableSpace Ω}
 
+/-- Upper-bound property for the extended-real sub-$\sigma$-algebra essential supremum
+`familyEssSupEReal (μ.trim hm) 𝒰` against `μ`. -/
+theorem ae_le_familyEssSupEReal_trim {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SFinite (μ.trim hm)]
+    {𝒰 : Set (Ω → EReal)} (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable[m] U (μ.trim hm))
+    {U : Ω → EReal} (hU : U ∈ 𝒰) :
+    U ≤ᵐ[μ] familyEssSupEReal (μ.trim hm) 𝒰 :=
+  ae_le_of_ae_le_trim (ae_le_familyEssSupEReal (μ := μ.trim hm) h𝒰_meas hU)
+
+/-- Least-upper-bound property for the extended-real sub-$\sigma$-algebra essential supremum
+`familyEssSupEReal (μ.trim hm) 𝒰` with respect to `μ`: any `m`-a.e. measurable `Z` satisfying
+`U ≤ᵐ[μ] Z` for all `U ∈ 𝒰` satisfies `familyEssSupEReal (μ.trim hm) 𝒰 ≤ᵐ[μ] Z`. -/
+theorem familyEssSupEReal_trim_ae_le {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SFinite (μ.trim hm)]
+    {𝒰 : Set (Ω → EReal)} (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable[m] U (μ.trim hm))
+    {Z : Ω → EReal} (hZ : AEMeasurable[m] Z (μ.trim hm)) (hUZ : ∀ U ∈ 𝒰, U ≤ᵐ[μ] Z) :
+    familyEssSupEReal (μ.trim hm) 𝒰 ≤ᵐ[μ] Z := by
+  have hUZ_trim : ∀ U ∈ 𝒰, U ≤ᵐ[μ.trim hm] Z := fun U hU ↦
+    ae_le_trim_of_aemeasurable_ereal hm (h𝒰_meas U hU) hZ (hUZ U hU)
+  exact ae_le_of_ae_le_trim
+    (familyEssSupEReal_ae_le_of_le_ae (μ := μ.trim hm) h𝒰_meas hUZ_trim)
+
+/-- Complete conditional sub-$\sigma$-algebra characterization of
+`familyEssSupEReal (μ.trim hm) 𝒰`: it is `Measurable[m]`, lies `μ`-a.e. above every `U ∈ 𝒰`, and
+is dominated `μ`-a.e. by every `m`-a.e. measurable upper bound `Z`. -/
+theorem isFamilyEssSupEReal_trim {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SFinite (μ.trim hm)]
+    {𝒰 : Set (Ω → EReal)} (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable[m] U (μ.trim hm)) :
+    Measurable[m] (familyEssSupEReal (μ.trim hm) 𝒰) ∧
+      (∀ U ∈ 𝒰, U ≤ᵐ[μ] familyEssSupEReal (μ.trim hm) 𝒰) ∧
+      ∀ Z : Ω → EReal, AEMeasurable[m] Z (μ.trim hm) → (∀ U ∈ 𝒰, U ≤ᵐ[μ] Z) →
+        familyEssSupEReal (μ.trim hm) 𝒰 ≤ᵐ[μ] Z :=
+  ⟨measurable_familyEssSupEReal (μ.trim hm) 𝒰,
+    fun _ hU ↦ ae_le_familyEssSupEReal_trim hm h𝒰_meas hU,
+    fun _ hZ hUZ ↦ familyEssSupEReal_trim_ae_le hm h𝒰_meas hZ hUZ⟩
+
+/-- Over a countable index sort, `familyEssSupEReal (μ.trim hm) (range X)` agrees `μ`-almost
+everywhere with the pointwise supremum `fun ω ↦ ⨆ i, X i ω`. -/
+theorem familyEssSupEReal_trim_range_ae_eq_iSup {μ : Measure[m₀] Ω} (hm : m ≤ m₀)
+    [SFinite (μ.trim hm)] {ι : Sort*} [Countable ι] {X : ι → Ω → EReal}
+    (hX : ∀ i, AEMeasurable[m] (X i) (μ.trim hm)) :
+    familyEssSupEReal (μ.trim hm) (range X) =ᵐ[μ] fun ω ↦ ⨆ i, X i ω :=
+  ae_eq_of_ae_eq_trim (familyEssSupEReal_range_ae_eq_iSup (μ := μ.trim hm) hX)
+
+/-- Subadditivity of `familyEssSupEReal (μ.trim hm) (range ·)` for `m`-a.e. measurable
+real-valued families. -/
+theorem familyEssSupEReal_trim_range_coe_add_le {μ : Measure[m₀] Ω} (hm : m ≤ m₀)
+    [SFinite (μ.trim hm)] {ι : Sort*} {f g : ι → Ω → ℝ}
+    (hf : ∀ i, AEMeasurable[m] (f i) (μ.trim hm))
+    (hg : ∀ i, AEMeasurable[m] (g i) (μ.trim hm)) :
+    familyEssSupEReal (μ.trim hm) (range fun i ω ↦ ((f i ω + g i ω : ℝ) : EReal)) ≤ᵐ[μ]
+      familyEssSupEReal (μ.trim hm) (range fun i ω ↦ (f i ω : EReal)) +
+        familyEssSupEReal (μ.trim hm) (range fun i ω ↦ (g i ω : EReal)) :=
+  ae_le_of_ae_le_trim
+    (familyEssSupEReal_range_coe_add_le (μ := μ.trim hm) hf hg)
+
+/-- Positive scalar homogeneity of `familyEssSupEReal (μ.trim hm) (range ·)` for `m`-a.e.
+measurable real-valued families (`0 < c`). -/
+theorem familyEssSupEReal_trim_range_coe_const_mul_of_pos {μ : Measure[m₀] Ω} (hm : m ≤ m₀)
+    [SFinite (μ.trim hm)] {ι : Sort*} {f : ι → Ω → ℝ} {c : ℝ} (hc : 0 < c)
+    (hf : ∀ i, AEMeasurable[m] (f i) (μ.trim hm)) :
+    familyEssSupEReal (μ.trim hm) (range fun i ω ↦ ((c * f i ω : ℝ) : EReal)) =ᵐ[μ]
+      fun ω ↦ (c : EReal) *
+        familyEssSupEReal (μ.trim hm) (range fun i ω ↦ (f i ω : EReal)) ω :=
+  ae_eq_of_ae_eq_trim
+    (familyEssSupEReal_range_coe_const_mul_of_pos (μ := μ.trim hm) hc hf)
+
+/-- Nonnegative scalar homogeneity of `familyEssSupEReal (μ.trim hm) (range ·)` over a nonempty
+index sort (`0 ≤ c`). -/
+theorem familyEssSupEReal_trim_range_coe_const_mul_of_nonneg {μ : Measure[m₀] Ω} (hm : m ≤ m₀)
+    [SFinite (μ.trim hm)] {ι : Sort*} [Nonempty ι] {f : ι → Ω → ℝ} {c : ℝ} (hc : 0 ≤ c)
+    (hf : ∀ i, AEMeasurable[m] (f i) (μ.trim hm)) :
+    familyEssSupEReal (μ.trim hm) (range fun i ω ↦ ((c * f i ω : ℝ) : EReal)) =ᵐ[μ]
+      fun ω ↦ (c : EReal) *
+        familyEssSupEReal (μ.trim hm) (range fun i ω ↦ (f i ω : EReal)) ω :=
+  ae_eq_of_ae_eq_trim
+    (familyEssSupEReal_range_coe_const_mul_of_nonneg (μ := μ.trim hm) hc hf)
+
+/-- Translation equivariance of `familyEssSupEReal (μ.trim hm) (range ·)` under adding an
+`m`-a.e. measurable real shift `h : Ω → ℝ`. -/
+theorem familyEssSupEReal_trim_range_coe_add_right {μ : Measure[m₀] Ω} (hm : m ≤ m₀)
+    [SFinite (μ.trim hm)] {ι : Sort*} {f : ι → Ω → ℝ} {h : Ω → ℝ}
+    (hf : ∀ i, AEMeasurable[m] (f i) (μ.trim hm)) (hh : AEMeasurable[m] h (μ.trim hm)) :
+    familyEssSupEReal (μ.trim hm) (range fun i ω ↦ ((f i ω + h ω : ℝ) : EReal)) =ᵐ[μ]
+      fun ω ↦ familyEssSupEReal (μ.trim hm) (range fun i ω ↦ (f i ω : EReal)) ω +
+        (h ω : EReal) :=
+  ae_eq_of_ae_eq_trim
+    (familyEssSupEReal_range_coe_add_right (μ := μ.trim hm) hf hh)
+
 /-- Upper-bound property for the sub-$\sigma$-algebra essential supremum
 `familyEssSup (μ.trim hm) 𝒰` against `μ`. -/
-theorem ae_le_familyEssSup_trim {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
+theorem ae_le_familyEssSup_trim {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SFinite (μ.trim hm)]
     {𝒰 : Set (Ω → ℝ)} (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable[m] U (μ.trim hm))
     (hB : ∃ B : Ω → ℝ, AEMeasurable[m] B (μ.trim hm) ∧ ∀ U ∈ 𝒰, U ≤ᵐ[μ] B)
     {U : Ω → ℝ} (hU : U ∈ 𝒰) :
@@ -676,7 +1028,7 @@ theorem ae_le_familyEssSup_trim {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [Sigma
 /-- Least-upper-bound property for the sub-$\sigma$-algebra essential supremum
 `familyEssSup (μ.trim hm) 𝒰` with respect to `μ`: any `m`-a.e. measurable `Z` satisfying
 `U ≤ᵐ[μ] Z` for all `U ∈ 𝒰` satisfies `familyEssSup (μ.trim hm) 𝒰 ≤ᵐ[μ] Z`. -/
-theorem familyEssSup_trim_ae_le {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
+theorem familyEssSup_trim_ae_le {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SFinite (μ.trim hm)]
     {𝒰 : Set (Ω → ℝ)} (h𝒰_ne : 𝒰.Nonempty)
     (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable[m] U (μ.trim hm))
     (hB : ∃ B : Ω → ℝ, AEMeasurable[m] B (μ.trim hm) ∧ ∀ U ∈ 𝒰, U ≤ᵐ[μ] B)
@@ -694,7 +1046,7 @@ theorem familyEssSup_trim_ae_le {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [Sigma
 /-- Complete conditional sub-$\sigma$-algebra characterization of
 `familyEssSup (μ.trim hm) 𝒰`: it is `Measurable[m]`, lies `μ`-a.e. above every `U ∈ 𝒰`, and
 is dominated `μ`-a.e. by every `m`-a.e. measurable upper bound `Z`. -/
-theorem isFamilyEssSup_trim {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
+theorem isFamilyEssSup_trim {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SFinite (μ.trim hm)]
     {𝒰 : Set (Ω → ℝ)} (h𝒰_ne : 𝒰.Nonempty)
     (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable[m] U (μ.trim hm))
     (hB : ∃ B : Ω → ℝ, AEMeasurable[m] B (μ.trim hm) ∧ ∀ U ∈ 𝒰, U ≤ᵐ[μ] B) :
@@ -709,7 +1061,7 @@ theorem isFamilyEssSup_trim {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SigmaFini
 /-- Upward-directed monotone sequence attainment for `familyEssSup (μ.trim hm) 𝒰` with
 convergence `μ`-almost everywhere. -/
 theorem exists_monotone_seq_tendsto_ae_familyEssSup_trim {μ : Measure[m₀] Ω} (hm : m ≤ m₀)
-    [SigmaFinite (μ.trim hm)] {𝒰 : Set (Ω → ℝ)} (h𝒰_ne : 𝒰.Nonempty)
+    [SFinite (μ.trim hm)] {𝒰 : Set (Ω → ℝ)} (h𝒰_ne : 𝒰.Nonempty)
     (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable[m] U (μ.trim hm))
     (hB : ∃ B : Ω → ℝ, AEMeasurable[m] B (μ.trim hm) ∧ ∀ U ∈ 𝒰, U ≤ᵐ[μ] B)
     (hmax : ∀ U ∈ 𝒰, ∀ V ∈ 𝒰, (fun ω ↦ max (U ω) (V ω)) ∈ 𝒰) :
@@ -724,12 +1076,12 @@ theorem exists_monotone_seq_tendsto_ae_familyEssSup_trim {μ : Measure[m₀] Ω}
   exact ⟨u, hu, hmono, ae_of_ae_trim hm htend⟩
 
 /-- **`m`-measurable upper envelope of an arbitrary family**: for any sub-$\sigma$-algebra
-`m ≤ m₀` with `[SigmaFinite (μ.trim hm)]` and any nonempty family `𝒰 : Set (Ω → ℝ)` (without
+`m ≤ m₀` with `[SFinite (μ.trim hm)]` and any nonempty family `𝒰 : Set (Ω → ℝ)` (without
 requiring `𝒰` to be `m`-measurable) admitting an `m`-measurable upper bound `U ≤ᵐ[μ] B` for all
 `U ∈ 𝒰`, there exists an `m`-measurable function `Y` satisfying `U ≤ᵐ[μ] Y` for all `U ∈ 𝒰` and
 `Y ≤ᵐ[μ] Z` for every `m`-a.e. measurable `Z` with `∀ U ∈ 𝒰, U ≤ᵐ[μ] Z`. -/
 theorem exists_measurable_family_upperEnvelope {μ : Measure[m₀] Ω} (hm : m ≤ m₀)
-    [SigmaFinite (μ.trim hm)] {𝒰 : Set (Ω → ℝ)} (h𝒰_ne : 𝒰.Nonempty)
+    [SFinite (μ.trim hm)] {𝒰 : Set (Ω → ℝ)} (h𝒰_ne : 𝒰.Nonempty)
     (hB : ∃ B : Ω → ℝ, Measurable[m] B ∧ ∀ U ∈ 𝒰, U ≤ᵐ[μ] B) :
     ∃ Y : Ω → ℝ, Measurable[m] Y ∧ (∀ U ∈ 𝒰, U ≤ᵐ[μ] Y) ∧
       ∀ Z : Ω → ℝ, AEMeasurable[m] Z (μ.trim hm) → (∀ U ∈ 𝒰, U ≤ᵐ[μ] Z) → Y ≤ᵐ[μ] Z := by
@@ -753,11 +1105,11 @@ theorem exists_measurable_family_upperEnvelope {μ : Measure[m₀] Ω} (hm : m �
     exact neg_le.mp hω
 
 /-- **Singleton `m`-measurable upper envelope**: for any sub-$\sigma$-algebra `m ≤ m₀` with
-`[SigmaFinite (μ.trim hm)]` and any function `U : Ω → ℝ` bounded above `μ`-almost everywhere by
+`[SFinite (μ.trim hm)]` and any function `U : Ω → ℝ` bounded above `μ`-almost everywhere by
 an `m`-measurable function `B`, there exists an `m`-measurable function `Y : Ω → ℝ` satisfying
 `U ≤ᵐ[μ] Y` and `Y ≤ᵐ[μ] Z` for every `m`-measurable `Z` with `U ≤ᵐ[μ] Z`. -/
 theorem exists_measurable_upperEnvelope {μ : Measure[m₀] Ω} (hm : m ≤ m₀)
-    [SigmaFinite (μ.trim hm)] (U : Ω → ℝ)
+    [SFinite (μ.trim hm)] (U : Ω → ℝ)
     (hB : ∃ B : Ω → ℝ, Measurable[m] B ∧ U ≤ᵐ[μ] B) :
     ∃ Y : Ω → ℝ, Measurable[m] Y ∧ U ≤ᵐ[μ] Y ∧
       ∀ Z : Ω → ℝ, Measurable[m] Z → U ≤ᵐ[μ] Z → Y ≤ᵐ[μ] Z := by
@@ -774,6 +1126,7 @@ end SubSigmaAlgebra
 section Witnesses
 
 /-- Point-spike indicator modification equal to `0` away from `t` and `1` at `t`. -/
+@[expose]
 noncomputable def pointSpikeFn (t x : ℝ) : ℝ := if x = t then 1 else 0
 
 /-- Evaluation lemma for `MeasureTheory.pointSpikeFn`. -/
@@ -782,6 +1135,7 @@ theorem pointSpikeFn_apply (t x : ℝ) : pointSpikeFn t x = if x = t then 1 else
   rfl
 
 /-- The uncountable family of all single-point spikes `{pointSpikeFn t | t : ℝ}`. -/
+@[expose]
 noncomputable def pointSpikeFamily : Set (ℝ → ℝ) := range pointSpikeFn
 
 /-- Definitional unfolding of `MeasureTheory.pointSpikeFamily`. -/

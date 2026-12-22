@@ -60,6 +60,12 @@ $[-1, 1]$ on top of `BarycentricFormulaWeights`:
 - `NumericalAnalysis.BarycentricChebyshev.chebyshevInterp_algebraic_rate` and
   `NumericalAnalysis.BarycentricChebyshev.chebyshevInterp_geometric_rate`: algebraic and
   geometric interpolation convergence rates on $[-1, 1]$.
+
+## References
+
+* Patrice Koehl, Stephan Tillmann, *An Edge-Based Formulation for the Exact Computation of
+  High-Order Zernike Moments of 2D Shapes and Images*, arXiv:2607.11158 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -148,7 +154,7 @@ private lemma lebesgueConstant_eq_lagrange {n : ℕ} (x : Fin (n + 1) → ℝ) :
       (le_csSup hbdd ⟨0, by norm_num, rfl⟩))).mpr fun t ↦ ?_
     rw [Real.norm_eq_abs, Lagrange.lebesgueFunction_apply,
       abs_of_nonneg (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)]
-    exact le_csSup hbdd ⟨t.1, t.2, rfl⟩
+    exact le_csSup hbdd ⟨t.val, t.property, rfl⟩
 
 /-- `lebesgueConstant` is nonnegative. -/
 theorem lebesgueConstant_nonneg {n : ℕ} (x : Fin (n + 1) → ℝ) :
@@ -192,7 +198,7 @@ theorem lagrangeInterpC_apply {n : ℕ} (x : Fin (n + 1) → ℝ)
     (hx_mem : ∀ j, x j ∈ Set.Icc (-1 : ℝ) 1) (f : C(Set.Icc (-1 : ℝ) 1, ℝ))
     (t : Set.Icc (-1 : ℝ) 1) :
     lagrangeInterpC x hx_mem f t =
-      (Lagrange.interpolate Finset.univ x fun j ↦ f ⟨x j, hx_mem j⟩).eval t.1 := by
+      (Lagrange.interpolate Finset.univ x fun j ↦ f ⟨x j, hx_mem j⟩).eval t.val := by
   rfl
 
 /-- Best uniform polynomial approximation error
@@ -269,7 +275,8 @@ private lemma sum_endpointWeight_cos_int {n : ℕ} (hn : 1 ≤ n) (m : ℤ) :
   have hsplit : ∀ f : Fin (n + 1) → ℝ,
       ∑ j : Fin (n + 1), chebyshevEndpointWeight n j * f j =
         (1 / 2 : ℝ) * f 0 + (1 / 2 : ℝ) * f (Fin.last n) +
-          ∑ j ∈ (Finset.Ioo 0 n).attach, f ⟨j.1, by have := Finset.mem_Ioo.mp j.2; omega⟩ := by
+          ∑ j ∈ (Finset.Ioo 0 n).attach,
+            f ⟨j.val, by have := Finset.mem_Ioo.mp j.property; omega⟩ := by
     intro f
     have hsum_dite :
         ∑ j : Fin (n + 1), chebyshevEndpointWeight n j * f j =
@@ -292,13 +299,14 @@ private lemma sum_endpointWeight_cos_int {n : ℕ} (hn : 1 ≤ n) (m : ℤ) :
       simp [chebyshevEndpointWeight_def, Fin.last]
     have hmid : ∑ j ∈ Finset.Ioo 0 n,
         (if h : j < n + 1 then chebyshevEndpointWeight n ⟨j, h⟩ * f ⟨j, h⟩ else 0) =
-        ∑ j ∈ (Finset.Ioo 0 n).attach, f ⟨j.1, by have := Finset.mem_Ioo.mp j.2; omega⟩ := by
+        ∑ j ∈ (Finset.Ioo 0 n).attach,
+          f ⟨j.val, by have := Finset.mem_Ioo.mp j.property; omega⟩ := by
       rw [← Finset.sum_attach (Finset.Ioo 0 n)]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hj := Finset.mem_Ioo.mp j.2
-      have hlt : j.1 < n + 1 := by omega
-      have hne0 : j.1 ≠ 0 := by omega
-      have hnen : j.1 ≠ n := by omega
+      have hj := Finset.mem_Ioo.mp j.property
+      have hlt : j.val < n + 1 := by omega
+      have hne0 : j.val ≠ 0 := by omega
+      have hnen : j.val ≠ n := by omega
       simp [hlt, chebyshevEndpointWeight_def, hne0, hnen]
     rw [h0, hlast, hmid]; ring
   by_cases hdvd : (2 * (n : ℤ)) ∣ m
@@ -340,7 +348,7 @@ private lemma sum_endpointWeight_cos_int {n : ℕ} (hn : 1 ≤ n) (m : ℤ) :
       have hm_int : m = 2 * (n : ℤ) * k := by exact_mod_cast hm_eq
       exact hdvd ⟨k, hm_int⟩
     have hz_pow : z ^ (2 * n) = 1 := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have harg : ((2 * n : ℕ) : ℂ) * (Complex.I * Complex.ofReal ((m : ℝ) * Real.pi / (n : ℝ))) =
           (m : ℂ) * (2 * Real.pi * Complex.I) := by
         have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
@@ -358,7 +366,7 @@ private lemma sum_endpointWeight_cos_int {n : ℕ} (hn : 1 ≤ n) (m : ℤ) :
       simp only [Complex.zero_re, Complex.re_sum] at h0
       rw [← h0]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have harg : (k : ℂ) * (Complex.I * Complex.ofReal ((m : ℝ) * Real.pi / (n : ℝ))) =
           Complex.ofReal ((m : ℝ) * (k : ℝ) * Real.pi / (n : ℝ)) * Complex.I := by
         push_cast; ring
@@ -398,7 +406,7 @@ private lemma sum_endpointWeight_cos_int {n : ℕ} (hn : 1 ≤ n) (m : ℤ) :
           rw [← Real.cos_neg ((m : ℝ) * (k : ℝ) * Real.pi / (n : ℝ)),
             ← Real.cos_add_int_mul_two_pi _ m, harg]
       have hattach :
-          ∑ j ∈ (Finset.Ioo 0 n).attach, Real.cos ((m : ℝ) * (j.1 : ℝ) * Real.pi / (n : ℝ)) =
+          ∑ j ∈ (Finset.Ioo 0 n).attach, Real.cos ((m : ℝ) * (j.val : ℝ) * Real.pi / (n : ℝ)) =
           ∑ j ∈ Finset.Ioo 0 n, Real.cos ((m : ℝ) * (j : ℝ) * Real.pi / (n : ℝ)) :=
         Finset.sum_attach (Finset.Ioo 0 n) fun j ↦ Real.cos ((m : ℝ) * (j : ℝ) * Real.pi / (n : ℝ))
       rw [hsym, hattach]; simp only [Fin.val_zero, Fin.val_last]; ring
@@ -1080,12 +1088,12 @@ theorem chebyshevInterp_algebraic_rate {ν : ℕ} (hν : 1 ≤ ν) :
       eVariationOn (iteratedDerivWithin ν f (Set.Icc (-1) 1)) (Set.Icc (-1) 1) ≤
         ENNReal.ofReal V →
       ∀ n : ℕ, ν < n →
-        ‖(⟨fun x ↦ f x.1,
-            hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ :
+        ‖(⟨fun x ↦ f x.val,
+            hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ :
               C(Set.Icc (-1 : ℝ) 1, ℝ)) -
           lagrangeInterpC (chebyshevNodeSecond n) (chebyshevNodeSecond_mem_Icc n)
-            ⟨fun x ↦ f x.1,
-              hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩‖ ≤
+            ⟨fun x ↦ f x.val,
+              hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩‖ ≤
           C * V / (n : ℝ) ^ ν := by
   obtain ⟨C, hCpos, hbound⟩ :=
     Polynomial.Chebyshev.exists_norm_sub_clenshawCurtisProjector_le_of_boundedVariation hν
@@ -1095,9 +1103,11 @@ theorem chebyshevInterp_algebraic_rate {ν : ℕ} (hν : 1 ≤ ν) :
     rw [chebyshevNodeSecond_def, Polynomial.Chebyshev.clenshawCurtisNode_eq_cos]
   have hproj :
       lagrangeInterpC (chebyshevNodeSecond n) (chebyshevNodeSecond_mem_Icc n)
-        ⟨fun x ↦ f x.1, hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ =
+        ⟨fun x ↦ f x.val,
+          hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ =
       Polynomial.Chebyshev.clenshawCurtisProjector n
-        ⟨fun x ↦ f x.1, hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ := by
+        ⟨fun x ↦ f x.val,
+          hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ := by
     rw [lagrangeInterpC_def, Polynomial.Chebyshev.clenshawCurtisProjector_def,
       Lagrange.nodalProjector_def]
     simp only [hnodes]
@@ -1112,10 +1122,10 @@ theorem chebyshevInterp_geometric_rate {f : ℝ → ℝ}
     (hf : ContinuousOn f (Set.Icc (-1) 1)) {M ρ : ℝ} (_hM : 0 ≤ M) (hρ : 1 < ρ)
     (hdecay : ∀ k : ℕ, 1 ≤ k → |chebyshevCoeff f k| ≤ M * ρ ^ (-(k : ℤ)))
     {n : ℕ} (hn : 1 ≤ n) :
-    ‖(⟨fun x ↦ f x.1, hf.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ :
+    ‖(⟨fun x ↦ f x.val, hf.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ :
         C(Set.Icc (-1 : ℝ) 1, ℝ)) -
       lagrangeInterpC (chebyshevNodeSecond n) (chebyshevNodeSecond_mem_Icc n)
-        ⟨fun x ↦ f x.1, hf.comp_continuous continuous_subtype_val fun x ↦ x.2⟩‖ ≤
+        ⟨fun x ↦ f x.val, hf.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩‖ ≤
       2 * M * ρ ^ (-(n : ℤ)) / (ρ - 1) := by
   have hρ_pos : 0 < ρ := by linarith
   have hinv_lt : ρ⁻¹ < 1 := inv_lt_one_of_one_lt₀ hρ
@@ -1136,9 +1146,9 @@ theorem chebyshevInterp_geometric_rate {f : ℝ → ℝ}
     rw [chebyshevNodeSecond_def, Polynomial.Chebyshev.clenshawCurtisNode_eq_cos]
   have hproj :
       lagrangeInterpC (chebyshevNodeSecond n) (chebyshevNodeSecond_mem_Icc n)
-        ⟨fun x ↦ f x.1, hf.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ =
+        ⟨fun x ↦ f x.val, hf.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ =
       Polynomial.Chebyshev.clenshawCurtisProjector n
-        ⟨fun x ↦ f x.1, hf.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ := by
+        ⟨fun x ↦ f x.val, hf.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ := by
     rw [lagrangeInterpC_def, Polynomial.Chebyshev.clenshawCurtisProjector_def,
       Lagrange.nodalProjector_def]
     simp only [hnodes]

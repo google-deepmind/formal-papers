@@ -35,7 +35,7 @@ open scoped ENNReal NNReal Topology
 private lemma martingale_of_nonpos_ae_zero {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω}
     [IsFiniteMeasure P] {ℱ : Filtration ℝ m} {X : ℝ → Ω → ℝ} (hadap : StronglyAdapted ℱ X)
     (hzero : ∀ r ≤ 0, X r =ᵐ[P] 0) (hstep : ∀ ⦃s t : ℝ⦄, 0 ≤ s → s ≤ t → P[X t | ℱ s] =ᵐ[P] X s) :
-    Martingale X ℱ P := ⟨hadap, fun s t hst ↦ by
+    Martingale X ℱ P := ⟨hadap, fun {s t} hst ↦ by
   rcases le_or_gt t 0 with ht | ht
   · exact (condExp_congr_ae (hzero t ht)).trans
       ((EventuallyEq.of_eq condExp_zero).trans (hzero s (hst.trans ht)).symm)
@@ -138,7 +138,7 @@ theorem add_one_le_epochCount_iff {τ : ℕ → ℝ} (hτ : IsOrderlyJumpSeq τ)
   rw [epochCount_apply]
   refine ⟨fun hle ↦ ?_, fun h ↦ le_csSup (hτ.bddAbove_succ_set t) ⟨n, h, rfl⟩⟩
   have hne : {k : ℕ | ∃ m : ℕ, τ m ≤ t ∧ k = m + 1}.Nonempty := by
-    by_contra he; rw [Set.not_nonempty_iff_eq_empty.mp he, csSup_empty, Nat.bot_eq_zero] at hle
+    by_contra he; rw [Set.not_nonempty_iff_eq_empty.mp he, sSup_empty, Nat.bot_eq_zero] at hle
     omega
   obtain ⟨m, hm_le, _⟩ := Nat.sSup_mem hne (hτ.bddAbove_succ_set t)
   exact (hτ.strictMono.monotone (by omega : n ≤ m)).trans hm_le
@@ -489,7 +489,7 @@ theorem exists_isStochasticIntensity : ∃ (ℱ : Filtration ℝ Real.measurable
       ext t ω; rw [compensatedCount_apply, hΛ]; simp [N]]
     have hid : StronglyMeasurable[Real.measurableSpace] (id : ℝ → ℝ) :=
       measurable_id.stronglyMeasurable
-    exact ⟨fun _ ↦ hid, fun s _ _ ↦ EventuallyEq.of_eq
+    exact ⟨fun _ ↦ hid, fun {s _} _ ↦ EventuallyEq.of_eq
       (condExp_of_stronglyMeasurable (ℱ.le s) hid (integrable_dirac (by simp)))⟩
 
 /-- Negative witness on `ℝ`: adapted integrable `N` and non-negative `r` failing

@@ -49,6 +49,11 @@ functions, and Fubini layer-cake integration:
 * `Pretentious.boundedVariationOn_indicator_of_ordConnected`
 * `Pretentious.eVariationOn_mul_indicator_of_ordConnected_le`
 * `Pretentious.boundedVariationOn_mul_indicator_of_ordConnected`
+
+## References
+
+* Alexander P. Mangerel, *On a conjecture of Goldmakher*, arXiv:2605.29111 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

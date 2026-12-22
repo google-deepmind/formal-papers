@@ -47,6 +47,11 @@ sphere and ball cardinalities for regular trees on canonical `SimpleGraph` carri
   `SimpleGraph.IsTree.innerBoundary_metricBall_eq_metricSphere`,
   `SimpleGraph.IsTree.ncard_metricSphere_of_isRegularOfDegree`,
   `SimpleGraph.IsTree.ncard_metricBall_of_isRegularOfDegree`.
+
+## References
+
+* Marc Troyanov, *The Isoperimetric Problem in Regular Trees*, arXiv:2604.18769 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,7 +142,7 @@ theorem mem_innerBoundary_iff_induce_degree_lt (G : SimpleGraph V) [G.LocallyFin
     x ∈ G.innerBoundary A ↔ (G.induce A).degree ⟨x, hx⟩ < G.degree x := by
   classical
   have hinj : Function.Injective (fun u : (G.induce A).neighborSet ⟨x, hx⟩ ↦
-      (⟨u.1.1, u.2⟩ : G.neighborSet x)) :=
+      (⟨u.val.val, u.property⟩ : G.neighborSet x)) :=
     fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : G.neighborSet x ↦ (z : V)) h))
   rw [mem_innerBoundary_iff]
   constructor
@@ -145,14 +150,14 @@ theorem mem_innerBoundary_iff_induce_degree_lt (G : SimpleGraph V) [G.LocallyFin
     rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
     refine Fintype.card_lt_of_injective_of_notMem _ hinj (b := ⟨y, hxy⟩) ?_
     rintro ⟨u, hu⟩
-    have hu' : u.1.1 = y := congrArg (fun z : G.neighborSet x ↦ (z : V)) hu
-    exact hyA (hu' ▸ u.1.2)
+    have hu' : u.val.val = y := congrArg (fun z : G.neighborSet x ↦ (z : V)) hu
+    exact hyA (hu' ▸ u.val.property)
   · intro hlt
     refine ⟨hx, ?_⟩
     by_contra hno
     push Not at hno
     have hsurj : Function.Surjective (fun u : (G.induce A).neighborSet ⟨x, hx⟩ ↦
-        (⟨u.1.1, u.2⟩ : G.neighborSet x)) := by
+        (⟨u.val.val, u.property⟩ : G.neighborSet x)) := by
       rintro ⟨y, hxy⟩
       have hyA : y ∈ A := by
         by_contra hyAc
@@ -173,13 +178,13 @@ variable {V W : Type*}
 
 private theorem induce_walk_to_ambient {T : SimpleGraph V} {D : Set V} {u v : D}
     (p : (T.induce D).Walk u v) :
-    ∃ q : T.Walk u.1 v.1, q.length = p.length ∧ (p.IsPath → q.IsPath) ∧
+    ∃ q : T.Walk u.val v.val, q.length = p.length ∧ (p.IsPath → q.IsPath) ∧
       ∀ w ∈ q.support, w ∈ D := by
   let f : T.induce D ↪g T := Embedding.induce D
   have hmem : ∀ w ∈ (p.map f.toHom).support, w ∈ D := fun w hw ↦ by
     rw [Walk.support_map, List.mem_map] at hw
     rcases hw with ⟨a, _, rfl⟩
-    exact a.2
+    exact a.property
   exact ⟨p.map f.toHom, p.length_map f.toHom, fun hp ↦ hp.map f.injective, hmem⟩
 
 /-- In a tree `T`, every vertex in the outer boundary of a connected subset `D` has a unique
@@ -200,7 +205,7 @@ theorem IsTree.outerBoundary_existsUnique_adj {T : SimpleGraph V} (hT : T.IsTree
     exact ⟨hq_path hp, fun hmem ↦ hxD (hq_supp x hmem)⟩
   have heq : (⟨_, hpath1⟩ : T.Path x z) = ⟨_, hpath2⟩ :=
     (hT.isAcyclic.subsingleton_path x z).elim _ _
-  have hlen_eq := congrArg (fun r : T.Path x z ↦ r.1.length) heq
+  have hlen_eq := congrArg (fun r : T.Path x z ↦ r.val.length) heq
   simp only [Walk.length_cons, Walk.length_nil] at hlen_eq
   have hq0 : q.length = 0 := by omega
   exact (Walk.eq_of_length_eq_zero hq0).symm
@@ -226,7 +231,7 @@ theorem IsTree.isIndepSet_outerBoundary {T : SimpleGraph V} (hT : T.IsTree) {D :
       exact ⟨hne, fun h ↦ hxD (h ▸ hvD)⟩
   have heq : (⟨_, hpath1⟩ : T.Path x v) = ⟨_, hpath2⟩ :=
     (hT.isAcyclic.subsingleton_path x v).elim _ _
-  have hget := congrArg (fun r : T.Path x v ↦ r.1.getVert 1) heq
+  have hget := congrArg (fun r : T.Path x v ↦ r.val.getVert 1) heq
   have hu_eq_y : u = y := by simpa using hget
   exact hyD (hu_eq_y ▸ huD)
 
@@ -237,11 +242,11 @@ noncomputable def IsTree.edgeBoundarySetEquivOuterBoundary {T : SimpleGraph V} (
     T.edgeBoundarySet D ≃ T.outerBoundary D :=
   (Equiv.ofBijective
     (fun y : T.outerBoundary D ↦
-      let huniq := hT.outerBoundary_existsUnique_adj hconn y.2
+      let huniq := hT.outerBoundary_existsUnique_adj hconn y.property
       let u : V := Classical.choose huniq.exists
-      let hu : u ∈ D ∧ T.Adj y.1 u := Classical.choose_spec huniq.exists
-      ⟨s(u, y.1), (mem_edgeBoundarySet_mk T D u y.1).mpr
-        ⟨hu.2.symm, Or.inl ⟨hu.1, y.2.1⟩⟩⟩)
+      let hu : u ∈ D ∧ T.Adj y.val u := Classical.choose_spec huniq.exists
+      ⟨s(u, y.val), (mem_edgeBoundarySet_mk T D u y.val).mpr
+        ⟨hu.2.symm, Or.inl ⟨hu.1, y.property.1⟩⟩⟩)
     ⟨by
       intro y₁ y₂ heq
       have hs := congrArg Subtype.val heq
@@ -249,13 +254,13 @@ noncomputable def IsTree.edgeBoundarySetEquivOuterBoundary {T : SimpleGraph V} (
       rcases Sym2.eq_iff.mp hs with ⟨_, hy⟩ | ⟨h1, _⟩
       · exact Subtype.ext hy
       · exfalso
-        have huniq₁ := hT.outerBoundary_existsUnique_adj hconn y₁.2
-        exact y₂.2.1 (h1 ▸ (Classical.choose_spec huniq₁.exists).1),
+        have huniq₁ := hT.outerBoundary_existsUnique_adj hconn y₁.property
+        exact y₂.property.1 (h1 ▸ (Classical.choose_spec huniq₁.exists).1),
     by
       intro e
-      obtain ⟨⟨a, b⟩, hab⟩ := Quot.exists_rep e.1
-      have hab' : s(a, b) = e.1 := hab
-      have he := (mem_edgeBoundarySet_mk T D a b).mp (hab' ▸ e.2)
+      obtain ⟨⟨a, b⟩, hab⟩ := Quot.exists_rep e.val
+      have hab' : s(a, b) = e.val := hab
+      have he := (mem_edgeBoundarySet_mk T D a b).mp (hab' ▸ e.property)
       rcases he with ⟨hadj, ⟨ha, hb⟩ | ⟨hb, ha⟩⟩
       · refine ⟨⟨b, hb, a, ha, hadj⟩, Subtype.ext ?_⟩
         dsimp only
@@ -309,8 +314,8 @@ theorem IsTree.isLeaf_induce_iff_connected_sdiff {T : SimpleGraph V} (hT : T.IsT
     (by rwa [Nat.card_coe_set_eq])
   let e : (T.induce D).induce ({⟨x, hx⟩}ᶜ : Set D) ≃g T.induce (D \ {x}) :=
     { toEquiv :=
-        { toFun := fun u ↦ ⟨u.1.1, u.1.2, fun h ↦ u.2 (Subtype.ext h)⟩
-          invFun := fun u ↦ ⟨⟨u.1, u.2.1⟩, fun h ↦ u.2.2 (congrArg Subtype.val h)⟩
+        { toFun := fun u ↦ ⟨u.val.val, u.val.property, fun h ↦ u.property (Subtype.ext h)⟩
+          invFun := fun u ↦ ⟨⟨u.val, u.property.1⟩, fun h ↦ u.property.2 (congrArg Subtype.val h)⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       map_rel_iff' := Iff.rfl }
@@ -335,17 +340,18 @@ theorem IsTree.isLeaf_induce_iff_connected_sdiff {T : SimpleGraph V} (hT : T.IsT
         (by rw [card_neighborFinset_eq_degree]; omega :
           1 < ((T.induce D).neighborFinset ⟨x, hx⟩).card)
       rw [mem_neighborFinset] at hu hv
-      have hu' : u.1 ∈ D \ {x} := ⟨u.2, fun h ↦ (T.ne_of_adj hu) h.symm⟩
-      have hv' : v.1 ∈ D \ {x} := ⟨v.2, fun h ↦ (T.ne_of_adj hv) h.symm⟩
-      obtain ⟨p, hp⟩ := (hcomp ⟨u.1, hu'⟩ ⟨v.1, hv'⟩).exists_isPath
+      have hu' : u.val ∈ D \ {x} := ⟨u.property, fun h ↦ (T.ne_of_adj hu) h.symm⟩
+      have hv' : v.val ∈ D \ {x} := ⟨v.property, fun h ↦ (T.ne_of_adj hv) h.symm⟩
+      obtain ⟨p, hp⟩ := (hcomp ⟨u.val, hu'⟩ ⟨v.val, hv'⟩).exists_isPath
       let emb : T.induce (D \ {x}) ↪g T.induce D :=
-        ⟨⟨fun a ↦ ⟨a.1, a.2.1⟩, fun _ _ h ↦ Subtype.ext (congrArg (fun z : D ↦ z.1) h)⟩, Iff.rfl⟩
+        ⟨⟨fun a ↦ ⟨a.val, a.property.1⟩, fun _ _ h ↦ Subtype.ext (congrArg
+            (fun z : D ↦ z.val) h)⟩, Iff.rfl⟩
       let q : (T.induce D).Walk u v := p.map emb.toHom
       have hq_path : q.IsPath := hp.map emb.injective
       have hx_nmem : (⟨x, hx⟩ : D) ∉ q.support := by
         rw [Walk.support_map, List.mem_map]
         rintro ⟨a, _, ha⟩
-        exact a.2.2 (congrArg Subtype.val ha)
+        exact a.property.2 (congrArg Subtype.val ha)
       have hpath1 : (Walk.cons hu q : (T.induce D).Walk ⟨x, hx⟩ v).IsPath :=
         (Walk.cons_isPath_iff hu q).mpr ⟨hq_path, hx_nmem⟩
       have hpath2 : (Walk.cons hv (Walk.nil) : (T.induce D).Walk ⟨x, hx⟩ v).IsPath := by
@@ -354,7 +360,7 @@ theorem IsTree.isLeaf_induce_iff_connected_sdiff {T : SimpleGraph V} (hT : T.IsT
         exact (T.induce D).ne_of_adj hv
       have heq : (⟨_, hpath1⟩ : (T.induce D).Path ⟨x, hx⟩ v) = ⟨_, hpath2⟩ :=
         (htreeD.isAcyclic.subsingleton_path ⟨x, hx⟩ v).elim _ _
-      have hlen := congrArg (fun r : (T.induce D).Path ⟨x, hx⟩ v ↦ r.1.length) heq
+      have hlen := congrArg (fun r : (T.induce D).Path ⟨x, hx⟩ v ↦ r.val.length) heq
       simp only [Walk.length_cons, Walk.length_nil] at hlen
       have hq0 : q.length = 0 := by omega
       exact huv (Walk.eq_of_length_eq_zero hq0)
@@ -405,25 +411,26 @@ private theorem exists_embedding_aux :
         omega
       have hG'_deg : ∀ w' : W', G'.degree w' ≤ d := fun w' ↦ by
         have hinj : Function.Injective (fun u : G'.neighborSet w' ↦
-            (⟨u.1.1, u.2⟩ : G.neighborSet w'.1)) :=
-          fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : G.neighborSet w'.1 ↦ (z : W)) h))
-        have hle : G'.degree w' ≤ G.degree w'.1 := by
+            (⟨u.val.val, u.property⟩ : G.neighborSet w'.val)) :=
+          fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : G.neighborSet w'.val ↦
+              (z : W)) h))
+        have hle : G'.degree w' ≤ G.degree w'.val := by
           rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
           exact Fintype.card_le_of_injective _ hinj
-        exact hle.trans (hdeg w'.1)
+        exact hle.trans (hdeg w'.val)
       have hw₀' : w₀ ∈ ({ℓ}ᶜ : Set W) := hℓw₀.symm
       obtain ⟨φ', hφ'_base⟩ :=
         exists_embedding_aux (n + 1) hG'_tree hG'_deg hT hreg hcard' ⟨w₀, hw₀'⟩ v₀
       let p' : W' := ⟨p, hp_ne⟩
       have hp_deg_lt : G'.degree p' < d := by
         have hinj : Function.Injective (fun u : G'.neighborSet p' ↦
-            (⟨u.1.1, u.2⟩ : G.neighborSet p)) :=
+            (⟨u.val.val, u.property⟩ : G.neighborSet p)) :=
           fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : G.neighborSet p ↦ (z : W)) h))
         have hlt : G'.degree p' < G.degree p := by
           rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
           refine Fintype.card_lt_of_injective_of_notMem _ hinj (b := ⟨ℓ, hℓp.symm⟩) ?_
           rintro ⟨u, hu⟩
-          exact u.1.2 (congrArg (fun z : G.neighborSet p ↦ (z : W)) hu)
+          exact u.val.property (congrArg (fun z : G.neighborSet p ↦ (z : W)) hu)
         exact lt_of_lt_of_le hlt (hdeg p)
       let vp : V := φ' p'
       let used : Finset V := (T.neighborFinset vp).filter (fun z ↦ z ∈ Set.range φ')
@@ -555,15 +562,15 @@ theorem IsTree.ncard_outerBoundary_eq_sum_sub_degree {T : SimpleGraph V} [T.Loca
   classical
   have hD : D.Finite := Set.toFinite D
   have hfinOut : (T.outerBoundary D).Finite := T.finite_outerBoundary_of_finite hD
-  let fib : D → Finset V := fun x ↦ (T.neighborFinset x.1).filter (· ∉ D)
+  let fib : D → Finset V := fun x ↦ (T.neighborFinset x.val).filter (· ∉ D)
   have hdisj : ((Finset.univ : Finset D) : Set D).PairwiseDisjoint fib := by
     intro x₁ _ x₂ _ hne
     rw [Function.onFun, Finset.disjoint_left]
     intro y hy₁ hy₂
     simp only [fib, Finset.mem_filter, mem_neighborFinset] at hy₁ hy₂
-    have hy_out : y ∈ T.outerBoundary D := ⟨hy₁.2, x₁.1, x₁.2, hy₁.1⟩
+    have hy_out : y ∈ T.outerBoundary D := ⟨hy₁.2, x₁.val, x₁.property, hy₁.1⟩
     have huniq := hT.outerBoundary_existsUnique_adj hconn hy_out
-    exact hne (Subtype.ext (huniq.unique ⟨x₁.2, hy₁.1.symm⟩ ⟨x₂.2, hy₂.1.symm⟩))
+    exact hne (Subtype.ext (huniq.unique ⟨x₁.property, hy₁.1.symm⟩ ⟨x₂.property, hy₂.1.symm⟩))
   have hbi : hfinOut.toFinset = Finset.univ.biUnion fib := by
     ext y
     simp only [Set.Finite.mem_toFinset, mem_outerBoundary_iff, Finset.mem_biUnion,
@@ -574,21 +581,21 @@ theorem IsTree.ncard_outerBoundary_eq_sum_sub_degree {T : SimpleGraph V} [T.Loca
     · rintro ⟨x, hxD, hxy, hyD⟩
       exact ⟨hyD, x, hxD, hxy⟩
   have hcard_fib : ∀ x : D, (fib x).card = d - (T.induce D).degree x := fun x ↦ by
-    let g : ((T.neighborFinset x.1).filter (· ∈ D)) ≃ (T.induce D).neighborSet x :=
+    let g : ((T.neighborFinset x.val).filter (· ∈ D)) ≃ (T.induce D).neighborSet x :=
       { toFun := fun ⟨y, hy⟩ ↦
           ⟨⟨y, (Finset.mem_filter.mp hy).2⟩,
-            (mem_neighborFinset T x.1 y).mp (Finset.mem_filter.mp hy).1⟩
+            (mem_neighborFinset T x.val y).mp (Finset.mem_filter.mp hy).1⟩
         invFun := fun ⟨y, hy⟩ ↦
-          ⟨y.1, Finset.mem_filter.mpr ⟨(mem_neighborFinset T x.1 y.1).mpr hy, y.2⟩⟩
+          ⟨y.val, Finset.mem_filter.mpr ⟨(mem_neighborFinset T x.val y.val).mpr hy, y.property⟩⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     have hpart := Finset.card_filter_add_card_filter_not
-      (s := T.neighborFinset x.1) (p := (· ∈ D))
-    have hcard_in : ((T.neighborFinset x.1).filter (· ∈ D)).card = (T.induce D).degree x := by
+      (s := T.neighborFinset x.val) (p := (· ∈ D))
+    have hcard_in : ((T.neighborFinset x.val).filter (· ∈ D)).card = (T.induce D).degree x := by
       rw [← card_neighborSet_eq_degree, ← Fintype.card_coe]
       exact Fintype.card_congr g
-    rw [card_neighborFinset_eq_degree, hreg x.1, hcard_in] at hpart
-    change ((T.neighborFinset x.1).filter (· ∉ D)).card = d - (T.induce D).degree x
+    rw [card_neighborFinset_eq_degree, hreg x.val, hcard_in] at hpart
+    change ((T.neighborFinset x.val).filter (· ∉ D)).card = d - (T.induce D).degree x
     omega
   rw [Set.ncard_eq_toFinset_card _ hfinOut, hbi, Finset.card_biUnion hdisj]
   exact Finset.sum_congr rfl fun x _ ↦ hcard_fib x
@@ -605,12 +612,12 @@ theorem IsTree.ncard_outerBoundary_of_isRegularOfDegree {T : SimpleGraph V} [T.L
   have htreeD : (T.induce D).IsTree := ⟨hconn, hT.isAcyclic.induce D⟩
   have hdeg_le : ∀ x : D, (T.induce D).degree x ≤ d := fun x ↦ by
     have hinj : Function.Injective (fun u : (T.induce D).neighborSet x ↦
-        (⟨u.1.1, u.2⟩ : T.neighborSet x.1)) :=
-      fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : T.neighborSet x.1 ↦ (z : V)) h))
-    have hle : (T.induce D).degree x ≤ T.degree x.1 := by
+        (⟨u.val.val, u.property⟩ : T.neighborSet x.val)) :=
+      fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : T.neighborSet x.val ↦ (z : V)) h))
+    have hle : (T.induce D).degree x ≤ T.degree x.val := by
       rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
       exact Fintype.card_le_of_injective _ hinj
-    rwa [hreg x.1] at hle
+    rwa [hreg x.val] at hle
   have hsum_deg : ∑ x : D, (T.induce D).degree x = 2 * (Fintype.card D - 1) := by
     rw [sum_degrees_eq_twice_card_edges]
     have hcard_e := htreeD.card_edgeFinset
@@ -645,10 +652,10 @@ theorem IsTree.connected_induce_metricBall {T : SimpleGraph V} (hT : T.IsTree) (
   suffices h : ∀ y : T.metricBall x r, (T.induce (T.metricBall x r)).Reachable
       ⟨x, T.self_mem_metricBall x r⟩ y from (h u).symm.trans (h v)
   intro y
-  have hy_dist : T.dist x y.1 ≤ r := by
-    have he := mem_metricBall_iff.mp y.2
-    rwa [← (hT.connected x y.1).coe_dist_eq_edist, Nat.cast_le] at he
-  let p := hT.uniquePath x y.1
+  have hy_dist : T.dist x y.val ≤ r := by
+    have he := mem_metricBall_iff.mp y.property
+    rwa [← (hT.connected x y.val).coe_dist_eq_edist, Nat.cast_le] at he
+  let p := hT.uniquePath x y.val
   have hlen : p.length ≤ r := by rwa [hT.uniquePath_length_eq_dist]
   have hsupp : ∀ z ∈ p.support, z ∈ T.metricBall x r := fun z hz ↦ by
     rw [mem_metricBall_iff, ← (hT.connected x z).coe_dist_eq_edist, Nat.cast_le]

@@ -46,6 +46,12 @@ inequalities, and discrete Abel summation by parts.
   explicit discrete inf-sup stability for $\delta$ with zero left boundary condition.
 * `FiniteElement.WhitneyDeRham.abel_summation_p0_p1`:
   discrete Abel summation-by-parts identity pairing cell values and nodal differences.
+
+## References
+
+* Brooks Kinch, Xiaozhe Hu, Yilong Huang, Martine Dyring Hansen, Sunniva Meltzer, et al., *A
+  Hybridizable Neural Time Integrator for Stable Autoregressive Forecasting*, arXiv:2604.21101
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

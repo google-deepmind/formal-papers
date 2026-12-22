@@ -209,7 +209,7 @@ theorem weakLindelofDegree_le_cellularity : weakLindelofDegree X ≤ cellularity
         · exact ⟨U, hU𝒰, Set.inter_subset_right⟩
         · exact h𝒞ℱ.2 W hW
     exact hW₀not (h𝒞max.2 hins (Set.subset_insert W₀ 𝒞) (Set.mem_insert W₀ 𝒞))
-  choose f hf𝒰 hfsub using fun W : ↥𝒞 ↦ h𝒞ℱ.2 W.1 W.2
+  choose f hf𝒰 hfsub using fun W : ↥𝒞 ↦ h𝒞ℱ.2 W.val W.property
   refine ⟨Set.range f, by rintro _ ⟨W, rfl⟩; exact hf𝒰 W,
     Cardinal.mk_range_le.trans (card_le_cellularity_of_isCellularFamily h𝒞ℱ.1),
     hdense.mono fun x hx ↦ ?_⟩
@@ -317,7 +317,7 @@ theorem weakLindelofDegree_le_of_continuous_surjective {Y : Type v} [Topological
   obtain ⟨κ, hκlt, hκeq⟩ := Cardinal.lt_lift_iff.mp hlt
   refine not_le_of_gt hκlt (weakLindelofDegree_le_iff.mpr fun 𝒰 h𝒰 ↦ ?_)
   obtain ⟨𝒱', h𝒱'sub, h𝒱'card, h𝒱'dense⟩ := weakLindelofDegree_spec (h𝒰.preimage hc)
-  choose g hg𝒰 hgeq using fun V : ↥𝒱' ↦ h𝒱'sub V.2
+  choose g hg𝒰 hgeq using fun V : ↥𝒱' ↦ h𝒱'sub V.property
   have hcard : #(Set.range g) ≤ κ := Cardinal.lift_le.{u}.mp <|
     (Cardinal.mk_range_le_lift (f := g)).trans
       ((Cardinal.lift_le.{v}.mpr h𝒱'card).trans_eq hκeq.symm)
@@ -622,7 +622,7 @@ theorem spaceCharacter_le_aleph0_iff_firstCountableTopology (X : Type u) [Topolo
     have hℬcnt : ℬ.Countable := Cardinal.mk_le_aleph0_iff.mp <|
       hcard.trans_le ((pointCharacter_le_spaceCharacter x).trans hchar)
     have : Countable ↥ℬ := hℬcnt.to_subtype
-    have hbasis : (𝓝 x).HasBasis (fun _ : ↥ℬ ↦ True) (fun B ↦ B.1) := by
+    have hbasis : (𝓝 x).HasBasis (fun _ : ↥ℬ ↦ True) (fun B ↦ B.val) := by
       rw [Filter.hasBasis_iff]
       intro s
       constructor
@@ -631,7 +631,7 @@ theorem spaceCharacter_le_aleph0_iff_firstCountableTopology (X : Type u) [Topolo
         obtain ⟨B, hBℬ, hBU⟩ := hbase U ⟨hUo, hxU⟩
         exact ⟨⟨B, hBℬ⟩, trivial, hBU.trans hUs⟩
       · rintro ⟨B, -, hBs⟩
-        exact Filter.mem_of_superset ((hsub B.2).1.mem_nhds (hsub B.2).2) hBs
+        exact Filter.mem_of_superset ((hsub B.property).1.mem_nhds (hsub B.property).2) hBs
     exact hbasis.isCountablyGenerated
   · intro hfc
     refine ciSup_le' fun x ↦ ?_
@@ -676,22 +676,22 @@ theorem lindelofDegree_prod_compact_le {K Z : Type u} [TopologicalSpace K] [Topo
       simp only [Set.mem_sUnion, Set.mem_range, exists_exists_eq_and, Set.mem_univ, iff_true]
       exact ⟨z, Set.mem_iInter₂.mpr fun k _ ↦ hzB k z⟩
   obtain ⟨𝒢, h𝒢sub, h𝒢card, h𝒢univ⟩ := lindelofDegree_spec hVcov
-  choose zOf hzOf using fun G : ↥𝒢 ↦ h𝒢sub G.2
-  let idx : (Σ G : ↥𝒢, ↥(F (zOf G))) → Set (K × Z) := fun p ↦ W p.2.1 (zOf p.1)
+  choose zOf hzOf using fun G : ↥𝒢 ↦ h𝒢sub G.property
+  let idx : (Σ G : ↥𝒢, ↥(F (zOf G))) → Set (K × Z) := fun p ↦ W p.2.val (zOf p.1)
   have hcard : #(Set.range idx) ≤ κ := by
     have hdom : #(Σ G : ↥𝒢, ↥(F (zOf G))) ≤ κ := by
       rw [Cardinal.mk_sigma]
       have h1 := Cardinal.sum_le_lift_mk_mul_iSup (fun G : ↥𝒢 ↦ #(↥(F (zOf G))))
       rw [Cardinal.lift_id] at h1
       have h2 : ⨆ G : ↥𝒢, #(↥(F (zOf G))) ≤ Cardinal.aleph0 :=
-        ciSup_le' fun G ↦ (Cardinal.lt_aleph0_of_finite _).le
+        ciSup_le' fun G ↦ (mk_lt_aleph0 _).le
       calc
         Cardinal.sum (fun G : ↥𝒢 ↦ #(↥(F (zOf G))))
             ≤ #↥𝒢 * ⨆ G : ↥𝒢, #(↥(F (zOf G))) := h1
         _ ≤ κ * Cardinal.aleph0 := mul_le_mul' (h𝒢card.trans hZ_le) h2
         _ = κ := Cardinal.mul_eq_left hκ_inf hκ_inf Cardinal.aleph0_ne_zero
     exact Cardinal.mk_range_le.trans hdom
-  refine ⟨Set.range idx, by rintro _ ⟨p, rfl⟩; exact hW𝒰 p.2.1 (zOf p.1), hcard, ?_⟩
+  refine ⟨Set.range idx, by rintro _ ⟨p, rfl⟩; exact hW𝒰 p.2.val (zOf p.1), hcard, ?_⟩
   ext ⟨k₀, z₀⟩
   simp only [Set.mem_sUnion, Set.mem_range, Set.mem_univ, iff_true]
   obtain ⟨G, hG𝒢, hz₀G⟩ := Set.mem_sUnion.mp (h𝒢univ.symm ▸ Set.mem_univ z₀)
@@ -727,7 +727,7 @@ namespace TopologicalSpace
 
 private def listPiCylinder {X : Type u} {Y : Type v} {B₀ : Set (Set Y)}
     (l : List (X × ↥B₀)) : Set (X → Y) :=
-  {g : X → Y | ∀ p ∈ l, g p.1 ∈ p.2.1}
+  {g : X → Y | ∀ p ∈ l, g p.1 ∈ p.2.val}
 
 private lemma isOpen_listPiCylinder {X : Type u} {Y : Type v} [TopologicalSpace Y]
     {B₀ : Set (Set Y)} (hB₀ : IsTopologicalBasis B₀) :
@@ -737,10 +737,10 @@ private lemma isOpen_listPiCylinder {X : Type u} {Y : Type v} [TopologicalSpace 
     exact heq ▸ isOpen_univ
   | p :: l => by
     have heq : listPiCylinder (p :: l) =
-        ((fun g : X → Y ↦ g p.1) ⁻¹' p.2.1) ∩ listPiCylinder l := by
+        ((fun g : X → Y ↦ g p.1) ⁻¹' p.2.val) ∩ listPiCylinder l := by
       ext g; simp [listPiCylinder, List.mem_cons, forall_eq_or_imp]
     rw [heq]
-    exact ((hB₀.isOpen p.2.2).preimage (continuous_apply p.1)).inter
+    exact ((hB₀.isOpen p.2.property).preimage (continuous_apply p.1)).inter
       (isOpen_listPiCylinder hB₀ l)
 
 private lemma isTopologicalBasis_range_listPiCylinder (X : Type u) {Y : Type v}
@@ -752,8 +752,8 @@ private lemma isTopologicalBasis_range_listPiCylinder (X : Type u) {Y : Type v}
   · intro z₀ W hz₀W hWopen
     obtain ⟨I, U, hU, hsub⟩ := isOpen_pi_iff.mp hWopen z₀ hz₀W
     choose b hbB hzb hbsub using fun s : ↥I ↦
-      hB₀.exists_subset_of_mem_open (hU s.1 s.2).2 (hU s.1 s.2).1
-    let l : List (X × ↥B₀) := I.attach.toList.map fun s ↦ (s.1, ⟨b s, hbB s⟩)
+      hB₀.exists_subset_of_mem_open (hU s.val s.property).2 (hU s.val s.property).1
+    let l : List (X × ↥B₀) := I.attach.toList.map fun s ↦ (s.val, ⟨b s, hbB s⟩)
     refine ⟨listPiCylinder l, Set.mem_range_self l, ?_, ?_⟩
     · intro p hp
       rcases List.mem_map.mp hp with ⟨s, -, rfl⟩
@@ -799,7 +799,7 @@ theorem lindelofDegree_isClosed_le {X : Type u} [TopologicalSpace X] {F : Set X}
   · simp
   · rw [lindelofDegree_le_iff]
     intro 𝒰 h𝒰
-    choose W hWo hWpre using fun U : ↥𝒰 ↦ isOpen_induced_iff.mp (h𝒰.isOpen U.2)
+    choose W hWo hWpre using fun U : ↥𝒰 ↦ isOpen_induced_iff.mp (h𝒰.isOpen U.property)
     let G : ↥𝒰 → Set X := fun U ↦ W U ∪ Fᶜ
     obtain ⟨U₀, hU₀𝒰, hx₀U₀⟩ := h𝒰.exists_mem ⟨x₀, hx₀⟩
     have hGcov : (Set.range G).IsOpenCover := by
@@ -816,20 +816,20 @@ theorem lindelofDegree_isClosed_le {X : Type u} [TopologicalSpace X] {F : Set X}
         exact ⟨⟨U, hU𝒰⟩, Or.inl hxW⟩
       · exact ⟨⟨U₀, hU₀𝒰⟩, Or.inr hxF⟩
     obtain ⟨𝒱X, h𝒱Xsub, h𝒱Xcard, h𝒱Xuniv⟩ := lindelofDegree_spec hGcov
-    choose idx hidx using fun V : ↥𝒱X ↦ h𝒱Xsub V.2
-    refine ⟨Set.range fun V : ↥𝒱X ↦ (idx V).1,
-      by rintro _ ⟨V, rfl⟩; exact (idx V).2,
+    choose idx hidx using fun V : ↥𝒱X ↦ h𝒱Xsub V.property
+    refine ⟨Set.range fun V : ↥𝒱X ↦ (idx V).val,
+      by rintro _ ⟨V, rfl⟩; exact (idx V).property,
       Cardinal.mk_range_le.trans h𝒱Xcard, ?_⟩
     ext y
     simp only [Set.mem_sUnion, Set.mem_range, exists_exists_eq_and, Set.mem_univ, iff_true]
-    obtain ⟨V, hV𝒱, hyV⟩ := Set.mem_sUnion.mp (h𝒱Xuniv.symm ▸ Set.mem_univ y.1)
-    have hyG : y.1 ∈ G (idx ⟨V, hV𝒱⟩) := (hidx ⟨V, hV𝒱⟩).symm ▸ hyV
+    obtain ⟨V, hV𝒱, hyV⟩ := Set.mem_sUnion.mp (h𝒱Xuniv.symm ▸ Set.mem_univ y.val)
+    have hyG : y.val ∈ G (idx ⟨V, hV𝒱⟩) := (hidx ⟨V, hV𝒱⟩).symm ▸ hyV
     rcases hyG with hyW | hyFc
-    · have hpre : Subtype.val ⁻¹' W (idx ⟨V, hV𝒱⟩) = (idx ⟨V, hV𝒱⟩).1 := hWpre (idx ⟨V, hV𝒱⟩)
+    · have hpre : Subtype.val ⁻¹' W (idx ⟨V, hV𝒱⟩) = (idx ⟨V, hV𝒱⟩).val := hWpre (idx ⟨V, hV𝒱⟩)
       refine ⟨⟨V, hV𝒱⟩, ?_⟩
       rw [← hpre]
       exact hyW
-    · exact False.elim (hyFc y.2)
+    · exact False.elim (hyFc y.property)
 
 /-- Monotonicity of `TopologicalSpace.lindelofDegree` under continuous surjections across
 universes: if $f : X \to Y$ is continuous and surjective, then $l(Y) \le l(X)$ after cardinal
@@ -841,7 +841,7 @@ theorem lindelofDegree_le_of_continuous_surjective {X : Type u} {Y : Type v} [To
   obtain ⟨κ, hκlt, hκeq⟩ := Cardinal.lt_lift_iff.mp hlt
   refine not_le_of_gt hκlt (lindelofDegree_le_iff.mpr fun 𝒰 h𝒰 ↦ ?_)
   obtain ⟨𝒱', h𝒱'sub, h𝒱'card, h𝒱'univ⟩ := lindelofDegree_spec (h𝒰.preimage hc)
-  choose g hg𝒰 hgeq using fun V : ↥𝒱' ↦ h𝒱'sub V.2
+  choose g hg𝒰 hgeq using fun V : ↥𝒱' ↦ h𝒱'sub V.property
   have hcard : #(Set.range g) ≤ κ := Cardinal.lift_le.{u}.mp <|
     (Cardinal.mk_range_le_lift (f := g)).trans
       ((Cardinal.lift_le.{v}.mpr h𝒱'card).trans_eq hκeq.symm)
@@ -1119,27 +1119,27 @@ instance lindelofSpace : LindelofSpace SorgenfreyLine := by
       fun _ ↦ isOpen_Ioo
   let E : Set SorgenfreyLine :=
     {y : SorgenfreyLine | y.toReal ∉ ⋃ x : SorgenfreyLine, Set.Ioo x.toReal (b x).toReal}
-  choose q hqy hqb using fun y : ↥E ↦ exists_rat_btwn (toReal_lt_toReal.mpr (hxb y.1))
+  choose q hqy hqb using fun y : ↥E ↦ exists_rat_btwn (toReal_lt_toReal.mpr (hxb y.val))
   have hqinj : Function.Injective q := by
     intro y₁ y₂ heq
     by_contra hne
-    have hlt_or_gt : y₁.1 < y₂.1 ∨ y₂.1 < y₁.1 :=
+    have hlt_or_gt : y₁.val < y₂.val ∨ y₂.val < y₁.val :=
       lt_or_gt_of_ne fun h ↦ hne (Subtype.ext h)
     rcases hlt_or_gt with h12 | h21
-    · have hnot : y₂.1.toReal ∉ Set.Ioo y₁.1.toReal (b y₁.1).toReal :=
-        fun hm ↦ y₂.2 (Set.mem_iUnion.mpr ⟨y₁.1, hm⟩)
-      have hle : (b y₁.1).toReal ≤ y₂.1.toReal :=
+    · have hnot : y₂.val.toReal ∉ Set.Ioo y₁.val.toReal (b y₁.val).toReal :=
+        fun hm ↦ y₂.property (Set.mem_iUnion.mpr ⟨y₁.val, hm⟩)
+      have hle : (b y₁.val).toReal ≤ y₂.val.toReal :=
         not_lt.mp fun hlt ↦ hnot ⟨toReal_lt_toReal.mpr h12, hlt⟩
-      have hq1 : (q y₁ : ℝ) < (b y₁.1).toReal := hqb y₁
-      have hq2 : y₂.1.toReal < (q y₂ : ℝ) := hqy y₂
+      have hq1 : (q y₁ : ℝ) < (b y₁.val).toReal := hqb y₁
+      have hq2 : y₂.val.toReal < (q y₂ : ℝ) := hqy y₂
       have hqq : (q y₁ : ℝ) = (q y₂ : ℝ) := congrArg (fun r : ℚ ↦ (r : ℝ)) heq
       linarith
-    · have hnot : y₁.1.toReal ∉ Set.Ioo y₂.1.toReal (b y₂.1).toReal :=
-        fun hm ↦ y₁.2 (Set.mem_iUnion.mpr ⟨y₂.1, hm⟩)
-      have hle : (b y₂.1).toReal ≤ y₁.1.toReal :=
+    · have hnot : y₁.val.toReal ∉ Set.Ioo y₂.val.toReal (b y₂.val).toReal :=
+        fun hm ↦ y₁.property (Set.mem_iUnion.mpr ⟨y₂.val, hm⟩)
+      have hle : (b y₂.val).toReal ≤ y₁.val.toReal :=
         not_lt.mp fun hlt ↦ hnot ⟨toReal_lt_toReal.mpr h21, hlt⟩
-      have hq2 : (q y₂ : ℝ) < (b y₂.1).toReal := hqb y₂
-      have hq1 : y₁.1.toReal < (q y₁ : ℝ) := hqy y₁
+      have hq2 : (q y₂ : ℝ) < (b y₂.val).toReal := hqb y₂
+      have hq1 : y₁.val.toReal < (q y₁ : ℝ) := hqy y₁
       have hqq : (q y₁ : ℝ) = (q y₂ : ℝ) := congrArg (fun r : ℚ ↦ (r : ℝ)) heq
       linarith
   have hEcnt : E.Countable := Set.countable_coe_iff.mp hqinj.countable
@@ -1216,7 +1216,7 @@ theorem not_lindelofSpace_prod_self : ¬ LindelofSpace (SorgenfreyLine × Sorgen
   have : Countable ↥A := hA_cnt.to_subtype
   let φ : ℝ → ↥A := fun r ↦ ⟨(ofReal r, ofReal (-r)), by simp [A]⟩
   have hφinj : Function.Injective φ := fun r₁ r₂ h ↦
-    ofReal_injective (congrArg (fun z : ↥A ↦ z.1.1) h)
+    ofReal_injective (congrArg (fun z : ↥A ↦ z.val.1) h)
   exact not_countable_iff.mpr (inferInstance : Uncountable ℝ) hφinj.countable
 
 /-- The Lindelöf degree of the Sorgenfrey plane $\mathbb{R}_\ell \times \mathbb{R}_\ell$ is
@@ -1245,9 +1245,9 @@ theorem weakLindelofDegree_real : weakLindelofDegree ℝ = Cardinal.aleph0 := by
     rw [abs_lt] at hk
     exact ⟨by linarith, by linarith⟩
   obtain ⟨𝒱, h𝒱sub, h𝒱card, h𝒱dense⟩ := weakLindelofDegree_spec hcov
-  have h𝒱fin : 𝒱.Finite := Cardinal.lt_aleph0_iff_set_finite.mp (h𝒱card.trans_lt hlt)
-  choose idx hidx using fun V : ↥𝒱 ↦ h𝒱sub V.2
-  let M : ℕ := h𝒱fin.toFinset.attach.sup (fun p ↦ idx ⟨p.1, h𝒱fin.mem_toFinset.mp p.2⟩)
+  have h𝒱fin : 𝒱.Finite := mk_set_lt_aleph0_iff.mp (h𝒱card.trans_lt hlt)
+  choose idx hidx using fun V : ↥𝒱 ↦ h𝒱sub V.property
+  let M : ℕ := h𝒱fin.toFinset.attach.sup (fun p ↦ idx ⟨p.val, h𝒱fin.mem_toFinset.mp p.property⟩)
   have hopen : IsOpen (Set.Ioo ((M : ℝ) + 1) ((M : ℝ) + 2)) := isOpen_Ioo
   have hne : (Set.Ioo ((M : ℝ) + 1) ((M : ℝ) + 2)).Nonempty :=
     ⟨(M : ℝ) + 3 / 2, by linarith, by linarith⟩
@@ -1257,7 +1257,7 @@ theorem weakLindelofDegree_real : weakLindelofDegree ℝ = Cardinal.aleph0 := by
   have hleM : idx ⟨V, hV𝒱⟩ ≤ M := by
     have hmemF : V ∈ h𝒱fin.toFinset := h𝒱fin.mem_toFinset.mpr hV𝒱
     exact Finset.le_sup (f := fun p : {W // W ∈ h𝒱fin.toFinset} ↦
-      idx ⟨p.1, h𝒱fin.mem_toFinset.mp p.2⟩) (Finset.mem_attach _ ⟨V, hmemF⟩)
+      idx ⟨p.val, h𝒱fin.mem_toFinset.mp p.property⟩) (Finset.mem_attach _ ⟨V, hmemF⟩)
   have hleR : (idx ⟨V, hV𝒱⟩ : ℝ) ≤ (M : ℝ) := Nat.cast_le.mpr hleM
   have hlt1 : x < (idx ⟨V, hV𝒱⟩ : ℝ) + 1 := hxidx.2
   have hgt1 : (M : ℝ) + 1 < x := hxIoo.1
@@ -1278,7 +1278,7 @@ theorem densityTightness_real : densityTightness ℝ = Cardinal.aleph0 := by
       linarith
     · exact ⟨x, hxU, hx0⟩
   obtain ⟨B, hBD, hBcard, h0B⟩ := isKappaDense_iff_forall.mp (densityTightness_spec hD) 0
-  have hBfin : B.Finite := Cardinal.lt_aleph0_iff_set_finite.mp (hBcard.trans_lt hlt)
+  have hBfin : B.Finite := mk_set_lt_aleph0_iff.mp (hBcard.trans_lt hlt)
   rw [hBfin.isClosed.closure_eq] at h0B
   exact hBD h0B rfl
 

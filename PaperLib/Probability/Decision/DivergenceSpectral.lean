@@ -36,6 +36,11 @@ measures on arbitrary probability spaces $(\Omega, P)$:
 * `ProbabilityTheory.fDivRisk_eq_iSup_spectralRiskMeasure`
 * `ProbabilityTheory.cvarSpectrum_mem_spectralBall`
 * `ProbabilityTheory.rvExpectedShortfall_le_fDivRisk_of_spectralBall`
+
+## References
+
+* Rui Ding, *f-Betas and Portfolio Optimization with f-Divergence induced Risk Measures*,
+  arXiv:2302.00452 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -64,6 +64,12 @@ The proof proceeds in four parts:
 - `PaperLib.NormedSpace.exists_linearIsometry_lp_infty_of_isLambdaInjective_one`: every
   infinite-dimensional `1`-injective Banach space over `[RCLike 𝕜]` admits a linear isometric
   embedding from `lp (fun _ : ℕ ↦ 𝕜) ∞`.
+
+## References
+
+* Tomasz Kania, Grzegorz Lewicki, *A forgotten theorem of Pe{\l}czy\'nski:
+  $(\lambda+)$-injective spaces need not be $\lambda$-injective -- the case $\lambda\in (1,2]$*,
+  arXiv:2201.07837 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,7 +133,7 @@ private noncomputable def lpClosedBallMap (b : lp (fun _ : DiscreteCopy α ↦ �
 `C(StoneCech (DiscreteCopy α), 𝕜)` via compactness of closed balls in `𝕜`. -/
 private noncomputable def lpStoneCechExt (b : lp (fun _ : DiscreteCopy α ↦ 𝕜) ∞) :
     C(StoneCech (DiscreteCopy α), 𝕜) :=
-  ⟨Subtype.val ∘ lpClosedBallMap b, continuous_subtype_val.comp (lpClosedBallMap b).continuous⟩
+  ⟨Subtype.val ∘ lpClosedBallMap b, continuous_subtypeVal.comp (lpClosedBallMap b).continuous⟩
 
 private lemma lpStoneCechExt_unit (b : lp (fun _ : DiscreteCopy α ↦ 𝕜) ∞) (d : DiscreteCopy α) :
     lpStoneCechExt b (stoneCechUnit d) = b d := by
@@ -141,7 +147,7 @@ private lemma lpStoneCechExt_unit (b : lp (fun _ : DiscreteCopy α ↦ 𝕜) ∞
 private lemma norm_lpStoneCechExt_apply_le (b : lp (fun _ : DiscreteCopy α ↦ 𝕜) ∞)
     (z : StoneCech (DiscreteCopy α)) :
     ‖lpStoneCechExt b z‖ ≤ ‖b‖ :=
-  mem_closedBall_zero_iff.mp (lpClosedBallMap b z).2
+  mem_closedBall_zero_iff.mp (lpClosedBallMap b z).property
 
 private lemma lpStoneCechExt_eq_of_unit (b : lp (fun _ : DiscreteCopy α ↦ 𝕜) ∞)
     (F : C(StoneCech (DiscreteCopy α), 𝕜)) (hF : ∀ d : DiscreteCopy α, F (stoneCechUnit d) = b d) :
@@ -303,8 +309,8 @@ private lemma exists_clopen_step_approx_stoneSpectrum {𝕜 : Type u} [RCLike �
     (fun ω : StoneSpectrum B ↦ StoneSpectrum.basicSet (a ω))
     (fun ω ↦ StoneSpectrum.isOpen_basicSet (a ω)) (fun ω _ ↦ mem_iUnion.mpr ⟨ω, ha_mem ω⟩)
   let e : Fin t.card ≃ t := t.equivFin.symm
-  let b : Fin t.card → B := fun k ↦ a (e k).1
-  let c : Fin t.card → 𝕜 := fun k ↦ f (e k).1
+  let b : Fin t.card → B := fun k ↦ a (e k).val
+  let c : Fin t.card → 𝕜 := fun k ↦ f (e k).val
   let d : Fin t.card → B := fun k ↦ b k \ (Finset.univ.filter (· < k)).sup b
   let g : C(StoneSpectrum B, 𝕜) := ∑ k : Fin t.card,
     c k • clopenInd 𝕜 (StoneSpectrum.basicSet (d k)) (StoneSpectrum.isClopen_basicSet (d k))
@@ -312,7 +318,7 @@ private lemma exists_clopen_step_approx_stoneSpectrum {𝕜 : Type u} [RCLike �
   obtain ⟨ω₀, hω₀_mem, hω₀⟩ := mem_iUnion₂.mp (ht (mem_univ ω'))
   let k₁ : Fin t.card := e.symm ⟨ω₀, hω₀_mem⟩
   have hk₁ : ω' ∈ StoneSpectrum.basicSet (b k₁) := by
-    change ω' ∈ StoneSpectrum.basicSet (a (e (e.symm ⟨ω₀, hω₀_mem⟩)).1)
+    change ω' ∈ StoneSpectrum.basicSet (a (e (e.symm ⟨ω₀, hω₀_mem⟩)).val)
     rwa [Equiv.apply_symm_apply]
   let S : Finset (Fin t.card) := Finset.univ.filter fun k ↦ ω' ∈ StoneSpectrum.basicSet (b k)
   have hSne : S.Nonempty := ⟨k₁, Finset.mem_filter.mpr ⟨Finset.mem_univ k₁, hk₁⟩⟩
@@ -331,7 +337,7 @@ private lemma exists_clopen_step_approx_stoneSpectrum {𝕜 : Type u} [RCLike �
     · exact hmem.2 (mem_iUnion₂.mpr
         ⟨k₀, Finset.mem_filter.mpr ⟨Finset.mem_univ k₀, hgt⟩, hk₀_mem⟩)
   have hg_val : g ω' = c k₀ := by
-    simp only [g, ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.coe_smul, Pi.smul_apply,
+    simp only [g, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul]
     rw [Finset.sum_eq_single k₀]
     · rw [clopenInd_of_mem _ hk₀_d, mul_one]
@@ -339,7 +345,7 @@ private lemma exists_clopen_step_approx_stoneSpectrum {𝕜 : Type u} [RCLike �
     · intro habs; exact False.elim (habs (Finset.mem_univ k₀))
   change ‖f ω' - g ω'‖ ≤ ε
   rw [hg_val]
-  exact (ha_sub (e k₀).1 hk₀_mem).le
+  exact (ha_sub (e k₀).val hk₀_mem).le
 
 end ClopenHelpers
 
@@ -359,27 +365,27 @@ private noncomputable abbrev dualUnitBall : Set (WeakDual 𝕜 X) :=
 private instance instCompactSpaceDualUnitBall : CompactSpace (dualUnitBall 𝕜 X) :=
   isCompact_iff_compactSpace.mp (WeakDual.isCompact_closedBall (0 : StrongDual 𝕜 X) 1)
 
-private lemma norm_dualUnitBall_eval_le (f : dualUnitBall 𝕜 X) (x : X) : ‖f.1 x‖ ≤ ‖x‖ := by
-  have hf : ‖WeakDual.toStrongDual f.1‖ ≤ 1 := mem_closedBall_zero_iff.mp f.2
-  calc ‖f.1 x‖ = ‖(WeakDual.toStrongDual f.1) x‖ := rfl
-    _ ≤ ‖WeakDual.toStrongDual f.1‖ * ‖x‖ := (WeakDual.toStrongDual f.1).le_opNorm x
+private lemma norm_dualUnitBall_eval_le (f : dualUnitBall 𝕜 X) (x : X) : ‖f.val x‖ ≤ ‖x‖ := by
+  have hf : ‖WeakDual.toStrongDual f.val‖ ≤ 1 := mem_closedBall_zero_iff.mp f.property
+  calc ‖f.val x‖ = ‖(WeakDual.toStrongDual f.val) x‖ := rfl
+    _ ≤ ‖WeakDual.toStrongDual f.val‖ * ‖x‖ := (WeakDual.toStrongDual f.val).le_opNorm x
     _ ≤ 1 * ‖x‖ := mul_le_mul_of_nonneg_right hf (norm_nonneg x)
     _ = ‖x‖ := one_mul ‖x‖
 
 private lemma bddAbove_image_norm_eval (K : Set (dualUnitBall 𝕜 X)) (x : X) :
-    BddAbove ((fun f : dualUnitBall 𝕜 X ↦ ‖f.1 x‖) '' K) :=
+    BddAbove ((fun f : dualUnitBall 𝕜 X ↦ ‖f.val x‖) '' K) :=
   ⟨‖x‖, by rintro _ ⟨f, -, rfl⟩; exact norm_dualUnitBall_eval_le f x⟩
 
 variable (𝕜 X) in
 /-- Closed norming subsets `K ⊆ dualUnitBall 𝕜 X` satisfying `‖x‖ ≤ sup_{f ∈ K} ‖f x‖`. -/
 private def normingClosedSets : Set (Set (dualUnitBall 𝕜 X)) :=
-  {K | IsClosed K ∧ ∀ x : X, ‖x‖ ≤ sSup ((fun f : dualUnitBall 𝕜 X ↦ ‖f.1 x‖) '' K)}
+  {K | IsClosed K ∧ ∀ x : X, ‖x‖ ≤ sSup ((fun f : dualUnitBall 𝕜 X ↦ ‖f.val x‖) '' K)}
 
 private lemma univ_mem_normingClosedSets : univ ∈ normingClosedSets 𝕜 X := by
   refine ⟨isClosed_univ, fun x ↦ ?_⟩
   obtain ⟨g, hg_norm, hgx⟩ := exists_dual_vector'' 𝕜 x
   let f₀ : dualUnitBall 𝕜 X := ⟨StrongDual.toWeakDual g, mem_closedBall_zero_iff.mpr hg_norm⟩
-  have hval : ‖f₀.1 x‖ = ‖x‖ := by
+  have hval : ‖f₀.val x‖ = ‖x‖ := by
     change ‖g x‖ = ‖x‖
     rw [hgx, RCLike.norm_ofReal, abs_of_nonneg (norm_nonneg x)]
   rw [← hval]
@@ -405,25 +411,25 @@ private lemma exists_minimal_normingClosedSet :
   refine zorn_superset (normingClosedSets 𝕜 X) fun C hC_sub hC_chain ↦ ?_
   by_cases hC_ne : C.Nonempty
   · have : Nonempty C := hC_ne.to_subtype
-    refine ⟨⋂ c : C, c.1, ⟨isClosed_iInter fun c ↦ (hC_sub c.2).1, fun x ↦ ?_⟩,
+    refine ⟨⋂ c : C, c.val, ⟨isClosed_iInter fun c ↦ (hC_sub c.property).1, fun x ↦ ?_⟩,
       fun K hK _ hf ↦ mem_iInter.mp hf ⟨K, hK⟩⟩
-    have hcont : Continuous (fun f : dualUnitBall 𝕜 X ↦ ‖f.1 x‖) :=
-      ((WeakDual.eval_continuous x).comp continuous_subtype_val).norm
-    let F : C → Set (dualUnitBall 𝕜 X) := fun c ↦ c.1 ∩ {f | ‖x‖ ≤ ‖f.1 x‖}
+    have hcont : Continuous (fun f : dualUnitBall 𝕜 X ↦ ‖f.val x‖) :=
+      (WeakDual.continuous_eval continuous_subtypeVal x).norm
+    let F : C → Set (dualUnitBall 𝕜 X) := fun c ↦ c.val ∩ {f | ‖x‖ ≤ ‖f.val x‖}
     have hF_closed : ∀ c : C, IsClosed (F c) := fun c ↦
-      (hC_sub c.2).1.inter (isClosed_le continuous_const hcont)
+      (hC_sub c.property).1.inter (isClosed_le continuous_const hcont)
     have hF_dir : Directed (· ≥ ·) F := fun c₁ c₂ ↦ by
-      rcases hC_chain.total c₁.2 c₂.2 with h | h
+      rcases hC_chain.total c₁.property c₂.property with h | h
       · exact ⟨c₁, le_rfl, inter_subset_inter_left _ h⟩
       · exact ⟨c₂, inter_subset_inter_left _ h, le_rfl⟩
     have hF_ne : ∀ c : C, (F c).Nonempty := fun c ↦ by
-      have hc_ne : c.1.Nonempty := nonempty_of_mem_normingClosedSets (hC_sub c.2)
+      have hc_ne : c.val.Nonempty := nonempty_of_mem_normingClosedSets (hC_sub c.property)
       obtain ⟨f₀, hf₀_mem, hf₀_max⟩ :=
-        (hC_sub c.2).1.isCompact.exists_isMaxOn hc_ne hcont.continuousOn
-      have hsup_le : sSup ((fun f : dualUnitBall 𝕜 X ↦ ‖f.1 x‖) '' c.1) ≤ ‖f₀.1 x‖ := by
+        (hC_sub c.property).1.isCompact.exists_isMaxOn hc_ne hcont.continuousOn
+      have hsup_le : sSup ((fun f : dualUnitBall 𝕜 X ↦ ‖f.val x‖) '' c.val) ≤ ‖f₀.val x‖ := by
         refine csSup_le (hc_ne.image _) ?_
         rintro _ ⟨f, hf, rfl⟩; exact hf₀_max hf
-      exact ⟨f₀, hf₀_mem, (hC_sub c.2).2 x |>.trans hsup_le⟩
+      exact ⟨f₀, hf₀_mem, (hC_sub c.property).2 x |>.trans hsup_le⟩
     obtain ⟨f_star, hf_star⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
       F hF_dir hF_ne (fun c ↦ (hF_closed c).isCompact) hF_closed
     obtain ⟨c₀⟩ := ‹Nonempty C›
@@ -442,23 +448,26 @@ private noncomputable def gleasonEvalIsometry {K₀ : Set (dualUnitBall 𝕜 X)}
   have hπ_cont : Continuous π := TopologicalSpace.continuous_gleasonCoverMap
   have hK₀_ne : K₀.Nonempty := nonempty_of_mem_normingClosedSets hK₀
   { toFun := fun x ↦
-      ⟨fun ω ↦ (π ω).1.1 x, ((WeakDual.eval_continuous x).comp continuous_subtype_val).comp
-        (continuous_subtype_val.comp hπ_cont)⟩
-    map_add' := fun x y ↦ ContinuousMap.ext fun ω ↦ map_add (π ω).1.1 x y
-    map_smul' := fun c x ↦ ContinuousMap.ext fun ω ↦ map_smul (π ω).1.1 c x
+      ⟨fun ω ↦ (π ω).val.val x,
+        WeakDual.continuous_eval
+          (continuous_subtypeVal.comp (continuous_subtypeVal.comp hπ_cont)) x⟩
+    map_add' := fun x y ↦ ContinuousMap.ext fun ω ↦ map_add (π ω).val.val x y
+    map_smul' := fun c x ↦ ContinuousMap.ext fun ω ↦ map_smul (π ω).val.val c x
     norm_map' := fun x ↦ by
       let φ : C(TopologicalSpace.GleasonCover K₀, 𝕜) :=
-        ⟨fun ω ↦ (π ω).1.1 x, ((WeakDual.eval_continuous x).comp continuous_subtype_val).comp
-          (continuous_subtype_val.comp hπ_cont)⟩
+        ⟨fun ω ↦ (π ω).val.val x,
+          WeakDual.continuous_eval
+            (continuous_subtypeVal.comp (continuous_subtypeVal.comp hπ_cont)) x⟩
       change ‖φ‖ = ‖x‖
       refine le_antisymm
-        ((ContinuousMap.norm_le φ (norm_nonneg x)).2 fun ω ↦ norm_dualUnitBall_eval_le (π ω).1 x) ?_
+        ((ContinuousMap.norm_le φ (norm_nonneg x)).2 fun ω ↦ norm_dualUnitBall_eval_le
+            (π ω).val x) ?_
       refine (hK₀.2 x).trans (csSup_le (hK₀_ne.image _) ?_)
       rintro _ ⟨f, hfK₀, rfl⟩
       obtain ⟨ω, hω⟩ := (TopologicalSpace.surjective_gleasonCoverMap (X := K₀)) ⟨f, hfK₀⟩
-      have heval : ‖f.1 x‖ = ‖φ ω‖ := by
-        change ‖f.1 x‖ = ‖(TopologicalSpace.gleasonCoverMap K₀ ω).1.1 x‖; rw [hω]
-      change ‖f.1 x‖ ≤ ‖φ‖
+      have heval : ‖f.val x‖ = ‖φ ω‖ := by
+        change ‖f.val x‖ = ‖(TopologicalSpace.gleasonCoverMap K₀ ω).val.val x‖; rw [hω]
+      change ‖f.val x‖ ≤ ‖φ‖
       rw [heval]
       exact ContinuousMap.norm_coe_le_norm φ ω }
 
@@ -475,7 +484,7 @@ private lemma exists_norm_eq_one_lt_one_of_isClosed_ne_univ
   by_cases hF_emp : F = ∅
   · obtain ⟨y, hy⟩ := exists_ne (0 : X)
     exact ⟨(‖y‖⁻¹ : 𝕜) • y, 0, norm_inv_norm_smul hy, le_rfl, zero_lt_one, by simp [hF_emp]⟩
-  · have hF_nonempty : F.Nonempty := nonempty_iff_ne_empty.mpr hF_emp
+  · have hF_nonempty : F.Nonempty := ne_empty_iff_nonempty.mp hF_emp
     by_contra hnot
     push Not at hnot
     have hnorm_on_F : ∀ x : X, ∃ ω ∈ F, ‖x‖ ≤ ‖Ψ x ω‖ := fun x ↦ by
@@ -492,19 +501,19 @@ private lemma exists_norm_eq_one_lt_one_of_isClosed_ne_univ
         · refine ⟨ω_m, hω_m, ?_⟩
           have hscale : ‖Ψ x ω_m‖ = ‖x‖ * ‖Ψ x₀ ω_m‖ := by
             conv_lhs => rw [← smul_inv_norm_smul (𝕜 := 𝕜) hx, map_smul]
-            rw [ContinuousMap.coe_smul, Pi.smul_apply, norm_smul, RCLike.norm_ofReal,
+            rw [FunLike.coe_smul, Pi.smul_apply, norm_smul, RCLike.norm_ofReal,
               abs_of_pos hx_pos]
           rw [hscale]
           exact le_mul_of_one_le_right hx_pos.le (not_lt.mp hlt)
     let K₁ : Set (dualUnitBall 𝕜 X) := Subtype.val '' (π '' F)
     have hK₁_closed : IsClosed K₁ :=
       ((hF.isCompact.image TopologicalSpace.continuous_gleasonCoverMap).image
-        continuous_subtype_val).isClosed
+        continuous_subtypeVal).isClosed
     have hK₁_mem : K₁ ∈ normingClosedSets 𝕜 X := by
       refine ⟨hK₁_closed, fun x ↦ ?_⟩
       obtain ⟨ω, hωF, hle⟩ := hnorm_on_F x
       exact hle.trans (le_csSup (bddAbove_image_norm_eval K₁ x)
-        ⟨(π ω).1, ⟨π ω, ⟨ω, hωF, rfl⟩, rfl⟩, rfl⟩)
+        ⟨(π ω).val, ⟨π ω, ⟨ω, hωF, rfl⟩, rfl⟩, rfl⟩)
     have hK₁_eq : K₁ = K₀ := hK₀_min.eq_of_subset hK₁_mem (Subtype.coe_image_subset K₀ (π '' F))
     have hπF_univ : π '' F = univ :=
       Subtype.val_injective.image_injective (hK₁_eq.trans (Subtype.coe_image_univ K₀).symm)
@@ -536,7 +545,7 @@ private lemma clopen_support_projection
     · let g₀ : C(Ω, 𝕜) := (‖g‖⁻¹ : 𝕜) • g
       have hval := h_unit g₀ (norm_inv_norm_smul hg0).le
         (fun ω hω ↦ by simp [g₀, hg_supp ω hω]) ω₀ hω₀
-      rw [← smul_inv_norm_smul (𝕜 := 𝕜) hg0, map_smul, ContinuousMap.coe_smul, Pi.smul_apply,
+      rw [← smul_inv_norm_smul (𝕜 := 𝕜) hg0, map_smul, FunLike.coe_smul, Pi.smul_apply,
         hval, smul_zero]
   intro g₀ hg₀_norm hg₀_supp ω₁ hω₁
   by_contra hne0
@@ -790,14 +799,14 @@ private lemma exists_disjoint_nonempty_isOpen_seq {K : Type*} [TopologicalSpace 
     ∃ U : ℕ → Set K, (∀ n, IsOpen (U n)) ∧ (∀ n, (U n).Nonempty) ∧ Pairwise (Disjoint on U) := by
   let R : ℕ → {S : Set K // IsOpen S ∧ S.Infinite} :=
     Nat.rec ⟨univ, isOpen_univ, infinite_univ⟩ fun _ S ↦
-      let h := split_infinite_isOpen S.2.1 S.2.2
+      let h := split_infinite_isOpen S.property.1 S.property.2
       ⟨h.choose_spec.choose, h.choose_spec.choose_spec.2.2.1, h.choose_spec.choose_spec.2.2.2.1⟩
-  let U : ℕ → Set K := fun n ↦ (split_infinite_isOpen (R n).2.1 (R n).2.2).choose
+  let U : ℕ → Set K := fun n ↦ (split_infinite_isOpen (R n).property.1 (R n).property.2).choose
   have hR_step : ∀ n : ℕ, IsOpen (U n) ∧ (U n).Nonempty ∧
-      U n ⊆ (R n).1 ∧ (R (n + 1)).1 ⊆ (R n).1 ∧ Disjoint (U n) (R (n + 1)).1 := fun n ↦ by
-    have hspec := (split_infinite_isOpen (R n).2.1 (R n).2.2).choose_spec.choose_spec
+      U n ⊆ (R n).val ∧ (R (n + 1)).val ⊆ (R n).val ∧ Disjoint (U n) (R (n + 1)).val := fun n ↦ by
+    have hspec := (split_infinite_isOpen (R n).property.1 (R n).property.2).choose_spec.choose_spec
     exact ⟨hspec.1, hspec.2.1, hspec.2.2.2.2.1, hspec.2.2.2.2.2.1, hspec.2.2.2.2.2.2⟩
-  have hR_anti : Antitone (fun n ↦ (R n).1) := antitone_nat_of_succ_le fun n ↦ (hR_step n).2.2.2.1
+  have hR_anti : Antitone (fun n ↦ (R n).val) := antitone_nat_of_succ_le fun n ↦ (hR_step n).2.2.2.1
   have hdisj_lt : ∀ {m n : ℕ}, m < n → Disjoint (U m) (U n) := fun hmn ↦
     (hR_step _).2.2.2.2.mono_right ((hR_step _).2.2.1.trans (hR_anti (Nat.succ_le_of_lt hmn)))
   refine ⟨U, fun n ↦ (hR_step n).1, fun n ↦ (hR_step n).2.1, fun m n hmn ↦ ?_⟩
@@ -827,7 +836,7 @@ private lemma norm_sum_smul_clopenInd_le {C : ℕ → Set K} (hC : ∀ n, IsClop
     (hb : ∀ n ∈ t, ‖b n‖ ≤ M) :
     ‖∑ n ∈ t, b n • clopenInd 𝕜 (C n) (hC n)‖ ≤ M := by
   refine (ContinuousMap.norm_le _ hM).2 fun x ↦ ?_
-  simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.coe_smul, Pi.smul_apply,
+  simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul]
   by_cases hx : ∃ n ∈ t, x ∈ C n
   · obtain ⟨n₀, hn₀_t, hx_n₀⟩ := hx
@@ -921,7 +930,7 @@ private lemma lp_extension_eval_eq_zero_of_apply_eq_zero
         (one_mul 1)))
   have hTu_eval : T_ext u (d m) = ((1 + ‖w₁‖ : ℝ) : 𝕜) := by
     change (T_ext (lp.single ∞ m 1 + conjPhase w₁ • z₁)) (d m) = ((1 + ‖w₁‖ : ℝ) : 𝕜)
-    rw [map_add, map_smul, ContinuousMap.add_apply, ContinuousMap.coe_smul, Pi.smul_apply,
+    rw [map_add, map_smul, add_apply, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul, hT_single m 1, conjPhase_mul_self hw₁_ne, RCLike.ofReal_add, RCLike.ofReal_one]
   have hw₁_pos : 0 < ‖w₁‖ := norm_pos_iff.mpr hw₁_ne
   have hTu_gt : 1 < ‖T_ext u (d m)‖ := by
@@ -969,7 +978,7 @@ theorem exists_linearIsometry_lp_infty_of_isLambdaInjective_one
       rw [lp.single_apply_self, sub_self]
     have hb_eq : b = lp.single ∞ m (b m) + z := by simp [z]
     conv_lhs => rw [hb_eq]
-    rw [map_add, ContinuousMap.add_apply, hT_single m (b m),
+    rw [map_add, add_apply, hT_single m (b m),
       lp_extension_eval_eq_zero_of_apply_eq_zero T_ext hT_norm hT_single hzm, add_zero]
   let J : lp (fun _ : ℕ ↦ 𝕜) ∞ →ₗᵢ[𝕜] C(K, 𝕜) :=
     { T_ext.toLinearMap with

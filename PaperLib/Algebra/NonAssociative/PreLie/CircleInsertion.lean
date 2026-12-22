@@ -14,6 +14,11 @@ This module proves the nested first-slot composition identity
 ## Main declarations
 
 - `PreLie.mnCircle1_mnCircle1_succ_apply`: expansion of `(P ∘₁ Q) ∘₁ S` for `p = p' + 1`.
+
+## References
+
+* Shanshan Liu, Liangyun Chen, *Deformations and abelian extensions of compatible pre-Lie
+  algebras*, arXiv:2302.07178 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,18 +185,18 @@ theorem mnCircle1_mnCircle1_succ_apply {p' q r : ℕ} (P : PreLieCochain R g g (
           (funext fun u ↦ congrArg xs (Fin.ext (by
             dsimp only [xs', eQ, Equiv.permCongr_apply, Function.comp_apply, finCongr_apply,
               Fin.val_cast]
-            exact congrArg (fun a ↦ (τ₁ a).1) (Fin.ext (by simp)))))
+            exact congrArg (fun a ↦ (τ₁ a).val) (Fin.ext (by simp)))))
           (congrArg xs (Fin.ext (by
             dsimp only [xs', eQ, Equiv.permCongr_apply, Function.comp_apply, finCongr_apply,
               Fin.val_cast]
-            exact congrArg (fun a ↦ (τ₁ a).1) (Fin.ext (by simp)))))
+            exact congrArg (fun a ↦ (τ₁ a).val) (Fin.ext (by simp)))))
       · have hs : finCongr (by omega : (q + p') + 1 = (p' + q) + 1) m.succ =
             (finCongr (Nat.add_comm q p') m).succ := Fin.ext rfl
         rw [hs, Fin.cons_succ, Fin.cons_succ]
         exact congrArg xs (Fin.ext (by
           dsimp only [xs', eQ, Equiv.permCongr_apply, Function.comp_apply, finCongr_apply,
             Fin.val_cast]
-          exact congrArg (fun a ↦ (τ₁ a).1) (Fin.ext (by simp))))
+          exact congrArg (fun a ↦ (τ₁ a).val) (Fin.ext (by simp))))
     refine congrArg (fun f ↦ P.apply f z) (congrArg₂ Fin.cons
       (congrArg₂ Q.apply
         (funext fun i ↦ (hxs _).trans (congrArg (Fin.cons _ _) (Fin.ext rfl)))
@@ -388,17 +393,17 @@ theorem mnCircle1_mnCircle1_succ_apply {p' q r : ℕ} (P : PreLieCochain R g g (
         · refine congrArg₂ Q.apply ?_ ?_
           · ext i; exact congrArg xs' (Fin.ext (by
               simp only [Equiv.permCongr_apply, finCongr_apply, Fin.val_cast]
-              exact congrArg (fun a ↦ (τ₁ a).1) (Fin.ext (by simp))))
+              exact congrArg (fun a ↦ (τ₁ a).val) (Fin.ext (by simp))))
           · refine congrArg₂ S.apply ?_ ?_
             · ext u; exact congrArg xs' (Fin.ext (by
                 simp only [Equiv.permCongr_apply, finCongr_apply, Fin.val_cast]
-                exact congrArg (fun a ↦ (τ₁ a).1) (Fin.ext (by simp))))
+                exact congrArg (fun a ↦ (τ₁ a).val) (Fin.ext (by simp))))
             · exact congrArg xs' (Fin.ext (by
                 simp only [Equiv.permCongr_apply, finCongr_apply, Fin.val_cast]
-                exact congrArg (fun a ↦ (τ₁ a).1) (Fin.ext (by simp))))
+                exact congrArg (fun a ↦ (τ₁ a).val) (Fin.ext (by simp))))
         · ext k; exact congrArg xs' (Fin.ext (by
             simp only [Equiv.permCongr_apply, finCongr_apply, Fin.val_cast]
-            exact congrArg (fun a ↦ (τ₁ a).1) (Fin.ext (by simp))))
+            exact congrArg (fun a ↦ (τ₁ a).val) (Fin.ext (by simp))))
       have hL_rew :
           (∑ x ∈ unshuffle2Finset (r + 1) (q + p'), ∑ x_1 ∈ unshuffle2Finset r 1,
             ∑ x_2 ∈ unshuffle2Finset q p',
@@ -721,12 +726,12 @@ theorem mnCircle1_mnCircle1_succ_apply {p' q r : ℕ} (P : PreLieCochain R g g (
               refine congrArg₂ ((· • ·) : ℤ → g → g) (mul_assoc _ _ _).symm
                 (congrArg (fun f ↦ P.apply f z) (congrArg₂ Fin.cons ?_ rfl))
               refine congrArg₂ Q.apply ?_ ?_
-              · ext i; exact congrArg ys (Fin.ext (congrArg (fun a ↦ (τ₁ a).1) (Fin.ext (by
+              · ext i; exact congrArg ys (Fin.ext (congrArg (fun a ↦ (τ₁ a).val) (Fin.ext (by
                   simp))))
               · refine congrArg₂ S.apply ?_ ?_
-                · ext u; exact congrArg ys (Fin.ext (congrArg (fun a ↦ (τ₁ a).1) (Fin.ext (by
+                · ext u; exact congrArg ys (Fin.ext (congrArg (fun a ↦ (τ₁ a).val) (Fin.ext (by
                     simp))))
-                · exact congrArg ys (Fin.ext (congrArg (fun a ↦ (τ₁ a).1) (Fin.ext (by simp))))
+                · exact congrArg ys (Fin.ext (congrArg (fun a ↦ (τ₁ a).val) (Fin.ext (by simp))))
             exact hinner1.trans ((congrArg ((Equiv.Perm.sign τ₁ : ℤ) • ·)
               ((sum_unshuffle3_eq_left q r 1 G_qr1).symm.trans
                 (sum_unshuffle3_eq_right q r 1 G_qr1))).trans hinner2)
@@ -851,7 +856,7 @@ theorem mnCircle1_mnCircle1_succ_apply {p' q r : ℕ} (P : PreLieCochain R g g (
           rw [hidx, Fin.cons_succ]
           refine congrArg xs (Fin.ext ?_)
           simp only [Equiv.permCongr_apply, finCongr_apply, Fin.val_cast]
-          exact congrArg (fun a ↦ (τ₁ a).1) (Fin.ext (by simp [finCongr_apply]))
+          exact congrArg (fun a ↦ (τ₁ a).val) (Fin.ext (by simp [finCongr_apply]))
         · have hidx : finCongr (Nat.add_comm 1 (q + (p'' + 1)))
               (finCongr (by omega : 1 + (q + 1 + p'') = 1 + (q + (p'' + 1)))
                 (Fin.natAdd 1 (ρ (Fin.castAdd p'' (Fin.natAdd q 0))))) =
@@ -860,7 +865,7 @@ theorem mnCircle1_mnCircle1_succ_apply {p' q r : ℕ} (P : PreLieCochain R g g (
           rw [hidx, Fin.cons_succ]
           refine congrArg xs (Fin.ext ?_)
           simp only [Equiv.permCongr_apply, finCongr_apply, Fin.val_cast]
-          exact congrArg (fun a ↦ (τ₁ a).1) (Fin.ext (by simp [finCongr_apply]))
+          exact congrArg (fun a ↦ (τ₁ a).val) (Fin.ext (by simp [finCongr_apply]))
       · ext m
         refine Fin.cases ?_ (fun k ↦ ?_) m
         · have h0 : finCongr (Nat.add_comm 1 (q + (p'' + 1))) (0 : Fin (1 + (q + (p'' + 1)))) = 0 :=
@@ -871,10 +876,10 @@ theorem mnCircle1_mnCircle1_succ_apply {p' q r : ℕ} (P : PreLieCochain R g g (
           · ext u
             refine congrArg xs (Fin.ext ?_)
             simp only [Equiv.permCongr_apply, finCongr_apply, Fin.val_cast]
-            exact congrArg (fun a ↦ (τ₁ a).1) (Fin.ext (by simp))
+            exact congrArg (fun a ↦ (τ₁ a).val) (Fin.ext (by simp))
           · refine congrArg xs (Fin.ext ?_)
             simp only [Equiv.permCongr_apply, finCongr_apply, Fin.val_cast]
-            exact congrArg (fun a ↦ (τ₁ a).1) (Fin.ext (by simp))
+            exact congrArg (fun a ↦ (τ₁ a).val) (Fin.ext (by simp))
         · simp only [Fin.cons_succ]
           have hidx : finCongr (Nat.add_comm 1 (q + (p'' + 1)))
               (finCongr (by omega : 1 + (q + 1 + p'') = 1 + (q + (p'' + 1)))
@@ -884,7 +889,7 @@ theorem mnCircle1_mnCircle1_succ_apply {p' q r : ℕ} (P : PreLieCochain R g g (
           rw [hidx, Fin.cons_succ]
           refine congrArg xs (Fin.ext ?_)
           simp only [Equiv.permCongr_apply, finCongr_apply, Fin.val_cast]
-          exact congrArg (fun a ↦ (τ₁ a).1) (Fin.ext (by simp [finCongr_apply]))
+          exact congrArg (fun a ↦ (τ₁ a).val) (Fin.ext (by simp [finCongr_apply]))
 
 end CircleInsertion
 

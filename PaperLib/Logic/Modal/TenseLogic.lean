@@ -30,6 +30,18 @@ standard Lean axioms.
   `TenseLogic.IsConsistent`, `TenseLogic.IsTabular`, `TenseLogic.isTabular_iff_exists_fin`,
   `TenseLogic.IsPretabular`: derivations, normal closure, tabularity, pretabularity, and concrete
   base-case frame witnesses.
+
+## References
+
+* Chagrov, A. & Shehtman, V. (1995), 'The undecidability of pretabularity in modal and tense
+  logics' (Lemma 11) — cited only inline in TenseTabularity.lean docstring; missing full ##
+  References entry and structured JSONL metadata.
+* Chagrov, A. & Zakharyaschev, M. (1997), 'Modal Logic', Oxford University Press (or Blackburn,
+  P., de Rijke, M., & Venema, Y., 2001, 'Modal Logic') — standard reference for minimal tense
+  logic K_t, Kripke semantics, tabularity, and pretabularity missing from TenseLogic.lean and
+  JSONL metadata.
+* Juan P. Aguilera, Nick Bezhanishvili, Tenyo Takahashi, *The Cardinalities of Intervals of
+  Equational Theories and Logics*, arXiv:2603.27203 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -340,7 +352,7 @@ theorem frameValid_def (R : W → W → Prop) :
     (FrameValid R : TenseFormula P → Prop) =
       fun φ ↦ ∀ (V : P → Set W) (w : W), Satisfies R V w φ := by rfl
 
-@[simp, grind =] theorem frameValid_iff (R : W → W → Prop) (φ : TenseFormula P) :
+@[grind =] theorem frameValid_iff (R : W → W → Prop) (φ : TenseFormula P) :
     FrameValid R φ ↔ ∀ (V : P → Set W) (w : W), Satisfies R V w φ := by rfl
 
 /-- Frame validity is closed under uniform substitution. -/
@@ -409,7 +421,7 @@ theorem isPropTautology_def :
         (∀ ψ χ, v (ψ.and χ) = (v ψ && v χ)) →
         (∀ ψ χ, v (ψ.imp χ) = (!v ψ || v χ)) → v φ = true := by rfl
 
-@[simp, grind =] theorem isPropTautology_iff (φ : TenseFormula P) :
+@[grind =] theorem isPropTautology_iff (φ : TenseFormula P) :
     IsPropTautology φ ↔
       ∀ (v : TenseFormula P → Bool),
         v .bot = false →

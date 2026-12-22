@@ -32,9 +32,16 @@ Defines sign-flipped matrices (`mscA2Neg`, `mscA6Neg`, `mscA11Neg`), 15 real can
   `exists_isRealQuadCubicClosedField`, `not_isRealQuadCubicClosedField_rat`,
   `exists_algEquiv_canonicalFormReal`, `existsUnique_canonicalFormReal`,
   `existsUnique_canonicalFormReal_real`
+
+## References
+
+* U. A. Rozikov, M. V. Velasco, B. A. Narkuziev, *Classification in a rotational flow of
+  two-dimensional algebras*, arXiv:2204.13910 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
+
+open scoped NonUnitalAlgEquiv
 
 namespace TwoDimAlgebra
 namespace StructMatrix

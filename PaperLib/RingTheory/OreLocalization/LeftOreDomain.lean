@@ -370,7 +370,7 @@ theorem hasIndependentSubmodulesOfCard_of_not_isLeftOreDomain (h : ¬ IsLeftOreD
       (Module.hasFiniteGoldieDim_iff.mpr hnot))
   rcases hinf with ⟨f, hf_ne, hf_ind⟩
   exact Module.hasIndependentSubmodulesOfCard_iff.mpr
-    ⟨fun i ↦ f i.1, fun i ↦ hf_ne i.1, hf_ind.comp Fin.val_injective⟩
+    ⟨fun i ↦ f i.val, fun i ↦ hf_ne i.val, hf_ind.comp Fin.val_injective⟩
 
 /-- If $R$ is a domain that is not a left Ore domain, then $\mathrm{ludim}(R) = \top$. -/
 theorem Ring.leftUniformDim_eq_top_of_not_isLeftOreDomain (h : ¬ IsLeftOreDomain R) :

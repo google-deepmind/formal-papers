@@ -56,6 +56,11 @@ tangent-cone approximations:
   `Optimization.subdifferential_finsetSup_pi_subset`.
 * `Optimization.supportFun_abs_subdifferential_witness`,
   `Optimization.not_hasFDerivAt_abs_zero_witness`.
+
+## References
+
+* Cristina Cipriani, Alessandro Scagliotti, Tobias Wöhrer, *A minimax optimal control approach
+  for robust neural ODEs*, arXiv:2310.17584 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

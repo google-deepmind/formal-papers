@@ -19,6 +19,11 @@ This module proves continuity of `Matrix.perronRoot`, establishes the Berger–W
 equating `Matrix.jointSpectralRadius` of any bounded real matrix family with the supremum of
 normalized Perron roots of finite word products, and deduces continuity of the joint spectral
 radius for continuously varying finite families of matrices.
+
+## References
+
+* Donghwan Lee, *Spectral Analysis of Heavy-Ball Q-value Iteration*, arXiv:2607.22627 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,7 +55,7 @@ private lemma exists_mem_roots_norm_eq_perronRoot {ι : Type*} [Fintype ι] [Dec
       ENNReal.ofReal_coe_nnreal, spectralRadius_eq_of_unital]
     exact le_iSup₂ (f := fun k (_ : k ∈ spectrum ℂ M) ↦ (‖k‖₊ : ℝ≥0∞)) μ ((hiff μ).mp hμ)
   · obtain ⟨μ, hμs, heq⟩ :=
-      spectrum.exists_nnNorm_eq_spectralRadius_of_nonempty ⟨μ₀, (hiff μ₀).mp hμ₀⟩
+      exists_eNorm_spectrum_eq_spectralRadius_of_nonempty ⟨μ₀, (hiff μ₀).mp hμ₀⟩
     refine ⟨μ, (hiff μ).mpr hμs, ?_⟩
     simpa [ENNReal.toReal_ofReal (perronRoot_nonneg A)] using
       congrArg ENNReal.toReal (heq.trans (spectralRadius_map_ofReal_eq_ofReal_perronRoot A).symm)
@@ -245,9 +250,9 @@ private lemma reducible_block_decomposition {n : ℕ}
   have hv_ortho : Orthonormal ℝ v := orthonormal_iff_ite.mpr fun a b ↦ by
     rcases a with i₁ | j₁ <;> rcases b with i₂ | j₂
     · simpa [v, Submodule.coe_inner] using (orthonormal_iff_ite.mp b₁.orthonormal) i₁ i₂
-    · simpa [v] using Submodule.inner_right_of_mem_orthogonal (b₁ i₁).2 (b₂ j₂).2
+    · simpa [v] using Submodule.inner_right_of_mem_orthogonal (b₁ i₁).property (b₂ j₂).property
     · rw [real_inner_comm]
-      simpa [v] using Submodule.inner_right_of_mem_orthogonal (b₁ i₂).2 (b₂ j₁).2
+      simpa [v] using Submodule.inner_right_of_mem_orthogonal (b₁ i₂).property (b₂ j₁).property
     · simpa [v, Submodule.coe_inner] using (orthonormal_iff_ite.mp b₂.orthonormal) j₁ j₂
   have hv_span : ⊤ ≤ Submodule.span ℝ (Set.range v) := (Submodule.eq_top_of_finrank_eq (by
     rw [finrank_span_eq_card hv_ortho.linearIndependent, Fintype.card_sum, Fintype.card_fin,
@@ -270,7 +275,7 @@ private lemma reducible_block_decomposition {n : ℕ}
       ⟪M.toEuclideanLin (b₁ i : EuclideanSpace ℝ (Fin n)), (b₂ j : _)⟫ from by
     rw [PiLp.inner_apply]; refine Finset.sum_congr rfl fun s _ ↦ ?_
     simp [Matrix.toEuclideanLin, Matrix.mulVec, dotProduct]]
-  exact Submodule.inner_right_of_mem_orthogonal (hW_inv M hM _ (b₁ i).2) (b₂ j).2
+  exact Submodule.inner_right_of_mem_orthogonal (hW_inv M hM _ (b₁ i).property) (b₂ j).property
 
 private noncomputable def eucNorm {n : ℕ} (x : Fin n → ℝ) : ℝ :=
   ‖(WithLp.equiv 2 (Fin n → ℝ)).symm x‖
@@ -309,10 +314,10 @@ private lemma barabanovPhi_bddAbove {n : ℕ} {T : Set (Matrix (Fin n) (Fin n) �
   have hA_mem (t) : A t ∈ (1 - ϵ) • T := by
     dsimp only [A]; split_ifs <;> [exact ⟨f _, hf _, rfl⟩; exact ⟨M₀, hM₀, rfl⟩]
   have hprod : backwardProd A k 0 = (1 - ϵ) ^ k • (List.ofFn f).prod := by
-    rw [backwardProd_eq_list_ofFn_prod, show (fun r : Fin k ↦ A (k - 1 - r.1)) =
+    rw [backwardProd_eq_list_ofFn_prod, show (fun r : Fin k ↦ A (k - 1 - r.val)) =
       fun r : Fin k ↦ (1 - ϵ) • f r from funext fun r ↦ by
-        simp only [A, show k - 1 - r.1 < k by omega, ↓reduceDIte,
-          show (⟨k - 1 - (k - 1 - r.1), by omega⟩ : Fin k) = r by ext; dsimp; omega],
+        simp only [A, show k - 1 - r.val < k by omega, ↓reduceDIte,
+          show (⟨k - 1 - (k - 1 - r.val), by omega⟩ : Fin k) = r by ext; dsimp; omega],
       list_ofFn_smul_mat]
   rw [show (1 - ϵ) ^ k * eucNorm ((List.ofFn f).prod *ᵥ x) =
       eucNorm (((1 - ϵ) ^ k • (List.ofFn f).prod) *ᵥ x) by
@@ -364,7 +369,7 @@ private lemma barabanovPhi_props {n : ℕ} {T : Set (Matrix (Fin n) (Fin n) ℝ)
     rw [← le_div_iff₀' hr_pos]; refine csSup_le (hne (M *ᵥ x)) ?_
     rintro _ ⟨k, f, hf, rfl⟩; rw [le_div_iff₀' hr_pos]
     let g : Fin (k + 1) → Matrix (Fin n) (Fin n) ℝ :=
-      fun r ↦ if hr : r.1 < k then f ⟨r.1, hr⟩ else M
+      fun r ↦ if hr : r.val < k then f ⟨r.val, hr⟩ else M
     have hprod : (List.ofFn g).prod = (List.ofFn f).prod * M := by
       rw [List.ofFn_succ', List.concat_eq_append, List.prod_append, List.prod_singleton,
         show (List.ofFn fun r : Fin k ↦ g r.castSucc) = List.ofFn f by
@@ -561,7 +566,7 @@ private lemma exists_cluster_fixed_point {n : ℕ}
   have ht_norm (m : ℕ) : δ ≤ ‖backwardProd A (t m) 0‖ := Nat.rec (hfreq' 1).choose_spec.2
     (fun m _ ↦ (hfreq' (t m + 1)).choose_spec.2) m
   have hword_mem : ∀ {a b : ℕ}, a < b → backwardProd A b a ∈ K := fun {a b} hab ↦ subset_closure
-    ⟨b - a, Nat.sub_pos_of_lt hab, fun r ↦ A (b - a - 1 - r.1 + a), fun r ↦ hA _, by
+    ⟨b - a, Nat.sub_pos_of_lt hab, fun r ↦ A (b - a - 1 - r.val + a), fun r ↦ hA _, by
       rw [← backwardProd_eq_list_ofFn_prod (fun s ↦ A (s + a)) (b - a),
         backwardProd_shift A a (b - a) 0, zero_add, Nat.sub_add_cancel hab.le]⟩
   obtain ⟨B, _, φ, hφ_strict, hφ_lim⟩ :=
@@ -603,7 +608,7 @@ private lemma exists_cluster_fixed_point {n : ℕ}
   rw [spectralRadius_map_ofReal_eq_ofReal_perronRoot E, ENNReal.ofReal_one,
     spectralRadius_eq_of_unital]
   simpa using le_iSup₂ (f := fun k (_ : k ∈ spectrum ℂ (E.map Complex.ofReal)) ↦
-    (‖k‖₊ : ℝ≥0∞)) (1 : ℂ) hspec
+    ‖k‖ₑ) (1 : ℂ) hspec
 
 private lemma bergerWang_block_step {n p q d : ℕ} {T : Set (Matrix (Fin n) (Fin n) ℝ)}
     (Q : Matrix (Fin n) (Fin p ⊕ Fin q) ℝ) (hQQt : Q * Qᵀ = 1) (hQtQ : Qᵀ * Q = 1)
@@ -775,37 +780,37 @@ theorem continuous_jointSpectralRadius_family {ι X α : Type*} [Fintype ι] [De
       have hS : ∀ x, Bornology.IsBounded (Set.range (A x)) :=
         fun x ↦ (Set.finite_range _).isBounded
       let supG (k : {k : ℕ // 0 < k}) (x : X) : ℝ := Finset.univ.sup' Finset.univ_nonempty
-        fun g : Fin k.1 → α ↦ ‖(List.ofFn fun r ↦ A x (g r)).prod‖
+        fun g : Fin k.val → α ↦ ‖(List.ofFn fun r ↦ A x (g r)).prod‖
       have hUpper : UpperSemicontinuous (fun x ↦ jointSpectralRadius (Set.range (A x))) := by
         rw [show (fun x ↦ jointSpectralRadius (Set.range (A x))) =
-            fun x ↦ ⨅ k : {k : ℕ // 0 < k}, supG k x ^ (k.1 : ℝ)⁻¹ by
+            fun x ↦ ⨅ k : {k : ℕ // 0 < k}, supG k x ^ (k.val : ℝ)⁻¹ by
           funext x; rw [jointSpectralRadius_eq_iInf_opNorm]
-          refine congrArg iInf (funext fun k ↦ congrArg (· ^ (k.1 : ℝ)⁻¹) (le_antisymm ?_
+          refine congrArg iInf (funext fun k ↦ congrArg (· ^ (k.val : ℝ)⁻¹) (le_antisymm ?_
             (Finset.sup'_le Finset.univ_nonempty _ fun g _ ↦
-              norm_list_prod_le_jointProductOpNormSup (hS x) k.2 fun r ↦ ⟨g r, rfl⟩)))
+              norm_list_prod_le_jointProductOpNormSup (hS x) k.property fun r ↦ ⟨g r, rfl⟩)))
           rw [jointProductOpNormSup_def]
-          refine csSup_le ⟨‖(List.ofFn fun _ : Fin k.1 ↦ A x i₀).prod‖, hι, Set.range_nonempty _,
+          refine csSup_le ⟨‖(List.ofFn fun _ : Fin k.val ↦ A x i₀).prod‖, hι, Set.range_nonempty _,
             hS x, fun _ ↦ A x i₀, fun _ ↦ ⟨i₀, rfl⟩, rfl⟩ ?_
           rintro _ ⟨_, _, _, f, hf, rfl⟩; choose g hg using fun r ↦ hf r
           rw [show f = fun r ↦ A x (g r) from funext fun r ↦ (hg r).symm]
-          exact Finset.le_sup' (f := fun g : Fin k.1 → α ↦ ‖(List.ofFn fun r ↦ A x (g r)).prod‖)
+          exact Finset.le_sup' (f := fun g : Fin k.val → α ↦ ‖(List.ofFn fun r ↦ A x (g r)).prod‖)
             (Finset.mem_univ g)]
         refine upperSemicontinuous_ciInf (fun x ↦ ⟨0, fun _ ⟨k, hk⟩ ↦ hk ▸ Real.rpow_nonneg
           ((norm_nonneg _).trans (Finset.le_sup'
-            (f := fun g : Fin k.1 → α ↦ ‖(List.ofFn fun r ↦ A x (g r)).prod‖)
+            (f := fun g : Fin k.val → α ↦ ‖(List.ofFn fun r ↦ A x (g r)).prod‖)
             (Finset.mem_univ fun _ ↦ i₀))) _⟩)
           fun k ↦ ((continuous_finset_sup' Finset.univ_nonempty _ fun g _ ↦ continuous_norm.comp
-            ((continuous_list_ofFn_prod k.1).comp (continuous_pi fun r ↦ hA (g r)))).rpow_const
-            fun _ ↦ Or.inr (inv_nonneg.mpr (Nat.cast_nonneg k.1))).upperSemicontinuous
+            ((continuous_list_ofFn_prod k.val).comp (continuous_pi fun r ↦ hA (g r)))).rpow_const
+            fun _ ↦ Or.inr (inv_nonneg.mpr (Nat.cast_nonneg k.val))).upperSemicontinuous
       have hLower : LowerSemicontinuous (fun x ↦ jointSpectralRadius (Set.range (A x))) := by
-        let I := Σ k : {k : ℕ // 0 < k}, (Fin k.1 → α)
+        let I := Σ k : {k : ℕ // 0 < k}, (Fin k.val → α)
         let G : I → X → ℝ := fun ⟨k, g⟩ x ↦
-          perronRoot (List.ofFn fun r ↦ A x (g r)).prod ^ (k.1 : ℝ)⁻¹
+          perronRoot (List.ofFn fun r ↦ A x (g r)).prod ^ (k.val : ℝ)⁻¹
         have : Nonempty I := ⟨⟨⟨1, Nat.one_pos⟩, fun _ ↦ i₀⟩⟩
         have hBdd : ∀ x, BddAbove (Set.range fun p : I ↦ G p x) := fun x ↦
           ⟨jointSpectralRadius (Set.range (A x)), by
             rintro _ ⟨⟨k, g⟩, rfl⟩
-            exact perronRoot_prod_rpow_le_jointSpectralRadius (hS x) k.2 fun r ↦ ⟨g r, rfl⟩⟩
+            exact perronRoot_prod_rpow_le_jointSpectralRadius (hS x) k.property fun r ↦ ⟨g r, rfl⟩⟩
         rw [show (fun x ↦ jointSpectralRadius (Set.range (A x))) =
             fun x ↦ ⨆ p : I, G p x from funext fun x ↦ by
           rw [jointSpectralRadius_eq_iSup_perronRoot_prod (hS x)]
@@ -815,10 +820,10 @@ theorem continuous_jointSpectralRadius_family {ι X α : Type*} [Fintype ι] [De
                 exact le_ciSup (hBdd x) ⟨⟨k, hk⟩, g⟩))
             (ciSup_le fun ⟨k, g⟩ ↦ le_csSup ⟨_, fun _ ⟨_, hk', _, hf, e⟩ ↦
               e ▸ perronRoot_prod_rpow_le_jointSpectralRadius (hS x) hk' hf⟩
-              ⟨k.1, k.2, fun r ↦ A x (g r), fun r ↦ ⟨g r, rfl⟩, rfl⟩)]
+              ⟨k.val, k.property, fun r ↦ A x (g r), fun r ↦ ⟨g r, rfl⟩, rfl⟩)]
         exact lowerSemicontinuous_ciSup hBdd fun ⟨k, g⟩ ↦ ((continuous_perronRoot.comp
-          ((continuous_list_ofFn_prod k.1).comp (continuous_pi fun r ↦ hA (g r)))).rpow_const
-          fun _ ↦ Or.inr (inv_nonneg.mpr (Nat.cast_nonneg k.1))).lowerSemicontinuous
+          ((continuous_list_ofFn_prod k.val).comp (continuous_pi fun r ↦ hA (g r)))).rpow_const
+          fun _ ↦ Or.inr (inv_nonneg.mpr (Nat.cast_nonneg k.val))).lowerSemicontinuous
       exact continuous_iff_lower_upperSemicontinuous.mpr ⟨hLower, hUpper⟩
     · have := not_nonempty_iff.mp hα
       simpa [Set.range_eq_empty] using (continuous_const : Continuous fun _ : X ↦ (0 : ℝ))

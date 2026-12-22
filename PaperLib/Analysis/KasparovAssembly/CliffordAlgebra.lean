@@ -266,17 +266,19 @@ theorem isSigmaUnitalCStarAlgebra_of_separableSpace (B : Type*) [NonUnitalCStarA
       ∀ k ≤ n, ‖b * d k - d k‖ < (1 : ℝ) / (n + 1) ∧ ‖d k * b - d k‖ < (1 : ℝ) / (n + 1) } :=
     Nat.rec (let h0 := hstep 0 0 le_rfl (by simp)
       ⟨h0.choose, h0.choose_spec.1, h0.choose_spec.2.1, h0.choose_spec.2.2.2⟩)
-      (fun n prev ↦ let h := hstep (n + 1) prev.1 prev.2.1 prev.2.2.1
+      (fun n prev ↦ let h := hstep (n + 1) prev.val prev.property.1 prev.property.2.1
         ⟨h.choose, h.choose_spec.1, h.choose_spec.2.1, h.choose_spec.2.2.2⟩)
   have hd := TopologicalSpace.denseRange_denseSeq B
-  refine ⟨fun n ↦ (seq n).1, fun n ↦ (seq n).2.1, fun n ↦ (seq n).2.2.1.le,
-    fun n ↦ (hstep (n + 1) (seq n).1 (seq n).2.1 (seq n).2.2.1).choose_spec.2.2.1,
+  refine ⟨fun n ↦ (seq n).val, fun n ↦ (seq n).property.1, fun n ↦ (seq n).property.2.1.le,
+    fun n ↦ (hstep (n + 1) (seq n).val (seq n).property.1 (seq n).property.2.1).choose_spec.2.2.1,
     tendsto_of_contractive_dense_approx hd (fun _ _ _ ↦ mul_sub _ _ _)
-      (fun n x ↦ (norm_mul_le _ _).trans (mul_le_of_le_one_left (norm_nonneg x) (seq n).2.2.1.le))
-      (fun n k hk ↦ ((seq n).2.2.2 k hk).1),
+      (fun n x ↦
+        (norm_mul_le _ _).trans (mul_le_of_le_one_left (norm_nonneg x) (seq n).property.2.1.le))
+      (fun n k hk ↦ ((seq n).property.2.2 k hk).1),
     tendsto_of_contractive_dense_approx hd (fun _ _ _ ↦ sub_mul _ _ _)
-      (fun n x ↦ (norm_mul_le _ _).trans (mul_le_of_le_one_right (norm_nonneg x) (seq n).2.2.1.le))
-      (fun n k hk ↦ ((seq n).2.2.2 k hk).2)⟩
+      (fun n x ↦
+        (norm_mul_le _ _).trans (mul_le_of_le_one_right (norm_nonneg x) (seq n).property.2.1.le))
+      (fun n k hk ↦ ((seq n).property.2.2 k hk).2)⟩
 
 /-- Discrete copy of `ℝ` serving as the spectrum of `C₀(DiscreteReal, ℂ)`. -/
 @[ext] structure DiscreteReal where
@@ -507,31 +509,33 @@ commuting with `γ`. -/
 def cliffordOneEntryEquiv {A : Type u} [NonUnitalCStarAlgebra A] {γ : A ≃⋆ₐ[ℂ] A}
     (e : A ≃⋆ₐ[ℂ] A) (hcomm : ∀ a, e (γ a) = γ (e a)) :
     CliffordOneTensor γ ≃⋆ₐ[ℂ] CliffordOneTensor γ where
-  toFun M := ⟨M.1.map e, (mem_cliffordOneSubalgebra_iff γ).mpr fun i j ↦ by
-    rw [CStarMatrix.map_apply, ← hcomm, (mem_cliffordOneSubalgebra_iff γ).mp M.2 i j, map_smul]⟩
-  invFun M := ⟨M.1.map e.symm, (mem_cliffordOneSubalgebra_iff γ).mpr fun i j ↦ by
+  toFun M := ⟨M.val.map e, (mem_cliffordOneSubalgebra_iff γ).mpr fun i j ↦ by
+    rw [CStarMatrix.map_apply, ← hcomm, (mem_cliffordOneSubalgebra_iff γ).mp M.property i j,
+      map_smul]⟩
+  invFun M := ⟨M.val.map e.symm, (mem_cliffordOneSubalgebra_iff γ).mpr fun i j ↦ by
     have hsymm : ∀ a, e.symm (γ a) = γ (e.symm a) := fun a ↦ by
       apply e.injective
       change e (e.symm (γ a)) = e (γ (e.symm a))
       rw [e.apply_symm_apply, hcomm, e.apply_symm_apply]
-    rw [CStarMatrix.map_apply, ← hsymm, (mem_cliffordOneSubalgebra_iff γ).mp M.2 i j, map_smul]⟩
+    rw [CStarMatrix.map_apply, ← hsymm, (mem_cliffordOneSubalgebra_iff γ).mp M.property i j,
+      map_smul]⟩
   left_inv M := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
     simp [CStarMatrix.map_apply]
   right_inv M := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
     simp [CStarMatrix.map_apply]
   map_mul' M N := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
-    change e ((M.1 * N.1) i j) = (M.1.map e * N.1.map e) i j
+    change e ((M.val * N.val) i j) = (M.val.map e * N.val.map e) i j
     simp [CStarMatrix.mul_apply, map_mul, CStarMatrix.map_apply]
   map_add' M N := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
-    change e (M.1 i j + N.1 i j) = e (M.1 i j) + e (N.1 i j); exact map_add e _ _
+    change e (M.val i j + N.val i j) = e (M.val i j) + e (N.val i j); exact map_add e _ _
   map_smul' c M := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
-    change e (c • M.1 i j) = c • e (M.1 i j); exact map_smul e c _
+    change e (c • M.val i j) = c • e (M.val i j); exact map_smul e c _
   map_star' M := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
-    change e (star (M.1 j i)) = star (e (M.1 j i)); exact map_star e _
+    change e (star (M.val j i)) = star (e (M.val j i)); exact map_star e _
 
 @[simp] lemma cliffordOneEntryEquiv_apply {A : Type u} [NonUnitalCStarAlgebra A] {γ : A ≃⋆ₐ[ℂ] A}
     (e : A ≃⋆ₐ[ℂ] A) (hcomm : ∀ a, e (γ a) = γ (e a)) (M : CliffordOneTensor γ) (i j : Fin 2) :
-    (cliffordOneEntryEquiv e hcomm M).1 i j = e (M.1 i j) := rfl
+    (cliffordOneEntryEquiv e hcomm M).val i j = e (M.val i j) := rfl
 
 /-- Helper matrix for the canonical `ℤ/2ℤ`-grading `Γ([[a, c], [d, b]]) = [[b, -d], [-c, a]]`. -/
 def cliffordOneGradingMat {A : Type u} [NonUnitalCStarAlgebra A]
@@ -547,51 +551,51 @@ def cliffordOneGradingMat {A : Type u} [NonUnitalCStarAlgebra A]
 /-- Canonical `ℤ/2ℤ`-grading `Γ([[a, c], [d, b]]) = [[b, -d], [-c, a]]` on `A ⊗̂ ℂℓ_1`. -/
 def cliffordOneGradingEquiv {A : Type u} [NonUnitalCStarAlgebra A] (γ : A ≃⋆ₐ[ℂ] A) :
     CliffordOneTensor γ ≃⋆ₐ[ℂ] CliffordOneTensor γ where
-  toFun M := ⟨cliffordOneGradingMat M.1, (mem_cliffordOneSubalgebra_iff γ).mpr fun i j ↦ by
+  toFun M := ⟨cliffordOneGradingMat M.val, (mem_cliffordOneSubalgebra_iff γ).mpr fun i j ↦ by
     rw [cliffordOneGradingMat_apply, map_smul,
-      (mem_cliffordOneSubalgebra_iff γ).mp M.2 (cliffordSwapFin2 i) (cliffordSwapFin2 j),
+      (mem_cliffordOneSubalgebra_iff γ).mp M.property (cliffordSwapFin2 i) (cliffordSwapFin2 j),
       cliffordDiagSign_swap, smul_comm]⟩
-  invFun M := ⟨cliffordOneGradingMat M.1, (mem_cliffordOneSubalgebra_iff γ).mpr fun i j ↦ by
+  invFun M := ⟨cliffordOneGradingMat M.val, (mem_cliffordOneSubalgebra_iff γ).mpr fun i j ↦ by
     rw [cliffordOneGradingMat_apply, map_smul,
-      (mem_cliffordOneSubalgebra_iff γ).mp M.2 (cliffordSwapFin2 i) (cliffordSwapFin2 j),
+      (mem_cliffordOneSubalgebra_iff γ).mp M.property (cliffordSwapFin2 i) (cliffordSwapFin2 j),
       cliffordDiagSign_swap, smul_comm]⟩
   left_inv M := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
-    change cliffordOneGradingMat (cliffordOneGradingMat M.1) i j = M.1 i j
+    change cliffordOneGradingMat (cliffordOneGradingMat M.val) i j = M.val i j
     rw [cliffordOneGradingMat_apply, cliffordOneGradingMat_apply, cliffordSwapFin2_swap,
       cliffordSwapFin2_swap, cliffordDiagSign_swap, smul_smul]
     have hsq : cliffordDiagSign i j * cliffordDiagSign i j = 1 := by
       fin_cases i <;> fin_cases j <;> simp [cliffordDiagSign]
     rw [hsq, one_smul]
   right_inv M := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
-    change cliffordOneGradingMat (cliffordOneGradingMat M.1) i j = M.1 i j
+    change cliffordOneGradingMat (cliffordOneGradingMat M.val) i j = M.val i j
     rw [cliffordOneGradingMat_apply, cliffordOneGradingMat_apply, cliffordSwapFin2_swap,
       cliffordSwapFin2_swap, cliffordDiagSign_swap, smul_smul]
     have hsq : cliffordDiagSign i j * cliffordDiagSign i j = 1 := by
       fin_cases i <;> fin_cases j <;> simp [cliffordDiagSign]
     rw [hsq, one_smul]
   map_mul' M N := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
-    change cliffordDiagSign i j • (M.1 * N.1) (cliffordSwapFin2 i) (cliffordSwapFin2 j) =
-      ∑ k : Fin 2, (cliffordDiagSign i k • M.1 (cliffordSwapFin2 i) (cliffordSwapFin2 k)) *
-        (cliffordDiagSign k j • N.1 (cliffordSwapFin2 k) (cliffordSwapFin2 j))
-    exact (cliffordGrading_mul_entry M.1 N.1 i j).symm
+    change cliffordDiagSign i j • (M.val * N.val) (cliffordSwapFin2 i) (cliffordSwapFin2 j) =
+      ∑ k : Fin 2, (cliffordDiagSign i k • M.val (cliffordSwapFin2 i) (cliffordSwapFin2 k)) *
+        (cliffordDiagSign k j • N.val (cliffordSwapFin2 k) (cliffordSwapFin2 j))
+    exact (cliffordGrading_mul_entry M.val N.val i j).symm
   map_add' M N := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
     change cliffordDiagSign i j •
-        (M.1 (cliffordSwapFin2 i) (cliffordSwapFin2 j) +
-          N.1 (cliffordSwapFin2 i) (cliffordSwapFin2 j)) = _
+        (M.val (cliffordSwapFin2 i) (cliffordSwapFin2 j) +
+          N.val (cliffordSwapFin2 i) (cliffordSwapFin2 j)) = _
     rw [smul_add]; rfl
   map_smul' c M := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
-    change cliffordDiagSign i j • (c • M.1 (cliffordSwapFin2 i) (cliffordSwapFin2 j)) =
-      c • (cliffordDiagSign i j • M.1 (cliffordSwapFin2 i) (cliffordSwapFin2 j))
+    change cliffordDiagSign i j • (c • M.val (cliffordSwapFin2 i) (cliffordSwapFin2 j)) =
+      c • (cliffordDiagSign i j • M.val (cliffordSwapFin2 i) (cliffordSwapFin2 j))
     exact smul_comm _ _ _
   map_star' M := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
-    change cliffordDiagSign i j • star (M.1 (cliffordSwapFin2 j) (cliffordSwapFin2 i)) =
-      star (cliffordDiagSign j i • M.1 (cliffordSwapFin2 j) (cliffordSwapFin2 i))
+    change cliffordDiagSign i j • star (M.val (cliffordSwapFin2 j) (cliffordSwapFin2 i)) =
+      star (cliffordDiagSign j i • M.val (cliffordSwapFin2 j) (cliffordSwapFin2 i))
     rw [star_smul, star_cliffordDiagSign, cliffordDiagSign_symm]
 
 @[simp] lemma cliffordOneGradingEquiv_apply {A : Type u} [NonUnitalCStarAlgebra A]
     (γ : A ≃⋆ₐ[ℂ] A) (M : CliffordOneTensor γ) (i j : Fin 2) :
-    (cliffordOneGradingEquiv γ M).1 i j =
-      cliffordDiagSign i j • M.1 (cliffordSwapFin2 i) (cliffordSwapFin2 j) := rfl
+    (cliffordOneGradingEquiv γ M).val i j =
+      cliffordDiagSign i j • M.val (cliffordSwapFin2 i) (cliffordSwapFin2 j) := rfl
 
 /-- Genuine `ℤ/2ℤ`-graded `G`-`C*`-algebra action on `A ⊗̂ ℂℓ_1 = CliffordOneTensor α.grading`. -/
 noncomputable def cliffordOneAction {G : Type v} {A : Type u} [Group G] [TopologicalSpace G]
@@ -600,7 +604,7 @@ noncomputable def cliffordOneAction {G : Type v} {A : Type u} [Group G] [Topolog
   toMonoidHom :=
     { toFun g := cliffordOneEntryEquiv (α.toCStarAction g) (α.grading_comm g)
       map_one' := StarAlgEquiv.ext fun M ↦ Subtype.ext <| CStarMatrix.ext fun i j ↦ by
-        rw [cliffordOneEntryEquiv_apply]; exact CStarAction.one_apply α.toCStarAction (M.1 i j)
+        rw [cliffordOneEntryEquiv_apply]; exact CStarAction.one_apply α.toCStarAction (M.val i j)
       map_mul' g h := StarAlgEquiv.ext fun M ↦ Subtype.ext <| CStarMatrix.ext fun i j ↦ by
         simp only [StarAlgEquiv.mul_apply, cliffordOneEntryEquiv_apply, CStarAction.mul_apply] }
   continuous_orbit M := by
@@ -608,9 +612,9 @@ noncomputable def cliffordOneAction {G : Type v} {A : Type u} [Group G] [Topolog
       CStarMatrix.instNonUnitalCStarAlgebra
     have hcont : Continuous (fun g : G ↦
         CStarMatrix.ofMatrixL (m := Fin 2) (n := Fin 2) (A := A)
-          (fun i j ↦ α.toCStarAction g (M.1 i j))) :=
+          (fun i j ↦ α.toCStarAction g (M.val i j))) :=
       (CStarMatrix.ofMatrixL (m := Fin 2) (n := Fin 2) (A := A)).continuous.comp
-        (continuous_pi fun i ↦ continuous_pi fun j ↦ α.toCStarAction.continuous_orbit (M.1 i j))
+        (continuous_pi fun i ↦ continuous_pi fun j ↦ α.toCStarAction.continuous_orbit (M.val i j))
     exact Continuous.subtype_mk hcont _
   grading := cliffordOneGradingEquiv α.grading
   grading_involutive M := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
@@ -621,9 +625,9 @@ noncomputable def cliffordOneAction {G : Type v} {A : Type u} [Group G] [Topolog
     rw [hsq, one_smul]
   grading_comm g M := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
     change (cliffordOneEntryEquiv (α.toCStarAction g) (α.grading_comm g)
-        (cliffordOneGradingEquiv α.grading M)).1 i j =
+        (cliffordOneGradingEquiv α.grading M)).val i j =
       (cliffordOneGradingEquiv α.grading
-        (cliffordOneEntryEquiv (α.toCStarAction g) (α.grading_comm g) M)).1 i j
+        (cliffordOneEntryEquiv (α.toCStarAction g) (α.grading_comm g) M)).val i j
     rw [cliffordOneEntryEquiv_apply, cliffordOneGradingEquiv_apply, cliffordOneGradingEquiv_apply,
       cliffordOneEntryEquiv_apply, map_smul]
 
@@ -699,72 +703,75 @@ def cliffordOneConjMat {G : Type v} {A : Type u} [Group G] [TopologicalSpace G]
 def cliffordOneConjEquiv {G : Type v} {A : Type u} [Group G] [TopologicalSpace G]
     [NonUnitalCStarAlgebra A] (α : RealGradedCStarAction G A) (neg : Bool) :
     CliffordOneTensor α.grading ≃⋆+* CliffordOneTensor α.grading where
-  toFun M := ⟨cliffordOneConjMat α neg M.1, (mem_cliffordOneSubalgebra_iff α.grading).mpr fun i j ↦
+  toFun M := ⟨cliffordOneConjMat α neg M.val,
+    (mem_cliffordOneSubalgebra_iff α.grading).mpr fun i j ↦
     by
       cases neg
       · simp only [cliffordOneConjMat_apply, Bool.false_eq_true, ↓reduceIte]
-        rw [← α.conjAut_grading, (mem_cliffordOneSubalgebra_iff α.grading).mp M.2 i j,
+        rw [← α.conjAut_grading, (mem_cliffordOneSubalgebra_iff α.grading).mp M.property i j,
           α.conjAut_smul, star_cliffordDiagSign]
       · simp only [cliffordOneConjMat_apply, ↓reduceIte]
         rw [← α.conjAut_grading,
-          (mem_cliffordOneSubalgebra_iff α.grading).mp M.2
+          (mem_cliffordOneSubalgebra_iff α.grading).mp M.property
             (cliffordSwapFin2 i) (cliffordSwapFin2 j),
           α.conjAut_smul, star_cliffordDiagSign, cliffordDiagSign_swap]⟩
-  invFun M := ⟨cliffordOneConjMat α neg M.1, (mem_cliffordOneSubalgebra_iff α.grading).mpr fun i j ↦
+  invFun M := ⟨cliffordOneConjMat α neg M.val,
+    (mem_cliffordOneSubalgebra_iff α.grading).mpr fun i j ↦
     by
       cases neg
       · simp only [cliffordOneConjMat_apply, Bool.false_eq_true, ↓reduceIte]
-        rw [← α.conjAut_grading, (mem_cliffordOneSubalgebra_iff α.grading).mp M.2 i j,
+        rw [← α.conjAut_grading, (mem_cliffordOneSubalgebra_iff α.grading).mp M.property i j,
           α.conjAut_smul, star_cliffordDiagSign]
       · simp only [cliffordOneConjMat_apply, ↓reduceIte]
         rw [← α.conjAut_grading,
-          (mem_cliffordOneSubalgebra_iff α.grading).mp M.2
+          (mem_cliffordOneSubalgebra_iff α.grading).mp M.property
             (cliffordSwapFin2 i) (cliffordSwapFin2 j),
           α.conjAut_smul, star_cliffordDiagSign, cliffordDiagSign_swap]⟩
   left_inv M := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
     cases neg
-    · change α.conjAut (α.conjAut (M.1 i j)) = M.1 i j
+    · change α.conjAut (α.conjAut (M.val i j)) = M.val i j
       exact α.conjAut_involutive _
     · change α.conjAut (α.conjAut
-          (M.1 (cliffordSwapFin2 (cliffordSwapFin2 i))
-               (cliffordSwapFin2 (cliffordSwapFin2 j)))) = M.1 i j
+          (M.val (cliffordSwapFin2 (cliffordSwapFin2 i))
+               (cliffordSwapFin2 (cliffordSwapFin2 j)))) = M.val i j
       rw [cliffordSwapFin2_swap, cliffordSwapFin2_swap, α.conjAut_involutive]
   right_inv M := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
     cases neg
-    · change α.conjAut (α.conjAut (M.1 i j)) = M.1 i j
+    · change α.conjAut (α.conjAut (M.val i j)) = M.val i j
       exact α.conjAut_involutive _
     · change α.conjAut (α.conjAut
-          (M.1 (cliffordSwapFin2 (cliffordSwapFin2 i))
-               (cliffordSwapFin2 (cliffordSwapFin2 j)))) = M.1 i j
+          (M.val (cliffordSwapFin2 (cliffordSwapFin2 i))
+               (cliffordSwapFin2 (cliffordSwapFin2 j)))) = M.val i j
       rw [cliffordSwapFin2_swap, cliffordSwapFin2_swap, α.conjAut_involutive]
   map_mul' M N := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
     cases neg
-    · change α.conjAut ((M.1 * N.1) i j) = ∑ k : Fin 2, α.conjAut (M.1 i k) * α.conjAut (N.1 k j)
+    · change α.conjAut ((M.val * N.val) i j) =
+      ∑ k : Fin 2, α.conjAut (M.val i k) * α.conjAut (N.val k j)
       simp [CStarMatrix.mul_apply, map_mul]
-    · change α.conjAut ((M.1 * N.1) (cliffordSwapFin2 i) (cliffordSwapFin2 j)) =
-        ∑ k : Fin 2, α.conjAut (M.1 (cliffordSwapFin2 i) (cliffordSwapFin2 k)) *
-          α.conjAut (N.1 (cliffordSwapFin2 k) (cliffordSwapFin2 j))
+    · change α.conjAut ((M.val * N.val) (cliffordSwapFin2 i) (cliffordSwapFin2 j)) =
+        ∑ k : Fin 2, α.conjAut (M.val (cliffordSwapFin2 i) (cliffordSwapFin2 k)) *
+          α.conjAut (N.val (cliffordSwapFin2 k) (cliffordSwapFin2 j))
       simp only [CStarMatrix.mul_apply, map_sum, map_mul]
       fin_cases i <;> fin_cases j <;> simp [Fin.sum_univ_two, cliffordSwapFin2, add_comm]
   map_add' M N := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
     cases neg
-    · change α.conjAut (M.1 i j + N.1 i j) = _; exact map_add α.conjAut _ _
-    · change α.conjAut (M.1 (cliffordSwapFin2 i) (cliffordSwapFin2 j) +
-        N.1 (cliffordSwapFin2 i) (cliffordSwapFin2 j)) = _
+    · change α.conjAut (M.val i j + N.val i j) = _; exact map_add α.conjAut _ _
+    · change α.conjAut (M.val (cliffordSwapFin2 i) (cliffordSwapFin2 j) +
+        N.val (cliffordSwapFin2 i) (cliffordSwapFin2 j)) = _
       exact map_add α.conjAut _ _
   map_star' M := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
     cases neg
-    · change α.conjAut (star (M.1 j i)) = star (α.conjAut (M.1 j i)); exact map_star α.conjAut _
-    · change α.conjAut (star (M.1 (cliffordSwapFin2 j) (cliffordSwapFin2 i))) =
-        star (α.conjAut (M.1 (cliffordSwapFin2 j) (cliffordSwapFin2 i)))
+    · change α.conjAut (star (M.val j i)) = star (α.conjAut (M.val j i)); exact map_star α.conjAut _
+    · change α.conjAut (star (M.val (cliffordSwapFin2 j) (cliffordSwapFin2 i))) =
+        star (α.conjAut (M.val (cliffordSwapFin2 j) (cliffordSwapFin2 i)))
       exact map_star α.conjAut _
 
 @[simp] lemma cliffordOneConjEquiv_apply {G : Type v} {A : Type u} [Group G] [TopologicalSpace G]
     [NonUnitalCStarAlgebra A] (α : RealGradedCStarAction G A) (neg : Bool)
     (M : CliffordOneTensor α.grading) (i j : Fin 2) :
-    (cliffordOneConjEquiv α neg M).1 i j =
-      if neg then α.conjAut (M.1 (cliffordSwapFin2 i) (cliffordSwapFin2 j))
-      else α.conjAut (M.1 i j) := rfl
+    (cliffordOneConjEquiv α neg M).val i j =
+      if neg then α.conjAut (M.val (cliffordSwapFin2 i) (cliffordSwapFin2 j))
+      else α.conjAut (M.val i j) := rfl
 
 /-- Real `ℤ/2ℤ`-graded tensor product `A ⊗̂ ℂℓ_{1, 0}` (`neg = false`) or `A ⊗̂ ℂℓ_{0, 1}`
 (`neg = true`). -/
@@ -788,8 +795,8 @@ noncomputable def realCliffordStepAction {G : Type v} {A : Type u} [Group G] [To
     · simp only [↓reduceIte, cliffordOneConjEquiv_apply, cliffordSwapFin2_swap,
         α.conjAut_involutive]
   conjAut_grading M := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
-    change (cliffordOneConjEquiv α neg (cliffordOneGradingEquiv α.grading M)).1 i j =
-      (cliffordOneGradingEquiv α.grading (cliffordOneConjEquiv α neg M)).1 i j
+    change (cliffordOneConjEquiv α neg (cliffordOneGradingEquiv α.grading M)).val i j =
+      (cliffordOneGradingEquiv α.grading (cliffordOneConjEquiv α neg M)).val i j
     rw [cliffordOneConjEquiv_apply, cliffordOneGradingEquiv_apply]
     cases neg
     · simp only [Bool.false_eq_true, ↓reduceIte, cliffordOneGradingEquiv_apply,
@@ -798,9 +805,9 @@ noncomputable def realCliffordStepAction {G : Type v} {A : Type u} [Group G] [To
         α.conjAut_smul, star_cliffordDiagSign, cliffordDiagSign_swap]
   conjAut_comm g M := Subtype.ext <| CStarMatrix.ext fun i j ↦ by
     change (cliffordOneEntryEquiv (α.toCStarAction g) (α.grading_comm g)
-        (cliffordOneConjEquiv α neg M)).1 i j =
+        (cliffordOneConjEquiv α neg M)).val i j =
       (cliffordOneConjEquiv α neg
-        (cliffordOneEntryEquiv (α.toCStarAction g) (α.grading_comm g) M)).1 i j
+        (cliffordOneEntryEquiv (α.toCStarAction g) (α.grading_comm g) M)).val i j
     rw [cliffordOneEntryEquiv_apply, cliffordOneConjEquiv_apply, cliffordOneConjEquiv_apply]
     cases neg
     · simp only [Bool.false_eq_true, ↓reduceIte, cliffordOneEntryEquiv_apply, α.conjAut_comm]
@@ -866,20 +873,20 @@ Noncommutativity -/
 /-- Upper-left entry `⋆`-homomorphism `CliffordOneTensor γ →⋆ₙₐ[ℂ] A` when `γ = id`. -/
 def cliffordOneTopLeftHom {A : Type u} [NonUnitalCStarAlgebra A] :
     CliffordOneTensor (GradedCStarAction.trivialGroup A).grading →⋆ₙₐ[ℂ] A where
-  toFun M := M.1 0 0
+  toFun M := M.val 0 0
   map_smul' _ _ := rfl
   map_zero' := rfl
   map_add' _ _ := rfl
   map_mul' M N := by
-    have h01 : M.1 0 1 = 0 := by
-      have h := (mem_cliffordOneSubalgebra_iff _).mp M.2 0 1
+    have h01 : M.val 0 1 = 0 := by
+      have h := (mem_cliffordOneSubalgebra_iff _).mp M.property 0 1
       simp only [GradedCStarAction.trivialGroup_grading, cliffordDiagSign, Fin.isValue,
         show (0 : Fin 2) ≠ 1 by decide, ↓reduceIte, neg_smul, one_smul] at h
-      have h2 : M.1 0 1 + M.1 0 1 = 0 := by rw [← eq_neg_iff_add_eq_zero]; exact h
-      have h2' : ((2 : ℂ) • M.1 0 1) = 0 := by simpa [two_smul] using h2
+      have h2 : M.val 0 1 + M.val 0 1 = 0 := by rw [← eq_neg_iff_add_eq_zero]; exact h
+      have h2' : ((2 : ℂ) • M.val 0 1) = 0 := by simpa [two_smul] using h2
       have := congrArg ((2 : ℂ)⁻¹ • ·) h2'
       simpa [smul_smul] using this
-    change (M.1 * N.1) 0 0 = M.1 0 0 * N.1 0 0
+    change (M.val * N.val) 0 0 = M.val 0 0 * N.val 0 0
     simp [CStarMatrix.mul_apply, Fin.sum_univ_two, h01]
   map_star' _ := rfl
 
@@ -902,7 +909,7 @@ theorem not_isEquivariantDegreeZeroStarHom_cliffordOneTopLeftHom :
   have h := hgr e0
   have hL : cliffordOneTopLeftHom
       ((cliffordOneAction (GradedCStarAction.trivialGroup ℂ)).grading e0) = 0 := by
-    change (cliffordOneGradingEquiv _ e0).1 0 0 = 0
+    change (cliffordOneGradingEquiv _ e0).val 0 0 = 0
     rw [cliffordOneGradingEquiv_apply]
     simp only [cliffordDiagSign, ↓reduceIte, one_smul]
     rfl
@@ -934,8 +941,8 @@ noncomputable def cliffordTwoComplexEquivMatrix :
       CStarMatrix.ofMatrix (fun i j ↦ mkInner i j (X i j)) ∈ CliffordOneSubalgebra γ1 :=
     fun X ↦ (mem_cliffordOneSubalgebra_iff γ1).mpr fun i j ↦
       Subtype.ext <| CStarMatrix.ext fun r s ↦ by
-        change (cliffordOneGradingEquiv γ0 (mkInner i j (X i j))).1 r s =
-          (cliffordDiagSign i j • mkInner i j (X i j)).1 r s
+        change (cliffordOneGradingEquiv γ0 (mkInner i j (X i j))).val r s =
+          (cliffordDiagSign i j • mkInner i j (X i j)).val r s
         rw [cliffordOneGradingEquiv_apply]
         change cliffordDiagSign r s •
             (if cliffordSwapFin2 r = 0 ∧ cliffordSwapFin2 s = 0 then X i j
@@ -949,15 +956,15 @@ noncomputable def cliffordTwoComplexEquivMatrix :
         fin_cases i <;> fin_cases j <;> fin_cases r <;> fin_cases s <;>
           simp [cliffordDiagSign, cliffordSwapFin2]
   let entry (M : CliffordPowTensor 2 (GradedCStarAction.trivialGroup ℂ))
-      (i j r s : Fin 2) : ℂ := (M.1 i j).1 r s
+      (i j r s : Fin 2) : ℂ := (M.val i j).val r s
   have hoff : ∀ (M : CliffordPowTensor 2 (GradedCStarAction.trivialGroup ℂ)) (k l : Fin 2),
       entry M k l 0 1 = 0 ∧ entry M k l 1 0 = 0 := fun M k l ↦ by
     have h01 : entry M k l 0 1 = -(entry M k l 0 1) := by
-      have h := (mem_cliffordOneSubalgebra_iff γ0).mp (M.1 k l).2 0 1
+      have h := (mem_cliffordOneSubalgebra_iff γ0).mp (M.val k l).property 0 1
       change entry M k l 0 1 = cliffordDiagSign 0 1 • entry M k l 0 1 at h
       simpa [cliffordDiagSign] using h
     have h10 : entry M k l 1 0 = -(entry M k l 1 0) := by
-      have h := (mem_cliffordOneSubalgebra_iff γ0).mp (M.1 k l).2 1 0
+      have h := (mem_cliffordOneSubalgebra_iff γ0).mp (M.val k l).property 1 0
       change entry M k l 1 0 = cliffordDiagSign 1 0 • entry M k l 1 0 at h
       simpa [cliffordDiagSign] using h
     exact ⟨by linear_combination h01 / 2, by linear_combination h10 / 2⟩
@@ -967,11 +974,11 @@ noncomputable def cliffordTwoComplexEquivMatrix :
       left_inv := fun M ↦ by
         refine Subtype.ext <| CStarMatrix.ext fun i j ↦ Subtype.ext <| CStarMatrix.ext fun r s ↦ ?_
         have h11 : entry M i j 1 1 = cliffordDiagSign i j * entry M i j 0 0 := by
-          have hM := (mem_cliffordOneSubalgebra_iff γ1).mp M.2 i j
-          let N : CliffordOneTensor γ0 := M.1 i j
-          have h00 : (cliffordOneGradingEquiv γ0 N).1 0 0 =
-              cliffordDiagSign i j • (N.1 0 0 : ℂ) :=
-            congrArg (fun K : CliffordOneTensor γ0 ↦ (K.1 0 0 : ℂ)) hM
+          have hM := (mem_cliffordOneSubalgebra_iff γ1).mp M.property i j
+          let N : CliffordOneTensor γ0 := M.val i j
+          have h00 : (cliffordOneGradingEquiv γ0 N).val 0 0 =
+              cliffordDiagSign i j • (N.val 0 0 : ℂ) :=
+            congrArg (fun K : CliffordOneTensor γ0 ↦ (K.val 0 0 : ℂ)) hM
           rw [cliffordOneGradingEquiv_apply] at h00
           change (1 : ℂ) • entry M i j 1 1 = cliffordDiagSign i j • entry M i j 0 0 at h00
           simpa [smul_eq_mul] using h00
@@ -983,11 +990,11 @@ noncomputable def cliffordTwoComplexEquivMatrix :
       right_inv := fun X ↦ CStarMatrix.ext fun _ _ ↦ rfl
       map_mul' := fun M N ↦ CStarMatrix.ext fun i j ↦ by
         have h01 : ∀ k l : Fin 2, entry M k l 0 1 = 0 := fun k l ↦ (hoff M k l).1
-        change ((((M.1 * N.1) i j).1 : CStarMatrix (Fin 2) (Fin 2) ℂ) 0 0) =
+        change ((((M.val * N.val) i j).val : CStarMatrix (Fin 2) (Fin 2) ℂ) 0 0) =
           (CStarMatrix.ofMatrix (fun a b ↦ entry M a b 0 0) *
             CStarMatrix.ofMatrix (fun a b ↦ entry N a b 0 0)) i j
         rw [CStarMatrix.mul_apply, Fin.sum_univ_two, CStarMatrix.mul_apply, Fin.sum_univ_two]
-        change ((M.1 i 0).1 * (N.1 0 j).1 + (M.1 i 1).1 * (N.1 1 j).1) 0 0 =
+        change ((M.val i 0).val * (N.val 0 j).val + (M.val i 1).val * (N.val 1 j).val) 0 0 =
           entry M i 0 0 0 * entry N 0 j 0 0 + entry M i 1 0 0 * entry N 1 j 0 0
         simp only [CStarMatrix.add_apply, CStarMatrix.mul_apply, Fin.sum_univ_two]
         change (entry M i 0 0 0 * entry N 0 j 0 0 + entry M i 0 0 1 * entry N 0 j 1 0) +

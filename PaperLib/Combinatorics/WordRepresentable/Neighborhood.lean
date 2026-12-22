@@ -42,6 +42,11 @@ This module extends the word-representable graph library with four groups of reu
    `SimpleGraph.isComparabilityGraph_neighborSet_top_fin_three`).
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Sergey Kitaev, Artem Pyatkin, *On the representation number of chessboard graphs*,
+  arXiv:2609.22311 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,40 +67,42 @@ theorem IsWordRepresentable.isComparabilityGraph_neighborSet {G : SimpleGraph V}
     (G.induce (G.neighborSet v)).IsComparabilityGraph := by
   obtain ⟨k, hk, w, hunif, hrep⟩ := hG
   let D : Digraph (G.neighborSet v) :=
-    ⟨fun x y ↦ G.Adj x.1 y.1 ∧ w.CyclicForallOrder v x.1 y.1⟩
+    ⟨fun x y ↦ G.Adj x.val y.val ∧ w.CyclicForallOrder v x.val y.val⟩
   refine isComparabilityGraph_iff.mpr ⟨D, ?_, ?_⟩
   · rw [Digraph.isOrientationOf_iff_inf_reverse_and_sup_reverse]
     refine ⟨?_, ?_⟩
     · ext x y
       simp only [Digraph.inf_adj, Digraph.reverse_adj, Digraph.bot_adj, iff_false, not_and, D]
       rintro ⟨_, hxy⟩ _ hyx
-      exact not_cyclicExistsOrder_of_cyclicForallOrder hrep hunif x.2 y.2 hxy
+      exact not_cyclicExistsOrder_of_cyclicForallOrder hrep hunif x.property y.property hxy
         hyx.cyclicExistsOrder
     · ext x y
       simp only [Digraph.sup_adj, Digraph.reverse_adj, toDigraph_adj, induce_adj, D]
       refine ⟨fun h ↦ h.elim (fun h1 ↦ h1.1) (fun h2 ↦ h2.1.symm), fun hxy ↦ ?_⟩
-      rcases xor_cyclicForallOrder_of_adj hrep hunif hk x.2 y.2 hxy with ⟨h1, _⟩ | ⟨h2, _⟩
+      rcases xor_cyclicForallOrder_of_adj hrep hunif hk x.property y.property hxy with ⟨h1, _⟩ |
+          ⟨h2, _⟩
       · exact Or.inl ⟨hxy, h1⟩
       · exact Or.inr ⟨hxy.symm, h2⟩
   · intro x y z ⟨_, hxy⟩ ⟨_, hyz⟩
-    have hxz_ne : x.1 ≠ z.1 := by
+    have hxz_ne : x.val ≠ z.val := by
       intro heq
       rw [← heq] at hyz
-      exact not_cyclicExistsOrder_of_cyclicForallOrder hrep hunif x.2 y.2 hxy
+      exact not_cyclicExistsOrder_of_cyclicForallOrder hrep hunif x.property y.property hxy
         hyz.cyclicExistsOrder
-    have hxz_adj : G.Adj x.1 z.1 := by
+    have hxz_adj : G.Adj x.val z.val := by
       by_contra hnxz
-      have hzx_ex : w.CyclicExistsOrder v z.1 x.1 :=
-        (cyclicExistsOrder_of_not_adj hrep hunif hk x.2 z.2 hxz_ne hnxz).2
-      have hyx_ex : w.CyclicExistsOrder v y.1 x.1 :=
-        hyz.trans_cyclicExistsOrder hrep hunif z.2 hzx_ex
-      exact not_cyclicExistsOrder_of_cyclicForallOrder hrep hunif x.2 y.2 hxy hyx_ex
-    rcases xor_cyclicForallOrder_of_adj hrep hunif hk x.2 z.2 hxz_adj with
+      have hzx_ex : w.CyclicExistsOrder v z.val x.val :=
+        (cyclicExistsOrder_of_not_adj hrep hunif hk x.property z.property hxz_ne hnxz).2
+      have hyx_ex : w.CyclicExistsOrder v y.val x.val :=
+        hyz.trans_cyclicExistsOrder hrep hunif z.property hzx_ex
+      exact not_cyclicExistsOrder_of_cyclicForallOrder hrep hunif x.property y.property hxy hyx_ex
+    rcases xor_cyclicForallOrder_of_adj hrep hunif hk x.property z.property hxz_adj with
       ⟨hxz_for, _⟩ | ⟨hzx_for, _⟩
     · exact ⟨hxz_adj, hxz_for⟩
-    · have hyx_ex : w.CyclicExistsOrder v y.1 x.1 :=
-        hyz.trans_cyclicExistsOrder hrep hunif z.2 hzx_for.cyclicExistsOrder
-      exact (not_cyclicExistsOrder_of_cyclicForallOrder hrep hunif x.2 y.2 hxy hyx_ex).elim
+    · have hyx_ex : w.CyclicExistsOrder v y.val x.val :=
+        hyz.trans_cyclicExistsOrder hrep hunif z.property hzx_for.cyclicExistsOrder
+      exact (not_cyclicExistsOrder_of_cyclicForallOrder hrep hunif x.property y.property hxy
+          hyx_ex).elim
 
 end NeighborhoodComparability
 
@@ -501,11 +508,11 @@ theorem IsKWordRepresentable.of_partition {G : SimpleGraph V} (S : Set V)
   have hu₁_mem : ∀ x ∈ u₁, x ∈ S := by
     rintro x hx
     obtain ⟨y, _, rfl⟩ := List.mem_map.mp hx
-    exact y.2
+    exact y.property
   have hu₂_mem : ∀ x ∈ u₂, x ∉ S := by
     rintro x hx
     obtain ⟨y, _, rfl⟩ := List.mem_map.mp hx
-    exact y.2
+    exact y.property
   have hu₁_cnt : ∀ v (hv : v ∈ S), u₁.count v = k := fun v hv ↦ by
     have h1 := List.count_map_of_injective w₁ Subtype.val Subtype.val_injective ⟨v, hv⟩
     have h2 := List.isKUniform_iff_count.mp hw₁_unif ⟨v, hv⟩

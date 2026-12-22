@@ -13,7 +13,7 @@ This module establishes the two canonical closed-form solutions for log-optimal 
 along with nontrivial separation witnesses:
 
 1. **Arrow–Debreu horse-race market and Kullback–Leibler suboptimality
-   (`\label{thm:fin-kelly-numeraire-and-kl}`)**:
+**:
    - `ProbabilityTheory.horseRaceReturn`: diagonal Arrow–Debreu / horse-race payoff matrix,
      admissible domain characterization
      (`ProbabilityTheory.isAdmissibleKellyPortfolio_horseRaceReturn_iff`), log-optimality
@@ -25,7 +25,7 @@ along with nontrivial separation witnesses:
      `InformationTheory.klDiv`.
 
 2. **Closed-form binary Kelly formula and `[Nontrivial]` separation witnesses
-   (`\label{thm:fin-kelly-numeraire-and-kl}`)**:
+**:
    - `ProbabilityTheory.binaryKellyFraction`, `ProbabilityTheory.binaryKellyPortfolio`,
      `ProbabilityTheory.binaryBetReturn`: closed-form binary Kelly fraction
      $f^* = (p b - (1 - p) a) / (a b)$ on `Bool`, log-admissible domain characterization, sharp
@@ -51,6 +51,12 @@ along with nontrivial separation witnesses:
   `ProbabilityTheory.not_isLogOptimalPortfolio_cash_binaryBetReturn`,
   `ProbabilityTheory.exists_nontrivial_isLogOptimalPortfolio`,
   `ProbabilityTheory.exists_nontrivial_not_isLogOptimalPortfolio`
+
+## References
+
+* Salvatore Tirone, Maddalena Ghio, Giulia Livieri, Vittorio Giovannetti, Stefano Marmi, *Kelly
+  Betting with Quantum Payoff: a continuous variable approach*, arXiv:2001.11395 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

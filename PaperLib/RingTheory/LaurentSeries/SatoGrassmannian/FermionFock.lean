@@ -5,6 +5,8 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.Combinatorics.Young.OfRowLens
 public import TauCeti.Combinatorics.Young.RimHook
 
+import Mathlib.Algebra.Module.BigOperators
+
 /-!
 # Fermionic Fock Space, Maya States, and Boson–Fermion Rim-Hook Action
 
@@ -27,6 +29,11 @@ the Murnaghan–Nakayama rim-hook action identity, and the Heisenberg commutator
   `LaurentSeries.fermCreate_mul_fermAnnih_add`
 * `LaurentSeries.fermNormalPair`, `LaurentSeries.fermJ`,
   `LaurentSeries.fermJ_neg_mayaOfYoungDiagram`, `LaurentSeries.lie_fermJ`
+
+## References
+
+* Alexander Alexandrov, Saswati Dhara, *On higher Brézin-Gross-Witten tau-functions*,
+  arXiv:2204.12273 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -442,7 +449,7 @@ private lemma strictMono_mayaSeq (μ : YoungDiagram) :
 
 private lemma mayaSeq_eq_self_of_colLen_le (μ : YoungDiagram) {j : ℕ} (hj : μ.colLen 0 ≤ j) :
     (j : ℤ) - (μ.rowLen j : ℤ) = j := by
-  rw [μ.rowLen_eq_zero_of_colLen_le hj, Nat.cast_zero, sub_zero]
+  rw [μ.rowLen_eq_zero_iff.mpr hj, Nat.cast_zero, sub_zero]
 
 /-- The charge-zero Maya state `M(μ)` associated to a Young diagram `μ`, whose occupied sites are
 `{(j : ℤ) - (μ.rowLen j : ℤ) | j : ℕ}`. -/
@@ -552,7 +559,7 @@ theorem mayaOfYoungDiagram_injective : Function.Injective mayaOfYoungDiagram := 
   apply YoungDiagram.rowLen_injective; funext j
   by_cases hj : j < R
   · have := congrFun hfeq ⟨j, hj⟩; simp only [f₁, f₂] at this; omega
-  · rw [μ₁.rowLen_eq_zero_of_colLen_le (by omega), μ₂.rowLen_eq_zero_of_colLen_le (by omega)]
+  · rw [μ₁.rowLen_eq_zero_iff.mpr (by omega), μ₂.rowLen_eq_zero_iff.mpr (by omega)]
 
 private lemma orderIso_fin_growth_le {B : ℕ} {s : Finset ℤ} {hcard : s.card = B}
     (i : Fin B) (d : ℕ) (h : (i : ℕ) + d < B) :
@@ -572,7 +579,7 @@ private lemma orderIso_fin_le_idx {B : ℕ} {s : Finset ℤ} {hcard : s.card = B
     ((s.orderIsoOfFin hcard i : s) : ℤ) ≤ (i : ℤ) := by
   have hiB : (i : ℕ) < B := i.isLt
   have htop := orderIso_fin_growth_le (hcard := hcard) i (B - 1 - (i : ℕ)) (by omega)
-  have hlt_B := hs _ (s.orderIsoOfFin hcard ⟨(i : ℕ) + (B - 1 - (i : ℕ)), by omega⟩).2
+  have hlt_B := hs _ (s.orderIsoOfFin hcard ⟨(i : ℕ) + (B - 1 - (i : ℕ)), by omega⟩).property
   omega
 
 /-- Finite window of occupied sites of `S` inside `[-(mayaBound S), mayaBound S)`. -/
@@ -644,7 +651,7 @@ theorem mayaOfYoungDiagram_youngDiagramOfChargeZeroMaya (S : MayaState) (hS : S.
       rw [hrow, Int.toNat_of_nonneg (by omega),
         show (j : ℤ) - ((i : ℤ) - ((e i : mayaOccWindow S) : ℤ)) =
           ((e i : mayaOccWindow S) : ℤ) by omega]
-      exact (Finset.mem_filter.mp (e i).2).2
+      exact (Finset.mem_filter.mp (e i).property).2
     · rw [mayaSeq_eq_self_of_colLen_le _ (hμ_col.trans (not_lt.mp hjB))]
       exact occ_eq_true_of_mayaBound_le S (by have := not_lt.mp hjB; omega)
   · intro hocc
@@ -671,9 +678,9 @@ theorem youngDiagramOfChargeZeroMaya_mayaOfYoungDiagram (μ : YoungDiagram) :
 /-- Canonical bijection between Young diagrams and charge-zero Maya states. -/
 def youngDiagramEquivChargeZeroMaya : YoungDiagram ≃ { S : MayaState // S.charge = 0 } where
   toFun μ := ⟨mayaOfYoungDiagram μ, mayaOfYoungDiagram_charge μ⟩
-  invFun S := youngDiagramOfChargeZeroMaya S.1 S.2
+  invFun S := youngDiagramOfChargeZeroMaya S.val S.property
   left_inv μ := youngDiagramOfChargeZeroMaya_mayaOfYoungDiagram μ
-  right_inv S := Subtype.ext (mayaOfYoungDiagram_youngDiagramOfChargeZeroMaya S.1 S.2)
+  right_inv S := Subtype.ext (mayaOfYoungDiagram_youngDiagramOfChargeZeroMaya S.val S.property)
 
 @[simp, grind =]
 lemma youngDiagramEquivChargeZeroMaya_apply_coe (μ : YoungDiagram) :
@@ -681,7 +688,7 @@ lemma youngDiagramEquivChargeZeroMaya_apply_coe (μ : YoungDiagram) :
 
 @[simp, grind =]
 lemma youngDiagramEquivChargeZeroMaya_symm_apply (S : { S : MayaState // S.charge = 0 }) :
-    youngDiagramEquivChargeZeroMaya.symm S = youngDiagramOfChargeZeroMaya S.1 S.2 := rfl
+    youngDiagramEquivChargeZeroMaya.symm S = youngDiagramOfChargeZeroMaya S.val S.property := rfl
 
 private lemma sub_betaNumber_eq_mayaSeq (μ : YoungDiagram) {R j : ℕ} (hj : j < R) :
     (R : ℤ) - 1 - (μ.betaNumber R j : ℤ) = (j : ℤ) - (μ.rowLen j : ℤ) := by
@@ -847,25 +854,29 @@ noncomputable def rimHookMayaHopEquiv (ν : YoungDiagram) {r : ℕ} (hr : 0 < r)
       { src : ℤ // (mayaOfYoungDiagram ν).occ src = true ∧
         (mayaOfYoungDiagram ν).occ (src - r) = false } where
   toFun μ :=
-    let b := (μ.1.rimHookRows ν).max' μ.2.1.rimHookRows_nonempty
-    have hp := mayaOfYoungDiagram_of_isRimHook μ.2.1 (rimHookRows_eq_Icc_min_max μ.2.1) μ.2.2
+    let b := (μ.val.rimHookRows ν).max' μ.property.1.rimHookRows_nonempty
+    have hp :=
+      mayaOfYoungDiagram_of_isRimHook μ.property.1
+      (rimHookRows_eq_Icc_min_max μ.property.1) μ.property.2
     ⟨(b : ℤ) - (ν.rowLen b : ℤ), hp.2.1, hp.2.2.1⟩
   invFun s :=
-    ⟨(exists_isRimHook_of_maya_hop ν s.2.1 s.2.2).choose,
-      (exists_isRimHook_of_maya_hop ν s.2.1 s.2.2).choose_spec.1.1,
-      (exists_isRimHook_of_maya_hop ν s.2.1 s.2.2).choose_spec.1.2.1⟩
+    ⟨(exists_isRimHook_of_maya_hop ν s.property.1 s.property.2).choose,
+      (exists_isRimHook_of_maya_hop ν s.property.1 s.property.2).choose_spec.1.1,
+      (exists_isRimHook_of_maya_hop ν s.property.1 s.property.2).choose_spec.1.2.1⟩
   left_inv μ := by
     ext1
-    have hp := mayaOfYoungDiagram_of_isRimHook μ.2.1 (rimHookRows_eq_Icc_min_max μ.2.1) μ.2.2
+    have hp :=
+      mayaOfYoungDiagram_of_isRimHook μ.property.1
+      (rimHookRows_eq_Icc_min_max μ.property.1) μ.property.2
     have hsp := (exists_isRimHook_of_maya_hop ν hp.2.1 hp.2.2.1).choose_spec.1.2.2
     exact mayaOfYoungDiagram_injective (hsp.trans hp.2.2.2.1.symm)
   right_inv s := by
     ext1
-    have hsp := (exists_isRimHook_of_maya_hop ν s.2.1 s.2.2).choose_spec.1
+    have hsp := (exists_isRimHook_of_maya_hop ν s.property.1 s.property.2).choose_spec.1
     have hp := mayaOfYoungDiagram_of_isRimHook hsp.1 (rimHookRows_eq_Icc_min_max hsp.1) hsp.2.1
     set src' : ℤ := _
     have heq : ((mayaOfYoungDiagram ν).eraseSite src').insertSite (src' - r) =
-        ((mayaOfYoungDiagram ν).eraseSite s.1).insertSite (s.1 - r) :=
+        ((mayaOfYoungDiagram ν).eraseSite s.val).insertSite (s.val - r) :=
       hp.2.2.2.1.symm.trans hsp.2.2
     by_contra hne
     have hocc : (((mayaOfYoungDiagram ν).eraseSite src').insertSite (src' - r)).occ src' =
@@ -873,7 +884,7 @@ noncomputable def rimHookMayaHopEquiv (ν : YoungDiagram) {r : ℕ} (hr : 0 < r)
       rw [MayaState.occ_insertSite_of_ne _ (by omega : src' ≠ src' - r),
         MayaState.occ_eraseSite_self]
     rw [heq] at hocc
-    by_cases h1 : src' = s.1 - r
+    by_cases h1 : src' = s.val - r
     · rw [h1, MayaState.occ_insertSite_self] at hocc; exact Bool.noConfusion hocc
     · rw [MayaState.occ_insertSite_of_ne _ h1, MayaState.occ_eraseSite_of_ne _ hne,
         hp.2.1] at hocc
@@ -883,25 +894,25 @@ noncomputable def rimHookMayaHopEquiv (ν : YoungDiagram) {r : ℕ} (hr : 0 < r)
 lemma rimHookMayaHopEquiv_apply_coe (ν : YoungDiagram) {r : ℕ} (hr : 0 < r)
     (μ : { μ : YoungDiagram // μ.IsRimHook ν ∧ μ.card = ν.card + r }) :
     (rimHookMayaHopEquiv ν hr μ : ℤ) =
-      (((μ.1.rimHookRows ν).max' μ.2.1.rimHookRows_nonempty : ℕ) : ℤ) -
-        (ν.rowLen ((μ.1.rimHookRows ν).max' μ.2.1.rimHookRows_nonempty) : ℤ) := rfl
+      (((μ.val.rimHookRows ν).max' μ.property.1.rimHookRows_nonempty : ℕ) : ℤ) -
+        (ν.rowLen ((μ.val.rimHookRows ν).max' μ.property.1.rimHookRows_nonempty) : ℤ) := rfl
 
 @[simp, grind =]
 theorem mayaOfYoungDiagram_rimHookMayaHopEquiv_symm (ν : YoungDiagram) {r : ℕ} (hr : 0 < r)
     (s : { src : ℤ // (mayaOfYoungDiagram ν).occ src = true ∧
       (mayaOfYoungDiagram ν).occ (src - r) = false }) :
-    mayaOfYoungDiagram ((rimHookMayaHopEquiv ν hr).symm s).1 =
-      ((mayaOfYoungDiagram ν).eraseSite s.1).insertSite (s.1 - r) :=
-  (exists_isRimHook_of_maya_hop ν s.2.1 s.2.2).choose_spec.1.2.2
+    mayaOfYoungDiagram ((rimHookMayaHopEquiv ν hr).symm s).val =
+      ((mayaOfYoungDiagram ν).eraseSite s.val).insertSite (s.val - r) :=
+  (exists_isRimHook_of_maya_hop ν s.property.1 s.property.2).choose_spec.1.2.2
 
 /-- Image under `mayaOfYoungDiagram` of a rim-hook addition `μ / ν` of size `r > 0`, expressed
 via the single-fermion hop `(rimHookMayaHopEquiv ν hr μ).1` to
 `(rimHookMayaHopEquiv ν hr μ).1 - r`. -/
 theorem mayaOfYoungDiagram_rimHookMayaHopEquiv (ν : YoungDiagram) {r : ℕ} (hr : 0 < r)
     (μ : { μ : YoungDiagram // μ.IsRimHook ν ∧ μ.card = ν.card + r }) :
-    mayaOfYoungDiagram μ.1 =
-      ((mayaOfYoungDiagram ν).eraseSite (rimHookMayaHopEquiv ν hr μ).1).insertSite
-        ((rimHookMayaHopEquiv ν hr μ).1 - r) := by
+    mayaOfYoungDiagram μ.val =
+      ((mayaOfYoungDiagram ν).eraseSite (rimHookMayaHopEquiv ν hr μ).val).insertSite
+        ((rimHookMayaHopEquiv ν hr μ).val - r) := by
   have h := mayaOfYoungDiagram_rimHookMayaHopEquiv_symm ν hr (rimHookMayaHopEquiv ν hr μ)
   rwa [Equiv.symm_apply_apply] at h
 
@@ -910,12 +921,12 @@ of annihilating `src = (rimHookMayaHopEquiv ν hr μ).1` and creating `src - r` 
 `(-1 : ℤ) ^ (μ.1.rimHookHeight ν)`. -/
 theorem rimHookMayaHopEquiv_fermion_sign (ν : YoungDiagram) {r : ℕ} (hr : 0 < r)
     (μ : { μ : YoungDiagram // μ.IsRimHook ν ∧ μ.card = ν.card + r }) :
-    (-1 : ℤ) ^ ((mayaOfYoungDiagram ν).countLt (rimHookMayaHopEquiv ν hr μ).1 +
-        ((mayaOfYoungDiagram ν).eraseSite (rimHookMayaHopEquiv ν hr μ).1).countLt
-          ((rimHookMayaHopEquiv ν hr μ).1 - r)) =
-      (-1 : ℤ) ^ (μ.1.rimHookHeight ν) := by
-  have hsub := (mayaOfYoungDiagram_of_isRimHook μ.2.1
-    (rimHookRows_eq_Icc_min_max μ.2.1) μ.2.2).2.2.2.2
+    (-1 : ℤ) ^ ((mayaOfYoungDiagram ν).countLt (rimHookMayaHopEquiv ν hr μ).val +
+        ((mayaOfYoungDiagram ν).eraseSite (rimHookMayaHopEquiv ν hr μ).val).countLt
+          ((rimHookMayaHopEquiv ν hr μ).val - r)) =
+      (-1 : ℤ) ^ (μ.val.rimHookHeight ν) := by
+  have hsub := (mayaOfYoungDiagram_of_isRimHook μ.property.1
+    (rimHookRows_eq_Icc_min_max μ.property.1) μ.property.2).2.2.2.2
   rw [← rimHookMayaHopEquiv_apply_coe ν hr μ] at hsub
   set src : ℤ := (rimHookMayaHopEquiv ν hr μ : ℤ)
   change (-1 : ℤ) ^ ((mayaOfYoungDiagram ν).countLt src +
@@ -924,10 +935,10 @@ theorem rimHookMayaHopEquiv_fermion_sign (ν : YoungDiagram) {r : ℕ} (hr : 0 <
   have hle : (mayaOfYoungDiagram ν).countLt (src - r) ≤ (mayaOfYoungDiagram ν).countLt src :=
     (mayaOfYoungDiagram ν).countLt_mono (by omega)
   have hheight : (mayaOfYoungDiagram ν).countLt src =
-      (mayaOfYoungDiagram ν).countLt (src - r) + μ.1.rimHookHeight ν := by omega
-  rw [hheight, show (mayaOfYoungDiagram ν).countLt (src - r) + μ.1.rimHookHeight ν +
+      (mayaOfYoungDiagram ν).countLt (src - r) + μ.val.rimHookHeight ν := by omega
+  rw [hheight, show (mayaOfYoungDiagram ν).countLt (src - r) + μ.val.rimHookHeight ν +
       (mayaOfYoungDiagram ν).countLt (src - r) =
-      2 * (mayaOfYoungDiagram ν).countLt (src - r) + μ.1.rimHookHeight ν by ring,
+      2 * (mayaOfYoungDiagram ν).countLt (src - r) + μ.val.rimHookHeight ν by ring,
     pow_add, pow_mul, neg_one_sq, one_pow, one_mul]
 
 /-! ### Fermionic Fock space and Canonical Anticommutation Relations (CAR) -/
@@ -1215,7 +1226,7 @@ lemma finite_rimHookAdd (ν : YoungDiagram) (r : ℕ) :
       ((Equiv.subtypeEquivRight fun src ↦
         mem_mayaHopFinset_iff (mayaOfYoungDiagram ν) r src).trans
           (rimHookMayaHopEquiv ν hr).symm)
-  · exact @Fintype.finite _ (@Fintype.ofIsEmpty _ ⟨fun μ ↦ by have := μ.2.1.card_lt; omega⟩)
+  · exact @Fintype.finite _ (@Fintype.ofIsEmpty _ ⟨fun μ ↦ by have := μ.property.1.card_lt; omega⟩)
 
 /-- Canonical `Fintype` instance on rim-hook extensions `μ` of `ν` of fixed size `ν.card + r`. -/
 noncomputable instance instFintypeRimHookAdd (ν : YoungDiagram) (r : ℕ) :
@@ -1229,7 +1240,7 @@ theorem fermJ_neg_mayaOfYoungDiagram (R : Type*) [CommRing R] (ν : YoungDiagram
     (hr : 0 < r) :
     fermJ R (-(r : ℤ)) (Finsupp.single (mayaOfYoungDiagram ν) 1) =
       ∑ μ : { μ : YoungDiagram // μ.IsRimHook ν ∧ μ.card = ν.card + r },
-        ((-1 : R) ^ (μ.1.rimHookHeight ν)) • Finsupp.single (mayaOfYoungDiagram μ.1) 1 := by
+        ((-1 : R) ^ (μ.val.rimHookHeight ν)) • Finsupp.single (mayaOfYoungDiagram μ.val) 1 := by
   let S := mayaOfYoungDiagram ν
   rw [fermJ_single_eq_sum_Ico R (-(r : ℤ)) S 1
     (a := -(mayaBound S : ℤ)) (b := (mayaBound S : ℤ) + r) le_rfl (by omega) (by omega)]
@@ -1254,7 +1265,8 @@ theorem fermJ_neg_mayaOfYoungDiagram (R : Type*) [CommRing R] (ν : YoungDiagram
     (Equiv.subtypeEquivRight fun src ↦ (mem_mayaHopFinset_iff S r src).symm)
   refine Fintype.sum_equiv e.symm _ _ fun s ↦ ?_
   let μ := e.symm s
-  have hsrc : (rimHookMayaHopEquiv ν hr μ).1 = s.1 := congrArg Subtype.val (e.apply_symm_apply s)
+  have hsrc : (rimHookMayaHopEquiv ν hr μ).val = s.val :=
+    congrArg Subtype.val (e.apply_symm_apply s)
   have hsign := congrArg (Int.cast (R := R)) (rimHookMayaHopEquiv_fermion_sign ν hr μ)
   simp only [Int.cast_pow, Int.cast_neg, Int.cast_one] at hsign
   dsimp only [S]; rw [mayaOfYoungDiagram_rimHookMayaHopEquiv ν hr μ, ← hsign, hsrc]

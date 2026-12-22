@@ -68,6 +68,11 @@ and Banach spaces.
 - `TauCeti.exists_nontrivial_taylorModel_seq_euclidean_fin_two`,
   `TauCeti.not_descendingSlope_zero_without_deriv_zero_growth`: non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Flavia Esposito, Laura Selicato, Caterina Sportelli, *Theoretical aspects in penalty
+  hyperparameters optimization*, arXiv:2301.13542 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

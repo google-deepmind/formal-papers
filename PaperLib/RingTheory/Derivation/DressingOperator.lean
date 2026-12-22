@@ -43,6 +43,8 @@ standard Lean axioms.
 * M. Sato and Y. Sato, *Soliton Equations as Dynamical Systems on Infinite Dimensional Grassmann
   Manifold*, Nonlinear Partial Differential Equations in Applied Science, 1983,
   doi:10.1016/s0304-0208(08)72096-6.
+* Kelei Tian, Jingsong He, Jipeng Cheng, Yi Cheng, *Additional symmetries of constrained CKP and
+  BKP hierarchies*, arXiv:1007.2701 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section

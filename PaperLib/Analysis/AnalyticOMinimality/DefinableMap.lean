@@ -122,7 +122,7 @@ theorem IsFiniteUnionOfPointsAndIntervals.exists_Ico_subset_or_disjoint_Ioo {S :
     choose wK hwK_mem hwK_empty using hcof
     let wp : M → M := fun p ↦ if p < v then max u p else u
     let T : Finset M := insert u (hP.toFinset.image wp ∪
-      hℐ.toFinset.attach.image fun K ↦ wK K.1 (hℐ.mem_toFinset.mp K.2))
+      hℐ.toFinset.attach.image fun K ↦ wK K.val (hℐ.mem_toFinset.mp K.property))
     let u' : M := T.max' (Finset.insert_nonempty _ _)
     refine ⟨u', ⟨Finset.le_max' T u (Finset.mem_insert_self u _),
       (Finset.max'_lt_iff T (Finset.insert_nonempty _ _)).mpr fun t ht ↦ ?_⟩,

@@ -4,11 +4,11 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Probability.Martingale.Basic
 
-import PaperLib.Probability.Martingale.ConvexComposition
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import Mathlib.Probability.Distributions.Bernoulli
+import TauCeti.Probability.Martingale.MaximalInequality.Basic
 import TauCeti.Probability.Moments.Azuma
 
 /-!
@@ -45,6 +45,11 @@ Azuma--Hoeffding inequality and local Picard--Lindelöf existence and uniqueness
 * `ProbabilityTheory.warnke_differential_equation_method_unique`
 * `ProbabilityTheory.warnke_differential_equation_method`
 * `ProbabilityTheory.exists_nontrivial_warnke_dem_witness`
+
+## References
+
+* Patrick Bennett, Colin Cooper, Alan Frieze, *Rainbow Greedy Matching Algorithms*,
+  arXiv:2307.00657 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -138,7 +143,7 @@ private lemma submartingale_exp_stopped [IsProbabilityMeasure μ]
         have hsub := condExp_sub (hM.integrable (k + 1)) (hM.integrable k) (ℱ k)
         have hself := condExp_of_stronglyMeasurable (ℱ.le k) (hM.stronglyMeasurable k)
           (hM.integrable k)
-        filter_upwards [hsub, hM.2 k (k + 1) (Nat.le_succ k)] with ω hs hm
+        filter_upwards [hsub, hM.condExp_ae_eq (Nat.le_succ k)] with ω hs hm
         change μ[M (k + 1) - M k | ℱ k] ω = 0
         rw [hs, Pi.sub_apply, hm, hself, sub_self]
       have hc1 : μ[(fun _ : Ω ↦ (1 : ℝ)) | ℱ k] = fun _ ↦ 1 := condExp_const (ℱ.le k) 1
@@ -205,7 +210,7 @@ private lemma integral_exp_mul_martingale_le [IsProbabilityMeasure μ]
       have hsub := condExp_sub (hM.integrable (k + 1)) (hM.integrable k) (ℱ k)
       have hself := condExp_of_stronglyMeasurable (ℱ.le k) (hM.stronglyMeasurable k)
         (hM.integrable k)
-      filter_upwards [hsub, hM.2 k (k + 1) (Nat.le_succ k)] with ω hs hm
+      filter_upwards [hsub, hM.condExp_ae_eq (Nat.le_succ k)] with ω hs hm
       change μ[M (k + 1) - M k | ℱ k] ω = 0
       rw [hs, Pi.sub_apply, hm, hself, sub_self]
     have hhoeff := TauCeti.Probability.condExp_exp_mul_le (ℱ.le k) hΔ_meas hΔ_mem hΔ_zero lam
@@ -249,26 +254,19 @@ private lemma measureReal_exists_le_ge_le_of_martingale [IsProbabilityMeasure μ
   have hY : Submartingale Y ℱ μ := submartingale_exp_stopped hM hM0 hlam hstep
   let l : ℝ≥0 := ⟨Real.exp (lam * ε), (Real.exp_pos _).le⟩
   have hl_pos : 0 < (l : ℝ) := Real.exp_pos _
-  have hdoob := hY.mul_measure_partialSups_ge_le_setIntegral
-    (fun _ ↦ ae_of_all _ fun _ ↦ (Real.exp_pos _).le) N l
-  have hset_int_le : ∫ ω in {ω | (l : ℝ) ≤ partialSups Y N ω}, Y N ω ∂μ ≤ ∫ ω, Y N ω ∂μ :=
-    setIntegral_le_integral (hY.integrable N) (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)
-  have htoReal : (l : ℝ) * μ.real {ω | (l : ℝ) ≤ partialSups Y N ω} ≤ ∫ ω, Y N ω ∂μ := by
+  have hdoob := hY.mul_measure_exists_le_le_le l N (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)
+  have htoReal : (l : ℝ) * μ.real {ω | ∃ t ≤ N, (l : ℝ) ≤ Y t ω} ≤ ∫ ω, Y N ω ∂μ := by
     have h1 := ENNReal.toReal_mono ENNReal.ofReal_ne_top hdoob
-    have hnn : 0 ≤ ∫ ω in {ω | (l : ℝ) ≤ partialSups Y N ω}, Y N ω ∂μ :=
-      setIntegral_nonneg_of_ae (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)
+    have hnn : 0 ≤ ∫ ω, Y N ω ∂μ := integral_nonneg fun _ ↦ (Real.exp_pos _).le
     rw [ENNReal.toReal_mul, ENNReal.coe_toReal, ENNReal.toReal_ofReal hnn] at h1
-    exact h1.trans hset_int_le
-  have hsub : {ω | ∃ t ≤ N, ε ≤ M t ω} ⊆ {ω | (l : ℝ) ≤ partialSups Y N ω} := by
+    exact h1
+  have hsub : {ω | ∃ t ≤ N, ε ≤ M t ω} ⊆ {ω | ∃ t ≤ N, (l : ℝ) ≤ Y t ω} := by
     rintro ω ⟨t, htN, hMt⟩
-    change Real.exp (lam * ε) ≤ partialSups Y N ω
-    have hle_Y : Real.exp (lam * ε) ≤ Y t ω := by
-      dsimp only [Y]
-      rw [min_eq_left htN, Real.exp_le_exp]
-      exact mul_le_mul_of_nonneg_left hMt hlam
-    exact hle_Y.trans (by
-      rw [Pi.partialSups_apply]
-      exact le_partialSups_of_le (fun r ↦ Y r ω) htN)
+    refine ⟨t, htN, ?_⟩
+    change Real.exp (lam * ε) ≤ Y t ω
+    dsimp only [Y]
+    rw [min_eq_left htN, Real.exp_le_exp]
+    exact mul_le_mul_of_nonneg_left hMt hlam
   have hYN : ∫ ω, Y N ω ∂μ ≤ Real.exp ((N : ℝ) * c ^ 2 * lam ^ 2 / 2) := by
     simpa only [Y, min_self] using integral_exp_mul_martingale_le hM hM0 hc.le hlam hstep le_rfl
   have hmul_le : Real.exp (lam * ε) * μ.real {ω | ∃ t ≤ N, ε ≤ M t ω} ≤
@@ -591,7 +589,7 @@ private lemma gronwall_seq_bound {L R T δ θ γ ε : ℝ} {n t : ℕ}
       simpa only [add_comm] using Real.add_one_le_exp (L / n)
     have h2 : p ≤ (Real.exp (L / n)) ^ t :=
       pow_le_pow_left₀ (by positivity) h1 t
-    rw [← Real.exp_nat_mul] at h2
+    rw [← Real.exp_natCast_mul] at h2
     refine h2.trans (Real.exp_le_exp.mpr ?_)
     have hmul : (t : ℝ) * (L / n) ≤ (T * n) * (L / n) :=
       mul_le_mul_of_nonneg_right ht (by positivity)

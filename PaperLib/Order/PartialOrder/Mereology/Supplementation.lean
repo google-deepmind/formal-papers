@@ -25,6 +25,11 @@ core bridges required downstream for existentially involved and lattice-theoreti
   `PaperLib.Mereology.SatisfiesSSP.hasUniqueSum`, `PaperLib.Mereology.satisfiesSSP_iff_sumSubSup`,
   `PaperLib.Mereology.IsPartSum.lesniewskiSumOv`,
   `PaperLib.Mereology.SatisfiesSSP.isPartSum_iff_lesniewskiSumOv`.
+
+## References
+
+* Andrzej Pietruszczak, *Different Theories of Parts*, arXiv:2412.06663 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

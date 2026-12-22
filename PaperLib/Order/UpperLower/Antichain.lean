@@ -12,37 +12,37 @@ ordered sets, its completely distributive lattice structure and generator dualit
 upper sets under ascending and descending chain conditions, and the hull-cover characterization and
 Zorn extension theorem for inclusion-maximal antichains:
 
-1. **Bundled antichains and downward domination (`\label{def:antichain-domination-order}`)** —
-   `Order.Antichain α` packages subsets `s : Set α` satisfying `IsAntichain (· ≤ ·) s` with a
+1. **Bundled antichains and downward domination** —
+   `Order.Antichain α` packages subsets `s: Set α` satisfying `IsAntichain (· ≤ ·) s` with a
    `SetLike` interface, `Order.Antichain.singleton`, order-dual equivalence `Order.Antichain.dual`,
    and functorial transport `Order.Antichain.map` / `Order.Antichain.mapOrderIso`. On any preorder,
    `A ≤ B ↔ ∀ a ∈ A, ∃ b ∈ B, a ≤ b` defines a preorder with least element `⊥ = ∅` satisfying
-   `A ≤ B ↔ (A : Set α) ⊆ lowerClosure B ↔ lowerClosure (A : Set α) ≤ lowerClosure (B : Set α)`.
+   `A ≤ B ↔ (A: Set α) ⊆ lowerClosure B ↔ lowerClosure (A: Set α) ≤ lowerClosure (B: Set α)`.
 2. **Unconditional poset, lower-closure embedding, join-semilattice, and infimum failure
-   (`\label{thm:antichain-poset-and-semilattice-sup}`)** — On an arbitrary partially ordered set
+** — On an arbitrary partially ordered set
    (with no finiteness or chain condition), downward domination is antisymmetric,
-   `{x : α | Maximal (· ∈ lowerClosure (A : Set α)) x} = A`, `A ↦ lowerClosure (A : Set α)` forms
-   an order embedding `Order.Antichain.lowerClosureEmbedding : Order.Antichain α ↪o LowerSet α`, and
-   `A ⊔ B := {x : α | Maximal (· ∈ (A : Set α) ∪ B) x}` makes `Order.Antichain α` a bounded-below
-   join-semilattice satisfying `lowerClosure (A ⊔ B : Set α) = lowerClosure A ⊔ lowerClosure B`.
+   `{x: α | Maximal (· ∈ lowerClosure (A: Set α)) x} = A`, `A ↦ lowerClosure (A: Set α)` forms
+   an order embedding `Order.Antichain.lowerClosureEmbedding: Order.Antichain α ↪o LowerSet α`, and
+   `A ⊔ B:= {x: α | Maximal (· ∈ (A: Set α) ∪ B) x}` makes `Order.Antichain α` a bounded-below
+   join-semilattice satisfying `lowerClosure (A ⊔ B: Set α) = lowerClosure A ⊔ lowerClosure B`.
    Without `[WellFoundedGT α]`, binary infima can fail: on the nontrivial poset
-   `Order.Antichain.NatBelowTwo := ℕ ⊕ₗ Order.Antichain.DiscreteTwo`, the two top singletons admit
+   `Order.Antichain.NatBelowTwo:= ℕ ⊕ₗ Order.Antichain.DiscreteTwo`, the two top singletons admit
    no greatest lower bound (`Order.Antichain.not_exists_isGLB_natBelowTwo`).
-3. **Well-founded generator dualities (`\label{thm:antichain-well-founded-duality}`)** —
+3. **Well-founded generator dualities** —
    `LowerSet.maximalAntichain` and `UpperSet.minimalAntichain` extract maximal and minimal
    antichains. Under `[WellFoundedGT α]`, every lower set is the lower closure of a unique
-   antichain, yielding `Order.Antichain.lowerClosureOrderIso : Order.Antichain α ≃o LowerSet α` and
-   `Order.Antichain.upperSetComplOrderIso : Order.Antichain α ≃o UpperSet α` and equipping
+   antichain, yielding `Order.Antichain.lowerClosureOrderIso: Order.Antichain α ≃o LowerSet α` and
+   `Order.Antichain.upperSetComplOrderIso: Order.Antichain α ≃o UpperSet α` and equipping
    `Order.Antichain α` with a diamond-free `CompletelyDistribLattice` structure. Dually,
    `[WellFoundedLT α]` yields `UpperSet.minimalAntichainEquiv` and
-   `Order.Antichain.dualUpperClosureOrderIso : (Order.Antichain αᵒᵈ)ᵒᵈ ≃o UpperSet α`. On finite
+   `Order.Antichain.dualUpperClosureOrderIso: (Order.Antichain αᵒᵈ)ᵒᵈ ≃o UpperSet α`. On finite
    posets, `Nat.card (Order.Antichain α) = Nat.card (LowerSet α) = Nat.card (UpperSet α)` (`= 6` on
    `Bool × Bool`).
-4. **Maximal antichain hull covers and Zorn (`\label{thm:maximal-antichain-hull-cover}`)** — On
+4. **Maximal antichain hull covers and Zorn** — On
    any preorder, `IsMaxAntichain (· ≤ ·) s` holds iff `s` is an antichain with
-   `(upperClosure s : Set α) ∪ lowerClosure s = univ`, and every antichain extends to a maximal
+   `(upperClosure s: Set α) ∪ lowerClosure s = univ`, and every antichain extends to a maximal
    antichain (`IsAntichain.exists_subset_isMaxAntichain`). On any poset, antichains are order-convex
-   (`Order.Antichain.ordConnected`) with `(upperClosure s : Set α) ∩ lowerClosure s = s`
+   (`Order.Antichain.ordConnected`) with `(upperClosure s: Set α) ∩ lowerClosure s = s`
    (`IsAntichain.upperClosure_inter_lowerClosure`), witnessed on `Bool × Bool`.
 
 ## Main declarations
@@ -69,6 +69,11 @@ Zorn extension theorem for inclusion-maximal antichains:
   `IsAntichain.exists_subset_isMaxAntichain`, `Order.Antichain.ordConnected`,
   `IsAntichain.upperClosure_inter_lowerClosure`, `IsMaxAntichain.boolProdOffDiag`,
   `IsAntichain.not_isMaxAntichain_singleton_true_false`
+
+## References
+
+* Xiang-dong Hou, *Some Algebraic Questions about the Reed-Muller Code*, arXiv:2209.00169 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -267,7 +272,7 @@ lemma bot_def : (⊥ : Antichain α) = ⟨∅, IsAntichain.empty⟩ := rfl
 
 /-- An antichain's underlying set is nonempty if and only if it is not `⊥`. -/
 @[simp] lemma coe_nonempty {A : Antichain α} : (A : Set α).Nonempty ↔ A ≠ ⊥ :=
-  Set.nonempty_iff_ne_empty.trans coe_eq_empty.not
+  Set.ne_empty_iff_nonempty.symm.trans coe_eq_empty.not
 
 /-- Every singleton antichain is nonzero (`≠ ⊥`). -/
 @[simp] lemma singleton_ne_bot (a : α) : singleton a ≠ ⊥ :=
@@ -933,7 +938,7 @@ private noncomputable def boolProdLowerSetFinsetEquiv :
     LowerSet (Bool × Bool) ≃ {S : Finset (Bool × Bool) // ∀ x ∈ S, ∀ y, y ≤ x → y ∈ S} where
   toFun I := ⟨(I : Set (Bool × Bool)).toFinite.toFinset, fun x hx y hyx ↦ by
     rw [Set.Finite.mem_toFinset] at hx ⊢; exact I.lower hyx hx⟩
-  invFun S := ⟨(S.1 : Set (Bool × Bool)), fun x y hyx hx ↦ S.2 x hx y hyx⟩
+  invFun S := ⟨(S.val : Set (Bool × Bool)), fun x y hyx hx ↦ S.property x hx y hyx⟩
   left_inv I := by ext x; simp
   right_inv S := by ext x; simp
 

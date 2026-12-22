@@ -47,6 +47,8 @@ and defines the canonical open converse conjecture
   doi:10.1007/978-1-4757-1089-2.
 * P. Ribenboim, *The New Book of Prime Number Records*, Springer (1996),
   doi:10.1007/978-1-4612-0759-7.
+* Ahmed Bouzalmat, Ahmed Sani, *A new characterization of prime Fermat's numbers*,
+  arXiv:2104.04875 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

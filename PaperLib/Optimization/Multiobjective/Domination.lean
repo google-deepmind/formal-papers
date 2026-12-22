@@ -51,6 +51,11 @@ uncertainty set `Uset : Set Ξ`:
   `Multiobjective.upperSetlessLe_unitSquare_witness`,
   `Multiobjective.not_hasDominationProperty_Ioc_witness`,
   `Multiobjective.not_hasIdealPoint_Ioc_witness`.
+
+## References
+
+* Fabian Chlumsky-Harttmann, Marie Schmidt, Anita Schöbel, *Approaches for Biobjective Integer
+  Linear Robust Optimization*, arXiv:2311.01883 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -331,14 +336,14 @@ theorem continuousOn_robustObj_of_isCompact {U Ξ ι : Type*} [TopologicalSpace 
   have hU_sub_ne : (Set.univ : Set Uset).Nonempty := by
     obtain ⟨ξ₀, hξ₀⟩ := hU_ne
     exact ⟨⟨ξ₀, hξ₀⟩, Set.mem_univ _⟩
-  let gSub : S → Uset → ℝ := fun x ξ ↦ f x.1 ξ.1 i
+  let gSub : S → Uset → ℝ := fun x ξ ↦ f x.val ξ.val i
   have hgSub_cont : Continuous (Function.uncurry gSub) := by
     have hmap : Continuous (fun p : S × Uset ↦ ((p.1 : U), (p.2 : Ξ))) :=
-      (continuous_subtype_val.comp continuous_fst).prodMk
-        (continuous_subtype_val.comp continuous_snd)
+      (continuous_subtypeVal.comp continuous_fst).prodMk
+        (continuous_subtypeVal.comp continuous_snd)
     have hmem : ∀ p : S × Uset, ((p.1 : U), (p.2 : Ξ)) ∈ S ×ˢ Uset :=
-      fun p ↦ ⟨p.1.2, p.2.2⟩
-    have hf_comp : Continuous (fun p : S × Uset ↦ f p.1.1 p.2.1) :=
+      fun p ↦ ⟨p.1.property, p.2.property⟩
+    have hf_comp : Continuous (fun p : S × Uset ↦ f p.1.val p.2.val) :=
       hcont.comp_continuous hmap hmem
     exact (continuous_apply i).comp hf_comp
   rw [continuous_iff_continuousAt]

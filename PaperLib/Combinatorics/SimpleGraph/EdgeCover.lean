@@ -58,6 +58,11 @@ Harary–Hsu–Miller bounded-chromatic covering formula, and nontrivial witness
   `SimpleGraph.edgeCoveringNumber_isBipartite_top_eq_ceil`.
 - `SimpleGraph.edgeCoveringNumber_isBipartite_top_fin3`,
   `SimpleGraph.exists_pred_forall_edgeCoveringNumber_le_not_imp`.
+
+## References
+
+* Márton Marits, *Cover numbers by certain graph families*, arXiv:2412.08980 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,7 +116,7 @@ theorem isEdgeCovering_one_iff (P : SimpleGraph V → Prop) (G : SimpleGraph V) 
 theorem IsEdgeCovering.mono_right {P : SimpleGraph V → Prop} {G : SimpleGraph V} {k l : ℕ}
     (hk : 1 ≤ k) (hkl : k ≤ l) (hG : G.IsEdgeCovering P k) : G.IsEdgeCovering P l := by
   obtain ⟨H, hP, rfl⟩ := hG
-  let H' : Fin l → SimpleGraph V := fun j ↦ if h : j.1 < k then H ⟨j.1, h⟩ else H ⟨0, hk⟩
+  let H' : Fin l → SimpleGraph V := fun j ↦ if h : j.val < k then H ⟨j.val, h⟩ else H ⟨0, hk⟩
   refine ⟨H', fun j ↦ ?_, ?_⟩
   · dsimp [H']
     split_ifs
@@ -122,9 +127,9 @@ theorem IsEdgeCovering.mono_right {P : SimpleGraph V → Prop} {G : SimpleGraph 
       split_ifs
       · exact le_iSup H _
       · exact le_iSup H _
-    · have hi : (⟨i.1, i.2.trans_le hkl⟩ : Fin l).1 < k := i.2
+    · have hi : (⟨i.val, i.isLt.trans_le hkl⟩ : Fin l).val < k := i.isLt
       calc
-        H i = H' ⟨i.1, i.2.trans_le hkl⟩ := by simp [H', hi]
+        H i = H' ⟨i.val, i.isLt.trans_le hkl⟩ := by simp [H', hi]
         _ ≤ ⨆ j, H' j := le_iSup H' _
 
 /-- Predicate monotonicity for `IsEdgeCovering` assuming implication on nonempty graphs. -/
@@ -212,11 +217,11 @@ theorem IsEdgeCovering.sup {P : SimpleGraph V → Prop} {G₁ G₂ : SimpleGraph
     simp only [iSup_adj, sup_adj]
     refine ⟨?_, ?_⟩
     · rintro ⟨i, hi⟩
-      rcases lt_or_ge i.1 k₁ with hlt | hge
+      rcases lt_or_ge i.val k₁ with hlt | hge
       · refine Or.inl ⟨i.castLT hlt, ?_⟩
         simpa [Fin.addCases, hlt] using hi
       · refine Or.inr ⟨Fin.subNat k₁ (i.cast (Nat.add_comm k₁ k₂)) hge, ?_⟩
-        have hnot : ¬ i.1 < k₁ := not_lt.mpr hge
+        have hnot : ¬ i.val < k₁ := not_lt.mpr hge
         simpa [Fin.addCases, hnot] using hi
     · rintro (⟨i₁, hi₁⟩ | ⟨i₂, hi₂⟩)
       · exact ⟨Fin.castAdd k₂ i₁, by simpa using hi₁⟩
@@ -237,7 +242,7 @@ lemma edgeCoveringNumber_def (P : SimpleGraph V → Prop) (G : SimpleGraph V) :
 @[simp]
 theorem edgeCoveringNumber_bot (P : SimpleGraph V → Prop) :
     (⊥ : SimpleGraph V).edgeCoveringNumber P = 0 := by
-  rw [edgeCoveringNumber_def, ← le_zero_iff]
+  rw [edgeCoveringNumber_def, ← nonpos_iff_eq_zero]
   exact iInf₂_le 0 ((isEdgeCovering_zero_iff P ⊥).mpr rfl)
 
 /-- A `k`-edge covering of `G` by `P` bounds `G.edgeCoveringNumber P` above by `k`. -/
@@ -286,7 +291,7 @@ theorem edgeCoveringNumber_le_coe_iff_of_bot {P : SimpleGraph V → Prop} (hbot 
 @[simp]
 theorem edgeCoveringNumber_eq_zero_iff (P : SimpleGraph V → Prop) (G : SimpleGraph V) :
     G.edgeCoveringNumber P = 0 ↔ G = ⊥ := by
-  rw [← le_zero_iff, ← Nat.cast_zero, edgeCoveringNumber_le_coe_iff,
+  rw [← nonpos_iff_eq_zero, ← Nat.cast_zero, edgeCoveringNumber_le_coe_iff,
     isEdgeCovering_zero_iff, or_self]
 
 /-- Any graph `G ≠ ⊥` satisfying `P` has edge covering number `1`. -/

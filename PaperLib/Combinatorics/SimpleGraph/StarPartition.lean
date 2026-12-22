@@ -52,6 +52,11 @@ This module develops two closely linked structural tools for finite connected si
   `SimpleGraph.not_isInducedStar_top_fin3_univ`,
   `SimpleGraph.not_isInducedStar_pathGraph_fin4_univ`,
   `SimpleGraph.not_isInducedStar_singleton_fin3`
+
+## References
+
+* Mathias Weller, Norbert Zeh, *When Many Trees Go to War: On Sets of Phylogenetic Trees With
+  Almost No Common Structure*, arXiv:2508.21749 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -150,12 +155,13 @@ private lemma connected_induce_compSet {G : SimpleGraph V} {u : V}
   let compSet : Set V := {v : V | ∃ hv : v ≠ u, H.connectedComponentMk ⟨v, hv⟩ = C}
   obtain ⟨⟨x₀, hx₀⟩, hx₀C⟩ := C.nonempty_supp
   refine @Connected.mk _ (G.induce compSet) (fun a b ↦ ?_) ⟨⟨x₀, hx₀, hx₀C⟩⟩
-  obtain ⟨ha_ne, haC⟩ := a.2
-  obtain ⟨hb_ne, hbC⟩ := b.2
+  obtain ⟨ha_ne, haC⟩ := a.property
+  obtain ⟨hb_ne, hbC⟩ := b.property
   obtain ⟨p⟩ := ConnectedComponent.exact (haC.trans hbC.symm)
   suffices ∀ {p₁ p₂ : {v : V // v ≠ u}} (w : H.Walk p₁ p₂)
       (h1 : H.connectedComponentMk p₁ = C) (h2 : H.connectedComponentMk p₂ = C),
-      (G.induce compSet).Reachable ⟨p₁.1, p₁.2, h1⟩ ⟨p₂.1, p₂.2, h2⟩ from this p haC hbC
+      (G.induce compSet).Reachable ⟨p₁.val, p₁.property, h1⟩ ⟨p₂.val, p₂.property, h2⟩ from this p
+          haC hbC
   intro p₁ p₂ w
   induction w with
   | nil =>
@@ -165,7 +171,7 @@ private lemma connected_induce_compSet {G : SimpleGraph V} {u : V}
     intro h1 h3
     have h2 : H.connectedComponentMk p₂ = C :=
       (ConnectedComponent.sound hadj.reachable).symm.trans h1
-    have hstep : (G.induce compSet).Adj ⟨p₁.1, p₁.2, h1⟩ ⟨p₂.1, p₂.2, h2⟩ := hadj
+    have hstep : (G.induce compSet).Adj ⟨p₁.val, p₁.property, h1⟩ ⟨p₂.val, p₂.property, h2⟩ := hadj
     exact hstep.reachable.trans (ihw h2 h3)
 
 private def graftedTremauxGraph {V : Type u} {G : SimpleGraph V} (u : V)
@@ -176,8 +182,8 @@ private def graftedTremauxGraph {V : Type u} {G : SimpleGraph V} (u : V)
         (G.induce {v : V | v ≠ u}).connectedComponentMk ⟨v, hv⟩ = C}) :
     SimpleGraph V where
   Adj x y :=
-    (x = u ∧ ∃ C, y = (wC C).1) ∨
-    (y = u ∧ ∃ C, x = (wC C).1) ∨
+    (x = u ∧ ∃ C, y = (wC C).val) ∨
+    (y = u ∧ ∃ C, x = (wC C).val) ∨
     ∃ (C : (G.induce {v : V | v ≠ u}).ConnectedComponent)
       (hx : ∃ hv : x ≠ u, (G.induce {v : V | v ≠ u}).connectedComponentMk ⟨x, hv⟩ = C)
       (hy : ∃ hv : y ≠ u, (G.induce {v : V | v ≠ u}).connectedComponentMk ⟨y, hv⟩ = C),
@@ -189,8 +195,8 @@ private def graftedTremauxGraph {V : Type u} {G : SimpleGraph V} (u : V)
     · exact Or.inr (Or.inr ⟨C, hy, hx, hadj.symm⟩)⟩
   loopless := ⟨by
     rintro x (⟨rfl, C, hEq⟩ | ⟨rfl, C, hEq⟩ | ⟨C, hx, _, hadj⟩)
-    · exact (wC C).2.1 hEq.symm
-    · exact (wC C).2.1 hEq.symm
+    · exact (wC C).property.1 hEq.symm
+    · exact (wC C).property.1 hEq.symm
     · exact (TC C).loopless.irrefl ⟨x, hx⟩ hadj⟩
 
 private lemma graftedTremauxGraph_isTree {V : Type u} {G : SimpleGraph V} (u : V)
@@ -208,13 +214,13 @@ private lemma graftedTremauxGraph_isTree {V : Type u} {G : SimpleGraph V} (u : V
     {v : V | ∃ hv : v ≠ u, H.connectedComponentMk ⟨v, hv⟩ = C}
   let T : SimpleGraph V := graftedTremauxGraph u wC TC
   let homC (C : H.ConnectedComponent) : TC C →g T :=
-    ⟨Subtype.val, fun {a b} hab ↦ Or.inr (Or.inr ⟨C, a.2, b.2, hab⟩)⟩
+    ⟨Subtype.val, fun {a b} hab ↦ Or.inr (Or.inr ⟨C, a.property, b.property, hab⟩)⟩
   have hT_conn : T.Connected := by
     have hreach_u : ∀ v : V, T.Reachable u v := fun v ↦ by
       by_cases hv : v = u
       · exact hv ▸ Reachable.rfl
       · let C : H.ConnectedComponent := H.connectedComponentMk ⟨v, hv⟩
-        have hadj : T.Adj u (wC C).1 := Or.inl ⟨rfl, C, rfl⟩
+        have hadj : T.Adj u (wC C).val := Or.inl ⟨rfl, C, rfl⟩
         exact hadj.reachable.trans
           (((hTremC C).isTree.connected (wC C) ⟨v, hv, rfl⟩).map (homC C))
     exact @Connected.mk _ T (fun a b ↦ (hreach_u a).symm.trans (hreach_u b)) ⟨u⟩
@@ -223,7 +229,7 @@ private lemma graftedTremauxGraph_isTree {V : Type u} {G : SimpleGraph V} (u : V
     else (TC (H.connectedComponentMk ⟨v, hv⟩)).dist (wC (H.connectedComponentMk ⟨v, hv⟩))
       ⟨v, hv, rfl⟩ + 1
   have hheight_mem : ∀ (C : H.ConnectedComponent) (a : ↥(compSet C)),
-      height a.1 = (TC C).dist (wC C) a + 1 := by
+      height a.val = (TC C).dist (wC C) a + 1 := by
     rintro C ⟨v, hv, rfl⟩
     simp only [height, hv, ↓reduceDIte]
   refine ⟨hT_conn, isAcyclic_of_forall_adj_le_eq height fun v x y hvx hvy hle_x hle_y ↦ ?_⟩
@@ -241,7 +247,7 @@ private lemma graftedTremauxGraph_isTree {V : Type u} {G : SimpleGraph V} (u : V
       intro z hvz hle_z
       rcases hvz with ⟨hv', _, _⟩ | ⟨rfl, C', hEq⟩ | ⟨C', hvC', hzC', hadj⟩
       · exact (hv hv').elim
-      · have hCC' : C' = C := hcomp_eq (hEq ▸ (wC C').2)
+      · have hCC' : C' = C := hcomp_eq (hEq ▸ (wC C').property)
         subst hCC'
         exact Or.inl ⟨Subtype.ext hEq, rfl⟩
       · have hCC' : C' = C := hcomp_eq hvC'
@@ -277,14 +283,14 @@ private theorem exists_isTremauxTree_of_card :
     let GC (C : H.ConnectedComponent) : SimpleGraph ↥(compSet C) := G.induce (compSet C)
     have hGC_conn : ∀ C : H.ConnectedComponent, (GC C).Connected :=
       fun C ↦ connected_induce_compSet C
-    have hattach_ex : ∀ C : H.ConnectedComponent, ∃ w : ↥(compSet C), G.Adj u w.1 := fun C ↦ by
+    have hattach_ex : ∀ C : H.ConnectedComponent, ∃ w : ↥(compSet C), G.Adj u w.val := fun C ↦ by
       obtain ⟨⟨x, hx_ne, hxC⟩⟩ := (hGC_conn C).nonempty
       obtain ⟨q⟩ := hG u x
       obtain ⟨w, hw_ne, huw, hreach⟩ :=
         exists_adj_reachable_induce_ne q q.start_mem_support hx_ne
       exact ⟨⟨w, hw_ne, (ConnectedComponent.sound hreach).trans hxC⟩, huw⟩
     let wC (C : H.ConnectedComponent) : ↥(compSet C) := (hattach_ex C).choose
-    have hwC_adj : ∀ C : H.ConnectedComponent, G.Adj u (wC C).1 :=
+    have hwC_adj : ∀ C : H.ConnectedComponent, G.Adj u (wC C).val :=
       fun C ↦ (hattach_ex C).choose_spec
     have hTC_ex : ∀ C : H.ConnectedComponent,
         ∃ TC : SimpleGraph ↥(compSet C), (GC C).IsTremauxTree (wC C) TC := fun C ↦ by
@@ -304,21 +310,21 @@ private theorem exists_isTremauxTree_of_card :
       · exact (hTremC C).le hadj
     have hT_tree : T.IsTree := graftedTremauxGraph_isTree u wC TC hTremC
     let homC (C : H.ConnectedComponent) : TC C →g T :=
-      ⟨Subtype.val, fun {a b} hab ↦ Or.inr (Or.inr ⟨C, a.2, b.2, hab⟩)⟩
+      ⟨Subtype.val, fun {a b} hab ↦ Or.inr (Or.inr ⟨C, a.property, b.property, hab⟩)⟩
     have hanc_lift : ∀ (C : H.ConnectedComponent) (a b : ↥(compSet C)),
-        (hTremC C).isTree.IsAncestor (wC C) a b → hT_tree.IsAncestor u a.1 b.1 := by
+        (hTremC C).isTree.IsAncestor (wC C) a b → hT_tree.IsAncestor u a.val b.val := by
       intro C a b hab
       let p : (TC C).Walk (wC C) b := (hTremC C).isTree.uniquePath (wC C) b
-      let p' : T.Walk (wC C).1 b.1 := p.map (homC C)
+      let p' : T.Walk (wC C).val b.val := p.map (homC C)
       have hp'_path : p'.IsPath :=
         ((hTremC C).isTree.uniquePath_isPath (wC C) b).map Subtype.val_injective
       have hu_not_mem : u ∉ p'.support := fun hu_mem ↦ by
         rw [Walk.support_map] at hu_mem
         obtain ⟨z, _, hz⟩ := List.mem_map.mp hu_mem
-        exact z.2.1 hz
-      have hadj_u : T.Adj u (wC C).1 := Or.inl ⟨rfl, C, rfl⟩
-      let q : T.Walk u b.1 := Walk.cons hadj_u p'
-      have hq_eq : q = hT_tree.uniquePath u b.1 :=
+        exact z.property.1 hz
+      have hadj_u : T.Adj u (wC C).val := Or.inl ⟨rfl, C, rfl⟩
+      let q : T.Walk u b.val := Walk.cons hadj_u p'
+      have hq_eq : q = hT_tree.uniquePath u b.val :=
         hT_tree.uniquePath_eq_of_isPath (Walk.IsPath.cons hp'_path hu_not_mem)
       rw [IsTree.isAncestor_def, ← hq_eq, Walk.support_cons]
       refine List.mem_cons_of_mem u ?_

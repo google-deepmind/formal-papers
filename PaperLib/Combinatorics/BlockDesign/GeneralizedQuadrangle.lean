@@ -113,9 +113,10 @@ lemma toHypergraph_def (blocks : L → Finset P) :
                             edgeSet := Set.range (fun l : L ↦ (blocks l : Set P))
                             subset_vertexSet_of_mem_edgeSet' := fun _ _ ↦ Set.subset_univ _ } := rfl
 
-/-- Two points are adjacent in `BlockIncidence.toHypergraph blocks` iff they are collinear. -/
+/-- Two points are adjacent in `BlockIncidence.toHypergraph blocks` iff they are distinct and
+collinear. -/
 @[simp, grind =] lemma toHypergraph_adj (blocks : L → Finset P) (x y : P) :
-    (toHypergraph blocks).Adj x y ↔ Collinear blocks x y := by simp [Hypergraph.Adj]
+    (toHypergraph blocks).Adj x y ↔ x ≠ y ∧ Collinear blocks x y := by simp [Hypergraph.Adj]
 
 /-- Collinearity graph on `P`, realized as the primal graph of `toHypergraph blocks`. -/
 def collinearityGraph (blocks : L → Finset P) : SimpleGraph P :=
@@ -216,8 +217,8 @@ instance instDecidableMem [DecidableEq P] {blocks : L → Finset P} (x : P) (l :
   classical
   rw [Configuration.lineCount, Nat.card_eq_fintype_card]
   let e : {l : Line blocks // x ∈ l} ≃ {l : L // l ∈ pointPencil blocks x} :=
-    ⟨fun l ↦ ⟨l.1.index, (mem_pointPencil blocks).mpr l.2⟩,
-      fun l ↦ ⟨⟨l.1⟩, (mem_pointPencil blocks).mp l.2⟩,
+    ⟨fun l ↦ ⟨l.val.index, (mem_pointPencil blocks).mpr l.property⟩,
+      fun l ↦ ⟨⟨l.val⟩, (mem_pointPencil blocks).mp l.property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [Fintype.card_congr e, Fintype.card_coe]
 
@@ -517,11 +518,11 @@ lemma isSpread_set_def (blocks : L → Finset P) (S : Set L) :
 `Duality.pointToLine δ`. -/
 def Duality.finsetOvoidEquivSpread {blocks : L → Finset P} (δ : Duality blocks) :
     {O : Finset P // IsOvoid blocks O} ≃ {S : Finset L // IsSpread blocks S} where
-  toFun O := ⟨O.1.map (Duality.pointToLine δ).toEmbedding,
-    (Duality.isSpread_map_iff_isOvoid δ O.1).mpr O.2⟩
-  invFun S := ⟨S.1.map (Duality.pointToLine δ).symm.toEmbedding, by
+  toFun O := ⟨O.val.map (Duality.pointToLine δ).toEmbedding,
+    (Duality.isSpread_map_iff_isOvoid δ O.val).mpr O.property⟩
+  invFun S := ⟨S.val.map (Duality.pointToLine δ).symm.toEmbedding, by
     simpa only [← Duality.lineToPoint_inv δ] using
-      (Duality.isOvoid_map_iff_isSpread (Duality.inv δ) S.1).mpr S.2⟩
+      (Duality.isOvoid_map_iff_isSpread (Duality.inv δ) S.val).mpr S.property⟩
   left_inv _ := Subtype.ext (by ext; simp)
   right_inv _ := Subtype.ext (by ext; simp)
 
@@ -529,13 +530,13 @@ def Duality.finsetOvoidEquivSpread {blocks : L → Finset P} (δ : Duality block
 @[simp, grind =] lemma Duality.coe_finsetOvoidEquivSpread_apply {blocks : L → Finset P}
     (δ : Duality blocks) (O : {O : Finset P // IsOvoid blocks O}) :
     (Duality.finsetOvoidEquivSpread δ O : Finset L) =
-      O.1.map (Duality.pointToLine δ).toEmbedding := rfl
+      O.val.map (Duality.pointToLine δ).toEmbedding := rfl
 
 /-- Inverse evaluation of `BlockIncidence.Duality.finsetOvoidEquivSpread` on underlying finsets. -/
 @[simp, grind =] lemma Duality.coe_finsetOvoidEquivSpread_symm_apply {blocks : L → Finset P}
     (δ : Duality blocks) (S : {S : Finset L // IsSpread blocks S}) :
     ((Duality.finsetOvoidEquivSpread δ).symm S : Finset P) =
-      S.1.map (Duality.pointToLine δ).symm.toEmbedding := rfl
+      S.val.map (Duality.pointToLine δ).symm.toEmbedding := rfl
 
 /-- Bundled `Finset`-level bijection mapping spreads of `blocks` to ovoids via
 `Duality.lineToPoint δ`. -/
@@ -547,24 +548,24 @@ def Duality.finsetSpreadEquivOvoid {blocks : L → Finset P} (δ : Duality block
 @[simp, grind =] lemma Duality.coe_finsetSpreadEquivOvoid_apply {blocks : L → Finset P}
     (δ : Duality blocks) (S : {S : Finset L // IsSpread blocks S}) :
     (Duality.finsetSpreadEquivOvoid δ S : Finset P) =
-      S.1.map (Duality.lineToPoint δ).toEmbedding := by
+      S.val.map (Duality.lineToPoint δ).toEmbedding := by
   simp [Duality.finsetSpreadEquivOvoid]
 
 /-- Inverse evaluation of `BlockIncidence.Duality.finsetSpreadEquivOvoid` on underlying finsets. -/
 @[simp, grind =] lemma Duality.coe_finsetSpreadEquivOvoid_symm_apply {blocks : L → Finset P}
     (δ : Duality blocks) (O : {O : Finset P // IsOvoid blocks O}) :
     ((Duality.finsetSpreadEquivOvoid δ).symm O : Finset L) =
-      O.1.map (Duality.lineToPoint δ).symm.toEmbedding := by
+      O.val.map (Duality.lineToPoint δ).symm.toEmbedding := by
   simp [Duality.finsetSpreadEquivOvoid]
 
 /-- Bundled `Set`-level bijection mapping ovoids of `blocks` to spreads via
 `Duality.pointToLine δ`. -/
 def Duality.ovoidEquivSpread {blocks : L → Finset P} (δ : Duality blocks) :
     {O : Set P // IsOvoid.set blocks O} ≃ {S : Set L // IsSpread.set blocks S} where
-  toFun O := ⟨Duality.pointToLine δ '' O.1, let ⟨F, hF, hEq⟩ := O.2
+  toFun O := ⟨Duality.pointToLine δ '' O.val, let ⟨F, hF, hEq⟩ := O.property
     ⟨F.map (Duality.pointToLine δ).toEmbedding, (Duality.isSpread_map_iff_isOvoid δ F).mpr hF,
       by simp [Finset.coe_map, hEq]⟩⟩
-  invFun S := ⟨(Duality.pointToLine δ).symm '' S.1, let ⟨F, hF, hEq⟩ := S.2
+  invFun S := ⟨(Duality.pointToLine δ).symm '' S.val, let ⟨F, hF, hEq⟩ := S.property
     ⟨F.map (Duality.pointToLine δ).symm.toEmbedding, by
         simpa only [← Duality.lineToPoint_inv δ] using
           (Duality.isOvoid_map_iff_isSpread (Duality.inv δ) F).mpr hF,
@@ -575,12 +576,12 @@ def Duality.ovoidEquivSpread {blocks : L → Finset P} (δ : Duality blocks) :
 /-- Forward evaluation of `BlockIncidence.Duality.ovoidEquivSpread` on underlying sets. -/
 @[simp, grind =] lemma Duality.ovoidEquivSpread_apply {blocks : L → Finset P} (δ : Duality blocks)
     (O : {O : Set P // IsOvoid.set blocks O}) :
-    (Duality.ovoidEquivSpread δ O : Set L) = Duality.pointToLine δ '' O.1 := rfl
+    (Duality.ovoidEquivSpread δ O : Set L) = Duality.pointToLine δ '' O.val := rfl
 
 /-- Inverse evaluation of `BlockIncidence.Duality.ovoidEquivSpread` on underlying sets. -/
 @[simp, grind =] lemma Duality.ovoidEquivSpread_symm_apply {blocks : L → Finset P}
     (δ : Duality blocks) (S : {S : Set L // IsSpread.set blocks S}) :
-    ((Duality.ovoidEquivSpread δ).symm S : Set P) = (Duality.pointToLine δ).symm '' S.1 := rfl
+    ((Duality.ovoidEquivSpread δ).symm S : Set P) = (Duality.pointToLine δ).symm '' S.val := rfl
 
 /-- Bundled `Set`-level bijection mapping spreads of `blocks` to ovoids via
 `Duality.lineToPoint δ`. -/
@@ -591,13 +592,13 @@ def Duality.spreadEquivOvoid {blocks : L → Finset P} (δ : Duality blocks) :
 /-- Forward evaluation of `BlockIncidence.Duality.spreadEquivOvoid` on underlying sets. -/
 @[simp, grind =] lemma Duality.spreadEquivOvoid_apply {blocks : L → Finset P} (δ : Duality blocks)
     (S : {S : Set L // IsSpread.set blocks S}) :
-    (Duality.spreadEquivOvoid δ S : Set P) = Duality.lineToPoint δ '' S.1 := by
+    (Duality.spreadEquivOvoid δ S : Set P) = Duality.lineToPoint δ '' S.val := by
   simp [Duality.spreadEquivOvoid]
 
 /-- Inverse evaluation of `BlockIncidence.Duality.spreadEquivOvoid` on underlying sets. -/
 @[simp, grind =] lemma Duality.spreadEquivOvoid_symm_apply {blocks : L → Finset P}
     (δ : Duality blocks) (O : {O : Set P // IsOvoid.set blocks O}) :
-    ((Duality.spreadEquivOvoid δ).symm O : Set L) = (Duality.lineToPoint δ).symm '' O.1 := by
+    ((Duality.spreadEquivOvoid δ).symm O : Set L) = (Duality.lineToPoint δ).symm '' O.val := by
   simp [Duality.spreadEquivOvoid]
 
 /-- A point–line duality `δ` preserves pairwise intersection `Set.ncard` of point sets under
@@ -628,21 +629,21 @@ theorem Duality.forall_ncard_ovoid_inter_le_iff_spread {blocks : L → Finset P}
   · intro hov S₁ S₂ hS₁ hS₂ hne
     let O₁ := (Duality.finsetOvoidEquivSpread δ).symm ⟨S₁, hS₁⟩
     let O₂ := (Duality.finsetOvoidEquivSpread δ).symm ⟨S₂, hS₂⟩
-    have hneO : O₁.1 ≠ O₂.1 := fun h ↦ hne (congrArg Subtype.val
+    have hneO : O₁.val ≠ O₂.val := fun h ↦ hne (congrArg Subtype.val
       ((Duality.finsetOvoidEquivSpread δ).symm.injective (Subtype.ext h)))
-    have heq₁ : O₁.1.map (Duality.pointToLine δ).toEmbedding = S₁ :=
+    have heq₁ : O₁.val.map (Duality.pointToLine δ).toEmbedding = S₁ :=
       congrArg Subtype.val ((Duality.finsetOvoidEquivSpread δ).apply_symm_apply ⟨S₁, hS₁⟩)
-    have heq₂ : O₂.1.map (Duality.pointToLine δ).toEmbedding = S₂ :=
+    have heq₂ : O₂.val.map (Duality.pointToLine δ).toEmbedding = S₂ :=
       congrArg Subtype.val ((Duality.finsetOvoidEquivSpread δ).apply_symm_apply ⟨S₂, hS₂⟩)
     rw [← heq₁, ← heq₂, Duality.ncard_map_pointToLine_inter_eq δ]
-    exact hov O₁.2 O₂.2 hneO
+    exact hov O₁.property O₂.property hneO
   · intro hsp O₁ O₂ hO₁ hO₂ hne
     let S₁ := Duality.finsetOvoidEquivSpread δ ⟨O₁, hO₁⟩
     let S₂ := Duality.finsetOvoidEquivSpread δ ⟨O₂, hO₂⟩
-    have hneS : S₁.1 ≠ S₂.1 := fun h ↦ hne (congrArg Subtype.val
+    have hneS : S₁.val ≠ S₂.val := fun h ↦ hne (congrArg Subtype.val
       ((Duality.finsetOvoidEquivSpread δ).injective (Subtype.ext h)))
     rw [← Duality.ncard_map_pointToLine_inter_eq δ O₁ O₂]
-    exact hsp S₁.2 S₂.2 hneS
+    exact hsp S₁.property S₂.property hneS
 
 /-- Set-level pairwise intersection transfer between `IsOvoid.set` and `IsSpread.set` under `δ`. -/
 theorem Duality.forall_ncard_ovoid_set_inter_le_iff_spread {blocks : L → Finset P}
@@ -655,21 +656,21 @@ theorem Duality.forall_ncard_ovoid_set_inter_le_iff_spread {blocks : L → Finse
   · intro hov S₁ S₂ hS₁ hS₂ hne
     let O₁ := (Duality.ovoidEquivSpread δ).symm ⟨S₁, hS₁⟩
     let O₂ := (Duality.ovoidEquivSpread δ).symm ⟨S₂, hS₂⟩
-    have hneO : O₁.1 ≠ O₂.1 := fun h ↦ hne (congrArg Subtype.val
+    have hneO : O₁.val ≠ O₂.val := fun h ↦ hne (congrArg Subtype.val
       ((Duality.ovoidEquivSpread δ).symm.injective (Subtype.ext h)))
-    have heq₁ : Duality.pointToLine δ '' O₁.1 = S₁ :=
+    have heq₁ : Duality.pointToLine δ '' O₁.val = S₁ :=
       congrArg Subtype.val ((Duality.ovoidEquivSpread δ).apply_symm_apply ⟨S₁, hS₁⟩)
-    have heq₂ : Duality.pointToLine δ '' O₂.1 = S₂ :=
+    have heq₂ : Duality.pointToLine δ '' O₂.val = S₂ :=
       congrArg Subtype.val ((Duality.ovoidEquivSpread δ).apply_symm_apply ⟨S₂, hS₂⟩)
     rw [← heq₁, ← heq₂, Duality.ncard_image_inter_eq δ]
-    exact hov O₁.2 O₂.2 hneO
+    exact hov O₁.property O₂.property hneO
   · intro hsp O₁ O₂ hO₁ hO₂ hne
     let S₁ := Duality.ovoidEquivSpread δ ⟨O₁, hO₁⟩
     let S₂ := Duality.ovoidEquivSpread δ ⟨O₂, hO₂⟩
-    have hneS : S₁.1 ≠ S₂.1 := fun h ↦ hne (congrArg Subtype.val
+    have hneS : S₁.val ≠ S₂.val := fun h ↦ hne (congrArg Subtype.val
       ((Duality.ovoidEquivSpread δ).injective (Subtype.ext h)))
     rw [← Duality.ncard_image_inter_eq δ O₁ O₂]
-    exact hsp S₁.2 S₂.2 hneS
+    exact hsp S₁.property S₂.property hneS
 
 /-- Butler's obstruction to ovoid partitions: under `ButlerOddOvoidInter`, no nontrivial partition
 of `P` consists solely of ovoids. -/
@@ -711,7 +712,8 @@ lemma isGeneralizedQuadrangle_iff {P L : Type*} [Fintype L] (blocks : L → Fins
       (∀ ⦃l₁ l₂ : L⦄, l₁ ≠ l₂ → ((blocks l₁ : Set P) ∩ (blocks l₂ : Set P)).Subsingleton) ∧
       ∀ (x : P) (l : L), x ∉ blocks l →
         ∃! y : P, y ∈ blocks l ∧ BlockIncidence.Collinear blocks x y :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
+  ⟨fun h ↦ ⟨h.lines_nonempty, h.card_lines, h.card_pointPencil, h.inter_lines_subsingleton,
+      h.existsUnique_collinear_on_line⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
 
 namespace BlockIncidence
 

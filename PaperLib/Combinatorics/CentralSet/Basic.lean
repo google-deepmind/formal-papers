@@ -79,6 +79,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   J. Combin. Theory Ser. A 74 (1996), 188--208, DOI `10.1006/jcta.1996.0048`.
 - N. Hindman and D. Strauss, *Algebra in the Stone--Čech Compactification*, De Gruyter, 2011,
   DOI `10.1515/9783110258356`.
+* Sayan Goswami, *An infinitary Zero sum theorem*, arXiv:2202.01070 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

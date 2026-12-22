@@ -58,7 +58,7 @@ private lemma measurableSet_subset_inter_preimage_singleton {E F : Type*}
     ext x; constructor
     · rintro ⟨hxS, hfx⟩; exact ⟨⟨⟨x, hSM hxS⟩, hfx, rfl⟩, hxS⟩
     · rintro ⟨⟨⟨_, _⟩, hw, rfl⟩, hxS⟩; exact ⟨hxS, hw⟩
-  rw [heq]; exact ((MeasurableEmbedding.subtype_coe hMm).measurableSet_image.mpr
+  rw [heq]; exact ((MeasurableEmbedding.subtypeVal hMm).measurableSet_image.mpr
     ((measurableSet_singleton y).preimage
       (continuousOn_iff_continuous_domRestrict.mp hf).measurable)).inter hSm
 
@@ -70,10 +70,10 @@ private lemma tsum_indicator_fiber_of_injOn {E F : Type*} {M S : Set E} {f : E �
     obtain ⟨x₀, hx₀S, rfl⟩ := hy
     rw [tsum_eq_single (⟨x₀, hSM hx₀S, rfl⟩ : ↥(M ∩ f ⁻¹' {f x₀}))]
     · exact indicator_of_mem hx₀S 1
-    · intro z hz; exact False.elim (hz (Subtype.ext (hinj z.2.1 (hSM hx₀S) z.2.2)))
+    · intro z hz; exact False.elim (hz (Subtype.ext (hinj z.property.1 (hSM hx₀S) z.property.2)))
   · rw [indicator_of_notMem hy]
-    have h0 (z : ↥(M ∩ f ⁻¹' {y})) : S.indicator (1 : E → ℝ≥0∞) z.1 = 0 :=
-      indicator_of_notMem (fun hzS ↦ hy ⟨z.1, hzS, z.2.2⟩) 1
+    have h0 (z : ↥(M ∩ f ⁻¹' {y})) : S.indicator (1 : E → ℝ≥0∞) z.val = 0 :=
+      indicator_of_notMem (fun hzS ↦ hy ⟨z.val, hzS, z.property.2⟩) 1
     simp_rw [h0]; simp
 
 private lemma aemeasurable_ofReal_approxTangentialJacobian {E F : Type*}
@@ -148,14 +148,16 @@ theorem lintegral_approxTangentialJacobian_mul_eq_lintegral_tsum_fiber {k : ℕ}
     have hfib_eq : (fun y : F ↦ ∑' u : ↥(B n ∩ ψ ⁻¹' {y}), (g ∘ φ n) u) =
         fun y : F ↦ ∑' x : ↥(φ n '' B n ∩ f ⁻¹' {y}), g x := funext fun y ↦ by
       let e : ↥(B n ∩ ψ ⁻¹' {y}) ≃ ↥(φ n '' B n ∩ f ⁻¹' {y}) :=
-        { toFun := fun u ↦ ⟨φ n u.1, ⟨u.1, u.2.1, rfl⟩,
-            (hψ_eq u.2.1).trans (show ψ u.1 = y from u.2.2)⟩
-          invFun := fun x ↦ ⟨Function.invFunOn (φ n) (B n) x.1, Function.invFunOn_mem x.2.1,
-            (hψ_eq (Function.invFunOn_mem x.2.1)).symm.trans
-              ((congrArg f (Function.invFunOn_eq x.2.1)).trans (show f x.1 = y from x.2.2))⟩
-          left_inv := fun u ↦ Subtype.ext (hinj_n.leftInvOn_invFunOn u.2.1)
-          right_inv := fun x ↦ Subtype.ext (Function.invFunOn_eq x.2.1) }
-      exact e.tsum_eq fun x ↦ g x.1
+        { toFun := fun u ↦ ⟨φ n u.val, ⟨u.val, u.property.1, rfl⟩,
+            (hψ_eq u.property.1).trans (show ψ u.val = y from u.property.2)⟩
+          invFun := fun x ↦ ⟨Function.invFunOn (φ n)
+              (B n) x.val, Function.invFunOn_mem x.property.1,
+            (hψ_eq (Function.invFunOn_mem x.property.1)).symm.trans
+              ((congrArg f (Function.invFunOn_eq x.property.1)).trans (show f x.val =
+                  y from x.property.2))⟩
+          left_inv := fun u ↦ Subtype.ext (hinj_n.leftInvOn_invFunOn u.property.1)
+          right_inv := fun x ↦ Subtype.ext (Function.invFunOn_eq x.property.1) }
+      exact e.tsum_eq fun x ↦ g x.val
     rw [hfib_eq] at hmult_ψ haem_ψ
     exact ⟨harea_φ.trans (hjac_congr.trans hmult_ψ), haem_ψ⟩
   simp_rw [(hpiece _).1]; rw [← lintegral_tsum fun n ↦ (hpiece n).2]
@@ -196,7 +198,7 @@ private lemma restrict_map_withDensity_approxTangentialJacobian_eq {k : ℕ} {M 
           ENNReal.ofReal (approxTangentialJacobian k f M x))) =
       μHE[k].restrict (f '' M) := by
   have he := hf.continuousOn.measurableEmbedding hMm hinj
-  have hc := MeasurableEmbedding.subtype_coe hMm
+  have hc := MeasurableEmbedding.subtypeVal hMm
   ext t ht
   let r : Set E := ((↑) : M → E) '' (M.domRestrict f ⁻¹' t)
   have hr : MeasurableSet r := hc.measurableSet_image.mpr (he.measurable ht)
@@ -223,7 +225,7 @@ theorem euclideanHausdorffMeasure_image_eq_lintegral_approxTangentialJacobian {k
     (hinj : InjOn f M) :
     μHE[k] (f '' M) = ∫⁻ x in M, ENNReal.ofReal (approxTangentialJacobian k f M x) ∂μHE[k] := by
   have he := hf.continuousOn.measurableEmbedding hMm hinj
-  have hc := MeasurableEmbedding.subtype_coe hMm
+  have hc := MeasurableEmbedding.subtypeVal hMm
   have huniv := congrArg (· univ)
     (restrict_map_withDensity_approxTangentialJacobian_eq hMm hM hf hinj)
   simp only [Measure.restrict_apply_univ, Measure.map_apply he.measurable MeasurableSet.univ,
@@ -242,7 +244,7 @@ theorem lintegral_image_eq_lintegral_approxTangentialJacobian_mul {k : ℕ} {M :
   rw [← restrict_map_withDensity_approxTangentialJacobian_eq hMm hM hf hinj,
     (hf.continuousOn.measurableEmbedding hMm hinj).lintegral_map]
   simp only [domRestrict_apply, ← Function.comp_apply (f := g)]
-  rw [← (MeasurableEmbedding.subtype_coe hMm).lintegral_map, map_comap_subtype_coe hMm,
+  rw [← (MeasurableEmbedding.subtypeVal hMm).lintegral_map, map_comap_subtypeVal hMm,
     restrict_withDensity hMm, Measure.restrict_restrict hMm, inter_self,
     lintegral_withDensity_eq_lintegral_mul_non_measurable₀ _
       (aemeasurable_ofReal_approxTangentialJacobian hMm hM hf)
@@ -261,7 +263,7 @@ theorem integrableOn_image_iff_integrableOn_approxTangentialJacobian_smul
   rw [IntegrableOn, ← restrict_map_withDensity_approxTangentialJacobian_eq hMm hM hf hinj,
     (hf.continuousOn.measurableEmbedding hMm hinj).integrable_map_iff]
   simp only [domRestrict_eq, ← Function.comp_assoc]
-  rw [← (MeasurableEmbedding.subtype_coe hMm).integrable_map_iff, map_comap_subtype_coe hMm,
+  rw [← (MeasurableEmbedding.subtypeVal hMm).integrable_map_iff, map_comap_subtypeVal hMm,
     restrict_withDensity hMm, Measure.restrict_restrict hMm, inter_self,
     integrable_withDensity_iff_integrable_smul₀'
       (aemeasurable_ofReal_approxTangentialJacobian hMm hM hf)
@@ -281,7 +283,7 @@ theorem integral_image_eq_integral_approxTangentialJacobian_smul
   rw [← restrict_map_withDensity_approxTangentialJacobian_eq hMm hM hf hinj,
     (hf.continuousOn.measurableEmbedding hMm hinj).integral_map]
   simp only [domRestrict_apply, ← Function.comp_apply (f := h)]
-  rw [← (MeasurableEmbedding.subtype_coe hMm).integral_map, map_comap_subtype_coe hMm,
+  rw [← (MeasurableEmbedding.subtypeVal hMm).integral_map, map_comap_subtypeVal hMm,
     restrict_withDensity hMm, Measure.restrict_restrict hMm, inter_self,
     integral_withDensity_eq_integral_toReal_smul₀
       (aemeasurable_ofReal_approxTangentialJacobian hMm hM hf)
@@ -301,7 +303,7 @@ private lemma setLIntegral_image_euclideanHausdorffMeasure_le {X Y : Type*}
     (hLip : LipschitzOnWith K ψ A) (he : MeasurableEmbedding (A.domRestrict ψ)) (g : Y → ℝ≥0∞) :
     ∫⁻ y in ψ '' A, g y ∂μHE[d] ≤ (K : ℝ≥0∞) ^ d * ∫⁻ u in A, g (ψ u) ∂μHE[d] := by
   let ν₂ : Measure Y := Measure.map (A.domRestrict ψ) (comap (↑) (μHE[d].restrict A))
-  have hc := MeasurableEmbedding.subtype_coe hAm
+  have hc := MeasurableEmbedding.subtypeVal hAm
   have hle_meas : μHE[d].restrict (ψ '' A) ≤ ((K : ℝ≥0∞) ^ d) • ν₂ := Measure.le_iff.mpr fun t ht ↦
     by
     let U : Set X := ((↑) : A → X) '' (A.domRestrict ψ ⁻¹' t)
@@ -318,7 +320,7 @@ private lemma setLIntegral_image_euclideanHausdorffMeasure_le {X Y : Type*}
   refine (lintegral_mono' hle_meas le_rfl).trans_eq ?_
   rw [lintegral_smul_measure, smul_eq_mul, he.lintegral_map]
   simp only [domRestrict_apply, ← Function.comp_apply (f := g)]
-  rw [← hc.lintegral_map, map_comap_subtype_coe hAm, Measure.restrict_restrict hAm, inter_self]
+  rw [← hc.lintegral_map, map_comap_subtypeVal hAm, Measure.restrict_restrict hAm, inter_self]
 
 private lemma normDet_le_mul_of_norm_apply_le {U₁ V₁ V₂ : Type*}
     [NormedAddCommGroup U₁] [InnerProductSpace ℝ U₁] [FiniteDimensional ℝ U₁]
@@ -509,8 +511,7 @@ private lemma patch_coarea_distortion_bounds {k : ℕ} (hdim : finrank ℝ F ≤
   obtain ⟨Φ, hLipΦ, hΦ_eq⟩ :=
     (hf.comp hLip_glob.lipschitzOnWith (mapsTo_iff_image_subset.mpr hGM)).extend_finite_dimension
   have hcoarea_Φ := hLipΦ.lintegral_normDet_adjoint_fderiv_mul_eq_lintegral_setLIntegral_fiber
-    (by simpa only [finrank_euclideanSpace_fin] using hdim) hGm.nullMeasurableSet
-    (hg.comp hLip_glob.continuous.measurable)
+    hGm.nullMeasurableSet (hg.comp hLip_glob.continuous.measurable).aemeasurable
   have harea_ψ := hLip_glob.lintegral_image_eq_lintegral_normDet_fderiv_mul hGm hinj
     (fun x ↦ ENNReal.ofReal (approxTangentialCojacobian k f M x) * g x)
   rw [finrank_euclideanSpace_fin] at hcoarea_Φ harea_ψ
@@ -583,10 +584,10 @@ private lemma patch_coarea_distortion_bounds {k : ℕ} (hdim : finrank ℝ F ≤
     hLip_on hAnti hLipΦ hΦ_eq g y
   have hpow1 : c₁ * ((((1 - ε : ℝ≥0)⁻¹ : ℝ≥0) : ℝ≥0∞) ^ d) ≤ (r : ℝ≥0∞) ^ (2 * k) := by
     dsimp only [c₁]; rw [mul_assoc, ← pow_add, Nat.add_sub_of_le hdim, ← mul_pow]
-    exact pow_le_pow_right' hr_ge (by omega)
+    exact pow_le_pow_right hr_ge (by omega)
   have hpow2 : (((1 + ε : ℝ≥0) : ℝ≥0∞) ^ d) * c₂ ≤ (r : ℝ≥0∞) ^ (2 * k) := by
     dsimp only [c₂]; rw [← mul_assoc, ← pow_add, add_comm d m, Nat.add_sub_of_le hdim, ← mul_pow]
-    exact pow_le_pow_right' hr_ge (by omega)
+    exact pow_le_pow_right hr_ge (by omega)
   have hc1_fin : c₁ ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.pow_ne_top ENNReal.coe_ne_top)
     (ENNReal.pow_ne_top ENNReal.coe_ne_top)
   have hc2_fin : c₂ ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.pow_ne_top ENNReal.coe_ne_top)
@@ -727,7 +728,8 @@ variable {X Y : Type*} [MetricSpace X] [MeasurableSpace X] [BorelSpace X]
 theorem euclideanHausdorffMeasure_image_eq_of_dist_eq {k : ℕ} {M : Set X} {f : X → Y}
     (hiso : ∀ x ∈ M, ∀ y ∈ M, dist (f x) (f y) = dist x y) :
     μHE[k] (f '' M) = μHE[k] M := by
-  have hiso_sub : Isometry (M.domRestrict f) := Isometry.of_dist_eq fun x y ↦ hiso x.1 x.2 y.1 y.2
+  have hiso_sub : Isometry (M.domRestrict f) :=
+      Isometry.of_dist_eq fun x y ↦ hiso x.val x.property y.val y.property
   have hiso_val : Isometry (Subtype.val : M → X) := fun _ _ ↦ rfl
   have himg : M.domRestrict f '' (univ : Set M) = f '' M := by ext y; simp [domRestrict]
   rw [← himg, hiso_sub.euclideanHausdorffMeasure_image, ← hiso_val.euclideanHausdorffMeasure_image,

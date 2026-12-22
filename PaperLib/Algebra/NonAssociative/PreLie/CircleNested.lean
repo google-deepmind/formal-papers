@@ -22,6 +22,11 @@ and `ℤ`-bilinearity of `mnCircle1` and `mnCircle2`, the three-part associator 
   `mnCircle1`/`mnCircle2` components.
 - `PreLie.mnCircle1_mnCircle2_zero_left`, `PreLie.mnCircle1_mnCircle2_succ_apply`,
   `PreLie.mnCircle2_mnCircle1_crossTerm_apply`: mixed nested composition expansions.
+
+## References
+
+* Shanshan Liu, Liangyun Chen, *Deformations and abelian extensions of compatible pre-Lie
+  algebras*, arXiv:2302.07178 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -241,18 +246,18 @@ theorem mnCircle1_mnCircle2_zero_left {q r : ℕ} (P : PreLieCochain R g g 0)
           · refine funext fun i ↦ congrArg xs (Fin.ext ?_)
             simp only [e0, Equiv.permCongr_apply, finCongr_apply, Fin.val_cast, Fin.val_natAdd,
               Nat.zero_add]
-            exact congrArg (fun idx ↦ (σ idx).1) (Fin.ext (by simp))
+            exact congrArg (fun idx ↦ (σ idx).val) (Fin.ext (by simp))
           · exact congrArg xs (Fin.ext (by
               simp only [e0, Equiv.permCongr_apply, finCongr_apply, Fin.val_cast, Fin.val_natAdd,
                 Nat.zero_add]
-              exact congrArg (fun idx ↦ (σ idx).1) (Fin.ext (by simp))))
+              exact congrArg (fun idx ↦ (σ idx).val) (Fin.ext (by simp))))
         · have hs : Fin.natAdd 0 k.succ =
               (Fin.natAdd 0 k).succ := Fin.ext (by simp)
           simp only [hs, Fin.cons_succ]
           exact congrArg xs (Fin.ext (by
             simp only [e0, Equiv.permCongr_apply, finCongr_apply, Fin.val_cast, Fin.val_natAdd,
               Nat.zero_add]
-            exact congrArg (fun idx ↦ (σ idx).1) (Fin.ext (by simp))))
+            exact congrArg (fun idx ↦ (σ idx).val) (Fin.ext (by simp))))
 
 /-- Cross-term evaluation in mixed `mnCircle1`/`mnCircle2` nested compositions. -/
 noncomputable def crossTermEval {p' q r : ℕ} (P : PreLieCochain R g g (p' + 1))
@@ -692,7 +697,7 @@ theorem mnCircle1_mnCircle2_succ_apply {p' q r : ℕ} (P : PreLieCochain R g g (
               (congrArg xsQ (Fin.ext rfl)))
             (funext fun j ↦ congrArg xsQ (Fin.ext ?_))))
         dsimp only [eS, Equiv.permCongr_apply, finCongr_apply, Fin.val_cast]
-        exact congrArg (fun a ↦ (x a).1) (Fin.ext (by
+        exact congrArg (fun a ↦ (x a).val) (Fin.ext (by
           simp only [finCongr_symm, finCongr_apply, Fin.val_cast, Fin.val_natAdd]; omega))
       simp only [← mul_assoc] at hreidx_R
       conv_lhs =>

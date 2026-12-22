@@ -47,6 +47,11 @@ This module builds on `PaperLib.Combinatorics.LatticePath.Subdiagonal` to establ
   `Matrix.pascal_diag`, `Matrix.pascal_map`, `Matrix.pascal_mul_transpose`,
   `Matrix.pascal_mul_diagonal_mul_transpose`
 - `Combinatorics.subdiag_path_witnesses`, `Matrix.pascal_matrix_witness_int`
+
+## References
+
+* Jishe Feng, *Matrices about the lattice paths*, arXiv:1609.06976 (2016) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -415,8 +420,8 @@ theorem card_subdiagDelannoyPaths_diag_eq_largeSchroder (n : ℕ) :
       rw [Nat.largeSchroder_succ, ← ih m (Nat.lt_succ_self m)]
       have hsum : ∑ i ∈ Finset.Iic m, Nat.largeSchroder i * Nat.largeSchroder (m - i) =
           ∑ i : Fin (m + 1),
-            (subdiagDelannoyPaths i.1 i.1).card *
-              (subdiagDelannoyPaths (m - i.1) (m - i.1)).card := by
+            (subdiagDelannoyPaths i.val i.val).card *
+              (subdiagDelannoyPaths (m - i.val) (m - i.val)).card := by
         rw [Fin.sum_univ_eq_sum_range
             (fun i ↦ (subdiagDelannoyPaths i i).card * (subdiagDelannoyPaths (m - i) (m - i)).card)
             (m + 1),
@@ -469,8 +474,8 @@ theorem card_subdiagDelannoyPaths_diag_eq_largeSchroder (n : ℕ) :
         Finset.card_image_of_injective _ fun _ _ h ↦ (List.cons.inj h).2
       have hsN : sN.card =
           ∑ i : Fin (m + 1),
-            (subdiagDelannoyPaths i.1 i.1).card *
-              (subdiagDelannoyPaths (m - i.1) (m - i.1)).card := by
+            (subdiagDelannoyPaths i.val i.val).card *
+              (subdiagDelannoyPaths (m - i.val) (m - i.val)).card := by
         have hprefix : ∀ (u a b : List DelannoyStep),
             u <+: a ++ b → u <+: a ∨ ∃ u2, u = a ++ u2 ∧ u2 <+: b := by
           intro u a b hu
@@ -485,10 +490,10 @@ theorem card_subdiagDelannoyPaths_diag_eq_largeSchroder (n : ℕ) :
               · left; exact List.cons_prefix_cons.mpr ⟨rfl, h1⟩
               · right; exact ⟨u2, congrArg (s' :: ·) h2, h3⟩
         have hsigma : ((Finset.univ : Finset (Fin (m + 1))).sigma fun i ↦
-            subdiagDelannoyPaths i.1 i.1 ×ˢ subdiagDelannoyPaths (m - i.1) (m - i.1)).card =
+            subdiagDelannoyPaths i.val i.val ×ˢ subdiagDelannoyPaths (m - i.val) (m - i.val)).card =
             ∑ i : Fin (m + 1),
-              (subdiagDelannoyPaths i.1 i.1).card *
-                (subdiagDelannoyPaths (m - i.1) (m - i.1)).card := by
+              (subdiagDelannoyPaths i.val i.val).card *
+                (subdiagDelannoyPaths (m - i.val) (m - i.val)).card := by
           rw [Finset.card_sigma]
           refine Finset.sum_congr rfl fun i _ ↦ Finset.card_product _ _
         rw [← hsigma]
@@ -849,7 +854,7 @@ private lemma sum_fin_choose_mul_choose_eq {n : ℕ} (i j : Fin n) :
   have hsub : ∑ k ∈ Finset.range n, (i : ℕ).choose k * (j : ℕ).choose k =
       ∑ k ∈ Finset.range ((j : ℕ) + 1), (i : ℕ).choose k * (j : ℕ).choose k := by
     symm
-    refine Finset.sum_subset (Finset.range_mono j.2) fun k hk hnot ↦ ?_
+    refine Finset.sum_subset (Finset.range_mono j.isLt) fun k hk hnot ↦ ?_
     simp only [Finset.mem_range, not_lt] at hk hnot
     rw [Nat.choose_eq_zero_of_lt hnot, mul_zero]
   rw [hsub, Nat.add_choose_eq, Finset.Nat.sum_antidiagonal_eq_sum_range_succ

@@ -56,6 +56,12 @@ matrices:
   `Matrix.hadamardPow_apply_nonneg`, `Matrix.hadamardPow_apply_le_one`,
   `Matrix.not_posSemidef_one_sub_hadamardPowNat_zero_fin2`,
   `Matrix.not_posSemidef_one_sub_submatrix_const_fin2`.
+
+## References
+
+* Chae-Hyun Kim, Yoon-Ryung Choi, Jin-Duk Park, Won-Yong Shin, *Leveraging Member-Group
+  Relations via Multi-View Graph Filtering for Effective Group Recommendation*, arXiv:2502.09050
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -84,13 +90,13 @@ theorem graphFourierTransform_def (hL : L.IsHermitian) (x : V → ℝ) :
 theorem eigenvectorUnitary_mulVec_graphFourierTransform (hL : L.IsHermitian) (x : V → ℝ) :
     (hL.eigenvectorUnitary : Matrix V V ℝ) *ᵥ hL.graphFourierTransform x = x := by
   rw [graphFourierTransform_def, mulVec_mulVec, ← conjTranspose_eq_transpose_of_trivial,
-    ← star_eq_conjTranspose, hL.eigenvectorUnitary.2.2, one_mulVec]
+    ← star_eq_conjTranspose, hL.eigenvectorUnitary.property.2, one_mulVec]
 
 /-- Taking the graph Fourier transform of `U *ᵥ y` recovers `y`. -/
 theorem graphFourierTransform_eigenvectorUnitary_mulVec (hL : L.IsHermitian) (y : V → ℝ) :
     hL.graphFourierTransform ((hL.eigenvectorUnitary : Matrix V V ℝ) *ᵥ y) = y := by
   rw [graphFourierTransform_def, mulVec_mulVec, ← conjTranspose_eq_transpose_of_trivial,
-    ← star_eq_conjTranspose, hL.eigenvectorUnitary.2.1, one_mulVec]
+    ← star_eq_conjTranspose, hL.eigenvectorUnitary.property.1, one_mulVec]
 
 /-- The spectral graph filter `h(L)` formed via the Hermitian continuous functional calculus
 `Matrix.IsHermitian.cfc`. -/

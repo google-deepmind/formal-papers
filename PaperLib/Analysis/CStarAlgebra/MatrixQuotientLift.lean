@@ -31,6 +31,12 @@ that the nonemptiness hypothesis `[Nonempty n]` is sharp at `n = Fin 0`.
   $M_2(\mathbb{C})$, concrete quotient u.c.p. lifting witness along the proper nonzero closed ideal
   $\{0\} \times \mathbb{C}$ of $M_2(\mathbb{C}) \times \mathbb{C}$, and sharpness of `[Nonempty n]`
   at $n = \mathrm{Fin}\,0$.
+
+## References
+
+* Laura Mančinska, Jitendra Prakash, Christopher Schafhauser, *Constant-sized robust self-tests
+  for states and measurements of unbounded dimension*, arXiv:2103.01729 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public noncomputable section

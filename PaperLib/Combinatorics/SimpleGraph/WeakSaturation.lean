@@ -39,6 +39,11 @@ linear-algebra lower bound on $\mathrm{wsat}(G, H)$.
   linear-algebra lower bound on $\mathrm{wsat}(G, H)$.
 - `SimpleGraph.weakSaturationNumber_top_fin_three_eq_two`: concrete non-vacuity witness
   $\mathrm{wsat}(K_3, K_3) = 2$.
+
+## References
+
+* Meysam Miralaei, Ali Mohammadian, Behruz Tayfeh-Rezaie, *Bootstrap percolation on the Hamming
+  graphs*, arXiv:2403.05927 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -56,14 +61,15 @@ active if `e ∈ E` or there exists a subgraph `S : G.Subgraph` isomorphic to `H
 with all other edges of `S` already in `E`. -/
 noncomputable def graphBootstrapStep (G : SimpleGraph V) (H : SimpleGraph W)
     (E : Set G.edgeSet) : Set G.edgeSet :=
-  E ∪ {e : G.edgeSet | ∃ S : G.Subgraph, Nonempty (S.coe ≃g H) ∧ e.1 ∈ S.edgeSet ∧
-    ∀ e' : S.edgeSet, e'.1 ≠ e.1 → (⟨e'.1, S.edgeSet_subset e'.2⟩ : G.edgeSet) ∈ E}
+  E ∪ {e : G.edgeSet | ∃ S : G.Subgraph, Nonempty (S.coe ≃g H) ∧ e.val ∈ S.edgeSet ∧
+    ∀ e' : S.edgeSet, e'.val ≠ e.val → (⟨e'.val, S.edgeSet_subset e'.property⟩ : G.edgeSet) ∈ E}
 
 /-- Definitional expansion of `SimpleGraph.graphBootstrapStep`. -/
 theorem graphBootstrapStep_def (G : SimpleGraph V) (H : SimpleGraph W) (E : Set G.edgeSet) :
     G.graphBootstrapStep H E =
-      E ∪ {e : G.edgeSet | ∃ S : G.Subgraph, Nonempty (S.coe ≃g H) ∧ e.1 ∈ S.edgeSet ∧
-        ∀ e' : S.edgeSet, e'.1 ≠ e.1 → (⟨e'.1, S.edgeSet_subset e'.2⟩ : G.edgeSet) ∈ E} := by
+      E ∪ {e : G.edgeSet | ∃ S : G.Subgraph, Nonempty (S.coe ≃g H) ∧ e.val ∈ S.edgeSet ∧
+        ∀ e' : S.edgeSet, e'.val ≠ e.val →
+          (⟨e'.val, S.edgeSet_subset e'.property⟩ : G.edgeSet) ∈ E} := by
   rfl
 
 /-- Membership characterization of `SimpleGraph.graphBootstrapStep`. -/
@@ -71,8 +77,9 @@ theorem graphBootstrapStep_def (G : SimpleGraph V) (H : SimpleGraph W) (E : Set 
 theorem mem_graphBootstrapStep {G : SimpleGraph V} {H : SimpleGraph W}
     {E : Set G.edgeSet} {e : G.edgeSet} :
     e ∈ G.graphBootstrapStep H E ↔
-      e ∈ E ∨ ∃ S : G.Subgraph, Nonempty (S.coe ≃g H) ∧ e.1 ∈ S.edgeSet ∧
-        ∀ e' : S.edgeSet, e'.1 ≠ e.1 → (⟨e'.1, S.edgeSet_subset e'.2⟩ : G.edgeSet) ∈ E := by
+      e ∈ E ∨ ∃ S : G.Subgraph, Nonempty (S.coe ≃g H) ∧ e.val ∈ S.edgeSet ∧
+        ∀ e' : S.edgeSet, e'.val ≠ e.val →
+          (⟨e'.val, S.edgeSet_subset e'.property⟩ : G.edgeSet) ∈ E := by
   exact Iff.rfl
 
 private lemma mem_subgraph_edgeSet_iff_exists_adj {G : SimpleGraph V} {S : G.Subgraph}
@@ -106,31 +113,31 @@ theorem mem_graphBootstrapStep_iff_exists_copy {G : SimpleGraph V} {H : SimpleGr
     · intro he' hne
       obtain ⟨e'_raw, he'_mem⟩ := he'
       induction e'_raw using Sym2.inductionOn with | _ x y =>
-      have hadjS : S.Adj (iso.symm x).1 (iso.symm y).1 := by
+      have hadjS : S.Adj (iso.symm x).val (iso.symm y).val := by
         simpa [c] using iso.symm.map_rel_iff.mpr he'_mem
-      have he'S : s((iso.symm x).1, (iso.symm y).1) ∈ S.edgeSet := hadjS
-      have hmap : c.mapEdgeSet ⟨s(x, y), he'_mem⟩ = ⟨s((iso.symm x).1, (iso.symm y).1),
+      have he'S : s((iso.symm x).val, (iso.symm y).val) ∈ S.edgeSet := hadjS
+      have hmap : c.mapEdgeSet ⟨s(x, y), he'_mem⟩ = ⟨s((iso.symm x).val, (iso.symm y).val),
           S.edgeSet_subset he'S⟩ := by
         apply Subtype.ext
         rfl
-      have hne_val : s((iso.symm x).1, (iso.symm y).1) ≠ e.1 := by
+      have hne_val : s((iso.symm x).val, (iso.symm y).val) ≠ e.val := by
         intro heq
         apply hne
         apply c.mapEdgeSet.injective
         apply Subtype.ext
-        calc (c.mapEdgeSet ⟨s(x, y), he'_mem⟩).1
-            = s((iso.symm x).1, (iso.symm y).1) := congrArg Subtype.val hmap
-          _ = e.1 := heq
+        calc (c.mapEdgeSet ⟨s(x, y), he'_mem⟩).val
+            = s((iso.symm x).val, (iso.symm y).val) := congrArg Subtype.val hmap
+          _ = e.val := heq
           _ = (c.mapEdgeSet ⟨s(iso ⟨u, S.edge_vert huv⟩, iso ⟨v, S.edge_vert huv.symm⟩),
-              heH⟩).1 := by
+              heH⟩).val := by
             simpa [c, Copy.mapEdgeSet, Hom.mapEdgeSet, Copy.toHom, Subgraph.coeCopy] using heuv
       rw [hmap]
-      exact hother ⟨s((iso.symm x).1, (iso.symm y).1), he'S⟩ hne_val
+      exact hother ⟨s((iso.symm x).val, (iso.symm y).val), he'S⟩ hne_val
   · rintro ⟨c, he, hmap, hother⟩
     refine ⟨c.toSubgraph, ⟨c.isoToSubgraph.symm⟩, ?_, ?_⟩
     · obtain ⟨e_raw, he_mem⟩ := he
       induction e_raw using Sym2.inductionOn with | _ x y =>
-      have h1 : (c.mapEdgeSet ⟨s(x, y), he_mem⟩).1 = s(c x, c y) := rfl
+      have h1 : (c.mapEdgeSet ⟨s(x, y), he_mem⟩).val = s(c x, c y) := rfl
       rw [hmap] at h1
       rw [h1]
       exact ⟨x, y, he_mem, rfl, rfl⟩
@@ -144,7 +151,7 @@ theorem mem_graphBootstrapStep_iff_exists_copy {G : SimpleGraph V} {H : SimpleGr
       have hne' : (⟨s(a, b), hab⟩ : H.edgeSet) ≠ he := by
         intro heq
         apply hne
-        have := congrArg (fun z ↦ (c.mapEdgeSet z).1) heq
+        have := congrArg (fun z ↦ (c.mapEdgeSet z).val) heq
         rw [hmap', hmap] at this
         exact this
       rw [← hmap']
@@ -293,11 +300,11 @@ theorem Iso.image_graphBootstrapStep {G : SimpleGraph V} {G' : SimpleGraph V'}
     let c : H.Copy G := (φ.symm.toCopy.comp c').comp ψ.toCopy
     refine ⟨c, eψ.symm he', ?_, ?_⟩
     · apply Subtype.ext
-      have hsub := congrArg (fun z ↦ (φ.symm.toHom.mapEdgeSet z).1) hmap'
+      have hsub := congrArg (fun z ↦ (φ.symm.toHom.mapEdgeSet z).val) hmap'
       obtain ⟨he'_raw, he'_mem⟩ := he'
       induction he'_raw using Sym2.inductionOn with | _ a b =>
-      have hval : (c.mapEdgeSet (eψ.symm ⟨s(a, b), he'_mem⟩)).1 =
-          (φ.symm.toHom.mapEdgeSet (c'.mapEdgeSet ⟨s(a, b), he'_mem⟩)).1 := by
+      have hval : (c.mapEdgeSet (eψ.symm ⟨s(a, b), he'_mem⟩)).val =
+          (φ.symm.toHom.mapEdgeSet (c'.mapEdgeSet ⟨s(a, b), he'_mem⟩)).val := by
         simp [c, eψ, isoEdgeEquiv, Copy.mapEdgeSet, Hom.mapEdgeSet]
       rw [hval, hsub]
       obtain ⟨e_raw, he_mem⟩ := e
@@ -433,7 +440,7 @@ theorem finrank_span_le_weakSaturationNumber [Finite V]
     (w : G.edgeSet → U)
     (hw : ∀ (S : G.Subgraph), Nonempty (S.coe ≃g H) →
       ∃ lam : S.edgeSet → K, (∀ e, lam e ≠ 0) ∧
-        ∑ᶠ e : S.edgeSet, lam e • w ⟨e.1, S.edgeSet_subset e.2⟩ = 0) :
+        ∑ᶠ e : S.edgeSet, lam e • w ⟨e.val, S.edgeSet_subset e.property⟩ = 0) :
     Module.finrank K (Submodule.span K (Set.range w)) ≤ G.weakSaturationNumber H := by
   obtain ⟨E₀, hE₀_perc, hE₀_card⟩ := G.exists_isGraphPercolating_ncard_eq H
   have hspan_step : ∀ t : ℕ,
@@ -450,23 +457,26 @@ theorem finrank_span_le_weakSaturationNumber [Finite V]
       · obtain ⟨lam, hlam_ne, hlam_sum⟩ := hw S hS_iso
         let _ : Fintype S.edgeSet := Fintype.ofFinite S.edgeSet
         classical
-        have hsum_fin : ∑ e' : S.edgeSet, lam e' • w ⟨e'.1, S.edgeSet_subset e'.2⟩ = 0 := by
+        have hsum_fin : ∑ e' : S.edgeSet, lam e' • w ⟨e'.val, S.edgeSet_subset e'.property⟩ =
+          0 := by
           simpa [finsum_eq_sum_of_fintype] using hlam_sum
-        let eS : S.edgeSet := ⟨e.1, heS⟩
+        let eS : S.edgeSet := ⟨e.val, heS⟩
         have hadd := Finset.add_sum_erase Finset.univ
-          (fun e' : S.edgeSet ↦ lam e' • w ⟨e'.1, S.edgeSet_subset e'.2⟩) (Finset.mem_univ eS)
+          (fun e' : S.edgeSet ↦ lam e' • w ⟨e'.val,
+            S.edgeSet_subset e'.property⟩) (Finset.mem_univ eS)
         rw [hsum_fin] at hadd
         have hlam_e : lam eS • w e =
-            -(∑ e' ∈ Finset.univ.erase eS, lam e' • w ⟨e'.1, S.edgeSet_subset e'.2⟩) :=
+            -(∑ e' ∈ Finset.univ.erase eS, lam e' • w ⟨e'.val, S.edgeSet_subset e'.property⟩) :=
           eq_neg_of_add_eq_zero_left hadd
         have hmem_sum :
-            -(∑ e' ∈ Finset.univ.erase eS, lam e' • w ⟨e'.1, S.edgeSet_subset e'.2⟩) ∈
+            -(∑ e' ∈ Finset.univ.erase eS, lam e' • w ⟨e'.val, S.edgeSet_subset e'.property⟩) ∈
               Submodule.span K (w '' E₀) := by
           refine Submodule.neg_mem _ (Submodule.sum_mem _ fun e' he' ↦ ?_)
-          have hne_val : e'.1 ≠ e.1 := fun heq ↦
+          have hne_val : e'.val ≠ e.val := fun heq ↦
             (Finset.mem_erase.mp he').1 (Subtype.ext heq)
           exact Submodule.smul_mem _ (lam e')
-            (ih (Submodule.subset_span ⟨⟨e'.1, S.edgeSet_subset e'.2⟩, hother e' hne_val, rfl⟩))
+            (ih (Submodule.subset_span ⟨⟨e'.val, S.edgeSet_subset e'.property⟩, hother e' hne_val,
+              rfl⟩))
         have hmem_smul : lam eS • w e ∈ Submodule.span K (w '' E₀) := hlam_e ▸ hmem_sum
         have hinv : (lam eS)⁻¹ • (lam eS • w e) = w e := by
           rw [smul_smul, inv_mul_cancel₀ (hlam_ne eS), one_smul]
@@ -529,7 +539,7 @@ theorem weakSaturationNumber_top_fin_three_eq_two :
       if e = e01 then ![1, 0] else if e = e02 then ![0, 1] else ![-1, -1]
     have hw : ∀ (S : G.Subgraph), Nonempty (S.coe ≃g G) →
         ∃ lam : S.edgeSet → ℚ, (∀ e, lam e ≠ 0) ∧
-          ∑ᶠ e : S.edgeSet, lam e • w ⟨e.1, S.edgeSet_subset e.2⟩ = 0 := by
+          ∑ᶠ e : S.edgeSet, lam e • w ⟨e.val, S.edgeSet_subset e.property⟩ = 0 := by
       rintro S ⟨iso⟩
       have heq_univ : S.edgeSet = G.edgeSet := by
         refine Set.Subset.antisymm S.edgeSet_subset ?_
@@ -557,12 +567,12 @@ theorem weakSaturationNumber_top_fin_three_eq_two :
       let _ : Fintype S.edgeSet := Fintype.ofFinite S.edgeSet
       refine ⟨fun _ ↦ 1, fun _ ↦ one_ne_zero, ?_⟩
       rw [finsum_eq_sum_of_fintype]
-      have h01S : e01.1 ∈ S.edgeSet := by rw [heq_univ]; exact e01.2
-      have h02S : e02.1 ∈ S.edgeSet := by rw [heq_univ]; exact e02.2
-      have h12S : e12.1 ∈ S.edgeSet := by rw [heq_univ]; exact e12.2
-      let s01 : S.edgeSet := ⟨e01.1, h01S⟩
-      let s02 : S.edgeSet := ⟨e02.1, h02S⟩
-      let s12 : S.edgeSet := ⟨e12.1, h12S⟩
+      have h01S : e01.val ∈ S.edgeSet := by rw [heq_univ]; exact e01.property
+      have h02S : e02.val ∈ S.edgeSet := by rw [heq_univ]; exact e02.property
+      have h12S : e12.val ∈ S.edgeSet := by rw [heq_univ]; exact e12.property
+      let s01 : S.edgeSet := ⟨e01.val, h01S⟩
+      let s02 : S.edgeSet := ⟨e02.val, h02S⟩
+      let s12 : S.edgeSet := ⟨e12.val, h12S⟩
       have huniv : (Finset.univ : Finset S.edgeSet) = {s01, s02, s12} := by
         ext ⟨er, hr⟩
         simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff,
@@ -585,9 +595,9 @@ theorem weakSaturationNumber_top_fin_three_eq_two :
         exact absurd hv (by decide)
       rw [huniv, Finset.sum_insert (by simp [h12, h13]), Finset.sum_insert (by simp [h23]),
         Finset.sum_singleton]
-      have hs01 : (⟨s01.1, S.edgeSet_subset s01.2⟩ : G.edgeSet) = e01 := Subtype.ext rfl
-      have hs02 : (⟨s02.1, S.edgeSet_subset s02.2⟩ : G.edgeSet) = e02 := Subtype.ext rfl
-      have hs12 : (⟨s12.1, S.edgeSet_subset s12.2⟩ : G.edgeSet) = e12 := Subtype.ext rfl
+      have hs01 : (⟨s01.val, S.edgeSet_subset s01.property⟩ : G.edgeSet) = e01 := Subtype.ext rfl
+      have hs02 : (⟨s02.val, S.edgeSet_subset s02.property⟩ : G.edgeSet) = e02 := Subtype.ext rfl
+      have hs12 : (⟨s12.val, S.edgeSet_subset s12.property⟩ : G.edgeSet) = e12 := Subtype.ext rfl
       rw [hs01, hs02, hs12]
       ext k
       have hw01 : w e01 = ![1, 0] := by simp [w]

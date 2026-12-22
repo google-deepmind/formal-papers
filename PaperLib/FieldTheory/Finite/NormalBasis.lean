@@ -11,7 +11,8 @@ import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.FieldTheory.Finite.Trace
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import TauCeti.FieldTheory.Finite.Frobenius
-import TauCeti.FieldTheory.Finite.MinpolyOrbit
+import TauCeti.FieldTheory.Finite.Minpoly.Orbit
+import TauCeti.Algebra.GroupWithZero.Basic
 
 /-!
 # Trace Polynomials, Frobenius Cyclicity, and Normal Bases over Finite Fields
@@ -67,6 +68,11 @@ of finite field extensions of every positive degree:
 - `FiniteField.isNormalElement_one_zmod_two`, `FiniteField.not_isNormalElement_zero_zmod_two`,
   `FiniteField.exists_quadratic_extension_normal_and_not_normal_zmod_two`: non-vacuity and
   separation witnesses.
+
+## References
+
+* Omer Cantor, Urban Jezernik, Andoni Zozaya, *Two-generation of traceless matrices over finite
+  fields*, arXiv:2404.11240 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

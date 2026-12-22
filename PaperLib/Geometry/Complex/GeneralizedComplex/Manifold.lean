@@ -15,9 +15,13 @@ import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Prod
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Translate
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Prod
 import TauCeti.Geometry.Symplectic.Manifold.Flat
@@ -70,6 +74,8 @@ of smooth surfaces (including `S² × Σ` and closed four-manifolds
   doi:10.1016/j.aim.2006.09.008.
 * M. Gualtieri, *Generalized complex geometry*, Ann. of Math. (2) 174 (2011), 75--123,
   doi:10.4007/annals.2011.174.1.3.
+* Rafael Torres, *An observation on the existence of stable generalized complex structures on
+  ruled surfaces*, arXiv:2501.09325 (2025) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -357,10 +363,10 @@ private theorem contMDiff_blockEndomorphism [FiniteDimensional ℝ E] [IsManifol
   intro q
   have hq : ContMDiffAt (I.prod 𝓘(ℝ, E × (E →L[ℝ] ℝ))) (I.prod 𝓘(ℝ, E)) ∞
       (fun r : TotalSpace (E × (E →L[ℝ] ℝ)) (GeneralizedTangentFiber I M) ↦
-        TotalSpace.mk' E (E := TangentSpace I) r.proj r.2.1) q ∧
+        TotalSpace.mk' E (E := TangentSpace I) r.proj r.snd.1) q ∧
       ContMDiffAt (I.prod 𝓘(ℝ, E × (E →L[ℝ] ℝ))) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
       (fun r : TotalSpace (E × (E →L[ℝ] ℝ)) (GeneralizedTangentFiber I M) ↦
-        TotalSpace.mk' (E →L[ℝ] ℝ) (E := CotangentFiber I M) r.proj r.2.2) q :=
+        TotalSpace.mk' (E →L[ℝ] ℝ) (E := CotangentFiber I M) r.proj r.snd.2) q :=
     (Bundle.contMDiffAt_totalSpace_prod_iff (E₁ := TangentSpace I)
       (E₂ := CotangentFiber I M)).mp contMDiffAt_id
   have hproj : ContMDiffAt (I.prod 𝓘(ℝ, E × (E →L[ℝ] ℝ))) I ∞
@@ -368,13 +374,13 @@ private theorem contMDiff_blockEndomorphism [FiniteDimensional ℝ E] [IsManifol
     (contMDiff_proj _).contMDiffAt
   have h1 : ContMDiffAt (I.prod 𝓘(ℝ, E × (E →L[ℝ] ℝ))) (I.prod 𝓘(ℝ, E)) ∞
       (fun r : TotalSpace (E × (E →L[ℝ] ℝ)) (GeneralizedTangentFiber I M) ↦
-        TotalSpace.mk' E (E := TangentSpace I) r.proj (P r.proj r.2.1 + Q r.proj r.2.2)) q :=
+        TotalSpace.mk' E (E := TangentSpace I) r.proj (P r.proj r.snd.1 + Q r.proj r.snd.2)) q :=
     (((hP q.proj).comp q hproj).clm_bundle_apply hq.1).add_sectionAlong
       (((hQ q.proj).comp q hproj).clm_bundle_apply hq.2)
   have h2 : ContMDiffAt (I.prod 𝓘(ℝ, E × (E →L[ℝ] ℝ))) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
       (fun r : TotalSpace (E × (E →L[ℝ] ℝ)) (GeneralizedTangentFiber I M) ↦
         TotalSpace.mk' (E →L[ℝ] ℝ) (E := CotangentFiber I M) r.proj
-          (R r.proj r.2.1 + S r.proj r.2.2)) q :=
+          (R r.proj r.snd.1 + S r.proj r.snd.2)) q :=
     (((hR q.proj).comp q hproj).clm_bundle_apply hq.1).add_sectionAlong
       (((hS q.proj).comp q hproj).clm_bundle_apply hq.2)
   exact (Bundle.contMDiffAt_totalSpace_prod_iff (E₁ := TangentSpace I)
@@ -628,13 +634,13 @@ variable {E H M F H' N : Type*}
         ((I.prod I').prod 𝓘(ℝ, E × F)) ∞
         (fun r : TotalSpace ((E × F) × ((E × F) →L[ℝ] ℝ))
             (GeneralizedTangentFiber (I.prod I') (M × N)) ↦
-          TotalSpace.mk' (E × F) (E := TangentSpace (I.prod I')) r.proj r.2.1) q ∧
+          TotalSpace.mk' (E × F) (E := TangentSpace (I.prod I')) r.proj r.snd.1) q ∧
         ContMDiffAt ((I.prod I').prod 𝓘(ℝ, (E × F) × ((E × F) →L[ℝ] ℝ)))
         ((I.prod I').prod 𝓘(ℝ, (E × F) →L[ℝ] ℝ)) ∞
         (fun r : TotalSpace ((E × F) × ((E × F) →L[ℝ] ℝ))
             (GeneralizedTangentFiber (I.prod I') (M × N)) ↦
           TotalSpace.mk' ((E × F) →L[ℝ] ℝ) (E := CotangentFiber (I.prod I') (M × N))
-            r.proj r.2.2) q :=
+            r.proj r.snd.2) q :=
       (Bundle.contMDiffAt_totalSpace_prod_iff (E₁ := TangentSpace (I.prod I'))
         (E₂ := CotangentFiber (I.prod I') (M × N))).mp contMDiffAt_id
     have ht := (contMDiff_equivTangentBundleProd
@@ -646,19 +652,19 @@ variable {E H M F H' N : Type*}
         (fun r : TotalSpace ((E × F) × ((E × F) →L[ℝ] ℝ))
             (GeneralizedTangentFiber (I.prod I') (M × N)) ↦
           TotalSpace.mk' (E →L[ℝ] ℝ) (E := CotangentFiber I M) r.proj.1
-            (r.2.2 ∘L mfderiv I (I.prod I') (fun x : M ↦ (x, r.proj.2)) r.proj.1)) q :=
+            (r.snd.2 ∘L mfderiv I (I.prod I') (fun x : M ↦ (x, r.proj.2)) r.proj.1)) q :=
       hc.fst.congr_of_eventuallyEq (Filter.Eventually.of_forall fun r ↦
         (CotangentBundle.prodDiffeomorph_fst
-          (TotalSpace.mk' ((E × F) →L[ℝ] ℝ) r.proj r.2.2)).symm)
+          (TotalSpace.mk' ((E × F) →L[ℝ] ℝ) r.proj r.snd.2)).symm)
     have hc2 : ContMDiffAt ((I.prod I').prod 𝓘(ℝ, (E × F) × ((E × F) →L[ℝ] ℝ)))
         (I'.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
         (fun r : TotalSpace ((E × F) × ((E × F) →L[ℝ] ℝ))
             (GeneralizedTangentFiber (I.prod I') (M × N)) ↦
           TotalSpace.mk' (F →L[ℝ] ℝ) (E := CotangentFiber I' N) r.proj.2
-            (r.2.2 ∘L mfderiv I' (I.prod I') (fun y : N ↦ (r.proj.1, y)) r.proj.2)) q :=
+            (r.snd.2 ∘L mfderiv I' (I.prod I') (fun y : N ↦ (r.proj.1, y)) r.proj.2)) q :=
       hc.snd.congr_of_eventuallyEq (Filter.Eventually.of_forall fun r ↦
         (CotangentBundle.prodDiffeomorph_snd
-          (TotalSpace.mk' ((E × F) →L[ℝ] ℝ) r.proj r.2.2)).symm)
+          (TotalSpace.mk' ((E × F) →L[ℝ] ℝ) r.proj r.snd.2)).symm)
     have hproj1 :
         ContMDiffAt ((I.prod I').prod 𝓘(ℝ, (E × F) × ((E × F) →L[ℝ] ℝ))) I ∞
           (fun r : TotalSpace ((E × F) × ((E × F) →L[ℝ] ℝ))
@@ -675,15 +681,15 @@ variable {E H M F H' N : Type*}
             (GeneralizedTangentFiber (I.prod I') (M × N)) ↦
           TotalSpace.mk' (E × (E →L[ℝ] ℝ)) (E := GeneralizedTangentFiber I M) r.proj.1
             ((𝓙₁.atPoint r.proj.1).toContinuousEndomorphism
-              ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.2.1)).1.2,
-                r.2.2 ∘L mfderiv I (I.prod I') (fun x : M ↦ (x, r.proj.2)) r.proj.1))) q := by
+              ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.snd.1)).1.snd,
+                r.snd.2 ∘L mfderiv I (I.prod I') (fun x : M ↦ (x, r.proj.2)) r.proj.1))) q := by
       have hin1 : ContMDiffAt ((I.prod I').prod 𝓘(ℝ, (E × F) × ((E × F) →L[ℝ] ℝ)))
           (I.prod 𝓘(ℝ, E × (E →L[ℝ] ℝ))) ∞
           (fun r : TotalSpace ((E × F) × ((E × F) →L[ℝ] ℝ))
               (GeneralizedTangentFiber (I.prod I') (M × N)) ↦
             TotalSpace.mk' (E × (E →L[ℝ] ℝ)) (E := GeneralizedTangentFiber I M) r.proj.1
-              ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.2.1)).1.2,
-                r.2.2 ∘L mfderiv I (I.prod I') (fun x : M ↦ (x, r.proj.2)) r.proj.1)) q :=
+              ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.snd.1)).1.snd,
+                r.snd.2 ∘L mfderiv I (I.prod I') (fun x : M ↦ (x, r.proj.2)) r.proj.1)) q :=
         (Bundle.contMDiffAt_totalSpace_prod_iff (E₁ := TangentSpace I)
           (E₂ := CotangentFiber I M)).mpr ⟨ht.fst, hc1⟩
       exact ((𝓙₁.contMDiff_toEndomorphism q.proj.1).comp q hproj1).clm_bundle_apply hin1
@@ -693,15 +699,15 @@ variable {E H M F H' N : Type*}
             (GeneralizedTangentFiber (I.prod I') (M × N)) ↦
           TotalSpace.mk' (F × (F →L[ℝ] ℝ)) (E := GeneralizedTangentFiber I' N) r.proj.2
             ((𝓙₂.atPoint r.proj.2).toContinuousEndomorphism
-              ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.2.1)).2.2,
-                r.2.2 ∘L mfderiv I' (I.prod I') (fun y : N ↦ (r.proj.1, y)) r.proj.2))) q := by
+              ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.snd.1)).2.snd,
+                r.snd.2 ∘L mfderiv I' (I.prod I') (fun y : N ↦ (r.proj.1, y)) r.proj.2))) q := by
       have hin2 : ContMDiffAt ((I.prod I').prod 𝓘(ℝ, (E × F) × ((E × F) →L[ℝ] ℝ)))
           (I'.prod 𝓘(ℝ, F × (F →L[ℝ] ℝ))) ∞
           (fun r : TotalSpace ((E × F) × ((E × F) →L[ℝ] ℝ))
               (GeneralizedTangentFiber (I.prod I') (M × N)) ↦
             TotalSpace.mk' (F × (F →L[ℝ] ℝ)) (E := GeneralizedTangentFiber I' N) r.proj.2
-              ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.2.1)).2.2,
-                r.2.2 ∘L mfderiv I' (I.prod I') (fun y : N ↦ (r.proj.1, y)) r.proj.2)) q :=
+              ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.snd.1)).2.snd,
+                r.snd.2 ∘L mfderiv I' (I.prod I') (fun y : N ↦ (r.proj.1, y)) r.proj.2)) q :=
         (Bundle.contMDiffAt_totalSpace_prod_iff (E₁ := TangentSpace I')
           (E₂ := CotangentFiber I' N)).mpr ⟨ht.snd, hc2⟩
       exact ((𝓙₂.contMDiff_toEndomorphism q.proj.2).comp q hproj2).clm_bundle_apply hin2
@@ -717,11 +723,11 @@ variable {E H M F H' N : Type*}
             (GeneralizedTangentFiber (I.prod I') (M × N)) ↦
           TotalSpace.mk' (E × F) (E := TangentSpace (I.prod I')) r.proj
             (((𝓙₁.atPoint r.proj.1).toContinuousEndomorphism
-                ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.2.1)).1.2,
-                  r.2.2 ∘L mfderiv I (I.prod I') (fun x : M ↦ (x, r.proj.2)) r.proj.1)).1,
+                ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.snd.1)).1.snd,
+                  r.snd.2 ∘L mfderiv I (I.prod I') (fun x : M ↦ (x, r.proj.2)) r.proj.1)).1,
               ((𝓙₂.atPoint r.proj.2).toContinuousEndomorphism
-                ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.2.1)).2.2,
-                  r.2.2 ∘L
+                ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.snd.1)).2.snd,
+                  r.snd.2 ∘L
                     mfderiv I' (I.prod I') (fun y : N ↦ (r.proj.1, y)) r.proj.2)).1)) q :=
       houtT.congr_of_eventuallyEq (Filter.Eventually.of_forall fun _ ↦ rfl)
     have houtC_raw := cotSplit.symm.contMDiff.contMDiffAt.comp q (hsplit1.2.prodMk hsplit2.2)
@@ -731,23 +737,23 @@ variable {E H M F H' N : Type*}
             (GeneralizedTangentFiber (I.prod I') (M × N)) ↦
           TotalSpace.mk' ((E × F) →L[ℝ] ℝ) (E := CotangentFiber (I.prod I') (M × N)) r.proj
             (((𝓙₁.atPoint r.proj.1).toContinuousEndomorphism
-                ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.2.1)).1.2,
-                  r.2.2 ∘L mfderiv I (I.prod I') (fun x : M ↦ (x, r.proj.2)) r.proj.1)).2 ∘L
+                ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.snd.1)).1.snd,
+                  r.snd.2 ∘L mfderiv I (I.prod I') (fun x : M ↦ (x, r.proj.2)) r.proj.1)).2 ∘L
                 mfderiv (I.prod I') I Prod.fst r.proj +
               ((𝓙₂.atPoint r.proj.2).toContinuousEndomorphism
-                ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.2.1)).2.2,
-                  r.2.2 ∘L mfderiv I' (I.prod I') (fun y : N ↦ (r.proj.1, y)) r.proj.2)).2 ∘L
+                ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.snd.1)).2.snd,
+                  r.snd.2 ∘L mfderiv I' (I.prod I') (fun y : N ↦ (r.proj.1, y)) r.proj.2)).2 ∘L
                 mfderiv (I.prod I') I' Prod.snd r.proj)) q := by
       refine houtC_raw.congr_of_eventuallyEq (Filter.Eventually.of_forall fun r ↦ ?_)
       let w :=
         (TotalSpace.mk' (E →L[ℝ] ℝ) (E := CotangentFiber I M) r.proj.1
           ((𝓙₁.atPoint r.proj.1).toContinuousEndomorphism
-            ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.2.1)).1.2,
-              r.2.2 ∘L mfderiv I (I.prod I') (fun x : M ↦ (x, r.proj.2)) r.proj.1)).2,
+            ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.snd.1)).1.snd,
+              r.snd.2 ∘L mfderiv I (I.prod I') (fun x : M ↦ (x, r.proj.2)) r.proj.1)).2,
         TotalSpace.mk' (F →L[ℝ] ℝ) (E := CotangentFiber I' N) r.proj.2
           ((𝓙₂.atPoint r.proj.2).toContinuousEndomorphism
-            ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.2.1)).2.2,
-              r.2.2 ∘L mfderiv I' (I.prod I') (fun y : N ↦ (r.proj.1, y)) r.proj.2)).2)
+            ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.snd.1)).2.snd,
+              r.snd.2 ∘L mfderiv I' (I.prod I') (fun y : N ↦ (r.proj.1, y)) r.proj.2)).2)
       refine TotalSpace.ext (CotangentBundle.proj_prodDiffeomorph_symm w).symm (heq_of_eq ?_)
       ext v
       have h1 := (CotangentBundle.prodDiffeomorph_symm_snd_apply w v).symm
@@ -761,18 +767,18 @@ variable {E H M F H' N : Type*}
         TotalSpace.mk' ((E × F) × ((E × F) →L[ℝ] ℝ))
           (E := GeneralizedTangentFiber (I.prod I') (M × N)) r.proj
           ((((𝓙₁.atPoint r.proj.1).toContinuousEndomorphism
-              ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.2.1)).1.2,
-                r.2.2 ∘L mfderiv I (I.prod I') (fun x : M ↦ (x, r.proj.2)) r.proj.1)).1,
+              ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.snd.1)).1.snd,
+                r.snd.2 ∘L mfderiv I (I.prod I') (fun x : M ↦ (x, r.proj.2)) r.proj.1)).1,
             ((𝓙₂.atPoint r.proj.2).toContinuousEndomorphism
-              ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.2.1)).2.2,
-                r.2.2 ∘L mfderiv I' (I.prod I') (fun y : N ↦ (r.proj.1, y)) r.proj.2)).1),
+              ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.snd.1)).2.snd,
+                r.snd.2 ∘L mfderiv I' (I.prod I') (fun y : N ↦ (r.proj.1, y)) r.proj.2)).1),
           ((𝓙₁.atPoint r.proj.1).toContinuousEndomorphism
-              ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.2.1)).1.2,
-                r.2.2 ∘L mfderiv I (I.prod I') (fun x : M ↦ (x, r.proj.2)) r.proj.1)).2 ∘L
+              ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.snd.1)).1.snd,
+                r.snd.2 ∘L mfderiv I (I.prod I') (fun x : M ↦ (x, r.proj.2)) r.proj.1)).2 ∘L
               mfderiv (I.prod I') I Prod.fst r.proj +
             ((𝓙₂.atPoint r.proj.2).toContinuousEndomorphism
-              ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.2.1)).2.2,
-                r.2.2 ∘L mfderiv I' (I.prod I') (fun y : N ↦ (r.proj.1, y)) r.proj.2)).2 ∘L
+              ((equivTangentBundleProd I M I' N (TotalSpace.mk' (E × F) r.proj r.snd.1)).2.snd,
+                r.snd.2 ∘L mfderiv I' (I.prod I') (fun y : N ↦ (r.proj.1, y)) r.proj.2)).2 ∘L
               mfderiv (I.prod I') I' Prod.snd r.proj))).mpr ⟨houtT', houtC⟩
     refine hout.congr_of_eventuallyEq (Filter.Eventually.of_forall fun r ↦ ?_)
     refine TotalSpace.ext rfl (heq_of_eq ?_)
@@ -1039,7 +1045,7 @@ structure `J` and a pair of smooth vector fields `X₁, X₂`, acting fiberwise 
         (contMDiff_id (I := I.prod 𝓘(ℝ, E →L[ℝ] ℝ))).contMDiffAt.clm_bundle_apply
           ((hV q.proj).comp q hproj)
       have hsc : ContMDiffAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ, ℝ) ∞
-          (fun r : TotalSpace (E →L[ℝ] ℝ) (CotangentFiber I M) ↦ r.2 (V r.proj)) q := by
+          (fun r : TotalSpace (E →L[ℝ] ℝ) (CotangentFiber I M) ↦ r.snd (V r.proj)) q := by
         have hsnd := (Bundle.contMDiffAt_totalSpace_iff.mp hclm).2
         simpa only [Bundle.Trivial.eq_trivialization M ℝ, Bundle.Trivial.trivialization_apply]
           using hsnd
@@ -1292,7 +1298,7 @@ theorem isSymplectic_addCircleProdAreaForm (p q : ℝ) [Fact (0 < p)] [Fact (0 <
   refine (SmoothTwoForm.isSymplectic_iff_forall_ne_zero_of_finrank_eq_two hdim).mpr fun x hx ↦ ?_
   let e₁ : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) x := ((1 : ℝ), (0 : ℝ))
   let e₂ : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) x := ((0 : ℝ), (1 : ℝ))
-  have h1 : (addCircleProdAreaForm p q).1 x ![e₁, e₂] = 1 :=
+  have h1 : (addCircleProdAreaForm p q).val x ![e₁, e₂] = 1 :=
     (SmoothBundleForm.eval₂_apply (addCircleProdAreaForm p q) x e₁ e₂).symm.trans
       ((eval₂_addCircleProdAreaForm p q x e₁ e₂).trans (by norm_num))
   rw [hx] at h1; exact zero_ne_one h1

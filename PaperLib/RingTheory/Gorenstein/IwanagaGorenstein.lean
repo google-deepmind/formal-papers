@@ -33,6 +33,11 @@ regular-element quotient transfer, and concrete witnesses over `ZMod 4` and `ℤ
 - `ModuleCat.subsingleton_ext_quotient_span_singleton_iff`,
   `ModuleCat.hasInjectiveDimensionLE_quotient_span_singleton_iff`,
   `TauCeti.isIwanagaGorenstein_iff_quotient_span_singleton`: Rees shift and regular quotients.
+
+## References
+
+* C. Bakkari, S. Kabbaj, N. Mahdou, *Trivial extensions defined by Prufer conditions*,
+  arXiv:0808.0275 (2008) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -229,7 +234,7 @@ theorem not_isNoetherianRing_nat_fun (A : Type u) [Ring A] [Nontrivial A] :
       smul_mem' := fun _ _ ⟨N, hN⟩ ↦ ⟨N, fun k hk ↦ by simp [hN k hk]⟩ }
   obtain ⟨s, hs⟩ := hFG I
   have hBound : ∀ f ∈ I, ∃ N : ℕ, ∀ k ≥ N, f k = 0 := fun _ hf ↦ hf
-  choose b hb using fun g : s ↦ hBound g.1 (hs ▸ Submodule.subset_span g.2)
+  choose b hb using fun g : s ↦ hBound g.val (hs ▸ Submodule.subset_span g.property)
   let M : ℕ := s.attach.sup b
   have hZero : ∀ f ∈ Submodule.span (ℕ → A) (s : Set (ℕ → A)), f M = 0 := fun f hf ↦
     Submodule.span_induction (fun x hx ↦ hb ⟨x, hx⟩ M
@@ -283,7 +288,8 @@ private noncomputable def localizedQuotientPrimeEquivResidue
         simpa [LinearMap.mem_ker, φ] using (htop ▸ Submodule.mem_top : (1 : Rp) ∈ LinearMap.ker φ)
       obtain ⟨c, hc⟩ := (IsLocalizedModule.eq_iff_exists p.primeCompl fmk).mp
         (h0.trans fmk.map_zero.symm)
-      exact c.2 (Ideal.Quotient.eq_zero_iff_mem.mp (by simpa [Submonoid.smul_def, hr1] using hc))
+      exact c.property (Ideal.Quotient.eq_zero_iff_mem.mp
+          (by simpa [Submonoid.smul_def, hr1] using hc))
     · obtain ⟨a, s, rfl⟩ := IsLocalization.exists_mk'_eq p.primeCompl z
       have hap : a ∈ p := by_contra fun hanp ↦
         (notMem_maximalIdeal.mpr (IsLocalization.map_units Rp (⟨a, hanp⟩ : p.primeCompl)))
@@ -331,12 +337,12 @@ private lemma mem_support_localizedModule_of_le
     (hq : ⟨q, ‹_›⟩ ∈ Module.support R E) :
     let Rp := Localization.AtPrime p
     let oiso := IsLocalization.AtPrime.orderIsoOfPrime Rp p
-    (⟨(oiso.symm ⟨q, ‹_›, hqp⟩).1, (oiso.symm ⟨q, ‹_›, hqp⟩).2⟩ : PrimeSpectrum Rp) ∈
+    (⟨(oiso.symm ⟨q, ‹_›, hqp⟩).val, (oiso.symm ⟨q, ‹_›, hqp⟩).property⟩ : PrimeSpectrum Rp) ∈
       Module.support Rp (LocalizedModule p.primeCompl E) := by
   intro Rp oiso
   let fmk := LocalizedModule.mkLinearMap p.primeCompl E
   let Qsub := oiso.symm ⟨q, ‹_›, hqp⟩
-  have hQ_comap : Qsub.1.comap (algebraMap R Rp) = q :=
+  have hQ_comap : Qsub.val.comap (algebraMap R Rp) = q :=
     congrArg Subtype.val (oiso.apply_symm_apply ⟨q, ‹_›, hqp⟩)
   rw [Module.mem_support_iff'] at hq ⊢
   obtain ⟨m, hm⟩ := hq
@@ -346,14 +352,14 @@ private lemma mem_support_localizedModule_of_le
   have ha : a ∉ q := fun haq ↦ hz (by
     rw [← hQ_comap, Ideal.mem_comap] at haq
     rw [IsLocalization.mk'_eq_mul_mk'_one]
-    exact Qsub.1.mul_mem_right (IsLocalization.mk' Rp 1 s) haq)
+    exact Qsub.val.mul_mem_right (IsLocalization.mk' Rp 1 s) haq)
   have hsm : fmk (a • m) = 0 := by
     rw [fmk.map_smul, ← algebraMap_smul Rp, ← IsLocalization.mk'_spec' Rp a s, mul_smul, h0,
       smul_zero]
   obtain ⟨t, ht⟩ := (IsLocalizedModule.eq_iff_exists p.primeCompl fmk).mp
     (hsm.trans (map_zero fmk).symm)
   rw [smul_zero, Submonoid.smul_def, ← mul_smul] at ht
-  have htq : (t : R) ∉ q := fun h ↦ t.2 (hqp h)
+  have htq : (t : R) ∉ q := fun h ↦ t.property (hqp h)
   exact hm (t * a) (Ideal.IsPrime.mul_notMem ‹_› htq ha) ht
 
 /-- Over a commutative Noetherian local ring `R`, every finitely generated `R`-module `E` with
@@ -373,21 +379,21 @@ theorem ModuleCat.supportDim_le_of_hasInjectiveDimensionLE
       have hr1 : r < s.length + 1 := by rw [hlen]; exact Nat.lt_succ_of_lt (Nat.lt_succ_self r)
       have hr2 : r + 1 < s.length + 1 := by rw [hlen]; exact Nat.lt_succ_self (r + 1)
       have hr0 : r < s.length := by rw [hlen]; exact Nat.lt_succ_self r
-      let p_r : PrimeSpectrum R := (s ⟨r, hr1⟩).1
-      let p_top : PrimeSpectrum R := (s ⟨r + 1, hr2⟩).1
-      have hp_mem : p_r ∈ Module.support R E := (s ⟨r, hr1⟩).2
-      have hp_ne : p_r.1 ≠ maximalIdeal R := fun heq ↦ by
+      let p_r : PrimeSpectrum R := (s ⟨r, hr1⟩).val
+      let p_top : PrimeSpectrum R := (s ⟨r + 1, hr2⟩).val
+      have hp_mem : p_r ∈ Module.support R E := (s ⟨r, hr1⟩).property
+      have hp_ne : p_r.asIdeal ≠ maximalIdeal R := fun heq ↦ by
         have hlt_step : p_r < p_top := s.step ⟨r, hr0⟩
         refine hlt_step.not_ge ?_
-        change p_top.1 ≤ p_r.1
+        change p_top.asIdeal ≤ p_r.asIdeal
         rw [heq]
-        exact le_maximalIdeal p_top.2.ne_top
-      have := p_r.2
-      let Rp := Localization.AtPrime p_r.1
-      let Em := LocalizedModule p_r.1.primeCompl E
+        exact le_maximalIdeal p_top.isPrime.ne_top
+      have := p_r.isPrime
+      let Rp := Localization.AtPrime p_r.asIdeal
+      let Em := LocalizedModule p_r.asIdeal.primeCompl E
       have : Module.Finite Rp Em :=
-        Module.Finite.of_isLocalizedModule p_r.1.primeCompl
-          (LocalizedModule.mkLinearMap p_r.1.primeCompl E)
+        Module.Finite.of_isLocalizedModule p_r.asIdeal.primeCompl
+          (LocalizedModule.mkLinearMap p_r.asIdeal.primeCompl E)
       have hlt_inj := ModuleCat.hasInjectiveDimensionLT_localization_atPrime_of_ne_maximalIdeal
         E n hp_ne
       cases n with
@@ -399,23 +405,25 @@ theorem ModuleCat.supportDim_le_of_hasInjectiveDimensionLE
         exact False.elim (not_subsingleton Em hSub)
       | succ m =>
         have : HasInjectiveDimensionLE (ModuleCat.of Rp Em) m := hlt_inj
-        let oiso := IsLocalization.AtPrime.orderIsoOfPrime Rp p_r.1
-        have hi_bound (i : Fin (r + 1)) : i.1 < s.length + 1 := by
-          rw [hlen]; exact Nat.lt_succ_of_lt i.2
-        have hle_pr (i : Fin (r + 1)) : (s ⟨i.1, hi_bound i⟩).1.1 ≤ p_r.1 := by
-          rcases eq_or_lt_of_le (Nat.le_of_lt_succ i.2) with heq | hlt_i
-          · exact (congrArg (fun j : Fin (s.length + 1) ↦ (s j).1.1) (Fin.ext heq)).le
-          · exact (show (s ⟨i.1, hi_bound i⟩).1 < p_r from
-              s.strictMono (hlt_i : (⟨i.1, hi_bound i⟩ : Fin _) < ⟨r, hr1⟩)).le
+        let oiso := IsLocalization.AtPrime.orderIsoOfPrime Rp p_r.asIdeal
+        have hi_bound (i : Fin (r + 1)) : i.val < s.length + 1 := by
+          rw [hlen]; exact Nat.lt_succ_of_lt i.isLt
+        have hle_pr (i : Fin (r + 1)) : (s ⟨i.val, hi_bound i⟩).val.asIdeal ≤ p_r.asIdeal := by
+          rcases eq_or_lt_of_le (Nat.le_of_lt_succ i.isLt) with heq | hlt_i
+          · exact (congrArg (fun j : Fin (s.length + 1) ↦ (s j).val.asIdeal) (Fin.ext heq)).le
+          · exact (show (s ⟨i.val, hi_bound i⟩).val < p_r from
+              s.strictMono (hlt_i : (⟨i.val, hi_bound i⟩ : Fin _) < ⟨r, hr1⟩)).le
         let toSupp (i : Fin (r + 1)) : Module.support Rp Em :=
-          ⟨⟨(oiso.symm ⟨(s ⟨i.1, hi_bound i⟩).1.1, (s ⟨i.1, hi_bound i⟩).1.2, hle_pr i⟩).1,
-            (oiso.symm ⟨(s ⟨i.1, hi_bound i⟩).1.1, (s ⟨i.1, hi_bound i⟩).1.2, hle_pr i⟩).2⟩,
-            mem_support_localizedModule_of_le (hle_pr i) (s ⟨i.1, hi_bound i⟩).2⟩
+          ⟨⟨(oiso.symm ⟨(s ⟨i.val, hi_bound i⟩).val.asIdeal,
+              (s ⟨i.val, hi_bound i⟩).val.isPrime, hle_pr i⟩).val,
+            (oiso.symm ⟨(s ⟨i.val, hi_bound i⟩).val.asIdeal,
+                (s ⟨i.val, hi_bound i⟩).val.isPrime, hle_pr i⟩).property⟩,
+            mem_support_localizedModule_of_le (hle_pr i) (s ⟨i.val, hi_bound i⟩).property⟩
         let s' : LTSeries (Module.support Rp Em) :=
           ⟨r, toSupp, fun i ↦ oiso.symm.strictMono
-            (show (s ⟨i.1, hi_bound ⟨i.1, Nat.lt_succ_of_lt i.2⟩⟩).1 <
-              (s ⟨i.1 + 1, hi_bound ⟨i.1 + 1, Nat.succ_lt_succ i.2⟩⟩).1 from
-              s.step ⟨i.1, by rw [hlen]; exact Nat.lt_succ_of_lt i.2⟩)⟩
+            (show (s ⟨i.val, hi_bound ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩⟩).val <
+              (s ⟨i.val + 1, hi_bound ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩⟩).val from
+              s.step ⟨i.val, by rw [hlen]; exact Nat.lt_succ_of_lt i.isLt⟩)⟩
         have hr_le : (r : ℕ) ≤ m := by
           exact_mod_cast (le_iSup (fun t : LTSeries (Module.support Rp Em) ↦
             (t.length : WithBot ℕ∞)) s').trans (ih (R := Rp) m (Nat.lt_succ_self m) Em)

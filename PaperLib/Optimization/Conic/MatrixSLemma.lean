@@ -38,16 +38,28 @@ For real finite-dimensional matrices, this module develops the strict matrix $\m
 ## Main declarations
 
 - `Matrix.quadMatForm`, `Matrix.quadMatForm_def`, `Matrix.quadMatForm_apply`,
-  `Matrix.quadMatForm_eq_add`, `Matrix.IsSymm.quadMatForm`, `Matrix.dotProduct_quadMatForm_mulVec`,
-  `Matrix.quadMatForm_eq_schur_sub`.
+  `Matrix.quadMatForm_zero_left`, `Matrix.quadMatForm_add_left`, `Matrix.quadMatForm_sub_left`,
+  `Matrix.quadMatForm_neg_left`, `Matrix.quadMatForm_smul_left`, `Matrix.quadMatForm_finset_sum`,
+  `Matrix.quadMatForm_fromBlocks`, `Matrix.quadMatForm_eq_add`, `Matrix.quadMatForm_zero_right`,
+  `Matrix.quadMatForm_one_left`, `Matrix.IsSymm.quadMatForm`,
+  `Matrix.dotProduct_quadMatForm_mulVec`, `Matrix.PosSemidef.quadMatForm`,
+  `Matrix.PosDef.transpose_mul_mul`, `Matrix.PosDef.quadMatForm`,
+  `Matrix.quadMatForm_eq_of_col_diff_ker`, `Matrix.quadMatForm_eq_schur_sub`,
+  `Matrix.posSemidef_quadMatForm_of_sub_smul`,
+  `Matrix.posDef_quadMatForm_of_sub_smul_sub_fromBlocks`.
 - `Matrix.sLemma_matrix_slater_iff`, `Matrix.sLemma_matrix_iff`,
   `Matrix.sLemma_matrix_of_factor_iff`.
 - `Matrix.exists_sLemma_matrix_nonSlater_singleton_fin_two`,
   `Matrix.exists_sLemma_matrix_rank_one_fin_two`,
   `Matrix.exists_sLemma_matrix_empty_sharpness_fin_two`.
+
+## References
+
+* Jaap Eising, Jorge Cortes, *Informativity for centralized design of distributed controllers
+  for networked systems*, arXiv:2207.14770 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -64,7 +76,7 @@ variable {n k : Type*}
 
 /-- The quadratic matrix form `[1; Z]ᵀ * N * [1; Z]` on `Matrix n n ℝ` associated with a block
 matrix `N : Matrix (n ⊕ k) (n ⊕ k) ℝ` and matrix variable `Z : Matrix k n ℝ`. -/
-def quadMatForm [Fintype n] [Fintype k] [DecidableEq n]
+@[expose] def quadMatForm [Fintype n] [Fintype k] [DecidableEq n]
     (N : Matrix (n ⊕ k) (n ⊕ k) ℝ) (Z : Matrix k n ℝ) : Matrix n n ℝ :=
   (fromRows (1 : Matrix n n ℝ) Z)ᵀ * N * fromRows (1 : Matrix n n ℝ) Z
 
@@ -79,17 +91,81 @@ lemma quadMatForm_apply [Fintype n] [Fintype k] [DecidableEq n]
     quadMatForm N Z i j =
       ((fromRows (1 : Matrix n n ℝ) Z)ᵀ * N * fromRows (1 : Matrix n n ℝ) Z) i j := rfl
 
+/-- Evaluating `Matrix.quadMatForm` at the zero matrix yields `0`. -/
+@[simp]
+theorem quadMatForm_zero_left [Fintype n] [Fintype k] [DecidableEq n] (Z : Matrix k n ℝ) :
+    quadMatForm (0 : Matrix (n ⊕ k) (n ⊕ k) ℝ) Z = 0 := by
+  simp [quadMatForm_def]
+
+/-- Additivity of `Matrix.quadMatForm` in the block matrix argument. -/
+theorem quadMatForm_add_left [Fintype n] [Fintype k] [DecidableEq n]
+    (M₁ M₂ : Matrix (n ⊕ k) (n ⊕ k) ℝ) (Z : Matrix k n ℝ) :
+    quadMatForm (M₁ + M₂) Z = quadMatForm M₁ Z + quadMatForm M₂ Z := by
+  simp only [quadMatForm_def, Matrix.mul_add, Matrix.add_mul]
+
+/-- Subtractivity of `Matrix.quadMatForm` in the block matrix argument. -/
+theorem quadMatForm_sub_left [Fintype n] [Fintype k] [DecidableEq n]
+    (M₁ M₂ : Matrix (n ⊕ k) (n ⊕ k) ℝ) (Z : Matrix k n ℝ) :
+    quadMatForm (M₁ - M₂) Z = quadMatForm M₁ Z - quadMatForm M₂ Z := by
+  simp only [quadMatForm_def, Matrix.mul_sub, Matrix.sub_mul]
+
+/-- Negation of `Matrix.quadMatForm` in the block matrix argument. -/
+theorem quadMatForm_neg_left [Fintype n] [Fintype k] [DecidableEq n]
+    (M : Matrix (n ⊕ k) (n ⊕ k) ℝ) (Z : Matrix k n ℝ) :
+    quadMatForm (-M) Z = -quadMatForm M Z := by
+  simp [quadMatForm_def]
+
+/-- Homogeneity of `Matrix.quadMatForm` in the block matrix argument. -/
+theorem quadMatForm_smul_left [Fintype n] [Fintype k] [DecidableEq n]
+    (c : ℝ) (M : Matrix (n ⊕ k) (n ⊕ k) ℝ) (Z : Matrix k n ℝ) :
+    quadMatForm (c • M) Z = c • quadMatForm M Z := by
+  simp [quadMatForm_def]
+
+/-- Linearity of `Matrix.quadMatForm` over finite linear combinations of block matrices. -/
+theorem quadMatForm_finset_sum {ι : Type*} [Fintype n] [Fintype k] [DecidableEq n]
+    (s : Finset ι) (α : ι → ℝ) (N : ι → Matrix (n ⊕ k) (n ⊕ k) ℝ) (Z : Matrix k n ℝ) :
+    quadMatForm (∑ i ∈ s, α i • N i) Z = ∑ i ∈ s, α i • quadMatForm (N i) Z := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert a t hat ih =>
+    rw [Finset.sum_insert hat, quadMatForm_add_left, quadMatForm_smul_left, ih,
+      Finset.sum_insert hat]
+
+/-- Explicit expansion of `Matrix.quadMatForm (fromBlocks M₁₁ M₁₂ M₂₁ M₂₂) Z` into four block
+products. -/
+theorem quadMatForm_fromBlocks [Fintype n] [Fintype k] [DecidableEq n]
+    (M₁₁ : Matrix n n ℝ) (M₁₂ : Matrix n k ℝ) (M₂₁ : Matrix k n ℝ) (M₂₂ : Matrix k k ℝ)
+    (Z : Matrix k n ℝ) :
+    quadMatForm (fromBlocks M₁₁ M₁₂ M₂₁ M₂₂) Z =
+      M₁₁ + M₁₂ * Z + Zᵀ * M₂₁ + Zᵀ * M₂₂ * Z := by
+  rw [quadMatForm_def, transpose_fromRows, transpose_one, fromCols_mul_fromBlocks,
+    fromCols_mul_fromRows]
+  simp only [Matrix.one_mul, Matrix.mul_one, Matrix.mul_assoc, Matrix.add_mul]
+  abel
+
 /-- Block-matrix expansion of `Matrix.quadMatForm`:
 `quadMatForm N Z = N₁₁ + N₁₂ * Z + Zᵀ * N₂₁ + Zᵀ * N₂₂ * Z`. -/
 theorem quadMatForm_eq_add [Fintype n] [Fintype k] [DecidableEq n]
     (N : Matrix (n ⊕ k) (n ⊕ k) ℝ) (Z : Matrix k n ℝ) :
     quadMatForm N Z =
       N.toBlocks₁₁ + N.toBlocks₁₂ * Z + Zᵀ * N.toBlocks₂₁ + Zᵀ * N.toBlocks₂₂ * Z := by
-  conv_lhs =>
-    rw [quadMatForm_def, ← fromBlocks_toBlocks N, transpose_fromRows, transpose_one,
-      fromCols_mul_fromBlocks, fromCols_mul_fromRows]
-  simp only [Matrix.one_mul, Matrix.mul_one, Matrix.mul_assoc, Matrix.add_mul]
-  abel
+  conv_lhs => rw [← fromBlocks_toBlocks N]
+  exact quadMatForm_fromBlocks _ _ _ _ Z
+
+/-- Evaluating `Matrix.quadMatForm M 0` recovers the top-left block `M.toBlocks₁₁`. -/
+@[simp]
+theorem quadMatForm_zero_right [Fintype n] [Fintype k] [DecidableEq n]
+    (M : Matrix (n ⊕ k) (n ⊕ k) ℝ) :
+    quadMatForm M 0 = M.toBlocks₁₁ := by
+  simp [quadMatForm_eq_add]
+
+/-- Evaluating `Matrix.quadMatForm (1 : Matrix (n ⊕ k) (n ⊕ k) ℝ) Z` yields `1 + Zᵀ * Z`. -/
+theorem quadMatForm_one_left [Fintype n] [Fintype k] [DecidableEq n] [DecidableEq k]
+    (Z : Matrix k n ℝ) :
+    quadMatForm (1 : Matrix (n ⊕ k) (n ⊕ k) ℝ) Z = 1 + Zᵀ * Z := by
+  rw [← fromBlocks_one, quadMatForm_fromBlocks]
+  simp
 
 /-- Symmetry of `Matrix.quadMatForm N Z` whenever `N` is symmetric. -/
 theorem IsSymm.quadMatForm [Fintype n] [Fintype k] [DecidableEq n]
@@ -109,6 +185,69 @@ theorem dotProduct_quadMatForm_mulVec [Fintype n] [Fintype k] [DecidableEq n]
     (fromRows (1 : Matrix n n ℝ) Z), hrow,
     ← mulVec_mulVec (x ⊕ᵥ Z *ᵥ x) (fromRows (1 : Matrix n n ℝ) Z)ᵀ N,
     dotProduct_mulVec, vecMul_transpose, hrow]
+
+/-- Positive semidefiniteness of `M` implies positive semidefiniteness of
+`Matrix.quadMatForm M Z`. -/
+theorem PosSemidef.quadMatForm [Fintype n] [Fintype k] [DecidableEq n]
+    {M : Matrix (n ⊕ k) (n ⊕ k) ℝ} (hM : M.PosSemidef) (Z : Matrix k n ℝ) :
+    (quadMatForm M Z).PosSemidef := by
+  rw [quadMatForm_def]
+  simpa [conjTranspose_eq_transpose_of_trivial] using
+    hM.conjTranspose_mul_mul_same (fromRows (1 : Matrix n n ℝ) Z)
+
+/-- Congruence `Bᵀ * M * B` preserves positive definiteness whenever `B.mulVec` is injective. -/
+theorem PosDef.transpose_mul_mul [Fintype n] [Fintype k]
+    {M : Matrix k k ℝ} (hM : M.PosDef) {B : Matrix k n ℝ} (hB : Function.Injective B.mulVec) :
+    (Bᵀ * M * B).PosDef := by
+  have hM_symm : M.IsSymm := isHermitian_iff_isSymm.mp hM.isHermitian
+  rw [posDef_iff_dotProduct_mulVec]
+  refine ⟨isHermitian_iff_isSymm.mpr (by
+    rw [Matrix.IsSymm, transpose_mul, transpose_mul, transpose_transpose, hM_symm.eq,
+      Matrix.mul_assoc]), fun y hy ↦ ?_⟩
+  have hBy : B *ᵥ y ≠ 0 := fun h0 ↦ hy (hB (by simpa using h0))
+  have hid : star y ⬝ᵥ (Bᵀ * M * B) *ᵥ y = (B *ᵥ y) ⬝ᵥ M *ᵥ (B *ᵥ y) := by
+    have hstar : star y = y := rfl
+    rw [hstar, Matrix.mul_assoc, ← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose,
+      ← mulVec_mulVec]
+  rw [hid]
+  exact hM.dotProduct_mulVec_pos hBy
+
+/-- Positive definiteness of `M` implies positive definiteness of `Matrix.quadMatForm M Z` since
+`fromRows 1 Z` has injective `mulVec`. -/
+theorem PosDef.quadMatForm [Fintype n] [Fintype k] [DecidableEq n]
+    {M : Matrix (n ⊕ k) (n ⊕ k) ℝ} (hM : M.PosDef) (Z : Matrix k n ℝ) :
+    (quadMatForm M Z).PosDef := by
+  have hinj : Function.Injective (fromRows (1 : Matrix n n ℝ) Z).mulVec := by
+    intro u v huv
+    ext j
+    have h := congrFun huv (Sum.inl j)
+    simpa [fromRows_mulVec, one_mulVec] using h
+  exact PosDef.transpose_mul_mul hM hinj
+
+/-- Invariance of `Matrix.quadMatForm L` under column differences lying in
+`ker L.toBlocks₂₂ ∩ ker L.toBlocks₁₂`. -/
+theorem quadMatForm_eq_of_col_diff_ker [Fintype n] [Fintype k] [DecidableEq n]
+    {L : Matrix (n ⊕ k) (n ⊕ k) ℝ} (hL : L.IsSymm)
+    {Z₁ Z₂ : Matrix k n ℝ}
+    (h22 : ∀ j : n, L.toBlocks₂₂ *ᵥ (fun r ↦ Z₁ r j - Z₂ r j) = 0)
+    (h12 : ∀ j : n, L.toBlocks₁₂ *ᵥ (fun r ↦ Z₁ r j - Z₂ r j) = 0) :
+    quadMatForm L Z₁ = quadMatForm L Z₂ := by
+  have hL21 : L.toBlocks₂₁ = L.toBlocks₁₂ᵀ := by
+    ext i j; simpa [toBlocks₂₁, toBlocks₁₂] using (hL.apply (Sum.inr i) (Sum.inl j)).symm
+  have hL22_symm : L.toBlocks₂₂.IsSymm := by
+    ext i j; simpa [toBlocks₂₂] using hL.apply (Sum.inr i) (Sum.inr j)
+  let D : Matrix k n ℝ := Z₁ - Z₂
+  have hZ1 : Z₁ = Z₂ + D := by simp [D]
+  have hL22_D : L.toBlocks₂₂ * D = 0 := by ext i j; exact congrFun (h22 j) i
+  have hL12_D : L.toBlocks₁₂ * D = 0 := by ext i j; exact congrFun (h12 j) i
+  have hDt_22 : Dᵀ * L.toBlocks₂₂ = 0 := by
+    rw [← transpose_zero, ← hL22_D, transpose_mul, hL22_symm.eq]
+  have hDt_21 : Dᵀ * L.toBlocks₂₁ = 0 := by
+    rw [hL21, ← transpose_zero, ← hL12_D, transpose_mul]
+  rw [hZ1, quadMatForm_eq_add, quadMatForm_eq_add]
+  simp only [Matrix.mul_add, Matrix.add_mul, transpose_add, Matrix.mul_assoc,
+    hL12_D, hL22_D, hDt_21, Matrix.mul_zero, add_zero]
+  rw [← Matrix.mul_assoc Dᵀ, hDt_22, Matrix.zero_mul, add_zero]
 
 /-- Algebraic Schur completion of `Matrix.quadMatForm N Z` when `(-N.toBlocks₂₂).PosDef`:
 letting `P₂ := -N.toBlocks₂₂`, `Z_c := P₂⁻¹ * N.toBlocks₁₂ᵀ`, and
@@ -145,6 +284,60 @@ theorem quadMatForm_eq_schur_sub [Fintype n] [Fintype k] [DecidableEq n] [Decida
   dsimp [Q]
   abel
 
+/-- Non-strict LMI sufficiency for `Matrix.quadMatForm`: if `M` is symmetric, `0 ≤ α`, and
+`(M - α • N).PosSemidef`, then `(quadMatForm N Z).PosSemidef` implies
+`(quadMatForm M Z).PosSemidef`. -/
+theorem posSemidef_quadMatForm_of_sub_smul [Fintype n] [Fintype k] [DecidableEq n]
+    {M N : Matrix (n ⊕ k) (n ⊕ k) ℝ} (hM : M.IsSymm) {α : ℝ} (hα : 0 ≤ α)
+    (hLMI : (M - α • N).PosSemidef) {Z : Matrix k n ℝ} (hNZ : (quadMatForm N Z).PosSemidef) :
+    (quadMatForm M Z).PosSemidef := by
+  rw [posSemidef_iff_dotProduct_mulVec]
+  refine ⟨isHermitian_iff_isSymm.mpr (hM.quadMatForm Z), fun x ↦ ?_⟩
+  have h1 := hLMI.quadMatForm Z
+  have hx1 := h1.dotProduct_mulVec_nonneg x
+  have hx2 := hNZ.dotProduct_mulVec_nonneg x
+  rw [star_trivial, quadMatForm_sub_left, quadMatForm_smul_left, sub_mulVec, smul_mulVec,
+    dotProduct_sub, dotProduct_smul, smul_eq_mul] at hx1
+  rw [star_trivial] at hx2 ⊢
+  nlinarith [mul_nonneg hα hx2]
+
+/-- Strict LMI sufficiency for `Matrix.quadMatForm`: if `M` is symmetric, `0 ≤ α`, `0 < β`, and
+`(M - α • N - fromBlocks (β • 1) 0 0 0).PosSemidef`, then `(quadMatForm N Z).PosSemidef` implies
+`(quadMatForm M Z).PosDef`. -/
+theorem posDef_quadMatForm_of_sub_smul_sub_fromBlocks [Fintype n] [Fintype k] [DecidableEq n]
+    {M N : Matrix (n ⊕ k) (n ⊕ k) ℝ} (hM : M.IsSymm)
+    {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 < β)
+    (hLMI : (M - α • N - fromBlocks (β • (1 : Matrix n n ℝ)) 0 0 0).PosSemidef)
+    {Z : Matrix k n ℝ} (hNZ : (quadMatForm N Z).PosSemidef) :
+    (quadMatForm M Z).PosDef := by
+  refine PosDef.of_dotProduct_mulVec_pos (isHermitian_iff_isSymm.mpr (hM.quadMatForm Z))
+    fun x hx ↦ ?_
+  have hnonneg := hLMI.dotProduct_mulVec_nonneg (x ⊕ᵥ (Z *ᵥ x))
+  have hNnonneg : 0 ≤ x ⬝ᵥ quadMatForm N Z *ᵥ x := by
+    simpa only [star_trivial] using hNZ.dotProduct_mulVec_nonneg x
+  have hblock :
+      (x ⊕ᵥ (Z *ᵥ x)) ⬝ᵥ fromBlocks (β • (1 : Matrix n n ℝ)) 0 0 0 *ᵥ (x ⊕ᵥ (Z *ᵥ x)) =
+        β * (x ⬝ᵥ x) := by
+    rw [fromBlocks_mulVec, sumElim_dotProduct_sumElim]
+    simp only [smul_mulVec, one_mulVec, zero_mulVec, add_zero, dotProduct_zero,
+      dotProduct_smul, smul_eq_mul]
+    rfl
+  have hexp :
+      (x ⊕ᵥ (Z *ᵥ x)) ⬝ᵥ
+          (M - α • N - fromBlocks (β • (1 : Matrix n n ℝ)) 0 0 0) *ᵥ (x ⊕ᵥ (Z *ᵥ x)) =
+        x ⬝ᵥ quadMatForm M Z *ᵥ x - α * (x ⬝ᵥ quadMatForm N Z *ᵥ x) - β * (x ⬝ᵥ x) := by
+    simp only [sub_mulVec, smul_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul,
+      ← dotProduct_quadMatForm_mulVec, hblock]
+  rw [star_trivial, hexp] at hnonneg
+  have hxx : 0 < x ⬝ᵥ x := by
+    obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hx
+    exact Finset.sum_pos' (fun i _ ↦ mul_self_nonneg (x i))
+      ⟨i₀, Finset.mem_univ i₀, mul_self_pos.mpr hi₀⟩
+  have hαN : 0 ≤ α * (x ⬝ᵥ quadMatForm N Z *ᵥ x) := mul_nonneg hα hNnonneg
+  have hβx : 0 < β * (x ⬝ᵥ x) := mul_pos hβ hxx
+  rw [star_trivial]
+  linarith
+
 end QuadMatForm
 
 /-! ### Vector-Level Reduction and Strict Matrix $\mathcal{S}$-Lemma -/
@@ -171,37 +364,6 @@ private lemma isSymm_mul_mul_transpose_real {m p : Type*} [Fintype p]
 
 variable {n k : Type*} [Fintype n] [Fintype k] [DecidableEq n]
 
-private lemma posSemidef_quadMatForm_lmi_sufficient
-    {M N : Matrix (n ⊕ k) (n ⊕ k) ℝ} (hM : M.IsSymm)
-    {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 < β)
-    (hLMI : (M - α • N - fromBlocks (β • (1 : Matrix n n ℝ)) 0 0 0).PosSemidef)
-    {Z : Matrix k n ℝ} (hNZ : (quadMatForm N Z).PosSemidef) :
-    (quadMatForm M Z).PosDef := by
-  refine PosDef.of_dotProduct_mulVec_pos (isHermitian_iff_isSymm.mpr (hM.quadMatForm Z))
-    fun x hx ↦ ?_
-  have hnonneg := hLMI.dotProduct_mulVec_nonneg (x ⊕ᵥ (Z *ᵥ x))
-  have hNnonneg : 0 ≤ x ⬝ᵥ quadMatForm N Z *ᵥ x := by
-    simpa only [star_trivial] using hNZ.dotProduct_mulVec_nonneg x
-  have hblock :
-      (x ⊕ᵥ (Z *ᵥ x)) ⬝ᵥ fromBlocks (β • (1 : Matrix n n ℝ)) 0 0 0 *ᵥ (x ⊕ᵥ (Z *ᵥ x)) =
-        β * (x ⬝ᵥ x) := by
-    rw [fromBlocks_mulVec, sumElim_dotProduct_sumElim]
-    simp only [smul_mulVec, one_mulVec, zero_mulVec, add_zero, dotProduct_zero,
-      dotProduct_smul, smul_eq_mul]
-    rfl
-  have hexp :
-      (x ⊕ᵥ (Z *ᵥ x)) ⬝ᵥ
-          (M - α • N - fromBlocks (β • (1 : Matrix n n ℝ)) 0 0 0) *ᵥ (x ⊕ᵥ (Z *ᵥ x)) =
-        x ⬝ᵥ quadMatForm M Z *ᵥ x - α * (x ⬝ᵥ quadMatForm N Z *ᵥ x) - β * (x ⬝ᵥ x) := by
-    simp only [sub_mulVec, smul_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul,
-      ← dotProduct_quadMatForm_mulVec, hblock]
-  rw [star_trivial, hexp] at hnonneg
-  have hxx : 0 < x ⬝ᵥ x := real_dotProduct_self_pos hx
-  have hαN : 0 ≤ α * (x ⬝ᵥ quadMatForm N Z *ᵥ x) := mul_nonneg hα hNnonneg
-  have hβx : 0 < β * (x ⬝ᵥ x) := mul_pos hβ hxx
-  rw [star_trivial]
-  linarith
-
 private lemma neg_toBlocks₂₂_posDef_of_imp [Nonempty n]
     {M N : Matrix (n ⊕ k) (n ⊕ k) ℝ} (hM : M.IsSymm) (hN : N.IsSymm)
     (hM₂₂ : (-M.toBlocks₂₂).PosDef) (hN₂₂ : N.toBlocks₂₂ ≤ 0)
@@ -219,37 +381,8 @@ private lemma neg_toBlocks₂₂_posDef_of_imp [Nonempty n]
   by_contra! hle
   have hy₀_quad : y₀ ⬝ᵥ (-N.toBlocks₂₂) *ᵥ y₀ = 0 :=
     le_antisymm hle (by simpa only [star_trivial] using hP₂_psd.dotProduct_mulVec_nonneg y₀)
-  have hP₂_mul_zero : (-N.toBlocks₂₂) *ᵥ y₀ = 0 := by
-    ext j
-    let ej : k → ℝ := Pi.single j 1
-    have hpoly : ∀ s : ℝ, 0 ≤ (y₀ + s • ej) ⬝ᵥ (-N.toBlocks₂₂) *ᵥ (y₀ + s • ej) := fun s ↦ by
-      simpa only [star_trivial] using hP₂_psd.dotProduct_mulVec_nonneg (y₀ + s • ej)
-    have hsym_cross : y₀ ⬝ᵥ (-N.toBlocks₂₂) *ᵥ ej = ej ⬝ᵥ (-N.toBlocks₂₂) *ᵥ y₀ := by
-      rw [dotProduct_mulVec, ← mulVec_transpose, hP₂_sym.eq, dotProduct_comm]
-    have hlin : ∀ s : ℝ, 0 ≤ (ej ⬝ᵥ (-N.toBlocks₂₂) *ᵥ ej) * s ^ 2 +
-        2 * (ej ⬝ᵥ (-N.toBlocks₂₂) *ᵥ y₀) * s := fun s ↦ by
-      have hs := hpoly s
-      simp only [mulVec_add, mulVec_smul, dotProduct_add, add_dotProduct, dotProduct_smul,
-        smul_dotProduct, smul_eq_mul, hy₀_quad, hsym_cross] at hs
-      linarith
-    have hcross0 : ej ⬝ᵥ (-N.toBlocks₂₂) *ᵥ y₀ = 0 := by
-      by_contra hne_c
-      let a := ej ⬝ᵥ (-N.toBlocks₂₂) *ᵥ ej
-      let b := ej ⬝ᵥ (-N.toBlocks₂₂) *ᵥ y₀
-      have hs := hlin (-(b / (|a| + 1)))
-      have ha0 : 0 ≤ a := by simpa only [star_trivial] using hP₂_psd.dotProduct_mulVec_nonneg ej
-      have hb2 : 0 < b ^ 2 := sq_pos_of_ne_zero hne_c
-      have hden : 0 < |a| + 1 := by positivity
-      have hcalc : a * (-(b / (|a| + 1))) ^ 2 + 2 * b * (-(b / (|a| + 1))) =
-          b ^ 2 * (a - 2 * (|a| + 1)) / (|a| + 1) ^ 2 := by
-        dsimp [a, b]; field_simp [hden.ne']; ring
-      rw [hcalc] at hs
-      have hnum_neg : b ^ 2 * (a - 2 * (|a| + 1)) < 0 :=
-        mul_neg_of_pos_of_neg hb2 (by linarith [le_abs_self a])
-      have hfrac_neg : b ^ 2 * (a - 2 * (|a| + 1)) / (|a| + 1) ^ 2 < 0 :=
-        div_neg_of_neg_of_pos hnum_neg (sq_pos_of_ne_zero hden.ne')
-      linarith
-    simpa [ej] using hcross0
+  have hP₂_mul_zero : (-N.toBlocks₂₂) *ᵥ y₀ = 0 :=
+    hP₂_psd.dotProduct_mulVec_zero_iff.mp (by simpa only [star_trivial] using hy₀_quad)
   have hN₂₂_y₀ : N.toBlocks₂₂ *ᵥ y₀ = 0 := by
     have := congrArg Neg.neg hP₂_mul_zero
     rwa [← neg_mulVec, neg_neg, neg_zero] at this
@@ -816,7 +949,7 @@ theorem sLemma_matrix_slater_iff [Nonempty n]
         (M - α • N - fromBlocks (β • (1 : Matrix n n ℝ)) 0 0 0).PosSemidef := by
   classical
   refine ⟨fun himp ↦ ?_, fun ⟨α, hα, β, hβ, hLMI⟩ Z hNZ ↦
-    posSemidef_quadMatForm_lmi_sufficient hM hα hβ hLMI hNZ⟩
+    posDef_quadMatForm_of_sub_smul_sub_fromBlocks hM hα hβ hLMI hNZ⟩
   obtain ⟨Z₀, hZ₀⟩ := hSlater
   let P₂ := -N.toBlocks₂₂
   let Zc := P₂⁻¹ * N.toBlocks₁₂ᵀ
@@ -863,7 +996,7 @@ theorem sLemma_matrix_iff [Nonempty n]
         (M - α • N - fromBlocks (β • (1 : Matrix n n ℝ)) 0 0 0).PosSemidef := by
   classical
   refine ⟨fun himp ↦ ?_, fun ⟨α, hα, β, hβ, hLMI⟩ Z hNZ ↦
-    posSemidef_quadMatForm_lmi_sufficient hM hα hβ hLMI hNZ⟩
+    posDef_quadMatForm_of_sub_smul_sub_fromBlocks hM hα hβ hLMI hNZ⟩
   have hP₂ : (-N.toBlocks₂₂).PosDef :=
     neg_toBlocks₂₂_posDef_of_imp hM hN hM₂₂ hN₂₂ hNker hne himp
   let P₂ := -N.toBlocks₂₂

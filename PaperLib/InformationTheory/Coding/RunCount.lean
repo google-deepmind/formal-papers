@@ -59,6 +59,9 @@ $|\mathcal{D}_1(x)| = \rho(x)$, all under standard Lean axioms (`propext`, `Clas
   (1965), 845–848.
 * J. Berstel, D. Perrin, and C. Reutenauer, *Codes and Automata*, Encyclopedia of Mathematics and
   its Applications **129**, Cambridge University Press, 2010, ISBN 978-0-521-88831-8.
+* Frederik Walter, Omer Sabary, Antonia Wachter-Zeh, Eitan Yaakobi, *Coding for Composite DNA to
+  Correct Substitutions, Strand Losses, and Deletions*, arXiv:2404.12868 (2024) (source licensed
+  under CC0 1.0).
 
 ## Tags
 

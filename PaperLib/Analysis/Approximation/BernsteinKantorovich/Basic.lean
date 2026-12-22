@@ -72,6 +72,8 @@ against the Bernstein basis `bernsteinPolynomial ℝ n k`. We establish:
   `doi:10.1007/978-1-4612-4778-4`.
 - C. P. May, *Saturation and Inverse Theorems for Combinations of a Class of Exponential-Type
   Operators*, *Canad. J. Math.* 28 (1976), 1224–1250, `doi:10.4153/cjm-1976-123-8`.
+* Sorin G. Gal, *Semi-discrete Gruss-Voronovskaya-type and Gruss-type estimates for
+  Bernstein-Kantorovich polynomials*, arXiv:2010.02697 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -382,7 +384,7 @@ noncomputable def bernsteinKantorovichPosLinearMap (n : ℕ) :
         ext x
         simp [_root_.Polynomial.toContinuousMapOn, _root_.Polynomial.toContinuousMap] }
     fun g hg ↦ ContinuousMap.le_def.mpr fun x ↦
-      PaperLib.Polynomial.eval_bernsteinKantorovich_nonneg (fun t _ ↦ hg _) x.2
+      PaperLib.Polynomial.eval_bernsteinKantorovich_nonneg (fun t _ ↦ hg _) x.property
 
 /-- Definitional equation for `PaperLib.Approximation.bernsteinKantorovichPosLinearMap`. -/
 lemma bernsteinKantorovichPosLinearMap_def (n : ℕ) (g : C(unitInterval, ℝ)) :
@@ -427,6 +429,6 @@ theorem norm_bernsteinKantorovichPosLinearMap_le (n : ℕ) (g : C(unitInterval, 
   refine (ContinuousMap.norm_le _ (norm_nonneg g)).mpr fun x ↦ ?_
   rw [bernsteinKantorovichPosLinearMap_apply, Real.norm_eq_abs]
   exact PaperLib.Polynomial.abs_eval_bernsteinKantorovich_le_of_bdd (integrableOn_comp_projIcc g)
-    (fun t _ ↦ g.norm_coe_le_norm (Set.projIcc 0 1 zero_le_one t)) x.2
+    (fun t _ ↦ g.norm_coe_le_norm (Set.projIcc 0 1 zero_le_one t)) x.property
 
 end PaperLib.Approximation

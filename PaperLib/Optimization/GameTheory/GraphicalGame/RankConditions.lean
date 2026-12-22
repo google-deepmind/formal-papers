@@ -18,6 +18,12 @@ implication diamond (`SatisfiesC0Property`, `SatisfiesMergedC0Property`, `Catch2
 `MergedCatch22Property`); and universe-polymorphic open conjectures (`ConjectureC0`,
 `ConjectureC0Merged`, `Catch22Conjecture`, `ConjectureC22Merged`, `ConjectureC22UniqueCyclic`,
 `PlayOnceNashSolvableConjecture`).
+
+## References
+
+* Bogdan Butyrin, Vladimir Gurvich, Anton Lutsenko, Mariya Naumova, Maxim Peskin, *A
+  counterexample to conjecture "Catch 22"*, arXiv:2406.14587 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -80,12 +86,12 @@ theorem mergeCyclic_of_isInner (G : GraphicalGame ι V) {ω : G.Outcome} (h : ω
     G.mergeCyclic ω = .cyclic ⟨ω, h⟩ := by
   classical exact dite_eq_right_of_eq_false (eq_false (Outcome.isInner_iff_not_isTerminal.mp h))
 
-@[simp] theorem mergeCyclic_of_isSink (G : GraphicalGame ι V) {ω : G.Outcome} (h : ω.1.IsSink) :
+@[simp] theorem mergeCyclic_of_isSink (G : GraphicalGame ι V) {ω : G.Outcome} (h : ω.val.IsSink) :
     G.mergeCyclic ω = .terminal ω (Outcome.isTerminal_iff.mpr h) :=
   G.mergeCyclic_of_isTerminal (Outcome.isTerminal_iff.mpr h)
 
 @[simp] theorem mergeCyclic_of_not_isSink (G : GraphicalGame ι V) {ω : G.Outcome}
-    (h : ¬ ω.1.IsSink) : G.mergeCyclic ω = .cyclic ⟨ω, Outcome.isInner_iff.mpr h⟩ :=
+    (h : ¬ ω.val.IsSink) : G.mergeCyclic ω = .cyclic ⟨ω, Outcome.isInner_iff.mpr h⟩ :=
   G.mergeCyclic_of_isInner (Outcome.isInner_iff.mpr h)
 
 /-- `G.mergeCyclic ω` equals `MergedOutcome.terminal a ha` if and only if `ω = a`. -/

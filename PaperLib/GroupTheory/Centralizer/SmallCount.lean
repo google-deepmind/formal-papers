@@ -8,6 +8,7 @@ import PaperLib.GroupTheory.Subgroup.CongruencePartition
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Module.ZMod
 import Mathlib.FieldTheory.Finiteness
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
 
@@ -53,6 +54,11 @@ affine-group Frobenius witnesses.)
   `Group.nonempty_mulEquiv_fin_zmod_of_pow_prime_eq_one`.
 * `Group.nonempty_quotient_center_mulEquiv_of_hasCentralizerCount_four`,
   `Group.quotient_center_of_hasCentralizerCount_five`.
+
+## References
+
+* Sekhar Jyoti Baishya, *On groups with same number of centralizers*, arXiv:2305.17621 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -215,7 +221,7 @@ private lemma abelian_outside_of_card_le_four {G : Type*} [Group G] [Finite G]
       ∃ a₁ ∈ Subgroup.centralizer ({y₁} : Set G), ∃ a₂ ∈ Subgroup.centralizer ({y₁} : Set G),
         ¬ Commute a₁ a₂ := by
     by_contra hall; push Not at hall
-    exact hnon ⟨⟨fun u v ↦ Subtype.ext (hall u.1 u.2 v.1 v.2).eq⟩⟩
+    exact hnon ⟨⟨fun u v ↦ Subtype.ext (hall u.val u.property v.val v.property).eq⟩⟩
   let a : Fin 3 → G := ![a₁, a₂, a₁ * a₂]
   have ha_mem : ∀ i : Fin 3, a i ∈ Subgroup.centralizer ({y₁} : Set G) := fun i ↦ by
     fin_cases i
@@ -347,21 +353,23 @@ private lemma six_le_ncard_centSetIn_of_mem_inf {G : Type*} [Group G] [Finite G]
           hD (hM_sub.symm.trans ((congrArg (·.subgroupOf M) heq).trans hsub_eq.symm))
         exact ⟨M, ⟨⟨⟨x₀, hx₀M, rfl⟩, hM_ne_top⟩, hM_ne_Kv⟩, hM_sub⟩
       · have hmZG : (m : G) ∉ Subgroup.center G := fun hmem ↦ hmZM <|
-          Subgroup.mem_center_iff.mpr fun a ↦ Subtype.ext (Subgroup.mem_center_iff.mp hmem a.1)
+          Subgroup.mem_center_iff.mpr fun a ↦ Subtype.ext (Subgroup.mem_center_iff.mp hmem a.val)
         have hCm_eq : (Subgroup.centralizer ({(m : G)} : Set G)).subgroupOf M =
             Subgroup.centralizer ({m} : Set M) := by
           ext a; simp [Subgroup.mem_subgroupOf, Subgroup.mem_centralizer_singleton_iff]
         have hCm_ne_Kv : Subgroup.centralizer ({(m : G)} : Set G) ≠ Kv := fun heq ↦
           hD (hCm_eq.symm.trans ((congrArg (·.subgroupOf M) heq).trans hsub_eq.symm))
         exact ⟨Subgroup.centralizer ({(m : G)} : Set G),
-          ⟨⟨⟨m.1, m.2, rfl⟩, centralizer_ne_top_iff.mpr hmZG⟩, hCm_ne_Kv⟩, hCm_eq⟩
+          ⟨⟨⟨m.val, m.property, rfl⟩, centralizer_ne_top_iff.mpr hmZG⟩, hCm_ne_Kv⟩, hCm_eq⟩
   have hle : (centSet M).ncard ≤ ((S \ {(⊤ : Subgroup G)}) \ {Kv}).ncard := by
     let g : centSet M → ↥((S \ {(⊤ : Subgroup G)}) \ {Kv}) := fun D ↦
-      ⟨Classical.choose (hsurj D.1 D.2), (Classical.choose_spec (hsurj D.1 D.2)).1⟩
+      ⟨Classical.choose (hsurj D.val D.property), (Classical.choose_spec
+          (hsurj D.val D.property)).1⟩
     have hginj : Function.Injective g := fun D₁ D₂ hD ↦ Subtype.ext <| by
-      have h1 := (Classical.choose_spec (hsurj D₁.1 D₁.2)).2
-      have h2 := (Classical.choose_spec (hsurj D₂.1 D₂.2)).2
-      have hv : Classical.choose (hsurj D₁.1 D₁.2) = Classical.choose (hsurj D₂.1 D₂.2) :=
+      have h1 := (Classical.choose_spec (hsurj D₁.val D₁.property)).2
+      have h2 := (Classical.choose_spec (hsurj D₂.val D₂.property)).2
+      have hv : Classical.choose (hsurj D₁.val D₁.property) =
+          Classical.choose (hsurj D₂.val D₂.property) :=
         congrArg Subtype.val hD
       exact h1.symm.trans (hv ▸ h2)
     rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
@@ -470,7 +478,8 @@ private lemma card_mul_le_of_inf_eq_bot {G : Type*} [Group G] [Finite G] {A B : 
         _ = (a₂ : G)⁻¹ * ((a₂ : G) * (b₂ : G)) * (b₁ : G)⁻¹ := by rw [h]
         _ = (b₂ : G) * (b₁ : G)⁻¹ := by group
     have hmem : (a₂ : G)⁻¹ * (a₁ : G) ∈ (⊥ : Subgroup G) := hAB ▸
-      ⟨A.mul_mem (A.inv_mem a₂.2) a₁.2, hrel.symm ▸ B.mul_mem b₂.2 (B.inv_mem b₁.2)⟩
+      ⟨A.mul_mem (A.inv_mem a₂.property) a₁.property, hrel.symm ▸ B.mul_mem b₂.property
+          (B.inv_mem b₁.property)⟩
     have ha : a₁ = a₂ := Subtype.ext (inv_mul_eq_one.mp (Subgroup.mem_bot.mp hmem)).symm
     subst ha; exact Prod.ext rfl (Subtype.ext (mul_left_cancel h))
   rw [← Nat.card_prod]
@@ -533,10 +542,10 @@ private lemma finite_isCAGroup_of_hasCentralizerCount_le_nine {G : Type*} [Group
     rw [← Set.ncard_union_eq hdisj (Set.toFinite S) (Set.toFinite T), hunion, hG.2]
   have hZM_lt : (Subgroup.center G).subgroupOf M < Subgroup.center M := by
     refine lt_of_le_of_ne (fun ⟨a, _⟩ ha ↦ Subgroup.mem_center_iff.mpr fun b ↦
-      Subtype.ext (Subgroup.mem_center_iff.mp ha b.1)) fun heq ↦ hx₀Z ?_
+      Subtype.ext (Subgroup.mem_center_iff.mp ha b.val)) fun heq ↦ hx₀Z ?_
     have hx₀ZM : (⟨x₀, Subgroup.mem_centralizer_singleton_iff.mpr rfl⟩ : M) ∈ Subgroup.center M :=
       Subgroup.mem_center_iff.mpr fun m ↦
-        Subtype.ext (Subgroup.mem_centralizer_singleton_iff.mp m.2)
+        Subtype.ext (Subgroup.mem_centralizer_singleton_iff.mp m.property)
     rw [← heq] at hx₀ZM; exact hx₀ZM
   have hS_ge5 : 5 ≤ S.ncard := by
     have h1 : (centSet M).ncard + 1 ≤ S.ncard :=
@@ -953,7 +962,7 @@ theorem exists_max_natCard_quotientCentSet {G : Type*} [Group G] [Finite G] {n :
 
 private lemma factorization_eq_of_mul_not_dvd {n p k m : ℕ} (hp : p.Prime) (hn : n = p ^ k * m)
     (hm0 : m ≠ 0) (hndvd : ¬ p ∣ m) : n.factorization p = k := by
-  rw [hn, Nat.factorization_mul (pow_ne_zero k hp.ne_zero) hm0, Finsupp.add_apply,
+  rw [hn, Nat.factorization_mul (pow_ne_zero k hp.ne_zero) hm0, add_apply,
     hp.factorization_pow, Finsupp.single_eq_same, Nat.factorization_eq_zero_of_not_dvd hndvd,
     add_zero]
 
@@ -1090,20 +1099,20 @@ theorem isMulCommutative_and_exists_prime_pow_eq_one_of_quotientCentSet_card_eq_
   have hA_card : A.card = n - 1 := by
     rw [← Set.ncard_coe_finset, Set.Finite.coe_toFinset]
     exact (ncard_quotientCentSet_eq_sub_one hG).2
-  let T : ↥A → Subgroup Q := fun H ↦ H.1
+  let T : ↥A → Subgroup Q := fun H ↦ H.val
   have hCP : Subgroup.IsCongruencePartition T := by
     refine ⟨?_, fun H hbot ↦ ?_, fun H₁ H₂ hne ↦ pairwise_inf_eq_bot_quotientCentSet hCA
-      ((Set.Finite.mem_toFinset _).mp H₁.2) ((Set.Finite.mem_toFinset _).mp H₂.2)
+      ((Set.Finite.mem_toFinset _).mp H₁.property) ((Set.Finite.mem_toFinset _).mp H₂.property)
       (fun h ↦ hne (Subtype.ext h)), fun H₁ H₂ hne ↦ ?_, Set.eq_univ_iff_forall.mpr fun g ↦ ?_⟩
     · obtain ⟨a, ha, b, hb, c, hc, hab, hac, hbc⟩ := Finset.two_lt_card.mp (by omega : 2 < A.card)
       exact ⟨⟨a, ha⟩, ⟨b, hb⟩, ⟨c, hc⟩, fun h ↦ hab (congrArg Subtype.val h),
         fun h ↦ hac (congrArg Subtype.val h), fun h ↦ hbc (congrArg Subtype.val h)⟩
-    · have h2 := (card_bounds_of_mem_quotientCentSet ((Set.Finite.mem_toFinset _).mp H.2)).1
-      change H.1 = ⊥ at hbot; rw [hbot, Nat.card_unique] at h2; omega
-    · have hdisj : H₁.1 ⊓ H₂.1 = ⊥ := pairwise_inf_eq_bot_quotientCentSet hCA
-        ((Set.Finite.mem_toFinset _).mp H₁.2) ((Set.Finite.mem_toFinset _).mp H₂.2)
+    · have h2 := (card_bounds_of_mem_quotientCentSet ((Set.Finite.mem_toFinset _).mp H.property)).1
+      change H.val = ⊥ at hbot; rw [hbot, Nat.card_unique] at h2; omega
+    · have hdisj : H₁.val ⊓ H₂.val = ⊥ := pairwise_inf_eq_bot_quotientCentSet hCA
+        ((Set.Finite.mem_toFinset _).mp H₁.property) ((Set.Finite.mem_toFinset _).mp H₂.property)
         (fun h ↦ hne (Subtype.ext h))
-      let f : ↥H₁.1 × ↥H₂.1 → Q := fun p ↦ (p.1 : Q) * (p.2 : Q)
+      let f : ↥H₁.val × ↥H₂.val → Q := fun p ↦ (p.1 : Q) * (p.2 : Q)
       have hinj : Function.Injective f := fun ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ h ↦ by
         change (a₁ : Q) * (b₁ : Q) = (a₂ : Q) * (b₂ : Q) at h
         have hrel : (a₂ : Q)⁻¹ * (a₁ : Q) = (b₂ : Q) * (b₁ : Q)⁻¹ := by
@@ -1111,16 +1120,16 @@ theorem isMulCommutative_and_exists_prime_pow_eq_one_of_quotientCentSet_card_eq_
             _ = (a₂ : Q)⁻¹ * ((a₂ : Q) * (b₂ : Q)) * (b₁ : Q)⁻¹ := by rw [h]
             _ = (b₂ : Q) * (b₁ : Q)⁻¹ := by group
         have hmem : (a₂ : Q)⁻¹ * (a₁ : Q) ∈ (⊥ : Subgroup Q) := hdisj ▸
-          ⟨H₁.1.mul_mem (H₁.1.inv_mem a₂.2) a₁.2,
-           hrel.symm ▸ H₂.1.mul_mem b₂.2 (H₂.1.inv_mem b₁.2)⟩
+          ⟨H₁.val.mul_mem (H₁.val.inv_mem a₂.property) a₁.property,
+           hrel.symm ▸ H₂.val.mul_mem b₂.property (H₂.val.inv_mem b₁.property)⟩
         have ha : a₁ = a₂ := Subtype.ext (inv_mul_eq_one.mp (Subgroup.mem_bot.mp hmem)).symm
         subst ha; exact Prod.ext rfl (Subtype.ext (mul_left_cancel h))
       have hbij := bijective_of_injective_of_natCard_eq hinj
-        (by rw [Nat.card_prod, hall H₁.1 ((Set.Finite.mem_toFinset _).mp H₁.2),
-            hall H₂.1 ((Set.Finite.mem_toFinset _).mp H₂.2), hcardQ])
+        (by rw [Nat.card_prod, hall H₁.val ((Set.Finite.mem_toFinset _).mp H₁.property),
+            hall H₂.val ((Set.Finite.mem_toFinset _).mp H₂.property), hcardQ])
       refine Set.eq_univ_iff_forall.mpr fun g ↦ ?_
       obtain ⟨⟨a, b⟩, rfl⟩ := hbij.2 g
-      exact Set.mem_mul.mpr ⟨a.1, a.2, b.1, b.2, rfl⟩
+      exact Set.mem_mul.mpr ⟨a.val, a.property, b.val, b.property, rfl⟩
     · by_cases hg1 : g = 1
       · obtain ⟨H, hH⟩ := Finset.card_pos.mp (by omega : 0 < A.card)
         exact Set.mem_iUnion.mpr ⟨⟨H, hH⟩, hg1 ▸ one_mem _⟩

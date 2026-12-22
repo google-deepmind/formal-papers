@@ -53,6 +53,12 @@ non-vacuity consequences.
   `ProbabilityTheory.volumeReal_dyadicCell_dyadicCosSum_ge_ge`,
   `ProbabilityTheory.exists_dyadicTrigBerryEsseen_witness`: dyadic-cell periodicity invariance,
   local cell Berry–Esseen bounds, and `[Nontrivial]` witness.
+
+## References
+
+* Christoph Aistleitner, Lorenz Frühwirth, Joscha Prochno, *Diophantine conditions in the law of
+  the iterated logarithm for lacunary systems*, arXiv:2310.20257 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -406,7 +412,7 @@ private lemma dyadicCellAvg_ae_eq_step (q : ℕ) (f : ℝ → ℝ) :
     · rw [show (j : ℝ) + 1 = (2 : ℝ) ^ q by
         rw [show j = 2 ^ q - 1 by omega, Nat.cast_sub (Nat.two_pow_pos q), Nat.cast_pow,
           Nat.cast_ofNat, Nat.cast_one, sub_add_cancel], div_self h2q_pos.ne']
-      exact lt_of_le_of_ne x.2.2 fun h ↦ hx1 (Subtype.ext h)
+      exact lt_of_le_of_ne x.property.2 fun h ↦ hx1 (Subtype.ext h)
   have hfl : ⌊(2 : ℝ) ^ q * (x : ℝ)⌋ = (j : ℤ) := Int.floor_eq_iff.mpr
     ⟨by exact_mod_cast (div_le_iff₀' h2q_pos).mp hlo,
       by exact_mod_cast (lt_div_iff₀' h2q_pos).mp hhi⟩
@@ -712,19 +718,19 @@ private lemma iIndepFun_restrict_range_of_chain {M : ℕ} {p q : ℕ → ℕ}
       Function.Periodic g (((2 : ℝ) ^ p r)⁻¹) ∧ U r =ᵐ[volume] fun x : I ↦ g (x : ℝ)) :
     iIndepFun ((Finset.range M).restrict U) (volume : Measure I) := by
   refine iIndepFun_of_dyadicFiltration_ae_periodic_of_lt
-    (p := fun i : Finset.range M ↦ p i.1) (q := fun i : Finset.range M ↦ q i.1) ?_
-    (fun i ↦ ⟨U i.1, hmeas i.1 (Finset.mem_range.mp i.2), Filter.EventuallyEq.rfl⟩)
-    (fun i ↦ let ⟨g, hgm, hgp, hgae⟩ := hper i.1 (Finset.mem_range.mp i.2)
+    (p := fun i : Finset.range M ↦ p i.val) (q := fun i : Finset.range M ↦ q i.val) ?_
+    (fun i ↦ ⟨U i.val, hmeas i.val (Finset.mem_range.mp i.property), Filter.EventuallyEq.rfl⟩)
+    (fun i ↦ let ⟨g, hgm, hgp, hgae⟩ := hper i.val (Finset.mem_range.mp i.property)
       ⟨g, hgm, by simpa using hgp, hgae⟩)
   intro i j hij
-  have hilt : i.1 < j.1 := hij; have hjM : j.1 < M := Finset.mem_range.mp j.2
+  have hilt : i.val < j.val := hij; have hjM : j.val < M := Finset.mem_range.mp j.property
   obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt hilt
-  suffices ∀ t : ℕ, i.1 + t + 1 < M → q i.1 ≤ p (i.1 + t + 1) from hd ▸ this d (by omega)
+  suffices ∀ t : ℕ, i.val + t + 1 < M → q i.val ≤ p (i.val + t + 1) from hd ▸ this d (by omega)
   intro t; induction t with
-  | zero => exact fun ht ↦ by simpa using hqp i.1 ht
+  | zero => exact fun ht ↦ by simpa using hqp i.val ht
   | succ t ih =>
-    exact fun ht ↦ (ih (by omega)).trans ((hpq (i.1 + t + 1) (by omega)).trans
-      (by simpa [Nat.add_assoc] using hqp (i.1 + t + 1) ht))
+    exact fun ht ↦ (ih (by omega)).trans ((hpq (i.val + t + 1) (by omega)).trans
+      (by simpa [Nat.add_assoc] using hqp (i.val + t + 1) ht))
 
 private lemma dyadicTrigBlock_estimates {c : ℕ → ℝ} {φ : ℝ} {a b : ℕ} {u : ℝ} (ha : 1 ≤ a)
     (hu : 0 ≤ u) (hc : ∀ k ∈ Finset.Icc a b, |c k| ≤ u ^ 3)
@@ -848,7 +854,7 @@ theorem kolmogorovSmirnovDist_dyadicTrigSum_Icc_le_rpow_one_third {c : ℕ → �
       Finset.measurable_sum (Finset.range M) fun _ _ ↦ measurable_dyadicCellAvg _ _
     have hZ_meas : Measurable Z := hSU_meas.const_mul _
     have hR_meas : Measurable R := Finset.measurable_sum (Finset.range M) fun _ _ ↦
-      ((measurable_dyadicTrigSum _ _ _).comp measurable_subtype_coe).sub
+      ((measurable_dyadicTrigSum _ _ _).comp measurable_subtypeVal).sub
         (measurable_dyadicCellAvg _ _)
     have hbe_sup := sSup_abs_measureReal_sum_le_sub_cdf_gaussianReal_le_div
       (P := (volume : Measure I)) (n := M) (X := U)
@@ -1005,7 +1011,7 @@ private lemma volumeReal_unitInterval_eq_Icc (P : ℝ → Prop) :
     (volume : Measure I).real {x : I | P (x : ℝ)} = volume.real {x ∈ Set.Icc (0 : ℝ) 1 | P x} := by
   rw [measureReal_def, measureReal_def, unitInterval.volume_apply]
   congr 2; ext r; simp only [Set.mem_image, Set.mem_ofPred_eq]
-  exact ⟨fun ⟨x, hx, hxr⟩ ↦ ⟨hxr ▸ x.2, hxr ▸ hx⟩, fun ⟨hrI, hrP⟩ ↦ ⟨⟨r, hrI⟩, hrP, rfl⟩⟩
+  exact ⟨fun ⟨x, hx, hxr⟩ ↦ ⟨hxr ▸ x.property, hxr ▸ hx⟩, fun ⟨hrI, hrP⟩ ↦ ⟨⟨r, hrI⟩, hrP, rfl⟩⟩
 
 private lemma volumeReal_Ioo_eq_Icc (P : ℝ → Prop) :
     volume.real {x ∈ Set.Ioo (0 : ℝ) 1 | P x} = volume.real {x ∈ Set.Icc (0 : ℝ) 1 | P x} := by
@@ -1077,7 +1083,7 @@ theorem abs_volumeReal_Ioo_dyadicTrigSum_lt_sub_cdf_le {c : ℕ → ℝ} {φ : �
   rw [volumeReal_Ioo_eq_Icc, ← volumeReal_unitInterval_eq_Icc]
   exact (abs_measureReal_lt_sub_cdf_gaussianReal_le_ks (P := (volume : Measure I))
     (Y := fun x : I ↦ dyadicTrigSum c φ s (x : ℝ))
-    ((measurable_dyadicTrigSum c φ s).comp measurable_subtype_coe) t).trans
+    ((measurable_dyadicTrigSum c φ s).comp measurable_subtypeVal) t).trans
       (kolmogorovSmirnovDist_dyadicTrigSum_le (φ := φ) hs hsum hΛ)
 
 /-- Pointwise strict-sublevel CDF bound for `dyadicCosSum c s` on `Set.Ioo (0 : ℝ) 1`. -/
@@ -1115,7 +1121,7 @@ theorem abs_volumeReal_Icc_dyadicTrigSum_ge_sub_gaussianQ_le {c : ℕ → ℝ} {
   rw [← volumeReal_unitInterval_eq_Icc]
   exact (abs_measureReal_ge_sub_gaussianQ_le_ks (P := (volume : Measure I))
     (Y := fun x : I ↦ dyadicTrigSum c φ s (x : ℝ))
-    ((measurable_dyadicTrigSum c φ s).comp measurable_subtype_coe) t).trans
+    ((measurable_dyadicTrigSum c φ s).comp measurable_subtypeVal) t).trans
       (kolmogorovSmirnovDist_dyadicTrigSum_le (φ := φ) hs hsum hΛ)
 
 /-- Two-sided tail bound for `|dyadicTrigSum c φ s x| > t` on `Set.Icc (0 : ℝ) 1`. -/
@@ -1126,7 +1132,7 @@ theorem volumeReal_Icc_abs_dyadicTrigSum_gt_le {c : ℕ → ℝ} {φ : ℝ} {s :
   rw [← volumeReal_unitInterval_eq_Icc]
   have h1 := measureReal_abs_gt_le_two_mul_gaussianQ_add_ks (P := (volume : Measure I))
     (Y := fun x : I ↦ dyadicTrigSum c φ s (x : ℝ))
-    ((measurable_dyadicTrigSum c φ s).comp measurable_subtype_coe) t
+    ((measurable_dyadicTrigSum c φ s).comp measurable_subtypeVal) t
   linarith [kolmogorovSmirnovDist_dyadicTrigSum_le (φ := φ) hs hsum hΛ]
 
 /-- Cosine specialization of `ProbabilityTheory.volumeReal_Icc_abs_dyadicTrigSum_gt_le`. -/
@@ -1396,7 +1402,7 @@ theorem kolmogorovSmirnovDist_dyadicCosSum_singleton_pos :
       ((volume : Measure I).map (fun x : I ↦ dyadicCosSum (fun _ ↦ 1) {1} (x : ℝ)))
       (gaussianReal 0 1) := by
   let Y : I → ℝ := fun x ↦ dyadicCosSum (fun _ ↦ 1) {1} (x : ℝ)
-  have hY_meas : Measurable Y := (measurable_dyadicCosSum _ _).comp measurable_subtype_coe
+  have hY_meas : Measurable Y := (measurable_dyadicCosSum _ _).comp measurable_subtypeVal
   have hY_le2 (x : I) : Y x ≤ 2 := by
     dsimp [Y]; rw [dyadicCosSum_apply, Finset.sum_singleton, one_mul]
     have hsqrt2 : Real.sqrt 2 ≤ 3 / 2 := (Real.sqrt_le_left (by positivity)).mpr (by norm_num)

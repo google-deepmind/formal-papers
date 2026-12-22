@@ -51,6 +51,11 @@ strong Kählerianity in complex dimension `1`). All results are proved under sta
 
 - M. Abate and G. Patrizio, *Finsler Metrics — A Global Approach*, Lecture Notes in Math. 1591,
   Springer, 1994, Chapter 2 (Sections 2.3–2.5).
+
+## References
+
+* Xiyun Xu, Ming Xu, *Left invariant complex Finsler metrics on a complex Lie group*,
+  arXiv:2512.19353 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -732,37 +737,37 @@ noncomputable def complexSprayInChart (F : TangentBundle 𝓘(ℂ, E) M → ℝ)
     (e : OpenPartialHomeomorph M E) (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M)
     {n : ℕ} (b : Module.Basis (Fin n) ℂ E) (p : SlitTangentBundle E M) :
     TangentSpace 𝓘(ℂ, E).tangent p :=
-  let q := tangentHolomorphicChart e he p.1
+  let q := tangentHolomorphicChart e he p.val
   let dΦinv := (mfderiv 𝓘(ℂ, E).tangent 𝓘(ℂ, E).tangent
     (tangentHolomorphicChart e he).symm q).comp
     (tangentSpaceCastModel 𝓘(ℂ, E).tangent q).symm.toContinuousLinearMap
   (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℂ, E).tangent) p).symm
-    (tangentSpaceCast 𝓘(ℂ, E).tangent ((tangentHolomorphicChart e he).symm q) p.1
+    (tangentSpaceCast 𝓘(ℂ, E).tangent ((tangentHolomorphicChart e he).symm q) p.val
       (dΦinv (sprayCoord F e he b q.1 q.2)))
 
 theorem complexSprayInChart_def (F : TangentBundle 𝓘(ℂ, E) M → ℝ)
     (e : OpenPartialHomeomorph M E) (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M)
     {n : ℕ} (b : Module.Basis (Fin n) ℂ E) (p : SlitTangentBundle E M) :
     complexSprayInChart F e he b p =
-      let q := tangentHolomorphicChart e he p.1
+      let q := tangentHolomorphicChart e he p.val
       let dΦinv := (mfderiv 𝓘(ℂ, E).tangent 𝓘(ℂ, E).tangent
         (tangentHolomorphicChart e he).symm q).comp
         (tangentSpaceCastModel 𝓘(ℂ, E).tangent q).symm.toContinuousLinearMap
       (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℂ, E).tangent) p).symm
-        (tangentSpaceCast 𝓘(ℂ, E).tangent ((tangentHolomorphicChart e he).symm q) p.1
+        (tangentSpaceCast 𝓘(ℂ, E).tangent ((tangentHolomorphicChart e he).symm q) p.val
           (dΦinv (sprayCoord F e he b q.1 q.2))) := rfl
 
 /-- The **complex geodesic spray** of a complex Finsler metric `F` on `SlitTangentBundle E M`. -/
 noncomputable def complexSpray [FiniteDimensional ℂ E]
     (F : TangentBundle 𝓘(ℂ, E) M → ℝ) (p : SlitTangentBundle E M) :
     TangentSpace 𝓘(ℂ, E).tangent p :=
-  complexSprayInChart F (chartAt E p.1.1) (IsManifold.chart_mem_maximalAtlas p.1.1)
+  complexSprayInChart F (chartAt E p.val.proj) (IsManifold.chart_mem_maximalAtlas p.val.proj)
     (Module.finBasis ℂ E) p
 
 theorem complexSpray_def [FiniteDimensional ℂ E]
     (F : TangentBundle 𝓘(ℂ, E) M → ℝ) (p : SlitTangentBundle E M) :
     complexSpray F p =
-      complexSprayInChart F (chartAt E p.1.1) (IsManifold.chart_mem_maximalAtlas p.1.1)
+      complexSprayInChart F (chartAt E p.val.proj) (IsManifold.chart_mem_maximalAtlas p.val.proj)
         (Module.finBasis ℂ E) p := rfl
 
 /-- Chern–Finsler curvature tensor coefficients
@@ -1337,17 +1342,17 @@ theorem holomorphicSectionalCurvatureCoord_eq_hermitian_contraction
 vector `p : SlitTangentBundle E M`. -/
 noncomputable def holomorphicSectionalCurvature [FiniteDimensional ℂ E]
     (F : TangentBundle 𝓘(ℂ, E) M → ℝ) (p : SlitTangentBundle E M) : ℝ :=
-  let e := chartAt E p.1.1
-  let he := IsManifold.chart_mem_maximalAtlas p.1.1
-  let q := tangentHolomorphicChart e he p.1
+  let e := chartAt E p.val.proj
+  let he := IsManifold.chart_mem_maximalAtlas p.val.proj
+  let q := tangentHolomorphicChart e he p.val
   holomorphicSectionalCurvatureCoord F e he (Module.finBasis ℂ E) q.1 q.2
 
 theorem holomorphicSectionalCurvature_def [FiniteDimensional ℂ E]
     (F : TangentBundle 𝓘(ℂ, E) M → ℝ) (p : SlitTangentBundle E M) :
     holomorphicSectionalCurvature F p =
-      let e := chartAt E p.1.1
-      let he := IsManifold.chart_mem_maximalAtlas p.1.1
-      let q := tangentHolomorphicChart e he p.1
+      let e := chartAt E p.val.proj
+      let he := IsManifold.chart_mem_maximalAtlas p.val.proj
+      let q := tangentHolomorphicChart e he p.val
       holomorphicSectionalCurvatureCoord F e he (Module.finBasis ℂ E) q.1 q.2 := rfl
 
 end SprayAndCurvature

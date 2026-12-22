@@ -61,6 +61,12 @@ compact global attractors relative to a subset (`Dynamics.Semigroup.IsCompactGlo
   `Dynamics.Semigroup.isCompactGlobalAttractorOn_singleton_zero_expContractionFlow`,
   `Dynamics.Semigroup.not_isCompactGlobalAttractorOn_singleton_zero_expContractionFlow_zero`:
   concrete semiflow and relative global attractor witnesses and counterexamples.
+
+## References
+
+* Dirk Hennig, Nikos I. Karachalios, *Dynamics of nonlocal and local discrete Ginzburg-Landau
+  equations: global attractors and their congruence*, arXiv:2104.00338 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -82,19 +88,19 @@ subset $C \subseteq \alpha$, acting as $z \mapsto S_t(z)$ for $t \ge 0$ and the 
 $t < 0$. -/
 noncomputable def restrictSemigroup (S : ℝ → α → α) (C : Set α)
     (hC : IsForwardInvariant S C) (t : ℝ) (z : C) : C :=
-  if ht : 0 ≤ t then ⟨S t z.1, hC ht z.2⟩ else z
+  if ht : 0 ≤ t then ⟨S t z.val, hC ht z.property⟩ else z
 
 /-- Pointwise definitional equality for `Dynamics.Semigroup.restrictSemigroup`. -/
 lemma restrictSemigroup_def (S : ℝ → α → α) (C : Set α)
     (hC : IsForwardInvariant S C) (t : ℝ) (z : C) :
-    restrictSemigroup S C hC t z = if ht : 0 ≤ t then ⟨S t z.1, hC ht z.2⟩ else z :=
+    restrictSemigroup S C hC t z = if ht : 0 ≤ t then ⟨S t z.val, hC ht z.property⟩ else z :=
   rfl
 
 /-- For $t \ge 0$, the coercion to $\alpha$ of `restrictSemigroup S C hC t z` equals $S_t(z)$. -/
 @[simp, grind =]
 lemma coe_restrictSemigroup_of_nonneg (S : ℝ → α → α) (C : Set α)
     (hC : IsForwardInvariant S C) {t : ℝ} (ht : 0 ≤ t) (z : C) :
-    (restrictSemigroup S C hC t z : α) = S t z.1 := by
+    (restrictSemigroup S C hC t z : α) = S t z.val := by
   simp [restrictSemigroup_def, ht]
 
 /-- For $t < 0$, `restrictSemigroup S C hC t` acts as the identity on $C$. -/
@@ -113,7 +119,7 @@ lemma image_val_restrictSemigroup_of_nonneg (S : ℝ → α → α) (C : Set α)
   constructor
   · rintro ⟨w, ⟨z, hz, rfl⟩, rfl⟩
     rw [coe_restrictSemigroup_of_nonneg S C hC ht z]
-    exact ⟨z.1, ⟨z, hz, rfl⟩, rfl⟩
+    exact ⟨z.val, ⟨z, hz, rfl⟩, rfl⟩
   · rintro ⟨w, ⟨z, hz, rfl⟩, rfl⟩
     exact ⟨restrictSemigroup S C hC t z, ⟨z, hz, rfl⟩, coe_restrictSemigroup_of_nonneg S C hC ht z⟩
 
@@ -248,17 +254,17 @@ theorem isContinuousSemigroup_restrictSemigroup {S : ℝ → E → E} {C : Set E
     IsContinuousSemigroup (restrictSemigroup S C hC) := by
   rw [isContinuousSemigroup_iff]
   refine ⟨fun z ↦ Subtype.ext (by rw [coe_restrictSemigroup_of_nonneg S C hC le_rfl z,
-      hS.map_zero z.2]),
+      hS.map_zero z.property]),
     fun t s ht hs z ↦ Subtype.ext (by
       rw [coe_restrictSemigroup_of_nonneg S C hC (add_nonneg ht hs) z,
         coe_restrictSemigroup_of_nonneg S C hC ht, coe_restrictSemigroup_of_nonneg S C hC hs,
-        hS.map_add ht hs z.2]),
+        hS.map_add ht hs z.property]),
     fun t ht ↦ ?_⟩
-  have h_eq : restrictSemigroup S C hC t = fun z : C ↦ ⟨S t z.1, hC ht z.2⟩ :=
+  have h_eq : restrictSemigroup S C hC t = fun z : C ↦ ⟨S t z.val, hC ht z.property⟩ :=
     funext fun z ↦ Subtype.ext (coe_restrictSemigroup_of_nonneg S C hC ht z)
   rw [h_eq]
-  exact ((hS.continuousOn ht).comp_continuous continuous_subtype_val Subtype.prop).subtype_mk
-    (fun z ↦ hC ht z.2)
+  exact ((hS.continuousOn ht).comp_continuous continuous_subtypeVal Subtype.prop).subtype_mk
+    (fun z ↦ hC ht z.property)
 
 /-- For a semiflow $S$ on a closed set $X$ with $S_t(X) \subseteq X$ for $t \ge t_0$ ($t_0 \ge 0$),
 the $\omega$-limit set of $X$ equals that of `Dynamics.Semigroup.eventualInvariantCore`. -/
@@ -416,10 +422,10 @@ theorem isConnected_of_isCompact_of_forall_exists_isConnected {A : Set E} (hA_ne
     (fun hau ↦ ⟨ha, fun hav' ↦ eq_empty_iff_forall_notMem.mp h_disj a ⟨ha, hau, hav'⟩⟩)
     (fun hav ↦ ⟨ha, fun hau' ↦ eq_empty_iff_forall_notMem.mp h_disj a ⟨ha, hau', hav⟩⟩)
   choose rad hrad_pos hrad_sub using fun x : K₁ ↦
-    Metric.isOpen_iff.mp hu x.1 ((huv x.2.1).resolve_right x.2.2)
-  have h_cov : K₁ ⊆ ⋃ x : K₁, Metric.ball x.1 (rad x / 2) := fun x hx ↦
+    Metric.isOpen_iff.mp hu x.val ((huv x.property.1).resolve_right x.property.2)
+  have h_cov : K₁ ⊆ ⋃ x : K₁, Metric.ball x.val (rad x / 2) := fun x hx ↦
     mem_iUnion.mpr ⟨⟨x, hx⟩, Metric.mem_ball_self (half_pos (hrad_pos ⟨x, hx⟩))⟩
-  rcases (hA_comp.diff hv).elim_finite_subcover (fun x : K₁ ↦ Metric.ball x.1 (rad x / 2))
+  rcases (hA_comp.diff hv).elim_finite_subcover (fun x : K₁ ↦ Metric.ball x.val (rad x / 2))
       (fun _ ↦ Metric.isOpen_ball) h_cov with ⟨F, hF_cov⟩
   have hF_ne : F.Nonempty := by
     rcases mem_iUnion₂.mp (hF_cov ha₁K₁) with ⟨x, hxF, -⟩
@@ -428,10 +434,10 @@ theorem isConnected_of_isCompact_of_forall_exists_isConnected {A : Set E} (hA_ne
   have hδ_pos : 0 < δ := (Finset.lt_inf'_iff hF_ne).mpr fun x _ ↦ half_pos (hrad_pos x)
   have h_sep : ∀ z ∈ K₁, ∀ y ∈ K₂, δ < dist z y := fun z hz y hy ↦ by
     rcases mem_iUnion₂.mp (hF_cov hz) with ⟨x, hxF, hzx⟩
-    have hy_not : y ∉ Metric.ball x.1 (rad x) := fun hyb ↦ hy.2 (hrad_sub x hyb)
+    have hy_not : y ∉ Metric.ball x.val (rad x) := fun hyb ↦ hy.2 (hrad_sub x hyb)
     rw [Metric.mem_ball, dist_comm, not_lt] at hy_not
     rw [Metric.mem_ball, dist_comm] at hzx
-    linarith [Finset.inf'_le (f := fun x : K₁ ↦ rad x / 2) hxF, dist_triangle x.1 z y]
+    linarith [Finset.inf'_le (f := fun x : K₁ ↦ rad x / 2) hxF, dist_triangle x.val z y]
   let U₁ : Set E := ⋃ z ∈ K₁, Metric.ball z (δ / 2)
   let U₂ : Set E := ⋃ y ∈ K₂, Metric.ball y (δ / 2)
   have hU₁_open : IsOpen U₁ := isOpen_biUnion fun _ _ ↦ Metric.isOpen_ball
@@ -612,7 +618,7 @@ theorem isCompactGlobalAttractorOn_omegaLimit_of_eventualInvariantCore {S : ℝ 
   have hC_inv := isForwardInvariant_eventualInvariantCore_of_isSemiflowOn hS hX_closed ht₀ h_abs
   rcases Metric.isBounded_iff.mp hC_bdd with ⟨M, hM⟩
   have h_ub : IsBounded (univ : Set C) :=
-    Metric.isBounded_iff.mpr ⟨M, fun x _ y _ ↦ hM x.2 y.2⟩
+    Metric.isBounded_iff.mpr ⟨M, fun x _ y _ ↦ hM x.property y.property⟩
   have hA_C : IsCompactGlobalAttractor (restrictSemigroup S C hC_inv)
       (omegaLimit atTop (restrictSemigroup S C hC_inv) univ) :=
     isCompactGlobalAttractor_omegaLimit_of_isAsymptoticallySmooth
@@ -625,7 +631,7 @@ theorem isCompactGlobalAttractorOn_omegaLimit_of_eventualInvariantCore {S : ℝ 
       image_val_omegaLimit_restrictSemigroup (isClosed_eventualInvariantCore S X t₀) hC_inv]
   rw [isCompactGlobalAttractorOn_iff]
   refine ⟨omegaLimit_subset_of_eventually_mapsTo hX_closed ht₀ h_abs,
-    hω_eq ▸ hA_C.isCompact.image continuous_subtype_val,
+    hω_eq ▸ hA_C.isCompact.image continuous_subtypeVal,
     isStrictlyInvariant_iff.mpr fun t ht ↦ ?_, ?_⟩
   · rw [hω_eq, ← image_val_restrictSemigroup_of_nonneg S C hC_inv ht,
       isStrictlyInvariant_iff.mp hA_C.isStrictlyInvariant ht]
@@ -635,7 +641,7 @@ theorem isCompactGlobalAttractorOn_omegaLimit_of_eventualInvariantCore {S : ℝ 
       filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
       have h_img : S t '' C = Subtype.val '' (restrictSemigroup S C hC_inv t '' univ) := by
         rw [image_val_restrictSemigroup_of_nonneg S C hC_inv ht, Subtype.coe_image_univ]
-      rw [h_img, Metric.hausdorffESemidist_image isometry_subtype_coe]
+      rw [h_img, Metric.hausdorffESemidist_image isometry_subtypeVal]
     rw [uniformlyAttracts_iff, ENNReal.tendsto_nhds_zero]
     intro ε hε
     have h_lim := tendsto_atTop_add_const_right atTop (-t₀) tendsto_id

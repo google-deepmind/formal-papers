@@ -7,8 +7,6 @@ public import TauCeti.NumberTheory.LSeries.Twist
 
 import Mathlib.NumberTheory.LSeries.Linearity
 
-import all TauCeti.NumberTheory.LSeries.Convergence
-
 /-!
 # Multiplicative Index Dilation and Index-Power Twisting of Dirichlet Series
 
@@ -38,9 +36,7 @@ additive composition, and convolution distributivity under index-power twisting
   analytic multiplication of $L(f, s)$ by $q^{-s}$, invariance of $\sigma_a(f)$ and $\sigma_c(f)$
   for $q \ne 0$, logarithmic multiplication rule, and finite Euler-factor modification
   $L(f - c f_{[q]}, s) = (1 - c q^{-s}) L(f, s)$.
-- `TauCeti.LSeries.LSeriesSummable_mul_natCast_cpow_neg_iff_dilate`,
-  `TauCeti.LSeries.LSeriesHasSum_mul_natCast_cpow_neg_iff_dilate`,
-  `TauCeti.LSeries.LSeriesConverges_mul_natCast_cpow_neg_iff`,
+- `TauCeti.LSeries.LSeriesConverges_mul_natCast_cpow_neg_iff`,
   `TauCeti.LSeries.abscissaOfAbsConv_mul_natCast_cpow_neg`,
   `TauCeti.LSeries.abscissaOfConv_mul_natCast_cpow_neg`,
   `TauCeti.LSeries.mul_natCast_cpow_neg_mul_natCast_cpow_neg`,
@@ -479,7 +475,7 @@ theorem term_dilate_mul {q : ℕ} (hq : q ≠ 0) (f : ℕ → ℂ) (s : ℂ) (m 
   rcases eq_or_ne m 0 with rfl | hm
   · simp
   rw [term_of_ne_zero (mul_ne_zero hq hm), term_of_ne_zero hm, dilate_mul_apply hq hm,
-    Nat.cast_mul, Complex.natCast_mul_natCast_cpow, Complex.cpow_neg]
+    Nat.cast_mul, Complex.natCast_mul_cpow, Complex.cpow_neg]
   ring
 
 /-- When `q` does not divide `n`, the Dirichlet term of `dilate q f` at `n` vanishes. -/
@@ -601,6 +597,7 @@ end LSeries
 @[simp]
 theorem TauCeti.LSeriesConverges_dilate_iff {q : ℕ} (hq : q ≠ 0) {f : ℕ → ℂ} {s : ℂ} :
     TauCeti.LSeriesConverges (LSeries.dilate q f) s ↔ TauCeti.LSeriesConverges f s := by
+  rw [TauCeti.LSeriesConverges_iff_tendsto, TauCeti.LSeriesConverges_iff_tendsto]
   refine ⟨?_, ?_⟩
   · rintro ⟨W, hW⟩
     refine ⟨(q : ℂ) ^ s * W, (LSeries.tendsto_sum_term_dilate_iff hq).mp ?_⟩
@@ -685,28 +682,14 @@ theorem LSeries_sub_smul_dilate {q : ℕ} (hq : q ≠ 0) {f : ℕ → ℂ} {s : 
 
 namespace TauCeti.LSeries
 
-/-- Twisting the coefficients of `f` by `n ^ (-z)` translates `LSeriesSummable` from `s` to
-`s + z`. -/
-@[simp]
-theorem LSeriesSummable_mul_natCast_cpow_neg_iff_dilate (f : ℕ → ℂ) (z s : ℂ) :
-    LSeriesSummable (fun n ↦ f n * (n : ℂ) ^ (-z)) s ↔ LSeriesSummable f (s + z) :=
-  summable_congr (term_mul_natCast_cpow_neg f z s)
-
-/-- Twisting the coefficients of `f` by `n ^ (-z)` translates `LSeriesHasSum` from `s` to
-`s + z`. -/
-@[simp]
-theorem LSeriesHasSum_mul_natCast_cpow_neg_iff_dilate (f : ℕ → ℂ) (z s L : ℂ) :
-    LSeriesHasSum (fun n ↦ f n * (n : ℂ) ^ (-z)) s L ↔ LSeriesHasSum f (s + z) L := by
-  rw [LSeriesHasSum_iff, LSeriesHasSum_iff, LSeriesSummable_mul_natCast_cpow_neg_iff_dilate,
-    LSeries_mul_natCast_cpow_neg]
-
 /-- Twisting the coefficients of `f` by `n ^ (-z)` translates `TauCeti.LSeriesConverges` from `s`
 to `s + z`. -/
 @[simp]
 theorem LSeriesConverges_mul_natCast_cpow_neg_iff (f : ℕ → ℂ) (z s : ℂ) :
     TauCeti.LSeriesConverges (fun n ↦ f n * (n : ℂ) ^ (-z)) s ↔
-      TauCeti.LSeriesConverges f (s + z) :=
-  exists_congr fun _ ↦ by simp_rw [term_mul_natCast_cpow_neg]
+      TauCeti.LSeriesConverges f (s + z) := by
+  rw [TauCeti.LSeriesConverges_iff_summable, TauCeti.LSeriesConverges_iff_summable]
+  exact summable_congr (term_mul_natCast_cpow_neg f z s)
 
 /-- Index-power twisting composes additively at every nonzero index `n`. -/
 theorem mul_natCast_cpow_neg_mul_natCast_cpow_neg {n : ℕ} (hn : n ≠ 0) (f : ℕ → ℂ) (z w : ℂ) :
@@ -717,7 +700,7 @@ private lemma abscissaOfAbsConv_mul_natCast_cpow_neg_le (f : ℕ → ℂ) (z : �
     _root_.LSeries.abscissaOfAbsConv (fun n ↦ f n * (n : ℂ) ^ (-z)) ≤
       _root_.LSeries.abscissaOfAbsConv f - z.re := by
   refine _root_.LSeries.abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable' fun y hy ↦ ?_
-  rw [LSeriesSummable_mul_natCast_cpow_neg_iff_dilate]
+  rw [LSeriesSummable_mul_natCast_cpow_neg_iff]
   refine LSeriesSummable_of_abscissaOfAbsConv_lt_re ?_
   simpa [Complex.add_re, EReal.coe_add] using
     (EReal.sub_lt_iff (.inl (EReal.coe_ne_bot z.re)) (.inl (EReal.coe_ne_top z.re))).mp hy
@@ -772,7 +755,7 @@ theorem convolution_mul_natCast_cpow_neg (f g : ℕ → ℂ) (z : ℂ) :
   rw [_root_.LSeries.convolution_def, _root_.LSeries.convolution_def, Finset.sum_mul]
   refine Finset.sum_congr rfl fun p hp ↦ ?_
   rw [← (Nat.mem_divisorsAntidiagonal.mp hp).1, Nat.cast_mul,
-    Complex.natCast_mul_natCast_cpow]
+    Complex.natCast_mul_cpow]
   ring
 
 end TauCeti.LSeries

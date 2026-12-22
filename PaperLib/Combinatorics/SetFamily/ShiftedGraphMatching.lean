@@ -64,6 +64,11 @@ This module develops the extremal matching structure theory for left-compressed 
   `Finset.setMatchingNum_powersetCard_two_fin_five`,
   `Finset.shiftedCriticalParam_powersetCard_two_fin_five`,
   `Finset.exists_shiftedGraphMatching_witnesses`.
+
+## References
+
+* Hongliang Lu, Xuechun Zhang, *A proof of Frankl-Kupavskii's conjecture on edge-union
+  condition*, arXiv:2206.06218 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -203,10 +208,10 @@ theorem val_finShiftEmbed (n t : ℕ) (ht : t ≤ n) (k : Fin (n - t)) :
 def finDropInitial (n t : ℕ) (_ht : t ≤ n) (ℱ : Finset (Finset (Fin n))) :
     Finset (Finset (Fin (n - t))) :=
   (deleteVertices ℱ (finInitialSegment n t)).attach.image fun e ↦
-    e.1.attach.image fun x ↦
-      ⟨x.1.val - t, by
-        have hnot : x.1 ∉ finInitialSegment n t :=
-          Finset.disjoint_left.mp (mem_deleteVertices.mp e.2).2 x.2
+    e.val.attach.image fun x ↦
+      ⟨x.val.val - t, by
+        have hnot : x.val ∉ finInitialSegment n t :=
+          Finset.disjoint_left.mp (mem_deleteVertices.mp e.property).2 x.property
         rw [mem_finInitialSegment] at hnot
         omega⟩
 
@@ -214,10 +219,10 @@ def finDropInitial (n t : ℕ) (_ht : t ≤ n) (ℱ : Finset (Finset (Fin n))) :
 theorem finDropInitial_def (n t : ℕ) (ht : t ≤ n) (ℱ : Finset (Finset (Fin n))) :
     finDropInitial n t ht ℱ =
       (deleteVertices ℱ (finInitialSegment n t)).attach.image fun e ↦
-        e.1.attach.image fun x ↦
-          ⟨x.1.val - t, by
-            have hnot : x.1 ∉ finInitialSegment n t :=
-              Finset.disjoint_left.mp (mem_deleteVertices.mp e.2).2 x.2
+        e.val.attach.image fun x ↦
+          ⟨x.val.val - t, by
+            have hnot : x.val ∉ finInitialSegment n t :=
+              Finset.disjoint_left.mp (mem_deleteVertices.mp e.property).2 x.property
             rw [mem_finInitialSegment] at hnot
             omega⟩ := rfl
 
@@ -235,8 +240,8 @@ private lemma disjoint_map_finShiftEmbed_finInitialSegment (n t : ℕ) (ht : t �
 private lemma map_finShiftEmbed_dropEdge {n t : ℕ} (ht : t ≤ n) {e : Finset (Fin n)}
     (he : Disjoint e (finInitialSegment n t)) :
     (e.attach.image fun x ↦
-      (⟨x.1.val - t, by
-        have hnot : x.1 ∉ finInitialSegment n t := Finset.disjoint_left.mp he x.2
+      (⟨x.val.val - t, by
+        have hnot : x.val ∉ finInitialSegment n t := Finset.disjoint_left.mp he x.property
         rw [mem_finInitialSegment] at hnot
         omega⟩ : Fin (n - t))).map (finShiftEmbed n t ht).toEmbedding = e := by
   ext y
@@ -262,9 +267,9 @@ private lemma map_finShiftEmbed_dropEdge {n t : ℕ} (ht : t ≤ n) {e : Finset 
 
 private lemma dropEdge_map_finShiftEmbed {n t : ℕ} (ht : t ≤ n) (A : Finset (Fin (n - t))) :
     ((A.map (finShiftEmbed n t ht).toEmbedding).attach.image fun x ↦
-      (⟨x.1.val - t, by
-        have hnot : x.1 ∉ finInitialSegment n t :=
-          Finset.disjoint_left.mp (disjoint_map_finShiftEmbed_finInitialSegment n t ht A) x.2
+      (⟨x.val.val - t, by
+        have hnot : x.val ∉ finInitialSegment n t :=
+          Finset.disjoint_left.mp (disjoint_map_finShiftEmbed_finInitialSegment n t ht A) x.property
         rw [mem_finInitialSegment] at hnot
         omega⟩ : Fin (n - t))) = A := by
   ext k
@@ -290,8 +295,8 @@ theorem mem_finDropInitial {n t : ℕ} {ht : t ≤ n} {ℱ : Finset (Finset (Fin
   rw [finDropInitial_def, Finset.mem_image]
   refine ⟨?_, fun hA ↦ ?_⟩
   · rintro ⟨e, _, rfl⟩
-    rw [map_finShiftEmbed_dropEdge ht (mem_deleteVertices.mp e.2).2]
-    exact (mem_deleteVertices.mp e.2).1
+    rw [map_finShiftEmbed_dropEdge ht (mem_deleteVertices.mp e.property).2]
+    exact (mem_deleteVertices.mp e.property).1
   · refine ⟨⟨A.map (finShiftEmbed n t ht).toEmbedding,
       mem_deleteVertices.mpr ⟨hA, disjoint_map_finShiftEmbed_finInitialSegment n t ht A⟩⟩,
       Finset.mem_attach _ _, ?_⟩
@@ -312,8 +317,8 @@ theorem card_finDropInitial {n t : ℕ} (ht : t ≤ n) (ℱ : Finset (Finset (Fi
   · exact Finset.card_attach
   · intro e₁ e₂ heq
     apply Subtype.ext
-    have h1 := map_finShiftEmbed_dropEdge ht (mem_deleteVertices.mp e₁.2).2
-    have h2 := map_finShiftEmbed_dropEdge ht (mem_deleteVertices.mp e₂.2).2
+    have h1 := map_finShiftEmbed_dropEdge ht (mem_deleteVertices.mp e₁.property).2
+    have h2 := map_finShiftEmbed_dropEdge ht (mem_deleteVertices.mp e₂.property).2
     dsimp only at heq
     rw [← h1, ← h2, heq]
 
@@ -877,7 +882,7 @@ theorem add_two_mul_le_of_one_le_setMatchingNum_deleteVertices {n t m : ℕ}
     t + 2 * m ≤ n := by
   have hpos : 0 < setMatchingNum (deleteVertices 𝒢 (finInitialSegment n t)) := lt_of_lt_of_le hm1 hm
   have hne : (deleteVertices 𝒢 (finInitialSegment n t)).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     rw [hemp, setMatchingNum_empty] at hpos
     omega

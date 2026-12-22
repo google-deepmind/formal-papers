@@ -39,6 +39,11 @@ Courant--Fischer variational characterizations over `airyCompactSubspace` (`L_c*
 * `ProbabilityTheory.betaAiryEigenvalue_eq_csInf_compactSupport_finrank`,
   `ProbabilityTheory.betaAiryEigenvalue_eq_csSup_compactSupport_orth`: compact-support min-max and
   max-min Courant--Fischer characterizations of `Λ_r^β(B)`.
+
+## References
+
+* Virginia Pedreira, *Stochastic comparisons of Tracy-Widom β distributions*, arXiv:2209.09386
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -598,16 +603,16 @@ private lemma bddAbove_betaAiryForm_rayleigh_of_finiteDimensional (β : ℝ) (B 
     (hB : IsAdmissibleNoise B C) (V : Submodule ℝ AiryFormSpace) [FiniteDimensional ℝ V] :
     BddAbove ((fun u : AiryFormSpace ↦
       betaAiryForm β B hB u u / ‖airyFormInclusion u‖ ^ 2) '' ((V : Set AiryFormSpace) \ {0})) := by
-  let q : V → ℝ := fun w ↦ betaAiryForm β B hB w.1 w.1 / ‖airyFormInclusion w.1‖ ^ 2
-  have hnum_cont : Continuous (fun w : V ↦ betaAiryForm β B hB w.1 w.1) :=
+  let q : V → ℝ := fun w ↦ betaAiryForm β B hB w.val w.val / ‖airyFormInclusion w.val‖ ^ 2
+  have hnum_cont : Continuous (fun w : V ↦ betaAiryForm β B hB w.val w.val) :=
     (betaAiryForm β B hB).isBoundedBilinearMap.continuous.comp
       (V.subtypeL.continuous.prodMk V.subtypeL.continuous)
-  have hden_cont : Continuous (fun w : V ↦ ‖airyFormInclusion w.1‖ ^ 2) :=
+  have hden_cont : Continuous (fun w : V ↦ ‖airyFormInclusion w.val‖ ^ 2) :=
     ((airyFormInclusion.comp V.subtypeL).continuous.norm).pow 2
   have hq_cont : ContinuousOn q (Metric.sphere (0 : V) 1) :=
     hnum_cont.continuousOn.div hden_cont.continuousOn fun w hw ↦ by
       rw [mem_sphere_zero_iff_norm] at hw
-      have hw_ne : w.1 ≠ 0 := fun h0 ↦
+      have hw_ne : w.val ≠ 0 := fun h0 ↦
         (norm_ne_zero_iff.mp (hw.trans_ne one_ne_zero)) (Subtype.ext h0)
       exact pow_ne_zero 2 (norm_airyFormInclusion_pos_iff.mpr hw_ne).ne'
   have hbdd_sph : BddAbove (q '' Metric.sphere (0 : V) 1) :=
@@ -649,11 +654,11 @@ theorem betaAiryEigenvalue_eq_csInf_compactSupport_finrank (β : ℝ) (B : ℝ �
     have hbdd : BddAbove (R '' ((V : Set AiryFormSpace) \ {0})) :=
       bddAbove_betaAiryForm_rayleigh_of_finiteDimensional β B hB V
     let b : Module.Basis (Fin (r + 1)) ℝ V := Module.finBasisOfFinrankEq ℝ V hfr
-    let v : Fin (r + 1) → AiryFormSpace := fun i ↦ (b i).1
+    let v : Fin (r + 1) → AiryFormSpace := fun i ↦ (b i).val
     have hli : LinearIndependent ℝ v := b.linearIndependent.map' V.subtype V.ker_subtype
     refine betaAiryEigenvalue_le_of_span β B hB v hli fun a ↦ ?_
     let w : AiryFormSpace := ∑ i, a i • v i
-    have hwV : w ∈ V := Submodule.sum_mem V fun i _ ↦ V.smul_mem (a i) (b i).2
+    have hwV : w ∈ V := Submodule.sum_mem V fun i _ ↦ V.smul_mem (a i) (b i).property
     by_cases hw0 : w = 0
     · dsimp only [w] at hw0
       simp [hw0]

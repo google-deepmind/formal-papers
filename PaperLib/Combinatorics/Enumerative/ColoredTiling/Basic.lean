@@ -51,6 +51,8 @@ normalized to `0` outside `T.parts`.
   Expositions, American Mathematical Society (2003), doi:`10.5948/9781614442080`.
 - Richard P. Stanley, *Enumerative Combinatorics*, Vol. 1, Cambridge Studies in Advanced
   Mathematics 49, Cambridge University Press (1997), doi:`10.1017/cbo9780511805967`.
+* Tomislav Došlić, Luka Podrug, *Identities for full-history Horadam sequences*,
+  arXiv:2212.06734 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -451,7 +453,7 @@ theorem coloredWordOfBoardTiling_coloredBoardTilingOfWord {a : ℕ → ℕ} {n :
   refine List.ext_getElem (by simpa [comp] using hlen) fun idx hidx₁ hidx₂ ↦ ?_
   rw [List.getElem_ofFn]
   let i : Fin comp.length := ⟨idx, hlen ▸ hidx₂⟩
-  have hbl_lt : idx < comp.blocks.length := by rw [comp.blocks_length]; exact i.2
+  have hbl_lt : idx < comp.blocks.length := by rw [comp.blocks_length]; exact i.isLt
   have hbf : comp.blocksFun i = w[idx].1 := by
     change comp.blocks[idx]'hbl_lt = w[idx].1
     have hget := congrArg (fun xs : List ℕ ↦ xs[idx]?) hblocks
@@ -460,7 +462,7 @@ theorem coloredWordOfBoardTiling_coloredBoardTilingOfWord {a : ℕ → ℕ} {n :
       Option.some.injEq, List.getElem_map] at hget
     exact hget
   have htake : comp.sizeUpTo i = ((w.take idx).map Prod.fst).sum := by
-    change (comp.blocks.take i.1).sum = ((w.take idx).map Prod.fst).sum
+    change (comp.blocks.take i.val).sum = ((w.take idx).map Prod.fst).sum
     rw [hblocks, List.map_take]
   have hsucc : comp.sizeUpTo (i + 1) = comp.sizeUpTo i + w[idx].1 := by
     rw [comp.sizeUpTo_succ' i, hbf]
@@ -504,22 +506,22 @@ theorem coloredBoardTilingOfWord_coloredWordOfBoardTiling {a : ℕ → ℕ} {n :
           (comp.blocksFun j, col (Finset.Icc (comp.sizeUpTo j + 1) (comp.sizeUpTo (j + 1)))) :=
         rfl
       have hlen : w.length = comp.length := by rw [hwdef, List.length_ofFn]
-      have hlt : i.1 < w.length := by rw [hlen]; exact i.2
-      have hsplit : w = w.take i.1 ++ w[i.1]'hlt :: w.drop (i.1 + 1) := by
+      have hlt : i.val < w.length := by rw [hlen]; exact i.isLt
+      have hsplit : w = w.take i.val ++ w[i.val]'hlt :: w.drop (i.val + 1) := by
         rw [List.cons_getElem_drop_succ, List.take_append_drop]
-      have hwi : w[i.1]'hlt =
+      have hwi : w[i.val]'hlt =
           (comp.blocksFun i, col (Finset.Icc (comp.sizeUpTo i + 1) (comp.sizeUpTo (i + 1)))) := by
         simp only [hwdef, List.getElem_ofFn]
-      have htake : ((w.take i.1).map Prod.fst).sum = comp.sizeUpTo i := by
+      have htake : ((w.take i.val).map Prod.fst).sum = comp.sizeUpTo i := by
         have hm : w.map Prod.fst = comp.blocks :=
           (map_fst_coloredWordOfBoardTiling T col).trans (wordOfBoardTiling_def T)
-        change ((w.take i.1).map Prod.fst).sum = (comp.blocks.take i.1).sum
+        change ((w.take i.val).map Prod.fst).sum = (comp.blocks.take i.val).sum
         rw [List.map_take, hm]
       have hsucc : comp.sizeUpTo (i + 1) = comp.sizeUpTo i + comp.blocksFun i :=
         comp.sizeUpTo_succ' i
-      have hca := coloredTileColorAt_append 0 (u := w.take i.1) (v := w.drop (i.1 + 1))
+      have hca := coloredTileColorAt_append 0 (u := w.take i.val) (v := w.drop (i.val + 1))
         (fun q hq ↦ (hw q (List.mem_of_mem_take hq)).1)
-        (w[i.1]'hlt).1 (w[i.1]'hlt).2
+        (w[i.val]'hlt).1 (w[i.val]'hlt).2
       rw [zero_add, ← hsplit, hwi, htake] at hca
       dsimp only at hca
       rw [← hsucc] at hca
@@ -542,24 +544,26 @@ def coloredBoardTilingsEquivWords (a : ℕ → ℕ) (n : ℕ) :
     {p : Finpartition (Finset.Icc 1 n) × (Finset ℕ → ℕ) // IsColoredBoardTiling a p.1 p.2} ≃
       {w : List (ℕ × ℕ) // w ∈ coloredBoardWords a n} where
   toFun p :=
-    ⟨coloredWordOfBoardTiling p.1.1 p.1.2, coloredWordOfBoardTiling_mem_coloredBoardWords p.2⟩
-  invFun w := ⟨coloredBoardTilingOfWord n w.1, isColoredBoardTiling_coloredBoardTilingOfWord w.2⟩
-  left_inv p := Subtype.ext (coloredBoardTilingOfWord_coloredWordOfBoardTiling p.2)
-  right_inv w := Subtype.ext (coloredWordOfBoardTiling_coloredBoardTilingOfWord w.2)
+    ⟨coloredWordOfBoardTiling p.val.1 p.val.2, coloredWordOfBoardTiling_mem_coloredBoardWords
+        p.property⟩
+  invFun w := ⟨coloredBoardTilingOfWord n w.val, isColoredBoardTiling_coloredBoardTilingOfWord
+      w.property⟩
+  left_inv p := Subtype.ext (coloredBoardTilingOfWord_coloredWordOfBoardTiling p.property)
+  right_inv w := Subtype.ext (coloredWordOfBoardTiling_coloredBoardTilingOfWord w.property)
 
 @[simp]
 theorem coe_coloredBoardTilingsEquivWords_apply (a : ℕ → ℕ) (n : ℕ)
     (p : {p : Finpartition (Finset.Icc 1 n) × (Finset ℕ → ℕ) //
       IsColoredBoardTiling a p.1 p.2}) :
     (coloredBoardTilingsEquivWords a n p : List (ℕ × ℕ)) =
-      coloredWordOfBoardTiling p.1.1 p.1.2 := by rfl
+      coloredWordOfBoardTiling p.val.1 p.val.2 := by rfl
 
 @[simp]
 theorem coe_coloredBoardTilingsEquivWords_symm_apply (a : ℕ → ℕ) (n : ℕ)
     (w : {w : List (ℕ × ℕ) // w ∈ coloredBoardWords a n}) :
     ((coloredBoardTilingsEquivWords a n).symm w :
         Finpartition (Finset.Icc 1 n) × (Finset ℕ → ℕ)) =
-      coloredBoardTilingOfWord n w.1 := by rfl
+      coloredBoardTilingOfWord n w.val := by rfl
 
 /-- The finite set of all `a`-colored board tilings of `[n]`. -/
 noncomputable def coloredBoardTilings (a : ℕ → ℕ) (n : ℕ) :
@@ -609,16 +613,16 @@ bijection from `a`-colored board tilings onto uncolored `{k | a k = 1}`-board ti
 def coloredBoardTilingsEquivBoardTilings {a : ℕ → ℕ} (ha : ∀ k, a k = 0 ∨ a k = 1) (n : ℕ) :
     {p : Finpartition (Finset.Icc 1 n) × (Finset ℕ → ℕ) // IsColoredBoardTiling a p.1 p.2} ≃
       {T : Finpartition (Finset.Icc 1 n) // T.IsBoardTiling {k | a k = 1}} where
-  toFun p := ⟨p.1.1, isBoardTiling_iff.mpr fun I hI ↦ by
-    rcases isColoredBoardTiling_iff.mp p.2 with ⟨hBT, hcol, _⟩
+  toFun p := ⟨p.val.1, isBoardTiling_iff.mpr fun I hI ↦ by
+    rcases isColoredBoardTiling_iff.mp p.property with ⟨hBT, hcol, _⟩
     refine ⟨(isBoardTiling_iff.mp hBT I hI).1, ?_⟩
     rcases ha (#I) with hk | hk
     · have hlt := hcol I hI
       omega
     · exact hk⟩
-  invFun T := ⟨(T.1, fun _ ↦ 0), isColoredBoardTiling_iff.mpr
-    ⟨T.2.mono (Set.subset_univ _), fun I hI ↦ by
-      have hk : a (#I) = 1 := (isBoardTiling_iff.mp T.2 I hI).2
+  invFun T := ⟨(T.val, fun _ ↦ 0), isColoredBoardTiling_iff.mpr
+    ⟨T.property.mono (Set.subset_univ _), fun I hI ↦ by
+      have hk : a (#I) = 1 := (isBoardTiling_iff.mp T.property I hI).2
       dsimp only
       omega, fun _ _ ↦ rfl⟩⟩
   left_inv p := by
@@ -626,8 +630,8 @@ def coloredBoardTilingsEquivBoardTilings {a : ℕ → ℕ} (ha : ∀ k, a k = 0 
     refine Prod.ext rfl ?_
     funext I
     dsimp only
-    rcases isColoredBoardTiling_iff.mp p.2 with ⟨_, hcol, hcol0⟩
-    by_cases hI : I ∈ p.1.1.parts
+    rcases isColoredBoardTiling_iff.mp p.property with ⟨_, hcol, hcol0⟩
+    by_cases hI : I ∈ p.val.1.parts
     · have hlt := hcol I hI
       rcases ha (#I) with hk | hk <;> omega
     · exact (hcol0 I hI).symm
@@ -638,14 +642,15 @@ theorem coe_coloredBoardTilingsEquivBoardTilings_apply {a : ℕ → ℕ}
     (ha : ∀ k, a k = 0 ∨ a k = 1) (n : ℕ)
     (p : {p : Finpartition (Finset.Icc 1 n) × (Finset ℕ → ℕ) //
       IsColoredBoardTiling a p.1 p.2}) :
-    (coloredBoardTilingsEquivBoardTilings ha n p : Finpartition (Finset.Icc 1 n)) = p.1.1 := by rfl
+    (coloredBoardTilingsEquivBoardTilings ha n p : Finpartition (Finset.Icc 1 n)) = p.val.1 := by
+        rfl
 
 @[simp]
 theorem coe_coloredBoardTilingsEquivBoardTilings_symm_apply {a : ℕ → ℕ}
     (ha : ∀ k, a k = 0 ∨ a k = 1) (n : ℕ)
     (T : {T : Finpartition (Finset.Icc 1 n) // T.IsBoardTiling {k | a k = 1}}) :
     ((coloredBoardTilingsEquivBoardTilings ha n).symm T :
-      Finpartition (Finset.Icc 1 n) × (Finset ℕ → ℕ)) = (T.1, fun _ ↦ 0) := by rfl
+      Finpartition (Finset.Icc 1 n) × (Finset ℕ → ℕ)) = (T.val, fun _ ↦ 0) := by rfl
 
 /-- When `a` takes values only in `{0, 1}`, `#(coloredBoardTilings a n)` equals
 `#(boardTilings {k | a k = 1} n)`, deduced from `coloredBoardTilingsEquivBoardTilings`. -/
@@ -908,7 +913,7 @@ instance instNontrivialColoredBoardTilings :
       isColoredBoardTiling_coloredBoardTilingOfWord hw₁⟩,
     ⟨coloredBoardTilingOfWord 3 [(1, 1), (1, 0), (1, 0)],
       isColoredBoardTiling_coloredBoardTilingOfWord hw₂⟩, fun hEq ↦ ?_⟩
-  have hcol := congrArg (fun x ↦ x.1.2 {1}) hEq
+  have hcol := congrArg (fun x ↦ x.val.2 {1}) hEq
   have hc₁ : (coloredBoardTilingOfWord 3 [(1, 0), (1, 0), (1, 0)]).2 {1} = 0 := by
     simp [coloredBoardTilingOfWord_def]
   have hc₂ : (coloredBoardTilingOfWord 3 [(1, 1), (1, 0), (1, 0)]).2 {1} = 1 := by

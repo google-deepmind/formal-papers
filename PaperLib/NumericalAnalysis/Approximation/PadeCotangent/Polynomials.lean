@@ -48,6 +48,12 @@ $P_m(w)$ and $Q_m(w)$ in $w = z^2$ approximating $z \cot z$.
   `Polynomial.tendstoUniformlyOn_padeCotNum_eval_sq_div`:
   the entire even sinc series, its derivative and simple zeros at $((j + 1)\pi)^2$, and locally
   uniform convergence of normalized Padé polynomials and derivatives on $[-R, R]$.
+
+## References
+
+* Nicolas Marsic, Christophe Geuzaine, Herbert De Gersem, *Transmission operators for the
+  non-overlapping Schwarz method for solving Helmholtz problems in rectangular cavities*,
+  arXiv:2205.06518 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

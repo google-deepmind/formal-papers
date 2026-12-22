@@ -54,6 +54,12 @@ congruence kernel for prime `p` with triples `(X, Y, Z)` of `l × l` matrices ov
   `Matrix.SymplecticGroup.natCard_zmod_four_one`, `Matrix.SymplecticGroup.natCard_zmod_six_one`:
   closed-form orders over `ZMod (p ^ m)` and `ZMod d` (`d ≠ 0`), positivity, and concrete
   evaluations over `ZMod 4` and `ZMod 6`.
+
+## References
+
+* Tanmay Singal, Che Chiang, Eugene Hsu, Eunsang Kim, Hsi-Sheng Goan, et al., *Counting
+  stabiliser codes for arbitrary dimension*, arXiv:2209.01449 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -70,7 +76,7 @@ section Functoriality
 a commutative ring homomorphism `f : R →+* S` acting entrywise. -/
 def mapHom {l : Type*} [Fintype l] [DecidableEq l] {R S : Type*} [CommRing R] [CommRing S]
     (f : R →+* S) : Matrix.symplecticGroup l R →* Matrix.symplecticGroup l S where
-  toFun A := ⟨(A : Matrix (l ⊕ l) (l ⊕ l) R).map f, _root_.SymplecticGroup.map_mem A.2 f⟩
+  toFun A := ⟨(A : Matrix (l ⊕ l) (l ⊕ l) R).map f, _root_.SymplecticGroup.map_mem A.property f⟩
   map_one' := Subtype.ext (by simp)
   map_mul' A B := Subtype.ext (by simp [Matrix.map_mul])
 
@@ -78,7 +84,7 @@ def mapHom {l : Type*} [Fintype l] [DecidableEq l] {R S : Type*} [CommRing R] [C
 theorem mapHom_def {l : Type*} [Fintype l] [DecidableEq l] {R S : Type*} [CommRing R] [CommRing S]
     (f : R →+* S) (A : Matrix.symplecticGroup l R) :
     mapHom (l := l) f A =
-      ⟨(A : Matrix (l ⊕ l) (l ⊕ l) R).map f, _root_.SymplecticGroup.map_mem A.2 f⟩ := by
+      ⟨(A : Matrix (l ⊕ l) (l ⊕ l) R).map f, _root_.SymplecticGroup.map_mem A.property f⟩ := by
   rfl
 
 /-- Matrix-entry evaluation of `mapHom`. -/
@@ -151,7 +157,7 @@ def piEquiv {l ι : Type*} [Fintype l] [DecidableEq l] (R : ι → Type*) [∀ i
         ((Pi.evalRingHom R i).mapMatrix (Matrix.J l (∀ j, R j))) x y
       rw [map_mul, map_mul, RingHom.mapMatrix_apply, RingHom.mapMatrix_apply,
         RingHom.mapMatrix_apply, Matrix.transpose_map, Matrix.map_J, hM,
-        _root_.SymplecticGroup.mem_iff.mp (B i).2]⟩
+        _root_.SymplecticGroup.mem_iff.mp (B i).property]⟩
   left_inv A := by ext x y i; rfl
   right_inv B := by ext i x y; rfl
   map_mul' _ _ := by ext i x y; simp
@@ -251,7 +257,7 @@ theorem mapHom_zmodCastHom_surjective (l : Type*) [Fintype l] [DecidableEq l] {p
     dsimp [E]
     rw [map_sub, map_mul, map_mul, RingHom.mapMatrix_apply, RingHom.mapMatrix_apply,
       RingHom.mapMatrix_apply, Matrix.transpose_map, Matrix.map_J, hM_map,
-      _root_.SymplecticGroup.mem_iff.mp B.2, sub_self]
+      _root_.SymplecticGroup.mem_iff.mp B.property, sub_self]
   have hE_mem : ∀ i j, E i j ∈ RingHom.ker f :=
     Matrix.forall_mem_ker_iff_map_eq_zero.mpr hE_map
   obtain ⟨X, hX_mem, hX_eq⟩ := Matrix.exists_entries_mem_add_mul_J_add_J_mul_transpose_eq_zero
@@ -294,12 +300,12 @@ private lemma ker_mapHom_zmodCastHom_mem_iff {l : Type*} [Fintype l] [DecidableE
     have hKJ_mem : ∀ i j, (K * Matrix.J l (ZMod (p ^ (m + 1)))) i j ∈ RingHom.ker f := fun i j ↦ by
       simpa using Matrix.mul_mul_apply_mem hK_mem 1 (Matrix.J l (ZMod (p ^ (m + 1)))) i j
     have hKJKt : K * Matrix.J l (ZMod (p ^ (m + 1))) * Kᵀ = 0 :=
-      Matrix.mul_eq_zero_of_sq_eq_bot hI hKJ_mem hKt_mem
+      Matrix.mul_eq_zero_of_mul_eq_bot (by rwa [← sq]) hKJ_mem hKt_mem
     have hsymp : (1 + K) * Matrix.J l (ZMod (p ^ (m + 1))) * (1 + K)ᵀ =
         Matrix.J l (ZMod (p ^ (m + 1))) := by
       have h1K : 1 + K = (A : Matrix (l ⊕ l) (l ⊕ l) (ZMod (p ^ (m + 1)))) := by simp [K]
       rw [h1K]
-      exact _root_.SymplecticGroup.mem_iff.mp A.2
+      exact _root_.SymplecticGroup.mem_iff.mp A.property
     have hexp : (1 + K) * Matrix.J l (ZMod (p ^ (m + 1))) * (1 + K)ᵀ =
         Matrix.J l (ZMod (p ^ (m + 1))) +
           (K * Matrix.J l (ZMod (p ^ (m + 1))) +
@@ -342,18 +348,18 @@ private lemma kerInv_mem_and_lin {l : Type*} [Fintype l] [DecidableEq l] {p : �
       { Z : Matrix l l (ZMod p) // Z.IsSymm }) :
     let f := ZMod.castHom (pow_dvd_pow p (Nat.le_succ m)) (ZMod (p ^ m))
     let ψ := ZMod.mulCastHom (p ^ m) (pow_succ' p m).symm
-    let K := (Matrix.fromBlocks T.1 T.2.1.1 T.2.2.1 (-T.1ᵀ)).map ψ
+    let K := (Matrix.fromBlocks T.1 T.2.1.val T.2.2.val (-T.1ᵀ)).map ψ
     (∀ i j, K i j ∈ RingHom.ker f) ∧
       K * Matrix.J l (ZMod (p ^ (m + 1))) + Matrix.J l (ZMod (p ^ (m + 1))) * Kᵀ = 0 := by
   intro f ψ K
   have hexact : Function.Exact ψ f := ZMod.exact_mulCastHom_castHom (p ^ m) (pow_succ' p m).symm
   refine ⟨fun i j ↦ ?_, ?_⟩
   · rw [RingHom.mem_ker]
-    exact (hexact (K i j)).mpr ⟨Matrix.fromBlocks T.1 T.2.1.1 T.2.2.1 (-T.1ᵀ) i j, rfl⟩
-  · have hK_blocks : K = Matrix.fromBlocks (T.1.map ψ) (T.2.1.1.map ψ) (T.2.2.1.map ψ)
+    exact (hexact (K i j)).mpr ⟨Matrix.fromBlocks T.1 T.2.1.val T.2.2.val (-T.1ᵀ) i j, rfl⟩
+  · have hK_blocks : K = Matrix.fromBlocks (T.1.map ψ) (T.2.1.val.map ψ) (T.2.2.val.map ψ)
         ((-T.1ᵀ).map ψ) := by ext (i | i) (j | j) <;> rfl
     rw [hK_blocks, linearized_fromBlocks_eq_zero_iff]
-    refine ⟨T.2.1.2.map ψ, T.2.2.2.map ψ, ?_⟩
+    refine ⟨T.2.1.property.map ψ, T.2.2.property.map ψ, ?_⟩
     ext i j
     simp [map_neg]
 
@@ -363,7 +369,7 @@ private noncomputable def kerInvMap (l : Type*) [Fintype l] [DecidableEq l] {p m
       { Y : Matrix l l (ZMod p) // Y.IsSymm } ×
       { Z : Matrix l l (ZMod p) // Z.IsSymm }) :
     (mapHom (l := l) (ZMod.castHom (pow_dvd_pow p (Nat.le_succ m)) (ZMod (p ^ m)))).ker :=
-  ⟨⟨1 + (Matrix.fromBlocks T.1 T.2.1.1 T.2.2.1 (-T.1ᵀ)).map
+  ⟨⟨1 + (Matrix.fromBlocks T.1 T.2.1.val T.2.2.val (-T.1ᵀ)).map
       (ZMod.mulCastHom (p ^ m) (pow_succ' p m).symm), by
     have hI : RingHom.ker (ZMod.castHom (pow_dvd_pow p (Nat.le_succ m)) (ZMod (p ^ m))) ^ 2 = ⊥ :=
       ker_zmodCastHom_sq_eq_bot hm
@@ -384,9 +390,9 @@ private noncomputable def kerLiftMatrix (l : Type*) [Fintype l] [DecidableEq l] 
   let f := ZMod.castHom (pow_dvd_pow p (Nat.le_succ m)) (ZMod (p ^ m))
   let ψ := ZMod.mulCastHom (p ^ m) (pow_succ' p m).symm
   let hexact : Function.Exact ψ f := ZMod.exact_mulCastHom_castHom (p ^ m) (pow_succ' p m).symm
-  let hA := (ker_mapHom_zmodCastHom_mem_iff hm A.1).mp A.2
+  let hA := (ker_mapHom_zmodCastHom_mem_iff hm A.val).mp A.property
   Matrix.of fun i j ↦
-    Classical.choose ((hexact (((A.1 : Matrix (l ⊕ l) (l ⊕ l) (ZMod (p ^ (m + 1)))) - 1) i j)).mp
+    Classical.choose ((hexact (((A.val : Matrix (l ⊕ l) (l ⊕ l) (ZMod (p ^ (m + 1)))) - 1) i j)).mp
       (RingHom.mem_ker.mp (hA.1 i j)))
 
 private lemma kerLiftMatrix_map {l : Type*} [Fintype l] [DecidableEq l] {p m : ℕ}
@@ -394,15 +400,15 @@ private lemma kerLiftMatrix_map {l : Type*} [Fintype l] [DecidableEq l] {p m : �
     (A : (mapHom (l := l)
       (ZMod.castHom (pow_dvd_pow p (Nat.le_succ m)) (ZMod (p ^ m)))).ker) :
     (kerLiftMatrix l hm A).map (ZMod.mulCastHom (p ^ m) (pow_succ' p m).symm) =
-      (A.1 : Matrix (l ⊕ l) (l ⊕ l) (ZMod (p ^ (m + 1)))) - 1 := by
+      (A.val : Matrix (l ⊕ l) (l ⊕ l) (ZMod (p ^ (m + 1)))) - 1 := by
   ext i j
   let f := ZMod.castHom (pow_dvd_pow p (Nat.le_succ m)) (ZMod (p ^ m))
   let ψ := ZMod.mulCastHom (p ^ m) (pow_succ' p m).symm
   let hexact : Function.Exact ψ f := ZMod.exact_mulCastHom_castHom (p ^ m) (pow_succ' p m).symm
-  let hA := (ker_mapHom_zmodCastHom_mem_iff hm A.1).mp A.2
+  let hA := (ker_mapHom_zmodCastHom_mem_iff hm A.val).mp A.property
   dsimp only [Matrix.map_apply, kerLiftMatrix, Matrix.of_apply]
   exact Classical.choose_spec
-    ((hexact (((A.1 : Matrix (l ⊕ l) (l ⊕ l) (ZMod (p ^ (m + 1)))) - 1) i j)).mp
+    ((hexact (((A.val : Matrix (l ⊕ l) (l ⊕ l) (ZMod (p ^ (m + 1)))) - 1) i j)).mp
       (RingHom.mem_ker.mp (hA.1 i j)))
 
 private lemma kerLiftMatrix_blocks {l : Type*} [Fintype l] [DecidableEq l] {p m : ℕ}
@@ -419,14 +425,14 @@ private lemma kerLiftMatrix_blocks {l : Type*} [Fintype l] [DecidableEq l] {p m 
     ZMod.mulCastHom_injective (p ^ m) (pow_succ' p m).symm
       (pow_ne_zero m (Fact.out : p.Prime).ne_zero)
   let K₀ := kerLiftMatrix l hm A
-  have hA := (ker_mapHom_zmodCastHom_mem_iff hm A.1).mp A.2
+  have hA := (ker_mapHom_zmodCastHom_mem_iff hm A.val).mp A.property
   have hblocks :
       Matrix.fromBlocks (K₀.toBlocks₁₁.map ψ) (K₀.toBlocks₁₂.map ψ) (K₀.toBlocks₂₁.map ψ)
         (K₀.toBlocks₂₂.map ψ) * Matrix.J l (ZMod (p ^ (m + 1))) +
         Matrix.J l (ZMod (p ^ (m + 1))) *
         (Matrix.fromBlocks (K₀.toBlocks₁₁.map ψ) (K₀.toBlocks₁₂.map ψ) (K₀.toBlocks₂₁.map ψ)
           (K₀.toBlocks₂₂.map ψ))ᵀ = 0 := by
-    have hK_blocks : (A.1 : Matrix (l ⊕ l) (l ⊕ l) (ZMod (p ^ (m + 1)))) - 1 =
+    have hK_blocks : (A.val : Matrix (l ⊕ l) (l ⊕ l) (ZMod (p ^ (m + 1)))) - 1 =
         Matrix.fromBlocks (K₀.toBlocks₁₁.map ψ) (K₀.toBlocks₁₂.map ψ) (K₀.toBlocks₂₁.map ψ)
           (K₀.toBlocks₂₂.map ψ) := by
       rw [← kerLiftMatrix_map hm A]; ext (i | i) (j | j) <;> rfl
@@ -458,7 +464,7 @@ noncomputable def kerMapHomZModCastHomEquiv (l : Type*) [Fintype l] [DecidableEq
     have h22 := (kerLiftMatrix_blocks hm A).2.2
     have hmap_eq : (Matrix.fromBlocks K₀.toBlocks₁₁ K₀.toBlocks₁₂ K₀.toBlocks₂₁
         (-K₀.toBlocks₁₁ᵀ)).map ψ =
-        (A.1 : Matrix (l ⊕ l) (l ⊕ l) (ZMod (p ^ (m + 1)))) - 1 := by
+        (A.val : Matrix (l ⊕ l) (l ⊕ l) (ZMod (p ^ (m + 1)))) - 1 := by
       rw [← kerLiftMatrix_map hm A]
       ext (i | i) (j | j)
       · rfl
@@ -470,7 +476,7 @@ noncomputable def kerMapHomZModCastHomEquiv (l : Type*) [Fintype l] [DecidableEq
         exact hij.symm
     change (1 + (Matrix.fromBlocks K₀.toBlocks₁₁ K₀.toBlocks₁₂ K₀.toBlocks₂₁
         (-K₀.toBlocks₁₁ᵀ)).map ψ : Matrix (l ⊕ l) (l ⊕ l) (ZMod (p ^ (m + 1)))) =
-      (A.1 : Matrix (l ⊕ l) (l ⊕ l) (ZMod (p ^ (m + 1))))
+      (A.val : Matrix (l ⊕ l) (l ⊕ l) (ZMod (p ^ (m + 1))))
     rw [hmap_eq]; simp
   right_inv := by
     rintro ⟨X, ⟨Y, hY⟩, ⟨Z, hZ⟩⟩
@@ -498,7 +504,7 @@ theorem coe_kerMapHomZModCastHomEquiv_symm (l : Type*) [Fintype l] [DecidableEq 
     (((kerMapHomZModCastHomEquiv l hm).symm T :
         Matrix.symplecticGroup l (ZMod (p ^ (m + 1)))) :
       Matrix (l ⊕ l) (l ⊕ l) (ZMod (p ^ (m + 1)))) =
-      1 + (Matrix.fromBlocks T.1 T.2.1.1 T.2.2.1 (-T.1ᵀ)).map
+      1 + (Matrix.fromBlocks T.1 T.2.1.val T.2.2.val (-T.1ᵀ)).map
         (ZMod.mulCastHom (p ^ m) (pow_succ' p m).symm) := by
   rfl
 
@@ -648,7 +654,7 @@ theorem natCard_zmod_six_one :
   have hfact : ∀ p, p = 2 ∨ p = 3 → (6 : ℕ).factorization p = 1 := by
     rintro p (rfl | rfl) <;>
       rw [show (6 : ℕ) = 2 * 3 from rfl, Nat.factorization_mul (by decide) (by decide),
-        Finsupp.add_apply] <;>
+        add_apply] <;>
       simp [(by decide : Nat.Prime 2).factorization_self,
         (by decide : Nat.Prime 3).factorization_self, Nat.factorization_eq_zero_iff]
   rw [natCard_zmod 1 (d := 6) (by decide), hpf, Finset.prod_pair (by decide),

@@ -42,6 +42,9 @@ All definitions are imported from `PaperLib.Geometry.Euclidean.SteinerTree.Basic
   SIAM Journal on Applied Mathematics 16(1), 1–29, doi:10.1137/0116001.
 * [F. K. Hwang, D. S. Richards, and P. Winter, *The Steiner Tree Problem*][HwangRichardsWinter1992]
   (1992), Annals of Discrete Mathematics 53, North-Holland, ISBN 978-0-444-89098-6.
+* Henry Fleischmann, Guillermo A. Gamboa Q., Karthik C. S., Josef Matějka, Jakub Petr, *On
+  Steiner Trees of the Regular Simplex*, arXiv:2312.01252 (2023) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -287,7 +290,7 @@ private lemma not_two_parallel_at_uncollapsed_steiner {P : Finset E} {S : Type*}
   have hN_card : N.card = 3 := by
     rw [SimpleGraph.card_neighborFinset_eq_degree]
     exact hdeg
-  have hfermat : IsFermatPoint (fun w : ↥N ↦ f₁ w.1) (z₁ s) := by
+  have hfermat : IsFermatPoint (fun w : ↥N ↦ f₁ w.val) (z₁ s) := by
     rw [isFermatPoint_iff]
     intro q
     let z' : S → E := Function.update z₁ s q
@@ -350,9 +353,9 @@ private lemma not_two_parallel_at_uncollapsed_steiner {P : Finset E} {S : Type*}
       Finset.sum_coe_sort N (fun w ↦ dist (z₁ s) (f₁ w)),
       Finset.sum_coe_sort N (fun w ↦ dist q (f₁ w))]
     exact hsum_le
-  have hnot_range : z₁ s ∉ Set.range (fun w : ↥N ↦ f₁ w.1) := by
+  have hnot_range : z₁ s ∉ Set.range (fun w : ↥N ↦ f₁ w.val) := by
     rintro ⟨w, hw⟩
-    exact hnondeg w.1 ((G.mem_neighborFinset _ _).mp w.2)
+    exact hnondeg w.val ((G.mem_neighborFinset _ _).mp w.property)
       ((evalPlacement_inr P z₁ s).trans hw.symm)
   have hsum_u :=
     (isFermatPoint_iff_sum_unitVec_eq_zero hnot_range).mp hfermat
@@ -998,9 +1001,9 @@ theorem existsUnique_isMinTopology_of_affineIndependent {P : Finset E} (hP : P.N
         rw [← Finset.sum_coe_sort C_fin, ← Fintype.sum_equiv eC]
         intro x
         rw [← SimpleGraph.card_neighborFinset_eq_degree]
-        refine Finset.card_bij (fun y _ ↦ y.1)
+        refine Finset.card_bij (fun y _ ↦ y.val)
           (fun y hy ↦ Finset.mem_filter.mpr
-            ⟨by simp [C_fin, y.2], ((G.induce C_set).mem_neighborFinset _ _).mp hy⟩)
+            ⟨by simp [C_fin, y.property], ((G.induce C_set).mem_neighborFinset _ _).mp hy⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun z hz ↦ ⟨⟨z, (Finset.mem_filter.mp (Finset.mem_filter.mp hz).1).2⟩,
             ((G.induce C_set).mem_neighborFinset _ _).mpr (Finset.mem_filter.mp hz).2, rfl⟩)

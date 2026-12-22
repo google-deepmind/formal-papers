@@ -58,6 +58,11 @@ Banach–Stone theorem in `PaperLib.Analysis.CStarAlgebra.JordanIsometry`, we pr
 * Concrete sharpness witnesses:
   `CStarAlgebra.cstarMatrixTwo_ringInverse_witness`,
   `CStarAlgebra.cstarMatrixTwoProd_mixedInversion_witness`.
+
+## References
+
+* Michiya Mori, Shiho Oi, *Multiplicatively spectrum-preserving maps on $C^{*}$-algebras*,
+  arXiv:2404.04563 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -478,33 +483,33 @@ noncomputable def logMapExpLinearIsometryEquiv {Φ : A → B}
     fun h ↦ ⟨CFC.log (Φ (exp (h : A))), IsSelfAdjoint.log⟩
   have hL_smul : ∀ (h : selfAdjoint A) (t : ℝ),
       Φ (exp (t • (h : A))) = exp (t • (Lfun h : B)) := fun h t ↦
-    map_exp_smul_of_surjOn_thompsonIsometry hmaps hsurj hiso h1 h.2 t
+    map_exp_smul_of_surjOn_thompsonIsometry hmaps hsurj hiso h1 h.property t
   have hL_isom : Isometry Lfun := by
     rw [isometry_iff_dist_eq]
     intro h k
     rw [dist_eq_norm, dist_eq_norm]
     have ht1 : Tendsto (fun t : ℝ ↦ t⁻¹ * thompsonDist (exp (t • (h : A))) (exp (t • (k : A))))
         (𝓝[>] 0) (𝓝 ‖(h : A) - (k : A)‖) :=
-      tendsto_inv_mul_thompsonDist_exp_smul h.2 k.2
+      tendsto_inv_mul_thompsonDist_exp_smul h.property k.property
     have ht2 : Tendsto
         (fun t : ℝ ↦ t⁻¹ * thompsonDist (exp (t • (Lfun h : B))) (exp (t • (Lfun k : B))))
         (𝓝[>] 0) (𝓝 ‖(Lfun h : B) - (Lfun k : B)‖) :=
-      tendsto_inv_mul_thompsonDist_exp_smul (Lfun h).2 (Lfun k).2
+      tendsto_inv_mul_thompsonDist_exp_smul (Lfun h).property (Lfun k).property
     have hcongr : (fun t : ℝ ↦ t⁻¹ * thompsonDist (exp (t • (Lfun h : B)))
         (exp (t • (Lfun k : B)))) =
         (fun t : ℝ ↦ t⁻¹ * thompsonDist (exp (t • (h : A))) (exp (t • (k : A)))) := by
       funext t
       rw [← hL_smul h t, ← hL_smul k t,
-        hiso _ _ (isStrictlyPositive_exp ((IsSelfAdjoint.all t).smul h.2))
-          (isStrictlyPositive_exp ((IsSelfAdjoint.all t).smul k.2))]
+        hiso _ _ (isStrictlyPositive_exp ((IsSelfAdjoint.all t).smul h.property))
+          (isStrictlyPositive_exp ((IsSelfAdjoint.all t).smul k.property))]
     rw [hcongr] at ht2
     exact tendsto_nhds_unique ht2 ht1
   have hL_surj : Function.Surjective Lfun := by
     intro b
-    obtain ⟨x, hx_sp, hx_eq⟩ := hsurj (isStrictlyPositive_exp b.2)
+    obtain ⟨x, hx_sp, hx_eq⟩ := hsurj (isStrictlyPositive_exp b.property)
     refine ⟨⟨CFC.log x, IsSelfAdjoint.log⟩, Subtype.ext ?_⟩
     change CFC.log (Φ (exp (CFC.log x))) = (b : B)
-    rw [CFC.exp_log x hx_sp, hx_eq, CFC.log_exp _ b.2]
+    rw [CFC.exp_log x hx_sp, hx_eq, CFC.log_exp _ b.property]
   have hL_zero : Lfun 0 = 0 := Subtype.ext <| by
     change CFC.log (Φ (exp (0 : A))) = 0
     rw [exp_zero, h1, CFC.log_one]
@@ -968,7 +973,7 @@ theorem existsUnique_hatoriMolnar_of_surjOn_thompsonIsometry {Φ : A → B}
   obtain ⟨s, Jeq, hs_eq, hs_sq, _, hs_center, _, hJ_iso, hL_fac⟩ :=
     exists_centralSymmetry_jordanIso_of_linearIsometryEquiv L
   set p : B := (2⁻¹ : ℝ) • ((1 : B) + (s : B))
-  have hp_sa : IsSelfAdjoint p := (IsSelfAdjoint.all _).smul ((IsSelfAdjoint.one B).add s.2)
+  have hp_sa : IsSelfAdjoint p := (IsSelfAdjoint.all _).smul ((IsSelfAdjoint.one B).add s.property)
   have hp_center : p ∈ Subring.center B := by
     rw [Subring.mem_center_iff]
     intro x
@@ -1022,7 +1027,7 @@ theorem existsUnique_hatoriMolnar_of_surjOn_thompsonIsometry {Φ : A → B}
   set s' : B := 2 • p' - 1
   have hΦ₀_eq' : ∀ h : selfAdjoint A, Φ₀ (exp (h : A)) = exp (s' * (J' h : B)) := by
     intro h
-    have hx_sp : IsStrictlyPositive (exp (h : A)) := isStrictlyPositive_exp h.2
+    have hx_sp : IsStrictlyPositive (exp (h : A)) := isStrictlyPositive_exp h.property
     have hΦ_eq_h := hrep' (exp (h : A)) hx_sp
     have hm1 : (CFC.sqrt c)⁻¹ʳ * CFC.sqrt c = 1 := Ring.inverse_mul_cancel _ hsqrt_unit
     have hm2 : CFC.sqrt c * (CFC.sqrt c)⁻¹ʳ = 1 := Ring.mul_inverse_cancel _ hsqrt_unit
@@ -1048,7 +1053,7 @@ theorem existsUnique_hatoriMolnar_of_surjOn_thompsonIsometry {Φ : A → B}
   have hL_eq' : ∀ h : selfAdjoint A, (L h : B) = s' * (J' h : B) := by
     intro h
     have hsa : IsSelfAdjoint (s' * (J' h : B)) := by
-      rw [IsSelfAdjoint, star_mul, (J' h).2.star_eq, hs'_sa.star_eq, hs'_comm]
+      rw [IsSelfAdjoint, star_mul, (J' h).property.star_eq, hs'_sa.star_eq, hs'_comm]
     rw [val_logMapExpLinearIsometryEquiv_apply, hΦ₀_eq' h, CFC.log_exp _ hsa]
   have hs'_eq_s : s' = (s : B) := by
     have h1 := hL_eq' 1

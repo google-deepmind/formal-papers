@@ -46,6 +46,11 @@ together with their certified initial terms and separation at index $14$.
   `Nat.mianChowlaSeq_ne_zhangSeq`: certified initial values $[1, 2, 4, 8, 13, 21, 31, 45, 66, 81,
   97, 123, 148, 182, 204]$ of `Nat.mianChowlaSeq`, active override certification `zhangSeq 14 =
   229`, and sequence separation `Nat.mianChowlaSeq ≠ Nat.zhangSeq`.
+
+## References
+
+* Raffaele Salvia, *A New Lower Bound for the Distinct Distance Constant*, arXiv:1412.7157
+  (2014) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

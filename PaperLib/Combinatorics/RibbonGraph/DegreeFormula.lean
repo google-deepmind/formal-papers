@@ -6,17 +6,14 @@ public import TauCeti.Combinatorics.RibbonGraph.Examples
 /-!
 # Face Valencies, Combinatorial Riemann–Hurwitz Formula, Planarity, and Plane Trees
 
-This module extends `TauCeti.BipartiteRibbonGraph` with computable face decidability, explicit face
-incidence and face valency APIs, minimal-period formulas for vertex and face degrees, valency
-excesses, the combinatorial Riemann–Hurwitz identity, planar bipartite ribbon graphs, and Shabat's
+This module extends `TauCeti.BipartiteRibbonGraph` with explicit face incidence, minimal-period
+formulas for vertex and face degrees, branch-point exchange degree identities, valency excesses,
+the combinatorial Riemann–Hurwitz identity, planar bipartite ribbon graphs, and Shabat's
 characterization of plane bipartite trees:
 
-1. **Computable face decidability, incidence, and valencies**: `instDecidableEqFace` equips
-   `Γ.Face` with computable equality by cycle iteration of `Γ.facePerm`; `faceOf` sends each edge
-   to its incident face; `faceDegree` counts edges incident to a face, sums over `Γ.Face` to
-   `Fintype.card Γ.E`, equals `Function.minimalPeriod Γ.facePerm e` at `Γ.faceOf e` alongside the
-   analogous minimal-period formulas for `blackDegree` and `whiteDegree`, and transforms naturally
-   under `Iso`, `swap01` (via the explicit equivalence `swap01FaceEquiv`), and `swap1Inf`.
+1. **Face incidence and minimal-period formulas**: `faceOf` sends each edge to its incident face;
+   vertex and face degrees equal `Function.minimalPeriod` of `rotB`, `rotW`, and `facePerm`
+   respectively, and transform naturally under `swap01` (via `swap01FaceEquiv`) and `swap1Inf`.
 2. **Valency excesses and combinatorial Riemann–Hurwitz**: `blackExcess`, `whiteExcess`,
    `faceExcess`, and `totalExcess` sum `deg - 1` over black vertices, white vertices, and faces,
    expressing `2 * |E| - χ(Γ) = totalExcess`, parity `Even Γ.totalExcess`, and for connected
@@ -30,10 +27,8 @@ characterization of plane bipartite trees:
 
 ## Main declarations
 
-* `TauCeti.BipartiteRibbonGraph.instDecidableEqFace`: computable `DecidableEq Γ.Face`.
-* `TauCeti.BipartiteRibbonGraph.faceOf`, `TauCeti.BipartiteRibbonGraph.faceDegree`,
-  `TauCeti.BipartiteRibbonGraph.sum_faceDegree`: face incidence map, face valency, and degree-sum
-  identity `∑ f, Γ.faceDegree f = Fintype.card Γ.E`.
+* `TauCeti.BipartiteRibbonGraph.faceOf`: face incidence map sending each edge to its `facePerm`
+  orbit.
 * `TauCeti.BipartiteRibbonGraph.blackDegree_blackEnd_eq_minimalPeriod`,
   `TauCeti.BipartiteRibbonGraph.whiteDegree_whiteEnd_eq_minimalPeriod`,
   `TauCeti.BipartiteRibbonGraph.faceDegree_faceOf_eq_minimalPeriod`: vertex and face degrees as
@@ -67,12 +62,7 @@ universe u
 
 namespace BipartiteRibbonGraph
 
-/-! ### Computable face decidability, face incidence, and face degree -/
-
-/-- Decidable equality on the faces of a finite bipartite ribbon graph, computed by deciding
-whether two edges lie in the same cycle of `facePerm`. -/
-instance instDecidableEqFace (Γ : BipartiteRibbonGraph.{u}) : DecidableEq Γ.Face :=
-  @Quotient.decidableEq _ _ (inferInstanceAs (DecidableRel (Equiv.Perm.SameCycle Γ.facePerm)))
+/-! ### Face incidence and minimal-period degree formulas -/
 
 section FaceDegree
 
@@ -101,19 +91,6 @@ theorem faceOf_eq_faceOf_iff {e e' : Γ.E} :
 theorem faceOf_surjective : Function.Surjective Γ.faceOf :=
   Quotient.mk_surjective
 
-/-- The degree (valency) of a face is the number of edges in its `facePerm`-orbit. -/
-def faceDegree (f : Γ.Face) : ℕ :=
-  Fintype.card {e : Γ.E // Γ.faceOf e = f}
-
-/-- Defining equation for `faceDegree` as the cardinality of its edge fiber. -/
-theorem faceDegree_def (f : Γ.Face) :
-    Γ.faceDegree f = Fintype.card {e : Γ.E // Γ.faceOf e = f} := (rfl)
-
-/-- Every face has positive degree. -/
-theorem faceDegree_pos (f : Γ.Face) : 0 < Γ.faceDegree f := by
-  obtain ⟨e, he⟩ := Γ.faceOf_surjective f
-  exact Fintype.card_pos_iff.mpr ⟨⟨e, he⟩⟩
-
 /-- Every black vertex has degree at least one. -/
 theorem one_le_blackDegree (b : Γ.B) : 1 ≤ Γ.blackDegree b :=
   Nat.one_le_of_lt (Γ.blackDegree_pos b)
@@ -125,12 +102,6 @@ theorem one_le_whiteDegree (w : Γ.W) : 1 ≤ Γ.whiteDegree w :=
 /-- Every face has degree at least one. -/
 theorem one_le_faceDegree (f : Γ.Face) : 1 ≤ Γ.faceDegree f :=
   Nat.one_le_of_lt (Γ.faceDegree_pos f)
-
-/-- The sum of the face degrees equals the number of edges. -/
-theorem sum_faceDegree : ∑ f : Γ.Face, Γ.faceDegree f = Fintype.card Γ.E := by
-  simp only [faceDegree_def]
-  rw [← Fintype.card_sigma]
-  exact Fintype.card_congr (Equiv.sigmaFiberEquiv Γ.faceOf)
 
 private theorem card_fiber_eq_minimalPeriod {α ι : Type*} [Fintype α] [DecidableEq ι]
     (p : α → ι) (σ : Equiv.Perm α) (x : α) (hp : ∀ y, p y = p x ↔ σ.SameCycle y x) :
@@ -168,15 +139,6 @@ variable {Γ Δ : BipartiteRibbonGraph.{u}}
 theorem faceEquiv_faceOf (φ : Γ.Iso Δ) (e : Γ.E) :
     φ.faceEquiv (Γ.faceOf e) = Δ.faceOf (φ.edge e) := by
   rw [faceOf_def, faceOf_def, ← Quotient.mk''_eq_mk, ← Quotient.mk''_eq_mk, φ.faceEquiv_mk]
-
-/-- An isomorphism of bipartite ribbon graphs preserves the degree of every face. -/
-@[simp]
-theorem faceDegree_eq (φ : Γ.Iso Δ) (f : Γ.Face) :
-    Δ.faceDegree (φ.faceEquiv f) = Γ.faceDegree f := by
-  rw [faceDegree_def, faceDegree_def]
-  symm
-  exact Fintype.card_congr <| φ.edge.subtypeEquiv fun e ↦ by
-    rw [← φ.faceEquiv_faceOf, φ.faceEquiv.injective.eq_iff]
 
 end Iso
 

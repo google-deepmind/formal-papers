@@ -37,6 +37,11 @@ eventually periodic functions taking values in a complete metric space `X`.
 * **Examples**: `isCompact_closure_range_shift_cos`,
   `isCompact_closure_range_shiftNonneg_cos_add_inv`, `isCompact_range_shift_cos`,
   `isCompact_range_shiftNonneg_eventuallyPeriodic`.
+
+## References
+
+* Philippe Cieutat, *On Bochner's Almost-periodicity criterion*, arXiv:2301.00263 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,7 +65,7 @@ private lemma exists_finite_subset_ball_cover {G : Type*} [PseudoMetricSpace G]
   obtain ⟨T, hT_fin, hT_cov⟩ := Metric.totallyBounded_iff.1 hs (ε / 2) (half_pos hε)
   let T' : Set G := {z ∈ T | (s ∩ Metric.ball z (ε / 2)).Nonempty}
   have hT'_fin : T'.Finite := hT_fin.subset (fun _ hz ↦ hz.1)
-  choose pick hpick using fun z : T' ↦ z.2.2
+  choose pick hpick using fun z : T' ↦ z.property.2
   have hT'_coe : Finite T' := hT'_fin.to_subtype
   refine ⟨Set.range pick, fun _ ⟨z, hz⟩ ↦ hz ▸ (hpick z).1, Set.finite_range _, fun x hx ↦ ?_⟩
   obtain ⟨z, hzT, hxz⟩ := Set.mem_iUnion₂.1 (hT_cov hx)
@@ -97,7 +102,7 @@ theorem isCompact_closure_range_of_dist_le {E G₁ G₂ : Type*}
   · have hv_tb : TotallyBounded (Set.range v) := hv.totallyBounded.subset subset_closure
     obtain ⟨centers, hsub, hfin, hcov⟩ :=
       exists_finite_subset_ball_cover hv_tb (ε / M) (div_pos hε hMpos)
-    choose pick hpick_eq using fun y : centers ↦ hsub y.2
+    choose pick hpick_eq using fun y : centers ↦ hsub y.property
     have hfin_coe : Finite centers := hfin.to_subtype
     refine ⟨Set.range (fun y : centers ↦ u (pick y)), Set.finite_range _, ?_⟩
     rintro _ ⟨x, rfl⟩
@@ -145,7 +150,7 @@ theorem isCompact_closure_image_of_dist_le {E G₁ G₂ : Type*}
     IsCompact (closure (u '' s)) := by
   rw [Set.image_eq_range] at hv ⊢
   exact isCompact_closure_range_of_dist_le M
-    (fun x₁ x₂ ↦ hdist x₁.1 x₁.2 x₂.1 x₂.2) hv
+    (fun x₁ x₂ ↦ hdist x₁.val x₁.property x₂.val x₂.property) hv
 
 /-- Image variant of `isCompact_range_of_dist_le` on a subset `s : Set E`. -/
 theorem isCompact_image_of_dist_le {E G₁ G₂ : Type*}
@@ -155,7 +160,7 @@ theorem isCompact_image_of_dist_le {E G₁ G₂ : Type*}
     (hv : IsCompact (v '' s)) :
     IsCompact (u '' s) := by
   rw [Set.image_eq_range] at hv ⊢
-  exact isCompact_range_of_dist_le M (fun x₁ x₂ ↦ hdist x₁.1 x₁.2 x₂.1 x₂.2) hv
+  exact isCompact_range_of_dist_le M (fun x₁ x₂ ↦ hdist x₁.val x₁.property x₂.val x₂.property) hv
 
 end LipschitzCompactness
 
@@ -211,7 +216,7 @@ theorem bochner_almostPeriodic_iff {X : Type*} [MetricSpace X] [CompleteSpace X]
         exact hs
     obtain ⟨F, hFA, hF_fin, hF_cov⟩ := exists_finite_subset_ball_cover
       (hA_comp.totallyBounded.subset subset_closure) η hη
-    choose τ_of hτ_of using fun f : F ↦ hFA f.2
+    choose τ_of hτ_of using fun f : F ↦ hFA f.property
     have hF_type : Finite F := hF_fin.to_subtype
     refine ⟨Set.range (fun f : F ↦ BoundedContinuousFunction.shift (τ_of f) u),
       Set.finite_range _, ?_⟩
@@ -255,7 +260,7 @@ theorem bochner_almostPeriodic_iff {X : Type*} [MetricSpace X] [CompleteSpace X]
     have hF_ne : F.Nonempty := by
       obtain ⟨g, hg, _⟩ := Set.mem_iUnion₂.1 (hF_cov (Set.mem_range_self 0))
       exact ⟨g, hg⟩
-    choose τ_of hτ_of using fun g : F ↦ hF_sub g.2
+    choose τ_of hτ_of using fun g : F ↦ hF_sub g.property
     have hF_fintype : Fintype F := hF_fin.fintype
     have hF_coe_ne : Nonempty F := hF_ne.to_subtype
     let M : ℝ := Finset.univ.sup' Finset.univ_nonempty (fun g : F ↦ |τ_of g|)
@@ -338,7 +343,7 @@ private lemma uniformEquicontinuousOn_Iic_of_isCompact_closure {X : Type*}
     (hB_comp.totallyBounded.subset subset_closure) (ε / 3) (by positivity)
   have hF_fintype : Fintype F := hF_fin.fintype
   choose δ_fn hδ_pos hδ_uc using fun f : F ↦ Metric.uniformContinuous_iff.1
-    (CompactSpace.uniformContinuous_of_continuous f.1.continuous) (ε / 3) (by positivity)
+    (CompactSpace.uniformContinuous_of_continuous f.val.continuous) (ε / 3) (by positivity)
   let fin_δ : Finset ℝ := insert 1 (Finset.univ.image δ_fn)
   let δ : ℝ := fin_δ.min' (Finset.insert_nonempty _ _)
   have hδ_gt : 0 < δ := by
@@ -354,15 +359,16 @@ private lemma uniformEquicontinuousOn_Iic_of_isCompact_closure {X : Type*}
   let x₂ : I := ⟨s₂, bot_le, hs₂⟩
   have hx_dist : dist x₁ x₂ < δ_fn f_sub := hs_dist.trans_le (Finset.min'_le fin_δ _
     (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ (Finset.mem_univ _))))
-  have h1 : dist (g s₁) (f_sub.1 x₁) < ε / 3 :=
+  have h1 : dist (g s₁) (f_sub.val x₁) < ε / 3 :=
     (BoundedContinuousFunction.dist_coe_le_dist x₁).trans_lt (Metric.mem_ball.1 hf_ball)
-  have h2 : dist (f_sub.1 x₁) (f_sub.1 x₂) < ε / 3 := hδ_uc f_sub hx_dist
-  have h3 : dist (f_sub.1 x₂) (g s₂) < ε / 3 := by
+  have h2 : dist (f_sub.val x₁) (f_sub.val x₂) < ε / 3 := hδ_uc f_sub hx_dist
+  have h3 : dist (f_sub.val x₂) (g s₂) < ε / 3 := by
     rw [dist_comm]
     exact (BoundedContinuousFunction.dist_coe_le_dist x₂).trans_lt (Metric.mem_ball.1 hf_ball)
   calc
     dist (g s₁) (g s₂)
-        ≤ dist (g s₁) (f_sub.1 x₁) + (dist (f_sub.1 x₁) (f_sub.1 x₂) + dist (f_sub.1 x₂) (g s₂)) :=
+        ≤ dist (g s₁) (f_sub.val x₁) + (dist (f_sub.val x₁) (f_sub.val x₂) +
+            dist (f_sub.val x₂) (g s₂)) :=
           (dist_triangle _ _ _).trans (add_le_add le_rfl (dist_triangle _ _ _))
     _ < ε / 3 + (ε / 3 + ε / 3) := add_lt_add h1 (add_lt_add h2 h3)
     _ = ε := by ring
@@ -419,11 +425,11 @@ private lemma totallyBounded_restrictNonneg_range_of_relDense {X : Type*}
     (isCompact_Icc (a := (0 : ℝ)) (b := ℓ)).totallyBounded δ hδ
   obtain ⟨S_D, hS_D_sub, hS_D_fin, hS_D_cov⟩ := exists_finite_subset_ball_cover
     (hcomp.totallyBounded.subset subset_closure) (ε / 3) (by positivity)
-  choose τ_of hτ_of_mem hτ_of_eq using fun g : S_D ↦ hS_D_sub g.2
+  choose τ_of hτ_of_mem hτ_of_eq using fun g : S_D ↦ hS_D_sub g.property
   have hfin_SD : Finite S_D := hS_D_fin.to_subtype
   have hfin_Sσ : Finite S_σ := hS_σ_fin.to_subtype
   refine ⟨Set.range (fun p : S_D × S_σ ↦
-      (BoundedContinuousFunction.shift (τ_of p.1 + p.2.1) u).restrictNonneg),
+      (BoundedContinuousFunction.shift (τ_of p.1 + p.2.val) u).restrictNonneg),
     Set.finite_range _, ?_⟩
   rintro _ ⟨t, rfl⟩
   obtain ⟨τ, hτD, hτ_ge, hτ_le⟩ := hrel (t - ℓ)
@@ -433,7 +439,7 @@ private lemma totallyBounded_restrictNonneg_range_of_relDense {X : Type*}
   let p : S_D × S_σ := (⟨g₀, hg₀_mem⟩, ⟨σ₀, hσ₀_mem⟩)
   let σ₀_nn : ℝ≥0 := ⟨σ₀, (hS_σ_sub hσ₀_mem).1⟩
   rw [Set.mem_iUnion₂]
-  refine ⟨(BoundedContinuousFunction.shift (τ_of p.1 + p.2.1) u).restrictNonneg,
+  refine ⟨(BoundedContinuousFunction.shift (τ_of p.1 + p.2.val) u).restrictNonneg,
     Set.mem_range_self p, Metric.mem_ball.2 (lt_of_le_of_lt
       ((BoundedContinuousFunction.dist_le (by positivity)).2 fun x ↦ ?_)
       (by linarith : 2 * (ε / 3) < ε))⟩
@@ -460,7 +466,7 @@ private lemma totallyBounded_restrictNonneg_range_of_relDense {X : Type*}
     exact (Metric.mem_ball.1 hg₀_ball).le
   calc
     dist ((BoundedContinuousFunction.shift t u).restrictNonneg x)
-        ((BoundedContinuousFunction.shift (τ_of p.1 + p.2.1) u).restrictNonneg x)
+        ((BoundedContinuousFunction.shift (τ_of p.1 + p.2.val) u).restrictNonneg x)
         = dist (u ((x : ℝ) + t)) (u ((x : ℝ) + (τ_of p.1 + σ₀))) := rfl
     _ ≤ dist (u ((x : ℝ) + t)) (u ((x : ℝ) + (τ + σ₀))) +
           dist (u ((x : ℝ) + (τ + σ₀))) (u ((x : ℝ) + (τ_of p.1 + σ₀))) :=
@@ -508,7 +514,7 @@ theorem haraux_periodic_iff {X : Type*} [MetricSpace X] [CompleteSpace X] (u : �
     fun n ↦ (isCompact_Icc.image (hΦ_cont.subtype_mk _)).isClosed
   have hF_union : (⋃ n : ℕ, F n) = Set.univ := by
     refine Set.eq_univ_iff_forall.2 fun y ↦ ?_
-    obtain ⟨τ, hτ⟩ := y.2
+    obtain ⟨τ, hτ⟩ := y.property
     obtain ⟨n, hn⟩ := exists_nat_ge |τ|
     exact Set.mem_iUnion.2 ⟨n, τ, abs_le.1 hn, Subtype.ext hτ⟩
   have h_not_nd : ¬ ∀ n : ℕ, IsNowhereDense (F n) := by
@@ -521,7 +527,7 @@ theorem haraux_periodic_iff {X : Type*} [MetricSpace X] [CompleteSpace X] (u : �
   obtain ⟨N, hN_not_nd⟩ := h_not_nd
   have hN_int_ne : (interior (F N)).Nonempty := by
     rw [IsNowhereDense, (hF_closed N).closure_eq] at hN_not_nd
-    exact Set.nonempty_iff_ne_empty.2 hN_not_nd
+    exact Set.ne_empty_iff_nonempty.1 hN_not_nd
   obtain ⟨y₀, hy₀_int⟩ := hN_int_ne
   obtain ⟨τ₀, hτ₀_mem, rfl⟩ := interior_subset hy₀_int
   obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 isOpen_interior (Φ_K τ₀) hy₀_int
@@ -558,7 +564,7 @@ private lemma image_Ici_zero_eq_range_coe {α : Type*} (f : ℝ → α) :
     f '' Set.Ici 0 = Set.range (fun τ : ℝ≥0 ↦ f (τ : ℝ)) := by
   ext y
   simp only [Set.mem_image, Set.mem_Ici, Set.mem_range]
-  exact ⟨fun ⟨τ, hτ, h⟩ ↦ ⟨⟨τ, hτ⟩, h⟩, fun ⟨τ, h⟩ ↦ ⟨τ, τ.2, h⟩⟩
+  exact ⟨fun ⟨τ, hτ, h⟩ ↦ ⟨⟨τ, hτ⟩, h⟩, fun ⟨τ, h⟩ ↦ ⟨τ, τ.val_nonneg, h⟩⟩
 
 /-- **Half-line and restriction Bochner criteria**: for `u : ℝ →ᵇ X` taking values in a complete
 metric space `X`, Bohr almost periodicity is equivalent to relative compactness of the forward
@@ -604,8 +610,8 @@ theorem bochner_almostPeriodic_tfae {X : Type*} [MetricSpace X] [CompleteSpace X
       exact BoundedContinuousFunction.dist_coe_le_dist 0
     let φ : ℝ≥0 → H →ᵇ X := fun τ ↦
       BoundedContinuousFunction.mkOfCompact
-        ⟨fun h : H ↦ h.1 τ, (BoundedContinuousFunction.lipschitz_eval_const τ).continuous.comp
-          continuous_subtype_val⟩
+        ⟨fun h : H ↦ h.val τ, (BoundedContinuousFunction.lipschitz_eval_const τ).continuous.comp
+          continuous_subtypeVal⟩
     have hφ_comp : IsCompact (closure (Set.range φ)) := by
       refine BoundedContinuousFunction.arzela_ascoli (closure (Set.range (u : ℝ → X))) hK_u
         (Set.range φ) ?_ ?_
@@ -613,7 +619,7 @@ theorem bochner_almostPeriodic_tfae {X : Type*} [MetricSpace X] [CompleteSpace X
         obtain ⟨τ, hτ⟩ := hf
         rw [← hτ, Metric.mem_closure_iff]
         intro ε hε
-        obtain ⟨g, ⟨t, rfl⟩, hg_dist⟩ := Metric.mem_closure_iff.1 h.2 ε hε
+        obtain ⟨g, ⟨t, rfl⟩, hg_dist⟩ := Metric.mem_closure_iff.1 h.property ε hε
         refine ⟨u (t + (τ : ℝ)), Set.mem_range_self _, ?_⟩
         simpa [φ, add_comm] using (BoundedContinuousFunction.dist_coe_le_dist τ).trans_lt hg_dist
       · refine Metric.equicontinuous_of_continuity_modulus (fun r : ℝ ↦ r) tendsto_id
@@ -875,18 +881,18 @@ theorem ruessSummers_asymptoticallyAlmostPeriodic_iff
         ((dist_triangle (u t) (w_seq (ψ k) t) (w₀ t)).trans_lt
           (add_lt_add (h1.trans h1') h2)).trans_eq (add_halves ε)
       simpa [Real.dist_eq] using htri
-    have hstep_exists : ∀ w : Ω, ∃ w' : Ω, T 1 w'.1 = w.1 := by
+    have hstep_exists : ∀ w : Ω, ∃ w' : Ω, T 1 w'.val = w.val := by
       intro w
-      have hmem : w.1 ∈ T 1 '' Ω := by
+      have hmem : w.val ∈ T 1 '' Ω := by
         rw [hΩ_surj 1]
-        exact w.2
+        exact w.property
       obtain ⟨w', hw'Ω, hw'eq⟩ := hmem
       exact ⟨⟨w', hw'Ω⟩, hw'eq⟩
     choose pred hpred using hstep_exists
     let g : ℕ → Ω := Nat.rec ⟨w₀, hw₀_Ω⟩ (fun _ cur ↦ pred cur)
-    have hg_step : ∀ n : ℕ, T 1 (g (n + 1)).1 = (g n).1 := fun n ↦ hpred (g n)
-    have hg_add : ∀ n k : ℕ, T (k : ℝ≥0) (g (n + k)).1 = (g n).1 :=
-      fun n k ↦ shiftNonneg_nat_add (fun m ↦ (g m).1) hg_step n k
+    have hg_step : ∀ n : ℕ, T 1 (g (n + 1)).val = (g n).val := fun n ↦ hpred (g n)
+    have hg_add : ∀ n k : ℕ, T (k : ℝ≥0) (g (n + k)).val = (g n).val :=
+      fun n k ↦ shiftNonneg_nat_add (fun m ↦ (g m).val) hg_step n k
     let idx : ℝ → ℕ := fun t ↦ (-⌊t⌋).toNat
     have hidx_nonneg : ∀ t : ℝ, 0 ≤ t + ((idx t : ℕ) : ℝ) := by
       intro t
@@ -894,9 +900,9 @@ theorem ruessSummers_asymptoticallyAlmostPeriodic_iff
       have hto_real : -(⌊t⌋ : ℝ) ≤ ((idx t : ℕ) : ℝ) := by
         exact_mod_cast Int.self_le_toNat (-⌊t⌋)
       linarith
-    let v : ℝ → X := fun t ↦ (g (idx t)).1 (NNReal.mk (t + ((idx t : ℕ) : ℝ)) (hidx_nonneg t))
+    let v : ℝ → X := fun t ↦ (g (idx t)).val (NNReal.mk (t + ((idx t : ℕ) : ℝ)) (hidx_nonneg t))
     have hv_cohere : ∀ (t : ℝ) (n : ℕ) (htn : 0 ≤ t + (n : ℝ)),
-        v t = (g n).1 (NNReal.mk (t + (n : ℝ)) htn) := by
+        v t = (g n).val (NNReal.mk (t + (n : ℝ)) htn) := by
       intro t n htn
       let m : ℕ := max (idx t) n
       let k₁ : ℕ := m - idx t
@@ -906,20 +912,20 @@ theorem ruessSummers_asymptoticallyAlmostPeriodic_iff
       have hm_nonneg : 0 ≤ t + ((m : ℕ) : ℝ) := by
         have : ((idx t : ℕ) : ℝ) ≤ ((m : ℕ) : ℝ) := Nat.cast_le.2 (le_max_left _ _)
         linarith [hidx_nonneg t]
-      have heq₁ : (g (idx t)).1 (NNReal.mk (t + ((idx t : ℕ) : ℝ)) (hidx_nonneg t)) =
-          (g m).1 (NNReal.mk (t + ((m : ℕ) : ℝ)) hm_nonneg) := by
-        have hsh : BoundedContinuousFunction.shiftNonneg (k₁ : ℝ≥0) (g (idx t + k₁)).1
+      have heq₁ : (g (idx t)).val (NNReal.mk (t + ((idx t : ℕ) : ℝ)) (hidx_nonneg t)) =
+          (g m).val (NNReal.mk (t + ((m : ℕ) : ℝ)) hm_nonneg) := by
+        have hsh : BoundedContinuousFunction.shiftNonneg (k₁ : ℝ≥0) (g (idx t + k₁)).val
             (NNReal.mk (t + ((idx t : ℕ) : ℝ)) (hidx_nonneg t)) =
-            (g (idx t)).1 (NNReal.mk (t + ((idx t : ℕ) : ℝ)) (hidx_nonneg t)) :=
+            (g (idx t)).val (NNReal.mk (t + ((idx t : ℕ) : ℝ)) (hidx_nonneg t)) :=
           DFunLike.congr_fun (hg_add (idx t) k₁)
             (NNReal.mk (t + ((idx t : ℕ) : ℝ)) (hidx_nonneg t))
         rw [← hsh, BoundedContinuousFunction.shiftNonneg_apply,
           show g (idx t + k₁) = g m by rw [hm₁]]
         congr 1; ext; push_cast [← hm₁]; ring
-      have heq₂ : (g n).1 (NNReal.mk (t + (n : ℝ)) htn) =
-          (g m).1 (NNReal.mk (t + ((m : ℕ) : ℝ)) hm_nonneg) := by
-        have hsh : BoundedContinuousFunction.shiftNonneg (k₂ : ℝ≥0) (g (n + k₂)).1
-            (NNReal.mk (t + (n : ℝ)) htn) = (g n).1 (NNReal.mk (t + (n : ℝ)) htn) :=
+      have heq₂ : (g n).val (NNReal.mk (t + (n : ℝ)) htn) =
+          (g m).val (NNReal.mk (t + ((m : ℕ) : ℝ)) hm_nonneg) := by
+        have hsh : BoundedContinuousFunction.shiftNonneg (k₂ : ℝ≥0) (g (n + k₂)).val
+            (NNReal.mk (t + (n : ℝ)) htn) = (g n).val (NNReal.mk (t + (n : ℝ)) htn) :=
           DFunLike.congr_fun (hg_add n k₂) (NNReal.mk (t + (n : ℝ)) htn)
         rw [← hsh, BoundedContinuousFunction.shiftNonneg_apply, show g (n + k₂) = g m by rw [hm₂]]
         congr 1; ext; push_cast [← hm₂]; ring
@@ -932,8 +938,8 @@ theorem ruessSummers_asymptoticallyAlmostPeriodic_iff
         exact_mod_cast Int.self_le_toNat (2 - ⌊t₀⌋)
       have ht₀_gt : 1 - ((n : ℕ) : ℝ) < t₀ := by linarith [Int.floor_le t₀, hn_cast]
       have hcont_at : ContinuousAt
-          (fun t : ℝ ↦ (g n).1 (Real.toNNReal (t + ((n : ℕ) : ℝ)))) t₀ :=
-        ((g n).1.continuous.comp
+          (fun t : ℝ ↦ (g n).val (Real.toNNReal (t + ((n : ℕ) : ℝ)))) t₀ :=
+        ((g n).val.continuous.comp
           (continuous_real_toNNReal.comp (continuous_id.add continuous_const))).continuousAt
       refine hcont_at.congr_of_eventuallyEq ?_
       filter_upwards [Ioi_mem_nhds ht₀_gt] with t ht
@@ -953,19 +959,19 @@ theorem ruessSummers_asymptoticallyAlmostPeriodic_iff
         linarith [hidx_nonneg t₂]
       rw [hv_cohere t₁ n hn₁, hv_cohere t₂ n hn₂]
       obtain ⟨_, ⟨τ, _, rfl⟩, hdist_τ⟩ :=
-        Metric.mem_closure_iff.1 (Set.mem_iInter.1 (g n).2 0) 1 zero_lt_one
+        Metric.mem_closure_iff.1 (Set.mem_iInter.1 (g n).property 0) 1 zero_lt_one
       let s₁ : ℝ≥0 := NNReal.mk (t₁ + ((n : ℕ) : ℝ)) hn₁
       let s₂ : ℝ≥0 := NNReal.mk (t₂ + ((n : ℕ) : ℝ)) hn₂
-      have d1 : dist ((g n).1 s₁) (T τ u s₁) ≤ 1 :=
+      have d1 : dist ((g n).val s₁) (T τ u s₁) ≤ 1 :=
         (BoundedContinuousFunction.dist_coe_le_dist s₁).trans hdist_τ.le
       have d2 : dist (T τ u s₁) (T τ u s₂) ≤ Cu := hCu (s₁ + τ) (s₂ + τ)
-      have d3 : dist (T τ u s₂) ((g n).1 s₂) ≤ 1 := by
+      have d3 : dist (T τ u s₂) ((g n).val s₂) ≤ 1 := by
         rw [dist_comm]
         exact (BoundedContinuousFunction.dist_coe_le_dist s₂).trans hdist_τ.le
       calc
-        dist ((g n).1 s₁) ((g n).1 s₂)
-            ≤ dist ((g n).1 s₁) (T τ u s₁) +
-                (dist (T τ u s₁) (T τ u s₂) + dist (T τ u s₂) ((g n).1 s₂)) :=
+        dist ((g n).val s₁) ((g n).val s₂)
+            ≤ dist ((g n).val s₁) (T τ u s₁) +
+                (dist (T τ u s₁) (T τ u s₂) + dist (T τ u s₂) ((g n).val s₂)) :=
               (dist_triangle _ _ _).trans (add_le_add le_rfl (dist_triangle _ _ _))
         _ ≤ 1 + (Cu + 1) := add_le_add d1 (add_le_add d2 d3)
         _ = Cu + 2 := by ring
@@ -976,7 +982,7 @@ theorem ruessSummers_asymptoticallyAlmostPeriodic_iff
       rintro _ ⟨σ, rfl⟩
       let n : ℕ := idx σ
       let s : ℝ≥0 := NNReal.mk (σ + ((n : ℕ) : ℝ)) (hidx_nonneg σ)
-      have heq_shift : (BoundedContinuousFunction.shift σ vb).restrictNonneg = T s (g n).1 := by
+      have heq_shift : (BoundedContinuousFunction.shift σ vb).restrictNonneg = T s (g n).val := by
         ext t
         have hpos : 0 ≤ ((t : ℝ) + σ) + ((n : ℕ) : ℝ) := by
           linarith [t.coe_nonneg, hidx_nonneg σ]
@@ -985,7 +991,7 @@ theorem ruessSummers_asymptoticallyAlmostPeriodic_iff
           BoundedContinuousFunction.shiftNonneg_apply]
         rw [hv_cohere ((t : ℝ) + σ) n hpos]
         congr 1; ext; change (t : ℝ) + σ + (n : ℝ) = (t : ℝ) + (σ + (n : ℝ)); ring
-      have hmem : T s (g n).1 ∈ T s '' Ω := Set.mem_image_of_mem _ (g n).2
+      have hmem : T s (g n).val ∈ T s '' Ω := Set.mem_image_of_mem _ (g n).property
       rw [hΩ_surj s] at hmem
       change (BoundedContinuousFunction.shift σ vb).restrictNonneg ∈ Ω
       rwa [heq_shift]
@@ -993,7 +999,7 @@ theorem ruessSummers_asymptoticallyAlmostPeriodic_iff
     refine hw₀_lim.congr' (Filter.Eventually.of_forall fun t ↦ ?_)
     have hv_t : v (t : ℝ) = w₀ t := by
       rw [hv_cohere (t : ℝ) 0 (by simp)]
-      have h0 : (g 0).1 = w₀ := rfl
+      have h0 : (g 0).val = w₀ := rfl
       rw [h0]; congr 1; ext; simp
     dsimp only; rw [hv_t]
 
@@ -1128,11 +1134,11 @@ theorem haraux_asymptoticallyAlmostPeriodic_iff
       (isCompact_Icc (a := (0 : ℝ≥0)) (b := ℓ)).totallyBounded δ hδ
     obtain ⟨S_D, hS_D_sub, hS_D_fin, hS_D_cov⟩ := exists_finite_subset_ball_cover
       (hcomp.totallyBounded.subset subset_closure) (ε / 3) (by positivity)
-    choose τ_of hτ_of_mem hτ_of_eq using fun g : S_D ↦ hS_D_sub g.2
+    choose τ_of hτ_of_mem hτ_of_eq using fun g : S_D ↦ hS_D_sub g.property
     have hfin_SD : Finite S_D := hS_D_fin.to_subtype
     have hfin_Sσ : Finite S_σ := hS_σ_fin.to_subtype
     let F₂ : Set (ℝ≥0 →ᵇ X) :=
-      Set.range (fun p : S_D × S_σ ↦ BoundedContinuousFunction.shiftNonneg (τ_of p.1 + p.2.1) u)
+      Set.range (fun p : S_D × S_σ ↦ BoundedContinuousFunction.shiftNonneg (τ_of p.1 + p.2.val) u)
     refine ⟨F₁ ∪ F₂, hF₁_fin.union (Set.finite_range _), ?_⟩
     rintro _ ⟨t, rfl⟩
     rcases le_total t ℓ with htℓ | hℓt
@@ -1147,7 +1153,7 @@ theorem haraux_asymptoticallyAlmostPeriodic_iff
       obtain ⟨σ₀, hσ₀_mem, hσ₀_ball⟩ := Set.mem_iUnion₂.1 (hS_σ_cov hσ_mem)
       obtain ⟨g₀, hg₀_mem, hg₀_ball⟩ := Set.mem_iUnion₂.1 (hS_D_cov ⟨τ, hτD, rfl⟩)
       let p : S_D × S_σ := (⟨g₀, hg₀_mem⟩, ⟨σ₀, hσ₀_mem⟩)
-      refine Set.mem_iUnion₂.2 ⟨BoundedContinuousFunction.shiftNonneg (τ_of p.1 + p.2.1) u,
+      refine Set.mem_iUnion₂.2 ⟨BoundedContinuousFunction.shiftNonneg (τ_of p.1 + p.2.val) u,
         Or.inr (Set.mem_range_self p), Metric.mem_ball.2 (lt_of_le_of_lt
           ((BoundedContinuousFunction.dist_le (by positivity)).2 fun x ↦ ?_)
           (by linarith : 2 * (ε / 3) < ε))⟩
@@ -1171,7 +1177,7 @@ theorem haraux_asymptoticallyAlmostPeriodic_iff
         exact (Metric.mem_ball.1 hg₀_ball).le
       calc
         dist (BoundedContinuousFunction.shiftNonneg t u x)
-            (BoundedContinuousFunction.shiftNonneg (τ_of p.1 + p.2.1) u x)
+            (BoundedContinuousFunction.shiftNonneg (τ_of p.1 + p.2.val) u x)
             = dist (u (x + t)) (u (x + (τ_of p.1 + σ₀))) := rfl
         _ ≤ dist (u (x + t)) (u (x + (τ + σ₀))) +
               dist (u (x + (τ + σ₀))) (u (x + (τ_of p.1 + σ₀))) :=
@@ -1295,7 +1301,7 @@ theorem bochner_eventuallyPeriodic_iff {X : Type*} [MetricSpace X] [CompleteSpac
       simp only [Set.mem_image, Set.mem_Ici]
       constructor
       · rintro ⟨τ, hτ, rfl⟩
-        refine ⟨(τ : ℝ), τ.2, ?_⟩
+        refine ⟨(τ : ℝ), τ.val_nonneg, ?_⟩
         ext t
         simpa [vb, v] using periodicExtension_eq_of_le hω hper (hτ.trans (le_add_self : τ ≤ t + τ))
       · rintro ⟨τ, hτ, rfl⟩

@@ -65,6 +65,8 @@ quadratic forms $\sum_{j=0}^{3} a_j x_j^2$ ($a_j \in \mathbb{Z} \setminus \{0\}$
 
 All declarations are proved under standard Lean axioms
 (`propext`, `Classical.choice`, `Quot.sound`).
+* Xiao-Hui Yan, Ya-Ting Xu, *A necessary condition for a Romanoff type theorem*,
+  arXiv:2610.28237 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,7 +124,7 @@ private lemma summable_exp_neg_sq_div {c : ℝ} (hc : 0 < c) :
     refine Summable.of_nonneg_of_le (fun _ ↦ (Real.exp_pos _).le) (fun n ↦ ?_)
       (summable_geometric_of_lt_one (Real.exp_pos _).le
         (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr (inv_pos.mpr hc))))
-    rw [← Real.exp_nat_mul]; refine Real.exp_le_exp.mpr ?_
+    rw [← Real.exp_natCast_mul]; refine Real.exp_le_exp.mpr ?_
     have hn : (n : ℝ) ≤ (n : ℝ) ^ 2 := by
       rcases n with _ | k
       · simp

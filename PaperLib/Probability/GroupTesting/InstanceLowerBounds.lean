@@ -47,6 +47,11 @@ only standard Lean axioms:
    `ProbabilityTheory.hypergraphCost_binarySearchPrefixTree_le`,
    `ProbabilityTheory.hypergraphExpectedCost_binarySearchPrefixTree_le`,
    `ProbabilityTheory.exists_instanceLowerBounds_witness`.
+
+## References
+
+* Hesam Nikpey, Saswati Sarkar, Shirin Saeedi Bidokhti, *Group Testing with General Correlation
+  Using Hypergraphs*, arXiv:2412.17751 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -420,7 +425,7 @@ private lemma card_powersetCard_pred {V : Type*} {d : ℕ}
 
 private lemma powersetCard_pred_eq_image_sdiff {V : Type*} [DecidableEq V] {d : ℕ}
     {S : Finset V} (hS : S.card = d + 1) :
-    Finset.univ.image (fun v : ↥S ↦ S \ ({v.1} : Finset V)) = Finset.powersetCard d S := by
+    Finset.univ.image (fun v : ↥S ↦ S \ ({v.val} : Finset V)) = Finset.powersetCard d S := by
   ext e
   simp only [Finset.mem_image, Finset.mem_univ, true_and, Subtype.exists, Finset.mem_powersetCard]
   constructor
@@ -485,9 +490,9 @@ theorem disjointCliques_uniform_adaptive_lower_bound {V ι : Type*}
           (∑ e ∈ Finset.powersetCard d (S i),
             if hypergraphEval T e = e then (1 : ℝ) else 0) - ((d + 1 : ℕ) : ℝ)) / 2 ≤
         ∑ e ∈ Finset.powersetCard d (S i), (hypergraphCost T e : ℝ) := fun i ↦ by
-    let B : ↥(S i) → Finset V := fun v ↦ {v.1}
-    have hB_ne : ∀ v : ↥(S i), (B v).Nonempty := fun v ↦ Finset.singleton_nonempty v.1
-    have hB_sub : ∀ v : ↥(S i), B v ⊆ S i := fun v ↦ Finset.singleton_subset_iff.mpr v.2
+    let B : ↥(S i) → Finset V := fun v ↦ {v.val}
+    have hB_ne : ∀ v : ↥(S i), (B v).Nonempty := fun v ↦ Finset.singleton_nonempty v.val
+    have hB_sub : ∀ v : ↥(S i), B v ⊆ S i := fun v ↦ Finset.singleton_subset_iff.mpr v.property
     have hB_disj : ∀ v₁ v₂ : ↥(S i), v₁ ≠ v₂ → Disjoint (B v₁) (B v₂) := fun v₁ v₂ hne ↦
       Finset.disjoint_singleton.mpr fun h ↦ hne (Subtype.ext h)
     have hinj := sdiff_injective_of_disjoint (S i) B hB_ne hB_sub hB_disj
@@ -663,7 +668,7 @@ theorem exists_dense_clique_subset {V : Type*} [Fintype V] [DecidableEq V]
 private lemma subsetEdgeSet_eq_image_erase {V : Type*} [Fintype V] [DecidableEq V]
     {d : ℕ} (E : Finset (Finset V)) (hE : E ⊆ Finset.powersetCard d Finset.univ)
     {S : Finset V} (hS : S.card = d + 1) :
-    Finset.univ.image (fun i : {v : V // v ∈ S ∧ S.erase v ∈ E} ↦ S \ ({i.1} : Finset V)) =
+    Finset.univ.image (fun i : {v : V // v ∈ S ∧ S.erase v ∈ E} ↦ S \ ({i.val} : Finset V)) =
       subsetEdgeSet E S := by
   ext e
   simp only [Finset.mem_image, Finset.mem_univ, true_and, Subtype.exists, mem_subsetEdgeSet]
@@ -707,7 +712,7 @@ theorem dense_clique_uniform_adaptive_lower_bound {V : Type*} [Fintype V] [Decid
       rw [← subsetEdgeSet_eq_image_erase E hE hS]
       refine Finset.card_image_le.trans ?_
       rw [Finset.card_univ]
-      let g : {v : V // v ∈ S ∧ S.erase v ∈ E} → ↥S := fun i ↦ ⟨i.1, i.2.1⟩
+      let g : {v : V // v ∈ S ∧ S.erase v ∈ E} → ↥S := fun i ↦ ⟨i.val, i.property.1⟩
       have hg : Function.Injective g := fun ⟨_, _⟩ ⟨_, _⟩ h ↦ by
         have hv : _ = _ := congrArg Subtype.val h
         exact Subtype.ext hv
@@ -716,9 +721,9 @@ theorem dense_clique_uniform_adaptive_lower_bound {V : Type*} [Fintype V] [Decid
       (by exact_mod_cast hcard_le)
   · intro T
     let ι := {v : V // v ∈ S ∧ S.erase v ∈ E}
-    let B : ι → Finset V := fun i ↦ {i.1}
-    have hB_ne : ∀ i : ι, (B i).Nonempty := fun i ↦ Finset.singleton_nonempty i.1
-    have hB_sub : ∀ i : ι, B i ⊆ S := fun i ↦ Finset.singleton_subset_iff.mpr i.2.1
+    let B : ι → Finset V := fun i ↦ {i.val}
+    have hB_ne : ∀ i : ι, (B i).Nonempty := fun i ↦ Finset.singleton_nonempty i.val
+    have hB_sub : ∀ i : ι, B i ⊆ S := fun i ↦ Finset.singleton_subset_iff.mpr i.property.1
     have hB_disj : ∀ i j : ι, i ≠ j → Disjoint (B i) (B j) := fun i j hij ↦
       Finset.disjoint_singleton.mpr fun h ↦ hij (Subtype.ext h)
     have hinj := sdiff_injective_of_disjoint S B hB_ne hB_sub hB_disj

@@ -65,6 +65,8 @@ non-roots lower bound, all strictly under standard Lean axioms (`propext`, `Clas
   Computational Complexity **21** (2012), no. 2, 311–358, doi:10.1007/s00037-012-0040-x.
 - R. O'Donnell, *Analysis of Boolean Functions*, Cambridge University Press (2014),
   doi:10.1017/CBO9781139814782.
+* Prashanth Amireddy, Srikanth Srinivasan, Madhu Sudan, *Low-Degree Testing Over Grids*,
+  arXiv:2305.04983 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -505,7 +507,7 @@ private lemma sum_powerset_neg_one_pow_sub {ι : Type u} [DecidableEq ι] (A : F
   by_cases hA : A = ∅
   · subst hA; simp
   · simp only [hA, ↓reduceIte]
-    obtain ⟨i₀, hi₀⟩ := Finset.nonempty_iff_ne_empty.mpr hA
+    obtain ⟨i₀, hi₀⟩ := Finset.ne_empty_iff_nonempty.mp hA
     let B := A.erase i₀
     have hA_eq : A = insert i₀ B := (Finset.insert_erase hi₀).symm
     have hi₀_not_B : i₀ ∉ B := Finset.notMem_erase i₀ A

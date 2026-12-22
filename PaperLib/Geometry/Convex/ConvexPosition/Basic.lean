@@ -49,6 +49,11 @@ $\varepsilon$-closeness (`EuclideanSpace.IsEpsCloseToConvexPosition`), $\varepsi
   `EuclideanSpace.maxConvexSubsetCard_le`, `EuclideanSpace.le_maxConvexSubsetCard`,
   `EuclideanSpace.exists_subset_isInConvexPositionSet_card_eq`,
   `EuclideanSpace.isEpsCloseToConvexPosition_iff_sub_le_maxConvexSubsetCard`
+
+## References
+
+* Adrian Dumitrescu, *Two-sided convexity testing with certificates*, arXiv:2302.07423 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,7 +100,7 @@ theorem IsInConvexPositionSet.subset {P Q : Finset (EuclideanSpace ℝ (Fin d))}
     IsInConvexPositionSet P := by
   rw [isInConvexPositionSet_def] at hQ ⊢
   let emb : (P : Set (EuclideanSpace ℝ (Fin d))) ↪ (Q : Set (EuclideanSpace ℝ (Fin d))) :=
-    ⟨fun x ↦ ⟨x.1, hPQ x.2⟩, fun x y h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+    ⟨fun x ↦ ⟨x.val, hPQ x.property⟩, fun x y h ↦ Subtype.ext (Subtype.mk.inj h)⟩
   exact hQ.comp_embedding emb
 
 /-- Every finite point set of cardinality at most `1` in `EuclideanSpace ℝ (Fin d)` is in convex

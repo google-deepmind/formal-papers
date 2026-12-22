@@ -44,6 +44,8 @@ and applies the theory to semistandard Young tableaux of bounded alphabet.
 
 * R. P. Stanley, *Ordered Structures and Partitions*, Mem. Amer. Math. Soc. 119 (1972).
 * R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Cambridge (2012), Section 3.15.
+* Bruce E. Sagan, Alexander N. Wilson, *Centralizers in the plactic monoid*, arXiv:2410.20460
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -55,7 +57,7 @@ private def orderEmbeddingEquivPowersetCard (n m : ℕ) :
   where
   toFun e :=
     ⟨Finset.univ.map e.toEmbedding, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, by simp⟩⟩
-  invFun s := s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2
+  invFun s := s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2
   left_inv e :=
     (Finset.orderEmbOfFin_unique' _ fun i ↦ Finset.mem_map.mpr ⟨i, Finset.mem_univ i, rfl⟩).symm
   right_inv s := by ext x; simp [Finset.map_orderEmbOfFin_univ]
@@ -210,8 +212,8 @@ private def sigmaCompatibleEquivOrderEmbedding {n k : ℕ} (σ : Equiv.Perm (Fin
       (Fin n ↪o Fin (k + n - σ.descentCount)) where
   toFun h :=
     OrderEmbedding.ofStrictMono
-      (fun i ↦ ⟨(h.1 i : ℕ) + ascentPrefixCount σ i, by
-        have h1 : (h.1 i : ℕ) ≤ k := Nat.le_of_lt_succ (h.1 i).isLt
+      (fun i ↦ ⟨(h.val i : ℕ) + ascentPrefixCount σ i, by
+        have h1 : (h.val i : ℕ) ≤ k := Nat.le_of_lt_succ (h.val i).isLt
         have h2 := ascentPrefixCount_add_descentCount_le σ i
         have hi : (i : ℕ) < n := i.isLt; omega⟩)
       (by
@@ -219,7 +221,7 @@ private def sigmaCompatibleEquivOrderEmbedding {n k : ℕ} (σ : Equiv.Perm (Fin
         · exact Subsingleton.strictMono _
         · refine Fin.strictMono_iff_lt_succ.mpr fun i ↦ ?_
           have hi : (i.castSucc : ℕ) + 1 < m + 1 := Nat.succ_lt_succ i.isLt
-          have hc := isSigmaCompatible_iff.mp h.2; simp only [Fin.lt_def]
+          have hc := isSigmaCompatible_iff.mp h.property; simp only [Fin.lt_def]
           rw [show i.succ = ⟨(i.castSucc : ℕ) + 1, hi⟩ from Fin.ext rfl,
             ascentPrefixCount_succ σ i.castSucc hi]
           by_cases hdes : σ.IsDescentAt i.castSucc
@@ -270,19 +272,19 @@ private lemma natCard_sigmaCompatible {n k : ℕ} (σ : Equiv.Perm (Fin n)) :
 produces a permutation in the Jordan--H\"older set `Order.jordanHolderSet P ω`. -/
 theorem sort_rev_mem_jordanHolderSet {P : Type*} [PartialOrder P] {n m : ℕ}
     (ω : P ≃ Fin n) (f : BoundedPPartition P ω m) :
-    Tuple.sort (Fin.rev ∘ f.1 ∘ ω.symm) ∈ jordanHolderSet P ω := by
+    Tuple.sort (Fin.rev ∘ f.val ∘ ω.symm) ∈ jordanHolderSet P ω := by
   rw [mem_jordanHolderSet]; intro x y hxy
-  set g : Fin n → Fin (m + 1) := Fin.rev ∘ f.1 ∘ ω.symm; set σ := Tuple.sort g
-  have hf := isPPartition_iff.mp f.2
+  set g : Fin n → Fin (m + 1) := Fin.rev ∘ f.val ∘ ω.symm; set σ := Tuple.sort g
+  have hf := isPPartition_iff.mp f.property
   have hgxy : g (ω x) ≤ g (ω y) := by
     simpa only [g, Function.comp_apply, Equiv.symm_apply_apply, Fin.rev_le_rev] using
       Fin.le_def.mpr (hf.1 hxy.le)
   rcases eq_or_lt_of_le hgxy with heq | hlt
-  · have hf_eq : f.1 x = f.1 y := Fin.rev_injective <| by
+  · have hf_eq : f.val x = f.val y := Fin.rev_injective <| by
       simpa only [g, Function.comp_apply, Equiv.symm_apply_apply] using heq
     have hω_ne : ω x ≠ ω y := fun h ↦ hxy.ne (ω.injective h)
     have hω_lt : ω x < ω y := lt_of_le_of_ne (le_of_not_gt fun hgt ↦ by
-      have hflt : (f.1 y : ℕ) < (f.1 x : ℕ) := hf.2 hxy.le hgt; omega) hω_ne
+      have hflt : (f.val y : ℕ) < (f.val x : ℕ) := hf.2 hxy.le hgt; omega) hω_ne
     have hle := ((Tuple.isStable_iff g σ).mp (Tuple.isStable_sort g) heq).mp hω_lt.le
     exact lt_of_le_of_ne hle fun h ↦ hω_ne (σ.symm.injective h)
   · by_contra hge
@@ -366,14 +368,14 @@ is $\sigma$-compatible. -/
 noncomputable def boundedPPartitionEquivSigmaCompatible {P : Type*} [PartialOrder P] {n : ℕ}
     (ω : P ≃ Fin n) (m : ℕ) :
     BoundedPPartition P ω m ≃
-      Σ σ : jordanHolderSet P ω, {h : Fin n → Fin (m + 1) // IsSigmaCompatible σ.1 h} where
+      Σ σ : jordanHolderSet P ω, {h : Fin n → Fin (m + 1) // IsSigmaCompatible σ.val h} where
   toFun f :=
-    ⟨⟨Tuple.sort (Fin.rev ∘ f.1 ∘ ω.symm), sort_rev_mem_jordanHolderSet ω f⟩,
-      ⟨(Fin.rev ∘ f.1 ∘ ω.symm) ∘ Tuple.sort (Fin.rev ∘ f.1 ∘ ω.symm),
-        isSigmaCompatible_comp_sort (Fin.rev ∘ f.1 ∘ ω.symm)⟩⟩
+    ⟨⟨Tuple.sort (Fin.rev ∘ f.val ∘ ω.symm), sort_rev_mem_jordanHolderSet ω f⟩,
+      ⟨(Fin.rev ∘ f.val ∘ ω.symm) ∘ Tuple.sort (Fin.rev ∘ f.val ∘ ω.symm),
+        isSigmaCompatible_comp_sort (Fin.rev ∘ f.val ∘ ω.symm)⟩⟩
   invFun p :=
-    ⟨fun x ↦ Fin.rev (p.2.1 (p.1.1.symm (ω x))),
-      isPPartition_of_sigmaCompatible ω p.1.2 p.2.2⟩
+    ⟨fun x ↦ Fin.rev (p.2.val (p.1.val.symm (ω x))),
+      isPPartition_of_sigmaCompatible ω p.1.property p.2.property⟩
   left_inv f := by ext x; simp
   right_inv p := by
     rcases p with ⟨⟨σ, hσ⟩, ⟨h, hcompat⟩⟩
@@ -386,7 +388,7 @@ noncomputable def boundedPPartitionEquivSigmaCompatible {P : Type*} [PartialOrde
     have hmk : ∀ (τ : Equiv.Perm (Fin n)) (hτ : τ ∈ jordanHolderSet P ω)
         (f' : Fin n → Fin (m + 1)) (hf' : IsSigmaCompatible τ f'), τ = σ → f' = h →
         (⟨⟨τ, hτ⟩, ⟨f', hf'⟩⟩ :
-          Σ s : jordanHolderSet P ω, {h : Fin n → Fin (m + 1) // IsSigmaCompatible s.1 h}) =
+          Σ s : jordanHolderSet P ω, {h : Fin n → Fin (m + 1) // IsSigmaCompatible s.val h}) =
           ⟨⟨σ, hσ⟩, ⟨h, hcompat⟩⟩ := by rintro _ _ _ _ rfl rfl; rfl
     refine hmk _ _ _ _ (by rw [hcomp, hsort]) (funext fun i ↦ by
       change (Fin.rev ∘ _ ∘ ω.symm) (Tuple.sort _ i) = h i; rw [hcomp, hsort]; simp)
@@ -394,10 +396,10 @@ noncomputable def boundedPPartitionEquivSigmaCompatible {P : Type*} [PartialOrde
 @[simp]
 theorem boundedPPartitionEquivSigmaCompatible_symm_apply {P : Type*} [PartialOrder P] {n : ℕ}
     (ω : P ≃ Fin n) (m : ℕ)
-    (p : Σ σ : jordanHolderSet P ω, {h : Fin n → Fin (m + 1) // IsSigmaCompatible σ.1 h})
+    (p : Σ σ : jordanHolderSet P ω, {h : Fin n → Fin (m + 1) // IsSigmaCompatible σ.val h})
     (x : P) :
-    ((boundedPPartitionEquivSigmaCompatible ω m).symm p).1 x =
-      Fin.rev (p.2.1 (p.1.1.symm (ω x))) := rfl
+    ((boundedPPartitionEquivSigmaCompatible ω m).symm p).val x =
+      Fin.rev (p.2.val (p.1.val.symm (ω x))) := rfl
 
 /-- **Stanley's binomial formula for $(P, \omega)$-partitions**: for any partial order $P$, any
 labeling $\omega : P \simeq \mathrm{Fin}\, n$, and any $m \in \mathbb{N}$,
@@ -582,8 +584,8 @@ section RowRightToLeftLabeling
 sending cell `(i, j)` to `(∑ r ∈ Finset.range i, μ.rowLen r) + (μ.rowLen i - 1 - j)`. -/
 noncomputable def rowRightToLeftLabeling (μ : YoungDiagram) : OrderDual ↥μ.cells ≃ Fin μ.card :=
   Equiv.ofBijective
-    (fun x ↦ ⟨(∑ r ∈ Finset.range (OrderDual.ofDual x).1.1, μ.rowLen r) +
-        (μ.rowLen (OrderDual.ofDual x).1.1 - 1 - (OrderDual.ofDual x).1.2), by
+    (fun x ↦ ⟨(∑ r ∈ Finset.range (OrderDual.ofDual x).val.1, μ.rowLen r) +
+        (μ.rowLen (OrderDual.ofDual x).val.1 - 1 - (OrderDual.ofDual x).val.2), by
       obtain ⟨⟨⟨i, j⟩, hmem⟩, rfl⟩ := OrderDual.toDual.surjective x
       have hj := mem_iff_lt_rowLen.mp ((mem_cells _).mp hmem)
       have hi := lt_colLen_zero_of_mem ((mem_cells _).mp hmem)
@@ -611,16 +613,16 @@ noncomputable def rowRightToLeftLabeling (μ : YoungDiagram) : OrderDual ↥μ.c
 @[simp, grind =]
 theorem val_rowRightToLeftLabeling_apply (μ : YoungDiagram) (x : OrderDual ↥μ.cells) :
     (rowRightToLeftLabeling μ x : ℕ) =
-      (∑ r ∈ Finset.range (OrderDual.ofDual x).1.1, μ.rowLen r) +
-        (μ.rowLen (OrderDual.ofDual x).1.1 - 1 - (OrderDual.ofDual x).1.2) := rfl
+      (∑ r ∈ Finset.range (OrderDual.ofDual x).val.1, μ.rowLen r) +
+        (μ.rowLen (OrderDual.ofDual x).val.1 - 1 - (OrderDual.ofDual x).val.2) := rfl
 
 /-- Any cell in an upper row of `μ` receives a strictly smaller `rowRightToLeftLabeling` index
 than any cell in a strictly lower row of `μ`. -/
 theorem rowRightToLeftLabeling_lt_of_fst_lt (μ : YoungDiagram) {c c' : ↥μ.cells}
-    (hfst : c.1.1 < c'.1.1) :
+    (hfst : c.val.1 < c'.val.1) :
     rowRightToLeftLabeling μ (OrderDual.toDual c) <
       rowRightToLeftLabeling μ (OrderDual.toDual c') := by
-  have hc : c.1.2 < μ.rowLen c.1.1 := mem_iff_lt_rowLen.mp ((mem_cells _).mp c.2)
+  have hc : c.val.2 < μ.rowLen c.val.1 := mem_iff_lt_rowLen.mp ((mem_cells _).mp c.property)
   have hsum := Finset.sum_le_sum_of_subset (f := μ.rowLen)
     (Finset.range_mono (Nat.succ_le_of_lt hfst))
   rw [Finset.sum_range_succ] at hsum
@@ -650,11 +652,11 @@ holds if and only if `i < i'`. -/
 theorem rowRightToLeftLabeling_lt_iff_fst_lt (μ : YoungDiagram) {c c' : ↥μ.cells}
     (hle : OrderDual.toDual c' ≤ OrderDual.toDual c) :
     rowRightToLeftLabeling μ (OrderDual.toDual c) <
-        rowRightToLeftLabeling μ (OrderDual.toDual c') ↔ c.1.1 < c'.1.1 := by
-  have hle' : c.1.1 ≤ c'.1.1 ∧ c.1.2 ≤ c'.1.2 := OrderDual.toDual_le_toDual.mp hle
+        rowRightToLeftLabeling μ (OrderDual.toDual c') ↔ c.val.1 < c'.val.1 := by
+  have hle' : c.val.1 ≤ c'.val.1 ∧ c.val.2 ≤ c'.val.2 := OrderDual.toDual_le_toDual.mp hle
   refine ⟨fun hlt ↦ ?_, rowRightToLeftLabeling_lt_of_fst_lt μ⟩
   rcases eq_or_lt_of_le hle'.1 with heq | hlt_fst
-  · have hc' : c'.1.2 < μ.rowLen c'.1.1 := mem_iff_lt_rowLen.mp ((mem_cells _).mp c'.2)
+  · have hc' : c'.val.2 < μ.rowLen c'.val.1 := mem_iff_lt_rowLen.mp ((mem_cells _).mp c'.property)
     simp only [Fin.lt_def, val_rowRightToLeftLabeling_apply, OrderDual.ofDual_toDual] at hlt
     rw [heq] at hlt; omega
   · exact hlt_fst
@@ -670,68 +672,69 @@ noncomputable def boundedSSYTEquivBoundedPPartition (μ : YoungDiagram) (m : ℕ
     TauCeti.BoundedSSYT (m + 1) μ ≃
       Order.BoundedPPartition (OrderDual ↥μ.cells) (rowRightToLeftLabeling μ) m where
   toFun T :=
-    ⟨fun x ↦ ⟨T.1 (OrderDual.ofDual x).1.1 (OrderDual.ofDual x).1.2,
-        T.entry_lt ((mem_cells _).mp (OrderDual.ofDual x).2)⟩,
+    ⟨fun x ↦ ⟨T.val (OrderDual.ofDual x).val.1 (OrderDual.ofDual x).val.2,
+        T.entry_lt ((mem_cells _).mp (OrderDual.ofDual x).property)⟩,
       Order.isPPartition_iff.mpr
         ⟨fun x y hxy ↦ by
           obtain ⟨c', rfl⟩ := OrderDual.toDual.surjective x
           obtain ⟨c, rfl⟩ := OrderDual.toDual.surjective y
           have hle := OrderDual.toDual_le_toDual.mp hxy
-          exact T.1.entry_le_of_le hle.1 hle.2 ((mem_cells _).mp c'.2),
+          exact T.val.entry_le_of_le hle.1 hle.2 ((mem_cells _).mp c'.property),
         fun x y hxy hω ↦ by
           obtain ⟨c', rfl⟩ := OrderDual.toDual.surjective x
           obtain ⟨c, rfl⟩ := OrderDual.toDual.surjective y
           have hle := OrderDual.toDual_le_toDual.mp hxy
           have hfst := (rowRightToLeftLabeling_lt_iff_fst_lt μ hxy).mp hω
           exact lt_of_le_of_lt
-            (T.1.row_weak_of_le hle.2 (μ.up_left_mem hfst.le le_rfl ((mem_cells _).mp c'.2)))
-            (T.1.col_strict hfst ((mem_cells _).mp c'.2))⟩⟩
+            (T.val.row_weak_of_le hle.2 (μ.up_left_mem hfst.le le_rfl
+                ((mem_cells _).mp c'.property)))
+            (T.val.col_strict hfst ((mem_cells _).mp c'.property))⟩⟩
   invFun f :=
     ⟨{ entry := fun i j ↦
-          if h : (i, j) ∈ μ.cells then (f.1 (OrderDual.toDual ⟨(i, j), h⟩) : ℕ) else 0
+          if h : (i, j) ∈ μ.cells then (f.val (OrderDual.toDual ⟨(i, j), h⟩) : ℕ) else 0
        row_weak' := fun {i j₁ j₂} hj h₂ ↦ by
          have h₂' : (i, j₂) ∈ μ.cells := (mem_cells _).mpr h₂
          have h₁' : (i, j₁) ∈ μ.cells := (mem_cells _).mpr (μ.up_left_mem le_rfl hj.le h₂)
          rw [dite_eq_left h₁', dite_eq_left h₂']
-         exact (Order.isPPartition_iff.mp f.2).1
+         exact (Order.isPPartition_iff.mp f.property).1
            (OrderDual.toDual_le_toDual.mpr (show (⟨(i, j₁), h₁'⟩ : ↥μ.cells) ≤ ⟨(i, j₂), h₂'⟩
              from ⟨le_rfl, hj.le⟩))
        col_strict' := fun {i₁ i₂ j} hi h₂ ↦ by
          have h₂' : (i₂, j) ∈ μ.cells := (mem_cells _).mpr h₂
          have h₁' : (i₁, j) ∈ μ.cells := (mem_cells _).mpr (μ.up_left_mem hi.le le_rfl h₂)
          rw [dite_eq_left h₁', dite_eq_left h₂']
-         exact (Order.isPPartition_iff.mp f.2).2
+         exact (Order.isPPartition_iff.mp f.property).2
            (OrderDual.toDual_le_toDual.mpr (show (⟨(i₁, j), h₁'⟩ : ↥μ.cells) ≤ ⟨(i₂, j), h₂'⟩
              from ⟨hi.le, le_rfl⟩)) (rowRightToLeftLabeling_col_lt μ hi h₁' h₂')
        zeros' := fun hnot ↦ dite_eq_right hnot },
       fun i c hic ↦ by
-        change (if h : (i, c) ∈ μ.cells then (f.1 (OrderDual.toDual ⟨(i, c), h⟩) : ℕ) else 0) <
+        change (if h : (i, c) ∈ μ.cells then (f.val (OrderDual.toDual ⟨(i, c), h⟩) : ℕ) else 0) <
           m + 1
-        rw [dite_eq_left ((mem_cells _).mpr hic)]; exact (f.1 _).isLt⟩
+        rw [dite_eq_left ((mem_cells _).mpr hic)]; exact (f.val _).isLt⟩
   left_inv T := by
     refine Subtype.ext (SemistandardYoungTableau.ext fun i j ↦ ?_)
-    change (if h : (i, j) ∈ μ.cells then T.1 i j else 0) = T.1 i j
+    change (if h : (i, j) ∈ μ.cells then T.val i j else 0) = T.val i j
     by_cases hij : (i, j) ∈ μ.cells
     · rw [dite_eq_left hij]
-    · rw [dite_eq_right hij, T.1.zeros ((mem_cells _).not.mp hij)]
+    · rw [dite_eq_right hij, T.val.zeros ((mem_cells _).not.mp hij)]
   right_inv f := by
     refine Subtype.ext (funext fun x ↦ Fin.ext ?_)
     obtain ⟨⟨⟨i, j⟩, hij⟩, rfl⟩ := OrderDual.toDual.surjective x
-    change (if h : (i, j) ∈ μ.cells then (f.1 (OrderDual.toDual ⟨(i, j), h⟩) : ℕ) else 0) =
-      (f.1 (OrderDual.toDual ⟨(i, j), hij⟩) : ℕ)
+    change (if h : (i, j) ∈ μ.cells then (f.val (OrderDual.toDual ⟨(i, j), h⟩) : ℕ) else 0) =
+      (f.val (OrderDual.toDual ⟨(i, j), hij⟩) : ℕ)
     rw [dite_eq_left hij]
 
 @[simp]
 theorem boundedSSYTEquivBoundedPPartition_apply_val (μ : YoungDiagram) (m : ℕ)
     (T : TauCeti.BoundedSSYT (m + 1) μ) (x : OrderDual ↥μ.cells) :
-    ((boundedSSYTEquivBoundedPPartition μ m T).1 x : ℕ) =
-      T.1 (OrderDual.ofDual x).1.1 (OrderDual.ofDual x).1.2 := rfl
+    ((boundedSSYTEquivBoundedPPartition μ m T).val x : ℕ) =
+      T.val (OrderDual.ofDual x).val.1 (OrderDual.ofDual x).val.2 := rfl
 
 @[simp]
 theorem boundedSSYTEquivBoundedPPartition_symm_apply (μ : YoungDiagram) (m : ℕ)
     (f : Order.BoundedPPartition (OrderDual ↥μ.cells) (rowRightToLeftLabeling μ) m) (i j : ℕ) :
-    ((boundedSSYTEquivBoundedPPartition μ m).symm f).1 i j =
-      if h : (i, j) ∈ μ.cells then (f.1 (OrderDual.toDual ⟨(i, j), h⟩) : ℕ) else 0 := rfl
+    ((boundedSSYTEquivBoundedPPartition μ m).symm f).val i j =
+      if h : (i, j) ∈ μ.cells then (f.val (OrderDual.toDual ⟨(i, j), h⟩) : ℕ) else 0 := rfl
 
 /-- The number of bounded semistandard Young tableaux of shape `μ` with entries in `{0, ..., m}`
 equals the $(P, \omega)$-partition count of `(OrderDual ↥μ.cells, rowRightToLeftLabeling μ)`. -/
@@ -756,47 +759,48 @@ def shiftedSSYTEquivBoundedSSYT (μ : YoungDiagram) (r m : ℕ) :
     {T : SemistandardYoungTableau μ // ∀ c ∈ μ.cells, r < T c.1 c.2 ∧ T c.1 c.2 ≤ m} ≃
       TauCeti.BoundedSSYT (m - r) μ where
   toFun T :=
-    ⟨{ entry := fun i j ↦ if (i, j) ∈ μ then T.1 i j - (r + 1) else 0
+    ⟨{ entry := fun i j ↦ if (i, j) ∈ μ then T.val i j - (r + 1) else 0
        row_weak' := fun {i j₁ j₂} hj h₂ ↦ by
          have h₁ := μ.up_left_mem le_rfl hj.le h₂; rw [ite_eq_left h₁, ite_eq_left h₂]
-         exact Nat.sub_le_sub_right (T.1.row_weak hj h₂) (r + 1)
+         exact Nat.sub_le_sub_right (T.val.row_weak hj h₂) (r + 1)
        col_strict' := fun {i₁ i₂ j} hi h₂ ↦ by
          have h₁ := μ.up_left_mem hi.le le_rfl h₂; rw [ite_eq_left h₁, ite_eq_left h₂]
-         have hr₁ : r < T.1 i₁ j := (T.2 (i₁, j) ((mem_cells _).mpr h₁)).1
-         have hlt := T.1.col_strict hi h₂; omega
+         have hr₁ : r < T.val i₁ j := (T.property (i₁, j) ((mem_cells _).mpr h₁)).1
+         have hlt := T.val.col_strict hi h₂; omega
        zeros' := fun hnot ↦ ite_eq_right hnot },
       fun i j hij ↦ by
-        change (if (i, j) ∈ μ then T.1 i j - (r + 1) else 0) < m - r; rw [ite_eq_left hij]
-        have hbounds : r < T.1 i j ∧ T.1 i j ≤ m := T.2 (i, j) ((mem_cells _).mpr hij); omega⟩
+        change (if (i, j) ∈ μ then T.val i j - (r + 1) else 0) < m - r; rw [ite_eq_left hij]
+        have hbounds : r < T.val i j ∧ T.val i j ≤ m :=
+            T.property (i, j) ((mem_cells _).mpr hij); omega⟩
   invFun T' :=
-    ⟨{ entry := fun i j ↦ if (i, j) ∈ μ then T'.1 i j + (r + 1) else 0
+    ⟨{ entry := fun i j ↦ if (i, j) ∈ μ then T'.val i j + (r + 1) else 0
        row_weak' := fun {i j₁ j₂} hj h₂ ↦ by
          have h₁ := μ.up_left_mem le_rfl hj.le h₂; rw [ite_eq_left h₁, ite_eq_left h₂]
-         exact Nat.add_le_add_right (T'.1.row_weak hj h₂) (r + 1)
+         exact Nat.add_le_add_right (T'.val.row_weak hj h₂) (r + 1)
        col_strict' := fun {i₁ i₂ j} hi h₂ ↦ by
          have h₁ := μ.up_left_mem hi.le le_rfl h₂; rw [ite_eq_left h₁, ite_eq_left h₂]
-         exact Nat.add_lt_add_right (T'.1.col_strict hi h₂) (r + 1)
+         exact Nat.add_lt_add_right (T'.val.col_strict hi h₂) (r + 1)
        zeros' := fun hnot ↦ ite_eq_right hnot },
       fun c hc ↦ by
         have hc' : c ∈ μ := (mem_cells _).mp hc
-        change r < (if c ∈ μ then T'.1 c.1 c.2 + (r + 1) else 0) ∧
-          (if c ∈ μ then T'.1 c.1 c.2 + (r + 1) else 0) ≤ m
+        change r < (if c ∈ μ then T'.val c.1 c.2 + (r + 1) else 0) ∧
+          (if c ∈ μ then T'.val c.1 c.2 + (r + 1) else 0) ≤ m
         rw [ite_eq_left hc']; have hlt := T'.entry_lt hc'; omega⟩
   left_inv T := by
     refine Subtype.ext (SemistandardYoungTableau.ext fun i j ↦ ?_)
-    change (if (i, j) ∈ μ then (if (i, j) ∈ μ then T.1 i j - (r + 1) else 0) + (r + 1) else 0) =
-      T.1 i j
+    change (if (i, j) ∈ μ then (if (i, j) ∈ μ then T.val i j - (r + 1) else 0) + (r + 1) else 0) =
+      T.val i j
     by_cases hij : (i, j) ∈ μ
-    · have hr : r < T.1 i j := (T.2 (i, j) ((mem_cells _).mpr hij)).1
+    · have hr : r < T.val i j := (T.property (i, j) ((mem_cells _).mpr hij)).1
       rw [ite_eq_left hij, ite_eq_left hij]; omega
-    · rw [ite_eq_right hij, T.1.zeros hij]
+    · rw [ite_eq_right hij, T.val.zeros hij]
   right_inv T' := by
     refine Subtype.ext (SemistandardYoungTableau.ext fun i j ↦ ?_)
-    change (if (i, j) ∈ μ then (if (i, j) ∈ μ then T'.1 i j + (r + 1) else 0) - (r + 1) else 0) =
-      T'.1 i j
+    change (if (i, j) ∈ μ then (if (i, j) ∈ μ then T'.val i j + (r + 1) else 0) - (r + 1) else 0) =
+      T'.val i j
     by_cases hij : (i, j) ∈ μ
     · rw [ite_eq_left hij, ite_eq_left hij]; omega
-    · rw [ite_eq_right hij, T'.1.zeros hij]
+    · rw [ite_eq_right hij, T'.val.zeros hij]
 
 private lemma mem_ofPartition_ones_iff {k i j : ℕ} :
     (i, j) ∈ ofPartition (TauCeti.Nat.Partition.ones k) ↔ i < k ∧ j = 0 := by
@@ -809,9 +813,9 @@ private def boundedSSYTOfPartitionOnesEquivOrderEmbedding (k m : ℕ) :
     TauCeti.BoundedSSYT m (ofPartition (TauCeti.Nat.Partition.ones k)) ≃ (Fin k ↪o Fin m) where
   toFun T :=
     OrderEmbedding.ofStrictMono
-      (fun i ↦ ⟨T.1 i 0, T.entry_lt (mem_ofPartition_ones_iff.mpr ⟨i.isLt, rfl⟩)⟩)
+      (fun i ↦ ⟨T.val i 0, T.entry_lt (mem_ofPartition_ones_iff.mpr ⟨i.isLt, rfl⟩)⟩)
       (fun _ j hij ↦ Fin.lt_def.mpr
-        (T.1.col_strict (Fin.lt_def.mp hij) (mem_ofPartition_ones_iff.mpr ⟨j.isLt, rfl⟩)))
+        (T.val.col_strict (Fin.lt_def.mp hij) (mem_ofPartition_ones_iff.mpr ⟨j.isLt, rfl⟩)))
   invFun e :=
     ⟨{ entry := fun i j ↦ if h : i < k ∧ j = 0 then (e ⟨i, h.1⟩ : ℕ) else 0
        row_weak' := fun {i j₁ j₂} hj h₂ ↦ by have hmem := mem_ofPartition_ones_iff.mp h₂; omega
@@ -826,10 +830,10 @@ private def boundedSSYTOfPartitionOnesEquivOrderEmbedding (k m : ℕ) :
         rw [dite_eq_left hmem]; exact (e _).isLt⟩
   left_inv T := by
     refine Subtype.ext (SemistandardYoungTableau.ext fun i j ↦ ?_)
-    change (if h : i < k ∧ j = 0 then T.1 i 0 else 0) = T.1 i j
+    change (if h : i < k ∧ j = 0 then T.val i 0 else 0) = T.val i j
     by_cases hmem : i < k ∧ j = 0
     · rw [dite_eq_left hmem, hmem.2]
-    · rw [dite_eq_right hmem, T.1.zeros (mt mem_ofPartition_ones_iff.mp hmem)]
+    · rw [dite_eq_right hmem, T.val.zeros (mt mem_ofPartition_ones_iff.mp hmem)]
   right_inv e := by
     ext i; change (if h : (i : ℕ) < k ∧ (0 : ℕ) = 0 then (e ⟨i, h.1⟩ : ℕ) else 0) = (e i : ℕ)
     rw [dite_eq_left ⟨i.isLt, rfl⟩]
@@ -952,9 +956,9 @@ theorem pPartitionCount_two_one (m : ℕ) :
           OrderDual.toDual_lt_toDual.mpr (Prod.lt_iff.mpr (Or.inl ⟨Nat.zero_lt_one, le_rfl⟩)))
     · obtain ⟨cx, rfl⟩ := OrderDual.toDual.surjective x
       obtain ⟨cy, rfl⟩ := OrderDual.toDual.surjective y
-      have hlt : cy.1 < cx.1 := OrderDual.toDual_lt_toDual.mp hxy
-      rcases (mem_cells_two_one cx.1).mp cx.2 with hx | hx | hx <;>
-        rcases (mem_cells_two_one cy.1).mp cy.2 with hy | hy | hy
+      have hlt : cy.val < cx.val := OrderDual.toDual_lt_toDual.mp hxy
+      rcases (mem_cells_two_one cx.val).mp cx.property with hx | hx | hx <;>
+        rcases (mem_cells_two_one cy.val).mp cy.property with hy | hy | hy
       all_goals try (exfalso; rw [hx, hy, Prod.lt_iff] at hlt; omega)
       · simpa [show cx = ⟨(0, 1), h01⟩ from Subtype.ext hx,
           show cy = ⟨(0, 0), h00⟩ from Subtype.ext hy, hw01, hw00] using h0

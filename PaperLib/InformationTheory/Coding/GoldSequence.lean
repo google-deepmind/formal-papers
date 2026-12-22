@@ -44,6 +44,11 @@ coherence, and impossibility/sharpness bounds for excluded dimensions $n \in \{1
   refutation for $n = 4$ transferred to `GaloisField 2 4`.
 
 All results are proved under standard Lean axioms, corresponding 1-to-1.
+
+## References
+
+* Madhusudan Kumar Sinha, Arun Pachai Kannu, *Generalized Sparse Regression Codes for Short
+  Block Lengths*, arXiv:2303.13860 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -205,19 +210,19 @@ pairs `p : {p : F × F // p ≠ 0}`. -/
 noncomputable def goldFamily (α : F) (d : ℕ) :
     Matrix (ZMod (Fintype.card F - 1)) {p : F × F // p ≠ 0} ℝ :=
   Matrix.of fun t p ↦ (Real.sqrt ((Fintype.card F - 1 : ℕ) : ℝ))⁻¹ *
-    if Algebra.trace (ZMod 2) F (p.1.1 * α ^ (d * t.val) + p.1.2 * α ^ t.val) = 0 then 1 else -1
+    if Algebra.trace (ZMod 2) F (p.val.1 * α ^ (d * t.val) + p.val.2 * α ^ t.val) = 0 then 1 else -1
 
 /-- Definitional equation for `InformationTheory.goldFamily`. -/
 theorem goldFamily_def (α : F) (d : ℕ) :
     goldFamily α d = Matrix.of fun t p ↦ (Real.sqrt ((Fintype.card F - 1 : ℕ) : ℝ))⁻¹ *
-      if Algebra.trace (ZMod 2) F (p.1.1 * α ^ (d * t.val) + p.1.2 * α ^ t.val) = 0
+      if Algebra.trace (ZMod 2) F (p.val.1 * α ^ (d * t.val) + p.val.2 * α ^ t.val) = 0
       then 1 else -1 := rfl
 
 /-- Entrywise evaluation of `InformationTheory.goldFamily`. -/
 @[simp, grind =] theorem goldFamily_apply (α : F) (d : ℕ) (t : ZMod (Fintype.card F - 1))
     (p : {p : F × F // p ≠ 0}) :
     goldFamily α d t p = (Real.sqrt ((Fintype.card F - 1 : ℕ) : ℝ))⁻¹ *
-      if Algebra.trace (ZMod 2) F (p.1.1 * α ^ (d * t.val) + p.1.2 * α ^ t.val) = 0
+      if Algebra.trace (ZMod 2) F (p.val.1 * α ^ (d * t.val) + p.val.2 * α ^ t.val) = 0
       then 1 else -1 := rfl
 
 /-- The `|F| + 1` unnormalized Gold sequences (two `m`-sequences and `|F| - 1` XOR shifts). -/
@@ -384,8 +389,8 @@ private lemma charTwo_add_eq_zero {F : Type*} [Field F] [Algebra (ZMod 2) F] {x 
   rw [add_eq_zero_iff_eq_neg, neg_eq_iff_add_eq_zero.mpr (charTwo_add_self y)]
 
 private lemma add_snd_ne_zero_of_add_fst_eq_zero {F : Type*} [Field F] [Algebra (ZMod 2) F]
-    {p q : {p : F × F // p ≠ 0}} (hpq : p ≠ q) (ha : p.1.1 + q.1.1 = 0) :
-    p.1.2 + q.1.2 ≠ 0 := fun hb ↦
+    {p q : {p : F × F // p ≠ 0}} (hpq : p ≠ q) (ha : p.val.1 + q.val.1 = 0) :
+    p.val.2 + q.val.2 ≠ 0 := fun hb ↦
   hpq <| Subtype.ext <| Prod.ext (charTwo_add_eq_zero.mp ha) (charTwo_add_eq_zero.mp hb)
 
 private lemma charTwo_add_pow_two_pow {F : Type*} [Field F] [Algebra (ZMod 2) F]
@@ -601,8 +606,8 @@ private lemma nat_card_ker_goldDerivLin {F : Type*} [Field F] [Fintype F] [Algeb
           rw [← ZMod.val_natCast (n := M') j.val, (ZMod.val_injective M').eq_iff]
   let toKer : Unit ⊕ Fin e' → LinearMap.ker (goldDerivLin a k n) := fun
     | Sum.inl () => ⟨0, Submodule.zero_mem _⟩
-    | Sum.inr u => ⟨α ^ (u.1 * M' + m₀), (hker_iff _).mpr <| by
-        have hjval : ((u.1 * M' + m₀ : ℕ) : ZMod M).val = u.1 * M' + m₀ := by
+    | Sum.inr u => ⟨α ^ (u.val * M' + m₀), (hker_iff _).mpr <| by
+        have hjval : ((u.val * M' + m₀ : ℕ) : ZMod M).val = u.val * M' + m₀ := by
           rw [ZMod.val_natCast, Nat.mod_eq_of_lt (by nlinarith [u.isLt, hMM'])]
         rw [← hjval, hsol_iff, hjval, Nat.add_mod, Nat.mul_mod_left, zero_add, Nat.mod_mod,
           Nat.mod_eq_of_lt hm₀lt]⟩
@@ -654,9 +659,9 @@ theorem goldCharSum_sq_mem {F : Type*} [Field F] [Fintype F] [Algebra (ZMod 2) F
       if goldDerivLin a k n z = 0 then (Fintype.card F : ℤ) else 0 := fun z ↦ by
     simp only [χ, mul_comm _ (goldDerivLin a k n z), sum_traceSign_mul]
   let g : LinearMap.ker (goldDerivLin a k n) →+ ZMod 2 :=
-    { toFun := fun z ↦ Algebra.trace (ZMod 2) F (a * z.1 ^ d + b * z.1)
+    { toFun := fun z ↦ Algebra.trace (ZMod 2) F (a * z.val ^ d + b * z.val)
       map_zero' := by simp [d]
-      map_add' := fun z₁ z₂ ↦ trace_gold_eval_add_of_mem_ker hcard hn0 a b k z₁.2 z₂.1 }
+      map_add' := fun z₁ z₂ ↦ trace_gold_eval_add_of_mem_ker hcard hn0 a b k z₁.property z₂.val }
   have hfilter : goldCharSum a b d ^ 2 = (Fintype.card F : ℤ) * ∑ z, zmodTwoSign (g z) := by
     simp_rw [htr_sum, show ∀ z : F, χ (a * z ^ d + b * z) *
         (if goldDerivLin a k n z = 0 then (Fintype.card F : ℤ) else 0) =
@@ -839,29 +844,32 @@ theorem inner_colEuclidean_goldFamily_eq [NeZero (Fintype.card F - 1)] {α : F}
     (hα : IsPrimitiveRoot α (Fintype.card F - 1)) {d : ℕ} (hd : 0 < d)
     (p q : {p : F × F // p ≠ 0}) :
     ⟪(goldFamily α d).colEuclidean p, (goldFamily α d).colEuclidean q⟫_ℝ =
-      ((goldCharSum (p.1.1 + q.1.1) (p.1.2 + q.1.2) d : ℝ) - 1) / (Fintype.card F - 1 : ℕ) := by
+      ((goldCharSum (p.val.1 + q.val.1) (p.val.2 +
+          q.val.2) d : ℝ) - 1) / (Fintype.card F - 1 : ℕ) := by
   classical
   have hNpos : (0 : ℝ) < (Fintype.card F - 1 : ℕ) := Nat.cast_pos.mpr (NeZero.pos _)
   rw [PiLp.inner_apply]
   let f : F → ℤ := fun x ↦
-    if Algebra.trace (ZMod 2) F ((p.1.1 + q.1.1) * x ^ d + (p.1.2 + q.1.2) * x) = 0 then 1 else -1
+    if Algebra.trace (ZMod 2) F ((p.val.1 + q.val.1) * x ^ d + (p.val.2 + q.val.2) * x) =
+        0 then 1 else -1
   have hterm : ∀ t : ZMod (Fintype.card F - 1),
       inner ℝ ((goldFamily α d).colEuclidean p t) ((goldFamily α d).colEuclidean q t) =
         ((Fintype.card F - 1 : ℕ) : ℝ)⁻¹ * (f (α ^ t.val) : ℝ) := fun t ↦ by
     rw [Matrix.colEuclidean_apply, Matrix.colEuclidean_apply, real_inner_eq_re_inner,
       RCLike.inner_apply, conj_trivial, RCLike.re_to_real, goldFamily_apply, goldFamily_apply,
       mul_mul_mul_comm, ← mul_inv, Real.mul_self_sqrt hNpos.le, zmodTwoSign_mul_real, ← map_add,
-      show (q.1.1 * α ^ (d * t.val) + q.1.2 * α ^ t.val) + (p.1.1 * α ^ (d * t.val) +
-        p.1.2 * α ^ t.val) = (p.1.1 + q.1.1) * (α ^ t.val) ^ d + (p.1.2 + q.1.2) * α ^ t.val
+      show (q.val.1 * α ^ (d * t.val) + q.val.2 * α ^ t.val) + (p.val.1 * α ^ (d * t.val) +
+        p.val.2 * α ^ t.val) =
+            (p.val.1 + q.val.1) * (α ^ t.val) ^ d + (p.val.2 + q.val.2) * α ^ t.val
         from by rw [← pow_mul']; ring, ← coe_zmodTwoSign]; rfl
   simp_rw [hterm, ← Finset.mul_sum, div_eq_inv_mul]; congr 1; norm_cast
-  have hsplit : ∑ x : F, f x = 1 + ∑ x : {x : F // x ≠ 0}, f x.1 := by
+  have hsplit : ∑ x : F, f x = 1 + ∑ x : {x : F // x ≠ 0}, f x.val := by
     rw [← Finset.add_sum_erase Finset.univ f (Finset.mem_univ (0 : F)),
       ← Finset.sum_coe_sort (Finset.univ.erase (0 : F)) f]
     exact congrArg₂ (· + ·) (by simp [f, zero_pow hd.ne'])
       (Fintype.sum_equiv (Equiv.subtypeEquivRight fun x ↦ by simp) _ _ fun _ ↦ rfl)
   rw [Fintype.sum_equiv (primitivePowEquiv hα) (fun t ↦ f (α ^ t.val))
-    (fun x : {x : F // x ≠ 0} ↦ f x.1) (fun _ ↦ rfl), goldCharSum_def]
+    (fun x : {x : F // x ≠ 0} ↦ f x.val) (fun _ ↦ rfl), goldCharSum_def]
   change _ = (∑ x : F, f x) - 1; linarith
 
 private lemma exists_distinct_cols_inner_eq [NeZero (Fintype.card F - 1)]
@@ -898,11 +906,11 @@ theorem inner_colEuclidean_goldFamily_mem_three_values [NeZero (Fintype.card F -
         ((goldCorrBound n : ℝ) - 2) / (2 ^ n - 1 : ℕ) := by
   have hinner := inner_colEuclidean_goldFamily_eq F hα (Nat.succ_pos (2 ^ k)) p q
   rw [show ((Fintype.card F - 1 : ℕ) : ℝ) = ((2 ^ n - 1 : ℕ) : ℝ) by rw [hcard]] at hinner
-  by_cases ha : p.1.1 + q.1.1 = 0
+  by_cases ha : p.val.1 + q.val.1 = 0
   · rw [ha, goldCharSum_zero_left (add_snd_ne_zero_of_add_fst_eq_zero hpq ha)] at hinner
     left; simpa using hinner
   · have hgb : 1 ≤ goldCorrBound n := le_trans (by decide) (three_le_goldCorrBound n)
-    rcases goldCharSum_mem_three_values hcard hn hk ha (p.1.2 + q.1.2) with h0 | hpos | hneg
+    rcases goldCharSum_mem_three_values hcard hn hk ha (p.val.2 + q.val.2) with h0 | hpos | hneg
     · left; rw [h0] at hinner; simpa using hinner
     · right; right; rw [hpos] at hinner; push_cast [hgb] at hinner; rw [hinner]; ring
     · right; left; rw [hneg] at hinner; push_cast [hgb] at hinner; rw [hinner]; ring
@@ -1058,19 +1066,14 @@ end Existence
 
 section BasisAugmentation
 
-section
-variable {F : Type*} [Field F] [Fintype F] [Algebra (ZMod 2) F]
-
-omit [Algebra (ZMod 2) F] in
 /-- Appending one standard basis column yields `2 ^ (2 * n)` columns in total. -/
-theorem card_goldFamily_sum_unit {n : ℕ} (hcard : Fintype.card F = 2 ^ n) :
+theorem card_goldFamily_sum_unit {F : Type*} [Field F] [Fintype F] {n : ℕ}
+    (hcard : Fintype.card F = 2 ^ n) :
     Nat.card ({p : F × F // p ≠ 0} ⊕ Unit) = 2 ^ (2 * n) := by
   classical
   rw [Nat.card_eq_fintype_card, Fintype.card_sum, Fintype.card_subtype_compl,
     Fintype.card_subtype_eq, Fintype.card_prod, Fintype.card_unit, hcard, ← pow_add, ← two_mul]
   exact Nat.sub_add_cancel (Nat.one_le_pow _ _ (by decide))
-
-end
 
 variable (F : Type*) [Field F] [Fintype F] [Algebra (ZMod 2) F]
 
@@ -1212,13 +1215,13 @@ private instance instFintypeGF16 : Fintype GF16 :=
 private lemma xor4_lt_16 (a b : ℕ) : xor4 a b < 16 := by dsimp [xor4]; omega
 private def gf16Zero : GF16 := ⟨0⟩
 private def gf16One : GF16 := ⟨1⟩
-private def gf16Add (a b : GF16) : GF16 := ⟨⟨xor4 a.1.1 b.1.1, xor4_lt_16 _ _⟩⟩
-private def gf16Mul (a b : GF16) : GF16 := ⟨⟨gf16Mul16 a.1.1 b.1.1, xor4_lt_16 _ _⟩⟩
+private def gf16Add (a b : GF16) : GF16 := ⟨⟨xor4 a.val.val b.val.val, xor4_lt_16 _ _⟩⟩
+private def gf16Mul (a b : GF16) : GF16 := ⟨⟨gf16Mul16 a.val.val b.val.val, xor4_lt_16 _ _⟩⟩
 private def gf16Pow (a : GF16) : ℕ → GF16
   | 0 => gf16One | k + 1 => gf16Mul (gf16Pow a k) a
 private def gf16Inv (a : GF16) : GF16 :=
   let a2 := gf16Mul a a; let a4 := gf16Mul a2 a2; gf16Mul a2 (gf16Mul a4 (gf16Mul a4 a4))
-private lemma gf16_ext {a b : GF16} (h : a.1.1 = b.1.1) : a = b := by
+private lemma gf16_ext {a b : GF16} (h : a.val.val = b.val.val) : a = b := by
   cases a; cases b; congr; exact Fin.ext h
 
 private lemma gf16_add_laws :
@@ -1239,11 +1242,8 @@ private lemma gf16_mul_laws :
 private lemma gf16_parity_succ (n : ℕ) (a : GF16) :
     (if (n + 1) % 2 = 0 then gf16Zero else a) =
       gf16Add (if n % 2 = 0 then gf16Zero else a) a := by
-  rcases Nat.mod_two_eq_zero_or_one n with h | h
-  · have h1 : (n + 1) % 2 = 1 := by omega
-    simp only [h, h1, one_ne_zero, ↓reduceIte, gf16_add_laws.2.1]
-  · have h1 : (n + 1) % 2 = 0 := by omega
-    simp only [h, h1, one_ne_zero, ↓reduceIte, gf16_add_laws.2.2.2.2]
+  rcases Nat.mod_two_eq_zero_or_one n with h | h <;>
+    simp [Nat.add_mod, h, gf16_add_laws.2.1, gf16_add_laws.2.2.2.2]
 
 private instance instFieldGF16 : Field GF16 where
   zero := gf16Zero; one := gf16One; add := gf16Add; neg := id; sub := gf16Add
@@ -1288,17 +1288,17 @@ private lemma gf16Loop_eq (f : ℕ → Bool) (m : ℕ) :
   | zero => simp [gf16Loop]
   | succ k ih => rw [Finset.sum_range_succ, ih, gf16Loop]; cases f k <;> simp <;> ring
 
-private lemma gf16_pow16_eq (x : GF16) (d : ℕ) : gf16Pow16 x.1.1 d = (x ^ d).1.1 := by
+private lemma gf16_pow16_eq (x : GF16) (d : ℕ) : gf16Pow16 x.val.val d = (x ^ d).val.val := by
   induction d with
   | zero => rfl
   | succ k ih =>
-    change gf16Mul16 (gf16Pow16 x.1.1 k) x.1.1 = (gf16Pow x (k + 1)).1.1; rw [ih]; rfl
+    change gf16Mul16 (gf16Pow16 x.val.val k) x.val.val = (gf16Pow x (k + 1)).val.val; rw [ih]; rfl
 
 private lemma gf16_trace16_decide :
-    ∀ x : GF16, gf16Trace16 x.1.1 = decide (x + x ^ 2 + x ^ 4 + x ^ 8 = 0) := by decide
+    ∀ x : GF16, gf16Trace16 x.val.val = decide (x + x ^ 2 + x ^ 4 + x ^ 8 = 0) := by decide
 
 private lemma gf16_trace16_iff (x : GF16) :
-    gf16Trace16 x.1.1 = true ↔ Algebra.trace (ZMod 2) GF16 x = 0 := by
+    gf16Trace16 x.val.val = true ↔ Algebra.trace (ZMod 2) GF16 x = 0 := by
   have hfin : Module.finrank (ZMod 2) GF16 = 4 := (Nat.pow_right_injective (by decide : 1 < 2)
     ((by decide : (2 : ℕ) ^ 4 = 16).trans
       (by have hc := Module.card_eq_pow_finrank (K := ZMod 2) (V := GF16)
@@ -1311,17 +1311,18 @@ private lemma gf16_trace16_iff (x : GF16) :
     ← map_eq_zero_iff (algebraMap (ZMod 2) GF16) (algebraMap (ZMod 2) GF16).injective, htr]
 
 private lemma gf16Count_eq_goldCharSum (a b : GF16) (d : ℕ) :
-    2 * (gf16Count a.1.1 b.1.1 d : ℤ) - 16 = goldCharSum a b d := by
+    2 * (gf16Count a.val.val b.val.val d : ℤ) - 16 = goldCharSum a b d := by
   have hloop := gf16Loop_eq (fun x ↦
-    gf16Trace16 (xor4 (gf16Mul16 a.1.1 (gf16Pow16 x d)) (gf16Mul16 b.1.1 x))) 16
+    gf16Trace16 (xor4 (gf16Mul16 a.val.val (gf16Pow16 x d)) (gf16Mul16 b.val.val x))) 16
   rw [gf16Count, show (16 : ℤ) = ((16 : ℕ) : ℤ) from rfl, ← hloop,
     ← Fin.sum_univ_eq_sum_range, goldCharSum_def]
-  refine (Fintype.sum_equiv ⟨fun x : GF16 ↦ x.1, fun i : Fin 16 ↦ ⟨i⟩,
+  refine (Fintype.sum_equiv ⟨fun x : GF16 ↦ x.val, fun i : Fin 16 ↦ ⟨i⟩,
     fun ⟨_⟩ ↦ rfl, fun _ ↦ rfl⟩ _ _ fun x ↦ ?_).symm
-  have harg : xor4 (gf16Mul16 a.1.1 (gf16Pow16 x.1.1 d)) (gf16Mul16 b.1.1 x.1.1) =
-      (a * x ^ d + b * x).1.1 := by rw [gf16_pow16_eq]; rfl
+  have harg : xor4 (gf16Mul16 a.val.val (gf16Pow16 x.val.val d)) (gf16Mul16 b.val.val x.val.val) =
+      (a * x ^ d + b * x).val.val := by rw [gf16_pow16_eq]; rfl
   change (if Algebra.trace (ZMod 2) GF16 (a * x ^ d + b * x) = 0 then (1 : ℤ) else -1) =
-    if gf16Trace16 (xor4 (gf16Mul16 a.1.1 (gf16Pow16 x.1.1 d)) (gf16Mul16 b.1.1 x.1.1)) = true
+    if gf16Trace16 (xor4 (gf16Mul16 a.val.val (gf16Pow16 x.val.val d))
+        (gf16Mul16 b.val.val x.val.val)) = true
     then 1 else -1
   rw [harg]; simp only [gf16_trace16_iff]
 
@@ -1370,7 +1371,7 @@ private lemma goldCharSum_algEquiv_gf16 {F : Type*} [Field F] [Fintype F] [Algeb
 
 private lemma goldCharSum_eq_gf16Count {F : Type*} [Field F] [Fintype F] [Algebra (ZMod 2) F]
     (e : F ≃ₐ[ZMod 2] GF16) (a b : F) (d : ℕ) :
-    goldCharSum a b d = 2 * (gf16Count (e a).1.1 (e b).1.1 d : ℤ) - 16 := by
+    goldCharSum a b d = 2 * (gf16Count (e a).val.val (e b).val.val d : ℤ) - 16 := by
   conv_lhs =>
     rw [← e.symm_apply_apply a, ← e.symm_apply_apply b, goldCharSum_algEquiv_gf16,
       ← gf16Count_eq_goldCharSum]
@@ -1394,7 +1395,7 @@ theorem not_threeValued_goldCharSum_of_card_eq_sixteen {F : Type*} [Field F] [Fi
   let e : F ≃ₐ[ZMod 2] GF16 := FiniteField.algEquivOfCardEq 2 (hcard.trans gf16_card.symm)
   obtain ⟨ha0, ha16, hb16, hne⟩ := gf16_no_threeValued_decide d hd
   refine ⟨e.symm ⟨⟨(gf16Witness d).1, ha16⟩⟩, e.symm ⟨⟨(gf16Witness d).2, hb16⟩⟩, fun h ↦ by
-    have := congrArg (fun z : GF16 ↦ z.1.1) (by simpa using congrArg e h :
+    have := congrArg (fun z : GF16 ↦ z.val.val) (by simpa using congrArg e h :
       (⟨⟨(gf16Witness d).1, ha16⟩⟩ : GF16) = 0)
     change (gf16Witness d).1 = 0 at this; omega, goldCharSum_witness_not_mem e ha16 hb16 hne⟩
 
@@ -1474,15 +1475,15 @@ theorem mutualCoherence_goldFamily_ne_nine_div_fifteen_of_coprime (F : Type*) [F
         inner_colEuclidean_goldFamily_eq F hα hdpos p q, hN, abs_div,
         show |(15 : ℝ)| = 15 by norm_num]
       refine div_le_div_of_nonneg_right ?_ (by norm_num)
-      by_cases ha : p.1.1 + q.1.1 = 0
+      by_cases ha : p.val.1 + q.val.1 = 0
       · rw [ha, goldCharSum_zero_left (add_snd_ne_zero_of_add_fst_eq_zero hpq ha)]; norm_num
-      · set u := e (p.1.1 + q.1.1); set v := e (p.1.2 + q.1.2)
-        have hu0 : u.1.1 ≠ 0 := fun h0 ↦ ha ((map_eq_zero_iff e e.injective).mp (gf16_ext h0))
-        obtain ⟨hc1, hc2⟩ := hlt u.1.1 (Finset.mem_Icc.mpr ⟨Nat.pos_of_ne_zero hu0,
-          Nat.lt_succ_iff.mp u.1.2⟩) v.1.1 (Finset.mem_range.mpr v.1.2)
+      · set u := e (p.val.1 + q.val.1); set v := e (p.val.2 + q.val.2)
+        have hu0 : u.val.val ≠ 0 := fun h0 ↦ ha ((map_eq_zero_iff e e.injective).mp (gf16_ext h0))
+        obtain ⟨hc1, hc2⟩ := hlt u.val.val (Finset.mem_Icc.mpr ⟨Nat.pos_of_ne_zero hu0,
+          Nat.lt_succ_iff.mp u.val.isLt⟩) v.val.val (Finset.mem_range.mpr v.val.isLt)
         rw [goldCharSum_eq_gf16Count e, gf16Count_eq_fast hd]; push_cast; rw [abs_le]
-        constructor <;> linarith [show (5 : ℝ) ≤ (gf16CountFast u.1.1 v.1.1 d : ℝ) from
-          by exact_mod_cast hc1, show (gf16CountFast u.1.1 v.1.1 d : ℝ) ≤ 12 from
+        constructor <;> linarith [show (5 : ℝ) ≤ (gf16CountFast u.val.val v.val.val d : ℝ) from
+          by exact_mod_cast hc1, show (gf16CountFast u.val.val v.val.val d : ℝ) ≤ 12 from
           by exact_mod_cast hc2]
     linarith
 

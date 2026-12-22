@@ -38,6 +38,11 @@ for Gonek's oscillatory vertical integral `RiemannZeta.gonekIntegral` (defined a
 * `RiemannZeta.not_exists_norm_gonekIntegral_sub_le_of_lt_half`,
   `RiemannZeta.not_exists_norm_gonekIntegral_sub_le_one_div_hundred`:
   failure of the homogeneous bound without `+ 1` on `[1 / 100, 1 / 2)` and at `c = 1 / 100`.
+
+## References
+
+* William Banks, *The Generalized Riemann Hypothesis from zeros of the zeta function*,
+  arXiv:2303.09510 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

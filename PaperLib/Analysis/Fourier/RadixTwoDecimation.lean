@@ -3,7 +3,7 @@ module
 public import Mathlib.Analysis.Fourier.ZMod
 
 import PaperLib.Analysis.Fourier.CyclicPlancherel
-import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Radix-2 Danielson--Lanczos Decimation for Cyclic Discrete Fourier Transforms
@@ -34,6 +34,11 @@ One-dimensional radix-2 decimation-in-time (Danielson--Lanczos) butterfly identi
   `ZMod.dft_two_mul_range_add_eq_sum`
 * `ZMod.invDFT_two_mul_cast`, `ZMod.invDFT_two_mul_cast_add`
 * `ZMod.danielsonLanczos_zmodFour_witness`
+
+## References
+
+* Saulo Queiroz, João P. Vilela, Edmundo Monteiro, *Is FFT Fast Enough for Beyond-5G
+  Communications?*, arXiv:2012.07497 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

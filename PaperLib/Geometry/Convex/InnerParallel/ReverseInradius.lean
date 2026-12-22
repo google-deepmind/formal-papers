@@ -28,6 +28,12 @@ approximation from outside by an antitone sequence of $\lambda$-convex polytopes
   from outside by $\lambda$-convex polytopes.
 - `Convex.isLambdaConvexBody_not_isLambdaLens_witness`: strict-separation witness on
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Kostiantyn Drach, Kateryna Tatarko, *Stability of reverse isoperimetric inequalities in the
+  plane: Area, Cheeger, and inradius*, arXiv:2410.06096 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -782,7 +788,7 @@ theorem exists_antitone_isLambdaPolytope_tendsto_hausdorffDist {n : ℕ} (hn : 2
   have hS_ne : ∀ m, (S m).Nonempty := fun m ↦ (Finset.nonempty_range_iff.mpr (by omega)).image z
   have hK_sub : ∀ m, K ⊆ P m := fun m x hx ↦ mem_iInter₂.mpr fun w hw ↦ by
     rcases Finset.mem_image.mp hw with ⟨j, _, rfl⟩
-    exact (u j).2 hx
+    exact (u j).property hx
   have hP_anti : Antitone P := fun m₁ m₂ hm x hx ↦ mem_iInter₂.mpr fun w hw ↦
     mem_iInter₂.mp hx w (by
       rcases Finset.mem_image.mp hw with ⟨j, hj, rfl⟩

@@ -892,10 +892,10 @@ def GM15Theorem34Statement : Prop :=
     H'.V = H.V ∪ ⋃ j : Fin (k - 1), (P j).V →
     H'.E = H.E ∪ ⋃ j : Fin (k - 1), (P j).E →
     (∀ j : Fin (k - 1),
-      (P j).IsPathBetween (v ⟨j.1, by omega⟩) (v ⟨2 * k - 2 - j.1, by omega⟩)) →
-    (∀ j : Fin (k - 1), (P j).U ∩ H.U = {v ⟨j.1, by omega⟩, v ⟨2 * k - 2 - j.1, by omega⟩}) →
+      (P j).IsPathBetween (v ⟨j.val, by omega⟩) (v ⟨2 * k - 2 - j.val, by omega⟩)) →
+    (∀ j : Fin (k - 1), (P j).U ∩ H.U = {v ⟨j.val, by omega⟩, v ⟨2 * k - 2 - j.val, by omega⟩}) →
     Pairwise (fun j₁ j₂ => Disjoint (P j₁).U (P j₂).U) →
-    i_k.1 = k - 1 → i_last.1 = 2 * k - 1 →
+    i_k.val = k - 1 → i_last.val = 2 * k - 1 →
     ∃ (T' : Set (Hypergraph S (Set S) × Hypergraph S (Set S)))
       (d' : Set S → Set S → ℕ) (r₁ r₂ : Set S),
       IsSigmaSpan G H' η' θ_star θ T_star T' ∧
@@ -910,20 +910,20 @@ def GM15Theorem34Statement : Prop :=
       (∀ w₁ w₂ w₃ w₄ : S,
         w₁ ∈ H.V ∩ subBd Λ → w₂ ∈ H.V ∩ subBd Λ →
         w₃ ∈ H.V ∩ subBd Λ → w₄ ∈ H.V ∩ subBd Λ →
-        (List.ofFn (fun j : Fin (k - 1) => v ⟨j.1, by omega⟩) ++ [w₁, w₂, w₃, w₄] ++
-          List.ofFn (fun j : Fin k => v ⟨k + j.1, by omega⟩)).Nodup →
+        (List.ofFn (fun j : Fin (k - 1) => v ⟨j.val, by omega⟩) ++ [w₁, w₂, w₃, w₄] ++
+          List.ofFn (fun j : Fin k => v ⟨k + j.val, by omega⟩)).Nodup →
         GM12.IsListedInOrderOn (subBd Λ)
-          (List.ofFn (fun j : Fin (k - 1) => v ⟨j.1, by omega⟩) ++ [w₁, w₂, w₃, w₄] ++
-            List.ofFn (fun j : Fin k => v ⟨k + j.1, by omega⟩)) →
+          (List.ofFn (fun j : Fin (k - 1) => v ⟨j.val, by omega⟩) ++ [w₁, w₂, w₃, w₄] ++
+            List.ofFn (fun j : Fin k => v ⟨k + j.val, by omega⟩)) →
         w₁ ∈ (H'.interSet (subBd r₁)).V ∧ w₂ ∈ (H'.interSet (subBd r₁)).V ∧
         w₃ ∈ (H'.interSet (subBd r₁)).V ∧ w₄ ∈ (H'.interSet (subBd r₁)).V ∧
         OccurInCircuitOrder (H'.interSet (subBd r₁)) w₁ w₂ w₃ w₄) ∧
       (∀ u₁ u₂ u₃ u₄ : S,
         u₁ ∈ H.V ∩ subBd Λ → u₂ ∈ H.V ∩ subBd Λ →
         u₃ ∈ H.V ∩ subBd Λ → u₄ ∈ H.V ∩ subBd Λ →
-        (List.ofFn (fun j : Fin (2 * k - 1) => v ⟨j.1, by omega⟩) ++ [u₁, u₂, u₃, u₄]).Nodup →
+        (List.ofFn (fun j : Fin (2 * k - 1) => v ⟨j.val, by omega⟩) ++ [u₁, u₂, u₃, u₄]).Nodup →
         GM12.IsListedInOrderOn (subBd Λ)
-          (List.ofFn (fun j : Fin (2 * k - 1) => v ⟨j.1, by omega⟩) ++ [u₁, u₂, u₃, u₄]) →
+          (List.ofFn (fun j : Fin (2 * k - 1) => v ⟨j.val, by omega⟩) ++ [u₁, u₂, u₃, u₄]) →
         u₁ ∈ (H'.interSet (subBd r₂)).V ∧ u₂ ∈ (H'.interSet (subBd r₂)).V ∧
         u₃ ∈ (H'.interSet (subBd r₂)).V ∧ u₄ ∈ (H'.interSet (subBd r₂)).V ∧
         OccurInCircuitOrder (H'.interSet (subBd r₂)) u₁ u₂ u₃ u₄) ∧
@@ -951,10 +951,10 @@ def GM15Theorem34DrawnStatement : Prop :=
     (∀ i : Fin (2 * k), v i ∈ H.V ∩ subBd Λ) →
     IsFreeSet H.toHypergraph T θ (range v) →
     (∀ j : Fin (k - 1), ∃ i₁ i₂ : Fin (2 * k),
-      i₁.1 = j.1 ∧ i₂.1 = 2 * k - 2 - j.1 ∧
+      i₁.val = j.val ∧ i₂.val = 2 * k - 2 - j.val ∧
       IsHPathWithEnds G η.imageGraph (P j) (η.vMap (v i₁)) (η.vMap (v i₂))) →
     Pairwise (fun j₁ j₂ => Disjoint V(P j₁) V(P j₂)) →
-    i_k.1 = k - 1 → i_last.1 = 2 * k - 1 →
+    i_k.val = k - 1 → i_last.val = 2 * k - 1 →
     ∃ (H' : Drawing S) (η' : SpanEmbedding H' G)
       (T' : Set (Hypergraph S (Set S) × Hypergraph S (Set S)))
       (d' : Set S → Set S → ℕ) (r₁ r₂ : Set S),
@@ -975,20 +975,20 @@ def GM15Theorem34DrawnStatement : Prop :=
       (∀ w₁ w₂ w₃ w₄ : S,
         w₁ ∈ H.V ∩ subBd Λ → w₂ ∈ H.V ∩ subBd Λ →
         w₃ ∈ H.V ∩ subBd Λ → w₄ ∈ H.V ∩ subBd Λ →
-        (List.ofFn (fun j : Fin (k - 1) => v ⟨j.1, by omega⟩) ++ [w₁, w₂, w₃, w₄] ++
-          List.ofFn (fun j : Fin k => v ⟨k + j.1, by omega⟩)).Nodup →
+        (List.ofFn (fun j : Fin (k - 1) => v ⟨j.val, by omega⟩) ++ [w₁, w₂, w₃, w₄] ++
+          List.ofFn (fun j : Fin k => v ⟨k + j.val, by omega⟩)).Nodup →
         GM12.IsListedInOrderOn (subBd Λ)
-          (List.ofFn (fun j : Fin (k - 1) => v ⟨j.1, by omega⟩) ++ [w₁, w₂, w₃, w₄] ++
-            List.ofFn (fun j : Fin k => v ⟨k + j.1, by omega⟩)) →
+          (List.ofFn (fun j : Fin (k - 1) => v ⟨j.val, by omega⟩) ++ [w₁, w₂, w₃, w₄] ++
+            List.ofFn (fun j : Fin k => v ⟨k + j.val, by omega⟩)) →
         w₁ ∈ (H'.interSet (subBd r₁)).V ∧ w₂ ∈ (H'.interSet (subBd r₁)).V ∧
         w₃ ∈ (H'.interSet (subBd r₁)).V ∧ w₄ ∈ (H'.interSet (subBd r₁)).V ∧
         OccurInCircuitOrder (H'.interSet (subBd r₁)) w₁ w₂ w₃ w₄) ∧
       (∀ u₁ u₂ u₃ u₄ : S,
         u₁ ∈ H.V ∩ subBd Λ → u₂ ∈ H.V ∩ subBd Λ →
         u₃ ∈ H.V ∩ subBd Λ → u₄ ∈ H.V ∩ subBd Λ →
-        (List.ofFn (fun j : Fin (2 * k - 1) => v ⟨j.1, by omega⟩) ++ [u₁, u₂, u₃, u₄]).Nodup →
+        (List.ofFn (fun j : Fin (2 * k - 1) => v ⟨j.val, by omega⟩) ++ [u₁, u₂, u₃, u₄]).Nodup →
         GM12.IsListedInOrderOn (subBd Λ)
-          (List.ofFn (fun j : Fin (2 * k - 1) => v ⟨j.1, by omega⟩) ++ [u₁, u₂, u₃, u₄]) →
+          (List.ofFn (fun j : Fin (2 * k - 1) => v ⟨j.val, by omega⟩) ++ [u₁, u₂, u₃, u₄]) →
         u₁ ∈ (H'.interSet (subBd r₂)).V ∧ u₂ ∈ (H'.interSet (subBd r₂)).V ∧
         u₃ ∈ (H'.interSet (subBd r₂)).V ∧ u₄ ∈ (H'.interSet (subBd r₂)).V ∧
         OccurInCircuitOrder (H'.interSet (subBd r₂)) u₁ u₂ u₃ u₄) ∧
@@ -1091,7 +1091,7 @@ theorem line_ncard_ge_three_of_no_common_region {S : Type w} [TopologicalSpace S
     Subset.antisymm (hFU_sub_FV.trans hFV_eq.subset)
       (hFV_eq ▸ inter_subset_inter_right _ H.V_subset_U)
   obtain ⟨f⟩ := hF
-  have hLuv : IsLineWithEnds F (f 0).1 (f 1).1 := ⟨f, rfl, rfl⟩
+  have hLuv : IsLineWithEnds F (f 0).val (f 1).val := ⟨f, rfl, rfl⟩
   obtain ⟨a, ha, rfl, -, -⟩ := hLuv.exists_arc
   obtain ⟨t₁, rfl⟩ := hz₁F
   obtain ⟨t₂, rfl⟩ := hz₂F
@@ -1100,16 +1100,16 @@ theorem line_ncard_ge_three_of_no_common_region {S : Type w} [TopologicalSpace S
       (IsLineWithEnds F₁ (a t₁) (a t₂) ∨ IsLineWithEnds F₁ (a t₂) (a t₁)) := by
     rcases lt_or_gt_of_ne ht₁₂ with hlt_t | hgt_t
     · refine ⟨range (pieceA a t₁ t₂), ?_, Or.inl ?_⟩
-      · rw [range_pieceA a t₁.2.1 hlt_t.le t₂.2.2]
+      · rw [range_pieceA a t₁.property.1 hlt_t.le t₂.property.2]
         rintro x ⟨r, hr, rfl⟩
-        exact ⟨⟨r, ⟨t₁.2.1.trans hr.1, hr.2.trans t₂.2.2⟩⟩, (extI_of_mem a _).symm⟩
-      · have h := (isArcMap_pieceA ha t₁.2.1 hlt_t t₂.2.2).isLineWithEnds
+        exact ⟨⟨r, ⟨t₁.property.1.trans hr.1, hr.2.trans t₂.property.2⟩⟩, (extI_of_mem a _).symm⟩
+      · have h := (isArcMap_pieceA ha t₁.property.1 hlt_t t₂.property.2).isLineWithEnds
         rwa [pieceA_zero, pieceA_one, extI_coe, extI_coe] at h
     · refine ⟨range (pieceA a t₂ t₁), ?_, Or.inr ?_⟩
-      · rw [range_pieceA a t₂.2.1 hgt_t.le t₁.2.2]
+      · rw [range_pieceA a t₂.property.1 hgt_t.le t₁.property.2]
         rintro x ⟨r, hr, rfl⟩
-        exact ⟨⟨r, ⟨t₂.2.1.trans hr.1, hr.2.trans t₁.2.2⟩⟩, (extI_of_mem a _).symm⟩
-      · have h := (isArcMap_pieceA ha t₂.2.1 hgt_t t₁.2.2).isLineWithEnds
+        exact ⟨⟨r, ⟨t₂.property.1.trans hr.1, hr.2.trans t₁.property.2⟩⟩, (extI_of_mem a _).symm⟩
+      · have h := (isArcMap_pieceA ha t₂.property.1 hgt_t t₁.property.2).isLineWithEnds
         rwa [pieceA_zero, pieceA_one, extI_coe, extI_coe] at h
   obtain ⟨F₁, hF₁_sub, hF₁_ends⟩ := hex_sub
   have hF₁_line : IsLineWithEnds F₁ (a t₁) (a t₂) :=
@@ -1192,11 +1192,11 @@ theorem theorem_3_5_claim_1 {S : Type w} [TopologicalSpace S] [T2Space S]
         obtain ⟨y₁, hy₁_bd, hy₁_not_Δ⟩ := not_subset.mp hnot_sub
         have hConn_bd : IsPreconnected (subBd Λ) := by
           obtain ⟨φ⟩ := hOArc
-          have hEq : subBd Λ = range (fun z : Circle => (φ z).1) := by
+          have hEq : subBd Λ = range (fun z : Circle => (φ z).val) := by
             ext w
-            exact ⟨fun hw => ⟨φ.symm ⟨w, hw⟩, by simp⟩, fun ⟨z, hz⟩ => hz ▸ (φ z).2⟩
+            exact ⟨fun hw => ⟨φ.symm ⟨w, hw⟩, by simp⟩, fun ⟨z, hz⟩ => hz ▸ (φ z).property⟩
           rw [hEq]
-          exact isPreconnected_range (continuous_subtype_val.comp φ.continuous)
+          exact isPreconnected_range (continuous_subtypeVal.comp φ.continuous)
         have hne_fr : (subBd Λ ∩ frontier Δ).Nonempty := by
           by_contra h
           have hdis : Disjoint (subBd Λ) (frontier Δ) :=

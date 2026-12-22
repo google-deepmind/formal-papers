@@ -36,6 +36,11 @@ factorization and minimal-synchronizing uniqueness theorems, and formulates the 
    `Quiver.bunchyFactorConjecture_imp_ogConjecture`): equivalence between the existential and
    canonical `B(V)` formulations of the bunchy factor conjecture and proof that it implies the
    O'Brien–Gormley conjecture in every universe.
+
+## References
+
+* Theo Morrison, *A note on conjectures generalizing the road colouring theorem*,
+  arXiv:2209.06304 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -350,7 +355,7 @@ theorem not_isWeaklyAlmostBunchy_twoResetVertex : ¬ IsWeaklyAlmostBunchy TwoRes
     have hEI : e.objEquiv I = SingleObj.star (Fin 2) := SingleObj.ext
     rw [hEI, Nat.card_congr (SingleObj.toHom (α := Fin 2)).symm, Nat.card_fin]
   have eFin : TwoResetVertex ≃ Fin 2 :=
-    { toFun := fun | .zero => 0 | .one => 1, invFun := fun i ↦ if i.1 = 0 then .zero else .one
+    { toFun := fun | .zero => 0 | .one => 1, invFun := fun i ↦ if i.val = 0 then .zero else .one
       left_inv := fun v ↦ by cases v <;> rfl
       right_inv := fun ⟨i, hi⟩ ↦ by match i, hi with | 0, _ => rfl | 1, _ => rfl }
   have hpre : ∀ u : TwoResetVertex,
@@ -626,7 +631,7 @@ theorem IsBunchy.factor_through_bunchyFactor
         (_root_.Equiv.subtypeEquiv eStar fun e ↦ by
           change φ.obj e.1 = δ₀ y ↔ (φ.star x.out e).1 = δ₀ y; rfl)
     have eq2 : {f : Star (φ.obj x.out) // f.1 = δ₀ y} ≃ (φ.obj x.out ⟶ δ₀ y) :=
-      { toFun := fun s ↦ s.1.2.cast rfl s.2
+      { toFun := fun s ↦ s.val.2.cast rfl s.property
         invFun := fun f ↦ ⟨⟨δ₀ y, f⟩, rfl⟩
         left_inv := fun ⟨⟨_, _⟩, rfl⟩ ↦ rfl
         right_inv := fun _ ↦ rfl }
@@ -777,9 +782,9 @@ private lemma natCard_sigma_eq_of_natCard_eq {ι : Type*} [Finite ι]
 private noncomputable def starFiberSigmaEquiv {V : Type u} [Quiver.{v} V] {S : Setoid V}
     {β : Type*} (q : Quotient S → β) (I : V) (D : β) :
     {e : Star I // q (Quotient.mk S e.1) = D} ≃
-      Σ B : {B : Quotient S // q B = D}, {e : Star I // Quotient.mk S e.1 = B.1} where
-  toFun e := ⟨⟨Quotient.mk S e.1.1, e.2⟩, ⟨e.1, rfl⟩⟩
-  invFun p := ⟨p.2.1, p.2.2.symm ▸ p.1.2⟩
+      Σ B : {B : Quotient S // q B = D}, {e : Star I // Quotient.mk S e.1 = B.val} where
+  toFun e := ⟨⟨Quotient.mk S e.val.1, e.property⟩, ⟨e.val, rfl⟩⟩
+  invFun p := ⟨p.2.val, p.2.property.symm ▸ p.1.property⟩
   left_inv _ := rfl
   right_inv p := by rcases p with ⟨⟨_, _⟩, ⟨_, he⟩⟩; cases he; rfl
 
@@ -792,7 +797,7 @@ private lemma natCard_star_fiber_eq_of_comp {V : Type u} [Quiver.{v} V] [Finite 
       Nat.card {e : Star J // q (Quotient.mk S e.1) = D} := by
   have _ : Finite (Quotient S) := Finite.of_surjective (Quotient.mk S) Quotient.mk_surjective
   rw [Nat.card_congr (starFiberSigmaEquiv q I D), Nat.card_congr (starFiberSigmaEquiv q J D)]
-  exact natCard_sigma_eq_of_natCard_eq fun B ↦ h B.1
+  exact natCard_sigma_eq_of_natCard_eq fun B ↦ h B.val
 
 private lemma pushSetoid_isRightResolvingCongruence {V : Type u} [Quiver.{v} V] [Finite V]
     [∀ a b : V, Finite (a ⟶ b)] {W : Type u₁} [Quiver.{v₁} W] {φ : V ⥤q W}

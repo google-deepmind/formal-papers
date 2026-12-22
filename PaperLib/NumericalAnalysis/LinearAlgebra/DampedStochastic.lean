@@ -630,7 +630,7 @@ theorem l1Norm_truncatedDampedSeries_sub_dampedStationaryDist_le_of_log_le {α �
     calc
       (1 - α) ^ (N + 1) ≤ (Real.exp (-α)) ^ (N + 1) :=
         pow_le_pow_left₀ (by linarith) h1 (N + 1)
-      _ = Real.exp (((N + 1 : ℕ) : ℝ) * (-α)) := (Real.exp_nat_mul (-α) (N + 1)).symm
+      _ = Real.exp (((N + 1 : ℕ) : ℝ) * (-α)) := (Real.exp_natCast_mul (N + 1) (-α)).symm
       _ = Real.exp (-α * ((N : ℝ) + 1)) := by push_cast; ring_nf
   have h3 : -α * ((N : ℝ) + 1) ≤ -Real.log (2 / Δ) := by
     have hmul : Real.log (2 / Δ) ≤ α * ((N : ℝ) + 1) := by

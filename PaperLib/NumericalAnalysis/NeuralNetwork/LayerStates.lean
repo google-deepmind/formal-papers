@@ -32,6 +32,12 @@ of feedforward neural networks (`ANNChain` and `ANN`) and matrix-vector affine b
   `NumericalAnalysis.AffineVecBound.affineStep`, `NumericalAnalysis.AffineVecBound.comp`,
   `NumericalAnalysis.AffineVecBound.diagRelax`, `NumericalAnalysis.AffineVecBound.actStep`,
   `NumericalAnalysis.AffineVecBound.concretize`, `NumericalAnalysis.AffineVecBound.mem_concretize`.
+
+## References
+
+* Francisco Eiras, Adel Bibi, Rudy Bunel, Krishnamurthy Dj Dvijotham, Philip H.S. Torr, et al.,
+  *Efficient Error Certification for Physics-Informed Neural Networks*, arXiv:2305.10157 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

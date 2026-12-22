@@ -45,6 +45,12 @@ hysteresis systems driven by locally absolutely continuous inputs on $[0, \infty
   one-sided Lipschitz hypothesis.
 * `DuhemHysteresis.sq_sub_le_of_duhem_perturbation`,
   `DuhemHysteresis.eqOn_Ici_of_isDuhemSolution`: Grönwall comparison estimate and uniqueness.
+
+## References
+
+* M. A. Vasquez-Beltran, B. Jayawardhana, R. Peletier, *Modeling and analysis of Duhem
+  hysteresis operators with butterfly loops*, arXiv:2107.10101 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

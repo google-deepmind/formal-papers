@@ -54,6 +54,11 @@ monomial colons of `J ^ 2`.
   `MvPolynomial.idealOfVars_mem_associatedPrimes_embIdeal_with_iDegree`,
   `MvPolynomial.span_two_mem_associatedPrimes_span_two_mul_X_int`: concrete positive witness in
   `ℚ[X_0, X_1]` and non-field sharpness witness in `ℤ[X]`.
+
+## References
+
+* Ha Thi Thu Hien, Thanh Vu, *Associated primes of the second power of closed neighborhood
+  ideals of graphs*, arXiv:2507.08777 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,7 +96,7 @@ theorem exists_mem_minimalMonomialExponents_iDegree_eq {I : Ideal (MvPolynomial 
     (hI : IsMonomialIdeal I) (hne : I ≠ ⊥) (v : V) :
     ∃ α ∈ minimalMonomialExponents I, α v = iDegree I v := by
   have hne_fin : (minimalMonomialFinset I).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     apply hne
     rw [hI.eq_span_minimalMonomialFinset, hemp, Finset.coe_empty, Set.image_empty, Ideal.span_empty]
@@ -143,7 +148,7 @@ theorem IsSquarefreeMonomialIdeal.le_one_of_mem_minimalMonomialExponents
     IsMonomialIdeal.minimalMonomialExponents_subset_of_eq_span hspan hα
   have hsum : (∑ i ∈ S, Finsupp.single i (1 : ℕ)) v =
       ∑ i ∈ S, (Finsupp.single i 1 : V →₀ ℕ) v :=
-    map_sum (Finsupp.lapply v : (V →₀ ℕ) →ₗ[ℕ] ℕ) _ S
+    map_sum (FunLike.evalLinearMap ℕ (V →₀ ℕ) v) _ S
   rw [hsum]
   by_cases hv : v ∈ S
   · rw [Finset.sum_eq_single v (fun _ _ hjv ↦ Finsupp.single_eq_of_ne hjv.symm)
@@ -193,7 +198,7 @@ theorem IsSquarefreeMonomialIdeal.le_of_mem_minimalMonomialExponents_pow
     (Finset.sum_le_sum fun j _ ↦ hg_le j).trans hfle
   have heq : α = ∑ j, g j := (hα.eq_of_le hg_sum_mem hg_sum_le).symm
   have happ : (∑ j, g j) v = ∑ j, g j v :=
-    map_sum (Finsupp.lapply v : (V →₀ ℕ) →ₗ[ℕ] ℕ) g Finset.univ
+    map_sum (FunLike.evalLinearMap ℕ (V →₀ ℕ) v) g Finset.univ
   rw [heq, happ]
   exact (Finset.sum_le_sum fun j _ ↦ hJ.le_one_of_mem_minimalMonomialExponents (hg_min j) v).trans
     (by simp)
@@ -247,16 +252,16 @@ private lemma coeff_filterNotMem {σ : Type*} (I : Ideal (MvPolynomial σ k))
     by_cases hm : m ∈ f.support
     · rw [Finset.sum_eq_single m]
       · simp
-      · intro d _ hdm; rw [coeff_monomial, ite_eq_right hdm]
+      · intro d _ hdm; rw [coeff_monomial, ite_eq_right hdm.symm]
       · exact fun hnot ↦ False.elim (hnot (Finset.mem_filter.mpr ⟨hm, hmI⟩))
     · rw [notMem_support_iff.mp hm]
       refine Finset.sum_eq_zero fun d hd ↦ ?_
       rw [coeff_monomial]
-      exact ite_eq_right fun heq : d = m ↦ hm (heq ▸ (Finset.mem_filter.mp hd).1)
+      exact ite_eq_right fun heq : m = d ↦ hm (heq.symm ▸ (Finset.mem_filter.mp hd).1)
   · rw [ite_eq_right hmI]
     refine Finset.sum_eq_zero fun d hd ↦ ?_
     rw [coeff_monomial]
-    exact ite_eq_right fun heq : d = m ↦ hmI (heq ▸ (Finset.mem_filter.mp hd).2)
+    exact ite_eq_right fun heq : m = d ↦ hmI (heq.symm ▸ (Finset.mem_filter.mp hd).2)
 
 private lemma mem_support_filterNotMem_iff {σ : Type*} (I : Ideal (MvPolynomial σ k))
     (f : MvPolynomial σ k) (m : σ →₀ ℕ) :
@@ -443,9 +448,8 @@ theorem IsMonomialIdeal.isMonomialIdeal_of_isAssociatedPrime {I P : Ideal (MvPol
     rw [Submodule.mem_colon_singleton, smul_eq_mul]
     have hcomap_P : P' = P.comap φ.symm.toRingHom := (Ideal.comap_symm φ).symm
     have hcomap_I : I' = I.comap φ.symm.toRingHom := (Ideal.comap_symm φ).symm
-    rw [hcomap_I, hcomap_P, Ideal.mem_comap, Ideal.mem_comap, map_mul, RingEquiv.toRingHom_eq_coe,
-      RingEquiv.coe_toRingHom, φ.symm_apply_apply, hg_eq, Submodule.mem_colon_singleton,
-      smul_eq_mul]
+    rw [hcomap_I, hcomap_P, Ideal.mem_comap, Ideal.mem_comap, map_mul, RingEquiv.coe_toRingHom,
+      φ.symm_apply_apply, hg_eq, Submodule.mem_colon_singleton, smul_eq_mul]
   have hP'_mon : IsMonomialIdeal P' :=
     isMonomialIdeal_prime_of_colon_fin hI'_mon hP'_prime ⟨φ g, hcol'⟩
   have hback : IsMonomialIdeal (P'.map (renameEquiv k e.symm).toRingEquiv.toRingHom) :=
@@ -610,7 +614,7 @@ theorem IsMonomialIdeal.lt_iDegree_of_colon_monomial_eq_coordVarIdeal
       by_cases huv : u = v
       · subst huv; exact hge
       · have hu := hγ_le u
-        rw [Finsupp.add_apply, Finsupp.single_eq_of_ne huv, zero_add] at hu
+        rw [add_apply, Finsupp.single_eq_of_ne huv, zero_add] at hu
         exact hu
     exact hα_notI (monomial_one_mem_of_le hγ_le_α hγ_min.prop)
   exact hlt.trans_le (le_iDegree_of_mem_minimalMonomialExponents hγ_min v)
@@ -703,7 +707,7 @@ theorem IsSquarefreeMonomialIdeal.isAssociatedPrime_idealOfVars_sq_iff
     refine ⟨∑ v ∈ U, Finsupp.single v 1, fun v _ ↦ ?_, ?_⟩
     · have hsum : (∑ i ∈ U, Finsupp.single i (1 : ℕ)) v =
           ∑ i ∈ U, (Finsupp.single i 1 : V →₀ ℕ) v :=
-        map_sum (Finsupp.lapply v : (V →₀ ℕ) →ₗ[ℕ] ℕ) _ U
+        map_sum (FunLike.evalLinearMap ℕ (V →₀ ℕ) v) _ U
       rw [hsum]
       by_cases hv : v ∈ U
       · rw [Finset.sum_eq_single v (fun _ _ hjv ↦ Finsupp.single_eq_of_ne hjv.symm)
@@ -787,7 +791,7 @@ theorem assocPrimeWitnessIdeal_colon_X_zero :
     fin_cases i
     · left
       have hm0 : m 0 ≠ 0 := hi
-      simp only [Finsupp.add_apply, Finsupp.single_eq_same]; omega
+      simp only [add_apply, Finsupp.single_eq_same]; omega
     · right
       have hm1 : m 1 ≠ 0 := hi
       intro j; fin_cases j
@@ -841,10 +845,10 @@ theorem span_two_mem_associatedPrimes_span_two_mul_X_int :
       ext m
       rw [coeff_C_mul, coeff_sum]
       by_cases hm : m ∈ f.support
-      · rw [Finset.sum_eq_single m (fun d _ hdm ↦ by rw [coeff_monomial, ite_eq_right hdm])
+      · rw [Finset.sum_eq_single m (fun d _ hdm ↦ by rw [coeff_monomial, ite_eq_right hdm.symm])
           (fun hnot ↦ False.elim (hnot hm)), coeff_monomial, ite_eq_left rfl, hg m]
       · rw [Finset.sum_eq_zero fun d hd ↦ by
-            rw [coeff_monomial]; exact ite_eq_right fun heq : d = m ↦ hm (heq ▸ hd),
+            rw [coeff_monomial]; exact ite_eq_right fun heq : m = d ↦ hm (heq.symm ▸ hd),
           mul_zero, notMem_support_iff.mp hm]
   have hP_prime : P.IsPrime := by
     have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩

@@ -395,8 +395,8 @@ theorem exists_eq_of_sub_of {M : Type*} [AddCommMonoid M] (x : GrothendieckAddGr
     ∃ a b : M, x = of a - of b := by
   induction x using AddLocalization.induction_on with
   | H p =>
-    refine ⟨p.1, p.2.1, ?_⟩
-    change AddLocalization.mk p.1 p.2 = AddLocalization.mk p.1 0 - AddLocalization.mk p.2.1 0
+    refine ⟨p.1, p.2.val, ?_⟩
+    change AddLocalization.mk p.1 p.2 = AddLocalization.mk p.1 0 - AddLocalization.mk p.2.val 0
     rw [mk_sub_mk]
     simp
 
@@ -518,7 +518,7 @@ theorem exists_injective_piInt_iff_dim_le (n : ℕ) :
     simpa only [Module.finrank_fin_fun] using hle
   · intro h
     let extHom : (Fin (dim M) → ℤ) →+ (Fin n → ℤ) :=
-      { toFun := fun v j ↦ if hj : j.1 < dim M then v ⟨j.1, hj⟩ else 0
+      { toFun := fun v j ↦ if hj : j.val < dim M then v ⟨j.val, hj⟩ else 0
         map_zero' := by ext j; simp
         map_add' := fun u v ↦ by
           ext j
@@ -896,9 +896,10 @@ theorem isAddUnit_torsionQuotientSubmonoid_iff (p : torsionQuotientSubmonoid) :
     IsAddUnit p ↔ (p : ℤ × ℤ).2 = 0 ∧ 2 ∣ (p : ℤ × ℤ).1 := by
   constructor
   · rintro ⟨u, rfl⟩
-    have hp := snd_nonneg_and_even_of_mem_torsionQuotientSubmonoid (u : torsionQuotientSubmonoid).2
+    have hp :=
+      snd_nonneg_and_even_of_mem_torsionQuotientSubmonoid (u : torsionQuotientSubmonoid).property
     have hq := snd_nonneg_and_even_of_mem_torsionQuotientSubmonoid
-      ((-u : AddUnits torsionQuotientSubmonoid) : torsionQuotientSubmonoid).2
+      ((-u : AddUnits torsionQuotientSubmonoid) : torsionQuotientSubmonoid).property
     have hsum : ((u : torsionQuotientSubmonoid) : ℤ × ℤ).2 +
         (((-u : AddUnits torsionQuotientSubmonoid) : torsionQuotientSubmonoid) : ℤ × ℤ).2 = 0 :=
       congrArg Prod.snd (congrArg Subtype.val u.add_neg)

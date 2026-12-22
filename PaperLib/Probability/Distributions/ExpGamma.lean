@@ -13,9 +13,11 @@ public import TauCeti.Probability.Distributions.Uniform.Basic
 
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Cdf
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 import TauCeti.Probability.Distributions.Beta.Basic
 import TauCeti.Probability.Distributions.Beta.Uniform
 import TauCeti.Probability.Distributions.Gamma.Basic
@@ -78,6 +80,11 @@ negative logarithm `x ↦ -Real.log x` pushes `expGammaMeasure α β` back to `g
 * Concrete non-degenerate probability witnesses for `(1, 1)` (uniform on `(0, 1)`, mean `1 / 2`,
   variance `1 / 12`) and across all four parameter regimes `(1 / 2, 1 / 2)`, `(2, 1 / 2)`,
   `(1 / 2, 2)`, and `(2, 2)`.
+
+## References
+
+* Francisco J. Perez-Reche, *Impact of heterogeneity on infection probability: Insights from
+  single-hit dose-response models*, arXiv:2404.00822 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -331,7 +338,7 @@ theorem integrable_expGammaMeasure_iff (α β : ℝ) {g : ℝ → E} :
     Integrable g (expGammaMeasure α β) ↔
       Integrable (fun x ↦ expGammaPDFReal α β x • g x) := by
   rw [expGammaMeasure_eq_withDensity_ofReal]
-  exact TauCeti.Probability.integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_expGammaPDFReal α β).aemeasurable
     (ae_of_all _ (expGammaPDFReal_nonneg α β))
 
@@ -340,7 +347,7 @@ Lebesgue integral of `x ↦ expGammaPDFReal α β x • g x`. -/
 theorem integral_expGammaMeasure_eq (α β : ℝ) (g : ℝ → E) :
     ∫ x, g x ∂expGammaMeasure α β = ∫ x, expGammaPDFReal α β x • g x := by
   rw [expGammaMeasure_eq_withDensity_ofReal]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_expGammaPDFReal α β).aemeasurable
     (ae_of_all _ (expGammaPDFReal_nonneg α β)) g
 
@@ -463,7 +470,7 @@ theorem integrable_expGammaPDFReal (hα : 0 < α) (hβ : 0 < β) :
     Integrable (expGammaPDFReal α β) := by
   have hprob : IsProbabilityMeasure (expGammaMeasure α β) :=
     isProbabilityMeasure_expGammaMeasure hα hβ
-  exact TauCeti.Probability.integrable_of_eq_withDensity
+  exact TauCeti.MeasureTheory.integrable_of_eq_withDensity
     (expGammaMeasure_eq_withDensity_ofReal α β)
     (measurable_expGammaPDFReal α β).aemeasurable
     (ae_of_all _ (expGammaPDFReal_nonneg α β))
@@ -494,15 +501,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A random variable with law `expGammaMeasure α β` has a Lebesgue density. -/
 theorem hasPDF_of_hasLaw_expGammaMeasure (hX : HasLaw X (expGammaMeasure α β) P) :
     HasPDF X P volume :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity
-    (measurable_expGammaPDF α β).aemeasurable hX
+  HasLaw.hasPDF (by simpa only [expGammaMeasure_def] using hX)
+    (measurable_expGammaPDF α β).aemeasurable
 
 /-- The Lebesgue density of a random variable with law `expGammaMeasure α β` is
 `expGammaPDF α β`. -/
 theorem pdf_eq_expGammaPDF_of_hasLaw_expGammaMeasure (hX : HasLaw X (expGammaMeasure α β) P) :
     pdf X P volume =ᵐ[volume] expGammaPDF α β :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
-    (measurable_expGammaPDF α β).aemeasurable hX
+  HasLaw.pdf_eq (by simpa only [expGammaMeasure_def] using hX)
+    (measurable_expGammaPDF α β).aemeasurable
 
 end RandomVariables
 

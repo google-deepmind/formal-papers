@@ -44,6 +44,11 @@ non-vacuity/sharpness witnesses.
   `OrientedHypergraph.IsUnoriented.IsUniform.largestLapEig_eq`,
   `OrientedHypergraph.IsUnoriented.IsUniform.normLapMatrix_mulVec_eq_smul_iff`,
   `OrientedHypergraph.IsUnoriented.IsUniform.lapMultiplicity_eq_componentCount`.
+
+## References
+
+* Lies Beers, Raffaella Mulas, *Coloring outside the lines: Spectral bounds for generalized
+  hypergraph colorings*, arXiv:2506.17659 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -181,7 +186,7 @@ private lemma mulVec_eq_eigenvaluesInc_zero_of_rayleighQuotient {n : Type*} [Fin
     simp only [sub_mul, Finset.sum_sub_distrib]; linarith
   have hterm := (Finset.sum_eq_zero_iff_of_nonneg fun i (_ : i ∈ Finset.univ) ↦
     mul_nonneg (sub_nonneg.mpr (hA.eigenvalues₀_antitone (by
-      rw [Fin.le_def, Fin.val_rev]; have := i.2; dsimp; omega))) (sq_nonneg _)).mp hdiff_sum
+      rw [Fin.le_def, Fin.val_rev]; have := i.isLt; dsimp; omega))) (sq_nonneg _)).mp hdiff_sum
   have hAu : A.toEuclideanLin u = lam • u := by
     apply b.repr.injective; apply PiLp.ext fun i ↦ ?_
     rw [b.repr.map_smul, PiLp.smul_apply, smul_eq_mul,
@@ -318,7 +323,7 @@ theorem largestLapEig_nonneg (Γ : OrientedHypergraph V) [Nonempty V] :
 
 theorem lapEigenvaluesInc_le_largestLapEig (Γ : OrientedHypergraph V) [Nonempty V]
     (i : Fin (Fintype.card V)) : Γ.lapEigenvaluesInc i ≤ Γ.largestLapEig :=
-  Γ.lapEigenvaluesInc_mono (by simpa [Fin.le_def] using Nat.le_sub_one_of_lt i.2)
+  Γ.lapEigenvaluesInc_mono (by simpa [Fin.le_def] using Nat.le_sub_one_of_lt i.isLt)
 
 theorem smallestLapEig_le_largestLapEig (Γ : OrientedHypergraph V) [Nonempty V] :
     Γ.smallestLapEig ≤ Γ.largestLapEig := Γ.smallestLapEig_le_lapEigenvaluesInc _
@@ -379,7 +384,7 @@ theorem largestEdgeLapEig_nonneg (Γ : OrientedHypergraph V) [Nonempty Γ.Edge] 
 
 theorem edgeLapEigenvaluesInc_le_largestEdgeLapEig (Γ : OrientedHypergraph V) [Nonempty Γ.Edge]
     (i : Fin (Fintype.card Γ.Edge)) : Γ.edgeLapEigenvaluesInc i ≤ Γ.largestEdgeLapEig :=
-  Γ.edgeLapEigenvaluesInc_mono (by simpa [Fin.le_def] using Nat.le_sub_one_of_lt i.2)
+  Γ.edgeLapEigenvaluesInc_mono (by simpa [Fin.le_def] using Nat.le_sub_one_of_lt i.isLt)
 
 theorem smallestEdgeLapEig_le_largestEdgeLapEig (Γ : OrientedHypergraph V) [Nonempty Γ.Edge] :
     Γ.smallestEdgeLapEig ≤ Γ.largestEdgeLapEig := Γ.smallestEdgeLapEig_le_edgeLapEigenvaluesInc _
@@ -821,9 +826,9 @@ theorem symNormLapMatrix_apply_eq_zero_of_not_vertReachable {Γ : OrientedHyperg
     (h : ¬ Γ.VertReachable u v) : Γ.symNormLapMatrix u v = 0 := by
   rw [symNormLapMatrix_apply, (by
     rw [kirchhoffMatrix_apply]; refine Finset.sum_eq_zero fun e _ ↦ ?_
-    by_cases hu : u ∈ (e.1 : Set V)
+    by_cases hu : u ∈ (e.val : Set V)
     · rw [Γ.orient_eq_zero_of_notMem fun hv' ↦
-        h (VertReachable.of_mem_edges (mem_edgeFinset.mp e.2) hu hv')]; simp
+        h (VertReachable.of_mem_edges (mem_edgeFinset.mp e.property) hu hv')]; simp
     · rw [Γ.orient_eq_zero_of_notMem hu]; simp : Γ.kirchhoffMatrix u v = 0), mul_zero, zero_mul]
 
 /-- **Component-wise spectrum decomposition (`rmk:spectrumconcomp`)**: the characteristic polynomial
@@ -850,7 +855,7 @@ theorem charpoly_symNormLapMatrix_eq_prod_components (Γ : OrientedHypergraph V)
   have hbt : Γ.symNormLapMatrix.BlockTriangular rep := fun u v huv ↦
     symNormLapMatrix_apply_eq_zero_of_not_vertReachable fun hr ↦
       (ne_of_lt huv).symm ((hrep_eq u v).mp hr)
-  rw [hbt.charpoly]
+  rw [hbt.charpoly_eq]
   refine Finset.prod_bij (fun r _ ↦ comp (eV.symm r))
     (fun r hr ↦ by obtain ⟨v, -, rfl⟩ := Finset.mem_image.mp hr; rw [mem_componentFinset,
       coe_filter_vertReachable_eq_componentOf]; exact mem_components_iff.mpr ⟨_, rfl⟩)
@@ -934,7 +939,7 @@ private lemma eq_of_rayleighQuotient_eq_maxCard {Γ : OrientedHypergraph V}
     {f : V → ℝ} (hf : f ≠ 0) (hrq : Γ.rayleighQuotient f = (M : ℝ)) :
     (∀ e ∈ Γ.edgeFinset, #e = M ∨ ∑ v ∈ e, f v ^ 2 = 0) ∧ (∀ e ∈ Γ.edgeFinset, ∀ u ∈ e, ∀ v ∈ e,
       ((Γ.orient u (e : Set V) : ℤ) : ℝ) * f u = ((Γ.orient v (e : Set V) : ℤ) : ℝ) * f v) := by
-  have hnum_eq : (∑ e : Γ.Edge, (∑ v ∈ e.1, ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ) * f v) ^ 2) =
+  have hnum_eq : (∑ e : Γ.Edge, (∑ v ∈ e.val, ((Γ.orient v (e.val : Set V) : ℤ) : ℝ) * f v) ^ 2) =
       (M : ℝ) * Γ.degInner f f := by
     rw [rayleighQuotient_def, div_eq_iff ((degInner_self_pos_iff hdeg f).mpr hf).ne'] at hrq
     exact hrq
@@ -1016,7 +1021,7 @@ private lemma abs_eq_of_vertReachable_of_orient_mul_eq {Γ : OrientedHypergraph 
   induction hrel with
   | refl => rfl
   | @tail x y _ hadj ih =>
-    obtain ⟨e, he, hx, hy⟩ := hadj
+    obtain ⟨-, e, he, hx, hy⟩ := hadj
     let ef : Finset V := (Set.toFinite e).toFinset
     have h1 : (((Γ.orient x (e : Set V) : ℤ) : ℝ) * f x) ^ 2 =
         (((Γ.orient y (e : Set V) : ℤ) : ℝ) * f y) ^ 2 := by
@@ -1145,7 +1150,7 @@ theorem IsUnoriented.IsUniform.normLapMatrix_mulVec_eq_smul_iff {Γ : OrientedHy
       induction hrel with
       | refl => rfl
       | @tail _ _ _ hadj ih =>
-        obtain ⟨e, he, ha, hb⟩ := hadj; exact ih.trans (hedge_eq he _ ha _ hb)
+        obtain ⟨-, e, he, ha, hb⟩ := hadj; exact ih.trans (hedge_eq he _ ha _ hb)
   · intro hconst; ext v
     have hK : (Γ.kirchhoffMatrix *ᵥ f) v = (Γ.degree v : ℝ) * ((c : ℝ) * f v) := by
       simp only [Matrix.mulVec, dotProduct, kirchhoffMatrix_apply]; simp_rw [Finset.sum_mul]
@@ -1200,19 +1205,20 @@ theorem IsUnoriented.IsUniform.lapMultiplicity_eq_componentCount {Γ : OrientedH
     ⟨Finset.univ.filter fun w : V ↦ Γ.VertReachable v w, by
       rw [mem_componentFinset, coe_filter_vertReachable_eq_componentOf]
       exact mem_components_iff.mpr ⟨v, rfl⟩⟩
-  have hcomp_eq : ∀ (v : V) (C : ↥Γ.componentFinset), v ∈ C.1 → compOf v = C := fun v C hvC ↦ by
-    apply Subtype.ext; obtain ⟨w, hw⟩ := mem_components_iff.mp (mem_componentFinset.mp C.2)
+  have hcomp_eq : ∀ (v : V) (C : ↥Γ.componentFinset), v ∈ C.val → compOf v = C := fun v C hvC ↦ by
+    apply Subtype.ext; obtain ⟨w, hw⟩ := mem_components_iff.mp (mem_componentFinset.mp C.property)
     have hvw : Γ.VertReachable w v := mem_componentOf_iff.mp (hw.symm ▸ Finset.mem_coe.mpr hvC)
     apply Finset.coe_injective; rw [coe_filter_vertReachable_eq_componentOf, ← hw]
     ext x; simp only [mem_componentOf_iff]; exact ⟨fun h ↦ hvw.trans h, fun h ↦ hvw.symm.trans h⟩
   let eqv : K ≃ₗ[ℝ] (↥Γ.componentFinset → ℝ) :=
-    { toFun := fun f C ↦ f.1 (Γ.nonempty_of_mem_componentFinset C.2).choose
+    { toFun := fun f C ↦ f.val (Γ.nonempty_of_mem_componentFinset C.property).choose
       invFun := fun g ↦ ⟨fun v ↦ g (compOf v), (hK _).mpr fun u v huv ↦
         congrArg g (hcomp_eq u (compOf v) (by simpa [compOf] using huv.symm))⟩
-      left_inv := fun f ↦ Subtype.ext <| funext fun v ↦ ((hK f.1).mp f.2 v _ (by
-        simpa [compOf] using (Γ.nonempty_of_mem_componentFinset (compOf v).2).choose_spec)).symm
+      left_inv := fun f ↦ Subtype.ext <| funext fun v ↦ ((hK f.val).mp f.property v _ (by
+        simpa [compOf] using (Γ.nonempty_of_mem_componentFinset
+            (compOf v).property).choose_spec)).symm
       right_inv := fun g ↦ funext fun C ↦ congrArg g
-        (hcomp_eq _ C (Γ.nonempty_of_mem_componentFinset C.2).choose_spec)
+        (hcomp_eq _ C (Γ.nonempty_of_mem_componentFinset C.property).choose_spec)
       map_add' := fun _ _ ↦ funext fun _ ↦ rfl, map_smul' := fun _ _ ↦ funext fun _ ↦ rfl }
   rw [LinearEquiv.finrank_eq eqv, Module.finrank_fintype_fun_eq_card, Fintype.card_coe]
 

@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.NumberTheory.Padics.MoritaProduct
 public import PaperLib.NumberTheory.Padics.GrossKoblitz.Multiplication
 public import Mathlib.NumberTheory.GaussSum
 public import TauCeti.NumberTheory.Padics.Complex.RootsOfUnity
@@ -31,6 +32,11 @@ uniqueness, norm, and cyclotomic-field membership of Dwork's uniformizer `π` (`
   `PaperLib.PadicComplex.dworkUniformizer`, `PaperLib.PadicComplex.dworkUniformizer_mem_adjoin`,
   `PaperLib.PadicComplex.norm_dworkUniformizer`: Dwork's uniformizer `π ∈ ℚ_[p](ζ)` attached to a
   primitive `p`-th root of unity `ζ ∈ ℂ_[p]`.
+
+## References
+
+* Neelam Saikia, *Values of $p$-adic hypergeometric functions, and $p$-adic analogue of Kummer's
+  linear identity*, arXiv:2301.10661 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,7 +83,7 @@ theorem toPadicComplex_injective : Function.Injective (toPadicComplex p) :=
 /-- `PaperLib.PadicInt.toPadicComplex p` is continuous for the `p`-adic topologies on `ℤ_[p]` and
 `ℂ_[p]`. -/
 theorem continuous_toPadicComplex : Continuous (toPadicComplex p) :=
-  (continuous_algebraMap ℚ_[p] ℂ_[p]).comp continuous_subtype_val
+  (continuous_algebraMap ℚ_[p] ℂ_[p]).comp continuous_subtypeVal
 
 namespace GrossKoblitz
 
@@ -430,6 +436,41 @@ private lemma norm_neg_natCast_div_pow_sub_one_le {ζ : ℂ_[p]} (hζ : IsPrimit
   rw [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
   exact hsu
 
+private lemma eq_of_pow_sub_one_of_norm_sub_lt {ζ π₀ π : ℂ_[p]} (hζ : IsPrimitiveRoot ζ p)
+    (hπ₀_pow : π₀ ^ (p - 1) = -(p : ℂ_[p])) (hπ₀_lt : ‖π₀ - (ζ - 1)‖ < ‖ζ - 1‖)
+    (hπ_pow : π ^ (p - 1) = -(p : ℂ_[p])) (hπ_lt : ‖π - (ζ - 1)‖ < ‖ζ - 1‖) :
+    π = π₀ := by
+  classical
+  set lam : ℂ_[p] := ζ - 1
+  have hp1_pos : 0 < p - 1 := Nat.sub_pos_of_lt hp.out.one_lt
+  have hlam_ne : lam ≠ 0 := sub_ne_zero.mpr (hζ.ne_one hp.out.one_lt)
+  have hlam_pos : 0 < ‖lam‖ := norm_pos_iff.mpr hlam_ne
+  have hπ₀_ne : π₀ ≠ 0 := fun h0 ↦ by
+    have hp0 : -(p : ℂ_[p]) = 0 := by rw [← hπ₀_pow, h0, zero_pow hp1_pos.ne']
+    exact Nat.cast_ne_zero.mpr hp.out.ne_zero (neg_eq_zero.mp hp0)
+  have hπ₀_norm : ‖π₀‖ = ‖lam‖ := by
+    rw [show π₀ = lam + (π₀ - lam) by abel,
+      IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hπ₀_lt.ne', max_eq_left hπ₀_lt.le]
+  set w : ℂ_[p] := π / π₀
+  have hw_pow : w ^ (p - 1) - 1 = 0 := by
+    rw [div_pow, hπ_pow, hπ₀_pow,
+      div_self (neg_ne_zero.mpr (Nat.cast_ne_zero.mpr hp.out.ne_zero)), sub_self]
+  rw [← prod_sub_teichmullerMulChar_units w, Finset.prod_eq_zero_iff] at hw_pow
+  obtain ⟨x, -, hx_eq⟩ := hw_pow
+  have hw_eq : w = teichmullerMulChar p (x : ZMod p) := sub_eq_zero.mp hx_eq
+  have hw_lt : ‖w - 1‖ < 1 := by
+    have hdiff : w - 1 = ((π - lam) - (π₀ - lam)) / π₀ := by
+      dsimp only [w]; field_simp [hπ₀_ne]; ring
+    rw [hdiff, norm_div, hπ₀_norm, div_lt_one hlam_pos]
+    exact (norm_sub_le_max_ultra _ _).trans_lt (max_lt hπ_lt hπ₀_lt)
+  have hx1 : x = 1 := by
+    by_contra hx1
+    have h1 := norm_teichmullerMulChar_sub_eq_one hx1
+    rw [Units.val_one, map_one, ← hw_eq] at h1
+    exact hw_lt.ne h1
+  rw [hx1, Units.val_one, map_one] at hw_eq
+  exact (div_eq_one_iff_eq hπ₀_ne).mp hw_eq
+
 /-- **Existence and uniqueness of Dwork's uniformizer** in `ℂ_[p]` attached to a primitive `p`-th
 root of unity `ζ`. -/
 theorem existsUnique_isDworkUniformizer {ζ : ℂ_[p]} (hζ : IsPrimitiveRoot ζ p) :
@@ -485,37 +526,12 @@ theorem existsUnique_isDworkUniformizer {ζ : ℂ_[p]} (hζ : IsPrimitiveRoot ζ
       rw [hsub, norm_mul, sq]
       exact mul_le_mul_of_nonneg_left hy₀_le (norm_nonneg lam)
   refine ⟨π₀, hπ₀, fun π ⟨hπ_pow, hπ_norm⟩ ↦ ?_⟩
-  have hπ₀_ne : π₀ ≠ 0 := mul_ne_zero hlam_ne fun hy0 ↦ by
-    rw [hy0, zero_sub, norm_neg, norm_one] at hy₀_le; linarith
-  have hπ₀_norm : ‖π₀‖ = ‖lam‖ := by
-    have hlt : ‖π₀ - lam‖ < ‖lam‖ := hπ₀.2.trans_lt (by
-      rw [sq]; exact mul_lt_of_lt_one_right hlam_pos hlam_lt)
-    rw [show π₀ = lam + (π₀ - lam) by abel,
-      IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne', max_eq_left hlt.le]
-  set w : ℂ_[p] := π / π₀
-  have hw_pow : w ^ (p - 1) - 1 = 0 := by
-    rw [div_pow, eq_neg_of_add_eq_zero_left hπ_pow, eq_neg_of_add_eq_zero_left hπ₀.1,
-      div_self (neg_ne_zero.mpr (Nat.cast_ne_zero.mpr hp.out.ne_zero)), sub_self]
-  rw [← prod_sub_teichmullerMulChar_units w, Finset.prod_eq_zero_iff] at hw_pow
-  obtain ⟨x, -, hx_eq⟩ := hw_pow
-  have hw_eq : w = teichmullerMulChar p (x : ZMod p) := sub_eq_zero.mp hx_eq
-  have hw_lt : ‖w - 1‖ < 1 := by
-    have hdiff : w - 1 = ((π - lam) - (π₀ - lam)) / π₀ := by
-      dsimp only [w]; field_simp [hπ₀_ne]; ring
-    rw [hdiff, norm_div, hπ₀_norm]
-    have hle : ‖(π - lam) - (π₀ - lam)‖ ≤ ‖lam‖ ^ 2 :=
-      (norm_sub_le_max_ultra _ _).trans (max_le hπ_norm hπ₀.2)
-    calc ‖(π - lam) - (π₀ - lam)‖ / ‖lam‖
-        ≤ ‖lam‖ ^ 2 / ‖lam‖ := div_le_div_of_nonneg_right hle hlam_pos.le
-      _ = ‖lam‖ := by rw [sq, mul_div_cancel_right₀ _ hlam_pos.ne']
-      _ < 1 := hlam_lt
-  have hx1 : x = 1 := by
-    by_contra hx1
-    have h1 := norm_teichmullerMulChar_sub_eq_one hx1
-    rw [Units.val_one, map_one, ← hw_eq] at h1
-    exact hw_lt.ne h1
-  rw [hx1, Units.val_one, map_one] at hw_eq
-  exact (div_eq_one_iff_eq hπ₀_ne).mp hw_eq
+  have hπ₀_lt : ‖π₀ - lam‖ < ‖lam‖ :=
+    hπ₀.2.trans_lt (by rw [sq]; exact mul_lt_of_lt_one_right hlam_pos hlam_lt)
+  have hπ_lt : ‖π - lam‖ < ‖lam‖ :=
+    hπ_norm.trans_lt (by rw [sq]; exact mul_lt_of_lt_one_right hlam_pos hlam_lt)
+  exact eq_of_pow_sub_one_of_norm_sub_lt hζ (eq_neg_of_add_eq_zero_left hπ₀.1) hπ₀_lt
+    (eq_neg_of_add_eq_zero_left hπ_pow) hπ_lt
 
 /-- **Dwork's uniformizer** `π : ℂ_[p]` attached to a primitive `p`-th root of unity `ζ : ℂ_[p]`:
 the unique root of `π ^ (p - 1) + p = 0` satisfying `‖π - (ζ - 1)‖ ≤ ‖ζ - 1‖ ^ 2`. -/
@@ -555,17 +571,33 @@ theorem norm_dworkUniformizer_sub_le {ζ : ℂ_[p]} (hζ : IsPrimitiveRoot ζ p)
     ‖dworkUniformizer hζ - (ζ - 1)‖ ≤ ‖ζ - 1‖ ^ 2 :=
   (dworkUniformizer_spec hζ).2
 
+/-- Strict first-order distance bound `‖dworkUniformizer hζ - (ζ - 1)‖ < ‖ζ - 1‖`. -/
+theorem norm_dworkUniformizer_sub_lt {ζ : ℂ_[p]} (hζ : IsPrimitiveRoot ζ p) :
+    ‖dworkUniformizer hζ - (ζ - 1)‖ < ‖ζ - 1‖ := by
+  have hpos : 0 < ‖ζ - 1‖ := norm_pos_iff.mpr (sub_ne_zero.mpr (hζ.ne_one hp.out.one_lt))
+  exact (norm_dworkUniformizer_sub_le hζ).trans_lt
+    (by rw [sq]; exact mul_lt_of_lt_one_right hpos hζ.norm_sub_one_padicComplex_lt_one)
+
+/-- Any `π : ℂ_[p]` satisfying `π ^ (p - 1) = -(p : ℂ_[p])` and `‖π - (ζ - 1)‖ < ‖ζ - 1‖`
+equals `dworkUniformizer hζ`. -/
+theorem eq_dworkUniformizer_of_pow_sub_one_of_norm_sub_lt {ζ π : ℂ_[p]}
+    (hζ : IsPrimitiveRoot ζ p) (hpow : π ^ (p - 1) = -(p : ℂ_[p]))
+    (hlt : ‖π - (ζ - 1)‖ < ‖ζ - 1‖) : π = dworkUniformizer hζ :=
+  eq_of_pow_sub_one_of_norm_sub_lt hζ (dworkUniformizer_pow_sub_one hζ)
+    (norm_dworkUniformizer_sub_lt hζ) hpow hlt
+
+/-- Exact `p`-adic norm of `dworkUniformizer hζ` equals `‖ζ - 1‖`. -/
+theorem norm_dworkUniformizer_eq_norm_sub_one {ζ : ℂ_[p]} (hζ : IsPrimitiveRoot ζ p) :
+    ‖dworkUniformizer hζ‖ = ‖ζ - 1‖ := by
+  have hlt := norm_dworkUniformizer_sub_lt hζ
+  rw [show dworkUniformizer hζ = (ζ - 1) + (dworkUniformizer hζ - (ζ - 1)) by abel,
+    IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne', max_eq_left hlt.le]
+
 /-- Exact `p`-adic norm of Dwork's uniformizer: `‖dworkUniformizer hζ‖ = p ^ (-1 / (p - 1))`. -/
 @[simp, grind =]
 theorem norm_dworkUniformizer {ζ : ℂ_[p]} (hζ : IsPrimitiveRoot ζ p) :
-    ‖dworkUniformizer hζ‖ = (p : ℝ) ^ (-1 / ((p : ℝ) - 1)) := by
-  have hpos : 0 < ‖ζ - 1‖ := norm_pos_iff.mpr (sub_ne_zero.mpr (hζ.ne_one hp.out.one_lt))
-  have hlt : ‖dworkUniformizer hζ - (ζ - 1)‖ < ‖ζ - 1‖ :=
-    (norm_dworkUniformizer_sub_le hζ).trans_lt
-      (by rw [sq]; exact mul_lt_of_lt_one_right hpos hζ.norm_sub_one_padicComplex_lt_one)
-  rw [show dworkUniformizer hζ = (ζ - 1) + (dworkUniformizer hζ - (ζ - 1)) by abel,
-    IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne', max_eq_left hlt.le,
-    hζ.norm_sub_one_padicComplex]
+    ‖dworkUniformizer hζ‖ = (p : ℝ) ^ (-1 / ((p : ℝ) - 1)) :=
+  (norm_dworkUniformizer_eq_norm_sub_one hζ).trans hζ.norm_sub_one_padicComplex
 
 /-- `dworkUniformizer hζ` is nonzero. -/
 theorem dworkUniformizer_ne_zero {ζ : ℂ_[p]} (hζ : IsPrimitiveRoot ζ p) :

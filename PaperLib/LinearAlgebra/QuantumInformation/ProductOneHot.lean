@@ -39,6 +39,11 @@ invariance of `productOneHotSubspace`.
   `QuantumInformation.blockLiftOp_mapsTo_productOneHotSubspace`,
   `QuantumInformation.productLiftOp_mapsTo_productOneHotSubspace`: single-block and
   multi-register product operator algebra, unitarity transport, and subspace invariance.
+
+## References
+
+* Chinonso Onah, Stuart Hadfield, Kristel Michielsen, *Separating Geometry From Interference in
+  Constrained Quantum Optimization*, arXiv:2607.13630 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -402,7 +407,7 @@ lemma blockLiftOp_id {m n : ℕ} (b : Fin m) :
 
 private def blockSplitEquiv (m n : ℕ) (b : Fin m) :
     (Fin m → Fin n → Bool) ≃ (Fin n → Bool) × ({b' : Fin m // b' ≠ b} → Fin n → Bool) where
-  toFun X := (X b, fun b' ↦ X b'.1)
+  toFun X := (X b, fun b' ↦ X b'.val)
   invFun p b' := if h : b' = b then p.1 else p.2 ⟨b', h⟩
   left_inv X := by ext b'; dsimp; split_ifs with h <;> [subst h; skip] <;> rfl
   right_inv := fun ⟨p₁, p₂⟩ ↦ Prod.ext (funext fun _ ↦ by simp)

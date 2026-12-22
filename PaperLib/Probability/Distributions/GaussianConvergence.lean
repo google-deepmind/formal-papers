@@ -80,6 +80,11 @@ probability spaces.
 * `ProbabilityTheory.tendsto_variance_zero_of_tendsto_prob_const_of_bdd_pow_four`
 * `ProbabilityTheory.exists_tendsto_integral_multivariateGaussian_discontinuous_witness`
 * `ProbabilityTheory.exists_not_tendsto_integral_multivariateGaussian_without_ker_le`
+
+## References
+
+* Boris Hanin, *Random Neural Networks in the Infinite Width Limit as Gaussian Processes*,
+  arXiv:2107.01562 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -132,7 +137,7 @@ theorem memLp_of_polyBound_multivariateGaussian
     (hf_bound : ∀ x, |f x| ≤ C * (1 + ‖x‖ ^ k)) :
     MemLp f r (multivariateGaussian m S) := by
   rcases eq_or_ne r 0 with rfl | hr
-  · simpa only [Nat.cast_zero] using memLp_zero_iff_aestronglyMeasurable.mpr hf_meas
+  · simpa only [Nat.cast_zero] using memLp_zero_iff.mpr ⟨hf_meas, measure_lt_top _ _⟩
   · have hC : 0 ≤ C := nonneg_const_of_polyBound hf_bound
     have hr_ne : (r : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.mpr hr
     rw [← integrable_norm_rpow_iff hf_meas hr_ne (ENNReal.natCast_ne_top r)]

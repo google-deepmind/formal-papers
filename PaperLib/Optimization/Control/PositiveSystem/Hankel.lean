@@ -76,6 +76,11 @@ Kronecker's minimal realization theorem:
   `PositiveSystem.hankelCLM_neg`, `PositiveSystem.hankelCLM_sub`,
   `PositiveSystem.hankelCLM_single`,
   `PositiveSystem.hasFiniteHankelRank_iff_finiteDimensional_range_hankelCLM`.
+
+## References
+
+* Mohammad Khosravi, Roy S. Smith, *Regularized Identification with Internal Positivity
+  Side-Information*, arXiv:2111.00407 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,15 +108,15 @@ lemma hankelMatrix_apply (g : ℕ → ℝ) (i j : ℕ) :
 /-- Finite $(p, q)$-truncation $H_{p, q}(g) = (g_{i + j})_{0 \le i < p,\, 0 \le j < q}$ of the
 Hankel matrix of $g : \mathbb{N} \to \mathbb{R}$. -/
 def truncHankelMatrix (g : ℕ → ℝ) (p q : ℕ) : Matrix (Fin p) (Fin q) ℝ :=
-  Matrix.of fun i j ↦ g (i.1 + j.1)
+  Matrix.of fun i j ↦ g (i.val + j.val)
 
 /-- Definitional equality for `PositiveSystem.truncHankelMatrix`. -/
 theorem truncHankelMatrix_def (g : ℕ → ℝ) (p q : ℕ) :
-    truncHankelMatrix g p q = Matrix.of fun i j ↦ g (i.1 + j.1) := by rfl
+    truncHankelMatrix g p q = Matrix.of fun i j ↦ g (i.val + j.val) := by rfl
 
 @[simp, grind =]
 lemma truncHankelMatrix_apply (g : ℕ → ℝ) (p q : ℕ) (i : Fin p) (j : Fin q) :
-    truncHankelMatrix g p q i j = g (i.1 + j.1) := by rfl
+    truncHankelMatrix g p q i j = g (i.val + j.val) := by rfl
 
 /-- Infinite shifted Hankel matrix $\mathcal{H}_1(g)_{i, j} = g_{i + j + 1}$ of a sequence
 $g : \mathbb{N} \to \mathbb{R}$. -/
@@ -129,15 +134,15 @@ lemma shiftedHankelMatrix_apply (g : ℕ → ℝ) (i j : ℕ) :
 /-- Finite $(p, q)$-truncation $H^{(1)}_{p, q}(g) = (g_{i + j + 1})_{0 \le i < p,\, 0 \le j < q}$
 of the shifted Hankel matrix of $g : \mathbb{N} \to \mathbb{R}$. -/
 def truncShiftedHankelMatrix (g : ℕ → ℝ) (p q : ℕ) : Matrix (Fin p) (Fin q) ℝ :=
-  Matrix.of fun i j ↦ g (i.1 + j.1 + 1)
+  Matrix.of fun i j ↦ g (i.val + j.val + 1)
 
 /-- Definitional equality for `PositiveSystem.truncShiftedHankelMatrix`. -/
 theorem truncShiftedHankelMatrix_def (g : ℕ → ℝ) (p q : ℕ) :
-    truncShiftedHankelMatrix g p q = Matrix.of fun i j ↦ g (i.1 + j.1 + 1) := by rfl
+    truncShiftedHankelMatrix g p q = Matrix.of fun i j ↦ g (i.val + j.val + 1) := by rfl
 
 @[simp, grind =]
 lemma truncShiftedHankelMatrix_apply (g : ℕ → ℝ) (p q : ℕ) (i : Fin p) (j : Fin q) :
-    truncShiftedHankelMatrix g p q i j = g (i.1 + j.1 + 1) := by rfl
+    truncShiftedHankelMatrix g p q i j = g (i.val + j.val + 1) := by rfl
 
 /-- Hankel rank $\mathrm{rank}\,\mathcal{H}(g) = \sup_{p, q \ge 1} \mathrm{rank}\,H_{p, q}(g)$
 in $\mathbb{N} \cup \{\infty\}$. -/
@@ -215,7 +220,7 @@ theorem shiftedHankelRank_le_hankelRank (g : ℕ → ℝ) :
 private lemma rank_le_rank_submatrix_succ_add_one {p n : ℕ}
     (M : Matrix (Fin (p + 1)) (Fin n) ℝ) :
     M.rank ≤ (M.submatrix Fin.succ id).rank + 1 := by
-  rw [M.rank_eq_finrank_span_row, (M.submatrix Fin.succ id).rank_eq_finrank_span_row]
+  rw [← M.finrank_span_range_row, ← (M.submatrix Fin.succ id).finrank_span_range_row]
   have hrange : Set.range M.row =
       insert (M.row 0) (Set.range (M.submatrix Fin.succ id).row) := by
     ext v
@@ -348,7 +353,7 @@ theorem hasFiniteHankelRank_iff_finite_columnSpan (g : ℕ → ℝ) :
         simpa [T] using congrFun hc i
       exact funext (Fintype.linearIndependent_iff.mp hvli c hcomb)
     let Tp (p : ℕ) : (Fin (R + 1) → ℝ) →ₗ[ℝ] (Fin (p + 1) → ℝ) :=
-      { toFun := fun c i ↦ T c i.1
+      { toFun := fun c i ↦ T c i.val
         map_add' := fun c₁ c₂ ↦ by ext i; simp
         map_smul' := fun r c ↦ by ext i; simp }
     have hexp : ∃ p : ℕ, LinearMap.ker (Tp p) = ⊥ := by
@@ -384,12 +389,13 @@ theorem hasFiniteHankelRank_iff_finite_columnSpan (g : ℕ → ℝ) :
       simp only [Tp, LinearMap.coe_mk, AddHom.coe_mk, T, Matrix.mulVec_apply, dotProduct,
         Matrix.row_apply, Msub, colMap, Matrix.submatrix_apply, id_eq, truncHankelMatrix_apply]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
-      have hvm : v m i.1 = g (i.1 + j m) := (congrFun (hj m) i.1).symm
+      have hvm : v m i.val = g (i.val + j m) := (congrFun (hj m) i.val).symm
       rw [hvm, mul_comm]
     have hinj : Function.Injective Msub.mulVecLin := fun c₁ c₂ h ↦
       LinearMap.ker_eq_bot.mp hp (by ext i; simpa [hTp_eq] using congrFun h i)
     have hrank_eq : Msub.rank = R + 1 := by
-      rw [Matrix.rank, LinearMap.finrank_range_of_inj hinj, Module.finrank_fin_fun]
+      rw [← Msub.finrank_range_mulVecLin, LinearMap.finrank_range_of_inj hinj,
+        Module.finrank_fin_fun]
     have hrank_le : Msub.rank ≤ R :=
       le_trans (Matrix.rank_submatrix_le _ _ _) (hR ⟨(p, q), rfl⟩)
     omega
@@ -398,18 +404,18 @@ theorem hasFiniteHankelRank_iff_finite_columnSpan (g : ℕ → ℝ) :
     refine ⟨Module.finrank ℝ W, ?_⟩
     rintro _ ⟨⟨p, q⟩, rfl⟩
     let res : (ℕ → ℝ) →ₗ[ℝ] (Fin (p + 1) → ℝ) :=
-      { toFun := fun f i ↦ f i.1
+      { toFun := fun f i ↦ f i.val
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have hspan_le : Submodule.span ℝ (Set.range (truncHankelMatrix g (p + 1) (q + 1)).col) ≤
         LinearMap.range (res.comp W.subtype) := by
       rw [Submodule.span_le]
       rintro _ ⟨j, rfl⟩
-      exact ⟨⟨fun i ↦ g (i + j.1), Submodule.subset_span ⟨j.1, rfl⟩⟩, by
+      exact ⟨⟨fun i ↦ g (i + j.val), Submodule.subset_span ⟨j.val, rfl⟩⟩, by
         ext i
         simp [res]⟩
     dsimp only
-    rw [(truncHankelMatrix g (p + 1) (q + 1)).rank_eq_finrank_span_cols]
+    rw [← (truncHankelMatrix g (p + 1) (q + 1)).finrank_span_range_col]
     exact le_trans (Submodule.finrank_mono hspan_le) (LinearMap.finrank_range_le _)
 
 /-! ### Controllability, Observability, Minimality, and Canonical Matrix Bridges -/
@@ -517,18 +523,18 @@ theorem isObservable_iff_matrix {n : ℕ} (S : LinearStateSpace n) :
 controllable if and only if $\{A^j b : 0 \le j < n\}$ spans $\mathbb{R}^n$. -/
 theorem isControllable_iff_span_fin {n : ℕ} (S : LinearStateSpace n) :
     IsControllable S ↔
-      Submodule.span ℝ (Set.range fun j : Fin n ↦ (S.A ^ j.1) *ᵥ S.b) = ⊤ := by
+      Submodule.span ℝ (Set.range fun j : Fin n ↦ (S.A ^ j.val) *ᵥ S.b) = ⊤ := by
   rw [isControllable_iff_matrix, Matrix.isControllable_iff_reachableSubmoduleUpTo_card,
     Fintype.card_fin, Matrix.reachableSubmoduleUpTo_def]
   have hsup : (⨆ k ∈ Finset.range n,
       LinearMap.range ((S.A ^ k * Matrix.of fun i (_ : Fin 1) ↦ S.b i).mulVecLin)) =
-      Submodule.span ℝ (Set.range fun j : Fin n ↦ (S.A ^ j.1) *ᵥ S.b) := by
+      Submodule.span ℝ (Set.range fun j : Fin n ↦ (S.A ^ j.val) *ᵥ S.b) := by
     rw [Submodule.span_range_eq_iSup]
     refine le_antisymm (iSup₂_le fun k hk ↦ ?_) (iSup_le fun j ↦ ?_)
     · rw [range_pow_mul_singleton_eq_span]
       exact le_iSup_of_le ⟨k, Finset.mem_range.mp hk⟩ le_rfl
-    · exact le_iSup₂_of_le j.1 (Finset.mem_range.mpr j.2)
-        (range_pow_mul_singleton_eq_span S j.1).ge
+    · exact le_iSup₂_of_le j.val (Finset.mem_range.mpr j.isLt)
+        (range_pow_mul_singleton_eq_span S j.val).ge
   rw [hsup]
 
 /-- Finite-horizon Cayley–Hamilton observability criterion: `S : LinearStateSpace n` is observable
@@ -564,20 +570,20 @@ theorem shiftedHankelRank_realization_le {n : ℕ} (S : LinearStateSpace n) :
   rw [shiftedHankelRank_def]
   refine iSup₂_le fun p q ↦ ?_
   let O : Matrix (Fin (p + 1)) (Fin n) ℝ :=
-    Matrix.of fun i k ↦ ∑ l : Fin n, S.c l * (S.A ^ i.1) l k
+    Matrix.of fun i k ↦ ∑ l : Fin n, S.c l * (S.A ^ i.val) l k
   let C : Matrix (Fin n) (Fin (q + 1)) ℝ :=
-    Matrix.of fun k j ↦ ((S.A ^ j.1) *ᵥ S.b) k
+    Matrix.of fun k j ↦ ((S.A ^ j.val) *ᵥ S.b) k
   have hfac : truncShiftedHankelMatrix S.impulseResponse (p + 1) (q + 1) = O * C := by
     ext i j
     rw [truncShiftedHankelMatrix_apply, LinearStateSpace.impulseResponse_succ, Matrix.mul_apply]
     simp only [O, C, Matrix.of_apply]
-    have hsum : (∑ k : Fin n, (∑ l : Fin n, S.c l * (S.A ^ i.1) l k) *
-        ((S.A ^ j.1) *ᵥ S.b) k) =
-        ∑ l : Fin n, S.c l * ∑ k : Fin n, (S.A ^ i.1) l k * ((S.A ^ j.1) *ᵥ S.b) k := by
+    have hsum : (∑ k : Fin n, (∑ l : Fin n, S.c l * (S.A ^ i.val) l k) *
+        ((S.A ^ j.val) *ᵥ S.b) k) =
+        ∑ l : Fin n, S.c l * ∑ k : Fin n, (S.A ^ i.val) l k * ((S.A ^ j.val) *ᵥ S.b) k := by
       simp_rw [Finset.sum_mul, Finset.mul_sum, mul_assoc]
       exact Finset.sum_comm
-    rw [hsum, show S.c ⬝ᵥ ((S.A ^ (i.1 + j.1)) *ᵥ S.b) =
-      S.c ⬝ᵥ ((S.A ^ i.1) *ᵥ ((S.A ^ j.1) *ᵥ S.b)) by rw [pow_add, Matrix.mulVec_mulVec]]
+    rw [hsum, show S.c ⬝ᵥ ((S.A ^ (i.val + j.val)) *ᵥ S.b) =
+      S.c ⬝ᵥ ((S.A ^ i.val) *ᵥ ((S.A ^ j.val) *ᵥ S.b)) by rw [pow_add, Matrix.mulVec_mulVec]]
     rfl
   have hrank : (truncShiftedHankelMatrix S.impulseResponse (p + 1) (q + 1)).rank ≤ n := by
     rw [hfac]
@@ -600,20 +606,20 @@ private lemma exists_submatrix_det_ne_zero {m n r : ℕ} (hr_pos : 0 < r)
   have _ : Finite κ₁ := Finite.of_injective a₁ ha₁_inj
   have _ : Fintype κ₁ := Fintype.ofFinite κ₁
   have hcard₁ : Fintype.card κ₁ = r := by
-    rw [← finrank_span_eq_card hli₁, hspan₁, ← H.rank_eq_finrank_span_cols, hr]
+    rw [← finrank_span_eq_card hli₁, hspan₁, H.finrank_span_range_col, hr]
   let e₁ : Fin r ≃ κ₁ := (Fintype.equivFinOfCardEq hcard₁).symm
   let colIdx : Fin r → Fin n := a₁ ∘ e₁
   have hli_col : LinearIndependent ℝ (H.col ∘ colIdx) := hli₁.comp e₁ e₁.injective
   let H₁ : Matrix (Fin m) (Fin r) ℝ := H.submatrix id colIdx
   have hH₁_rank : H₁.rank = r := by
-    rw [H₁.rank_eq_finrank_span_cols]
+    rw [← H₁.finrank_span_range_col]
     have hcol : H₁.col = H.col ∘ colIdx := rfl
     rw [hcol, finrank_span_eq_card hli_col, Fintype.card_fin]
   obtain ⟨κ₂, a₂, ha₂_inj, hspan₂, hli₂⟩ := exists_linearIndependent' ℝ (H₁ᵀ).col
   have _ : Finite κ₂ := Finite.of_injective a₂ ha₂_inj
   have _ : Fintype κ₂ := Fintype.ofFinite κ₂
   have hcard₂ : Fintype.card κ₂ = r := by
-    rw [← finrank_span_eq_card hli₂, hspan₂, ← (H₁ᵀ).rank_eq_finrank_span_cols,
+    rw [← finrank_span_eq_card hli₂, hspan₂, (H₁ᵀ).finrank_span_range_col,
       Matrix.rank_transpose, hH₁_rank]
   let e₂ : Fin r ≃ κ₂ := (Fintype.equivFinOfCardEq hcard₂).symm
   let rowIdx : Fin r → Fin m := a₂ ∘ e₂
@@ -667,7 +673,9 @@ theorem exists_minimal_realization_of_hasFiniteHankelRank {g : ℕ → ℝ}
   · have hg_zero : ∀ t : ℕ, g (t + 1) = 0 := by
       intro t
       have hrange_bot : LinearMap.range (truncShiftedHankelMatrix g (t + 1) 1).mulVecLin = ⊥ :=
-        Submodule.finrank_eq_zero.mp (Nat.le_zero.mp (hrank_le t 0))
+        Submodule.finrank_eq_zero.mp
+          ((truncShiftedHankelMatrix g (t + 1) 1).finrank_range_mulVecLin.trans
+            (Nat.le_zero.mp (hrank_le t 0)))
       have hmv : (truncShiftedHankelMatrix g (t + 1) 1) *ᵥ (Pi.single 0 1) = 0 := by
         rw [← Submodule.mem_bot ℝ, ← hrange_bot]
         exact ⟨Pi.single 0 1, rfl⟩
@@ -692,8 +700,8 @@ theorem exists_minimal_realization_of_hasFiniteHankelRank {g : ℕ → ℝ}
     obtain ⟨p₀, q₀, hpq₀⟩ := hex_rank
     let H₀ := truncShiftedHankelMatrix g (p₀ + 1) (q₀ + 1)
     obtain ⟨rowIdx, colIdx, hP_det⟩ := exists_submatrix_det_ne_zero hr_pos H₀ hpq₀
-    let iIdx : Fin r → ℕ := fun α ↦ (rowIdx α).1
-    let jIdx : Fin r → ℕ := fun β ↦ (colIdx β).1
+    let iIdx : Fin r → ℕ := fun α ↦ (rowIdx α).val
+    let jIdx : Fin r → ℕ := fun β ↦ (colIdx β).val
     let P : Matrix (Fin r) (Fin r) ℝ := H₀.submatrix rowIdx colIdx
     let Pinv : Matrix (Fin r) (Fin r) ℝ := P⁻¹
     have hPinvP : Pinv * P = 1 := Matrix.nonsing_inv_mul P (Ne.isUnit hP_det)
@@ -703,11 +711,11 @@ theorem exists_minimal_realization_of_hasFiniteHankelRank {g : ℕ → ℝ}
         g (i + j + 1) = ∑ β : Fin r, g (i + jIdx β + 1) * xVec j β := by
       intro i j
       let rMap : Fin (r + 1) → Fin (max p₀ i + 1) := Fin.snoc
-        (fun α ↦ ⟨iIdx α, Nat.lt_succ_of_le (le_trans (Nat.lt_succ_iff.mp (rowIdx α).2)
+        (fun α ↦ ⟨iIdx α, Nat.lt_succ_of_le (le_trans (Nat.lt_succ_iff.mp (rowIdx α).isLt)
           (le_max_left p₀ i))⟩)
         ⟨i, Nat.lt_succ_of_le (le_max_right p₀ i)⟩
       let cMap : Fin (r + 1) → Fin (max q₀ j + 1) := Fin.snoc
-        (fun β ↦ ⟨jIdx β, Nat.lt_succ_of_le (le_trans (Nat.lt_succ_iff.mp (colIdx β).2)
+        (fun β ↦ ⟨jIdx β, Nat.lt_succ_of_le (le_trans (Nat.lt_succ_iff.mp (colIdx β).isLt)
           (le_max_left q₀ j))⟩)
         ⟨j, Nat.lt_succ_of_le (le_max_right q₀ j)⟩
       let B : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ :=
@@ -740,7 +748,7 @@ theorem exists_minimal_realization_of_hasFiniteHankelRank {g : ℕ → ℝ}
         have hle1 : Module.finrank ℝ W₁ ≤ Module.finrank ℝ W₂ := Submodule.finrank_mono hW₁W₂
         rw [hdim₁] at hle1
         have hle2 : Module.finrank ℝ W₂ ≤ r := by
-          rw [← B.rank_eq_finrank_span_cols]
+          rw [B.finrank_span_range_col]
           exact hB_rank
         omega
       have hlast_mem : B.col (Fin.last r) ∈ W₁ := by
@@ -851,17 +859,17 @@ homogeneous constant-coefficient linear recurrence of order $m \ge 1$. -/
 theorem hasFiniteHankelRank_iff_exists_recurrence (g : ℕ → ℝ) :
     HasFiniteHankelRank g ↔
       ∃ (m : ℕ) (_ : 0 < m) (a : Fin m → ℝ),
-        ∀ t : ℕ, g (t + m + 1) + ∑ k : Fin m, a k * g (t + k.1 + 1) = 0 := by
+        ∀ t : ℕ, g (t + m + 1) + ∑ k : Fin m, a k * g (t + k.val + 1) = 0 := by
   rw [hasFiniteHankelRank_iff_exists_realization]
   constructor
   · rintro ⟨n, S, rfl⟩
-    refine ⟨n, S.hn, fun k ↦ (S.A.charpoly).coeff k.1, fun t ↦ ?_⟩
+    refine ⟨n, S.hn, fun k ↦ (S.A.charpoly).coeff k.val, fun t ↦ ?_⟩
     have hch : Polynomial.aeval S.A S.A.charpoly = 0 := Matrix.aeval_self_charpoly S.A
     have hdeg : S.A.charpoly.natDegree = n :=
       (Matrix.charpoly_natDegree_eq_dim S.A).trans (Fintype.card_fin n)
     have hmon : S.A.charpoly.Monic := Matrix.charpoly_monic S.A
     have hpoly : S.A.charpoly = Polynomial.X ^ n +
-        ∑ k : Fin n, Polynomial.C (S.A.charpoly.coeff k.1) * Polynomial.X ^ k.1 := by
+        ∑ k : Fin n, Polynomial.C (S.A.charpoly.coeff k.val) * Polynomial.X ^ k.val := by
       have hlead : S.A.charpoly.coeff n = 1 := by
         simpa [Polynomial.leadingCoeff, hdeg] using hmon.leadingCoeff
       have has := S.A.charpoly.as_sum_range_C_mul_X_pow
@@ -870,7 +878,7 @@ theorem hasFiniteHankelRank_iff_exists_recurrence (g : ℕ → ℝ) :
       congr 1
       exact (Fin.sum_univ_eq_sum_range _ n).symm
     rw [hpoly, map_add, map_sum, map_pow, Polynomial.aeval_X] at hch
-    have hmat : S.A ^ n + ∑ k : Fin n, (S.A.charpoly.coeff k.1) • (S.A ^ k.1) = 0 := by
+    have hmat : S.A ^ n + ∑ k : Fin n, (S.A.charpoly.coeff k.val) • (S.A ^ k.val) = 0 := by
       simpa [Algebra.algebraMap_eq_smul_one] using hch
     have hvec := congrArg (fun M : Matrix (Fin n) (Fin n) ℝ ↦ M *ᵥ ((S.A ^ t) *ᵥ S.b)) hmat
     rw [Matrix.zero_mulVec, Matrix.add_mulVec, Matrix.sum_mulVec] at hvec
@@ -881,14 +889,14 @@ theorem hasFiniteHankelRank_iff_exists_recurrence (g : ℕ → ℝ) :
     rw [LinearStateSpace.impulseResponse_succ, Nat.add_comm t n]
     convert hdot using 2
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [LinearStateSpace.impulseResponse_succ, Nat.add_comm t k.1]
+    rw [LinearStateSpace.impulseResponse_succ, Nat.add_comm t k.val]
   · rintro ⟨m, hm, a, hrec⟩
     let A : Matrix (Fin m) (Fin m) ℝ := Matrix.of fun i j ↦
-      if j.1 = i.1 + 1 then 1 else if i.1 + 1 = m then -a j else 0
-    let b : Fin m → ℝ := fun i ↦ g (i.1 + 1)
-    let c : Fin m → ℝ := fun i ↦ if i.1 = 0 then 1 else 0
+      if j.val = i.val + 1 then 1 else if i.val + 1 = m then -a j else 0
+    let b : Fin m → ℝ := fun i ↦ g (i.val + 1)
+    let c : Fin m → ℝ := fun i ↦ if i.val = 0 then 1 else 0
     let S : LinearStateSpace m := { A := A, b := b, c := c, d := g 0, hn := hm }
-    have hpow : ∀ t : ℕ, ∀ i : Fin m, ((S.A ^ t) *ᵥ S.b) i = g (t + i.1 + 1) := by
+    have hpow : ∀ t : ℕ, ∀ i : Fin m, ((S.A ^ t) *ᵥ S.b) i = g (t + i.val + 1) := by
       intro t
       induction t with
       | zero => intro i; simp [S, b]
@@ -896,23 +904,24 @@ theorem hasFiniteHankelRank_iff_exists_recurrence (g : ℕ → ℝ) :
         intro i
         rw [pow_succ', ← Matrix.mulVec_mulVec, Matrix.mulVec_apply, dotProduct]
         simp_rw [Matrix.row_apply, ih]
-        by_cases hi : i.1 + 1 < m
-        · have hne : i.1 + 1 ≠ m := by omega
-          have hsingle : (∑ j : Fin m, S.A i j * g (t + j.1 + 1)) =
-              S.A i (⟨i.1 + 1, hi⟩ : Fin m) * g (t + (i.1 + 1) + 1) := by
-            refine Finset.sum_eq_single (⟨i.1 + 1, hi⟩ : Fin m)
+        by_cases hi : i.val + 1 < m
+        · have hne : i.val + 1 ≠ m := by omega
+          have hsingle : (∑ j : Fin m, S.A i j * g (t + j.val + 1)) =
+              S.A i (⟨i.val + 1, hi⟩ : Fin m) * g (t + (i.val + 1) + 1) := by
+            refine Finset.sum_eq_single (⟨i.val + 1, hi⟩ : Fin m)
               (fun j _ hj ↦ ?_) (fun hmem ↦ False.elim (hmem (Finset.mem_univ _)))
-            have hjne : j.1 ≠ i.1 + 1 := fun h ↦ hj (Fin.ext h)
+            have hjne : j.val ≠ i.val + 1 := fun h ↦ hj (Fin.ext h)
             simp [S, A, hjne, hne]
           rw [hsingle]
           simp [S, A, Nat.add_left_comm, Nat.add_comm]
-        · have him : i.1 + 1 = m := by omega
-          have hterm : ∀ j : Fin m, S.A i j * g (t + j.1 + 1) = -(a j * g (t + j.1 + 1)) := by
+        · have him : i.val + 1 = m := by omega
+          have hterm : ∀ j : Fin m, S.A i j * g (t + j.val + 1) = -(a j * g (t + j.val + 1)) := by
             intro j
-            have hjm : j.1 ≠ m := ne_of_lt j.2
+            have hjm : j.val ≠ m := ne_of_lt j.isLt
             simp [S, A, him, hjm]
           simp_rw [hterm, Finset.sum_neg_distrib]
-          have hgoal : -(∑ j : Fin m, a j * g (t + j.1 + 1)) = g (t + m + 1) := by linarith [hrec t]
+          have hgoal : -(∑ j : Fin m, a j * g (t + j.val + 1)) = g (t + m + 1) := by
+              linarith [hrec t]
           rw [hgoal]
           congr 1
           omega
@@ -926,7 +935,7 @@ theorem hasFiniteHankelRank_iff_exists_recurrence (g : ℕ → ℝ) :
           S.c ⟨0, hm⟩ * ((S.A ^ t) *ᵥ S.b) ⟨0, hm⟩ := by
         refine Finset.sum_eq_single (⟨0, hm⟩ : Fin m)
           (fun i _ hi ↦ ?_) (fun hmem ↦ False.elim (hmem (Finset.mem_univ _)))
-        have hine : i.1 ≠ 0 := fun h ↦ hi (Fin.ext h)
+        have hine : i.val ≠ 0 := fun h ↦ hi (Fin.ext h)
         simp [S, c, hine]
       rw [hsingle, hpow t ⟨0, hm⟩]
       simp [S, c]
@@ -942,7 +951,7 @@ theorem IsInternallyPositive.hasFiniteHankelRank {g : ℕ → ℝ} (hg : IsInter
 private lemma summable_abs_lp_one (g : lp (fun _ : ℕ ↦ ℝ) 1) :
     Summable fun t : ℕ ↦ |(g : ℕ → ℝ) t| := by
   simpa [Real.norm_eq_abs] using
-    (memℓp_gen_iff (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal)).mp g.2
+    (memℓp_gen_iff (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal)).mp g.memℓp
 
 private lemma norm_lp_one_eq_tsum (g : lp (fun _ : ℕ ↦ ℝ) 1) :
     ‖g‖ = ∑' t : ℕ, |(g : ℕ → ℝ) t| := by
@@ -997,7 +1006,6 @@ private lemma abs_tsum_hankel_mul_le (g : lp (fun _ : ℕ ↦ ℝ) 1) (v : lp (f
 private noncomputable def hankelLpElem (g : lp (fun _ : ℕ ↦ ℝ) 1) (v : lp (fun _ : ℕ ↦ ℝ) ⊤) :
     lp (fun _ : ℕ ↦ ℝ) ⊤ :=
   ⟨fun i : ℕ ↦ ∑' j : ℕ, (g : ℕ → ℝ) (i + j) * (v : ℕ → ℝ) j, by
-    change Memℓp _ ⊤
     rw [memℓp_infty_iff]
     refine ⟨‖g‖ * ‖v‖, ?_⟩
     rintro _ ⟨i, rfl⟩
@@ -1013,11 +1021,12 @@ noncomputable def hankelCLM (g : lp (fun _ : ℕ ↦ ℝ) 1) :
     { toFun := hankelLpElem g
       map_add' := fun v₁ v₂ ↦ by
         ext i
-        simp only [hankelLpElem, lp.coeFn_add, Pi.add_apply, mul_add]
+        simp only [hankelLpElem, FunLike.coe_add, Pi.add_apply, mul_add]
         exact (summable_hankel_mul g v₁ i).tsum_add (summable_hankel_mul g v₂ i)
       map_smul' := fun c v ↦ by
         ext i
-        simp only [hankelLpElem, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+        simp only [hankelLpElem, lp.coe_mk, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+          RingHom.id_apply]
         have heq : (fun j : ℕ ↦ (g : ℕ → ℝ) (i + j) * (c * (v : ℕ → ℝ) j)) =
             fun j : ℕ ↦ c * ((g : ℕ → ℝ) (i + j) * (v : ℕ → ℝ) j) :=
           funext fun j ↦ by ring
@@ -1053,7 +1062,7 @@ theorem hankelCLM_zero : hankelCLM 0 = 0 := by
 theorem hankelCLM_add (g₁ g₂ : lp (fun _ : ℕ ↦ ℝ) 1) :
     hankelCLM (g₁ + g₂) = hankelCLM g₁ + hankelCLM g₂ := by
   ext v i
-  simp only [add_apply, lp.coeFn_add, Pi.add_apply, hankelCLM_apply_coe, add_mul]
+  simp only [add_apply, hankelCLM_apply_coe, add_mul]
   exact (summable_hankel_mul g₁ v i).tsum_add (summable_hankel_mul g₂ v i)
 
 /-- Scalar homogeneity of `PositiveSystem.hankelCLM` with respect to the $\ell^1(\mathbb{N})$
@@ -1062,8 +1071,7 @@ symbol. -/
 theorem hankelCLM_smul (c : ℝ) (g : lp (fun _ : ℕ ↦ ℝ) 1) :
     hankelCLM (c • g) = c • hankelCLM g := by
   ext v i
-  simp only [smul_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-    hankelCLM_apply_coe, mul_assoc]
+  simp only [smul_apply, smul_eq_mul, hankelCLM_apply_coe, mul_assoc]
   exact (summable_hankel_mul g v i).tsum_const_smul c
 
 /-- Negation equivariance of `PositiveSystem.hankelCLM` in the symbol. -/
@@ -1099,40 +1107,40 @@ theorem hasFiniteHankelRank_iff_finiteDimensional_range_hankelCLM
   · intro hg
     obtain ⟨m, _, a, hrec⟩ := (hasFiniteHankelRank_iff_exists_recurrence (g : ℕ → ℝ)).mp hg
     have hy_rec : ∀ y ∈ LinearMap.range (hankelCLM g).toLinearMap, ∀ t : ℕ,
-        (y : ℕ → ℝ) (t + m + 1) + ∑ k : Fin m, a k * (y : ℕ → ℝ) (t + k.1 + 1) = 0 := by
+        (y : ℕ → ℝ) (t + m + 1) + ∑ k : Fin m, a k * (y : ℕ → ℝ) (t + k.val + 1) = 0 := by
       rintro _ ⟨v, rfl⟩ t
       simp only [ContinuousLinearMap.coe_coe, hankelCLM_apply_coe]
       have hsum_k : ∀ k : Fin m,
-          a k * (∑' j : ℕ, (g : ℕ → ℝ) (t + k.1 + 1 + j) * (v : ℕ → ℝ) j) =
-            ∑' j : ℕ, a k * ((g : ℕ → ℝ) (t + k.1 + 1 + j) * (v : ℕ → ℝ) j) :=
+          a k * (∑' j : ℕ, (g : ℕ → ℝ) (t + k.val + 1 + j) * (v : ℕ → ℝ) j) =
+            ∑' j : ℕ, a k * ((g : ℕ → ℝ) (t + k.val + 1 + j) * (v : ℕ → ℝ) j) :=
         fun k ↦ tsum_mul_left.symm
       simp_rw [hsum_k]
       have hfin_sum : (∑ k : Fin m,
-          ∑' j : ℕ, a k * ((g : ℕ → ℝ) (t + k.1 + 1 + j) * (v : ℕ → ℝ) j)) =
-          ∑' j : ℕ, ∑ k : Fin m, a k * ((g : ℕ → ℝ) (t + k.1 + 1 + j) * (v : ℕ → ℝ) j) :=
+          ∑' j : ℕ, a k * ((g : ℕ → ℝ) (t + k.val + 1 + j) * (v : ℕ → ℝ) j)) =
+          ∑' j : ℕ, ∑ k : Fin m, a k * ((g : ℕ → ℝ) (t + k.val + 1 + j) * (v : ℕ → ℝ) j) :=
         (Summable.tsum_finsetSum fun k _ ↦
-          (summable_hankel_mul g v (t + k.1 + 1)).mul_left (a k)).symm
+          (summable_hankel_mul g v (t + k.val + 1)).mul_left (a k)).symm
       rw [hfin_sum, ← (summable_hankel_mul g v (t + m + 1)).tsum_add
         (summable_sum fun k _ ↦
-          (summable_hankel_mul g v (t + k.1 + 1)).mul_left (a k))]
+          (summable_hankel_mul g v (t + k.val + 1)).mul_left (a k))]
       have hzero : ∀ j : ℕ,
           (g : ℕ → ℝ) (t + m + 1 + j) * (v : ℕ → ℝ) j +
-            (∑ k : Fin m, a k * ((g : ℕ → ℝ) (t + k.1 + 1 + j) * (v : ℕ → ℝ) j)) = 0 := by
+            (∑ k : Fin m, a k * ((g : ℕ → ℝ) (t + k.val + 1 + j) * (v : ℕ → ℝ) j)) = 0 := by
         intro j
         have hfactor :
             (g : ℕ → ℝ) (t + m + 1 + j) * (v : ℕ → ℝ) j +
-              (∑ k : Fin m, a k * ((g : ℕ → ℝ) (t + k.1 + 1 + j) * (v : ℕ → ℝ) j)) =
+              (∑ k : Fin m, a k * ((g : ℕ → ℝ) (t + k.val + 1 + j) * (v : ℕ → ℝ) j)) =
             ((g : ℕ → ℝ) ((t + j) + m + 1) +
-              ∑ k : Fin m, a k * (g : ℕ → ℝ) ((t + j) + k.1 + 1)) * (v : ℕ → ℝ) j := by
+              ∑ k : Fin m, a k * (g : ℕ → ℝ) ((t + j) + k.val + 1)) * (v : ℕ → ℝ) j := by
           rw [add_mul, Finset.sum_mul]
           congr 1
           · rw [show t + m + 1 + j = t + j + m + 1 by omega]
           · refine Finset.sum_congr rfl fun k _ ↦ ?_
-            rw [show t + k.1 + 1 + j = t + j + k.1 + 1 by omega, mul_assoc]
+            rw [show t + k.val + 1 + j = t + j + k.val + 1 by omega, mul_assoc]
         rw [hfactor, hrec (t + j), zero_mul]
       simp [hzero]
     let proj : LinearMap.range (hankelCLM g).toLinearMap →ₗ[ℝ] (Fin (m + 1) → ℝ) :=
-      { toFun := fun y r ↦ (y.1 : ℕ → ℝ) r.1
+      { toFun := fun y r ↦ (y.val : ℕ → ℝ) r.val
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have hinj : Function.Injective proj := by
@@ -1146,11 +1154,11 @@ theorem hasFiniteHankelRank_iff_finiteDimensional_range_hankelCLM
         by_cases hn : n ≤ m
         · exact congrFun hz ⟨n, Nat.lt_succ_of_le hn⟩
         · obtain ⟨t, rfl⟩ : ∃ t : ℕ, n = t + m + 1 := ⟨n - (m + 1), by omega⟩
-          have hzt := hy_rec z.1 z.2 t
-          have hsum0 : (∑ k : Fin m, a k * (z.1 : ℕ → ℝ) (t + k.1 + 1)) = 0 :=
+          have hzt := hy_rec z.val z.property t
+          have hsum0 : (∑ k : Fin m, a k * (z.val : ℕ → ℝ) (t + k.val + 1)) = 0 :=
             Finset.sum_eq_zero fun k _ ↦ by
-              have hlt : t + k.1 + 1 < t + m + 1 := by omega
-              have hk0 : (z.1 : ℕ → ℝ) (t + k.1 + 1) = 0 := ih (t + k.1 + 1) hlt
+              have hlt : t + k.val + 1 < t + m + 1 := by omega
+              have hk0 : (z.val : ℕ → ℝ) (t + k.val + 1) = 0 := ih (t + k.val + 1) hlt
               rw [hk0, mul_zero]
           rw [hsum0, add_zero] at hzt
           exact hzt

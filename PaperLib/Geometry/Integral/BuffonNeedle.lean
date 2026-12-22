@@ -45,6 +45,12 @@ the planar oriented-line space $\mathcal{L}(\mathbb{R}^2)$
   `diskHitCondMeasure_real_planarLineHitSet`, `diskHitCondMeasure_unitDisk_planarLineHitSet`,
   `diskHitCondMeasure_real_unitDisk_planarLineHitSet`: closed-disk kinematic measure and conditional
   hitting probability formulas.
+
+## References
+
+* Mohammad Taha Shah, Gourab Ghatak, Shobha Sundar Ram, *Fine Grained Analysis and Optimization
+  of Large Scale Automotive Radar Networks*, arXiv:2412.00441 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -214,14 +220,14 @@ theorem isClosed_planarLineHitSet_of_isCompact {K : Set ℂ} (hK : IsCompact K) 
     rw [funext OrientedLine.orthBase_def]
     exact continuous_snd.sub
       (Continuous.smul
-        (Continuous.inner (𝕜 := ℝ) (continuous_subtype_val.comp continuous_fst) continuous_snd)
-        (continuous_subtype_val.comp continuous_fst))
+        (Continuous.inner (𝕜 := ℝ) (continuous_subtypeVal.comp continuous_fst) continuous_snd)
+        (continuous_subtypeVal.comp continuous_fst))
   let C : Set (OrientedLine L2 × K) :=
-    {p | OrientedLine.orthBase (p.1.dir, complexEuclideanEquiv p.2.1) = p.1.orthBase}
+    {p | OrientedLine.orthBase (p.1.dir, complexEuclideanEquiv p.2.val) = p.1.orthBase}
   have hC_closed : IsClosed C :=
     isClosed_eq
       (hcont_orth.comp ((continuous_fst.comp continuous_fst).prodMk
-        (complexEuclideanEquiv.continuous.comp (continuous_subtype_val.comp continuous_snd))))
+        (complexEuclideanEquiv.continuous.comp (continuous_subtypeVal.comp continuous_snd))))
       (hcont_orth.comp continuous_fst)
   have heq : planarLineHitSet K = Prod.fst '' C := by
     ext ℓ; constructor

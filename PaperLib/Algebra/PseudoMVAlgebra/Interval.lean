@@ -33,6 +33,12 @@ decomposition $M \simeq [0, e] \times [0, e^-]$
   canonical isomorphism $[e, 1] \simeq [0, e^-]$.
 - `PseudoMVAlgebra.IsBooleanElement.prodIntervalZeroEquiv`: canonical direct-product decomposition
   $M \simeq [0, e] \times [0, e^-]$ along any Boolean element $e \in \mathcal{B}(M)$.
+
+## References
+
+* Anatolij Dvurečenskij, Omid Zahiri, *Representation and Embedding of Pseudo MV-algebras with
+  Square Roots I. Strict Square Roots*, arXiv:2306.04623 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -4,6 +4,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.ShiftedMollification
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Analysis.Calculus.ContDiff.Scaling
+import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.Sobolev.Wkp.Leibniz
 import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
@@ -41,6 +42,11 @@ the segment condition.
   unbounded) open sets satisfying the segment condition.
 * `TauCeti.W1p.denseRange_restrictL_ofTestFunctionₗ_top_of_segmentCondition`:
   the first-order `W^{1,p}(Ω)` specialization.
+
+## References
+
+* Pekka Koskela, Zheng Zhu, *Sobolev extensions over Cantor-cuspidal graphs*, arXiv:2312.09497
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -404,7 +410,7 @@ private theorem mem_segTestClosure_of_compactSupport (hp : p ≠ (∞ : ℝ≥0�
     exact mem_segTestClosure_of_compact_subset hp (hρ_cpt none)
       ((hρ none).trans inter_subset_left) k (w none) (hvanish none)
   | some x =>
-    have hxF : (x : E) ∈ K₀ ∩ frontier (Ω : Set E) := ht_sub x x.2
+    have hxF : (x : E) ∈ K₀ ∩ frontier (Ω : Set E) := ht_sub x x.property
     exact mem_segTestClosure_of_segment_ball hp (hδ_pos x hxF) (hUball x hxF) (hy_seg x hxF)
       (hρ_cpt (some x)) (hρ (some x)) k (w (some x)) (hvanish (some x))
 
@@ -603,9 +609,7 @@ private theorem mem_segTestClosure_of_contDiffOn (hp : p ≠ (∞ : ℝ≥0∞))
         ((Lp.aestronglyMeasurable _).sub (Lp.aestronglyMeasurable _)) ?_
       filter_upwards [hgrad_v, hgrad_u, ae_restrict_mem Ω.isOpen.measurableSet] with x hx hy hxO
       rw [Pi.sub_apply, Pi.sub_apply, hx, hy]
-      exact (norm_iteratedGradientChain_sub m
-        (((hg_cont n).of_le (by simp)).contDiffAt (Ω.isOpen.mem_nhds hxO))
-        ((hf.of_le (by simp)).contDiffAt (Ω.isOpen.mem_nhds hxO))).symm
+      exact (norm_iteratedGradientChain_sub_iteratedGradientChain_eq_norm_iteratedFDeriv_sub m).symm
   exact (Submodule.isClosed_topologicalClosure _).mem_of_tendsto hconv
     (Eventually.of_forall hv_mem)
 

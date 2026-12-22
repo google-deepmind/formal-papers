@@ -50,6 +50,12 @@ All results are proved under standard Lean axioms.
   `PaperLib.LinearEvolution.norm_intertwiningPerturb_le`,
   `PaperLib.LinearEvolution.integrableOn_intertwiningPerturb_apply`: intertwining perturbation
   `B₀(t) = -B(t) ∘ Λ(t)⁻¹`, its operator-norm bound, and strong Bochner integrability.
+
+## References
+
+* Roberto de A. Capistrano-Filho, Boumediène Chentouf, Victor H. Gonzalez Martinez, Juan Ricardo
+  Muñoz, *On the boundary stabilization of the KdV-KdV system with time-dependent delay*,
+  arXiv:2305.15532 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -109,7 +115,7 @@ theorem graphLambdaL_def {A₀ A : H →ₗ.[ℝ] H} (hA₀ : A₀.IsClosed) (hA
 theorem graphLambdaL_apply {A₀ A : H →ₗ.[ℝ] H} (hA₀ : A₀.IsClosed) (hA : A.IsClosed)
     (hdom : A.domain = A₀.domain) (lam : ℝ) (z : GraphSpace A₀) :
     graphLambdaL hA₀ hA hdom lam z =
-      lam • (z.val : H) - A ⟨(z.val : H), hdom.symm ▸ z.val.2⟩ := by
+      lam • (z.val : H) - A ⟨(z.val : H), hdom.symm ▸ z.val.property⟩ := by
   rfl
 
 private theorem graphLambdaL_sub {A₀ A₁ A₂ : H →ₗ.[ℝ] H}
@@ -150,21 +156,8 @@ def graphResolventEquiv {A₀ A : H →ₗ.[ℝ] H} {S : StronglyContinuousSemig
     exact isClosed_eq ((S.resolvent hb lam hlam).continuous.comp continuous_fst)
       ((graphInclL A₀).continuous.comp continuous_snd)
   let inv : H →L[ℝ] GraphSpace A₀ := ContinuousLinearMap.ofIsClosedGraph hclosed
-  ContinuousLinearEquiv.equivOfInverse fwd inv
-    (fun z ↦ by
-      apply graphInclL_injective A₀
-      have hzS : (z.val : H) ∈ S.domain := by
-        rw [← S.generator_domain, hgen, hdom]
-        exact z.val.2
-      have hgen_eq :
-          A ⟨(z.val : H), hdom.symm ▸ z.val.2⟩ =
-            S.generator ⟨(z.val : H), by rw [S.generator_domain]; exact hzS⟩ :=
-        linearPMap_apply_eq_of_eq hgen.symm _ _
-      change S.resolvent hb lam hlam (lam • (z.val : H) - A ⟨(z.val : H), hdom.symm ▸ z.val.2⟩) =
-        (z.val : H)
-      rw [hgen_eq]
-      exact S.resolventLeftInv hb lam hlam ⟨(z.val : H), hzS⟩)
-    (fun x ↦ by
+  ContinuousLinearEquiv.ofContinuousLinearMap fwd inv
+    (ContinuousLinearMap.ext fun x ↦ by
       have hRxS : S.resolvent hb lam hlam x ∈ S.generator.domain := by
         rw [S.generator_domain]
         exact S.resolvent_mem_domain hb lam hlam x
@@ -176,6 +169,20 @@ def graphResolventEquiv {A₀ A : H →ₗ.[ℝ] H} {S : StronglyContinuousSemig
         A ⟨S.resolvent hb lam hlam x, hdom.symm ▸ hmem x⟩ = x
       rw [hgen_eq]
       exact S.resolventRightInv hb lam hlam x)
+    (ContinuousLinearMap.ext fun z ↦ by
+      apply graphInclL_injective A₀
+      have hzS : (z.val : H) ∈ S.domain := by
+        rw [← S.generator_domain, hgen, hdom]
+        exact z.val.property
+      have hgen_eq :
+          A ⟨(z.val : H), hdom.symm ▸ z.val.property⟩ =
+            S.generator ⟨(z.val : H), by rw [S.generator_domain]; exact hzS⟩ :=
+        linearPMap_apply_eq_of_eq hgen.symm _ _
+      change S.resolvent hb lam hlam (lam • (z.val : H) -
+          A ⟨(z.val : H), hdom.symm ▸ z.val.property⟩) =
+        (z.val : H)
+      rw [hgen_eq]
+      exact S.resolventLeftInv hb lam hlam ⟨(z.val : H), hzS⟩)
 
 /-- The underlying continuous linear map of `graphResolventEquiv` is `graphLambdaL`. -/
 theorem graphResolventEquiv_toContinuousLinearMap {A₀ A : H →ₗ.[ℝ] H}
@@ -192,7 +199,7 @@ theorem graphResolventEquiv_apply {A₀ A : H →ₗ.[ℝ] H} {S : StronglyConti
     (hA₀ : A₀.IsClosed) (hgen : S.generator = A) (hdom : A.domain = A₀.domain)
     {m C : ℝ} (hb : S.HasGrowthBound m C) {lam : ℝ} (hlam : m < lam) (z : GraphSpace A₀) :
     graphResolventEquiv hA₀ hgen hdom hb hlam z =
-      lam • (z.val : H) - A ⟨(z.val : H), hdom.symm ▸ z.val.2⟩ := by
+      lam • (z.val : H) - A ⟨(z.val : H), hdom.symm ▸ z.val.property⟩ := by
   rfl
 
 /-- Composing the inverse of `graphResolventEquiv` with the inclusion `graphInclL A₀` recovers
@@ -292,34 +299,35 @@ theorem exists_graphResolventEquiv_bounds {T C m lam : ℝ}
     rw [sub_zero, abs_of_nonneg ht.1] at hstep
     linarith [mul_le_mul_of_nonneg_left ht.2 hL]
   let δ : Icc (0 : ℝ) T → ℝ := fun p ↦
-    1 / (2 * (‖(Λ p.1 p.2).symm.toContinuousLinearMap‖ + 1) * (L + 1))
+    1 / (2 * (‖(Λ p.val p.property).symm.toContinuousLinearMap‖ + 1) * (L + 1))
   have hδ_pos : ∀ p : Icc (0 : ℝ) T, 0 < δ p := fun p ↦ by
-    have h1 : 0 < ‖(Λ p.1 p.2).symm.toContinuousLinearMap‖ + 1 := by
-      linarith [norm_nonneg (Λ p.1 p.2).symm.toContinuousLinearMap]
+    have h1 : 0 < ‖(Λ p.val p.property).symm.toContinuousLinearMap‖ + 1 := by
+      linarith [norm_nonneg (Λ p.val p.property).symm.toContinuousLinearMap]
     have h2 : 0 < L + 1 := by linarith
     dsimp [δ]; positivity
   obtain ⟨F, hF⟩ := isCompact_Icc.elim_finite_subcover
-    (fun p : Icc (0 : ℝ) T ↦ Metric.ball p.1 (δ p)) (fun _ ↦ Metric.isOpen_ball)
+    (fun p : Icc (0 : ℝ) T ↦ Metric.ball p.val (δ p)) (fun _ ↦ Metric.isOpen_ball)
     fun t ht ↦ Set.mem_iUnion.mpr ⟨⟨t, ht⟩, Metric.mem_ball_self (hδ_pos ⟨t, ht⟩)⟩
-  set K₁ : ℝ := ∑ p ∈ F, 2 * ‖(Λ p.1 p.2).symm.toContinuousLinearMap‖
+  set K₁ : ℝ := ∑ p ∈ F, 2 * ‖(Λ p.val p.property).symm.toContinuousLinearMap‖
   have hK₁_nn : 0 ≤ K₁ := Finset.sum_nonneg fun p _ ↦ mul_nonneg two_pos.le (norm_nonneg _)
   have hbd₁ : ∀ t (ht : t ∈ Icc (0 : ℝ) T), ‖(Λ t ht).symm.toContinuousLinearMap‖ ≤ K₁ := by
     intro t ht
     obtain ⟨p, hpF, hball⟩ := Set.mem_iUnion₂.mp (hF ht)
-    have hdist : |t - p.1| < δ p := by simpa [Real.dist_eq] using Metric.mem_ball.mp hball
-    have hsub : ‖(Λ t ht).toContinuousLinearMap - (Λ p.1 p.2).toContinuousLinearMap‖ ≤
-        1 / (2 * (‖(Λ p.1 p.2).symm.toContinuousLinearMap‖ + 1)) := by
-      have h1 : 0 < 2 * (‖(Λ p.1 p.2).symm.toContinuousLinearMap‖ + 1) := by
-        linarith [norm_nonneg (Λ p.1 p.2).symm.toContinuousLinearMap]
+    have hdist : |t - p.val| < δ p := by simpa [Real.dist_eq] using Metric.mem_ball.mp hball
+    have hsub : ‖(Λ t ht).toContinuousLinearMap - (Λ p.val p.property).toContinuousLinearMap‖ ≤
+        1 / (2 * (‖(Λ p.val p.property).symm.toContinuousLinearMap‖ + 1)) := by
+      have h1 : 0 < 2 * (‖(Λ p.val p.property).symm.toContinuousLinearMap‖ + 1) := by
+        linarith [norm_nonneg (Λ p.val p.property).symm.toContinuousLinearMap]
       have hL1 : 0 < L + 1 := by linarith
-      calc ‖(Λ t ht).toContinuousLinearMap - (Λ p.1 p.2).toContinuousLinearMap‖
-          ≤ L * |t - p.1| := hLipΛ p.1 p.2 t ht
-        _ ≤ (L + 1) * |t - p.1| := mul_le_mul_of_nonneg_right (by linarith) (abs_nonneg _)
+      calc ‖(Λ t ht).toContinuousLinearMap - (Λ p.val p.property).toContinuousLinearMap‖
+          ≤ L * |t - p.val| := hLipΛ p.val p.property t ht
+        _ ≤ (L + 1) * |t - p.val| := mul_le_mul_of_nonneg_right (by linarith) (abs_nonneg _)
         _ ≤ (L + 1) * δ p := mul_le_mul_of_nonneg_left hdist.le hL1.le
-        _ = 1 / (2 * (‖(Λ p.1 p.2).symm.toContinuousLinearMap‖ + 1)) := by dsimp [δ]; field_simp
-    exact (norm_symm_le_two_mul_of_norm_sub_le (Λ p.1 p.2) (Λ t ht) hsub).trans <|
+        _ = 1 / (2 * (‖(Λ p.val p.property).symm.toContinuousLinearMap‖ + 1)) := by
+            dsimp [δ]; field_simp
+    exact (norm_symm_le_two_mul_of_norm_sub_le (Λ p.val p.property) (Λ t ht) hsub).trans <|
       Finset.single_le_sum
-        (f := fun q : Icc (0 : ℝ) T ↦ 2 * ‖(Λ q.1 q.2).symm.toContinuousLinearMap‖)
+        (f := fun q : Icc (0 : ℝ) T ↦ 2 * ‖(Λ q.val q.property).symm.toContinuousLinearMap‖)
         (fun q _ ↦ mul_nonneg two_pos.le (norm_nonneg _)) hpF
   have hLipInv : ∀ s (hs : s ∈ Icc (0 : ℝ) T) t (ht : t ∈ Icc (0 : ℝ) T),
       ‖(Λ t ht).symm.toContinuousLinearMap - (Λ s hs).symm.toContinuousLinearMap‖ ≤
@@ -351,7 +359,7 @@ private lemma realOperator_mem_domain_of_eq {A₀ A : H →ₗ.[ℝ] H}
     (r : ℝ) (z : GraphSpace A₀) : S.realOperator r (z.val : H) ∈ A₀.domain := by
   let x : H := (z.val : H)
   have hxS : x ∈ S.domain := by
-    have hxA₀ : x ∈ A₀.domain := z.val.2
+    have hxA₀ : x ∈ A₀.domain := z.val.property
     rwa [← hdom, ← hgen, S.generator_domain] at hxA₀
   have hSx : S.realOperator r x ∈ S.domain := S.realOperator_mem_domain hxS
   rwa [← S.generator_domain, hgen, hdom] at hSx
@@ -364,7 +372,7 @@ private lemma graphResolventEquiv_realOperator_eq {A₀ A : H →ₗ.[ℝ] H}
         ⟨⟨S.realOperator r (z.val : H), realOperator_mem_domain_of_eq hgen hdom r z⟩⟩ =
       S.realOperator r (graphResolventEquiv hA₀ hgen hdom hb hlam z) := by
   have hzS : (z.val : H) ∈ S.domain := by
-    have hxA₀ : (z.val : H) ∈ A₀.domain := z.val.2
+    have hxA₀ : (z.val : H) ∈ A₀.domain := z.val.property
     rw [← S.generator_domain, hgen, hdom]
     exact hxA₀
   rw [graphResolventEquiv_apply, graphResolventEquiv_apply]
@@ -373,7 +381,7 @@ private lemma graphResolventEquiv_realOperator_eq {A₀ A : H →ₗ.[ℝ] H}
       S.generator ⟨S.realOperator r (z.val : H), by
         rw [S.generator_domain]; exact S.realOperator_mem_domain hzS⟩ :=
     linearPMap_apply_eq_of_eq hgen.symm _ _
-  have h2 : A ⟨(z.val : H), hdom.symm ▸ z.val.2⟩ =
+  have h2 : A ⟨(z.val : H), hdom.symm ▸ z.val.property⟩ =
       S.generator ⟨(z.val : H), by rw [S.generator_domain]; exact hzS⟩ :=
     linearPMap_apply_eq_of_eq hgen.symm _ _
   rw [h1, h2, S.realOperator_generator_map ⟨(z.val : H), hzS⟩, map_sub, map_smul]

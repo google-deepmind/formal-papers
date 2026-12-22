@@ -60,6 +60,11 @@ canonical induced maximum degree `SimpleGraph.induceMaxDegree` from
   `SimpleGraph.dissociationNumber_pathGraph_four`,
   `SimpleGraph.isUnbalancedBipartite_pathGraph_three`,
   `SimpleGraph.not_isUnbalancedBipartite_pathGraph_two`
+
+## References
+
+* Zhen-Mu Hong, Zi-Yi Wu, Zheng-Jiang Xia, *Graph Sensitivity of Cartesian Products with Matched
+  Bridges*, arXiv:2610.09483 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -88,11 +93,11 @@ lemma induceMaxDegree_eq_maxDegree (G : SimpleGraph V) [DecidableRel G.Adj] (U :
     rw [degreeIn_eq_degree_induce _ hv]
     convert (G.induce (U : Set V)).degree_le_maxDegree ⟨v, hv⟩
   · refine maxDegree_le_of_forall_degree_le _ _ fun u ↦ ?_
-    have hdeg : (G.induce (U : Set V)).degree u = G.degreeIn U u.1 := by
-      rw [degreeIn_eq_degree_induce _ u.2]
+    have hdeg : (G.induce (U : Set V)).degree u = G.degreeIn U u.val := by
+      rw [degreeIn_eq_degree_induce _ u.property]
       congr!
     rw [hdeg]
-    exact degreeIn_le_induceMaxDegree u.2
+    exact degreeIn_le_induceMaxDegree u.property
 
 private lemma degreeIn_eq_card_filter {G : SimpleGraph V} [DecidableRel G.Adj]
     (U : Finset V) (u : V) :
@@ -528,7 +533,7 @@ theorem twoSidedImbalance_le_of_forall {G : SimpleGraph V} [dec : DecidableRel G
     rw [induceMaxDegree_congr_decRel G dec0 dec B] at hB
     have hm := h A B hdisj hcover hA hB
     omega
-  · rw [Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]
+  · rw [Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]
     exact Nat.zero_le k
 
 /-- Whenever $G$ is bipartite, `G.twoSidedImbalance D` is attained by an admissible partition

@@ -70,6 +70,8 @@ separating any nontrivial partition of a maximal orthogonal subset (a block).
   *International Journal of Theoretical Physics*, 2023, `doi:10.1007/s10773-022-05261-0`.
 - G. Kalmbach, *Orthomodular Lattices*, Academic Press, 1984,
   `doi:10.1016/s0304-0208(08)73817-9`.
+* Lavinia Corina Ciungu, *Implicative-ortholattices as orthogonality spaces*, arXiv:2503.01848
+  (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -691,7 +693,7 @@ theorem isDaceySpace_of_isSasakiSpace (h : IsSasakiSpace X) : IsDaceySpace X := 
     have hφBA : (φ ⟨b, hb'⟩ : X) ∈ (B : Set X) ∩ perpSet (A : Set X) := by
       refine ⟨hφB, ?_⟩
       rw [← Orthoclosed.coe_compl]
-      exact (φ ⟨b, hb'⟩).2
+      exact (φ ⟨b, hb'⟩).property
     have hxAc : x ∈ (Aᶜ : Orthoclosed X) := by
       rw [← SetLike.mem_coe, Orthoclosed.coe_compl]
       exact hxA

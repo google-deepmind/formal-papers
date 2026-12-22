@@ -62,6 +62,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `doi:10.1007/0-387-28861-9`.
 - A. W. van der Vaart and J. A. Wellner, *Weak Convergence and Empirical Processes*, Springer,
   New York, 1996, `doi:10.1007/978-1-4757-2545-2`.
+* Etienne Bellin, *Asymptotic behaviour of the first positions of uniform parking functions*,
+  arXiv:2108.08661 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -157,7 +159,7 @@ private lemma pow_mul_div_sub_natSub_div_le {n k b : ℕ} (hn : 0 < n) (hk : 2 *
 private lemma prod_div_sub_prod_sub_div_nonneg {n k : ℕ} (hn : 0 < n) (hkn : k ≤ n)
     {a : Fin k → ℕ} (ha_le : ∀ j, a j ≤ n) :
     0 ≤ ∏ j : Fin k, ((a j : ℝ) / n) -
-        ∏ j : Fin k, (((a j - j.1 : ℕ) : ℝ) / ((n - j.1 : ℕ) : ℝ)) :=
+        ∏ j : Fin k, (((a j - j.val : ℕ) : ℝ) / ((n - j.val : ℕ) : ℝ)) :=
   sub_nonneg.mpr <| Finset.prod_le_prod₀
     (fun j _ ↦ (div_sub_natSub_div_bounds hn (lt_of_lt_of_le j.isLt hkn) (ha_le j)).1)
     (fun j _ ↦ (div_sub_natSub_div_bounds hn (lt_of_lt_of_le j.isLt hkn) (ha_le j)).2.1)
@@ -165,7 +167,7 @@ private lemma prod_div_sub_prod_sub_div_nonneg {n k : ℕ} (hn : 0 < n) (hkn : k
 private lemma prod_div_sub_prod_sub_div_le_of_two_mul {n k : ℕ} (hn : 0 < n) (hk : 2 * k ≤ n)
     {a : Fin k → ℕ} (ha_mono : Monotone a) (ha_le : ∀ j, a j ≤ n) :
     ∏ j : Fin k, ((a j : ℝ) / n) -
-        ∏ j : Fin k, (((a j - j.1 : ℕ) : ℝ) / ((n - j.1 : ℕ) : ℝ)) ≤
+        ∏ j : Fin k, (((a j - j.val : ℕ) : ℝ) / ((n - j.val : ℕ) : ℝ)) ≤
       2 * (k : ℝ) / n := by
   induction k with
   | zero => simp
@@ -178,7 +180,7 @@ private lemma prod_div_sub_prod_sub_div_le_of_two_mul {n k : ℕ} (hn : 0 < n) (
     rw [Fin.prod_univ_castSucc, Fin.prod_univ_castSucc]
     simp only [Fin.val_castSucc, Fin.val_last]
     set P_u : ℝ := ∏ j : Fin k, ((a' j : ℝ) / n)
-    set P_v : ℝ := ∏ j : Fin k, (((a' j - j.1 : ℕ) : ℝ) / ((n - j.1 : ℕ) : ℝ))
+    set P_v : ℝ := ∏ j : Fin k, (((a' j - j.val : ℕ) : ℝ) / ((n - j.val : ℕ) : ℝ))
     set u_last : ℝ := (a (Fin.last k) : ℝ) / n
     set v_last : ℝ := ((a (Fin.last k) - k : ℕ) : ℝ) / ((n - k : ℕ) : ℝ)
     have h_last_bds := div_sub_natSub_div_bounds hn (by omega : k < n) (ha_le (Fin.last k))
@@ -207,7 +209,7 @@ product `∏ j, ((a j - j.1 : ℕ) : ℝ) / (n - j.1)` is bounded in absolute va
 theorem abs_prod_div_sub_prod_sub_div_le {n k : ℕ} (hn : 0 < n) (hkn : k ≤ n)
     {a : Fin k → ℕ} (ha_mono : Monotone a) (ha_le : ∀ j, a j ≤ n) :
     |∏ j : Fin k, ((a j : ℝ) / n) -
-        ∏ j : Fin k, (((a j - j.1 : ℕ) : ℝ) / ((n - j.1 : ℕ) : ℝ))| ≤
+        ∏ j : Fin k, (((a j - j.val : ℕ) : ℝ) / ((n - j.val : ℕ) : ℝ))| ≤
       2 * (k : ℝ) / n := by
   rw [abs_of_nonneg (prod_div_sub_prod_sub_div_nonneg hn hkn ha_le)]
   rcases le_or_gt (2 * k) n with hk | hk
@@ -215,7 +217,7 @@ theorem abs_prod_div_sub_prod_sub_div_le {n k : ℕ} (hn : 0 < n) (hkn : k ≤ n
   · have h_prod_u_le : ∏ j : Fin k, ((a j : ℝ) / n) ≤ 1 := Finset.prod_le_one₀
       (fun _ _ ↦ div_nonneg (Nat.cast_nonneg _) (Nat.cast_pos.mpr hn).le)
       (fun j _ ↦ (div_sub_natSub_div_bounds hn (lt_of_lt_of_le j.isLt hkn) (ha_le j)).2.2)
-    have h_prod_v_nonneg : 0 ≤ ∏ j : Fin k, (((a j - j.1 : ℕ) : ℝ) / ((n - j.1 : ℕ) : ℝ)) :=
+    have h_prod_v_nonneg : 0 ≤ ∏ j : Fin k, (((a j - j.val : ℕ) : ℝ) / ((n - j.val : ℕ) : ℝ)) :=
       Finset.prod_nonneg fun j _ ↦
         (div_sub_natSub_div_bounds hn (lt_of_lt_of_le j.isLt hkn) (ha_le j)).1
     have h_one_le : (1 : ℝ) ≤ 2 * (k : ℝ) / n := by
@@ -290,7 +292,7 @@ theorem card_filter_injective_forall_mem {n k : ℕ} {S : Fin k → Finset (Fin 
     (hS : Monotone S) :
     (Finset.univ.filter fun f : Fin k → Fin n ↦
         Function.Injective f ∧ ∀ j : Fin k, f j ∈ S j).card =
-      ∏ j : Fin k, ((S j).card - j.1) := by
+      ∏ j : Fin k, ((S j).card - j.val) := by
   induction k with
   | zero =>
     have h_univ : (Finset.univ.filter fun f : Fin 0 → Fin n ↦
@@ -312,45 +314,45 @@ private lemma card_filter_perm_castLE_eq {n k : ℕ} (hkn : k ≤ n) {f : Fin k 
       (n - k).factorial := by
   obtain ⟨σ₀, hσ₀⟩ :=
     Equiv.Perm.exists_extending_pair (Fin.castLE hkn) f (Fin.castLE_injective hkn) hf
-  let p : Fin n → Prop := fun i ↦ k ≤ i.1
+  let p : Fin n → Prop := fun i ↦ k ≤ i.val
   let e₁ : {σ : Equiv.Perm (Fin n) // ∀ j : Fin k, σ (Fin.castLE hkn j) = f j} ≃
       {τ : Equiv.Perm (Fin n) // ∀ j : Fin k, τ (Fin.castLE hkn j) = Fin.castLE hkn j} :=
-    { toFun := fun σ ↦ ⟨σ₀⁻¹ * σ.1, fun j ↦ by
-        simp only [Equiv.Perm.coe_mul, Function.comp_apply, σ.2 j, ← hσ₀ j,
+    { toFun := fun σ ↦ ⟨σ₀⁻¹ * σ.val, fun j ↦ by
+        simp only [Equiv.Perm.coe_mul, Function.comp_apply, σ.property j, ← hσ₀ j,
           Equiv.Perm.inv_def, Equiv.symm_apply_apply]⟩
-      invFun := fun τ ↦ ⟨σ₀ * τ.1, fun j ↦ by
-        simp only [Equiv.Perm.coe_mul, Function.comp_apply, τ.2 j, hσ₀ j]⟩
+      invFun := fun τ ↦ ⟨σ₀ * τ.val, fun j ↦ by
+        simp only [Equiv.Perm.coe_mul, Function.comp_apply, τ.property j, hσ₀ j]⟩
       left_inv := fun σ ↦ Subtype.ext (by simp)
       right_inv := fun τ ↦ Subtype.ext (by simp) }
   have h_inv : ∀ (τ : Equiv.Perm (Fin n)), (∀ j : Fin k, τ (Fin.castLE hkn j) =
-      Fin.castLE hkn j) → ∀ i : Fin n, k ≤ i.1 → k ≤ (τ i).1 := fun τ hτ i hi ↦ by
+      Fin.castLE hkn j) → ∀ i : Fin n, k ≤ i.val → k ≤ (τ i).val := fun τ hτ i hi ↦ by
     by_contra hlt; rw [not_le] at hlt
-    have h_eq := τ.injective ((hτ ⟨(τ i).1, hlt⟩).trans (by ext; rfl))
-    have h_ilt : (Fin.castLE hkn ⟨(τ i).1, hlt⟩).1 < k := hlt
+    have h_eq := τ.injective ((hτ ⟨(τ i).val, hlt⟩).trans (by ext; rfl))
+    have h_ilt : (Fin.castLE hkn ⟨(τ i).val, hlt⟩).val < k := hlt
     rw [h_eq] at h_ilt; omega
   let e₂ : {τ : Equiv.Perm (Fin n) // ∀ j : Fin k, τ (Fin.castLE hkn j) = Fin.castLE hkn j} ≃
       Equiv.Perm (Subtype p) :=
     { toFun := fun τ ↦
-        { toFun := fun i ↦ ⟨τ.1 i.1, h_inv τ.1 τ.2 i.1 i.2⟩
-          invFun := fun i ↦ ⟨τ.1.symm i.1, h_inv τ.1.symm
-            (fun j ↦ (Equiv.symm_apply_eq τ.1).mpr (τ.2 j).symm) i.1 i.2⟩
-          left_inv := fun i ↦ Subtype.ext (τ.1.symm_apply_apply i.1)
-          right_inv := fun i ↦ Subtype.ext (τ.1.apply_symm_apply i.1) }
+        { toFun := fun i ↦ ⟨τ.val i.val, h_inv τ.val τ.property i.val i.property⟩
+          invFun := fun i ↦ ⟨τ.val.symm i.val, h_inv τ.val.symm
+            (fun j ↦ (Equiv.symm_apply_eq τ.val).mpr (τ.property j).symm) i.val i.property⟩
+          left_inv := fun i ↦ Subtype.ext (τ.val.symm_apply_apply i.val)
+          right_inv := fun i ↦ Subtype.ext (τ.val.apply_symm_apply i.val) }
       invFun := fun π ↦ ⟨π.extendDomain (Equiv.refl (Subtype p)), fun j ↦
         Equiv.Perm.extendDomain_apply_not_subtype π (Equiv.refl (Subtype p))
           (by simp [p, j.isLt])⟩
       left_inv := fun τ ↦ Subtype.ext <| Equiv.ext fun i ↦ by
-        by_cases hi : k ≤ i.1
+        by_cases hi : k ≤ i.val
         · exact (Equiv.Perm.extendDomain_apply_subtype _ (Equiv.refl (Subtype p)) hi).trans rfl
         · rw [Equiv.Perm.extendDomain_apply_not_subtype _ (Equiv.refl (Subtype p)) hi]
-          have hi' : i.1 < k := Nat.lt_of_not_le hi
-          exact (τ.2 ⟨i.1, hi'⟩).trans (by ext; rfl) |>.symm
+          have hi' : i.val < k := Nat.lt_of_not_le hi
+          exact (τ.property ⟨i.val, hi'⟩).trans (by ext; rfl) |>.symm
       right_inv := fun π ↦ Equiv.ext fun i ↦ Subtype.ext <|
-        Equiv.Perm.extendDomain_apply_subtype π (Equiv.refl (Subtype p)) i.2 }
+        Equiv.Perm.extendDomain_apply_subtype π (Equiv.refl (Subtype p)) i.property }
   let e₃ : Subtype p ≃ Fin (n - k) :=
-    { toFun := fun i ↦ ⟨i.1.1 - k, by have := i.2; have := i.1.isLt; omega⟩
-      invFun := fun m ↦ ⟨⟨k + m.1, by have := m.isLt; omega⟩, by simp [p]⟩
-      left_inv := fun i ↦ Subtype.ext (Fin.ext (by have := i.2; dsimp; omega))
+    { toFun := fun i ↦ ⟨i.val.val - k, by have := i.property; have := i.val.isLt; omega⟩
+      invFun := fun m ↦ ⟨⟨k + m.val, by have := m.isLt; omega⟩, by simp [p]⟩
+      left_inv := fun i ↦ Subtype.ext (Fin.ext (by have := i.property; dsimp; omega))
       right_inv := fun m ↦ Fin.ext (by simp) }
   rw [← Fintype.card_coe]
   have h_eq_card : Fintype.card
@@ -358,8 +360,8 @@ private lemma card_filter_perm_castLE_eq {n k : ℕ} (hkn : k ≤ n) {f : Fin k 
         ∀ j : Fin k, σ (Fin.castLE hkn j) = f j) =
       Fintype.card {σ : Equiv.Perm (Fin n) // ∀ j : Fin k, σ (Fin.castLE hkn j) = f j} := by
     refine Fintype.card_congr
-      { toFun := fun σ ↦ ⟨σ.1, (Finset.mem_filter.mp σ.2).2⟩
-        invFun := fun σ ↦ ⟨σ.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, σ.2⟩⟩
+      { toFun := fun σ ↦ ⟨σ.val, (Finset.mem_filter.mp σ.property).2⟩
+        invFun := fun σ ↦ ⟨σ.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, σ.property⟩⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   calc Fintype.card ↥(Finset.univ.filter fun σ : Equiv.Perm (Fin n) ↦
@@ -377,7 +379,7 @@ theorem card_filter_perm_forall_mem {n k : ℕ} (hkn : k ≤ n) {S : Fin k → F
     (hS : Monotone S) :
     (Finset.univ.filter fun σ : Equiv.Perm (Fin n) ↦
         ∀ j : Fin k, σ (Fin.castLE hkn j) ∈ S j).card =
-      (n - k).factorial * ∏ j : Fin k, ((S j).card - j.1) := by
+      (n - k).factorial * ∏ j : Fin k, ((S j).card - j.val) := by
   let T := Finset.univ.filter fun σ : Equiv.Perm (Fin n) ↦ ∀ j : Fin k, σ (Fin.castLE hkn j) ∈ S j
   let T' := Finset.univ.filter fun f : Fin k → Fin n ↦ Function.Injective f ∧ ∀ j : Fin k, f j ∈ S j
   let restrict : Equiv.Perm (Fin n) → (Fin k → Fin n) := fun σ j ↦ σ (Fin.castLE hkn j)
@@ -398,16 +400,16 @@ theorem card_filter_perm_forall_mem {n k : ℕ} (hkn : k ≤ n) {S : Fin k → F
   exact congrArg ((n - k).factorial * ·) (card_filter_injective_forall_mem hS)
 
 private lemma mul_prod_sub_eq_factorial {n k : ℕ} (hkn : k ≤ n) :
-    (n - k).factorial * ∏ j : Fin k, (n - j.1) = n.factorial := by
+    (n - k).factorial * ∏ j : Fin k, (n - j.val) = n.factorial := by
   induction k with
   | zero => simp
   | succ k ih =>
     rw [Fin.prod_univ_castSucc]
     simp only [Fin.val_castSucc, Fin.val_last]
     have h_sub : n - k = (n - (k + 1)) + 1 := by omega
-    calc (n - (k + 1)).factorial * ((∏ j : Fin k, (n - j.1)) * (n - k))
-        = ((n - (k + 1)).factorial * (n - k)) * ∏ j : Fin k, (n - j.1) := by ring
-      _ = (n - k).factorial * ∏ j : Fin k, (n - j.1) := by
+    calc (n - (k + 1)).factorial * ((∏ j : Fin k, (n - j.val)) * (n - k))
+        = ((n - (k + 1)).factorial * (n - k)) * ∏ j : Fin k, (n - j.val) := by ring
+      _ = (n - k).factorial * ∏ j : Fin k, (n - j.val) := by
           rw [h_sub, Nat.factorial_succ, mul_comm (n - (k + 1)).factorial]
       _ = n.factorial := ih (Nat.le_of_succ_le hkn)
 
@@ -537,8 +539,8 @@ private lemma measureReal_uniformOn_perm_forall_mem_eq {n k : ℕ} {α : Type*}
     (uniformOn (Set.univ : Set (Equiv.Perm (Fin n)))).real
         {σ : Equiv.Perm (Fin n) | ∀ j : Fin k, x (σ (Fin.castLE hkn j)) ∈ A j} =
       ∏ j : Fin k,
-        ((((Finset.univ.filter fun m : Fin n ↦ x m ∈ A j).card - j.1 : ℕ) : ℝ) /
-          ((n - j.1 : ℕ) : ℝ)) := by
+        ((((Finset.univ.filter fun m : Fin n ↦ x m ∈ A j).card - j.val : ℕ) : ℝ) /
+          ((n - j.val : ℕ) : ℝ)) := by
   classical
   let _ : MeasurableSpace (Equiv.Perm (Fin n)) := ⊤
   let _ : MeasurableSingletonClass (Equiv.Perm (Fin n)) := ⟨fun _ ↦ trivial⟩
@@ -560,12 +562,12 @@ private lemma measureReal_uniformOn_perm_forall_mem_eq {n k : ℕ} {α : Type*}
         ∀ j : Fin k, σ (Fin.castLE hkn j) ∈ S j).card := by
     rw [Nat.card_eq_fintype_card, ← Fintype.card_coe]
     refine Fintype.card_congr
-      { toFun := fun σ ↦ ⟨σ.1, by
-          have hσ := σ.2.2; simp only [Set.mem_ofPred_eq] at hσ
+      { toFun := fun σ ↦ ⟨σ.val, by
+          have hσ := σ.property.2; simp only [Set.mem_ofPred_eq] at hσ
           exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun j ↦
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, hσ j⟩⟩⟩
-        invFun := fun σ ↦ ⟨σ.1, ⟨trivial, fun j ↦
-          (Finset.mem_filter.mp ((Finset.mem_filter.mp σ.2).2 j)).2⟩⟩
+        invFun := fun σ ↦ ⟨σ.val, ⟨trivial, fun j ↦
+          (Finset.mem_filter.mp ((Finset.mem_filter.mp σ.property).2 j)).2⟩⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   have h_den : Nat.card {σ : Equiv.Perm (Fin n) // σ ∈ (Set.univ : Set (Equiv.Perm (Fin n)))} =
@@ -605,8 +607,8 @@ theorem IsExchangeable.abs_measureReal_forall_mem_sub_integral_prod_le
   let g : Ω → ℝ := fun ω ↦ ν.real {σ : Equiv.Perm (Fin n) | (fun m ↦ ξ ω (σ m)) ∈ E}
   let f : Ω → ℝ := fun ω ↦ ∏ j : Fin k, empiricalCountProp (ξ ω) (A j)
   have hg_eq : ∀ ω, g ω = ∏ j : Fin k,
-      ((((Finset.univ.filter fun m : Fin n ↦ ξ ω m ∈ A j).card - j.1 : ℕ) : ℝ) /
-        ((n - j.1 : ℕ) : ℝ)) := fun ω ↦ by
+      ((((Finset.univ.filter fun m : Fin n ↦ ξ ω m ∈ A j).card - j.val : ℕ) : ℝ) /
+        ((n - j.val : ℕ) : ℝ)) := fun ω ↦ by
     simpa [g, ν, E] using measureReal_uniformOn_perm_forall_mem_eq hkn (ξ ω) A hA_mono
   -- Step 2: Establish integrability of the randomized probability `g` and empirical product `f`.
   have hg_int : Integrable g μ := by

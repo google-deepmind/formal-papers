@@ -31,6 +31,11 @@ under standard Lean axioms.
 - Classical bridge & uniqueness: `ODE.IsSchrodingerSol.hasDerivAt_deriv`,
   `ODE.IsSchrodingerSol.neg_deriv_deriv_add_mul`, `ODE.isSchrodingerSol_of_classical`,
   `ODE.IsSchrodingerSol.wronskian_eq`, `ODE.eq_zero_of_isSchrodingerSol_eq_zero`.
+
+## References
+
+* Vladislav V. Kravchenko, *Spectral parameter power series for Zakharov-Shabat direct and
+  inverse scattering problems*, arXiv:2505.02169 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

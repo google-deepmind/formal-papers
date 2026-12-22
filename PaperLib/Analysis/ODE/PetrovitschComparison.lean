@@ -77,6 +77,11 @@ satisfying square-root differential inequalities of the form
 * `ODE.petrovitsch_extinction_witness`, `ODE.petrovitsch_omitted_max_zero_counterexample`
 * `ODE.petrovitsch_signed_q_counterexample`, `ODE.petrovitsch_signed_q_pos_witness`
 * `ODE.petrovitsch_pos_omitted_max_zero_counterexample`
+
+## References
+
+* Giacomo Albi, Michael Herty, Dante Kalise, Chiara Segala, *Moment-Driven Predictive Control of
+  Mean-Field Collective Dynamics*, arXiv:2101.01970 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

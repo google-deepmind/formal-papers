@@ -63,10 +63,13 @@ Mustafa–Sims $G$-metric spaces $(X, G)$ satisfying `PaperLib.GMetric.IsMustafa
   universal comparison bounds for $d_G$.
 - `PaperLib.GMetric.IsMustafaSimsGMetric.mustafaSimsConvergesTo_iff_tendsto_self`,
   `PaperLib.GMetric.IsMustafaSimsGMetric.mustafaSimsConvergesTo_iff_tendsto_point`,
+  `PaperLib.GMetric.IsMustafaSimsGMetric.mustafaSimsConvergesTo_const`,
   `PaperLib.GMetric.IsMustafaSimsGMetric.mustafaSimsConvergesTo_unique`,
+  `PaperLib.GMetric.IsMustafaSimsGMetric.mustafaSimsConvergesTo_comp_tendsto`,
   `PaperLib.GMetric.IsMustafaSimsGMetric.MustafaSimsConvergesTo.subseq`,
   `PaperLib.GMetric.IsMustafaSimsGMetric.isMustafaSimsCauchySeq_iff_pair`,
   `PaperLib.GMetric.IsMustafaSimsGMetric.isMustafaSimsCauchySeq_of_convergesTo`,
+  `PaperLib.GMetric.IsMustafaSimsGMetric.isMustafaSimsCauchySeq_const`,
   `PaperLib.GMetric.IsMustafaSimsGMetric.mustafaSimsConvergesTo_iff_tendsto_metric`,
   `PaperLib.GMetric.IsMustafaSimsGMetric.isMustafaSimsCauchySeq_iff_cauchySeq_metric`,
   `PaperLib.GMetric.IsMustafaSimsGMetric.isMustafaSimsComplete_iff_completeSpace_metric`:
@@ -89,6 +92,8 @@ Mustafa–Sims $G$-metric spaces $(X, G)$ satisfying `PaperLib.GMetric.IsMustafa
   doi:10.1007/978-3-319-10927-5.
 - A. Granas and J. Dugundji, *Fixed Point Theory*, Springer Monographs in Mathematics,
   Springer-Verlag, New York (2003), doi:10.1007/978-0-387-21593-8.
+* Talat Nazir, Sergei Silvestrov, *Unique common fixed point results for four weakly commuting
+  maps in $G$-metric spaces*, arXiv:2307.11265 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -485,6 +490,13 @@ theorem IsMustafaSimsGMetric.mustafaSimsConvergesTo_iff_tendsto_point
       exact hp
     linarith
 
+/-- Every constant sequence $G$-converges to its constant value. -/
+@[simp]
+theorem IsMustafaSimsGMetric.mustafaSimsConvergesTo_const (hG : IsMustafaSimsGMetric G)
+    (x : X) : MustafaSimsConvergesTo G (fun _ ↦ x) x := by
+  rw [hG.mustafaSimsConvergesTo_iff_tendsto_self]
+  simp only [hG.self x, tendsto_const_nhds]
+
 /-- Limits of $G$-convergent sequences are unique. -/
 theorem IsMustafaSimsGMetric.mustafaSimsConvergesTo_unique
     (hG : IsMustafaSimsGMetric G) {xseq : ℕ → X} {x y : X}
@@ -508,13 +520,21 @@ theorem IsMustafaSimsGMetric.mustafaSimsConvergesTo_unique
   have h0 : G x y y = 0 := le_antisymm hle (hG.nonneg x y y)
   exact (hG.eq_zero_iff.mp h0).1
 
+/-- Reindexing a $G$-convergent sequence along any `φ : ℕ → ℕ` tending to `Filter.atTop`
+preserves $G$-convergence. -/
+theorem IsMustafaSimsGMetric.mustafaSimsConvergesTo_comp_tendsto
+    (hG : IsMustafaSimsGMetric G) {xseq : ℕ → X} {x : X} {φ : ℕ → ℕ}
+    (hφ : Tendsto φ atTop atTop) (hx : MustafaSimsConvergesTo G xseq x) :
+    MustafaSimsConvergesTo G (xseq ∘ φ) x :=
+  hG.mustafaSimsConvergesTo_iff_tendsto_point.mpr
+    ((hG.mustafaSimsConvergesTo_iff_tendsto_point.mp hx).comp hφ)
+
 /-- Every subsequence of a $G$-convergent sequence $G$-converges to the same limit. -/
 theorem IsMustafaSimsGMetric.MustafaSimsConvergesTo.subseq
     (hG : IsMustafaSimsGMetric G) {xseq : ℕ → X} {x : X} {φ : ℕ → ℕ}
     (hφ : StrictMono φ) (hx : MustafaSimsConvergesTo G xseq x) :
     MustafaSimsConvergesTo G (xseq ∘ φ) x :=
-  hG.mustafaSimsConvergesTo_iff_tendsto_point.mpr
-    ((hG.mustafaSimsConvergesTo_iff_tendsto_point.mp hx).comp hφ.tendsto_atTop)
+  hG.mustafaSimsConvergesTo_comp_tendsto hφ.tendsto_atTop hx
 
 /-- Two-point characterization of $G$-Cauchy sequences: `xseq` is $G$-Cauchy if and only if
 `G (xseq n) (xseq m) (xseq m) → 0` as `n, m → ∞`. -/
@@ -562,6 +582,12 @@ theorem IsMustafaSimsGMetric.isMustafaSimsCauchySeq_of_convergesTo
       hG.rect_ineq (xseq n) (xseq m) (xseq m) x
     _ < ε / 2 + ε / 2 := add_lt_add hn' hm'
     _ = ε := add_halves ε
+
+/-- Every constant sequence in a Mustafa–Sims $G$-metric space is $G$-Cauchy. -/
+@[simp]
+theorem IsMustafaSimsGMetric.isMustafaSimsCauchySeq_const (hG : IsMustafaSimsGMetric G)
+    (x : X) : IsMustafaSimsCauchySeq G (fun _ ↦ x) :=
+  hG.isMustafaSimsCauchySeq_of_convergesTo (hG.mustafaSimsConvergesTo_const x)
 
 /-- Sequential $G$-convergence coincides with convergence in the induced metric space
 `hG.toMustafaSimsMetricSpace`. -/

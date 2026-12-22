@@ -61,6 +61,11 @@ distance-pair counts on `Fin d → F` over a finite field `F` of odd characteris
 - `PaperLib.FiniteFieldDistance.pos_sum_ne_zero_distCount_mul_zmod_three`,
   `PaperLib.FiniteFieldDistance.pos_sum_ne_zero_distCount_mul_zmod_five`,
   `PaperLib.FiniteFieldDistance.sum_ne_zero_distCount_mul_zmod_two_eq_zero`.
+
+## References
+
+* Will Burstein, *Group Action Approaches in Erdos Quotient Set Problem*, arXiv:2402.17141
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

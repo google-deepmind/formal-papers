@@ -57,7 +57,7 @@ theorem HasLocallyFinitePerimeterOn.ae_eq_preimage_add_smul_of_ae_inner_outerNor
         {x : E | ⟪e, outerNormal volume ⊤ s x⟫ ≠ 0} = 0 := by
       rw [hmap]; exact ae_iff.mp horth
     have hemb : MeasurableEmbedding (Subtype.val : (⊤ : Opens E) → E) :=
-      MeasurableEmbedding.subtype_coe isOpen_univ.measurableSet
+      MeasurableEmbedding.subtypeVal isOpen_univ.measurableSet
     rw [hemb.map_apply] at h0
     exact ae_iff.mpr h0
   have horth_var : ∀ᵐ y : (⊤ : Opens E) ∂variationMeasure volume ⊤ (s.indicator 1),
@@ -138,7 +138,7 @@ theorem ofReal_integral_trace_fderiv_le_perimeter {V : Opens E} {t : Set E}
   have hle_int : ∫ y : V, ⟪φ y, outerNormal volume V t y⟫ ∂νm ≤ ∫ _ : V, (1 : ℝ) ∂νm := by
     refine integral_mono_ae ?_ hnorm_int ?_
     · refine hnorm_int.mono' ?_ ?_
-      · exact (hφ.continuous.comp continuous_subtype_val).aestronglyMeasurable.inner
+      · exact (hφ.continuous.comp continuous_subtypeVal).aestronglyMeasurable.inner
           (integrableOn_univ.mp (integrableOn_outerNormal (S := univ) hνm_fin)).aestronglyMeasurable
       · filter_upwards [ae_mem_reducedBoundary (μ := volume) (Ω := V) (s := t)] with y hy
         rw [Real.norm_eq_abs]
@@ -609,7 +609,7 @@ private lemma norm_orthogonalLineEquiv_symm_fst_le {e : E} (he : ‖e‖ = 1) (z
     (Φ.apply_symm_apply z).symm.trans (orthogonalLineEquiv_apply e he _ _)
   have horth : ⟪((Φ.symm z).1 : E), (Φ.symm z).2 • e⟫ = 0 := by
     rw [real_inner_smul_right,
-      Submodule.mem_orthogonal_singleton_iff_inner_left.mp (Φ.symm z).1.2, mul_zero]
+      Submodule.mem_orthogonal_singleton_iff_inner_left.mp (Φ.symm z).1.property, mul_zero]
   have hsq : ‖((Φ.symm z).1 : E)‖ ^ 2 ≤ ‖z‖ ^ 2 := by
     conv_rhs => rw [hz, norm_add_sq_real, horth]
     nlinarith [sq_nonneg ‖(Φ.symm z).2 • e‖]
@@ -988,7 +988,7 @@ theorem perimeter_cylinderSet_prod_Ioo {e : E} (he : ‖e‖ = 1) (U : Opens (�
       have hvert : (fun s : ℝ ↦ ⟪φ (Φ (y, s)), e⟫) = fun _ ↦ 0 := by
         ext s
         simp only [φ, real_inner_smul_left,
-          Submodule.mem_orthogonal_singleton_iff_inner_left.mp (ψ _).2, mul_zero]
+          Submodule.mem_orthogonal_singleton_iff_inner_left.mp (ψ _).property, mul_zero]
       have hhor : (fun y' : H ↦ (Φ.symm (φ (Φ (y', t)))).1) = (η t) • (ψ : H → H) := by
         ext y'
         have hinner : ⟪e, Φ (y', t)⟫ = t := by
@@ -1489,7 +1489,7 @@ theorem cylinderSet_ae_eq_setOf_inner_lt {e : E} (he : ‖e‖ = 1) {F : Set (�
   have hx : x = ((Φ.symm x).1 : E) + (Φ.symm x).2 • e :=
     (Φ.apply_symm_apply x).symm.trans (orthogonalLineEquiv_apply e he _ _)
   conv_rhs => rw [hx]
-  have horth : ⟪e, (w : E)⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.2
+  have horth : ⟪e, (w : E)⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.property
   rw [inner_add_left, real_inner_smul_left, horth, mul_zero, add_zero]; rfl
 
 end CylinderSplitting

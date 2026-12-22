@@ -38,6 +38,11 @@ polynomials in the $q$-Askey scheme, built on `QCalculus.phi32`, `QCalculus.phi2
   `stieltjesWigert_zero_right`, `stieltjesWigert_one`, `continuous_stieltjesWigert`,
   `stieltjesWigert_raising_eq`, `qDerivInv_stieltjesWigert`, `qDeriv_stieltjesWigert`,
   `stieltjesWigert_sub_div`, `stieltjesWigert_qDiffEq`, `isQDiffSolutionI_stieltjesWigert`.
+
+## References
+
+* G. E. Heragy, Z. S. I. Mansour, K. M. Oraby, *Indefinite $q$-integrals from a method using
+  $q$-Ricatti equations*, arXiv:2203.01739 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -56,7 +61,7 @@ private theorem basicHypergeom_eq_one_of_one {r s : ℕ} {a : Fin r → 𝕜} (b
   rw [basicHypergeom_def, tsum_eq_single 0 (fun k hk ↦ by
     obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
     rw [basicHypergeomTerm_def,
-      Finset.prod_eq_zero (Finset.mem_univ i₀) (by rw [hi, TauCeti.qPochhammer_one_left_succ]),
+      Finset.prod_eq_zero (Finset.mem_univ i₀) (by rw [hi, TauCeti.qPochhammer_one_left]),
       zero_div, zero_mul, zero_mul])]
   exact basicHypergeomTerm_zero a b q z
 
@@ -108,7 +113,7 @@ private theorem qPochhammer_ne_zero_of_le {a q : R} {n k : ℕ}
 
 private theorem qPochhammer_shift_ne_zero {a q : R} {n j : ℕ}
     (h : TauCeti.qPochhammer a q n ≠ 0) (hj : j + 1 ≤ n) : TauCeti.qPochhammer (a * q) q j ≠ 0 :=
-  fun h0 ↦ qPochhammer_ne_zero_of_le h hj (by rw [TauCeti.qPochhammer_succ_left, h0, mul_zero])
+  fun h0 ↦ qPochhammer_ne_zero_of_le h hj (by rw [TauCeti.qPochhammer_succ', h0, mul_zero])
 
 private theorem q_ne_one_of_qPochhammer_succ {q : R} {n : ℕ}
     (hqq : TauCeti.qPochhammer q q (n + 1) ≠ 0) : q ≠ 1 :=
@@ -119,7 +124,7 @@ end Domain
 private theorem qPochhammer_inv_pow_succ_left {K : Type*} [Field K] {q : K} (hq : q ≠ 0)
     (n j : ℕ) : TauCeti.qPochhammer ((q ^ (n + 1))⁻¹) q (j + 1) =
       -((q ^ (n + 1))⁻¹ * (1 - q ^ (n + 1))) * TauCeti.qPochhammer ((q ^ n)⁻¹) q j := by
-  rw [TauCeti.qPochhammer_succ_left,
+  rw [TauCeti.qPochhammer_succ',
     show (q ^ (n + 1))⁻¹ * q = (q ^ n)⁻¹ by rw [pow_succ]; field_simp,
     show 1 - (q ^ (n + 1))⁻¹ = -((q ^ (n + 1))⁻¹ * (1 - q ^ (n + 1))) by field_simp; ring]
 
@@ -144,7 +149,7 @@ private theorem qDerivInv_qPochhammer_linear {q : 𝕜} (hq₀ : q ≠ 0) (hq₁
     qDerivInv q (fun t ↦ TauCeti.qPochhammer (c * t) q (k + 1)) x =
       -c * QAnalogue.qInt q (k + 1) * TauCeti.qPochhammer (c * x) q k := by
   rw [qDerivInv_of_ne_zero hx, qInt_eq_one_sub_pow_div hq₁, TauCeti.qPochhammer_succ,
-    TauCeti.qPochhammer_succ_left (c * (q⁻¹ * x)) q k,
+    TauCeti.qPochhammer_succ' (c * (q⁻¹ * x)) q k,
     show c * (q⁻¹ * x) * q = c * x by field_simp]
   have h1q : 1 - q ≠ 0 := sub_ne_zero.mpr hq₁.symm
   have h1qi : 1 - q⁻¹ ≠ 0 := sub_ne_zero.mpr (inv_ne_one.mpr hq₁).symm
@@ -248,7 +253,7 @@ theorem bigQLaguerre_raising_eq {q a b : 𝕜} (hq : q ≠ 0) (n : ℕ)
       have hq_ne : Pq ≠ 0 := qPochhammer_ne_zero_of_le hqq (Nat.le_of_succ_le hk)
       have hC_eq : C (j + 1) = -((q ^ (n + 1))⁻¹ * (1 - q ^ (n + 1))) * q / cQ * A j := by
         simp only [A, C, qPochhammer_inv_pow_succ_left hq n j, qPochhammer_self_succ,
-          TauCeti.qPochhammer_succ_left (a * q), TauCeti.qPochhammer_succ_left (b * q)]
+          TauCeti.qPochhammer_succ' (a * q), TauCeti.qPochhammer_succ' (b * q)]
         change cA * cB * (_ / (Pq * cQ * (cA * Pa * (cB * Pb))) * q ^ (j + 1)) =
           _ * (_ / (Pq * (Pa * Pb)) * q ^ j)
         rw [pow_succ q j]; field_simp
@@ -303,7 +308,7 @@ theorem bigQLaguerre_raising_eq {q a b : 𝕜} (hq : q ≠ 0) (n : ℕ)
       bigQLaguerre_eq_sum_range hq n (a * q) (b * q) (q * x),
       Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun k _ ↦ by
-      simp only [A, TauCeti.qPochhammer_succ_left x q k, mul_comm x q]; ring
+      simp only [A, TauCeti.qPochhammer_succ' x q k]; ring
   rw [hLHS, htele, bigQLaguerre_eq_sum_range hq (n + 1) a b x, Finset.mul_sum]
   exact Finset.sum_congr rfl fun k _ ↦ by simp only [C]; ring
 
@@ -358,7 +363,7 @@ theorem qDerivInv_bigQLaguerre {q a b : 𝕜} (hq : q ≠ 0) {x : 𝕜} (hx : x 
   have hq_ne : Pq ≠ 0 := qPochhammer_ne_zero_of_le hqq (Nat.le_of_lt hj_lt)
   rw [qDerivInv_const_mul q _ _ hx, qDerivInv_qPochhammer_linear hq hq₁ 1 hx j, one_mul,
     qPochhammer_inv_pow_succ_left hq n j, qPochhammer_self_succ,
-    TauCeti.qPochhammer_succ_left (a * q), TauCeti.qPochhammer_succ_left (b * q),
+    TauCeti.qPochhammer_succ' (a * q), TauCeti.qPochhammer_succ' (b * q),
     qInt_eq_one_sub_pow_div hq₁ (j + 1), qInt_eq_one_sub_pow_div hq₁ (n + 1), inv_pow]
   change _ / (Pq * cQ * (cA * Pa * (cB * Pb))) * q ^ (j + 1) * (-1 * (cQ / (1 - q)) * _) =
     _ / (cA * cB) * (_ / (Pq * (Pa * Pb)) * q ^ j)
@@ -575,8 +580,7 @@ theorem qLaguerre_raising_eq {q : ℝ} (hq₀ : 0 < q) (hq₁ : q ≠ 1) (n : �
   · congr 1
     · exact Finset.sum_congr rfl fun k _ ↦ by simp only [A]; ring
     · rw [Finset.mul_sum]; congr 1; exact Finset.sum_congr rfl fun k _ ↦ by
-        simp only [A, TauCeti.qPochhammer_succ_left (-x) q k, sub_neg_eq_add,
-          show -x * q = -(q * x) by ring]; ring
+        simp only [A, TauCeti.qPochhammer_succ' (-x) q k, show -x * q = -(q * x) by ring]; ring
   rw [sum_range_sub_shift A (fun k ↦ TauCeti.qPochhammer (-x) q k) hAn1 (q ^ (α + 1)),
     Finset.sum_range_succ' _ (n + 1), add_comm]
   refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun j hj ↦ ?_) (by simp [A])

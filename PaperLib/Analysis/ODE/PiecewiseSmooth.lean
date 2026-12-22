@@ -4,7 +4,10 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import PaperLib.Analysis.ODE.LyapunovComparison
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.Analysis.ODE.Gronwall
 
 /-!
 # Piecewise-Smooth Trajectories, Relative Local Lipschitzness, and Planar Hurwitz Matrices
@@ -262,19 +265,19 @@ section RightIsolated
 theorem countable_of_forall_exists_Ioo_disjoint {E : Set ℝ}
     (h : ∀ t ∈ E, ∃ δ > 0, Ioo t (t + δ) ∩ E = ∅) : E.Countable := by
   classical
-  have hrat : ∀ x : E, ∃ q : ℚ, x.1 < (q : ℝ) ∧ ∀ y ∈ E, x.1 < y → (q : ℝ) ≤ y := fun x ↦ by
-    obtain ⟨δ, hδ, hdisj⟩ := h x.1 x.2
-    obtain ⟨q, hxq, hqδ⟩ := exists_rat_btwn (lt_add_of_pos_right x.1 hδ)
+  have hrat : ∀ x : E, ∃ q : ℚ, x.val < (q : ℝ) ∧ ∀ y ∈ E, x.val < y → (q : ℝ) ≤ y := fun x ↦ by
+    obtain ⟨δ, hδ, hdisj⟩ := h x.val x.property
+    obtain ⟨q, hxq, hqδ⟩ := exists_rat_btwn (lt_add_of_pos_right x.val hδ)
     refine ⟨q, hxq, fun y hy hxy ↦ ?_⟩
     by_contra hlt; push Not at hlt
-    have hm : y ∈ Ioo x.1 (x.1 + δ) ∩ E := ⟨⟨hxy, hlt.trans hqδ⟩, hy⟩
+    have hm : y ∈ Ioo x.val (x.val + δ) ∩ E := ⟨⟨hxy, hlt.trans hqδ⟩, hy⟩
     rw [hdisj] at hm; exact hm
   choose φ hφ_gt hφ_le using hrat
   have hinj : Function.Injective φ := fun x y hxy ↦ by
     by_contra hne
     rcases lt_or_gt_of_ne (Subtype.coe_ne_coe.mpr hne) with hlt | hgt
-    · linarith [hφ_le x y.1 y.2 hlt, hφ_gt y, congrArg ((↑) : ℚ → ℝ) hxy]
-    · linarith [hφ_le y x.1 x.2 hgt, hφ_gt x, congrArg ((↑) : ℚ → ℝ) hxy]
+    · linarith [hφ_le x y.val y.property hlt, hφ_gt y, congrArg ((↑) : ℚ → ℝ) hxy]
+    · linarith [hφ_le y x.val x.property hgt, hφ_gt x, congrArg ((↑) : ℚ → ℝ) hxy]
   exact Set.countable_coe_iff.mp hinj.countable
 
 /-- Symmetric left-isolated version: `∀ t ∈ E, ∃ δ > 0, Ioo (t - δ) t ∩ E = ∅` implies
@@ -392,7 +395,8 @@ theorem powerLyapunov_exp_decay {E : Type*} [SeminormedAddCommGroup E]
     calc V' s ≤ -K₃ * ‖x s‖ ^ p := hdec s hs
       _ ≤ -K₃ * (V s / K₂) := mul_le_mul_of_nonpos_left hdiv (neg_nonpos.mpr hK₃)
       _ = -(K₃ / K₂) * V s := by ring
-  have hVt := le_mul_exp_of_hasDerivWithinAt_le_neg_mul hV hVd hle ht
+  have hVt : V t ≤ V a * Real.exp (-(K₃ / K₂) * (t - a)) := by
+    simpa only [neg_mul] using TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul hV hVd hle ht
   refine ⟨hVt, ?_⟩
   have hpow : ‖x t‖ ^ p ≤ (K₂ / K₁) * ‖x a‖ ^ p * Real.exp (-(K₃ / K₂) * (t - a)) := by
     have h1 : K₁ * ‖x t‖ ^ p ≤ K₂ * ‖x a‖ ^ p * Real.exp (-(K₃ / K₂) * (t - a)) :=
@@ -555,7 +559,7 @@ private lemma sqrt_decay_of_quadForm_decay {M : Matrix (Fin 2) (Fin 2) ℝ} (hde
       (mul_le_mul_of_nonneg_right (planarHurwitzLyapunov_quadForm_upper M (y t₀))
         (Real.exp_pos _).le))
   have hexp : (Real.exp (-r * (t - t₀))) ^ 2 = Real.exp (-(2 * r) * (t - t₀)) := by
-    rw [← Real.exp_nat_mul]; congr 1; ring
+    rw [← Real.exp_natCast_mul]; congr 1; ring
   rw [Real.sq_sqrt (by positivity), mul_pow, mul_pow,
     Real.sq_sqrt (div_nonneg (by linarith) hdet.le), Real.sq_sqrt (by positivity), hexp,
     div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ hdet]; linarith
@@ -576,8 +580,9 @@ theorem planarHurwitz_exp_decay {M : Matrix (Fin 2) (Fin 2) ℝ}
   intro Q C α
   have htrF : 0 ≤ (Mᵀ * M).trace := by rw [trace_transpose_mul_self_finTwo]; positivity
   have hC : 0 < C := by dsimp [C]; linarith
-  have hVt : y t ⬝ᵥ (Q *ᵥ y t) ≤ y t₀ ⬝ᵥ (Q *ᵥ y t₀) * Real.exp (-(2 * α) * (t - t₀)) :=
-    le_mul_exp_of_hasDerivWithinAt_le_neg_mul (continuousOn_dotProduct_mulVec_finTwo Q hy_cont)
+  have hVt : y t ⬝ᵥ (Q *ᵥ y t) ≤ y t₀ ⬝ᵥ (Q *ᵥ y t₀) * Real.exp (-(2 * α) * (t - t₀)) := by
+    simpa only [neg_mul] using TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul
+      (continuousOn_dotProduct_mulVec_finTwo Q hy_cont)
       (fun s hs ↦ hasDerivWithinAt_planarHurwitzLyapunov_energy M (hy_deriv s hs))
       (fun s _ ↦ by
         have hup : y s ⬝ᵥ (Q *ᵥ y s) / C ≤ y s 0 ^ 2 + y s 1 ^ 2 :=
@@ -610,8 +615,9 @@ theorem planarHurwitz_shifted_exp_decay {M : Matrix (Fin 2) (Fin 2) ℝ} {σ : �
       planarHurwitzLyapunov_shifted_mul_add_transpose_mul M σ, Matrix.sub_mulVec, dotProduct_sub,
       Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_smul, Matrix.smul_mulVec, dotProduct_smul]
     simp only [smul_eq_mul, dotProduct, Fin.sum_univ_two]; ring
-  have hVt : y t ⬝ᵥ (Qσ *ᵥ y t) ≤ y t₀ ⬝ᵥ (Qσ *ᵥ y t₀) * Real.exp (-(2 * σ) * (t - t₀)) :=
-    le_mul_exp_of_hasDerivWithinAt_le_neg_mul (continuousOn_dotProduct_mulVec_finTwo Qσ hy_cont) hVd
+  have hVt : y t ⬝ᵥ (Qσ *ᵥ y t) ≤ y t₀ ⬝ᵥ (Qσ *ᵥ y t₀) * Real.exp (-(2 * σ) * (t - t₀)) := by
+    simpa only [neg_mul] using TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul
+      (continuousOn_dotProduct_mulVec_finTwo Qσ hy_cont) hVd
       (fun s _ ↦ by
         have hterm : 2 * Mσ.trace * Mσ.det * (y s 0 ^ 2 + y s 1 ^ 2) ≤ 0 :=
           mul_nonpos_of_nonpos_of_nonneg (by nlinarith) (by positivity)

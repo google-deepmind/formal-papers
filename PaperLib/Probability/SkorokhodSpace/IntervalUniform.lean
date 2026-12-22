@@ -48,6 +48,12 @@ probability measures.
   `ProbabilityTheory.SkorokhodIcc.measure_eq_of_cylindrical`,
   `ProbabilityTheory.SkorokhodIcc.measure_eq_of_fin_eval`,
   `ProbabilityTheory.SkorokhodIcc.measure_eq_of_map_eval`.
+
+## References
+
+* Pedro Cardoso, Patrícia Gonçalves, Byron Jiménez-Oviedo, *Diffusive fluctuations of long-range
+  symmetric exclusion with a slow barrier*, arXiv:2212.12089 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -141,13 +147,13 @@ theorem exists_not_continuous {T : ℝ} (hT : 0 < T) :
         rw [ite_eq_left (ht.trans (show (t : ℝ) < (s : ℝ) from hs).le)]
       · simp only [ht, ↓reduceIte]
         have hopen : IsOpen {s : Icc (0 : ℝ) T | (s : ℝ) < T / 2} :=
-          isOpen_lt continuous_subtype_val continuous_const
+          isOpen_lt continuous_subtypeVal continuous_const
         refine tendsto_const_nhds.congr' ?_
         filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds (not_le.mp ht))] with s hs
         rw [ite_eq_right (not_le_of_gt hs)]
     · by_cases ht : T / 2 < (t : ℝ)
       · have hopen : IsOpen {s : Icc (0 : ℝ) T | T / 2 < (s : ℝ)} :=
-          isOpen_lt continuous_const continuous_subtype_val
+          isOpen_lt continuous_const continuous_subtypeVal
         refine ⟨1, tendsto_const_nhds.congr' ?_⟩
         filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds ht)] with s hs
         dsimp only [g]; rw [ite_eq_left hs.le]
@@ -264,22 +270,24 @@ lemma continuous (γ : TimeChange T) : Continuous γ := OrderIso.continuous γ
 lemma map_zero (γ : TimeChange T) (hT : 0 ≤ T) :
     γ ⟨0, le_rfl, hT⟩ = ⟨0, le_rfl, hT⟩ := by
   let z : Icc (0 : ℝ) T := ⟨0, le_rfl, hT⟩
-  exact le_antisymm ((γ.monotone (γ.symm z).2.1).trans_eq (γ.apply_symm_apply z)) (γ z).2.1
+  exact le_antisymm ((γ.monotone (γ.symm z).property.1).trans_eq (γ.apply_symm_apply z))
+      (γ z).property.1
 
 /-- Every time change on $[0, T]$ ($0 \le T$) fixes the right endpoint $T$. -/
 @[simp, grind =]
 lemma map_right (γ : TimeChange T) (hT : 0 ≤ T) :
     γ ⟨T, hT, le_rfl⟩ = ⟨T, hT, le_rfl⟩ := by
   let r : Icc (0 : ℝ) T := ⟨T, hT, le_rfl⟩
-  exact le_antisymm (γ r).2.2 ((γ.apply_symm_apply r).symm.trans_le (γ.monotone (γ.symm r).2.2))
+  exact le_antisymm (γ r).property.2 ((γ.apply_symm_apply r).symm.trans_le (γ.monotone
+      (γ.symm r).property.2))
 
 lemma bddAbove_range_abs_sub (γ : TimeChange T) :
     BddAbove (range fun t : Icc (0 : ℝ) T ↦ |(γ t : ℝ) - (t : ℝ)|) := by
   refine ⟨max 0 T, ?_⟩
   rintro _ ⟨t, rfl⟩
-  have hT : 0 ≤ T := t.2.1.trans t.2.2
-  refine (abs_sub_le_iff.mpr ⟨by linarith [(γ t).2.2, t.2.1],
-    by linarith [(γ t).2.1, t.2.2]⟩).trans (le_max_right 0 T)
+  have hT : 0 ≤ T := t.property.1.trans t.property.2
+  refine (abs_sub_le_iff.mpr ⟨by linarith [(γ t).property.2, t.property.1],
+    by linarith [(γ t).property.1, t.property.2]⟩).trans (le_max_right 0 T)
 
 end TimeChange
 
@@ -293,7 +301,7 @@ lemma timeDistortion_def {T : ℝ} (γ : TimeChange T) :
 
 lemma abs_sub_le_timeDistortion {T : ℝ} (γ : TimeChange T) (t : Icc (0 : ℝ) T) :
     |(γ t : ℝ) - (t : ℝ)| ≤ timeDistortion γ := by
-  have hT : 0 ≤ T := t.2.1.trans t.2.2
+  have hT : 0 ≤ T := t.property.1.trans t.property.2
   rw [timeDistortion_def, ite_eq_left hT]
   exact le_ciSup γ.bddAbove_range_abs_sub t
 
@@ -316,7 +324,7 @@ lemma timeDistortion_lt_iff {T : ℝ} {γ : TimeChange T} {ε : ℝ} (hε : 0 < 
   · let z : Icc (0 : ℝ) T := ⟨0, le_rfl, hT⟩
     have : Nonempty (Icc (0 : ℝ) T) := ⟨z⟩
     have hcont : Continuous (fun t : Icc (0 : ℝ) T ↦ |(γ t : ℝ) - (t : ℝ)|) :=
-      ((continuous_subtype_val.comp γ.continuous).sub continuous_subtype_val).abs
+      ((continuous_subtypeVal.comp γ.continuous).sub continuous_subtypeVal).abs
     obtain ⟨t₀, _, ht₀⟩ := isCompact_univ.exists_isMaxOn univ_nonempty hcont.continuousOn
     exact (ciSup_le fun t ↦ ht₀ (mem_univ t)).trans_lt (h t₀)
   · exact hε
@@ -533,9 +541,9 @@ section RescaleEquiv
 
 /-- Order isomorphism `[0, 1] ≃o [0, T]` ($T > 0$) given by linear scaling $u \mapsto u T$. -/
 noncomputable def iccZeroOneOrderIso (T : ℝ) (hT : 0 < T) : I ≃o Icc (0 : ℝ) T where
-  toFun u := ⟨(u : ℝ) * T, mul_nonneg u.2.1 hT.le,
-    (mul_le_mul_of_nonneg_right u.2.2 hT.le).trans_eq (one_mul T)⟩
-  invFun t := ⟨(t : ℝ) / T, div_nonneg t.2.1 hT.le, (div_le_one hT).mpr t.2.2⟩
+  toFun u := ⟨(u : ℝ) * T, mul_nonneg u.property.1 hT.le,
+    (mul_le_mul_of_nonneg_right u.property.2 hT.le).trans_eq (one_mul T)⟩
+  invFun t := ⟨(t : ℝ) / T, div_nonneg t.property.1 hT.le, (div_le_one hT).mpr t.property.2⟩
   left_inv u := Subtype.ext (mul_div_cancel_right₀ (u : ℝ) hT.ne')
   right_inv t := Subtype.ext (div_mul_cancel₀ (t : ℝ) hT.ne')
   map_rel_iff' {u v} := by
@@ -706,7 +714,7 @@ and for $T < 0$ the domain is empty). -/
 @[fun_prop]
 theorem measurable_eval {T : ℝ} (t : Icc (0 : ℝ) T) :
     Measurable (fun x : SkorokhodIcc T ℝ ↦ x t) := by
-  have hT : 0 ≤ T := t.2.1.trans t.2.2
+  have hT : 0 ≤ T := t.property.1.trans t.property.2
   rcases eq_or_lt_of_le hT with rfl | hT_pos
   · refine Continuous.measurable ?_
     rw [continuous_iff_continuousAt]; intro x
@@ -714,7 +722,7 @@ theorem measurable_eval {T : ℝ} (t : Icc (0 : ℝ) T) :
     filter_upwards [(nhds_hasBasis x).mem_of_mem (i := (1, {p : ℝ × ℝ | dist p.1 p.2 < ε}))
       ⟨zero_lt_one, Metric.dist_mem_uniformity hε⟩]
       with y ⟨γ, _, hγu⟩
-    have ht0 : t = ⟨0, le_rfl, le_rfl⟩ := Subtype.ext (le_antisymm t.2.2 t.2.1)
+    have ht0 : t = ⟨0, le_rfl, le_rfl⟩ := Subtype.ext (le_antisymm t.property.2 t.property.1)
     have hγ0 : γ t = t := ht0 ▸ γ.map_zero le_rfl
     simpa [hγ0, dist_comm] using hγu t
   · have heq : (fun x : SkorokhodIcc T ℝ ↦ x t) =

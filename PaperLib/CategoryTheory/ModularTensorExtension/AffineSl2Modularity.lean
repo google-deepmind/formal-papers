@@ -41,8 +41,8 @@ open scoped PaperLib.CategoryTheory.MonoidalIdeal PaperLib.CategoryTheory.Monoid
 $\mathfrak{sl}_2$ at level $k$. -/
 @[expose]
 def sl2Fusion (k : ℕ) (a b c : sl2Alcove k) : ℕ :=
-  if a.1 + b.1 + c.1 ≤ 2 * k ∧ Even (a.1 + b.1 + c.1) ∧
-      a.1 ≤ b.1 + c.1 ∧ b.1 ≤ a.1 + c.1 ∧ c.1 ≤ a.1 + b.1 then 1 else 0
+  if a.val + b.val + c.val ≤ 2 * k ∧ Even (a.val + b.val + c.val) ∧
+      a.val ≤ b.val + c.val ∧ b.val ≤ a.val + c.val ∧ c.val ≤ a.val + b.val then 1 else 0
 
 lemma sl2Fusion_comm (k : ℕ) (a b c : sl2Alcove k) :
     sl2Fusion k a b c = sl2Fusion k b a c := by
@@ -62,8 +62,8 @@ lemma sl2Fusion_zero_left (k : ℕ) (a b : sl2Alcove k) :
   · rintro ⟨_, _, _, h4, h5⟩
     exact Fin.ext (by omega)
   · rintro rfl
-    have ha : a.1 ≤ k := Nat.lt_succ_iff.mp a.2
-    exact ⟨by omega, ⟨a.1, by omega⟩, by omega, by omega, by omega⟩
+    have ha : a.val ≤ k := Nat.lt_succ_iff.mp a.isLt
+    exact ⟨by omega, ⟨a.val, by omega⟩, by omega, by omega, by omega⟩
 
 @[simp]
 lemma sl2Fusion_zero_right (k : ℕ) (a b : sl2Alcove k) :
@@ -80,27 +80,27 @@ lemma sl2Fusion_zero_out (k : ℕ) (a b : sl2Alcove k) :
   · rintro ⟨_, _, h3, h4, _⟩
     exact Fin.ext (by omega)
   · rintro rfl
-    have hb : b.1 ≤ k := Nat.lt_succ_iff.mp b.2
-    exact ⟨by omega, ⟨b.1, by omega⟩, by omega, by omega, by omega⟩
+    have hb : b.val ≤ k := Nat.lt_succ_iff.mp b.isLt
+    exact ⟨by omega, ⟨b.val, by omega⟩, by omega, by omega, by omega⟩
 
 private lemma sl2Fusion_one_right {k : ℕ} (hk : 1 ≤ k) (a c : sl2Alcove k) :
-    sl2Fusion k a ⟨1, by omega⟩ c = if c.1 + 1 = a.1 ∨ a.1 + 1 = c.1 then 1 else 0 := by
+    sl2Fusion k a ⟨1, by omega⟩ c = if c.val + 1 = a.val ∨ a.val + 1 = c.val then 1 else 0 := by
   simp only [sl2Fusion]
   congr 1
   apply propext
-  have ha : a.1 ≤ k := Nat.lt_succ_iff.mp a.2
-  have hc : c.1 ≤ k := Nat.lt_succ_iff.mp c.2
+  have ha : a.val ≤ k := Nat.lt_succ_iff.mp a.isLt
+  have hc : c.val ≤ k := Nat.lt_succ_iff.mp c.isLt
   constructor
   · rintro ⟨_, ⟨r, hr⟩, h3, h4, h5⟩
     omega
   · rintro (h | h)
-    · exact ⟨by omega, ⟨a.1, by omega⟩, by omega, by omega, by omega⟩
-    · exact ⟨by omega, ⟨c.1, by omega⟩, by omega, by omega, by omega⟩
+    · exact ⟨by omega, ⟨a.val, by omega⟩, by omega, by omega, by omega⟩
+    · exact ⟨by omega, ⟨c.val, by omega⟩, by omega, by omega, by omega⟩
 
 private lemma sl2Fusion_eq_one_iff (k : ℕ) (i j m : sl2Alcove k) :
     sl2Fusion k i j m = 1 ↔
-      i.1 + j.1 + m.1 ≤ 2 * k ∧ Even (i.1 + j.1 + m.1) ∧
-        i.1 ≤ j.1 + m.1 ∧ j.1 ≤ i.1 + m.1 ∧ m.1 ≤ i.1 + j.1 := by
+      i.val + j.val + m.val ≤ 2 * k ∧ Even (i.val + j.val + m.val) ∧
+        i.val ≤ j.val + m.val ∧ j.val ≤ i.val + m.val ∧ m.val ≤ i.val + j.val := by
   simp only [sl2Fusion, ite_eq_left_iff, Nat.zero_ne_one, imp_false, not_not]
 
 private lemma sl2Fusion_eq_ite (k : ℕ) (i j m : sl2Alcove k) :
@@ -110,16 +110,16 @@ private lemma sl2Fusion_eq_ite (k : ℕ) (i j m : sl2Alcove k) :
 
 private lemma sum_sl2Fusion_eq_range {α : Type*} [AddCommMonoid α]
     (k : ℕ) (i j : sl2Alcove k) (f : ℕ → α) :
-    ∑ m : sl2Alcove k, (if sl2Fusion k i j m = 1 then f m.1 else 0) =
-      ∑ t ∈ Finset.range (min (min i.1 j.1) (k - max i.1 j.1) + 1),
-        f (max i.1 j.1 - min i.1 j.1 + 2 * t) := by
+    ∑ m : sl2Alcove k, (if sl2Fusion k i j m = 1 then f m.val else 0) =
+      ∑ t ∈ Finset.range (min (min i.val j.val) (k - max i.val j.val) + 1),
+        f (max i.val j.val - min i.val j.val + 2 * t) := by
   classical
-  let L := max i.1 j.1 - min i.1 j.1
-  let d := min (min i.1 j.1) (k - max i.1 j.1)
-  have hi : i.1 ≤ k := Nat.lt_succ_iff.mp i.2
-  have hj : j.1 ≤ k := Nat.lt_succ_iff.mp j.2
+  let L := max i.val j.val - min i.val j.val
+  let d := min (min i.val j.val) (k - max i.val j.val)
+  have hi : i.val ≤ k := Nat.lt_succ_iff.mp i.isLt
+  have hj : j.val ≤ k := Nat.lt_succ_iff.mp j.isLt
   rw [← Finset.sum_filter]
-  refine Finset.sum_bij (fun m _ ↦ (m.1 - L) / 2) (fun m hm ↦ ?_)
+  refine Finset.sum_bij (fun m _ ↦ (m.val - L) / 2) (fun m hm ↦ ?_)
     (fun m₁ hm₁ m₂ hm₂ h ↦ ?_) (fun t ht ↦ ?_) (fun m hm ↦ ?_)
   · rw [Finset.mem_filter] at hm
     rw [sl2Fusion_eq_one_iff] at hm
@@ -137,7 +137,7 @@ private lemma sum_sl2Fusion_eq_range {α : Type*} [AddCommMonoid α]
     rw [Finset.mem_filter]
     refine ⟨Finset.mem_univ _, (sl2Fusion_eq_one_iff k i j ⟨L + 2 * t, hlt⟩).mpr ?_⟩
     dsimp only
-    exact ⟨by omega, ⟨max i.1 j.1 + t, by omega⟩, by omega, by omega, by omega⟩
+    exact ⟨by omega, ⟨max i.val j.val + t, by omega⟩, by omega, by omega, by omega⟩
   · rw [Finset.mem_filter] at hm
     rw [sl2Fusion_eq_one_iff] at hm
     rcases hm.2 with ⟨_, ⟨r, hr⟩, h3, h4, _⟩
@@ -146,7 +146,7 @@ private lemma sum_sl2Fusion_eq_range {α : Type*} [AddCommMonoid α]
 
 private lemma sl2SMatrix_eq_div_sin (k : ℕ) (i j : sl2Alcove k) :
     sl2SMatrix k i j =
-      Real.sin (Real.pi * ((i.1 : ℝ) + 1) * ((j.1 : ℝ) + 1) / ((k : ℝ) + 2)) /
+      Real.sin (Real.pi * ((i.val : ℝ) + 1) * ((j.val : ℝ) + 1) / ((k : ℝ) + 2)) /
         Real.sin (Real.pi / ((k : ℝ) + 2)) := by
   rw [sl2SMatrix_def, sl2SMatrixKP_def, sl2SMatrixKP_def]
   have hsq : Real.sqrt (2 / ((k : ℝ) + 2)) ≠ 0 := (Real.sqrt_pos.mpr (by positivity)).ne'
@@ -163,11 +163,11 @@ private lemma sin_pi_div_k_add_two_pos (k : ℕ) :
 private lemma sl2_character_law (k : ℕ) (i j x : sl2Alcove k) :
     sl2SMatrix k i x * sl2SMatrix k j x =
       sl2QDim k x * ∑ m : sl2Alcove k, (sl2Fusion k i j m : ℝ) * sl2SMatrix k m x := by
-  let θ : ℝ := Real.pi * ((x.1 : ℝ) + 1) / ((k : ℝ) + 2)
+  let θ : ℝ := Real.pi * ((x.val : ℝ) + 1) / ((k : ℝ) + 2)
   let s₀ : ℝ := Real.sin (Real.pi / ((k : ℝ) + 2))
   have hs₀ : s₀ ≠ 0 := (sin_pi_div_k_add_two_pos k).ne'
   have hm_ne : ((k : ℝ) + 2) ≠ 0 := by positivity
-  have hS : ∀ a : sl2Alcove k, sl2SMatrix k a x = Real.sin (((a.1 : ℝ) + 1) * θ) / s₀ := by
+  have hS : ∀ a : sl2Alcove k, sl2SMatrix k a x = Real.sin (((a.val : ℝ) + 1) * θ) / s₀ := by
     intro a
     rw [sl2SMatrix_eq_div_sin]
     congr 2
@@ -175,18 +175,18 @@ private lemma sl2_character_law (k : ℕ) (i j x : sl2Alcove k) :
     ring
   have hQ : sl2QDim k x = Real.sin θ / s₀ := by
     rw [sl2QDim_eq_div_sin]
-  let L := max i.1 j.1 - min i.1 j.1
-  let d := min (min i.1 j.1) (k - max i.1 j.1)
+  let L := max i.val j.val - min i.val j.val
+  let d := min (min i.val j.val) (k - max i.val j.val)
   have hsum_eq :
       ∑ m : sl2Alcove k,
-          (sl2Fusion k i j m : ℝ) * (2 * Real.sin (((m.1 : ℝ) + 1) * θ) * Real.sin θ) =
+          (sl2Fusion k i j m : ℝ) * (2 * Real.sin (((m.val : ℝ) + 1) * θ) * Real.sin θ) =
         ∑ t ∈ Finset.range (d + 1),
           2 * Real.sin (((L + 2 * t : ℕ) + 1 : ℝ) * θ) * Real.sin θ := by
     calc ∑ m : sl2Alcove k,
-            (sl2Fusion k i j m : ℝ) * (2 * Real.sin (((m.1 : ℝ) + 1) * θ) * Real.sin θ)
+            (sl2Fusion k i j m : ℝ) * (2 * Real.sin (((m.val : ℝ) + 1) * θ) * Real.sin θ)
         = ∑ m : sl2Alcove k,
             (if sl2Fusion k i j m = 1 then
-              2 * Real.sin (((m.1 : ℝ) + 1) * θ) * Real.sin θ else 0) := by
+              2 * Real.sin (((m.val : ℝ) + 1) * θ) * Real.sin θ else 0) := by
           refine Finset.sum_congr rfl fun m _ ↦ ?_
           conv_lhs => rw [sl2Fusion_eq_ite k i j m]
           split_ifs <;> simp
@@ -214,53 +214,53 @@ private lemma sl2_character_law (k : ℕ) (i j x : sl2Alcove k) :
       Finset.sum_range_sub' (fun t ↦ Real.cos (((L + 2 * t : ℕ) : ℝ) * θ)) (d + 1)
   have hcosL :
       Real.cos ((L : ℝ) * θ) =
-        Real.cos ((((i.1 : ℝ) + 1) * θ) - (((j.1 : ℝ) + 1) * θ)) := by
-    rcases le_total i.1 j.1 with hij | hji
-    · have hL : L = j.1 - i.1 := by dsimp only [L]; omega
+        Real.cos ((((i.val : ℝ) + 1) * θ) - (((j.val : ℝ) + 1) * θ)) := by
+    rcases le_total i.val j.val with hij | hji
+    · have hL : L = j.val - i.val := by dsimp only [L]; omega
       rw [hL, Nat.cast_sub hij]
-      have hneg : ((j.1 : ℝ) - (i.1 : ℝ)) * θ =
-          -((((i.1 : ℝ) + 1) * θ) - (((j.1 : ℝ) + 1) * θ)) := by ring
+      have hneg : ((j.val : ℝ) - (i.val : ℝ)) * θ =
+          -((((i.val : ℝ) + 1) * θ) - (((j.val : ℝ) + 1) * θ)) := by ring
       rw [hneg, Real.cos_neg]
-    · have hL : L = i.1 - j.1 := by dsimp only [L]; omega
+    · have hL : L = i.val - j.val := by dsimp only [L]; omega
       rw [hL, Nat.cast_sub hji]
       congr 1
       ring
   have hcosU :
       Real.cos (((L + 2 * (d + 1) : ℕ) : ℝ) * θ) =
-        Real.cos ((((i.1 : ℝ) + 1) * θ) + (((j.1 : ℝ) + 1) * θ)) := by
-    have hi : i.1 ≤ k := Nat.lt_succ_iff.mp i.2
-    have hj : j.1 ≤ k := Nat.lt_succ_iff.mp j.2
-    by_cases hsum : i.1 + j.1 ≤ k
-    · have hU : L + 2 * (d + 1) = i.1 + j.1 + 2 := by dsimp only [L, d]; omega
+        Real.cos ((((i.val : ℝ) + 1) * θ) + (((j.val : ℝ) + 1) * θ)) := by
+    have hi : i.val ≤ k := Nat.lt_succ_iff.mp i.isLt
+    have hj : j.val ≤ k := Nat.lt_succ_iff.mp j.isLt
+    by_cases hsum : i.val + j.val ≤ k
+    · have hU : L + 2 * (d + 1) = i.val + j.val + 2 := by dsimp only [L, d]; omega
       rw [hU]
       congr 1
       push_cast
       ring
-    · have hU : L + 2 * (d + 1) = 2 * (k + 2) - (i.1 + j.1 + 2) := by
+    · have hU : L + 2 * (d + 1) = 2 * (k + 2) - (i.val + j.val + 2) := by
         dsimp only [L, d]; omega
-      rw [hU, Nat.cast_sub (by omega : i.1 + j.1 + 2 ≤ 2 * (k + 2))]
+      rw [hU, Nat.cast_sub (by omega : i.val + j.val + 2 ≤ 2 * (k + 2))]
       have harg :
-          (((2 * (k + 2) : ℕ) : ℝ) - ((i.1 + j.1 + 2 : ℕ) : ℝ)) * θ =
-            -((((i.1 : ℝ) + 1) * θ) + (((j.1 : ℝ) + 1) * θ)) +
-              (((x.1 + 1 : ℕ) : ℤ) : ℝ) * (2 * Real.pi) := by
+          (((2 * (k + 2) : ℕ) : ℝ) - ((i.val + j.val + 2 : ℕ) : ℝ)) * θ =
+            -((((i.val : ℝ) + 1) * θ) + (((j.val : ℝ) + 1) * θ)) +
+              (((x.val + 1 : ℕ) : ℤ) : ℝ) * (2 * Real.pi) := by
         dsimp only [θ]
         push_cast
         field_simp [hm_ne]
         ring
       rw [harg, Real.cos_add_int_mul_two_pi, Real.cos_neg]
   have htrig :
-      2 * Real.sin (((i.1 : ℝ) + 1) * θ) * Real.sin (((j.1 : ℝ) + 1) * θ) =
+      2 * Real.sin (((i.val : ℝ) + 1) * θ) * Real.sin (((j.val : ℝ) + 1) * θ) =
         ∑ m : sl2Alcove k,
-          (sl2Fusion k i j m : ℝ) * (2 * Real.sin (((m.1 : ℝ) + 1) * θ) * Real.sin θ) := by
+          (sl2Fusion k i j m : ℝ) * (2 * Real.sin (((m.val : ℝ) + 1) * θ) * Real.sin θ) := by
     rw [hsum_eq, htel, hcosL, hcosU, Real.cos_sub, Real.cos_add]
     ring
   rw [hS i, hS j, hQ]
   simp_rw [hS]
   have hrhs :
       Real.sin θ / s₀ * ∑ m : sl2Alcove k, (sl2Fusion k i j m : ℝ) *
-          (Real.sin (((m.1 : ℝ) + 1) * θ) / s₀) =
+          (Real.sin (((m.val : ℝ) + 1) * θ) / s₀) =
         (∑ m : sl2Alcove k,
-            (sl2Fusion k i j m : ℝ) * (2 * Real.sin (((m.1 : ℝ) + 1) * θ) * Real.sin θ)) /
+            (sl2Fusion k i j m : ℝ) * (2 * Real.sin (((m.val : ℝ) + 1) * θ) * Real.sin θ)) /
           (2 * s₀ ^ 2) := by
     rw [Finset.mul_sum, Finset.sum_div]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
@@ -377,7 +377,7 @@ theorem sl2_balancing (k : ℕ) (i j : sl2Alcove k) :
       rw [harg]
       exact Complex.exp_int_mul_two_pi_mul_I n
     rw [h1, mul_one]
-  have htwist : ∀ a : sl2Alcove k, sl2Twist k a = E ((a.1 : ℂ) * ((a.1 : ℂ) + 2)) := by
+  have htwist : ∀ a : sl2Alcove k, sl2Twist k a = E ((a.val : ℂ) * ((a.val : ℂ) + 2)) := by
     intro a
     rw [sl2Twist_def]
     dsimp only [E, ω]
@@ -413,26 +413,26 @@ theorem sl2_balancing (k : ℕ) (i j : sl2Alcove k) :
       (mul_ne_zero two_ne_zero Complex.I_ne_zero)
   have hQ_mul : ∀ m : sl2Alcove k,
       (sl2QDim k m : ℂ) * (E 2 - E (-2)) =
-        E (2 * ((m.1 : ℂ) + 1)) - E (-2 * ((m.1 : ℂ) + 1)) := by
+        E (2 * ((m.val : ℂ) + 1)) - E (-2 * ((m.val : ℂ) + 1)) := by
     intro m
     rw [sl2QDim_eq_div_sin, Complex.ofReal_div, hdenom, ← mul_assoc,
       div_mul_cancel₀ _ (Complex.ofReal_ne_zero.mpr (sin_pi_div_k_add_two_pos k).ne')]
     simpa only [Complex.ofReal_add, Complex.ofReal_natCast, Complex.ofReal_one] using
-      hsin_E ((m.1 : ℝ) + 1)
+      hsin_E ((m.val : ℝ) + 1)
   have hS_mul :
       (sl2SMatrix k i j : ℂ) * (E 2 - E (-2)) =
-        E (2 * ((i.1 : ℂ) + 1) * ((j.1 : ℂ) + 1)) -
-          E (-2 * ((i.1 : ℂ) + 1) * ((j.1 : ℂ) + 1)) := by
+        E (2 * ((i.val : ℂ) + 1) * ((j.val : ℂ) + 1)) -
+          E (-2 * ((i.val : ℂ) + 1) * ((j.val : ℂ) + 1)) := by
     rw [sl2SMatrix_eq_div_sin, Complex.ofReal_div, hdenom, ← mul_assoc,
       div_mul_cancel₀ _ (Complex.ofReal_ne_zero.mpr (sin_pi_div_k_add_two_pos k).ne')]
-    have hr := hsin_E (((i.1 : ℝ) + 1) * ((j.1 : ℝ) + 1))
-    have harg : Real.pi * (((i.1 : ℝ) + 1) * ((j.1 : ℝ) + 1)) / ((k : ℝ) + 2) =
-        Real.pi * ((i.1 : ℝ) + 1) * ((j.1 : ℝ) + 1) / ((k : ℝ) + 2) := by ring
+    have hr := hsin_E (((i.val : ℝ) + 1) * ((j.val : ℝ) + 1))
+    have harg : Real.pi * (((i.val : ℝ) + 1) * ((j.val : ℝ) + 1)) / ((k : ℝ) + 2) =
+        Real.pi * ((i.val : ℝ) + 1) * ((j.val : ℝ) + 1) / ((k : ℝ) + 2) := by ring
     rw [harg] at hr
     simpa only [Complex.ofReal_mul, Complex.ofReal_add, Complex.ofReal_natCast,
       Complex.ofReal_one, mul_assoc] using hr
-  let L := max i.1 j.1 - min i.1 j.1
-  let d := min (min i.1 j.1) (k - max i.1 j.1)
+  let L := max i.val j.val - min i.val j.val
+  let d := min (min i.val j.val) (k - max i.val j.val)
   have hsum_mul :
       (∑ m : sl2Alcove k, (sl2Fusion k i j m : ℂ) * sl2Twist k m * (sl2QDim k m : ℂ)) *
           (E 2 - E (-2)) =
@@ -441,7 +441,7 @@ theorem sl2_balancing (k : ℕ) (i j : sl2Alcove k) :
             (E 2 - E (-2))
         = ∑ m : sl2Alcove k,
             (if sl2Fusion k i j m = 1 then
-              E (((m.1 : ℂ) + 2) ^ 2 - 2) - E ((m.1 : ℂ) ^ 2 - 2) else 0) := by
+              E (((m.val : ℂ) + 2) ^ 2 - 2) - E ((m.val : ℂ) ^ 2 - 2) else 0) := by
           rw [Finset.sum_mul]
           refine Finset.sum_congr rfl fun m _ ↦ ?_
           conv_lhs => rw [sl2Fusion_eq_ite k i j m]
@@ -462,25 +462,25 @@ theorem sl2_balancing (k : ℕ) (i j : sl2Alcove k) :
       _ = E (((L + 2 * (d + 1) : ℕ) : ℂ) ^ 2 - 2) - E ((L : ℂ) ^ 2 - 2) := by
           simpa only [mul_zero, add_zero] using
             Finset.sum_range_sub (fun t ↦ E (((L + 2 * t : ℕ) : ℂ) ^ 2 - 2)) (d + 1)
-  have hEL : E ((L : ℂ) ^ 2 - 2) = E (((i.1 : ℂ) - (j.1 : ℂ)) ^ 2 - 2) := by
+  have hEL : E ((L : ℂ) ^ 2 - 2) = E (((i.val : ℂ) - (j.val : ℂ)) ^ 2 - 2) := by
     congr 1
-    rcases le_total i.1 j.1 with hij | hji
-    · have hL : L = j.1 - i.1 := by dsimp only [L]; omega
+    rcases le_total i.val j.val with hij | hji
+    · have hL : L = j.val - i.val := by dsimp only [L]; omega
       rw [hL, Nat.cast_sub hij]; ring
-    · have hL : L = i.1 - j.1 := by dsimp only [L]; omega
+    · have hL : L = i.val - j.val := by dsimp only [L]; omega
       rw [hL, Nat.cast_sub hji]
   have hEU : E (((L + 2 * (d + 1) : ℕ) : ℂ) ^ 2 - 2) =
-      E (((i.1 : ℂ) + (j.1 : ℂ) + 2) ^ 2 - 2) := by
-    have hi : i.1 ≤ k := Nat.lt_succ_iff.mp i.2
-    have hj : j.1 ≤ k := Nat.lt_succ_iff.mp j.2
-    by_cases hsum : i.1 + j.1 ≤ k
-    · have hU : L + 2 * (d + 1) = i.1 + j.1 + 2 := by dsimp only [L, d]; omega
+      E (((i.val : ℂ) + (j.val : ℂ) + 2) ^ 2 - 2) := by
+    have hi : i.val ≤ k := Nat.lt_succ_iff.mp i.isLt
+    have hj : j.val ≤ k := Nat.lt_succ_iff.mp j.isLt
+    by_cases hsum : i.val + j.val ≤ k
+    · have hU : L + 2 * (d + 1) = i.val + j.val + 2 := by dsimp only [L, d]; omega
       rw [hU]; congr 1; push_cast; ring
-    · have hU : L + 2 * (d + 1) = 2 * (k + 2) - (i.1 + j.1 + 2) := by dsimp only [L, d]; omega
-      rw [hU, Nat.cast_sub (by omega : i.1 + j.1 + 2 ≤ 2 * (k + 2))]
-      let n : ℤ := (k : ℤ) - (i.1 : ℤ) - (j.1 : ℤ)
-      have hsq : (((2 * (k + 2) : ℕ) : ℂ) - ((i.1 + j.1 + 2 : ℕ) : ℂ)) ^ 2 - 2 =
-          (((i.1 : ℂ) + (j.1 : ℂ) + 2) ^ 2 - 2) + 4 * ((k : ℂ) + 2) * (n : ℂ) := by
+    · have hU : L + 2 * (d + 1) = 2 * (k + 2) - (i.val + j.val + 2) := by dsimp only [L, d]; omega
+      rw [hU, Nat.cast_sub (by omega : i.val + j.val + 2 ≤ 2 * (k + 2))]
+      let n : ℤ := (k : ℤ) - (i.val : ℤ) - (j.val : ℤ)
+      have hsq : (((2 * (k + 2) : ℕ) : ℂ) - ((i.val + j.val + 2 : ℕ) : ℂ)) ^ 2 - 2 =
+          (((i.val : ℂ) + (j.val : ℂ) + 2) ^ 2 - 2) + 4 * ((k : ℂ) + 2) * (n : ℂ) := by
         dsimp only [n]; push_cast; ring
       rw [hsq, hE_period]
   apply mul_right_cancel₀ hdenom_ne
@@ -569,7 +569,7 @@ private lemma simpleMultiplicities_jwObj_apply {k : ℕ} (hk : 1 ≤ k) (a c : s
   dsimp only
   rw [TauCeti.simpleMultiplicities_simple]
   change (Finsupp.single (jwSimpleEquiv k hk a) 1) (jwSimpleEquiv k hk c) = _
-  simp only [Finsupp.single_apply, (jwSimpleEquiv k hk).injective.eq_iff]
+  simp only [Finsupp.single_apply, (jwSimpleEquiv k hk).injective.eq_iff, eq_comm (a := c) (b := a)]
 
 private lemma simpleMultiplicities_jwObj_tensor_zero {k : ℕ} (hk : 1 ≤ k) (a c : sl2Alcove k) :
     let _ := sl2Abelian k hk
@@ -592,7 +592,7 @@ private lemma simpleMultiplicities_jwObj_tensor_one {k : ℕ} (hk : 1 ≤ k) (a 
   let _ := sl2FiniteSemisimple k hk
   dsimp only
   rw [sl2Fusion_one_right hk]
-  by_cases ha0 : a.1 = 0
+  by_cases ha0 : a.val = 0
   · have ha : a = 0 := Fin.ext ha0
     subst ha
     rw [TauCeti.simpleMultiplicities_eq_of_iso
@@ -603,9 +603,9 @@ private lemma simpleMultiplicities_jwObj_tensor_one {k : ℕ} (hk : 1 ≤ k) (a 
     · exfalso; apply h2; right; have := congrArg Fin.val h1; dsimp only at this; omega
     · exfalso; apply h1; exact Fin.ext (by dsimp only; omega)
     · rfl
-  · by_cases hak : a.1 < k
-    · let m := a.1 - 1
-      have hm1 : m + 1 = a.1 := by omega
+  · by_cases hak : a.val < k
+    · let m := a.val - 1
+      have hm1 : m + 1 = a.val := by omega
       have hm2 : m + 2 ≤ k := by omega
       have ha : a = ⟨m + 1, by omega⟩ := Fin.ext hm1.symm
       have e : jwObj k hk a ⊗ jwObj k hk ⟨1, by omega⟩ ≅
@@ -613,29 +613,29 @@ private lemma simpleMultiplicities_jwObj_tensor_one {k : ℕ} (hk : 1 ≤ k) (a 
         eqToIso (congrArg (fun x ↦ jwObj k hk x ⊗ jwObj k hk ⟨1, by omega⟩) ha) ≪≫
           jwTensorOneIso hk hm2
       rw [TauCeti.simpleMultiplicities_eq_of_iso e, TauCeti.simpleMultiplicities_biprod,
-        Finsupp.add_apply, simpleMultiplicities_jwObj_apply, simpleMultiplicities_jwObj_apply]
+        add_apply, simpleMultiplicities_jwObj_apply, simpleMultiplicities_jwObj_apply]
       by_cases h1 : (⟨m, by omega⟩ : sl2Alcove k) = c
       · have h2 : (⟨m + 2, by omega⟩ : sl2Alcove k) ≠ c := by
           intro h2; have := congrArg Fin.val (h1.trans h2.symm); dsimp only at this; omega
-        have h3 : c.1 + 1 = a.1 ∨ a.1 + 1 = c.1 := by
+        have h3 : c.val + 1 = a.val ∨ a.val + 1 = c.val := by
           left; have := congrArg Fin.val h1; dsimp only at this; omega
         simp only [eq_true h1, eq_false h2, eq_true h3, ite_true, ite_false, add_zero]
       · by_cases h2 : (⟨m + 2, by omega⟩ : sl2Alcove k) = c
-        · have h3 : c.1 + 1 = a.1 ∨ a.1 + 1 = c.1 := by
+        · have h3 : c.val + 1 = a.val ∨ a.val + 1 = c.val := by
             right; have := congrArg Fin.val h2; dsimp only at this; omega
           simp only [eq_false h1, eq_true h2, eq_true h3, ite_true, ite_false, zero_add]
-        · have h3 : ¬ (c.1 + 1 = a.1 ∨ a.1 + 1 = c.1) := by
+        · have h3 : ¬ (c.val + 1 = a.val ∨ a.val + 1 = c.val) := by
             rintro (h | h)
             · exact h1 (Fin.ext (by dsimp only; omega))
             · exact h2 (Fin.ext (by dsimp only; omega))
           simp only [eq_false h1, eq_false h2, eq_false h3, ite_false, add_zero]
-    · have ha : a = ⟨k, by omega⟩ := Fin.ext (by have := a.2; dsimp only; omega)
+    · have ha : a = ⟨k, by omega⟩ := Fin.ext (by have := a.isLt; dsimp only; omega)
       have e : jwObj k hk a ⊗ jwObj k hk ⟨1, by omega⟩ ≅ jwObj k hk ⟨k - 1, by omega⟩ :=
         eqToIso (congrArg (fun x ↦ jwObj k hk x ⊗ jwObj k hk ⟨1, by omega⟩) ha) ≪≫
           jwTensorOneTopIso hk
       rw [TauCeti.simpleMultiplicities_eq_of_iso e, simpleMultiplicities_jwObj_apply]
-      have hc : c.1 ≤ k := Nat.lt_succ_iff.mp c.2
-      have ha' : a.1 = k := by have := a.2; omega
+      have hc : c.val ≤ k := Nat.lt_succ_iff.mp c.isLt
+      have ha' : a.val = k := by have := a.isLt; omega
       split_ifs with h1 h2 h2
       · rfl
       · exfalso; apply h2; left; have := congrArg Fin.val h1; dsimp only at this; omega
@@ -687,7 +687,7 @@ theorem simpleMultiplicities_jwObj_tensor {k : ℕ} (hk : 1 ≤ k) (a b c : sl2A
   dsimp only
   suffices h : ∀ n : ℕ, ∀ hn : n < k + 1, ∀ c : sl2Alcove k,
       TauCeti.simpleMultiplicities (jwObj k hk a ⊗ jwObj k hk ⟨n, hn⟩) (jwSimpleEquiv k hk c) =
-        sl2Fusion k a ⟨n, hn⟩ c from h b.1 b.2 c
+        sl2Fusion k a ⟨n, hn⟩ c from h b.val b.isLt c
   intro n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
@@ -727,7 +727,7 @@ theorem simpleMultiplicities_jwObj_tensor {k : ℕ} (hk : 1 ≤ k) (a b c : sl2A
               TauCeti.simpleMultiplicities (jwObj k hk a ⊗ jwObj k hk ⟨m + 2, by omega⟩)
                 (jwSimpleEquiv k hk c) := by
         rw [TauCeti.simpleMultiplicities_eq_of_iso eAssoc, TauCeti.simpleMultiplicities_biprod,
-          Finsupp.add_apply, ih m (by omega) (by omega) c]
+          add_apply, ih m (by omega) (by omega) c]
       exact Nat.add_left_cancel (hRHS.symm.trans hLHS)
 
 private lemma end_of_sum {C : Type*} [Category* C] [Preadditive C] {X : C} {ι : Type*}

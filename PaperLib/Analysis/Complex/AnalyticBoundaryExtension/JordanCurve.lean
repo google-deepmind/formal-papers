@@ -42,6 +42,11 @@ with regular analytic boundary.
   simply connected domain in `ℂ` whose frontier is a regular analytic curve is a Jordan domain.
 * `Complex.exists_analyticChart_of_isSimplyConnected_of_isRegularAnalyticCurve_frontier`: local
   biholomorphic boundary chart straightening `frontier U` to `ℝ` and `U` to the upper half-plane.
+
+## References
+
+* Adi Glücksam, Leticia Pardo-Simón, *Simply Connected Wandering Domains of Small Order Entire
+  Functions*, arXiv:2511.23343 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -405,16 +410,16 @@ private lemma localChart_overlap_global {Γ : Set ℂ} (c₁ c₂ : LocalChartDa
     {t ∈ I | c₁.α t = c₂.α (t₂ + (t - t₁)) ∧ deriv c₁.α t = deriv c₂.α (t₂ + (t - t₁))}
   have hpre : PreconnectedSpace I := isPreconnected_iff_preconnectedSpace.mp hI_conv.isPreconnected
   have hclosed : IsClosed ((Subtype.val : I → ℝ) ⁻¹' A) := by
-    have hcont : Continuous (fun t : I ↦ (c₁.α t - c₂.α (t₂ + (t.1 - t₁)),
-        deriv c₁.α t - deriv c₂.α (t₂ + (t.1 - t₁)))) :=
+    have hcont : Continuous (fun t : I ↦ (c₁.α t - c₂.α (t₂ + (t.val - t₁)),
+        deriv c₁.α t - deriv c₂.α (t₂ + (t.val - t₁)))) :=
       ((continuousOn_iff_continuous_domRestrict.mp (c₁.continuousOn_α.mono inter_subset_left)).sub
         (c₂.continuousOn_α.comp_continuous (continuous_const.add
-          (continuous_subtype_val.sub continuous_const)) fun t ↦ t.2.2)).prodMk
+          (continuous_subtypeVal.sub continuous_const)) fun t ↦ t.property.2)).prodMk
       ((continuousOn_iff_continuous_domRestrict.mp (c₁.cont_deriv_α.mono inter_subset_left)).sub
         (c₂.cont_deriv_α.comp_continuous (continuous_const.add
-          (continuous_subtype_val.sub continuous_const)) fun t ↦ t.2.2))
-    rw [show (Subtype.val : I → ℝ) ⁻¹' A = (fun t : I ↦ (c₁.α t - c₂.α (t₂ + (t.1 - t₁)),
-        deriv c₁.α t - deriv c₂.α (t₂ + (t.1 - t₁)))) ⁻¹' {((0 : ℂ), (0 : ℂ))} by
+          (continuous_subtypeVal.sub continuous_const)) fun t ↦ t.property.2))
+    rw [show (Subtype.val : I → ℝ) ⁻¹' A = (fun t : I ↦ (c₁.α t - c₂.α (t₂ + (t.val - t₁)),
+        deriv c₁.α t - deriv c₂.α (t₂ + (t.val - t₁)))) ⁻¹' {((0 : ℂ), (0 : ℂ))} by
       ext ⟨t, ht⟩; simp [A, sub_eq_zero]]
     exact isClosed_singleton.preimage hcont
   have hopen : IsOpen ((Subtype.val : I → ℝ) ⁻¹' A) := by
@@ -428,7 +433,7 @@ private lemma localChart_overlap_global {Γ : Set ℂ} (c₁ c₂ : LocalChartDa
       ⟨huI, by simpa [show t₂ + (t - t₁) + (u - t) = t₂ + (u - t₁) by ring] using
         (hρ_spec u hu_ball).2⟩,
       ((isOpen_Ioo.inter (isOpen_Ioo.preimage (continuous_const.add
-        (continuous_id.sub continuous_const)))).inter isOpen_Ioo).preimage continuous_subtype_val,
+        (continuous_id.sub continuous_const)))).inter isOpen_Ioo).preimage continuous_subtypeVal,
       ⟨htI, ⟨by linarith, by linarith⟩⟩⟩
   have huniv := IsClopen.eq_univ ⟨hclosed, hopen⟩
     ⟨⟨t₁, ht₁, by simpa using ht₂⟩, ⟨ht₁, by simpa using ht₂⟩, by simpa using hp, by simpa using hv⟩
@@ -476,15 +481,15 @@ private lemma chart_eqOn_gamma_of_deriv {Γ : Set ℂ} {γ : ℝ → ℂ} {h : �
   have hpreJ : PreconnectedSpace J :=
     isPreconnected_iff_preconnectedSpace.mp (convex_Ioo (-c.δ) c.δ).isPreconnected
   have hclosed : IsClosed ((Subtype.val : J → ℝ) ⁻¹' P) := by
-    have hsub_c : Continuous (fun s : J ↦ t + ε * (s.1 - s₀)) :=
-      continuous_const.add (continuous_const.mul (continuous_subtype_val.sub continuous_const))
-    have hcont : Continuous (fun s : J ↦ (c.α s - γ (t + ε * (s.1 - s₀)),
-        deriv c.α s - ε • deriv γ (t + ε * (s.1 - s₀)))) :=
+    have hsub_c : Continuous (fun s : J ↦ t + ε * (s.val - s₀)) :=
+      continuous_const.add (continuous_const.mul (continuous_subtypeVal.sub continuous_const))
+    have hcont : Continuous (fun s : J ↦ (c.α s - γ (t + ε * (s.val - s₀)),
+        deriv c.α s - ε • deriv γ (t + ε * (s.val - s₀)))) :=
       ((continuousOn_iff_continuous_domRestrict.mp c.continuousOn_α).sub (hγ_c.comp hsub_c)).prodMk
       ((continuousOn_iff_continuous_domRestrict.mp c.cont_deriv_α).sub
         ((hγ_cont.comp hsub_c).const_smul ε))
-    rw [show (Subtype.val : J → ℝ) ⁻¹' P = (fun s : J ↦ (c.α s - γ (t + ε * (s.1 - s₀)),
-        deriv c.α s - ε • deriv γ (t + ε * (s.1 - s₀)))) ⁻¹' {((0 : ℂ), (0 : ℂ))} by
+    rw [show (Subtype.val : J → ℝ) ⁻¹' P = (fun s : J ↦ (c.α s - γ (t + ε * (s.val - s₀)),
+        deriv c.α s - ε • deriv γ (t + ε * (s.val - s₀)))) ⁻¹' {((0 : ℂ), (0 : ℂ))} by
       ext ⟨s, hs⟩; simp [P, sub_eq_zero]]
     exact isClosed_singleton.preimage hcont
   have hopen : IsOpen ((Subtype.val : J → ℝ) ⁻¹' P) := by
@@ -501,7 +506,7 @@ private lemma chart_eqOn_gamma_of_deriv {Γ : Set ℂ} {γ : ℝ → ℂ} {h : �
       (by rw [hds0]; exact hsP.2.2)
     rw [hε'_eq] at hloc
     refine ⟨(Subtype.val : J → ℝ) ⁻¹' (J ∩ Ioo (s - ρ) (s + ρ)), fun ⟨u, huJ⟩ ⟨_, hu_ball⟩ ↦ ?_,
-      (isOpen_Ioo.inter isOpen_Ioo).preimage continuous_subtype_val,
+      (isOpen_Ioo.inter isOpen_Ioo).preimage continuous_subtypeVal,
       ⟨hsJ, ⟨by linarith, by linarith⟩⟩⟩
     have hl := hloc u hu_ball; have hmem : ε * (u - s) ∈ Ioo (-h) h := hcsδ ▸ (by simpa using hl.1)
     have hca := hcsa (ε * (u - s)) hmem; have hda := hds (ε * (u - s)) hmem
@@ -568,13 +573,15 @@ theorem IsRegularAnalyticCurve.isJordanCurve_connectedComponentIn {Γ : Set ℂ}
     have hp : (halfOf c₀).p = z := by change c₀.α 0 = z; exact c₀.α_zero.trans hc₀p
     exact ⟨c₀, hp ▸ (halfOf c₀).mem_W⟩
   choose cz hczW using hhalf
-  obtain ⟨S, hS_cov⟩ := hC_cpt.elim_finite_subcover (fun z : C ↦ (halfOf (cz z.1 z.2)).W)
-    (fun z ↦ (halfOf (cz z.1 z.2)).isOpen_W) fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, hczW z hz⟩
+  obtain ⟨S, hS_cov⟩ := hC_cpt.elim_finite_subcover
+    (fun z : C ↦ (halfOf (cz z.val z.property)).W)
+    (fun z ↦ (halfOf (cz z.val z.property)).isOpen_W) fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, hczW z hz⟩
   have hz₀C : z₀ ∈ C := mem_connectedComponentIn hz₀
   have hS_ne : S.Nonempty := by
     obtain ⟨w, hwS, _⟩ := mem_iUnion₂.mp (hS_cov hz₀C); exact ⟨w, hwS⟩
-  let δ₀ : ℝ := S.inf' hS_ne (fun w : C ↦ (cz w.1 w.2).δ / 2)
-  have hδ₀_pos : 0 < δ₀ := (Finset.lt_inf'_iff _).mpr fun w _ ↦ half_pos (cz w.1 w.2).δ_pos
+  let δ₀ : ℝ := S.inf' hS_ne (fun w : C ↦ (cz w.val w.property).δ / 2)
+  have hδ₀_pos : 0 < δ₀ :=
+    (Finset.lt_inf'_iff _).mpr fun w _ ↦ half_pos (cz w.val w.property).δ_pos
   let h : ℝ := δ₀ / 2; have hh_pos : 0 < h := half_pos hδ₀_pos; have hh2 : 2 * h = δ₀ := by ring
   have hhalf_δ : ∀ c₀ : LocalChartData Γ, (halfOf c₀).δ = c₀.δ / 2 := fun _ ↦ rfl
   have hhalf_α : ∀ c₀ : LocalChartData Γ, ∀ u : ℝ, (halfOf c₀).α u = c₀.α (0 + 1 * u) :=
@@ -582,7 +589,7 @@ theorem IsRegularAnalyticCurve.isJordanCurve_connectedComponentIn {Γ : Set ℂ}
   have recenter : ∀ (c_ref : LocalChartData Γ), c_ref.p ∈ C →
       ∃ sc : StepChart Γ C (2 * h), sc.c.p = c_ref.p ∧ sc.c.v = c_ref.v := fun c_ref hpC ↦ by
     obtain ⟨z, hzS, hpW⟩ := mem_iUnion₂.mp (hS_cov hpC)
-    let c_b := cz z.1 z.2; let c_h := halfOf c_b
+    let c_b := cz z.val z.property; let c_h := halfOf c_b
     have hp_mem : c_ref.p ∈ c_h.W ∩ Γ := ⟨hpW, connectedComponentIn_subset Γ z₀ hpC⟩
     let u₀ : ℝ := c_h.θ c_ref.p
     have hu₀_mem : u₀ ∈ Ioo (-c_b.δ / 2) (c_b.δ / 2) := by
@@ -601,7 +608,7 @@ theorem IsRegularAnalyticCurve.isJordanCurve_connectedComponentIn {Γ : Set ℂ}
       (c_ref.α_zero.trans hαu₀.symm)
     have hderiv_eq : c_ref.v = ε • deriv c_b.α u₀ := by
       rw [← c_ref.deriv_zero]; simpa using (hloc 0 ⟨sub_lt_self _ hρ, lt_add_of_pos_right _ hρ⟩).2.2
-    have hle_b : δ₀ ≤ c_b.δ / 2 := Finset.inf'_le (fun w : C ↦ (cz w.1 w.2).δ / 2) hzS
+    have hle_b : δ₀ ≤ c_b.δ / 2 := Finset.inf'_le (fun w : C ↦ (cz w.val w.property).δ / 2) hzS
     let c_new := c_b.shiftFlip (u₀ := u₀) (ε := ε) (δ₁ := 2 * h) (by linarith) hε fun u hu ↦ by
       rcases hε with rfl | rfl <;> constructor <;>
         linarith [hu.1, hu.2, hu₀_mem.1, hu₀_mem.2, hh2, hle_b]
@@ -789,7 +796,7 @@ theorem IsRegularAnalyticCurve.isJordanCurve_connectedComponentIn {Γ : Set ℂ}
       rw [isOpen_iff_forall_mem_open]; rintro ⟨y, hyC⟩ ⟨_, t, -, hyt⟩
       obtain ⟨W, hWo, hyW, hWΓ⟩ := hγ_open_img t
       refine ⟨(Subtype.val : C → ℂ) ⁻¹' W, fun ⟨w, hwC⟩ hwW ↦ ?_,
-        hWo.preimage continuous_subtype_val, show (⟨y, hyC⟩ : C).1 ∈ W from hyt ▸ hyW⟩
+        hWo.preimage continuous_subtypeVal, show (⟨y, hyC⟩ : C).val ∈ W from hyt ▸ hyW⟩
       have hw' : w ∈ W ∩ Γ := ⟨hwW, connectedComponentIn_subset Γ z₀ hwC⟩
       rw [hWΓ] at hw'
       obtain ⟨s, -, rfl⟩ := hw'
@@ -798,8 +805,8 @@ theorem IsRegularAnalyticCurve.isJordanCurve_connectedComponentIn {Γ : Set ℂ}
       rw [isOpen_iff_forall_mem_open]; rintro ⟨y, hyC⟩ hyB
       obtain ⟨c, hcp⟩ := exists_base_localChart hΓ (connectedComponentIn_subset Γ z₀ hyC)
       refine ⟨(Subtype.val : C → ℂ) ⁻¹' c.W, fun ⟨w, hwC⟩ hwW ↦ ⟨hwC, ?_⟩,
-        c.isOpen_W.preimage continuous_subtype_val,
-        show (⟨y, hyC⟩ : C).1 ∈ c.W from hcp ▸ c.mem_W⟩
+        c.isOpen_W.preimage continuous_subtypeVal,
+        show (⟨y, hyC⟩ : C).val ∈ c.W from hcp ▸ c.mem_W⟩
       rintro ⟨t, -, rfl⟩
       have hw' : γ t ∈ c.W ∩ Γ := ⟨hwW, connectedComponentIn_subset Γ z₀ hwC⟩
       rw [c.inter_eq] at hw'
@@ -1049,7 +1056,7 @@ theorem isJordanDomain_of_isSimplyConnected_of_isRegularAnalyticCurve_frontier {
       have hN'_open : ∀ z ∈ C, IsOpen (N' z) := fun z hz ↦ by simp [N', hz, hN_open z hz]
       let O : Set ℂ := (TauCeti.filledHull C \ C) ∪ ⋃ z ∈ C, N' z
       have hS_clopen : IsClopen ((Subtype.val : ↥(Uᶜ) → ℂ) ⁻¹' TauCeti.filledHull C) := by
-        refine ⟨hC.isClosed.isClosed_filledHull.preimage continuous_subtype_val, ?_⟩
+        refine ⟨hC.isClosed.isClosed_filledHull.preimage continuous_subtypeVal, ?_⟩
         rw [show (Subtype.val : ↥(Uᶜ) → ℂ) ⁻¹' TauCeti.filledHull C =
             (Subtype.val : ↥(Uᶜ) → ℂ) ⁻¹' O by
           ext ⟨w, hwUc⟩; constructor
@@ -1060,7 +1067,7 @@ theorem isJordanDomain_of_isSimplyConnected_of_isRegularAnalyticCurve_frontier {
             · exact hw_in.1
             · obtain ⟨z, hz, hwNz⟩ := mem_iUnion₂.mp hwN
               dsimp only [N'] at hwNz; split_ifs at hwNz; exact hNU z hz ⟨hwNz, hwUc⟩]
-        exact (hO1.union (isOpen_biUnion hN'_open)).preimage continuous_subtype_val
+        exact (hO1.union (isOpen_biUnion hN'_open)).preimage continuous_subtypeVal
       obtain ⟨x, hxH, _⟩ := hC.nonempty_filledHull_sdiff
       have hxUc : x ∈ Uᶜ := fun hxU ↦ by
         by_cases hxC' : x ∈ C <;> [exact hU_disj hxU hxC'; exact (h_out hxU) hxH]

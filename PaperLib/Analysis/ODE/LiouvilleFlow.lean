@@ -69,6 +69,11 @@ and time-dependent Hamiltonian evolutions on symplectic vector spaces:
   `ODE.planarHarmonicHamiltonian`, `ODE.measurePreserving_planarHarmonicFlow`,
   `ODE.planarExpansiveField`, `ODE.planarExpansiveFlow`,
   `ODE.not_measurePreserving_planarExpansiveFlow_one`.
+
+## References
+
+* John E. Gray, Andrew Vogt, *The Mean: Axiomatics, Generalizations, Applications*,
+  arXiv:1210.3908 (2012) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -466,7 +471,7 @@ theorem trace_eq_zero_of_nondegenerate_isSkewAdjoint {V : Type*} [AddCommGroup V
   let e : V ≃ₗ[ℝ] Module.Dual ℝ V := B.toDual hB
   have hconj : e.conj T = -Module.Dual.transpose T := by
     ext f v
-    simp only [LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_coe,
+    simp only [LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
       Function.comp_apply, LinearMap.neg_apply, Module.Dual.transpose_apply,
       LinearMap.BilinForm.toDual_def, e]
     have hskew := hT (e.symm f) v

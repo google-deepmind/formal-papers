@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.Complex.DiskSpace.Bergman
+public import Mathlib.Analysis.Calculus.DSlope
 
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Harmonic.MeanValue
@@ -47,6 +48,11 @@ membership characterization $\mathrm{Re}(s) < 2/p$ for the power functions $z \m
   `Complex.DiskBergmanSpace.memLp_powerSubOneFun_iff`:
   power functions $z \mapsto (1 - z)^{-s}$ and their sharp membership threshold
   $\mathrm{Re}(s) < 2/p$.
+
+## References
+
+* Vincent Béhani, *Linear dynamics of an operator associated to the Collatz map*,
+  arXiv:2303.03203 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -693,7 +699,9 @@ def backwardShift : DiskBergmanSpace p →L[ℂ] DiskBergmanSpace p :=
           have hfun : ((f + g : DiskBergmanSpace p) : ℂ → ℂ) = (f : ℂ → ℂ) + (g : ℂ → ℂ) := rfl
           rw [dslope_same, dslope_same, dslope_same, hfun]
           exact deriv_add hf0 hg0
-        · simp [dslope_of_ne _ hz0, slope_def_field, add_sub_add_comm, add_div]
+        · rw [dslope_of_ne _ hz0, dslope_of_ne _ hz0, dslope_of_ne _ hz0,
+            slope_def_field, slope_def_field, slope_def_field,
+            add_apply, add_apply, add_sub_add_comm, add_div]
       map_smul' := fun c f ↦ by
         ext z hz
         simp only [mkOfDifferentiableOn_apply_of_mem _ _ _ _ hz, smul_apply, RingHom.id_apply]

@@ -30,6 +30,11 @@ operator $M_\Phi$, and the finite-submatrix equivalence connecting `discreteSchu
   `SchurMultiplier.IsDiscreteSchurMultiplier`, `SchurMultiplier.IsDiscreteSchurMultiplier.mulOp`,
   `SchurMultiplier.discreteSchurNorm`, `SchurMultiplier.discreteSchurNorm_eq_opNorm`,
   `SchurMultiplier.isDiscreteSchurMultiplier_and_discreteSchurNorm_le_iff`.
+
+## References
+
+* Aleksei Aleksandrov, Vladimir Peller, *Analytic Schur multipliers*, arXiv:2506.15173 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -126,17 +131,17 @@ private lemma memℓp_of_finite_support {α : Type*} (s : Finset α) (f : α →
 
 private lemma norm_sq_lp_of_finite_support {α : Type*} (s : Finset α)
     (x : lp (fun _ : α ↦ ℂ) 2) (hx : ∀ i ∉ s, x i = 0) :
-    ‖x‖ ^ 2 = ∑ i : s, ‖x i.1‖ ^ 2 := by
+    ‖x‖ ^ 2 = ∑ i : s, ‖x i.val‖ ^ 2 := by
   have hr := lp.norm_rpow_eq_tsum (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal) x
   simp only [ENNReal.toReal_ofNat, Real.rpow_two] at hr
   rw [hr, tsum_eq_sum (s := s) (fun i hi ↦ by simp [hx i hi]),
     ← Finset.sum_coe_sort s (fun i ↦ ‖x i‖ ^ 2)]
 
 private lemma norm_toLp_finset_le {α : Type*} (s : Finset α) (x : lp (fun _ : α ↦ ℂ) 2) :
-    ‖(WithLp.toLp 2 fun i : s ↦ x i.1 : EuclideanSpace ℂ s)‖ ≤ ‖x‖ := by
+    ‖(WithLp.toLp 2 fun i : s ↦ x i.val : EuclideanSpace ℂ s)‖ ≤ ‖x‖ := by
   refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
   rw [EuclideanSpace.norm_sq_eq]
-  change ∑ i : s, ‖x i.1‖ ^ 2 ≤ ‖x‖ ^ 2
+  change ∑ i : s, ‖x i.val‖ ^ 2 ≤ ‖x‖ ^ 2
   rw [Finset.sum_coe_sort s (fun i ↦ ‖x i‖ ^ 2)]
   simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
     lp.sum_rpow_le_norm_rpow (by norm_num) x s
@@ -145,7 +150,7 @@ private lemma exists_lp_extension {α : Type*} (s : Finset α) (y : EuclideanSpa
     ∃ yext : lp (fun _ : α ↦ ℂ) 2,
       ‖yext‖ = ‖y‖ ∧ (∀ {i : α} (hi : i ∈ s), yext i = y.ofLp ⟨i, hi⟩) ∧
         (∀ {i : α}, i ∉ s → yext i = 0) ∧
-        (∀ [DecidableEq α], yext = ∑ i : s, y.ofLp i • lp.single 2 i.1 (1 : ℂ)) := by
+        (∀ [DecidableEq α], yext = ∑ i : s, y.ofLp i • lp.single 2 i.val (1 : ℂ)) := by
   classical
   let yext : lp (fun _ : α ↦ ℂ) 2 :=
     ⟨fun i ↦ if hi : i ∈ s then y.ofLp ⟨i, hi⟩ else 0,
@@ -158,18 +163,19 @@ private lemma exists_lp_extension {α : Type*} (s : Finset α) (y : EuclideanSpa
     simp [hi]
   have hy_norm : ‖yext‖ = ‖y‖ := (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
     rw [norm_sq_lp_of_finite_support s yext fun i hi ↦ hy_nmem hi, EuclideanSpace.norm_sq_eq]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [hy_mem i.2]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [hy_mem i.property]
   refine ⟨yext, hy_norm, hy_mem, hy_nmem, fun [DecidableEq α] ↦ ?_⟩
   ext k
-  rw [lp.coeFn_sum, Finset.sum_apply]
-  simp only [lp.coeFn_smul, Pi.smul_apply, lp.single_apply, smul_eq_mul]
+  rw [FunLike.coe_sum, Finset.sum_apply]
+  simp only [FunLike.coe_smul, Pi.smul_apply, lp.single_apply, smul_eq_mul]
   by_cases hk : k ∈ s
   · rw [hy_mem hk, Finset.sum_eq_single ⟨k, hk⟩]
     · simp
-    · intro i _ hik; simp [show k ≠ i.1 from fun h ↦ hik (Subtype.ext h.symm)]
+    · intro i _ hik; simp [show k ≠ i.val from fun h ↦ hik (Subtype.ext h.symm)]
     · intro hk'; exact absurd (Finset.mem_univ (⟨k, hk⟩ : s)) hk'
   · rw [hy_nmem hk]
-    exact (Finset.sum_eq_zero fun i _ ↦ by simp [show k ≠ i.1 from fun h ↦ hk (h ▸ i.2)]).symm
+    exact (Finset.sum_eq_zero fun i _ ↦ by simp [show k ≠
+      i.val from fun h ↦ hk (h ▸ i.property)]).symm
 
 /-- Extension of a finite matrix `B : Matrix s t ℂ` by zero outside `s × t` to a bounded linear
 operator `lp (fun _ : κ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ι ↦ ℂ) 2`. -/
@@ -178,31 +184,31 @@ noncomputable def ofFiniteMatrix {s : Finset ι} {t : Finset κ} (B : Matrix s t
   classical
   refine LinearMap.mkContinuous
     { toFun := fun x ↦
-        ⟨fun i ↦ if hi : i ∈ s then ∑ j : t, B ⟨i, hi⟩ j * x j.1 else 0,
+        ⟨fun i ↦ if hi : i ∈ s then ∑ j : t, B ⟨i, hi⟩ j * x j.val else 0,
           memℓp_of_finite_support s _ fun i hi ↦ by simp [hi]⟩
       map_add' := fun x y ↦ by
         ext i
-        change (if hi : i ∈ s then ∑ j : t, B ⟨i, hi⟩ j * (x j.1 + y j.1) else 0) =
-          (if hi : i ∈ s then ∑ j : t, B ⟨i, hi⟩ j * x j.1 else 0) +
-            (if hi : i ∈ s then ∑ j : t, B ⟨i, hi⟩ j * y j.1 else 0)
+        change (if hi : i ∈ s then ∑ j : t, B ⟨i, hi⟩ j * (x j.val + y j.val) else 0) =
+          (if hi : i ∈ s then ∑ j : t, B ⟨i, hi⟩ j * x j.val else 0) +
+            (if hi : i ∈ s then ∑ j : t, B ⟨i, hi⟩ j * y j.val else 0)
         by_cases hi : i ∈ s <;> simp [hi, mul_add, Finset.sum_add_distrib]
       map_smul' := fun c x ↦ by
         ext i
-        change (if hi : i ∈ s then ∑ j : t, B ⟨i, hi⟩ j * (c * x j.1) else 0) =
-          c * (if hi : i ∈ s then ∑ j : t, B ⟨i, hi⟩ j * x j.1 else 0)
+        change (if hi : i ∈ s then ∑ j : t, B ⟨i, hi⟩ j * (c * x j.val) else 0) =
+          c * (if hi : i ∈ s then ∑ j : t, B ⟨i, hi⟩ j * x j.val else 0)
         by_cases hi : i ∈ s <;> simp [hi, mul_left_comm, Finset.mul_sum] }
     ‖B‖
     (fun x ↦ ?_)
   let v : lp (fun _ : ι ↦ ℂ) 2 :=
-    ⟨fun i ↦ if hi : i ∈ s then ∑ j : t, B ⟨i, hi⟩ j * x j.1 else 0,
+    ⟨fun i ↦ if hi : i ∈ s then ∑ j : t, B ⟨i, hi⟩ j * x j.val else 0,
       memℓp_of_finite_support s _ fun i hi ↦ by simp [hi]⟩
-  let y : EuclideanSpace ℂ t := WithLp.toLp 2 fun j : t ↦ x j.1
+  let y : EuclideanSpace ℂ t := WithLp.toLp 2 fun j : t ↦ x j.val
   have hv_norm : ‖v‖ = ‖B.toEuclideanLin y‖ :=
     (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
       rw [norm_sq_lp_of_finite_support s v fun i hi ↦ by simp [v, hi],
         EuclideanSpace.norm_sq_eq]
       refine Finset.sum_congr rfl fun i _ ↦ congrArg (fun z : ℂ ↦ ‖z‖ ^ 2) ?_
-      simp [v, y, i.2, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct]
+      simp [v, y, i.property, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct]
   change ‖v‖ ≤ ‖B‖ * ‖x‖
   rw [hv_norm]
   exact (B.l2_opNorm_mulVec y).trans
@@ -210,7 +216,7 @@ noncomputable def ofFiniteMatrix {s : Finset ι} {t : Finset κ} (B : Matrix s t
 
 private lemma ofFiniteMatrix_apply_mem {s : Finset ι} {t : Finset κ} (B : Matrix s t ℂ)
     (x : lp (fun _ : κ ↦ ℂ) 2) {i : ι} (hi : i ∈ s) :
-    (ofFiniteMatrix B x) i = ∑ j : t, B ⟨i, hi⟩ j * x j.1 := by
+    (ofFiniteMatrix B x) i = ∑ j : t, B ⟨i, hi⟩ j * x j.val := by
   classical
   change (@dite ℂ (i ∈ s) _ _ _) = _
   simp [hi]
@@ -228,13 +234,13 @@ theorem norm_ofFiniteMatrix [DecidableEq κ] {s : Finset ι} {t : Finset κ} (B 
     ‖ofFiniteMatrix B‖ = ‖B‖ := by
   refine le_antisymm ?_ ?_
   · refine opNorm_le_bound _ (norm_nonneg B) fun x ↦ ?_
-    let y : EuclideanSpace ℂ t := WithLp.toLp 2 fun j : t ↦ x j.1
+    let y : EuclideanSpace ℂ t := WithLp.toLp 2 fun j : t ↦ x j.val
     have hv_norm : ‖ofFiniteMatrix B x‖ = ‖B.toEuclideanLin y‖ :=
       (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
         rw [norm_sq_lp_of_finite_support s _ fun i hi ↦ ofFiniteMatrix_apply_notMem B x hi,
           EuclideanSpace.norm_sq_eq]
         refine Finset.sum_congr rfl fun i _ ↦ congrArg (fun z : ℂ ↦ ‖z‖ ^ 2) ?_
-        rw [ofFiniteMatrix_apply_mem B x i.2]
+        rw [ofFiniteMatrix_apply_mem B x i.property]
         simp [y, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct]
     rw [hv_norm]
     exact (B.l2_opNorm_mulVec y).trans
@@ -247,9 +253,9 @@ theorem norm_ofFiniteMatrix [DecidableEq κ] {s : Finset ι} {t : Finset κ} (B 
         rw [norm_sq_lp_of_finite_support s _ fun i hi ↦ ofFiniteMatrix_apply_notMem B yext hi,
           EuclideanSpace.norm_sq_eq]
         refine Finset.sum_congr rfl fun i _ ↦ congrArg (fun z : ℂ ↦ ‖z‖ ^ 2) ?_
-        rw [ofFiniteMatrix_apply_mem B yext i.2]
+        rw [ofFiniteMatrix_apply_mem B yext i.property]
         simp only [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, WithLp.ofLp_toLp]
-        exact Finset.sum_congr rfl fun j _ ↦ by rw [hy_mem j.2]
+        exact Finset.sum_congr rfl fun j _ ↦ by rw [hy_mem j.property]
     change ‖B.toEuclideanLin y‖ ≤ ‖ofFiniteMatrix B‖ * ‖y‖
     rw [hact, ← hy_norm]
     exact (ofFiniteMatrix B).le_opNorm yext
@@ -261,7 +267,7 @@ theorem matrixEntry_ofFiniteMatrix_of_mem {s : Finset ι} {t : Finset κ} (B : M
   classical
   rw [matrixEntry_eq_apply, ofFiniteMatrix_apply_mem B _ hi, Finset.sum_eq_single ⟨j, hj⟩]
   · simp [lp.single_apply]
-  · intro b _ hbj; simp [lp.single_apply, show b.1 ≠ j from fun h ↦ hbj (Subtype.ext h)]
+  · intro b _ hbj; simp [lp.single_apply, show b.val ≠ j from fun h ↦ hbj (Subtype.ext h)]
   · intro hj'; exact absurd (Finset.mem_univ (⟨j, hj⟩ : t)) hj'
 
 /-- Matrix entry of `ofFiniteMatrix B` when the row index lies outside `s`. -/
@@ -279,7 +285,7 @@ theorem matrixEntry_ofFiniteMatrix_of_notMem_right {s : Finset ι} {t : Finset �
   by_cases hi : i ∈ s
   · rw [matrixEntry_eq_apply, ofFiniteMatrix_apply_mem B _ hi]
     exact Finset.sum_eq_zero fun b _ ↦ by
-      simp [lp.single_apply, show b.1 ≠ j from fun h ↦ hj (h ▸ b.2)]
+      simp [lp.single_apply, show b.val ≠ j from fun h ↦ hj (h ▸ b.property)]
   · exact matrixEntry_ofFiniteMatrix_of_notMem_left B hi j
 
 /-- Complete entrywise formula for `ContinuousLinearMap.ofFiniteMatrix`. -/
@@ -309,25 +315,25 @@ theorem ofFiniteMatrix_hadamard {s : Finset ι} {t : Finset κ} (A B : Matrix s 
 `T : lp (fun _ : κ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ι ↦ ℂ) 2` to `Matrix s t ℂ`. -/
 noncomputable def restrictFinset (T : lp (fun _ : κ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ι ↦ ℂ) 2)
     (s : Finset ι) (t : Finset κ) : Matrix s t ℂ :=
-  Matrix.of fun i j ↦ T.matrixEntry i.1 j.1
+  Matrix.of fun i j ↦ T.matrixEntry i.val j.val
 
 /-- Definitional expansion of `ContinuousLinearMap.restrictFinset`. -/
 theorem restrictFinset_def (T : lp (fun _ : κ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ι ↦ ℂ) 2)
     (s : Finset ι) (t : Finset κ) :
-    T.restrictFinset s t = Matrix.of fun i j ↦ T.matrixEntry i.1 j.1 := by
+    T.restrictFinset s t = Matrix.of fun i j ↦ T.matrixEntry i.val j.val := by
   rfl
 
 @[simp]
 theorem restrictFinset_apply (T : lp (fun _ : κ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ι ↦ ℂ) 2)
     (s : Finset ι) (t : Finset κ) (i : s) (j : t) :
-    T.restrictFinset s t i j = T.matrixEntry i.1 j.1 := by
+    T.restrictFinset s t i j = T.matrixEntry i.val j.val := by
   rfl
 
 @[simp]
 theorem restrictFinset_ofFiniteMatrix {s : Finset ι} {t : Finset κ} (B : Matrix s t ℂ) :
     (ofFiniteMatrix B).restrictFinset s t = B := by
   ext i j
-  rw [restrictFinset_apply, matrixEntry_ofFiniteMatrix_of_mem B i.2 j.2]
+  rw [restrictFinset_apply, matrixEntry_ofFiniteMatrix_of_mem B i.property j.property]
 
 /-- Compressing `T` to any finite row/column subsets `s` and `t` contracts the operator norm:
 `‖T.restrictFinset s t‖ ≤ ‖T‖`. -/
@@ -338,17 +344,17 @@ theorem l2_opNorm_restrictFinset_le [DecidableEq κ]
   refine opNorm_le_bound _ (norm_nonneg T) fun y ↦ ?_
   obtain ⟨yext, hy_norm, -, -, hy_sum⟩ := exists_lp_extension t y
   have hcoord (i : s) :
-      ((Matrix.toEuclideanLin (T.restrictFinset s t)) y).ofLp i = (T yext) i.1 := by
-    rw [hy_sum, map_sum, lp.coeFn_sum, Finset.sum_apply]
+      ((Matrix.toEuclideanLin (T.restrictFinset s t)) y).ofLp i = (T yext) i.val := by
+    rw [hy_sum, map_sum, FunLike.coe_sum, Finset.sum_apply]
     simp only [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, restrictFinset_apply,
       WithLp.ofLp_toLp]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, matrixEntry_eq_apply, mul_comm]
+    rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, matrixEntry_eq_apply, mul_comm]
   have hle_sq : ‖(Matrix.toEuclideanLin (T.restrictFinset s t)) y‖ ^ 2 ≤ (‖T‖ * ‖y‖) ^ 2 := by
     rw [EuclideanSpace.norm_sq_eq]
     calc
       ∑ i : s, ‖((Matrix.toEuclideanLin (T.restrictFinset s t)) y).ofLp i‖ ^ 2
-        = ∑ i : s, ‖(T yext) i.1‖ ^ 2 :=
+        = ∑ i : s, ‖(T yext) i.val‖ ^ 2 :=
           Finset.sum_congr rfl fun i _ ↦ by rw [hcoord i]
       _ = ∑ i ∈ s, ‖(T yext) i‖ ^ 2 := Finset.sum_coe_sort s (fun i ↦ ‖(T yext) i‖ ^ 2)
       _ ≤ ‖T yext‖ ^ 2 := by
@@ -419,14 +425,14 @@ bounded linear operator `T : lp (fun _ : κ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ι 
 theorem exists_op_norm_le_of_forall_finset_norm_le [DecidableEq κ]
     (A : ι → κ → ℂ) {C : ℝ} (hC : 0 ≤ C)
     (hfin : ∀ (s : Finset ι) (t : Finset κ),
-      ‖Matrix.of (fun (i : s) (j : t) ↦ A i.1 j.1)‖ ≤ C) :
+      ‖Matrix.of (fun (i : s) (j : t) ↦ A i.val j.val)‖ ≤ C) :
     ∃ T : lp (fun _ : κ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ι ↦ ℂ) 2,
       (∀ i j, T.matrixEntry i j = A i j) ∧ ‖T‖ ≤ C := by
   classical
   have hrow_sum : ∀ (i : ι) (t : Finset κ), ∑ j ∈ t, ‖A i j‖ ^ 2 ≤ C ^ 2 := by
     intro i t
-    let M : Matrix ({i} : Finset ι) t ℂ := Matrix.of fun a b ↦ A a.1 b.1
-    let v : EuclideanSpace ℂ t := WithLp.toLp 2 fun j : t ↦ star (A i j.1)
+    let M : Matrix ({i} : Finset ι) t ℂ := Matrix.of fun a b ↦ A a.val b.val
+    let v : EuclideanSpace ℂ t := WithLp.toLp 2 fun j : t ↦ star (A i j.val)
     have hv_sq : ‖v‖ ^ 2 = ∑ j ∈ t, ‖A i j‖ ^ 2 := by
       rw [EuclideanSpace.norm_sq_eq, ← Finset.sum_coe_sort t (fun j ↦ ‖A i j‖ ^ 2)]
       simp [v]
@@ -461,8 +467,8 @@ theorem exists_op_norm_le_of_forall_finset_norm_le [DecidableEq κ]
       ∑ i ∈ s, ‖∑' j : κ, A i j * x j‖ ^ 2 ≤ (C * ‖x‖) ^ 2 := by
     let F : Finset κ → ℝ := fun t ↦ ∑ i ∈ s, ‖∑ j ∈ t, A i j * x j‖ ^ 2
     have hF_le (t : Finset κ) : F t ≤ (C * ‖x‖) ^ 2 := by
-      let M : Matrix s t ℂ := Matrix.of fun a b ↦ A a.1 b.1
-      let xt : EuclideanSpace ℂ t := WithLp.toLp 2 fun j : t ↦ x j.1
+      let M : Matrix s t ℂ := Matrix.of fun a b ↦ A a.val b.val
+      let xt : EuclideanSpace ℂ t := WithLp.toLp 2 fun j : t ↦ x j.val
       have hxt_le : ‖xt‖ ≤ ‖x‖ := (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
         rw [EuclideanSpace.norm_sq_eq, Finset.sum_coe_sort t (fun j ↦ ‖x j‖ ^ 2)]
         simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
@@ -473,7 +479,7 @@ theorem exists_op_norm_le_of_forall_finset_norm_le [DecidableEq κ]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         simp only [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, M, xt, Matrix.of_apply,
           WithLp.ofLp_toLp]
-        rw [Finset.sum_coe_sort t (fun j ↦ A i.1 j * x j)]
+        rw [Finset.sum_coe_sort t (fun j ↦ A i.val j * x j)]
       rw [hMx]
       calc
         ‖M.toEuclideanLin xt‖ ^ 2 ≤ (‖M‖ * ‖xt‖) ^ 2 :=
@@ -586,7 +592,7 @@ theorem mulOp_ofFiniteMatrix {Φ : ι → κ → ℂ} (hΦ : IsDiscreteSchurMult
     {s : Finset ι} {t : Finset κ} (B : Matrix s t ℂ) :
     hΦ.mulOp (ContinuousLinearMap.ofFiniteMatrix B) =
       ContinuousLinearMap.ofFiniteMatrix
-        ((Matrix.of fun (i : s) (j : t) ↦ Φ i.1 j.1) ⊙ B) := by
+        ((Matrix.of fun (i : s) (j : t) ↦ Φ i.val j.val) ⊙ B) := by
   classical
   refine ContinuousLinearMap.ext_of_matrixEntry_eq fun i j ↦ ?_
   rw [matrixEntry_mulOp]
@@ -680,16 +686,16 @@ theorem isDiscreteSchurMultiplier_and_discreteSchurNorm_le_iff [DecidableEq κ]
     (Φ : ι → κ → ℂ) {C : ℝ} (hC : 0 ≤ C) :
     (IsDiscreteSchurMultiplier Φ ∧ discreteSchurNorm Φ ≤ C) ↔
       ∀ (s : Finset ι) (t : Finset κ),
-        (Matrix.of fun (i : s) (j : t) ↦ Φ i.1 j.1).schurMultiplierNorm ≤ C := by
+        (Matrix.of fun (i : s) (j : t) ↦ Φ i.val j.val).schurMultiplierNorm ≤ C := by
   constructor
   · rintro ⟨hΦ, hnorm⟩ s t
     refine (Matrix.schurMultiplierNorm_le_iff _).mpr fun B hB ↦ ?_
     let T := ContinuousLinearMap.ofFiniteMatrix B
     have hT : ‖T‖ ≤ 1 := by simpa only [T, ContinuousLinearMap.norm_ofFiniteMatrix] using hB
     calc
-      ‖(Matrix.of fun (i : s) (j : t) ↦ Φ i.1 j.1) ⊙ B‖
+      ‖(Matrix.of fun (i : s) (j : t) ↦ Φ i.val j.val) ⊙ B‖
         = ‖ContinuousLinearMap.ofFiniteMatrix
-            ((Matrix.of fun (i : s) (j : t) ↦ Φ i.1 j.1) ⊙ B)‖ :=
+            ((Matrix.of fun (i : s) (j : t) ↦ Φ i.val j.val) ⊙ B)‖ :=
           (ContinuousLinearMap.norm_ofFiniteMatrix _).symm
       _ = ‖hΦ.mulOp T‖ := by rw [mulOp_ofFiniteMatrix hΦ B]
       _ ≤ discreteSchurNorm Φ * ‖T‖ := norm_mulOp_apply_le_discreteSchurNorm hΦ T
@@ -701,8 +707,8 @@ theorem isDiscreteSchurMultiplier_and_discreteSchurNorm_le_iff [DecidableEq κ]
           (∀ i j, S.matrixEntry i j = Φ i j * T.matrixEntry i j) ∧ ‖S‖ ≤ C * ‖T‖ := by
       refine exists_op_norm_le_of_forall_finset_norm_le (fun i j ↦ Φ i j * T.matrixEntry i j)
         (mul_nonneg hC (norm_nonneg T)) fun s t ↦ ?_
-      rw [show Matrix.of (fun (i : s) (j : t) ↦ Φ i.1 j.1 * T.matrixEntry i.1 j.1) =
-          (Matrix.of fun (i : s) (j : t) ↦ Φ i.1 j.1) ⊙ (T.restrictFinset s t) from rfl]
+      rw [show Matrix.of (fun (i : s) (j : t) ↦ Φ i.val j.val * T.matrixEntry i.val j.val) =
+          (Matrix.of fun (i : s) (j : t) ↦ Φ i.val j.val) ⊙ (T.restrictFinset s t) from rfl]
       exact (Matrix.l2_opNorm_hadamard_le_schurMultiplierNorm_mul _ _).trans
         (mul_le_mul (hfin s t) (ContinuousLinearMap.l2_opNorm_restrictFinset_le T s t)
           (norm_nonneg _) hC)
@@ -727,7 +733,7 @@ theorem isDiscreteSchurMultiplier_iff_bddAbove (Φ : ι → κ → ℂ) :
   refine (Matrix.schurMultiplierNorm_le_iff _).mpr fun B hB ↦ ?_
   let T := ContinuousLinearMap.ofFiniteMatrix B
   let S := ContinuousLinearMap.ofFiniteMatrix
-    ((Matrix.of fun (i : s) (j : t) ↦ Φ i.1 j.1) ⊙ B)
+    ((Matrix.of fun (i : s) (j : t) ↦ Φ i.val j.val) ⊙ B)
   have hT : ‖T‖ ≤ 1 := by simpa only [T, ContinuousLinearMap.norm_ofFiniteMatrix] using hB
   have hS : ∀ i j, S.matrixEntry i j = Φ i j * T.matrixEntry i j := fun i j ↦ by
     by_cases hi : i ∈ s

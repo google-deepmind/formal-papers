@@ -53,6 +53,11 @@ step-function and separation witnesses on $\mathbb{R}$.
   `one_le_ediam_image_indicator_rat_range_of_isOpen`,
   `not_forall_isClosed_exists_isOpen_ediam_lt_indicator_rat_range`: concrete floor-function and
   Dirichlet rational-indicator witnesses on $\mathbb{R}$.
+
+## References
+
+* Eva Kopecká, Luděk Zajíček, *The Fréchet derivative is in the first Baire class*,
+  arXiv:2608.02233 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -193,7 +198,7 @@ theorem IsSigmaDiscreteMap.comp_continuous {f : X → Y} {h : W → X}
   refine ⟨(h ⁻¹' ·) '' ⋃ n : ℕ, B n, isSigmaDiscreteSetFamily_iff.mpr
     ⟨fun n ↦ (h ⁻¹' ·) '' B n, image_iUnion, fun n ↦ ?_⟩, hbase.preimage_comp h⟩
   have hcoe := (isDiscreteSetFamily_iff_isDiscreteFamily_coe.mp (hB n)).preimage_continuous hh
-  have hrange : (h ⁻¹' ·) '' B n = Set.range (fun F : B n ↦ h ⁻¹' F.1) := by
+  have hrange : (h ⁻¹' ·) '' B n = Set.range (fun F : B n ↦ h ⁻¹' F.val) := by
     ext A
     simp only [mem_image, mem_range, Subtype.exists, exists_prop]
   dsimp only
@@ -537,8 +542,8 @@ theorem Descriptive.IsBaireOne.isBaireClassOne_of_isSigmaDiscreteMap
   obtain ⟨ℬ, hℬ_sd, hbase⟩ := isSigmaDiscreteMap_iff.mp hsd
   obtain ⟨B, hℬ_eq, hB_disc⟩ := isSigmaDiscreteSetFamily_iff.mp hℬ_sd
   let B' : ℕ → Set (Set X) := fun n ↦ {S ∈ B n | ∃ z : Z, S ⊆ φ ⁻¹' ball z ε}
-  choose zval hzval using fun (n : ℕ) (S : B' n) ↦ S.2.2
-  let A : ∀ n : ℕ, B' n → Set X := fun n S ↦ closure S.1 ∩ φ ⁻¹' ball (zval n S) ε
+  choose zval hzval using fun (n : ℕ) (S : B' n) ↦ S.property.2
+  let A : ∀ n : ℕ, B' n → Set X := fun n S ↦ closure S.val ∩ φ ⁻¹' ball (zval n S) ε
   have hA_Fσ (n : ℕ) (S : B' n) : PaperLib.Descriptive.IsBoldfaceSigma0 2 (A n S) :=
     ((PaperLib.Descriptive.isBoldfacePi0_one_iff.mpr isClosed_closure).isBoldfaceSigma0_succ).inter
       (Descriptive.isBaireOne_iff.mp hborel _ isOpen_ball)
@@ -615,8 +620,8 @@ private lemma exists_isSigmaDiscreteSetFamily_isBoldfaceSigma0_two_ediam_lt
   obtain ⟨lo, wf⟩ := exists_wellFoundedLT (SetIdx X)
   let step : ∀ i : SetIdx X, (∀ j < i, {U : Set X // IsOpen U}) → {U : Set X // IsOpen U} :=
     fun i rec ↦
-      let W : Set X := ⋃ j : {j : SetIdx X // j < i}, (rec j.1 j.2).1
-      let hWo : IsOpen W := isOpen_iUnion fun j ↦ (rec j.1 j.2).2
+      let W : Set X := ⋃ j : {j : SetIdx X // j < i}, (rec j.val j.property).val
+      let hWo : IsOpen W := isOpen_iUnion fun j ↦ (rec j.val j.property).property
       let C : Set X := Wᶜ
       if hCne : C.Nonempty then
         let h := hosc C hWo.isClosed_compl hCne
@@ -624,9 +629,9 @@ private lemma exists_isSigmaDiscreteSetFamily_isBoldfaceSigma0_two_ediam_lt
       else
         ⟨∅, isOpen_empty⟩
   let U_sub : SetIdx X → {U : Set X // IsOpen U} := wellFounded_lt.fix step
-  let U : SetIdx X → Set X := fun i ↦ (U_sub i).1
-  have hUo (i : SetIdx X) : IsOpen (U i) := (U_sub i).2
-  let Wlt : SetIdx X → Set X := fun i ↦ ⋃ j : {j : SetIdx X // j < i}, U j.1
+  let U : SetIdx X → Set X := fun i ↦ (U_sub i).val
+  have hUo (i : SetIdx X) : IsOpen (U i) := (U_sub i).property
+  let Wlt : SetIdx X → Set X := fun i ↦ ⋃ j : {j : SetIdx X // j < i}, U j.val
   let C : SetIdx X → Set X := fun i ↦ (Wlt i)ᶜ
   have hstep_spec (i : SetIdx X) (hCne : (C i).Nonempty) :
       (U i ∩ C i).Nonempty ∧ Metric.ediam (φ '' (U i ∩ C i)) < ENNReal.ofReal ε := by
@@ -634,7 +639,8 @@ private lemma exists_isSigmaDiscreteSetFamily_isBoldfaceSigma0_two_ediam_lt
     dsimp only [U, C, Wlt] at hCne ⊢
     rw [hfix]
     simp only [step, hCne, ↓reduceDIte]
-    exact (hosc _ (isOpen_iUnion fun j : {j : SetIdx X // j < i} ↦ (U_sub j.1).2).isClosed_compl
+    exact (hosc _ (isOpen_iUnion fun j : {j : SetIdx X // j < i} ↦
+        (U_sub j.val).property).isClosed_compl
       hCne).choose_spec.2
   have hcov : (⋃ i : SetIdx X, U i) = Set.univ := by
     by_contra hnotcov
@@ -645,7 +651,7 @@ private lemma exists_isSigmaDiscreteSetFamily_isBoldfaceSigma0_two_ediam_lt
     have hCne_all (i : SetIdx X) : (C i).Nonempty := by
       refine ⟨x₀, fun hxW ↦ hx₀ ?_⟩
       obtain ⟨j, hxj⟩ := mem_iUnion.mp hxW
-      exact mem_iUnion.mpr ⟨j.1, hxj⟩
+      exact mem_iUnion.mpr ⟨j.val, hxj⟩
     choose p hp using fun i : SetIdx X ↦ (hstep_spec i (hCne_all i)).1
     have hinj : Injective (fun s : Set X ↦ p ⟨s⟩) := by
       intro s₁ s₂ heq
@@ -675,7 +681,7 @@ private lemma exists_isSigmaDiscreteSetFamily_isBoldfaceSigma0_two_ediam_lt
       obtain ⟨hxU, hxnot⟩ := hE_sub k i hx
       refine ⟨hxU, fun hxW ↦ hxnot ?_⟩
       obtain ⟨j, hxj⟩ := mem_iUnion.mp hxW
-      exact mem_iUnion₂.mpr ⟨j.1, j.2, hxj⟩
+      exact mem_iUnion₂.mpr ⟨j.val, j.property, hxj⟩
     rcases (E k i).eq_empty_or_nonempty with hemp | hne
     · rw [hemp, image_empty, Metric.ediam_empty]
       exact ENNReal.ofReal_pos.mpr hε

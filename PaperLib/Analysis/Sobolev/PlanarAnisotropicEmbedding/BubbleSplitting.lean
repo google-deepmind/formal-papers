@@ -23,6 +23,12 @@ derivative splitting for bounded Palais--Smale sequences in `PlanarKPEnergy`
   functions and positive norm lower bound for nonzero solutions with `lam₀ ≤ -η < 0`.
 * `PlanarKP.brezisLieb_single_bubble_split`: Hilbert weak splitting, Brezis--Lieb splitting of
   `kpCombinedFunctional`, and $C^1$ Palais--Smale residual splitting for `v n - w`.
+
+## References
+
+* Claudianor O. Alves, Rui Ding, Chao Ji, *Existence and multiplicity of normalized solutions
+  for the generalized Kadomtsev-Petviashvili equation in $\mathbb{R}^2$*, arXiv:2506.04967
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -42,6 +42,8 @@ completely under standard Lean axioms:
 - A. J. Harper, *Moments of random multiplicative functions, I: Low moments, better than squareroot
   cancellation, and critical multiplicative chaos*, Forum of Mathematics, Pi **8** (2020), e1,
   DOI: `10.1017/fmp.2019.7`.
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,7 +89,7 @@ private lemma sum_inv_succ_sq_le_one (K : ℕ) :
 
 private lemma abstract_tail_interval_moment {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {f : ℕ → Ω → ℂ} (hf_meas : ∀ n, Measurable (f n))
-    (hf_ind : iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.1) μ)
+    (hf_ind : iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.val) μ)
     {X₀ y a₀ b₀ Δ R_mert D_drift v_max C_bal : ℝ}
     (_hX₀ : 2 ≤ X₀) (hlogX₀ : 1 ≤ Real.log X₀) (hab : a₀ < b₀)
     (hlen : (b₀ - a₀) * Real.log X₀ ≤ 1)
@@ -98,7 +100,7 @@ private lemma abstract_tail_interval_moment {Ω : Type*} [MeasurableSpace Ω] {�
     (prod : Finset ℕ → ℝ → Ω → ℂ) (sobolevMaj : Finset ℕ → ℝ → ℝ → Ω → ℝ)
     (meanSq : Finset ℕ → ℝ) (tiltW : ℝ → ℕ → ℂ → ℝ) (logC : ℝ → ℕ → ℂ → ℝ)
     (hprod_meas : ∀ S : Finset ℕ, ∃ φ : (S → ℂ) → ℝ → ℂ, Measurable (Function.uncurry φ) ∧
-      ∀ t ω, prod S t ω = φ (fun p ↦ f p.1 ω) t)
+      ∀ t ω, prod S t ω = φ (fun p ↦ f p.val ω) t)
     (hprod_bd : ∀ S, (∀ p ∈ S, p.Prime) → ∃ M : ℝ, 0 ≤ M ∧ ∀ ω t, ‖prod S t ω‖ ^ 2 ≤ M)
     (hprod_union : ∀ S₁ S₂, Disjoint S₁ S₂ → ∀ t ω, prod (S₁ ∪ S₂) t ω = prod S₁ t ω * prod S₂ t ω)
     (hmeanSq_pos : ∀ S, (∀ p ∈ S, p.Prime) → 0 < meanSq S)
@@ -108,7 +110,7 @@ private lemma abstract_tail_interval_moment {Ω : Type*} [MeasurableSpace Ω] {�
       meanSq (primesBetween X₀ (Real.exp (Real.exp (Real.log (Real.log X₀) + (k : ℝ) * Δ)))) ≤
         R_mert * Real.exp ((k : ℝ) * Δ))
     (hsob_coord : ∀ S : Finset ℕ, ∀ a b, ∃ φ : (S → ℂ) → ℝ, Measurable φ ∧
-      ∀ ω, sobolevMaj S a b ω = φ (fun p ↦ f p.1 ω))
+      ∀ ω, sobolevMaj S a b ω = φ (fun p ↦ f p.val ω))
     (hsob_nn : ∀ S a b, a < b → ∀ ω, 0 ≤ sobolevMaj S a b ω)
     (hsob_dom : ∀ S, (∀ p ∈ S, p.Prime) → ∀ a b t, a < b → t ∈ Set.Icc a b → ∀ ω,
       ‖prod S t ω‖ ^ 2 ≤ sobolevMaj S a b ω)
@@ -178,7 +180,7 @@ private lemma abstract_tail_interval_moment {Ω : Type*} [MeasurableSpace Ω] {�
   obtain ⟨φ_all, hφ_all_meas, hφ_all_eq⟩ := hprod_meas S_all
   have hF_all_meas : Measurable (Function.uncurry fun ω t ↦ ‖prod S_all t ω‖ ^ 2) := by
     have h := (hφ_all_meas.norm.pow_const 2).comp
-      ((Measurable.of_eval fun p : S_all ↦ (hf_meas p.1).comp measurable_fst).prodMk
+      ((Measurable.of_eval fun p : S_all ↦ (hf_meas p.val).comp measurable_fst).prodMk
         measurable_snd)
     convert h using 1; ext ⟨ω, t⟩; simp [hφ_all_eq]
   have hH_meas : Measurable H :=
@@ -225,7 +227,7 @@ private lemma abstract_tail_interval_moment {Ω : Type*} [MeasurableSpace Ω] {�
         Finset.measurableSet_biInter _ fun m _ ↦ ?_
       obtain ⟨φ, hφ_meas, hφ_eq⟩ := hsob_coord (primesBetween X₀ (z k)) (u_end k m) (v_end k m)
       have hm : Measurable (sobolevMaj (primesBetween X₀ (z k)) (u_end k m) (v_end k m)) := by
-        have := hφ_meas.comp (Measurable.of_eval fun p : primesBetween X₀ (z k) ↦ hf_meas p.1)
+        have := hφ_meas.comp (Measurable.of_eval fun p : primesBetween X₀ (z k) ↦ hf_meas p.val)
         convert this using 1; ext ω; exact hφ_eq ω
       exact measurableSet_le hm measurable_const
     have hG_compl : μ.real G_goodᶜ ≤ 9000 * Real.exp (-a) := by
@@ -326,7 +328,7 @@ private lemma abstract_tail_interval_moment {Ω : Type*} [MeasurableSpace Ω] {�
         _ = (b₀ - a₀) * M_all := by rw [setIntegral_const, smul_eq_mul, hvol]
     -- Represent indicator of G_good as a measurable function of S_K coordinates
     have hG_ind_coord : ∃ φG : (S_K → ℂ) → ℝ, Measurable φG ∧
-        ∀ ω, G_good.indicator (fun _ ↦ (1 : ℝ)) ω = φG (fun p ↦ f p.1 ω) := by
+        ∀ ω, G_good.indicator (fun _ ↦ (1 : ℝ)) ω = φG (fun p ↦ f p.val ω) := by
       have hsubK : ∀ k ∈ Finset.Icc 1 K, primesBetween X₀ (z k) ⊆ S_K := fun k hk ↦ by
         intro p hp
         have hzk : z k ≤ z K := hz_mono (Finset.mem_Icc.mp hk).2
@@ -338,20 +340,20 @@ private lemma abstract_tail_interval_moment {Ω : Type*} [MeasurableSpace Ω] {�
         ⋂ k ∈ Finset.Icc 1 K, ⋂ m ∈ Finset.range (M_nat k),
           {g : S_K → ℂ |
             ∀ hk : k ∈ Finset.Icc 1 K,
-              φ_sob k hk m (fun p ↦ g ⟨p.1, hsubK k hk p.2⟩) ≤ T_thr k}
+              φ_sob k hk m (fun p ↦ g ⟨p.val, hsubK k hk p.property⟩) ≤ T_thr k}
       have hGc_meas : MeasurableSet G_coord := by
         refine Finset.measurableSet_biInter _ fun k hk ↦
           Finset.measurableSet_biInter _ fun m _ ↦ ?_
         have hset : {g : S_K → ℂ | ∀ hk' : k ∈ Finset.Icc 1 K,
-              φ_sob k hk' m (fun p ↦ g ⟨p.1, hsubK k hk' p.2⟩) ≤ T_thr k} =
-            {g : S_K → ℂ | φ_sob k hk m (fun p ↦ g ⟨p.1, hsubK k hk p.2⟩) ≤ T_thr k} := by
+              φ_sob k hk' m (fun p ↦ g ⟨p.val, hsubK k hk' p.property⟩) ≤ T_thr k} =
+            {g : S_K → ℂ | φ_sob k hk m (fun p ↦ g ⟨p.val, hsubK k hk p.property⟩) ≤ T_thr k} := by
           ext g; simp [hk]
         rw [hset]
         exact measurableSet_le
           ((hφ_sob_m k hk m).comp (Measurable.of_eval fun p ↦ measurable_pi_apply _))
           measurable_const
       refine ⟨G_coord.indicator (fun _ ↦ (1 : ℝ)), measurable_const.indicator hGc_meas, fun ω ↦ ?_⟩
-      have hiff : ω ∈ G_good ↔ (fun p : S_K ↦ f p.1 ω) ∈ G_coord := by
+      have hiff : ω ∈ G_good ↔ (fun p : S_K ↦ f p.val ω) ∈ G_coord := by
         simp only [G_good, G_coord, Set.mem_ofPred_eq, Set.mem_iInter]
         constructor
         · intro h k hk m hm hk'
@@ -381,8 +383,8 @@ private lemma abstract_tail_interval_moment {Ω : Type*} [MeasurableSpace Ω] {�
           (∫ ω in G_good, ‖prod S_K t ω‖ ^ 2 ∂μ) * meanSq S_tail := by
         rw [← integral_indicator hG_meas, ← integral_indicator hG_meas]
         have h1 : (fun ω ↦ G_good.indicator (fun ω' ↦ ‖prod S_all t ω'‖ ^ 2) ω) =
-            fun ω ↦ (φG (fun p ↦ f p.1 ω) * ‖φK (fun p ↦ f p.1 ω) t‖ ^ 2) *
-              ‖φT (fun p ↦ f p.1 ω) t‖ ^ 2 := by
+            fun ω ↦ (φG (fun p ↦ f p.val ω) * ‖φK (fun p ↦ f p.val ω) t‖ ^ 2) *
+              ‖φT (fun p ↦ f p.val ω) t‖ ^ 2 := by
           ext ω
           by_cases hω : ω ∈ G_good
           · rw [Set.indicator_of_mem hω, ← hφG_eq ω, Set.indicator_of_mem hω, one_mul,
@@ -390,12 +392,12 @@ private lemma abstract_tail_interval_moment {Ω : Type*} [MeasurableSpace Ω] {�
           · rw [Set.indicator_of_notMem hω, ← hφG_eq ω, Set.indicator_of_notMem hω,
               zero_mul, zero_mul]
         have h2 : (fun ω ↦ G_good.indicator (fun ω' ↦ ‖prod S_K t ω'‖ ^ 2) ω) =
-            fun ω ↦ φG (fun p ↦ f p.1 ω) * ‖φK (fun p ↦ f p.1 ω) t‖ ^ 2 := by
+            fun ω ↦ φG (fun p ↦ f p.val ω) * ‖φK (fun p ↦ f p.val ω) t‖ ^ 2 := by
           ext ω
           by_cases hω : ω ∈ G_good
           · rw [Set.indicator_of_mem hω, ← hφG_eq ω, Set.indicator_of_mem hω, one_mul, ← hφK_eq t ω]
           · rw [Set.indicator_of_notMem hω, ← hφG_eq ω, Set.indicator_of_notMem hω, zero_mul]
-        have h3 : (fun ω ↦ ‖φT (fun p ↦ f p.1 ω) t‖ ^ 2) = fun ω ↦ ‖prod S_tail t ω‖ ^ 2 :=
+        have h3 : (fun ω ↦ ‖φT (fun p ↦ f p.val ω) t‖ ^ 2) = fun ω ↦ ‖prod S_tail t ω‖ ^ 2 :=
           funext fun ω ↦ by rw [← hφT_eq t ω]
         have hmul := integral_mul_eq_mul_integral_of_disjoint_primes hf_meas hf_ind hSK_prime
           hStail_prime hdisj_K
@@ -798,7 +800,7 @@ theorem steinhaus_tail_interval_moment :
     (fun S t ω ↦ steinhausProd f S t ω) (fun S a b ω ↦ steinhausSobolevMaj f S a b ω)
     steinhausMeanSqSet steinhausTiltWeight steinhausLogCoord
     (fun S ↦ ⟨fun g t ↦
-        ∏ p : S, (1 - g p * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹,
+        ∏ p : S, (1 - g p * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹,
       measurable_steinhausProd_coord S, fun t ω ↦ steinhausProd_eq_coord f S t ω⟩)
     (fun S hS ↦ norm_steinhausProd_sq_bound hf hS)
     (fun S₁ S₂ hd t ω ↦ steinhausProd_union f hd t ω)
@@ -1166,7 +1168,7 @@ theorem rademacher_tail_interval_moment :
     (fun S t ω ↦ rademacherProd f S t ω) (fun S a b ω ↦ rademacherSobolevMaj f S a b ω)
     rademacherMeanSqSet rademacherTiltWeight rademacherLogCoord
     (fun S ↦ ⟨fun g t ↦
-        ∏ p : S, (1 + g p * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I))),
+        ∏ p : S, (1 + g p * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I))),
       measurable_rademacherProd_coord S, fun t ω ↦ rademacherProd_eq_coord f S t ω⟩)
     (fun S hS ↦ norm_rademacherProd_sq_bound hf hS)
     (fun S₁ S₂ hd t ω ↦ rademacherProd_union f hd t ω)

@@ -52,6 +52,12 @@ Reusable algebraic and log-parametrization theory for chemical reaction networks
   `Dynamics.ReactionNetwork.posEquilibria_eq_iInter_of_isIndependent`,
   `Dynamics.ReactionNetwork.mem_activeSpeciesSet_of_hasACR_embeddedSubnetwork`,
   `Dynamics.ReactionNetwork.hasACR_embeddedSubnetwork_iff_nonEmbedded`
+
+## References
+
+* Eduardo R. Mendoza, Dylan Antonio SJ. Talabis, Editha C. Jose, Lauro L. Fontanil, *Absolute
+  Concentration Robustness in Rank-One Kinetic Systems*, arXiv:2304.03611 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -329,7 +335,7 @@ theorem ReactionNetwork.numACRSpecies_le_finrank_of_isPLP [Fintype S]
     N.numACRSpecies K ≤ Module.finrank ℝ P_E := by
   classical
   let coordBasis : ↥(Finset.univ.filter fun X ↦ N.HasACR K X) → (S → ℝ) :=
-    fun X s ↦ if s = X.1 then 1 else 0
+    fun X s ↦ if s = X.val then 1 else 0
   have hsub : Set.range coordBasis ⊆ (P_E : Set (S → ℝ)) := by
     rintro _ ⟨⟨X, hX⟩, rfl⟩
     rw [← stdOrtho_stdOrtho P_E]
@@ -341,10 +347,10 @@ theorem ReactionNetwork.numACRSpecies_le_finrank_of_isPLP [Fintype S]
   have hli : LinearIndependent ℝ coordBasis := by
     rw [Fintype.linearIndependent_iff]
     intro c hc X
-    have hX := congrFun hc X.1
+    have hX := congrFun hc X.val
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, coordBasis] at hX
     rw [Finset.sum_eq_single X (fun Y _ hY ↦ by
-      simp [show X.1 ≠ Y.1 from fun h ↦ hY (Subtype.ext h.symm)])
+      simp [show X.val ≠ Y.val from fun h ↦ hY (Subtype.ext h.symm)])
       (fun h ↦ absurd (Finset.mem_univ X) h)] at hX
     simpa using hX
   have hspan : Submodule.span ℝ (Set.range coordBasis) ≤ P_E := Submodule.span_le.mpr hsub
@@ -361,31 +367,31 @@ private lemma sum_mul_incidenceMap_eq {S : Type*} (N : ReactionNetwork S)
     (φ : ↥N.complexes → ℝ) (v : ↥N.reactions → ℝ) :
     ∑ y : ↥N.complexes, φ y * N.incidenceMap v y =
       ∑ r : ↥N.reactions,
-        v r * (φ ⟨r.1.2, (N.reactions_subset r.1 r.2).2⟩ -
-          φ ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩) := by
+        v r * (φ ⟨r.val.2, (N.reactions_subset r.val r.property).2⟩ -
+          φ ⟨r.val.1, (N.reactions_subset r.val r.property).1⟩) := by
   classical
   have h1 : ∀ y : ↥N.complexes,
       φ y * N.incidenceMap v y =
-        φ y * (∑ r : ↥N.reactions, @ite _ (r.1.2 = y.1) (Classical.propDecidable _) (v r) 0) -
+        φ y * (∑ r : ↥N.reactions, @ite _ (r.val.2 = y.val) (Classical.propDecidable _) (v r) 0) -
           φ y * (∑ r : ↥N.reactions,
-            @ite _ (r.1.1 = y.1) (Classical.propDecidable _) (v r) 0) := by
+            @ite _ (r.val.1 = y.val) (Classical.propDecidable _) (v r) 0) := by
     intro y
     rw [N.incidenceMap_apply]
     ring
   simp_rw [h1, Finset.sum_sub_distrib, Finset.mul_sum]
   have hswap : ∀ (p : ↥N.reactions → S → ℕ) (hp : ∀ r : ↥N.reactions, p r ∈ N.complexes),
       ∑ y : ↥N.complexes, ∑ r : ↥N.reactions,
-          φ y * (@ite _ (p r = y.1) (Classical.propDecidable _) (v r) 0) =
+          φ y * (@ite _ (p r = y.val) (Classical.propDecidable _) (v r) 0) =
         ∑ r : ↥N.reactions, v r * φ ⟨p r, hp r⟩ := by
     intro p hp
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     rw [Finset.sum_eq_single ⟨p r, hp r⟩
-      (fun y _ hy ↦ by simp [show p r ≠ y.1 from fun h ↦ hy (Subtype.ext h.symm)])
+      (fun y _ hy ↦ by simp [show p r ≠ y.val from fun h ↦ hy (Subtype.ext h.symm)])
       (fun h ↦ absurd (Finset.mem_univ _) h)]
     simp [mul_comm]
-  rw [hswap (fun r ↦ r.1.2) (fun r ↦ (N.reactions_subset r.1 r.2).2),
-    hswap (fun r ↦ r.1.1) (fun r ↦ (N.reactions_subset r.1 r.2).1),
+  rw [hswap (fun r ↦ r.val.2) (fun r ↦ (N.reactions_subset r.val r.property).2),
+    hswap (fun r ↦ r.val.1) (fun r ↦ (N.reactions_subset r.val r.property).1),
     ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   ring
@@ -422,14 +428,16 @@ theorem ReactionNetwork.isCLP_of_isWeaklyReversible_plRdk [Fintype S]
     N.IsCLP K.rate (K.kineticSubspace hwr.isCycleTerminal) := by
   have hct : N.IsCycleTerminal := hwr.isCycleTerminal
   let F_c : ↥N.complexes → S → ℝ := fun y ↦
-    K.kineticOrder (Classical.choose (PowerLawKinetics.exists_reaction_of_isCycleTerminal hct y.2))
+    K.kineticOrder (Classical.choose
+        (PowerLawKinetics.exists_reaction_of_isCycleTerminal hct y.property))
   have hF_eq : ∀ r : ↥N.reactions,
-      K.kineticOrder r = F_c ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩ := fun r ↦
+      K.kineticOrder r = F_c ⟨r.val.1, (N.reactions_subset r.val r.property).1⟩ := fun r ↦
     hrdk r (Classical.choose
-      (PowerLawKinetics.exists_reaction_of_isCycleTerminal hct (N.reactions_subset r.1 r.2).1))
+      (PowerLawKinetics.exists_reaction_of_isCycleTerminal hct
+          (N.reactions_subset r.val r.property).1))
       (Classical.choose_spec
         (PowerLawKinetics.exists_reaction_of_isCycleTerminal hct
-          (N.reactions_subset r.1 r.2).1)).symm
+          (N.reactions_subset r.val r.property).1)).symm
   refine ⟨x₀, hx₀.1, fun x ↦ ?_⟩
   simp only [ReactionNetwork.mem_complexBalancedEquilibria_iff]
   constructor
@@ -438,36 +446,37 @@ theorem ReactionNetwork.isCLP_of_isWeaklyReversible_plRdk [Fintype S]
     let u : S → ℝ := fun s ↦ Real.log (x s) - Real.log (x₀ s)
     let z : ↥N.complexes → ℝ := fun y ↦ ∑ s : S, F_c y s * u s
     have hK_rel : ∀ r : ↥N.reactions,
-        K.rate x r = K.rate x₀ r * Real.exp (z ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩) := by
+        K.rate x r = K.rate x₀ r * Real.exp (z ⟨r.val.1,
+            (N.reactions_subset r.val r.property).1⟩) := by
       intro r
       simpa [z, u, ← hF_eq r] using powerLaw_rate_eq_mul_exp K hx_pos hx₀.1 r
     have hid1 : ∑ r : ↥N.reactions,
-        K.rate x r * (z ⟨r.1.2, (N.reactions_subset r.1 r.2).2⟩ -
-          z ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩) = 0 := by
+        K.rate x r * (z ⟨r.val.2, (N.reactions_subset r.val r.property).2⟩ -
+          z ⟨r.val.1, (N.reactions_subset r.val r.property).1⟩) = 0 := by
       rw [← sum_mul_incidenceMap_eq N z (K.rate x)]
       change ∑ y : ↥N.complexes, z y * N.complexRate K.rate x y = 0
       simp [hcx]
     have hid2 : ∑ r : ↥N.reactions,
-        K.rate x r * (Real.exp (z ⟨r.1.2, (N.reactions_subset r.1 r.2).2⟩ -
-          z ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩) - 1) = 0 := by
+        K.rate x r * (Real.exp (z ⟨r.val.2, (N.reactions_subset r.val r.property).2⟩ -
+          z ⟨r.val.1, (N.reactions_subset r.val r.property).1⟩) - 1) = 0 := by
       have hterm : ∑ r : ↥N.reactions,
-          K.rate x r * (Real.exp (z ⟨r.1.2, (N.reactions_subset r.1 r.2).2⟩ -
-            z ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩) - 1) =
+          K.rate x r * (Real.exp (z ⟨r.val.2, (N.reactions_subset r.val r.property).2⟩ -
+            z ⟨r.val.1, (N.reactions_subset r.val r.property).1⟩) - 1) =
           ∑ r : ↥N.reactions, K.rate x₀ r *
-            (Real.exp (z ⟨r.1.2, (N.reactions_subset r.1 r.2).2⟩) -
-              Real.exp (z ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩)) := by
+            (Real.exp (z ⟨r.val.2, (N.reactions_subset r.val r.property).2⟩) -
+              Real.exp (z ⟨r.val.1, (N.reactions_subset r.val r.property).1⟩)) := by
         refine Finset.sum_congr rfl fun r _ ↦ ?_
         rw [hK_rel r, Real.exp_sub, mul_assoc, mul_sub]
-        have hpos := Real.exp_pos (z ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩)
+        have hpos := Real.exp_pos (z ⟨r.val.1, (N.reactions_subset r.val r.property).1⟩)
         field_simp [hpos.ne']
       rw [hterm, ← sum_mul_incidenceMap_eq N (fun y ↦ Real.exp (z y)) (K.rate x₀)]
       change ∑ y : ↥N.complexes, Real.exp (z y) * N.complexRate K.rate x₀ y = 0
       simp [hx₀.2]
     have hdiff_sum : ∑ r : ↥N.reactions,
-        K.rate x r * (Real.exp (z ⟨r.1.2, (N.reactions_subset r.1 r.2).2⟩ -
-          z ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩) - 1 -
-          (z ⟨r.1.2, (N.reactions_subset r.1 r.2).2⟩ -
-            z ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩)) = 0 := by
+        K.rate x r * (Real.exp (z ⟨r.val.2, (N.reactions_subset r.val r.property).2⟩ -
+          z ⟨r.val.1, (N.reactions_subset r.val r.property).1⟩) - 1 -
+          (z ⟨r.val.2, (N.reactions_subset r.val r.property).2⟩ -
+            z ⟨r.val.1, (N.reactions_subset r.val r.property).1⟩)) = 0 := by
       have hsub := congrArg₂ (· - ·) hid2 hid1
       rw [sub_zero, ← Finset.sum_sub_distrib] at hsub
       convert hsub using 1
@@ -475,34 +484,34 @@ theorem ReactionNetwork.isCLP_of_isWeaklyReversible_plRdk [Fintype S]
     have heach := (Finset.sum_eq_zero_iff_of_nonneg fun r _ ↦
       mul_nonneg (K.rate_pos hx_pos r).le (by
         linarith [Real.add_one_le_exp
-          (z ⟨r.1.2, (N.reactions_subset r.1 r.2).2⟩ -
-            z ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩)])).mp hdiff_sum
+          (z ⟨r.val.2, (N.reactions_subset r.val r.property).2⟩ -
+            z ⟨r.val.1, (N.reactions_subset r.val r.property).1⟩)])).mp hdiff_sum
     rw [mem_stdOrtho_iff]
     intro w hw
     rw [PowerLawKinetics.kineticSubspace_def] at hw
     induction hw using Submodule.span_induction with
     | mem v hv =>
       obtain ⟨r, rfl⟩ := hv
-      have hfac : Real.exp (z ⟨r.1.2, (N.reactions_subset r.1 r.2).2⟩ -
-            z ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩) - 1 -
-            (z ⟨r.1.2, (N.reactions_subset r.1 r.2).2⟩ -
-              z ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩) = 0 :=
+      have hfac : Real.exp (z ⟨r.val.2, (N.reactions_subset r.val r.property).2⟩ -
+            z ⟨r.val.1, (N.reactions_subset r.val r.property).1⟩) - 1 -
+            (z ⟨r.val.2, (N.reactions_subset r.val r.property).2⟩ -
+              z ⟨r.val.1, (N.reactions_subset r.val r.property).1⟩) = 0 :=
         (mul_eq_zero.mp (heach r (Finset.mem_univ r))).resolve_left (K.rate_pos hx_pos r).ne'
-      have ht0 : z ⟨r.1.2, (N.reactions_subset r.1 r.2).2⟩ -
-          z ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩ = 0 := by
+      have ht0 : z ⟨r.val.2, (N.reactions_subset r.val r.property).2⟩ -
+          z ⟨r.val.1, (N.reactions_subset r.val r.property).1⟩ = 0 := by
         by_contra hne
         linarith [Real.add_one_lt_exp hne]
       have hord2 : K.kineticOrder (Classical.choose
           (PowerLawKinetics.exists_reaction_of_isCycleTerminal hct
-            (N.reactions_subset r.1 r.2).2)) =
-          F_c ⟨r.1.2, (N.reactions_subset r.1 r.2).2⟩ := rfl
+            (N.reactions_subset r.val r.property).2)) =
+          F_c ⟨r.val.2, (N.reactions_subset r.val r.property).2⟩ := rfl
       have heq_ord : (∑ s : S,
           (K.kineticOrder (Classical.choose
             (PowerLawKinetics.exists_reaction_of_isCycleTerminal hct
-              (N.reactions_subset r.1 r.2).2)) -
+              (N.reactions_subset r.val r.property).2)) -
             K.kineticOrder r) s * u s) =
-          z ⟨r.1.2, (N.reactions_subset r.1 r.2).2⟩ -
-            z ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩ := by
+          z ⟨r.val.2, (N.reactions_subset r.val r.property).2⟩ -
+            z ⟨r.val.1, (N.reactions_subset r.val r.property).1⟩ := by
         simp only [z, Pi.sub_apply, hord2, hF_eq r, sub_mul, Finset.sum_sub_distrib]
       exact heq_ord.trans ht0
     | zero => simp
@@ -516,15 +525,15 @@ theorem ReactionNetwork.isCLP_of_isWeaklyReversible_plRdk [Fintype S]
     let z : ↥N.complexes → ℝ := fun y ↦ ∑ s : S, F_c y s * u s
     have hz_adj : ∀ u₁ u₂ : ↥N.complexes, N.reactionDigraph.Adj u₁ u₂ → z u₁ = z u₂ := by
       intro u₁ u₂ hadj
-      let r : ↥N.reactions := ⟨(u₁.1, u₂.1), hadj⟩
+      let r : ↥N.reactions := ⟨(u₁.val, u₂.val), hadj⟩
       have hmem : K.kineticOrder (Classical.choose
           (PowerLawKinetics.exists_reaction_of_isCycleTerminal hct
-            (N.reactions_subset r.1 r.2).2)) -
+            (N.reactions_subset r.val r.property).2)) -
           K.kineticOrder r ∈ K.kineticSubspace hct :=
         Submodule.subset_span ⟨r, rfl⟩
       have h_eq : K.kineticOrder (Classical.choose
           (PowerLawKinetics.exists_reaction_of_isCycleTerminal hct
-            (N.reactions_subset r.1 r.2).2)) = F_c u₂ := rfl
+            (N.reactions_subset r.val r.property).2)) = F_c u₂ := rfl
       have hdiff : z u₂ - z u₁ = 0 := by
         simpa [z, u, h_eq, hF_eq r, sub_mul, Finset.sum_sub_distrib] using hu _ hmem
       linarith
@@ -540,7 +549,8 @@ theorem ReactionNetwork.isCLP_of_isWeaklyReversible_plRdk [Fintype S]
         · exact (hz_adj a b hdir).trans ih
         · exact (hz_adj b a hdir).symm.trans ih
     have hK_rel : ∀ r : ↥N.reactions,
-        K.rate x r = Real.exp (z ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩) * K.rate x₀ r := by
+        K.rate x r = Real.exp (z ⟨r.val.1,
+            (N.reactions_subset r.val r.property).1⟩) * K.rate x₀ r := by
       intro r
       rw [mul_comm]
       simpa [z, u, ← hF_eq r] using powerLaw_rate_eq_mul_exp K hx_pos hx₀.1 r
@@ -548,29 +558,29 @@ theorem ReactionNetwork.isCLP_of_isWeaklyReversible_plRdk [Fintype S]
     change N.incidenceMap (K.rate x) y = 0
     rw [N.incidenceMap_apply]
     classical
-    have hconst_in : ∀ r : ↥N.reactions, r.1.2 = y.1 →
-        Real.exp (z ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩) = Real.exp (z y) := by
+    have hconst_in : ∀ r : ↥N.reactions, r.val.2 = y.val →
+        Real.exp (z ⟨r.val.1, (N.reactions_subset r.val r.property).1⟩) = Real.exp (z y) := by
       intro r hr2
       congr 1
       apply hz_wcc
-      have hadj : N.reactionDigraph.Adj ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩ y := by
-        change (r.1.1, y.1) ∈ N.reactions
+      have hadj : N.reactionDigraph.Adj ⟨r.val.1, (N.reactions_subset r.val r.property).1⟩ y := by
+        change (r.val.1, y.val) ∈ N.reactions
         rw [← hr2]
-        exact r.2
+        exact r.property
       exact Digraph.toWCC_eq_of_adj hadj
     have hsum_scale : ∀ (p : ↥N.reactions → S → ℕ),
-        (∀ r, p r = y.1 →
-          Real.exp (z ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩) = Real.exp (z y)) →
+        (∀ r, p r = y.val →
+          Real.exp (z ⟨r.val.1, (N.reactions_subset r.val r.property).1⟩) = Real.exp (z y)) →
         (∑ r : ↥N.reactions,
-          @ite _ (p r = y.1) (Classical.propDecidable _) (K.rate x r) 0) =
+          @ite _ (p r = y.val) (Classical.propDecidable _) (K.rate x r) 0) =
           Real.exp (z y) * (∑ r : ↥N.reactions,
-            @ite _ (p r = y.1) (Classical.propDecidable _) (K.rate x₀ r) 0) := by
+            @ite _ (p r = y.val) (Classical.propDecidable _) (K.rate x₀ r) 0) := by
       intro p hp
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       split_ifs with h <;> [rw [hK_rel r, hp r h]; simp]
-    rw [hsum_scale (fun r ↦ r.1.2) hconst_in,
-      hsum_scale (fun r ↦ r.1.1) fun r hr1 ↦ by congr 2; exact Subtype.ext hr1, ← mul_sub]
+    rw [hsum_scale (fun r ↦ r.val.2) hconst_in,
+      hsum_scale (fun r ↦ r.val.1) fun r hr1 ↦ by congr 2; exact Subtype.ext hr1, ← mul_sub]
     have hx₀_y : N.complexRate K.rate x₀ y = 0 := congrFun hx₀.2 y
     change N.incidenceMap (K.rate x₀) y = 0 at hx₀_y
     rw [N.incidenceMap_apply] at hx₀_y
@@ -648,7 +658,7 @@ theorem ReactionNetwork.posEquilibria_eq_iInter_of_isIndependent {ι : Type*} [F
     (K : (S → ℝ) → ↥N.reactions → ℝ) :
     N.posEquilibria K =
       ⋂ i : ι, (N.embeddedSubnetwork (D.part i) (D.subset i) (D.nonempty i)).posEquilibria
-        (fun x r ↦ K x ⟨r.1, D.subset i r.2⟩) := by
+        (fun x r ↦ K x ⟨r.val, D.subset i r.property⟩) := by
   classical
   let S_i : ι → Submodule ℝ (S → ℝ) :=
     fun i ↦ (N.embeddedSubnetwork (D.part i) (D.subset i) (D.nonempty i)).stoichSubspace
@@ -673,7 +683,8 @@ theorem ReactionNetwork.posEquilibria_eq_iInter_of_isIndependent {ι : Type*} [F
           (D.nonempty i)).reactionVector_mem_stoichSubspace hri)
   let Φ : (Π i : ι, S_i i) →ₗ[ℝ] N.stoichSubspace :=
     { toFun := fun v ↦ ⟨∑ i : ι, (v i : S → ℝ), Submodule.sum_mem _ fun i _ ↦
-        N.embeddedSubnetwork_stoichSubspace_le (D.part i) (D.subset i) (D.nonempty i) (v i).2⟩
+        N.embeddedSubnetwork_stoichSubspace_le (D.part i) (D.subset i) (D.nonempty i)
+            (v i).property⟩
       map_add' := fun v w ↦ by ext s; simp [Finset.sum_add_distrib]
       map_smul' := fun c v ↦ by ext s; simp [Finset.mul_sum] }
   have hΦ_surj : Function.Surjective Φ := by
@@ -692,7 +703,7 @@ theorem ReactionNetwork.posEquilibria_eq_iInter_of_isIndependent {ι : Type*} [F
   have hrate_sum : ∀ x : S → ℝ,
       N.speciesRate K x = ∑ i : ι,
         (N.embeddedSubnetwork (D.part i) (D.subset i) (D.nonempty i)).speciesRate
-          (fun y r ↦ K y ⟨r.1, D.subset i r.2⟩) x := by
+          (fun y r ↦ K y ⟨r.val, D.subset i r.property⟩) x := by
     intro x
     ext s
     simp only [ReactionNetwork.speciesRate_apply, Finset.sum_apply]
@@ -700,18 +711,18 @@ theorem ReactionNetwork.posEquilibria_eq_iInter_of_isIndependent {ι : Type*} [F
       if hr : r ∈ N.reactions then K x ⟨r, hr⟩ * ReactionNetwork.reactionVector r s else 0
     have hpart : ∀ i : ι,
         (∑ r : ↥(N.embeddedSubnetwork (D.part i) (D.subset i) (D.nonempty i)).reactions,
-          K x ⟨r.1, D.subset i r.2⟩ * ReactionNetwork.reactionVector r.1 s) =
+          K x ⟨r.val, D.subset i r.property⟩ * ReactionNetwork.reactionVector r.val s) =
         ∑ r ∈ D.part i, term r := by
       intro i
       change (∑ r ∈ (D.part i).attach,
-        K x ⟨r.1, D.subset i r.2⟩ * ReactionNetwork.reactionVector r.1 s) = _
+        K x ⟨r.val, D.subset i r.property⟩ * ReactionNetwork.reactionVector r.val s) = _
       rw [← Finset.sum_attach (D.part i) term]
-      exact Finset.sum_congr rfl fun r _ ↦ by simp [term, D.subset i r.2]
-    have hmain : (∑ r : ↥N.reactions, K x r * ReactionNetwork.reactionVector r.1 s) =
+      exact Finset.sum_congr rfl fun r _ ↦ by simp [term, D.subset i r.property]
+    have hmain : (∑ r : ↥N.reactions, K x r * ReactionNetwork.reactionVector r.val s) =
         ∑ r ∈ N.reactions, term r := by
-      change (∑ r ∈ N.reactions.attach, K x r * ReactionNetwork.reactionVector r.1 s) = _
+      change (∑ r ∈ N.reactions.attach, K x r * ReactionNetwork.reactionVector r.val s) = _
       rw [← Finset.sum_attach N.reactions term]
-      exact Finset.sum_congr rfl fun r _ ↦ by simp [term, r.2]
+      exact Finset.sum_congr rfl fun r _ ↦ by simp [term, r.property]
     rw [hmain]
     simp_rw [hpart]
     have hbu := Finset.sum_biUnion (f := term) (s := (Finset.univ : Finset ι)) (t := D.part)
@@ -724,7 +735,7 @@ theorem ReactionNetwork.posEquilibria_eq_iInter_of_isIndependent {ι : Type*} [F
     refine ⟨hx, ?_⟩
     let v : Π j : ι, S_i j := fun j ↦
       ⟨(N.embeddedSubnetwork (D.part j) (D.subset j) (D.nonempty j)).speciesRate
-          (fun y r ↦ K y ⟨r.1, D.subset j r.2⟩) x,
+          (fun y r ↦ K y ⟨r.val, D.subset j r.property⟩) x,
         (N.embeddedSubnetwork (D.part j) (D.subset j) (D.nonempty j)).speciesRate_mem_stoichSubspace
           _ x⟩
     have hv0 : Φ v = 0 := Subtype.ext (by
@@ -780,17 +791,17 @@ theorem ReactionNetwork.hasACR_embeddedSubnetwork_iff_nonEmbedded
     (K_non : (ReactionNetwork.ActiveSpecies R' → ℝ) →
       ↥(N.nonEmbeddedSubnetwork R' hsub hne).reactions → ℝ)
     (hmatch : ∀ (x : S → ℝ) (r : ↥(N.embeddedSubnetwork R' hsub hne).reactions),
-      K' x r = K_non (fun s ↦ x s.1)
-        ⟨(ReactionNetwork.restrictComplex R' r.1.1, ReactionNetwork.restrictComplex R' r.1.2),
-          (N.mem_nonEmbeddedSubnetwork_reactions hsub hne).mpr ⟨r.1, r.2, rfl⟩⟩)
+      K' x r = K_non (fun s ↦ x s.val)
+        ⟨(ReactionNetwork.restrictComplex R' r.val.1, ReactionNetwork.restrictComplex R' r.val.2),
+          (N.mem_nonEmbeddedSubnetwork_reactions hsub hne).mpr ⟨r.val, r.property, rfl⟩⟩)
     (X : ReactionNetwork.ActiveSpecies R') :
-    (N.embeddedSubnetwork R' hsub hne).HasACR K' X.1 ↔
+    (N.embeddedSubnetwork R' hsub hne).HasACR K' X.val ↔
       (N.nonEmbeddedSubnetwork R' hsub hne).HasACR K_non X := by
   classical
   let proj : ↥(N.embeddedSubnetwork R' hsub hne).reactions →
       ↥(N.nonEmbeddedSubnetwork R' hsub hne).reactions := fun r ↦
-    ⟨(ReactionNetwork.restrictComplex R' r.1.1, ReactionNetwork.restrictComplex R' r.1.2),
-      (N.mem_nonEmbeddedSubnetwork_reactions hsub hne).mpr ⟨r.1, r.2, rfl⟩⟩
+    ⟨(ReactionNetwork.restrictComplex R' r.val.1, ReactionNetwork.restrictComplex R' r.val.2),
+      (N.mem_nonEmbeddedSubnetwork_reactions hsub hne).mpr ⟨r.val, r.property, rfl⟩⟩
   have hproj_bij : Bijective proj := by
     constructor
     · rintro ⟨r₁, hr₁⟩ ⟨r₂, hr₂⟩ h
@@ -809,12 +820,12 @@ theorem ReactionNetwork.hasACR_embeddedSubnetwork_iff_nonEmbedded
       exact ⟨⟨r, hr⟩, rfl⟩
   have hrate_iff : ∀ x : S → ℝ,
       (N.embeddedSubnetwork R' hsub hne).speciesRate K' x = 0 ↔
-        (N.nonEmbeddedSubnetwork R' hsub hne).speciesRate K_non (fun s ↦ x s.1) = 0 := by
+        (N.nonEmbeddedSubnetwork R' hsub hne).speciesRate K_non (fun s ↦ x s.val) = 0 := by
     intro x
     have hcoord : ∀ s : S,
         (N.embeddedSubnetwork R' hsub hne).speciesRate K' x s =
           if hs : s ∈ ReactionNetwork.activeSpeciesSet R' then
-            (N.nonEmbeddedSubnetwork R' hsub hne).speciesRate K_non (fun s' ↦ x s'.1) ⟨s, hs⟩
+            (N.nonEmbeddedSubnetwork R' hsub hne).speciesRate K_non (fun s' ↦ x s'.val) ⟨s, hs⟩
           else 0 := by
       intro s
       by_cases hs : s ∈ ReactionNetwork.activeSpeciesSet R'
@@ -822,14 +833,14 @@ theorem ReactionNetwork.hasACR_embeddedSubnetwork_iff_nonEmbedded
         exact Fintype.sum_bijective proj hproj_bij _ _ fun r ↦ by rw [hmatch x r]; rfl
       · rw [dite_eq_right hs, ReactionNetwork.speciesRate_apply]
         refine Finset.sum_eq_zero fun r _ ↦ ?_
-        have h10 : r.1.1 s = 0 := by
+        have h10 : r.val.1 s = 0 := by
           by_contra hne0
-          exact hs ⟨r.1.1, ReactionNetwork.mem_subnetworkComplexes_iff.mpr
-            ⟨r.1, r.2, Or.inl rfl⟩, Nat.pos_of_ne_zero hne0⟩
-        have h20 : r.1.2 s = 0 := by
+          exact hs ⟨r.val.1, ReactionNetwork.mem_subnetworkComplexes_iff.mpr
+            ⟨r.val, r.property, Or.inl rfl⟩, Nat.pos_of_ne_zero hne0⟩
+        have h20 : r.val.2 s = 0 := by
           by_contra hne0
-          exact hs ⟨r.1.2, ReactionNetwork.mem_subnetworkComplexes_iff.mpr
-            ⟨r.1, r.2, Or.inr rfl⟩, Nat.pos_of_ne_zero hne0⟩
+          exact hs ⟨r.val.2, ReactionNetwork.mem_subnetworkComplexes_iff.mpr
+            ⟨r.val, r.property, Or.inr rfl⟩, Nat.pos_of_ne_zero hne0⟩
         simp [ReactionNetwork.reactionVector_apply, h10, h20]
     constructor
     · intro h0
@@ -848,20 +859,20 @@ theorem ReactionNetwork.hasACR_embeddedSubnetwork_iff_nonEmbedded
     change 0 < (if hs : s ∈ ReactionNetwork.activeSpeciesSet R' then w ⟨s, hs⟩ else 1)
     split_ifs with hs <;> [exact hw ⟨s, hs⟩; exact one_pos]
   have hext_proj : ∀ w : ReactionNetwork.ActiveSpecies R' → ℝ,
-      (fun s : ReactionNetwork.ActiveSpecies R' ↦ extend w s.1) = w := fun w ↦ by
+      (fun s : ReactionNetwork.ActiveSpecies R' ↦ extend w s.val) = w := fun w ↦ by
     ext ⟨s, hs⟩
     change (if hs' : s ∈ ReactionNetwork.activeSpeciesSet R' then w ⟨s, hs'⟩ else 1) = w ⟨s, hs⟩
     rw [dite_eq_left hs]
   constructor
   · rintro ⟨⟨x, hx_pos, hx_rate⟩, hacr⟩
-    refine ⟨⟨fun s ↦ x s.1, fun s ↦ hx_pos s.1, (hrate_iff x).mp hx_rate⟩, ?_⟩
+    refine ⟨⟨fun s ↦ x s.val, fun s ↦ hx_pos s.val, (hrate_iff x).mp hx_rate⟩, ?_⟩
     intro u ⟨hu_pos, hu_rate⟩ v ⟨hv_pos, hv_rate⟩
     have hu_mem : extend u ∈ (N.embeddedSubnetwork R' hsub hne).posEquilibria K' :=
       ⟨hext_pos u hu_pos, (hrate_iff (extend u)).mpr (by rw [hext_proj]; exact hu_rate)⟩
     have hv_mem : extend v ∈ (N.embeddedSubnetwork R' hsub hne).posEquilibria K' :=
       ⟨hext_pos v hv_pos, (hrate_iff (extend v)).mpr (by rw [hext_proj]; exact hv_rate)⟩
-    have huX : extend u X.1 = u X := by simpa using congrFun (hext_proj u) X
-    have hvX : extend v X.1 = v X := by simpa using congrFun (hext_proj v) X
+    have huX : extend u X.val = u X := by simpa using congrFun (hext_proj u) X
+    have hvX : extend v X.val = v X := by simpa using congrFun (hext_proj v) X
     rw [← huX, ← hvX]
     exact hacr (extend u) hu_mem (extend v) hv_mem
   · rintro ⟨⟨u, hu_pos, hu_rate⟩, hacr⟩
@@ -869,8 +880,8 @@ theorem ReactionNetwork.hasACR_embeddedSubnetwork_iff_nonEmbedded
       (hrate_iff (extend u)).mpr (by rw [hext_proj]; exact hu_rate)
     refine ⟨⟨extend u, hext_pos u hu_pos, hx₀_rate⟩, ?_⟩
     intro x ⟨hx_pos, hx_rate⟩ y ⟨hy_pos, hy_rate⟩
-    exact hacr (fun s ↦ x s.1) ⟨fun s ↦ hx_pos s.1, (hrate_iff x).mp hx_rate⟩
-      (fun s ↦ y s.1) ⟨fun s ↦ hy_pos s.1, (hrate_iff y).mp hy_rate⟩
+    exact hacr (fun s ↦ x s.val) ⟨fun s ↦ hx_pos s.val, (hrate_iff x).mp hx_rate⟩
+      (fun s ↦ y s.val) ⟨fun s ↦ hy_pos s.val, (hrate_iff y).mp hy_rate⟩
 
 end DecompositionsAndSubnetworks
 end Dynamics

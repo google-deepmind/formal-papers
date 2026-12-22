@@ -57,6 +57,12 @@ bounds, and exactness/degree-barrier witnesses.
   `Quadrature.integral_cos_cube_two_pi`, `Quadrature.integral_sin_cube_two_pi`,
   `Quadrature.integral_cos_sq_mul_sin_two_pi`, `Quadrature.integral_cos_mul_sin_sq_two_pi`,
   `Quadrature.integral_cos_pow_four_two_pi`.
+
+## References
+
+* Amelie Porfetye, Zhuyan Tang, Shaoshuai Chu, Christiane Helzel, Maria Lukacova-Medvidova, *New
+  Fully Discrete Active Flux Methods with Truly Multi-Dimensional Evolution Operators and WENO
+  Reconstruction*, arXiv:2512.16359 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -492,7 +498,7 @@ private lemma integral_exp_I_int_eq_trapezoidal {n : ℕ} (hn : 0 < n) {m : ℤ}
       rw [hi, exp_I_int_mul_two_pi m, sub_self, zero_div]
     set ζ : ℂ := Complex.exp (Complex.I * (m : ℂ) * ((2 * Real.pi / (n : ℝ) : ℝ) : ℂ))
     have hζn : ζ ^ n = 1 := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have harg : (n : ℂ) * (Complex.I * (m : ℂ) * ((2 * Real.pi / (n : ℝ) : ℝ) : ℂ)) =
           Complex.I * (m : ℂ) * ((2 * Real.pi : ℝ) : ℂ) := by
         push_cast; field_simp [hn0]
@@ -523,7 +529,7 @@ private lemma integral_exp_I_int_eq_trapezoidal {n : ℕ} (hn : 0 < n) {m : ℤ}
     have hpow : ∀ k : ℕ,
         Complex.exp (Complex.I * (m : ℂ) * ((2 * Real.pi * (k : ℝ) / (n : ℝ) : ℝ) : ℂ)) =
           ζ ^ k := fun k ↦ by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       congr 1; push_cast; ring
     have hsum : (∑ k : Fin n,
         Complex.exp (Complex.I * (m : ℂ) * (circleTrapezoidalNode n k : ℂ))) = 0 := by

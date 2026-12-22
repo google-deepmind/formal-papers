@@ -79,6 +79,11 @@ refutation of the Frankl–Kupavskii misprint `n ≥ (5/3)sk - (2/2)s`:
   `Finset.erdosMatchingConjectureAt_of_two_mul_cube_le`,
   `Finset.exists_counterexample_frankl_kupavskii_typo`,
   `Finset.exists_nontrivial_setMatching_witnesses`.
+
+## References
+
+* Jacob Fox, Janos Pach, Andrew Suk, *Sunflowers in set systems of bounded dimension*,
+  arXiv:2103.10497 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

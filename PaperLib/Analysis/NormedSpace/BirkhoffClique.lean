@@ -63,6 +63,12 @@ around Birkhoff--James orthogonality, duality sets, and projective cliques and t
 * `NormedSpace.not_finiteDimensional_iff_exists_infinite_birkhoffClique`,
   `NormedSpace.not_finiteDimensional_iff_exists_infinite_birkhoffTournament`: characterizations of
   infinite dimensionality by infinite projective Birkhoff--James cliques and tournaments.
+
+## References
+
+* Ljiljana Arambašić, Alexander Guterman, Bojan Kuzma, Rajna Rajić, Svetlana Zhilina, *What does
+  Birkhoff-James orthogonality know about the norm?*, arXiv:2109.09414 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -130,7 +136,7 @@ theorem exists_norm_eq_one_apply_eq_opNorm_of_surjective {𝕜 E : Type*} [RCLik
   have hK : IsCompact K := TauCeti.isCompact_toWeakSpace_closedBall h_refl 0 1
   have hKne : K.Nonempty := ⟨toWeakSpace 𝕜 E 0, 0, Metric.mem_closedBall_self zero_le_one, rfl⟩
   have hcont : Continuous (fun w : WeakSpace 𝕜 E ↦ ‖f ((toWeakSpace 𝕜 E).symm w)‖) :=
-    (WeakBilin.eval_continuous (topDualPairing 𝕜 E).flip f).norm
+    (LinearMap.IsWeak.continuous_eval (WeakBilin.pairing (topDualPairing 𝕜 E).flip) f).norm
   obtain ⟨w₀, hw₀K, hw₀_max⟩ := hK.exists_isMaxOn hKne hcont.continuousOn
   obtain ⟨x₀, hx₀_ball, rfl⟩ := hw₀K
   have hx₀_le : ‖x₀‖ ≤ 1 := mem_closedBall_zero_iff.mp hx₀_ball
@@ -227,7 +233,7 @@ theorem exists_norm_attaining_annihilator_of_finiteDimensional {𝕜 E : Type*} 
   have hM_proper : ProperSpace M := FiniteDimensional.proper_rclike 𝕜 M
   let K : Set E := Subtype.val '' Metric.closedBall (0 : M) (‖y‖ + 2)
   have hK_compact : IsCompact K :=
-    (isCompact_closedBall (0 : M) (‖y‖ + 2)).image continuous_subtype_val
+    (isCompact_closedBall (0 : M) (‖y‖ + 2)).image continuous_subtypeVal
   have hK_ne : K.Nonempty := ⟨0, ⟨0, Metric.mem_closedBall_self (by positivity), rfl⟩⟩
   obtain ⟨m₀, hm₀K, hm₀_min⟩ :=
     hK_compact.exists_isMinOn hK_ne (continuous_const.dist continuous_id).continuousOn
@@ -262,7 +268,8 @@ theorem exists_norm_attaining_annihilator_of_finiteDimensional {𝕜 E : Type*} 
   have hx₀_q : q x₀ = z₀ := by
     change M.mkQL (y - (m₀M : E)) = z₀
     rw [map_sub, show M.mkQL (m₀M : E) = 0 from by
-      rw [Submodule.mkQL_apply, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero M).mpr m₀M.2],
+      rw [Submodule.mkQL_apply, Submodule.mkQ_apply,
+          (Submodule.Quotient.mk_eq_zero M).mpr m₀M.property],
       sub_zero]
     exact hy_q
   have hg_norm : ‖g‖ = 1 := by
@@ -370,15 +377,15 @@ private lemma exists_sphere_birkhoff_approx_of_smooth_map {𝕜 E Zε : Type*} [
       simpa only [dualityMapP_two] using
         continuous_dualityMapP_eval (E := Zε) one_lt_two (κ (inclM (bM j)))
     exact hcont.comp (κ.continuous.comp (inclY.continuous.comp
-      (LY.continuous.comp continuous_subtype_val)))
+      (LY.continuous.comp continuous_subtypeVal)))
   have hψ_odd : ∀ u, ψ (-u) = -ψ u := fun u ↦ by
     ext j
-    have hneg : (-u : Metric.sphere (0 : EuclideanSpace ℝ (Fin (r + 1))) 1).1 = -u.1 := rfl
+    have hneg : (-u : Metric.sphere (0 : EuclideanSpace ℝ (Fin (r + 1))) 1).val = -u.val := rfl
     simp [ψ, hneg, dualityMap_neg]
   obtain ⟨u₀, hu₀⟩ := exists_zero_of_continuous_odd_sphere hr_le hψ_cont hψ_odd
   let y' : Y := LY u₀
-  have hu₀_ne : u₀.1 ≠ 0 := fun h0 ↦ by
-    have h1 : ‖u₀.1‖ = 1 := mem_sphere_zero_iff_norm.mp u₀.2
+  have hu₀_ne : u₀.val ≠ 0 := fun h0 ↦ by
+    have h1 : ‖u₀.val‖ = 1 := mem_sphere_zero_iff_norm.mp u₀.property
     simp [h0] at h1
   have hy'_ne : y' ≠ 0 := fun h0 ↦ hu₀_ne (LY.injective (h0.trans (map_zero LY).symm))
   have hy'_pos : 0 < ‖y'‖ := norm_pos_iff.mpr hy'_ne
@@ -584,7 +591,7 @@ private lemma exists_birkhoffOrthogonal_submodule {𝕜 E : Type*} [RCLike 𝕜]
   choose y hy_mem hy_orth using happrox
   have : ProperSpace Y := FiniteDimensional.proper_rclike 𝕜 Y
   obtain ⟨y₀, hy₀_mem, φ, hφ_mono, hφ_tendsto⟩ := (isCompact_sphere (0 : Y) 1).tendsto_subseq hy_mem
-  refine ⟨(y₀ : E), y₀.2, mem_sphere_zero_iff_norm.mp hy₀_mem, fun w hw ↦ ?_⟩
+  refine ⟨(y₀ : E), y₀.property, mem_sphere_zero_iff_norm.mp hy₀_mem, fun w hw ↦ ?_⟩
   have hlim_coeff : Tendsto (fun k : ℕ ↦ 1 + ((φ k : ℝ) + 1)⁻¹ * C) atTop (𝓝 1) := by
     have hnat : Tendsto (fun k : ℕ ↦ (φ k : ℝ) + 1) atTop atTop :=
       (tendsto_natCast_atTop_atTop.comp hφ_mono.tendsto_atTop).atTop_add tendsto_const_nhds
@@ -592,7 +599,7 @@ private lemma exists_birkhoffOrthogonal_submodule {𝕜 E : Type*} [RCLike 𝕜]
       tendsto_inv_atTop_zero.comp hnat
     simpa using tendsto_const_nhds.add (hinv.mul_const C)
   have hlim_y : Tendsto (fun k : ℕ ↦ (y (φ k) : E)) atTop (𝓝 (y₀ : E)) :=
-    (continuous_subtype_val.tendsto y₀).comp hφ_tendsto
+    (continuous_subtypeVal.tendsto y₀).comp hφ_tendsto
   have hlim_norm : Tendsto (fun k : ℕ ↦ ‖(y (φ k) : E) + w‖) atTop (𝓝 ‖(y₀ : E) + w‖) :=
     (hlim_y.add tendsto_const_nhds).norm
   have hlim_prod := hlim_coeff.mul hlim_norm
@@ -641,7 +648,7 @@ private lemma exists_auerbach_extend {𝕜 E : Type*} [RCLike 𝕜]
   have hv' : LinearIndependent 𝕜 (fun i : Fin (m + 1) ↦ (v i : E)) :=
     hv.map' H.subtype (Submodule.ker_subtype H)
   let Y : Submodule 𝕜 E := Submodule.span 𝕜 (Set.range fun i ↦ (v i : E))
-  have hYH : Y ≤ H := Submodule.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ (v i).2)
+  have hYH : Y ≤ H := Submodule.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ (v i).property)
   have hY_fin : FiniteDimensional 𝕜 Y := FiniteDimensional.span_of_finite 𝕜 (Set.finite_range _)
   have hM_dim : Module.finrank 𝕜 M = m := by
     rw [finrank_span_eq_card hsys.linearIndependent, Fintype.card_fin]
@@ -666,7 +673,7 @@ private lemma exists_auerbach_extend {𝕜 E : Type*} [RCLike 𝕜]
     have hc0 : c = 0 := by
       by_contra hne
       have hy_mem : y ∈ M := by
-        have hwneg : -(w : E) ∈ M := M.neg_mem w.2
+        have hwneg : -(w : E) ∈ M := M.neg_mem w.property
         rw [← hc_eq] at hwneg
         simpa [inv_smul_smul₀ hne] using M.smul_mem c⁻¹ hwneg
       exact hyM hy_mem
@@ -678,7 +685,7 @@ private lemma exists_auerbach_extend {𝕜 E : Type*} [RCLike 𝕜]
       N]
     constructor
     · rintro ⟨c, w, rfl⟩
-      exact ⟨c • y, ⟨c, rfl⟩, w.1, w.2, rfl⟩
+      exact ⟨c • y, ⟨c, rfl⟩, w.val, w.property, rfl⟩
     · rintro ⟨_, ⟨c, rfl⟩, w, hw, rfl⟩
       exact ⟨c, ⟨w, hw⟩, rfl⟩
   let eN : (𝕜 × M) ≃ₗ[𝕜] N :=
@@ -699,7 +706,8 @@ private lemma exists_auerbach_extend {𝕜 E : Type*} [RCLike 𝕜]
     · have hcomb : c • y + (w : E) = c • (y + c⁻¹ • (w : E)) := by
         rw [smul_add, smul_smul, mul_inv_cancel₀ hc, one_smul]
       rw [hcomb, norm_smul]
-      exact le_mul_of_one_le_right (norm_nonneg c) (hy_orth (c⁻¹ • (w : E)) (M.smul_mem c⁻¹ w.2))
+      exact le_mul_of_one_le_right (norm_nonneg c) (hy_orth (c⁻¹ • (w : E))
+          (M.smul_mem c⁻¹ w.property))
   let g₀c : StrongDual 𝕜 N := g₀.mkContinuous 1 hg₀_le
   have hyN : y ∈ N := Submodule.mem_sup_left (Submodule.mem_span_singleton_self y)
   have heN_y : eN (1, 0) = ⟨y, hyN⟩ := by
@@ -734,23 +742,23 @@ private noncomputable def auerbachStep {𝕜 E : Type*} [RCLike 𝕜]
     (m : ℕ)
     (p : {xf : (Fin m → E) × (Fin m → StrongDual 𝕜 E) // IsAuerbachSystem 𝕜 xf.1 xf.2}) :
     {xf : (Fin (m + 1) → E) × (Fin (m + 1) → StrongDual 𝕜 E) // IsAuerbachSystem 𝕜 xf.1 xf.2} :=
-  let ex := exists_auerbach_extend hinf p.2
+  let ex := exists_auerbach_extend hinf p.property
   let y : E := Classical.choose ex
   let g : StrongDual 𝕜 E := Classical.choose (Classical.choose_spec ex)
-  have hspec : ‖y‖ = 1 ∧ ‖g‖ = 1 ∧ g y = 1 ∧ (∀ i, g (p.1.1 i) = 0) ∧ (∀ i, p.1.2 i y = 0) :=
+  have hspec : ‖y‖ = 1 ∧ ‖g‖ = 1 ∧ g y = 1 ∧ (∀ i, g (p.val.1 i) = 0) ∧ (∀ i, p.val.2 i y = 0) :=
     Classical.choose_spec (Classical.choose_spec ex)
-  ⟨(Fin.snoc p.1.1 y, Fin.snoc p.1.2 g), by
+  ⟨(Fin.snoc p.val.1 y, Fin.snoc p.val.2 g), by
     rw [isAuerbachSystem_iff]
     refine ⟨fun i ↦ ?_, fun i ↦ ?_, fun i ↦ ?_, ?_⟩
     · refine Fin.lastCases ?_ (fun j ↦ ?_) i
       · simpa using hspec.1
-      · simpa using p.2.norm_vec j
+      · simpa using p.property.norm_vec j
     · refine Fin.lastCases ?_ (fun j ↦ ?_) i
       · simpa using hspec.2.1
-      · simpa using p.2.norm_dual j
+      · simpa using p.property.norm_dual j
     · refine Fin.lastCases ?_ (fun j ↦ ?_) i
       · simpa using hspec.2.2.1
-      · simpa using p.2.apply_self j
+      · simpa using p.property.apply_self j
     · intro i j
       refine Fin.lastCases ?_ (fun i' ↦ ?_) i <;> refine Fin.lastCases ?_ (fun j' ↦ ?_) j <;>
         intro hij
@@ -758,14 +766,14 @@ private noncomputable def auerbachStep {𝕜 E : Type*} [RCLike 𝕜]
       · simpa using hspec.2.2.2.1 j'
       · simpa using hspec.2.2.2.2 i'
       · have hij' : i' ≠ j' := fun h ↦ hij (congrArg Fin.castSucc h)
-        simpa using p.2.apply_ne hij'⟩
+        simpa using p.property.apply_ne hij'⟩
 
 private lemma auerbachStep_castSucc {𝕜 E : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] (hinf : ¬ FiniteDimensional 𝕜 E) (m : ℕ)
     (p : {xf : (Fin m → E) × (Fin m → StrongDual 𝕜 E) // IsAuerbachSystem 𝕜 xf.1 xf.2})
     (i : Fin m) :
-    (auerbachStep hinf m p).1.1 (Fin.castSucc i) = p.1.1 i ∧
-      (auerbachStep hinf m p).1.2 (Fin.castSucc i) = p.1.2 i := by
+    (auerbachStep hinf m p).val.1 (Fin.castSucc i) = p.val.1 i ∧
+      (auerbachStep hinf m p).val.2 (Fin.castSucc i) = p.val.2 i := by
   dsimp [auerbachStep]
   exact ⟨Fin.snoc_castSucc _ _ _, Fin.snoc_castSucc _ _ _⟩
 
@@ -780,10 +788,10 @@ theorem exists_infinite_auerbachSystem_of_not_finiteDimensional {𝕜 E : Type*}
     Nat.rec ⟨(Fin.elim0, Fin.elim0), isAuerbachSystem_iff.mpr
       ⟨fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i,
         fun i ↦ Fin.elim0 i⟩⟩ (auerbachStep hinf)
-  let x : ℕ → E := fun n ↦ (seq (n + 1)).1.1 (Fin.last n)
-  let f : ℕ → StrongDual 𝕜 E := fun n ↦ (seq (n + 1)).1.2 (Fin.last n)
+  let x : ℕ → E := fun n ↦ (seq (n + 1)).val.1 (Fin.last n)
+  let f : ℕ → StrongDual 𝕜 E := fun n ↦ (seq (n + 1)).val.2 (Fin.last n)
   have hcoh : ∀ k n (hn : n < k),
-      (seq k).1.1 ⟨n, hn⟩ = x n ∧ (seq k).1.2 ⟨n, hn⟩ = f n := by
+      (seq k).val.1 ⟨n, hn⟩ = x n ∧ (seq k).val.2 ⟨n, hn⟩ = f n := by
     intro k
     induction k with
     | zero => intro n hn; omega
@@ -795,13 +803,13 @@ theorem exists_infinite_auerbachSystem_of_not_finiteDimensional {𝕜 E : Type*}
         rw [hcast]
         exact ⟨hstep.1.trans (ih n hlt).1, hstep.2.trans (ih n hlt).2⟩
       · exact ⟨rfl, rfl⟩
-  refine ⟨x, f, fun n ↦ (seq (n + 1)).2.norm_vec (Fin.last n),
-    fun n ↦ (seq (n + 1)).2.norm_dual (Fin.last n), fun i j ↦ ?_⟩
+  refine ⟨x, f, fun n ↦ (seq (n + 1)).property.norm_vec (Fin.last n),
+    fun n ↦ (seq (n + 1)).property.norm_dual (Fin.last n), fun i j ↦ ?_⟩
   let N : ℕ := max i j + 1
   have hi : i < N := Nat.lt_succ_of_le (le_max_left i j)
   have hj : j < N := Nat.lt_succ_of_le (le_max_right i j)
   rw [← (hcoh N i hi).2, ← (hcoh N j hj).1]
-  have happ := (seq N).2.apply_eq ⟨i, hi⟩ ⟨j, hj⟩
+  have happ := (seq N).property.apply_eq ⟨i, hi⟩ ⟨j, hj⟩
   have hidx : ((⟨i, hi⟩ : Fin N) = ⟨j, hj⟩) ↔ i = j := by
     simp [Fin.ext_iff]
   simpa [hidx] using happ
@@ -836,10 +844,10 @@ theorem finite_of_birkhoffOrthogonal_or {𝕜 E : Type*} [RCLike 𝕜]
   obtain ⟨t, ht_cov⟩ := (isCompact_sphere (0 : E) 1).elim_finite_subcover
     (fun c : E ↦ Metric.ball c (1 / 2)) (fun _ ↦ isOpen_ball)
     fun x _ ↦ Set.mem_iUnion.mpr ⟨x, Metric.mem_ball_self (by norm_num)⟩
-  let u : S → E := fun p ↦ ((‖p.1.rep‖⁻¹ : ℝ) : 𝕜) • p.1.rep
+  let u : S → E := fun p ↦ ((‖p.val.rep‖⁻¹ : ℝ) : 𝕜) • p.val.rep
   have hu_mem : ∀ p : S, u p ∈ Metric.sphere (0 : E) 1 := fun p ↦ by
-    have hne : p.1.rep ≠ 0 := p.1.rep_ne_zero
-    have hpos : 0 < ‖p.1.rep‖ := norm_pos_iff.mpr hne
+    have hne : p.val.rep ≠ 0 := p.val.rep_ne_zero
+    have hpos : 0 < ‖p.val.rep‖ := norm_pos_iff.mpr hne
     rw [mem_sphere_zero_iff_norm]
     dsimp [u]
     rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg (inv_nonneg.mpr hpos.le),
@@ -859,13 +867,13 @@ theorem finite_of_birkhoffOrthogonal_or {𝕜 E : Type*} [RCLike 𝕜]
         rw [hpq, dist_comm]
         exact Metric.mem_ball.mp (hc_ball q)
       exact (dist_triangle (u p) (c p : E) (u q)).trans_lt (by linarith)
-    have hne' : p.1 ≠ q.1 := fun heq ↦ hne (Subtype.ext heq)
-    have hp_sc : ((‖p.1.rep‖⁻¹ : ℝ) : 𝕜) ≠ 0 :=
-      RCLike.ofReal_ne_zero.mpr (inv_ne_zero (norm_ne_zero_iff.mpr p.1.rep_ne_zero))
-    have hq_sc : ((‖q.1.rep‖⁻¹ : ℝ) : 𝕜) ≠ 0 :=
-      RCLike.ofReal_ne_zero.mpr (inv_ne_zero (norm_ne_zero_iff.mpr q.1.rep_ne_zero))
+    have hne' : p.val ≠ q.val := fun heq ↦ hne (Subtype.ext heq)
+    have hp_sc : ((‖p.val.rep‖⁻¹ : ℝ) : 𝕜) ≠ 0 :=
+      RCLike.ofReal_ne_zero.mpr (inv_ne_zero (norm_ne_zero_iff.mpr p.val.rep_ne_zero))
+    have hq_sc : ((‖q.val.rep‖⁻¹ : ℝ) : 𝕜) ≠ 0 :=
+      RCLike.ofReal_ne_zero.mpr (inv_ne_zero (norm_ne_zero_iff.mpr q.val.rep_ne_zero))
     have horth : IsBirkhoffOrthogonal 𝕜 (u p) (u q) ∨ IsBirkhoffOrthogonal 𝕜 (u q) (u p) := by
-      rcases hS p.1 p.2 q.1 q.2 hne' with h1 | h2
+      rcases hS p.val p.property q.val q.property hne' with h1 | h2
       · left
         exact ((isBirkhoffOrthogonal_smul_left_iff hp_sc).mpr
           ((isBirkhoffOrthogonal_smul_right_iff hq_sc).mpr h1))

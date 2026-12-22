@@ -235,9 +235,9 @@ private lemma smooth_parallel_poly_expand
   have hS2_ne0 (u : S2) : (u : E3) ≠ 0 := by
     intro h0; have := norm_eq_of_mem_sphere u; rw [h0, norm_zero] at this; norm_num at this
   have hH_s_cont : Continuous (fun u : S2 ↦ H u) :=
-    hH_cont.comp_continuous continuous_subtype_val hS2_ne0
+    hH_cont.comp_continuous continuous_subtypeVal hS2_ne0
   have hh_s_cont : Continuous (fun u : S2 ↦ h u) :=
-    hh_diff'.continuousOn.comp_continuous continuous_subtype_val hS2_ne0
+    hh_diff'.continuousOn.comp_continuous continuous_subtypeVal hS2_ne0
   have : CompactSpace S2 := isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
   have hint_h : Integrable (fun u : S2 ↦ h u) σ :=
     hh_s_cont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
@@ -432,9 +432,9 @@ private lemma smooth_antipodal_identities
   have hS2_ne0 (u : S2) : (u : E3) ≠ 0 := by
     intro h0; have := norm_eq_of_mem_sphere u; rw [h0, norm_zero] at this; norm_num at this
   have hH_s_cont : Continuous (fun u : S2 ↦ H u) :=
-    hH_cont.comp_continuous continuous_subtype_val hS2_ne0
+    hH_cont.comp_continuous continuous_subtypeVal hS2_ne0
   have hh_s_cont : Continuous (fun u : S2 ↦ h u) :=
-    hh_diff.continuousOn.comp_continuous continuous_subtype_val hS2_ne0
+    hh_diff.continuousOn.comp_continuous continuous_subtypeVal hS2_ne0
   have : CompactSpace S2 := isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
   have hint_h : Integrable (fun u : S2 ↦ h u) σ :=
     hh_s_cont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
@@ -453,7 +453,7 @@ private lemma smooth_antipodal_identities
   have hIh_eq : (∫ u : S2, h u ∂σ) = 2 * Real.pi * w := by
     have hneg : ∫ u : S2, h (-(u : E3)) ∂σ = ∫ u : S2, h u ∂σ := integral_toSphere_neg h
     have hint_neg : Integrable (fun u : S2 ↦ h (-(u : E3))) σ :=
-      (hh_diff.continuousOn.comp_continuous (continuous_neg.comp continuous_subtype_val)
+      (hh_diff.continuousOn.comp_continuous (continuous_neg.comp continuous_subtypeVal)
         (fun u ↦ neg_ne_zero.mpr (hS2_ne0 u))).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
     have hsum : (∫ u : S2, h u ∂σ) + (∫ u : S2, h u ∂σ) =
@@ -479,9 +479,9 @@ private lemma smooth_antipodal_identities
       ∫ u : S2, h u * trace2 (H u) ∂σ :=
     integral_toSphere_neg (fun x ↦ h x * trace2 (H x))
   have hint_ht2_neg : Integrable (fun u : S2 ↦ h (-(u : E3)) * trace2 (H (-(u : E3)))) σ :=
-    ((hh_diff.continuousOn.comp_continuous (continuous_neg.comp continuous_subtype_val)
+    ((hh_diff.continuousOn.comp_continuous (continuous_neg.comp continuous_subtypeVal)
         (fun u ↦ neg_ne_zero.mpr (hS2_ne0 u))).mul
-      (continuous_trace2.comp (hH_cont.comp_continuous (continuous_neg.comp continuous_subtype_val)
+      (continuous_trace2.comp (hH_cont.comp_continuous (continuous_neg.comp continuous_subtypeVal)
         (fun u ↦ neg_ne_zero.mpr (hS2_ne0 u))))).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hsum_ht2 : (∫ u : S2, h u * trace2 (H u) ∂σ) + (∫ u : S2, h u * trace2 (H u) ∂σ) =

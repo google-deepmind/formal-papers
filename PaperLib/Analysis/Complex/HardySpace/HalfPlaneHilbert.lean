@@ -5,42 +5,68 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.Analysis.Complex.HalfPlaneCarleson.VerticalHardy
 public import PaperLib.Analysis.Complex.HardySpace.PaleyWiener
 public import PaperLib.Analysis.OperatorTheory.ComplexSymmetric.Conjugation
 public import TauCeti.Analysis.Fourier.Hardy.ReproducingKernel
 
-import PaperLib.Analysis.Complex.HalfPlaneHardy.HardySpace
-import TauCeti.Analysis.Fourier.LpSpace
+import Mathlib.Analysis.InnerProductSpace.Dual
+import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # Hilbert-Space Carrier, Cayley Isomorphism, Conjugation, and Composition Operators on `H²(ℂ_+)`
 
 Hilbert-space carrier `Complex.HalfPlaneHardySpace` of `H²(ℂ_+)` inside `Lp ℂ 2 imagAxisMeasure`
-via the Paley–Wiener isometry, holomorphic evaluation, reproducing kernels, vertical-`L²`-bound
-representation `ofHolomorphicBound`, canonical conjugations `diskConj` and `conj`, unitary Cayley
+via the Paley–Wiener isometry, holomorphic evaluation, continuous evaluation functional `evalCLM`,
+reproducing kernels, vertical-`L²`-bound representations (`mkOfVerticalBound` and
+`ofHolomorphicBound`), bounded holomorphic multipliers `mulBoundedHolomorphic`, canonical Borel
+measurable extension `canonicalExt`, canonical conjugations `diskConj` and `conj`, unitary Cayley
 isomorphism `cayleyEquiv : TauCeti.HardySpace ≃ₗᵢ[ℂ] HalfPlaneHardySpace`, separability, and
 bounded composition operators.
 
 ## Main declarations
 
 - Carrier & evaluation: `Complex.paleyWienerSub`, `Complex.halfPlaneHardySubmodule`,
-  `Complex.HalfPlaneHardySpace`, `Complex.isClosed_halfPlaneHardySubmodule`,
-  `Complex.paleyWienerEquiv`, `Complex.HalfPlaneHardySpace.halfPlaneFunction`,
+  `Complex.mem_halfPlaneHardySubmodule_iff`, `Complex.HalfPlaneHardySpace`,
+  `Complex.isClosed_halfPlaneHardySubmodule`, `Complex.paleyWienerEquiv`,
+  `Complex.coe_paleyWienerEquiv_ae`, `Complex.HalfPlaneHardySpace.halfPlaneFunction`,
   `Complex.HalfPlaneHardySpace.differentiableOn_halfPlaneFunction`,
+  `Complex.HalfPlaneHardySpace.hasHalfPlaneVerticalL2Bound_halfPlaneFunction`,
   `Complex.HalfPlaneHardySpace.ext_halfPlaneFunction`,
+  `Complex.HalfPlaneHardySpace.eq_zero_iff_forall_halfPlaneFunction_eq_zero`,
   `Complex.HalfPlaneHardySpace.norm_halfPlaneFunction_le`,
   `Complex.HalfPlaneHardySpace.ofIsInHalfPlaneHardy`.
-- Reproducing kernels & vertical-`L²` bound: `Complex.HalfPlaneHardySpace.reproducingKernel`,
-  `Complex.HalfPlaneHardySpace.halfPlaneFunction_reproducingKernel`,
-  `Complex.HalfPlaneHardySpace.inner_reproducingKernel`,
-  `Complex.HalfPlaneHardySpace.norm_reproducingKernel_sq`,
-  `Complex.HalfPlaneHardySpace.norm_reproducingKernel`,
-  `Complex.HalfPlaneHardySpace.reproducingKernel_ne_zero`,
-  `Complex.HalfPlaneHardySpace.eq_reproducingKernel_iff`,
-  `Complex.HalfPlaneHardySpace.ofHolomorphicBound`,
-  `Complex.HalfPlaneHardySpace.halfPlaneFunction_ofHolomorphicBound`,
-  `Complex.HalfPlaneHardySpace.norm_sq_ofHolomorphicBound_le`,
-  `Complex.HalfPlaneHardySpace.tendsto_integral_norm_sq_ofHolomorphicBound`.
+- Reproducing kernels & evaluation functional: `Complex.HalfPlaneHardySpace.reproducingKernel`,
+`Complex.HalfPlaneHardySpace.halfPlaneFunction_reproducingKernel`,
+`Complex.HalfPlaneHardySpace.inner_reproducingKernel`,
+`Complex.HalfPlaneHardySpace.norm_reproducingKernel_sq`,
+`Complex.HalfPlaneHardySpace.norm_reproducingKernel`,
+`Complex.HalfPlaneHardySpace.reproducingKernel_ne_zero`,
+`Complex.HalfPlaneHardySpace.eq_reproducingKernel_iff`, `Complex.HalfPlaneHardySpace.evalCLM`,
+`Complex.HalfPlaneHardySpace.evalCLM_def`, `Complex.HalfPlaneHardySpace.norm_evalCLM`.
+- Vertical-`L²` bound, multipliers & canonical extension:
+`Complex.HalfPlaneHardySpace.mkOfVerticalBound`,
+`Complex.HalfPlaneHardySpace.mkOfVerticalBound_def`,
+`Complex.HalfPlaneHardySpace.halfPlaneFunction_mkOfVerticalBound`,
+`Complex.HalfPlaneHardySpace.norm_mkOfVerticalBound_sq`,
+`Complex.HalfPlaneHardySpace.norm_mkOfVerticalBound_sq_le`,
+`Complex.HalfPlaneHardySpace.ofHolomorphicBound`,
+`Complex.HalfPlaneHardySpace.halfPlaneFunction_ofHolomorphicBound`,
+`Complex.HalfPlaneHardySpace.norm_sq_ofHolomorphicBound_le`,
+`Complex.HalfPlaneHardySpace.tendsto_integral_norm_sq_ofHolomorphicBound`,
+`Complex.HalfPlaneHardySpace.mulBoundedHolomorphic`,
+`Complex.HalfPlaneHardySpace.mulBoundedHolomorphic_def`,
+`Complex.HalfPlaneHardySpace.halfPlaneFunction_mulBoundedHolomorphic`,
+`Complex.HalfPlaneHardySpace.norm_mulBoundedHolomorphic_le`,
+`Complex.HalfPlaneHardySpace.norm_mulBoundedHolomorphic_apply_le`,
+`Complex.HalfPlaneHardySpace.canonicalExt`, `Complex.HalfPlaneHardySpace.measurable_canonicalExt`,
+`Complex.HalfPlaneHardySpace.canonicalExt_ae_eq_coeLp`,
+`Complex.HalfPlaneHardySpace.norm_sq_eq_integral_canonicalExt`,
+`Complex.HalfPlaneHardySpace.inner_eq_integral_canonicalExt`,
+`Complex.HalfPlaneHardySpace.halfPlaneFunction_eq_integral_inv_sub_canonicalExt`,
+`Complex.HalfPlaneHardySpace.halfPlaneFunction_eq_poisson_integral_canonicalExt`,
+`Complex.HalfPlaneHardySpace.canonicalExt_eq_of_continuousOn`.
 - Conjugations, Cayley & composition operators: `TauCeti.HardySpace.diskConj`,
   `TauCeti.HardySpace.diskFunction_diskConj`, `Complex.HalfPlaneHardySpace.conj`,
   `Complex.HalfPlaneHardySpace.halfPlaneFunction_conj`, `Complex.HalfPlaneHardySpace.cayleyEquiv`,
@@ -53,7 +79,11 @@ bounded composition operators.
   `Complex.HalfPlaneHardySpace.isCompositionOp_id`,
   `Complex.HalfPlaneHardySpace.isCompositionOp_vertShift`,
   `Complex.HalfPlaneHardySpace.not_hasBoundedCompOp_const`.
--/
+
+## References
+
+* V. V. Fávaro, P. V. Hai, O. R. Severiano, *Complex symmetry of linear fractional composition
+  operators on a half-plane*, arXiv:2204.09146 (2022) (source licensed under CC BY 4.0). -/
 
 public section
 noncomputable section
@@ -89,15 +119,6 @@ private lemma integral_norm_sq_eq_norm_toLp_sq {α : Type*} [MeasurableSpace α]
 private lemma ofReal_norm_sq_eq_inner {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] (x : H) : ((‖x‖ ^ 2 : ℝ) : ℂ) = ⟪x, x⟫_ℂ := by
   simp [← Complex.ofReal_pow, inner_self_eq_norm_sq_to_K]
-private lemma memLp_of_isInHalfPlaneHardy {F : ℂ → ℂ} (hF : IsInHalfPlaneHardy F) :
-    MemLp F 2 imagAxisMeasure := by
-  have hc₀ : ENNReal.ofReal (2 * Real.pi)⁻¹ ≠ 0 :=
-    (ENNReal.ofReal_pos.mpr (inv_pos.mpr Real.two_pi_pos)).ne'
-  obtain ⟨g, hg, hfg⟩ := measurableEmbedding_imagAxisParam.aestronglyMeasurable_map_iff.mpr
-    ((funext fun ω ↦ congrArg F (imagAxisParam_def ω) :
-      F ∘ imagAxisParam = fun ω : ℝ ↦ F (I * (ω : ℂ))) ▸ hF.aestronglyMeasurable_boundary)
-  refine (memLp_two_iff_integrable_sq_norm ⟨g, hg, ?_⟩).mpr hF.integrable_sq_imagAxisMeasure
-  rw [imagAxisMeasure_def, Filter.EventuallyEq, Measure.ae_ennreal_smul_measure_eq hc₀]; exact hfg
 private lemma norm_sub_sq_eq_zero_of_inner_eq {H K : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [NormedAddCommGroup K] [InnerProductSpace ℂ K] (T : H → K)
     (hT : ∀ x y : H, ⟪T x, T y⟫_ℂ = ⟪x, y⟫_ℂ) {x : H} {y : K}
@@ -105,47 +126,34 @@ private lemma norm_sub_sq_eq_zero_of_inner_eq {H K : Type*} [NormedAddCommGroup 
   apply sub_eq_zero.mp; rw [← norm_eq_zero, ← sq_eq_zero_iff]; apply Complex.ofReal_injective
   rw [ofReal_norm_sq_eq_inner, Complex.ofReal_zero, inner_sub_left, inner_sub_right,
     inner_sub_right, hT x x, hxy x, ← inner_conj_symm y (T x), hxy x, inner_conj_symm, hyy]; ring
-private lemma inv_sq_vertical_l2 {a : ℝ} {s₀ : ℂ} (ha : a ≠ s₀.re) :
-    Continuous (fun ω : ℝ ↦ (↑a + I * (ω : ℂ) - s₀)⁻¹) ∧
-      Integrable (fun ω : ℝ ↦ ‖(↑a + I * (ω : ℂ) - s₀)⁻¹‖ ^ 2) volume ∧
-      ∫ ω : ℝ, ‖(↑a + I * (ω : ℂ) - s₀)⁻¹‖ ^ 2 = Real.pi / |a - s₀.re| := by
-  have heq : (fun ω : ℝ ↦ ‖(↑a + I * (ω : ℂ) - s₀)⁻¹‖ ^ 2) =
-      fun ω : ℝ ↦ ((a - s₀.re) ^ 2)⁻¹ * (1 + ((ω - s₀.im) / (a - s₀.re)) ^ 2)⁻¹ := by
-    ext ω; have hn : ‖(↑a + I * (ω : ℂ) - s₀)‖ ^ 2 = (a - s₀.re) ^ 2 + (ω - s₀.im) ^ 2 := by
-      rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; simp [sq]
-    rw [norm_inv, inv_pow, hn]; field_simp [pow_ne_zero 2 (sub_ne_zero.mpr ha)]
-  refine ⟨((continuous_const.add (continuous_const.mul continuous_ofReal)).sub
-      continuous_const).inv₀ fun _ h0 ↦ ha (by simpa [sub_eq_zero] using congrArg Complex.re h0),
-    by rw [heq]; exact ((integrable_inv_one_add_sq.comp_div
-      (sub_ne_zero.mpr ha)).comp_sub_right s₀.im).const_mul _, ?_⟩
-  set δ : ℝ := a - s₀.re
-  rw [heq, integral_const_mul, integral_sub_right_eq_self (fun t : ℝ ↦ (1 + (t / δ) ^ 2)⁻¹) s₀.im,
-    Measure.integral_comp_div (fun t : ℝ ↦ (1 + t ^ 2)⁻¹) δ, smul_eq_mul,
-    integral_univ_inv_one_add_sq, ← sq_abs δ]; field_simp [abs_ne_zero.mpr (sub_ne_zero.mpr ha)]
-private lemma integrable_mul_of_sq_integrable_c {f g : ℝ → ℂ}
-    (hf : AEStronglyMeasurable f volume) (hg : AEStronglyMeasurable g volume)
-    (hf2 : Integrable (fun x ↦ ‖f x‖ ^ 2) volume)
-    (hg2 : Integrable (fun x ↦ ‖g x‖ ^ 2) volume) : Integrable (fun x ↦ f x * g x) volume :=
-  ((hf2.add hg2).div_const 2).mono' (hf.mul hg) (ae_of_all _ fun x ↦ by
-    rw [norm_mul]; dsimp only [Pi.add_apply]; nlinarith [sq_nonneg (‖f x‖ - ‖g x‖)])
-private lemma norm_integral_mul_le_sqrt_c {f g : ℝ → ℂ}
-    (hf : AEStronglyMeasurable f volume) (hg : AEStronglyMeasurable g volume)
-    (hf2 : Integrable (fun x ↦ ‖f x‖ ^ 2) volume)
-    (hg2 : Integrable (fun x ↦ ‖g x‖ ^ 2) volume) :
-    ‖∫ x, f x * g x‖ ≤ Real.sqrt (∫ x, ‖f x‖ ^ 2) * Real.sqrt (∫ x, ‖g x‖ ^ 2) := by
-  have hfm := (memLp_two_iff_integrable_sq_norm hf.norm).mpr (by simpa [sq_abs] using hf2)
-  have hgm := (memLp_two_iff_integrable_sq_norm hg.norm).mpr (by simpa [sq_abs] using hg2)
-  have hinner : ∫ x, ‖f x‖ * ‖g x‖ = ⟪hfm.toLp fun x ↦ ‖f x‖, hgm.toLp fun x ↦ ‖g x‖⟫_ℝ := by
-    rw [L2.inner_def]; refine integral_congr_ae ?_
-    filter_upwards [hfm.coeFn_toLp, hgm.coeFn_toLp] with x h1 h2
-    simp [h1, h2, RCLike.inner_apply, mul_comm]
-  have hns : ∀ {u : ℝ → ℝ} (hu : MemLp u 2 volume), ‖hu.toLp u‖ ^ 2 = ∫ x, u x ^ 2 := fun hu ↦ by
-    rw [← real_inner_self_eq_norm_sq, L2.inner_def]
-    exact integral_congr_ae (hu.coeFn_toLp.mono fun x hx ↦ by dsimp only; simp [hx, sq])
-  refine (norm_integral_le_integral_norm _).trans ?_; simp_rw [norm_mul]
-  refine (le_of_eq_of_le hinner (real_inner_le_norm _ _)).trans_eq ?_
-  rw [← Real.sqrt_sq (norm_nonneg (hfm.toLp _)), ← Real.sqrt_sq (norm_nonneg (hgm.toLp _)),
-    hns hfm, hns hgm]
+private lemma vertical_mem_openRightHalfPlane {x : ℝ} (hx : 0 < x) (ω : ℝ) :
+    (x : ℂ) + I * (ω : ℂ) ∈ openRightHalfPlane := by
+  rw [mem_openRightHalfPlane_iff]; simp [hx]
+private lemma continuous_vertical_slice {F : ℂ → ℂ} (hF : DifferentiableOn ℂ F openRightHalfPlane)
+    {x : ℝ} (hx : 0 < x) : Continuous (fun ω : ℝ ↦ F ((x : ℂ) + I * (ω : ℂ))) :=
+  hF.continuousOn.comp_continuous (continuous_const.add (continuous_const.mul continuous_ofReal))
+    (vertical_mem_openRightHalfPlane hx)
+private lemma exists_seq_ae_of_tendsto_integral_sq {f : ℕ → ℝ → ℂ} {g : ℝ → ℂ}
+    (hf_mem : ∀ k : ℕ, MemLp (f k) 2 volume) (hg_mem : MemLp g 2 volume)
+    (htend : Tendsto (fun k : ℕ ↦ ∫ ω : ℝ, ‖f k ω - g ω‖ ^ 2) atTop (𝓝 0)) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ ω : ℝ, Tendsto (fun k ↦ f (φ k) ω) atTop (𝓝 (g ω)) := by
+  let F : ℕ → Lp ℂ 2 (volume : Measure ℝ) := fun k ↦ (hf_mem k).toLp (f k)
+  let G : Lp ℂ 2 (volume : Measure ℝ) := hg_mem.toLp g
+  have hF_tend : Tendsto F atTop (𝓝 G) := by
+    rw [tendsto_iff_norm_sub_tendsto_zero]
+    have hnorm_eq : (fun k : ℕ ↦ ‖F k - G‖) =
+        fun k : ℕ ↦ Real.sqrt (∫ ω : ℝ, ‖f k ω - g ω‖ ^ 2) := funext fun k ↦ by
+      have hsub_ae : ⇑(F k - G) =ᵐ[volume] fun ω ↦ f k ω - g ω := by
+        filter_upwards [Lp.coeFn_sub (F k) G, (hf_mem k).coeFn_toLp, hg_mem.coeFn_toLp]
+          with ω h1 h2 h3; rw [h1, Pi.sub_apply, h2, h3]
+      rw [← Real.sqrt_sq (norm_nonneg (F k - G)), ← integral_norm_sq_Lp (F k - G)]
+      exact congrArg Real.sqrt (integral_congr_ae (hsub_ae.mono fun _ h ↦ by dsimp only; rw [h]))
+    rw [hnorm_eq]; simpa using htend.sqrt
+  obtain ⟨φ, hφ_mono, hφ_ae⟩ := (tendstoInMeasure_of_tendsto_Lp hF_tend).exists_seq_tendsto_ae
+  refine ⟨φ, hφ_mono, ?_⟩
+  filter_upwards [hφ_ae, ae_all_iff.mpr fun k ↦ (hf_mem (φ k)).coeFn_toLp,
+    hg_mem.coeFn_toLp] with ω hlim hfk hg
+  exact (hlim.congr' (Eventually.of_forall fun k ↦ hfk k)).trans (by rw [hg])
 end Helpers
 
 /-! ### Hilbert-Space Carrier `Complex.HalfPlaneHardySpace` -/
@@ -218,6 +226,54 @@ def paleyWienerEquiv : Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) ≃ₗᵢ[ℂ]
     paleyWienerSub (paleyWienerEquiv.symm f) = (f : Lp ℂ 2 imagAxisMeasure) := by
   simpa only [← paleyWienerEquiv_apply] using
     congrArg Subtype.val (paleyWienerEquiv.apply_symm_apply f)
+theorem coe_paleyWienerEquiv_ae (σ : Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))) :
+    ((paleyWienerEquiv σ : Lp ℂ 2 imagAxisMeasure) : ℂ → ℂ) =ᵐ[imagAxisMeasure]
+      halfPlaneLaplaceExt (σ : ℝ → ℂ) :=
+  paleyWienerSub_apply_ae σ
+private lemma toLp_eq_paleyWienerSub_of_isInHalfPlaneHardy {F : ℂ → ℂ}
+    (hF : IsInHalfPlaneHardy F) :
+    ∃ σ : ℝ → ℂ, ∃ hσ : MemLp σ 2 (volume.restrict (Ioi (0 : ℝ))),
+      (memLp_of_isInHalfPlaneHardy hF).toLp F = paleyWienerSub (hσ.toLp σ) ∧
+      (∀ z ∈ openRightHalfPlane, F z = halfPlaneLaplace σ z) := by
+  obtain ⟨σ, hσ, hrep, _, hbdry, _⟩ := paleyWiener_converse hF
+  have hF_mem := memLp_of_isInHalfPlaneHardy hF
+  have hF_lap := memLp_of_isInHalfPlaneHardy (isInHalfPlaneHardy_halfPlaneLaplaceExt hσ)
+  have hzero : hF_mem.toLp F = hF_lap.toLp (halfPlaneLaplaceExt σ) := by
+    ext1
+    exact (hF_mem.coeFn_toLp.trans (ae_imagAxisMeasure_iff.mpr hbdry)).trans hF_lap.coeFn_toLp.symm
+  have hpair : ∀ {a b : ℝ → ℂ} (ha : MemLp a 2 (volume.restrict (Ioi (0 : ℝ))))
+      (hb : MemLp b 2 (volume.restrict (Ioi (0 : ℝ))))
+      (hFa : MemLp (halfPlaneLaplaceExt a) 2 imagAxisMeasure)
+      (hFb : MemLp (halfPlaneLaplaceExt b) 2 imagAxisMeasure),
+      ⟪hFa.toLp (halfPlaneLaplaceExt a), hFb.toLp (halfPlaneLaplaceExt b)⟫_ℂ =
+        ∫ t in Ioi (0 : ℝ), b t * star (a t) := fun ha hb hFa hFb ↦ by
+    rw [inner_toLp_eq_integral hFa hFb, integral_imagAxisMeasure_eq, Complex.real_smul,
+      integral_congr_ae (ae_of_all _ fun ω ↦ mul_comm _ _)]
+    exact integral_halfPlaneLaplaceExt_mul_star_boundary hb ha
+  have hlap_eq : hF_lap.toLp (halfPlaneLaplaceExt σ) = paleyWienerSub (hσ.toLp σ) := by
+    set F₂ := memLp_of_isInHalfPlaneHardy (isInHalfPlaneHardy_halfPlaneLaplaceExt
+      (Lp.memLp (hσ.toLp σ)))
+    change hF_lap.toLp (halfPlaneLaplaceExt σ) = F₂.toLp (halfPlaneLaplaceExt (hσ.toLp σ : ℝ → ℂ))
+    have hae := hσ.coeFn_toLp
+    have hc : ∀ {u v : ℝ → ℂ}, u =ᵐ[volume.restrict (Ioi (0 : ℝ))] σ →
+        v =ᵐ[volume.restrict (Ioi (0 : ℝ))] σ →
+        ∫ t in Ioi (0 : ℝ), u t * star (v t) = ∫ t in Ioi (0 : ℝ), σ t * star (σ t) :=
+      fun hu hv ↦ integral_congr_ae ((hu.and hv).mono fun t ⟨h1, h2⟩ ↦ by dsimp only; rw [h1, h2])
+    apply sub_eq_zero.mp; rw [← norm_eq_zero, ← sq_eq_zero_iff]; apply Complex.ofReal_injective
+    rw [ofReal_norm_sq_eq_inner, Complex.ofReal_zero, inner_sub_left, inner_sub_right,
+      inner_sub_right, hpair hσ hσ hF_lap hF_lap, hpair hσ (Lp.memLp _) hF_lap F₂,
+      hpair (Lp.memLp _) hσ F₂ hF_lap, hpair (Lp.memLp _) (Lp.memLp _) F₂ F₂,
+      hc hae .rfl, hc .rfl hae, hc hae hae]; ring
+  exact ⟨σ, hσ, hzero.trans hlap_eq, hrep⟩
+theorem mem_halfPlaneHardySubmodule_iff {f : Lp ℂ 2 imagAxisMeasure} :
+    f ∈ halfPlaneHardySubmodule ↔
+      ∃ F : ℂ → ℂ, IsInHalfPlaneHardy F ∧ (f : ℂ → ℂ) =ᵐ[imagAxisMeasure] F := by
+  refine ⟨fun ⟨σ, hσ⟩ ↦ ⟨halfPlaneLaplaceExt (σ : ℝ → ℂ),
+      isInHalfPlaneHardy_halfPlaneLaplaceExt (Lp.memLp σ),
+      hσ ▸ paleyWienerSub_apply_ae σ⟩, fun ⟨F, hF, hf⟩ ↦ ?_⟩
+  obtain ⟨σ, hσ, heq, _⟩ := toLp_eq_paleyWienerSub_of_isInHalfPlaneHardy hF
+  refine ⟨hσ.toLp σ, heq.symm.trans ?_⟩
+  ext1; exact (memLp_of_isInHalfPlaneHardy hF).coeFn_toLp.trans hf.symm
 end Carrier
 
 /-! ### Holomorphic Evaluation, Embeddings from `IsInHalfPlaneHardy`, and Reproducing Kernels -/
@@ -285,6 +341,12 @@ theorem halfPlaneHardyNormSq_halfPlaneLaplaceExt_symm (f : HalfPlaneHardySpace) 
     halfPlaneHardyNormSq (halfPlaneLaplaceExt (paleyWienerEquiv.symm f : ℝ → ℂ)) = ‖f‖ ^ 2 := by
   rw [halfPlaneHardyNormSq_halfPlaneLaplaceExt (Lp.memLp _),
     integral_norm_sq_eq_norm_toLp_sq (Lp.memLp _), Lp.toLp_coeFn, LinearIsometryEquiv.norm_map]
+/-- Every `f : HalfPlaneHardySpace` satisfies the uniform vertical-`L²` condition on
+`openRightHalfPlane`. -/
+theorem hasHalfPlaneVerticalL2Bound_halfPlaneFunction (f : HalfPlaneHardySpace) :
+    HasHalfPlaneVerticalL2Bound f.halfPlaneFunction :=
+  (isInHalfPlaneHardy_halfPlaneLaplaceExt_symm f).hasHalfPlaneVerticalL2Bound.congr fun w hw ↦ by
+    rw [halfPlaneLaplaceExt_of_mem_openRightHalfPlane _ hw, halfPlaneFunction_of_mem f hw]
 /-- Normalized vertical `L²` slices of `f.halfPlaneFunction` converge to `‖f‖ ^ 2` as `x → 0⁺`. -/
 theorem tendsto_integral_norm_halfPlaneFunction_sq (f : HalfPlaneHardySpace) :
     Tendsto (fun x : ℝ ↦
@@ -302,6 +364,11 @@ theorem ext_halfPlaneFunction {f g : HalfPlaneHardySpace}
   apply paleyWienerEquiv.symm.injective; apply Lp.ext
   exact ae_eq_Ioi_of_halfPlaneLaplace_eq (Lp.memLp _) (Lp.memLp _) fun w hw ↦ by
     simpa [halfPlaneFunction_of_mem _ hw] using h w hw
+/-- An element of `HalfPlaneHardySpace` is zero iff its `halfPlaneFunction` vanishes on `ℂ_+`. -/
+theorem eq_zero_iff_forall_halfPlaneFunction_eq_zero (f : HalfPlaneHardySpace) :
+    f = 0 ↔ ∀ w ∈ openRightHalfPlane, f.halfPlaneFunction w = 0 :=
+  ⟨fun h _ _ ↦ by rw [h, halfPlaneFunction_zero],
+    fun h ↦ ext_halfPlaneFunction fun w hw ↦ by rw [h w hw, halfPlaneFunction_zero]⟩
 /-- Pointwise evaluation bound `‖f.halfPlaneFunction w‖ ≤ ‖f‖ / √(2 * w.re)` on `ℂ_+`. -/
 theorem norm_halfPlaneFunction_le (f : HalfPlaneHardySpace) {w : ℂ}
     (hw : w ∈ openRightHalfPlane) : ‖f.halfPlaneFunction w‖ ≤ ‖f‖ / Real.sqrt (2 * w.re) := by
@@ -310,46 +377,6 @@ theorem norm_halfPlaneFunction_le (f : HalfPlaneHardySpace) {w : ℂ}
   rw [integral_norm_sq_eq_norm_toLp_sq (Lp.memLp _), Lp.toLp_coeFn,
     LinearIsometryEquiv.norm_map, ← Real.sqrt_eq_rpow, Real.sqrt_sq (norm_nonneg _),
     Real.rpow_neg hw0.le, ← Real.sqrt_eq_rpow, inv_mul_eq_div]
-private lemma toLp_eq_paleyWienerSub_of_isInHalfPlaneHardy {F : ℂ → ℂ}
-    (hF : IsInHalfPlaneHardy F) :
-    ∃ σ : ℝ → ℂ, ∃ hσ : MemLp σ 2 (volume.restrict (Ioi (0 : ℝ))),
-      (memLp_of_isInHalfPlaneHardy hF).toLp F = paleyWienerSub (hσ.toLp σ) ∧
-      (∀ z ∈ openRightHalfPlane, F z = halfPlaneLaplace σ z) := by
-  obtain ⟨σ, hσ, hrep, _, hbdry, _⟩ := paleyWiener_converse hF
-  have hF_mem := memLp_of_isInHalfPlaneHardy hF
-  have hF_lap := memLp_of_isInHalfPlaneHardy (isInHalfPlaneHardy_halfPlaneLaplaceExt hσ)
-  have hzero : ‖hF_mem.toLp F - hF_lap.toLp (halfPlaneLaplaceExt σ)‖ ^ 2 = 0 := by
-    rw [← integral_norm_sq_Lp]
-    have hae : (fun s : ℂ ↦ ‖(hF_mem.toLp F - hF_lap.toLp (halfPlaneLaplaceExt σ)) s‖ ^ 2) =ᵐ[
-          imagAxisMeasure] fun s : ℂ ↦ ‖F s - halfPlaneLaplaceExt σ s‖ ^ 2 := by
-      filter_upwards [Lp.coeFn_sub (hF_mem.toLp F) (hF_lap.toLp (halfPlaneLaplaceExt σ)),
-        hF_mem.coeFn_toLp, hF_lap.coeFn_toLp] with s h1 h2 h3; rw [h1, Pi.sub_apply, h2, h3]
-    rw [integral_congr_ae hae, integral_imagAxisMeasure_eq, smul_eq_mul,
-      integral_eq_zero_of_ae (hbdry.mono fun y hy ↦ by simp [hy]), mul_zero]
-  have hpair : ∀ {a b : ℝ → ℂ} (ha : MemLp a 2 (volume.restrict (Ioi (0 : ℝ))))
-      (hb : MemLp b 2 (volume.restrict (Ioi (0 : ℝ))))
-      (hFa : MemLp (halfPlaneLaplaceExt a) 2 imagAxisMeasure)
-      (hFb : MemLp (halfPlaneLaplaceExt b) 2 imagAxisMeasure),
-      ⟪hFa.toLp (halfPlaneLaplaceExt a), hFb.toLp (halfPlaneLaplaceExt b)⟫_ℂ =
-        ∫ t in Ioi (0 : ℝ), b t * star (a t) := fun ha hb hFa hFb ↦ by
-    rw [inner_toLp_eq_integral hFa hFb, integral_imagAxisMeasure_eq, Complex.real_smul,
-      integral_congr_ae (ae_of_all _ fun ω ↦ mul_comm _ _)]
-    exact integral_halfPlaneLaplaceExt_mul_star_boundary hb ha
-  have hlap_eq : hF_lap.toLp (halfPlaneLaplaceExt σ) = paleyWienerSub (hσ.toLp σ) := by
-    set F₂ := memLp_of_isInHalfPlaneHardy (isInHalfPlaneHardy_halfPlaneLaplaceExt
-      (Lp.memLp (hσ.toLp σ)))
-    change hF_lap.toLp (halfPlaneLaplaceExt σ) = F₂.toLp (halfPlaneLaplaceExt (hσ.toLp σ : ℝ → ℂ))
-    have hae := hσ.coeFn_toLp
-    have hc : ∀ {u v : ℝ → ℂ}, u =ᵐ[volume.restrict (Ioi (0 : ℝ))] σ →
-        v =ᵐ[volume.restrict (Ioi (0 : ℝ))] σ →
-        ∫ t in Ioi (0 : ℝ), u t * star (v t) = ∫ t in Ioi (0 : ℝ), σ t * star (σ t) :=
-      fun hu hv ↦ integral_congr_ae ((hu.and hv).mono fun t ⟨h1, h2⟩ ↦ by dsimp only; rw [h1, h2])
-    apply sub_eq_zero.mp; rw [← norm_eq_zero, ← sq_eq_zero_iff]; apply Complex.ofReal_injective
-    rw [ofReal_norm_sq_eq_inner, Complex.ofReal_zero, inner_sub_left, inner_sub_right,
-      inner_sub_right, hpair hσ hσ hF_lap hF_lap, hpair hσ (Lp.memLp _) hF_lap F₂,
-      hpair (Lp.memLp _) hσ F₂ hF_lap, hpair (Lp.memLp _) (Lp.memLp _) F₂ F₂,
-      hc hae .rfl, hc .rfl hae, hc hae hae]; ring
-  exact ⟨σ, hσ, (sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hzero))).trans hlap_eq, hrep⟩
 /-- Embeds any `F : ℂ → ℂ` satisfying `IsInHalfPlaneHardy F` into `HalfPlaneHardySpace`. -/
 def ofIsInHalfPlaneHardy {F : ℂ → ℂ} (hF : IsInHalfPlaneHardy F) : HalfPlaneHardySpace :=
   let hmem := toLp_eq_paleyWienerSub_of_isInHalfPlaneHardy hF
@@ -401,591 +428,125 @@ def reproducingKernel (u : openRightHalfPlane) : HalfPlaneHardySpace :=
   rw [integral_congr_ae hae, integral_inv_star_sub_smul_imagAxisMeasure
       (isInHalfPlaneHardy_halfPlaneLaplaceExt (Lp.memLp _))
       (neg_star_mem_openRightHalfPlane_iff.mp (by simp)),
-    star_neg, neg_neg, star_star, halfPlaneLaplaceExt_of_mem_openRightHalfPlane _ u.2,
-    halfPlaneFunction_of_mem f u.2]
+    star_neg, neg_neg, star_star, halfPlaneLaplaceExt_of_mem_openRightHalfPlane _ u.property,
+    halfPlaneFunction_of_mem f u.property]
 /-- Squared norm `‖reproducingKernel u‖ ^ 2 = (2 * u.re)⁻¹` of `reproducingKernel u`. -/
 theorem norm_reproducingKernel_sq (u : openRightHalfPlane) :
     ‖reproducingKernel u‖ ^ 2 = (2 * (u : ℂ).re)⁻¹ := by
   have hre : ((u : ℂ) + star (u : ℂ)) = ((2 * (u : ℂ).re : ℝ) : ℂ) := by
     apply Complex.ext <;> simp [two_mul]
   apply Complex.ofReal_injective; rw [ofReal_norm_sq_eq_inner, inner_reproducingKernel,
-    halfPlaneFunction_reproducingKernel u u.2, hre, ← Complex.ofReal_inv]
+    halfPlaneFunction_reproducingKernel u u.property, hre, ← Complex.ofReal_inv]
 /-- Norm `‖reproducingKernel u‖ = (√(2 * u.re))⁻¹` of `reproducingKernel u`. -/
 theorem norm_reproducingKernel (u : openRightHalfPlane) :
     ‖reproducingKernel u‖ = (Real.sqrt (2 * (u : ℂ).re))⁻¹ := by
   rw [← Real.sqrt_inv, ← norm_reproducingKernel_sq u, Real.sqrt_sq (norm_nonneg _)]
 @[simp] theorem reproducingKernel_ne_zero (u : openRightHalfPlane) : reproducingKernel u ≠ 0 := by
   rw [← norm_pos_iff, norm_reproducingKernel u]
-  exact inv_pos.mpr (Real.sqrt_pos.mpr (by linarith [mem_openRightHalfPlane_iff.mp u.2]))
+  exact inv_pos.mpr (Real.sqrt_pos.mpr (by linarith [mem_openRightHalfPlane_iff.mp u.property]))
 /-- Uniqueness characterization of `reproducingKernel u` by its reproducing property. -/
 theorem eq_reproducingKernel_iff (u : openRightHalfPlane) (k : HalfPlaneHardySpace) :
     k = reproducingKernel u ↔ ∀ f : HalfPlaneHardySpace, ⟪k, f⟫_ℂ = f.halfPlaneFunction u :=
   ⟨fun h f ↦ h ▸ inner_reproducingKernel u f,
     fun h ↦ ext_inner_right ℂ fun f ↦ (h f).trans (inner_reproducingKernel u f).symm⟩
+/-- Continuous linear evaluation functional `f ↦ f.halfPlaneFunction w` on `HalfPlaneHardySpace`
+(totalized to `0` when `w ∉ openRightHalfPlane`). -/
+def evalCLM (w : ℂ) : HalfPlaneHardySpace →L[ℂ] ℂ :=
+  let _ := Classical.propDecidable
+  if hw : w ∈ openRightHalfPlane then innerSL ℂ (reproducingKernel ⟨w, hw⟩) else 0
+theorem evalCLM_def (w : ℂ) :
+    evalCLM w = let _ := Classical.propDecidable
+      if hw : w ∈ openRightHalfPlane then innerSL ℂ (reproducingKernel ⟨w, hw⟩) else 0 := by
+  rfl
+@[simp] theorem evalCLM_apply {w : ℂ} (hw : w ∈ openRightHalfPlane) (f : HalfPlaneHardySpace) :
+    evalCLM w f = f.halfPlaneFunction w := by
+  classical simp only [evalCLM, hw, ↓reduceDIte]; exact inner_reproducingKernel ⟨w, hw⟩ f
+@[simp] theorem evalCLM_of_notMem {w : ℂ} (hw : w ∉ openRightHalfPlane) : evalCLM w = 0 := by
+  classical simp only [evalCLM, hw, ↓reduceDIte]
+/-- Operator norm `‖evalCLM w‖ = (√(2 * w.re))⁻¹` for `w ∈ openRightHalfPlane`. -/
+theorem norm_evalCLM {w : ℂ} (hw : w ∈ openRightHalfPlane) :
+    ‖evalCLM w‖ = (Real.sqrt (2 * w.re))⁻¹ := by
+  classical
+  have h : evalCLM w =
+      InnerProductSpace.toDual ℂ HalfPlaneHardySpace (reproducingKernel ⟨w, hw⟩) := by
+    simp only [evalCLM, hw, ↓reduceDIte]; rfl
+  rw [h, (InnerProductSpace.toDual ℂ HalfPlaneHardySpace).norm_map, norm_reproducingKernel]
 end HalfPlaneHardySpace
 
-/-! ### Vertical-`L²`-Supremum Characterization `ofHolomorphicBound` -/
+/-! ### Vertical-`L²` Bound, Bounded Multipliers, and Canonical Measurable Extension -/
 
 section HolomorphicBound
-
-private lemma exists_norm_le_shift_of_holomorphic_bound {F : ℂ → ℂ}
-    (hdiff : DifferentiableOn ℂ F openRightHalfPlane) {M : ℝ}
-    (hM : ∀ x : ℝ, 0 < x → Integrable (fun y : ℝ ↦ ‖F ((x : ℂ) + I * (y : ℂ))‖ ^ 2) volume ∧
-      ∫ y : ℝ, ‖F ((x : ℂ) + I * (y : ℂ))‖ ^ 2 ≤ M)
-    {ε : ℝ} (hε : 0 < ε) : ∃ B : ℝ, 0 ≤ B ∧ ∀ s : ℂ, ε ≤ s.re → ‖F s‖ ≤ B := by
-  let f₀ : ℝ → ℂ := fun t ↦ F (((ε / 2 : ℝ) : ℂ) + (t : ℂ) * I)
-  have hmem : ∀ (η t : ℝ), 0 ≤ η → ((ε / 2 + η : ℝ) : ℂ) + (t : ℂ) * I ∈ openRightHalfPlane :=
-    fun η t hη ↦ by rw [mem_openRightHalfPlane_iff]; simp; linarith
-  have hcont_f₀ : Continuous f₀ :=
-    hdiff.continuousOn.comp_continuous (by fun_prop) fun t ↦ by simpa using hmem 0 t le_rfl
-  have hRHPH : IsRightHalfPlaneHardy F f₀ (ε / 2) := by
-    rw [isRightHalfPlaneHardy_iff]
-    refine ⟨(hdiff.analyticOnNhd isOpen_openRightHalfPlane).mono fun s hs ↦ by
-        simp only [mem_ofPred_eq] at hs; rw [mem_openRightHalfPlane_iff]; linarith,
-      hcont_f₀.aestronglyMeasurable, fun a b hab ↦ ?_, max M 0, le_max_right _ _,
-      fun a ↦ ⟨(hcont_f₀.norm.pow 2).continuousOn.integrableOn_Icc, ?_⟩, fun η hη a ↦ ?_⟩
-    · obtain ⟨K, hK⟩ := (isCompact_Icc.prod isCompact_Icc).exists_bound_of_continuousOn
-        (hdiff.continuousOn.comp (by fun_prop) fun p (hp : p ∈ Icc 0 1 ×ˢ Icc a b) ↦
-          hmem p.1 p.2 hp.1.1)
-      have ht := tendsto_integral_filter_of_dominated_convergence (μ := volume.restrict (Ioc a b))
-        (F := fun η t ↦ ‖F (((ε / 2 + η : ℝ) : ℂ) + (t : ℂ) * I) - f₀ t‖ ^ 2)
-        (f := fun _ : ℝ ↦ (0 : ℝ)) (l := 𝓝[>] (0 : ℝ)) (bound := fun _ ↦ (2 * K) ^ 2)
-        (eventually_of_mem (Ioo_mem_nhdsGT zero_lt_one) fun η hη ↦
-          (((hdiff.continuousOn.comp_continuous (by fun_prop) fun t ↦
-            hmem η t hη.1.le).sub hcont_f₀).norm.pow 2).aestronglyMeasurable.restrict)
-        (eventually_of_mem (Ioo_mem_nhdsGT zero_lt_one) fun η hη ↦
-          ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦ by
-            have h1 := hK (η, t) ⟨⟨hη.1.le, hη.2.le⟩, Ioc_subset_Icc_self ht⟩
-            have h2 := hK (0, t) ⟨⟨le_rfl, zero_le_one⟩, Ioc_subset_Icc_self ht⟩
-            dsimp only [Function.comp_apply] at h1 h2; rw [Real.norm_of_nonneg (sq_nonneg _)]
-            have hsub : ‖F (((ε / 2 + η : ℝ) : ℂ) + (t : ℂ) * I) - f₀ t‖ ≤ 2 * K := by
-              simpa only [f₀, add_zero, two_mul] using (norm_sub_le _ _).trans (add_le_add h1 h2)
-            exact pow_le_pow_left₀ (norm_nonneg _) hsub 2)
-        (integrableOn_const (by simp)) (ae_restrict_of_forall_mem measurableSet_Ioc fun t _ ↦ by
-          have hc1 : ContinuousOn (fun η : ℝ ↦
-              ‖F (((ε / 2 + η : ℝ) : ℂ) + (t : ℂ) * I) - f₀ t‖ ^ 2) (Ici 0) :=
-            ((hdiff.continuousOn.comp (by fun_prop) fun η hη ↦ hmem η t hη).sub
-              continuousOn_const).norm.pow 2
-          simpa [f₀] using (hc1 0 (mem_Ici.mpr le_rfl)).tendsto.mono_left
-            (nhdsWithin_mono 0 Ioi_subset_Ici_self))
-      simp_rw [intervalIntegral.integral_of_le hab]; simpa using ht
-    · rw [intervalIntegral.integral_of_le (by linarith), show (fun t : ℝ ↦ ‖f₀ t‖ ^ 2) =
-          fun t : ℝ ↦ ‖F (((ε / 2 : ℝ) : ℂ) + I * (t : ℂ))‖ ^ 2 from
-        funext fun t ↦ by simp [f₀, mul_comm (t : ℂ) I]]
-      exact (setIntegral_le_integral (hM (ε / 2) (half_pos hε)).1
-        (ae_of_all _ fun _ ↦ sq_nonneg _)).trans
-        ((hM (ε / 2) (half_pos hε)).2.trans (le_max_left _ _))
-    · rw [intervalIntegral.integral_of_le (by linarith),
-        show (fun t : ℝ ↦ ‖F (((ε / 2 + η : ℝ) : ℂ) + (t : ℂ) * I)‖ ^ 2) =
-          fun t : ℝ ↦ ‖F (((ε / 2 + η : ℝ) : ℂ) + I * (t : ℂ))‖ ^ 2 from
-        funext fun t ↦ by simp [mul_comm (t : ℂ) I]]
-      exact (setIntegral_le_integral (hM (ε / 2 + η) (by linarith)).1
-        (ae_of_all _ fun _ ↦ sq_nonneg _)).trans
-        ((hM (ε / 2 + η) (by linarith)).2.trans (le_max_left _ _))
-  obtain ⟨B, hB0, hB⟩ := hRHPH.exists_norm_le_on_re_ge (half_pos hε)
-  exact ⟨B, hB0, fun s hs ↦ hB s (by linarith)⟩
-
-private lemma cauchy_vertical_zero_of_bounded {H : ℂ → ℂ}
-    (hH_diff : ∀ z ∈ closedRightHalfPlane, DifferentiableAt ℂ H z)
-    {B : ℝ} (hH_bdd : ∀ s ∈ closedRightHalfPlane, ‖H s‖ ≤ B)
-    {M : ℝ} (hH_l2 : ∀ x : ℝ, 0 ≤ x →
-      Integrable (fun y : ℝ ↦ ‖H ((x : ℂ) + I * (y : ℂ))‖ ^ 2) volume ∧
-      ∫ y : ℝ, ‖H ((x : ℂ) + I * (y : ℂ))‖ ^ 2 ≤ M)
-    {s₀ : ℂ} (hs₀ : s₀ ∈ openRightHalfPlane) :
-    ∫ y : ℝ, (I * (y : ℂ) - s₀)⁻¹ * H (I * (y : ℂ)) = -(2 * Real.pi : ℂ) * H s₀ := by
-  have hs0 : 0 < s₀.re := mem_openRightHalfPlane_iff.mp hs₀
-  have hB0 : 0 ≤ B := (norm_nonneg (H 0)).trans (hH_bdd 0 (by simp))
-  have hcont_v : ∀ x : ℝ, 0 ≤ x → Continuous (fun y : ℝ ↦ H ((x : ℂ) + I * (y : ℂ))) :=
-    fun x hx ↦ continuous_iff_continuousAt.mpr fun y ↦ (hH_diff _ (by simp [hx])).continuousAt.comp
-      (continuous_const.add (continuous_const.mul continuous_ofReal)).continuousAt
-  have hint_v : ∀ {x : ℝ}, 0 ≤ x → x ≠ s₀.re →
-      Integrable (fun y : ℝ ↦ (↑x + I * (y : ℂ) - s₀)⁻¹ * H (↑x + I * (y : ℂ))) volume :=
-    fun {x} hx hxne ↦ let ⟨hcK, hiK, _⟩ := inv_sq_vertical_l2 hxne
-      integrable_mul_of_sq_integrable_c hcK.aestronglyMeasurable
-        (hcont_v x hx).aestronglyMeasurable hiK (hH_l2 x hx).1
-  have hstrip : ∀ R : ℝ, s₀.re < R →
-      I * (∫ y : ℝ, (↑R + I * (y : ℂ) - s₀)⁻¹ * H (↑R + I * (y : ℂ))) -
-        I * (∫ y : ℝ, (I * (y : ℂ) - s₀)⁻¹ * H (I * (y : ℂ))) =
-        (2 * (Real.pi : ℂ) * I) * H s₀ := fun R hR ↦ by
-    have hR0 : 0 ≤ R := (hs0.trans hR).le
-    have hhoriz : ∀ σ : ℝ, |s₀.im| < |σ| →
-        ‖∫ x : ℝ in (0 : ℝ)..R, (↑x + ↑σ * I - s₀)⁻¹ * H (↑x + ↑σ * I)‖ ≤
-          R * ((|σ| - |s₀.im|)⁻¹ * B) := fun σ hσ ↦ by
-      have hden : 0 < |σ| - |s₀.im| := sub_pos.mpr hσ
-      have hσ_ne : σ ≠ s₀.im := fun h ↦ by subst h; exact hσ.ne rfl
-      have hcont_h : ContinuousOn (fun x : ℝ ↦ (↑x + ↑σ * I - s₀)⁻¹ * H (↑x + ↑σ * I))
-          (Icc 0 R) :=
-        (((continuous_ofReal.add continuous_const).sub continuous_const).inv₀ fun _ h0 ↦ hσ_ne
-          (by simpa [sub_eq_zero] using congrArg Complex.im h0)).continuousOn.mul fun x hx ↦
-          ((hH_diff _ (by simp [hx.1])).continuousAt.comp
-            (continuous_ofReal.add continuous_const).continuousAt).continuousWithinAt
-      calc ‖∫ x : ℝ in (0 : ℝ)..R, (↑x + ↑σ * I - s₀)⁻¹ * H (↑x + ↑σ * I)‖
-          ≤ ∫ x : ℝ in (0 : ℝ)..R, ‖(↑x + ↑σ * I - s₀)⁻¹ * H (↑x + ↑σ * I)‖ :=
-            intervalIntegral.norm_integral_le_integral_norm hR0
-        _ ≤ ∫ _ in (0 : ℝ)..R, (|σ| - |s₀.im|)⁻¹ * B :=
-            intervalIntegral.integral_mono_on hR0
-              (uIcc_of_le hR0 ▸ hcont_h.norm).intervalIntegrable intervalIntegrable_const
-              fun x hx ↦ by
-                have him : |σ| - |s₀.im| ≤ |(↑x + ↑σ * I - s₀).im| := by
-                  simpa using abs_sub_abs_le_abs_sub σ s₀.im
-                have hinv : ‖(↑x + ↑σ * I - s₀)⁻¹‖ ≤ (|σ| - |s₀.im|)⁻¹ := by
-                  rw [norm_inv]; exact inv_anti₀ hden (him.trans (Complex.abs_im_le_norm _))
-                rw [norm_mul]
-                exact mul_le_mul hinv (hH_bdd _ (by simp [hx.1])) (norm_nonneg _) (by positivity)
-        _ = R * ((|σ| - |s₀.im|)⁻¹ * B) := by simp [intervalIntegral.integral_const]; ring
-    have hlim_h : Tendsto (fun S : ℝ ↦ R * ((|S| - |s₀.im|)⁻¹ * B)) atTop (𝓝 0) := by
-      simpa using ((tendsto_inv_atTop_zero.comp ((tendsto_abs_atTop_atTop.atTop_add
-        (tendsto_const_nhds (x := -|s₀.im|))).congr
-          fun S ↦ (sub_eq_add_neg |S| |s₀.im|).symm)).mul_const B).const_mul R
-    have hR_lim : Tendsto (fun S : ℝ ↦ I • ∫ y : ℝ in -S..S, (↑R + ↑y * I - s₀)⁻¹ * H (↑R + ↑y * I))
-        atTop (𝓝 (I • ∫ y : ℝ, (↑R + I * (y : ℂ) - s₀)⁻¹ * H (↑R + I * (y : ℂ)))) := by
-      have hi : Integrable (fun y : ℝ ↦ (↑R + ↑y * I - s₀)⁻¹ * H (↑R + ↑y * I)) volume := by
-        simpa only [mul_comm _ I] using hint_v hR0 hR.ne'
-      simpa only [mul_comm _ I, id_eq] using
-        (intervalIntegral_tendsto_integral hi tendsto_neg_atTop_atBot tendsto_id).const_smul I
-    have h0_lim : Tendsto (fun S : ℝ ↦ I • ∫ y : ℝ in -S..S,
-          (↑(0 : ℝ) + ↑y * I - s₀)⁻¹ * H (↑(0 : ℝ) + ↑y * I))
-        atTop (𝓝 (I • ∫ y : ℝ, (I * (y : ℂ) - s₀)⁻¹ * H (I * (y : ℂ)))) := by
-      have hi : Integrable (fun y : ℝ ↦ (↑(0 : ℝ) + ↑y * I - s₀)⁻¹ * H (↑(0 : ℝ) + ↑y * I))
-          volume := by
-        simpa only [ofReal_zero, zero_add, mul_comm _ I] using hint_v le_rfl hs0.ne
-      simpa only [ofReal_zero, zero_add, mul_comm _ I, id_eq] using
-        (intervalIntegral_tendsto_integral hi tendsto_neg_atTop_atBot tendsto_id).const_smul I
-    have htot := (((squeeze_zero_norm' (eventually_gt_atTop |s₀.im| |>.mono fun S hS ↦
-          hhoriz (-S) (by simpa [abs_neg, abs_of_pos ((abs_nonneg _).trans_lt hS)] using hS))
-          (by simpa [abs_neg] using hlim_h)).sub
-        (squeeze_zero_norm' (eventually_gt_atTop |s₀.im| |>.mono fun S hS ↦
-          hhoriz S (by simpa [abs_of_pos ((abs_nonneg _).trans_lt hS)] using hS)) hlim_h)).add
-      hR_lim).sub h0_lim
-    have hrect : ∀ᶠ S : ℝ in atTop,
-        ((∫ x : ℝ in (0 : ℝ)..R, (↑x + ↑(-S) * I - s₀)⁻¹ * H (↑x + ↑(-S) * I)) -
-          (∫ x : ℝ in (0 : ℝ)..R, (↑x + ↑S * I - s₀)⁻¹ * H (↑x + ↑S * I)) +
-          I • (∫ y : ℝ in -S..S, (↑R + ↑y * I - s₀)⁻¹ * H (↑R + ↑y * I)) -
-          I • (∫ y : ℝ in -S..S, (↑(0 : ℝ) + ↑y * I - s₀)⁻¹ * H (↑(0 : ℝ) + ↑y * I))) =
-        (2 * (Real.pi : ℂ) * I) • H s₀ :=
-      eventually_gt_atTop |s₀.im| |>.mono fun S hS ↦ integral_boundary_rect_sub_inv_smul hs0 hR
-        (by linarith [neg_abs_le s₀.im]) (by linarith [le_abs_self s₀.im])
-        fun z hz ↦ hH_diff z (by simp [hz.1.1])
-    simpa only [sub_zero, zero_add, smul_eq_mul] using
-      tendsto_nhds_unique (htot.congr' hrect) tendsto_const_nhds
-  have hR_zero : Tendsto (fun R : ℝ ↦
-      I * ∫ y : ℝ, (↑R + I * (y : ℂ) - s₀)⁻¹ * H (↑R + I * (y : ℂ))) atTop (𝓝 0) := by
-    refine squeeze_zero_norm'
-      (a := fun R ↦ Real.sqrt (Real.pi / (R - s₀.re)) * Real.sqrt (max M 0)) ?_ ?_
-    · filter_upwards [eventually_gt_atTop s₀.re] with R hR
-      obtain ⟨hcK, hiK, hvK⟩ := inv_sq_vertical_l2 hR.ne'; rw [norm_mul, norm_I, one_mul]
-      refine (norm_integral_mul_le_sqrt_c hcK.aestronglyMeasurable
-        (hcont_v R (hs0.trans hR).le).aestronglyMeasurable hiK
-        (hH_l2 R (hs0.trans hR).le).1).trans ?_
-      rw [hvK, abs_of_pos (sub_pos.mpr hR)]
-      exact mul_le_mul_of_nonneg_left
-        (Real.sqrt_le_sqrt ((hH_l2 R (hs0.trans hR).le).2.trans (le_max_left _ _)))
-        (Real.sqrt_nonneg _)
-    · simpa using ((tendsto_const_nhds.div_atTop
-        ((tendsto_id.atTop_add (tendsto_const_nhds (x := -s₀.re))).congr
-          fun R ↦ (sub_eq_add_neg R s₀.re).symm)).sqrt).mul_const (Real.sqrt (max M 0))
-  have hlt := (eventually_gt_atTop s₀.re).mono fun R hR ↦ eq_add_of_sub_eq' (hstrip R hR)
-  have hI : I * ∫ y : ℝ, (I * (y : ℂ) - s₀)⁻¹ * H (I * (y : ℂ)) =
-      -((2 * (Real.pi : ℂ) * I) * H s₀) :=
-    eq_neg_of_add_eq_zero_left (tendsto_nhds_unique tendsto_const_nhds (hR_zero.congr' hlt))
-  have hmul := congrArg (fun z : ℂ ↦ (-I) * z) hI
-  rw [← mul_assoc, neg_mul, I_mul_I, neg_neg, one_mul, mul_neg, ← mul_assoc, neg_mul,
-    show I * (2 * (Real.pi : ℂ) * I) = -(2 * (Real.pi : ℂ)) by ring_nf; simp [I_sq],
-    neg_neg] at hmul
-  ring_nf at hmul ⊢; exact hmul
-
-private lemma fourier_exp_Ioi (z : ℂ) (hz : 0 < z.re) (ξ : ℝ) :
-    𝓕 (Set.indicator (Ioi (0 : ℝ)) (fun t : ℝ ↦ exp (-z * (t : ℂ)))) ξ =
-      (z + 2 * (Real.pi : ℂ) * I * (ξ : ℂ))⁻¹ := by
-  rw [Real.fourier_real_eq_integral_exp_smul,
-    show (∫ t : ℝ, exp (↑(-2 * Real.pi * t * ξ) * I) •
-        Set.indicator (Ioi (0 : ℝ)) (fun t : ℝ ↦ exp (-z * (t : ℂ))) t) =
-      ∫ t in Ioi (0 : ℝ), exp (-(z + 2 * (Real.pi : ℂ) * I * (ξ : ℂ)) * (t : ℂ)) by
-    rw [← integral_indicator measurableSet_Ioi]; refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
-    dsimp only; by_cases ht : t ∈ Ioi (0 : ℝ)
-    · rw [indicator_of_mem ht, indicator_of_mem ht, smul_eq_mul, ← Complex.exp_add]
-      congr 1; push_cast; ring
-    · simp [ht],
-    integral_exp_mul_complex_Ioi (a := -(z + 2 * (Real.pi : ℂ) * I * (ξ : ℂ))) (by simp [hz]) 0]
-  simp only [ofReal_zero, mul_zero, Complex.exp_zero, neg_div, div_neg, neg_neg, one_div]
-
-private lemma fourier_exp_Iio {w : ℝ} (hw : 0 < w) (ξ : ℝ) :
-    𝓕 (Set.indicator (Iio (0 : ℝ)) (fun t : ℝ ↦ exp ((w : ℂ) * (t : ℂ)))) ξ =
-      ((w : ℂ) - 2 * (Real.pi : ℂ) * I * (ξ : ℂ))⁻¹ := by
-  rw [Real.fourier_real_eq_integral_exp_smul,
-    show (∫ t : ℝ, exp (↑(-2 * Real.pi * t * ξ) * I) •
-        Set.indicator (Iio (0 : ℝ)) (fun t : ℝ ↦ exp ((w : ℂ) * (t : ℂ))) t) =
-      ∫ t in Iio (0 : ℝ), exp (((w : ℂ) - 2 * (Real.pi : ℂ) * I * (ξ : ℂ)) * (t : ℂ)) by
-    rw [← integral_indicator measurableSet_Iio]; refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
-    dsimp only; by_cases ht : t ∈ Iio (0 : ℝ)
-    · rw [indicator_of_mem ht, indicator_of_mem ht, smul_eq_mul, ← Complex.exp_add]
-      congr 1; push_cast; ring
-    · simp [ht], ← integral_Iic_eq_integral_Iio,
-    integral_exp_mul_complex_Iic (a := (w : ℂ) - 2 * (Real.pi : ℂ) * I * (ξ : ℂ))
-      (by simp [hw]) 0]
-  simp [one_div]
-
-private lemma memLp_indicator_exp_Ioi (z : ℂ) (hz : 0 < z.re) :
-    MemLp (Set.indicator (Ioi (0 : ℝ)) (fun t : ℝ ↦ exp (-z * (t : ℂ)))) 2 volume := by
-  rw [memLp_indicator_iff_restrict measurableSet_Ioi.nullMeasurableSet,
-    memLp_two_iff_integrable_sq_norm (Continuous.aestronglyMeasurable (by fun_prop)),
-    show (fun t : ℝ ↦ ‖exp (-z * (t : ℂ))‖ ^ 2) = fun t : ℝ ↦ Real.exp ((-2 * z.re) * t) by
-      ext t; rw [norm_exp, ← Real.exp_nat_mul]; simp; ring_nf]
-  exact integrableOn_exp_mul_Ioi (by linarith) 0
-
-private lemma memLp_indicator_exp_Iio {w : ℝ} (hw : 0 < w) :
-    MemLp (Set.indicator (Iio (0 : ℝ)) (fun t : ℝ ↦ exp ((w : ℂ) * (t : ℂ)))) 2 volume := by
-  rw [memLp_indicator_iff_restrict measurableSet_Iio.nullMeasurableSet,
-    memLp_two_iff_integrable_sq_norm (Continuous.aestronglyMeasurable (by fun_prop)),
-    show (fun t : ℝ ↦ ‖exp ((w : ℂ) * (t : ℂ))‖ ^ 2) = fun t : ℝ ↦ Real.exp ((2 * w) * t) by
-      ext t; rw [norm_exp, ← Real.exp_nat_mul]; simp; ring_nf]
-  change IntegrableOn (fun t : ℝ ↦ Real.exp ((2 * w) * t)) (Iio (0 : ℝ))
-  rw [← integrableOn_Iic_iff_integrableOn_Iio]; exact integrableOn_exp_mul_Iic (by linarith) 0
-
-private lemma exists_laplace_of_holomorphic_bounded {G : ℂ → ℂ}
-    (hG_diff : ∀ z ∈ closedRightHalfPlane, DifferentiableAt ℂ G z)
-    {B : ℝ} (hG_bdd : ∀ s ∈ closedRightHalfPlane, ‖G s‖ ≤ B)
-    {M : ℝ} (hG_l2 : ∀ x : ℝ, 0 ≤ x →
-      Integrable (fun y : ℝ ↦ ‖G ((x : ℂ) + I * (y : ℂ))‖ ^ 2) volume ∧
-      ∫ y : ℝ, ‖G ((x : ℂ) + I * (y : ℂ))‖ ^ 2 ≤ M) :
-    ∃ σ : ℝ → ℂ, MemLp σ 2 (volume.restrict (Ioi (0 : ℝ))) ∧
-      (∀ z ∈ openRightHalfPlane, G z = halfPlaneLaplace σ z) ∧
-      ∫ t in Ioi (0 : ℝ), ‖σ t‖ ^ 2 = (2 * Real.pi)⁻¹ * ∫ y : ℝ, ‖G (I * (y : ℂ))‖ ^ 2 := by
-  have hc₀ : ∀ z ∈ openRightHalfPlane,
-      (2 * (Real.pi : ℂ))⁻¹ * ∫ y : ℝ, (z - I * (y : ℂ))⁻¹ * G (I * (y : ℂ)) = G z :=
-    fun z hz ↦ by
-      have hc := cauchy_vertical_zero_of_bounded hG_diff hG_bdd hG_l2 hz
-      rw [show (fun y : ℝ ↦ (z - I * (y : ℂ))⁻¹ * G (I * (y : ℂ))) =
-          fun y : ℝ ↦ -((I * (y : ℂ) - z)⁻¹ * G (I * (y : ℂ))) by
-        ext y; rw [← neg_sub (I * (y : ℂ)) z, inv_neg, neg_mul], integral_neg, hc]
-      have hpi : (2 * (Real.pi : ℂ)) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
-      field_simp [hpi]
-  have hG0_int : Integrable (fun y : ℝ ↦ ‖G (I * (y : ℂ))‖ ^ 2) volume := by
-    simpa [ofReal_zero, zero_add] using (hG_l2 0 le_rfl).1
-  have hG0_cont : Continuous (fun y : ℝ ↦ G (I * (y : ℂ))) :=
-    continuous_iff_continuousAt.mpr fun y ↦
-      (hG_diff _ (by simp)).continuousAt.comp (continuous_const.mul continuous_ofReal).continuousAt
-  have hw0 : ∀ w : ℝ, 0 < w →
-      ∫ y : ℝ, ((w : ℂ) + I * (y : ℂ))⁻¹ * G (I * (y : ℂ)) = 0 := fun w hw ↦ by
-    have hne : ∀ s ∈ closedRightHalfPlane, s + (w : ℂ) ≠ 0 := fun s hs h0 ↦ by
-      have hre := congrArg Complex.re h0; simp only [add_re, ofReal_re, zero_re] at hre
-      linarith [mem_closedRightHalfPlane_iff.mp hs]
-    have hinv : ∀ s ∈ closedRightHalfPlane, ‖(s + (w : ℂ))⁻¹‖ ≤ w⁻¹ := fun s hs ↦ by
-      rw [norm_inv]; exact inv_anti₀ hw ((show w ≤ (s + (w : ℂ)).re by
-        simp only [add_re, ofReal_re]; linarith [mem_closedRightHalfPlane_iff.mp hs]).trans
-        (Complex.re_le_norm _))
-    let Hw : ℂ → ℂ := fun s ↦ (s + (w : ℂ))⁻¹ * G s
-    have hHw_diff : ∀ s ∈ closedRightHalfPlane, DifferentiableAt ℂ Hw s := fun s hs ↦
-      ((differentiableAt_id.add_const (w : ℂ)).inv (hne s hs)).mul (hG_diff s hs)
-    have hHw_bdd : ∀ s ∈ closedRightHalfPlane, ‖Hw s‖ ≤ w⁻¹ * B := fun s hs ↦ by
-      rw [norm_mul]; exact mul_le_mul (hinv s hs) (hG_bdd s hs) (norm_nonneg _) (by positivity)
-    have hHw_l2 : ∀ x : ℝ, 0 ≤ x →
-        Integrable (fun y : ℝ ↦ ‖Hw ((x : ℂ) + I * (y : ℂ))‖ ^ 2) volume ∧
-        ∫ y : ℝ, ‖Hw ((x : ℂ) + I * (y : ℂ))‖ ^ 2 ≤ (w⁻¹) ^ 2 * M := fun x hx ↦ by
-      have hdom := (hG_l2 x hx).1.const_mul ((w⁻¹) ^ 2)
-      have hcont : Continuous (fun y : ℝ ↦ Hw ((x : ℂ) + I * (y : ℂ))) :=
-        continuous_iff_continuousAt.mpr fun y ↦ (hHw_diff _ (by simp [hx])).continuousAt.comp
-          (continuous_const.add (continuous_const.mul continuous_ofReal)).continuousAt
-      have hpt : ∀ y : ℝ, ‖Hw ((x : ℂ) + I * (y : ℂ))‖ ^ 2 ≤
-          (w⁻¹) ^ 2 * ‖G ((x : ℂ) + I * (y : ℂ))‖ ^ 2 := fun y ↦ by
-        rw [norm_mul, mul_pow]; exact mul_le_mul_of_nonneg_right
-          (pow_le_pow_left₀ (norm_nonneg _) (hinv _ (by simp [hx])) 2) (sq_nonneg _)
-      have hint := hdom.mono' (hcont.aestronglyMeasurable.norm.pow 2) (ae_of_all _ fun y ↦ by
-        change ‖‖Hw ((x : ℂ) + I * (y : ℂ))‖ ^ 2‖ ≤ _; rw [Real.norm_of_nonneg (sq_nonneg _)]
-        exact hpt y)
-      exact ⟨hint, (integral_mono hint hdom hpt).trans ((integral_const_mul _ _).le.trans
-        (mul_le_mul_of_nonneg_left (hG_l2 x hx).2 (sq_nonneg _)))⟩
-    have hcHw := cauchy_vertical_zero_of_bounded hHw_diff hHw_bdd hHw_l2
-      (s₀ := (w : ℂ)) (by simpa [mem_openRightHalfPlane_iff] using hw)
-    have hcG := cauchy_vertical_zero_of_bounded hG_diff hG_bdd hG_l2
-      (s₀ := (w : ℂ)) (by simpa [mem_openRightHalfPlane_iff] using hw)
-    obtain ⟨hcKm, hiKm, _⟩ := inv_sq_vertical_l2 (a := 0) (s₀ := (w : ℂ)) (by simp [hw.ne])
-    have hHw0_cont : Continuous (fun y : ℝ ↦ Hw (I * (y : ℂ))) :=
-      continuous_iff_continuousAt.mpr fun y ↦ (hHw_diff _ (by simp)).continuousAt.comp
-        (continuous_const.mul continuous_ofReal).continuousAt
-    have hHw0_int : Integrable (fun y : ℝ ↦ ‖Hw (I * (y : ℂ))‖ ^ 2) volume := by
-      simpa [ofReal_zero, zero_add] using (hHw_l2 0 le_rfl).1
-    have hint1 : Integrable (fun y : ℝ ↦ ((w : ℂ) - I * (y : ℂ))⁻¹ * G (I * (y : ℂ))) volume :=
-      (integrable_mul_of_sq_integrable_c hcKm.aestronglyMeasurable hG0_cont.aestronglyMeasurable
-        hiKm hG0_int).neg.congr
-        (ae_of_all _ fun y ↦ by rw [Pi.neg_apply, ← neg_mul, ← inv_neg, neg_sub]; simp)
-    have hint2 : Integrable (fun y : ℝ ↦ ((w : ℂ) - I * (y : ℂ))⁻¹ * Hw (I * (y : ℂ))) volume :=
-      (integrable_mul_of_sq_integrable_c hcKm.aestronglyMeasurable hHw0_cont.aestronglyMeasurable
-        hiKm hHw0_int).neg.congr
-        (ae_of_all _ fun y ↦ by rw [Pi.neg_apply, ← neg_mul, ← inv_neg, neg_sub]; simp)
-    have hw_ne : (w : ℂ) ≠ 0 := by exact_mod_cast hw.ne'
-    have hpf : ∀ y : ℝ, ((w : ℂ) - I * (y : ℂ))⁻¹ * Hw (I * (y : ℂ)) =
-        (2 * (w : ℂ))⁻¹ * (((w : ℂ) - I * (y : ℂ))⁻¹ * G (I * (y : ℂ))) +
-          (2 * (w : ℂ))⁻¹ * (((w : ℂ) + I * (y : ℂ))⁻¹ * G (I * (y : ℂ))) := fun y ↦ by
-      have hm : (w : ℂ) - I * (y : ℂ) ≠ 0 :=
-        fun h0 ↦ hw.ne' (by simpa [sub_eq_zero] using congrArg Complex.re h0)
-      have hp' : I * (y : ℂ) + (w : ℂ) ≠ 0 := hne (I * (y : ℂ)) (by simp)
-      have hp : (w : ℂ) + I * (y : ℂ) ≠ 0 := by rwa [add_comm]
-      dsimp only [Hw]; field_simp [hm, hp, hp', hw_ne]; ring
-    have hint_plus : Integrable (fun y : ℝ ↦ ((w : ℂ) + I * (y : ℂ))⁻¹ * G (I * (y : ℂ))) volume :=
-      ((hint2.sub (hint1.const_mul (2 * (w : ℂ))⁻¹)).const_mul (2 * (w : ℂ))).congr
-        (ae_of_all _ fun y ↦ by dsimp only [Pi.sub_apply]; rw [hpf y]; field_simp [hw_ne]; ring)
-    have h1 : ∫ y : ℝ, ((w : ℂ) - I * (y : ℂ))⁻¹ * G (I * (y : ℂ)) =
-        (2 * (Real.pi : ℂ)) * G (w : ℂ) := by
-      have := congrArg Neg.neg hcG
-      simpa only [← integral_neg, ← neg_mul, ← inv_neg, neg_sub, neg_neg] using this
-    have h2 : ∫ y : ℝ, ((w : ℂ) - I * (y : ℂ))⁻¹ * Hw (I * (y : ℂ)) =
-        (2 * (Real.pi : ℂ)) * Hw (w : ℂ) := by
-      have := congrArg Neg.neg hcHw
-      simpa only [← integral_neg, ← neg_mul, ← inv_neg, neg_sub, neg_neg] using this
-    simp_rw [hpf] at h2
-    rw [integral_add (hint1.const_mul _) (hint_plus.const_mul _), integral_const_mul,
-      integral_const_mul, h1, show Hw (w : ℂ) = (2 * (w : ℂ))⁻¹ * G (w : ℂ) by
-        dsimp [Hw]; rw [← two_mul]] at h2
-    have hlin : (2 * (w : ℂ))⁻¹ * ∫ y : ℝ, ((w : ℂ) + I * (y : ℂ))⁻¹ * G (I * (y : ℂ)) = 0 := by
-      linear_combination h2
-    exact (mul_eq_zero.mp hlin).resolve_left (inv_ne_zero (mul_ne_zero two_ne_zero hw_ne))
-  let g : ℝ → ℂ := fun ξ ↦ G (I * ((2 * Real.pi * ξ : ℝ) : ℂ))
-  have hg_cont : Continuous g :=
-    continuous_iff_continuousAt.mpr fun ξ ↦ (hG_diff _ (by simp)).continuousAt.comp
-      (continuous_const.mul
-        (continuous_ofReal.comp (continuous_const.mul continuous_id))).continuousAt
-  have hg_mem : MemLp g 2 volume :=
-    (memLp_two_iff_integrable_sq_norm hg_cont.aestronglyMeasurable).mpr
-      (by simpa [g, ofReal_zero, zero_add] using hG0_int.comp_mul_left' Real.two_pi_pos.ne')
-  let G_Lp : Lp ℂ 2 volume := hg_mem.toLp g; let FInv : Lp ℂ 2 volume := 𝓕⁻ G_Lp
-  have hFInv : 𝓕 FInv = G_Lp := FourierInvPair.fourier_fourierInv_eq G_Lp
-  have hlap0 : ∀ w : ℝ, 0 < w →
-      ∫ t in Ioi (0 : ℝ), (FInv (-t) : ℂ) * exp (-(w : ℂ) * (t : ℂ)) = 0 := fun w hw ↦ by
-    let ew : ℝ → ℂ := Set.indicator (Iio (0 : ℝ)) (fun t : ℝ ↦ exp ((w : ℂ) * (t : ℂ)))
-    have hew_int : Integrable ew volume := by
-      rw [integrable_indicator_iff measurableSet_Iio, ← integrableOn_Iic_iff_integrableOn_Iio]
-      exact integrableOn_exp_mul_complex_Iic (by simp [hw]) 0
-    have hew_mem : MemLp ew 2 volume := memLp_indicator_exp_Iio hw
-    have hinner : ⟪hew_mem.toLp ew, FInv⟫_ℂ = 0 := by
-      rw [← Lp.inner_fourier_eq, hFInv, inner_Lp_eq_integral]
-      have hae : (fun ξ : ℝ ↦ star ((𝓕 (hew_mem.toLp ew) : Lp ℂ 2 volume) ξ) * G_Lp ξ) =ᵐ[volume]
-          fun ξ : ℝ ↦ ((w : ℂ) + I * ((2 * Real.pi * ξ : ℝ) : ℂ))⁻¹ * g ξ := by
-        filter_upwards [hew_int.coeFn_fourier_toLp hew_mem, hg_mem.coeFn_toLp] with ξ h1 h2
-        rw [h1, h2, fourier_exp_Iio hw ξ]; simp only [Complex.star_def, map_inv₀, map_sub, map_mul,
-          map_ofNat, Complex.conj_ofReal, Complex.conj_I]; congr 2; push_cast; ring
-      rw [integral_congr_ae hae, show ∫ ξ : ℝ,
-            ((w : ℂ) + I * ((2 * Real.pi * ξ : ℝ) : ℂ))⁻¹ * g ξ =
-          (2 * Real.pi)⁻¹ • ∫ y : ℝ, ((w : ℂ) + I * (y : ℂ))⁻¹ * G (I * (y : ℂ)) by
-        simpa [g, abs_of_pos Real.two_pi_pos] using Measure.integral_comp_mul_left
-          (fun y : ℝ ↦ ((w : ℂ) + I * (y : ℂ))⁻¹ * G (I * (y : ℂ))) (2 * Real.pi),
-        hw0 w hw, smul_zero]
-    have hinner_val : ⟪hew_mem.toLp ew, FInv⟫_ℂ =
-        ∫ t in Iio (0 : ℝ), (FInv t : ℂ) * exp ((w : ℂ) * (t : ℂ)) := by
-      rw [inner_Lp_eq_integral (hew_mem.toLp ew) FInv]
-      refine (integral_congr_ae ?_).trans (integral_indicator measurableSet_Iio)
-      filter_upwards [hew_mem.coeFn_toLp] with t ht; rw [ht]
-      by_cases htm : t ∈ Iio (0 : ℝ) <;> simp [ew, htm, mul_comm, ← Complex.exp_conj]
-    have hcomp := integral_comp_neg_Ioi 0 (fun t : ℝ ↦ (FInv t : ℂ) * exp ((w : ℂ) * (t : ℂ)))
-    rw [neg_zero, integral_Iic_eq_integral_Iio] at hcomp; rw [hinner_val, ← hcomp] at hinner
-    simpa [mul_neg, neg_mul] using hinner
-  have hmp : ∀ {s t : Set ℝ}, MeasurableSet t → s = Neg.neg ⁻¹' t →
-      MeasurePreserving Neg.neg (volume.restrict s) (volume.restrict t) := fun ht hs ↦
-    ⟨measurable_neg, by rw [hs, ← Measure.restrict_map measurable_neg ht, Measure.map_neg_eq_self]⟩
-  have hFInv_vanish : (FInv : ℝ → ℂ) =ᵐ[volume.restrict (Iio (0 : ℝ))] (0 : ℝ → ℂ) :=
-    ((hmp measurableSet_Ioi (by ext t; simp)).quasiMeasurePreserving.ae_eq_comp
-      (ae_eq_zero_Ioi_of_forall_halfPlaneLaplace_eq_zero (((Lp.memLp FInv).restrict (Iio 0)
-        ).comp_measurePreserving (hmp measurableSet_Iio (by ext t; simp))) hlap0)).mono
-      fun t ht ↦ by simpa using ht
-  let σ : ℝ → ℂ := Set.indicator (Ioi (0 : ℝ)) (FInv : ℝ → ℂ)
-  have hσ_full : MemLp σ 2 volume :=
-    (memLp_indicator_iff_restrict measurableSet_Ioi.nullMeasurableSet).mpr
-      ((Lp.memLp FInv).restrict (Ioi 0))
-  have hFInv_eq_σ : (FInv : ℝ → ℂ) =ᵐ[volume] σ := by
-    have hnot : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ))ᶜ, (FInv : ℝ → ℂ) t = 0 := by
-      have hc : (Ioi (0 : ℝ))ᶜ = Iio (0 : ℝ) ∪ {(0 : ℝ)} := by ext t; simp
-      rw [hc, ae_restrict_union_iff]; refine ⟨hFInv_vanish, ?_⟩
-      rw [ae_iff, Measure.restrict_apply' (measurableSet_singleton (0 : ℝ))]
-      exact measure_mono_null Set.inter_subset_right
-        (measure_singleton (μ := (volume : Measure ℝ)) (0 : ℝ))
-    filter_upwards [(ae_restrict_iff' measurableSet_Ioi.compl).mp hnot] with t ht2
-    by_cases ht : t ∈ Ioi (0 : ℝ); · simp [σ, ht]
-    · simp [σ, ht, ht2 (by simpa using ht)]
-  have htoLp_eq : hσ_full.toLp σ = FInv := by ext1; exact hσ_full.coeFn_toLp.trans hFInv_eq_σ.symm
-  refine ⟨σ, hσ_full.restrict (Ioi 0), fun z hz ↦ ?_, ?_⟩
-  · let kz : ℝ → ℂ := Set.indicator (Ioi (0 : ℝ)) (fun t ↦ exp (-star z * (t : ℂ)))
-    have hkz_int : Integrable kz volume := (integrable_indicator_iff measurableSet_Ioi).mpr
-      (integrableOn_exp_mul_complex_Ioi (by simp [mem_openRightHalfPlane_iff.mp hz]) 0)
-    have hkz_mem : MemLp kz 2 volume :=
-      memLp_indicator_exp_Ioi (star z) (by simpa [mem_openRightHalfPlane_iff] using hz)
-    have h1 : halfPlaneLaplace σ z = ⟪hkz_mem.toLp kz, FInv⟫_ℂ := by
-      rw [← htoLp_eq, inner_toLp_eq_integral hkz_mem hσ_full, halfPlaneLaplace_def,
-        show (fun t : ℝ ↦ star (kz t) * σ t) =
-          Set.indicator (Ioi (0 : ℝ)) (fun t : ℝ ↦ σ t * exp (-z * (t : ℂ))) from
-          funext fun t ↦ by by_cases ht : t ∈ Ioi (0 : ℝ) <;>
-            simp [kz, ht, mul_comm, ← Complex.exp_conj],
-        integral_indicator measurableSet_Ioi]
-    have h2 : ⟪hkz_mem.toLp kz, FInv⟫_ℂ = G z := by
-      rw [← Lp.inner_fourier_eq, hFInv, ← hc₀ z hz, inner_Lp_eq_integral]
-      have hae : (fun ξ : ℝ ↦ star ((𝓕 (hkz_mem.toLp kz) : Lp ℂ 2 volume) ξ) * G_Lp ξ) =ᵐ[volume]
-          fun ξ : ℝ ↦ (z - I * ((2 * Real.pi * ξ : ℝ) : ℂ))⁻¹ * g ξ := by
-        filter_upwards [hkz_int.coeFn_fourier_toLp hkz_mem, hg_mem.coeFn_toLp] with ξ h1 h2
-        rw [h1, h2, fourier_exp_Ioi (star z) (by simpa [mem_openRightHalfPlane_iff] using hz) ξ]
-        simp only [Complex.star_def, map_inv₀, map_add, map_mul, map_ofNat, Complex.conj_ofReal,
-          Complex.conj_I, Complex.conj_conj]; push_cast; ring
-      rw [integral_congr_ae hae, show ∫ ξ : ℝ, (z - I * ((2 * Real.pi * ξ : ℝ) : ℂ))⁻¹ * g ξ =
-          (2 * Real.pi)⁻¹ • ∫ y : ℝ, (z - I * (y : ℂ))⁻¹ * G (I * (y : ℂ)) by
-        simpa [g, abs_of_pos Real.two_pi_pos] using Measure.integral_comp_mul_left
-          (fun y : ℝ ↦ (z - I * (y : ℂ))⁻¹ * G (I * (y : ℂ))) (2 * Real.pi),
-        Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_mul, Complex.ofReal_ofNat]
-    exact (h1.trans h2).symm
-  · have hnorm_g : ∫ ξ : ℝ, ‖g ξ‖ ^ 2 = (2 * Real.pi)⁻¹ * ∫ y : ℝ, ‖G (I * (y : ℂ))‖ ^ 2 := by
-      simpa [g, smul_eq_mul, abs_of_pos Real.two_pi_pos] using
-        Measure.integral_comp_mul_left (fun y : ℝ ↦ ‖G (I * (y : ℂ))‖ ^ 2) (2 * Real.pi)
-    rw [← hnorm_g, integral_norm_sq_eq_norm_toLp_sq hg_mem, show hg_mem.toLp g = G_Lp from rfl,
-      ← hFInv, Lp.norm_fourier_eq, ← htoLp_eq, ← integral_norm_sq_eq_norm_toLp_sq hσ_full,
-      ← integral_indicator measurableSet_Ioi]
-    exact integral_congr_ae (ae_of_all _ fun t ↦ by by_cases ht : t ∈ Ioi (0 : ℝ) <;> simp [σ, ht])
-
-private lemma exists_halfPlaneLaplace_of_holomorphic_bound {F : ℂ → ℂ}
+namespace HalfPlaneHardySpace
+/-- Construct an element of `HalfPlaneHardySpace` from an intrinsic vertical-`L²` bound
+(`HasHalfPlaneVerticalL2Bound`). -/
+def mkOfVerticalBound {F₀ : ℂ → ℂ} (hF₀ : HasHalfPlaneVerticalL2Bound F₀) :
+    HalfPlaneHardySpace :=
+  let h := exists_memLp_halfPlaneLaplace_of_vertical_bound
+    (hasHalfPlaneVerticalL2Bound_iff.mp hF₀).1
+    (hasHalfPlaneVerticalL2Bound_iff.mp hF₀).2.choose_spec.1
+    (hasHalfPlaneVerticalL2Bound_iff.mp hF₀).2.choose_spec.2
+  paleyWienerEquiv (h.choose_spec.1.toLp h.choose)
+/-- Definitional expansion of `Complex.HalfPlaneHardySpace.mkOfVerticalBound`. -/
+theorem mkOfVerticalBound_def {F₀ : ℂ → ℂ} (hF₀ : HasHalfPlaneVerticalL2Bound F₀) :
+    mkOfVerticalBound hF₀ =
+      let h := exists_memLp_halfPlaneLaplace_of_vertical_bound
+        (hasHalfPlaneVerticalL2Bound_iff.mp hF₀).1
+        (hasHalfPlaneVerticalL2Bound_iff.mp hF₀).2.choose_spec.1
+        (hasHalfPlaneVerticalL2Bound_iff.mp hF₀).2.choose_spec.2
+      paleyWienerEquiv (h.choose_spec.1.toLp h.choose) := by
+  rw [mkOfVerticalBound]
+@[simp] theorem halfPlaneFunction_mkOfVerticalBound {F₀ : ℂ → ℂ}
+    (hF₀ : HasHalfPlaneVerticalL2Bound F₀) {w : ℂ} (hw : w ∈ openRightHalfPlane) :
+    (mkOfVerticalBound hF₀).halfPlaneFunction w = F₀ w := by
+  let h := exists_memLp_halfPlaneLaplace_of_vertical_bound
+    (hasHalfPlaneVerticalL2Bound_iff.mp hF₀).1
+    (hasHalfPlaneVerticalL2Bound_iff.mp hF₀).2.choose_spec.1
+    (hasHalfPlaneVerticalL2Bound_iff.mp hF₀).2.choose_spec.2
+  change (paleyWienerEquiv (h.choose_spec.1.toLp h.choose)).halfPlaneFunction w = F₀ w
+  rw [halfPlaneFunction_paleyWienerEquiv _ hw,
+    congrFun (halfPlaneLaplace_congr_ae h.choose_spec.1.coeFn_toLp) w, ← h.choose_spec.2.1 w hw]
+/-- Exact vertical supremum squared-norm identity for `mkOfVerticalBound hF₀`. -/
+theorem norm_mkOfVerticalBound_sq {F₀ : ℂ → ℂ} (hF₀ : HasHalfPlaneVerticalL2Bound F₀) :
+    ‖mkOfVerticalBound hF₀‖ ^ 2 =
+      ⨆ x : Ioi (0 : ℝ),
+        (2 * Real.pi)⁻¹ * ∫ ω : ℝ, ‖F₀ (((x : ℝ) : ℂ) + I * (ω : ℂ))‖ ^ 2 := by
+  let h := exists_memLp_halfPlaneLaplace_of_vertical_bound
+    (hasHalfPlaneVerticalL2Bound_iff.mp hF₀).1
+    (hasHalfPlaneVerticalL2Bound_iff.mp hF₀).2.choose_spec.1
+    (hasHalfPlaneVerticalL2Bound_iff.mp hF₀).2.choose_spec.2
+  change ‖paleyWienerEquiv (h.choose_spec.1.toLp h.choose)‖ ^ 2 = _
+  rw [paleyWienerEquiv.norm_map, ← integral_norm_sq_eq_norm_toLp_sq h.choose_spec.1]
+  exact h.choose_spec.2.2.2.2.2.1
+/-- Upper bound `‖mkOfVerticalBound hF₀‖ ^ 2 ≤ M / (2π)` from a uniform vertical `L²` bound. -/
+theorem norm_mkOfVerticalBound_sq_le {F₀ : ℂ → ℂ} (hF₀ : HasHalfPlaneVerticalL2Bound F₀)
+    {M : ℝ} (hM : ∀ x : ℝ, 0 < x → (∫ ω : ℝ, ‖F₀ ((x : ℂ) + I * (ω : ℂ))‖ ^ 2) ≤ M) :
+    ‖mkOfVerticalBound hF₀‖ ^ 2 ≤ M / (2 * Real.pi) := by
+  rw [norm_mkOfVerticalBound_sq hF₀]; refine ciSup_le fun x ↦ ?_
+  calc (2 * Real.pi)⁻¹ * ∫ ω : ℝ, ‖F₀ (((x : ℝ) : ℂ) + I * (ω : ℂ))‖ ^ 2
+      ≤ (2 * Real.pi)⁻¹ * M := by gcongr; exact hM x.val x.property
+    _ = M / (2 * Real.pi) := by ring
+private lemma hasHalfPlaneVerticalL2Bound_of_exists {F : ℂ → ℂ}
     (hdiff : DifferentiableOn ℂ F openRightHalfPlane)
     (hM : ∃ M : ℝ, ∀ x : ℝ, 0 < x →
       Integrable (fun y : ℝ ↦ ‖F ((x : ℂ) + I * (y : ℂ))‖ ^ 2) volume ∧
-      ∫ y : ℝ, ‖F ((x : ℂ) + I * (y : ℂ))‖ ^ 2 ≤ M) :
-    ∃ σ : ℝ → ℂ, MemLp σ 2 (volume.restrict (Ioi (0 : ℝ))) ∧
-      (∀ z ∈ openRightHalfPlane, F z = halfPlaneLaplace σ z) := by
-  obtain ⟨M, hM'⟩ := hM
-  have hshift : ∀ ε : ℝ, 0 < ε → ∃ σ_ε : ℝ → ℂ, MemLp σ_ε 2 (volume.restrict (Ioi (0 : ℝ))) ∧
-      (∀ z ∈ openRightHalfPlane, F (z + (ε : ℂ)) = halfPlaneLaplace σ_ε z) ∧
-      ∫ t in Ioi (0 : ℝ), ‖σ_ε t‖ ^ 2 =
-        (2 * Real.pi)⁻¹ * ∫ y : ℝ, ‖F ((ε : ℂ) + I * (y : ℂ))‖ ^ 2 := fun ε hε ↦ by
-    obtain ⟨B, _, hB⟩ := exists_norm_le_shift_of_holomorphic_bound hdiff hM' hε
-    have hex := exists_laplace_of_holomorphic_bounded (G := fun s ↦ F (s + (ε : ℂ)))
-      (fun z hz ↦ (hdiff.differentiableAt (isOpen_openRightHalfPlane.mem_nhds
-        (by rw [mem_openRightHalfPlane_iff]; simp
-            linarith [mem_closedRightHalfPlane_iff.mp hz]))).comp
-        z (differentiableAt_id.add_const (ε : ℂ)))
-      (fun s hs ↦ hB (s + (ε : ℂ)) (by simp; linarith [mem_closedRightHalfPlane_iff.mp hs]))
-      (fun x hx ↦ by
-        rw [show (fun y : ℝ ↦ ‖F (((x : ℂ) + I * (y : ℂ)) + (ε : ℂ))‖ ^ 2) =
-            fun y : ℝ ↦ ‖F (((x + ε : ℝ) : ℂ) + I * (y : ℂ))‖ ^ 2 from
-          funext fun y ↦ congrArg (fun z : ℂ ↦ ‖F z‖ ^ 2) (by push_cast; ring)]
-        exact hM' (x + ε) (by linarith))
-    simpa only [zero_add, add_comm (I * _)] using hex
-  choose σ_of hσ_mem hσ_rep hσ_norm using fun ε (hε : 0 < ε) ↦ hshift ε hε
-  have hrel : ∀ {ε₁ ε₂ : ℝ} (h1 : 0 < ε₁) (h2 : 0 < ε₂), ε₁ ≤ ε₂ →
-      σ_of ε₂ h2 =ᵐ[volume.restrict (Ioi (0 : ℝ))]
-        fun t ↦ (Real.exp (-(ε₂ - ε₁) * t) : ℂ) * σ_of ε₁ h1 t := fun {ε₁ ε₂} h1 h2 h12 ↦ by
-    have hmem_d : MemLp (fun t : ℝ ↦ (Real.exp (-(ε₂ - ε₁) * t) : ℂ) * σ_of ε₁ h1 t) 2
-        (volume.restrict (Ioi (0 : ℝ))) :=
-      (hσ_mem ε₁ h1).mono ((Continuous.aestronglyMeasurable (by fun_prop)).mul
-        (hσ_mem ε₁ h1).aestronglyMeasurable)
-        (ae_restrict_of_forall_mem measurableSet_Ioi fun t (ht : 0 < t) ↦ by
-          rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
-          exact mul_le_of_le_one_left (norm_nonneg _)
-            (Real.exp_le_one_iff.mpr (by nlinarith [sub_nonneg.mpr h12])))
-    refine ae_eq_Ioi_of_halfPlaneLaplace_eq (hσ_mem ε₂ h2) hmem_d fun z hz ↦ ?_
-    have hz' : z + ((ε₂ - ε₁ : ℝ) : ℂ) ∈ openRightHalfPlane := by
-      rw [mem_openRightHalfPlane_iff]; simp; linarith [mem_openRightHalfPlane_iff.mp hz, h12]
-    rw [← hσ_rep ε₂ h2 z hz,
-      show z + (ε₂ : ℂ) = (z + ((ε₂ - ε₁ : ℝ) : ℂ)) + (ε₁ : ℂ) by push_cast; ring,
-      hσ_rep ε₁ h1 _ hz', halfPlaneLaplace_def, halfPlaneLaplace_def]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-    rw [Complex.ofReal_exp, show (exp ((-(ε₂ - ε₁) * t : ℝ) : ℂ) * σ_of ε₁ h1 t) *
-        exp (-z * (t : ℂ)) = σ_of ε₁ h1 t * (exp ((-(ε₂ - ε₁) * t : ℝ) : ℂ) *
-        exp (-z * (t : ℂ))) by ring, ← Complex.exp_add]
-    exact congrArg (fun a : ℂ ↦ σ_of ε₁ h1 t * exp a) (by push_cast; ring)
-  let σ : ℝ → ℂ := fun t ↦ (Real.exp t : ℂ) * σ_of 1 one_pos t
-  have hcompat : ∀ (ε : ℝ) (hε : 0 < ε),
-      σ_of ε hε =ᵐ[volume.restrict (Ioi (0 : ℝ))]
-        fun t ↦ (Real.exp (-ε * t) : ℂ) * σ t := fun ε hε ↦ by
-    rcases le_total ε 1 with hε1 | h1ε
-    · filter_upwards [hrel hε one_pos hε1] with t ht
-      calc σ_of ε hε t = (Real.exp ((1 - ε) * t) : ℂ) *
-              ((Real.exp (-(1 - ε) * t) : ℂ) * σ_of ε hε t) := by
-            rw [← mul_assoc, ← Complex.ofReal_mul, ← Real.exp_add, neg_mul, add_neg_cancel,
-              Real.exp_zero, Complex.ofReal_one, one_mul]
-        _ = (Real.exp ((1 - ε) * t) : ℂ) * σ_of 1 one_pos t := by rw [← ht]
-        _ = (Real.exp (-ε * t) : ℂ) * σ t := by
-            dsimp only [σ]; rw [← mul_assoc, ← Complex.ofReal_mul, ← Real.exp_add]
-            exact congrArg (fun a : ℝ ↦ (Real.exp a : ℂ) * σ_of 1 one_pos t) (by ring)
-    · filter_upwards [hrel one_pos hε h1ε] with t ht
-      rw [ht]; dsimp only [σ]; rw [← mul_assoc, ← Complex.ofReal_mul, ← Real.exp_add]
-      exact congrArg (fun a : ℝ ↦ (Real.exp a : ℂ) * σ_of 1 one_pos t) (by ring)
-  have hσ_aes : AEStronglyMeasurable σ (volume.restrict (Ioi (0 : ℝ))) :=
-    (Continuous.aestronglyMeasurable (by fun_prop)).mul (hσ_mem 1 one_pos).aestronglyMeasurable
-  let σm : ℝ → ℂ := hσ_aes.mk σ
-  have hσ_mk : σ =ᵐ[volume.restrict (Ioi (0 : ℝ))] σm := hσ_aes.ae_eq_mk
-  let g_seq : ℕ → ℝ → ℝ≥0∞ :=
-    fun n t ↦ ENNReal.ofReal (‖σm t‖ ^ 2 * Real.exp (-2 * ((n + 1 : ℝ)⁻¹) * t))
-  have hg_meas : ∀ n : ℕ, Measurable (g_seq n) := fun n ↦
-    ENNReal.continuous_ofReal.measurable.comp
-      (((hσ_aes.stronglyMeasurable_mk.measurable.norm).pow_const 2).mul (by fun_prop))
-  have hg_lim : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)),
-      Tendsto (fun n : ℕ ↦ g_seq n t) atTop (𝓝 (ENNReal.ofReal (‖σm t‖ ^ 2))) := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t _
-    have h0 : Tendsto (fun n : ℕ ↦ -2 * (n + 1 : ℝ)⁻¹ * t) atTop (𝓝 0) := by
-      simpa using ((tendsto_inv_atTop_zero.comp
-        (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)).const_mul (-2)).mul_const t
-    exact ENNReal.continuous_ofReal.continuousAt.tendsto.comp <| by
-      simpa using (tendsto_const_nhds (x := ‖σm t‖ ^ 2)).mul
-        (Real.continuous_exp.continuousAt.tendsto.comp h0)
-  have hlint_seq : ∀ n : ℕ,
-      ∫⁻ t in Ioi (0 : ℝ), g_seq n t ≤ ENNReal.ofReal ((2 * Real.pi)⁻¹ * max M 0) := fun n ↦ by
-    let ε : ℝ := (n + 1 : ℝ)⁻¹; have hε : 0 < ε := by positivity
-    have hint_σ :=
-      (memLp_two_iff_integrable_sq_norm (hσ_mem ε hε).aestronglyMeasurable).mp (hσ_mem ε hε)
-    have hcongr : (fun t : ℝ ↦ ‖σ_of ε hε t‖ ^ 2) =ᵐ[volume.restrict (Ioi (0 : ℝ))]
-        fun t : ℝ ↦ ‖σm t‖ ^ 2 * Real.exp (-2 * ε * t) := by
-      filter_upwards [hcompat ε hε, hσ_mk] with t h1 h2
-      rw [h1, ← h2, norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow,
-        ← Real.exp_nat_mul, mul_comm]; congr 2; ring
-    rw [← ofReal_integral_eq_lintegral_ofReal (hint_σ.congr hcongr)
-      (ae_of_all _ fun _ ↦ mul_nonneg (sq_nonneg _) (Real.exp_pos _).le)]
-    refine ENNReal.ofReal_le_ofReal ?_; rw [← integral_congr_ae hcongr, hσ_norm ε hε]
-    exact mul_le_mul_of_nonneg_left ((hM' ε hε).2.trans (le_max_left _ _)) (by positivity)
-  have hlint_lim := lintegral_tendsto_of_tendsto_of_monotone (fun n ↦ (hg_meas n).aemeasurable)
-    (ae_restrict_of_forall_mem measurableSet_Ioi fun t (ht : 0 < t) m n hmn ↦
-      ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by
-        have hinv : (n + 1 : ℝ)⁻¹ ≤ (m + 1 : ℝ)⁻¹ := inv_anti₀ (by positivity) (by gcongr)
-        nlinarith)) (sq_nonneg _))) hg_lim
-  have hlint_bound : ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (‖σ t‖ ^ 2) ≤
-      ENNReal.ofReal ((2 * Real.pi)⁻¹ * max M 0) :=
-    (lintegral_congr_ae (hσ_mk.mono fun t ht ↦
-      congrArg (fun z : ℂ ↦ ENNReal.ofReal (‖z‖ ^ 2)) ht)).trans_le
-      (le_of_tendsto hlint_lim (Eventually.of_forall hlint_seq))
-  have hσ_memLp : MemLp σ 2 (volume.restrict (Ioi (0 : ℝ))) := by
-    rw [memLp_two_iff_integrable_sq_norm hσ_aes]
-    refine ⟨hσ_aes.norm.pow 2, ?_⟩
-    rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun _ ↦ sq_nonneg _)]
-    exact hlint_bound.trans_lt ENNReal.ofReal_lt_top
-  refine ⟨σ, hσ_memLp, fun z hz ↦ ?_⟩
-  let ε : ℝ := z.re / 2; have hε : 0 < ε := half_pos (mem_openRightHalfPlane_iff.mp hz)
-  have hz_sub : z - (ε : ℂ) ∈ openRightHalfPlane := by
-    rw [mem_openRightHalfPlane_iff]; simp [ε]; linarith [mem_openRightHalfPlane_iff.mp hz]
-  calc F z = F ((z - (ε : ℂ)) + (ε : ℂ)) := by ring_nf
-    _ = halfPlaneLaplace (σ_of ε hε) (z - (ε : ℂ)) := hσ_rep ε hε _ hz_sub
-    _ = halfPlaneLaplace (fun t ↦ (Real.exp (-ε * t) : ℂ) * σ t) (z - (ε : ℂ)) :=
-        congrFun (halfPlaneLaplace_congr_ae (hcompat ε hε)) _
-    _ = halfPlaneLaplace σ z := by
-        rw [halfPlaneLaplace_def, halfPlaneLaplace_def]
-        refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-        rw [Complex.ofReal_exp, show (exp ((-ε * t : ℝ) : ℂ) * σ t) *
-            exp (-(z - (ε : ℂ)) * (t : ℂ)) =
-            σ t * (exp ((-ε * t : ℝ) : ℂ) * exp (-(z - (ε : ℂ)) * (t : ℂ))) by ring,
-          ← Complex.exp_add]
-        exact congrArg (fun a : ℂ ↦ σ t * exp a) (by push_cast; ring)
-
-namespace HalfPlaneHardySpace
-
+      ∫ y : ℝ, ‖F ((x : ℂ) + I * (y : ℂ))‖ ^ 2 ≤ M) : HasHalfPlaneVerticalL2Bound F :=
+  hasHalfPlaneVerticalL2Bound_iff.mpr ⟨hdiff, max hM.choose 0, le_max_right _ _,
+    fun x hx ↦ ⟨(hM.choose_spec x hx).1, (hM.choose_spec x hx).2.trans (le_max_left _ _)⟩⟩
 /-- Constructs the unique element of `HalfPlaneHardySpace` representing a holomorphic function `F`
 on `openRightHalfPlane` with uniformly `L²`-bounded vertical slices. -/
 def ofHolomorphicBound {F : ℂ → ℂ} (hdiff : DifferentiableOn ℂ F openRightHalfPlane)
     (hM : ∃ M : ℝ, ∀ x : ℝ, 0 < x →
       Integrable (fun y : ℝ ↦ ‖F ((x : ℂ) + I * (y : ℂ))‖ ^ 2) volume ∧
       ∫ y : ℝ, ‖F ((x : ℂ) + I * (y : ℂ))‖ ^ 2 ≤ M) : HalfPlaneHardySpace :=
-  let h := exists_halfPlaneLaplace_of_holomorphic_bound hdiff hM
-  paleyWienerEquiv (h.choose_spec.1.toLp h.choose)
+  mkOfVerticalBound (hasHalfPlaneVerticalL2Bound_of_exists hdiff hM)
 @[simp] theorem halfPlaneFunction_ofHolomorphicBound {F : ℂ → ℂ}
     (hdiff : DifferentiableOn ℂ F openRightHalfPlane)
     (hM : ∃ M : ℝ, ∀ x : ℝ, 0 < x →
       Integrable (fun y : ℝ ↦ ‖F ((x : ℂ) + I * (y : ℂ))‖ ^ 2) volume ∧
       ∫ y : ℝ, ‖F ((x : ℂ) + I * (y : ℂ))‖ ^ 2 ≤ M)
     {w : ℂ} (hw : w ∈ openRightHalfPlane) :
-    (ofHolomorphicBound hdiff hM).halfPlaneFunction w = F w := by
-  dsimp only [ofHolomorphicBound]; set h := exists_halfPlaneLaplace_of_holomorphic_bound hdiff hM
-  rw [halfPlaneFunction_paleyWienerEquiv _ hw,
-    congrFun (halfPlaneLaplace_congr_ae h.choose_spec.1.coeFn_toLp) w, ← h.choose_spec.2 w hw]
+    (ofHolomorphicBound hdiff hM).halfPlaneFunction w = F w :=
+  halfPlaneFunction_mkOfVerticalBound (hasHalfPlaneVerticalL2Bound_of_exists hdiff hM) hw
 /-- Normalized vertical `L²` slices of `F` converge to `‖ofHolomorphicBound hdiff hM‖ ^ 2`. -/
 theorem tendsto_integral_norm_sq_ofHolomorphicBound {F : ℂ → ℂ}
     (hdiff : DifferentiableOn ℂ F openRightHalfPlane)
@@ -994,11 +555,10 @@ theorem tendsto_integral_norm_sq_ofHolomorphicBound {F : ℂ → ℂ}
       ∫ y : ℝ, ‖F ((x : ℂ) + I * (y : ℂ))‖ ^ 2 ≤ M) :
     Tendsto (fun x : ℝ ↦ (2 * Real.pi)⁻¹ * ∫ y : ℝ, ‖F ((x : ℂ) + I * (y : ℂ))‖ ^ 2)
       (𝓝[>] (0 : ℝ)) (𝓝 (‖ofHolomorphicBound hdiff hM‖ ^ 2)) := by
-  have ht := (ofHolomorphicBound hdiff hM).tendsto_integral_norm_halfPlaneFunction_sq
-  refine ht.congr' (eventually_nhdsWithin_of_forall fun x (hx : 0 < x) ↦ ?_)
-  congr 1; refine integral_congr_ae (ae_of_all _ fun y ↦ ?_); dsimp only; symm
-  rw [halfPlaneFunction_ofHolomorphicBound hdiff hM
-    (by simpa [mem_openRightHalfPlane_iff] using hx)]
+  refine (ofHolomorphicBound hdiff hM).tendsto_integral_norm_halfPlaneFunction_sq.congr'
+    (eventually_nhdsWithin_of_forall fun x (hx : 0 < x) ↦ ?_)
+  congr 1; refine integral_congr_ae (ae_of_all _ fun y ↦ ?_); dsimp only
+  rw [halfPlaneFunction_ofHolomorphicBound hdiff hM (vertical_mem_openRightHalfPlane hx y)]
 /-- Upper bound `‖ofHolomorphicBound hdiff hM‖ ^ 2 ≤ (2π)⁻¹ * M` from vertical `L²` bounds. -/
 theorem norm_sq_ofHolomorphicBound_le {F : ℂ → ℂ}
     (hdiff : DifferentiableOn ℂ F openRightHalfPlane)
@@ -1010,6 +570,477 @@ theorem norm_sq_ofHolomorphicBound_le {F : ℂ → ℂ}
   le_of_tendsto (tendsto_integral_norm_sq_ofHolomorphicBound hdiff hM)
     (eventually_nhdsWithin_of_forall fun x hx ↦
       mul_le_mul_of_nonneg_left (hM_le x hx) (by positivity))
+/-- Bounded holomorphic multiplication on `HalfPlaneHardySpace`: if `m` is holomorphic on
+`openRightHalfPlane` and `‖m s‖ ≤ B`, then `G ↦ m · G` is a bounded `ℂ`-linear operator on
+`HalfPlaneHardySpace` of norm at most `B`. -/
+def mulBoundedHolomorphic {m : ℂ → ℂ} {B : ℝ}
+    (hm_diff : DifferentiableOn ℂ m openRightHalfPlane)
+    (hm_le : ∀ s ∈ openRightHalfPlane, ‖m s‖ ≤ B) :
+    HalfPlaneHardySpace →L[ℂ] HalfPlaneHardySpace :=
+  LinearMap.mkContinuous
+    { toFun := fun G ↦ mkOfVerticalBound
+        ((hasHalfPlaneVerticalL2Bound_halfPlaneFunction G).mul_of_norm_le hm_diff hm_le)
+      map_add' := fun G₁ G₂ ↦ ext_halfPlaneFunction fun s hs ↦ by
+        simp only [halfPlaneFunction_mkOfVerticalBound _ hs, halfPlaneFunction_add, mul_add]
+      map_smul' := fun c G ↦ ext_halfPlaneFunction fun s hs ↦ by
+        simp only [RingHom.id_apply, halfPlaneFunction_mkOfVerticalBound _ hs,
+          halfPlaneFunction_smul]; ring }
+    B fun G ↦ by
+      have hB : 0 ≤ B := (norm_nonneg (m 1)).trans (hm_le 1 (by simp))
+      have hsq : ‖mkOfVerticalBound
+          ((hasHalfPlaneVerticalL2Bound_halfPlaneFunction G).mul_of_norm_le hm_diff hm_le)‖ ^ 2 ≤
+          (B * ‖G‖) ^ 2 := by
+        calc ‖mkOfVerticalBound ((hasHalfPlaneVerticalL2Bound_halfPlaneFunction G).mul_of_norm_le
+                hm_diff hm_le)‖ ^ 2
+            ≤ ((B * ‖G‖) ^ 2 * (2 * Real.pi)) / (2 * Real.pi) := by
+              refine norm_mkOfVerticalBound_sq_le _ fun x hx ↦ ?_
+              have hG_int := ((hasHalfPlaneVerticalL2Bound_iff.mp
+                (hasHalfPlaneVerticalL2Bound_halfPlaneFunction G)).2.choose_spec.2 x hx).1
+              have hσ_sq : ∫ t in Ioi (0 : ℝ), ‖(paleyWienerEquiv.symm G) t‖ ^ 2 = ‖G‖ ^ 2 := by
+                rw [integral_norm_sq_Lp (paleyWienerEquiv.symm G), paleyWienerEquiv.symm.norm_map]
+              have hG_le : (2 * Real.pi)⁻¹ *
+                  ∫ ω : ℝ, ‖G.halfPlaneFunction ((x : ℂ) + I * (ω : ℂ))‖ ^ 2 ≤ ‖G‖ ^ 2 := by
+                have h := integral_norm_halfPlaneLaplace_sq_le
+                  (Lp.memLp (paleyWienerEquiv.symm G)) hx
+                rw [hσ_sq] at h
+                refine le_trans (le_of_eq ?_) h
+                congr 1; exact integral_congr_ae (ae_of_all _ fun ω ↦ by
+                  dsimp only
+                  rw [halfPlaneFunction_of_mem G (vertical_mem_openRightHalfPlane hx ω)])
+              have hG_bound : ∫ ω : ℝ, ‖G.halfPlaneFunction ((x : ℂ) + I * (ω : ℂ))‖ ^ 2 ≤
+                  2 * Real.pi * ‖G‖ ^ 2 := by
+                have h2 := mul_le_mul_of_nonneg_left hG_le Real.two_pi_pos.le
+                rwa [mul_inv_cancel_left₀ Real.two_pi_pos.ne'] at h2
+              have hmG_int := ((hasHalfPlaneVerticalL2Bound_iff.mp
+                ((hasHalfPlaneVerticalL2Bound_halfPlaneFunction G).mul_of_norm_le
+                  hm_diff hm_le)).2.choose_spec.2 x hx).1
+              calc ∫ ω : ℝ, ‖m ((x : ℂ) + I * (ω : ℂ)) *
+                      G.halfPlaneFunction ((x : ℂ) + I * (ω : ℂ))‖ ^ 2
+                  ≤ ∫ ω : ℝ, B ^ 2 * ‖G.halfPlaneFunction ((x : ℂ) + I * (ω : ℂ))‖ ^ 2 :=
+                    integral_mono hmG_int (hG_int.const_mul (B ^ 2)) fun ω ↦ by
+                      rw [norm_mul, mul_pow]
+                      exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _)
+                        (hm_le _ (vertical_mem_openRightHalfPlane hx ω)) 2) (sq_nonneg _)
+                _ = B ^ 2 * ∫ ω : ℝ, ‖G.halfPlaneFunction ((x : ℂ) + I * (ω : ℂ))‖ ^ 2 :=
+                    integral_const_mul _ _
+                _ ≤ B ^ 2 * (2 * Real.pi * ‖G‖ ^ 2) := by gcongr
+                _ = (B * ‖G‖) ^ 2 * (2 * Real.pi) := by ring
+          _ = (B * ‖G‖) ^ 2 := by field_simp [Real.pi_pos.ne']
+      rw [← Real.sqrt_sq (norm_nonneg _)]
+      exact Real.sqrt_le_iff.mpr ⟨mul_nonneg hB (norm_nonneg G), hsq⟩
+/-- Definitional coercion formula for `Complex.HalfPlaneHardySpace.mulBoundedHolomorphic`. -/
+theorem mulBoundedHolomorphic_def {m : ℂ → ℂ} {B : ℝ}
+    (hm_diff : DifferentiableOn ℂ m openRightHalfPlane)
+    (hm_le : ∀ s ∈ openRightHalfPlane, ‖m s‖ ≤ B) :
+    (mulBoundedHolomorphic hm_diff hm_le : HalfPlaneHardySpace → HalfPlaneHardySpace) =
+      fun G ↦ mkOfVerticalBound
+        ((hasHalfPlaneVerticalL2Bound_halfPlaneFunction G).mul_of_norm_le hm_diff hm_le) := by
+  ext G : 1; rw [mulBoundedHolomorphic]; rfl
+@[simp] theorem halfPlaneFunction_mulBoundedHolomorphic {m : ℂ → ℂ} {B : ℝ}
+    (hm_diff : DifferentiableOn ℂ m openRightHalfPlane)
+    (hm_le : ∀ s ∈ openRightHalfPlane, ‖m s‖ ≤ B)
+    (G : HalfPlaneHardySpace) {s : ℂ} (hs : s ∈ openRightHalfPlane) :
+    (mulBoundedHolomorphic hm_diff hm_le G).halfPlaneFunction s = m s * G.halfPlaneFunction s :=
+  halfPlaneFunction_mkOfVerticalBound
+    ((hasHalfPlaneVerticalL2Bound_halfPlaneFunction G).mul_of_norm_le hm_diff hm_le) hs
+/-- Operator norm bound `‖mulBoundedHolomorphic hm_diff hm_le‖ ≤ B`. -/
+theorem norm_mulBoundedHolomorphic_le {m : ℂ → ℂ} {B : ℝ}
+    (hm_diff : DifferentiableOn ℂ m openRightHalfPlane)
+    (hm_le : ∀ s ∈ openRightHalfPlane, ‖m s‖ ≤ B) :
+    ‖mulBoundedHolomorphic hm_diff hm_le‖ ≤ B := by
+  dsimp only [mulBoundedHolomorphic]
+  exact LinearMap.mkContinuous_norm_le _ ((norm_nonneg (m 1)).trans (hm_le 1 (by simp))) _
+/-- Pointwise norm bound `‖mulBoundedHolomorphic hm_diff hm_le G‖ ≤ B * ‖G‖`. -/
+theorem norm_mulBoundedHolomorphic_apply_le {m : ℂ → ℂ} {B : ℝ}
+    (hm_diff : DifferentiableOn ℂ m openRightHalfPlane)
+    (hm_le : ∀ s ∈ openRightHalfPlane, ‖m s‖ ≤ B) (G : HalfPlaneHardySpace) :
+    ‖mulBoundedHolomorphic hm_diff hm_le G‖ ≤ B * ‖G‖ :=
+  (ContinuousLinearMap.le_opNorm _ G).trans
+    (mul_le_mul_of_nonneg_right (norm_mulBoundedHolomorphic_le hm_diff hm_le) (norm_nonneg G))
+/-- The canonical Borel measurable extension of `f : HalfPlaneHardySpace` to `ℂ`. -/
+def canonicalExt (f : HalfPlaneHardySpace) (s : ℂ) : ℂ :=
+  let _ := Classical.propDecidable
+  if s ∈ openRightHalfPlane then f.halfPlaneFunction s
+  else if s ∈ imagAxisSet then
+    if ∃ c : ℂ, Tendsto (fun n : ℕ ↦ f.halfPlaneFunction (((((n : ℝ) + 1)⁻¹ : ℝ) : ℂ) + s))
+        atTop (𝓝 c) then
+      limUnder atTop (fun n : ℕ ↦ f.halfPlaneFunction (((((n : ℝ) + 1)⁻¹ : ℝ) : ℂ) + s))
+    else
+      (Lp.aestronglyMeasurable (f : Lp ℂ 2 imagAxisMeasure)).mk (f : Lp ℂ 2 imagAxisMeasure) s
+  else 0
+/-- Definitional expansion of `Complex.HalfPlaneHardySpace.canonicalExt`. -/
+theorem canonicalExt_def (f : HalfPlaneHardySpace) (s : ℂ) :
+    canonicalExt f s =
+      let _ := Classical.propDecidable
+      if s ∈ openRightHalfPlane then f.halfPlaneFunction s
+      else if s ∈ imagAxisSet then
+        if ∃ c : ℂ, Tendsto (fun n : ℕ ↦ f.halfPlaneFunction (((((n : ℝ) + 1)⁻¹ : ℝ) : ℂ) + s))
+            atTop (𝓝 c) then
+          limUnder atTop (fun n : ℕ ↦ f.halfPlaneFunction (((((n : ℝ) + 1)⁻¹ : ℝ) : ℂ) + s))
+        else
+          (Lp.aestronglyMeasurable (f : Lp ℂ 2 imagAxisMeasure)).mk
+            (f : Lp ℂ 2 imagAxisMeasure) s
+      else 0 := by rw [canonicalExt]
+@[simp] theorem canonicalExt_of_mem_openRightHalfPlane (f : HalfPlaneHardySpace) {s : ℂ}
+    (hs : s ∈ openRightHalfPlane) : canonicalExt f s = f.halfPlaneFunction s := by
+  classical simp only [canonicalExt_def, hs, ↓reduceIte]
+@[simp] theorem canonicalExt_of_notMem_closedRightHalfPlane (f : HalfPlaneHardySpace) {s : ℂ}
+    (hs : s ∉ closedRightHalfPlane) : canonicalExt f s = 0 := by
+  classical
+  have hs1 : s ∉ openRightHalfPlane := fun h ↦ hs (openRightHalfPlane_subset_closedRightHalfPlane h)
+  have hs2 : s ∉ imagAxisSet := fun h ↦ hs (by
+    rw [mem_closedRightHalfPlane_iff]; exact (mem_imagAxisSet_iff.mp h).ge)
+  simp only [canonicalExt_def, hs1, hs2, ↓reduceIte]
+/-- `canonicalExt f` is Borel measurable on `ℂ`. -/
+theorem measurable_canonicalExt (f : HalfPlaneHardySpace) : Measurable (canonicalExt f) := by
+  classical
+  let g : ℕ → ℂ → ℂ := fun n s ↦
+    if s ∈ imagAxisSet then f.halfPlaneFunction (((((n : ℝ) + 1)⁻¹ : ℝ) : ℂ) + s) else 0
+  have hg_sm : ∀ n : ℕ, StronglyMeasurable (g n) := fun n ↦ by
+    change StronglyMeasurable (imagAxisSet.piecewise
+      (fun s ↦ f.halfPlaneFunction (((((n : ℝ) + 1)⁻¹ : ℝ) : ℂ) + s)) 0)
+    exact (ContinuousOn.measurable_piecewise
+      ((differentiableOn_halfPlaneFunction f).continuousOn.comp
+        (Continuous.continuousOn (by fun_prop)) fun s hs ↦ by
+          rw [mem_openRightHalfPlane_iff, add_re, Complex.ofReal_re,
+            mem_imagAxisSet_iff.mp hs, add_zero]; positivity)
+      continuousOn_const isClosed_imagAxisSet.measurableSet).stronglyMeasurable
+  have heq : canonicalExt f = fun s : ℂ ↦
+      if s ∈ openRightHalfPlane then (if s ∈ openRightHalfPlane then f.halfPlaneFunction s else 0)
+      else if s ∈ imagAxisSet then
+        if s ∈ {s : ℂ | ∃ c : ℂ, Tendsto (fun n : ℕ ↦ g n s) atTop (𝓝 c)} then
+          limUnder atTop (fun n : ℕ ↦ g n s)
+        else (Lp.aestronglyMeasurable (f : Lp ℂ 2 imagAxisMeasure)).mk
+          (f : Lp ℂ 2 imagAxisMeasure) s
+      else 0 := by
+    ext s; by_cases hs1 : s ∈ openRightHalfPlane <;> [simp only [canonicalExt_def, hs1, ↓reduceIte];
+      by_cases hs2 : s ∈ imagAxisSet <;>
+        simp only [canonicalExt_def, g, hs1, hs2, Set.mem_ofPred_eq, ↓reduceIte]]
+  rw [heq]
+  have hmeas0 : Measurable (fun s : ℂ ↦
+      if s ∈ openRightHalfPlane then f.halfPlaneFunction s else 0) :=
+    ContinuousOn.measurable_piecewise (differentiableOn_halfPlaneFunction f).continuousOn
+      continuousOn_const isOpen_openRightHalfPlane.measurableSet
+  exact Measurable.ite isOpen_openRightHalfPlane.measurableSet hmeas0
+    (Measurable.ite isClosed_imagAxisSet.measurableSet
+      (Measurable.ite (StronglyMeasurable.measurableSet_exists_tendsto hg_sm)
+        (StronglyMeasurable.limUnder hg_sm).measurable
+        (Lp.aestronglyMeasurable (f : Lp ℂ 2 imagAxisMeasure)).stronglyMeasurable_mk.measurable)
+      measurable_const)
+private lemma tendsto_integral_norm_halfPlaneFunction_sub_laplace_sq (f : HalfPlaneHardySpace) :
+    Tendsto (fun η : ℝ ↦ ∫ ω : ℝ, ‖f.halfPlaneFunction ((η : ℂ) + I * (ω : ℂ)) -
+        halfPlaneLaplaceExt (paleyWienerEquiv.symm f : ℝ → ℂ) (I * (ω : ℂ))‖ ^ 2)
+      (𝓝[>] (0 : ℝ)) (𝓝 0) :=
+  (isInHalfPlaneHardy_halfPlaneLaplaceExt
+    (Lp.memLp (paleyWienerEquiv.symm f))).tendsto_boundary.congr'
+    (eventually_nhdsWithin_of_forall fun η (hη : 0 < η) ↦
+      integral_congr_ae (ae_of_all _ fun ω ↦ by
+        rw [halfPlaneLaplaceExt_of_mem_openRightHalfPlane _ (vertical_mem_openRightHalfPlane hη ω),
+          ← halfPlaneFunction_of_mem f (vertical_mem_openRightHalfPlane hη ω)]))
+private lemma memLp_vertical_halfPlaneFunction (f : HalfPlaneHardySpace) {x : ℝ} (hx : 0 < x) :
+    MemLp (fun ω : ℝ ↦ f.halfPlaneFunction ((x : ℂ) + I * (ω : ℂ))) 2 volume :=
+  (memLp_two_iff_integrable_sq_norm
+    (continuous_vertical_slice (differentiableOn_halfPlaneFunction f) hx).aestronglyMeasurable).mpr
+    ((hasHalfPlaneVerticalL2Bound_iff.mp
+      (hasHalfPlaneVerticalL2Bound_halfPlaneFunction f)).2.choose_spec.2 x hx).1
+/-- `canonicalExt f` agrees almost everywhere on `imagAxisMeasure` with the boundary `L²` element
+`(f : Lp ℂ 2 imagAxisMeasure)`. -/
+theorem canonicalExt_ae_eq_coeLp (f : HalfPlaneHardySpace) :
+    canonicalExt f =ᵐ[imagAxisMeasure] (f : Lp ℂ 2 imagAxisMeasure) := by
+  classical
+  let σ := paleyWienerEquiv.symm f; let F_lap := halfPlaneLaplaceExt (σ : ℝ → ℂ)
+  have hσ := isInHalfPlaneHardy_halfPlaneLaplaceExt (Lp.memLp σ)
+  let δ : ℕ → ℝ := fun k ↦ ((k : ℝ) + 1)⁻¹
+  have hδ_pos : ∀ k : ℕ, 0 < δ k := fun k ↦ inv_pos.mpr (by positivity)
+  have hδ_lim : Tendsto δ atTop (𝓝 (0 : ℝ)) :=
+    tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
+  obtain ⟨φ, hφ_mono, hφ_ae⟩ := exists_seq_ae_of_tendsto_integral_sq
+    (fun k ↦ memLp_vertical_halfPlaneFunction f (hδ_pos k))
+    ((memLp_two_iff_integrable_sq_norm hσ.aestronglyMeasurable_boundary).mpr
+      hσ.integrable_sq_boundary)
+    ((tendsto_integral_norm_halfPlaneFunction_sub_laplace_sq f).comp
+      (tendsto_nhdsWithin_iff.mpr ⟨hδ_lim, Eventually.of_forall hδ_pos⟩))
+  have hF_lap_eq : (f : Lp ℂ 2 imagAxisMeasure) =ᵐ[imagAxisMeasure] F_lap := by
+    rw [← paleyWienerSub_paleyWienerEquiv_symm f]; exact paleyWienerSub_apply_ae σ
+  rw [ae_imagAxisMeasure_iff]
+  filter_upwards [hφ_ae,
+    ae_imagAxisMeasure_iff.mp
+      (((Lp.aestronglyMeasurable (f : Lp ℂ 2 imagAxisMeasure)).ae_eq_mk.symm).trans hF_lap_eq),
+    ae_imagAxisMeasure_iff.mp hF_lap_eq] with ω hlim hmk hcoe
+  have h1 : I * (ω : ℂ) ∉ openRightHalfPlane := by rw [mem_openRightHalfPlane_iff]; simp
+  have h2 : I * (ω : ℂ) ∈ imagAxisSet := by rw [mem_imagAxisSet_iff]; simp
+  simp only [canonicalExt_def, h1, h2, ↓reduceIte]
+  split_ifs with hex
+  · obtain ⟨c, hc⟩ := hex; rw [hc.limUnder_eq, hcoe]
+    exact tendsto_nhds_unique (hc.comp hφ_mono.tendsto_atTop) hlim
+  · rw [hmk, hcoe]
+/-- Boundary agreement of `canonicalExt f` along the imaginary axis `ω ↦ I * ω`. -/
+theorem canonicalExt_imagAxisParam_ae (f : HalfPlaneHardySpace) :
+    ∀ᵐ ω : ℝ, canonicalExt f (I * (ω : ℂ)) = (f : Lp ℂ 2 imagAxisMeasure) (I * (ω : ℂ)) :=
+  ae_imagAxisMeasure_iff.mp (canonicalExt_ae_eq_coeLp f)
+private lemma canonicalExt_imagAxisParam_ae_laplace (f : HalfPlaneHardySpace) :
+    (fun ω : ℝ ↦ canonicalExt f (I * (ω : ℂ))) =ᵐ[volume]
+      fun ω : ℝ ↦ halfPlaneLaplaceExt (paleyWienerEquiv.symm f : ℝ → ℂ) (I * (ω : ℂ)) :=
+  ae_imagAxisMeasure_iff.mp ((canonicalExt_ae_eq_coeLp f).trans (by
+    rw [← paleyWienerSub_paleyWienerEquiv_symm f]; exact paleyWienerSub_apply_ae _))
+/-- `L²(ℝ)` boundary convergence of vertical slices
+`f.halfPlaneFunction (η + iω) → canonicalExt f (iω)` as `η → 0⁺`. -/
+theorem tendsto_integral_norm_halfPlaneFunction_sub_canonicalExt_sq (f : HalfPlaneHardySpace) :
+    Tendsto (fun η : ℝ ↦ ∫ ω : ℝ,
+        ‖f.halfPlaneFunction ((η : ℂ) + I * (ω : ℂ)) - canonicalExt f (I * (ω : ℂ))‖ ^ 2)
+      (𝓝[>] (0 : ℝ)) (𝓝 0) :=
+  (tendsto_integral_norm_halfPlaneFunction_sub_laplace_sq f).congr'
+    (eventually_nhdsWithin_of_forall fun _ _ ↦ integral_congr_ae
+      ((canonicalExt_imagAxisParam_ae_laplace f).mono fun _ hω ↦ by
+        dsimp only at hω ⊢; rw [← hω]))
+/-- Existence of a positive sequence `u k → 0⁺` along which
+`f.halfPlaneFunction (u k + iω) → canonicalExt f (iω)` almost everywhere on `ℝ`. -/
+theorem exists_seq_tendsto_halfPlaneFunction_canonicalExt_ae (f : HalfPlaneHardySpace) :
+    ∃ u : ℕ → ℝ, (∀ k : ℕ, 0 < u k) ∧ Tendsto u atTop (𝓝 0) ∧
+      ∀ᵐ ω : ℝ, Tendsto (fun k : ℕ ↦ f.halfPlaneFunction ((u k : ℂ) + I * (ω : ℂ)))
+        atTop (𝓝 (canonicalExt f (I * (ω : ℂ)))) := by
+  let δ : ℕ → ℝ := fun k ↦ ((k : ℝ) + 1)⁻¹
+  have hδ_pos : ∀ k : ℕ, 0 < δ k := fun k ↦ inv_pos.mpr (by positivity)
+  have hδ_lim : Tendsto δ atTop (𝓝 (0 : ℝ)) :=
+    tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
+  have hf_lap := isInHalfPlaneHardy_halfPlaneLaplaceExt (Lp.memLp (paleyWienerEquiv.symm f))
+  obtain ⟨φ, hφ_mono, hφ_ae⟩ := exists_seq_ae_of_tendsto_integral_sq
+    (fun k ↦ memLp_vertical_halfPlaneFunction f (hδ_pos k))
+    (((memLp_two_iff_integrable_sq_norm hf_lap.aestronglyMeasurable_boundary).mpr
+      hf_lap.integrable_sq_boundary).ae_eq (canonicalExt_imagAxisParam_ae_laplace f).symm)
+    ((tendsto_integral_norm_halfPlaneFunction_sub_canonicalExt_sq f).comp
+      (tendsto_nhdsWithin_iff.mpr ⟨hδ_lim, Eventually.of_forall hδ_pos⟩))
+  exact ⟨fun k ↦ δ (φ k), fun k ↦ hδ_pos (φ k), hδ_lim.comp hφ_mono.tendsto_atTop, hφ_ae⟩
+/-- `ω ↦ ‖canonicalExt f (iω)‖²` is Lebesgue integrable on `ℝ`. -/
+theorem integrable_norm_canonicalExt_sq (f : HalfPlaneHardySpace) :
+    Integrable (fun ω : ℝ ↦ ‖canonicalExt f (I * (ω : ℂ))‖ ^ 2) volume :=
+  (isInHalfPlaneHardy_halfPlaneLaplaceExt
+    (Lp.memLp (paleyWienerEquiv.symm f))).integrable_sq_boundary.congr
+    ((canonicalExt_imagAxisParam_ae_laplace f).symm.mono fun _ hω ↦ by
+      dsimp only at hω ⊢; rw [hω])
+/-- Exact boundary `L²` norm identity in terms of `canonicalExt`:
+`‖f‖² = (2π)⁻¹ ∫_{-∞}^∞ ‖canonicalExt f (iω)‖² dω`. -/
+theorem norm_sq_eq_integral_canonicalExt (f : HalfPlaneHardySpace) :
+    ‖f‖ ^ 2 = (2 * Real.pi)⁻¹ * ∫ ω : ℝ, ‖canonicalExt f (I * (ω : ℂ))‖ ^ 2 := by
+  have hint : ∫ a : ℂ, ‖(f : Lp ℂ 2 imagAxisMeasure) a‖ ^ 2 ∂imagAxisMeasure =
+      ∫ a : ℂ, ‖canonicalExt f a‖ ^ 2 ∂imagAxisMeasure :=
+    integral_congr_ae ((canonicalExt_ae_eq_coeLp f).symm.mono fun _ h ↦ by dsimp only; rw [h])
+  rw [← Submodule.norm_coe, ← integral_norm_sq_Lp (f : Lp ℂ 2 imagAxisMeasure), hint,
+    integral_imagAxisMeasure_eq, smul_eq_mul]
+/-- Exact boundary `L²` inner product identity in terms of `canonicalExt`. -/
+theorem inner_eq_integral_canonicalExt (f g : HalfPlaneHardySpace) :
+    ⟪f, g⟫_ℂ = ((2 * Real.pi)⁻¹ : ℝ) *
+      ∫ ω : ℝ, star (canonicalExt f (I * (ω : ℂ))) * canonicalExt g (I * (ω : ℂ)) := by
+  change ⟪(f : Lp ℂ 2 imagAxisMeasure), (g : Lp ℂ 2 imagAxisMeasure)⟫_ℂ = _
+  rw [inner_Lp_eq_integral]
+  have hae : (fun s : ℂ ↦ star ((f : Lp ℂ 2 imagAxisMeasure) s) *
+        (g : Lp ℂ 2 imagAxisMeasure) s) =ᵐ[imagAxisMeasure]
+      fun s : ℂ ↦ star (canonicalExt f s) * canonicalExt g s := by
+    filter_upwards [canonicalExt_ae_eq_coeLp f, canonicalExt_ae_eq_coeLp g] with s hf hg
+    rw [← hf, ← hg]
+  rw [integral_congr_ae hae, integral_imagAxisMeasure_eq, Complex.real_smul]
+/-- **Cauchy reproducing integral** in terms of `canonicalExt`: for `s ∈ openRightHalfPlane`,
+`f.halfPlaneFunction s = (2π)⁻¹ ∫_{-∞}^∞ (s - iω)⁻¹ canonicalExt f (iω) dω`. -/
+theorem halfPlaneFunction_eq_integral_inv_sub_canonicalExt (f : HalfPlaneHardySpace) {s : ℂ}
+    (hs : s ∈ openRightHalfPlane) :
+    f.halfPlaneFunction s = ((2 * Real.pi)⁻¹ : ℝ) *
+      ∫ ω : ℝ, (s - I * (ω : ℂ))⁻¹ * canonicalExt f (I * (ω : ℂ)) := by
+  let σ := paleyWienerEquiv.symm f
+  have hcauchy := integral_inv_sub_smul_imagAxisMeasure
+    (isInHalfPlaneHardy_halfPlaneLaplaceExt (Lp.memLp σ)) hs
+  rw [halfPlaneLaplaceExt_of_mem_openRightHalfPlane _ hs,
+    ← halfPlaneFunction_of_mem f hs] at hcauchy
+  have h1 : ((f : Lp ℂ 2 imagAxisMeasure) : ℂ → ℂ) =ᵐ[imagAxisMeasure]
+      halfPlaneLaplaceExt (σ : ℝ → ℂ) := by
+    rw [← paleyWienerSub_paleyWienerEquiv_symm f]; exact paleyWienerSub_apply_ae σ
+  have hae : (fun z : ℂ ↦ (s - z)⁻¹ • halfPlaneLaplaceExt (σ : ℝ → ℂ) z) =ᵐ[imagAxisMeasure]
+      fun z : ℂ ↦ (s - z)⁻¹ * canonicalExt f z := by
+    filter_upwards [h1, (canonicalExt_ae_eq_coeLp f).symm] with z hz1 hz2
+    simp only [smul_eq_mul]; rw [← hz1, hz2]
+  rw [← hcauchy, integral_congr_ae hae, integral_imagAxisMeasure_eq, Complex.real_smul]
+private lemma integrable_inv_sub_mul_canonicalExt (f : HalfPlaneHardySpace) {s : ℂ}
+    (hs : s ∈ openRightHalfPlane) :
+    Integrable (fun ω : ℝ ↦ (s - I * (ω : ℂ))⁻¹ * canonicalExt f (I * (ω : ℂ))) volume :=
+  (integrable_imagAxisMeasure_iff.mp (integrable_inv_sub_smul_imagAxisMeasure
+    (isInHalfPlaneHardy_halfPlaneLaplaceExt (Lp.memLp (paleyWienerEquiv.symm f))) hs)).congr
+    ((canonicalExt_imagAxisParam_ae_laplace f).symm.mono fun _ hω ↦ by
+      simp only [smul_eq_mul] at *; rw [hω])
+private lemma canonicalExt_mulBoundedHolomorphic_ae {m : ℂ → ℂ} {B : ℝ}
+    (hm_diff : DifferentiableOn ℂ m openRightHalfPlane)
+    (hm_cont : ContinuousOn m closedRightHalfPlane)
+    (hm_le : ∀ s ∈ openRightHalfPlane, ‖m s‖ ≤ B) (f : HalfPlaneHardySpace) :
+    ∀ᵐ ω : ℝ, canonicalExt (mulBoundedHolomorphic hm_diff hm_le f) (I * (ω : ℂ)) =
+      m (I * (ω : ℂ)) * canonicalExt f (I * (ω : ℂ)) := by
+  let g := mulBoundedHolomorphic hm_diff hm_le f
+  obtain ⟨u, hu_pos, hu_lim, hu_ae⟩ := exists_seq_tendsto_halfPlaneFunction_canonicalExt_ae f
+  have hg_lap := isInHalfPlaneHardy_halfPlaneLaplaceExt (Lp.memLp (paleyWienerEquiv.symm g))
+  obtain ⟨φ, hφ_mono, hφ_ae⟩ := exists_seq_ae_of_tendsto_integral_sq
+    (fun k ↦ memLp_vertical_halfPlaneFunction g (hu_pos k))
+    (((memLp_two_iff_integrable_sq_norm hg_lap.aestronglyMeasurable_boundary).mpr
+      hg_lap.integrable_sq_boundary).ae_eq (canonicalExt_imagAxisParam_ae_laplace g).symm)
+    ((tendsto_integral_norm_halfPlaneFunction_sub_canonicalExt_sq g).comp
+      (tendsto_nhdsWithin_iff.mpr ⟨hu_lim, Eventually.of_forall hu_pos⟩))
+  filter_upwards [hu_ae, hφ_ae] with ω hf_lim hg_lim
+  have hm_lim : Tendsto (fun k : ℕ ↦ m ((u (φ k) : ℂ) + I * (ω : ℂ))) atTop
+      (𝓝 (m (I * (ω : ℂ)))) :=
+    (hm_cont (I * (ω : ℂ)) (by rw [mem_closedRightHalfPlane_iff]; simp)).tendsto.comp
+      (tendsto_nhdsWithin_iff.mpr ⟨by simpa using (Complex.continuous_ofReal.tendsto 0 |>.comp
+        (hu_lim.comp hφ_mono.tendsto_atTop)).add tendsto_const_nhds,
+        Eventually.of_forall fun k ↦ by
+          rw [mem_closedRightHalfPlane_iff]; simp [(hu_pos (φ k)).le]⟩)
+  have hprod_lim : Tendsto (fun k : ℕ ↦ g.halfPlaneFunction ((u (φ k) : ℂ) + I * (ω : ℂ))) atTop
+      (𝓝 (m (I * (ω : ℂ)) * canonicalExt f (I * (ω : ℂ)))) := by
+    rw [show (fun k : ℕ ↦ g.halfPlaneFunction ((u (φ k) : ℂ) + I * (ω : ℂ))) =
+        fun k : ℕ ↦ m ((u (φ k) : ℂ) + I * (ω : ℂ)) *
+          f.halfPlaneFunction ((u (φ k) : ℂ) + I * (ω : ℂ)) from
+      funext fun k ↦ halfPlaneFunction_mulBoundedHolomorphic hm_diff hm_le f
+        (vertical_mem_openRightHalfPlane (hu_pos (φ k)) ω)]
+    exact hm_lim.mul (hf_lim.comp hφ_mono.tendsto_atTop)
+  exact tendsto_nhds_unique hg_lim hprod_lim
+/-- **Poisson integral representation** in terms of `canonicalExt`: for `0 < x` and `y : ℝ`,
+`f.halfPlaneFunction (x + iy) = π⁻¹ ∫_{-∞}^∞ (x / (x² + (y - ω)²)) canonicalExt f (iω) dω`. -/
+theorem halfPlaneFunction_eq_poisson_integral_canonicalExt (f : HalfPlaneHardySpace)
+    {x y : ℝ} (hx : 0 < x) :
+    f.halfPlaneFunction ((x : ℂ) + I * (y : ℂ)) = Real.pi⁻¹ * ∫ ω : ℝ,
+      ((x / (x ^ 2 + (y - ω) ^ 2) : ℝ) : ℂ) * canonicalExt f (I * (ω : ℂ)) := by
+  let s : ℂ := (x : ℂ) + I * (y : ℂ)
+  have hs : s ∈ openRightHalfPlane := vertical_mem_openRightHalfPlane hx y
+  let w : ℂ := star s
+  have hw_re : w.re = x := by simp [w, s]
+  have hw : w ∈ openRightHalfPlane := by rw [mem_openRightHalfPlane_iff, hw_re]; exact hx
+  let m : ℂ → ℂ := fun z ↦ (z + w)⁻¹
+  have hne : ∀ z ∈ closedRightHalfPlane, z + w ≠ 0 := fun z hz h0 ↦ by
+    have hre := congrArg Complex.re h0
+    rw [add_re, hw_re, zero_re] at hre; linarith [mem_closedRightHalfPlane_iff.mp hz]
+  have hm_diff : DifferentiableOn ℂ m openRightHalfPlane :=
+    (differentiableOn_id.add (differentiableOn_const w)).inv fun z hz ↦
+      hne z (openRightHalfPlane_subset_closedRightHalfPlane hz)
+  have hm_cont : ContinuousOn m closedRightHalfPlane :=
+    (continuousOn_id.add continuousOn_const).inv₀ hne
+  have hm_le : ∀ z ∈ openRightHalfPlane, ‖m z‖ ≤ x⁻¹ := fun z hz ↦ by
+    rw [norm_inv]; refine inv_anti₀ hx ?_
+    have hre : x ≤ (z + w).re := by
+      rw [add_re, hw_re]; linarith [mem_openRightHalfPlane_iff.mp hz]
+    exact hre.trans (Complex.re_le_norm _)
+  let g := mulBoundedHolomorphic hm_diff hm_le f
+  have hg_eval : g.halfPlaneFunction w = (2 * w)⁻¹ * f.halfPlaneFunction w := by
+    rw [halfPlaneFunction_mulBoundedHolomorphic hm_diff hm_le f hw,
+      show m w = (2 * w)⁻¹ by simp [m, two_mul]]
+  have hf_cauchy := halfPlaneFunction_eq_integral_inv_sub_canonicalExt f hw
+  have hg_cauchy := halfPlaneFunction_eq_integral_inv_sub_canonicalExt g hw
+  have hw_ne : w ≠ 0 := fun h0 ↦ hx.ne' (by simpa [hw_re] using congrArg Complex.re h0)
+  have hg_pf : (fun ω : ℝ ↦ (w - I * (ω : ℂ))⁻¹ * canonicalExt g (I * (ω : ℂ))) =ᵐ[volume]
+      fun ω : ℝ ↦ (2 * w)⁻¹ * ((w - I * (ω : ℂ))⁻¹ * canonicalExt f (I * (ω : ℂ))) +
+        (2 * w)⁻¹ * ((w + I * (ω : ℂ))⁻¹ * canonicalExt f (I * (ω : ℂ))) := by
+    filter_upwards [canonicalExt_mulBoundedHolomorphic_ae hm_diff hm_cont hm_le f] with ω hω
+    rw [hω]
+    have hm1 : w - I * (ω : ℂ) ≠ 0 := fun h0 ↦
+      hx.ne' (by simpa [hw_re] using congrArg Complex.re h0)
+    have hp1 : I * (ω : ℂ) + w ≠ 0 := hne _ (by rw [mem_closedRightHalfPlane_iff]; simp)
+    have hp2 : w + I * (ω : ℂ) ≠ 0 := by rwa [add_comm] at hp1
+    dsimp only [m]; field_simp [hm1, hp1, hp2, hw_ne]; ring
+  have hint_plus : Integrable (fun ω : ℝ ↦
+      (w + I * (ω : ℂ))⁻¹ * canonicalExt f (I * (ω : ℂ))) volume := by
+    have heq : (fun ω : ℝ ↦ (w + I * (ω : ℂ))⁻¹ * canonicalExt f (I * (ω : ℂ))) =ᵐ[volume]
+        fun ω : ℝ ↦ (2 * w) * ((w - I * (ω : ℂ))⁻¹ * canonicalExt g (I * (ω : ℂ)) -
+          (2 * w)⁻¹ * ((w - I * (ω : ℂ))⁻¹ * canonicalExt f (I * (ω : ℂ)))) := by
+      filter_upwards [hg_pf] with ω hω; rw [hω]; field_simp [hw_ne]; ring
+    exact (((integrable_inv_sub_mul_canonicalExt g hw).sub
+      ((integrable_inv_sub_mul_canonicalExt f hw).const_mul _)).const_mul (2 * w)).congr heq.symm
+  have hzero_int : ∫ ω : ℝ, (w + I * (ω : ℂ))⁻¹ * canonicalExt f (I * (ω : ℂ)) = 0 := by
+    rw [integral_congr_ae hg_pf,
+      integral_add ((integrable_inv_sub_mul_canonicalExt f hw).const_mul _)
+        (hint_plus.const_mul _),
+      integral_const_mul, integral_const_mul, hg_eval, hf_cauchy] at hg_cauchy
+    have hpi_ne : (((2 * Real.pi)⁻¹ : ℝ) : ℂ) ≠ 0 := by
+      exact_mod_cast (inv_pos.mpr Real.two_pi_pos).ne'
+    have hlin : (2 * w)⁻¹ * ((((2 * Real.pi)⁻¹ : ℝ) : ℂ) *
+        ∫ ω : ℝ, (w + I * (ω : ℂ))⁻¹ * canonicalExt f (I * (ω : ℂ))) = 0 := by
+      linear_combination -hg_cauchy
+    exact (mul_eq_zero.mp ((mul_eq_zero.mp hlin).resolve_left
+      (inv_ne_zero (mul_ne_zero two_ne_zero hw_ne)))).resolve_left hpi_ne
+  rw [halfPlaneFunction_eq_integral_inv_sub_canonicalExt f hs]
+  have hadd_zero :
+      (∫ ω : ℝ, (s - I * (ω : ℂ))⁻¹ * canonicalExt f (I * (ω : ℂ))) +
+        (∫ ω : ℝ, (w + I * (ω : ℂ))⁻¹ * canonicalExt f (I * (ω : ℂ))) =
+      ∫ ω : ℝ, ((s - I * (ω : ℂ))⁻¹ + (w + I * (ω : ℂ))⁻¹) * canonicalExt f (I * (ω : ℂ)) := by
+    rw [← integral_add (integrable_inv_sub_mul_canonicalExt f hs) hint_plus]
+    exact integral_congr_ae (ae_of_all _ fun _ ↦ by ring)
+  rw [hzero_int, add_zero] at hadd_zero; rw [hadd_zero]
+  have hker : ∀ ω : ℝ, (s - I * (ω : ℂ))⁻¹ + (w + I * (ω : ℂ))⁻¹ =
+      (2 : ℂ) * ((x / (x ^ 2 + (y - ω) ^ 2) : ℝ) : ℂ) := fun ω ↦ by
+    have hs1 : s - I * (ω : ℂ) = (x : ℂ) + I * ((y - ω : ℝ) : ℂ) := by
+      dsimp only [s]; push_cast; ring
+    have hw1 : w + I * (ω : ℂ) = (x : ℂ) - I * ((y - ω : ℝ) : ℂ) := by
+      dsimp only [w, s]; simp; ring
+    have hs_ne : s - I * (ω : ℂ) ≠ 0 := fun h0 ↦
+      hx.ne' (by simpa [hs1] using congrArg Complex.re h0)
+    have hw_ne' : w + I * (ω : ℂ) ≠ 0 := fun h0 ↦
+      hx.ne' (by simpa [hw1] using congrArg Complex.re h0)
+    have hprod : (s - I * (ω : ℂ)) * (w + I * (ω : ℂ)) = ((x ^ 2 + (y - ω) ^ 2 : ℝ) : ℂ) := by
+      rw [hs1, hw1]; push_cast; linear_combination -((y : ℂ) - ω) ^ 2 * I_sq
+    rw [inv_add_inv hs_ne hw_ne', hprod, show (s - I * (ω : ℂ)) + (w + I * (ω : ℂ)) =
+      (2 : ℂ) * (x : ℂ) by rw [hs1, hw1]; ring, Complex.ofReal_div]
+    ring
+  simp_rw [hker, mul_assoc]
+  rw [integral_const_mul, ← mul_assoc]
+  congr 1; exact_mod_cast (by field_simp [Real.pi_pos.ne'] : (2 * Real.pi)⁻¹ * 2 = Real.pi⁻¹)
+/-- If `G : ℂ → ℂ` is continuous on `closedRightHalfPlane` and agrees with `f.halfPlaneFunction`
+on `openRightHalfPlane`, then `canonicalExt f = G` everywhere on `closedRightHalfPlane`. -/
+theorem canonicalExt_eq_of_continuousOn (f : HalfPlaneHardySpace) {G : ℂ → ℂ}
+    (hcont : ContinuousOn G closedRightHalfPlane)
+    (heval : ∀ s ∈ openRightHalfPlane, f.halfPlaneFunction s = G s)
+    {s : ℂ} (hs : s ∈ closedRightHalfPlane) : canonicalExt f s = G s := by
+  classical
+  by_cases hs_open : s ∈ openRightHalfPlane
+  · rw [canonicalExt_of_mem_openRightHalfPlane f hs_open, heval s hs_open]
+  · have hs_im : s ∈ imagAxisSet := by
+      rw [mem_imagAxisSet_iff]
+      linarith [mem_closedRightHalfPlane_iff.mp hs,
+        show ¬ 0 < s.re by simpa [mem_openRightHalfPlane_iff] using hs_open]
+    have hseq_eq : (fun n : ℕ ↦ f.halfPlaneFunction (((((n : ℝ) + 1)⁻¹ : ℝ) : ℂ) + s)) =
+        fun n : ℕ ↦ G (((((n : ℝ) + 1)⁻¹ : ℝ) : ℂ) + s) := funext fun n ↦
+      heval _ (by
+        rw [mem_openRightHalfPlane_iff]; simp only [add_re, ofReal_re]
+        rw [mem_imagAxisSet_iff.mp hs_im, add_zero]; positivity)
+    have hlim_G : Tendsto (fun n : ℕ ↦ G (((((n : ℝ) + 1)⁻¹ : ℝ) : ℂ) + s)) atTop (𝓝 (G s)) := by
+      refine (hcont s hs).tendsto.comp
+        (tendsto_nhdsWithin_iff.mpr ⟨?_, Eventually.of_forall fun n ↦ ?_⟩)
+      · have h0 : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹) atTop (𝓝 (0 : ℝ)) :=
+          tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
+        simpa using (Complex.continuous_ofReal.tendsto 0 |>.comp h0).add tendsto_const_nhds
+      · rw [mem_closedRightHalfPlane_iff]; simp only [add_re, ofReal_re]
+        rw [mem_imagAxisSet_iff.mp hs_im, add_zero]; positivity
+    have hex : ∃ c : ℂ, Tendsto (fun n : ℕ ↦
+          f.halfPlaneFunction (((((n : ℝ) + 1)⁻¹ : ℝ) : ℂ) + s)) atTop (𝓝 c) :=
+      ⟨G s, hseq_eq ▸ hlim_G⟩
+    simp only [canonicalExt_def, hs_open, hs_im, hex, ↓reduceIte]
+    exact (hseq_eq ▸ hlim_G).limUnder_eq
+@[simp] theorem canonicalExt_zero (s : ℂ) : canonicalExt (0 : HalfPlaneHardySpace) s = 0 := by
+  by_cases hs : s ∈ closedRightHalfPlane
+  · exact canonicalExt_eq_of_continuousOn 0 continuousOn_const
+      (fun z _ ↦ halfPlaneFunction_zero z) hs
+  · exact canonicalExt_of_notMem_closedRightHalfPlane 0 hs
+/-- Almost-everywhere additivity of `canonicalExt` on `imagAxisMeasure`. -/
+theorem canonicalExt_add_ae (f g : HalfPlaneHardySpace) :
+    canonicalExt (f + g) =ᵐ[imagAxisMeasure] fun s ↦ canonicalExt f s + canonicalExt g s := by
+  filter_upwards [canonicalExt_ae_eq_coeLp (f + g), canonicalExt_ae_eq_coeLp f,
+    canonicalExt_ae_eq_coeLp g, Lp.coeFn_add (f : Lp ℂ 2 imagAxisMeasure)
+    (g : Lp ℂ 2 imagAxisMeasure)] with s h1 h2 h3 h4
+  simp only [Submodule.coe_add] at h1; rw [h1, h4, Pi.add_apply, h2, h3]
+/-- Almost-everywhere subtraction identity for `canonicalExt` on `imagAxisMeasure`. -/
+theorem canonicalExt_sub_ae (f g : HalfPlaneHardySpace) :
+    canonicalExt (f - g) =ᵐ[imagAxisMeasure] fun s ↦ canonicalExt f s - canonicalExt g s := by
+  filter_upwards [canonicalExt_ae_eq_coeLp (f - g), canonicalExt_ae_eq_coeLp f,
+    canonicalExt_ae_eq_coeLp g, Lp.coeFn_sub (f : Lp ℂ 2 imagAxisMeasure)
+    (g : Lp ℂ 2 imagAxisMeasure)] with s h1 h2 h3 h4
+  simp only [Submodule.coe_sub] at h1; rw [h1, h4, Pi.sub_apply, h2, h3]
+/-- Almost-everywhere `ℂ`-scalar homogeneity of `canonicalExt` on `imagAxisMeasure`. -/
+theorem canonicalExt_smul_ae (c : ℂ) (f : HalfPlaneHardySpace) :
+    canonicalExt (c • f) =ᵐ[imagAxisMeasure] fun s ↦ c * canonicalExt f s := by
+  filter_upwards [canonicalExt_ae_eq_coeLp (c • f), canonicalExt_ae_eq_coeLp f,
+    Lp.coeFn_smul c (f : Lp ℂ 2 imagAxisMeasure)] with s h1 h2 h3
+  simp only [Submodule.coe_smul] at h1; rw [h1, h3, Pi.smul_apply, smul_eq_mul, h2]
 end HalfPlaneHardySpace
 end HolomorphicBound
 end Complex
@@ -1037,8 +1068,8 @@ theorem isConjugation_diskConj : InnerProductSpace.IsConjugation diskConj :=
   have hz' : ‖z‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using hz
   have hzs : ‖star z‖ < 1 := by simpa only [norm_star] using hz'
   have hsum : HasSum (fun n : ℕ ↦
-      fourierCoeff (diskConj f : MeasureTheory.Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n *
-        z ^ n) (star (f.diskFunction (star z))) := by
+      AddCircle.fourierCoeff (diskConj f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n * z ^ n)
+      (star (f.diskFunction (star z))) := by
     have h0 := (f.hasSum_diskFunction hzs).map (starRingEnd ℂ) Complex.continuous_conj
     refine h0.congr_fun fun n ↦ ?_; dsimp only [Function.comp_apply]
     rw [map_mul, map_pow, Complex.star_def, Complex.conj_conj, ← TauCeti.hardyBasis_repr,
@@ -1108,7 +1139,7 @@ theorem norm_conj (f : HalfPlaneHardySpace) : ‖conj f‖ = ‖f‖ := conj.nor
 @[simp] theorem conj_reproducingKernel (u : openRightHalfPlane) :
     conj (reproducingKernel u) =
       reproducingKernel ⟨star (u : ℂ), mem_openRightHalfPlane_iff.mpr
-        (by simpa using mem_openRightHalfPlane_iff.mp u.2)⟩ := by
+        (by simpa using mem_openRightHalfPlane_iff.mp u.property)⟩ := by
   refine ext_halfPlaneFunction fun w hw ↦ ?_
   have hws : star w ∈ openRightHalfPlane := by simpa [mem_openRightHalfPlane_iff] using hw
   rw [halfPlaneFunction_conj _ hw, halfPlaneFunction_reproducingKernel _ hws,
@@ -1141,19 +1172,19 @@ private lemma cayleyPt_cayleyPt {u : ℂ} (hu : 1 + u ≠ 0) : cayleyPt (cayleyP
   field_simp [hu, h2]; ring
 private noncomputable def cayleyKer (u : openRightHalfPlane) : TauCeti.HardySpace :=
   ((Real.sqrt 2 : ℂ) / (1 + star (u : ℂ))) •
-    TauCeti.HardySpace.reproducingKernel ⟨cayleyPt u, cayleyPt_mem_ball u.2⟩
+    TauCeti.HardySpace.reproducingKernel ⟨cayleyPt u, cayleyPt_mem_ball u.property⟩
 private lemma inner_cayleyKer (u v : openRightHalfPlane) :
     ⟪cayleyKer u, cayleyKer v⟫_ℂ = ⟪reproducingKernel u, reproducingKernel v⟫_ℂ := by
-  have hu_ne : 1 + (u : ℂ) ≠ 0 := one_add_ne_zero_of_openRightHalfPlane u.2
-  have hv_ne : 1 + star (v : ℂ) ≠ 0 := by
-    rw [← star_one, ← star_add, star_ne_zero]; exact one_add_ne_zero_of_openRightHalfPlane v.2
+  have hu_ne : 1 + (u : ℂ) ≠ 0 := one_add_ne_zero_of_openRightHalfPlane u.property
+  have hv_ne : 1 + star (v : ℂ) ≠ 0 := one_add_ne_zero_of_openRightHalfPlane
+    (mem_openRightHalfPlane_iff.mpr (by simpa using mem_openRightHalfPlane_iff.mp v.property))
   have huv_ne : (u : ℂ) + star (v : ℂ) ≠ 0 := fun h0 ↦ by
     have hre := congrArg Complex.re h0; simp at hre
-    linarith [mem_openRightHalfPlane_iff.mp u.2, mem_openRightHalfPlane_iff.mp v.2]
+    linarith [mem_openRightHalfPlane_iff.mp u.property, mem_openRightHalfPlane_iff.mp v.property]
   have hau : ‖cayleyPt u‖ < 1 := by
-    simpa [Metric.mem_ball, dist_zero_right] using cayleyPt_mem_ball u.2
-  rw [inner_reproducingKernel, halfPlaneFunction_reproducingKernel v u.2]; dsimp only [cayleyKer]
-  rw [inner_smul_left, inner_smul_right, TauCeti.HardySpace.inner_reproducingKernel,
+    simpa [Metric.mem_ball, dist_zero_right] using cayleyPt_mem_ball u.property
+  rw [inner_reproducingKernel, halfPlaneFunction_reproducingKernel v u.property, cayleyKer,
+    cayleyKer, inner_smul_left, inner_smul_right, TauCeti.HardySpace.inner_reproducingKernel,
     TauCeti.HardySpace.diskFunction_reproducingKernel _ hau]
   simp only [starRingEnd_apply, map_div₀, map_add, map_one, star_star]
   have hstar_a : star (cayleyPt v) = (1 - star (v : ℂ)) / (1 + star (v : ℂ)) := by
@@ -1179,7 +1210,7 @@ private lemma denseRange_span_cayleyKer :
   have hne : star ((Real.sqrt 2 : ℂ) / (1 + star (u : ℂ))) ≠ 0 := by
     rw [star_div₀, Complex.star_def, Complex.conj_ofReal, map_add, map_one, Complex.conj_conj]
     exact div_ne_zero (by simp [Real.sqrt_eq_zero (zero_le_two)])
-      (one_add_ne_zero_of_openRightHalfPlane u.2)
+      (one_add_ne_zero_of_openRightHalfPlane u.property)
   dsimp only [cayleyKer] at horth
   rw [inner_smul_left, TauCeti.HardySpace.inner_reproducingKernel] at horth
   have hpt : f.diskFunction (cayleyPt (u : ℂ)) = 0 := (mul_eq_zero.mp horth).resolve_left hne
@@ -1212,9 +1243,9 @@ private noncomputable def cayleyL2 :
   (Finsupp.linearCombination ℂ reproducingKernel).codRestrict _
     (fun c ↦ Finsupp.mem_span_range_iff_exists_finsupp.mpr ⟨c, rfl⟩)
 private lemma cayleyL1_surjective : Function.Surjective cayleyL1 := fun x ↦
-  let ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp x.2; ⟨c, Subtype.ext hc⟩
+  let ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp x.property; ⟨c, Subtype.ext hc⟩
 private lemma cayleyL2_surjective : Function.Surjective cayleyL2 := fun y ↦
-  let ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp y.2; ⟨c, Subtype.ext hc⟩
+  let ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp y.property; ⟨c, Subtype.ext hc⟩
 private lemma cayleyL_ker_le : LinearMap.ker cayleyL1 ≤ LinearMap.ker cayleyL2 := fun c hc ↦ by
   rw [LinearMap.mem_ker] at hc ⊢
   have h1 : Finsupp.linearCombination ℂ cayleyKer c = 0 := congrArg Subtype.val hc
@@ -1281,13 +1312,9 @@ private lemma cayleyEquiv_cayleyKer (u : openRightHalfPlane) :
   have h1z : 1 + z ≠ 0 := one_add_ne_zero_of_ball hz
   have h1w : 1 + (1 - z) / (1 + z) ≠ 0 := one_add_ne_zero_of_openRightHalfPlane hw
   have hsqrt2 : (Real.sqrt 2 : ℂ) ≠ 0 := by simp [Real.sqrt_eq_zero (zero_le_two)]
-  have h2 : ((Real.sqrt 2 : ℂ) * (Real.sqrt 2 : ℂ)) = 2 := by
-    rw [← Complex.ofReal_mul, Real.mul_self_sqrt zero_le_two, Complex.ofReal_ofNat]
   have hfac : (Real.sqrt 2 : ℂ) / (1 + (1 - z) / (1 + z)) = (1 + z) / (Real.sqrt 2 : ℂ) := by
     field_simp [h1z, h1w, hsqrt2]
-    calc (Real.sqrt 2 : ℂ) ^ 2 = (Real.sqrt 2 : ℂ) * (Real.sqrt 2 : ℂ) := sq _
-      _ = 2 := h2
-      _ = (1 + z) + (1 - z) := by ring
+    rw [← Complex.ofReal_pow, Real.sq_sqrt zero_le_two]; push_cast; ring
   rw [h, hfac]; field_simp [h1z, hsqrt2]
 /-- `cayleyEquiv` intertwines `TauCeti.HardySpace.diskConj` with `HalfPlaneHardySpace.conj`. -/
 theorem cayleyEquiv_diskConj (f : TauCeti.HardySpace) :
@@ -1306,13 +1333,9 @@ instance : TopologicalSpace.SeparableSpace HalfPlaneHardySpace :=
     TauCeti.hardyBasis.repr.symm.surjective.denseRange.separableSpace
       TauCeti.hardyBasis.repr.symm.continuous
   cayleyEquiv.surjective.denseRange.separableSpace cayleyEquiv.continuous
-end HalfPlaneHardySpace
-end Complex
 
 /-! ### Composition Operators on `HalfPlaneHardySpace` -/
 
-namespace Complex
-namespace HalfPlaneHardySpace
 /-- `IsCompositionOp φ T` holds when `T` acts on holomorphic representatives via pullback along
 `φ`. -/
 def IsCompositionOp (φ : ℂ → ℂ) (T : HalfPlaneHardySpace →L[ℂ] HalfPlaneHardySpace) : Prop :=
@@ -1358,9 +1381,9 @@ theorem adjoint_compOp_reproducingKernel {φ : ℂ → ℂ}
     {T : HalfPlaneHardySpace →L[ℂ] HalfPlaneHardySpace} (hT : IsCompositionOp φ T)
     (u : openRightHalfPlane) :
     ContinuousLinearMap.adjoint T (reproducingKernel u) =
-      reproducingKernel ⟨φ u, hmaps u.2⟩ := by
+      reproducingKernel ⟨φ u, hmaps u.property⟩ := by
   rw [eq_reproducingKernel_iff]; intro f
-  rw [ContinuousLinearMap.adjoint_inner_left, inner_reproducingKernel, hT f u u.2]
+  rw [ContinuousLinearMap.adjoint_inner_left, inner_reproducingKernel, hT f u u.property]
 /-- The identity map `id` induces the identity operator `1` on `HalfPlaneHardySpace`. -/
 theorem isCompositionOp_id :
     IsCompositionOp id (1 : HalfPlaneHardySpace →L[ℂ] HalfPlaneHardySpace) := fun _ _ _ ↦ rfl
@@ -1428,10 +1451,7 @@ theorem isCompositionOp_vertShift (b : ℝ) :
     congrFun (halfPlaneLaplace_congr_ae (l2IoiVertShift_apply_ae b (paleyWienerEquiv.symm f))) w,
     halfPlaneLaplace_def, halfPlaneLaplace_def]
   refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-  rw [show (exp (-I * (b : ℂ) * (t : ℂ)) * (paleyWienerEquiv.symm f : ℝ → ℂ) t) *
-        exp (-w * (t : ℂ)) = (paleyWienerEquiv.symm f : ℝ → ℂ) t *
-        (exp (-I * (b : ℂ) * (t : ℂ)) * exp (-w * (t : ℂ))) by ring, ← Complex.exp_add]
-  exact congrArg (fun a : ℂ ↦ (paleyWienerEquiv.symm f : ℝ → ℂ) t * exp a) (by ring)
+  rw [mul_comm (exp _), mul_assoc, ← Complex.exp_add]; congr 2; ring
 theorem hasBoundedCompOp_vertShift (b : ℝ) :
     HasBoundedCompOp (fun w : ℂ ↦ w + I * (b : ℂ)) := ⟨vertShiftOp b, isCompositionOp_vertShift b⟩
 /-- The constant map `w ↦ 1` does not induce a bounded composition operator on `H²(ℂ_+)`. -/

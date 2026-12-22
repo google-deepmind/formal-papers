@@ -37,6 +37,8 @@ sharpness examples, including the construction of a balanced `4`-edge coloring o
   `doi:10.1007/978-1-84628-970-5`.
 * R. Diestel, *Graph Theory*, 5th ed., Springer, 2017,
   `doi:10.1007/978-3-662-53622-3`.
+* Amin Bahmanian, *Ryser's Theorem for $\rho$-latin Rectangles*, arXiv:2201.04793 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -167,28 +169,28 @@ theorem exists_twoVertex_detachment {α β κ : Type*} (G : Graph α β)
       E(F) = E(G) ∧
       (∀ e x y, F.IsLink e x y →
         G.IsLink e
-          (Sum.elim (fun u ↦ u.1.1) (Sum.elim (fun _ ↦ a.1) (fun _ ↦ b.1)) x)
-          (Sum.elim (fun u ↦ u.1.1) (Sum.elim (fun _ ↦ a.1) (fun _ ↦ b.1)) y)) ∧
+          (Sum.elim (fun u ↦ u.val.val) (Sum.elim (fun _ ↦ a.val) (fun _ ↦ b.val)) x)
+          (Sum.elim (fun u ↦ u.val.val) (Sum.elim (fun _ ↦ a.val) (fun _ ↦ b.val)) y)) ∧
       (∀ (e : β) (heF : e ∈ E(F)) (heG : e ∈ E(G)), c' ⟨e, heF⟩ = c ⟨e, heG⟩) ∧
       (∀ (i : Fin p) (ℓ : κ),
         IsApproxDiv ((colorSubgraph F c' ℓ).degree (.inr (.inl i)))
-          ((colorSubgraph G c ℓ).degree a.1) p) ∧
+          ((colorSubgraph G c ℓ).degree a.val) p) ∧
       (∀ (j : Fin q) (ℓ : κ),
         IsApproxDiv ((colorSubgraph F c' ℓ).degree (.inr (.inr j)))
-          ((colorSubgraph G c ℓ).degree b.1) q) ∧
+          ((colorSubgraph G c ℓ).degree b.val) q) ∧
       (∀ (i : Fin p) (u : {v : V(G) // v ≠ a ∧ v ≠ b}),
         IsApproxDiv (F.edgeMultiplicity (.inr (.inl i)) (.inl u))
-          (G.edgeMultiplicity a.1 u.1.1) p) ∧
+          (G.edgeMultiplicity a.val u.val.val) p) ∧
       (∀ (j : Fin q) (u : {v : V(G) // v ≠ a ∧ v ≠ b}),
         IsApproxDiv (F.edgeMultiplicity (.inr (.inr j)) (.inl u))
-          (G.edgeMultiplicity b.1 u.1.1) q) ∧
+          (G.edgeMultiplicity b.val u.val.val) q) ∧
       (∀ (i : Fin p) (j : Fin q),
         IsApproxDiv (F.edgeMultiplicity (.inr (.inl i)) (.inr (.inr j)))
-          (G.edgeMultiplicity a.1 b.1) (p * q)) ∧
+          (G.edgeMultiplicity a.val b.val) (p * q)) ∧
       (∀ u w : {v : V(G) // v ≠ a ∧ v ≠ b},
-        F.edgeMultiplicity (.inl u) (.inl w) = G.edgeMultiplicity u.1.1 w.1.1) ∧
+        F.edgeMultiplicity (.inl u) (.inl w) = G.edgeMultiplicity u.val.val w.val.val) ∧
       (∀ (u : {v : V(G) // v ≠ a ∧ v ≠ b}) (ℓ : κ),
-        (colorSubgraph F c' ℓ).degree (.inl u) = (colorSubgraph G c ℓ).degree u.1.1) ∧
+        (colorSubgraph F c' ℓ).degree (.inl u) = (colorSubgraph G c ℓ).degree u.val.val) ∧
       (∀ ℓ : κ, E(colorSubgraph F c' ℓ).ncard = E(colorSubgraph G c ℓ).ncard) := by
   obtain ⟨F₁, c₁, hF₁_loop, hF₁_V, hF₁_E, hF₁_split, hc₁, hF₁_color_a, hF₁_mult_a, hF₁_mult_other,
     hF₁_color_other, hF₁_color_edges⟩ := exists_oneVertex_detachment G c a hp
@@ -201,15 +203,15 @@ theorem exists_twoVertex_detachment {α β κ : Type*} (G : Graph α β)
   obtain ⟨F₂, c₂, hF₂_loop, hF₂_V, hF₂_E, hF₂_split, hc₂, hF₂_color_b, hF₂_mult_b, hF₂_mult_other,
     hF₂_color_other, hF₂_color_edges⟩ := exists_oneVertex_detachment F₁ c₁ b₁ hq
   let u₂ (u : {v : V(G) // v ≠ a ∧ v ≠ b}) : {v : V(F₁) // v ≠ b₁} :=
-    ⟨⟨.inl ⟨u.1, u.2.1⟩, hF₁_V ▸ Set.mem_univ _⟩,
-      fun h ↦ u.2.2 (congrArg Subtype.val (Sum.inl.inj (congrArg Subtype.val h)))⟩
+    ⟨⟨.inl ⟨u.val, u.property.1⟩, hF₁_V ▸ Set.mem_univ _⟩,
+      fun h ↦ u.property.2 (congrArg Subtype.val (Sum.inl.inj (congrArg Subtype.val h)))⟩
   let i₂ (i : Fin p) : {v : V(F₁) // v ≠ b₁} :=
     ⟨⟨.inr i, hF₁_V ▸ Set.mem_univ _⟩,
       fun h ↦ Sum.inr_ne_inl (congrArg Subtype.val h)⟩
   let eV : ({v : V(F₁) // v ≠ b₁} ⊕ Fin q) ≃ ({v : V(G) // v ≠ a ∧ v ≠ b} ⊕ Fin p ⊕ Fin q) :=
     { toFun := fun x ↦ match x with
         | .inl ⟨⟨.inl u, _⟩, hub⟩ =>
-            .inl ⟨u.1, u.2, fun h ↦ hub (Subtype.ext (congrArg Sum.inl (Subtype.ext h)))⟩
+            .inl ⟨u.val, u.property, fun h ↦ hub (Subtype.ext (congrArg Sum.inl (Subtype.ext h)))⟩
         | .inl ⟨⟨.inr i, _⟩, _⟩ => .inr (.inl i)
         | .inr j => .inr (.inr j)
       invFun := fun y ↦ match y with
@@ -224,7 +226,7 @@ theorem exists_twoVertex_detachment {α β κ : Type*} (G : Graph α β)
   have heV_i : ∀ i : Fin p, eV (.inl (i₂ i)) = .inr (.inl i) := fun _ ↦ rfl
   have heV_j : ∀ j : Fin q, eV (.inr j) = .inr (.inr j) := fun _ ↦ rfl
   let F := F₂.map eV
-  let c' : E(F) → κ := fun e ↦ c₂ ⟨e.1, e.2⟩
+  let c' : E(F) → κ := fun e ↦ c₂ ⟨e.val, e.property⟩
   have hloopF₂ : F₂.Loopless := hF₂_loop
   have hcolorSub (ℓ : κ) : colorSubgraph F c' ℓ = (colorSubgraph F₂ c₂ ℓ).map eV :=
     map_colorSubgraph F₂ eV (fun _ _ _ ↦ rfl) ℓ
@@ -233,10 +235,10 @@ theorem exists_twoVertex_detachment {α β κ : Type*} (G : Graph α β)
     hEF_eq.trans (hF₂_E.trans hF₁_E), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro e x y hxy
     have hproj : ∀ z : {v : V(F₁) // v ≠ b₁} ⊕ Fin q,
-        Sum.elim (fun u : {v : V(G) // v ≠ a} ↦ u.1.1) (fun _ : Fin p ↦ a.1)
-          (Sum.elim (fun u : {v : V(F₁) // v ≠ b₁} ↦ u.1.1) (fun _ : Fin q ↦ b₁.1) z) =
-        Sum.elim (fun u : {v : V(G) // v ≠ a ∧ v ≠ b} ↦ u.1.1)
-          (Sum.elim (fun _ : Fin p ↦ a.1) (fun _ : Fin q ↦ b.1)) (eV z) := by
+        Sum.elim (fun u : {v : V(G) // v ≠ a} ↦ u.val.val) (fun _ : Fin p ↦ a.val)
+          (Sum.elim (fun u : {v : V(F₁) // v ≠ b₁} ↦ u.val.val) (fun _ : Fin q ↦ b₁.val) z) =
+        Sum.elim (fun u : {v : V(G) // v ≠ a ∧ v ≠ b} ↦ u.val.val)
+          (Sum.elim (fun _ : Fin p ↦ a.val) (fun _ : Fin q ↦ b.val)) (eV z) := by
       rintro (⟨⟨u | i, _⟩, _⟩ | j) <;> rfl
     rw [Graph.map_isLink, Relation.map_apply] at hxy
     rcases hxy with ⟨x', y', hlink₂, rfl, rfl⟩
@@ -252,10 +254,10 @@ theorem exists_twoVertex_detachment {α β κ : Type*} (G : Graph α β)
     simpa only [b₁, hF₁_color_other b₀ ℓ] using hF₂_color_b j ℓ
   · intro i u
     rw [← heV_i i, ← heV_u u, map_edgeMultiplicity_equiv, hF₂_mult_other (i₂ i) (u₂ u)]
-    exact hF₁_mult_a i ⟨u.1, u.2.1⟩
+    exact hF₁_mult_a i ⟨u.val, u.property.1⟩
   · intro j u
     rw [← heV_j j, ← heV_u u, map_edgeMultiplicity_equiv]
-    simpa only [b₁, u₂, hF₁_mult_other b₀ ⟨u.1, u.2.1⟩] using hF₂_mult_b j (u₂ u)
+    simpa only [b₁, u₂, hF₁_mult_other b₀ ⟨u.val, u.property.1⟩] using hF₂_mult_b j (u₂ u)
   · intro i j
     rw [← heV_i i, ← heV_j j, map_edgeMultiplicity_equiv, F₂.edgeMultiplicity_symm]
     have h1 := hF₁_mult_a i b₀
@@ -264,10 +266,10 @@ theorem exists_twoVertex_detachment {α β κ : Type*} (G : Graph α β)
     exact h1.trans_div hp hq h2
   · intro u w
     rw [← heV_u u, ← heV_u w, map_edgeMultiplicity_equiv, hF₂_mult_other (u₂ u) (u₂ w),
-      hF₁_mult_other ⟨u.1, u.2.1⟩ ⟨w.1, w.2.1⟩]
+      hF₁_mult_other ⟨u.val, u.property.1⟩ ⟨w.val, w.property.1⟩]
   · intro u ℓ
     rw [hcolorSub ℓ, ← heV_u u, map_degree_equiv, hF₂_color_other (u₂ u) ℓ,
-      hF₁_color_other ⟨u.1, u.2.1⟩ ℓ]
+      hF₁_color_other ⟨u.val, u.property.1⟩ ℓ]
   · intro ℓ
     rw [hcolorSub ℓ]
     have hE_col : E((colorSubgraph F₂ c₂ ℓ).map eV) = E(colorSubgraph F₂ c₂ ℓ) := by simp
@@ -283,38 +285,38 @@ theorem exists_twoVertex_detachment_real {α β κ : Type*} (G : Graph α β)
       E(F) = E(G) ∧
       (∀ e x y, F.IsLink e x y →
         G.IsLink e
-          (Sum.elim (fun u ↦ u.1.1) (Sum.elim (fun _ ↦ a.1) (fun _ ↦ b.1)) x)
-          (Sum.elim (fun u ↦ u.1.1) (Sum.elim (fun _ ↦ a.1) (fun _ ↦ b.1)) y)) ∧
+          (Sum.elim (fun u ↦ u.val.val) (Sum.elim (fun _ ↦ a.val) (fun _ ↦ b.val)) x)
+          (Sum.elim (fun u ↦ u.val.val) (Sum.elim (fun _ ↦ a.val) (fun _ ↦ b.val)) y)) ∧
       (∀ (e : β) (heF : e ∈ E(F)) (heG : e ∈ E(G)), c' ⟨e, heF⟩ = c ⟨e, heG⟩) ∧
       (∀ (i : Fin p) (ℓ : κ),
-        (⌊((colorSubgraph G c ℓ).degree a.1 : ℝ) / p⌋ : ℤ) ≤
+        (⌊((colorSubgraph G c ℓ).degree a.val : ℝ) / p⌋ : ℤ) ≤
           ((colorSubgraph F c' ℓ).degree (.inr (.inl i)) : ℤ) ∧
         (((colorSubgraph F c' ℓ).degree (.inr (.inl i)) : ℤ) ≤
-          ⌈((colorSubgraph G c ℓ).degree a.1 : ℝ) / p⌉)) ∧
+          ⌈((colorSubgraph G c ℓ).degree a.val : ℝ) / p⌉)) ∧
       (∀ (j : Fin q) (ℓ : κ),
-        (⌊((colorSubgraph G c ℓ).degree b.1 : ℝ) / q⌋ : ℤ) ≤
+        (⌊((colorSubgraph G c ℓ).degree b.val : ℝ) / q⌋ : ℤ) ≤
           ((colorSubgraph F c' ℓ).degree (.inr (.inr j)) : ℤ) ∧
         (((colorSubgraph F c' ℓ).degree (.inr (.inr j)) : ℤ) ≤
-          ⌈((colorSubgraph G c ℓ).degree b.1 : ℝ) / q⌉)) ∧
+          ⌈((colorSubgraph G c ℓ).degree b.val : ℝ) / q⌉)) ∧
       (∀ (i : Fin p) (u : {v : V(G) // v ≠ a ∧ v ≠ b}),
-        (⌊(G.edgeMultiplicity a.1 u.1.1 : ℝ) / p⌋ : ℤ) ≤
+        (⌊(G.edgeMultiplicity a.val u.val.val : ℝ) / p⌋ : ℤ) ≤
           (F.edgeMultiplicity (.inr (.inl i)) (.inl u) : ℤ) ∧
         (F.edgeMultiplicity (.inr (.inl i)) (.inl u) : ℤ) ≤
-          ⌈(G.edgeMultiplicity a.1 u.1.1 : ℝ) / p⌉) ∧
+          ⌈(G.edgeMultiplicity a.val u.val.val : ℝ) / p⌉) ∧
       (∀ (j : Fin q) (u : {v : V(G) // v ≠ a ∧ v ≠ b}),
-        (⌊(G.edgeMultiplicity b.1 u.1.1 : ℝ) / q⌋ : ℤ) ≤
+        (⌊(G.edgeMultiplicity b.val u.val.val : ℝ) / q⌋ : ℤ) ≤
           (F.edgeMultiplicity (.inr (.inr j)) (.inl u) : ℤ) ∧
         (F.edgeMultiplicity (.inr (.inr j)) (.inl u) : ℤ) ≤
-          ⌈(G.edgeMultiplicity b.1 u.1.1 : ℝ) / q⌉) ∧
+          ⌈(G.edgeMultiplicity b.val u.val.val : ℝ) / q⌉) ∧
       (∀ (i : Fin p) (j : Fin q),
-        (⌊(G.edgeMultiplicity a.1 b.1 : ℝ) / ((p : ℝ) * q)⌋ : ℤ) ≤
+        (⌊(G.edgeMultiplicity a.val b.val : ℝ) / ((p : ℝ) * q)⌋ : ℤ) ≤
           (F.edgeMultiplicity (.inr (.inl i)) (.inr (.inr j)) : ℤ) ∧
         (F.edgeMultiplicity (.inr (.inl i)) (.inr (.inr j)) : ℤ) ≤
-          ⌈(G.edgeMultiplicity a.1 b.1 : ℝ) / ((p : ℝ) * q)⌉) ∧
+          ⌈(G.edgeMultiplicity a.val b.val : ℝ) / ((p : ℝ) * q)⌉) ∧
       (∀ u w : {v : V(G) // v ≠ a ∧ v ≠ b},
-        F.edgeMultiplicity (.inl u) (.inl w) = G.edgeMultiplicity u.1.1 w.1.1) ∧
+        F.edgeMultiplicity (.inl u) (.inl w) = G.edgeMultiplicity u.val.val w.val.val) ∧
       (∀ (u : {v : V(G) // v ≠ a ∧ v ≠ b}) (ℓ : κ),
-        (colorSubgraph F c' ℓ).degree (.inl u) = (colorSubgraph G c ℓ).degree u.1.1) ∧
+        (colorSubgraph F c' ℓ).degree (.inl u) = (colorSubgraph G c ℓ).degree u.val.val) ∧
       (∀ ℓ : κ, E(colorSubgraph F c' ℓ).ncard = E(colorSubgraph G c ℓ).ncard) := by
   obtain ⟨F, c', hloop, hV, hE, hsplit, hc', hca, hcb, hma, hmb, hmab, hmo, hco, hce⟩ :=
     exists_twoVertex_detachment G c a b hab hp hq
@@ -341,7 +343,7 @@ multiplicity `1`, splits the `2` edges between `0` and `2` evenly to multiplicit
 preserves the color-degrees at `2` and the color-class edge counts. -/
 example :
     let ends : Fin 7 → Fin 3 × Fin 3 :=
-      fun e ↦ if e.1 < 4 then (0, 1) else if e.1 < 6 then (0, 2) else (1, 2)
+      fun e ↦ if e.val < 4 then (0, 1) else if e.val < 6 then (0, 2) else (1, 2)
     let G : Graph (Fin 3) (Fin 7) :=
       { vertexSet := Set.univ
         edgeSet := Set.univ
@@ -357,7 +359,7 @@ example :
         edge_mem_iff_exists_isLink := fun e ↦
           ⟨fun _ ↦ ⟨(ends e).1, (ends e).2, Or.inl ⟨rfl, rfl⟩⟩, fun _ ↦ Set.mem_univ _⟩
         left_mem_of_isLink := fun _ _ _ _ ↦ Set.mem_univ _ }
-    let c : E(G) → Fin 2 := fun e ↦ if e.1 = 2 ∨ e.1 = 3 ∨ e.1 = 6 then 1 else 0
+    let c : E(G) → Fin 2 := fun e ↦ if e.val = 2 ∨ e.val = 3 ∨ e.val = 6 then 1 else 0
     let a : V(G) := ⟨0, Set.mem_univ _⟩
     let b : V(G) := ⟨1, Set.mem_univ _⟩
     ∃ (F : Graph ({v : V(G) // v ≠ a ∧ v ≠ b} ⊕ Fin 2 ⊕ Fin 2) (Fin 7)) (c' : E(F) → Fin 2),
@@ -381,7 +383,7 @@ example :
   classical
   dsimp only
   let ends : Fin 7 → Fin 3 × Fin 3 :=
-    fun e ↦ if e.1 < 4 then (0, 1) else if e.1 < 6 then (0, 2) else (1, 2)
+    fun e ↦ if e.val < 4 then (0, 1) else if e.val < 6 then (0, 2) else (1, 2)
   let G : Graph (Fin 3) (Fin 7) :=
     { vertexSet := Set.univ
       edgeSet := Set.univ
@@ -397,7 +399,7 @@ example :
       edge_mem_iff_exists_isLink := fun e ↦
         ⟨fun _ ↦ ⟨(ends e).1, (ends e).2, Or.inl ⟨rfl, rfl⟩⟩, fun _ ↦ Set.mem_univ _⟩
       left_mem_of_isLink := fun _ _ _ _ ↦ Set.mem_univ _ }
-  let c : E(G) → Fin 2 := fun e ↦ if e.1 = 2 ∨ e.1 = 3 ∨ e.1 = 6 then 1 else 0
+  let c : E(G) → Fin 2 := fun e ↦ if e.val = 2 ∨ e.val = 3 ∨ e.val = 6 then 1 else 0
   let a : V(G) := ⟨0, Set.mem_univ _⟩
   let b : V(G) := ⟨1, Set.mem_univ _⟩
   have hGloop : G.Loopless :=
@@ -514,12 +516,12 @@ example :
       fin_cases e <;> simp
     rw [hset, Set.ncard_coe_finset]
     decide
-  have hu2 : ∀ u : {v : V(G) // v ≠ a ∧ v ≠ b}, u.1.1 = 2 := by
+  have hu2 : ∀ u : {v : V(G) // v ≠ a ∧ v ≠ b}, u.val.val = 2 := by
     intro u
-    have hv : u.1.1 = 0 ∨ u.1.1 = 1 ∨ u.1.1 = 2 := by omega
+    have hv : u.val.val = 0 ∨ u.val.val = 1 ∨ u.val.val = 2 := by omega
     rcases hv with h0 | h1 | h2
-    · exact absurd (Subtype.ext h0) u.2.1
-    · exact absurd (Subtype.ext h1) u.2.2
+    · exact absurd (Subtype.ext h0) u.property.1
+    · exact absurd (Subtype.ext h1) u.property.2
     · exact h2
   refine ⟨F, c', hF_loop, hc', fun i j ↦ ?_, fun i u ↦ ?_, fun j u ↦ ?_, fun i ↦ ?_,
     fun j ↦ ?_, fun u ↦ ?_, ?_, ?_⟩
@@ -530,12 +532,12 @@ example :
     omega
   · have h := hma i u
     change IsApproxDiv (F.edgeMultiplicity (.inr (.inl i)) (.inl u))
-      (G.edgeMultiplicity 0 u.1.1) 2 at h
+      (G.edgeMultiplicity 0 u.val.val) 2 at h
     rw [hu2 u, hmult02, isApproxDiv_iff] at h
     omega
   · have h := hmb j u
     change IsApproxDiv (F.edgeMultiplicity (.inr (.inr j)) (.inl u))
-      (G.edgeMultiplicity 1 u.1.1) 2 at h
+      (G.edgeMultiplicity 1 u.val.val) 2 at h
     rw [hu2 u, hmult12] at h
     exact isApproxDiv_le_one_of_le (by decide) (by decide) h
   · have h0 := hca i 0
@@ -602,7 +604,7 @@ multiplicity `1`, no edges occur within either `Fin 2` part, `F` is `2`-regular,
 has degree at most `1` at every vertex, and every color class has size `1`. -/
 example :
     let G := Graph.banana (0 : Fin 2) 1 (Set.univ : Set (Fin 4))
-    let c : E(G) → Fin 4 := fun e ↦ e.1
+    let c : E(G) → Fin 4 := fun e ↦ e.val
     let a : V(G) := ⟨0, by simp [G]⟩
     let b : V(G) := ⟨1, by simp [G]⟩
     ∃ (F : Graph ({v : V(G) // v ≠ a ∧ v ≠ b} ⊕ Fin 2 ⊕ Fin 2) (Fin 4)) (c' : E(F) → Fin 4),
@@ -618,7 +620,7 @@ example :
   classical
   dsimp only
   let G := Graph.banana (0 : Fin 2) 1 (Set.univ : Set (Fin 4))
-  let c : E(G) → Fin 4 := fun e ↦ e.1
+  let c : E(G) → Fin 4 := fun e ↦ e.val
   let a : V(G) := ⟨0, by simp [G]⟩
   let b : V(G) := ⟨1, by simp [G]⟩
   have h01 : (0 : Fin 2) ≠ 1 := by decide
@@ -717,10 +719,10 @@ example :
     intro x _
     rcases x with u | i | j
     · exfalso
-      have hv : u.1.1 = 0 ∨ u.1.1 = 1 := by omega
+      have hv : u.val.val = 0 ∨ u.val.val = 1 := by omega
       rcases hv with h0 | h1
-      · exact u.2.1 (Subtype.ext h0)
-      · exact u.2.2 (Subtype.ext h1)
+      · exact u.property.1 (Subtype.ext h0)
+      · exact u.property.2 (Subtype.ext h1)
     · have hinc : F.incidenceSet (.inr (.inl i)) = S (i, 0) ∪ S (i, 1) := by
         ext e
         simp only [Graph.mem_incidenceSet, Set.mem_union, S, Graph.mem_linkEdgeSet_iff]
@@ -774,10 +776,10 @@ example :
   refine ⟨F, c', hF_loop, hreg, hc', hmult_ab, hmult_ll, hmult_rr, fun i ℓ ↦ ?_,
     fun j ℓ ↦ ?_, fun ℓ ↦ ?_⟩
   · have h := hca i ℓ
-    rw [hdeg_color a.1 ℓ] at h
+    rw [hdeg_color a.val ℓ] at h
     exact isApproxDiv_le_one_of_le (by decide) (by decide) h
   · have h := hcb j ℓ
-    rw [hdeg_color b.1 ℓ] at h
+    rw [hdeg_color b.val ℓ] at h
     exact isApproxDiv_le_one_of_le (by decide) (by decide) h
   · exact (hce ℓ).trans (he_color ℓ)
 

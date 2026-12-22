@@ -51,8 +51,8 @@ $\infty$ on measurable sets.
 
 ## Source correspondence
 
-- Subsection (`\label{subsec:semifinite-measures}`):
-  - Definition (`\label{def:semifinite-and-semifinite-part}`):
+- Subsection:
+  - Definition:
     `MeasureTheory.IsSemifinite`, `MeasureTheory.isSemifinite_iff`,
     `MeasureTheory.Measure.IsPurelyInfiniteSet`,
     `MeasureTheory.Measure.isPurelyInfiniteSet_iff`,
@@ -70,7 +70,7 @@ $\infty$ on measurable sets.
     `MeasureTheory.Measure.semifinitePart_zero`,
     `MeasureTheory.Measure.semifinitePart_top`,
     `MeasureTheory.Measure.semifinitePart_restrict`
-  - Proposition (`\label{prop:semifinite-part-characterizations}`):
+  - Proposition:
     `MeasureTheory.Measure.exists_measurableSet_subset_eq_semifinitePart_of_lt_top`,
     `MeasureTheory.IsSemifinite.exists_lt_measure_lt_top`,
     `MeasureTheory.isSemifinite_tfae`,
@@ -78,7 +78,7 @@ $\infty$ on measurable sets.
     `MeasureTheory.Measure.semifinitePart_eq_self`,
     `MeasureTheory.isSemifinite_iff_not_exists_isPurelyInfiniteSet`,
     `MeasureTheory.Measure.semifinitePart_le_of_le`
-  - Theorem (`\label{thm:semifinite-permanence-and-decomposition}`):
+  - Theorem:
     `MeasureTheory.Measure.purelyInfinitePart`,
     `MeasureTheory.Measure.purelyInfinitePart_def`,
     `MeasureTheory.Measure.purelyInfinitePart_apply`,
@@ -108,6 +108,11 @@ $\infty$ on measurable sets.
     `MeasureTheory.exists_not_isPurelyInfinite_real`,
     `MeasureTheory.exists_isPurelyInfiniteSet_real`,
     `MeasureTheory.exists_not_isPurelyInfiniteSet_real`
+
+## References
+
+* Rabab Elarabi, Mouhssine El-Arabi, Mohamed Rhoudaf, *Certain properties of Generalization of
+  $L^p-$Spaces for $0 < p < 1$*, arXiv:2205.10633 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -212,91 +212,93 @@ private lemma integral_sub_pow_mul_one_sub_pow_affine (a b : ℕ) {u : ℝ} (c :
 private lemma integral_one_sub_pow_of_measure_sub {d j : ℕ} {μ : Fin (d + 1) → Measure ℝ}
     (hfin : ∀ k : Fin (d + 1), IsFiniteMeasure (μ k))
     (hmom : ∀ m ≥ d,
-      (∑ k : Fin (d + 1), (m.choose k.1 : ℝ) *
-        ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) ^ (m - k.1) ∂(μ k)) = 1) :
+      (∑ k : Fin (d + 1), (m.choose k.val : ℝ) *
+        ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) ^ (m - k.val) ∂(μ k)) = 1) :
     let H : ℝ → ℝ := fun v ↦ ∑ k : Fin (d + 1),
-      (d.choose k.1 : ℝ) * ∫ u in Set.Icc (0 : ℝ) v, (v - u) ^ (d - k.1) ∂(μ k)
+      (d.choose k.val : ℝ) * ∫ u in Set.Icc (0 : ℝ) v, (v - u) ^ (d - k.val) ∂(μ k)
     ∫ v in (0 : ℝ)..1, (H v - v ^ d) * (1 - v) ^ j = 0 := by
   intro H
   have hjne : ((j + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero j)
   have hcne : (((d + j + 1).choose d : ℕ) : ℝ) ≠ 0 :=
     Nat.cast_ne_zero.mpr (Nat.choose_pos (by omega : d ≤ d + j + 1)).ne'
   have hterm_int : ∀ k : Fin (d + 1),
-      IntervalIntegrable (fun v ↦ (d.choose k.1 : ℝ) *
-        ((∫ u in Set.Icc (0 : ℝ) v, (v - u) ^ (d - k.1) ∂(μ k)) * (1 - v) ^ j)) volume 0 1 :=
+      IntervalIntegrable (fun v ↦ (d.choose k.val : ℝ) *
+        ((∫ u in Set.Icc (0 : ℝ) v, (v - u) ^ (d - k.val) ∂(μ k)) * (1 - v) ^ j)) volume 0 1 :=
     fun k ↦ have _ := hfin k
-      (intervalIntegrable_setIntegral_sub_pow_mul (μ k) (d - k.1) j zero_le_one le_rfl).const_mul _
+      (intervalIntegrable_setIntegral_sub_pow_mul (μ k) (d -
+        k.val) j zero_le_one le_rfl).const_mul _
   have hH_fun : (fun v : ℝ ↦ H v * (1 - v) ^ j) =
-      fun v : ℝ ↦ ∑ k : Fin (d + 1), (d.choose k.1 : ℝ) *
-        ((∫ u in Set.Icc (0 : ℝ) v, (v - u) ^ (d - k.1) ∂(μ k)) * (1 - v) ^ j) := by
+      fun v : ℝ ↦ ∑ k : Fin (d + 1), (d.choose k.val : ℝ) *
+        ((∫ u in Set.Icc (0 : ℝ) v, (v - u) ^ (d - k.val) ∂(μ k)) * (1 - v) ^ j) := by
     ext v; simp only [H, Finset.sum_mul]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
   have hH_int : ∫ v in (0 : ℝ)..1, H v * (1 - v) ^ j =
       (1 : ℝ) / (((j + 1 : ℕ) : ℝ) * (((d + j + 1).choose d : ℕ) : ℝ)) := by
     rw [hH_fun, intervalIntegral.integral_finsetSum (fun k _ ↦ hterm_int k)]
     have hsum_eq : ∑ k : Fin (d + 1),
-        ∫ v in (0 : ℝ)..1, (d.choose k.1 : ℝ) *
-          ((∫ u in Set.Icc (0 : ℝ) v, (v - u) ^ (d - k.1) ∂(μ k)) * (1 - v) ^ j) =
+        ∫ v in (0 : ℝ)..1, (d.choose k.val : ℝ) *
+          ((∫ u in Set.Icc (0 : ℝ) v, (v - u) ^ (d - k.val) ∂(μ k)) * (1 - v) ^ j) =
         (1 : ℝ) / (((j + 1 : ℕ) : ℝ) * (((d + j + 1).choose d : ℕ) : ℝ)) *
-          ∑ k : Fin (d + 1), ((d + j + 1).choose k.1 : ℝ) *
-            ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) ^ (d + j + 1 - k.1) ∂(μ k) := by
+          ∑ k : Fin (d + 1), ((d + j + 1).choose k.val : ℝ) *
+            ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) ^ (d + j + 1 - k.val) ∂(μ k) := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       have _ := hfin k
       rw [intervalIntegral.integral_const_mul,
-        fubini_setIntegral_sub_pow (μ k) (d - k.1) j zero_le_one le_rfl]
+        fubini_setIntegral_sub_pow (μ k) (d - k.val) j zero_le_one le_rfl]
       have hinner : ∫ u in Set.Icc (0 : ℝ) 1,
-          (∫ v in u..1, (v - u) ^ (d - k.1) * (1 - v) ^ j) ∂(μ k) =
-          ((Nat.factorial (d - k.1) * Nat.factorial j : ℕ) : ℝ) /
-            ((Nat.factorial (d + j + 1 - k.1) : ℕ) : ℝ) *
-            ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) ^ (d + j + 1 - k.1) ∂(μ k) := by
+          (∫ v in u..1, (v - u) ^ (d - k.val) * (1 - v) ^ j) ∂(μ k) =
+          ((Nat.factorial (d - k.val) * Nat.factorial j : ℕ) : ℝ) /
+            ((Nat.factorial (d + j + 1 - k.val) : ℕ) : ℝ) *
+            ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) ^ (d + j + 1 - k.val) ∂(μ k) := by
         rw [← integral_const_mul]
         refine setIntegral_congr_fun measurableSet_Icc fun u hu ↦ ?_
         by_cases hu1 : u = 1
-        · subst hu1; simp [zero_pow (by omega : d + j + 1 - k.1 ≠ 0)]
-        · have haff := integral_sub_pow_mul_one_sub_pow_affine (d - k.1) j 1
+        · subst hu1; simp [zero_pow (by omega : d + j + 1 - k.val ≠ 0)]
+        · have haff := integral_sub_pow_mul_one_sub_pow_affine (d - k.val) j 1
             (lt_of_le_of_ne hu.2 hu1)
           rw [div_self (sub_ne_zero.mpr (ne_comm.mpr hu1)),
-            intervalIntegral_pow_mul_one_sub_pow (d - k.1) j] at haff
-          rw [haff, show d - k.1 + j + 1 = d + j + 1 - k.1 by omega]; ring
+            intervalIntegral_pow_mul_one_sub_pow (d - k.val) j] at haff
+          rw [haff, show d - k.val + j + 1 = d + j + 1 - k.val by omega]; ring
       rw [hinner]
-      have hk_le : k.1 ≤ d := Nat.lt_succ_iff.mp k.2
-      have hchoose_id : (d.choose k.1 : ℝ) *
-          (((Nat.factorial (d - k.1) * Nat.factorial j : ℕ) : ℝ) /
-            ((Nat.factorial (d + j + 1 - k.1) : ℕ) : ℝ)) =
+      have hk_le : k.val ≤ d := Nat.lt_succ_iff.mp k.isLt
+      have hchoose_id : (d.choose k.val : ℝ) *
+          (((Nat.factorial (d - k.val) * Nat.factorial j : ℕ) : ℝ) /
+            ((Nat.factorial (d + j + 1 - k.val) : ℕ) : ℝ)) =
           (1 : ℝ) / (((j + 1 : ℕ) : ℝ) * (((d + j + 1).choose d : ℕ) : ℝ)) *
-            ((d + j + 1).choose k.1 : ℝ) := by
-        have hc1 : (d.choose k.1 : ℝ) * (Nat.factorial k.1 : ℝ) *
-            (Nat.factorial (d - k.1) : ℝ) = (Nat.factorial d : ℝ) := by
+            ((d + j + 1).choose k.val : ℝ) := by
+        have hc1 : (d.choose k.val : ℝ) * (Nat.factorial k.val : ℝ) *
+            (Nat.factorial (d - k.val) : ℝ) = (Nat.factorial d : ℝ) := by
           exact_mod_cast Nat.choose_mul_factorial_mul_factorial hk_le
         have hc2 : (((d + j + 1).choose d : ℕ) : ℝ) * (Nat.factorial d : ℝ) *
             (Nat.factorial (j + 1) : ℝ) = (Nat.factorial (d + j + 1) : ℝ) := by
           have h := Nat.choose_mul_factorial_mul_factorial (by omega : d ≤ d + j + 1)
           rw [show d + j + 1 - d = j + 1 by omega] at h; exact_mod_cast h
-        have hc3 : (((d + j + 1).choose k.1 : ℕ) : ℝ) * (Nat.factorial k.1 : ℝ) *
-            (Nat.factorial (d + j + 1 - k.1) : ℝ) = (Nat.factorial (d + j + 1) : ℝ) := by
-          exact_mod_cast Nat.choose_mul_factorial_mul_factorial (by omega : k.1 ≤ d + j + 1)
+        have hc3 : (((d + j + 1).choose k.val : ℕ) : ℝ) * (Nat.factorial k.val : ℝ) *
+            (Nat.factorial (d + j + 1 - k.val) : ℝ) = (Nat.factorial (d + j + 1) : ℝ) := by
+          exact_mod_cast Nat.choose_mul_factorial_mul_factorial (by omega : k.val ≤ d + j + 1)
         have hfj : (Nat.factorial (j + 1) : ℝ) = ((j + 1 : ℕ) : ℝ) * (Nat.factorial j : ℝ) := by
           exact_mod_cast Nat.factorial_succ j
-        have hf1 : (Nat.factorial k.1 : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-        have hf5 : (Nat.factorial (d + j + 1 - k.1) : ℝ) ≠ 0 :=
+        have hf1 : (Nat.factorial k.val : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+        have hf5 : (Nat.factorial (d + j + 1 - k.val) : ℝ) ≠ 0 :=
           Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
         field_simp [hjne, hcne, hf5]
         exact mul_right_cancel₀ hf1 (by
-          calc (d.choose k.1 : ℝ) * ((Nat.factorial (d - k.1) * Nat.factorial j : ℕ) : ℝ) *
-                ((j + 1 : ℕ) : ℝ) * (((d + j + 1).choose d : ℕ) : ℝ) * (Nat.factorial k.1 : ℝ)
-              = ((d.choose k.1 : ℝ) * (Nat.factorial k.1 : ℝ) * (Nat.factorial (d - k.1) : ℝ)) *
+          calc (d.choose k.val : ℝ) * ((Nat.factorial (d - k.val) * Nat.factorial j : ℕ) : ℝ) *
+                ((j + 1 : ℕ) : ℝ) * (((d + j + 1).choose d : ℕ) : ℝ) * (Nat.factorial k.val : ℝ)
+              = ((d.choose k.val : ℝ) * (Nat.factorial k.val : ℝ) * (Nat.factorial (d -
+                k.val) : ℝ)) *
                   (((d + j + 1).choose d : ℕ) : ℝ) *
                   (((j + 1 : ℕ) : ℝ) * (Nat.factorial j : ℝ)) := by push_cast; ring
             _ = (((d + j + 1).choose d : ℕ) : ℝ) * (Nat.factorial d : ℝ) *
                   (Nat.factorial (j + 1) : ℝ) := by rw [hc1, hfj]; ring
-            _ = (Nat.factorial (d + j + 1 - k.1) : ℝ) * ((d + j + 1).choose k.1 : ℝ) *
-                  (Nat.factorial k.1 : ℝ) := by rw [hc2, ← hc3]; ring)
-      calc (d.choose k.1 : ℝ) * (((Nat.factorial (d - k.1) * Nat.factorial j : ℕ) : ℝ) /
-              ((Nat.factorial (d + j + 1 - k.1) : ℕ) : ℝ) *
-              ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) ^ (d + j + 1 - k.1) ∂(μ k))
+            _ = (Nat.factorial (d + j + 1 - k.val) : ℝ) * ((d + j + 1).choose k.val : ℝ) *
+                  (Nat.factorial k.val : ℝ) := by rw [hc2, ← hc3]; ring)
+      calc (d.choose k.val : ℝ) * (((Nat.factorial (d - k.val) * Nat.factorial j : ℕ) : ℝ) /
+              ((Nat.factorial (d + j + 1 - k.val) : ℕ) : ℝ) *
+              ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) ^ (d + j + 1 - k.val) ∂(μ k))
           = (1 / (((j + 1 : ℕ) : ℝ) * (((d + j + 1).choose d : ℕ) : ℝ)) *
-              ((d + j + 1).choose k.1 : ℝ)) *
-              ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) ^ (d + j + 1 - k.1) ∂(μ k) := by
+              ((d + j + 1).choose k.val : ℝ)) *
+              ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) ^ (d + j + 1 - k.val) ∂(μ k) := by
             rw [← mul_assoc, hchoose_id]
         _ = _ := by ring
     rw [hsum_eq, hmom (d + j + 1) (by omega), mul_one]
@@ -318,8 +320,8 @@ private lemma integral_one_sub_pow_of_measure_sub {d j : ℕ} {μ : Fin (d + 1) 
       _ = (Nat.factorial (d + j + 1) : ℝ) := by rw [← hfj, hc2]
   have h1 : IntervalIntegrable (fun v ↦ H v * (1 - v) ^ j) volume 0 1 := by
     have hfn : (fun v ↦ H v * (1 - v) ^ j) =
-        ∑ k : Fin (d + 1), fun v ↦ (d.choose k.1 : ℝ) *
-          ((∫ u in Set.Icc (0 : ℝ) v, (v - u) ^ (d - k.1) ∂(μ k)) * (1 - v) ^ j) := by
+        ∑ k : Fin (d + 1), fun v ↦ (d.choose k.val : ℝ) *
+          ((∫ u in Set.Icc (0 : ℝ) v, (v - u) ^ (d - k.val) ∂(μ k)) * (1 - v) ^ j) := by
       ext v; simp [H, Finset.sum_mul, mul_assoc]
     rw [hfn]; exact IntervalIntegrable.sum Finset.univ fun k _ ↦ hterm_int k
   have h2 : IntervalIntegrable (fun v ↦ v ^ d * (1 - v) ^ j) volume 0 1 :=
@@ -376,23 +378,23 @@ private lemma tendsto_right_sub_pow_integral (μ : Measure ℝ) [IsFiniteMeasure
 private lemma eq_pow_of_integral_one_sub_pow_eq_zero {d : ℕ} {μ : Fin (d + 1) → Measure ℝ}
     (hfin : ∀ k : Fin (d + 1), IsFiniteMeasure (μ k))
     (hmom : ∀ m ≥ d,
-      (∑ k : Fin (d + 1), (m.choose k.1 : ℝ) *
-        ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) ^ (m - k.1) ∂(μ k)) = 1)
+      (∑ k : Fin (d + 1), (m.choose k.val : ℝ) *
+        ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) ^ (m - k.val) ∂(μ k)) = 1)
     {v : ℝ} (hv : v ∈ Set.Ico (0 : ℝ) 1) :
     (∑ k : Fin (d + 1),
-      (d.choose k.1 : ℝ) * ∫ u in Set.Icc (0 : ℝ) v, (v - u) ^ (d - k.1) ∂(μ k)) = v ^ d := by
+      (d.choose k.val : ℝ) * ∫ u in Set.Icc (0 : ℝ) v, (v - u) ^ (d - k.val) ∂(μ k)) = v ^ d := by
   let H : ℝ → ℝ := fun t ↦ ∑ k : Fin (d + 1),
-    (d.choose k.1 : ℝ) * ∫ u in Set.Icc (0 : ℝ) t, (t - u) ^ (d - k.1) ∂(μ k)
-  let C : ℝ := ∑ k : Fin (d + 1), (d.choose k.1 : ℝ) * (μ k).real (Set.Icc 0 1)
+    (d.choose k.val : ℝ) * ∫ u in Set.Icc (0 : ℝ) t, (t - u) ^ (d - k.val) ∂(μ k)
+  let C : ℝ := ∑ k : Fin (d + 1), (d.choose k.val : ℝ) * (μ k).real (Set.Icc 0 1)
   have hC : ∀ t ∈ Set.Icc (0 : ℝ) 1, |H t| ≤ C := fun t ht ↦ by
     have hH_nonneg : 0 ≤ H t := Finset.sum_nonneg fun k _ ↦ mul_nonneg (Nat.cast_nonneg _)
       (setIntegral_nonneg measurableSet_Icc fun u hu ↦ pow_nonneg (sub_nonneg.mpr hu.2) _)
     rw [abs_of_nonneg hH_nonneg]
     refine Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
     have _ := hfin k
-    calc ∫ u in Set.Icc (0 : ℝ) t, (t - u) ^ (d - k.1) ∂(μ k)
+    calc ∫ u in Set.Icc (0 : ℝ) t, (t - u) ^ (d - k.val) ∂(μ k)
         ≤ ∫ _ in Set.Icc (0 : ℝ) t, (1 : ℝ) ∂(μ k) :=
-          setIntegral_mono_on (integrableOn_sub_pow_Icc (μ k) (d - k.1) t)
+          setIntegral_mono_on (integrableOn_sub_pow_Icc (μ k) (d - k.val) t)
             (integrableOn_const (hs := measure_ne_top _ _)) measurableSet_Icc
             fun u hu ↦ pow_le_one₀ (sub_nonneg.mpr hu.2) (by linarith [hu.1, ht.2])
       _ = (μ k).real (Set.Icc 0 t) := by
@@ -402,11 +404,11 @@ private lemma eq_pow_of_integral_one_sub_pow_eq_zero {d : ℕ} {μ : Fin (d + 1)
           measureReal_mono (Set.Icc_subset_Icc_right ht.2) (measure_ne_top _ _)
   have hH_meas : StronglyMeasurable H := by
     have hfun : H = ∑ k : Fin (d + 1), fun t ↦
-        (d.choose k.1 : ℝ) * ∫ u in Set.Icc (0 : ℝ) t, (t - u) ^ (d - k.1) ∂(μ k) := by
+        (d.choose k.val : ℝ) * ∫ u in Set.Icc (0 : ℝ) t, (t - u) ^ (d - k.val) ∂(μ k) := by
       ext t; simp [H]
     rw [hfun]
     exact Finset.stronglyMeasurable_sum Finset.univ fun k _ ↦
-      (stronglyMeasurable_setIntegral_sub_pow (μ k) (d - k.1)).const_mul _
+      (stronglyMeasurable_setIntegral_sub_pow (μ k) (d - k.val)).const_mul _
   have hint_diff : IntervalIntegrable (fun t ↦ H t - t ^ d) volume 0 1 := by
     rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
     refine IntegrableOn.of_bound (by simp [Real.volume_Ioc])
@@ -470,7 +472,7 @@ private lemma eq_pow_of_integral_one_sub_pow_eq_zero {d : ℕ} {μ : Fin (d + 1)
         _ = δ / 2 := by simp]
   have hdiff_right : ContinuousWithinAt (fun t ↦ H t - t ^ d) (Set.Ici v) v :=
     (tendsto_finsetSum Finset.univ fun k _ ↦
-      tendsto_const_nhds.mul (tendsto_right_sub_pow_integral (μ k) (d - k.1) v)).sub
+      tendsto_const_nhds.mul (tendsto_right_sub_pow_integral (μ k) (d - k.val) v)).sub
       ((continuous_pow d).continuousAt.mono_left nhdsWithin_le_nhds)
   have hinterval_zero : ∀ {r : ℝ} (hvr : v < r) (hr1 : r ≤ 1),
       ∫ t in v..r, (H t - t ^ d) * max 0 ((t - v) * (r - t)) = 0 := by
@@ -628,12 +630,12 @@ finite measures satisfying the binomial-moment normalization
 theorem scenario_measure_tail_bound {d N : ℕ} (hdN : d ≤ N) {μ : Fin (d + 1) → Measure ℝ}
     (hfin : ∀ k : Fin (d + 1), IsFiniteMeasure (μ k))
     (hmom : ∀ m ≥ d,
-      (∑ k : Fin (d + 1), (m.choose k.1 : ℝ) *
-        ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) ^ (m - k.1) ∂(μ k)) = 1)
+      (∑ k : Fin (d + 1), (m.choose k.val : ℝ) *
+        ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) ^ (m - k.val) ∂(μ k)) = 1)
     {ε : ℝ} (hε : ε ∈ Set.Icc (0 : ℝ) 1) :
     1 - scenarioTailBound N d ε ≤
-      ∑ k : Fin (d + 1), (N.choose k.1 : ℝ) *
-        ∫ u in Set.Icc (0 : ℝ) ε, (1 - u) ^ (N - k.1) ∂(μ k) := by
+      ∑ k : Fin (d + 1), (N.choose k.val : ℝ) *
+        ∫ u in Set.Icc (0 : ℝ) ε, (1 - u) ^ (N - k.val) ∂(μ k) := by
   by_cases hε1 : ε = 1
   · subst hε1; rw [scenarioTailBound_at_one hdN, sub_zero, hmom N hdN]
   have hε_lt : ε < 1 := lt_of_le_of_ne hε.2 hε1
@@ -672,13 +674,13 @@ theorem scenario_measure_tail_bound {d N : ℕ} (hdN : d ≤ N) {μ : Fin (d + 1
       rw [htail, ← hHε]
       refine Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
       have _ := hfin k
-      exact setIntegral_mono_on (integrableOn_sub_pow_Icc (μ k) (d - k.1) ε)
-        (((continuous_const.sub continuous_id).pow (d - k.1)).continuousOn.integrableOn_compact
+      exact setIntegral_mono_on (integrableOn_sub_pow_Icc (μ k) (d - k.val) ε)
+        (((continuous_const.sub continuous_id).pow (d - k.val)).continuousOn.integrableOn_compact
           isCompact_Icc) measurableSet_Icc fun u hu ↦
         pow_le_pow_left₀ (sub_nonneg.mpr hu.2) (by linarith [hu.1, hε.2]) _
     · have hd1 : 1 ≤ d := Nat.succ_pos d'
       let H : ℝ → ℝ := fun v ↦ ∑ k : Fin (d + 1),
-        (d.choose k.1 : ℝ) * ∫ u in Set.Icc (0 : ℝ) v, (v - u) ^ (d - k.1) ∂(μ k)
+        (d.choose k.val : ℝ) * ∫ u in Set.Icc (0 : ℝ) v, (v - u) ^ (d - k.val) ∂(μ k)
       have hH_eq : ∀ v ∈ Set.Ico (0 : ℝ) 1, H v = v ^ d :=
         fun _ hv ↦ eq_pow_of_integral_one_sub_pow_eq_zero hfin hmom hv
       have htail_eq : 1 - scenarioTailBound N d ε =
@@ -731,44 +733,44 @@ theorem scenario_measure_tail_bound {d N : ℕ} (hdN : d ≤ N) {μ : Fin (d + 1
         rw [← hftc, hbeta, hH_eq ε hε_ico, hint_H, huv']
       rw [htail_eq]
       have hterm_int_ε : ∀ k : Fin (d + 1),
-          IntervalIntegrable (fun v ↦ (d.choose k.1 : ℝ) *
-            ((∫ u in Set.Icc (0 : ℝ) v, (v - u) ^ (d - k.1) ∂(μ k)) *
+          IntervalIntegrable (fun v ↦ (d.choose k.val : ℝ) *
+            ((∫ u in Set.Icc (0 : ℝ) v, (v - u) ^ (d - k.val) ∂(μ k)) *
               (1 - v) ^ (N - d - 1))) volume 0 ε :=
         fun k ↦ have _ := hfin k
-          (intervalIntegrable_setIntegral_sub_pow_mul (μ k) (d - k.1) (N - d - 1)
+          (intervalIntegrable_setIntegral_sub_pow_mul (μ k) (d - k.val) (N - d - 1)
             hε.1 hε.2).const_mul _
       have hH_fun_ε : (fun v : ℝ ↦ H v * (1 - v) ^ (N - d - 1)) =
-          fun v : ℝ ↦ ∑ k : Fin (d + 1), (d.choose k.1 : ℝ) *
-            ((∫ u in Set.Icc (0 : ℝ) v, (v - u) ^ (d - k.1) ∂(μ k)) *
+          fun v : ℝ ↦ ∑ k : Fin (d + 1), (d.choose k.val : ℝ) *
+            ((∫ u in Set.Icc (0 : ℝ) v, (v - u) ^ (d - k.val) ∂(μ k)) *
               (1 - v) ^ (N - d - 1)) := by
         ext v; simp only [H, Finset.sum_mul]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
       rw [hH_fun_ε, intervalIntegral.integral_finsetSum (fun k _ ↦ hterm_int_ε k)]
       have hHε_mul : H ε * (1 - ε) ^ (N - d) =
-          ∑ k : Fin (d + 1), (d.choose k.1 : ℝ) *
-            ∫ u in Set.Icc (0 : ℝ) ε, (ε - u) ^ (d - k.1) * (1 - ε) ^ (N - d) ∂(μ k) := by
+          ∑ k : Fin (d + 1), (d.choose k.val : ℝ) *
+            ∫ u in Set.Icc (0 : ℝ) ε, (ε - u) ^ (d - k.val) * (1 - ε) ^ (N - d) ∂(μ k) := by
         simp only [H, Finset.sum_mul]
         exact Finset.sum_congr rfl fun k _ ↦ by rw [mul_assoc, ← integral_mul_const]
       rw [hHε_mul, Finset.mul_sum, ← Finset.sum_add_distrib, Finset.mul_sum]
       refine Finset.sum_le_sum fun k _ ↦ ?_
       have _ := hfin k
       rw [intervalIntegral.integral_const_mul,
-        fubini_setIntegral_sub_pow (μ k) (d - k.1) (N - d - 1) hε.1 hε.2]
-      have hint1 : IntegrableOn (fun u : ℝ ↦ (ε - u) ^ (d - k.1) * (1 - ε) ^ (N - d))
+        fubini_setIntegral_sub_pow (μ k) (d - k.val) (N - d - 1) hε.1 hε.2]
+      have hint1 : IntegrableOn (fun u : ℝ ↦ (ε - u) ^ (d - k.val) * (1 - ε) ^ (N - d))
           (Set.Icc 0 ε) (μ k) :=
-        (integrableOn_sub_pow_Icc (μ k) (d - k.1) ε).mul_const _
+        (integrableOn_sub_pow_Icc (μ k) (d - k.val) ε).mul_const _
       have hint2 : IntegrableOn (fun u : ℝ ↦
-            ∫ v in u..ε, (v - u) ^ (d - k.1) * (1 - v) ^ (N - d - 1))
+            ∫ v in u..ε, (v - u) ^ (d - k.val) * (1 - v) ^ (N - d - 1))
           (Set.Icc 0 ε) (μ k) := by
         have hcont_u : Continuous fun u : ℝ ↦
-            ∫ v in u..ε, (v - u) ^ (d - k.1) * (1 - v) ^ (N - d - 1) := by
-          have heq : (fun u : ℝ ↦ ∫ v in u..ε, (v - u) ^ (d - k.1) * (1 - v) ^ (N - d - 1)) =
-              fun u : ℝ ↦ ∑ i ∈ Finset.range (d - k.1 + 1),
-                ((d - k.1).choose i : ℝ) * (-u) ^ (d - k.1 - i) *
+            ∫ v in u..ε, (v - u) ^ (d - k.val) * (1 - v) ^ (N - d - 1) := by
+          have heq : (fun u : ℝ ↦ ∫ v in u..ε, (v - u) ^ (d - k.val) * (1 - v) ^ (N - d - 1)) =
+              fun u : ℝ ↦ ∑ i ∈ Finset.range (d - k.val + 1),
+                ((d - k.val).choose i : ℝ) * (-u) ^ (d - k.val - i) *
                   (∫ v in u..ε, v ^ i * (1 - v) ^ (N - d - 1)) := by
             ext u
-            have hpoly : (fun v : ℝ ↦ (v - u) ^ (d - k.1) * (1 - v) ^ (N - d - 1)) =
-                fun v : ℝ ↦ ∑ i ∈ Finset.range (d - k.1 + 1),
-                  ((d - k.1).choose i : ℝ) * (-u) ^ (d - k.1 - i) *
+            have hpoly : (fun v : ℝ ↦ (v - u) ^ (d - k.val) * (1 - v) ^ (N - d - 1)) =
+                fun v : ℝ ↦ ∑ i ∈ Finset.range (d - k.val + 1),
+                  ((d - k.val).choose i : ℝ) * (-u) ^ (d - k.val - i) *
                     (v ^ i * (1 - v) ^ (N - d - 1)) := by
               ext v; rw [sub_eq_add_neg, add_pow, Finset.sum_mul]
               exact Finset.sum_congr rfl fun _ _ ↦ by ring
@@ -793,16 +795,16 @@ theorem scenario_measure_tail_bound {d N : ℕ} (hdN : d ≤ N) {μ : Fin (d + 1
               (fun a b ↦ hcf.intervalIntegrable (μ := volume) a b) 0)
         exact hcont_u.continuousOn.integrableOn_compact isCompact_Icc
       have hcomb : (N.choose d : ℝ) *
-          ((d.choose k.1 : ℝ) *
-            ∫ u in Set.Icc (0 : ℝ) ε, (ε - u) ^ (d - k.1) * (1 - ε) ^ (N - d) ∂(μ k) +
-          ((N - d : ℕ) : ℝ) * ((d.choose k.1 : ℝ) *
+          ((d.choose k.val : ℝ) *
+            ∫ u in Set.Icc (0 : ℝ) ε, (ε - u) ^ (d - k.val) * (1 - ε) ^ (N - d) ∂(μ k) +
+          ((N - d : ℕ) : ℝ) * ((d.choose k.val : ℝ) *
             ∫ u in Set.Icc (0 : ℝ) ε,
-              (∫ v in u..ε, (v - u) ^ (d - k.1) * (1 - v) ^ (N - d - 1)) ∂(μ k))) =
+              (∫ v in u..ε, (v - u) ^ (d - k.val) * (1 - v) ^ (N - d - 1)) ∂(μ k))) =
           ∫ u in Set.Icc (0 : ℝ) ε,
-            (N.choose d : ℝ) * (d.choose k.1 : ℝ) *
-              ((ε - u) ^ (d - k.1) * (1 - ε) ^ (N - d) +
+            (N.choose d : ℝ) * (d.choose k.val : ℝ) *
+              ((ε - u) ^ (d - k.val) * (1 - ε) ^ (N - d) +
                 ((N - d : ℕ) : ℝ) *
-                  ∫ v in u..ε, (v - u) ^ (d - k.1) * (1 - v) ^ (N - d - 1)) ∂(μ k) := by
+                  ∫ v in u..ε, (v - u) ^ (d - k.val) * (1 - v) ^ (N - d - 1)) ∂(μ k) := by
         rw [← integral_const_mul, ← integral_const_mul, ← integral_const_mul, ← integral_add]
         · rw [← integral_const_mul]
           exact setIntegral_congr_fun measurableSet_Icc fun _ _ ↦ by ring
@@ -812,9 +814,9 @@ theorem scenario_measure_tail_bound {d N : ℕ} (hdN : d ≤ N) {μ : Fin (d + 1
       refine setIntegral_mono_on ?_ ?_ measurableSet_Icc fun u hu ↦ ?_
       · exact (hint1.add (hint2.const_mul _)).const_mul _
       · exact (continuous_const.mul
-          ((continuous_const.sub continuous_id).pow (N - k.1))).continuousOn.integrableOn_compact
+          ((continuous_const.sub continuous_id).pow (N - k.val))).continuousOn.integrableOn_compact
             isCompact_Icc
-      · have hk_le : k.1 ≤ d := Nat.lt_succ_iff.mp k.2
+      · have hk_le : k.val ≤ d := Nat.lt_succ_iff.mp k.isLt
         have hu_lt : u < 1 := lt_of_le_of_lt hu.2 hε_lt
         have h1u_pos : 0 < 1 - u := sub_pos.mpr hu_lt
         let t₀ : ℝ := (ε - u) / (1 - u)
@@ -824,34 +826,34 @@ theorem scenario_measure_tail_bound {d N : ℕ} (hdN : d ≤ N) {μ : Fin (d + 1
         have hsub1 : ε - u = (1 - u) * t₀ := (mul_div_cancel₀ (ε - u) h1u_pos.ne').symm
         have hsub2 : 1 - ε = (1 - u) * (1 - t₀) := by
           dsimp only [t₀]; field_simp [h1u_pos.ne']; ring
-        have haff := integral_sub_pow_mul_one_sub_pow_affine (d - k.1) (N - d - 1) ε hu_lt
-        rw [show d - k.1 + (N - d - 1) + 1 = N - k.1 by omega] at haff
+        have haff := integral_sub_pow_mul_one_sub_pow_affine (d - k.val) (N - d - 1) ε hu_lt
+        rw [show d - k.val + (N - d - 1) + 1 = N - k.val by omega] at haff
         have ht₀_def : (ε - u) / (1 - u) = t₀ := rfl
         rw [haff, ht₀_def, hsub1, hsub2, mul_pow, mul_pow]
-        have hpow_eq : (1 - u) ^ (d - k.1) * t₀ ^ (d - k.1) *
+        have hpow_eq : (1 - u) ^ (d - k.val) * t₀ ^ (d - k.val) *
             ((1 - u) ^ (N - d) * (1 - t₀) ^ (N - d)) =
-            (1 - u) ^ (N - k.1) * (t₀ ^ (d - k.1) * (1 - t₀) ^ (N - d)) := by
-          have hexp : d - k.1 + (N - d) = N - k.1 := by omega
-          calc _ = ((1 - u) ^ (d - k.1) * (1 - u) ^ (N - d)) *
-                (t₀ ^ (d - k.1) * (1 - t₀) ^ (N - d)) := by ring
+            (1 - u) ^ (N - k.val) * (t₀ ^ (d - k.val) * (1 - t₀) ^ (N - d)) := by
+          have hexp : d - k.val + (N - d) = N - k.val := by omega
+          calc _ = ((1 - u) ^ (d - k.val) * (1 - u) ^ (N - d)) *
+                (t₀ ^ (d - k.val) * (1 - t₀) ^ (N - d)) := by ring
             _ = _ := by rw [← pow_add, hexp]
         rw [hpow_eq]
         have hcN_ne : (N.choose d : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.choose_pos hdN).ne'
-        have hcd_ne : (d.choose k.1 : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.choose_pos hk_le).ne'
-        calc (N.choose d : ℝ) * (d.choose k.1 : ℝ) *
-              ((1 - u) ^ (N - k.1) * (t₀ ^ (d - k.1) * (1 - t₀) ^ (N - d)) +
-                ((N - d : ℕ) : ℝ) * ((1 - u) ^ (N - k.1) *
-                  ∫ t in (0 : ℝ)..t₀, t ^ (d - k.1) * (1 - t) ^ (N - d - 1)))
-            = (N.choose d : ℝ) * (d.choose k.1 : ℝ) * (1 - u) ^ (N - k.1) *
-                (t₀ ^ (d - k.1) * (1 - t₀) ^ (N - d) +
+        have hcd_ne : (d.choose k.val : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.choose_pos hk_le).ne'
+        calc (N.choose d : ℝ) * (d.choose k.val : ℝ) *
+              ((1 - u) ^ (N - k.val) * (t₀ ^ (d - k.val) * (1 - t₀) ^ (N - d)) +
+                ((N - d : ℕ) : ℝ) * ((1 - u) ^ (N - k.val) *
+                  ∫ t in (0 : ℝ)..t₀, t ^ (d - k.val) * (1 - t) ^ (N - d - 1)))
+            = (N.choose d : ℝ) * (d.choose k.val : ℝ) * (1 - u) ^ (N - k.val) *
+                (t₀ ^ (d - k.val) * (1 - t₀) ^ (N - d) +
                   ((N - d : ℕ) : ℝ) *
-                    ∫ t in (0 : ℝ)..t₀, t ^ (d - k.1) * (1 - t) ^ (N - d - 1)) := by ring
-          _ ≤ (N.choose d : ℝ) * (d.choose k.1 : ℝ) * (1 - u) ^ (N - k.1) *
-                ((N.choose k.1 : ℝ) / ((N.choose d : ℝ) * (d.choose k.1 : ℝ))) :=
+                    ∫ t in (0 : ℝ)..t₀, t ^ (d - k.val) * (1 - t) ^ (N - d - 1)) := by ring
+          _ ≤ (N.choose d : ℝ) * (d.choose k.val : ℝ) * (1 - u) ^ (N - k.val) *
+                ((N.choose k.val : ℝ) / ((N.choose d : ℝ) * (d.choose k.val : ℝ))) :=
                 mul_le_mul_of_nonneg_left (phi_le_choose_div_choose hk_le hdN_lt ht₀)
                   (mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
                     (pow_nonneg h1u_pos.le _))
-          _ = (N.choose k.1 : ℝ) * (1 - u) ^ (N - k.1) := by field_simp [hcN_ne, hcd_ne]
+          _ = (N.choose k.val : ℝ) * (1 - u) ^ (N - k.val) := by field_simp [hcN_ne, hcd_ne]
 
 end MeasureTailBound
 

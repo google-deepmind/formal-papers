@@ -63,6 +63,9 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   doi:10.1017/cbo9780511808968, ISBN 0-521-84504-1, Zbl 1092.94001.
 * L. M. G. M. Tolhuizen, *The generalized Gilbert-Varshamov bound is implied by Turan's theorem*,
   IEEE Transactions on Information Theory, 1997, doi:10.1109/18.623158.
+* Seamus Somerstep, Felipe Maia Polo, Allysson Flavio Melo de Oliveira, Prattyush Mangal, Mírian
+  Silva, et al., *CARROT: A Cost Aware Rate Optimal Router*, arXiv:2502.03261 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

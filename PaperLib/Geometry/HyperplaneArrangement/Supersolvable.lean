@@ -63,7 +63,7 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
 private lemma finrank_quot_top : finrank K (V ⧸ (⊤ : Submodule K V)) = 0 := by
   have : Subsingleton (V ⧸ (⊤ : Submodule K V)) :=
-    ⟨fun a b ↦ Quotient.inductionOn₂' a b fun _ _ ↦ (Submodule.Quotient.eq _).mpr trivial⟩
+    ⟨fun a b ↦ Quotient.inductionOn₂ a b fun _ _ ↦ (Submodule.Quotient.eq _).mpr trivial⟩
   exact Module.finrank_zero_of_subsingleton
 
 private lemma mem_map_mkQ_iff_of_le {S T : Submodule K V} (h : S ≤ T) {v : V} :
@@ -165,7 +165,7 @@ theorem rank_eq_zero_iff (A : Finset (ℙ K (Dual K V))) : rank A = 0 ↔ A = �
 /-- Every rank-`1` flat of `A` is the hyperplane of some element of `A`. -/
 theorem Flat.exists_ofHyperplane_eq_of_rank_one {A : Finset (ℙ K (Dual K V))} {X : Flat A}
     (hX : X.rank = 1) : ∃ H : ℙ K (Dual K V), ∃ hH : H ∈ A, Flat.ofHyperplane A hH = X := by
-  have hne : (localize A X.subspace).Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hem ↦ by
+  have hne : (localize A X.subspace).Nonempty := Finset.ne_empty_iff_nonempty.mp fun hem ↦ by
     have hr := rank_localize_flat X; rw [hem, rank_empty] at hr; omega
   obtain ⟨H, hH⟩ := hne; obtain ⟨hHA, hle⟩ := mem_localize_iff.mp hH; rw [Flat.rank_def] at hX
   refine ⟨H, hHA, Flat.ext ?_⟩; rw [Flat.subspace_ofHyperplane]
@@ -190,11 +190,11 @@ section LocalizeFlat
 variable {A : Finset (ℙ K (Dual K V))}
 /-- Embed a flat `X ≤ Z` of `A` as a flat of `localize A Z.subspace`. -/
 def Flat.toLocalize (X : Flat A) {Z : Flat A} (hXZ : X ≤ Z) : Flat (localize A Z.subspace) :=
-  ⟨X.1, mem_flatFinset_localize_iff.mpr ⟨X.2, Flat.le_iff.mp hXZ⟩⟩
+  ⟨X.val, mem_flatFinset_localize_iff.mpr ⟨X.property, Flat.le_iff.mp hXZ⟩⟩
 
 /-- Lift a flat of `localize A Z.subspace` back to a flat of `A`. -/
 def ofLocalize {Z : Flat A} (X : Flat (localize A Z.subspace)) : Flat A :=
-  ⟨X.1, (mem_flatFinset_localize_iff.mp X.2).1⟩
+  ⟨X.val, (mem_flatFinset_localize_iff.mp X.property).1⟩
 
 @[simp, grind =] theorem Flat.subspace_toLocalize (X : Flat A) {Z : Flat A} (hXZ : X ≤ Z) :
     (X.toLocalize hXZ).subspace = X.subspace := by rfl
@@ -203,7 +203,7 @@ def ofLocalize {Z : Flat A} (X : Flat (localize A Z.subspace)) : Flat A :=
     (ofLocalize X).subspace = X.subspace := by rfl
 
 theorem ofLocalize_le {Z : Flat A} (X : Flat (localize A Z.subspace)) : ofLocalize X ≤ Z :=
-  Flat.le_iff.mpr (mem_flatFinset_localize_iff.mp X.2).2
+  Flat.le_iff.mpr (mem_flatFinset_localize_iff.mp X.property).2
 
 @[simp] theorem Flat.rank_toLocalize (X : Flat A) {Z : Flat A} (hXZ : X ≤ Z) :
     (X.toLocalize hXZ).rank = X.rank := by
@@ -221,9 +221,9 @@ theorem ofLocalize_le {Z : Flat A} (X : Flat (localize A Z.subspace)) : ofLocali
 /-- Canonical order isomorphism `Flat (localize A Z.subspace) ≃o Set.Iic Z`. -/
 def flatOrderIsoIic (Z : Flat A) : Flat (localize A Z.subspace) ≃o Set.Iic Z where
   toFun X := ⟨ofLocalize X, ofLocalize_le X⟩
-  invFun Y := Y.1.toLocalize Y.2
+  invFun Y := Y.val.toLocalize Y.property
   left_inv := toLocalize_ofLocalize
-  right_inv Y := Subtype.ext (ofLocalize_toLocalize Y.1 Y.2)
+  right_inv Y := Subtype.ext (ofLocalize_toLocalize Y.val Y.property)
   map_rel_iff' := Iff.rfl
 
 theorem Flat.toLocalize_sup {Z X Y : Flat A} (hX : X ≤ Z) (hY : Y ≤ Z) :
@@ -502,21 +502,21 @@ variable {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W
 def IsSupersolvable (A : Finset (ℙ K (Dual K V))) : Prop :=
   ∃ c : Fin (rank A + 1) → Flat A,
     c 0 = ⊥ ∧ c (Fin.last (rank A)) = ⊤ ∧ StrictMono c ∧
-    (∀ i, (c i).rank = i.1) ∧ (∀ i, IsModularFlat A (c i))
+    (∀ i, (c i).rank = i.val) ∧ (∀ i, IsModularFlat A (c i))
 
 lemma isSupersolvable_def (A : Finset (ℙ K (Dual K V))) :
     IsSupersolvable A ↔
       ∃ c : Fin (rank A + 1) → Flat A, c 0 = ⊥ ∧ c (Fin.last (rank A)) = ⊤ ∧ StrictMono c ∧
-        (∀ i, (c i).rank = i.1) ∧ (∀ i, IsModularFlat A (c i)) := by rfl
+        (∀ i, (c i).rank = i.val) ∧ (∀ i, IsModularFlat A (c i)) := by rfl
 
 /-- The empty central hyperplane arrangement is supersolvable. -/
 @[simp] theorem isSupersolvable_empty : IsSupersolvable (∅ : Finset (ℙ K (Dual K V))) := by
   refine ⟨fun _ ↦ ⊥, rfl, Flat.ext (by rw [Flat.subspace_bot, Flat.subspace_top, center_empty]),
     fun i j hij ↦ ?_, fun i ↦ ?_, fun _ ↦ isModularFlat_bot ∅⟩
-  · have hi : i.1 < 1 := by simpa [rank_empty] using i.2
-    have hj : j.1 < 1 := by simpa [rank_empty] using j.2
+  · have hi : i.val < 1 := by simpa [rank_empty] using i.isLt
+    have hj : j.val < 1 := by simpa [rank_empty] using j.isLt
     exact absurd hij (by omega)
-  · have hi : i.1 < 1 := by simpa [rank_empty] using i.2
+  · have hi : i.val < 1 := by simpa [rank_empty] using i.isLt
     rw [Flat.rank_bot]; omega
 
 private lemma isSupersolvable_of_orderIso_mp {A : Finset (ℙ K (Dual K V))}
@@ -563,9 +563,9 @@ theorem isSupersolvable_iff_exists_modular_coatom {A : Finset (ℙ K (Dual K V))
     have hXrk : (c i₀).rank = rank A - 1 := hrk i₀
     have hrl : rank (localize A (c i₀).subspace) = rank A - 1 := by rw [rank_localize_flat, hXrk]
     let emb : Fin (rank (localize A (c i₀).subspace) + 1) → Fin (rank A + 1) :=
-      fun j ↦ ⟨j.1, by omega⟩
+      fun j ↦ ⟨j.val, by omega⟩
     have hle : ∀ j, c (emb j) ≤ c i₀ := fun j ↦ hsm.monotone (show emb j ≤ i₀ by
-      change j.1 ≤ rank A - 1; omega)
+      change j.val ≤ rank A - 1; omega)
     refine ⟨c i₀, by omega, hmod i₀, fun j ↦ (c (emb j)).toLocalize (hle j), ?_, ?_,
       fun j₁ j₂ hj ↦ Flat.lt_iff.mpr (Flat.lt_iff.mp (hsm (show emb j₁ < emb j₂ from hj))),
       fun j ↦ by rw [Flat.rank_toLocalize, hrk],
@@ -577,8 +577,8 @@ theorem isSupersolvable_iff_exists_modular_coatom {A : Finset (ℙ K (Dual K V))
   · rintro ⟨X, hco, hXmod, ⟨c', hc'0, _, hc'sm, hc'rk, hc'mod⟩⟩
     have hrl : rank (localize A X.subspace) = X.rank := rank_localize_flat X
     let c : Fin (rank A + 1) → Flat A := fun i ↦
-      if hi : i.1 < rank A then ofLocalize (c' ⟨i.1, by omega⟩) else ⊤
-    have hc_lt : ∀ (i : Fin (rank A + 1)) (hi : i.1 < rank A), c i < ⊤ := fun i hi ↦
+      if hi : i.val < rank A then ofLocalize (c' ⟨i.val, by omega⟩) else ⊤
+    have hc_lt : ∀ (i : Fin (rank A + 1)) (hi : i.val < rank A), c i < ⊤ := fun i hi ↦
       lt_of_le_of_ne le_top fun heq ↦ by
         have h1 := congrArg Flat.rank heq
         simp only [c, hi, ↓reduceDIte, rank_ofLocalize, hc'rk, Flat.rank_top] at h1; omega
@@ -586,18 +586,18 @@ theorem isSupersolvable_iff_exists_modular_coatom {A : Finset (ℙ K (Dual K V))
     · simp only [c, Fin.val_zero, hpos, ↓reduceDIte]
       exact Flat.ext (by rw [subspace_ofLocalize, show (⟨0, by omega⟩ : Fin _) = 0 from Fin.ext rfl,
         hc'0, Flat.subspace_bot, Flat.subspace_bot])
-    · intro i j hij; by_cases hj : j.1 < rank A
-      · have hi : i.1 < rank A := lt_trans hij hj; simp only [c, hi, hj, ↓reduceDIte]
+    · intro i j hij; by_cases hj : j.val < rank A
+      · have hi : i.val < rank A := lt_trans hij hj; simp only [c, hi, hj, ↓reduceDIte]
         exact Flat.lt_iff.mpr (Flat.lt_iff.mp
-          (hc'sm (show (⟨i.1, by omega⟩ : Fin _) < ⟨j.1, by omega⟩ from hij)))
+          (hc'sm (show (⟨i.val, by omega⟩ : Fin _) < ⟨j.val, by omega⟩ from hij)))
       · simp only [c, hj, ↓reduceDIte]; exact hc_lt i (by omega)
-    · intro i; by_cases hi : i.1 < rank A
+    · intro i; by_cases hi : i.val < rank A
       · simp only [c, hi, ↓reduceDIte, rank_ofLocalize, hc'rk]
       · simp only [c, hi, ↓reduceDIte, Flat.rank_top]; omega
-    · intro i; by_cases hi : i.1 < rank A
+    · intro i; by_cases hi : i.val < rank A
       · simp only [c, hi, ↓reduceDIte]
         refine isModularFlat_of_localize_of_coatom hco hXmod (ofLocalize_le _) ?_
-        rw [toLocalize_ofLocalize]; exact hc'mod ⟨i.1, by omega⟩
+        rw [toLocalize_ofLocalize]; exact hc'mod ⟨i.val, by omega⟩
       · simp only [c, hi, ↓reduceDIte, isModularFlat_top]
 
 /-- Every central hyperplane arrangement of rank at most `2` is supersolvable. -/
@@ -610,7 +610,7 @@ theorem isSupersolvable_of_rank_le_two {A : Finset (ℙ K (Dual K V))} (h : rank
   rcases (show rank A = 0 ∨ rank A = 1 ∨ rank A = 2 by omega) with hr0 | hr1 | hr2
   · rw [(rank_eq_zero_iff A).mp hr0]; exact isSupersolvable_empty
   · exact h1 A hr1
-  · obtain ⟨H, hHA⟩ : A.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hem ↦ by
+  · obtain ⟨H, hHA⟩ : A.Nonempty := Finset.ne_empty_iff_nonempty.mp fun hem ↦ by
       rw [hem, rank_empty] at hr2; omega
     exact (isSupersolvable_iff_exists_modular_coatom (by omega)).mpr
       ⟨Flat.ofHyperplane A hHA, by rw [Flat.rank_ofHyperplane, hr2],
@@ -629,7 +629,7 @@ hyperplanes `H₁, H₂ ∈ F (i + 1) \ F i`, some `H₃ ∈ F i` contains
 def IsSupersolvableFiltration {r : ℕ} (A : Finset (ℙ K (Dual K V)))
     (F : Fin (r + 1) → Finset (ℙ K (Dual K V))) : Prop :=
   F 0 = ∅ ∧ F (Fin.last r) = A ∧ (∀ i : Fin r, F i.castSucc ⊆ F i.succ) ∧
-  (∀ i : Fin (r + 1), rank (F i) = i.1) ∧
+  (∀ i : Fin (r + 1), rank (F i) = i.val) ∧
   (∀ i : Fin r, ∀ H₁ ∈ F i.succ, ∀ H₂ ∈ F i.succ,
     H₁ ∉ F i.castSucc → H₂ ∉ F i.castSucc → H₁ ≠ H₂ →
     ∃ H₃ ∈ F i.castSucc, hyperplane H₁ ⊓ hyperplane H₂ ≤ hyperplane H₃)
@@ -638,7 +638,7 @@ lemma isSupersolvableFiltration_def {r : ℕ} (A : Finset (ℙ K (Dual K V)))
     (F : Fin (r + 1) → Finset (ℙ K (Dual K V))) :
     IsSupersolvableFiltration A F ↔
       F 0 = ∅ ∧ F (Fin.last r) = A ∧ (∀ i : Fin r, F i.castSucc ⊆ F i.succ) ∧
-      (∀ i : Fin (r + 1), rank (F i) = i.1) ∧
+      (∀ i : Fin (r + 1), rank (F i) = i.val) ∧
       (∀ i : Fin r, ∀ H₁ ∈ F i.succ, ∀ H₂ ∈ F i.succ,
         H₁ ∉ F i.castSucc → H₂ ∉ F i.castSucc → H₁ ≠ H₂ →
         ∃ H₃ ∈ F i.castSucc, hyperplane H₁ ⊓ hyperplane H₂ ≤ hyperplane H₃) := by rfl
@@ -648,7 +648,7 @@ theorem isSupersolvableFiltration_iff_sdiff [DecidableEq (ℙ K (Dual K V))] {r 
     (A : Finset (ℙ K (Dual K V))) (F : Fin (r + 1) → Finset (ℙ K (Dual K V))) :
     IsSupersolvableFiltration A F ↔
       F 0 = ∅ ∧ F (Fin.last r) = A ∧ (∀ i : Fin r, F i.castSucc ⊆ F i.succ) ∧
-      (∀ i : Fin (r + 1), rank (F i) = i.1) ∧
+      (∀ i : Fin (r + 1), rank (F i) = i.val) ∧
       (∀ i : Fin r, ∀ H₁ ∈ F i.succ \ F i.castSucc, ∀ H₂ ∈ F i.succ \ F i.castSucc,
         H₁ ≠ H₂ → ∃ H₃ ∈ F i.castSucc, hyperplane H₁ ⊓ hyperplane H₂ ≤ hyperplane H₃) := by
   rw [isSupersolvableFiltration_def]
@@ -697,14 +697,14 @@ private lemma localize_step_eq (hF : IsSupersolvableFiltration A F) (i : Fin r) 
 /-- Every level `F i` of a supersolvable filtration is closed: `F i = localize A (center (F i))`. -/
 theorem localize_center_eq (hF : IsSupersolvableFiltration A F) (i : Fin (r + 1)) :
     F i = localize A (center (F i)) := by
-  suffices ∀ d (j : Fin (r + 1)), r - j.1 = d → F j = localize A (center (F j)) from
-    this (r - i.1) i rfl
+  suffices ∀ d (j : Fin (r + 1)), r - j.val = d → F j = localize A (center (F j)) from
+    this (r - i.val) i rfl
   intro d; induction d with
   | zero => intro j hj; rw [show j = Fin.last r from Fin.ext (by rw [Fin.val_last]; omega),
       hF.2.1, (localize_eq_self_iff A (center A)).mpr le_rfl]
   | succ d ih =>
-    intro j hj; let k : Fin r := ⟨j.1, by omega⟩; have hkc : k.castSucc = j := Fin.ext rfl
-    have hih := ih k.succ (by change r - (j.1 + 1) = d; omega)
+    intro j hj; let k : Fin r := ⟨j.val, by omega⟩; have hkc : k.castSucc = j := Fin.ext rfl
+    have hih := ih k.succ (by change r - (j.val + 1) = d; omega)
     conv_lhs => rw [← hkc, hF.localize_step_eq k, hih]
     rw [localize_localize_eq_of_le (center_mono (hF.2.2.1 k)), hkc]
 
@@ -726,7 +726,7 @@ theorem existsUnique_mem_prev (hF : IsSupersolvableFiltration A F) (i : Fin r)
 /-- Every step of a supersolvable filtration adds at least one new hyperplane. -/
 theorem card_sdiff_pos [DecidableEq (ℙ K (Dual K V))] (hF : IsSupersolvableFiltration A F)
     (i : Fin r) : 0 < (F i.succ \ F i.castSucc).card := by
-  rw [Finset.card_pos, Finset.nonempty_iff_ne_empty]; intro hem
+  rw [Finset.card_pos, ← Finset.ne_empty_iff_nonempty]; intro hem
   have heq : F i.succ = F i.castSucc :=
     Finset.Subset.antisymm (Finset.sdiff_eq_empty_iff_subset.mp hem) (hF.2.2.1 i)
   have hr₁ := hF.2.2.2.1 i.castSucc; have hr₂ := hF.2.2.2.1 i.succ
@@ -945,10 +945,10 @@ variable (K : Type*) [Field K]
   | succ n =>
     let e : K ≃ₗ[K] ↥(center (braidCentral K (n + 1))) :=
       { toFun := fun c ↦ ⟨fun _ ↦ c, (mem_center_braidCentral_iff K).mpr fun _ _ ↦ rfl⟩
-        invFun := fun x ↦ x.1 0, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
+        invFun := fun x ↦ x.val 0, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
         left_inv := fun _ ↦ rfl
         right_inv := fun x ↦ Subtype.ext (funext fun i ↦
-          (mem_center_braidCentral_iff K).mp x.2 0 i) }
+          (mem_center_braidCentral_iff K).mp x.property 0 i) }
     have hadd := rank_add_finrank_center (braidCentral K (n + 1))
     rw [← e.finrank_eq, Module.finrank_self, Module.finrank_fin_fun] at hadd; omega
 
@@ -973,8 +973,8 @@ noncomputable def braidFiltration (n : ℕ) (k : Fin (n + 1)) :
     Finset (ℙ K (Dual K (Fin (n + 1) → K))) := by
   classical
   exact (Finset.univ.filter fun p : Fin (n + 1) × Fin (n + 1) ↦ p.1 < p.2 ∧ p.2 ≤ k).attach.image
-    fun x ↦ Projectivization.mk K (braidForm K x.1.1 x.1.2)
-      (braidForm_ne_zero K (Finset.mem_filter.mp x.2).2.1.ne)
+    fun x ↦ Projectivization.mk K (braidForm K x.val.1 x.val.2)
+      (braidForm_ne_zero K (Finset.mem_filter.mp x.property).2.1.ne)
 
 @[simp, grind =] theorem mem_braidFiltration_iff {n : ℕ} {k : Fin (n + 1)}
     {H : ℙ K (Dual K (Fin (n + 1) → K))} :
@@ -988,9 +988,9 @@ noncomputable def braidFiltration (n : ℕ) (k : Fin (n + 1)) :
     fun ⟨i, j, hij, hjk, h⟩ ↦ ⟨i, j, ⟨hij, hjk⟩, h⟩⟩
 
 private lemma rank_braidFiltration (n : ℕ) (k : Fin (n + 1)) :
-    rank (braidFiltration K n k) = k.1 := by
-  let φ : (Fin (n + 1) → K) →ₗ[K] (Fin k.1 → K) :=
-    { toFun := fun x i ↦ x ⟨i.1 + 1, by omega⟩ - x 0
+    rank (braidFiltration K n k) = k.val := by
+  let φ : (Fin (n + 1) → K) →ₗ[K] (Fin k.val → K) :=
+    { toFun := fun x i ↦ x ⟨i.val + 1, by omega⟩ - x 0
       map_add' := fun x y ↦ funext fun i ↦ by simp; ring
       map_smul' := fun c x ↦ funext fun i ↦ by simp [mul_sub] }
   have hker : LinearMap.ker φ = center (braidFiltration K n k) := by
@@ -998,23 +998,24 @@ private lemma rank_braidFiltration (n : ℕ) (k : Fin (n + 1)) :
     refine ⟨fun hx H hH ↦ ?_, fun hx ↦ funext fun i ↦ ?_⟩
     · obtain ⟨i, j, hij, hjk, rfl⟩ := (mem_braidFiltration_iff K).mp hH
       have hval : ∀ m : Fin (n + 1), m ≤ k → x m = x 0 := fun m hm ↦ by
-        by_cases h0 : m.1 = 0
+        by_cases h0 : m.val = 0
         · rw [show m = 0 from Fin.ext h0]
-        · have hv := congrFun hx ⟨m.1 - 1, by have : m.1 ≤ k.1 := hm; omega⟩
-          have heq : (⟨m.1 - 1 + 1, by omega⟩ : Fin (n + 1)) = m := Fin.ext (by simp; omega)
+        · have hv := congrFun hx ⟨m.val - 1, by have : m.val ≤ k.val := hm; omega⟩
+          have heq : (⟨m.val - 1 + 1, by omega⟩ : Fin (n + 1)) = m := Fin.ext (by simp; omega)
           simp only [φ, LinearMap.coe_mk, AddHom.coe_mk, heq, Pi.zero_apply, sub_eq_zero] at hv
           exact hv
       rw [hyperplane_mk, LinearMap.mem_ker, braidForm_apply, sub_eq_zero,
         hval i (hij.le.trans hjk), hval j hjk]
-    · have hm := hx _ ((mem_braidFiltration_iff K).mpr ⟨0, ⟨i.1 + 1, by omega⟩,
-        Fin.lt_def.mpr (Nat.zero_lt_succ i.1), Fin.mk_le_mk.mpr (by omega), rfl⟩)
+    · have hm := hx _ ((mem_braidFiltration_iff K).mpr ⟨0, ⟨i.val + 1, by omega⟩,
+        Fin.lt_def.mpr (Nat.zero_lt_succ i.val), Fin.mk_le_mk.mpr (by omega), rfl⟩)
       rw [hyperplane_mk, LinearMap.mem_ker, braidForm_apply, sub_eq_zero] at hm; simp [φ, hm]
   have hsurj : Function.Surjective φ := fun y ↦
-    ⟨fun j ↦ if hj : 0 < j.1 ∧ j.1 ≤ k.1 then y ⟨j.1 - 1, by omega⟩ else 0, funext fun i ↦ by
-      have h1 : 0 < i.1 + 1 ∧ i.1 + 1 ≤ k.1 := ⟨by omega, by omega⟩
-      have h0 : ¬ (0 < (0 : Fin (n + 1)).1 ∧ (0 : Fin (n + 1)).1 ≤ k.1) := by simp
-      change (if h : 0 < i.1 + 1 ∧ i.1 + 1 ≤ k.1 then y ⟨i.1 + 1 - 1, by omega⟩ else 0) -
-        (if h : 0 < (0 : Fin (n + 1)).1 ∧ (0 : Fin (n + 1)).1 ≤ k.1 then y _ else 0) = y i
+    ⟨fun j ↦ if hj : 0 < j.val ∧
+        j.val ≤ k.val then y ⟨j.val - 1, by omega⟩ else 0, funext fun i ↦ by
+      have h1 : 0 < i.val + 1 ∧ i.val + 1 ≤ k.val := ⟨by omega, by omega⟩
+      have h0 : ¬ (0 < (0 : Fin (n + 1)).val ∧ (0 : Fin (n + 1)).val ≤ k.val) := by simp
+      change (if h : 0 < i.val + 1 ∧ i.val + 1 ≤ k.val then y ⟨i.val + 1 - 1, by omega⟩ else 0) -
+        (if h : 0 < (0 : Fin (n + 1)).val ∧ (0 : Fin (n + 1)).val ≤ k.val then y _ else 0) = y i
       simp only [h1, h0, ↓reduceDIte, sub_zero, Nat.add_sub_cancel]; rfl⟩
   rw [rank_def, ← hker, (φ.quotKerEquivOfSurjective hsurj).finrank_eq, Module.finrank_fin_fun]
 
@@ -1057,13 +1058,15 @@ theorem isSupersolvableFiltration_braidFiltration (n : ℕ) :
 
 /-- Step `k` of `braidFiltration K n` adds `k + 1` hyperplanes (exponents `1, 2, ..., n`). -/
 theorem card_sdiff_braidFiltration (n : ℕ) [DecidableEq (ℙ K (Dual K (Fin (n + 1) → K)))]
-    (k : Fin n) : (braidFiltration K n k.succ \ braidFiltration K n k.castSucc).card = k.1 + 1 := by
-  let f : Fin (k.1 + 1) → ℙ K (Dual K (Fin (n + 1) → K)) := fun i ↦
-    Projectivization.mk K (braidForm K ⟨i.1, by omega⟩ k.succ)
-      (braidForm_ne_zero K (Fin.ne_of_lt (show (⟨i.1, by omega⟩ : Fin (n + 1)) < k.succ from i.2)))
+    (k : Fin n) : (braidFiltration K n k.succ \ braidFiltration K n k.castSucc).card =
+        k.val + 1 := by
+  let f : Fin (k.val + 1) → ℙ K (Dual K (Fin (n + 1) → K)) := fun i ↦
+    Projectivization.mk K (braidForm K ⟨i.val, by omega⟩ k.succ)
+      (braidForm_ne_zero K (Fin.ne_of_lt (show (⟨i.val, by omega⟩ : Fin (n +
+          1)) < k.succ from i.isLt)))
   have hinj : Function.Injective f := fun i₁ i₂ heq ↦ Fin.ext <|
-    congrArg (Fin.val : Fin (n + 1) → ℕ) (braidPoint_inj K (i := ⟨i₁.1, by omega⟩) (j := k.succ)
-      (i' := ⟨i₂.1, by omega⟩) (j' := k.succ) i₁.2 i₂.2 heq).1
+    congrArg (Fin.val : Fin (n + 1) → ℕ) (braidPoint_inj K (i := ⟨i₁.val, by omega⟩) (j := k.succ)
+      (i' := ⟨i₂.val, by omega⟩) (j' := k.succ) i₁.isLt i₂.isLt heq).1
   have himg : braidFiltration K n k.succ \ braidFiltration K n k.castSucc =
       Finset.univ.image f := by
     ext H; rw [Finset.mem_sdiff, mem_braidFiltration_iff, mem_braidFiltration_iff, Finset.mem_image]
@@ -1071,11 +1074,12 @@ theorem card_sdiff_braidFiltration (n : ℕ) [DecidableEq (ℙ K (Dual K (Fin (n
     · rintro ⟨⟨i, j, hij, hjk, rfl⟩, hnot⟩
       have hj : j = k.succ := le_antisymm hjk (le_of_not_gt fun hlt ↦
         hnot ⟨i, j, hij, Fin.le_castSucc_iff.mpr hlt, rfl⟩)
-      subst hj; exact ⟨⟨i.1, hij⟩, Finset.mem_univ _, rfl⟩
+      subst hj; exact ⟨⟨i.val, hij⟩, Finset.mem_univ _, rfl⟩
     · rintro ⟨i, -, rfl⟩
-      refine ⟨⟨⟨i.1, by omega⟩, k.succ, i.2, le_rfl, rfl⟩, ?_⟩
+      refine ⟨⟨⟨i.val, by omega⟩, k.succ, i.isLt, le_rfl, rfl⟩, ?_⟩
       rintro ⟨i', j', hij', hjk', heq⟩
-      rw [(braidPoint_inj K hij' (show (⟨i.1, by omega⟩ : Fin (n + 1)) < k.succ from i.2) heq).2]
+      rw [(braidPoint_inj K hij' (show (⟨i.val, by omega⟩ : Fin (n +
+          1)) < k.succ from i.isLt) heq).2]
         at hjk'
       exact absurd hjk' (not_le_of_gt (Fin.castSucc_lt_succ (i := k)))
   rw [himg, Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
@@ -1101,11 +1105,11 @@ private def gpForm (i : Fin 4) : Dual K (Fin 3 → K) := match i with
       LinearMap.proj (R := K) (φ := fun _ : Fin 3 ↦ K) 2
 
 private lemma gpForm_single (i : Fin 4) (k : Fin 3) :
-    gpForm K i (Pi.single k 1) = if i.1 = 3 ∨ i.1 = k.1 then 1 else 0 := by
+    gpForm K i (Pi.single k 1) = if i.val = 3 ∨ i.val = k.val then 1 else 0 := by
   fin_cases i <;> fin_cases k <;> simp [gpForm, Pi.single_eq_same, Pi.single_eq_of_ne]
 
 private lemma gpForm_ne_zero (i : Fin 4) : gpForm K i ≠ 0 := fun h ↦ by
-  obtain ⟨k, hk⟩ : ∃ k : Fin 3, i.1 = 3 ∨ i.1 = k.1 := by fin_cases i <;> decide
+  obtain ⟨k, hk⟩ : ∃ k : Fin 3, i.val = 3 ∨ i.val = k.val := by fin_cases i <;> decide
   have := LinearMap.congr_fun h (Pi.single k 1)
   simp only [gpForm_single, hk, ↓reduceIte, LinearMap.zero_apply] at this; exact one_ne_zero this
 
@@ -1116,10 +1120,10 @@ private lemma gpPoint_injective : Function.Injective (gpPoint K) := by
   intro i j heq
   obtain ⟨c, hc⟩ := (Projectivization.mk_eq_mk_iff' K _ _ _ _).mp heq
   have hc0 : c ≠ 0 := fun h0 ↦ gpForm_ne_zero K i (by rw [← hc, h0, zero_smul])
-  have hiff : ∀ k : Fin 3, (j.1 = 3 ∨ j.1 = k.1) ↔ (i.1 = 3 ∨ i.1 = k.1) := fun k ↦ by
+  have hiff : ∀ k : Fin 3, (j.val = 3 ∨ j.val = k.val) ↔ (i.val = 3 ∨ i.val = k.val) := fun k ↦ by
     have h := LinearMap.congr_fun hc (Pi.single k 1)
     rw [LinearMap.smul_apply, smul_eq_mul, gpForm_single, gpForm_single] at h
-    by_cases hj : j.1 = 3 ∨ j.1 = k.1 <;> by_cases hi : i.1 = 3 ∨ i.1 = k.1 <;>
+    by_cases hj : j.val = 3 ∨ j.val = k.val <;> by_cases hi : i.val = 3 ∨ i.val = k.val <;>
       simp only [hj, hi, ↓reduceIte, mul_one, mul_zero] at h ⊢
     · exact absurd h hc0
     · exact absurd h zero_ne_one

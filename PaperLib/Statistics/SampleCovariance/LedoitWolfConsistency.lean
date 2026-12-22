@@ -28,6 +28,11 @@ linear shrinkage oracle $\Sigma_n^*$ (Ledoit and Wolf 2004).
 * `ProbabilityTheory.ledoitWolf_l2_consistency_risk`: asymptotic oracle quadratic-risk equivalence
   $\bigl|\mathbb{E}[\|S_n^* - \Sigma_n\|_{F,p_n}^2] -
   \mathbb{E}[\|\Sigma_n^* - \Sigma_n\|_{F,p_n}^2]\bigr| \to 0$.
+
+## References
+
+* Javier Enrique Aguilar, Paul-Christian Bürkner, *Dependency-Aware Shrinkage Priors for High
+  Dimensional Regression*, arXiv:2505.10715 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory

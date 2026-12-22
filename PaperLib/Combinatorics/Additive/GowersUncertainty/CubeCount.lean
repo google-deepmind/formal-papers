@@ -27,6 +27,11 @@ $k = 2$ additive energy, tuple subset sums, and the asymptotic coset mechanism a
   `Finset.tendsto_gowersNorm_indicator_rpow_of_poly_bound`,
   `Finset.tendsto_mul_gowersNorm_indicator_rpow_of_poly_bound`,
   `Finset.maxCosetCard_one_two_zmod_three`.
+
+## References
+
+* Iana Vranesko, *A counterexample to the Gowers $U^k$ uncertainty conjecture for $k\ge 6$*,
+  arXiv:2609.06531 (2026) (source licensed under CC BY 4.0).
 -/
 
 open Finset
@@ -146,11 +151,11 @@ private lemma card_eq_natCard_of_eq_vadd_addSubgroup {G : Type*} [AddGroup G] {A
     {y : G} {H : AddSubgroup G} (hEq : (A : Set G) = y +ᵥ (H : Set G)) : #A = Nat.card H := by
   rw [← natCard_finset_eq_card]
   refine Nat.card_congr
-    { toFun := fun a ↦ ⟨-y + a.1, by
-        rcases (hEq ▸ a.2 : a.1 ∈ y +ᵥ (H : Set G)) with ⟨h, hh, hha⟩
-        have heq : -y + a.1 = h := by rw [← hha]; simp [vadd_eq_add]
+    { toFun := fun a ↦ ⟨-y + a.val, by
+        rcases (hEq ▸ a.property : a.val ∈ y +ᵥ (H : Set G)) with ⟨h, hh, hha⟩
+        have heq : -y + a.val = h := by rw [← hha]; simp [vadd_eq_add]
         exact heq ▸ hh⟩
-      invFun := fun h ↦ ⟨y + h.1, Finset.mem_coe.mp (hEq ▸ ⟨h.1, h.2, rfl⟩)⟩
+      invFun := fun h ↦ ⟨y + h.val, Finset.mem_coe.mp (hEq ▸ ⟨h.val, h.property, rfl⟩)⟩
       left_inv := fun a ↦ Subtype.ext (by simp)
       right_inv := fun h ↦ Subtype.ext (by simp) }
 
@@ -223,8 +228,8 @@ lemma cubeCount_eq_card_subtype (k : ℕ) (A : Finset G) :
 @[simp, grind =] theorem cubeCount_zero (A : Finset G) : A.cubeCount 0 = #A := by
   rw [cubeCount_eq_card_subtype, ← natCard_finset_eq_card]
   refine Nat.card_congr
-    { toFun := fun p ↦ ⟨p.1.1, by simpa [AddCommGroup.cubeShift_zero] using p.2 Fin.elim0⟩
-      invFun := fun a ↦ ⟨(a.1, Fin.elim0), fun _ ↦ by simp [AddCommGroup.cubeShift_zero]⟩
+    { toFun := fun p ↦ ⟨p.val.1, by simpa [AddCommGroup.cubeShift_zero] using p.property Fin.elim0⟩
+      invFun := fun a ↦ ⟨(a.val, Fin.elim0), fun _ ↦ by simp [AddCommGroup.cubeShift_zero]⟩
       left_inv := fun _ ↦ by ext1; exact Prod.ext rfl (Subsingleton.elim _ _)
       right_inv := fun _ ↦ rfl }
 
@@ -242,11 +247,11 @@ theorem cubeCount_mono {k : ℕ} {A B : Finset G} (hAB : A ⊆ B) :
     (A.map (e : G ≃ G').toEmbedding).cubeCount k = A.cubeCount k := by
   rw [cubeCount_eq_card_subtype, cubeCount_eq_card_subtype]
   refine Nat.card_congr
-    { toFun := fun p ↦ ⟨(e.symm p.1.1, e.symm ∘ p.1.2), fun ω ↦ by
-        have hmem := p.2 ω; rw [Finset.mem_map_equiv] at hmem
+    { toFun := fun p ↦ ⟨(e.symm p.val.1, e.symm ∘ p.val.2), fun ω ↦ by
+        have hmem := p.property ω; rw [Finset.mem_map_equiv] at hmem
         simpa [map_add, cubeShift_map_addEquiv] using hmem⟩
-      invFun := fun p ↦ ⟨(e p.1.1, e ∘ p.1.2), fun ω ↦ by
-        rw [Finset.mem_map_equiv]; simpa [map_add, cubeShift_map_addEquiv] using p.2 ω⟩
+      invFun := fun p ↦ ⟨(e p.val.1, e ∘ p.val.2), fun ω ↦ by
+        rw [Finset.mem_map_equiv]; simpa [map_add, cubeShift_map_addEquiv] using p.property ω⟩
       left_inv := fun _ ↦ by
         ext1; exact Prod.ext (e.apply_symm_apply _) (funext fun _ ↦ e.apply_symm_apply _)
       right_inv := fun _ ↦ by
@@ -338,20 +343,21 @@ theorem cubeCount_of_eq_vadd_addSubgroup {A : Finset G} {y : G} {H : AddSubgroup
     simp [Nat.card_prod, Nat.card_pi, pow_succ']]
   refine Nat.card_congr
     { toFun := fun p ↦
-        (⟨p.1.1 - y, by
-          simpa [AddCommGroup.cubeShift_const_false, hmem] using p.2 (fun _ ↦ false)⟩,
-         fun i ↦ ⟨p.1.2 i, by
-          have h0 : p.1.1 - y ∈ H := by
-            simpa [AddCommGroup.cubeShift_const_false, hmem] using p.2 (fun _ ↦ false)
-          have hi : p.1.1 + p.1.2 i - y ∈ H := by
-            simpa [cubeShift_cubeSingle, hmem] using p.2 (cubeSingle i)
-          simpa [show p.1.1 + p.1.2 i - y - (p.1.1 - y) = p.1.2 i by abel] using H.sub_mem hi h0⟩)
-      invFun := fun q ↦ ⟨(y + q.1.1, fun i ↦ (q.2 i).1), fun ω ↦ by
-        rw [hmem, show y + q.1.1 + AddCommGroup.cubeShift ω (fun i ↦ (q.2 i).1) - y =
-          q.1.1 + AddCommGroup.cubeShift ω (fun i ↦ (q.2 i).1) by abel]
-        exact H.add_mem q.1.2 (cubeShift_mem_addSubgroup ω fun i ↦ (q.2 i).2)⟩
-      left_inv := fun p ↦ by ext1; exact Prod.ext (add_sub_cancel y p.1.1) rfl
-      right_inv := fun q ↦ Prod.ext (Subtype.ext (add_sub_cancel_left y q.1.1)) rfl }
+        (⟨p.val.1 - y, by
+          simpa [AddCommGroup.cubeShift_const_false, hmem] using p.property (fun _ ↦ false)⟩,
+         fun i ↦ ⟨p.val.2 i, by
+          have h0 : p.val.1 - y ∈ H := by
+            simpa [AddCommGroup.cubeShift_const_false, hmem] using p.property (fun _ ↦ false)
+          have hi : p.val.1 + p.val.2 i - y ∈ H := by
+            simpa [cubeShift_cubeSingle, hmem] using p.property (cubeSingle i)
+          simpa [show p.val.1 + p.val.2 i - y - (p.val.1 - y) =
+            p.val.2 i by abel] using H.sub_mem hi h0⟩)
+      invFun := fun q ↦ ⟨(y + q.1.val, fun i ↦ (q.2 i).val), fun ω ↦ by
+        rw [hmem, show y + q.1.val + AddCommGroup.cubeShift ω (fun i ↦ (q.2 i).val) - y =
+          q.1.val + AddCommGroup.cubeShift ω (fun i ↦ (q.2 i).val) by abel]
+        exact H.add_mem q.1.property (cubeShift_mem_addSubgroup ω fun i ↦ (q.2 i).property)⟩
+      left_inv := fun p ↦ by ext1; exact Prod.ext (add_sub_cancel y p.val.1) rfl
+      right_inv := fun q ↦ Prod.ext (Subtype.ext (add_sub_cancel_left y q.1.val)) rfl }
 
 /-- Every additive coset finset $A \subseteq G$ achieves the upper bound $T_k(A) = |A|^{k+1}$. -/
 theorem IsAddCoset.cubeCount_eq {A : Finset G} (hA : A.IsAddCoset) (k : ℕ) :
@@ -673,7 +679,7 @@ private lemma card_addSubgroup_le_card_of_vadd_subset {A : Finset G} {y : G} {H 
     (hsub : y +ᵥ (H : Set G) ⊆ (A : Set G)) : Nat.card H ≤ #A := by
   rw [← natCard_finset_eq_card]
   exact Nat.card_le_card_of_injective
-    (fun h : H ↦ ⟨y + h.1, Finset.mem_coe.mp (hsub ⟨h.1, h.2, rfl⟩)⟩)
+    (fun h : H ↦ ⟨y + h.val, Finset.mem_coe.mp (hsub ⟨h.val, h.property, rfl⟩)⟩)
     (fun _ _ heq ↦ Subtype.ext (add_left_cancel (Subtype.ext_iff.mp heq)))
 
 private lemma bddAbove_cosetCardSet (A : Finset G) :
@@ -762,11 +768,11 @@ private lemma le_maxCosetCard_map_addEquiv {G' : Type*} [AddCommGroup G'] (e : G
   by_cases hA : A.Nonempty
   · obtain ⟨y, K, hsub, hcard⟩ := exists_coset_card_eq_maxCosetCard hA
     have hKcard : Nat.card K = Nat.card (K.map e.toAddMonoidHom) := Nat.card_congr
-      { toFun := fun k ↦ ⟨e k.1, k.1, k.2, rfl⟩
-        invFun := fun k' ↦ ⟨e.symm k'.1, by
-          rcases k'.2 with ⟨x, hx, hfx⟩; simpa [← hfx] using hx⟩
-        left_inv := fun k ↦ Subtype.ext (e.symm_apply_apply k.1)
-        right_inv := fun k' ↦ Subtype.ext (e.apply_symm_apply k'.1) }
+      { toFun := fun k ↦ ⟨e k.val, k.val, k.property, rfl⟩
+        invFun := fun k' ↦ ⟨e.symm k'.val, by
+          rcases k'.property with ⟨x, hx, hfx⟩; simpa [← hfx] using hx⟩
+        left_inv := fun k ↦ Subtype.ext (e.symm_apply_apply k.val)
+        right_inv := fun k' ↦ Subtype.ext (e.apply_symm_apply k'.val) }
     rw [← hcard, hKcard]
     refine le_maxCosetCard_of_vadd_subset (y := e y) ?_
     rintro _ ⟨_, ⟨k, hk, rfl⟩, rfl⟩

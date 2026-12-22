@@ -57,6 +57,11 @@ Develops the algebraic and universal theory of frames:
 
 - Standard textbook references: P. T. Johnstone, *Stone Spaces*, Cambridge Univ. Press, 1982,
   Ch. II (§1–§2); J. Picado and A. Pultr, *Frames and Locales*, Birkhäuser, 2012, Ch. II–IV.
+
+## References
+
+* Peter F. Faul, Graham Manuell, *Machine Space I: Weak exponentials and quantification over
+  compact spaces*, arXiv:2209.11339 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,6 +85,9 @@ variable {G : Type u}
 /-- `Order.Frame` structure on `FreeFrame G` inherited from `LowerSet (Finset G)ᵒᵈ`. -/
 instance instFrame : Order.Frame (FreeFrame G) :=
   inferInstanceAs (Order.Frame (LowerSet (Finset G)ᵒᵈ))
+
+/-- `FreeFrame G` is inhabited by `⊥`. -/
+instance instInhabited : Inhabited (FreeFrame G) := ⟨⊥⟩
 
 /-- `SetLike` structure identifying `U : FreeFrame G` with its family of finite subsets. -/
 instance instSetLike : SetLike (FreeFrame G) (Finset G) where
@@ -145,7 +153,7 @@ theorem of_def (g : G) : (FreeFrame.of g : Set (Finset G)) = {F : Finset G | g �
   dsimp [of]; exact Iff.rfl
 
 /-- Principal upward-closed family `principal F = {F' : Finset G | F ⊆ F'}`. -/
-def principal (F : Finset G) : FreeFrame G :=
+@[expose] def principal (F : Finset G) : FreeFrame G :=
   LowerSet.Iic (OrderDual.toDual F)
 
 /-- Unfolding equation for `FreeFrame.principal`. -/
@@ -550,7 +558,7 @@ theorem hom_ext {M : Type v} [Order.Frame M] {φ₁ φ₂ : FrameHom (FreePosetF
 homomorphism `FreePosetFrame.liftInfTop f`. -/
 def liftInfTop {H : Type u} [SemilatticeInf H] [OrderTop H] {M : Type v} [Order.Frame M]
     (f : InfTopHom H M) : FrameHom (FreePosetFrame H) M :=
-  FreePosetFrame.lift (f : H →o M)
+  FreePosetFrame.lift (OrderHom.ofClass f)
     ⟨top_unique ((map_top f).symm.le.trans (le_iSup (fun x : H ↦ f x) ⊤)), fun p q ↦ by
       change f p ⊓ f q ≤ ⨆ r ∈ Set.Iic p ∩ Set.Iic q, f r
       rw [← map_inf]
@@ -561,7 +569,7 @@ def liftInfTop {H : Type u} [SemilatticeInf H] [OrderTop H] {M : Type v} [Order.
 @[simp] theorem liftInfTop_of {H : Type u} [SemilatticeInf H] [OrderTop H] {M : Type v}
     [Order.Frame M] (f : InfTopHom H M) (p : H) :
     FreePosetFrame.liftInfTop f (FreePosetFrame.of p) = f p := by
-  dsimp [liftInfTop]; exact lift_of (f : H →o M) _ p
+  dsimp [liftInfTop]; exact lift_of (OrderHom.ofClass f) _ p
 
 end UniversalProperty
 
@@ -688,11 +696,11 @@ theorem trans {c : FrameCon L} {a b d : L} (h₁ : c a b) (h₂ : c b d) : c a d
 theorem iSup_sort (c : FrameCon L) {ι : Sort*} {f g : ι → L} (h : ∀ i : ι, c (f i) (g i)) :
     c (⨆ i, f i) (⨆ i, g i) := by
   let I := {p : L × L // ∃ i : ι, f i = p.1 ∧ g i = p.2}
-  have h1 : (⨆ i : ι, f i) = ⨆ x : I, x.1.1 :=
-    le_antisymm (iSup_le fun i ↦ le_iSup (fun x : I ↦ x.1.1) ⟨(f i, g i), i, rfl, rfl⟩)
+  have h1 : (⨆ i : ι, f i) = ⨆ x : I, x.val.1 :=
+    le_antisymm (iSup_le fun i ↦ le_iSup (fun x : I ↦ x.val.1) ⟨(f i, g i), i, rfl, rfl⟩)
       (iSup_le fun ⟨_, i, h1, _⟩ ↦ h1 ▸ le_iSup f i)
-  have h2 : (⨆ i : ι, g i) = ⨆ x : I, x.1.2 :=
-    le_antisymm (iSup_le fun i ↦ le_iSup (fun x : I ↦ x.1.2) ⟨(f i, g i), i, rfl, rfl⟩)
+  have h2 : (⨆ i : ι, g i) = ⨆ x : I, x.val.2 :=
+    le_antisymm (iSup_le fun i ↦ le_iSup (fun x : I ↦ x.val.2) ⟨(f i, g i), i, rfl, rfl⟩)
       (iSup_le fun ⟨_, i, _, h2⟩ ↦ h2 ▸ le_iSup g i)
   rw [h1, h2]
   refine c.iSup' fun x ↦ ?_
@@ -828,12 +836,12 @@ theorem toQuotient_le_iff {c : FrameCon L} {a b : L} :
 /-- Congruence compatibility of suprema of elements below `b`. -/
 theorem sSup_rel_aux (c : FrameCon L) (P : L → Prop) (b : L)
     (h : ∀ a : L, P a → c (a ⊓ b) a) : c (sSup {a : L | P a} ⊓ b) (sSup {a : L | P a}) := by
-  have hsup : c (⨆ x : {x : L // P x}, x.1 ⊓ b) (⨆ x : {x : L // P x}, x.1) :=
-    c.iSup_sort fun x ↦ h x.1 x.2
-  have heq₁ : (⨆ x : {x : L // P x}, x.1) = sSup {x : L | P x} :=
-    le_antisymm (iSup_le fun x ↦ le_sSup x.2)
-      (sSup_le fun x hx ↦ le_iSup (fun y : {y : L // P y} ↦ y.1) ⟨x, hx⟩)
-  have heq₂ : (⨆ x : {x : L // P x}, x.1 ⊓ b) = sSup {x : L | P x} ⊓ b := by
+  have hsup : c (⨆ x : {x : L // P x}, x.val ⊓ b) (⨆ x : {x : L // P x}, x.val) :=
+    c.iSup_sort fun x ↦ h x.val x.property
+  have heq₁ : (⨆ x : {x : L // P x}, x.val) = sSup {x : L | P x} :=
+    le_antisymm (iSup_le fun x ↦ le_sSup x.property)
+      (sSup_le fun x hx ↦ le_iSup (fun y : {y : L // P y} ↦ y.val) ⟨x, hx⟩)
+  have heq₂ : (⨆ x : {x : L // P x}, x.val ⊓ b) = sSup {x : L | P x} ⊓ b := by
     rw [← heq₁, iSup_inf_eq]
   rwa [heq₁, heq₂] at hsup
 
@@ -1425,8 +1433,7 @@ private noncomputable def boolSynthHom :
 `Bool → Prop`. -/
 noncomputable def boolPresentationOrderIso :
     FramePresentation Bool boolPresentationRel ≃o (Bool → Prop) :=
-  OrderIso.ofHomInv (boolEvalHom : FramePresentation Bool boolPresentationRel →o (Bool → Prop))
-    (boolSynthHom : (Bool → Prop) →o FramePresentation Bool boolPresentationRel)
+  OrderIso.ofHomInv (OrderHom.ofClass boolEvalHom) (OrderHom.ofClass boolSynthHom)
     (by
       ext p c
       change boolEvalHom (boolSynthHom p) c ↔ p c
@@ -1441,6 +1448,13 @@ noncomputable def boolPresentationOrderIso :
         exact le_antisymm (iSup₂_le fun c hbc ↦ hbc ▸ le_rfl)
           (le_iSup₂ (f := fun c (_ : b = c) ↦ FramePresentation.of c) b rfl)
       ext q; exact DFunLike.congr_fun hcomp q)
+
+/-- Evaluation of `boolPresentationOrderIso` on generators. -/
+theorem boolPresentationOrderIso_of (b c : Bool) :
+    boolPresentationOrderIso (FramePresentation.of b) c ↔ b = c := by
+  change boolEvalHom (FramePresentation.of b) c ↔ b = c
+  dsimp [boolEvalHom]
+  rw [FramePresentation.lift_of]
 
 /-- Positive `[Nontrivial]` witness: `FramePresentation Bool boolPresentationRel` is nontrivial. -/
 noncomputable instance instNontrivialBoolPresentation :

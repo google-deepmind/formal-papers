@@ -54,6 +54,11 @@ and `PaperLib.InformationTheory.Coding.SpherePacking`:
   `Matrix.IsHadamard.coveringRadius_hadamardRowCode_eq_iff`: Hadamard codes and covering radius.
 - `Matrix.KharaghaniBushConjecture`, `Matrix.SelfDualBentConjecture`,
   `Matrix.selfDualBentConjecture_of_kharaghaniBushConjecture`: open conjectures and implication.
+
+## References
+
+* Minjia Shi, Yaya Li, Wei Cheng, Dean Crnković, Denis Krotov, et al., *Self-dual Hadamard bent
+  sequences*, arXiv:2203.16439 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -168,14 +173,14 @@ under the `false ↦ 1, true ↦ -1` Walsh–Hadamard convention. -/
 @[expose] noncomputable def boolToSignVecEquiv {n : Type*} :
     (n → Bool) ≃ Discrepancy.SignVec n where
   toFun b := ⟨boolToSignVec b, isSignVector_boolToSignVec b⟩
-  invFun X i := decide (X.1 i = -1)
+  invFun X i := decide (X.val i = -1)
   left_inv b := by
     ext i
     cases hb : b i <;> simp [boolToSignVec, hb]
     norm_num
   right_inv X := by
     ext i
-    rcases X.2 i with h | h <;> simp [boolToSignVec, h]
+    rcases X.property i with h | h <;> simp [boolToSignVec, h]
     norm_num
 
 /-- Underlying real vector of `Matrix.boolToSignVecEquiv b`. -/
@@ -186,12 +191,12 @@ theorem coe_boolToSignVecEquiv {n : Type*} (b : n → Bool) :
 /-- Coordinatewise evaluation of `Matrix.boolToSignVecEquiv.symm`. -/
 @[simp, grind =]
 theorem boolToSignVecEquiv_symm_apply {n : Type*} (X : Discrepancy.SignVec n) (i : n) :
-    boolToSignVecEquiv.symm X i = decide (X.1 i = -1) := by rfl
+    boolToSignVecEquiv.symm X i = decide (X.val i = -1) := by rfl
 
 /-- Applying `Matrix.boolToSignVec` to `Matrix.boolToSignVecEquiv.symm X` recovers `X`. -/
 @[simp, grind =]
 theorem boolToSignVec_boolToSignVecEquiv_symm {n : Type*} (X : Discrepancy.SignVec n) :
-    boolToSignVec (boolToSignVecEquiv.symm X) = X.1 :=
+    boolToSignVec (boolToSignVecEquiv.symm X) = X.val :=
   congrArg Subtype.val (boolToSignVecEquiv.apply_symm_apply X)
 
 /-- A real vector is a `Discrepancy.IsSignVector` iff it is in the image of
@@ -625,8 +630,8 @@ theorem IsBushTypeHadamard.two_pow_le_card_selfDualBentSeq {u : ℕ}
     have hfin_sv := Discrepancy.finite_signVec (n := Fin (2 * u) × Fin (2 * u))
     exact Finite.of_injective
       (fun X : {X : Fin (2 * u) × Fin (2 * u) → ℝ // H.IsSelfDualBentSeq X} ↦
-        (⟨X.1, X.2.isSignVector⟩ : Discrepancy.SignVec (Fin (2 * u) × Fin (2 * u))))
-      fun _ _ h ↦ Subtype.ext (congrArg (fun p : Discrepancy.SignVec _ ↦ p.1) h)
+        (⟨X.val, X.property.isSignVector⟩ : Discrepancy.SignVec (Fin (2 * u) × Fin (2 * u))))
+      fun _ _ h ↦ Subtype.ext (congrArg (fun p : Discrepancy.SignVec _ ↦ p.val) h)
   let φ : (Fin (2 * u) → Bool) →
       {X : Fin (2 * u) × Fin (2 * u) → ℝ // H.IsSelfDualBentSeq X} :=
     fun b ↦ ⟨fun p ↦ boolToSignVec b p.1,
@@ -831,7 +836,7 @@ theorem IsHadamard.natCard_hadamardColCode (hH : H.IsHadamard) :
       · rintro ⟨s₁, j₁⟩ ⟨s₂, j₂⟩ heq
         have hv : CommunicationComplexity.boolSign s₁ • H.col j₁ =
             CommunicationComplexity.boolSign s₂ • H.col j₂ := by
-          simpa [ψ] using congrArg (fun c : hadamardColCode H ↦ boolToSignVec c.1) heq
+          simpa [ψ] using congrArg (fun c : hadamardColCode H ↦ boolToSignVec c.val) heq
         have hdot : (CommunicationComplexity.boolSign s₁ • H.col j₁) ⬝ᵥ H.col j₁ =
             (CommunicationComplexity.boolSign s₂ • H.col j₂) ⬝ᵥ H.col j₁ := by rw [hv]
         have hcol_dot : ∀ a b : n, H.col a ⬝ᵥ H.col b =

@@ -48,6 +48,11 @@ endomorphism coderivations, homomorphism differences, and convolution inner code
   `Coalgebra.isCoderivationAlong_sub_coalgHom`, `Coalgebra.innerCoderivation`,
   `Coalgebra.isCoderivationAlong_innerCoderivation`,
   `Coalgebra.innerCoderivation_id_eq_zero_of_isCocomm`: Lie subalgebra and inner coderivations.
+
+## References
+
+* Piotr Krylov, Askar Tuganbaev, *Incidence Coalgebras: Automorphisms and Derivations*,
+  arXiv:2312.05504 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -611,7 +616,7 @@ theorem exists_isCoderivation_ne_zero_and_not_isCoderivation :
       intro hd0
       have h := congrArg (fun φ : Module.End ℤ (Coalgebra.Unitization ℤ ℤ) ↦ (φ ⟨0, 1⟩).snd) hd0
       have hu : ((Bialgebra.unitBialgHom ℤ (Coalgebra.Unitization ℤ ℤ)).toCoalgHom 1).snd = 0 := rfl
-      simp [d, f₀, hu] at h
+      simp [d, f₀] at h
     · let d : Module.End ℤ (Coalgebra.Unitization ℤ ℤ) :=
         LinearMap.toSpanSingleton ℤ (Coalgebra.Unitization ℤ ℤ) 1 ∘ₗ
           ⟨⟨fun x ↦ x.fst, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
@@ -622,22 +627,23 @@ theorem exists_isCoderivation_ne_zero_and_not_isCoderivation :
       { toLinearMap := Finsupp.lmapDomain ℤ ℤ (Equiv.swap (0 : Fin 2) 1)
         counit_comp := by ext i; simp
         map_comp_comul := by ext i; simp }
-    refine ⟨CoalgHom.id ℤ (Fin 2 →₀ ℤ), swapHom, Finsupp.lapply (0 : Fin 2), ?_,
+    refine ⟨CoalgHom.id ℤ (Fin 2 →₀ ℤ), swapHom,
+      FunLike.evalLinearMap ℤ (Fin 2 →₀ ℤ) (0 : Fin 2), ?_,
       isCoderivationAlong_innerCoderivation _ _ _⟩
     intro h0
     have happ := congrArg (fun φ : (Fin 2 →₀ ℤ) →ₗ[ℤ] (Fin 2 →₀ ℤ) ↦
       φ (Finsupp.single 0 1) 1) h0
     simp only [innerCoderivation_apply, Finsupp.comul_single, CommSemiring.comul_apply,
       _root_.TensorProduct.map_tmul, Finsupp.lsingle_apply, LinearMap.rTensor_tmul,
-      LinearMap.lTensor_tmul, Finsupp.lapply_apply, Finsupp.single_eq_same,
+      LinearMap.lTensor_tmul, FunLike.evalLinearMap_apply, Finsupp.single_eq_same,
       _root_.TensorProduct.lid_tmul, _root_.TensorProduct.rid_tmul, one_smul,
-      CoalgHom.id_apply, LinearMap.zero_apply, Finsupp.zero_apply] at happ
+      CoalgHom.id_apply, LinearMap.zero_apply, zero_apply] at happ
     have hswap : swapHom (Finsupp.single 0 1) 1 = 1 := by
       change Finsupp.mapDomain (Equiv.swap (0 : Fin 2) 1) (Finsupp.single 0 1) 1 = 1
       rw [Finsupp.mapDomain_single, Equiv.swap_apply_left, Finsupp.single_eq_same]
     have hid : (Finsupp.single (0 : Fin 2) (1 : ℤ)) 1 = 0 :=
       Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0)
-    rw [Finsupp.sub_apply, hswap, hid, sub_zero] at happ
+    rw [sub_apply, hswap, hid, sub_zero] at happ
     exact one_ne_zero happ
 
 end NonVacuity

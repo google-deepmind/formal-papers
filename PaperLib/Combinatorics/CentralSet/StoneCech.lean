@@ -74,6 +74,8 @@ global instances), under standard Lean axioms (`propext`, `Classical.choice`, `Q
   Math. Soc. 320 (1990), 293--320, DOI `10.1090/s0002-9947-1990-0982232-5`.
 - N. Hindman and D. Strauss, *Algebra in the Stone--Čech Compactification*, De Gruyter, 2011,
   DOI `10.1515/9783110258356` (Theorem 1.65, Lemma 4.14, Chapter 4).
+* Sayan Goswami, *An infinitary Zero sum theorem*, arXiv:2202.01070 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

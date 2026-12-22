@@ -34,6 +34,11 @@ unital partially ordered abelian groups.
   `Order.POGUnitCat.instHasCoproducts`, `Order.POGUnitCat.instHasColimits`: categorical small
   coproducts and cocompleteness in `Order.POGUnitCat.{u}`, together with empty-index and
   equal-pair identifications and binary coproduct separation.
+
+## References
+
+* Dominik Lachman, *Tensor Product in the Category of Effect Algebras*, arXiv:2503.01365 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

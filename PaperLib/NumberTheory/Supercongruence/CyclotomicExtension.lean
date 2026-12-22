@@ -39,6 +39,11 @@ $\mathbb{Z}_{(p)}$, building on `PaperLib.NumberTheory.Supercongruence.Cyclotomi
   `NumberTheory.instFieldAdjoinRootCyclo5Rat`, `NumberTheory.instCharZeroAdjoinRootCyclo5Rat`,
   `NumberTheory.cyclo5Local_isUnit_of_dvd_sub`, `NumberTheory.cyclo5Rat_linear_ne_zero`,
   `NumberTheory.fifth_root_triple_prod_cyclo5Rat`.
+
+## References
+
+* Victor J. W. Guo, Ji-Cai Liu, Michael J. Schlosser, *An extension of a supercongruence of Long
+  and Ramakrishna*, arXiv:2012.13672 (2020) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

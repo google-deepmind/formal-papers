@@ -3,7 +3,7 @@ module
 public import TauCeti.FieldTheory.RatFunc.Mobius
 
 import TauCeti.FieldTheory.RatFunc.NumDenom
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CenterFinTwo
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.FinTwo
 
 /-!
 # Transpose-Möbius Action and Bruhat Cell Decomposition of `Aut(K(X)/K)`
@@ -51,6 +51,8 @@ public section
 open scoped MatrixGroups Polynomial
 
 namespace RatFunc
+
+open TauCeti.RatFunc
 
 section TransposeMobius
 
@@ -244,10 +246,11 @@ noncomputable def autEquivAffineSumFrac :
       Sum.inr ⟨((σ X).num.coeff 1, (σ X).num.coeff 0, (σ X).denom.coeff 0),
         (frac_cell_data σ hd).2.2⟩
   invFun
-    | Sum.inl p => mobiusAutOf (a := p.1.1) (b := p.1.2) (c := 0) (d := 1) (by simpa using p.2)
+    | Sum.inl p => mobiusAutOf (a := p.val.1) (b := p.val.2) (c := 0) (d := 1)
+        (by simpa using p.property)
     | Sum.inr p =>
-        mobiusAutOf (a := p.1.1) (b := p.1.2.1) (c := 1) (d := p.1.2.2) (by
-          simpa [sub_ne_zero] using p.2)
+        mobiusAutOf (a := p.val.1) (b := p.val.2.1) (c := 1) (d := p.val.2.2) (by
+          simpa [sub_ne_zero] using p.property)
   left_inv σ := by
     set a := (σ X).num.coeff 1
     set b := (σ X).num.coeff 0
@@ -315,24 +318,25 @@ noncomputable def autEquivAffineSumFrac :
 /-- Evaluation at $X$ of the inverse Bruhat equivalence on the affine cell `Sum.inl p`. -/
 @[simp, grind =]
 theorem autEquivAffineSumFrac_symm_inl_apply_X (p : {p : K × K // p.1 ≠ 0}) :
-    (autEquivAffineSumFrac.symm (Sum.inl p)) X = C p.1.1 * X + C p.1.2 := by
-  change mobiusAutOf (a := p.1.1) (b := p.1.2) (c := 0) (d := 1) (by simpa using p.2) X = _
+    (autEquivAffineSumFrac.symm (Sum.inl p)) X = C p.val.1 * X + C p.val.2 := by
+  change mobiusAutOf (a := p.val.1) (b := p.val.2) (c := 0) (d := 1)
+    (by simpa using p.property) X = _
   rw [mobiusAutOf_X, mobiusOf_affine]
 
 /-- Evaluation at $X$ of the inverse Bruhat equivalence on the fractional cell `Sum.inr p`. -/
 @[simp, grind =]
 theorem autEquivAffineSumFrac_symm_inr_apply_X (p : {p : K × K × K // p.1 * p.2.2 ≠ p.2.1}) :
     (autEquivAffineSumFrac.symm (Sum.inr p)) X =
-      (C p.1.1 * X + C p.1.2.1) / (X + C p.1.2.2) := by
-  change mobiusAutOf (a := p.1.1) (b := p.1.2.1) (c := 1) (d := p.1.2.2)
-    (by simpa [sub_ne_zero] using p.2) X = _
+      (C p.val.1 * X + C p.val.2.1) / (X + C p.val.2.2) := by
+  change mobiusAutOf (a := p.val.1) (b := p.val.2.1) (c := 1) (d := p.val.2.2)
+    (by simpa [sub_ne_zero] using p.property) X = _
   rw [mobiusAutOf_X, mobiusOf_frac]
 
 /-- Characterization of the affine Bruhat cell: `autEquivAffineSumFrac σ = Sum.inl p` if and only
 if $\sigma(X) = a X + b$. -/
 theorem autEquivAffineSumFrac_apply_eq_inl_iff (σ : RatFunc K ≃ₐ[K] RatFunc K)
     (p : {p : K × K // p.1 ≠ 0}) :
-    autEquivAffineSumFrac σ = Sum.inl p ↔ σ X = C p.1.1 * X + C p.1.2 := by
+    autEquivAffineSumFrac σ = Sum.inl p ↔ σ X = C p.val.1 * X + C p.val.2 := by
   rw [← Equiv.eq_symm_apply]
   refine ⟨fun h ↦ by rw [h, autEquivAffineSumFrac_symm_inl_apply_X], fun h ↦ algEquiv_ext ?_⟩
   rw [h, autEquivAffineSumFrac_symm_inl_apply_X]
@@ -342,7 +346,7 @@ and only if $\sigma(X) = (a X + b) / (X + d)$. -/
 theorem autEquivAffineSumFrac_apply_eq_inr_iff (σ : RatFunc K ≃ₐ[K] RatFunc K)
     (p : {p : K × K × K // p.1 * p.2.2 ≠ p.2.1}) :
     autEquivAffineSumFrac σ = Sum.inr p ↔
-      σ X = (C p.1.1 * X + C p.1.2.1) / (X + C p.1.2.2) := by
+      σ X = (C p.val.1 * X + C p.val.2.1) / (X + C p.val.2.2) := by
   rw [← Equiv.eq_symm_apply]
   refine ⟨fun h ↦ by rw [h, autEquivAffineSumFrac_symm_inr_apply_X], fun h ↦ algEquiv_ext ?_⟩
   rw [h, autEquivAffineSumFrac_symm_inr_apply_X]
@@ -356,7 +360,7 @@ $\lvert \mathrm{Aut}_K(K(X)) \rvert = (q + 1) q (q - 1)$. -/
 theorem card_algEquiv_eq_mul {K : Type*} [Field K] [Fintype K] :
     Nat.card (RatFunc K ≃ₐ[K] RatFunc K) =
       (Fintype.card K + 1) * Fintype.card K * (Fintype.card K - 1) := by
-  rw [card_algEquiv]
+  rw [card_algEquiv, Nat.card_eq_fintype_card]
   obtain ⟨m, hm⟩ : ∃ m, Fintype.card K = m + 2 :=
     ⟨Fintype.card K - 2, by have hcard := Fintype.one_lt_card (α := K); omega⟩
   rw [hm]
@@ -384,13 +388,13 @@ theorem sum_aut_apply_X {K M : Type*} [Field K] [Fintype K] [DecidableEq K]
     Fintype.sum_equiv e (fun σ ↦ f (σ X)) (fun x ↦ f ((e.symm x) X)) fun σ ↦ by simp
   rw [h1, Fintype.sum_sum_type]
   congr 1
-  · trans ∑ p : {p : K × K // p.1 ≠ 0}, f (C p.1.1 * X + C p.1.2)
+  · trans ∑ p : {p : K × K // p.1 ≠ 0}, f (C p.val.1 * X + C p.val.2)
     · refine Finset.sum_congr rfl fun p _ ↦ ?_
       rw [autEquivAffineSumFrac_symm_inl_apply_X]
     · exact (Finset.sum_subtype (Finset.univ.filter fun p : K × K ↦ p.1 ≠ 0)
         (fun p ↦ by simp) (fun p ↦ f (C p.1 * X + C p.2))).symm
   · trans ∑ p : {p : K × K × K // p.1 * p.2.2 ≠ p.2.1},
-        f ((C p.1.1 * X + C p.1.2.1) / (X + C p.1.2.2))
+        f ((C p.val.1 * X + C p.val.2.1) / (X + C p.val.2.2))
     · refine Finset.sum_congr rfl fun p _ ↦ ?_
       rw [autEquivAffineSumFrac_symm_inr_apply_X]
     · exact (Finset.sum_subtype

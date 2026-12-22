@@ -56,6 +56,11 @@ exponential integral `Real.expIntegralE1` ($E_1$), the Cauchy principal-value ex
   `Real.integral_Ioi_log_add_mul_exp_neg_mul`,
   `Real.integral_Ioi_log_add_mul_exp_neg_mul_eq_cauchyExpIntegral`: Laplace transform of
   $\log(a + b x)$ in terms of $E_1$ and $\mathrm{Ei}$.
+
+## References
+
+* Wilson de Souza Junior, Taufik Abrao, *RIS-aided Cooperative FD-SWIPT-NOMA Outage Performance
+  in Nakagami-m Channels*, arXiv:2204.01900 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

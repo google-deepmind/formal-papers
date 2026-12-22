@@ -31,6 +31,12 @@ verifies sharpness of the `r ^ μ(f)` normalization in the lower-type radial lim
   `Complex.tendsto_log_maxMod_cexp_div_log_atTop`,
   `Complex.not_exists_unbounded_tendsto_log_maxMod_cexp_div_log_eq`: exponential sharpness witness
   showing that `r ^ μ(f)` cannot be replaced by `Real.log r` in the lower-type radial limit.
+
+## References
+
+* Rachid Bellaama, Benharrat Belaïdi, *Lower Bound Estimates of the Order of Meromorphic
+  Solutions to Non-Homogeneous Linear Differential-Difference Equations*, arXiv:2106.00101
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

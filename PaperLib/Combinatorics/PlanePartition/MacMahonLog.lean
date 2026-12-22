@@ -97,7 +97,7 @@ theorem summable_macMahonLogReal {t : ℝ} (ht : 0 < t) :
       linarith [Real.add_one_le_exp (((k + 1 : ℝ)) * (t / 2))]
     have hmul_exp : ((k + 1 : ℝ)) * Real.exp (-((k + 1 : ℝ)) * t) ≤
         (2 / t) * (Real.exp (-(t / 2))) ^ (k + 1) := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       have hsplit : Real.exp (-((k + 1 : ℝ)) * t) =
           Real.exp (-(((k + 1 : ℝ)) * (t / 2))) * Real.exp (-(((k + 1 : ℝ)) * (t / 2))) := by
         rw [← Real.exp_add]; congr 1; ring
@@ -671,7 +671,7 @@ private lemma integral_Ioi_macF :
     have hhas := (Real.hasSum_pow_div_log_of_abs_lt_one hexp).mul_left x
     have hcongr : (fun n : ℕ ↦ x * (Real.exp (-x) ^ (n + 1) / ((n : ℝ) + 1))) =
         fun n : ℕ ↦ F n x := by
-      ext n; simp only [F, ← Real.exp_nat_mul]
+      ext n; simp only [F, ← Real.exp_natCast_mul]
       rw [show ((n + 1 : ℕ) : ℝ) * -x = -((n : ℝ) + 1) * x by push_cast; ring]; ring
     rw [hcongr] at hhas
     simpa [macF] using hhas.tsum_eq

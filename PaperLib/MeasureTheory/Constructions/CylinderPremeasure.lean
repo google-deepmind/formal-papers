@@ -76,12 +76,12 @@ private lemma wordCylinder_eq_cylinder {A : Type*} (σ : List A) :
     wordCylinder σ =
       MeasureTheory.cylinder (α := fun _ : ℕ ↦ A) (Finset.range σ.length)
         (Set.univ.pi fun i : Finset.range σ.length ↦
-          ({σ[i.1]'(Finset.mem_range.mp i.2)} : Set A)) := by
+          ({σ[i.val]'(Finset.mem_range.mp i.property)} : Set A)) := by
   ext x
   simp only [mem_wordCylinder_iff, MeasureTheory.cylinder, mem_preimage, Set.mem_pi, mem_univ,
     true_implies]
   simp only [mem_singleton_iff]
-  exact ⟨fun hx i ↦ hx i.1 (Finset.mem_range.mp i.2),
+  exact ⟨fun hx i ↦ hx i.val (Finset.mem_range.mp i.property),
     fun hx i hi ↦ hx ⟨i, Finset.mem_range.mpr hi⟩⟩
 
 end WordEquivHelpers
@@ -221,7 +221,7 @@ lemma map_castLE_cylinderFinMeasure {A : Type*} [Fintype A] [MeasurableSpace A]
       (fun i : Fin M ↦ (Equiv.vectorEquivFin A (M + k) (wordSplitEquiv A M k (u, v)))
         (Fin.castLE hMN i)) = Equiv.vectorEquivFin A M u := fun v ↦ by
     ext i
-    have hi_lt : i.1 < u.toList.length := by rw [u.toList_length]; exact i.2
+    have hi_lt : i.val < u.toList.length := by rw [u.toList_length]; exact i.isLt
     simp only [Equiv.vectorEquivFin, Equiv.coe_fn_mk, wordSplitEquiv,
       List.Vector.get_eq_get_toList, List.get_eq_getElem, Fin.val_cast, Fin.val_castLE]
     simp only [List.Vector.toList_append]
@@ -254,10 +254,10 @@ lemma map_castLE_cylinderFinMeasure {A : Type*} [Fintype A] [MeasurableSpace A]
 /-- Projective marginal measure family on `Π i : I, A` induced by `w : List A → ℝ≥0`. -/
 @[expose]
 noncomputable def cylinderProjectiveFamily {A : Type*} [MeasurableSpace A]
-    (w : List A → ℝ≥0) (I : Finset ℕ) : Measure (Π i : I, (fun _ : ℕ ↦ A) i.1) :=
+    (w : List A → ℝ≥0) (I : Finset ℕ) : Measure (Π i : I, (fun _ : ℕ ↦ A) i.val) :=
   (cylinderFinMeasure w (I.sup id + 1)).map
     (fun f : Fin (I.sup id + 1) → A ↦ fun i : I ↦
-      f ⟨i.1, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.2)⟩)
+      f ⟨i.val, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.property)⟩)
 
 /-- Definitional formula for `MeasureTheory.cylinderProjectiveFamily`. -/
 lemma cylinderProjectiveFamily_def {A : Type*} [MeasurableSpace A]
@@ -265,7 +265,7 @@ lemma cylinderProjectiveFamily_def {A : Type*} [MeasurableSpace A]
     cylinderProjectiveFamily w I =
       (cylinderFinMeasure w (I.sup id + 1)).map
         (fun f : Fin (I.sup id + 1) → A ↦ fun i : I ↦
-          f ⟨i.1, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.2)⟩) :=
+          f ⟨i.val, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.property)⟩) :=
   rfl
 
 /-- Evaluation of `MeasureTheory.cylinderProjectiveFamily` on a measurable cylinder base set $S$ via
@@ -273,11 +273,11 @@ pullback to `MeasureTheory.cylinderFinMeasure`. -/
 @[simp, grind =]
 lemma cylinderProjectiveFamily_apply {A : Type*} [MeasurableSpace A]
     (w : List A → ℝ≥0) (I : Finset ℕ)
-    {S : Set (Π i : I, (fun _ : ℕ ↦ A) i.1)} (hS : MeasurableSet S) :
+    {S : Set (Π i : I, (fun _ : ℕ ↦ A) i.val)} (hS : MeasurableSet S) :
     cylinderProjectiveFamily w I S =
       cylinderFinMeasure w (I.sup id + 1)
         ((fun f : Fin (I.sup id + 1) → A ↦ fun i : I ↦
-          f ⟨i.1, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.2)⟩) ⁻¹' S) :=
+          f ⟨i.val, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.property)⟩) ⁻¹' S) :=
   Measure.map_apply (Measurable.of_eval fun _ ↦ measurable_pi_apply _) hS
 
 /-- Every `cylinderProjectiveFamily w I` on a finite alphabet `A` is a finite measure. -/
@@ -296,9 +296,9 @@ lemma isProjectiveMeasureFamily_cylinderProjectiveFamily {A : Type*} [Fintype A]
   have hle : J.sup id + 1 ≤ I.sup id + 1 := Nat.add_le_add_right (Finset.sup_mono hJI) 1
   rw [cylinderProjectiveFamily_def, cylinderProjectiveFamily_def]
   have hm1 : Measurable (fun f : Fin (J.sup id + 1) → A ↦ fun j : J ↦
-      f ⟨j.1, Nat.lt_succ_of_le (Finset.le_sup (f := id) j.2)⟩) := Measurable.of_discrete
+      f ⟨j.val, Nat.lt_succ_of_le (Finset.le_sup (f := id) j.property)⟩) := Measurable.of_discrete
   have hm2 : Measurable (fun f : Fin (I.sup id + 1) → A ↦ fun i : I ↦
-      f ⟨i.1, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.2)⟩) := Measurable.of_discrete
+      f ⟨i.val, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.property)⟩) := Measurable.of_discrete
   have hm3 : Measurable (fun f : Fin (I.sup id + 1) → A ↦ fun j : Fin (J.sup id + 1) ↦
       f (Fin.castLE hle j)) := Measurable.of_discrete
   rw [← map_castLE_cylinderFinMeasure hw hle, Measure.map_map hm1 hm3,
@@ -366,15 +366,15 @@ theorem cylinderPremeasure_wordCylinder {A : Type*} [Fintype A] [TopologicalSpac
     (hw : IsCylinderPremeasure w) (σ : List A) :
     cylinderPremeasure w hw (wordCylinder σ) = (w σ : ℝ≥0∞) := by
   let I : Finset ℕ := Finset.range σ.length
-  let S : Set (Π i : I, (fun _ : ℕ ↦ A) i.1) :=
-    Set.univ.pi fun i : I ↦ ({σ[i.1]'(Finset.mem_range.mp i.2)} : Set A)
+  let S : Set (Π i : I, (fun _ : ℕ ↦ A) i.val) :=
+    Set.univ.pi fun i : I ↦ ({σ[i.val]'(Finset.mem_range.mp i.property)} : Set A)
   have hS_meas : MeasurableSet S := MeasurableSet.of_discrete
   rw [wordCylinder_eq_cylinder σ, cylinderPremeasure,
     AddContent.measure_eq _ _ generateFrom_measurableCylinders.symm _
       (cylinder_mem_measurableCylinders _ _ hS_meas),
     projectiveFamilyContent_cylinder _ hS_meas, cylinderProjectiveFamily_def]
   have hm : Measurable (fun f : Fin (I.sup id + 1) → A ↦ fun i : I ↦
-      f ⟨i.1, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.2)⟩) := Measurable.of_discrete
+      f ⟨i.val, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.property)⟩) := Measurable.of_discrete
   rw [Measure.map_apply hm hS_meas, cylinderFinMeasure_apply w _ (hm hS_meas)]
   have hle : σ.length ≤ I.sup id + 1 := by
     rcases Nat.eq_zero_or_pos σ.length with h0 | hpos
@@ -396,12 +396,12 @@ theorem cylinderPremeasure_wordCylinder {A : Type*} [Fintype A] [TopologicalSpac
     rw [← List.Vector.toList_ofFn, List.Vector.ofFn_get, hcast_toList hk.symm]
     exact List.Vector.toList_append u v
   have he_apply : ∀ (u : List.Vector A σ.length) (v : List.Vector A k)
-      (i : Fin (I.sup id + 1)) (hi : i.1 < σ.length),
-      e (u, v) i = u.toList[i.1]'(by rw [u.toList_length]; exact hi) := fun u v i hi ↦ by
-    have hi_u : i.1 < u.toList.length := by rw [u.toList_length]; exact hi
+      (i : Fin (I.sup id + 1)) (hi : i.val < σ.length),
+      e (u, v) i = u.toList[i.val]'(by rw [u.toList_length]; exact hi) := fun u v i hi ↦ by
+    have hi_u : i.val < u.toList.length := by rw [u.toList_length]; exact hi
     have hval : e (u, v) i =
-        (Equiv.cast (congrArg (List.Vector A) hk.symm) (u ++ v)).toList[i.1]'(by
-          rw [List.Vector.toList_length]; exact i.2) := by
+        (Equiv.cast (congrArg (List.Vector A) hk.symm) (u ++ v)).toList[i.val]'(by
+          rw [List.Vector.toList_length]; exact i.isLt) := by
       simp [e, wordSplitEquiv, Equiv.vectorEquivFin, List.Vector.get_eq_get_toList]
     rw [hval]
     simp_rw [hcast_toList hk.symm, List.Vector.toList_append]
@@ -410,7 +410,7 @@ theorem cylinderPremeasure_wordCylinder {A : Type*} [Fintype A] [TopologicalSpac
   have h_inner : ∀ u : List.Vector A σ.length,
       (∑ v : List.Vector A k,
         ((fun f : Fin (I.sup id + 1) → A ↦ fun i : I ↦
-          f ⟨i.1, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.2)⟩) ⁻¹' S).indicator
+          f ⟨i.val, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.property)⟩) ⁻¹' S).indicator
           (fun f ↦ (w (List.ofFn f) : ℝ≥0∞)) (e (u, v))) =
         ({σv} : Set (List.Vector A σ.length)).indicator
           (fun _ ↦ (w σ : ℝ≥0∞)) u := fun u ↦ by
@@ -419,10 +419,10 @@ theorem cylinderPremeasure_wordCylinder {A : Type*} [Fintype A] [TopologicalSpac
       have hmem : ∀ v : List.Vector A k,
           e (σv, v) ∈
             (fun f : Fin (I.sup id + 1) → A ↦ fun i : I ↦
-              f ⟨i.1, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.2)⟩) ⁻¹' S := fun v ↦ by
+              f ⟨i.val, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.property)⟩) ⁻¹' S := fun v ↦ by
         simp only [S, mem_preimage, mem_univ_pi, mem_singleton_iff]
         intro i
-        exact he_apply σv v _ (Finset.mem_range.mp i.2)
+        exact he_apply σv v _ (Finset.mem_range.mp i.property)
       rw [indicator_of_mem (mem_singleton _)]
       trans ∑ v : List.Vector A k, (w (σ ++ v.toList) : ℝ≥0∞)
       · exact Finset.sum_congr rfl fun v _ ↦ by rw [indicator_of_mem (hmem v), hofFn]; rfl
@@ -431,7 +431,8 @@ theorem cylinderPremeasure_wordCylinder {A : Type*} [Fintype A] [TopologicalSpac
     · have hnotmem : ∀ v : List.Vector A k,
           e (u, v) ∉
             (fun f : Fin (I.sup id + 1) → A ↦ fun i : I ↦
-              f ⟨i.1, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.2)⟩) ⁻¹' S := fun v hmem ↦ by
+              f ⟨i.val, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.property)⟩) ⁻¹' S :=
+                  fun v hmem ↦ by
         apply hu
         apply List.Vector.eq
         refine List.ext_getElem u.toList_length fun i h1 h2 ↦ ?_
@@ -561,41 +562,41 @@ theorem generalizedBernoulliMeasure_wordCylinder (p : ℕ → ℝ≥0) (hp : ∀
     (σ : List Bool) :
     generalizedBernoulliMeasure p (wordCylinder σ) =
       ∏ i : Fin σ.length,
-        if σ[i.1]'i.2 then (p i.1 : ℝ≥0∞) else ((1 - p i.1 : ℝ≥0) : ℝ≥0∞) := by
+        if σ[i.val]'i.isLt then (p i.val : ℝ≥0∞) else ((1 - p i.val : ℝ≥0) : ℝ≥0∞) := by
   rw [generalizedBernoulliMeasure, infinitePi_wordCylinder]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _)]
-  cases σ[i.1]'i.2 <;> simp [hp i.1]
+  cases σ[i.val]'i.isLt <;> simp [hp i.val]
 
 /-- Real-valued cylinder evaluation of `generalizedBernoulliMeasure p` on `wordCylinder σ`. -/
 @[simp, grind =]
 lemma measureReal_generalizedBernoulliMeasure_wordCylinder (p : ℕ → ℝ≥0) (hp : ∀ n, p n ≤ 1)
     (σ : List Bool) :
     (generalizedBernoulliMeasure p).real (wordCylinder σ) =
-      ∏ i : Fin σ.length, if σ[i.1]'i.2 then (p i.1 : ℝ) else 1 - (p i.1 : ℝ) := by
+      ∏ i : Fin σ.length, if σ[i.val]'i.isLt then (p i.val : ℝ) else 1 - (p i.val : ℝ) := by
   rw [Measure.real, generalizedBernoulliMeasure_wordCylinder p hp, ENNReal.toReal_prod]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  cases σ[i.1]'i.2
+  cases σ[i.val]'i.isLt
   · simp only [Bool.false_eq_true, ↓reduceIte]
-    rw [ENNReal.coe_toReal, NNReal.coe_sub (hp i.1), NNReal.coe_one]
+    rw [ENNReal.coe_toReal, NNReal.coe_sub (hp i.val), NNReal.coe_one]
   · simp
 
 /-- Word-weight function $w_p(\sigma) = \prod_{i < |\sigma|} (\sigma_i ? p_i : 1 - p_i)$ in `ℝ≥0`.
 -/
 @[expose]
 def generalizedBernoulliWeight (p : ℕ → ℝ≥0) (σ : List Bool) : ℝ≥0 :=
-  ∏ i : Fin σ.length, if σ[i.1]'i.2 then p i.1 else 1 - p i.1
+  ∏ i : Fin σ.length, if σ[i.val]'i.isLt then p i.val else 1 - p i.val
 
 /-- Definitional formula for `MeasureTheory.generalizedBernoulliWeight`. -/
 lemma generalizedBernoulliWeight_def (p : ℕ → ℝ≥0) :
     generalizedBernoulliWeight p =
-      fun σ : List Bool ↦ ∏ i : Fin σ.length, if σ[i.1]'i.2 then p i.1 else 1 - p i.1 :=
+      fun σ : List Bool ↦ ∏ i : Fin σ.length, if σ[i.val]'i.isLt then p i.val else 1 - p i.val :=
   rfl
 
 /-- Pointwise product formula for `MeasureTheory.generalizedBernoulliWeight`. -/
 lemma generalizedBernoulliWeight_apply (p : ℕ → ℝ≥0) (σ : List Bool) :
     generalizedBernoulliWeight p σ =
-      ∏ i : Fin σ.length, if σ[i.1]'i.2 then p i.1 else 1 - p i.1 :=
+      ∏ i : Fin σ.length, if σ[i.val]'i.isLt then p i.val else 1 - p i.val :=
   rfl
 
 /-- The empty word has weight $1$ under `MeasureTheory.generalizedBernoulliWeight`. -/
@@ -617,7 +618,7 @@ lemma isNormalizedBinaryPremeasure_generalizedBernoulliWeight (p : ℕ → ℝ�
     let e : Fin (u.length + 1) ≃ Fin (u ++ [b]).length := finCongr hlen.symm
     rw [← Equiv.prod_comp e, Fin.prod_univ_castSucc]
     congr 1
-    · exact Finset.prod_congr rfl fun i _ ↦ by simp [e, List.getElem_append_left i.2]
+    · exact Finset.prod_congr rfl fun i _ ↦ by simp [e, List.getElem_append_left i.isLt]
     · simp [e]
   rw [hstep false, hstep true, ← mul_add]
   simp [tsub_add_cancel_of_le (hp u.length)]
@@ -631,12 +632,12 @@ theorem generalizedBernoulliMeasure_eq_cylinderPremeasure (p : ℕ → ℝ≥0) 
   refine eq_cylinderPremeasure _ _ fun σ ↦ ?_
   rw [generalizedBernoulliMeasure_wordCylinder p hp, generalizedBernoulliWeight_apply]
   have hcast :
-      ((∏ i : Fin σ.length, if σ[i.1]'i.2 then p i.1 else 1 - p i.1 : ℝ≥0) : ℝ≥0∞) =
+      ((∏ i : Fin σ.length, if σ[i.val]'i.isLt then p i.val else 1 - p i.val : ℝ≥0) : ℝ≥0∞) =
         ∏ i : Fin σ.length,
-          ((if σ[i.1]'i.2 then p i.1 else 1 - p i.1 : ℝ≥0) : ℝ≥0∞) := by
+          ((if σ[i.val]'i.isLt then p i.val else 1 - p i.val : ℝ≥0) : ℝ≥0∞) := by
     push_cast; rfl
   rw [hcast]
-  exact Finset.prod_congr rfl fun i _ ↦ by cases σ[i.1]'i.2 <;> rfl
+  exact Finset.prod_congr rfl fun i _ ↦ by cases σ[i.val]'i.isLt <;> rfl
 
 /-- Homogeneous specialization: when $p_n = q \le 1$ is constant,
 `generalizedBernoulliMeasure (fun _ ↦ q) = cantorBernoulliMeasure (1 - q)`. -/
@@ -645,7 +646,8 @@ theorem generalizedBernoulliMeasure_const {q : ℝ≥0} (hq : q ≤ 1) :
   refine measure_ext_of_wordCylinder fun σ ↦ ?_
   rw [generalizedBernoulliMeasure_wordCylinder _ (fun _ ↦ hq),
     cantorBernoulliMeasure_wordCylinder tsub_le_self]
-  exact Finset.prod_congr rfl fun i _ ↦ by cases σ[i.1]'i.2 <;> simp [tsub_tsub_cancel_of_le hq]
+  exact Finset.prod_congr rfl fun i _ ↦ by cases σ[i.val]'i.isLt <;> simp [tsub_tsub_cancel_of_le
+      hq]
 
 /-- When $p_n = 2^{-1}$ for all $n$, `generalizedBernoulliMeasure` equals `cantorUniformMeasure`. -/
 @[simp, grind =]
@@ -661,9 +663,9 @@ theorem isOpenPosMeasure_generalizedBernoulliMeasure {p : ℕ → ℝ≥0}
   refine isOpenPosMeasure_of_wordCylinder_ne_zero _ fun σ ↦ ?_
   rw [generalizedBernoulliMeasure_wordCylinder p (fun n ↦ (hp1 n).le)]
   refine Finset.prod_ne_zero_iff.mpr fun i _ ↦ ?_
-  cases σ[i.1]'i.2
-  · exact ENNReal.coe_ne_zero.mpr (tsub_pos_of_lt (hp1 i.1)).ne'
-  · exact ENNReal.coe_ne_zero.mpr (hp0 i.1).ne'
+  cases σ[i.val]'i.isLt
+  · exact ENNReal.coe_ne_zero.mpr (tsub_pos_of_lt (hp1 i.val)).ne'
+  · exact ENNReal.coe_ne_zero.mpr (hp0 i.val).ne'
 
 /-- When $\delta \le p_n \le 1 - \delta$ with $\delta > 0$, `generalizedBernoulliMeasure p` is
 atomless (`NullSingletonClass`). -/
@@ -680,13 +682,13 @@ theorem nullSingletonClass_generalizedBernoulliMeasure_of_bdd {p : ℕ → ℝ�
     rw [generalizedBernoulliMeasure_wordCylinder p hp1]
     have hprod :
         (∏ i : Fin (List.ofFn fun j : Fin n ↦ z j).length,
-          if (List.ofFn fun j : Fin n ↦ z j)[i.1]'i.2
-          then (p i.1 : ℝ≥0∞) else ((1 - p i.1 : ℝ≥0) : ℝ≥0∞)) ≤
+          if (List.ofFn fun j : Fin n ↦ z j)[i.val]'i.isLt
+          then (p i.val : ℝ≥0∞) else ((1 - p i.val : ℝ≥0) : ℝ≥0∞)) ≤
         ∏ _ : Fin (List.ofFn fun j : Fin n ↦ z j).length, r :=
       Finset.prod_le_prod fun i _ ↦ by
-        cases (List.ofFn fun j : Fin n ↦ z j)[i.1]'i.2
-        · exact ENNReal.coe_le_coe.mpr (tsub_le_tsub_left (hlo i.1) 1)
-        · exact ENNReal.coe_le_coe.mpr (hhi i.1)
+        cases (List.ofFn fun j : Fin n ↦ z j)[i.val]'i.isLt
+        · exact ENNReal.coe_le_coe.mpr (tsub_le_tsub_left (hlo i.val) 1)
+        · exact ENNReal.coe_le_coe.mpr (hhi i.val)
     simpa [Finset.prod_const] using hprod
   exact nonpos_iff_eq_zero.mp <| ge_of_tendsto
     (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hr_lt) <|

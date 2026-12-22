@@ -43,6 +43,12 @@ $\frac{\sqrt{\pi}}{2}\sqrt{n}$ asymptotic for the projection constant of $\ell_1
   identification $\ell_1^n(\mathbb{C}) \simeq_{\mathrm{li}} C_{\{e_1,\dots,e_n\}}(\mathbb{T}^n)$,
   Bessel integral $\int_0^\infty \frac{1 - J_0(t)^n}{t^2}\,dt$, separating witnesses at $n = 1, 2$,
   and $\lim_{n \to \infty} \lambda_{\mathbb{C}}(\ell_1^n(\mathbb{C})) / \sqrt{n} = \sqrt{\pi} / 2$.
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -291,7 +297,7 @@ theorem tendsto_besselJ_zero_div_sqrt_pow (s : ℝ) :
   rw [div_pow, sq_sqrt hn_pos.le, show s ^ 2 / n / 4 = s ^ 2 / (4 * (n : ℝ)) by ring] at hb1
   have hpos : 0 < besselJ 0 (s / √(n : ℝ)) := lt_of_lt_of_le
     (by rw [sub_pos, div_lt_one (by positivity)]; linarith) hb1
-  dsimp only [Function.comp_apply]; rw [exp_nat_mul, exp_log hpos]
+  dsimp only [Function.comp_apply]; rw [exp_natCast_mul, exp_log hpos]
 
 /-- Small-argument scaling limit $2\sqrt{n}\,J_1(s / \sqrt{n}) \to s$ for all `s : ℝ`. -/
 theorem tendsto_two_mul_sqrt_mul_besselJ_one_div_sqrt (s : ℝ) :
@@ -337,7 +343,7 @@ end Real
 namespace Circle
 
 private lemma continuous_coe_circle : Continuous fun z : Circle ↦ (z : ℂ) :=
-  continuous_subtype_val.comp (continuous_id (X := Circle))
+  continuous_subtypeVal.comp (continuous_id (X := Circle))
 
 private lemma continuous_coe_zpow_circle (k : ℤ) : Continuous fun z : Circle ↦ (z : ℂ) ^ k := by
   have h : (fun z : Circle ↦ (z : ℂ) ^ k) =
@@ -528,7 +534,7 @@ theorem hasSum_besselCosineGen_neg_apply (t : ℝ) (z : Circle) :
   rw [ContinuousMap.evalCLM_apply, besselCosineGen_apply, Complex.ofReal_neg,
     show Complex.I * -(t : ℂ) / 2 = -(Complex.I * (t : ℂ) / 2) by ring] at heval
   exact heval.congr_fun fun k ↦ by
-    rw [ContinuousMap.evalCLM_apply, ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul,
+    rw [ContinuousMap.evalCLM_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       PontryaginDual.toContinuousMap_apply, PontryaginDual.zpowHom_apply, coe_zpow]
 
 /-- **Uniform Jacobi–Anger sine Laurent expansion in `C(Circle, ℂ)`**:
@@ -550,7 +556,7 @@ theorem hasSum_besselSineGen (t : ℝ) :
   have hT_sum := T.hasSum (hasSum_besselCosineGen_neg t); rw [hT_gen] at hT_sum
   refine hT_sum.congr_fun fun k ↦ ?_
   ext z; dsimp only [Function.comp_apply, T]
-  rw [map_smul, ContinuousMap.coe_smul, ContinuousMap.coe_smul, Pi.smul_apply, Pi.smul_apply,
+  rw [map_smul, FunLike.coe_smul, FunLike.coe_smul, Pi.smul_apply, Pi.smul_apply,
     smul_eq_mul, smul_eq_mul, PaperLib.ContinuousMap.leftTranslateCLM_apply, inv_inv,
     PontryaginDual.toContinuousMap_apply, PontryaginDual.toContinuousMap_apply,
     PontryaginDual.zpowHom_apply, PontryaginDual.zpowHom_apply, mul_zpow, coe_mul,
@@ -574,7 +580,7 @@ theorem hasSum_besselSineGen_apply (t : ℝ) (z : Circle) :
   have heval := (ContinuousMap.evalCLM ℂ z).hasSum (hasSum_besselSineGen t)
   rw [ContinuousMap.evalCLM_apply, besselSineGen_apply] at heval
   exact heval.congr_fun fun k ↦ by
-    rw [ContinuousMap.evalCLM_apply, ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul,
+    rw [ContinuousMap.evalCLM_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       PontryaginDual.toContinuousMap_apply, PontryaginDual.zpowHom_apply, coe_zpow]
 
 /-- Haar Fourier extraction
@@ -828,7 +834,7 @@ theorem integral_one_sub_besselJ_zero_mul_norm_div_sq_Ioi (w : ℂ) :
   let F : Circle → ℝ → ℝ := fun ω t ↦ (1 - cos (((ω : ℂ) * w).re * t)) / t ^ 2
   have hF_meas : Measurable (Function.uncurry F) :=
     (measurable_const.sub (continuous_cos.measurable.comp ((Complex.continuous_re.measurable.comp
-      (((continuous_subtype_val.comp (continuous_id (X := Circle))).measurable.comp
+      (((continuous_subtypeVal.comp (continuous_id (X := Circle))).measurable.comp
         measurable_fst).mul measurable_const)).mul measurable_snd))).div
       (measurable_snd.pow_const 2)
   have hF_norm : ∀ ω : Circle,
@@ -843,7 +849,7 @@ theorem integral_one_sub_besselJ_zero_mul_norm_div_sq_Ioi (w : ℂ) :
     refine ⟨Eventually.of_forall fun ω ↦
       integrableOn_one_sub_cos_mul_div_sq_Ioi ((ω : ℂ) * w).re, ?_⟩
     exact ((continuous_const.mul (continuous_abs.comp (Complex.continuous_re.comp
-      ((continuous_subtype_val.comp (continuous_id (X := Circle))).mul
+      ((continuous_subtypeVal.comp (continuous_id (X := Circle))).mul
         continuous_const)))).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)).congr (Eventually.of_forall fun ω ↦ (hF_norm ω).symm)
   have hswap := integral_integral_swap hF_prod
@@ -858,7 +864,7 @@ theorem integral_one_sub_besselJ_zero_mul_norm_div_sq_Ioi (w : ℂ) :
     have hcos_int : Integrable (fun ω : Circle ↦ cos (((ω : ℂ) * w).re * t))
         (TauCeti.haarProb Circle) :=
       (continuous_cos.comp ((Complex.continuous_re.comp
-        ((continuous_subtype_val.comp (continuous_id (X := Circle))).mul continuous_const)).mul
+        ((continuous_subtypeVal.comp (continuous_id (X := Circle))).mul continuous_const)).mul
         continuous_const)).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
     rw [integral_sub (integrable_const 1) hcos_int, integral_const, probReal_univ, one_smul,
       show (∫ ω : Circle, cos (((ω : ℂ) * w).re * t) ∂TauCeti.haarProb Circle) =
@@ -1178,9 +1184,9 @@ def piLpOneEquivCoordTrigPoly (n : ℕ) :
     rw [PiLp.norm_eq_of_L1]
     apply le_antisymm
     · refine (ContinuousMap.norm_le _ (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)).mpr fun z ↦ ?_
-      rw [ContinuousMap.coe_sum, Finset.sum_apply]
+      rw [FunLike.coe_sum, Finset.sum_apply]
       refine (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun j _ ↦ ?_)
-      rw [ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul, toContinuousMap_apply,
+      rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, toContinuousMap_apply,
         piCircleMonomial_single_apply, zpow_one, norm_mul, Circle.norm_coe, mul_one]
     · let zStar : Fin n → Circle := fun j ↦
         if hj : a j = 0 then 1
@@ -1191,9 +1197,9 @@ def piLpOneEquivCoordTrigPoly (n : ℕ) :
                 div_self (norm_ne_zero_iff.mpr hj)]⟩
       have heval : (∑ j : Fin n, a j • toContinuousMap (φ j) : C(Fin n → Circle, ℂ)) zStar =
           ((∑ j : Fin n, ‖a j‖ : ℝ) : ℂ) := by
-        rw [ContinuousMap.coe_sum, Finset.sum_apply, Complex.ofReal_sum]
+        rw [FunLike.coe_sum, Finset.sum_apply, Complex.ofReal_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul, toContinuousMap_apply,
+        rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, toContinuousMap_apply,
           piCircleMonomial_single_apply, zpow_one]
         by_cases hj : a j = 0
         · simp [zStar, hj]
@@ -1206,11 +1212,11 @@ def piLpOneEquivCoordTrigPoly (n : ℕ) :
       rwa [heval, Complex.norm_real, Real.norm_of_nonneg
         (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)] at hle
   have hsurj : Function.Surjective toSub := fun f ↦ by
-    let g : C(Fin n → Circle, ℂ) := f.1
+    let g : C(Fin n → Circle, ℂ) := f.val
     refine ⟨WithLp.toLp 1 (fun j : Fin n ↦ fourierCoeff g (φ j)), ?_⟩
     ext z
     have hrep : g = ∑ γ ∈ torusCoordSpectrum n, fourierCoeff g γ • toContinuousMap γ :=
-      eq_sum_fourierCoeff_of_mem_trigPolySubmodule f.2
+      eq_sum_fourierCoeff_of_mem_trigPolySubmodule f.property
     have hmap : (∑ γ ∈ torusCoordSpectrum n, fourierCoeff g γ • toContinuousMap γ) =
         ∑ j : Fin n, fourierCoeff g (φ j) • toContinuousMap (φ j) := by
       rw [torusCoordSpectrum_def, Finset.sum_map]; rfl
@@ -1226,9 +1232,9 @@ theorem piLpOneEquivCoordTrigPoly_apply (n : ℕ) (a : PiLp 1 (fun _ : Fin n ↦
       ∑ j : Fin n, a j * (z j : ℂ) := by
   change (∑ j : Fin n, a j •
       toContinuousMap (piCircleMonomial (Finsupp.single j 1)) : C(Fin n → Circle, ℂ)) z = _
-  rw [ContinuousMap.coe_sum, Finset.sum_apply]
+  rw [FunLike.coe_sum, Finset.sum_apply]
   exact Finset.sum_congr rfl fun j _ ↦ by
-    rw [ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul, toContinuousMap_apply,
+    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, toContinuousMap_apply,
       piCircleMonomial_single_apply, zpow_one]
 
 /-- **Bessel-integral formula for the projection constant of $\ell_1^n(\mathbb{C})$**: for all
@@ -1291,7 +1297,7 @@ theorem one_lt_projectionConstant_piLp_one_complex_two :
         rw [Finset.sum_insert (by simp [hne12, hne13]), Finset.sum_insert (by simp [hne23]),
           Finset.sum_singleton]
         simp only [c, hne12, hne23.symm, ↓reduceIte, one_smul]
-        simp only [D, ContinuousMap.add_apply, ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul,
+        simp only [D, add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
           toContinuousMap_apply, χ₂₀, χ₁₁, χ₀₂, piCircleMonomial_add, mul_apply,
           piCircleMonomial_single_apply, zpow_one, zpow_two, Circle.coe_mul,
           dirichletKernel_torusCoordSpectrum_apply, Fin.sum_univ_two]; ring

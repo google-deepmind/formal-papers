@@ -7,7 +7,9 @@ module
 public import PaperLib.Combinatorics.MatchingEnumeration.DoubleCover
 public import Mathlib.Algebra.Order.Group.End
 
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Components
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.MooreBound
 
 /-!
 # Automorphism Group and Stability of Bipartite Double Covers
@@ -43,6 +45,12 @@ graphs, and the orbit structure of `⟨(g₁, g₂), τ⟩`.
   `not_isStable_bot_fin_two`, `hasTwins_bot_fin_two`, `isTwinFree_completeGraph_fin_two`,
   `connected_bipartiteDoubleCover_completeGraph_fin_three`,
   `not_connected_bipartiteDoubleCover_pathGraph_three`.
+
+## References
+
+* Bartłomiej Bychawski, Ademir Hujdurović, Đorđe Mitrović, Gabriel Verret, *Asymptotical results
+  on the automorphism groups of canonical double cover of graphs*, arXiv:2610.30373 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -267,25 +275,26 @@ noncomputable def canonicalDoubleCoverAutMulEquiv [Nonempty V] (G : SimpleGraph 
     G.canonicalDoubleCoverAut ≃*
       (G ≃g G) × Subgroup.zpowers G.bipartiteDoubleCoverSwap := by
   let f : (G ≃g G) × Subgroup.zpowers G.bipartiteDoubleCoverSwap →* G.canonicalDoubleCoverAut :=
-    { toFun := fun p ↦ ⟨G.autToBipartiteDoubleCover p.1 * p.2.1,
-        mul_mem (Subgroup.mem_sup_left ⟨p.1, rfl⟩) (Subgroup.mem_sup_right p.2.2)⟩
+    { toFun := fun p ↦ ⟨G.autToBipartiteDoubleCover p.1 * p.2.val,
+        mul_mem (Subgroup.mem_sup_left ⟨p.1, rfl⟩) (Subgroup.mem_sup_right p.2.property)⟩
       map_one' := by ext (v | v) <;> rfl
       map_mul' := fun p q ↦ Subtype.ext <| by
-        change G.autToBipartiteDoubleCover (p.1 * q.1) * (p.2.1 * q.2.1) =
-          (G.autToBipartiteDoubleCover p.1 * p.2.1) * (G.autToBipartiteDoubleCover q.1 * q.2.1)
-        have hcomm : Commute p.2.1 (G.autToBipartiteDoubleCover q.1) := by
-          rcases (G.mem_zpowers_bipartiteDoubleCoverSwap_iff p.2.1).mp p.2.2 with h | h <;> rw [h]
+        change G.autToBipartiteDoubleCover (p.1 * q.1) * (p.2.val * q.2.val) =
+          (G.autToBipartiteDoubleCover p.1 * p.2.val) * (G.autToBipartiteDoubleCover q.1 * q.2.val)
+        have hcomm : Commute p.2.val (G.autToBipartiteDoubleCover q.1) := by
+          rcases (G.mem_zpowers_bipartiteDoubleCoverSwap_iff p.2.val).mp p.2.property with h | h
+              <;> rw [h]
           · exact Commute.one_left _
           · exact (G.commute_autToBipartiteDoubleCover_swap q.1).symm
         rw [map_mul, mul_assoc, ← mul_assoc (G.autToBipartiteDoubleCover q.1), ← hcomm.eq,
           mul_assoc, ← mul_assoc (G.autToBipartiteDoubleCover p.1)] }
   refine (MulEquiv.ofBijective f ⟨fun p q hpq ↦ ?_, fun ⟨φ, hφ⟩ ↦ ?_⟩).symm
-  · have hval : G.autToBipartiteDoubleCover p.1 * p.2.1 =
-        G.autToBipartiteDoubleCover q.1 * q.2.1 := congrArg Subtype.val hpq
+  · have hval : G.autToBipartiteDoubleCover p.1 * p.2.val =
+        G.autToBipartiteDoubleCover q.1 * q.2.val := congrArg Subtype.val hpq
     obtain ⟨v₀⟩ := ‹Nonempty V›
     have h2 : p.2 = q.2 := Subtype.ext <| by
-      rcases (G.mem_zpowers_bipartiteDoubleCoverSwap_iff p.2.1).mp p.2.2 with hp | hp <;>
-        rcases (G.mem_zpowers_bipartiteDoubleCoverSwap_iff q.2.1).mp q.2.2 with hq | hq
+      rcases (G.mem_zpowers_bipartiteDoubleCoverSwap_iff p.2.val).mp p.2.property with hp | hp <;>
+        rcases (G.mem_zpowers_bipartiteDoubleCoverSwap_iff q.2.val).mp q.2.property with hq | hq
       · rw [hp, hq]
       · exfalso; have hv := DFunLike.congr_fun hval (.inl v₀); rw [hp, hq] at hv
         exact Sum.inl_ne_inr hv
@@ -819,28 +828,31 @@ private lemma not_pairAut_on_three_set {g₁ g₂ : Equiv.Perm V}
     rintro x (rfl | rfl | rfl) <;> [exact ⟨0, rfl⟩; exact ⟨1, rfl⟩; exact ⟨2, rfl⟩]
   let restrict3 : H →* Equiv.Perm (Fin 3) :=
     { toFun := fun k ↦ Equiv.ofBijective
-        (fun i ↦ Classical.choose (hf3_surj (k.1 (f3 i)) (hclosed k.2 (hf3_mem i))))
-        (Finite.injective_iff_bijective.mp fun i j hij ↦ hf3_inj (k.1.injective
-          ((Classical.choose_spec (hf3_surj (k.1 (f3 i)) (hclosed k.2 (hf3_mem i)))).symm.trans
+        (fun i ↦ Classical.choose (hf3_surj (k.val (f3 i)) (hclosed k.property (hf3_mem i))))
+        (Finite.injective_iff_bijective.mp fun i j hij ↦ hf3_inj (k.val.injective
+          ((Classical.choose_spec (hf3_surj (k.val (f3 i)) (hclosed k.property
+              (hf3_mem i)))).symm.trans
             ((congrArg f3 hij).trans
-              (Classical.choose_spec (hf3_surj (k.1 (f3 j)) (hclosed k.2 (hf3_mem j))))))))
+              (Classical.choose_spec (hf3_surj (k.val (f3 j)) (hclosed k.property (hf3_mem j))))))))
       map_one' := Equiv.ext fun i ↦ hf3_inj
         (Classical.choose_spec (hf3_surj (f3 i) (hclosed (one_mem H) (hf3_mem i))))
       map_mul' := fun k₁ k₂ ↦ Equiv.ext fun i ↦ hf3_inj (by
-        have h12 := Classical.choose_spec (hf3_surj ((k₁ * k₂).1 (f3 i))
-          (hclosed (mul_mem k₁.2 k₂.2) (hf3_mem i)))
-        have h2 := Classical.choose_spec (hf3_surj (k₂.1 (f3 i)) (hclosed k₂.2 (hf3_mem i)))
-        have h1 := Classical.choose_spec (hf3_surj (k₁.1 (f3 (Classical.choose
-          (hf3_surj (k₂.1 (f3 i)) (hclosed k₂.2 (hf3_mem i)))))) (hclosed k₁.2 (hf3_mem _)))
-        exact h12.trans (by change k₁.1 (k₂.1 (f3 i)) = _; rw [← h2, ← h1]; rfl)) }
-  have hact : ∀ (k : H) (i : Fin 3), f3 (restrict3 k i) = k.1 (f3 i) := fun k i ↦
-    Classical.choose_spec (hf3_surj (k.1 (f3 i)) (hclosed k.2 (hf3_mem i)))
+        have h12 := Classical.choose_spec (hf3_surj ((k₁ * k₂).val (f3 i))
+          (hclosed (mul_mem k₁.property k₂.property) (hf3_mem i)))
+        have h2 := Classical.choose_spec (hf3_surj (k₂.val (f3 i)) (hclosed k₂.property
+            (hf3_mem i)))
+        have h1 := Classical.choose_spec (hf3_surj (k₁.val (f3 (Classical.choose
+          (hf3_surj (k₂.val (f3 i)) (hclosed k₂.property (hf3_mem i)))))) (hclosed k₁.property
+              (hf3_mem _)))
+        exact h12.trans (by change k₁.val (k₂.val (f3 i)) = _; rw [← h2, ← h1]; rfl)) }
+  have hact : ∀ (k : H) (i : Fin 3), f3 (restrict3 k i) = k.val (f3 i) := fun k i ↦
+    Classical.choose_spec (hf3_surj (k.val (f3 i)) (hclosed k.property (hf3_mem i)))
   have hinj : Function.Injective restrict3 := fun k₁ k₂ hEq ↦ Subtype.ext <| Equiv.ext fun x ↦ by
     by_cases hx : x ∈ ({a, b, c} : Set V)
     · obtain ⟨i, rfl⟩ := hf3_surj x hx
       rw [← hact k₁ i, ← hact k₂ i]; exact congrArg f3 (DFunLike.congr_fun hEq i)
-    · rw [fixed_of_notMem_permSubgroupSupport (fun hs ↦ hx (hsupp hs)) k₁.2,
-        fixed_of_notMem_permSubgroupSupport (fun hs ↦ hx (hsupp hs)) k₂.2]
+    · rw [fixed_of_notMem_permSubgroupSupport (fun hs ↦ hx (hsupp hs)) k₁.property,
+        fixed_of_notMem_permSubgroupSupport (fun hs ↦ hx (hsupp hs)) k₂.property]
   let p₁ := restrict3 ⟨g₁, hg₁_mem⟩; let p₂ := restrict3 ⟨g₂, hg₂_mem⟩
   have hcheck : ∀ f0 f1 f2 g0 g1 g2 : Fin 3,
       let f : Fin 3 → Fin 3 := ![f0, f1, f2]; let g : Fin 3 → Fin 3 := ![g0, g1, g2]
@@ -853,7 +865,7 @@ private lemma not_pairAut_on_three_set {g₁ g₂ : Equiv.Perm V}
   have hex : ∀ r : Equiv.Perm (Fin 3), r ≠ 1 → ∃ x, r x ≠ x := fun r hr ↦ by
     by_contra hall; push Not at hall; exact hr (Equiv.ext hall)
   have hp_sq : (∀ x, p₁ (p₁ x) = x) ↔ (∀ x, p₂ (p₂ x) = x) := by
-    have hpow : ∀ k : H, (∀ x, restrict3 k (restrict3 k x) = x) ↔ k.1 ^ 2 = 1 := fun k ↦ by
+    have hpow : ∀ k : H, (∀ x, restrict3 k (restrict3 k x) = x) ↔ k.val ^ 2 = 1 := fun k ↦ by
       have : (∀ x, restrict3 k (restrict3 k x) = x) ↔ restrict3 k ^ 2 = 1 := by
         rw [sq, Equiv.ext_iff]; rfl
       rw [this, ← map_pow, ← map_one restrict3, hinj.eq_iff, Subtype.ext_iff]; rfl

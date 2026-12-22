@@ -62,6 +62,11 @@ for discrete groups, proved under standard Lean axioms:
   `MulAction.IsBoundaryAction.eq_probStateSet_of_isClosed_convex_invariant`,
   `MulAction.IsBoundaryAction.smul_eq_self_of_normal_of_hasFoelnerSets`,
   `MulAction.IsBoundaryAction.amenableRadical_le_ker`.
+
+## References
+
+* Tattwamasi Amrutam, Yair Hartman, Hanna Oppelmayer, *On the amenable subalgebras of group von
+  Neumann algebras*, arXiv:2309.10494 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -99,7 +104,7 @@ theorem hasFoelnerSets_sup_of_normal {N₁ N₂ : Subgroup G} [N₁.Normal] [N�
   have hM_norm : M.Normal := Subgroup.Normal.comap inferInstance (N₁ ⊔ N₂).subtype
   have hM_amen : TauCeti.Amenable M := by
     let ψ : M →* N₁ :=
-      { toFun x := ⟨x.1.1, x.2⟩
+      { toFun x := ⟨x.val.val, x.property⟩
         map_one' := rfl
         map_mul' _ _ := rfl }
     have hψ : Function.Injective ψ := fun x y hxy ↦
@@ -147,11 +152,11 @@ instance instNormalAmenableRadical : (amenableRadical G).Normal where
   conj_mem x hx g := by
     let S : Set (Subgroup G) := {N : Subgroup G | N.Normal ∧ TauCeti.HasFoelnerSets N}
     have _ : Nonempty S := ⟨⟨⊥, bot_mem_normal_hasFoelnerSets⟩⟩
-    have hdir : Directed (· ≤ ·) (fun N : S ↦ N.1) :=
+    have hdir : Directed (· ≤ ·) (fun N : S ↦ N.val) :=
       directedOn_normal_hasFoelnerSets.directed_val
     rw [amenableRadical, sSup_eq_iSup', Subgroup.mem_iSup_of_directed hdir] at hx ⊢
     rcases hx with ⟨N, hxN⟩
-    exact ⟨N, N.2.1.conj_mem x hxN g⟩
+    exact ⟨N, N.property.1.conj_mem x hxN g⟩
 
 variable (G) in
 /-- The amenable radical of any group has counting-measure Følner sets. -/
@@ -161,12 +166,12 @@ theorem hasFoelnerSets_amenableRadical :
   have _ : DiscreteTopology G := ⟨rfl⟩
   let S : Set (Subgroup G) := {N : Subgroup G | N.Normal ∧ TauCeti.HasFoelnerSets N}
   have _ : Nonempty S := ⟨⟨⊥, bot_mem_normal_hasFoelnerSets⟩⟩
-  have _ : ∀ N : S, TauCeti.Amenable N.1 := fun N ↦
-    TauCeti.amenable_iff_hasFoelnerSets.2 N.2.2
-  have hdir : Directed (· ≤ ·) (fun N : S ↦ N.1) :=
+  have _ : ∀ N : S, TauCeti.Amenable N.val := fun N ↦
+    TauCeti.amenable_iff_hasFoelnerSets.2 N.property.2
+  have hdir : Directed (· ≤ ·) (fun N : S ↦ N.val) :=
     directedOn_normal_hasFoelnerSets.directed_val
-  have hamen : TauCeti.Amenable ↥(⨆ N : S, N.1) := TauCeti.amenable_iSup_of_directed hdir
-  have heq : amenableRadical G = ⨆ N : S, N.1 := by
+  have hamen : TauCeti.Amenable ↥(⨆ N : S, N.val) := TauCeti.amenable_iSup_of_directed hdir
+  have heq : amenableRadical G = ⨆ N : S, N.val := by
     rw [amenableRadical, sSup_eq_iSup']
   rw [heq]
   exact TauCeti.amenable_iff_hasFoelnerSets.1 hamen
@@ -222,14 +227,14 @@ theorem amenableRadical_quotient_eq_bot :
   have hH_amen : TauCeti.Amenable H := by
     let ψ : R →* H := Subgroup.inclusion hR_le_H
     let φ : H →* Q :=
-      { toFun x := ⟨π x.1, x.2⟩
+      { toFun x := ⟨π x.val, x.property⟩
         map_one' := Subtype.ext (map_one π)
-        map_mul' x y := Subtype.ext (map_mul π x.1 y.1) }
+        map_mul' x y := Subtype.ext (map_mul π x.val y.val) }
     have hker : φ.ker ≤ ψ.range := by
       intro x hx
-      have hx1 : π x.1 = 1 := congrArg Subtype.val hx
-      have hxR : x.1 ∈ R := (QuotientGroup.eq_one_iff x.1).1 hx1
-      exact ⟨⟨x.1, hxR⟩, rfl⟩
+      have hx1 : π x.val = 1 := congrArg Subtype.val hx
+      have hxR : x.val ∈ R := (QuotientGroup.eq_one_iff x.val).1 hx1
+      exact ⟨⟨x.val, hxR⟩, rfl⟩
     exact TauCeti.Amenable.of_ker_le_range ψ φ hker
   have hH_le_R : H ≤ R := le_amenableRadical_of_normal_of_amenable
   rw [eq_bot_iff]
@@ -281,15 +286,15 @@ lemma probStateSet_monotone {Λ : WeakDual ℝ C(X, ℝ)} (hΛ : Λ ∈ probStat
 
 /-- Convert a probability state to a `PositiveLinearMap` on `C(X, ℝ)`. -/
 noncomputable def ProbState.toPositiveLinearMap (ν : ProbState X) : C(X, ℝ) →ₚ[ℝ] ℝ where
-  toFun f := ν.1 f
-  map_add' f g := map_add ν.1 f g
-  map_smul' c f := map_smul ν.1 c f
-  monotone' _ _ hfg := probStateSet_monotone ν.2 hfg
+  toFun f := ν.val f
+  map_add' f g := map_add ν.val f g
+  map_smul' c f := map_smul ν.val c f
+  monotone' _ _ hfg := probStateSet_monotone ν.property hfg
 
 /-- Evaluation of `ContinuousMap.ProbState.toPositiveLinearMap` on a continuous function. -/
 @[simp]
 lemma ProbState.toPositiveLinearMap_apply (ν : ProbState X) (f : C(X, ℝ)) :
-    ν.toPositiveLinearMap f = ν.1 f := rfl
+    ν.toPositiveLinearMap f = ν.val f := rfl
 
 /-- The probability state set is weak-$*$ closed in `WeakDual ℝ C(X, ℝ)`. -/
 theorem isClosed_probStateSet : IsClosed (probStateSet X) := by
@@ -299,8 +304,8 @@ theorem isClosed_probStateSet : IsClosed (probStateSet X) := by
     ext Λ; simp [probStateSet]
   rw [heq]
   exact (isClosed_iInter fun f ↦ isClosed_iInter fun _ ↦
-    isClosed_le continuous_const (WeakDual.eval_continuous (𝕜 := ℝ) f)).inter
-      (isClosed_eq (WeakDual.eval_continuous (𝕜 := ℝ) (1 : C(X, ℝ))) continuous_const)
+    isClosed_le continuous_const (WeakDual.continuous_eval continuous_id f)).inter
+      (isClosed_eq (WeakDual.continuous_eval continuous_id (1 : C(X, ℝ))) continuous_const)
 
 /-- The probability state set is convex over `ℝ`. -/
 theorem convex_probStateSet : Convex ℝ (probStateSet X) := by
@@ -339,7 +344,7 @@ noncomputable def ProbState.ofPositiveLinearMap (Λ : C(X, ℝ) →ₚ[ℝ] ℝ)
 /-- Evaluation of `ContinuousMap.ProbState.ofPositiveLinearMap` on a continuous function. -/
 @[simp]
 lemma ProbState.ofPositiveLinearMap_apply (Λ : C(X, ℝ) →ₚ[ℝ] ℝ) (h1 : Λ 1 = 1) (f : C(X, ℝ)) :
-    (ProbState.ofPositiveLinearMap Λ h1).1 f = Λ f := rfl
+    (ProbState.ofPositiveLinearMap Λ h1).val f = Λ f := rfl
 
 /-- Uniform norm bound `|Λ f| ≤ ‖f‖` for every probability state `Λ`. -/
 lemma probStateSet_abs_apply_le_norm {Λ : WeakDual ℝ C(X, ℝ)} (hΛ : Λ ∈ probStateSet X)
@@ -383,11 +388,11 @@ noncomputable def diracState (x : X) : ProbState X :=
 
 /-- Evaluation of `ContinuousMap.diracState x` on a continuous function. -/
 @[simp, grind =]
-lemma diracState_apply (x : X) (f : C(X, ℝ)) : (diracState x).1 f = f x := rfl
+lemma diracState_apply (x : X) (f : C(X, ℝ)) : (diracState x).val f = f x := rfl
 
 /-- When `X` is nonempty, `probStateSet X` is nonempty. -/
 theorem nonempty_probStateSet [Nonempty X] : (probStateSet X).Nonempty :=
-  ⟨(diracState (Classical.arbitrary X)).1, (diracState (Classical.arbitrary X)).2⟩
+  ⟨(diracState (Classical.arbitrary X)).val, (diracState (Classical.arbitrary X)).property⟩
 
 instance instNonemptyProbState [Nonempty X] : Nonempty (ProbState X) :=
   ⟨diracState (Classical.arbitrary X)⟩
@@ -403,7 +408,7 @@ theorem injective_diracState [T2Space X] : Function.Injective (diracState (X := 
   obtain ⟨f, hfx, hfy, -⟩ := exists_continuous_zero_one_of_isClosed
     (isClosed_singleton (x := x)) (isClosed_singleton (x := y))
     (Set.disjoint_singleton.2 hne)
-  have hval : f x = f y := congrArg (fun ν : ProbState X ↦ ν.1 f) hxy
+  have hval : f x = f y := congrArg (fun ν : ProbState X ↦ ν.val f) hxy
   have h0 : f x = 0 := hfx (Set.mem_singleton x)
   have h1 : f y = 1 := hfy (Set.mem_singleton y)
   linarith
@@ -415,16 +420,16 @@ theorem isClosedEmbedding_diracState [T2Space X] :
 
 /-- On a compact space `X`, the range of `diracState` in `WeakDual ℝ C(X, ℝ)` is closed. -/
 theorem isClosed_range_diracState :
-    IsClosed (Set.range fun x : X ↦ (diracState x).1) :=
-  (isCompact_range (continuous_subtype_val.comp continuous_diracState)).isClosed
+    IsClosed (Set.range fun x : X ↦ (diracState x).val) :=
+  (isCompact_range (continuous_subtypeVal.comp continuous_diracState)).isClosed
 
 /-- Every Dirac state `diracState x` on a compact space is an extreme point of
 `probStateSet X`. -/
 theorem diracState_mem_extremePoints (x : X) :
-    (diracState x).1 ∈ (probStateSet X).extremePoints ℝ := by
-  refine ⟨(diracState x).2, ?_⟩
+    (diracState x).val ∈ (probStateSet X).extremePoints ℝ := by
+  refine ⟨(diracState x).property, ?_⟩
   rintro Λ₁ hΛ₁ Λ₂ hΛ₂ ⟨a, b, ha, hb, hab, hcomb⟩
-  suffices h1 : Λ₁ = (diracState x).1 by exact h1
+  suffices h1 : Λ₁ = (diracState x).val by exact h1
   refine DFunLike.ext _ _ fun f ↦ ?_
   have hzero : ∀ g : C(X, ℝ), 0 ≤ g → g x = 0 → Λ₁ g = 0 := fun g hg hgx ↦ by
     have h1nn : 0 ≤ Λ₁ g := hΛ₁.1 g hg
@@ -455,19 +460,19 @@ theorem diracState_mem_extremePoints (x : X) :
 /-- **Krein–Milman / Hahn–Banach density of convex combinations of Dirac states**: the weak-$*$
 closed convex hull of the Dirac states equals `probStateSet X`. -/
 theorem closure_convexHull_range_diracState :
-    closure (convexHull ℝ (Set.range fun x : X ↦ (diracState x).1)) = probStateSet X := by
+    closure (convexHull ℝ (Set.range fun x : X ↦ (diracState x).val)) = probStateSet X := by
   refine Set.Subset.antisymm ?_ ?_
   · refine closure_minimal (convexHull_min ?_ convex_probStateSet) isClosed_probStateSet
     rintro _ ⟨x, rfl⟩
-    exact (diracState x).2
+    exact (diracState x).property
   · intro Λ hΛ
     by_contra hnot
     obtain ⟨ℓ, u, hK, hΛu⟩ := geometric_hahn_banach_closed_point
       (convex_convexHull ℝ _).closure isClosed_closure hnot
     obtain ⟨f, hf⟩ := WeakDual.exists_forall_apply_eq_apply ℓ
     have hfx : ∀ x : X, f x < u := fun x ↦ by
-      have hx : (diracState x).1 ∈
-          closure (convexHull ℝ (Set.range fun y : X ↦ (diracState y).1)) :=
+      have hx : (diracState x).val ∈
+          closure (convexHull ℝ (Set.range fun y : X ↦ (diracState y).val)) :=
         subset_closure (subset_convexHull ℝ _ ⟨x, rfl⟩)
       simpa [hf] using hK _ hx
     have hg : 0 ≤ u • (1 : C(X, ℝ)) - f := fun x ↦ by
@@ -541,7 +546,7 @@ lemma weakDualSMul_smul_real (g : G) (c : ℝ) (Λ : WeakDual ℝ C(X, ℝ)) :
 lemma continuous_weakDualSMul (g : G) :
     Continuous (weakDualSMul g : WeakDual ℝ C(X, ℝ) → WeakDual ℝ C(X, ℝ)) :=
   WeakDual.continuous_of_continuous_eval fun f ↦
-    WeakDual.eval_continuous (𝕜 := ℝ) (f.comp ⟨(g • ·), continuous_const_smul g⟩)
+    WeakDual.continuous_eval continuous_id (f.comp ⟨(g • ·), continuous_const_smul g⟩)
 
 /-- `ContinuousMap.weakDualSMul g` preserves `probStateSet X`. -/
 lemma weakDualSMul_mem_probStateSet (g : G) {Λ : WeakDual ℝ C(X, ℝ)}
@@ -564,23 +569,23 @@ lemma weakDualSMulCLM_apply (g : G) (Λ : WeakDual ℝ C(X, ℝ)) :
 
 /-- Left multiplicative action of `G` on `ProbState X`. -/
 noncomputable instance instMulActionProbState : MulAction G (ProbState X) where
-  smul g ν := ⟨weakDualSMul g ν.1, weakDualSMul_mem_probStateSet g ν.2⟩
-  one_smul ν := Subtype.ext (weakDualSMul_one ν.1)
-  mul_smul g h ν := Subtype.ext (weakDualSMul_mul g h ν.1)
+  smul g ν := ⟨weakDualSMul g ν.val, weakDualSMul_mem_probStateSet g ν.property⟩
+  one_smul ν := Subtype.ext (weakDualSMul_one ν.val)
+  mul_smul g h ν := Subtype.ext (weakDualSMul_mul g h ν.val)
 
 /-- The underlying weak-$*$ functional of `g • ν` is `weakDualSMul g ν.1`. -/
 @[simp, grind =]
 lemma probState_smul_val (g : G) (ν : ProbState X) :
-    (g • ν).1 = weakDualSMul g ν.1 := rfl
+    (g • ν).val = weakDualSMul g ν.val := rfl
 
 /-- Evaluation of `g • ν` on a continuous function `f : C(X, ℝ)`. -/
 @[simp, grind =]
 lemma probState_smul_apply (g : G) (ν : ProbState X) (f : C(X, ℝ)) :
-    (g • ν).1 f = ν.1 (f.comp ⟨(g • ·), continuous_const_smul g⟩) := rfl
+    (g • ν).val f = ν.val (f.comp ⟨(g • ·), continuous_const_smul g⟩) := rfl
 
 instance instContinuousConstSMulProbState : ContinuousConstSMul G (ProbState X) where
   continuous_const_smul g :=
-    continuous_induced_rng.2 ((continuous_weakDualSMul g).comp continuous_subtype_val)
+    continuous_induced_rng.2 ((continuous_weakDualSMul g).comp continuous_subtypeVal)
 
 /-- The Dirac embedding `X → ProbState X` is `G`-equivariant. -/
 @[simp, grind =]
@@ -592,7 +597,7 @@ is a `G`-invariant state in the sense of `ContinuousMap.IsInvariantState`. -/
 theorem forall_smul_eq_self_iff_isInvariantState (ν : ProbState X) :
     (∀ g : G, g • ν = ν) ↔ ContinuousMap.IsInvariantState G ν.toPositiveLinearMap := by
   rw [ContinuousMap.isInvariantState_iff]
-  refine ⟨fun h ↦ ⟨ν.2.2, fun g f ↦ congrArg (fun μ : ProbState X ↦ μ.1 f) (h g)⟩,
+  refine ⟨fun h ↦ ⟨ν.property.2, fun g f ↦ congrArg (fun μ : ProbState X ↦ μ.val f) (h g)⟩,
     fun h g ↦ Subtype.ext (DFunLike.ext _ _ fun f ↦ h.2 g f)⟩
 
 end GroupAction
@@ -606,24 +611,24 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] [CompactSpace Y
 /-- Pushforward of probability states along a continuous map `φ : C(X, Y)`. -/
 noncomputable def ProbState.map (φ : C(X, Y)) (ν : ProbState X) : ProbState Y :=
   ProbState.ofPositiveLinearMap
-    { toFun f := ν.1 (f.comp φ)
-      map_add' f₁ f₂ := map_add ν.1 (f₁.comp φ) (f₂.comp φ)
-      map_smul' c f := map_smul ν.1 c (f.comp φ)
-      monotone' _ _ h := probStateSet_monotone ν.2 fun x ↦ h (φ x) }
+    { toFun f := ν.val (f.comp φ)
+      map_add' f₁ f₂ := map_add ν.val (f₁.comp φ) (f₂.comp φ)
+      map_smul' c f := map_smul ν.val c (f.comp φ)
+      monotone' _ _ h := probStateSet_monotone ν.property fun x ↦ h (φ x) }
     (by
-      change ν.1 ((1 : C(Y, ℝ)).comp φ) = 1
+      change ν.val ((1 : C(Y, ℝ)).comp φ) = 1
       have h1 : (1 : C(Y, ℝ)).comp φ = 1 := by ext x; rfl
-      rw [h1, ν.2.2])
+      rw [h1, ν.property.2])
 
 /-- Evaluation of the pushforward `ProbState.map φ ν` on a continuous function `f : C(Y, ℝ)`. -/
 @[simp, grind =]
 lemma ProbState.map_apply (φ : C(X, Y)) (ν : ProbState X) (f : C(Y, ℝ)) :
-    (ProbState.map φ ν).1 f = ν.1 (f.comp φ) := rfl
+    (ProbState.map φ ν).val f = ν.val (f.comp φ) := rfl
 
 /-- Pushforward of probability states is continuous in the weak-$*$ topology. -/
 theorem ProbState.continuous_map (φ : C(X, Y)) : Continuous (ProbState.map φ) :=
   continuous_induced_rng.2 <| WeakDual.continuous_of_continuous_eval fun f ↦
-    (WeakDual.eval_continuous (𝕜 := ℝ) (f.comp φ)).comp continuous_subtype_val
+    WeakDual.continuous_eval continuous_subtypeVal (f.comp φ)
 
 variable [CompactSpace X]
 
@@ -652,8 +657,8 @@ theorem ProbState.eq_diracState_of_map_eq_diracState [T2Space Y]
     (hmap : ProbState.map ι μ = diracState (ι x₀)) :
     μ = diracState x₀ := by
   refine Subtype.ext (DFunLike.ext _ _ fun f ↦ ?_)
-  suffices hε : ∀ ε > 0, |μ.1 f - f x₀| ≤ ε by
-    have h0 : |μ.1 f - f x₀| = 0 :=
+  suffices hε : ∀ ε > 0, |μ.val f - f x₀| ≤ ε by
+    have h0 : |μ.val f - f x₀| = 0 :=
       le_antisymm (le_of_forall_pos_le_add fun ε hε' ↦ by simpa using hε ε hε') (abs_nonneg _)
     exact sub_eq_zero.1 (abs_eq_zero.1 h0)
   intro ε hε
@@ -669,8 +674,8 @@ theorem ProbState.eq_diracState_of_map_eq_diracState [T2Space Y]
     linarith
   obtain ⟨g, hg0, hg1, hgIcc⟩ := exists_continuous_zero_one_of_isClosed
     (isClosed_singleton (x := ι x₀)) hιA_cl hdisj
-  have hμg : μ.1 (g.comp ι) = 0 := by
-    have h1 := congrArg (fun ρ : ProbState Y ↦ ρ.1 g) hmap
+  have hμg : μ.val (g.comp ι) = 0 := by
+    have h1 := congrArg (fun ρ : ProbState Y ↦ ρ.val g) hmap
     have h2 : g (ι x₀) = 0 := hg0 (Set.mem_singleton (ι x₀))
     simpa [ProbState.map_apply, h2] using h1
   let C₁ : ℝ := 2 * ‖f‖ + 1
@@ -691,9 +696,9 @@ theorem ProbState.eq_diracState_of_map_eq_diracState [T2Space Y]
   have hlo : -(C₁ • (g.comp ι) + ε • (1 : C(X, ℝ))) ≤ f - f x₀ • (1 : C(X, ℝ)) := fun x ↦ by
     change -(C₁ * g (ι x) + ε * 1) ≤ f x - f x₀ * 1
     linarith [neg_abs_le (f x - f x₀), hbound x]
-  have h1 := probStateSet_monotone μ.2 hhi
-  have h2 := probStateSet_monotone μ.2 hlo
-  simp only [map_sub, map_add, map_neg, _root_.map_smul, smul_eq_mul, μ.2.2, mul_one, hμg,
+  have h1 := probStateSet_monotone μ.property hhi
+  have h2 := probStateSet_monotone μ.property hlo
+  simp only [map_sub, map_add, map_neg, _root_.map_smul, smul_eq_mul, μ.property.2, mul_one, hμg,
     mul_zero, zero_add] at h1 h2
   exact abs_le.2 ⟨h2, h1⟩
 
@@ -910,7 +915,7 @@ theorem IsBoundaryAction.eq_probStateSet_of_isClosed_convex_invariant (h : IsBou
   let ν : ContinuousMap.ProbState X := ⟨Λ, hKsub hΛK⟩
   have hx : ContinuousMap.diracState x ∈ closure (MulAction.orbit G ν) := h.2 ν x
   have hKpre : IsClosed ((Subtype.val : ContinuousMap.ProbState X → WeakDual ℝ C(X, ℝ)) ⁻¹' K) :=
-    hKcl.preimage continuous_subtype_val
+    hKcl.preimage continuous_subtypeVal
   have horb : MulAction.orbit G ν ⊆
       (Subtype.val : ContinuousMap.ProbState X → WeakDual ℝ C(X, ℝ)) ⁻¹' K := by
     rintro _ ⟨g, rfl⟩
@@ -932,12 +937,12 @@ theorem IsBoundaryAction.smul_eq_self_of_normal_of_hasFoelnerSets [T2Space X]
     have hopen : IsOpen ({m} ×ˢ (Set.univ : Set X)) :=
       (isOpen_discrete {m}).prod isOpen_univ
     have hcon : ContinuousOn (fun p : N × X ↦ p.1 • p.2) ({m} ×ˢ Set.univ) := by
-      have heq : Set.EqOn (fun p : N × X ↦ p.1 • p.2) (fun p : N × X ↦ m.1 • p.2)
+      have heq : Set.EqOn (fun p : N × X ↦ p.1 • p.2) (fun p : N × X ↦ m.val • p.2)
           ({m} ×ˢ Set.univ) := by
         rintro ⟨m', z⟩ ⟨hm', -⟩
         have hm'' : m' = m := Set.mem_singleton_iff.1 hm'
         subst hm''; rfl
-      exact ((continuous_const_smul m.1).comp continuous_snd).continuousOn.congr heq
+      exact ((continuous_const_smul m.val).comp continuous_snd).continuousOn.congr heq
     exact hcon.continuousAt (hopen.mem_nhds ⟨Set.mem_singleton m, Set.mem_univ y⟩)
   obtain ⟨Λ, hΛ⟩ := TauCeti.Amenable.exists_isInvariantState (G := N) X
   rw [ContinuousMap.isInvariantState_iff] at hΛ
@@ -946,8 +951,8 @@ theorem IsBoundaryAction.smul_eq_self_of_normal_of_hasFoelnerSets [T2Space X]
       ∀ m : N, ContinuousMap.weakDualSMul (m : G) φ = φ}
   have hKsub : K ⊆ ContinuousMap.probStateSet X := fun _ hφ ↦ hφ.1
   have hKne : K.Nonempty := by
-    refine ⟨(ContinuousMap.ProbState.ofPositiveLinearMap Λ hΛ.1).1,
-      (ContinuousMap.ProbState.ofPositiveLinearMap Λ hΛ.1).2, fun m ↦ ?_⟩
+    refine ⟨(ContinuousMap.ProbState.ofPositiveLinearMap Λ hΛ.1).val,
+      (ContinuousMap.ProbState.ofPositiveLinearMap Λ hΛ.1).property, fun m ↦ ?_⟩
     exact DFunLike.ext _ _ fun f ↦ hΛ.2 m f
   have hKcl : IsClosed K := by
     have heq : K = ContinuousMap.probStateSet X ∩
@@ -965,7 +970,7 @@ theorem IsBoundaryAction.smul_eq_self_of_normal_of_hasFoelnerSets [T2Space X]
     rintro g _ ⟨φ, ⟨hφ, hφi⟩, rfl⟩
     refine ⟨ContinuousMap.weakDualSMul_mem_probStateSet g hφ, fun m ↦ ?_⟩
     have hconj : g⁻¹ * (m : G) * g ∈ N := by
-      simpa [mul_assoc] using ‹N.Normal›.conj_mem' m.1 m.2 g
+      simpa [mul_assoc] using ‹N.Normal›.conj_mem' m.val m.property g
     have hmul : (m : G) * g = g * (g⁻¹ * (m : G) * g) := by group
     calc ContinuousMap.weakDualSMul (m : G) (ContinuousMap.weakDualSMul g φ)
         = ContinuousMap.weakDualSMul ((m : G) * g) φ :=
@@ -976,10 +981,10 @@ theorem IsBoundaryAction.smul_eq_self_of_normal_of_hasFoelnerSets [T2Space X]
       _ = ContinuousMap.weakDualSMul g φ := by rw [hφi ⟨g⁻¹ * (m : G) * g, hconj⟩]
   have hKeq : K = ContinuousMap.probStateSet X :=
     h.eq_probStateSet_of_isClosed_convex_invariant hKsub hKne hKcl hKconv hKinv
-  have hxK : (ContinuousMap.diracState x).1 ∈ K := by
-    rw [hKeq]; exact (ContinuousMap.diracState x).2
-  have hfix : ContinuousMap.weakDualSMul n (ContinuousMap.diracState x).1 =
-      (ContinuousMap.diracState x).1 := hxK.2 ⟨n, hn⟩
+  have hxK : (ContinuousMap.diracState x).val ∈ K := by
+    rw [hKeq]; exact (ContinuousMap.diracState x).property
+  have hfix : ContinuousMap.weakDualSMul n (ContinuousMap.diracState x).val =
+      (ContinuousMap.diracState x).val := hxK.2 ⟨n, hn⟩
   have hdir : ContinuousMap.diracState (n • x) = ContinuousMap.diracState x := by
     rw [← ContinuousMap.diracState_smul]
     exact Subtype.ext hfix

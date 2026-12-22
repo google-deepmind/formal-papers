@@ -489,7 +489,8 @@ def toHomFromTerminal (α : FormalPoint 𝒮) : CCov.terminal.{u} ⟶ 𝒮 :=
 /-- Extract the unique formal point represented by a morphism `CCov.terminal ⟶ 𝒮`. -/
 def ofHomFromTerminal (f : CCov.terminal.{u} ⟶ 𝒮) : FormalPoint 𝒮 :=
   Quotient.lift (s := CCov.relSetoid CCov.terminal.{u} 𝒮)
-    (fun x ↦ ⟨{a : 𝒮 | x.1 CCov.terminalPt.{u} a}, (isConvergentRel_terminal_iff x.1).mp x.2⟩)
+    (fun x ↦ ⟨{a : 𝒮 | x.val CCov.terminalPt.{u} a},
+      (isConvergentRel_terminal_iff x.val).mp x.property⟩)
     (fun x y (hxy : CoverRelEquiv _ _ _ _) ↦ FormalPoint.ext <| by
       dsimp only; rw [coverRelEquiv_terminal_iff.mp hxy]) f
 

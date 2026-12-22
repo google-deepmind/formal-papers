@@ -1,10 +1,14 @@
 module
 
-public import PaperLib.Combinatorics.GeneralPosition.IsometricCoverExt
+public import PaperLib.Combinatorics.GeneralPosition.Basic
 
+import PaperLib.Combinatorics.GeneralPosition.IsometricCoverExt
 import PaperLib.Combinatorics.SimpleGraph.GraphBurning
 import Mathlib.Data.Fin.Tuple.Sort
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # General Position Sets in Grid Graphs
@@ -36,6 +40,11 @@ This module establishes foundational general-position properties of finite grid 
   `SimpleGraph.ncard_le_four_of_isGeneralPositionSet_pathGraph_boxProd`,
   `SimpleGraph.generalPositionNumber_pathGraph_boxProd_le_four`,
   `SimpleGraph.generalPositionNumber_pathGraph_boxProd`.
+
+## References
+
+* Sandi Klavžar, Balázs Patkós, Gregor Rus, Ismael G. Yero, *On general position sets in
+  Cartesian products*, arXiv:1907.04535 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,8 +96,8 @@ private lemma exists_inj_fin_of_le_ncard {α : Type*} {S : Set α} (hfin : S.Fin
   have hcard : k ≤ Sf.card := by simpa [Sf, Set.ncard_eq_toFinset_card S hfin] using hk
   obtain ⟨T, hTsub, hTcard⟩ := Finset.exists_subset_card_eq hcard
   let e : Fin k ≃ T := (T.equivFinOfCardEq hTcard).symm
-  refine ⟨fun i ↦ (e i).1, fun i j hij ↦ e.injective (Subtype.ext hij), fun i ↦ ?_⟩
-  exact hfin.mem_toFinset.mp (hTsub (e i).2)
+  refine ⟨fun i ↦ (e i).val, fun i j hij ↦ e.injective (Subtype.ext hij), fun i ↦ ?_⟩
+  exact hfin.mem_toFinset.mp (hTsub (e i).property)
 
 private lemma erdos_szekeres_five (f : Fin 5 → ℕ) :
     ∃ j i k : Fin 5, j < i ∧ i < k ∧

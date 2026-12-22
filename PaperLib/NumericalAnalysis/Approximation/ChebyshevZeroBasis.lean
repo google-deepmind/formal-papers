@@ -57,6 +57,11 @@ interpolation at first-kind Chebyshev zeros and tensor-product grids:
   Lagrange evaluation matrix and two-sided matrix factorization of tensor-product grid values.
 * `Polynomial.Chebyshev.not_chebyshevZeroNode_even_mul`: counterexample showing that the even
   scale factor $s = 2$ fails to nest first-kind Chebyshev zero nodes.
+
+## References
+
+* Donatella Occorsio, Giuliana Ramella, Woula Themistoclakis, *Lagrange-Chebyshev Interpolation
+  for image resizing*, arXiv:2109.03779 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -353,17 +358,17 @@ theorem eval_chebyshevZeroLagrangeBasis_chebyshevZeroNode (n N : ℕ) (j : Fin (
 /-- Order-preserving index map $k \mapsto (2l + 1)k + l$ embedding `Fin (N + 1)` into
 `Fin ((2 * l + 1) * (N + 1))`. -/
 def chebyshevZeroOddEmbed (N l : ℕ) (k : Fin (N + 1)) : Fin ((2 * l + 1) * (N + 1)) :=
-  ⟨(2 * l + 1) * k.1 + l, by nlinarith [k.isLt]⟩
+  ⟨(2 * l + 1) * k.val + l, by nlinarith [k.isLt]⟩
 
 /-- Definitional formula for `Polynomial.Chebyshev.chebyshevZeroOddEmbed`. -/
 theorem chebyshevZeroOddEmbed_def (N l : ℕ) (k : Fin (N + 1)) :
-    chebyshevZeroOddEmbed N l k = ⟨(2 * l + 1) * k.1 + l, by nlinarith [k.isLt]⟩ := by
+    chebyshevZeroOddEmbed N l k = ⟨(2 * l + 1) * k.val + l, by nlinarith [k.isLt]⟩ := by
   rfl
 
 /-- Natural-number index value of `Polynomial.Chebyshev.chebyshevZeroOddEmbed N l k`. -/
 @[simp, grind =]
 theorem chebyshevZeroOddEmbed_val (N l : ℕ) (k : Fin (N + 1)) :
-    (chebyshevZeroOddEmbed N l k).1 = (2 * l + 1) * k.1 + l := by
+    (chebyshevZeroOddEmbed N l k).val = (2 * l + 1) * k.val + l := by
   rfl
 
 /-- Injectivity of the odd-factor Chebyshev index embedding
@@ -371,7 +376,7 @@ theorem chebyshevZeroOddEmbed_val (N l : ℕ) (k : Fin (N + 1)) :
 theorem injective_chebyshevZeroOddEmbed (N l : ℕ) :
     Function.Injective (chebyshevZeroOddEmbed N l) := by
   intro k₁ k₂ hk
-  have hval : (2 * l + 1) * k₁.1 + l = (2 * l + 1) * k₂.1 + l := by
+  have hval : (2 * l + 1) * k₁.val + l = (2 * l + 1) * k₂.val + l := by
     simpa only [chebyshevZeroOddEmbed_val] using congr_arg Fin.val hk
   exact Fin.ext (Nat.mul_left_cancel (Nat.succ_pos (2 * l)) (Nat.add_right_cancel hval))
 
@@ -394,7 +399,7 @@ theorem chebyshevZeroNode_odd_mul (N l : ℕ) (k : Fin (N + 1)) :
     exact_mod_cast hsub
   have hval :
       ((Fin.cast hsub.symm (chebyshevZeroOddEmbed N l k) :
-        Fin ((2 * l + 1) * (N + 1) - 1 + 1)) : ℕ) = (2 * l + 1) * k.1 + l :=
+        Fin ((2 * l + 1) * (N + 1) - 1 + 1)) : ℕ) = (2 * l + 1) * k.val + l :=
     rfl
   rw [hval]
   push_cast
@@ -411,7 +416,7 @@ theorem chebyshevZeroNode_odd_eq {N n s : ℕ} (hs : Odd s) (hn : n + 1 = s * (N
     (k : Fin (N + 1)) :
     chebyshevZeroNode N k =
       chebyshevZeroNode n
-        ⟨s * k.1 + s / 2, by
+        ⟨s * k.val + s / 2, by
           obtain ⟨l, rfl⟩ := hs
           rw [hn]
           have hdiv : (2 * l + 1) / 2 = l := by omega
@@ -422,7 +427,7 @@ theorem chebyshevZeroNode_odd_eq {N n s : ℕ} (hs : Odd s) (hn : n + 1 = s * (N
   rw [chebyshevZeroNode_odd_mul N l k]
   congr 1
   apply Fin.ext
-  change (2 * l + 1) * k.1 + l = (2 * l + 1) * k.1 + (2 * l + 1) / 2
+  change (2 * l + 1) * k.val + l = (2 * l + 1) * k.val + (2 * l + 1) / 2
   omega
 
 /-- Injectivity of the odd-scale embedding $k \mapsto \langle s k + s / 2, \dots \rangle$ from
@@ -430,7 +435,7 @@ theorem chebyshevZeroNode_odd_eq {N n s : ℕ} (hs : Odd s) (hn : n + 1 = s * (N
 theorem injective_chebyshevZeroOddIndex {N n s : ℕ} (hs : Odd s) (hn : n + 1 = s * (N + 1)) :
     Function.Injective
       (fun k : Fin (N + 1) ↦
-        (⟨s * k.1 + s / 2, by
+        (⟨s * k.val + s / 2, by
           obtain ⟨l, rfl⟩ := hs
           rw [hn]
           have hdiv : (2 * l + 1) / 2 = l := by omega
@@ -438,8 +443,8 @@ theorem injective_chebyshevZeroOddIndex {N n s : ℕ} (hs : Odd s) (hn : n + 1 =
           nlinarith [k.isLt]⟩ : Fin (n + 1))) := by
   obtain ⟨l, rfl⟩ := hs
   intro k₁ k₂ hk
-  have hval : (2 * l + 1) * k₁.1 + (2 * l + 1) / 2 =
-      (2 * l + 1) * k₂.1 + (2 * l + 1) / 2 :=
+  have hval : (2 * l + 1) * k₁.val + (2 * l + 1) / 2 =
+      (2 * l + 1) * k₂.val + (2 * l + 1) / 2 :=
     congr_arg Fin.val hk
   exact Fin.ext (Nat.mul_left_cancel (Nat.succ_pos (2 * l)) (Nat.add_right_cancel hval))
 

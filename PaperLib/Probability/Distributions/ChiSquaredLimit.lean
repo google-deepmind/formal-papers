@@ -69,6 +69,11 @@ and uniform standardized `Lᵖ` moment bounds for `TauCeti.Probability.chiSquare
 * `ProbabilityTheory.exists_chiSquared_standardized_moment_bound`
 * `ProbabilityTheory.exists_nontrivial_chiSquared_clt_and_moment_bound`
 * `ProbabilityTheory.not_tendsto_chiSquaredMeasure_standardized_const`
+
+## References
+
+* Nayef Shkeir, Tobias Grafke, *Optimal scaling and curvature correction for constrained MCMC on
+  spheres*, arXiv:2610.17946 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

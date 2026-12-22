@@ -71,6 +71,8 @@ real symmetric witnesses, all proved under standard Lean axioms:
   2012, `doi:10.1017/cbo9781139020411`, ISBN 978-0-521-54823-6.
 - Tosio Kato, *Perturbation Theory for Linear Operators*, Springer, 1995,
   `doi:10.1007/978-3-642-66282-9`.
+* Andy Wathen, *On complex eigenvalues of a real nonsymmetric matrix*, arXiv:2503.18501 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

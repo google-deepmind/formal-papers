@@ -66,6 +66,11 @@ theory on arbitrary complete real inner product spaces:
   `ProbabilityTheory.not_forall_sum_inv_succ_le_log`,
   `ProbabilityTheory.exists_biased_noise_violating_smooth_step_le`,
   `ProbabilityTheory.exists_dependent_stopping_ne_weighted_avg`: positive and sharpness witnesses.
+
+## References
+
+* Qiang Li, Hoi-To Wai, *State Dependent Performative Prediction with Stochastic Approximation*,
+  arXiv:2110.00800 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

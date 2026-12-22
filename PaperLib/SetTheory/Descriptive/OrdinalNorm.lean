@@ -205,13 +205,13 @@ theorem wellFounded_lt {P : Set X} (φ : OrdinalNorm.{u, v} P) :
 theorem wellFounded_ltStar {P : Set X} (φ : OrdinalNorm.{u, v} P) :
     WellFounded (LtStar φ) := by
   refine ⟨fun x ↦ ?_⟩
-  have haccP : ∀ p : P, Acc (LtStar φ) p.1 := by
+  have haccP : ∀ p : P, Acc (LtStar φ) p.val := by
     intro p
     induction p using (wellFounded_lt φ).induction with
     | h p ih =>
-      refine Acc.intro p.1 fun y hy ↦ ?_
+      refine Acc.intro p.val fun y hy ↦ ?_
       rcases hy with ⟨hyP, hlt⟩
-      exact ih ⟨y, hyP⟩ (hlt p.2)
+      exact ih ⟨y, hyP⟩ (hlt p.property)
   refine Acc.intro x fun y hy ↦ ?_
   exact haccP ⟨y, hy.1⟩
 
@@ -297,15 +297,15 @@ theorem ssubset_univ_of_forall_lt_of_not_bddAbove_range {P : Set X} (φ : Ordina
 /-- Non-constant ordinal norm on the infinite subset `{n : ℕ | n % 2 = 0}` assigning to each even
 natural number its ordinal value `(x.1 : Ordinal.{0})`. -/
 def evenNatNorm : OrdinalNorm.{0, 0} {n : ℕ | n % 2 = 0} :=
-  fun x ↦ (x.1 : Ordinal.{0})
+  fun x ↦ (x.val : Ordinal.{0})
 
 /-- Definitional equality unfolding `evenNatNorm`. -/
 lemma evenNatNorm_def :
-    evenNatNorm = fun x : {n : ℕ | n % 2 = 0} ↦ (x.1 : Ordinal.{0}) := rfl
+    evenNatNorm = fun x : {n : ℕ | n % 2 = 0} ↦ (x.val : Ordinal.{0}) := rfl
 
 /-- Evaluation formula for `evenNatNorm`. -/
 @[simp, grind =] lemma evenNatNorm_apply (x : {n : ℕ | n % 2 = 0}) :
-    evenNatNorm x = (x.1 : Ordinal.{0}) := rfl
+    evenNatNorm x = (x.val : Ordinal.{0}) := rfl
 
 /-- Concrete infinite-carrier witness for `OrdinalNorm.LtStar` on distinct even natural numbers
 `0 ≠ 2` in `ℕ`. -/
@@ -525,12 +525,12 @@ theorem measurable_encodableSelector [Encodable Y] {F : X → Set Y}
     Measurable (encodableSelector F hF) := by
   have : Countable Y := Encodable.countable
   intro B _
-  have hB : encodableSelector F hF ⁻¹' B = ⋃ y : B, encodableSelector F hF ⁻¹' {y.1} := by
+  have hB : encodableSelector F hF ⁻¹' B = ⋃ y : B, encodableSelector F hF ⁻¹' {y.val} := by
     ext x
     simp
   rw [hB]
   exact MeasurableSet.iUnion fun y ↦
-    measurableSet_preimage_encodableSelector_singleton hF hm y.1
+    measurableSet_preimage_encodableSelector_singleton hF hm y.val
 
 /-- If `{x : X | y ∈ F x}` is measurable for every `y : Y`, then
 `canonicalMeasurableSelector F hF` is measurable. -/

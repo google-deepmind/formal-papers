@@ -50,6 +50,11 @@ Reusable operator- and kernel-analytic primitives over `[RCLike 𝕜]` on comple
   `ContinuousLinearMap.exists_unit_eigenvector_topEigenvalue_of_ne_zero`,
   `ContinuousLinearMap.re_operatorTrace_comp_rankOne`.
 * `RKHS.kernelDominance_finTwo_witness`, `RKHS.extNorm_sharpness_witness`.
+
+## References
+
+* James Tian, *Shorting Dynamics and Structured Kernel Regularization*, arXiv:2512.04874 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

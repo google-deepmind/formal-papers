@@ -30,6 +30,11 @@ holomorphic immersions, products, and complex algebraic tori `(ℂˣ)^k` under s
   `AlgebraicGeometry.isSteinManifold_of_complexLieEquiv`,
   `AlgebraicGeometry.isSteinManifold_units_complex`, `AlgebraicGeometry.isSteinManifold_pi`,
   `AlgebraicGeometry.isSteinManifold_pi_units_complex`.
+
+## References
+
+* Oleg Aristov, *The structure of the linearizer of a connected complex Lie group*,
+  arXiv:2203.04145 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -315,7 +320,7 @@ theorem contMDiff_prodMk_prodModel {E₀ H₀ M : Type*} {n : ℕ∞ω}
   have heq : (extChartAt 𝓘(ℂ, E × E') (f x, g x) ∘ (fun y ↦ (f y, g y)) ∘
       (extChartAt J x).symm) = fun y ↦
       (writtenInExtChartAt J 𝓘(ℂ, E) x f y, writtenInExtChartAt J 𝓘(ℂ, E') x g y) := by
-    ext1 y; simp [writtenInExtChartAt, extChartAt, prodModelChartedSpace_chartAt]
+    ext1 y; simp [writtenInExtChartAt, extChartAt]
   rw [heq]
   exact ((contMDiffAt_iff.mp (hf x)).2).prodMk ((contMDiffAt_iff.mp (hg x)).2)
 
@@ -341,7 +346,7 @@ theorem mdifferentiable_prodMk_prodModel {E₀ H₀ M : Type*}
   have heq : writtenInExtChartAt J 𝓘(ℂ, E × E') x (fun y ↦ (f y, g y)) =
       fun y ↦ (writtenInExtChartAt J 𝓘(ℂ, E) x f y,
         writtenInExtChartAt J 𝓘(ℂ, E') x g y) := by
-    ext1 y; simp [writtenInExtChartAt, extChartAt, prodModelChartedSpace_chartAt]
+    ext1 y; simp [writtenInExtChartAt, extChartAt]
   rw [heq]
   exact (hf x).differentiableWithinAt_writtenInExtChartAt.prodMk
     (hg x).differentiableWithinAt_writtenInExtChartAt

@@ -36,6 +36,15 @@ $u \in E$ with $\varphi(u) = c$, $D\varphi(u) = 0$, and $c \ge \inf_S \varphi$.
   `PaperLib.CalculusOfVariations.linkingMinimaxLevel`: closed linking half-ball $Q$, relative
   boundary $\partial Q$, admissible linking maps, and linking minimax level aligned with
   `TauCeti.minimaxValue`.
+- `PaperLib.CalculusOfVariations.linkingCylinder`,
+  `PaperLib.CalculusOfVariations.linkingCylinderBoundary`,
+  `PaperLib.CalculusOfVariations.linkingCylinderParamSet`,
+  `PaperLib.CalculusOfVariations.linkingCylinderParamBoundary`,
+  `PaperLib.CalculusOfVariations.linkingCylinderEmbedding`,
+  `PaperLib.CalculusOfVariations.linkingCylinderAdmissibleSet`,
+  `PaperLib.CalculusOfVariations.linkingCylinderMinimaxLevel`: closed linking cylinder
+  $Q_{\mathrm{cyl}}$, relative cylinder boundary $\partial Q_{\mathrm{cyl}}$, parameter cylinder,
+  canonical embedding, admissible deformations, and cylinder minimax level on real normed spaces.
 
 ## Main results
 
@@ -52,10 +61,14 @@ $u \in E$ with $\varphi(u) = c$, $D\varphi(u) = 0$, and $c \ge \inf_S \varphi$.
   `PaperLib.CalculusOfVariations.rabinowitz_linking_of_sSup_lt_sInf`: Cerami/Palais--Smale sequence
   existence and Rabinowitz's linking theorem in both separation-constant and
   $\sup_{\partial Q} \varphi < \inf_S \varphi$ forms.
-- `PaperLib.CalculusOfVariations.exists_rabinowitz_linking_witness_euclidean_fin_two`,
-  `PaperLib.CalculusOfVariations.not_linking_without_boundary_separation`: concrete non-degenerate
-  saddle witness on `EuclideanSpace ℝ (Fin 2)` and sharpness counterexample showing strict boundary
-  separation is essential.
+- `PaperLib.CalculusOfVariations.exists_mem_sphere_inter_of_mem_linkingCylinderAdmissibleSet`,
+  `PaperLib.CalculusOfVariations.exists_isCeramiSeqAt_linkingCylinderMinimaxLevel`,
+  `PaperLib.CalculusOfVariations.exists_isPalaisSmaleSeqAt_linkingCylinderMinimaxLevel`,
+  `PaperLib.CalculusOfVariations.rabinowitz_linking_cylinder`: Banach-space cylinder-sphere
+  linking intersection (derived by identity extension onto an enclosing half-ball) and cylinder
+  Rabinowitz linking theorem.
+- `PaperLib.CalculusOfVariations.not_linking_without_boundary_separation`: sharpness counterexample
+  on `EuclideanSpace ℝ (Fin 2)` showing strict boundary separation is essential.
 
 ## References
 
@@ -64,6 +77,8 @@ $u \in E$ with $\varphi(u) = c$, $D\varphi(u) = 0$, and $c \ge \inf_S \varphi$.
 - N. Ghoussoub, *Duality and Perturbation Methods in Critical Point Theory* (1993), Cambridge
   University Press.
 - M. Struwe, *Variational Methods* (1996), Springer.
+* I. Bailleul, H. Eulry, T. Robert, *Variational methods for some singular stochastic elliptic
+  PDEs*, arXiv:2202.09628 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,7 +200,7 @@ private noncomputable def coordOnSpan {Y : Submodule ℝ E} [FiniteDimensional �
     ((Submodule.span ℝ {y₀}).comap V.subtype).projectionOnto
       (Y.comap V.subtype) (isCompl_comap_span hy₀).symm
   let toSpan : ((Submodule.span ℝ {y₀}).comap V.subtype) →ₗ[ℝ] Submodule.span ℝ {y₀} :=
-    { toFun := fun z ↦ ⟨z.1.1, z.2⟩
+    { toFun := fun z ↦ ⟨z.val.val, z.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   exact (e.toLinearMap.comp (toSpan.comp pL)).toContinuousLinearMap
@@ -235,7 +250,7 @@ theorem isCompact_linkingHalfBall {Y : Submodule ℝ E} [FiniteDimensional ℝ Y
       · rintro ⟨⟨x, hxV⟩, hxball, rfl⟩
         exact ⟨by simpa [mem_closedBall, dist_zero_right] using hxball, hxV⟩
     rw [heq]
-    exact (isCompact_closedBall (0 : V) R).image continuous_subtype_val
+    exact (isCompact_closedBall (0 : V) R).image continuous_subtypeVal
   refine hcomp_ballV.of_isClosed_subset ?_ hQ_sub
   by_cases hy₀ : y₀ ∈ Y
   · have hQ_eq : linkingHalfBall Y y₀ R = closedBall (0 : E) R ∩ (Y : Set E) := by
@@ -254,22 +269,22 @@ theorem isCompact_linkingHalfBall {Y : Submodule ℝ E} [FiniteDimensional ℝ Y
       constructor
       · rintro ⟨y, hy, t, ht, hv, hnorm⟩
         have hcv : c v = t := by
-          have hv' : v = ⟨y + t • y₀, hv ▸ v.2⟩ := Subtype.ext hv
+          have hv' : v = ⟨y + t • y₀, hv ▸ v.property⟩ := Subtype.ext hv
           rw [hv']
-          exact coordOnSpan_apply hy₀ hy t (hv ▸ v.2)
+          exact coordOnSpan_apply hy₀ hy t (hv ▸ v.property)
         exact ⟨hcv ▸ ht, hnorm⟩
       · rintro ⟨hcv, hnorm⟩
-        obtain ⟨y, hy, z, hz, hv⟩ := Submodule.mem_sup.mp v.2
+        obtain ⟨y, hy, z, hz, hv⟩ := Submodule.mem_sup.mp v.property
         obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.mp hz
         have hct : c v = t := by
-          have hv' : v = ⟨y + t • y₀, hv.symm ▸ v.2⟩ := Subtype.ext hv.symm
+          have hv' : v = ⟨y + t • y₀, hv.symm ▸ v.property⟩ := Subtype.ext hv.symm
           rw [hv']
-          exact coordOnSpan_apply hy₀ hy t (hv.symm ▸ v.2)
+          exact coordOnSpan_apply hy₀ hy t (hv.symm ▸ v.property)
         exact ⟨y, hy, t, hct ▸ hcv, hv.symm, hnorm⟩
     have hclosed_V : IsClosed ((Subtype.val : V → E) ⁻¹' linkingHalfBall Y y₀ R) := by
       rw [hpre]
       exact (isClosed_le continuous_const c.continuous).inter
-        (isClosed_le continuous_subtype_val.norm continuous_const)
+        (isClosed_le continuous_subtypeVal.norm continuous_const)
     have himg : Subtype.val '' ((Subtype.val : V → E) ⁻¹' linkingHalfBall Y y₀ R) =
         linkingHalfBall Y y₀ R :=
       image_preimage_eq_of_subset (Subtype.range_coe.symm ▸ linkingHalfBall_subset_sup_span Y y₀ R)
@@ -321,7 +336,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- The canonical inclusion map `linkingHalfBall Y y₀ R → E` as a continuous map. -/
 def linkingHalfBallInclusion (Y : Submodule ℝ E) (y₀ : E) (R : ℝ) :
     C(linkingHalfBall Y y₀ R, E) :=
-  ⟨Subtype.val, continuous_subtype_val⟩
+  ⟨Subtype.val, continuous_subtypeVal⟩
 
 /-- Definitional equality for `PaperLib.CalculusOfVariations.linkingHalfBallInclusion`. -/
 theorem linkingHalfBallInclusion_def (Y : Submodule ℝ E) (y₀ : E) (R : ℝ) :
@@ -331,7 +346,7 @@ theorem linkingHalfBallInclusion_def (Y : Submodule ℝ E) (y₀ : E) (R : ℝ) 
 @[simp, grind =]
 theorem linkingHalfBallInclusion_apply (Y : Submodule ℝ E) (y₀ : E) (R : ℝ)
     (u : linkingHalfBall Y y₀ R) :
-    linkingHalfBallInclusion Y y₀ R u = u.1 := by rfl
+    linkingHalfBallInclusion Y y₀ R u = u.val := by rfl
 
 /-- The subtype-level boundary `Subtype.val ⁻¹' linkingHalfBallBoundary Y y₀ R` inside
 `linkingHalfBall Y y₀ R`. -/
@@ -349,24 +364,24 @@ theorem linkingHalfBallSubtypeBoundary_def (Y : Submodule ℝ E) (y₀ : E) (R :
 @[simp, grind =]
 theorem mem_linkingHalfBallSubtypeBoundary_iff {Y : Submodule ℝ E} {y₀ : E} {R : ℝ}
     {u : linkingHalfBall Y y₀ R} :
-    u ∈ linkingHalfBallSubtypeBoundary Y y₀ R ↔ u.1 ∈ linkingHalfBallBoundary Y y₀ R := Iff.rfl
+    u ∈ linkingHalfBallSubtypeBoundary Y y₀ R ↔ u.val ∈ linkingHalfBallBoundary Y y₀ R := Iff.rfl
 
 /-- The subtype-level boundary is closed in `linkingHalfBall Y y₀ R` when `Y` is
 finite-dimensional. -/
 theorem isClosed_linkingHalfBallSubtypeBoundary {Y : Submodule ℝ E} [FiniteDimensional ℝ Y]
     (y₀ : E) (R : ℝ) : IsClosed (linkingHalfBallSubtypeBoundary Y y₀ R) :=
-  (isClosed_linkingHalfBallBoundary y₀ R).preimage continuous_subtype_val
+  (isClosed_linkingHalfBallBoundary y₀ R).preimage continuous_subtypeVal
 
 /-- The set of *admissible linking maps* `ρ : C(linkingHalfBall Y y₀ R, E)` that coincide with the
 identity on `linkingHalfBallBoundary Y y₀ R`. -/
 def linkingAdmissibleSet (Y : Submodule ℝ E) (y₀ : E) (R : ℝ) :
     Set C(linkingHalfBall Y y₀ R, E) :=
-  {ρ | ∀ u : linkingHalfBall Y y₀ R, u.1 ∈ linkingHalfBallBoundary Y y₀ R → ρ u = u.1}
+  {ρ | ∀ u : linkingHalfBall Y y₀ R, u.val ∈ linkingHalfBallBoundary Y y₀ R → ρ u = u.val}
 
 /-- Definitional equality for `PaperLib.CalculusOfVariations.linkingAdmissibleSet`. -/
 theorem linkingAdmissibleSet_def (Y : Submodule ℝ E) (y₀ : E) (R : ℝ) :
     linkingAdmissibleSet Y y₀ R =
-      {ρ | ∀ u : linkingHalfBall Y y₀ R, u.1 ∈ linkingHalfBallBoundary Y y₀ R → ρ u = u.1} := by
+      {ρ | ∀ u : linkingHalfBall Y y₀ R, u.val ∈ linkingHalfBallBoundary Y y₀ R → ρ u = u.val} := by
   rfl
 
 /-- Membership characterization for `PaperLib.CalculusOfVariations.linkingAdmissibleSet`. -/
@@ -374,7 +389,7 @@ theorem linkingAdmissibleSet_def (Y : Submodule ℝ E) (y₀ : E) (R : ℝ) :
 theorem mem_linkingAdmissibleSet_iff {Y : Submodule ℝ E} {y₀ : E} {R : ℝ}
     {ρ : C(linkingHalfBall Y y₀ R, E)} :
     ρ ∈ linkingAdmissibleSet Y y₀ R ↔
-      ∀ u : linkingHalfBall Y y₀ R, u.1 ∈ linkingHalfBallBoundary Y y₀ R → ρ u = u.1 := Iff.rfl
+      ∀ u : linkingHalfBall Y y₀ R, u.val ∈ linkingHalfBallBoundary Y y₀ R → ρ u = u.val := Iff.rfl
 
 /-- `linkingAdmissibleSet Y y₀ R` coincides with `TauCeti.minimaxPathSpace` for the boundary
 `linkingHalfBallSubtypeBoundary Y y₀ R` and the inclusion `linkingHalfBallInclusion`. -/
@@ -414,7 +429,7 @@ theorem linkingMinimaxLevel_eq_sInf_sSup (φ : E → ℝ) (Y : Submodule ℝ E) 
 `⨅`/`⨆` form. -/
 theorem linkingMinimaxLevel_eq_iInf_iSup (φ : E → ℝ) (Y : Submodule ℝ E) (y₀ : E) (R : ℝ) :
     linkingMinimaxLevel φ Y y₀ R =
-      ⨅ ρ : linkingAdmissibleSet Y y₀ R, ⨆ u : linkingHalfBall Y y₀ R, φ (ρ.1 u) := by
+      ⨅ ρ : linkingAdmissibleSet Y y₀ R, ⨆ u : linkingHalfBall Y y₀ R, φ (ρ.val u) := by
   rw [linkingMinimaxLevel_eq_sInf_sSup, iInf]
   congr 1
   ext r
@@ -453,7 +468,7 @@ theorem exists_mem_sphere_inter_of_mem_linkingAdmissibleSet {Y Z : Submodule ℝ
   let Q_V : Set V := {v : V | 0 ≤ c v ∧ ‖(v : E)‖ ≤ r₂}
   have hΩ_open : IsOpen Ω :=
     (isOpen_lt continuous_const c.continuous).inter
-      (isOpen_lt continuous_subtype_val.norm continuous_const)
+      (isOpen_lt continuous_subtypeVal.norm continuous_const)
   have hΩ_bdd : Bornology.IsBounded Ω :=
     (Metric.isBounded_iff_subset_closedBall (0 : V)).mpr
       ⟨r₂, fun v hv ↦ by simpa [mem_closedBall, dist_zero_right] using hv.2.le⟩
@@ -467,22 +482,22 @@ theorem exists_mem_sphere_inter_of_mem_linkingAdmissibleSet {Y Z : Submodule ℝ
   have hmem_QV (v : V) : v ∈ Q_V ↔ (v : E) ∈ linkingHalfBall Y y₀ r₂ := by
     constructor
     · rintro ⟨hcv, hnorm⟩
-      obtain ⟨y, hy, z, hz, hv⟩ := Submodule.mem_sup.mp v.2
+      obtain ⟨y, hy, z, hz, hv⟩ := Submodule.mem_sup.mp v.property
       obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.mp hz
       have hct : c v = t := by
-        have hv' : v = ⟨y + t • y₀, hv.symm ▸ v.2⟩ := Subtype.ext hv.symm
+        have hv' : v = ⟨y + t • y₀, hv.symm ▸ v.property⟩ := Subtype.ext hv.symm
         rw [hv']; exact coordOnSpan_apply hy₀_notY hy t _
       exact ⟨y, hy, t, hct ▸ hcv, hv.symm, hnorm⟩
     · rintro ⟨y, hy, t, ht, hv, hnorm⟩
       have hct : c v = t := by
-        have hv' : v = ⟨y + t • y₀, hv ▸ v.2⟩ := Subtype.ext hv
+        have hv' : v = ⟨y + t • y₀, hv ▸ v.property⟩ := Subtype.ext hv
         rw [hv']; exact coordOnSpan_apply hy₀_notY hy t _
       exact ⟨hct ▸ ht, hnorm⟩
   have hcl_eq : closure Ω = Q_V := by
     refine Subset.antisymm
       (closure_minimal (fun v hv ↦ ⟨hv.1.le, hv.2.le⟩)
         ((isClosed_le continuous_const c.continuous).inter
-          (isClosed_le continuous_subtype_val.norm continuous_const)))
+          (isClosed_le continuous_subtypeVal.norm continuous_const)))
       fun v hv ↦ Metric.mem_closure_iff.mpr fun ε hε ↦ ?_
     let θ : ℝ := min (1 / 2) (ε / (2 * (‖v - v₀‖ + 1)))
     have hθ_pos : 0 < θ := lt_min (by norm_num) (div_pos hε (by positivity))
@@ -509,7 +524,7 @@ theorem exists_mem_sphere_inter_of_mem_linkingAdmissibleSet {Y Z : Submodule ℝ
     rw [hΩ_open.frontier_eq, hcl_eq] at hv
     obtain ⟨y, hy, t, ht, hv_eq, hnorm⟩ := (hmem_QV v).mp hv.1
     have hct : c v = t := by
-      have hv' : v = ⟨y + t • y₀, hv_eq ▸ v.2⟩ := Subtype.ext hv_eq
+      have hv' : v = ⟨y + t • y₀, hv_eq ▸ v.property⟩ := Subtype.ext hv_eq
       rw [hv']; exact coordOnSpan_apply hy₀_notY hy t _
     refine ⟨y, hy, t, ht, hv_eq, ?_⟩
     by_cases ht0 : t = 0
@@ -519,31 +534,32 @@ theorem exists_mem_sphere_inter_of_mem_linkingAdmissibleSet {Y Z : Submodule ℝ
       exact le_antisymm hnorm (not_lt.mp fun hlt ↦ hv.2 ⟨ht_pos, hlt⟩)
   let F : V → V := fun v ↦
     if hv : v ∈ Q_V then
-      let w : E := ρ ⟨v.1, (hmem_QV v).mp hv⟩
+      let w : E := ρ ⟨v.val, (hmem_QV v).mp hv⟩
       ⟨P w + (‖w - P w‖ / r₁) • y₀,
         Submodule.add_mem _ (Submodule.mem_sup_left (Submodule.projectionL_apply_mem htopYZ w))
           (Submodule.mem_sup_right
             (Submodule.smul_mem _ _ (Submodule.subset_span (mem_singleton y₀))))⟩
     else 0
   have hF_apply {v : V} (hv : v ∈ Q_V) :
-      (F v : E) = P (ρ ⟨v.1, (hmem_QV v).mp hv⟩) +
-        (‖ρ ⟨v.1, (hmem_QV v).mp hv⟩ - P (ρ ⟨v.1, (hmem_QV v).mp hv⟩)‖ / r₁) • y₀ := by
+      (F v : E) = P (ρ ⟨v.val, (hmem_QV v).mp hv⟩) +
+        (‖ρ ⟨v.val, (hmem_QV v).mp hv⟩ - P (ρ ⟨v.val, (hmem_QV v).mp hv⟩)‖ / r₁) • y₀ := by
     simp [F, hv]
   have hF_cont : ContinuousOn F (closure Ω) := by
     rw [hcl_eq]
-    have hρ_cont : Continuous (fun v : Q_V ↦ ρ ⟨v.1.1, (hmem_QV v.1).mp v.2⟩) :=
-      ρ.continuous.comp ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _)
+    have hρ_cont : Continuous (fun v : Q_V ↦ ρ ⟨v.val.val, (hmem_QV v.val).mp v.property⟩) :=
+      ρ.continuous.comp ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _)
     refine continuousOn_iff_continuous_domRestrict.mpr (Continuous.subtype_mk ?_ _)
-    have h1 : Continuous (fun v : Q_V ↦ P (ρ ⟨v.1.1, (hmem_QV v.1).mp v.2⟩)) :=
+    have h1 : Continuous (fun v : Q_V ↦ P (ρ ⟨v.val.val, (hmem_QV v.val).mp v.property⟩)) :=
       P.continuous.comp hρ_cont
     have h2 : Continuous (fun v : Q_V ↦
-        (‖ρ ⟨v.1.1, (hmem_QV v.1).mp v.2⟩ - P (ρ ⟨v.1.1, (hmem_QV v.1).mp v.2⟩)‖ / r₁) • y₀) :=
+        (‖ρ ⟨v.val.val, (hmem_QV v.val).mp v.property⟩ -
+            P (ρ ⟨v.val.val, (hmem_QV v.val).mp v.property⟩)‖ / r₁) • y₀) :=
       (((hρ_cont.sub h1).norm.div_const r₁).smul continuous_const)
-    exact (h1.add h2).congr fun v ↦ (hF_apply v.2).symm
+    exact (h1.add h2).congr fun v ↦ (hF_apply v.property).symm
   have hF_front (v : V) (hv : v ∈ frontier Ω) : F v = v := by
     have hvQ : v ∈ Q_V := hcl_eq ▸ frontier_subset_closure hv
-    have hρv : ρ ⟨v.1, (hmem_QV v).mp hvQ⟩ = v.1 :=
-      hρ ⟨v.1, (hmem_QV v).mp hvQ⟩ (hfront_mem v hv)
+    have hρv : ρ ⟨v.val, (hmem_QV v).mp hvQ⟩ = v.val :=
+      hρ ⟨v.val, (hmem_QV v).mp hvQ⟩ (hfront_mem v hv)
     obtain ⟨y, hy, t, ht, hv_eq, -⟩ := (hmem_QV v).mp hvQ
     apply Subtype.ext
     rw [hF_apply hvQ, hρv, hv_eq]
@@ -565,7 +581,7 @@ theorem exists_mem_sphere_inter_of_mem_linkingAdmissibleSet {Y Z : Submodule ℝ
   obtain ⟨v, hvΩ, hFv⟩ :=
     TauCeti.exists_mem_and_eq_of_brouwerDegree_ne_zero (by rw [hdeg_one]; exact one_ne_zero)
   have hvQ : v ∈ Q_V := hcl_eq ▸ subset_closure hvΩ
-  let u : linkingHalfBall Y y₀ r₂ := ⟨v.1, (hmem_QV v).mp hvQ⟩
+  let u : linkingHalfBall Y y₀ r₂ := ⟨v.val, (hmem_QV v).mp hvQ⟩
   have hFv_val : P (ρ u) + (‖ρ u - P (ρ u)‖ / r₁) • y₀ = y₀ := by
     have h1 := congrArg Subtype.val hFv
     rwa [hF_apply hvQ] at h1
@@ -651,7 +667,7 @@ theorem exists_isCeramiSeqAt_linkingMinimaxLevel {Y Z : Submodule ℝ E}
   exact PaperLib.Analysis.CalculusOfVariations.exists_isCeramiSeqAt_minimaxValue
     (isClosed_linkingHalfBallSubtypeBoundary y₀ r₂)
     (PaperLib.Analysis.CalculusOfVariations.ContDiff.hasWeakStarGateauxDeriv hφ) hbdd
-    fun u hu ↦ (hbdry u.1 hu).trans_le hα_le
+    fun u hu ↦ (hbdry u.val hu).trans_le hα_le
 
 /-- **Existence of a Palais--Smale sequence at the linking minimax level.** Under the linking
 geometry and strict boundary-sphere separation, every $C^1$ functional on a real Banach space
@@ -720,6 +736,438 @@ theorem rabinowitz_linking_of_sSup_lt_sInf {Y Z : Submodule ℝ E}
 
 end RabinowitzLinkingTheorem
 
+/-! ### Linking cylinder geometry and Banach-space cylinder linking theorem -/
+
+section LinkingCylinderGeometry
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The *linking cylinder* `Q(Y, e, R) = {y + s • e | y ∈ Y, ‖y‖ ≤ R, s ∈ [0, R]}` built over a
+subspace `Y` in direction `e` in a real normed space `E`. -/
+@[expose] def linkingCylinder (Y : Submodule ℝ E) (e : E) (R : ℝ) : Set E :=
+  {u : E | ∃ y ∈ Y, ‖y‖ ≤ R ∧ ∃ s ∈ Icc (0 : ℝ) R, u = y + s • e}
+
+/-- Membership characterization for `PaperLib.CalculusOfVariations.linkingCylinder`. -/
+@[grind =]
+theorem mem_linkingCylinder_iff {Y : Submodule ℝ E} {e u : E} {R : ℝ} :
+    u ∈ linkingCylinder Y e R ↔
+      ∃ y ∈ Y, ‖y‖ ≤ R ∧ ∃ s ∈ Icc (0 : ℝ) R, u = y + s • e := Iff.rfl
+
+/-- The *relative boundary* of `linkingCylinder Y e R`, consisting of points `y + s • e` with
+`y ∈ Y`, `‖y‖ ≤ R`, `s ∈ [0, R]`, and `‖y‖ = R ∨ s = 0 ∨ s = R`. -/
+@[expose] def linkingCylinderBoundary (Y : Submodule ℝ E) (e : E) (R : ℝ) : Set E :=
+  {u : E | ∃ y ∈ Y, ‖y‖ ≤ R ∧ ∃ s ∈ Icc (0 : ℝ) R,
+    (‖y‖ = R ∨ s = 0 ∨ s = R) ∧ u = y + s • e}
+
+/-- Membership characterization for `PaperLib.CalculusOfVariations.linkingCylinderBoundary`. -/
+@[grind =]
+theorem mem_linkingCylinderBoundary_iff {Y : Submodule ℝ E} {e u : E} {R : ℝ} :
+    u ∈ linkingCylinderBoundary Y e R ↔
+      ∃ y ∈ Y, ‖y‖ ≤ R ∧ ∃ s ∈ Icc (0 : ℝ) R,
+        (‖y‖ = R ∨ s = 0 ∨ s = R) ∧ u = y + s • e := Iff.rfl
+
+/-- Every point of `linkingCylinderBoundary Y e R` belongs to `linkingCylinder Y e R`. -/
+theorem linkingCylinderBoundary_subset_linkingCylinder (Y : Submodule ℝ E) (e : E) (R : ℝ) :
+    linkingCylinderBoundary Y e R ⊆ linkingCylinder Y e R := by
+  rintro u ⟨y, hy, hyR, s, hs, -, rfl⟩
+  exact ⟨y, hy, hyR, s, hs, rfl⟩
+
+/-- Zero belongs to `linkingCylinderBoundary Y e R` whenever `0 ≤ R`. -/
+theorem zero_mem_linkingCylinderBoundary (Y : Submodule ℝ E) (e : E) {R : ℝ} (hR : 0 ≤ R) :
+    (0 : E) ∈ linkingCylinderBoundary Y e R :=
+  ⟨0, Y.zero_mem, by simp [hR], 0, ⟨le_rfl, hR⟩, Or.inr (Or.inl rfl), by simp⟩
+
+/-- Zero belongs to `linkingCylinder Y e R` whenever `0 ≤ R`. -/
+theorem zero_mem_linkingCylinder (Y : Submodule ℝ E) (e : E) {R : ℝ} (hR : 0 ≤ R) :
+    (0 : E) ∈ linkingCylinder Y e R :=
+  linkingCylinderBoundary_subset_linkingCylinder Y e R (zero_mem_linkingCylinderBoundary Y e hR)
+
+/-- For disjoint subspaces `Y, Z`, a unit vector `e ∈ Z`, and `0 < ρ < R`, the cylinder boundary
+`linkingCylinderBoundary Y e R` is disjoint from the sphere `{z ∈ Z | ‖z‖ = ρ}`. -/
+theorem disjoint_linkingCylinderBoundary_sphere {Y Z : Submodule ℝ E} (hdisj : Disjoint Y Z)
+    {e : E} (he : e ∈ Z) (he_norm : ‖e‖ = 1) {ρ R : ℝ} (hρ : 0 < ρ) (hρR : ρ < R) :
+    Disjoint (linkingCylinderBoundary Y e R) {z : E | z ∈ Z ∧ ‖z‖ = ρ} := by
+  rw [disjoint_left]
+  rintro u ⟨y, hy, -, s, hs, hbdy, rfl⟩ ⟨huZ, hu_norm⟩
+  have hyZ : y ∈ Z := by simpa using Z.sub_mem huZ (Z.smul_mem s he)
+  have hy0 : y = 0 := Submodule.disjoint_def.mp hdisj y hy hyZ
+  subst hy0
+  rw [zero_add, norm_smul, Real.norm_of_nonneg hs.1, he_norm, mul_one] at hu_norm
+  rcases hbdy with hR | rfl | rfl
+  · rw [norm_zero] at hR; linarith
+  · linarith
+  · linarith
+
+/-- The parameter cylinder `closedBall (0 : Y) R ×ˢ Icc (0 : ℝ) R ⊆ Y × ℝ`. -/
+@[expose] def linkingCylinderParamSet (Y : Submodule ℝ E) (R : ℝ) : Set (Y × ℝ) :=
+  closedBall (0 : Y) R ×ˢ Icc (0 : ℝ) R
+
+/-- Membership characterization for `PaperLib.CalculusOfVariations.linkingCylinderParamSet`. -/
+@[grind =]
+theorem mem_linkingCylinderParamSet_iff {Y : Submodule ℝ E} {R : ℝ} {q : Y × ℝ} :
+    q ∈ linkingCylinderParamSet Y R ↔ ‖q.1‖ ≤ R ∧ q.2 ∈ Icc (0 : ℝ) R := by
+  simp [linkingCylinderParamSet, mem_closedBall, dist_zero_right]
+
+/-- The parameter boundary `{p | ‖p.1.1‖ = R ∨ p.1.2 = 0 ∨ p.1.2 = R}` inside
+`linkingCylinderParamSet Y R`. -/
+@[expose] def linkingCylinderParamBoundary (Y : Submodule ℝ E) (R : ℝ) :
+    Set ↥(linkingCylinderParamSet Y R) :=
+  {p | ‖p.val.1‖ = R ∨ p.val.2 = 0 ∨ p.val.2 = R}
+
+/-- Membership characterization for
+`PaperLib.CalculusOfVariations.linkingCylinderParamBoundary`. -/
+@[grind =]
+theorem mem_linkingCylinderParamBoundary_iff {Y : Submodule ℝ E} {R : ℝ}
+    {p : ↥(linkingCylinderParamSet Y R)} :
+    p ∈ linkingCylinderParamBoundary Y R ↔ ‖p.val.1‖ = R ∨ p.val.2 = 0 ∨ p.val.2 = R := Iff.rfl
+
+/-- The parameter boundary `linkingCylinderParamBoundary Y R` is closed in the parameter
+cylinder. -/
+theorem isClosed_linkingCylinderParamBoundary (Y : Submodule ℝ E) (R : ℝ) :
+    IsClosed (linkingCylinderParamBoundary Y R) := by
+  have h1 : IsClosed {p : ↥(linkingCylinderParamSet Y R) | ‖p.val.1‖ = R} :=
+    isClosed_eq (continuous_norm.comp (continuous_fst.comp continuous_subtypeVal)) continuous_const
+  have h2 : IsClosed {p : ↥(linkingCylinderParamSet Y R) | p.val.2 = 0} :=
+    isClosed_eq (continuous_snd.comp continuous_subtypeVal) continuous_const
+  have h3 : IsClosed {p : ↥(linkingCylinderParamSet Y R) | p.val.2 = R} :=
+    isClosed_eq (continuous_snd.comp continuous_subtypeVal) continuous_const
+  exact h1.union (h2.union h3)
+
+/-- The canonical continuous embedding `(y, s) ↦ y + s • e` of the parameter cylinder into `E`. -/
+@[expose] def linkingCylinderEmbedding (Y : Submodule ℝ E) (e : E) (R : ℝ) :
+    C(↥(linkingCylinderParamSet Y R), E) where
+  toFun p := (p.val.1 : E) + p.val.2 • e
+  continuous_toFun :=
+    (continuous_subtypeVal.comp (continuous_fst.comp continuous_subtypeVal)).add
+      ((continuous_snd.comp continuous_subtypeVal).smul continuous_const)
+
+/-- Pointwise evaluation of `PaperLib.CalculusOfVariations.linkingCylinderEmbedding`. -/
+@[simp, grind =]
+theorem linkingCylinderEmbedding_apply (Y : Submodule ℝ E) (e : E) (R : ℝ)
+    (p : ↥(linkingCylinderParamSet Y R)) :
+    linkingCylinderEmbedding Y e R p = (p.val.1 : E) + p.val.2 • e := rfl
+
+/-- The range of `linkingCylinderEmbedding Y e R` equals `linkingCylinder Y e R`. -/
+theorem range_linkingCylinderEmbedding (Y : Submodule ℝ E) (e : E) (R : ℝ) :
+    range (linkingCylinderEmbedding Y e R) = linkingCylinder Y e R := by
+  ext u
+  constructor
+  · rintro ⟨⟨⟨y, s⟩, hq⟩, rfl⟩
+    rw [mem_linkingCylinderParamSet_iff] at hq
+    exact ⟨y, y.property, hq.1, s, hq.2, rfl⟩
+  · rintro ⟨y, hy, hyR, s, hs, rfl⟩
+    exact ⟨⟨(⟨y, hy⟩, s), mem_linkingCylinderParamSet_iff.mpr ⟨hyR, hs⟩⟩, rfl⟩
+
+/-- The image of `linkingCylinderParamBoundary Y R` under `linkingCylinderEmbedding Y e R` equals
+`linkingCylinderBoundary Y e R`. -/
+theorem image_linkingCylinderParamBoundary (Y : Submodule ℝ E) (e : E) (R : ℝ) :
+    linkingCylinderEmbedding Y e R '' linkingCylinderParamBoundary Y R =
+      linkingCylinderBoundary Y e R := by
+  ext u
+  constructor
+  · rintro ⟨⟨⟨y, s⟩, hq⟩, hbdy, rfl⟩
+    rw [mem_linkingCylinderParamSet_iff] at hq
+    exact ⟨y, y.property, hq.1, s, hq.2, mem_linkingCylinderParamBoundary_iff.mp hbdy, rfl⟩
+  · rintro ⟨y, hy, hyR, s, hs, hbdy, rfl⟩
+    exact ⟨⟨(⟨y, hy⟩, s), mem_linkingCylinderParamSet_iff.mpr ⟨hyR, hs⟩⟩, hbdy, rfl⟩
+
+/-- The admissible cylinder linking maps agreeing with `linkingCylinderEmbedding Y e R` on
+`linkingCylinderParamBoundary Y R`. -/
+@[expose] def linkingCylinderAdmissibleSet (Y : Submodule ℝ E) (e : E) (R : ℝ) :
+    Set C(↥(linkingCylinderParamSet Y R), E) :=
+  TauCeti.minimaxPathSpace (linkingCylinderParamBoundary Y R) (linkingCylinderEmbedding Y e R)
+
+/-- Membership characterization for
+`PaperLib.CalculusOfVariations.linkingCylinderAdmissibleSet`. -/
+@[grind =]
+theorem mem_linkingCylinderAdmissibleSet_iff {Y : Submodule ℝ E} {e : E} {R : ℝ}
+    {γ : C(↥(linkingCylinderParamSet Y R), E)} :
+    γ ∈ linkingCylinderAdmissibleSet Y e R ↔
+      ∀ p ∈ linkingCylinderParamBoundary Y R, γ p = linkingCylinderEmbedding Y e R p := Iff.rfl
+
+/-- The canonical embedding `linkingCylinderEmbedding Y e R` belongs to
+`linkingCylinderAdmissibleSet Y e R`. -/
+theorem linkingCylinderEmbedding_mem_linkingCylinderAdmissibleSet (Y : Submodule ℝ E)
+    (e : E) (R : ℝ) :
+    linkingCylinderEmbedding Y e R ∈ linkingCylinderAdmissibleSet Y e R :=
+  TauCeti.self_mem_minimaxPathSpace _ _
+
+/-- The cylinder linking minimax level of `φ` across `linkingCylinderAdmissibleSet Y e R`. -/
+@[expose] noncomputable def linkingCylinderMinimaxLevel (φ : E → ℝ) (Y : Submodule ℝ E)
+    (e : E) (R : ℝ) : ℝ :=
+  TauCeti.minimaxValue φ (linkingCylinderParamBoundary Y R) (linkingCylinderEmbedding Y e R)
+
+end LinkingCylinderGeometry
+
+section LinkingCylinderIntersection
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **Topological cylinder-sphere linking intersection theorem.** Let `E = Y ⊕ Z` be a real
+normed space with `Y` finite-dimensional and `Z` closed, let `e ∈ Z` have unit norm, and let
+`0 < ρ < R`. Every admissible map `γ ∈ linkingCylinderAdmissibleSet Y e R` maps some interior
+parameter point `p ∉ linkingCylinderParamBoundary Y R` into `{z ∈ Z | ‖z‖ = ρ}`. -/
+theorem exists_mem_sphere_inter_of_mem_linkingCylinderAdmissibleSet {Y Z : Submodule ℝ E}
+    [FiniteDimensional ℝ Y] (hcompl : IsCompl Y Z) (hZ : IsClosed (Z : Set E))
+    {e : E} (he : e ∈ Z) (he_norm : ‖e‖ = 1) {ρ R : ℝ} (hρ : 0 < ρ) (hρR : ρ < R)
+    {γ : C(↥(linkingCylinderParamSet Y R), E)}
+    (hγ : γ ∈ linkingCylinderAdmissibleSet Y e R) :
+    ∃ p : ↥(linkingCylinderParamSet Y R),
+      p ∉ linkingCylinderParamBoundary Y R ∧ γ p ∈ Z ∧ ‖γ p‖ = ρ := by
+  classical
+  let y₀ : E := ρ • e
+  have hy₀ : y₀ ∈ Z := Z.smul_mem ρ he
+  have hy₀_norm : ‖y₀‖ = ρ := by
+    rw [norm_smul, Real.norm_of_nonneg hρ.le, he_norm, mul_one]
+  have hr₁₂ : ρ < 3 * R := by linarith
+  have htopYZ : Submodule.IsTopCompl Y Z :=
+    (Submodule.IsCompl.isTopCompl_of_isClosed_of_finiteDimensional hcompl.symm hZ).symm
+  let P : E →L[ℝ] E := Y.projectionL Z htopYZ
+  let q : linkingHalfBall Y y₀ (3 * R) → Y × ℝ := fun u ↦
+    (⟨P u.val, Submodule.projectionL_apply_mem htopYZ u.val⟩, ‖u.val - P u.val‖)
+  have hq_cont : Continuous q := by
+    have hP : Continuous (fun u : linkingHalfBall Y y₀ (3 * R) ↦ P u.val) :=
+      P.continuous.comp continuous_subtypeVal
+    exact (hP.subtype_mk _).prodMk (continuous_subtypeVal.sub hP).norm
+  have hq_decomp (u : linkingHalfBall Y y₀ (3 * R)) :
+      0 ≤ (q u).2 ∧ ((q u).1 : E) + (q u).2 • e = u.val := by
+    obtain ⟨y, hy, t, ht, hu, -⟩ := u.property
+    have hPy : P y = y := Submodule.projectionL_apply_left htopYZ ⟨y, hy⟩
+    have hPy₀ : P y₀ = 0 := Submodule.projectionL_apply_right htopYZ ⟨y₀, hy₀⟩
+    have hPu : P u.val = y := by
+      rw [hu, map_add, map_smul, hPy, hPy₀, smul_zero, add_zero]
+    have hsub : u.val - P u.val = (t * ρ) • e := by
+      rw [hPu, hu, add_sub_cancel_left]; simp [y₀, smul_smul]
+    have hnorm : ‖u.val - P u.val‖ = t * ρ := by
+      rw [hsub, norm_smul, Real.norm_of_nonneg (mul_nonneg ht hρ.le), he_norm, mul_one]
+    refine ⟨norm_nonneg _, ?_⟩
+    change P u.val + ‖u.val - P u.val‖ • e = u.val
+    rw [hnorm, hPu, hu]; simp [y₀, smul_smul]
+  let f : linkingHalfBall Y y₀ (3 * R) → E := fun u ↦
+    if h : q u ∈ linkingCylinderParamSet Y R then γ ⟨q u, h⟩ else u.val
+  let A : Set (linkingHalfBall Y y₀ (3 * R)) := q ⁻¹' linkingCylinderParamSet Y R
+  let B : Set (linkingHalfBall Y y₀ (3 * R)) := {u | R ≤ ‖(q u).1‖ ∨ R ≤ (q u).2}
+  have hA_closed : IsClosed A :=
+    (isClosed_closedBall.prod isClosed_Icc).preimage hq_cont
+  have hB_closed : IsClosed B :=
+    (isClosed_le continuous_const (continuous_norm.comp (continuous_fst.comp hq_cont))).union
+      (isClosed_le continuous_const (continuous_snd.comp hq_cont))
+  have hAB_univ : A ∪ B = univ := by
+    ext u
+    simp only [mem_union, mem_univ, iff_true, A, B, mem_preimage, mem_linkingCylinderParamSet_iff,
+      mem_Icc, mem_ofPred_eq]
+    by_cases h1 : ‖(q u).1‖ ≤ R
+    · by_cases h2 : (q u).2 ≤ R
+      · exact Or.inl ⟨h1, (hq_decomp u).1, h2⟩
+      · exact Or.inr (Or.inr (le_of_not_ge h2))
+    · exact Or.inr (Or.inl (le_of_not_ge h1))
+  have hf_on_A : ContinuousOn f A := by
+    have hcomp : Continuous (fun u : A ↦ γ ⟨q u.val, u.property⟩) :=
+      γ.continuous.comp ((hq_cont.comp continuous_subtypeVal).subtype_mk fun u ↦ u.property)
+    refine continuousOn_iff_continuous_domRestrict.mpr (hcomp.congr fun u ↦ ?_)
+    have huA : q u.val ∈ linkingCylinderParamSet Y R := u.property
+    change γ ⟨q u.val, huA⟩ = f u.val
+    simp [f, huA]
+  have hf_on_B : ContinuousOn f B := by
+    refine continuous_subtypeVal.continuousOn.congr fun u hu ↦ ?_
+    by_cases hq : q u ∈ linkingCylinderParamSet Y R
+    · simp only [f, hq, ↓reduceDIte]
+      have hq_mem := mem_linkingCylinderParamSet_iff.mp hq
+      have hbdy : (⟨q u, hq⟩ : ↥(linkingCylinderParamSet Y R)) ∈
+          linkingCylinderParamBoundary Y R := by
+        rw [mem_linkingCylinderParamBoundary_iff]
+        rcases hu with hR1 | hR2
+        · exact Or.inl (le_antisymm hq_mem.1 hR1)
+        · exact Or.inr (Or.inr (le_antisymm hq_mem.2.2 hR2))
+      rw [mem_linkingCylinderAdmissibleSet_iff.mp hγ _ hbdy, linkingCylinderEmbedding_apply]
+      exact (hq_decomp u).2
+    · simp [f, hq]
+  have hf_cont : Continuous f := by
+    rw [← continuousOn_univ, ← hAB_univ]
+    exact hf_on_A.union_of_isClosed hf_on_B hA_closed hB_closed
+  let ρ_ext : C(linkingHalfBall Y y₀ (3 * R), E) := ⟨f, hf_cont⟩
+  have hρ_ext_adm : ρ_ext ∈ linkingAdmissibleSet Y y₀ (3 * R) := by
+    intro u hu_bdy
+    change f u = u.val
+    by_cases hq : q u ∈ linkingCylinderParamSet Y R
+    · simp only [f, hq, ↓reduceDIte]
+      obtain ⟨y, hy, t, -, hu_eq, ⟨rfl, -⟩ | hnorm⟩ := hu_bdy
+      · have hPy : P y = y := Submodule.projectionL_apply_left htopYZ ⟨y, hy⟩
+        have hq2 : (q u).2 = 0 := by
+          change ‖u.val - P u.val‖ = 0
+          rw [hu_eq, zero_smul, add_zero, hPy, sub_self, norm_zero]
+        have hbdy : (⟨q u, hq⟩ : ↥(linkingCylinderParamSet Y R)) ∈
+            linkingCylinderParamBoundary Y R := Or.inr (Or.inl hq2)
+        rw [mem_linkingCylinderAdmissibleSet_iff.mp hγ _ hbdy, linkingCylinderEmbedding_apply]
+        exact (hq_decomp u).2
+      · exfalso
+        have hq_mem := mem_linkingCylinderParamSet_iff.mp hq
+        have hle : ‖u.val‖ ≤ 2 * R := by
+          rw [← (hq_decomp u).2]
+          refine (norm_add_le _ _).trans ?_
+          rw [norm_smul, Real.norm_of_nonneg (hq_decomp u).1, he_norm, mul_one]
+          have hq1 : ‖((q u).1 : E)‖ ≤ R := hq_mem.1
+          linarith [hq1, hq_mem.2.2]
+        linarith
+    · simp [f, hq]
+  obtain ⟨u, huZ, hu_norm⟩ :=
+    exists_mem_sphere_inter_of_mem_linkingAdmissibleSet hcompl hZ hρ hr₁₂ hy₀ hy₀_norm hρ_ext_adm
+  have hq_mem : q u ∈ linkingCylinderParamSet Y R := by
+    by_contra hnot
+    have hval : ρ_ext u = u.val := by change f u = u.val; simp [f, hnot]
+    rw [hval] at huZ hu_norm
+    have hP0 : P u.val = 0 := (Submodule.projectionL_apply_eq_zero_iff htopYZ).mpr huZ
+    have hq1_norm : ‖(q u).1‖ = 0 := by
+      change ‖(⟨P u.val, _⟩ : Y)‖ = 0
+      simp [hP0]
+    have hq2_eq : (q u).2 = ρ := by
+      change ‖u.val - P u.val‖ = ρ
+      rw [hP0, sub_zero, hu_norm]
+    exact hnot (mem_linkingCylinderParamSet_iff.mpr
+      ⟨by linarith, by rw [hq2_eq]; exact ⟨hρ.le, hρR.le⟩⟩)
+  let p : ↥(linkingCylinderParamSet Y R) := ⟨q u, hq_mem⟩
+  have hγp : γ p = ρ_ext u := by change γ ⟨q u, hq_mem⟩ = f u; simp [f, hq_mem]
+  have hpZ : γ p ∈ Z := hγp ▸ huZ
+  have hp_norm : ‖γ p‖ = ρ := hγp ▸ hu_norm
+  refine ⟨p, fun hp_bdy ↦ ?_, hpZ, hp_norm⟩
+  have hmem_bdy : γ p ∈ linkingCylinderBoundary Y e R := by
+    rw [mem_linkingCylinderAdmissibleSet_iff.mp hγ p hp_bdy]
+    exact image_linkingCylinderParamBoundary Y e R ▸ mem_image_of_mem _ hp_bdy
+  exact (disjoint_left.mp
+    (disjoint_linkingCylinderBoundary_sphere hcompl.disjoint he he_norm hρ hρR)
+    hmem_bdy) ⟨hpZ, hp_norm⟩
+
+private lemma compactSpace_linkingCylinderParamSet (Y : Submodule ℝ E) [FiniteDimensional ℝ Y]
+    (R : ℝ) : CompactSpace ↥(linkingCylinderParamSet Y R) :=
+  isCompact_iff_compactSpace.mp ((isCompact_closedBall (0 : Y) R).prod isCompact_Icc)
+
+/-- Under a uniform lower bound on the sphere `{z ∈ Z | ‖z‖ = ρ}`, the cylinder path suprema are
+bounded below. -/
+theorem bddBelow_pathSupremum_linkingCylinderAdmissibleSet {Y Z : Submodule ℝ E}
+    [FiniteDimensional ℝ Y] (hcompl : IsCompl Y Z) (hZ : IsClosed (Z : Set E))
+    {e : E} (he : e ∈ Z) (he_norm : ‖e‖ = 1) {ρ R α₀ : ℝ} (hρ : 0 < ρ) (hρR : ρ < R)
+    {φ : E → ℝ} (hφ : Continuous φ) (hsph : ∀ z ∈ Z, ‖z‖ = ρ → α₀ ≤ φ z) :
+    BddBelow (TauCeti.pathSupremum φ '' linkingCylinderAdmissibleSet Y e R) := by
+  let _ : CompactSpace ↥(linkingCylinderParamSet Y R) := compactSpace_linkingCylinderParamSet Y R
+  refine ⟨α₀, ?_⟩
+  rintro _ ⟨γ, hγ, rfl⟩
+  obtain ⟨p, -, hpZ, hp_norm⟩ :=
+    exists_mem_sphere_inter_of_mem_linkingCylinderAdmissibleSet hcompl hZ he he_norm hρ hρR hγ
+  exact (hsph (γ p) hpZ hp_norm).trans (TauCeti.le_pathSupremum hφ γ p)
+
+/-- Any lower bound `α₀` on `{z ∈ Z | ‖z‖ = ρ}` bounds `linkingCylinderMinimaxLevel φ Y e R` from
+below. -/
+theorem le_linkingCylinderMinimaxLevel {Y Z : Submodule ℝ E}
+    [FiniteDimensional ℝ Y] (hcompl : IsCompl Y Z) (hZ : IsClosed (Z : Set E))
+    {e : E} (he : e ∈ Z) (he_norm : ‖e‖ = 1) {ρ R α₀ : ℝ} (hρ : 0 < ρ) (hρR : ρ < R)
+    {φ : E → ℝ} (hφ : Continuous φ) (hsph : ∀ z ∈ Z, ‖z‖ = ρ → α₀ ≤ φ z) :
+    α₀ ≤ linkingCylinderMinimaxLevel φ Y e R := by
+  let _ : CompactSpace ↥(linkingCylinderParamSet Y R) := compactSpace_linkingCylinderParamSet Y R
+  refine TauCeti.le_minimaxValue fun γ hγ ↦ ?_
+  obtain ⟨p, -, hpZ, hp_norm⟩ :=
+    exists_mem_sphere_inter_of_mem_linkingCylinderAdmissibleSet hcompl hZ he he_norm hρ hρR hγ
+  exact (hsph (γ p) hpZ hp_norm).trans (TauCeti.le_pathSupremum hφ γ p)
+
+/-- Under the sphere lower bound, there exists `u ∈ linkingCylinder Y e R` with
+`linkingCylinderMinimaxLevel φ Y e R ≤ φ u`. -/
+theorem exists_mem_linkingCylinder_linkingCylinderMinimaxLevel_le {Y Z : Submodule ℝ E}
+    [FiniteDimensional ℝ Y] (hcompl : IsCompl Y Z) (hZ : IsClosed (Z : Set E))
+    {e : E} (he : e ∈ Z) (he_norm : ‖e‖ = 1) {ρ R α₀ : ℝ} (hρ : 0 < ρ) (hρR : ρ < R)
+    {φ : E → ℝ} (hφ : Continuous φ) (hsph : ∀ z ∈ Z, ‖z‖ = ρ → α₀ ≤ φ z) :
+    ∃ u ∈ linkingCylinder Y e R, linkingCylinderMinimaxLevel φ Y e R ≤ φ u := by
+  have hR : 0 ≤ R := (hρ.trans hρR).le
+  let _ : CompactSpace ↥(linkingCylinderParamSet Y R) := compactSpace_linkingCylinderParamSet Y R
+  let _ : Nonempty ↥(linkingCylinderParamSet Y R) :=
+    ⟨⟨(0, 0), mem_linkingCylinderParamSet_iff.mpr ⟨by simp [hR], le_rfl, hR⟩⟩⟩
+  have hle : linkingCylinderMinimaxLevel φ Y e R ≤
+      TauCeti.pathSupremum φ (linkingCylinderEmbedding Y e R) :=
+    TauCeti.minimaxValue_le_pathSupremum
+      (bddBelow_pathSupremum_linkingCylinderAdmissibleSet hcompl hZ he he_norm hρ hρR hφ hsph)
+      (linkingCylinderEmbedding_mem_linkingCylinderAdmissibleSet Y e R)
+  obtain ⟨p, hp⟩ := TauCeti.exists_eq_pathSupremum hφ (linkingCylinderEmbedding Y e R)
+  exact ⟨linkingCylinderEmbedding Y e R p, range_linkingCylinderEmbedding Y e R ▸ mem_range_self p,
+    hp ▸ hle⟩
+
+end LinkingCylinderIntersection
+
+section RabinowitzCylinderLinkingTheorem
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- **Existence of a Cerami sequence at the cylinder linking minimax level.** Under the cylinder
+linking geometry and strict separation between `linkingCylinderBoundary Y e R` and
+`{z ∈ Z | ‖z‖ = ρ}`, every $C^1$ functional on a real Banach space admits a Cerami sequence at
+`linkingCylinderMinimaxLevel φ Y e R`. -/
+theorem exists_isCeramiSeqAt_linkingCylinderMinimaxLevel {Y Z : Submodule ℝ E}
+    [FiniteDimensional ℝ Y] (hcompl : IsCompl Y Z) (hZ : IsClosed (Z : Set E))
+    {e : E} (he : e ∈ Z) (he_norm : ‖e‖ = 1) {ρ R α₀ : ℝ} (hρ : 0 < ρ) (hρR : ρ < R)
+    {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ)
+    (hbdy : ∀ u ∈ linkingCylinderBoundary Y e R, φ u < α₀)
+    (hsph : ∀ z ∈ Z, ‖z‖ = ρ → α₀ ≤ φ z) :
+    ∃ u : ℕ → E, PaperLib.Analysis.CalculusOfVariations.IsCeramiSeqAt φ (fderiv ℝ φ)
+      (linkingCylinderMinimaxLevel φ Y e R) u := by
+  have hR : 0 ≤ R := (hρ.trans hρR).le
+  let _ : CompactSpace ↥(linkingCylinderParamSet Y R) := compactSpace_linkingCylinderParamSet Y R
+  let _ : Nonempty ↥(linkingCylinderParamSet Y R) :=
+    ⟨⟨(0, 0), mem_linkingCylinderParamSet_iff.mpr ⟨by simp [hR], le_rfl, hR⟩⟩⟩
+  have hc_ge : α₀ ≤ linkingCylinderMinimaxLevel φ Y e R :=
+    le_linkingCylinderMinimaxLevel hcompl hZ he he_norm hρ hρR hφ.continuous hsph
+  refine PaperLib.Analysis.CalculusOfVariations.exists_isCeramiSeqAt_minimaxValue
+    (isClosed_linkingCylinderParamBoundary Y R)
+    (PaperLib.Analysis.CalculusOfVariations.ContDiff.hasWeakStarGateauxDeriv hφ)
+    (bddBelow_pathSupremum_linkingCylinderAdmissibleSet hcompl hZ he he_norm hρ hρR
+      hφ.continuous hsph) fun p hp ↦ ?_
+  have hp_mem : linkingCylinderEmbedding Y e R p ∈ linkingCylinderBoundary Y e R :=
+    image_linkingCylinderParamBoundary Y e R ▸ mem_image_of_mem _ hp
+  exact (hbdy _ hp_mem).trans_le hc_ge
+
+/-- **Existence of a Palais--Smale sequence at the cylinder linking minimax level.** -/
+theorem exists_isPalaisSmaleSeqAt_linkingCylinderMinimaxLevel {Y Z : Submodule ℝ E}
+    [FiniteDimensional ℝ Y] (hcompl : IsCompl Y Z) (hZ : IsClosed (Z : Set E))
+    {e : E} (he : e ∈ Z) (he_norm : ‖e‖ = 1) {ρ R α₀ : ℝ} (hρ : 0 < ρ) (hρR : ρ < R)
+    {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ)
+    (hbdy : ∀ u ∈ linkingCylinderBoundary Y e R, φ u < α₀)
+    (hsph : ∀ z ∈ Z, ‖z‖ = ρ → α₀ ≤ φ z) :
+    ∃ u : ℕ → E, TauCeti.IsPalaisSmaleSeqAt φ (linkingCylinderMinimaxLevel φ Y e R) u := by
+  obtain ⟨u, hu⟩ :=
+    exists_isCeramiSeqAt_linkingCylinderMinimaxLevel hcompl hZ he he_norm hρ hρR hφ hbdy hsph
+  exact ⟨u, hu.isPalaisSmaleSeqAt⟩
+
+/-- **Rabinowitz's Linking Theorem (cylinder formulation on real Banach spaces).** Let
+`E = Y ⊕ Z` be a real Banach space with `Y` finite-dimensional and `Z` closed, let `e ∈ Z` have
+unit norm, and let `0 < ρ < R`. If `φ ∈ C¹(E, ℝ)` satisfies `φ < α₀` on
+`linkingCylinderBoundary Y e R`, `φ ≥ α₀` on `{z ∈ Z | ‖z‖ = ρ}`, and the Palais--Smale condition
+at `c = linkingCylinderMinimaxLevel φ Y e R`, then `φ` admits a critical point
+`w ∉ linkingCylinderBoundary Y e R` with `φ w = c ≥ α₀` and `φ w ≤ φ u` for some
+`u ∈ linkingCylinder Y e R`. -/
+theorem rabinowitz_linking_cylinder {Y Z : Submodule ℝ E}
+    [FiniteDimensional ℝ Y] (hcompl : IsCompl Y Z) (hZ : IsClosed (Z : Set E))
+    {e : E} (he : e ∈ Z) (he_norm : ‖e‖ = 1) {ρ R α₀ : ℝ} (hρ : 0 < ρ) (hρR : ρ < R)
+    {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ)
+    (hbdy : ∀ u ∈ linkingCylinderBoundary Y e R, φ u < α₀)
+    (hsph : ∀ z ∈ Z, ‖z‖ = ρ → α₀ ≤ φ z)
+    (hps : TauCeti.IsPalaisSmaleAt φ (linkingCylinderMinimaxLevel φ Y e R)) :
+    ∃ w : E, fderiv ℝ φ w = 0 ∧ φ w = linkingCylinderMinimaxLevel φ Y e R ∧ α₀ ≤ φ w ∧
+      w ∉ linkingCylinderBoundary Y e R ∧ ∃ u ∈ linkingCylinder Y e R, φ w ≤ φ u := by
+  obtain ⟨u_seq, hu_ps⟩ :=
+    exists_isPalaisSmaleSeqAt_linkingCylinderMinimaxLevel hcompl hZ he he_norm hρ hρR hφ hbdy hsph
+  obtain ⟨w, σ, hσ, hlim⟩ := TauCeti.isPalaisSmaleAt_iff.mp hps u_seq hu_ps
+  have hsub := hu_ps.comp_strictMono hσ
+  have hφw : φ w = linkingCylinderMinimaxLevel φ Y e R :=
+    tendsto_nhds_unique ((hφ.continuous.tendsto w).comp hlim) hsub.tendsto_apply
+  have hfd_zero : fderiv ℝ φ w = 0 :=
+    tendsto_nhds_unique (((hφ.continuous_fderiv one_ne_zero).tendsto w).comp hlim)
+      hsub.tendsto_fderiv
+  have hc_ge : α₀ ≤ linkingCylinderMinimaxLevel φ Y e R :=
+    le_linkingCylinderMinimaxLevel hcompl hZ he he_norm hρ hρR hφ.continuous hsph
+  obtain ⟨u_top, hu_top_mem, hu_top_le⟩ :=
+    exists_mem_linkingCylinder_linkingCylinderMinimaxLevel_le hcompl hZ he he_norm hρ hρR
+      hφ.continuous hsph
+  refine ⟨w, hfd_zero, hφw, hφw.symm ▸ hc_ge, fun hw ↦ by linarith [hbdy w hw],
+    u_top, hu_top_mem, hφw.symm ▸ hu_top_le⟩
+
+end RabinowitzCylinderLinkingTheorem
+
 /-! ### Concrete non-degenerate witness and sharpness counterexample -/
 
 section Witnesses
@@ -757,7 +1205,7 @@ is $C^1$, satisfies $\varphi < \tfrac{3}{4}$ on $\partial Q$ while $\varphi \ge 
 $\{z \in Z : \|z\| = 1\}$, satisfies the Palais--Smale condition at
 `linkingMinimaxLevel φ Y y₀ 2`, and admits a critical point $u$ with
 $\varphi(u) = \text{linkingMinimaxLevel} \ge \tfrac{3}{4}$ and $D\varphi(u) = 0$. -/
-theorem exists_rabinowitz_linking_witness_euclidean_fin_two :
+private theorem exists_rabinowitz_linking_witness_euclidean_fin_two :
     ∃ (Y Z : Submodule ℝ (EuclideanSpace ℝ (Fin 2))) (y₀ : EuclideanSpace ℝ (Fin 2))
       (φ : EuclideanSpace ℝ (Fin 2) → ℝ),
       IsCompl Y Z ∧ IsClosed (Z : Set (EuclideanSpace ℝ (Fin 2))) ∧

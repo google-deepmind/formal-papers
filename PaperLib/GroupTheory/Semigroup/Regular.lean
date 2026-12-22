@@ -35,6 +35,11 @@ characterization `Semigroup.isLUnipotent_tfae`, meet-semilattice structures on `
   `Semigroup.IsLUnipotent.greenRPosetSemilatticeInf`,
   `Semigroup.IsRUnipotent.greenLPosetSemilatticeInf`,
   `Semigroup.isLUnipotent_and_isRUnipotent_iff_hasUniqueInverses`.
+
+## References
+
+* C S Preenu, A R Rajan, K S Zeenath, *Partial Order in the Normal Category Arising from Normal
+  Bands*, arXiv:2105.01135 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1080,7 +1085,8 @@ lemma IsLUnipotent.idempotentSubsemigroup_def (hS : IsLUnipotent S) :
 regular band. -/
 theorem IsLUnipotent.isRightRegularBand_idempotents (hS : IsLUnipotent S) :
     IsRightRegularBand hS.idempotentSubsemigroup :=
-  ⟨fun e ↦ Subtype.ext e.2.eq, fun e f ↦ Subtype.ext (hS.idem_mul_idem_eq e.2 f.2)⟩
+  ⟨fun e ↦ Subtype.ext e.property.eq, fun e f ↦ Subtype.ext
+      (hS.idem_mul_idem_eq e.property f.property)⟩
 
 /-- On idempotents of an $\mathcal{L}$-unipotent semigroup, Green's $\le_{\mathcal{L}}$ order
 coincides with the natural partial order `Semigroup.RegularLE`. -/
@@ -1217,7 +1223,8 @@ lemma IsRUnipotent.idempotentSubsemigroup_def (hS : IsRUnipotent S) :
 regular band. -/
 theorem IsRUnipotent.isLeftRegularBand_idempotents (hS : IsRUnipotent S) :
     IsLeftRegularBand hS.idempotentSubsemigroup :=
-  ⟨fun e ↦ Subtype.ext e.2.eq, fun e f ↦ Subtype.ext (hS.idem_mul_idem_eq e.2 f.2)⟩
+  ⟨fun e ↦ Subtype.ext e.property.eq, fun e f ↦ Subtype.ext
+      (hS.idem_mul_idem_eq e.property f.property)⟩
 
 /-- On idempotents of an $\mathcal{R}$-unipotent semigroup, Green's $\le_{\mathcal{R}}$ order
 coincides with the natural partial order `Semigroup.RegularLE`. -/

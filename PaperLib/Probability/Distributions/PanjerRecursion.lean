@@ -83,6 +83,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Wiley, 2008. DOI: `10.1002/9780470391341`.
 - Norman L. Johnson, Adrienne W. Kemp, and Samuel Kotz, *Univariate Discrete Distributions*,
   Wiley, 2005. DOI: `10.1002/0471715816`.
+* Spyridon M. Tzaninis, Apostolos Bozikas, *Extensions of Panjer's recursion for mixed compound
+  distributions*, arXiv:2406.17726 (2024) (source licensed under CC BY 4.0).
 -/
 
 open MeasureTheory ProbabilityTheory Real

@@ -5,6 +5,8 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.MeasureTheory.Measure.Haar.Hausdorff
 
 import Mathlib.Data.Sym.Card
+import TauCeti.Algebra.MvPolynomial.Funext
+import TauCeti.Data.Sym.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -14,12 +16,10 @@ This module (`PaperLib.Analysis.Normed.ProjectionRigidity.GridUnisolvence`) deve
 algebraic, measure-theoretic, and Grassmannian chart ingredients for degree-`6` projection
 rigidity on finite-dimensional Euclidean spaces:
 
-1. **Polynomial unisolvence on integer grids**: multivariate polynomials of degree at most `D` in
-   each variable vanishing on a Cartesian product grid of size `D + 1` per coordinate vanish
-   identically (`PaperLib.MvPolynomial.eq_zero_of_degreeOf_le_of_eval_eq_zero`), and homogeneous
-   polynomials of degree `6` vanishing on the nonzero grid `PaperLib.NormedSpace.GridNonzero n`
-   vanish identically
-   (`PaperLib.MvPolynomial.IsHomogeneous.eq_zero_of_eval_grid_ne_zero_eq_zero`).
+1. **Polynomial unisolvence on integer grids**: homogeneous polynomials of degree `6` vanishing on
+   the nonzero grid `PaperLib.NormedSpace.GridNonzero n` vanish identically
+   (`PaperLib.MvPolynomial.IsHomogeneous.eq_zero_of_eval_grid_ne_zero_eq_zero`), proved via
+   `MvPolynomial.exists_natCast_eval_ne_zero_of_degreeOf_le`.
 2. **Measure zero of Lipschitz images from strictly lower dimension**: any set mapped by a
    Lipschitz-on-set map from a strictly lower-dimensional real normed space is null for every
    additive Haar measure (`PaperLib.LipschitzOnWith.addHaar_image_eq_zero_of_finrank_lt_finrank`),
@@ -43,16 +43,13 @@ rigidity on finite-dimensional Euclidean spaces:
 
 ## Main declarations
 
-- `PaperLib.MvPolynomial.eq_zero_of_degreeOf_le_of_eval_eq_zero`: unisolvence over an integral
-  domain on injective Cartesian grids of size `D + 1`.
 - `PaperLib.NormedSpace.GridNonzero`, `PaperLib.NormedSpace.card_gridNonzero`,
   `PaperLib.NormedSpace.nonempty_gridNonzero`, `PaperLib.NormedSpace.gridVec`,
   `PaperLib.NormedSpace.gridVec_def`, `PaperLib.NormedSpace.gridVec_apply`,
   `PaperLib.NormedSpace.gridVec_eq_zero_iff`, `PaperLib.NormedSpace.gridVec_ne_zero`,
   `PaperLib.NormedSpace.gridVec_injective`, `PaperLib.NormedSpace.inner_gridVec`: nonzero
   `{0, ..., 6}^n` grid vectors in `EuclideanSpace ℝ (Fin n)`.
-- `PaperLib.MvPolynomial.IsHomogeneous.eval_zero_eq_zero`,
-  `PaperLib.MvPolynomial.IsHomogeneous.eq_zero_of_eval_grid_ne_zero_eq_zero`: homogeneous
+- `PaperLib.MvPolynomial.IsHomogeneous.eq_zero_of_eval_grid_ne_zero_eq_zero`: homogeneous
   degree-`6` unisolvence on `PaperLib.NormedSpace.GridNonzero n`.
 - `PaperLib.LipschitzOnWith.addHaar_image_eq_zero_of_finrank_lt_finrank`,
   `PaperLib.LipschitzOnWith.volume_image_pi_Icc_eq_zero`,
@@ -71,8 +68,7 @@ rigidity on finite-dimensional Euclidean spaces:
   `PaperLib.NormedSpace.isCompl_chartRange_chartKer_iff`,
   `PaperLib.NormedSpace.zero_mem_chartOpenDomain_of_disjoint`,
   `PaperLib.NormedSpace.exists_chart_of_isCompl`: Grassmannian affine charts.
-- `PaperLib.NormedSpace.MonotoneTuple`, `PaperLib.NormedSpace.monotoneTupleEquivSym`,
-  `PaperLib.NormedSpace.coe_monotoneTupleEquivSym`, `PaperLib.NormedSpace.card_monotoneTuple`,
+- `PaperLib.NormedSpace.MonotoneTuple`, `PaperLib.NormedSpace.card_monotoneTuple`,
   `PaperLib.NormedSpace.card_monotoneTuple_five`,
   `PaperLib.NormedSpace.finrank_chartSpace_lt_card_monotoneTuple_prod`,
   `PaperLib.NormedSpace.obstructionMatrix`, `PaperLib.NormedSpace.obstructionMatrix_def`,
@@ -89,6 +85,11 @@ rigidity on finite-dimensional Euclidean spaces:
   `PaperLib.NormedSpace.chartOpenDomain_obstructionMatrix_witness_fin_three`,
   `PaperLib.NormedSpace.finrank_chartSpace_ge_card_monotoneTuple_prod_dim_one`: concrete non-vacuity
   and sharpness witnesses.
+
+## References
+
+* Tomasz Kobos, *Finite-dimensional normed spaces without small-norm hyperplane projections*,
+  arXiv:2610.09113 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,54 +100,6 @@ open MeasureTheory Module Set
 open scoped ENNReal NNReal InnerProductSpace
 
 /-! ### Polynomial Unisolvence on Integer Grids -/
-
-namespace MvPolynomial
-
-open _root_.MvPolynomial
-
-/-- A multivariate polynomial over an integral domain of partial degree at most `D` in every
-variable that vanishes on a Cartesian product grid of `D + 1` distinct points per coordinate is
-identically zero. -/
-theorem eq_zero_of_degreeOf_le_of_eval_eq_zero {R : Type*} [CommRing R] [IsDomain R] :
-    ∀ {n D : ℕ} {g : Fin (D + 1) → R}, Function.Injective g →
-      ∀ {p : _root_.MvPolynomial (Fin n) R}, (∀ i, p.degreeOf i ≤ D) →
-        (∀ q : Fin n → Fin (D + 1), eval (fun i ↦ g (q i)) p = 0) → p = 0
-  | 0, _, g, _, p, _, heval => by
-    rw [eq_C_of_isEmpty p] at heval ⊢
-    simpa only [eval_C, C_eq_zero] using heval Fin.elim0
-  | n + 1, D, g, hg, p, hdeg, heval => by
-    classical
-    apply (finSuccEquiv R n).injective
-    rw [map_zero]
-    refine AddMonoidAlgebra.ext (Finsupp.ext fun k ↦ ?_)
-    rw [Polynomial.coeff_zero]
-    refine eq_zero_of_degreeOf_le_of_eval_eq_zero hg (fun j ↦ ?_) (fun q' ↦ ?_)
-    · exact (degreeOf_coeff_finSuccEquiv p j k).trans (hdeg j.succ)
-    · let Q : Polynomial R := Polynomial.map (eval (fun i ↦ g (q' i))) (finSuccEquiv R n p)
-      have hQ_deg : Q.natDegree ≤ D :=
-        (Polynomial.natDegree_map_le).trans (by rw [natDegree_finSuccEquiv]; exact hdeg 0)
-      have hQ_eval (m : Fin (D + 1)) : Q.eval (g m) = 0 := by
-        dsimp [Q]; rw [← eval_eq_eval_mv_eval']
-        have hcons : Fin.cons (g m) (fun i ↦ g (q' i)) =
-            fun i ↦ g (Fin.cons (α := fun _ ↦ Fin (D + 1)) m q' i) := by
-          ext i; cases i using Fin.cases <;> rfl
-        exact hcons ▸ heval (Fin.cons (α := fun _ ↦ Fin (D + 1)) m q')
-      have hQ_zero : Q = 0 := by
-        by_contra hne
-        let S : Finset R := Finset.univ.image g
-        have hS_sub : S.val ⊆ Q.roots := fun x hx ↦ by
-          rw [Finset.mem_val, Finset.mem_image] at hx
-          rcases hx with ⟨m, _, rfl⟩
-          exact (Polynomial.mem_roots hne).2 (hQ_eval m)
-        have hcard : D + 1 ≤ Q.natDegree := by
-          calc D + 1 = Fintype.card (Fin (D + 1)) := (Fintype.card_fin (D + 1)).symm
-            _ = S.card := (Finset.card_image_of_injective Finset.univ hg).symm
-            _ ≤ Q.natDegree := Polynomial.card_le_degree_of_subset_roots hS_sub
-        omega
-      simpa only [Q, Polynomial.coeff_map, Polynomial.coeff_zero] using
-        congrArg (fun f : Polynomial R ↦ f.coeff k) hQ_zero
-
-end MvPolynomial
 
 namespace NormedSpace
 
@@ -191,8 +144,8 @@ theorem gridVec_eq_zero_iff {n : ℕ} (q : Fin n → Fin 7) : gridVec q = 0 ↔ 
   · rintro rfl; ext i; simp
 
 /-- Every `q : GridNonzero n` maps to a nonzero Euclidean vector. -/
-theorem gridVec_ne_zero {n : ℕ} (q : GridNonzero n) : gridVec q.1 ≠ 0 := by
-  simp [q.2]
+theorem gridVec_ne_zero {n : ℕ} (q : GridNonzero n) : gridVec q.val ≠ 0 := by
+  simp [q.property]
 
 /-- `gridVec` is injective. -/
 theorem gridVec_injective {n : ℕ} : Function.Injective (gridVec (n := n)) := by
@@ -210,34 +163,25 @@ namespace MvPolynomial
 
 open _root_.MvPolynomial
 
-/-- A homogeneous polynomial of positive degree evaluates to `0` at the origin. -/
-theorem IsHomogeneous.eval_zero_eq_zero {σ R : Type*} [CommSemiring R]
-    {p : _root_.MvPolynomial σ R} {d : ℕ} (hd : d ≠ 0) (hp : p.IsHomogeneous d) :
-    eval 0 p = 0 := by
-  classical
-  rw [eval_eq, Finset.sum_eq_zero]
-  intro m hm
-  have hdeg : m.degree = d := by
-    simpa only [Finsupp.degree_eq_weight_one, ← Pi.one_def] using hp (mem_support_iff.1 hm)
-  have hm_ne : m ≠ 0 := fun h0 ↦ hd (by subst h0; simpa using hdeg.symm)
-  obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 hm_ne
-  rw [Finsupp.zero_apply] at hi
-  rw [Finset.prod_eq_zero (Finsupp.mem_support_iff.2 hi) (by simp [zero_pow hi]), mul_zero]
-
 /-- A homogeneous polynomial of degree `6` over `ℝ` in `n` variables that vanishes on
 `PaperLib.NormedSpace.GridNonzero n` is identically zero. -/
 theorem IsHomogeneous.eq_zero_of_eval_grid_ne_zero_eq_zero {n : ℕ}
     {p : _root_.MvPolynomial (Fin n) ℝ} (hp : p.IsHomogeneous 6)
-    (heval : ∀ q : NormedSpace.GridNonzero n, eval (fun i ↦ ((q.1 i : ℕ) : ℝ)) p = 0) :
+    (heval : ∀ q : NormedSpace.GridNonzero n, eval (fun i ↦ ((q.val i : ℕ) : ℝ)) p = 0) :
     p = 0 := by
-  let g : Fin 7 → ℝ := fun k ↦ ((k : ℕ) : ℝ)
-  refine eq_zero_of_degreeOf_le_of_eval_eq_zero (Nat.cast_injective.comp Fin.val_injective)
-    (fun i ↦ (degreeOf_le_totalDegree p i).trans hp.totalDegree_le) (fun q ↦ ?_)
+  by_contra hne
+  obtain ⟨x, hx, hpx⟩ := exists_natCast_eval_ne_zero_of_degreeOf_le hne (B := fun _ ↦ 6)
+    fun i ↦ (degreeOf_le_totalDegree p i).trans hp.totalDegree_le
+  let q : Fin n → Fin 7 := fun i ↦ ⟨x i, Nat.lt_succ_of_le (hx i)⟩
   by_cases hq : q = 0
-  · subst hq
-    have h0 : (fun i : Fin n ↦ g ((0 : Fin n → Fin 7) i)) = 0 := by ext i; simp [g]
-    exact h0 ▸ IsHomogeneous.eval_zero_eq_zero (by decide) hp
-  · exact heval ⟨q, hq⟩
+  · have hx0 : (fun i : Fin n ↦ ((x i : ℕ) : ℝ)) = 0 := by
+      ext i
+      have hi : x i = 0 := congrArg (fun f : Fin n → Fin 7 ↦ (f i : ℕ)) hq
+      simp [hi]
+    have h0 : eval 0 p = 0 := by
+      simpa using hp.eval_smul (0 : ℝ) 0
+    exact hpx (hx0.symm ▸ h0)
+  · exact hpx (heval ⟨q, hq⟩)
 
 end MvPolynomial
 
@@ -317,13 +261,13 @@ theorem finrank_chartSpace_of_add_eq {n : ℕ} {I J : Finset (Fin n)} (h : I.car
 noncomputable def chartBasisVec {n : ℕ} (I : Finset (Fin n)) (Y : ↥Iᶜ → ↥I → ℝ)
     (i : ↥I) : EuclideanSpace ℝ (Fin n) :=
   WithLp.toLp 2 fun r ↦
-    if hr : r ∈ I then (if r = i.1 then 1 else 0) else Y ⟨r, Finset.mem_compl.2 hr⟩ i
+    if hr : r ∈ I then (if r = i.val then 1 else 0) else Y ⟨r, Finset.mem_compl.2 hr⟩ i
 
 /-- Defining formula for `chartBasisVec`. -/
 theorem chartBasisVec_def {n : ℕ} (I : Finset (Fin n)) (Y : ↥Iᶜ → ↥I → ℝ) (i : ↥I) :
     chartBasisVec I Y i =
       WithLp.toLp 2 fun r ↦
-        if hr : r ∈ I then (if r = i.1 then 1 else 0) else Y ⟨r, Finset.mem_compl.2 hr⟩ i :=
+        if hr : r ∈ I then (if r = i.val then 1 else 0) else Y ⟨r, Finset.mem_compl.2 hr⟩ i :=
   (rfl)
 
 /-- Coordinatewise evaluation of `chartBasisVec`. -/
@@ -331,25 +275,25 @@ theorem chartBasisVec_def {n : ℕ} (I : Finset (Fin n)) (Y : ↥Iᶜ → ↥I �
 theorem chartBasisVec_apply {n : ℕ} (I : Finset (Fin n)) (Y : ↥Iᶜ → ↥I → ℝ)
     (i : ↥I) (r : Fin n) :
     chartBasisVec I Y i r =
-      if hr : r ∈ I then (if r = i.1 then 1 else 0) else Y ⟨r, Finset.mem_compl.2 hr⟩ i :=
+      if hr : r ∈ I then (if r = i.val then 1 else 0) else Y ⟨r, Finset.mem_compl.2 hr⟩ i :=
   (rfl)
 
 /-- Coordinate of `chartBasisVec I Y i` at an index `r ∈ I`. -/
 theorem chartBasisVec_apply_of_mem {n : ℕ} {I : Finset (Fin n)} (Y : ↥Iᶜ → ↥I → ℝ)
     (i : ↥I) {r : Fin n} (hr : r ∈ I) :
-    chartBasisVec I Y i r = if r = i.1 then 1 else 0 := by
+    chartBasisVec I Y i r = if r = i.val then 1 else 0 := by
   simp [hr]
 
 /-- Diagonal coordinate of `chartBasisVec I Y i` is `1`. -/
 theorem chartBasisVec_apply_self {n : ℕ} {I : Finset (Fin n)} (Y : ↥Iᶜ → ↥I → ℝ) (i : ↥I) :
-    chartBasisVec I Y i i.1 = 1 := by
-  simp [i.2]
+    chartBasisVec I Y i i.val = 1 := by
+  simp [i.property]
 
 /-- Off-diagonal coordinate of `chartBasisVec I Y i` inside `I` is `0`. -/
 theorem chartBasisVec_apply_of_ne {n : ℕ} {I : Finset (Fin n)} (Y : ↥Iᶜ → ↥I → ℝ)
     {i j : ↥I} (hij : j ≠ i) :
-    chartBasisVec I Y i j.1 = 0 := by
-  simp [j.2, Subtype.coe_ne_coe.2 hij]
+    chartBasisVec I Y i j.val = 0 := by
+  simp [j.property, Subtype.coe_ne_coe.2 hij]
 
 /-- Coordinate of `chartBasisVec I Y i` outside `I` equals `Y ⟨r, _⟩ i`. -/
 theorem chartBasisVec_apply_of_notMem {n : ℕ} {I : Finset (Fin n)} (Y : ↥Iᶜ → ↥I → ℝ)
@@ -362,9 +306,9 @@ theorem linearIndependent_chartBasisVec {n : ℕ} (I : Finset (Fin n)) (Y : ↥I
     LinearIndependent ℝ (chartBasisVec I Y) := by
   rw [Fintype.linearIndependent_iff]
   intro c hc j
-  have hj := congrArg (EuclideanSpace.proj j.1) hc
+  have hj := congrArg (EuclideanSpace.proj j.val) hc
   simp only [map_sum, map_smul, EuclideanSpace.coe_proj, smul_eq_mul, map_zero,
-    chartBasisVec_apply_of_mem Y _ j.2] at hj
+    chartBasisVec_apply_of_mem Y _ j.property] at hj
   rw [Finset.sum_eq_single j] at hj
   · simpa using hj
   · intro i _ hi; simp [Subtype.coe_ne_coe.2 hi.symm]
@@ -375,7 +319,7 @@ theorem continuous_chartBasisVec {n : ℕ} (I : Finset (Fin n)) (i : ↥I) :
     Continuous fun Y : ↥Iᶜ → ↥I → ℝ ↦ chartBasisVec I Y i := by
   have heq : (fun Y : ↥Iᶜ → ↥I → ℝ ↦ chartBasisVec I Y i) =
       (WithLp.equiv 2 (Fin n → ℝ)).symm ∘ fun Y r ↦
-        if hr : r ∈ I then (if r = i.1 then 1 else 0) else Y ⟨r, Finset.mem_compl.2 hr⟩ i := by
+        if hr : r ∈ I then (if r = i.val then 1 else 0) else Y ⟨r, Finset.mem_compl.2 hr⟩ i := by
     ext Y r; simp [WithLp.equiv_symm_apply]
   rw [heq]
   refine (PiLp.continuous_toLp 2 (fun _ : Fin n ↦ ℝ)).comp (continuous_pi fun r ↦ ?_)
@@ -421,15 +365,15 @@ theorem chartBasisVec_mem_chartKerSubmodule {n : ℕ} (J : Finset (Fin n))
 /-- Membership characterization for `chartRangeSubmodule I Y`. -/
 theorem mem_chartRangeSubmodule_iff {n : ℕ} (I : Finset (Fin n)) (Y : ↥Iᶜ → ↥I → ℝ)
     (x : EuclideanSpace ℝ (Fin n)) :
-    x ∈ chartRangeSubmodule I Y ↔ x = ∑ i : ↥I, x i.1 • chartBasisVec I Y i := by
+    x ∈ chartRangeSubmodule I Y ↔ x = ∑ i : ↥I, x i.val • chartBasisVec I Y i := by
   constructor
   · intro hx
     rw [chartRangeSubmodule_def, Submodule.mem_span_range_iff_exists_fun] at hx
     obtain ⟨c, rfl⟩ := hx
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hi : (∑ k : ↥I, c k • chartBasisVec I Y k) i.1 = c i := by
+    have hi : (∑ k : ↥I, c k • chartBasisVec I Y k) i.val = c i := by
       simp only [WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-        chartBasisVec_apply_of_mem Y _ i.2]
+        chartBasisVec_apply_of_mem Y _ i.property]
       rw [Finset.sum_eq_single i]
       · simp
       · intro k _ hk; simp [Subtype.coe_ne_coe.2 hk.symm]
@@ -442,7 +386,7 @@ theorem mem_chartRangeSubmodule_iff {n : ℕ} (I : Finset (Fin n)) (Y : ↥Iᶜ 
 /-- Membership characterization for `chartKerSubmodule J Z`. -/
 theorem mem_chartKerSubmodule_iff {n : ℕ} (J : Finset (Fin n)) (Z : ↥Jᶜ → ↥J → ℝ)
     (x : EuclideanSpace ℝ (Fin n)) :
-    x ∈ chartKerSubmodule J Z ↔ x = ∑ j : ↥J, x j.1 • chartBasisVec J Z j :=
+    x ∈ chartKerSubmodule J Z ↔ x = ∑ j : ↥J, x j.val • chartBasisVec J Z j :=
   mem_chartRangeSubmodule_iff J Z x
 
 /-- Dimension of `chartRangeSubmodule I Y`. -/
@@ -585,14 +529,14 @@ theorem zero_mem_chartOpenDomain_of_disjoint {n : ℕ} {I J : Finset (Fin n)} (h
       (f : ↥A → ℝ) (g : ↥B → ℝ)
       (heq : (∑ a : ↥A, f a • chartBasisVec A 0 a + ∑ b : ↥B, g b • chartBasisVec B 0 b) = 0) :
       f i = 0 := by
-    have hcoord := congrArg (fun v : EuclideanSpace ℝ (Fin n) ↦ v i.1) heq
-    have hB0 : ∑ b : ↥B, g b * chartBasisVec B 0 b i.1 = 0 :=
-      Finset.sum_eq_zero fun b _ ↦ by simp [chartBasisVec_apply, hAB i.1 i.2]
+    have hcoord := congrArg (fun v : EuclideanSpace ℝ (Fin n) ↦ v i.val) heq
+    have hB0 : ∑ b : ↥B, g b * chartBasisVec B 0 b i.val = 0 :=
+      Finset.sum_eq_zero fun b _ ↦ by simp [chartBasisVec_apply, hAB i.val i.property]
     simp only [WithLp.ofLp_add, WithLp.ofLp_sum, WithLp.ofLp_smul, Pi.add_apply, Finset.sum_apply,
       Pi.smul_apply, smul_eq_mul, WithLp.ofLp_zero, Pi.zero_apply] at hcoord
     rw [hB0, add_zero, Finset.sum_eq_single i] at hcoord
     · simpa [chartBasisVec_apply_self] using hcoord
-    · intro k _ hk; simp [i.2, Subtype.coe_ne_coe.2 hk.symm]
+    · intro k _ hk; simp [i.property, Subtype.coe_ne_coe.2 hk.symm]
     · intro hi; exact absurd (Finset.mem_univ i) hi
   have hsum : (∑ a : ↥I, c (Sum.inl a) • chartBasisVec I 0 a +
       ∑ b : ↥J, c (Sum.inr b) • chartBasisVec J 0 b) = 0 := by
@@ -631,7 +575,7 @@ private theorem exists_chartRangeSubmodule_eq {n : ℕ}
     Matrix.nonsing_inv_mul Bsub (isUnit_iff_ne_zero.2 he_det)
   let u : ↥I → EuclideanSpace ℝ (Fin n) :=
     fun i ↦ ∑ k : Fin d, (Bsub⁻¹) (eEquiv.symm i) k • (b k : EuclideanSpace ℝ (Fin n))
-  let Y : ↥Iᶜ → ↥I → ℝ := fun r i ↦ u i r.1
+  let Y : ↥Iᶜ → ↥I → ℝ := fun r i ↦ u i r.val
   have hu_eq (i : ↥I) : u i = chartBasisVec I Y i := by
     ext r
     by_cases hr : r ∈ I
@@ -645,17 +589,17 @@ private theorem exists_chartRangeSubmodule_eq {n : ℕ}
           smul_eq_mul, Matrix.mul_apply, Matrix.submatrix_apply, Matrix.of_apply, id_eq, hj_eq]
       rw [hu_j, hBsub_mul, Matrix.one_apply]
       by_cases hij : eEquiv.symm i = eEquiv.symm j
-      · have hri : r = i.1 := by
+      · have hri : r = i.val := by
           simpa [j] using congrArg Subtype.val (eEquiv.symm.injective hij).symm
         simp [hij, hri]
       · have hij' : i ≠ j := fun h ↦ hij (congrArg eEquiv.symm h)
-        have hri : r ≠ i.1 := fun h ↦ hij' (Subtype.ext (by simpa [j] using h.symm))
+        have hri : r ≠ i.val := fun h ↦ hij' (Subtype.ext (by simpa [j] using h.symm))
         simp [hij, hri]
     · rw [chartBasisVec_apply_of_notMem Y i hr]
   refine ⟨I, Y, by simp [I, d], Submodule.eq_of_le_of_finrank_eq ?_ ?_⟩
   · rw [chartRangeSubmodule_def, Submodule.span_le, Set.range_subset_iff]
     intro i; rw [← hu_eq i]
-    exact Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ (b k).2
+    exact Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ (b k).property
   · rw [finrank_chartRangeSubmodule]; simp [I, d]
 
 /-- **Grassmannian chart extraction**: every complementary pair `(M, K)` in
@@ -679,61 +623,14 @@ theorem exists_chart_of_isCompl {n : ℕ} {M K : Submodule ℝ (EuclideanSpace �
 
 /-- Monotone `m`-tuples of indices in `I : Finset (Fin n)`. -/
 abbrev MonotoneTuple {n : ℕ} (I : Finset (Fin n)) (m : ℕ) : Type :=
-  {f : Fin m → ↥I // Monotone (fun r ↦ (f r).1)}
-
-/-- Explicit equivalence between `MonotoneTuple I m` and `Sym ↥I m`. -/
-noncomputable def monotoneTupleEquivSym {n : ℕ} (I : Finset (Fin n)) (m : ℕ) :
-    MonotoneTuple I m ≃ Sym ↥I m := by
-  classical
-  let rle : ↥I → ↥I → Prop := fun a b ↦ a.1 ≤ b.1
-  have htrans : IsTrans ↥I rle := ⟨fun _ _ _ ↦ le_trans⟩
-  have hanti : Std.Antisymm rle := ⟨fun _ _ hab hba ↦ Subtype.ext (le_antisymm hab hba)⟩
-  have htot : Std.Total rle := ⟨fun a b ↦ le_total a.1 b.1⟩
-  refine
-    { toFun := fun f ↦ ⟨Multiset.ofList (List.ofFn f.1), by simp⟩
-      invFun := fun s ↦
-        let l := s.1.sort rle
-        have hl : l.length = m := by rw [Multiset.length_sort, s.2]
-        ⟨fun r ↦ l[r.1]'(hl.symm ▸ r.2), fun a b hab ↦ ?_⟩
-      left_inv := fun f ↦ ?_
-      right_inv := fun s ↦ ?_ }
-  · rcases eq_or_lt_of_le hab with rfl | hlt
-    · exact le_rfl
-    · exact (List.pairwise_iff_getElem.1 (Multiset.pairwise_sort s.1 rle))
-        a.1 b.1 (hl.symm ▸ a.2) (hl.symm ▸ b.2) hlt
-  · refine Subtype.ext (funext fun r ↦ ?_)
-    dsimp only
-    let l₁ := (Multiset.ofList (List.ofFn f.1)).sort rle
-    let l₂ := List.ofFn f.1
-    have hp₂ : l₂.Pairwise rle := List.pairwise_iff_getElem.2 fun i j hi hj hij ↦ by
-      simp only [l₂, List.length_ofFn] at hi hj
-      simpa [l₂, rle] using f.2 (Nat.le_of_lt hij)
-    have hlist : l₁ = l₂ :=
-      (Multiset.coe_eq_coe.1 (Multiset.sort_eq _ rle)).eq_of_pairwise'
-        (Multiset.pairwise_sort _ rle) hp₂
-    have hget : l₁[r.1]'(by rw [hlist, List.length_ofFn]; exact r.2) =
-        l₂[r.1]'(by rw [List.length_ofFn]; exact r.2) := by congr 1
-    simpa [l₁, l₂] using hget
-  · apply Sym.ext
-    change Multiset.ofList (List.ofFn fun r : Fin m ↦ (s.1.sort rle)[r.1]'(by
-      rw [Multiset.length_sort, s.2]; exact r.2)) = s.1
-    have hlist : (List.ofFn fun r : Fin m ↦ (s.1.sort rle)[r.1]'(by
-        rw [Multiset.length_sort, s.2]; exact r.2)) = s.1.sort rle :=
-      List.ext_getElem (by simp) fun i _ _ ↦ by simp
-    rw [hlist, Multiset.sort_eq]
-
-/-- Underlying multiset of `monotoneTupleEquivSym I m f`. -/
-@[simp]
-theorem coe_monotoneTupleEquivSym {n : ℕ} (I : Finset (Fin n)) (m : ℕ) (f : MonotoneTuple I m) :
-    ((monotoneTupleEquivSym I m f : Sym ↥I m) : Multiset ↥I) =
-      Multiset.ofList (List.ofFn f.1) :=
-  (rfl)
+  {f : Fin m → ↥I // Monotone (fun r ↦ (f r).val)}
 
 /-- Cardinality of `MonotoneTuple I m`: `(I.card + m - 1).choose m`. -/
 theorem card_monotoneTuple {n : ℕ} (I : Finset (Fin n)) (m : ℕ) :
     Fintype.card (MonotoneTuple I m) = (I.card + m - 1).choose m := by
   classical
-  rw [Fintype.card_congr (monotoneTupleEquivSym I m), Sym.card_sym_eq_choose, Fintype.card_coe]
+  exact (Fintype.card_congr (Sym.monotoneEquiv (↥I) m)).trans
+    (by rw [Sym.card_sym_eq_choose, Fintype.card_coe])
 
 /-- Cardinality of monotone `5`-tuples over `I`: `(I.card + 4).choose 5`. -/
 theorem card_monotoneTuple_five {n : ℕ} (I : Finset (Fin n)) :
@@ -778,15 +675,15 @@ theorem finrank_chartSpace_lt_card_monotoneTuple_prod {n : ℕ} {I J : Finset (F
 noncomputable def obstructionMatrix {n : ℕ} (I J : Finset (Fin n)) (yz : ChartSpace I J) :
     Matrix (MonotoneTuple I 5 × ↥J) (GridNonzero n) ℝ :=
   Matrix.of fun (α, j) q ↦
-    (∏ r : Fin 5, ⟪gridVec q.1, chartBasisVec I yz.1 (α.1 r)⟫_ℝ) *
-      ⟪gridVec q.1, chartBasisVec J yz.2 j⟫_ℝ
+    (∏ r : Fin 5, ⟪gridVec q.val, chartBasisVec I yz.1 (α.val r)⟫_ℝ) *
+      ⟪gridVec q.val, chartBasisVec J yz.2 j⟫_ℝ
 
 /-- Defining formula for `obstructionMatrix`. -/
 theorem obstructionMatrix_def {n : ℕ} (I J : Finset (Fin n)) (yz : ChartSpace I J) :
     obstructionMatrix I J yz =
       Matrix.of fun (α, j) q ↦
-        (∏ r : Fin 5, ⟪gridVec q.1, chartBasisVec I yz.1 (α.1 r)⟫_ℝ) *
-          ⟪gridVec q.1, chartBasisVec J yz.2 j⟫_ℝ :=
+        (∏ r : Fin 5, ⟪gridVec q.val, chartBasisVec I yz.1 (α.val r)⟫_ℝ) *
+          ⟪gridVec q.val, chartBasisVec J yz.2 j⟫_ℝ :=
   (rfl)
 
 /-- Entrywise evaluation of `obstructionMatrix`. -/
@@ -794,8 +691,8 @@ theorem obstructionMatrix_def {n : ℕ} (I J : Finset (Fin n)) (yz : ChartSpace 
 theorem obstructionMatrix_apply {n : ℕ} (I J : Finset (Fin n)) (yz : ChartSpace I J)
     (α : MonotoneTuple I 5) (j : ↥J) (q : GridNonzero n) :
     obstructionMatrix I J yz (α, j) q =
-      (∏ r : Fin 5, ⟪gridVec q.1, chartBasisVec I yz.1 (α.1 r)⟫_ℝ) *
-        ⟪gridVec q.1, chartBasisVec J yz.2 j⟫_ℝ :=
+      (∏ r : Fin 5, ⟪gridVec q.val, chartBasisVec I yz.1 (α.val r)⟫_ℝ) *
+        ⟪gridVec q.val, chartBasisVec J yz.2 j⟫_ℝ :=
   (rfl)
 
 /-- Every entry of `obstructionMatrix I J` varies continuously with `yz : ChartSpace I J`. -/
@@ -805,7 +702,7 @@ theorem continuous_obstructionMatrix_entry {n : ℕ} (I J : Finset (Fin n))
   rcases p with ⟨α, j⟩
   simp only [obstructionMatrix_apply]
   refine Continuous.mul (continuous_finsetProd _ fun r _ ↦ ?_) ?_
-  · exact continuous_const.inner ((continuous_chartBasisVec I (α.1 r)).comp continuous_fst)
+  · exact continuous_const.inner ((continuous_chartBasisVec I (α.val r)).comp continuous_fst)
   · exact continuous_const.inner ((continuous_chartBasisVec J j).comp continuous_snd)
 
 /-- `obstructionMatrix I J` varies continuously on `ChartSpace I J`. -/
@@ -837,42 +734,33 @@ private theorem eval_linFormPoly_gridVec {n : ℕ} (v : EuclideanSpace ℝ (Fin 
   simp only [linFormPoly, map_sum, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X,
     inner_gridVec, mul_comm]
 
-private theorem multiset_ofFn_eq_of_monotone {n : ℕ} {I : Finset (Fin n)} {m : ℕ}
-    {α₁ α₂ : MonotoneTuple I m}
-    (h : Multiset.ofList (List.ofFn α₁.1) = Multiset.ofList (List.ofFn α₂.1)) :
-    α₁ = α₂ := by
-  have heq : (monotoneTupleEquivSym I m α₁) = (monotoneTupleEquivSym I m α₂) := by
-    apply Sym.ext
-    simpa only [coe_monotoneTupleEquivSym] using h
-  exact (monotoneTupleEquivSym I m).injective heq
-
 private theorem expMonomial_injective {n : ℕ} (I J : Finset (Fin n)) :
     Function.Injective fun p : MonotoneTuple I 5 × ↥J ↦
-      (∑ r : Fin 5, Finsupp.single (Sum.inl (p.1.1 r)) 1) + Finsupp.single (Sum.inr p.2) 1 := by
+      (∑ r : Fin 5, Finsupp.single (Sum.inl (p.1.val r)) 1) + Finsupp.single (Sum.inr p.2) 1 := by
   rintro ⟨α₁, j₁⟩ ⟨α₂, j₂⟩ h
   have hj_eq : j₁ = j₂ := by
     have hr := congrArg (fun f : ↥I ⊕ ↥J →₀ ℕ ↦ f (Sum.inr j₁)) h
-    simp only [Finsupp.add_apply, Finset.sum_apply', Finsupp.single_apply, ↓reduceIte,
-      Sum.inr.injEq] at hr
-    have hz (α : MonotoneTuple I 5) :
-        (∑ r : Fin 5, if Sum.inl (α.1 r) = (Sum.inr j₁ : ↥I ⊕ ↥J) then 1 else 0) = 0 :=
-      Finset.sum_eq_zero fun r _ ↦ by simp
-    rw [hz α₁, hz α₂, zero_add, zero_add] at hr
+    simp only [add_apply, sum_apply, Finsupp.single_apply, reduceCtorEq, ↓reduceIte,
+      Finset.sum_const_zero, zero_add, Sum.inr.injEq] at hr
     by_contra hne
-    rw [ite_eq_right (Ne.symm hne)] at hr
+    rw [ite_eq_right hne] at hr
     exact one_ne_zero hr
   subst hj_eq
-  have hmulti : Multiset.ofList (List.ofFn α₁.1) = Multiset.ofList (List.ofFn α₂.1) := by
-    ext i
-    have hi := congrArg (fun f : ↥I ⊕ ↥J →₀ ℕ ↦ f (Sum.inl i)) h
-    simp only [Finsupp.add_apply, Finset.sum_apply', Finsupp.single_apply, reduceCtorEq,
-      ↓reduceIte, add_zero] at hi
-    have hc (α : MonotoneTuple I 5) : (Multiset.ofList (List.ofFn α.1)).count i =
-        ∑ r : Fin 5, if Sum.inl (α.1 r) = (Sum.inl i : ↥I ⊕ ↥J) then 1 else 0 := by
-      rw [Multiset.coe_count, List.count_ofFn]; simp [eq_comm]
-    rw [hc α₁, hc α₂]
-    exact hi
-  exact Prod.ext (multiset_ofFn_eq_of_monotone hmulti) rfl
+  have hsum :
+      (∑ r : Fin 5, Finsupp.single (Sum.inl (α₁.val r) : ↥I ⊕ ↥J) 1) =
+        ∑ r : Fin 5, Finsupp.single (Sum.inl (α₂.val r) : ↥I ⊕ ↥J) 1 :=
+    add_right_cancel h
+  have hsym_inl :
+      Sym.map (Sum.inl : ↥I → ↥I ⊕ ↥J) (Sym.ofFn α₁.val) =
+        Sym.map (Sum.inl : ↥I → ↥I ⊕ ↥J) (Sym.ofFn α₂.val) := by
+    rw [Sym.map_ofFn, Sym.map_ofFn]
+    exact Sym.sum_single_eq_sum_single_iff.1 hsum
+  have hsym : Sym.ofFn α₁.val = Sym.ofFn α₂.val := by
+    apply Sym.ext
+    have hmap := congrArg (fun s : Sym (↥I ⊕ ↥J) 5 ↦ (s : Multiset (↥I ⊕ ↥J))) hsym_inl
+    exact Multiset.map_injective Sum.inl_injective (by simpa only [Sym.coe_map] using hmap)
+  exact Prod.ext
+    (Subtype.ext (Sym.ofFn_injOn_monotone (α := ↥I) α₁.property α₂.property hsym)) rfl
 
 /-- Rows of `obstructionMatrix I J yz` are linearly independent whenever `yz ∈ chartOpenDomain I J`
 and `I.card + J.card = n`. -/
@@ -884,13 +772,13 @@ theorem linearIndependent_obstructionMatrix_row {n : ℕ} {I J : Finset (Fin n)}
   intro ξ hξ
   let Pξ : MvPolynomial (Fin n) ℝ :=
     ∑ p : MonotoneTuple I 5 × ↥J, MvPolynomial.C (ξ p) *
-      ((∏ r : Fin 5, linFormPoly (chartBasisVec I yz.1 (p.1.1 r))) *
+      ((∏ r : Fin 5, linFormPoly (chartBasisVec I yz.1 (p.1.val r))) *
         linFormPoly (chartBasisVec J yz.2 p.2))
   have hP_hom : Pξ.IsHomogeneous 6 := by
     refine MvPolynomial.IsHomogeneous.sum _ _ _ fun p _ ↦
       (MvPolynomial.IsHomogeneous.mul ?_ (isHomogeneous_linFormPoly _)).C_mul _
     simpa using MvPolynomial.IsHomogeneous.prod Finset.univ
-      (fun r ↦ linFormPoly (chartBasisVec I yz.1 (p.1.1 r))) (fun _ ↦ 1)
+      (fun r ↦ linFormPoly (chartBasisVec I yz.1 (p.1.val r))) (fun _ ↦ 1)
       fun r _ ↦ isHomogeneous_linFormPoly _
   have hP_zero : Pξ = 0 := by
     refine MvPolynomial.IsHomogeneous.eq_zero_of_eval_grid_ne_zero_eq_zero hP_hom fun q ↦ ?_
@@ -929,7 +817,7 @@ theorem linearIndependent_obstructionMatrix_row {n : ℕ} {I J : Finset (Fin n)}
   have hb_inl (i : ↥I) : b (Sum.inl i) = chartBasisVec I yz.1 i := by simp [b, u]
   have hb_inr (j : ↥J) : b (Sum.inr j) = chartBasisVec J yz.2 j := by simp [b, u]
   let exp : MonotoneTuple I 5 × ↥J → (↥I ⊕ ↥J →₀ ℕ) := fun (α, j) ↦
-    (∑ r : Fin 5, Finsupp.single (Sum.inl (α.1 r)) 1) + Finsupp.single (Sum.inr j) 1
+    (∑ r : Fin 5, Finsupp.single (Sum.inl (α.val r)) 1) + Finsupp.single (Sum.inr j) 1
   have hR_zero : (∑ p : MonotoneTuple I 5 × ↥J, MvPolynomial.monomial (exp p) (ξ p)) = 0 := by
     have hφP : φ Pξ = 0 := by rw [hP_zero, map_zero]
     have hφC (c : ℝ) : φ (MvPolynomial.C c) = MvPolynomial.C c := by simp [φ]
@@ -937,15 +825,15 @@ theorem linearIndependent_obstructionMatrix_row {n : ℕ} {I J : Finset (Fin n)}
     simp only [Pξ, map_sum, map_mul, map_prod, hφC, ← hb_inl, ← hb_inr, hφ_lin]
     refine Finset.sum_congr rfl fun ⟨α, j⟩ _ ↦ ?_
     have hprod_inl :
-        (∏ r : Fin 5, (MvPolynomial.X (Sum.inl (α.1 r)) : MvPolynomial (↥I ⊕ ↥J) ℝ)) =
-        MvPolynomial.monomial (∑ r : Fin 5, Finsupp.single (Sum.inl (α.1 r)) 1) 1 := by
+        (∏ r : Fin 5, (MvPolynomial.X (Sum.inl (α.val r)) : MvPolynomial (↥I ⊕ ↥J) ℝ)) =
+        MvPolynomial.monomial (∑ r : Fin 5, Finsupp.single (Sum.inl (α.val r)) 1) 1 := by
       induction (Finset.univ : Finset (Fin 5)) using Finset.induction with
       | empty => simp
       | insert a s ha ih =>
         rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, MvPolynomial.X,
           MvPolynomial.monomial_mul_monomial, one_mul]
     have hprod :
-        (∏ r : Fin 5, (MvPolynomial.X (Sum.inl (α.1 r)) : MvPolynomial (↥I ⊕ ↥J) ℝ)) *
+        (∏ r : Fin 5, (MvPolynomial.X (Sum.inl (α.val r)) : MvPolynomial (↥I ⊕ ↥J) ℝ)) *
           MvPolynomial.X (Sum.inr j) = MvPolynomial.monomial (exp (α, j)) 1 := by
       rw [hprod_inl, MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
     rw [hprod, MvPolynomial.C_mul_monomial, mul_one]
@@ -953,7 +841,8 @@ theorem linearIndependent_obstructionMatrix_row {n : ℕ} {I J : Finset (Fin n)}
   have hcoeff := congrArg (fun f : MvPolynomial (↥I ⊕ ↥J) ℝ ↦ f.coeff (exp p₀)) hR_zero
   rw [AddMonoidAlgebra.coeff_zero, MvPolynomial.coeff_sum, Finset.sum_eq_single p₀] at hcoeff
   · simpa using hcoeff
-  · intro p _ hp; rw [MvPolynomial.coeff_monomial, ite_eq_right ((expMonomial_injective I J).ne hp)]
+  · intro p _ hp
+    rw [MvPolynomial.coeff_monomial, ite_eq_right ((expMonomial_injective I J).ne hp.symm)]
   · intro hp; exact absurd (Finset.mem_univ p₀) hp
 
 /-- For every `yz ∈ chartOpenDomain I J` with `I.card + J.card = n`, the linearized obstruction
@@ -968,7 +857,7 @@ theorem obstructionMatrix_surjective {n : ℕ} {I J : Finset (Fin n)} (hcard : I
     hli.rank_matrix
   have hrange : LinearMap.range (obstructionMatrix I J yz).mulVecLin = ⊤ := by
     refine Submodule.eq_top_of_finrank_eq ?_
-    rw [← Matrix.rank, hrank, Module.finrank_fintype_fun_eq_card]
+    rw [Matrix.finrank_range_mulVecLin, hrank, Module.finrank_fintype_fun_eq_card]
   intro y
   have hy : y ∈ LinearMap.range (obstructionMatrix I J yz).mulVecLin := hrange ▸ Submodule.mem_top
   exact hy
@@ -998,7 +887,7 @@ theorem exists_grid_unisolvence_witness_and_sharpness :
     let p₇ : MvPolynomial (Fin 3) ℝ :=
       ∏ k : Fin 7, (MvPolynomial.X 0 - MvPolynomial.C ((k : ℕ) : ℝ))
     p₆.IsHomogeneous 6 ∧
-      (∃ q : GridNonzero 3, MvPolynomial.eval (fun i ↦ ((q.1 i : ℕ) : ℝ)) p₆ ≠ 0) ∧
+      (∃ q : GridNonzero 3, MvPolynomial.eval (fun i ↦ ((q.val i : ℕ) : ℝ)) p₆ ≠ 0) ∧
       p₇ ≠ 0 ∧ ∀ q : Fin 3 → Fin 7, MvPolynomial.eval (fun i ↦ ((q i : ℕ) : ℝ)) p₇ = 0 := by
   intro p₆ p₇
   refine ⟨?_, ?_, ?_, ?_⟩

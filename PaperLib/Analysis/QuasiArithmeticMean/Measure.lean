@@ -71,6 +71,11 @@ with generators on `(0, ∞)`, and integrable-domain extensions for `MeasureTheo
   `MeasureTheory.powerMean_mul_eq_iff_zero`.
 * Witnesses: `MeasureTheory.powerMean_bool_harmonic_lt_geom_lt_arith_witness`,
   `MeasureTheory.powerMean_mul_ne_of_ne_zero_witness`.
+
+## References
+
+* Daniel Lazarev, *A Structural Characterization of Entropy Functionals*, arXiv:2608.13917
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -269,12 +274,12 @@ private lemma continuousOn_invOnSet_of_strictMonoOn {g : ℝ → ℝ} {I : Set �
   have hImg_ord : OrdConnected (g '' I) := (hI.isPreconnected.image g hg_cont).ordConnected
   let e : I ≃o g '' I := hg_mono.orderIso g I
   have hcont : Continuous (fun y : g '' I ↦ (e.symm y : ℝ)) :=
-    continuous_subtype_val.comp e.symm.continuous
+    continuous_subtypeVal.comp e.symm.continuous
   rw [continuousOn_iff_continuous_domRestrict]
   have h_eq : (g '' I).domRestrict (invOnSet g I) = fun y : g '' I ↦ (e.symm y : ℝ) := by
     ext y
     set x := e.symm y
-    have hx_mem : (x : ℝ) ∈ I := x.2
+    have hx_mem : (x : ℝ) ∈ I := x.property
     have hgx : g (x : ℝ) = (y : ℝ) := by
       have he : e x = y := e.apply_symm_apply y
       exact congrArg Subtype.val he

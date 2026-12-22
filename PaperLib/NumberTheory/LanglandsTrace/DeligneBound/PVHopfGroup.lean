@@ -86,11 +86,11 @@ noncomputable def pvHopfZInv {n : ℕ} (D : Derivation K L L) (A : Matrix (Fin n
 
 @[simp]
 lemma pvHopfZ_coe {n : ℕ} (D : Derivation K L L) (A : Matrix (Fin n) (Fin n) L) (i j : Fin n) :
-    (pvHopfZ D A i j).1 = ∑ k : Fin n, pvFundMatInv D A i k ⊗ₜ[L] pvFundMat D A k j := by rfl
+    (pvHopfZ D A i j).val = ∑ k : Fin n, pvFundMatInv D A i k ⊗ₜ[L] pvFundMat D A k j := by rfl
 
 @[simp]
 lemma pvHopfZInv_coe {n : ℕ} (D : Derivation K L L) (A : Matrix (Fin n) (Fin n) L) (i j : Fin n) :
-    (pvHopfZInv D A i j).1 = ∑ k : Fin n, pvFundMat D A k j ⊗ₜ[L] pvFundMatInv D A i k := by rfl
+    (pvHopfZInv D A i j).val = ∑ k : Fin n, pvFundMat D A k j ⊗ₜ[L] pvFundMatInv D A i k := by rfl
 
 lemma pvHopfZ_mul_inv_and_inv_mul {n : ℕ} (D : Derivation K L L) (A : Matrix (Fin n) (Fin n) L)
     (i j : Fin n) :
@@ -111,9 +111,9 @@ lemma pvHopfZ_mul_inv_and_inv_mul {n : ℕ} (D : Derivation K L L) (A : Matrix (
   let Φ₂i : Matrix (Fin n) (Fin n) (R ⊗[L] R) :=
     (pvFundMatInv D A).map
       (Algebra.TensorProduct.includeRight (R := L) (A := R) (B := R)).toRingHom
-  have hZ : Matrix.of (fun a b => (pvHopfZ D A a b).1) = Φ₁i * Φ₂ := by
+  have hZ : Matrix.of (fun a b => (pvHopfZ D A a b).val) = Φ₁i * Φ₂ := by
     ext a b; simp [Φ₁i, Φ₂, Matrix.mul_apply, Algebra.TensorProduct.tmul_mul_tmul]
-  have hZi : Matrix.of (fun a b => (pvHopfZInv D A a b).1) = Φ₂i * Φ₁ := by
+  have hZi : Matrix.of (fun a b => (pvHopfZInv D A a b).val) = Φ₂i * Φ₁ := by
     ext a b; simp [Φ₂i, Φ₁, Matrix.mul_apply, Algebra.TensorProduct.tmul_mul_tmul]
   have h1a : Φ₁ * Φ₁i = 1 := by
     rw [← Matrix.map_mul, pvFundMat_mul_inv, Matrix.map_one _ (map_zero _) (map_one _)]
@@ -123,11 +123,11 @@ lemma pvHopfZ_mul_inv_and_inv_mul {n : ℕ} (D : Derivation K L L) (A : Matrix (
     rw [← Matrix.map_mul, pvFundMat_mul_inv, Matrix.map_one _ (map_zero _) (map_one _)]
   have h2b : Φ₂i * Φ₂ = 1 := by
     rw [← Matrix.map_mul, pvFundMatInv_mul, Matrix.map_one _ (map_zero _) (map_one _)]
-  have hp1 : Matrix.of (fun a b => (pvHopfZ D A a b).1) *
-      Matrix.of (fun a b => (pvHopfZInv D A a b).1) = 1 := by
+  have hp1 : Matrix.of (fun a b => (pvHopfZ D A a b).val) *
+      Matrix.of (fun a b => (pvHopfZInv D A a b).val) = 1 := by
     rw [hZ, hZi, Matrix.mul_assoc, ← Matrix.mul_assoc Φ₂, h2a, Matrix.one_mul, h1b]
-  have hp2 : Matrix.of (fun a b => (pvHopfZInv D A a b).1) *
-      Matrix.of (fun a b => (pvHopfZ D A a b).1) = 1 := by
+  have hp2 : Matrix.of (fun a b => (pvHopfZInv D A a b).val) *
+      Matrix.of (fun a b => (pvHopfZ D A a b).val) = 1 := by
     rw [hZi, hZ, Matrix.mul_assoc, ← Matrix.mul_assoc Φ₁, h1a, Matrix.one_mul, h2b]
   constructor
   · apply Subtype.ext
@@ -246,7 +246,7 @@ private lemma tensor_adjoin_ev_mem {A B : Type*} [CommRing A] [CommRing B]
     {u : A ⊗[K] B}
     (hu : u ∈ Algebra.adjoin K
       (Set.range (fun a : A => a ⊗ₜ[K] (1 : B)) ∪
-        Set.range (fun b : B₀ => (1 : A) ⊗ₜ[K] b.1))) :
+        Set.range (fun b : B₀ => (1 : A) ⊗ₜ[K] b.val))) :
     ev u ∈ B₀ := by
   let P : Submodule K (A ⊗[K] B) :=
     Submodule.span K {t | ∃ (a : A) (b : B), b ∈ B₀ ∧ t = a ⊗ₜ[K] b}
@@ -284,7 +284,7 @@ private lemma pvHopfAlg_adjoin_U_top [CharZero K] [IsAlgClosed K] {n : ℕ}
           Set.range (fun p : Fin n × Fin n => pvHopfZInv D A p.1 p.2))
     Algebra.adjoin K
       (Set.range (fun r : PVRing D A => r ⊗ₜ[K] (1 : pvHopfAlg D A)) ∪
-        Set.range (fun h : H₀ => (1 : PVRing D A) ⊗ₜ[K] h.1)) = ⊤ := by
+        Set.range (fun h : H₀ => (1 : PVRing D A) ⊗ₜ[K] h.val)) = ⊤ := by
   intro H₀
   let R := PVRing D A
   let H := pvHopfAlg D A
@@ -292,7 +292,7 @@ private lemma pvHopfAlg_adjoin_U_top [CharZero K] [IsAlgClosed K] {n : ℕ}
   let U : Subalgebra K (R ⊗[K] H) :=
     Algebra.adjoin K
       (Set.range (fun r : R => r ⊗ₜ[K] (1 : H)) ∪
-        Set.range (fun h : H₀ => (1 : R) ⊗ₜ[K] h.1))
+        Set.range (fun h : H₀ => (1 : R) ⊗ₜ[K] h.val))
   have htmulU : ∀ (r : R) (h : H), h ∈ H₀ → r ⊗ₜ[K] h ∈ U := fun r h hh => by
     have h1 : r ⊗ₜ[K] (1 : H) ∈ U := Algebra.subset_adjoin (Or.inl ⟨r, rfl⟩)
     have h2 : (1 : R) ⊗ₜ[K] h ∈ U := Algebra.subset_adjoin (Or.inr ⟨⟨h, hh⟩, rfl⟩)
@@ -364,7 +364,7 @@ theorem pvHopfAlg_adjoin_Z [CharZero K] [IsAlgClosed K] {n : ℕ}
   rw [eq_top_iff]; intro h _
   have h1 : (1 : PVRing D A) ⊗ₜ[K] h ∈ Algebra.adjoin K
       (Set.range (fun r : PVRing D A => r ⊗ₜ[K] (1 : pvHopfAlg D A)) ∪
-        Set.range (fun x : H₀ => (1 : PVRing D A) ⊗ₜ[K] x.1)) := hU_top.symm ▸ trivial
+        Set.range (fun x : H₀ => (1 : PVRing D A) ⊗ₜ[K] x.val)) := hU_top.symm ▸ trivial
   have hmem : ev ((1 : PVRing D A) ⊗ₜ[K] h) ∈ H₀ := tensor_adjoin_ev_mem H₀ φ ev hev h1
   rw [hev 1 h, hφ1, one_smul] at hmem
   exact hmem
@@ -372,7 +372,7 @@ theorem pvHopfAlg_adjoin_Z [CharZero K] [IsAlgClosed K] {n : ℕ}
 private lemma pvHopfAlg_lmul_const [CharZero K] [IsAlgClosed K] {n : ℕ}
     (D : Derivation K L L) (hconst : IsConstField K L D) (A : Matrix (Fin n) (Fin n) L)
     (h : pvHopfAlg D A) :
-    Algebra.TensorProduct.lmul' L (S := PVRing D A) h.1 ∈
+    Algebra.TensorProduct.lmul' L (S := PVRing D A) h.val ∈
       Set.range (algebraMap K (PVRing D A)) := by
   apply const_eq_K_pvRing D hconst A
   have hcomm : ∀ z : PVRing D A ⊗[L] PVRing D A,
@@ -383,7 +383,7 @@ private lemma pvHopfAlg_lmul_const [CharZero K] [IsAlgClosed K] {n : ℕ}
       simp only [Algebra.TensorProduct.lmul'_apply_tmul, pvTensorDeriv_tmul, map_add,
         (pvDeriv D A).leibniz, smul_eq_mul, add_comm, mul_comm]
     | add x y hx hy => simp only [map_add, hx, hy]
-  rw [hcomm, (mem_pvHopfAlg D A).mp h.2, map_zero]
+  rw [hcomm, (mem_pvHopfAlg D A).mp h.property, map_zero]
 
 /-- Counit `pvHopfAlg D A →ₐ[K] K` given by multiplication `R ⊗_L R → R` into `K ⊂ R`. -/
 noncomputable def pvHopfCounit [CharZero K] [IsAlgClosed K] {n : ℕ}
@@ -396,14 +396,14 @@ noncomputable def pvHopfCounit [CharZero K] [IsAlgClosed K] {n : ℕ}
     rw [(pvHopfAlg_lmul_const D hconst A (x * y)).choose_spec, map_mul,
       (pvHopfAlg_lmul_const D hconst A x).choose_spec,
       (pvHopfAlg_lmul_const D hconst A y).choose_spec]
-    exact map_mul (Algebra.TensorProduct.lmul' L (S := PVRing D A)) x.1 y.1)
+    exact map_mul (Algebra.TensorProduct.lmul' L (S := PVRing D A)) x.val y.val)
   map_zero' := RingHom.injective (algebraMap K (PVRing D A)) (by
     rw [(pvHopfAlg_lmul_const D hconst A 0).choose_spec, map_zero]; exact map_zero _)
   map_add' x y := RingHom.injective (algebraMap K (PVRing D A)) (by
     rw [(pvHopfAlg_lmul_const D hconst A (x + y)).choose_spec, map_add,
       (pvHopfAlg_lmul_const D hconst A x).choose_spec,
       (pvHopfAlg_lmul_const D hconst A y).choose_spec]
-    exact map_add (Algebra.TensorProduct.lmul' L (S := PVRing D A)) x.1 y.1)
+    exact map_add (Algebra.TensorProduct.lmul' L (S := PVRing D A)) x.val y.val)
   commutes' c := RingHom.injective (algebraMap K (PVRing D A)) (by
     rw [(pvHopfAlg_lmul_const D hconst A (algebraMap K _ c)).choose_spec]
     change Algebra.TensorProduct.lmul' L (S := PVRing D A)
@@ -414,7 +414,7 @@ lemma pvHopfCounit_spec [CharZero K] [IsAlgClosed K] {n : ℕ}
     (D : Derivation K L L) (hconst : IsConstField K L D) (A : Matrix (Fin n) (Fin n) L)
     (h : pvHopfAlg D A) :
     algebraMap K (PVRing D A) (pvHopfCounit D hconst A h) =
-      Algebra.TensorProduct.lmul' L (S := PVRing D A) h.1 :=
+      Algebra.TensorProduct.lmul' L (S := PVRing D A) h.val :=
   (pvHopfAlg_lmul_const D hconst A h).choose_spec
 
 @[simp]
@@ -456,7 +456,7 @@ lemma pvHopfCounit_ZInv [CharZero K] [IsAlgClosed K] {n : ℕ}
 /-- Antipode `pvHopfAlg D A →ₐ[K] pvHopfAlg D A` given by swapping the two factors of `R ⊗_L R`. -/
 noncomputable def pvHopfAntipode {n : ℕ} (D : Derivation K L L) (A : Matrix (Fin n) (Fin n) L) :
     pvHopfAlg D A →ₐ[K] pvHopfAlg D A where
-  toFun h := ⟨Algebra.TensorProduct.comm L (PVRing D A) (PVRing D A) h.1, by
+  toFun h := ⟨Algebra.TensorProduct.comm L (PVRing D A) (PVRing D A) h.val, by
     rw [mem_pvHopfAlg]
     have hcomm : ∀ z : PVRing D A ⊗[L] PVRing D A,
         pvTensorDeriv D A (Algebra.TensorProduct.comm L (PVRing D A) (PVRing D A) z) =
@@ -466,11 +466,11 @@ noncomputable def pvHopfAntipode {n : ℕ} (D : Derivation K L L) (A : Matrix (F
         | tmul a b =>
           simp only [Algebra.TensorProduct.comm_tmul, pvTensorDeriv_tmul, map_add, add_comm]
         | add x y hx hy => simp only [map_add, hx, hy]
-    rw [hcomm, (mem_pvHopfAlg D A).mp h.2, map_zero]⟩
+    rw [hcomm, (mem_pvHopfAlg D A).mp h.property, map_zero]⟩
   map_one' := Subtype.ext (map_one _)
-  map_mul' x y := Subtype.ext (map_mul _ x.1 y.1)
+  map_mul' x y := Subtype.ext (map_mul _ x.val y.val)
   map_zero' := Subtype.ext (map_zero _)
-  map_add' x y := Subtype.ext (map_add _ x.1 y.1)
+  map_add' x y := Subtype.ext (map_add _ x.val y.val)
   commutes' c := Subtype.ext (by
     change Algebra.TensorProduct.comm L (PVRing D A) (PVRing D A)
       (algebraMap K (PVRing D A ⊗[L] PVRing D A) c) = algebraMap K _ c
@@ -567,7 +567,7 @@ private lemma tripleEmbed_step12_tmul {R H : Type*} [CommRing R] [AddCommGroup H
     (eTL : R ⊗[K] H ≃ₗ[L] R ⊗[L] R) (a b : R) (h : H) :
     tripleEmbedStep2 eTL (LinearMap.lTensor R eTL.symm.toLinearMap (a ⊗ₜ[L] eTL (b ⊗ₜ[K] h))) =
       eTL.symm (a ⊗ₜ[L] b) ⊗ₜ[K] h := by
-  rw [LinearMap.lTensor_tmul, LinearEquiv.coe_coe, eTL.symm_apply_apply]
+  rw [LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap, eTL.symm_apply_apply]
   exact tripleEmbedStep2_tmul eTL a b h
 
 private lemma tripleEmbed_injective_of_torsor {R H : Type*} [CommRing R] [Nontrivial R]
@@ -644,14 +644,14 @@ private lemma pvTripleEmbed_injective [CharZero K] [IsAlgClosed K] {n : ℕ}
 private lemma pvTripleEmbed_Z {n : ℕ}
     (D : Derivation K L L) (A : Matrix (Fin n) (Fin n) L) (i j : Fin n) :
     pvTripleEmbed D A (∑ k : Fin n, pvHopfZ D A i k ⊗ₜ[K] pvHopfZ D A k j) =
-      pvEmbed13 D A (pvHopfZ D A i j).1 := by
+      pvEmbed13 D A (pvHopfZ D A i j).val := by
   rw [map_sum]
   have hterm : ∀ k : Fin n,
       pvTripleEmbed D A (pvHopfZ D A i k ⊗ₜ[K] pvHopfZ D A k j) =
       ∑ r : Fin n, ∑ s : Fin n,
         pvFundMatInv D A i r ⊗ₜ[L]
           ((pvFundMat D A r k * pvFundMatInv D A k s) ⊗ₜ[L] pvFundMat D A s j) := fun k => by
-    change pvEmbed12 D A (pvHopfZ D A i k).1 * pvEmbed23 D A (pvHopfZ D A k j).1 = _
+    change pvEmbed12 D A (pvHopfZ D A i k).val * pvEmbed23 D A (pvHopfZ D A k j).val = _
     simp only [pvHopfZ_coe, map_sum, Finset.sum_mul, Finset.mul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun s _ => ?_
@@ -685,14 +685,14 @@ private lemma pvTripleEmbed_Z {n : ℕ}
 private lemma pvTripleEmbed_ZInv {n : ℕ}
     (D : Derivation K L L) (A : Matrix (Fin n) (Fin n) L) (i j : Fin n) :
     pvTripleEmbed D A (∑ k : Fin n, pvHopfZInv D A k j ⊗ₜ[K] pvHopfZInv D A i k) =
-      pvEmbed13 D A (pvHopfZInv D A i j).1 := by
+      pvEmbed13 D A (pvHopfZInv D A i j).val := by
   rw [map_sum]
   have hterm : ∀ k : Fin n,
       pvTripleEmbed D A (pvHopfZInv D A k j ⊗ₜ[K] pvHopfZInv D A i k) =
       ∑ r : Fin n, ∑ s : Fin n,
         pvFundMat D A r j ⊗ₜ[L]
           ((pvFundMatInv D A k r * pvFundMat D A s k) ⊗ₜ[L] pvFundMatInv D A i s) := fun k => by
-    change pvEmbed12 D A (pvHopfZInv D A k j).1 * pvEmbed23 D A (pvHopfZInv D A i k).1 = _
+    change pvEmbed12 D A (pvHopfZInv D A k j).val * pvEmbed23 D A (pvHopfZInv D A i k).val = _
     simp only [pvHopfZInv_coe, map_sum, Finset.sum_mul, Finset.mul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun s _ => ?_
@@ -728,9 +728,9 @@ private lemma pvTripleEmbed_ZInv {n : ℕ}
 private lemma pvHopfComul_exists [CharZero K] [IsAlgClosed K] {n : ℕ}
     (D : Derivation K L L) (hconst : IsConstField K L D) (A : Matrix (Fin n) (Fin n) L)
     (h : pvHopfAlg D A) :
-    ∃ t : pvHopfAlg D A ⊗[K] pvHopfAlg D A, pvTripleEmbed D A t = pvEmbed13 D A h.1 := by
+    ∃ t : pvHopfAlg D A ⊗[K] pvHopfAlg D A, pvTripleEmbed D A t = pvEmbed13 D A h.val := by
   let S₀ : Subalgebra K (pvHopfAlg D A) :=
-    { carrier := {x | ∃ t, pvTripleEmbed D A t = pvEmbed13 D A x.1}
+    { carrier := {x | ∃ t, pvTripleEmbed D A t = pvEmbed13 D A x.val}
       mul_mem' := by
         rintro _ _ ⟨t₁, ht₁⟩ ⟨t₂, ht₂⟩
         exact ⟨t₁ * t₂, by rw [map_mul, ht₁, ht₂, ← map_mul]; rfl⟩
@@ -763,14 +763,14 @@ noncomputable def pvHopfComul [CharZero K] [IsAlgClosed K] {n : ℕ}
     rw [(pvHopfComul_exists D hconst A (x * y)).choose_spec, map_mul,
       (pvHopfComul_exists D hconst A x).choose_spec,
       (pvHopfComul_exists D hconst A y).choose_spec]
-    exact map_mul (pvEmbed13 D A) x.1 y.1)
+    exact map_mul (pvEmbed13 D A) x.val y.val)
   map_zero' := pvTripleEmbed_injective D hconst A (by
     rw [(pvHopfComul_exists D hconst A 0).choose_spec, map_zero]; exact map_zero _)
   map_add' x y := pvTripleEmbed_injective D hconst A (by
     rw [(pvHopfComul_exists D hconst A (x + y)).choose_spec, map_add,
       (pvHopfComul_exists D hconst A x).choose_spec,
       (pvHopfComul_exists D hconst A y).choose_spec]
-    exact map_add (pvEmbed13 D A) x.1 y.1)
+    exact map_add (pvEmbed13 D A) x.val y.val)
   commutes' c := pvTripleEmbed_injective D hconst A (by
     rw [(pvHopfComul_exists D hconst A (algebraMap K _ c)).choose_spec, AlgHom.commutes]
     change pvEmbed13 D A (algebraMap K (PVRing D A ⊗[L] PVRing D A) c) =
@@ -988,7 +988,7 @@ private lemma pvGal_mul_const [CharZero K] [IsAlgClosed K] {n : ℕ}
     (D : Derivation K L L) (hconst : IsConstField K L D) (A : Matrix (Fin n) (Fin n) L)
     (σ : PVGal D A) (h : pvHopfAlg D A) :
     Algebra.TensorProduct.lift (AlgHom.id L (PVRing D A)) σ.toAlgEquiv.toAlgHom
-      (fun _ _ => Commute.all _ _) h.1 ∈ Set.range (algebraMap K (PVRing D A)) := by
+      (fun _ _ => Commute.all _ _) h.val ∈ Set.range (algebraMap K (PVRing D A)) := by
   apply const_eq_K_pvRing D hconst A
   let f := Algebra.TensorProduct.lift (AlgHom.id L (PVRing D A)) σ.toAlgEquiv.toAlgHom
     (fun _ _ => Commute.all _ _)
@@ -1000,7 +1000,7 @@ private lemma pvGal_mul_const [CharZero K] [IsAlgClosed K] {n : ℕ}
         pvTensorDeriv_tmul, map_add, (pvDeriv D A).leibniz, σ.comm_deriv, smul_eq_mul,
         mul_comm, add_comm]
     | add x y hx hy => simp only [map_add, hx, hy]
-  rw [hcomm, (mem_pvHopfAlg D A).mp h.2, map_zero]
+  rw [hcomm, (mem_pvHopfAlg D A).mp h.property, map_zero]
 
 private noncomputable def pvGalToAlgHom [CharZero K] [IsAlgClosed K] {n : ℕ}
     (D : Derivation K L L) (hconst : IsConstField K L D) (A : Matrix (Fin n) (Fin n) L)
@@ -1012,14 +1012,14 @@ private noncomputable def pvGalToAlgHom [CharZero K] [IsAlgClosed K] {n : ℕ}
     rw [(pvGal_mul_const D hconst A σ (x * y)).choose_spec, map_mul,
       (pvGal_mul_const D hconst A σ x).choose_spec,
       (pvGal_mul_const D hconst A σ y).choose_spec]
-    exact map_mul _ x.1 y.1)
+    exact map_mul _ x.val y.val)
   map_zero' := RingHom.injective (algebraMap K (PVRing D A)) (by
     rw [(pvGal_mul_const D hconst A σ 0).choose_spec, map_zero]; exact map_zero _)
   map_add' x y := RingHom.injective (algebraMap K (PVRing D A)) (by
     rw [(pvGal_mul_const D hconst A σ (x + y)).choose_spec, map_add,
       (pvGal_mul_const D hconst A σ x).choose_spec,
       (pvGal_mul_const D hconst A σ y).choose_spec]
-    exact map_add _ x.1 y.1)
+    exact map_add _ x.val y.val)
   commutes' c := RingHom.injective (algebraMap K (PVRing D A)) (by
     rw [(pvGal_mul_const D hconst A σ (algebraMap K _ c)).choose_spec]
     change Algebra.TensorProduct.lift (AlgHom.id L (PVRing D A)) σ.toAlgEquiv.toAlgHom
@@ -1030,19 +1030,19 @@ private noncomputable def pvGalToAlgHom [CharZero K] [IsAlgClosed K] {n : ℕ}
 private lemma pvGalToAlgHom_Z [CharZero K] [IsAlgClosed K] {n : ℕ}
     (D : Derivation K L L) (hconst : IsConstField K L D) (A : Matrix (Fin n) (Fin n) L)
     (σ : PVGal D A) (i j : Fin n) :
-    pvGalToAlgHom D hconst A σ (pvHopfZ D A i j) = (pvGalToGL D hconst A σ).1 i j := by
+    pvGalToAlgHom D hconst A σ (pvHopfZ D A i j) = (pvGalToGL D hconst A σ).val i j := by
   apply RingHom.injective (algebraMap K (PVRing D A))
   change algebraMap K (PVRing D A) (pvGal_mul_const D hconst A σ (pvHopfZ D A i j)).choose = _
   rw [(pvGal_mul_const D hconst A σ (pvHopfZ D A i j)).choose_spec, pvHopfZ_coe, map_sum]
   have h1 : ∑ k : Fin n, pvFundMatInv D A i k * σ.toAlgEquiv (pvFundMat D A k j) =
-      algebraMap K (PVRing D A) ((pvGalToGL D hconst A σ).1 i j) := by
+      algebraMap K (PVRing D A) ((pvGalToGL D hconst A σ).val i j) := by
     simp_rw [pvGalToGL_spec D hconst A σ, Finset.mul_sum, ← mul_assoc]
     rw [Finset.sum_comm]
     have hinner : ∀ m : Fin n,
         ∑ k : Fin n, pvFundMatInv D A i k * pvFundMat D A k m *
-            algebraMap K (PVRing D A) ((pvGalToGL D hconst A σ).1 m j) =
+            algebraMap K (PVRing D A) ((pvGalToGL D hconst A σ).val m j) =
         ((1 : Matrix (Fin n) (Fin n) (PVRing D A)) i m) *
-            algebraMap K (PVRing D A) ((pvGalToGL D hconst A σ).1 m j) := fun m => by
+            algebraMap K (PVRing D A) ((pvGalToGL D hconst A σ).val m j) := fun m => by
       rw [← Finset.sum_mul]
       congr 1
       have h := congrFun (congrFun (pvFundMatInv_mul D A) i) m
@@ -1055,18 +1055,18 @@ private lemma pvGalToAlgHom_Z [CharZero K] [IsAlgClosed K] {n : ℕ}
 private lemma pvGalToAlgHom_ZInv [CharZero K] [IsAlgClosed K] {n : ℕ}
     (D : Derivation K L L) (hconst : IsConstField K L D) (A : Matrix (Fin n) (Fin n) L)
     (σ : PVGal D A) (i j : Fin n) :
-    pvGalToAlgHom D hconst A σ (pvHopfZInv D A i j) = (pvGalToGL D hconst A σ⁻¹).1 i j := by
+    pvGalToAlgHom D hconst A σ (pvHopfZInv D A i j) = (pvGalToGL D hconst A σ⁻¹).val i j := by
   let M : Matrix (Fin n) (Fin n) K :=
     Matrix.of fun a b => pvGalToAlgHom D hconst A σ (pvHopfZInv D A a b)
-  let C : Matrix (Fin n) (Fin n) K := (pvGalToGL D hconst A σ).1
-  let Cinv : Matrix (Fin n) (Fin n) K := (pvGalToGL D hconst A σ⁻¹).1
+  let C : Matrix (Fin n) (Fin n) K := (pvGalToGL D hconst A σ).val
+  let Cinv : Matrix (Fin n) (Fin n) K := (pvGalToGL D hconst A σ⁻¹).val
   have hMC : M * C = 1 := by
     ext a b
     have h := congrArg (pvGalToAlgHom D hconst A σ) (pvHopfZ_mul_inv_and_inv_mul D A a b).2
     simp only [map_sum, map_mul, pvGalToAlgHom_Z] at h
     rw [Matrix.mul_apply]
     change ∑ k : Fin n, pvGalToAlgHom D hconst A σ (pvHopfZInv D A a k) *
-        (pvGalToGL D hconst A σ).1 k b = _
+        (pvGalToGL D hconst A σ).val k b = _
     rw [h]
     by_cases hab : a = b
     · subst hab; simp
@@ -1217,7 +1217,7 @@ private noncomputable def pvAffinePtToGal [CharZero K] [IsAlgClosed K] {n : ℕ}
         | tmul a h =>
           have hdt : pvTensorDeriv D A (eT (a ⊗ₜ[K] h)) = eT (pvDeriv D A a ⊗ₜ[K] h) := by
             rw [pvTorsorEquiv_tmul, pvTorsorEquiv_tmul, (pvTensorDeriv D A).leibniz,
-              (mem_pvHopfAlg D A).mp h.2, smul_zero, zero_add, pvTensorDeriv_tmul,
+              (mem_pvHopfAlg D A).mp h.property, smul_zero, zero_add, pvTensorDeriv_tmul,
               (pvDeriv D A).map_one_eq_zero, TensorProduct.tmul_zero, add_zero, smul_eq_mul,
               mul_comm]
           rw [hdt, AlgEquiv.symm_apply_apply]
@@ -1239,9 +1239,9 @@ noncomputable def pvGalEquivAffinePt [CharZero K] [IsAlgClosed K] {n : ℕ}
     apply Units.ext; ext i j
     apply RingHom.injective (algebraMap K (PVRing D A))
     have hmul : pvFundMat D A *
-        (pvGalToGL D hconst A (pvAffinePtToGal D hconst A ⟨pvGalToAlgHom D hconst A σ⟩)).1.map
+        (pvGalToGL D hconst A (pvAffinePtToGal D hconst A ⟨pvGalToAlgHom D hconst A σ⟩)).val.map
           (algebraMap K (PVRing D A)) =
-        pvFundMat D A * (pvGalToGL D hconst A σ).1.map (algebraMap K (PVRing D A)) := by
+        pvFundMat D A * (pvGalToGL D hconst A σ).val.map (algebraMap K (PVRing D A)) := by
       ext r s
       simp only [Matrix.mul_apply, Matrix.map_apply]
       rw [← pvGalToGL_spec D hconst A, ← pvGalToGL_spec D hconst A]
@@ -1261,7 +1261,8 @@ noncomputable def pvGalEquivAffinePt [CharZero K] [IsAlgClosed K] {n : ℕ}
       rw [pvGalToAlgHom_Z]
       apply RingHom.injective (algebraMap K (PVRing D A))
       have hmul : pvFundMat D A *
-          (pvGalToGL D hconst A (pvAffinePtToGal D hconst A g)).1.map (algebraMap K (PVRing D A)) =
+          (pvGalToGL D hconst A (pvAffinePtToGal D hconst A g)).val.map (algebraMap K
+              (PVRing D A)) =
           pvFundMat D A * (Matrix.of fun a b => g.toAlgHom (pvHopfZ D A a b)).map
             (algebraMap K (PVRing D A)) := by
         ext r s
@@ -1313,7 +1314,7 @@ noncomputable def pvGalEquivAffinePt [CharZero K] [IsAlgClosed K] {n : ℕ}
         (pvAffineGroupAlg D hconst A).conv (pvGalToAlgHom D hconst A σ)
           (pvGalToAlgHom D hconst A τ) (pvHopfZ D A i j)
       rw [pvGalToAlgHom_Z, map_mul]
-      change ((pvGalToGL D hconst A σ).1 * (pvGalToGL D hconst A τ).1) i j =
+      change ((pvGalToGL D hconst A σ).val * (pvGalToGL D hconst A τ).val) i j =
         (Algebra.TensorProduct.lmul' K (S := K))
           (Algebra.TensorProduct.map (pvGalToAlgHom D hconst A σ) (pvGalToAlgHom D hconst A τ)
             (pvHopfComul D hconst A (pvHopfZ D A i j)))
@@ -1325,7 +1326,7 @@ noncomputable def pvGalEquivAffinePt [CharZero K] [IsAlgClosed K] {n : ℕ}
         (pvAffineGroupAlg D hconst A).conv (pvGalToAlgHom D hconst A σ)
           (pvGalToAlgHom D hconst A τ) (pvHopfZInv D A i j)
       rw [pvGalToAlgHom_ZInv, mul_inv_rev, map_mul]
-      change ((pvGalToGL D hconst A τ⁻¹).1 * (pvGalToGL D hconst A σ⁻¹).1) i j =
+      change ((pvGalToGL D hconst A τ⁻¹).val * (pvGalToGL D hconst A σ⁻¹).val) i j =
         (Algebra.TensorProduct.lmul' K (S := K))
           (Algebra.TensorProduct.map (pvGalToAlgHom D hconst A σ) (pvGalToAlgHom D hconst A τ)
             (pvHopfComul D hconst A (pvHopfZInv D A i j)))
@@ -1339,7 +1340,7 @@ lemma pvGalEquivAffinePt_Z [CharZero K] [IsAlgClosed K] {n : ℕ}
     (D : Derivation K L L) (hconst : IsConstField K L D) (A : Matrix (Fin n) (Fin n) L)
     (σ : PVGal D A) (i j : Fin n) :
     (pvGalEquivAffinePt D hconst A σ).toAlgHom (pvHopfZ D A i j) =
-      (pvGalToGL D hconst A σ).1 i j :=
+      (pvGalToGL D hconst A σ).val i j :=
   pvGalToAlgHom_Z D hconst A σ i j
 
 end PVGalAffineEquiv

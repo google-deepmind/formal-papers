@@ -1,13 +1,13 @@
 module
 
-public import PaperLib.Combinatorics.ElectricalNetwork.ConductanceBridge
+public import PaperLib.Probability.RandomWalk.ElectricalNetwork.CommuteTime
 public import PaperLib.Probability.RandomWalk.GamblerRuin.HitBefore
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.Walk.Counting
 
-import PaperLib.Combinatorics.ElectricalNetwork.SpanningTrees
 import PaperLib.Probability.CoveringHittingTimes.TailBounds
 import Mathlib.LinearAlgebra.Matrix.Adjugate
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 
 /-!
 # Weighted Uniform Spanning Trees and Kirchhoff's Effective-Resistance Edge Law
@@ -45,7 +45,7 @@ law, maximum-degree edge-inclusion lower bounds, and concrete `Fin 2` / `Fin 3` 
 public section
 
 open MeasureTheory ProbabilityTheory Set Matrix TauCeti.Probability
-open scoped ENNReal NNReal Graph
+open scoped ENNReal NNReal
 
 namespace SimpleGraph
 
@@ -273,19 +273,19 @@ private lemma isPath_edgeSet_subset_tree_iff {G T : SimpleGraph V} (hTG : T ≤ 
 theorem wustPathEdgeProb_eq_sum_wustPathProb [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (w : Sym2 V → ℝ) (N F : V) (e : Sym2 V) :
     G.wustPathEdgeProb w N F e =
-      ∑ p ∈ Finset.univ.filter (fun p : G.Path N F ↦ e ∈ p.1.edges), G.wustPathProb w p.1 := by
+      ∑ p ∈ Finset.univ.filter (fun p : G.Path N F ↦ e ∈ p.val.edges), G.wustPathProb w p.val := by
   classical
   simp_rw [wustPathProb_def]; rw [← Finset.sum_div, wustPathEdgeProb_def, Finset.sum_comm]
   congr 1; refine Finset.sum_congr rfl fun T hT ↦ ?_
   obtain ⟨hTG, hTtree⟩ := mem_spanningTrees_iff.mp hT
   let qT := (hTtree.existsUnique_path N F).choose
   let pT : G.Path N F := ⟨qT.mapLe hTG, (hTtree.existsUnique_path N F).choose_spec.1.mapLe hTG⟩
-  have hpT_edges : pT.1.edges = qT.edges := by
+  have hpT_edges : pT.val.edges = qT.edges := by
     simp [pT, Walk.mapLe, Walk.edges_map, Hom.coe_ofLE, Sym2.map_id]
   simp_rw [show ∀ p : G.Path N F,
-      @ite ℝ (p.1.edgeSet ⊆ T.edgeSet) (Classical.propDecidable _) (T.spanningTreeWeight w) 0 =
+      @ite ℝ (p.val.edgeSet ⊆ T.edgeSet) (Classical.propDecidable _) (T.spanningTreeWeight w) 0 =
         if p = pT then T.spanningTreeWeight w else 0 from fun p ↦
-    if_congr ((isPath_edgeSet_subset_tree_iff hTG hTtree p.2).trans
+    if_congr ((isPath_edgeSet_subset_tree_iff hTG hTtree p.property).trans
       ⟨fun h ↦ Subtype.ext h.symm, fun h ↦ (congrArg Subtype.val h).symm⟩) rfl rfl]
   by_cases he : e ∈ qT.edges
   · rw [ite_eq_left_iff.mpr fun h ↦ absurd ⟨hTtree, he⟩ h,
@@ -344,218 +344,525 @@ theorem setGroundedLapMatrix_def [Fintype V] (G : SimpleGraph V) (w : Sym2 V →
 
 @[simp, grind =] theorem groundedLapMatrix_apply [Fintype V] (G : SimpleGraph V) (w : Sym2 V → ℝ)
     (S : Set V) (x y : {x : V // x ∉ S}) :
-    G.setGroundedLapMatrix w S x y = G.edgeWeightedLapMatrix w x.1 y.1 := by
+    G.setGroundedLapMatrix w S x y = G.edgeWeightedLapMatrix w x.val y.val := by
   unfold setGroundedLapMatrix; rfl
 
-private lemma ofSimpleGraph_restrict_eq {G H : SimpleGraph V} (hHG : H ≤ G) :
-    (Graph.ofSimpleGraph G).restrict H.edgeSet = Graph.ofSimpleGraph H :=
-  Graph.ext (by simp) fun _ _ _ ↦ by
-    simp only [Graph.restrict_isLink, Graph.ofSimpleGraph_isLink]
-    exact ⟨fun ⟨heH, hxy, _⟩ ↦ ⟨hxy, heH⟩, fun ⟨hxy, heH⟩ ↦ ⟨heH, hxy, edgeSet_mono hHG heH⟩⟩
+private lemma sym2_mk_out (e : Sym2 V) : s(e.out.fst, e.out.snd) = e :=
+  Quot.out_eq e
 
-private lemma ofSimpleGraph_reachable_iff {G : SimpleGraph V} {x y : V} :
-    (Graph.ofSimpleGraph G).Reachable x y ↔ G.Reachable x y := by
-  refine ⟨fun hr ↦ ?_, fun hr ↦ ?_⟩
-  · obtain ⟨-, ⟨w⟩⟩ := Graph.reachable_def.mp hr; clear hr; induction w with
-    | nil => exact SimpleGraph.Reachable.rfl
-    | cons _ he _ ih => exact ((Graph.ofSimpleGraph_adj_iff _ _).mp ⟨_, he⟩).reachable.trans ih
-  · obtain ⟨w⟩ := hr; induction w with
-    | nil => exact Graph.Reachable.refl (by simp)
-    | cons hab _ ih =>
-      exact ((Graph.ofSimpleGraph_adj_iff _ _).mpr hab).choose_spec.reachable.trans ih
+private lemma sym2_out_ne_of_not_isDiag {e : Sym2 V} (h : ¬ e.IsDiag) :
+    e.out.fst ≠ e.out.snd := by
+  intro heq
+  apply h
+  rw [← sym2_mk_out e]
+  exact Sym2.mk_isDiag_iff.mpr heq
 
-private lemma ofSimpleGraph_connected_iff {G : SimpleGraph V} :
-    (Graph.ofSimpleGraph G).Connected ↔ G.Connected := by
-  rw [Graph.connected_iff_forall_reachable]
-  refine ⟨fun ⟨⟨v₀, _⟩, hr⟩ ↦ ?_, fun hG ↦ ?_⟩
-  · have : Nonempty V := ⟨v₀⟩
-    exact SimpleGraph.Connected.mk fun x y ↦
-      ofSimpleGraph_reachable_iff.mp (hr (Set.mem_univ _) (Set.mem_univ _))
-  · obtain ⟨v₀⟩ := hG.nonempty
-    exact ⟨⟨v₀, by simp⟩, fun x y _ _ ↦ ofSimpleGraph_reachable_iff.mpr (hG.preconnected x y)⟩
+private lemma sym2_mem_iff_out {x : V} {e : Sym2 V} :
+    x ∈ e ↔ x = e.out.fst ∨ x = e.out.snd := by
+  conv_lhs => rw [← sym2_mk_out e]
+  exact Sym2.mem_iff
 
-private lemma ofSimpleGraph_spanningTreeSets_iff [Fintype V] {G : SimpleGraph V}
-    {S : Set (Sym2 V)} :
-    S ∈ (Graph.ofSimpleGraph G).spanningTreeSets ↔ ∃ T ∈ G.spanningTrees, T.edgeSet = S := by
+private lemma sym2_eq_mk_iff_out {e : Sym2 V} {x y : V} :
+    e = s(x, y) ↔ (x = e.out.fst ∧ y = e.out.snd) ∨ (x = e.out.snd ∧ y = e.out.fst) := by
+  conv_lhs => rw [← sym2_mk_out e]
+  rw [Sym2.eq_iff]
+  tauto
+
+private noncomputable def groundedIncMat [DecidableEq V] (G : SimpleGraph V) (R : Set V) :
+    Matrix {x : V // x ∉ R} {e : Sym2 V // e ∈ G.edgeSet} ℝ :=
+  fun x e ↦
+    (if x.val = e.val.out.fst then (1 : ℝ) else 0) -
+      (if x.val = e.val.out.snd then 1 else 0)
+
+private lemma setGroundedLapMatrix_eq_incMat_mul [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) (w : Sym2 V → ℝ) (R : Set V)
+    [Fintype {e : Sym2 V // e ∈ G.edgeSet}] :
+    G.setGroundedLapMatrix w R =
+      groundedIncMat G R * Matrix.diagonal (fun e : {e : Sym2 V // e ∈ G.edgeSet} ↦ w e.val) *
+        (groundedIncMat G R)ᴴ := by
   classical
-  have hcardV : V(Graph.ofSimpleGraph G).ncard = Fintype.card V := by
-    rw [Graph.vertexSet_ofSimpleGraph, Set.ncard_univ, Nat.card_eq_fintype_card]
-  have : Finite V(Graph.ofSimpleGraph G) := Set.toFinite _
-  have : Finite E(Graph.ofSimpleGraph G) := Set.toFinite _
-  rw [Graph.mem_spanningTreeSets_iff_connected_and_ncard, Graph.edgeSet_ofSimpleGraph, hcardV]
-  refine ⟨fun ⟨hSG, hconn, hcard⟩ ↦ ?_, fun ⟨T, hT, hTS⟩ ↦ ?_⟩
-  · let T : SimpleGraph V := SimpleGraph.fromEdgeSet S
-    have hTS : T.edgeSet = S := by
-      rw [SimpleGraph.edgeSet_fromEdgeSet]
-      ext e; exact ⟨And.left, fun heS ↦ ⟨heS, G.not_isDiag_of_mem_edgeSet (hSG heS)⟩⟩
-    have hTG : T ≤ G := SimpleGraph.edgeSet_subset_edgeSet.mp (hTS.symm ▸ hSG)
-    exact ⟨T, mem_spanningTrees_iff.mpr ⟨hTG, SimpleGraph.isTree_iff_connected_and_card.mpr
-      ⟨ofSimpleGraph_connected_iff.mp (by rwa [← ofSimpleGraph_restrict_eq hTG, hTS]),
-        by rwa [hTS, Nat.card_coe_set_eq, Nat.card_eq_fintype_card]⟩⟩, hTS⟩
-  · obtain ⟨hTG, hTtree⟩ := mem_spanningTrees_iff.mp hT; subst hTS
-    rw [ofSimpleGraph_restrict_eq hTG, ofSimpleGraph_connected_iff]
-    exact ⟨edgeSet_mono hTG, hTtree.connected,
-      by simpa [Nat.card_eq_fintype_card] using hTtree.ncard_edgeSet_add_one⟩
-
-private lemma ofSimpleGraph_weightedLaplacian_eq [Fintype V] (G : SimpleGraph V) (w : Sym2 V → ℝ)
-    (x y : V(Graph.ofSimpleGraph G)) :
-    (Graph.ofSimpleGraph G).weightedLaplacian w x y = G.edgeWeightedLapMatrix w x.1 y.1 := by
-  classical
-  let hfinE : G.edgeSet.Finite := Set.toFinite G.edgeSet; by_cases hxy : x = y
+  ext x y
+  rw [groundedLapMatrix_apply, Matrix.mul_apply]
+  simp only [Matrix.mul_diagonal, Matrix.conjTranspose_apply, star_trivial]
+  by_cases hxy : x = y
   · subst hxy
-    rw [Graph.weightedLaplacian_apply_self, weightedLapMatrix_apply_self,
-      Graph.edgeSet_ofSimpleGraph, finsum_mem_eq_finite_toFinset_sum _ hfinE, ← Finset.sum_filter]
-    refine (Finset.sum_nbij (fun z ↦ s(x.1, z)) (fun z hz ↦ ?_) (fun _ _ _ _ h ↦ ?_)
-        (fun e he ↦ ?_) (fun _ _ ↦ rfl)).symm
-    · have hadj := (G.mem_neighborFinset x.1 z).mp hz
-      rw [Finset.mem_filter, hfinE.mem_toFinset]
-      exact ⟨G.mem_edgeSet.mpr hadj, ⟨z, hadj.ne.symm, rfl, G.mem_edgeSet.mpr hadj⟩⟩
-    · exact (Sym2.eq_iff.mp h).elim And.right fun ⟨h1, h2⟩ ↦ h2.trans h1
-    · rw [Finset.mem_coe, Finset.mem_filter, hfinE.mem_toFinset] at he
-      obtain ⟨_, z, _, hez, heG⟩ := he
-      exact ⟨z, (G.mem_neighborFinset x.1 z).mpr (G.mem_edgeSet.mp (hez ▸ heG)), hez.symm⟩
-  · have hxy' : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
-    rw [Graph.weightedLaplacian_apply_of_ne _ _ hxy, edgeWeightedLapMatrix_apply_of_ne G w hxy',
-      Graph.edgeSet_ofSimpleGraph, finsum_mem_eq_finite_toFinset_sum _ hfinE]
-    by_cases hadj : G.Adj x.1 y.1
-    · rw [ite_eq_left hadj, Finset.sum_eq_single s(x.1, y.1)
-          (fun e _ hne ↦ ite_eq_right fun hlk ↦
-            hne ((Graph.ofSimpleGraph_isLink G e x.1 y.1).mp hlk).1)
-          (fun h ↦ absurd (hfinE.mem_toFinset.mpr (G.mem_edgeSet.mpr hadj)) h),
-        ite_eq_left ((Graph.ofSimpleGraph_isLink G _ x.1 y.1).mpr ⟨rfl, G.mem_edgeSet.mpr hadj⟩)]
-    · rw [ite_eq_right hadj, Finset.sum_eq_zero fun e _ ↦ ite_eq_right fun hlk ↦ by
-          obtain ⟨heq, heG⟩ := (Graph.ofSimpleGraph_isLink G e x.1 y.1).mp hlk
-          exact hadj (G.mem_edgeSet.mp (heq ▸ heG)), neg_zero]
+    rw [weightedLapMatrix_apply_self]
+    have hterm : ∀ e : {e : Sym2 V // e ∈ G.edgeSet},
+        groundedIncMat G R x e * w e.val * groundedIncMat G R x e =
+          if x.val ∈ e.val then w e.val else 0 := fun e ↦ by
+      have hne := sym2_out_ne_of_not_isDiag (G.not_isDiag_of_mem_edgeSet e.property)
+      simp only [groundedIncMat, sym2_mem_iff_out]
+      by_cases h1 : x.val = e.val.out.fst
+      · simp [h1, hne]
+      · by_cases h2 : x.val = e.val.out.snd
+        · simp [h2, hne.symm]
+        · simp [h1, h2]
+    simp_rw [hterm]
+    rw [← Finset.sum_filter]
+    refine Finset.sum_bij
+      (fun z hz ↦ ⟨s(x.val, z), G.mem_edgeSet.mpr ((G.mem_neighborFinset x.val z).mp hz)⟩)
+      ?_ ?_ ?_ ?_
+    · intro z hz
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_left x.val z⟩
+    · intro z₁ _ z₂ _ hEq
+      have h := congrArg Subtype.val hEq
+      exact (Sym2.eq_iff.mp h).elim And.right fun ⟨h1, h2⟩ ↦ h2.trans h1
+    · intro e he
+      have hmem : x.val ∈ e.val := (Finset.mem_filter.mp he).2
+      rcases sym2_mem_iff_out.mp hmem with h1 | h2
+      · refine ⟨e.val.out.snd, ?_, Subtype.ext (by dsimp only; rw [h1, sym2_mk_out])⟩
+        rw [G.mem_neighborFinset]
+        exact G.mem_edgeSet.mp (by rw [h1, sym2_mk_out]; exact e.property)
+      · refine ⟨e.val.out.fst, ?_, Subtype.ext (by dsimp only; rw [h2, Sym2.eq_swap, sym2_mk_out])⟩
+        rw [G.mem_neighborFinset]
+        exact G.mem_edgeSet.mp (by rw [h2, Sym2.eq_swap, sym2_mk_out]; exact e.property)
+    · intro _ _; rfl
+  · have hxy' : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
+    rw [edgeWeightedLapMatrix_apply_of_ne G w hxy']
+    have hterm : ∀ e : {e : Sym2 V // e ∈ G.edgeSet},
+        groundedIncMat G R x e * w e.val * groundedIncMat G R y e =
+          if e.val = s(x.val, y.val) then -w e.val else 0 := fun e ↦ by
+      have hne := sym2_out_ne_of_not_isDiag (G.not_isDiag_of_mem_edgeSet e.property)
+      simp only [groundedIncMat, sym2_eq_mk_iff_out]
+      by_cases h1 : x.val = e.val.out.fst
+      · have h3 : y.val ≠ e.val.out.fst := fun h ↦ hxy' (h1.trans h.symm)
+        by_cases h4 : y.val = e.val.out.snd
+        · simp [h1, h4, hne, hne.symm]
+        · simp [h1, h3, h4, hne]
+      · by_cases h2 : x.val = e.val.out.snd
+        · have h4 : y.val ≠ e.val.out.snd := fun h ↦ hxy' (h2.trans h.symm)
+          by_cases h3 : y.val = e.val.out.fst
+          · simp [h2, h3, hne, hne.symm]
+          · simp [h2, h3, h4, hne.symm]
+        · simp [h1, h2]
+    simp_rw [hterm]
+    by_cases hadj : G.Adj x.val y.val
+    · rw [ite_eq_left hadj]
+      let e₀ : {e : Sym2 V // e ∈ G.edgeSet} := ⟨s(x.val, y.val), G.mem_edgeSet.mpr hadj⟩
+      rw [Finset.sum_eq_single e₀
+        (fun e _ he ↦ ite_eq_right fun h ↦ he (Subtype.ext h))
+        (fun h ↦ absurd (Finset.mem_univ e₀) h)]
+      simp [e₀]
+    · rw [ite_eq_right hadj]
+      refine (Finset.sum_eq_zero fun e _ ↦ ite_eq_right fun h ↦ ?_).symm
+      exact hadj (G.mem_edgeSet.mp (h ▸ e.property))
 
-private lemma isForest_restrict_path (G : SimpleGraph V) {u v : V} {p : G.Walk u v}
-    (hp : p.IsPath) : ((Graph.ofSimpleGraph G).restrict p.edgeSet).IsForest := by
+private lemma det_incSubmatrix_eq_zero_of_not_reachable [Fintype V] [DecidableEq V]
+    (R : Set V) [DecidablePred (· ∈ R)] (f : {x : V // x ∉ R} → Sym2 V)
+    (hdiag : ∀ j, ¬ (f j).IsDiag)
+    {x₀ : V} (hx₀ : x₀ ∉ R)
+    (hno : ∀ r ∈ R, ¬ (SimpleGraph.fromEdgeSet (Set.range f)).Reachable x₀ r) :
+    (Matrix.of fun (x j : {x : V // x ∉ R}) ↦
+      (if x.val = (f j).out.fst then (1 : ℝ) else 0) -
+        (if x.val = (f j).out.snd then 1 else 0)).det = 0 := by
   classical
-  let H := Graph.ofSimpleGraph G; induction p with
-  | @nil a =>
-    rw [show H.restrict (Walk.nil (G := G) (u := a)).edgeSet = Graph.noEdge Set.univ (Sym2 V) from
-      Graph.ext (by simp [H]) fun _ _ _ ↦ by simp [H]]
-    exact Graph.isForest_noEdge Set.univ
-  | @cons a b c hab q ih =>
-    have ha_not : a ∉ q.support := ((Walk.cons_isPath_iff hab q).mp hp).2
-    rw [show H.restrict (Walk.cons hab q).edgeSet = H.restrict (insert s(a, b) q.edgeSet) by
-      simp [Walk.edgeSet_cons], Graph.isForest_def]
-    intro x cyc hcyc; by_cases hmem : s(a, b) ∈ cyc.edges
-    · have hlk_ab : (H.restrict (insert s(a, b) q.edgeSet)).IsLink s(a, b) a b :=
-        ⟨Set.mem_insert _ _, rfl, G.mem_edgeSet.mpr hab⟩
-      have hne_mem : s(a, b) ∉ q.edgeSet := fun hm ↦
-        ha_not (Walk.fst_mem_support_of_mem_edges q (q.mem_edgeSet.mp hm))
-      have hnb : ¬ (H.restrict (insert s(a, b) q.edgeSet)).IsBridge s(a, b) :=
-        fun hbr ↦ hbr.notMem_edges_of_isCycle hcyc hmem
-      rw [hlk_ab.isBridge_iff_not_reachable_deleteEdges, not_not,
-        show (H.restrict (insert s(a, b) q.edgeSet)).deleteEdges {s(a, b)} = H.restrict q.edgeSet
-          from Graph.ext (by simp) fun _ _ _ ↦ ⟨fun ⟨⟨he, hlk⟩, hne⟩ ↦ ⟨he.resolve_left hne, hlk⟩,
-            fun ⟨he, hlk⟩ ↦ ⟨⟨Or.inr he, hlk⟩, fun h ↦ hne_mem (h ▸ he)⟩⟩] at hnb
-      obtain ⟨-, ⟨w⟩⟩ := Graph.reachable_def.mp hnb; cases w with
-      | nil => exact hab.ne rfl
-      | cons _ he _ =>
-        exact ha_not (Walk.fst_mem_support_of_mem_edges q (he.2.1 ▸ q.mem_edgeSet.mp he.1))
-    · have hle := H.restrict_mono_right (Set.subset_insert s(a, b) q.edgeSet)
-      have hsub_e : ∀ e, e ∈ cyc.edges → e ∈ E(H.restrict q.edgeSet) := fun e he ↦ by
-        have h1 := cyc.edges_subset_edgeSet he; rw [Graph.edgeSet_restrict] at h1 ⊢
-        exact ⟨h1.1, h1.2.resolve_left fun heq ↦ hmem (heq ▸ he)⟩
-      exact Graph.isForest_def.mp (ih hp.of_cons) (cyc.transfer hle hsub_e)
-        ((Graph.Walk.isCycle_transfer hle cyc hsub_e).mpr hcyc)
+  let H : SimpleGraph V := SimpleGraph.fromEdgeSet (Set.range f)
+  let M : Matrix {x : V // x ∉ R} {x : V // x ∉ R} ℝ :=
+    Matrix.of fun x j ↦
+      (if x.val = (f j).out.fst then (1 : ℝ) else 0) -
+        (if x.val = (f j).out.snd then 1 else 0)
+  let v : {x : V // x ∉ R} → ℝ := fun x ↦ if H.Reachable x₀ x.val then 1 else 0
+  have hvM : v ᵥ* M = 0 := by
+    ext j
+    simp only [vecMul, dotProduct, Pi.zero_apply, M, Matrix.of_apply, mul_sub,
+      Finset.sum_sub_distrib]
+    let a := (f j).out.fst
+    let b := (f j).out.snd
+    have hab : H.Adj a b :=
+      (SimpleGraph.fromEdgeSet_adj _).mpr
+        ⟨by rw [show s(a, b) = f j from sym2_mk_out (f j)]; exact ⟨j, rfl⟩,
+          sym2_out_ne_of_not_isDiag (hdiag j)⟩
+    have hiff : H.Reachable x₀ a ↔ H.Reachable x₀ b :=
+      ⟨fun h ↦ h.trans hab.reachable, fun h ↦ h.trans hab.symm.reachable⟩
+    by_cases ha : H.Reachable x₀ a
+    · have hb : H.Reachable x₀ b := hiff.mp ha
+      have haR : a ∉ R := fun h ↦ hno a h ha
+      have hbR : b ∉ R := fun h ↦ hno b h hb
+      have hs1 : (∑ x : {x : V // x ∉ R}, v x * (if x.val = a then (1 : ℝ) else 0)) = 1 := by
+        rw [Finset.sum_eq_single ⟨a, haR⟩
+          (fun x _ hx ↦ by rw [ite_eq_right (fun h ↦ hx (Subtype.ext h)), mul_zero])
+          (fun h ↦ absurd (Finset.mem_univ _) h)]
+        simp [v, ha]
+      have hs2 : (∑ x : {x : V // x ∉ R}, v x * (if x.val = b then (1 : ℝ) else 0)) = 1 := by
+        rw [Finset.sum_eq_single ⟨b, hbR⟩
+          (fun x _ hx ↦ by rw [ite_eq_right (fun h ↦ hx (Subtype.ext h)), mul_zero])
+          (fun h ↦ absurd (Finset.mem_univ _) h)]
+        simp [v, hb]
+      rw [hs1, hs2, sub_self]
+    · have hb : ¬ H.Reachable x₀ b := fun h ↦ ha (hiff.mpr h)
+      have hs1 : (∑ x : {x : V // x ∉ R}, v x * (if x.val = a then (1 : ℝ) else 0)) = 0 :=
+        Finset.sum_eq_zero fun x _ ↦ by
+          by_cases hx : x.val = a
+          · simp [v, hx, ha]
+          · simp [hx]
+      have hs2 : (∑ x : {x : V // x ∉ R}, v x * (if x.val = b then (1 : ℝ) else 0)) = 0 :=
+        Finset.sum_eq_zero fun x _ ↦ by
+          by_cases hx : x.val = b
+          · simp [v, hx, hb]
+          · simp [hx]
+      rw [hs1, hs2, sub_self]
+  have h1 : (v ᵥ* (M * M.adjugate)) ⟨x₀, hx₀⟩ = 0 := by
+    rw [← Matrix.vecMul_vecMul, hvM, Matrix.zero_vecMul, Pi.zero_apply]
+  rw [Matrix.mul_adjugate] at h1
+  have h2 : (v ᵥ* (M.det • (1 : Matrix {x : V // x ∉ R} {x : V // x ∉ R} ℝ))) ⟨x₀, hx₀⟩ =
+      M.det := by
+    simp [vecMul, dotProduct, Matrix.one_apply, v, Reachable.rfl]
+  rw [h2] at h1
+  exact h1
 
-private lemma det_groundedLapMatrix_path_eq_contract [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    (w : Sym2 V → ℝ) {u v : V} (p : G.Walk u v) :
-    (G.setGroundedLapMatrix w {x | x ∈ p.support}).det =
-      ∑ᶠ S ∈ ((Graph.ofSimpleGraph G).contractEdges p.edgeSet).spanningTreeSets, ∏ᶠ e ∈ S, w e := by
+private lemma det_sq_eq_submatrix_sq_of_row_single {ι α : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype α] [DecidableEq α]
+    (M : Matrix ι ι ℝ) (x₀ j₀ : ι)
+    (eR : α ≃ {x : ι // x ≠ x₀}) (eC : α ≃ {j : ι // j ≠ j₀})
+    (hzero : ∀ j, j ≠ j₀ → M x₀ j = 0)
+    (hpm : (M x₀ j₀) ^ 2 = 1) :
+    M.det ^ 2 =
+      (M.submatrix (fun a ↦ (eR a).val) (fun a ↦ (eC a).val)).det ^ 2 := by
+  let n := Fintype.card α
+  let eα : Fin n ≃ α := (Fintype.equivFin α).symm
+  let fR : Fin (n + 1) ≃ ι :=
+    ⟨Fin.cases x₀ fun i ↦ (eR (eα i)).val,
+      fun x ↦ if hx : x = x₀ then 0 else (eα.symm (eR.symm ⟨x, hx⟩)).succ,
+      fun i ↦ Fin.cases (by simp) (fun j ↦ by simp [(eR (eα j)).property]) i,
+      fun x ↦ by by_cases hx : x = x₀ <;> simp [hx]⟩
+  let fC : Fin (n + 1) ≃ ι :=
+    ⟨Fin.cases j₀ fun i ↦ (eC (eα i)).val,
+      fun j ↦ if hj : j = j₀ then 0 else (eα.symm (eC.symm ⟨j, hj⟩)).succ,
+      fun i ↦ Fin.cases (by simp) (fun j ↦ by simp [(eC (eα j)).property]) i,
+      fun j ↦ by by_cases hj : j = j₀ <;> simp [hj]⟩
+  let B : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := M.submatrix fR fC
+  let σ : Equiv.Perm ι := fR.symm.trans fC
+  have hBdet : B.det = (Equiv.Perm.sign σ : ℝ) * M.det := by
+    have hBeq : B = (M.submatrix id σ).submatrix fR fR :=
+      Matrix.ext fun i j ↦ by simp [B, σ]
+    rw [hBeq, Matrix.det_submatrix_equiv_self fR, ← Matrix.det_transpose,
+      Matrix.transpose_submatrix, Matrix.det_permute, Matrix.det_transpose]
+  have hsign : ((Equiv.Perm.sign σ : ℝ)) ^ 2 = 1 := by
+    rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
+  have hBsq : B.det ^ 2 = M.det ^ 2 := by
+    rw [hBdet, mul_pow, hsign, one_mul]
+  have hrow0 : ∀ k : Fin (n + 1), k ≠ 0 → B 0 k = 0 := fun k hk ↦
+    hzero (fC k) (fun h ↦ hk (fC.injective h))
+  have hBexp : B.det =
+      M x₀ j₀ * (M.submatrix (fun a ↦ (eR a).val) (fun a ↦ (eC a).val)).det := by
+    rw [Matrix.det_succ_row_zero B,
+      Finset.sum_eq_single 0 (fun k _ hk ↦ by simp [hrow0 k hk]) (by simp),
+      show B 0 0 = M x₀ j₀ from rfl,
+      show B.submatrix Fin.succ (Fin.succAbove 0) =
+        (M.submatrix (fun a ↦ (eR a).val) (fun a ↦ (eC a).val)).submatrix eα eα from
+        Matrix.ext fun i j ↦ by simp [B, fR, fC],
+      Matrix.det_submatrix_equiv_self eα]
+    simp
+  rw [← hBsq, hBexp, mul_pow, hpm, one_mul]
+
+private lemma notMem_edges_of_unique_inc {H : SimpleGraph V} {x₀ : V} {e₀ : Sym2 V}
+    (hx₀e : x₀ ∈ e₀) :
+    ∀ {a b : V} (q : H.Walk a b), q.IsPath → a ≠ x₀ → b ≠ x₀ →
+      (∀ e ∈ q.edges, x₀ ∈ e → e = e₀) → e₀ ∉ q.edges
+  | _, _, .nil, _, _, _, _ => by simp
+  | a, b, .cons (v := c) h₁ q', hq, ha, hb, huniq => by
+    by_cases hc : c = x₀
+    · subst hc
+      cases q' with
+      | nil => exact absurd rfl hb
+      | @cons _ d _ h₂ q'' =>
+        have he1 : s(a, c) = e₀ := huniq _ (by simp) (by simp)
+        have he2 : s(c, d) = e₀ := huniq _ (by simp) (by simp)
+        have hnd := hq.edges_nodup
+        simp only [Walk.edges_cons, List.nodup_cons, List.mem_cons] at hnd
+        exact absurd (Or.inl (he1.trans he2.symm)) hnd.1
+    · intro hmem
+      simp only [Walk.edges_cons, List.mem_cons] at hmem
+      rcases hmem with rfl | hmem'
+      · exact (Sym2.mem_iff.mp hx₀e).elim ha.symm (Ne.symm hc)
+      · exact notMem_edges_of_unique_inc hx₀e q' hq.of_cons hc hb
+          (fun e he ↦ huniq e (by simp [he])) hmem'
+
+private lemma exists_cross_edge_of_walk {H : SimpleGraph V} {R : Set V} :
+    ∀ {a b : V} (q : H.Walk a b), a ∉ R → b ∈ R →
+      ∃ u v : V, s(u, v) ∈ q.edges ∧ u ∉ R ∧ v ∈ R
+  | _, _, .nil, ha, hb => absurd hb ha
+  | a, _, .cons (v := c) _ q', ha, hb => by
+    by_cases hc : c ∈ R
+    · exact ⟨a, c, by simp, ha, hc⟩
+    · obtain ⟨u, v, huv, hu, hv⟩ := exists_cross_edge_of_walk q' hc hb
+      exact ⟨u, v, by simp [huv], hu, hv⟩
+
+private lemma det_incSubmatrix_sq_eq_one_aux [Fintype V] [DecidableEq V] :
+    ∀ (n : ℕ) (R : Set V) [DecidablePred (· ∈ R)] (f : {x : V // x ∉ R} → Sym2 V),
+      Fintype.card {x : V // x ∉ R} = n →
+      Function.Injective f →
+      (∀ j, ¬ (f j).IsDiag) →
+      (∀ x ∉ R, ∃ r ∈ R, (SimpleGraph.fromEdgeSet (Set.range f)).Reachable x r) →
+      (Matrix.of fun (x j : {x : V // x ∉ R}) ↦
+        (if x.val = (f j).out.fst then (1 : ℝ) else 0) -
+          (if x.val = (f j).out.snd then 1 else 0)).det ^ 2 = 1
+  | 0, R, _, f, hcard, _, _, _ => by
+    have : IsEmpty {x : V // x ∉ R} := Fintype.card_eq_zero_iff.mp hcard
+    rw [Matrix.det_isEmpty, one_pow]
+  | n + 1, R, _, f, hcard, hinj, hdiag, hreach => by
+    classical
+    let ι := {x : V // x ∉ R}
+    have hneι : Nonempty ι := Fintype.card_pos_iff.mp (hcard ▸ Nat.succ_pos n)
+    obtain ⟨x₁⟩ := hneι
+    obtain ⟨r₁, hr₁R, ⟨w₁⟩⟩ := hreach x₁.val x₁.property
+    obtain ⟨u₁, v₁, huv₁, hu₁R, hv₁R⟩ := exists_cross_edge_of_walk w₁ x₁.property hr₁R
+    have huv₁_mem : s(u₁, v₁) ∈ Set.range f := by
+      have he := w₁.edges_subset_edgeSet huv₁
+      rw [SimpleGraph.edgeSet_fromEdgeSet] at he
+      exact he.1
+    obtain ⟨j₁, hj₁⟩ := huv₁_mem
+    have hdeg_edge_le : ∀ j : ι, (Finset.univ.filter fun x : ι ↦ x.val ∈ f j).card ≤ 2 := by
+      intro j
+      refine (Finset.card_le_card_of_injOn (t := ({(f j).out.fst, (f j).out.snd} : Finset V))
+        Subtype.val (fun x hx ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)).trans Finset.card_le_two
+      rw [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton]
+      exact sym2_mem_iff_out.mp (Finset.mem_filter.mp (Finset.mem_coe.mp hx)).2
+    have hdeg_j₁ : (Finset.univ.filter fun x : ι ↦ x.val ∈ f j₁).card < 2 := by
+      have hsub : (Finset.univ.filter fun x : ι ↦ x.val ∈ f j₁) ⊆ {⟨u₁, hu₁R⟩} := by
+        intro x hx
+        have hmem : x.val ∈ s(u₁, v₁) := hj₁ ▸ (Finset.mem_filter.mp hx).2
+        rw [Finset.mem_singleton]
+        rcases Sym2.mem_iff.mp hmem with h | h
+        · exact Subtype.ext h
+        · exact absurd (h ▸ hv₁R) x.property
+      exact (Finset.card_le_card hsub).trans_lt (by simp)
+    have hsum_eq : (∑ x : ι, (Finset.univ.filter fun j : ι ↦ x.val ∈ f j).card) =
+        ∑ j : ι, (Finset.univ.filter fun x : ι ↦ x.val ∈ f j).card := by
+      simp_rw [Finset.card_filter]
+      exact Finset.sum_comm
+    have hsum_lt : (∑ x : ι, (Finset.univ.filter fun j : ι ↦ x.val ∈ f j).card) <
+        2 * Fintype.card ι := by
+      rw [hsum_eq]
+      have hlt : (∑ j : ι, (Finset.univ.filter fun x : ι ↦ x.val ∈ f j).card) <
+          ∑ _j : ι, 2 :=
+        Finset.sum_lt_sum (fun j _ ↦ hdeg_edge_le j) ⟨j₁, Finset.mem_univ j₁, hdeg_j₁⟩
+      simpa [mul_comm] using hlt
+    have hex_le1 : ∃ x₀ : ι, (Finset.univ.filter fun j : ι ↦ x₀.val ∈ f j).card ≤ 1 := by
+      by_contra h
+      push Not at h
+      have hge : 2 * Fintype.card ι ≤
+          ∑ x : ι, (Finset.univ.filter fun j : ι ↦ x.val ∈ f j).card := by
+        calc 2 * Fintype.card ι = ∑ _x : ι, 2 := by simp [mul_comm]
+          _ ≤ ∑ x : ι, (Finset.univ.filter fun j : ι ↦ x.val ∈ f j).card :=
+            Finset.sum_le_sum fun x _ ↦ h x
+      omega
+    obtain ⟨x₀, hx₀_le⟩ := hex_le1
+    obtain ⟨r₀, hr₀R, ⟨w₀⟩⟩ := hreach x₀.val x₀.property
+    have hex_j₀ : ∃ j₀ : ι, x₀.val ∈ f j₀ := by
+      cases w₀ with
+      | nil => exact absurd hr₀R x₀.property
+      | cons hstep _ =>
+        obtain ⟨j₀, hj₀⟩ := ((SimpleGraph.fromEdgeSet_adj _).mp hstep).1
+        exact ⟨j₀, hj₀.symm ▸ Sym2.mem_mk_left _ _⟩
+    obtain ⟨j₀, hj₀_mem⟩ := hex_j₀
+    have huniq_j₀ : ∀ j : ι, x₀.val ∈ f j → j = j₀ := by
+      intro j hj
+      by_contra hne
+      have hpair : ({j, j₀} : Finset ι) ⊆ Finset.univ.filter fun k : ι ↦ x₀.val ∈ f k := by
+        intro k hk
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hk
+        rcases hk with rfl | rfl <;> simp [hj, hj₀_mem]
+      have h2 := Finset.card_le_card hpair
+      rw [Finset.card_pair hne] at h2
+      omega
+    let M : Matrix ι ι ℝ :=
+      Matrix.of fun x j ↦
+        (if x.val = (f j).out.fst then (1 : ℝ) else 0) -
+          (if x.val = (f j).out.snd then 1 else 0)
+    have hzero : ∀ j : ι, j ≠ j₀ → M x₀ j = 0 := fun j hj ↦ by
+      have hnm : x₀.val ∉ f j := fun hm ↦ hj (huniq_j₀ j hm)
+      have h1 : x₀.val ≠ (f j).out.fst := fun h ↦ hnm (sym2_mem_iff_out.mpr (Or.inl h))
+      have h2 : x₀.val ≠ (f j).out.snd := fun h ↦ hnm (sym2_mem_iff_out.mpr (Or.inr h))
+      simp [M, h1, h2]
+    have hpm : (M x₀ j₀) ^ 2 = 1 := by
+      have hne := sym2_out_ne_of_not_isDiag (hdiag j₀)
+      rcases sym2_mem_iff_out.mp hj₀_mem with h1 | h2
+      · simp [M, h1, hne]
+      · simp [M, h2, hne.symm]
+    let R' : Set V := insert x₀.val R
+    let eR : {x : V // x ∉ R'} ≃ {x : ι // x ≠ x₀} :=
+      ⟨fun x ↦ ⟨⟨x.val, fun h ↦ x.property (Set.mem_insert_of_mem _ h)⟩,
+          fun h ↦ x.property (Set.mem_insert_iff.mpr (Or.inl (congrArg Subtype.val h)))⟩,
+        fun x ↦ ⟨x.val.val, fun h ↦ (Set.mem_insert_iff.mp h).elim
+          (fun hx ↦ x.property (Subtype.ext hx)) x.val.property⟩,
+        fun _ ↦ rfl, fun _ ↦ rfl⟩
+    have hcardR' : Fintype.card {x : V // x ∉ R'} = n := by
+      rw [Fintype.card_congr eR, Fintype.card_subtype_compl, Fintype.card_subtype_eq, hcard]
+      omega
+    have hcardC : Fintype.card {x : V // x ∉ R'} = Fintype.card {j : ι // j ≠ j₀} := by
+      rw [hcardR', Fintype.card_subtype_compl, Fintype.card_subtype_eq, hcard]
+      omega
+    let eC : {x : V // x ∉ R'} ≃ {j : ι // j ≠ j₀} := Fintype.equivOfCardEq hcardC
+    let f' : {x : V // x ∉ R'} → Sym2 V := fun k ↦ f (eC k).val
+    have hinj' : Function.Injective f' := fun a b hab ↦
+      eC.injective (Subtype.ext (hinj hab))
+    have hdiag' : ∀ k, ¬ (f' k).IsDiag := fun k ↦ hdiag (eC k).val
+    have hreach' : ∀ x ∉ R', ∃ r ∈ R',
+        (SimpleGraph.fromEdgeSet (Set.range f')).Reachable x r := by
+      intro x hxR'
+      have hxR : x ∉ R := fun h ↦ hxR' (Set.mem_insert_of_mem _ h)
+      have hxx₀ : x ≠ x₀.val := fun h ↦ hxR' (Set.mem_insert_iff.mpr (Or.inl h))
+      obtain ⟨r, hrR, hxr⟩ := hreach x hxR
+      obtain ⟨q, hq⟩ := hxr.exists_isPath
+      have hrx₀ : r ≠ x₀.val := fun h ↦ x₀.property (h ▸ hrR)
+      have huniq_e : ∀ e ∈ q.edges, x₀.val ∈ e → e = f j₀ := fun e he hx₀e ↦ by
+        have heH := q.edges_subset_edgeSet he
+        rw [SimpleGraph.edgeSet_fromEdgeSet] at heH
+        obtain ⟨j, rfl⟩ := heH.1
+        exact congrArg f (huniq_j₀ j hx₀e)
+      have hnot_j₀ : f j₀ ∉ q.edges :=
+        notMem_edges_of_unique_inc hj₀_mem q hq hxx₀ hrx₀ huniq_e
+      have hsub : ∀ e ∈ q.edges, e ∈ (SimpleGraph.fromEdgeSet (Set.range f')).edgeSet := by
+        intro e he
+        have heH := q.edges_subset_edgeSet he
+        rw [SimpleGraph.edgeSet_fromEdgeSet] at heH ⊢
+        obtain ⟨j, rfl⟩ := heH.1
+        have hne : j ≠ j₀ := fun h ↦ hnot_j₀ (h ▸ he)
+        exact ⟨⟨eC.symm ⟨j, hne⟩, by simp [f']⟩, heH.2⟩
+      exact ⟨r, Set.mem_insert_of_mem _ hrR, ⟨q.transfer _ hsub⟩⟩
+    have hsubeq : M.submatrix (fun a ↦ (eR a).val) (fun a ↦ (eC a).val) =
+        Matrix.of fun (x j : {x : V // x ∉ R'}) ↦
+          (if x.val = (f' j).out.fst then (1 : ℝ) else 0) -
+            (if x.val = (f' j).out.snd then 1 else 0) :=
+      Matrix.ext fun _ _ ↦ rfl
+    rw [det_sq_eq_submatrix_sq_of_row_single M x₀ j₀ eR eC hzero hpm, hsubeq]
+    exact det_incSubmatrix_sq_eq_one_aux n R' f' hcardR' hinj' hdiag' hreach'
+
+private lemma det_setGroundedLapMatrix_eq_sum_rootedForests [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (w : Sym2 V → ℝ)
+    (R : Set V) [DecidablePred (· ∈ R)] :
+    (G.setGroundedLapMatrix w R).det =
+      ∑ F ∈ G.edgeFinset.powersetCard (Fintype.card {x : V // x ∉ R}),
+        @ite ℝ (∀ x ∉ R, ∃ r ∈ R, (SimpleGraph.fromEdgeSet (F : Set (Sym2 V))).Reachable x r)
+          (Classical.propDecidable _) (∏ e ∈ F, w e) 0 := by
   classical
-  let H := Graph.ofSimpleGraph G; let C : Set (Sym2 V) := p.edgeSet; let Hc := H.contractEdges C
-  have : Finite E(Hc) := by
-    rw [Graph.edgeSet_contractEdges]; exact (Set.toFinite E(H)).sdiff.to_subtype
-  have : Finite V(Hc) := by
-    rw [Graph.vertexSet_contractEdges]; exact ((Set.toFinite V(H)).image _).to_subtype
-  let _ : Fintype V(Hc) := Fintype.ofFinite _
-  have hreach_p : ∀ x ∈ p.support, (H.restrict C).Reachable x v := fun x hx ↦ by
-    have hwalk : ∀ {a b : V} (r : G.Walk a b), (∀ e ∈ r.edges, e ∈ C) →
-        (H.restrict C).Reachable a b := fun r ↦ by
-      induction r with
-      | nil => exact fun _ ↦ Graph.Reachable.refl (by simp [H])
-      | @cons a b _ hab _ ih =>
-        intro hr
-        have hlk : (H.restrict C).IsLink s(a, b) a b := ⟨hr _ (by simp), rfl, G.mem_edgeSet.mpr hab⟩
-        exact hlk.reachable.trans (ih fun e he ↦ hr e (by simp [he]))
-    exact hwalk (p.dropUntil x hx) fun a ha ↦
-      p.mem_edgeSet.mpr (Walk.edges_dropUntil_subset_edges p hx ha)
-  have hproj_iff : ∀ x y : V,
-      H.contractProj C x = H.contractProj C y ↔ x = y ∨ (x ∈ p.support ∧ y ∈ p.support) := by
-    intro x y; rw [H.contractProj_eq_iff_reachable_restrict (by simp [H])]
-    refine ⟨fun hr ↦ ?_, fun h ↦ h.elim (fun h ↦ h ▸ Graph.Reachable.refl (by simp [H]))
-      fun ⟨hx, hy⟩ ↦ (hreach_p x hx).trans (hreach_p y hy).symm⟩
-    obtain ⟨-, ⟨w'⟩⟩ := Graph.reachable_def.mp hr; cases w' with
-    | nil => exact Or.inl rfl
-    | @cons _ _ _ e he w'' =>
-      have ha := Walk.fst_mem_support_of_mem_edges p (he.2.1 ▸ p.mem_edgeSet.mp he.1)
-      have hy_end : ∀ {a' b' : V} (r : (H.restrict C).Walk a' b'),
-          a' ∈ p.support → b' ∈ p.support := fun r ↦ by
-        induction r with
-        | nil => exact id
-        | @cons _ _ _ _ he' _ ih' =>
-          exact fun _ ↦ ih' (Walk.snd_mem_support_of_mem_edges p
-            (he'.2.1 ▸ p.mem_edgeSet.mp he'.1))
-      exact Or.inr ⟨ha, hy_end (Graph.Walk.cons e he w'') ha⟩
-  let vc : V(Hc) := ⟨H.contractProj C v, Graph.contractProj_mem_vertexSet (by simp [H])⟩
-  have hproj_notMem : ∀ x ∉ p.support, ∀ y : V, H.contractProj C x = H.contractProj C y ↔ x = y :=
-    fun x hx y ↦ by rw [hproj_iff]; exact ⟨fun h ↦ h.elim id fun h' ↦ absurd h'.1 hx, Or.inl⟩
-  let eV : {x : V // x ∉ {z | z ∈ p.support}} ≃ {z : V(Hc) // z ≠ vc} :=
-    Equiv.ofBijective
-      (fun x ↦ ⟨⟨H.contractProj C x.1, Graph.contractProj_mem_vertexSet (by simp [H])⟩, fun h ↦
-        x.2 (by rw [Set.mem_ofPred_eq, (hproj_notMem x.1 x.2 v).mp (congrArg Subtype.val h)]
-                exact p.end_mem_support)⟩)
-      ⟨fun x y hxy ↦ Subtype.ext ((hproj_notMem x.1 x.2 y.1).mp (congrArg (fun t ↦ t.1.1) hxy)),
-       fun z ↦ by
-        obtain ⟨a, _, haz⟩ : ∃ a ∈ V(H), H.contractProj C a = z.1.1 := by simpa [Hc, H] using z.1.2
-        exact ⟨⟨a, fun ha ↦ z.2 (Subtype.ext (haz.symm.trans
-          ((hproj_iff a v).mpr (Or.inr ⟨ha, p.end_mem_support⟩))))⟩, Subtype.ext (Subtype.ext haz)⟩⟩
-  let hfinEH : E(H).Finite := Set.toFinite E(H); let hfinEC : (E(H) \ C).Finite := Set.toFinite _
-  have hsubEC : hfinEC.toFinset ⊆ hfinEH.toFinset := fun _ he ↦
-    hfinEH.mem_toFinset.mpr (hfinEC.mem_toFinset.mp he).1
-  have hnoC : ∀ {x : V}, x ∉ p.support → ∀ {e : Sym2 V}, e ∈ hfinEH.toFinset →
-      e ∉ hfinEC.toFinset → ∀ b : V, ¬ H.IsLink e x b := fun {x} hx {e} he hnot b hlk ↦ by
-    have heC : e ∈ C := by
-      by_contra hnc; exact hnot (hfinEC.mem_toFinset.mpr ⟨hfinEH.mem_toFinset.mp he, hnc⟩)
-    exact hx (Walk.fst_mem_support_of_mem_edges p
-      (((Graph.ofSimpleGraph_isLink G e x b).mp hlk).1 ▸ p.mem_edgeSet.mp heC))
-  have hmemV : ∀ a : V, a ∈ V(H) := fun a ↦ (Graph.vertexSet_ofSimpleGraph G).symm ▸ Set.mem_univ a
-  have hmat_eq : G.setGroundedLapMatrix w {x | x ∈ p.support} =
-      (Hc.reducedLaplacian w vc).submatrix eV eV := Matrix.ext fun x y ↦ by
-    change G.edgeWeightedLapMatrix w x.1 y.1 = Hc.weightedLaplacian w (eV x).1 (eV y).1
-    rw [← ofSimpleGraph_weightedLaplacian_eq G w ⟨x.1, hmemV x.1⟩ ⟨y.1, hmemV y.1⟩]
-    by_cases hxy : x = y
-    · subst hxy
-      rw [Graph.weightedLaplacian_apply_self, Graph.weightedLaplacian_apply_self,
-        Graph.edgeSet_contractEdges, finsum_mem_eq_finite_toFinset_sum _ hfinEH,
-        finsum_mem_eq_finite_toFinset_sum _ hfinEC, ← Finset.sum_subset hsubEC]
-      · refine Finset.sum_congr rfl fun e he ↦ if_congr ?_ rfl rfl
-        change H.IsNonloopAt e x.1 ↔ Hc.IsNonloopAt e (H.contractProj C x.1)
-        refine ⟨fun ⟨b, hbx, hlk⟩ ↦ ⟨H.contractProj C b,
-            fun h ↦ hbx ((hproj_notMem x.1 x.2 b).mp h.symm).symm,
-            (H.contractEdges_isLink C e _ _).mpr
-              ⟨x.1, b, hlk, (hfinEC.mem_toFinset.mp he).2, rfl, rfl⟩⟩, fun ⟨_, hux, hlk⟩ ↦ ?_⟩
-        obtain ⟨a, b, hab, _, hax, hbu⟩ := (H.contractEdges_isLink C e _ _).mp hlk
-        obtain rfl : x.1 = a := (hproj_notMem x.1 x.2 a).mp hax.symm
-        exact ⟨b, fun hbx ↦ hux (hbu.symm.trans (hbx ▸ hax)), hab⟩
-      · exact fun e he hnot ↦ ite_eq_right fun ⟨b, _, hlk⟩ ↦ hnoC x.2 he hnot b hlk
-    · rw [Graph.weightedLaplacian_apply_of_ne H w (fun h ↦ hxy (Subtype.ext (Subtype.mk.inj h))),
-        Graph.weightedLaplacian_apply_of_ne _ _ (fun h ↦ hxy (eV.injective (Subtype.ext h))),
-        Graph.edgeSet_contractEdges, finsum_mem_eq_finite_toFinset_sum _ hfinEH,
-        finsum_mem_eq_finite_toFinset_sum _ hfinEC]
-      congr 1; rw [← Finset.sum_subset hsubEC]
-      · refine Finset.sum_congr rfl fun e he ↦ if_congr ?_ rfl rfl
-        rw [show Hc.IsLink e (eV x).1.1 (eV y).1.1 ↔
-          Hc.IsLink e (H.contractProj C x.1) (H.contractProj C y.1) from Iff.rfl,
-          H.contractEdges_isLink]
-        refine ⟨fun hab ↦ ⟨x.1, y.1, hab, (hfinEC.mem_toFinset.mp he).2, rfl, rfl⟩,
-          fun ⟨a, b, hab, _, hax, hby⟩ ↦ ?_⟩
-        rwa [← (hproj_notMem x.1 x.2 a).mp hax.symm, ← (hproj_notMem y.1 y.2 b).mp hby.symm] at hab
-      · exact fun e he hnot ↦ ite_eq_right fun hlk ↦ hnoC x.2 he hnot y.1 hlk
-  rw [hmat_eq, Matrix.det_submatrix_equiv_self eV, Hc.det_reducedLaplacian_eq_finsum_finprod w vc]
+  let ι := {x : V // x ∉ R}
+  let κ := {e : Sym2 V // e ∈ G.edgeSet}
+  have hfac : ((Fintype.card ι).factorial : ℝ) * (G.setGroundedLapMatrix w R).det =
+      ∑ f : ι → κ, (∏ i : ι, w (f i).val) *
+        ((groundedIncMat G R).submatrix id f).det ^ 2 := by
+    rw [setGroundedLapMatrix_eq_incMat_mul G w R,
+      Matrix.factorial_mul_det_mul_diagonal_mul_conjTranspose (groundedIncMat G R)
+        (fun e : κ ↦ w e.val)]
+    refine Finset.sum_congr rfl fun f _ ↦ ?_
+    rw [star_trivial, sq]
+  have hsub_inj : (∑ f : ι → κ, (∏ i : ι, w (f i).val) *
+        ((groundedIncMat G R).submatrix id f).det ^ 2) =
+      ∑ f ∈ Finset.univ.filter (fun f : ι → κ ↦ Function.Injective f),
+        (∏ i : ι, w (f i).val) * ((groundedIncMat G R).submatrix id f).det ^ 2 := by
+    rw [Finset.sum_filter]
+    refine Finset.sum_congr rfl fun f _ ↦ ?_
+    by_cases hinj : Function.Injective f
+    · rw [ite_eq_left hinj]
+    · rw [ite_eq_right hinj]
+      have hne : ∃ i j : ι, i ≠ j ∧ f i = f j := by
+        by_contra h
+        push Not at h
+        exact hinj fun i j hij ↦ by_contra fun hne' ↦ h i j hne' hij
+      obtain ⟨i, j, hij, hfij⟩ := hne
+      have hdet0 : ((groundedIncMat G R).submatrix id f).det = 0 := by
+        rw [← Matrix.det_transpose, Matrix.transpose_submatrix]
+        exact Matrix.det_submatrix_eq_zero_of_apply_eq (groundedIncMat G R)ᵀ id hij hfij
+      rw [hdet0, sq, mul_zero, mul_zero]
+  rw [hsub_inj] at hfac
+  let img : (ι → κ) → Finset (Sym2 V) := fun f ↦ Finset.univ.image fun i ↦ (f i).val
+  have hmaps : ∀ f ∈ Finset.univ.filter (fun f : ι → κ ↦ Function.Injective f),
+      img f ∈ G.edgeFinset.powersetCard (Fintype.card ι) := by
+    intro f hf
+    have hinj : Function.Injective f := (Finset.mem_filter.mp hf).2
+    rw [Finset.mem_powersetCard]
+    refine ⟨fun e he ↦ ?_, ?_⟩
+    · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp he
+      exact G.mem_edgeFinset.mpr (f i).property
+    · rw [Finset.card_image_of_injective Finset.univ (fun i j h ↦ hinj (Subtype.ext h)),
+        Finset.card_univ]
+  rw [← Finset.sum_fiberwise_of_maps_to hmaps] at hfac
+  have hfib : ∀ F ∈ G.edgeFinset.powersetCard (Fintype.card ι),
+      (∑ f ∈ (Finset.univ.filter fun f : ι → κ ↦ Function.Injective f).filter (fun f ↦ img f = F),
+        (∏ i : ι, w (f i).val) * ((groundedIncMat G R).submatrix id f).det ^ 2) =
+      ((Fintype.card ι).factorial : ℝ) *
+        (@ite ℝ (∀ x ∉ R, ∃ r ∈ R, (SimpleGraph.fromEdgeSet (F : Set (Sym2 V))).Reachable x r)
+          (Classical.propDecidable _) (∏ e ∈ F, w e) 0) := by
+    intro F hF
+    obtain ⟨hFsub, hFcard⟩ := Finset.mem_powersetCard.mp hF
+    have hconst : ∀ f ∈ (Finset.univ.filter fun f : ι → κ ↦ Function.Injective f).filter
+          (fun f ↦ img f = F),
+        (∏ i : ι, w (f i).val) * ((groundedIncMat G R).submatrix id f).det ^ 2 =
+          @ite ℝ (∀ x ∉ R, ∃ r ∈ R, (SimpleGraph.fromEdgeSet (F : Set (Sym2 V))).Reachable x r)
+            (Classical.propDecidable _) (∏ e ∈ F, w e) 0 := by
+      intro f hf
+      have hf1 := Finset.mem_filter.mp hf
+      have hinj : Function.Injective f := (Finset.mem_filter.mp hf1.1).2
+      have himg : img f = F := hf1.2
+      have hprod : (∏ i : ι, w (f i).val) = ∏ e ∈ F, w e := by
+        rw [← himg, Finset.prod_image (fun i _ j _ h ↦ hinj (Subtype.ext h))]
+      have hrange : Set.range (fun i : ι ↦ (f i).val) = (F : Set (Sym2 V)) := by
+        rw [← himg]
+        ext e
+        simp [img]
+      have hdiag : ∀ i : ι, ¬ (f i).val.IsDiag :=
+        fun i ↦ G.not_isDiag_of_mem_edgeSet (f i).property
+      have hmat : (groundedIncMat G R).submatrix id f =
+          Matrix.of fun (x j : ι) ↦
+            (if x.val = (f j).val.out.fst then (1 : ℝ) else 0) -
+              (if x.val = (f j).val.out.snd then 1 else 0) :=
+        Matrix.ext fun _ _ ↦ rfl
+      by_cases hreach : ∀ x ∉ R, ∃ r ∈ R,
+          (SimpleGraph.fromEdgeSet (F : Set (Sym2 V))).Reachable x r
+      · rw [ite_eq_left hreach, hprod, hmat,
+          det_incSubmatrix_sq_eq_one_aux (Fintype.card ι) R (fun i ↦ (f i).val) rfl
+            (Subtype.val_injective.comp hinj) hdiag (by rwa [hrange]), mul_one]
+      · rw [ite_eq_right hreach]
+        push Not at hreach
+        obtain ⟨x₀, hx₀, hno⟩ := hreach
+        rw [hmat,
+          det_incSubmatrix_eq_zero_of_not_reachable R (fun i ↦ (f i).val) hdiag hx₀
+            (by rwa [hrange]), sq, mul_zero, mul_zero]
+    rw [Finset.sum_congr rfl hconst, Finset.sum_const, nsmul_eq_mul]
+    congr 1
+    have hcard_fib :
+        ((Finset.univ.filter fun f : ι → κ ↦ Function.Injective f).filter
+          fun f ↦ img f = F).card = (Fintype.card ι).factorial := by
+      let S := (Finset.univ.filter fun f : ι → κ ↦ Function.Injective f).filter fun f ↦ img f = F
+      have hcard_eq : Fintype.card {e : Sym2 V // e ∈ F} = Fintype.card ι := by
+        rw [Fintype.card_coe, hFcard]
+      let e0 : {e : Sym2 V // e ∈ F} ≃ ι := Fintype.equivOfCardEq hcard_eq
+      let φ : S ≃ Equiv.Perm ι :=
+        { toFun := fun f ↦
+            (Equiv.ofBijective
+              (fun i : ι ↦ ⟨(f.val i).val, by
+                have hf := Finset.mem_filter.mp f.property
+                rw [← hf.2]
+                exact Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩)
+              ((Fintype.bijective_iff_injective_and_card _).mpr
+                ⟨fun i j h ↦ (Finset.mem_filter.mp (Finset.mem_filter.mp f.property).1).2
+                  (Subtype.ext (Subtype.mk.inj h)), hcard_eq.symm⟩)).trans e0
+          invFun := fun σ ↦
+            ⟨fun i ↦ ⟨(e0.symm (σ i)).val, G.mem_edgeFinset.mp (hFsub (e0.symm (σ i)).property)⟩,
+              by
+                refine Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
+                · intro i j hij
+                  exact σ.injective (e0.symm.injective (Subtype.ext (Subtype.mk.inj hij)))
+                · ext e
+                  simp only [img, Finset.mem_image, Finset.mem_univ, true_and]
+                  constructor
+                  · rintro ⟨i, rfl⟩
+                    exact (e0.symm (σ i)).property
+                  · intro he
+                    exact ⟨σ.symm (e0 ⟨e, he⟩), by simp⟩⟩
+          left_inv := fun f ↦ by
+            ext i
+            simp
+          right_inv := fun σ ↦ by
+            ext i
+            simp }
+      rw [← Fintype.card_coe, Fintype.card_congr φ, Fintype.card_perm]
+    exact_mod_cast hcard_fib
+  rw [Finset.sum_congr rfl hfib, ← Finset.mul_sum] at hfac
+  have hne0 : ((Fintype.card ι).factorial : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+  exact mul_left_cancel₀ hne0 hfac
 
 /-- **Path-contracted Matrix--Tree identity** for any simple path `p : G.Walk u v` (`p.IsPath`). -/
 theorem det_groundedLapMatrix_path [Fintype V] [DecidableEq V] (G : SimpleGraph V) (w : Sym2 V → ℝ)
@@ -564,68 +871,163 @@ theorem det_groundedLapMatrix_path [Fintype V] [DecidableEq V] (G : SimpleGraph 
       ∑ T ∈ G.spanningTrees,
         @ite ℝ (p.edgeSet ⊆ T.edgeSet) (Classical.propDecidable _) (T.spanningTreeWeight w) 0 := by
   classical
-  let H := Graph.ofSimpleGraph G; let C : Set (Sym2 V) := p.edgeSet; let Hc := H.contractEdges C
-  have : Finite E(H) := Set.toFinite _
-  have : Finite E(Hc) := by
-    rw [Graph.edgeSet_contractEdges]; exact (Set.toFinite E(H)).sdiff.to_subtype
-  have hC_indep : H.cycleMatroid.Indep C := Graph.cycleMatroid_indep_iff.mpr
-    ⟨fun e he ↦ p.edges_subset_edgeSet (p.mem_edgeSet.mp he), isForest_restrict_path G hp⟩
-  rw [det_groundedLapMatrix_path_eq_contract G w p]
-  by_cases hG : G.Connected
-  · have hH : H.Connected := ofSimpleGraph_connected_iff.mpr hG
-    have hHc : Hc.Connected := (H.contractEdges_connected_iff C).mpr hH
-    have hbij_set : ∀ S : Set (Sym2 V),
-        S ∈ Hc.spanningTreeSets ↔ Disjoint S C ∧ S ∪ C ∈ H.spanningTreeSets := fun S ↦ by
-      rw [hHc.mem_spanningTreeSets_iff_isBase, hH.mem_spanningTreeSets_iff_isBase,
-        Graph.cycleMatroid_contractEdges, hC_indep.contract_isBase_iff, and_comm]
-    let hfinST := Hc.finite_spanningTreeSets
-    have hfrom : ∀ S ∈ hfinST.toFinset,
-        SimpleGraph.fromEdgeSet (S ∪ C) ∈ G.spanningTrees ∧
-          (SimpleGraph.fromEdgeSet (S ∪ C)).edgeSet = S ∪ C := fun S hS ↦ by
-      obtain ⟨T, hT, hTS⟩ := ofSimpleGraph_spanningTreeSets_iff.mp
-        ((hbij_set S).mp (hfinST.mem_toFinset.mp hS)).2
-      have hEq : SimpleGraph.fromEdgeSet (S ∪ C) = T := by
-        rw [← hTS, SimpleGraph.fromEdgeSet_edgeSet]
-      exact ⟨hEq ▸ hT, hEq ▸ hTS⟩
-    rw [finsum_mem_eq_finite_toFinset_sum _ hfinST, Finset.mul_sum,
-      show (∑ S ∈ hfinST.toFinset, (∏ e ∈ p.edges.toFinset, w e) * ∏ᶠ e ∈ S, w e) =
-        ∑ S ∈ hfinST.toFinset, ∏ᶠ e ∈ S ∪ C, w e from Finset.sum_congr rfl fun S hS ↦ by
-          rw [finprod_mem_union ((hbij_set S).mp (hfinST.mem_toFinset.mp hS)).1
-            (Set.toFinite S) (Set.toFinite C), mul_comm]
-          congr 1; rw [finprod_mem_eq_finite_toFinset_prod _ (Set.toFinite C)]
-          exact Finset.prod_congr (by ext e; simp [C]) fun _ _ ↦ rfl,
-      ← Finset.sum_filter]
-    refine Finset.sum_nbij (fun S ↦ SimpleGraph.fromEdgeSet (S ∪ C))
-        (fun S hS ↦ Finset.mem_filter.mpr
-          ⟨(hfrom S hS).1, by rw [(hfrom S hS).2]; exact Set.subset_union_right⟩)
-        (fun S₁ hS₁ S₂ hS₂ hEq ↦ ?_) (fun T hT ↦ ?_) (fun S hS ↦ ?_)
-    · have hUC : S₁ ∪ C = S₂ ∪ C := by
-        rw [← (hfrom S₁ hS₁).2, ← (hfrom S₂ hS₂).2]; exact congrArg SimpleGraph.edgeSet hEq
+  let R : Set V := {x | x ∈ p.support}
+  let P : Finset (Sym2 V) := p.edges.toFinset
+  have hP_card : P.card + 1 = p.support.toFinset.card := by
+    rw [List.toFinset_card_of_nodup hp.edges_nodup, List.toFinset_card_of_nodup hp.support_nodup,
+      Walk.length_edges, Walk.length_support]
+  have hR_card : p.support.toFinset.card + Fintype.card {x : V // x ∉ R} = Fintype.card V := by
+    have h1 : Fintype.card {x : V // x ∈ R} = p.support.toFinset.card := by
+      rw [← Fintype.card_coe]
+      exact Fintype.card_congr
+        ⟨fun x ↦ ⟨x.val, List.mem_toFinset.mpr x.property⟩,
+          fun x ↦ ⟨x.val, List.mem_toFinset.mp x.property⟩,
+          fun _ ↦ rfl, fun _ ↦ rfl⟩
+    have h2 := Fintype.card_subtype_compl (· ∈ R)
+    have hle : Fintype.card {x : V // x ∈ R} ≤ Fintype.card V := Fintype.card_subtype_le _
+    omega
+  have hP_coe : (P : Set (Sym2 V)) = p.edgeSet := by
+    ext e; simp [P]
+  have hdisj_tree : ∀ F ∈ (G.edgeFinset.powersetCard (Fintype.card {x : V // x ∉ R})).filter
+      (fun F : Finset (Sym2 V) ↦
+        ∀ x ∉ R, ∃ r ∈ R, (SimpleGraph.fromEdgeSet (F : Set (Sym2 V))).Reachable x r),
+      Disjoint F P ∧
+        SimpleGraph.fromEdgeSet ((F : Set (Sym2 V)) ∪ p.edgeSet) ∈ G.spanningTrees ∧
+        (SimpleGraph.fromEdgeSet ((F : Set (Sym2 V)) ∪ p.edgeSet)).edgeSet =
+          (F : Set (Sym2 V)) ∪ p.edgeSet := by
+    intro F hF
+    obtain ⟨hFpc, hFreach⟩ := Finset.mem_filter.mp hF
+    obtain ⟨hFsub, hFcard⟩ := Finset.mem_powersetCard.mp hFpc
+    let T : SimpleGraph V := SimpleGraph.fromEdgeSet ((F : Set (Sym2 V)) ∪ p.edgeSet)
+    have hTedge : T.edgeSet = (F : Set (Sym2 V)) ∪ p.edgeSet := by
+      rw [SimpleGraph.edgeSet_fromEdgeSet]
       ext e
-      exact ⟨fun he₁ ↦ (show e ∈ S₂ ∪ C from hUC ▸ Or.inl he₁).resolve_right
-          (Set.disjoint_left.mp ((hbij_set S₁).mp (hfinST.mem_toFinset.mp hS₁)).1 he₁),
-        fun he₂ ↦ (show e ∈ S₁ ∪ C from hUC.symm ▸ Or.inl he₂).resolve_right
-          (Set.disjoint_left.mp ((hbij_set S₂).mp (hfinST.mem_toFinset.mp hS₂)).1 he₂)⟩
-    · rw [Finset.mem_coe, Finset.mem_filter] at hT
-      exact ⟨T.edgeSet \ C, hfinST.mem_toFinset.mpr ((hbij_set _).mpr ⟨Set.disjoint_sdiff_left,
-          by rw [Set.sdiff_union_of_subset hT.2]
-             exact ofSimpleGraph_spanningTreeSets_iff.mpr ⟨T, hT.1, rfl⟩⟩),
-        by dsimp only; rw [Set.sdiff_union_of_subset hT.2, SimpleGraph.fromEdgeSet_edgeSet]⟩
-    · unfold spanningTreeWeight
-      rw [finprod_mem_eq_finite_toFinset_prod _ (Set.toFinite (S ∪ C))]
-      exact Finset.prod_congr
-        (by ext e; simp only [Set.mem_toFinset, Set.Finite.mem_toFinset, (hfrom S hS).2])
-        fun _ _ ↦ rfl
-  · rw [Graph.spanningTreeSets_eq_empty_of_not_connected fun h ↦
-        hG (ofSimpleGraph_connected_iff.mp ((H.contractEdges_connected_iff C).mp h)),
-      finsum_mem_empty, mul_zero, spanningTrees_eq_empty_of_not_connected hG, Finset.sum_empty]
+      refine ⟨And.left, fun he ↦ ⟨he, G.not_isDiag_of_mem_edgeSet ?_⟩⟩
+      rcases he with heF | heP
+      · exact G.mem_edgeFinset.mp (hFsub heF)
+      · exact p.edges_subset_edgeSet (p.mem_edgeSet.mp heP)
+    have hTG : T ≤ G := SimpleGraph.edgeSet_subset_edgeSet.mp (by
+      rw [hTedge]
+      exact Set.union_subset (fun e he ↦ G.mem_edgeFinset.mp (hFsub he))
+        (fun e he ↦ p.edges_subset_edgeSet (p.mem_edgeSet.mp he)))
+    have hPsubT : p.edgeSet ⊆ T.edgeSet := by rw [hTedge]; exact Set.subset_union_right
+    have hFsubT : SimpleGraph.fromEdgeSet (F : Set (Sym2 V)) ≤ T :=
+      SimpleGraph.fromEdgeSet_mono Set.subset_union_left
+    have hTconn : T.Connected := by
+      have : Nonempty V := ⟨v⟩
+      refine SimpleGraph.Connected.mk fun x y ↦ ?_
+      have hreach_v : ∀ z : V, T.Reachable z v := fun z ↦ by
+        have hR_v : ∀ r ∈ R, T.Reachable r v := fun r hr ↦
+          ⟨(p.dropUntil r hr).transfer T fun e he ↦
+            hPsubT (p.mem_edgeSet.mpr (Walk.edges_dropUntil_subset_edges p hr he))⟩
+        by_cases hz : z ∈ R
+        · exact hR_v z hz
+        · obtain ⟨r, hr, hzr⟩ := hFreach z hz
+          exact (hzr.mono hFsubT).trans (hR_v r hr)
+      exact (hreach_v x).trans (hreach_v y).symm
+    obtain ⟨T₀, hT₀T, hT₀tree⟩ := hTconn.exists_isTree_le
+    have hT₀card : T₀.edgeSet.ncard + 1 = Fintype.card V := by
+      simpa [Nat.card_eq_fintype_card] using hT₀tree.ncard_edgeSet_add_one
+    have hT_finset : T.edgeSet.toFinset = F ∪ P := by
+      ext e; simp [hTedge, P]
+    have hT_ncard : T.edgeSet.ncard = (F ∪ P).card := by
+      rw [← Set.ncard_coe_finset, ← hT_finset, Set.coe_toFinset]
+    have hle1 : T₀.edgeSet.ncard ≤ (F ∪ P).card :=
+      hT_ncard ▸ Set.ncard_le_ncard (edgeSet_mono hT₀T) (Set.toFinite _)
+    have hle2 : (F ∪ P).card ≤ F.card + P.card := Finset.card_union_le F P
+    have hcard_union : (F ∪ P).card = F.card + P.card := by omega
+    have hdisj : Disjoint F P := by
+      have hi := Finset.card_union_add_card_inter F P
+      exact Finset.disjoint_iff_inter_eq_empty.mpr (Finset.card_eq_zero.mp (by omega))
+    have hTtree : T.IsTree :=
+      SimpleGraph.isTree_iff_connected_and_card.mpr
+        ⟨hTconn, by rw [Nat.card_coe_set_eq, hT_ncard, Nat.card_eq_fintype_card]; omega⟩
+    exact ⟨hdisj, mem_spanningTrees_iff.mpr ⟨hTG, hTtree⟩, hTedge⟩
+  rw [det_setGroundedLapMatrix_eq_sum_rootedForests G w R, ← Finset.sum_filter,
+    show (∑ F ∈ G.edgeFinset.powersetCard (Fintype.card {x : V // x ∉ R}),
+        @ite ℝ (∀ x ∉ R, ∃ r ∈ R, (SimpleGraph.fromEdgeSet (F : Set (Sym2 V))).Reachable x r)
+          (Classical.propDecidable _) (∏ e ∈ F, w e) 0) =
+      ∑ F ∈ (G.edgeFinset.powersetCard (Fintype.card {x : V // x ∉ R})).filter
+        (fun F : Finset (Sym2 V) ↦
+          ∀ x ∉ R, ∃ r ∈ R, (SimpleGraph.fromEdgeSet (F : Set (Sym2 V))).Reachable x r),
+        ∏ e ∈ F, w e from by
+      rw [Finset.sum_filter]
+      exact Finset.sum_congr rfl fun F _ ↦ by
+        by_cases h : ∀ x ∉ R, ∃ r ∈ R,
+          (SimpleGraph.fromEdgeSet (F : Set (Sym2 V))).Reachable x r <;> simp [h],
+    Finset.mul_sum]
+  refine Finset.sum_nbij
+    (fun F ↦ SimpleGraph.fromEdgeSet ((F : Set (Sym2 V)) ∪ p.edgeSet)) ?_ ?_ ?_ ?_
+  · intro F hF
+    obtain ⟨_, hmem, hTedge⟩ := hdisj_tree F hF
+    exact Finset.mem_filter.mpr ⟨hmem, by rw [hTedge]; exact Set.subset_union_right⟩
+  · intro F₁ hF₁ F₂ hF₂ hEq
+    obtain ⟨hdisj₁, _, hE₁⟩ := hdisj_tree F₁ (Finset.mem_coe.mp hF₁)
+    obtain ⟨hdisj₂, _, hE₂⟩ := hdisj_tree F₂ (Finset.mem_coe.mp hF₂)
+    have hU : (F₁ : Set (Sym2 V)) ∪ p.edgeSet = (F₂ : Set (Sym2 V)) ∪ p.edgeSet := by
+      rw [← hE₁, ← hE₂]; exact congrArg SimpleGraph.edgeSet hEq
+    have hU' : F₁ ∪ P = F₂ ∪ P := by
+      rw [← Finset.coe_inj, Finset.coe_union, Finset.coe_union, hP_coe, hU]
+    ext e
+    exact ⟨fun he₁ ↦ (Finset.mem_union.mp (hU' ▸ Finset.mem_union_left P he₁)).resolve_right
+        (Finset.disjoint_left.mp hdisj₁ he₁),
+      fun he₂ ↦ (Finset.mem_union.mp (hU'.symm ▸ Finset.mem_union_left P he₂)).resolve_right
+        (Finset.disjoint_left.mp hdisj₂ he₂)⟩
+  · intro T hT
+    obtain ⟨hTmem, hPT⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hT)
+    obtain ⟨hTG, hTtree⟩ := mem_spanningTrees_iff.mp hTmem
+    let F : Finset (Sym2 V) := T.edgeSet.toFinset \ P
+    have hPsubT : P ⊆ T.edgeSet.toFinset := fun e he ↦
+      Set.mem_toFinset.mpr (hPT (by simpa [P] using he))
+    have hTcard : T.edgeSet.toFinset.card + 1 = Fintype.card V := by
+      rw [← Set.ncard_coe_finset, Set.coe_toFinset, ← Nat.card_eq_fintype_card]
+      exact hTtree.ncard_edgeSet_add_one
+    have hFcard : F.card = Fintype.card {x : V // x ∉ R} := by
+      rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hPsubT]
+      omega
+    have hFsub : F ⊆ G.edgeFinset := fun e he ↦
+      G.mem_edgeFinset.mpr (edgeSet_mono hTG (Set.mem_toFinset.mp (Finset.mem_sdiff.mp he).1))
+    have hFreach : ∀ x ∉ R, ∃ r ∈ R,
+        (SimpleGraph.fromEdgeSet (F : Set (Sym2 V))).Reachable x r := by
+      intro x hx
+      have hwalk : ∀ {a b : V} (q : T.Walk a b), b ∈ R →
+          ∃ r ∈ R, (SimpleGraph.fromEdgeSet (F : Set (Sym2 V))).Reachable a r := by
+        intro a b q hb
+        induction q with
+        | nil => exact ⟨_, hb, Reachable.rfl⟩
+        | @cons a c b hac q' ih =>
+          by_cases ha : a ∈ R
+          · exact ⟨a, ha, Reachable.rfl⟩
+          · obtain ⟨r, hr, hcr⟩ := ih hb
+            have heF : s(a, c) ∈ (F : Set (Sym2 V)) := by
+              rw [Finset.mem_coe, Finset.mem_sdiff]
+              refine ⟨Set.mem_toFinset.mpr (T.mem_edgeSet.mpr hac), fun hmemP ↦ ?_⟩
+              exact ha (Walk.fst_mem_support_of_mem_edges p (List.mem_toFinset.mp hmemP))
+            exact ⟨r, hr, (SimpleGraph.Adj.reachable
+              ((SimpleGraph.fromEdgeSet_adj _).mpr ⟨heF, hac.ne⟩)).trans hcr⟩
+      obtain ⟨q⟩ := hTtree.connected.preconnected x v
+      exact hwalk q p.end_mem_support
+    refine ⟨F, Finset.mem_coe.mpr (Finset.mem_filter.mpr
+      ⟨Finset.mem_powersetCard.mpr ⟨hFsub, hFcard⟩, hFreach⟩), ?_⟩
+    have hFP : (F : Set (Sym2 V)) ∪ p.edgeSet = T.edgeSet := by
+      rw [← hP_coe, ← Finset.coe_union, Finset.sdiff_union_of_subset hPsubT, Set.coe_toFinset]
+    dsimp only
+    rw [hFP, SimpleGraph.fromEdgeSet_edgeSet]
+  · intro F hF
+    obtain ⟨hdisj, _, hTedge⟩ := hdisj_tree F hF
+    rw [mul_comm, ← Finset.prod_union hdisj, spanningTreeWeight_def]
+    refine Finset.prod_congr ?_ fun _ _ ↦ rfl
+    ext e
+    rw [SimpleGraph.mem_edgeFinset, hTedge]
+    simp [P]
 
 /-- Extensional congruence for grounded Laplacian determinants along equal boundary sets `S = T`. -/
 theorem groundedLapMatrix_det_congr [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (w : Sym2 V → ℝ) {S T : Set V} [DecidablePred (· ∈ S)] [DecidablePred (· ∈ T)] (h : S = T) :
     (G.setGroundedLapMatrix w S).det = (G.setGroundedLapMatrix w T).det := by
   let e : {x : V // x ∉ S} ≃ {x : V // x ∉ T} :=
-    ⟨fun x ↦ ⟨x.1, h ▸ x.2⟩, fun x ↦ ⟨x.1, h.symm ▸ x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun x ↦ ⟨x.val, h ▸ x.property⟩, fun x ↦ ⟨x.val, h.symm ▸ x.property⟩,
+      fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [show G.setGroundedLapMatrix w S = (G.setGroundedLapMatrix w T).submatrix e e from
     Matrix.ext fun _ _ ↦ rfl, Matrix.det_submatrix_equiv_self e]
 
@@ -662,9 +1064,9 @@ private lemma markovChainLaw_shift_one_real (κ : Kernel V V) [IsMarkovKernel κ
 
 private lemma hittingAfter_zero_eq_one_of_notMem {S : Type*} {A : Set S} {ω : ℕ → S}
     (hω : ω 0 ∉ A) :
-    hittingAfter (fun k ω ↦ ω k) A 0 ω = hittingAfter (fun k ω ↦ ω k) A 1 ω := by
+    Function.hittingAfter ω A 0 = Function.hittingAfter ω A 1 := by
   apply WithTop.eq_of_forall_le_coe_iff; intro m
-  rw [hittingAfter_le_iff (i := m), hittingAfter_le_iff (i := m)]
+  rw [Function.hittingAfter_le_iff (t := m), Function.hittingAfter_le_iff (t := m)]
   refine ⟨fun ⟨j, ⟨_, hjm⟩, hjA⟩ ↦ ?_, fun ⟨j, ⟨_, hjm⟩, hjA⟩ ↦ ⟨j, ⟨Nat.zero_le j, hjm⟩, hjA⟩⟩
   rcases eq_or_ne j 0 with rfl | hj0
   · exact absurd hjA hω
@@ -696,7 +1098,7 @@ nonempty target `B ⊆ V` in finite time almost surely from every vertex `x : V`
 theorem hittingAfter_ne_top_weightedConductance {G : SimpleGraph V} (hG : G.Connected)
     {w : Sym2 V → ℝ} (hw : ∀ e ∈ G.edgeSet, 0 < w e) {B : Set V} (hB : B.Nonempty) (x : V) :
     markovChainLaw (Measure.dirac x) (conductanceKernel (G.weightedConductance w))
-      {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω ≠ ⊤} = 1 := by
+      {ω | Function.hittingAfter ω B 0 ≠ ⊤} = 1 := by
   let κ := conductanceKernel (G.weightedConductance w)
   let _ := isIrreducible_conductanceKernel_weightedConductance hG hw; obtain ⟨b₀, hb₀⟩ := hB
   have hmean : κ.meanSetHittingTime {b₀} x ≠ ⊤ := by
@@ -704,7 +1106,8 @@ theorem hittingAfter_ne_top_weightedConductance {G : SimpleGraph V} (hG : G.Conn
   have hhit0 :=
     κ.hittingAfter_ne_top_of_meanSetHittingTime_ne_top (measurableSet_singleton b₀) hmean
   exact le_antisymm prob_le_one (hhit0.symm.le.trans (measure_mono fun ω hω ↦
-    ne_top_of_le_ne_top hω (hittingAfter_apply_anti _ 0 ω (Set.singleton_subset_iff.mpr hb₀))))
+    ne_top_of_le_ne_top hω
+      (Function.hittingAfter_set_antitone ω 0 (Set.singleton_subset_iff.mpr hb₀))))
 
 /-- Positivity of `π_w(a) * ℙ_a(τ_B < τ_a^+)` for nonempty `B ⊆ V` and `a ∉ B`. -/
 theorem vertexConductance_mul_escape_pos {G : SimpleGraph V} (hG : G.Connected)
@@ -712,7 +1115,7 @@ theorem vertexConductance_mul_escape_pos {G : SimpleGraph V} (hG : G.Connected)
     (haB : a ∉ B) :
     0 < vertexConductance (G.weightedConductance w) a *
       (markovChainLaw (Measure.dirac a) (conductanceKernel (G.weightedConductance w))).real
-        {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) {a} 1 ω} := by
+        {ω | Function.hittingAfter ω B 0 < Function.hittingAfter ω {a} 1} := by
   let _ := isIrreducible_conductanceKernel_weightedConductance hG hw
   have hc := isConductanceNetwork_weightedConductance G w; obtain ⟨b₀, hb₀⟩ := hB
   have hab : a ≠ b₀ := fun h ↦ haB (h ▸ hb₀)
@@ -724,17 +1127,17 @@ theorem vertexConductance_mul_escape_pos {G : SimpleGraph V} (hG : G.Connected)
     (fun x ↦ hittingAfter_ne_top_weightedConductance hG hw ⟨b₀, Or.inr rfl⟩ x)] at hpos0
   exact lt_of_lt_of_le hpos0 (mul_le_mul_of_nonneg_left
     (measureReal_mono fun ω hω ↦ lt_of_le_of_lt
-      (hittingAfter_apply_anti _ 0 ω (Set.singleton_subset_iff.mpr hb₀)) hω)
+      (Function.hittingAfter_set_antitone ω 0 (Set.singleton_subset_iff.mpr hb₀)) hω)
     (vertexConductance_nonneg _ a))
 
 /-- First-step escape identity `1 - ∑ y, κ(a, {y}) * ℙ_y(τ_a < τ_B) = ℙ_a(τ_B < τ_a^+)`. -/
 theorem one_sub_sum_hitBeforeProb_eq_escape (κ : Kernel V V) [IsMarkovKernel κ]
     {a : V} {B : Set V} (haB : a ∉ B)
     (hhit : ∀ x : V, markovChainLaw (Measure.dirac x) κ
-      {ω | hittingAfter (fun k ω ↦ ω k) ({a} ∪ B) 0 ω ≠ ⊤} = 1) :
+      {ω | Function.hittingAfter ω ({a} ∪ B) 0 ≠ ⊤} = 1) :
     1 - ∑ y : V, (κ a).real {y} * κ.hitBeforeProb {a} B y =
       (markovChainLaw (Measure.dirac a) κ).real
-        {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) {a} 1 ω} := by
+        {ω | Function.hittingAfter ω B 0 < Function.hittingAfter ω {a} 1} := by
   have hB : MeasurableSet B := B.to_countable.measurableSet
   have ha : MeasurableSet ({a} : Set V) := measurableSet_singleton a
   have hcomp : ∀ y : V, κ.hitBeforeProb B {a} y = 1 - κ.hitBeforeProb {a} B y := fun y ↦
@@ -743,15 +1146,15 @@ theorem one_sub_sum_hitBeforeProb_eq_escape (κ : Kernel V V) [IsMarkovKernel κ
   have hsum1 : ∑ y : V, (κ a).real {y} = 1 := by
     rw [(by simp : (1 : ℝ) = ∫ _ : V, (1 : ℝ) ∂(κ a)), integral_fintype Integrable.of_finite]
     simp [smul_eq_mul]
-  have hae : ({ω : ℕ → V | hittingAfter (fun k ω ↦ ω k) B 0 ω <
-        hittingAfter (fun k ω ↦ ω k) {a} 1 ω} : Set (ℕ → V)) =ᵐ[
+  have hae : ({ω : ℕ → V | Function.hittingAfter ω B 0 <
+        Function.hittingAfter ω {a} 1} : Set (ℕ → V)) =ᵐ[
       markovChainLaw (Measure.dirac a) κ] ((shift V)^[1] ⁻¹' hitBeforeEvent B {a}) := by
     filter_upwards [κ.ae_eval_zero_eq_self a] with ω hω0
     simp only [Set.mem_preimage, mem_hitBeforeEvent_iff, Function.iterate_one]
     rw [hittingAfter_zero_eq_one_of_notMem (hω0.symm ▸ haB),
       Kernel.hittingAfter_one_eq_one_add_shift, Kernel.hittingAfter_one_eq_one_add_shift]
-    cases hittingAfter (fun k ω ↦ ω k) B 0 (shift V ω) <;>
-      cases hittingAfter (fun k ω ↦ ω k) {a} 0 (shift V ω) <;> simp
+    cases Function.hittingAfter (shift V ω) B 0 <;>
+      cases Function.hittingAfter (shift V ω) {a} 0 <;> simp
   rw [show 1 - ∑ y : V, (κ a).real {y} * κ.hitBeforeProb {a} B y =
       ∑ y : V, (κ a).real {y} * κ.hitBeforeProb B {a} y by
         simp_rw [hcomp, mul_sub, Finset.sum_sub_distrib, mul_one, hsum1],
@@ -765,8 +1168,8 @@ private lemma det_updateRow_single_self {n : Type*} [Fintype n] [DecidableEq n]
   let m := Fintype.card {x : n // x ≠ v}
   let e' : Fin m ≃ {x : n // x ≠ v} := (Fintype.equivFin {x : n // x ≠ v}).symm
   let e : Fin (m + 1) ≃ n :=
-    ⟨Fin.cases v fun i ↦ (e' i).1, fun x ↦ if hx : x = v then 0 else (e'.symm ⟨x, hx⟩).succ,
-     fun i ↦ Fin.cases (by simp) (fun j ↦ by simp [(e' j).2]) i,
+    ⟨Fin.cases v fun i ↦ (e' i).val, fun x ↦ if hx : x = v then 0 else (e'.symm ⟨x, hx⟩).succ,
+     fun i ↦ Fin.cases (by simp) (fun j ↦ by simp [(e' j).property]) i,
      fun x ↦ by by_cases hx : x = v <;> simp [hx]⟩
   let B : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ := (A.updateRow v (Pi.single v 1)).submatrix e e
   rw [← Matrix.det_submatrix_equiv_self e (A.updateRow v (Pi.single v 1))]
@@ -777,82 +1180,83 @@ private lemma det_updateRow_single_self {n : Type*} [Fintype n] [DecidableEq n]
     show B 0 0 = 1 by simp [B, e],
     show B.submatrix Fin.succ (Fin.succAbove 0) =
       (A.submatrix (Subtype.val : {x : n // x ≠ v} → n) Subtype.val).submatrix e' e' from
-      Matrix.ext fun i j ↦ by simp [B, e, updateRow_ne (e' i).2],
+      Matrix.ext fun i j ↦ by simp [B, e, updateRow_ne (e' i).property],
     Matrix.det_submatrix_equiv_self e']; simp
 
 private lemma groundedLapMatrix_mulVec_hitBefore [DecidableEq V] {G : SimpleGraph V}
     (hG : G.Connected) {w : Sym2 V → ℝ} (hw : ∀ e ∈ G.edgeSet, 0 < w e) {B : Set V}
     [DecidablePred (· ∈ B)] (hB : B.Nonempty) (a : {x : V // x ∉ B}) :
     let κ := conductanceKernel (G.weightedConductance w)
-    let esc := (markovChainLaw (Measure.dirac a.1) κ).real
-      {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) {a.1} 1 ω}
+    let esc := (markovChainLaw (Measure.dirac a.val) κ).real
+      {ω | Function.hittingAfter ω B 0 < Function.hittingAfter ω {a.val} 1}
     (G.setGroundedLapMatrix w B) *ᵥ
         (fun x : {x : V // x ∉ B} ↦
-          κ.hitBeforeProb {a.1} B x.1 / (vertexConductance (G.weightedConductance w) a.1 * esc)) =
+          κ.hitBeforeProb {a.val} B x.val /
+            (vertexConductance (G.weightedConductance w) a.val * esc)) =
       Pi.single a 1 := by
   classical
   intro κ esc; have hw0 : ∀ e ∈ G.edgeSet, 0 ≤ w e := fun e he ↦ (hw e he).le
-  have hpos := vertexConductance_mul_escape_pos hG hw hB a.2
+  have hpos := vertexConductance_mul_escape_pos hG hw hB a.property
   have hhitAB : ∀ x, markovChainLaw (Measure.dirac x) κ
-      {ω | hittingAfter (fun k ω ↦ ω k) ({a.1} ∪ B) 0 ω ≠ ⊤} = 1 := fun x ↦
+      {ω | Function.hittingAfter ω ({a.val} ∪ B) 0 ≠ ⊤} = 1 := fun x ↦
     hittingAfter_ne_top_weightedConductance hG hw (by obtain ⟨b, hb⟩ := hB; exact ⟨b, Or.inr hb⟩) x
   ext x
-  have hdegx : 0 < vertexConductance (G.weightedConductance w) x.1 := by
-    obtain ⟨b₀, hb₀⟩ := hB; obtain ⟨p⟩ := hG.preconnected x.1 b₀; cases p with
-    | nil => exact absurd hb₀ x.2
+  have hdegx : 0 < vertexConductance (G.weightedConductance w) x.val := by
+    obtain ⟨b₀, hb₀⟩ := hB; obtain ⟨p⟩ := hG.preconnected x.val b₀; cases p with
+    | nil => exact absurd hb₀ x.property
     | @cons _ z _ hxz _ =>
-      have hle := le_vertexConductance (G.weightedConductance w) x.1 z
+      have hle := le_vertexConductance (G.weightedConductance w) x.val z
       rw [weightedConductance_of_adj hxz,
         Real.coe_toNNReal _ (hw0 _ (G.mem_edgeSet.mpr hxz))] at hle
       linarith [hw _ (G.mem_edgeSet.mpr hxz)]
-  let f : V → ℝ := fun y ↦ κ.hitBeforeProb {a.1} B y
-  have hrow : (∑ y : {y : V // y ∉ B}, G.edgeWeightedLapMatrix w x.1 y.1 * f y.1) =
-      vertexConductance (G.weightedConductance w) x.1 *
-        (f x.1 - ∑ y : V, (κ x.1).real {y} * f y) := by
-    have hfull : (∑ y : {y : V // y ∉ B}, G.edgeWeightedLapMatrix w x.1 y.1 * f y.1) =
-        ∑ y : V, G.edgeWeightedLapMatrix w x.1 y * f y := by
-      let g : V → ℝ := fun y ↦ G.edgeWeightedLapMatrix w x.1 y * f y
-      change (∑ y : {y : V // y ∉ B}, g y.1) = ∑ y : V, g y
+  let f : V → ℝ := fun y ↦ κ.hitBeforeProb {a.val} B y
+  have hrow : (∑ y : {y : V // y ∉ B}, G.edgeWeightedLapMatrix w x.val y.val * f y.val) =
+      vertexConductance (G.weightedConductance w) x.val *
+        (f x.val - ∑ y : V, (κ x.val).real {y} * f y) := by
+    have hfull : (∑ y : {y : V // y ∉ B}, G.edgeWeightedLapMatrix w x.val y.val * f y.val) =
+        ∑ y : V, G.edgeWeightedLapMatrix w x.val y * f y := by
+      let g : V → ℝ := fun y ↦ G.edgeWeightedLapMatrix w x.val y * f y
+      change (∑ y : {y : V // y ∉ B}, g y.val) = ∑ y : V, g y
       rw [← Finset.sum_subtype (Finset.univ.filter (fun y : V ↦ y ∉ B)) (by simp)]
       refine Finset.sum_subset (Finset.subset_univ _) fun y _ hy ↦ ?_
       simp [g, f, κ.hitBeforeProb_of_mem_right B.to_countable.measurableSet (by simpa using hy)]
-    have hsplit2 : (∑ y : V, vertexConductance (G.weightedConductance w) x.1 *
-          ((κ x.1).real {y} * f y)) =
-        ∑ y ∈ Finset.univ.erase x.1,
-          vertexConductance (G.weightedConductance w) x.1 * ((κ x.1).real {y} * f y) := by
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ x.1)]
-      have hself : (κ x.1).real {x.1} = 0 := by
+    have hsplit2 : (∑ y : V, vertexConductance (G.weightedConductance w) x.val *
+          ((κ x.val).real {y} * f y)) =
+        ∑ y ∈ Finset.univ.erase x.val,
+          vertexConductance (G.weightedConductance w) x.val * ((κ x.val).real {y} * f y) := by
+      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ x.val)]
+      have hself : (κ x.val).real {x.val} = 0 := by
         rw [conductanceKernel_real_singleton_of_pos hdegx, weightedConductance_self,
           NNReal.coe_zero, zero_div]
       simp [hself]
-    rw [hfull, ← Finset.add_sum_erase _ _ (Finset.mem_univ x.1), mul_sub, Finset.mul_sum, hsplit2,
-      weightedLapMatrix_apply_self, ← vertexConductance_weightedConductance G hw0 x.1,
+    rw [hfull, ← Finset.add_sum_erase _ _ (Finset.mem_univ x.val), mul_sub, Finset.mul_sum, hsplit2,
+      weightedLapMatrix_apply_self, ← vertexConductance_weightedConductance G hw0 x.val,
       sub_eq_add_neg, ← Finset.sum_neg_distrib]
     congr 1; refine Finset.sum_congr rfl fun y hy ↦ ?_
     rw [edgeWeightedLapMatrix_apply_of_ne G w (Finset.mem_erase.mp hy).1.symm,
       conductanceKernel_real_singleton_of_pos hdegx, ← mul_assoc, mul_div_cancel₀ _ hdegx.ne']
-    by_cases hadj : G.Adj x.1 y
+    by_cases hadj : G.Adj x.val y
     · rw [ite_eq_left hadj, weightedConductance_of_adj hadj,
         Real.coe_toNNReal _ (hw0 _ (G.mem_edgeSet.mpr hadj))]; ring
     · rw [ite_eq_right hadj, weightedConductance_of_not_adj hadj, NNReal.coe_zero]; ring
   have hmul : (G.setGroundedLapMatrix w B *ᵥ
       (fun y : {y : V // y ∉ B} ↦
-        f y.1 / (vertexConductance (G.weightedConductance w) a.1 * esc))) x =
-      (∑ y : {y : V // y ∉ B}, G.edgeWeightedLapMatrix w x.1 y.1 * f y.1) /
-        (vertexConductance (G.weightedConductance w) a.1 * esc) := by
+        f y.val / (vertexConductance (G.weightedConductance w) a.val * esc))) x =
+      (∑ y : {y : V // y ∉ B}, G.edgeWeightedLapMatrix w x.val y.val * f y.val) /
+        (vertexConductance (G.weightedConductance w) a.val * esc) := by
     rw [Matrix.mulVec, dotProduct, Finset.sum_div]
     exact Finset.sum_congr rfl fun _ _ ↦ by simp [mul_div_assoc]
   change (G.setGroundedLapMatrix w B *ᵥ (fun y : {y : V // y ∉ B} ↦
-    f y.1 / (vertexConductance (G.weightedConductance w) a.1 * esc))) x = _
+    f y.val / (vertexConductance (G.weightedConductance w) a.val * esc))) x = _
   rw [hmul, hrow]; by_cases hxa : x = a
   · subst hxa
-    rw [show f x.1 = 1 from κ.hitBeforeProb_of_mem_left (measurableSet_singleton x.1)
-        B.to_countable.measurableSet (Set.mem_singleton x.1) x.2,
-      one_sub_sum_hitBeforeProb_eq_escape κ x.2 hhitAB, div_self hpos.ne', Pi.single_eq_same]
-  · have hharm : f x.1 = ∑ y : V, (κ x.1).real {y} * f y := by
+    rw [show f x.val = 1 from κ.hitBeforeProb_of_mem_left (measurableSet_singleton x.val)
+        B.to_countable.measurableSet (Set.mem_singleton x.val) x.property,
+      one_sub_sum_hitBeforeProb_eq_escape κ x.property hhitAB, div_self hpos.ne', Pi.single_eq_same]
+  · have hharm : f x.val = ∑ y : V, (κ x.val).real {y} * f y := by
       dsimp only [f]
-      rw [κ.hitBeforeProb_eq_integral (measurableSet_singleton a.1) B.to_countable.measurableSet
-        (by simp [show x.1 ≠ a.1 from fun h ↦ hxa (Subtype.ext h), x.2]),
+      rw [κ.hitBeforeProb_eq_integral (measurableSet_singleton a.val) B.to_countable.measurableSet
+        (by simp [show x.val ≠ a.val from fun h ↦ hxa (Subtype.ext h), x.property]),
         integral_fintype Integrable.of_finite]
       exact Finset.sum_congr rfl fun _ _ ↦ by rw [smul_eq_mul]
     rw [hharm, sub_self, mul_zero, zero_div, Pi.single_eq_of_ne hxa]
@@ -864,14 +1268,15 @@ theorem det_groundedLapMatrix_insert [DecidableEq V] {G : SimpleGraph V} (hG : G
     (G.setGroundedLapMatrix w B).det =
       vertexConductance (G.weightedConductance w) a *
         (markovChainLaw (Measure.dirac a) (conductanceKernel (G.weightedConductance w))).real
-          {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) {a} 1 ω} *
+          {ω | Function.hittingAfter ω B 0 < Function.hittingAfter ω {a} 1} *
         (G.setGroundedLapMatrix w (insert a B)).det := by
   let c := G.weightedConductance w; let κ := conductanceKernel c
   let a' : {x : V // x ∉ B} := ⟨a, haB⟩
   let esc := (markovChainLaw (Measure.dirac a) κ).real
-    {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) {a} 1 ω}
+    {ω | Function.hittingAfter ω B 0 < Function.hittingAfter ω {a} 1}
   let M := G.setGroundedLapMatrix w B
-  let u : {x : V // x ∉ B} → ℝ := fun x ↦ κ.hitBeforeProb {a} B x.1 / (vertexConductance c a * esc)
+  let u : {x : V // x ∉ B} → ℝ :=
+    fun x ↦ κ.hitBeforeProb {a} B x.val / (vertexConductance c a * esc)
   have hMu : M *ᵥ u = Pi.single a' 1 := groundedLapMatrix_mulVec_hitBefore hG hw hB a'
   have hcoord : M.det * u a' = M.adjugate a' a' := by
     have h1 := congrFun (hMu ▸ (show M.adjugate *ᵥ (M *ᵥ u) = M.det • u by
@@ -882,10 +1287,10 @@ theorem det_groundedLapMatrix_insert [DecidableEq V] {G : SimpleGraph V} (hG : G
       B.to_countable.measurableSet (Set.mem_singleton a) haB, one_div]
   have hpos := vertexConductance_mul_escape_pos hG hw hB haB
   let eIns : {x : {y : V // y ∉ B} // x ≠ a'} ≃ {x : V // x ∉ insert a B} :=
-    ⟨fun x ↦ ⟨x.1.1, fun h ↦ (Set.mem_insert_iff.mp h).elim
-        (fun hx ↦ x.2 (Subtype.ext hx)) x.1.2⟩,
-     fun x ↦ ⟨⟨x.1, fun hxB ↦ x.2 (Set.mem_insert_of_mem a hxB)⟩,
-        fun h ↦ x.2 (Set.mem_insert_iff.mpr (Or.inl (congrArg Subtype.val h)))⟩,
+    ⟨fun x ↦ ⟨x.val.val, fun h ↦ (Set.mem_insert_iff.mp h).elim
+        (fun hx ↦ x.property (Subtype.ext hx)) x.val.property⟩,
+     fun x ↦ ⟨⟨x.val, fun hxB ↦ x.property (Set.mem_insert_of_mem a hxB)⟩,
+        fun h ↦ x.property (Set.mem_insert_iff.mpr (Or.inl (congrArg Subtype.val h)))⟩,
      fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [hua', show M.adjugate a' a' = (G.setGroundedLapMatrix w (insert a B)).det by
     rw [Matrix.adjugate_apply, det_updateRow_single_self,
@@ -928,7 +1333,7 @@ theorem wustEdgeProb_eq_div_escape {G : SimpleGraph V} (hG : G.Connected) {w : S
     G.wustEdgeProb w s(u, v) =
       w s(u, v) / (vertexConductance (G.weightedConductance w) u *
         (markovChainLaw (Measure.dirac u) (conductanceKernel (G.weightedConductance w))).real
-          {ω | hittingAfter (fun k ω ↦ ω k) {v} 0 ω < hittingAfter (fun k ω ↦ ω k) {u} 1 ω}) := by
+          {ω | Function.hittingAfter ω {v} 0 < Function.hittingAfter ω {u} 1}) := by
   classical
   have hpath := det_groundedLapMatrix_path G w
     (Walk.IsPath.cons Walk.IsPath.nil (by simp [huv.ne]) : huv.toWalk.IsPath)
@@ -993,7 +1398,7 @@ theorem spanningTrees_top_fin_three_card : (⊤ : SimpleGraph (Fin 3)).spanningT
   have hdet := det_groundedLapMatrix_singleton (⊤ : SimpleGraph (Fin 3)) (fun _ ↦ 1) 0
   rw [spanningTreePartitionFun_one] at hdet
   let e2 : Fin 2 ≃ {x : Fin 3 // x ∉ ({0} : Set (Fin 3))} :=
-    ⟨fun i ↦ if i = 0 then ⟨1, by simp⟩ else ⟨2, by simp⟩, fun x ↦ if x.1 = 1 then 0 else 1,
+    ⟨fun i ↦ if i = 0 then ⟨1, by simp⟩ else ⟨2, by simp⟩, fun x ↦ if x.val = 1 then 0 else 1,
      fun i ↦ by fin_cases i <;> rfl,
      fun ⟨x, hx⟩ ↦ by fin_cases x <;> [exact absurd (Set.mem_singleton 0) hx; rfl; rfl]⟩
   let A : Matrix (Fin 2) (Fin 2) ℝ :=

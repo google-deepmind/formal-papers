@@ -74,6 +74,11 @@ realcompact and Tychonoff spaces:
   `TopologicalSpace.not_isCStarEmbedded_invSucc_real`,
   `TopologicalSpace.exists_isCEmbedded_and_not_isCStarEmbedded_real`: concrete positive and
   negative witnesses on $\mathbb{R}$.
+
+## References
+
+* Alan Dow, Jan van Mill, Klaas Pieter Hart, Hans Vermeer, *Some realcompact spaces*,
+  arXiv:2211.16545 (2022) (source licensed under CC BY 4.0).
 -/
 
 open Filter Function Set Topology unitInterval
@@ -187,15 +192,15 @@ theorem isCStarEmbedded_iff_unitInterval {A : Set X} :
   refine ⟨fun hA f ↦ ?_, fun h f ↦ ?_⟩
   · let fb : A →ᵇ ℝ :=
       { toFun := fun a ↦ (f a : ℝ)
-        continuous_toFun := continuous_subtype_val.comp f.continuous
-        map_bounded' := ⟨1, fun x y ↦ Real.dist_le_of_mem_Icc_01 (f x).2 (f y).2⟩ }
+        continuous_toFun := continuous_subtypeVal.comp f.continuous
+        map_bounded' := ⟨1, fun x y ↦ Real.dist_le_of_mem_Icc_01 (f x).property (f y).property⟩ }
     obtain ⟨g, hg⟩ := hA fb
     refine ⟨⟨fun x ↦ Set.projIcc 0 1 zero_le_one (g x),
       continuous_projIcc.comp g.continuous⟩, fun a ↦ Subtype.ext ?_⟩
     change (Set.projIcc 0 1 zero_le_one (g a) : ℝ) = (f a : ℝ)
     have hga : g a = f a := DFunLike.congr_fun hg a
     rw [hga]
-    exact congrArg Subtype.val (Set.projIcc_of_mem zero_le_one (f a).2)
+    exact congrArg Subtype.val (Set.projIcc_of_mem zero_le_one (f a).property)
   · rcases isEmpty_or_nonempty A with hne | ⟨⟨a₀⟩⟩
     · exact ⟨BoundedContinuousFunction.const X 0, DFunLike.ext _ _ fun a ↦ isEmptyElim a⟩
     · obtain ⟨C, hC⟩ := f.bounded
@@ -219,7 +224,7 @@ theorem isCStarEmbedded_iff_unitInterval {A : Set X} :
       let g : X →ᵇ ℝ :=
         { toFun := fun x ↦ 2 * M * (g01 x : ℝ) - M + f a₀
           continuous_toFun :=
-            ((continuous_const.mul (continuous_subtype_val.comp g01.continuous)).sub
+            ((continuous_const.mul (continuous_subtypeVal.comp g01.continuous)).sub
               continuous_const).add continuous_const
           map_bounded' := ⟨2 * M, fun x y ↦ by
             rw [Real.dist_eq]
@@ -230,7 +235,7 @@ theorem isCStarEmbedded_iff_unitInterval {A : Set X} :
             rw [hsub, abs_mul, abs_of_pos (by linarith : 0 < 2 * M)]
             have h01 : |(g01 x : ℝ) - (g01 y : ℝ)| ≤ 1 := by
               rw [← Real.dist_eq]
-              exact Real.dist_le_of_mem_Icc_01 (g01 x).2 (g01 y).2
+              exact Real.dist_le_of_mem_Icc_01 (g01 x).property (g01 y).property
             nlinarith⟩ }
       refine ⟨g, DFunLike.ext _ _ fun a ↦ ?_⟩
       change 2 * M * (g01 a : ℝ) - M + f a₀ = f a
@@ -267,12 +272,12 @@ theorem IsCEmbedded.trans {A B : Set X} (hAB : A ⊆ B)
   obtain ⟨g, hg⟩ := hB gB
   refine ⟨g, fun a ↦ ?_⟩
   let aB := e a
-  have ha_val : (aB.1 : B).1 = a.1 :=
+  have ha_val : (aB.val : B).val = a.val :=
     (IsEmbedding.subtypeVal.homeomorphOfSubsetRange_apply_coe
       (f := (Subtype.val : B → X)) (by simpa [Subtype.range_coe] using hAB) aB).symm.trans
       (congrArg Subtype.val (e.symm_apply_apply a))
   exact (congrArg g ha_val.symm).trans
-    ((hg aB.1).trans ((hgB aB).trans (congrArg f (e.symm_apply_apply a))))
+    ((hg aB.val).trans ((hgB aB).trans (congrArg f (e.symm_apply_apply a))))
 
 /-- Closed subsets of normal spaces are $C$-embedded. -/
 theorem _root_.IsClosed.isCEmbedded [NormalSpace X] {A : Set X} (hA : IsClosed A) :
@@ -286,7 +291,7 @@ theorem IsCEmbedded.isPseudocompact [IsPseudocompact X] {A : Set X} (hA : IsCEmb
   rw [isPseudocompact_iff]
   intro f
   obtain ⟨g, hg⟩ := hA f
-  exact (IsPseudocompact.isBounded_range g).subset fun _ ⟨a, ha⟩ ↦ ⟨a.1, ha ▸ hg a⟩
+  exact (IsPseudocompact.isBounded_range g).subset fun _ ⟨a, ha⟩ ↦ ⟨a.val, ha ▸ hg a⟩
 
 /-- No closed copy of $\mathbb{N}$ in a pseudocompact space is $C$-embedded. -/
 theorem not_isCEmbedded_of_isPseudocompact_of_isClosedCopyOfNat [IsPseudocompact X] {A : Set X}
@@ -341,11 +346,11 @@ theorem IsCStarEmbedded.isClosed_of_discreteTopology_of_metrizableSpace [Metriza
     exact hnot ⟨⟨idx m, hm_lt⟩, heq⟩
   have hv_tend : Tendsto v atTop (𝓝 x) := hu_tend.comp hidx_strictMono.tendsto_atTop
   let f : A →ᵇ ℝ :=
-    { toFun := fun a ↦ if ∃ n : ℕ, v (2 * n) = a.1 then 0 else 1
+    { toFun := fun a ↦ if ∃ n : ℕ, v (2 * n) = a.val then 0 else 1
       continuous_toFun := continuous_of_discreteTopology
       map_bounded' := ⟨1, fun a b ↦ by
-        by_cases ha : ∃ n : ℕ, v (2 * n) = a.1 <;>
-          by_cases hb : ∃ n : ℕ, v (2 * n) = b.1 <;> simp [ha, hb]⟩ }
+        by_cases ha : ∃ n : ℕ, v (2 * n) = a.val <;>
+          by_cases hb : ∃ n : ℕ, v (2 * n) = b.val <;> simp [ha, hb]⟩ }
   obtain ⟨g, hg⟩ := hA f
   have h0 : Tendsto (fun n ↦ g (v (2 * n))) atTop (𝓝 0) := by
     have hconst : (fun n : ℕ ↦ g (v (2 * n))) = fun _ ↦ (0 : ℝ) := funext fun n ↦ by
@@ -456,7 +461,7 @@ theorem isClosedEmbedding_eval_of_isRealcompactSpace {X : Type u} [TopologicalSp
     rw [isInducing_iff_nhds]; intro x
     refine le_antisymm hf_cont.continuousAt.tendsto.le_comap (le_nhds_iff.mpr fun U hxU hUo ↦ ?_)
     obtain ⟨g, hgc, hgx, hgU⟩ := CompletelyRegularSpace.completely_regular_isOpen x U hUo hxU
-    let φ : C(X, ℝ) := ⟨fun y ↦ (g y : ℝ), continuous_subtype_val.comp hgc⟩
+    let φ : C(X, ℝ) := ⟨fun y ↦ (g y : ℝ), continuous_subtypeVal.comp hgc⟩
     refine mem_comap.mpr ⟨{z : ι → ℝ | z φ < 1},
       (isOpen_lt (continuous_apply φ) continuous_const).mem_nhds
         (by change (g x : ℝ) < 1; rw [hgx]; norm_num), fun y hyW ↦ ?_⟩
@@ -600,8 +605,9 @@ private noncomputable def gleasonNext {κ : Type*} (f : C(κ → ℝ, ℝ)) (st 
     Classical.choose_spec (exists_countable_dense (st.coords → ℝ))
   let pad : (st.coords → ℝ) → (κ → ℝ) := fun d i ↦ if h : i ∈ st.coords then d ⟨i, h⟩ else 0
   let hbox : ∀ (d : D) (m : ℕ), ∃ F : Finset κ, ∃ δ : ℝ, 0 < δ ∧
-      ∀ y : κ → ℝ, (∀ i ∈ F, |y i - pad d.1 i| < δ) → |f y - f (pad d.1)| < (1 : ℝ) / 2 ^ m :=
-    fun d m ↦ exists_pi_box_lt f (pad d.1) ((1 : ℝ) / 2 ^ m) (by positivity)
+      ∀ y : κ → ℝ, (∀ i ∈ F, |y i - pad d.val i| < δ) →
+        |f y - f (pad d.val)| < (1 : ℝ) / 2 ^ m :=
+    fun d m ↦ exists_pi_box_lt f (pad d.val) ((1 : ℝ) / 2 ^ m) (by positivity)
   let F : D → ℕ → Finset κ := fun d m ↦ Classical.choose (hbox d m)
   let : Countable D := hD.1.to_subtype
   { coords := st.coords ∪ ⋃ (d : D) (m : ℕ), (F d m : Set κ)
@@ -630,7 +636,7 @@ private lemma gleasonNext_spec {κ : Type*} (f : C(κ → ℝ, ℝ)) (st : Gleas
   let hD : D.Countable ∧ Dense D :=
     Classical.choose_spec (exists_countable_dense (st.coords → ℝ))
   let pad : (st.coords → ℝ) → (κ → ℝ) := fun d i ↦ if h : i ∈ st.coords then d ⟨i, h⟩ else 0
-  let xJ : st.coords → ℝ := fun i ↦ x i.1
+  let xJ : st.coords → ℝ := fun i ↦ x i.val
   let U : Set (st.coords → ℝ) :=
     {u : st.coords → ℝ |
       ∀ i : κ, ∀ _ : i ∈ E, ∀ hiJ : i ∈ st.coords, |u ⟨i, hiJ⟩ - xJ ⟨i, hiJ⟩| < δ}
@@ -639,15 +645,16 @@ private lemma gleasonNext_spec {κ : Type*} (f : C(κ → ℝ, ℝ)) (st : Gleas
     have hU_eq : U = ⋂ p ∈ Fsub, {u : st.coords → ℝ | |u p - xJ p| < δ} := by
       ext u
       simp only [U, Set.mem_ofPred_eq, Set.mem_iInter, Fsub, Finset.mem_subtype]
-      exact ⟨fun h p hpE ↦ h p.1 hpE p.2, fun h i hiE hiJ ↦ h ⟨i, hiJ⟩ hiE⟩
+      exact ⟨fun h p hpE ↦ h p.val hpE p.property, fun h i hiE hiJ ↦ h ⟨i, hiJ⟩ hiE⟩
     rw [hU_eq]
     refine isOpen_biInter_finset fun p _ ↦ ?_
     exact isOpen_lt ((continuous_apply p).sub continuous_const).abs continuous_const
   have hxJU : xJ ∈ U := fun i _ hiJ ↦ by simpa [xJ] using hδ
   obtain ⟨d, hdU, hdD⟩ := mem_closure_iff.mp (hD.2 xJ) U hUo hxJU
   have hbox : ∀ (d' : D) (m' : ℕ), ∃ F : Finset κ, ∃ η : ℝ, 0 < η ∧
-      ∀ y : κ → ℝ, (∀ i ∈ F, |y i - pad d'.1 i| < η) → |f y - f (pad d'.1)| < (1 : ℝ) / 2 ^ m' :=
-    fun d' m' ↦ exists_pi_box_lt f (pad d'.1) ((1 : ℝ) / 2 ^ m') (by positivity)
+      ∀ y : κ → ℝ, (∀ i ∈ F, |y i - pad d'.val i| < η) →
+        |f y - f (pad d'.val)| < (1 : ℝ) / 2 ^ m' :=
+    fun d' m' ↦ exists_pi_box_lt f (pad d'.val) ((1 : ℝ) / 2 ^ m') (by positivity)
   let dSub : D := ⟨d, hdD⟩
   let F : Finset κ := Classical.choose (hbox dSub m)
   have hFη := Classical.choose_spec (Classical.choose_spec (hbox dSub m))
@@ -671,7 +678,8 @@ section GleasonMazur
 Cartesian power $\mathbb{R}^\kappa$ factors continuously through a countable subset $I \subseteq
 \kappa$ of coordinates. -/
 theorem exists_countable_factor_pi_real {κ : Type u} (f : C(κ → ℝ, ℝ)) :
-    ∃ (S : Set κ), S.Countable ∧ ∃ (g : C(S → ℝ, ℝ)), ∀ x : κ → ℝ, f x = g (fun i ↦ x i.1) := by
+    ∃ (S : Set κ), S.Countable ∧ ∃ (g : C(S → ℝ, ℝ)),
+      ∀ x : κ → ℝ, f x = g (fun i ↦ x i.val) := by
   classical
   let st : ℕ → GleasonStage κ f :=
     Nat.rec ⟨∅, Set.countable_empty⟩ fun _ prev ↦ gleasonNext f prev
@@ -770,7 +778,7 @@ theorem exists_countable_factor_pi_real {κ : Type u} (f : C(κ → ℝ, ℝ)) :
     · have heq : (fun u : J → ℝ ↦ ι u i) = fun _ ↦ (0 : ℝ) := funext fun u ↦ by simp [ι, hi]
       rw [heq]; exact continuous_const
   let g : C(J → ℝ, ℝ) := f.comp ⟨ι, hι_cont⟩
-  refine ⟨J, hJ_cnt, g, fun x ↦ hagree x (ι fun i ↦ x i.1) fun i hi ↦ ?_⟩
+  refine ⟨J, hJ_cnt, g, fun x ↦ hagree x (ι fun i ↦ x i.val) fun i hi ↦ ?_⟩
   simp [ι, hi]
 
 end GleasonMazur
@@ -953,10 +961,10 @@ theorem exists_isClosedCopyOfNat_isCEmbedded_subset_of_not_isCompact_closure
   have hf_pos : ∀ x : X, (0 : ℝ) < (f (stoneCechUnit x) : ℝ) := fun x ↦ by
     have hne : f (stoneCechUnit x) ≠ 0 := fun hx0 ↦
       Set.disjoint_left.mp hdisj (hfZ ▸ (hx0 : stoneCechUnit x ∈ f ⁻¹' {0})) ⟨x, rfl⟩
-    exact lt_of_le_of_ne (f (stoneCechUnit x)).2.1 (unitInterval.coe_ne_zero.mpr hne).symm
+    exact lt_of_le_of_ne (f (stoneCechUnit x)).property.1 (unitInterval.coe_ne_zero.mpr hne).symm
   have hex_step : ∀ (r : ℝ), 0 < r → ∃ a ∈ A, (f (stoneCechUnit a) : ℝ) < r := fun r hr ↦ by
     let U : Set (StoneCech X) := {q : StoneCech X | (f q : ℝ) < r}
-    have hUo : IsOpen U := isOpen_lt (continuous_subtype_val.comp f.continuous) continuous_const
+    have hUo : IsOpen U := isOpen_lt (continuous_subtypeVal.comp f.continuous) continuous_const
     have hpU : p ∈ U := by change (f p : ℝ) < r; rw [hfp0]; exact hr
     obtain ⟨_, ⟨hqU, ⟨a, haA, rfl⟩⟩⟩ := mem_closure_iff.mp hp_cl U hUo hpU
     exact ⟨a, haA, hqU⟩
@@ -964,15 +972,15 @@ theorem exists_isClosedCopyOfNat_isCEmbedded_subset_of_not_isCompact_closure
     Nat.rec
       (let h := hex_step 1 zero_lt_one; ⟨Classical.choose h, (Classical.choose_spec h).1⟩)
       (fun n prev ↦
-        let r : ℝ := min (1 / ((n : ℝ) + 2)) (f (stoneCechUnit prev.1) : ℝ)
-        let h := hex_step r (lt_min (by positivity) (hf_pos prev.1))
+        let r : ℝ := min (1 / ((n : ℝ) + 2)) (f (stoneCechUnit prev.val) : ℝ)
+        let h := hex_step r (lt_min (by positivity) (hf_pos prev.val))
         ⟨Classical.choose h, (Classical.choose_spec h).1⟩)
-  let a : ℕ → X := fun n ↦ (seq n).1
+  let a : ℕ → X := fun n ↦ (seq n).val
   let t : ℕ → ℝ := fun n ↦ (f (stoneCechUnit (a n)) : ℝ)
   have ht_pos : ∀ n : ℕ, 0 < t n := fun n ↦ hf_pos (a n)
   have ht_step : ∀ n : ℕ, t (n + 1) < min (1 / ((n : ℝ) + 2)) (t n) := fun n ↦ by
-    let r : ℝ := min (1 / ((n : ℝ) + 2)) (f (stoneCechUnit (seq n).1) : ℝ)
-    have hr : 0 < r := lt_min (by positivity) (hf_pos (seq n).1)
+    let r : ℝ := min (1 / ((n : ℝ) + 2)) (f (stoneCechUnit (seq n).val) : ℝ)
+    have hr : 0 < r := lt_min (by positivity) (hf_pos (seq n).val)
     exact (Classical.choose_spec (hex_step r hr)).2
   have ht_anti : StrictAnti t := strictAnti_nat_of_succ_lt fun n ↦
     (ht_step n).trans_le (min_le_right _ _)
@@ -992,7 +1000,7 @@ theorem exists_isClosedCopyOfNat_isCEmbedded_subset_of_not_isCompact_closure
     let c : ℝ := (f (stoneCechUnit x) : ℝ)
     let V : Set X := {y : X | c / 2 < (f (stoneCechUnit y) : ℝ)}
     have hVo : IsOpen V :=
-      isOpen_lt continuous_const ((continuous_subtype_val.comp f.continuous).comp
+      isOpen_lt continuous_const ((continuous_subtypeVal.comp f.continuous).comp
         continuous_stoneCechUnit)
     obtain ⟨M, hM⟩ := exists_nat_one_div_lt (half_pos (hf_pos x))
     refine ⟨V, hVo.mem_nhds (by change c / 2 < c; linarith [hf_pos x]),
@@ -1017,7 +1025,7 @@ theorem exists_isClosedCopyOfNat_isCEmbedded_subset_of_not_isCompact_closure
     rcases n with _ | k
     · let W : Set X := {y : X | r_lo < (f (stoneCechUnit y) : ℝ)}
       have hWo : IsOpen W := isOpen_lt continuous_const
-        ((continuous_subtype_val.comp f.continuous).comp continuous_stoneCechUnit)
+        ((continuous_subtypeVal.comp f.continuous).comp continuous_stoneCechUnit)
       refine isOpen_induced_iff.mpr ⟨W, hWo, Set.ext fun ⟨_, m, rfl⟩ ↦ ?_⟩
       simp only [Set.mem_preimage, Set.mem_singleton_iff, Subtype.ext_iff, W]
       refine ⟨fun hm ↦ ?_, fun hy ↦ ?_⟩
@@ -1035,9 +1043,9 @@ theorem exists_isClosedCopyOfNat_isCEmbedded_subset_of_not_isCompact_closure
       have hlt_k : t (k + 1) < t k := ht_anti (Nat.lt_succ_self k)
       let W : Set X := {y : X | r_lo < (f (stoneCechUnit y) : ℝ) ∧ (f (stoneCechUnit y) : ℝ) < r_hi}
       have hWo : IsOpen W :=
-        (isOpen_lt continuous_const ((continuous_subtype_val.comp f.continuous).comp
+        (isOpen_lt continuous_const ((continuous_subtypeVal.comp f.continuous).comp
           continuous_stoneCechUnit)).inter
-        (isOpen_lt ((continuous_subtype_val.comp f.continuous).comp continuous_stoneCechUnit)
+        (isOpen_lt ((continuous_subtypeVal.comp f.continuous).comp continuous_stoneCechUnit)
           continuous_const)
       refine isOpen_induced_iff.mpr ⟨W, hWo, Set.ext fun ⟨_, m, rfl⟩ ↦ ?_⟩
       simp only [Set.mem_preimage, Set.mem_singleton_iff, Subtype.ext_iff, W]
@@ -1065,7 +1073,7 @@ theorem exists_isClosedCopyOfNat_isCEmbedded_subset_of_not_isCompact_closure
       continuousOn_pwInterp t v ht_anti ht_pos ht_tend
     let G_fun : X → ℝ := fun x ↦ H_fun (f (stoneCechUnit x) : ℝ)
     have hG_cont : Continuous G_fun := hH_cont.comp_continuous
-      ((continuous_subtype_val.comp f.continuous).comp continuous_stoneCechUnit) fun x ↦ hf_pos x
+      ((continuous_subtypeVal.comp f.continuous).comp continuous_stoneCechUnit) fun x ↦ hf_pos x
     refine ⟨⟨G_fun, hG_cont⟩, fun ⟨_, n, rfl⟩ ↦ ?_⟩
     change pwInterp t v (t n) = v n
     rcases n with _ | k
@@ -1083,7 +1091,7 @@ theorem exists_isClosedCopyOfNat_isCEmbedded_subset_of_not_isCompact_closure
       simp only [hnot, ↓reduceIte, hex, ↓reduceDIte]
       rw [hfind]
       exact hdiv
-  exact ⟨N, Set.range_subset_iff.mpr (fun n ↦ (seq n).2), hN_copy, hN_cemb⟩
+  exact ⟨N, Set.range_subset_iff.mpr (fun n ↦ (seq n).property), hN_copy, hN_cemb⟩
 
 end RealcompactCopyOfNat
 
@@ -1095,7 +1103,7 @@ private lemma exists_discrete_open_sep_of_isClosedCopyOfNat {X : Type*} [Topolog
     {N₁ N₂ : Set X} (h₁ : IsClosedCopyOfNat N₁) (h₂ : IsClosedCopyOfNat N₂)
     (hC₁ : IsCEmbedded N₁) :
     ∃ (O : ↥(N₁ \ N₂) → Set X),
-      (∀ x, IsOpen (O x)) ∧ (∀ x, x.1 ∈ O x) ∧
+      (∀ x, IsOpen (O x)) ∧ (∀ x, x.val ∈ O x) ∧
       (∀ x, Disjoint (O x) N₂) ∧ IsDiscreteFamily O := by
   obtain ⟨_, ⟨e₁⟩⟩ := isClosedCopyOfNat_iff.mp h₁
   obtain ⟨hN₂_closed, -⟩ := isClosedCopyOfNat_iff.mp h₂
@@ -1103,25 +1111,26 @@ private lemma exists_discrete_open_sep_of_isClosedCopyOfNat {X : Type*} [Topolog
   let φ₁ : C(N₁, ℝ) := ⟨fun x ↦ (e₁ x : ℝ), continuous_of_discreteTopology⟩
   obtain ⟨f₁, hf₁⟩ := hC₁ φ₁
   let O : ↥(N₁ \ N₂) → Set X := fun x ↦
-    (f₁ ⁻¹' Set.Ioo ((e₁ ⟨x.1, x.2.1⟩ : ℝ) - 1 / 5) ((e₁ ⟨x.1, x.2.1⟩ : ℝ) + 1 / 5)) ∩ N₂ᶜ
+    (f₁ ⁻¹' Set.Ioo ((e₁ ⟨x.val, x.property.1⟩ : ℝ) - 1 / 5)
+      ((e₁ ⟨x.val, x.property.1⟩ : ℝ) + 1 / 5)) ∩ N₂ᶜ
   refine ⟨O, fun x ↦ (isOpen_Ioo.preimage f₁.continuous).inter hN₂_closed.isOpen_compl,
-    fun x ↦ ⟨?_, x.2.2⟩, fun x ↦ Set.disjoint_left.mpr fun _ hy ↦ hy.2, fun y ↦ ?_⟩
-  · have hval : f₁ x.1 = (e₁ ⟨x.1, x.2.1⟩ : ℝ) := hf₁ ⟨x.1, x.2.1⟩
-    change f₁ x.1 ∈ Set.Ioo _ _; rw [hval]; exact ⟨by linarith, by linarith⟩
+    fun x ↦ ⟨?_, x.property.2⟩, fun x ↦ Set.disjoint_left.mpr fun _ hy ↦ hy.2, fun y ↦ ?_⟩
+  · have hval : f₁ x.val = (e₁ ⟨x.val, x.property.1⟩ : ℝ) := hf₁ ⟨x.val, x.property.1⟩
+    change f₁ x.val ∈ Set.Ioo _ _; rw [hval]; exact ⟨by linarith, by linarith⟩
   · refine ⟨f₁ ⁻¹' Set.Ioo (f₁ y - 1 / 5) (f₁ y + 1 / 5),
       isOpen_Ioo.preimage f₁.continuous, by simp, fun x₁ hx₁ x₂ hx₂ ↦ ?_⟩
     obtain ⟨z₁, hz₁_V, hz₁_O⟩ := hx₁
     obtain ⟨z₂, hz₂_V, hz₂_O⟩ := hx₂
     have h1 : |f₁ z₁ - f₁ y| < 1 / 5 :=
       abs_sub_lt_iff.mpr ⟨by linarith [hz₁_V.2], by linarith [hz₁_V.1]⟩
-    have h2 : |f₁ z₁ - (e₁ ⟨x₁.1, x₁.2.1⟩ : ℝ)| < 1 / 5 :=
+    have h2 : |f₁ z₁ - (e₁ ⟨x₁.val, x₁.property.1⟩ : ℝ)| < 1 / 5 :=
       abs_sub_lt_iff.mpr ⟨by linarith [hz₁_O.1.2], by linarith [hz₁_O.1.1]⟩
     have h3 : |f₁ z₂ - f₁ y| < 1 / 5 :=
       abs_sub_lt_iff.mpr ⟨by linarith [hz₂_V.2], by linarith [hz₂_V.1]⟩
-    have h4 : |f₁ z₂ - (e₁ ⟨x₂.1, x₂.2.1⟩ : ℝ)| < 1 / 5 :=
+    have h4 : |f₁ z₂ - (e₁ ⟨x₂.val, x₂.property.1⟩ : ℝ)| < 1 / 5 :=
       abs_sub_lt_iff.mpr ⟨by linarith [hz₂_O.1.2], by linarith [hz₂_O.1.1]⟩
-    let k₁ : ℕ := e₁ ⟨x₁.1, x₁.2.1⟩
-    let k₂ : ℕ := e₁ ⟨x₂.1, x₂.2.1⟩
+    let k₁ : ℕ := e₁ ⟨x₁.val, x₁.property.1⟩
+    let k₂ : ℕ := e₁ ⟨x₂.val, x₂.property.1⟩
     have hdiff : |(k₁ : ℝ) - k₂| < 4 / 5 := by
       have htri :
           (k₁ : ℝ) - k₂ = -((f₁ z₁ - k₁)) + (f₁ z₁ - f₁ y) - (f₁ z₂ - f₁ y) + (f₁ z₂ - k₂) := by
@@ -1152,28 +1161,32 @@ private lemma exists_discrete_open_sep_of_isClosedCopyOfNat {X : Type*} [Topolog
 private lemma continuous_union_bump_extension {X : Type*} [TopologicalSpace X]
     [CompletelyRegularSpace X] {N₁ N₂ : Set X} (h₁ : IsClosedCopyOfNat N₁)
     (h₂ : IsClosedCopyOfNat N₂) (hC₁ : IsCEmbedded N₁) (g : C(↥(N₁ ∪ N₂), ℝ))
-    (gbar : C(X, ℝ)) (hgbar : ∀ y : N₂, gbar y = g ⟨y.1, Set.mem_union_right N₁ y.2⟩)
+    (gbar : C(X, ℝ))
+    (hgbar : ∀ y : N₂, gbar y = g ⟨y.val, Set.mem_union_right N₁ y.property⟩)
     (hne : Nonempty ↥(N₁ \ N₂)) :
     ∃ G : C(X, ℝ), (∀ y : ↥(N₁ ∪ N₂), G y = g y) ∧
       ∀ z : X, ∃ (x : ↥(N₁ \ N₂)) (t : ℝ), 0 ≤ t ∧ t ≤ 1 ∧
-        (G z = (1 - t) * gbar z + t * g ⟨x.1, Set.mem_union_left N₂ x.2.1⟩ ∨ G z = gbar z) := by
+        (G z = (1 - t) * gbar z + t * g ⟨x.val, Set.mem_union_left N₂ x.property.1⟩ ∨
+          G z = gbar z) := by
   classical
   obtain ⟨O, hOo, hxO, hON₂, hOdisc⟩ :=
     exists_discrete_open_sep_of_isClosedCopyOfNat h₁ h₂ hC₁
   have hχ : ∀ x : ↥(N₁ \ N₂), ∃ χ : C(X, unitInterval),
-      χ x.1 = 1 ∧ ∀ z ∉ O x, χ z = 0 := fun x ↦ by
+      χ x.val = 1 ∧ ∀ z ∉ O x, χ z = 0 := fun x ↦ by
     obtain ⟨φ, hφ_cont, hφx, hφO⟩ :=
-      CompletelyRegularSpace.completely_regular_isOpen x.1 (O x) (hOo x) (hxO x)
+      CompletelyRegularSpace.completely_regular_isOpen x.val (O x) (hOo x) (hxO x)
     refine ⟨⟨fun z ↦ unitInterval.symm (φ z), unitInterval.continuous_symm.comp hφ_cont⟩,
       by simp [hφx], fun z hz ↦ by simp [hφO hz]⟩
   choose χ hχx hχ_out using hχ
   let Gfun : X → ℝ := fun z ↦
     if hz : ∃ x : ↥(N₁ \ N₂), z ∈ O x then
       let x := Classical.choose hz
-      (1 - (χ x z : ℝ)) * gbar z + (χ x z : ℝ) * g ⟨x.1, Set.mem_union_left N₂ x.2.1⟩
+      (1 - (χ x z : ℝ)) * gbar z +
+        (χ x z : ℝ) * g ⟨x.val, Set.mem_union_left N₂ x.property.1⟩
     else gbar z
   have hG_eq_of_mem : ∀ (x : ↥(N₁ \ N₂)) (z : X), z ∈ O x →
-      Gfun z = (1 - (χ x z : ℝ)) * gbar z + (χ x z : ℝ) * g ⟨x.1, Set.mem_union_left N₂ x.2.1⟩ :=
+      Gfun z = (1 - (χ x z : ℝ)) * gbar z +
+        (χ x z : ℝ) * g ⟨x.val, Set.mem_union_left N₂ x.property.1⟩ :=
     fun x z hz ↦ by
       have hex : ∃ x' : ↥(N₁ \ N₂), z ∈ O x' := ⟨x, hz⟩
       have huniq : Classical.choose hex = x := by
@@ -1190,11 +1203,12 @@ private lemma continuous_union_bump_extension {X : Type*} [TopologicalSpace X]
       have hV_sub : ∀ y ∈ V, ∀ x' : ↥(N₁ \ N₂), y ∈ O x' → x' = x := fun y hyV x' hyOx' ↦
         hVsub ⟨y, hyV, hyOx'⟩ ⟨w, hwV, hwOx⟩
       let loc : X → ℝ := fun y ↦
-        (1 - (χ x y : ℝ)) * gbar y + (χ x y : ℝ) * g ⟨x.1, Set.mem_union_left N₂ x.2.1⟩
+        (1 - (χ x y : ℝ)) * gbar y +
+          (χ x y : ℝ) * g ⟨x.val, Set.mem_union_left N₂ x.property.1⟩
       have hloc_cont : Continuous loc :=
-        ((continuous_const.sub (continuous_subtype_val.comp (χ x).continuous)).mul
+        ((continuous_const.sub (continuous_subtypeVal.comp (χ x).continuous)).mul
           gbar.continuous).add
-          ((continuous_subtype_val.comp (χ x).continuous).mul continuous_const)
+          ((continuous_subtypeVal.comp (χ x).continuous).mul continuous_const)
       refine hloc_cont.continuousAt.congr (Filter.eventuallyEq_of_mem (hVo.mem_nhds hzV) ?_)
       intro y hyV
       by_cases hyOx : y ∈ O x
@@ -1215,13 +1229,14 @@ private lemma continuous_union_bump_extension {X : Type*} [TopologicalSpace X]
       exact (hG_notMem y hnot).trans (hgbar ⟨y, hy₂⟩)
     · have hy₁ : y ∈ N₁ := hy.resolve_right hy₂
       let x : ↥(N₁ \ N₂) := ⟨y, hy₁, hy₂⟩
-      change Gfun x.1 = g ⟨y, hy⟩
-      rw [hG_eq_of_mem x x.1 (hxO x)]
-      have h1 : (χ x x.1 : ℝ) = 1 := congrArg Subtype.val (hχx x)
+      change Gfun x.val = g ⟨y, hy⟩
+      rw [hG_eq_of_mem x x.val (hxO x)]
+      have h1 : (χ x x.val : ℝ) = 1 := congrArg Subtype.val (hχx x)
       simp only [h1, sub_self, zero_mul, one_mul, zero_add]; rfl
   · by_cases hz : ∃ x : ↥(N₁ \ N₂), z ∈ O x
     · obtain ⟨x, hzOx⟩ := hz
-      exact ⟨x, (χ x z : ℝ), (χ x z).2.1, (χ x z).2.2, Or.inl (hG_eq_of_mem x z hzOx)⟩
+      exact ⟨x, (χ x z : ℝ), (χ x z).property.1, (χ x z).property.2,
+        Or.inl (hG_eq_of_mem x z hzOx)⟩
     · obtain ⟨x⟩ := hne
       exact ⟨x, 0, le_rfl, zero_le_one, Or.inr (hG_notMem z hz)⟩
 
@@ -1237,7 +1252,7 @@ theorem isCStarEmbedded_union_of_isCEmbedded_isCStarEmbedded {X : Type*} [Topolo
   · have hsub : N₁ ⊆ N₂ := fun x hx ↦ by by_contra hx₂; exact hempty.elim ⟨x, hx, hx₂⟩
     have hunion : N₁ ∪ N₂ = N₂ := Set.union_eq_self_of_subset_left hsub
     obtain ⟨gbar, hgbar⟩ := hCs₂ (g.compContinuous
-      ⟨fun y ↦ ⟨y.1, Set.mem_union_right N₁ y.2⟩, continuous_subtype_val.subtype_mk _⟩)
+      ⟨fun y ↦ ⟨y.val, Set.mem_union_right N₁ y.property⟩, continuous_subtypeVal.subtype_mk _⟩)
     exact ⟨gbar, DFunLike.ext _ _ fun ⟨y, hy⟩ ↦ DFunLike.congr_fun hgbar ⟨y, hunion ▸ hy⟩⟩
   · rcases isEmpty_or_nonempty N₂ with hN₂e | ⟨⟨y₀, hy₀⟩⟩
     · have hunion : N₁ ∪ N₂ = N₁ := by
@@ -1245,10 +1260,10 @@ theorem isCStarEmbedded_union_of_isCEmbedded_isCStarEmbedded {X : Type*} [Topolo
       have hCs₁ := hC₁.isCStarEmbedded
       rw [isCStarEmbedded_iff] at hCs₁
       obtain ⟨G, hG⟩ := hCs₁ (g.compContinuous
-        ⟨fun x ↦ ⟨x.1, Set.mem_union_left N₂ x.2⟩, continuous_subtype_val.subtype_mk _⟩)
+        ⟨fun x ↦ ⟨x.val, Set.mem_union_left N₂ x.property⟩, continuous_subtypeVal.subtype_mk _⟩)
       exact ⟨G, DFunLike.ext _ _ fun ⟨y, hy⟩ ↦ DFunLike.congr_fun hG ⟨y, hunion ▸ hy⟩⟩
     · obtain ⟨gbar, hgbar⟩ := hCs₂ (g.compContinuous
-        ⟨fun y ↦ ⟨y.1, Set.mem_union_right N₁ y.2⟩, continuous_subtype_val.subtype_mk _⟩)
+        ⟨fun y ↦ ⟨y.val, Set.mem_union_right N₁ y.property⟩, continuous_subtypeVal.subtype_mk _⟩)
       obtain ⟨C, hC⟩ := g.bounded
       let c₀ : ℝ := g ⟨y₀, Set.mem_union_right N₁ hy₀⟩
       let a : ℝ := c₀ - C
@@ -1266,10 +1281,12 @@ theorem isCStarEmbedded_union_of_isCEmbedded_isCStarEmbedded {X : Type*} [Topolo
         have hdist := hC w ⟨y₀, Set.mem_union_right N₁ hy₀⟩
         rw [Real.dist_eq, abs_sub_le_iff] at hdist
         exact ⟨by linarith [hdist.2], by linarith [hdist.1]⟩
-      have hclamp_ext : ∀ y : N₂, gbar_clamp y = g ⟨y.1, Set.mem_union_right N₁ y.2⟩ := fun y ↦ by
-        have hgy : gbar y = g ⟨y.1, Set.mem_union_right N₁ y.2⟩ := DFunLike.congr_fun hgbar y
+      have hclamp_ext :
+          ∀ y : N₂, gbar_clamp y = g ⟨y.val, Set.mem_union_right N₁ y.property⟩ := fun y ↦ by
+        have hgy : gbar y = g ⟨y.val, Set.mem_union_right N₁ y.property⟩ :=
+          DFunLike.congr_fun hgbar y
         change max a (min b (gbar y)) = _; rw [hgy]
-        have hmem := hval_in_Icc ⟨y.1, Set.mem_union_right N₁ y.2⟩
+        have hmem := hval_in_Icc ⟨y.val, Set.mem_union_right N₁ y.property⟩
         exact (congrArg (max a) (min_eq_right hmem.2)).trans (max_eq_right hmem.1)
       obtain ⟨G, hG_ext, hG_conv⟩ :=
         continuous_union_bump_extension h₁ h₂ hC₁ g.toContinuousMap gbar_clamp hclamp_ext hne
@@ -1277,17 +1294,19 @@ theorem isCStarEmbedded_union_of_isCEmbedded_isCStarEmbedded {X : Type*} [Topolo
         obtain ⟨x, t, ht0, ht1, hGz | hGz⟩ := hG_conv z
         · rw [hGz]
           have hb1 := hclamp_bd z
-          have hb2 := hval_in_Icc ⟨x.1, Set.mem_union_left N₂ x.2.1⟩
-          have hlo : a ≤ (1 - t) * gbar_clamp z + t * g ⟨x.1, Set.mem_union_left N₂ x.2.1⟩ := by
+          have hb2 := hval_in_Icc ⟨x.val, Set.mem_union_left N₂ x.property.1⟩
+          have hlo : a ≤ (1 - t) * gbar_clamp z +
+              t * g ⟨x.val, Set.mem_union_left N₂ x.property.1⟩ := by
             have h1 : (1 - t) * a ≤ (1 - t) * gbar_clamp z :=
               mul_le_mul_of_nonneg_left hb1.1 (sub_nonneg.mpr ht1)
-            have h2 : t * a ≤ t * g ⟨x.1, Set.mem_union_left N₂ x.2.1⟩ :=
+            have h2 : t * a ≤ t * g ⟨x.val, Set.mem_union_left N₂ x.property.1⟩ :=
               mul_le_mul_of_nonneg_left hb2.1 ht0
             linarith
-          have hhi : (1 - t) * gbar_clamp z + t * g ⟨x.1, Set.mem_union_left N₂ x.2.1⟩ ≤ b := by
+          have hhi : (1 - t) * gbar_clamp z +
+              t * g ⟨x.val, Set.mem_union_left N₂ x.property.1⟩ ≤ b := by
             have h1 : (1 - t) * gbar_clamp z ≤ (1 - t) * b :=
               mul_le_mul_of_nonneg_left hb1.2 (sub_nonneg.mpr ht1)
-            have h2 : t * g ⟨x.1, Set.mem_union_left N₂ x.2.1⟩ ≤ t * b :=
+            have h2 : t * g ⟨x.val, Set.mem_union_left N₂ x.property.1⟩ ≤ t * b :=
               mul_le_mul_of_nonneg_left hb2.2 ht0
             linarith
           exact ⟨hlo, hhi⟩
@@ -1312,10 +1331,10 @@ theorem isCEmbedded_union_of_isCEmbedded {X : Type*} [TopologicalSpace X]
   · have hsub : N₁ ⊆ N₂ := fun x hx ↦ by by_contra hx₂; exact hempty.elim ⟨x, hx, hx₂⟩
     have hunion : N₁ ∪ N₂ = N₂ := Set.union_eq_self_of_subset_left hsub
     obtain ⟨G, hG⟩ := hC₂ (g.comp
-      ⟨fun y ↦ ⟨y.1, Set.mem_union_right N₁ y.2⟩, continuous_subtype_val.subtype_mk _⟩)
+      ⟨fun y ↦ ⟨y.val, Set.mem_union_right N₁ y.property⟩, continuous_subtypeVal.subtype_mk _⟩)
     exact ⟨G, fun ⟨y, hy⟩ ↦ hG ⟨y, hunion ▸ hy⟩⟩
   · obtain ⟨gbar, hgbar⟩ := hC₂ (g.comp
-      ⟨fun y ↦ ⟨y.1, Set.mem_union_right N₁ y.2⟩, continuous_subtype_val.subtype_mk _⟩)
+      ⟨fun y ↦ ⟨y.val, Set.mem_union_right N₁ y.property⟩, continuous_subtypeVal.subtype_mk _⟩)
     obtain ⟨G, hG, -⟩ := continuous_union_bump_extension h₁ h₂ hC₁ g gbar hgbar hne
     exact ⟨G, hG⟩
 

@@ -54,6 +54,12 @@ equal-diagonal unitary reduction theorem, and unitary row reduction of rank-at-m
   `Matrix.exists_zero_diag_separation_fin_three`,
   `Matrix.exists_rank_one_row_reduction_witness_fin_two`,
   `Matrix.not_exists_row_reduction_one_fin_two`: standard Lean axioms `Fin 2` and `Fin 3` witnesses.
+
+## References
+
+* Ryan O'Loughlin, *Describing the Numerical Range and $C$-Numerical Range of Matrices via Their
+  Unitary Orbits and the Joukowsky Transform*, arXiv:2504.05481 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -590,7 +596,7 @@ theorem exists_mem_unitaryOrbit_eq_zero_of_ne_of_rank_le_one {n : Type*} [Fintyp
 
 end RankOneRowReduction
 
-/-! ### `Fin 2` and `Fin 3` Witnesses (under standard Lean axioms)-/
+/-! ### `Fin 2` and `Fin 3` Witnesses (under standard Lean axioms) -/
 
 section Witnesses
 
@@ -716,7 +722,7 @@ private lemma dft3Omega_star_pow (m : ℕ) : star (dft3Omega ^ m) = dft3Omega ^ 
   rw [star_pow, ← dft3Omega_sq, ← pow_mul, dft3Omega_pow_mod]
 
 private def dft3Unitary : Matrix (Fin 3) (Fin 3) ℂ :=
-  Matrix.of fun i j ↦ ((1 / Real.sqrt 3 : ℝ) : ℂ) * dft3Omega ^ (i.1 * j.1)
+  Matrix.of fun i j ↦ ((1 / Real.sqrt 3 : ℝ) : ℂ) * dft3Omega ^ (i.val * j.val)
 
 private lemma dft3Unitary_mem_unitaryGroup : dft3Unitary ∈ unitaryGroup (Fin 3) ℂ := by
   rw [mem_unitaryGroup_iff, star_eq_conjTranspose]
@@ -726,13 +732,13 @@ private lemma dft3Unitary_mem_unitaryGroup : dft3Unitary ∈ unitaryGroup (Fin 3
     push_cast
     rfl
   have hentry (i j : Fin 3) : (dft3Unitary * dft3Unitaryᴴ) i j =
-      (1 / 3 : ℂ) * ∑ k : Fin 3, dft3Omega ^ ((i.1 * k.1 + 2 * (j.1 * k.1)) % 3) := by
+      (1 / 3 : ℂ) * ∑ k : Fin 3, dft3Omega ^ ((i.val * k.val + 2 * (j.val * k.val)) % 3) := by
     rw [Matrix.mul_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp only [dft3Unitary, conjTranspose_apply, of_apply, star_mul', dft3Omega_star_pow,
       Complex.star_def, Complex.conj_ofReal]
     trans (((1 / Real.sqrt 3 : ℝ) : ℂ) * ((1 / Real.sqrt 3 : ℝ) : ℂ)) *
-        (dft3Omega ^ (i.1 * k.1) * dft3Omega ^ ((2 * (j.1 * k.1)) % 3))
+        (dft3Omega ^ (i.val * k.val) * dft3Omega ^ ((2 * (j.val * k.val)) % 3))
     · ring
     · rw [hinv3, ← pow_add, dft3Omega_pow_mod, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
   have hsum' : 1 + dft3Omega ^ 2 + dft3Omega = 0 := by
@@ -766,11 +772,11 @@ private lemma dft3Unitary_conj_diag_eq_zero_fin_three :
     rfl
   have hdiag_entry (k a b : Fin 3) :
       dft3Unitaryᴴ k a * dft3Unitary b k =
-        (1 / 3 : ℂ) * dft3Omega ^ ((2 * (a.1 * k.1) + b.1 * k.1) % 3) := by
+        (1 / 3 : ℂ) * dft3Omega ^ ((2 * (a.val * k.val) + b.val * k.val) % 3) := by
     simp only [dft3Unitary, conjTranspose_apply, of_apply, star_mul', dft3Omega_star_pow,
       Complex.star_def, Complex.conj_ofReal]
     trans (((1 / Real.sqrt 3 : ℝ) : ℂ) * ((1 / Real.sqrt 3 : ℝ) : ℂ)) *
-        (dft3Omega ^ ((2 * (a.1 * k.1)) % 3) * dft3Omega ^ (b.1 * k.1))
+        (dft3Omega ^ ((2 * (a.val * k.val)) % 3) * dft3Omega ^ (b.val * k.val))
     · ring
     · rw [hinv3, ← pow_add, dft3Omega_pow_mod, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
   have hA00 : dft3WitnessMat 0 0 = 1 := by simp [dft3WitnessMat, dft3Diag]

@@ -304,7 +304,7 @@ theorem HasHybridLyapunovBound.apply_le_exp_min_add (h : HasHybridLyapunovBound 
   have hpow_le : μ ^ j ≤ Real.exp (-min r_c r_d * j) := by
     calc
       μ ^ j ≤ (Real.exp (-r_d)) ^ j := pow_le_pow_left₀ h.jump_mul_nonneg hμ j
-      _ = Real.exp (j * (-r_d)) := (Real.exp_nat_mul (-r_d) j).symm
+      _ = Real.exp (j * (-r_d)) := (Real.exp_natCast_mul j (-r_d)).symm
       _ ≤ Real.exp (-min r_c r_d * j) := Real.exp_le_exp.mpr (by nlinarith [min_le_right r_c r_d])
   have hexp_le : Real.exp (-r_c * t) ≤ Real.exp (-min r_c r_d * t) :=
     Real.exp_le_exp.mpr (by nlinarith [min_le_left r_c r_d])

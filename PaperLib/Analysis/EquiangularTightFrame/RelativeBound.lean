@@ -35,6 +35,11 @@ Gerzon bound `card J ≤ card I * (card I + 1) / 2`.
   `Matrix.isETF_regularTetrahedronMatrix`, `Matrix.antipodalFinOneTwoMatrix`,
   `Matrix.antipodalFinOneTwoMatrix_def`, `Matrix.antipodalFinOneTwoMatrix_apply`,
   `Matrix.isEquiangular_antipodalFinOneTwoMatrix`.
+
+## References
+
+* K. Mahesh Krishna, *p-adic Equiangular Lines and p-adic van Lint-Seidel Relative Bound*,
+  arXiv:2408.00810 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -59,8 +64,8 @@ theorem mem_selfAdjointMatricesSubmodule_one {R n : Type*} [CommRing R] [Fintype
 constructed via `Sym2.lift` without any ordering on `n` or division by `2`. -/
 def selfAdjointMatricesSubmoduleOneEquivSym2 (R n : Type*) [CommRing R] [Fintype n]
     [DecidableEq n] : selfAdjointMatricesSubmodule (1 : Matrix n n R) ≃ₗ[R] (Sym2 n → R) where
-  toFun A := Sym2.lift ⟨fun i j ↦ A.1 i j,
-    fun i j ↦ (mem_selfAdjointMatricesSubmodule_one.mp A.2).apply j i⟩
+  toFun A := Sym2.lift ⟨fun i j ↦ A.val i j,
+    fun i j ↦ (mem_selfAdjointMatricesSubmodule_one.mp A.property).apply j i⟩
   invFun f := ⟨Matrix.of fun i j ↦ f s(i, j), mem_selfAdjointMatricesSubmodule_one.mpr
     (Matrix.IsSymm.ext fun _ _ ↦ congrArg f Sym2.eq_swap)⟩
   left_inv _ := Subtype.ext <| Matrix.ext fun _ _ ↦ rfl
@@ -71,7 +76,7 @@ def selfAdjointMatricesSubmoduleOneEquivSym2 (R n : Type*) [CommRing R] [Fintype
 @[simp, grind =]
 theorem selfAdjointMatricesSubmoduleOneEquivSym2_apply_mk {R n : Type*} [CommRing R] [Fintype n]
     [DecidableEq n] (A : selfAdjointMatricesSubmodule (1 : Matrix n n R)) (i j : n) :
-    selfAdjointMatricesSubmoduleOneEquivSym2 R n A s(i, j) = A.1 i j := rfl
+    selfAdjointMatricesSubmoduleOneEquivSym2 R n A s(i, j) = A.val i j := rfl
 
 @[simp, grind =]
 theorem coe_selfAdjointMatricesSubmoduleOneEquivSym2_symm_apply {R n : Type*} [CommRing R]

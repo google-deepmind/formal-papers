@@ -59,6 +59,12 @@ together with concrete `[Nontrivial]` sharpness and non-line-graph separation wi
   `SimpleGraph.adjMinEigenvalue_completeBipartiteGraph_fin_one_five_lt_neg_two`,
   `SimpleGraph.isEmpty_embedding_completeBipartiteGraph_fin_one_five_lineGraph`,
   `SimpleGraph.isEmpty_iso_completeBipartiteGraph_fin_one_five_lineGraph`.
+
+## References
+
+* Domingos M. Cardoso, Inês Serôdio Costa, Rui Duarte, *Sharp bounds on the least eigenvalue of
+  a graph determined from edge clique partitions*, arXiv:2201.01224 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -341,7 +347,7 @@ theorem incMatrix_edgeSet_transpose_mul_self {V R : Type*} [Fintype V] [Decidabl
       G.lineGraph.adjMatrix R + (2 : ℕ) • (1 : Matrix G.edgeSet G.edgeSet R) := by
   ext e₁ e₂
   have hmem (v : V) (e : G.edgeSet) : (e : Sym2 V) ∈ G.incidenceSet v ↔ v ∈ (e : Sym2 V) := by
-    simp [incidenceSet, e.2]
+    simp [incidenceSet, e.property]
   have lhs_eq :
       (((G.incMatrix R).submatrix id (Subtype.val : G.edgeSet → Sym2 V))ᵀ *
           (G.incMatrix R).submatrix id (Subtype.val : G.edgeSet → Sym2 V)) e₁ e₂ =
@@ -369,7 +375,8 @@ theorem sum_sq_sum_incident_eq_lineGraph_quadForm {V : Type*} [Fintype V] [Decid
   have hBc (v : V) : (B *ᵥ c) v = ∑ e : G.edgeSet, if v ∈ (e : Sym2 V) then c e else 0 := by
     simp only [B, Matrix.mulVec, dotProduct, Matrix.submatrix_apply, id_eq, incMatrix_apply']
     refine Finset.sum_congr rfl fun e _ ↦ ?_
-    have hmem : (e : Sym2 V) ∈ G.incidenceSet v ↔ v ∈ (e : Sym2 V) := by simp [incidenceSet, e.2]
+    have hmem : (e : Sym2 V) ∈ G.incidenceSet v ↔ v ∈ (e : Sym2 V) := by
+        simp [incidenceSet, e.property]
     simp [hmem]
   have hgram : (B *ᵥ c) ⬝ᵥ (B *ᵥ c) = c ⬝ᵥ ((Bᵀ * B) *ᵥ c) := by
     symm
@@ -501,7 +508,7 @@ theorem adjMinEigenvalue_lineGraph_cycleGraph_four
         lineGraphCycleGraphFourIso).trans
       ((@Iso.adjMinEigenvalue_eq _ _ _ _ _ _ (Classical.decRel _) (Classical.decRel _)
           cycleGraphFourIsoCompleteBipartite).trans
-        adjMinEigenvalue_completeBipartiteGraph_fin_two_two))
+        (by convert adjMinEigenvalue_completeBipartiteGraph_fin_two_two)))
 
 /-- The claw `completeBipartiteGraph (Fin 1) (Fin 3)` (`K_{1, 3}`) has adjacency least eigenvalue
 `-√3`. -/

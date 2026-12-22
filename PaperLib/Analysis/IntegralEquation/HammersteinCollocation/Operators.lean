@@ -203,11 +203,11 @@ noncomputable def fredholmIntegralCLM (w : C(D × D, ℝ)) : C(D, ℝ) →L[ℝ]
           let g : C(D, ℝ) := w.comp ((ContinuousMap.const D x).prodMk (ContinuousMap.id D)) * f
           ⟨g.continuous.measurable.aestronglyMeasurable,
             .of_bounded (.of_forall (ContinuousMap.norm_coe_le_norm g))⟩
-        simp only [ContinuousMap.coe_mk, ContinuousMap.add_apply, mul_add]
+        simp only [ContinuousMap.coe_mk, add_apply, mul_add]
         exact integral_add (hint u) (hint v)
       map_smul' := fun c v ↦ by
         ext x
-        simp only [ContinuousMap.coe_mk, ContinuousMap.smul_apply, smul_eq_mul,
+        simp only [ContinuousMap.coe_mk, smul_apply, smul_eq_mul,
           RingHom.id_apply, mul_left_comm (w (x, _)) c]
         exact integral_const_mul c (fun y ↦ w (x, y) * v y) }
     (‖w‖ * μ.real Set.univ)
@@ -311,9 +311,8 @@ theorem quadratureIntegralCLM_apply (x : ι → D) (α : ι → ℝ) (w : C(D ×
     quadratureIntegralCLM x α w v z = ∑ j, w (z, x j) * v (x j) * α j := by
   simp only [quadratureIntegralCLM, FunLike.coe_sum, Finset.sum_apply,
     ContinuousLinearMap.smulRight_apply, smul_apply, ContinuousMap.evalCLM_apply,
-    ContinuousMap.coe_sum, ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul,
-    ContinuousMap.comp_apply, ContinuousMap.prod_eval, ContinuousMap.id_apply,
-    ContinuousMap.const_apply]
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, ContinuousMap.comp_apply,
+    ContinuousMap.prod_eval, ContinuousMap.id_apply, ContinuousMap.const_apply]
   exact Finset.sum_congr rfl fun j _ ↦ by ring
 
 /-- Factorization of `quadratureIntegralCLM` through `quadratureFunctionalCLM`:
@@ -325,7 +324,7 @@ theorem quadratureIntegralCLM_apply_eq_quadratureFunctionalCLM (x : ι → D) (�
         (w.comp ((ContinuousMap.const D z).prodMk (ContinuousMap.id D)) * v) := by
   rw [quadratureIntegralCLM_apply, quadratureFunctionalCLM_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [ContinuousMap.mul_apply, ContinuousMap.comp_apply, ContinuousMap.prod_eval,
+  simp only [mul_apply, ContinuousMap.comp_apply, ContinuousMap.prod_eval,
     ContinuousMap.const_apply, ContinuousMap.id_apply]
   ring
 
@@ -475,8 +474,8 @@ theorem IsCardinalLagrangeBasis.linearIndependent {x : ι → D} {L : ι → C(D
   rw [linearIndependent_iff']
   intro s g hsum i hi
   have hev := congrArg (fun f : C(D, ℝ) ↦ f (x i)) hsum
-  simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.coe_smul, Pi.smul_apply,
-    smul_eq_mul, ContinuousMap.zero_apply] at hev
+  simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
+    smul_eq_mul, zero_apply] at hev
   rw [Finset.sum_eq_single i] at hev
   · simpa [hL.apply_self i] using hev
   · intro j _ hji; rw [hL.apply_of_ne hji.symm, mul_zero]
@@ -517,7 +516,7 @@ theorem lagrangeProjectorCLM_apply_eval (x : ι → D) (L : ι → C(D, ℝ)) (v
     lagrangeProjectorCLM x L v z = ∑ j, v (x j) * L j z := by
   rw [lagrangeProjectorCLM_apply]
   have heval := map_sum (ContinuousMap.evalCLM ℝ z) (fun j ↦ v (x j) • L j) Finset.univ
-  simpa only [ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply, smul_eq_mul] using heval
+  simpa only [ContinuousMap.evalCLM_apply, smul_apply, smul_eq_mul] using heval
 
 /-- Lebesgue-constant operator norm bound on compact `D`: if `∀ z, ∑ j, |L j z| ≤ Λ` with
 `0 ≤ Λ`, then `‖lagrangeProjectorCLM x L‖ ≤ Λ`. -/
@@ -604,11 +603,11 @@ def IsCardinalLagrangeBasis.nodalCoordLinearEquiv (hL : IsCardinalLagrangeBasis 
   left_inv v := Subtype.ext (by
     change ∑ j, (v : C(D, ℝ)) (x j) • L j = (v : C(D, ℝ))
     rw [← lagrangeProjectorCLM_apply]
-    exact hL.lagrangeProjectorCLM_of_mem_span v.2)
+    exact hL.lagrangeProjectorCLM_of_mem_span v.property)
   right_inv c := by
     classical
     ext i
-    simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.coe_smul, Pi.smul_apply,
+    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul]
     rw [Finset.sum_eq_single i]
     · rw [hL.apply_self i, mul_one]
@@ -631,7 +630,7 @@ def IsCardinalLagrangeBasis.nodalCoordCLE (hL : IsCardinalLagrangeBasis x L) :
     Submodule.span ℝ (Set.range L) ≃L[ℝ] (ι → ℝ) where
   toLinearEquiv := hL.nodalCoordLinearEquiv
   continuous_toFun :=
-    continuous_pi fun i ↦ (ContinuousMap.evalCLM ℝ (x i)).continuous.comp continuous_subtype_val
+    continuous_pi fun i ↦ (ContinuousMap.evalCLM ℝ (x i)).continuous.comp continuous_subtypeVal
   continuous_invFun := Continuous.subtype_mk (by fun_prop) _
 
 @[simp, grind =]
@@ -874,8 +873,8 @@ endpoints `{0, 1}` of the nontrivial compact interval `Set.Icc (0 : ℝ) 1` sati
 theorem isCardinalLagrangeBasis_unitIcc :
     IsCardinalLagrangeBasis
       (![(⟨0, by norm_num⟩ : Set.Icc (0 : ℝ) 1), ⟨1, by norm_num⟩] : Fin 2 → Set.Icc (0 : ℝ) 1)
-      (![⟨fun t ↦ 1 - (t : ℝ), continuous_const.sub continuous_subtype_val⟩,
-         ⟨fun t ↦ (t : ℝ), continuous_subtype_val⟩] : Fin 2 → C(Set.Icc (0 : ℝ) 1, ℝ)) := by
+      (![⟨fun t ↦ 1 - (t : ℝ), continuous_const.sub continuous_subtypeVal⟩,
+         ⟨fun t ↦ (t : ℝ), continuous_subtypeVal⟩] : Fin 2 → C(Set.Icc (0 : ℝ) 1, ℝ)) := by
   refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
   · fin_cases i <;> simp
   · fin_cases i <;> fin_cases j <;> simp at hij ⊢
@@ -894,13 +893,13 @@ compact interval `Set.Icc (0 : ℝ) 1` satisfies `IntegralEquation.IsInterpolato
 theorem isInterpolatoryProjector_unitIcc :
     IsInterpolatoryProjector
       (Submodule.span ℝ (Set.range
-        (![⟨fun t ↦ 1 - (t : ℝ), continuous_const.sub continuous_subtype_val⟩,
-           ⟨fun t ↦ (t : ℝ), continuous_subtype_val⟩] : Fin 2 → C(Set.Icc (0 : ℝ) 1, ℝ))))
+        (![⟨fun t ↦ 1 - (t : ℝ), continuous_const.sub continuous_subtypeVal⟩,
+           ⟨fun t ↦ (t : ℝ), continuous_subtypeVal⟩] : Fin 2 → C(Set.Icc (0 : ℝ) 1, ℝ))))
       (![(⟨0, by norm_num⟩ : Set.Icc (0 : ℝ) 1), ⟨1, by norm_num⟩] : Fin 2 → Set.Icc (0 : ℝ) 1)
       (lagrangeProjectorCLM
         (![(⟨0, by norm_num⟩ : Set.Icc (0 : ℝ) 1), ⟨1, by norm_num⟩] : Fin 2 → Set.Icc (0 : ℝ) 1)
-        (![⟨fun t ↦ 1 - (t : ℝ), continuous_const.sub continuous_subtype_val⟩,
-           ⟨fun t ↦ (t : ℝ), continuous_subtype_val⟩] : Fin 2 → C(Set.Icc (0 : ℝ) 1, ℝ))) :=
+        (![⟨fun t ↦ 1 - (t : ℝ), continuous_const.sub continuous_subtypeVal⟩,
+           ⟨fun t ↦ (t : ℝ), continuous_subtypeVal⟩] : Fin 2 → C(Set.Icc (0 : ℝ) 1, ℝ))) :=
   isInterpolatoryProjector_lagrangeProjectorCLM isCardinalLagrangeBasis_unitIcc
 
 /-- **Negative non-tautology witness**: the zero operator fails
@@ -908,8 +907,8 @@ theorem isInterpolatoryProjector_unitIcc :
 theorem not_isInterpolatoryProjector_unitIcc :
     ¬ IsInterpolatoryProjector
       (Submodule.span ℝ (Set.range
-        (![⟨fun t ↦ 1 - (t : ℝ), continuous_const.sub continuous_subtype_val⟩,
-           ⟨fun t ↦ (t : ℝ), continuous_subtype_val⟩] : Fin 2 → C(Set.Icc (0 : ℝ) 1, ℝ))))
+        (![⟨fun t ↦ 1 - (t : ℝ), continuous_const.sub continuous_subtypeVal⟩,
+           ⟨fun t ↦ (t : ℝ), continuous_subtypeVal⟩] : Fin 2 → C(Set.Icc (0 : ℝ) 1, ℝ))))
       (![(⟨0, by norm_num⟩ : Set.Icc (0 : ℝ) 1), ⟨1, by norm_num⟩] : Fin 2 → Set.Icc (0 : ℝ) 1)
       (0 : C(Set.Icc (0 : ℝ) 1, ℝ) →L[ℝ] C(Set.Icc (0 : ℝ) 1, ℝ)) := fun h ↦ by
   have h1 := h.apply_node 1 0

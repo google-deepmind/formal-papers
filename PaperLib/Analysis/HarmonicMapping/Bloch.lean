@@ -34,9 +34,14 @@ radius `1 / (M + √(M² - 1))`, sharp schlicht radius `M * r₀(M)²`, and extr
   `Complex.injOn_ball_classicalLandauRadius`,
   `Complex.ball_classicalLandauSchlichtRadius_subset_image`,
   `Complex.isSchlichtDisk_classicalLandauSchlichtRadius`, and the `classicalLandauExtremal` lemmas.
+
+## References
+
+* Vasudevarao Allu, Rohit Kumar, *Landau-Bloch type theorem for elliptic and $K$-quasiregular
+  harmonic mappings*, arXiv:2212.09021 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Complex
 
@@ -121,7 +126,7 @@ end SchlichtDiskBridges
 section ClassicalBloch
 
 /-- The explicit universal Bloch schlicht-disk radius `3 / 128`. -/
-noncomputable def classicalBlochConstant : ℝ := 3 / 128
+@[expose] noncomputable def classicalBlochConstant : ℝ := 3 / 128
 
 lemma classicalBlochConstant_def : classicalBlochConstant = 3 / 128 := rfl
 
@@ -203,7 +208,7 @@ theorem hasSchlichtDisk_classicalBlochConstant_of_differentiableOn_ball {f : ℂ
         (r / C) * ‖deriv f (φ ζ)‖ * ((1 - ‖ζ‖ ^ 2) * ‖deriv φ ζ‖) by ring,
       one_sub_norm_sq_mul_norm_deriv_scaledDiskAut hz₀_ball (ball_subset_closedBall hζ)]
     dsimp only [W, φ]; field_simp [hr_pos.ne', hC_pos.ne']
-  have hg_bloch : IsBlochBoundedBy g 1 := fun ζ hζ ↦ by
+  have hg_bloch : IsBlochBoundedBy g 1 := isBlochBoundedBy_iff.mpr fun ζ hζ ↦ by
     rw [hg_bloch_eq ζ hζ, div_le_one hC_pos]; exact hz₀_max (ball_subset_closedBall (hφ_maps_r hζ))
   have hg_deriv0 : 1 ≤ ‖deriv g 0‖ := by
     have h0eq := hg_bloch_eq 0 (mem_ball_self zero_lt_one)
@@ -243,7 +248,7 @@ end ClassicalBloch
 section ClassicalLandau
 
 /-- The sharp univalence radius `r₀(M) = 1 / (M + √(M² - 1))` in Landau's theorem (1926). -/
-noncomputable def classicalLandauRadius (M : ℝ) : ℝ := 1 / (M + Real.sqrt (M ^ 2 - 1))
+@[expose] noncomputable def classicalLandauRadius (M : ℝ) : ℝ := 1 / (M + Real.sqrt (M ^ 2 - 1))
 
 lemma classicalLandauRadius_def (M : ℝ) :
     classicalLandauRadius M = 1 / (M + Real.sqrt (M ^ 2 - 1)) := rfl
@@ -266,7 +271,8 @@ theorem classicalLandauRadius_sq_sub_two_mul_add_one {M : ℝ} (hM : 1 ≤ M) :
   nlinarith
 
 /-- The sharp schlicht-disk radius `σ₀(M) = M * r₀(M)²` in Landau's theorem (1926). -/
-noncomputable def classicalLandauSchlichtRadius (M : ℝ) : ℝ := M * classicalLandauRadius M ^ 2
+@[expose] noncomputable def classicalLandauSchlichtRadius (M : ℝ) : ℝ :=
+  M * classicalLandauRadius M ^ 2
 
 lemma classicalLandauSchlichtRadius_def (M : ℝ) :
     classicalLandauSchlichtRadius M = M * classicalLandauRadius M ^ 2 := rfl
@@ -276,7 +282,7 @@ lemma classicalLandauSchlichtRadius_pos {M : ℝ} (hM : 1 ≤ M) :
   mul_pos (by linarith) (sq_pos_of_pos (classicalLandauRadius_pos hM))
 
 /-- The extremal function `E_M(z) = M z (1 - M z) / (M - z)` for Landau's theorem. -/
-noncomputable def classicalLandauExtremal (M : ℝ) (z : ℂ) : ℂ :=
+@[expose] noncomputable def classicalLandauExtremal (M : ℝ) (z : ℂ) : ℂ :=
   (M : ℂ) * z * ((1 - (M : ℂ) * z) / ((M : ℂ) - z))
 
 lemma classicalLandauExtremal_def (M : ℝ) :

@@ -59,6 +59,11 @@ non-reflexive spaces such as `c₀(Γ)` on uncountable discrete index sets `Γ`.
   `PaperLib.NormedSpace.exists_isWeaklyCompactlyGenerated_not_separableSpace`, and
   `PaperLib.lp.not_isWeaklyCompactlyGenerated_one_Iio_omega_one`: concrete non-vacuity and
   separation witnesses on `Set.Iio (Ordinal.omega 1 : Ordinal.{0})`.
+
+## References
+
+* Max Arnott, Niels Jakob Laustsen, *Kernels of Bounded Operators on the Classical Transfinite
+  Banach Sequence Spaces*, arXiv:2503.12940 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -391,7 +396,7 @@ theorem countable_of_separableSpace {𝕜 Γ : Type*} [NontriviallyNormedField �
     Countable Γ := by
   classical
   obtain ⟨D, hD_cnt, hD_dense⟩ := TopologicalSpace.exists_countable_dense C₀(Γ, 𝕜)
-  have hnear (γ : Γ) : ∃ d : D, dist (single γ (1 : 𝕜)) d.1 < (2⁻¹ : ℝ) := by
+  have hnear (γ : Γ) : ∃ d : D, dist (single γ (1 : 𝕜)) d.val < (2⁻¹ : ℝ) := by
     obtain ⟨d, hdD, hd⟩ := Metric.mem_closure_iff.mp (hD_dense (single γ (1 : 𝕜))) (2⁻¹ : ℝ)
       (by positivity)
     exact ⟨⟨d, hdD⟩, hd⟩
@@ -401,10 +406,10 @@ theorem countable_of_separableSpace {𝕜 Γ : Type*} [NontriviallyNormedField �
     by_contra hne
     have hdist_le : dist (single γ₁ (1 : 𝕜)) (single γ₂ (1 : 𝕜)) < 1 := by
       calc dist (single γ₁ (1 : 𝕜)) (single γ₂ (1 : 𝕜))
-          ≤ dist (single γ₁ (1 : 𝕜)) (f γ₁).1 + dist (f γ₁).1 (single γ₂ (1 : 𝕜)) :=
+          ≤ dist (single γ₁ (1 : 𝕜)) (f γ₁).val + dist (f γ₁).val (single γ₂ (1 : 𝕜)) :=
             dist_triangle _ _ _
-        _ = dist (single γ₁ (1 : 𝕜)) (f γ₁).1 + dist (single γ₂ (1 : 𝕜)) (f γ₂).1 := by
-            rw [hfg, dist_comm (f γ₂).1]
+        _ = dist (single γ₁ (1 : 𝕜)) (f γ₁).val + dist (single γ₂ (1 : 𝕜)) (f γ₂).val := by
+            rw [hfg, dist_comm (f γ₂).val]
         _ < (2⁻¹ : ℝ) + (2⁻¹ : ℝ) := add_lt_add (hf γ₁) (hf γ₂)
         _ = 1 := by norm_num
     have hdist_ge : (1 : ℝ) ≤ dist (single γ₁ (1 : 𝕜)) (single γ₂ (1 : 𝕜)) := by

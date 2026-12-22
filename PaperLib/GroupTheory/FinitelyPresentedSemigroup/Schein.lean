@@ -52,6 +52,11 @@ $\{0, \dots, n\}$, and Schein's theorem (1975) that neither $FI_1$ nor any free 
   `scheinBeta_zero_mul_scheinAlpha_zero_mul_scheinBeta_zero_ne` (in namespace
   `InverseSemigroup.MonogenicFreeInverse`):
   Schein's non-finite presentability theorem and boundary sharpness checks.
+
+## References
+
+* Jung Won Cho, Nik Ruskuc, *On Finite Presentability of Subsemigroups of the Monogenic Free
+  Inverse Semigroup*, arXiv:2404.05244 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -143,17 +148,17 @@ theorem toSubsemigroup_injective :
 /-- Canonical multiplicative isomorphism between `S : InverseSubsemigroup I` and
 `S.toSubsemigroup`. -/
 def toSubsemigroupMulEquiv (S : InverseSubsemigroup I) : S ≃* S.toSubsemigroup where
-  toFun x := ⟨x.1, x.2⟩
-  invFun x := ⟨x.1, x.2⟩
+  toFun x := ⟨x.val, x.property⟩
+  invFun x := ⟨x.val, x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
 
 @[simp, grind =] theorem toSubsemigroupMulEquiv_apply (S : InverseSubsemigroup I) (x : S) :
-    S.toSubsemigroupMulEquiv x = ⟨x.1, x.2⟩ := rfl
+    S.toSubsemigroupMulEquiv x = ⟨x.val, x.property⟩ := rfl
 
 @[simp, grind =] theorem toSubsemigroupMulEquiv_symm_apply (S : InverseSubsemigroup I)
-    (x : S.toSubsemigroup) : S.toSubsemigroupMulEquiv.symm x = ⟨x.1, x.2⟩ := rfl
+    (x : S.toSubsemigroup) : S.toSubsemigroupMulEquiv.symm x = ⟨x.val, x.property⟩ := rfl
 
 /-- An inverse subsemigroup `S` of `I` is *finitely generated* if there exists a finite subset
 `A : Finset I` contained in `S` such that `A ∪ star '' A` generates `S` as a semigroup. -/
@@ -420,7 +425,7 @@ private lemma image_val_idempotents_subsemigroup (S : Subsemigroup MonogenicFree
       {e ∈ (S : Set MonogenicFreeInverse) | IsIdempotentElem e} := by
   ext x
   simp only [Set.mem_image, Set.mem_ofPred_eq, SetLike.mem_coe]
-  exact ⟨fun ⟨e, he, hEq⟩ ↦ hEq ▸ ⟨e.2, isIdempotentElem_subsemigroup_iff.mp he⟩,
+  exact ⟨fun ⟨e, he, hEq⟩ ↦ hEq ▸ ⟨e.property, isIdempotentElem_subsemigroup_iff.mp he⟩,
     fun ⟨hxS, hxI⟩ ↦ ⟨⟨x, hxS⟩, isIdempotentElem_subsemigroup_iff.mpr hxI, rfl⟩⟩
 
 /-- For any subsemigroup `S` of `MonogenicFreeInverse`, the set of idempotents of `S` as a
@@ -710,9 +715,9 @@ theorem not_isFinitelyPresented_monogenicFreeInverse :
   have hcon_eq : SemigroupPresentation.con R₀ = SemigroupPresentation.con scheinRels :=
     hDef₀.ker_lift_eq.symm.trans ker_lift_genEval_eq_con_scheinRels
   have hex_F : ∀ q : R₀, ∃ F ⊆ scheinRels,
-      F.Finite ∧ SemigroupPresentation.con F q.1.1 q.1.2 := fun q ↦
+      F.Finite ∧ SemigroupPresentation.con F q.val.1 q.val.2 := fun q ↦
     SemigroupPresentation.con_iff_exists_finite_subset.mp
-      (hcon_eq ▸ SemigroupPresentation.con_of_mem q.2)
+      (hcon_eq ▸ SemigroupPresentation.con_of_mem q.property)
   have : Finite R₀ := hR₀_fin.to_subtype
   choose F_q hFq_sub hFq_fin hFq_con using hex_F
   let F : Set (FreeSemigroup Bool × FreeSemigroup Bool) := ⋃ q : R₀, F_q q

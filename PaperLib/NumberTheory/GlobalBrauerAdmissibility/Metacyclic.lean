@@ -80,6 +80,11 @@ therefore metacyclic (ruling out $(\mathbb{Z}/\ell\mathbb{Z})^3 \hookrightarrow 
   `TauCeti.LocalFieldsRamification.not_injective_multiplicative_zmod_cube_algEquiv_of_ne_ringChar`:
   metacyclicity of local tame quotients, tamely ramified extensions, and prime-to-$p$ subgroups and
   Sylow $\ell$-subgroups.
+
+## References
+
+* Jiawei He, *Skew-product groups of finite abelian $p$-groups*, arXiv:2609.38250 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,9 +162,9 @@ theorem IsMetacyclic.of_injective {H G : Type*} [Group H] [Group G] [IsMetacycli
   let M : Subgroup H := N.comap f
   have hM_norm : M.Normal := hN_norm.comap f
   let φ : M →* N :=
-    { toFun := fun x ↦ ⟨f x.1, x.2⟩
+    { toFun := fun x ↦ ⟨f x.val, x.property⟩
       map_one' := Subtype.ext f.map_one
-      map_mul' := fun x y ↦ Subtype.ext (f.map_mul x.1 y.1) }
+      map_mul' := fun x y ↦ Subtype.ext (f.map_mul x.val y.val) }
   have hφ_inj : Function.Injective φ := fun x y hxy ↦
     Subtype.ext (hf (congrArg Subtype.val hxy))
   have hM_cyc : IsCyclic M := isCyclic_of_injective φ hφ_inj
@@ -302,7 +307,7 @@ private lemma IsMetacyclic.finite_and_natCard_dvd_sq_of_pow_eq_one {G : Type*} [
     Finite G ∧ Nat.card G ∣ n ^ 2 := by
   obtain ⟨N, hN_norm, hN_cyc, hGN_cyc⟩ := IsMetacyclic.exists_normal_isCyclic_quotient (G := G)
   have hN : Nat.card N ∣ n := IsCyclic.exponent_eq_card (α := N) ▸
-    Monoid.exponent_dvd_iff_forall_pow_eq_one.mpr fun x ↦ Subtype.ext (by simpa using hpow x.1)
+    Monoid.exponent_dvd_iff_forall_pow_eq_one.mpr fun x ↦ Subtype.ext (by simpa using hpow x.val)
   have hQ : Nat.card (G ⧸ N) ∣ n := IsCyclic.exponent_eq_card (α := G ⧸ N) ▸
     Monoid.exponent_dvd_iff_forall_pow_eq_one.mpr fun q ↦ by
       induction q using QuotientGroup.induction_on with
@@ -552,7 +557,7 @@ theorem lowerRamificationGroup_one_eq_bot_of_isTamelyRamified (ht : IsTamelyRami
   rw [hbotE] at hcomap
   rw [eq_bot_iff]
   intro σ hσ
-  let τ : L ≃ₐ[E] L := { σ with commutes' := fun x ↦ x.2 ⟨σ, Subgroup.mem_top σ⟩ }
+  let τ : L ≃ₐ[E] L := AlgEquiv.ofCommutes (σ : L ≃+* L) fun x ↦ x.property ⟨σ, Subgroup.mem_top σ⟩
   have hτ_eq : AlgEquiv.restrictScalarsHom K τ = σ := by
     ext y
     rfl
@@ -607,7 +612,7 @@ theorem isMetacyclic_of_isPGroup_of_ne_ringChar {ℓ : ℕ} (hℓ : ℓ.Prime)
     intro x hx
     rw [MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype, QuotientGroup.mk'_apply,
       QuotientGroup.eq_one_iff] at hx
-    have hx_inf : (x : L ≃ₐ[K] L) ∈ H ⊓ lowerRamificationGroup K L 1 := ⟨x.2, hx⟩
+    have hx_inf : (x : L ≃ₐ[K] L) ∈ H ⊓ lowerRamificationGroup K L 1 := ⟨x.property, hx⟩
     rw [hinf, Subgroup.mem_bot] at hx_inf
     exact Subtype.ext hx_inf
   exact Group.IsMetacyclic.of_injective φ hφ_inj

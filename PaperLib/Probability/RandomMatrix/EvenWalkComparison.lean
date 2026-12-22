@@ -34,6 +34,11 @@ moment comparison theorem for structured random matrices with independent entrie
 * `ProbabilityTheory.exists_evenWalkComparison_witness`: non-degenerate `2 × 2` / `3 × 3`
   benchmark witness verifying joint satisfiability of all variance and moment comparison
   hypotheses.
+
+## References
+
+* Alessio Catanzaro, Rajat Subhra Hazra, Diego Garlaschelli, *Spectra of random graphs with
+  discrete scale invariance*, arXiv:2509.12407 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -241,17 +246,17 @@ theorem integral_trace_pow_eq_sum_walks {Ω ι : Type*} [MeasurableSpace Ω] {μ
   rw [integral_finsetSum Finset.univ fun u _ ↦ hint_walk u]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   let S : Finset (Sym2 ι) := Matrix.walkEdgeFinset u
-  have hindS : iIndepFun (fun (e : S) ω ↦ (E_X e.1 ω) ^ (Matrix.walkEdgeMult u e.1)) μ :=
+  have hindS : iIndepFun (fun (e : S) ω ↦ (E_X e.val ω) ^ (Matrix.walkEdgeMult u e.val)) μ :=
     (hind.precomp Subtype.val_injective).comp
-      (fun e x ↦ x ^ Matrix.walkEdgeMult u e.1) fun _ ↦ (continuous_pow _).measurable
+      (fun e x ↦ x ^ Matrix.walkEdgeMult u e.val) fun _ ↦ (continuous_pow _).measurable
   have hgroup :
       (fun ω ↦ ∏ e ∈ S, (E_X e ω) ^ (Matrix.walkEdgeMult u e)) =
-        (fun ω ↦ ∏ e : S, (E_X e.1 ω) ^ (Matrix.walkEdgeMult u e.1)) :=
+        (fun ω ↦ ∏ e : S, (E_X e.val ω) ^ (Matrix.walkEdgeMult u e.val)) :=
     funext fun ω ↦ (Finset.prod_coe_sort S fun e ↦ (E_X e ω) ^ (Matrix.walkEdgeMult u e)).symm
   change ∫ ω, ∏ e ∈ S, (E_X e ω) ^ (Matrix.walkEdgeMult u e) ∂μ =
     ∏ e ∈ S, ∫ ω, (E_X e ω) ^ (Matrix.walkEdgeMult u e) ∂μ
   rw [hgroup, hindS.integral_fun_prod_eq_prod_integral
-    fun e ↦ ((hmeas e.1).pow_const _).aestronglyMeasurable]
+    fun e ↦ ((hmeas e.val).pow_const _).aestronglyMeasurable]
   exact Finset.prod_coe_sort S fun e ↦ ∫ ω, (E_X e ω) ^ (Matrix.walkEdgeMult u e) ∂μ
 
 /-- `MemLp` specialization of `ProbabilityTheory.integral_trace_pow_eq_sum_walks` when every
@@ -380,13 +385,13 @@ private lemma walkRank_comp_of_injective {α β : Type*} [DecidableEq α] [Decid
 
 private noncomputable def walkRankEquiv {α : Type*} [DecidableEq α] {r : ℕ} (u : Fin r → α) :
     {x // x ∈ Finset.univ.image u} ≃ Fin (Finset.univ.image u).card :=
-  Equiv.ofBijective (fun x ↦ ⟨walkRank u x.1, walkRank_lt_card u x.2⟩)
+  Equiv.ofBijective (fun x ↦ ⟨walkRank u x.val, walkRank_lt_card u x.property⟩)
     ((Fintype.bijective_iff_injective_and_card _).mpr
-      ⟨fun x y h ↦ Subtype.ext (walkRank_injOn u x.2 y.2 (Fin.mk.inj h)), by simp⟩)
+      ⟨fun x y h ↦ Subtype.ext (walkRank_injOn u x.property y.property (Fin.mk.inj h)), by simp⟩)
 
 private noncomputable def walkLabel {α : Type*} [DecidableEq α] {r : ℕ} (u : Fin r → α) :
     Fin (Finset.univ.image u).card ↪ α :=
-  ⟨fun j ↦ ((walkRankEquiv u).symm j).1,
+  ⟨fun j ↦ ((walkRankEquiv u).symm j).val,
     fun _ _ h ↦ (walkRankEquiv u).symm.injective (Subtype.ext h)⟩
 
 private lemma walkLabel_walkRank {α : Type*} [DecidableEq α] {r : ℕ} (u : Fin r → α) (t : Fin r) :
@@ -394,7 +399,7 @@ private lemma walkLabel_walkRank {α : Type*} [DecidableEq α] {r : ℕ} (u : Fi
       ⟨walkRank u (u t), walkRank_lt_card u (Finset.mem_image_of_mem u (Finset.mem_univ t))⟩ =
       u t := by
   have hx : u t ∈ Finset.univ.image u := Finset.mem_image_of_mem u (Finset.mem_univ t)
-  change ((walkRankEquiv u).symm (walkRankEquiv u ⟨u t, hx⟩)).1 = u t; simp
+  change ((walkRankEquiv u).symm (walkRankEquiv u ⟨u t, hx⟩)).val = u t; simp
 
 private def walkShape {α : Type*} [DecidableEq α] {r : ℕ} (u : Fin r → α) : Fin r → Fin r :=
   fun t ↦ ⟨walkRank u (u t),
@@ -418,7 +423,7 @@ private noncomputable def canonicalImageEquiv {r : ℕ} {s : Fin r → Fin r}
     (hs : IsCanonicalShape s) :
     (Finset.univ.image s : Finset (Fin r)) ≃ Fin (Finset.univ.image s).card :=
   Equiv.ofBijective
-    (fun x ↦ ⟨x.1.val, let ⟨q, _, hq⟩ := Finset.mem_image.mp x.2; hq ▸ hs.1 q⟩)
+    (fun x ↦ ⟨x.val.val, let ⟨q, _, hq⟩ := Finset.mem_image.mp x.property; hq ▸ hs.1 q⟩)
     ((Fintype.bijective_iff_injective_and_card _).mpr
       ⟨fun _ _ h ↦ Subtype.ext (Fin.ext (Fin.mk.inj h)),
         by rw [Fintype.card_coe, Fintype.card_fin]⟩)
@@ -494,34 +499,34 @@ private lemma walkShape_isCanonical {α : Type*} [DecidableEq α] {r : ℕ} (u :
     exact walkRank_lt_of_firstPos_lt u (Finset.mem_image_of_mem u (Finset.mem_univ t₁)) hlt
 
 private def shapeVertexIndex {r : ℕ} (s : {s : Fin r → Fin r // IsCanonicalShape s})
-    (t : Fin r) : Fin (Finset.univ.image s.1).card :=
-  ⟨(s.1 t).val, s.2.1 t⟩
+    (t : Fin r) : Fin (Finset.univ.image s.val).card :=
+  ⟨(s.val t).val, s.property.1 t⟩
 
 private lemma shapeVertexIndex_injective_comp {r : ℕ}
     (s : {s : Fin r → Fin r // IsCanonicalShape s}) :
-    ∃ ι : Fin (Finset.univ.image s.1).card ↪ Fin r, s.1 = ι ∘ shapeVertexIndex s :=
+    ∃ ι : Fin (Finset.univ.image s.val).card ↪ Fin r, s.val = ι ∘ shapeVertexIndex s :=
   ⟨⟨fun j ↦ ⟨j.val, j.isLt.trans_le (Finset.card_image_le.trans (by simp))⟩,
     fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩, rfl⟩
 
 private lemma shapeVertexIndex_surjective {r : ℕ}
     (s : {s : Fin r → Fin r // IsCanonicalShape s}) :
     Function.Surjective (shapeVertexIndex s) := fun j ↦ by
-  obtain ⟨⟨_, hx⟩, hfx⟩ := (canonicalImageEquiv s.2).surjective j
+  obtain ⟨⟨_, hx⟩, hfx⟩ := (canonicalImageEquiv s.property).surjective j
   obtain ⟨t, _, rfl⟩ := Finset.mem_image.mp hx
   exact ⟨t, Fin.ext (congrArg Fin.val hfx)⟩
 
 private def composeShapeLabel {α : Type*} {r : ℕ}
     (p : Σ s : {s : Fin r → Fin r // IsCanonicalShape s},
-      (Fin (Finset.univ.image s.1).card ↪ α)) : Fin r → α :=
+      (Fin (Finset.univ.image s.val).card ↪ α)) : Fin r → α :=
   p.2 ∘ shapeVertexIndex p.1
 
 private lemma walkShape_composeShapeLabel {α : Type*} [DecidableEq α] {r : ℕ}
-    (s : {s : Fin r → Fin r // IsCanonicalShape s}) (φ : Fin (Finset.univ.image s.1).card ↪ α) :
-    walkShape (composeShapeLabel ⟨s, φ⟩) = s.1 := by
+    (s : {s : Fin r → Fin r // IsCanonicalShape s}) (φ : Fin (Finset.univ.image s.val).card ↪ α) :
+    walkShape (composeShapeLabel ⟨s, φ⟩) = s.val := by
   obtain ⟨ι, hs_eq⟩ := shapeVertexIndex_injective_comp s
   exact (walkShape_comp_of_injective φ.injective _).trans
     ((walkShape_comp_of_injective ι.injective _).symm.trans
-      (hs_eq ▸ walkShape_eq_self_of_isCanonicalShape s.2))
+      (hs_eq ▸ walkShape_eq_self_of_isCanonicalShape s.property))
 
 private lemma composeShapeLabel_bijective (α : Type*) (r : ℕ) :
     Function.Bijective (@composeShapeLabel α r) := by
@@ -538,12 +543,12 @@ private lemma composeShapeLabel_bijective (α : Type*) (r : ℕ) :
 
 private noncomputable def walkShapeEquiv (α : Type*) (r : ℕ) :
     (Σ s : {s : Fin r → Fin r // IsCanonicalShape s},
-      (Fin (Finset.univ.image s.1).card ↪ α)) ≃ (Fin r → α) :=
+      (Fin (Finset.univ.image s.val).card ↪ α)) ≃ (Fin r → α) :=
   Equiv.ofBijective composeShapeLabel (composeShapeLabel_bijective α r)
 
 private lemma walkShapeEquiv_apply {α : Type*} {r : ℕ}
     (p : Σ s : {s : Fin r → Fin r // IsCanonicalShape s},
-      (Fin (Finset.univ.image s.1).card ↪ α)) :
+      (Fin (Finset.univ.image s.val).card ↪ α)) :
     walkShapeEquiv α r p = p.2 ∘ shapeVertexIndex p.1 := rfl
 
 private lemma isCanonicalShape_zero_eq {r : ℕ} {s : Fin r → Fin r} (hr : 1 ≤ r)
@@ -557,53 +562,55 @@ private lemma card_image_pos_of_pos {α : Type*} [DecidableEq α] {r : ℕ} (hr 
 
 private def shapeSuccTarget {r : ℕ} (hr : 1 ≤ r)
     (s : {s : Fin r → Fin r // IsCanonicalShape s})
-    (j : Fin ((Finset.univ.image s.1).card - 1)) : Fin r :=
-  ⟨j.val + 1, (show j.val + 1 < (Finset.univ.image s.1).card by
-    have := card_image_pos_of_pos hr s.1; omega).trans_le (Finset.card_image_le.trans (by simp))⟩
+    (j : Fin ((Finset.univ.image s.val).card - 1)) : Fin r :=
+  ⟨j.val + 1, (show j.val + 1 < (Finset.univ.image s.val).card by
+    have := card_image_pos_of_pos hr s.val; omega).trans_le (Finset.card_image_le.trans (by simp))⟩
 
 private lemma shapeSuccTarget_mem {r : ℕ} (hr : 1 ≤ r)
     (s : {s : Fin r → Fin r // IsCanonicalShape s})
-    (j : Fin ((Finset.univ.image s.1).card - 1)) :
-    shapeSuccTarget hr s j ∈ Finset.univ.image s.1 := by
-  have hk : 1 ≤ (Finset.univ.image s.1).card := card_image_pos_of_pos hr s.1
+    (j : Fin ((Finset.univ.image s.val).card - 1)) :
+    shapeSuccTarget hr s j ∈ Finset.univ.image s.val := by
+  have hk : 1 ≤ (Finset.univ.image s.val).card := card_image_pos_of_pos hr s.val
   obtain ⟨t, ht⟩ := shapeVertexIndex_surjective s ⟨j.val + 1, by omega⟩
   exact Finset.mem_image.mpr ⟨t, Finset.mem_univ t,
-    Fin.ext (congrArg (@Fin.val (Finset.univ.image s.1).card) ht)⟩
+    Fin.ext (congrArg (@Fin.val (Finset.univ.image s.val).card) ht)⟩
 
 private def shapeParent {r : ℕ} (hr : 1 ≤ r)
     (s : {s : Fin r → Fin r // IsCanonicalShape s})
-    (j : Fin ((Finset.univ.image s.1).card - 1)) : Fin (Finset.univ.image s.1).card :=
-  shapeVertexIndex s ⟨walkFirstPos s.1 (shapeSuccTarget hr s j) - 1, by
-    have ht0_lt := walkFirstPos_lt s.1 (shapeSuccTarget_mem hr s j); omega⟩
+    (j : Fin ((Finset.univ.image s.val).card - 1)) : Fin (Finset.univ.image s.val).card :=
+  shapeVertexIndex s ⟨walkFirstPos s.val (shapeSuccTarget hr s j) - 1, by
+    have ht0_lt := walkFirstPos_lt s.val (shapeSuccTarget_mem hr s j); omega⟩
 
 private def shapeTreeEdge {r : ℕ} (hr : 1 ≤ r)
     (s : {s : Fin r → Fin r // IsCanonicalShape s})
-    (j : Fin ((Finset.univ.image s.1).card - 1)) : Sym2 (Fin (Finset.univ.image s.1).card) :=
-  s(shapeParent hr s j, ⟨j.val + 1, by have := card_image_pos_of_pos hr s.1; omega⟩)
+    (j : Fin ((Finset.univ.image s.val).card - 1)) : Sym2 (Fin (Finset.univ.image s.val).card) :=
+  s(shapeParent hr s j, ⟨j.val + 1, by have := card_image_pos_of_pos hr s.val; omega⟩)
 
 private lemma shapeParent_lt_succ {r : ℕ} (hr : 1 ≤ r)
     (s : {s : Fin r → Fin r // IsCanonicalShape s})
-    (j : Fin ((Finset.univ.image s.1).card - 1)) :
+    (j : Fin ((Finset.univ.image s.val).card - 1)) :
     (shapeParent hr s j).val < j.val + 1 ∧
       shapeTreeEdge hr s j ∈ Matrix.walkEdgeFinset (shapeVertexIndex s) := by
   let v : Fin r := shapeSuccTarget hr s j
-  have hv_mem : v ∈ Finset.univ.image s.1 := shapeSuccTarget_mem hr s j
-  let t0 : ℕ := walkFirstPos s.1 v
-  have ht0_lt : t0 < r := walkFirstPos_lt s.1 hv_mem
-  have ht0_apply : s.1 ⟨t0, ht0_lt⟩ = v := walkFirstPos_apply s.1 hv_mem
+  have hv_mem : v ∈ Finset.univ.image s.val := shapeSuccTarget_mem hr s j
+  let t0 : ℕ := walkFirstPos s.val v
+  have ht0_lt : t0 < r := walkFirstPos_lt s.val hv_mem
+  have ht0_apply : s.val ⟨t0, ht0_lt⟩ = v := walkFirstPos_apply s.val hv_mem
   have ht0_pos : 0 < t0 := by
     by_contra h0
     have hval := congrArg Fin.val ht0_apply
-    simp only [show t0 = 0 by omega, isCanonicalShape_zero_eq hr s.2, v, shapeSuccTarget] at hval
+    simp only [show t0 =
+      0 by omega, isCanonicalShape_zero_eq hr s.property, v, shapeSuccTarget] at hval
     omega
   let t_prev : Fin r := ⟨t0 - 1, by omega⟩
-  have hfp_lt : walkFirstPos s.1 (s.1 t_prev) < walkFirstPos s.1 (s.1 ⟨t0, ht0_lt⟩) := by
-    have hle : walkFirstPos s.1 (s.1 t_prev) ≤ t0 - 1 := walkFirstPos_le s.1 t_prev
+  have hfp_lt : walkFirstPos s.val (s.val t_prev) < walkFirstPos s.val (s.val ⟨t0, ht0_lt⟩) := by
+    have hle : walkFirstPos s.val (s.val t_prev) ≤ t0 - 1 := walkFirstPos_le s.val t_prev
     rw [ht0_apply]; omega
   have hparent_eq : shapeParent hr s j = shapeVertexIndex s t_prev := rfl
   have hval_lt : (shapeParent hr s j).val < j.val + 1 := by
     rw [hparent_eq]
-    simpa [shapeVertexIndex, ht0_apply, v, shapeSuccTarget] using (s.2.2 t_prev ⟨t0, ht0_lt⟩ hfp_lt)
+    simpa [shapeVertexIndex, ht0_apply, v, shapeSuccTarget] using (s.property.2 t_prev ⟨t0,
+      ht0_lt⟩ hfp_lt)
   refine ⟨hval_lt, Matrix.mem_walkEdgeFinset.mpr ⟨t_prev, ?_⟩⟩
   rw [Matrix.walkEdge_def]
   obtain ⟨r', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : r ≠ 0)
@@ -628,8 +635,8 @@ private lemma shapeTreeEdge_injective {r : ℕ} (hr : 1 ≤ r)
 
 private lemma shape_vertices_sub_one_le_edges {r : ℕ} (hr : 1 ≤ r)
     (s : {s : Fin r → Fin r // IsCanonicalShape s}) :
-    (Finset.univ.image s.1).card - 1 ≤ (Matrix.walkEdgeFinset (shapeVertexIndex s)).card := by
-  rw [← Fintype.card_fin ((Finset.univ.image s.1).card - 1), ← Finset.card_univ,
+    (Finset.univ.image s.val).card - 1 ≤ (Matrix.walkEdgeFinset (shapeVertexIndex s)).card := by
+  rw [← Fintype.card_fin ((Finset.univ.image s.val).card - 1), ← Finset.card_univ,
     ← Finset.card_image_of_injective _ (shapeTreeEdge_injective hr s)]
   exact Finset.card_le_card fun e he ↦
     let ⟨j, _, hj⟩ := Finset.mem_image.mp he; hj ▸ (shapeParent_lt_succ hr s j).2
@@ -728,18 +735,18 @@ private lemma shape_embedding_prod_le {n p : ℕ} (hp : 1 ≤ p)
       0 ≤ m e (2 * k) ∧ m e (2 * k) ≤ c k * Sym2.lift ⟨v, hv_symm⟩ e * K ^ (2 * k - 2))
     (s : {s : Fin (2 * p) → Fin (2 * p) // IsCanonicalShape s})
     (heven : Matrix.IsEvenWalk (shapeVertexIndex s))
-    (φ : Fin (Finset.univ.image s.1).card ↪ Fin n) :
+    (φ : Fin (Finset.univ.image s.val).card ↪ Fin n) :
     ∏ e ∈ Matrix.walkEdgeFinset (shapeVertexIndex s),
         m (Sym2.map φ e) (Matrix.walkEdgeMult (shapeVertexIndex s) e) ≤
       (∏ e ∈ Matrix.walkEdgeFinset (shapeVertexIndex s),
         c (Matrix.walkEdgeMult (shapeVertexIndex s) e / 2)) *
-      (∏ j : Fin ((Finset.univ.image s.1).card - 1),
+      (∏ j : Fin ((Finset.univ.image s.val).card - 1),
         v (φ (shapeParent (by omega) s j))
-          (φ ⟨j.val + 1, by have := card_image_pos_of_pos (by omega : 1 ≤ 2 * p) s.1; omega⟩)) *
-      K ^ (2 * p - 2 * ((Finset.univ.image s.1).card - 1)) := by
+          (φ ⟨j.val + 1, by have := card_image_pos_of_pos (by omega : 1 ≤ 2 * p) s.val; omega⟩)) *
+      K ^ (2 * p - 2 * ((Finset.univ.image s.val).card - 1)) := by
   have hr : 1 ≤ 2 * p := by omega
-  let k := (Finset.univ.image s.1).card
-  have hk_pos : 1 ≤ k := card_image_pos_of_pos hr s.1
+  let k := (Finset.univ.image s.val).card
+  have hk_pos : 1 ≤ k := card_image_pos_of_pos hr s.val
   let d := k - 1
   let E := Matrix.walkEdgeFinset (shapeVertexIndex s)
   let T : Finset (Sym2 (Fin k)) := Finset.univ.image (shapeTreeEdge hr s)
@@ -836,8 +843,8 @@ theorem sum_walk_prod_le_div_card_mul_sum_walk_prod {n M p : ℕ} (hp : 1 ≤ p)
     Fintype.sum_sigma, Fintype.sum_sigma, Finset.mul_sum]
   refine Finset.sum_le_sum fun s _ ↦ ?_
   by_cases heven : Matrix.IsEvenWalk (shapeVertexIndex s)
-  · let k := (Finset.univ.image s.1).card
-    have hk_pos : 1 ≤ k := card_image_pos_of_pos hr s.1
+  · let k := (Finset.univ.image s.val).card
+    have hk_pos : 1 ≤ k := card_image_pos_of_pos hr s.val
     let d := k - 1
     have hk_eq : k = d + 1 := by omega
     have hd_le_p : d ≤ p := (shape_vertices_sub_one_le_edges hr s).trans (even_shape_edges_le heven)

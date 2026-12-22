@@ -29,19 +29,19 @@ Develops real-zero multivariate polynomials, smooth real-zero polynomials, rigid
 degree-`d` homogenization bridges to Gårding hyperbolicity cones, and monic determinantal
 representations of semidefinite spectrahedra under standard Lean axioms,
 
-- `\label{rz:def:real_zero_poly}`, `\label{rz:prop:closure_and_gradient}`: `MvPolynomial.rayPoly`,
+-: `MvPolynomial.rayPoly`,
   `MvPolynomial.IsRealZero`, `MvPolynomial.IsSmoothRealZero`, `MvPolynomial.rigidlyConvexSet`,
   `MvPolynomial.openRigidlyConvexSet`, `MvPolynomial.eval_derivative_rayPoly`,
   `MvPolynomial.hasGradientAt_eval_ofLp`, `MvPolynomial.gradient_eval_ofLp_apply`,
   `MvPolynomial.IsSmoothRealZero.exists_pderiv_ne_zero`,
   `MvPolynomial.IsSmoothRealZero.gradient_ne_zero_of_eval_eq_zero`.
-- `\label{rz:def:homogenize}`, `\label{rz:thm:homogenize_bridge}`: `MvPolynomial.homogenize`,
+-: `MvPolynomial.homogenize`,
   `MvPolynomial.isHomogeneous_homogenize`, `MvPolynomial.eval_homogenize_of_ne_zero`,
   `MvPolynomial.eval_homogenize_one`, `MvPolynomial.eval_homogenize_one_zero`,
   `MvPolynomial.isRealZero_iff_isHyperbolic_homogenize`,
   `MvPolynomial.mem_rigidlyConvexSet_iff_mem_hyperbolicityCone_homogenize`,
   `MvPolynomial.mem_openRigidlyConvexSet_iff_mem_openHyperbolicityCone_homogenize`.
-- `\label{rz:thm:rigidly_convex_geometry}`: `MvPolynomial.isClosed_rigidlyConvexSet`,
+- `MvPolynomial.isClosed_rigidlyConvexSet`,
   `MvPolynomial.convex_rigidlyConvexSet`, `MvPolynomial.isOpen_openRigidlyConvexSet`,
   `MvPolynomial.convex_openRigidlyConvexSet`, `MvPolynomial.zero_mem_openRigidlyConvexSet`,
   `MvPolynomial.closure_openRigidlyConvexSet`, `MvPolynomial.interior_rigidlyConvexSet`,
@@ -51,8 +51,8 @@ representations of semidefinite spectrahedra under standard Lean axioms,
   `MvPolynomial.eval_eq_zero_of_mem_frontier_rigidlyConvexSet`,
   `MvPolynomial.isBounded_rigidlyConvexSet_iff`,
   `MvPolynomial.isBounded_rigidlyConvexSet_iff_homogenize`.
-- `\label{rz:def:det_lmi_poly}`, `\label{rz:thm:det_lmi_spectrahedron}`,
-  `\label{rz:prop:witnesses}`: `Matrix.detLmiPoly`, `Matrix.eval_detLmiPoly`,
+-
+: `Matrix.detLmiPoly`, `Matrix.eval_detLmiPoly`,
   `Matrix.totalDegree_detLmiPoly_le`, `Matrix.rayPoly_detLmiPoly_eq_prod`,
   `Matrix.rootMultiplicity_rayPoly_detLmiPoly_eq_charpoly`,
   `Matrix.rootMultiplicity_rayPoly_detLmiPoly_eq_card_eigenvalues`,
@@ -62,6 +62,11 @@ representations of semidefinite spectrahedra under standard Lean axioms,
   `Matrix.detLmiPoly_pauliDiskLmi`, `Matrix.isSmoothRealZero_detLmiPoly_pauliDiskLmi`,
   `Matrix.rigidlyConvexSet_detLmiPoly_pauliDiskLmi`,
   `Matrix.isBounded_rigidlyConvexSet_detLmiPoly_pauliDiskLmi`.
+
+## References
+
+* Andreas Klingler, Tim Netzer, *Homotopy Methods for Convex Optimization*, arXiv:2403.02095
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -317,25 +317,25 @@ theorem isProperFiltration_symbolicPow (P : Ideal R) [hP : P.IsPrime] :
   exact hP.ne_top
 
 /-- Every minimal prime `p : I.minimalPrimes` over an ideal `I` is a prime ideal. -/
-instance instIsPrimeCoeMinimalPrimes {I : Ideal R} (p : I.minimalPrimes) : p.1.IsPrime :=
-  p.2.isPrime
+instance instIsPrimeCoeMinimalPrimes {I : Ideal R} (p : I.minimalPrimes) : p.val.IsPrime :=
+  p.property.isPrime
 
 /-- Minimal-prime `n`-th symbolic power `I.minimalSymbolicPow n = ⨅ p : I.minimalPrimes, p^{(n)}`
 of an arbitrary ideal `I` over a commutative semiring `R`. -/
 def minimalSymbolicPow (I : Ideal R) (n : ℕ) : Ideal R :=
-  ⨅ p : I.minimalPrimes, p.1.symbolicPow n
+  ⨅ p : I.minimalPrimes, p.val.symbolicPow n
 
 /-- Definitional expansion of `Ideal.minimalSymbolicPow` as the intersection of `p.1.symbolicPow n`
 over `p : I.minimalPrimes`. -/
 theorem minimalSymbolicPow_def (I : Ideal R) (n : ℕ) :
-    I.minimalSymbolicPow n = ⨅ p : I.minimalPrimes, p.1.symbolicPow n :=
+    I.minimalSymbolicPow n = ⨅ p : I.minimalPrimes, p.val.symbolicPow n :=
   rfl
 
 /-- Membership in `I.minimalSymbolicPow n`: `r` lies in `I.minimalSymbolicPow n` if and only if
 `r ∈ p.1.symbolicPow n` for every minimal prime `p : I.minimalPrimes`. -/
 @[simp, grind =]
 theorem mem_minimalSymbolicPow_iff {I : Ideal R} {n : ℕ} {r : R} :
-    r ∈ I.minimalSymbolicPow n ↔ ∀ p : I.minimalPrimes, r ∈ p.1.symbolicPow n :=
+    r ∈ I.minimalSymbolicPow n ↔ ∀ p : I.minimalPrimes, r ∈ p.val.symbolicPow n :=
   Submodule.mem_iInf _
 
 /-- Unbundled prime quantification for `I.minimalSymbolicPow n`: `r ∈ I.minimalSymbolicPow n` if
@@ -344,7 +344,7 @@ theorem mem_minimalSymbolicPow_iff_forall {I : Ideal R} {n : ℕ} {r : R} :
     r ∈ I.minimalSymbolicPow n ↔
       ∀ (P : Ideal R) [P.IsPrime], P ∈ I.minimalPrimes → r ∈ P.symbolicPow n := by
   rw [mem_minimalSymbolicPow_iff]
-  exact ⟨fun h P _ hP ↦ h ⟨P, hP⟩, fun h p ↦ h p.1 p.2⟩
+  exact ⟨fun h P _ hP ↦ h ⟨P, hP⟩, fun h p ↦ h p.val p.property⟩
 
 /-- Every minimal-prime symbolic power of the unit ideal `⊤` equals `⊤` (vacuous intersection over
 `(⊤ : Ideal R).minimalPrimes = ∅`). -/
@@ -355,7 +355,7 @@ theorem minimalSymbolicPow_top (n : ℕ) :
   simp only [mem_minimalSymbolicPow_iff, Submodule.mem_top, iff_true]
   intro p
   exfalso
-  exact Set.notMem_empty p.1 (minimalPrimes_top (R := R) ▸ p.2)
+  exact Set.notMem_empty p.val (minimalPrimes_top (R := R) ▸ p.property)
 
 /-- The `0`-th minimal-prime symbolic power of any ideal `I` equals `⊤`. -/
 @[simp, grind =]
@@ -371,7 +371,7 @@ theorem minimalSymbolicPow_of_isPrime (P : Ideal R) [hP : P.IsPrime] (n : ℕ) :
   have hmem : P ∈ P.minimalPrimes := by
     rw [minimalPrimes_eq_subsingleton_self (I := P)]
     exact Set.mem_singleton P
-  refine le_antisymm (iInf_le (fun p : P.minimalPrimes ↦ p.1.symbolicPow n) ⟨P, hmem⟩) ?_
+  refine le_antisymm (iInf_le (fun p : P.minimalPrimes ↦ p.val.symbolicPow n) ⟨P, hmem⟩) ?_
   rintro x hx
   refine mem_minimalSymbolicPow_iff.mpr fun ⟨q, hq⟩ ↦ ?_
   have hqP : q = P :=
@@ -390,12 +390,12 @@ theorem minimalSymbolicPow_radical (I : Ideal R) (n : ℕ) :
 theorem minimalSymbolicPow_one_eq_radical (I : Ideal R) :
     I.minimalSymbolicPow 1 = I.radical := by
   rw [minimalSymbolicPow_def, ← sInf_minimalPrimes, sInf_eq_iInf']
-  exact iInf_congr fun p ↦ symbolicPow_one p.1
+  exact iInf_congr fun p ↦ symbolicPow_one p.val
 
 /-- Every ordinary power `I ^ n` of an ideal `I` is contained in `I.minimalSymbolicPow n`. -/
 theorem pow_le_minimalSymbolicPow (I : Ideal R) (n : ℕ) :
     I ^ n ≤ I.minimalSymbolicPow n :=
-  le_iInf fun p ↦ (pow_right_mono p.2.le n).trans (pow_le_symbolicPow p.1 n)
+  le_iInf fun p ↦ (pow_right_mono p.property.le n).trans (pow_le_symbolicPow p.val n)
 
 /-- For `n ≠ 0`, `I.minimalSymbolicPow n` is contained in `I.radical`. -/
 theorem minimalSymbolicPow_le_radical {I : Ideal R} {n : ℕ} (hn : n ≠ 0) :
@@ -416,15 +416,15 @@ theorem minimalSymbolicPow_ne_top_iff {I : Ideal R} {n : ℕ} (hn : n ≠ 0) :
     I.minimalSymbolicPow n ≠ ⊤ ↔ I ≠ ⊤ := by
   refine ⟨by rintro h rfl; exact h (minimalSymbolicPow_top n), fun hI htop ↦ ?_⟩
   obtain ⟨p⟩ := nonempty_minimalPrimes hI
-  have hp_top : p.1.symbolicPow n = ⊤ :=
-    top_unique (htop ▸ iInf_le (fun q : I.minimalPrimes ↦ q.1.symbolicPow n) p)
+  have hp_top : p.val.symbolicPow n = ⊤ :=
+    top_unique (htop ▸ iInf_le (fun q : I.minimalPrimes ↦ q.val.symbolicPow n) p)
   exact symbolicPow_ne_top hn hp_top
 
 /-- Minimal-prime symbolic powers decrease by single steps:
 `I.minimalSymbolicPow (n + 1) ≤ I.minimalSymbolicPow n`. -/
 theorem minimalSymbolicPow_succ_le (I : Ideal R) (n : ℕ) :
     I.minimalSymbolicPow (n + 1) ≤ I.minimalSymbolicPow n :=
-  iInf_mono fun p ↦ symbolicPow_succ_le p.1 n
+  iInf_mono fun p ↦ symbolicPow_succ_le p.val n
 
 /-- The minimal-prime symbolic power sequence `n ↦ I.minimalSymbolicPow n` is antitone. -/
 theorem antitone_minimalSymbolicPow (I : Ideal R) :
@@ -435,7 +435,7 @@ theorem antitone_minimalSymbolicPow (I : Ideal R) :
 `I.minimalSymbolicPow m * I.minimalSymbolicPow n ≤ I.minimalSymbolicPow (m + n)`. -/
 theorem minimalSymbolicPow_mul_le (I : Ideal R) (m n : ℕ) :
     I.minimalSymbolicPow m * I.minimalSymbolicPow n ≤ I.minimalSymbolicPow (m + n) :=
-  le_iInf fun p ↦ (mul_mono (iInf_le _ p) (iInf_le _ p)).trans (symbolicPow_mul_le p.1 m n)
+  le_iInf fun p ↦ (mul_mono (iInf_le _ p) (iInf_le _ p)).trans (symbolicPow_mul_le p.val m n)
 
 /-- For any ideal `I`, the minimal-prime symbolic power family `I.minimalSymbolicPow` forms a
 multiplicative ideal filtration (`Ideal.IsMulFiltration`). -/

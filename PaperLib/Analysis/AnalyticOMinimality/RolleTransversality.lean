@@ -104,14 +104,14 @@ private lemma mem_span_of_ker_le_ker {m k : ℕ} {b : Fin k → Fin m → ℝ}
     have hsub : (x : Fin m → ℝ) - (y : Fin m → ℝ) ∈ LinearMap.ker L := by
       rw [LinearMap.mem_ker, map_sub]
       exact sub_eq_zero.mpr hxy
-    have hmemN : (x : Fin m → ℝ) - (y : Fin m → ℝ) ∈ N := N.sub_mem x.2 y.2
+    have hmemN : (x : Fin m → ℝ) - (y : Fin m → ℝ) ∈ N := N.sub_mem x.property y.property
     have h0 : (x : Fin m → ℝ) - (y : Fin m → ℝ) = 0 := by
       have := (Submodule.disjoint_def.mp hKN.disjoint) _ hsub hmemN
       exact this
     exact Subtype.ext (sub_eq_zero.mp h0)
   have hrange : LinearMap.range (L.comp N.subtype) = LinearMap.range L := by
     apply le_antisymm
-    · rintro _ ⟨x, rfl⟩; exact ⟨x.1, rfl⟩
+    · rintro _ ⟨x, rfl⟩; exact ⟨x.val, rfl⟩
     · rintro _ ⟨v, rfl⟩
       have hdecomp := congrArg (fun g : (Fin m → ℝ) →ₗ[ℝ] (Fin m → ℝ) ↦ g v)
         (Submodule.subtype_comp_projectionOnto_add_eq_id hKN)
@@ -119,7 +119,7 @@ private lemma mem_span_of_ker_le_ker {m k : ℕ} {b : Fin k → Fin m → ℝ}
         LinearMap.id_apply] at hdecomp
       refine ⟨N.projectionOnto (LinearMap.ker L) hKN.symm v, ?_⟩
       have hK0 : L ((LinearMap.ker L).projectionOnto N hKN v : Fin m → ℝ) = 0 :=
-        ((LinearMap.ker L).projectionOnto N hKN v).2
+        ((LinearMap.ker L).projectionOnto N hKN v).property
       have hLsum : L ((LinearMap.ker L).projectionOnto N hKN v : Fin m → ℝ) +
           L (N.projectionOnto (LinearMap.ker L) hKN.symm v : Fin m → ℝ) = L v := by
         rw [← map_add, hdecomp]
@@ -138,12 +138,12 @@ private lemma mem_span_of_ker_le_ker {m k : ℕ} {b : Fin k → Fin m → ℝ}
     let vK := (LinearMap.ker L).projectionOnto N hKN v
     let vN := N.projectionOnto (LinearMap.ker L) hKN.symm v
     have hLv : L v = (L.comp N.subtype) vN := by
-      have hK0 : L (vK : Fin m → ℝ) = 0 := vK.2
+      have hK0 : L (vK : Fin m → ℝ) = 0 := vK.property
       calc L v = L ((vK : Fin m → ℝ) + (vN : Fin m → ℝ)) := by rw [hdecomp]
         _ = L (vK : Fin m → ℝ) + L (vN : Fin m → ℝ) := map_add _ _ _
         _ = (L.comp N.subtype) vN := by simp [hK0]
     have hfv : f v = f (vN : Fin m → ℝ) := by
-      have hfK : f (vK : Fin m → ℝ) = 0 := hker vK.2
+      have hfK : f (vK : Fin m → ℝ) = 0 := hker vK.property
       calc f v = f ((vK : Fin m → ℝ) + (vN : Fin m → ℝ)) := by rw [hdecomp]
         _ = f (vK : Fin m → ℝ) + f (vN : Fin m → ℝ) := map_add _ _ _
         _ = f (vN : Fin m → ℝ) := by simp [hfK]
@@ -269,8 +269,8 @@ theorem exists_transverse_chart {m n k : ℕ} {V : Set (Fin m → ℝ)}
     let v : Fin m → ℝ := (v₀ - (K.projectionOnto M hKM v₀ : Fin m → ℝ)) + (z : Fin m → ℝ)
     refine ⟨v, Prod.ext ?_ ?_⟩
     · have h1 : L_lin (K.projectionOnto M hKM v₀ : Fin m → ℝ) = 0 :=
-        LinearMap.mem_ker.mp (hL_ker.symm ▸ (K.projectionOnto M hKM v₀).2)
-      have h2 : L_lin (z : Fin m → ℝ) = 0 := LinearMap.mem_ker.mp (hL_ker.symm ▸ z.2)
+        LinearMap.mem_ker.mp (hL_ker.symm ▸ (K.projectionOnto M hKM v₀).property)
+      have h2 : L_lin (z : Fin m → ℝ) = 0 := LinearMap.mem_ker.mp (hL_ker.symm ▸ z.property)
       change L_lin ((v₀ - (K.projectionOnto M hKM v₀ : Fin m → ℝ)) + (z : Fin m → ℝ)) = y
       rw [map_add, map_sub, hv₀, h1, h2, sub_zero, add_zero]
     · have h1 : K.projectionOnto M hKM (K.projectionOnto M hKM v₀ : Fin m → ℝ) =
@@ -351,7 +351,7 @@ theorem exists_transverse_chart {m n k : ℕ} {V : Set (Fin m → ℝ)}
     apply e.injective
     rw [e.apply_symm_apply]
     change (L_lin (z : Fin m → ℝ), K.projectionOnto M hKM (z : Fin m → ℝ)) = (0, z)
-    exact Prod.ext (LinearMap.mem_ker.mp (hL_ker.symm ▸ z.2))
+    exact Prod.ext (LinearMap.mem_ker.mp (hL_ker.symm ▸ z.property))
       (Submodule.projectionOnto_apply_left hKM z)
   refine ⟨W, r, u, hW_open, hWV, hpW, hr, hu_cd_on, hΨloc_0, hu_fd, ?_⟩
   ext x
@@ -437,12 +437,12 @@ theorem connectedComponentIn_eq_of_mem_span_pullbackForm {m n k : ℕ} {V : Set 
     let Γ := connectedComponentIn Z p
     have hΓ_sub : Γ ⊆ Z := connectedComponentIn_subset Z p
     have hΓ_conn : IsPreconnected Γ := isPreconnected_connectedComponentIn
-    let S : Set Γ := {x | Ψ x.1 ∈ Lk}
+    let S : Set Γ := {x | Ψ x.val ∈ Lk}
     have hS_closed : IsClosed S := by
-      let ΨΓ : Γ → Uk := fun x ↦ ⟨Ψ x.1, hmapsk (hΓ_sub x.2).1⟩
+      let ΨΓ : Γ → Uk := fun x ↦ ⟨Ψ x.val, hmapsk (hΓ_sub x.property).1⟩
       have hΨΓ_cont : Continuous ΨΓ :=
-        (hΨ.continuousOn.comp_continuous continuous_subtype_val
-          fun x ↦ (hΓ_sub x.2).1).subtype_mk _
+        (hΨ.continuousOn.comp_continuous continuous_subtypeVal
+          fun x ↦ (hΓ_sub x.property).1).subtype_mk _
       exact hLk.2.2.1.preimage hΨΓ_cont
     have hS_open : IsOpen S := by
       rw [isOpen_iff_mem_nhds]
@@ -548,8 +548,8 @@ theorem connectedComponentIn_eq_of_mem_span_pullbackForm {m n k : ℕ} {V : Set 
         have hall := hLk.mem_of_tangent_curve hUk hak hak_nz hβ_cd hβ_U hγ_tang_k h0_mem h0_Lk
         simpa [Function.comp_apply, γ, one_smul] using hall 1 h1_mem
       have hmem_nhds : (Subtype.val ⁻¹' W : Set Γ) ∈ 𝓝 (⟨q, hqΓ⟩ : Γ) :=
-        continuous_subtype_val.continuousAt (hW_open.mem_nhds hqW)
-      exact Filter.mem_of_superset hmem_nhds fun x hxW ↦ hW_sub_S x.1 ⟨hΓ_sub x.2, hxW⟩
+        continuous_subtypeVal.continuousAt (hW_open.mem_nhds hqW)
+      exact Filter.mem_of_superset hmem_nhds fun x hxW ↦ hW_sub_S x.val ⟨hΓ_sub x.property, hxW⟩
     have hS_univ : S = univ :=
       eq_univ_of_isClopen_of_isPreconnected hΓ_conn hS_closed hS_open
         ⟨⟨p, mem_connectedComponentIn hpZ⟩, hpLk⟩
@@ -720,19 +720,19 @@ private lemma orbitRel_trans {m : ℕ} {V : Set (Fin m → ℝ)} {X : (Fin m →
   have ht₁I : t₁ ∈ Ioo aI bI :=
     ⟨max_lt ht₁.1 (by linarith [h0₂.1]), lt_min ht₁.2 (by linarith [h0₂.2])⟩
   have hoverlap : ∀ s ∈ Ioo aI bI, γ₁ s = γ₂s s := by
-    let S : Set (Ioo aI bI) := {s | γ₁ s.1 = γ₂s s.1}
-    have h1_cont : Continuous (fun s : Ioo aI bI ↦ γ₁ s.1) := by
+    let S : Set (Ioo aI bI) := {s | γ₁ s.val = γ₂s s.val}
+    have h1_cont : Continuous (fun s : Ioo aI bI ↦ γ₁ s.val) := by
       rw [continuous_iff_continuousAt]
       intro s
-      have hs1 : s.1 ∈ Ioo a₁ b₁ := ⟨lt_of_le_of_lt (le_max_left _ _) s.2.1,
-        lt_of_lt_of_le s.2.2 (min_le_left _ _)⟩
-      exact (hγ₁ s.1 hs1).2.continuousAt.comp continuous_subtype_val.continuousAt
-    have h2_cont : Continuous (fun s : Ioo aI bI ↦ γ₂s s.1) := by
+      have hs1 : s.val ∈ Ioo a₁ b₁ := ⟨lt_of_le_of_lt (le_max_left _ _) s.property.1,
+        lt_of_lt_of_le s.property.2 (min_le_left _ _)⟩
+      exact (hγ₁ s.val hs1).2.continuousAt.comp continuous_subtypeVal.continuousAt
+    have h2_cont : Continuous (fun s : Ioo aI bI ↦ γ₂s s.val) := by
       rw [continuous_iff_continuousAt]
       intro s
-      have hs2 : s.1 ∈ Ioo (t₁ + a₂) (t₁ + b₂) := ⟨lt_of_le_of_lt (le_max_right _ _) s.2.1,
-        lt_of_lt_of_le s.2.2 (min_le_right _ _)⟩
-      exact (hγ₂s s.1 hs2).2.continuousAt.comp continuous_subtype_val.continuousAt
+      have hs2 : s.val ∈ Ioo (t₁ + a₂) (t₁ + b₂) := ⟨lt_of_le_of_lt (le_max_right _ _) s.property.1,
+        lt_of_lt_of_le s.property.2 (min_le_right _ _)⟩
+      exact (hγ₂s s.val hs2).2.continuousAt.comp continuous_subtypeVal.continuousAt
     have hS_closed : IsClosed S := isClosed_eq h1_cont h2_cont
     have hS_open : IsOpen S := by
       rw [isOpen_iff_mem_nhds]
@@ -752,7 +752,7 @@ private lemma orbitRel_trans {m : ℕ} {V : Set (Fin m → ℝ)} {X : (Fin m →
         exact ⟨(hγ₂s s hsI).2, hsU⟩
       have hev_eq := ODE_solution_unique_of_eventually (v := fun _ ↦ X) (s := fun _ ↦ U₀)
         (Filter.Eventually.of_forall fun _ ↦ hlip) hev1 hev2 heq
-      exact (continuous_subtype_val.continuousAt (x := (⟨s₀, hs₀⟩ : Ioo aI bI))).eventually hev_eq
+      exact (continuous_subtypeVal.continuousAt (x := (⟨s₀, hs₀⟩ : Ioo aI bI))).eventually hev_eq
     have hS_univ : S = univ :=
       eq_univ_of_isClopen_of_isPreconnected isPreconnected_Ioo hS_closed hS_open
         ⟨⟨t₁, ht₁I⟩, by simp [S, γ₂s, hγ₁1, hγ₂0]⟩
@@ -1148,21 +1148,21 @@ theorem subsingleton_inter_of_det_ne_zero {m' n : ℕ} {V : Set (Fin (m' + 1) �
   have hpq : OrbitRel V X p q := by
     let Γ := connectedComponentIn Z' p
     have hΓ_sub : Γ ⊆ Z' := connectedComponentIn_subset Z' p
-    let S : Set Γ := {x | OrbitRel V X p x.1}
+    let S : Set Γ := {x | OrbitRel V X p x.val}
     have hS_open : IsOpen S := by
       rw [isOpen_iff_mem_nhds]
       rintro ⟨x, hxΓ⟩ hpx
       obtain ⟨W, hW_open, hxW, hWsub⟩ := horbit_open p hpZ' x (hΓ_sub hxΓ) hpx
-      exact Filter.mem_of_superset (continuous_subtype_val.continuousAt (hW_open.mem_nhds hxW))
-        fun y hyW ↦ hWsub y.1 ⟨hΓ_sub y.2, hyW⟩
+      exact Filter.mem_of_superset (continuous_subtypeVal.continuousAt (hW_open.mem_nhds hxW))
+        fun y hyW ↦ hWsub y.val ⟨hΓ_sub y.property, hyW⟩
     have hS_closed : IsClosed S := by
       rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]
       rintro ⟨x, hxΓ⟩ hxnot
       obtain ⟨W, hW_open, hxW, hWsub⟩ :=
         horbit_open x (hΓ_sub hxΓ) x (hΓ_sub hxΓ) (orbitRel_refl hV hX_cd (hΓ_sub hxΓ).1)
-      refine Filter.mem_of_superset (continuous_subtype_val.continuousAt (hW_open.mem_nhds hxW))
+      refine Filter.mem_of_superset (continuous_subtypeVal.continuousAt (hW_open.mem_nhds hxW))
         fun y hyW hpy ↦ hxnot ?_
-      exact orbitRel_trans hV hX_cd hpy (orbitRel_symm (hWsub y.1 ⟨hΓ_sub y.2, hyW⟩))
+      exact orbitRel_trans hV hX_cd hpy (orbitRel_symm (hWsub y.val ⟨hΓ_sub y.property, hyW⟩))
     have hS_univ : S = univ :=
       eq_univ_of_isClopen_of_isPreconnected isPreconnected_connectedComponentIn hS_closed hS_open
         ⟨⟨p, mem_connectedComponentIn hpZ'⟩, orbitRel_refl hV hX_cd hpZ'.1⟩

@@ -480,7 +480,7 @@ theorem IntegralSquareMatrix.IsMove.signature_eq {X Y : IntegralSquareMatrix}
 theorem IntegralSquareMatrix.SEquivalent.signature_eq {X Y : IntegralSquareMatrix}
     (h : IntegralSquareMatrix.SEquivalent X Y) :
     Matrix.signature (X.2.map ((↑) : ℤ → 𝕜)) = Matrix.signature (Y.2.map ((↑) : ℤ → 𝕜)) :=
-  Relation.EqvGen.eqvGen_le
+  Relation.eqvGen_le
     (r' := Setoid.ker fun Z : IntegralSquareMatrix ↦ Matrix.signature (Z.2.map ((↑) : ℤ → 𝕜)))
     (fun _ _ hmove ↦ hmove.signature_eq) X Y h
 

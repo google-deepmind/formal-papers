@@ -45,6 +45,12 @@ finite- and infinite-dimensional cube full shifts:
   `MulAction.meanDim_shift_hilbertCube`, `MulAction.meanDim_shift_int_cube`,
   `MulAction.meanDim_shift_int_hilbertCube`, `MulAction.meanDim_shift_intPow_cube`: exact mean
   dimension of finite- and infinite-dimensional cube full shifts.
+
+## References
+
+* Sebastián Donoso, Lei Jin, Alejandro Maass, Yixiao Qiao, *Directional mean dimension and
+  continuum-wise expansive $\mathbb{Z}^k$-actions*, arXiv:2108.06308 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -146,9 +152,9 @@ section Functoriality
 @[instance_reducible]
 def invariantSubtypeAction {G X : Type*} [Group G] [MulAction G X] {Y : Set X}
     (hY_inv : ∀ g : G, ∀ y ∈ Y, g • y ∈ Y) : MulAction G Y where
-  smul g y := ⟨g • y.1, hY_inv g y.1 y.2⟩
-  one_smul y := Subtype.ext (one_smul G y.1)
-  mul_smul g h y := Subtype.ext (mul_smul g h y.1)
+  smul g y := ⟨g • y.val, hY_inv g y.val y.property⟩
+  one_smul y := Subtype.ext (one_smul G y.val)
+  mul_smul g h y := Subtype.ext (mul_smul g h y.val)
 
 /-- Monotonicity of `MulAction.HasMeanDimLT` under closed $G$-invariant subspaces. -/
 theorem hasMeanDimLT_of_isClosed_invariant {G X : Type*} [Group G] [TopologicalSpace X]
@@ -165,13 +171,13 @@ theorem hasMeanDimLT_of_isClosed_invariant {G X : Type*} [Group G] [TopologicalS
       (fun U hU ↦ (Finset.mem_singleton.mp hU) ▸ isOpen_univ) (by simp)
     refine ⟨F, ε, hε, fun S hSnemp hinv ↦ ?_⟩
     have : ContinuousConstSMul G Y :=
-      ⟨fun g ↦ ((continuous_const_smul g).comp continuous_subtype_val).subtype_mk _⟩
+      ⟨fun g ↦ ((continuous_const_smul g).comp continuous_subtypeVal).subtype_mk _⟩
     have h0 : Dynamics.coverDim (Dynamics.finsetCoverJoin G S 𝒰) = 0 :=
       Nat.eq_zero_of_le_zero ((Dynamics.coverDim_le_coverOrder
         (fun _ hV ↦ Dynamics.isOpen_mem_finsetCoverJoin h𝒰o hV)
         (Dynamics.iUnion_finsetCoverJoin_eq_univ h𝒰c)).trans_eq (Dynamics.coverOrder_empty_space _))
     rw [h0, Nat.cast_zero]; exact (Nat.cast_nonneg _).trans_lt (hF S hSnemp hinv)
-  · choose U' hU'_open hU'_pre using fun U : 𝒰 ↦ isOpen_induced_iff.mp (h𝒰o U.1 U.2)
+  · choose U' hU'_open hU'_pre using fun U : 𝒰 ↦ isOpen_induced_iff.mp (h𝒰o U.val U.property)
     obtain ⟨U₀, hU₀, _⟩ := Set.mem_iUnion₂.mp (h𝒰c ▸ Set.mem_univ y₀)
     let 𝒰' : Finset (Set X) := insert Yᶜ (Finset.univ.image U')
     have h𝒰'o : ∀ W ∈ 𝒰', IsOpen W := fun W hW ↦
@@ -193,39 +199,39 @@ theorem hasMeanDimLT_of_isClosed_invariant {G X : Type*} [Group G] [TopologicalS
     have hpre_open : ∀ W ∈ (Dynamics.finsetCoverJoin G S 𝒰').image
         ((Subtype.val : Y → X) ⁻¹' ·), IsOpen W := fun W hW ↦ by
       obtain ⟨V, hV, rfl⟩ := Finset.mem_image.mp hW
-      exact (hjoin'_open V hV).preimage continuous_subtype_val
+      exact (hjoin'_open V hV).preimage continuous_subtypeVal
     have hpre_cov : (⋃ W ∈ (Dynamics.finsetCoverJoin G S 𝒰').image
         ((Subtype.val : Y → X) ⁻¹' ·), W) = Set.univ := Set.eq_univ_of_forall fun y ↦ by
-      obtain ⟨V, hV, hyV⟩ := Set.mem_iUnion₂.mp (hjoin'_cov ▸ Set.mem_univ y.1)
+      obtain ⟨V, hV, hyV⟩ := Set.mem_iUnion₂.mp (hjoin'_cov ▸ Set.mem_univ y.val)
       exact Set.mem_iUnion₂.mpr ⟨Subtype.val ⁻¹' V, Finset.mem_image_of_mem _ hV, hyV⟩
     have hdim_le : Dynamics.coverDim (Dynamics.finsetCoverJoin G S 𝒰) ≤
         Dynamics.coverDim (Dynamics.finsetCoverJoin G S 𝒰') := by
       refine (Dynamics.coverDim_mono_refinement hpre_open hpre_cov fun W hW ↦ ?_).trans
         (Dynamics.coverDim_preimage_le (f := (Subtype.val : Y → X))
-          continuous_subtype_val hjoin'_open hjoin'_cov)
+          continuous_subtypeVal hjoin'_open hjoin'_cov)
       obtain ⟨V, hV, rfl⟩ := Finset.mem_image.mp hW
       obtain ⟨φ, hφ, rfl⟩ := Dynamics.mem_finsetCoverJoin_iff.mp hV
-      by_cases hne : ((Subtype.val : Y → X) ⁻¹' ⋂ g : S, g.1⁻¹ • φ g).Nonempty
+      by_cases hne : ((Subtype.val : Y → X) ⁻¹' ⋂ g : S, g.val⁻¹ • φ g).Nonempty
       · obtain ⟨y, hy⟩ := hne
         have hmem_img : ∀ g : S, ∃ U : 𝒰, U' U = φ g := fun g ↦ by
           rcases Finset.mem_insert.mp (hφ g) with hcompl | himg
           · exfalso
-            have hy_g : g.1 • y.1 ∈ φ g := by
+            have hy_g : g.val • y.val ∈ φ g := by
               have := Set.mem_iInter.mp hy g
               rwa [Set.mem_smul_set_iff_inv_smul_mem, inv_inv] at this
-            exact (hcompl ▸ hy_g) (hY_inv g.1 y.1 y.2)
+            exact (hcompl ▸ hy_g) (hY_inv g.val y.val y.property)
           · obtain ⟨U, _, hEq⟩ := Finset.mem_image.mp himg; exact ⟨U, hEq⟩
         choose ψ hψ using hmem_img
-        refine ⟨⋂ g : S, g.1⁻¹ • (ψ g).1,
-          Dynamics.mem_finsetCoverJoin_iff.mpr ⟨fun g ↦ (ψ g).1, fun g ↦ (ψ g).2, rfl⟩,
+        refine ⟨⋂ g : S, g.val⁻¹ • (ψ g).val,
+          Dynamics.mem_finsetCoverJoin_iff.mpr ⟨fun g ↦ (ψ g).val, fun g ↦ (ψ g).property, rfl⟩,
           fun z hz ↦ Set.mem_iInter.mpr fun g ↦ ?_⟩
         rw [Set.mem_smul_set_iff_inv_smul_mem, inv_inv]
-        have hz_g : g.1 • z.1 ∈ φ g := by
+        have hz_g : g.val • z.val ∈ φ g := by
           have := Set.mem_iInter.mp hz g; rwa [Set.mem_smul_set_iff_inv_smul_mem, inv_inv] at this
-        rw [← hψ g] at hz_g; change g.1 • z ∈ Subtype.val ⁻¹' U' (ψ g) at hz_g
+        rw [← hψ g] at hz_g; change g.val • z ∈ Subtype.val ⁻¹' U' (ψ g) at hz_g
         rwa [hU'_pre (ψ g)] at hz_g
       · rw [Set.not_nonempty_iff_eq_empty.mp hne]
-        exact ⟨⋂ g : S, g.1⁻¹ • U₀,
+        exact ⟨⋂ g : S, g.val⁻¹ • U₀,
           Dynamics.mem_finsetCoverJoin_iff.mpr ⟨fun _ ↦ U₀, fun _ ↦ hU₀, rfl⟩, Set.empty_subset _⟩
     exact (Nat.cast_le.mpr hdim_le).trans_lt (hF S hSnemp hinv)
 
@@ -305,7 +311,7 @@ theorem coverDim_finsetCoverJoin_shift_cube_le {G : Type*} [Group G] [DecidableE
       let _ : MulAction G (G → Fin d → I) := Dynamics.shiftMulAction G (Fin d → I)
       let _ : MulAction G Y := invariantSubtypeAction hY_inv
       let T : Finset G := S.biUnion fun s ↦ E.image fun e ↦ s⁻¹ * e
-      HasCoveringDimLE ((fun y : Y ↦ fun t : T ↦ y.1 t.1) '' (Set.univ : Set Y)) D →
+      HasCoveringDimLE ((fun y : Y ↦ fun t : T ↦ y.val t.val) '' (Set.univ : Set Y)) D →
         Dynamics.coverDim (Dynamics.finsetCoverJoin G S 𝒰) ≤ D + 1 := by
   classical
   let _ : MulAction G (G → Fin d → I) := Dynamics.shiftMulAction G (Fin d → I)
@@ -313,25 +319,27 @@ theorem coverDim_finsetCoverJoin_shift_cube_le {G : Type*} [Group G] [DecidableE
   obtain ⟨E₀, 𝒲, h𝒲o, h𝒲cov, h𝒲ref⟩ :=
     Dynamics.exists_finset_open_refinement_product hY_comp h𝒰o h𝒰c
   let E : Finset G := insert 1 E₀
-  let projE : (E → Fin d → I) → (E₀ → Fin d → I) := fun w e ↦ w ⟨e.1, Finset.mem_insert_of_mem e.2⟩
+  let projE : (E → Fin d → I) → (E₀ → Fin d → I) :=
+      fun w e ↦ w ⟨e.val, Finset.mem_insert_of_mem e.property⟩
   have hprojE_cont : Continuous projE :=
-    continuous_pi fun e ↦ continuous_apply (⟨e.1, Finset.mem_insert_of_mem e.2⟩ : E)
+    continuous_pi fun e ↦ continuous_apply (⟨e.val, Finset.mem_insert_of_mem e.property⟩ : E)
   let 𝒲' : Finset (Set (E → Fin d → I)) := 𝒲.image (projE ⁻¹' ·)
   have h𝒲'o : ∀ W ∈ 𝒲', IsOpen W := fun W hW ↦ by
     obtain ⟨V, hV, rfl⟩ := Finset.mem_image.mp hW; exact (h𝒲o V hV).preimage hprojE_cont
-  have h𝒲'cov : ∀ y : Y, ∃ W ∈ 𝒲', (fun e : E ↦ y.1 e.1) ∈ W := fun y ↦ by
+  have h𝒲'cov : ∀ y : Y, ∃ W ∈ 𝒲', (fun e : E ↦ y.val e.val) ∈ W := fun y ↦ by
     obtain ⟨V, hV, hyV⟩ := h𝒲cov y; exact ⟨projE ⁻¹' V, Finset.mem_image_of_mem _ hV, hyV⟩
-  have h𝒲'ref : ∀ W ∈ 𝒲', ∃ U ∈ 𝒰, {y : Y | (fun e : E ↦ y.1 e.1) ∈ W} ⊆ U := fun W hW ↦ by
+  have h𝒲'ref : ∀ W ∈ 𝒲', ∃ U ∈ 𝒰, {y : Y | (fun e : E ↦ y.val e.val) ∈ W} ⊆ U := fun W hW ↦ by
     obtain ⟨V, hV, rfl⟩ := Finset.mem_image.mp hW; exact h𝒲ref V hV
   refine ⟨E, Finset.mem_insert_self 1 E₀, fun S D hdim ↦ ?_⟩
   let T : Finset G := S.biUnion fun s ↦ E.image fun e ↦ s⁻¹ * e
-  let π : Y → (T → Fin d → I) := fun y t ↦ y.1 t.1
+  let π : Y → (T → Fin d → I) := fun y t ↦ y.val t.val
   let K : Set (T → Fin d → I) := π '' (Set.univ : Set Y)
   let f : Y → K := fun y ↦ ⟨π y, ⟨y, Set.mem_univ y, rfl⟩⟩
   have hf_cont : Continuous f :=
-    (continuous_pi fun t ↦ (continuous_apply t.1).comp continuous_subtype_val).subtype_mk _
+    (continuous_pi fun t ↦ (continuous_apply t.val).comp continuous_subtypeVal).subtype_mk _
   let shiftCoord (s : S) : (T → Fin d → I) → (E → Fin d → I) := fun w e ↦
-    w ⟨s.1⁻¹ * e.1, Finset.mem_biUnion.mpr ⟨s.1, s.2, Finset.mem_image.mpr ⟨e.1, e.2, rfl⟩⟩⟩
+    w ⟨s.val⁻¹ * e.val, Finset.mem_biUnion.mpr ⟨s.val, s.property, Finset.mem_image.mpr ⟨e.val,
+        e.property, rfl⟩⟩⟩
   have hshiftCoord_cont : ∀ s : S, Continuous (shiftCoord s) := fun s ↦
     continuous_pi fun e ↦ continuous_apply _
   let 𝒱 : Finset (Set K) := (Fintype.piFinset fun _ : S ↦ 𝒲').image fun φ ↦
@@ -340,23 +348,24 @@ theorem coverDim_finsetCoverJoin_shift_cube_le {G : Type*} [Group G] [DecidableE
     obtain ⟨φ, hφ, rfl⟩ := Finset.mem_image.mp hV
     exact (isOpen_iInter_of_finite fun s ↦
       (h𝒲'o _ (Fintype.mem_piFinset.mp hφ s)).preimage (hshiftCoord_cont s)).preimage
-      continuous_subtype_val
+      continuous_subtypeVal
   have h𝒱c : (⋃ V ∈ 𝒱, V) = Set.univ := Set.eq_univ_of_forall fun k ↦ by
-    obtain ⟨y, -, hyk⟩ := k.2; choose φ hφW hφmem using fun s : S ↦ h𝒲'cov (s.1 • y)
+    obtain ⟨y, -, hyk⟩ := k.property; choose φ hφW hφmem using fun s : S ↦ h𝒲'cov (s.val • y)
     refine Set.mem_iUnion₂.mpr ⟨(Subtype.val : K → (T → Fin d → I)) ⁻¹'
         (⋂ s : S, shiftCoord s ⁻¹' φ s),
       Finset.mem_image.mpr ⟨φ, Fintype.mem_piFinset.mpr hφW, rfl⟩,
       Set.mem_iInter.mpr fun s ↦ ?_⟩
-    have hEq : shiftCoord s k.1 = fun e : E ↦ (s.1 • y).1 e.1 := funext fun _ ↦ by rw [← hyk]; rfl
+    have hEq : shiftCoord s k.val = fun e : E ↦ (s.val • y).val e.val :=
+        funext fun _ ↦ by rw [← hyk]; rfl
     rw [Set.mem_preimage, hEq]; exact hφmem s
   refine Dynamics.coverDim_le_of_continuous_factor_dim hf_cont hdim h𝒱o h𝒱c fun V hV ↦ ?_
   obtain ⟨φ, hφ, rfl⟩ := Finset.mem_image.mp hV
   choose ψ hψU hψsub using fun s : S ↦ h𝒲'ref (φ s) (Fintype.mem_piFinset.mp hφ s)
-  refine ⟨⋂ s : S, s.1⁻¹ • ψ s,
+  refine ⟨⋂ s : S, s.val⁻¹ • ψ s,
     Dynamics.mem_finsetCoverJoin_iff.mpr ⟨ψ, hψU, rfl⟩, fun y hy ↦ Set.mem_iInter.mpr fun s ↦ ?_⟩
   rw [Set.mem_smul_set_iff_inv_smul_mem, inv_inv]
   refine hψsub s ?_; have hys := Set.mem_iInter.mp hy s
-  have hEq : shiftCoord s (π y) = fun e : E ↦ (s.1 • y).1 e.1 := funext fun _ ↦ rfl
+  have hEq : shiftCoord s (π y) = fun e : E ↦ (s.val • y).val e.val := funext fun _ ↦ rfl
   simpa [f, hEq] using hys
 
 private lemma meanDim_subshift_le_of_proj_bound {G : Type*} [Group G] [Infinite G] [DecidableEq G]
@@ -368,7 +377,7 @@ private lemma meanDim_subshift_le_of_proj_bound {G : Type*} [Group G] [Infinite 
         Group.IsFolnerInvariant K₀ ε₀ S →
         ∃ D : ℕ, (D : ℝ) ≤ (ρ + δ) * (S.card : ℝ) ∧
           let T : Finset G := S.biUnion fun s ↦ E.image fun e ↦ s⁻¹ * e
-          HasCoveringDimLE ((fun y : Y ↦ fun t : T ↦ y.1 t.1) '' (Set.univ : Set Y)) D) :
+          HasCoveringDimLE ((fun y : Y ↦ fun t : T ↦ y.val t.val) '' (Set.univ : Set Y)) D) :
     let _ : MulAction G (G → Fin d → I) := Dynamics.shiftMulAction G (Fin d → I)
     @meanDim G Y _ _ (invariantSubtypeAction hY_inv) ≤ ENNReal.ofReal ρ := by
   classical
@@ -408,7 +417,7 @@ theorem meanDim_shift_cube_le (G : Type*) [Group G] [Infinite G] (d : ℕ) :
   let _ : MulAction G (Set.univ : Set (G → Fin d → I)) :=
     invariantSubtypeAction (Y := Set.univ) (fun _ _ _ ↦ trivial)
   let _ : ContinuousConstSMul G (Set.univ : Set (G → Fin d → I)) :=
-    ⟨fun g ↦ ((continuous_const_smul g).comp continuous_subtype_val).subtype_mk _⟩
+    ⟨fun g ↦ ((continuous_const_smul g).comp continuous_subtypeVal).subtype_mk _⟩
   rw [meanDim_congr_equivariant (Homeomorph.Set.univ (G → Fin d → I)).symm (fun _ _ ↦ rfl),
     ← ENNReal.ofReal_natCast]
   refine meanDim_subshift_le_of_proj_bound d isCompact_univ (fun _ _ _ ↦ trivial)
@@ -432,10 +441,10 @@ theorem meanDim_shift_cube_le (G : Type*) [Group G] [Infinite G] (d : ℕ) :
       _ = ((d : ℝ) + (d : ℝ) * ((E.card : ℝ) * ε₀)) * (S.card : ℝ) := by ring
       _ ≤ ((d : ℝ) + δ) * (S.card : ℝ) := by gcongr
   · have hclosed : IsClosed
-        ((fun y : (Set.univ : Set (G → Fin d → I)) ↦ fun t : T ↦ y.1 t.1) ''
+        ((fun y : (Set.univ : Set (G → Fin d → I)) ↦ fun t : T ↦ y.val t.val) ''
           (Set.univ : Set (Set.univ : Set (G → Fin d → I)))) :=
       ((isCompact_iff_compactSpace.mp isCompact_univ).isCompact_univ.image (continuous_pi
-        fun (t : T) ↦ (continuous_apply t.1).comp continuous_subtype_val)).isClosed
+        fun (t : T) ↦ (continuous_apply t.val).comp continuous_subtypeVal)).isClosed
     exact hclosed.hasCoveringDimLE
       (by simpa only [Fintype.card_coe] using Dynamics.hasCoveringDimLE_pi_fin_cube (α := T) d)
 
@@ -453,15 +462,15 @@ theorem coverDim_finsetCoverJoin_cube_ge_of_subset {G : Type*} [Group G] [Decida
     let _ : MulAction G Y := invariantSubtypeAction hY_inv
     A.card * d + 1 ≤ Dynamics.coverDim
       (Dynamics.finsetCoverJoin G S
-        ((Dynamics.unitCubeCover d).image fun U ↦ {y : Y | y.1 1 ∈ U})) := by
+        ((Dynamics.unitCubeCover d).image fun U ↦ {y : Y | y.val 1 ∈ U})) := by
   let _ : DecidableEq (Set (Fin (A.card * d) → I)) := Classical.decEq _
   let _ : MulAction G (G → Fin d → I) := Dynamics.shiftMulAction G (Fin d → I)
   let _ : ContinuousConstSMul G (G → Fin d → I) :=
     Dynamics.continuousConstSMul_shiftMulAction G (Fin d → I)
   let _ : MulAction G Y := invariantSubtypeAction hY_inv
   let _ : ContinuousConstSMul G Y :=
-    ⟨fun g ↦ ((continuous_const_smul g).comp continuous_subtype_val).subtype_mk _⟩
-  let 𝒰₀ : Finset (Set Y) := (Dynamics.unitCubeCover d).image fun U ↦ {y : Y | y.1 1 ∈ U}
+    ⟨fun g ↦ ((continuous_const_smul g).comp continuous_subtypeVal).subtype_mk _⟩
+  let 𝒰₀ : Finset (Set Y) := (Dynamics.unitCubeCover d).image fun U ↦ {y : Y | y.val 1 ∈ U}
   let eA : Fin (A.card * d) ≃ A × Fin d :=
     ((finCongr (by rw [Fintype.card_prod, Fintype.card_coe, Fintype.card_fin])).symm.trans
       (Fintype.equivFin (A × Fin d)).symm)
@@ -475,11 +484,11 @@ theorem coverDim_finsetCoverJoin_cube_ge_of_subset {G : Type*} [Group G] [Decida
   have h𝒰₀o : ∀ U ∈ 𝒰₀, IsOpen U := fun U hU ↦ by
     obtain ⟨W, hW, rfl⟩ := Finset.mem_image.mp hU
     exact (Dynamics.isOpen_mem_unitCubeCover hW).preimage
-      ((continuous_apply 1).comp continuous_subtype_val)
+      ((continuous_apply 1).comp continuous_subtypeVal)
   have h𝒰₀c : (⋃ U ∈ 𝒰₀, U) = Set.univ := Set.eq_univ_of_forall fun y ↦ by
     obtain ⟨W, hW, hyW⟩ := Set.mem_iUnion₂.mp
-      (Dynamics.iUnion_unitCubeCover_eq_univ d ▸ Set.mem_univ (y.1 1))
-    exact Set.mem_iUnion₂.mpr ⟨{z | z.1 1 ∈ W}, Finset.mem_image_of_mem _ hW, hyW⟩
+      (Dynamics.iUnion_unitCubeCover_eq_univ d ▸ Set.mem_univ (y.val 1))
+    exact Set.mem_iUnion₂.mpr ⟨{z | z.val 1 ∈ W}, Finset.mem_image_of_mem _ hW, hyW⟩
   have hjoin_open : ∀ V ∈ Dynamics.finsetCoverJoin G S 𝒰₀, IsOpen V :=
     fun _ hV ↦ Dynamics.isOpen_mem_finsetCoverJoin h𝒰₀o hV
   have hjoin_cov : (⋃ V ∈ Dynamics.finsetCoverJoin G S 𝒰₀, V) = Set.univ :=
@@ -497,17 +506,18 @@ theorem coverDim_finsetCoverJoin_cube_ge_of_subset {G : Type*} [Group G] [Decida
     obtain ⟨φ, hφ, rfl⟩ := Dynamics.mem_finsetCoverJoin_iff.mp hV
     choose Uf hUf hUfeq using fun s : S ↦ Finset.mem_image.mp (hφ s)
     choose bf hbf using fun s : S ↦ Dynamics.mem_unitCubeCover_iff.mp (hUf s)
-    let toS : A → S := fun a ↦ ⟨a.1, hAS a.2⟩
+    let toS : A → S := fun a ↦ ⟨a.val, hAS a.property⟩
     let b : Fin (A.card * d) → Bool := fun k ↦ bf (toS (eA k).1) (eA k).2
     refine ⟨{w : Fin (A.card * d) → I | ∀ k,
         if b k then (w k : ℝ) < 2 / 3 else (1 / 3 : ℝ) < w k},
       Dynamics.mem_unitCubeCover_iff.mpr ⟨b, rfl⟩, fun w hw k ↦ ?_⟩
     set a : A := (eA k).1; set j : Fin d := (eA k).2
-    have hws : (toS a).1 • ι w ∈ φ (toS a) := by
+    have hws : (toS a).val • ι w ∈ φ (toS a) := by
       have := Set.mem_iInter.mp hw (toS a); rwa [Set.mem_smul_set_iff_inv_smul_mem, inv_inv] at this
     rw [← hUfeq (toS a)] at hws
-    have hcoord : ((toS a).1 • ι w).1 1 = fun i : Fin d ↦ w (eA.symm (a, i)) := funext fun i ↦ by
-      change (ι w).1 (a.1⁻¹ * 1) i = _; simp only [mul_one, ι, inv_inv, a.2, ↓reduceDIte]
+    have hcoord : ((toS a).val • ι w).val 1 = fun i : Fin d ↦ w (eA.symm (a, i)) :=
+        funext fun i ↦ by
+      change (ι w).val (a.val⁻¹ * 1) i = _; simp only [mul_one, ι, inv_inv, a.property, ↓reduceDIte]
     have hmem : (fun i : Fin d ↦ w (eA.symm (a, i))) ∈ Uf (toS a) := hcoord ▸ hws
     rw [hbf (toS a)] at hmem
     have heA_eq : eA.symm (a, j) = k := by simp [a, j]
@@ -536,15 +546,15 @@ private lemma meanDim_subshift_ge_of_cube_slices {G : Type*} [Group G]
   let _ : MulAction G Y := invariantSubtypeAction hY_inv
   by_contra hlt; rw [not_le] at hlt
   obtain ⟨_, γ, hγ, hspec⟩ := (meanDim_lt_ofReal_iff hG hρ0).mp hlt
-  let 𝒰₀ : Finset (Set Y) := (Dynamics.unitCubeCover d).image fun U ↦ {y : Y | y.1 1 ∈ U}
+  let 𝒰₀ : Finset (Set Y) := (Dynamics.unitCubeCover d).image fun U ↦ {y : Y | y.val 1 ∈ U}
   have h𝒰₀o : ∀ U ∈ 𝒰₀, IsOpen U := fun U hU ↦ by
     obtain ⟨W, hW, rfl⟩ := Finset.mem_image.mp hU
     exact (Dynamics.isOpen_mem_unitCubeCover hW).preimage
-      ((continuous_apply 1).comp continuous_subtype_val)
+      ((continuous_apply 1).comp continuous_subtypeVal)
   have h𝒰₀c : (⋃ U ∈ 𝒰₀, U) = Set.univ := Set.eq_univ_of_forall fun y ↦ by
     obtain ⟨W, hW, hyW⟩ := Set.mem_iUnion₂.mp
-      (Dynamics.iUnion_unitCubeCover_eq_univ d ▸ Set.mem_univ (y.1 1))
-    exact Set.mem_iUnion₂.mpr ⟨{z | z.1 1 ∈ W}, Finset.mem_image_of_mem _ hW, hyW⟩
+      (Dynamics.iUnion_unitCubeCover_eq_univ d ▸ Set.mem_univ (y.val 1))
+    exact Set.mem_iUnion₂.mpr ⟨{z | z.val 1 ∈ W}, Finset.mem_image_of_mem _ hW, hyW⟩
   obtain ⟨F, ε, hε, hF⟩ := hspec 𝒰₀ h𝒰₀o h𝒰₀c
   obtain ⟨S, A, hS_inv, hAS, hcard_lt, hcube⟩ := hslice F ε γ hε hγ
   obtain ⟨hSnemp, hinv⟩ := Group.isFolnerInvariant_iff.mp hS_inv
@@ -568,7 +578,7 @@ theorem meanDim_shift_cube (G : Type*) [Group G] [Infinite G] (hG : TauCeti.HasF
   let _ : MulAction G (Set.univ : Set (G → Fin d → I)) :=
     invariantSubtypeAction (Y := Set.univ) (fun _ _ _ ↦ trivial)
   let _ : ContinuousConstSMul G (Set.univ : Set (G → Fin d → I)) :=
-    ⟨fun g ↦ ((continuous_const_smul g).comp continuous_subtype_val).subtype_mk _⟩
+    ⟨fun g ↦ ((continuous_const_smul g).comp continuous_subtypeVal).subtype_mk _⟩
   rw [meanDim_congr_equivariant (Homeomorph.Set.univ (G → Fin d → I)).symm (fun _ _ ↦ rfl),
     ← ENNReal.ofReal_natCast]
   refine meanDim_subshift_ge_of_cube_slices hG d (fun _ _ _ ↦ trivial) (Nat.cast_nonneg d)
@@ -603,23 +613,23 @@ theorem meanDim_shift_hilbertCube (G : Type*) [Group G] [Infinite G]
     Dynamics.continuousConstSMul_shiftMulAction G (Fin d → I)
   let _ : MulAction G Y := invariantSubtypeAction hY_inv
   let _ : ContinuousConstSMul G Y :=
-    ⟨fun g ↦ ((continuous_const_smul g).comp continuous_subtype_val).subtype_mk _⟩
+    ⟨fun g ↦ ((continuous_const_smul g).comp continuous_subtypeVal).subtype_mk _⟩
   let e : (G → Fin d → I) ≃ₜ Y :=
     { toFun := fun x ↦ ⟨fun g n ↦ if hn : n < d then x g ⟨n, hn⟩ else 0,
         fun g n hn ↦ dite_eq_right_iff.mpr fun hlt ↦ (not_lt.mpr hn hlt).elim⟩
-      invFun := fun y g j ↦ y.1 g j.1
-      left_inv := fun x ↦ funext fun g ↦ funext fun j ↦ by simp [j.2]
+      invFun := fun y g j ↦ y.val g j.val
+      left_inv := fun x ↦ funext fun g ↦ funext fun j ↦ by simp [j.isLt]
       right_inv := fun y ↦ Subtype.ext <| funext fun g ↦ funext fun n ↦ by
         by_cases hn : n < d
         · simp [hn]
-        · simp only [hn, ↓reduceDIte]; exact (y.2 g n (not_lt.mp hn)).symm
+        · simp only [hn, ↓reduceDIte]; exact (y.property g n (not_lt.mp hn)).symm
       continuous_toFun := (continuous_pi fun g ↦ continuous_pi fun n ↦ by
         by_cases hn : n < d
         · simp only [hn, ↓reduceDIte]
           exact (continuous_apply (⟨n, hn⟩ : Fin d)).comp (continuous_apply g)
         · simp only [hn, ↓reduceDIte]; exact continuous_const).subtype_mk _
       continuous_invFun := continuous_pi fun g ↦ continuous_pi fun j ↦
-        (continuous_apply j.1).comp ((continuous_apply g).comp continuous_subtype_val) }
+        (continuous_apply j.val).comp ((continuous_apply g).comp continuous_subtypeVal) }
   have he : ∀ g : G, ∀ x : G → Fin d → I, e (g • x) = g • e x := fun _ _ ↦
     Subtype.ext <| funext fun _ ↦ funext fun _ ↦ rfl
   calc (d : ℝ≥0∞) = @meanDim G (G → Fin d → I) _ _ (Dynamics.shiftMulAction G (Fin d → I)) :=

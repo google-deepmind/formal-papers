@@ -63,6 +63,11 @@ real inner product spaces:
      `ContDiff.not_exists_potential_planar_rotation_fin2`,
      `ODE.gradientLimitSet_exp_neg_witness`, `ODE.gradientLimitSet_exp_alpha_witness`,
      `ODE.not_gradient_planar_rotation_witness`.
+
+## References
+
+* Tiago Amorim, Miriam Manoel, *Synchrony patterns in Laplacian networks*, arXiv:2308.09097
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

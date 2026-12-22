@@ -9,7 +9,10 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Calculus.FDeriv.Norm
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Compression
+import TauCeti.Analysis.InnerProductSpace.NormDet.Derivative
+import TauCeti.Analysis.InnerProductSpace.NormDet.Hyperplane
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
@@ -68,6 +71,11 @@ containing the origin in their interior:
 - `Convex.radialCosAngle_ge_of_subset_closedBall`.
 - `Convex.radialCosAngle_closedBall_fin_two`,
   `Convex.euclideanHausdorffMeasure_frontier_closedBall_fin_two`.
+
+## References
+
+* Christian Kuehn, Sara-Viola Kuntz, Tobias Wöhrer, *Universal Approximation Constraints of
+  Narrow ResNets: The Tunnel Effect*, arXiv:2603.28591 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -720,7 +728,7 @@ theorem ae_differentiableAt_radialExt {n : ℕ} {K : Set (EuclideanSpace ℝ (Fi
       exact (hx hxA).differentiableAt (hA_open.mem_nhds hxA)
     set N : Set (sphere (0 : E) 1) := {u | ¬ DifferentiableAt ℝ (radialExt K) (u : E)}
     have hN_meas : MeasurableSet N :=
-      ((measurableSet_of_differentiableAt ℝ (radialExt K)).preimage measurable_subtype_coe).compl
+      ((measurableSet_of_differentiableAt ℝ (radialExt K)).preimage measurable_subtypeVal).compl
     rw [ae_iff]
     change (volume : Measure E).toSphere N = 0
     have hcone_null :
@@ -737,10 +745,10 @@ theorem ae_differentiableAt_radialExt {n : ℕ} {K : Set (EuclideanSpace ℝ (Fi
       refine fun hdiff ↦ huN ?_
       exact (differentiableAt_radialExt_smul_iff (by linarith [ht.1])).mp (hdiff hmemA)
     have hmp := Measure.measurePreserving_homeomorphUnitSphereProd (μ := (volume : Measure E))
-    set I_half : Set (Ioi (0 : ℝ)) := {r : Ioi (0 : ℝ) | (1 / 2 : ℝ) < r.1 ∧ r.1 < 1}
+    set I_half : Set (Ioi (0 : ℝ)) := {r : Ioi (0 : ℝ) | (1 / 2 : ℝ) < r.val ∧ r.val < 1}
     have hI_meas : MeasurableSet I_half :=
-      (measurableSet_lt measurable_const measurable_subtype_coe).inter
-        (measurableSet_lt measurable_subtype_coe measurable_const)
+      (measurableSet_lt measurable_const measurable_subtypeVal).inter
+        (measurableSet_lt measurable_subtypeVal measurable_const)
     have hpre_eq :
         ((↑) : ({0}ᶜ : Set E) → E) '' ((homeomorphUnitSphereProd E) ⁻¹' (N ×ˢ I_half)) =
           Ioo (1 / 2 : ℝ) 1 • (((↑) : sphere (0 : E) 1 → E) '' N) := by
@@ -770,7 +778,7 @@ theorem ae_differentiableAt_radialExt {n : ℕ} {K : Set (EuclideanSpace ℝ (Fi
         ((volume : Measure E).toSphere.prod (Measure.volumeIoiPow (finrank ℝ E - 1)))
           (N ×ˢ I_half) = 0 := by
       rw [← hmp.measure_preimage (hN_meas.prod hI_meas).nullMeasurableSet,
-        (MeasurableEmbedding.subtype_coe (measurableSet_singleton (0 : E)).compl).comap_apply,
+        (MeasurableEmbedding.subtypeVal (measurableSet_singleton (0 : E)).compl).comap_apply,
         hpre_eq, hcone_null]
     rw [Measure.prod_prod] at hprod_zero
     have hI_pos : Measure.volumeIoiPow (finrank ℝ E - 1) I_half ≠ 0 := by
@@ -855,7 +863,7 @@ private lemma normDet_radial_tangent {W E : Type*}
       norm_map' := fun p ↦ by
         rcases p with ⟨⟨t, v⟩⟩
         have hvu : ⟪u, (v : E)⟫ = 0 :=
-          Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.2
+          Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.property
         rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)]
         change ‖t • u + (v : E)‖ ^ 2 = ‖WithLp.toLp 2 (t, v)‖ ^ 2
         rw [@norm_add_sq_real, inner_smul_left, hvu, mul_zero, mul_zero, add_zero, norm_smul, hu,
@@ -900,12 +908,12 @@ private lemma lipschitzWith_stereoInvFunAux_comp_coe {E : Type*} [NormedAddCommG
   rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
   set p₁ : E := stereoInvFunAux v (w₁ : E)
   set p₂ : E := stereoInvFunAux v (w₂ : E)
-  have hnorm₁ : ‖p₁‖ = 1 := mem_sphere_zero_iff_norm.mp (stereoInvFunAux_mem hv w₁.2)
-  have hnorm₂ : ‖p₂‖ = 1 := mem_sphere_zero_iff_norm.mp (stereoInvFunAux_mem hv w₂.2)
+  have hnorm₁ : ‖p₁‖ = 1 := mem_sphere_zero_iff_norm.mp (stereoInvFunAux_mem hv w₁.property)
+  have hnorm₂ : ‖p₂‖ = 1 := mem_sphere_zero_iff_norm.mp (stereoInvFunAux_mem hv w₂.property)
   have hw₁v : ⟪(w₁ : E), v⟫ = 0 :=
-    Submodule.mem_orthogonal_singleton_iff_inner_left.mp w₁.2
+    Submodule.mem_orthogonal_singleton_iff_inner_left.mp w₁.property
   have hw₂v : ⟪(w₂ : E), v⟫ = 0 :=
-    Submodule.mem_orthogonal_singleton_iff_inner_left.mp w₂.2
+    Submodule.mem_orthogonal_singleton_iff_inner_left.mp w₂.property
   have hvw₁ : ⟪v, (w₁ : E)⟫ = 0 := by rw [real_inner_comm]; exact hw₁v
   have hvw₂ : ⟪v, (w₂ : E)⟫ = 0 := by rw [real_inner_comm]; exact hw₂v
   set a₁ : ℝ := ‖(w₁ : E)‖ ^ 2 + 4
@@ -959,7 +967,7 @@ private lemma lintegral_radial_chart {n : ℕ} (hn : 2 ≤ n)
   let E := EuclideanSpace ℝ (Fin n)
   let W := (ℝ ∙ v)ᗮ
   set ψ : W → E := stereoInvFunAux v ∘ ((↑) : W → E)
-  set ψS : W → sphere (0 : E) 1 := fun w ↦ ⟨ψ w, stereoInvFunAux_mem hv w.2⟩
+  set ψS : W → sphere (0 : E) 1 := fun w ↦ ⟨ψ w, stereoInvFunAux_mem hv w.property⟩
   set φ : W → E := fun w ↦ radialBoundaryMap K (ψS w)
   have hW_dim : finrank ℝ W = n - 1 := by
     have h := (ℝ ∙ v).finrank_add_finrank_orthogonal
@@ -980,7 +988,7 @@ private lemma lintegral_radial_chart {n : ℕ} (hn : 2 ≤ n)
       rw [Subtype.dist_eq]
       exact hψ_lip.dist_le_mul w₁ w₂
   have hψ_norm : ∀ w : W, ‖ψ w‖ = 1 := fun w ↦
-    mem_sphere_zero_iff_norm.mp (stereoInvFunAux_mem hv w.2)
+    mem_sphere_zero_iff_norm.mp (stereoInvFunAux_mem hv w.property)
   have hψ_orth : ∀ w : W, ∀ ξ : W, ⟪ψ w, fderiv ℝ ψ w ξ⟫ = 0 := fun w ξ ↦
     IsLocalExtr.inner_fderiv_eq_zero
       (Or.inl (Eventually.of_forall fun y ↦ by dsimp only; rw [hψ_norm y, hψ_norm w])) ξ
@@ -1013,9 +1021,9 @@ private lemma lintegral_radial_chart {n : ℕ} (hn : 2 ≤ n)
     have hrest := TauCeti.euclideanHausdorffMeasure_restrict_sphere (E := E)
     rw [finrank_euclideanSpace_fin] at hrest
     have hs_sub : ((↑) : sphere (0 : E) 1 → E) '' s ⊆ sphere (0 : E) 1 := by
-      rintro _ ⟨u, _, rfl⟩; exact u.2
+      rintro _ ⟨u, _, rfl⟩; exact u.property
     have hemb : MeasurableEmbedding ((↑) : sphere (0 : E) 1 → E) :=
-      MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet
+      MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet
     have h1 : (μHE[n - 1] : Measure E).restrict (((↑) : sphere (0 : E) 1 → E) '' s) =
         ((volume : Measure E).toSphere.restrict s).map ((↑) : sphere (0 : E) 1 → E) := by
       rw [← Measure.restrict_restrict_of_subset hs_sub, hrest]
@@ -1028,22 +1036,22 @@ private lemma lintegral_radial_chart {n : ℕ} (hn : 2 ≤ n)
       simp
     rw [h1, hemb.lintegral_map]
     refine setLIntegral_congr_fun hs fun u _ ↦ ?_
-    simp only [G, u.2, ↓reduceDIte]
+    simp only [G, u.property, ↓reduceDIte]
     rfl
   rw [← hRHS_eq, harea_ψ, ← harea_φ]
   have hae_diff : ∀ᵐ w ∂(volume.restrict t), DifferentiableAt ℝ (radialExt K) (ψ w) := by
     set N : Set (sphere (0 : E) 1) := {u | ¬ DifferentiableAt ℝ (radialExt K) (u : E)}
     have hN_meas : MeasurableSet N :=
-      ((measurableSet_of_differentiableAt ℝ (radialExt K)).preimage measurable_subtype_coe).compl
+      ((measurableSet_of_differentiableAt ℝ (radialExt K)).preimage measurable_subtypeVal).compl
     have hN_zero : (volume : Measure E).toSphere N = 0 :=
       ae_iff.mp (ae_differentiableAt_radialExt hK hconv h0)
     have hN_haus : μHE[n - 1] (((↑) : sphere (0 : E) 1 → E) '' N) = 0 := by
       have hrest := TauCeti.euclideanHausdorffMeasure_restrict_sphere (E := E)
       rw [finrank_euclideanSpace_fin] at hrest
       have hsub : ((↑) : sphere (0 : E) 1 → E) '' N ⊆ sphere (0 : E) 1 := by
-        rintro _ ⟨u, _, rfl⟩; exact u.2
+        rintro _ ⟨u, _, rfl⟩; exact u.property
       have hmeas_img : MeasurableSet (((↑) : sphere (0 : E) 1 → E) '' N) :=
-        (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).measurableSet_image.mpr
+        (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).measurableSet_image.mpr
           hN_meas
       calc μHE[n - 1] (((↑) : sphere (0 : E) 1 → E) '' N)
           = (μHE[n - 1] : Measure E).restrict (sphere (0 : E) 1)
@@ -1052,7 +1060,7 @@ private lemma lintegral_radial_chart {n : ℕ} (hn : 2 ≤ n)
         _ = (volume : Measure E).toSphere.map ((↑) : sphere (0 : E) 1 → E)
               (((↑) : sphere (0 : E) 1 → E) '' N) := by rw [hrest]
         _ = (volume : Measure E).toSphere N := by
-            rw [Measure.map_apply measurable_subtype_coe hmeas_img,
+            rw [Measure.map_apply measurable_subtypeVal hmeas_img,
               preimage_image_eq _ Subtype.val_injective]
         _ = 0 := hN_zero
     set B : Set W := ψS ⁻¹' N
@@ -1127,7 +1135,7 @@ private lemma lintegral_radial_chart {n : ℕ} (hn : 2 ≤ n)
     have hsq_pos : 0 < Real.sqrt (ρ ^ 2 + ‖g‖ ^ 2) := Real.sqrt_pos.mpr (by positivity)
     field_simp [hρ_pos.ne', hsq_pos.ne']
   have hG_val : G (ψ w) = ENNReal.ofReal (ρ ^ (n - 1) / radialCosAngle K u) := by
-    have hmem : ψ w ∈ sphere (0 : E) 1 := stereoInvFunAux_mem hv w.2
+    have hmem : ψ w ∈ sphere (0 : E) 1 := stereoInvFunAux_mem hv w.property
     simp only [G, hmem, ↓reduceDIte]
     rfl
   rw [hnormDet_φ, hG_val, mul_comm (ρ ^ (n - 1) / radialCosAngle K u),
@@ -1145,10 +1153,10 @@ theorem measurable_radialCosAngle {n : ℕ} {K : Set (EuclideanSpace ℝ (Fin n)
   have hdiff_meas : MeasurableSet
       {u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 |
         DifferentiableAt ℝ (radialExt K) (u : EuclideanSpace ℝ (Fin n))} :=
-    (measurableSet_of_differentiableAt ℝ (radialExt K)).preimage measurable_subtype_coe
+    (measurableSet_of_differentiableAt ℝ (radialExt K)).preimage measurable_subtypeVal
   have hfderiv_meas : Measurable (fun u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
       ‖fderiv ℝ (radialExt K) (u : EuclideanSpace ℝ (Fin n))‖) :=
-    ((measurable_fderiv ℝ (radialExt K)).comp measurable_subtype_coe).norm
+    ((measurable_fderiv ℝ (radialExt K)).comp measurable_subtypeVal).norm
   have hfun : radialCosAngle K = fun u ↦
       @ite _ (u ∈ {v : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 |
         DifferentiableAt ℝ (radialExt K) (v : EuclideanSpace ℝ (Fin n))})
@@ -1184,7 +1192,7 @@ theorem euclideanHausdorffMeasure_frontier_eq_lintegral_radial {n : ℕ} (hn : 2
     simp only [neg_add_cancel, norm_zero, ← two_smul ℝ v, norm_smul, hv] at h2
     norm_num at h2
   let t : Set (sphere (0 : E) 1) := {u | (u : E) = v}
-  have ht : MeasurableSet t := measurableSet_eq_fun measurable_subtype_coe measurable_const
+  have ht : MeasurableSet t := measurableSet_eq_fun measurable_subtypeVal measurable_const
   have hinj : Injective (radialBoundaryMap K) := injective_radialBoundaryMap hK h0
   have hrange : range (radialBoundaryMap K) = frontier K := range_radialBoundaryMap hK hconv h0
   have hunion : frontier K = radialBoundaryMap K '' t ∪ radialBoundaryMap K '' tᶜ := by
@@ -1200,7 +1208,7 @@ theorem euclideanHausdorffMeasure_frontier_eq_lintegral_radial {n : ℕ} (hn : 2
       exact hC.continuous
     have hclosed : IsClosed (radialBoundaryMap K '' t) := by
       have ht_cpt : IsCompact t :=
-        (isClosed_eq continuous_subtype_val continuous_const).isCompact
+        (isClosed_eq continuous_subtypeVal continuous_const).isCompact
       exact (ht_cpt.image hcont).isClosed
     have hfr_closed : IsClosed (frontier K) := isClosed_frontier
     have hdiff : radialBoundaryMap K '' tᶜ = frontier K \ radialBoundaryMap K '' t := by
@@ -1250,7 +1258,7 @@ theorem integrable_radial_surface_density {n : ℕ} (hn : 2 ≤ n)
     · rintro ⟨x, hx, rfl⟩
       exact ⟨⟨x, hx⟩, by simp only [F, hx, ↓reduceDIte]⟩
     · rintro ⟨u, rfl⟩
-      have hu : (u : E) ∈ S := u.2
+      have hu : (u : E) ∈ S := u.property
       exact ⟨(u : E), hu, by simp only [F, hu, ↓reduceDIte]; rfl⟩
   rw [← hF_img]
   exact lt_of_le_of_lt (hF_lip.euclideanHausdorffMeasure_image_le (n - 1))

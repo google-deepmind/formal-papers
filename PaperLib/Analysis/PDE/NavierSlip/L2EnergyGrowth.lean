@@ -45,6 +45,8 @@ growth inequality for global periodic Navier-slip solutions (standard Lean axiom
 
 * S. Ding, Q. Li, and Z. Xin, *Stability analysis for the incompressible Navier–Stokes equations
   with Navier boundary conditions*, J. Math. Fluid Mech. **20** (2018), no. 2, 603–629.
+* Tien-Tai Nguyen, *A nonlinear instability result to the Navier-Stokes equations with Navier
+  slip boundary conditions*, arXiv:2512.23946 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -139,12 +141,12 @@ theorem continuous_cellL2Norm_of_sol {L μ : ℝ} (hL : 0 < L) {Ξ : ℝ × ℝ}
     {u : ℝ × EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2)}
     {q : ℝ × EuclideanSpace ℝ (Fin 2) → ℝ}
     (hsol : IsGlobalPeriodicNavierSlipSolution L μ Ξ u₀ u q) :
-    Continuous (fun t : Set.Ici (0 : ℝ) ↦ cellL2Norm L (fun x ↦ u (t.1, x))) ∧
+    Continuous (fun t : Set.Ici (0 : ℝ) ↦ cellL2Norm L (fun x ↦ u (t.val, x))) ∧
       cellL2Norm L (fun x ↦ u (0, x)) = cellL2Norm L u₀ ∧
       cellH2Norm L (fun x ↦ u (0, x)) = cellH2Norm L u₀ := by
   obtain ⟨hu0, _, _, _, _, ⟨hH2, hcont⟩⟩ := isGlobalPeriodicNavierSlipSolution_iff.1 hsol
   refine ⟨?_, cellL2Norm_eq_of_eqOn hu0, (cellH2Norm_eq_of_eqOn hu0).2⟩
-  have heq : (fun t : Set.Ici (0 : ℝ) ↦ cellL2Norm L (fun x ↦ u (t.1, x))) =
+  have heq : (fun t : Set.Ici (0 : ℝ) ↦ cellL2Norm L (fun x ↦ u (t.val, x))) =
       fun t ↦ Real.sqrt (‖Wkp.valueL 2 (cellH2Vec L (hH2 t) 0)‖ ^ 2 +
         ‖Wkp.valueL 2 (cellH2Vec L (hH2 t) 1)‖ ^ 2) :=
     funext fun t ↦ by

@@ -49,6 +49,11 @@ weighted scalar and Bochner Hölder duality `(ℓ^q_w(ι, B))* ≃ₗᵢ[𝕜] �
   `SequenceSpace.WeightedLp.polyWeight_strict_inclusion_one_two`,
   `SequenceSpace.WeightedLp.polyWeight_not_hasSum_single_top`: concrete polynomial-weight
   separation and sharpness witnesses.
+
+## References
+
+* Lukas Köhldorfer, Peter Balazs, *Wiener pairs of Banach algebras of operator-valued matrices*,
+  arXiv:2407.16416 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,7 +125,7 @@ theorem norm_eq_zero_iff {f : WeightedLp p w hw B} : ‖f‖ = 0 ↔ f = 0 := by
   rw [← norm_toNormLp, lp.norm_eq_zero_iff] at h
   ext i
   have hi : w i * ‖f i‖ = 0 := by
-    simpa only [toNormLp_apply, lp.coeFn_zero, Pi.zero_apply] using
+    simpa only [toNormLp_apply, FunLike.coe_zero, Pi.zero_apply] using
       congrFun (congrArg (⇑) h) i
   exact norm_eq_zero.mp ((mul_eq_zero.mp hi).resolve_left (hw i).ne')
 
@@ -188,7 +193,7 @@ theorem lipschitzWith_one_toNormLp :
   have hp : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   rw [← norm_toNormLp (f - g)]
   refine lp.norm_mono hp fun i ↦ ?_
-  simp only [lp.coeFn_sub, Pi.sub_apply, toNormLp_apply, sub_apply, Real.norm_eq_abs, ← mul_sub,
+  simp only [FunLike.coe_sub, Pi.sub_apply, toNormLp_apply, sub_apply, Real.norm_eq_abs, ← mul_sub,
     abs_mul, abs_of_pos (hw i), abs_norm]
   exact mul_le_mul_of_nonneg_left (abs_norm_sub_norm_le (f i) (g i)) (hw i).le
 
@@ -267,9 +272,10 @@ def linearIsometryEquiv (𝕜 : Type*) (p : ℝ≥0∞) [Fact (1 ≤ p)] (w : ι
     rw [ofMemℓp_apply]
     exact smul_inv_smul₀ (hw i).ne' (g i)
   map_add' f g := lp.ext <| funext fun i ↦ by
-    simp only [add_apply, lp.coeFn_add, Pi.add_apply, smul_add]
+    simp only [lp.coe_mk, add_apply, FunLike.coe_add, Pi.add_apply, smul_add]
   map_smul' c f := lp.ext <| funext fun i ↦ by
-    simp only [smul_apply, lp.coeFn_smul, Pi.smul_apply, RingHom.id_apply, smul_comm (w i) c]
+    simp only [lp.coe_mk, smul_apply, FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply,
+      smul_comm (w i) c]
   norm_map' f := by
     change ‖(⟨fun i ↦ w i • f i, _⟩ : lp (fun _ : ι ↦ B) p)‖ = ‖f‖
     rw [← lp.norm_toNorm, ← norm_toNormLp]
@@ -320,9 +326,10 @@ def rclikeLinearIsometryEquiv (𝕜 : Type*) [RCLike 𝕜] (p : ℝ≥0∞) [Fac
     rw [ofMemℓp_apply]
     exact smul_inv_smul₀ (RCLike.ofReal_ne_zero.mpr (hw i).ne') (g i)
   map_add' f g := lp.ext <| funext fun i ↦ by
-    simp only [add_apply, lp.coeFn_add, Pi.add_apply, smul_add]
+    simp only [lp.coe_mk, add_apply, FunLike.coe_add, Pi.add_apply, smul_add]
   map_smul' c f := lp.ext <| funext fun i ↦ by
-    simp only [smul_apply, lp.coeFn_smul, Pi.smul_apply, RingHom.id_apply, smul_smul, mul_comm]
+    simp only [lp.coe_mk, smul_apply, FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply,
+      smul_smul, mul_comm]
   norm_map' f := by
     change ‖(⟨fun i ↦ ((w i : ℝ) : 𝕜) • f i, _⟩ : lp (fun _ : ι ↦ B) p)‖ = ‖f‖
     rw [← lp.norm_toNorm, ← norm_toNormLp]
@@ -391,7 +398,7 @@ theorem norm_sum_single (hp : 0 < p.toReal) (f : ι → B) (s : Finset ι) :
   have h : toNormLp (∑ i ∈ s, (single p i (f i) : WeightedLp p w hw B)) =
       ∑ i ∈ s, lp.single p i (w i * ‖f i‖) := by
     refine lp.ext <| funext fun j ↦ ?_
-    rw [toNormLp_apply, sum_apply, lp.coeFn_sum, Finset.sum_apply]
+    rw [toNormLp_apply, sum_apply, FunLike.coe_sum, Finset.sum_apply]
     simp_rw [single_apply, lp.single_apply, Pi.single_apply, Finset.sum_ite_eq]
     split_ifs <;> simp
   rw [← norm_toNormLp, h, lp.norm_sum_single hp]
@@ -420,7 +427,7 @@ theorem hasSum_single [Fact (1 ≤ p)] (hp : p ≠ ∞) (f : WeightedLp p w hw B
   have hdiff : toNormLp ((∑ i ∈ s, single p i (f i)) - f) =
       toNormLp f - ∑ i ∈ s, lp.single p i (toNormLp f i) := by
     refine lp.ext <| funext fun j ↦ ?_
-    rw [toNormLp_apply, sub_apply, sum_apply, lp.coeFn_sub, lp.coeFn_sum,
+    rw [toNormLp_apply, sub_apply, sum_apply, FunLike.coe_sub, FunLike.coe_sum,
       Pi.sub_apply, Finset.sum_apply, toNormLp_apply]
     simp_rw [single_apply, lp.single_apply, Pi.single_apply, Finset.sum_ite_eq]
     by_cases hj : j ∈ s <;> simp [hj]

@@ -6,7 +6,10 @@ public import PaperLib.Analysis.ConvexPolyhedronSobolev.FacetStratification
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Regular
 import TauCeti.Analysis.BoundedVariation.Hyperplane
-import TauCeti.Analysis.BoundedVariation.ReducedBoundary
+import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Ball
+import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Support
+import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Tangent
 import TauCeti.Analysis.BoundedVariation.Submodularity
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import Mathlib.Geometry.Manifold.PartitionOfUnity
@@ -47,6 +50,11 @@ identity and its homogeneous Dirichlet facet nonnegativity.
   `TauCeti.nonneg_rellich_pohozaev_boundary_of_mem_closedPolyhedron`: polyhedral Rellich--Pohozaev
   multiplier identity, simplified normal-derivative form under facet vanishing, and nonnegativity
   for anchors $x_0 \in P(\nu, c)$.
+
+## References
+
+* Xinliang Liu, Lei Zhang, Shengxin Zhu, *Generalized Rough Polyharmonic Splines for Multiscale
+  PDEs with Rough Coefficients*, arXiv:2103.01788 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -226,7 +234,8 @@ private lemma variationMeasure_openPolyhedron_null_of_hyperplane_null [Finite ι
       have hpre_eq : ι_map ⁻¹' O = W := by
         ext y
         have hι_mem : ι_map y ∈ polyhedronHyperplane ν c i := by
-          have hy0 : ⟪(y : F), ν i⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.1 y.2
+          have hy0 : ⟪(y : F), ν i⟫ = 0 :=
+              Submodule.mem_orthogonal_singleton_iff_inner_left.1 y.property
           simp [ι_map, inner_add_left, real_inner_smul_left, hν i, hy0]
         simp [O, hι_mem, hPι y]
       rw [hpre_eq]
@@ -281,7 +290,7 @@ theorem setIntegral_openPolyhedron_trace_fderiv_of_hasCompactSupport [Fintype ι
   let U_facet : ι → Set F := fun i => ⋂ (j : ι) (_ : j ≠ i), {z : F | ⟪z, ν j⟫ < c j}
   have hUnone_open : IsOpen U_none := isClosed_frontier.isOpen_compl
   have hUfacet_open : ∀ i, IsOpen (U_facet i) := fun i => by
-    have heq : U_facet i = ⋂ j : {j : ι // j ≠ i}, {z : F | ⟪z, ν j.1⟫ < c j.1} := by
+    have heq : U_facet i = ⋂ j : {j : ι // j ≠ i}, {z : F | ⟪z, ν j.val⟫ < c j.val} := by
       ext z; simp [U_facet]
     rw [heq]
     exact isOpen_iInter_of_finite fun _ =>
@@ -611,7 +620,7 @@ theorem setIntegral_openPolyhedron_trace_fderiv_of_hasCompactSupport [Fintype ι
         by_contra hyK
         exact hy (by simp [image_eq_zero_of_notMem_tsupport hyK])
       · exact Measure.integrableOn_of_bounded hKΦ.measure_lt_top.ne
-          (hΦ.continuous.comp continuous_subtype_val).norm.aestronglyMeasurable
+          (hΦ.continuous.comp continuous_subtypeVal).norm.aestronglyMeasurable
           (Eventually.of_forall fun y => by simpa using hM y)
     have hae_lim : ∀ᵐ y : (⊤ : Opens F) ∂lam,
         Tendsto (fun k => ⟪Φ_on k y, outerNormal volume (⊤ : Opens F) (openPolyhedron ν c) y⟫)
@@ -749,7 +758,7 @@ theorem euclideanHausdorffMeasure_frontier_openPolyhedron_eq_sum [Fintype ι] {�
   have hnull_r := euclideanHausdorffMeasure_polyhedronRidgeLocus_eq_zero hν hdist c
   have hmeas_open : ∀ i, MeasurableSet (openPolyhedronFacet ν c i) := fun i => by
     have heq : openPolyhedronFacet ν c i =
-        polyhedronFacet ν c i ∩ ⋂ j : {j : ι // j ≠ i}, {z : F | ⟪z, ν j.1⟫ < c j.1} := by
+        polyhedronFacet ν c i ∩ ⋂ j : {j : ι // j ≠ i}, {z : F | ⟪z, ν j.val⟫ < c j.val} := by
       ext z
       simp only [mem_openPolyhedronFacet_iff, mem_inter_iff, mem_polyhedronFacet_iff, mem_iInter,
         mem_ofPred_eq, Subtype.forall, and_assoc]
@@ -968,7 +977,7 @@ theorem setIntegral_openPolyhedron_rellich_pohozaev_of_eq_zero_on_facets [Fintyp
     have hdiff := euclideanHausdorffMeasure_polyhedronFacet_diff_open_eq_zero hν hdist c i
     have hmeas_open : MeasurableSet (openPolyhedronFacet ν c i) := by
       have heq : openPolyhedronFacet ν c i =
-          polyhedronFacet ν c i ∩ ⋂ j : {j : ι // j ≠ i}, {z : F | ⟪z, ν j.1⟫ < c j.1} := by
+          polyhedronFacet ν c i ∩ ⋂ j : {j : ι // j ≠ i}, {z : F | ⟪z, ν j.val⟫ < c j.val} := by
         ext z
         simp only [mem_openPolyhedronFacet_iff, mem_inter_iff, mem_polyhedronFacet_iff, mem_iInter,
           mem_ofPred_eq, Subtype.forall, and_assoc]

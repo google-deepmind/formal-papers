@@ -34,6 +34,11 @@ $A(a) = b$, and right-continuity on $(0, a)$.
 - `MeasureTheory.exists_isCompactStieltjesOn`, `exists_not_isCompactStieltjesOn`,
   `exists_isCompactStieltjesOn_apply_rightInvIcc_lt`,
   `exists_isCompactStieltjesOn_subinterval_integral_ne`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Giovanni Fusco, Monica Motta, Richard Vinter, *Optimal impulsive control for time delay
+  systems*, arXiv:2402.11591 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

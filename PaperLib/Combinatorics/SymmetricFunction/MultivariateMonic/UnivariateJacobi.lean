@@ -15,6 +15,11 @@ exact monomial-to-Jacobi inversion `Polynomial.X_pow_eq_sum_monicUnitJacobi`.
   `Polynomial.natDegree_monicUnitJacobi`, `Polynomial.monic_monicUnitJacobi`,
   `Polynomial.monicUnitJacobi_eq_mul_shiftedJacobiPoly`,
   `Polynomial.coeff_monicUnitJacobi`, `Polynomial.X_pow_eq_sum_monicUnitJacobi`.
+
+## References
+
+* Bhargavi Jonnadula, Jonathan P. Keating, Francesco Mezzadri, *On the moments of characteristic
+  polynomials*, arXiv:2106.11743 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Finset

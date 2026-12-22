@@ -55,6 +55,12 @@ corollaries:
   `Monoid.Coprod.not_fg_ker_of_surjective_int`.
 * `Monoid.Coprod.exists_nontrivial_normal_fg_finiteIndex_coprod_int`,
   `Monoid.Coprod.exists_nontrivial_normal_not_fg_ker_fold_int`.
+
+## References
+
+* Montserrat Casals-Ruiz, Ilya Kazachkov, Mallika Roy, *Presentation of kernels of rational
+  characters of right‐angled Artin groups*, arXiv:2409.06315 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -114,7 +120,7 @@ theorem smul_mem_hyperbolicCore_restrictSubgroup (N : Subgroup G) [N.Normal] (g 
     (hv : v ∈ (T.restrictSubgroup N).hyperbolicCore) :
     g • v ∈ (T.restrictSubgroup N).hyperbolicCore := by
   rcases mem_hyperbolicCore_iff.mp hv with ⟨n, hn_hyp, hv_min⟩
-  let m : N := ⟨g * (n : G) * g⁻¹, ‹N.Normal›.conj_mem n.1 n.2 g⟩
+  let m : N := ⟨g * (n : G) * g⁻¹, ‹N.Normal›.conj_mem n.val n.property g⟩
   refine mem_hyperbolicCore_iff.mpr ⟨m, ?_, ?_⟩
   · rw [T.isHyperbolic_restrictSubgroup_iff] at hn_hyp ⊢
     exact isHyperbolic_conj_iff.mpr hn_hyp
@@ -170,7 +176,7 @@ theorem finiteIndex_of_normal_fg_not_isEllipticSubgroup (N : Subgroup G) [N.Norm
   have hS_inv : ∀ g : G, ∀ v ∈ S, g • v ∈ S :=
     fun g _ hv ↦ T.smul_mem_hyperbolicCore_restrictSubgroup N g hv
   have hS_conv : T.IsConvex S := T_N.isConvex_hyperbolicCore
-  let M : GTree.{u, v} N := T_N.minimalSubtree hhyp
+  let M : GTree.{u, v} N := (PaperLib.GroupTheory.BassSerre.minimalSubtree T_N) hhyp
   have hfinE : Finite (M.toSerreGraph.quotientGraph N).E :=
     (T_N.minimalSubtree_isMinimal hhyp).finite_quotientGraph_E
   obtain ⟨n₀, hn₀⟩ := hhyp
@@ -221,11 +227,11 @@ theorem finiteIndex_of_normal_fg_not_isEllipticSubgroup (N : Subgroup G) [N.Norm
         refine ⟨⟨g₀⁻¹ * (n : G) * g, hs_mem⟩, ?_⟩
         change QuotientGroup.mk (g₀ * (g₀⁻¹ * (n : G) * g)) = QuotientGroup.mk g
         have hmul : g₀ * (g₀⁻¹ * (n : G) * g) = (n : G) * g := by group
-        rw [hmul, QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff (n : G)).mpr n.2, one_mul]
+        rw [hmul, QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff (n : G)).mpr n.property, one_mul]
       have : Finite (MulAction.stabilizer G e₀) := hfin e₀
       exact ((Set.finite_range _).subset hsub).to_subtype
     · push Not at hne
-      have : IsEmpty {x : G ⧸ N // ψ x = q} := ⟨fun x ↦ hne x.1 x.2⟩
+      have : IsEmpty {x : G ⧸ N // ψ x = q} := ⟨fun x ↦ hne x.val x.property⟩
       exact Finite.of_subsingleton
   have : Finite (G ⧸ N) := Finite.of_equiv _ (Equiv.sigmaFiberEquiv ψ)
   exact Subgroup.finiteIndex_of_finite_quotient

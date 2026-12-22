@@ -5,21 +5,22 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Dynamics.Circle.ExpandingMap
+public import PaperLib.Dynamics.Circle.RotationalSet.Itinerary
 
 /-!
 # Periodic Base-$d$ Expansions and Canonical Circle Order
 
-Canonical $[0, 1)$ fundamental-domain coordinates `Dynamics.unitCircleRep`, linear order
-`Dynamics.unitCircleLt`, sorted enumeration `Dynamics.circleFinsetSorted` of finite subsets of
-`UnitAddCircle`, and base-$d$ periodic $q$-tuples `Dynamics.periodicTuple` representing periodic
-points of `Dynamics.circleMulMap d`.
+Canonical $[0, 1)$ fundamental-domain coordinates `Dynamics.unitCircleRep` (factored onto
+`UnitAddCircle.coord`), linear order `Dynamics.unitCircleLt`, sorted enumeration
+`Dynamics.circleFinsetSorted` of finite subsets of `UnitAddCircle`, and base-$d$ periodic
+$q$-tuples `Dynamics.periodicTuple` representing periodic points of `Dynamics.circleMulMap d`.
 
 ## Main definitions
 
 - `Dynamics.unitCircleRep`, `Dynamics.unitCircleLt`, `Dynamics.circleFinsetSorted`: canonical
-  $[0, 1)$ representative, strict total order without a global `LinearOrder UnitAddCircle` instance,
-  and unique increasing enumeration of finite circle subsets.
+  $[0, 1)$ representative (`abbrev` of `UnitAddCircle.coord`), strict total order without a
+  global `LinearOrder UnitAddCircle` instance, and unique increasing enumeration of finite circle
+  subsets.
 - `Dynamics.periodicTupleNat`, `Dynamics.periodicTupleReal`, `Dynamics.periodicTuple`: base-$d$
   periodic $q$-tuple numerator, real fraction in $[0, 1]$, and projection to `UnitAddCircle`.
 - `Dynamics.periodicTupleDigits`, `Dynamics.periodicPtsEquivPeriodicTuple`: explicit base-$d$ digit
@@ -47,6 +48,9 @@ points of `Dynamics.circleMulMap d`.
 - W. de Melo and S. van Strien, *One-Dimensional Dynamics*, Ergebnisse der Mathematik und ihrer
   Grenzgebiete (3) **25**, Springer-Verlag, Berlin, 1993, ISBN 978-3-540-56412-6,
   doi:10.1007/978-3-642-78043-1, Chapters I and II.
+* Yee Ern Tan, *Counting rotational subsets of the circle $\mathbb{R}/\mathbb{Z}$ under the
+  angle multiplying map $t\mapsto dt$*, arXiv:2207.03594 (2022) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -63,58 +67,58 @@ open Function Set
 
 section UnitCircleRepAndOrder
 
-/-- Canonical real representative of `t : UnitAddCircle` in $[0, 1)$. -/
-@[expose] noncomputable def unitCircleRep (t : UnitAddCircle) : ℝ :=
-  (AddCircle.equivIco (1 : ℝ) 0 t : ℝ)
+/-- Canonical real representative of `t : UnitAddCircle` in $[0, 1)$, factored onto
+`UnitAddCircle.coord`. -/
+noncomputable abbrev unitCircleRep (t : UnitAddCircle) : ℝ :=
+  UnitAddCircle.coord t
 
 /-- Definitional equality for `unitCircleRep`. -/
 lemma unitCircleRep_def (t : UnitAddCircle) :
-    unitCircleRep t = (AddCircle.equivIco (1 : ℝ) 0 t : ℝ) := rfl
+    unitCircleRep t = (AddCircle.equivIco (1 : ℝ) 0 t : ℝ) :=
+  UnitAddCircle.coord_def t
 
 /-- The canonical representative `unitCircleRep t` lies in $[0, 1)$. -/
-theorem unitCircleRep_mem_Ico (t : UnitAddCircle) : unitCircleRep t ∈ Set.Ico (0 : ℝ) 1 := by
-  rw [unitCircleRep_def]
-  simpa only [zero_add] using (AddCircle.equivIco (1 : ℝ) 0 t).2
+theorem unitCircleRep_mem_Ico (t : UnitAddCircle) : unitCircleRep t ∈ Set.Ico (0 : ℝ) 1 :=
+  UnitAddCircle.coord_mem_Ico t
 
 /-- The canonical representative `unitCircleRep t` is nonnegative. -/
 theorem unitCircleRep_nonneg (t : UnitAddCircle) : 0 ≤ unitCircleRep t :=
-  (unitCircleRep_mem_Ico t).1
+  UnitAddCircle.coord_nonneg t
 
 /-- The canonical representative `unitCircleRep t` is strictly less than $1$. -/
 theorem unitCircleRep_lt_one (t : UnitAddCircle) : unitCircleRep t < 1 :=
-  (unitCircleRep_mem_Ico t).2
+  UnitAddCircle.coord_lt_one t
 
 /-- Projecting `unitCircleRep t` back to `UnitAddCircle` recovers `t`. -/
-@[simp, grind =] theorem coe_unitCircleRep (t : UnitAddCircle) :
+theorem coe_unitCircleRep (t : UnitAddCircle) :
     (unitCircleRep t : UnitAddCircle) = t :=
-  AddCircle.coe_equivIco
+  UnitAddCircle.coe_coord t
 
 /-- For $x \in [0, 1)$, the canonical representative of $(x : \mathrm{UnitAddCircle})$ is $x$. -/
 theorem unitCircleRep_coe_of_mem_Ico {x : ℝ} (hx : x ∈ Set.Ico (0 : ℝ) 1) :
-    unitCircleRep (x : UnitAddCircle) = x := by
-  rw [unitCircleRep_def, AddCircle.equivIco_coe_of_mem (by simpa only [zero_add] using hx)]
+    unitCircleRep (x : UnitAddCircle) = x :=
+  UnitAddCircle.coord_coe_of_mem_Ico hx
 
 /-- The canonical representative map `unitCircleRep` is injective. -/
-theorem unitCircleRep_injective : Function.Injective unitCircleRep := fun s t hst ↦ by
-  rw [← coe_unitCircleRep s, ← coe_unitCircleRep t, hst]
+theorem unitCircleRep_injective : Function.Injective unitCircleRep :=
+  UnitAddCircle.coord_injective
 
 /-- The canonical representative of $0 \in \mathrm{UnitAddCircle}$ is $0$. -/
-@[simp] theorem unitCircleRep_zero : unitCircleRep 0 = 0 := by
-  simpa using unitCircleRep_coe_of_mem_Ico (x := 0) ⟨le_rfl, zero_lt_one⟩
+theorem unitCircleRep_zero : unitCircleRep 0 = 0 :=
+  UnitAddCircle.coord_zero
 
 /-- `unitCircleRep t = 0` if and only if $t = 0$. -/
 @[simp] theorem unitCircleRep_eq_zero_iff {t : UnitAddCircle} : unitCircleRep t = 0 ↔ t = 0 :=
-  ⟨fun h ↦ unitCircleRep_injective (h.trans unitCircleRep_zero.symm),
-    fun h ↦ h ▸ unitCircleRep_zero⟩
+  UnitAddCircle.coord_eq_zero_iff t
 
 /-- Every nonzero point $t \in \mathrm{UnitAddCircle}$ satisfies $0 < \mathrm{unitCircleRep}(t)$. -/
 theorem unitCircleRep_pos_of_ne_zero {t : UnitAddCircle} (ht : t ≠ 0) :
     0 < unitCircleRep t :=
-  lt_of_le_of_ne (unitCircleRep_nonneg t) (Ne.symm (mt unitCircleRep_eq_zero_iff.mp ht))
+  (UnitAddCircle.coord_pos_iff t).mpr ht
 
 /-- Strict total order on `UnitAddCircle` induced by the canonical $[0, 1)$ representative. -/
 @[expose] def unitCircleLt (s t : UnitAddCircle) : Prop :=
-  unitCircleRep s < unitCircleRep t
+  UnitAddCircle.coord s < UnitAddCircle.coord t
 
 /-- Definitional equality for `unitCircleLt`. -/
 lemma unitCircleLt_def (s t : UnitAddCircle) :
@@ -126,7 +130,7 @@ lemma unitCircleLt_def (s t : UnitAddCircle) :
 
 /-- `unitCircleLt` is irreflexive. -/
 theorem unitCircleLt_irrefl (t : UnitAddCircle) : ¬ unitCircleLt t t :=
-  lt_irrefl (unitCircleRep t)
+  lt_irrefl (UnitAddCircle.coord t)
 
 /-- `unitCircleLt` is transitive. -/
 theorem unitCircleLt_trans {r s t : UnitAddCircle} (hrs : unitCircleLt r s)
@@ -141,57 +145,61 @@ theorem unitCircleLt_asymm {s t : UnitAddCircle} (hst : unitCircleLt s t) :
 /-- Trichotomy for `unitCircleLt` on `UnitAddCircle`. -/
 theorem unitCircleLt_trichotomous (s t : UnitAddCircle) :
     unitCircleLt s t ∨ s = t ∨ unitCircleLt t s := by
-  rcases lt_trichotomy (unitCircleRep s) (unitCircleRep t) with h | h | h
+  rcases lt_trichotomy (UnitAddCircle.coord s) (UnitAddCircle.coord t) with h | h | h
   · exact Or.inl h
-  · exact Or.inr (Or.inl (unitCircleRep_injective h))
+  · exact Or.inr (Or.inl (UnitAddCircle.coord_injective h))
   · exact Or.inr (Or.inr h)
 
 /-- Sorted enumeration of a finite subset $A \subseteq \mathrm{UnitAddCircle}$ in increasing
-`unitCircleRep` order. -/
+`UnitAddCircle.coord` order. -/
 @[expose] noncomputable def circleFinsetSorted (A : Finset UnitAddCircle) :
     Fin A.card → UnitAddCircle :=
-  fun i ↦ (((A.image unitCircleRep).orderIsoOfFin
-    (Finset.card_image_of_injective A unitCircleRep_injective) i : ℝ) : UnitAddCircle)
+  fun i ↦ (((A.image UnitAddCircle.coord).orderIsoOfFin
+    (Finset.card_image_of_injective A UnitAddCircle.coord_injective) i : ℝ) : UnitAddCircle)
 
 /-- Definitional equality for `circleFinsetSorted`. -/
 lemma circleFinsetSorted_def (A : Finset UnitAddCircle) (i : Fin A.card) :
     circleFinsetSorted A i = (((A.image unitCircleRep).orderIsoOfFin
       (Finset.card_image_of_injective A unitCircleRep_injective) i : ℝ) : UnitAddCircle) := rfl
 
-private lemma coe_orderIsoOfFin_unitCircleRep_mem_Ico (A : Finset UnitAddCircle) (i : Fin A.card) :
-    ((A.image unitCircleRep).orderIsoOfFin
-      (Finset.card_image_of_injective A unitCircleRep_injective) i : ℝ) ∈ Set.Ico (0 : ℝ) 1 := by
-  have hmem : ((A.image unitCircleRep).orderIsoOfFin
-      (Finset.card_image_of_injective A unitCircleRep_injective) i : ℝ) ∈ A.image unitCircleRep :=
-    Finset.orderEmbOfFin_mem (A.image unitCircleRep)
-      (Finset.card_image_of_injective A unitCircleRep_injective) i
+private lemma coe_orderIsoOfFin_coord_mem_Ico (A : Finset UnitAddCircle) (i : Fin A.card) :
+    ((A.image UnitAddCircle.coord).orderIsoOfFin
+      (Finset.card_image_of_injective A UnitAddCircle.coord_injective) i : ℝ) ∈
+      Set.Ico (0 : ℝ) 1 := by
+  have hmem : ((A.image UnitAddCircle.coord).orderIsoOfFin
+      (Finset.card_image_of_injective A UnitAddCircle.coord_injective) i : ℝ) ∈
+      A.image UnitAddCircle.coord :=
+    Finset.orderEmbOfFin_mem (A.image UnitAddCircle.coord)
+      (Finset.card_image_of_injective A UnitAddCircle.coord_injective) i
   obtain ⟨a, -, ha⟩ := Finset.mem_image.mp hmem
-  exact ha ▸ unitCircleRep_mem_Ico a
+  exact ha ▸ UnitAddCircle.coord_mem_Ico a
 
-private lemma unitCircleRep_circleFinsetSorted_eq (A : Finset UnitAddCircle) (i : Fin A.card) :
-    unitCircleRep (circleFinsetSorted A i) =
-      ((A.image unitCircleRep).orderIsoOfFin
-        (Finset.card_image_of_injective A unitCircleRep_injective) i : ℝ) := by
+private lemma coord_circleFinsetSorted_eq (A : Finset UnitAddCircle) (i : Fin A.card) :
+    UnitAddCircle.coord (circleFinsetSorted A i) =
+      ((A.image UnitAddCircle.coord).orderIsoOfFin
+        (Finset.card_image_of_injective A UnitAddCircle.coord_injective) i : ℝ) := by
   rw [circleFinsetSorted_def]
-  exact unitCircleRep_coe_of_mem_Ico (coe_orderIsoOfFin_unitCircleRep_mem_Ico A i)
+  exact UnitAddCircle.coord_coe_of_mem_Ico (coe_orderIsoOfFin_coord_mem_Ico A i)
 
 /-- Every element produced by `circleFinsetSorted A` belongs to `A`. -/
 theorem circleFinsetSorted_mem (A : Finset UnitAddCircle) (i : Fin A.card) :
     circleFinsetSorted A i ∈ A := by
-  have hmem : ((A.image unitCircleRep).orderIsoOfFin
-      (Finset.card_image_of_injective A unitCircleRep_injective) i : ℝ) ∈ A.image unitCircleRep :=
-    Finset.orderEmbOfFin_mem (A.image unitCircleRep)
-      (Finset.card_image_of_injective A unitCircleRep_injective) i
+  have hmem : ((A.image UnitAddCircle.coord).orderIsoOfFin
+      (Finset.card_image_of_injective A UnitAddCircle.coord_injective) i : ℝ) ∈
+      A.image UnitAddCircle.coord :=
+    Finset.orderEmbOfFin_mem (A.image UnitAddCircle.coord)
+      (Finset.card_image_of_injective A UnitAddCircle.coord_injective) i
   obtain ⟨a, haA, ha⟩ := Finset.mem_image.mp hmem
-  rw [circleFinsetSorted_def, ← ha, coe_unitCircleRep]
+  rw [circleFinsetSorted_def, ← ha, UnitAddCircle.coe_coord]
   exact haA
 
 /-- `unitCircleRep ∘ circleFinsetSorted A` is strictly increasing on `Fin A.card`. -/
 theorem unitCircleRep_circleFinsetSorted_strictMono (A : Finset UnitAddCircle) :
     StrictMono (unitCircleRep ∘ circleFinsetSorted A) := fun i j hij ↦ by
-  simp only [Function.comp_apply, unitCircleRep_circleFinsetSorted_eq]
-  exact ((A.image unitCircleRep).orderEmbOfFin
-    (Finset.card_image_of_injective A unitCircleRep_injective)).strictMono hij
+  simp only [Function.comp_apply, unitCircleRep]
+  rw [coord_circleFinsetSorted_eq, coord_circleFinsetSorted_eq]
+  exact ((A.image UnitAddCircle.coord).orderEmbOfFin
+    (Finset.card_image_of_injective A UnitAddCircle.coord_injective)).strictMono hij
 
 /-- `circleFinsetSorted A` is strictly monotone with respect to `unitCircleLt`. -/
 theorem circleFinsetSorted_strictMono (A : Finset UnitAddCircle) {i j : Fin A.card}
@@ -207,16 +215,16 @@ theorem circleFinsetSorted_injective (A : Finset UnitAddCircle) :
 theorem mem_iff_exists_circleFinsetSorted (A : Finset UnitAddCircle) (x : UnitAddCircle) :
     x ∈ A ↔ ∃ i : Fin A.card, circleFinsetSorted A i = x := by
   refine ⟨fun hx ↦ ?_, fun ⟨i, hi⟩ ↦ hi ▸ circleFinsetSorted_mem A i⟩
-  have hmem : unitCircleRep x ∈ Set.range ((A.image unitCircleRep).orderEmbOfFin
-      (Finset.card_image_of_injective A unitCircleRep_injective)) := by
+  have hmem : UnitAddCircle.coord x ∈ Set.range ((A.image UnitAddCircle.coord).orderEmbOfFin
+      (Finset.card_image_of_injective A UnitAddCircle.coord_injective)) := by
     rw [Finset.range_orderEmbOfFin, Finset.mem_coe]
-    exact Finset.mem_image_of_mem unitCircleRep hx
+    exact Finset.mem_image_of_mem UnitAddCircle.coord hx
   obtain ⟨i, hi⟩ := hmem
   refine ⟨i, ?_⟩
   rw [circleFinsetSorted_def]
-  change (((A.image unitCircleRep).orderEmbOfFin
-    (Finset.card_image_of_injective A unitCircleRep_injective) i : ℝ) : UnitAddCircle) = x
-  rw [hi, coe_unitCircleRep]
+  change (((A.image UnitAddCircle.coord).orderEmbOfFin
+    (Finset.card_image_of_injective A UnitAddCircle.coord_injective) i : ℝ) : UnitAddCircle) = x
+  rw [hi, UnitAddCircle.coe_coord]
 
 /-- The set-theoretic range of `circleFinsetSorted A` equals `(A : Set UnitAddCircle)`. -/
 theorem range_circleFinsetSorted (A : Finset UnitAddCircle) :
@@ -244,21 +252,21 @@ theorem circleFinsetSorted_ext {A : Finset UnitAddCircle} {k : ℕ}
   have hk : k = A.card := by
     rw [← himg_eq, Finset.card_image_of_injective _ hfinj, Finset.card_univ, Fintype.card_fin]
   refine ⟨hk, fun i ↦ ?_⟩
-  let g : Fin A.card → ℝ := unitCircleRep ∘ f ∘ Fin.cast hk.symm
-  have hg_mem : ∀ j : Fin A.card, g j ∈ A.image unitCircleRep := fun j ↦ by
-    refine Finset.mem_image_of_mem unitCircleRep ?_
+  let g : Fin A.card → ℝ := UnitAddCircle.coord ∘ f ∘ Fin.cast hk.symm
+  have hg_mem : ∀ j : Fin A.card, g j ∈ A.image UnitAddCircle.coord := fun j ↦ by
+    refine Finset.mem_image_of_mem UnitAddCircle.coord ?_
     rw [← Finset.mem_coe, ← hf_range]
     exact Set.mem_range_self _
   have hg_mono : StrictMono g := hf_mono.comp (Fin.cast_strictMono hk.symm)
-  have hg_eq : g = (A.image unitCircleRep).orderEmbOfFin
-      (Finset.card_image_of_injective A unitCircleRep_injective) :=
-    Finset.orderEmbOfFin_unique (Finset.card_image_of_injective A unitCircleRep_injective)
+  have hg_eq : g = (A.image UnitAddCircle.coord).orderEmbOfFin
+      (Finset.card_image_of_injective A UnitAddCircle.coord_injective) :=
+    Finset.orderEmbOfFin_unique (Finset.card_image_of_injective A UnitAddCircle.coord_injective)
       hg_mem hg_mono
   have hval := congr_fun hg_eq ⟨i.val, hk ▸ i.isLt⟩
-  change unitCircleRep (f (Fin.cast hk.symm ⟨i.val, hk ▸ i.isLt⟩)) = _ at hval
+  change UnitAddCircle.coord (f (Fin.cast hk.symm ⟨i.val, hk ▸ i.isLt⟩)) = _ at hval
   rw [show Fin.cast hk.symm ⟨i.val, hk ▸ i.isLt⟩ = i from Fin.ext rfl] at hval
-  apply unitCircleRep_injective
-  rw [hval, unitCircleRep_circleFinsetSorted_eq]
+  apply UnitAddCircle.coord_injective
+  rw [hval, coord_circleFinsetSorted_eq]
   rfl
 
 /-- In `UnitAddCircle`, $1/3$ precedes $2/3$ under `unitCircleLt`. -/
@@ -788,46 +796,46 @@ $n = \lfloor (d^q - 1)\, \mathrm{unitCircleRep}(t) \rfloor$ yields $n < d^q - 1$
 omitting $(d - 1, \dots, d - 1)$, and `periodicTuple` evaluation equal to `t`. -/
 theorem periodicTuple_periodicTupleDigits_of_iterate_eq {d q : ℕ} (hd : 2 ≤ d) [NeZero q]
     (t : { t : UnitAddCircle // (circleMulMap d)^[q] t = t }) :
-    let n := Int.toNat ⌊((d : ℝ) ^ q - 1) * unitCircleRep t.1⌋
+    let n := Int.toNat ⌊((d : ℝ) ^ q - 1) * unitCircleRep t.val⌋
     n < d ^ q - 1 ∧
-      periodicTuple d q (periodicTupleDigits d q n (by omega)) = t.1 ∧
+      periodicTuple d q (periodicTupleDigits d q n (by omega)) = t.val ∧
       ∃ i : ZMod q, (periodicTupleDigits d q n (by omega) i : ℕ) < d - 1 := by
-  have ht_mul : circleMulMap (d ^ q) t.1 = t.1 := by
-    rw [← circleMulMap_iterate d q]; exact t.2
-  have hcoe_eq : (((d ^ q : ℕ) : ℝ) * unitCircleRep t.1 : UnitAddCircle) =
-      (unitCircleRep t.1 : UnitAddCircle) := by
-    rw [← circleMulMap_coe (d ^ q) (unitCircleRep t.1), coe_unitCircleRep, ht_mul]
+  have ht_mul : circleMulMap (d ^ q) t.val = t.val := by
+    rw [← circleMulMap_iterate d q]; exact t.property
+  have hcoe_eq : (((d ^ q : ℕ) : ℝ) * unitCircleRep t.val : UnitAddCircle) =
+      (unitCircleRep t.val : UnitAddCircle) := by
+    rw [← circleMulMap_coe (d ^ q) (unitCircleRep t.val), coe_unitCircleRep, ht_mul]
   obtain ⟨k, hk⟩ := (UnitAddCircle.coe_eq_coe_iff_exists_int_sub _ _).mp hcoe_eq
   have hden_pos : (0 : ℝ) < (d : ℝ) ^ q - 1 := pow_sub_one_pos_real hd
-  have hk_eq : ((d : ℝ) ^ q - 1) * unitCircleRep t.1 = (k : ℝ) := by
+  have hk_eq : ((d : ℝ) ^ q - 1) * unitCircleRep t.val = (k : ℝ) := by
     push_cast at hk; linarith
   have hk_lo : (0 : ℤ) ≤ k := by
-    exact_mod_cast (hk_eq ▸ mul_nonneg hden_pos.le (unitCircleRep_nonneg t.1) : (0 : ℝ) ≤ k)
+    exact_mod_cast (hk_eq ▸ mul_nonneg hden_pos.le (unitCircleRep_nonneg t.val) : (0 : ℝ) ≤ k)
   have hpow : 1 ≤ d ^ q := Nat.one_le_pow q d (by omega)
   have hk_hi : k < ((d ^ q - 1 : ℕ) : ℤ) := by
     have hlt : (k : ℝ) < ((d ^ q - 1 : ℕ) : ℝ) := by
       rw [Nat.cast_sub hpow, Nat.cast_pow, Nat.cast_one, ← hk_eq]
-      simpa only [mul_one] using mul_lt_mul_of_pos_left (unitCircleRep_lt_one t.1) hden_pos
+      simpa only [mul_one] using mul_lt_mul_of_pos_left (unitCircleRep_lt_one t.val) hden_pos
     exact_mod_cast hlt
-  have hn_eq : Int.toNat ⌊((d : ℝ) ^ q - 1) * unitCircleRep t.1⌋ = k.toNat := by
+  have hn_eq : Int.toNat ⌊((d : ℝ) ^ q - 1) * unitCircleRep t.val⌋ = k.toNat := by
     rw [hk_eq, Int.floor_intCast]
-  set n := Int.toNat ⌊((d : ℝ) ^ q - 1) * unitCircleRep t.1⌋
+  set n := Int.toNat ⌊((d : ℝ) ^ q - 1) * unitCircleRep t.val⌋
   have hn_lt : n < d ^ q - 1 := by
     rw [hn_eq]
     exact (Int.toNat_lt hk_lo).mpr hk_hi
-  have hn_real : (n : ℝ) = ((d : ℝ) ^ q - 1) * unitCircleRep t.1 := by
+  have hn_real : (n : ℝ) = ((d : ℝ) ^ q - 1) * unitCircleRep t.val := by
     rw [hn_eq, hk_eq]
     exact_mod_cast Int.toNat_of_nonneg hk_lo
   have hnat_eq : periodicTupleNat d q (periodicTupleDigits d q n (by omega)) = n :=
     periodicTupleNat_periodicTupleDigits d q n (by omega) (by omega)
   have hreal_eq : periodicTupleReal d q (periodicTupleDigits d q n (by omega)) =
-      unitCircleRep t.1 := by
+      unitCircleRep t.val := by
     rw [periodicTupleReal_def, hnat_eq, hn_real, mul_div_cancel_left₀ _ hden_pos.ne']
-  have hcirc_eq : periodicTuple d q (periodicTupleDigits d q n (by omega)) = t.1 := by
+  have hcirc_eq : periodicTuple d q (periodicTupleDigits d q n (by omega)) = t.val := by
     rw [periodicTuple_def, hreal_eq, coe_unitCircleRep]
   have hex_lt : ∃ i : ZMod q, (periodicTupleDigits d q n (by omega) i : ℕ) < d - 1 := by
     rw [← periodicTupleReal_lt_one_iff hd, hreal_eq]
-    exact unitCircleRep_lt_one t.1
+    exact unitCircleRep_lt_one t.val
   exact ⟨hn_lt, hcirc_eq, hex_lt⟩
 
 /-- Canonical bijection between $q$-periodic points of `circleMulMap d` ($d \ge 2$, $q \ne 0$) and
@@ -836,27 +844,27 @@ base-$d$ periodic $q$-tuples omitting the all-$(d - 1)$ tuple. -/
     { t : UnitAddCircle // (circleMulMap d)^[q] t = t } ≃
       { a : ZMod q → Fin d // ∃ i : ZMod q, (a i : ℕ) < d - 1 } where
   toFun t :=
-    ⟨periodicTupleDigits d q (Int.toNat ⌊((d : ℝ) ^ q - 1) * unitCircleRep t.1⌋) (by omega),
+    ⟨periodicTupleDigits d q (Int.toNat ⌊((d : ℝ) ^ q - 1) * unitCircleRep t.val⌋) (by omega),
       (periodicTuple_periodicTupleDigits_of_iterate_eq hd t).2.2⟩
-  invFun a := ⟨periodicTuple d q a.1, iterate_q_circleMulMap_periodicTuple hd a.1⟩
+  invFun a := ⟨periodicTuple d q a.val, iterate_q_circleMulMap_periodicTuple hd a.val⟩
   left_inv t := Subtype.ext (periodicTuple_periodicTupleDigits_of_iterate_eq hd t).2.1
   right_inv a := by
     apply Subtype.ext
     refine periodicTuple_injOn d q hd (periodicTuple_periodicTupleDigits_of_iterate_eq hd
-      ⟨periodicTuple d q a.1, iterate_q_circleMulMap_periodicTuple hd a.1⟩).2.2 a.2 ?_
+      ⟨periodicTuple d q a.val, iterate_q_circleMulMap_periodicTuple hd a.val⟩).2.2 a.property ?_
     exact (periodicTuple_periodicTupleDigits_of_iterate_eq hd
-      ⟨periodicTuple d q a.1, iterate_q_circleMulMap_periodicTuple hd a.1⟩).2.1
+      ⟨periodicTuple d q a.val, iterate_q_circleMulMap_periodicTuple hd a.val⟩).2.1
 
 /-- Evaluation of `(periodicPtsEquivPeriodicTuple d q hd).symm a` in `UnitAddCircle`. -/
 @[simp] theorem periodicPtsEquivPeriodicTuple_symm_coe (d q : ℕ) (hd : 2 ≤ d) [NeZero q]
     (a : { a : ZMod q → Fin d // ∃ i : ZMod q, (a i : ℕ) < d - 1 }) :
-    ((periodicPtsEquivPeriodicTuple d q hd).symm a : UnitAddCircle) = periodicTuple d q a.1 :=
+    ((periodicPtsEquivPeriodicTuple d q hd).symm a : UnitAddCircle) = periodicTuple d q a.val :=
   rfl
 
-/-- Applying `periodicTuple d q` to `periodicPtsEquivPeriodicTuple d q hd t` recovers `t.1`. -/
+/-- Applying `periodicTuple d q` to `periodicPtsEquivPeriodicTuple d q hd t` recovers `t.val`. -/
 @[simp] theorem periodicTuple_periodicPtsEquivPeriodicTuple (d q : ℕ) (hd : 2 ≤ d) [NeZero q]
     (t : { t : UnitAddCircle // (circleMulMap d)^[q] t = t }) :
-    periodicTuple d q (periodicPtsEquivPeriodicTuple d q hd t).1 = t.1 :=
+    periodicTuple d q (periodicPtsEquivPeriodicTuple d q hd t).val = t.val :=
   congrArg Subtype.val ((periodicPtsEquivPeriodicTuple d q hd).symm_apply_apply t)
 
 /-- Whenever `a` omits the all-$(d - 1)$ tuple, `periodicTupleReal d q a` lies in

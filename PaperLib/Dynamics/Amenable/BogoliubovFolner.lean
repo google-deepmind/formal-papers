@@ -46,6 +46,8 @@ consequently `(A - A) - (A - A)` is a Bohr neighborhood of `0`.
   `doi:10.1002/9781118165621`.
 * P. Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics **79**,
   Springer-Verlag, New York, 1982, `doi:10.1007/978-1-4612-5775-2`.
+* John T. Griesmer, *Bohr topology and difference sets for some abelian groups*,
+  arXiv:1608.01014 (2016) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -549,7 +551,7 @@ private lemma isBohrNbhdAt_zero_of_finset_pontryaginDual {G : Type*} [AddCommGro
     ((Additive.toMul (TopologicalAddGroup.unitAddCircleEquivAdditiveCircle
       (toAddChar χ (Bohr.ofBohr x))) : Circle) : ℂ)
   have hevalC_cont : ∀ χ, Continuous (evalC χ) := fun χ ↦
-    continuous_subtype_val.comp (continuous_toMul.comp
+    continuous_subtypeVal.comp (continuous_toMul.comp
       (TopologicalAddGroup.unitAddCircleEquivAdditiveCircle.continuous.comp
         (Bohr.continuous_character (toAddChar χ))))
   have hevalC_toBohr : ∀ χ (g : G), evalC χ (Bohr.toBohr g) = (χ (Multiplicative.ofAdd g) : ℂ) :=
@@ -887,9 +889,9 @@ theorem bogoliubov_folner_part1 {G : Type*} [AddCommGroup G] [Countable G] {A : 
       (by exact_mod_cast Finset.card_le_card ((Finset.filter_subset _ _).trans (hAn_sub n)))⟩
   obtain ⟨ψ, -, r, hr_mono, hr_lim⟩ := isCompact_univ.isSeqCompact
     (fun n ↦ Set.mem_univ (fun g ↦ ⟨φn n g, hφn_01 n g⟩ : G → Set.Icc (0 : ℝ) 1))
-  let φ : G → ℝ := fun g ↦ (ψ g).1
+  let φ : G → ℝ := fun g ↦ (ψ g).val
   have hφ_lim : ∀ g : G, Tendsto (fun k ↦ φn (r k) g) atTop (𝓝 (φ g)) := fun g ↦
-    continuous_subtype_val.continuousAt.tendsto.comp ((tendsto_pi_nhds.1 hr_lim) g)
+    continuous_subtypeVal.continuousAt.tendsto.comp ((tendsto_pi_nhds.1 hr_lim) g)
   have hφ_pos_mem : ∀ g : G, 0 < φ g → g ∈ A - A := fun g hg ↦ by
     obtain ⟨k, hk⟩ := ((hφ_lim g).eventually (lt_mem_nhds hg)).exists
     have hnum_pos : 0 < ((An (r k)).filter (fun x ↦ x - g ∈ An (r k))).card := by

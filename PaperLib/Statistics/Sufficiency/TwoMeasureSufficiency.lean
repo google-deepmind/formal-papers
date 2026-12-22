@@ -2,12 +2,15 @@ module
 
 public import PaperLib.Probability.Decision.NeymanPearson
 public import PaperLib.Statistics.Clustering.Standardization
+public import PaperLib.Statistics.Sufficiency.Basu
 public import PaperLib.Statistics.Sufficiency.GaussianCompleteness
+public import PaperLib.Statistics.Sufficiency.HalmosSavage
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Independence.Basic
 
 import PaperLib.Statistics.Sufficiency.CochranSampleMean
+import Mathlib.MeasureTheory.Function.FactorsThrough
 import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.MeasureTheory.Measure.Prod
@@ -23,19 +26,23 @@ sense of Halmos–Savage and Bahadur, Basu's independence theorems (both in two-
 factorization form and in parametric complete-sufficient family form, together with the Gaussian
 location-family residual specialization), and general-density Neyman–Pearson threshold optimality
 on top of `PaperLib.Probability.Decision.NeymanPearson`,
-`PaperLib.Statistics.Clustering.Standardization`, and
-`PaperLib.Statistics.Sufficiency.GaussianCompleteness`. All results are proved under standard
-Lean axioms.
+`PaperLib.Statistics.Clustering.Standardization`,
+`PaperLib.Statistics.Sufficiency.GaussianCompleteness`, and
+`PaperLib.Statistics.Sufficiency.HalmosSavage`. Includes canonical bridges to
+`ProbabilityTheory.IsAncillaryFamily`, `ProbabilityTheory.IsAncillarySigma`, and
+`ProbabilityTheory.IsCondExpSufficient`. All results are proved under standard Lean axioms.
 
 ## Main declarations
 
 - Ancillarity and two-measure sufficiency: `ProbabilityTheory.IsAncillaryStat` (with
-  `isAncillaryStat_def`, `isAncillaryStat_iff`, `IsAncillaryStat.refl`,
-  `IsAncillaryStat.symm`, `IsAncillaryStat.trans`, `IsAncillaryStat.comp`,
-  `isAncillaryStat_of_hasLaw`, `IsAncillaryStat.hasLaw_iff`, `IsAncillaryStat.indepFun_iff`),
+  `isAncillaryStat_def`, `isAncillaryStat_iff`, `isAncillaryStat_iff_isAncillaryFamily`,
+  `isAncillaryStat_iff_isAncillarySigma`, `IsAncillaryStat.refl`, `IsAncillaryStat.symm`,
+  `IsAncillaryStat.trans`, `IsAncillaryStat.comp`, `isAncillaryStat_of_hasLaw`,
+  `IsAncillaryStat.hasLaw_iff`, `IsAncillaryStat.indepFun_iff`),
   `ProbabilityTheory.IsTwoMeasureSufficient` (with `isTwoMeasureSufficient_def`,
   `isTwoMeasureSufficient_iff`, `IsTwoMeasureSufficient.map_absolutelyContinuous`,
-  `IsTwoMeasureSufficient.absolutelyContinuous`, `isTwoMeasureSufficient_of_withDensity_comp`,
+  `IsTwoMeasureSufficient.absolutelyContinuous`, `IsTwoMeasureSufficient.isCondExpSufficient`,
+  `isTwoMeasureSufficient_of_withDensity_comp`,
   `exists_withDensity_comp_of_isTwoMeasureSufficient`, `IsTwoMeasureSufficient.of_comp`).
 - Basu's independence theorems:
   `ProbabilityTheory.map_prod_eq_prod_of_withDensity_comp_of_indepFun`,
@@ -62,6 +69,11 @@ Lean axioms.
   `ProbabilityTheory.exists_isTwoMeasureSufficient_not_ancillary_bool`,
   `ProbabilityTheory.exists_not_isTwoMeasureSufficient_prod_bool`,
   `ProbabilityTheory.exists_isTwoMeasureSufficient_not_ancillary_gaussian`.
+
+## References
+
+* Albert Vexler, Alan D. Hutson, *A Characterization of Most(More) Powerful Test Statistics with
+  Simple Nonparametric Applications*, arXiv:2303.07986 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,7 +146,8 @@ lemma IsAncillaryStat.hasLaw_iff {Ω E : Type*} [MeasurableSpace Ω] [Measurable
 
 /-- Joint ancillarity of a measurable pair $(A, B)$ preserves independence between $A$ and $B$. -/
 lemma IsAncillaryStat.indepFun_iff {Ω E F : Type*} [MeasurableSpace Ω] [MeasurableSpace E]
-    [MeasurableSpace F] {P₀ P₁ : Measure Ω} [IsProbabilityMeasure P₀] [IsProbabilityMeasure P₁]
+    [MeasurableSpace F] {P₀ P₁ : Measure Ω}
+    [IsProbabilityMeasure P₀] [IsProbabilityMeasure P₁]
     {A : Ω → E} {B : Ω → F} (h : IsAncillaryStat P₀ P₁ (fun ω ↦ (A ω, B ω)))
     (hA : Measurable A) (hB : Measurable B) :
     IndepFun A B P₁ ↔ IndepFun A B P₀ := by
@@ -145,6 +158,27 @@ lemma IsAncillaryStat.indepFun_iff {Ω E F : Type*} [MeasurableSpace Ω] [Measur
     simpa [Function.comp_def] using h.comp measurable_snd hAB
   rw [indepFun_iff_map_prod_eq_prod_map_map hA.aemeasurable hB.aemeasurable,
     indepFun_iff_map_prod_eq_prod_map_map hA.aemeasurable hB.aemeasurable, h, hA_anc, hB_anc]
+
+/-- `IsAncillaryStat P₀ P₁ A` is equivalent to `ProbabilityTheory.IsAncillaryFamily` for the
+Boolean-indexed pair `fun b : Bool ↦ if b then P₁ else P₀`. -/
+lemma isAncillaryStat_iff_isAncillaryFamily {Ω E : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace E] {P₀ P₁ : Measure Ω} {A : Ω → E} :
+    IsAncillaryStat P₀ P₁ A ↔
+      IsAncillaryFamily (fun b : Bool ↦ if b then P₁ else P₀) A := by
+  constructor
+  · intro h b₁ b₂
+    cases b₁ <;> cases b₂ <;> simp [isAncillaryStat_iff.mp h]
+  · intro h
+    simpa [isAncillaryStat_iff] using h true false
+
+/-- For measurable `A : Ω → E`, `IsAncillaryStat P₀ P₁ A` is equivalent to
+`ProbabilityTheory.IsAncillarySigma` for `MeasurableSpace.comap A inferInstance`. -/
+lemma isAncillaryStat_iff_isAncillarySigma {Ω E : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace E] {P₀ P₁ : Measure Ω} {A : Ω → E} (hA : Measurable A) :
+    IsAncillaryStat P₀ P₁ A ↔
+      IsAncillarySigma (fun b : Bool ↦ if b then P₁ else P₀)
+        (MeasurableSpace.comap A inferInstance) :=
+  isAncillaryStat_iff_isAncillaryFamily.trans (isAncillaryFamily_iff_isAncillarySigma hA)
 
 /-- A statistic $T : \Omega \to S$ is two-measure sufficient for $(P_0, P_1)$ if
 $T_\ast P_1 \ll T_\ast P_0$ and
@@ -186,10 +220,12 @@ $\sigma$-finite. -/
 theorem isTwoMeasureSufficient_of_withDensity_comp {Ω S : Type*} [MeasurableSpace Ω]
     [MeasurableSpace S] {P₀ P₁ : Measure Ω} {T : Ω → S} {g : S → ℝ≥0∞}
     [SigmaFinite (P₀.map T)] (hT : Measurable T) (hg : Measurable g)
-    (hP₁ : P₁ = P₀.withDensity (fun ω ↦ g (T ω))) : IsTwoMeasureSufficient P₀ P₁ T := by
+    (hP₁ : P₁ = P₀.withDensity (fun ω ↦ g (T ω))) :
+    IsTwoMeasureSufficient P₀ P₁ T := by
   have hac : P₁ ≪ P₀ := hP₁ ▸ withDensity_absolutelyContinuous _ _
   refine ⟨hac.map hT, ?_⟩
-  have hmap : P₁.map T = (P₀.map T).withDensity g := hP₁ ▸ Measure.map_withDensity_comp hT hg
+  have hmap : P₁.map T = (P₀.map T).withDensity g :=
+    hP₁ ▸ Measure.map_withDensity_comp hT.aemeasurable hg.aemeasurable
   have hrn : (P₁.map T).rnDeriv (P₀.map T) =ᵐ[P₀.map T] g :=
     hmap ▸ Measure.rnDeriv_withDensity (P₀.map T) hg
   have heq_set : MeasurableSet {s : S | (P₁.map T).rnDeriv (P₀.map T) s = g s} :=
@@ -208,11 +244,53 @@ theorem exists_withDensity_comp_of_isTwoMeasureSufficient {Ω S : Type*} [Measur
 /-- Any measurable statistic $U$ finer than a two-measure sufficient statistic $f \circ U$ is
 itself two-measure sufficient whenever $U_\ast P_0$ is $\sigma$-finite. -/
 theorem IsTwoMeasureSufficient.of_comp {Ω S₁ S₂ : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace S₁] [MeasurableSpace S₂] {P₀ P₁ : Measure Ω} {U : Ω → S₁} {f : S₁ → S₂}
-    [SigmaFinite (P₀.map U)] (h : IsTwoMeasureSufficient P₀ P₁ (f ∘ U))
+    [MeasurableSpace S₁] [MeasurableSpace S₂] {P₀ P₁ : Measure Ω}
+    {U : Ω → S₁} {f : S₁ → S₂} [SigmaFinite (P₀.map U)]
+    (h : IsTwoMeasureSufficient P₀ P₁ (f ∘ U))
     (hf : Measurable f) (hU : Measurable U) : IsTwoMeasureSufficient P₀ P₁ U := by
   obtain ⟨g, hg, hP₁⟩ := exists_withDensity_comp_of_isTwoMeasureSufficient h
   exact isTwoMeasureSufficient_of_withDensity_comp hU (hg.comp hf) hP₁
+
+/-- Under finite measures `(P₀, P₁)`, two-measure sufficiency of a measurable statistic `T`
+implies canonical conditional-expectation sufficiency
+`ProbabilityTheory.IsCondExpSufficient (fun b : Bool ↦ if b then P₁ else P₀) T`. -/
+theorem IsTwoMeasureSufficient.isCondExpSufficient {Ω S : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace S] {P₀ P₁ : Measure Ω} [IsFiniteMeasure P₀] [IsFiniteMeasure P₁]
+    {T : Ω → S} (hT : Measurable T) (h : IsTwoMeasureSufficient P₀ P₁ T) :
+    IsCondExpSufficient (fun b : Bool ↦ if b then P₁ else P₀) T := by
+  refine ⟨hT, hT.comap_le, fun A hA ↦ ?_⟩
+  obtain ⟨r, hr, hP₁⟩ := exists_withDensity_comp_of_isTwoMeasureSufficient h
+  let L : S → ℝ := fun s ↦ (r s).toReal
+  have hL : Measurable L := hr.ennreal_toReal
+  have hL_nn : ∀ s, 0 ≤ L s := fun _ ↦ ENNReal.toReal_nonneg
+  have hmass : ∫⁻ ω, r (T ω) ∂P₀ ≠ ⊤ := by
+    have huniv : P₁ Set.univ < ⊤ := measure_lt_top P₁ Set.univ
+    rw [hP₁, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ] at huniv
+    exact huniv.ne
+  have hae_lt : ∀ᵐ ω ∂P₀, r (T ω) < ⊤ := ae_lt_top (hr.comp hT) hmass
+  have hP₁_real : P₁ = P₀.withDensity (fun ω ↦ ENNReal.ofReal (L (T ω))) := by
+    rw [hP₁]
+    refine withDensity_congr_ae ?_
+    filter_upwards [hae_lt] with ω hω
+    exact (ENNReal.ofReal_toReal hω.ne).symm
+  have hfin_real : IsFiniteMeasure (P₀.withDensity (fun ω ↦ ENNReal.ofReal (L (T ω)))) := by
+    rw [← hP₁_real]
+    infer_instance
+  have hsm_ce : StronglyMeasurable[MeasurableSpace.comap T inferInstance]
+      (P₀[A.indicator (1 : Ω → ℝ) | MeasurableSpace.comap T inferInstance]) :=
+    stronglyMeasurable_condExp
+  obtain ⟨g, hg_sm, hg_eq⟩ := hsm_ce.exists_eq_measurable_comp
+  refine ⟨g ∘ T, (hg_sm.measurable.comp (comap_measurable T)).stronglyMeasurable,
+    fun b ↦ ?_⟩
+  cases b
+  · exact EventuallyEq.of_eq hg_eq
+  · have hP₀_ae :
+        P₀[(id ⁻¹' A).indicator (1 : Ω → ℝ) |
+          MeasurableSpace.comap T inferInstance] =ᵐ[P₀] g ∘ T :=
+      EventuallyEq.of_eq hg_eq
+    have hP₁_ae := condExp_indicator_withDensity_comp_ae_eq (mS := inferInstance)
+      hT measurable_id hL hL_nn hA hg_sm.measurable hP₀_ae
+    simpa [← hP₁_real] using hP₁_ae
 
 end SufficiencyDefinitions
 
@@ -236,15 +314,16 @@ theorem map_prod_eq_prod_of_withDensity_comp_of_indepFun {Ω S E : Type*} [Measu
   have hP₁T : IsProbabilityMeasure (P₁.map T) :=
     (Measure.isProbabilityMeasure_map_iff hT.aemeasurable).mpr inferInstance
   have hmap_T : P₁.map T = (P₀.map T).withDensity g :=
-    hP₁ ▸ Measure.map_withDensity_comp hT hg
+    hP₁ ▸ Measure.map_withDensity_comp hT.aemeasurable hg.aemeasurable
   have hg_fst : Measurable fun p : S × E ↦ g p.1 := hg.comp measurable_fst
   have hmap_pair : P₁.map (fun ω ↦ (T ω, A ω)) =
       ((P₀.map T).prod (P₀.map A)).withDensity (fun p : S × E ↦ g p.1) := by
     have h1 : P₁.map (fun ω ↦ (T ω, A ω)) =
         (P₀.map (fun ω ↦ (T ω, A ω))).withDensity (fun p : S × E ↦ g p.1) := by
-      have hcomp : (fun ω ↦ g (T ω)) = (fun p : S × E ↦ g p.1) ∘ fun ω ↦ (T ω, A ω) := rfl
+      have hcomp :
+          (fun ω ↦ g (T ω)) = (fun p : S × E ↦ g p.1) ∘ fun ω ↦ (T ω, A ω) := rfl
       rw [hP₁, hcomp]
-      exact Measure.map_withDensity_comp (hT.prodMk hA) hg_fst
+      exact Measure.map_withDensity_comp (hT.prodMk hA).aemeasurable hg_fst.aemeasurable
     rwa [hindep.map_prod_eq_prod_map_map hT.aemeasurable hA.aemeasurable] at h1
   rw [hmap_pair]
   symm
@@ -320,65 +399,18 @@ theorem basu_indepFun {Θ Ω S E : Type*} [mΩ : MeasurableSpace Ω] [mS : Measu
     (hanc : ∀ θ₁ θ₂, (P θ₁).map A = (P θ₂).map A)
     (hsuff : ∀ V : Set E, MeasurableSet V →
       ∃ h : S → ℝ, Measurable h ∧
-        ∀ θ, (P θ)[V.indicator (1 : E → ℝ) ∘ A | MeasurableSpace.comap T mS] =ᵐ[P θ] h ∘ T)
+        ∀ θ, (P θ)[V.indicator (1 : E → ℝ) ∘ A |
+          MeasurableSpace.comap T mS] =ᵐ[P θ] h ∘ T)
     (θ₀ : Θ) :
     IndepFun T A (P θ₀) := by
-  have hm : MeasurableSpace.comap T mS ≤ mΩ := hT.comap_le
-  rw [indepFun_iff_measure_inter_preimage_eq_mul]
-  intro U V hU hV
+  refine basu_indepFun_of_invariantCondExp hT hA hcomp hanc (fun V hV ↦ ?_) θ₀
   obtain ⟨h, hh, hcond⟩ := hsuff V hV
-  let pV : ℝ := (P θ₀).real (A ⁻¹' V)
-  have hpV_eq : ∀ θ : Θ, (P θ).real (A ⁻¹' V) = pV := fun θ ↦ by
-    dsimp only [pV]
-    rw [← map_measureReal_apply hA hV, ← map_measureReal_apply hA hV, hanc θ θ₀]
-  have hind_eq : V.indicator (1 : E → ℝ) ∘ A = (A ⁻¹' V).indicator (1 : Ω → ℝ) := by
+  have hind_eq : (A ⁻¹' V).indicator (1 : Ω → ℝ) = V.indicator (1 : E → ℝ) ∘ A := by
     ext ω
     by_cases hω : A ω ∈ V <;> simp [Function.comp_apply, Set.mem_preimage, hω]
-  let g : S → ℝ := fun s ↦ h s - pV
-  have hg : Measurable g := hh.sub measurable_const
-  have hh_int : ∀ θ : Θ, Integrable (fun ω ↦ h (T ω)) (P θ) := fun θ ↦
-    integrable_condExp.congr (hcond θ)
-  have hg_int : ∀ θ : Θ, Integrable g ((P θ).map T) := fun θ ↦
-    (integrable_map_measure hg.aestronglyMeasurable hT.aemeasurable).mpr
-      ((hh_int θ).sub (integrable_const pV))
-  have hg_zero : ∀ θ : Θ, ∫ s, g s ∂((P θ).map T) = 0 := fun θ ↦ by
-    rw [integral_map hT.aemeasurable hg.aestronglyMeasurable]
-    change ∫ ω, (h (T ω) - pV) ∂(P θ) = 0
-    rw [integral_sub (hh_int θ) (integrable_const pV), integral_const, smul_eq_mul,
-      probReal_univ, one_mul]
-    have hce : ∫ ω, h (T ω) ∂(P θ) = (P θ).real (A ⁻¹' V) := by
-      calc ∫ ω, h (T ω) ∂(P θ)
-          = ∫ ω, (P θ)[V.indicator (1 : E → ℝ) ∘ A | MeasurableSpace.comap T mS] ω ∂(P θ) :=
-              integral_congr_ae (hcond θ).symm
-        _ = ∫ ω, (V.indicator (1 : E → ℝ) ∘ A) ω ∂(P θ) := integral_condExp hm
-        _ = (P θ).real (A ⁻¹' V) := by rw [hind_eq, integral_indicator_one (hA hV)]
-    rw [hce, hpV_eq θ, sub_self]
-  have hae_g : g =ᵐ[(P θ₀).map T] 0 := hcomp g hg_int hg_zero θ₀
-  have hae_h : h ∘ T =ᵐ[P θ₀] fun _ ↦ pV := by
-    filter_upwards [ae_of_ae_map hT.aemeasurable hae_g] with ω hω
-    exact sub_eq_zero.mp hω
-  have hae_cond : (P θ₀)[(A ⁻¹' V).indicator (1 : Ω → ℝ) | MeasurableSpace.comap T mS] =ᵐ[P θ₀]
-      fun _ ↦ pV := by
-    rw [← hind_eq]
-    exact (hcond θ₀).trans hae_h
-  have hU_comap : MeasurableSet[MeasurableSpace.comap T mS] (T ⁻¹' U) := ⟨U, hU, rfl⟩
-  have hinter_real : (P θ₀).real (T ⁻¹' U ∩ A ⁻¹' V) =
-      (P θ₀).real (T ⁻¹' U) * (P θ₀).real (A ⁻¹' V) := by
-    have h1 := setIntegral_condExp hm
-      ((isRandomizedTest_indicator_one (hA hV)).integrable (P θ₀)) hU_comap
-    rw [setIntegral_indicator (hA hV)] at h1
-    simp_rw [Pi.one_apply] at h1
-    rw [setIntegral_const, smul_eq_mul, mul_one,
-      setIntegral_congr_ae (hU.preimage hT) (hae_cond.mono fun ω hω _ ↦ hω),
-      setIntegral_const, smul_eq_mul] at h1
-    exact h1.symm
-  have hfin_lhs : (P θ₀) (T ⁻¹' U ∩ A ⁻¹' V) ≠ ∞ := measure_ne_top (P θ₀) _
-  have hfin_rhs : (P θ₀) (T ⁻¹' U) * (P θ₀) (A ⁻¹' V) ≠ ∞ :=
-    ENNReal.mul_ne_top (measure_ne_top (P θ₀) _) (measure_ne_top (P θ₀) _)
-  rw [← ENNReal.ofReal_toReal hfin_lhs, ← ENNReal.ofReal_toReal hfin_rhs]
-  congr 1
-  rw [ENNReal.toReal_mul]
-  exact hinter_real
+  refine ⟨h, hh, fun θ ↦ ?_⟩
+  rw [hind_eq]
+  exact hcond θ
 
 /-- **Basu's Theorem (Bounded-Observable Conditional-Expectation Form)**: variant of
 `ProbabilityTheory.basu_indepFun` assuming conditional-expectation sufficiency for every bounded
@@ -406,7 +438,8 @@ section GaussianResidualBasu
 
 private lemma indepFun_sub_sampleMean_sampleMean_pi_stdGaussianReal
     {ι : Type*} [Fintype ι] [Nonempty ι] :
-    IndepFun (fun y : ι → ℝ ↦ fun i ↦ y i - sampleMean y) (sampleMean : (ι → ℝ) → ℝ)
+    IndepFun (fun y : ι → ℝ ↦ fun i ↦ y i - sampleMean y)
+      (sampleMean : (ι → ℝ) → ℝ)
       (Measure.pi fun _ : ι ↦ gaussianReal (0 : ℝ) 1) := by
   have hi₀ : ι := Classical.arbitrary ι
   have : IsProbabilityMeasure (gaussianReal (0 : ℝ) 1) :=
@@ -447,23 +480,24 @@ private lemma indepFun_sub_sampleMean_sampleMean_pi_stdGaussianReal
     (by decide : (1 : Fin 2) ≠ 0)
   have hm1 : Measurable (fun v : fam 1 ↦ (v : EuclideanSpace ℝ ι).ofLp) :=
     measurable_pi_iff.mpr fun i ↦
-      (EuclideanSpace.proj i).continuous.measurable.comp continuous_subtype_val.measurable
+      (EuclideanSpace.proj i).continuous.measurable.comp continuous_subtypeVal.measurable
   have hm0 : Measurable (fun v : fam 0 ↦ (v : EuclideanSpace ℝ ι) hi₀) :=
-    (EuclideanSpace.proj hi₀).continuous.measurable.comp continuous_subtype_val.measurable
+    (EuclideanSpace.proj hi₀).continuous.measurable.comp continuous_subtypeVal.measurable
   have hind_std := hind.comp hm1 hm0
   change IndepFun
-    (fun x : EuclideanSpace ℝ ι ↦ (Kᗮ.orthogonalProjectionOnto x : EuclideanSpace ℝ ι).ofLp)
+    (fun x : EuclideanSpace ℝ ι ↦
+      (Kᗮ.orthogonalProjectionOnto x : EuclideanSpace ℝ ι).ofLp)
     (fun x : EuclideanSpace ℝ ι ↦ (K.orthogonalProjectionOnto x : EuclideanSpace ℝ ι) hi₀)
     (stdGaussian (EuclideanSpace ℝ ι)) at hind_std
   have hto : Measurable (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι) := by fun_prop
   have hm_res : Measurable (fun x : EuclideanSpace ℝ ι ↦
       (Kᗮ.orthogonalProjectionOnto x : EuclideanSpace ℝ ι).ofLp) :=
     (measurable_pi_iff.mpr fun i ↦
-      (EuclideanSpace.proj i).continuous.measurable.comp continuous_subtype_val.measurable).comp
+      (EuclideanSpace.proj i).continuous.measurable.comp continuous_subtypeVal.measurable).comp
         Kᗮ.orthogonalProjectionOnto.continuous.measurable
   have hm_mean : Measurable (fun x : EuclideanSpace ℝ ι ↦
       (K.orthogonalProjectionOnto x : EuclideanSpace ℝ ι) hi₀) :=
-    ((EuclideanSpace.proj hi₀).continuous.measurable.comp continuous_subtype_val.measurable).comp
+    ((EuclideanSpace.proj hi₀).continuous.measurable.comp continuous_subtypeVal.measurable).comp
       K.orthogonalProjectionOnto.continuous.measurable
   rw [indepFun_iff_map_prod_eq_prod_map_map hm_res.aemeasurable hm_mean.aemeasurable] at hind_std
   have hres_comp : (fun x : EuclideanSpace ℝ ι ↦
@@ -472,7 +506,8 @@ private lemma indepFun_sub_sampleMean_sampleMean_pi_stdGaussianReal
     funext y
     exact hK_orth (WithLp.toLp 2 y)
   have hmean_comp : (fun x : EuclideanSpace ℝ ι ↦
-      (K.orthogonalProjectionOnto x : EuclideanSpace ℝ ι) hi₀) ∘ WithLp.toLp 2 = sampleMean := by
+      (K.orthogonalProjectionOnto x : EuclideanSpace ℝ ι) hi₀) ∘ WithLp.toLp 2 =
+      sampleMean := by
     funext y
     exact hK_eval (WithLp.toLp 2 y)
   have hpair_comp : (fun x : EuclideanSpace ℝ ι ↦
@@ -514,7 +549,8 @@ nonempty), the residual vector $x \mapsto (x_i - \bar{x})_{i \in \iota}$ and the
 $\bar{x}$ are independent. -/
 theorem indepFun_sub_sampleMean_sampleMean_pi_gaussianReal
     {ι : Type*} [Fintype ι] [Nonempty ι] (μ σ : ℝ) :
-    IndepFun (fun x : ι → ℝ ↦ fun i ↦ x i - sampleMean x) (sampleMean : (ι → ℝ) → ℝ)
+    IndepFun (fun x : ι → ℝ ↦ fun i ↦ x i - sampleMean x)
+      (sampleMean : (ι → ℝ) → ℝ)
       (Measure.pi fun _ : ι ↦ gaussianReal μ ⟨σ ^ 2, sq_nonneg σ⟩) := by
   have : IsProbabilityMeasure (gaussianReal (0 : ℝ) 1) :=
     instIsProbabilityMeasureGaussianReal _ _
@@ -528,13 +564,15 @@ theorem indepFun_sub_sampleMean_sampleMean_pi_gaussianReal
     rw [measurable_pi_iff]; intro i; fun_prop
   have hcomp_res : (fun x : ι → ℝ ↦ fun i ↦ x i - sampleMean x) ∘
       (fun (z : ι → ℝ) i ↦ μ + σ * z i) =
-      (fun r : ι → ℝ ↦ fun i ↦ σ * r i) ∘ (fun z : ι → ℝ ↦ fun i ↦ z i - sampleMean z) := by
+      (fun r : ι → ℝ ↦ fun i ↦ σ * r i) ∘
+        (fun z : ι → ℝ ↦ fun i ↦ z i - sampleMean z) := by
     funext z i
     simp only [Function.comp_apply]
     have hadd : (fun j ↦ μ + σ * z j) = fun j ↦ σ * z j + μ := funext fun _ ↦ add_comm _ _
     rw [hadd, sampleMean_add_const, sampleMean_const_mul]
     ring
-  have hcomp_mean : (sampleMean : (ι → ℝ) → ℝ) ∘ (fun (z : ι → ℝ) i ↦ μ + σ * z i) =
+  have hcomp_mean :
+      (sampleMean : (ι → ℝ) → ℝ) ∘ (fun (z : ι → ℝ) i ↦ μ + σ * z i) =
       (fun u : ℝ ↦ μ + σ * u) ∘ sampleMean := by
     funext z
     simp only [Function.comp_apply]
@@ -578,7 +616,8 @@ theorem hasLaw_sub_sampleMean_eq_zero_mean_pi_gaussianReal
     rw [measurable_pi_iff]; intro i; fun_prop
   have hcomp_res : ∀ a : ℝ, (fun x : ι → ℝ ↦ fun i ↦ x i - sampleMean x) ∘
       (fun (z : ι → ℝ) i ↦ a + σ * z i) =
-      (fun r : ι → ℝ ↦ fun i ↦ σ * r i) ∘ (fun z : ι → ℝ ↦ fun i ↦ z i - sampleMean z) := by
+      (fun r : ι → ℝ ↦ fun i ↦ σ * r i) ∘
+        (fun z : ι → ℝ ↦ fun i ↦ z i - sampleMean z) := by
     intro a
     funext z i
     simp only [Function.comp_apply]
@@ -631,12 +670,14 @@ theorem indepFun_sub_sampleMean_sampleMean_of_iIndepFun
     (hm_resid.comp_aemeasurable hpi.aemeasurable)
     (hm_sampleMean.comp_aemeasurable hpi.aemeasurable)]
   have hpair : P.map ((hm_resid.prodMk hm_sampleMean |> fun _ ↦
-      fun x : ι → ℝ ↦ ((fun i ↦ x i - sampleMean x), sampleMean x)) ∘ fun ω i ↦ X i ω) =
+      fun x : ι → ℝ ↦
+        ((fun i ↦ x i - sampleMean x), sampleMean x)) ∘ fun ω i ↦ X i ω) =
       (Measure.pi fun _ : ι ↦ gaussianReal μ ⟨σ ^ 2, sq_nonneg σ⟩).map
         (fun x : ι → ℝ ↦ ((fun i ↦ x i - sampleMean x), sampleMean x)) := by
     rw [← AEMeasurable.map_map_of_aemeasurable (hm_resid.prodMk hm_sampleMean).aemeasurable
       hpi.aemeasurable, hpi.map_eq]
-  have hres : P.map ((fun x : ι → ℝ ↦ fun i ↦ x i - sampleMean x) ∘ fun ω i ↦ X i ω) =
+  have hres :
+      P.map ((fun x : ι → ℝ ↦ fun i ↦ x i - sampleMean x) ∘ fun ω i ↦ X i ω) =
       (Measure.pi fun _ : ι ↦ gaussianReal μ ⟨σ ^ 2, sq_nonneg σ⟩).map
         (fun x : ι → ℝ ↦ fun i ↦ x i - sampleMean x) := by
     rw [← AEMeasurable.map_map_of_aemeasurable hm_resid.aemeasurable hpi.aemeasurable, hpi.map_eq]
@@ -710,8 +751,8 @@ private lemma integrable_of_withDensity_ofReal {α : Type*} [MeasurableSpace α]
   have h_enorm : (fun x ↦ ‖f x‖ₑ) =ᵐ[μ₀] fun x ↦ ENNReal.ofReal (f x) :=
     hf_nonneg.mono fun _ hx ↦ Real.eNorm_of_nonneg hx
   have h_lint : ∫⁻ x, ‖f x‖ₑ ∂μ₀ = μ₁ univ := by
-    rw [lintegral_congr_ae h_enorm, ← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ,
-      ← hμ₁]
+    rw [lintegral_congr_ae h_enorm, ← setLIntegral_univ,
+      ← withDensity_apply _ MeasurableSet.univ, ← hμ₁]
   rw [HasFiniteIntegral, h_lint]
   exact measure_lt_top μ₁ univ
 
@@ -725,7 +766,8 @@ private lemma integral_eq_integral_mul_of_withDensity_ofReal {α : Type*} [Measu
       change 0 ≤ f x at hx
       dsimp only
       rw [ENNReal.toReal_ofReal hx, smul_eq_mul, mul_comm]
-  calc ∫ x, g x ∂μ₁ = ∫ x, g x ∂(μ₀.withDensity fun x ↦ ENNReal.ofReal (f x)) := by rw [hμ₁]
+  calc ∫ x, g x ∂μ₁
+      = ∫ x, g x ∂(μ₀.withDensity fun x ↦ ENNReal.ofReal (f x)) := by rw [hμ₁]
     _ = ∫ x, (ENNReal.ofReal (f x)).toReal • g x ∂μ₀ :=
         integral_withDensity_eq_integral_toReal_smul hf_meas.ennreal_ofReal
           (ae_of_all μ₀ fun _ ↦ ENNReal.ofReal_lt_top) g
@@ -738,21 +780,26 @@ private lemma integrable_mul_of_isRandomizedTest {Ω : Type*} [MeasurableSpace �
     (ae_of_all P fun ω ↦ by rw [Real.norm_of_nonneg (hg.nonneg ω)]; exact hg.le_one ω)
 
 private lemma integral_sub_mul_sub_eq {Ω : Type*} [MeasurableSpace Ω]
-    {P₀ P₁ : Measure Ω} [IsFiniteMeasure P₀] {f φ₁ φ₂ : Ω → ℝ} (hf_int : Integrable f P₀)
+    {P₀ P₁ : Measure Ω} [IsFiniteMeasure P₀] {f φ₁ φ₂ : Ω → ℝ}
+    (hf_int : Integrable f P₀)
     (hφ₁ : IsRandomizedTest φ₁) (hφ₂ : IsRandomizedTest φ₂)
     (hrep₁ : ∫ ω, φ₁ ω ∂P₁ = ∫ ω, φ₁ ω * f ω ∂P₀)
     (hrep₂ : ∫ ω, φ₂ ω ∂P₁ = ∫ ω, φ₂ ω * f ω ∂P₀) (c : ℝ) :
     ∫ ω, (f ω - c) * (φ₁ ω - φ₂ ω) ∂P₀ =
-      (∫ ω, φ₁ ω ∂P₁ - ∫ ω, φ₂ ω ∂P₁) - c * (∫ ω, φ₁ ω ∂P₀ - ∫ ω, φ₂ ω ∂P₀) := by
+      (∫ ω, φ₁ ω ∂P₁ - ∫ ω, φ₂ ω ∂P₁) -
+        c * (∫ ω, φ₁ ω ∂P₀ - ∫ ω, φ₂ ω ∂P₀) := by
   have hi1 := integrable_mul_of_isRandomizedTest hf_int hφ₁
   have hi2 := integrable_mul_of_isRandomizedTest hf_int hφ₂
   have hj1 := hφ₁.integrable P₀
   have hj2 := hφ₂.integrable P₀
   calc ∫ ω, (f ω - c) * (φ₁ ω - φ₂ ω) ∂P₀
-      = ∫ ω, ((φ₁ ω * f ω - φ₂ ω * f ω) - c * (φ₁ ω - φ₂ ω)) ∂P₀ := by congr 1 with ω; ring
-    _ = (∫ ω, (φ₁ ω * f ω - φ₂ ω * f ω) ∂P₀) - ∫ ω, c * (φ₁ ω - φ₂ ω) ∂P₀ :=
+      = ∫ ω, ((φ₁ ω * f ω - φ₂ ω * f ω) - c * (φ₁ ω - φ₂ ω)) ∂P₀ := by
+          congr 1 with ω; ring
+    _ = (∫ ω, (φ₁ ω * f ω - φ₂ ω * f ω) ∂P₀) -
+          ∫ ω, c * (φ₁ ω - φ₂ ω) ∂P₀ :=
           integral_sub (hi1.sub hi2) ((hj1.sub hj2).const_mul c)
-    _ = (∫ ω, φ₁ ω ∂P₁ - ∫ ω, φ₂ ω ∂P₁) - c * (∫ ω, φ₁ ω ∂P₀ - ∫ ω, φ₂ ω ∂P₀) := by
+    _ = (∫ ω, φ₁ ω ∂P₁ - ∫ ω, φ₂ ω ∂P₁) -
+          c * (∫ ω, φ₁ ω ∂P₀ - ∫ ω, φ₂ ω ∂P₀) := by
           rw [integral_sub hi1 hi2, integral_const_mul, integral_sub hj1 hj2, hrep₁, hrep₂]
 
 /-- **Neyman–Pearson Lemma (Randomized Boundary Threshold Form)**: if $P_1 = \Lambda \cdot P_0$
@@ -837,27 +884,34 @@ theorem withDensity_eq_withDensity_div {Ω : Type*} [MeasurableSpace Ω]
     {τ P₀ P₁ : Measure Ω} {f₀ f₁ : Ω → ℝ}
     (hP₀ : P₀ = τ.withDensity (fun ω ↦ ENNReal.ofReal (f₀ ω)))
     (hP₁ : P₁ = τ.withDensity (fun ω ↦ ENNReal.ofReal (f₁ ω)))
-    (hf₀_meas : Measurable f₀) (hf₁_meas : Measurable f₁) (hf₀_pos : ∀ᵐ ω ∂τ, 0 < f₀ ω) :
-    P₁ = P₀.withDensity (fun ω ↦ ENNReal.ofReal (if 0 < f₀ ω then f₁ ω / f₀ ω else 0)) := by
-  have hm_div : Measurable fun ω ↦ ENNReal.ofReal (if 0 < f₀ ω then f₁ ω / f₀ ω else 0) :=
+    (hf₀_meas : Measurable f₀) (hf₁_meas : Measurable f₁)
+    (hf₀_pos : ∀ᵐ ω ∂τ, 0 < f₀ ω) :
+    P₁ = P₀.withDensity
+      (fun ω ↦ ENNReal.ofReal (if 0 < f₀ ω then f₁ ω / f₀ ω else 0)) := by
+  have hm_div :
+      Measurable fun ω ↦ ENNReal.ofReal (if 0 < f₀ ω then f₁ ω / f₀ ω else 0) :=
     (Measurable.ite (measurableSet_lt measurable_const hf₀_meas)
       (hf₁_meas.div hf₀_meas) measurable_const).ennreal_ofReal
   rw [hP₀, ← withDensity_mul τ hf₀_meas.ennreal_ofReal hm_div, hP₁]
   refine withDensity_congr_ae (hf₀_pos.mono fun ω hω ↦ ?_)
-  simp only [Pi.mul_apply, hω, ↓reduceIte, ← ENNReal.ofReal_mul hω.le, mul_div_cancel₀ _ hω.ne']
+  simp only [Pi.mul_apply, hω, ↓reduceIte,
+    ← ENNReal.ofReal_mul hω.le, mul_div_cancel₀ _ hω.ne']
 
-/-- **Neyman–Pearson Lemma (Common Dominating Measure Specialization)**: for $P_k = f_k \cdot \tau$
-with $f_1 \ge 0$ and $f_0 > 0$ $\tau$-almost everywhere, `statThresholdTest` applied to the
-extended density quotient $f_1 / f_0$ is most powerful at its own Type I size. -/
+/-- **Neyman–Pearson Lemma (Common Dominating Measure Specialization)**: for
+$P_k = f_k \cdot \tau$ with $f_1 \ge 0$ and $f_0 > 0$ $\tau$-almost everywhere,
+`statThresholdTest` applied to the extended density quotient $f_1 / f_0$ is most powerful at
+its own Type I size. -/
 theorem isMostPowerfulTest_statThresholdTest_div_of_withDensity {Ω : Type*} [MeasurableSpace Ω]
-    {τ P₀ P₁ : Measure Ω} [IsProbabilityMeasure P₀] [IsProbabilityMeasure P₁] {f₀ f₁ : Ω → ℝ}
+    {τ P₀ P₁ : Measure Ω} [IsProbabilityMeasure P₀] [IsProbabilityMeasure P₁]
+    {f₀ f₁ : Ω → ℝ}
     (hP₀ : P₀ = τ.withDensity (fun ω ↦ ENNReal.ofReal (f₀ ω)))
     (hP₁ : P₁ = τ.withDensity (fun ω ↦ ENNReal.ofReal (f₁ ω)))
     (hf₀_meas : Measurable f₀) (hf₁_meas : Measurable f₁)
     (hf₁_nonneg : 0 ≤ f₁) (hf₀_pos : ∀ᵐ ω ∂τ, 0 < f₀ ω) (C : ℝ) {γ : ℝ}
     (hγ : γ ∈ Icc (0 : ℝ) 1) :
     IsMostPowerfulTest P₀ P₁
-      (testPower (statThresholdTest (fun ω ↦ if 0 < f₀ ω then f₁ ω / f₀ ω else 0) C γ) P₀)
+      (testPower
+        (statThresholdTest (fun ω ↦ if 0 < f₀ ω then f₁ ω / f₀ ω else 0) C γ) P₀)
       (statThresholdTest (fun ω ↦ if 0 < f₀ ω then f₁ ω / f₀ ω else 0) C γ) := by
   have hm : Measurable fun ω ↦ if 0 < f₀ ω then f₁ ω / f₀ ω else 0 :=
     Measurable.ite (measurableSet_lt measurable_const hf₀_meas)
@@ -878,26 +932,26 @@ end GeneralDensityNeymanPearson
 
 section Witnesses
 
-private noncomputable def uniformBoolMeasure : Measure Bool :=
+private noncomputable def boolUniformMeasure : Measure Bool :=
   (1 / 2 : ℝ≥0∞) • Measure.dirac false + (1 / 2 : ℝ≥0∞) • Measure.dirac true
 
-private lemma uniformBoolMeasure_singleton (b : Bool) : uniformBoolMeasure {b} = 1 / 2 := by
-  cases b <;> simp [uniformBoolMeasure, Measure.dirac_apply']
+private lemma boolUniformMeasure_singleton (b : Bool) : boolUniformMeasure {b} = 1 / 2 := by
+  cases b <;> simp [boolUniformMeasure, Measure.dirac_apply']
 
-private lemma isProbabilityMeasure_uniformBoolMeasure :
-    IsProbabilityMeasure uniformBoolMeasure := by
+private lemma isProbabilityMeasure_boolUniformMeasure :
+    IsProbabilityMeasure boolUniformMeasure := by
   refine ⟨?_⟩
-  simp only [uniformBoolMeasure, FunLike.coe_add, Pi.add_apply, smul_apply,
+  simp only [boolUniformMeasure, FunLike.coe_add, Pi.add_apply, smul_apply,
     Measure.dirac_apply' _ MeasurableSet.univ, indicator_univ, Pi.one_apply, smul_eq_mul, mul_one]
   rw [← two_mul, ENNReal.mul_div_cancel (by norm_num) (by norm_num)]
 
-private lemma isProbabilityMeasure_boolWithDensity :
-    IsProbabilityMeasure (uniformBoolMeasure.withDensity
+private lemma isProbabilityMeasure_twoMeasureBoolWithDensity :
+    IsProbabilityMeasure (boolUniformMeasure.withDensity
       (fun b ↦ ENNReal.ofReal (if b then 3 / 2 else 1 / 2))) := by
   refine ⟨?_⟩
   rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ, lintegral_fintype,
     Fintype.sum_bool]
-  simp only [↓reduceIte, Bool.false_eq_true, uniformBoolMeasure_singleton]
+  simp only [↓reduceIte, Bool.false_eq_true, boolUniformMeasure_singleton]
   have hhalf : (1 / 2 : ℝ≥0∞) = ENNReal.ofReal (1 / 2) := by
     rw [ENNReal.ofReal_div_of_pos (by norm_num), ENNReal.ofReal_one, ENNReal.ofReal_ofNat]
   rw [hhalf, ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_mul (by norm_num),
@@ -911,11 +965,11 @@ theorem exists_isTwoMeasureSufficient_not_ancillary_bool :
     ∃ (P₀ P₁ : Measure Bool) (T : Bool → ℝ),
       IsProbabilityMeasure P₀ ∧ IsProbabilityMeasure P₁ ∧
       IsTwoMeasureSufficient P₀ P₁ T ∧ ¬ IsAncillaryStat P₀ P₁ T := by
-  let P₀ : Measure Bool := uniformBoolMeasure
+  let P₀ : Measure Bool := boolUniformMeasure
   let T : Bool → ℝ := fun b ↦ if b then 3 / 2 else 1 / 2
   let P₁ : Measure Bool := P₀.withDensity (fun b ↦ ENNReal.ofReal (T b))
-  have hP₀ : IsProbabilityMeasure P₀ := isProbabilityMeasure_uniformBoolMeasure
-  have hP₁ : IsProbabilityMeasure P₁ := isProbabilityMeasure_boolWithDensity
+  have hP₀ : IsProbabilityMeasure P₀ := isProbabilityMeasure_boolUniformMeasure
+  have hP₁ : IsProbabilityMeasure P₁ := isProbabilityMeasure_twoMeasureBoolWithDensity
   have hT_meas : Measurable T := .of_discrete
   have hsuff : IsTwoMeasureSufficient P₀ P₁ T := by
     refine isTwoMeasureSufficient_of_withDensity_comp hT_meas
@@ -931,12 +985,12 @@ theorem exists_isTwoMeasureSufficient_not_ancillary_bool :
     rw [hpre] at h1
     have hp₁ : (P₁ {true}).toReal = 3 / 4 := by
       rw [withDensity_apply _ (measurableSet_singleton true), Measure.restrict_singleton,
-        lintegral_smul_measure, lintegral_dirac, smul_eq_mul, uniformBoolMeasure_singleton,
+        lintegral_smul_measure, lintegral_dirac, smul_eq_mul, boolUniformMeasure_singleton,
         ENNReal.toReal_mul, ENNReal.toReal_ofReal (by norm_num [T])]
       simp [T]
       norm_num
     have hp₀ : (P₀ {true}).toReal = 1 / 2 := by
-      rw [uniformBoolMeasure_singleton, ENNReal.toReal_div]
+      rw [boolUniformMeasure_singleton, ENNReal.toReal_div]
       norm_num
     linarith
   exact ⟨P₀, P₁, T, hP₀, hP₁, hsuff, hnot_anc⟩
@@ -947,11 +1001,11 @@ theorem exists_not_isTwoMeasureSufficient_prod_bool :
     ∃ (P₀ P₁ : Measure (Bool × Bool)),
       IsProbabilityMeasure P₀ ∧ IsProbabilityMeasure P₁ ∧
       ¬ IsTwoMeasureSufficient P₀ P₁ Prod.fst := by
-  let Q₀ : Measure Bool := uniformBoolMeasure
+  let Q₀ : Measure Bool := boolUniformMeasure
   let Λ₁ : Bool → ℝ := fun b ↦ if b then 3 / 2 else 1 / 2
   let Q₁ : Measure Bool := Q₀.withDensity (fun b ↦ ENNReal.ofReal (Λ₁ b))
-  have hQ₀ : IsProbabilityMeasure Q₀ := isProbabilityMeasure_uniformBoolMeasure
-  have hQ₁ : IsProbabilityMeasure Q₁ := isProbabilityMeasure_boolWithDensity
+  have hQ₀ : IsProbabilityMeasure Q₀ := isProbabilityMeasure_boolUniformMeasure
+  have hQ₁ : IsProbabilityMeasure Q₁ := isProbabilityMeasure_twoMeasureBoolWithDensity
   let P₀ : Measure (Bool × Bool) := Q₀.prod Q₀
   let P₁ : Measure (Bool × Bool) := Q₁.prod Q₁
   refine ⟨P₀, P₁, inferInstance, inferInstance, fun hsuff ↦ ?_⟩
@@ -966,17 +1020,17 @@ theorem exists_not_isTwoMeasureSufficient_prod_bool :
     dsimp only [P₀]
     rw [← Set.singleton_prod_singleton, ← Set.singleton_prod_singleton,
       Measure.prod_prod, Measure.prod_prod,
-      uniformBoolMeasure_singleton, uniformBoolMeasure_singleton]
+      boolUniformMeasure_singleton, boolUniformMeasure_singleton]
   have hP₁_eq_pts : P₁ {(true, false)} = P₁ {(true, true)} := by
     rw [htf, htt, hP₀_eq]
   have hQ₁_true : (Q₁ {true}).toReal = 3 / 4 := by
     rw [withDensity_apply _ (measurableSet_singleton true), Measure.restrict_singleton,
-      lintegral_smul_measure, lintegral_dirac, smul_eq_mul, uniformBoolMeasure_singleton,
+      lintegral_smul_measure, lintegral_dirac, smul_eq_mul, boolUniformMeasure_singleton,
       ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_ofReal (by norm_num [Λ₁])]
     norm_num [Λ₁]
   have hQ₁_false : (Q₁ {false}).toReal = 1 / 4 := by
     rw [withDensity_apply _ (measurableSet_singleton false), Measure.restrict_singleton,
-      lintegral_smul_measure, lintegral_dirac, smul_eq_mul, uniformBoolMeasure_singleton,
+      lintegral_smul_measure, lintegral_dirac, smul_eq_mul, boolUniformMeasure_singleton,
       ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_ofReal (by norm_num [Λ₁])]
     norm_num [Λ₁]
   have htf_real : (P₁ {(true, false)}).toReal = 3 / 16 := by

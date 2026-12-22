@@ -161,7 +161,7 @@ private lemma latticeInfNorm_sub_comm {d : ℕ} (z w : Fin d → ℤ) :
 private lemma exists_natAbs_eq_latticeInfNorm {d : ℕ} {u : Fin d → ℤ}
     (hu : 1 ≤ latticeInfNorm u) : ∃ i : Fin d, (u i).natAbs = latticeInfNorm u := by
   have hne : (Finset.univ : Finset (Fin d)).Nonempty :=
-    Finset.nonempty_iff_ne_empty.mpr fun he ↦ by simp [latticeInfNorm, he] at hu
+    Finset.ne_empty_iff_nonempty.mp fun he ↦ by simp [latticeInfNorm, he] at hu
   obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_sup Finset.univ hne (fun i : Fin d ↦ (u i).natAbs)
   exact ⟨i, hi.symm⟩
 

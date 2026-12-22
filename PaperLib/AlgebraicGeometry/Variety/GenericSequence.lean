@@ -166,14 +166,14 @@ theorem isGenericSequenceIn_iff_subtype {S : Set X} {x : ℕ → X} (hxS : ∀ n
   constructor
   · intro hx Z hZ hZu
     obtain ⟨F, hF, rfl⟩ := isClosed_induced_iff.1 hZ
-    have hSF : ¬ S ⊆ F := fun hsub ↦ hZu <| Set.eq_univ_of_forall fun y ↦ hsub y.2
+    have hSF : ¬ S ⊆ F := fun hsub ↦ hZu <| Set.eq_univ_of_forall fun y ↦ hsub y.property
     exact hx.2 F hF hSF
   · intro hx
     refine ⟨hxS, fun F hF hSF ↦ ?_⟩
     have hne : ((↑) : S → X) ⁻¹' F ≠ Set.univ := fun huniv ↦ hSF fun y hy ↦ by
       have : (⟨y, hy⟩ : S) ∈ ((↑) : S → X) ⁻¹' F := huniv ▸ Set.mem_univ _
       exact this
-    exact hx (((↑) : S → X) ⁻¹' F) (hF.preimage continuous_subtype_val) hne
+    exact hx (((↑) : S → X) ⁻¹' F) (hF.preimage continuous_subtypeVal) hne
 
 end GenericSequence
 
@@ -271,11 +271,11 @@ theorem exists_strictMono_isGenericSequence_of_countable_closed [IrreducibleSpac
       -- For each `k : ℕ`, `W k := ⋂ i ≤ k, (enum i).1ᶜ` is a nonempty open subset of `X`.
       let W : ℕ → Set X := fun k ↦ ⋂ i ∈ Finset.range (k + 1), (enum i : Set X)ᶜ
       have hWopen (k : ℕ) : IsOpen (W k) :=
-        isOpen_biInter_finset fun i _ ↦ (enum i).2.1.isOpen_compl
+        isOpen_biInter_finset fun i _ ↦ (enum i).property.1.isOpen_compl
       have hWne (k : ℕ) : (W k).Nonempty := by
         induction k with
         | zero =>
-          simpa [W] using Set.nonempty_compl.2 (enum 0).2.2
+          simpa [W] using Set.nonempty_compl.2 (enum 0).property.2
         | succ k ih =>
           have hstep : W (k + 1) = W k ∩ (enum (k + 1) : Set X)ᶜ := by
             ext z
@@ -290,9 +290,9 @@ theorem exists_strictMono_isGenericSequence_of_countable_closed [IrreducibleSpac
               · exact h2
           rw [hstep]
           have hne_c : ((enum (k + 1) : Set X)ᶜ).Nonempty :=
-            Set.nonempty_compl.2 (enum (k + 1)).2.2
+            Set.nonempty_compl.2 (enum (k + 1)).property.2
           obtain ⟨z, -, hz1, hz2⟩ := hpre (W k) (enum (k + 1) : Set X)ᶜ (hWopen k)
-            (enum (k + 1)).2.1.isOpen_compl (by simpa using ih) (by simpa using hne_c)
+            (enum (k + 1)).property.1.isOpen_compl (by simpa using ih) (by simpa using hne_c)
           exact ⟨z, hz1, hz2⟩
       -- Recursively choose `φ k` strictly increasing with `x (φ k) ∈ W k`.
       have hstep_exists : ∀ (k m : ℕ), ∃ n : ℕ, m < n ∧ x n ∈ W k := by
@@ -501,14 +501,14 @@ theorem noetherianSpace_affineZariski [Finite σ] :
       refine lt_of_le_of_ne (MvPolynomial.vanishingIdeal_anti_mono hlt.le) fun heq ↦ hlt.ne ?_
       apply Closeds.ext
       have h1 : MvPolynomial.zariskiClosure K (Z₁ : Set (σ → K)) = (Z₁ : Set (σ → K)) :=
-        isClosed_affineZariski_iff_zariskiClosure.1 Z₁.2
+        isClosed_affineZariski_iff_zariskiClosure.1 Z₁.isClosed'
       have h2 : MvPolynomial.zariskiClosure K (Z₂ : Set (σ → K)) = (Z₂ : Set (σ → K)) :=
-        isClosed_affineZariski_iff_zariskiClosure.1 Z₂.2
+        isClosed_affineZariski_iff_zariskiClosure.1 Z₂.isClosed'
       rw [← h1, ← h2, MvPolynomial.zariskiClosure_apply, MvPolynomial.zariskiClosure_apply]
       exact congrArg (MvPolynomial.zeroLocus K) heq.symm
     exact Subrelation.wf (fun {a b} h ↦ hf h) (InvImage.wf f hwf_ideal)
   -- Transfer well-foundedness from `Closeds` to `Opens` via complementation.
-  let c : Opens (σ → K) → Closeds (σ → K) := fun U ↦ ⟨(U : Set (σ → K))ᶜ, U.2.isClosed_compl⟩
+  let c : Opens (σ → K) → Closeds (σ → K) := fun U ↦ ⟨(U : Set (σ → K))ᶜ, U.is_open'.isClosed_compl⟩
   have hc : ∀ ⦃U V : Opens (σ → K)⦄, V < U → c U < c V := by
     intro U V hlt
     change ((U : Set (σ → K))ᶜ : Set (σ → K)) ⊂ ((V : Set (σ → K))ᶜ : Set (σ → K))
@@ -782,7 +782,7 @@ private lemma exists_min_closed_infinite_subset [NoetherianSpace X] {s : ℕ →
     have hfin (F : Set X) (hFc : IsClosed F) (hWF : ¬ (W : Set X) ⊆ F) :
         {i : ℕ | s i ⊆ (W : Set X) ∩ F}.Finite := by
       by_contra hinf
-      exact hWmin ⟨(W : Set X) ∩ F, W.2.inter hFc⟩ hinf
+      exact hWmin ⟨(W : Set X) ∩ F, W.isClosed'.inter hFc⟩ hinf
         (Set.inter_subset_left.ssubset_of_ne fun heq ↦ hWF (heq ▸ Set.inter_subset_right))
     have hcov : {i : ℕ | s i ⊆ (W : Set X)} ⊆
         {i : ℕ | s i ⊆ (W : Set X) ∩ F₁} ∪ {i : ℕ | s i ⊆ (W : Set X) ∩ F₂} := by
@@ -815,18 +815,18 @@ private lemma exists_closed_irreducible_generic_of_tendsto [NoetherianSpace X]
   have hι_range : Set.range ι = {n : ℕ | y₀ n ∈ (Z : Set X)} := Nat.range_nth_of_infinite hZC'
   let y₁ : ℕ → X := y₀ ∘ ι
   have hy₁_cl : closure (Set.range y₁) = (Z : Set X) := by
-    refine subset_antisymm (closure_minimal (by rintro _ ⟨k, rfl⟩; exact hι_mem k) Z.2) ?_
+    refine subset_antisymm (closure_minimal (by rintro _ ⟨k, rfl⟩; exact hι_mem k) Z.isClosed') ?_
     by_contra hnot
     have hlt : closure (Set.range y₁) ⊂ (Z : Set X) :=
-      (closure_minimal (by rintro _ ⟨k, rfl⟩; exact hι_mem k) Z.2).ssubset_of_ne fun heq ↦
+      (closure_minimal (by rintro _ ⟨k, rfl⟩; exact hι_mem k) Z.isClosed').ssubset_of_ne fun heq ↦
         hnot (heq ▸ Subset.rfl)
     have hinf_cl : Set.Infinite {n : ℕ | {y₀ n} ⊆ closure (Set.range y₁)} := by
       refine hZC'.mono fun n hn ↦ ?_
       obtain ⟨k, rfl⟩ : n ∈ Set.range ι := hι_range.symm ▸ hn
       exact Set.singleton_subset_iff.2 (subset_closure ⟨k, rfl⟩)
     exact hZmin ⟨closure (Set.range y₁), isClosed_closure⟩ hinf_cl hlt
-  obtain ⟨φ, hφ, hgenZ⟩ := hgen (Z : Set X) Z.2 hZ_irr y₁ hι_mem hy₁_cl
-  exact ⟨(Z : Set X), y₁ ∘ φ, Z.2, hZ_irr, fun k ↦ hy₀U (ι (φ k)), hgenZ,
+  obtain ⟨φ, hφ, hgenZ⟩ := hgen (Z : Set X) Z.isClosed' hZ_irr y₁ hι_mem hy₁_cl
+  exact ⟨(Z : Set X), y₁ ∘ φ, Z.isClosed', hZ_irr, fun k ↦ hy₀U (ι (φ k)), hgenZ,
     hy₀h.comp (hι_strict.comp hφ).tendsto_atTop⟩
 
 end UnboundedHeight
@@ -946,14 +946,14 @@ private lemma heightChain_succ [NoetherianSpace X] [IrreducibleSpace X]
     obtain ⟨i₀, hi₀⟩ := hWD.nonempty
     obtain ⟨i₁, hi₁, hne₀₁⟩ := (hWD.sdiff (Set.finite_singleton i₀)).nonempty
     have hex_lt : ∃ i : ℕ, (⟨Z i, (st i).isIrreducible_closedSet, (st i).isClosed_closedSet⟩ :
-        IrreducibleCloseds X) < ⟨W, hW_irr, W.2⟩ := by
+        IrreducibleCloseds X) < ⟨W, hW_irr, W.isClosed'⟩ := by
       by_cases heq0 : Z i₀ = (W : Set X)
       · exact ⟨i₁, lt_of_le_of_ne hi₁ fun heq1 ↦
           hne₀₁ (hZ_inj ((congrArg SetLike.coe heq1).trans heq0.symm))⟩
       · exact ⟨i₀, lt_of_le_of_ne hi₀ fun heq ↦ heq0 (congrArg SetLike.coe heq)⟩
     obtain ⟨iStar, hiStar⟩ := hex_lt
     let cW : LTSeries (IrreducibleCloseds X) :=
-      (st iStar).chain.snoc ⟨W, hW_irr, W.2⟩ (by
+      (st iStar).chain.snoc ⟨W, hW_irr, W.isClosed'⟩ (by
         have hlast_eq : (st iStar).chain.last =
             ⟨Z iStar, (st iStar).isIrreducible_closedSet, (st iStar).isClosed_closedSet⟩ :=
           IrreducibleCloseds.ext (st iStar).chain_last
@@ -967,10 +967,11 @@ private lemma heightChain_succ [NoetherianSpace X] [IrreducibleSpace X]
     have hdiag_W (m : ℕ) : diag m ∈ (W : Set X) := hidx_mem _ ((hyg _).1 _)
     have hdiag_cl : closure (Set.range diag) = (W : Set X) := by
       refine subset_antisymm
-        (closure_minimal (by rintro _ ⟨m, rfl⟩; exact hdiag_W m) W.2) ?_
+        (closure_minimal (by rintro _ ⟨m, rfl⟩; exact hdiag_W m) W.isClosed') ?_
       by_contra hnot
       have hlt : closure (Set.range diag) ⊂ (W : Set X) :=
-        (closure_minimal (by rintro _ ⟨m, rfl⟩; exact hdiag_W m) W.2).ssubset_of_ne fun heq ↦
+        (closure_minimal (by rintro _ ⟨m, rfl⟩; exact hdiag_W m) W.isClosed').ssubset_of_ne fun
+            heq ↦
           hnot (heq ▸ Subset.rfl)
       have hinf_cl : Set.Infinite {i : ℕ | Z i ⊆ closure (Set.range diag)} := by
         refine hWD.mono fun i hi ↦ ?_
@@ -1002,8 +1003,8 @@ private lemma heightChain_succ [NoetherianSpace X] [IrreducibleSpace X]
       have hidx_ge : p.1 ≤ idx p.1 := hidx_strict.id_le p.1
       have hsum_ge : N ≤ idx p.1 + p.2 := by omega
       exact hN.trans ((Nat.cast_le.2 hsum_ge).trans (hyh (idx p.1) p.2))
-    obtain ⟨φ, hφ, hgenW⟩ := hgen (W : Set X) W.2 hW_irr diag hdiag_W hdiag_cl
-    exact ⟨(W : Set X), diag ∘ φ, W.2, hW_irr,
+    obtain ⟨φ, hφ, hgenW⟩ := hgen (W : Set X) W.isClosed' hW_irr diag hdiag_W hdiag_cl
+    exact ⟨(W : Set X), diag ∘ φ, W.isClosed', hW_irr,
       fun n ↦ (st (idx (Nat.pairEquiv.symm (φ n)).1)).openSet_subset (hyV _ _),
       hgenW, hdiag_h.comp hφ.tendsto_atTop,
       Or.inr ⟨cW, by simp [cW, (st iStar).chain_length], by simp [cW]⟩⟩
@@ -1090,8 +1091,8 @@ theorem exists_isGenericSequenceIn_affineZariski_tendsto_atTop [Finite σ]
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ IsGenericSequenceIn Z (y ∘ φ) := by
     intro Z hZc hZi y hyZ hclZ
     let Z' : Set (σ → K) := Subtype.val '' Z
-    have hZ'closed : IsClosed Z' := hVclosed.isClosedMap_subtype_val Z hZc
-    have hZ'irr : IsIrreducible Z' := hZi.image Subtype.val continuous_subtype_val.continuousOn
+    have hZ'closed : IsClosed Z' := hVclosed.isClosedMap_subtypeVal Z hZc
+    have hZ'irr : IsIrreducible Z' := hZi.image Subtype.val continuous_subtypeVal.continuousOn
     let y' : ℕ → σ → K := Subtype.val ∘ y
     have hy'Z' (n : ℕ) : y' n ∈ Z' := ⟨y n, hyZ n, rfl⟩
     have hclZ' : closure (Set.range y') = Z' := by
@@ -1123,7 +1124,7 @@ theorem exists_isGenericSequenceIn_affineZariski_tendsto_atTop [Finite σ]
   obtain ⟨xV, hgen, htend⟩ :=
     exists_isGenericSequence_tendsto_atTop (X := V) hdimV hgenV hunbV
   refine ⟨Subtype.val ∘ xV, ?_, htend⟩
-  exact (isGenericSequenceIn_iff_subtype (fun n ↦ (xV n).2)).2 hgen
+  exact (isGenericSequenceIn_iff_subtype (fun n ↦ (xV n).property)).2 hgen
 
 end AffineUnboundedHeight
 

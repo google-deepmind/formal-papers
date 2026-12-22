@@ -79,6 +79,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Chapter 6, doi:10.1007/978-0-387-68548-9.
 * P. Dehornoy, F. Digne, E. Godelle, D. Krammer, and J. Michel, *Foundations of Garside Theory*,
   EMS Tracts in Mathematics **22**, European Mathematical Society (2015), doi:10.4171/139.
+* Joel Gibson, Geordie Williamson, Oded Yacobi, *4-Strand Burau is Unfaithful Modulo 5*,
+  arXiv:2310.02403 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -275,7 +277,7 @@ private def oreSetPowersSimpleLiftSq (hw₀ : cs.IsLongest w₀) :
   oreNum r _ := r
   oreDenom _ s := s
   ore_eq r s := by
-    rcases s.2 with ⟨n, hn⟩; change (s : ArtinMonoid M) * r = r * (s : ArtinMonoid M)
+    rcases s.property with ⟨n, hn⟩; change (s : ArtinMonoid M) * r = r * (s : ArtinMonoid M)
     rw [← hn]; exact ((commute_simpleLift_sq_of_isLongest hw₀ r).pow_left n).eq
 
 /-- **Garside–Deligne–Brieskorn–Saito monoid embedding**: `ArtinMonoid.toArtinGroup M` is injective
@@ -307,17 +309,17 @@ theorem toArtinGroup_injective_of_isLongest (hw₀ : cs.IsLongest w₀) :
     exact ⟨⟨ν (gen M i), b, hab,
       (by rw [← mul_one d, ← hab, ← mul_assoc, hda, one_mul] : d = b) ▸ hda⟩, rfl⟩
   let f : B → (OreLocalization S (ArtinMonoid M))ˣ := fun i ↦ (hunit i).unit
-  have hbraid : ∀ i j : B, ((CoxeterSystem.braidWord M i j).map f).prod =
-      ((CoxeterSystem.braidWord M j i).map f).prod := fun i j ↦ Units.ext <| by
-    have hmap : ∀ w : List B, (((w.map f).prod : (OreLocalization S (ArtinMonoid M))ˣ) :
-        OreLocalization S (ArtinMonoid M)) = ν ((w.map (gen M)).prod) := fun w ↦ by
-      rw [← Units.coeHom_apply, map_list_prod, map_map, map_list_prod, map_map]
-      exact congrArg prod (map_congr_left fun k _ ↦ (hunit k).unit_spec)
-    rw [hmap, hmap, prod_map_gen_braidWord]
-  let ψ := (Units.coeHom _).comp (ArtinGroup.lift M f hbraid)
+  have hbraid : ArtinGroup.IsLiftable M f := (ArtinGroup.isLiftable_iff M f).mpr fun i j ↦
+    Units.ext <| by
+      have hmap : ∀ w : List B, (((w.map f).prod : (OreLocalization S (ArtinMonoid M))ˣ) :
+          OreLocalization S (ArtinMonoid M)) = ν ((w.map (gen M)).prod) := fun w ↦ by
+        rw [← Units.coeHom_apply, map_list_prod, map_map, map_list_prod, map_map]
+        exact congrArg prod (map_congr_left fun k _ ↦ (hunit k).unit_spec)
+      rw [hmap, hmap, prod_map_gen_braidWord]
+  let ψ := (Units.coeHom _).comp (ArtinGroup.lift M ⟨f, hbraid⟩)
   have hcomp : ψ.comp (toArtinGroup M) = ν := hom_ext fun i ↦ by
     simp only [ψ, MonoidHom.coe_comp, Function.comp_apply, toArtinGroup_gen, Units.coeHom_apply,
-      ArtinGroup.lift_gen]; exact (hunit i).unit_spec
+      ArtinGroup.lift_apply_gen]; exact (hunit i).unit_spec
   exact Function.Injective.of_comp (f := ψ) (by rwa [← MonoidHom.coe_comp, hcomp])
 
 /-- Descent absorption: if every left descent of `w₀` is a right descent of `a`, then `a = w₀`. -/

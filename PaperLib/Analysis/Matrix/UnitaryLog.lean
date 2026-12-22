@@ -33,6 +33,11 @@ ball `‖U - 1‖ < 1`.
   `Matrix.log_mem_u_of_frobenius_norm_sub_one_lt_one`,
   `Matrix.isPrincipalLog_log_of_frobenius_norm_sub_one_lt_one`,
   `Matrix.eq_log_of_mem_u_of_isPrincipalLog_of_frobenius_norm_sub_one_lt_one`.
+
+## References
+
+* Lorenzo Mattioli, Adam Sawicki, *On the universality and membership problems for quantum
+  gates*, arXiv:2110.04210 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,9 +117,9 @@ private lemma isStarNormal_unitary {N : Type*} [Fintype N] [DecidableEq N]
   ⟨by
     rw [Commute, SemiconjBy, star_eq_conjTranspose]
     have h1 : (U : Matrix N N ℂ) * (U : Matrix N N ℂ)ᴴ = 1 := by
-      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.2
+      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.property
     have h2 : (U : Matrix N N ℂ)ᴴ * (U : Matrix N N ℂ) = 1 := by
-      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
     exact h2.trans h1.symm⟩
 
 private lemma coe_toUnits_unitary {N : Type*} [Fintype N] [DecidableEq N]
@@ -156,9 +161,9 @@ private lemma log_unitary_conj {N : Type*} [Fintype N] [DecidableEq N]
     NormedSpace.log ((V : Matrix N N ℂ) * A * (V : Matrix N N ℂ)ᴴ) =
       (V : Matrix N N ℂ) * NormedSpace.log A * (V : Matrix N N ℂ)ᴴ := by
   have h1 : (V : Matrix N N ℂ)ᴴ * (V : Matrix N N ℂ) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.property
   have h2 : (V : Matrix N N ℂ) * (V : Matrix N N ℂ)ᴴ = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V.property
   let σ : Matrix N N ℂ ≃+* Matrix N N ℂ :=
     { toFun := fun x ↦ (V : Matrix N N ℂ) * x * (V : Matrix N N ℂ)ᴴ
       invFun := fun x ↦ (V : Matrix N N ℂ)ᴴ * x * (V : Matrix N N ℂ)
@@ -298,7 +303,7 @@ private lemma frobenius_norm_conj_unitary_sub_one_lt {N : Type*} [Fintype N] [De
     (hU : ‖U - 1‖ < 1) :
     ∀ i : N, ‖d i - 1‖ < 1 := by
   have h1 : (V : Matrix N N ℂ)ᴴ * (V : Matrix N N ℂ) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.property
   have hdiag_sub : (V : Matrix N N ℂ)ᴴ * (U - 1) * (V : Matrix N N ℂ) =
       diagonal (fun i ↦ d i - 1) := by
     calc
@@ -335,7 +340,7 @@ private lemma exists_unitary_diag_log_of_frobenius_norm_sub_one_lt_one
     have hcoe : ((V⁻¹ * U * V : unitaryGroup N ℂ) : Matrix N N ℂ) =
         (V : Matrix N N ℂ)ᴴ * (U : Matrix N N ℂ) * (V : Matrix N N ℂ) := by
       simp [UnitaryGroup.inv_val, star_eq_conjTranspose]
-    exact hdiag ▸ hcoe ▸ (V⁻¹ * U * V).2
+    exact hdiag ▸ hcoe ▸ (V⁻¹ * U * V).property
   have hd_lt : ∀ i : N, ‖d i - 1‖ < 1 :=
     frobenius_norm_conj_unitary_sub_one_lt V hdiag hU
   let θ : N → ℝ := fun i ↦ Complex.arg (d i)
@@ -455,7 +460,7 @@ theorem exists_mem_u_isPrincipalLog (U : unitaryGroup N ℂ) :
     have hcoe : ((V⁻¹ * U * V : unitaryGroup N ℂ) : Matrix N N ℂ) =
         (V : Matrix N N ℂ)ᴴ * (U : Matrix N N ℂ) * (V : Matrix N N ℂ) := by
       simp [UnitaryGroup.inv_val, star_eq_conjTranspose]
-    exact hdiag ▸ hcoe ▸ (V⁻¹ * U * V).2
+    exact hdiag ▸ hcoe ▸ (V⁻¹ * U * V).property
   have hd_entries : ∀ i : N, ‖d i‖ = 1 := fun i ↦
     CStarRing.norm_of_mem_unitary (Pi.mem_unitary_iff.mp (diagonal_mem_unitary.mp hd_unit) i)
   let θ : N → ℝ := fun i ↦ Complex.arg (d i)
@@ -551,7 +556,7 @@ theorem eq_log_of_mem_u_of_isPrincipalLog_of_frobenius_norm_sub_one_lt_one
   have hU_eq : (U : Matrix N N ℂ) = (W : Matrix N N ℂ) *
       diagonal (fun i ↦ Complex.exp ((α i : ℂ) * Complex.I)) * (W : Matrix N N ℂ)ᴴ := by
     have h1 : (W : Matrix N N ℂ) * (W : Matrix N N ℂ)ᴴ = 1 := by
-      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp W.2
+      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp W.property
     calc
       (U : Matrix N N ℂ) = ((W : Matrix N N ℂ) * (W : Matrix N N ℂ)ᴴ) * (U : Matrix N N ℂ) *
             ((W : Matrix N N ℂ) * (W : Matrix N N ℂ)ᴴ) := by

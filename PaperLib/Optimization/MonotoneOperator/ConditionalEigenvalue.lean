@@ -61,6 +61,12 @@ the nonnegative orthant:
 * `Optimization.exists_affine_standardInterference_witness_finTwo`,
   `Optimization.not_isStandardInterference_const_zero_finTwo`,
   `Optimization.not_isStandardInterference_linear_finTwo`.
+
+## References
+
+* Lorenzo Miretti, Renato L. G. Cavalcante, Slawomir Stanczak, Martin Schubert, Ronald Boehnke,
+  et al., *Closed-form max-min power control for some cellular and cell-free massive MIMO
+  networks*, arXiv:2205.00429 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -329,7 +335,7 @@ theorem isPositiveConcave_iff {T : (ι → ℝ) → (ι → ℝ)} :
     IsPositiveConcave T ↔
       (∀ x ∈ OrthantMonotone.nonnegOrthant ι, ∀ i : ι, 0 < T x i) ∧
         ∀ i : ι, ConcaveOn ℝ (OrthantMonotone.nonnegOrthant ι) (fun x ↦ T x i) :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+  ⟨fun h ↦ ⟨h.pos, h.concaveOn⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
 
 /-- **Positive concave mappings are standard interference functions (Cavalcante, Shen, and
 Stańczak, 2016, Proposition 1)**: every coordinatewise positive and concave mapping on

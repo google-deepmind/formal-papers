@@ -515,25 +515,25 @@ theorem dualStep_single_cycle {G : SimpleGraph V} [G.LocallyFinite]
   -- Every `d ∈ C` also has a predecessor in `C` (since `DualStep` is an injection `C → C`).
   have hCpred : ∀ d ∈ C, ∃ d₀ ∈ C, DualStep R A d₀ d := by
     let step : C → C := fun x ↦
-      let h := dualStep_existsUnique h3 hL hA (hfin_all x.1) (hCsub x.2)
-      ⟨Classical.choose h, hCinv x.1 x.2 _ (Classical.choose_spec h).1⟩
+      let h := dualStep_existsUnique h3 hL hA (hfin_all x.val) (hCsub x.property)
+      ⟨Classical.choose h, hCinv x.val x.property _ (Classical.choose_spec h).1⟩
     have hstep_inj : Function.Injective step := by
       intro x y hxy
-      have h1 := (Classical.choose_spec (dualStep_existsUnique h3 hL hA (hfin_all x.1)
-        (hCsub x.2))).1
-      have h2 := (Classical.choose_spec (dualStep_existsUnique h3 hL hA (hfin_all y.1)
-        (hCsub y.2))).1
-      have heq : (step x).1 = (step y).1 := congrArg Subtype.val hxy
-      have h2' : DualStep R A y.1 (step x).1 := heq ▸ h2
+      have h1 := (Classical.choose_spec (dualStep_existsUnique h3 hL hA (hfin_all x.val)
+        (hCsub x.property))).1
+      have h2 := (Classical.choose_spec (dualStep_existsUnique h3 hL hA (hfin_all y.val)
+        (hCsub y.property))).1
+      have heq : (step x).val = (step y).val := congrArg Subtype.val hxy
+      have h2' : DualStep R A y.val (step x).val := heq ▸ h2
       exact Subtype.ext (dualStep_left_unique h3 hL hA hfin_all h1 h2')
     have _ : Finite C := hCfin.to_subtype
     have hstep_surj : Function.Surjective step := Finite.surjective_of_injective hstep_inj
     intro d hd
     obtain ⟨x, hx⟩ := hstep_surj ⟨d, hd⟩
-    refine ⟨x.1, x.2, ?_⟩
-    have h1 := (Classical.choose_spec (dualStep_existsUnique h3 hL hA (hfin_all x.1)
-      (hCsub x.2))).1
-    have heq : (step x).1 = d := congrArg Subtype.val hx
+    refine ⟨x.val, x.property, ?_⟩
+    have h1 := (Classical.choose_spec (dualStep_existsUnique h3 hL hA (hfin_all x.val)
+      (hCsub x.property))).1
+    have heq : (step x).val = d := congrArg Subtype.val hx
     exact heq ▸ h1
   by_contra hne
   have hex2 : ∃ d₂ ∈ crossDarts G A, d₂ ∉ C := by
@@ -548,9 +548,9 @@ theorem dualStep_single_cycle {G : SimpleGraph V} [G.LocallyFinite]
   let P : G.Walk d₁.fst d₂.fst := wA.map { toFun := Subtype.val, map_rel' := id }
   let Q : G.Walk d₁.snd d₂.snd := wAc.map { toFun := Subtype.val, map_rel' := id }
   have hP_A : ∀ x ∈ P.support, x ∈ A := fun x hx ↦ by
-    rw [Walk.support_map] at hx; obtain ⟨y, _, rfl⟩ := List.mem_map.mp hx; exact y.2
+    rw [Walk.support_map] at hx; obtain ⟨y, _, rfl⟩ := List.mem_map.mp hx; exact y.property
   have hQ_Ac : ∀ x ∈ Q.support, x ∉ A := fun x hx ↦ by
-    rw [Walk.support_map] at hx; obtain ⟨y, _, rfl⟩ := List.mem_map.mp hx; exact y.2
+    rw [Walk.support_map] at hx; obtain ⟨y, _, rfl⟩ := List.mem_map.mp hx; exact y.property
   let S : Set V :=
     {v | v ∈ P.support} ∪ {v | v ∈ Q.support} ∪
       ⋃ d ∈ crossDarts G A, ({v | v ∈ R.faceWalk d} ∪ {v | v ∈ R.faceWalk d.symm})
@@ -761,12 +761,12 @@ theorem dualStep_single_cycle {G : SimpleGraph V} [G.LocallyFinite]
         rw [← Walk.support_map]
         exact List.getElem_mem hj
       obtain ⟨x, hx, hx_eq⟩ := List.mem_map.mp hm
-      have hxP : x.1 ∈ P.support := by
+      have hxP : x.val ∈ P.support := by
         have hmap := Walk.support_induce P (fun y hy ↦ (hSB y (Or.inl (Or.inl hy))).1)
-        have h1 : x.1 ∈ P_ind.support.map Subtype.val := List.mem_map.mpr ⟨x, hx, rfl⟩
+        have h1 : x.val ∈ P_ind.support.map Subtype.val := List.mem_map.mpr ⟨x, hx, rfl⟩
         have h2 : P_ind.support.map Subtype.val = P.support := by simp [P_ind, hmap]
         exact h2 ▸ h1
-      exact ⟨x.1, hP_A x.1 hxP, x.2, hx_eq.symm⟩
+      exact ⟨x.val, hP_A x.val hxP, x.property, hx_eq.symm⟩
     obtain ⟨v₁, hv₁A, _, hv₁⟩ := hget_mem k (by omega)
     obtain ⟨v₂, hv₂A, _, hv₂⟩ := hget_mem (k + 1) hk
     rw [hv₁, hv₂] at heq
@@ -784,12 +784,12 @@ theorem dualStep_single_cycle {G : SimpleGraph V} [G.LocallyFinite]
         rw [← Walk.support_map]
         exact List.getElem_mem hj
       obtain ⟨x, hx, hx_eq⟩ := List.mem_map.mp hm
-      have hxQ : x.1 ∈ Q.support := by
+      have hxQ : x.val ∈ Q.support := by
         have hmap := Walk.support_induce Q (fun y hy ↦ (hSB y (Or.inl (Or.inr hy))).1)
-        have h1 : x.1 ∈ Q_ind.support.map Subtype.val := List.mem_map.mpr ⟨x, hx, rfl⟩
+        have h1 : x.val ∈ Q_ind.support.map Subtype.val := List.mem_map.mpr ⟨x, hx, rfl⟩
         have h2 : Q_ind.support.map Subtype.val = Q.support := by simp [Q_ind, hmap]
         exact h2 ▸ h1
-      exact ⟨x.1, hQ_Ac x.1 hxQ, x.2, hx_eq.symm⟩
+      exact ⟨x.val, hQ_Ac x.val hxQ, x.property, hx_eq.symm⟩
     obtain ⟨v₁, hv₁Ac, _, hv₁⟩ := hget_mem k (by omega)
     obtain ⟨v₂, hv₂Ac, _, hv₂⟩ := hget_mem (k + 1) hk
     rw [hv₁, hv₂] at heq
@@ -885,39 +885,40 @@ private lemma IsMinimalCutFor.unique {G : SimpleGraph V} {R : G.RotationScheme} 
 private lemma IsMinimalCutFor.smul {G : SimpleGraph V} {R : G.RotationScheme} {ℰ : Set (Set V)}
     (hCS : G.IsCutSystem ℰ) {d : G.Dart} {k : ℕ} {A : Set V}
     (h : IsMinimalCutFor R ℰ d k A) (g : orientPresSubgroup R) :
-    IsMinimalCutFor R ℰ (g.1.dartEquiv d) k ((g.1 : V → V) '' A) := by
-  have hpow : ∀ n : ℕ, (R.facePerm ^ n) (g.1.dartEquiv d) = g.1.dartEquiv ((R.facePerm ^ n) d) := by
+    IsMinimalCutFor R ℰ (g.val.dartEquiv d) k ((g.val : V → V) '' A) := by
+  have hpow : ∀ n : ℕ, (R.facePerm ^ n) (g.val.dartEquiv d) =
+      g.val.dartEquiv ((R.facePerm ^ n) d) := by
     intro n
     induction n with
     | zero => rfl
     | succ n ih =>
       rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, ih,
         orientPresSubgroup_smul_facePerm]
-  have hmem_im : ∀ {x : V} {S : Set V}, g.1 x ∈ (g.1 : V → V) '' S ↔ x ∈ S := fun {x S} ↦
-    ⟨fun ⟨y, hy, hxy⟩ ↦ g.1.injective hxy ▸ hy, fun hx ↦ ⟨x, hx, rfl⟩⟩
-  refine ⟨hCS.smul_mem g.1 h.1, hmem_im.mpr h.2.1, fun hm ↦ h.2.2.1 (hmem_im.mp hm),
+  have hmem_im : ∀ {x : V} {S : Set V}, g.val x ∈ (g.val : V → V) '' S ↔ x ∈ S := fun {x S} ↦
+    ⟨fun ⟨y, hy, hxy⟩ ↦ g.val.injective hxy ▸ hy, fun hx ↦ ⟨x, hx, rfl⟩⟩
+  refine ⟨hCS.smul_mem g.val h.1, hmem_im.mpr h.2.1, fun hm ↦ h.2.2.1 (hmem_im.mp hm),
     ?_, ?_, ?_⟩
   · rw [hpow k]; exact fun hm ↦ h.2.2.2.1 (hmem_im.mp hm)
   · rw [hpow k]; exact hmem_im.mpr h.2.2.2.2.1
   · intro B hB hBA h1 h2 h3 h4
-    let B' : Set V := (g.1.symm : V → V) '' B
-    have hB'ℰ : B' ∈ ℰ := hCS.smul_mem g.1.symm hB
+    let B' : Set V := (g.val.symm : V → V) '' B
+    have hB'ℰ : B' ∈ ℰ := hCS.smul_mem g.val.symm hB
     have hB'sub : B' ⊆ A := by
       rintro v ⟨w, hwB, rfl⟩
       obtain ⟨u, huA, huw⟩ := hBA hwB
-      have : g.1.symm w = u := by rw [← huw, g.1.symm_apply_apply]
+      have : g.val.symm w = u := by rw [← huw, g.val.symm_apply_apply]
       exact this ▸ huA
-    have hmem_B' : ∀ x : V, x ∈ B' ↔ g.1 x ∈ B := fun x ↦
-      ⟨fun ⟨w, hwB, hwx⟩ ↦ by rw [← hwx, g.1.apply_symm_apply]; exact hwB,
-       fun hxB ↦ ⟨g.1 x, hxB, g.1.symm_apply_apply x⟩⟩
+    have hmem_B' : ∀ x : V, x ∈ B' ↔ g.val x ∈ B := fun x ↦
+      ⟨fun ⟨w, hwB, hwx⟩ ↦ by rw [← hwx, g.val.apply_symm_apply]; exact hwB,
+       fun hxB ↦ ⟨g.val x, hxB, g.val.symm_apply_apply x⟩⟩
     rw [hpow k] at h3 h4
     have hB'_eq : B' = A := h.2.2.2.2.2 B' hB'ℰ hB'sub
       ((hmem_B' _).mpr h1) (fun hm ↦ h2 ((hmem_B' _).mp hm))
       (fun hm ↦ h3 ((hmem_B' _).mp hm)) ((hmem_B' _).mpr h4)
     ext w
     rw [← hB'_eq]
-    exact ⟨fun hw ↦ ⟨g.1.symm w, ⟨w, hw, rfl⟩, g.1.apply_symm_apply w⟩,
-      fun ⟨_, ⟨y, hy, rfl⟩, hwy⟩ ↦ by rwa [← hwy, g.1.apply_symm_apply]⟩
+    exact ⟨fun hw ↦ ⟨g.val.symm w, ⟨w, hw, rfl⟩, g.val.apply_symm_apply w⟩,
+      fun ⟨_, ⟨y, hy, rfl⟩, hwy⟩ ↦ by rwa [← hwy, g.val.apply_symm_apply]⟩
 
 /-- Every cut `A ∈ ℰ` is inclusion-minimal for at least one face-crossing pair `(d, k)`. -/
 private lemma exists_minimalCutFor {G : SimpleGraph V} [G.LocallyFinite]
@@ -1072,25 +1073,25 @@ theorem cutOrbits_ncard_le_of_allFiniteFaces {G : SimpleGraph V} [G.LocallyFinit
   refine ⟨F.card * M, fun ℰ hCS ↦ ?_⟩
   let P : Finset (G.Dart × Fin M) :=
     (F ×ˢ (Finset.univ : Finset (Fin M))).filter fun p ↦
-      ∃ A : Set V, IsMinimalCutFor R ℰ p.1 p.2.1 A
+      ∃ A : Set V, IsMinimalCutFor R ℰ p.1 p.2.val A
   let ψ : P → Quotient (cutOrbitSetoid G) := fun p ↦
-    Quotient.mk (cutOrbitSetoid G) (Classical.choose (Finset.mem_filter.mp p.2).2)
+    Quotient.mk (cutOrbitSetoid G) (Classical.choose (Finset.mem_filter.mp p.property).2)
   have hsub : cutOrbits G ℰ ⊆ Set.range ψ := by
     rintro _ ⟨A, hAℰ, rfl⟩
     obtain ⟨d, k, hk_lt, hmin⟩ := exists_minimalCutFor h3 hL hfin_all hCS hAℰ
     obtain ⟨g, hgF⟩ := hF d
     have hkM : k < M := lt_of_lt_of_le hk_lt (hM d (hfin_all d))
-    have hmin_g : IsMinimalCutFor R ℰ (g.1.dartEquiv d) k ((g.1 : V → V) '' A) :=
+    have hmin_g : IsMinimalCutFor R ℰ (g.val.dartEquiv d) k ((g.val : V → V) '' A) :=
       hmin.smul hCS g
-    have hpP : (g.1.dartEquiv d, ⟨k, hkM⟩) ∈ P :=
+    have hpP : (g.val.dartEquiv d, ⟨k, hkM⟩) ∈ P :=
       Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hgF, Finset.mem_univ _⟩,
-        ⟨(g.1 : V → V) '' A, hmin_g⟩⟩
-    refine ⟨⟨(g.1.dartEquiv d, ⟨k, hkM⟩), hpP⟩, ?_⟩
+        ⟨(g.val : V → V) '' A, hmin_g⟩⟩
+    refine ⟨⟨(g.val.dartEquiv d, ⟨k, hkM⟩), hpP⟩, ?_⟩
     dsimp only [ψ]
-    have hch : Classical.choose (Finset.mem_filter.mp hpP).2 = (g.1 : V → V) '' A :=
+    have hch : Classical.choose (Finset.mem_filter.mp hpP).2 = (g.val : V → V) '' A :=
       (Classical.choose_spec (Finset.mem_filter.mp hpP).2).unique hCS hmin_g
     rw [hch]
-    exact (Quotient.sound (s := cutOrbitSetoid G) ⟨g.1, rfl⟩).symm
+    exact (Quotient.sound (s := cutOrbitSetoid G) ⟨g.val, rfl⟩).symm
   have hcard1 : (cutOrbits G ℰ).ncard ≤ (Set.range ψ).ncard :=
     Set.ncard_le_ncard hsub (Set.finite_range ψ)
   have hcard2 : (Set.range ψ).ncard ≤ Fintype.card P := by

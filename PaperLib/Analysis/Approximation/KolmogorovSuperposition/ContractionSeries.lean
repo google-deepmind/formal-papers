@@ -32,9 +32,21 @@ proofs of the Kolmogorov–Arnold superposition theorem:
   finite family.
 * `ContinuousMap.exists_kolmogorovSuperposition_norm_sub_le_of_separating_cover`: one-step uniform
   contraction estimate on `C(Fin d → I, ℝ)` from a separating cover hypothesis.
+* `ContinuousMap.exists_single_outer_kolmogorovSuperposition_norm_sub_le_of_separating_cover`:
+  single-outer-function one-step contraction estimate from a globally separating cover across all
+  `(q, i)` channels and tiles.
 * `ContinuousMap.exists_kolmogorovSuperposition_of_separating_cover`: exact Kolmogorov
   superposition representation obtained by iterating the uniform contraction as a Weierstrass
   M-test geometric series.
+* `ContinuousMap.exists_single_outer_kolmogorovSuperposition_of_separating_cover`: exact
+  single-outer-function Kolmogorov superposition representation
+  `f = kolmogorovSuperposition (fun _ ↦ Φ) φ` from a globally separating cover.
+
+## References
+
+* Shao-Ting Chiu, Siu Wun Cheung, Ulisses Braga-Neto, Chak Shing Lee, Rui Peng Li,
+  *Free-RBF-KAN: Kolmogorov-Arnold Networks with Adaptive Radial Basis Functions for Efficient
+  Function Learning*, arXiv:2601.07760 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -318,6 +330,67 @@ theorem exists_kolmogorovSuperposition_norm_sub_le_of_separating_cover {d : ℕ}
     simpa [Real.norm_eq_abs, Q] using
       kolmogorov_one_step_pointwise_le hB_diam hmod hg_bound hg_eq' rfl x A hA_card hA_mem
 
+/-- **Single-outer one-step Kolmogorov uniform contraction**: if the compact covers have inner-sum
+images `(kolmogorovInnerSum φ q) '' B q i` that are pairwise disjoint across all channel–tile pairs
+`(q, i)` simultaneously, then a *single* continuous outer function `g : C(ℝ, ℝ)` bounded by
+`(1 / (2 * d + 1)) * ‖h‖` achieves the uniform contraction factor `1 - 1 / (2 * (2 * d + 1))`. -/
+theorem exists_single_outer_kolmogorovSuperposition_norm_sub_le_of_separating_cover {d : ℕ}
+    {φ : Fin (2 * d + 1) → Fin d → C(I, ℝ)}
+    (hcover : ∀ δ > 0, ∃ (N : ℕ) (B : Fin (2 * d + 1) → Fin N → Set (Fin d → I)),
+      (∀ q i, IsCompact (B q i)) ∧
+      (∀ q i, ∀ x ∈ B q i, ∀ y ∈ B q i, dist x y < δ) ∧
+      Pairwise (Disjoint on fun r : Fin (2 * d + 1) × Fin N ↦
+        (kolmogorovInnerSum φ r.1) '' B r.1 r.2) ∧
+      (∀ x : Fin d → I, ∃ A : Finset (Fin (2 * d + 1)),
+        d + 1 ≤ A.card ∧ ∀ q ∈ A, ∃ i : Fin N, x ∈ B q i))
+    (h : C(Fin d → I, ℝ)) :
+    ∃ g : C(ℝ, ℝ),
+      (∀ y : ℝ, |g y| ≤ (1 / (2 * d + 1 : ℝ)) * ‖h‖) ∧
+      ‖h - kolmogorovSuperposition (fun _ ↦ g) φ‖ ≤
+        (1 - 1 / (2 * (2 * d + 1 : ℝ))) * ‖h‖ := by
+  classical
+  by_cases hzero : ‖h‖ = 0
+  · have hh0 : h = 0 := norm_eq_zero.mp hzero
+    refine ⟨0, fun y ↦ by simp [hzero], ?_⟩
+    have hks : kolmogorovSuperposition (fun _ : Fin (2 * d + 1) ↦ (0 : C(ℝ, ℝ))) φ = 0 := by
+      ext x; simp
+    rw [hh0, hks, sub_zero, norm_zero, mul_zero]
+  · have hpos : 0 < ‖h‖ := lt_of_le_of_ne (norm_nonneg h) (Ne.symm hzero)
+    let Q : ℝ := (2 * d + 1 : ℝ)
+    have hQ_pos : 0 < Q := by dsimp [Q]; positivity
+    let η : ℝ := ‖h‖ / (2 * Q)
+    have hη_pos : 0 < η := by dsimp [η]; positivity
+    have huc : UniformContinuous h := CompactSpace.uniformContinuous_of_continuous h.continuous
+    obtain ⟨δ, hδ_pos, hδ⟩ := Metric.uniformContinuous_iff.mp huc η hη_pos
+    obtain ⟨N, B, hB_compact, hB_diam, hB_disj, hB_cover⟩ := hcover δ hδ_pos
+    let v : Fin (2 * d + 1) × Fin N → ℝ :=
+      fun r ↦ if hne : (B r.1 r.2).Nonempty then (1 / Q) * h hne.some else 0
+    have hv_bound : ∀ r, |v r| ≤ (1 / Q) * ‖h‖ := fun r ↦ by
+      dsimp [v]; split_ifs with hne
+      · rw [abs_mul, abs_of_nonneg (by positivity)]
+        exact mul_le_mul_of_nonneg_left
+          (by simpa [Real.norm_eq_abs] using h.norm_coe_le_norm hne.some) (by positivity)
+      · rw [abs_zero]; positivity
+    obtain ⟨g, hg_bound, hg_eq⟩ := exists_continuous_abs_le_and_eq_on_disjoint_compact
+      (K := fun r : Fin (2 * d + 1) × Fin N ↦ (kolmogorovInnerSum φ r.1) '' B r.1 r.2)
+      (fun r ↦ (hB_compact r.1 r.2).image (kolmogorovInnerSum φ r.1).continuous)
+      hB_disj (by positivity) hv_bound
+    have hg_eq' : ∀ (q : Fin (2 * d + 1)) (i : Fin N), ∀ hne : (B q i).Nonempty,
+        ∀ y ∈ (kolmogorovInnerSum φ q) '' B q i, g y = (1 / Q) * h hne.some := by
+      intro q i hne y hy
+      rw [hg_eq (q, i) y hy]; dsimp [v]; split_ifs; rfl
+    have hC_nn : 0 ≤ (1 - 1 / (2 * Q)) * ‖h‖ := by
+      have hQ1 : 1 ≤ Q := by dsimp [Q]; linarith [Nat.cast_nonneg (α := ℝ) d]
+      have hfrac : 1 / (2 * Q) ≤ 1 := (div_le_one (by positivity)).mpr (by linarith)
+      exact mul_nonneg (by linarith) hpos.le
+    refine ⟨g, hg_bound, (ContinuousMap.norm_le _ hC_nn).mpr fun x ↦ ?_⟩
+    obtain ⟨A, hA_card, hA_mem⟩ := hB_cover x
+    have hmod : ∀ u w : Fin d → I, dist u w < δ → |h u - h w| ≤ η := fun u w huw ↦ by
+      simpa [Real.dist_eq] using (hδ huw).le
+    simpa [Real.norm_eq_abs, Q] using
+      kolmogorov_one_step_pointwise_le (g := fun _ ↦ g) hB_diam hmod (fun _ ↦ hg_bound)
+        hg_eq' rfl x A hA_card hA_mem
+
 /-! ### Section 3: Uniform Geometric Series Iteration -/
 
 private lemma tendsto_finset_sum_atTop {ι : Type*} (s : Finset ι) (f : ι → ℕ → ℝ) (L : ι → ℝ)
@@ -331,22 +404,17 @@ private lemma tendsto_finset_sum_atTop {ι : Type*} (s : Finset ι) (f : ι → 
       exact (hf a (Finset.mem_insert_self a s)).add
         (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
 
-/-- **Kolmogorov uniform geometric series theorem**: under the separating cover hypothesis on
-`φ : Fin (2 * d + 1) → Fin d → C(I, ℝ)`, every continuous function `f : C(Fin d → I, ℝ)` admits
-continuous outer functions `Φ : Fin (2 * d + 1) → C(ℝ, ℝ)` such that
-`f = kolmogorovSuperposition Φ φ`. -/
-theorem exists_kolmogorovSuperposition_of_separating_cover {d : ℕ}
+private lemma exists_kolmogorovSuperposition_of_one_step {d : ℕ}
     {φ : Fin (2 * d + 1) → Fin d → C(I, ℝ)}
-    (hcover : ∀ δ > 0, ∃ (N : ℕ) (B : Fin (2 * d + 1) → Fin N → Set (Fin d → I)),
-      (∀ q i, IsCompact (B q i)) ∧
-      (∀ q i, ∀ x ∈ B q i, ∀ y ∈ B q i, dist x y < δ) ∧
-      (∀ q, Pairwise (Disjoint on fun i : Fin N ↦ (kolmogorovInnerSum φ q) '' B q i)) ∧
-      (∀ x : Fin d → I, ∃ A : Finset (Fin (2 * d + 1)),
-        d + 1 ≤ A.card ∧ ∀ q ∈ A, ∃ i : Fin N, x ∈ B q i))
+    (stepG : C(Fin d → I, ℝ) → Fin (2 * d + 1) → C(ℝ, ℝ))
+    (hstep_bound : ∀ (h : C(Fin d → I, ℝ)) (q : Fin (2 * d + 1)) (y : ℝ),
+      |stepG h q y| ≤ (1 / (2 * d + 1 : ℝ)) * ‖h‖)
+    (hstep_err : ∀ h : C(Fin d → I, ℝ),
+      ‖h - kolmogorovSuperposition (stepG h) φ‖ ≤ (1 - 1 / (2 * (2 * d + 1 : ℝ))) * ‖h‖)
     (f : C(Fin d → I, ℝ)) :
-    ∃ Φ : Fin (2 * d + 1) → C(ℝ, ℝ), f = kolmogorovSuperposition Φ φ := by
-  choose stepG hstep_bound hstep_err using
-    exists_kolmogorovSuperposition_norm_sub_le_of_separating_cover hcover
+    ∃ Φ : Fin (2 * d + 1) → C(ℝ, ℝ),
+      f = kolmogorovSuperposition Φ φ ∧
+      ∀ q₁ q₂, (∀ h, stepG h q₁ = stepG h q₂) → Φ q₁ = Φ q₂ := by
   let Q : ℝ := (2 * d + 1 : ℝ)
   have hQ_ge_one : 1 ≤ Q := by dsimp [Q]; linarith [Nat.cast_nonneg (α := ℝ) d]
   let ρ : ℝ := 1 - 1 / (2 * Q)
@@ -388,46 +456,92 @@ theorem exists_kolmogorovSuperposition_of_separating_cover {d : ℕ}
   let Φ : Fin (2 * d + 1) → C(ℝ, ℝ) := fun q ↦
     ⟨fun y ↦ ∑' n : ℕ, stepG (res n) q y,
       continuous_tsum (fun n ↦ (stepG (res n) q).continuous) hu (hterm_bound q)⟩
-  refine ⟨Φ, ?_⟩
-  ext x
-  have hlim_rhs :
-      Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, kolmogorovSuperposition (stepG (res n)) φ x)
-        atTop (𝓝 (kolmogorovSuperposition Φ φ x)) := by
-    have hq_lim : ∀ q : Fin (2 * d + 1),
-        Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, stepG (res n) q (kolmogorovInnerSum φ q x))
-          atTop (𝓝 (Φ q (kolmogorovInnerSum φ q x))) := fun q ↦ by
-      have hsumm_norm : Summable fun n : ℕ ↦ ‖stepG (res n) q (kolmogorovInnerSum φ q x)‖ :=
-        Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _)
-          (fun n ↦ hterm_bound q n (kolmogorovInnerSum φ q x)) hu
-      have hsumm : Summable fun n : ℕ ↦ stepG (res n) q (kolmogorovInnerSum φ q x) :=
-        Summable.of_norm_bounded hu (fun n ↦ hterm_bound q n (kolmogorovInnerSum φ q x))
-      exact (hasSum_iff_tendsto_nat_of_summable_norm hsumm_norm).mp hsumm.hasSum
-    have hsum_lim := tendsto_finset_sum_atTop Finset.univ _ _ fun q _ ↦ hq_lim q
-    have hfun_eq :
-        (fun N : ℕ ↦ ∑ q : Fin (2 * d + 1),
-          ∑ n ∈ Finset.range N, stepG (res n) q (kolmogorovInnerSum φ q x)) =
-          fun N : ℕ ↦ ∑ n ∈ Finset.range N, kolmogorovSuperposition (stepG (res n)) φ x := by
-      ext N; rw [Finset.sum_comm]
-      exact Finset.sum_congr rfl fun n _ ↦ by
-        simp [kolmogorovSuperposition_apply, kolmogorovInnerSum_apply]
-    rw [hfun_eq] at hsum_lim
-    simpa [kolmogorovSuperposition_apply, kolmogorovInnerSum_apply] using hsum_lim
-  have hlim_lhs :
-      Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, kolmogorovSuperposition (stepG (res n)) φ x)
-        atTop (𝓝 (f x)) := by
-    have hpow : Tendsto (fun N : ℕ ↦ ρ ^ N * ‖f‖) atTop (𝓝 (0 * ‖f‖)) :=
-      (tendsto_pow_atTop_nhds_zero_of_lt_one hρ_nn hρ_lt).mul_const ‖f‖
-    rw [zero_mul] at hpow
-    have hres_zero : Tendsto (fun N : ℕ ↦ res N x) atTop (𝓝 0) :=
-      tendsto_zero_iff_norm_tendsto_zero.mpr (squeeze_zero (fun _ ↦ norm_nonneg _)
-        (fun N ↦ ((res N).norm_coe_le_norm x).trans (hres_norm N)) hpow)
-    have hsub : Tendsto (fun N : ℕ ↦ f x - res N x) atTop (𝓝 (f x)) := by
-      simpa [sub_zero] using tendsto_const_nhds.sub hres_zero
-    have hfun_eq :
-        (fun N : ℕ ↦ f x - res N x) =
-          fun N : ℕ ↦ ∑ n ∈ Finset.range N, kolmogorovSuperposition (stepG (res n)) φ x := by
-      ext N; simpa using congrArg (fun g : C(Fin d → I, ℝ) ↦ g x) (htele N)
-    rwa [← hfun_eq]
-  exact tendsto_nhds_unique hlim_lhs hlim_rhs
+  refine ⟨Φ, ?_, fun q₁ q₂ hq ↦ ?_⟩
+  · ext x
+    have hlim_rhs :
+        Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, kolmogorovSuperposition (stepG (res n)) φ x)
+          atTop (𝓝 (kolmogorovSuperposition Φ φ x)) := by
+      have hq_lim : ∀ q : Fin (2 * d + 1),
+          Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, stepG (res n) q (kolmogorovInnerSum φ q x))
+            atTop (𝓝 (Φ q (kolmogorovInnerSum φ q x))) := fun q ↦ by
+        have hsumm_norm : Summable fun n : ℕ ↦ ‖stepG (res n) q (kolmogorovInnerSum φ q x)‖ :=
+          Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _)
+            (fun n ↦ hterm_bound q n (kolmogorovInnerSum φ q x)) hu
+        have hsumm : Summable fun n : ℕ ↦ stepG (res n) q (kolmogorovInnerSum φ q x) :=
+          Summable.of_norm_bounded hu (fun n ↦ hterm_bound q n (kolmogorovInnerSum φ q x))
+        exact (hasSum_iff_tendsto_nat_of_summable_norm hsumm_norm).mp hsumm.hasSum
+      have hsum_lim := tendsto_finset_sum_atTop Finset.univ _ _ fun q _ ↦ hq_lim q
+      have hfun_eq :
+          (fun N : ℕ ↦ ∑ q : Fin (2 * d + 1),
+            ∑ n ∈ Finset.range N, stepG (res n) q (kolmogorovInnerSum φ q x)) =
+            fun N : ℕ ↦ ∑ n ∈ Finset.range N, kolmogorovSuperposition (stepG (res n)) φ x := by
+        ext N; rw [Finset.sum_comm]
+        exact Finset.sum_congr rfl fun n _ ↦ by
+          simp [kolmogorovSuperposition_apply, kolmogorovInnerSum_apply]
+      rw [hfun_eq] at hsum_lim
+      simpa [kolmogorovSuperposition_apply, kolmogorovInnerSum_apply] using hsum_lim
+    have hlim_lhs :
+        Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, kolmogorovSuperposition (stepG (res n)) φ x)
+          atTop (𝓝 (f x)) := by
+      have hpow : Tendsto (fun N : ℕ ↦ ρ ^ N * ‖f‖) atTop (𝓝 (0 * ‖f‖)) :=
+        (tendsto_pow_atTop_nhds_zero_of_lt_one hρ_nn hρ_lt).mul_const ‖f‖
+      rw [zero_mul] at hpow
+      have hres_zero : Tendsto (fun N : ℕ ↦ res N x) atTop (𝓝 0) :=
+        tendsto_zero_iff_norm_tendsto_zero.mpr (squeeze_zero (fun _ ↦ norm_nonneg _)
+          (fun N ↦ ((res N).norm_coe_le_norm x).trans (hres_norm N)) hpow)
+      have hsub : Tendsto (fun N : ℕ ↦ f x - res N x) atTop (𝓝 (f x)) := by
+        simpa [sub_zero] using tendsto_const_nhds.sub hres_zero
+      have hfun_eq :
+          (fun N : ℕ ↦ f x - res N x) =
+            fun N : ℕ ↦ ∑ n ∈ Finset.range N, kolmogorovSuperposition (stepG (res n)) φ x := by
+        ext N; simpa using congrArg (fun g : C(Fin d → I, ℝ) ↦ g x) (htele N)
+      rwa [← hfun_eq]
+    exact tendsto_nhds_unique hlim_lhs hlim_rhs
+  · ext y
+    change (∑' n : ℕ, stepG (res n) q₁ y) = ∑' n : ℕ, stepG (res n) q₂ y
+    congr 1; ext n; rw [hq (res n)]
+
+/-- **Kolmogorov uniform geometric series theorem**: under the separating cover hypothesis on
+`φ : Fin (2 * d + 1) → Fin d → C(I, ℝ)`, every continuous function `f : C(Fin d → I, ℝ)` admits
+continuous outer functions `Φ : Fin (2 * d + 1) → C(ℝ, ℝ)` such that
+`f = kolmogorovSuperposition Φ φ`. -/
+theorem exists_kolmogorovSuperposition_of_separating_cover {d : ℕ}
+    {φ : Fin (2 * d + 1) → Fin d → C(I, ℝ)}
+    (hcover : ∀ δ > 0, ∃ (N : ℕ) (B : Fin (2 * d + 1) → Fin N → Set (Fin d → I)),
+      (∀ q i, IsCompact (B q i)) ∧
+      (∀ q i, ∀ x ∈ B q i, ∀ y ∈ B q i, dist x y < δ) ∧
+      (∀ q, Pairwise (Disjoint on fun i : Fin N ↦ (kolmogorovInnerSum φ q) '' B q i)) ∧
+      (∀ x : Fin d → I, ∃ A : Finset (Fin (2 * d + 1)),
+        d + 1 ≤ A.card ∧ ∀ q ∈ A, ∃ i : Fin N, x ∈ B q i))
+    (f : C(Fin d → I, ℝ)) :
+    ∃ Φ : Fin (2 * d + 1) → C(ℝ, ℝ), f = kolmogorovSuperposition Φ φ := by
+  choose stepG hstep_bound hstep_err using
+    exists_kolmogorovSuperposition_norm_sub_le_of_separating_cover hcover
+  obtain ⟨Φ, hΦ, _⟩ := exists_kolmogorovSuperposition_of_one_step stepG hstep_bound hstep_err f
+  exact ⟨Φ, hΦ⟩
+
+/-- **Single-outer Kolmogorov uniform geometric series theorem**: under the globally separating
+cover hypothesis on `φ : Fin (2 * d + 1) → Fin d → C(I, ℝ)`, every continuous function
+`f : C(Fin d → I, ℝ)` admits a single continuous outer function `Φ : C(ℝ, ℝ)` such that
+`f = kolmogorovSuperposition (fun _ ↦ Φ) φ`. -/
+theorem exists_single_outer_kolmogorovSuperposition_of_separating_cover {d : ℕ}
+    {φ : Fin (2 * d + 1) → Fin d → C(I, ℝ)}
+    (hcover : ∀ δ > 0, ∃ (N : ℕ) (B : Fin (2 * d + 1) → Fin N → Set (Fin d → I)),
+      (∀ q i, IsCompact (B q i)) ∧
+      (∀ q i, ∀ x ∈ B q i, ∀ y ∈ B q i, dist x y < δ) ∧
+      Pairwise (Disjoint on fun r : Fin (2 * d + 1) × Fin N ↦
+        (kolmogorovInnerSum φ r.1) '' B r.1 r.2) ∧
+      (∀ x : Fin d → I, ∃ A : Finset (Fin (2 * d + 1)),
+        d + 1 ≤ A.card ∧ ∀ q ∈ A, ∃ i : Fin N, x ∈ B q i))
+    (f : C(Fin d → I, ℝ)) :
+    ∃ Φ : C(ℝ, ℝ), f = kolmogorovSuperposition (fun _ ↦ Φ) φ := by
+  choose stepg hstep_bound hstep_err using
+    exists_single_outer_kolmogorovSuperposition_norm_sub_le_of_separating_cover hcover
+  obtain ⟨Φ, hΦ, hconst⟩ := exists_kolmogorovSuperposition_of_one_step (fun h _ ↦ stepg h)
+    (fun h _ y ↦ hstep_bound h y) hstep_err f
+  let q₀ : Fin (2 * d + 1) := ⟨0, by omega⟩
+  refine ⟨Φ q₀, hΦ.trans ?_⟩
+  congr 1; ext q y
+  exact congrArg (fun g : C(ℝ, ℝ) ↦ g y) (hconst q q₀ fun _ ↦ rfl)
 
 end ContinuousMap

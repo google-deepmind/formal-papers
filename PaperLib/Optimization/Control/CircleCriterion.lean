@@ -49,6 +49,12 @@ Kalman–Yakubovich–Popov (KYP) LMI (`PaperLib.Optimization.Control.KalmanYaku
   `Dynamics.lure_origin_iss`.
 * `Dynamics.lure_unforced_equilibrium`, `Dynamics.lure_periodic_entrainment`,
   `Dynamics.lure_circle_criterion`, `Dynamics.lure_finTwo_witnesses`.
+
+## References
+
+* Nikita Savin, Elena Ambrosovskaya, Dmitry Romaev, Anton Proskurnikov, *Assessing Linear
+  Control Strategies for Zero-Speed Fin Roll Damping*, arXiv:2507.05867 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -339,15 +345,43 @@ private lemma quadratic_bounds_pi {P : Matrix n n ℝ} (hP_pos : P.PosDef) :
       mul_le_mul_of_nonneg_left (he_le_card x) hb_pos.le
     linarith [hquad.2]
 
+/-- Centered quadratic Lyapunov storage function `(x - x₀)ᵀ P (x - x₀)`. -/
+def quadraticStorage {ι : Type*} [Fintype ι] (P : Matrix ι ι ℝ) (x₀ x : ι → ℝ) : ℝ :=
+  dotProduct (x - x₀) (P *ᵥ (x - x₀))
+
+private lemma quadraticStorage_apply {ι : Type*} [Fintype ι] (P : Matrix ι ι ℝ) (x₀ x : ι → ℝ) :
+    quadraticStorage P x₀ x = dotProduct (x - x₀) (P *ᵥ (x - x₀)) := rfl
+
+private lemma contDiff_quadraticStorage {ι : Type*} [Fintype ι] (P : Matrix ι ι ℝ) (x₀ : ι → ℝ) :
+    ContDiff ℝ (⊤ : ℕ∞) (quadraticStorage P x₀) := by
+  change ContDiff ℝ (⊤ : ℕ∞) fun x : ι → ℝ ↦ ∑ i, (x i - x₀ i) * ∑ j, P i j * (x j - x₀ j)
+  have hc : ∀ i : ι, ContDiff ℝ (⊤ : ℕ∞) fun x : ι → ℝ ↦ x i - x₀ i :=
+    fun i ↦ (contDiff_apply ℝ (fun _ : ι ↦ ℝ) i).sub contDiff_const
+  exact ContDiff.sum fun i _ ↦ (hc i).mul (ContDiff.sum fun j _ ↦ contDiff_const.mul (hc j))
+
 private lemma hasDerivAt_diff_quadraticStorage {P : Matrix n n ℝ} (hP : P.IsSymm)
     {x₁ x₂ : ℝ → (n → ℝ)} {v₁ v₂ : n → ℝ} {t : ℝ}
     (hx₁ : HasDerivAt x₁ v₁ t) (hx₂ : HasDerivAt x₂ v₂ t) :
     HasDerivAt (fun s ↦ quadraticStorage P 0 (x₁ s - x₂ s))
       (2 * dotProduct (x₁ t - x₂ t) (P *ᵥ (v₁ - v₂))) t := by
-  have hf := (hasFDerivAt_quadraticStorage hP 0 (x₁ t - x₂ t)).comp_hasDerivAt t (hx₁.sub hx₂)
-  have hfd := fderiv_quadraticStorage hP 0 (x₁ t - x₂ t) (v₁ - v₂)
-  rw [(hasFDerivAt_quadraticStorage hP 0 (x₁ t - x₂ t)).fderiv] at hfd
-  exact hf.congr_deriv (hfd.trans (by rw [sub_zero]))
+  have hz : ∀ i, HasDerivAt (fun s ↦ (x₁ s - x₂ s) i) ((v₁ - v₂) i) t :=
+    fun i ↦ ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : n ↦ ℝ) i).hasFDerivAt.comp_hasDerivAt
+      t (hx₁.sub hx₂))
+  have hsum : HasDerivAt (fun s ↦ ∑ i, (x₁ s - x₂ s) i * ∑ j, P i j * (x₁ s - x₂ s) j)
+      (∑ i, ((v₁ - v₂) i * ∑ j, P i j * (x₁ t - x₂ t) j +
+        (x₁ t - x₂ t) i * ∑ j, P i j * (v₁ - v₂) j)) t :=
+    HasDerivAt.fun_sum fun i _ ↦ (hz i).mul
+      (HasDerivAt.fun_sum fun j _ ↦ (hz j).const_mul (P i j))
+  have hsym : ∑ i, (v₁ - v₂) i * ∑ j, P i j * (x₁ t - x₂ t) j =
+      ∑ i, (x₁ t - x₂ t) i * ∑ j, P i j * (v₁ - v₂) j := by
+    simp_rw [Finset.mul_sum]; rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by rw [hP.apply j i]; ring
+  have heq : (fun s ↦ ∑ i, (x₁ s - x₂ s) i * ∑ j, P i j * (x₁ s - x₂ s) j) =
+      fun s ↦ quadraticStorage P 0 (x₁ s - x₂ s) := by
+    ext s; simp [quadraticStorage, dotProduct, Matrix.mulVec]
+  rw [heq] at hsum
+  exact hsum.congr_deriv (by
+    simp only [Finset.sum_add_distrib, hsym, two_mul, dotProduct, Matrix.mulVec])
 
 variable [DecidableEq n]
 
@@ -613,7 +647,7 @@ private lemma perturbed_quadratic_iss {A P : Matrix n n ℝ} {B C : n → ℝ} {
     have heq : (c₂ / c₁) * Real.exp (-(ε / 2) * (t - t₀)) * ‖x₁ t₀ - x₂ t₀‖ ^ 2 =
         (C₁ * Real.exp (-(ε / 4) * (t - t₀)) * ‖x₁ t₀ - x₂ t₀‖) ^ 2 := by
       dsimp only [C₁]
-      rw [mul_pow, mul_pow, Real.sq_sqrt (div_nonneg hc₂.le hc₁.le), ← Real.exp_nat_mul]
+      rw [mul_pow, mul_pow, Real.sq_sqrt (div_nonneg hc₂.le hc₁.le), ← Real.exp_natCast_mul]
       ring_nf
     rw [heq, Real.sqrt_sq (by positivity)]
   have hsqrt2 : Real.sqrt ((2 * K_P / (ε * c₁)) * M ^ 2) ≤ C₂ * M := by

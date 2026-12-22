@@ -44,6 +44,11 @@ Banach function spaces via pointwise multipliers into $L^1(\mu)$:
   `val_lorentzLuxemburgEquiv`, `toAEEqFun_lorentzLuxemburgEquiv_symm`.
 - `AssociateSpace`: `lpTopEquivLpOne`, `lpEquivLp`, `nontrivial_and_lorentzLuxemburg_lp_two_Icc`,
   `not_isBanachFunctionSpace_associateSpace_lp_top_real`.
+
+## References
+
+* Zoltán Léka, *Rearrangements and Leibniz-type rules of mean oscillations*, arXiv:1708.09263
+  (2017) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -199,45 +204,45 @@ theorem norm_le_of_forall_integral_abs_mul_le {h : AssociateSpace μ X} {C : ℝ
 
 private lemma bddAbove_abs_integral_unitBall (h : AssociateSpace μ X) :
     BddAbove (Set.range fun f : {f : X // ‖f‖ ≤ 1} ↦
-      |∫ ω, h.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f.1 ω ∂μ|) :=
-  ⟨‖h‖, Set.forall_mem_range.mpr fun f ↦ (abs_integral_mul_le h f.1).trans
-    ((mul_le_mul_of_nonneg_left f.2 (norm_nonneg h)).trans_eq (mul_one _))⟩
+      |∫ ω, h.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f.val ω ∂μ|) :=
+  ⟨‖h‖, Set.forall_mem_range.mpr fun f ↦ (abs_integral_mul_le h f.val).trans
+    ((mul_le_mul_of_nonneg_left f.property (norm_nonneg h)).trans_eq (mul_one _))⟩
 
 private lemma bddAbove_integral_abs_unitBall (h : AssociateSpace μ X) :
     BddAbove (Set.range fun f : {f : X // ‖f‖ ≤ 1} ↦
-      ∫ ω, |h.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f.1 ω| ∂μ) :=
-  ⟨‖h‖, Set.forall_mem_range.mpr fun f ↦ (integral_abs_mul_le h f.1).trans
-    ((mul_le_mul_of_nonneg_left f.2 (norm_nonneg h)).trans_eq (mul_one _))⟩
+      ∫ ω, |h.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f.val ω| ∂μ) :=
+  ⟨‖h‖, Set.forall_mem_range.mpr fun f ↦ (integral_abs_mul_le h f.val).trans
+    ((mul_le_mul_of_nonneg_left f.property (norm_nonneg h)).trans_eq (mul_one _))⟩
 
 /-- **Norm characterization of `AssociateSpace μ X`** (signed integral form):
-`‖h‖ = ⨆ f : {f : X // ‖f‖ ≤ 1}, |∫ ω, h.val ω * toAEEqFun f.1 ω ∂μ|`. -/
+`‖h‖ = ⨆ f : {f : X // ‖f‖ ≤ 1}, |∫ ω, h.val ω * toAEEqFun f.val ω ∂μ|`. -/
 theorem norm_eq_iSup_abs_integral_mul (h : AssociateSpace μ X) :
     ‖h‖ = ⨆ f : {f : X // ‖f‖ ≤ 1},
-      |∫ ω, h.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f.1 ω ∂μ| := by
+      |∫ ω, h.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f.val ω ∂μ| := by
   let f₀ : {f : X // ‖f‖ ≤ 1} := ⟨0, by simp⟩
   have : Nonempty {f : X // ‖f‖ ≤ 1} := ⟨f₀⟩
   have hbdd := bddAbove_abs_integral_unitBall h
-  refine le_antisymm ?_ (ciSup_le fun f ↦ (abs_integral_mul_le h f.1).trans
-    ((mul_le_mul_of_nonneg_left f.2 (norm_nonneg h)).trans_eq (mul_one _)))
+  refine le_antisymm ?_ (ciSup_le fun f ↦ (abs_integral_mul_le h f.val).trans
+    ((mul_le_mul_of_nonneg_left f.property (norm_nonneg h)).trans_eq (mul_one _)))
   have hnn : 0 ≤ ⨆ f : {f : X // ‖f‖ ≤ 1},
-      |∫ ω, h.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f.1 ω ∂μ| :=
+      |∫ ω, h.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f.val ω ∂μ| :=
     (abs_nonneg _).trans (le_ciSup hbdd f₀)
   exact norm_le_of_forall_abs_integral_mul_le hnn fun f hf ↦ le_ciSup hbdd ⟨f, hf⟩
 
 /-- **Norm characterization of `AssociateSpace μ X`** (absolute integrand form):
-`‖h‖ = ⨆ f : {f : X // ‖f‖ ≤ 1}, ∫ ω, |h.val ω * toAEEqFun f.1 ω| ∂μ`. -/
+`‖h‖ = ⨆ f : {f : X // ‖f‖ ≤ 1}, ∫ ω, |h.val ω * toAEEqFun f.val ω| ∂μ`. -/
 theorem norm_eq_iSup_integral_abs_mul (h : AssociateSpace μ X) :
     ‖h‖ = ⨆ f : {f : X // ‖f‖ ≤ 1},
-      ∫ ω, |h.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f.1 ω| ∂μ := by
+      ∫ ω, |h.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f.val ω| ∂μ := by
   let f₀ : {f : X // ‖f‖ ≤ 1} := ⟨0, by simp⟩
   have : Nonempty {f : X // ‖f‖ ≤ 1} := ⟨f₀⟩
   have hbdd := bddAbove_integral_abs_unitBall h
-  refine le_antisymm ?_ (ciSup_le fun f ↦ (integral_abs_mul_le h f.1).trans
-    ((mul_le_mul_of_nonneg_left f.2 (norm_nonneg h)).trans_eq (mul_one _)))
+  refine le_antisymm ?_ (ciSup_le fun f ↦ (integral_abs_mul_le h f.val).trans
+    ((mul_le_mul_of_nonneg_left f.property (norm_nonneg h)).trans_eq (mul_one _)))
   rw [norm_eq_iSup_abs_integral_mul]
   refine ciSup_le fun f ↦ (le_trans ?_ (le_ciSup hbdd f))
   simpa only [Real.norm_eq_abs] using norm_integral_le_integral_norm
-    (fun ω ↦ h.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f.1 ω)
+    (fun ω ↦ h.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f.val ω)
 
 end KoetheDomain
 
@@ -601,10 +606,12 @@ private lemma exists_associate_norm_le_one_and_one_lt_integral
     { val := (ψ₂ : Ω →ₘ[μ] ℝ)
       exists_toAEEqFun_eq_mul := fun f' ↦
         ⟨⟨(ψ₂ : Ω →ₘ[μ] ℝ) * KoetheFunctionSpace.toAEEqFun (μ := μ) f',
-          Lp.mem_Lp_iff_eLpNorm_lt_top.mpr ((heLp_le f').trans_lt ENNReal.ofReal_lt_top)⟩, rfl⟩ }
+          (Lp.mem_Lp_iff_eLpNorm_lt_top_of_ne_zero one_ne_zero).mpr
+            ((heLp_le f').trans_lt ENNReal.ofReal_lt_top)⟩, rfl⟩ }
   have hψ_norm : ‖ψ‖ ≤ 1 := MultiplierSpace.norm_le_of_forall_norm_mulOp_le zero_le_one fun f' ↦ by
     have heq : ψ.mulOp f' = ⟨(ψ₂ : Ω →ₘ[μ] ℝ) * KoetheFunctionSpace.toAEEqFun (μ := μ) f',
-        Lp.mem_Lp_iff_eLpNorm_lt_top.mpr ((heLp_le f').trans_lt ENNReal.ofReal_lt_top)⟩ :=
+        (Lp.mem_Lp_iff_eLpNorm_lt_top_of_ne_zero one_ne_zero).mpr
+          ((heLp_le f').trans_lt ENNReal.ofReal_lt_top)⟩ :=
       KoetheFunctionSpace.ext (μ := μ) (MultiplierSpace.toAEEqFun_mulOp_apply ψ f')
     rw [one_mul, heq, Lp.norm_def]
     exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top (heLp_le f')).trans_eq
@@ -615,20 +622,21 @@ private lemma exists_associate_norm_le_one_and_one_lt_integral
 
 /-- **Lorentz–Luxemburg norm formula** (signed integral form): over a finite measure space `(Ω, μ)`,
 if `X` is a Banach function space satisfying `HasIsometricFatouProperty μ X`, then for every
-`f : X`, `‖f‖ = ⨆ h : {h : AssociateSpace μ X // ‖h‖ ≤ 1}, |∫ ω, h.1.val ω * toAEEqFun f ω ∂μ|`. -/
+`f : X`,
+`‖f‖ = ⨆ h : {h : AssociateSpace μ X // ‖h‖ ≤ 1}, |∫ ω, h.val.val ω * toAEEqFun f ω ∂μ|`. -/
 theorem norm_eq_iSup_abs_integral_mul_associate (f : X) :
     ‖f‖ = ⨆ h : {h : AssociateSpace μ X // ‖h‖ ≤ 1},
-      |∫ ω, h.1.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f ω ∂μ| := by
+      |∫ ω, h.val.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f ω ∂μ| := by
   let h₀ : {h : AssociateSpace μ X // ‖h‖ ≤ 1} := ⟨0, by simp⟩
   have : Nonempty {h : AssociateSpace μ X // ‖h‖ ≤ 1} := ⟨h₀⟩
   have hbdd : BddAbove (Set.range fun h : {h : AssociateSpace μ X // ‖h‖ ≤ 1} ↦
-      |∫ ω, h.1.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f ω ∂μ|) :=
-    ⟨‖f‖, Set.forall_mem_range.mpr fun h ↦ (abs_integral_mul_le h.1 f).trans
-      ((mul_le_mul_of_nonneg_right h.2 (norm_nonneg f)).trans_eq (one_mul _))⟩
+      |∫ ω, h.val.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f ω ∂μ|) :=
+    ⟨‖f‖, Set.forall_mem_range.mpr fun h ↦ (abs_integral_mul_le h.val f).trans
+      ((mul_le_mul_of_nonneg_right h.property (norm_nonneg f)).trans_eq (one_mul _))⟩
   let R : ℝ := ⨆ h : {h : AssociateSpace μ X // ‖h‖ ≤ 1},
-    |∫ ω, h.1.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f ω ∂μ|
-  have hR_le : R ≤ ‖f‖ := ciSup_le fun h ↦ (abs_integral_mul_le h.1 f).trans
-    ((mul_le_mul_of_nonneg_right h.2 (norm_nonneg f)).trans_eq (one_mul _))
+    |∫ ω, h.val.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f ω ∂μ|
+  have hR_le : R ≤ ‖f‖ := ciSup_le fun h ↦ (abs_integral_mul_le h.val f).trans
+    ((mul_le_mul_of_nonneg_right h.property (norm_nonneg f)).trans_eq (one_mul _))
   have hR_nn : 0 ≤ R := (abs_nonneg _).trans (le_ciSup hbdd h₀)
   refine le_antisymm ?_ hR_le
   let fn : ℕ → X := fun n ↦ |f| ⊓ KoetheFunctionSpace.const μ X (n : ℝ)
@@ -715,22 +723,22 @@ theorem norm_eq_iSup_abs_integral_mul_associate (f : X) :
 
 /-- **Lorentz–Luxemburg norm formula** (absolute integrand form): under `[IsFiniteMeasure μ]`,
 `[IsBanachFunctionSpace μ X]`, and `[HasIsometricFatouProperty μ X]`,
-`‖f‖ = ⨆ h : {h : AssociateSpace μ X // ‖h‖ ≤ 1}, ∫ ω, |h.1.val ω * toAEEqFun f ω| ∂μ`. -/
+`‖f‖ = ⨆ h : {h : AssociateSpace μ X // ‖h‖ ≤ 1}, ∫ ω, |h.val.val ω * toAEEqFun f ω| ∂μ`. -/
 theorem norm_eq_iSup_integral_abs_mul_associate (f : X) :
     ‖f‖ = ⨆ h : {h : AssociateSpace μ X // ‖h‖ ≤ 1},
-      ∫ ω, |h.1.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f ω| ∂μ := by
+      ∫ ω, |h.val.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f ω| ∂μ := by
   let h₀ : {h : AssociateSpace μ X // ‖h‖ ≤ 1} := ⟨0, by simp⟩
   have : Nonempty {h : AssociateSpace μ X // ‖h‖ ≤ 1} := ⟨h₀⟩
   have hbdd : BddAbove (Set.range fun h : {h : AssociateSpace μ X // ‖h‖ ≤ 1} ↦
-      ∫ ω, |h.1.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f ω| ∂μ) :=
-    ⟨‖f‖, Set.forall_mem_range.mpr fun h ↦ (integral_abs_mul_le h.1 f).trans
-      ((mul_le_mul_of_nonneg_right h.2 (norm_nonneg f)).trans_eq (one_mul _))⟩
-  refine le_antisymm ?_ (ciSup_le fun h ↦ (integral_abs_mul_le h.1 f).trans
-    ((mul_le_mul_of_nonneg_right h.2 (norm_nonneg f)).trans_eq (one_mul _)))
+      ∫ ω, |h.val.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f ω| ∂μ) :=
+    ⟨‖f‖, Set.forall_mem_range.mpr fun h ↦ (integral_abs_mul_le h.val f).trans
+      ((mul_le_mul_of_nonneg_right h.property (norm_nonneg f)).trans_eq (one_mul _))⟩
+  refine le_antisymm ?_ (ciSup_le fun h ↦ (integral_abs_mul_le h.val f).trans
+    ((mul_le_mul_of_nonneg_right h.property (norm_nonneg f)).trans_eq (one_mul _)))
   rw [norm_eq_iSup_abs_integral_mul_associate (μ := μ) f]
   refine ciSup_le fun h ↦ le_trans ?_ (le_ciSup hbdd h)
   simpa only [Real.norm_eq_abs] using norm_integral_le_integral_norm
-    (fun ω ↦ h.1.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f ω)
+    (fun ω ↦ h.val.val ω * KoetheFunctionSpace.toAEEqFun (μ := μ) f ω)
 
 /-- **Lorentz–Luxemburg norm isometry**: over a finite measure space `(Ω, μ)`, if `X` is a Banach
 function space with `HasIsometricFatouProperty μ X`, then `‖toDoubleAssociate μ X f‖ = ‖f‖` for

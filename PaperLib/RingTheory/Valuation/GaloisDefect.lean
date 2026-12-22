@@ -84,9 +84,9 @@ theorem comap_algEquiv_inv_eq_iff (B : ValuationSubring L) (σ : L ≃ₐ[K] L) 
 
 private def comapAlgEquivRingEquiv (B : ValuationSubring L) (σ : L ≃ₐ[K] L) :
     B.comap (σ : L →+* L) ≃+* B where
-  toFun x := ⟨σ x.1, x.2⟩; invFun y := ⟨σ.symm y.1, by simp [mem_comap]⟩
-  left_inv x := Subtype.ext (σ.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (σ.apply_symm_apply y.1)
+  toFun x := ⟨σ x.val, x.property⟩; invFun y := ⟨σ.symm y.val, by simp [mem_comap]⟩
+  left_inv x := Subtype.ext (σ.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (σ.apply_symm_apply y.val)
   map_mul' _ _ := Subtype.ext (map_mul σ _ _); map_add' _ _ := Subtype.ext (map_add σ _ _)
 
 private noncomputable def uVal (C : ValuationSubring L) : Lˣ →* C.ValueGroupˣ where
@@ -102,7 +102,7 @@ private theorem uVal_surjective (C : ValuationSubring L) : Function.Surjective (
 private theorem val_eq_one_iff_mem (C : ValuationSubring L) (x : Lˣ) :
     C.valuation (x : L) = 1 ↔ (x : L) ∈ C ∧ (x : L)⁻¹ ∈ C := by
   rw [le_antisymm_iff, C.valuation_le_one_iff,
-    ← inv_le_one₀ (zero_lt_iff.mpr (C.valuation.ne_zero_iff.mpr x.ne_zero)), ← map_inv₀,
+    ← inv_le_one₀ (pos_iff_ne_zero.mpr (C.valuation.ne_zero_iff.mpr x.ne_zero)), ← map_inv₀,
     C.valuation_le_one_iff]
 
 /-- Bridge to `AddSubgroup.index` on `Additive B.ValueGroupˣ`. -/
@@ -133,7 +133,8 @@ theorem ramificationIndex_eq_relIndex_of_addValuation {Γ : Type*} [AddCommGroup
       map_one' := Multiplicative.toAdd.injective (Subtype.ext hu_one)
       map_mul' := fun x y ↦ Multiplicative.toAdd.injective (Subtype.ext (hu_mul x y)) }
   have hφ_surj : Function.Surjective φ := fun g ↦ by
-    have hg : ((Multiplicative.toAdd g : G_L) : Γ) ∈ (G_L : Set Γ) := (Multiplicative.toAdd g).2
+    have hg : ((Multiplicative.toAdd g : G_L) : Γ) ∈ (G_L : Set Γ) :=
+        (Multiplicative.toAdd g).property
     rw [hG_L] at hg; obtain ⟨x, hx⟩ := hg
     exact ⟨Units.mk0 x (w.ne_top_iff.mp (hx ▸ WithTop.coe_ne_top)),
       Multiplicative.toAdd.injective (Subtype.ext (WithTop.coe_inj.mp ((hu _).trans hx)))⟩
@@ -146,13 +147,14 @@ theorem ramificationIndex_eq_relIndex_of_addValuation {Γ : Type*} [AddCommGroup
       ← WithTop.coe_zero, WithTop.coe_le_coe, WithTop.coe_le_coe, Left.nonneg_neg_iff]
     exact ⟨fun ⟨h1, h2⟩ ↦ Multiplicative.toAdd.injective (Subtype.ext (le_antisymm h2 h1)),
       fun h0 ↦ by
-        rw [show u x = 0 from congrArg (fun z : Multiplicative G_L ↦ (Multiplicative.toAdd z).1) h0]
+        rw [show u x =
+            0 from congrArg (fun z : Multiplicative G_L ↦ (Multiplicative.toAdd z).val) h0]
         exact ⟨le_rfl, le_rfl⟩⟩
   let S : Subgroup Lˣ := (Units.map (algebraMap K L).toMonoidHom).range
   have hS₁ : S.map (uVal B) = B.valueGroupSubgroup K := by
     ext g; rw [Subgroup.mem_map, mem_valueGroupSubgroup_iff]
     constructor
-    · rintro ⟨_, ⟨k, rfl⟩, hg⟩; exact ⟨k.1, k.ne_zero, by rw [← hg]; rfl⟩
+    · rintro ⟨_, ⟨k, rfl⟩, hg⟩; exact ⟨k.val, k.ne_zero, by rw [← hg]; rfl⟩
     · rintro ⟨k, hk, heq⟩; exact ⟨_, ⟨Units.mk0 k hk, rfl⟩, Units.ext heq⟩
   have hmap : S.map φ = AddSubgroup.toSubgroup (G_K.addSubgroupOf G_L) := by
     ext g; rw [Subgroup.mem_map]; refine ⟨fun ⟨x, hx, hgk⟩ ↦ ?_, fun hg ↦ ?_⟩
@@ -182,13 +184,13 @@ theorem ramificationIndexOver_comap_algEquiv (B : ValuationSubring L) (σ : L �
   have hS₁ : S.map φ₁ = (B.comap (σ : L →+* L)).valueGroupSubgroup K := by
     ext g; rw [Subgroup.mem_map, mem_valueGroupSubgroup_iff]
     constructor
-    · rintro ⟨_, ⟨k, rfl⟩, hg⟩; exact ⟨k.1, k.ne_zero, by rw [← hg]; rfl⟩
+    · rintro ⟨_, ⟨k, rfl⟩, hg⟩; exact ⟨k.val, k.ne_zero, by rw [← hg]; rfl⟩
     · rintro ⟨k, hk, heq⟩; exact ⟨_, ⟨Units.mk0 k hk, rfl⟩, Units.ext heq⟩
   have hS₂ : S.map φ₂ = B.valueGroupSubgroup K := by
     ext g; rw [Subgroup.mem_map, mem_valueGroupSubgroup_iff]
     constructor
     · rintro ⟨_, ⟨k, rfl⟩, hg⟩
-      exact ⟨k.1, k.ne_zero, (congrArg B.valuation (σ.commutes k.1).symm).trans
+      exact ⟨k.val, k.ne_zero, (congrArg B.valuation (σ.commutes k.val).symm).trans
         (congrArg Units.val hg)⟩
     · rintro ⟨k, hk, heq⟩
       exact ⟨_, ⟨Units.mk0 k hk, rfl⟩, Units.ext (by
@@ -220,7 +222,7 @@ theorem residueDegree_eq_of_comap_algEquiv (A : ValuationSubring K) {B B' : Valu
     ResidueField.map (comapAlgEquivRingEquiv B σ : _ →+* B)
       (algebraMap (ResidueField A) (ResidueField (B.comap (σ : L →+* L))) (residue A a))
   rw [ResidueField.algebraMap_residue, ResidueField.algebraMap_residue, ResidueField.map_residue]
-  exact congrArg (residue B) (Subtype.ext (σ.commutes a.1).symm)
+  exact congrArg (residue B) (Subtype.ext (σ.commutes a.val).symm)
 end GaloisAction
 
 /-! ### 2. Galois Transitivity, Orbit Divisibility, and Separating Elements -/
@@ -353,9 +355,10 @@ theorem extensionCount_mul_ramificationIndex_mul_residueDegree_le_finrank [Norma
   let _ : Fintype (A.extensions L) := A.finite_extensions.fintype
   have hsum := A.fintype_sum_ramificationIndex_mul_residueDegree_le_finrank (L := L)
   have hconst : ∀ C : A.extensions L,
-      A.ramificationIndex C.1 * A.residueDegree C.1 = A.ramificationIndex B * A.residueDegree B :=
-    fun C ↦ by rw [ramificationIndex_eq_of_normal (B₁ := C.1) (B₂ := B),
-      residueDegree_eq_of_normal (B₁ := C.1) (B₂ := B)]
+      A.ramificationIndex C.val * A.residueDegree C.val =
+          A.ramificationIndex B * A.residueDegree B :=
+    fun C ↦ by rw [ramificationIndex_eq_of_normal (B₁ := C.val) (B₂ := B),
+      residueDegree_eq_of_normal (B₁ := C.val) (B₂ := B)]
   simp_rw [hconst, Finset.sum_const, Finset.card_univ, smul_eq_mul,
     ← Nat.card_eq_fintype_card, ← extensionCount_def] at hsum
   rwa [mul_assoc]
@@ -391,7 +394,7 @@ theorem extensionCount_dvd_card_aut [Normal K L] (A : ValuationSubring K) :
         rw [comap_algEquiv_mul, ← hval, ← comap_algEquiv_mul, inv_mul_cancel]; ext x; simp
       simpa using D.inv_mem hD
     · obtain ⟨τ, hτ⟩ := exists_algEquiv_comap_eq
-        ((mem_extensions_iff.mp C.2).trans (mem_extensions_iff.mp hB).symm)
+        ((mem_extensions_iff.mp C.property).trans (mem_extensions_iff.mp hB).symm)
       exact ⟨QuotientGroup.mk τ⁻¹, Subtype.ext (by simpa [f] using hτ)⟩
   have hcard : A.extensionCount L = D.index := by
     rw [extensionCount_def, Subgroup.index, ← Nat.card_congr (Equiv.ofBijective f hbij)]
@@ -436,9 +439,9 @@ private theorem not_valuation_algEquiv_lt [FiniteDimensional K L] {B : Valuation
   have hmono : ∀ a b, B.valuation a < B.valuation b → B.valuation (σ a) < B.valuation (σ b) :=
     fun a b hab ↦ by
       have hb0 : b ≠ 0 := by rintro rfl; simp at hab
-      rw [← div_lt_one₀ (zero_lt_iff.mpr (B.valuation.ne_zero_iff.mpr hb0)), ← map_div₀,
+      rw [← div_lt_one₀ (pos_iff_ne_zero.mpr (B.valuation.ne_zero_iff.mpr hb0)), ← map_div₀,
         ← mem_nonunits_iff] at hab
-      rw [← div_lt_one₀ (zero_lt_iff.mpr (B.valuation.ne_zero_iff.mpr
+      rw [← div_lt_one₀ (pos_iff_ne_zero.mpr (B.valuation.ne_zero_iff.mpr
         ((map_ne_zero_iff σ σ.injective).mpr hb0))), ← map_div₀, ← map_div₀ σ, ← mem_nonunits_iff]
       exact mem_nonunits_comap.mp (hBσ.symm ▸ hab)
   have hiter : ∀ k, B.valuation ((σ ^ (k + 1)) z) < B.valuation z :=
@@ -473,7 +476,7 @@ private theorem exists_algebraMap_eq_gal_prod [FiniteDimensional K L] [IsGalois 
 
 private def galSubringHom {B : ValuationSubring L} (σ : Gal(L/K))
     (hBσ : B.comap (σ : L →+* L) = B) : B →+* B where
-  toFun x := ⟨σ x.1, mem_comap.mp (by rw [hBσ]; exact x.2)⟩
+  toFun x := ⟨σ x.val, mem_comap.mp (by rw [hBσ]; exact x.property)⟩
   map_one' := Subtype.ext (map_one σ); map_mul' _ _ := Subtype.ext (map_mul σ _ _)
   map_zero' := Subtype.ext (map_zero σ); map_add' _ _ := Subtype.ext (map_add σ _ _)
 
@@ -481,8 +484,8 @@ private theorem isLocalHom_galSubringHom [FiniteDimensional K L] {B : ValuationS
     (σ : Gal(L/K)) (hBσ : B.comap (σ : L →+* L) = B) : IsLocalHom (galSubringHom σ hBσ) where
   map_nonunit x hx := (B.valuation_eq_one_iff x).mpr (by
     have h := (B.valuation_eq_one_iff _).mp hx
-    rwa [show ((galSubringHom σ hBσ x : B) : L) = σ x.1 from rfl,
-      valuation_algEquiv_eq_of_comap_eq hBσ x.1] at h)
+    rwa [show ((galSubringHom σ hBσ x : B) : L) = σ x.val from rfl,
+      valuation_algEquiv_eq_of_comap_eq hBσ x.val] at h)
 
 private lemma coeff_X_sub_C_pow {E : Type*} [CommRing E] [IsDomain E] (w : E) :
     ∀ m : ℕ, ((X - C w : E[X]) ^ (m + 1)).coeff m = -((m + 1 : ℕ) : E) * w :=
@@ -582,13 +585,13 @@ theorem residueDegree_eq_one_or_eq_prime_of_subsingleton :
     fun σ x ↦ let _ := isLocalHom_galSubringHom σ (hBσ σ); ResidueField.map_residue _ x
   have hφ_mul : ∀ σ τ x, φ (σ * τ) x = φ σ (φ τ x) := fun σ τ x ↦ by
     obtain ⟨y, rfl⟩ := residue_surjective x; rw [hφ_res, hφ_res, hφ_res]
-    exact congrArg (residue B) (Subtype.ext (AlgEquiv.mul_apply σ τ y.1))
+    exact congrArg (residue B) (Subtype.ext (AlgEquiv.mul_apply σ τ y.val))
   have hφ_one : ∀ x, φ 1 x = x := fun x ↦ by
     obtain ⟨y, rfl⟩ := residue_surjective x; rw [hφ_res]
-    exact congrArg (residue B) (Subtype.ext (AlgEquiv.one_apply y.1))
+    exact congrArg (residue B) (Subtype.ext (AlgEquiv.one_apply y.val))
   have hφ_comm : ∀ σ r, φ σ (ι r) = ι r := fun σ r ↦ by
     obtain ⟨a, rfl⟩ := residue_surjective r; rw [ResidueField.algebraMap_residue, hφ_res]
-    exact congrArg (residue B) (Subtype.ext (σ.commutes a.1))
+    exact congrArg (residue B) (Subtype.ext (σ.commutes a.val))
   have hcard : Nat.card Gal(L/K) = p := by rw [IsGalois.card_aut_eq_finrank, hfin]
   have hle_p : A.residueDegree B ≤ p := by
     have hle := A.ramificationIndex_mul_residueDegree_le_finrank B; rw [hfin] at hle
@@ -642,11 +645,11 @@ theorem residueDegree_eq_one_or_eq_prime_of_subsingleton :
     obtain ⟨w, hw_not⟩ : ∃ w : ResidueField B, w ∉ Set.range ι := by
       by_contra! hall; exact hnot_surj fun w ↦ hall w
     obtain ⟨u, rfl⟩ := residue_surjective w
-    obtain ⟨c, hc⟩ := exists_algebraMap_eq_gal_prod (K := K) u.1
+    obtain ⟨c, hc⟩ := exists_algebraMap_eq_gal_prod (K := K) u.val
     let nmB : B := ∏ σ : Gal(L/K), galSubringHom σ (hBσ σ) u
-    have hnm : (nmB : L) = ∏ σ : Gal(L/K), σ u.1 := by
+    have hnm : (nmB : L) = ∏ σ : Gal(L/K), σ u.val := by
       change B.subtype nmB = _; rw [map_prod]; exact Finset.prod_congr rfl fun _ _ ↦ rfl
-    have hcA : c ∈ A := by rw [← hB_ext, mem_comap, hc, ← hnm]; exact nmB.2
+    have hcA : c ∈ A := by rw [← hB_ext, mem_comap, hc, ← hnm]; exact nmB.property
     have hpow : ι (residue A ⟨c, hcA⟩) = (residue B u) ^ p := by
       rw [ResidueField.algebraMap_residue, show algebraMap A B ⟨c, hcA⟩ = nmB from
         Subtype.ext (hc.trans hnm.symm)]
@@ -655,14 +658,14 @@ theorem residueDegree_eq_one_or_eq_prime_of_subsingleton :
     exact le_antisymm hle_p
       ((natDegree_eq_prime_of_pow_mem_range p hw_not ⟨residue A ⟨c, hcA⟩, hpow⟩) ▸ hdeg_le _)
   · exfalso; apply hnot_surj; intro w; obtain ⟨u, rfl⟩ := residue_surjective w
-    obtain ⟨c, hc⟩ := exists_algebraMap_eq_of_gal_invariant (K := K) (x := ∑ σ : Gal(L/K), σ u.1)
+    obtain ⟨c, hc⟩ := exists_algebraMap_eq_of_gal_invariant (K := K) (x := ∑ σ : Gal(L/K), σ u.val)
       fun τ ↦ by
         rw [map_sum]
         exact Fintype.sum_equiv (Equiv.mulLeft τ) _ _ fun σ ↦ by simp [AlgEquiv.mul_apply]
     let trB : B := ∑ σ : Gal(L/K), galSubringHom σ (hBσ σ) u
-    have htr : (trB : L) = ∑ σ : Gal(L/K), σ u.1 := by
+    have htr : (trB : L) = ∑ σ : Gal(L/K), σ u.val := by
       change B.subtype trB = _; rw [map_sum]; exact sum_congr rfl fun _ _ ↦ rfl
-    have hcA : c ∈ A := by rw [← hB_ext, mem_comap, hc, ← htr]; exact trB.2
+    have hcA : c ∈ A := by rw [← hB_ext, mem_comap, hc, ← htr]; exact trB.property
     have hres_tr : ι (residue A ⟨c, hcA⟩) = (p : ResidueField B) * residue B u := by
       rw [ResidueField.algebraMap_residue, show algebraMap A B ⟨c, hcA⟩ = trB from
         Subtype.ext (hc.trans htr.symm)]

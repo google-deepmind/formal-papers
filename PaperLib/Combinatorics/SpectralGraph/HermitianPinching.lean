@@ -57,6 +57,12 @@ $G^{(k)}$.
 * `SimpleGraph.completeGraph_fin_three_second_inertia_bound`,
   `SimpleGraph.cycleGraph_four_second_inertia_bound`:
   sharpness witnesses on $K_3$ ($k = 1$) and $C_4$ ($k = 2$).
+
+## References
+
+* Aida Abiad, Stan van Hoesel, Valentin Michaux, *Optimization and complexity of inertia-type
+  bounds on the independence and chromatic numbers of graph powers*, arXiv:2605.00524 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,7 +77,7 @@ section ComplexPinching
 
 private lemma rootOfUnity_sum_mul_star_eq_zero {m : ℕ} (hm : 2 ≤ m) {r t : Fin m} (hrt : r ≠ t) :
     let ω : ℂ := Complex.exp (2 * Real.pi * Complex.I / m)
-    ∑ s : Fin m, ω ^ (s.1 * r.1) * star (ω ^ (s.1 * t.1)) = 0 := by
+    ∑ s : Fin m, ω ^ (s.val * r.val) * star (ω ^ (s.val * t.val)) = 0 := by
   intro ω
   have hm0 : m ≠ 0 := by omega
   have hω : IsPrimitiveRoot ω m := Complex.isPrimitiveRoot_exp m hm0
@@ -81,41 +87,41 @@ private lemma rootOfUnity_sum_mul_star_eq_zero {m : ℕ} (hm : 2 ≤ m) {r t : F
     rw [Complex.mul_conj', hnorm]
     simp
   have hstar_mul_ω : star ω * ω = 1 := mul_comm ω (star ω) ▸ hω_mul_star
-  let ζ : ℂ := ω ^ r.1 * (star ω) ^ t.1
-  have hterm (s : Fin m) : ω ^ (s.1 * r.1) * star (ω ^ (s.1 * t.1)) = ζ ^ s.1 := by
-    rw [star_pow, mul_comm s.1 r.1, mul_comm s.1 t.1, pow_mul, pow_mul, ← mul_pow]
+  let ζ : ℂ := ω ^ r.val * (star ω) ^ t.val
+  have hterm (s : Fin m) : ω ^ (s.val * r.val) * star (ω ^ (s.val * t.val)) = ζ ^ s.val := by
+    rw [star_pow, mul_comm s.val r.val, mul_comm s.val t.val, pow_mul, pow_mul, ← mul_pow]
   have hζ_pow : ζ ^ m = 1 := by
-    rw [mul_pow, ← pow_mul, mul_comm r.1 m, pow_mul, hω.pow_eq_one, one_pow, one_mul,
-      ← pow_mul, mul_comm t.1 m, pow_mul, ← star_pow, hω.pow_eq_one, star_one, one_pow]
+    rw [mul_pow, ← pow_mul, mul_comm r.val m, pow_mul, hω.pow_eq_one, one_pow, one_mul,
+      ← pow_mul, mul_comm t.val m, pow_mul, ← star_pow, hω.pow_eq_one, star_one, one_pow]
   have hζ_ne : ζ ≠ 1 := by
     intro hζ
-    have hpow_eq : ω ^ r.1 = ω ^ t.1 := by
-      calc ω ^ r.1 = ω ^ r.1 * (star ω * ω) ^ t.1 := by rw [hstar_mul_ω, one_pow, mul_one]
-        _ = (ω ^ r.1 * (star ω) ^ t.1) * ω ^ t.1 := by rw [mul_pow, mul_assoc]
-        _ = 1 * ω ^ t.1 := by rw [show ω ^ r.1 * (star ω) ^ t.1 = ζ from rfl, hζ]
-        _ = ω ^ t.1 := one_mul _
-    rcases lt_trichotomy r.1 t.1 with hlt | heq | hgt
-    · have hdvd : m ∣ t.1 - r.1 := by
-        refine (hω.pow_eq_one_iff_dvd (t.1 - r.1)).mp ?_
-        have hsum : t.1 - r.1 + r.1 = t.1 := Nat.sub_add_cancel hlt.le
-        calc ω ^ (t.1 - r.1) = ω ^ (t.1 - r.1) * (ω ^ r.1 * (star ω) ^ r.1) := by
+    have hpow_eq : ω ^ r.val = ω ^ t.val := by
+      calc ω ^ r.val = ω ^ r.val * (star ω * ω) ^ t.val := by rw [hstar_mul_ω, one_pow, mul_one]
+        _ = (ω ^ r.val * (star ω) ^ t.val) * ω ^ t.val := by rw [mul_pow, mul_assoc]
+        _ = 1 * ω ^ t.val := by rw [show ω ^ r.val * (star ω) ^ t.val = ζ from rfl, hζ]
+        _ = ω ^ t.val := one_mul _
+    rcases lt_trichotomy r.val t.val with hlt | heq | hgt
+    · have hdvd : m ∣ t.val - r.val := by
+        refine (hω.pow_eq_one_iff_dvd (t.val - r.val)).mp ?_
+        have hsum : t.val - r.val + r.val = t.val := Nat.sub_add_cancel hlt.le
+        calc ω ^ (t.val - r.val) = ω ^ (t.val - r.val) * (ω ^ r.val * (star ω) ^ r.val) := by
               rw [← mul_pow, hω_mul_star, one_pow, mul_one]
-          _ = (ω ^ (t.1 - r.1) * ω ^ r.1) * (star ω) ^ r.1 := by ring
-          _ = ω ^ t.1 * (star ω) ^ r.1 := by rw [← pow_add, hsum]
-          _ = ω ^ r.1 * (star ω) ^ r.1 := by rw [hpow_eq]
+          _ = (ω ^ (t.val - r.val) * ω ^ r.val) * (star ω) ^ r.val := by ring
+          _ = ω ^ t.val * (star ω) ^ r.val := by rw [← pow_add, hsum]
+          _ = ω ^ r.val * (star ω) ^ r.val := by rw [hpow_eq]
           _ = 1 := by rw [← mul_pow, hω_mul_star, one_pow]
       have hle := Nat.le_of_dvd (by omega) hdvd
       have ht := t.isLt
       omega
     · exact hrt (Fin.ext heq)
-    · have hdvd : m ∣ r.1 - t.1 := by
-        refine (hω.pow_eq_one_iff_dvd (r.1 - t.1)).mp ?_
-        have hsum : r.1 - t.1 + t.1 = r.1 := Nat.sub_add_cancel hgt.le
-        calc ω ^ (r.1 - t.1) = ω ^ (r.1 - t.1) * (ω ^ t.1 * (star ω) ^ t.1) := by
+    · have hdvd : m ∣ r.val - t.val := by
+        refine (hω.pow_eq_one_iff_dvd (r.val - t.val)).mp ?_
+        have hsum : r.val - t.val + t.val = r.val := Nat.sub_add_cancel hgt.le
+        calc ω ^ (r.val - t.val) = ω ^ (r.val - t.val) * (ω ^ t.val * (star ω) ^ t.val) := by
               rw [← mul_pow, hω_mul_star, one_pow, mul_one]
-          _ = (ω ^ (r.1 - t.1) * ω ^ t.1) * (star ω) ^ t.1 := by ring
-          _ = ω ^ r.1 * (star ω) ^ t.1 := by rw [← pow_add, hsum]
-          _ = ω ^ t.1 * (star ω) ^ t.1 := by rw [hpow_eq]
+          _ = (ω ^ (r.val - t.val) * ω ^ t.val) * (star ω) ^ t.val := by ring
+          _ = ω ^ r.val * (star ω) ^ t.val := by rw [← pow_add, hsum]
+          _ = ω ^ t.val * (star ω) ^ t.val := by rw [hpow_eq]
           _ = 1 := by rw [← mul_pow, hω_mul_star, one_pow]
       have hle := Nat.le_of_dvd (by omega) hdvd
       have hr := r.isLt
@@ -123,7 +129,7 @@ private lemma rootOfUnity_sum_mul_star_eq_zero {m : ℕ} (hm : 2 ≤ m) {r t : F
   simp_rw [hterm]
   rw [Fin.sum_univ_eq_sum_range (fun k ↦ ζ ^ k), geom_sum_eq hζ_ne, hζ_pow, sub_self, zero_div]
 
-private lemma rank_sum_le {ι V K : Type*} [Fintype V] [Field K]
+private lemma rank_sum_le {ι V K : Type*} [Finite V] [Field K]
     (s : Finset ι) (f : ι → Matrix V V K) :
     (∑ i ∈ s, f i).rank ≤ ∑ i ∈ s, (f i).rank := by
   classical
@@ -150,7 +156,7 @@ private lemma card_eigenvalues_pos_le_sub_one_mul_neg_complex
   · let ω : ℂ := Complex.exp (2 * Real.pi * Complex.I / m)
     have hm0 : m ≠ 0 := by omega
     have hneZero : NeZero m := ⟨hm0⟩
-    let U : Fin m → Matrix V V ℂ := fun s ↦ Matrix.diagonal fun v ↦ ω ^ (s.1 * (col v).1)
+    let U : Fin m → Matrix V V ℂ := fun s ↦ Matrix.diagonal fun v ↦ ω ^ (s.val * (col v).val)
     have hU0 : U 0 = 1 := by
       rw [← Matrix.diagonal_one]
       ext u v
@@ -160,7 +166,7 @@ private lemma card_eigenvalues_pos_le_sub_one_mul_neg_complex
       rw [Matrix.sum_apply, Matrix.zero_apply]
       have hentry (s : Fin m) :
           (U s * B * (U s)ᴴ) u v =
-            (ω ^ (s.1 * (col u).1) * star (ω ^ (s.1 * (col v).1))) * B u v := by
+            (ω ^ (s.val * (col u).val) * star (ω ^ (s.val * (col v).val))) * B u v := by
         simp only [U, Matrix.mul_apply, Matrix.diagonal_apply, Matrix.conjTranspose_apply,
           ite_mul, zero_mul, Finset.mem_univ, ↓reduceIte, apply_ite star, star_zero, mul_ite,
           mul_zero, Finset.sum_ite_eq]
@@ -239,7 +245,7 @@ private lemma card_eigenvalues_pos_le_sub_one_mul_neg_complex
       rw [hM_sub_B]
       exact Matrix.posSemidef_sum S fun s _ ↦ hBPos_psd.mul_mul_conjTranspose_same (U s)
     let SPos : Finset V := Finset.univ.filter fun i ↦ 0 < hB.eigenvalues i
-    let bPos : SPos → EuclideanSpace ℂ V := fun i ↦ hB.eigenvectorBasis i.1
+    let bPos : SPos → EuclideanSpace ℂ V := fun i ↦ hB.eigenvectorBasis i.val
     let WPos : Submodule ℂ (EuclideanSpace ℂ V) := Submodule.span ℂ (Set.range bPos)
     have hWPos_dim : Module.finrank ℂ WPos = #{i : V | 0 < hB.eigenvalues i} := by
       have hli : LinearIndependent ℂ bPos :=
@@ -256,29 +262,29 @@ private lemma card_eigenvalues_pos_le_sub_one_mul_neg_complex
         exact Finset.sum_eq_zero fun i _ ↦ by simp [hall i]
       obtain ⟨i₀, hi₀⟩ := hne_c
       have hBx : B *ᵥ x.ofLp =
-          ∑ i : SPos, (c i * (hB.eigenvalues i.1 : ℂ)) • ⇑(hB.eigenvectorBasis i.1) := by
+          ∑ i : SPos, (c i * (hB.eigenvalues i.val : ℂ)) • ⇑(hB.eigenvectorBasis i.val) := by
         let eLp := WithLp.linearEquiv 2 ℂ (V → ℂ)
-        have hx_ofLp : x.ofLp = ∑ i : SPos, c i • ⇑(hB.eigenvectorBasis i.1) := by
+        have hx_ofLp : x.ofLp = ∑ i : SPos, c i • ⇑(hB.eigenvectorBasis i.val) := by
           change eLp x = ∑ i : SPos, c i • eLp (bPos i)
           rw [← hc, map_sum]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [map_smul]
         rw [hx_ofLp, Matrix.mulVec_sum]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [Matrix.mulVec_smul, hB.mulVec_eigenvectorBasis i.1,
+        rw [Matrix.mulVec_smul, hB.mulVec_eigenvectorBasis i.val,
           RCLike.real_smul_eq_coe_smul (K := ℂ), smul_smul]
         rfl
       have hinner_eq : star x.ofLp ⬝ᵥ (B *ᵥ x.ofLp) =
-          ∑ i : SPos, RCLike.ofReal (K := ℂ) (hB.eigenvalues i.1 * ‖c i‖ ^ 2) := by
+          ∑ i : SPos, RCLike.ofReal (K := ℂ) (hB.eigenvalues i.val * ‖c i‖ ^ 2) := by
         have hdot : star x.ofLp ⬝ᵥ (B *ᵥ x.ofLp) =
             ⟪x, WithLp.toLp 2 (B *ᵥ x.ofLp)⟫_ℂ := by
           rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
         have htoLp : WithLp.toLp 2 (B *ᵥ x.ofLp) =
-            ∑ j : SPos, (c j * (hB.eigenvalues j.1 : ℂ)) • hB.eigenvectorBasis j.1 := by
+            ∑ j : SPos, (c j * (hB.eigenvalues j.val : ℂ)) • hB.eigenvectorBasis j.val := by
           let eLp := WithLp.linearEquiv 2 ℂ (V → ℂ)
           apply eLp.injective
-          change B *ᵥ x.ofLp = eLp (∑ j : SPos, (c j * (hB.eigenvalues j.1 : ℂ)) •
-            hB.eigenvectorBasis j.1)
+          change B *ᵥ x.ofLp = eLp (∑ j : SPos, (c j * (hB.eigenvalues j.val : ℂ)) •
+            hB.eigenvectorBasis j.val)
           rw [hBx, map_sum]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           rw [map_smul]
@@ -291,22 +297,22 @@ private lemma card_eigenvalues_pos_le_sub_one_mul_neg_complex
         have horth := orthonormal_iff_ite.mp hB.eigenvectorBasis.orthonormal
         rw [Finset.sum_eq_single i
           (fun j _ hji ↦ by
-            simp only [bPos, inner_smul_left, inner_smul_right, horth i.1 j.1]
+            simp only [bPos, inner_smul_left, inner_smul_right, horth i.val j.val]
             simp [hji.symm])
           (fun hi ↦ (hi (Finset.mem_univ i)).elim)]
-        simp only [bPos, inner_smul_left, inner_smul_right, horth i.1 i.1, ↓reduceIte, mul_one]
-        calc c i * (hB.eigenvalues i.1 : ℂ) * (starRingEnd ℂ) (c i)
-            = (hB.eigenvalues i.1 : ℂ) * ((starRingEnd ℂ) (c i) * c i) := by ring
-          _ = RCLike.ofReal (K := ℂ) (hB.eigenvalues i.1 * ‖c i‖ ^ 2) := by
+        simp only [bPos, inner_smul_left, inner_smul_right, horth i.val i.val, ↓reduceIte, mul_one]
+        calc c i * (hB.eigenvalues i.val : ℂ) * (starRingEnd ℂ) (c i)
+            = (hB.eigenvalues i.val : ℂ) * ((starRingEnd ℂ) (c i) * c i) := by ring
+          _ = RCLike.ofReal (K := ℂ) (hB.eigenvalues i.val * ‖c i‖ ^ 2) := by
             rw [RCLike.conj_mul, RCLike.ofReal_eq_complex_ofReal]
             norm_cast
       have hB_pos : 0 < RCLike.re (star x.ofLp ⬝ᵥ (B *ᵥ x.ofLp)) := by
         rw [hinner_eq, map_sum]
         simp only [RCLike.ofReal_re]
         refine Finset.sum_pos' (fun i _ ↦ ?_) ⟨i₀, Finset.mem_univ i₀, ?_⟩
-        · have hi_eig : 0 < hB.eigenvalues i.1 := (Finset.mem_filter.mp i.2).2
+        · have hi_eig : 0 < hB.eigenvalues i.val := (Finset.mem_filter.mp i.property).2
           exact mul_nonneg hi_eig.le (sq_nonneg _)
-        · have hi0_eig : 0 < hB.eigenvalues i₀.1 := (Finset.mem_filter.mp i₀.2).2
+        · have hi0_eig : 0 < hB.eigenvalues i₀.val := (Finset.mem_filter.mp i₀.property).2
           exact mul_pos hi0_eig (sq_pos_of_ne_zero (norm_ne_zero_iff.mpr hi₀))
       have hpsd_re := hM_sub_B_psd.re_dotProduct_nonneg x.ofLp
       rw [Matrix.sub_mulVec, dotProduct_sub, map_sub, sub_nonneg, hMx, dotProduct_zero,
@@ -319,9 +325,10 @@ private lemma card_eigenvalues_pos_le_sub_one_mul_neg_complex
       intro x hx
       have hMx : M *ᵥ (x : EuclideanSpace ℂ V).ofLp = 0 := by simpa [T] using hx
       by_contra hx0
-      exact hM_mulVec_ne x.1 x.2 (fun h ↦ hx0 (Subtype.ext h)) hMx
+      exact hM_mulVec_ne x.val x.property (fun h ↦ hx0 (Subtype.ext h)) hMx
     have hWPos_le_M : Module.finrank ℂ WPos ≤ M.rank := by
-      rw [← LinearMap.finrank_range_of_inj hT_inj, Matrix.rank]
+      rw [← LinearMap.finrank_range_of_inj hT_inj, ← Matrix.finrank_span_range_col M,
+        ← Matrix.range_mulVecLin]
       exact Submodule.finrank_mono (LinearMap.range_comp_le_range _ _)
     have hM_le : M.rank ≤ (m - 1) * BNeg.rank := by
       refine (rank_sum_le S fun s ↦ U s * BNeg * (U s)ᴴ).trans ?_
@@ -478,6 +485,7 @@ private lemma card_adjEigenvalues_eval_eq_card_aeval
       #{i : V | P ((G.isHermitian_adjMatrix_real.aeval p).eigenvalues i)} := by
   rw [G.adjEigenvalues_def,
     ← G.isHermitian_adjMatrix_real.card_eigenvalues_eq_card_eigenvalues₀ (fun x ↦ P (p.eval x)),
+    Fintype.card_subtype,
     ← G.isHermitian_adjMatrix_real.card_eigenvalues_aeval p P]
 
 private lemma aeval_adjMatrix_apply_eq_zero_of_coloring

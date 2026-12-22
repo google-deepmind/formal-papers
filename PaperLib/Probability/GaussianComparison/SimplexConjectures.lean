@@ -60,6 +60,12 @@ theorems connecting them.
   `ProbabilityTheory.integral_sphereMaxInner_mono_of_cdf_le`,
   `ProbabilityTheory.SimplexSphericalOrderConjecture.oneSidedGaussianMax`,
   `ProbabilityTheory.SimplexSphericalOrderConjecture.{simplexMeanWidth,weakSimplex}`
+
+## References
+
+* Jiashun Jin, Zheng Tracy Ke, Jingming Wang, *Applications of Royen's Gaussian Correlation
+  Inequality in high-dimensional testing*, arXiv:2610.15188 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -178,9 +184,8 @@ theorem rank_regularSimplexCorrMatrix {n : ℕ} (hn : 2 ≤ n) :
     · rw [← hc, show (c • fun _ : Fin n ↦ (1 : ℝ)) = c • (fun _ ↦ (1 : ℝ)) from rfl,
         Matrix.mulVec_smul, regularSimplexCorrMatrix_mulVec_one hn, smul_zero]
   have hrk := LinearMap.finrank_range_add_finrank_ker (regularSimplexCorrMatrix n).mulVecLin
-  change (regularSimplexCorrMatrix n).rank + Module.finrank ℝ (LinearMap.ker
-      (regularSimplexCorrMatrix n).mulVecLin) = Module.finrank ℝ (Fin n → ℝ) at hrk
-  rw [hker, finrank_span_singleton (fun h ↦ by have h0 := congrFun h ⟨0, by omega⟩; norm_num at h0),
+  rw [Matrix.finrank_range_mulVecLin, hker,
+    finrank_span_singleton (fun h ↦ by have h0 := congrFun h ⟨0, by omega⟩; norm_num at h0),
     Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at hrk; omega
 
 end RegularSimplexMatrix
@@ -334,7 +339,7 @@ theorem continuous_sphereMaxInner [Finite ι] (v : ι → Metric.sphere (0 : E) 
       Finset.univ.sup' Finset.univ_nonempty (fun i : ι ↦ ⟪(u : E), (v i : E)⟫) from
         funext (sphereMaxInner_eq_sup' v)]
     exact Continuous.finset_sup'_apply Finset.univ_nonempty fun i _ ↦
-      continuous_subtype_val.inner continuous_const
+      continuous_subtypeVal.inner continuous_const
 
 /-- `sphereMaxInner v` is measurable on the unit sphere when `ι` is finite. -/
 @[fun_prop]
@@ -811,10 +816,10 @@ theorem exists_singular_correlationMatrix_le {n : ℕ} (hn : 2 ≤ n)
   let J : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun _ _ ↦ 1; let D := J - 1
   let M : ℝ → Matrix (Fin n) (Fin n) ℝ := fun s ↦ S - s • D
   let Q : ℝ → Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ :=
-    fun s y ↦ y.1.ofLp ⬝ᵥ (M s *ᵥ y.1.ofLp)
+    fun s y ↦ y.val.ofLp ⬝ᵥ (M s *ᵥ y.val.ofLp)
   have hQ_cont (s : ℝ) : Continuous (Q s) := (show Continuous (fun z : EuclideanSpace ℝ
       (Fin n) ↦ z.ofLp ⬝ᵥ (M s *ᵥ z.ofLp)) by simp only [dotProduct, Matrix.mulVec]; fun_prop).comp
-    continuous_subtype_val
+    continuous_subtypeVal
   let f : ℝ → ℝ := fun s ↦ ⨅ y : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, Q s y
   have hf_le (s : ℝ) (z : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) : f s ≤ Q s z := by
     obtain ⟨y, _, hy⟩ := isCompact_univ.exists_isMinOn Set.univ_nonempty (hQ_cont s).continuousOn
@@ -823,26 +828,26 @@ theorem exists_singular_correlationMatrix_le {n : ℕ} (hn : 2 ≤ n)
     obtain ⟨y, _, hy⟩ := isCompact_univ.exists_isMinOn Set.univ_nonempty (hQ_cont s).continuousOn
     exact ⟨y, le_antisymm (le_ciInf fun z ↦ hy (Set.mem_univ z)) (hf_le s y)⟩
   have hD_bound (y : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-      |y.1.ofLp ⬝ᵥ (D *ᵥ y.1.ofLp)| ≤ (n : ℝ) := by
-    have hsum_sq : ∑ i : Fin n, y.1 i ^ 2 = 1 := by
+      |y.val.ofLp ⬝ᵥ (D *ᵥ y.val.ofLp)| ≤ (n : ℝ) := by
+    have hsum_sq : ∑ i : Fin n, y.val i ^ 2 = 1 := by
       rw [← EuclideanSpace.real_norm_sq_eq, norm_eq_of_mem_sphere y, one_pow]
-    have hcs := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun i ↦ y.1 i)
+    have hcs := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun i ↦ y.val i)
     simp only [Finset.card_univ, Fintype.card_fin, hsum_sq, mul_one] at hcs
-    rw [show y.1.ofLp ⬝ᵥ (D *ᵥ y.1.ofLp) = (∑ i : Fin n, y.1 i) ^ 2 - 1 by
+    rw [show y.val.ofLp ⬝ᵥ (D *ᵥ y.val.ofLp) = (∑ i : Fin n, y.val i) ^ 2 - 1 by
       simp only [D, Matrix.sub_mulVec, Matrix.one_mulVec, dotProduct_sub]
-      rw [show y.1.ofLp ⬝ᵥ (J *ᵥ y.1.ofLp) = (∑ i : Fin n, y.1 i) ^ 2 by
+      rw [show y.val.ofLp ⬝ᵥ (J *ᵥ y.val.ofLp) = (∑ i : Fin n, y.val i) ^ 2 by
           simp only [dotProduct, Matrix.mulVec, J, Matrix.of_apply, one_mul, ← Finset.sum_mul, sq],
-        show y.1.ofLp ⬝ᵥ y.1.ofLp = 1 by simpa [dotProduct, sq] using hsum_sq], abs_le]
+        show y.val.ofLp ⬝ᵥ y.val.ofLp = 1 by simpa [dotProduct, sq] using hsum_sq], abs_le]
     have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
-    constructor <;> linarith [sq_nonneg (∑ i : Fin n, y.1 i)]
+    constructor <;> linarith [sq_nonneg (∑ i : Fin n, y.val i)]
   have hf_cont : Continuous f := by
     have hle_side (a b : ℝ) : f a ≤ f b + (n : ℝ) * |a - b| := by
       obtain ⟨yb, hyb⟩ := hf_att b
-      have hdiff : Q a yb - Q b yb = (b - a) * (yb.1.ofLp ⬝ᵥ (D *ᵥ yb.1.ofLp)) := by
+      have hdiff : Q a yb - Q b yb = (b - a) * (yb.val.ofLp ⬝ᵥ (D *ᵥ yb.val.ofLp)) := by
         simp only [Q, M, Matrix.sub_mulVec, Matrix.smul_mulVec, dotProduct_sub, dotProduct_smul,
           smul_eq_mul]; ring
-      have h1 : (b - a) * (yb.1.ofLp ⬝ᵥ (D *ᵥ yb.1.ofLp)) ≤
-          |b - a| * |yb.1.ofLp ⬝ᵥ (D *ᵥ yb.1.ofLp)| := (le_abs_self _).trans_eq (abs_mul _ _)
+      have h1 : (b - a) * (yb.val.ofLp ⬝ᵥ (D *ᵥ yb.val.ofLp)) ≤
+          |b - a| * |yb.val.ofLp ⬝ᵥ (D *ᵥ yb.val.ofLp)| := (le_abs_self _).trans_eq (abs_mul _ _)
       have h2 := mul_le_mul_of_nonneg_left (hD_bound yb) (abs_nonneg (a - b))
       rw [abs_sub_comm] at h1; linarith [hf_le a yb, hyb]
     rw [Metric.continuous_iff]; intro s ε hε
@@ -856,7 +861,7 @@ theorem exists_singular_correlationMatrix_le {n : ℕ} (hn : 2 ≤ n)
   have hf0_pos : 0 < f 0 := by
     obtain ⟨y₀, hy₀⟩ := hf_att 0; rw [← hy₀]
     simpa [Q, M] using hS_pd.re_dotProduct_pos (fun h0 ↦ by
-      have hn0 : ‖y₀.1‖ = 0 := by rw [EuclideanSpace.norm_eq]; simp [h0]
+      have hn0 : ‖y₀.val‖ = 0 := by rw [EuclideanSpace.norm_eq]; simp [h0]
       linarith [norm_eq_of_mem_sphere y₀])
   have hm_pos : (0 : ℝ) < (n : ℝ) * ((n : ℝ) - 1) := by
     nlinarith [show (2 : ℝ) ≤ n by exact_mod_cast hn]
@@ -869,7 +874,7 @@ theorem exists_singular_correlationMatrix_le {n : ℕ} (hn : 2 ≤ n)
   have hfs0_le : f s₀ ≤ 0 := by
     refine (hf_le s₀ u₁).trans_eq ?_
     have hquad : Q s₀ u₁ = (1 / (n : ℝ)) * (ones ⬝ᵥ (M s₀ *ᵥ ones)) := by
-      simp only [Q, show u₁.1.ofLp = (1 / Real.sqrt n) • ones from rfl, Matrix.mulVec_smul,
+      simp only [Q, show u₁.val.ofLp = (1 / Real.sqrt n) • ones from rfl, Matrix.mulVec_smul,
         dotProduct_smul, smul_dotProduct, smul_eq_mul]
       rw [← mul_assoc, one_div, ← inv_mul_eq_div, ← mul_inv, Real.mul_self_sqrt hn_pos.le,
         inv_eq_one_div, mul_one]
@@ -906,18 +911,19 @@ theorem exists_singular_correlationMatrix_le {n : ℕ} (hn : 2 ≤ n)
           norm_pos_iff.2 fun h0 ↦ hx (WithLp.toLp_injective 2 h0)
         let y : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 := ⟨‖WithLp.toLp 2 x‖⁻¹ •
           WithLp.toLp 2 x, mem_sphere_zero_iff_norm.2 (by simp [norm_smul, hnorm_pos.ne'])⟩
-        conv_rhs => rw [show x = ‖WithLp.toLp 2 x‖ • y.1.ofLp by simp [y, smul_smul, hnorm_pos.ne']]
+        conv_rhs => rw [show x =
+            ‖WithLp.toLp 2 x‖ • y.val.ofLp by simp [y, smul_smul, hnorm_pos.ne']]
         rw [star_trivial, Matrix.mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul,
           smul_eq_mul]; exact mul_nonneg (norm_nonneg _)
             (mul_nonneg (norm_nonneg _) (hfsStar_eq ▸ hf_le sStar y))
   have hSTilde_diag : ∀ i, STilde i i = 1 := fun i ↦ by simp [STilde, M, D, J, hS.diag_eq_one i]
   have hSTilde_det : STilde.det = 0 := by
     obtain ⟨yStar, hyStar⟩ := hf_att sStar; rw [hfsStar_eq] at hyStar; by_contra hdet0
-    have hy_ne : yStar.1.ofLp ≠ 0 := fun h0 ↦ by
+    have hy_ne : yStar.val.ofLp ≠ 0 := fun h0 ↦ by
       have h1 := norm_eq_of_mem_sphere yStar; rw [EuclideanSpace.norm_eq, h0] at h1; norm_num at h1
     have hpos := (posDef_of_posSemidef_of_det_ne_zero hSTilde_psd hdet0).re_dotProduct_pos hy_ne
     simp only [RCLike.re_to_real, star_trivial] at hpos
-    have h0 : yStar.1.ofLp ⬝ᵥ (STilde *ᵥ yStar.1.ofLp) = 0 := hyStar; linarith
+    have h0 : yStar.val.ofLp ⬝ᵥ (STilde *ᵥ yStar.val.ofLp) = 0 := hyStar; linarith
   refine ⟨STilde, (isCorrelationMatrix_iff _).2 ⟨hSTilde_psd, hSTilde_diag⟩, hSTilde_det,
     fun i j ↦ ?_⟩
   by_cases hij : i = j
@@ -944,15 +950,15 @@ theorem exists_simplexRowMatrix_eq_of_isCorrelationMatrix_det_eq_zero {n : ℕ} 
       Matrix.star_apply, star_trivial, Function.comp_apply, RCLike.ofReal_real_eq_id, id_eq]
     exact Finset.sum_congr rfl fun k _ ↦ by simp [mul_ite, Finset.sum_ite_eq']
   let x : Fin n → EuclideanSpace ℝ (Fin (n - 1)) := fun i ↦
-    WithLp.toLp 2 fun m ↦ Real.sqrt (hH.eigenvalues (e m).1) * U i (e m).1
+    WithLp.toLp 2 fun m ↦ Real.sqrt (hH.eigenvalues (e m).val) * U i (e m).val
   have hx_inner (i j : Fin n) : ⟪x i, x j⟫ = S i j := by
     rw [hS_entry i j, ← Finset.add_sum_erase _ _ (Finset.mem_univ i₀), hi₀, mul_zero, zero_mul,
-      zero_add, (Finset.sum_bij (fun m _ ↦ (e m).1) (fun m _ ↦ Finset.mem_erase.2 ⟨(e m).2,
+      zero_add, (Finset.sum_bij (fun m _ ↦ (e m).val) (fun m _ ↦ Finset.mem_erase.2 ⟨(e m).property,
         Finset.mem_univ _⟩) (fun _ _ _ _ h ↦ e.injective (Subtype.ext h)) (fun k hk ↦
         ⟨e.symm ⟨k, (Finset.mem_erase.1 hk).1⟩, Finset.mem_univ _, by simp⟩) (fun _ _ ↦ rfl)).symm]
     simp only [x, PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
-    rw [mul_mul_mul_comm, Real.mul_self_sqrt (hS.posSemidef.eigenvalues_nonneg (e m).1)]; ring
+    rw [mul_mul_mul_comm, Real.mul_self_sqrt (hS.posSemidef.eigenvalues_nonneg (e m).val)]; ring
   refine ⟨fun i ↦ ⟨x i, mem_sphere_zero_iff_norm.2 <| by
     have hsq : ‖x i‖ ^ 2 = 1 := by rw [← real_inner_self_eq_norm_sq, hx_inner i i, hS.diag_eq_one i]
     nlinarith [norm_nonneg (x i)]⟩, ?_⟩

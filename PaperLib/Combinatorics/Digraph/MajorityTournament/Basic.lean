@@ -75,6 +75,8 @@ function $F(k)$:
 - J. W. Moon, *Topics on Tournaments*, Holt, Rinehart and Winston (1968).
 - N. Alon and J. H. Spencer, *The Probabilistic Method*, Wiley (2008),
   https://doi.org/10.1002/9780470277331.
+* Jiangdong Ai, Xiangjie Yi, *The maximum domination number of $k$-majority tournaments*,
+  arXiv:2607.23148 (2026) (source licensed under CC BY 4.0).
 -/
 
 open Digraph
@@ -464,16 +466,16 @@ theorem IsKMajorityTournament.vcDim_inClosedNeighborFamily_le {V : Type*} [Finty
             pow_le_pow_left₀ (by positivity) ht_exp m
         _ = (4 * (m : ℝ)) ^ m * (Real.exp t) ^ m := mul_pow _ _ _
         _ = (Real.exp (Real.log (4 * (m : ℝ)))) ^ m * Real.exp ((m : ℝ) * t) := by
-            rw [Real.exp_log h4m_pos, ← Real.exp_nat_mul]
+            rw [Real.exp_log h4m_pos, ← Real.exp_natCast_mul]
         _ = Real.exp ((m : ℝ) * Real.log (4 * (m : ℝ))) * Real.exp (((n : ℝ) + 1) / 4) := by
-            rw [← Real.exp_nat_mul]
+            rw [← Real.exp_natCast_mul]
             congr 2
             simp only [t]
             field_simp
         _ = Real.exp ((m : ℝ) * Real.log (4 * (m : ℝ)) + ((n : ℝ) + 1) / 4) :=
             (Real.exp_add _ _).symm
     have hlhs_exp : (2 : ℝ) ^ (n - 1) = Real.exp (((n : ℝ) - 1) * Real.log 2) := by
-      conv_lhs => rw [← Real.exp_log (by norm_num : (0 : ℝ) < 2), ← Real.exp_nat_mul,
+      conv_lhs => rw [← Real.exp_log (by norm_num : (0 : ℝ) < 2), ← Real.exp_natCast_mul,
         Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_one]
     rw [hlhs_exp] at hreal_pow
     have hexp_cmp := Real.exp_le_exp.mp (hreal_pow.trans hrhs_exp)
@@ -624,7 +626,7 @@ theorem majorityDominationMax_zero : majorityDominationMax 0 = 0 := by
     simp only [mem_majorityDominationSet, Set.mem_empty_iff_false, iff_false, not_exists, not_and]
     intro n T hT _
     exact absurd hT.pos (by omega)
-  rw [majorityDominationMax_def, hempty, csSup_empty, Nat.bot_eq_zero]
+  rw [majorityDominationMax_def, hempty, sSup_empty, Nat.bot_eq_zero]
 
 /-- At `k = 1`, `majorityDominationMax 1 = 1` (since `1`-majority tournaments are transitive). -/
 @[simp]

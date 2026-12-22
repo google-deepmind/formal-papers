@@ -49,6 +49,11 @@ anisotropic tensor-product Gauss–Hermite quadrature on `Fin m → ℝ` against
   `Quadrature.tensorGaussHermiteEval_coord_indep`, `Quadrature.tensorGaussHermiteEval_one_at_coord`,
   `Quadrature.tensorGaussHermiteEval_prod_eq`,
   `Quadrature.tensorGaussHermiteEval_mvPolynomial_eq_integral`.
+
+## References
+
+* Uta Seidler, Michael Griebel, *A Dimension-adaptive Combination Technique for Uncertainty
+  Quantification*, arXiv:2204.05574 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

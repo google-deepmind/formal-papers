@@ -15,8 +15,8 @@ import TauCeti.MeasureTheory.Integral.Bind
 
 This module develops the survival asymptotics, Markov $Q$-process transition semigroup, and
 invariant measures of critical homogeneous continuous-time Markov branching semigroups
-(`\label{sec:bp-mqp}`) on canonical transition measures `P : ℝ → ℕ → Measure ℕ` and discrete
-offspring intensities `a : ℕ → ℝ`. All declarations are proved under standard Lean axioms.
+ on canonical transition measures `P: ℝ → ℕ → Measure ℕ` and discrete
+offspring intensities `a: ℕ → ℝ`. All declarations are proved under standard Lean axioms.
 
 1. **First-moment conservation and survival decay**:
    Monotonicity of $R(t; s) = 1 - F(t; s)$ gives $(1 - s) e^{a_1 t} \le R(t; s) \le 1 - s$,
@@ -56,6 +56,12 @@ offspring intensities `a : ℕ → ℝ`. All declarations are proved under stand
   `ProbabilityTheory.IsMarkovBranchingSemigroup.tsum_mqpInvariantCoeff_mul_qProcess`,
   `ProbabilityTheory.IsMarkovBranchingSemigroup.tsum_mbpInvariantCoeff_mul_mbp`: invariant
   measures $(\pi_j)$ and $(\mu_j)$.
+
+## References
+
+* A. Imomov, A. Meyliyev, *On application of slowly varying functions with remainder in the
+  theory of Markov branching processes with mean one and infinite variance*, arXiv:2108.12180
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -409,16 +415,16 @@ theorem IsMarkovBranchingSemigroup.tendsto_mbpSurvivalPGF_atTop {P : ℝ → ℕ
     Tendsto (fun t : ℝ ↦ mbpSurvivalPGF P t s) atTop (𝓝 0) := by
   have hs_cc : s ∈ Set.Icc (0 : ℝ) 1 := ⟨hs.1, hs.2.le⟩
   have hs_abs : |s| ≤ 1 := abs_le.mpr ⟨by linarith [hs.1], hs.2.le⟩
-  have hanti : Antitone (fun u : Set.Ici (0 : ℝ) ↦ mbpSurvivalPGF P u.1 s) :=
-    fun u₁ u₂ h12 ↦ hP.antitoneOn_mbpSurvivalPGF_time hcrit hs_cc u₁.2 u₂.2 h12
-  have hbdd : BddBelow (Set.range fun u : Set.Ici (0 : ℝ) ↦ mbpSurvivalPGF P u.1 s) :=
-    ⟨0, by rintro _ ⟨u, rfl⟩; exact (hP.mbpSurvivalPGF_pos u.2 hs).le⟩
-  set L : ℝ := ⨅ u : Set.Ici (0 : ℝ), mbpSurvivalPGF P u.1 s
+  have hanti : Antitone (fun u : Set.Ici (0 : ℝ) ↦ mbpSurvivalPGF P u.val s) :=
+    fun u₁ u₂ h12 ↦ hP.antitoneOn_mbpSurvivalPGF_time hcrit hs_cc u₁.property u₂.property h12
+  have hbdd : BddBelow (Set.range fun u : Set.Ici (0 : ℝ) ↦ mbpSurvivalPGF P u.val s) :=
+    ⟨0, by rintro _ ⟨u, rfl⟩; exact (hP.mbpSurvivalPGF_pos u.property hs).le⟩
+  set L : ℝ := ⨅ u : Set.Ici (0 : ℝ), mbpSurvivalPGF P u.val s
   have hlim_sub := tendsto_atTop_ciInf hanti hbdd
   have hlim : Tendsto (fun t : ℝ ↦ mbpSurvivalPGF P t s) atTop (𝓝 L) := by
     rw [Metric.tendsto_atTop] at hlim_sub ⊢; intro ε hε; obtain ⟨⟨N, hN0⟩, hN⟩ := hlim_sub ε hε
     exact ⟨N, fun t ht ↦ hN ⟨t, le_trans hN0 ht⟩ ht⟩
-  have hL_nn : 0 ≤ L := Real.iInf_nonneg fun u ↦ (hP.mbpSurvivalPGF_pos u.2 hs).le
+  have hL_nn : 0 ≤ L := Real.iInf_nonneg fun u ↦ (hP.mbpSurvivalPGF_pos u.property hs).le
   have hL_zero : L = 0 := by
     by_contra hL_ne; have hL_pos : 0 < L := lt_of_le_of_ne hL_nn (Ne.symm hL_ne)
     have hL_le : L ≤ 1 - s := (ciInf_le hbdd ⟨0, le_rfl⟩).trans_eq (hP.mbpSurvivalPGF_zero_time s)

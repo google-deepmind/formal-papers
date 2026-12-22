@@ -4,8 +4,8 @@ public import PaperLib.InformationTheory.Coding.SpherePacking
 public import TauCeti.InformationTheory.Coding.Puncture.Basic
 public import TauCeti.InformationTheory.Coding.TernaryGolay
 
+import Mathlib.Data.Matrix.Mul
 import Mathlib.Tactic.FinCases
-import TauCeti.Data.Matrix.DotProduct
 import TauCeti.InformationTheory.Coding.Duality
 import TauCeti.InformationTheory.Coding.Elementary.Basic
 import TauCeti.InformationTheory.Coding.MinimumDistance.Operations
@@ -68,6 +68,11 @@ single-coordinate punctured and shortened `[12, 6, 6]_3` extended ternary Golay 
 * `TauCeti.TernaryGolay.isPerfectCode_punctureAt_code_zero`,
   `TauCeti.TernaryGolay.not_isPerfectCode_code_two`,
   `TauCeti.TernaryGolay.coveringRadius_code`.
+
+## References
+
+* Hong-Jun Ge, Jack Koolen, Akihiro Munemasa, *A 2-distance set with 277 points in the Euclidean
+  space of dimension 23*, arXiv:2504.18110 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,12 +90,13 @@ private lemma card_compl_singleton_fin12 (i : Fin 12) :
 private lemma natCard_submodule_subtype_eq {ι R : Type*} [Semiring R]
     (C : Submodule R (ι → R)) (P : (ι → R) → Prop) [DecidablePred P]
     (F : Finset (ι → R)) (hF : ∀ x, x ∈ F ↔ x ∈ C) :
-    Nat.card {y : C // P y.1} = (F.filter P).card := by
+    Nat.card {y : C // P y.val} = (F.filter P).card := by
   classical
-  let e : {y : C // P y.1} ≃ {x : ι → R // x ∈ F.filter P} :=
-    { toFun := fun y ↦ ⟨y.1.1, Finset.mem_filter.mpr ⟨(hF y.1.1).mpr y.1.2, y.2⟩⟩
-      invFun := fun x ↦ ⟨⟨x.1, (hF x.1).mp (Finset.mem_filter.mp x.2).1⟩,
-        (Finset.mem_filter.mp x.2).2⟩
+  let e : {y : C // P y.val} ≃ {x : ι → R // x ∈ F.filter P} :=
+    { toFun := fun y ↦ ⟨y.val.val, Finset.mem_filter.mpr ⟨(hF y.val.val).mpr y.val.property,
+        y.property⟩⟩
+      invFun := fun x ↦ ⟨⟨x.val, (hF x.val).mp (Finset.mem_filter.mp x.property).1⟩,
+        (Finset.mem_filter.mp x.property).2⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl }
   refine (Nat.card_congr e).trans ?_
@@ -108,8 +114,8 @@ private lemma natCard_fiber_eq_of_surjective {V W : Type*} [AddCommGroup V] [Add
     Nat.card {v : V // f v = w} * Nat.card W = Nat.card V := by
   obtain ⟨v₀, rfl⟩ := hf w
   have hfiber : Nat.card {v : V // f v = f v₀} = Nat.card (LinearMap.ker f) := by
-    refine Nat.card_congr ⟨fun v ↦ ⟨v.1 - v₀, by simp [LinearMap.mem_ker, v.2]⟩,
-      fun u ↦ ⟨u.1 + v₀, by simp [LinearMap.mem_ker.mp u.2]⟩,
+    refine Nat.card_congr ⟨fun v ↦ ⟨v.val - v₀, by simp [LinearMap.mem_ker, v.property]⟩,
+      fun u ↦ ⟨u.val + v₀, by simp [LinearMap.mem_ker.mp u.property]⟩,
       fun _ ↦ Subtype.ext (sub_add_cancel _ _), fun _ ↦ Subtype.ext (add_sub_cancel_right _ _)⟩
   rw [hfiber, Module.natCard_eq_pow_finrank (K := ZMod 3) (V := LinearMap.ker f),
     Module.natCard_eq_pow_finrank (K := ZMod 3) (V := W),
@@ -215,7 +221,7 @@ theorem hammingNorm_mem_shortenAt_code {i : Fin 12} {y : ({i}ᶜ : Set (Fin 12))
   have hdom : ({i}ᶜ : Set (Fin 12)).domRestrict x = y := funext hxy
   have hcompl : (({i}ᶜ : Set (Fin 12))ᶜ).domRestrict x = 0 := by
     ext j
-    have hj : j.1 = i := by simpa using j.2
+    have hj : j.val = i := by simpa using j.property
     simpa [Set.domRestrict_apply, hj] using hxi
   have hwt : hammingNorm x = hammingNorm y := by
     rw [hammingNorm_eq_domRestrict_add_domRestrict_compl ({i}ᶜ : Set (Fin 12)) x, hdom, hcompl,
@@ -243,7 +249,7 @@ theorem five_le_hammingMinDist_punctureAt_code (i : Fin 12) :
 
 private noncomputable def restrictShorten (i : Fin 12) (S : Finset ({i}ᶜ : Set (Fin 12))) :
     shortenAt code i →ₗ[ZMod 3] (S → ZMod 3) where
-  toFun y k := y.1 k.1
+  toFun y k := y.val k.val
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -269,19 +275,19 @@ private lemma restrictShorten_surjective (i : Fin 12) (S : Finset ({i}ᶜ : Set 
   have hw_mem : w ∈ punctureAt code i := by
     rw [← euclideanDual_shortenAt_code, Submodule.mem_euclideanDual]
     intro y hy
-    rw [Subtype.val_injective.dotProduct_extend_zero y c]
+    rw [dotProduct_extend_zero Subtype.val_injective y c]
     exact Submodule.mem_euclideanDual.mp hc (f ⟨y, hy⟩) ⟨⟨y, hy⟩, rfl⟩
   have hw0 : w ≠ 0 := by
     obtain ⟨k, hk⟩ := Function.ne_iff.mp hc0
     intro hw
-    have hwk : w k.1 = 0 := congrFun hw k.1
-    have hext : w k.1 = c k := Subtype.val_injective.extend_apply c 0 k
+    have hwk : w k.val = 0 := congrFun hw k.val
+    have hext : w k.val = c k := Subtype.val_injective.extend_apply c 0 k
     exact hk (hext.symm.trans hwk)
   have hwnorm : hammingNorm w ≤ 4 := by
     have hsub : (Finset.univ.filter fun j : ({i}ᶜ : Set (Fin 12)) ↦ w j ≠ 0) ⊆ S := by
       intro j hj
       by_contra hjS
-      have hnot : ¬ ∃ k : S, k.1 = j := fun ⟨k, hk⟩ ↦ hjS (hk ▸ k.2)
+      have hnot : ¬ ∃ k : S, k.val = j := fun ⟨k, hk⟩ ↦ hjS (hk ▸ k.property)
       have hwj : w j = 0 := Function.extend_apply' c (0 : ({i}ᶜ : Set (Fin 12)) → ZMod 3) j hnot
       exact (Finset.mem_filter.mp hj).2 hwj
     exact (Finset.card_le_card hsub).trans hS
@@ -293,18 +299,18 @@ private lemma restrictShorten_surjective (i : Fin 12) (S : Finset ({i}ᶜ : Set 
 equally often (`81` times). -/
 theorem natCard_shortenAt_code_apply_eq (i : Fin 12) (j : ({i}ᶜ : Set (Fin 12)))
     (a : ZMod 3) :
-    Nat.card {y : shortenAt code i // y.1 j = a} = 81 := by
+    Nat.card {y : shortenAt code i // y.val j = a} = 81 := by
   have hsurj := restrictShorten_surjective i {j} (by simp)
   have hfib := natCard_fiber_eq_of_surjective (restrictShorten i {j}) hsurj (fun _ ↦ a)
   have hcardW : Nat.card (({j} : Finset ({i}ᶜ : Set (Fin 12))) → ZMod 3) = 3 := by
     simp [Nat.card_eq_fintype_card]
-  have heq : Nat.card {y : shortenAt code i // y.1 j = a} =
+  have heq : Nat.card {y : shortenAt code i // y.val j = a} =
       Nat.card {y : shortenAt code i // restrictShorten i {j} y = fun _ ↦ a} := by
     refine Nat.card_congr (Equiv.subtypeEquiv (Equiv.refl _) fun y ↦ ?_)
     constructor
     · intro hy
       ext k
-      have hk : k.1 = j := Finset.mem_singleton.mp k.2
+      have hk : k.val = j := Finset.mem_singleton.mp k.property
       simp [restrictShorten, hk, hy]
     · intro hy
       exact congrFun hy ⟨j, Finset.mem_singleton_self j⟩
@@ -315,24 +321,24 @@ theorem natCard_shortenAt_code_apply_eq (i : Fin 12) (j : ({i}ᶜ : Set (Fin 12)
 pair `(a₁, a₂) : ZMod 3 × ZMod 3` equally often (`27` times). -/
 theorem natCard_shortenAt_code_apply_pair_eq (i : Fin 12)
     {j₁ j₂ : ({i}ᶜ : Set (Fin 12))} (hj : j₁ ≠ j₂) (a₁ a₂ : ZMod 3) :
-    Nat.card {y : shortenAt code i // y.1 j₁ = a₁ ∧ y.1 j₂ = a₂} = 27 := by
+    Nat.card {y : shortenAt code i // y.val j₁ = a₁ ∧ y.val j₂ = a₂} = 27 := by
   have hsurj := restrictShorten_surjective i {j₁, j₂} (by rw [Finset.card_pair hj]; norm_num)
   let target : ({j₁, j₂} : Finset ({i}ᶜ : Set (Fin 12))) → ZMod 3 :=
-    fun k ↦ if k.1 = j₁ then a₁ else a₂
+    fun k ↦ if k.val = j₁ then a₁ else a₂
   have hfib := natCard_fiber_eq_of_surjective (restrictShorten i {j₁, j₂}) hsurj target
   have hcardW : Nat.card (({j₁, j₂} : Finset ({i}ᶜ : Set (Fin 12))) → ZMod 3) = 9 := by
     rw [Nat.card_eq_fintype_card, Fintype.card_fun, Fintype.card_coe, Finset.card_pair hj,
       ZMod.card]
     norm_num
-  have heq : Nat.card {y : shortenAt code i // y.1 j₁ = a₁ ∧ y.1 j₂ = a₂} =
+  have heq : Nat.card {y : shortenAt code i // y.val j₁ = a₁ ∧ y.val j₂ = a₂} =
       Nat.card {y : shortenAt code i // restrictShorten i {j₁, j₂} y = target} := by
     refine Nat.card_congr (Equiv.subtypeEquiv (Equiv.refl _) fun y ↦ ?_)
     constructor
     · rintro ⟨h1, h2⟩
       ext k
-      rcases Finset.mem_insert.mp k.2 with hk1 | hk2
+      rcases Finset.mem_insert.mp k.property with hk1 | hk2
       · simp [restrictShorten, target, hk1, h1]
-      · have hk2' : k.1 = j₂ := Finset.mem_singleton.mp hk2
+      · have hk2' : k.val = j₂ := Finset.mem_singleton.mp hk2
         have hne : j₂ ≠ j₁ := hj.symm
         simp [restrictShorten, target, hk2', hne, h2]
     · intro hy
@@ -454,20 +460,22 @@ theorem exists_mem_code_hammingNorm_eq_six_and_apply_ne_zero (i : Fin 12) :
   push Not at hnone
   let e : {x : Fin 12 → ZMod 3 // x ∈ code ∧ hammingNorm x = 6} ↪
       {y : ({i}ᶜ : Set (Fin 12)) → ZMod 3 // y ∈ shortenAt code i ∧ hammingNorm y = 6} :=
-    { toFun := fun x ↦ ⟨({i}ᶜ : Set (Fin 12)).domRestrict x.1, by
-        refine ⟨mem_shortenAt.mpr ⟨x.1, x.2.1, hnone x.1 x.2.1 x.2.2, fun _ ↦ rfl⟩, ?_⟩
-        have hxi := hnone x.1 x.2.1 x.2.2
-        have hcompl : (({i}ᶜ : Set (Fin 12))ᶜ).domRestrict x.1 = 0 := by
+    { toFun := fun x ↦ ⟨({i}ᶜ : Set (Fin 12)).domRestrict x.val, by
+        refine ⟨mem_shortenAt.mpr ⟨x.val, x.property.1, hnone x.val x.property.1 x.property.2, fun
+            _ ↦ rfl⟩, ?_⟩
+        have hxi := hnone x.val x.property.1 x.property.2
+        have hcompl : (({i}ᶜ : Set (Fin 12))ᶜ).domRestrict x.val = 0 := by
           ext j
-          have hj : j.1 = i := by simpa using j.2
+          have hj : j.val = i := by simpa using j.property
           simpa [Set.domRestrict_apply, hj] using hxi
-        have hsplit := hammingNorm_eq_domRestrict_add_domRestrict_compl ({i}ᶜ : Set (Fin 12)) x.1
+        have hsplit := hammingNorm_eq_domRestrict_add_domRestrict_compl ({i}ᶜ : Set (Fin 12)) x.val
         rw [hcompl, hammingNorm_zero, add_zero] at hsplit
-        exact hsplit.symm.trans x.2.2⟩
+        exact hsplit.symm.trans x.property.2⟩
       inj' := fun x₁ x₂ h ↦ Subtype.ext <| funext fun j ↦ by
         by_cases hj : j = i
         · subst hj
-          exact (hnone x₁.1 x₁.2.1 x₁.2.2).trans (hnone x₂.1 x₂.2.1 x₂.2.2).symm
+          exact (hnone x₁.val x₁.property.1 x₁.property.2).trans
+              (hnone x₂.val x₂.property.1 x₂.property.2).symm
         · exact congrFun (congrArg Subtype.val h) ⟨j, hj⟩ }
   have hle : (code : Set (Fin 12 → ZMod 3)).weightDistribution 6 ≤
       (shortenAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3)).weightDistribution 6 := by
@@ -530,8 +538,8 @@ theorem coveringRadius_punctureAt_code (i : Fin 12) :
 
 private lemma natCard_shortenAt_code_apply_zero_counts (i : Fin 12)
     (j : ({i}ᶜ : Set (Fin 12))) :
-    Nat.card {y : shortenAt code i // y.1 j = 0 ∧ hammingNorm y.1 = 6} = 60 ∧
-      Nat.card {y : shortenAt code i // y.1 j = 0 ∧ hammingNorm y.1 = 9} = 20 := by
+    Nat.card {y : shortenAt code i // y.val j = 0 ∧ hammingNorm y.val = 6} = 60 ∧
+      Nat.card {y : shortenAt code i // y.val j = 0 ∧ hammingNorm y.val = 9} = 20 := by
   classical
   set C := (shortenAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3))
   set F := (Set.toFinite C).toFinset
@@ -611,31 +619,33 @@ private lemma natCard_shortenAt_code_apply_zero_counts (i : Fin 12)
 /-- For every coordinate `j ≠ i`, exactly `60` hexads of `shortenAt code i` vanish at `j`. -/
 theorem natCard_shortenAt_code_apply_zero_hammingNorm_six (i : Fin 12)
     (j : ({i}ᶜ : Set (Fin 12))) :
-    Nat.card {y : shortenAt code i // y.1 j = 0 ∧ hammingNorm y.1 = 6} = 60 :=
+    Nat.card {y : shortenAt code i // y.val j = 0 ∧ hammingNorm y.val = 6} = 60 :=
   (natCard_shortenAt_code_apply_zero_counts i j).1
 
 /-- For every coordinate `j ≠ i`, exactly `20` weight-`9` words of `shortenAt code i` vanish at
 `j`. -/
 theorem natCard_shortenAt_code_apply_zero_hammingNorm_nine (i : Fin 12)
     (j : ({i}ᶜ : Set (Fin 12))) :
-    Nat.card {y : shortenAt code i // y.1 j = 0 ∧ hammingNorm y.1 = 9} = 20 :=
+    Nat.card {y : shortenAt code i // y.val j = 0 ∧ hammingNorm y.val = 9} = 20 :=
   (natCard_shortenAt_code_apply_zero_counts i j).2
 
 private lemma natCard_shortenAt_code_apply_ne_zero_counts (i : Fin 12)
     (j : ({i}ᶜ : Set (Fin 12))) {a : ZMod 3} (ha : a ≠ 0) (w : ℕ) :
-    Nat.card {y : shortenAt code i // y.1 j = 0 ∧ hammingNorm y.1 = w} +
-        2 * Nat.card {y : shortenAt code i // y.1 j = a ∧ hammingNorm y.1 = w} =
+    Nat.card {y : shortenAt code i // y.val j = 0 ∧ hammingNorm y.val = w} +
+        2 * Nat.card {y : shortenAt code i // y.val j = a ∧ hammingNorm y.val = w} =
       (shortenAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3)).weightDistribution w := by
   classical
   set C := (shortenAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3))
   set F := (Set.toFinite C).toFinset
   have hF : ∀ x, x ∈ F ↔ x ∈ shortenAt code i := fun x ↦ by simp [F, C]
-  have hneg : Nat.card {y : shortenAt code i // y.1 j = -a ∧ hammingNorm y.1 = w} =
-      Nat.card {y : shortenAt code i // y.1 j = a ∧ hammingNorm y.1 = w} := by
-    refine Nat.card_congr ⟨fun y ↦ ⟨-y.1, ?_⟩, fun y ↦ ⟨-y.1, ?_⟩,
+  have hneg : Nat.card {y : shortenAt code i // y.val j = -a ∧ hammingNorm y.val = w} =
+      Nat.card {y : shortenAt code i // y.val j = a ∧ hammingNorm y.val = w} := by
+    refine Nat.card_congr ⟨fun y ↦ ⟨-y.val, ?_⟩, fun y ↦ ⟨-y.val, ?_⟩,
       fun _ ↦ Subtype.ext (neg_neg _), fun _ ↦ Subtype.ext (neg_neg _)⟩
-    · exact ⟨by simp [y.2.1], by simpa only [Submodule.coe_neg, hammingNorm_neg] using y.2.2⟩
-    · exact ⟨by simp [y.2.1], by simpa only [Submodule.coe_neg, hammingNorm_neg] using y.2.2⟩
+    · exact ⟨by simp [y.property.1], by simpa only [Submodule.coe_neg, hammingNorm_neg] using
+        y.property.2⟩
+    · exact ⟨by simp [y.property.1], by simpa only [Submodule.coe_neg, hammingNorm_neg] using
+        y.property.2⟩
   have hpart : (F.filter fun y ↦ hammingNorm y = w).card =
       (F.filter fun y ↦ y j = 0 ∧ hammingNorm y = w).card +
         ((F.filter fun y ↦ y j = a ∧ hammingNorm y = w).card +
@@ -681,7 +691,7 @@ private lemma natCard_shortenAt_code_apply_ne_zero_counts (i : Fin 12)
 `shortenAt code i` take the value `a` at `j`. -/
 theorem natCard_shortenAt_code_apply_eq_hammingNorm_six (i : Fin 12)
     (j : ({i}ᶜ : Set (Fin 12))) {a : ZMod 3} (ha : a ≠ 0) :
-    Nat.card {y : shortenAt code i // y.1 j = a ∧ hammingNorm y.1 = 6} = 36 := by
+    Nat.card {y : shortenAt code i // y.val j = a ∧ hammingNorm y.val = 6} = 36 := by
   have h := natCard_shortenAt_code_apply_ne_zero_counts i j ha 6
   rw [natCard_shortenAt_code_apply_zero_hammingNorm_six, weightDistribution_shortenAt_code] at h
   norm_num at h
@@ -691,7 +701,7 @@ theorem natCard_shortenAt_code_apply_eq_hammingNorm_six (i : Fin 12)
 of `shortenAt code i` take the value `a` at `j`. -/
 theorem natCard_shortenAt_code_apply_eq_hammingNorm_nine (i : Fin 12)
     (j : ({i}ᶜ : Set (Fin 12))) {a : ZMod 3} (ha : a ≠ 0) :
-    Nat.card {y : shortenAt code i // y.1 j = a ∧ hammingNorm y.1 = 9} = 45 := by
+    Nat.card {y : shortenAt code i // y.val j = a ∧ hammingNorm y.val = 9} = 45 := by
   have h := natCard_shortenAt_code_apply_ne_zero_counts i j ha 9
   rw [natCard_shortenAt_code_apply_zero_hammingNorm_nine, weightDistribution_shortenAt_code] at h
   norm_num at h
@@ -721,12 +731,12 @@ theorem hammingNorm_add_hammingNorm_sub_add_hammingNorm_add_zmod_three {ι : Typ
           simp only [Finset.sum_add_distrib, ← Finset.mul_sum]
 
 private noncomputable def fCount {i : Fin 12} (z y : shortenAt code i) : ℕ :=
-  if hammingNorm y.1 = 6 ∧ hammingNorm (y.1 - z.1) = 6 then 1 else 0
+  if hammingNorm y.val = 6 ∧ hammingNorm (y.val - z.val) = 6 then 1 else 0
 
 private noncomputable def fSeidel {i : Fin 12} (z y : shortenAt code i) : ℤ :=
   if y ≠ 0 ∧ y ≠ z then
-    (if hammingNorm y.1 = 6 then (1 : ℤ) else -1) *
-      (if hammingNorm (y.1 - z.1) = 6 then 1 else -1)
+    (if hammingNorm y.val = 6 then (1 : ℤ) else -1) *
+      (if hammingNorm (y.val - z.val) = 6 then 1 else -1)
   else 0
 
 private lemma card_filter_eq_zero_of_hammingNorm {i : Fin 12}
@@ -741,15 +751,15 @@ private lemma card_filter_eq_zero_of_hammingNorm {i : Fin 12}
   omega
 
 private lemma hammingNorm_restrictShorten {i : Fin 12} (z y : shortenAt code i) :
-    hammingNorm (restrictShorten i (Finset.univ.filter fun k ↦ z.1 k = 0) y) =
-      (Finset.univ.filter fun k ↦ z.1 k = 0 ∧ y.1 k ≠ 0).card := by
+    hammingNorm (restrictShorten i (Finset.univ.filter fun k ↦ z.val k = 0) y) =
+      (Finset.univ.filter fun k ↦ z.val k = 0 ∧ y.val k ≠ 0).card := by
   classical
-  let S₀ : Finset ({i}ᶜ : Set (Fin 12)) := Finset.univ.filter fun k ↦ z.1 k = 0
-  change (Finset.univ.filter fun k : S₀ ↦ y.1 k.1 ≠ 0).card =
-    (Finset.univ.filter fun k ↦ z.1 k = 0 ∧ y.1 k ≠ 0).card
-  refine Finset.card_bij (fun k _ ↦ k.1)
+  let S₀ : Finset ({i}ᶜ : Set (Fin 12)) := Finset.univ.filter fun k ↦ z.val k = 0
+  change (Finset.univ.filter fun k : S₀ ↦ y.val k.val ≠ 0).card =
+    (Finset.univ.filter fun k ↦ z.val k = 0 ∧ y.val k ≠ 0).card
+  refine Finset.card_bij (fun k _ ↦ k.val)
     (fun k hk ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-      (Finset.mem_filter.mp k.2).2, (Finset.mem_filter.mp hk).2⟩)
+      (Finset.mem_filter.mp k.property).2, (Finset.mem_filter.mp hk).2⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun k hk ↦ ⟨⟨k, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hk).2.1⟩⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hk).2.2⟩, rfl⟩)
@@ -800,7 +810,7 @@ private lemma sum_cosets_shortenAt {i : Fin 12} {z : shortenAt code i} (hz : z �
     rw [hfilt, hcoset c.out, Finset.sum_image (fun a _ b _ hab ↦ hinj c.out hab)]
 
 private lemma sum_zmod3_smul_zero_coset {i : Fin 12} {z : shortenAt code i} (hz : z ≠ 0) :
-    (∑ a : ZMod 3, fCount z (a • z)) = (if hammingNorm z.1 = 6 then 1 else 0) ∧
+    (∑ a : ZMod 3, fCount z (a • z)) = (if hammingNorm z.val = 6 then 1 else 0) ∧
       (∑ a : ZMod 3, fSeidel z (a • z)) = 1 := by
   classical
   have h2z_ne0 : (2 : ZMod 3) • z ≠ 0 := fun h ↦
@@ -808,36 +818,36 @@ private lemma sum_zmod3_smul_zero_coset {i : Fin 12} {z : shortenAt code i} (hz 
   have h2z_nez : (2 : ZMod 3) • z ≠ z := fun h ↦
     (smul_eq_zero.mp (by rw [sub_smul, one_smul, sub_eq_zero]; exact h :
       ((2 : ZMod 3) - 1) • z = 0)).elim (fun h2 ↦ absurd h2 (by decide)) hz
-  have h2 : (2 : ZMod 3) • z.1 = -z.1 := by
+  have h2 : (2 : ZMod 3) • z.val = -z.val := by
     have h21 : (2 : ZMod 3) = -1 := by decide
     rw [h21, neg_one_smul]
-  have h2sub : -z.1 - z.1 = z.1 := by
+  have h2sub : -z.val - z.val = z.val := by
     have h1 : (-1 : ZMod 3) - 1 = 1 := by decide
-    calc -z.1 - z.1 = (-1 : ZMod 3) • z.1 - (1 : ZMod 3) • z.1 := by simp
-      _ = ((-1 : ZMod 3) - 1) • z.1 := by rw [← sub_smul]
-      _ = z.1 := by rw [h1, one_smul]
+    calc -z.val - z.val = (-1 : ZMod 3) • z.val - (1 : ZMod 3) • z.val := by simp
+      _ = ((-1 : ZMod 3) - 1) • z.val := by rw [← sub_smul]
+      _ = z.val := by rw [h1, one_smul]
   rw [zmod3_finset_sum_eq, zmod3_finset_sum_eq]
   simp only [fCount, fSeidel, zero_smul, one_smul, Submodule.coe_zero, hammingNorm_zero,
     sub_self, Submodule.coe_smul, h2, hammingNorm_neg, h2sub]
   refine ⟨?_, ?_⟩
-  · by_cases h6 : hammingNorm z.1 = 6 <;> simp [h6]
-  · by_cases h6 : hammingNorm z.1 = 6 <;> simp [h2z_ne0, h2z_nez, h6]
+  · by_cases h6 : hammingNorm z.val = 6 <;> simp [h6]
+  · by_cases h6 : hammingNorm z.val = 6 <;> simp [h2z_ne0, h2z_nez, h6]
 
 private lemma nonzero_coset_weights_eval {i : Fin 12} {z : shortenAt code i}
     (c : shortenAt code i ⧸ Submodule.span (ZMod 3) ({z} : Set (shortenAt code i)))
     (hc : c ≠ 0) :
     (∑ a : ZMod 3, fCount z (c.out + a • z)) =
-        (if 2 * hammingNorm z.1 + 3 * (Finset.univ.filter fun k ↦
-              z.1 k = 0 ∧ c.out.1 k ≠ 0).card = 18 then 3
-          else if 2 * hammingNorm z.1 + 3 * (Finset.univ.filter fun k ↦
-              z.1 k = 0 ∧ c.out.1 k ≠ 0).card = 21 then 1 else 0) ∧
+        (if 2 * hammingNorm z.val + 3 * (Finset.univ.filter fun k ↦
+              z.val k = 0 ∧ c.out.val k ≠ 0).card = 18 then 3
+          else if 2 * hammingNorm z.val + 3 * (Finset.univ.filter fun k ↦
+              z.val k = 0 ∧ c.out.val k ≠ 0).card = 21 then 1 else 0) ∧
       (∑ a : ZMod 3, fSeidel z (c.out + a • z)) =
-        (if 2 * hammingNorm z.1 + 3 * (Finset.univ.filter fun k ↦
-              z.1 k = 0 ∧ c.out.1 k ≠ 0).card = 18 then 3
-          else if 2 * hammingNorm z.1 + 3 * (Finset.univ.filter fun k ↦
-              z.1 k = 0 ∧ c.out.1 k ≠ 0).card = 21 then -1
-          else if 2 * hammingNorm z.1 + 3 * (Finset.univ.filter fun k ↦
-              z.1 k = 0 ∧ c.out.1 k ≠ 0).card = 24 then -1 else 3) := by
+        (if 2 * hammingNorm z.val + 3 * (Finset.univ.filter fun k ↦
+              z.val k = 0 ∧ c.out.val k ≠ 0).card = 18 then 3
+          else if 2 * hammingNorm z.val + 3 * (Finset.univ.filter fun k ↦
+              z.val k = 0 ∧ c.out.val k ≠ 0).card = 21 then -1
+          else if 2 * hammingNorm z.val + 3 * (Finset.univ.filter fun k ↦
+              z.val k = 0 ∧ c.out.val k ≠ 0).card = 24 then -1 else 3) := by
   let L := Submodule.span (ZMod 3) ({z} : Set (shortenAt code i))
   let q := L.mkQ
   have hz_ker : z ∈ LinearMap.ker q := by rw [Submodule.ker_mkQ]; exact Submodule.subset_span rfl
@@ -847,10 +857,10 @@ private lemma nonzero_coset_weights_eval {i : Fin 12} {z : shortenAt code i}
       exact Quotient.out_eq c
     exact ⟨fun h0 ↦ hc (by rw [← hq, h0, map_zero]),
       fun h1 ↦ hc (by rw [← hq, h1, LinearMap.mem_ker.mp hz_ker])⟩
-  let w : ZMod 3 → ℕ := fun a ↦ hammingNorm (c.out.1 + a • z.1)
+  let w : ZMod 3 → ℕ := fun a ↦ hammingNorm (c.out.val + a • z.val)
   have hw : ∀ a, w a = 6 ∨ w a = 9 := fun a ↦ by
-    have hmem_wt := hammingNorm_mem_shortenAt_code (c.out + a • z).2
-    have hwt_pos : hammingNorm ((c.out + a • z).1) ≠ 0 :=
+    have hmem_wt := hammingNorm_mem_shortenAt_code (c.out + a • z).property
+    have hwt_pos : hammingNorm ((c.out + a • z).val) ≠ 0 :=
       fun h0 ↦ (hmem a).1 (Subtype.ext (hammingNorm_eq_zero.mp h0))
     simp only [Finset.mem_insert, Finset.mem_singleton] at hmem_wt
     rcases hmem_wt with h | h | h
@@ -858,14 +868,15 @@ private lemma nonzero_coset_weights_eval {i : Fin 12} {z : shortenAt code i}
     · exact Or.inl h
     · exact Or.inr h
   have hsum_w : w 0 + w 1 + w 2 =
-      2 * hammingNorm z.1 + 3 * (Finset.univ.filter fun k ↦ z.1 k = 0 ∧ c.out.1 k ≠ 0).card := by
-    have hid := hammingNorm_add_hammingNorm_sub_add_hammingNorm_add_zmod_three c.out.1 z.1
-    have h2 : (2 : ZMod 3) • z.1 = -z.1 := by
+      2 * hammingNorm z.val + 3 * (Finset.univ.filter fun k ↦ z.val k = 0 ∧
+          c.out.val k ≠ 0).card := by
+    have hid := hammingNorm_add_hammingNorm_sub_add_hammingNorm_add_zmod_three c.out.val z.val
+    have h2 : (2 : ZMod 3) • z.val = -z.val := by
       have h21 : (2 : ZMod 3) = -1 := by decide
       rw [h21, neg_one_smul]
     simp only [w, zero_smul, add_zero, one_smul, h2, ← sub_eq_add_neg]
     omega
-  have hsub : ∀ a : ZMod 3, (c.out + a • z).1 - z.1 = c.out.1 + (a - 1) • z.1 := by
+  have hsub : ∀ a : ZMod 3, (c.out + a • z).val - z.val = c.out.val + (a - 1) • z.val := by
     intro a; simp only [Submodule.coe_add, Submodule.coe_smul, sub_smul, one_smul]; abel
   have hseidel_eq : (∑ a : ZMod 3, fSeidel z (c.out + a • z)) =
       ∑ a : ZMod 3, (if w a = 6 then (1 : ℤ) else -1) *
@@ -882,7 +893,7 @@ private lemma nonzero_coset_weights_eval {i : Fin 12} {z : shortenAt code i}
 
 private lemma natCard_inter_eq_sum_fCount {i : Fin 12} (z : shortenAt code i)
     [Fintype (shortenAt code i)] :
-    Nat.card {y : shortenAt code i // hammingNorm y.1 = 6 ∧ hammingNorm (y.1 - z.1) = 6} =
+    Nat.card {y : shortenAt code i // hammingNorm y.val = 6 ∧ hammingNorm (y.val - z.val) = 6} =
       ∑ y : shortenAt code i, fCount z y := by
   classical
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
@@ -891,16 +902,16 @@ private lemma natCard_inter_eq_sum_fCount {i : Fin 12} (z : shortenAt code i)
 private lemma seidelSum_eq_sum_fSeidel {i : Fin 12} (z : shortenAt code i)
     [Fintype (shortenAt code i)] :
     (∑ y ∈ (Set.toFinite (shortenAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3))).toFinset
-        with y ≠ 0 ∧ y ≠ z.1,
+        with y ≠ 0 ∧ y ≠ z.val,
       (if hammingNorm y = 6 then (1 : ℤ) else -1) *
-        (if hammingNorm (y - z.1) = 6 then 1 else -1)) =
+        (if hammingNorm (y - z.val) = 6 then 1 else -1)) =
       ∑ y : shortenAt code i, fSeidel z y := by
   classical
   symm
   rw [← Finset.sum_filter_of_ne (p := fun y : shortenAt code i ↦ y ≠ 0 ∧ y ≠ z)
     (fun y _ hy ↦ by_contra fun h ↦ hy (by simp [fSeidel, h]))]
-  refine Finset.sum_bij (fun y _ ↦ y.1)
-    (fun y hy ↦ Finset.mem_filter.mpr ⟨(Set.toFinite _).mem_toFinset.mpr y.2,
+  refine Finset.sum_bij (fun y _ ↦ y.val)
+    (fun y hy ↦ Finset.mem_filter.mpr ⟨(Set.toFinite _).mem_toFinset.mpr y.property,
       fun h ↦ (Finset.mem_filter.mp hy).2.1 (Subtype.ext h),
       fun h ↦ (Finset.mem_filter.mp hy).2.2 (Subtype.ext h)⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
@@ -913,7 +924,7 @@ private lemma seidelSum_eq_sum_fSeidel {i : Fin 12} (z : shortenAt code i)
 private noncomputable def spcFin5Equiv :
     (Fin 4 → ZMod 3) ≃ₗ[ZMod 3] singleParityCheckCode (ZMod 3) (Fin 5) where
   toFun w := ⟨Fin.cons (-∑ k, w k) w, by rw [mem_singleParityCheckCode, Fin.sum_univ_succ]; simp⟩
-  invFun u k := u.1 k.succ
+  invFun u k := u.val k.succ
   map_add' _ _ := Subtype.ext <| by
     ext j
     refine Fin.cases ?_ (fun _ ↦ rfl) j
@@ -927,7 +938,7 @@ private noncomputable def spcFin5Equiv :
   right_inv u := Subtype.ext <| by
     ext j
     refine Fin.cases ?_ (fun _ ↦ rfl) j
-    have hu := (mem_singleParityCheckCode (ZMod 3) (Fin 5)).mp u.2
+    have hu := (mem_singleParityCheckCode (ZMod 3) (Fin 5)).mp u.property
     rw [Fin.sum_univ_succ] at hu
     simpa using (eq_neg_of_add_eq_zero_left hu).symm
 
@@ -935,18 +946,18 @@ private noncomputable def rescaleSpcEquiv {S₀ : Type*} [Fintype S₀]
     (e : Fin 5 ≃ S₀) (v : S₀ → ZMod 3) (hv : ∀ k, v k ≠ 0) :
     singleParityCheckCode (ZMod 3) (Fin 5) ≃ₗ[ZMod 3]
       (Submodule.span (ZMod 3) ({v} : Set (S₀ → ZMod 3))).euclideanDual where
-  toFun u := ⟨fun k ↦ (v k)⁻¹ * u.1 (e.symm k), by
+  toFun u := ⟨fun k ↦ (v k)⁻¹ * u.val (e.symm k), by
     rw [Submodule.mem_euclideanDual_span]
     rintro w hw
     rw [Set.mem_singleton_iff.mp hw, dotProduct_comm]
-    have hdot : (fun k : S₀ ↦ (v k)⁻¹ * u.1 (e.symm k)) ⬝ᵥ v = ∑ k : S₀, u.1 (e.symm k) := by
+    have hdot : (fun k : S₀ ↦ (v k)⁻¹ * u.val (e.symm k)) ⬝ᵥ v = ∑ k : S₀, u.val (e.symm k) := by
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [mul_assoc, mul_comm (u.1 _), ← mul_assoc, inv_mul_cancel₀ (hv k), one_mul]
-    rw [hdot, Equiv.sum_comp e.symm (fun j : Fin 5 ↦ u.1 j)]
-    exact (mem_singleParityCheckCode (ZMod 3) (Fin 5)).mp u.2⟩
-  invFun y := ⟨fun j ↦ v (e j) * y.1 (e j), by
-    rw [mem_singleParityCheckCode, Equiv.sum_comp e (fun k ↦ v k * y.1 k)]
-    have hy := Submodule.mem_euclideanDual_span.mp y.2 (Set.mem_singleton v)
+      rw [mul_assoc, mul_comm (u.val _), ← mul_assoc, inv_mul_cancel₀ (hv k), one_mul]
+    rw [hdot, Equiv.sum_comp e.symm (fun j : Fin 5 ↦ u.val j)]
+    exact (mem_singleParityCheckCode (ZMod 3) (Fin 5)).mp u.property⟩
+  invFun y := ⟨fun j ↦ v (e j) * y.val (e j), by
+    rw [mem_singleParityCheckCode, Equiv.sum_comp e (fun k ↦ v k * y.val k)]
+    have hy := Submodule.mem_euclideanDual_span.mp y.property (Set.mem_singleton v)
     simpa only [dotProduct] using hy⟩
   map_add' _ _ := Subtype.ext <| by ext _; simp [mul_add]
   map_smul' _ _ := Subtype.ext <| by ext _; simp [smul_eq_mul]; ring
@@ -974,39 +985,41 @@ private lemma sum_fiberwise_range {α M : Type*} [Fintype α] [AddCommMonoid M]
   rw [Finset.sum_congr rfl fun a ha ↦ by rw [(Finset.mem_filter.mp ha).2], Finset.sum_const]
 
 private lemma shortenAt_code_inter_seidel_six {i : Fin 12} {z : shortenAt code i}
-    (hz : hammingNorm z.1 = 6) :
-    Nat.card {y : shortenAt code i // hammingNorm y.1 = 6 ∧ hammingNorm (y.1 - z.1) = 6} = 81 ∧
+    (hz : hammingNorm z.val = 6) :
+    Nat.card {y : shortenAt code i // hammingNorm y.val = 6 ∧
+        hammingNorm (y.val - z.val) = 6} = 81 ∧
       (∑ y ∈ (Set.toFinite (shortenAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3))).toFinset
-          with y ≠ 0 ∧ y ≠ z.1,
+          with y ≠ 0 ∧ y ≠ z.val,
         (if hammingNorm y = 6 then (1 : ℤ) else -1) *
-          (if hammingNorm (y - z.1) = 6 then 1 else -1)) = 41 := by
+          (if hammingNorm (y - z.val) = 6 then 1 else -1)) = 41 := by
   classical
   let _ := Fintype.ofFinite (shortenAt code i)
   have hz0 : z ≠ 0 := fun h ↦ by rw [h, Submodule.coe_zero, hammingNorm_zero] at hz; omega
   let L := Submodule.span (ZMod 3) ({z} : Set (shortenAt code i))
   let Q := shortenAt code i ⧸ L
   let _ := Fintype.ofFinite Q
-  let S₀ : Finset ({i}ᶜ : Set (Fin 12)) := Finset.univ.filter fun k ↦ z.1 k = 0
+  let S₀ : Finset ({i}ᶜ : Set (Fin 12)) := Finset.univ.filter fun k ↦ z.val k = 0
   have hS₀_card : S₀.card = 5 := by
     simpa only [show 11 - 6 = 5 by norm_num] using card_filter_eq_zero_of_hammingNorm hz
   let π := restrictShorten i S₀
   have hker_le : L ≤ LinearMap.ker π := by
     rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
-    ext k; exact (Finset.mem_filter.mp k.2).2
+    ext k; exact (Finset.mem_filter.mp k.property).2
   let πbar : Q →ₗ[ZMod 3] (S₀ → ZMod 3) := L.liftQ π hker_le
   have hker_eq : LinearMap.ker π = L := by
     refine le_antisymm ?_ hker_le
     intro y hy
     rw [LinearMap.mem_ker] at hy
-    have hn0 : (Finset.univ.filter fun k ↦ z.1 k = 0 ∧ y.1 k ≠ 0).card = 0 := by
+    have hn0 : (Finset.univ.filter fun k ↦ z.val k = 0 ∧ y.val k ≠ 0).card = 0 := by
       rw [← hammingNorm_restrictShorten z y, hy, hammingNorm_zero]
-    have hsum := hammingNorm_add_hammingNorm_sub_add_hammingNorm_add_zmod_three y.1 z.1
+    have hsum := hammingNorm_add_hammingNorm_sub_add_hammingNorm_add_zmod_three y.val z.val
     rw [hz, hn0, mul_zero, add_zero, ← Submodule.coe_sub, ← Submodule.coe_add] at hsum
-    have hy_wt := hammingNorm_mem_shortenAt_code y.2
-    have hsub_wt := hammingNorm_mem_shortenAt_code (y - z).2
-    have hadd_wt := hammingNorm_mem_shortenAt_code (y + z).2
+    have hy_wt := hammingNorm_mem_shortenAt_code y.property
+    have hsub_wt := hammingNorm_mem_shortenAt_code (y - z).property
+    have hadd_wt := hammingNorm_mem_shortenAt_code (y + z).property
     simp only [Finset.mem_insert, Finset.mem_singleton] at hy_wt hsub_wt hadd_wt
-    have hor : hammingNorm y.1 = 0 ∨ hammingNorm (y - z).1 = 0 ∨ hammingNorm (y + z).1 = 0 := by
+    have hor : hammingNorm y.val = 0 ∨ hammingNorm (y - z).val = 0 ∨
+        hammingNorm (y + z).val = 0 := by
       rcases hy_wt with h1 | h1 | h1 <;> rcases hsub_wt with h2 | h2 | h2 <;>
         rcases hadd_wt with h3 | h3 | h3 <;> omega
     rcases hor with h | h | h
@@ -1057,19 +1070,19 @@ private lemma shortenAt_code_inter_seidel_six {i : Fin 12} {z : shortenAt code i
       rw [hc0, map_zero] at hc
       have hk1 := congrFun hc.symm k
       simp at hk1
-    have hn0_c : (Finset.univ.filter fun j ↦ z.1 j = 0 ∧ c.out.1 j ≠ 0).card = 1 := by
+    have hn0_c : (Finset.univ.filter fun j ↦ z.val j = 0 ∧ c.out.val j ≠ 0).card = 1 := by
       have hπ : π c.out = πbar c :=
         (Submodule.liftQ_apply (h := hker_le) L π c.out).trans (congrArg πbar (Quotient.out_eq c))
       rw [← hammingNorm_restrictShorten z c.out, hπ, hc, hammingNorm, Finset.card_eq_one]
       exact ⟨k, by ext j; simp [Pi.single_apply, eq_comm]⟩
-    have hsum := hammingNorm_add_hammingNorm_sub_add_hammingNorm_add_zmod_three c.out.1 z.1
+    have hsum := hammingNorm_add_hammingNorm_sub_add_hammingNorm_add_zmod_three c.out.val z.val
     rw [hz, hn0_c, ← Submodule.coe_sub, ← Submodule.coe_add] at hsum
     have hmk : L.mkQ c.out = c := Quotient.out_eq c
     have hz_ker : L.mkQ z = 0 := LinearMap.mem_ker.mp ((Submodule.ker_mkQ L).symm ▸
       Submodule.subset_span rfl)
-    have h6_of_ne : ∀ y : shortenAt code i, y ≠ 0 → 6 ≤ hammingNorm y.1 := fun y hy ↦ by
-      have hm := hammingNorm_mem_shortenAt_code y.2
-      have h0 : hammingNorm y.1 ≠ 0 := fun h ↦ hy (Subtype.ext (hammingNorm_eq_zero.mp h))
+    have h6_of_ne : ∀ y : shortenAt code i, y ≠ 0 → 6 ≤ hammingNorm y.val := fun y hy ↦ by
+      have hm := hammingNorm_mem_shortenAt_code y.property
+      have h0 : hammingNorm y.val ≠ 0 := fun h ↦ hy (Subtype.ext (hammingNorm_eq_zero.mp h))
       simp only [Finset.mem_insert, Finset.mem_singleton] at hm
       omega
     have hw1 := h6_of_ne c.out fun h ↦ hc_ne (by rw [← hmk, h, map_zero])
@@ -1088,25 +1101,25 @@ private lemma shortenAt_code_inter_seidel_six {i : Fin 12} {z : shortenAt code i
   let g4 : (Fin 4 → ZMod 3) → ℕ :=
     fun w ↦ hammingNorm (Fin.cons (-∑ k, w k) w : Fin 5 → ZMod 3)
   have hnorm_τ : ∀ w : Fin 4 → ZMod 3,
-      (Finset.univ.filter fun k ↦ z.1 k = 0 ∧ (τ w).out.1 k ≠ 0).card = g4 w := fun w ↦ by
+      (Finset.univ.filter fun k ↦ z.val k = 0 ∧ (τ w).out.val k ≠ 0).card = g4 w := fun w ↦ by
     have hπ : π (τ w).out = πbar (τ w) :=
       (Submodule.liftQ_apply (h := hker_le) L π (τ w).out).trans
         (congrArg πbar (Quotient.out_eq (τ w)))
-    have hpibar_τ : πbar (τ w) = (E₂ (spcFin5Equiv w)).1 := by
+    have hpibar_τ : πbar (τ w) = (E₂ (spcFin5Equiv w)).val := by
       let E₃ := LinearEquiv.ofInjective πbar hpibar_inj
-      change (E₃ (E₃.symm (E_R.symm (E₂ (spcFin5Equiv w))))).1 = (E₂ (spcFin5Equiv w)).1
+      change (E₃ (E₃.symm (E_R.symm (E₂ (spcFin5Equiv w))))).val = (E₂ (spcFin5Equiv w)).val
       rw [E₃.apply_symm_apply]
       rfl
     rw [← hammingNorm_restrictShorten z (τ w).out, hπ, hpibar_τ]
-    have hsub : ∀ k : S₀, ((E₂ (spcFin5Equiv w)).1 k ≠ 0) ↔
-        ((spcFin5Equiv w).1 (e.symm k) ≠ 0) := fun k ↦ by
-      change (v k)⁻¹ * (spcFin5Equiv w).1 (e.symm k) ≠ 0 ↔ (spcFin5Equiv w).1 (e.symm k) ≠ 0
+    have hsub : ∀ k : S₀, ((E₂ (spcFin5Equiv w)).val k ≠ 0) ↔
+        ((spcFin5Equiv w).val (e.symm k) ≠ 0) := fun k ↦ by
+      change (v k)⁻¹ * (spcFin5Equiv w).val (e.symm k) ≠ 0 ↔ (spcFin5Equiv w).val (e.symm k) ≠ 0
       rw [mul_ne_zero_iff]
       exact and_iff_right (inv_ne_zero (hv_nz k))
     simp only [hammingNorm, Finset.card_filter]
     simp_rw [hsub]
-    rw [Equiv.sum_comp e.symm (fun j : Fin 5 ↦ if (spcFin5Equiv w).1 j ≠ 0 then 1 else 0)]
-    have hspc : (spcFin5Equiv w).1 = Fin.cons (-∑ k, w k) w := rfl
+    rw [Equiv.sum_comp e.symm (fun j : Fin 5 ↦ if (spcFin5Equiv w).val j ≠ 0 then 1 else 0)]
+    have hspc : (spcFin5Equiv w).val = Fin.cons (-∑ k, w k) w := rfl
     rw [hspc]
     dsimp only [g4]
     rw [hammingNorm, Finset.card_filter]
@@ -1171,40 +1184,42 @@ private lemma shortenAt_code_inter_seidel_six {i : Fin 12} {z : shortenAt code i
 /-- For any hexad `z ∈ shortenAt code i`, exactly `81` hexads `y ∈ shortenAt code i` have
 difference `y - z` also of weight `6`. -/
 theorem natCard_inter_hammingNorm_six_of_hammingNorm_six {i : Fin 12} {z : shortenAt code i}
-    (hz : hammingNorm z.1 = 6) :
-    Nat.card {y : shortenAt code i // hammingNorm y.1 = 6 ∧ hammingNorm (y.1 - z.1) = 6} = 81 :=
+    (hz : hammingNorm z.val = 6) :
+    Nat.card {y : shortenAt code i // hammingNorm y.val = 6 ∧
+        hammingNorm (y.val - z.val) = 6} = 81 :=
   (shortenAt_code_inter_seidel_six hz).1
 
 /-- For any hexad `z ∈ shortenAt code i`, the Seidel inner-product sum over
 `shortenAt code i \ {0, z}` equals `41`. -/
 theorem seidelSum_shortenAt_code_of_hammingNorm_six {i : Fin 12} {z : shortenAt code i}
-    (hz : hammingNorm z.1 = 6) :
+    (hz : hammingNorm z.val = 6) :
     (∑ y ∈ (Set.toFinite (shortenAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3))).toFinset
-        with y ≠ 0 ∧ y ≠ z.1,
+        with y ≠ 0 ∧ y ≠ z.val,
       (if hammingNorm y = 6 then (1 : ℤ) else -1) *
-        (if hammingNorm (y - z.1) = 6 then 1 else -1)) = 41 :=
+        (if hammingNorm (y - z.val) = 6 then 1 else -1)) = 41 :=
   (shortenAt_code_inter_seidel_six hz).2
 
 private lemma shortenAt_code_inter_seidel_nine {i : Fin 12} {z : shortenAt code i}
-    (hz : hammingNorm z.1 = 9) :
-    Nat.card {y : shortenAt code i // hammingNorm y.1 = 6 ∧ hammingNorm (y.1 - z.1) = 6} = 60 ∧
+    (hz : hammingNorm z.val = 9) :
+    Nat.card {y : shortenAt code i // hammingNorm y.val = 6 ∧
+        hammingNorm (y.val - z.val) = 6} = 60 ∧
       (∑ y ∈ (Set.toFinite (shortenAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3))).toFinset
-          with y ≠ 0 ∧ y ≠ z.1,
+          with y ≠ 0 ∧ y ≠ z.val,
         (if hammingNorm y = 6 then (1 : ℤ) else -1) *
-          (if hammingNorm (y - z.1) = 6 then 1 else -1)) = -47 := by
+          (if hammingNorm (y - z.val) = 6 then 1 else -1)) = -47 := by
   classical
   let _ := Fintype.ofFinite (shortenAt code i)
   have hz0 : z ≠ 0 := fun h ↦ by rw [h, Submodule.coe_zero, hammingNorm_zero] at hz; omega
   let L := Submodule.span (ZMod 3) ({z} : Set (shortenAt code i))
   let Q := shortenAt code i ⧸ L
   let _ := Fintype.ofFinite Q
-  let S₀ : Finset ({i}ᶜ : Set (Fin 12)) := Finset.univ.filter fun k ↦ z.1 k = 0
+  let S₀ : Finset ({i}ᶜ : Set (Fin 12)) := Finset.univ.filter fun k ↦ z.val k = 0
   have hS₀_card : S₀.card = 2 := by
     simpa only [show 11 - 9 = 2 by norm_num] using card_filter_eq_zero_of_hammingNorm hz
   let π := restrictShorten i S₀
   have hker_le : L ≤ LinearMap.ker π := by
     rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
-    ext k; exact (Finset.mem_filter.mp k.2).2
+    ext k; exact (Finset.mem_filter.mp k.property).2
   let πbar : Q →ₗ[ZMod 3] (S₀ → ZMod 3) := L.liftQ π hker_le
   have hpibar_surj : Function.Surjective πbar := fun u ↦ by
     obtain ⟨y, hy⟩ := restrictShorten_surjective i S₀ (by omega) u
@@ -1226,7 +1241,7 @@ private lemma shortenAt_code_inter_seidel_nine {i : Fin 12} {z : shortenAt code 
     rw [hcard_S₀, hcard_Q, Nat.card_eq_fintype_card, Fintype.card_subtype] at hfib
     omega
   have hn0_coset : ∀ c : Q,
-      (Finset.univ.filter fun k ↦ z.1 k = 0 ∧ c.out.1 k ≠ 0).card = hammingNorm (πbar c) := by
+      (Finset.univ.filter fun k ↦ z.val k = 0 ∧ c.out.val k ≠ 0).card = hammingNorm (πbar c) := by
     intro c
     have hπ : π c.out = πbar c :=
       (Submodule.liftQ_apply (h := hker_le) L π c.out).trans (congrArg πbar (Quotient.out_eq c))
@@ -1304,7 +1319,7 @@ private lemma shortenAt_code_inter_seidel_nine {i : Fin 12} {z : shortenAt code 
     rw [hshell0, hshell1, hshell2]
     norm_num
   obtain ⟨hzc, hzs⟩ := sum_zmod3_smul_zero_coset hz0
-  have hz6 : hammingNorm z.1 ≠ 6 := by omega
+  have hz6 : hammingNorm z.val ≠ 6 := by omega
   simp only [hz6, ↓reduceIte] at hzc
   refine ⟨?_, ?_⟩
   · rw [natCard_inter_eq_sum_fCount, sum_cosets_shortenAt hz0 (fCount z), hzc, hcoset_count]
@@ -1314,18 +1329,19 @@ private lemma shortenAt_code_inter_seidel_nine {i : Fin 12} {z : shortenAt code 
 /-- For any weight-`9` codeword `z ∈ shortenAt code i`, exactly `60` hexads
 `y ∈ shortenAt code i` have difference `y - z` also of weight `6`. -/
 theorem natCard_inter_hammingNorm_six_of_hammingNorm_nine {i : Fin 12} {z : shortenAt code i}
-    (hz : hammingNorm z.1 = 9) :
-    Nat.card {y : shortenAt code i // hammingNorm y.1 = 6 ∧ hammingNorm (y.1 - z.1) = 6} = 60 :=
+    (hz : hammingNorm z.val = 9) :
+    Nat.card {y : shortenAt code i // hammingNorm y.val = 6 ∧
+        hammingNorm (y.val - z.val) = 6} = 60 :=
   (shortenAt_code_inter_seidel_nine hz).1
 
 /-- For any weight-`9` codeword `z ∈ shortenAt code i`, the Seidel inner-product sum over
 `shortenAt code i \ {0, z}` equals `-47`. -/
 theorem seidelSum_shortenAt_code_of_hammingNorm_nine {i : Fin 12} {z : shortenAt code i}
-    (hz : hammingNorm z.1 = 9) :
+    (hz : hammingNorm z.val = 9) :
     (∑ y ∈ (Set.toFinite (shortenAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3))).toFinset
-        with y ≠ 0 ∧ y ≠ z.1,
+        with y ≠ 0 ∧ y ≠ z.val,
       (if hammingNorm y = 6 then (1 : ℤ) else -1) *
-        (if hammingNorm (y - z.1) = 6 then 1 else -1)) = -47 :=
+        (if hammingNorm (y - z.val) = 6 then 1 else -1)) = -47 :=
   (shortenAt_code_inter_seidel_nine hz).2
 
 /-! ### Concrete perfection and covering witnesses -/

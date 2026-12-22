@@ -39,6 +39,11 @@ integrality, odd-`2`-power restriction `q = 2 ^ (2 * e + 1)` for prime-power oct
 - `Configuration.exists_isGeneralizedPolygon_three_of_isPrimePow`,
   `Configuration.exists_isGeneralizedPolygon_four_two`,
   `Configuration.exists_isGeneralizedPolygon_four_of_odd_prime`.
+
+## References
+
+* Zixiang Xu, Gennian Ge, *A note on multicolor Ramsey number of small odd cycles versus a large
+  clique*, arXiv:2110.09799 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -245,13 +250,13 @@ private lemma ncard_sigma_eq_mul {α β : Type*} [Finite α] [Finite β]
     {q : α × β | P₁ q.1 ∧ R q.1 q.2}.ncard = {a : α | P₁ a}.ncard * c := by
   classical
   cases nonempty_fintype α; cases nonempty_fintype β
-  let e : ↑{q : α × β | P₁ q.1 ∧ R q.1 q.2} ≃ Σ a : {a : α // P₁ a}, {b : β // R a.1 b} :=
-    ⟨fun q ↦ ⟨⟨q.1.1, q.2.1⟩, ⟨q.1.2, q.2.2⟩⟩,
-     fun ab ↦ ⟨(ab.1.1, ab.2.1), ab.1.2, ab.2.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  let e : ↑{q : α × β | P₁ q.1 ∧ R q.1 q.2} ≃ Σ a : {a : α // P₁ a}, {b : β // R a.val b} :=
+    ⟨fun q ↦ ⟨⟨q.val.1, q.property.1⟩, ⟨q.val.2, q.property.2⟩⟩,
+     fun ab ↦ ⟨(ab.1.val, ab.2.val), ab.1.property, ab.2.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq, Nat.card_congr e,
     Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_sigma]
-  have hfib : ∀ a : {a : α // P₁ a}, Fintype.card {b : β // R a.1 b} = c := fun a ↦ by
-    rw [← Nat.card_eq_fintype_card]; exact (Nat.card_coe_set_eq _).trans (h a.1 a.2)
+  have hfib : ∀ a : {a : α // P₁ a}, Fintype.card {b : β // R a.val b} = c := fun a ↦ by
+    rw [← Nat.card_eq_fintype_card]; exact (Nat.card_coe_set_eq _).trans (h a.val a.property)
   simp_rw [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul]; rfl
 
 private lemma ncard_collinear_inter_eq_pairs {P L : Type*} [Membership P L]
@@ -815,12 +820,11 @@ section FeitHigmanSquares
 
 private lemma exists_nat_trace_of_isIdempotentElem {ι : Type*} [Fintype ι]
     {E : Matrix ι ι ℝ} (hE : IsIdempotentElem E) : ∃ m : ℕ, E.trace = (m : ℝ) := by
-  classical
-  have he : IsIdempotentElem E.toLin' := by
-    rw [isIdempotentElem_iff, Module.End.mul_eq_comp, ← Matrix.toLin'_mul, hE.eq]
-  exact ⟨Module.finrank ℝ (LinearMap.range E.toLin'),
-    (Matrix.trace_toLin'_eq E).symm.trans
-      ((LinearMap.isProj_range_iff_isIdempotentElem E.toLin').mpr he).trace⟩
+  have he : IsIdempotentElem E.mulVecLin := by
+    rw [isIdempotentElem_iff, Module.End.mul_eq_comp, ← Matrix.mulVecLin_mul, hE.eq]
+  exact ⟨Module.finrank ℝ (LinearMap.range E.mulVecLin),
+    (Matrix.trace_mulVecLin_eq E).symm.trans
+      ((LinearMap.isProj_range_iff_isIdempotentElem E.mulVecLin).mpr he).trace⟩
 
 private lemma isIdempotentElem_aeval_lagrange_factor {ι : Type*} [Fintype ι] [DecidableEq ι]
     {A : Matrix ι ι ℝ} {Q : Polynomial ℝ} {r δ : ℝ}
@@ -1129,7 +1133,7 @@ theorem exists_odd_two_pow_of_isGeneralizedPolygon_eight {q : ℕ} (hq : IsPrime
     (show 2 * p ^ (3 * a) = 2 * p ^ a * (p ^ a) ^ 2 by ring).trans (hr.trans (sq r).symm)
   have hval := congrArg (fun n : ℕ ↦ n.factorization 2) hprod
   rw [Nat.factorization_mul (by decide) (pow_ne_zero _ hp.pos.ne'), Nat.factorization_pow,
-    Nat.factorization_pow, Finsupp.add_apply, Finsupp.smul_apply, Finsupp.smul_apply,
+    Nat.factorization_pow, add_apply, smul_apply, smul_apply,
     Nat.Prime.factorization_self Nat.prime_two, smul_eq_mul, smul_eq_mul] at hval
   by_cases hp2 : p = 2
   · subst hp2; rw [Nat.Prime.factorization_self Nat.prime_two, mul_one] at hval
@@ -1215,20 +1219,20 @@ private lemma pointCount_eq_of_disjoint_lines {P L : Type*} [Membership P L]
     pointCount P l₁ = pointCount P l₂ := by
   have hdisj' : ∀ q : P, q ∈ l₂ → q ∉ l₁ := fun q hq₂ hq₁ ↦ hdisj q hq₁ hq₂
   exact Nat.card_congr
-    { toFun := fun p ↦ ⟨IsGeneralizedQuadrangle.projPoint (hdisj p.1 p.2),
-        IsGeneralizedQuadrangle.projPoint_mem (hdisj p.1 p.2)⟩
-      invFun := fun q ↦ ⟨IsGeneralizedQuadrangle.projPoint (hdisj' q.1 q.2),
-        IsGeneralizedQuadrangle.projPoint_mem (hdisj' q.1 q.2)⟩
+    { toFun := fun p ↦ ⟨IsGeneralizedQuadrangle.projPoint (hdisj p.val p.property),
+        IsGeneralizedQuadrangle.projPoint_mem (hdisj p.val p.property)⟩
+      invFun := fun q ↦ ⟨IsGeneralizedQuadrangle.projPoint (hdisj' q.val q.property),
+        IsGeneralizedQuadrangle.projPoint_mem (hdisj' q.val q.property)⟩
       left_inv := fun p ↦ Subtype.ext <|
         (IsGeneralizedQuadrangle.projPoint_unique (hdisj' _
-          (IsGeneralizedQuadrangle.projPoint_mem (hdisj p.1 p.2))) p.2
-          ⟨_, IsGeneralizedQuadrangle.projPoint_mem_projLine (hdisj p.1 p.2),
-            IsGeneralizedQuadrangle.mem_projLine (hdisj p.1 p.2)⟩).symm
+          (IsGeneralizedQuadrangle.projPoint_mem (hdisj p.val p.property))) p.property
+          ⟨_, IsGeneralizedQuadrangle.projPoint_mem_projLine (hdisj p.val p.property),
+            IsGeneralizedQuadrangle.mem_projLine (hdisj p.val p.property)⟩).symm
       right_inv := fun q ↦ Subtype.ext <|
         (IsGeneralizedQuadrangle.projPoint_unique (hdisj _
-          (IsGeneralizedQuadrangle.projPoint_mem (hdisj' q.1 q.2))) q.2
-          ⟨_, IsGeneralizedQuadrangle.projPoint_mem_projLine (hdisj' q.1 q.2),
-            IsGeneralizedQuadrangle.mem_projLine (hdisj' q.1 q.2)⟩).symm }
+          (IsGeneralizedQuadrangle.projPoint_mem (hdisj' q.val q.property))) q.property
+          ⟨_, IsGeneralizedQuadrangle.projPoint_mem_projLine (hdisj' q.val q.property),
+            IsGeneralizedQuadrangle.mem_projLine (hdisj' q.val q.property)⟩).symm }
 
 private lemma exists_ne_point_on_gq {P L : Type*} [Membership P L]
     [hQ : IsGeneralizedQuadrangle P L] (l : L) (x : P) : ∃ p : P, p ∈ l ∧ p ≠ x := by
@@ -1380,7 +1384,7 @@ private lemma kantor_pointCount_secant_one {E J : Type*} [Group E]
         | .elem g, hp => some ⟨g, (hmem_elem g).mp hp⟩
       invFun := fun
         | none => ⟨.cosetStar i (RightCoset.mk (AStar i) 1), (hmem_coset _).mpr rfl⟩
-        | some a => ⟨.elem a.1, (hmem_elem a.1).mpr a.2⟩
+        | some a => ⟨.elem a.val, (hmem_elem a.val).mpr a.property⟩
       left_inv := fun ⟨p, hp⟩ ↦ by
         cases p with
         | infty => exact False.elim (KantorFamily.not_infty_mem_secantLine _ _ hp)
@@ -1408,7 +1412,7 @@ theorem exists_isGeneralizedPolygon_four_of_odd_prime {p : ℕ} (hp : p.Prime) (
   let _ : IsGeneralizedPolygon P L 4 := IsGeneralizedQuadrangle.isGeneralizedPolygon_four
   have hcard_star : Nat.card (AStar none) = p * p := by
     let eStar : AStar none ≃ ZMod p × ZMod p :=
-      { toFun := fun a ↦ (a.1.y, a.1.z)
+      { toFun := fun a ↦ (a.val.y, a.val.z)
         invFun := fun q ↦ ⟨⟨0, q.1, q.2⟩, (mem_heisenbergKantorAStar_iff p (i := none)).mpr rfl⟩
         left_inv := fun ⟨a, ha⟩ ↦ by
           have hx := (mem_heisenbergKantorAStar_iff p (i := none)).mp ha; ext <;> simp [hx]
@@ -1417,7 +1421,7 @@ theorem exists_isGeneralizedPolygon_four_of_odd_prime {p : ℕ} (hp : p.Prime) (
   have hcard_A : Nat.card (A (some 0)) = p := by
     have hij : (none : Option (ZMod p)) ≠ some 0 := by simp
     let eProd : AStar none × A (some 0) ≃ TauCeti.HeisenbergGroup (ZMod p) :=
-      { toFun := fun ua ↦ ua.1.1 * ua.2.1
+      { toFun := fun ua ↦ ua.1.val * ua.2.val
         invFun := fun g ↦
           let h := hK.existsUnique_mul_star_self hij g
           (⟨h.choose, h.choose_spec.choose_spec.1⟩,

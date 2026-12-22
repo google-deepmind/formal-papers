@@ -7,7 +7,11 @@ import PaperLib.NumberTheory.DiophantineApproximation.SchmidtSubspace
 import TauCeti.NumberTheory.Height.Rat
 import TauCeti.NumberTheory.NumberField.Global.Places.Rat
 import TauCeti.NumberTheory.NumberField.PlacesOver.FinitePlace
-import TauCeti.NumberTheory.SmoothNumbers
+import TauCeti.NumberTheory.SmoothNumbers.Basic
+import TauCeti.NumberTheory.SmoothNumbers.Count
+import TauCeti.NumberTheory.SmoothNumbers.FactoredNumbers
+import TauCeti.NumberTheory.SmoothNumbers.MaxPrimeFac
+import TauCeti.NumberTheory.SmoothNumbers.Rankin
 
 /-!
 # Fractional Word Powers and the Adamczewski–Bugeaud Stammering Transcendence Criterion
@@ -44,6 +48,11 @@ sharp.
   `Real.stammering_rat_witness_const_one`,
   `Real.not_rat_or_transcendental_stammering_const_length`,
   `Real.not_rat_or_transcendental_stammering_exp_one`.
+
+## References
+
+* Jeffrey Shallit, *Brik's sequence: a strange recursion*, arXiv:2605.07542 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -466,9 +475,9 @@ end GreedyExpansion
 section StammeringProofHelpers
 
 private lemma finitePlace_val_ne_infinitePlace_rat (v : FinitePlace ℚ) :
-    v.1 ≠ Rat.infinitePlace.1 := fun heq ↦ by
-  have h2 : v.1 (2 : ℚ) ≤ 1 :=
-    IsNonarchimedean.apply_natCast_le_one (f := v.1) (by simp) v.1.map_one v.add_le (n := 2)
+    v.val ≠ Rat.infinitePlace.val := fun heq ↦ by
+  have h2 : v.val (2 : ℚ) ≤ 1 :=
+    IsNonarchimedean.apply_natCast_le_one (f := v.val) (by simp) v.val.map_one v.add_le (n := 2)
   rw [heq, ← InfinitePlace.coe_apply, Rat.infinitePlace_apply] at h2
   norm_num at h2
 
@@ -477,7 +486,7 @@ private lemma algebraMap_rat_intermediateField (F : IntermediateField ℚ ℝ) (
   rw [← IsScalarTower.algebraMap_apply ℚ F ℝ]; rfl
 
 private lemma liesOver_abs_under_ratInfinitePlace (F : IntermediateField ℚ ℝ) :
-    ((AbsoluteValue.abs : AbsoluteValue ℝ ℝ).under F).LiesOver Rat.infinitePlace.1 :=
+    ((AbsoluteValue.abs : AbsoluteValue ℝ ℝ).under F).LiesOver Rat.infinitePlace.val :=
   ⟨AbsoluteValue.ext fun q ↦ by
     change |algebraMap F ℝ (algebraMap ℚ F q)| = Rat.infinitePlace q
     rw [algebraMap_rat_intermediateField, Rat.infinitePlace_apply, Rat.cast_abs]⟩
@@ -510,7 +519,8 @@ private noncomputable def placeOfPrimeRat (p : ℕ) (hp : p.Prime) : FinitePlace
 
 private noncomputable def ratPrimeFinitePlaces (b : ℕ) : Finset (FinitePlace ℚ) := by
   classical
-  exact b.primeFactors.attach.image fun q ↦ placeOfPrimeRat q.1 (Nat.prime_of_mem_primeFactors q.2)
+  exact b.primeFactors.attach.image fun q ↦ placeOfPrimeRat q.val
+      (Nat.prime_of_mem_primeFactors q.property)
 
 private lemma mulHeight_stammerTuple_eq {b : ℕ} (hb : 2 ≤ b) (m r : ℕ) (p : ℤ) :
     let x : Fin 3 → ℚ := ![((b : ℚ) ^ m), ((b : ℚ) ^ r), (p : ℚ)]
@@ -533,9 +543,9 @@ private lemma mulHeight_stammerTuple_eq {b : ℕ} (hb : 2 ≤ b) (m r : ℕ) (p 
   have hndvd : ¬ (q : ℕ) ∣ b := fun hdvd ↦ hvS <| by
     have hmem : (q : ℕ) ∈ b.primeFactors := Nat.mem_primeFactors.mpr ⟨q.property, hdvd, by omega⟩
     rw [ratPrimeFinitePlaces]
-    refine Finset.mem_image.mpr ⟨⟨q.1, hmem⟩, Finset.mem_attach _ _, ?_⟩
+    refine Finset.mem_image.mpr ⟨⟨q.val, hmem⟩, Finset.mem_attach _ _, ?_⟩
     rw [placeOfPrimeRat,
-      show (⟨q.1, Nat.prime_of_mem_primeFactors hmem⟩ : Nat.Primes) = q from rfl,
+      show (⟨q.val, Nat.prime_of_mem_primeFactors hmem⟩ : Nat.Primes) = q from rfl,
       show (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm q = v.maximalIdeal from
         (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm_apply_apply v.maximalIdeal,
       v.mk_maximalIdeal]
@@ -613,12 +623,12 @@ private lemma mulHeight_stammerTuple_le {b : ℕ} (hb : 2 ≤ b) {r s : ℕ} (hs
 
 private lemma approxProd_stammerTuple_le {F : IntermediateField ℚ ℝ} (ξF : F)
     {w : AbsoluteValue ℚ ℝ → AbsoluteValue F ℝ}
-    (hwInf : w Rat.infinitePlace.1 = (AbsoluteValue.abs : AbsoluteValue ℝ ℝ).under F)
-    (hwFin : ∀ u : FinitePlace ℚ, (w u.1).LiesOver u.1)
+    (hwInf : w Rat.infinitePlace.val = (AbsoluteValue.abs : AbsoluteValue ℝ ℝ).under F)
+    (hwFin : ∀ u : FinitePlace ℚ, (w u.val).LiesOver u.val)
     {L : AbsoluteValue ℚ ℝ → Fin 3 → Dual F (Fin 3 → F)}
-    (hLInf : L Rat.infinitePlace.1 = stammerForms ξF)
+    (hLInf : L Rat.infinitePlace.val = stammerForms ξF)
     (hLFin : ∀ u : FinitePlace ℚ,
-      L u.1 = fun i ↦ LinearMap.proj (R := F) (φ := fun _ : Fin 3 ↦ F) i)
+      L u.val = fun i ↦ LinearMap.proj (R := F) (φ := fun _ : Fin 3 ↦ F) i)
     {b : ℕ} (hb : 2 ≤ b) (r s : ℕ) (p : ℤ) {B : ℝ} (hB_nn : 0 ≤ B)
     (hlin_le : |((b : ℝ) ^ (r + s) - (b : ℝ) ^ r) * (ξF : ℝ) - (p : ℝ)| ≤ B) :
     let x : Fin 3 → ℚ := ![((b : ℚ) ^ (r + s)), ((b : ℚ) ^ r), (p : ℚ)]
@@ -632,7 +642,7 @@ private lemma approxProd_stammerTuple_le {F : IntermediateField ℚ ℝ} (ξF : 
   have hHx_eq : Height.mulHeight x = D_inf * D_fin := mulHeight_stammerTuple_eq hb (r + s) r p
   have hinf_fac :
       (∏ v ∈ ({Rat.infinitePlace} : Finset (InfinitePlace ℚ)),
-        (∏ i : Fin 3, w v.1 (L v.1 i fun j ↦ algebraMap ℚ F (x j)) /
+        (∏ i : Fin 3, w v.val (L v.val i fun j ↦ algebraMap ℚ F (x j)) /
           ⨆ j : Fin 3, v (x j)) ^ v.mult) =
         (|((b : ℝ) ^ (r + s) - (b : ℝ) ^ r) * (ξF : ℝ) - (p : ℝ)| *
           (b : ℝ) ^ (2 * r + s)) / D_inf ^ 3 := by
@@ -660,31 +670,31 @@ private lemma approxProd_stammerTuple_le {F : IntermediateField ℚ ℝ} (ξF : 
     rw [hf0, hf1, hf2, show 2 * r + s = (r + s) + r by omega, pow_add]; ring
   have hfin_fac :
       (∏ v ∈ Sfin, ∏ i : Fin 3,
-        w v.1 (L v.1 i fun j ↦ algebraMap ℚ F (x j)) / ⨆ j : Fin 3, v (x j)) =
+        w v.val (L v.val i fun j ↦ algebraMap ℚ F (x j)) / ⨆ j : Fin 3, v (x j)) =
         (∏ q ∈ b.primeFactors, (padicNorm q (b : ℚ) : ℝ) ^ (2 * r + s) *
           (padicNorm q (p : ℚ) : ℝ)) / D_fin ^ 3 := by
     have hinj : Set.InjOn
         (fun q : {q // q ∈ b.primeFactors} ↦
-          placeOfPrimeRat q.1 (Nat.prime_of_mem_primeFactors q.2))
+          placeOfPrimeRat q.val (Nat.prime_of_mem_primeFactors q.property))
         (Finset.univ : Finset {q // q ∈ b.primeFactors}) := fun ⟨q₁, _⟩ _ ⟨q₂, _⟩ _ h ↦
       Subtype.ext (congrArg (fun u : Nat.Primes ↦ (u : ℕ))
         ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm.injective
           (FinitePlace.mk_eq_iff.mp h)))
-    have hnum_eq : (∏ v ∈ Sfin, ∏ i : Fin 3, w v.1 (L v.1 i fun j ↦ algebraMap ℚ F (x j))) =
+    have hnum_eq : (∏ v ∈ Sfin, ∏ i : Fin 3, w v.val (L v.val i fun j ↦ algebraMap ℚ F (x j))) =
         ∏ q ∈ b.primeFactors, (padicNorm q (b : ℚ) : ℝ) ^ (2 * r + s) *
           (padicNorm q (p : ℚ) : ℝ) := by
       have hSfin_eq : Sfin = Finset.univ.image
           (fun q : {q // q ∈ b.primeFactors} ↦
-            placeOfPrimeRat q.1 (Nat.prime_of_mem_primeFactors q.2)) := by
+            placeOfPrimeRat q.val (Nat.prime_of_mem_primeFactors q.property)) := by
         simp [Sfin, ratPrimeFinitePlaces]
       rw [hSfin_eq, Finset.prod_image hinj, ← Finset.prod_attach b.primeFactors]
       refine Finset.prod_congr rfl fun q _ ↦ ?_
-      set v : FinitePlace ℚ := placeOfPrimeRat q.1 (Nat.prime_of_mem_primeFactors q.2)
-      have : (w v.1).LiesOver v.1 := hwFin v
-      have hv_eq (y : ℚ) : v y = (padicNorm q.1 y : ℝ) :=
-        Nat.Primes.finitePlace_mk_apply ⟨q.1, Nat.prime_of_mem_primeFactors q.2⟩ y
+      set v : FinitePlace ℚ := placeOfPrimeRat q.val (Nat.prime_of_mem_primeFactors q.property)
+      have : (w v.val).LiesOver v.val := hwFin v
+      have hv_eq (y : ℚ) : v y = (padicNorm q.val y : ℝ) :=
+        Nat.Primes.finitePlace_mk_apply ⟨q.val, Nat.prime_of_mem_primeFactors q.property⟩ y
       rw [hLFin v, Fin.prod_univ_three]
-      simp only [LinearMap.proj_apply, LiesOver.apply_algebraMap v.1, ← FinitePlace.coe_apply]
+      simp only [LinearMap.proj_apply, LiesOver.apply_algebraMap v.val, ← FinitePlace.coe_apply]
       change v ((b : ℚ) ^ (r + s)) * v ((b : ℚ) ^ r) * v (p : ℚ) = _
       rw [map_pow, map_pow, hv_eq, hv_eq, show 2 * r + s = (r + s) + r by omega, pow_add]; ring
     rw [← hnum_eq, ← Finset.prod_pow, ← Finset.prod_div_distrib]
@@ -857,25 +867,25 @@ theorem exists_rat_or_transcendental_tsum_of_stammering {b : ℕ} (hb : 2 ≤ b)
   have : FiniteDimensional ℚ F := IntermediateField.adjoin.finiteDimensional hξ_alg.isIntegral
   have : NumberField F := {}
   have : Algebra.IsAlgebraic ℚ F := Algebra.IsAlgebraic.of_finite ℚ F
-  have hex_fin : ∀ v : FinitePlace ℚ, ∃ wv : AbsoluteValue F ℝ, wv.LiesOver v.1 := fun v ↦ by
+  have hex_fin : ∀ v : FinitePlace ℚ, ∃ wv : AbsoluteValue F ℝ, wv.LiesOver v.val := fun v ↦ by
     obtain ⟨wv, hwv⟩ := NumberField.nonempty_setOf_liesOver_finitePlace_mk F v.maximalIdeal
     exact ⟨wv, (congrArg Subtype.val v.mk_maximalIdeal) ▸ hwv⟩
   choose wFin hwFin_all using hex_fin
   let wInf : AbsoluteValue F ℝ := (AbsoluteValue.abs : AbsoluteValue ℝ ℝ).under F
   let w : AbsoluteValue ℚ ℝ → AbsoluteValue F ℝ := fun v ↦
-    if h : ∃ u : FinitePlace ℚ, u.1 = v then wFin h.choose else wInf
-  have hwInf_eq : w Rat.infinitePlace.1 = wInf := by
-    simp [w, show ¬ ∃ u : FinitePlace ℚ, u.1 = Rat.infinitePlace.1 from
+    if h : ∃ u : FinitePlace ℚ, u.val = v then wFin h.choose else wInf
+  have hwInf_eq : w Rat.infinitePlace.val = wInf := by
+    simp [w, show ¬ ∃ u : FinitePlace ℚ, u.val = Rat.infinitePlace.val from
       fun ⟨u, hu⟩ ↦ finitePlace_val_ne_infinitePlace_rat u hu]
-  have hwFin_eq (u : FinitePlace ℚ) : (w u.1).LiesOver u.1 := by
-    have hex : ∃ u' : FinitePlace ℚ, u'.1 = u.1 := ⟨u, rfl⟩
+  have hwFin_eq (u : FinitePlace ℚ) : (w u.val).LiesOver u.val := by
+    have hex : ∃ u' : FinitePlace ℚ, u'.val = u.val := ⟨u, rfl⟩
     simp only [w, hex, dite_true, show hex.choose = u from Subtype.ext hex.choose_spec]
     exact hwFin_all u
   let L : AbsoluteValue ℚ ℝ → Fin 3 → Dual F (Fin 3 → F) := fun v ↦
-    if v = Rat.infinitePlace.1 then stammerForms ξF
+    if v = Rat.infinitePlace.val then stammerForms ξF
     else fun i ↦ LinearMap.proj (R := F) (φ := fun _ : Fin 3 ↦ F) i
   have hL_fin (u : FinitePlace ℚ) :
-      L u.1 = fun i ↦ LinearMap.proj (R := F) (φ := fun _ : Fin 3 ↦ F) i := by
+      L u.val = fun i ↦ LinearMap.proj (R := F) (φ := fun _ : Fin 3 ↦ F) i := by
     simp [L, finitePlace_val_ne_infinitePlace_rat u]
   set C' : ℝ := max C 0
   set ε : ℝ := (t - 1) / (2 * (C' + 1))
@@ -996,7 +1006,7 @@ theorem IsEventuallyPeriodicOneSided.exists_oneSidedComplexity_le {α : Type*} {
     induction q with
     | zero => simp
     | succ q ih => rw [Nat.mul_succ, ← Nat.add_assoc, hN (m + p * q) (by omega), ih]
-  let S : Set (List α) := (fun j : Fin (N + p) ↦ infSlice w j.1 n) '' Set.univ
+  let S : Set (List α) := (fun j : Fin (N + p) ↦ infSlice w j.val n) '' Set.univ
   have hsub : oneSidedLanguageOfLength w n ⊆ S := by
     rintro _ ⟨i, rfl⟩
     by_cases hi : i < N
@@ -1113,12 +1123,13 @@ theorem isEventuallyPeriodicOneSided_of_tsum_div_pow_eq_rat {b : ℕ} (hb : 2 �
       have hcard_lt : (Finset.Icc (0 : ℤ) (D : ℤ)).card <
           (Finset.univ : Finset (Fin (D + 2))).card := by simp [Int.card_Icc]
       obtain ⟨i, -, j, -, hij, hzij⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to hcard_lt
-        (f := fun k : Fin (D + 2) ↦ z k.1) (fun k _ ↦ hz_mem k.1)
-      have hTij : T i.1 = T j.1 := mul_left_cancel₀ hD_pos.ne' (by rw [hz i.1, hz j.1, hzij])
+        (f := fun k : Fin (D + 2) ↦ z k.val) (fun k _ ↦ hz_mem k.val)
+      have hTij : T i.val = T j.val :=
+          mul_left_cancel₀ hD_pos.ne' (by rw [hz i.val, hz j.val, hzij])
       have ⟨m, n, hmn_lt, hTmn⟩ : ∃ m n : ℕ, m < n ∧ T m = T n := by
         rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with h | h
-        · exact ⟨i.1, j.1, h, hTij⟩
-        · exact ⟨j.1, i.1, h, hTij.symm⟩
+        · exact ⟨i.val, j.val, h, hTij⟩
+        · exact ⟨j.val, i.val, h, hTij.symm⟩
       have hprop (d : ℕ) : T (m + d) = T (n + d) ∧ w (m + d) = w (n + d) := by
         induction d with
         | zero => simpa using ⟨hTmn, (hstep_inj m n hTmn).2⟩

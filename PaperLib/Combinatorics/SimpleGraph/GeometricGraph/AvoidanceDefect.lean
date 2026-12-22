@@ -37,6 +37,11 @@ order characterization, and separated dense bipartite subgraph extraction in
   `PaperLib.SimpleGraph.exists_rotation_distinct_first_coord`,
   `PaperLib.SimpleGraph.exists_separated_bipartite_dense_of_card_ge_slab`,
   `PaperLib.SimpleGraph.exists_separated_bipartite_dense_of_card_ge`.
+
+## References
+
+* Tim Gehrunger, *Linear crossing families via dual levels*, arXiv:2609.29449 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -331,19 +336,20 @@ private lemma card_filter_powersetCard_two_eq
     {P P' : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → Prop}
     [DecidablePred fun s : Finset (EuclideanSpace ℝ (Fin 2)) ↦ ∃ a b, s = {a, b} ∧ P a b]
     [DecidablePred fun s' : Finset (EuclideanSpace ℝ (Fin 2)) ↦ ∃ a' b', s' = {a', b'} ∧ P' a' b']
-    (hP : ∀ x y : A, x ≠ y → (P x.1 y.1 ↔ P' (eA x).1 (eA y).1)) :
+    (hP : ∀ x y : A, x ≠ y → (P x.val y.val ↔ P' (eA x).val (eA y).val)) :
     (A.powersetCard 2 |>.filter fun s ↦ ∃ a b, s = {a, b} ∧ P a b).card =
       (A'.powersetCard 2 |>.filter fun s' ↦ ∃ a' b', s' = {a', b'} ∧ P' a' b').card := by
   classical
   let embA : A ↪ EuclideanSpace ℝ (Fin 2) := ⟨Subtype.val, Subtype.val_injective⟩
   let embA' : A ↪ EuclideanSpace ℝ (Fin 2) :=
-    ⟨fun x ↦ (eA x).1, Subtype.val_injective.comp eA.injective⟩
+    ⟨fun x ↦ (eA x).val, Subtype.val_injective.comp eA.injective⟩
   have hA : A = A.attach.map embA := by
     ext x; exact ⟨fun hx ↦ Finset.mem_map.mpr ⟨⟨x, hx⟩, Finset.mem_attach _ _, rfl⟩,
       fun h ↦ by rcases Finset.mem_map.mp h with ⟨⟨y, hy⟩, -, rfl⟩; exact hy⟩
   have hA' : A' = A.attach.map embA' := by
     ext y; exact ⟨fun hy ↦ Finset.mem_map.mpr ⟨eA.symm ⟨y, hy⟩, Finset.mem_attach _ _,
-      by simp [embA']⟩, fun h ↦ by rcases Finset.mem_map.mp h with ⟨x, -, rfl⟩; exact (eA x).2⟩
+      by simp [embA']⟩, fun h ↦ by rcases Finset.mem_map.mp h with ⟨x, -, rfl⟩; exact
+          (eA x).property⟩
   conv_lhs => rw [hA, card_filter_powersetCard_two_map_eq]
   conv_rhs => rw [hA', card_filter_powersetCard_two_map_eq]
   congr 1; refine Finset.filter_congr fun t ht ↦ ?_
@@ -353,11 +359,12 @@ private lemma card_filter_powersetCard_two_eq
   exacts [⟨x, y, rfl, (hP x y hxy).mp h⟩, ⟨x, y, rfl, (hP x y hxy).mpr h⟩]
 
 private noncomputable def subtypeEquivMap {α : Type*} (f : α ↪ α) (S : Finset α) : S ≃ S.map f :=
-  { toFun := fun x ↦ ⟨f x.1, Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩⟩
-    invFun := fun y ↦ ⟨(Finset.mem_map.mp y.2).choose, (Finset.mem_map.mp y.2).choose_spec.1⟩
+  { toFun := fun x ↦ ⟨f x.val, Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩⟩
+    invFun := fun y ↦ ⟨(Finset.mem_map.mp y.property).choose,
+        (Finset.mem_map.mp y.property).choose_spec.1⟩
     left_inv := fun x ↦ Subtype.ext (f.injective
-      (Finset.mem_map.mp (Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩)).choose_spec.2)
-    right_inv := fun y ↦ Subtype.ext (Finset.mem_map.mp y.2).choose_spec.2 }
+      (Finset.mem_map.mp (Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩)).choose_spec.2)
+    right_inv := fun y ↦ Subtype.ext (Finset.mem_map.mp y.property).choose_spec.2 }
 
 /-- Affine-equivariance of `PaperLib.EuclideanGeometry.avoidanceDefect`: every affine equivalence
 `T` of `EuclideanSpace ℝ (Fin 2)` preserves `avoidanceDefect A B`. -/
@@ -372,11 +379,11 @@ theorem avoidanceDefect_map_affineEquiv
     (card_filter_powersetCard_two_eq (subtypeEquivMap T.toEquiv.toEmbedding A)
       (P := fun x y ↦ lineMeetsConvexHull x y B)
       (P' := fun x' y' ↦ lineMeetsConvexHull x' y' (B.map T.toEquiv.toEmbedding))
-      fun x y _ ↦ (lineMeetsConvexHull_map_affineEquiv_iff T x.1 y.1 B).symm).symm
+      fun x y _ ↦ (lineMeetsConvexHull_map_affineEquiv_iff T x.val y.val B).symm).symm
     (card_filter_powersetCard_two_eq (subtypeEquivMap T.toEquiv.toEmbedding B)
       (P := fun x y ↦ lineMeetsConvexHull x y A)
       (P' := fun x' y' ↦ lineMeetsConvexHull x' y' (A.map T.toEquiv.toEmbedding))
-      fun x y _ ↦ (lineMeetsConvexHull_map_affineEquiv_iff T x.1 y.1 A).symm).symm
+      fun x y _ ↦ (lineMeetsConvexHull_map_affineEquiv_iff T x.val y.val A).symm).symm
 
 private lemma real_sign_eq_imp_trichotomy {r s : ℝ} (h : Real.sign r = Real.sign s) :
     (r = 0 ↔ s = 0) ∧ (0 < r ↔ 0 < s) ∧ (r < 0 ↔ s < 0) := by
@@ -403,8 +410,8 @@ private lemma lineMeetsConvexHull_congr_equiv
   have hiff (P : ℝ → Prop) (hP : ∀ r s, Real.sign r = Real.sign s → (P r ↔ P s)) :
       (∃ b ∈ B, P (stdPlaneOrientation.areaForm (p₂ -ᵥ p₁) (b -ᵥ p₁))) ↔
         (∃ b' ∈ B', P (stdPlaneOrientation.areaForm (q₂ -ᵥ q₁) (b' -ᵥ q₁))) :=
-    ⟨fun ⟨b, hb, hPb⟩ ↦ ⟨(eB ⟨b, hb⟩).1, (eB ⟨b, hb⟩).2, (hP _ _ (hsign ⟨b, hb⟩)).mp hPb⟩,
-     fun ⟨b', hb', hPb'⟩ ↦ ⟨(eB.symm ⟨b', hb'⟩).1, (eB.symm ⟨b', hb'⟩).2,
+    ⟨fun ⟨b, hb, hPb⟩ ↦ ⟨(eB ⟨b, hb⟩).val, (eB ⟨b, hb⟩).property, (hP _ _ (hsign ⟨b, hb⟩)).mp hPb⟩,
+     fun ⟨b', hb', hPb'⟩ ↦ ⟨(eB.symm ⟨b', hb'⟩).val, (eB.symm ⟨b', hb'⟩).property,
        (hP _ _ (hsign (eB.symm ⟨b', hb'⟩))).mpr (by simpa using hPb')⟩⟩
   rw [hiff (· = 0) (fun _ _ h ↦ (real_sign_eq_imp_trichotomy h).1),
     hiff (0 < ·) (fun _ _ h ↦ (real_sign_eq_imp_trichotomy h).2.1),
@@ -452,10 +459,10 @@ theorem avoidanceDefect_map_eq_of_same_areaForm_sign
   classical
   refine (avoidanceDefect_eq_of_same_areaForm_sign (subtypeEquivMap f A)
     (subtypeEquivMap f B) ?_ ?_).symm
-  · intro a₁ a₂ b; exact hsign a₁.1 (Finset.mem_union_left B a₁.2)
-      a₂.1 (Finset.mem_union_left B a₂.2) b.1 (Finset.mem_union_right A b.2)
-  · intro b₁ b₂ a; exact hsign b₁.1 (Finset.mem_union_right A b₁.2)
-      b₂.1 (Finset.mem_union_right A b₂.2) a.1 (Finset.mem_union_left B a.2)
+  · intro a₁ a₂ b; exact hsign a₁.val (Finset.mem_union_left B a₁.property)
+      a₂.val (Finset.mem_union_left B a₂.property) b.val (Finset.mem_union_right A b.property)
+  · intro b₁ b₂ a; exact hsign b₁.val (Finset.mem_union_right A b₁.property)
+      b₂.val (Finset.mem_union_right A b₂.property) a.val (Finset.mem_union_left B a.property)
 
 end AvoidanceDefect
 
@@ -546,8 +553,8 @@ theorem leftOfLineOrder_trans {A B : Finset (EuclideanSpace ℝ (Fin 2))}
 (`IsStrictOrder`) on `A`. -/
 theorem isStrictOrder_leftOfLineOrder {A B : Finset (EuclideanSpace ℝ (Fin 2))}
     (hsep : AreSeparatedSets A B) (hB : B.Nonempty) :
-    IsStrictOrder A (fun x y ↦ leftOfLineOrder B x.1 y.1) where
-  irrefl x := leftOfLineOrder_irrefl B x.1
+    IsStrictOrder A (fun x y ↦ leftOfLineOrder B x.val y.val) where
+  irrefl x := leftOfLineOrder_irrefl B x.val
   trans _ _ _ h12 h23 := leftOfLineOrder_trans hsep hB (by simp) (by simp) (by simp) h12 h23
 
 /-- For distinct points `a₁ ≠ a₂`, incomparability under
@@ -803,7 +810,7 @@ private lemma delta_lt_half_of_dense {V : Type*} [Fintype V] (G : SimpleGraph V)
     rw [Subsingleton.elim inst G.fintypeEdgeSet]; exact G.sum_degrees_eq_twice_card_edges
   have hdeg : 2 * G.edgeFinset.card ≤ Fintype.card V * (Fintype.card V - 1) := by
     rw [← h2]; exact (Finset.sum_le_sum fun v _ ↦
-      Nat.le_pred_of_lt (G.degree_lt_card_verts v)).trans_eq (by simp [smul_eq_mul])
+      Nat.le_pred_of_lt (G.degree_lt_card_verts v)).trans_eq (by simp)
   have hreal : (2 : ℝ) * G.edgeFinset.card < (Fintype.card V : ℝ) ^ 2 := by
     exact_mod_cast (by
       rw [sq]; refine lt_of_le_of_lt hdeg ?_
@@ -938,10 +945,10 @@ theorem exists_separated_bipartite_dense_of_card_ge_slab
   let iso : Fin n ≃o (Finset.univ.image x : Finset ℝ) :=
     (Finset.univ.image x).orderIsoOfFin
       (by rw [Finset.card_image_of_injective _ hx_inj, Finset.card_univ])
-  let orderV : Fin n → V := fun i ↦ (Finset.mem_image.mp (iso i).2).choose
+  let orderV : Fin n → V := fun i ↦ (Finset.mem_image.mp (iso i).property).choose
   have horderV_mono : StrictMono (x ∘ orderV) := fun i j hij ↦ by
-    dsimp [Function.comp]; rw [(Finset.mem_image.mp (iso i).2).choose_spec.2,
-      (Finset.mem_image.mp (iso j).2).choose_spec.2]; exact iso.strictMono hij
+    dsimp [Function.comp]; rw [(Finset.mem_image.mp (iso i).property).choose_spec.2,
+      (Finset.mem_image.mp (iso j).property).choose_spec.2]; exact iso.strictMono hij
   have hkN_le : k * N ≤ n := Nat.mul_div_le n k
   have hn_rem : n - k * N ≤ k - 1 := by
     rw [(Nat.div_add_mod n k).symm, Nat.add_sub_cancel_left]

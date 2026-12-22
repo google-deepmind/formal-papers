@@ -49,6 +49,12 @@ under Neumann heat-flux actuation at $x = 0$, formalized under standard Lean axi
   `PDE.isOnePhaseStefanSolution_stationary`, `PDE.stefanTravelingWave_strict_pos`,
   `PDE.not_exists_isOnePhaseStefanSolution_of_ne`: exact exponential traveling-wave classical
   solutions and initial-compatibility nonexistence.
+
+## References
+
+* Shumon Koga, Cenk Demir, Miroslav Krstic, *Event-Triggered Safe Stabilizing Boundary Control
+  for the Stefan PDE System with Actuator Dynamics*, arXiv:2210.01454 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

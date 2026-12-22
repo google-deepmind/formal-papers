@@ -697,8 +697,8 @@ theorem abs_integral_nonBlock_swap_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C
     else
       2 * (1 + L_bnd) * p_bad +
       K_M * (12 * edgeCutoffDerivMax *
-        (Real.sqrt (∑ k : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) k.1 u.1‖ ^ 2) *
-         Real.sqrt (∑ l : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) l.1 u.2‖ ^ 2) / η)) +
+        (Real.sqrt (∑ k : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) k.val u.1‖ ^ 2) *
+         Real.sqrt (∑ l : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) l.val u.2‖ ^ 2) / η)) +
       4096 * edgeCutoffDerivMax * β_of u * (C_v' * (N : ℝ) ^ (-(5 : ℝ) / 3 - min ε 1 / 4)) +
       (80000 * edgeCutoffDerivMax * (β_of u) ^ 2 + 24 * edgeCutoffDerivMax * ‖E.M₂ u.1 u.2‖) *
         ((2 * C_4' + C_v') / ((N : ℝ) * Real.sqrt N)) +

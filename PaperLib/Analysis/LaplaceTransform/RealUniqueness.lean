@@ -27,6 +27,11 @@ real Laplace transform sampled along arithmetic progressions $s_0 + c k$ ($k \in
 - `LaplaceTransform.realLaplaceTransform_eq_zero_of_exp_le`,
   `LaplaceTransform.realLaplaceTransform_eq_of_exp_le`: uniqueness for continuous functions of
   exponential growth $|f(u)| \le M e^{a u}$ sampled along $s_0 + c k$ ($s_0 > a$, $c > 0$).
+
+## References
+
+* Alex V. Plyukhin, *Nonergodic Brownian oscillator: High-frequency response*, arXiv:2304.07371
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -247,7 +252,7 @@ theorem realLaplaceTransform_eq_zero_of_bdd {h : ℝ → ℝ} (hh_cont : Continu
       dsimp only
       rw [smul_eq_mul, habs, hg0_val]
       have hpowk : (Real.exp (-c * u)) ^ k = Real.exp ((k : ℝ) * (-c * u)) :=
-        (Real.exp_nat_mul (-c * u) k).symm
+        (Real.exp_natCast_mul k (-c * u)).symm
       have hpowa : (Real.exp (-c * u)) ^ α = Real.exp ((-c * u) * α) :=
         (Real.exp_mul (-c * u) α).symm
       rw [hpowk, hpowa]

@@ -25,12 +25,11 @@ model theory of countable relational structures (`L_{ω₁ω}` and the López–
    intersection/union closure on pseudometrizable spaces, exhaustion of the Borel $\sigma$-algebra
    strictly below $\omega_1$ (`measurableSet_iff_exists_lt_omega_one_isBorelSigma`), and a concrete
    separation witness on Cantor space `ℕ → Bool`.
-2. **Permutation cylinders (`Equiv.Perm.cylinder`) and joint continuity of the logic action**:
+2. **Permutation cylinders (`Equiv.Perm.cylinder`) and formula evaluation sets**:
    clopen tuple-stabilizer cosets $\{g \in \mathrm{Sym}(\mathbb{N}) \mid \forall i,\, g(i) = u(i)\}$
    inside the Polish group `Equiv.Perm ℕ`, nonemptiness iff `Function.Injective u`, Polish and Baire
    subspace instances, refinement by appended cylinders
    (`Equiv.Perm.exists_append_cylinder_subset`),
-   joint continuity of the logic action (`TauCeti.RelationalConfiguration.instContinuousSMulPerm`),
    and equivariant formula evaluation sets (`TauCeti.RelationalConfiguration.evalModelsOf`).
 3. **Vaught's Baire-category transforms (`vaughtStar`, `vaughtDelta`)**:
    comeager ($B^{*u}$) and nonmeager ($B^{\Delta u}$) transforms along `Equiv.Perm.cylinder u` on
@@ -54,8 +53,7 @@ model theory of countable relational structures (`L_{ω₁ω}` and the López–
 - `Equiv.Perm.cylinder`, `Equiv.Perm.isClopen_cylinder`, `Equiv.Perm.cylinder_nonempty_iff`,
   `Equiv.Perm.instPolishSpaceCylinder`, `Equiv.Perm.instBaireSpaceCylinder`,
   `Equiv.Perm.exists_append_cylinder_subset`
-- `TauCeti.RelationalConfiguration.instContinuousSMulPerm`,
-  `TauCeti.RelationalConfiguration.evalModelsOf`,
+- `TauCeti.RelationalConfiguration.evalModelsOf`,
   `TauCeti.RelationalConfiguration.smul_evalModelsOf`,
   `TauCeti.RelationalConfiguration.isClopen_evalModelsOf_of_isQF`
 - `TauCeti.RelationalConfiguration.vaughtStar`, `TauCeti.RelationalConfiguration.vaughtDelta`,
@@ -476,7 +474,7 @@ theorem exists_append_cylinder_subset {k : ℕ} {u : Fin k → ℕ} (hu : Functi
   obtain ⟨N, hNs⟩ := Finset.exists_nat_subset_range hsfin.toFinset
   let m := max k N - k
   have hkM : k + m = max k N := Nat.add_sub_of_le (le_max_left k N)
-  let w : Fin m → ℕ := fun j ↦ g (k + j.1)
+  let w : Fin m → ℕ := fun j ↦ g (k + j.val)
   have heq : ∀ i : Fin (k + m), Fin.append u w i = g i := fun i ↦
     Fin.addCases (fun i₀ ↦ by rw [Fin.append_left, Fin.val_castAdd, mem_cylinder_iff.mp hgu i₀])
       (fun j₀ ↦ by rw [Fin.append_right, Fin.val_natAdd]) i
@@ -510,20 +508,6 @@ namespace TauCeti.RelationalConfiguration
 
 open FirstOrder FirstOrder.Language Filter Set Topology
 open scoped Pointwise
-
-section ContinuousSMul
-
-variable {L : Language.{u, v}} {V : Type w}
-
-/-- **Joint Continuity of the Logic Action**: on a discrete carrier `V`, relabelling configurations
-by permutations in `Equiv.Perm V` is jointly continuous. -/
-instance instContinuousSMulPerm [TopologicalSpace V] [DiscreteTopology V] :
-    ContinuousSMul (Equiv.Perm V) (RelationalConfiguration L V) where
-  continuous_smul := continuous_uncurry_restrict.comp <|
-    (Equiv.Perm.isEmbedding_prodMk_coe_coe_inv.continuous.snd.comp continuous_fst).prodMk
-      continuous_snd
-
-end ContinuousSMul
 
 section EvalModelsOf
 
@@ -673,30 +657,31 @@ variable {L : Language.{u, v}}
 configurations `c` for which `{g ∈ cylinder u | g⁻¹ • c ∈ B}` is comeager in `cylinder u`. -/
 def vaughtStar {k : ℕ} (u : Fin k → ℕ) (B : Set (RelationalConfiguration L ℕ)) :
     Set (RelationalConfiguration L ℕ) :=
-  {c | {g : Equiv.Perm.cylinder u | (g.1⁻¹ • c) ∈ B} ∈ residual (Equiv.Perm.cylinder u)}
+  {c | {g : Equiv.Perm.cylinder u | (g.val⁻¹ • c) ∈ B} ∈ residual (Equiv.Perm.cylinder u)}
 
 /-- Definitional unfolding of `vaughtStar`. -/
 theorem vaughtStar_def {k : ℕ} (u : Fin k → ℕ) (B : Set (RelationalConfiguration L ℕ)) :
     vaughtStar u B =
-      {c | {g : Equiv.Perm.cylinder u | (g.1⁻¹ • c) ∈ B} ∈ residual (Equiv.Perm.cylinder u)} := rfl
+      {c | {g : Equiv.Perm.cylinder u | (g.val⁻¹ • c) ∈ B} ∈ residual (Equiv.Perm.cylinder u)} :=
+        rfl
 
 /-- Membership characterization for Vaught's universal transform `vaughtStar`. -/
 @[simp low, grind =]
 theorem mem_vaughtStar_iff {k : ℕ} {u : Fin k → ℕ} {B : Set (RelationalConfiguration L ℕ)}
     {c : RelationalConfiguration L ℕ} :
     c ∈ vaughtStar u B ↔
-      {g : Equiv.Perm.cylinder u | (g.1⁻¹ • c) ∈ B} ∈ residual (Equiv.Perm.cylinder u) := Iff.rfl
+      {g : Equiv.Perm.cylinder u | (g.val⁻¹ • c) ∈ B} ∈ residual (Equiv.Perm.cylinder u) := Iff.rfl
 
 /-- **Vaught's Existential Transform** $B^{\Delta u}$ along a tuple `u : Fin k → ℕ`: the set of
 configurations `c` for which `{g ∈ cylinder u | g⁻¹ • c ∈ B}` is nonmeager in `cylinder u`. -/
 def vaughtDelta {k : ℕ} (u : Fin k → ℕ) (B : Set (RelationalConfiguration L ℕ)) :
     Set (RelationalConfiguration L ℕ) :=
-  {c | ¬ IsMeagre ({g : Equiv.Perm.cylinder u | (g.1⁻¹ • c) ∈ B} : Set (Equiv.Perm.cylinder u))}
+  {c | ¬ IsMeagre ({g : Equiv.Perm.cylinder u | (g.val⁻¹ • c) ∈ B} : Set (Equiv.Perm.cylinder u))}
 
 /-- Definitional unfolding of `vaughtDelta`. -/
 theorem vaughtDelta_def {k : ℕ} (u : Fin k → ℕ) (B : Set (RelationalConfiguration L ℕ)) :
     vaughtDelta u B =
-      {c | ¬ IsMeagre ({g : Equiv.Perm.cylinder u | (g.1⁻¹ • c) ∈ B} :
+      {c | ¬ IsMeagre ({g : Equiv.Perm.cylinder u | (g.val⁻¹ • c) ∈ B} :
         Set (Equiv.Perm.cylinder u))} := rfl
 
 /-- Membership characterization for Vaught's existential transform `vaughtDelta`. -/
@@ -704,7 +689,7 @@ theorem vaughtDelta_def {k : ℕ} (u : Fin k → ℕ) (B : Set (RelationalConfig
 theorem mem_vaughtDelta_iff {k : ℕ} {u : Fin k → ℕ} {B : Set (RelationalConfiguration L ℕ)}
     {c : RelationalConfiguration L ℕ} :
     c ∈ vaughtDelta u B ↔
-      ¬ IsMeagre ({g : Equiv.Perm.cylinder u | (g.1⁻¹ • c) ∈ B} : Set (Equiv.Perm.cylinder u)) :=
+      ¬ IsMeagre ({g : Equiv.Perm.cylinder u | (g.val⁻¹ • c) ∈ B} : Set (Equiv.Perm.cylinder u)) :=
   Iff.rfl
 
 /-- Complement duality for `vaughtStar`: $(B^{\mathsf{c}})^{*u} = (B^{\Delta u})^{\mathsf{c}}$. -/
@@ -735,8 +720,8 @@ theorem vaughtDelta_mono {k : ℕ} (u : Fin k → ℕ) {A B : Set (RelationalCon
 theorem vaughtStar_iInter {k : ℕ} (u : Fin k → ℕ) (B : ℕ → Set (RelationalConfiguration L ℕ)) :
     vaughtStar u (⋂ n, B n) = ⋂ n, vaughtStar u (B n) := by
   ext c; simp only [mem_vaughtStar_iff, mem_iInter]
-  have heq : {g : Equiv.Perm.cylinder u | ∀ n, g.1⁻¹ • c ∈ B n} =
-      ⋂ n, {g : Equiv.Perm.cylinder u | g.1⁻¹ • c ∈ B n} := by ext g; simp
+  have heq : {g : Equiv.Perm.cylinder u | ∀ n, g.val⁻¹ • c ∈ B n} =
+      ⋂ n, {g : Equiv.Perm.cylinder u | g.val⁻¹ • c ∈ B n} := by ext g; simp
   rw [heq, countable_iInter_mem]
 
 /-- Vaught's existential transform `vaughtDelta` commutes with countable unions. -/
@@ -765,9 +750,9 @@ theorem vaughtStar_subset_vaughtDelta {k : ℕ} {u : Fin k → ℕ} (hu : Functi
 theorem mem_vaughtDelta_of_isOpen_iff {k : ℕ} {u : Fin k → ℕ}
     {D : Set (RelationalConfiguration L ℕ)} (hD : IsOpen D) {c : RelationalConfiguration L ℕ} :
     c ∈ vaughtDelta u D ↔ ∃ g ∈ Equiv.Perm.cylinder u, g⁻¹ • c ∈ D := by
-  let S : Set (Equiv.Perm.cylinder u) := {g : Equiv.Perm.cylinder u | g.1⁻¹ • c ∈ D}
-  have hcont : Continuous (fun g : Equiv.Perm.cylinder u ↦ g.1⁻¹ • c) :=
-    (continuous_inv.comp continuous_subtype_val).smul continuous_const
+  let S : Set (Equiv.Perm.cylinder u) := {g : Equiv.Perm.cylinder u | g.val⁻¹ • c ∈ D}
+  have hcont : Continuous (fun g : Equiv.Perm.cylinder u ↦ g.val⁻¹ • c) :=
+    (continuous_inv.comp continuous_subtypeVal).smul continuous_const
   rw [mem_vaughtDelta_iff]
   refine ⟨fun hnm ↦ ?_,
     fun ⟨g, hgu, hgc⟩ ↦ not_isMeagre_of_isOpen (hD.preimage hcont) ⟨⟨g, hgu⟩, hgc⟩⟩
@@ -785,7 +770,7 @@ private theorem isOpenMap_inclusion_cylinder {k m : ℕ} (u : Fin k → ℕ) (w 
     simp only [Set.inclusion, mem_image, mem_preimage, mem_inter_iff, Subtype.ext_iff]
     exact ⟨fun ⟨⟨h', hh'⟩, hh'V, heq⟩ ↦ heq ▸ ⟨hh'V, hh'⟩,
       fun ⟨hhV, hhw⟩ ↦ ⟨⟨h, hhw⟩, hhV, rfl⟩⟩
-  rw [himg]; exact (hV'.inter (Equiv.Perm.isOpen_cylinder _)).preimage continuous_subtype_val
+  rw [himg]; exact (hV'.inter (Equiv.Perm.isOpen_cylinder _)).preimage continuous_subtypeVal
 
 /-- **Baire Localization Lemma (Borel Topology)**: for an arbitrary language `L`, any Borel set `B`
 in the product topology on `RelationalConfiguration L ℕ`, and any injective tuple `u : Fin k → ℕ`,
@@ -798,12 +783,12 @@ theorem mem_vaughtDelta_iff_exists_vaughtStar_of_borel {k : ℕ} {u : Fin k → 
     c ∈ vaughtDelta u B ↔
       ∃ (m : ℕ) (w : Fin m → ℕ),
         Function.Injective (Fin.append u w) ∧ c ∈ vaughtStar (Fin.append u w) B := by
-  let S : Set (Equiv.Perm.cylinder u) := {g : Equiv.Perm.cylinder u | g.1⁻¹ • c ∈ B}
+  let S : Set (Equiv.Perm.cylinder u) := {g : Equiv.Perm.cylinder u | g.val⁻¹ • c ∈ B}
   refine ⟨fun hc ↦ ?_, fun ⟨m, w, huw, hcw⟩ ↦ ?_⟩
   · let _ : MeasurableSpace (Equiv.Perm.cylinder u) := borel (Equiv.Perm.cylinder u)
     have : BorelSpace (Equiv.Perm.cylinder u) := ⟨rfl⟩
-    have hcont : Continuous (fun g : Equiv.Perm.cylinder u ↦ g.1⁻¹ • c) :=
-      (continuous_inv.comp continuous_subtype_val).smul continuous_const
+    have hcont : Continuous (fun g : Equiv.Perm.cylinder u ↦ g.val⁻¹ • c) :=
+      (continuous_inv.comp continuous_subtypeVal).smul continuous_const
     have hSm : MeasurableSet S := hcont.borel_measurable hB
     obtain ⟨U, hUo, hSU⟩ := hSm.baireMeasurableSet.residualEq_isOpen
     have hUnm : ¬ IsMeagre U := fun hUm ↦ (mem_vaughtDelta_iff.mp hc) <| by
@@ -820,7 +805,7 @@ theorem mem_vaughtDelta_iff_exists_vaughtStar_of_borel {k : ℕ} {u : Fin k → 
     have hpull := (tendsto_residual_of_isOpenMap (continuous_inclusion hsub_cyl)
       (isOpenMap_inclusion_cylinder u w)).eventually (Filter.eventuallyEqSet_iff.mp hSU)
     filter_upwards [hpull] with h hh
-    change Set.inclusion hsub_cyl h ∈ S; rw [hh]; exact hsub h.2
+    change Set.inclusion hsub_cyl h ∈ S; rw [hh]; exact hsub h.property
   · have hcwΔ : c ∈ vaughtDelta (Fin.append u w) B := vaughtStar_subset_vaughtDelta huw B hcw
     rw [mem_vaughtDelta_iff] at hcwΔ ⊢
     let hsub_cyl := Equiv.Perm.cylinder_append_subset u w
@@ -852,7 +837,7 @@ private theorem mem_of_mem_vaughtDelta_elim0 [L.IsRelational]
   rw [mem_vaughtDelta_iff] at hc
   by_contra hnot
   let S : Set (Equiv.Perm.cylinder (Fin.elim0 : Fin 0 → ℕ)) :=
-    {g : Equiv.Perm.cylinder (Fin.elim0 : Fin 0 → ℕ) | g.1⁻¹ • c ∈ B}
+    {g : Equiv.Perm.cylinder (Fin.elim0 : Fin 0 → ℕ) | g.val⁻¹ • c ∈ B}
   have hempty : S = ∅ := by
     ext ⟨g, _⟩; simp only [S, mem_ofPred_eq, mem_empty_iff_false, iff_false]
     exact fun hgB ↦ hnot ((hB.mem_iff (isoSetoid_perm_smul g⁻¹ c)).mpr hgB)
@@ -868,7 +853,7 @@ theorem vaughtStar_elim0_eq_self [L.IsRelational] {B : Set (RelationalConfigurat
   refine ⟨fun hc ↦ mem_of_mem_vaughtDelta_elim0 hB (vaughtStar_subset_vaughtDelta hinj B hc),
     fun hc ↦ mem_vaughtStar_iff.mpr ?_⟩
   let S : Set (Equiv.Perm.cylinder (Fin.elim0 : Fin 0 → ℕ)) :=
-    {g : Equiv.Perm.cylinder (Fin.elim0 : Fin 0 → ℕ) | g.1⁻¹ • c ∈ B}
+    {g : Equiv.Perm.cylinder (Fin.elim0 : Fin 0 → ℕ) | g.val⁻¹ • c ∈ B}
   have huniv : S = Set.univ := by
     ext ⟨g, _⟩; simp only [S, mem_ofPred_eq, mem_univ, iff_true]
     exact (hB.mem_iff (isoSetoid_perm_smul g⁻¹ c)).mp hc

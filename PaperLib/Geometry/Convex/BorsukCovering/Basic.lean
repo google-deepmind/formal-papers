@@ -1,84 +1,39 @@
-/-
-Copyright (c) 2026 The PaperLib contributors. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
--/
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
 /-!
-# Borsuk Partitions, Strict Ball Coverings, and Grünbaum's Number
+# Borsuk Coverings and Partitions in Euclidean Space
 
-Foundational metric and combinatorial infrastructure for Borsuk's partition problem and Grünbaum's
-strict ball-covering problem on `EuclideanSpace ℝ (Fin n)`:
+This file develops the basic theory of Borsuk coverings and partitions of bounded sets in
+finite-dimensional Euclidean spaces `EuclideanSpace ℝ (Fin n)`. It defines `IsBorsukCover`,
+`IsBorsukPartition`, the `borsukNumber`, `IsStrictUnitBallCover`, and `strictBallCoverNumber`,
+establishes their invariance under closures, translations, nonzero scalings, and linear
+isometries, proves the existence of finite Borsuk partitions and strict unit-ball covers, and
+constructs a regular `n`-simplex establishing the lower bound `n + 1` on the covering number.
 
-1. **Borsuk coverings, partitions, and `borsukNumber` ($b_n$)**:
-   `IsBorsukCover`, `IsBorsukPartition`, `isBorsukPartition_iff_isBorsukCover`, monotonicity,
-   closure, translation, nonzero scaling, and `LinearIsometryEquiv` invariance,
-   `borsukAdmissibleSet`, `borsukAdmissibleSet_nonempty`, `borsukNumber`, and the compact
-   unit-diameter reduction `borsukNumber_le_of_forall_isCompact_diam_eq_one`.
-2. **Strict ball-covering number $N(A)$ and Grünbaum's number $g_n$**:
-   `IsStrictUnitBallCover`, compactness shrinking
-   `exists_closedBall_cover_lt_of_compact_openBall_cover`, bounded-to-compact uniform closed-ball
-   reduction `exists_common_closedBall_cover_of_compact_openBall_cover`, `strictBallCoverNumber`
-   ($N(A)$) with `strictBallCoverNumber_le_uniformBound`, `grunbaumSet` with `grunbaumSet_bddAbove`
-   and `grunbaumSet_nonempty`, `grunbaumNumber` ($g_n$), and `borsukNumber_le_grunbaumNumber`.
-3. **Regular simplex lower bound and exact dimensions $0$ and $1$**:
-   Explicit $(n + 1)$-vertex regular simplex `regularSimplexVertex` with pairwise distances
-   $\sqrt{2}$, pigeonhole bounds `add_one_le_borsukNumber` and `add_one_le_grunbaumNumber`, exact
-   values `borsukNumber_zero`, `grunbaumNumber_zero`, `borsukNumber_one`, `grunbaumNumber_one`,
-   and nontrivial positive and negative witnesses.
-
-## Main declarations
-
-* `PaperLib.EuclideanSpace.IsBorsukCover`, `PaperLib.EuclideanSpace.IsBorsukPartition`,
-  `PaperLib.EuclideanSpace.isBorsukPartition_iff_isBorsukCover`.
-* `PaperLib.EuclideanSpace.borsukAdmissibleSet`, `PaperLib.EuclideanSpace.borsukNumber`,
-  `PaperLib.EuclideanSpace.borsukAdmissibleSet_nonempty`,
-  `PaperLib.EuclideanSpace.borsukNumber_mem_borsukAdmissibleSet`,
-  `PaperLib.EuclideanSpace.borsukNumber_le_iff`,
-  `PaperLib.EuclideanSpace.le_borsukNumber_iff`,
-  `PaperLib.EuclideanSpace.borsukNumber_le_of_forall_isCompact_diam_eq_one`.
-* `PaperLib.EuclideanSpace.IsStrictUnitBallCover`,
-  `PaperLib.EuclideanSpace.exists_closedBall_cover_lt_of_compact_openBall_cover`,
-  `PaperLib.EuclideanSpace.exists_common_closedBall_cover_of_compact_openBall_cover`.
-* `PaperLib.EuclideanSpace.strictBallCoverNumber`,
-  `PaperLib.EuclideanSpace.strictBallCoverSet_nonempty`,
-  `PaperLib.EuclideanSpace.strictBallCoverNumber_le_uniformBound`.
-* `PaperLib.EuclideanSpace.grunbaumSet`, `PaperLib.EuclideanSpace.grunbaumNumber`,
-  `PaperLib.EuclideanSpace.grunbaumSet_bddAbove`, `PaperLib.EuclideanSpace.grunbaumSet_nonempty`,
-  `PaperLib.EuclideanSpace.grunbaumNumber_le_iff`,
-  `PaperLib.EuclideanSpace.borsukNumber_le_grunbaumNumber`.
-* `PaperLib.EuclideanSpace.regularSimplexVertex`,
-  `PaperLib.EuclideanSpace.add_one_le_borsukNumber`,
-  `PaperLib.EuclideanSpace.add_one_le_grunbaumNumber`,
-  `PaperLib.EuclideanSpace.borsukNumber_zero`, `PaperLib.EuclideanSpace.grunbaumNumber_zero`,
-  `PaperLib.EuclideanSpace.borsukNumber_one`, `PaperLib.EuclideanSpace.grunbaumNumber_one`.
+## References
+* K. Borsuk, *Drei Sätze über die $n$-dimensionale euklidische Sphäre*,
+  Fundamenta Mathematicae **20** (1933), 177–190.
+* B. Grünbaum, *Borsuk's problem and related questions*,
+  Proceedings of Symposia in Pure Mathematics **7** (1963), 271–284.
 -/
 
-public section
+@[expose] public section
 
 open Set Metric
-open scoped Function Pointwise
+
+open scoped Function Pointwise RealInnerProductSpace InnerProductSpace
 
 namespace PaperLib.EuclideanSpace
 
-/-! ### Section 1: Borsuk Coverings, Borsuk Partitions, and `borsukNumber` -/
-
 section BorsukCoverings
 
-/-- A subset `A` of `EuclideanSpace ℝ (Fin n)` admits a **Borsuk cover** of size `k` if `A` is
-covered by `k` bounded subsets each of metric diameter strictly less than `Metric.diam A`. -/
+/-- A set `A` in `EuclideanSpace ℝ (Fin n)` admits a Borsuk cover of size `k` if it is covered by
+`k` bounded sets each of strictly smaller diameter than `A`. -/
 def IsBorsukCover {n : ℕ} (A : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ) : Prop :=
   ∃ C : Fin k → Set (EuclideanSpace ℝ (Fin n)),
     A ⊆ ⋃ i, C i ∧ ∀ i, Bornology.IsBounded (C i) ∧ Metric.diam (C i) < Metric.diam A
-
-/-- Definitional unfolding of `PaperLib.EuclideanSpace.IsBorsukCover`. -/
-theorem isBorsukCover_def {n : ℕ} (A : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ) :
-    IsBorsukCover A k ↔
-      ∃ C : Fin k → Set (EuclideanSpace ℝ (Fin n)),
-        A ⊆ ⋃ i, C i ∧ ∀ i, Bornology.IsBounded (C i) ∧ Metric.diam (C i) < Metric.diam A :=
-  Iff.rfl
 
 @[grind =]
 theorem isBorsukCover_iff {n : ℕ} (A : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ) :
@@ -87,19 +42,11 @@ theorem isBorsukCover_iff {n : ℕ} (A : Set (EuclideanSpace ℝ (Fin n))) (k : 
         A ⊆ ⋃ i, C i ∧ ∀ i, Bornology.IsBounded (C i) ∧ Metric.diam (C i) < Metric.diam A :=
   Iff.rfl
 
-/-- A subset `A` of `EuclideanSpace ℝ (Fin n)` admits a **Borsuk partition** of size `k` if `A`
-is the union of `k` pairwise disjoint subsets each of metric diameter strictly less than
-`Metric.diam A`. -/
+/-- A set `A` in `EuclideanSpace ℝ (Fin n)` admits a Borsuk partition of size `k` if it can be
+partitioned into `k` pairwise disjoint subsets each of strictly smaller diameter than `A`. -/
 def IsBorsukPartition {n : ℕ} (A : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ) : Prop :=
   ∃ C : Fin k → Set (EuclideanSpace ℝ (Fin n)),
     Pairwise (Disjoint on C) ∧ (⋃ i, C i) = A ∧ ∀ i, Metric.diam (C i) < Metric.diam A
-
-/-- Definitional unfolding of `PaperLib.EuclideanSpace.IsBorsukPartition`. -/
-theorem isBorsukPartition_def {n : ℕ} (A : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ) :
-    IsBorsukPartition A k ↔
-      ∃ C : Fin k → Set (EuclideanSpace ℝ (Fin n)),
-        Pairwise (Disjoint on C) ∧ (⋃ i, C i) = A ∧ ∀ i, Metric.diam (C i) < Metric.diam A :=
-  Iff.rfl
 
 @[grind =]
 theorem isBorsukPartition_iff {n : ℕ} (A : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ) :
@@ -108,146 +55,236 @@ theorem isBorsukPartition_iff {n : ℕ} (A : Set (EuclideanSpace ℝ (Fin n))) (
         Pairwise (Disjoint on C) ∧ (⋃ i, C i) = A ∧ ∀ i, Metric.diam (C i) < Metric.diam A :=
   Iff.rfl
 
-/-- Every Borsuk partition of a bounded set `A` is in particular a Borsuk cover of `A`. -/
 theorem IsBorsukPartition.isBorsukCover {n k : ℕ} {A : Set (EuclideanSpace ℝ (Fin n))}
     (hA : Bornology.IsBounded A) (hpart : IsBorsukPartition A k) : IsBorsukCover A k := by
-  rcases hpart with ⟨C, -, hUnion, hdiam⟩
-  exact ⟨C, hUnion.symm.subset, fun i ↦ ⟨hA.subset (hUnion ▸ subset_iUnion C i), hdiam i⟩⟩
+  rcases hpart with ⟨C, _, hunion, hdiam⟩
+  refine ⟨C, hunion.symm.subset, fun i => ?_⟩
+  exact ⟨hA.subset (hunion ▸ Set.subset_iUnion C i), hdiam i⟩
 
-/-- A bounded set `A` in `EuclideanSpace ℝ (Fin n)` admits a Borsuk partition of size `k` if and
-only if it admits a Borsuk cover of size `k`. -/
 theorem isBorsukPartition_iff_isBorsukCover {n k : ℕ} {A : Set (EuclideanSpace ℝ (Fin n))}
     (hA : Bornology.IsBounded A) :
     IsBorsukPartition A k ↔ IsBorsukCover A k := by
-  classical
-  refine ⟨fun h ↦ h.isBorsukCover hA, ?_⟩
-  rintro ⟨C, hcov, hpiece⟩
-  refine ⟨fun i ↦ (A ∩ C i) \ ⋃ j : {j : Fin k // j < i}, C j.1, ?_, ?_, ?_⟩
+  refine ⟨IsBorsukPartition.isBorsukCover hA, ?_⟩
+  rintro ⟨C, hsub, hbdd⟩
+  let D : Fin k → Set (EuclideanSpace ℝ (Fin n)) := fun i =>
+    (C i ∩ A) \ ⋃ (j : Fin k) (_ : j < i), C j
+  refine ⟨D, ?_, ?_, ?_⟩
   · intro i j hij
     rw [Function.onFun, Set.disjoint_left]
     intro x hxi hxj
-    rcases lt_trichotomy i j with hlt | rfl | hgt
-    · exact hxj.2 (mem_iUnion.mpr ⟨⟨i, hlt⟩, hxi.1.2⟩)
-    · exact hij rfl
-    · exact hxi.2 (mem_iUnion.mpr ⟨⟨j, hgt⟩, hxj.1.2⟩)
-  · refine Subset.antisymm (iUnion_subset fun _ ↦ Set.sdiff_subset.trans inter_subset_left) ?_
+    rcases lt_or_gt_of_ne hij with hlt | hlt
+    · exact hxj.2 (Set.mem_iUnion₂.mpr ⟨i, hlt, hxi.1.1⟩)
+    · exact hxi.2 (Set.mem_iUnion₂.mpr ⟨j, hlt, hxj.1.1⟩)
+  · refine Set.Subset.antisymm (Set.iUnion_subset fun _ _ hx => hx.1.2) ?_
     intro x hxA
-    have hex : ∃ n' : ℕ, ∃ h : n' < k, x ∈ C ⟨n', h⟩ :=
-      let ⟨i, hi⟩ := mem_iUnion.mp (hcov hxA); ⟨i.1, i.2, hi⟩
-    rcases Nat.find_spec hex with ⟨hn₀_lt, hx₀⟩
-    refine mem_iUnion.mpr ⟨⟨Nat.find hex, hn₀_lt⟩, ⟨hxA, hx₀⟩, ?_⟩
-    simp only [mem_iUnion, Subtype.exists, not_exists]
-    exact fun j hj hxj ↦ Nat.find_min hex hj ⟨j.2, hxj⟩
+    have hex : ∃ i, x ∈ C i := Set.mem_iUnion.mp (hsub hxA)
+    classical
+    let S : Finset (Fin k) := Finset.univ.filter fun i => x ∈ C i
+    have hS : S.Nonempty := by
+      rcases hex with ⟨i, hi⟩
+      exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
+    let i₀ := S.min' hS
+    have hi₀_mem : x ∈ C i₀ := (Finset.mem_filter.mp (S.min'_mem hS)).2
+    refine Set.mem_iUnion.mpr ⟨i₀, ⟨⟨hi₀_mem, hxA⟩, ?_⟩⟩
+    intro hx_prev
+    rcases Set.mem_iUnion₂.mp hx_prev with ⟨j, hji₀, hxj⟩
+    have hjS : j ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ j, hxj⟩
+    exact absurd (S.min'_le j hjS) (not_le_of_gt hji₀)
   · intro i
-    exact (Metric.diam_mono (Set.sdiff_subset.trans inter_subset_right) (hpiece i).1).trans_lt
-      (hpiece i).2
+    exact lt_of_le_of_lt (Metric.diam_mono (fun _ hx => hx.1.1) (hbdd i).1) (hbdd i).2
 
-/-- Monotonicity of `IsBorsukCover` in the number of pieces when `0 < Metric.diam A`. -/
 theorem IsBorsukCover.mono {n k m : ℕ} {A : Set (EuclideanSpace ℝ (Fin n))}
     (hkm : k ≤ m) (hdiam_pos : 0 < Metric.diam A) (hcov : IsBorsukCover A k) :
     IsBorsukCover A m := by
-  rcases hcov with ⟨C, hcov, hpiece⟩
-  refine ⟨fun i : Fin m ↦ if h : i.1 < k then C ⟨i.1, h⟩ else ∅, fun x hxA ↦ ?_, fun i ↦ ?_⟩
-  · rcases mem_iUnion.mp (hcov hxA) with ⟨i, hxi⟩
-    exact mem_iUnion.mpr ⟨⟨i.1, i.2.trans_le hkm⟩, by dsimp only; rwa [dite_eq_left i.2]⟩
-  · dsimp only
-    split_ifs with h
-    · exact hpiece ⟨i.1, h⟩
-    · rw [Metric.diam_empty]
-      exact ⟨Bornology.isBounded_empty, hdiam_pos⟩
+  rcases hcov with ⟨C, hsub, hbdd⟩
+  let C' : Fin m → Set (EuclideanSpace ℝ (Fin n)) := fun i =>
+    if h : i.val < k then C ⟨i.val, h⟩ else ∅
+  refine ⟨C', ?_, ?_⟩
+  · intro x hx
+    rcases Set.mem_iUnion.mp (hsub hx) with ⟨j, hxj⟩
+    refine Set.mem_iUnion.mpr ⟨⟨j.val, lt_of_lt_of_le j.isLt hkm⟩, ?_⟩
+    simpa only [C', dite_eq_left j.isLt] using hxj
+  · intro i
+    by_cases h : i.val < k
+    · simpa only [C', dite_eq_left h] using hbdd ⟨i.val, h⟩
+    · simp only [C', dite_eq_right h, Bornology.isBounded_empty, Metric.diam_empty, true_and]
+      exact hdiam_pos
 
-/-- Monotonicity of `IsBorsukCover` in the number of pieces when `1 ≤ k` (even if `diam A = 0`). -/
 theorem IsBorsukCover.mono_of_pos {n k m : ℕ} {A : Set (EuclideanSpace ℝ (Fin n))}
     (hk : 1 ≤ k) (hkm : k ≤ m) (hcov : IsBorsukCover A k) :
     IsBorsukCover A m := by
-  rcases hcov with ⟨C, hcov, hpiece⟩
-  refine ⟨fun i : Fin m ↦ if h : i.1 < k then C ⟨i.1, h⟩ else C ⟨0, hk⟩,
-    fun x hxA ↦ ?_, fun i ↦ ?_⟩
-  · rcases mem_iUnion.mp (hcov hxA) with ⟨i, hxi⟩
-    exact mem_iUnion.mpr ⟨⟨i.1, i.2.trans_le hkm⟩, by dsimp only; rwa [dite_eq_left i.2]⟩
-  · dsimp only
-    split_ifs with h
-    · exact hpiece ⟨i.1, h⟩
-    · exact hpiece ⟨0, hk⟩
+  rcases hcov with ⟨C, hsub, hbdd⟩
+  have hdiam_pos : 0 < Metric.diam A :=
+    lt_of_le_of_lt Metric.diam_nonneg (hbdd ⟨0, hk⟩).2
+  exact IsBorsukCover.mono hkm hdiam_pos ⟨C, hsub, hbdd⟩
 
-/-- A set `A` admits a Borsuk cover of size `k` if and only if `closure A` does. -/
+private lemma isClosed_iUnion_fin {α : Type*} [TopologicalSpace α] :
+    ∀ {k : ℕ} (s : Fin k → Set α), (∀ i, IsClosed (s i)) → IsClosed (⋃ i, s i)
+  | 0, s, _ => by
+    have h : (⋃ i : Fin 0, s i) = ∅ := Set.eq_empty_of_forall_notMem fun _ hx => by
+      rcases Set.mem_iUnion.mp hx with ⟨i, _⟩
+      exact Fin.elim0 i
+    rw [h]
+    exact isClosed_empty
+  | k + 1, s, hs => by
+    have h : (⋃ i : Fin (k + 1), s i) = s 0 ∪ ⋃ i : Fin k, s i.succ := by
+      ext x
+      constructor
+      · intro hx
+        rcases Set.mem_iUnion.mp hx with ⟨i, hxi⟩
+        cases i using Fin.cases with
+        | zero => exact Or.inl hxi
+        | succ j => exact Or.inr (Set.mem_iUnion.mpr ⟨j, hxi⟩)
+      · rintro (hx | hx)
+        · exact Set.mem_iUnion.mpr ⟨0, hx⟩
+        · rcases Set.mem_iUnion.mp hx with ⟨j, hxj⟩
+          exact Set.mem_iUnion.mpr ⟨j.succ, hxj⟩
+    rw [h]
+    exact (hs 0).union (isClosed_iUnion_fin (fun i => s i.succ) fun i => hs i.succ)
+
 theorem isBorsukCover_closure_iff {n k : ℕ} {A : Set (EuclideanSpace ℝ (Fin n))} :
     IsBorsukCover (closure A) k ↔ IsBorsukCover A k := by
   constructor
-  · rintro ⟨C, hcov, hpiece⟩
-    refine ⟨C, subset_closure.trans hcov, fun i ↦ ⟨(hpiece i).1, ?_⟩⟩
-    simpa [Metric.diam_closure] using (hpiece i).2
-  · rintro ⟨C, hcov, hpiece⟩
-    refine ⟨fun i ↦ closure (C i),
-      (closure_mono hcov).trans (closure_iUnion_of_finite (f := C)).subset,
-      fun i ↦ ⟨(hpiece i).1.closure, ?_⟩⟩
-    simpa [Metric.diam_closure] using (hpiece i).2
+  · rintro ⟨C, hsub, hbdd⟩
+    refine ⟨C, subset_closure.trans hsub, fun i => ⟨(hbdd i).1, ?_⟩⟩
+    simpa only [Metric.diam_closure] using (hbdd i).2
+  · rintro ⟨C, hsub, hbdd⟩
+    refine ⟨fun i => closure (C i), ?_, fun i => ?_⟩
+    · refine closure_minimal (hsub.trans (Set.iUnion_mono fun _ => subset_closure)) ?_
+      exact isClosed_iUnion_fin (fun i => closure (C i)) fun _ => isClosed_closure
+    · refine ⟨(hbdd i).1.closure, ?_⟩
+      simpa only [Metric.diam_closure] using (hbdd i).2
 
-/-- Translation invariance of `IsBorsukCover`. -/
+private lemma isBounded_iUnion_fin {α : Type*} [PseudoMetricSpace α] :
+    ∀ {k : ℕ} (C : Fin k → Set α), (∀ i, Bornology.IsBounded (C i)) →
+      Bornology.IsBounded (⋃ i, C i)
+  | 0, C, _ => by
+    have h : (⋃ i : Fin 0, C i) = ∅ := Set.eq_empty_of_forall_notMem fun _ hx => by
+      rcases Set.mem_iUnion.mp hx with ⟨i, _⟩
+      exact Fin.elim0 i
+    rw [h]
+    exact Bornology.isBounded_empty
+  | k + 1, C, hC => by
+    have h : (⋃ i : Fin (k + 1), C i) = C 0 ∪ ⋃ i : Fin k, C i.succ := by
+      ext x
+      constructor
+      · intro hx
+        rcases Set.mem_iUnion.mp hx with ⟨i, hxi⟩
+        cases i using Fin.cases with
+        | zero => exact Or.inl hxi
+        | succ j => exact Or.inr (Set.mem_iUnion.mpr ⟨j, hxi⟩)
+      · rintro (hx | hx)
+        · exact Set.mem_iUnion.mpr ⟨0, hx⟩
+        · rcases Set.mem_iUnion.mp hx with ⟨j, hxj⟩
+          exact Set.mem_iUnion.mpr ⟨j.succ, hxj⟩
+    rw [h]
+    exact (hC 0).union (isBounded_iUnion_fin (fun i => C i.succ) fun i => hC i.succ)
+
+private lemma isBounded_image_of_dist_mul {n m : ℕ}
+    {f : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin m)}
+    {c : ℝ} (hc : 0 ≤ c) (hdist : ∀ x y, dist (f x) (f y) = c * dist x y)
+    {S : Set (EuclideanSpace ℝ (Fin n))} (hS : Bornology.IsBounded S) :
+    Bornology.IsBounded (f '' S) := by
+  rcases (Metric.isBounded_iff_subset_closedBall (0 : EuclideanSpace ℝ (Fin n))).mp hS with ⟨r, hr⟩
+  have hball : Bornology.IsBounded (Metric.closedBall (f 0) (c * r)) :=
+    Metric.isBounded_closedBall
+  refine hball.subset ?_
+  rintro _ ⟨x, hx, rfl⟩
+  rw [Metric.mem_closedBall, hdist x 0]
+  exact mul_le_mul_of_nonneg_left (Metric.mem_closedBall.mp (hr hx)) hc
+
+private lemma diam_image_of_dist_mul {n m : ℕ}
+    {f : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin m)}
+    {c : ℝ} (hc : 0 < c) (hdist : ∀ x y, dist (f x) (f y) = c * dist x y)
+    {S : Set (EuclideanSpace ℝ (Fin n))} (hS : Bornology.IsBounded S) :
+    Metric.diam (f '' S) = c * Metric.diam S := by
+  have hfS : Bornology.IsBounded (f '' S) := isBounded_image_of_dist_mul hc.le hdist hS
+  apply le_antisymm
+  · refine Metric.diam_le_of_forall_dist_le (mul_nonneg hc.le Metric.diam_nonneg) ?_
+    rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
+    rw [hdist x y]
+    exact mul_le_mul_of_nonneg_left (Metric.dist_le_diam_of_mem hS hx hy) hc.le
+  · have hle : Metric.diam S ≤ c⁻¹ * Metric.diam (f '' S) := by
+      refine Metric.diam_le_of_forall_dist_le
+        (mul_nonneg (inv_nonneg.mpr hc.le) Metric.diam_nonneg) ?_
+      intro x hx y hy
+      have h_eq : dist x y = c⁻¹ * dist (f x) (f y) := by
+        rw [hdist x y, inv_mul_cancel_left₀ hc.ne']
+      rw [h_eq]
+      exact mul_le_mul_of_nonneg_left
+        (Metric.dist_le_diam_of_mem hfS (Set.mem_image_of_mem f hx) (Set.mem_image_of_mem f hy))
+        (inv_nonneg.mpr hc.le)
+    calc c * Metric.diam S
+        ≤ c * (c⁻¹ * Metric.diam (f '' S)) := mul_le_mul_of_nonneg_left hle hc.le
+      _ = Metric.diam (f '' S) := by rw [← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul]
+
+private lemma isBorsukCover_of_dist_mul {n m k : ℕ}
+    {f : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin m)}
+    {c : ℝ} (hc : 0 < c) (hdist : ∀ x y, dist (f x) (f y) = c * dist x y)
+    {A : Set (EuclideanSpace ℝ (Fin n))} (hcov : IsBorsukCover A k) :
+    IsBorsukCover (f '' A) k := by
+  rcases hcov with ⟨C, hsub, hbdd⟩
+  have hA : Bornology.IsBounded A :=
+    (isBounded_iUnion_fin C fun i => (hbdd i).1).subset hsub
+  refine ⟨fun i => f '' C i, ?_, fun i => ?_⟩
+  · rw [← Set.image_iUnion]
+    exact Set.image_mono hsub
+  · refine ⟨isBounded_image_of_dist_mul hc.le hdist (hbdd i).1, ?_⟩
+    rw [diam_image_of_dist_mul hc hdist (hbdd i).1, diam_image_of_dist_mul hc hdist hA]
+    exact mul_lt_mul_of_pos_left (hbdd i).2 hc
+
 theorem isBorsukCover_vadd_iff {n k : ℕ} (v : EuclideanSpace ℝ (Fin n))
     (A : Set (EuclideanSpace ℝ (Fin n))) :
     IsBorsukCover (v +ᵥ A) k ↔ IsBorsukCover A k := by
-  have hfwd : ∀ (w : EuclideanSpace ℝ (Fin n)) (S : Set (EuclideanSpace ℝ (Fin n))),
-      IsBorsukCover S k → IsBorsukCover (w +ᵥ S) k := by
-    intro w S ⟨C, hcov, hpiece⟩
-    refine ⟨fun i ↦ w +ᵥ C i, fun x hx ↦ ?_, fun i ↦ ⟨(hpiece i).1.vadd w, ?_⟩⟩
-    · rcases mem_vadd_set.mp hx with ⟨y, hyS, rfl⟩
-      rcases mem_iUnion.mp (hcov hyS) with ⟨i, hyi⟩
-      exact mem_iUnion.mpr ⟨i, vadd_mem_vadd_set hyi⟩
-    · simpa [diam_vadd] using (hpiece i).2
-  exact ⟨fun h ↦ by simpa [neg_vadd_vadd] using hfwd (-v) (v +ᵥ A) h, hfwd v A⟩
+  have hvA : v +ᵥ A = (fun x => v + x) '' A := by
+    ext y
+    simp only [Set.mem_vadd_set, vadd_eq_add, Set.mem_image]
+  rw [hvA]
+  have hdist₁ : ∀ x y : EuclideanSpace ℝ (Fin n), dist (v + x) (v + y) = 1 * dist x y :=
+    fun x y => by rw [one_mul, dist_add_left]
+  have hdist₂ : ∀ x y : EuclideanSpace ℝ (Fin n), dist (-v + x) (-v + y) = 1 * dist x y :=
+    fun x y => by rw [one_mul, dist_add_left]
+  refine ⟨fun h => ?_, isBorsukCover_of_dist_mul zero_lt_one hdist₁⟩
+  have h' := isBorsukCover_of_dist_mul zero_lt_one hdist₂ h
+  rwa [Set.image_image, show (fun x => -v + (v + x)) = id from funext (neg_add_cancel_left v),
+    Set.image_id] at h'
 
-/-- Nonzero scaling invariance of `IsBorsukCover`. -/
 theorem isBorsukCover_smul_iff {n k : ℕ} {c : ℝ} (hc : c ≠ 0)
     (A : Set (EuclideanSpace ℝ (Fin n))) :
     IsBorsukCover (c • A) k ↔ IsBorsukCover A k := by
-  have hfwd : ∀ {r : ℝ} (_ : r ≠ 0) (S : Set (EuclideanSpace ℝ (Fin n))),
-      IsBorsukCover S k → IsBorsukCover (r • S) k := by
-    intro r hr S ⟨C, hcov, hpiece⟩
-    refine ⟨fun i ↦ r • C i, fun x hx ↦ ?_, fun i ↦ ⟨(hpiece i).1.smul₀ r, ?_⟩⟩
-    · rcases mem_smul_set.mp hx with ⟨y, hyS, rfl⟩
-      rcases mem_iUnion.mp (hcov hyS) with ⟨i, hyi⟩
-      exact mem_iUnion.mpr ⟨i, smul_mem_smul_set hyi⟩
-    · dsimp only
-      rw [diam_smul₀, diam_smul₀, Real.norm_eq_abs]
-      exact mul_lt_mul_of_pos_left (hpiece i).2 (abs_pos.mpr hr)
-  refine ⟨fun h ↦ ?_, hfwd hc A⟩
-  simpa [smul_smul, inv_mul_cancel₀ hc, one_smul] using hfwd (inv_ne_zero hc) (c • A) h
+  have hcA : c • A = (fun x => c • x) '' A := by
+    ext y
+    simp only [Set.mem_smul_set, Set.mem_image]
+  rw [hcA]
+  have hdist₁ : ∀ x y : EuclideanSpace ℝ (Fin n), dist (c • x) (c • y) = |c| * dist x y := by
+    intro x y
+    rw [dist_eq_norm, dist_eq_norm, ← smul_sub, norm_smul, Real.norm_eq_abs]
+  have hdist₂ : ∀ x y : EuclideanSpace ℝ (Fin n), dist (c⁻¹ • x) (c⁻¹ • y) = |c⁻¹| * dist x y := by
+    intro x y
+    rw [dist_eq_norm, dist_eq_norm, ← smul_sub, norm_smul, Real.norm_eq_abs]
+  refine ⟨fun h => ?_, isBorsukCover_of_dist_mul (abs_pos.mpr hc) hdist₁⟩
+  have h' := isBorsukCover_of_dist_mul (abs_pos.mpr (inv_ne_zero hc)) hdist₂ h
+  rwa [Set.image_image, show (fun x => c⁻¹ • c • x) = id from funext (inv_smul_smul₀ hc),
+    Set.image_id] at h'
 
-/-- Linear-isometry equivalence invariance of `IsBorsukCover`. -/
 theorem isBorsukCover_image_linearIsometryEquiv {n m k : ℕ}
     (e : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin m))
     (A : Set (EuclideanSpace ℝ (Fin n))) :
     IsBorsukCover (e '' A) k ↔ IsBorsukCover A k := by
-  constructor
-  · rintro ⟨C, hcov, hpiece⟩
-    refine ⟨fun i ↦ e.symm '' C i, fun x hxA ↦ ?_,
-      fun i ↦ ⟨e.symm.isometry.lipschitzWith.isBounded_image (hpiece i).1, ?_⟩⟩
-    · rcases mem_iUnion.mp (hcov (mem_image_of_mem e hxA)) with ⟨i, hxi⟩
-      exact mem_iUnion.mpr ⟨i, ⟨e x, hxi, e.symm_apply_apply x⟩⟩
-    · dsimp only
-      rw [e.symm.isometry.diam_image]
-      have hdiam := (hpiece i).2
-      rwa [e.isometry.diam_image] at hdiam
-  · rintro ⟨C, hcov, hpiece⟩
-    refine ⟨fun i ↦ e '' C i, (image_mono hcov).trans (image_iUnion (f := e) (s := C)).subset,
-      fun i ↦ ⟨e.isometry.lipschitzWith.isBounded_image (hpiece i).1, ?_⟩⟩
-    dsimp only
-    rw [e.isometry.diam_image, e.isometry.diam_image]
-    exact (hpiece i).2
+  have hdist₁ : ∀ x y, dist (e x) (e y) = 1 * dist x y := fun x y => by
+    rw [one_mul, dist_eq_norm, dist_eq_norm, ← map_sub e x y, e.norm_map]
+  have hdist₂ : ∀ x y, dist (e.symm x) (e.symm y) = 1 * dist x y := fun x y => by
+    rw [one_mul, dist_eq_norm, dist_eq_norm, ← map_sub e.symm x y, e.symm.norm_map]
+  refine ⟨fun h => ?_, isBorsukCover_of_dist_mul zero_lt_one hdist₁⟩
+  have h' := isBorsukCover_of_dist_mul zero_lt_one hdist₂ h
+  rwa [Set.image_image, show (fun x => e.symm (e x)) = id from funext e.symm_apply_apply,
+    Set.image_id] at h'
 
-/-- The set of integers `k` such that every bounded subset `A` of `EuclideanSpace ℝ (Fin n)` with
+/-- The set of cardinalities `k` such that every bounded subset of `EuclideanSpace ℝ (Fin n)` of
 positive diameter admits a Borsuk partition of size `k`. -/
 def borsukAdmissibleSet (n : ℕ) : Set ℕ :=
   {k : ℕ | ∀ A : Set (EuclideanSpace ℝ (Fin n)),
     Bornology.IsBounded A → 0 < Metric.diam A → IsBorsukPartition A k}
-
-/-- Definitional unfolding of `PaperLib.EuclideanSpace.borsukAdmissibleSet`. -/
-theorem borsukAdmissibleSet_def (n : ℕ) :
-    borsukAdmissibleSet n =
-      {k : ℕ | ∀ A : Set (EuclideanSpace ℝ (Fin n)),
-        Bornology.IsBounded A → 0 < Metric.diam A → IsBorsukPartition A k} := by
-  rfl
 
 @[grind =]
 theorem mem_borsukAdmissibleSet_iff (n k : ℕ) :
@@ -256,624 +293,443 @@ theorem mem_borsukAdmissibleSet_iff (n k : ℕ) :
         Bornology.IsBounded A → 0 < Metric.diam A → IsBorsukPartition A k :=
   Iff.rfl
 
-/-- The **Borsuk number** `borsukNumber n` ($b_n$) of `EuclideanSpace ℝ (Fin n)`, defined as the
-smallest natural number `k` such that every bounded subset of `EuclideanSpace ℝ (Fin n)` of
-positive diameter admits a Borsuk partition into `k` pieces. -/
+/-- The Borsuk number of dimension `n`, defined as the least `k` such that every bounded subset
+of `EuclideanSpace ℝ (Fin n)` of positive diameter admits a Borsuk partition of size `k`. -/
 noncomputable def borsukNumber (n : ℕ) : ℕ :=
   sInf (borsukAdmissibleSet n)
 
-/-- Definitional unfolding of `PaperLib.EuclideanSpace.borsukNumber`. -/
-theorem borsukNumber_def (n : ℕ) :
-    borsukNumber n = sInf (borsukAdmissibleSet n) := by
-  rfl
+private lemma abs_apply_le_norm {n : ℕ} (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) :
+    |x i| ≤ ‖x‖ := by
+  have hsq : (x i) ^ 2 ≤ ‖x‖ ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq]
+    have hle : ‖x i‖ ^ 2 ≤ ∑ j : Fin n, ‖x j‖ ^ 2 :=
+      Finset.single_le_sum (fun j _ => sq_nonneg ‖x j‖) (Finset.mem_univ i)
+    simpa only [Real.norm_eq_abs, sq_abs] using hle
+  simpa only [abs_of_nonneg (norm_nonneg x)] using sq_le_sq.mp hsq
 
-/-- Helper: every bounded set `A` with `Metric.diam A ≤ 1` is covered by a fixed finite number
-`M` (depending only on `n`) of closed balls of radius `1 / 3`. -/
-private lemma exists_uniform_one_third_ball_cover (n : ℕ) :
-    ∃ M : ℕ, ∀ A : Set (EuclideanSpace ℝ (Fin n)),
-      Bornology.IsBounded A → Metric.diam A ≤ 1 →
-        ∃ c : Fin M → EuclideanSpace ℝ (Fin n),
-          A ⊆ ⋃ i, Metric.closedBall (c i) (1 / 3) := by
-  classical
-  obtain ⟨F, hF_cov⟩ := (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin n)) 1).elim_finite_subcover
-    (fun y : EuclideanSpace ℝ (Fin n) ↦ Metric.ball y (1 / 3))
-    (fun _ ↦ Metric.isOpen_ball)
-    (fun y _ ↦ mem_iUnion.mpr ⟨y, Metric.mem_ball_self (by norm_num)⟩)
-  let e : Fin F.card ≃ F := F.equivFin.symm
-  refine ⟨F.card, fun A hA hdiam ↦ ?_⟩
-  rcases A.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
-  · exact ⟨fun _ ↦ 0, empty_subset _⟩
-  · refine ⟨fun i ↦ x₀ + (e i).1, fun x hxA ↦ ?_⟩
-    have hx_dist : dist (x - x₀) 0 ≤ 1 := by
-      rw [dist_zero_right, ← dist_eq_norm]
-      exact (Metric.dist_le_diam_of_mem hA hxA hx₀).trans hdiam
-    rcases mem_iUnion₂.mp (hF_cov hx_dist) with ⟨y, hyF, hxy⟩
-    refine mem_iUnion.mpr ⟨F.equivFin ⟨y, hyF⟩, ?_⟩
-    dsimp only
-    have he_eq : (e (F.equivFin ⟨y, hyF⟩)).1 = y := by simp [e]
-    rw [he_eq, Metric.mem_closedBall, dist_eq_norm,
-      show x - (x₀ + y) = (x - x₀) - y by abel, ← dist_eq_norm]
-    exact hxy.le
+private lemma exists_subinterval_mem {u L : ℝ} (hL : 0 < L) {M : ℕ} (hM : 0 < M)
+    {x : ℝ} (hx : |x - u| ≤ L) :
+    ∃ k : Fin M,
+      u - L + (k : ℝ) * (2 * L / M) ≤ x ∧ x ≤ u - L + ((k : ℝ) + 1) * (2 * L / M) := by
+  let δ : ℝ := 2 * L / M
+  have hM_pos : (0 : ℝ) < M := Nat.cast_pos.mpr hM
+  have hδ : 0 < δ := by positivity
+  have hx_bounds : u - L ≤ x ∧ x ≤ u + L := by
+    have := abs_le.mp hx
+    exact ⟨by linarith, by linarith⟩
+  let t : ℝ := (x - (u - L)) / δ
+  have ht0 : 0 ≤ t := div_nonneg (sub_nonneg.mpr hx_bounds.1) hδ.le
+  have htM : t ≤ M := by
+    rw [div_le_iff₀ hδ]
+    have hMδ : (M : ℝ) * δ = 2 * L := by
+      dsimp [δ]
+      field_simp
+    linarith
+  let m : ℕ := min (Nat.floor t) (M - 1)
+  have hm_lt : m < M := lt_of_le_of_lt (min_le_right _ _) (Nat.sub_lt hM zero_lt_one)
+  have hm_bounds : (m : ℝ) ≤ t ∧ t ≤ (m : ℝ) + 1 := by
+    by_cases hfl : Nat.floor t ≤ M - 1
+    · have hm_eq : m = Nat.floor t := min_eq_left hfl
+      rw [hm_eq]
+      exact ⟨Nat.floor_le ht0, (Nat.lt_floor_add_one t).le⟩
+    · have hm_eq : m = M - 1 := min_eq_right (le_of_not_ge hfl)
+      have hM_le_fl : M ≤ Nat.floor t := by omega
+      have hM_le_t : (M : ℝ) ≤ t := le_trans (Nat.cast_le.mpr hM_le_fl) (Nat.floor_le ht0)
+      have ht_eq : t = M := le_antisymm htM hM_le_t
+      rw [hm_eq, Nat.cast_sub hM, Nat.cast_one, ht_eq]
+      exact ⟨by linarith, by linarith⟩
+  refine ⟨⟨m, hm_lt⟩, ?_, ?_⟩
+  · have h1 : (m : ℝ) * δ ≤ x - (u - L) := (le_div_iff₀ hδ).mp hm_bounds.1
+    change u - L + (m : ℝ) * δ ≤ x
+    linarith
+  · have h2 : x - (u - L) ≤ ((m : ℝ) + 1) * δ := (div_le_iff₀ hδ).mp hm_bounds.2
+    change x ≤ u - L + ((m : ℝ) + 1) * δ
+    linarith
 
-/-- In every dimension `n`, `borsukAdmissibleSet n` is nonempty, guaranteeing that `borsukNumber n`
-is never the vacuous `Nat.sInf ∅ = 0` default. -/
-theorem borsukAdmissibleSet_nonempty (n : ℕ) : (borsukAdmissibleSet n).Nonempty := by
-  obtain ⟨M, hM⟩ := exists_uniform_one_third_ball_cover n
-  refine ⟨M, (mem_borsukAdmissibleSet_iff n M).mpr fun A hA hdiam ↦ ?_⟩
-  rw [isBorsukPartition_iff_isBorsukCover hA]
-  set d : ℝ := Metric.diam A
-  have hd_ne : d ≠ 0 := hdiam.ne'
-  have hscaled_diam : Metric.diam (d⁻¹ • A) = 1 := by
-    rw [diam_smul₀, Real.norm_eq_abs, abs_inv, abs_of_pos hdiam, inv_mul_cancel₀ hd_ne]
-  obtain ⟨c, hcov⟩ := hM (d⁻¹ • A) (hA.smul₀ d⁻¹) hscaled_diam.le
-  have hcov_scaled : IsBorsukCover (d⁻¹ • A) M := by
-    refine ⟨fun i ↦ Metric.closedBall (c i) (1 / 3), hcov,
-      fun _ ↦ ⟨Metric.isBounded_closedBall, ?_⟩⟩
-    rw [hscaled_diam]
-    exact (Metric.diam_closedBall (by norm_num)).trans_lt (by norm_num)
-  simpa [smul_smul, mul_inv_cancel₀ hd_ne, one_smul] using
-    (isBorsukCover_smul_iff hd_ne (d⁻¹ • A)).mpr hcov_scaled
-
-/-- `borsukNumber n` belongs to `borsukAdmissibleSet n`. -/
 theorem borsukNumber_mem_borsukAdmissibleSet (n : ℕ) :
-    borsukNumber n ∈ borsukAdmissibleSet n :=
-  Nat.sInf_mem (borsukAdmissibleSet_nonempty n)
-
-/-- Upper bound characterization for `borsukNumber n`: `borsukNumber n ≤ k` if and only if
-`k ∈ borsukAdmissibleSet n`. -/
-theorem borsukNumber_le_iff {n k : ℕ} :
-    borsukNumber n ≤ k ↔ k ∈ borsukAdmissibleSet n := by
-  refine ⟨fun hbk A hA hdiam ↦ (isBorsukPartition_iff_isBorsukCover hA).mpr ?_, Nat.sInf_le⟩
-  exact ((borsukNumber_mem_borsukAdmissibleSet n A hA hdiam).isBorsukCover hA).mono hbk hdiam
-
-/-- Lower bound characterization for `borsukNumber n`: `k ≤ borsukNumber n` if and only if every
-`m ∈ borsukAdmissibleSet n` satisfies `k ≤ m`. -/
-theorem le_borsukNumber_iff {n k : ℕ} :
-    k ≤ borsukNumber n ↔ ∀ m ∈ borsukAdmissibleSet n, k ≤ m :=
-  le_csInf_iff' (borsukAdmissibleSet_nonempty n)
-
-/-- **Compact unit-diameter reduction for `borsukNumber`**: if every compact set `K` in
-`EuclideanSpace ℝ (Fin n)` with `Metric.diam K = 1` admits a Borsuk cover of size `k`, then
-`borsukNumber n ≤ k`. -/
-theorem borsukNumber_le_of_forall_isCompact_diam_eq_one {n k : ℕ}
-    (hk : ∀ K : Set (EuclideanSpace ℝ (Fin n)),
-      IsCompact K → Metric.diam K = 1 → IsBorsukCover K k) :
-    borsukNumber n ≤ k := by
-  rw [borsukNumber_le_iff]
-  intro A hA hdiam
+    borsukNumber n ∈ borsukAdmissibleSet n := by
+  refine Nat.sInf_mem ?_
+  refine ⟨(2 * n + 1) ^ n, fun A hA hd => ?_⟩
   rw [isBorsukPartition_iff_isBorsukCover hA]
-  set d : ℝ := Metric.diam A
-  have hd_ne : d ≠ 0 := hdiam.ne'
-  set K : Set (EuclideanSpace ℝ (Fin n)) := d⁻¹ • closure A
-  have hK_diam : Metric.diam K = 1 := by
-    rw [diam_smul₀, Metric.diam_closure, Real.norm_eq_abs, abs_inv, abs_of_pos hdiam,
-      inv_mul_cancel₀ hd_ne]
-  have hcov_cl : IsBorsukCover (d • K) k :=
-    (isBorsukCover_smul_iff hd_ne K).mpr (hk K (hA.isCompact_closure.smul d⁻¹) hK_diam)
-  have hcl_eq : d • K = closure A := by simp [K, smul_smul, mul_inv_cancel₀ hd_ne, one_smul]
-  rwa [hcl_eq, isBorsukCover_closure_iff] at hcov_cl
+  have hAne : A.Nonempty := by
+    by_contra h
+    rw [Set.not_nonempty_iff_eq_empty.mp h, Metric.diam_empty] at hd
+    exact lt_irrefl 0 hd
+  rcases hAne with ⟨a₀, ha₀⟩
+  let d : ℝ := Metric.diam A
+  let M : ℕ := 2 * n + 1
+  have hM : 0 < M := Nat.succ_pos (2 * n)
+  let box : (Fin n → Fin M) → Set (EuclideanSpace ℝ (Fin n)) := fun f =>
+    {x | ∀ i : Fin n,
+      a₀ i - d + (f i : ℝ) * (2 * d / M) ≤ x i ∧
+      x i ≤ a₀ i - d + ((f i : ℝ) + 1) * (2 * d / M)}
+  have hcover : A ⊆ ⋃ f, box f := by
+    intro x hx
+    have hcoord : ∀ i : Fin n, ∃ k : Fin M,
+        a₀ i - d + (k : ℝ) * (2 * d / M) ≤ x i ∧
+        x i ≤ a₀ i - d + ((k : ℝ) + 1) * (2 * d / M) := by
+      intro i
+      refine exists_subinterval_mem hd hM ?_
+      have hdist : dist x a₀ ≤ d := Metric.dist_le_diam_of_mem hA hx ha₀
+      rw [dist_eq_norm] at hdist
+      calc |x i - a₀ i| = |(x - a₀) i| := by rw [PiLp.sub_apply]
+        _ ≤ ‖x - a₀‖ := abs_apply_le_norm (x - a₀) i
+        _ ≤ d := hdist
+    choose f hf using hcoord
+    exact Set.mem_iUnion.mpr ⟨f, hf⟩
+  have hbox_diam_le : ∀ f, ∀ x ∈ box f, ∀ y ∈ box f,
+      dist x y ≤ Real.sqrt ((n : ℝ) * (2 * d / M) ^ 2) := by
+    intro f x hx y hy
+    rw [← Real.sqrt_sq dist_nonneg]
+    refine Real.sqrt_le_sqrt ?_
+    rw [EuclideanSpace.dist_sq_eq]
+    calc ∑ i : Fin n, dist (x i) (y i) ^ 2
+        ≤ ∑ _ : Fin n, (2 * d / M) ^ 2 := by
+          refine Finset.sum_le_sum fun i _ => ?_
+          rw [Real.dist_eq, sq_abs]
+          have hxi := hx i
+          have hyi := hy i
+          have habs : |x i - y i| ≤ 2 * d / M := abs_le.mpr ⟨by linarith, by linarith⟩
+          rw [← sq_abs (x i - y i), sq, sq]
+          exact mul_self_le_mul_self (abs_nonneg _) habs
+      _ = (n : ℝ) * (2 * d / M) ^ 2 := by
+          simp only [Finset.sum_const, Finset.card_fin, nsmul_eq_mul]
+  have hbox_bdd : ∀ f, Bornology.IsBounded (box f) := by
+    intro f
+    rcases Set.eq_empty_or_nonempty (box f) with h_empty | ⟨x₀, hx₀⟩
+    · rw [h_empty]
+      exact Bornology.isBounded_empty
+    · have hball : Bornology.IsBounded
+          (Metric.closedBall x₀ (Real.sqrt ((n : ℝ) * (2 * d / M) ^ 2))) :=
+        Metric.isBounded_closedBall
+      refine hball.subset fun x hx => ?_
+      exact Metric.mem_closedBall.mpr (hbox_diam_le f x hx x₀ hx₀)
+  have hr_lt : Real.sqrt ((n : ℝ) * (2 * d / M) ^ 2) < d := by
+    rw [Real.sqrt_lt' hd]
+    have hM_pos : (0 : ℝ) < (M : ℝ) := Nat.cast_pos.mpr hM
+    have h4n : 4 * (n : ℝ) < (M : ℝ) ^ 2 := by
+      have : (M : ℝ) = 2 * (n : ℝ) + 1 := by
+        simp only [M, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
+      rw [this]
+      nlinarith
+    have hfrac : (n : ℝ) * (2 / (M : ℝ)) ^ 2 < 1 := by
+      rw [div_pow, ← mul_div_assoc, div_lt_one (pow_pos hM_pos 2)]
+      linarith
+    calc (n : ℝ) * (2 * d / M) ^ 2
+        = ((n : ℝ) * (2 / (M : ℝ)) ^ 2) * d ^ 2 := by ring
+      _ < 1 * d ^ 2 := mul_lt_mul_of_pos_right hfrac (sq_pos_of_pos hd)
+      _ = d ^ 2 := one_mul _
+  have hbox_diam : ∀ f, Metric.diam (box f) < d := fun f =>
+    lt_of_le_of_lt
+      (Metric.diam_le_of_forall_dist_le (Real.sqrt_nonneg _) (hbox_diam_le f))
+      hr_lt
+  let e : Fin ((2 * n + 1) ^ n) ≃ (Fin n → Fin M) :=
+    (Fintype.equivFinOfCardEq (by simp only [Fintype.card_fun, Fintype.card_fin, M])).symm
+  refine ⟨fun i => box (e i), ?_, fun i => ⟨hbox_bdd (e i), hbox_diam (e i)⟩⟩
+  intro x hx
+  rcases Set.mem_iUnion.mp (hcover hx) with ⟨f, hf⟩
+  exact Set.mem_iUnion.mpr ⟨e.symm f, by simpa only [Equiv.apply_symm_apply] using hf⟩
 
 end BorsukCoverings
 
-/-! ### Section 2: Strict Unit-Ball Coverings, $N(A)$, and Grünbaum's Number $g_n$ -/
-
 section GrunbaumNumber
 
-/-- A subset `A` of `EuclideanSpace ℝ (Fin n)` admits a **strict unit-ball cover** of size `k` if
-there exist centers `c : Fin k → EuclideanSpace ℝ (Fin n)` and nonnegative radii `r : Fin k → ℝ`
-with `2 * r i < 1` for all `i` such that `A ⊆ ⋃ i, Metric.closedBall (c i) (r i)`. -/
+/-- A set `A` in `EuclideanSpace ℝ (Fin n)` admits a strict unit-ball cover of size `k` if it is
+covered by `k` closed balls of diameter strictly less than `1`. -/
 def IsStrictUnitBallCover {n : ℕ} (A : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ) : Prop :=
   ∃ (c : Fin k → EuclideanSpace ℝ (Fin n)) (r : Fin k → ℝ),
     (∀ i, 0 ≤ r i ∧ 2 * r i < 1) ∧ A ⊆ ⋃ i, Metric.closedBall (c i) (r i)
 
-/-- Definitional unfolding of `PaperLib.EuclideanSpace.IsStrictUnitBallCover`. -/
-theorem isStrictUnitBallCover_def {n : ℕ} (A : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ) :
-    IsStrictUnitBallCover A k ↔
-      ∃ (c : Fin k → EuclideanSpace ℝ (Fin n)) (r : Fin k → ℝ),
-        (∀ i, 0 ≤ r i ∧ 2 * r i < 1) ∧ A ⊆ ⋃ i, Metric.closedBall (c i) (r i) :=
-  Iff.rfl
-
-@[grind =]
-theorem isStrictUnitBallCover_iff {n : ℕ} (A : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ) :
-    IsStrictUnitBallCover A k ↔
-      ∃ (c : Fin k → EuclideanSpace ℝ (Fin n)) (r : Fin k → ℝ),
-        (∀ i, 0 ≤ r i ∧ 2 * r i < 1) ∧ A ⊆ ⋃ i, Metric.closedBall (c i) (r i) :=
-  Iff.rfl
-
-/-- In any nontrivial Euclidean space (`[NeZero n]`), `IsStrictUnitBallCover A k` is equivalent to
-covering `A` by `k` closed balls of nonnegative radii whose metric diameters are strictly less
-than `1`. -/
-theorem isStrictUnitBallCover_iff_diam_lt_one {n : ℕ} [NeZero n]
-    (A : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ) :
-    IsStrictUnitBallCover A k ↔
-      ∃ (c : Fin k → EuclideanSpace ℝ (Fin n)) (r : Fin k → ℝ),
-        (∀ i, 0 ≤ r i ∧ Metric.diam (Metric.closedBall (c i) (r i)) < 1) ∧
-          A ⊆ ⋃ i, Metric.closedBall (c i) (r i) := by
-  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
-    ⟨⟨0, EuclideanSpace.single ⟨0, Nat.pos_of_neZero n⟩ 1, fun h ↦ by
-      simpa using congrArg (fun v : EuclideanSpace ℝ (Fin n) ↦ v ⟨0, Nat.pos_of_neZero n⟩) h⟩⟩
-  constructor
-  · rintro ⟨c, r, hr, hcov⟩
-    exact ⟨c, r, fun i ↦ ⟨(hr i).1,
-      (Metric.diam_closedBall_eq (c i) (hr i).1).trans_lt (hr i).2⟩, hcov⟩
-  · rintro ⟨c, r, hr, hcov⟩
-    exact ⟨c, r, fun i ↦ ⟨(hr i).1,
-      (Metric.diam_closedBall_eq (c i) (hr i).1) ▸ (hr i).2⟩, hcov⟩
-
-/-- Every strict unit-ball cover of `A` induces a Borsuk cover of `A` whenever
-`1 ≤ Metric.diam A`. -/
 theorem IsStrictUnitBallCover.isBorsukCover {n k : ℕ} {A : Set (EuclideanSpace ℝ (Fin n))}
     (hdiam : 1 ≤ Metric.diam A) (hcov : IsStrictUnitBallCover A k) :
     IsBorsukCover A k := by
   rcases hcov with ⟨c, r, hr, hsub⟩
-  exact ⟨fun i ↦ Metric.closedBall (c i) (r i), hsub, fun i ↦ ⟨Metric.isBounded_closedBall,
-    ((Metric.diam_closedBall (hr i).1).trans_lt (hr i).2).trans_le hdiam⟩⟩
+  refine ⟨fun i => Metric.closedBall (c i) (r i), hsub, fun i => ⟨Metric.isBounded_closedBall, ?_⟩⟩
+  exact lt_of_le_of_lt (Metric.diam_closedBall (hr i).1) (lt_of_lt_of_le (hr i).2 hdiam)
 
-/-- Monotonicity of `IsStrictUnitBallCover` in the number of balls `k`. -/
 theorem IsStrictUnitBallCover.mono {n k m : ℕ} {A : Set (EuclideanSpace ℝ (Fin n))}
     (hkm : k ≤ m) (hcov : IsStrictUnitBallCover A k) :
     IsStrictUnitBallCover A m := by
   rcases hcov with ⟨c, r, hr, hsub⟩
-  refine ⟨fun i : Fin m ↦ if h : i.1 < k then c ⟨i.1, h⟩ else 0,
-    fun i : Fin m ↦ if h : i.1 < k then r ⟨i.1, h⟩ else 0, fun i ↦ ?_, fun x hxA ↦ ?_⟩
-  · dsimp only
-    split_ifs with h
-    · exact hr ⟨i.1, h⟩
-    · norm_num
-  · rcases mem_iUnion.mp (hsub hxA) with ⟨i, hxi⟩
-    refine mem_iUnion.mpr ⟨⟨i.1, i.2.trans_le hkm⟩, ?_⟩
-    dsimp only
-    rwa [dite_eq_left i.2, dite_eq_left i.2]
+  let c' : Fin m → EuclideanSpace ℝ (Fin n) := fun i =>
+    if h : i.val < k then c ⟨i.val, h⟩ else 0
+  let r' : Fin m → ℝ := fun i =>
+    if h : i.val < k then r ⟨i.val, h⟩ else 0
+  refine ⟨c', r', ?_, ?_⟩
+  · intro i
+    by_cases h : i.val < k
+    · simpa only [c', r', dite_eq_left h] using hr ⟨i.val, h⟩
+    · simp only [r', dite_eq_right h]
+      norm_num
+  · intro x hx
+    rcases Set.mem_iUnion.mp (hsub hx) with ⟨j, hxj⟩
+    refine Set.mem_iUnion.mpr ⟨⟨j.val, lt_of_lt_of_le j.isLt hkm⟩, ?_⟩
+    simpa only [c', r', dite_eq_left j.isLt] using hxj
 
-/-- **Compactness shrinking lemma**: if a compact set `K` in `EuclideanSpace ℝ (Fin n)` is
-covered by finitely many open balls `Metric.ball (c i) ρ` with `0 < ρ`, then there exists a single
-radius `r` with `0 ≤ r` and `r < ρ` (hence common diameter `≤ 2 * r < 2 * ρ`) such that `K` is
-covered by the closed balls `Metric.closedBall (c i) r`. -/
-theorem exists_closedBall_cover_lt_of_compact_openBall_cover {n k : ℕ}
-    {K : Set (EuclideanSpace ℝ (Fin n))} (hK : IsCompact K) {ρ : ℝ} (hρ : 0 < ρ)
-    {c : Fin k → EuclideanSpace ℝ (Fin n)} (hcov : K ⊆ ⋃ i, Metric.ball (c i) ρ) :
-    ∃ r : ℝ, 0 ≤ r ∧ r < ρ ∧ K ⊆ ⋃ i, Metric.closedBall (c i) r := by
-  classical
-  rcases K.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
-  · exact ⟨ρ / 2, by positivity, half_lt_self hρ, empty_subset _⟩
-  · rcases mem_iUnion.mp (hcov hx₀) with ⟨i₀, -⟩
-    have : Nonempty (Fin k) := ⟨i₀⟩
-    let f : EuclideanSpace ℝ (Fin n) → ℝ :=
-      fun x ↦ Finset.univ.inf' Finset.univ_nonempty fun i ↦ dist x (c i)
-    have hf_cont : Continuous f :=
-      Continuous.finset_inf'_apply Finset.univ_nonempty fun _ _ ↦
-        continuous_id.dist continuous_const
-    obtain ⟨x_max, hx_max_mem, hx_max⟩ := hK.exists_isMaxOn ⟨x₀, hx₀⟩ hf_cont.continuousOn
-    refine ⟨f x_max, ?_, ?_, ?_⟩
-    · rcases Finset.exists_mem_eq_inf' Finset.univ_nonempty
-        (fun i ↦ dist x_max (c i)) with ⟨i, -, hi_eq⟩
-      dsimp only [f]
-      exact hi_eq ▸ dist_nonneg
-    · rcases mem_iUnion.mp (hcov hx_max_mem) with ⟨j, hj⟩
-      exact (Finset.inf'_le (fun i ↦ dist x_max (c i)) (Finset.mem_univ j)).trans_lt
-        (Metric.mem_ball.mp hj)
-    · intro x hxK
-      rcases Finset.exists_mem_eq_inf' Finset.univ_nonempty
-        (fun i ↦ dist x (c i)) with ⟨i, -, hi_eq⟩
-      exact mem_iUnion.mpr ⟨i, Metric.mem_closedBall.mpr (hi_eq ▸ hx_max hxK)⟩
-
-/-- **Bounded-to-compact uniform closed-ball covering reduction**: if `0 < ρ` and every compact
-set `K` in `EuclideanSpace ℝ (Fin n)` with `Metric.diam K = 1` can be covered by `k` open balls of
-radius `ρ`, then every bounded set `A` with `Metric.diam A = 1` can be covered by `k` closed balls
-of a common nonnegative radius `r` satisfying `2 * r < 2 * ρ` (and hence
-`Metric.diam (Metric.closedBall (c i) r) < 2 * ρ`). -/
-theorem exists_common_closedBall_cover_of_compact_openBall_cover {n k : ℕ} {ρ : ℝ} (hρ : 0 < ρ)
-    (hk : ∀ K : Set (EuclideanSpace ℝ (Fin n)),
-      IsCompact K → Metric.diam K = 1 →
-        ∃ c : Fin k → EuclideanSpace ℝ (Fin n), K ⊆ ⋃ i, Metric.ball (c i) ρ) :
-    ∀ A : Set (EuclideanSpace ℝ (Fin n)),
-      Bornology.IsBounded A → Metric.diam A = 1 →
-        ∃ (c : Fin k → EuclideanSpace ℝ (Fin n)) (r : ℝ),
-          0 ≤ r ∧ 2 * r < 2 * ρ ∧
-            (∀ i, Metric.diam (Metric.closedBall (c i) r) < 2 * ρ) ∧
-            A ⊆ ⋃ i, Metric.closedBall (c i) r := by
-  intro A hA hdiam
-  have hcl_comp : IsCompact (closure A) := hA.isCompact_closure
-  obtain ⟨c, hcov⟩ := hk (closure A) hcl_comp (by rw [Metric.diam_closure, hdiam])
-  obtain ⟨r, hr_nonneg, hr_lt, hcov_closed⟩ :=
-    exists_closedBall_cover_lt_of_compact_openBall_cover hcl_comp hρ hcov
-  refine ⟨c, r, hr_nonneg, by linarith, fun i ↦ ?_, subset_closure.trans hcov_closed⟩
-  exact (Metric.diam_closedBall hr_nonneg).trans_lt (by linarith)
-
-/-- The **strict ball-covering number** `strictBallCoverNumber A` ($N(A)$) of a subset `A` of
-`EuclideanSpace ℝ (Fin n)`, defined as the smallest natural number `k` such that `A` admits a
-strict unit-ball cover of size `k`. -/
+/-- The strict ball-cover number of a set `A` in `EuclideanSpace ℝ (Fin n)`, defined as the
+minimum number of closed balls of diameter strictly less than `1` needed to cover `A`. -/
 noncomputable def strictBallCoverNumber {n : ℕ} (A : Set (EuclideanSpace ℝ (Fin n))) : ℕ :=
   sInf {k : ℕ | IsStrictUnitBallCover A k}
 
-/-- Definitional unfolding of `PaperLib.EuclideanSpace.strictBallCoverNumber`. -/
-theorem strictBallCoverNumber_def {n : ℕ} (A : Set (EuclideanSpace ℝ (Fin n))) :
-    strictBallCoverNumber A = sInf {k : ℕ | IsStrictUnitBallCover A k} := by
-  rfl
+private lemma euclideanSpace_single_apply {n : ℕ} (i j : Fin n) (a : ℝ) :
+    (EuclideanSpace.single i a) j = if j = i then a else 0 := by
+  rw [PiLp.single_apply]
 
-/-- Every bounded set `A` with `Metric.diam A ≤ 1` admits a strict unit-ball cover of size
-bounded by a constant `M` depending only on `n`. -/
-theorem strictBallCoverNumber_le_uniformBound (n : ℕ) :
-    ∃ M : ℕ, ∀ A : Set (EuclideanSpace ℝ (Fin n)),
-      Bornology.IsBounded A → Metric.diam A ≤ 1 →
-        IsStrictUnitBallCover A M ∧ strictBallCoverNumber A ≤ M := by
-  obtain ⟨M, hM⟩ := exists_uniform_one_third_ball_cover n
-  refine ⟨M, fun A hA hdiam ↦ ?_⟩
-  obtain ⟨c, hcov⟩ := hM A hA hdiam
-  have hstrict : IsStrictUnitBallCover A M :=
-    ⟨c, fun _ ↦ 1 / 3, fun _ ↦ ⟨by norm_num, by norm_num⟩, hcov⟩
-  exact ⟨hstrict, Nat.sInf_le hstrict⟩
+private lemma inner_single_one_right {n : ℕ} (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) :
+    ⟪x, EuclideanSpace.single i 1⟫ = x i := by
+  rw [PiLp.inner_apply]
+  refine (Finset.sum_eq_single i ?_ ?_).trans ?_
+  · intro j _ hji
+    rw [euclideanSpace_single_apply, ite_eq_right hji]
+    exact inner_zero_right _
+  · intro hi
+    exact absurd (Finset.mem_univ i) hi
+  · rw [euclideanSpace_single_apply, ite_eq_left rfl]
+    simp
 
-/-- For every bounded set `A` with `Metric.diam A ≤ 1`, the set of admissible strict unit-ball
-cover sizes `{k | IsStrictUnitBallCover A k}` is nonempty. -/
-theorem strictBallCoverSet_nonempty {n : ℕ} {A : Set (EuclideanSpace ℝ (Fin n))}
-    (hA : Bornology.IsBounded A) (hdiam : Metric.diam A ≤ 1) :
-    {k : ℕ | IsStrictUnitBallCover A k}.Nonempty :=
-  let ⟨M, hM⟩ := strictBallCoverNumber_le_uniformBound n; ⟨M, (hM A hA hdiam).1⟩
+private lemma dist_sub_sum_single_sq {n : ℕ} (x : EuclideanSpace ℝ (Fin n)) (a : Fin n → ℝ) :
+    dist x (∑ i : Fin n, a i • EuclideanSpace.single i 1) ^ 2 = ∑ i : Fin n, (x i - a i) ^ 2 := by
+  let y : EuclideanSpace ℝ (Fin n) := ∑ i : Fin n, a i • EuclideanSpace.single i (1 : ℝ)
+  have hxy : ⟪x, y⟫ = ∑ i : Fin n, a i * x i := by
+    simp only [y, inner_sum, real_inner_smul_right, inner_single_one_right]
+  have hyy : ‖y‖ ^ 2 = ∑ i : Fin n, (a i) ^ 2 := by
+    rw [← real_inner_self_eq_norm_sq]
+    change ⟪∑ i : Fin n, a i • EuclideanSpace.single i (1 : ℝ), y⟫_ℝ = ∑ i : Fin n, (a i) ^ 2
+    rw [sum_inner]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    simp only [y, inner_sum, real_inner_smul_left, real_inner_smul_right, inner_single_one_right,
+      euclideanSpace_single_apply]
+    rw [Finset.sum_eq_single i]
+    · rw [ite_eq_left rfl, mul_one, sq]
+    · intro j _ hji
+      split_ifs with heq
+      · subst heq; exact absurd rfl hji
+      · simp only [mul_zero]
+    · intro hi
+      exact absurd (Finset.mem_univ i) hi
+  have hxx : ‖x‖ ^ 2 = ∑ i : Fin n, (x i) ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    simp only [Real.norm_eq_abs, sq_abs]
+  have hsum : ∑ i : Fin n, (x i - a i) ^ 2 =
+      (∑ i : Fin n, x i ^ 2) - 2 * (∑ i : Fin n, a i * x i) + ∑ i : Fin n, a i ^ 2 := by
+    have h2 : ∑ i : Fin n, 2 * x i * a i = 2 * ∑ i : Fin n, a i * x i := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    simp only [sub_sq, Finset.sum_add_distrib, Finset.sum_sub_distrib, h2]
+  rw [dist_eq_norm, norm_sub_sq_real, hxx, hxy, hyy, hsum]
 
-/-- For every bounded set `A` with `Metric.diam A ≤ 1`, `A` admits a strict unit-ball cover of size
-`strictBallCoverNumber A`. -/
 theorem isStrictUnitBallCover_strictBallCoverNumber {n : ℕ} {A : Set (EuclideanSpace ℝ (Fin n))}
     (hA : Bornology.IsBounded A) (hdiam : Metric.diam A ≤ 1) :
-    IsStrictUnitBallCover A (strictBallCoverNumber A) :=
-  Nat.sInf_mem (strictBallCoverSet_nonempty hA hdiam)
-
-/-- Upper bound characterization for `strictBallCoverNumber A` when `A` is bounded with
-`Metric.diam A ≤ 1`. -/
-theorem strictBallCoverNumber_le_iff {n k : ℕ} {A : Set (EuclideanSpace ℝ (Fin n))}
-    (hA : Bornology.IsBounded A) (hdiam : Metric.diam A ≤ 1) :
-    strictBallCoverNumber A ≤ k ↔ IsStrictUnitBallCover A k :=
-  ⟨fun h ↦ (isStrictUnitBallCover_strictBallCoverNumber hA hdiam).mono h,
-    fun h ↦ Nat.sInf_le (s := {m : ℕ | IsStrictUnitBallCover A m}) h⟩
-
-/-- The **Grünbaum value set** `grunbaumSet n` ($\mathcal{G}_n$), consisting of all strict
-ball-covering numbers `strictBallCoverNumber A` as `A` ranges over bounded subsets of
-`EuclideanSpace ℝ (Fin n)` of metric diameter `1`. -/
-def grunbaumSet (n : ℕ) : Set ℕ :=
-  {strictBallCoverNumber A |
-    (A : Set (EuclideanSpace ℝ (Fin n))) (_ : Bornology.IsBounded A ∧ Metric.diam A = 1)}
-
-/-- Definitional unfolding of `PaperLib.EuclideanSpace.grunbaumSet`. -/
-theorem grunbaumSet_def (n : ℕ) :
-    grunbaumSet n =
-      {strictBallCoverNumber A |
-        (A : Set (EuclideanSpace ℝ (Fin n))) (_ : Bornology.IsBounded A ∧ Metric.diam A = 1)} := by
-  rfl
-
-@[grind =]
-theorem mem_grunbaumSet_iff (n m : ℕ) :
-    m ∈ grunbaumSet n ↔
-      ∃ A : Set (EuclideanSpace ℝ (Fin n)),
-        Bornology.IsBounded A ∧ Metric.diam A = 1 ∧ strictBallCoverNumber A = m := by
-  simp only [grunbaumSet, Set.mem_ofPred_eq, exists_prop, and_assoc]
-
-/-- **Grünbaum's strict ball-covering number** `grunbaumNumber n` ($g_n$) in dimension `n`,
-defined as `sSup (grunbaumSet n)`. -/
-noncomputable def grunbaumNumber (n : ℕ) : ℕ :=
-  sSup (grunbaumSet n)
-
-/-- Definitional unfolding of `PaperLib.EuclideanSpace.grunbaumNumber`. -/
-theorem grunbaumNumber_def (n : ℕ) :
-    grunbaumNumber n = sSup (grunbaumSet n) := by
-  rfl
-
-/-- Unconditional upper-boundedness of `grunbaumSet n` in `ℕ`, ensuring `sSup (grunbaumSet n)` is
-never degenerately unbounded. -/
-theorem grunbaumSet_bddAbove (n : ℕ) : BddAbove (grunbaumSet n) := by
-  obtain ⟨M, hM⟩ := strictBallCoverNumber_le_uniformBound n
-  exact ⟨M, by rintro m ⟨A, ⟨hA, hdiam⟩, rfl⟩; exact (hM A hA hdiam.le).2⟩
-
-/-- In every positive dimension `[NeZero n]`, `grunbaumSet n` is nonempty, witnessed by a
-unit-diameter two-point set `{0, e₀}`. -/
-theorem grunbaumSet_nonempty {n : ℕ} [NeZero n] : (grunbaumSet n).Nonempty := by
-  let A : Set (EuclideanSpace ℝ (Fin n)) := {0, EuclideanSpace.single ⟨0, Nat.pos_of_neZero n⟩ 1}
-  have hA_diam : Metric.diam A = 1 := by
-    rw [Metric.diam_pair, dist_zero_left, PiLp.norm_single, norm_one]
-  exact ⟨strictBallCoverNumber A,
-    (mem_grunbaumSet_iff n _).mpr ⟨A, (Set.toFinite A).isBounded, hA_diam, rfl⟩⟩
-
-/-- Every bounded set `A` in `EuclideanSpace ℝ (Fin n)` with `Metric.diam A = 1` satisfies
-`strictBallCoverNumber A ≤ grunbaumNumber n`. -/
-theorem strictBallCoverNumber_le_grunbaumNumber {n : ℕ} {A : Set (EuclideanSpace ℝ (Fin n))}
-    (hA : Bornology.IsBounded A) (hdiam : Metric.diam A = 1) :
-    strictBallCoverNumber A ≤ grunbaumNumber n :=
-  le_csSup (grunbaumSet_bddAbove n)
-    ((mem_grunbaumSet_iff n (strictBallCoverNumber A)).mpr ⟨A, hA, hdiam, rfl⟩)
-
-/-- Upper bound characterization of `grunbaumNumber n` for positive dimensions `[NeZero n]`:
-`grunbaumNumber n ≤ k` if and only if every bounded set `A` with `Metric.diam A = 1` admits a
-strict unit-ball cover of size `k`. -/
-theorem grunbaumNumber_le_iff {n k : ℕ} [NeZero n] :
-    grunbaumNumber n ≤ k ↔
-      ∀ A : Set (EuclideanSpace ℝ (Fin n)),
-        Bornology.IsBounded A → Metric.diam A = 1 → IsStrictUnitBallCover A k := by
-  constructor
-  · intro hgk A hA hdiam
-    exact (strictBallCoverNumber_le_iff hA hdiam.le).mp
-      ((strictBallCoverNumber_le_grunbaumNumber hA hdiam).trans hgk)
-  · intro hcov
-    refine csSup_le (grunbaumSet_nonempty (n := n)) ?_
-    rintro m ⟨A, ⟨hA, hdiam⟩, rfl⟩
-    exact (strictBallCoverNumber_le_iff hA hdiam.le).mpr (hcov A hA hdiam)
-
-/-- **Fundamental inequality $b_n \le g_n$**: in every dimension `n`, the Borsuk number is at most
-Grünbaum's strict ball-covering number. -/
-theorem borsukNumber_le_grunbaumNumber (n : ℕ) :
-    borsukNumber n ≤ grunbaumNumber n := by
-  by_cases hn : n = 0
-  · subst hn
-    have h0 : 0 ∈ borsukAdmissibleSet 0 := fun A _ hdiam ↦
-      absurd hdiam (by simp [Metric.diam_subsingleton (fun x _ y _ ↦ Subsingleton.elim x y)])
-    rw [borsukNumber_def, Nat.eq_zero_of_le_zero (Nat.sInf_le h0)]
-    exact Nat.zero_le _
-  · have : NeZero n := ⟨hn⟩
-    refine borsukNumber_le_of_forall_isCompact_diam_eq_one fun K hK hdiam ↦ ?_
-    exact ((grunbaumNumber_le_iff (n := n) (k := grunbaumNumber n)).mp le_rfl
-      K hK.isBounded hdiam).isBorsukCover hdiam.ge
+    IsStrictUnitBallCover A (strictBallCoverNumber A) := by
+  refine Nat.sInf_mem (s := {k : ℕ | IsStrictUnitBallCover A k}) ?_
+  rcases Set.eq_empty_or_nonempty A with rfl | ⟨a₀, ha₀⟩
+  · refine ⟨0, Fin.elim0, Fin.elim0, fun i => Fin.elim0 i, ?_⟩
+    simp only [Set.empty_subset]
+  · let M : ℕ := 2 * n + 1
+    have hM : 0 < M := Nat.succ_pos (2 * n)
+    let mid : (Fin n → Fin M) → Fin n → ℝ := fun f i =>
+      a₀ i - 1 + ((f i : ℝ) + 1 / 2) * (2 / (M : ℝ))
+    let center : (Fin n → Fin M) → EuclideanSpace ℝ (Fin n) := fun f =>
+      ∑ i : Fin n, mid f i • EuclideanSpace.single i 1
+    let r₀ : ℝ := Real.sqrt ((n : ℝ) / (M : ℝ) ^ 2)
+    have hr₀ : 0 ≤ r₀ ∧ 2 * r₀ < 1 := by
+      refine ⟨Real.sqrt_nonneg _, ?_⟩
+      have h_lt : r₀ < 1 / 2 := by
+        rw [Real.sqrt_lt' (by norm_num)]
+        have hM_pos : (0 : ℝ) < (M : ℝ) := Nat.cast_pos.mpr hM
+        have h4n : 4 * (n : ℝ) < (M : ℝ) ^ 2 := by
+          have : (M : ℝ) = 2 * (n : ℝ) + 1 := by
+            simp only [M, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
+          rw [this]
+          nlinarith
+        rw [show (1 / 2 : ℝ) ^ 2 = 1 / 4 by norm_num, div_lt_iff₀ (pow_pos hM_pos 2)]
+        linarith
+      linarith
+    have hcover : A ⊆ ⋃ f, Metric.closedBall (center f) r₀ := by
+      intro x hx
+      have hcoord : ∀ i : Fin n, ∃ k : Fin M,
+          a₀ i - 1 + (k : ℝ) * (2 * 1 / M) ≤ x i ∧
+          x i ≤ a₀ i - 1 + ((k : ℝ) + 1) * (2 * 1 / M) := by
+        intro i
+        refine exists_subinterval_mem zero_lt_one hM ?_
+        have hdist : dist x a₀ ≤ 1 := le_trans (Metric.dist_le_diam_of_mem hA hx ha₀) hdiam
+        rw [dist_eq_norm] at hdist
+        calc |x i - a₀ i| = |(x - a₀) i| := by rw [PiLp.sub_apply]
+          _ ≤ ‖x - a₀‖ := abs_apply_le_norm (x - a₀) i
+          _ ≤ 1 := hdist
+      choose f hf using hcoord
+      refine Set.mem_iUnion.mpr ⟨f, Metric.mem_closedBall.mpr ?_⟩
+      rw [← Real.sqrt_sq dist_nonneg]
+      refine Real.sqrt_le_sqrt ?_
+      rw [dist_sub_sum_single_sq]
+      calc ∑ i : Fin n, (x i - mid f i) ^ 2
+          ≤ ∑ _ : Fin n, (1 / (M : ℝ)) ^ 2 := by
+            refine Finset.sum_le_sum fun i _ => ?_
+            have hfi := hf i
+            have h1 : 2 * (1 : ℝ) / M = 2 / M := by ring
+            rw [h1] at hfi
+            have habs : |x i - mid f i| ≤ 1 / (M : ℝ) := by
+              ring_nf at hfi
+              refine abs_le.mpr ⟨?_, ?_⟩
+              · dsimp [mid]; ring_nf; linarith
+              · dsimp [mid]; ring_nf; linarith
+            rw [← sq_abs (x i - mid f i), sq, sq]
+            exact mul_self_le_mul_self (abs_nonneg _) habs
+        _ = (n : ℝ) / (M : ℝ) ^ 2 := by
+            simp only [Finset.sum_const, Finset.card_fin, nsmul_eq_mul, one_div, inv_pow]
+            ring
+    let e : Fin ((2 * n + 1) ^ n) ≃ (Fin n → Fin M) :=
+      (Fintype.equivFinOfCardEq (by simp only [Fintype.card_fun, Fintype.card_fin, M])).symm
+    refine ⟨(2 * n + 1) ^ n, fun i => center (e i), fun _ => r₀, fun _ => hr₀, ?_⟩
+    intro x hx
+    rcases Set.mem_iUnion.mp (hcover hx) with ⟨f, hf⟩
+    exact Set.mem_iUnion.mpr ⟨e.symm f, by simpa only [Equiv.apply_symm_apply] using hf⟩
 
 end GrunbaumNumber
 
-/-! ### Section 3: Regular Simplex Lower Bound and Exact Dimensions `0` and `1` -/
-
 section LowerBoundAndExactDimensions
 
-/-- Vertices `regularSimplexVertex n : Fin (n + 1) → EuclideanSpace ℝ (Fin n)` of an explicit
-regular `n`-simplex in `EuclideanSpace ℝ (Fin n)` (for `1 ≤ n`): the `n` standard orthonormal
-basis vectors `EuclideanSpace.single i 1` (`i < n`) together with the apex
-`((1 + √(n + 1)) / n) • ∑ k : Fin n, EuclideanSpace.single k 1`. -/
+/-- The `i`-th vertex of a canonical regular `n`-simplex in `EuclideanSpace ℝ (Fin n)` with
+edge length `√2`. -/
 noncomputable def regularSimplexVertex (n : ℕ) (i : Fin (n + 1)) : EuclideanSpace ℝ (Fin n) :=
-  if h : i.1 < n then
-    EuclideanSpace.single ⟨i.1, h⟩ 1
+  if h : i.val < n then
+    EuclideanSpace.single ⟨i.val, h⟩ 1
   else
     ((1 + Real.sqrt (n + 1)) / n) • ∑ k : Fin n, EuclideanSpace.single k 1
-
-/-- Definitional unfolding of `PaperLib.EuclideanSpace.regularSimplexVertex`. -/
-theorem regularSimplexVertex_def (n : ℕ) (i : Fin (n + 1)) :
-    regularSimplexVertex n i =
-      if h : i.1 < n then
-        EuclideanSpace.single ⟨i.1, h⟩ 1
-      else
-        ((1 + Real.sqrt (n + 1)) / n) • ∑ k : Fin n, EuclideanSpace.single k 1 := by
-  rfl
 
 @[simp, grind =]
 theorem regularSimplexVertex_castSucc {n : ℕ} (i : Fin n) :
     regularSimplexVertex n i.castSucc = EuclideanSpace.single i 1 := by
-  simp [regularSimplexVertex, i.isLt]
+  exact dite_eq_left i.isLt
 
 @[simp, grind =]
 theorem regularSimplexVertex_last (n : ℕ) :
     regularSimplexVertex n (Fin.last n) =
       ((1 + Real.sqrt (n + 1)) / n) • ∑ k : Fin n, EuclideanSpace.single k 1 := by
-  simp [regularSimplexVertex]
+  exact dite_eq_right (Nat.lt_irrefl n)
 
-/-- Auxiliary algebraic identity for the regular simplex apex coordinate `α = (1 + √(n + 1)) / n`:
-`(α - 1)^2 + (n - 1) * α^2 = 2` for `1 ≤ n`. -/
-private lemma regularSimplex_coord_identity {n : ℕ} (hn : 1 ≤ n) :
-    let α : ℝ := (1 + Real.sqrt (n + 1)) / n
-    (α - 1) ^ 2 + ((n : ℝ) - 1) * α ^ 2 = 2 := by
-  intro α
-  have hn_ne : (n : ℝ) ≠ 0 := (Nat.cast_pos.mpr hn).ne'
-  have hsq : Real.sqrt ((n : ℝ) + 1) ^ 2 = (n : ℝ) + 1 := Real.sq_sqrt (by positivity)
-  have hnum : (1 + Real.sqrt ((n : ℝ) + 1)) ^ 2 - 2 * (1 + Real.sqrt ((n : ℝ) + 1)) + (n : ℝ) =
-      2 * (n : ℝ) := by linear_combination hsq
-  calc
-    (α - 1) ^ 2 + ((n : ℝ) - 1) * α ^ 2 = (n : ℝ) * α ^ 2 - 2 * α + 1 := by ring
-    _ = ((1 + Real.sqrt ((n : ℝ) + 1)) ^ 2 - 2 * (1 + Real.sqrt ((n : ℝ) + 1)) + (n : ℝ)) /
-          (n : ℝ) := by dsimp only [α]; field_simp
-    _ = (2 * (n : ℝ)) / (n : ℝ) := by rw [hnum]
-    _ = 2 := mul_div_cancel_right₀ 2 hn_ne
-
-/-- Squared norm between two distinct standard basis vectors in `EuclideanSpace ℝ (Fin n)`. -/
-private lemma norm_sq_single_sub_single {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
-    ‖(EuclideanSpace.single i 1 : EuclideanSpace ℝ (Fin n)) -
-      EuclideanSpace.single j 1‖ ^ 2 = 2 := by
-  rw [norm_sub_sq_real, PiLp.norm_single, PiLp.norm_single, EuclideanSpace.inner_single_left]
-  simp [hij.symm]
-  norm_num
-
-/-- Squared norm between a standard basis vector and the regular simplex apex for `1 ≤ n`. -/
-private lemma norm_sq_last_sub_single {n : ℕ} (hn : 1 ≤ n) (i : Fin n) :
-    ‖regularSimplexVertex n (Fin.last n) - EuclideanSpace.single i 1‖ ^ 2 = 2 := by
-  set α : ℝ := (1 + Real.sqrt (n + 1)) / n
-  let ones : EuclideanSpace ℝ (Fin n) := ∑ m : Fin n, EuclideanSpace.single m 1
-  have hones_sq : ‖ones‖ ^ 2 = n := by
-    rw [EuclideanSpace.norm_sq_eq]
-    have h1 : ∀ k : Fin n, ones.ofLp k = 1 := fun k ↦ by simp [ones]
-    simp [h1]
-  have hinner : inner ℝ (α • ones) (EuclideanSpace.single i 1) = α := by
-    rw [real_inner_smul_left, EuclideanSpace.inner_single_right]
-    simp [ones]
-  have hnorm_smul : ‖α • ones‖ ^ 2 = (n : ℝ) * α ^ 2 := by
-    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, hones_sq, mul_comm]
-  rw [regularSimplexVertex_last, show ((1 + Real.sqrt (n + 1)) / n) •
-      ∑ k : Fin n, (EuclideanSpace.single k 1 : EuclideanSpace ℝ (Fin n)) = α • ones from rfl,
-    norm_sub_sq_real, hnorm_smul, hinner, PiLp.norm_single, norm_one, one_pow]
-  have hid := regularSimplex_coord_identity hn
-  dsimp only at hid
-  linarith
-
-/-- Every pair of distinct vertices of `regularSimplexVertex n` (for `1 ≤ n`) is at distance
-`Real.sqrt 2`. -/
 theorem dist_regularSimplexVertex_eq_sqrt_two {n : ℕ} (hn : 1 ≤ n)
     {i j : Fin (n + 1)} (hij : i ≠ j) :
     dist (regularSimplexVertex n i) (regularSimplexVertex n j) = Real.sqrt 2 := by
+  let s : EuclideanSpace ℝ (Fin n) := ∑ k : Fin n, EuclideanSpace.single k 1
+  have hs_inner : ∀ k : Fin n, ⟪EuclideanSpace.single k (1 : ℝ), s⟫ = 1 := by
+    intro k
+    simp only [s, inner_sum]
+    rw [Finset.sum_eq_single k]
+    · rw [inner_single_one_right, euclideanSpace_single_apply, ite_eq_left rfl]
+    · intro l _ hlk
+      rw [inner_single_one_right, euclideanSpace_single_apply, ite_eq_right hlk]
+    · intro hk
+      exact absurd (Finset.mem_univ k) hk
+  have hs_norm : ‖s‖ ^ 2 = n := by
+    rw [← real_inner_self_eq_norm_sq]
+    change ⟪∑ k : Fin n, EuclideanSpace.single k (1 : ℝ), s⟫_ℝ = n
+    rw [sum_inner]
+    calc ∑ k : Fin n, ⟪EuclideanSpace.single k (1 : ℝ), s⟫
+        = ∑ _ : Fin n, (1 : ℝ) := Finset.sum_congr rfl fun k _ => hs_inner k
+      _ = n := by simp only [Finset.sum_const, Finset.card_fin, nsmul_eq_mul, mul_one]
+  have h_single_last : ∀ k : Fin n,
+      dist (EuclideanSpace.single k (1 : ℝ)) (((1 + Real.sqrt (n + 1)) / n) • s) ^ 2 = 2 := by
+    intro k
+    let c : ℝ := (1 + Real.sqrt (n + 1)) / n
+    have h1 : ‖EuclideanSpace.single k (1 : ℝ)‖ ^ 2 = 1 := by
+      rw [← real_inner_self_eq_norm_sq, inner_single_one_right,
+        euclideanSpace_single_apply, ite_eq_left rfl]
+    have h2 : ⟪EuclideanSpace.single k (1 : ℝ), c • s⟫_ℝ = c := by
+      rw [real_inner_smul_right, hs_inner k, mul_one]
+    have h3 : ‖c • s‖ ^ 2 = c ^ 2 * n := by
+      rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, hs_norm]
+    rw [dist_eq_norm, norm_sub_sq_real, h1, h2, h3]
+    have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+    have hr2 : Real.sqrt (n + 1) ^ 2 = (n : ℝ) + 1 := Real.sq_sqrt (by positivity)
+    dsimp [c]
+    field_simp
+    nlinarith [hr2]
+  have h_single_single : ∀ {k₁ k₂ : Fin n}, k₁ ≠ k₂ →
+      dist (EuclideanSpace.single k₁ (1 : ℝ)) (EuclideanSpace.single k₂ (1 : ℝ)) ^ 2 = 2 := by
+    intro k₁ k₂ hk
+    have h1 : ‖EuclideanSpace.single k₁ (1 : ℝ)‖ ^ 2 = 1 := by
+      rw [← real_inner_self_eq_norm_sq, inner_single_one_right,
+        euclideanSpace_single_apply, ite_eq_left rfl]
+    have h2 : ‖EuclideanSpace.single k₂ (1 : ℝ)‖ ^ 2 = 1 := by
+      rw [← real_inner_self_eq_norm_sq, inner_single_one_right,
+        euclideanSpace_single_apply, ite_eq_left rfl]
+    have h12 : ⟪EuclideanSpace.single k₁ (1 : ℝ), EuclideanSpace.single k₂ (1 : ℝ)⟫_ℝ = 0 := by
+      rw [inner_single_one_right, euclideanSpace_single_apply, ite_eq_right hk.symm]
+    rw [dist_eq_norm, norm_sub_sq_real, h1, h2, h12]
+    norm_num
   have hsq : dist (regularSimplexVertex n i) (regularSimplexVertex n j) ^ 2 = 2 := by
-    rw [dist_eq_norm]
     induction i using Fin.lastCases with
     | last =>
       induction j using Fin.lastCases with
       | last => exact absurd rfl hij
-      | cast j' => rw [regularSimplexVertex_castSucc]; exact norm_sq_last_sub_single hn j'
-    | cast i' =>
+      | cast k =>
+        rw [regularSimplexVertex_last, regularSimplexVertex_castSucc, dist_comm]
+        exact h_single_last k
+    | cast k₁ =>
       induction j using Fin.lastCases with
       | last =>
-        rw [regularSimplexVertex_castSucc, norm_sub_rev]
-        exact norm_sq_last_sub_single hn i'
-      | cast j' =>
+        rw [regularSimplexVertex_castSucc, regularSimplexVertex_last]
+        exact h_single_last k₁
+      | cast k₂ =>
         rw [regularSimplexVertex_castSucc, regularSimplexVertex_castSucc]
-        exact norm_sq_single_sub_single fun h ↦ hij (congrArg Fin.castSucc h)
+        exact h_single_single (fun h => hij (congrArg Fin.castSucc h))
   rw [← Real.sqrt_sq dist_nonneg, hsq]
 
-/-- For `1 ≤ n`, `Set.range (regularSimplexVertex n)` has metric diameter `Real.sqrt 2`. -/
 theorem diam_range_regularSimplexVertex {n : ℕ} (hn : 1 ≤ n) :
     Metric.diam (Set.range (regularSimplexVertex n)) = Real.sqrt 2 := by
-  let i₀ : Fin (n + 1) := ⟨0, Nat.succ_pos n⟩
-  let i₁ : Fin (n + 1) := ⟨1, Nat.succ_lt_succ hn⟩
-  have h01 : i₀ ≠ i₁ := fun h ↦ Nat.zero_ne_one (congrArg Fin.val h)
-  apply le_antisymm
-  · refine Metric.diam_le_of_forall_dist_le (Real.sqrt_nonneg 2) ?_
+  have h_le : ∀ x ∈ Set.range (regularSimplexVertex n),
+      ∀ y ∈ Set.range (regularSimplexVertex n), dist x y ≤ Real.sqrt 2 := by
     rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
     by_cases hij : i = j
-    · subst hij; simp
+    · subst hij
+      rw [dist_self]
+      exact Real.sqrt_nonneg 2
     · rw [dist_regularSimplexVertex_eq_sqrt_two hn hij]
-  · rw [← dist_regularSimplexVertex_eq_sqrt_two hn h01]
-    exact Metric.dist_le_diam_of_mem (Set.finite_range _).isBounded ⟨i₀, rfl⟩ ⟨i₁, rfl⟩
+  have h_ub : Metric.diam (Set.range (regularSimplexVertex n)) ≤ Real.sqrt 2 :=
+    Metric.diam_le_of_forall_dist_le (Real.sqrt_nonneg 2) h_le
+  have h_bdd : Bornology.IsBounded (Set.range (regularSimplexVertex n)) := by
+    have hc : Bornology.IsBounded
+        (Metric.closedBall (regularSimplexVertex n ⟨0, by omega⟩) (Real.sqrt 2)) :=
+      Metric.isBounded_closedBall
+    refine hc.subset fun x hx => ?_
+    exact Metric.mem_closedBall.mpr
+      (h_le x hx (regularSimplexVertex n ⟨0, by omega⟩) (Set.mem_range_self _))
+  have h_lb : Real.sqrt 2 ≤ Metric.diam (Set.range (regularSimplexVertex n)) := by
+    have h01 : (⟨0, by omega⟩ : Fin (n + 1)) ≠ ⟨1, by omega⟩ := by
+      intro h
+      have hval : (0 : ℕ) = 1 := congrArg Fin.val h
+      omega
+    calc Real.sqrt 2
+        = dist (regularSimplexVertex n ⟨0, by omega⟩) (regularSimplexVertex n ⟨1, by omega⟩) :=
+          (dist_regularSimplexVertex_eq_sqrt_two hn h01).symm
+      _ ≤ Metric.diam (Set.range (regularSimplexVertex n)) :=
+          Metric.dist_le_diam_of_mem h_bdd (Set.mem_range_self _) (Set.mem_range_self _)
+  exact le_antisymm h_ub h_lb
 
-/-- For `1 ≤ n`, `Set.range (regularSimplexVertex n)` admits no Borsuk cover of size `k ≤ n`. -/
 theorem not_isBorsukCover_range_regularSimplexVertex {n k : ℕ} (hn : 1 ≤ n) (hk : k ≤ n) :
     ¬ IsBorsukCover (Set.range (regularSimplexVertex n)) k := by
-  rintro ⟨C, hcov, hpiece⟩
-  have hmem : ∀ i : Fin (n + 1), ∃ m : Fin k, regularSimplexVertex n i ∈ C m :=
-    fun i ↦ mem_iUnion.mp (hcov ⟨i, rfl⟩)
-  choose φ hφ using hmem
-  obtain ⟨i, j, hij, hij_eq⟩ := Fintype.exists_ne_map_eq_of_card_lt φ
-    (by simp only [Fintype.card_fin]; omega)
-  have hle : Real.sqrt 2 ≤ Metric.diam (C (φ i)) := by
-    rw [← dist_regularSimplexVertex_eq_sqrt_two hn hij]
-    exact Metric.dist_le_diam_of_mem (hpiece (φ i)).1 (hφ i) (hij_eq ▸ hφ j)
-  have hlt := (hpiece (φ i)).2
-  rw [diam_range_regularSimplexVertex hn] at hlt
-  exact hlt.not_ge hle
-
-/-- **Regular simplex lower bound on $b_n$**: for every `1 ≤ n`, `n + 1 ≤ borsukNumber n`. -/
-theorem add_one_le_borsukNumber {n : ℕ} (hn : 1 ≤ n) :
-    n + 1 ≤ borsukNumber n := by
-  by_contra! hlt
-  set S : Set (EuclideanSpace ℝ (Fin n)) := Set.range (regularSimplexVertex n)
-  have hS_bdd : Bornology.IsBounded S := (Set.finite_range _).isBounded
-  have hS_diam : 0 < Metric.diam S := by
-    rw [diam_range_regularSimplexVertex hn]
-    exact Real.sqrt_pos.mpr (by norm_num)
-  exact not_isBorsukCover_range_regularSimplexVertex hn (Nat.lt_succ_iff.mp hlt)
-    ((borsukNumber_mem_borsukAdmissibleSet n S hS_bdd hS_diam).isBorsukCover hS_bdd)
-
-/-- **Regular simplex lower bound on $g_n$**: for every `1 ≤ n`, `n + 1 ≤ grunbaumNumber n`. -/
-theorem add_one_le_grunbaumNumber {n : ℕ} (hn : 1 ≤ n) :
-    n + 1 ≤ grunbaumNumber n :=
-  (add_one_le_borsukNumber hn).trans (borsukNumber_le_grunbaumNumber n)
-
-/-- In dimension `0`, `borsukNumber 0 = 0`. -/
-theorem borsukNumber_zero : borsukNumber 0 = 0 := by
-  have h0 : 0 ∈ borsukAdmissibleSet 0 := fun A _ hdiam ↦
-    absurd hdiam (by simp [Metric.diam_subsingleton (fun x _ y _ ↦ Subsingleton.elim x y)])
-  exact Nat.eq_zero_of_le_zero (Nat.sInf_le h0)
-
-/-- In dimension `0`, `grunbaumNumber 0 = 0`. -/
-theorem grunbaumNumber_zero : grunbaumNumber 0 = 0 := by
-  have hemp : grunbaumSet 0 = ∅ := by
-    ext m
-    simp only [mem_grunbaumSet_iff, mem_empty_iff_false, iff_false, not_exists, not_and]
-    intro A _ hdiam _
-    rw [Metric.diam_subsingleton (fun x _ y _ ↦ Subsingleton.elim x y)] at hdiam
-    norm_num at hdiam
-  rw [grunbaumNumber, hemp, csSup_empty, Nat.bot_eq_zero]
-
-/-- In dimension `1`, `grunbaumNumber 1 = 2`. -/
-theorem grunbaumNumber_one : grunbaumNumber 1 = 2 := by
-  refine le_antisymm (grunbaumNumber_le_iff.mpr fun A hA hdiam ↦ ?_)
-    (add_one_le_grunbaumNumber le_rfl)
-  have hA_ne : A.Nonempty := by
-    by_contra h
-    rw [Set.not_nonempty_iff_eq_empty.mp h, Metric.diam_empty] at hdiam
-    norm_num at hdiam
-  let f : EuclideanSpace ℝ (Fin 1) → ℝ := fun x ↦ x 0
-  have hf_dist : ∀ x y : EuclideanSpace ℝ (Fin 1), dist x y = |f x - f y| := fun x y ↦ by
-    rw [EuclideanSpace.dist_eq]
-    simp [f, Real.dist_eq, sq_abs, Real.sqrt_sq_eq_abs]
-  have hf_le : ∀ x ∈ A, ∀ y ∈ A, |f x - f y| ≤ 1 := fun x hx y hy ↦ by
-    rw [← hf_dist x y, ← hdiam]
-    exact Metric.dist_le_diam_of_mem hA hx hy
-  have hf_bdd_above : BddAbove (f '' A) := by
-    rcases hA_ne with ⟨x₀, hx₀⟩
-    refine ⟨f x₀ + 1, ?_⟩
-    rintro _ ⟨x, hx, rfl⟩
-    linarith [le_abs_self (f x - f x₀), hf_le x hx x₀ hx₀]
-  have hf_bdd_below : BddBelow (f '' A) := by
-    rcases hA_ne with ⟨x₀, hx₀⟩
-    refine ⟨f x₀ - 1, ?_⟩
-    rintro _ ⟨x, hx, rfl⟩
-    linarith [le_abs_self (f x₀ - f x), hf_le x₀ hx₀ x hx]
-  set a : ℝ := sInf (f '' A)
-  set b : ℝ := sSup (f '' A)
-  have hba : b ≤ a + 1 := by
-    refine csSup_le (hA_ne.image f) ?_
-    rintro _ ⟨x, hxA, rfl⟩
-    have hle : f x - 1 ≤ a := by
-      refine le_csInf (hA_ne.image f) ?_
-      rintro _ ⟨y, hyA, rfl⟩
-      linarith [le_abs_self (f x - f y), hf_le x hxA y hyA]
-    linarith
-  let c : Fin 2 → EuclideanSpace ℝ (Fin 1) :=
-    ![EuclideanSpace.single 0 (a + 1 / 4), EuclideanSpace.single 0 (a + 3 / 4)]
-  refine ⟨c, fun _ ↦ 1 / 3, fun _ ↦ ⟨by norm_num, by norm_num⟩, fun x hxA ↦ ?_⟩
-  have hax : a ≤ f x := csInf_le hf_bdd_below ⟨x, hxA, rfl⟩
-  have hxb : f x ≤ b := le_csSup hf_bdd_above ⟨x, hxA, rfl⟩
-  by_cases hmid : f x ≤ a + 1 / 2
-  · refine mem_iUnion.mpr ⟨0, Metric.mem_closedBall.mpr ?_⟩
-    rw [hf_dist, show f (c 0) = a + 1 / 4 by simp [c, f], abs_sub_le_iff]
-    constructor <;> linarith
-  · refine mem_iUnion.mpr ⟨1, Metric.mem_closedBall.mpr ?_⟩
-    rw [hf_dist, show f (c 1) = a + 3 / 4 by simp [c, f], abs_sub_le_iff]
-    constructor <;> linarith
-
-/-- In dimension `1`, `borsukNumber 1 = 2`. -/
-theorem borsukNumber_one : borsukNumber 1 = 2 :=
-  le_antisymm ((borsukNumber_le_grunbaumNumber 1).trans grunbaumNumber_one.le)
-    (add_one_le_borsukNumber le_rfl)
-
-/-- Nontrivial positive witness: in `EuclideanSpace ℝ (Fin 1)`, the two-point unit-diameter set
-`{0, EuclideanSpace.single 0 1}` admits a strict unit-ball cover, a Borsuk cover, and a Borsuk
-partition of size `2`. -/
-private theorem witness_pos_twoPoint_dim_one :
-    let A : Set (EuclideanSpace ℝ (Fin 1)) := {0, EuclideanSpace.single 0 1}
-    IsStrictUnitBallCover A 2 ∧ IsBorsukCover A 2 ∧ IsBorsukPartition A 2 := by
-  intro A
-  have hA_bdd : Bornology.IsBounded A := (Set.toFinite A).isBounded
-  have hA_diam : Metric.diam A = 1 := by
-    rw [Metric.diam_pair, dist_zero_left, PiLp.norm_single, norm_one]
-  have hstrict : IsStrictUnitBallCover A 2 := by
-    refine ⟨![0, EuclideanSpace.single 0 1], fun _ ↦ 1 / 4,
-      fun _ ↦ ⟨by norm_num, by norm_num⟩, fun x hx ↦ ?_⟩
-    rcases hx with rfl | rfl
-    · exact mem_iUnion.mpr ⟨0, Metric.mem_closedBall_self (by norm_num)⟩
-    · exact mem_iUnion.mpr ⟨1, Metric.mem_closedBall_self (by norm_num)⟩
-  have hcov : IsBorsukCover A 2 := hstrict.isBorsukCover hA_diam.ge
-  exact ⟨hstrict, hcov, (isBorsukPartition_iff_isBorsukCover hA_bdd).mpr hcov⟩
-
-/-- Nontrivial negative witness: in `EuclideanSpace ℝ (Fin 1)`, the two-point unit-diameter set
-`{0, EuclideanSpace.single 0 1}` admits neither a Borsuk cover, nor a Borsuk partition, nor a
-strict unit-ball cover of size `1`. -/
-private theorem witness_neg_twoPoint_dim_one :
-    let A : Set (EuclideanSpace ℝ (Fin 1)) := {0, EuclideanSpace.single 0 1}
-    ¬ IsBorsukCover A 1 ∧ ¬ IsBorsukPartition A 1 ∧ ¬ IsStrictUnitBallCover A 1 := by
-  intro A
-  have hA_bdd : Bornology.IsBounded A := (Set.toFinite A).isBounded
-  have hA_diam : Metric.diam A = 1 := by
-    rw [Metric.diam_pair, dist_zero_left, PiLp.norm_single, norm_one]
-  have hnot_cov : ¬ IsBorsukCover A 1 := by
-    rintro ⟨C, hcov, hpiece⟩
-    rcases mem_iUnion.mp (hcov (mem_insert 0 _)) with ⟨i, hi⟩
-    rcases mem_iUnion.mp (hcov (mem_insert_of_mem _ (mem_singleton _))) with ⟨j, hj⟩
-    cases Subsingleton.elim i j
-    have hdist : dist (0 : EuclideanSpace ℝ (Fin 1)) (EuclideanSpace.single 0 1) = 1 := by
-      rw [dist_zero_left, PiLp.norm_single, norm_one]
-    have hle : (1 : ℝ) ≤ Metric.diam (C i) :=
-      hdist ▸ Metric.dist_le_diam_of_mem (hpiece i).1 hi hj
-    exact ((hA_diam ▸ (hpiece i).2 : Metric.diam (C i) < 1)).not_ge hle
-  exact ⟨hnot_cov, (isBorsukPartition_iff_isBorsukCover hA_bdd).not.mpr hnot_cov,
-    fun h ↦ hnot_cov (h.isBorsukCover hA_diam.ge)⟩
+  rintro ⟨C, hsub, hbdd⟩
+  have hcov_pt : ∀ i : Fin (n + 1), ∃ m : Fin k, regularSimplexVertex n i ∈ C m := fun i =>
+    Set.mem_iUnion.mp (hsub (Set.mem_range_self i))
+  choose f hf using hcov_pt
+  have hnotinj : ¬ Function.Injective f := fun hinj => by
+    have hle := Fintype.card_le_of_injective f hinj
+    simp only [Fintype.card_fin] at hle
+    omega
+  rw [Function.Injective] at hnotinj
+  push Not at hnotinj
+  obtain ⟨i, j, hfij, hij⟩ := hnotinj
+  have hle : dist (regularSimplexVertex n i) (regularSimplexVertex n j) ≤ Metric.diam (C (f i)) :=
+    Metric.dist_le_diam_of_mem (hbdd (f i)).1 (hf i) (hfij ▸ hf j)
+  have hlt : Metric.diam (C (f i)) < Real.sqrt 2 := by
+    simpa only [diam_range_regularSimplexVertex hn] using (hbdd (f i)).2
+  rw [dist_regularSimplexVertex_eq_sqrt_two hn hij] at hle
+  exact not_lt_of_ge hle hlt
 
 end LowerBoundAndExactDimensions
 
 end PaperLib.EuclideanSpace
+
+end

@@ -53,6 +53,9 @@ characterization of ultrametric spaces.
   doi:10.1007/978-0-387-84808-0.
 * J. S. Brauchart and P. J. Grabner, *Distributing many points on spheres: minimal energy and
   designs*, Journal of Complexity 31 (2015), no. 3, 293–326, doi:10.1016/j.jco.2015.02.001.
+* Michael T. M. Emmerich, Ksenia Pereverdieva, André Deutz, *On the Complexity of Minimum Riesz
+  s-Energy Subset Selection in Euclidean and Ultrametric Spaces*, arXiv:2605.04715 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

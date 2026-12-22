@@ -65,6 +65,8 @@ established unconditionally under standard Lean axioms.
   Theory and Applications of Categories **11** (2003), no. 6, 143–147, doi:10.70930/tac/1w5r7rpd.
 * F. Borceux and D. Bourn, *Mal'cev, Protomodular, Homological and Semi-Abelian Categories*,
   Springer, 2004, doi:10.1007/978-1-4020-1962-3.
+* Dali Zangurashvili, *Ideals in BIT speciale varieties*, arXiv:2103.01561 (2021) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -100,7 +102,7 @@ theorem closedEval_def (c : L.Term Empty) (M : Type w) [L.Structure M] :
 /-- Every `L`-substructure contains `closedEval c M` for any closed term `c`. -/
 theorem mem_substructure_closedEval {M : Type w} [L.Structure M] (c : L.Term Empty)
     (S : L.Substructure M) : closedEval c M ∈ S := by
-  rw [← map_closedEval S.subtype.toHom c]; exact (closedEval c S).2
+  rw [← map_closedEval S.subtype.toHom c]; exact (closedEval c S).property
 
 /-- Partitioned term `t(x₁, …, xₘ; y₁, …, yₙ)` separating parameter and ideal variables. -/
 @[ext] structure SplitTerm (L : Language.{u, v}) : Type u where
@@ -373,10 +375,10 @@ theorem IsIdealDetermined.isZeroIdeal_iff_exists_congruence (hV : IsIdealDetermi
 noncomputable def IsIdealDetermined.congruenceOrderIso (hV : IsIdealDetermined.{u, v, w} V c)
     (hM : V.Models M) : L.Congruence M ≃o {H : Set M // V.IsZeroIdeal c H} where
   toFun θ := ⟨θ.kerClass c, θ.isZeroIdeal_kerClass c hM⟩
-  invFun H := ((isIdealDetermined_iff V c).mp hV M hM H.1 H.2).choose
+  invFun H := ((isIdealDetermined_iff V c).mp hV M hM H.val H.property).choose
   left_inv θ := hV.congruence_eq_of_kerClass_eq hM ((isIdealDetermined_iff V c).mp hV M hM
     (θ.kerClass c) (θ.isZeroIdeal_kerClass c hM)).choose_spec.1
-  right_inv H := Subtype.ext ((isIdealDetermined_iff V c).mp hV M hM H.1 H.2).choose_spec.1
+  right_inv H := Subtype.ext ((isIdealDetermined_iff V c).mp hV M hM H.val H.property).choose_spec.1
   map_rel_iff' {θ₁ θ₂} := by
     change θ₁.kerClass c ⊆ θ₂.kerClass c ↔ θ₁ ≤ θ₂
     refine ⟨fun hsub ↦ inf_eq_left.mp (hV.congruence_eq_of_kerClass_eq hM ?_),

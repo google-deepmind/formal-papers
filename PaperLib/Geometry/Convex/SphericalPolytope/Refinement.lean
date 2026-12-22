@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Geometry.Convex.PolyhedralFan.Basic
 public import PaperLib.Geometry.Convex.SphericalPolytope.AffineModel
 public import Mathlib.Geometry.Convex.Cone.Dual
 
@@ -43,6 +44,11 @@ invariant common refinements, and refinement-membership criteria:
   `Convex.exists_mem_refinement_of_isCommonSphericalRefinement`.
 - `Convex.coordDualFinTwo`, `Convex.arrangementFan_coordDualFinTwo_complete`,
   `Convex.orthantSphericalComplexFinTwo`, `Convex.isSphericalComplex_orthantFinTwo`.
+
+## References
+
+* Hehui Wu, Ningyuan Yang, *A Chain-Level Borsuk--Ulam Obstruction Proof of Norine's
+  Antipodal-Coloring Conjecture*, arXiv:2607.19276 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -124,15 +130,15 @@ theorem halfspaceOfSign_inf (f : Module.Dual ℝ E) (a b : SignType) :
 /-- The cone `coneOfSign S σ` cut out by a finite set of dual functionals `S` and a sign vector
 `σ : S → SignType`. -/
 def coneOfSign (S : Finset (Module.Dual ℝ E)) (σ : S → SignType) : PointedCone ℝ E :=
-  ⨅ f : S, halfspaceOfSign f.1 (σ f)
+  ⨅ f : S, halfspaceOfSign f.val (σ f)
 
 /-- Definitional unfolding of `Convex.coneOfSign`. -/
 theorem coneOfSign_def (S : Finset (Module.Dual ℝ E)) (σ : S → SignType) :
-    coneOfSign S σ = ⨅ f : S, halfspaceOfSign f.1 (σ f) := rfl
+    coneOfSign S σ = ⨅ f : S, halfspaceOfSign f.val (σ f) := rfl
 
 /-- Membership characterization for `Convex.coneOfSign`. -/
 @[simp, grind =] theorem mem_coneOfSign_iff {S : Finset (Module.Dual ℝ E)} {σ : S → SignType}
-    {x : E} : x ∈ coneOfSign S σ ↔ ∀ f : S, x ∈ halfspaceOfSign f.1 (σ f) := by
+    {x : E} : x ∈ coneOfSign S σ ↔ ∀ f : S, x ∈ halfspaceOfSign f.val (σ f) := by
   simp [coneOfSign_def]
 
 /-- Intersection of two sign-vector cones `coneOfSign S σ₁ ⊓ coneOfSign S σ₂` equals
@@ -140,7 +146,7 @@ theorem coneOfSign_def (S : Finset (Module.Dual ℝ E)) (σ : S → SignType) :
 theorem coneOfSign_inf (S : Finset (Module.Dual ℝ E)) (σ₁ σ₂ : S → SignType) :
     coneOfSign S σ₁ ⊓ coneOfSign S σ₂ = coneOfSign S (fun f ↦ signMeet (σ₁ f) (σ₂ f)) := by
   ext x; simp only [Submodule.mem_inf, mem_coneOfSign_iff]
-  refine ⟨fun ⟨h₁, h₂⟩ f ↦ halfspaceOfSign_inf f.1 (σ₁ f) (σ₂ f) ▸ ⟨h₁ f, h₂ f⟩, fun h ↦
+  refine ⟨fun ⟨h₁, h₂⟩ f ↦ halfspaceOfSign_inf f.val (σ₁ f) (σ₂ f) ▸ ⟨h₁ f, h₂ f⟩, fun h ↦
     ⟨fun f ↦ by have hf := h f; rw [← halfspaceOfSign_inf] at hf; exact hf.1,
      fun f ↦ by have hf := h f; rw [← halfspaceOfSign_inf] at hf; exact hf.2⟩⟩
 
@@ -153,9 +159,9 @@ theorem coneOfSign_inf (S : Finset (Module.Dual ℝ E)) (σ₁ σ₂ : S → Sig
 
 /-- Every point `x : E` belongs to `coneOfSign S (fun f ↦ SignType.sign (f.1 x))`. -/
 theorem mem_coneOfSign_sign (S : Finset (Module.Dual ℝ E)) (x : E) :
-    x ∈ coneOfSign S (fun f ↦ SignType.sign (f.1 x)) := by
+    x ∈ coneOfSign S (fun f ↦ SignType.sign (f.val x)) := by
   classical rw [mem_coneOfSign_iff]
-  intro f; rcases lt_trichotomy (f.1 x) 0 with hneg | hzero | hpos
+  intro f; rcases lt_trichotomy (f.val x) 0 with hneg | hzero | hpos
   · rw [_root_.sign_neg hneg]; exact mem_halfspaceOfSign_neg.mpr hneg.le
   · rw [hzero, _root_.sign_zero]; exact mem_halfspaceOfSign_zero.mpr hzero
   · rw [_root_.sign_pos hpos]; exact mem_halfspaceOfSign_pos.mpr hpos.le
@@ -167,7 +173,7 @@ theorem coneOfSign_inf_isFaceOf_left (S : Finset (Module.Dual ℝ E)) (σ₁ σ�
   rw [coneOfSign_inf]
   let J : Finset S := Finset.univ.filter fun f ↦ signMeet (σ₁ f) (σ₂ f) = .zero ∧ σ₁ f ≠ .zero
   let g : S → Module.Dual ℝ E := fun f ↦ match σ₁ f with
-    | .pos => f.1 | .neg => -f.1 | .zero => 0
+    | .pos => f.val | .neg => -f.val | .zero => 0
   let φ : Module.Dual ℝ E := ∑ f ∈ J, g f
   have hg_nn (f : S) (x : E) (hx : x ∈ coneOfSign S σ₁) : 0 ≤ g f x := by
     have hf := mem_coneOfSign_iff.mp hx f
@@ -185,7 +191,7 @@ theorem coneOfSign_inf_isFaceOf_left (S : Finset (Module.Dual ℝ E)) (σ₁ σ�
       LinearMap.mem_ker, φ, LinearMap.sum_apply]
     constructor
     · intro hx
-      refine ⟨fun f ↦ (halfspaceOfSign_inf f.1 (σ₁ f) (σ₂ f) ▸ hx f).1,
+      refine ⟨fun f ↦ (halfspaceOfSign_inf f.val (σ₁ f) (σ₂ f) ▸ hx f).1,
         Finset.sum_eq_zero fun f hf ↦ ?_⟩
       have hf0 := hx f
       rw [(Finset.mem_filter.mp hf).2.1, mem_halfspaceOfSign_zero] at hf0
@@ -227,7 +233,7 @@ private noncomputable def dualGeneratorsOfSign (S : Finset (Module.Dual ℝ E))
     (σ : S → SignType) : Finset (Module.Dual ℝ E) := by
   classical
   exact (S.attach.filter (fun f ↦ σ f = .pos ∨ σ f = .zero)).image Subtype.val ∪
-    (S.attach.filter (fun f ↦ σ f = .neg ∨ σ f = .zero)).image fun f ↦ -f.1
+    (S.attach.filter (fun f ↦ σ f = .neg ∨ σ f = .zero)).image fun f ↦ -f.val
 
 private lemma dual_dualGeneratorsOfSign_eq (S : Finset (Module.Dual ℝ E)) (σ : S → SignType) :
     PointedCone.dual (LinearMap.id : Module.Dual ℝ E →ₗ[ℝ] Module.Dual ℝ E)
@@ -241,13 +247,13 @@ private lemma dual_dualGeneratorsOfSign_eq (S : Finset (Module.Dual ℝ E)) (σ 
   · intro hx f
     cases hσ : σ f with
     | zero =>
-      have hp : 0 ≤ f.1 x := hx (Or.inl ⟨f, Or.inr hσ, rfl⟩)
-      have hn : 0 ≤ (-f.1) x := hx (Or.inr ⟨f, Or.inr hσ, rfl⟩)
-      rw [mem_halfspaceOfSign_zero]; linarith [show (-f.1) x = -f.1 x from rfl]
+      have hp : 0 ≤ f.val x := hx (Or.inl ⟨f, Or.inr hσ, rfl⟩)
+      have hn : 0 ≤ (-f.val) x := hx (Or.inr ⟨f, Or.inr hσ, rfl⟩)
+      rw [mem_halfspaceOfSign_zero]; linarith [show (-f.val) x = -f.val x from rfl]
     | pos => exact mem_halfspaceOfSign_pos.mpr (hx (Or.inl ⟨f, Or.inl hσ, rfl⟩))
     | neg =>
-      have hn : 0 ≤ (-f.1) x := hx (Or.inr ⟨f, Or.inl hσ, rfl⟩)
-      rw [mem_halfspaceOfSign_neg]; linarith [show (-f.1) x = -f.1 x from rfl]
+      have hn : 0 ≤ (-f.val) x := hx (Or.inr ⟨f, Or.inl hσ, rfl⟩)
+      rw [mem_halfspaceOfSign_neg]; linarith [show (-f.val) x = -f.val x from rfl]
   · rintro hx g (⟨f, hf, rfl⟩ | ⟨f, hf, rfl⟩)
     · have hf' := hx f; rcases hf with h | h <;> rw [h] at hf'
       · exact mem_halfspaceOfSign_pos.mp hf'
@@ -283,9 +289,9 @@ private lemma isFaceOf_coneOfSign_exists {S : Finset (Module.Dual ℝ E)} {σ : 
     have hφx : φ x = Ψ φ := by simp [x]
     linarith [hφ_nn x hxC]
   obtain ⟨c, hsupp, hc0, hsum⟩ := PointedCone.mem_hull_set.mp hφ_hull
-  let σ' : S → SignType := fun f ↦ if ∀ y ∈ τ, f.1 y = 0 then .zero else σ f
+  let σ' : S → SignType := fun f ↦ if ∀ y ∈ τ, f.val y = 0 then .zero else σ f
   refine ⟨σ', le_antisymm (fun y hy ↦ mem_coneOfSign_iff.mpr fun f ↦ ?_) ?_⟩
-  · by_cases hzero : ∀ z ∈ τ, f.1 z = 0
+  · by_cases hzero : ∀ z ∈ τ, f.val z = 0
     · dsimp only [σ']; split_ifs
       exact mem_halfspaceOfSign_zero.mpr (hzero y hy)
     · dsimp only [σ']; split_ifs
@@ -325,14 +331,14 @@ private lemma isFaceOf_coneOfSign_exists {S : Finset (Module.Dual ℝ E)} {σ : 
       simp only [T, dualGeneratorsOfSign, Finset.mem_union, Finset.mem_image, Finset.mem_filter,
         Finset.mem_attach, true_and] at hgT
       rcases hgT with ⟨f, -, rfl⟩ | ⟨f, -, rfl⟩
-      · have hzero : ∀ y ∈ τ, f.1 y = 0 := hg_tau
-        have hf0 : f.1 x = 0 := by
+      · have hzero : ∀ y ∈ τ, f.val y = 0 := hg_tau
+        have hf0 : f.val x = 0 := by
           have hxf := mem_coneOfSign_iff.mp hx f
           dsimp only [σ'] at hxf; split_ifs at hxf
           exact mem_halfspaceOfSign_zero.mp hxf
         simp [hf0]
-      · have hzero : ∀ y ∈ τ, f.1 y = 0 := fun y hy ↦ by simpa using hg_tau y hy
-        have hf0 : f.1 x = 0 := by
+      · have hzero : ∀ y ∈ τ, f.val y = 0 := fun y hy ↦ by simpa using hg_tau y hy
+        have hf0 : f.val x = 0 := by
           have hxf := mem_coneOfSign_iff.mp hx f
           dsimp only [σ'] at hxf; split_ifs at hxf
           exact mem_halfspaceOfSign_zero.mp hxf
@@ -366,7 +372,7 @@ theorem arrangementFan_cones_def (S : Finset (Module.Dual ℝ E))
 theorem isComplete_arrangementFan (S : Finset (Module.Dual ℝ E))
     (hS : ⨅ f ∈ S, LinearMap.ker f = ⊥) : (arrangementFan S hS).IsComplete :=
   (arrangementFan S hS).isComplete_iff.mpr fun x ↦
-    ⟨coneOfSign S (fun f ↦ SignType.sign (f.1 x)), ⟨_, rfl⟩, mem_coneOfSign_sign S x⟩
+    ⟨coneOfSign S (fun f ↦ SignType.sign (f.val x)), ⟨_, rfl⟩, mem_coneOfSign_sign S x⟩
 
 /-- Negation maps cones of `arrangementFan S hS` to cones of `arrangementFan S hS`. -/
 theorem neg_mem_arrangementFan_cones {S : Finset (Module.Dual ℝ E)}
@@ -385,7 +391,7 @@ theorem mapEquiv_neg_arrangementFan (S : Finset (Module.Dual ℝ E))
     LinearEquiv.mk (-LinearMap.id) Neg.neg (fun _ ↦ by simp) (fun _ ↦ by simp)
   ext τ; rw [PolyhedralFan.mem_mapEquiv_cones]
   have hmap_neg (C : PointedCone ℝ E) : PointedCone.map (e : E →ₗ[ℝ] E) C = -C := by
-    ext x; simp only [PointedCone.mem_map, Submodule.mem_neg, LinearEquiv.coe_coe]
+    ext x; simp only [PointedCone.mem_map, Submodule.mem_neg, LinearEquiv.coe_toLinearMap]
     exact ⟨fun ⟨y, hy, h⟩ ↦ (show y = -x by simpa [e] using congrArg Neg.neg h) ▸ hy,
       fun h ↦ ⟨-x, h, by simp [e]⟩⟩
   refine ⟨fun ⟨σ, hσ, hEq⟩ ↦ hEq ▸ hmap_neg σ ▸ neg_mem_arrangementFan_cones hσ, fun hτ ↦ ?_⟩
@@ -401,7 +407,7 @@ theorem eq_biUnion_arrangementFan_of_dual {S T : Finset (Module.Dual ℝ E)}
       ⋃ D ∈ {D ∈ (arrangementFan S hS).cones |
         D ≤ PointedCone.dual LinearMap.id (T : Set (Module.Dual ℝ E))}, (D : Set E) := by
   refine Subset.antisymm (fun x hx ↦ ?_) (iUnion₂_subset fun D hD ↦ hD.2)
-  let σ : S → SignType := fun f ↦ SignType.sign (f.1 x)
+  let σ : S → SignType := fun f ↦ SignType.sign (f.val x)
   have hxσ : x ∈ coneOfSign S σ := mem_coneOfSign_sign S x
   have hle : coneOfSign S σ ≤ PointedCone.dual LinearMap.id (T : Set (Module.Dual ℝ E)) := by
     intro y hy
@@ -629,7 +635,7 @@ theorem exists_commonSphericalRefinement (F : Finset (Σ j, SphericalPolytope E 
             (S_p : Set (Module.Dual ℝ E)) = p.2.cone := fun p _ ↦
       PointedCone.fg_iff_dualFG.mp p.2.cone_fg
     choose S_p hS_p using hDual_ex
-    let S : Finset (Module.Dual ℝ E) := F.attach.biUnion fun p ↦ S_p p.1 p.2
+    let S : Finset (Module.Dual ℝ E) := F.attach.biUnion fun p ↦ S_p p.val p.property
     have hS : ⨅ f ∈ S, LinearMap.ker f = ⊥ := by
       obtain ⟨p₀, hp₀⟩ := hFne
       refine le_antisymm (fun x hx ↦ ?_) bot_le
@@ -699,7 +705,7 @@ theorem exists_commonSphericalRefinement (F : Finset (Σ j, SphericalPolytope E 
       have hcov : affinePolytope P.cone ⊆ ⋃ A ∈ 𝔉, A := by
         intro y ⟨hyC, hy1⟩
         have hSp_sub : S_p ⟨j, P⟩ hPF ⊆ S :=
-          Finset.subset_biUnion_of_mem (fun p : F ↦ S_p p.1 p.2)
+          Finset.subset_biUnion_of_mem (fun p : F ↦ S_p p.val p.property)
             (Finset.mem_attach _ ⟨⟨j, P⟩, hPF⟩)
         have hPC_cov := eq_biUnion_arrangementFan_of_dual hS hSp_sub
         rw [hS_p ⟨j, P⟩ hPF] at hPC_cov

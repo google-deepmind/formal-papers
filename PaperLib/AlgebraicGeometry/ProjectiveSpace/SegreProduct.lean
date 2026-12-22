@@ -58,11 +58,11 @@ theorem irrelevant_segre_le_span_gen :
   intro a ha
   simp only [Set.mem_iUnion, SetLike.mem_coe] at ha
   obtain ⟨m, hm, ha⟩ := ha
-  have hdiag : a.1 ∈ SegreSubalgebra.diagonalSubmodule R σ τ m := by
+  have hdiag : a.val ∈ SegreSubalgebra.diagonalSubmodule R σ τ m := by
     rw [SegreSubalgebra.diagonalSubmodule_eq_inf_weightedLeft]
-    exact ⟨a.2, (Subalgebra.mem_grading_iff _ _).mp ha⟩
+    exact ⟨a.property, (Subalgebra.mem_grading_iff _ _).mp ha⟩
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
-  have hc0 : constantCoeff a.1 = 0 := by
+  have hc0 : constantCoeff a.val = 0 := by
     rw [constantCoeff_eq]
     by_contra hne
     have h0 := (SegreSubalgebra.mem_diagonalSubmodule_iff.mp hdiag hne).1
@@ -189,7 +189,7 @@ private lemma segreChartFstRingHom_eq_lift (i : σ) (j : τ) :
         hu1, one_pow, inv_one, Units.val_one, mul_one]
       exact (eval₂Hom_X' ((fromZeroRingHom segreGrading(R, σ, τ) _).comp
         (algebraMap R (segreGrading(R, σ, τ) 0)))
-        (fun a ↦ segreGenOver R σ τ i j a j) a.1).symm
+        (fun a ↦ segreGenOver R σ τ i j a j) a.val).symm
   exact RingHom.congr_fun hf (mvPolynomialAwayXAlgEquiv R σ i z)
 
 private lemma segreChartSndRingHom_eq_lift (i : σ) (j : τ) :
@@ -242,7 +242,7 @@ private lemma segreChartSndRingHom_eq_lift (i : σ) (j : τ) :
         hu1, one_pow, inv_one, Units.val_one, mul_one]
       exact (eval₂Hom_X' ((fromZeroRingHom segreGrading(R, σ, τ) _).comp
         (algebraMap R (segreGrading(R, σ, τ) 0)))
-        (fun b ↦ segreGenOver R σ τ i j i b) b.1).symm
+        (fun b ↦ segreGenOver R σ τ i j i b) b.val).symm
   exact RingHom.congr_fun hf (mvPolynomialAwayXAlgEquiv R τ j z)
 
 private lemma ringHom_apply_const_mul_homogeneous {R' A S : Type*} [CommRing R'] [CommRing S]

@@ -371,7 +371,7 @@ theorem exists_isFenceFor_of_isClockwiseSeq_reverse_append
   have hfence_AB : S.Ω.IsFence A' B' := S.Ω.isFence_interval_compl hu_bar hv_bar huv
   have ha_in_A' : ∀ i : Fin p, a i ∈ A' := by
     intro i
-    let m := p - 1 - i.1
+    let m := p - 1 - i.val
     have hm_lt : m < L.length := by simp [L, m]; omega
     have hLm : L[m]'hm_lt = a i := by
       rw [List.getElem_append_left (by simp [m]; omega), List.getElem_reverse]
@@ -431,10 +431,10 @@ theorem exists_leap_of_isClockwiseSeq
     (hends : ∀ i : Fin s, S.IsOmegaPathWithEnds (P i) (a i) (b i))
     (hcw : S.Ω.IsClockwiseSeq
       ((List.ofFn a).reverse ++
-        List.ofFn (fun i : Fin (s - 1) => b ⟨i.1 + 1, by omega⟩) ++
+        List.ofFn (fun i : Fin (s - 1) => b ⟨i.val + 1, by omega⟩) ++
         [b ⟨0, by omega⟩])) :
     range P ⊆ P_set ∧ (range P).ncard = s ∧ S.IsLeapTransaction (range P) := by
-  let b_perm := List.ofFn (fun i : Fin (s - 1) => b ⟨i.1 + 1, by omega⟩) ++ [b ⟨0, by omega⟩]
+  let b_perm := List.ofFn (fun i : Fin (s - 1) => b ⟨i.val + 1, by omega⟩) ++ [b ⟨0, by omega⟩]
   have hcw' : S.Ω.IsClockwiseSeq ((List.ofFn a).reverse ++ b_perm) := by
     simpa [b_perm, List.append_assoc] using hcw
   have hb_mem : ∀ i : Fin s, b i ∈ b_perm := by
@@ -463,11 +463,11 @@ theorem exists_doublecross_of_isClockwiseSeq
     (hcw : S.Ω.IsClockwiseSeq
       ((List.ofFn a).reverse ++
         [b ⟨1, by omega⟩, b ⟨0, by omega⟩] ++
-        List.ofFn (fun i : Fin (t - 4) => b ⟨i.1 + 2, by omega⟩) ++
+        List.ofFn (fun i : Fin (t - 4) => b ⟨i.val + 2, by omega⟩) ++
         [b ⟨t - 1, by omega⟩, b ⟨t - 2, by omega⟩])) :
     range P ⊆ P_set ∧ (range P).ncard = t ∧ S.IsDoublecrossTransaction (range P) := by
   let b_perm := [b ⟨1, by omega⟩, b ⟨0, by omega⟩] ++
-    List.ofFn (fun i : Fin (t - 4) => b ⟨i.1 + 2, by omega⟩) ++
+    List.ofFn (fun i : Fin (t - 4) => b ⟨i.val + 2, by omega⟩) ++
     [b ⟨t - 1, by omega⟩, b ⟨t - 2, by omega⟩]
   have hcw' : S.Ω.IsClockwiseSeq ((List.ofFn a).reverse ++ b_perm) := by
     simpa [b_perm, List.append_assoc] using hcw
@@ -502,7 +502,7 @@ theorem exists_clockwise_enumeration {P_set : Set (Graph α β)} {A B : Set α}
       Function.Injective R ∧ range R ⊆ P_set ∧
       Function.Injective φ ∧ Function.Surjective φ ∧
       (∀ i : Fin k, S.IsOmegaPathWithEnds (R i)
-        (L[k - 1 - i.1]'(by omega)) (L[k + (φ i).1]'(by omega))) ∧
+        (L[k - 1 - i.val]'(by omega)) (L[k + (φ i).val]'(by omega))) ∧
       (∀ (i : ℕ) (hi : i < L.length), i < k → L[i]'hi ∈ A) ∧
       (∀ (i : ℕ) (hi : i < L.length), k ≤ i → L[i]'hi ∈ B) ∧
       Disjoint (S.Ω.interval (L[2 * k - 1]'(by omega)) (L[0]'(by omega)))
@@ -604,14 +604,14 @@ theorem exists_clockwise_enumeration {P_set : Set (Graph α β)} {A B : Set α}
       omega
   have hex_Q : ∀ i : Fin k,
       ∃ P ∈ P_set, ∃ j : Fin k,
-        S.IsOmegaPathWithEnds P (L[k - 1 - i.1]'(by omega)) (L[k + j.1]'(by omega)) := by
+        S.IsOmegaPathWithEnds P (L[k - 1 - i.val]'(by omega)) (L[k + j.val]'(by omega)) := by
     intro i
-    have h_in_W : L[k - 1 - i.1]'(by omega) ∈ W := by
+    have h_in_W : L[k - 1 - i.val]'(by omega) ∈ W := by
       rw [← hL_set]; exact List.getElem_mem (by omega)
-    have h_in_A : L[k - 1 - i.1]'(by omega) ∈ A := hL_A (k - 1 - i.1) (by omega) (by omega)
+    have h_in_A : L[k - 1 - i.val]'(by omega) ∈ A := hL_A (k - 1 - i.val) (by omega) (by omega)
     obtain ⟨P, hP_in, y, hPy⟩ := h_in_W
     obtain ⟨aP, haPA, bP, hbPB, hP_ends⟩ := hfence.2.2 P hP_in
-    have haP_eq : aP = L[k - 1 - i.1]'(by omega) := by
+    have haP_eq : aP = L[k - 1 - i.val]'(by omega) := by
       rcases hP_ends.ends_eq S hPy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · rfl
       · exact (disjoint_left.mp hfence.2.1.2.2.1 h_in_A hbPB).elim
@@ -629,7 +629,7 @@ theorem exists_clockwise_enumeration {P_set : Set (Graph α β)} {A B : Set α}
   let φ (i : Fin k) : Fin k := (hex_Q i).choose_spec.2.choose
   have hR_in : ∀ i : Fin k, R i ∈ P_set := fun i => (hex_Q i).choose_spec.1
   have hR_ends : ∀ i : Fin k,
-      S.IsOmegaPathWithEnds (R i) (L[k - 1 - i.1]'(by omega)) (L[k + (φ i).1]'(by omega)) :=
+      S.IsOmegaPathWithEnds (R i) (L[k - 1 - i.val]'(by omega)) (L[k + (φ i).val]'(by omega)) :=
     fun i => (hex_Q i).choose_spec.2.choose_spec
   have hL_B : ∀ (i : ℕ) (hi : i < L.length), k ≤ i → L[i]'hi ∈ B := by
     intro i hi hki
@@ -669,15 +669,15 @@ theorem exists_clockwise_enumeration {P_set : Set (Graph α β)} {A B : Set α}
     · have := (List.Nodup.getElem_inj_iff hL_cw.1).mp h_eq
       ext; omega
     · exfalso
-      have hA_j : L[k - 1 - j.1]'(by omega) ∈ A := hL_A (k - 1 - j.1) (by omega) (by omega)
-      have hB_i : L[k + (φ i).1]'(by omega) ∈ B := hL_B (k + (φ i).1) (by omega) (by omega)
+      have hA_j : L[k - 1 - j.val]'(by omega) ∈ A := hL_A (k - 1 - j.val) (by omega) (by omega)
+      have hB_i : L[k + (φ i).val]'(by omega) ∈ B := hL_B (k + (φ i).val) (by omega) (by omega)
       exact disjoint_left.mp hfence.2.1.2.2.1 hA_j (h_eq ▸ hB_i)
   have hφ_inj : Function.Injective φ := by
     intro i j heq
     by_contra hne
     have hne_R : R i ≠ R j := fun h => hne (hR_inj h)
     have hdisj_R : Disjoint V(R i) V(R j) := hfence.1.2 (hR_in i) (hR_in j) hne_R
-    have h_same_b : L[k + (φ i).1]'(by omega) = L[k + (φ j).1]'(by omega) := by
+    have h_same_b : L[k + (φ i).val]'(by omega) = L[k + (φ j).val]'(by omega) := by
       congr 1; rw [heq]
     exact disjoint_left.mp hdisj_R (hR_ends i).1.right_mem (h_same_b ▸ (hR_ends j).1.right_mem)
   have hφ_surj : Function.Surjective φ := Finite.surjective_of_injective hφ_inj
@@ -699,7 +699,7 @@ theorem exists_clockwise_enumeration_of_crooked
       Function.Injective R ∧ range R ⊆ P_set ∧
       Function.Injective φ ∧ Function.Surjective φ ∧
       (∀ i : Fin k, S.IsOmegaPathWithEnds (R i)
-        (L[k - 1 - i.1]'(by omega)) (L[k + (φ i).1]'(by omega))) ∧
+        (L[k - 1 - i.val]'(by omega)) (L[k + (φ i).val]'(by omega))) ∧
       φ ⟨0, by omega⟩ ≠ ⟨0, by omega⟩ ∧
       φ ⟨k - 1, by omega⟩ ≠ ⟨k - 1, by omega⟩ := by
   obtain ⟨A, B, hfence⟩ := hcrooked.1
@@ -741,14 +741,14 @@ theorem exists_clockwise_enumeration_of_crooked
 /-! ## Erdős–Szekeres and Longest Increasing Subsequence on `Fin k` -/
 
 private theorem strictMono_fin_ge {m k : ℕ} {x : Fin m → Fin k} (hx : StrictMono x) :
-    ∀ (d : ℕ) (hd : d < m), d ≤ (x ⟨d, hd⟩).1 := by
+    ∀ (d : ℕ) (hd : d < m), d ≤ (x ⟨d, hd⟩).val := by
   intro d
   induction d with
   | zero => intro _; exact Nat.zero_le _
   | succ d ih =>
     intro hd
     have hprev := ih (Nat.lt_of_succ_lt hd)
-    have hstep : (x ⟨d, Nat.lt_of_succ_lt hd⟩).1 < (x ⟨d + 1, hd⟩).1 :=
+    have hstep : (x ⟨d, Nat.lt_of_succ_lt hd⟩).val < (x ⟨d + 1, hd⟩).val :=
       hx (by simp [Fin.mk_lt_mk])
     omega
 
@@ -763,7 +763,7 @@ private theorem not_isIncSubseq_succ {k : ℕ} (φ : Fin k → Fin k) :
     ¬ IsIncSubseq φ (k + 1) := by
   rintro ⟨x, hx, _⟩
   have hge := strictMono_fin_ge hx k (Nat.lt_succ_self k)
-  have hlt := (x ⟨k, Nat.lt_succ_self k⟩).2
+  have hlt := (x ⟨k, Nat.lt_succ_self k⟩).isLt
   omega
 
 private theorem not_isIncEndingAt_succ {k : ℕ} (φ : Fin k → Fin k) (i : Fin k) :
@@ -838,21 +838,21 @@ private theorem exists_strictMono_mem_of_ncard_ge {k : ℕ} :
       omega
     obtain ⟨idx', hmono', hmem'⟩ := ih T' hcard_T'
     let idx (j : Fin (r + 1)) : Fin k :=
-      if hj : j.1 = 0 then x₀ else idx' ⟨j.1 - 1, by omega⟩
+      if hj : j.val = 0 then x₀ else idx' ⟨j.val - 1, by omega⟩
     refine ⟨idx, fun i j hij => ?_, fun j => ?_⟩
-    · by_cases hi0 : i.1 = 0
-      · have hj0 : j.1 ≠ 0 := by omega
+    · by_cases hi0 : i.val = 0
+      · have hj0 : j.val ≠ 0 := by omega
         simp only [idx, hi0, hj0, ↓reduceDIte]
-        have hmem_j := hmem' ⟨j.1 - 1, by omega⟩
+        have hmem_j := hmem' ⟨j.val - 1, by omega⟩
         exact lt_of_le_of_ne (hx₀_min _ hmem_j.1) (Ne.symm hmem_j.2)
-      · have hj0 : j.1 ≠ 0 := by omega
+      · have hj0 : j.val ≠ 0 := by omega
         simp only [idx, hi0, hj0, ↓reduceDIte]
         exact hmono' (by simp only [Fin.mk_lt_mk]; omega)
-    · by_cases hj0 : j.1 = 0
+    · by_cases hj0 : j.val = 0
       · simp only [idx, hj0, ↓reduceDIte]
         exact hx₀_in
       · simp only [idx, hj0, ↓reduceDIte]
-        exact (hmem' ⟨j.1 - 1, by omega⟩).1
+        exact (hmem' ⟨j.val - 1, by omega⟩).1
 
 /-- Erdős–Szekeres theorem for an injective map `φ : Fin k → Fin k`: if `(r - 1) * M ≤ k` with
 `2 ≤ r` and `1 ≤ M`, then either there is a decreasing subsequence of length `r`, or there is a
@@ -888,56 +888,57 @@ theorem exists_decreasing_or_max_increasing {k r M : ℕ}
     obtain ⟨x, hx, hφx⟩ := hinc_n
     have hnot_prepend : ∀ p : Fin k, ¬ (p < x ⟨0, by omega⟩ ∧ φ p < φ (x ⟨0, by omega⟩)) := by
       rintro p ⟨hp_x, hp_φ⟩
-      refine hnot_succ ⟨fun j : Fin (n + 1) => if hj : j.1 = 0 then p else x ⟨j.1 - 1, by omega⟩,
+      refine hnot_succ ⟨fun j : Fin (n + 1) => if hj : j.val =
+          0 then p else x ⟨j.val - 1, by omega⟩,
           ?_, ?_⟩
       · intro i j hij
-        by_cases hi0 : i.1 = 0
-        · have hj0 : j.1 ≠ 0 := by omega
+        by_cases hi0 : i.val = 0
+        · have hj0 : j.val ≠ 0 := by omega
           simp only [hi0, hj0, ↓reduceDIte]
-          rcases eq_or_lt_of_le (Nat.zero_le (j.1 - 1)) with h0 | hpos
-          · have h_eq : (⟨j.1 - 1, by omega⟩ : Fin n) = ⟨0, by omega⟩ := by ext; dsimp; omega
+          rcases eq_or_lt_of_le (Nat.zero_le (j.val - 1)) with h0 | hpos
+          · have h_eq : (⟨j.val - 1, by omega⟩ : Fin n) = ⟨0, by omega⟩ := by ext; dsimp; omega
             rw [h_eq]; exact hp_x
           · exact lt_trans hp_x (hx (by simp only [Fin.mk_lt_mk]; omega))
-        · have hj0 : j.1 ≠ 0 := by omega
+        · have hj0 : j.val ≠ 0 := by omega
           simp only [hi0, hj0, ↓reduceDIte]
           exact hx (by simp only [Fin.mk_lt_mk]; omega)
       · intro i j hij
         change φ _ < φ _
-        by_cases hi0 : i.1 = 0
-        · have hj0 : j.1 ≠ 0 := by omega
+        by_cases hi0 : i.val = 0
+        · have hj0 : j.val ≠ 0 := by omega
           simp only [hi0, hj0, ↓reduceDIte]
-          rcases eq_or_lt_of_le (Nat.zero_le (j.1 - 1)) with h0 | hpos
-          · have h_eq : (⟨j.1 - 1, by omega⟩ : Fin n) = ⟨0, by omega⟩ := by ext; dsimp; omega
+          rcases eq_or_lt_of_le (Nat.zero_le (j.val - 1)) with h0 | hpos
+          · have h_eq : (⟨j.val - 1, by omega⟩ : Fin n) = ⟨0, by omega⟩ := by ext; dsimp; omega
             rw [h_eq]; exact hp_φ
           · exact lt_trans hp_φ (hφx (by simp only [Fin.mk_lt_mk]; omega))
-        · have hj0 : j.1 ≠ 0 := by omega
+        · have hj0 : j.val ≠ 0 := by omega
           simp only [hi0, hj0, ↓reduceDIte]
           exact hφx (by simp only [Fin.mk_lt_mk]; omega)
     have hnot_append : ∀ p : Fin k,
         ¬ (x ⟨n - 1, by omega⟩ < p ∧ φ (x ⟨n - 1, by omega⟩) < φ p) := by
       rintro p ⟨hp_x, hp_φ⟩
-      refine hnot_succ ⟨fun j : Fin (n + 1) => if hj : j.1 < n then x ⟨j.1, hj⟩ else p, ?_, ?_⟩
+      refine hnot_succ ⟨fun j : Fin (n + 1) => if hj : j.val < n then x ⟨j.val, hj⟩ else p, ?_, ?_⟩
       · intro i j hij
-        by_cases hj_n : j.1 < n
-        · have hi_n : i.1 < n := Nat.lt_trans hij hj_n
+        by_cases hj_n : j.val < n
+        · have hi_n : i.val < n := Nat.lt_trans hij hj_n
           simp only [hi_n, hj_n, ↓reduceDIte]
           exact hx hij
-        · have hi_n : i.1 < n := by omega
+        · have hi_n : i.val < n := by omega
           simp only [hi_n, hj_n, ↓reduceDIte]
-          rcases eq_or_lt_of_le (by omega : i.1 ≤ n - 1) with heq | hlt
-          · have h_eq : (⟨i.1, hi_n⟩ : Fin n) = ⟨n - 1, by omega⟩ := by ext; dsimp; omega
+          rcases eq_or_lt_of_le (by omega : i.val ≤ n - 1) with heq | hlt
+          · have h_eq : (⟨i.val, hi_n⟩ : Fin n) = ⟨n - 1, by omega⟩ := by ext; dsimp; omega
             rw [h_eq]; exact hp_x
           · exact lt_trans (hx (by simp only [Fin.mk_lt_mk]; exact hlt)) hp_x
       · intro i j hij
         change φ _ < φ _
-        by_cases hj_n : j.1 < n
-        · have hi_n : i.1 < n := Nat.lt_trans hij hj_n
+        by_cases hj_n : j.val < n
+        · have hi_n : i.val < n := Nat.lt_trans hij hj_n
           simp only [hi_n, hj_n, ↓reduceDIte]
           exact hφx hij
-        · have hi_n : i.1 < n := by omega
+        · have hi_n : i.val < n := by omega
           simp only [hi_n, hj_n, ↓reduceDIte]
-          rcases eq_or_lt_of_le (by omega : i.1 ≤ n - 1) with heq | hlt
-          · have h_eq : (⟨i.1, hi_n⟩ : Fin n) = ⟨n - 1, by omega⟩ := by ext; dsimp; omega
+          rcases eq_or_lt_of_le (by omega : i.val ≤ n - 1) with heq | hlt
+          · have h_eq : (⟨i.val, hi_n⟩ : Fin n) = ⟨n - 1, by omega⟩ := by ext; dsimp; omega
             rw [h_eq]; exact hp_φ
           · exact lt_trans (hφx (by simp only [Fin.mk_lt_mk]; exact hlt)) hp_φ
     refine ⟨n, hMn, x, hx, hφx, ?_, ?_, ?_, ?_⟩
@@ -989,7 +990,7 @@ theorem exists_decreasing_or_max_increasing {k r M : ℕ}
       intro i
       by_contra hgt
       obtain ⟨x, hx, hφx, _⟩ := hlen_spec i
-      refine hnot_succ ⟨fun j : Fin (n + 1) => x ⟨j.1, by omega⟩,
+      refine hnot_succ ⟨fun j : Fin (n + 1) => x ⟨j.val, by omega⟩,
         fun a b hab => hx (by simp only [Fin.mk_lt_mk]; exact hab),
         fun a b hab => hφx (by simp only [Fin.mk_lt_mk]; exact hab)⟩
     let f (i : Fin k) : ℕ := len i - 1
@@ -1016,35 +1017,35 @@ theorem exists_decreasing_or_max_increasing {k r M : ℕ}
       have hp_a := hlen_pos (idx a)
       have hend_a := hx_end hp_a
       refine hlen_not_succ (idx b) ⟨fun j : Fin (len (idx b) + 1) =>
-        if hj : j.1 < len (idx a) then x ⟨j.1, hj⟩ else idx b, ?_, ?_, ?_⟩
+        if hj : j.val < len (idx a) then x ⟨j.val, hj⟩ else idx b, ?_, ?_, ?_⟩
       · intro u v huv
-        by_cases hv_lt : v.1 < len (idx a)
-        · have hu_lt : u.1 < len (idx a) := Nat.lt_trans huv hv_lt
+        by_cases hv_lt : v.val < len (idx a)
+        · have hu_lt : u.val < len (idx a) := Nat.lt_trans huv hv_lt
           simp only [hu_lt, hv_lt, ↓reduceDIte]
           exact hx huv
-        · have hu_lt : u.1 < len (idx a) := by omega
+        · have hu_lt : u.val < len (idx a) := by omega
           simp only [hu_lt, hv_lt, ↓reduceDIte]
-          rcases eq_or_lt_of_le (by omega : u.1 ≤ len (idx a) - 1) with heq_u | hlt_u
-          · have h_eq : (⟨u.1, hu_lt⟩ : Fin (len (idx a))) = ⟨len (idx a) - 1, by omega⟩ := by
+          rcases eq_or_lt_of_le (by omega : u.val ≤ len (idx a) - 1) with heq_u | hlt_u
+          · have h_eq : (⟨u.val, hu_lt⟩ : Fin (len (idx a))) = ⟨len (idx a) - 1, by omega⟩ := by
               ext; dsimp; omega
             rw [h_eq, hend_a]; exact hij
-          · have h_step : x ⟨u.1, hu_lt⟩ < x ⟨len (idx a) - 1, by omega⟩ :=
+          · have h_step : x ⟨u.val, hu_lt⟩ < x ⟨len (idx a) - 1, by omega⟩ :=
               hx (by simp only [Fin.mk_lt_mk]; exact hlt_u)
             rw [hend_a] at h_step
             exact lt_trans h_step hij
       · intro u v huv
         change φ _ < φ _
-        by_cases hv_lt : v.1 < len (idx a)
-        · have hu_lt : u.1 < len (idx a) := Nat.lt_trans huv hv_lt
+        by_cases hv_lt : v.val < len (idx a)
+        · have hu_lt : u.val < len (idx a) := Nat.lt_trans huv hv_lt
           simp only [hu_lt, hv_lt, ↓reduceDIte]
           exact hφx huv
-        · have hu_lt : u.1 < len (idx a) := by omega
+        · have hu_lt : u.val < len (idx a) := by omega
           simp only [hu_lt, hv_lt, ↓reduceDIte]
-          rcases eq_or_lt_of_le (by omega : u.1 ≤ len (idx a) - 1) with heq_u | hlt_u
-          · have h_eq : (⟨u.1, hu_lt⟩ : Fin (len (idx a))) = ⟨len (idx a) - 1, by omega⟩ := by
+          rcases eq_or_lt_of_le (by omega : u.val ≤ len (idx a) - 1) with heq_u | hlt_u
+          · have h_eq : (⟨u.val, hu_lt⟩ : Fin (len (idx a))) = ⟨len (idx a) - 1, by omega⟩ := by
               ext; dsimp; omega
             rw [h_eq, hend_a]; exact hlt
-          · have h_step : φ (x ⟨u.1, hu_lt⟩) < φ (x ⟨len (idx a) - 1, by omega⟩) :=
+          · have h_step : φ (x ⟨u.val, hu_lt⟩) < φ (x ⟨len (idx a) - 1, by omega⟩) :=
               hφx (by simp only [Fin.mk_lt_mk]; exact hlt_u)
             rw [hend_a] at h_step
             exact lt_trans h_step hlt
@@ -1065,31 +1066,31 @@ theorem exists_crosscap_of_decreasing
     {R : Fin k → Graph α β} (hR_inj : Function.Injective R) (hR_sub : range R ⊆ P_set)
     {φ : Fin k → Fin k}
     (hR_ends : ∀ i : Fin k, S.IsOmegaPathWithEnds (R i)
-      (L[k - 1 - i.1]'(by omega)) (L[k + (φ i).1]'(by omega)))
+      (L[k - 1 - i.val]'(by omega)) (L[k + (φ i).val]'(by omega)))
     (idx : Fin r → Fin k) (hidx_mono : StrictMono idx) (hφ_anti : StrictAnti (φ ∘ idx)) :
     ∃ P_set' ⊆ P_set, P_set'.ncard = r ∧ S.IsCrosscapTransaction P_set' := by
   let P' (j : Fin r) : Graph α β := R (idx j)
-  let fa (j : Fin r) : ℕ := k - 1 - (idx j).1
-  let fb (j : Fin r) : ℕ := k + (φ (idx j)).1
+  let fa (j : Fin r) : ℕ := k - 1 - (idx j).val
+  let fb (j : Fin r) : ℕ := k + (φ (idx j)).val
   have hfa_lt : ∀ j : Fin r, fa j < L.length := fun j => by dsimp [fa]; omega
   have hfb_lt : ∀ j : Fin r, fb j < L.length := fun j => by dsimp [fb]; omega
   let a' (j : Fin r) : α := L[fa j]'(hfa_lt j)
   let b' (j : Fin r) : α := L[fb j]'(hfb_lt j)
   have hfa_anti : StrictAnti fa := by
     intro i j hij
-    have hlt : (idx i).1 < (idx j).1 := hidx_mono hij
-    have := (idx j).2
+    have hlt : (idx i).val < (idx j).val := hidx_mono hij
+    have := (idx j).isLt
     dsimp [fa]; omega
   have hfb_anti : StrictAnti fb := by
     intro i j hij
-    have hlt : (φ (idx j)).1 < (φ (idx i)).1 := hφ_anti hij
+    have hlt : (φ (idx j)).val < (φ (idx i)).val := hφ_anti hij
     dsimp [fb]; omega
   have hsub_a : CyclicPerm.IsBoundedSubseq L ((List.ofFn a').reverse) 0 k :=
     CyclicPerm.IsBoundedSubseq.ofFn_reverse_strictAnti L (by omega) fa hfa_lt
       (fun j => Nat.zero_le _) (fun j => by dsimp [fa]; omega) hfa_anti
   have hsub_b : CyclicPerm.IsBoundedSubseq L ((List.ofFn b').reverse) k (2 * k) :=
     CyclicPerm.IsBoundedSubseq.ofFn_reverse_strictAnti L (by omega) fb hfb_lt
-      (fun j => by dsimp [fb]; omega) (fun j => by have := (φ (idx j)).2; dsimp [fb]; omega)
+      (fun j => by dsimp [fb]; omega) (fun j => by have := (φ (idx j)).isLt; dsimp [fb]; omega)
           hfb_anti
   have hcw : S.Ω.IsClockwiseSeq ((List.ofFn a').reverse ++ (List.ofFn b').reverse) :=
     hL_cw.of_isBoundedSubseq (hsub_a.append hsub_b)
@@ -1109,65 +1110,65 @@ theorem exists_leap_typeA
     {R : Fin k → Graph α β} (hR_inj : Function.Injective R) (hR_sub : range R ⊆ P_set)
     {φ : Fin k → Fin k}
     (hR_ends : ∀ i : Fin k, S.IsOmegaPathWithEnds (R i)
-      (L[k - 1 - i.1]'(by omega)) (L[k + (φ i).1]'(by omega)))
+      (L[k - 1 - i.val]'(by omega)) (L[k + (φ i).val]'(by omega)))
     (q : Fin (s - 1) → Fin k) (hq_mono : StrictMono q) (hφq_mono : StrictMono (φ ∘ q))
     (p : Fin k) (hp_lt : p < q ⟨0, by omega⟩) (hφp_gt : φ (q ⟨s - 2, by omega⟩) < φ p) :
     ∃ P_set' ⊆ P_set, P_set'.ncard = s ∧ S.IsLeapTransaction P_set' := by
-  let idx (i : Fin s) : Fin k := if hi0 : i.1 = 0 then p else q ⟨i.1 - 1, by omega⟩
+  let idx (i : Fin s) : Fin k := if hi0 : i.val = 0 then p else q ⟨i.val - 1, by omega⟩
   have hidx_mono : StrictMono idx := by
     intro i j hij
-    by_cases hi0 : i.1 = 0
-    · have hj0 : j.1 ≠ 0 := by omega
+    by_cases hi0 : i.val = 0
+    · have hj0 : j.val ≠ 0 := by omega
       simp only [idx, hi0, hj0, ↓reduceDIte]
-      rcases eq_or_lt_of_le (Nat.zero_le (j.1 - 1)) with h0 | hpos
-      · have h_eq : (⟨j.1 - 1, by omega⟩ : Fin (s - 1)) = ⟨0, by omega⟩ := by ext; dsimp; omega
+      rcases eq_or_lt_of_le (Nat.zero_le (j.val - 1)) with h0 | hpos
+      · have h_eq : (⟨j.val - 1, by omega⟩ : Fin (s - 1)) = ⟨0, by omega⟩ := by ext; dsimp; omega
         rw [h_eq]; exact hp_lt
       · exact lt_trans hp_lt (hq_mono (by simp only [Fin.mk_lt_mk]; omega))
-    · have hj0 : j.1 ≠ 0 := by omega
+    · have hj0 : j.val ≠ 0 := by omega
       simp only [idx, hi0, hj0, ↓reduceDIte]
       exact hq_mono (by simp only [Fin.mk_lt_mk]; omega)
   let P' (i : Fin s) : Graph α β := R (idx i)
-  let fa (i : Fin s) : ℕ := k - 1 - (idx i).1
+  let fa (i : Fin s) : ℕ := k - 1 - (idx i).val
   have hfa_lt : ∀ i : Fin s, fa i < L.length := fun i => by dsimp [fa]; omega
   let a' (i : Fin s) : α := L[fa i]'(hfa_lt i)
-  let b' (i : Fin s) : α := L[k + (φ (idx i)).1]'(by omega)
+  let b' (i : Fin s) : α := L[k + (φ (idx i)).val]'(by omega)
   have hfa_anti : StrictAnti fa := by
     intro i j hij
-    have hlt : (idx i).1 < (idx j).1 := hidx_mono hij
-    have := (idx j).2
+    have hlt : (idx i).val < (idx j).val := hidx_mono hij
+    have := (idx j).isLt
     dsimp [fa]; omega
   have hsub_a : CyclicPerm.IsBoundedSubseq L ((List.ofFn a').reverse) 0 k :=
     CyclicPerm.IsBoundedSubseq.ofFn_reverse_strictAnti L (by omega) fa hfa_lt
       (fun i => Nat.zero_le _) (fun i => by dsimp [fa]; omega) hfa_anti
-  let fb_mid (i : Fin (s - 1)) : ℕ := k + (φ (q i)).1
+  let fb_mid (i : Fin (s - 1)) : ℕ := k + (φ (q i)).val
   have hfb_mid_lt : ∀ i : Fin (s - 1), fb_mid i < L.length := fun i => by dsimp [fb_mid]; omega
-  have hfb_mid_hi : ∀ i : Fin (s - 1), fb_mid i < k + (φ p).1 := by
+  have hfb_mid_hi : ∀ i : Fin (s - 1), fb_mid i < k + (φ p).val := by
     intro i
-    have hi_le : i ≤ ⟨s - 2, by omega⟩ := by change i.1 ≤ s - 2; omega
-    have hle : (φ (q i)).1 ≤ (φ (q ⟨s - 2, by omega⟩)).1 := hφq_mono.monotone hi_le
-    have hlt : (φ (q ⟨s - 2, by omega⟩)).1 < (φ p).1 := hφp_gt
+    have hi_le : i ≤ ⟨s - 2, by omega⟩ := by change i.val ≤ s - 2; omega
+    have hle : (φ (q i)).val ≤ (φ (q ⟨s - 2, by omega⟩)).val := hφq_mono.monotone hi_le
+    have hlt : (φ (q ⟨s - 2, by omega⟩)).val < (φ p).val := hφp_gt
     dsimp [fb_mid]; omega
   have hfb_mid_mono : StrictMono fb_mid := by
     intro i j hij
-    have hlt : (φ (q i)).1 < (φ (q j)).1 := hφq_mono hij
+    have hlt : (φ (q i)).val < (φ (q j)).val := hφq_mono hij
     dsimp [fb_mid]; omega
-  have h_mid_eq : List.ofFn (fun i : Fin (s - 1) => b' ⟨i.1 + 1, by omega⟩) =
+  have h_mid_eq : List.ofFn (fun i : Fin (s - 1) => b' ⟨i.val + 1, by omega⟩) =
       List.ofFn (fun i : Fin (s - 1) => L[fb_mid i]'(hfb_mid_lt i)) := by
     simp [b', idx, fb_mid]
   have hsub_b_mid : CyclicPerm.IsBoundedSubseq L
-      (List.ofFn (fun i : Fin (s - 1) => b' ⟨i.1 + 1, by omega⟩)) k (k + (φ p).1) := by
+      (List.ofFn (fun i : Fin (s - 1) => b' ⟨i.val + 1, by omega⟩)) k (k + (φ p).val) := by
     rw [h_mid_eq]
     exact CyclicPerm.IsBoundedSubseq.ofFn_strictMono L (by omega) fb_mid hfb_mid_lt
       (fun i => by dsimp [fb_mid]; omega) hfb_mid_hi hfb_mid_mono
-  have h_b0_eq : b' ⟨0, by omega⟩ = L[k + (φ p).1]'(by omega) := by
+  have h_b0_eq : b' ⟨0, by omega⟩ = L[k + (φ p).val]'(by omega) := by
     simp [b', idx]
-  have hsub_b0 : CyclicPerm.IsBoundedSubseq L [b' ⟨0, by omega⟩] (k + (φ p).1) (2 * k) := by
+  have hsub_b0 : CyclicPerm.IsBoundedSubseq L [b' ⟨0, by omega⟩] (k + (φ p).val) (2 * k) := by
     rw [h_b0_eq]
     exact CyclicPerm.IsBoundedSubseq.singleton L (by omega) le_rfl
-      (by have := (φ p).2; omega)
+      (by have := (φ p).isLt; omega)
   have hcw : S.Ω.IsClockwiseSeq
       ((List.ofFn a').reverse ++
-        List.ofFn (fun i : Fin (s - 1) => b' ⟨i.1 + 1, by omega⟩) ++
+        List.ofFn (fun i : Fin (s - 1) => b' ⟨i.val + 1, by omega⟩) ++
         [b' ⟨0, by omega⟩]) :=
     hL_cw.of_isBoundedSubseq ((hsub_a.append hsub_b_mid).append hsub_b0)
   have hP'_inj : Function.Injective P' := hR_inj.comp hidx_mono.injective
@@ -1186,51 +1187,51 @@ theorem exists_leap_typeB
     {R : Fin k → Graph α β} (hR_inj : Function.Injective R) (hR_sub : range R ⊆ P_set)
     {φ : Fin k → Fin k}
     (hR_ends : ∀ i : Fin k, S.IsOmegaPathWithEnds (R i)
-      (L[k - 1 - i.1]'(by omega)) (L[k + (φ i).1]'(by omega)))
+      (L[k - 1 - i.val]'(by omega)) (L[k + (φ i).val]'(by omega)))
     (q : Fin (s - 1) → Fin k) (hq_mono : StrictMono q) (hφq_mono : StrictMono (φ ∘ q))
     (p : Fin k) (hp_gt : q ⟨s - 2, by omega⟩ < p) (hφp_lt : φ p < φ (q ⟨0, by omega⟩)) :
     ∃ P_set' ⊆ P_set, P_set'.ncard = s ∧ S.IsLeapTransaction P_set' := by
-  let idx (i : Fin s) : Fin k := if hi0 : i.1 = 0 then p else q ⟨i.1 - 1, by omega⟩
+  let idx (i : Fin s) : Fin k := if hi0 : i.val = 0 then p else q ⟨i.val - 1, by omega⟩
   have hq_lt_p : ∀ j : Fin (s - 1), q j < p := by
     intro j
-    have hj_le : j ≤ ⟨s - 2, by omega⟩ := by change j.1 ≤ s - 2; omega
+    have hj_le : j ≤ ⟨s - 2, by omega⟩ := by change j.val ≤ s - 2; omega
     exact lt_of_le_of_lt (hq_mono.monotone hj_le) hp_gt
   have hidx_inj : Function.Injective idx := by
     intro i j hij
-    by_cases hi0 : i.1 = 0
-    · by_cases hj0 : j.1 = 0
+    by_cases hi0 : i.val = 0
+    · by_cases hj0 : j.val = 0
       · ext; omega
       · simp only [idx, hi0, hj0, ↓reduceDIte] at hij
-        exact (ne_of_gt (hq_lt_p ⟨j.1 - 1, by omega⟩) hij).elim
-    · by_cases hj0 : j.1 = 0
+        exact (ne_of_gt (hq_lt_p ⟨j.val - 1, by omega⟩) hij).elim
+    · by_cases hj0 : j.val = 0
       · simp only [idx, hi0, hj0, ↓reduceDIte] at hij
-        exact (ne_of_lt (hq_lt_p ⟨i.1 - 1, by omega⟩) hij).elim
+        exact (ne_of_lt (hq_lt_p ⟨i.val - 1, by omega⟩) hij).elim
       · simp only [idx, hi0, hj0, ↓reduceDIte] at hij
         have heq := hq_mono.injective hij
         ext; have := congrArg Fin.val heq; dsimp at this; omega
   let P' (i : Fin s) : Graph α β := R (idx i)
   let a' (i : Fin s) : α :=
-    if hi0 : i.1 = 0 then L[k + (φ p).1]'(by omega)
-    else L[k - 1 - (q ⟨i.1 - 1, by omega⟩).1]'(by omega)
+    if hi0 : i.val = 0 then L[k + (φ p).val]'(by omega)
+    else L[k - 1 - (q ⟨i.val - 1, by omega⟩).val]'(by omega)
   let b' (i : Fin s) : α :=
-    if hi0 : i.1 = 0 then L[k - 1 - p.1]'(by omega)
-    else L[k + (φ (q ⟨i.1 - 1, by omega⟩)).1]'(by omega)
+    if hi0 : i.val = 0 then L[k - 1 - p.val]'(by omega)
+    else L[k + (φ (q ⟨i.val - 1, by omega⟩)).val]'(by omega)
   have hends' : ∀ i : Fin s, S.IsOmegaPathWithEnds (P' i) (a' i) (b' i) := by
     intro i
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · simp only [P', idx, a', b', hi0, ↓reduceDIte]
       exact (hR_ends p).symm S
     · simp only [P', idx, a', b', hi0, ↓reduceDIte]
-      exact hR_ends (q ⟨i.1 - 1, by omega⟩)
-  let fa_q (j : Fin (s - 1)) : ℕ := k - 1 - (q j).1
+      exact hR_ends (q ⟨i.val - 1, by omega⟩)
+  let fa_q (j : Fin (s - 1)) : ℕ := k - 1 - (q j).val
   have hfa_q_lt : ∀ j : Fin (s - 1), fa_q j < L.length := fun j => by dsimp [fa_q]; omega
-  let fb_q (j : Fin (s - 1)) : ℕ := k + (φ (q j)).1
+  let fb_q (j : Fin (s - 1)) : ℕ := k + (φ (q j)).val
   have hfb_q_lt : ∀ j : Fin (s - 1), fb_q j < L.length := fun j => by dsimp [fb_q]; omega
   have h_a_rev_eq : (List.ofFn a').reverse =
       (List.ofFn (fun j : Fin (s - 1) => L[fa_q j]'(hfa_q_lt j))).reverse ++
-        [L[k + (φ p).1]'(by omega)] := by
+        [L[k + (φ p).val]'(by omega)] := by
     have h_a_eq : List.ofFn a' =
-        [L[k + (φ p).1]'(by omega)] ++
+        [L[k + (φ p).val]'(by omega)] ++
           List.ofFn (fun j : Fin (s - 1) => L[fa_q j]'(hfa_q_lt j)) := by
       apply List.ext_getElem
       · simp; omega
@@ -1240,50 +1241,50 @@ theorem exists_leap_typeB
         · rw [List.getElem_ofFn, List.getElem_append_right (by simp; omega)]
           simp [a', Nat.ne_of_gt hi_pos, fa_q]
     rw [h_a_eq, List.reverse_append, List.reverse_singleton]
-  have h_b_mid_eq : List.ofFn (fun j : Fin (s - 1) => b' ⟨j.1 + 1, by omega⟩) =
+  have h_b_mid_eq : List.ofFn (fun j : Fin (s - 1) => b' ⟨j.val + 1, by omega⟩) =
       List.ofFn (fun j : Fin (s - 1) => L[fb_q j]'(hfb_q_lt j)) := by
     simp [b', fb_q]
-  have h_b0_eq : b' ⟨0, by omega⟩ = L[k - 1 - p.1]'(by omega) := by
+  have h_b0_eq : b' ⟨0, by omega⟩ = L[k - 1 - p.val]'(by omega) := by
     simp [b']
-  let mid₁ := k - 1 - (q ⟨s - 2, by omega⟩).1
-  let mid₂ := k + (φ (q ⟨0, by omega⟩)).1
-  have hsub_1 : CyclicPerm.IsBoundedSubseq L [L[k - 1 - p.1]'(by omega)] 0 mid₁ :=
+  let mid₁ := k - 1 - (q ⟨s - 2, by omega⟩).val
+  let mid₂ := k + (φ (q ⟨0, by omega⟩)).val
+  have hsub_1 : CyclicPerm.IsBoundedSubseq L [L[k - 1 - p.val]'(by omega)] 0 mid₁ :=
     CyclicPerm.IsBoundedSubseq.singleton L (by omega) (Nat.zero_le _)
-      (by have : (q ⟨s - 2, by omega⟩).1 < p.1 := hp_gt; have := p.2; dsimp [mid₁]; omega)
+      (by have : (q ⟨s - 2, by omega⟩).val < p.val := hp_gt; have := p.isLt; dsimp [mid₁]; omega)
   have hsub_2 : CyclicPerm.IsBoundedSubseq L
       ((List.ofFn (fun j : Fin (s - 1) => L[fa_q j]'(hfa_q_lt j))).reverse) mid₁ k := by
     refine CyclicPerm.IsBoundedSubseq.ofFn_reverse_strictAnti L (by dsimp [mid₁]; omega)
       fa_q hfa_q_lt (fun j => ?_) (fun j => by dsimp [fa_q]; omega) (fun i j hij => ?_)
-    · have hj_le : j ≤ ⟨s - 2, by omega⟩ := by change j.1 ≤ s - 2; omega
-      have : (q j).1 ≤ (q ⟨s - 2, by omega⟩).1 := hq_mono.monotone hj_le
-      have := (q ⟨s - 2, by omega⟩).2
+    · have hj_le : j ≤ ⟨s - 2, by omega⟩ := by change j.val ≤ s - 2; omega
+      have : (q j).val ≤ (q ⟨s - 2, by omega⟩).val := hq_mono.monotone hj_le
+      have := (q ⟨s - 2, by omega⟩).isLt
       dsimp [mid₁, fa_q]; omega
-    · have : (q i).1 < (q j).1 := hq_mono hij
-      have := (q j).2
+    · have : (q i).val < (q j).val := hq_mono hij
+      have := (q j).isLt
       dsimp [fa_q]; omega
-  have hsub_3 : CyclicPerm.IsBoundedSubseq L [L[k + (φ p).1]'(by omega)] k mid₂ :=
+  have hsub_3 : CyclicPerm.IsBoundedSubseq L [L[k + (φ p).val]'(by omega)] k mid₂ :=
     CyclicPerm.IsBoundedSubseq.singleton L (by omega) (by omega)
-      (by have : (φ p).1 < (φ (q ⟨0, by omega⟩)).1 := hφp_lt; dsimp [mid₂]; omega)
+      (by have : (φ p).val < (φ (q ⟨0, by omega⟩)).val := hφp_lt; dsimp [mid₂]; omega)
   have hsub_4 : CyclicPerm.IsBoundedSubseq L
       (List.ofFn (fun j : Fin (s - 1) => L[fb_q j]'(hfb_q_lt j))) mid₂ (2 * k) := by
     refine CyclicPerm.IsBoundedSubseq.ofFn_strictMono L
-      (by have := (φ (q ⟨0, by omega⟩)).2; dsimp [mid₂]; omega)
-      fb_q hfb_q_lt (fun j => ?_) (fun j => by have := (φ (q j)).2; dsimp [fb_q]; omega)
+      (by have := (φ (q ⟨0, by omega⟩)).isLt; dsimp [mid₂]; omega)
+      fb_q hfb_q_lt (fun j => ?_) (fun j => by have := (φ (q j)).isLt; dsimp [fb_q]; omega)
       (fun i j hij => ?_)
-    · have hj_ge : (⟨0, by omega⟩ : Fin (s - 1)) ≤ j := by change 0 ≤ j.1; omega
-      have : (φ (q ⟨0, by omega⟩)).1 ≤ (φ (q j)).1 := hφq_mono.monotone hj_ge
+    · have hj_ge : (⟨0, by omega⟩ : Fin (s - 1)) ≤ j := by change 0 ≤ j.val; omega
+      have : (φ (q ⟨0, by omega⟩)).val ≤ (φ (q j)).val := hφq_mono.monotone hj_ge
       dsimp [mid₂, fb_q]; omega
-    · have : (φ (q i)).1 < (φ (q j)).1 := hφq_mono hij
+    · have : (φ (q i)).val < (φ (q j)).val := hφq_mono hij
       dsimp [fb_q]; omega
   have hcw_rot : S.Ω.IsClockwiseSeq
       ([b' ⟨0, by omega⟩] ++
         ((List.ofFn a').reverse ++
-          List.ofFn (fun j : Fin (s - 1) => b' ⟨j.1 + 1, by omega⟩))) := by
+          List.ofFn (fun j : Fin (s - 1) => b' ⟨j.val + 1, by omega⟩))) := by
     rw [h_b0_eq, h_a_rev_eq, h_b_mid_eq, ← List.append_assoc, ← List.append_assoc]
     exact hL_cw.of_isBoundedSubseq (((hsub_1.append hsub_2).append hsub_3).append hsub_4)
   have hcw : S.Ω.IsClockwiseSeq
       ((List.ofFn a').reverse ++
-        List.ofFn (fun j : Fin (s - 1) => b' ⟨j.1 + 1, by omega⟩) ++
+        List.ofFn (fun j : Fin (s - 1) => b' ⟨j.val + 1, by omega⟩) ++
         [b' ⟨0, by omega⟩]) :=
     hcw_rot.append_comm
   have hP'_inj : Function.Injective P' := hR_inj.comp hidx_inj

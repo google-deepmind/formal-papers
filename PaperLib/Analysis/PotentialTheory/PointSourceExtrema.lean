@@ -47,6 +47,12 @@ in any finite-dimensional real inner product space `E`.
   attainment and boundary-only localization of global extrema on closures of open sets.
 
 All results are proved under the standard Lean axioms.
+
+## References
+
+* Keaton Coletti, Pawel Kalczynski, Zvi Drezner, *On the combined inverse-square effect of
+  multiple point sources in multidimensional space*, arXiv:2305.02912 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

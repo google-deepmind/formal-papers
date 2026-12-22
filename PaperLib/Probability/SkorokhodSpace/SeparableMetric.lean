@@ -33,6 +33,11 @@ metric and pseudometric state spaces $E$:
   `SkorokhodSpace.cylindricalSigmaAlgebra_def`, `SkorokhodSpace.measurable_eval_of_separable`,
   `SkorokhodSpace.borel_eq_cylindricalSigmaAlgebra`,
   `SkorokhodSpace.instMeasurableSpace_eq_cylindricalSigmaAlgebra`.
+
+## References
+
+* Tyler Pierce, David Weisbart, *Brownian Motion in the $p$-Adic Integers is a Limit of Discrete
+  Time Random Walks*, arXiv:2407.05561 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -246,7 +251,7 @@ private lemma exists_mem_Ico_of_partition {k : ℕ} {t : Fin (k + 2) → ℝ}
   have hm_lt : m < Fin.last (k + 1) := by
     by_contra! hge
     rw [le_antisymm (Fin.le_last m) hge] at hm_le; linarith
-  let j : Fin (k + 1) := ⟨m.1, hm_lt⟩
+  let j : Fin (k + 1) := ⟨m.val, hm_lt⟩
   have hj_cast : j.castSucc = m := Fin.ext rfl
   refine ⟨j, hj_cast.symm ▸ hm_le, ?_⟩
   by_contra! hle
@@ -410,8 +415,10 @@ private noncomputable def pwLinearTimeChange {k : ℕ} {t s : Fin (k + 2) → �
   exact
     { toFun := fun x ↦ ⟨pwLinearHalfLine k t s x, hnn ht0 ht hs0 hs x⟩
       invFun := fun y ↦ ⟨pwLinearHalfLine k s t y, hnn hs0 hs ht0 ht y⟩
-      left_inv := fun x ↦ NNReal.coe_injective (pwLinearHalfLine_left_inv ht0 ht hs0 hs x.2)
-      right_inv := fun y ↦ NNReal.coe_injective (pwLinearHalfLine_left_inv hs0 hs ht0 ht y.2)
+      left_inv := fun x ↦ NNReal.coe_injective
+        (pwLinearHalfLine_left_inv ht0 ht hs0 hs x.val_nonneg)
+      right_inv := fun y ↦ NNReal.coe_injective
+        (pwLinearHalfLine_left_inv hs0 hs ht0 ht y.val_nonneg)
       map_rel_iff' := fun {x y} ↦
         ⟨fun h ↦ by
           have h1 : pwLinearHalfLine k s t (pwLinearHalfLine k t s x) ≤
@@ -492,7 +499,7 @@ private lemma isCadlag_stepPathFun {E : Type*} [TopologicalSpace E] {k : ℕ}
           by_contra! hge
           rw [le_antisymm (Fin.le_last m) hge] at hm_lt
           exact not_lt_of_ge ht_le hm_lt
-        let j : Fin (k + 1) := ⟨m.1, hm_ne_last⟩
+        let j : Fin (k + 1) := ⟨m.val, hm_ne_last⟩
         have hj_cast : j.castSucc = m := Fin.ext rfl
         have ht_le_succ : t ≤ q j.succ := by
           by_contra! hlt
@@ -579,10 +586,11 @@ private lemma exists_ratStepPath_close {E : Type*} [PseudoMetricSpace E]
     distSupAt_le fun s hs ↦ ?_⟩).trans_lt (half_lt_self hε)
   · rw [hγ_apply]
     exact pwLinearHalfLine_sub_self_abs_le hq0_r hq_mono_r ht0_r
-      (fun i ↦ by rw [abs_sub_comm]; exact (hq_close i).le.trans hδ_half) s.2
+      (fun i ↦ by rw [abs_sub_comm]; exact (hq_close i).le.trans hδ_half) s.val_nonneg
   · have hs_lt : (s : ℝ) < ((q (Fin.last (k + 1)) : ℚ≥0) : ℝ) :=
       (NNReal.coe_le_coe.mpr hs).trans_lt hT_lt_q
-    rcases exists_mem_Ico_of_partition (t := fun i ↦ ((q i : ℚ≥0) : ℝ)) hq0_r s.2 hs_lt with
+    rcases exists_mem_Ico_of_partition (t := fun i ↦ ((q i : ℚ≥0) : ℝ))
+        hq0_r s.val_nonneg hs_lt with
       ⟨j, hj1, hj2⟩
     have hmaps := pwLinearHalfLine_maps_Ico hq_mono_r ht_mono_r ht0_r j hj1 hj2
     have hj1' : (q j.castSucc : ℝ≥0) ≤ s := NNReal.coe_le_coe.mp (by exact_mod_cast hj1)
@@ -699,8 +707,8 @@ private lemma measurableSet_halfLineStepCylEvent {E : Type*} [PseudoMetricSpace 
 private def stepCylNbhd {E : Type*} [PseudoMetricSpace E] (d : ℕ → E) {k : ℕ}
     (q : Fin (k + 2) → ℚ≥0) (v : Fin (k + 2) → ℕ) (r₀ : ℚ) : Set (SkorokhodSpace E) :=
   ⋃ (r : {r : ℚ // 0 < (r : ℝ) ∧ (r : ℝ) < (r₀ : ℝ)}) (δ : {δ : ℚ // 0 < (δ : ℝ)}),
-    ⋂ m : ℕ, ⋃ a : {a : Fin (k + 2) → ℚ≥0 // IsGoodHalfLineKnots q r.1 δ.1 a},
-      halfLineStepCylEvent d v r.1 m a.1
+    ⋂ m : ℕ, ⋃ a : {a : Fin (k + 2) → ℚ≥0 // IsGoodHalfLineKnots q r.val δ.val a},
+      halfLineStepCylEvent d v r.val m a.val
 
 private lemma measurableSet_stepCylNbhd {E : Type*} [PseudoMetricSpace E]
     [MeasurableSpace E] [BorelSpace E] (d : ℕ → E) {k : ℕ}
@@ -708,7 +716,7 @@ private lemma measurableSet_stepCylNbhd {E : Type*} [PseudoMetricSpace E]
     MeasurableSet[cylindricalSigmaAlgebra E] (stepCylNbhd d q v r₀) :=
   MeasurableSet.iUnion fun r ↦ MeasurableSet.iUnion fun _ ↦
     MeasurableSet.iInter fun m ↦ MeasurableSet.iUnion fun a ↦
-      measurableSet_halfLineStepCylEvent d v r.1 m a.1
+      measurableSet_halfLineStepCylEvent d v r.val m a.val
 
 private lemma mem_stepCylNbhd_of_osc_partition {E : Type*} [PseudoMetricSpace E]
     (d : ℕ → E) {k : ℕ} {t : Fin (k + 2) → ℝ≥0} {q : Fin (k + 2) → ℚ≥0} {v : Fin (k + 2) → ℕ}
@@ -764,51 +772,51 @@ private lemma skorokhodCostAt_lt_of_mem_stepCylNbhd {E : Type*} [PseudoMetricSpa
     ∃ γ : TimeChange, skorokhodCostAt (ratStepPath d k q v) y T γ < (r₀ : ℝ) := by
   rcases mem_iUnion.mp hy with ⟨r, hr⟩
   rcases mem_iUnion.mp hr with ⟨δ, hδ⟩
-  have happrox : ∀ m : ℕ, ∃ a : {a : Fin (k + 2) → ℚ≥0 // IsGoodHalfLineKnots q r.1 δ.1 a},
-      y ∈ halfLineStepCylEvent d v r.1 m a.1 := fun m ↦ mem_iUnion.mp (mem_iInter.mp hδ m)
+  have happrox : ∀ m : ℕ, ∃ a : {a : Fin (k + 2) → ℚ≥0 // IsGoodHalfLineKnots q r.val δ.val a},
+      y ∈ halfLineStepCylEvent d v r.val m a.val := fun m ↦ mem_iUnion.mp (mem_iInter.mp hδ m)
   choose a ha_mem using happrox
-  let M : ℝ := ((q (Fin.last (k + 1)) : ℚ≥0) : ℝ) + (r.1 : ℝ)
-  have ha_in_K : ∀ m : ℕ, (fun i : Fin (k + 2) ↦ ((a m).1 i : ℝ)) ∈
+  let M : ℝ := ((q (Fin.last (k + 1)) : ℚ≥0) : ℝ) + (r.val : ℝ)
+  have ha_in_K : ∀ m : ℕ, (fun i : Fin (k + 2) ↦ ((a m).val i : ℝ)) ∈
       Set.univ.pi fun _ : Fin (k + 2) ↦ Set.Icc (0 : ℝ) M := fun m i _ ↦ by
     refine ⟨NNRat.cast_nonneg _, ?_⟩
-    have h1 := (abs_le.mp ((a m).2.2.2 i)).2
+    have h1 := (abs_le.mp ((a m).property.2.2 i)).2
     have h2 : ((q i : ℚ≥0) : ℝ) ≤ ((q (Fin.last (k + 1)) : ℚ≥0) : ℝ) := by
       exact_mod_cast hq.monotone (Fin.le_last i)
     dsimp only [M]; linarith
   rcases (isCompact_univ_pi fun _ ↦ isCompact_Icc).tendsto_subseq ha_in_K with
     ⟨s, _, φ, hφ_mono, hφ⟩
   have hφ_coord :
-      ∀ i : Fin (k + 2), Tendsto (fun p ↦ (((a (φ p)).1 i : ℚ≥0) : ℝ)) atTop (𝓝 (s i)) :=
+      ∀ i : Fin (k + 2), Tendsto (fun p ↦ (((a (φ p)).val i : ℚ≥0) : ℝ)) atTop (𝓝 (s i)) :=
     tendsto_pi_nhds.mp hφ
   have h_inv_zero : Tendsto (fun p ↦ 1 / ((φ p : ℝ) + 1)) atTop (𝓝 0) :=
     tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ_mono.tendsto_atTop
-  have hs0 : s 0 = 0 := tendsto_nhds_unique (hφ_coord 0) (by simp [fun p ↦ (a (φ p)).2.1])
+  have hs0 : s 0 = 0 := tendsto_nhds_unique (hφ_coord 0) (by simp [fun p ↦ (a (φ p)).property.1])
   have hs_mono : StrictMono s := Fin.strictMono_iff_lt_succ.mpr fun j ↦ by
     have := ge_of_tendsto ((hφ_coord j.succ).sub (hφ_coord j.castSucc))
-      (Eventually.of_forall fun p ↦ (a (φ p)).2.2.1 j)
-    linarith [δ.2]
-  have hs_close : ∀ i : Fin (k + 2), |((q i : ℚ≥0) : ℝ) - s i| ≤ (r.1 : ℝ) := fun i ↦ by
+      (Eventually.of_forall fun p ↦ (a (φ p)).property.2.1 j)
+    linarith [δ.property]
+  have hs_close : ∀ i : Fin (k + 2), |((q i : ℚ≥0) : ℝ) - s i| ≤ (r.val : ℝ) := fun i ↦ by
     rw [abs_sub_comm]
     exact le_of_tendsto ((hφ_coord i).sub tendsto_const_nhds).abs
-      (Eventually.of_forall fun p ↦ (a (φ p)).2.2.2 i)
+      (Eventually.of_forall fun p ↦ (a (φ p)).property.2.2 i)
   have hy_Ico : ∀ (j : Fin (k + 1)) (t : ℝ≥0),
       s j.castSucc ≤ (t : ℝ) → (t : ℝ) < s j.succ →
-      dist (y t) (d (v j.castSucc)) ≤ (r.1 : ℝ) := fun j t ht1 ht2 ↦ by
+      dist (y t) (d (v j.castSucc)) ≤ (r.val : ℝ) := fun j t ht1 ht2 ↦ by
     refine le_of_forall_pos_le_add fun ε hε ↦ ?_
     rcases exists_delta_right_nnreal y t hε with ⟨δ', hδ', hδ'_lt⟩
     rcases exists_rat_btwn (lt_min ht2 (lt_add_of_pos_right (t : ℝ) hδ')) with ⟨u₀, hu1, hu2⟩
     have hu_nn : (0 : ℚ) ≤ u₀ := by exact_mod_cast (NNReal.coe_nonneg t).trans hu1.le
     let u : ℚ≥0 := ⟨u₀, hu_nn⟩
-    have hleft : Tendsto (fun p ↦ (((a (φ p)).1 j.castSucc : ℚ≥0) : ℝ) + 1 / ((φ p : ℝ) + 1))
+    have hleft : Tendsto (fun p ↦ (((a (φ p)).val j.castSucc : ℚ≥0) : ℝ) + 1 / ((φ p : ℝ) + 1))
         atTop (𝓝 (s j.castSucc)) := by simpa using (hφ_coord j.castSucc).add h_inv_zero
-    have hright : Tendsto (fun p ↦ (((a (φ p)).1 j.succ : ℚ≥0) : ℝ) - 1 / ((φ p : ℝ) + 1))
+    have hright : Tendsto (fun p ↦ (((a (φ p)).val j.succ : ℚ≥0) : ℝ) - 1 / ((φ p : ℝ) + 1))
         atTop (𝓝 (s j.succ)) := by simpa using (hφ_coord j.succ).sub h_inv_zero
     have hu_lt_s : ((u : ℚ≥0) : ℝ) < s j.succ := hu2.trans_le (min_le_left _ _)
     rcases ((tendsto_order.mp hleft).2 _ (ht1.trans_lt hu1) |>.and
       ((tendsto_order.mp hright).1 _ hu_lt_s)).exists with ⟨p, hp1, hp2⟩
     have hmem := ha_mem (φ p)
     simp only [halfLineStepCylEvent, mem_iInter, mem_ofPred_eq] at hmem
-    have h1 : dist (y (u : ℝ≥0)) (d (v j.castSucc)) ≤ (r.1 : ℝ) := hmem j u ⟨hp1, hp2⟩
+    have h1 : dist (y (u : ℝ≥0)) (d (v j.castSucc)) ≤ (r.val : ℝ) := hmem j u ⟨hp1, hp2⟩
     have h2 : dist (y (u : ℝ≥0)) (y t) < ε :=
       hδ'_lt (u : ℝ≥0) (by exact_mod_cast hu1.le)
         (by exact_mod_cast hu2.trans_le (min_le_right _ _))
@@ -821,13 +829,13 @@ private lemma skorokhodCostAt_lt_of_mem_stepCylNbhd {E : Type*} [PseudoMetricSpa
       (γ t : ℝ) = pwLinearHalfLine k s (fun i ↦ ((q i : ℚ≥0) : ℝ)) (t : ℝ) := fun _ ↦ rfl
   have hT_lt_s : (T : ℝ) < s (Fin.last (k + 1)) := by
     have h1 := (abs_le.mp (hs_close (Fin.last (k + 1)))).2
-    linarith [r.2.2]
+    linarith [r.property.2]
   refine ⟨γ, (skorokhodCostAt_le_iff.mpr ⟨timeDistortion_le fun t _ ↦ ?_,
-    distSupAt_le fun t ht ↦ ?_⟩).trans_lt r.2.2⟩
+    distSupAt_le fun t ht ↦ ?_⟩).trans_lt r.property.2⟩
   · rw [hγ_apply]
-    exact pwLinearHalfLine_sub_self_abs_le hs0 hs_mono hq0_r hs_close t.2
+    exact pwLinearHalfLine_sub_self_abs_le hs0 hs_mono hq0_r hs_close t.val_nonneg
   · have ht_lt : (t : ℝ) < s (Fin.last (k + 1)) := (NNReal.coe_le_coe.mpr ht).trans_lt hT_lt_s
-    rcases exists_mem_Ico_of_partition hs0 t.2 ht_lt with ⟨j, hj1, hj2⟩
+    rcases exists_mem_Ico_of_partition hs0 t.val_nonneg ht_lt with ⟨j, hj1, hj2⟩
     have hmaps := pwLinearHalfLine_maps_Ico hs_mono hq_mono_r hq0_r j hj1 hj2
     have hγt1 : (q j.castSucc : ℝ≥0) ≤ γ t :=
       NNReal.coe_le_coe.mp ((hγ_apply t).symm ▸ hmaps.1)
@@ -871,8 +879,8 @@ theorem borel_eq_cylindricalSigmaAlgebra {E : Type*} [PseudoMetricSpace E] [Sepa
     refine MeasurableSpace.generateFrom_le fun U hU ↦ ?_
     let idx := (k : ℕ) × {q : Fin (k + 2) → ℚ≥0 // q 0 = 0 ∧ StrictMono q} ×
       (Fin (k + 2) → ℕ) × {r₀ : ℚ // 0 < r₀}
-    let good : Set idx := {p | stepCylNbhd d p.2.1.1 p.2.2.1 p.2.2.2.1 ⊆ U}
-    have hU_eq : U = ⋃ p ∈ good, stepCylNbhd d p.2.1.1 p.2.2.1 p.2.2.2.1 := by
+    let good : Set idx := {p | stepCylNbhd d p.2.1.val p.2.2.1 p.2.2.2.val ⊆ U}
+    have hU_eq : U = ⋃ p ∈ good, stepCylNbhd d p.2.1.val p.2.2.1 p.2.2.2.val := by
       refine Subset.antisymm (fun x hxU ↦ ?_) (iUnion₂_subset fun _ hp ↦ hp)
       rcases isOpen_iff.mp hU x hxU with ⟨T, ε, hε, hnbhd⟩
       rcases exists_rat_btwn (show (0 : ℝ) < ε / 4 by linarith) with ⟨r₀, hr₀_pos, hr₀_lt⟩
@@ -896,7 +904,7 @@ theorem borel_eq_cylindricalSigmaAlgebra {E : Type*} [PseudoMetricSpace E] [Sepa
       exact mem_iUnion₂.mpr ⟨p, hp_good, hx_mem⟩
     rw [hU_eq]
     exact MeasurableSet.biUnion (Set.to_countable good) fun p _ ↦
-      measurableSet_stepCylNbhd d p.2.1.1 p.2.2.1 p.2.2.2.1
+      measurableSet_stepCylNbhd d p.2.1.val p.2.2.1 p.2.2.2.val
   · have : IsEmpty (SkorokhodSpace E) := ⟨fun x ↦ hne ⟨x 0⟩⟩
     intro S _
     rw [Set.eq_empty_of_isEmpty S]

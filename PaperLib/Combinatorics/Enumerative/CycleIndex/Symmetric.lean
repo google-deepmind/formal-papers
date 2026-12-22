@@ -34,13 +34,18 @@ culminating in Palmer's partition-level algorithm and a verified computable eval
   `MulAction.eval_cycleIndex_perm_powersetCard_eq_palmer`: fast computable Palmer evaluator.
 - `MulAction.cycleIndex_perm_fin_four_powersetCard_two`,
   `Equiv.Perm.cycleExponents_pow_zero_ne_sum_divisors`: $S_4$ and $m = 0$ sharpness witnesses.
+
+## References
+
+* Arjun Maniyar, *Enumeration of $n$-plexes*, arXiv:2601.04258 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
 
 private theorem prod_attach_Icc_pow_count_parts {M : Type*} [CommMonoid M] (n : ℕ)
     (m : Multiset ℕ) (hm : ∀ k ∈ m, k ∈ Finset.Icc 1 n) (f : ∀ k : ℕ, 0 < k → M) :
-    ∏ k ∈ (Finset.Icc 1 n).attach, (f k.1 (Finset.mem_Icc.mp k.2).1) ^ (m.count k.1) =
+    ∏ k ∈ (Finset.Icc 1 n).attach, (f k.val (Finset.mem_Icc.mp k.property).1) ^ (m.count k.val) =
       (m.map fun k ↦ if hk : 0 < k then f k hk else 1).prod := by
   classical
   induction m using Multiset.induction_on with
@@ -51,10 +56,10 @@ private theorem prod_attach_Icc_pow_count_parts {M : Type*} [CommMonoid M] (n : 
       ih fun k hk ↦ hm k (Multiset.mem_cons_of_mem hk), Multiset.map_cons, Multiset.prod_cons,
       dite_eq_left ha0]
     have hsingle : ∏ k ∈ (Finset.Icc 1 n).attach,
-        (f k.1 (Finset.mem_Icc.mp k.2).1) ^ (if k.1 = a then 1 else 0) = f a ha0 := by
+        (f k.val (Finset.mem_Icc.mp k.property).1) ^ (if k.val = a then 1 else 0) = f a ha0 := by
       rw [Finset.prod_eq_single ⟨a, ha⟩]
       · simp
-      · intro k _ hk; simp [show k.1 ≠ a from fun heq ↦ hk (Subtype.ext heq)]
+      · intro k _ hk; simp [show k.val ≠ a from fun heq ↦ hk (Subtype.ext heq)]
       · intro hnot; exact (hnot (Finset.mem_attach _ _)).elim
     rw [hsingle, mul_comm]
 
@@ -65,15 +70,15 @@ integer partition `μ : n.Partition`. -/
 noncomputable def cycleMonomial (R : Type*) [CommSemiring R] {n : ℕ} (μ : n.Partition) :
     MvPolynomial ℕ+ R :=
   ∏ k ∈ (Finset.Icc 1 n).attach,
-    (MvPolynomial.X (Nat.toPNat k.1 (Finset.mem_Icc.mp k.2).1) : MvPolynomial ℕ+ R) ^
-      (μ.parts.count k.1)
+    (MvPolynomial.X (Nat.toPNat k.val (Finset.mem_Icc.mp k.property).1) : MvPolynomial ℕ+ R) ^
+      (μ.parts.count k.val)
 
 /-- Definitional unfolding of `Nat.Partition.cycleMonomial`. -/
 theorem cycleMonomial_def (R : Type*) [CommSemiring R] {n : ℕ} (μ : n.Partition) :
     μ.cycleMonomial R =
       ∏ k ∈ (Finset.Icc 1 n).attach,
-        (MvPolynomial.X (Nat.toPNat k.1 (Finset.mem_Icc.mp k.2).1) : MvPolynomial ℕ+ R) ^
-          (μ.parts.count k.1) := by rfl
+        (MvPolynomial.X (Nat.toPNat k.val (Finset.mem_Icc.mp k.property).1) : MvPolynomial ℕ+ R) ^
+          (μ.parts.count k.val) := by rfl
 
 /-- The partition cycle monomial of `σ.partition` equals `Equiv.Perm.cycleMonomial R σ`. -/
 theorem cycleMonomial_partition_eq (R : Type*) [CommSemiring R] {α : Type*} [Fintype α]
@@ -110,7 +115,7 @@ theorem eval_cycleMonomial {R : Type*} [CommSemiring R] {n : ℕ} (x : ℕ+ → 
     (μ : n.Partition) :
     MvPolynomial.eval x (μ.cycleMonomial R) =
       ∏ k ∈ (Finset.Icc 1 n).attach,
-        x (Nat.toPNat k.1 (Finset.mem_Icc.mp k.2).1) ^ (μ.parts.count k.1) := by
+        x (Nat.toPNat k.val (Finset.mem_Icc.mp k.property).1) ^ (μ.parts.count k.val) := by
   simp [cycleMonomial_def, MvPolynomial.eval_pow]
 
 end Nat.Partition
@@ -169,14 +174,14 @@ private theorem parts_partition_pow_of_forall_sameCycle {C : Type*} [Fintype C] 
         ((hρ a).eq_of_left hfix).symm.trans ((hρ b).eq_of_left hfix)⟩
       have := Fintype.card_le_one_iff_subsingleton.mpr hsub; omega
     have hcyc : ρ.IsCycle := ⟨x₀, hx₀, fun y _ ↦ hρ y⟩
-    have hsupp : ρ.support = Finset.univ := Finset.eq_univ_of_forall fun y ↦
-      mem_support.mpr fun hy ↦ hx₀ ((hρ y).eq_of_right hy ▸ hy)
-    have hcard : ρ.support.card = k := by rw [hsupp, Finset.card_univ]
+    have hsupp : ρ.supportFinset = Finset.univ := Finset.eq_univ_of_forall fun y ↦
+      mem_supportFinset_iff.mpr fun hy ↦ hx₀ ((hρ y).eq_of_right hy ▸ hy)
+    have hcard : ρ.supportFinset.card = k := by rw [hsupp, Finset.card_univ]
     by_cases hdvd : k ∣ m
     · rw [orderOf_dvd_iff_pow_eq_one.mp (by rwa [hcyc.orderOf, hcard]), parts_partition_one,
         Nat.gcd_eq_right hdvd, Nat.div_self hkpos]
-    · have hsp : (ρ ^ m).support = Finset.univ := by
-        rw [hcyc.support_pow_eq_iff.mpr (by rwa [hcyc.orderOf, hcard]), hsupp]
+    · have hsp : (ρ ^ m).supportFinset = Finset.univ := by
+        rw [hcyc.supportFinset_pow_eq_iff.mpr (by rwa [hcyc.orderOf, hcard]), hsupp]
       rw [parts_partition_eq_cycleType hsp, hcyc.cycleType_pow_of_not_dvd (hcard ▸ hdvd),
         hcard, Nat.gcd_comm]
 
@@ -269,10 +274,10 @@ theorem cycleMonomial_pow (R : Type*) [CommSemiring R] {α : Type*} [Fintype α]
     (σ : Perm α) (m : ℕ) :
     cycleMonomial R (σ ^ m) =
       ∏ k ∈ (Finset.Icc 1 (Fintype.card α)).attach,
-        (MvPolynomial.X (Nat.toPNat (k.1 / Nat.gcd m k.1)
-          (Nat.div_pos (Nat.le_of_dvd (Finset.mem_Icc.mp k.2).1 (Nat.gcd_dvd_right m k.1))
-            (Nat.gcd_pos_of_pos_right m (Finset.mem_Icc.mp k.2).1))) : MvPolynomial ℕ+ R) ^
-          (Nat.gcd m k.1 * σ.partition.parts.count k.1) := by
+        (MvPolynomial.X (Nat.toPNat (k.val / Nat.gcd m k.val)
+          (Nat.div_pos (Nat.le_of_dvd (Finset.mem_Icc.mp k.property).1 (Nat.gcd_dvd_right m k.val))
+            (Nat.gcd_pos_of_pos_right m (Finset.mem_Icc.mp k.property).1))) : MvPolynomial ℕ+ R) ^
+          (Nat.gcd m k.val * σ.partition.parts.count k.val) := by
   classical
   rw [cycleMonomial_eq_prod_parts, parts_partition_pow]
   have hprod_sum : ∀ M : Multiset (Multiset ℕ), ∀ f : ℕ → MvPolynomial ℕ+ R,
@@ -414,35 +419,35 @@ private theorem card_finset_sum_len_eq {Q : Type*} [Fintype Q] (len : Q → ℕ)
         (Finset.univ.filter fun q ↦ len q = k).card.choose (μ.parts.count k) := by
   classical
   let toPart : {T : Finset Q // ∑ q ∈ T, len q = r} → Nat.Partition r := fun T ↦
-    { parts := T.1.val.map len
+    { parts := T.val.val.map len
       parts_pos := fun {i} hi ↦ by obtain ⟨q, _, rfl⟩ := Multiset.mem_map.mp hi; exact hlen q
-      parts_sum := by simpa [← Finset.sum_eq_multiset_sum] using T.2 }
+      parts_sum := by simpa [← Finset.sum_eq_multiset_sum] using T.property }
   rw [← Fintype.card_congr (Equiv.sigmaFiberEquiv toPart), Fintype.card_sigma]
   refine Finset.sum_congr rfl fun μ _ ↦ ?_
   let Qk (k : ℕ) : Finset Q := Finset.univ.filter fun q ↦ len q = k
   let e2 : {T : {T : Finset Q // ∑ q ∈ T, len q = r} // toPart T = μ} ≃
-      ((k : ↥(Finset.Icc 1 r)) → ↥((Qk k.1).powersetCard (μ.parts.count k.1))) :=
+      ((k : ↥(Finset.Icc 1 r)) → ↥((Qk k.val).powersetCard (μ.parts.count k.val))) :=
     { toFun := fun T k ↦
-        ⟨T.1.1.filter fun q ↦ len q = k.1, Finset.mem_powersetCard.mpr ⟨fun q hq ↦
+        ⟨T.val.val.filter fun q ↦ len q = k.val, Finset.mem_powersetCard.mpr ⟨fun q hq ↦
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hq).2⟩, by
-          rw [← count_map_finset_val, show T.1.1.val.map len = μ.parts from
-            congrArg Nat.Partition.parts T.2]⟩⟩
+          rw [← count_map_finset_val, show T.val.val.val.map len = μ.parts from
+            congrArg Nat.Partition.parts T.property]⟩⟩
       invFun := fun f ↦
-        let U := (Finset.Icc 1 r).attach.biUnion fun k ↦ (f k).1
-        have hfk : ∀ k q, q ∈ (f k).1 → len q = k.1 := fun k q hq ↦
-          (Finset.mem_filter.mp ((Finset.mem_powersetCard.mp (f k).2).1 hq)).2
+        let U := (Finset.Icc 1 r).attach.biUnion fun k ↦ (f k).val
+        have hfk : ∀ k q, q ∈ (f k).val → len q = k.val := fun k q hq ↦
+          (Finset.mem_filter.mp ((Finset.mem_powersetCard.mp (f k).property).1 hq)).2
         have hfilt : ∀ m : ℕ, (U.filter fun q ↦ len q = m).card = μ.parts.count m := fun m ↦ by
           by_cases hm : m ∈ Finset.Icc 1 r
-          · have hsub : U.filter (fun q ↦ len q = m) = (f ⟨m, hm⟩).1 := by
+          · have hsub : U.filter (fun q ↦ len q = m) = (f ⟨m, hm⟩).val := by
               ext q; simp only [U, Finset.mem_filter, Finset.mem_biUnion, Finset.mem_attach,
                 true_and]
               refine ⟨fun ⟨⟨k, hqk⟩, hl⟩ ↦ ?_, fun hq ↦ ⟨⟨⟨m, hm⟩, hq⟩, hfk ⟨m, hm⟩ q hq⟩⟩
               exact (Subtype.ext ((hfk k q hqk).symm.trans hl) : k = ⟨m, hm⟩) ▸ hqk
-            rw [hsub, (Finset.mem_powersetCard.mp (f ⟨m, hm⟩).2).2]
+            rw [hsub, (Finset.mem_powersetCard.mp (f ⟨m, hm⟩).property).2]
           · have hempty : U.filter (fun q ↦ len q = m) = ∅ := by
               ext q; simp only [U, Finset.mem_filter, Finset.mem_biUnion, Finset.mem_attach,
                 true_and, Finset.notMem_empty, iff_false]
-              rintro ⟨⟨k, hqk⟩, hl⟩; exact hm ((hl ▸ hfk k q hqk) ▸ k.2)
+              rintro ⟨⟨k, hqk⟩, hl⟩; exact hm ((hl ▸ hfk k q hqk) ▸ k.property)
             rw [hempty, Finset.card_empty, Multiset.count_eq_zero.mpr fun hmem ↦
               hm (Finset.mem_Icc.mpr ⟨μ.parts_pos hmem, μ.le_of_mem_parts hmem⟩)]
         have hsum : U.val.map len = μ.parts :=
@@ -453,14 +458,14 @@ private theorem card_finset_sum_len_eq {Q : Type*} [Fintype Q] (len : Q → ℕ)
         ext q; simp only [Finset.mem_biUnion, Finset.mem_attach, true_and, Finset.mem_filter]
         refine ⟨fun ⟨_, hq, _⟩ ↦ hq, fun hq ↦ ?_⟩
         have hmem : len q ∈ μ.parts := by
-          rw [← congrArg Nat.Partition.parts T.2]; exact Multiset.mem_map.mpr ⟨q, hq, rfl⟩
+          rw [← congrArg Nat.Partition.parts T.property]; exact Multiset.mem_map.mpr ⟨q, hq, rfl⟩
         exact ⟨⟨len q, Finset.mem_Icc.mpr ⟨μ.parts_pos hmem, μ.le_of_mem_parts hmem⟩⟩, hq, rfl⟩
       right_inv := fun f ↦ by
         ext k q; simp only [Finset.mem_filter, Finset.mem_biUnion, Finset.mem_attach, true_and]
         refine ⟨fun ⟨⟨j, hqj⟩, hq⟩ ↦ ?_, fun hq ↦ ⟨⟨k, hq⟩,
-          (Finset.mem_filter.mp ((Finset.mem_powersetCard.mp (f k).2).1 hq)).2⟩⟩
-        have hjq : len q = j.1 :=
-          (Finset.mem_filter.mp ((Finset.mem_powersetCard.mp (f j).2).1 hqj)).2
+          (Finset.mem_filter.mp ((Finset.mem_powersetCard.mp (f k).property).1 hq)).2⟩⟩
+        have hjq : len q = j.val :=
+          (Finset.mem_filter.mp ((Finset.mem_powersetCard.mp (f j).property).1 hqj)).2
         exact (Subtype.ext (hjq.symm.trans hq) : j = k) ▸ hqj }
   rw [Fintype.card_congr e2, Fintype.card_pi, Finset.prod_coe_sort_eq_attach]
   simp only [Fintype.card_coe, Finset.card_powersetCard]
@@ -478,7 +483,8 @@ theorem cycleExponents_powersetCard_one {α : Type*} [Fintype α] [DecidableEq �
   classical
   let τ : Perm (Set.powersetCard α r) := MulAction.toPerm σ
   rw [show cycleExponents τ 1 = Fintype.card {s : Set.powersetCard α r // τ s = s} by
-    rw [cycleExponents_apply, PNat.val_ofNat, count_one_parts_partition, card_subtype_apply_eq]]
+    rw [cycleExponents_apply, PNat.val_ofNat, ← Equiv.Perm.fullCycleType_def,
+      Equiv.Perm.count_one_fullCycleType_eq_card_filter, ← Fintype.card_subtype]]
   let len : Quotient (SameCycle.setoid σ) → ℕ :=
     fun q ↦ Nat.card {x : α // Quotient.mk (SameCycle.setoid σ) x = q}
   have hlen_pos : ∀ q, 0 < len q := fun q ↦ Quotient.inductionOn q fun x ↦
@@ -496,24 +502,24 @@ theorem cycleExponents_powersetCard_one {α : Type*} [Fintype α] [DecidableEq �
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨fun hx ↦ hx.2, fun hx ↦ ⟨hx ▸ hq, hx⟩⟩
   have hsf : ∀ s : {s : Set.powersetCard α r // τ s = s},
-      s.1.1 = Finset.univ.filter fun x : α ↦
-        Quotient.mk (SameCycle.setoid σ) x ∈ s.1.1.image (Quotient.mk (SameCycle.setoid σ)) :=
+      s.val.val = Finset.univ.filter fun x : α ↦
+        Quotient.mk (SameCycle.setoid σ) x ∈ s.val.val.image (Quotient.mk (SameCycle.setoid σ)) :=
     fun s ↦ by
       ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
       exact ⟨fun hx ↦ ⟨x, hx, rfl⟩, fun ⟨y, hy, hyx⟩ ↦
-        (Set.powersetCard.smul_eq_self_iff_sameCycle σ s.1).mp
-          (MulAction.toPerm_apply σ s.1 ▸ s.2) y hy x (Quotient.exact hyx)⟩
+        (Set.powersetCard.smul_eq_self_iff_sameCycle σ s.val).mp
+          (MulAction.toPerm_apply σ s.val ▸ s.property) y hy x (Quotient.exact hyx)⟩
   let e1 : {T : Finset (Quotient (SameCycle.setoid σ)) // ∑ q ∈ T, len q = r} ≃
       {s : Set.powersetCard α r // τ s = s} :=
     { toFun := fun T ↦
-        ⟨⟨Finset.univ.filter fun x : α ↦ Quotient.mk (SameCycle.setoid σ) x ∈ T.1, by
-          rw [Set.powersetCard.mem_iff, hcard_union, T.2]⟩, by
+        ⟨⟨Finset.univ.filter fun x : α ↦ Quotient.mk (SameCycle.setoid σ) x ∈ T.val, by
+          rw [Set.powersetCard.mem_iff, hcard_union, T.property]⟩, by
           rw [MulAction.toPerm_apply, Set.powersetCard.smul_eq_self_iff_sameCycle]
           intro x hx y hxy; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
           rwa [show Quotient.mk (SameCycle.setoid σ) y = Quotient.mk (SameCycle.setoid σ) x from
             Quotient.sound hxy.symm]⟩
-      invFun := fun s ↦ ⟨s.1.1.image (Quotient.mk (SameCycle.setoid σ)), by
-        rw [← hcard_union, ← hsf s, Set.powersetCard.mem_iff.mp s.1.2]⟩
+      invFun := fun s ↦ ⟨s.val.val.image (Quotient.mk (SameCycle.setoid σ)), by
+        rw [← hcard_union, ← hsf s, Set.powersetCard.mem_iff.mp s.val.property]⟩
       left_inv := fun T ↦ by
         ext q; simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
         refine ⟨fun ⟨_, hx, hxq⟩ ↦ hxq ▸ hx, fun hq ↦ ?_⟩
@@ -941,29 +947,30 @@ private theorem orderOf_toPerm_dvd_foldl_lcm {α : Type*} [Fintype α] [Decidabl
 private theorem prod_map_zipIdx_eq_prod_Icc {M : Type*} [CommMonoid M] (js : List ℕ)
     (g : ℕ → ℕ → M) :
     ((js.zipIdx 1).map fun p ↦ g p.2 p.1).prod =
-      ∏ k ∈ (Finset.Icc 1 js.length).attach, g k.1 (js[k.1 - 1]'(by
-        have hk := Finset.mem_Icc.mp k.2; omega)) := by
+      ∏ k ∈ (Finset.Icc 1 js.length).attach, g k.val (js[k.val - 1]'(by
+        have hk := Finset.mem_Icc.mp k.property; omega)) := by
   have haux : ∀ (s : ℕ) (l : List ℕ),
-      ((l.zipIdx s).map fun p ↦ g p.2 p.1).prod = ∏ i : Fin l.length, g (s + i.1) l[i.1] := by
+      ((l.zipIdx s).map fun p ↦ g p.2 p.1).prod = ∏ i : Fin l.length, g (s + i.val) l[i.val] := by
     intro s l; induction l generalizing s with
     | nil => simp
     | cons a t ih =>
       rw [List.zipIdx_cons, List.map_cons, List.prod_cons, ih (s + 1)]; symm
-      refine (Fin.prod_univ_succ fun i : Fin (t.length + 1) ↦ g (s + i.1) (a :: t)[i.1]).trans ?_
-      congr 1; refine Finset.prod_congr rfl fun i _ ↦ ?_; simp [Nat.add_assoc, Nat.add_comm 1 i.1]
+      refine (Fin.prod_univ_succ fun i : Fin (t.length + 1) ↦ g (s +
+          i.val) (a :: t)[i.val]).trans ?_
+      congr 1; refine Finset.prod_congr rfl fun i _ ↦ ?_; simp [Nat.add_assoc, Nat.add_comm 1 i.val]
   rw [haux 1 js]; symm
-  refine Finset.prod_bij (fun k _ ↦ ⟨k.1 - 1, by have := Finset.mem_Icc.mp k.2; omega⟩)
+  refine Finset.prod_bij (fun k _ ↦ ⟨k.val - 1, by have := Finset.mem_Icc.mp k.property; omega⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun a _ b _ hab ↦ Subtype.ext (by
-      have := (Finset.mem_Icc.mp a.2).1; have := (Finset.mem_Icc.mp b.2).1
+      have := (Finset.mem_Icc.mp a.property).1; have := (Finset.mem_Icc.mp b.property).1
       have h := congrArg Fin.val hab; dsimp at h; omega))
-    (fun i _ ↦ ⟨⟨1 + i.1, Finset.mem_Icc.mpr ⟨by omega, by have := i.isLt; omega⟩⟩,
+    (fun i _ ↦ ⟨⟨1 + i.val, Finset.mem_Icc.mpr ⟨by omega, by have := i.isLt; omega⟩⟩,
       Finset.mem_attach _ _, Fin.ext (by simp)⟩)
-    (fun k _ ↦ by have hk := (Finset.mem_Icc.mp k.2).1; simp only [Nat.add_sub_cancel' hk])
+    (fun k _ ↦ by have hk := (Finset.mem_Icc.mp k.property).1; simp only [Nat.add_sub_cancel' hk])
 
 private theorem sum_map_zipIdx_eq_sum_Icc (js : List ℕ) (g : ℕ → ℕ → ℕ) :
     ((js.zipIdx 1).map fun p ↦ g p.2 p.1).sum =
-      ∑ k ∈ (Finset.Icc 1 js.length).attach, g k.1 (js[k.1 - 1]'(by
-        have hk := Finset.mem_Icc.mp k.2; omega)) := by
+      ∑ k ∈ (Finset.Icc 1 js.length).attach, g k.val (js[k.val - 1]'(by
+        have hk := Finset.mem_Icc.mp k.property; omega)) := by
   have hL : ∀ l : List ℕ, Multiplicative.toAdd (l.map Multiplicative.ofAdd).prod = l.sum := fun l ↦
     by induction l with | nil => rfl | cons _ _ ih => simp [ih]
   have h1 := congrArg Multiplicative.toAdd (prod_map_zipIdx_eq_prod_Icc (M := Multiplicative ℕ) js
@@ -982,20 +989,21 @@ private theorem palmerDivisorWeightedSum_eq_sum_properDivisors {α : Type*} [Fin
   let m := prev.length + 1
   rw [palmerDivisorWeightedSum, sum_map_zipIdx_eq_sum_Icc prev
     (fun d j ↦ if m % d == 0 then d * j else 0)]
-  have h1 : ∑ k ∈ (Finset.Icc 1 prev.length).attach, (if m % k.1 == 0 then
-      k.1 * prev[k.1 - 1]'(by have := Finset.mem_Icc.mp k.2; omega) else 0) =
+  have h1 : ∑ k ∈ (Finset.Icc 1 prev.length).attach, (if m % k.val == 0 then
+      k.val * prev[k.val - 1]'(by have := Finset.mem_Icc.mp k.property; omega) else 0) =
       ∑ d ∈ (Finset.Icc 1 prev.length).filter (· ∣ m),
         if hd : 0 < d then d * Equiv.Perm.cycleExponents τ (Nat.toPNat d hd) else 0 := by
     rw [Finset.sum_filter, ← Finset.sum_attach (Finset.Icc 1 prev.length)
       (fun d ↦ if d ∣ m then if hd : 0 < d then
         d * Equiv.Perm.cycleExponents τ (Nat.toPNat d hd) else 0 else 0)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hk := Finset.mem_Icc.mp k.2
-    have hpk : prev[k.1 - 1]'(by omega) = Equiv.Perm.cycleExponents τ (Nat.toPNat k.1 hk.1) := by
-      rw [hprev (k.1 - 1) (by omega)]
+    have hk := Finset.mem_Icc.mp k.property
+    have hpk : prev[k.val - 1]'(by omega) =
+        Equiv.Perm.cycleExponents τ (Nat.toPNat k.val hk.1) := by
+      rw [hprev (k.val - 1) (by omega)]
       exact congrArg _ (Subtype.ext (Nat.sub_add_cancel hk.1))
-    by_cases hdvd : k.1 ∣ m
-    · simp [hdvd, show 0 < k.1 from hk.1, hpk, Nat.mod_eq_zero_of_dvd hdvd]
+    by_cases hdvd : k.val ∣ m
+    · simp [hdvd, show 0 < k.val from hk.1, hpk, Nat.mod_eq_zero_of_dvd hdvd]
     · simp [hdvd, beq_false_of_ne (mt Nat.dvd_of_mod_eq_zero hdvd)]
   rw [h1]; refine Finset.sum_congr ?_ fun _ _ ↦ rfl
   ext d; simp only [Finset.mem_filter, Finset.mem_Icc, Nat.mem_properDivisors, m]
@@ -1069,20 +1077,20 @@ private theorem listCycleMonomial_palmerCycleCounts {α : Type*} [Fintype α] [D
   rw [listCycleMonomial_def, prod_map_zipIdx_eq_prod_Icc _ (fun k j ↦ if hk : 0 < k then
     (MvPolynomial.X (Nat.toPNat k hk) : MvPolynomial ℕ+ ℚ) ^ j else 1)]
   have hattach : ∏ k ∈ (Finset.Icc 1 (palmerCycleCounts parts r nBound).length).attach,
-      (if hk : 0 < k.1 then (MvPolynomial.X (Nat.toPNat k.1 hk) : MvPolynomial ℕ+ ℚ) ^
-        ((palmerCycleCounts parts r nBound)[k.1 - 1]'(by
-          have := Finset.mem_Icc.mp k.2; omega)) else 1) =
+      (if hk : 0 < k.val then (MvPolynomial.X (Nat.toPNat k.val hk) : MvPolynomial ℕ+ ℚ) ^
+        ((palmerCycleCounts parts r nBound)[k.val - 1]'(by
+          have := Finset.mem_Icc.mp k.property; omega)) else 1) =
       ∏ k ∈ (Finset.Icc 1 nBound).attach,
-        (MvPolynomial.X (Nat.toPNat k.1 (Finset.mem_Icc.mp k.2).1) : MvPolynomial ℕ+ ℚ) ^
-          (τ.partition.parts.count k.1) := by
+        (MvPolynomial.X (Nat.toPNat k.val (Finset.mem_Icc.mp k.property).1) : MvPolynomial ℕ+ ℚ) ^
+          (τ.partition.parts.count k.val) := by
     refine Finset.prod_bij
-      (fun k _ ↦ ⟨k.1, Finset.mem_Icc.mpr (by simpa [hlen] using Finset.mem_Icc.mp k.2)⟩)
+      (fun k _ ↦ ⟨k.val, Finset.mem_Icc.mpr (by simpa [hlen] using Finset.mem_Icc.mp k.property)⟩)
       (fun _ _ ↦ Finset.mem_attach _ _)
-      (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun x : ↥(Finset.Icc 1 nBound) ↦ x.1) h))
-      (fun k _ ↦ ⟨⟨k.1, Finset.mem_Icc.mpr (by simpa [hlen] using Finset.mem_Icc.mp k.2)⟩,
+      (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun x : ↥(Finset.Icc 1 nBound) ↦ x.val) h))
+      (fun k _ ↦ ⟨⟨k.val, Finset.mem_Icc.mpr (by simpa [hlen] using Finset.mem_Icc.mp k.property)⟩,
         Finset.mem_attach _ _, rfl⟩) fun k _ ↦ ?_
-    have hk := Finset.mem_Icc.mp k.2; have hk0 : 0 < k.1 := hk.1
-    rw [dite_eq_left hk0, hget (k.1 - 1) (by omega), Nat.sub_add_cancel hk.1]
+    have hk := Finset.mem_Icc.mp k.property; have hk0 : 0 < k.val := hk.1
+    rw [dite_eq_left hk0, hget (k.val - 1) (by omega), Nat.sub_add_cancel hk.1]
   rw [hattach, prod_attach_Icc_pow_count_parts nBound τ.partition.parts hm_mem
     (fun k hk ↦ (MvPolynomial.X (Nat.toPNat k hk) : MvPolynomial ℕ+ ℚ)),
     ← Equiv.Perm.cycleMonomial_eq_prod_parts]

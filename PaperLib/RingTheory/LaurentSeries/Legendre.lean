@@ -38,6 +38,11 @@ Laurent series $\alpha \in K((z^{-1}))$ over an arbitrary field $K$:
   `LaurentSeries.infFracAbs_mul_ge_of_natDegree_lt`,
   `LaurentSeries.legendre_cfConv_of_infAbs_sub_lt`,
   `LaurentSeries.isCfIndex_and_cfPartialQuot_eq_iff`
+
+## References
+
+* Dmitry Gayfulin, Erez Nesharim, *Sums of Laurent series with bounded partial quotients*,
+  arXiv:2511.11832 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

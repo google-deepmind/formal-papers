@@ -73,6 +73,11 @@ Notes in Comput. Sci., Springer, 2025):
 * `Additive.sum_univ_zmod_two_prod_zmod_two`,
   `Additive.isSubgroupMagicRectangle_oddZModSMR_three_three`,
   `Additive.not_exists_isSubgroupMagicRectangle_two_three_zmod_six`: concrete witnesses.
+
+## References
+
+* S. Karthik, Peter J. Cameron, Krishnan Paramasivam, *On modular balanced partition designs*,
+  arXiv:2607.18087 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -214,7 +219,7 @@ theorem sum_univ_eq_zero_of_not_singleton_involutionSet [Fintype Γ]
     by_contra hg0
     have hmem : g ∈ involutionSet Γ := ⟨hg0, (Finset.mem_filter.mp hg).2⟩
     simp [hemp] at hmem
-  · obtain ⟨u, hu⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+  · obtain ⟨u, hu⟩ := Set.ne_empty_iff_nonempty.mp hemp
     have hnot_sub : ¬ involutionSet Γ ⊆ {u} := by
       intro hsub
       exact h ⟨u, Set.Subset.antisymm hsub (Set.singleton_subset_iff.mpr hu)⟩
@@ -235,7 +240,7 @@ theorem sum_univ_eq_zero_of_not_singleton_involutionSet [Fintype Γ]
     let v' : ET := ⟨v, mem_elemTwoTorsionSubgroup_iff_eq_neg.mpr hv.2⟩
     let H : AddSubgroup ET := AddSubgroup.zmultiples u'
     have hneg_et : ∀ w : ET, -w = w := fun w ↦
-      (mem_elemTwoTorsionSubgroup_iff_eq_neg.mp w.2).symm |> Subtype.ext
+      (mem_elemTwoTorsionSubgroup_iff_eq_neg.mp w.property).symm |> Subtype.ext
     have hu'2_nat : (2 : ℕ) • u' = 0 := Subtype.ext (mem_involutionSet_iff_two_nsmul.mp hu).2
     have hu'2 : (2 : ℤ) • u' = 0 := by
       change ((2 : ℕ) : ℤ) • u' = 0
@@ -258,7 +263,7 @@ theorem sum_univ_eq_zero_of_not_singleton_involutionSet [Fintype Γ]
         · exact ⟨0, zero_zsmul u'⟩
         · exact ⟨1, one_zsmul u'⟩
     have hadd_self_et : ∀ w : ET, w + w = 0 := fun w ↦ by
-      ext; rw [AddSubgroup.coe_add, ZeroMemClass.coe_zero, ← two_nsmul]; exact w.2
+      ext; rw [AddSubgroup.coe_add, ZeroMemClass.coe_zero, ← two_nsmul]; exact w.property
     have hfiber_eq : ∀ x : ET,
         Finset.univ.filter (fun y : ET ↦ (QuotientAddGroup.mk y : ET ⧸ H) = QuotientAddGroup.mk x) =
           {x, x + u'} := by
@@ -293,7 +298,7 @@ theorem sum_univ_eq_zero_of_not_singleton_involutionSet [Fintype Γ]
       rw [hfiber_eq x, Finset.sum_pair (hne_add x), AddSubgroup.coe_add]
       have hx2 : (x : Γ) + (x : Γ) = 0 := by
         rw [← two_nsmul]
-        exact x.2
+        exact x.property
       rw [← add_assoc, hx2, zero_add]
     have htotal : (∑ x : ET, (x : Γ)) = Fintype.card (ET ⧸ H) • u := by
       rw [← Finset.sum_fiberwise (Finset.univ : Finset ET)
@@ -333,7 +338,7 @@ theorem sum_univ_eq_zero_of_odd_card [Fintype Γ] (hodd : Odd (Fintype.card Γ))
   refine sum_univ_eq_zero_of_not_singleton_involutionSet ?_
   rintro ⟨g₀, hg₀⟩
   rw [involutionSet_eq_empty_of_odd_card hodd] at hg₀
-  exact Set.singleton_ne_empty g₀ hg₀.symm
+  exact (Set.singleton_nonempty g₀).ne_empty hg₀.symm
 
 /-- For odd `ν`, `ZMod ν` has no additive involutions. -/
 theorem involutionSet_zmod_of_odd {ν : ℕ} [NeZero ν] (h : Odd ν) :
@@ -778,109 +783,109 @@ section OddConstruction
 /-- Explicit `m × n` subgroup magic rectangle over `ZMod (m * n)` for odd `m` and `n`
 (Karthik–Venkatesan–Paramasivam, *IWOCA 2025*, Theorem 6). -/
 def oddZModSMR (m n : ℕ) (i : Fin m) (j : Fin n) : ZMod (m * n) :=
-  if i.1 = 0 then (j.1 * m : ZMod (m * n))
-  else if i.1 ≤ (m - 1) / 2 then ((i.1 : ZMod (m * n)) + (j.1 * m : ZMod (m * n)))
-  else -(((m - i.1 : ℕ) : ZMod (m * n)) + (j.1 * m : ZMod (m * n)))
+  if i.val = 0 then (j.val * m : ZMod (m * n))
+  else if i.val ≤ (m - 1) / 2 then ((i.val : ZMod (m * n)) + (j.val * m : ZMod (m * n)))
+  else -(((m - i.val : ℕ) : ZMod (m * n)) + (j.val * m : ZMod (m * n)))
 
 /-- Definitional unfolding of `Additive.oddZModSMR`. -/
 lemma oddZModSMR_def (m n : ℕ) (i : Fin m) (j : Fin n) :
     oddZModSMR m n i j =
-      if i.1 = 0 then (j.1 * m : ZMod (m * n))
-      else if i.1 ≤ (m - 1) / 2 then ((i.1 : ZMod (m * n)) + (j.1 * m : ZMod (m * n)))
-      else -(((m - i.1 : ℕ) : ZMod (m * n)) + (j.1 * m : ZMod (m * n))) := by rfl
+      if i.val = 0 then (j.val * m : ZMod (m * n))
+      else if i.val ≤ (m - 1) / 2 then ((i.val : ZMod (m * n)) + (j.val * m : ZMod (m * n)))
+      else -(((m - i.val : ℕ) : ZMod (m * n)) + (j.val * m : ZMod (m * n))) := by rfl
 
-lemma oddZModSMR_of_val_eq_zero {m n : ℕ} {i : Fin m} (hi : i.1 = 0) (j : Fin n) :
-    oddZModSMR m n i j = (j.1 * m : ZMod (m * n)) := by
+lemma oddZModSMR_of_val_eq_zero {m n : ℕ} {i : Fin m} (hi : i.val = 0) (j : Fin n) :
+    oddZModSMR m n i j = (j.val * m : ZMod (m * n)) := by
   simp [oddZModSMR, hi]
 
 @[simp]
 lemma oddZModSMR_zero {m n : ℕ} [NeZero m] (j : Fin n) :
-    oddZModSMR m n 0 j = (j.1 * m : ZMod (m * n)) := by
+    oddZModSMR m n 0 j = (j.val * m : ZMod (m * n)) := by
   simp [oddZModSMR]
 
 @[simp]
-lemma oddZModSMR_of_le_half {m n : ℕ} {i : Fin m} (hi0 : i.1 ≠ 0) (hile : i.1 ≤ (m - 1) / 2)
+lemma oddZModSMR_of_le_half {m n : ℕ} {i : Fin m} (hi0 : i.val ≠ 0) (hile : i.val ≤ (m - 1) / 2)
     (j : Fin n) :
-    oddZModSMR m n i j = (i.1 : ZMod (m * n)) + (j.1 * m : ZMod (m * n)) := by
+    oddZModSMR m n i j = (i.val : ZMod (m * n)) + (j.val * m : ZMod (m * n)) := by
   simp [oddZModSMR, hi0, hile]
 
 @[simp]
-lemma oddZModSMR_of_gt_half {m n : ℕ} {i : Fin m} (higt : (m - 1) / 2 < i.1) (j : Fin n) :
-    oddZModSMR m n i j = -(((m - i.1 : ℕ) : ZMod (m * n)) + (j.1 * m : ZMod (m * n))) := by
-  have hi0 : i.1 ≠ 0 := by omega
-  have hnot_le : ¬ i.1 ≤ (m - 1) / 2 := by omega
+lemma oddZModSMR_of_gt_half {m n : ℕ} {i : Fin m} (higt : (m - 1) / 2 < i.val) (j : Fin n) :
+    oddZModSMR m n i j = -(((m - i.val : ℕ) : ZMod (m * n)) + (j.val * m : ZMod (m * n))) := by
+  have hi0 : i.val ≠ 0 := by omega
+  have hnot_le : ¬ i.val ≤ (m - 1) / 2 := by omega
   simp [oddZModSMR, hi0, hnot_le]
 
 /-- Every entry in row `i` of `Additive.oddZModSMR m n` (with `m, n` odd) reduces to `i` modulo
 `m`. -/
 theorem oddZModSMR_mod_left {m n : ℕ} (hm : Odd m) (hn : Odd n) (i : Fin m) (j : Fin n) :
-    (oddZModSMR m n i j).val % m = i.1 := by
+    (oddZModSMR m n i j).val % m = i.val := by
   have hm_pos : 0 < m := hm.pos
   have hn_pos : 0 < n := hn.pos
   have : NeZero (m * n) := ⟨(Nat.mul_pos hm_pos hn_pos).ne'⟩
-  have hjm_le : j.1 * m + m ≤ m * n := by
-    calc j.1 * m + m = (j.1 + 1) * m := (Nat.add_one_mul j.1 m).symm
+  have hjm_le : j.val * m + m ≤ m * n := by
+    calc j.val * m + m = (j.val + 1) * m := (Nat.add_one_mul j.val m).symm
       _ ≤ n * m := Nat.mul_le_mul_right m j.isLt
       _ = m * n := Nat.mul_comm n m
-  by_cases hi0 : i.1 = 0
+  by_cases hi0 : i.val = 0
   · rw [oddZModSMR_of_val_eq_zero hi0, ← Nat.cast_mul,
-      ZMod.val_natCast_of_lt (by omega : j.1 * m < m * n), Nat.mul_mod_left, hi0]
-  · by_cases hile : i.1 ≤ (m - 1) / 2
+      ZMod.val_natCast_of_lt (by omega : j.val * m < m * n), Nat.mul_mod_left, hi0]
+  · by_cases hile : i.val ≤ (m - 1) / 2
     · rw [oddZModSMR_of_le_half hi0 hile]
-      have hcast : ((i.1 : ZMod (m * n)) + (j.1 * m : ZMod (m * n))) =
-          ((i.1 + j.1 * m : ℕ) : ZMod (m * n)) := by push_cast; rfl
+      have hcast : ((i.val : ZMod (m * n)) + (j.val * m : ZMod (m * n))) =
+          ((i.val + j.val * m : ℕ) : ZMod (m * n)) := by push_cast; rfl
       rw [hcast, ZMod.val_natCast_of_lt (by have := i.isLt; omega),
         Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt i.isLt]
     · push Not at hile
       rw [oddZModSMR_of_gt_half hile]
-      set r : ℕ := m - i.1
+      set r : ℕ := m - i.val
       have hr_pos : 0 < r := by have := i.isLt; omega
       have hr_lt : r < m := by omega
-      have hcast : (((r : ℕ) : ZMod (m * n)) + (j.1 * m : ZMod (m * n))) =
-          ((r + j.1 * m : ℕ) : ZMod (m * n)) := by push_cast; rfl
-      have ht_lt : r + j.1 * m < m * n := by omega
-      have ht_ne : NeZero (((r + j.1 * m : ℕ) : ZMod (m * n))) := ⟨by
+      have hcast : (((r : ℕ) : ZMod (m * n)) + (j.val * m : ZMod (m * n))) =
+          ((r + j.val * m : ℕ) : ZMod (m * n)) := by push_cast; rfl
+      have ht_lt : r + j.val * m < m * n := by omega
+      have ht_ne : NeZero (((r + j.val * m : ℕ) : ZMod (m * n))) := ⟨by
         intro h0
         have hval := congrArg ZMod.val h0
         rw [ZMod.val_natCast_of_lt ht_lt, ZMod.val_zero] at hval
         omega⟩
-      rw [hcast, ZMod.val_neg_of_ne_zero (((r + j.1 * m : ℕ) : ZMod (m * n))),
+      rw [hcast, ZMod.val_neg_of_ne_zero (((r + j.val * m : ℕ) : ZMod (m * n))),
         ZMod.val_natCast_of_lt ht_lt]
-      have hsub_eq : m * n - (r + j.1 * m) = i.1 + (n - 1 - j.1) * m := by
-        have h1 : j.1 + 1 ≤ n := j.isLt
-        have h2 : i.1 + r = m := by have := i.isLt; omega
-        have hsplit : m * n = (n - 1 - j.1) * m + m + j.1 * m := by
+      have hsub_eq : m * n - (r + j.val * m) = i.val + (n - 1 - j.val) * m := by
+        have h1 : j.val + 1 ≤ n := j.isLt
+        have h2 : i.val + r = m := by have := i.isLt; omega
+        have hsplit : m * n = (n - 1 - j.val) * m + m + j.val * m := by
           calc m * n = n * m := Nat.mul_comm m n
-            _ = ((n - 1 - j.1) + 1 + j.1) * m := by congr 1; omega
-            _ = (n - 1 - j.1) * m + 1 * m + j.1 * m := by
+            _ = ((n - 1 - j.val) + 1 + j.val) * m := by congr 1; omega
+            _ = (n - 1 - j.val) * m + 1 * m + j.val * m := by
                 rw [Nat.add_mul, Nat.add_mul]
-            _ = (n - 1 - j.1) * m + m + j.1 * m := by rw [Nat.one_mul]
+            _ = (n - 1 - j.val) * m + m + j.val * m := by rw [Nat.one_mul]
         omega
       rw [hsub_eq, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt i.isLt]
 
 private lemma injective_row_oddZModSMR {m n : ℕ} (hm : 0 < m) (i : Fin m) :
     Function.Injective (oddZModSMR m n i) := by
   intro j₁ j₂ heq
-  have hmul_inj : (j₁.1 * m : ZMod (m * n)) = (j₂.1 * m : ZMod (m * n)) → j₁ = j₂ := by
+  have hmul_inj : (j₁.val * m : ZMod (m * n)) = (j₂.val * m : ZMod (m * n)) → j₁ = j₂ := by
     intro hjm
     have hn_pos : 0 < n := j₁.pos
     have : NeZero (m * n) := ⟨(Nat.mul_pos hm hn_pos).ne'⟩
-    have hlt₁ : j₁.1 * m < m * n := by
-      calc j₁.1 * m < n * m := Nat.mul_lt_mul_of_pos_right j₁.isLt hm
+    have hlt₁ : j₁.val * m < m * n := by
+      calc j₁.val * m < n * m := Nat.mul_lt_mul_of_pos_right j₁.isLt hm
         _ = m * n := Nat.mul_comm n m
-    have hlt₂ : j₂.1 * m < m * n := by
-      calc j₂.1 * m < n * m := Nat.mul_lt_mul_of_pos_right j₂.isLt hm
+    have hlt₂ : j₂.val * m < m * n := by
+      calc j₂.val * m < n * m := Nat.mul_lt_mul_of_pos_right j₂.isLt hm
         _ = m * n := Nat.mul_comm n m
-    have hval : j₁.1 * m = j₂.1 * m := by
-      have h1 : ((j₁.1 * m : ℕ) : ZMod (m * n)) = ((j₂.1 * m : ℕ) : ZMod (m * n)) := by
+    have hval : j₁.val * m = j₂.val * m := by
+      have h1 : ((j₁.val * m : ℕ) : ZMod (m * n)) = ((j₂.val * m : ℕ) : ZMod (m * n)) := by
         simpa using hjm
       have hv := congrArg ZMod.val h1
       rwa [ZMod.val_natCast_of_lt hlt₁, ZMod.val_natCast_of_lt hlt₂] at hv
     exact Fin.ext (Nat.eq_of_mul_eq_mul_right hm hval)
-  by_cases hi0 : i.1 = 0
+  by_cases hi0 : i.val = 0
   · rw [oddZModSMR_of_val_eq_zero hi0, oddZModSMR_of_val_eq_zero hi0] at heq
     exact hmul_inj heq
-  · by_cases hile : i.1 ≤ (m - 1) / 2
+  · by_cases hile : i.val ≤ (m - 1) / 2
     · rw [oddZModSMR_of_le_half hi0 hile, oddZModSMR_of_le_half hi0 hile] at heq
       exact hmul_inj (add_left_cancel heq)
     · push Not at hile
@@ -892,7 +897,7 @@ private lemma bijective_uncurry_oddZModSMR {m n : ℕ} (hm : Odd m) (hn : Odd n)
   have : NeZero (m * n) := ⟨(Nat.mul_pos hm.pos hn.pos).ne'⟩
   refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨?_, ?_⟩
   · rintro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ heq
-    have hi_val : i₁.1 = i₂.1 := by
+    have hi_val : i₁.val = i₂.val := by
       rw [← oddZModSMR_mod_left hm hn i₁ j₁, ← oddZModSMR_mod_left hm hn i₂ j₂]
       exact congrArg (fun z : ZMod (m * n) ↦ z.val % m) heq
     have hi : i₁ = i₂ := Fin.ext hi_val
@@ -904,7 +909,7 @@ private lemma bijective_uncurry_oddZModSMR {m n : ℕ} (hm : Odd m) (hn : Odd n)
 `x.val % m = i.1`. -/
 theorem mem_range_oddZModSMR_iff_mod {m n : ℕ} (hm : Odd m) (hn : Odd n) (i : Fin m)
     {x : ZMod (m * n)} :
-    x ∈ Set.range (oddZModSMR m n i) ↔ x.val % m = i.1 := by
+    x ∈ Set.range (oddZModSMR m n i) ↔ x.val % m = i.val := by
   constructor
   · rintro ⟨j, rfl⟩
     exact oddZModSMR_mod_left hm hn i j
@@ -922,23 +927,23 @@ the coset `(i.1 : ZMod (m * n)) + AddSubgroup.zmultiples (m : ZMod (m * n))`. -/
 theorem mem_range_oddZModSMR_iff_sub_mem_zmultiples {m n : ℕ} (hm : Odd m) (hn : Odd n)
     (i : Fin m) {x : ZMod (m * n)} :
     x ∈ Set.range (oddZModSMR m n i) ↔
-      x - (i.1 : ZMod (m * n)) ∈ AddSubgroup.zmultiples (m : ZMod (m * n)) := by
+      x - (i.val : ZMod (m * n)) ∈ AddSubgroup.zmultiples (m : ZMod (m * n)) := by
   have : NeZero (m * n) := ⟨(Nat.mul_pos hm.pos hn.pos).ne'⟩
   rw [mem_range_oddZModSMR_iff_mod hm hn i, AddSubgroup.mem_zmultiples_iff]
   constructor
   · intro hmod
     refine ⟨((x.val / m : ℕ) : ℤ), ?_⟩
-    have hdiv : m * (x.val / m) + i.1 = x.val := by
+    have hdiv : m * (x.val / m) + i.val = x.val := by
       rw [← hmod]
       exact Nat.div_add_mod x.val m
     have hcast : x =
-        (i.1 : ZMod (m * n)) + ((x.val / m : ℕ) : ZMod (m * n)) * (m : ZMod (m * n)) := by
+        (i.val : ZMod (m * n)) + ((x.val / m : ℕ) : ZMod (m * n)) * (m : ZMod (m * n)) := by
       calc x = (x.val : ZMod (m * n)) := (ZMod.natCast_zmod_val x).symm
-        _ = ((m * (x.val / m) + i.1 : ℕ) : ZMod (m * n)) := by rw [hdiv]
-        _ = (i.1 : ZMod (m * n)) + ((x.val / m : ℕ) : ZMod (m * n)) * (m : ZMod (m * n)) := by
+        _ = ((m * (x.val / m) + i.val : ℕ) : ZMod (m * n)) := by rw [hdiv]
+        _ = (i.val : ZMod (m * n)) + ((x.val / m : ℕ) : ZMod (m * n)) * (m : ZMod (m * n)) := by
           push_cast
           rw [add_comm, mul_comm (m : ZMod (m * n))]
-    have hsub : x - (i.1 : ZMod (m * n)) =
+    have hsub : x - (i.val : ZMod (m * n)) =
         ((x.val / m : ℕ) : ZMod (m * n)) * (m : ZMod (m * n)) := by
       nth_rw 1 [hcast]
       exact add_sub_cancel_left _ _
@@ -963,15 +968,15 @@ theorem mem_range_oddZModSMR_iff_sub_mem_zmultiples {m n : ℕ} (hm : Odd m) (hn
         _ = (z / (n : ℤ)) • ((n : ℤ) • (m : ZMod (m * n))) + (r : ℤ) • (m : ZMod (m * n)) := by
             rw [add_zsmul, mul_comm (n : ℤ), mul_zsmul]
         _ = ((r * m : ℕ) : ZMod (m * n)) := by simp [hnm]
-    have hx_eq : x = ((i.1 + r * m : ℕ) : ZMod (m * n)) := by
-      calc x = (x - (i.1 : ZMod (m * n))) + (i.1 : ZMod (m * n)) := (sub_add_cancel _ _).symm
-        _ = ((r * m : ℕ) : ZMod (m * n)) + (i.1 : ZMod (m * n)) := by rw [← hz, hz_smul]
-        _ = ((i.1 + r * m : ℕ) : ZMod (m * n)) := by
+    have hx_eq : x = ((i.val + r * m : ℕ) : ZMod (m * n)) := by
+      calc x = (x - (i.val : ZMod (m * n))) + (i.val : ZMod (m * n)) := (sub_add_cancel _ _).symm
+        _ = ((r * m : ℕ) : ZMod (m * n)) + (i.val : ZMod (m * n)) := by rw [← hz, hz_smul]
+        _ = ((i.val + r * m : ℕ) : ZMod (m * n)) := by
           push_cast
           exact add_comm _ _
-    have hlt_mn : i.1 + r * m < m * n := by
+    have hlt_mn : i.val + r * m < m * n := by
       have : r + 1 ≤ n := hr_lt
-      calc i.1 + r * m < m + r * m := Nat.add_lt_add_right i.isLt _
+      calc i.val + r * m < m + r * m := Nat.add_lt_add_right i.isLt _
         _ = (r + 1) * m := by
             rw [Nat.add_one_mul r m, add_comm]
         _ ≤ n * m := Nat.mul_le_mul_right m hr_lt
@@ -981,7 +986,7 @@ theorem mem_range_oddZModSMR_iff_sub_mem_zmultiples {m n : ℕ} (hm : Odd m) (hn
 /-- Explicit coset description of row `i` of `Additive.oddZModSMR m n` (for odd `m, n`). -/
 theorem range_row_oddZModSMR {m n : ℕ} (hm : Odd m) (hn : Odd n) (i : Fin m) :
     Set.range (oddZModSMR m n i) =
-      {x : ZMod (m * n) | ∃ t : ℕ, x = (i.1 : ZMod (m * n)) + (t * m : ZMod (m * n))} := by
+      {x : ZMod (m * n) | ∃ t : ℕ, x = (i.val : ZMod (m * n)) + (t * m : ZMod (m * n))} := by
   ext x
   rw [mem_range_oddZModSMR_iff_mod hm hn i]
   simp only [Set.mem_ofPred_eq]
@@ -989,12 +994,12 @@ theorem range_row_oddZModSMR {m n : ℕ} (hm : Odd m) (hn : Odd n) (i : Fin m) :
   · intro hmod
     have : NeZero (m * n) := ⟨(Nat.mul_pos hm.pos hn.pos).ne'⟩
     refine ⟨x.val / m, ?_⟩
-    have hdiv : m * (x.val / m) + i.1 = x.val := by
+    have hdiv : m * (x.val / m) + i.val = x.val := by
       rw [← hmod]
       exact Nat.div_add_mod x.val m
     calc x = (x.val : ZMod (m * n)) := (ZMod.natCast_zmod_val x).symm
-      _ = ((m * (x.val / m) + i.1 : ℕ) : ZMod (m * n)) := by rw [hdiv]
-      _ = (i.1 : ZMod (m * n)) + ((x.val / m : ℕ) : ZMod (m * n)) * (m : ZMod (m * n)) := by
+      _ = ((m * (x.val / m) + i.val : ℕ) : ZMod (m * n)) := by rw [hdiv]
+      _ = (i.val : ZMod (m * n)) + ((x.val / m : ℕ) : ZMod (m * n)) * (m : ZMod (m * n)) := by
         push_cast
         rw [add_comm, mul_comm (m : ZMod (m * n))]
   · rintro ⟨t, rfl⟩
@@ -1011,29 +1016,29 @@ theorem add_mul_mem_range_oddZModSMR_iff {m n : ℕ} (hm : Odd m) (hn : Odd n) (
       x ∈ Set.range (oddZModSMR m n i) := by
   rw [mem_range_oddZModSMR_iff_sub_mem_zmultiples hm hn i,
     mem_range_oddZModSMR_iff_sub_mem_zmultiples hm hn i]
-  have hsub : x + (ℓ * m : ZMod (m * n)) - (i.1 : ZMod (m * n)) =
-      (x - (i.1 : ZMod (m * n))) + (ℓ : ℤ) • (m : ZMod (m * n)) := by
+  have hsub : x + (ℓ * m : ZMod (m * n)) - (i.val : ZMod (m * n)) =
+      (x - (i.val : ZMod (m * n))) + (ℓ : ℤ) • (m : ZMod (m * n)) := by
     rw [zsmul_eq_mul, Int.cast_natCast, sub_eq_add_neg, sub_eq_add_neg, add_assoc,
       add_comm ((ℓ : ZMod (m * n)) * (m : ZMod (m * n))), ← add_assoc]
   rw [hsub]
   exact AddSubgroup.add_mem_cancel_right _ (AddSubgroup.zsmul_mem_zmultiples _ _)
 
 private lemma sum_fin_mul_eq_zero_of_odd {m n : ℕ} (hn : Odd n) :
-    (∑ j : Fin n, ((j.1 : ZMod (m * n)) * (m : ZMod (m * n)))) = 0 := by
+    (∑ j : Fin n, ((j.val : ZMod (m * n)) * (m : ZMod (m * n)))) = 0 := by
   have : NeZero n := ⟨hn.pos.ne'⟩
   rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ (0 : Fin n))]
   simp only [Fin.val_zero, Nat.cast_zero, zero_mul, zero_add]
   refine Finset.sum_involution
-    (fun j hj ↦ ⟨n - j.1, by
+    (fun j hj ↦ ⟨n - j.val, by
       have hj0 : j ≠ 0 := (Finset.mem_erase.mp hj).1
-      have : 0 < j.1 := Nat.pos_of_ne_zero (fun h ↦ hj0 (Fin.ext h))
+      have : 0 < j.val := Nat.pos_of_ne_zero (fun h ↦ hj0 (Fin.ext h))
       omega⟩)
     ?_ ?_ ?_ ?_
   · intro j hj
-    have hj_le : j.1 ≤ n := j.isLt.le
-    calc (j.1 : ZMod (m * n)) * (m : ZMod (m * n)) +
-          ((n - j.1 : ℕ) : ZMod (m * n)) * (m : ZMod (m * n))
-        = ((j.1 : ZMod (m * n)) + ((n - j.1 : ℕ) : ZMod (m * n))) * (m : ZMod (m * n)) :=
+    have hj_le : j.val ≤ n := j.isLt.le
+    calc (j.val : ZMod (m * n)) * (m : ZMod (m * n)) +
+          ((n - j.val : ℕ) : ZMod (m * n)) * (m : ZMod (m * n))
+        = ((j.val : ZMod (m * n)) + ((n - j.val : ℕ) : ZMod (m * n))) * (m : ZMod (m * n)) :=
           (add_mul _ _ _).symm
       _ = ((n : ZMod (m * n))) * (m : ZMod (m * n)) := by
           rw [← Nat.cast_add, Nat.add_sub_of_le hj_le]
@@ -1041,41 +1046,41 @@ private lemma sum_fin_mul_eq_zero_of_odd {m n : ℕ} (hn : Odd n) :
           rw [← Nat.cast_mul, Nat.mul_comm]
       _ = 0 := ZMod.natCast_self (m * n)
   · intro j hj _ heq
-    have hval : n - j.1 = j.1 := congrArg Fin.val heq
+    have hval : n - j.val = j.val := congrArg Fin.val heq
     obtain ⟨k, rfl⟩ := hn
     omega
   · intro j hj
     rw [Finset.mem_erase]
     refine ⟨?_, Finset.mem_univ _⟩
     intro h0
-    have : n - j.1 = 0 := congrArg Fin.val h0
+    have : n - j.val = 0 := congrArg Fin.val h0
     have := j.isLt
     omega
   · intro j hj
     apply Fin.ext
     have hj0 : j ≠ 0 := (Finset.mem_erase.mp hj).1
-    have hj_pos : 0 < j.1 := Nat.pos_of_ne_zero (fun h ↦ hj0 (Fin.ext h))
-    have hj_lt : j.1 < n := j.isLt
-    change n - (n - j.1) = j.1
+    have hj_pos : 0 < j.val := Nat.pos_of_ne_zero (fun h ↦ hj0 (Fin.ext h))
+    have hj_lt : j.val < n := j.isLt
+    change n - (n - j.val) = j.val
     omega
 
 /-- For odd `m` and `n`, the `i`-th row sum of `Additive.oddZModSMR m n` equals `i * n` in
 `ZMod (m * n)`. -/
 theorem sum_row_oddZModSMR {m n : ℕ} (hm : Odd m) (hn : Odd n) (i : Fin m) :
-    (∑ j : Fin n, oddZModSMR m n i j) = (i.1 : ZMod (m * n)) * (n : ZMod (m * n)) := by
+    (∑ j : Fin n, oddZModSMR m n i j) = (i.val : ZMod (m * n)) * (n : ZMod (m * n)) := by
   have : 0 < m := hm.pos
   have hsum0 := sum_fin_mul_eq_zero_of_odd (m := m) hn
-  by_cases hi0 : i.1 = 0
+  by_cases hi0 : i.val = 0
   · simp [oddZModSMR_of_val_eq_zero hi0, hsum0, hi0]
-  · by_cases hile : i.1 ≤ (m - 1) / 2
+  · by_cases hile : i.val ≤ (m - 1) / 2
     · simp only [oddZModSMR_of_le_half hi0 hile, Finset.sum_add_distrib, Finset.sum_const,
         Finset.card_univ, Fintype.card_fin, hsum0, add_zero, nsmul_eq_mul]
       exact mul_comm _ _
     · push Not at hile
       simp only [oddZModSMR_of_gt_half hile, Finset.sum_neg_distrib, Finset.sum_add_distrib,
         Finset.sum_const, Finset.card_univ, Fintype.card_fin, hsum0, add_zero, nsmul_eq_mul]
-      have hsub : ((m - i.1 : ℕ) : ZMod (m * n)) =
-          (m : ZMod (m * n)) - (i.1 : ZMod (m * n)) := Nat.cast_sub i.isLt.le
+      have hsub : ((m - i.val : ℕ) : ZMod (m * n)) =
+          (m : ZMod (m * n)) - (i.val : ZMod (m * n)) := Nat.cast_sub i.isLt.le
       have hmn0 : (n : ZMod (m * n)) * (m : ZMod (m * n)) = 0 := by
         rw [← Nat.cast_mul, Nat.mul_comm, ZMod.natCast_self]
       rw [hsub, mul_sub, hmn0, zero_sub, neg_neg]
@@ -1084,62 +1089,62 @@ theorem sum_row_oddZModSMR {m n : ℕ} (hm : Odd m) (hn : Odd n) (i : Fin m) :
 /-- For odd `m` and `n`, the `j`-th column sum of `Additive.oddZModSMR m n` equals `j * m` in
 `ZMod (m * n)`. -/
 theorem sum_col_oddZModSMR {m n : ℕ} (hm : Odd m) (hn : Odd n) (j : Fin n) :
-    (∑ i : Fin m, oddZModSMR m n i j) = (j.1 : ZMod (m * n)) * (m : ZMod (m * n)) := by
+    (∑ i : Fin m, oddZModSMR m n i j) = (j.val : ZMod (m * n)) * (m : ZMod (m * n)) := by
   have : 0 < n := hn.pos
   have : NeZero m := ⟨hm.pos.ne'⟩
   rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ (0 : Fin m)), oddZModSMR_zero]
   suffices hrest : (∑ i ∈ Finset.univ.erase (0 : Fin m), oddZModSMR m n i j) = 0 by
     rw [hrest, add_zero]
   refine Finset.sum_involution
-    (fun i hi ↦ ⟨m - i.1, by
+    (fun i hi ↦ ⟨m - i.val, by
       have hi0 : i ≠ 0 := (Finset.mem_erase.mp hi).1
-      have : 0 < i.1 := Nat.pos_of_ne_zero (fun h ↦ hi0 (Fin.ext h))
+      have : 0 < i.val := Nat.pos_of_ne_zero (fun h ↦ hi0 (Fin.ext h))
       omega⟩)
     ?_ ?_ ?_ ?_
   · intro i hi
-    have hi0 : i.1 ≠ 0 := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
-    have hmi0 : m - i.1 ≠ 0 := by have := i.isLt; omega
+    have hi0 : i.val ≠ 0 := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
+    have hmi0 : m - i.val ≠ 0 := by have := i.isLt; omega
     obtain ⟨k, hk⟩ := hm
-    by_cases hile : i.1 ≤ (m - 1) / 2
-    · have hmigt : (m - 1) / 2 < m - i.1 := by omega
-      have hsub : m - (m - i.1) = i.1 := by have := i.isLt; omega
+    by_cases hile : i.val ≤ (m - 1) / 2
+    · have hmigt : (m - 1) / 2 < m - i.val := by omega
+      have hsub : m - (m - i.val) = i.val := by have := i.isLt; omega
       rw [oddZModSMR_of_le_half hi0 hile,
-        oddZModSMR_of_gt_half (i := ⟨m - i.1, _⟩) hmigt]
+        oddZModSMR_of_gt_half (i := ⟨m - i.val, _⟩) hmigt]
       simp [hsub]
     · push Not at hile
-      have hmile : m - i.1 ≤ (m - 1) / 2 := by have := i.isLt; omega
+      have hmile : m - i.val ≤ (m - 1) / 2 := by have := i.isLt; omega
       rw [oddZModSMR_of_gt_half hile,
-        oddZModSMR_of_le_half (i := ⟨m - i.1, _⟩) hmi0 hmile]
-      change -(((m - i.1 : ℕ) : ZMod (m * n)) + (j.1 : ZMod (m * n)) * (m : ZMod (m * n))) +
-          (((m - i.1 : ℕ) : ZMod (m * n)) + (j.1 : ZMod (m * n)) * (m : ZMod (m * n))) = 0
+        oddZModSMR_of_le_half (i := ⟨m - i.val, _⟩) hmi0 hmile]
+      change -(((m - i.val : ℕ) : ZMod (m * n)) + (j.val : ZMod (m * n)) * (m : ZMod (m * n))) +
+          (((m - i.val : ℕ) : ZMod (m * n)) + (j.val : ZMod (m * n)) * (m : ZMod (m * n))) = 0
       exact neg_add_cancel _
   · intro i hi _ heq
-    have hval : m - i.1 = i.1 := congrArg Fin.val heq
+    have hval : m - i.val = i.val := congrArg Fin.val heq
     obtain ⟨k, rfl⟩ := hm
     omega
   · intro i hi
     rw [Finset.mem_erase]
     refine ⟨?_, Finset.mem_univ _⟩
     intro h0
-    have : m - i.1 = 0 := congrArg Fin.val h0
+    have : m - i.val = 0 := congrArg Fin.val h0
     have := i.isLt
     omega
   · intro i hi
     apply Fin.ext
     have hi0 : i ≠ 0 := (Finset.mem_erase.mp hi).1
-    have hi_pos : 0 < i.1 := Nat.pos_of_ne_zero (fun h ↦ hi0 (Fin.ext h))
-    have hi_lt : i.1 < m := i.isLt
-    change m - (m - i.1) = i.1
+    have hi_pos : 0 < i.val := Nat.pos_of_ne_zero (fun h ↦ hi0 (Fin.ext h))
+    have hi_lt : i.val < m := i.isLt
+    change m - (m - i.val) = i.val
     omega
 
 private lemma range_fin_mul_eq_zmultiples_right {m n : ℕ} (hm : 0 < m) :
-    Set.range (fun i : Fin m ↦ (i.1 : ZMod (m * n)) * (n : ZMod (m * n))) =
+    Set.range (fun i : Fin m ↦ (i.val : ZMod (m * n)) * (n : ZMod (m * n))) =
       (AddSubgroup.zmultiples (n : ZMod (m * n)) : Set (ZMod (m * n))) := by
   ext x
   simp only [Set.mem_range, SetLike.mem_coe, AddSubgroup.mem_zmultiples_iff]
   constructor
   · rintro ⟨i, rfl⟩
-    exact ⟨(i.1 : ℤ), by simp⟩
+    exact ⟨(i.val : ℤ), by simp⟩
   · rintro ⟨z, rfl⟩
     have hmn0 : (m : ℤ) • (n : ZMod (m * n)) = 0 := by
       have hmn_zero : ((m * n : ℕ) : ZMod (m * n)) = 0 := ZMod.natCast_self (m * n)
@@ -1160,13 +1165,13 @@ private lemma range_fin_mul_eq_zmultiples_right {m n : ℕ} (hm : 0 < m) :
       _ = z • (n : ZMod (m * n)) := by rw [hr_cast, ← hdiv]
 
 private lemma range_fin_mul_eq_zmultiples_left {m n : ℕ} (hn : 0 < n) :
-    Set.range (fun j : Fin n ↦ (j.1 : ZMod (m * n)) * (m : ZMod (m * n))) =
+    Set.range (fun j : Fin n ↦ (j.val : ZMod (m * n)) * (m : ZMod (m * n))) =
       (AddSubgroup.zmultiples (m : ZMod (m * n)) : Set (ZMod (m * n))) := by
   ext x
   simp only [Set.mem_range, SetLike.mem_coe, AddSubgroup.mem_zmultiples_iff]
   constructor
   · rintro ⟨j, rfl⟩
-    exact ⟨(j.1 : ℤ), by simp⟩
+    exact ⟨(j.val : ℤ), by simp⟩
   · rintro ⟨z, rfl⟩
     have hnm0 : (n : ℤ) • (m : ZMod (m * n)) = 0 := by
       have hmn_zero : ((n * m : ℕ) : ZMod (m * n)) = 0 := by

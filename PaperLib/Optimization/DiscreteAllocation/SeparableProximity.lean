@@ -28,6 +28,12 @@ $L^\infty$ simplex rounding (`Optimization.simplexRound_isMinOn_lq`,
 `Optimization.not_exists_opposite_overshoot_strictConvex`), $|\iota| - 1$ bounds, floor/ceiling
 rounding at $|\iota| = 2$, and `Fin 3`/`Fin 2` witnesses (`Optimization.cubicQuarticCounterObj`,
 `Optimization.unimodalFin2WitnessObj`).
+
+## References
+
+* Zezu Liang, Yuan Liu, Tat-Ming Lok, Kaibin Huang, *Multi-Cell Mobile Edge Computing: Joint
+  Service Migration and Resource Allocation*, arXiv:2102.03036 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

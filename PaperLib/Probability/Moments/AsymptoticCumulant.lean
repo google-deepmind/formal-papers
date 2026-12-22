@@ -52,6 +52,12 @@ asymptotic cumulant and large-deviation analysis.
   identification of `TauCeti.fenchelConjugate` for the Euclidean dot-product pairing on
   $\mathbb{R}^\iota$ with the real-valued Fenchel-Legendre supremum, coercivity boundedness, and
   lower bounds at zero minima.
+
+## References
+
+* A. S. Il'yn, A. V. Kopyev, V. A. Sirota, K. P. Zybin, *Material surfaces in stochastic flows:
+  integrals of motion and intermittency*, arXiv:2212.10253 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

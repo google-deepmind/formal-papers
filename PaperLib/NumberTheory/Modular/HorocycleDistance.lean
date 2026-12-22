@@ -38,6 +38,11 @@ geodesic from the ideal center of a horocycle.
   `ModularGroup.signedDistSetHorocycle_lt_of_separatesGeodesicPoint`: ideal centers,
   $\mathrm{PSL}_2(\mathbb{R})$-equivariant separation of a geodesic from an ideal point, and
   strict separation monotonicity of signed distance
+
+## References
+
+* Boris Springborn, *The worst approximable rational numbers*, arXiv:2209.15542 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -497,7 +502,8 @@ theorem verticalGeodesic_eq_range_geodesicLine (x : ℝ) :
     range_geodesicLine_one]
   ext τ
   rw [Set.mem_smul_set_iff_inv_smul_mem, mem_verticalGeodesic_iff, Set.mem_ofPred_eq,
-    ← AddChar.map_neg_eq_inv, upperRightHom_smul, vadd_re, neg_add_eq_sub, sub_eq_zero, eq_comm]
+    ← AddChar.map_neg_eq_inv, TauCeti.UpperHalfPlane.upperRightHom_smul, vadd_re,
+    neg_add_eq_sub, sub_eq_zero, eq_comm]
 
 /-- **Vertical Geodesic Signed Distance (Minimum Attainment).** For `x, p, q : ℝ` with `q ≠ 0`
 and `p / q ≠ x`, the signed distance `signedDistHorocycle p q` attains its minimum on

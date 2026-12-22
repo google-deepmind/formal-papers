@@ -53,6 +53,12 @@ polynomials.
   `Combinatorics.qtCatalan_symm_of_le_three`, `Combinatorics.qtCatalanPoly_symm_of_le_three`:
   Catalan specialization at `(1, 1)`, closed evaluations for `0 ≤ n ≤ 3`, and unconditional
   $q,t$-symmetry for `n ≤ 3`.
+
+## References
+
+* Matthias Beck, Mitsuki Hanada, Max Hlavacek, John Lentfer, Andrés R. Vindas-Meléndez, et al.,
+  *Polyhedral geometry of refined $q,t$-Catalan numbers*, arXiv:2407.21226 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -106,7 +112,7 @@ private lemma step_coords (i : Fin (2 * n)) :
     exact ⟨by omega, by omega⟩
 
 /-- At step index `i`, the coordinate sum `x_i + y_i` equals `i`. -/
-theorem fst_add_snd_pts (i : Fin (2 * n + 1)) : (D.pts i).1 + (D.pts i).2 = i.1 := by
+theorem fst_add_snd_pts (i : Fin (2 * n + 1)) : (D.pts i).1 + (D.pts i).2 = i.val := by
   induction i using Fin.induction with
   | zero => simp
   | succ j ih =>
@@ -235,53 +241,55 @@ def equivDyckWord (n : ℕ) : GridDyckPath n ≃ {w : DyckWord // w.semilength =
        rw [htake, hlast, D.pts_last] at hU
        exact Int.ofNat.inj hU⟩
   invFun w :=
-    { pts := fun i ↦ (((w.1.toList.take i.1).count DyckStep.D : ℤ),
-        ((w.1.toList.take i.1).count DyckStep.U : ℤ))
+    { pts := fun i ↦ (((w.val.toList.take i.val).count DyckStep.D : ℤ),
+        ((w.val.toList.take i.val).count DyckStep.U : ℤ))
       pts_zero := by simp
       pts_last := by
-        have hlen : w.1.toList.length = 2 * n := by
-          rw [← w.1.two_mul_semilength_eq_length, w.2]
-        have hU : w.1.toList.count DyckStep.U = n := w.2
-        have hD : w.1.toList.count DyckStep.D = n := w.1.count_U_eq_count_D.symm.trans hU
+        have hlen : w.val.toList.length = 2 * n := by
+          rw [← w.val.two_mul_semilength_eq_length, w.property]
+        have hU : w.val.toList.count DyckStep.U = n := w.property
+        have hD : w.val.toList.count DyckStep.D = n := w.val.count_U_eq_count_D.symm.trans hU
         simp [Fin.last, ← hlen, hD, hU]
       step_mem := fun i ↦ by
-        have hlen : i.1 < w.1.toList.length := by
-          rw [← w.1.two_mul_semilength_eq_length, w.2]; exact i.2
+        have hlen : i.val < w.val.toList.length := by
+          rw [← w.val.two_mul_semilength_eq_length, w.property]; exact i.isLt
         simp only [Fin.val_succ, Fin.val_castSucc, List.take_succ_eq_append_getElem hlen,
           List.count_append, Nat.cast_add]
-        rcases DyckStep.dichotomy w.1.toList[i.1] with h | h
+        rcases DyckStep.dichotomy w.val.toList[i.val] with h | h
         · left
           apply Prod.ext <;> simp [h]
         · right
           apply Prod.ext <;> simp [h]
-      above_diag := fun i ↦ Int.ofNat_le.mpr (w.1.count_D_le_count_U i.1) }
+      above_diag := fun i ↦ Int.ofNat_le.mpr (w.val.count_D_le_count_U i.val) }
   left_inv D := by
     ext i : 2
-    obtain ⟨hD, hU⟩ := count_take_ofFn_toDyckStep D i.1 (Nat.le_of_lt_succ i.2)
+    obtain ⟨hD, hU⟩ := count_take_ofFn_toDyckStep D i.val (Nat.le_of_lt_succ i.isLt)
     exact Prod.ext hD hU
   right_inv w := by
     apply Subtype.ext
     apply DyckWord.ext
-    have hlen : w.1.toList.length = 2 * n := by
-      rw [← w.1.two_mul_semilength_eq_length, w.2]
+    have hlen : w.val.toList.length = 2 * n := by
+      rw [← w.val.two_mul_semilength_eq_length, w.property]
     refine List.ext_getElem (by simp [hlen]) fun k hk1 hk2 ↦ ?_
     simp only [List.getElem_ofFn]
     let idx : Fin (2 * n) := ⟨k, by simpa using hk1⟩
     rw [toDyckStep_def]
     simp only [Fin.val_succ, Fin.val_castSucc, List.take_succ_eq_append_getElem hk2,
       List.count_append, Nat.cast_add]
-    rcases DyckStep.dichotomy w.1.toList[k] with h | h
-    · have hstep : (((w.1.toList.take k).count DyckStep.D + [w.1.toList[k]].count DyckStep.D : ℤ),
-          ((w.1.toList.take k).count DyckStep.U + [w.1.toList[k]].count DyckStep.U : ℤ)) -
-          (((w.1.toList.take k).count DyckStep.D : ℤ),
-            ((w.1.toList.take k).count DyckStep.U : ℤ)) = (0, 1) := by
+    rcases DyckStep.dichotomy w.val.toList[k] with h | h
+    · have hstep : (((w.val.toList.take k).count DyckStep.D +
+      [w.val.toList[k]].count DyckStep.D : ℤ),
+          ((w.val.toList.take k).count DyckStep.U + [w.val.toList[k]].count DyckStep.U : ℤ)) -
+          (((w.val.toList.take k).count DyckStep.D : ℤ),
+            ((w.val.toList.take k).count DyckStep.U : ℤ)) = (0, 1) := by
         apply Prod.ext <;> simp [h]
       rw [hstep]
       simp [h]
-    · have hstep : (((w.1.toList.take k).count DyckStep.D + [w.1.toList[k]].count DyckStep.D : ℤ),
-          ((w.1.toList.take k).count DyckStep.U + [w.1.toList[k]].count DyckStep.U : ℤ)) -
-          (((w.1.toList.take k).count DyckStep.D : ℤ),
-            ((w.1.toList.take k).count DyckStep.U : ℤ)) = (1, 0) := by
+    · have hstep : (((w.val.toList.take k).count DyckStep.D +
+      [w.val.toList[k]].count DyckStep.D : ℤ),
+          ((w.val.toList.take k).count DyckStep.U + [w.val.toList[k]].count DyckStep.U : ℤ)) -
+          (((w.val.toList.take k).count DyckStep.D : ℤ),
+            ((w.val.toList.take k).count DyckStep.U : ℤ)) = (1, 0) := by
         apply Prod.ext <;> simp [h]
       have hne : ((1 : ℤ), (0 : ℤ)) ≠ (0, 1) := by decide
       rw [hstep]
@@ -289,14 +297,14 @@ def equivDyckWord (n : ℕ) : GridDyckPath n ≃ {w : DyckWord // w.semilength =
 
 @[simp, grind =]
 theorem toList_equivDyckWord {n : ℕ} (D : GridDyckPath n) :
-    ((equivDyckWord n D).1).toList = List.ofFn D.toDyckStep := rfl
+    ((equivDyckWord n D).val).toList = List.ofFn D.toDyckStep := rfl
 
 @[simp, grind =]
 theorem pts_equivDyckWord_symm {n : ℕ} (w : {w : DyckWord // w.semilength = n})
     (i : Fin (2 * n + 1)) :
     ((equivDyckWord n).symm w).pts i =
-      (((w.1.toList.take i.1).count DyckStep.D : ℤ),
-        ((w.1.toList.take i.1).count DyckStep.U : ℤ)) := rfl
+      (((w.val.toList.take i.val).count DyckStep.D : ℤ),
+        ((w.val.toList.take i.val).count DyckStep.U : ℤ)) := rfl
 
 /-- Finite enumeration instance on `GridDyckPath n` transported from `DyckWord`. -/
 noncomputable instance instFintype (n : ℕ) : Fintype (GridDyckPath n) :=
@@ -321,9 +329,9 @@ section StepCoordinates
 variable {n : ℕ} (D : GridDyckPath n)
 
 private lemma filter_lt_succ {m : ℕ} (p : Fin m → Prop) [DecidablePred p] (j : Fin m) :
-    (Finset.univ.filter fun i : Fin m ↦ i.1 < j.succ.1 ∧ p i) =
-      if p j then insert j (Finset.univ.filter fun i : Fin m ↦ i.1 < j.1 ∧ p i)
-      else Finset.univ.filter fun i : Fin m ↦ i.1 < j.1 ∧ p i := by
+    (Finset.univ.filter fun i : Fin m ↦ i.val < j.succ.val ∧ p i) =
+      if p j then insert j (Finset.univ.filter fun i : Fin m ↦ i.val < j.val ∧ p i)
+      else Finset.univ.filter fun i : Fin m ↦ i.val < j.val ∧ p i := by
   refine Finset.ext fun i ↦ ?_
   split_ifs with hj
   · rw [Finset.mem_insert, Finset.mem_filter, Finset.mem_filter]
@@ -342,14 +350,14 @@ private lemma coord_pts_eq_card_step_lt (f : ℤ × ℤ → ℤ) (v : ℤ × ℤ
     (k : Fin (2 * n + 1)) :
     f (D.pts k) =
       ((Finset.univ.filter fun i : Fin (2 * n) ↦
-        i.1 < k.1 ∧ D.pts i.succ - D.pts i.castSucc = v).card : ℤ) := by
+        i.val < k.val ∧ D.pts i.succ - D.pts i.castSucc = v).card : ℤ) := by
   induction k using Fin.induction with
   | zero => simp [hf0]
   | succ j ih =>
     rw [filter_lt_succ (fun i : Fin (2 * n) ↦ D.pts i.succ - D.pts i.castSucc = v) j, hstep_f j]
     split_ifs with hj
     · have hnotmem : j ∉ Finset.univ.filter (fun i : Fin (2 * n) ↦
-          i.1 < j.1 ∧ D.pts i.succ - D.pts i.castSucc = v) := by rw [Finset.mem_filter]; simp
+          i.val < j.val ∧ D.pts i.succ - D.pts i.castSucc = v) := by rw [Finset.mem_filter]; simp
       rw [Finset.card_insert_of_notMem hnotmem, Nat.cast_add, Nat.cast_one, ih]
       rfl
     · rw [add_zero, ih]
@@ -358,7 +366,7 @@ private lemma coord_pts_eq_card_step_lt (f : ℤ × ℤ → ℤ) (v : ℤ × ℤ
 private lemma fst_pts_eq_card_east_lt (k : Fin (2 * n + 1)) :
     (D.pts k).1 =
       ((Finset.univ.filter fun i : Fin (2 * n) ↦
-        i.1 < k.1 ∧ D.pts i.succ - D.pts i.castSucc = (1, 0)).card : ℤ) := by
+        i.val < k.val ∧ D.pts i.succ - D.pts i.castSucc = (1, 0)).card : ℤ) := by
   refine coord_pts_eq_card_step_lt D Prod.fst (1, 0) rfl (fun j ↦ ?_) k
   rcases D.step_mem j with hj | hj
   · have hne : D.pts j.succ - D.pts j.castSucc ≠ (1, 0) := by rw [hj]; decide
@@ -370,7 +378,7 @@ private lemma fst_pts_eq_card_east_lt (k : Fin (2 * n + 1)) :
 private lemma snd_pts_eq_card_north_lt (k : Fin (2 * n + 1)) :
     (D.pts k).2 =
       ((Finset.univ.filter fun i : Fin (2 * n) ↦
-        i.1 < k.1 ∧ D.pts i.succ - D.pts i.castSucc = (0, 1)).card : ℤ) := by
+        i.val < k.val ∧ D.pts i.succ - D.pts i.castSucc = (0, 1)).card : ℤ) := by
   refine coord_pts_eq_card_step_lt D Prod.snd (0, 1) rfl (fun j ↦ ?_) k
   rcases D.step_mem j with hj | hj
   · have h2 := congrArg Prod.snd hj; simp only [Prod.snd_sub] at h2
@@ -386,9 +394,9 @@ private lemma existsUnique_step_of_coord (f : ℤ × ℤ → ℤ) (v : ℤ × �
       (D.pts j.succ - D.pts j.castSucc = v ∧ f (D.pts j.succ) = f (D.pts j.castSucc) + 1) ∨
         (D.pts j.succ - D.pts j.castSucc ≠ v ∧ f (D.pts j.succ) = f (D.pts j.castSucc)))
     (t : Fin n) :
-    ∃! i : Fin (2 * n), D.pts i.succ - D.pts i.castSucc = v ∧ f (D.pts i.castSucc) = t.1 := by
+    ∃! i : Fin (2 * n), D.pts i.succ - D.pts i.castSucc = v ∧ f (D.pts i.castSucc) = t.val := by
   have hex : ∀ k : Fin (2 * n + 1), ∀ m : ℕ, (m : ℤ) < f (D.pts k) →
-      ∃ i : Fin (2 * n), i.1 < k.1 ∧
+      ∃ i : Fin (2 * n), i.val < k.val ∧
         D.pts i.succ - D.pts i.castSucc = v ∧ f (D.pts i.castSucc) = m := by
     intro k
     induction k using Fin.induction with
@@ -400,7 +408,8 @@ private lemma existsUnique_step_of_coord (f : ℤ × ℤ → ℤ) (v : ℤ × �
         · obtain ⟨i, hik, hi⟩ := ih m hlt; exact ⟨i, Nat.lt_succ_of_lt hik, hi⟩
         · exact ⟨j, Nat.lt_succ_self _, hjv, heq.symm⟩
       · obtain ⟨i, hik, hi⟩ := ih m (by omega); exact ⟨i, Nat.lt_succ_of_lt hik, hi⟩
-  obtain ⟨i₀, _, hi₀⟩ := hex (Fin.last (2 * n)) t.1 (by rw [D.pts_last, hflast]; exact_mod_cast t.2)
+  obtain ⟨i₀, _, hi₀⟩ :=
+    hex (Fin.last (2 * n)) t.val (by rw [D.pts_last, hflast]; exact_mod_cast t.isLt)
   refine ⟨i₀, hi₀, fun i₁ ⟨hstep₁, ht₁⟩ ↦ ?_⟩
   rcases lt_trichotomy i₁ i₀ with hlt | rfl | hgt
   · have hm := hmono (Fin.succ_le_castSucc_iff.mpr hlt); dsimp only at hm
@@ -417,7 +426,7 @@ private lemma existsUnique_step_of_coord (f : ℤ × ℤ → ℤ) (v : ℤ × �
 unit north step `(0, 1)` from ordinate `y` to `y + 1`. -/
 theorem existsUnique_northStep (y : Fin n) :
     ∃! i : Fin (2 * n),
-      D.pts i.succ - D.pts i.castSucc = (0, 1) ∧ (D.pts i.castSucc).2 = y.1 := by
+      D.pts i.succ - D.pts i.castSucc = (0, 1) ∧ (D.pts i.castSucc).2 = y.val := by
   refine existsUnique_step_of_coord D Prod.snd (0, 1) rfl rfl D.monotone_snd_pts (fun j ↦ ?_) y
   rcases D.step_mem j with hj | hj
   · have h2 := congrArg Prod.snd hj; simp only [Prod.snd_sub] at h2
@@ -430,7 +439,7 @@ theorem existsUnique_northStep (y : Fin n) :
 unit east step `(1, 0)` from abscissa `x` to `x + 1`. -/
 theorem existsUnique_eastStep (x : Fin n) :
     ∃! i : Fin (2 * n),
-      D.pts i.succ - D.pts i.castSucc = (1, 0) ∧ (D.pts i.castSucc).1 = x.1 := by
+      D.pts i.succ - D.pts i.castSucc = (1, 0) ∧ (D.pts i.castSucc).1 = x.val := by
   refine existsUnique_step_of_coord D Prod.fst (1, 0) rfl rfl D.monotone_fst_pts (fun j ↦ ?_) x
   rcases D.step_mem j with hj | hj
   · have hne : D.pts j.succ - D.pts j.castSucc ≠ (1, 0) := by rw [hj]; decide
@@ -443,21 +452,21 @@ theorem existsUnique_eastStep (x : Fin n) :
 computed as the number of east steps occurring at ordinate at most `y`. -/
 def northX (y : Fin n) : ℕ :=
   (Finset.univ.filter fun i : Fin (2 * n) ↦
-    D.pts i.succ - D.pts i.castSucc = (1, 0) ∧ (D.pts i.castSucc).2 ≤ y.1).card
+    D.pts i.succ - D.pts i.castSucc = (1, 0) ∧ (D.pts i.castSucc).2 ≤ y.val).card
 
 theorem northX_def (y : Fin n) :
     D.northX y = (Finset.univ.filter fun i : Fin (2 * n) ↦
-      D.pts i.succ - D.pts i.castSucc = (1, 0) ∧ (D.pts i.castSucc).2 ≤ y.1).card := rfl
+      D.pts i.succ - D.pts i.castSucc = (1, 0) ∧ (D.pts i.castSucc).2 ≤ y.val).card := rfl
 
 /-- The ordinate `y` (`x + 1 ≤ y ≤ n`) where `D` takes its unique unit east step from abscissa `x`
 to `x + 1`, computed as the number of north steps occurring at abscissa at most `x`. -/
 def eastY (x : Fin n) : ℕ :=
   (Finset.univ.filter fun i : Fin (2 * n) ↦
-    D.pts i.succ - D.pts i.castSucc = (0, 1) ∧ (D.pts i.castSucc).1 ≤ x.1).card
+    D.pts i.succ - D.pts i.castSucc = (0, 1) ∧ (D.pts i.castSucc).1 ≤ x.val).card
 
 theorem eastY_def (x : Fin n) :
     D.eastY x = (Finset.univ.filter fun i : Fin (2 * n) ↦
-      D.pts i.succ - D.pts i.castSucc = (0, 1) ∧ (D.pts i.castSucc).1 ≤ x.1).card := rfl
+      D.pts i.succ - D.pts i.castSucc = (0, 1) ∧ (D.pts i.castSucc).1 ≤ x.val).card := rfl
 
 private lemma filter_lt_eq_filter_le_of_step (f : ℤ × ℤ → ℤ) (v w : ℤ × ℤ) (hvw : v ≠ w)
     (hmono : Monotone fun i : Fin (2 * n + 1) ↦ f (D.pts i))
@@ -465,7 +474,7 @@ private lemma filter_lt_eq_filter_le_of_step (f : ℤ × ℤ → ℤ) (v w : ℤ
     (hsucc : f (D.pts i₀.succ) = f (D.pts i₀.castSucc) + 1)
     (ht : f (D.pts i₀.castSucc) = t) :
     (Finset.univ.filter fun i : Fin (2 * n) ↦
-        i.1 < i₀.castSucc.1 ∧ D.pts i.succ - D.pts i.castSucc = w) =
+        i.val < i₀.castSucc.val ∧ D.pts i.succ - D.pts i.castSucc = w) =
       Finset.univ.filter fun i : Fin (2 * n) ↦
         D.pts i.succ - D.pts i.castSucc = w ∧ f (D.pts i.castSucc) ≤ t := by
   refine Finset.ext fun i ↦ ?_
@@ -480,8 +489,8 @@ private lemma filter_lt_eq_filter_le_of_step (f : ℤ × ℤ → ℤ) (v w : ℤ
 
 private lemma pts_castSucc_of_northStep {y : Fin n} {i₀ : Fin (2 * n)}
     (hstep : D.pts i₀.succ - D.pts i₀.castSucc = (0, 1))
-    (hy : (D.pts i₀.castSucc).2 = y.1) :
-    D.pts i₀.castSucc = ((D.northX y : ℤ), (y.1 : ℤ)) := by
+    (hy : (D.pts i₀.castSucc).2 = y.val) :
+    D.pts i₀.castSucc = ((D.northX y : ℤ), (y.val : ℤ)) := by
   have h2 := congrArg Prod.snd hstep; simp only [Prod.snd_sub] at h2
   refine Prod.ext ?_ hy
   rw [D.fst_pts_eq_card_east_lt i₀.castSucc, northX_def,
@@ -490,8 +499,8 @@ private lemma pts_castSucc_of_northStep {y : Fin n} {i₀ : Fin (2 * n)}
 
 private lemma pts_castSucc_of_eastStep {x : Fin n} {i₀ : Fin (2 * n)}
     (hstep : D.pts i₀.succ - D.pts i₀.castSucc = (1, 0))
-    (hx : (D.pts i₀.castSucc).1 = x.1) :
-    D.pts i₀.castSucc = ((x.1 : ℤ), (D.eastY x : ℤ)) := by
+    (hx : (D.pts i₀.castSucc).1 = x.val) :
+    D.pts i₀.castSucc = ((x.val : ℤ), (D.eastY x : ℤ)) := by
   have h1 := congrArg Prod.fst hstep; simp only [Prod.fst_sub] at h1
   refine Prod.ext hx ?_
   rw [D.snd_pts_eq_card_north_lt i₀.castSucc, eastY_def,
@@ -503,13 +512,13 @@ private lemma pts_castSucc_of_eastStep {x : Fin n} {i₀ : Fin (2 * n)}
 theorem northX_eq_iff (y : Fin n) (x : ℕ) :
     D.northX y = x ↔
       ∃ i : Fin (2 * n), D.pts i.succ - D.pts i.castSucc = (0, 1) ∧
-        D.pts i.castSucc = ((x : ℤ), (y.1 : ℤ)) := by
+        D.pts i.castSucc = ((x : ℤ), (y.val : ℤ)) := by
   constructor
   · rintro rfl
     obtain ⟨i₀, ⟨hstep, hy⟩, _⟩ := D.existsUnique_northStep y
     exact ⟨i₀, hstep, D.pts_castSucc_of_northStep hstep hy⟩
   · rintro ⟨i, hstep, hpts⟩
-    have hy : (D.pts i.castSucc).2 = y.1 := congrArg Prod.snd hpts
+    have hy : (D.pts i.castSucc).2 = y.val := congrArg Prod.snd hpts
     have h := (D.pts_castSucc_of_northStep hstep hy).symm.trans hpts
     exact Int.ofNat.inj (congrArg Prod.fst h)
 
@@ -518,18 +527,18 @@ theorem northX_eq_iff (y : Fin n) (x : ℕ) :
 theorem eastY_eq_iff (x : Fin n) (y : ℕ) :
     D.eastY x = y ↔
       ∃ i : Fin (2 * n), D.pts i.succ - D.pts i.castSucc = (1, 0) ∧
-        D.pts i.castSucc = ((x.1 : ℤ), (y : ℤ)) := by
+        D.pts i.castSucc = ((x.val : ℤ), (y : ℤ)) := by
   constructor
   · rintro rfl
     obtain ⟨i₀, ⟨hstep, hx⟩, _⟩ := D.existsUnique_eastStep x
     exact ⟨i₀, hstep, D.pts_castSucc_of_eastStep hstep hx⟩
   · rintro ⟨i, hstep, hpts⟩
-    have hx : (D.pts i.castSucc).1 = x.1 := congrArg Prod.fst hpts
+    have hx : (D.pts i.castSucc).1 = x.val := congrArg Prod.fst hpts
     have h := (D.pts_castSucc_of_eastStep hstep hx).symm.trans hpts
     exact Int.ofNat.inj (congrArg Prod.snd h)
 
 /-- Diagonal bound on north steps: for every `y : Fin n`, `D.northX y ≤ y`. -/
-theorem northX_le (y : Fin n) : D.northX y ≤ y.1 := by
+theorem northX_le (y : Fin n) : D.northX y ≤ y.val := by
   obtain ⟨i, _, hpts⟩ := (D.northX_eq_iff y (D.northX y)).mp rfl
   have hdiag := D.above_diag i.castSucc
   rw [hpts] at hdiag
@@ -549,7 +558,7 @@ theorem monotone_northX : Monotone D.northX := by
   exact ⟨hi.1, hi.2.trans (Int.ofNat_le.mpr hy)⟩
 
 /-- Strict diagonal bound on east steps: for every `x : Fin n`, `x < D.eastY x`. -/
-theorem lt_eastY (x : Fin n) : x.1 < D.eastY x := by
+theorem lt_eastY (x : Fin n) : x.val < D.eastY x := by
   obtain ⟨i, hstep, hpts⟩ := (D.eastY_eq_iff x (D.eastY x)).mp rfl
   have hdiag := D.above_diag i.succ
   have h1 := congrArg Prod.fst hstep
@@ -560,7 +569,7 @@ theorem lt_eastY (x : Fin n) : x.1 < D.eastY x := by
   omega
 
 /-- Equivalent bound `x + 1 ≤ D.eastY x` for every `x : Fin n`. -/
-theorem add_one_le_eastY (x : Fin n) : x.1 + 1 ≤ D.eastY x :=
+theorem add_one_le_eastY (x : Fin n) : x.val + 1 ≤ D.eastY x :=
   Nat.succ_le_of_lt (D.lt_eastY x)
 
 /-- Upper bound on east steps: for every `x : Fin n`, `D.eastY x ≤ n`. -/
@@ -580,7 +589,7 @@ theorem monotone_eastY : Monotone D.eastY := by
 
 /-- Discrete Galois connection between `northX` and `eastY`: for all `x y : Fin n`,
 `D.northX y ≤ x ↔ y < D.eastY x`. -/
-theorem northX_le_iff_lt_eastY (x y : Fin n) : D.northX y ≤ x.1 ↔ y.1 < D.eastY x := by
+theorem northX_le_iff_lt_eastY (x y : Fin n) : D.northX y ≤ x.val ↔ y.val < D.eastY x := by
   obtain ⟨iN, hN, hptsN⟩ := (D.northX_eq_iff y (D.northX y)).mp rfl
   obtain ⟨iE, hE, hptsE⟩ := (D.eastY_eq_iff x (D.eastY x)).mp rfl
   rcases lt_trichotomy iN iE with hlt | heq | hgt
@@ -644,28 +653,28 @@ def area : ℕ := D.areaCells.card
 theorem area_def : D.area = D.areaCells.card := rfl
 
 /-- Row-rank sum formula for the area of `D`: `D.area = ∑ y : Fin n, (y - D.northX y)`. -/
-theorem area_eq_sum_rank : D.area = ∑ y : Fin n, (y.1 - D.northX y) := by
+theorem area_eq_sum_rank : D.area = ∑ y : Fin n, (y.val - D.northX y) := by
   have hmaps : ∀ c ∈ D.areaCells, c.2 ∈ Finset.range n := fun c hc ↦
     Finset.mem_range.mpr (D.mem_areaCells.mp hc).1
   rw [area_def, Finset.card_eq_sum_card_fiberwise hmaps, ← Fin.sum_univ_eq_sum_range]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
-  have hfib : D.areaCells.filter (fun c ↦ c.2 = y.1) =
-      (Finset.Ico (D.northX y) y.1).image (fun x ↦ (x, y.1)) := by
+  have hfib : D.areaCells.filter (fun c ↦ c.2 = y.val) =
+      (Finset.Ico (D.northX y) y.val).image (fun x ↦ (x, y.val)) := by
     ext ⟨cx, cy⟩
     simp only [Finset.mem_filter, mem_areaCells, Finset.mem_image, Finset.mem_Ico, Prod.mk.injEq]
     constructor
     · rintro ⟨⟨hy, hle, hlt⟩, rfl⟩
       exact ⟨cx, ⟨hle, hlt⟩, rfl, rfl⟩
     · rintro ⟨x, ⟨hle, hlt⟩, rfl, rfl⟩
-      exact ⟨⟨y.2, hle, hlt⟩, rfl⟩
+      exact ⟨⟨y.isLt, hle, hlt⟩, rfl⟩
   rw [hfib, Finset.card_image_of_injective _ (fun _ _ h ↦ (Prod.mk.inj h).1), Nat.card_Ico]
 
 /-- Coarse upper bound `D.area ≤ n * n`. -/
 theorem area_le_mul_self : D.area ≤ n * n := by
   rw [area_eq_sum_rank]
   calc
-    ∑ y : Fin n, (y.1 - D.northX y) ≤ ∑ _y : Fin n, n :=
-      Finset.sum_le_sum fun y _ ↦ (Nat.sub_le _ _).trans (Nat.le_of_lt y.2)
+    ∑ y : Fin n, (y.val - D.northX y) ≤ ∑ _y : Fin n, n :=
+      Finset.sum_le_sum fun y _ ↦ (Nat.sub_le _ _).trans (Nat.le_of_lt y.isLt)
     _ = n * n := by rw [Finset.sum_const, Finset.card_fin, smul_eq_mul]
 
 end Area
@@ -898,7 +907,7 @@ private lemma sum_interior_eq_sum_range_getD :
 `D.bouncePoints`. -/
 theorem bounce_eq_sum_idx_mul_sub (D : GridDyckPath n) :
     D.bounce = ∑ i : Fin (D.bouncePoints.length - 1),
-      i.1 * (D.bouncePoints[i.1 + 1]'(by omega) - D.bouncePoints[i.1]'(by omega)) := by
+      i.val * (D.bouncePoints[i.val + 1]'(by omega) - D.bouncePoints[i.val]'(by omega)) := by
   rw [bounce_def, sum_interior_eq_sum_range_getD D.bouncePoints D.bouncePoints_ne_nil
     (D.pairwise_lt_bouncePoints.imp le_of_lt) D.getLast_bouncePoints,
     ← Fin.sum_univ_eq_sum_range]
@@ -952,7 +961,7 @@ def carlitzRiordanCatalan {R : Type*} [Semiring R] : ℕ → R → R
       q ^ (i : ℕ) * carlitzRiordanCatalan i q * carlitzRiordanCatalan (n - i) q
 termination_by n _ => n
 decreasing_by
-  · exact i.2
+  · exact i.isLt
   · omega
 
 @[simp, grind =]
@@ -978,7 +987,7 @@ theorem map_carlitzRiordanCatalan {R S : Type*} [Semiring R] [Semiring S] (f : R
     | succ k =>
       rw [carlitzRiordanCatalan_succ, carlitzRiordanCatalan_succ, map_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      simp [ih i.1 i.2, ih (k - i.1) (by omega)]
+      simp [ih i.val i.isLt, ih (k - i.val) (by omega)]
 
 /-- Specializing `carlitzRiordanCatalan` at `q = 1` recovers `(catalan n : R)`. -/
 @[simp, grind =]
@@ -991,7 +1000,7 @@ theorem carlitzRiordanCatalan_one_right {R : Type*} [Semiring R] (n : ℕ) :
     | succ k =>
       rw [carlitzRiordanCatalan_succ, catalan_succ, Nat.cast_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      simp [ih i.1 i.2, ih (k - i.1) (by omega)]
+      simp [ih i.val i.isLt, ih (k - i.val) (by omega)]
 
 /-- The characteristic-free MacMahon $q$-Catalan sequence `D_n(q)` over a ring `R`, defined by
 `D_0(q) = 1` and `D_{n+1}(q) = qBinom q (2 * (n + 1)) (n + 1) - q * qBinom q (2 * (n + 1)) n`. -/
@@ -1167,10 +1176,10 @@ theorem coeff_qtCatalanPoly (n : ℕ) (d : Fin 2 →₀ ℕ) :
     rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.X_pow_eq_monomial,
       MvPolynomial.monomial_mul_monomial, one_mul]
   have hiff : ∀ D : GridDyckPath n,
-      Finsupp.single (0 : Fin 2) D.area + Finsupp.single (1 : Fin 2) D.bounce = d ↔
+      d = Finsupp.single (0 : Fin 2) D.area + Finsupp.single (1 : Fin 2) D.bounce ↔
         D.area = d 0 ∧ D.bounce = d 1 := by
     intro D
-    rw [Finsupp.ext_iff, Fin.forall_fin_two]
+    rw [eq_comm, Finsupp.ext_iff, Fin.forall_fin_two]
     simp
   calc
     ∑ D : GridDyckPath n,

@@ -17,21 +17,21 @@ intersection `H ⊓ K` has finite index in both `H` and `K`. Building on
 quantitative index calculus of commensurable subgroups:
 
 1. **Cross-multiplied relative-index cocycle in `ℕ`**: for commensurable pairs `(H, K)` and
-   `(K, L)`, `[H : H ⊓ K] [K : K ⊓ L] [L : H ⊓ L] = [K : H ⊓ K] [L : K ⊓ L] [H : H ⊓ L]`.
+   `(K, L)`, `[H: H ⊓ K] [K: K ⊓ L] [L: H ⊓ L] = [K: H ⊓ K] [L: K ⊓ L] [H: H ⊓ L]`.
 2. **Normalized joins and normalizer containment**: commensurability is preserved by joining with a
    normal subgroup (hence by arbitrary joins in commutative groups), and `Subgroup.normalizer H`
    lies inside `Subgroup.Commensurable.commensurator H`.
-3. **Rational commensurability index**: `Subgroup.commensurableIndex H K : ℚ` evaluates the
-   generalized index `[H : K]_ℚ = [H : H ⊓ K] / [K : H ⊓ K]`, vanishing precisely when `H` and `K`
+3. **Rational commensurability index**: `Subgroup.commensurableIndex H K: ℚ` evaluates the
+   generalized index `[H: K]_ℚ = [H: H ⊓ K] / [K: H ⊓ K]`, vanishing precisely when `H` and `K`
    are not commensurable and satisfying inversion, tower multiplicativity, finite-index ratio
    reduction, injective homomorphism and isomorphism invariance, and pointwise action invariance.
 4. **Modular character of the commensurator**: `Subgroup.Commensurable.commensuratorIndexHom H`
-   packages `g ↦ [g H g⁻¹ : H]_ℚ` as a group homomorphism `commensurator H →* ℚˣ` into positive
+   packages `g ↦ [g H g⁻¹: H]_ℚ` as a group homomorphism `commensurator H →* ℚˣ` into positive
    rationals, trivial on `Subgroup.normalizer H`, on finite subgroups, and on torsion elements, yet
    attaining `1 / 2` (and arbitrary positive rationals) on infinite-order dilations when `H` is
    infinite.
 5. **Power-index and `n`-torsion invariance**: for commensurable subgroups `U` and `V` of a
-   commutative group `G` and every `n : ℕ`, `[U : Uⁿ] · #V[n] = #U[n] · [V : Vⁿ]` unconditionally.
+   commutative group `G` and every `n: ℕ`, `[U: Uⁿ] · #V[n] = #U[n] · [V: Vⁿ]` unconditionally.
 
 ## Main declarations
 
@@ -44,7 +44,7 @@ quantitative index calculus of commensurable subgroups:
   joins with normal subgroups and under joins in commutative groups.
 * `Subgroup.normalizer_le_commensurator`: containment `normalizer H ≤ commensurator H`.
 * `Subgroup.commensurableIndex`, `AddSubgroup.commensurableIndex`: rational commensurability index
-  `(K.relIndex H : ℚ) / (H.relIndex K : ℚ)`, together with `Subgroup.commensurableIndex_def`,
+  `(K.relIndex H: ℚ) / (H.relIndex K: ℚ)`, together with `Subgroup.commensurableIndex_def`,
   `Subgroup.commensurableIndex_self`, `Subgroup.commensurableIndex_nonneg`,
   `Subgroup.commensurableIndex_pos_iff`, `Subgroup.commensurableIndex_eq_zero_iff`,
   `Subgroup.commensurableIndex_ne_zero_iff`, `Subgroup.commensurableIndex_of_ge`,
@@ -73,19 +73,19 @@ quantitative index calculus of commensurable subgroups:
 
 ## Source correspondence
 
-* `\label{sec:index-commensurable}` — section overview and module organization.
-* `\label{thm:commensurable-relindex-cocycle-nat}` —
+* — section overview and module organization.
+* —
   `Subgroup.Commensurable.relIndex_mul_relIndex_mul_relIndex`,
   `AddSubgroup.Commensurable.relIndex_mul_relIndex_mul_relIndex`.
-* `\label{prop:commensurable-sup-normalizer}` —
+* —
   `Subgroup.Commensurable.sup_right`, `AddSubgroup.Commensurable.sup_right`,
   `Subgroup.Commensurable.sup_left`, `AddSubgroup.Commensurable.sup_left`,
   `Subgroup.Commensurable.sup`, `AddSubgroup.Commensurable.sup`,
   `Subgroup.normalizer_le_commensurator`.
-* `\label{def:commensurable-index}` —
+* —
   `Subgroup.commensurableIndex`, `AddSubgroup.commensurableIndex`,
   `Subgroup.commensurableIndex_def`, `AddSubgroup.commensurableIndex_def`.
-* `\label{thm:commensurable-index-laws}` —
+* —
   `Subgroup.commensurableIndex_self`, `Subgroup.commensurableIndex_nonneg`,
   `Subgroup.commensurableIndex_pos_iff`, `Subgroup.commensurableIndex_eq_zero_iff`,
   `Subgroup.commensurableIndex_ne_zero_iff`, `Subgroup.commensurableIndex_of_ge`,
@@ -96,21 +96,26 @@ quantitative index calculus of commensurable subgroups:
   `AddSubgroup.commensurableIndex_map_of_injective`, `Subgroup.commensurableIndex_map_equiv`,
   `AddSubgroup.commensurableIndex_map_equiv`, `Subgroup.commensurableIndex_pointwise_smul`,
   `AddSubgroup.commensurableIndex_pointwise_smul`.
-* `\label{def:commensurator-index-hom}` —
+* —
   `Subgroup.Commensurable.commensuratorIndexHom`,
   `Subgroup.Commensurable.commensuratorIndexHom_def`,
   `Subgroup.Commensurable.coe_commensuratorIndexHom`.
-* `\label{thm:commensurator-index-hom}` —
+* —
   `Subgroup.Commensurable.commensuratorIndexHom_pos`,
   `Subgroup.Commensurable.commensuratorIndexHom_eq_one_iff`,
   `Subgroup.Commensurable.commensuratorIndexHom_eq_one_of_mem_normalizer`,
   `Subgroup.Commensurable.commensuratorIndexHom_eq_one_of_finite`,
   `Subgroup.Commensurable.commensuratorIndexHom_eq_one_of_isOfFinOrder`.
-* `\label{thm:commensurable-pow-torsion}` —
+* —
   `Subgroup.Commensurable.index_range_pow_mul_card_ker`,
   `AddSubgroup.Commensurable.index_range_nsmul_mul_card_ker`.
-* `\label{ex:commensurator-nonunimodular}` —
+* —
   `Subgroup.Commensurable.exists_commensuratorIndexHom_eq_half_witness`.
+
+## References
+
+* Nir Lazarovich, *Finite index rigidity of hyperbolic groups*, arXiv:2302.04484 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -393,7 +398,7 @@ rational unit `[g H g⁻¹ : H]_ℚ = (MulAut.conj (g : G) • H).commensurableI
 noncomputable def commensuratorIndexHom (H : Subgroup G) : commensurator H →* ℚˣ where
   toFun g :=
     Units.mk0 ((MulAut.conj (g : G) • H).commensurableIndex H)
-      (commensurableIndex_ne_zero_iff.mpr g.2)
+      (commensurableIndex_ne_zero_iff.mpr g.property)
   map_one' := by
     ext
     simp
@@ -403,15 +408,15 @@ noncomputable def commensuratorIndexHom (H : Subgroup G) : commensurator H →* 
     have h₁ :
         (MulAut.conj (g₁ : G) • (MulAut.conj (g₂ : G) • H)).Commensurable
           (MulAut.conj (g₁ : G) • H) :=
-      g₂.2.smul (MulAut.conj (g₁ : G))
-    rw [← h₁.commensurableIndex_mul_commensurableIndex g₁.2,
+      g₂.property.smul (MulAut.conj (g₁ : G))
+    rw [← h₁.commensurableIndex_mul_commensurableIndex g₁.property,
       commensurableIndex_pointwise_smul, mul_comm]
 
 /-- Defining equation for `Subgroup.Commensurable.commensuratorIndexHom`. -/
 theorem commensuratorIndexHom_def (H : Subgroup G) (g : commensurator H) :
     commensuratorIndexHom H g =
       Units.mk0 ((MulAut.conj (g : G) • H).commensurableIndex H)
-        (commensurableIndex_ne_zero_iff.mpr g.2) := by
+        (commensurableIndex_ne_zero_iff.mpr g.property) := by
   rfl
 
 /-- Coercing `commensuratorIndexHom H g` from `ℚˣ` to `ℚ` yields
@@ -425,7 +430,7 @@ theorem coe_commensuratorIndexHom (H : Subgroup G) (g : commensurator H) :
 theorem commensuratorIndexHom_pos (H : Subgroup G) (g : commensurator H) :
     0 < ((commensuratorIndexHom H g : ℚˣ) : ℚ) := by
   rw [coe_commensuratorIndexHom, commensurableIndex_pos_iff]
-  exact g.2
+  exact g.property
 
 /-- `commensuratorIndexHom H g = 1` if and only if `H` and `g H g⁻¹` have equal relative indices in
 each other. -/
@@ -433,7 +438,7 @@ theorem commensuratorIndexHom_eq_one_iff (H : Subgroup G) (g : commensurator H) 
     commensuratorIndexHom H g = 1 ↔
       H.relIndex (MulAut.conj (g : G) • H) = (MulAut.conj (g : G) • H).relIndex H := by
   have hne : ((MulAut.conj (g : G) • H).relIndex H : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr g.2.1.relIndex_ne_zero
+    Nat.cast_ne_zero.mpr g.property.1.relIndex_ne_zero
   rw [Units.ext_iff, Units.val_one, coe_commensuratorIndexHom, commensurableIndex_def,
     div_eq_one_iff_eq hne, Nat.cast_inj]
 
@@ -481,8 +486,8 @@ namespace Subgroup.Commensurable
 
 @[to_additive]
 private def subgroupOfEquivInf (U V : Subgroup G) : V.subgroupOf U ≃* ↥(U ⊓ V) where
-  toFun x := ⟨((x : U) : G), ⟨(x : U).2, x.2⟩⟩
-  invFun y := ⟨⟨(y : G), y.2.1⟩, y.2.2⟩
+  toFun x := ⟨((x : U) : G), ⟨(x : U).property, x.property⟩⟩
+  invFun y := ⟨⟨(y : G), y.property.1⟩, y.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -506,9 +511,9 @@ private lemma card_ker_pow_eq_zero_of_le {W U : Subgroup G} (hWU : W ≤ U) {n :
   have hInf : Infinite (powMonoidHom (α := W) n).ker :=
     (Nat.card_eq_zero.mp hW).resolve_left (not_isEmpty_of_nonempty _)
   let f : (powMonoidHom (α := W) n).ker → (powMonoidHom (α := U) n).ker := fun x ↦
-    ⟨inclusion hWU x.1, by
+    ⟨inclusion hWU x.val, by
       rw [MonoidHom.mem_ker, powMonoidHom_apply, ← map_pow,
-        ← powMonoidHom_apply, MonoidHom.mem_ker.mp x.2, map_one]⟩
+        ← powMonoidHom_apply, MonoidHom.mem_ker.mp x.property, map_one]⟩
   have hf : Function.Injective f := fun x y hxy ↦
     Subtype.ext (inclusion_injective hWU (congrArg Subtype.val hxy))
   have : Infinite (powMonoidHom (α := U) n).ker := Infinite.of_injective f hf

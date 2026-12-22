@@ -43,6 +43,11 @@ Fourier quarter-turn specialization at `Matrix.SpecialLinearGroup.fourierMatrix`
   `Quaternion.twoSidedQLCTInv_twoSidedQLCT_of_continuous`.
 * `Quaternion.twoSidedQLCTSchwartz`, `Quaternion.twoSidedQLCTInv_twoSidedQLCT_schwartz`,
   `Quaternion.twoSidedQLCT_fourierMatrix_eq`, `Quaternion.exists_quatL2Inner_twoSidedQLCT_ne`.
+
+## References
+
+* Mohammad Younus Bhat, Aamir Hamid Dar, *Uncertainty Principles for Quaternion Linear Canonical
+  S Transform*, arXiv:2110.02170 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -839,9 +844,9 @@ private def qlctScaleL2 (M₁ M₂ : Matrix.SpecialLinearGroup (Fin 2) ℝ)
   have hc_pos : 0 < c := by positivity
   let P : Lp ℍ 2 (volume : Measure (EuclideanSpace ℝ (Fin 2))) ≃L[ℝ]
       Lp ℍ 2 (volume : Measure (EuclideanSpace ℝ (Fin 2))) :=
-    Lp.compEquivOfMapLeSmul ℝ σ.continuous.measurable ENNReal.ofReal_ne_top
+    Lp.compEquivOfMapLeSmul ℝ σ.continuous.measurable.aemeasurable ENNReal.ofReal_ne_top
       (map_volume_qlctScaleEquiv M₁ M₂ h₁ h₂).le
-      σ.symm.continuous.measurable ENNReal.ofReal_ne_top
+      σ.symm.continuous.measurable.aemeasurable ENNReal.ofReal_ne_top
       (map_volume_qlctScaleEquiv_symm M₁ M₂ h₁ h₂).le
       σ.symm_apply_apply σ.apply_symm_apply
   { P.toLinearEquiv.trans (LinearEquiv.smulOfNeZero ℝ _ _ hc_pos.ne') with
@@ -871,7 +876,7 @@ private lemma coeFn_qlctScaleL2 (M₁ M₂ : Matrix.SpecialLinearGroup (Fin 2) �
         f (qlctScaleEquiv M₁ M₂ h₁ h₂ w) := by
   let c : ℝ := 1 / (2 * Real.pi * Real.sqrt (|M₁ 0 1| * |M₂ 0 1|))
   let P0 : Lp ℍ 2 (volume : Measure (EuclideanSpace ℝ (Fin 2))) :=
-    Lp.compOfMapLeSmul ℝ (qlctScaleEquiv M₁ M₂ h₁ h₂).continuous.measurable
+    Lp.compOfMapLeSmul ℝ (qlctScaleEquiv M₁ M₂ h₁ h₂).continuous.measurable.aemeasurable
       ENNReal.ofReal_ne_top (map_volume_qlctScaleEquiv M₁ M₂ h₁ h₂).le f
   have h1 : qlctScaleL2 M₁ M₂ h₁ h₂ f = c • P0 := by
     simp only [qlctScaleL2, LinearIsometryEquiv.coe_mk, LinearEquiv.trans_apply,
@@ -879,7 +884,8 @@ private lemma coeFn_qlctScaleL2 (M₁ M₂ : Matrix.SpecialLinearGroup (Fin 2) �
       Lp.compEquivOfMapLeSmul_apply]; rfl
   rw [h1]
   filter_upwards [Lp.coeFn_smul c P0,
-    Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) (qlctScaleEquiv M₁ M₂ h₁ h₂).continuous.measurable
+    Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ)
+      (qlctScaleEquiv M₁ M₂ h₁ h₂).continuous.measurable.aemeasurable
       ENNReal.ofReal_ne_top (map_volume_qlctScaleEquiv M₁ M₂ h₁ h₂).le f] with w hw1 hw2
   rw [hw1, Pi.smul_apply, hw2, Function.comp_apply]
 
@@ -891,7 +897,7 @@ private lemma coeFn_qlctScaleL2_symm (M₁ M₂ : Matrix.SpecialLinearGroup (Fin
         g ((qlctScaleEquiv M₁ M₂ h₁ h₂).symm ξ) := by
   let σ := qlctScaleEquiv M₁ M₂ h₁ h₂
   let Pinv : Lp ℍ 2 (volume : Measure (EuclideanSpace ℝ (Fin 2))) :=
-    Lp.compOfMapLeSmul (E := ℍ) (p := 2) ℝ σ.symm.continuous.measurable
+    Lp.compOfMapLeSmul (E := ℍ) (p := 2) ℝ σ.symm.continuous.measurable.aemeasurable
       ENNReal.ofReal_ne_top (map_volume_qlctScaleEquiv_symm M₁ M₂ h₁ h₂).le g
   have hsymm : (qlctScaleL2 M₁ M₂ h₁ h₂).symm g =
       (2 * Real.pi * Real.sqrt (|M₁ 0 1| * |M₂ 0 1|)) • Pinv := by
@@ -903,7 +909,8 @@ private lemma coeFn_qlctScaleL2_symm (M₁ M₂ : Matrix.SpecialLinearGroup (Fin
         exact Measure.AbsolutelyContinuous.smul_left Measure.AbsolutelyContinuous.rfl _⟩
     filter_upwards [coeFn_qlctScaleL2 M₁ M₂ h₁ h₂ _,
       hqmp.ae_eq_comp (Lp.coeFn_smul (2 * Real.pi * Real.sqrt (|M₁ 0 1| * |M₂ 0 1|)) Pinv),
-      hqmp.ae_eq_comp (Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) σ.symm.continuous.measurable
+      hqmp.ae_eq_comp (Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ)
+        σ.symm.continuous.measurable.aemeasurable
         ENNReal.ofReal_ne_top (map_volume_qlctScaleEquiv_symm M₁ M₂ h₁ h₂).le g)]
       with w hw1 hw2 hw3
     dsimp only [Function.comp_apply] at hw2 hw3
@@ -911,7 +918,7 @@ private lemma coeFn_qlctScaleL2_symm (M₁ M₂ : Matrix.SpecialLinearGroup (Fin
       one_div_mul_cancel (by positivity), one_smul]
   rw [hsymm]
   filter_upwards [Lp.coeFn_smul (2 * Real.pi * Real.sqrt (|M₁ 0 1| * |M₂ 0 1|)) Pinv,
-    Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) σ.symm.continuous.measurable
+    Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) σ.symm.continuous.measurable.aemeasurable
       ENNReal.ofReal_ne_top (map_volume_qlctScaleEquiv_symm M₁ M₂ h₁ h₂).le g] with ξ hξ1 hξ2
   rw [hξ1, Pi.smul_apply, hξ2, Function.comp_apply]
 
@@ -1045,7 +1052,7 @@ theorem coeFn_twoSidedQLCTL2_symm_toLp {M₁ M₂ : Matrix.SpecialLinearGroup (F
         (by fun_prop) (by fun_prop) hg₂).const_smul
         (2 * Real.pi * Real.sqrt (|M₁ 0 1| * |M₂ 0 1|))
     have he := (qlctScaleEquiv M₁ M₂ h₁ h₂).symm.toHomeomorph.measurableEmbedding
-    rw [memLp_iff]
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num)]
     change eLpNorm (qlctOuterChirpInv M₁ M₂ h₁ h₂ g ∘
         ⇑(qlctScaleEquiv M₁ M₂ h₁ h₂).symm.toHomeomorph) 2 volume < ∞
     rw [← he.eLpNorm_map_measure]
@@ -1098,7 +1105,8 @@ theorem eLpNorm_twoSidedQLCT_two_eq (h₁ : M₁ 0 1 ≠ 0) (h₂ : M₂ 0 1 ≠
 theorem memLp_twoSidedQLCT_two (h₁ : M₁ 0 1 ≠ 0) (h₂ : M₂ 0 1 ≠ 0)
     (hf₁ : Integrable f volume) (hf₂ : MemLp f 2 volume) :
     MemLp (twoSidedQLCT M₁ M₂ h₁ h₂ f) 2 volume :=
-  memLp_iff.2 ((eLpNorm_twoSidedQLCT_two_eq h₁ h₂ hf₁ hf₂).trans_lt hf₂.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2
+    ((eLpNorm_twoSidedQLCT_two_eq h₁ h₂ hf₁ hf₂).trans_lt hf₂.eLpNorm_lt_top)
 
 /-- **Plancherel's theorem on `L¹ ∩ L²` (integral form)**. -/
 theorem integral_norm_twoSidedQLCT_sq (h₁ : M₁ 0 1 ≠ 0) (h₂ : M₂ 0 1 ≠ 0)
@@ -1186,7 +1194,7 @@ private lemma hasTemperateGrowth_quad_sub (a b : ℝ) (i : Fin 2) :
 private def chirpPhaseSchwartz (θ₁ θ₂ : EuclideanSpace ℝ (Fin 2) → ℝ)
     (hθ₁ : θ₁.HasTemperateGrowth) (hθ₂ : θ₂.HasTemperateGrowth) :
     𝓢(EuclideanSpace ℝ (Fin 2), ℍ) ≃L[ℝ] 𝓢(EuclideanSpace ℝ (Fin 2), ℍ) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     ((SchwartzMap.bilinLeftCLM (ContinuousLinearMap.mul ℝ ℍ)
         (hasTemperateGrowth_exp_quad θ₂ hθ₂ re_quatJ norm_quatJ)).comp
       (SchwartzMap.bilinLeftCLM (ContinuousLinearMap.mul ℝ ℍ).flip
@@ -1195,19 +1203,19 @@ private def chirpPhaseSchwartz (θ₁ θ₂ : EuclideanSpace ℝ (Fin 2) → ℝ
         (hasTemperateGrowth_exp_quad (-θ₂) hθ₂.neg re_quatJ norm_quatJ)).comp
       (SchwartzMap.bilinLeftCLM (ContinuousLinearMap.mul ℝ ℍ).flip
         (hasTemperateGrowth_exp_quad (-θ₁) hθ₁.neg re_quatI norm_quatI)))
-    (fun f ↦ by
-      ext1 x; simp only [ContinuousLinearMap.coe_comp, Function.comp_apply,
-        SchwartzMap.bilinLeftCLM_apply, ContinuousLinearMap.flip_apply,
-        ContinuousLinearMap.mul_apply', Pi.neg_apply]
-      rw [← mul_assoc, ← mul_assoc, ← exp_smul_quatI_add, neg_add_cancel, zero_smul,
-        NormedSpace.exp_zero, one_mul, mul_assoc, ← exp_smul_quatJ_add, add_neg_cancel, zero_smul,
-        NormedSpace.exp_zero, mul_one])
-    (fun g ↦ by
-      ext1 x; simp only [ContinuousLinearMap.coe_comp, Function.comp_apply,
+    (ContinuousLinearMap.ext fun g ↦ by
+      ext1 x; simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
         SchwartzMap.bilinLeftCLM_apply, ContinuousLinearMap.flip_apply,
         ContinuousLinearMap.mul_apply', Pi.neg_apply]
       rw [← mul_assoc, ← mul_assoc, ← exp_smul_quatI_add, add_neg_cancel, zero_smul,
         NormedSpace.exp_zero, one_mul, mul_assoc, ← exp_smul_quatJ_add, neg_add_cancel, zero_smul,
+        NormedSpace.exp_zero, mul_one])
+    (ContinuousLinearMap.ext fun f ↦ by
+      ext1 x; simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        SchwartzMap.bilinLeftCLM_apply, ContinuousLinearMap.flip_apply,
+        ContinuousLinearMap.mul_apply', Pi.neg_apply]
+      rw [← mul_assoc, ← mul_assoc, ← exp_smul_quatI_add, neg_add_cancel, zero_smul,
+        NormedSpace.exp_zero, one_mul, mul_assoc, ← exp_smul_quatJ_add, add_neg_cancel, zero_smul,
         NormedSpace.exp_zero, mul_one])
 
 private def qlctInnerChirpSchwartz (M₁ M₂ : Matrix.SpecialLinearGroup (Fin 2) ℝ)
@@ -1232,14 +1240,16 @@ private def qlctScaleOutSchwartz (M₁ M₂ : Matrix.SpecialLinearGroup (Fin 2) 
   have hc : c ≠ 0 := by positivity
   let σ := qlctScaleEquiv M₁ M₂ h₁ h₂
   let scaleCLE : 𝓢(EuclideanSpace ℝ (Fin 2), ℍ) ≃L[ℝ] 𝓢(EuclideanSpace ℝ (Fin 2), ℍ) :=
-    ContinuousLinearEquiv.equivOfInverse
+    ContinuousLinearEquiv.ofContinuousLinearMap
       (SchwartzMap.compCLMOfContinuousLinearEquiv ℝ σ)
       (SchwartzMap.compCLMOfContinuousLinearEquiv ℝ σ.symm)
-      (fun f ↦ by ext1 ξ; simp [σ]) (fun g ↦ by ext1 w; simp [σ])
+      (ContinuousLinearMap.ext fun g ↦ by ext1 w; simp [σ])
+      (ContinuousLinearMap.ext fun f ↦ by ext1 ξ; simp [σ])
   let smulCLE : 𝓢(EuclideanSpace ℝ (Fin 2), ℍ) ≃L[ℝ] 𝓢(EuclideanSpace ℝ (Fin 2), ℍ) :=
-    ContinuousLinearEquiv.equivOfInverse
+    ContinuousLinearEquiv.ofContinuousLinearMap
       (c • ContinuousLinearMap.id ℝ _) (c⁻¹ • ContinuousLinearMap.id ℝ _)
-      (fun f ↦ by ext1 w; simp [smul_smul, hc]) (fun g ↦ by ext1 w; simp [smul_smul, hc])
+      (ContinuousLinearMap.ext fun g ↦ by ext1 w; simp [smul_smul, hc])
+      (ContinuousLinearMap.ext fun f ↦ by ext1 w; simp [smul_smul, hc])
   (scaleCLE.trans (qlctOuterChirpExpsSchwartz M₁ M₂ h₁ h₂)).trans smulCLE
 
 /-- The two-sided Quaternionic Linear Canonical Transform as a continuous `ℝ`-linear automorphism
@@ -1354,7 +1364,7 @@ theorem exists_quatL2Inner_twoSidedQLCT_ne :
       Real.exp (-Real.pi * ‖x‖ ^ 2) ^ 2) volume :=
     (integrable_gaussian_real (mul_pos two_pos Real.pi_pos)).congr
       (Eventually.of_forall fun x ↦ by
-        dsimp only; rw [← Real.exp_nat_mul]; congr 1; push_cast; ring)
+        dsimp only; rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring)
   have hf_int : Integrable f volume :=
     (LinearMap.mkContinuous (Algebra.linearMap ℝ ℍ) 1 fun r ↦ by
       simp [Algebra.linearMap_apply]).integrable_comp hreal
@@ -1444,7 +1454,7 @@ theorem exists_quatL2Inner_twoSidedQLCT_ne :
     have hpos : 0 < ∫ x : EuclideanSpace ℝ (Fin 2), Real.exp (-Real.pi * ‖x‖ ^ 2) ^ 2 := by
       rw [show (fun x : EuclideanSpace ℝ (Fin 2) ↦ Real.exp (-Real.pi * ‖x‖ ^ 2) ^ 2) =
           fun x ↦ Real.exp (-(2 * Real.pi * ‖x‖ ^ 2)) from funext fun x ↦ by
-            rw [← Real.exp_nat_mul]; congr 1; push_cast; ring]
+            rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring]
       exact integral_exp_pos ((integrable_gaussian_real (mul_pos two_pos Real.pi_pos)).congr
         (Eventually.of_forall fun x ↦ by dsimp only; congr 1; ring))
     rw [heq, imJ_smul, imJ_quatJ, smul_eq_mul, mul_one]

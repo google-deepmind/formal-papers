@@ -18,7 +18,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -35,6 +35,11 @@ Hilbert-space Paley–Wiener theory linking `Hardy.HalfLineL2`, `Hardy.HalfPlane
   `Hardy.halfPlaneMulSemigroup`, `Hardy.diskExpMulSemigroup`, `Hardy.laguerreHalfLine`,
   `Hardy.halfLineLaplaceUnitary`, `Hardy.halfLineLaplace`, `Hardy.lax_halfPlaneMul_invariant_iff`,
   `Hardy.adjoint_halfPlaneMul_invariant_iff`, `Hardy.adjoint_diskExpMul_invariant_iff`.
+
+## References
+
+* Yuxia Liang, Jonathan R. Partington, *Cyclic nearly invariant subspaces for semigroups of
+  isometries*, arXiv:2309.08306 (2023) (source licensed under CC BY 4.0).
 -/
 public section
 noncomputable section
@@ -377,16 +382,8 @@ private abbrev cs2pi : ℂ := (Real.sqrt (2 * Real.pi) : ℂ)
 private lemma cs2pi_ne_zero : cs2pi ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
 
 private def fourierUnitaryR : L2R ≃ₗᵢ[ℂ] L2R :=
-  let D := Measure.dilateLp (F := ℂ) (volume : Measure ℝ) 2 (2 * Real.pi) two_pi_pos
   (Lp.fourierTransformₗᵢ ℝ ℂ).trans
-    { toFun := D, invFun := D.symm, left_inv := D.left_inv, right_inv := D.right_inv
-      map_add' := D.map_add, norm_map' := D.norm_map, map_smul' := fun c G ↦ Lp.ext <| by
-        filter_upwards [Measure.coeFn_dilateLp (μ := volume) (p := 2) two_pi_pos (c • G),
-          Lp.coeFn_smul c (D G), Measure.coeFn_dilateLp (μ := volume) (p := 2) two_pi_pos G,
-          (Measure.quasiMeasurePreserving_smul (volume : Measure ℝ)
-            (inv_ne_zero two_pi_ne_zero)).ae_eq_comp (Lp.coeFn_smul c G)] with y h1 h2 h3 h4
-        simp only [Function.comp_apply, Pi.smul_apply] at h1 h2 h3 h4
-        rw [RingHom.id_apply, h1, h2, h3, h4, smul_comm] }
+    (Measure.dilateLp (volume : Measure ℝ) ℂ 2 (2 * Real.pi) two_pi_pos)
 
 private lemma ae_fourierUnitaryR_of_integrable (F : L2R) {f : ℝ → ℂ} (hf : Integrable f)
     (hFf : (F : ℝ → ℂ) =ᵐ[volume] f) : ((cs2pi • fourierUnitaryR F : L2R) : ℝ → ℂ) =ᵐ[volume]
@@ -401,11 +398,11 @@ private lemma ae_fourierUnitaryR_of_integrable (F : L2R) {f : ℝ → ℂ} (hf :
     simp only [Module.finrank_self, Nat.cast_one, ENNReal.toReal_ofNat]
     rw [Real.rpow_neg two_pi_pos.le, ← Real.sqrt_eq_rpow]
   filter_upwards [Lp.coeFn_smul cs2pi (fourierUnitaryR F),
-    Measure.coeFn_dilateLp (μ := volume) (p := 2) two_pi_pos (𝓕 F : L2R),
+    Measure.coeFn_dilateLp (μ := volume) (𝕜 := ℂ) (p := 2) two_pi_pos (𝓕 F : L2R),
     (Measure.quasiMeasurePreserving_smul (volume : Measure ℝ)
       (inv_ne_zero two_pi_ne_zero)).ae_eq_comp hlp] with y hsm hdil hf'
   simp only [Function.comp_apply] at hf'; rw [hsm, Pi.smul_apply]; change cs2pi •
-    (Measure.dilateLp (volume : Measure ℝ) 2 (2 * Real.pi) two_pi_pos (𝓕 F) : L2R) y = _
+    (Measure.dilateLp (volume : Measure ℝ) ℂ 2 (2 * Real.pi) two_pi_pos (𝓕 F) : L2R) y = _
   rw [hdil, hrd, hf', smul_eq_mul, Complex.real_smul, smul_eq_mul, ← mul_assoc,
     ← Complex.ofReal_mul, mul_inv_cancel₀ (Real.sqrt_ne_zero'.mpr two_pi_pos), Complex.ofReal_one,
     one_mul, Real.fourier_real_eq_integral_exp_smul]
@@ -430,7 +427,7 @@ private lemma memLp_expDecay (s : ℂ) (hs : 0 < s.re) :
   rw [memLp_two_iff_integrable_sq_norm (by fun_prop)]
   refine (integrableOn_pow_mul_exp_neg_mul_Ioi 0 (by positivity : 0 < 2 * s.re)).congr
     (Eventually.of_forall fun t ↦ ?_)
-  dsimp only; rw [pow_zero, one_mul, Complex.norm_exp, ← Real.exp_nat_mul]
+  dsimp only; rw [pow_zero, one_mul, Complex.norm_exp, ← Real.exp_natCast_mul]
   congr 1; simp [RCLike.star_def]; ring
 
 private def expDecayHalfLine (s : ℂ) (hs : 0 < s.re) : HalfLineL2 := (memLp_expDecay s hs).toLp _
@@ -474,7 +471,7 @@ private lemma range_fourierUnitaryR_comp_halfLineExtend :
       mul_inv_cancel_left₀ cs2pi_ne_zero, ← fourierUnitaryR_expDecayHalfLine s hs]; rfl
   have hle : halfPlaneHardySubmodule ≤ R := by
     let K : Submodule ℂ HalfPlaneHardy := R.comap halfPlaneHardySubmodule.subtype
-    have : CompleteSpace K := (hRc.preimage continuous_subtype_val).completeSpace_coe
+    have : CompleteSpace K := (hRc.preimage continuous_subtypeVal).completeSpace_coe
     have hK_orth : Kᗮ = ⊥ := eq_bot_iff.mpr fun g hg ↦ by
       rw [Submodule.mem_bot, ← HalfPlaneHardy.eqOn_halfPlaneFunction_zero_iff]; intro s hs
       have hs' : 0 < s.re := Complex.mem_openRightHalfPlane_iff.mp hs
@@ -493,7 +490,8 @@ private lemma range_fourierUnitaryR_comp_halfLineExtend :
     (isClosed_halfPlaneHardySubmodule.preimage U.continuous).completeSpace_coe
   have hM_exp (s : ℂ) (hs : 0 < s.re) : expDecayHalfLine s hs ∈ M := by
     change U _ ∈ halfPlaneHardySubmodule
-    rw [hexp_R s hs]; exact halfPlaneHardySubmodule.smul_mem _ (halfPlaneReproducingKernel s hs).2
+    rw [hexp_R s hs]
+    exact halfPlaneHardySubmodule.smul_mem _ (halfPlaneReproducingKernel s hs).property
   have hM_orth : Mᗮ = ⊥ := eq_bot_iff.mpr fun f hf ↦ by
     rw [Submodule.mem_bot]; have hg₀ : MemLp (fun t : ℝ ↦ Complex.exp (-1 * (t : ℂ)) *
         (f : ℝ → ℂ) t) 2 μHalf := (Lp.memLp f).mono (by fun_prop) <| by
@@ -668,7 +666,7 @@ private lemma memLp_laguerreFn (n : ℕ) : MemLp (laguerreFn n) 2 μHalf := by
   refine ((integrableOn_pow_mul_exp_neg_mul_Ioi (2 * n) (two_pos : (0 : ℝ) < 2)).const_mul
     (((Nat.factorial n : ℝ) ^ 2)⁻¹)).congr (Eventually.of_forall fun t ↦ ?_)
   simp only [laguerreFn, Complex.norm_real, Real.norm_eq_abs, sq_abs]
-  rw [mul_pow, div_pow, ← Real.exp_nat_mul, ← pow_mul]; ring_nf
+  rw [mul_pow, div_pow, ← Real.exp_natCast_mul, ← pow_mul]; ring_nf
 
 /-- Laguerre half-line function $t \mapsto \frac{t^n}{n!} e^{-t}$ in $L^2(0, \infty)$. -/
 def laguerreHalfLine (n : ℕ) : HalfLineL2 := (memLp_laguerreFn n).toLp (laguerreFn n)
@@ -784,7 +782,7 @@ theorem exists_isHalfPlaneInnerMultiplier_range_eq_of_halfPlaneMul_invariant
           HalfPlaneHardy.halfPlaneFunction_smul, hIf_eval hs',
           halfPlaneFunction_halfPlaneToeplitz_halfPlaneCayleyInner f hs']
         field_simp [one_add_ne_zero_of_re_pos hs']; ring
-    exact hcomb ▸ sub_mem (smul_mem N _ I_N.2) hf
+    exact hcomb ▸ sub_mem (smul_mem N _ I_N.property) hf
   let M' : Submodule ℂ HardySpace := N.map cayleyHardyEquiv.symm.toLinearMap
   have hM'_ne : M' ≠ ⊥ := by
     obtain ⟨x, hxN, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hN_ne; intro hbot; apply hx0

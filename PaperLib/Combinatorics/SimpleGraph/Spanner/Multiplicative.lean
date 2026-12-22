@@ -39,6 +39,11 @@ and the accompanying Moore-bound edge upper bound for high-girth finite simple g
 * `SimpleGraph.exists_isMultSpanner_card_le`
 * `SimpleGraph.exists_isMultSpanner_log_linear`
 * `SimpleGraph.exists_nontrivial_althofer_spanner_witness`
+
+## References
+
+* Zihan Tan, Tianyi Zhang, *Almost-Optimal Sublinear Additive Spanners*, arXiv:2303.12768 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,21 +69,21 @@ private lemma exists_subset_induce_min_degree_ge (G : SimpleGraph V) [DecidableR
     obtain ⟨e, _⟩ := Finset.card_pos.mp (lt_of_le_of_lt (Nat.zero_le _) hS)
     induction e using Sym2.ind with
     | _ x _ =>
-      have hpos : 0 < S.card := Finset.card_pos.mpr ⟨x.1, x.2⟩
+      have hpos : 0 < S.card := Finset.card_pos.mpr ⟨x.val, x.property⟩
       omega
   | succ m ih =>
     intro S hSm hS
     have hSne : S.Nonempty := by
       obtain ⟨e, _⟩ := Finset.card_pos.mp (lt_of_le_of_lt (Nat.zero_le _) hS)
       induction e using Sym2.ind with
-      | _ x _ => exact ⟨x.1, x.2⟩
+      | _ x _ => exact ⟨x.val, x.property⟩
     by_cases hdeg : ∀ v : S, d + 1 ≤ (G.induce (S : Set V)).degree v
     · exact ⟨S, Finset.Subset.rfl, hSne, hdeg⟩
     · push Not at hdeg
       obtain ⟨v, hv⟩ := hdeg
       have hv_le : (G.induce (S : Set V)).degree v ≤ d := Nat.lt_succ_iff.mp hv
-      let S' : Finset V := S.erase v.1
-      have hS'card : S'.card + 1 = S.card := Finset.card_erase_add_one v.2
+      let S' : Finset V := S.erase v.val
+      have hS'card : S'.card + 1 = S.card := Finset.card_erase_add_one v.property
       have hS'm : S'.card ≤ m := by omega
       let E₁ : Finset (Sym2 (S : Set V)) :=
         (G.induce (S : Set V)).edgeFinset.filter (fun e ↦ v ∈ e)
@@ -102,7 +107,7 @@ private lemma exists_subset_induce_min_degree_ge (G : SimpleGraph V) [DecidableR
           _ = (G.induce (S : Set V)).degree v := card_neighborFinset_eq_degree _ v
           _ ≤ d := hv_le
       let incl : {z : V // z ∈ S'} → {z : V // z ∈ S} :=
-        fun x ↦ ⟨x.1, Finset.mem_of_mem_erase x.2⟩
+        fun x ↦ ⟨x.val, Finset.mem_of_mem_erase x.property⟩
       have hE₂_le : E₂.card ≤ (G.induce (S' : Set V)).edgeFinset.card := by
         have hsub : E₂ ⊆ (G.induce (S' : Set V)).edgeFinset.image (Sym2.map incl) := by
           intro e he
@@ -112,9 +117,11 @@ private lemma exists_subset_induce_min_degree_ge (G : SimpleGraph V) [DecidableR
           | _ x y =>
             have hx_ne : x ≠ v := fun h ↦ hv_not (h ▸ Sym2.mem_mk_left x y)
             have hy_ne : y ≠ v := fun h ↦ hv_not (h ▸ Sym2.mem_mk_right x y)
-            have hx' : x.1 ∈ S' := Finset.mem_erase.mpr ⟨fun h ↦ hx_ne (Subtype.ext h), x.2⟩
-            have hy' : y.1 ∈ S' := Finset.mem_erase.mpr ⟨fun h ↦ hy_ne (Subtype.ext h), y.2⟩
-            refine Finset.mem_image.mpr ⟨s(⟨x.1, hx'⟩, ⟨y.1, hy'⟩), ?_, rfl⟩
+            have hx' : x.val ∈ S' :=
+                Finset.mem_erase.mpr ⟨fun h ↦ hx_ne (Subtype.ext h), x.property⟩
+            have hy' : y.val ∈ S' :=
+                Finset.mem_erase.mpr ⟨fun h ↦ hy_ne (Subtype.ext h), y.property⟩
+            refine Finset.mem_image.mpr ⟨s(⟨x.val, hx'⟩, ⟨y.val, hy'⟩), ?_, rfl⟩
             exact mem_edgeFinset.mpr he_edge
         exact (Finset.card_le_card hsub).trans Finset.card_image_le
       have hS'edge : d * S'.card < (G.induce (S' : Set V)).edgeFinset.card := by

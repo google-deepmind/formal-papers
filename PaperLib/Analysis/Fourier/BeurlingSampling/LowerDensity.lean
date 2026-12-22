@@ -35,6 +35,11 @@ $$D^-(X) \coloneqq \liminf_{r \to \infty} \frac{n^-(X, r)}{r}
   `Real.lowerUniformDensity_mono`: translation invariance, dilation covariance, and set
   monotonicity of `lowerUniformDensity`.
 * `Real.lowerUniformDensity_int_mul`: exact density `D^-(b ℤ) = b⁻¹` for `0 < b`.
+
+## References
+
+* Matthias Wellershoff, *Injectivity of sampled Gabor phase retrieval in spaces with general
+  integrability conditions*, arXiv:2112.10136 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -633,20 +638,20 @@ theorem lowerUniformDensity_int_mul {b : ℝ} (hb : 0 < b) :
           have hnn : 0 ≤ c - a + 1 := by omega
           have htoNat : ((n : ℕ) : ℤ) = c - a + 1 := Int.toNat_of_nonneg hnn
           exact_mod_cast htoNat
-        let f : Fin n → ℝ := fun j ↦ b * ((a + (j.1 : ℤ) : ℤ) : ℝ)
+        let f : Fin n → ℝ := fun j ↦ b * ((a + (j.val : ℤ) : ℤ) : ℝ)
         have hf_inj : Function.Injective f := fun i j hij ↦ by
-          have hmul : b * ((a + (i.1 : ℤ) : ℤ) : ℝ) = b * ((a + (j.1 : ℤ) : ℤ) : ℝ) := hij
-          have h1 : (a + (i.1 : ℤ) : ℤ) = a + (j.1 : ℤ) :=
+          have hmul : b * ((a + (i.val : ℤ) : ℤ) : ℝ) = b * ((a + (j.val : ℤ) : ℤ) : ℝ) := hij
+          have h1 : (a + (i.val : ℤ) : ℤ) = a + (j.val : ℤ) :=
             Int.cast_injective (mul_right_injective₀ hb.ne' hmul)
           exact Fin.ext (Int.ofNat.inj (add_left_cancel h1))
         have hf_maps : Set.MapsTo f Set.univ (Λ ∩ Icc t (t + r)) := fun j _ ↦ by
-          refine ⟨⟨a + (j.1 : ℤ), rfl⟩, ?_, ?_⟩
-          · have hj0 : (0 : ℝ) ≤ (j.1 : ℝ) := Nat.cast_nonneg _
+          refine ⟨⟨a + (j.val : ℤ), rfl⟩, ?_, ?_⟩
+          · have hj0 : (0 : ℝ) ≤ (j.val : ℝ) := Nat.cast_nonneg _
             have h1 := (div_le_iff₀ hb).mp ha_ge
             dsimp only [f]; push_cast; nlinarith
-          · have hj_lt : (j.1 : ℝ) < (n : ℝ) := by exact_mod_cast j.2
-            have hj_le : (a : ℝ) + (j.1 : ℝ) ≤ (c : ℝ) := by
-              have : (a : ℤ) + (j.1 : ℤ) ≤ c := by omega
+          · have hj_lt : (j.val : ℝ) < (n : ℝ) := by exact_mod_cast j.isLt
+            have hj_le : (a : ℝ) + (j.val : ℝ) ≤ (c : ℝ) := by
+              have : (a : ℤ) + (j.val : ℤ) ≤ c := by omega
               exact_mod_cast this
             have h1 := (le_div_iff₀ hb).mp (hj_le.trans hc_le)
             dsimp only [f]; push_cast; linarith

@@ -5,7 +5,7 @@ public import PaperLib.Analysis.FractionalSobolev.ResolventKernel
 
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.Power
 import TauCeti.Analysis.Convolution.Young
-import TauCeti.Analysis.Fourier.L2Multiplier
+import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Duality
@@ -73,7 +73,7 @@ open PaperLib.RealFracSobolev
 namespace TauCeti.RealFracSobolev
 
 open Filter MeasureTheory Metric Set
-open scoped Convolution ENNReal FourierTransform InnerProductSpace NNReal Real SchwartzMap Topology
+open scoped Convolution ENNReal FourierTransform InnerProductSpace NNReal Real Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -89,7 +89,7 @@ private lemma measurable_heatKernel_uncurry' :
       fun p : ℝ≥0 × E ↦ (4 * π * (p.1 : ℝ)) ^ (-(Module.finrank ℝ E : ℝ) / 2) *
         Real.exp (-‖p.2‖ ^ 2 / (4 * (p.1 : ℝ))) := funext fun _ ↦ TauCeti.heatKernel_apply _ _
   rw [heq]
-  have hu : Measurable (fun p : ℝ≥0 × E ↦ (p.1 : ℝ)) := measurable_subtype_coe.comp measurable_fst
+  have hu : Measurable (fun p : ℝ≥0 × E ↦ (p.1 : ℝ)) := measurable_fst.coe_nnreal_real
   exact ((measurable_const.mul hu).pow_const _).mul (Real.continuous_exp.measurable.comp
     (((continuous_norm.measurable.comp measurable_snd).pow_const 2).neg.div
       (measurable_const.mul hu)))
@@ -123,7 +123,7 @@ private lemma measurable_fracHeatKernel_uncurry' (s : ℝ) :
       have ht_m : Measurable (fun q : (ℝ × E) × ℝ≥0 ↦
           Real.toNNReal (q.1.1 ^ s⁻¹ * (q.2 : ℝ))) :=
         ((measurable_fst.comp measurable_fst).pow_const s⁻¹).mul
-          (measurable_subtype_coe.comp measurable_snd) |>.real_toNNReal
+          measurable_snd.coe_nnreal_real |>.real_toNNReal
       have heq_F : Function.uncurry F = fun q : (ℝ × E) × ℝ≥0 ↦
           if 0 < q.1.1 then
             TauCeti.heatKernel ((Real.toNNReal (q.1.1 ^ s⁻¹ * (q.2 : ℝ)) : ℝ≥0) : ℝ) q.1.2
@@ -315,7 +315,7 @@ theorem fourier_fracHeatKernel {s t : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) (ht :
   have hbase := integrable_heatKernel_prod' (E := E) hs₀ hs₁.le ht
   have hF_int : Integrable (Function.uncurry F) (μ.prod volume) := by
     have hchar : Continuous (fun p : ℝ≥0 × E ↦ (Real.fourierChar (-(⟪p.2, ξ⟫_ℝ : ℝ)) : ℂ)) :=
-      (continuous_subtype_val.comp Real.continuous_fourierChar).comp
+      (continuous_subtypeVal.comp Real.continuous_fourierChar).comp
         (continuous_inner.comp (continuous_snd.prodMk continuous_const)).neg
     refine hbase.norm.mono'
       (hchar.aestronglyMeasurable.mul
@@ -360,7 +360,7 @@ theorem fourier_fracResolventKernel {s η : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1)
   have hF_int : Integrable (Function.uncurry F)
       ((volume.restrict (Ioi (0 : ℝ))).prod volume) := by
     have hchar : Continuous (fun p : ℝ × E ↦ (Real.fourierChar (-(⟪p.2, ξ⟫_ℝ : ℝ)) : ℂ)) :=
-      (continuous_subtype_val.comp Real.continuous_fourierChar).comp
+      (continuous_subtypeVal.comp Real.continuous_fourierChar).comp
         (continuous_inner.comp (continuous_snd.prodMk continuous_const)).neg
     refine hbase.norm.mono'
       (hchar.aestronglyMeasurable.mul
@@ -451,110 +451,6 @@ theorem eLpNorm_fracResolventConv_le_inv_mul {s η : ℝ} (hs₀ : 0 < s) (hs₁
         exact ENNReal.coe_le_one_iff.mpr ContinuousLinearMap.opNNNorm_lsmul_le
     _ = ENNReal.ofReal η⁻¹ * eLpNorm f p volume := by rw [one_mul]
 
-/-- Fourier-multiplier identification for `L¹` convolution on `L²(E, ℂ)`. -/
-private lemma fourier_convolutionLp_ae_eq {k : E → ℝ} (hk : Integrable k volume)
-    (g : Lp ℂ 2 (volume : Measure E)) :
-    (𝓕 (TauCeti.convolutionLp (F := ℂ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) k volume g) :
-        Lp ℂ 2 (volume : Measure E)) =ᵐ[volume]
-      fun ξ ↦ 𝓕 (fun x : E ↦ (k x : ℂ)) ξ * (𝓕 g : Lp ℂ 2 (volume : Measure E)) ξ := by
-  have hmk_bdd : MemLp (fun ξ : E ↦ 𝓕 (fun x : E ↦ (k x : ℂ)) ξ) (⊤ : ℝ≥0∞) volume :=
-    memLp_top_of_bound (hk.ofReal.continuous_fourier.aestronglyMeasurable) (∫ x, ‖(k x : ℂ)‖)
-      (.of_forall fun ξ ↦ VectorFourier.norm_fourierIntegral_le_integral_norm _ _ _ _ _)
-  set m : Lp ℂ (⊤ : ℝ≥0∞) (volume : Measure E) := hmk_bdd.toLp _
-  have hT_eq : (fun u : Lp ℂ 2 (volume : Measure E) ↦
-        TauCeti.convolutionLp (F := ℂ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) k volume u) =
-      fun u ↦ Lp.fourierMultiplierCLM (E := E) ℂ m u := by
-    refine (SchwartzMap.denseRange_toLpCLM (E := E) (F := ℂ) (p := 2) (μ := volume)
-      ENNReal.ofNat_ne_top).equalizer
-      (TauCeti.convolutionLp (F := ℂ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) k volume).continuous
-      (Lp.fourierMultiplierCLM (E := E) ℂ m).continuous (funext fun φ ↦ ?_)
-    change TauCeti.convolutionLp (F := ℂ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) k volume (φ.toLp 2) =
-      Lp.fourierMultiplierCLM (E := E) ℂ m (φ.toLp 2)
-    apply (Lp.fourierTransformₗᵢ E ℂ).injective
-    change 𝓕 (TauCeti.convolutionLp (F := ℂ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) k volume (φ.toLp 2)) =
-      𝓕 (Lp.fourierMultiplierCLM (E := E) ℂ m (φ.toLp 2))
-    rw [Lp.fourier_fourierMultiplierCLM]
-    have hφ_toLp : φ.toLp 2 = (φ.memLp 2).toLp (φ : E → ℂ) :=
-      Lp.ext ((φ.coeFn_toLp 2 volume).trans (φ.memLp 2).coeFn_toLp.symm)
-    have hconv_eq : (fun x : E ↦ ∫ y : E, k (x - y) • φ y) =
-        convolution (fun x : E ↦ (k x : ℂ)) (φ : E → ℂ)
-          (ContinuousLinearMap.mul ℂ ℂ) volume := by
-      ext x; rw [convolution_def]; simp only [ContinuousLinearMap.mul_apply']
-      rw [← integral_sub_left_eq_self (fun y ↦ (k y : ℂ) * φ (x - y)) volume x]
-      exact integral_congr_ae (.of_forall fun y ↦ by simp [Complex.real_smul, sub_sub_cancel])
-    have hconv_int : Integrable (fun x : E ↦ ∫ y : E, k (x - y) • φ y) volume :=
-      hconv_eq ▸ hk.ofReal.integrable_convolution (ContinuousLinearMap.mul ℂ ℂ) φ.integrable
-    have hconv_ae : (TauCeti.convolutionLp (F := ℂ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) k volume
-        (φ.toLp 2) : E → ℂ) =ᵐ[volume] fun x ↦ ∫ y : E, k (x - y) • φ y := by
-      rw [hφ_toLp]
-      filter_upwards [TauCeti.convolutionLp_ae_eq_convolution (F := ℂ)
-        (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) hk (φ.memLp 2)] with x hx
-      rw [hx, convolution_lsmul_swap]
-    have hconv_memLp2 : MemLp (fun x : E ↦ ∫ y : E, k (x - y) • φ y) 2 volume :=
-      (Lp.memLp _).ae_eq hconv_ae
-    have hL_ae : ((𝓕 (TauCeti.convolutionLp (F := ℂ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) k volume
-        (φ.toLp 2)) : Lp ℂ 2 (volume : Measure E)) : E → ℂ) =ᵐ[volume]
-        fun ξ ↦ 𝓕 (fun x : E ↦ (k x : ℂ)) ξ * 𝓕 (φ : E → ℂ) ξ := by
-      have h1 : TauCeti.convolutionLp (F := ℂ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) k volume
-          (φ.toLp 2) = hconv_memLp2.toLp _ :=
-        Lp.ext (hconv_ae.trans hconv_memLp2.coeFn_toLp.symm)
-      rw [h1]
-      filter_upwards [hconv_int.coeFn_fourier_toLp hconv_memLp2] with ξ hξ
-      rw [hξ, hconv_eq]
-      convert Real.fourier_mul_convolution_eq hk.ofReal φ.integrable ξ using 2
-    have hR_ae : ((m • 𝓕 (φ.toLp 2) : Lp ℂ 2 (volume : Measure E)) : E → ℂ) =ᵐ[volume]
-        fun ξ ↦ 𝓕 (fun x : E ↦ (k x : ℂ)) ξ * 𝓕 (φ : E → ℂ) ξ := by
-      filter_upwards [Lp.coeFn_lpSMul (r := 2) m (𝓕 (φ.toLp 2)), hmk_bdd.coeFn_toLp,
-        φ.integrable.coeFn_fourier_toLp (φ.memLp 2)] with ξ h1 h2 h3
-      rw [h1]
-      change (m : E → ℂ) ξ * (𝓕 (φ.toLp 2) : Lp ℂ 2 volume) ξ = _
-      rw [h2, hφ_toLp, h3]
-    exact Lp.ext (hL_ae.trans hR_ae.symm)
-  rw [congrFun hT_eq g, Lp.fourier_fourierMultiplierCLM]
-  filter_upwards [Lp.coeFn_lpSMul (r := 2) m (𝓕 g), hmk_bdd.coeFn_toLp] with ξ h1 h2
-  rw [h1]; change (m : E → ℂ) ξ * (𝓕 g : Lp ℂ 2 volume) ξ = _; rw [h2]
-
-/-- Complexification commutes with `TauCeti.convolutionLp` on `L²(E, ℝ)`. -/
-private lemma ofReal_compLp_convolutionLp (s η : ℝ) (f : Lp ℝ 2 (volume : Measure E)) :
-    Complex.ofRealCLM.compLp
-      (TauCeti.convolutionLp (F := ℝ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤)
-        (fracResolventKernel s η) volume f) =
-    TauCeti.convolutionLp (F := ℂ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤)
-      (fracResolventKernel s η) volume (Complex.ofRealCLM.compLp f) := by
-  by_cases h : 0 < s ∧ s < 1 ∧ 0 < η
-  · obtain ⟨hs₀, hs₁, hη⟩ := h
-    have hk := integrable_fracResolventKernel (E := E) hs₀ hs₁ hη
-    have hf_re : MemLp f 2 volume := Lp.memLp f
-    have hf_c : MemLp (fun x : E ↦ ((f x : ℝ) : ℂ)) 2 volume :=
-      Complex.ofRealCLM.comp_memLp' hf_re
-    have hre_eq : f = hf_re.toLp f := Lp.ext hf_re.coeFn_toLp.symm
-    have him_eq : Complex.ofRealCLM.compLp f = hf_c.toLp (fun x : E ↦ ((f x : ℝ) : ℂ)) :=
-      Lp.ext (EventuallyEq.trans (Complex.ofRealCLM.coeFn_compLp f) hf_c.coeFn_toLp.symm)
-    refine Lp.ext ?_
-    have hL := Complex.ofRealCLM.coeFn_compLp
-      (TauCeti.convolutionLp (F := ℝ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤)
-        (fracResolventKernel s η) volume f)
-    have hL2 := TauCeti.convolutionLp_ae_eq_convolution (F := ℝ)
-      (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) hk hf_re
-    rw [← hre_eq] at hL2
-    have hR := TauCeti.convolutionLp_ae_eq_convolution (F := ℂ)
-      (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) hk hf_c
-    rw [him_eq]
-    filter_upwards [hL, hL2, hR] with x hx1 hx2 hx3
-    rw [hx1, Complex.ofRealCLM_apply, hx2, hx3, convolution_lsmul_swap, convolution_lsmul_swap,
-      ← integral_complex_ofReal]
-    exact integral_congr_ae (.of_forall fun y ↦ by simp [Complex.real_smul])
-  · have h0 : (fracResolventKernel s η : E → ℝ) = 0 := funext (fracResolventKernel_of_not_pos h)
-    have hk0 : Integrable (0 : E → ℝ) (volume : Measure E) := integrable_zero _ _ _
-    have hL0 : TauCeti.convolutionLp (F := ℝ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤)
-        (fracResolventKernel s η) volume f = 0 := by
-      rw [h0, TauCeti.convolutionLp_apply _ hk0]; simp
-    have hR0 : TauCeti.convolutionLp (F := ℂ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤)
-        (fracResolventKernel s η) volume (Complex.ofRealCLM.compLp f) = 0 := by
-      rw [h0, TauCeti.convolutionLp_apply _ hk0]; simp
-    rw [hL0, hR0]
-    exact map_zero (Complex.ofRealCLM.compLpL 2 (volume : Measure E))
-
 /-- Underlying `L²` convolution operator `f ↦ G_{s,η} ⋆ f`. -/
 private def fracResolventLp (s η : ℝ) :
     Lp ℝ 2 (volume : Measure E) →L[ℝ] Lp ℝ 2 (volume : Measure E) :=
@@ -568,10 +464,15 @@ private lemma fourier_fracResolventLp_ae {s η : ℝ} (hs₀ : 0 < s) (hs₁ : s
       =ᵐ[volume]
       fun ξ : E ↦ ((((2 * π * ‖ξ‖) ^ (2 * s) + η)⁻¹ : ℝ) : ℂ) *
         (𝓕 (Complex.ofRealCLM.compLp f) : Lp ℂ 2 (volume : Measure E)) ξ := by
-  rw [fracResolventLp, ofReal_compLp_convolutionLp]
-  filter_upwards [fourier_convolutionLp_ae_eq (integrable_fracResolventKernel hs₀ hs₁ hη)
-    (Complex.ofRealCLM.compLp f)] with ξ hξ
-  rw [hξ, fourier_fracResolventKernel hs₀ hs₁ hη ξ]
+  have hcomm : Complex.ofRealCLM.compLp (fracResolventLp s η f) =
+      TauCeti.convolutionLp (F := ℂ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤)
+        (fracResolventKernel s η) volume (Complex.ofRealCLM.compLp f) :=
+    TauCeti.compLpL_convolutionLp (by norm_num : (2 : ℝ≥0∞) ≠ ⊤)
+      (fracResolventKernel s η) Complex.ofRealCLM f
+  rw [hcomm]
+  filter_upwards [TauCeti.coeFn_fourier_convolutionLp (F := ℂ)
+    (integrable_fracResolventKernel hs₀ hs₁ hη) (Complex.ofRealCLM.compLp f)] with ξ hξ
+  rw [hξ, smul_eq_mul, fourier_fracResolventKernel hs₀ hs₁ hη ξ]
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma rpow_mul_inv_add_le_max {s η r : ℝ} (hη : 0 < η) (hr₀ : 0 ≤ r) (hrs : r ≤ 2 * s)
@@ -916,9 +817,10 @@ theorem fracResolvent_le_conv_of_subsolution_bdd {s η : ℝ} (hs₀ : 0 < s) (h
     (u.toLp : E → ℝ) ≤ᵐ[volume] fracResolventConv s η f := by
   have hk := integrable_fracResolventKernel (E := E) hs₀ hs₁ hη
   have hconv_memLp : MemLp (fracResolventConv s η f) p volume :=
-    memLp_iff.mpr ((eLpNorm_fracResolventConv_le_inv_mul hs₀ hs₁ hη hp
-      hf.aestronglyMeasurable).trans_lt
-      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top))
+    (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr
+      ((eLpNorm_fracResolventConv_le_inv_mul hs₀ hs₁ hη hp
+        hf.aestronglyMeasurable).trans_lt
+        (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top))
   rw [← eventually_sub_nonneg]
   have : Fact (1 ≤ p) := ⟨hp⟩
   refine ae_nonneg_of_forall_setIntegral_nonneg_of_sigmaFinite
@@ -1134,7 +1036,16 @@ theorem memLp_fracResolventConv {s η q : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1)
     {f : E → ℝ} (hf : MemLp f p volume) :
     MemLp (fracResolventConv s η f) r volume := by
   have hk_q := memLp_fracResolventKernel (E := E) hs₀ hs₁ hN hη hq₁ hq₂
-  exact memLp_iff.mpr
+  have hr₀ : r ≠ 0 := by
+    rintro rfl
+    have hq_inv : (ENNReal.ofReal q)⁻¹ ≤ 1 := ENNReal.inv_le_one.mpr (ENNReal.one_le_ofReal.mpr hq₁)
+    have hp_inv : p⁻¹ ≤ 1 := ENNReal.inv_le_one.mpr hp
+    simp only [ENNReal.inv_zero, add_top] at hpqr
+    have hlt : (ENNReal.ofReal q)⁻¹ + p⁻¹ < ⊤ :=
+      ENNReal.add_lt_top.mpr
+        ⟨hq_inv.trans_lt ENNReal.one_lt_top, hp_inv.trans_lt ENNReal.one_lt_top⟩
+    exact hlt.ne hpqr
+  exact (memLp_iff_eLpNorm_of_ne_zero hr₀).mpr
     ((eLpNorm_fracResolventConv_le hs₀ hs₁ hN hη hq₁ hq₂ hp hpqr hf.aestronglyMeasurable).trans_lt
       (ENNReal.mul_lt_top hk_q.eLpNorm_lt_top hf.eLpNorm_lt_top))
 

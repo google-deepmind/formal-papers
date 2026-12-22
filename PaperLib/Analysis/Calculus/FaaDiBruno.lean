@@ -54,6 +54,11 @@ Combinatorial partition-multiplicity formulation of Faà di Bruno's formula (Fa�
   `Analysis.norm_iteratedDeriv_comp_le`.
 * `Analysis.iteratedDeriv_comp_zero`, `Analysis.iteratedDeriv_comp_one`,
   `Analysis.iteratedDeriv_comp_two`.
+
+## References
+
+* Liang Feng, Xiao Tang, *Higher regularity of solutions of an iterative functional equation*,
+  arXiv:2604.14244 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,23 +75,23 @@ def faaDiBrunoPartitions (n : ℕ) : Finset (Fin (n + 1) → ℕ) :=
   (Fintype.piFinset fun _ : Fin (n + 1) ↦ Finset.Iic n).filter fun ℓ ↦
     ℓ 0 = 0 ∧
       ∑ x ∈ (Finset.Icc 1 n).attach,
-        x.1 * ℓ ⟨x.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.2).2⟩ = n
+        x.val * ℓ ⟨x.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.property).2⟩ = n
 
 private lemma apply_le_of_faaDiBruno_cond {n : ℕ} {ℓ : Fin (n + 1) → ℕ}
     (h0 : ℓ 0 = 0)
     (hsum : ∑ x ∈ (Finset.Icc 1 n).attach,
-      x.1 * ℓ ⟨x.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.2).2⟩ = n)
+      x.val * ℓ ⟨x.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.property).2⟩ = n)
     (j : Fin (n + 1)) : ℓ j ≤ n := by
   rcases eq_or_ne j 0 with rfl | hj
   · simp [h0]
   · have hj1 : 1 ≤ (j : ℕ) := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hj)
-    have hjn : (j : ℕ) ≤ n := Nat.lt_succ_iff.mp j.2
+    have hjn : (j : ℕ) ≤ n := Nat.lt_succ_iff.mp j.isLt
     have hmem : (j : ℕ) ∈ Finset.Icc 1 n := Finset.mem_Icc.mpr ⟨hj1, hjn⟩
     have hle : (j : ℕ) * ℓ j ≤ ∑ x ∈ (Finset.Icc 1 n).attach,
-        x.1 * ℓ ⟨x.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.2).2⟩ := by
+        x.val * ℓ ⟨x.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.property).2⟩ := by
       simpa using Finset.single_le_sum
         (f := fun x : {x // x ∈ Finset.Icc 1 n} ↦
-          x.1 * ℓ ⟨x.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.2).2⟩)
+          x.val * ℓ ⟨x.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.property).2⟩)
         (fun _ _ ↦ Nat.zero_le _) (Finset.mem_attach _ ⟨(j : ℕ), hmem⟩)
     calc ℓ j = 1 * ℓ j := (one_mul _).symm
       _ ≤ (j : ℕ) * ℓ j := Nat.mul_le_mul_right _ hj1
@@ -98,7 +103,7 @@ theorem mem_faaDiBrunoPartitions_iff {n : ℕ} {ℓ : Fin (n + 1) → ℕ} :
     ℓ ∈ faaDiBrunoPartitions n ↔
       ℓ 0 = 0 ∧
         ∑ x ∈ (Finset.Icc 1 n).attach,
-          x.1 * ℓ ⟨x.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.2).2⟩ = n := by
+          x.val * ℓ ⟨x.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.property).2⟩ = n := by
   simp only [faaDiBrunoPartitions, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_Iic,
     and_iff_right_iff_imp]
   rintro ⟨h0, hsum⟩ j
@@ -106,27 +111,28 @@ theorem mem_faaDiBrunoPartitions_iff {n : ℕ} {ℓ : Fin (n + 1) → ℕ} :
 
 /-- The total number of parts `∑ i ∈ [1, n], ℓ i` of a partition multiplicity tuple `ℓ`. -/
 def faaDiBrunoOrder (n : ℕ) (ℓ : Fin (n + 1) → ℕ) : ℕ :=
-  ∑ x ∈ (Finset.Icc 1 n).attach, ℓ ⟨x.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.2).2⟩
+  ∑ x ∈ (Finset.Icc 1 n).attach, ℓ ⟨x.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.property).2⟩
 
 /-- Unfolding lemma for `Analysis.faaDiBrunoOrder`. -/
 theorem faaDiBrunoOrder_def (n : ℕ) (ℓ : Fin (n + 1) → ℕ) :
     faaDiBrunoOrder n ℓ =
-      ∑ x ∈ (Finset.Icc 1 n).attach, ℓ ⟨x.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.2).2⟩ :=
+      ∑ x ∈ (Finset.Icc 1 n).attach, ℓ ⟨x.val,
+        Nat.lt_succ_of_le (Finset.mem_Icc.mp x.property).2⟩ :=
   rfl
 
 /-- The stabilizer product `∏ i ∈ [1, n], (ℓ i)! * (i!)^(ℓ i)` in the denominator of the
 Faà di Bruno coefficient. -/
 def faaDiBrunoDenom (n : ℕ) (ℓ : Fin (n + 1) → ℕ) : ℕ :=
   ∏ x ∈ (Finset.Icc 1 n).attach,
-    (ℓ ⟨x.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.2).2⟩).factorial *
-      (x.1.factorial) ^ (ℓ ⟨x.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.2).2⟩)
+    (ℓ ⟨x.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.property).2⟩).factorial *
+      (x.val.factorial) ^ (ℓ ⟨x.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.property).2⟩)
 
 /-- Unfolding lemma for `Analysis.faaDiBrunoDenom`. -/
 theorem faaDiBrunoDenom_def (n : ℕ) (ℓ : Fin (n + 1) → ℕ) :
     faaDiBrunoDenom n ℓ =
       ∏ x ∈ (Finset.Icc 1 n).attach,
-        (ℓ ⟨x.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.2).2⟩).factorial *
-          (x.1.factorial) ^ (ℓ ⟨x.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.2).2⟩) :=
+        (ℓ ⟨x.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.property).2⟩).factorial *
+          (x.val.factorial) ^ (ℓ ⟨x.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.property).2⟩) :=
   rfl
 
 /-- The Faà di Bruno multinomial-type coefficient `n! / ∏ i ∈ [1, n], (ℓ i)! * (i!)^(ℓ i)`. -/
@@ -162,8 +168,8 @@ private def partSizeToIdx {n : ℕ} (c : OrderedFinpartition n) (m : Fin c.lengt
   ⟨c.partSize m, Finset.mem_Icc.mpr ⟨c.partSize_pos m, c.partSize_le m⟩⟩
 
 private lemma card_filter_partSize_eq {n : ℕ} (c : OrderedFinpartition n) (i : PartIdx n) :
-    (Finset.univ.filter fun m : Fin c.length ↦ c.partSize m = i.1).card =
-      partMult n c ⟨i.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.2).2⟩ := rfl
+    (Finset.univ.filter fun m : Fin c.length ↦ c.partSize m = i.val).card =
+      partMult n c ⟨i.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.property).2⟩ := rfl
 
 private lemma sum_partSize_eq {n : ℕ} (c : OrderedFinpartition n) :
     ∑ m : Fin c.length, c.partSize m = n := by
@@ -180,7 +186,7 @@ private lemma partMult_mem_faaDiBrunoPartitions {n : ℕ} (c : OrderedFinpartiti
   refine Eq.trans ?_ hfib
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hfilt : (Finset.univ.filter fun m : Fin c.length ↦ partSizeToIdx c m = i) =
-      (Finset.univ.filter fun m : Fin c.length ↦ c.partSize m = i.1) := by
+      (Finset.univ.filter fun m : Fin c.length ↦ c.partSize m = i.val) := by
     ext m
     simp [partSizeToIdx, Subtype.ext_iff]
   rw [hfilt, Finset.sum_congr rfl (fun m hm ↦ (Finset.mem_filter.mp hm).2), Finset.sum_const,
@@ -199,7 +205,7 @@ private lemma faaDiBrunoOrder_partMult {n : ℕ} (c : OrderedFinpartition n) :
   rw [← hfib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hfilt : (Finset.univ.filter fun m : Fin c.length ↦ partSizeToIdx c m = i) =
-      (Finset.univ.filter fun m : Fin c.length ↦ c.partSize m = i.1) := by
+      (Finset.univ.filter fun m : Fin c.length ↦ c.partSize m = i.val) := by
     ext m
     simp [partSizeToIdx, Subtype.ext_iff]
   rw [hfilt, card_filter_partSize_eq]
@@ -208,7 +214,7 @@ private lemma prod_iteratedDeriv_partSize {𝕜 : Type*} [CommMonoid 𝕜] {n : 
     (c : OrderedFinpartition n) (f : ℕ → 𝕜) :
     ∏ m : Fin c.length, f (c.partSize m) =
       ∏ x ∈ (Finset.Icc 1 n).attach,
-        (f x.1) ^ (partMult n c ⟨x.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.2).2⟩) := by
+        (f x.val) ^ (partMult n c ⟨x.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.property).2⟩) := by
   have hfib : ∏ i : PartIdx n,
       ∏ m ∈ Finset.univ.filter (fun m : Fin c.length ↦ partSizeToIdx c m = i), f (c.partSize m) =
       ∏ m : Fin c.length, f (c.partSize m) :=
@@ -216,20 +222,20 @@ private lemma prod_iteratedDeriv_partSize {𝕜 : Type*} [CommMonoid 𝕜] {n : 
   rw [← hfib]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   have hfilt : (Finset.univ.filter fun m : Fin c.length ↦ partSizeToIdx c m = i) =
-      (Finset.univ.filter fun m : Fin c.length ↦ c.partSize m = i.1) := by
+      (Finset.univ.filter fun m : Fin c.length ↦ c.partSize m = i.val) := by
     ext m
     simp [partSizeToIdx, Subtype.ext_iff]
   rw [hfilt, Finset.prod_congr rfl (fun m hm ↦ by rw [(Finset.mem_filter.mp hm).2]),
     Finset.prod_const, card_filter_partSize_eq]
 
 private abbrev BlockIdx (n : ℕ) (ℓ : Fin (n + 1) → ℕ) :=
-  (i : PartIdx n) × Fin (ℓ ⟨i.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.2).2⟩)
+  (i : PartIdx n) × Fin (ℓ ⟨i.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.property).2⟩)
 
-private def blockSize {n : ℕ} {ℓ : Fin (n + 1) → ℕ} (b : BlockIdx n ℓ) : ℕ := b.1.1
+private def blockSize {n : ℕ} {ℓ : Fin (n + 1) → ℕ} (b : BlockIdx n ℓ) : ℕ := b.1.val
 
 private lemma blockSize_pos {n : ℕ} {ℓ : Fin (n + 1) → ℕ} (b : BlockIdx n ℓ) :
     0 < blockSize b := by
-  have h1 := (Finset.mem_Icc.mp b.1.2).1
+  have h1 := (Finset.mem_Icc.mp b.1.property).1
   dsimp [blockSize]
   omega
 
@@ -330,18 +336,18 @@ private lemma orderedToSetPart_partMult {n : ℕ} (c : OrderedFinpartition n) :
 
 private noncomputable def setPartMax {n : ℕ} {P : Finset (Finset (Fin n))}
     (hP : IsSetPartition n P) (S : P) : Fin n :=
-  S.1.max' (hP.1 S.1 S.2)
+  S.val.max' (hP.1 S.val S.property)
 
 private lemma setPartMax_mem {n : ℕ} {P : Finset (Finset (Fin n))}
-    (hP : IsSetPartition n P) (S : P) : setPartMax hP S ∈ S.1 :=
-  Finset.max'_mem S.1 (hP.1 S.1 S.2)
+    (hP : IsSetPartition n P) (S : P) : setPartMax hP S ∈ S.val :=
+  Finset.max'_mem S.val (hP.1 S.val S.property)
 
 private lemma setPartMax_injective {n : ℕ} {P : Finset (Finset (Fin n))}
     (hP : IsSetPartition n P) : Function.Injective (setPartMax hP) := by
   intro S₁ S₂ h
   by_contra hne
-  have hne' : S₁.1 ≠ S₂.1 := fun hval ↦ hne (Subtype.ext hval)
-  exact Finset.disjoint_left.mp (hP.2.1 S₁.1 S₁.2 S₂.1 S₂.2 hne')
+  have hne' : S₁.val ≠ S₂.val := fun hval ↦ hne (Subtype.ext hval)
+  exact Finset.disjoint_left.mp (hP.2.1 S₁.val S₁.property S₂.val S₂.property hne')
     (setPartMax_mem hP S₁) (h ▸ setPartMax_mem hP S₂)
 
 private noncomputable def sortSetPartEquiv {n : ℕ} {P : Finset (Finset (Fin n))}
@@ -359,7 +365,7 @@ private lemma setPartMax_sortSetPartEquiv {n : ℕ} {P : Finset (Finset (Fin n))
     setPartMax hP (sortSetPartEquiv hP m) =
       ((Finset.univ.image (setPartMax hP)).orderIsoOfFin
         (by rw [Finset.card_image_of_injective _ (setPartMax_injective hP), Finset.card_univ,
-          Fintype.card_coe]) m).1 := by
+          Fintype.card_coe]) m).val := by
   let eImg : P ≃ (Finset.univ.image (setPartMax hP)) :=
     (Equiv.ofInjective (setPartMax hP) (setPartMax_injective hP)).trans
       (Equiv.subtypeEquivRight fun x ↦ by simp)
@@ -371,49 +377,49 @@ private lemma setPartMax_sortSetPartEquiv {n : ℕ} {P : Finset (Finset (Fin n))
 private noncomputable def setPartToOrdered {n : ℕ} {P : Finset (Finset (Fin n))}
     (hP : IsSetPartition n P) : OrderedFinpartition n where
   length := P.card
-  partSize m := (sortSetPartEquiv hP m).1.card
-  partSize_pos m := (hP.1 _ (sortSetPartEquiv hP m).2).card_pos
-  emb m t := ((sortSetPartEquiv hP m).1.orderIsoOfFin rfl t).1
-  emb_strictMono m _ _ h := ((sortSetPartEquiv hP m).1.orderIsoOfFin rfl).strictMono h
+  partSize m := (sortSetPartEquiv hP m).val.card
+  partSize_pos m := (hP.1 _ (sortSetPartEquiv hP m).property).card_pos
+  emb m t := ((sortSetPartEquiv hP m).val.orderIsoOfFin rfl t).val
+  emb_strictMono m _ _ h := ((sortSetPartEquiv hP m).val.orderIsoOfFin rfl).strictMono h
   parts_strictMono m₁ m₂ hm := by
     have hmax_eq : ∀ m : Fin P.card,
-        ((sortSetPartEquiv hP m).1.orderIsoOfFin rfl
-          ⟨(sortSetPartEquiv hP m).1.card - 1,
-            Nat.sub_one_lt_of_lt (hP.1 _ (sortSetPartEquiv hP m).2).card_pos⟩).1 =
+        ((sortSetPartEquiv hP m).val.orderIsoOfFin rfl
+          ⟨(sortSetPartEquiv hP m).val.card - 1,
+            Nat.sub_one_lt_of_lt (hP.1 _ (sortSetPartEquiv hP m).property).card_pos⟩).val =
           setPartMax hP (sortSetPartEquiv hP m) := fun m ↦ by
       apply le_antisymm
       · exact Finset.le_max' _ _
-          (((sortSetPartEquiv hP m).1.orderIsoOfFin rfl _).2)
-      · obtain ⟨k, hk⟩ := ((sortSetPartEquiv hP m).1.orderIsoOfFin rfl).surjective
+          (((sortSetPartEquiv hP m).val.orderIsoOfFin rfl _).property)
+      · obtain ⟨k, hk⟩ := ((sortSetPartEquiv hP m).val.orderIsoOfFin rfl).surjective
           ⟨setPartMax hP (sortSetPartEquiv hP m), setPartMax_mem hP _⟩
-        have hval : ((sortSetPartEquiv hP m).1.orderIsoOfFin rfl k).1 =
+        have hval : ((sortSetPartEquiv hP m).val.orderIsoOfFin rfl k).val =
             setPartMax hP (sortSetPartEquiv hP m) := congrArg Subtype.val hk
         rw [← hval]
-        exact ((sortSetPartEquiv hP m).1.orderIsoOfFin rfl).monotone
-          (Nat.le_sub_one_of_lt k.2)
-    change ((sortSetPartEquiv hP m₁).1.orderIsoOfFin rfl _).1 <
-      ((sortSetPartEquiv hP m₂).1.orderIsoOfFin rfl _).1
+        exact ((sortSetPartEquiv hP m).val.orderIsoOfFin rfl).monotone
+          (Nat.le_sub_one_of_lt k.isLt)
+    change ((sortSetPartEquiv hP m₁).val.orderIsoOfFin rfl _).val <
+      ((sortSetPartEquiv hP m₂).val.orderIsoOfFin rfl _).val
     rw [hmax_eq m₁, hmax_eq m₂, setPartMax_sortSetPartEquiv, setPartMax_sortSetPartEquiv]
     exact ((Finset.univ.image (setPartMax hP)).orderIsoOfFin _).strictMono hm
   disjoint m₁ _ m₂ _ hm := by
     rw [Function.onFun, Set.disjoint_left]
     rintro x ⟨t₁, rfl⟩ ⟨t₂, ht₂⟩
-    have hne : (sortSetPartEquiv hP m₁).1 ≠ (sortSetPartEquiv hP m₂).1 :=
+    have hne : (sortSetPartEquiv hP m₁).val ≠ (sortSetPartEquiv hP m₂).val :=
       fun h ↦ hm ((sortSetPartEquiv hP).injective (Subtype.ext h))
-    have hx₁ := ((sortSetPartEquiv hP m₁).1.orderIsoOfFin rfl t₁).2
-    have hx₂ := ((sortSetPartEquiv hP m₂).1.orderIsoOfFin rfl t₂).2
+    have hx₁ := ((sortSetPartEquiv hP m₁).val.orderIsoOfFin rfl t₁).property
+    have hx₂ := ((sortSetPartEquiv hP m₂).val.orderIsoOfFin rfl t₂).property
     dsimp only at ht₂
     rw [ht₂] at hx₂
     exact Finset.disjoint_left.mp
-      (hP.2.1 _ (sortSetPartEquiv hP m₁).2 _ (sortSetPartEquiv hP m₂).2 hne) hx₁ hx₂
+      (hP.2.1 _ (sortSetPartEquiv hP m₁).property _ (sortSetPartEquiv hP m₂).property hne) hx₁ hx₂
   cover x := by
     have hx : x ∈ P.biUnion id := by rw [hP.2.2]; exact Finset.mem_univ x
     obtain ⟨S, hSP, hxS⟩ := Finset.mem_biUnion.mp hx
     let m := (sortSetPartEquiv hP).symm ⟨S, hSP⟩
     have hm : sortSetPartEquiv hP m = ⟨S, hSP⟩ := (sortSetPartEquiv hP).apply_symm_apply _
-    let t := ((sortSetPartEquiv hP m).1.orderIsoOfFin rfl).symm ⟨x, by rw [hm]; exact hxS⟩
+    let t := ((sortSetPartEquiv hP m).val.orderIsoOfFin rfl).symm ⟨x, by rw [hm]; exact hxS⟩
     refine ⟨m, t, ?_⟩
-    exact congrArg Subtype.val (((sortSetPartEquiv hP m).1.orderIsoOfFin rfl).apply_symm_apply _)
+    exact congrArg Subtype.val (((sortSetPartEquiv hP m).val.orderIsoOfFin rfl).apply_symm_apply _)
 
 private lemma orderedToSetPart_setPartToOrdered {n : ℕ} {P : Finset (Finset (Fin n))}
     (hP : IsSetPartition n P) : orderedToSetPart (setPartToOrdered hP) = P := by
@@ -422,16 +428,17 @@ private lemma orderedToSetPart_setPartToOrdered {n : ℕ} {P : Finset (Finset (F
   constructor
   · rintro ⟨m, _, hm⟩
     have himg : Finset.univ.image
-        (fun t : Fin (sortSetPartEquiv hP m).1.card ↦
-          ((sortSetPartEquiv hP m).1.orderIsoOfFin rfl t).1) = (sortSetPartEquiv hP m).1 := by
+        (fun t : Fin (sortSetPartEquiv hP m).val.card ↦
+          ((sortSetPartEquiv hP m).val.orderIsoOfFin rfl t).val) = (sortSetPartEquiv hP m).val := by
       ext y
       simp only [Finset.mem_image, Finset.mem_univ, true_and]
-      exact ⟨fun ⟨t, ht⟩ ↦ ht ▸ ((sortSetPartEquiv hP m).1.orderIsoOfFin rfl t).2,
-        fun hy ↦ ⟨((sortSetPartEquiv hP m).1.orderIsoOfFin rfl).symm ⟨y, hy⟩,
-          congrArg Subtype.val (((sortSetPartEquiv hP m).1.orderIsoOfFin rfl).apply_symm_apply _)⟩⟩
-    have hEq : S = (sortSetPartEquiv hP m).1 := hm.symm.trans himg
+      exact ⟨fun ⟨t, ht⟩ ↦ ht ▸ ((sortSetPartEquiv hP m).val.orderIsoOfFin rfl t).property,
+        fun hy ↦ ⟨((sortSetPartEquiv hP m).val.orderIsoOfFin rfl).symm ⟨y, hy⟩,
+          congrArg Subtype.val
+            (((sortSetPartEquiv hP m).val.orderIsoOfFin rfl).apply_symm_apply _)⟩⟩
+    have hEq : S = (sortSetPartEquiv hP m).val := hm.symm.trans himg
     rw [hEq]
-    exact (sortSetPartEquiv hP m).2
+    exact (sortSetPartEquiv hP m).property
   · intro hSP
     refine ⟨(sortSetPartEquiv hP).symm ⟨S, hSP⟩, Finset.mem_univ _, ?_⟩
     have hm : sortSetPartEquiv hP ((sortSetPartEquiv hP).symm ⟨S, hSP⟩) = ⟨S, hSP⟩ :=
@@ -440,15 +447,16 @@ private lemma orderedToSetPart_setPartToOrdered {n : ℕ} {P : Finset (Finset (F
     simp only [Finset.mem_image]
     constructor
     · rintro ⟨t, _, rfl⟩
-      have hy : ((sortSetPartEquiv hP ((sortSetPartEquiv hP).symm ⟨S, hSP⟩)).1.orderIsoOfFin
-          rfl t).1 ∈ (sortSetPartEquiv hP ((sortSetPartEquiv hP).symm ⟨S, hSP⟩)).1 :=
-        ((sortSetPartEquiv hP ((sortSetPartEquiv hP).symm ⟨S, hSP⟩)).1.orderIsoOfFin rfl t).2
+      have hy : ((sortSetPartEquiv hP ((sortSetPartEquiv hP).symm ⟨S, hSP⟩)).val.orderIsoOfFin
+          rfl t).val ∈ (sortSetPartEquiv hP ((sortSetPartEquiv hP).symm ⟨S, hSP⟩)).val :=
+        ((sortSetPartEquiv hP ((sortSetPartEquiv hP).symm ⟨S,
+          hSP⟩)).val.orderIsoOfFin rfl t).property
       exact (Finset.ext_iff.mp (congrArg Subtype.val hm) _).mp hy
     · intro hy
-      refine ⟨((sortSetPartEquiv hP ((sortSetPartEquiv hP).symm ⟨S, hSP⟩)).1.orderIsoOfFin
+      refine ⟨((sortSetPartEquiv hP ((sortSetPartEquiv hP).symm ⟨S, hSP⟩)).val.orderIsoOfFin
           rfl).symm ⟨y, by rw [hm]; exact hy⟩, Finset.mem_univ _, ?_⟩
       exact congrArg Subtype.val (((sortSetPartEquiv hP
-        ((sortSetPartEquiv hP).symm ⟨S, hSP⟩)).1.orderIsoOfFin rfl).apply_symm_apply _)
+        ((sortSetPartEquiv hP).symm ⟨S, hSP⟩)).val.orderIsoOfFin rfl).apply_symm_apply _)
 
 private lemma strictMono_fin_range_eq_imp {n k : ℕ} {f g : Fin k → Fin n}
     (hf : StrictMono f) (hg : StrictMono g) (hr : Set.range f = Set.range g) : f = g := by
@@ -505,7 +513,7 @@ private lemma setPartToOrdered_orderedToSetPart {n : ℕ} (c : OrderedFinpartiti
     · rw [setPartMax, Finset.max'_le_iff]
       intro y hy
       obtain ⟨t, _, rfl⟩ := Finset.mem_image.mp hy
-      exact (c.emb_strictMono m).monotone (Nat.le_sub_one_of_lt t.2)
+      exact (c.emb_strictMono m).monotone (Nat.le_sub_one_of_lt t.isLt)
     · exact Finset.le_max' _ _ (Finset.mem_image.mpr ⟨_, Finset.mem_univ _, rfl⟩)
   have hsort : ∀ m : Fin (orderedToSetPart c).card,
       sortSetPartEquiv (orderedToSetPart_isSetPartition c) m =
@@ -533,7 +541,7 @@ private lemma setPartToOrdered_orderedToSetPart {n : ℕ} (c : OrderedFinpartiti
       constructor
       · rintro ⟨m, rfl⟩
         obtain ⟨k, _, hk⟩ := Finset.mem_image.mp
-          (sortSetPartEquiv (orderedToSetPart_isSetPartition c) m).2
+          (sortSetPartEquiv (orderedToSetPart_isSetPartition c) m).property
         refine ⟨Fin.cast hlen.symm k, ?_⟩
         have hsub : (⟨Finset.univ.image (c.emb (Fin.cast hlen (Fin.cast hlen.symm k))),
             Finset.mem_image.mpr ⟨_, Finset.mem_univ _, rfl⟩⟩ :
@@ -553,7 +561,7 @@ private lemma setPartToOrdered_orderedToSetPart {n : ℕ} (c : OrderedFinpartiti
       (setPartToOrdered (orderedToSetPart_isSetPartition c)).partSize m =
         c.partSize (Fin.cast hlen m) := by
     intro m
-    change (sortSetPartEquiv _ m).1.card = c.partSize (Fin.cast hlen m)
+    change (sortSetPartEquiv _ m).val.card = c.partSize (Fin.cast hlen m)
     rw [hsort m]
     dsimp only
     rw [Finset.card_image_of_injective _ (c.emb_strictMono _).injective, Finset.card_univ,
@@ -567,8 +575,8 @@ private lemma setPartToOrdered_orderedToSetPart {n : ℕ} (c : OrderedFinpartiti
   simp only [setPartToOrdered, Set.mem_range]
   constructor
   · rintro ⟨t, rfl⟩
-    have hx := (((sortSetPartEquiv (orderedToSetPart_isSetPartition c) m').1).orderIsoOfFin
-      rfl t).2
+    have hx := (((sortSetPartEquiv (orderedToSetPart_isSetPartition c) m').val).orderIsoOfFin
+      rfl t).property
     have hx' := (Finset.ext_iff.mp (congrArg Subtype.val (hsort m')) _).mp hx
     obtain ⟨s, _, hs⟩ := Finset.mem_image.mp hx'
     refine ⟨Fin.cast (hps m').symm s, ?_⟩
@@ -577,13 +585,13 @@ private lemma setPartToOrdered_orderedToSetPart {n : ℕ} (c : OrderedFinpartiti
     exact hs
   · rintro ⟨t, rfl⟩
     have hx : c.emb (Fin.cast hlen m') (Fin.cast (hps m') t) ∈
-        (sortSetPartEquiv (orderedToSetPart_isSetPartition c) m').1 := by
+        (sortSetPartEquiv (orderedToSetPart_isSetPartition c) m').val := by
       rw [hsort m']
       exact Finset.mem_image.mpr ⟨_, Finset.mem_univ _, rfl⟩
-    refine ⟨((sortSetPartEquiv (orderedToSetPart_isSetPartition c) m').1.orderIsoOfFin
+    refine ⟨((sortSetPartEquiv (orderedToSetPart_isSetPartition c) m').val.orderIsoOfFin
       rfl).symm ⟨_, hx⟩, ?_⟩
     exact congrArg Subtype.val
-      (((sortSetPartEquiv (orderedToSetPart_isSetPartition c) m').1.orderIsoOfFin
+      (((sortSetPartEquiv (orderedToSetPart_isSetPartition c) m').val.orderIsoOfFin
         rfl).apply_symm_apply _)
 
 private abbrev PartitionFiber (n : ℕ) (ℓ : Fin (n + 1) → ℕ) :=
@@ -594,34 +602,34 @@ private abbrev SetPartitionFiber (n : ℕ) (ℓ : Fin (n + 1) → ℕ) :=
 
 private noncomputable def partitionFiberEquivSetPartitionFiber (n : ℕ) (ℓ : Fin (n + 1) → ℕ) :
     PartitionFiber n ℓ ≃ SetPartitionFiber n ℓ where
-  toFun c := ⟨orderedToSetPart c.1, orderedToSetPart_isSetPartition c.1,
-    (orderedToSetPart_partMult c.1).trans c.2⟩
-  invFun P := ⟨setPartToOrdered P.2.1, by
+  toFun c := ⟨orderedToSetPart c.val, orderedToSetPart_isSetPartition c.val,
+    (orderedToSetPart_partMult c.val).trans c.property⟩
+  invFun P := ⟨setPartToOrdered P.property.1, by
     rw [← orderedToSetPart_partMult, orderedToSetPart_setPartToOrdered]
-    exact P.2.2⟩
-  left_inv c := Subtype.ext (setPartToOrdered_orderedToSetPart c.1)
-  right_inv P := Subtype.ext (orderedToSetPart_setPartToOrdered P.2.1)
+    exact P.property.2⟩
+  left_inv c := Subtype.ext (setPartToOrdered_orderedToSetPart c.val)
+  right_inv P := Subtype.ext (orderedToSetPart_setPartToOrdered P.property.1)
 
 private abbrev SetFiberLabeling (n : ℕ) (ℓ : Fin (n + 1) → ℕ) (P : Finset (Finset (Fin n))) :=
   (∀ i : PartIdx n,
-    Fin (ℓ ⟨i.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.2).2⟩) ≃
-      {S : P // S.1.card = i.1}) ×
-  (∀ S : P, Fin S.1.card ≃ S.1)
+    Fin (ℓ ⟨i.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.property).2⟩) ≃
+      {S : P // S.val.card = i.val}) ×
+  (∀ S : P, Fin S.val.card ≃ S.val)
 
 private abbrev SetPermDecomp (n : ℕ) (ℓ : Fin (n + 1) → ℕ) :=
-  (P : SetPartitionFiber n ℓ) × SetFiberLabeling n ℓ P.1
+  (P : SetPartitionFiber n ℓ) × SetFiberLabeling n ℓ P.val
 
 private lemma card_block_eq_blockSize {n : ℕ} {ℓ : Fin (n + 1) → ℕ}
     (d : SetPermDecomp n ℓ) (b : BlockIdx n ℓ) :
-    (d.2.1 b.1 b.2).1.1.card = blockSize b :=
-  (d.2.1 b.1 b.2).2
+    (d.2.1 b.1 b.2).val.val.card = blockSize b :=
+  (d.2.1 b.1 b.2).property
 
 private lemma setPermDecomp_ext {n : ℕ} {ℓ : Fin (n + 1) → ℕ}
     {d₁ d₂ : SetPermDecomp n ℓ}
-    (hP : d₁.1.1 = d₂.1.1)
-    (hφ : ∀ i r, (d₁.2.1 i r).1.1 = (d₂.2.1 i r).1.1)
-    (hψ : ∀ (S₁ : d₁.1.1) (S₂ : d₂.1.1) (t₁ : Fin S₁.1.card) (t₂ : Fin S₂.1.card),
-      S₁.1 = S₂.1 → t₁.1 = t₂.1 → (d₁.2.2 S₁ t₁).1 = (d₂.2.2 S₂ t₂).1) :
+    (hP : d₁.1.val = d₂.1.val)
+    (hφ : ∀ i r, (d₁.2.1 i r).val.val = (d₂.2.1 i r).val.val)
+    (hψ : ∀ (S₁ : d₁.1.val) (S₂ : d₂.1.val) (t₁ : Fin S₁.val.card) (t₂ : Fin S₂.val.card),
+      S₁.val = S₂.val → t₁.val = t₂.val → (d₁.2.2 S₁ t₁).val = (d₂.2.2 S₂ t₂).val) :
     d₁ = d₂ := by
   rcases d₁ with ⟨⟨P₁, hP₁, hM₁⟩, ⟨φ₁, ψ₁⟩⟩
   rcases d₂ with ⟨⟨P₂, hP₂, hM₂⟩, ⟨φ₂, ψ₂⟩⟩
@@ -635,9 +643,9 @@ private lemma setPermDecomp_ext {n : ℕ} {ℓ : Fin (n + 1) → ℕ}
 
 private noncomputable def setDecompFunAux {n : ℕ} {ℓ : Fin (n + 1) → ℕ}
     (d : SetPermDecomp n ℓ) (p : (b : BlockIdx n ℓ) × Fin (blockSize b)) : Fin n :=
-  let S := (d.2.1 p.1.1 p.1.2).1
-  let t : Fin S.1.card := Fin.cast (card_block_eq_blockSize d p.1).symm p.2
-  (d.2.2 S t).1
+  let S := (d.2.1 p.1.1 p.1.2).val
+  let t : Fin S.val.card := Fin.cast (card_block_eq_blockSize d p.1).symm p.2
+  (d.2.2 S t).val
 
 private noncomputable def setDecompFun {n : ℕ} {ℓ : Fin (n + 1) → ℕ}
     (hℓ : ℓ ∈ faaDiBrunoPartitions n) (d : SetPermDecomp n ℓ) (x : Fin n) : Fin n :=
@@ -647,7 +655,7 @@ private lemma setDecompFun_blockSlot {n : ℕ} {ℓ : Fin (n + 1) → ℕ}
     (hℓ : ℓ ∈ faaDiBrunoPartitions n) (d : SetPermDecomp n ℓ)
     (b : BlockIdx n ℓ) (t : Fin (blockSize b)) :
     setDecompFun hℓ d (blockSlotEquiv hℓ ⟨b, t⟩) =
-      (d.2.2 (d.2.1 b.1 b.2).1 (Fin.cast (card_block_eq_blockSize d b).symm t)).1 := by
+      (d.2.2 (d.2.1 b.1 b.2).val (Fin.cast (card_block_eq_blockSize d b).symm t)).val := by
   unfold setDecompFun
   rw [Equiv.symm_apply_apply]
   rfl
@@ -659,31 +667,33 @@ private lemma setDecompFun_injective {n : ℕ} {ℓ : Fin (n + 1) → ℕ}
   obtain ⟨⟨⟨i₁, r₁⟩, t₁⟩, rfl⟩ := (blockSlotEquiv hℓ).surjective x₁
   obtain ⟨⟨⟨i₂, r₂⟩, t₂⟩, rfl⟩ := (blockSlotEquiv hℓ).surjective x₂
   rw [setDecompFun_blockSlot, setDecompFun_blockSlot] at h
-  let S₁ := (d.2.1 i₁ r₁).1
-  let S₂ := (d.2.1 i₂ r₂).1
-  have hmem₁ : (d.2.2 S₁ (Fin.cast (card_block_eq_blockSize d ⟨i₁, r₁⟩).symm t₁)).1 ∈ S₁.1 :=
-    (d.2.2 S₁ _).2
-  have hmem₂ : (d.2.2 S₂ (Fin.cast (card_block_eq_blockSize d ⟨i₂, r₂⟩).symm t₂)).1 ∈ S₂.1 :=
-    (d.2.2 S₂ _).2
+  let S₁ := (d.2.1 i₁ r₁).val
+  let S₂ := (d.2.1 i₂ r₂).val
+  have hmem₁ : (d.2.2 S₁ (Fin.cast (card_block_eq_blockSize d ⟨i₁, r₁⟩).symm t₁)).val ∈ S₁.val :=
+    (d.2.2 S₁ _).property
+  have hmem₂ : (d.2.2 S₂ (Fin.cast (card_block_eq_blockSize d ⟨i₂, r₂⟩).symm t₂)).val ∈ S₂.val :=
+    (d.2.2 S₂ _).property
   have hSeq : S₁ = S₂ := by
     by_contra hne
-    have hne' : S₁.1 ≠ S₂.1 := fun hv ↦ hne (Subtype.ext hv)
+    have hne' : S₁.val ≠ S₂.val := fun hv ↦ hne (Subtype.ext hv)
     have hmem₁_in_S₂ :
-        (d.2.2 S₁ (Fin.cast (card_block_eq_blockSize d ⟨i₁, r₁⟩).symm t₁)).1 ∈ S₂.1 := by
-      change (d.2.2 S₂ (Fin.cast (card_block_eq_blockSize d ⟨i₂, r₂⟩).symm t₂)).1 ∈ S₂.1 at hmem₂
+        (d.2.2 S₁ (Fin.cast (card_block_eq_blockSize d ⟨i₁, r₁⟩).symm t₁)).val ∈ S₂.val := by
+      change (d.2.2 S₂ (Fin.cast (card_block_eq_blockSize d ⟨i₂,
+        r₂⟩).symm t₂)).val ∈ S₂.val at hmem₂
       rw [← h] at hmem₂
       exact hmem₂
-    exact Finset.disjoint_left.mp (d.1.2.1.2.1 S₁.1 S₁.2 S₂.1 S₂.2 hne') hmem₁ hmem₁_in_S₂
+    exact Finset.disjoint_left.mp
+      (d.1.property.1.2.1 S₁.val S₁.property S₂.val S₂.property hne') hmem₁ hmem₁_in_S₂
   have hi : i₁ = i₂ := Subtype.ext
-    ((d.2.1 i₁ r₁).2.symm.trans ((congrArg (fun S : d.1.1 ↦ S.1.card) hSeq).trans
-      (d.2.1 i₂ r₂).2))
+    ((d.2.1 i₁ r₁).property.symm.trans ((congrArg (fun S : d.1.val ↦ S.val.card) hSeq).trans
+      (d.2.1 i₂ r₂).property))
   subst hi
   have hr : r₁ = r₂ := (d.2.1 i₁).injective (Subtype.ext hSeq)
   subst hr
   have ht_cast :
       Fin.cast (card_block_eq_blockSize d ⟨i₁, r₁⟩).symm t₁ =
         Fin.cast (card_block_eq_blockSize d ⟨i₁, r₁⟩).symm t₂ :=
-    (d.2.2 (d.2.1 i₁ r₁).1).injective (Subtype.ext h)
+    (d.2.2 (d.2.1 i₁ r₁).val).injective (Subtype.ext h)
   have ht : t₁ = t₂ := (Fin.cast_inj _).mp ht_cast
   subst ht
   rfl
@@ -774,10 +784,11 @@ private lemma permToSetPartition_partMult {n : ℕ} {ℓ : Fin (n + 1) → ℕ}
     rw [card_rawBlockSet]
     exact (blockSize_pos b).ne'
   · have hk1 : 1 ≤ (k : ℕ) := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hk0)
-    have hkn : (k : ℕ) ≤ n := Nat.lt_succ_iff.mp k.2
+    have hkn : (k : ℕ) ≤ n := Nat.lt_succ_iff.mp k.isLt
     let i : PartIdx n := ⟨(k : ℕ), Finset.mem_Icc.mpr ⟨hk1, hkn⟩⟩
     have hfilt : (permToSetPartition hℓ π).filter (fun S ↦ S.card = (k : ℕ)) =
-        (Finset.univ : Finset (Fin (ℓ ⟨i.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.2).2⟩))).image
+        (Finset.univ : Finset (Fin (ℓ ⟨i.val,
+          Nat.lt_succ_of_le (Finset.mem_Icc.mp i.property).2⟩))).image
           fun r ↦ rawBlockSet hℓ π ⟨i, r⟩ := by
       ext S
       simp only [permToSetPartition, Finset.mem_filter, Finset.mem_image, Finset.mem_univ, true_and]
@@ -802,7 +813,7 @@ private noncomputable def permToSetBlockEquiv {n : ℕ} {ℓ : Fin (n + 1) → �
 private lemma permToSetBlockEquiv_symm_val {n : ℕ} {ℓ : Fin (n + 1) → ℕ}
     (hℓ : ℓ ∈ faaDiBrunoPartitions n) (π : Equiv.Perm (Fin n))
     (S : permToSetPartition hℓ π) :
-    rawBlockSet hℓ π ((permToSetBlockEquiv hℓ π).symm S) = S.1 :=
+    rawBlockSet hℓ π ((permToSetBlockEquiv hℓ π).symm S) = S.val :=
   congrArg Subtype.val ((permToSetBlockEquiv hℓ π).apply_symm_apply S)
 
 private lemma permToSetBlockEquiv_symm_apply_self {n : ℕ} {ℓ : Fin (n + 1) → ℕ}
@@ -823,15 +834,15 @@ private noncomputable def permToSetFiberLabeling {n : ℕ} {ℓ : Fin (n + 1) �
     (hℓ : ℓ ∈ faaDiBrunoPartitions n) (π : Equiv.Perm (Fin n)) :
     SetFiberLabeling n ℓ (permToSetPartition hℓ π) :=
   let φ : ∀ i : PartIdx n,
-      Fin (ℓ ⟨i.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.2).2⟩) ≃
-        {S : permToSetPartition hℓ π // S.1.card = i.1} := fun i ↦
+      Fin (ℓ ⟨i.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.property).2⟩) ≃
+        {S : permToSetPartition hℓ π // S.val.card = i.val} := fun i ↦
     { toFun := fun r ↦ ⟨permToSetBlockEquiv hℓ π ⟨i, r⟩, card_rawBlockSet hℓ π ⟨i, r⟩⟩
       invFun := fun S ↦ by
-        have hi : ((permToSetBlockEquiv hℓ π).symm S.1).1 = i := by
-          have h2 : blockSize ((permToSetBlockEquiv hℓ π).symm S.1) = i.1 := by
-            rw [← card_rawBlockSet hℓ π, permToSetBlockEquiv_symm_val, S.2]
+        have hi : ((permToSetBlockEquiv hℓ π).symm S.val).1 = i := by
+          have h2 : blockSize ((permToSetBlockEquiv hℓ π).symm S.val) = i.val := by
+            rw [← card_rawBlockSet hℓ π, permToSetBlockEquiv_symm_val, S.property]
           exact Subtype.ext h2
-        exact Fin.cast (by rw [hi]) ((permToSetBlockEquiv hℓ π).symm S.1).2
+        exact Fin.cast (by rw [hi]) ((permToSetBlockEquiv hℓ π).symm S.val).2
       left_inv := fun r ↦ by
         dsimp only
         have hb0 : (permToSetBlockEquiv hℓ π).symm (permToSetBlockEquiv hℓ π ⟨i, r⟩) = ⟨i, r⟩ :=
@@ -846,17 +857,17 @@ private noncomputable def permToSetFiberLabeling {n : ℕ} {ℓ : Fin (n + 1) �
       right_inv := fun S ↦ by
         apply Subtype.ext
         dsimp only
-        have hi : ((permToSetBlockEquiv hℓ π).symm S.1).1 = i := by
-          have h2 : blockSize ((permToSetBlockEquiv hℓ π).symm S.1) = i.1 := by
-            rw [← card_rawBlockSet hℓ π, permToSetBlockEquiv_symm_val, S.2]
+        have hi : ((permToSetBlockEquiv hℓ π).symm S.val).1 = i := by
+          have h2 : blockSize ((permToSetBlockEquiv hℓ π).symm S.val) = i.val := by
+            rw [← card_rawBlockSet hℓ π, permToSetBlockEquiv_symm_val, S.property]
           exact Subtype.ext h2
-        rw [blockIdx_eq_of_fst_eq ((permToSetBlockEquiv hℓ π).symm S.1) i hi]
-        exact (permToSetBlockEquiv hℓ π).apply_symm_apply S.1 }
-  let ψ : ∀ S : permToSetPartition hℓ π, Fin S.1.card ≃ S.1 := fun S ↦
+        rw [blockIdx_eq_of_fst_eq ((permToSetBlockEquiv hℓ π).symm S.val) i hi]
+        exact (permToSetBlockEquiv hℓ π).apply_symm_apply S.val }
+  let ψ : ∀ S : permToSetPartition hℓ π, Fin S.val.card ≃ S.val := fun S ↦
     let b := (permToSetBlockEquiv hℓ π).symm S
-    have hb : rawBlockSet hℓ π b = S.1 := permToSetBlockEquiv_symm_val hℓ π S
-    have hcard : blockSize b = S.1.card := by rw [← card_rawBlockSet hℓ π b, hb]
-    have hmem_iff : ∀ x : Fin n, x ∈ Set.range (rawBlockEmb hℓ π b) ↔ x ∈ S.1 := fun x ↦ by
+    have hb : rawBlockSet hℓ π b = S.val := permToSetBlockEquiv_symm_val hℓ π S
+    have hcard : blockSize b = S.val.card := by rw [← card_rawBlockSet hℓ π b, hb]
+    have hmem_iff : ∀ x : Fin n, x ∈ Set.range (rawBlockEmb hℓ π b) ↔ x ∈ S.val := fun x ↦ by
       rw [← hb, rawBlockSet]
       simp
     (finCongr hcard.symm).trans
@@ -872,11 +883,11 @@ private noncomputable def permToSetDecomp {n : ℕ} {ℓ : Fin (n + 1) → ℕ}
 
 private lemma permToSetDecomp_snd_apply {n : ℕ} {ℓ : Fin (n + 1) → ℕ}
     (hℓ : ℓ ∈ faaDiBrunoPartitions n) (π : Equiv.Perm (Fin n))
-    (S : (permToSetDecomp hℓ π).1.1) (s : Fin S.1.card) :
-    ((permToSetDecomp hℓ π).2.2 S s).1 =
+    (S : (permToSetDecomp hℓ π).1.val) (s : Fin S.val.card) :
+    ((permToSetDecomp hℓ π).2.2 S s).val =
       rawBlockEmb hℓ π ((permToSetBlockEquiv hℓ π).symm S)
         (Fin.cast (by
-          have hS : rawBlockSet hℓ π ((permToSetBlockEquiv hℓ π).symm S) = S.1 :=
+          have hS : rawBlockSet hℓ π ((permToSetBlockEquiv hℓ π).symm S) = S.val :=
             permToSetBlockEquiv_symm_val hℓ π (S : permToSetPartition hℓ π)
           rw [← card_rawBlockSet hℓ π ((permToSetBlockEquiv hℓ π).symm S), hS]) s) :=
   rfl
@@ -888,7 +899,7 @@ private lemma setDecompToPerm_permToSetDecomp {n : ℕ} {ℓ : Fin (n + 1) → �
   obtain ⟨⟨b, t⟩, rfl⟩ := (blockSlotEquiv hℓ).surjective x
   rw [setDecompToPerm, Equiv.ofBijective_apply, setDecompFun_blockSlot, permToSetDecomp_snd_apply]
   have hcast_eq : ∀ (b₁ : BlockIdx n ℓ) (s₁ : Fin (blockSize b₁)),
-      b₁ = b → s₁.1 = t.1 → rawBlockEmb hℓ π b₁ s₁ = rawBlockEmb hℓ π b t := by
+      b₁ = b → s₁.val = t.val → rawBlockEmb hℓ π b₁ s₁ = rawBlockEmb hℓ π b t := by
     rintro b₁ s₁ hb hs
     subst hb
     exact congrArg (rawBlockEmb hℓ π b₁) (Fin.ext hs)
@@ -901,32 +912,32 @@ private lemma permToSetDecomp_setDecompToPerm {n : ℕ} {ℓ : Fin (n + 1) → �
     (hℓ : ℓ ∈ faaDiBrunoPartitions n) (d : SetPermDecomp n ℓ) :
     permToSetDecomp hℓ (setDecompToPerm hℓ d) = d := by
   let π := setDecompToPerm hℓ d
-  have hraw : ∀ b : BlockIdx n ℓ, rawBlockSet hℓ π b = (d.2.1 b.1 b.2).1.1 := by
+  have hraw : ∀ b : BlockIdx n ℓ, rawBlockSet hℓ π b = (d.2.1 b.1 b.2).val.val := by
     intro b
     ext x
     simp only [rawBlockSet, Finset.mem_image, Finset.mem_univ, true_and, rawBlockEmb, π,
       setDecompToPerm, Equiv.ofBijective_apply, setDecompFun_blockSlot]
     constructor
     · rintro ⟨t, rfl⟩
-      exact (d.2.2 (d.2.1 b.1 b.2).1 _).2
+      exact (d.2.2 (d.2.1 b.1 b.2).val _).property
     · intro hx
-      let t := (d.2.2 (d.2.1 b.1 b.2).1).symm ⟨x, hx⟩
+      let t := (d.2.2 (d.2.1 b.1 b.2).val).symm ⟨x, hx⟩
       refine ⟨Fin.cast (card_block_eq_blockSize d b) t, ?_⟩
       have hcast : ∀ (k₁ k₂ : ℕ) (h1 : k₁ = k₂) (h2 : k₂ = k₁) (s : Fin k₁),
           Fin.cast h2 (Fin.cast h1 s) = s := by
         rintro k₁ _ rfl _ s
         rfl
       rw [hcast]
-      exact congrArg Subtype.val ((d.2.2 (d.2.1 b.1 b.2).1).apply_symm_apply ⟨x, hx⟩)
-  have hPeq : permToSetPartition hℓ π = d.1.1 := by
+      exact congrArg Subtype.val ((d.2.2 (d.2.1 b.1 b.2).val).apply_symm_apply ⟨x, hx⟩)
+  have hPeq : permToSetPartition hℓ π = d.1.val := by
     ext S
     simp only [permToSetPartition, Finset.mem_image, Finset.mem_univ, true_and]
     constructor
     · rintro ⟨b, rfl⟩
       rw [hraw]
-      exact (d.2.1 b.1 b.2).1.2
+      exact (d.2.1 b.1 b.2).val.property
     · intro hSP
-      obtain ⟨x, hxS⟩ := d.1.2.1.1 S hSP
+      obtain ⟨x, hxS⟩ := d.1.property.1.1 S hSP
       obtain ⟨⟨b, t⟩, hxt⟩ := (blockSlotEquiv hℓ).surjective (π.symm x)
       have hx_in : x ∈ rawBlockSet hℓ π b :=
         Finset.mem_image.mpr ⟨t, Finset.mem_univ _, by simp [rawBlockEmb, hxt]⟩
@@ -934,24 +945,25 @@ private lemma permToSetDecomp_setDecompToPerm {n : ℕ} {ℓ : Fin (n + 1) → �
       refine ⟨b, ?_⟩
       rw [hraw]
       by_contra hne
-      exact Finset.disjoint_left.mp (d.1.2.1.2.1 _ (d.2.1 b.1 b.2).1.2 S hSP hne) hx_in hxS
+      exact Finset.disjoint_left.mp (d.1.property.1.2.1 _
+        (d.2.1 b.1 b.2).val.property S hSP hne) hx_in hxS
   refine setPermDecomp_ext hPeq (fun i r ↦ hraw ⟨i, r⟩) ?_
   intro S₁ S₂ t₁ t₂ hS ht
   set b := (permToSetBlockEquiv hℓ π).symm S₁
-  have hbS : (d.2.1 b.1 b.2).1 = S₂ := by
+  have hbS : (d.2.1 b.1 b.2).val = S₂ := by
     apply Subtype.ext
     rw [← hraw b]
     exact (permToSetBlockEquiv_symm_val hℓ π S₁).trans hS
-  have hcard_b : blockSize b = S₁.1.card := by
+  have hcard_b : blockSize b = S₁.val.card := by
     rw [← card_rawBlockSet hℓ π b, hraw b, hbS, ← hS]
-  have hlhs : ((permToSetDecomp hℓ π).2.2 S₁ t₁).1 =
-      (d.2.2 (d.2.1 b.1 b.2).1
-        (Fin.cast (card_block_eq_blockSize d b).symm (Fin.cast hcard_b.symm t₁))).1 := by
+  have hlhs : ((permToSetDecomp hℓ π).2.2 S₁ t₁).val =
+      (d.2.2 (d.2.1 b.1 b.2).val
+        (Fin.cast (card_block_eq_blockSize d b).symm (Fin.cast hcard_b.symm t₁))).val := by
     change rawBlockEmb hℓ π b (Fin.cast hcard_b.symm t₁) = _
     simp only [rawBlockEmb, π, setDecompToPerm, Equiv.ofBijective_apply, setDecompFun_blockSlot]
   rw [hlhs]
-  have hpsi_cast : ∀ (U₁ U₂ : d.1.1) (s₁ : Fin U₁.1.card) (s₂ : Fin U₂.1.card),
-      U₁ = U₂ → s₁.1 = s₂.1 → (d.2.2 U₁ s₁).1 = (d.2.2 U₂ s₂).1 := by
+  have hpsi_cast : ∀ (U₁ U₂ : d.1.val) (s₁ : Fin U₁.val.card) (s₂ : Fin U₂.val.card),
+      U₁ = U₂ → s₁.val = s₂.val → (d.2.2 U₁ s₁).val = (d.2.2 U₂ s₂).val := by
     rintro U₁ _ s₁ s₂ rfl hs
     exact congrArg Subtype.val (congrArg (d.2.2 U₁) (Fin.ext hs))
   exact hpsi_cast _ _ _ _ hbS (by simp [Fin.val_cast, ht])
@@ -964,61 +976,63 @@ private noncomputable def setPermDecompEquiv {n : ℕ} {ℓ : Fin (n + 1) → �
   right_inv := setDecompToPerm_permToSetDecomp hℓ
 
 private lemma card_setFiberLabeling {n : ℕ} {ℓ : Fin (n + 1) → ℕ} (P : SetPartitionFiber n ℓ) :
-    Fintype.card (SetFiberLabeling n ℓ P.1) = faaDiBrunoDenom n ℓ := by
+    Fintype.card (SetFiberLabeling n ℓ P.val) = faaDiBrunoDenom n ℓ := by
   rw [Fintype.card_prod, Fintype.card_pi, Fintype.card_pi]
   have h1 : ∏ i : PartIdx n,
-      Fintype.card (Fin (ℓ ⟨i.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.2).2⟩) ≃
-        {S : P.1 // S.1.card = i.1}) =
-      ∏ i : PartIdx n, (ℓ ⟨i.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.2).2⟩).factorial := by
+      Fintype.card (Fin (ℓ ⟨i.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.property).2⟩) ≃
+        {S : P.val // S.val.card = i.val}) =
+      ∏ i : PartIdx n, (ℓ ⟨i.val,
+        Nat.lt_succ_of_le (Finset.mem_Icc.mp i.property).2⟩).factorial := by
     refine Finset.prod_congr rfl fun i _ ↦ ?_
-    have hcard : Fintype.card {S : P.1 // S.1.card = i.1} =
-        ℓ ⟨i.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.2).2⟩ := by
+    have hcard : Fintype.card {S : P.val // S.val.card = i.val} =
+        ℓ ⟨i.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.property).2⟩ := by
       rw [Fintype.card_subtype]
-      have hfilt : (Finset.univ.filter fun S : P.1 ↦ S.1.card = i.1).card =
-          (P.1.filter fun S ↦ S.card = i.1).card := by
+      have hfilt : (Finset.univ.filter fun S : P.val ↦ S.val.card = i.val).card =
+          (P.val.filter fun S ↦ S.card = i.val).card := by
         rw [← Finset.card_map ⟨Subtype.val, Subtype.val_injective⟩]
         congr 1
         ext S
         simp [and_comm]
       rw [hfilt]
-      exact congrFun P.2.2 ⟨i.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.2).2⟩
-    let e : {S : P.1 // S.1.card = i.1} ≃
-        Fin (ℓ ⟨i.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.2).2⟩) :=
+      exact congrFun P.property.2 ⟨i.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.property).2⟩
+    let e : {S : P.val // S.val.card = i.val} ≃
+        Fin (ℓ ⟨i.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.property).2⟩) :=
       Fintype.equivFinOfCardEq hcard
     rw [Fintype.card_congr (Equiv.equivCongr (Equiv.refl _) e), Fintype.card_perm,
       Fintype.card_fin]
-  have h2 : ∏ S : P.1, Fintype.card (Fin S.1.card ≃ S.1) =
+  have h2 : ∏ S : P.val, Fintype.card (Fin S.val.card ≃ S.val) =
       ∏ i : PartIdx n,
-        (i.1.factorial) ^ (ℓ ⟨i.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.2).2⟩) := by
-    have hcardS : ∀ S : P.1, Fintype.card (Fin S.1.card ≃ S.1) = S.1.card.factorial := fun S ↦ by
+        (i.val.factorial) ^ (ℓ ⟨i.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.property).2⟩) := by
+    have hcardS : ∀ S : P.val, Fintype.card (Fin S.val.card ≃ S.val) = S.val.card.factorial :=
+      fun S ↦ by
       rw [Fintype.card_congr (Equiv.equivCongr (Equiv.refl _)
-          (Fintype.equivFinOfCardEq (Fintype.card_coe S.1))),
+          (Fintype.equivFinOfCardEq (Fintype.card_coe S.val))),
         Fintype.card_perm, Fintype.card_fin]
     simp only [hcardS]
-    let toIdx : P.1 → PartIdx n := fun S ↦ ⟨S.1.card, Finset.mem_Icc.mpr
-      ⟨(P.2.1.1 S.1 S.2).card_pos,
-        (Finset.card_le_univ S.1).trans (by simp)⟩⟩
+    let toIdx : P.val → PartIdx n := fun S ↦ ⟨S.val.card, Finset.mem_Icc.mpr
+      ⟨(P.property.1.1 S.val S.property).card_pos,
+        (Finset.card_le_univ S.val).trans (by simp)⟩⟩
     have hfib : ∏ i : PartIdx n,
-        ∏ S ∈ Finset.univ.filter (fun S : P.1 ↦ toIdx S = i), S.1.card.factorial =
-        ∏ S : P.1, S.1.card.factorial :=
+        ∏ S ∈ Finset.univ.filter (fun S : P.val ↦ toIdx S = i), S.val.card.factorial =
+        ∏ S : P.val, S.val.card.factorial :=
       Finset.prod_fiberwise_of_maps_to (fun _ _ ↦ Finset.mem_univ _) _
     rw [← hfib]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
-    have hfilt : (Finset.univ.filter fun S : P.1 ↦ toIdx S = i) =
-        (Finset.univ.filter fun S : P.1 ↦ S.1.card = i.1) := by
+    have hfilt : (Finset.univ.filter fun S : P.val ↦ toIdx S = i) =
+        (Finset.univ.filter fun S : P.val ↦ S.val.card = i.val) := by
       ext S
       simp [toIdx, Subtype.ext_iff]
     rw [hfilt, Finset.prod_congr rfl (fun S hS ↦ by rw [(Finset.mem_filter.mp hS).2]),
       Finset.prod_const]
     congr 1
-    have hcard : (Finset.univ.filter fun S : P.1 ↦ S.1.card = i.1).card =
-        (P.1.filter fun S ↦ S.card = i.1).card := by
+    have hcard : (Finset.univ.filter fun S : P.val ↦ S.val.card = i.val).card =
+        (P.val.filter fun S ↦ S.card = i.val).card := by
       rw [← Finset.card_map ⟨Subtype.val, Subtype.val_injective⟩]
       congr 1
       ext S
       simp [and_comm]
     rw [hcard]
-    exact congrFun P.2.2 ⟨i.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.2).2⟩
+    exact congrFun P.property.2 ⟨i.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp i.property).2⟩
   rw [h1, h2, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   dsimp only
@@ -1063,8 +1077,8 @@ theorem iteratedDeriv_comp_eq_faaDiBruno {𝕜 : Type*} [NontriviallyNormedField
       ∑ ℓ ∈ faaDiBrunoPartitions n,
         (faaDiBrunoCoeff n ℓ : 𝕜) * iteratedDeriv (faaDiBrunoOrder n ℓ) h (g x) *
           ∏ y ∈ (Finset.Icc 1 n).attach,
-            (iteratedDeriv y.1 g x) ^
-              (ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩) := by
+            (iteratedDeriv y.val g x) ^
+              (ℓ ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩) := by
   classical
   rw [iteratedDeriv_comp_eq_sum_orderedFinpartition hh.contDiffAt hg.contDiffAt le_rfl]
   rw [← Finset.sum_fiberwise_of_maps_to
@@ -1075,7 +1089,8 @@ theorem iteratedDeriv_comp_eq_faaDiBruno {𝕜 : Type*} [NontriviallyNormedField
       iteratedDeriv c.length h (g x) * ∏ j, iteratedDeriv (c.partSize j) g x =
         iteratedDeriv (faaDiBrunoOrder n ℓ) h (g x) *
           ∏ y ∈ (Finset.Icc 1 n).attach,
-            (iteratedDeriv y.1 g x) ^ (ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩) := by
+            (iteratedDeriv y.val g x) ^ (ℓ ⟨y.val,
+              Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩) := by
     intro c hc
     have hmc : partMult n c = ℓ := (Finset.mem_filter.mp hc).2
     have hord : c.length = faaDiBrunoOrder n ℓ :=
@@ -1097,14 +1112,14 @@ private lemma faaDiBrunoOrder_le {n : ℕ} {ℓ : Fin (n + 1) → ℕ}
     faaDiBrunoOrder n ℓ ≤ n := by
   have hsum := (mem_faaDiBrunoPartitions_iff.mp hℓ).2
   unfold faaDiBrunoOrder
-  calc ∑ x ∈ (Finset.Icc 1 n).attach, ℓ ⟨x.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.2).2⟩
+  calc ∑ x ∈ (Finset.Icc 1 n).attach, ℓ ⟨x.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.property).2⟩
       ≤ ∑ x ∈ (Finset.Icc 1 n).attach,
-          x.1 * ℓ ⟨x.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.2).2⟩ := by
+          x.val * ℓ ⟨x.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp x.property).2⟩ := by
         refine Finset.sum_le_sum fun y _ ↦ ?_
-        have hy1 : 1 ≤ y.1 := (Finset.mem_Icc.mp y.2).1
-        calc ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩
-            = 1 * ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩ := (one_mul _).symm
-          _ ≤ y.1 * ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩ :=
+        have hy1 : 1 ≤ y.val := (Finset.mem_Icc.mp y.property).1
+        calc ℓ ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩
+            = 1 * ℓ ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩ := (one_mul _).symm
+          _ ≤ y.val * ℓ ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩ :=
               Nat.mul_le_mul_right _ hy1
     _ = n := hsum
 
@@ -1115,11 +1130,11 @@ private lemma one_le_faaDiBrunoOrder {n : ℕ} (hn : 1 ≤ n) {ℓ : Fin (n + 1)
   push Not at h0
   have hord0 : faaDiBrunoOrder n ℓ = 0 := Nat.lt_one_iff.mp h0
   have hall0 : ∀ y ∈ (Finset.Icc 1 n).attach,
-      ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩ = 0 :=
+      ℓ ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩ = 0 :=
     Finset.sum_eq_zero_iff.mp hord0
   have hsum := (mem_faaDiBrunoPartitions_iff.mp hℓ).2
   have hzero : ∑ y ∈ (Finset.Icc 1 n).attach,
-      y.1 * ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩ = 0 :=
+      y.val * ℓ ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩ = 0 :=
     Finset.sum_eq_zero fun y hy ↦ by rw [hall0 y hy, mul_zero]
   omega
 
@@ -1137,7 +1152,7 @@ private lemma topPartition_mem {n : ℕ} (hn : 1 ≤ n) :
     rw [Finset.sum_eq_single ⟨n, hmem⟩]
     · simp [topPartition]
     · intro y _ hy
-      have hne : (⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩ : Fin (n + 1)) ≠
+      have hne : (⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩ : Fin (n + 1)) ≠
           ⟨n, Nat.lt_succ_self n⟩ := fun h ↦ hy (Subtype.ext (Fin.mk.inj_iff.mp h))
       simp [topPartition, hne]
     · intro hnot
@@ -1152,10 +1167,10 @@ private lemma eq_topPartition_of_apply_last_ne_zero {n : ℕ} (hn : 1 ≤ n)
   have hle : n * ℓ ⟨n, Nat.lt_succ_self n⟩ ≤ n := by
     calc n * ℓ ⟨n, Nat.lt_succ_self n⟩
         ≤ ∑ y ∈ (Finset.Icc 1 n).attach,
-            y.1 * ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩ := by
+            y.val * ℓ ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩ := by
           simpa using Finset.single_le_sum
             (f := fun y : {y // y ∈ Finset.Icc 1 n} ↦
-              y.1 * ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩)
+              y.val * ℓ ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩)
             (fun _ _ ↦ Nat.zero_le _) (Finset.mem_attach _ ⟨n, hmem⟩)
       _ = n := hsum
   have h1 : ℓ ⟨n, Nat.lt_succ_self n⟩ = 1 := by
@@ -1163,10 +1178,10 @@ private lemma eq_topPartition_of_apply_last_ne_zero {n : ℕ} (hn : 1 ≤ n)
       Nat.le_of_mul_le_mul_left (by simpa using hle : n * ℓ ⟨n, Nat.lt_succ_self n⟩ ≤ n * 1) hn
     omega
   have hrest : ∑ y ∈ (Finset.Icc 1 n).attach.erase ⟨n, hmem⟩,
-      y.1 * ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩ = 0 := by
+      y.val * ℓ ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩ = 0 := by
     have hsplit := Finset.add_sum_erase (Finset.Icc 1 n).attach
       (fun y : {y // y ∈ Finset.Icc 1 n} ↦
-        y.1 * ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩)
+        y.val * ℓ ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩)
       (Finset.mem_attach _ ⟨n, hmem⟩)
     simp only [h1, mul_one] at hsplit
     omega
@@ -1177,7 +1192,7 @@ private lemma eq_topPartition_of_apply_last_ne_zero {n : ℕ} (hn : 1 ≤ n)
   · rcases eq_or_ne j ⟨n, Nat.lt_succ_self n⟩ with rfl | hjn
     · simp [topPartition, h1]
     · have hj1 : 1 ≤ (j : ℕ) := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hj0)
-      have hjle : (j : ℕ) ≤ n := Nat.lt_succ_iff.mp j.2
+      have hjle : (j : ℕ) ≤ n := Nat.lt_succ_iff.mp j.isLt
       have hjmem : (j : ℕ) ∈ Finset.Icc 1 n := Finset.mem_Icc.mpr ⟨hj1, hjle⟩
       have hjerase : (⟨(j : ℕ), hjmem⟩ : {y // y ∈ Finset.Icc 1 n}) ∈
           (Finset.Icc 1 n).attach.erase ⟨n, hmem⟩ := by
@@ -1197,7 +1212,7 @@ private lemma faaDiBrunoOrder_topPartition {n : ℕ} (hn : 1 ≤ n) :
   rw [Finset.sum_eq_single ⟨n, hmem⟩]
   · simp
   · intro y _ hy
-    have hne : (⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩ : Fin (n + 1)) ≠
+    have hne : (⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩ : Fin (n + 1)) ≠
         ⟨n, Nat.lt_succ_self n⟩ := fun h ↦ hy (Subtype.ext (Fin.mk.inj_iff.mp h))
     simp [hne]
   · intro hnot; exact absurd (Finset.mem_attach _ ⟨n, hmem⟩) hnot
@@ -1209,20 +1224,21 @@ private lemma faaDiBrunoCoeff_topPartition {n : ℕ} (hn : 1 ≤ n) :
   rw [Finset.prod_eq_single ⟨n, hmem⟩]
   · simp [Nat.div_self (Nat.factorial_pos n)]
   · intro y _ hy
-    have hne : (⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩ : Fin (n + 1)) ≠
+    have hne : (⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩ : Fin (n + 1)) ≠
         ⟨n, Nat.lt_succ_self n⟩ := fun h ↦ hy (Subtype.ext (Fin.mk.inj_iff.mp h))
     simp [hne]
   · intro hnot; exact absurd (Finset.mem_attach _ ⟨n, hmem⟩) hnot
 
 private lemma prod_topPartition {𝕜 : Type*} [CommMonoid 𝕜] {n : ℕ} (hn : 1 ≤ n) (f : ℕ → 𝕜) :
     ∏ y ∈ (Finset.Icc 1 n).attach,
-      (f y.1) ^ (topPartition n ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩) = f n := by
+      (f y.val) ^ (topPartition n ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩) =
+        f n := by
   unfold topPartition
   have hmem : n ∈ Finset.Icc 1 n := Finset.mem_Icc.mpr ⟨hn, le_rfl⟩
   rw [Finset.prod_eq_single ⟨n, hmem⟩]
   · simp
   · intro y _ hy
-    have hne : (⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩ : Fin (n + 1)) ≠
+    have hne : (⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩ : Fin (n + 1)) ≠
         ⟨n, Nat.lt_succ_self n⟩ := fun h ↦ hy (Subtype.ext (Fin.mk.inj_iff.mp h))
     simp [hne]
   · intro hnot; exact absurd (Finset.mem_attach _ ⟨n, hmem⟩) hnot
@@ -1237,15 +1253,15 @@ theorem iteratedDeriv_comp_eq_deriv_mul_add {𝕜 : Type*} [NontriviallyNormedFi
         ∑ ℓ ∈ (faaDiBrunoPartitions n).filter (fun ℓ ↦ ℓ ⟨n, Nat.lt_succ_self n⟩ = 0),
           (faaDiBrunoCoeff n ℓ : 𝕜) * iteratedDeriv (faaDiBrunoOrder n ℓ) h (g x) *
             ∏ y ∈ (Finset.Icc 1 n).attach,
-              (iteratedDeriv y.1 g x) ^
-                (ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩) := by
+              (iteratedDeriv y.val g x) ^
+                (ℓ ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩) := by
   classical
   rw [iteratedDeriv_comp_eq_faaDiBruno hh hg x]
   have hsplit := Finset.sum_filter_add_sum_filter_not (faaDiBrunoPartitions n)
     (fun ℓ ↦ ℓ ⟨n, Nat.lt_succ_self n⟩ = 0)
     (fun ℓ ↦ (faaDiBrunoCoeff n ℓ : 𝕜) * iteratedDeriv (faaDiBrunoOrder n ℓ) h (g x) *
       ∏ y ∈ (Finset.Icc 1 n).attach,
-        (iteratedDeriv y.1 g x) ^ (ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩))
+        (iteratedDeriv y.val g x) ^ (ℓ ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩))
   rw [← hsplit, add_comm]
   congr 1
   have hfilt : (faaDiBrunoPartitions n).filter (fun ℓ ↦ ¬ℓ ⟨n, Nat.lt_succ_self n⟩ = 0) =
@@ -1270,7 +1286,7 @@ private lemma botPartition_mem {n : ℕ} (hn : 2 ≤ n) :
     rw [Finset.sum_eq_single ⟨1, hmem⟩]
     · simp [botPartition]
     · intro y _ hy
-      have hne : (⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩ : Fin (n + 1)) ≠
+      have hne : (⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩ : Fin (n + 1)) ≠
           ⟨1, by omega⟩ := fun h ↦ hy (Subtype.ext (Fin.mk.inj_iff.mp h))
       simp [botPartition, hne]
     · intro hnot; exact absurd (Finset.mem_attach _ ⟨1, hmem⟩) hnot
@@ -1282,10 +1298,10 @@ private lemma eq_botPartition_of_apply_one_eq {n : ℕ} (hn : 2 ≤ n)
   obtain ⟨h0, hsum⟩ := mem_faaDiBrunoPartitions_iff.mp hℓ
   have hmem : 1 ∈ Finset.Icc 1 n := Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩
   have hrest : ∑ y ∈ (Finset.Icc 1 n).attach.erase ⟨1, hmem⟩,
-      y.1 * ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩ = 0 := by
+      y.val * ℓ ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩ = 0 := by
     have hsplit := Finset.add_sum_erase (Finset.Icc 1 n).attach
       (fun y : {y // y ∈ Finset.Icc 1 n} ↦
-        y.1 * ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩)
+        y.val * ℓ ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩)
       (Finset.mem_attach _ ⟨1, hmem⟩)
     simp only [heq, one_mul] at hsplit
     omega
@@ -1295,7 +1311,7 @@ private lemma eq_botPartition_of_apply_one_eq {n : ℕ} (hn : 2 ≤ n)
   · rcases eq_or_ne j ⟨1, by omega⟩ with rfl | hj1'
     · simp [botPartition, heq]
     · have hj1 : 1 ≤ (j : ℕ) := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hj0)
-      have hjle : (j : ℕ) ≤ n := Nat.lt_succ_iff.mp j.2
+      have hjle : (j : ℕ) ≤ n := Nat.lt_succ_iff.mp j.isLt
       have hjmem : (j : ℕ) ∈ Finset.Icc 1 n := Finset.mem_Icc.mpr ⟨hj1, hjle⟩
       have hjerase : (⟨(j : ℕ), hjmem⟩ : {y // y ∈ Finset.Icc 1 n}) ∈
           (Finset.Icc 1 n).attach.erase ⟨1, hmem⟩ := by
@@ -1315,7 +1331,7 @@ private lemma faaDiBrunoOrder_botPartition {n : ℕ} (hn : 2 ≤ n) :
   rw [Finset.sum_eq_single ⟨1, hmem⟩]
   · simp
   · intro y _ hy
-    have hne : (⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩ : Fin (n + 1)) ≠
+    have hne : (⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩ : Fin (n + 1)) ≠
         ⟨1, by omega⟩ := fun h ↦ hy (Subtype.ext (Fin.mk.inj_iff.mp h))
     simp [hne]
   · intro hnot; exact absurd (Finset.mem_attach _ ⟨1, hmem⟩) hnot
@@ -1327,21 +1343,21 @@ private lemma faaDiBrunoCoeff_botPartition {n : ℕ} (hn : 2 ≤ n) :
   rw [Finset.prod_eq_single ⟨1, hmem⟩]
   · simp [Nat.div_self (Nat.factorial_pos n)]
   · intro y _ hy
-    have hne : (⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩ : Fin (n + 1)) ≠
+    have hne : (⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩ : Fin (n + 1)) ≠
         ⟨1, by omega⟩ := fun h ↦ hy (Subtype.ext (Fin.mk.inj_iff.mp h))
     simp [hne]
   · intro hnot; exact absurd (Finset.mem_attach _ ⟨1, hmem⟩) hnot
 
 private lemma prod_botPartition {𝕜 : Type*} [CommMonoid 𝕜] {n : ℕ} (hn : 2 ≤ n) (f : ℕ → 𝕜) :
     ∏ y ∈ (Finset.Icc 1 n).attach,
-      (f y.1) ^ (botPartition hn ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩) =
+      (f y.val) ^ (botPartition hn ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩) =
       (f 1) ^ n := by
   unfold botPartition
   have hmem : 1 ∈ Finset.Icc 1 n := Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩
   rw [Finset.prod_eq_single ⟨1, hmem⟩]
   · simp
   · intro y _ hy
-    have hne : (⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩ : Fin (n + 1)) ≠
+    have hne : (⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩ : Fin (n + 1)) ≠
         ⟨1, by omega⟩ := fun h ↦ hy (Subtype.ext (Fin.mk.inj_iff.mp h))
     simp [hne]
   · intro hnot; exact absurd (Finset.mem_attach _ ⟨1, hmem⟩) hnot
@@ -1359,8 +1375,8 @@ theorem iteratedDeriv_comp_eq_principal_add {𝕜 : Type*} [NontriviallyNormedFi
             (fun ℓ ↦ ℓ ⟨n, Nat.lt_succ_self n⟩ = 0 ∧ ℓ ⟨1, by omega⟩ ≠ n),
           (faaDiBrunoCoeff n ℓ : 𝕜) * iteratedDeriv (faaDiBrunoOrder n ℓ) h (g x) *
             ∏ y ∈ (Finset.Icc 1 n).attach,
-              (iteratedDeriv y.1 g x) ^
-                (ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩) := by
+              (iteratedDeriv y.val g x) ^
+                (ℓ ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩) := by
   classical
   rw [iteratedDeriv_comp_eq_deriv_mul_add (by omega) hh hg x, add_assoc]
   congr 1
@@ -1369,7 +1385,7 @@ theorem iteratedDeriv_comp_eq_principal_add {𝕜 : Type*} [NontriviallyNormedFi
     (fun ℓ ↦ ℓ ⟨1, by omega⟩ = n)
     (fun ℓ ↦ (faaDiBrunoCoeff n ℓ : 𝕜) * iteratedDeriv (faaDiBrunoOrder n ℓ) h (g x) *
       ∏ y ∈ (Finset.Icc 1 n).attach,
-        (iteratedDeriv y.1 g x) ^ (ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩))
+        (iteratedDeriv y.val g x) ^ (ℓ ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩))
   simp only [← hsplit, Finset.filter_filter, ne_eq]
   congr 1
   have hfilt : (faaDiBrunoPartitions n).filter
@@ -1412,22 +1428,23 @@ theorem norm_iteratedDeriv_comp_le {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     hM_h _ hord1 hordn
   have hprod_bound :
       ‖∏ y ∈ (Finset.Icc 1 n).attach,
-        (iteratedDeriv y.1 g x) ^ (ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩)‖ ≤
+        (iteratedDeriv y.val g x) ^ (ℓ ⟨y.val,
+          Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩)‖ ≤
         M_g ^ (faaDiBrunoOrder n ℓ) := by
     rw [norm_prod]
     calc ∏ y ∈ (Finset.Icc 1 n).attach,
-          ‖(iteratedDeriv y.1 g x) ^ (ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩)‖
+          ‖(iteratedDeriv y.val g x) ^ (ℓ ⟨y.val,
+            Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩)‖
         = ∏ y ∈ (Finset.Icc 1 n).attach,
-            ‖iteratedDeriv y.1 g x‖ ^ (ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩) := by
+            ‖iteratedDeriv y.val g x‖ ^ (ℓ ⟨y.val,
+              Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩) := by
           simp [norm_pow]
       _ ≤ ∏ y ∈ (Finset.Icc 1 n).attach,
-            M_g ^ (ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩) := by
+            M_g ^ (ℓ ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩) := by
           gcongr with y
-          have hy := Finset.mem_Icc.mp y.2
-          exact hM_g y.1 hy.1 hy.2
-      _ = M_g ^ (faaDiBrunoOrder n ℓ) := by
-          rw [Finset.prod_pow_eq_pow_sum]
-          rfl
+          have hy := Finset.mem_Icc.mp y.property
+          exact hM_g y.val hy.1 hy.2
+      _ = M_g ^ (faaDiBrunoOrder n ℓ) := by rw [Finset.prod_pow_eq_pow_sum]; rfl
   rw [norm_mul, norm_mul]
   exact mul_le_mul
     (mul_le_mul hcoeff hh_bound (norm_nonneg _) (Nat.cast_nonneg (α := ℝ) _))
@@ -1437,9 +1454,7 @@ theorem norm_iteratedDeriv_comp_le {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 /-- Zeroth-order specialization of univariate composition differentiation. -/
 theorem iteratedDeriv_comp_zero {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    (h g : 𝕜 → 𝕜) (x : 𝕜) :
-    iteratedDeriv 0 (h ∘ g) x = h (g x) := by
-  simp
+    (h g : 𝕜 → 𝕜) (x : 𝕜) : iteratedDeriv 0 (h ∘ g) x = h (g x) := by simp
 
 /-- First-order specialization of Faà di Bruno's formula (chain rule). -/
 theorem iteratedDeriv_comp_one {𝕜 : Type*} [NontriviallyNormedField 𝕜]

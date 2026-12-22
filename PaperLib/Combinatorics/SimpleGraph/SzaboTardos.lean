@@ -39,6 +39,12 @@ This module formalizes Construction 3.3 of Szabó and Tardos (2006), proving tig
 - `SimpleGraph.szaboTardosPartition`, `SimpleGraph.isPartitionMap_szaboTardosPartition`,
   `SimpleGraph.ncard_szaboTardosPartition`, `SimpleGraph.not_hasIndepTransversal_szaboTardos`
 - `SimpleGraph.exists_regular_not_hasIndepTransversal_two_mul_sub_one`
+
+## References
+
+* Stijn Cambie, Penny Haxell, Ross J. Kang, Ronen Wdowinski, *A precise condition for
+  independent transversals in bipartite covers*, arXiv:2308.14778 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -179,7 +185,7 @@ private def stepPartEquiv (n : ℕ) :
   toFun
     | .inl i => Fin.castSucc i
     | .inr _ => Fin.last (n + 2)
-  invFun k := if h : k.1 < n + 2 then .inl ⟨k.1, h⟩ else .inr ⟨0, by decide⟩
+  invFun k := if h : k.val < n + 2 then .inl ⟨k.val, h⟩ else .inr ⟨0, by decide⟩
   left_inv
     | .inl i => by simp [i.isLt]
     | .inr ⟨j, hj⟩ => by
@@ -187,7 +193,7 @@ private def stepPartEquiv (n : ℕ) :
       subst hj0
       simp
   right_inv k := by
-    by_cases hk : k.1 < n + 2
+    by_cases hk : k.val < n + 2
     · simp [hk]
     · have hk_eq : k = Fin.last (n + 2) := by
         ext
@@ -196,7 +202,7 @@ private def stepPartEquiv (n : ℕ) :
       simp [hk_eq]
 
 private def stepPhi (m n : ℕ) : Fin 1 × (Fin m ⊕ Fin m) → Fin (n + 2)
-  | (_, .inr j) => if j.1 < m - (n + 1) then ⟨n, by omega⟩ else ⟨n + 1, by omega⟩
+  | (_, .inr j) => if j.val < m - (n + 1) then ⟨n, by omega⟩ else ⟨n + 1, by omega⟩
   | (_, .inl _) => ⟨n + 1, by omega⟩
 
 private def szaboChainBase (m : ℕ) (i : Fin 2) : Set (Fin 1 × (Fin m ⊕ Fin m)) :=
@@ -314,9 +320,9 @@ private lemma szaboChain_last_iff (m n : ℕ) (p : Fin (n + 2) × (Fin m ⊕ Fin
     simp [copySumEquiv, hp1]
 
 private lemma card_fin_filter_lt (m a : ℕ) (ha : a ≤ m) :
-    (Finset.univ.filter fun r : Fin m ↦ r.1 < a).card = a := by
-  have hmap : (Finset.univ.filter fun r : Fin m ↦ r.1 < a) =
-      Finset.univ.map ⟨fun i : Fin a ↦ ⟨i.1, lt_of_lt_of_le i.2 ha⟩,
+    (Finset.univ.filter fun r : Fin m ↦ r.val < a).card = a := by
+  have hmap : (Finset.univ.filter fun r : Fin m ↦ r.val < a) =
+      Finset.univ.map ⟨fun i : Fin a ↦ ⟨i.val, lt_of_lt_of_le i.isLt ha⟩,
         fun i j h ↦ by simpa [Fin.ext_iff] using h⟩ := by
     ext ⟨r, hr⟩
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
@@ -324,9 +330,9 @@ private lemma card_fin_filter_lt (m a : ℕ) (ha : a ≤ m) :
   rw [hmap, Finset.card_map, Finset.card_univ, Fintype.card_fin]
 
 private lemma card_fin_filter_not_lt (m a : ℕ) (ha : a ≤ m) :
-    (Finset.univ.filter fun r : Fin m ↦ ¬ r.1 < a).card = m - a := by
+    (Finset.univ.filter fun r : Fin m ↦ ¬ r.val < a).card = m - a := by
   have hcompl := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin m)))
-    (p := fun r : Fin m ↦ r.1 < a)
+    (p := fun r : Fin m ↦ r.val < a)
   rw [Finset.card_univ, Fintype.card_fin, card_fin_filter_lt m a ha] at hcompl
   omega
 
@@ -342,7 +348,7 @@ private lemma szaboChainBase_ncard (m : ℕ) (i : Fin 2) :
       cases s <;> simp [szaboChainBase]
     rw [heq, Set.ncard_range_of_injective (fun _ _ h ↦ by simpa using h), Nat.card_fin]
   · have hi1 : i = 1 := by
-      have hne : i.1 ≠ 0 := fun h ↦ hi0 (Fin.ext h)
+      have hne : i.val ≠ 0 := fun h ↦ hi0 (Fin.ext h)
       ext
       simp only [Fin.val_one]
       omega
@@ -357,7 +363,7 @@ private lemma szaboChainBase_ncard (m : ℕ) (i : Fin 2) :
 
 private lemma szaboChain_ncard (m n : ℕ) (hn : n + 1 ≤ m) (i : Fin (n + 2)) :
     (szaboChain m n i).ncard =
-      if i.1 < n then 2 * m - 1 else if i.1 = n then m + n else m := by
+      if i.val < n then 2 * m - 1 else if i.val = n then m + n else m := by
   induction n with
   | zero =>
     rw [szaboChain_zero, szaboChainBase_ncard]
@@ -370,14 +376,14 @@ private lemma szaboChain_ncard (m n : ℕ) (hn : n + 1 ≤ m) (i : Fin (n + 2)) 
             ((stepPartEquiv n).symm i) :=
       szaboChain_succ m n i
     rw [heq_img, Set.ncard_image_of_injective _ (copySumEquiv (n + 1) 1 m).injective]
-    by_cases hi : i.1 < n + 2
-    · have hsymm : (stepPartEquiv n).symm i = Sum.inl ⟨i.1, hi⟩ := by
+    by_cases hi : i.val < n + 2
+    · have hsymm : (stepPartEquiv n).symm i = Sum.inl ⟨i.val, hi⟩ := by
         simp [stepPartEquiv, hi]
       rw [hsymm, ncard_distributePartMap_inl]
-      have hcard_old := ih' ⟨i.1, hi⟩
+      have hcard_old := ih' ⟨i.val, hi⟩
       dsimp only at hcard_old
-      let S_phi := szaboChainBase m 1 ∩ stepPhi m n ⁻¹' {⟨i.1, hi⟩}
-      by_cases hi_lt_n : i.1 < n
+      let S_phi := szaboChainBase m 1 ∩ stepPhi m n ⁻¹' {⟨i.val, hi⟩}
+      by_cases hi_lt_n : i.val < n
       · have hS_empty : S_phi = ∅ := by
           ext ⟨c, s⟩
           simp only [S_phi, Set.mem_inter_iff, Set.mem_preimage, Set.mem_singleton_iff,
@@ -393,17 +399,17 @@ private lemma szaboChain_ncard (m n : ℕ) (hn : n + 1 ≤ m) (i : Fin (n + 2)) 
             split_ifs at hphi <;>
               { have hv := congrArg Fin.val hphi; dsimp at hv; omega }
         have hS_card :
-            (szaboChainBase m 1 ∩ stepPhi m n ⁻¹' {⟨i.1, hi⟩}).ncard = 0 := by
+            (szaboChainBase m 1 ∩ stepPhi m n ⁻¹' {⟨i.val, hi⟩}).ncard = 0 := by
           change S_phi.ncard = 0
           rw [hS_empty, Set.ncard_empty]
-        have hcard_val : (szaboChain m n ⟨i.1, hi⟩).ncard = 2 * m - 1 := by
+        have hcard_val : (szaboChain m n ⟨i.val, hi⟩).ncard = 2 * m - 1 := by
           rw [hcard_old]
           split_ifs; omega
         rw [hcard_val, hS_card, Nat.add_zero]
         split_ifs <;> omega
-      · by_cases hi_eq_n : i.1 = n
+      · by_cases hi_eq_n : i.val = n
         · have hS_eq : S_phi = (fun r : Fin m ↦ ((0 : Fin 1), Sum.inr r)) ''
-              ↑(Finset.univ.filter fun r : Fin m ↦ r.1 < m - (n + 1)) := by
+              ↑(Finset.univ.filter fun r : Fin m ↦ r.val < m - (n + 1)) := by
             ext ⟨c, s⟩
             simp only [S_phi, Set.mem_inter_iff, Set.mem_preimage, Set.mem_singleton_iff,
               Set.mem_image, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -424,18 +430,18 @@ private lemma szaboChain_ncard (m n : ℕ) (hn : n + 1 ≤ m) (i : Fin (n + 2)) 
               dsimp [stepPhi]
               split_ifs; exact Fin.ext (by dsimp; omega)
           have hS_card :
-              (szaboChainBase m 1 ∩ stepPhi m n ⁻¹' {⟨i.1, hi⟩}).ncard = m - (n + 1) := by
+              (szaboChainBase m 1 ∩ stepPhi m n ⁻¹' {⟨i.val, hi⟩}).ncard = m - (n + 1) := by
             change S_phi.ncard = m - (n + 1)
             rw [hS_eq, Set.ncard_image_of_injective _ (fun _ _ h ↦ by simpa using h),
               Set.ncard_coe_finset, card_fin_filter_lt m (m - (n + 1)) (by omega)]
-          have hcard_val : (szaboChain m n ⟨i.1, hi⟩).ncard = m + n := by
+          have hcard_val : (szaboChain m n ⟨i.val, hi⟩).ncard = m + n := by
             rw [hcard_old]
             split_ifs; omega
           rw [hcard_val, hS_card]
           split_ifs <;> omega
-        · have hi_eq_n1 : i.1 = n + 1 := by omega
+        · have hi_eq_n1 : i.val = n + 1 := by omega
           have hS_eq : S_phi = (fun r : Fin m ↦ ((0 : Fin 1), Sum.inr r)) ''
-              ↑(Finset.univ.filter fun r : Fin m ↦ ¬ r.1 < m - (n + 1)) := by
+              ↑(Finset.univ.filter fun r : Fin m ↦ ¬ r.val < m - (n + 1)) := by
             ext ⟨c, s⟩
             simp only [S_phi, Set.mem_inter_iff, Set.mem_preimage, Set.mem_singleton_iff,
               Set.mem_image, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -456,12 +462,12 @@ private lemma szaboChain_ncard (m n : ℕ) (hn : n + 1 ≤ m) (i : Fin (n + 2)) 
               dsimp [stepPhi]
               split_ifs; exact Fin.ext (by dsimp; omega)
           have hS_card :
-              (szaboChainBase m 1 ∩ stepPhi m n ⁻¹' {⟨i.1, hi⟩}).ncard = n + 1 := by
+              (szaboChainBase m 1 ∩ stepPhi m n ⁻¹' {⟨i.val, hi⟩}).ncard = n + 1 := by
             change S_phi.ncard = n + 1
             rw [hS_eq, Set.ncard_image_of_injective _ (fun _ _ h ↦ by simpa using h),
               Set.ncard_coe_finset, card_fin_filter_not_lt m (m - (n + 1)) (by omega)]
             omega
-          have hcard_val : (szaboChain m n ⟨i.1, hi⟩).ncard = m := by
+          have hcard_val : (szaboChain m n ⟨i.val, hi⟩).ncard = m := by
             rw [hcard_old]
             split_ifs; omega
           rw [hcard_val, hS_card]
@@ -479,23 +485,23 @@ private lemma szaboChain_ncard (m n : ℕ) (hn : n + 1 ≤ m) (i : Fin (n + 2)) 
 private def joinPartEquiv (n : ℕ) :
     Fin (n + 2) ⊕ {j : Fin (n + 3) // j ≠ Fin.last (n + 2)} ≃ Fin (2 * (n + 2)) where
   toFun
-    | .inl i => ⟨i.1, by omega⟩
-    | .inr j => ⟨(n + 2) + j.1.1, by
-        have : j.1.1 ≠ n + 2 := fun h ↦ j.2 (Fin.ext h)
+    | .inl i => ⟨i.val, by omega⟩
+    | .inr j => ⟨(n + 2) + j.val.val, by
+        have : j.val.val ≠ n + 2 := fun h ↦ j.property (Fin.ext h)
         omega⟩
-  invFun k := if h : k.1 < n + 2 then .inl ⟨k.1, h⟩ else
-      .inr ⟨⟨k.1 - (n + 2), by omega⟩, fun heq ↦ by
+  invFun k := if h : k.val < n + 2 then .inl ⟨k.val, h⟩ else
+      .inr ⟨⟨k.val - (n + 2), by omega⟩, fun heq ↦ by
         have hv := congrArg Fin.val heq
         dsimp at hv
         omega⟩
   left_inv
     | .inl i => by simp [i.isLt]
     | .inr ⟨j, hj⟩ => by
-      have : j.1 ≠ n + 2 := fun h ↦ hj (Fin.ext h)
-      have hnot : ¬ (n + 2) + j.1 < n + 2 := by omega
+      have : j.val ≠ n + 2 := fun h ↦ hj (Fin.ext h)
+      have hnot : ¬ (n + 2) + j.val < n + 2 := by omega
       simp [hnot]
   right_inv k := by
-    by_cases hk : k.1 < n + 2
+    by_cases hk : k.val < n + 2
     · simp [hk]
     · simp only [hk, dite_false]
       ext
@@ -503,7 +509,7 @@ private def joinPartEquiv (n : ℕ) :
       omega
 
 private def joinPhi (n : ℕ) : Fin (n + 2) × (Fin (n + 2) ⊕ Fin (n + 2)) → Fin (n + 2)
-  | (_, .inl j) => if j.1 = 0 then ⟨n, by omega⟩ else ⟨n + 1, by omega⟩
+  | (_, .inl j) => if j.val = 0 then ⟨n, by omega⟩ else ⟨n + 1, by omega⟩
   | (_, .inr _) => ⟨n + 1, by omega⟩
 
 /-- Szabó–Tardos Construction 3.3 vertex partition of `2 * m - 1` disjoint copies of `K_{m, m}`
@@ -576,14 +582,14 @@ theorem ncard_szaboTardosPartition {m : ℕ} (hm : 1 ≤ m) (i : Fin (2 * m)) :
           (Fin.last (n + 2)) (joinPhi n) ((joinPartEquiv n).symm i) :=
       szaboTardosPartition_succ_succ n i
     rw [heq_img, Set.ncard_image_of_injective _ eV.injective]
-    by_cases hi : i.1 < n + 2
-    · have hsymm : (joinPartEquiv n).symm i = Sum.inl ⟨i.1, hi⟩ := by
+    by_cases hi : i.val < n + 2
+    · have hsymm : (joinPartEquiv n).symm i = Sum.inl ⟨i.val, hi⟩ := by
         simp [joinPartEquiv, hi]
       rw [hsymm, ncard_distributePartMap_inl]
-      have hcard_old := szaboChain_ncard (n + 2) n (by omega) ⟨i.1, hi⟩
+      have hcard_old := szaboChain_ncard (n + 2) n (by omega) ⟨i.val, hi⟩
       dsimp only at hcard_old
-      let S_phi := szaboChain (n + 2) (n + 1) (Fin.last (n + 2)) ∩ joinPhi n ⁻¹' {⟨i.1, hi⟩}
-      by_cases hi_lt_n : i.1 < n
+      let S_phi := szaboChain (n + 2) (n + 1) (Fin.last (n + 2)) ∩ joinPhi n ⁻¹' {⟨i.val, hi⟩}
+      by_cases hi_lt_n : i.val < n
       · have hS_empty : S_phi = ∅ := by
           ext ⟨c, s⟩
           simp only [S_phi, Set.mem_inter_iff, Set.mem_preimage, Set.mem_singleton_iff,
@@ -600,12 +606,12 @@ theorem ncard_szaboTardosPartition {m : ℕ} (hm : 1 ≤ m) (i : Fin (2 * m)) :
             omega
         have hS_card : S_phi.ncard = 0 := by rw [hS_empty, Set.ncard_empty]
         dsimp only [S_phi] at hS_card
-        have hcard_val : (szaboChain (n + 2) n ⟨i.1, hi⟩).ncard = 2 * (n + 2) - 1 := by
+        have hcard_val : (szaboChain (n + 2) n ⟨i.val, hi⟩).ncard = 2 * (n + 2) - 1 := by
           rw [hcard_old]
           split_ifs; omega
         rw [hcard_val, hS_card]
         omega
-      · by_cases hi_eq_n : i.1 = n
+      · by_cases hi_eq_n : i.val = n
         · have hS_eq : S_phi = {(Fin.last (n + 1), Sum.inl 0)} := by
             ext ⟨c, s⟩
             simp only [S_phi, Set.mem_inter_iff, szaboChain_last_iff, Set.mem_preimage,
@@ -627,14 +633,14 @@ theorem ncard_szaboTardosPartition {m : ℕ} (hm : 1 ≤ m) (i : Fin (2 * m)) :
               exact Fin.ext (by dsimp; omega)
           have hS_card : S_phi.ncard = 1 := by rw [hS_eq, Set.ncard_singleton]
           dsimp only [S_phi] at hS_card
-          have hcard_val : (szaboChain (n + 2) n ⟨i.1, hi⟩).ncard = (n + 2) + n := by
+          have hcard_val : (szaboChain (n + 2) n ⟨i.val, hi⟩).ncard = (n + 2) + n := by
             rw [hcard_old]
             split_ifs; omega
           rw [hcard_val, hS_card]
           omega
-        · have hi_eq_n1 : i.1 = n + 1 := by omega
+        · have hi_eq_n1 : i.val = n + 1 := by omega
           have hS_eq : S_phi = (fun l : Fin (n + 2) ↦ (Fin.last (n + 1), Sum.inl l)) ''
-              ↑(Finset.univ.filter fun l : Fin (n + 2) ↦ l.1 ≠ 0) := by
+              ↑(Finset.univ.filter fun l : Fin (n + 2) ↦ l.val ≠ 0) := by
             ext ⟨c, s⟩
             simp only [S_phi, Set.mem_inter_iff, szaboChain_last_iff, Set.mem_preimage,
               Set.mem_singleton_iff, Set.mem_image, Finset.mem_coe, Finset.mem_filter,
@@ -658,30 +664,30 @@ theorem ncard_szaboTardosPartition {m : ℕ} (hm : 1 ≤ m) (i : Fin (2 * m)) :
           have hS_card : S_phi.ncard = n + 1 := by
             rw [hS_eq, Set.ncard_image_of_injective _ (fun _ _ h ↦ by simpa using h),
               Set.ncard_coe_finset]
-            have hnot : (Finset.univ.filter fun l : Fin (n + 2) ↦ l.1 ≠ 0) =
-                Finset.univ.filter fun l : Fin (n + 2) ↦ ¬ l.1 < 1 := by
+            have hnot : (Finset.univ.filter fun l : Fin (n + 2) ↦ l.val ≠ 0) =
+                Finset.univ.filter fun l : Fin (n + 2) ↦ ¬ l.val < 1 := by
               ext l
               simp
             rw [hnot, card_fin_filter_not_lt (n + 2) 1 (by omega)]
             omega
           dsimp only [S_phi] at hS_card
-          have hcard_val : (szaboChain (n + 2) n ⟨i.1, hi⟩).ncard = n + 2 := by
+          have hcard_val : (szaboChain (n + 2) n ⟨i.val, hi⟩).ncard = n + 2 := by
             rw [hcard_old]
             split_ifs; omega
           rw [hcard_val, hS_card]
           omega
-    · have hj_lt : i.1 - (n + 2) < n + 3 := by omega
-      have hj_ne : (⟨i.1 - (n + 2), hj_lt⟩ : Fin (n + 3)) ≠ Fin.last (n + 2) := fun heq ↦ by
+    · have hj_lt : i.val - (n + 2) < n + 3 := by omega
+      have hj_ne : (⟨i.val - (n + 2), hj_lt⟩ : Fin (n + 3)) ≠ Fin.last (n + 2) := fun heq ↦ by
         have hv := congrArg Fin.val heq
         dsimp at hv
         omega
-      have hsymm : (joinPartEquiv n).symm i = Sum.inr ⟨⟨i.1 - (n + 2), hj_lt⟩, hj_ne⟩ := by
+      have hsymm : (joinPartEquiv n).symm i = Sum.inr ⟨⟨i.val - (n + 2), hj_lt⟩, hj_ne⟩ := by
         simp [joinPartEquiv, hi]
       rw [hsymm, ncard_distributePartMap_inr]
-      have hcard := szaboChain_ncard (n + 2) (n + 1) (by omega) ⟨i.1 - (n + 2), hj_lt⟩
+      have hcard := szaboChain_ncard (n + 2) (n + 1) (by omega) ⟨i.val - (n + 2), hj_lt⟩
       dsimp only at hcard
       rw [hcard]
-      have hne_last : i.1 - (n + 2) ≠ n + 2 := fun heq ↦ hj_ne (by ext; simp [heq])
+      have hne_last : i.val - (n + 2) ≠ n + 2 := fun heq ↦ hj_ne (by ext; simp [heq])
       split_ifs <;> omega
 
 /-- Szabó–Tardos Construction 3.3 admits no independent transversal for all `m ≥ 1`. -/

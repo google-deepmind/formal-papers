@@ -461,7 +461,7 @@ noncomputable def quotientInfEquivMapMk (S : NonUnitalSubring A) (I : TwoSidedId
     (RingEquiv.nonUnitalSubringCongr
       (show ((TwoSidedIdeal.Quotient.mk I).comp (NonUnitalSubringClass.subtype S)).range =
           S.map (TwoSidedIdeal.Quotient.mk I) by
-        ext u; simp [NonUnitalRingHom.mem_range, NonUnitalSubring.mem_map]))
+        ext u; simp [NonUnitalSubring.mem_map]))
 
 /-- Unfolding equation for `NonUnitalSubring.quotientInfEquivMapMk`. -/
 theorem quotientInfEquivMapMk_def (S : NonUnitalSubring A) (I : TwoSidedIdeal A) :
@@ -471,7 +471,7 @@ theorem quotientInfEquivMapMk_def (S : NonUnitalSubring A) (I : TwoSidedIdeal A)
         ((TwoSidedIdeal.Quotient.mk I).comp
           (NonUnitalSubringClass.subtype S)).quotientKerEquivRange).trans
         (RingEquiv.nonUnitalSubringCongr
-          (by ext u; simp [NonUnitalRingHom.mem_range, NonUnitalSubring.mem_map])) := rfl
+          (by ext u; simp [NonUnitalSubring.mem_map])) := rfl
 
 /-- Coercing `S.quotientInfEquivMapMk I (mk I|_S s)` into `A ⧸ I` yields
 `TwoSidedIdeal.Quotient.mk I s`. -/
@@ -631,17 +631,18 @@ pullback along `TwoSidedIdeal.Quotient.mk I` form a computable order isomorphism
 subrings of `A` containing `I` and non-unital subrings of `A ⧸ I`. -/
 def quotientSubringOrderIso (I : TwoSidedIdeal A) :
     {S : NonUnitalSubring A // I.toNonUnitalSubring ≤ S} ≃o NonUnitalSubring (A ⧸ I) where
-  toFun S := S.1.map (TwoSidedIdeal.Quotient.mk I)
+  toFun S := S.val.map (TwoSidedIdeal.Quotient.mk I)
   invFun T := ⟨T.comap (TwoSidedIdeal.Quotient.mk I), T.le_comap_quotientMk⟩
-  left_inv S := Subtype.ext <| by dsimp; rw [comap_map_quotientMk, sup_eq_left.mpr S.2]
+  left_inv S := Subtype.ext <| by dsimp; rw [comap_map_quotientMk, sup_eq_left.mpr S.property]
   right_inv T := T.map_comap_quotientMk
   map_rel_iff' {S₁ S₂} := by
-    dsimp; rw [map_le_iff_le_comap, comap_map_quotientMk, sup_eq_left.mpr S₂.2, Subtype.mk_le_mk]
+    dsimp; rw [map_le_iff_le_comap, comap_map_quotientMk, sup_eq_left.mpr S₂.property,
+        Subtype.mk_le_mk]
 
 /-- Unfolding equation for `NonUnitalSubring.quotientSubringOrderIso`. -/
 theorem quotientSubringOrderIso_def (I : TwoSidedIdeal A) :
     quotientSubringOrderIso I =
-      { toFun := fun S ↦ S.1.map (TwoSidedIdeal.Quotient.mk I)
+      { toFun := fun S ↦ S.val.map (TwoSidedIdeal.Quotient.mk I)
         invFun := fun T ↦ ⟨T.comap (TwoSidedIdeal.Quotient.mk I), T.le_comap_quotientMk⟩
         left_inv := (quotientSubringOrderIso I).left_inv
         right_inv := (quotientSubringOrderIso I).right_inv
@@ -650,7 +651,7 @@ theorem quotientSubringOrderIso_def (I : TwoSidedIdeal A) :
 /-- Evaluating `quotientSubringOrderIso I` at `S` yields `S.1.map (TwoSidedIdeal.Quotient.mk I)`. -/
 @[simp] theorem quotientSubringOrderIso_apply (I : TwoSidedIdeal A)
     (S : {S : NonUnitalSubring A // I.toNonUnitalSubring ≤ S}) :
-    quotientSubringOrderIso I S = S.1.map (TwoSidedIdeal.Quotient.mk I) := rfl
+    quotientSubringOrderIso I S = S.val.map (TwoSidedIdeal.Quotient.mk I) := rfl
 
 /-- Evaluating `(quotientSubringOrderIso I).symm` at `T` yields
 `T.comap (TwoSidedIdeal.Quotient.mk I)`. -/
@@ -730,22 +731,22 @@ non-unital ring `A`: two-sided ideals of `A` containing `I` correspond order-iso
 two-sided ideals of `A ⧸ I`. -/
 def quotientOrderIso (I : TwoSidedIdeal A) :
     {J : TwoSidedIdeal A // I ≤ J} ≃o TwoSidedIdeal (A ⧸ I) where
-  toFun J := J.1.map (Quotient.mk I)
+  toFun J := J.val.map (Quotient.mk I)
   invFun K := ⟨K.comap (Quotient.mk I), le_comap_quotientMk K⟩
-  left_inv J := Subtype.ext <| by dsimp; rw [comap_map_quotientMk, sup_eq_left.mpr J.2]
+  left_inv J := Subtype.ext <| by dsimp; rw [comap_map_quotientMk, sup_eq_left.mpr J.property]
   right_inv K := map_comap_quotientMk K
   map_rel_iff' {J₁ J₂} := by
     dsimp; rw [Subtype.mk_le_mk]
     refine ⟨fun h ↦ ?_, map_mono (Quotient.mk I)⟩
-    have h' : (J₁.1.map (Quotient.mk I)).comap (Quotient.mk I) ≤
-        (J₂.1.map (Quotient.mk I)).comap (Quotient.mk I) := comap_le_comap (Quotient.mk I) h
-    rwa [comap_map_quotientMk, sup_eq_left.mpr J₁.2,
-      comap_map_quotientMk, sup_eq_left.mpr J₂.2] at h'
+    have h' : (J₁.val.map (Quotient.mk I)).comap (Quotient.mk I) ≤
+        (J₂.val.map (Quotient.mk I)).comap (Quotient.mk I) := comap_le_comap (Quotient.mk I) h
+    rwa [comap_map_quotientMk, sup_eq_left.mpr J₁.property,
+      comap_map_quotientMk, sup_eq_left.mpr J₂.property] at h'
 
 /-- Unfolding equation for `TwoSidedIdeal.quotientOrderIso`. -/
 theorem quotientOrderIso_def (I : TwoSidedIdeal A) :
     quotientOrderIso I =
-      { toFun := fun J ↦ J.1.map (Quotient.mk I)
+      { toFun := fun J ↦ J.val.map (Quotient.mk I)
         invFun := fun K ↦ ⟨K.comap (Quotient.mk I), le_comap_quotientMk K⟩
         left_inv := (quotientOrderIso I).left_inv
         right_inv := (quotientOrderIso I).right_inv
@@ -753,7 +754,7 @@ theorem quotientOrderIso_def (I : TwoSidedIdeal A) :
 
 /-- Evaluating `quotientOrderIso I` at `J` yields `J.1.map (Quotient.mk I)`. -/
 @[simp] theorem quotientOrderIso_apply (I : TwoSidedIdeal A) (J : {J : TwoSidedIdeal A // I ≤ J}) :
-    quotientOrderIso I J = J.1.map (Quotient.mk I) := rfl
+    quotientOrderIso I J = J.val.map (Quotient.mk I) := rfl
 
 /-- Evaluating `(quotientOrderIso I).symm` at `K` yields `K.comap (Quotient.mk I)`. -/
 @[simp] theorem quotientOrderIso_symm_apply (I : TwoSidedIdeal A) (K : TwoSidedIdeal (A ⧸ I)) :

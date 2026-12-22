@@ -65,6 +65,9 @@ Choquet, Shilkret, and Sugeno integrals with respect to
 - E. P. Klement, R. Mesiar, and E. Pap, *A Universal Integral as Common Frame for Choquet and
   Sugeno Integral*, IEEE Transactions on Fuzzy Systems, 2010,
   `doi:10.1109/tfuzz.2009.2039367`.
+* Stanislav Basarik, Jana Borzová, Lenka Halčinová, *Survival functions versus conditional
+  aggregation-based survival functions on discrete space*, arXiv:2103.05627 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -528,8 +531,8 @@ theorem mem_nullSets_essSup (m : MonotoneMeasure α) (x : α → ℝ≥0) :
   let S : Set ℝ≥0 := {t | {i | t < x i} ∈ m.nullSets}
   have hS : S.Nonempty := ⟨setMax Set.univ x, setMax_univ_mem_nullSets_thresholds m x⟩
   let ι := {i : α // m.essSup x < x i}
-  have hex : ∀ p : ι, ∃ t ∈ S, t < x p.1 := fun p ↦ by
-    have hp : sInf S < x p.1 := essSup_def m x ▸ p.2
+  have hex : ∀ p : ι, ∃ t ∈ S, t < x p.val := fun p ↦ by
+    have hp : sInf S < x p.val := essSup_def m x ▸ p.property
     exact (csInf_lt_iff (OrderBot.bddBelow S) hS).mp hp
   choose tVal htS htlt using hex
   have hsub : {i : α | m.essSup x < x i} ⊆ ⋃ p : ι, {j : α | tVal p < x j} := fun i hi ↦

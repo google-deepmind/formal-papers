@@ -32,6 +32,11 @@ Seoane-Sepúlveda and Kalmanovich--Nivasch in $\mathbb{R}^3$.
 * `EuclideanGeometry.SeoaneSepulvedaConjecture`,
   `EuclideanGeometry.KalmanovichNivaschLineConjecture`: canonical open conjectures on the
   nonexistence of all-even and affinely spanning line-all-even sets in $\mathbb{R}^3$.
+
+## References
+
+* Daniel Kalmanovich, Gabriel Nivasch, *All-even sets in $\mathbb{R}^2$ and $\mathbb{R}^3$*,
+  arXiv:2610.38864 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -121,7 +126,7 @@ noncomputable def planeProjectionCount (S : Finset (EuclideanSpace ℝ (Fin d)))
     (fun a b t hab ↦ by
       have ht : t ≠ 0 := by
         rintro rfl
-        exact a.2 (by simpa using hab)
+        exact a.property (by simpa using hab)
       have himg : ((fun p ↦ ⟪p, (a : EuclideanSpace ℝ (Fin d))⟫) ''
           (S : Set (EuclideanSpace ℝ (Fin d)))) =
           (fun r : ℝ ↦ r * t) '' ((fun p ↦ ⟪p, (b : EuclideanSpace ℝ (Fin d))⟫) ''
@@ -144,7 +149,7 @@ theorem planeProjectionCount_def (S : Finset (EuclideanSpace ℝ (Fin d)))
         (fun a b t hab ↦ by
           have ht : t ≠ 0 := by
             rintro rfl
-            exact a.2 (by simpa using hab)
+            exact a.property (by simpa using hab)
           have himg : ((fun p ↦ ⟪p, (a : EuclideanSpace ℝ (Fin d))⟫) ''
               (S : Set (EuclideanSpace ℝ (Fin d)))) =
               (fun r : ℝ ↦ r * t) '' ((fun p ↦ ⟪p, (b : EuclideanSpace ℝ (Fin d))⟫) ''
@@ -266,16 +271,16 @@ noncomputable def secantDirections (S : Finset (EuclideanSpace ℝ (Fin d))) :
     Finset (ℙ ℝ (EuclideanSpace ℝ (Fin d))) := by
   classical
   exact S.offDiag.attach.image fun pq ↦
-    Projectivization.mk ℝ (pq.1.2 - pq.1.1)
-      (sub_ne_zero.mpr (Finset.mem_offDiag.mp pq.2).2.2.symm)
+    Projectivization.mk ℝ (pq.val.2 - pq.val.1)
+      (sub_ne_zero.mpr (Finset.mem_offDiag.mp pq.property).2.2.symm)
 
 /-- Definitional unfolding of `EuclideanGeometry.secantDirections`. -/
 theorem secantDirections_def (S : Finset (EuclideanSpace ℝ (Fin d))) :
     secantDirections S = by
       classical
       exact S.offDiag.attach.image fun pq ↦
-        Projectivization.mk ℝ (pq.1.2 - pq.1.1)
-          (sub_ne_zero.mpr (Finset.mem_offDiag.mp pq.2).2.2.symm) :=
+        Projectivization.mk ℝ (pq.val.2 - pq.val.1)
+          (sub_ne_zero.mpr (Finset.mem_offDiag.mp pq.property).2.2.symm) :=
   rfl
 
 /-- Membership characterization for `EuclideanGeometry.secantDirections`. -/
@@ -569,13 +574,14 @@ finite planar set $A \subset \mathbb{R}^2$ along a height function $z \colon A \
 noncomputable def liftPointSet (A : Finset (EuclideanSpace ℝ (Fin 2))) (z : A → ℝ) :
     Finset (EuclideanSpace ℝ (Fin 3)) :=
   A.attach.map
-    ⟨fun a : A ↦ liftPoint a.1 (z a), fun _ _ hab ↦ Subtype.ext (liftPoint_injective hab).1⟩
+    ⟨fun a : A ↦ liftPoint a.val (z a), fun _ _ hab ↦ Subtype.ext (liftPoint_injective hab).1⟩
 
 /-- Definitional unfolding of `EuclideanGeometry.liftPointSet`. -/
 theorem liftPointSet_def (A : Finset (EuclideanSpace ℝ (Fin 2))) (z : A → ℝ) :
     liftPointSet A z =
       A.attach.map
-        ⟨fun a : A ↦ liftPoint a.1 (z a), fun _ _ hab ↦ Subtype.ext (liftPoint_injective hab).1⟩ :=
+        ⟨fun a : A ↦ liftPoint a.val (z a),
+          fun _ _ hab ↦ Subtype.ext (liftPoint_injective hab).1⟩ :=
   rfl
 
 /-- Membership characterization for `EuclideanGeometry.liftPointSet`. -/

@@ -7,6 +7,7 @@ public import Mathlib.LinearAlgebra.Dual.Lemmas
 
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Sym.Card
 import Mathlib.Geometry.Manifold.BumpFunction
@@ -39,6 +40,11 @@ rule on the plane and concrete witnesses live in
 - `Manifold.HigherTangentSpace`, `Manifold.higherDerivAt`, `Manifold.higherDerivAt_id`,
   `Manifold.higherDerivAt_comp`, `Manifold.higherDerivEquivAt`,
   `Manifold.higherDerivEquivAt_symm_apply`.
+
+## References
+
+* Jintao Deng, Geng Tian, *Higher-order derivatives and their applications to diffeomorphism
+  groups*, arXiv:2610.40062 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,9 +75,9 @@ theorem coe_mk {n r : ℕ} (α : Fin n → ℕ) (h : 1 ≤ ∑ i, α i ∧ ∑ i
 theorem ext {n r : ℕ} {α β : MultiIndex n r} (h : ∀ i, α i = β i) : α = β :=
   Subtype.ext (funext h)
 
-theorem one_le_sum {n r : ℕ} (α : MultiIndex n r) : 1 ≤ ∑ i, α i := α.2.1
+theorem one_le_sum {n r : ℕ} (α : MultiIndex n r) : 1 ≤ ∑ i, α i := α.property.1
 
-theorem sum_le {n r : ℕ} (α : MultiIndex n r) : ∑ i, α i ≤ r := α.2.2
+theorem sum_le {n r : ℕ} (α : MultiIndex n r) : ∑ i, α i ≤ r := α.property.2
 
 /-- The total order `∑ i, α i` of a multi-index `α`. -/
 @[expose]
@@ -89,12 +95,12 @@ private def toFinFun {n r : ℕ} (α : MultiIndex n r) : Fin n → Fin (r + 1) :
     ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans α.sum_le)⟩
 
 instance instFintype (n r : ℕ) : Fintype (MultiIndex n r) :=
-  let e : MultiIndex n r ≃ { f : Fin n → Fin (r + 1) // 1 ≤ ∑ i, (f i).1 ∧ ∑ i, (f i).1 ≤ r } :=
+  let e : MultiIndex n r ≃ { f : Fin n → Fin (r + 1) // 1 ≤ ∑ i, (f i).val ∧ ∑ i, (f i).val ≤ r } :=
     { toFun := fun α ↦ ⟨fun i ↦
         ⟨α i, Nat.lt_succ_of_le
           ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans α.sum_le)⟩,
         α.one_le_sum, α.sum_le⟩
-      invFun := fun f ↦ ⟨fun i ↦ (f.1 i).1, ⟨f.2.1, f.2.2⟩⟩
+      invFun := fun f ↦ ⟨fun i ↦ (f.val i).val, ⟨f.property.1, f.property.2⟩⟩
       left_inv := fun α ↦ by ext i; rfl
       right_inv := fun f ↦ by ext i; rfl }
   Fintype.ofEquiv _ e.symm
@@ -103,10 +109,10 @@ instance instFintype (n r : ℕ) : Fintype (MultiIndex n r) :=
 private def symOfSumEquiv (n k : ℕ) :
     { α : Fin n → ℕ // ∑ i, α i = k } ≃ Sym (Fin n) k where
   toFun α :=
-    ⟨∑ i : Fin n, Multiset.replicate (α.1 i) i, by
-      simp only [Multiset.card_sum, Multiset.card_replicate, α.2]⟩
+    ⟨∑ i : Fin n, Multiset.replicate (α.val i) i, by
+      simp only [Multiset.card_sum, Multiset.card_replicate, α.property]⟩
   invFun s :=
-    ⟨fun i ↦ s.1.count i, by simp⟩
+    ⟨fun i ↦ s.val.count i, by simp⟩
   left_inv α := by
     ext i
     simp only [Multiset.count_sum', Multiset.count_replicate, Finset.sum_ite_eq',
@@ -121,27 +127,27 @@ private def symOfSumEquiv (n k : ℕ) :
 /-- Partitioning `MultiIndex n r` by total order `k ∈ Finset.Icc 1 r`. -/
 private def multiIndexSigmaEquiv (n r : ℕ) :
     MultiIndex n r ≃
-      Σ k : Finset.Icc 1 r, { f : Fin n → Fin (r + 1) // ∑ i, (f i).1 = k.1 } where
+      Σ k : Finset.Icc 1 r, { f : Fin n → Fin (r + 1) // ∑ i, (f i).val = k.val } where
   toFun α :=
     ⟨⟨α.order, Finset.mem_Icc.mpr ⟨α.one_le_sum, α.sum_le⟩⟩, ⟨toFinFun α, α.order_def⟩⟩
   invFun p :=
-    ⟨fun i ↦ (p.2.1 i).1, ⟨by rw [p.2.2]; exact (Finset.mem_Icc.mp p.1.2).1,
-      by rw [p.2.2]; exact (Finset.mem_Icc.mp p.1.2).2⟩⟩
+    ⟨fun i ↦ (p.2.val i).val, ⟨by rw [p.2.property]; exact (Finset.mem_Icc.mp p.1.property).1,
+      by rw [p.2.property]; exact (Finset.mem_Icc.mp p.1.property).2⟩⟩
   left_inv α := by ext i; rfl
   right_inv := by
     rintro ⟨⟨k, hk⟩, ⟨f, hf⟩⟩
-    change ∑ i, (f i).1 = k at hf
+    change ∑ i, (f i).val = k at hf
     subst hf
     rfl
 
 /-- Restricting bounded exponent tuples summing to `k ≤ r` to unbounded tuples summing to `k`. -/
 private def boundedSumEquiv (n r k : ℕ) (hk : k ≤ r) :
-    { f : Fin n → Fin (r + 1) // ∑ i, (f i).1 = k } ≃ { α : Fin n → ℕ // ∑ i, α i = k } where
-  toFun f := ⟨fun i ↦ (f.1 i).1, f.2⟩
+    { f : Fin n → Fin (r + 1) // ∑ i, (f i).val = k } ≃ { α : Fin n → ℕ // ∑ i, α i = k } where
+  toFun f := ⟨fun i ↦ (f.val i).val, f.property⟩
   invFun α :=
-    ⟨fun i ↦ ⟨α.1 i, Nat.lt_succ_of_le
+    ⟨fun i ↦ ⟨α.val i, Nat.lt_succ_of_le
       (((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans
-        α.2.le).trans hk)⟩, α.2⟩
+        α.property.le).trans hk)⟩, α.property⟩
   left_inv f := by ext i; rfl
   right_inv α := by ext i; rfl
 
@@ -154,7 +160,7 @@ theorem card_multiIndex_eq_sum (n r : ℕ) :
   classical
   rw [Fintype.card_congr (MultiIndex.multiIndexSigmaEquiv n r), Fintype.card_sigma,
     Finset.sum_coe_sort (Finset.Icc 1 r)
-      (fun k ↦ Fintype.card { f : Fin n → Fin (r + 1) // ∑ i, (f i).1 = k })]
+      (fun k ↦ Fintype.card { f : Fin n → Fin (r + 1) // ∑ i, (f i).val = k })]
   refine Finset.sum_congr rfl fun k hk ↦ ?_
   have hle : k ≤ r := (Finset.mem_Icc.mp hk).2
   rw [Fintype.card_congr
@@ -999,11 +1005,11 @@ noncomputable def covelocityMk (r : ℕ) {x : M} (f : C^∞⟮IM, M; 𝓘(ℝ, �
 
 /-- Defining formula for `Manifold.covelocityMk`. -/
 theorem covelocityMk_def (r : ℕ) {x : M} (f : C^∞⟮IM, M; 𝓘(ℝ, ℝ), ℝ⟯) (hf : f x = 0) :
-    (covelocityMk r f hf).1 = jetAt IM 𝓘(ℝ, ℝ) r x f := rfl
+    (covelocityMk r f hf).val = jetAt IM 𝓘(ℝ, ℝ) r x f := rfl
 
 @[simp]
 theorem covelocityMk_val (r : ℕ) {x : M} (f : C^∞⟮IM, M; 𝓘(ℝ, ℝ), ℝ⟯) (hf : f x = 0) :
-    (covelocityMk r f hf).1 = jetAt IM 𝓘(ℝ, ℝ) r x f := rfl
+    (covelocityMk r f hf).val = jetAt IM 𝓘(ℝ, ℝ) r x f := rfl
 
 @[simp]
 theorem covelocityMk_eq_iff (r : ℕ) {x : M} (f g : C^∞⟮IM, M; 𝓘(ℝ, ℝ), ℝ⟯)
@@ -1074,13 +1080,13 @@ noncomputable instance instAddCommGroupCovelocitySpace (IM : ModelWithCorners �
     AddCommGroup (CovelocitySpace IM r x) where
   zero := covelocityMk r 0 rfl
   add u v := ⟨Quotient.lift₂ (fun f g ↦ jetAt IM 𝓘(ℝ, ℝ) r x (f + g))
-    (fun _ _ _ _ hf hg ↦ jetAt_eq_iff.mpr (hasSameJetAt_add hf hg)) u.1 v.1, by
+    (fun _ _ _ _ hf hg ↦ jetAt_eq_iff.mpr (hasSameJetAt_add hf hg)) u.val v.val, by
       rcases covelocityMk_surjective u with ⟨f, hf, rfl⟩
       rcases covelocityMk_surjective v with ⟨g, hg, rfl⟩
       change jetAtTarget (jetAt IM 𝓘(ℝ, ℝ) r x (f + g)) = 0
       simp [hf, hg]⟩
   neg u := ⟨Quotient.lift (fun f ↦ jetAt IM 𝓘(ℝ, ℝ) r x (-f))
-    (fun _ _ hf ↦ jetAt_eq_iff.mpr (hasSameJetAt_neg hf)) u.1, by
+    (fun _ _ hf ↦ jetAt_eq_iff.mpr (hasSameJetAt_neg hf)) u.val, by
       rcases covelocityMk_surjective u with ⟨f, hf, rfl⟩
       change jetAtTarget (jetAt IM 𝓘(ℝ, ℝ) r x (-f)) = 0
       simp [hf]⟩
@@ -1088,18 +1094,18 @@ noncomputable instance instAddCommGroupCovelocitySpace (IM : ModelWithCorners �
     (fun _ _ _ _ (hf : HasSameJetAt IM 𝓘(ℝ, ℝ) r x _ _)
         (hg : HasSameJetAt IM 𝓘(ℝ, ℝ) r x _ _) ↦ jetAt_eq_iff.mpr (by
       rw [sub_eq_add_neg, sub_eq_add_neg]
-      exact hasSameJetAt_add hf (hasSameJetAt_neg hg))) u.1 v.1, by
+      exact hasSameJetAt_add hf (hasSameJetAt_neg hg))) u.val v.val, by
       rcases covelocityMk_surjective u with ⟨f, hf, rfl⟩
       rcases covelocityMk_surjective v with ⟨g, hg, rfl⟩
       change jetAtTarget (jetAt IM 𝓘(ℝ, ℝ) r x (f - g)) = 0
       simp [hf, hg]⟩
   nsmul n u := ⟨Quotient.lift (fun f ↦ jetAt IM 𝓘(ℝ, ℝ) r x ((n : ℝ) • f))
-    (fun _ _ hf ↦ jetAt_eq_iff.mpr (hasSameJetAt_smul (n : ℝ) hf)) u.1, by
+    (fun _ _ hf ↦ jetAt_eq_iff.mpr (hasSameJetAt_smul (n : ℝ) hf)) u.val, by
       rcases covelocityMk_surjective u with ⟨f, hf, rfl⟩
       change jetAtTarget (jetAt IM 𝓘(ℝ, ℝ) r x ((n : ℝ) • f)) = 0
       simp [hf]⟩
   zsmul n u := ⟨Quotient.lift (fun f ↦ jetAt IM 𝓘(ℝ, ℝ) r x ((n : ℝ) • f))
-    (fun _ _ hf ↦ jetAt_eq_iff.mpr (hasSameJetAt_smul (n : ℝ) hf)) u.1, by
+    (fun _ _ hf ↦ jetAt_eq_iff.mpr (hasSameJetAt_smul (n : ℝ) hf)) u.val, by
       rcases covelocityMk_surjective u with ⟨f, hf, rfl⟩
       change jetAtTarget (jetAt IM 𝓘(ℝ, ℝ) r x ((n : ℝ) • f)) = 0
       simp [hf]⟩
@@ -1161,7 +1167,7 @@ noncomputable instance instModuleRealCovelocitySpace (IM : ModelWithCorners ℝ 
     (r : ℕ) (x : M) :
     Module ℝ (CovelocitySpace IM r x) where
   smul a u := ⟨Quotient.lift (fun f ↦ jetAt IM 𝓘(ℝ, ℝ) r x (a • f))
-    (fun _ _ hf ↦ jetAt_eq_iff.mpr (hasSameJetAt_smul a hf)) u.1, by
+    (fun _ _ hf ↦ jetAt_eq_iff.mpr (hasSameJetAt_smul a hf)) u.val, by
       rcases covelocityMk_surjective u with ⟨f, hf, rfl⟩
       change jetAtTarget (jetAt IM 𝓘(ℝ, ℝ) r x (a • f)) = 0
       simp [hf]⟩
@@ -1237,7 +1243,7 @@ noncomputable def covelocityPullback (I₁ : ModelWithCorners ℝ E₁ H₁)
       jetAt I₁ 𝓘(ℝ, ℝ) r x (f.comp (contMDiffMapMk I₁ I₂ φ hφ)))
     (fun f g (hfg : HasSameJetAt I₂ 𝓘(ℝ, ℝ) r (φ x) f g) ↦ jetAt_eq_iff.mpr
       (HasSameJetAt.comp (M₁ := M₁) (M₂ := M₂) (M₃ := ℝ) hφ hφ f.contMDiff g.contMDiff
-        (hasSameJetAt_refl (IM := I₁) (IN := I₂) r x φ) hfg)) u.1, by
+        (hasSameJetAt_refl (IM := I₁) (IN := I₂) r x φ) hfg)) u.val, by
       rcases covelocityMk_surjective u with ⟨f, hf, rfl⟩
       change jetAtTarget (jetAt I₁ 𝓘(ℝ, ℝ) r x (f.comp (contMDiffMapMk I₁ I₂ φ hφ))) = 0
       simp [hf]⟩

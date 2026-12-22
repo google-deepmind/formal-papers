@@ -39,6 +39,11 @@ This module establishes the ideal-theoretic reformulation of band null sets via
 - `BandEquiv`, `BandEquiv.toBandHom`, `BandEquiv.refl`, `BandEquiv.symm`, `BandEquiv.trans`,
   `BandEquiv.unitsEquiv`, `BandEquiv.ofBandHom`, `BandEquiv.ofBijectiveReflects`,
   `BandEquiv.ofNullSet`, `BandEquiv.ofNullIdeal`, `BandEquiv.isIdyll`.
+
+## References
+
+* Toshiro Hiranouchi, *Krasner Completions of Filtered Bands*, arXiv:2609.00820 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 universe u v w
@@ -639,7 +644,7 @@ section Refl
 /-- Identity band equivalence `B ≃ᵇ B`. -/
 protected def refl (B : Type u) [Band B] : B ≃ᵇ B where
   toMulEquiv := MulEquiv.refl B
-  map_nullSet_iff' s := by simp [Multiset.map_id]
+  map_nullSet_iff' s := by simp
 
 end
 

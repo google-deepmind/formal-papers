@@ -839,11 +839,12 @@ private theorem exists_strictMono_subseq_of_infinite {S : Set ℕ} (hS : S.Infin
       hN m (le_trans (le_max_right k N) hm_gt.le)⟩
   let ψSub : ℕ → {k : ℕ // k ∈ S} :=
     Nat.rec ⟨Classical.choose hS.nonempty, Classical.choose_spec hS.nonempty⟩
-      (fun _ p ↦ ⟨Classical.choose (hstep p.1 p.2), (Classical.choose_spec (hstep p.1 p.2)).1⟩)
-  refine ⟨fun k ↦ (ψSub k).1, strictMono_nat_of_lt_succ fun k ↦
-      (Classical.choose_spec (hstep (ψSub k).1 (ψSub k).2)).2.1,
-    fun k ↦ (ψSub k).2, strictMono_nat_of_lt_succ fun k ↦
-      (Classical.choose_spec (hstep (ψSub k).1 (ψSub k).2)).2.2⟩
+      (fun _ p ↦ ⟨Classical.choose (hstep p.val p.property),
+        (Classical.choose_spec (hstep p.val p.property)).1⟩)
+  refine ⟨fun k ↦ (ψSub k).val, strictMono_nat_of_lt_succ fun k ↦
+      (Classical.choose_spec (hstep (ψSub k).val (ψSub k).property)).2.1,
+    fun k ↦ (ψSub k).property, strictMono_nat_of_lt_succ fun k ↦
+      (Classical.choose_spec (hstep (ψSub k).val (ψSub k).property)).2.2⟩
 
 /-! ## Section 4: `GoodPrefix` Induction and Proof of Main Theorem -/
 
@@ -995,7 +996,7 @@ private theorem goodPrefix_surviving_color {f : (Fin 2 → ℝ) → ℝ} (hf : f
   have hex_col : ∃ col ∈ G, loss col ≤ δ := by
     by_contra hcon; push Not at hcon
     have hG_ne : G.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]; intro hemp
+      rw [← Finset.ne_empty_iff_nonempty]; intro hemp
       rw [hemp, Finset.card_empty, Nat.cast_zero] at hG_gt_thresh
       linarith only [hG_gt_thresh, div_nonneg (by linarith only [hC_pos] : 0 ≤ 2 * C) hδ_pos.le]
     have hsum_gt : (G.card : ℝ) * δ < ∑ col ∈ G, loss col := by
@@ -1290,11 +1291,12 @@ private theorem contradiction_of_strictMono_slice {f : (Fin 2 → ℝ) → ℝ} 
       lt_of_lt_of_le (Nat.lt_succ_self k) (le_max_left _ _), hM₀ _ (le_max_right _ _)⟩
   let kSub : ℕ → {k : ℕ // N₀ ≤ k} :=
     Nat.rec ⟨N₀, le_rfl⟩
-      (fun _ p ↦ ⟨Classical.choose (hnext p.1 p.2), (Classical.choose_spec (hnext p.1 p.2)).1⟩)
-  let k_seq : ℕ → ℕ := fun r ↦ (kSub r).1
+      (fun _ p ↦ ⟨Classical.choose (hnext p.val p.property),
+        (Classical.choose_spec (hnext p.val p.property)).1⟩)
+  let k_seq : ℕ → ℕ := fun r ↦ (kSub r).val
   let y' : ℕ → ℝ := fun r ↦ pickY' (k_seq r)
   have hk_mono : StrictMono k_seq := strictMono_nat_of_lt_succ fun r ↦
-    (Classical.choose_spec (hnext (kSub r).1 (kSub r).2)).2.1
+    (Classical.choose_spec (hnext (kSub r).val (kSub r).property)).2.1
   have hr_le_k : ∀ r : ℕ, r + N₀ ≤ k_seq r := fun r ↦ by
     induction r with
     | zero => dsimp [k_seq, kSub]; omega
@@ -1308,7 +1310,7 @@ private theorem contradiction_of_strictMono_slice {f : (Fin 2 → ℝ) → ℝ} 
     ⟨(mem_torusInterval_iff.mp (hyk_mem r)).1.trans (hy_lt_y' r).le,
       (hpick_spec (k_seq r) (hnk_ge r).2).2.1.le.trans hypi⟩
   have hy'_lt_of_lt : ∀ {r₁ r₂ : ℕ}, r₁ < r₂ → y' r₁ < y (k_seq r₂) := fun {r₁ r₂} hlt ↦
-    (Classical.choose_spec (hnext (kSub r₁).1 (kSub r₁).2)).2.2.trans_le
+    (Classical.choose_spec (hnext (kSub r₁).val (kSub r₁).property)).2.2.trans_le
       (hy_mono.monotone (hk_mono.monotone hlt))
   have hgood : ∀ s : ℕ,
       ∃ (P : ℕ) (a b : Fin P → ℝ) (c d : Fin s → ℝ) (A : Set ℕ),

@@ -209,7 +209,7 @@ theorem memLp_and_integral_sq_sSup_norm_Iic_le_of_martingale
       exact mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right hmin zero_le) zero_le
     have hτ_top : τ (2 ^ n) = T := by apply NNReal.eq; dsimp only [τ]; simp
     have hMτ : Martingale (fun k ↦ M (τ k)) (sampledFiltration ℱ hτ) P :=
-      ⟨fun k ↦ hM.stronglyAdapted (τ k), fun i j hij ↦ hM.2 (τ i) (τ j) (hτ hij)⟩
+      ⟨fun k ↦ hM.stronglyAdapted (τ k), fun hij ↦ hM.condExp_ae_eq (hτ hij)⟩
     have hdoob := hMτ.integral_sq_partialSups_norm_le (2 ^ n) (hτ_top ▸ hMT)
     have hsup_eq (ω : Ω) : partialSups (fun (k : ℕ) ω ↦ ‖M (τ k) ω‖) (2 ^ n) ω = G n ω := by
       dsimp only [G]
@@ -231,7 +231,7 @@ theorem memLp_and_integral_sq_sSup_norm_Iic_le_of_martingale
           ‖M (((k : ℝ≥0) / (2 ^ n : ℝ≥0)) * T) ω‖) 2 P :=
         memLp_finsetSum _ fun k hk ↦
           ((hMT.condExp (m := ℱ _) one_le_two).ae_eq
-            (hM.2 _ T (dyadic_mul_le T (Finset.mem_Iic.mp hk)))).norm
+            (hM.condExp_ae_eq (dyadic_mul_le T (Finset.mem_Iic.mp hk)))).norm
       exact (hsum_mem.mono' (hG_meas n).aestronglyMeasurable (Eventually.of_forall fun ω ↦ by
         rw [Real.norm_of_nonneg (hG_nonneg n ω)]; exact hG_le ω)).integrable_sq
     rw [← ofReal_integral_eq_lintegral_ofReal hG_int (Eventually.of_forall fun _ ↦ sq_nonneg _)]
@@ -424,7 +424,7 @@ theorem isStronglyProgressiveOn_hilbertSchmidtNorm_sq [TopologicalSpace.Separabl
       (fun k p ↦ ∑ j ∈ G k, ‖Φ p.1 p.2 (e j)‖ ^ 2) _ hsum ?_
     rw [tendsto_pi_nhds]
     intro p
-    have hhs := hΦ_hs p.1 (p.1.2.trans ht) p.2
+    have hhs := hΦ_hs p.1 (p.1.property.trans ht) p.2
     dsimp only; rw [← hhs.tsum_norm_sq_apply e]
     refine (hhs.summable_norm_sq_apply e).hasSum.comp (tendsto_atTop_atTop.mpr fun F' ↦ ?_)
     choose g hg using fun j : κ ↦ hf j
@@ -435,7 +435,7 @@ theorem isStronglyProgressiveOn_hilbertSchmidtNorm_sq [TopologicalSpace.Separabl
   · have _ : IsEmpty κ := not_nonempty_iff.mp hne
     have h0 : (fun p : Iic t × Ω ↦ (Φ p.1 p.2).hilbertSchmidtNorm ^ 2) = fun _ ↦ 0 := by
       ext p
-      rw [← (hΦ_hs p.1 (p.1.2.trans ht) p.2).tsum_norm_sq_apply e, tsum_empty]
+      rw [← (hΦ_hs p.1 (p.1.property.trans ht) p.2).tsum_norm_sq_apply e, tsum_empty]
     rw [h0]; exact stronglyMeasurable_const
 
 omit [CompleteSpace U] [CompleteSpace H] in
@@ -809,10 +809,10 @@ theorem integrable_hs_sub_stepApprox [TopologicalSpace.SeparableSpace U]
     have h1 := ((hhsΦ.sub hhsS).summable_norm_sq_apply e).sum_add_tsum_compl (s := F)
     have h2 := (hhsΦ.summable_norm_sq_apply e).sum_add_tsum_compl (s := F)
     have hcompl : (∑' j : (↑(F : Set κ)ᶜ : Type _),
-          ‖(Φ s.toNNReal ω - hsStepApprox e F τ Ψ n s ω) (e j.1)‖ ^ 2) =
-        ∑' j : (↑(F : Set κ)ᶜ : Type _), ‖Φ s.toNNReal ω (e j.1)‖ ^ 2 :=
+          ‖(Φ s.toNNReal ω - hsStepApprox e F τ Ψ n s ω) (e j.val)‖ ^ 2) =
+        ∑' j : (↑(F : Set κ)ᶜ : Type _), ‖Φ s.toNNReal ω (e j.val)‖ ^ 2 :=
       tsum_congr fun j ↦ by
-        simp [hsStepApprox_apply_of_notMem e F τ Ψ n s ω (show j.1 ∉ F from j.2)]
+        simp [hsStepApprox_apply_of_notMem e F τ Ψ n s ω (show j.val ∉ F from j.property)]
     have hsumF : ∑ k ∈ F, ‖(Φ s.toNNReal ω - hsStepApprox e F τ Ψ n s ω) (e k)‖ ^ 2 =
         ∑ k ∈ F, ‖Φ s.toNNReal ω (e k) - hsStepApprox e F τ Ψ n s ω (e k)‖ ^ 2 := rfl
     linarith

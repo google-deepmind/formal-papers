@@ -11,6 +11,7 @@ import Mathlib.Probability.ConditionalProbability
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cdf
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 
 /-!
 # Stable Convergence, Conditional Characterizations, and Continuous Mapping
@@ -35,13 +36,17 @@ the foundation for random-scale Slutsky transfers and stable Cramér–Wold theo
   `MeasureTheory.TendstoMixing.tendstoInDistribution`: characterizations via conditional
   probability measures `P[|F]`, conditional cumulative distribution functions, and conditional
   characteristic functions, together with reduction to ordinary convergence in distribution.
-* `MeasureTheory.ProbabilityMeasure.tendsto_map_of_ae_continuousAt`,
-  `MeasureTheory.TendstoStablyKernel.continuous_comp_of_ae_continuousAt`,
+* `MeasureTheory.TendstoStablyKernel.continuous_comp_of_ae_continuousAt`,
   `MeasureTheory.TendstoStablyKernel.continuous_comp`,
   `MeasureTheory.TendstoStably.continuous_comp_of_ae_continuousAt`,
   `MeasureTheory.TendstoStably.continuous_comp`,
   `MeasureTheory.TendstoStablyKernel.congr_kernel_ae`: almost-everywhere continuous mapping
-  theorems for weak and stable convergence.
+  theorems for stable convergence.
+
+## References
+
+* Edwin Fong, Andrew Yiu, *Asymptotics for parametric martingale posteriors*, arXiv:2410.17692
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -699,15 +704,7 @@ theorem TendstoStablyKernel.tendstoInDistribution [OpensMeasurableSpace E]
     (h : TendstoStablyKernel X l κ mG P) [IsProbabilityMeasure (P.bind κ)] :
     TendstoInDistribution X l (id : E → E) (fun _ ↦ P) (P.bind κ) := by
   obtain ⟨_, ht⟩ := h.tendsto_probabilityMeasure
-  have hfn : (fun n ↦ (⟨P.map (X n), inferInstance⟩ : ProbabilityMeasure E)) =
-      fun i ↦ (P.map (X i)).toProbabilityMeasure :=
-    funext fun i ↦ ProbabilityMeasure.toMeasure_injective (by simp)
-  have hlim : (⟨(P.bind κ).map id, inferInstance⟩ : ProbabilityMeasure E) =
-      (P.bind κ).toProbabilityMeasure :=
-    ProbabilityMeasure.toMeasure_injective (by simp)
-  refine ⟨h.2.1, aemeasurable_id, ?_⟩
-  rw [hfn, hlim]
-  exact ht
+  exact ⟨h.2.1, aemeasurable_id, by simpa using ht⟩
 
 /-- **Random-variable $\mathcal{G}$-stable convergence implies ordinary convergence in
 distribution**. -/
@@ -719,14 +716,7 @@ theorem TendstoStably.tendstoInDistribution [OpensMeasurableSpace E]
   have ⟨_, hX, hZ, hcond⟩ := tendstoStably_iff_forall_cond.mp h
   have hF := hcond Set.univ MeasurableSet.univ (by simp)
   simp only [cond_univ] at hF
-  have hfn : (fun n ↦ (⟨P.map (X n), inferInstance⟩ : ProbabilityMeasure E)) =
-      fun i ↦ (P.map (X i)).toProbabilityMeasure :=
-    funext fun i ↦ ProbabilityMeasure.toMeasure_injective (by simp)
-  have hlim : (⟨P.map Z, inferInstance⟩ : ProbabilityMeasure E) = (P.map Z).toProbabilityMeasure :=
-    ProbabilityMeasure.toMeasure_injective (by simp)
-  refine ⟨hX, hZ, ?_⟩
-  rw [hfn, hlim]
-  exact hF
+  exact ⟨hX, hZ, hF⟩
 
 /-- **$\mathcal{G}$-mixing convergence implies ordinary convergence in distribution**. -/
 theorem TendstoMixing.tendstoInDistribution [OpensMeasurableSpace E]
@@ -736,15 +726,7 @@ theorem TendstoMixing.tendstoInDistribution [OpensMeasurableSpace E]
     TendstoInDistribution X l Z (fun _ ↦ P) P' := by
   obtain ⟨_, ht⟩ := h.1.tendsto_probabilityMeasure
   have hbind : P.bind (fun _ : Ω ↦ P'.map Z) = P'.map Z := by simp [Measure.bind_const]
-  have hfn : (fun n ↦ (⟨P.map (X n), inferInstance⟩ : ProbabilityMeasure E)) =
-      fun i ↦ (P.map (X i)).toProbabilityMeasure :=
-    funext fun i ↦ ProbabilityMeasure.toMeasure_injective (by simp)
-  have hlim : (⟨P'.map Z, inferInstance⟩ : ProbabilityMeasure E) =
-      (P.bind (fun _ : Ω ↦ P'.map Z)).toProbabilityMeasure :=
-    ProbabilityMeasure.toMeasure_injective (by simp [hbind])
-  refine ⟨h.1.2.1, h.2, ?_⟩
-  rw [hfn, hlim]
-  exact ht
+  exact ⟨h.1.2.1, h.2, by simpa [hbind] using ht⟩
 
 /-- **Conditional CDF characterization on `ℝ`**: `X i → κ` `mG`-stably along a countably
 generated filter `l` if and only if for every `F ∈ mG` with `P F ≠ 0`, the conditional laws
@@ -848,11 +830,7 @@ section ContinuousMapping
 
 variable {ι E E' : Type*} [mE : MeasurableSpace E] [mE' : MeasurableSpace E']
 
-/-- **Almost-everywhere continuous mapping theorem for weak convergence**: if `μs → μ` weakly in
-`ProbabilityMeasure E` along a countably generated filter `l` (with `[HasOuterApproxClosed E]
-[OpensMeasurableSpace E]`), and `g : E → E'` is measurable and `μ`-almost everywhere continuous,
-then `(μs i).toMeasure.map g → μ.toMeasure.map g` weakly in `ProbabilityMeasure E'`. -/
-theorem ProbabilityMeasure.tendsto_map_of_ae_continuousAt
+private theorem tendsto_map_of_ae_continuousAt_of_measurable
     [TopologicalSpace E] [HasOuterApproxClosed E] [OpensMeasurableSpace E]
     [TopologicalSpace E'] [OpensMeasurableSpace E']
     {l : Filter ι} [l.IsCountablyGenerated] {μs : ι → ProbabilityMeasure E}
@@ -862,25 +840,17 @@ theorem ProbabilityMeasure.tendsto_map_of_ae_continuousAt
     Tendsto
       (fun i ↦ ((μs i : Measure E).map g).toProbabilityMeasure)
       l (𝓝 ((μ : Measure E).map g).toProbabilityMeasure) := by
-  refine tendsto_of_forall_isOpen_le_liminf' fun G hG ↦ ?_
-  let U : Set E := interior (g ⁻¹' G)
-  have hU_open : IsOpen U := isOpen_interior
-  have hU_sub : U ⊆ g ⁻¹' G := interior_subset
-  have hsub_null : g ⁻¹' G \ U ⊆ {x | ¬ ContinuousAt g x} := fun x ⟨hxG, hxU⟩ hcont ↦
-    hxU (mem_interior_iff_mem_nhds.mpr (hcont (hG.mem_nhds hxG)))
-  have hdiff_zero : (μ : Measure E) (g ⁻¹' G \ U) = 0 :=
-    measure_mono_null hsub_null (ae_iff.mp hg_cont)
-  have hμ_eq : ((μ : Measure E).map g) G = (μ : Measure E) U := by
-    rw [Measure.map_apply hg_meas hG.measurableSet]
-    exact measure_congr ((ae_subset.mpr hdiff_zero).antisymm hU_sub.eventuallySubset)
-  calc
-    ((μ : Measure E).map g) G = (μ : Measure E) U := hμ_eq
-    _ ≤ l.liminf fun i ↦ (μs i : Measure E) U :=
-        ProbabilityMeasure.le_liminf_measure_open_of_tendsto h hU_open
-    _ ≤ l.liminf fun i ↦ ((μs i : Measure E).map g) G := by
-        refine liminf_le_liminf (.of_forall fun i ↦ ?_)
-        rw [Measure.map_apply hg_meas hG.measurableSet]
-        exact measure_mono hU_sub
+  refine tendsto_of_forall_isClosed_limsup_le' fun F hF ↦ ?_
+  have hmap (i : ι) :
+      ((((μs i : Measure E).map g).toProbabilityMeasure : ProbabilityMeasure E') : Measure E') F =
+        (μs i : Measure E) (g ⁻¹' F) := by
+    simp [Measure.map_apply hg_meas hF.measurableSet]
+  have hlim :
+      ((((μ : Measure E).map g).toProbabilityMeasure : ProbabilityMeasure E') : Measure E') F =
+        (μ : Measure E) (g ⁻¹' F) := by
+    simp [Measure.map_apply hg_meas hF.measurableSet]
+  rw [funext hmap, hlim]
+  exact ProbabilityMeasure.limsup_measure_preimage_le_of_tendsto h hg_cont hF
 
 /-- **Almost-everywhere continuous mapping theorem for $\mathcal{G}$-stable convergence**
 (Häusler–Luschgy, Theorem 3.18): if `X i → κ` `mG`-stably along a countably generated filter `l`
@@ -931,7 +901,7 @@ theorem TendstoStablyKernel.continuous_comp_of_ae_continuousAt
             infer_instance) :=
       ProbabilityMeasure.toMeasure_injective
         (Measure.map_bind hκ_amb.aemeasurable hg_meas.aemeasurable).symm
-    have ht := ProbabilityMeasure.tendsto_map_of_ae_continuousAt hg_meas hcont_F
+    have ht := tendsto_map_of_ae_continuousAt_of_measurable hg_meas hcont_F
       (μ := @Measure.toProbabilityMeasure E mE ((P[|F]).bind κ)
         (isProbabilityMeasure_bind hκ_amb.aemeasurable (ae_of_all _ hκp)))
       (hcond F hF hFP)
@@ -984,7 +954,7 @@ theorem TendstoStably.continuous_comp_of_ae_continuousAt
     ProbabilityMeasure.toMeasure_injective
       (AEMeasurable.map_map_of_aemeasurable hg_meas.aemeasurable
         (hZ.mono_ac cond_absolutelyContinuous)).symm
-  have ht := ProbabilityMeasure.tendsto_map_of_ae_continuousAt hg_meas hcont_F
+  have ht := tendsto_map_of_ae_continuousAt_of_measurable hg_meas hcont_F
     (μ := ((P[|F]).map Z).toProbabilityMeasure) (hcond F hF hFP)
   simp only [Measure.coe_toProbabilityMeasure] at ht
   simpa only [← hmapX, ← hmapZ] using ht

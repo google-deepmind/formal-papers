@@ -32,6 +32,11 @@ in $\mathbb{R}^n$ ($n \ge 2$).
   `Convex.not_isLocallyLambdaConvex_closedBall_two_div`,
   `Convex.isGloballyLambdaConvex_lens_finTwo`, `Convex.isLocallyLambdaConvex_lens_finTwo`,
   `Convex.lens_finTwo_isLambdaConvexBody`: nontrivial Euclidean witnesses.
+
+## References
+
+* Kostiantyn Drach, Kateryna Tatarko, *A complete solution to the reverse isoperimetric problem
+  for $λ$-convex bodies*, arXiv:2610.40291 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -336,7 +341,8 @@ private lemma isPreconnected_ball_diff_closedBall {n : ℕ} {p z : EuclideanSpac
     let γ : unitInterval → EuclideanSpace ℝ (Fin n) :=
       fun t ↦ p + ((1 - (t : ℝ)) * r + (t : ℝ) * (ρ / 2)) • u₀
     refine ⟨⟨⟨γ, by fun_prop⟩, by simp [γ], by simp [γ, w₀]⟩, fun t ↦
-      hray_mem _ (by nlinarith [t.2.1, t.2.2]) (by nlinarith [t.2.1, t.2.2])⟩
+      hray_mem _ (by nlinarith [t.property.1, t.property.2])
+          (by nlinarith [t.property.1, t.property.2])⟩
   have hpath : IsPathConnected W := by
     refine ⟨w₀, hw₀_mem, fun w hw ↦ (?_ : JoinedIn W w w₀).symm⟩
     have hw_ball : ‖w - p‖ < ρ := by simpa [Metric.mem_ball, dist_eq_norm] using hw.1
@@ -399,8 +405,8 @@ private lemma isPreconnected_ball_diff_closedBall {n : ℕ} {p z : EuclideanSpac
       exact JoinedIn.trans ⟨⟨⟨α, by fun_prop⟩, hα_src, hα_tgt⟩, fun t ↦
         arc_mem_ball_diff_closedBall hu₀_norm he₂_norm hu₀e₂ hpz_eq hR hr_pos hw_ball
           (Real.cos_le_cos_of_nonneg_of_le_pi
-            (mul_nonneg (sub_nonneg.mpr t.2.2) (Real.arccos_nonneg _)) (Real.arccos_le_pi _)
-            (mul_le_of_le_one_left (Real.arccos_nonneg _) (by linarith [t.2.1]))) hgt⟩
+            (mul_nonneg (sub_nonneg.mpr t.property.2) (Real.arccos_nonneg _)) (Real.arccos_le_pi _)
+            (mul_le_of_le_one_left (Real.arccos_nonneg _) (by linarith [t.property.1]))) hgt⟩
         (hray_join r hr_pos hw_ball)
   exact hpath.isConnected.isPreconnected
 

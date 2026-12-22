@@ -40,6 +40,12 @@ incomplete-Gamma representation, and its three-term asymptotic expansion as `n �
   `Real.ramanujanQ_inv_sqrt_coeff_unique`:
   three-term and two-term asymptotics, leading limit, and uniqueness of the `-1 / 3` and
   `√(2 * π) / 24` asymptotic coefficients.
+
+## References
+
+* Rudolf Frühwirth, Roman Malina, Winfried Mitaroff, *A new discrete distribution arising from a
+  generalised random game and its asymptotic properties*, arXiv:2102.03030 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

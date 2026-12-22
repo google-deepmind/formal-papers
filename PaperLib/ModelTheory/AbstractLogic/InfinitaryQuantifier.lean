@@ -26,6 +26,11 @@ $\mathcal{L}_{\mu\omega} \le_{\mathrm{expr}} \mathcal{L}_{\mu\nu}$ for $1 < \nu$
   `isInfQuantFormula_toInfQuant`, and
   `FirstOrder.Language.AbstractLogic.expressivelyLe_infFragment_infQuant`: translation from
   $\mathcal{L}_{\mu\omega}$ into $\mathcal{L}_{\mu\nu}$ when `1 < ν` and `Nonempty γ`.
+
+## References
+
+* Edgar A. Valenzuela Nuncio, *Compactness via Consistency Properties*, arXiv:2609.26509 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -526,13 +531,13 @@ def infQuant.{u₁, v₁, w₁, uι₁, uγ₁, uμ₁, uν₁} (ι : Type uι�
     (μ : Cardinal.{uμ₁}) (ν : Cardinal.{uν₁}) :
     AbstractLogic.{u₁, v₁, w₁, max u₁ v₁ uι₁ (uγ₁ + 1)} where
   Sentence L := {φ : InfQuantFormula L ι γ PEmpty.{uγ₁ + 1} // φ.IsInfQuantFormula μ ν}
-  onSentence g φ := ⟨φ.1.onFormula g, φ.2.onFormula g⟩
-  onSentence_id φ := Subtype.ext (InfQuantFormula.onFormula_id φ.1)
-  onSentence_comp h g φ := Subtype.ext (InfQuantFormula.onFormula_comp h g φ.1)
-  Realize M := fun φ ↦ InfQuantFormula.Realize (M := M) φ.1 PEmpty.elim
-  realize_onSentence := fun g _ _ _ _ φ ↦ InfQuantFormula.realize_onFormula g φ.1 PEmpty.elim
+  onSentence g φ := ⟨φ.val.onFormula g, φ.property.onFormula g⟩
+  onSentence_id φ := Subtype.ext (InfQuantFormula.onFormula_id φ.val)
+  onSentence_comp h g φ := Subtype.ext (InfQuantFormula.onFormula_comp h g φ.val)
+  Realize M := fun φ ↦ InfQuantFormula.Realize (M := M) φ.val PEmpty.elim
+  realize_onSentence := fun g _ _ _ _ φ ↦ InfQuantFormula.realize_onFormula g φ.val PEmpty.elim
   realize_equiv := fun ⟨e⟩ φ ↦ by
-    have h := InfQuantFormula.realize_equiv e φ.1 PEmpty.elim
+    have h := InfQuantFormula.realize_equiv e φ.val PEmpty.elim
     rw [Subsingleton.elim (e ∘ PEmpty.elim) PEmpty.elim] at h
     exact h.symm
 
@@ -549,14 +554,14 @@ variable {ι : Type uι} {γ : Type uγ} {μ : Cardinal.{uμ}} {ν : Cardinal.{u
 
 @[simp, grind =] theorem infQuant_onSentence_coe (g : L →ᴸ L')
     (φ : (AbstractLogic.infQuant.{u, v, w, uι, uγ, uμ, uν} ι γ μ ν).Sentence L) :
-    ((AbstractLogic.infQuant.{u, v, w, uι, uγ, uμ, uν} ι γ μ ν).onSentence g φ).1 =
-      φ.1.onFormula g :=
+    ((AbstractLogic.infQuant.{u, v, w, uι, uγ, uμ, uν} ι γ μ ν).onSentence g φ).val =
+      φ.val.onFormula g :=
   rfl
 
 @[simp, grind =] theorem infQuant_realize (M : Type w) [L.Structure M]
     (φ : (AbstractLogic.infQuant.{u, v, w, uι, uγ, uμ, uν} ι γ μ ν).Sentence L) :
     (AbstractLogic.infQuant.{u, v, w, uι, uγ, uμ, uν} ι γ μ ν).Realize M φ ↔
-      InfQuantFormula.Realize (M := M) φ.1 PEmpty.elim :=
+      InfQuantFormula.Realize (M := M) φ.val PEmpty.elim :=
   Iff.rfl
 
 /-- `AbstractLogic.infQuant ι γ μ ν` is negation-closed for all `ι`, `γ`, `μ`, `ν`. -/
@@ -566,7 +571,7 @@ instance instIsNegationClosedInfQuant (ι : Type uι) (γ : Type uγ) (μ : Card
   exists_neg {L} φ :=
     let φ' : {ψ : InfQuantFormula L ι γ PEmpty.{uγ + 1} // ψ.IsInfQuantFormula μ ν} := φ
     let ψ : (AbstractLogic.infQuant.{u, v, w, uι, uγ, uμ, uν} ι γ μ ν).Sentence L :=
-      ⟨φ'.1.not, φ'.2.not⟩
+      ⟨φ'.val.not, φ'.property.not⟩
     ⟨ψ, fun M _ ↦ by
       rw [infQuant_realize M ψ, infQuant_realize M φ, InfQuantFormula.realize_not]⟩
 
@@ -746,11 +751,11 @@ theorem expressivelyLe_infFragment_infQuant {ι : Type uι} {γ : Type uγ}
   let φ' : {ψ : L.SentenceInf ι // BoundedFormulaInf.IsInfFormula μ ψ} := φ
   let σ₀ : Empty ⊕ Fin 0 → PEmpty.{uγ + 1} := Sum.elim Empty.elim finZeroElim
   let ψ : (AbstractLogic.infQuant.{u, v, w, uι, uγ, uμ, uν} ι γ μ ν).Sentence L :=
-    ⟨φ'.1.toInfQuant g₀ σ₀, BoundedFormulaInf.isInfQuantFormula_toInfQuant g₀ hν σ₀ φ'.2⟩
+    ⟨φ'.val.toInfQuant g₀ σ₀, BoundedFormulaInf.isInfQuantFormula_toInfQuant g₀ hν σ₀ φ'.property⟩
   refine ⟨ψ, fun M _ ↦ ?_⟩
   rw [infFragment_realize M φ, infQuant_realize M ψ, BoundedFormulaInf.realize_toInfQuant,
     SentenceInf.realize_def, FormulaInf.realize_def]
-  exact iff_of_eq (congrArg₂ (BoundedFormulaInf.Realize φ'.1)
+  exact iff_of_eq (congrArg₂ (BoundedFormulaInf.Realize φ'.val)
     (funext fun e ↦ Empty.elim e) (funext fun i ↦ Fin.elim0 i)).symm
 
 end AbstractLogic

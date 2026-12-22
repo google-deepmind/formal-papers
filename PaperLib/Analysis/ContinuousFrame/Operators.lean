@@ -45,6 +45,11 @@ continuous $g$-frame reconstruction.
   `IsContinuousGFrameWithBounds.opNorm_ringInverse_contGFrameCLM_le`,
   `canonicalDualContinuousGFrame`, `IsContinuousGFrameWithBounds.canonicalDualContinuousGFrame`,
   `contGMixedFrameCLM_canonicalDual_right`, `contGMixedFrameCLM_canonicalDual_left`.
+
+## References
+
+* Hafida Massit, Mohamed Rossafi, Choonkil Park, *Weaving continuous generalized frames for
+  operators*, arXiv:2401.00969 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

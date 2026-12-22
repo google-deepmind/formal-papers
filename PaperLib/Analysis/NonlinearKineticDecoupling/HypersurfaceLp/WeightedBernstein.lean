@@ -472,8 +472,8 @@ theorem weighted_l2_orthogonality {d N : ℕ} (hN : (d : ℝ) < (N : ℝ)) :
           rw [integral_add (hterm_int a) (hsum_int t'), ih]) t
       simp only [Real.fourier_eq, Finset.sum_apply, Finset.smul_sum]
       exact hlin s
-    have hpl := G.integrable.eLpNorm_fourier_two_eq (G.memLp 2 volume)
     have h20 : (2 : ℝ≥0∞) ≠ 0 := by norm_num
+    have hpl := G.integrable.eLpNorm_fourier_two_eq (G.memLp 2 h20 volume)
     have h2t : (2 : ℝ≥0∞) ≠ (∞ : ℝ≥0∞) := by norm_num
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal h20 h2t
         (by rw [← SchwartzMap.fourier_coe]; exact (𝓕 G).continuous.aestronglyMeasurable),
@@ -486,8 +486,8 @@ theorem weighted_l2_orthogonality {d N : ℕ} (hN : (d : ℝ) < (N : ℝ)) :
   have hpl_each : ∀ c ∈ s,
       ∫⁻ ξ, ‖𝓕 (g c : EuclideanSpace ℝ (Fin d) → ℂ) ξ‖ₑ ^ (2 : ℝ) =
         ∫⁻ x, ‖(g c : EuclideanSpace ℝ (Fin d) → ℂ) x‖ₑ ^ (2 : ℝ) := fun c _ ↦ by
-    have hpl := (g c).integrable.eLpNorm_fourier_two_eq ((g c).memLp 2 volume)
     have h20 : (2 : ℝ≥0∞) ≠ 0 := by norm_num
+    have hpl := (g c).integrable.eLpNorm_fourier_two_eq ((g c).memLp 2 h20 volume)
     have h2t : (2 : ℝ≥0∞) ≠ (∞ : ℝ≥0∞) := by norm_num
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal h20 h2t
         (by rw [← SchwartzMap.fourier_coe]; exact (𝓕 (g c)).continuous.aestronglyMeasurable),
@@ -671,7 +671,7 @@ theorem weighted_lp_le_weighted_l2 {d N : ℕ} (hN : (d : ℝ) < (N : ℝ)) {p :
           (1 + ‖cleAdjoint A (x - z)‖) ^ (-(M : ℝ)) * ‖f z‖ ^ 2) volume := by
         have hf2 : Integrable (fun z ↦ ‖f z‖ ^ 2) volume :=
           (memLp_two_iff_integrable_sq f.continuous.norm.aestronglyMeasurable).mp
-            (f.memLp 2 volume).norm
+            (f.memLp 2 (by norm_num) volume).norm
         refine (hf2.const_mul (hpPolyWt10 w2 R y x)).mono' ?_
           (Filter.Eventually.of_forall fun z ↦ ?_)
         · exact ((continuous_const.mul (Continuous.rpow (continuous_const.add
@@ -693,7 +693,7 @@ theorem weighted_lp_le_weighted_l2 {d N : ℕ} (hN : (d : ℝ) < (N : ℝ)) {p :
             (‖f z‖ ^ 2 * hpPolyWt10 w2 R y z)) volume := by
         have hf2 : Integrable (fun z ↦ ‖f z‖ ^ 2) volume :=
           (memLp_two_iff_integrable_sq f.continuous.norm.aestronglyMeasurable).mp
-            (f.memLp 2 volume).norm
+            (f.memLp 2 (by norm_num) volume).norm
         refine hf2.mono' ?_ (Filter.Eventually.of_forall fun z ↦ ?_)
         · exact ((Continuous.rpow (continuous_const.add
             (continuous_const.mul (continuous_const.sub continuous_id).norm))
@@ -737,7 +737,7 @@ theorem weighted_lp_le_weighted_l2 {d N : ℕ} (hN : (d : ℝ) < (N : ℝ)) {p :
             (‖f z‖ ^ 2 * hpPolyWt10 w2 R y z)) volume := by
         have hf2 : Integrable (fun z ↦ ‖f z‖ ^ 2) volume :=
           (memLp_two_iff_integrable_sq f.continuous.norm.aestronglyMeasurable).mp
-            (f.memLp 2 volume).norm
+            (f.memLp 2 (by norm_num) volume).norm
         refine (hf2.const_mul (r₀ ^ d)).mono' ?_ (Filter.Eventually.of_forall fun z ↦ ?_)
         · exact ((continuous_const.mul (Continuous.rpow (continuous_const.add
             (continuous_const.mul (continuous_const.sub continuous_id).norm))
@@ -1088,10 +1088,10 @@ theorem anisotropic_l2_constancy {d N : ℕ} (hN : (d : ℝ) < (N : ℝ)) {C₀ 
             ContinuousLinearMap.id_apply, ContinuousLinearMap.smulRight_apply,
             innerSL_apply_apply, hkj, zero_smul, sub_zero, smul_zero, add_zero]
       rw [ContinuousLinearMap.coe_coe, hact, map_smul,
-        Finsupp.smul_apply, smul_eq_mul, b.toBasis.repr_self, Finsupp.single_apply]
+        smul_apply, smul_eq_mul, b.toBasis.repr_self, Finsupp.single_apply]
       by_cases hij : i = j
       · subst hij; simp
-      · simp [hij, Ne.symm hij]
+      · simp [hij]
     rw [hdiag, Matrix.det_diagonal]
     have hprod : ∏ k : Fin d, lam k = C₀ ^ d * ρ ^ (d + 1) := by
       rw [← Finset.mul_prod_erase Finset.univ lam (Finset.mem_univ i₀)]
@@ -1237,7 +1237,7 @@ theorem anisotropic_l2_constancy {d N : ℕ} (hN : (d : ℝ) < (N : ℝ)) {C₀ 
               (mul_nonneg (Real.rpow_nonneg hKs_pos.le _) (Real.rpow_nonneg zero_le_two _))
     have hf2_int : Integrable (fun z : EuclideanSpace ℝ (Fin d) ↦ ‖f z‖ ^ 2) volume :=
       (memLp_two_iff_integrable_sq f.continuous.norm.aestronglyMeasurable).mp
-        (f.memLp 2 volume).norm
+        (f.memLp 2 (by norm_num) volume).norm
     have hint1 : Integrable (fun z : EuclideanSpace ℝ (Fin d) ↦
         hpPolyWt10 (N : ℝ) ρ⁻¹ x₀ x * (1 + ‖cleAdjoint A (x - z)‖) ^ (-(N : ℝ)) *
           ‖f z‖ ^ 2) volume := by
@@ -1324,7 +1324,7 @@ theorem anisotropic_l2_constancy {d N : ℕ} (hN : (d : ℝ) < (N : ℝ)) {C₀ 
   -- Integrate `hpt_x` over `x ∈ ℝ^d`!
   have hf2_int : Integrable (fun x : EuclideanSpace ℝ (Fin d) ↦ ‖f x‖ ^ 2) volume :=
     (memLp_two_iff_integrable_sq f.continuous.norm.aestronglyMeasurable).mp
-      (f.memLp 2 volume).norm
+      (f.memLp 2 (by norm_num) volume).norm
   have hlhs_int : Integrable (fun x : EuclideanSpace ℝ (Fin d) ↦
       ‖f x‖ ^ 2 * hpPolyWt10 (2 * (N : ℝ)) ρ⁻¹ x₀ x) volume := by
     refine hf2_int.mono' ?_ (Filter.Eventually.of_forall fun x ↦ ?_)

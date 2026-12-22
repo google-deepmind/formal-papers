@@ -60,6 +60,11 @@ seminormed additive commutative groups, and real normed spaces:
   `Dynamics.Semigroup.not_exponentiallyAttractsAtRate_singleton_zero_expContractionFlow_zero`,
   `Dynamics.Semigroup.not_isExponentiallyAttractingSet_singleton_zero_expContractionFlow_zero`:
   positive and `[Nontrivial]` negative witnesses on real normed spaces.
+
+## References
+
+* Radoslaw Czaja, Stefanie Sonner, *A panoramic view of exponential attractors*,
+  arXiv:2506.10388 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

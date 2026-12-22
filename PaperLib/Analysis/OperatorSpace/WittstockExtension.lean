@@ -31,6 +31,11 @@ non-injectivity counterexample, and rigid operator inclusions `Submodule.IsRigid
   characterization, and separation witness.
 - `Submodule.IsRigidOpInclusion`, `Submodule.isRigidOpInclusion_self`,
   `Submodule.not_isRigidOpInclusion_bot_top`: rigid inclusions of operator spaces and witnesses.
+
+## References
+
+* Thomas Sinclair, *A short proof of the existence of the injective envelope of an operator
+  space*, arXiv:2507.10931 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -322,37 +327,39 @@ theorem exists_isCompleteContraction_extension_cstar {A H : Type*} [CStarAlgebra
            by simpa [CStarMatrix.star_apply] using hM10,
            by simpa [CStarMatrix.star_apply] using hM01,
            ⟨star r, by simp [CStarMatrix.star_apply, hr, star_smul]⟩⟩⟩
-    let diag0 (M : paulsenS) : ℂ := Classical.choose M.2.1
-    let diag1 (M : paulsenS) : ℂ := Classical.choose M.2.2.2.2
-    have hdiag0 (M : paulsenS) : M.1 0 0 = diag0 M • (1 : A) := Classical.choose_spec M.2.1
-    have hdiag1 (M : paulsenS) : M.1 1 1 = diag1 M • (1 : A) := Classical.choose_spec M.2.2.2.2
+    let diag0 (M : paulsenS) : ℂ := Classical.choose M.property.1
+    let diag1 (M : paulsenS) : ℂ := Classical.choose M.property.2.2.2
+    have hdiag0 (M : paulsenS) : M.val 0 0 = diag0 M • (1 : A) := Classical.choose_spec M.property.1
+    have hdiag1 (M : paulsenS) : M.val 1 1 = diag1 M • (1 : A) :=
+        Classical.choose_spec M.property.2.2.2
     have hsmul1 {a b : ℂ} (hab : a • (1 : A) = b • (1 : A)) : a = b :=
       (smul_one_eq_smul_one_iff a b).mp hab
     let paulsenMap : paulsenS →ₗ[ℂ] CStarMatrix (Fin 2) (Fin 2) (H →L[ℂ] H) :=
       { toFun := fun M ↦ CStarMatrix.twoByTwo
-          (diag0 M • (1 : H →L[ℂ] H)) (φ ⟨M.1 0 1, M.2.2.1⟩)
-          (star (φ ⟨star (M.1 1 0), M.2.2.2.1⟩)) (diag1 M • (1 : H →L[ℂ] H))
+          (diag0 M • (1 : H →L[ℂ] H)) (φ ⟨M.val 0 1, M.property.2.1⟩)
+          (star (φ ⟨star (M.val 1 0), M.property.2.2.1⟩)) (diag1 M • (1 : H →L[ℂ] H))
         map_add' := fun M N ↦ by
           have hd0 : diag0 (M + N) = diag0 M + diag0 N := hsmul1 <| by
             rw [← hdiag0 (M + N), add_smul, ← hdiag0 M, ← hdiag0 N]; rfl
           have hd1 : diag1 (M + N) = diag1 M + diag1 N := hsmul1 <| by
             rw [← hdiag1 (M + N), add_smul, ← hdiag1 M, ← hdiag1 N]; rfl
-          have h10 : (⟨star ((M + N).1 1 0), (M + N).2.2.2.1⟩ : E) =
-              ⟨star (M.1 1 0), M.2.2.2.1⟩ + ⟨star (N.1 1 0), N.2.2.2.1⟩ := by
+          have h10 : (⟨star ((M + N).val 1 0), (M + N).property.2.2.1⟩ : E) =
+              ⟨star (M.val 1 0), M.property.2.2.1⟩ + ⟨star (N.val 1 0), N.property.2.2.1⟩ := by
             ext; simp [CStarMatrix.add_apply, star_add]
-          rw [hd0, hd1, show (⟨(M + N).1 0 1, (M + N).2.2.1⟩ : E) =
-            ⟨M.1 0 1, M.2.2.1⟩ + ⟨N.1 0 1, N.2.2.1⟩ from rfl, h10, map_add, map_add, star_add]
+          rw [hd0, hd1, show (⟨(M + N).val 0 1, (M + N).property.2.1⟩ : E) =
+            ⟨M.val 0 1, M.property.2.1⟩ +
+                ⟨N.val 0 1, N.property.2.1⟩ from rfl, h10, map_add, map_add, star_add]
           simp [add_smul]
         map_smul' := fun c M ↦ by
           have hd0 : diag0 (c • M) = c * diag0 M := hsmul1 <| by
             rw [← hdiag0 (c • M), mul_smul, ← hdiag0 M]; rfl
           have hd1 : diag1 (c • M) = c * diag1 M := hsmul1 <| by
             rw [← hdiag1 (c • M), mul_smul, ← hdiag1 M]; rfl
-          have h10 : (⟨star ((c • M).1 1 0), (c • M).2.2.2.1⟩ : E) =
-              star c • ⟨star (M.1 1 0), M.2.2.2.1⟩ := by
+          have h10 : (⟨star ((c • M).val 1 0), (c • M).property.2.2.1⟩ : E) =
+              star c • ⟨star (M.val 1 0), M.property.2.2.1⟩ := by
             ext; simp [CStarMatrix.smul_apply, star_smul]
-          rw [hd0, hd1, show (⟨(c • M).1 0 1, (c • M).2.2.1⟩ : E) =
-            c • ⟨M.1 0 1, M.2.2.1⟩ from rfl, h10, map_smul, map_smul, star_smul, star_star]
+          rw [hd0, hd1, show (⟨(c • M).val 0 1, (c • M).property.2.1⟩ : E) =
+            c • ⟨M.val 0 1, M.property.2.1⟩ from rfl, h10, map_smul, map_smul, star_smul, star_star]
           simp [mul_smul] }
     have hpaulsen_cp : PaperLib.Submodule.IsCompletelyPositiveOn paulsenS paulsenMap := by
       intro k M hM
@@ -361,9 +368,10 @@ theorem exists_isCompleteContraction_extension_cstar {A H : Type*} [CStarAlgebra
         CStarMatrix.ofMatrix (Matrix.of fun p q ↦ diag0 (M p q))
       let Μ : CStarMatrix (Fin k) (Fin k) ℂ :=
         CStarMatrix.ofMatrix (Matrix.of fun p q ↦ diag1 (M p q))
-      let X : Matrix (Fin k) (Fin k) E := Matrix.of fun p q ↦ ⟨(M p q).1 0 1, (M p q).2.2.1⟩
-      have h10_sub (p q : Fin k) : (⟨star ((M p q).1 1 0), (M p q).2.2.2.1⟩ : E) =
-          ⟨(M q p).1 0 1, (M q p).2.2.1⟩ := by
+      let X : Matrix (Fin k) (Fin k) E :=
+          Matrix.of fun p q ↦ ⟨(M p q).val 0 1, (M p q).property.2.1⟩
+      have h10_sub (p q : Fin k) : (⟨star ((M p q).val 1 0), (M p q).property.2.2.1⟩ : E) =
+          ⟨(M q p).val 0 1, (M q p).property.2.1⟩ := by
         ext; simpa [CStarMatrix.star_apply] using congrArg
           (fun N : CStarMatrix (Fin k) (Fin k) (CStarMatrix (Fin 2) (Fin 2) A) ↦ N q p 0 1)
           hM_sa.star_eq
@@ -371,13 +379,13 @@ theorem exists_isCompleteContraction_extension_cstar {A H : Type*} [CStarAlgebra
           (CStarMatrix.ofMatrix (X.map E.subtype))
           (star (CStarMatrix.ofMatrix (X.map E.subtype))) (diagScalarCStarHom k Μ) := by
         rw [show diagScalarCStarHom k Λ =
-            CStarMatrix.ofMatrix (Matrix.of fun p q ↦ (M p q).1 0 0) from
+            CStarMatrix.ofMatrix (Matrix.of fun p q ↦ (M p q).val 0 0) from
             by ext p q; exact (hdiag0 (M p q)).symm,
           show diagScalarCStarHom k Μ =
-            CStarMatrix.ofMatrix (Matrix.of fun p q ↦ (M p q).1 1 1) from
+            CStarMatrix.ofMatrix (Matrix.of fun p q ↦ (M p q).val 1 1) from
             by ext p q; exact (hdiag1 (M p q)).symm,
           show star (CStarMatrix.ofMatrix (X.map E.subtype)) =
-            CStarMatrix.ofMatrix (Matrix.of fun p q ↦ (M p q).1 1 0) from by
+            CStarMatrix.ofMatrix (Matrix.of fun p q ↦ (M p q).val 1 0) from by
             ext p q; symm; simpa [CStarMatrix.star_apply, X] using
               congrArg (fun y : E ↦ star (y : A)) (h10_sub p q)]
         exact (cstarMatrix_finTwo_swap_nonneg_iff (M.map paulsenS.subtype)).mp hM
@@ -467,7 +475,7 @@ theorem exists_isCompleteContraction_extension_cstar {A H : Type*} [CStarAlgebra
     let Ψ : CStarMatrix (Fin 2) (Fin 2) A →CP CStarMatrix (Fin 2) (Fin 2) (H →L[ℂ] H) :=
       { toLinearMap := e₂.symm.toAlgEquiv.toLinearMap.comp Ψ'.toLinearMap
         map_cstarMatrix_nonneg' := fun k M hM ↦ by
-          rw [show M.map (e₂.symm.toAlgEquiv.toLinearMap.comp Ψ'.toLinearMap) =
+          rw [show M.map (e₂.symm.toAlgEquiv.toLinearMap.comp Ψ'.toLinearMap).toFun =
             CStarMatrix.mapₙₐ e₂.symm.toNonUnitalStarAlgHom (M.map Ψ') from by ext p q; rfl]
           exact map_nonneg (CStarMatrix.mapₙₐ e₂.symm.toNonUnitalStarAlgHom)
             (Ψ'.map_cstarMatrix_nonneg M hM) }
@@ -477,13 +485,15 @@ theorem exists_isCompleteContraction_extension_cstar {A H : Type*} [CStarAlgebra
       let oneP : paulsenS := ⟨1, hpaulsenS.one_mem⟩
       have hd0 : diag0 oneP = 1 := hsmul1 (by simpa [oneP] using (hdiag0 oneP).symm)
       have hd1 : diag1 oneP = 1 := hsmul1 (by simpa [oneP] using (hdiag1 oneP).symm)
-      have hφ01 : φ ⟨oneP.1 0 1, oneP.2.2.1⟩ = 0 := by
-        rw [show (⟨oneP.1 0 1, oneP.2.2.1⟩ : E) = 0 from by ext; simp [oneP], map_zero]
-      have hφ10 : φ ⟨star (oneP.1 1 0), oneP.2.2.2.1⟩ = 0 := by
-        rw [show (⟨star (oneP.1 1 0), oneP.2.2.2.1⟩ : E) = 0 from by ext; simp [oneP], map_zero]
+      have hφ01 : φ ⟨oneP.val 0 1, oneP.property.2.1⟩ = 0 := by
+        rw [show (⟨oneP.val 0 1, oneP.property.2.1⟩ : E) = 0 from by ext; simp [oneP], map_zero]
+      have hφ10 : φ ⟨star (oneP.val 1 0), oneP.property.2.2.1⟩ = 0 := by
+        rw [show (⟨star (oneP.val 1 0), oneP.property.2.2.1⟩ : E) =
+            0 from by ext; simp [oneP], map_zero]
       change Ψ oneP = 1; rw [hΨ_ext oneP]
-      change CStarMatrix.twoByTwo (diag0 oneP • (1 : H →L[ℂ] H)) (φ ⟨oneP.1 0 1, oneP.2.2.1⟩)
-        (star (φ ⟨star (oneP.1 1 0), oneP.2.2.2.1⟩)) (diag1 oneP • (1 : H →L[ℂ] H)) = 1
+      change CStarMatrix.twoByTwo (diag0 oneP • (1 : H →L[ℂ] H))
+          (φ ⟨oneP.val 0 1, oneP.property.2.1⟩)
+        (star (φ ⟨star (oneP.val 1 0), oneP.property.2.2.1⟩)) (diag1 oneP • (1 : H →L[ℂ] H)) = 1
       rw [hd0, hd1, hφ01, hφ10, one_smul, star_zero, CStarMatrix.twoByTwo_one]
     let ψL : A →ₗ[ℂ] (H →L[ℂ] H) :=
       { toFun := fun a ↦ (Ψ (CStarMatrix.twoByTwo 0 a 0 0)) 0 1
@@ -499,16 +509,19 @@ theorem exists_isCompleteContraction_extension_cstar {A H : Type*} [CStarAlgebra
         OperatorSpace.matrixNorm ℂ m n (x.map ψL) ≤ OperatorSpace.matrixNorm ℂ m n x := by
       let X := x.map fun a ↦ CStarMatrix.twoByTwo 0 a 0 0
       have h1 : OperatorSpace.matrixNorm ℂ m n (x.map ψL) ≤
-          OperatorSpace.matrixNorm ℂ m n (X.map Ψ.toContinuousLinearMap) := by
+          OperatorSpace.matrixNorm
+            ℂ m n (X.map (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap Ψ)) := by
         change OperatorSpace.matrixNorm ℂ m n
-          ((X.map Ψ.toContinuousLinearMap).map fun M ↦ M 0 1) ≤ _
+          ((X.map (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap Ψ)).map fun M ↦ M 0 1) ≤ _
         rw [CStarAlgebra.cstar_matrixNorm_eq, CStarAlgebra.cstar_matrixNorm_eq]
-        exact paulsen_corner_output_norm_le (X.map Ψ.toContinuousLinearMap)
+        exact
+          paulsen_corner_output_norm_le
+          (X.map (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap Ψ))
       have h3 : OperatorSpace.matrixNorm ℂ m n X ≤ OperatorSpace.matrixNorm ℂ m n x := by
         rw [CStarAlgebra.cstar_matrixNorm_eq, CStarAlgebra.cstar_matrixNorm_eq]
         exact paulsen_corner_input_norm_le x
       exact h1.trans (((ContinuousLinearMap.isCompleteContraction_iff_forall_matrixNorm_le
-        Ψ.toContinuousLinearMap).mp hΨ_cc m n X).trans h3)
+        (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap Ψ)).mp hΨ_cc m n X).trans h3)
     let ψ : A →L[ℂ] (H →L[ℂ] H) := ψL.mkContinuous 1 fun a ↦ by
       have h11 := hψ_matrix_le 1 1 (Matrix.of fun _ _ ↦ a)
       change OperatorSpace.matrixNorm ℂ 1 1 (Matrix.of fun _ _ ↦ ψL a) ≤
@@ -517,7 +530,8 @@ theorem exists_isCompleteContraction_extension_cstar {A H : Type*} [CStarAlgebra
     refine ⟨ψ, (ContinuousLinearMap.isCompleteContraction_iff_forall_matrixNorm_le ψ).mpr
         hψ_matrix_le, fun x ↦ ?_⟩
     change (Ψ (CStarMatrix.twoByTwo 0 (x : A) 0 0)) 0 1 = φ x
-    rw [hΨ_ext ⟨CStarMatrix.twoByTwo 0 (x : A) 0 0, ⟨0, by simp⟩, x.2, by simp, ⟨0, by simp⟩⟩]
+    rw [hΨ_ext ⟨CStarMatrix.twoByTwo 0
+        (x : A) 0 0, ⟨0, by simp⟩, x.property, by simp, ⟨0, by simp⟩⟩]
     simp [paulsenMap]
   · have : Subsingleton A := not_nontrivial_iff_subsingleton.mp hA
     refine ⟨0, (ContinuousLinearMap.isCompleteContraction_iff _).mpr <| by
@@ -537,7 +551,7 @@ private lemma isCompleteContraction_comp {𝕜 E F G : Type*} [RCLike 𝕜]
     (hv : v.IsCompleteContraction 𝕜) (hu : u.IsCompleteContraction 𝕜) :
     (v.comp u).IsCompleteContraction 𝕜 := by
   rw [ContinuousLinearMap.isCompleteContraction_iff] at hv hu ⊢
-  exact (ContinuousLinearMap.ecbNorm_comp_le v u).trans (mul_le_one' hv hu)
+  exact (ContinuousLinearMap.ecbNorm_comp_le v u).trans (mul_le_one hv hu)
 
 /-- **Wittstock's extension theorem** (subspace inclusion form for $B(K)$): for submodules
 `E ≤ B` of `K →L[ℂ] K`, every completely contractive map `φ : E →L[ℂ] (H →L[ℂ] H)` extends to a
@@ -548,7 +562,7 @@ theorem exists_isCompleteContraction_extension {K H : Type*}
     {E B : Submodule ℂ (K →L[ℂ] K)} (hEB : E ≤ B) (φ : E →L[ℂ] (H →L[ℂ] H))
     (hφ : φ.IsCompleteContraction ℂ) :
     ∃ ψ : B →L[ℂ] (H →L[ℂ] H), ψ.IsCompleteContraction ℂ ∧
-      ∀ x : E, ψ ⟨x.1, hEB x.2⟩ = φ x := by
+      ∀ x : E, ψ ⟨x.val, hEB x.property⟩ = φ x := by
   obtain ⟨Ψ, hΨ_cc, hΨ_ext⟩ := exists_isCompleteContraction_extension_cstar E φ hφ
   exact ⟨Ψ.comp B.subtypeL, isCompleteContraction_comp hΨ_cc (isCompleteContraction_subtypeL B),
     fun x ↦ hΨ_ext x⟩
@@ -566,7 +580,7 @@ def IsInjectiveOpSpace.{u} {H : Type u} [NormedAddCommGroup H] [InnerProductSpac
     [CompleteSpace H] (E : Submodule ℂ (H →L[ℂ] H)) : Prop :=
   ∀ (K : Type u) [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
     (A B : Submodule ℂ (K →L[ℂ] K)) (hAB : A ≤ B) (φ : A →L[ℂ] E), φ.IsCompleteContraction ℂ →
-    ∃ φ' : B →L[ℂ] E, φ'.IsCompleteContraction ℂ ∧ ∀ x : A, φ' ⟨x.1, hAB x.2⟩ = φ x
+    ∃ φ' : B →L[ℂ] E, φ'.IsCompleteContraction ℂ ∧ ∀ x : A, φ' ⟨x.val, hAB x.property⟩ = φ x
 
 /-- Definitional characterization of `Submodule.IsInjectiveOpSpace`. -/
 theorem isInjectiveOpSpace_def.{u} {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
@@ -574,7 +588,8 @@ theorem isInjectiveOpSpace_def.{u} {H : Type u} [NormedAddCommGroup H] [InnerPro
     E.IsInjectiveOpSpace ↔
       ∀ (K : Type u) [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
         (A B : Submodule ℂ (K →L[ℂ] K)) (hAB : A ≤ B) (φ : A →L[ℂ] E), φ.IsCompleteContraction ℂ →
-        ∃ φ' : B →L[ℂ] E, φ'.IsCompleteContraction ℂ ∧ ∀ x : A, φ' ⟨x.1, hAB x.2⟩ = φ x := Iff.rfl
+        ∃ φ' : B →L[ℂ] E, φ'.IsCompleteContraction ℂ ∧
+            ∀ x : A, φ' ⟨x.val, hAB x.property⟩ = φ x := Iff.rfl
 
 /-- Characterization of `Submodule.IsInjectiveOpSpace` by its universal extension property. -/
 theorem isInjectiveOpSpace_iff.{u} {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
@@ -582,7 +597,8 @@ theorem isInjectiveOpSpace_iff.{u} {H : Type u} [NormedAddCommGroup H] [InnerPro
     E.IsInjectiveOpSpace ↔
       ∀ (K : Type u) [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
         (A B : Submodule ℂ (K →L[ℂ] K)) (hAB : A ≤ B) (φ : A →L[ℂ] E), φ.IsCompleteContraction ℂ →
-        ∃ φ' : B →L[ℂ] E, φ'.IsCompleteContraction ℂ ∧ ∀ x : A, φ' ⟨x.1, hAB x.2⟩ = φ x := Iff.rfl
+        ∃ φ' : B →L[ℂ] E, φ'.IsCompleteContraction ℂ ∧
+            ∀ x : A, φ' ⟨x.val, hAB x.property⟩ = φ x := Iff.rfl
 
 private lemma isCompleteContraction_codRestrict {𝕜 E F : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [OperatorSpace 𝕜 E]
@@ -608,15 +624,15 @@ private lemma extend_of_cc_idempotent {H K : Type*} [NormedAddCommGroup H] [Inne
     (hP_cc : P.IsCompleteContraction ℂ) (hP_idem : P.comp P = P)
     (hP_range : LinearMap.range P.toLinearMap = E) {A B : Submodule ℂ (K →L[ℂ] K)} (hAB : A ≤ B)
     (φ : A →L[ℂ] E) (hφ : φ.IsCompleteContraction ℂ) :
-    ∃ φ' : B →L[ℂ] E, φ'.IsCompleteContraction ℂ ∧ ∀ x : A, φ' ⟨x.1, hAB x.2⟩ = φ x := by
+    ∃ φ' : B →L[ℂ] E, φ'.IsCompleteContraction ℂ ∧ ∀ x : A, φ' ⟨x.val, hAB x.property⟩ = φ x := by
   obtain ⟨ψ, hψ_cc, hψ_ext⟩ := exists_isCompleteContraction_extension hAB (E.subtypeL.comp φ)
     (isCompleteContraction_comp (isCompleteContraction_subtypeL E) hφ)
   have hmem (b : B) : P (ψ b) ∈ E := hP_range ▸ ⟨ψ b, rfl⟩
   refine ⟨(P.comp ψ).codRestrict E hmem,
     isCompleteContraction_codRestrict E hmem (isCompleteContraction_comp hP_cc hψ_cc), fun x ↦ ?_⟩
-  ext1; change P (ψ ⟨x.1, hAB x.2⟩) = (φ x).1; rw [hψ_ext x]
-  obtain ⟨S, hS⟩ : ∃ S : H →L[ℂ] H, P S = (φ x).1 := hP_range ▸ (φ x).2
-  change P (φ x).1 = (φ x).1; rw [← hS]
+  ext1; change P (ψ ⟨x.val, hAB x.property⟩) = (φ x).val; rw [hψ_ext x]
+  obtain ⟨S, hS⟩ : ∃ S : H →L[ℂ] H, P S = (φ x).val := hP_range ▸ (φ x).property
+  change P (φ x).val = (φ x).val; rw [← hS]
   exact congrArg (fun f : (H →L[ℂ] H) →L[ℂ] (H →L[ℂ] H) ↦ f S) hP_idem
 
 /-- An operator subspace `E ≤ (H →L[ℂ] H)` is injective if and only if it is the range of a
@@ -636,8 +652,9 @@ theorem isInjectiveOpSpace_iff_exists_cc_idempotent.{u} {H : Type u} [NormedAddC
   let φ : (H →L[ℂ] H) →L[ℂ] (H →L[ℂ] H) := E.subtypeL.comp (φ'.comp toTop)
   refine ⟨φ, isCompleteContraction_comp (isCompleteContraction_subtypeL E)
     (isCompleteContraction_comp hφ'_cc htoTop_cc),
-    ContinuousLinearMap.ext fun T ↦ congrArg Subtype.val (hφ'_ext ⟨φ T, (φ' (toTop T)).2⟩), ?_⟩
-  ext T; exact ⟨fun ⟨S, hS⟩ ↦ hS ▸ (φ' (toTop S)).2,
+    ContinuousLinearMap.ext fun T ↦ congrArg Subtype.val (hφ'_ext ⟨φ T, (φ'
+        (toTop T)).property⟩), ?_⟩
+  ext T; exact ⟨fun ⟨S, hS⟩ ↦ hS ▸ (φ' (toTop S)).property,
     fun hT ↦ ⟨T, congrArg Subtype.val (hφ'_ext ⟨T, hT⟩)⟩⟩
 
 /-- Universe-polymorphic extension property of an injective concrete operator space `E`. -/
@@ -646,7 +663,7 @@ theorem IsInjectiveOpSpace.extend_universe.{u, v} {H : Type u} [NormedAddCommGro
     (hE : E.IsInjectiveOpSpace) (K : Type v) [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     [CompleteSpace K] (A B : Submodule ℂ (K →L[ℂ] K)) (hAB : A ≤ B) (φ : A →L[ℂ] E)
     (hφ : φ.IsCompleteContraction ℂ) :
-    ∃ φ' : B →L[ℂ] E, φ'.IsCompleteContraction ℂ ∧ ∀ x : A, φ' ⟨x.1, hAB x.2⟩ = φ x := by
+    ∃ φ' : B →L[ℂ] E, φ'.IsCompleteContraction ℂ ∧ ∀ x : A, φ' ⟨x.val, hAB x.property⟩ = φ x := by
   obtain ⟨_, hP_cc, hP_idem, hP_range⟩ := (isInjectiveOpSpace_iff_exists_cc_idempotent E).mp hE
   exact extend_of_cc_idempotent hP_cc hP_idem hP_range hAB φ hφ
 
@@ -790,17 +807,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [OperatorSpace �
 contractive endomorphism `θ : B →L[ℂ] B` fixing `A` pointwise equals the identity on `B`. -/
 def IsRigidOpInclusion (A B : Submodule ℂ E) : Prop :=
   A ≤ B ∧ ∀ θ : B →L[ℂ] B, θ.IsCompleteContraction ℂ →
-    (∀ x : B, x.1 ∈ A → θ x = x) → θ = ContinuousLinearMap.id ℂ B
+    (∀ x : B, x.val ∈ A → θ x = x) → θ = ContinuousLinearMap.id ℂ B
 
 /-- Definitional characterization of `Submodule.IsRigidOpInclusion`. -/
 theorem isRigidOpInclusion_def (A B : Submodule ℂ E) :
     A.IsRigidOpInclusion B ↔ A ≤ B ∧ ∀ θ : B →L[ℂ] B, θ.IsCompleteContraction ℂ →
-      (∀ x : B, x.1 ∈ A → θ x = x) → θ = ContinuousLinearMap.id ℂ B := Iff.rfl
+      (∀ x : B, x.val ∈ A → θ x = x) → θ = ContinuousLinearMap.id ℂ B := Iff.rfl
 
 /-- Characterization of `Submodule.IsRigidOpInclusion`. -/
 @[simp, grind =] theorem isRigidOpInclusion_iff (A B : Submodule ℂ E) :
     A.IsRigidOpInclusion B ↔ A ≤ B ∧ ∀ θ : B →L[ℂ] B, θ.IsCompleteContraction ℂ →
-      (∀ x : B, x.1 ∈ A → θ x = x) → θ = ContinuousLinearMap.id ℂ B := Iff.rfl
+      (∀ x : B, x.val ∈ A → θ x = x) → θ = ContinuousLinearMap.id ℂ B := Iff.rfl
 
 /-- Inclusion `A ≤ B` extracted from `A.IsRigidOpInclusion B`. -/
 theorem IsRigidOpInclusion.le {A B : Submodule ℂ E} (h : A.IsRigidOpInclusion B) : A ≤ B := h.1
@@ -808,7 +825,7 @@ theorem IsRigidOpInclusion.le {A B : Submodule ℂ E} (h : A.IsRigidOpInclusion 
 /-- Positive witness for `Submodule.IsRigidOpInclusion`: the identity inclusion `B ≤ B` is
 always rigid (in particular on nontrivial spaces such as `ℂ`). -/
 theorem isRigidOpInclusion_self (B : Submodule ℂ E) : B.IsRigidOpInclusion B :=
-  ⟨le_rfl, fun _ _ hfix ↦ ContinuousLinearMap.ext fun x ↦ hfix x x.2⟩
+  ⟨le_rfl, fun _ _ hfix ↦ ContinuousLinearMap.ext fun x ↦ hfix x x.property⟩
 
 /-- Negative witness for `Submodule.IsRigidOpInclusion`: on any nontrivial operator space `E`,
 the inclusion `⊥ ≤ ⊤` is not rigid (witnessed by the zero endomorphism `0 : ⊤ →L[ℂ] ⊤`). -/
@@ -817,12 +834,12 @@ theorem not_isRigidOpInclusion_bot_top [Nontrivial E] :
   have h0_cc : (0 : (⊤ : Submodule ℂ E) →L[ℂ] (⊤ : Submodule ℂ E)).IsCompleteContraction ℂ := by
     rw [ContinuousLinearMap.isCompleteContraction_iff, ContinuousLinearMap.ecbNorm_zero]
     exact zero_le_one
-  have h0_fix (x : (⊤ : Submodule ℂ E)) (hx : x.1 ∈ (⊥ : Submodule ℂ E)) :
+  have h0_fix (x : (⊤ : Submodule ℂ E)) (hx : x.val ∈ (⊥ : Submodule ℂ E)) :
       (0 : (⊤ : Submodule ℂ E) →L[ℂ] (⊤ : Submodule ℂ E)) x = x := by
     rw [show x = 0 from Subtype.ext ((Submodule.mem_bot ℂ).mp hx), map_zero]
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
   exact hv (by simpa using (congrArg (fun f : (⊤ : Submodule ℂ E) →L[ℂ] (⊤ : Submodule ℂ E) ↦
-    (f ⟨v, Submodule.mem_top⟩).1) (h.2 0 h0_cc h0_fix)).symm)
+    (f ⟨v, Submodule.mem_top⟩).val) (h.2 0 h0_cc h0_fix)).symm)
 
 end Rigid
 

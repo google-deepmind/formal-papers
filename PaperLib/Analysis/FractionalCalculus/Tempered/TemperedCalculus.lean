@@ -1,8 +1,9 @@
 module
 
 public import PaperLib.Analysis.FractionalCalculus.Tempered.ImproperScaling
-public import PaperLib.Analysis.FractionalSobolev.RealSpace
 public import Mathlib.Analysis.Convolution
+public import Mathlib.Analysis.Distribution.Sobolev
+public import Mathlib.Analysis.Fourier.LpSpace
 
 import PaperLib.Analysis.FractionalCalculus.PrabhakarInversion
 import PaperLib.Analysis.FractionalCalculus.PrabhakarKernel
@@ -10,6 +11,7 @@ import PaperLib.Analysis.FractionalCalculus.WeylFourier
 import PaperLib.Analysis.Fourier.BochnerPlancherel
 import PaperLib.Analysis.SpecialFunctions.RiemannLiouville
 import Mathlib.Analysis.Fourier.Convolution
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
 /-!
 # Tempered Fractional Calculus Operators on Intervals and $\mathbb{R}$
@@ -63,6 +65,12 @@ Fourier tempering):
   `MeasureTheory.fourier_weylTemperedIntegral`,
   `MeasureTheory.memSobolev_iff_memLp_tempered_weight_smul_fourier`: whole-line tempered
   fractional operators, Fourier symbols, and Sobolev norm equivalence.
+
+## References
+
+* Sheng Chen, Jie Shen, Li-Lian Wang, *Laguerre Functions and Their Applications to Tempered
+  Fractional Differential Equations on Infinite Intervals*, arXiv:1703.04942 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1340,7 +1348,30 @@ theorem memSobolev_iff_memLp_tempered_weight_smul_fourier {s lam : ℝ} (hs : 0 
       (Lp.toTemperedDistribution (Complex.ofRealCLM.compLp v)) ↔
       MemLp (fun ξ : ℝ ↦ ((lam ^ 2 + (2 * Real.pi * ‖ξ‖) ^ 2) ^ (s / 2) : ℝ) •
         (𝓕 (Complex.ofRealCLM.compLp v) : Lp ℂ 2 (volume : Measure ℝ)) ξ) 2 volume := by
-  rw [PaperLib.RealFracSobolev.memSobolev_iff_memLp_japaneseBracket_smul_fourier]
+  have hmem_jb :
+      TemperedDistribution.MemSobolev s 2
+        (Lp.toTemperedDistribution (Complex.ofRealCLM.compLp v)) ↔
+        MemLp (fun ξ : ℝ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) •
+          (𝓕 (Complex.ofRealCLM.compLp v) : Lp ℂ 2 (volume : Measure ℝ)) ξ) 2 volume := by
+    set w : ℝ → ℂ := fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)
+    have hw : w.HasTemperateGrowth := by fun_prop
+    set F : Lp ℂ 2 (volume : Measure ℝ) := 𝓕 (Complex.ofRealCLM.compLp v)
+    rw [TemperedDistribution.memSobolev_iff_exists_smulLeftCLM_fourier,
+      Lp.fourier_toTemperedDistribution_eq]
+    constructor
+    · rintro ⟨f', hf'⟩
+      have hloc : LocallyIntegrable (fun ξ ↦ w ξ • F ξ) volume :=
+        ((Lp.memLp F).locallyIntegrable one_le_two).continuous_smul (by fun_prop)
+      have hae : (f' : ℝ → ℂ) =ᵐ[volume] fun ξ ↦ w ξ • F ξ :=
+        Lp.ae_eq_of_toTemperedDistribution_apply_eq f' hloc fun φ ↦ by
+          rw [← hf', Lp.smulLeftCLM_toTemperedDistribution_apply hw F φ]
+      exact (Lp.memLp f').ae_eq hae
+    · intro hmem
+      refine ⟨hmem.toLp _, ?_⟩
+      ext φ
+      rw [Lp.smulLeftCLM_toTemperedDistribution_apply hw F φ, Lp.toTemperedDistribution_apply]
+      exact integral_congr_ae (hmem.coeFn_toLp.mono fun ξ hξ ↦ by simp only [hξ, w])
+  rw [hmem_jb]
   set F : Lp ℂ 2 (volume : Measure ℝ) := 𝓕 (Complex.ofRealCLM.compLp v)
   have hmeas_t : AEStronglyMeasurable
       (fun ξ : ℝ ↦ ((lam ^ 2 + (2 * Real.pi * ‖ξ‖) ^ 2) ^ (s / 2) : ℝ) • F ξ) volume :=

@@ -237,9 +237,9 @@ theorem exists_mem_sdiff_connectedComponentIn {Y : Type*}
   have : CompactSpace S := isCompact_iff_compactSpace.mp hS_cl.isCompact
   let x : S := ⟨x₀, hx₀.1, hUF hx₀.2⟩
   let U_S : Set S := Subtype.val ⁻¹' U
-  have hUS_open : IsOpen U_S := hU.preimage continuous_subtype_val
+  have hUS_open : IsOpen U_S := hU.preimage continuous_subtypeVal
   have hcc_sub : connectedComponent x ⊆ U_S := fun z hz ↦ by
-    have hz' : z.1 ∈ connectedComponentIn S x₀ := by
+    have hz' : z.val ∈ connectedComponentIn S x₀ := by
       rw [connectedComponentIn_eq_image (show x₀ ∈ S from ⟨hx₀.1, hUF hx₀.2⟩)]
       exact ⟨z, hz, rfl⟩
     exact hcomp_sub_U hz'
@@ -247,10 +247,10 @@ theorem exists_mem_sdiff_connectedComponentIn {Y : Type*}
     rw [← connectedComponent_eq_iInter_isClopen x, Set.disjoint_compl_left_iff_subset]
     exact hcc_sub
   obtain ⟨t, ht⟩ := hUS_open.isClosed_compl.isCompact.elim_finite_subfamily_closed
-    (fun W : {W : Set S // IsClopen W ∧ x ∈ W} ↦ (W : Set S)) (fun W ↦ W.2.1.isClosed) hdisj
+    (fun W : {W : Set S // IsClopen W ∧ x ∈ W} ↦ (W : Set S)) (fun W ↦ W.property.1.isClosed) hdisj
   let V : Set S := ⋂ W ∈ t, (W : Set S)
-  have hV_clopen : IsClopen V := isClopen_biInter_finset fun W _ ↦ W.2.1
-  have hxV : x ∈ V := mem_iInter₂.mpr fun W _ ↦ W.2.2
+  have hV_clopen : IsClopen V := isClopen_biInter_finset fun W _ ↦ W.property.1
+  have hxV : x ∈ V := mem_iInter₂.mpr fun W _ ↦ W.property.2
   have hV_sub_US : V ⊆ U_S := fun z hz ↦ by
     by_contra hz'
     exact ht.le_bot ⟨hz', hz⟩
@@ -265,8 +265,8 @@ theorem exists_mem_sdiff_connectedComponentIn {Y : Type*}
     ext y
     constructor
     · rintro ⟨z, hz, rfl⟩
-      have hzO : z.1 ∈ O := by rwa [← mem_preimage, hOV]
-      exact ⟨z.2.1, hzO, hV_sub_US hz⟩
+      have hzO : z.val ∈ O := by rwa [← mem_preimage, hOV]
+      exact ⟨z.property.1, hzO, hV_sub_US hz⟩
     · rintro ⟨hyK, hyO, hyU⟩
       have hyS : y ∈ S := ⟨hyK, hUF hyU⟩
       have hyV : (⟨y, hyS⟩ : S) ∈ V := by

@@ -39,6 +39,11 @@ This module develops error-correcting codes equipped with a partial order on coo
    subfield-linear Singleton bounds, and Hyun–Kim poset existence theorems.
 4. **Concrete witnesses on `Fin 3` over `ZMod 2` and `ZMod 3`**: positive MDS witness, negative
    non-MDS witness, positive quotient-complement witness, and `[D : C] = 2` counterexample.
+
+## References
+
+* Mahir Bilen Can, *MDS Stabilizer Poset Codes*, arXiv:2410.20993 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -329,7 +334,7 @@ lemma coe_posetZeroBall {ι F : Type*} (P : PartialOrder ι) [Ring F]
 /-- Linear equivalence between `posetZeroBall P I` and `I → F` by coordinate restriction. -/
 noncomputable def posetZeroBallLinearEquiv {ι F : Type*} (P : PartialOrder ι) [Ring F]
     (I : @LowerSet ι P.toLE) : posetZeroBall (F := F) P I ≃ₗ[F] (I → F) where
-  toFun v i := v.1 i.1
+  toFun v i := v.val i.val
   invFun y := ⟨fun i ↦ by classical exact if hi : i ∈ I then y ⟨i, hi⟩ else 0, by
     intro i hi
     classical
@@ -339,7 +344,7 @@ noncomputable def posetZeroBallLinearEquiv {ι F : Type*} (P : PartialOrder ι) 
     classical
     by_cases hi : i ∈ I
     · simp [hi]
-    · have hv : Function.support v.1 ⊆ (I : Set ι) := v.2
+    · have hv : Function.support v.val ⊆ (I : Set ι) := v.property
       simp only [hi, ↓reduceDIte]; exact (Function.notMem_support.mp fun h ↦ hi (hv h)).symm
   right_inv y := by
     ext ⟨i, hi⟩
@@ -378,11 +383,12 @@ lemma natCard_posetBall {ι F : Type*} (P : PartialOrder ι) [Ring F] [Finite ι
     (I : @LowerSet ι P.toLE) (u : ι → F) :
     Nat.card (posetBall P I u) = (Nat.card F) ^ (Nat.card I) := by
   rw [posetBall_eq_vadd_posetZeroBall (F := F) P I u]
-  have hinj : Function.Injective (fun w : posetZeroBall (F := F) P I ↦ u + w.1) :=
+  have hinj : Function.Injective (fun w : posetZeroBall (F := F) P I ↦ u + w.val) :=
     fun _ _ h ↦ Subtype.ext (add_left_cancel h)
   have hsurj : Function.Surjective
       (fun w : posetZeroBall (F := F) P I ↦
-        (⟨u + w.1, ⟨w.1, w.2, rfl⟩⟩ : ↥(u +ᵥ (posetZeroBall (F := F) P I : Set (ι → F))))) := by
+        (⟨u + w.val, ⟨w.val, w.property, rfl⟩⟩ : ↥(u +ᵥ (posetZeroBall (F :=
+            F) P I : Set (ι → F))))) := by
     rintro ⟨v, w, hw, rfl⟩; exact ⟨⟨w, hw⟩, rfl⟩
   have heq := Nat.card_congr
     (Equiv.ofBijective _ ⟨fun _ _ h ↦ hinj (Subtype.ext_iff.mp h), hsurj⟩)
@@ -623,8 +629,8 @@ lemma exists_lowerSet_card_eq {ι : Type*} (P : PartialOrder ι) [Fintype ι]
   let _ := P; obtain ⟨e, he⟩ := PaperLib.Order.UpperLower.exists_linearExtension ι
   refine ⟨LowerSet.prefixChain he ⟨k, Nat.lt_succ_of_le hk⟩, ?_⟩
   let f : Fin k ≃ LowerSet.prefixChain he ⟨k, Nat.lt_succ_of_le hk⟩ :=
-    { toFun := fun j ↦ ⟨e ⟨j.1, lt_of_lt_of_le j.2 hk⟩, by simp⟩
-      invFun := fun x ↦ ⟨(e.symm x.1).1, x.2⟩
+    { toFun := fun j ↦ ⟨e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩, by simp⟩
+      invFun := fun x ↦ ⟨(e.symm x.val).val, x.property⟩
       left_inv := fun j ↦ Fin.ext (by simp), right_inv := fun x ↦ Subtype.ext (by simp) }
   rw [← Nat.card_congr f, Nat.card_fin]
 
@@ -657,11 +663,12 @@ lemma exists_superset_lowerSet_card_eq {ι : Type*} (P : PartialOrder ι) [Finty
   have hdisj : Disjoint (J : Set ι) S' := Set.disjoint_left.mpr fun _ hxJ ⟨hxC, _⟩ ↦ hxC hxJ
   let g : Fin m ≃ S' :=
     { toFun := fun j ↦
-        ⟨(e ⟨j.1, lt_of_lt_of_le j.2 hm⟩).1, (e ⟨j.1, lt_of_lt_of_le j.2 hm⟩).2, by simp⟩
-      invFun := fun x ↦ ⟨(e.symm ⟨x.1, x.2.1⟩).1, x.2.2⟩
+        ⟨(e ⟨j.val, lt_of_lt_of_le j.isLt hm⟩).val,
+            (e ⟨j.val, lt_of_lt_of_le j.isLt hm⟩).property, by simp⟩
+      invFun := fun x ↦ ⟨(e.symm ⟨x.val, x.property.1⟩).val, x.property.2⟩
       left_inv := fun j ↦ Fin.ext (by simp)
       right_inv := fun x ↦ Subtype.ext (by
-        dsimp; exact congrArg Subtype.val (e.apply_symm_apply ⟨x.1, x.2.1⟩)) }
+        dsimp; exact congrArg Subtype.val (e.apply_symm_apply ⟨x.val, x.property.1⟩)) }
   have hg_card : Nat.card S' = m := by rw [← Nat.card_congr g, Nat.card_fin]
   have hI_eq : Nat.card I = Nat.card J + Nat.card S' := by
     change Nat.card (I : Set ι) = Nat.card (J : Set ι) + Nat.card S'
@@ -679,14 +686,15 @@ theorem natCard_le_pow_add_one_sub_posetMinDist {ι : Type*} (P : PartialOrder �
     have hd_le := posetMinDist_le_card_of_nontrivial P hnt
     obtain ⟨I, hI_card⟩ :=
       exists_lowerSet_card_eq P (show posetMinDist P C - 1 ≤ Fintype.card ι by omega)
-    let res : C → (↥(I : Set ι)ᶜ → A) := fun u i ↦ u.1 i.1
+    let res : C → (↥(I : Set ι)ᶜ → A) := fun u i ↦ u.val i.val
     have hinj : Function.Injective res := by
       intro u v huv; by_contra hne
-      have hsupp : Function.support (u.1 - v.1) ⊆ (I : Set ι) := fun i hi ↦ by_contra fun hiC ↦
+      have hsupp : Function.support (u.val - v.val) ⊆ (I : Set ι) := fun i hi ↦ by_contra fun hiC ↦
         hi (sub_eq_zero.mpr (congrFun huv ⟨i, hiC⟩))
-      have hdist_le : posetDist P u.1 v.1 ≤ posetMinDist P C - 1 :=
-        hI_card ▸ posetDist_le_of_mem_posetBall P ((posetSupport_le_iff P (u.1 - v.1) I).mpr hsupp)
-      have hmin_le := posetMinDist_le P u.2 v.2 (fun h ↦ hne (Subtype.ext h))
+      have hdist_le : posetDist P u.val v.val ≤ posetMinDist P C - 1 :=
+        hI_card ▸ posetDist_le_of_mem_posetBall P ((posetSupport_le_iff P (u.val -
+            v.val) I).mpr hsupp)
+      have hmin_le := posetMinDist_le P u.property v.property (fun h ↦ hne (Subtype.ext h))
       omega
     have hcard_le := Nat.card_le_card_of_injective res hinj
     have hcompl_card : Nat.card ↥(I : Set ι)ᶜ = Fintype.card ι + 1 - posetMinDist P C := by
@@ -1031,18 +1039,18 @@ lemma finrank_le_sub_posetMinDist_mul_finrank {ι F E : Type*} (P : PartialOrder
       Fintype.card ι by omega)
     let _ := Fintype.ofFinite ↥(I : Set ι)ᶜ
     let res : D →ₗ[F] (↥(I : Set ι)ᶜ → E) :=
-      { toFun := fun u i ↦ u.1 i.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+      { toFun := fun u i ↦ u.val i.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     have hinj : Function.Injective res := by
       rw [injective_iff_map_eq_zero]; intro u hu; by_contra hu0
-      have hu0' : u.1 ≠ 0 := fun h ↦ hu0 (Subtype.ext h)
-      have hsupp : Function.support u.1 ⊆ (I : Set ι) := fun i hi ↦ by_contra fun hiC ↦
+      have hu0' : u.val ≠ 0 := fun h ↦ hu0 (Subtype.ext h)
+      have hsupp : Function.support u.val ⊆ (I : Set ι) := fun i hi ↦ by_contra fun hiC ↦
         hi (congrFun hu ⟨i, hiC⟩)
-      have hle : posetSupport P u.1 ≤ I := (posetSupport_le_iff P u.1 I).mpr hsupp
-      have hwt_le : posetWeight P u.1 ≤ posetMinDist P (D : Set (ι → E)) - 1 := by
+      have hle : posetSupport P u.val ≤ I := (posetSupport_le_iff P u.val I).mpr hsupp
+      have hwt_le : posetWeight P u.val ≤ posetMinDist P (D : Set (ι → E)) - 1 := by
         rw [← hI_card, posetWeight_def]
         exact Nat.card_le_card_of_injective (Set.inclusion hle) (Set.inclusion_injective hle)
-      have hmin_le : posetMinDist P (D : Set (ι → E)) ≤ posetWeight P u.1 :=
-        (le_posetMinDist_addSubgroup_iff P hD_sub).mp le_rfl u.1 u.2 hu0'
+      have hmin_le : posetMinDist P (D : Set (ι → E)) ≤ posetWeight P u.val :=
+        (le_posetMinDist_addSubgroup_iff P hD_sub).mp le_rfl u.val u.property hu0'
       omega
     have hfin := LinearMap.finrank_le_finrank_of_injective hinj
     rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, smul_eq_mul] at hfin
@@ -1104,7 +1112,7 @@ theorem exists_partialOrder_isMDSPosetCode_and_mem_sdiff {ι F : Type*} [Fintype
   let _ := Fintype.ofFinite F; obtain ⟨s, hs_fin, hs⟩ := TauCeti.exists_isInformationSet C
   let _ := hs_fin.fintype; have hC_ne : C ≠ ⊥ := ne_bot_of_gt hlt
   let u : s → (ι → F) := fun i ↦ (hs.equiv.symm (Pi.single i 1) : ι → F)
-  have hu_mem : ∀ i : s, u i ∈ C := fun i ↦ (hs.equiv.symm (Pi.single i 1)).2
+  have hu_mem : ∀ i : s, u i ∈ C := fun i ↦ (hs.equiv.symm (Pi.single i 1)).property
   have hex_i₀ : ∃ i₀ : s, u i₀ ∉ C₀ := by
     by_contra! hall; apply hlt.not_ge; intro x hx; let y : s → F := hs.equiv ⟨x, hx⟩
     have hy_sum : y = ∑ i : s, y i • Pi.single i (1 : F) := by ext j; simp [Pi.single_apply]
@@ -1113,23 +1121,23 @@ theorem exists_partialOrder_isMDSPosetCode_and_mem_sdiff {ι F : Type*} [Fintype
       dsimp only [y] at h1; rw [LinearEquiv.symm_apply_apply, map_sum] at h1
       simp only [map_smul, Submodule.coe_sum, SetLike.val_smul] at h1; exact h1
     rw [hx_eq]; exact C₀.sum_mem fun i _ ↦ C₀.smul_mem (y i) (hall i)
-  obtain ⟨i₀, hi₀_not⟩ := hex_i₀; let s' : Set ι := s \ {i₀.1}
+  obtain ⟨i₀, hi₀_not⟩ := hex_i₀; let s' : Set ι := s \ {i₀.val}
   let _ := Fintype.ofFinite (↥(s : Set ι)ᶜ); let _ := Fintype.ofFinite s'
   let e₁ := Fintype.equivFin ↥(s : Set ι)ᶜ; let e₂ := Fintype.equivFin s'
   let m₁ : ℕ := Fintype.card ↥(s : Set ι)ᶜ
   let f : ι → ℕ := fun x ↦
-    if hx : x ∈ s then if hxi : x = i₀.1 then m₁ else m₁ + 1 + (e₂ ⟨x, hx, hxi⟩ : ℕ)
+    if hx : x ∈ s then if hxi : x = i₀.val then m₁ else m₁ + 1 + (e₂ ⟨x, hx, hxi⟩ : ℕ)
     else (e₁ ⟨x, hx⟩ : ℕ)
   have hf_lt : ∀ {x : ι} (hx : x ∉ s), f x < m₁ := fun {x} hx ↦ by
     simp only [f, hx, ↓reduceDIte]; exact (e₁ ⟨x, hx⟩).isLt
-  have hf_eq : f i₀.1 = m₁ := by simp [f, i₀.2]
-  have hf_gt : ∀ {x : ι} (hx : x ∈ s) (hxi : x ≠ i₀.1), m₁ < f x := fun {x} hx hxi ↦ by
+  have hf_eq : f i₀.val = m₁ := by simp [f, i₀.property]
+  have hf_gt : ∀ {x : ι} (hx : x ∈ s) (hxi : x ≠ i₀.val), m₁ < f x := fun {x} hx hxi ↦ by
     simp only [f, hx, ↓reduceDIte, hxi]; omega
   have hf_ge : ∀ {x : ι}, x ∈ s → m₁ ≤ f x := fun {x} hx ↦ by
-    by_cases hxi : x = i₀.1 <;> [rw [hxi, hf_eq]; exact (hf_gt hx hxi).le]
+    by_cases hxi : x = i₀.val <;> [rw [hxi, hf_eq]; exact (hf_gt hx hxi).le]
   have hf_inj : Function.Injective f := by
     intro x y hxy; by_cases hx : x ∈ s <;> by_cases hy : y ∈ s
-    · by_cases hxi : x = i₀.1 <;> by_cases hyi : y = i₀.1
+    · by_cases hxi : x = i₀.val <;> by_cases hyi : y = i₀.val
       · exact hxi.trans hyi.symm
       · exfalso; have h1 : f x = m₁ := hxi ▸ hf_eq; have h2 := hf_gt hy hyi; omega
       · exfalso; have h1 := hf_gt hx hxi; have h2 : f y = m₁ := hyi ▸ hf_eq; omega
@@ -1144,46 +1152,46 @@ theorem exists_partialOrder_isMDSPosetCode_and_mem_sdiff {ι F : Type*} [Fintype
     rw [Nat.card_coe_set_eq]; have hsum := Set.ncard_add_ncard_compl (s : Set ι)
     rw [@Nat.card_eq_fintype_card ι, hs.ncard_eq_finrank] at hsum; omega
   have hcard_insert : ∀ i : s,
-      Nat.card (insert i.1 (s : Set ι)ᶜ : Set ι) = Fintype.card ι - Module.finrank F C + 1 :=
+      Nat.card (insert i.val (s : Set ι)ᶜ : Set ι) = Fintype.card ι - Module.finrank F C + 1 :=
     fun i ↦ by rw [Nat.card_coe_set_eq, Set.ncard_insert_of_notMem
-      (Set.notMem_compl_iff.mpr i.2), ← Nat.card_coe_set_eq, hcompl_card]
+      (Set.notMem_compl_iff.mpr i.property), ← Nat.card_coe_set_eq, hcompl_card]
   have hwt_w : posetWeight P (u i₀) = Fintype.card ι - Module.finrank F C + 1 := by
-    have hsupp_sub : Function.support (u i₀) ⊆ insert i₀.1 (s : Set ι)ᶜ := by
+    have hsupp_sub : Function.support (u i₀) ⊆ insert i₀.val (s : Set ι)ᶜ := by
       intro x hx; by_cases hxs : x ∈ s
-      · by_cases hxi : x = i₀.1
+      · by_cases hxi : x = i₀.val
         · exact Or.inl hxi
         · have hval := hs.equiv_symm_apply (Pi.single i₀ (1 : F)) ⟨x, hxs⟩
           rw [Pi.single_eq_of_ne (fun h ↦ hxi (congrArg Subtype.val h))] at hval
           exact absurd hval hx
       · exact Or.inr hxs
-    have hps_eq : (posetSupport P (u i₀) : Set ι) = insert i₀.1 (s : Set ι)ᶜ := by
+    have hps_eq : (posetSupport P (u i₀) : Set ι) = insert i₀.val (s : Set ι)ᶜ := by
       ext x; rw [SetLike.mem_coe, mem_posetSupport_iff]; constructor
       · rintro ⟨j, hj, hxj⟩; change f x ≤ f j at hxj
         have hj_le : f j ≤ m₁ := by
           rcases hsupp_sub hj with rfl | hjC <;> [exact hf_eq.le; exact (hf_lt hjC).le]
         by_cases hxs : x ∈ s
-        · by_cases hxi : x = i₀.1
+        · by_cases hxi : x = i₀.val
           · exact Or.inl hxi
           · exfalso; have hgt := hf_gt hxs hxi; omega
         · exact Or.inr hxs
-      · intro hx; refine ⟨i₀.1, ?_, ?_⟩
+      · intro hx; refine ⟨i₀.val, ?_, ?_⟩
         · change (hs.equiv.symm (Pi.single i₀ (1 : F)) : ι → F) i₀ ≠ 0
           rw [hs.equiv_symm_apply, Pi.single_eq_same]; exact one_ne_zero
-        · change f x ≤ f i₀.1; rw [hf_eq]
+        · change f x ≤ f i₀.val; rw [hf_eq]
           rcases hx with rfl | hxC <;> [exact hf_eq.le; exact (hf_lt hxC).le]
     rw [posetWeight_def]; change Nat.card (posetSupport P (u i₀) : Set ι) = _
     rw [Nat.card_coe_set_eq, hps_eq, ← Nat.card_coe_set_eq]; exact hcard_insert i₀
   have hwt_ge : ∀ v ∈ C, v ≠ 0 → Fintype.card ι - Module.finrank F C + 1 ≤ posetWeight P v := by
     intro v hv hv0
-    have hex_j : ∃ j : s, v j.1 ≠ 0 := by
+    have hex_j : ∃ j : s, v j.val ≠ 0 := by
       by_contra! hall
       exact hv0 (congrArg Subtype.val (hs.injective (funext hall) : (⟨v, hv⟩ : C) = 0))
     obtain ⟨j, hj⟩ := hex_j
-    have hsub : insert j.1 (s : Set ι)ᶜ ⊆ (posetSupport P v : Set ι) := by
-      intro x hx; rw [SetLike.mem_coe, mem_posetSupport_iff]; refine ⟨j.1, hj, ?_⟩
-      change f x ≤ f j.1
-      rcases hx with rfl | hxC <;> [exact le_rfl; exact (hf_lt hxC).le.trans (hf_ge j.2)]
-    have hle : Nat.card (insert j.1 (s : Set ι)ᶜ : Set ι) ≤ posetWeight P v := by
+    have hsub : insert j.val (s : Set ι)ᶜ ⊆ (posetSupport P v : Set ι) := by
+      intro x hx; rw [SetLike.mem_coe, mem_posetSupport_iff]; refine ⟨j.val, hj, ?_⟩
+      change f x ≤ f j.val
+      rcases hx with rfl | hxC <;> [exact le_rfl; exact (hf_lt hxC).le.trans (hf_ge j.property)]
+    have hle : Nat.card (insert j.val (s : Set ι)ᶜ : Set ι) ≤ posetWeight P v := by
       rw [posetWeight_def]
       exact Nat.card_le_card_of_injective (Set.inclusion hsub) (Set.inclusion_injective hsub)
     rwa [hcard_insert j] at hle
@@ -1349,18 +1357,18 @@ theorem quotient_sdiff_sharpness_witness_fin_three :
   have hCD : sharpSubgroupC ≤ sharpSubgroupD := fun _ hx ↦ hx.2
   let eQ : (sharpSubgroupD ⧸ sharpSubgroupC.addSubgroupOf sharpSubgroupD) ≃ ZMod 2 :=
     { toFun := QuotientAddGroup.lift (sharpSubgroupC.addSubgroupOf sharpSubgroupD)
-        { toFun := fun x ↦ x.1 0, map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
+        { toFun := fun x ↦ x.val 0, map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
         (fun _ hx ↦ hx.1)
       invFun := fun a ↦ QuotientAddGroup.mk ⟨![a, 0, 0], rfl⟩
       left_inv := fun q ↦ by
         induction q using QuotientAddGroup.induction_on with
         | H x =>
-          change QuotientAddGroup.mk ⟨![x.1 0, 0, 0], rfl⟩ = QuotientAddGroup.mk x
+          change QuotientAddGroup.mk ⟨![x.val 0, 0, 0], rfl⟩ = QuotientAddGroup.mk x
           rw [QuotientAddGroup.eq, AddSubgroup.mem_addSubgroupOf]; refine ⟨?_, ?_⟩
-          · change (-![x.1 0, 0, 0] + x.1) 0 = 0
+          · change (-![x.val 0, 0, 0] + x.val) 0 = 0
             rw [Pi.add_apply, Pi.neg_apply, Matrix.cons_val_zero]
-            exact (by decide : ∀ a : ZMod 2, -a + a = 0) (x.1 0)
-          · change (-![x.1 0, 0, 0] + x.1) 1 = 0; simp [show x.1 1 = 0 from x.2]
+            exact (by decide : ∀ a : ZMod 2, -a + a = 0) (x.val 0)
+          · change (-![x.val 0, 0, 0] + x.val) 1 = 0; simp [show x.val 1 = 0 from x.property]
       right_inv := fun _ ↦ rfl }
   have hQ_card : Nat.card (sharpSubgroupD ⧸ sharpSubgroupC.addSubgroupOf sharpSubgroupD) = 2 := by
     rw [Nat.card_congr eQ, Nat.card_zmod]
@@ -1418,17 +1426,18 @@ theorem quotient_sdiff_zmod_three_witness_fin_three :
   have hCD : C ≤ D := fun _ hx ↦ hx.1
   let eQ : (D ⧸ C.addSubgroupOf D) ≃ ZMod 3 :=
     { toFun := QuotientAddGroup.lift (C.addSubgroupOf D)
-        { toFun := fun x ↦ x.1 1, map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
+        { toFun := fun x ↦ x.val 1, map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
         (fun _ hx ↦ hx.2)
       invFun := fun a ↦ QuotientAddGroup.mk ⟨![0, a, 0], rfl⟩
       left_inv := fun q ↦ by
         induction q using QuotientAddGroup.induction_on with
         | H x =>
-          change QuotientAddGroup.mk ⟨![0, x.1 1, 0], rfl⟩ = QuotientAddGroup.mk x
+          change QuotientAddGroup.mk ⟨![0, x.val 1, 0], rfl⟩ = QuotientAddGroup.mk x
           rw [QuotientAddGroup.eq, AddSubgroup.mem_addSubgroupOf]; refine ⟨?_, ?_⟩
-          · change (-![0, x.1 1, 0] + x.1) 0 = 0
-            rw [Pi.add_apply, Pi.neg_apply, Matrix.cons_val_zero, neg_zero, zero_add]; exact x.2
-          · change (-![0, x.1 1, 0] + x.1) 1 = 0
+          · change (-![0, x.val 1, 0] + x.val) 0 = 0
+            rw [Pi.add_apply, Pi.neg_apply, Matrix.cons_val_zero, neg_zero, zero_add]; exact
+                x.property
+          · change (-![0, x.val 1, 0] + x.val) 1 = 0
             rw [Pi.add_apply, Pi.neg_apply, Matrix.cons_val_one, Matrix.cons_val_zero,
               neg_add_cancel]
       right_inv := fun _ ↦ rfl }

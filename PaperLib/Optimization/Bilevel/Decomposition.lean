@@ -50,6 +50,11 @@ programming, proved under standard Lean axioms:
   `BOBDProgram.isOptimisticOptimum_iff_isGlobalMin_of_attained`,
   `BOBDProgram.sInf_single_eq_sInf_bilevel_of_attained`.
 - `Optimization.Bilevel.exists_bobd_failure_without_attainment`.
+
+## References
+
+* Dhaval Pujara, Ankur Sinha, *A Review of Bilevel Optimization: Methods, Emerging Applications,
+  and Recent Advancements*, arXiv:2511.03448 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Set

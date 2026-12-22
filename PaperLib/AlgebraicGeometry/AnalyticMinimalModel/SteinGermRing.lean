@@ -138,7 +138,7 @@ theorem globalHolomorphicFunctions_def (E M : Type*) [NormedAddCommGroup E] [Nor
 private lemma mdifferentiable_opens_subtype_val {E M : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] [TopologicalSpace M] [ChartedSpace E M] (U : Opens M) :
     MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E) (Subtype.val : U → M) :=
-  (contMDiff_subtype_val (n := (1 : ℕ∞ω))).mdifferentiable one_ne_zero
+  (contMDiff_subtypeVal (n := (1 : ℕ∞ω))).mdifferentiable one_ne_zero
 
 /-- On a finite-dimensional boundaryless complex manifold `M`, a function `f : M → ℂ` belongs to
 `globalHolomorphicFunctions E M` if and only if its restriction to `⊤ : Opens M` arises from a
@@ -151,7 +151,7 @@ theorem mem_globalHolomorphicFunctions_iff_exists_section {E M : Type}
         ∀ x : M, s ⟨x, trivial⟩ = f x := by
   rw [mem_globalHolomorphicFunctions_iff]
   refine ⟨fun hf ↦ ?_, fun ⟨s, hs⟩ ↦ ?_⟩
-  · have hf_top : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ) (fun u : (⊤ : Opens M) ↦ f u.1) :=
+  · have hf_top : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ) (fun u : (⊤ : Opens M) ↦ f u.val) :=
       hf.comp (mdifferentiable_opens_subtype_val (⊤ : Opens M))
     obtain ⟨s, hs⟩ :=
       (exists_section_holomorphicLocallyRingedSpace_iff_mdifferentiable (⊤ : Opens M) _).mpr hf_top
@@ -241,7 +241,8 @@ theorem isSteinManifold_iff (E M : Type*) [NormedAddCommGroup E] [NormedSpace �
         (∀ x : M, ∃ (n : ℕ) (Φ : M → (Fin n → ℂ)),
           MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, Fin n → ℂ) Φ ∧
             Function.Injective (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, Fin n → ℂ) Φ x)) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
+  ⟨fun h ↦ ⟨h.t2, h.secondCountable, h.isCompact_uniformHolomorphicHull, h.separatesPoints,
+      h.exists_immersive_coords⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
 
 private lemma globalHolomorphicFunctions_all_continuous {E M : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] [TopologicalSpace M] [ChartedSpace E M] :
@@ -252,18 +253,19 @@ private lemma mfderiv_opens_subtype_val_injective {E : Type*} [NormedAddCommGrou
     [NormedSpace ℂ E] (U : Opens E) (x : U) :
     Function.Injective (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) (Subtype.val : U → E) x) := by
   have hf' : HasMFDerivAt 𝓘(ℂ, E) 𝓘(ℂ, E) (Subtype.val : U → E) x
-      (((tangentSpaceCastModel 𝓘(ℂ, E) x.1).symm : E →L[ℂ] TangentSpace 𝓘(ℂ, E) x.1) ∘L
+      (((tangentSpaceCastModel 𝓘(ℂ, E) x.val).symm : E →L[ℂ] TangentSpace 𝓘(ℂ, E) x.val) ∘L
         (tangentSpaceCastModel 𝓘(ℂ, E) x : TangentSpace 𝓘(ℂ, E) x →L[ℂ] E)) := by
-    refine ⟨continuous_subtype_val.continuousAt, ?_⟩
-    have hlin : ((tangentSpaceCastModel 𝓘(ℂ, E) x.1 : TangentSpace 𝓘(ℂ, E) x.1 →L[ℂ] E) ∘L
-        (((tangentSpaceCastModel 𝓘(ℂ, E) x.1).symm : E →L[ℂ] TangentSpace 𝓘(ℂ, E) x.1) ∘L
+    refine ⟨continuous_subtypeVal.continuousAt, ?_⟩
+    have hlin : ((tangentSpaceCastModel 𝓘(ℂ, E) x.val : TangentSpace 𝓘(ℂ, E) x.val →L[ℂ] E) ∘L
+        (((tangentSpaceCastModel 𝓘(ℂ, E) x.val).symm : E →L[ℂ] TangentSpace 𝓘(ℂ, E) x.val) ∘L
           (tangentSpaceCastModel 𝓘(ℂ, E) x : TangentSpace 𝓘(ℂ, E) x →L[ℂ] E)) ∘L
         ((tangentSpaceCastModel 𝓘(ℂ, E) x).symm : E →L[ℂ] TangentSpace 𝓘(ℂ, E) x)) =
         ContinuousLinearMap.id ℂ E := by ext v; simp
     rw [hlin, modelWithCornersSelf_coe, range_id, hasFDerivWithinAt_univ]
-    have h0 : chartAt E x.1 = OpenPartialHomeomorph.refl E := chartAt_self_eq
-    have h1 := (Opens.chartAt_subtype_val_symm_eventuallyEq (H := E) U (x := x)).symm
-    have h2 : extChartAt 𝓘(ℂ, E) x x = chartAt E x.1 x.1 := by simp [extChartAt, Opens.chartAt_eq]
+    have h0 : chartAt E x.val = OpenPartialHomeomorph.refl E := chartAt_self_eq
+    have h1 := (Opens.chartAt_subtypeVal_symm_eventuallyEq (H := E) U (x := x)).symm
+    have h2 : extChartAt 𝓘(ℂ, E) x x = chartAt E x.val x.val := by
+        simp [extChartAt, Opens.chartAt_eq]
     have heq :
         writtenInExtChartAt 𝓘(ℂ, E) 𝓘(ℂ, E) x (Subtype.val : U → E) =ᶠ[𝓝 (extChartAt 𝓘(ℂ, E) x x)]
           (id : E → E) := by
@@ -271,7 +273,7 @@ private lemma mfderiv_opens_subtype_val_injective {E : Type*} [NormedAddCommGrou
       exact h1.trans (Filter.EventuallyEq.of_eq (funext fun y ↦ by rw [h0]; rfl))
     exact (hasFDerivAt_id (extChartAt 𝓘(ℂ, E) x x)).congr_of_eventuallyEq heq
   rw [hf'.mfderiv]
-  exact (tangentSpaceCastModel 𝓘(ℂ, E) x.1).symm.injective.comp
+  exact (tangentSpaceCastModel 𝓘(ℂ, E) x.val).symm.injective.comp
     (tangentSpaceCastModel 𝓘(ℂ, E) x).injective
 
 /-- Complex affine space `ℂⁿ` (`Fin n → ℂ`) is a Stein manifold for every `n : ℕ`. -/
@@ -285,7 +287,7 @@ theorem isSteinManifold_pi_complex (n : ℕ) : IsSteinManifold (Fin n → ℂ) (
       isClosed_uniformHolomorphicHull globalHolomorphicFunctions_all_continuous K
     refine (isCompact_closedBall (0 : Fin n → ℂ) R).of_isClosed_subset hclosed ?_
     exact (uniformHolomorphicHull_globalHolomorphic_subset_polynomialHull K).trans
-      ((TauCeti.polynomialHull_mono hKR).trans
+      ((TauCeti.polynomialHull.monotone hKR).trans
         (TauCeti.isPolynomiallyConvex_iff.mp (TauCeti.isPolynomiallyConvex_closedBall 0 R)))
   separatesPoints x y hxy := by
     obtain ⟨i, hi⟩ := Function.ne_iff.mp hxy
@@ -312,11 +314,11 @@ theorem isSteinManifold_openBall_pi_complex (n : ℕ) (z₀ : Fin n → ℂ) {r 
             rw [Complex.norm_real, Real.norm_of_nonneg hr.le]⟩
       rw [hemp]
       exact isCompact_empty
-    · have hcont : Continuous (fun u : B ↦ dist u.1 z₀) :=
-        continuous_subtype_val.dist continuous_const
+    · have hcont : Continuous (fun u : B ↦ dist u.val z₀) :=
+        continuous_subtypeVal.dist continuous_const
       obtain ⟨u₀, _, hu₀max⟩ := hK.exists_isMaxOn hKne hcont.continuousOn
-      let ρ : ℝ := dist u₀.1 z₀
-      have hρ_lt : ρ < r := Metric.mem_ball.mp u₀.2
+      let ρ : ℝ := dist u₀.val z₀
+      have hρ_lt : ρ < r := Metric.mem_ball.mp u₀.property
       let Cset : Set B := Subtype.val ⁻¹' Metric.closedBall z₀ ρ
       have hC_im : Subtype.val '' Cset = Metric.closedBall z₀ ρ := by
         ext z
@@ -330,19 +332,19 @@ theorem isSteinManifold_openBall_pi_complex (n : ℕ) (z₀ : Fin n → ℂ) {r 
           IsClosed (uniformHolomorphicHull (globalHolomorphicFunctions (Fin n → ℂ) B) K) :=
         isClosed_uniformHolomorphicHull globalHolomorphicFunctions_all_continuous K
       refine hC_compact.of_isClosed_subset hclosed fun u hu ↦ ?_
-      change u.1 ∈ Metric.closedBall z₀ ρ
+      change u.val ∈ Metric.closedBall z₀ ρ
       rw [Metric.mem_closedBall, dist_eq_norm, pi_norm_le_iff_of_nonneg dist_nonneg]
       intro i
-      let fi : B → ℂ := fun w ↦ w.1 i - z₀ i
+      let fi : B → ℂ := fun w ↦ w.val i - z₀ i
       have hfi : fi ∈ globalHolomorphicFunctions (Fin n → ℂ) B := by
         have hproj : MDifferentiable 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ) (fun z : Fin n → ℂ ↦ z i - z₀ i) :=
           (((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin n ↦ ℂ) i).differentiable).sub_const
             (z₀ i)).mdifferentiable
         exact hproj.comp (mdifferentiable_opens_subtype_val B)
       exact hu fi hfi ρ fun y hy ↦
-        (norm_le_pi_norm (y.1 - z₀) i).trans ((dist_eq_norm y.1 z₀).symm.trans_le (hu₀max hy))
+        (norm_le_pi_norm (y.val - z₀) i).trans ((dist_eq_norm y.val z₀).symm.trans_le (hu₀max hy))
   · obtain ⟨i, hi⟩ := Function.ne_iff.mp (Subtype.coe_ne_coe.mpr hxy)
-    exact ⟨fun w ↦ w.1 i,
+    exact ⟨fun w ↦ w.val i,
       ((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin n ↦ ℂ) i).mdifferentiable).comp
         (mdifferentiable_opens_subtype_val B), hi⟩
   · exact ⟨n, Subtype.val, mdifferentiable_opens_subtype_val B,
@@ -385,7 +387,7 @@ unit sphere `{u | ‖u.1‖ = 1}` contains `![t, 0]` for all `t ∈ (0, 1]` and 
 theorem not_isSteinManifold_puncturedComplexPlane2 :
     ¬ IsSteinManifold (Fin 2 → ℂ) puncturedComplexPlane2 := by
   intro hStein
-  let K : Set puncturedComplexPlane2 := {u | ‖u.1‖ = 1}
+  let K : Set puncturedComplexPlane2 := {u | ‖u.val‖ = 1}
   have hK_im : Subtype.val '' K = Metric.sphere (0 : Fin 2 → ℂ) 1 := by
     ext z
     simp only [K, mem_image, Metric.mem_sphere, dist_zero_right]
@@ -428,7 +430,7 @@ theorem not_isSteinManifold_puncturedComplexPlane2 :
     · calc
         (1 : ℝ) = ‖(![(t : ℂ), w] : Fin 2 → ℂ) 1‖ := by simpa using hw.symm
         _ ≤ ‖(![(t : ℂ), w] : Fin 2 → ℂ)‖ := norm_le_pi_norm (![(t : ℂ), w] : Fin 2 → ℂ) 1
-  have hclosed : IsClosed (Subtype.val '' H) := (hH.image continuous_subtype_val).isClosed
+  have hclosed : IsClosed (Subtype.val '' H) := (hH.image continuous_subtypeVal).isClosed
   let seq : ℕ → Fin 2 → ℂ := fun k ↦ ![((1 / (k + 1 : ℝ) : ℝ) : ℂ), 0]
   have hmem : ∀ k : ℕ, seq k ∈ Subtype.val '' H := fun k ↦
     ⟨_, hslice (1 / (k + 1 : ℝ)) (by positivity)
@@ -440,7 +442,7 @@ theorem not_isSteinManifold_puncturedComplexPlane2 :
       exact (Complex.continuous_ofReal.tendsto 0).comp tendsto_one_div_add_atTop_nhds_zero_nat
     · exact tendsto_const_nhds
   rcases hclosed.mem_of_tendsto htend (Eventually.of_forall hmem) with ⟨u, -, hu0⟩
-  exact u.2 hu0
+  exact u.property hu0
 
 end SteinManifold
 
@@ -465,13 +467,13 @@ namespace SubsetOpenNhds
 variable {K : Set X}
 
 /-- The underlying open set of an open neighborhood of `K`. -/
-def opens (U : SubsetOpenNhds K) : Opens X := U.1
+def opens (U : SubsetOpenNhds K) : Opens X := U.val
 
 /-- Definitional unfolding of `TopCat.Presheaf.SubsetOpenNhds.opens`. -/
-theorem opens_def (U : SubsetOpenNhds K) : U.opens = U.1 := rfl
+theorem opens_def (U : SubsetOpenNhds K) : U.opens = U.val := rfl
 
 /-- Inclusion `K ⊆ U.opens` for `U : SubsetOpenNhds K`. -/
-theorem subset_opens (U : SubsetOpenNhds K) : K ⊆ (U.opens : Set X) := U.2
+theorem subset_opens (U : SubsetOpenNhds K) : K ⊆ (U.opens : Set X) := U.property
 
 /-- Construct an element of `SubsetOpenNhds K` from `U : Opens X` and `hKU : K ⊆ U`. -/
 def mk (U : Opens X) (hKU : K ⊆ (U : Set X)) : SubsetOpenNhds K := ⟨U, hKU⟩
@@ -668,16 +670,16 @@ noncomputable def subsetSectionRingSingletonInv (F : X.Presheaf CommRingCat.{u})
       ι :=
         { app := fun U ↦
             F.subsetSectionGerm {x} ((OpenNhds.inclusion x).obj (unop U))
-              (Set.singleton_subset_iff.mpr (unop U).2)
+              (Set.singleton_subset_iff.mpr (unop U).property)
           naturality := fun U V i ↦ by
             change F.map ((OpenNhds.inclusion x).map i.unop).op ≫
                 F.subsetSectionGerm {x} ((OpenNhds.inclusion x).obj (unop V))
-                  (Set.singleton_subset_iff.mpr (unop V).2) =
+                  (Set.singleton_subset_iff.mpr (unop V).property) =
               F.subsetSectionGerm {x} ((OpenNhds.inclusion x).obj (unop U))
-                (Set.singleton_subset_iff.mpr (unop U).2) ≫ 𝟙 _
+                (Set.singleton_subset_iff.mpr (unop U).property) ≫ 𝟙 _
             rw [Category.comp_id]
             exact F.subsetSectionGerm_res {x} ((OpenNhds.inclusion x).map i.unop)
-              (Set.singleton_subset_iff.mpr (unop V).2) } }
+              (Set.singleton_subset_iff.mpr (unop V).property) } }
 
 @[reassoc]
 private lemma subsetSectionGerm_subsetSectionRingSingletonHom

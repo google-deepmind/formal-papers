@@ -25,6 +25,12 @@ intervals `[a, b]`.
   `exists_mountain_climbing_peak_of_analyticOnNhd`,
   `exists_mountain_climbing_peak_strict_of_analyticOnNhd`: single-peak and real-analytic mountain
   climbing theorems on `[a, b]`.
+
+## References
+
+* Julián López-Gómez, Eduardo Muñoz-Hernández, Fabio Zanolin, *Global multiplicity results in a
+  Moore–Nehari type problem with a spectral parameter*, arXiv:2505.00431 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -417,15 +423,15 @@ private lemma exists_mountain_climbing_two_aux {f₁ f₂ : ℝ → ℝ} {a₁ b
       · rintro rfl; refine Or.inr ?_; ext; dsimp [Fin.succ]; omega
     have hR_int (h0 : r₀ ≠ 0) (hM : r₀ ≠ Fin.last M) :
         R = {⟨(r₀ : ℕ) - 1, by
-          have := r₀.2
+          have := r₀.isLt
           have : (r₀ : ℕ) ≠ M := fun h ↦ hM (Fin.ext h)
           omega⟩, ⟨(r₀ : ℕ), by
-          have := r₀.2
+          have := r₀.isLt
           have : (r₀ : ℕ) ≠ M := fun h ↦ hM (Fin.ext h)
           omega⟩} := by
       have hr0_pos : 0 < (r₀ : ℕ) := Nat.pos_of_ne_zero fun h ↦ h0 (Fin.ext h)
       have hr0_lt : (r₀ : ℕ) < M := by
-        have := r₀.2
+        have := r₀.isLt
         have : (r₀ : ℕ) ≠ M := fun h ↦ hM (Fin.ext h)
         omega
       ext r
@@ -462,15 +468,15 @@ private lemma exists_mountain_climbing_two_aux {f₁ f₂ : ℝ → ℝ} {a₁ b
       · rintro rfl; refine Or.inr ?_; ext; dsimp [Fin.succ]; omega
     have hS_int (h0 : s₀ ≠ 0) (hN : s₀ ≠ Fin.last N) :
         S = {⟨(s₀ : ℕ) - 1, by
-          have := s₀.2
+          have := s₀.isLt
           have : (s₀ : ℕ) ≠ N := fun h ↦ hN (Fin.ext h)
           omega⟩, ⟨(s₀ : ℕ), by
-          have := s₀.2
+          have := s₀.isLt
           have : (s₀ : ℕ) ≠ N := fun h ↦ hN (Fin.ext h)
           omega⟩} := by
       have hs0_pos : 0 < (s₀ : ℕ) := Nat.pos_of_ne_zero fun h ↦ h0 (Fin.ext h)
       have hs0_lt : (s₀ : ℕ) < N := by
-        have := s₀.2
+        have := s₀.isLt
         have : (s₀ : ℕ) ≠ N := fun h ↦ hN (Fin.ext h)
         omega
       ext s
@@ -521,10 +527,10 @@ private lemma exists_mountain_climbing_two_aux {f₁ f₂ : ℝ → ℝ} {a₁ b
       have hScard : S.card = 1 := by rw [hS_N hsN, Finset.card_singleton]
       have hRhi0 : R_hi.card = 0 := by
         rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-        intro r hr; have := (Finset.mem_filter.mp hr).2; have := (k₁ r).2; omega
+        intro r hr; have := (Finset.mem_filter.mp hr).2; have := (k₁ r).isLt; omega
       have hShi0 : S_hi.card = 0 := by
         rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-        intro s hs; have := (Finset.mem_filter.mp hs).2; have := (k₂ s).2; omega
+        intro s hs; have := (Finset.mem_filter.mp hs).2; have := (k₂ s).isLt; omega
       have hRlo1 : R_lo.card = 1 := by omega
       have hSlo1 : S_lo.card = 1 := by omega
       rw [hRlo1, hSlo1, hRhi0, hShi0]
@@ -572,10 +578,10 @@ private lemma exists_mountain_climbing_two_aux {f₁ f₂ : ℝ → ℝ} {a₁ b
               have hRcard : R.card = 1 := by rw [hR_M hrM, Finset.card_singleton]
               have hRhi0 : R_hi.card = 0 := by
                 rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-                intro r hr; have := (Finset.mem_filter.mp hr).2; have := (k₁ r).2; omega
+                intro r hr; have := (Finset.mem_filter.mp hr).2; have := (k₁ r).isLt; omega
               have hShi0 : S_hi.card = 0 := by
                 rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-                intro s hs; have := (Finset.mem_filter.mp hs).2; have := (k₂ s).2; omega
+                intro s hs; have := (Finset.mem_filter.mp hs).2; have := (k₂ s).isLt; omega
               have hSlo2 : S_lo.card = 2 := by omega
               rw [hRhi0, hSlo2]
               exact even_iff_two_dvd.mpr ⟨R_lo.card, by ring⟩
@@ -616,27 +622,29 @@ private lemma exists_mountain_climbing_two_aux {f₁ f₂ : ℝ → ℝ} {a₁ b
       exact Even.zero
   obtain ⟨w_raw⟩ := exists_walk_of_endpoints_odd_other_even G hodd00 heven_other
   let w := w_raw.toPath
-  have hw_len : 0 < w.1.length := by
+  have hw_len : 0 < w.val.length := by
     by_contra hlen
-    have hl0 : w.1.length = 0 := by omega
+    have hl0 : w.val.length = 0 := by omega
     exact hne_end (SimpleGraph.Walk.eq_of_length_eq_zero hl0)
-  let m := w.1.length
-  let p_vert : ℕ → Fin (M + 1) × Fin (N + 1) := w.1.getVert
-  have hp_start : p_vert 0 = (0, 0) := w.1.getVert_zero
-  have hp_end : p_vert m = (Fin.last M, Fin.last N) := w.1.getVert_length
+  let m := w.val.length
+  let p_vert : ℕ → Fin (M + 1) × Fin (N + 1) := w.val.getVert
+  have hp_start : p_vert 0 = (0, 0) := w.val.getVert_zero
+  have hp_end : p_vert m = (Fin.last M, Fin.last N) := w.val.getVert_length
   have hp_nodup : ∀ i j : ℕ, i ≤ m → j ≤ m → p_vert i = p_vert j → i = j := by
     intro i j hi hj hij
-    have hnodup := w.2.support_nodup
-    have hi' : i < w.1.support.length := by rw [w.1.length_support]; exact Nat.lt_add_one_of_le hi
-    have hj' : j < w.1.support.length := by rw [w.1.length_support]; exact Nat.lt_add_one_of_le hj
+    have hnodup := w.property.support_nodup
+    have hi' : i < w.val.support.length := by
+        rw [w.val.length_support]; exact Nat.lt_add_one_of_le hi
+    have hj' : j < w.val.support.length := by
+        rw [w.val.length_support]; exact Nat.lt_add_one_of_le hj
     dsimp only [p_vert] at hij
-    rw [w.1.getVert_eq_support_getElem hi, w.1.getVert_eq_support_getElem hj] at hij
-    have hfin : (⟨i, hi'⟩ : Fin w.1.support.length) = ⟨j, hj'⟩ :=
+    rw [w.val.getVert_eq_support_getElem hi, w.val.getVert_eq_support_getElem hj] at hij
+    have hfin : (⟨i, hi'⟩ : Fin w.val.support.length) = ⟨j, hj'⟩ :=
       (List.nodup_iff_injective_getElem.mp hnodup) hij
     exact congrArg Fin.val hfin
   have hp_int_lt_N : ∀ j : ℕ, j < m → (p_vert j).2 ≠ Fin.last N := by
     intro j hj hsN
-    have hadj := w.1.adj_getVert_succ hj
+    have hadj := w.val.adj_getVert_succ hj
     obtain ⟨_, _, _, hp, _, _, _, _, _, _⟩ := (hadj_iff _ _).mp hadj
     have hj_ne0 : p_vert j ≠ (0, 0) := fun h ↦ by
       have := congrArg Fin.val (congrArg Prod.snd h)
@@ -665,7 +673,7 @@ private lemma exists_mountain_climbing_two_aux {f₁ f₂ : ℝ → ℝ} {a₁ b
       (p_vert j).1 ≠ 0 ∧ (p_vert j).2 ≠ 0 := by
     intro j hj0 hjm
     have hj_pred : j - 1 < m := by omega
-    have hadj := w.1.adj_getVert_succ hj_pred
+    have hadj := w.val.adj_getVert_succ hj_pred
     obtain ⟨_, _, _, _, hq, _, _, _, _, _⟩ := (hadj_iff _ _).mp hadj
     have hq' : f₁ (u (p_vert j).1) = f₂ (v (p_vert j).2) := by
       have : j - 1 + 1 = j := Nat.sub_add_cancel hj0
@@ -700,7 +708,7 @@ private lemma exists_mountain_climbing_two_aux {f₁ f₂ : ℝ → ℝ} {a₁ b
       (∀ t ∈ Ioo 0 1, γ₁ t ∈ Ioo a₁ b₁ ∧ γ₂ t ∈ Ioo a₂ b₂) ∧
       (∀ t ∈ Icc 0 1, f₁ (γ₁ t) = f₂ (γ₂ t)) := by
     intro i
-    have hadj := w.1.adj_getVert_succ i.2
+    have hadj := w.val.adj_getVert_succ i.isLt
     obtain ⟨r, s, hks, hp_eq, hq_eq, _, hp1, hq1, hp2, hq2⟩ := (hadj_iff _ _).mp hadj
     have hcont_r : ContinuousOn f₁ (Icc (u r.castSucc) (u r.succ)) :=
       hcont₁.mono (Icc_subset_Icc (hu_mem r.castSucc).1 (hu_mem r.succ).2)
@@ -821,8 +829,8 @@ private lemma exists_mountain_climbing_two_aux {f₁ f₂ : ℝ → ℝ} {a₁ b
     rw [h1, h2]
     rcases eq_or_lt_of_le ht.1 with rfl | ht_gt0
     · have hi_pos : 0 < (i : ℕ) := ht0 rfl
-      have hgt0 := hp_int_gt_0 i hi_pos i.2.le
-      have hi_lt : (i : ℕ) < m := i.2
+      have hgt0 := hp_int_gt_0 i hi_pos i.isLt.le
+      have hi_lt : (i : ℕ) < m := i.isLt
       have hltN := hp_int_lt_N i hi_lt
       have hu_eq : γ₁_seg i 0 = u (p_vert i).1 := (hseg_spec i).2.2.1
       have hv_eq : γ₂_seg i 0 = v (p_vert i).2 := (hseg_spec i).2.2.2.2.1
@@ -835,7 +843,7 @@ private lemma exists_mountain_climbing_two_aux {f₁ f₂ : ℝ → ℝ} {a₁ b
       have hb₂_lt : v (p_vert i).2 < b₂ := lt_of_le_of_ne hv_m.2 fun h ↦
         hltN (v.strictMono.injective (hvN.symm ▸ h))
       refine ⟨⟨hu_eq ▸ ha₁_lt, hu_eq ▸ hu_m.2⟩, ⟨hv_eq ▸ ha₂_lt, hv_eq ▸ hb₂_lt⟩, fun htop1 ↦ ?_⟩
-      have hadj := w.1.adj_getVert_succ hi_lt
+      have hadj := w.val.adj_getVert_succ hi_lt
       obtain ⟨_, _, _, hp_match, -⟩ := (hadj_iff _ _).mp hadj
       refine ⟨v (p_vert i).2, ⟨hv_m.1, hb₂_lt⟩, ?_⟩
       rw [← hp_match, ← hu_eq, htop1]
@@ -854,7 +862,7 @@ private lemma exists_mountain_climbing_two_aux {f₁ f₂ : ℝ → ℝ} {a₁ b
         have hb₂_lt : v (p_vert ((i : ℕ) + 1)).2 < b₂ := lt_of_le_of_ne hv_m.2 fun h ↦
           hltN (v.strictMono.injective (hvN.symm ▸ h))
         refine ⟨⟨hu_eq ▸ ha₁_lt, hu_eq ▸ hu_m.2⟩, ⟨hv_eq ▸ ha₂_lt, hv_eq ▸ hb₂_lt⟩, fun htop1 ↦ ?_⟩
-        have hadj := w.1.adj_getVert_succ hi_lt1
+        have hadj := w.val.adj_getVert_succ hi_lt1
         obtain ⟨_, _, _, hp_match, -⟩ := (hadj_iff _ _).mp hadj
         refine ⟨v (p_vert ((i : ℕ) + 1)).2, ⟨hv_m.1, hb₂_lt⟩, ?_⟩
         rw [← hp_match, ← hu_eq, htop1]

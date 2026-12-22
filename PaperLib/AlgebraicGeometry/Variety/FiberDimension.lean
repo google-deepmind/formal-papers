@@ -137,7 +137,7 @@ theorem continuous_rationalMap_affineZariski {K σ τ : Type*} [Field K]
     @Continuous {x // x ∈ S} (τ → K)
       (@instTopologicalSpaceSubtype _ _ (affineZariskiTopology K σ))
       (affineZariskiTopology K τ)
-      (fun x j ↦ MvPolynomial.aeval x.1 (P j) / MvPolynomial.aeval x.1 (Q j)) := by
+      (fun x j ↦ MvPolynomial.aeval x.val (P j) / MvPolynomial.aeval x.val (Q j)) := by
   let _ : TopologicalSpace (σ → K) := affineZariskiTopology K σ
   let _ : TopologicalSpace (τ → K) := affineZariskiTopology K τ
   rw [continuous_iff_isClosed]
@@ -152,9 +152,10 @@ theorem continuous_rationalMap_affineZariski {K σ τ : Type*} [Field K]
     MvPolynomial.mem_zeroLocus_iff, Set.mem_image, SetLike.mem_coe, forall_exists_index, and_imp,
     forall_apply_eq_imp_iff₂]
   refine forall₂_congr fun q _ ↦ ?_
-  have hpref : (∏ j ∈ q.vars, MvPolynomial.aeval x.1 (Q j) ^ q.totalDegree) ≠ 0 :=
-    Finset.prod_ne_zero_iff.2 fun j _ ↦ pow_ne_zero _ (hQ x.1 x.2 j)
-  rw [aeval_clearDenomPoly P Q q x.1 (fun j _ ↦ hQ x.1 x.2 j), mul_eq_zero, or_iff_right hpref]
+  have hpref : (∏ j ∈ q.vars, MvPolynomial.aeval x.val (Q j) ^ q.totalDegree) ≠ 0 :=
+    Finset.prod_ne_zero_iff.2 fun j _ ↦ pow_ne_zero _ (hQ x.val x.property j)
+  rw [aeval_clearDenomPoly P Q q x.val (fun j _ ↦ hQ x.val x.property j), mul_eq_zero,
+    or_iff_right hpref]
 
 /-- Matrix inversion `A ↦ A⁻¹` on the Zariski-open locus `GL_n(K) = {A | det A ≠ 0}` is
 continuous for the classical affine Zariski topology on `(Fin n × Fin n) → K`. -/
@@ -164,7 +165,7 @@ theorem continuous_matrixInv_affineZariski {K : Type*} [Field K] {n : ℕ} :
       (Fin n × Fin n → K)
       (@instTopologicalSpaceSubtype _ _ (affineZariskiTopology K (Fin n × Fin n)))
       (affineZariskiTopology K (Fin n × Fin n))
-      (fun A p ↦ (Matrix.of fun i j ↦ A.1 (i, j))⁻¹ p.1 p.2) := by
+      (fun A p ↦ (Matrix.of fun i j ↦ A.val (i, j))⁻¹ p.1 p.2) := by
   let M : Matrix (Fin n) (Fin n) (MvPolynomial (Fin n × Fin n) K) :=
     Matrix.of fun i j ↦ MvPolynomial.X (i, j)
   let P : Fin n × Fin n → MvPolynomial (Fin n × Fin n) K := fun p ↦ M.adjugate p.1 p.2
@@ -182,20 +183,20 @@ theorem continuous_matrixInv_affineZariski {K : Type*} [Field K] {n : ℕ} :
     simpa [Q, hdet] using hA
   have hfun :
       (fun A : {A : Fin n × Fin n → K // (Matrix.of fun i j ↦ A (i, j)).det ≠ 0} ↦
-          fun p : Fin n × Fin n ↦ (Matrix.of fun i j ↦ A.1 (i, j))⁻¹ p.1 p.2) =
-        (fun A p ↦ MvPolynomial.aeval A.1 (P p) / MvPolynomial.aeval A.1 (Q p)) := by
+          fun p : Fin n × Fin n ↦ (Matrix.of fun i j ↦ A.val (i, j))⁻¹ p.1 p.2) =
+        (fun A p ↦ MvPolynomial.aeval A.val (P p) / MvPolynomial.aeval A.val (Q p)) := by
     funext A p
-    have hinv : (Matrix.of fun i j ↦ A.1 (i, j))⁻¹ =
-        ((Matrix.of fun i j ↦ A.1 (i, j)).det)⁻¹ •
-          (Matrix.of fun i j ↦ A.1 (i, j)).adjugate := by
+    have hinv : (Matrix.of fun i j ↦ A.val (i, j))⁻¹ =
+        ((Matrix.of fun i j ↦ A.val (i, j)).det)⁻¹ •
+          (Matrix.of fun i j ↦ A.val (i, j)).adjugate := by
       rw [Matrix.inv_def, Ring.inverse_eq_inv']
-    have hadj : MvPolynomial.aeval A.1 (P p) =
-        (Matrix.of fun i j ↦ A.1 (i, j)).adjugate p.1 p.2 := by
-      change ((MvPolynomial.aeval A.1).toRingHom.mapMatrix M.adjugate) p.1 p.2 = _
-      rw [RingHom.map_adjugate, hmap A.1]
-    have hdet : MvPolynomial.aeval A.1 (Q p) = (Matrix.of fun i j ↦ A.1 (i, j)).det := by
-      change (MvPolynomial.aeval A.1).toRingHom M.det = _
-      rw [RingHom.map_det, hmap A.1]
+    have hadj : MvPolynomial.aeval A.val (P p) =
+        (Matrix.of fun i j ↦ A.val (i, j)).adjugate p.1 p.2 := by
+      change ((MvPolynomial.aeval A.val).toRingHom.mapMatrix M.adjugate) p.1 p.2 = _
+      rw [RingHom.map_adjugate, hmap A.val]
+    have hdet : MvPolynomial.aeval A.val (Q p) = (Matrix.of fun i j ↦ A.val (i, j)).det := by
+      change (MvPolynomial.aeval A.val).toRingHom M.det = _
+      rw [RingHom.map_det, hmap A.val]
     rw [hinv, Matrix.smul_apply, smul_eq_mul, hadj, hdet, div_eq_inv_mul]
   rw [hfun]
   exact continuous_rationalMap_affineZariski P Q hQ
@@ -349,10 +350,10 @@ private lemma exists_mvPolynomial_away_lift_of_dvd {A K_A : Type*} [CommRing A] 
     {d : ℕ} (ιA : Localization.Away s₀ →+* K_A)
     (hιA_comp : ιA.comp (algebraMap A (Localization.Away s₀)) = algebraMap A K_A)
     (f : MvPolynomial (Fin d) K_A)
-    (hf : ∀ μ ∈ f.support, (IsLocalization.sec (nonZeroDivisors A) (f.coeff μ)).2.1 ∣ s₀) :
+    (hf : ∀ μ ∈ f.support, (IsLocalization.sec (nonZeroDivisors A) (f.coeff μ)).2.val ∣ s₀) :
     ∃ f₀ : MvPolynomial (Fin d) (Localization.Away s₀), MvPolynomial.map ιA f₀ = f := by
   classical
-  have hlifts₀ {z : K_A} (hdvd : (IsLocalization.sec (nonZeroDivisors A) z).2.1 ∣ s₀) :
+  have hlifts₀ {z : K_A} (hdvd : (IsLocalization.sec (nonZeroDivisors A) z).2.val ∣ s₀) :
       ∃ r : Localization.Away s₀, ιA r = z := by
     let sec := IsLocalization.sec (nonZeroDivisors A) z
     obtain ⟨c, hc⟩ := hdvd
@@ -371,7 +372,7 @@ private lemma exists_mvPolynomial_away_lift_of_dvd {A K_A : Type*} [CommRing A] 
         rw [map_mul, ← RingHom.comp_apply, hιA_comp, mul_assoc]
       _ = algebraMap A K_A (sec.1 * c) := by rw [hinv, mul_one]
       _ = algebraMap A K_A sec.1 * algebraMap A K_A c := map_mul _ _ _
-      _ = (z * algebraMap A K_A sec.2.1) * algebraMap A K_A c := by
+      _ = (z * algebraMap A K_A sec.2.val) * algebraMap A K_A c := by
         rw [← IsLocalization.sec_spec (nonZeroDivisors A) z]
       _ = z * algebraMap A K_A s₀ := by rw [mul_assoc, ← map_mul, ← hc]
   have hcoeff : ∀ μ ∈ f.support, ∃ r : Localization.Away s₀, ιA r = f.coeff μ :=
@@ -389,7 +390,7 @@ private lemma exists_monic_polynomial_away_lift {A K_A : Type*} [CommRing A] [Is
     (hιA_comp : ιA.comp (algebraMap A (Localization.Away s₀)) = algebraMap A K_A)
     (p : Polynomial (MvPolynomial (Fin d) K_A)) (hp : p.Monic)
     (hden : ∀ k ∈ p.support, ∀ μ ∈ (p.coeff k).support,
-      (IsLocalization.sec (nonZeroDivisors A) ((p.coeff k).coeff μ)).2.1 ∣ s₀) :
+      (IsLocalization.sec (nonZeroDivisors A) ((p.coeff k).coeff μ)).2.val ∣ s₀) :
     ∃ q : Polynomial (MvPolynomial (Fin d) (Localization.Away s₀)),
       q.Monic ∧ q.map (MvPolynomial.map ιA) = p := by
   classical
@@ -473,7 +474,7 @@ private lemma exists_scaled_noether_norm {K A B : Type*} [Field K] [CommRing A] 
     rw [eq_top_iff]
     intro z _
     obtain ⟨⟨b, m⟩, hz⟩ := IsLocalization.surj M_B z
-    obtain ⟨a, ha, ham⟩ := m.2
+    obtain ⟨a, ha, ham⟩ := m.property
     have hmk :
         z = algebraMap K_A B_η (IsLocalization.mk' K_A 1 ⟨a, ha⟩) * algebraMap B B_η b := by
       apply (IsLocalization.map_units B_η m).mul_right_cancel
@@ -485,13 +486,13 @@ private lemma exists_scaled_noether_norm {K A B : Type*} [Field K] [CommRing A] 
         rw [← IsScalarTower.algebraMap_apply A B B_η,
           IsScalarTower.algebraMap_apply A K_A B_η, ← map_mul, mul_comm, h1, map_one]
       calc
-        z * algebraMap B B_η m.1 = algebraMap B B_η b := hz
+        z * algebraMap B B_η m.val = algebraMap B B_η b := hz
         _ = algebraMap B B_η b * 1 := (mul_one _).symm
         _ = algebraMap B B_η b *
             (algebraMap K_A B_η (IsLocalization.mk' K_A 1 ⟨a, ha⟩) *
               algebraMap B B_η (algebraMap A B a)) := by rw [hspec]
         _ = algebraMap K_A B_η (IsLocalization.mk' K_A 1 ⟨a, ha⟩) * algebraMap B B_η b *
-            algebraMap B B_η m.1 := by rw [hm_eq]; ring
+            algebraMap B B_η m.val := by rw [hm_eq]; ring
     rw [hmk]
     exact Subalgebra.mul_mem _ (Subalgebra.algebraMap_mem _ _) (hb_mem b)
   have : Algebra.FiniteType K_A B_η := by
@@ -528,18 +529,18 @@ private lemma exists_scaled_noether_norm {K A B : Type*} [Field K] [CommRing A] 
     rw [TauCeti.ringKrullDim_eq_toNat_trdeg K A, hd_eq]
     exact_mod_cast (add_comm (Algebra.trdeg K A).toNat (Algebra.trdeg K_A B_η).toNat ▸ htr_sum)
   have hsurj_X : ∀ i : Fin d, ∃ (u : B) (a : nonZeroDivisors A),
-      ψ (MvPolynomial.X i) * algebraMap B B_η (algebraMap A B a.1) = algebraMap B B_η u := by
+      ψ (MvPolynomial.X i) * algebraMap B B_η (algebraMap A B a.val) = algebraMap B B_η u := by
     intro i
     obtain ⟨⟨u, m⟩, hua⟩ := IsLocalization.surj M_B (ψ (MvPolynomial.X i))
-    obtain ⟨a, ha, ham⟩ := m.2
+    obtain ⟨a, ha, ham⟩ := m.property
     exact ⟨u, ⟨a, ha⟩, by rw [ham]; exact hua⟩
   choose u a hua using hsurj_X
   let scaleHom : MvPolynomial (Fin d) K_A →ₐ[K_A] MvPolynomial (Fin d) K_A :=
-    MvPolynomial.aeval (fun i ↦ MvPolynomial.C (algebraMap A K_A (a i).1) * MvPolynomial.X i)
+    MvPolynomial.aeval (fun i ↦ MvPolynomial.C (algebraMap A K_A (a i).val) * MvPolynomial.X i)
   let invScaleHom : MvPolynomial (Fin d) K_A →ₐ[K_A] MvPolynomial (Fin d) K_A :=
-    MvPolynomial.aeval (fun i ↦ MvPolynomial.C (algebraMap A K_A (a i).1)⁻¹ * MvPolynomial.X i)
-  have ha_ne (i : Fin d) : algebraMap A K_A (a i).1 ≠ 0 :=
-    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (a i).2
+    MvPolynomial.aeval (fun i ↦ MvPolynomial.C (algebraMap A K_A (a i).val)⁻¹ * MvPolynomial.X i)
+  have ha_ne (i : Fin d) : algebraMap A K_A (a i).val ≠ 0 :=
+    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (a i).property
   have hcomp2 : scaleHom.comp invScaleHom = AlgHom.id K_A _ := by
     apply MvPolynomial.algHom_ext
     intro i
@@ -593,19 +594,19 @@ private lemma exists_away_integral_of_scaled {K A B : Type*} [Field K] [CommRing
     (IsLocalization.sec (nonZeroDivisors A) (((Q₀ i).coeff k).coeff μ)).2
   let s₀Sub : nonZeroDivisors A :=
     ∏ i : ι, ∏ k ∈ (Q₀ i).support, ∏ μ ∈ ((Q₀ i).coeff k).support, den i k μ
-  let s₀ : A := s₀Sub.1
-  have hs₀_nzd : s₀ ∈ nonZeroDivisors A := s₀Sub.2
+  let s₀ : A := s₀Sub.val
+  have hs₀_nzd : s₀ ∈ nonZeroDivisors A := s₀Sub.property
   have hs₀_ne : s₀ ≠ 0 := nonZeroDivisors.ne_zero hs₀_nzd
   have hdvd (i : ι) (k : ℕ) (hk : k ∈ (Q₀ i).support)
       (μ : Fin d →₀ ℕ) (hμ : μ ∈ ((Q₀ i).coeff k).support) :
-      (den i k μ).1 ∣ s₀ := by
+      (den i k μ).val ∣ s₀ := by
     have hdvd_sub : den i k μ ∣ s₀Sub := by
       refine dvd_trans (Finset.dvd_prod_of_mem (den i k) hμ) ?_
       refine dvd_trans
         (Finset.dvd_prod_of_mem (fun j ↦ ∏ μ ∈ ((Q₀ i).coeff j).support, den i j μ) hk) ?_
       exact Finset.dvd_prod_of_mem _ (Finset.mem_univ i)
     obtain ⟨c, hc⟩ := hdvd_sub
-    exact ⟨c.1, congrArg Subtype.val hc⟩
+    exact ⟨c.val, congrArg Subtype.val hc⟩
   let A₀ := Localization.Away s₀
   let ιA : A₀ →+* K_A :=
     IsLocalization.Away.lift s₀ (IsLocalization.map_units K_A ⟨s₀, hs₀_nzd⟩)
@@ -982,7 +983,7 @@ private lemma fiber_topologicalKrullDim_le_ringKrullDim_quotient {K σ τ : Type
       ← Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image, W.isClosed.closure_eq]
   have hirr_img (W : TopologicalSpace.IrreducibleCloseds F_y) :
       IsIrreducible (Subtype.val '' (W : Set F_y)) :=
-    W.isIrreducible.image Subtype.val continuous_subtype_val.continuousOn
+    W.isIrreducible.image Subtype.val continuous_subtypeVal.continuousOn
   have hQ_prime (W : TopologicalSpace.IrreducibleCloseds F_y) :
       (MvPolynomial.vanishingIdeal K (Subtype.val '' (W : Set F_y))).IsPrime :=
     isIrreducible_affineZariski_iff_isPrime_vanishingIdeal.1 (hirr_img W)
@@ -992,8 +993,8 @@ private lemma fiber_topologicalKrullDim_le_ringKrullDim_quotient {K σ τ : Type
     rw [Set.disjoint_left]
     rintro p ⟨n, rfl⟩ hpW
     obtain ⟨_, ⟨x, hxW, rfl⟩⟩ := (hirr_img W).nonempty
-    have hxU : x.1 ∈ U := x.2.1
-    have hpow0 : MvPolynomial.aeval x.1 (h ^ n) = 0 := hpW x.1 ⟨x, hxW, rfl⟩
+    have hxU : x.val ∈ U := x.property.1
+    have hpow0 : MvPolynomial.aeval x.val (h ^ n) = 0 := hpW x.val ⟨x, hxW, rfl⟩
     rw [map_pow, pow_eq_zero_iff'] at hpow0
     exact hxU hpow0.1
   have hQ_B_prime (W : TopologicalSpace.IrreducibleCloseds F_y) :
@@ -1023,11 +1024,12 @@ private lemma fiber_topologicalKrullDim_le_ringKrullDim_quotient {K σ τ : Type
       rw [← hφ_mk g, hs₀]
       exact hb_pow
     obtain ⟨_, ⟨x, hxW, rfl⟩⟩ := (hirr_img W).nonempty
-    have heval := hg_mem x.1 ⟨x, hxW, rfl⟩
+    have heval := hg_mem x.val ⟨x, hxW, rfl⟩
     have hcomp := DFunLike.congr_fun
-      (MvPolynomial.comp_aeval (R := K) P (MvPolynomial.aeval x.1)) g
-    change MvPolynomial.aeval x.1 (MvPolynomial.aeval P g) = MvPolynomial.aeval (f x.1) g at hcomp
-    rw [hcomp, x.2.2] at heval
+      (MvPolynomial.comp_aeval (R := K) P (MvPolynomial.aeval x.val)) g
+    change MvPolynomial.aeval x.val (MvPolynomial.aeval P g) =
+      MvPolynomial.aeval (f x.val) g at hcomp
+    rw [hcomp, x.property.2] at heval
     exact hyg heval
   have hQ_B₁_prime (W : TopologicalSpace.IrreducibleCloseds F_y) :
       (((MvPolynomial.vanishingIdeal K (Subtype.val '' (W : Set F_y))).map ρB).map ρ₁).IsPrime := by
@@ -1051,10 +1053,10 @@ private lemma fiber_topologicalKrullDim_le_ringKrullDim_quotient {K σ τ : Type
         MvPolynomial.vanishingIdeal K (Subtype.val '' (W : Set F_y)) := by
       rintro z ⟨x, hxW, rfl⟩
       have hcomp := DFunLike.congr_fun
-        (MvPolynomial.comp_aeval (R := K) P (MvPolynomial.aeval x.1)) q
-      change MvPolynomial.aeval x.1 (MvPolynomial.aeval P q) =
-        MvPolynomial.aeval (f x.1) q at hcomp
-      rw [hcomp, x.2.2]
+        (MvPolynomial.comp_aeval (R := K) P (MvPolynomial.aeval x.val)) q
+      change MvPolynomial.aeval x.val (MvPolynomial.aeval P q) =
+        MvPolynomial.aeval (f x.val) q at hcomp
+      rw [hcomp, x.property.2]
       exact ha
     rw [Ideal.mem_comap, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hφ_mk q]
     exact Ideal.mem_map_of_mem ρ₁ (Ideal.mem_map_of_mem ρB hq_mem)
@@ -1251,7 +1253,7 @@ theorem topologicalKrullDim_fiber_proj_finTwo_rat (y : Fin 1 → ℚ) :
     x ∈ {x : Fin 2 → ℚ | MvPolynomial.aeval x (1 : MvPolynomial (Fin 2) ℚ) ≠ 0} ∧
       (fun x (_ : Fin 1) ↦
         MvPolynomial.aeval x (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℚ)) x = y}
-  let toFun : F → (Fin 1 → ℚ) := fun x _ ↦ x.1 1
+  let toFun : F → (Fin 1 → ℚ) := fun x _ ↦ x.val 1
   let invFun : (Fin 1 → ℚ) → F := fun t ↦
     ⟨![y 0, t 0], by simp, funext fun i ↦ by fin_cases i; simp⟩
   have hto : Continuous toFun := by
@@ -1264,7 +1266,7 @@ theorem topologicalKrullDim_fiber_proj_finTwo_rat (y : Fin 1 → ℚ) :
     rw [hto_eq]
     exact (continuous_affineZariski_poly
       (fun _ : Fin 1 ↦ (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℚ))).comp
-      continuous_subtype_val
+      continuous_subtypeVal
   have hinv : Continuous invFun := by
     refine Continuous.subtype_mk ?_ _
     have hpoly : (fun t : Fin 1 → ℚ ↦ ![y 0, t 0]) =
@@ -1280,7 +1282,7 @@ theorem topologicalKrullDim_fiber_proj_finTwo_rat (y : Fin 1 → ℚ) :
       left_inv := fun x ↦ by
         ext i
         fin_cases i
-        · have hx0 := congrFun x.2.2 0
+        · have hx0 := congrFun x.property.2 0
           dsimp [invFun]
           simpa using hx0.symm
         · rfl

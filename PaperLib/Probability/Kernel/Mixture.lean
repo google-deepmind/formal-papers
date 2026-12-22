@@ -35,6 +35,11 @@ $(k + 1)$-fold mixture hierarchies together with nontrivial separation witnesses
   `ProbabilityTheory.charFun_mixtureMeasure`: Markov kernel closure of simplex mixtures,
   compatibility with measure pushforwards, and linearity of characteristic functions across finite
   mixtures.
+
+## References
+
+* Zhijian He, Shifeng Huo, Tianhui Yang, *An adaptive mixture-population Monte Carlo method for
+  likelihood-free inference*, arXiv:2112.00420 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

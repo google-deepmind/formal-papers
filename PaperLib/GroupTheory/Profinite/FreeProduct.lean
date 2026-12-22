@@ -420,7 +420,7 @@ def conjProj (ι₂ : A ⟶ G) (φ : G ⟶ A) (hsec : ι₂ ≫ φ = 𝟙 A) (a 
     simp only [map_inv, map_mul, section_apply ι₂ φ hsec, mul_inv_cancel_right, inv_mul_cancel]⟩
 
 theorem conjProj_val (ι₂ : A ⟶ G) (φ : G ⟶ A) (hsec : ι₂ ≫ φ = 𝟙 A) (a : A) (g : G) :
-    (conjProj ι₂ φ hsec a g).1 = ι₂ a⁻¹ * g * (ι₂ (φ g))⁻¹ * ι₂ a := rfl
+    (conjProj ι₂ φ hsec a g).val = ι₂ a⁻¹ * g * (ι₂ (φ g))⁻¹ * ι₂ a := rfl
 
 /-- For fixed `a : A`, `conjProj ι₂ φ hsec a : G → kerProfiniteGrp φ` is continuous. -/
 @[continuity, fun_prop]
@@ -455,10 +455,10 @@ theorem conjProj_section (ι₂ : A ⟶ G) (φ : G ⟶ A) (hsec : ι₂ ≫ φ =
 @[simp]
 theorem conjProj_one_ker (ι₂ : A ⟶ G) (φ : G ⟶ A) (hsec : ι₂ ≫ φ = 𝟙 A)
     (k : kerProfiniteGrp φ) :
-    conjProj ι₂ φ hsec 1 k.1 = k := by
+    conjProj ι₂ φ hsec 1 k.val = k := by
   apply Subtype.ext
-  have hk : φ k.1 = 1 := k.2
-  change ι₂ 1⁻¹ * k.1 * (ι₂ (φ k.1))⁻¹ * ι₂ 1 = k.1
+  have hk : φ k.val = 1 := k.property
+  change ι₂ 1⁻¹ * k.val * (ι₂ (φ k.val))⁻¹ * ι₂ 1 = k.val
   simp only [inv_one, map_one, one_mul, hk, mul_one]
 
 /-- Krasner–Kaloujnine wreath-product lift: a continuous homomorphism `ψ : kerProfiniteGrp φ ⟶ H`
@@ -516,27 +516,27 @@ def projFromWreath [DiscreteTopology A] (φ : G ⟶ A)
     (Φ : G ⟶ wreath H A) (hΦ : ∀ g : G, (Φ g).right = φ g) :
     kerProfiniteGrp φ ⟶ H :=
   ProfiniteGrp.ofHom (X := kerProfiniteGrp φ) (Y := H)
-    { toFun := fun k ↦ (Φ k.1).left 1
+    { toFun := fun k ↦ (Φ k.val).left 1
       map_one' := by
         change (Φ 1).left 1 = 1
         rw [map_one]
         rfl
       map_mul' := fun k₁ k₂ ↦ by
-        change (Φ (k₁.1 * k₂.1)).left 1 = (Φ k₁.1).left 1 * (Φ k₂.1).left 1
+        change (Φ (k₁.val * k₂.val)).left 1 = (Φ k₁.val).left 1 * (Φ k₂.val).left 1
         rw [map_mul]
-        change (Φ k₁.1).left 1 * (Φ k₂.1).left ((Φ k₁.1).right⁻¹ * 1) =
-          (Φ k₁.1).left 1 * (Φ k₂.1).left 1
-        have hk₁ : (Φ k₁.1).right = 1 := by rw [hΦ k₁.1]; exact k₁.2
+        change (Φ k₁.val).left 1 * (Φ k₂.val).left ((Φ k₁.val).right⁻¹ * 1) =
+          (Φ k₁.val).left 1 * (Φ k₂.val).left 1
+        have hk₁ : (Φ k₁.val).right = 1 := by rw [hΦ k₁.val]; exact k₁.property
         simp only [hk₁, inv_one, mul_one]
       continuous_toFun :=
         (continuous_apply 1).comp
           (RegularWreathProduct.continuous_left.comp
-            (Φ.hom.continuous_toFun.comp continuous_subtype_val)) }
+            (Φ.hom.continuous_toFun.comp continuous_subtypeVal)) }
 
 @[simp, grind =]
 theorem projFromWreath_apply [DiscreteTopology A] (φ : G ⟶ A)
     (Φ : G ⟶ wreath H A) (hΦ : ∀ g : G, (Φ g).right = φ g) (k : kerProfiniteGrp φ) :
-    projFromWreath φ Φ hΦ k = (Φ k.1).left 1 := rfl
+    projFromWreath φ Φ hΦ k = (Φ k.val).left 1 := rfl
 
 /-- `projFromWreath` is a left inverse to `liftToWreath`. -/
 @[simp]
@@ -544,7 +544,7 @@ theorem projFromWreath_liftToWreath [DiscreteTopology A]
     (ι₂ : A ⟶ G) (φ : G ⟶ A) (hsec : ι₂ ≫ φ = 𝟙 A) (ψ : kerProfiniteGrp φ ⟶ H) :
     projFromWreath φ (liftToWreath ι₂ φ hsec ψ) (fun _ ↦ rfl) = ψ := by
   ext k
-  change ψ (conjProj ι₂ φ hsec 1 k.1) = ψ k
+  change ψ (conjProj ι₂ φ hsec 1 k.val) = ψ k
   rw [conjProj_one_ker]
 
 end WreathRetraction
@@ -578,12 +578,12 @@ theorem isFreeProCGroupOfRank_ker_diag
     rw [Fintype.card_subtype_compl, Nat.card_eq_fintype_card, Fintype.card_subtype_eq]
   let e₁ : Fin (Nat.card A - 1) ≃ {x : A // x ≠ 1} := (Fintype.equivFinOfCardEq hcard).symm
   let t : A → kerProfiniteGrp φ := fun x ↦ conjProj ι₂ φ hφ_right 1 (ι₁ x)
-  refine ⟨fun i ↦ t (e₁ i).1, ?_⟩
+  refine ⟨fun i ↦ t (e₁ i).val, ?_⟩
   intro H hH s
   let c : A → H := fun x ↦ if hx : x = 1 then 1 else s (e₁.symm ⟨x, hx⟩)
   have hc1 : c 1 = 1 := by simp [c]
-  have hce : ∀ i : Fin (Nat.card A - 1), c (e₁ i).1 = s i := fun i ↦ by
-    simp [c, (e₁ i).2]
+  have hce : ∀ i : Fin (Nat.card A - 1), c (e₁ i).val = s i := fun i ↦ by
+    simp [c, (e₁ i).property]
   let r₁ : A ⟶ wreath H A :=
     ProfiniteGrp.ofHom (X := A) (Y := H ≀ᵣ A)
       { toFun := fun x ↦ ⟨fun a ↦ (c a⁻¹)⁻¹ * c (a⁻¹ * x), x⟩
@@ -617,10 +617,10 @@ theorem isFreeProCGroupOfRank_ker_diag
     exact congrArg (fun m : G ⟶ A ↦ m g) heq
   let ψ := projFromWreath φ Φ hΦright
   have hψt : ∀ x : A, ψ (t x) = c x := fun x ↦ by
-    have htval : (t x).1 = ι₁ x * (ι₂ x)⁻¹ := by
+    have htval : (t x).val = ι₁ x * (ι₂ x)⁻¹ := by
       change ι₂ 1⁻¹ * ι₁ x * (ι₂ (φ (ι₁ x)))⁻¹ * ι₂ 1 = ι₁ x * (ι₂ x)⁻¹
       simp only [inv_one, map_one, one_mul, hι₁_φ, mul_one]
-    change (Φ (t x).1).left 1 = c x
+    change (Φ (t x).val).left 1 = c x
     rw [htval, map_mul, map_inv]
     have h1x : Φ (ι₁ x) = r₁ x := congrArg (fun m : A ⟶ wreath H A ↦ m x) hΦ₁
     have h2x : Φ (ι₂ x) = wreathInl H A x := congrArg (fun m : A ⟶ wreath H A ↦ m x) hΦ₂
@@ -638,7 +638,7 @@ theorem isFreeProCGroupOfRank_ker_diag
         simp only [inv_one, map_one, mul_one]
       rw [ht1, map_one, hc1]
     · let i := e₁.symm ⟨x, hx⟩
-      have hi : (e₁ i).1 = x := by simp only [Equiv.apply_symm_apply, i]
+      have hi : (e₁ i).val = x := by simp only [Equiv.apply_symm_apply, i]
       rw [← hi, hψ' i, hce i]
   let Φ' := liftToWreath ι₂ φ hφ_right ψ'
   have hΦ'eq : Φ' = Φ := by
@@ -660,7 +660,7 @@ theorem isFreeProCGroupOfRank_ker_diag
     rw [hmul, inv_mul_cancel_left]
   rw [← projFromWreath_liftToWreath ι₂ φ hφ_right ψ']
   ext k
-  change (Φ' k.1).left 1 = (Φ k.1).left 1
+  change (Φ' k.val).left 1 = (Φ k.val).left 1
   rw [hΦ'eq]
 
 /-- **Kernel of the second-factor projection on `B *^C A`**: for any extension-closed variety `C`,
@@ -734,10 +734,10 @@ theorem isFreeProCProductOfFamily_ker_snd
     exact congrArg (fun m : G ⟶ A ↦ m g) heq
   let ψ := projFromWreath φ Φ hΦright
   have hψj : ∀ (a : A) (x : B), ψ (j a x) = f a x := fun a x ↦ by
-    have hjval : (j a x).1 = ι₂ a * ι₁ x * (ι₂ a)⁻¹ := by
+    have hjval : (j a x).val = ι₂ a * ι₁ x * (ι₂ a)⁻¹ := by
       change ι₂ (a⁻¹)⁻¹ * ι₁ x * (ι₂ (φ (ι₁ x)))⁻¹ * ι₂ a⁻¹ = ι₂ a * ι₁ x * (ι₂ a)⁻¹
       simp only [inv_inv, hι₁_φ, map_one, inv_one, mul_one, map_inv]
-    change (Φ (j a x).1).left 1 = f a x
+    change (Φ (j a x).val).left 1 = f a x
     rw [hjval, map_mul, map_mul, map_inv]
     have h1x : Φ (ι₁ x) = r₁ x := congrArg (fun m : B ⟶ wreath H A ↦ m x) hΦ₁
     have h2a : Φ (ι₂ a) = wreathInl H A a := congrArg (fun m : A ⟶ wreath H A ↦ m a) hΦ₂
@@ -763,7 +763,7 @@ theorem isFreeProCProductOfFamily_ker_snd
     exact congrArg (fun m : B ⟶ H ↦ m x) (hψ' a⁻¹)
   rw [← projFromWreath_liftToWreath ι₂ φ hφ_right ψ']
   ext k
-  change (Φ' k.1).left 1 = (Φ k.1).left 1
+  change (Φ' k.val).left 1 = (Φ k.val).left 1
   rw [hΦ'eq]
 
 /-- `Fin (Nat.card A)`-indexed form of `isFreeProCProductOfFamily_ker_snd`. -/

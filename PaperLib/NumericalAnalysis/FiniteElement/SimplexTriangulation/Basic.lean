@@ -55,9 +55,9 @@ theorem lipschitzOnWith_of_finite_closed_cover {X Y ι : Type*} [NormedAddCommGr
     (C : ι → Set X) (f : X → Y) (K : ℝ≥0) (hC : ∀ i ∈ s, IsClosed (C i))
     (hcov : D ⊆ ⋃ i ∈ s, C i) (hf : ∀ i ∈ s, LipschitzOnWith K f (D ∩ C i)) :
     LipschitzOnWith K f D :=
-  hD.lipschitzOnWith_of_finite_closed_cover (fun i : s ↦ C i.1) (fun i ↦ hC i.1 i.2)
+  hD.lipschitzOnWith_of_finite_closed_cover (fun i : s ↦ C i.val) (fun i ↦ hC i.val i.property)
     (fun _ hx ↦ let ⟨j, hj, hxj⟩ := mem_iUnion₂.mp (hcov hx); mem_iUnion.mpr ⟨⟨j, hj⟩, hxj⟩)
-    (fun i ↦ hf i.1 i.2)
+    (fun i ↦ hf i.val i.property)
 
 /-- Real-valued norm version of `lipschitzOnWith_of_finite_closed_cover`: if `f : X → Y` satisfies
 `‖f y - f x‖ ≤ K * ‖y - x‖` on each piece `D ∩ C i` of a finite closed cover of a convex set `D`
@@ -500,7 +500,7 @@ private lemma sum_kuhnBarycentricWeight_le {m J : ℕ} (z : Fin m → ℤ) (r : 
       kuhnBarycentricWeight m J z i = z r := by
   suffices ∀ n : ℕ, (hn : n < m) →
       ∑ i ∈ Finset.univ.filter (fun i : Fin (m + 1) ↦ (i : ℕ) ≤ n),
-        kuhnBarycentricWeight m J z i = z ⟨n, hn⟩ from this r.1 r.2
+        kuhnBarycentricWeight m J z i = z ⟨n, hn⟩ from this r.val r.isLt
   intro n; induction n with
   | zero =>
     intro h0
@@ -527,10 +527,10 @@ private lemma sum_kuhnBarycentricWeight_le {m J : ℕ} (z : Fin m → ℤ) (r : 
 
 /-- On any Kuhn grid node `kuhnNode m J z` with `1 ≤ J`, `cumulCoord` recovers `(z.1 r : ℝ)`. -/
 theorem cumulCoord_kuhnNode {m J : ℕ} (hJ : 1 ≤ J) (z : CumulativeGridPoint m J) (r : Fin m) :
-    cumulCoord m J (kuhnNode m J z) r = (z.1 r : ℝ) := by
+    cumulCoord m J (kuhnNode m J z) r = (z.val r : ℝ) := by
   rw [cumulCoord_apply]; simp_rw [kuhnNode_apply, kuhnToSimplex_apply]
   rw [← Finset.sum_div, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (by omega))]
-  exact_mod_cast sum_kuhnBarycentricWeight_le (J := J) z.1 r
+  exact_mod_cast sum_kuhnBarycentricWeight_le (J := J) z.val r
 
 /-- Two vectors with unit coordinate sum and equal `cumulCoord` (for `1 ≤ J`) are equal. -/
 theorem eq_of_cumulCoord_eq {m J : ℕ} (hJ : 1 ≤ J)
@@ -883,11 +883,11 @@ instance instFintypeGridKuhnSimplex (m J : ℕ) : Fintype (GridKuhnSimplex m J) 
   let S := (cumulativeGridFinset m J ×ˢ Finset.univ).filter fun p ↦ IsGridKuhnSimplex m J p.1 p.2
   refine ⟨S.subtype (fun p ↦ IsGridKuhnSimplex m J p.1 p.2), fun x ↦ ?_⟩
   rw [Finset.mem_subtype, Finset.mem_filter, Finset.mem_product, mem_cumulativeGridFinset_iff]
-  exact ⟨⟨by simpa [kuhnVertex_zero] using x.2 0, Finset.mem_univ _⟩, x.2⟩
+  exact ⟨⟨by simpa [kuhnVertex_zero] using x.property 0, Finset.mem_univ _⟩, x.property⟩
 
 /-- The finite family of geometric Kuhn simplex cells covers `stdSimplexSet m` for `1 ≤ J`. -/
 theorem stdSimplexSet_subset_iUnion_kuhnSimplexCell {m J : ℕ} (hJ : 1 ≤ J) :
-    stdSimplexSet m ⊆ ⋃ σ : GridKuhnSimplex m J, kuhnSimplexCell m J σ.2 := fun _ hμ ↦ by
+    stdSimplexSet m ⊆ ⋃ σ : GridKuhnSimplex m J, kuhnSimplexCell m J σ.property := fun _ hμ ↦ by
   obtain ⟨b, π, h, w, hw0, hw1, hsum⟩ := exists_kuhnSimplex_barycentric hJ hμ
   exact mem_iUnion.mpr ⟨⟨(b, π), h⟩, (mem_kuhnSimplexCell_iff h).mpr ⟨w, hw0, hw1, hsum⟩⟩
 
@@ -954,16 +954,16 @@ theorem kuhnInterp_of_notMem {m J : ℕ} (hJ : 1 ≤ J)
     ext r
     let S_gt := Finset.univ.filter (fun j : Fin (m + 1) ↦ (π.symm r : ℕ) < (j : ℕ))
     let S_le := Finset.univ.filter (fun j : Fin (m + 1) ↦ ¬((π.symm r : ℕ) < (j : ℕ)))
-    have hzr : (z.1 r : ℝ) = (b r : ℝ) + ∑ j ∈ S_gt, w j := by
+    have hzr : (z.val r : ℝ) = (b r : ℝ) + ∑ j ∈ S_gt, w j := by
       have h1 := cumulCoord_barycentric_eq hJ h w hw1 r
       rwa [hsum, cumulCoord_kuhnNode hJ] at h1
     set s := ∑ j ∈ S_gt, w j
     have hs0 : 0 ≤ s := Finset.sum_nonneg fun j _ ↦ hw0 j
     have hs1 : s ≤ 1 := (Finset.sum_le_univ_sum_of_nonneg hw0).trans_eq hw1
-    have hdiff : ((z.1 r - b r : ℤ) : ℝ) = s := by push_cast; linarith
-    have hint : z.1 r - b r = 0 ∨ z.1 r - b r = 1 := by
-      have : (0 : ℤ) ≤ z.1 r - b r := by exact_mod_cast (hdiff.symm ▸ hs0)
-      have : z.1 r - b r ≤ 1 := by exact_mod_cast (hdiff.symm ▸ hs1)
+    have hdiff : ((z.val r - b r : ℤ) : ℝ) = s := by push_cast; linarith
+    have hint : z.val r - b r = 0 ∨ z.val r - b r = 1 := by
+      have : (0 : ℤ) ≤ z.val r - b r := by exact_mod_cast (hdiff.symm ▸ hs0)
+      have : z.val r - b r ≤ 1 := by exact_mod_cast (hdiff.symm ▸ hs1)
       omega
     rcases hint with h0 | h1
     · have hs_eq : s = 0 := by rw [← hdiff, h0]; simp

@@ -22,6 +22,11 @@ and Frankl–Rödl Abel-summation star-replacement majorization for locally spar
 - `TauCeti.UniformHypergraph.induceFinset`, `lagrangian_induceFinset`,
   `embeds_uniformBlowup_induceFinset_of_embeds_partBlowup`
 - `TauCeti.UniformHypergraph.lagrangianPoly_le_star_of_sparse`
+
+## References
+
+* Zilong Yan, Yuejian Peng, *Non-jumping Tur\'an densities of hypergraphs*, arXiv:2112.14943
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,11 +79,11 @@ def partBlowupConstIsoUniformBlowup [Fintype V] [DecidableEq V] (G : UniformHype
 private lemma partBlowup_fiber_sum [Fintype V] [DecidableEq V] (G : UniformHypergraph r V)
     (w : V → ℕ) (e : Finset V) (he : e ∈ G.edges) (g : (Σ v : V, Fin (w v)) → ℝ) :
     ∑ e' ∈ (G.partBlowup w).edges.filter (fun e' ↦ e'.image Sigma.fst = e), ∏ x' ∈ e', g x' =
-      ∑ f ∈ Fintype.piFinset (fun u : ↥e ↦ (univ : Finset (Fin (w u.1)))),
-        ∏ u : ↥e, g ⟨u.1, f u⟩ := by
-  refine (sum_bij (fun (f : ∀ u : ↥e, Fin (w u.1)) _ ↦ e.attach.image fun u ↦ ⟨u.1, f u⟩)
+      ∑ f ∈ Fintype.piFinset (fun u : ↥e ↦ (univ : Finset (Fin (w u.val)))),
+        ∏ u : ↥e, g ⟨u.val, f u⟩ := by
+  refine (sum_bij (fun (f : ∀ u : ↥e, Fin (w u.val)) _ ↦ e.attach.image fun u ↦ ⟨u.val, f u⟩)
     ?_ ?_ ?_ ?_).symm
-  · intro f _; let h : ↥e → Σ v : V, Fin (w v) := fun u ↦ ⟨u.1, f u⟩
+  · intro f _; let h : ↥e → Σ v : V, Fin (w v) := fun u ↦ ⟨u.val, f u⟩
     have hinj : Function.Injective h := fun _ _ hEq ↦ Subtype.ext (congrArg Sigma.fst hEq)
     have himg : (e.attach.image h).image Sigma.fst = e := by
       ext v; simp only [h, mem_image, mem_attach, true_and, Subtype.exists]
@@ -88,20 +93,20 @@ private lemma partBlowup_fiber_sum [Fintype V] [DecidableEq V] (G : UniformHyper
       ⟨by rw [card_image_of_injective _ hinj, card_attach, G.edge_card e he],
         by rw [himg, G.edge_card e he], by rw [himg]; exact he⟩, himg⟩
   · intro f₁ _ f₂ _ hEq; funext u
-    have hmem : (⟨u.1, f₁ u⟩ : Σ v : V, Fin (w v)) ∈
-        e.attach.image (fun u' ↦ (⟨u'.1, f₂ u'⟩ : Σ v : V, Fin (w v))) := by
+    have hmem : (⟨u.val, f₁ u⟩ : Σ v : V, Fin (w v)) ∈
+        e.attach.image (fun u' ↦ (⟨u'.val, f₂ u'⟩ : Σ v : V, Fin (w v))) := by
       rw [← hEq]; exact mem_image_of_mem _ (mem_attach _ u)
     rcases mem_image.mp hmem with ⟨u', _, hu'⟩
     obtain rfl : u' = u := Subtype.ext (congrArg Sigma.fst hu')
     exact eq_of_heq (by
-      have h1 : HEq (⟨u'.1, f₂ u'⟩ : Σ v : V, Fin (w v)).2
-          (⟨u'.1, f₁ u'⟩ : Σ v : V, Fin (w v)).2 := by rw [hu']
+      have h1 : HEq (⟨u'.val, f₂ u'⟩ : Σ v : V, Fin (w v)).2
+          (⟨u'.val, f₁ u'⟩ : Σ v : V, Fin (w v)).2 := by rw [hu']
       exact h1.symm)
   · intro e' he'; rcases mem_filter.mp he' with ⟨he'B, himg⟩
-    have hex_mem : ∀ u : ↥e, ∃ x ∈ e', x.1 = u.1 := fun u ↦ by
-      rcases mem_image.mp (himg ▸ u.2 : u.1 ∈ e'.image Sigma.fst) with ⟨x, hx, hxu⟩
+    have hex_mem : ∀ u : ↥e, ∃ x ∈ e', x.1 = u.val := fun u ↦ by
+      rcases mem_image.mp (himg ▸ u.property : u.val ∈ e'.image Sigma.fst) with ⟨x, hx, hxu⟩
       exact ⟨x, hx, hxu⟩
-    let f : ∀ u : ↥e, Fin (w u.1) := fun u ↦
+    let f : ∀ u : ↥e, Fin (w u.val) := fun u ↦
       cast (congrArg (fun v ↦ Fin (w v)) (hex_mem u).choose_spec.2) (hex_mem u).choose.2
     refine ⟨f, Fintype.mem_piFinset.mpr fun _ ↦ mem_univ _, ?_⟩
     have hinj : Set.InjOn Sigma.fst (e' : Set (Σ v : V, Fin (w v))) := card_image_iff.mp
@@ -118,7 +123,7 @@ private lemma partBlowup_fiber_sum [Fintype V] [DecidableEq V] (G : UniformHyper
         hinj (hex_mem ⟨v, hv⟩).choose_spec.1 hmem (hex_mem ⟨v, hv⟩).choose_spec.2
       exact (show HEq (f ⟨v, hv⟩) (hex_mem ⟨v, hv⟩).choose.2 by
         dsimp only [f]; exact cast_heq _ _).trans (by rw [hch])
-  · intro f _; let h : ↥e → Σ v : V, Fin (w v) := fun u ↦ ⟨u.1, f u⟩
+  · intro f _; let h : ↥e → Σ v : V, Fin (w v) := fun u ↦ ⟨u.val, f u⟩
     have hinj : Function.Injective h := fun _ _ hEq ↦ Subtype.ext (congrArg Sigma.fst hEq)
     rw [prod_image fun _ _ _ _ hEq ↦ hinj hEq]
     exact (prod_bij (fun u _ ↦ u) (fun u _ ↦ mem_attach e u) (fun _ _ _ _ h ↦ h)
@@ -315,7 +320,7 @@ private lemma lagrangian_partBlowup_const [Fintype V] [DecidableEq V] (G : Unifo
         refine sum_congr rfl fun e he ↦ ?_
         rw [partBlowup_fiber_sum G (fun _ ↦ n) e he z,
           ← Finset.prod_univ_sum (t := fun _ : ↥e ↦ (univ : Finset (Fin n)))
-            (f := fun u a ↦ z ⟨u.1, a⟩)]
+            (f := fun u a ↦ z ⟨u.val, a⟩)]
         exact (prod_attach e x).symm ▸ rfl
       exact hpoly ▸ G.lagrangianPoly_le_lagrangian (mem_simplexSet_iff.mpr
         ⟨fun v ↦ sum_nonneg fun a _ ↦ hzNN ⟨v, a⟩, by simpa [x, Fintype.sum_sigma] using hzSum⟩)
@@ -358,8 +363,8 @@ lemma induceFinset_def [DecidableEq V] (G : UniformHypergraph r V) (U : Finset V
 private lemma lagrangianPoly_induce_sub_eq [DecidableEq V] (G : UniformHypergraph r V)
     {U : Finset V} (x : V → ℝ) {S : ℝ} (hSpos : 0 < S) :
     (G.induce U).lagrangianPoly x =
-      S ^ r * (G.induceFinset U).lagrangianPoly (fun u : ↥U ↦ x u.1 / S) := by
-  let y : ↥U → ℝ := fun u ↦ x u.1 / S
+      S ^ r * (G.induceFinset U).lagrangianPoly (fun u : ↥U ↦ x u.val / S) := by
+  let y : ↥U → ℝ := fun u ↦ x u.val / S
   have hsub_map : ∀ {e : Finset V}, e ⊆ U →
       (e.subtype (· ∈ U)).map (Function.Embedding.subtype _) = e := fun heU ↦ by
     ext v; simp only [Finset.mem_map, mem_subtype, Function.Embedding.coe_subtype, Subtype.exists,
@@ -371,13 +376,13 @@ private lemma lagrangianPoly_induce_sub_eq [DecidableEq V] (G : UniformHypergrap
   · intro e he; rw [mem_edges_induceFinset_iff, hsub_map (mem_induce_edges_iff.mp he).2]
     exact (mem_induce_edges_iff.mp he).1
   · intro e' he'; exact mem_induce_edges_iff.mpr ⟨mem_edges_induceFinset_iff.mp he',
-      fun v hv ↦ by rcases Finset.mem_map.mp hv with ⟨u, _, rfl⟩; exact u.2⟩
+      fun v hv ↦ by rcases Finset.mem_map.mp hv with ⟨u, _, rfl⟩; exact u.property⟩
   · intro e he; exact hsub_map (mem_induce_edges_iff.mp he).2
   · intro e' _; ext ⟨v, hv⟩
     simp only [mem_subtype, Finset.mem_map, Function.Embedding.coe_subtype, Subtype.exists]
     exact ⟨fun ⟨w, hw, hmem, hwv⟩ ↦ by subst hwv; exact hmem, fun hm ↦ ⟨v, hv, hm, rfl⟩⟩
   · intro e he; have hs := hsub_map (mem_induce_edges_iff.mp he).2
-    calc ∏ v ∈ e, x v = ∏ u ∈ e.subtype (· ∈ U), x u.1 := by
+    calc ∏ v ∈ e, x v = ∏ u ∈ e.subtype (· ∈ U), x u.val := by
           conv_lhs => rw [← hs]
           rw [prod_map]; rfl
       _ = ∏ u ∈ e.subtype (· ∈ U), (S * y u) :=
@@ -398,7 +403,7 @@ theorem lagrangian_induceFinset [Fintype V] [DecidableEq V] (G : UniformHypergra
       e.map (Function.Embedding.subtype (· ∈ U)) from
         (map_eq_image (Function.Embedding.subtype (· ∈ U)) e).symm]
     exact ⟨mem_edges_induceFinset_iff.mp he, fun v hv ↦ by
-      rcases Finset.mem_map.mp hv with ⟨u, _, rfl⟩; exact u.2⟩
+      rcases Finset.mem_map.mp hv with ⟨u, _, rfl⟩; exact u.property⟩
   · by_cases hUne : U.Nonempty
     · have : Nonempty ↥U := ⟨⟨hUne.choose, hUne.choose_spec⟩⟩; have : Nonempty V := ⟨hUne.choose⟩
       rcases (G.induce U).exists_isOptimalWeight with ⟨x, hxOpt⟩
@@ -410,7 +415,7 @@ theorem lagrangian_induceFinset [Fintype V] [DecidableEq V] (G : UniformHypergra
       · rcases Nat.eq_zero_or_pos r with rfl | hr0
         · by_cases h0 : (G.induce U).edges = ∅
           · rw [lagrangianPoly_def, h0, sum_empty]; exact (G.induceFinset U).lagrangian_nonneg
-          · obtain ⟨e, he⟩ := Finset.nonempty_iff_ne_empty.mpr h0
+          · obtain ⟨e, he⟩ := Finset.ne_empty_iff_nonempty.mp h0
             obtain rfl : e = ∅ := card_eq_zero.mp ((G.induce U).edge_card e he)
             have h1 : (G.induce U).edges = {∅} := by
               ext f; rw [mem_singleton]
@@ -432,9 +437,9 @@ theorem lagrangian_induceFinset [Fintype V] [DecidableEq V] (G : UniformHypergra
               (hS ▸ single_le_sum (fun w _ ↦ hxNN w) ((mem_induce_edges_iff.mp he).2 hv)) (hxNN v))]
           exact (G.induceFinset U).lagrangian_nonneg
       · have hSpos : 0 < S := lt_of_le_of_ne (sum_nonneg fun v _ ↦ hxNN v) (Ne.symm hS)
-        let y : ↥U → ℝ := fun u ↦ x u.1 / S
+        let y : ↥U → ℝ := fun u ↦ x u.val / S
         have hy : y ∈ simplexSet ↥U := mem_simplexSet_iff.mpr
-          ⟨fun u ↦ div_nonneg (hxNN u.1) hSpos.le, by
+          ⟨fun u ↦ div_nonneg (hxNN u.val) hSpos.le, by
             simp only [y, div_eq_mul_inv]
             rw [← sum_mul, Finset.sum_coe_sort, mul_inv_cancel₀ hSpos.ne']⟩
         calc (G.induce U).lagrangianPoly x = S ^ r * (G.induceFinset U).lagrangianPoly y :=
@@ -463,22 +468,22 @@ theorem embeds_uniformBlowup_induceFinset_of_embeds_partBlowup [Fintype V] [Deci
   classical
   rcases embeds_iff.mp hemb with ⟨φ, hφ⟩; rcases isEmbed_iff.mp hφ with ⟨_, hφhom⟩
   let U : Finset V := (univ : Finset W).image (fun z ↦ (φ z).1)
-  have hfc : ∀ u : ↥U, #(univ.filter fun z : W ↦ (φ z).1 = u.1) ≤ s := fun u ↦
+  have hfc : ∀ u : ↥U, #(univ.filter fun z : W ↦ (φ z).1 = u.val) ≤ s := fun u ↦
     ((card_filter_le univ _).trans (by rw [card_univ])).trans hs
-  let idx : ∀ (u : ↥U), ↥(univ.filter fun z : W ↦ (φ z).1 = u.1) ↪ Fin s := fun u ↦
+  let idx : ∀ (u : ↥U), ↥(univ.filter fun z : W ↦ (φ z).1 = u.val) ↪ Fin s := fun u ↦
     (Fintype.equivFinOfCardEq (Fintype.card_coe _)).toEmbedding.trans
       (Fin.castLEOrderEmb (hfc u)).toEmbedding
   let ψ : W → ↥U × Fin s := fun z ↦
     (⟨(φ z).1, mem_image_of_mem _ (mem_univ z)⟩,
       idx ⟨(φ z).1, mem_image_of_mem _ (mem_univ z)⟩ ⟨z, mem_filter.mpr ⟨mem_univ z, rfl⟩⟩)
   have hψ_inj : Function.Injective ψ := fun z₁ z₂ hEq ↦ by
-    have hu : (φ z₁).1 = (φ z₂).1 := congrArg (fun p ↦ p.1.1) hEq
+    have hu : (φ z₁).1 = (φ z₂).1 := congrArg (fun p ↦ p.1.val) hEq
     let u₁ : ↥U := ⟨(φ z₁).1, mem_image_of_mem _ (mem_univ z₁)⟩
     have hEq' : idx u₁ ⟨z₁, mem_filter.mpr ⟨mem_univ z₁, rfl⟩⟩ =
         idx u₁ ⟨z₂, mem_filter.mpr ⟨mem_univ z₂, hu.symm⟩⟩ := by
       have hsnd : (ψ z₁).2 = (ψ z₂).2 := congrArg Prod.snd hEq
       exact hsnd.trans (by
-        have h_eq : ∀ (u₂ : ↥U) (_ : u₁ = u₂) (hm₂ : (φ z₂).1 = u₂.1),
+        have h_eq : ∀ (u₂ : ↥U) (_ : u₁ = u₂) (hm₂ : (φ z₂).1 = u₂.val),
             idx u₂ ⟨z₂, mem_filter.mpr ⟨mem_univ z₂, hm₂⟩⟩ =
               idx u₁ ⟨z₂, mem_filter.mpr ⟨mem_univ z₂, hu.symm⟩⟩ := by
           intro _ hu' _; subst hu'; rfl
@@ -538,44 +543,45 @@ private lemma sum_Ico_abel_parts (a z' : ℕ → ℝ) {r m : ℕ} (hrm : r - 1 <
 private lemma star_prefix_prod_le {r m : ℕ} (hr : 2 ≤ r) {H : UniformHypergraph r (Fin m)}
     {z : Fin m → ℝ} (hz_anti : Antitone z) (hz_nn : ∀ i, 0 ≤ z i)
     {e : Finset (Fin m)} (he : e ∈ H.edges) (hne : e.Nonempty) :
-    ∏ v ∈ e, z v ≤ (∏ i ∈ univ.filter (fun i : Fin m ↦ i.1 < r - 1), z i) * z (e.max' hne) := by
+    ∏ v ∈ e, z v ≤ (∏ i ∈ univ.filter (fun i : Fin m ↦ i.val < r - 1), z i) * z (e.max' hne) := by
   let j := e.max' hne; let e' := e.erase j; have hj : j ∈ e := max'_mem e hne
   have hm : r ≤ m := by
     have := card_le_univ e; rw [H.edge_card e he, Fintype.card_fin] at this; exact this
   have he'_card : #e' = r - 1 := by rw [card_erase_of_mem hj, H.edge_card e he]
   rw [← mul_prod_erase e z hj, mul_comm (z j)]; refine mul_le_mul_of_nonneg_right ?_ (hz_nn j)
   let φ : Fin (r - 1) ↪o Fin m := e'.orderEmbOfFin he'_card
-  change ∏ v ∈ e', z v ≤ ∏ i ∈ univ.filter (fun i : Fin m ↦ i.1 < r - 1), z i
-  rw [(image_orderEmbOfFin_univ e' he'_card).symm, show univ.filter (fun i : Fin m ↦ i.1 < r - 1) =
-      univ.image (fun k : Fin (r - 1) ↦ ⟨k.1, by omega⟩) by
+  change ∏ v ∈ e', z v ≤ ∏ i ∈ univ.filter (fun i : Fin m ↦ i.val < r - 1), z i
+  rw [(image_orderEmbOfFin_univ e' he'_card).symm, show univ.filter (fun i : Fin m ↦ i.val < r -
+      1) =
+      univ.image (fun k : Fin (r - 1) ↦ ⟨k.val, by omega⟩) by
     ext v; simp only [mem_filter, mem_univ, true_and, mem_image]
-    exact ⟨fun hv ↦ ⟨⟨v.1, hv⟩, rfl⟩, fun ⟨k, hk⟩ ↦ hk ▸ k.2⟩,
+    exact ⟨fun hv ↦ ⟨⟨v.val, hv⟩, rfl⟩, fun ⟨k, hk⟩ ↦ hk ▸ k.isLt⟩,
     prod_image (f := z) (g := fun k ↦ φ k) (fun _ _ _ _ h ↦ φ.injective h),
-    prod_image (f := z) (g := fun k : Fin (r - 1) ↦ (⟨k.1, by omega⟩ : Fin m))
+    prod_image (f := z) (g := fun k : Fin (r - 1) ↦ (⟨k.val, by omega⟩ : Fin m))
       (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))]
   refine Finset.prod_le_prod₀ (fun k _ ↦ hz_nn (φ k)) fun k _ ↦ hz_anti ?_
-  suffices hnat : ∀ t : ℕ, ∀ (ht : t < r - 1), t ≤ (φ ⟨t, ht⟩).1 from hnat k.1 k.2
+  suffices hnat : ∀ t : ℕ, ∀ (ht : t < r - 1), t ≤ (φ ⟨t, ht⟩).val from hnat k.val k.isLt
   intro t; induction t with
   | zero => intro _; exact Nat.zero_le _
   | succ t ih => intro ht; exact Nat.succ_le_of_lt (lt_of_le_of_lt (ih (by omega))
       (φ.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self t))))
 
 private lemma card_fin_lt_eq {m k : ℕ} (hk : k ≤ m) :
-    #(univ.filter fun v : Fin m ↦ v.1 < k) = k := by
-  rw [show #(univ.filter fun v : Fin m ↦ v.1 < k) = #(range k) from card_bij (fun v _ ↦ v.1)
+    #(univ.filter fun v : Fin m ↦ v.val < k) = k := by
+  rw [show #(univ.filter fun v : Fin m ↦ v.val < k) = #(range k) from card_bij (fun v _ ↦ v.val)
     (fun _ hv ↦ mem_range.mpr (mem_filter.mp hv).2) (fun _ _ _ _ h ↦ Fin.ext h)
     (fun l hl ↦ ⟨⟨l, lt_of_lt_of_le (mem_range.mp hl) hk⟩,
       mem_filter.mpr ⟨mem_univ _, mem_range.mp hl⟩, rfl⟩), card_range]
 
 private lemma induce_lt_edges_part {r m : ℕ} (H : UniformHypergraph r (Fin m)) (hr : 2 ≤ r)
     (k : ℕ) :
-    (H.induce (univ.filter fun v : Fin m ↦ v.1 < k)).edges = (range k).biUnion
-      fun l ↦ H.edges.filter fun e ↦ ∃ (hne : e.Nonempty), (e.max' hne).1 = l := by
+    (H.induce (univ.filter fun v : Fin m ↦ v.val < k)).edges = (range k).biUnion
+      fun l ↦ H.edges.filter fun e ↦ ∃ (hne : e.Nonempty), (e.max' hne).val = l := by
   ext e; simp only [mem_induce_edges_iff, mem_biUnion, mem_range, mem_filter]; constructor
   · rintro ⟨he, hesub⟩; have hne : e.Nonempty := by rw [← card_pos, H.edge_card e he]; omega
-    exact ⟨(e.max' hne).1, (mem_filter.mp (hesub (max'_mem e hne))).2, he, hne, rfl⟩
+    exact ⟨(e.max' hne).val, (mem_filter.mp (hesub (max'_mem e hne))).2, he, hne, rfl⟩
   · rintro ⟨l, hl, he, hne, hlEq⟩; refine ⟨he, fun v hv ↦ mem_filter.mpr ⟨mem_univ _, ?_⟩⟩
-    have hvle : v.1 ≤ (e.max' hne).1 := le_max' e v hv; omega
+    have hvle : v.val ≤ (e.max' hne).val := le_max' e v hv; omega
 
 /-- **Star-replacement majorization**: for `2 ≤ r`, if `H` on `Fin m` satisfies the local sparsity
 bound `#(H.induce V₀).edges ≤ #V₀ - r + 1` on every subset `V₀` of size `≥ r` and `z : Fin m → ℝ`
@@ -586,37 +592,38 @@ theorem lagrangianPoly_le_star_of_sparse {r m : ℕ} (hr : 2 ≤ r) (H : Uniform
     (hsparse : ∀ V₀ : Finset (Fin m), r ≤ #V₀ → #(H.induce V₀).edges ≤ #V₀ - r + 1)
     {z : Fin m → ℝ} (hz_anti : Antitone z) (hz_nonneg : ∀ i, 0 ≤ z i) :
     H.lagrangianPoly z ≤
-      ∑ j ∈ univ.filter (fun j : Fin m ↦ r - 1 ≤ j.1),
-        (∏ i ∈ univ.filter (fun i : Fin m ↦ i.1 < r - 1), z i) * z j := by
+      ∑ j ∈ univ.filter (fun j : Fin m ↦ r - 1 ≤ j.val),
+        (∏ i ∈ univ.filter (fun i : Fin m ↦ i.val < r - 1), z i) * z j := by
   by_cases hm : m < r
   · have hH0 : H.edges = ∅ := by
       ext e; simp only [notMem_empty, iff_false]; intro he
       have hc := H.edge_card e he; have hle := card_le_univ e; rw [Fintype.card_fin] at hle; omega
-    rw [lagrangianPoly_def, hH0, show univ.filter (fun j : Fin m ↦ r - 1 ≤ j.1) = ∅ by
+    rw [lagrangianPoly_def, hH0, show univ.filter (fun j : Fin m ↦ r - 1 ≤ j.val) = ∅ by
       ext j; simp only [mem_filter, mem_univ, true_and, notMem_empty, iff_false]; omega,
       sum_empty, sum_empty]
   · push Not at hm
-    let P : ℝ := ∏ i ∈ univ.filter (fun i : Fin m ↦ i.1 < r - 1), z i
+    let P : ℝ := ∏ i ∈ univ.filter (fun i : Fin m ↦ i.val < r - 1), z i
     have hP : 0 ≤ P := prod_nonneg fun i _ ↦ hz_nonneg i
-    have hmax_ge : ∀ e ∈ H.edges, ∀ (hne : e.Nonempty), r - 1 ≤ (e.max' hne).1 := fun e he hne ↦ by
+    have hmax_ge : ∀ e ∈ H.edges, ∀ (hne : e.Nonempty), r - 1 ≤ (e.max' hne).val :=
+        fun e he hne ↦ by
       let j := e.max' hne
-      have hle := card_le_card (show e ⊆ univ.filter fun v : Fin m ↦ v.1 < j.1 + 1 from
+      have hle := card_le_card (show e ⊆ univ.filter fun v : Fin m ↦ v.val < j.val + 1 from
         fun v hv ↦ mem_filter.mpr ⟨mem_univ _, Nat.lt_succ_of_le (le_max' e v hv)⟩)
-      rw [H.edge_card e he, card_fin_lt_eq (Nat.succ_le_of_lt j.2)] at hle; omega
+      rw [H.edge_card e he, card_fin_lt_eq (Nat.succ_le_of_lt j.isLt)] at hle; omega
     let a : ℕ → ℝ := fun j ↦
-      if hj : j < m then (#(H.edges.filter fun e ↦ ∃ (hne : e.Nonempty), (e.max' hne).1 = j) : ℝ)
+      if hj : j < m then (#(H.edges.filter fun e ↦ ∃ (hne : e.Nonempty), (e.max' hne).val = j) : ℝ)
       else 0
     let A : ℕ → ℝ := fun k ↦ ∑ l ∈ range k, a l
     have hdisj : ∀ s : Finset ℕ, Set.PairwiseDisjoint (s : Set ℕ) fun l ↦
-        H.edges.filter fun e ↦ ∃ (hne : e.Nonempty), (e.max' hne).1 = l := fun _ _ _ _ _ hne ↦ by
+        H.edges.filter fun e ↦ ∃ (hne : e.Nonempty), (e.max' hne).val = l := fun _ _ _ _ _ hne ↦ by
       change Disjoint _ _; rw [Finset.disjoint_left]; intro e he₁ he₂
       rcases (mem_filter.mp he₁).2 with ⟨_, h1⟩; rcases (mem_filter.mp he₂).2 with ⟨_, h2⟩
       exact hne (h1.symm.trans h2)
     have hA_bound : ∀ k : ℕ, r - 1 ≤ k → k ≤ m → A k ≤ (k : ℝ) - ((r : ℝ) - 1) := fun k hrk hkm ↦ by
-      let V₀ : Finset (Fin m) := univ.filter fun v : Fin m ↦ v.1 < k
+      let V₀ : Finset (Fin m) := univ.filter fun v : Fin m ↦ v.val < k
       rw [show A k = (#(H.induce V₀).edges : ℝ) by
         rw [show (H.induce V₀).edges = (range k).biUnion fun l ↦ H.edges.filter fun e ↦
-            ∃ (hne : e.Nonempty), (e.max' hne).1 = l from induce_lt_edges_part H hr k,
+            ∃ (hne : e.Nonempty), (e.max' hne).val = l from induce_lt_edges_part H hr k,
           card_biUnion (hdisj (range k)), Nat.cast_sum]
         exact sum_congr rfl fun l hl ↦ by simp [a, lt_of_lt_of_le (mem_range.mp hl) hkm]]
       by_cases hk_r : k < r
@@ -642,10 +649,10 @@ theorem lagrangianPoly_le_star_of_sparse {r m : ℕ} (hr : 2 ≤ r) (H : Uniform
         rw [show f_edge e = P * z (e.max' hne) by dsimp only [f_edge]; split_ifs; rfl]
         exact star_prefix_prod_le hr hz_anti hz_nonneg he hne).trans_eq ?_
       rw [show H.edges = (Ico (r - 1) m).biUnion fun l ↦
-          H.edges.filter fun e ↦ ∃ (hne : e.Nonempty), (e.max' hne).1 = l by
+          H.edges.filter fun e ↦ ∃ (hne : e.Nonempty), (e.max' hne).val = l by
         ext e; simp only [mem_biUnion, mem_Ico, mem_filter]
         exact ⟨fun he ↦ let hne : e.Nonempty := by rw [← card_pos, H.edge_card e he]; omega
-            ⟨(e.max' hne).1, ⟨hmax_ge e he hne, (e.max' hne).2⟩, he, hne, rfl⟩,
+            ⟨(e.max' hne).val, ⟨hmax_ge e he hne, (e.max' hne).isLt⟩, he, hne, rfl⟩,
           fun ⟨_, _, he, _⟩ ↦ he⟩, sum_biUnion (hdisj _), mul_sum]
       refine sum_congr rfl fun l hl ↦ ?_; have hlm : l < m := (mem_Ico.mp hl).2
       rw [sum_congr rfl (g := fun _ ↦ P * z' l) fun e he ↦ by
@@ -653,7 +660,7 @@ theorem lagrangianPoly_le_star_of_sparse {r m : ℕ} (hr : 2 ≤ r) (H : Uniform
           rw [show f_edge e = P * z (e.max' hne) by dsimp only [f_edge]; split_ifs; rfl,
             show z' l = z ⟨l, hlm⟩ by dsimp only [z']; split_ifs; rfl]; congr 2; exact Fin.ext hmax,
         sum_const, nsmul_eq_mul, show a l = (#(H.edges.filter fun e ↦
-          ∃ (hne : e.Nonempty), (e.max' hne).1 = l) : ℝ) by dsimp only [a]; split_ifs; rfl]; ring
+          ∃ (hne : e.Nonempty), (e.max' hne).val = l) : ℝ) by dsimp only [a]; split_ifs; rfl]; ring
     have habel_le : z' (m - 1) * A m +
           ∑ j ∈ Ico (r - 1) (m - 1), (z' j - z' (j + 1)) * A (j + 1) ≤
         z' (m - 1) * ((m : ℝ) - ((r : ℝ) - 1)) +
@@ -674,11 +681,11 @@ theorem lagrangianPoly_le_star_of_sparse {r m : ℕ} (hr : 2 ≤ r) (H : Uniform
           mul_le_mul_of_nonneg_left habel_le hP
       _ = P * ∑ j ∈ Ico (r - 1) m, z' j := by
           rw [sum_Ico_const_sub_identity z' (by omega : 1 ≤ r) (by omega : r - 1 < m)]
-      _ = ∑ j ∈ univ.filter (fun j : Fin m ↦ r - 1 ≤ j.1), P * z j := by
+      _ = ∑ j ∈ univ.filter (fun j : Fin m ↦ r - 1 ≤ j.val), P * z j := by
           rw [mul_sum]; exact sum_bij (fun k hk ↦ ⟨k, (mem_Ico.mp hk).2⟩)
             (fun _ hk ↦ mem_filter.mpr ⟨mem_univ _, (mem_Ico.mp hk).1⟩)
             (fun _ _ _ _ h ↦ congrArg Fin.val h)
-            (fun j hj ↦ ⟨j.1, mem_Ico.mpr ⟨(mem_filter.mp hj).2, j.2⟩, Fin.ext rfl⟩)
+            (fun j hj ↦ ⟨j.val, mem_Ico.mpr ⟨(mem_filter.mp hj).2, j.isLt⟩, Fin.ext rfl⟩)
             (fun k hk ↦ by simp [z', (mem_Ico.mp hk).2])
 
 end StarReplacement

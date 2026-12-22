@@ -36,6 +36,12 @@ norm identities for $(z + (\xi^2 + \eta))^{-1}$.
   `MeasureTheory.inner_mbodjeResolvent`, `MeasureTheory.norm_sq_mbodjeResolvent_of_im_ne_zero`,
   `MeasureTheory.norm_sq_mbodjeResolvent_ofReal`: $L^2(\mathbb{R}; H)$ diffusive resolvent
   inner-product, dissipation, and norm identities, plus non-vacuity and off-slit witnesses.
+
+## References
+
+* Kaïs Ammari, Vilmos Komornik, Mauricio Sepúlveda, Octavio Vera, *Stability of the Rao-Nakra
+  sandwich beam with a dissipation of fractional derivative type: theoretical and numerical
+  study*, arXiv:2405.18619 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -75,6 +75,11 @@ $g = T f$ with $T : \mathrm{Matrix}\,m\,n\,\mathbb{R}$:
   `Matrix.FullSVD.IsFullSVD.hasDerivAt_richardsonLucyAmp_col_V_sq_of_eq_zero`.
 - **Rank-deficient `Fin 3` witnesses**: `Matrix.richardsonLucy_fin_three_boundary_restoration`,
   `Matrix.richardsonLucy_fin_three_interior_nonuniqueness`.
+
+## References
+
+* Sinethemba Neliswa Mamba, Pawel Danielewicz, *Analysis of Iterative Deblurring: No Explicit
+  Noise*, arXiv:2407.03458 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1082,7 +1087,7 @@ theorem FullSVD.IsFullSVD.hasDerivAt_richardsonLucyAmp_col_V_of_eq_zero {p q : �
 `T *ᵥ (fun l ↦ S.V l α) = 0` and therefore induce zero derivative in `richardsonLucyAmp`. -/
 theorem FullSVD.IsFullSVD.hasDerivAt_richardsonLucyAmp_col_V_of_ge {p q : ℕ}
     {S : FullSVD p q} {T : Matrix (Fin p) (Fin q) ℝ} (hS : S.IsFullSVD T)
-    (g : Fin p → ℝ) (f₀ : Fin q → ℝ) {α : Fin q} (hα : p ≤ α.1) (i : Fin q) :
+    (g : Fin p → ℝ) (f₀ : Fin q → ℝ) {α : Fin q} (hα : p ≤ α.val) (i : Fin q) :
     HasDerivAt (fun t : ℝ ↦ T.richardsonLucyAmp g (f₀ + t • (fun l ↦ S.V l α)) i) 0 0 := by
   have hV_ortho : S.Vᵀ * S.V = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin q) ℝ).mp hS.2.1
   have hV_mul : S.Vᵀ *ᵥ (fun l ↦ S.V l α) = Pi.single α 1 := by
@@ -1091,7 +1096,7 @@ theorem FullSVD.IsFullSVD.hasDerivAt_richardsonLucyAmp_col_V_of_ge {p q : ℕ}
       Matrix.one_apply, Pi.single_apply, eq_comm] using congrFun (congrFun hV_ortho β) α
   have hsig_mul : S.sigmaMatrix *ᵥ Pi.single α (1 : ℝ) = 0 := by
     ext j
-    simp [Matrix.mulVec_single, FullSVD.sigmaMatrix_apply, Nat.ne_of_lt (lt_of_lt_of_le j.2 hα)]
+    simp [Matrix.mulVec_single, FullSVD.sigmaMatrix_apply, Nat.ne_of_lt (lt_of_lt_of_le j.isLt hα)]
   have hT_zero : T *ᵥ (fun l ↦ S.V l α) = 0 := by
     rw [hS.2.2.2.2, FullSVD.eval_def, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hV_mul,
       hsig_mul, Matrix.mulVec_zero]

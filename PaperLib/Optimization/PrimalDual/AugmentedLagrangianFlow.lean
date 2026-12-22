@@ -4,11 +4,13 @@ public import PaperLib.Analysis.InnerProductSpace.BlockOperator
 public import PaperLib.Analysis.ODE.CompactExit
 public import PaperLib.Analysis.Variational.MoreauDecomposition
 public import PaperLib.Optimization.FirstOrder.Smoothness
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
 import PaperLib.Optimization.FirstOrder.ConvexGradient
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
@@ -52,6 +54,11 @@ augmented Lagrangians on real Hilbert spaces:
   `Optimization.genAugLagField_quadraticLyapunov`,
   `Optimization.genAugLag_dual_nonneg_of_scaled_flow`.
 * `Optimization.proxAugLag_quadratic_witness`.
+
+## References
+
+* Ibrahim K. Ozaslan, Mihailo R. Jovanović, *From exponential to finite/fixed-time stability:
+  Applications to optimization*, arXiv:2409.11713 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1366,14 +1373,14 @@ theorem proxAugLag_quadratic_witness :
         WithLp.toLp 2 (-z.fst, -z.snd) := fun z ↦ by
     refine WithLp.ofLp_injective 2 (Prod.ext ?_ ?_)
     · change -id z.fst - (ContinuousLinearMap.id ℝ ℝ).adjoint
-        ((1 : ℝ≥0).1⁻¹ • ((ContinuousLinearMap.id ℝ ℝ) z.fst + (1 : ℝ≥0).1 • z.snd -
+        ((1 : ℝ≥0).val⁻¹ • ((ContinuousLinearMap.id ℝ ℝ) z.fst + (1 : ℝ≥0).val • z.snd -
           TauCeti.proximalMap (fun _ : ℝ ↦ (0 : EReal)) (1 : ℝ≥0)
-            ((ContinuousLinearMap.id ℝ ℝ) z.fst + (1 : ℝ≥0).1 • z.snd))) = -z.fst
+            ((ContinuousLinearMap.id ℝ ℝ) z.fst + (1 : ℝ≥0).val • z.snd))) = -z.fst
       rw [hprox]; simp
-    · change (1 : ℝ≥0).1 •
-        ((1 : ℝ≥0).1⁻¹ • ((ContinuousLinearMap.id ℝ ℝ) z.fst + (1 : ℝ≥0).1 • z.snd -
+    · change (1 : ℝ≥0).val •
+        ((1 : ℝ≥0).val⁻¹ • ((ContinuousLinearMap.id ℝ ℝ) z.fst + (1 : ℝ≥0).val • z.snd -
           TauCeti.proximalMap (fun _ : ℝ ↦ (0 : EReal)) (1 : ℝ≥0)
-            ((ContinuousLinearMap.id ℝ ℝ) z.fst + (1 : ℝ≥0).1 • z.snd)) - z.snd) = -z.snd
+            ((ContinuousLinearMap.id ℝ ℝ) z.fst + (1 : ℝ≥0).val • z.snd)) - z.snd) = -z.snd
       rw [hprox]; simp
   have hlip : TauCeti.HasLipschitzGrad (5 / 4)
       (fun z : WithLp 2 (ℝ × ℝ) ↦ (1 / 2) * ‖z‖ ^ 2 + (1 / 4) * (z.fst * z.snd))

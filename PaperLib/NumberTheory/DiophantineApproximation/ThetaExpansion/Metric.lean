@@ -58,6 +58,11 @@ under H\"older maps.
   $w \mapsto \lim_{n \to \infty} \psi_n(\theta; w; 0)$, inverse identity on non-terminating
   expansions, and product-topology continuity on bounded digit spaces.
 * `ThetaExpansion.dimH_image_holder_le`: Hausdorff dimension bound for images under H\"older maps.
+
+## References
+
+* Andreas Rusu, Gabriela Ileana Sebe, *Hausdorff Dimension of Growth Rate Level Sets in
+  $θ$-expansions*, arXiv:2604.00587 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1287,14 +1292,14 @@ theorem continuous_evalSeq_subtype {θ : ℝ} (hθ0 : 0 < θ) {m : ℕ} (hm0 : 0
     (hθm : θ ^ 2 = 1 / (m : ℝ)) (M : ℕ) :
     Continuous
       (fun w : ℕ → {d : ℕ // m ≤ d ∧ d ≤ M} ↦
-        evalSeq θ (fun n ↦ if n = 0 then m else (w (n - 1)).1)) := by
+        evalSeq θ (fun n ↦ if n = 0 then m else (w (n - 1)).val)) := by
   let seq : (ℕ → {d : ℕ // m ≤ d ∧ d ≤ M}) → ℕ → ℕ :=
-    fun w n ↦ if n = 0 then m else (w (n - 1)).1
+    fun w n ↦ if n = 0 then m else (w (n - 1)).val
   have hseq_ge : ∀ w k, 1 ≤ k → m ≤ seq w k := by
     intro w k hk
     have hk0 : k ≠ 0 := by omega
     simp only [seq, ite_eq_right_iff.mpr (fun h ↦ absurd h hk0)]
-    exact (w (k - 1)).2.1
+    exact (w (k - 1)).property.1
   rw [continuous_iff_continuousAt]
   intro w₀
   rw [Metric.continuousAt_iff']
@@ -1353,13 +1358,13 @@ theorem dimH_image_holder_le {F : Set ℝ} {f : ℝ → ℝ} {c γ : ℝ}
   rcases eq_or_lt_of_le hγ1 with rfl | _
   · have hhold : HolderOnWith (NNReal.mk c hc.le) 1 f F := by
       have h := holderOnWith_of_abs_le hc hγ0 hf
-      have h1 : NNReal.mk 1 hγ0.le = 1 := Subtype.ext rfl
+      have h1 : NNReal.mk 1 hγ0.le = 1 := NNReal.mk_one
       rwa [h1] at h
     have hlip : LipschitzOnWith (NNReal.mk c hc.le) f F := holderOnWith_one.mp hhold
     simpa using hlip.dimH_image_le
   · have hhold : HolderOnWith (NNReal.mk c hc.le) (NNReal.mk γ hγ0.le) f F :=
       holderOnWith_of_abs_le hc hγ0 hf
-    have hdim := hhold.dimH_image_le (Subtype.mk_lt_mk.mpr hγ0)
+    have hdim := hhold.dimH_image_le (NNReal.coe_lt_coe.mp hγ0)
     have hdiv : dimH F / ((NNReal.mk γ hγ0.le : ℝ≥0) : ℝ≥0∞) =
         ENNReal.ofReal (1 / γ) * dimH F := by
       rw [div_eq_mul_inv, mul_comm, ENNReal.ofReal_div_of_pos hγ0, ENNReal.ofReal_one,

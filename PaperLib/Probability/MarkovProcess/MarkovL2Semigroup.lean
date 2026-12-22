@@ -51,6 +51,11 @@ Foundational theory for self-adjoint Markov $C_0$-semigroups on $L^2(\mu)$:
 * `ProbabilityTheory.mul_log_realOperator_le_markovL1Op`,
   `ProbabilityTheory.entropy_realOperator_le`, `ProbabilityTheory.isSpectralGap_l2SpectralGap`,
   `ProbabilityTheory.isSpectralGap_l2SpectralGap_of_selfAdjoint_markov`.
+
+## References
+
+* Justin Salez, *Cutoff for non-negatively curved diffusions*, arXiv:2501.01304 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -886,7 +891,7 @@ lemma mul_log_realOperator_le_markovL1Op [IsProbabilityMeasure μ]
       coeFn_lp2ToLp1 (P.realOperator t f), coeFn_lp2ToLp1 (Lp.const 2 μ (q : ℝ)),
       coeFn_lpConst μ (q : ℝ)] with x hx h1 h2 h3 h4 h5
     rwa [h1, Pi.sub_apply, h2, Pi.smul_apply, smul_eq_mul, h3, h4, h5] at hx
-  filter_upwards [ae_all_iff.mpr (fun q : { q : ℚ // 0 < q } ↦ hq q.1 q.2),
+  filter_upwards [ae_all_iff.mpr (fun q : { q : ℚ // 0 < q } ↦ hq q.val q.property),
     hM.realOperator_nonneg t hf_nn] with x hx hnn
   set y := P.realOperator t f x
   change 0 ≤ y at hnn
@@ -955,7 +960,7 @@ theorem isSpectralGap_l2SpectralGap
   have hclosed : IsClosed S := by
     have hS_eq : S = Set.Ici (0 : ℝ) ∩
         ⋂ (f : { f : Lp ℝ 2 μ // ∫ x, f x ∂μ = 0 }) (t : ℝ≥0),
-          { lam : ℝ | ‖P t f.1‖ ≤ Real.exp (-lam * (t : ℝ)) * ‖f.1‖ } := by
+          { lam : ℝ | ‖P t f.val‖ ≤ Real.exp (-lam * (t : ℝ)) * ‖f.val‖ } := by
       ext lam
       simp only [S, Set.mem_inter_iff, Set.mem_Ici, Set.mem_iInter, Set.mem_ofPred_eq,
         Subtype.forall, isSpectralGap_def]

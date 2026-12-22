@@ -41,6 +41,11 @@ reduced normal representative `PreZigzag.IsNormal` of minimal length, invariant 
   `CategoryTheory.ZigzagDagger.PreZigzag.length_le_of_zigzagRel_of_isNormal`.
 - `CategoryTheory.ZigzagDagger.cancellableExample`,
   `CategoryTheory.ZigzagDagger.normalLenTwoExample`.
+
+## References
+
+* Jean-Simon Pacaud Lemay, *Characterizing (Co)Free Dagger Categories*, arXiv:2609.14285 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

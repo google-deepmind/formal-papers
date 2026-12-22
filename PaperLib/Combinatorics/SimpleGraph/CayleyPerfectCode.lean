@@ -49,6 +49,11 @@ $2$-subgroup reduction, and direct-product cyclic $2$-factor projections.
   `SimpleGraph.not_exists_isPerfectCode_leftCayley_zmod_four_two`,
   `SimpleGraph.exists_isPerfectCode_leftCayley_zmod_two_prod_zmod_four_diag`,
   `SimpleGraph.not_exists_isPerfectCode_leftCayley_zmod_two_prod_zmod_four_noncyclic`.
+
+## References
+
+* Masoumeh Koohestani, Nasrin Soltankhah, Mohsen Ghasemi, *Subgroup Perfect Codes in Bi-Cayley
+  Graphs*, arXiv:2610.16235 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -115,13 +120,13 @@ theorem IsPerfectCode.card_insert_image_neighborSet {G : SimpleGraph V} {C : Set
     Set.disjoint_left.mp (h.pairwiseDisjoint_neighborSet hc₁ hc₂ hne) hw (heq ▸ hw)
   let φ : Option C → (insert C (G.neighborSet '' C) : Set (Set V))
     | none => ⟨C, Set.mem_insert C _⟩
-    | some c => ⟨G.neighborSet c.1, Set.mem_insert_of_mem C ⟨c.1, c.2, rfl⟩⟩
+    | some c => ⟨G.neighborSet c.val, Set.mem_insert_of_mem C ⟨c.val, c.property, rfl⟩⟩
   have hbij : Function.Bijective φ := ⟨by
       rintro (_ | c₁) (_ | c₂) heq
       · rfl
-      · exact False.elim (hnotMem ⟨c₂.1, c₂.2, (Subtype.ext_iff.mp heq).symm⟩)
-      · exact False.elim (hnotMem ⟨c₁.1, c₁.2, Subtype.ext_iff.mp heq⟩)
-      · exact congrArg some (Subtype.ext (hinj c₁.2 c₂.2 (Subtype.ext_iff.mp heq))),
+      · exact False.elim (hnotMem ⟨c₂.val, c₂.property, (Subtype.ext_iff.mp heq).symm⟩)
+      · exact False.elim (hnotMem ⟨c₁.val, c₁.property, Subtype.ext_iff.mp heq⟩)
+      · exact congrArg some (Subtype.ext (hinj c₁.property c₂.property (Subtype.ext_iff.mp heq))),
     fun ⟨B, hB⟩ ↦ hB.elim (fun hBC ↦ ⟨none, Subtype.ext hBC.symm⟩)
       fun ⟨c, hc, hBc⟩ ↦ ⟨some ⟨c, hc⟩, Subtype.ext hBc⟩⟩
   cases nonempty_fintype C
@@ -440,10 +445,10 @@ theorem exists_isPerfectCode_leftCayley_iff_forall_sq_mem {G : Type*} [Group G]
       have hr2_mem : r ^ 2 ∈ H := by
         rw [← QuotientGroup.eq_one_iff, QuotientGroup.mk_pow, hmk_r, ← QuotientGroup.mk_pow]
         exact (QuotientGroup.eq_one_iff _).mpr hg2
-      have hprod1 : (⟨r⁻¹, Set.mem_union_left _ hrinvR⟩ : ↥(R ∪ {1})).1 *
-          (⟨1, H.one_mem⟩ : ↥(H : Set G)).1 = r⁻¹ := mul_one r⁻¹
-      have hprod2 : (⟨r, Set.mem_union_left _ hrR⟩ : ↥(R ∪ {1})).1 *
-          (⟨(r ^ 2)⁻¹, H.inv_mem hr2_mem⟩ : ↥(H : Set G)).1 = r⁻¹ := by
+      have hprod1 : (⟨r⁻¹, Set.mem_union_left _ hrinvR⟩ : ↥(R ∪ {1})).val *
+          (⟨1, H.one_mem⟩ : ↥(H : Set G)).val = r⁻¹ := mul_one r⁻¹
+      have hprod2 : (⟨r, Set.mem_union_left _ hrR⟩ : ↥(R ∪ {1})).val *
+          (⟨(r ^ 2)⁻¹, H.inv_mem hr2_mem⟩ : ↥(H : Set G)).val = r⁻¹ := by
         change r * (r ^ 2)⁻¹ = r⁻¹; rw [sq, mul_inv_rev, ← mul_assoc, mul_inv_cancel, one_mul]
       obtain ⟨_, _, huniq_inv⟩ := hcomp.existsUnique r⁻¹
       have heq := (huniq_inv (⟨r⁻¹, Set.mem_union_left _ hrinvR⟩, ⟨1, H.one_mem⟩) hprod1).trans
@@ -475,11 +480,11 @@ theorem exists_isPerfectCode_leftCayley_iff_sylow {G : Type*} [CommGroup G] [Fin
   rw [exists_isPerfectCode_leftCayley_iff_forall_sq_mem H,
     exists_isPerfectCode_leftCayley_iff_forall_sq_mem (H.subgroupOf (P : Subgroup G))]
   refine ⟨fun hG g hg2 ↦ ?_, fun hP g hg2 ↦ ?_⟩
-  · obtain ⟨h, hh, hgh⟩ := hG g.1 hg2
+  · obtain ⟨h, hh, hgh⟩ := hG g.val hg2
     obtain ⟨r, hr⟩ := P.isPGroup g
     have hh_pow : h ^ (2 ^ (r + 1)) = 1 := by
-      have hh2 : h ^ 2 = ((g.1) ^ 2)⁻¹ := eq_inv_of_mul_eq_one_right (by rwa [mul_pow] at hgh)
-      have hg_pow : (g.1) ^ (2 ^ r) = 1 := congrArg Subtype.val hr
+      have hh2 : h ^ 2 = ((g.val) ^ 2)⁻¹ := eq_inv_of_mul_eq_one_right (by rwa [mul_pow] at hgh)
+      have hg_pow : (g.val) ^ (2 ^ r) = 1 := congrArg Subtype.val hr
       rw [pow_succ', pow_mul, hh2, inv_pow, ← pow_mul, mul_comm, pow_mul, hg_pow, one_pow, inv_one]
     exact ⟨⟨h, mem_sylow_two_of_pow_two_eq_one P hh_pow⟩, hh, Subtype.ext hgh⟩
   · obtain ⟨k, m, hm_odd, hn_eq⟩ := Nat.exists_eq_two_pow_mul_odd (orderOf_pos g).ne'
@@ -511,8 +516,8 @@ theorem exists_isPerfectCode_leftCayley_iff_sylow {G : Type*} [CommGroup G] [Fin
     have hgq_H : gq ∈ H := by
       have heq : (gq ^ 2) ^ t * gq = 1 := by rw [← pow_mul, ← pow_succ, hgq_pow]
       rw [eq_inv_of_mul_eq_one_right heq]; exact H.inv_mem (H.pow_mem hgq2_H t)
-    refine ⟨hp.1 * gq⁻¹, H.mul_mem hhp (H.inv_mem hgq_H), ?_⟩
-    rw [← hgp_gq, mul_assoc gp gq, mul_left_comm gq hp.1 gq⁻¹, mul_inv_cancel, mul_one]
+    refine ⟨hp.val * gq⁻¹, H.mul_mem hhp (H.inv_mem hgq_H), ?_⟩
+    rw [← hgp_gq, mul_assoc gp gq, mul_left_comm gq hp.val gq⁻¹, mul_inv_cancel, mul_one]
     exact congrArg Subtype.val hgp_hp
 
 section DirectProduct
@@ -541,7 +546,8 @@ noncomputable def directProductCyclicEquiv
   refine MulEquiv.ofBijective ψ ⟨fun f₁ f₂ heq ↦
     Subgroup.injective_noncommPiCoprod_of_iSupIndep (hcomm := hcomm) h_indep ?_, fun p ↦ ?_⟩
   · rw [hφ, hφ]; exact congrArg Subtype.val heq
-  · obtain ⟨f, hf⟩ : p.1 ∈ φ.range := by rw [Subgroup.noncommPiCoprod_range, h_sup]; exact p.2
+  · obtain ⟨f, hf⟩ : p.val ∈ φ.range := by
+      rw [Subgroup.noncommPiCoprod_range, h_sup]; exact p.property
     exact ⟨f, Subtype.ext ((hφ f).symm.trans hf)⟩
 
 @[simp]
@@ -603,7 +609,8 @@ end DirectProduct
 @[simps]
 def subgroupOfInfEquiv {G : Type*} [Group G] (H K : Subgroup G) :
     ↥(H.subgroupOf K) ≃* ↥(H ⊓ K) :=
-  { toFun := fun x ↦ ⟨x.1.1, x.2, x.1.2⟩, invFun := fun y ↦ ⟨⟨y.1, y.2.2⟩, y.2.1⟩,
+  { toFun := fun x ↦ ⟨x.val.val, x.property, x.val.property⟩, invFun :=
+      fun y ↦ ⟨⟨y.val, y.property.2⟩, y.property.1⟩,
     left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_mul' := fun _ _ ↦ rfl }
 
 /-- `H.subgroupOf K` is cyclic if and only if the intersection `H ⊓ K` is cyclic. -/
@@ -618,9 +625,9 @@ private lemma exists_nonsquare_in_subgroupOf_sylow_two {G : Type*} [CommGroup G]
       ∀ y : ↥(H.subgroupOf (P : Subgroup G)), y ^ 2 ≠ x := by
   let M : Subgroup P := H.subgroupOf (P : Subgroup G)
   obtain ⟨g₀, hg₀_ne⟩ := Subgroup.ne_bot_iff_exists_ne_one.mp hbot
-  let w : M := ⟨⟨g₀.1, g₀.2.2⟩, g₀.2.1⟩
-  have hw_ne : w ≠ 1 := fun hw ↦ hg₀_ne (Subtype.ext (congrArg (fun z : M ↦ z.1.1) hw))
-  obtain ⟨k, hk⟩ := P.isPGroup w.1
+  let w : M := ⟨⟨g₀.val, g₀.property.2⟩, g₀.property.1⟩
+  have hw_ne : w ≠ 1 := fun hw ↦ hg₀_ne (Subtype.ext (congrArg (fun z : M ↦ z.val.val) hw))
+  obtain ⟨k, hk⟩ := P.isPGroup w.val
   obtain ⟨t, _, ht_eq⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp
     (orderOf_dvd_iff_pow_eq_one.mpr (Subtype.ext hk : w ^ (2 ^ k) = 1))
   have ht_pos : 1 ≤ t := by
@@ -654,7 +661,7 @@ theorem eq_bot_or_exists_surjective_directFactorProj_of_isPerfectCode_leftCayley
     (hperf : (leftCayley R).IsPerfectCode (H : Set G)) :
     H ⊓ (P : Subgroup G) = ⊥ ∨
       ∃ i : ι, Function.Surjective
-        (fun x : ↥(H.subgroupOf P) ↦ directFactorProj h_indep h_sup i x.1) := by
+        (fun x : ↥(H.subgroupOf P) ↦ directFactorProj h_indep h_sup i x.val) := by
   by_cases hbot : H ⊓ (P : Subgroup G) = ⊥
   · exact Or.inl hbot
   · right
@@ -664,24 +671,25 @@ theorem eq_bot_or_exists_surjective_directFactorProj_of_isPerfectCode_leftCayley
       (exists_isPerfectCode_leftCayley_iff_forall_sq_mem M).mp
         ((exists_isPerfectCode_leftCayley_iff_sylow P H).mp ⟨R, hR, hR₁, hperf⟩)
     have hnot_all_sq :
-        ¬ ∀ i : ι, ∃ z : Subgroup.zpowers (a i), z ^ 2 = directFactorProj h_indep h_sup i x.1 := by
+        ¬ ∀ i : ι, ∃ z : Subgroup.zpowers (a i), z ^ 2 =
+            directFactorProj h_indep h_sup i x.val := by
       intro hall
       choose f hf using hall
       let p : P := directProductCyclicEquiv h_indep h_sup f
-      have hp2 : p ^ 2 = x.1 := by
+      have hp2 : p ^ 2 = x.val := by
         apply (directProductCyclicEquiv h_indep h_sup).symm.injective
         funext i
-        change directFactorProj h_indep h_sup i (p ^ 2) = directFactorProj h_indep h_sup i x.1
+        change directFactorProj h_indep h_sup i (p ^ 2) = directFactorProj h_indep h_sup i x.val
         rw [map_pow, directFactorProj_directProductCyclicEquiv, hf i]
-      obtain ⟨h, hhM, hph⟩ := hsq_P p (hp2 ▸ x.2)
+      obtain ⟨h, hhM, hph⟩ := hsq_P p (hp2 ▸ x.property)
       refine hx_nonsq ⟨h⁻¹, M.inv_mem hhM⟩ (Subtype.ext ?_)
-      change (h⁻¹) ^ 2 = x.1
+      change (h⁻¹) ^ 2 = x.val
       have hmul_one : p ^ 2 * h ^ 2 = 1 := by rwa [mul_pow] at hph
       rw [← hp2, inv_pow, eq_inv_of_mul_eq_one_right hmul_one, inv_inv]
     push Not at hnot_all_sq
     obtain ⟨i, hi⟩ := hnot_all_sq
-    let c := directFactorProj h_indep h_sup i x.1
-    obtain ⟨r, hr⟩ := c.2
+    let c := directFactorProj h_indep h_sup i x.val
+    obtain ⟨r, hr⟩ := c.property
     have hr_odd : Odd r := by
       rw [← Int.not_even_iff_odd]; rintro ⟨s, rfl⟩
       refine hi ⟨a i ^ s, Subgroup.zpow_mem_zpowers (a i) s⟩ (Subtype.ext ?_)
@@ -700,7 +708,7 @@ theorem eq_bot_or_exists_surjective_directFactorProj_of_isPerfectCode_leftCayley
         _ = a i ^ (u₀ * r + v₀ * (2 : ℤ) ^ m i) := by rw [← zpow_mul, mul_comm _ v₀, ← zpow_add]
         _ = a i := by rw [huv₀, zpow_one]
     refine ⟨i, fun ⟨_, ⟨s, rfl⟩⟩ ↦ ⟨x ^ (u₀ * s), Subtype.ext ?_⟩⟩
-    change ((directFactorProj h_indep h_sup i (x.1 ^ (u₀ * s)) : Subgroup.zpowers (a i)) : G) =
+    change ((directFactorProj h_indep h_sup i (x.val ^ (u₀ * s)) : Subgroup.zpowers (a i)) : G) =
       a i ^ s
     rw [map_zpow]; change (c : G) ^ (u₀ * s) = a i ^ s; rw [zpow_mul, hcu]
 
@@ -719,7 +727,7 @@ theorem exists_isPerfectCode_leftCayley_iff_of_isCyclic_inf_sylow
     (∃ R : Set G, R⁻¹ = R ∧ (1 : G) ∉ R ∧ (leftCayley R).IsPerfectCode (H : Set G)) ↔
       (H ⊓ (P : Subgroup G) = ⊥ ∨
         ∃ i : ι, Function.Surjective
-          (fun x : ↥(H.subgroupOf P) ↦ directFactorProj h_indep h_sup i x.1)) := by
+          (fun x : ↥(H.subgroupOf P) ↦ directFactorProj h_indep h_sup i x.val)) := by
   refine ⟨fun ⟨R, hR, hR₁, hperf⟩ ↦
     eq_bot_or_exists_surjective_directFactorProj_of_isPerfectCode_leftCayley
       h_indep h_sup ha hR hR₁ hperf, fun hcond ↦ ?_⟩
@@ -727,13 +735,13 @@ theorem exists_isPerfectCode_leftCayley_iff_of_isCyclic_inf_sylow
     exists_isPerfectCode_leftCayley_iff_forall_sq_mem (H.subgroupOf (P : Subgroup G))]
   intro g hg2
   rcases hcond with hbot | ⟨i₀, hsurj⟩
-  · have hg2_bot : (g ^ 2).1 ∈ H ⊓ (P : Subgroup G) := ⟨hg2, (g ^ 2).2⟩
+  · have hg2_bot : (g ^ 2).val ∈ H ⊓ (P : Subgroup G) := ⟨hg2, (g ^ 2).property⟩
     rw [hbot, Subgroup.mem_bot] at hg2_bot
     exact ⟨1, Subgroup.one_mem _, by rw [mul_one]; exact Subtype.ext hg2_bot⟩
   · let M : Subgroup P := H.subgroupOf (P : Subgroup G)
     obtain ⟨z, hz⟩ := IsCyclic.exists_generator (α := M)
     obtain ⟨r, hr⟩ := hz ⟨g ^ 2, hg2⟩
-    have hg2_eq : z.1 ^ r = g ^ 2 := congrArg Subtype.val hr
+    have hg2_eq : z.val ^ r = g ^ 2 := congrArg Subtype.val hr
     obtain ⟨x₀, hx₀⟩ := hsurj ⟨a i₀, Subgroup.mem_zpowers (a i₀)⟩
     obtain ⟨s, hs⟩ := hz x₀
     let π := directFactorProj h_indep h_sup i₀
@@ -743,8 +751,8 @@ theorem exists_isPerfectCode_leftCayley_iff_of_isCyclic_inf_sylow
         pow_orderOf_eq_one, one_zpow]
     have hhm : 2 * 2 ^ (m i₀ - 1) = 2 ^ m i₀ := by rw [← pow_succ', Nat.sub_add_cancel (hm i₀)]
     have hai_zpow : a i₀ ^ (r * (2 ^ (m i₀ - 1) : ℤ)) = 1 := by
-      have hgen_eq : (π z.1) ^ s = ⟨a i₀, Subgroup.mem_zpowers (a i₀)⟩ := by
-        rw [← hx₀, ← hs]; exact (map_zpow π z.1 s).symm
+      have hgen_eq : (π z.val) ^ s = ⟨a i₀, Subgroup.mem_zpowers (a i₀)⟩ := by
+        rw [← hx₀, ← hs]; exact (map_zpow π z.val s).symm
       have hexp : s * (r * (2 ^ (m i₀ - 1) : ℤ)) = r * ((2 ^ (m i₀ - 1) : ℕ) : ℤ) * s := by
         push_cast; ring
       refine congrArg Subtype.val (?_ :
@@ -756,8 +764,8 @@ theorem exists_isPerfectCode_leftCayley_iff_of_isCyclic_inf_sylow
       orderOf_dvd_iff_zpow_eq_one.mpr hai_zpow
     rw [ha i₀, ← hhm, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_pow, Nat.cast_ofNat] at hdvd
     obtain ⟨k, rfl⟩ : (2 : ℤ) ∣ r := (mul_dvd_mul_iff_right (by positivity)).mp hdvd
-    refine ⟨(z ^ (-k)).1, (z ^ (-k)).2, ?_⟩
-    have hzk : (z ^ (-k)).1 = z.1 ^ (-k) := rfl
+    refine ⟨(z ^ (-k)).val, (z ^ (-k)).property, ?_⟩
+    have hzk : (z ^ (-k)).val = z.val ^ (-k) := rfl
     rw [hzk, mul_pow, ← hg2_eq, ← zpow_natCast, ← zpow_mul, ← zpow_add]
     have hzero_exp : 2 * k + -k * ((2 : ℕ) : ℤ) = 0 := by push_cast; ring
     rw [hzero_exp, zpow_zero]

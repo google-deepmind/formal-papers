@@ -11,6 +11,11 @@ and numbers `SimpleGraph.chromaticRamseyNumber`, their avoid-color duals
 threshold characterizations, duality identities with `SimpleGraph.edgeRamseyNumber` and
 `SimpleGraph.edgeRamseyNumber₂`, and the exact evaluation
 `chromaticRamseyNumber 2 3 (⊤ : SimpleGraph (Fin 3)) = 5`.
+
+## References
+
+* Matija Bucić, Amir Khamseh, *The (t-1)-chromatic Ramsey number for paths*, arXiv:2101.00779
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,7 +76,7 @@ theorem EdgeLabeling.hasAtMostColorsCopy_iff_exists_finset_card_le {V κ W : Typ
     have hle : (⨆ c ∈ S, C.labelGraph c) ≤ G := iSup₂_le fun _ _ ↦ C.labelGraph_le
     refine ⟨(Copy.ofLE _ G hle).comp g, S, hSk, fun ⟨e₀, he₀⟩ ↦ ?_⟩
     induction e₀ using Sym2.inductionOn with
-    | hf x y =>
+    | mk x y =>
       have hadj : (⨆ c ∈ S, C.labelGraph c).Adj (g x) (g y) := g.toHom.map_adj he₀
       rw [iSup_adj] at hadj; obtain ⟨c, hc⟩ := hadj
       rw [iSup_adj] at hc; obtain ⟨hcS, hlg⟩ := hc
@@ -137,7 +142,7 @@ theorem IsContained.isChromaticRamsey {V V' W : Type*} {G : SimpleGraph V} {G' :
   obtain ⟨f, S, hSk, hfS⟩ := hR (C.pullback g.toHom)
   refine ⟨g.comp f, S, hSk, fun e ↦ ?_⟩
   have hcomp : C.pullback (g.comp f).toHom e = (C.pullback g.toHom).pullback f.toHom e := by
-    obtain ⟨e₀, _⟩ := e; induction e₀ using Sym2.inductionOn with | hf x y => rfl
+    obtain ⟨e₀, _⟩ := e; induction e₀ using Sym2.inductionOn with | mk x y => rfl
   rw [hcomp]; exact hfS e
 
 /-- Downward monotonicity of `SimpleGraph.IsChromaticRamsey` in the target graph under `H' ⊑ H`. -/
@@ -148,7 +153,7 @@ theorem IsChromaticRamsey.mono_target {V W W' : Type*} {G : SimpleGraph V} {k t 
   obtain ⟨f, S, hSk, hfS⟩ := hR C
   refine ⟨f.comp g, S, hSk, fun e ↦ ?_⟩
   have hcomp : C.pullback (f.comp g).toHom e = (C.pullback f.toHom) (g.mapEdgeSet e) := by
-    obtain ⟨e₀, _⟩ := e; induction e₀ using Sym2.inductionOn with | hf x y => rfl
+    obtain ⟨e₀, _⟩ := e; induction e₀ using Sym2.inductionOn with | mk x y => rfl
   rw [hcomp]; exact hfS (g.mapEdgeSet e)
 
 /-- Upward monotonicity of `SimpleGraph.IsChromaticRamsey` in the color-count bound `k`. -/
@@ -445,7 +450,7 @@ private lemma hasAtMostColorsCopy_two_of_eq_star {C : TopEdgeLabeling (Fin 5) (F
   let c₁ := C ⟨s(0, u), hu0⟩; let c₂ := C ⟨s(u, v), huv⟩
   refine ⟨f, {c₁, c₂}, (Finset.card_insert_le c₁ {c₂}).trans (by simp), fun ⟨e₀, he₀⟩ ↦ ?_⟩
   induction e₀ using Sym2.inductionOn with
-  | hf x y =>
+  | mk x y =>
     have hswap : ∀ {p q : Fin 5} (hpq : p ≠ q),
         (⟨s(q, p), hpq.symm⟩ : (⊤ : SimpleGraph (Fin 5)).edgeSet) = ⟨s(p, q), hpq⟩ :=
       fun _ ↦ Subtype.ext Sym2.eq_swap
@@ -466,7 +471,7 @@ theorem isChromaticRamsey_top_fin_five_two_three_completeGraph_three :
   rw [isChromaticRamsey_iff]; intro C
   let c1 := C ⟨s(0, 1), by decide⟩; let c2 := C ⟨s(0, 2), by decide⟩
   let c3 := C ⟨s(0, 3), by decide⟩; let c4 := C ⟨s(0, 4), by decide⟩
-  have h1 := c1.2; have h2 := c2.2; have h3 := c3.2; have h4 := c4.2
+  have h1 := c1.isLt; have h2 := c2.isLt; have h3 := c3.isLt; have h4 := c4.isLt
   have hpig : c1 = c2 ∨ c1 = c3 ∨ c1 = c4 ∨ c2 = c3 ∨ c2 = c4 ∨ c3 = c4 := by
     simp only [Fin.ext_iff]; omega
   rcases hpig with h | h | h | h | h | h <;>

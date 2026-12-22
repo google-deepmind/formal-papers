@@ -60,6 +60,8 @@ in the inductive reduction of the odd Alspach–Gavlas cycle decomposition theor
 
 * B. Alspach and H. Gavlas, *Cycle decompositions of $K_n$ and $K_n - I$*, J. Combin. Theory
   Ser. B **81** (2001), no. 1, 77–99.
+* Jehyun Lee, Melissa Keranen, *Uniformly resolvable decompositions of $K_v$ into $1$-factors
+  and odd $n$-star factors*, arXiv:2504.15148 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -235,7 +237,7 @@ theorem hasHDecomposition_comap_fst {V W U I : Type*}
   · intro i _
     obtain ⟨ei⟩ := hB.iso i
     let f : W × I ↪ V × I :=
-      { toFun := fun p ↦ ((ei.symm p.1).1, p.2)
+      { toFun := fun p ↦ ((ei.symm p.1).val, p.2)
         inj' := fun ⟨w₁, x₁⟩ ⟨w₂, x₂⟩ h ↦ by
           have ⟨h1, h2⟩ := Prod.mk.inj h
           exact Prod.ext (ei.symm.injective (Subtype.ext h1)) h2 }
@@ -254,8 +256,8 @@ theorem hasHDecomposition_comap_fst {V W U I : Type*}
         have hu : u ∈ (B i).verts := (B i).edge_vert hadj'
         have hv : v ∈ (B i).verts := (B i).edge_vert hadj'.symm
         refine ⟨(ei ⟨u, hu⟩, x), (ei ⟨v, hv⟩, y), ei.map_adj_iff.2 hadj', ?_, ?_⟩
-        · change ((ei.symm (ei ⟨u, hu⟩)).1, x) = (u, x); simp
-        · change ((ei.symm (ei ⟨v, hv⟩)).1, y) = (v, y); simp
+        · change ((ei.symm (ei ⟨u, hu⟩)).val, x) = (u, x); simp
+        · change ((ei.symm (ei ⟨v, hv⟩)).val, y) = (v, y); simp
     rw [← hmap]
     exact hasHDecomposition_map_embedding f hHK
 
@@ -735,7 +737,7 @@ private lemma k222_hasHDecomposition_completeGraph3 :
   exact hcyc.congr Iso.refl e3
 
 private def k224Fun (i : Fin 4) (r : ZMod 5) : Fin 2 ⊕ Fin 2 ⊕ Fin 4 :=
-  match i.1, r.1 with
+  match i.val, r.val with
   | 0, 0 => .inl 0 | 0, 1 => .inr (.inl 0) | 0, 2 => .inr (.inr 0)
   | 0, 3 => .inl 1 | 0, _ => .inr (.inr 3)
   | 1, 0 => .inl 1 | 1, 1 => .inr (.inl 1) | 1, 2 => .inr (.inr 0)
@@ -747,9 +749,7 @@ private def k224Fun (i : Fin 4) (r : ZMod 5) : Fin 2 ⊕ Fin 2 ⊕ Fin 4 :=
 
 private def k224Emb (i : Fin 4) : ZMod 5 ↪ Fin 2 ⊕ Fin 2 ⊕ Fin 4 where
   toFun := k224Fun i
-  inj' := by
-    intro r₁ r₂ h
-    fin_cases i <;> fin_cases r₁ <;> fin_cases r₂ <;> first | rfl | (simp [k224Fun] at h)
+  inj' := by revert i; decide
 
 private lemma k224_hasHDecomposition_cycle5 :
     (completeTripartiteGraph (Fin 2) (Fin 2) (Fin 4)).HasHDecomposition (cycleGraph 5) := by
@@ -1044,11 +1044,11 @@ private lemma sum_latinBlockSize {m r t : ℕ} [NeZero t] (ht : 2 ≤ t) (hr : r
     smul_eq_mul, Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, smul_eq_mul]
   have hfilt : (Finset.univ.filter fun k : ZMod t ↦ k.val < r).card = r := by
     let e : Fin r ≃ {k : ZMod t // k.val < r} :=
-      { toFun := fun i ↦ ⟨(i.1 : ZMod t), by
+      { toFun := fun i ↦ ⟨(i.val : ZMod t), by
           rw [ZMod.val_natCast_of_lt (by have := i.isLt; omega)]; exact i.isLt⟩
-        invFun := fun k ↦ ⟨k.1.val, k.2⟩
+        invFun := fun k ↦ ⟨k.val.val, k.property⟩
         left_inv := fun i ↦ Fin.ext (ZMod.val_natCast_of_lt (by have := i.isLt; omega))
-        right_inv := fun k ↦ Subtype.ext (ZMod.natCast_zmod_val k.1) }
+        right_inv := fun k ↦ Subtype.ext (ZMod.natCast_zmod_val k.val) }
     rw [← Fintype.card_subtype, ← Fintype.card_congr e, Fintype.card_fin]
   rw [hfilt]; ring
 

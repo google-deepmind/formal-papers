@@ -450,23 +450,24 @@ def bipartiteFlowEquivZeroOneMatrix (hsum : ∑ i, r i = ∑ j, c j) :
     {f : TauCeti.Flow (bipartiteFlowCap r c) .source .sink // f.val = ∑ i, (r i : ℤ)} ≃
       {A : Matrix (Fin m) (Fin n) ℕ //
         A.IsZeroOneValued ∧ (∀ i, ∑ j, A i j = r i) ∧ (∀ j, ∑ i, A i j = c j)} where
-  toFun f := ⟨bipartiteFlowToMatrix f.1, isZeroOneValued_bipartiteFlowToMatrix f.1,
-    sum_bipartiteFlowToMatrix_row_of_val_eq f.1 f.2,
-    sum_bipartiteFlowToMatrix_col_of_val_eq f.1 hsum f.2⟩
-  invFun A := ⟨matrixToBipartiteFlow A.1 A.2.1 A.2.2.1 A.2.2.2,
-    val_matrixToBipartiteFlow A.1 A.2.1 A.2.2.1 A.2.2.2⟩
-  left_inv f := Subtype.ext (matrixToBipartiteFlow_bipartiteFlowToMatrix f.1 hsum f.2)
-  right_inv A := Subtype.ext (bipartiteFlowToMatrix_matrixToBipartiteFlow A.1 A.2.1 A.2.2.1 A.2.2.2)
+  toFun f := ⟨bipartiteFlowToMatrix f.val, isZeroOneValued_bipartiteFlowToMatrix f.val,
+    sum_bipartiteFlowToMatrix_row_of_val_eq f.val f.property,
+    sum_bipartiteFlowToMatrix_col_of_val_eq f.val hsum f.property⟩
+  invFun A := ⟨matrixToBipartiteFlow A.val A.property.1 A.property.2.1 A.property.2.2,
+    val_matrixToBipartiteFlow A.val A.property.1 A.property.2.1 A.property.2.2⟩
+  left_inv f := Subtype.ext (matrixToBipartiteFlow_bipartiteFlowToMatrix f.val hsum f.property)
+  right_inv A := Subtype.ext
+      (bipartiteFlowToMatrix_matrixToBipartiteFlow A.val A.property.1 A.property.2.1 A.property.2.2)
 
 @[simp, grind =] lemma bipartiteFlowEquivZeroOneMatrix_apply_coe (hsum : ∑ i, r i = ∑ j, c j)
     (f : {f : TauCeti.Flow (bipartiteFlowCap r c) .source .sink // f.val = ∑ i, (r i : ℤ)}) :
-    (bipartiteFlowEquivZeroOneMatrix hsum f).1 = bipartiteFlowToMatrix f.1 := rfl
+    (bipartiteFlowEquivZeroOneMatrix hsum f).val = bipartiteFlowToMatrix f.val := rfl
 
 @[simp, grind =] lemma bipartiteFlowEquivZeroOneMatrix_symm_apply_coe (hsum : ∑ i, r i = ∑ j, c j)
     (A : {A : Matrix (Fin m) (Fin n) ℕ //
       A.IsZeroOneValued ∧ (∀ i, ∑ j, A i j = r i) ∧ (∀ j, ∑ i, A i j = c j)}) :
-    ((bipartiteFlowEquivZeroOneMatrix hsum).symm A).1 =
-      matrixToBipartiteFlow A.1 A.2.1 A.2.2.1 A.2.2.2 := rfl
+    ((bipartiteFlowEquivZeroOneMatrix hsum).symm A).val =
+      matrixToBipartiteFlow A.val A.property.1 A.property.2.1 A.property.2.2 := rfl
 end Correspondence
 
 /-! ### 5. Maximum-flow, integrality, and Gale–Ryser cut characterizations -/

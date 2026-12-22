@@ -21,13 +21,17 @@ Chapter 3, Theorem 3.1 and Proposition 3.1), proved under standard Lean axioms.
   `Matrix.IsStrictlySignRegularOfOrderWith.weakSignChanges_mulVec_le`,
   `Matrix.IsStrictlySignRegularOfOrderWith.firstNonzeroSign_mulVec_eq_of_eq`,
   `Matrix.IsStrictlySignRegularOfOrderWith.lastNonzeroSign_mulVec_eq_of_eq`,
+  `Matrix.IsStrictlySignRegularOfOrderWith.firstStrongSign_mulVec_eq_of_eq`,
+  `Matrix.IsStrictlySignRegularOfOrderWith.lastStrongSign_mulVec_eq_of_eq`,
   `Matrix.IsStrictlySignRegularOfOrder.mulVec_ne_zero`,
   `Matrix.IsStrictlySignRegularOfOrder.strongSignChanges_mulVec_le`,
   `Matrix.IsStrictlySignRegularOfOrder.weakSignChanges_mulVec_le`,
   `Matrix.IsTotallyPositiveOfOrder.strongSignChanges_mulVec_le`,
   `Matrix.IsTotallyPositiveOfOrder.weakSignChanges_mulVec_le`,
   `Matrix.IsTotallyPositiveOfOrder.firstNonzeroSign_mulVec_eq_of_eq`,
-  `Matrix.IsTotallyPositiveOfOrder.lastNonzeroSign_mulVec_eq_of_eq`.
+  `Matrix.IsTotallyPositiveOfOrder.lastNonzeroSign_mulVec_eq_of_eq`,
+  `Matrix.IsTotallyPositiveOfOrder.firstStrongSign_mulVec_eq_of_eq`,
+  `Matrix.IsTotallyPositiveOfOrder.lastStrongSign_mulVec_eq_of_eq`.
 * Weak sign-regular variation diminution over `ℝ` via Gantmacher–Krein density:
   `Matrix.IsSignRegularOfOrderWith.weakSignChanges_mulVec_le`,
   `Matrix.IsSignRegularOfOrder.weakSignChanges_mulVec_le`,
@@ -39,9 +43,11 @@ Chapter 3, Theorem 3.1 and Proposition 3.1), proved under standard Lean axioms.
   `Matrix.IsTotallyNonnegOfOrder.lastNonzeroSign_mulVec_eq_of_eq`,
   `Matrix.IsTotallyNonnegOfOrder.monotone_mulVec`,
   `Matrix.IsTotallyNonnegOfOrder.antitone_mulVec`.
-* Concrete benchmark witnesses on `Fin 3` and `Fin 4`:
-  `Matrix.variationDiminishing_witness_alt_finThree`,
-  `Matrix.variationDiminishing_witness_monotone_finFour`.
+
+## References
+
+* Zakaria Derbazi, *On a connection between total positivity and Bernoulli stopping problems*,
+  arXiv:2411.07103 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,7 +62,7 @@ section BlockHelpers
 
 private def blockWeight {n k : ℕ} {R : Type*} [Field R] [LinearOrder R]
     (x : Fin n → R) (s : Fin (k + 2) → ℕ) (b : Fin (k + 1)) (j : Fin n) : R :=
-  if s b.castSucc ≤ j.1 ∧ j.1 < s b.succ then |x j| else 0
+  if s b.castSucc ≤ j.val ∧ j.val < s b.succ then |x j| else 0
 
 private def blockAggMatrix {m n k : ℕ} {R : Type*} [Field R] [LinearOrder R]
     (A : Matrix (Fin m) (Fin n) R) (x : Fin n → R)
@@ -73,7 +79,7 @@ private lemma blockWeight_nonneg {n k : ℕ} {R : Type*} [Field R] [LinearOrder 
 
 private lemma blockWeight_mem_of_ne_zero {n k : ℕ} {R : Type*} [Field R] [LinearOrder R]
     {x : Fin n → R} {s : Fin (k + 2) → ℕ} {b : Fin (k + 1)} {j : Fin n}
-    (h : blockWeight x s b j ≠ 0) : s b.castSucc ≤ j.1 ∧ j.1 < s b.succ := by
+    (h : blockWeight x s b j ≠ 0) : s b.castSucc ≤ j.val ∧ j.val < s b.succ := by
   unfold blockWeight at h
   split_ifs at h with hmem
   · exact hmem
@@ -89,8 +95,8 @@ private lemma strictMono_of_blockWeight_prod_ne_zero {n k d : ℕ} {R : Type*} [
     Finset.prod_ne_zero_iff.mp hprod a (Finset.mem_univ a)
   have hb_ne : blockWeight x s (cols b) (j b) ≠ 0 :=
     Finset.prod_ne_zero_iff.mp hprod b (Finset.mem_univ b)
-  have ha : (j a).1 < s (cols a).succ := (blockWeight_mem_of_ne_zero ha_ne).2
-  have hb : s (cols b).castSucc ≤ (j b).1 := (blockWeight_mem_of_ne_zero hb_ne).1
+  have ha : (j a).val < s (cols a).succ := (blockWeight_mem_of_ne_zero ha_ne).2
+  have hb : s (cols b).castSucc ≤ (j b).val := (blockWeight_mem_of_ne_zero hb_ne).1
   have hcol_le : (cols a).succ ≤ (cols b).castSucc := hcols hab
   exact ha.trans_le ((hs_mono.monotone hcol_le).trans hb)
 
@@ -131,7 +137,7 @@ private lemma isStrictlySignRegularOfOrderWith_blockAggMatrix {m n k r : ℕ} {�
     {A : Matrix (Fin m) (Fin n) R} (hkr : k + 1 ≤ r)
     (hA : A.IsStrictlySignRegularOfOrderWith r ε) {x : Fin n → R} {s : Fin (k + 2) → ℕ}
     (hs_mono : StrictMono s)
-    (hs_nz : ∀ b : Fin (k + 1), ∃ j : Fin n, s b.castSucc ≤ j.1 ∧ j.1 < s b.succ ∧ x j ≠ 0) :
+    (hs_nz : ∀ b : Fin (k + 1), ∃ j : Fin n, s b.castSucc ≤ j.val ∧ j.val < s b.succ ∧ x j ≠ 0) :
     (blockAggMatrix A x s).IsStrictlySignRegularOfOrderWith (k + 1) ε := by
   intro d hd1 hdk rows cols hrows hcols
   rw [blockAggMatrix_submatrix_det, Finset.mul_sum]
@@ -158,20 +164,20 @@ private lemma isStrictlySignRegularOfOrderWith_blockAggMatrix {m n k r : ℕ} {�
 
 private lemma unique_block_of_strictMono {n k : ℕ} {s : Fin (k + 2) → ℕ}
     (hs_mono : StrictMono s) (hs_0 : s 0 = 0) (hs_last : s (Fin.last (k + 1)) = n)
-    (j : Fin n) : ∃! b : Fin (k + 1), s b.castSucc ≤ j.1 ∧ j.1 < s b.succ := by
-  let S : Finset (Fin (k + 1)) := Finset.univ.filter fun b ↦ s b.castSucc ≤ j.1
+    (j : Fin n) : ∃! b : Fin (k + 1), s b.castSucc ≤ j.val ∧ j.val < s b.succ := by
+  let S : Finset (Fin (k + 1)) := Finset.univ.filter fun b ↦ s b.castSucc ≤ j.val
   have h0_mem : (0 : Fin (k + 1)) ∈ S :=
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hs_0]⟩
   let b₀ : Fin (k + 1) := S.max' ⟨0, h0_mem⟩
-  have hb₀_le : s b₀.castSucc ≤ j.1 := (Finset.mem_filter.mp (Finset.max'_mem S _)).2
-  have hb₀_lt : j.1 < s b₀.succ := by
+  have hb₀_le : s b₀.castSucc ≤ j.val := (Finset.mem_filter.mp (Finset.max'_mem S _)).2
+  have hb₀_lt : j.val < s b₀.succ := by
     by_cases hlast : b₀ = Fin.last k
-    · rw [hlast, Fin.succ_last, hs_last]; exact j.2
-    · have hlt_k : b₀.1 < k := Nat.lt_of_le_of_ne (Nat.le_of_lt_succ b₀.2)
+    · rw [hlast, Fin.succ_last, hs_last]; exact j.isLt
+    · have hlt_k : b₀.val < k := Nat.lt_of_le_of_ne (Nat.le_of_lt_succ b₀.isLt)
         (fun h ↦ hlast (Fin.ext h))
-      let b' : Fin (k + 1) := ⟨b₀.1 + 1, Nat.add_lt_add_right hlt_k 1⟩
+      let b' : Fin (k + 1) := ⟨b₀.val + 1, Nat.add_lt_add_right hlt_k 1⟩
       have hb'_not : b' ∉ S := fun hmem ↦
-        Nat.not_lt_of_le (Finset.le_max' S b' hmem) (Nat.lt_succ_self b₀.1)
+        Nat.not_lt_of_le (Finset.le_max' S b' hmem) (Nat.lt_succ_self b₀.val)
       simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, not_le] at hb'_not
       have hcast : b'.castSucc = b₀.succ := Fin.ext rfl
       rwa [← hcast]
@@ -212,8 +218,8 @@ private lemma mulVec_eq_blockAggMatrix_mulVec {m n k : ℕ}
     (A : Matrix (Fin m) (Fin n) R) (x : Fin n → R) (σ : ℤˣ) (s : Fin (k + 2) → ℕ)
     (hs_mono : StrictMono s) (hs_0 : s 0 = 0) (hs_last : s (Fin.last (k + 1)) = n)
     (hs_sign : ∀ b : Fin (k + 1), ∀ j : Fin n,
-      s b.castSucc ≤ j.1 → j.1 < s b.succ → 0 ≤ (σ : R) * (-1 : R) ^ b.1 * x j) :
-    A *ᵥ x = blockAggMatrix A x s *ᵥ (fun b : Fin (k + 1) ↦ (σ : R) * (-1 : R) ^ b.1) := by
+      s b.castSucc ≤ j.val → j.val < s b.succ → 0 ≤ (σ : R) * (-1 : R) ^ b.val * x j) :
+    A *ᵥ x = blockAggMatrix A x s *ᵥ (fun b : Fin (k + 1) ↦ (σ : R) * (-1 : R) ^ b.val) := by
   ext i
   simp only [mulVec, dotProduct, blockAggMatrix, of_apply, Finset.sum_mul]
   rw [Finset.sum_comm]
@@ -222,10 +228,10 @@ private lemma mulVec_eq_blockAggMatrix_mulVec {m n k : ℕ}
   rw [Finset.sum_eq_single b₀]
   · unfold blockWeight
     rw [ite_eq_left ⟨hb₀_1, hb₀_2⟩, mul_right_comm,
-      abs_mul_alt_eq σ b₀.1 (hs_sign b₀ j hb₀_1 hb₀_2), mul_comm]
+      abs_mul_alt_eq σ b₀.val (hs_sign b₀ j hb₀_1 hb₀_2), mul_comm]
   · intro b _ hbne
     unfold blockWeight
-    have hnot : ¬ (s b.castSucc ≤ j.1 ∧ j.1 < s b.succ) := fun h ↦ hbne (hb₀_uniq b h)
+    have hnot : ¬ (s b.castSucc ≤ j.val ∧ j.val < s b.succ) := fun h ↦ hbne (hb₀_uniq b h)
     rw [ite_eq_right hnot, zero_mul, zero_mul]
   · intro hnot; exact absurd (Finset.mem_univ b₀) hnot
 
@@ -304,7 +310,7 @@ private lemma strongSignChanges_mulVec_le_aux {m n r : ℕ} {ε : ℕ → ℤˣ}
   generalize hk_def : weakSignChanges x = k at hvar s hs_mono hs_0 hs_last hs_sign hs_nz ⊢
   have hkr : k + 1 ≤ r := by omega
   let B := blockAggMatrix A x s
-  let c : Fin (k + 1) → R := fun b ↦ (σ : R) * (-1 : R) ^ b.1
+  let c : Fin (k + 1) → R := fun b ↦ (σ : R) * (-1 : R) ^ b.val
   have hB : B.IsStrictlySignRegularOfOrderWith (k + 1) ε :=
     isStrictlySignRegularOfOrderWith_blockAggMatrix hkr hA hs_mono hs_nz
   have hAx : A *ᵥ x = B *ᵥ c :=
@@ -346,11 +352,11 @@ private lemma strongSignChanges_mulVec_le_aux {m n r : ℕ} {ε : ℕ → ℤˣ}
         M.submatrix β.succAbove Fin.succ = B.submatrix (idx ∘ β.succAbove) id := by
       intro β; ext a b; simp [M]
     have hsum_zero : 0 = ∑ β : Fin (k + 2),
-        ((θ : R) * (-1 : R) ^ β.1 * (A *ᵥ x) (idx β)) *
+        ((θ : R) * (-1 : R) ^ β.val * (A *ᵥ x) (idx β)) *
           ((ε (k + 1) : R) * (B.submatrix (idx ∘ β.succAbove) id).det) := by
       calc (0 : R) = ((θ : R) * (ε (k + 1) : R)) * M.det := by rw [hMdet, mul_zero]
         _ = ∑ β : Fin (k + 2),
-              ((θ : R) * (-1 : R) ^ β.1 * (A *ᵥ x) (idx β)) *
+              ((θ : R) * (-1 : R) ^ β.val * (A *ᵥ x) (idx β)) *
                 ((ε (k + 1) : R) * (B.submatrix (idx ∘ β.succAbove) id).det) := by
           rw [det_succ_column_zero, Finset.mul_sum]
           refine Finset.sum_congr rfl fun β _ ↦ ?_
@@ -370,12 +376,12 @@ private lemma strongSignChanges_mulVec_le_aux {m n r : ℕ} {ε : ℕ → ℤˣ}
     have hθ_ne : ((θ : ℤ) : R) ≠ 0 := by
       rcases Int.units_eq_one_or θ with rfl | rfl <;> norm_num
     have hpos_sum : 0 < ∑ β : Fin (k + 2),
-        ((θ : R) * (-1 : R) ^ β.1 * (A *ᵥ x) (idx β)) *
+        ((θ : R) * (-1 : R) ^ β.val * (A *ᵥ x) (idx β)) *
           ((ε (k + 1) : R) * (B.submatrix (idx ∘ β.succAbove) id).det) := by
       refine Finset.sum_pos' (fun β _ ↦ ?_) ⟨β₀, Finset.mem_univ β₀, ?_⟩
       · exact mul_nonneg (hnn β)
           (hB (Nat.succ_pos k) le_rfl (hidx.comp (Fin.strictMono_succAbove β)) strictMono_id).le
-      · have hf1 : 0 < (θ : R) * (-1 : R) ^ β₀.1 * (A *ᵥ x) (idx β₀) :=
+      · have hf1 : 0 < (θ : R) * (-1 : R) ^ β₀.val * (A *ᵥ x) (idx β₀) :=
           lt_of_le_of_ne (hnn β₀) (mul_ne_zero (mul_ne_zero hθ_ne (pow_ne_zero _ (by norm_num)))
             hβ₀).symm
         exact mul_pos hf1
@@ -412,30 +418,40 @@ theorem IsStrictlySignRegularOfOrderWith.weakSignChanges_mulVec_le {m n r : ℕ}
   · exact (weakSignChanges_le_strongSignChanges (A *ᵥ x)).trans
       (hA.strongSignChanges_mulVec_le hr hx hvar)
 
-/-- **Endpoint sign rule for strictly sign-regular matrices**: when `A` is strictly sign-regular
-of order `r` (`1 ≤ r`), `A *ᵥ x ≠ 0`, `weakSignChanges x ≤ r - 1`, and
-`weakSignChanges (A *ᵥ x) = weakSignChanges x` (with `k = weakSignChanges x`), the first nonzero
-sign of `A *ᵥ x` equals `sign (ε_k ε_{k+1}) * firstNonzeroSign x` (with `ε_0 = 1`). -/
-theorem IsStrictlySignRegularOfOrderWith.firstNonzeroSign_mulVec_eq_of_eq {m n r : ℕ}
-    {ε : ℕ → ℤˣ} {A : Matrix (Fin m) (Fin n) R} (hr : 1 ≤ r)
+private lemma endpointSign_mulVec_eq_aux {m n r : ℕ} {ε : ℕ → ℤˣ}
+    {A : Matrix (Fin m) (Fin n) R} (hr : 1 ≤ r)
     (hA : A.IsStrictlySignRegularOfOrderWith r ε) {x : Fin n → R} (hy : A *ᵥ x ≠ 0)
-    (hvar : weakSignChanges x ≤ r - 1) (heq : weakSignChanges (A *ᵥ x) = weakSignChanges x) :
-    firstNonzeroSign (A *ᵥ x) =
+    (hvar : weakSignChanges x ≤ r - 1) {idx : Fin (weakSignChanges x + 1) → Fin m}
+    {θ : ℤˣ} (hidx : StrictMono idx)
+    (hnonneg : ∀ β : Fin (weakSignChanges x + 1),
+      0 ≤ (θ : R) * (-1 : R) ^ β.val * (A *ᵥ x) (idx β)) :
+    SignType.sign (θ : ℤ) =
       SignType.sign (((if weakSignChanges x = 0 then (1 : ℤˣ) else ε (weakSignChanges x)) *
         ε (weakSignChanges x + 1) : ℤˣ) : ℤ) * firstNonzeroSign x := by
   have hx : x ≠ 0 := fun h0 ↦ hy (by subst h0; exact mulVec_zero A)
   obtain ⟨σ, s, hσ, hs_mono, hs_0, hs_last, hs_sign, hs_nz⟩ := exists_signBlockPartition hx
-  generalize hk_def : weakSignChanges x = k at hvar heq s hs_mono hs_0 hs_last hs_sign hs_nz ⊢
+  generalize hk_def : weakSignChanges x = k at *
   have hkr : k + 1 ≤ r := by omega
   let B := blockAggMatrix A x s
-  let c : Fin (k + 1) → R := fun b ↦ (σ : R) * (-1 : R) ^ b.1
+  let c : Fin (k + 1) → R := fun b ↦ (σ : R) * (-1 : R) ^ b.val
   have hB : B.IsStrictlySignRegularOfOrderWith (k + 1) ε :=
     isStrictlySignRegularOfOrderWith_blockAggMatrix hkr hA hs_mono hs_nz
   have hAx : A *ᵥ x = B *ᵥ c :=
     mulVec_eq_blockAggMatrix_mulVec A x σ s hs_mono hs_0 hs_last hs_sign
-  obtain ⟨idx, θ, hidx, hpos⟩ := (le_weakSignChanges_iff_exists_strictMono hy k).mp heq.symm.le
-  have hθ : SignType.sign (θ : ℤ) = firstNonzeroSign (A *ᵥ x) :=
-    sign_eq_firstNonzeroSign_of_weakSignChanges_eq heq hidx hpos
+  have hc0 : c 0 ≠ 0 := by
+    simp only [c, Fin.val_zero, pow_zero, mul_one, ne_eq, Int.cast_eq_zero]
+    rcases Int.units_eq_one_or σ with rfl | rfl <;> norm_num
+  have hB_det : (B.submatrix idx id).det ≠ 0 :=
+    submatrix_det_ne_zero hB (Nat.succ_pos k) le_rfl hidx strictMono_id
+  have hex_nz : ∃ β₀ : Fin (k + 1), (A *ᵥ x) (idx β₀) ≠ 0 := by
+    by_contra hall; push Not at hall
+    have hsub0 : (B.submatrix idx id) *ᵥ c = 0 := by
+      ext a
+      have ha := congr_fun hAx (idx a)
+      rw [hall a] at ha
+      simpa [mulVec, dotProduct] using ha.symm
+    exact hc0 (congr_fun (mulVec_eq_zero_of_det_ne_zero hB_det hsub0) 0)
+  obtain ⟨β₀, hβ₀⟩ := hex_nz
   let N : Matrix (Fin (k + 1)) (Fin (k + 1)) R :=
     Matrix.of fun β : Fin (k + 1) ↦
       Fin.cons ((A *ᵥ x) (idx β)) (fun a : Fin k ↦ B (idx β) a.succ)
@@ -460,17 +476,25 @@ theorem IsStrictlySignRegularOfOrderWith.firstNonzeroSign_mulVec_eq_of_eq {m n r
   have hsubN : ∀ β : Fin (k + 1),
       N.submatrix β.succAbove Fin.succ = B.submatrix (idx ∘ β.succAbove) Fin.succ := by
     intro β; ext a b; simp [N]
+  have hθ_ne : ((θ : ℤ) : R) ≠ 0 := by
+    rcases Int.units_eq_one_or θ with rfl | rfl <;> norm_num
   have hN_pos : 0 < (θ : R) * (εk : R) * N.det := by
     rw [det_succ_column_zero, Finset.mul_sum]
     have hrewrite : (∑ β : Fin (k + 1),
-        ((θ : R) * (εk : R)) * ((-1 : R) ^ β.1 * N β 0 * (N.submatrix β.succAbove Fin.succ).det)) =
+        ((θ : R) * (εk : R)) * ((-1 : R) ^ β.val * N β 0 *
+            (N.submatrix β.succAbove Fin.succ).det)) =
         ∑ β : Fin (k + 1),
-          ((θ : R) * (-1 : R) ^ β.1 * (A *ᵥ x) (idx β)) *
+          ((θ : R) * (-1 : R) ^ β.val * (A *ᵥ x) (idx β)) *
             ((εk : R) * (B.submatrix (idx ∘ β.succAbove) Fin.succ).det) := by
       refine Finset.sum_congr rfl fun β _ ↦ ?_
       simp only [N, of_apply, Fin.cons_zero, hsubN β]; ring
     rw [hrewrite]
-    exact Finset.sum_pos (fun β _ ↦ mul_pos (hpos β) (hcof_pos β)) Finset.univ_nonempty
+    refine Finset.sum_pos' (fun β _ ↦ mul_nonneg (hnonneg β) (hcof_pos β).le)
+      ⟨β₀, Finset.mem_univ β₀, ?_⟩
+    have hf1 : 0 < (θ : R) * (-1 : R) ^ β₀.val * (A *ᵥ x) (idx β₀) :=
+      lt_of_le_of_ne (hnonneg β₀)
+        (mul_ne_zero (mul_ne_zero hθ_ne (pow_ne_zero _ (by norm_num))) hβ₀).symm
+    exact mul_pos hf1 (hcof_pos β₀)
   rw [hN_eq] at hN_pos
   have hBdet_pos : 0 < (ε (k + 1) : R) * (B.submatrix idx id).det :=
     hB (Nat.succ_pos k) le_rfl hidx strictMono_id
@@ -500,7 +524,22 @@ theorem IsStrictlySignRegularOfOrderWith.firstNonzeroSign_mulVec_eq_of_eq {m n r
           rw [hsq_u, hsq_u, hsq_u, mul_one, mul_one, mul_one]
       _ = (θ * εk * ε (k + 1) * σ) * (εk * ε (k + 1) * σ) := by ac_rfl
       _ = εk * ε (k + 1) * σ := by rw [hunit_one, one_mul]
-  rw [← hθ, hθ_unit, Units.val_mul, sign_mul, hσ]
+  rw [hθ_unit, Units.val_mul, sign_mul, hσ]
+
+/-- **Endpoint sign rule for strictly sign-regular matrices**: when `A` is strictly sign-regular
+of order `r` (`1 ≤ r`), `A *ᵥ x ≠ 0`, `weakSignChanges x ≤ r - 1`, and
+`weakSignChanges (A *ᵥ x) = weakSignChanges x` (with `k = weakSignChanges x`), the first nonzero
+sign of `A *ᵥ x` equals `sign (ε_k ε_{k+1}) * firstNonzeroSign x` (with `ε_0 = 1`). -/
+theorem IsStrictlySignRegularOfOrderWith.firstNonzeroSign_mulVec_eq_of_eq {m n r : ℕ}
+    {ε : ℕ → ℤˣ} {A : Matrix (Fin m) (Fin n) R} (hr : 1 ≤ r)
+    (hA : A.IsStrictlySignRegularOfOrderWith r ε) {x : Fin n → R} (hy : A *ᵥ x ≠ 0)
+    (hvar : weakSignChanges x ≤ r - 1) (heq : weakSignChanges (A *ᵥ x) = weakSignChanges x) :
+    firstNonzeroSign (A *ᵥ x) =
+      SignType.sign (((if weakSignChanges x = 0 then (1 : ℤˣ) else ε (weakSignChanges x)) *
+        ε (weakSignChanges x + 1) : ℤˣ) : ℤ) * firstNonzeroSign x := by
+  obtain ⟨idx, θ, hidx, hpos⟩ := (le_weakSignChanges_iff_exists_strictMono hy _).mp heq.symm.le
+  rw [← sign_eq_firstNonzeroSign_of_weakSignChanges_eq heq hidx hpos]
+  exact endpointSign_mulVec_eq_aux hr hA hy hvar hidx fun β ↦ (hpos β).le
 
 /-- Terminal sign rule for strictly sign-regular matrices when `weakSignChanges (A *ᵥ x) =
 weakSignChanges x`. -/
@@ -513,6 +552,33 @@ theorem IsStrictlySignRegularOfOrderWith.lastNonzeroSign_mulVec_eq_of_eq {m n r 
         ε (weakSignChanges x + 1) : ℤˣ) : ℤ) * lastNonzeroSign x := by
   rw [lastNonzeroSign_eq_pow_mul_firstNonzeroSign, lastNonzeroSign_eq_pow_mul_firstNonzeroSign,
     heq, hA.firstNonzeroSign_mulVec_eq_of_eq hr hy hvar heq, mul_left_comm]
+
+/-- **Strong endpoint sign rule for strictly sign-regular matrices**: when `A` is strictly
+sign-regular of order `r` (`1 ≤ r`), `A *ᵥ x ≠ 0`, `weakSignChanges x ≤ r - 1`, and
+`strongSignChanges (A *ᵥ x) = weakSignChanges x` (with `k = weakSignChanges x`), the first strong
+sign of `A *ᵥ x` equals `sign (ε_k ε_{k+1}) * firstNonzeroSign x` (with `ε_0 = 1`). -/
+theorem IsStrictlySignRegularOfOrderWith.firstStrongSign_mulVec_eq_of_eq {m n r : ℕ}
+    {ε : ℕ → ℤˣ} {A : Matrix (Fin m) (Fin n) R} (hr : 1 ≤ r)
+    (hA : A.IsStrictlySignRegularOfOrderWith r ε) {x : Fin n → R} (hy : A *ᵥ x ≠ 0)
+    (hvar : weakSignChanges x ≤ r - 1) (heq : strongSignChanges (A *ᵥ x) = weakSignChanges x) :
+    firstStrongSign (A *ᵥ x) =
+      SignType.sign (((if weakSignChanges x = 0 then (1 : ℤˣ) else ε (weakSignChanges x)) *
+        ε (weakSignChanges x + 1) : ℤˣ) : ℤ) * firstNonzeroSign x := by
+  obtain ⟨idx, θ, hidx, hnn⟩ := (le_strongSignChanges_iff_exists_strictMono hy _).mp heq.symm.le
+  rw [← sign_eq_firstStrongSign_of_strongSignChanges_eq hy heq hidx hnn]
+  exact endpointSign_mulVec_eq_aux hr hA hy hvar hidx hnn
+
+/-- Strong terminal sign rule for strictly sign-regular matrices when
+`strongSignChanges (A *ᵥ x) = weakSignChanges x`. -/
+theorem IsStrictlySignRegularOfOrderWith.lastStrongSign_mulVec_eq_of_eq {m n r : ℕ}
+    {ε : ℕ → ℤˣ} {A : Matrix (Fin m) (Fin n) R} (hr : 1 ≤ r)
+    (hA : A.IsStrictlySignRegularOfOrderWith r ε) {x : Fin n → R} (hy : A *ᵥ x ≠ 0)
+    (hvar : weakSignChanges x ≤ r - 1) (heq : strongSignChanges (A *ᵥ x) = weakSignChanges x) :
+    lastStrongSign (A *ᵥ x) =
+      SignType.sign (((if weakSignChanges x = 0 then (1 : ℤˣ) else ε (weakSignChanges x)) *
+        ε (weakSignChanges x + 1) : ℤˣ) : ℤ) * lastNonzeroSign x := by
+  rw [lastStrongSign_eq_pow_mul_firstStrongSign, lastNonzeroSign_eq_pow_mul_firstNonzeroSign,
+    heq, hA.firstStrongSign_mulVec_eq_of_eq hr hy hvar heq, mul_left_comm]
 
 /-- Pattern-free nonvanishing for order-`r` strictly sign-regular matrices (`1 ≤ r ≤ m`). -/
 theorem IsStrictlySignRegularOfOrder.mulVec_ne_zero {m n r : ℕ}
@@ -575,6 +641,28 @@ theorem IsTotallyPositiveOfOrder.lastNonzeroSign_mulVec_eq_of_eq {m n r : ℕ}
     hA).lastNonzeroSign_mulVec_eq_of_eq hr hy hvar heq
   simpa using h
 
+/-- Initial strong sign preservation for order-`r` totally positive matrices at equality
+`strongSignChanges (A *ᵥ x) = weakSignChanges x`. -/
+theorem IsTotallyPositiveOfOrder.firstStrongSign_mulVec_eq_of_eq {m n r : ℕ}
+    {A : Matrix (Fin m) (Fin n) R} (hr : 1 ≤ r) (hA : A.IsTotallyPositiveOfOrder r)
+    {x : Fin n → R} (hy : A *ᵥ x ≠ 0) (hvar : weakSignChanges x ≤ r - 1)
+    (heq : strongSignChanges (A *ᵥ x) = weakSignChanges x) :
+    firstStrongSign (A *ᵥ x) = firstNonzeroSign x := by
+  have h := ((isStrictlySignRegularOfOrderWith_one_iff_isTotallyPositiveOfOrder r A).mpr
+    hA).firstStrongSign_mulVec_eq_of_eq hr hy hvar heq
+  simpa using h
+
+/-- Terminal strong sign preservation for order-`r` totally positive matrices at equality
+`strongSignChanges (A *ᵥ x) = weakSignChanges x`. -/
+theorem IsTotallyPositiveOfOrder.lastStrongSign_mulVec_eq_of_eq {m n r : ℕ}
+    {A : Matrix (Fin m) (Fin n) R} (hr : 1 ≤ r) (hA : A.IsTotallyPositiveOfOrder r)
+    {x : Fin n → R} (hy : A *ᵥ x ≠ 0) (hvar : weakSignChanges x ≤ r - 1)
+    (heq : strongSignChanges (A *ᵥ x) = weakSignChanges x) :
+    lastStrongSign (A *ᵥ x) = lastNonzeroSign x := by
+  have h := ((isStrictlySignRegularOfOrderWith_one_iff_isTotallyPositiveOfOrder r A).mpr
+    hA).lastStrongSign_mulVec_eq_of_eq hr hy hvar heq
+  simpa using h
+
 end StrictlySignRegular
 
 /-! ### 3. Weak sign-regular variation diminution over `ℝ` -/
@@ -598,44 +686,10 @@ private lemma tendsto_mulVec_of_tendsto {m n : ℕ}
 private lemma firstStrongSign_eq_firstNonzeroSign_of_eq {m : ℕ} {z : Fin m → ℝ}
     (hz : z ≠ 0) (heq : strongSignChanges z = weakSignChanges z) :
     firstStrongSign z = firstNonzeroSign z := by
-  rcases m with _ | m'
-  · exact absurd (Subsingleton.elim z 0) hz
-  · have hm : 0 < m' + 1 := Nat.succ_pos m'
-    have hz0_ne : z 0 ≠ 0 := by
-      intro hz0
-      let z' : Fin m' → ℝ := z ∘ Fin.succ
-      have hz' : z' ≠ 0 := fun h0 ↦ hz (funext <| Fin.cases hz0 fun j ↦ congr_fun h0 j)
-      have hm' : 0 < m' := by
-        rcases m' with _ | m''
-        · exact absurd (Subsingleton.elim z' 0) hz'
-        · exact Nat.succ_pos m''
-      obtain ⟨t, ht, htmax⟩ := exists_isSignCompletion_strongSignChanges hz'
-      let s : Fin (m' + 1) → ℤˣ := Fin.cons (-t ⟨0, hm'⟩) t
-      have hs : IsSignCompletion z s := Fin.cases (fun h ↦ absurd hz0 h) ht
-      have hw_z : weakSignChanges z = weakSignChanges z' := by
-        rw [weakSignChanges_def, List.ofFn_succ, hz0, List.signVariations_zero_cons,
-          ← weakSignChanges_def]
-        rfl
-      have hw_s : weakSignChanges (fun i ↦ (s i : ℤ)) =
-          1 + weakSignChanges (fun j ↦ (t j : ℤ)) := by
-        rw [weakSignChanges_def, List.ofFn_succ, List.signVariations_cons]
-        simp only [s, Fin.cons_zero, Fin.cons_succ]
-        have h1 : List.firstSign (List.ofFn fun j : Fin m' ↦ (t j : ℤ)) =
-            SignType.sign (t ⟨0, hm'⟩ : ℤ) := by
-          obtain ⟨m'', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm'.ne'
-          rw [List.ofFn_succ, List.firstSign_cons_of_ne_zero _
-            (by rcases Int.units_eq_one_or (t 0) with h | h <;> simp [h])]
-          rfl
-        rw [h1, Units.val_neg, Left.sign_neg]
-        have hmul : -SignType.sign (t ⟨0, hm'⟩ : ℤ) * SignType.sign (t ⟨0, hm'⟩ : ℤ) = -1 := by
-          rcases Int.units_eq_one_or (t ⟨0, hm'⟩) with h | h <;> simp [h]
-        rw [ite_eq_left hmul, ← weakSignChanges_def]
-      have hge := weakSignChanges_le_strongSignChanges_of_isSignCompletion hz hs
-      have htle := weakSignChanges_le_strongSignChanges z'
-      omega
-    rw [firstStrongSign_eq_sign_zero_of_ne_zero hm hz0_ne, firstNonzeroSign_def, List.ofFn_succ,
-      List.firstSign_cons_of_ne_zero _ hz0_ne]
-    rfl
+  obtain ⟨idx, θ, hidx, hpos⟩ :=
+    (le_weakSignChanges_iff_exists_strictMono hz (weakSignChanges z)).mp le_rfl
+  exact (sign_eq_firstStrongSign_of_strongSignChanges_eq hz heq hidx
+    fun j ↦ (hpos j).le).symm.trans (sign_eq_firstNonzeroSign_of_weakSignChanges_eq rfl hidx hpos)
 
 /-- **Karlin's variation-diminishing theorem (weak sign-regular case over `ℝ`)**: if
 `A : Matrix (Fin m) (Fin n) ℝ` is sign-regular of order `r` (`1 ≤ r`) with pattern `ε` and
@@ -878,33 +932,33 @@ section BenchmarkWitnesses
 
 private lemma strictMono_finThree_pair_vd (f : Fin 2 → Fin 3) (hf : StrictMono f) :
     (f 0 = 0 ∧ f 1 = 1) ∨ (f 0 = 0 ∧ f 1 = 2) ∨ (f 0 = 1 ∧ f 1 = 2) := by
-  have hlt : (f 0).1 < (f 1).1 := hf (by decide)
-  have h0 : (f 0).1 < 3 := (f 0).2
-  have h1 : (f 1).1 < 3 := (f 1).2
+  have hlt : (f 0).val < (f 1).val := hf (by decide)
+  have h0 : (f 0).val < 3 := (f 0).isLt
+  have h1 : (f 1).val < 3 := (f 1).isLt
   omega
 
 private lemma strictMono_finThree_eq_id_vd (f : Fin 3 → Fin 3) (hf : StrictMono f) : f = id := by
-  have h01 : (f 0).1 < (f 1).1 := hf (by decide)
-  have h12 : (f 1).1 < (f 2).1 := hf (by decide)
-  have h2 : (f 2).1 < 3 := (f 2).2
+  have h01 : (f 0).val < (f 1).val := hf (by decide)
+  have h12 : (f 1).val < (f 2).val := hf (by decide)
+  have h2 : (f 2).val < 3 := (f 2).isLt
   ext i; fin_cases i <;> simp <;> omega
 
 private lemma strictMono_finFour_pair_vd (f : Fin 2 → Fin 4) (hf : StrictMono f) :
     (f 0 = 0 ∧ f 1 = 1) ∨ (f 0 = 0 ∧ f 1 = 2) ∨ (f 0 = 0 ∧ f 1 = 3) ∨
     (f 0 = 1 ∧ f 1 = 2) ∨ (f 0 = 1 ∧ f 1 = 3) ∨ (f 0 = 2 ∧ f 1 = 3) := by
-  have hlt : (f 0).1 < (f 1).1 := hf (by decide)
-  have h0 : (f 0).1 < 4 := (f 0).2
-  have h1 : (f 1).1 < 4 := (f 1).2
+  have hlt : (f 0).val < (f 1).val := hf (by decide)
+  have h0 : (f 0).val < 4 := (f 0).isLt
+  have h1 : (f 1).val < 4 := (f 1).isLt
   omega
 
-/-- Concrete `Fin 3` benchmark witness: an alternating strictly sign-regular matrix `A`
-(`ε_k = (-1)^{k-1}`) diminishes strong sign variations and reverses the initial nonzero sign
-on `x = ![1, -1, 0]` (`weakSignChanges x = 1`, `ε_1 ε_2 = -1`) while preserving it on
-`y = ![1, 0, 1]` (`weakSignChanges y = 0`). -/
-theorem variationDiminishing_witness_alt_finThree :
+-- Concrete `Fin 3` benchmark witness: an alternating strictly sign-regular matrix `A`
+-- (`ε_k = (-1)^{k-1}`) diminishes strong sign variations and reverses the initial nonzero sign
+-- on `x = ![1, -1, 0]` (`weakSignChanges x = 1`, `ε_1 ε_2 = -1`) while preserving it on
+-- `y = ![1, 0, 1]` (`weakSignChanges y = 0`).
+example :
     let ε : ℕ → ℤˣ := fun k ↦ (-1) ^ (k - 1)
     let A : Matrix (Fin 3) (Fin 3) ℝ := Matrix.of fun i j ↦
-      match i.1, j.1 with
+      match i.val, j.val with
       | 0, 0 => 1 | 0, 1 => 3 | 0, 2 => 10
       | 1, 0 => 3 | 1, 1 => 1 | 1, 2 => 3
       | 2, 0 => 10 | 2, 1 => 3 | _, _ => 1
@@ -922,9 +976,9 @@ theorem variationDiminishing_witness_alt_finThree :
     intro k hk1 hk3 rows cols hrows hcols
     interval_cases k
     · rw [det_fin_one]
-      have hi : (rows 0).1 < 3 := (rows 0).2
-      have hj : (cols 0).1 < 3 := (cols 0).2
-      interval_cases hri : (rows 0).1 <;> interval_cases hcj : (cols 0).1 <;>
+      have hi : (rows 0).val < 3 := (rows 0).isLt
+      have hj : (cols 0).val < 3 := (cols 0).isLt
+      interval_cases hri : (rows 0).val <;> interval_cases hcj : (cols 0).val <;>
         norm_num [ε, A, hri, hcj]
     · rw [det_fin_two]
       rcases strictMono_finThree_pair_vd rows hrows with ⟨r0, r1⟩ | ⟨r0, r1⟩ | ⟨r0, r1⟩ <;>
@@ -987,13 +1041,13 @@ theorem variationDiminishing_witness_alt_finThree :
     exact sign_pos (by norm_num)
   exact ⟨hSSR, hAx, hwx, hsAx, hfx, hfAx, hAy, hwy, hsAy, hfy, hfAy⟩
 
-/-- Concrete `Fin 4` benchmark witness: a tridiagonal row-stochastic `TN_2` matrix maps the
-monotone vector `x = ![-3, -1, 0, 5]` to the strictly increasing vector
-`A *ᵥ x = ![-5 / 2, -5 / 4, 1, 15 / 4]` while preserving `weakSignChanges = 1` and
-`firstNonzeroSign = -1`. -/
-theorem variationDiminishing_witness_monotone_finFour :
+-- Concrete `Fin 4` benchmark witness: a tridiagonal row-stochastic `TN_2` matrix maps the
+-- monotone vector `x = ![-3, -1, 0, 5]` to the strictly increasing vector
+-- `A *ᵥ x = ![-5 / 2, -5 / 4, 1, 15 / 4]` while preserving `weakSignChanges = 1` and
+-- `firstNonzeroSign = -1`.
+example :
     let A : Matrix (Fin 4) (Fin 4) ℝ := Matrix.of fun i j ↦
-      match i.1, j.1 with
+      match i.val, j.val with
       | 0, 0 => 3 / 4 | 0, 1 => 1 / 4
       | 1, 0 => 1 / 4 | 1, 1 => 1 / 2 | 1, 2 => 1 / 4
       | 2, 1 => 1 / 4 | 2, 2 => 1 / 2 | 2, 3 => 1 / 4
@@ -1015,9 +1069,9 @@ theorem variationDiminishing_witness_monotone_finFour :
     interval_cases k
     · simp [det_isEmpty]
     · rw [det_fin_one]
-      have hi : (rows 0).1 < 4 := (rows 0).2
-      have hj : (cols 0).1 < 4 := (cols 0).2
-      interval_cases hri : (rows 0).1 <;> interval_cases hcj : (cols 0).1 <;>
+      have hi : (rows 0).val < 4 := (rows 0).isLt
+      have hj : (cols 0).val < 4 := (cols 0).isLt
+      interval_cases hri : (rows 0).val <;> interval_cases hcj : (cols 0).val <;>
         norm_num [A, hri, hcj]
     · rw [det_fin_two]
       rcases strictMono_finFour_pair_vd rows hrows with

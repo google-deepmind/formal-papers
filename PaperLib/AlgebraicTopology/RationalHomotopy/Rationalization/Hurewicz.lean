@@ -5,6 +5,7 @@ public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Absolute
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.MapCoefficients
 
+public import Mathlib.RingTheory.Flat.Localization
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.Naturality
 
@@ -233,7 +234,7 @@ lemma rationalHurewiczAbHom_tmul (X : Type) [TopologicalSpace X] (x : X) (n : �
       TopCat.ratTensorSingularHomologyEquiv (TopCat.of X) (n + 1)
         (q ⊗ₜ[ℤ] hurewiczAbIntHom X x n a) := by
   rw [rationalHurewiczAbHom_def, LinearMap.comp_apply, LinearMap.baseChange_tmul,
-    ModuleCat.ofAddMonoidHomInt_apply, LinearEquiv.coe_coe]
+    ModuleCat.ofAddMonoidHomInt_apply, LinearEquiv.coe_toLinearMap]
 
 /-- Naturality of the unified rationalized Hurewicz $\mathbb{Q}$-linear map
 $\mathbb{Q} \otimes_{\mathbb{Z}} \pi_{n+1}(X, x)^{\mathrm{ab}} \to_{\mathbb{Q}}
@@ -280,7 +281,7 @@ lemma rationalHurewiczHom_tmul (X : Type) [TopologicalSpace X] (x : X) (n : ℕ)
       TopCat.ratTensorSingularHomologyEquiv (TopCat.of X) (n + 2)
         (q ⊗ₜ[ℤ] hurewiczIntHom X x (n + 1) a) := by
   rw [rationalHurewiczHom_def, LinearMap.comp_apply, LinearMap.baseChange_tmul,
-    ModuleCat.ofAddMonoidHomInt_apply, LinearEquiv.coe_coe]
+    ModuleCat.ofAddMonoidHomInt_apply, LinearEquiv.coe_toLinearMap]
 
 /-- Naturality of the rationalized Hurewicz $\mathbb{Q}$-linear map under based continuous maps
 $f : (X, x) \to (Y, y)$. -/
@@ -325,7 +326,7 @@ lemma rationalHurewiczEquiv_toLinearMap {X : Type} [TopologicalSpace X] {x : X} 
   refine LinearMap.ext fun z ↦ ?_
   induction z using TensorProduct.inductionOn with
   | tmul q a =>
-    rw [rationalHurewiczEquiv_def, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+    rw [rationalHurewiczEquiv_def, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
       LinearEquiv.baseChange_tmul, ModuleCat.ofAddEquivInt_apply, hurewiczAddEquiv_apply,
       hurewiczHom_apply, rationalHurewiczHom_tmul, hurewiczIntHom_apply]
   | add u v hu hv => rw [map_add, map_add, hu, hv]
@@ -342,21 +343,21 @@ end HomotopyGroup
 
 namespace TauCeti.HurewiczOne
 
-/-- Additive isomorphism between `TauCeti.HurewiczOne.H₁ X` and degree-one singular homology
+/-- Additive isomorphism between `TauCeti.HurewiczOne.H₁ ℤ X` and degree-one singular homology
 $H_1(X; \mathbb{Z})$ written via `singularHomologyFunctor`. -/
 def h₁SingularHomologyAddEquiv (X : TopCat.{0}) :
-    H₁ X ≃+ (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (ModuleCat.of ℤ ℤ)).obj X) :=
-  H₁AddEquivHomology X
+    H₁ ℤ X ≃+ (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (ModuleCat.of ℤ ℤ)).obj X) :=
+  H₁AddEquivHomology ℤ X
 
 /-- Definitional expansion of `TauCeti.HurewiczOne.h₁SingularHomologyAddEquiv`. -/
 lemma h₁SingularHomologyAddEquiv_def (X : TopCat.{0}) :
-    h₁SingularHomologyAddEquiv X = H₁AddEquivHomology X :=
+    h₁SingularHomologyAddEquiv X = H₁AddEquivHomology ℤ X :=
   rfl
 
-/-- Evaluation of `h₁SingularHomologyAddEquiv X` agrees with `H₁AddEquivHomology X`. -/
+/-- Evaluation of `h₁SingularHomologyAddEquiv X` agrees with `H₁AddEquivHomology ℤ X`. -/
 @[grind =]
-lemma h₁SingularHomologyAddEquiv_apply (X : TopCat.{0}) (c : H₁ X) :
-    h₁SingularHomologyAddEquiv X c = H₁AddEquivHomology X c :=
+lemma h₁SingularHomologyAddEquiv_apply (X : TopCat.{0}) (c : H₁ ℤ X) :
+    h₁SingularHomologyAddEquiv X c = H₁AddEquivHomology ℤ X c :=
   rfl
 
 /-- Degree-one integral Hurewicz additive equivalence
@@ -367,13 +368,15 @@ def hurewiczSingularHomologyOneAddEquiv (X : Type) [TopologicalSpace X]
     Additive (Group.Abelianization (FundamentalGroup X x)) ≃+
       (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (ModuleCat.of ℤ ℤ)).obj
         (TopCat.of X)) :=
-  (hurewiczAddEquiv (X := TopCat.of X) x).trans (h₁SingularHomologyAddEquiv (TopCat.of X))
+  (hurewiczAddEquiv (X := TopCat.of X) x (RingEquiv.refl ℤ)).trans
+    (h₁SingularHomologyAddEquiv (TopCat.of X))
 
 /-- Definitional expansion of `TauCeti.HurewiczOne.hurewiczSingularHomologyOneAddEquiv`. -/
 lemma hurewiczSingularHomologyOneAddEquiv_def (X : Type) [TopologicalSpace X]
     [PathConnectedSpace X] (x : X) :
     hurewiczSingularHomologyOneAddEquiv X x =
-      (hurewiczAddEquiv (X := TopCat.of X) x).trans (h₁SingularHomologyAddEquiv (TopCat.of X)) :=
+      (hurewiczAddEquiv (X := TopCat.of X) x (RingEquiv.refl ℤ)).trans
+        (h₁SingularHomologyAddEquiv (TopCat.of X)) :=
   rfl
 
 /-- Evaluation of `hurewiczSingularHomologyOneAddEquiv X x` on an abelianized loop class. -/
@@ -381,7 +384,7 @@ lemma hurewiczSingularHomologyOneAddEquiv_def (X : Type) [TopologicalSpace X]
 lemma hurewiczSingularHomologyOneAddEquiv_apply (X : Type) [TopologicalSpace X]
     [PathConnectedSpace X] (x : X) (a : Additive (Group.Abelianization (FundamentalGroup X x))) :
     hurewiczSingularHomologyOneAddEquiv X x a =
-      h₁SingularHomologyAddEquiv (TopCat.of X) (hurewiczAb (X := TopCat.of X) x a) := by
+      h₁SingularHomologyAddEquiv (TopCat.of X) (hurewiczAb ℤ (X := TopCat.of X) x a) := by
   rw [hurewiczSingularHomologyOneAddEquiv_def, AddEquiv.trans_apply, hurewiczAddEquiv_apply]
 
 /-- The degree-one rationalized Hurewicz $\mathbb{Q}$-linear map
@@ -397,7 +400,7 @@ def rationalHurewiczOneHom (X : Type) [TopologicalSpace X] (x : X) :
       ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (ModuleCat.of ℤ ℤ)).obj
         (TopCat.of X)).ofAddMonoidHomInt
         ((h₁SingularHomologyAddEquiv (TopCat.of X)).toAddMonoidHom.comp
-          (hurewiczAb (X := TopCat.of X) x)))
+          (hurewiczAb ℤ (X := TopCat.of X) x)))
 
 /-- Definitional expansion of `TauCeti.HurewiczOne.rationalHurewiczOneHom`. -/
 lemma rationalHurewiczOneHom_def (X : Type) [TopologicalSpace X] (x : X) :
@@ -407,7 +410,7 @@ lemma rationalHurewiczOneHom_def (X : Type) [TopologicalSpace X] (x : X) :
           ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (ModuleCat.of ℤ ℤ)).obj
             (TopCat.of X)).ofAddMonoidHomInt
             ((h₁SingularHomologyAddEquiv (TopCat.of X)).toAddMonoidHom.comp
-              (hurewiczAb (X := TopCat.of X) x))) :=
+              (hurewiczAb ℤ (X := TopCat.of X) x))) :=
   rfl
 
 /-- Evaluation of `rationalHurewiczOneHom X x` on a pure tensor `q ⊗ₜ[ℤ] a`. -/
@@ -416,10 +419,11 @@ lemma rationalHurewiczOneHom_tmul (X : Type) [TopologicalSpace X] (x : X) (q : �
     (a : Additive (Group.Abelianization (FundamentalGroup X x))) :
     rationalHurewiczOneHom X x (q ⊗ₜ[ℤ] a) =
       TopCat.ratTensorSingularHomologyEquiv (TopCat.of X) 1
-        (q ⊗ₜ[ℤ] h₁SingularHomologyAddEquiv (TopCat.of X) (hurewiczAb (X := TopCat.of X) x a)) := by
+        (q ⊗ₜ[ℤ] h₁SingularHomologyAddEquiv (TopCat.of X)
+          (hurewiczAb ℤ (X := TopCat.of X) x a)) := by
   rw [rationalHurewiczOneHom_def, LinearMap.comp_apply, LinearMap.baseChange_tmul,
     ModuleCat.ofAddMonoidHomInt_apply, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 /-- Naturality of the degree-one rationalized Hurewicz $\mathbb{Q}$-linear map under based
 continuous maps $f : (X, x) \to (Y, y)$. -/
@@ -469,7 +473,7 @@ lemma rationalHurewiczOneEquiv_toLinearMap (X : Type) [TopologicalSpace X] [Path
   refine LinearMap.ext fun z ↦ ?_
   induction z using TensorProduct.inductionOn with
   | tmul q a =>
-    rw [rationalHurewiczOneEquiv_def, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+    rw [rationalHurewiczOneEquiv_def, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
       LinearEquiv.baseChange_tmul, ModuleCat.ofAddEquivInt_apply,
       hurewiczSingularHomologyOneAddEquiv_apply, rationalHurewiczOneHom_tmul]
   | add u v hu hv => rw [map_add, map_add, hu, hv]

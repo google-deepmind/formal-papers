@@ -41,6 +41,11 @@ Yu for exact signed support recovery in high-dimensional linear models $y = X\th
 - `Matrix.lasso_signedSupport_recovery_irrepresentable`,
   `Matrix.lasso_signedSupport_recovery_irrepresentable_of_uniform_noise`,
   `Matrix.lasso_signedSupport_recovery_irrepresentable_of_opNorm`.
+
+## References
+
+* Ronald Katende, *Counterfactual Operator Relevance for PDE Discovery: Screening, Pruning, and
+  Identifiability*, arXiv:2506.20181 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -496,7 +501,7 @@ theorem lasso_signedSupport_recovery_irrepresentable [DecidableEq J]
   have h_diff_inact : ∀ j ∉ S, (θCheck - θStar) j = 0 := fun j hj ↦ by
     simp [θCheck, primalDualWitness, hj, hS_zero j hj]
   have h_diff_act : ∀ s : S, (θCheck - θStar) s = (gramSS⁻¹ *ᵥ (wCorr_S - lam • z_S)) s :=
-    fun s ↦ by simp [θCheck, primalDualWitness, s.2, gramSS, wCorr_S, wCorr, z_S]
+    fun s ↦ by simp [θCheck, primalDualWitness, s.property, gramSS, wCorr_S, wCorr, z_S]
   have h_sign_act : ∀ s : S, Real.sign (θCheck s) = Real.sign (θStar s) ∧ θCheck s ≠ 0 := by
     intro s
     refine sign_eq_of_abs_sub_lt_abs ?_
@@ -513,7 +518,8 @@ theorem lasso_signedSupport_recovery_irrepresentable [DecidableEq J]
           rw [abs_mul]
           refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
           have h_sign_abs : |Real.sign (θStar t)| = 1 := by
-            rcases Real.sign_apply_eq_of_ne_zero (θStar t) (hS_nonzero t t.2) with hs | hs <;>
+            rcases Real.sign_apply_eq_of_ne_zero (θStar t)
+                (hS_nonzero t t.property) with hs | hs <;>
               simp [hs]
           have h_abs_lam : |lam * Real.sign (θStar t)| = lam := by
             rw [abs_mul, abs_of_pos hlam, h_sign_abs, mul_one]

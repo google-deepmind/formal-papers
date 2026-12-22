@@ -8,6 +8,7 @@ import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Module.RCLike.Extend
 import Mathlib.Data.Nat.Pairing
+import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Analysis.InnerProductSpace.Dual
 
 /-!
@@ -42,6 +43,12 @@ that `M.predualSubmodule` is norm-closed in `StrongDual ℂ M`.
   `StrongDual ℂ M.predualSubmodule ≃ₗᵢ[ℂ] M`.
 * `VonNeumannAlgebra.isClosed_predualSubmodule`: norm-closedness of `M.predualSubmodule` in
   `StrongDual ℂ M`.
+
+## References
+
+* Eduard Emelyanov, Nazife Erkursun-Ozcan, Svetlana Gorokhova, *Collective order boundedness of
+  sets of operators between ordered vector spaces*, arXiv:2410.17030 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -240,24 +247,26 @@ theorem exists_vectorSeries_of_fin_ampliation_bound {M : VonNeumannAlgebra H}
     have hgsub : g (x - y) = 0 := norm_le_zero_iff.mp hb
     rwa [map_sub, sub_eq_zero] at hgsub
   let ψ₀_lin : W →ₗ[ℂ] ℂ :=
-    { toFun := fun w ↦ g (Classical.choose w.2)
+    { toFun := fun w ↦ g (Classical.choose w.property)
       map_add' := fun w₁ w₂ ↦ by
         rw [← map_add]
-        exact hwell _ _ ((Classical.choose_spec (w₁ + w₂).2).trans
-          (by rw [map_add, Classical.choose_spec w₁.2, Classical.choose_spec w₂.2]; rfl))
+        exact hwell _ _ ((Classical.choose_spec (w₁ + w₂).property).trans
+          (by rw [map_add, Classical.choose_spec w₁.property, Classical.choose_spec w₂.property];
+              rfl))
       map_smul' := fun c w ↦ by
         rw [RingHom.id_apply, ← map_smul]
-        exact hwell _ _ ((Classical.choose_spec (c • w).2).trans
-          (by rw [map_smul, Classical.choose_spec w.2]; rfl)) }
+        exact hwell _ _ ((Classical.choose_spec (c • w).property).trans
+          (by rw [map_smul, Classical.choose_spec w.property]; rfl)) }
   have hψ₀_apply : ∀ x : M, ψ₀_lin ⟨Φ x, ⟨x, rfl⟩⟩ = g x := fun x ↦
     hwell _ x (Classical.choose_spec (⟨x, rfl⟩ : Φ x ∈ W))
   let ψ₀ : StrongDual ℂ W := ψ₀_lin.mkContinuous B fun w ↦ by
-    obtain ⟨x, hx⟩ := w.2
+    obtain ⟨x, hx⟩ := w.property
     have hw : w = ⟨Φ x, ⟨x, rfl⟩⟩ := Subtype.ext hx.symm
     rw [hw, hψ₀_apply]; exact hbound x
   obtain ⟨ψ, hψ_ext, -⟩ := exists_extension_norm_eq W ψ₀
   let η_vec : K := (InnerProductSpace.toDual ℂ K).symm ψ
-  let eqv := interleaveFinNat hm
+  have : NeZero m := ⟨hm.ne'⟩
+  let eqv : ℕ ≃ Fin m × ℕ := (Nat.divModEquiv m).trans (Equiv.prodComm ℕ (Fin m))
   have h2 : (2 : ℝ≥0∞).toReal = 2 := by norm_num
   have hmem_pack : ∀ u : Fin m → lp (fun _ : ℕ ↦ H) 2,
       Memℓp (fun n : ℕ ↦ u (eqv n).1 (eqv n).2) 2 := fun u ↦ by
@@ -314,17 +323,17 @@ theorem exists_vectorSeries_of_mem_predualSubmodule {M : VonNeumannAlgebra H}
   let s := insert ((0 : lp (fun _ : ℕ ↦ H) 2), (0 : lp (fun _ : ℕ ↦ H) 2)) s₀
   have hm : 0 < s.card := Finset.card_pos.mpr (Finset.insert_nonempty _ _)
   let e : Fin s.card ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
-  let B : ℝ := (C₀ : ℝ) * (∑ i : Fin s.card, ‖(e i).1.2‖) + 1
-  refine exists_vectorSeries_of_fin_ampliation_bound g hm (fun i ↦ (e i).1.1) B fun x ↦ ?_
+  let B : ℝ := (C₀ : ℝ) * (∑ i : Fin s.card, ‖(e i).val.2‖) + 1
+  refine exists_vectorSeries_of_fin_ampliation_bound g hm (fun i ↦ (e i).val.1) B fun x ↦ ?_
   let Φx : PiLp 2 (fun _ : Fin s.card ↦ lp (fun _ : ℕ ↦ H) 2) :=
-    WithLp.toLp 2 fun i : Fin s.card ↦ lp.ampliation ℕ 2 (x : H →L[ℂ] H) (e i).1.1
+    WithLp.toLp 2 fun i : Fin s.card ↦ lp.ampliation ℕ 2 (x : H →L[ℂ] H) (e i).val.1
   have h2 : (s₀.sup (ContinuousLinearMapUltraweak.seminormFamily ℂ H H |>.comp
       (Ultraweak.toUltraweakCLM M))) (.ofElem x) ≤
-      ∑ i : Fin s.card, ‖(e i).1.2‖ * ‖Φx‖ := by
+      ∑ i : Fin s.card, ‖(e i).val.2‖ * ‖Φx‖ := by
     refine Seminorm.finset_sup_apply_le
       (Finset.sum_nonneg fun _ _ ↦ by positivity) fun p hp ↦ ?_
     let i : Fin s.card := e.symm ⟨p, Finset.mem_insert_of_mem hp⟩
-    have hei : (e i).1 = p := by simp [i]
+    have hei : (e i).val = p := by simp [i]
     have hle_i : ‖Φx i‖ ≤ ‖Φx‖ := PiLp.norm_apply_le Φx i
     have hΦi : Φx i = lp.ampliation ℕ 2 (x : H →L[ℂ] H) p.1 := by simp [Φx, hei]
     simp only [SeminormFamily.comp_apply, Seminorm.comp_apply,
@@ -332,13 +341,13 @@ theorem exists_vectorSeries_of_mem_predualSubmodule {M : VonNeumannAlgebra H}
       ContinuousLinearMapUltraweak.seminorm_apply, Ultraweak.toUltraweakCLM_apply]
     calc ‖⟪p.2, lp.ampliation ℕ 2 (x : H →L[ℂ] H) p.1⟫_ℂ‖
         ≤ ‖p.2‖ * ‖lp.ampliation ℕ 2 (x : H →L[ℂ] H) p.1‖ := norm_inner_le_norm _ _
-      _ = ‖(e i).1.2‖ * ‖Φx i‖ := by rw [hei, hΦi]
-      _ ≤ ‖(e i).1.2‖ * ‖Φx‖ := mul_le_mul_of_nonneg_left hle_i (norm_nonneg _)
-      _ ≤ ∑ j : Fin s.card, ‖(e j).1.2‖ * ‖Φx‖ :=
-          Finset.single_le_sum (f := fun j : Fin s.card ↦ ‖(e j).1.2‖ * ‖Φx‖)
+      _ = ‖(e i).val.2‖ * ‖Φx i‖ := by rw [hei, hΦi]
+      _ ≤ ‖(e i).val.2‖ * ‖Φx‖ := mul_le_mul_of_nonneg_left hle_i (norm_nonneg _)
+      _ ≤ ∑ j : Fin s.card, ‖(e j).val.2‖ * ‖Φx‖ :=
+          Finset.single_le_sum (f := fun j : Fin s.card ↦ ‖(e j).val.2‖ * ‖Φx‖)
             (fun _ _ ↦ by positivity) (Finset.mem_univ i)
   rw [← Finset.sum_mul] at h2
-  calc ‖g x‖ ≤ (C₀ : ℝ) * ((∑ i : Fin s.card, ‖(e i).1.2‖) * ‖Φx‖) :=
+  calc ‖g x‖ ≤ (C₀ : ℝ) * ((∑ i : Fin s.card, ‖(e i).val.2‖) * ‖Φx‖) :=
         (hbound₀ (.ofElem x)).trans (mul_le_mul_of_nonneg_left h2 C₀.coe_nonneg)
     _ ≤ B * ‖Φx‖ := by dsimp [B]; nlinarith [norm_nonneg Φx]
 
@@ -378,13 +387,11 @@ theorem tendsto_sum_rankOneVectorFunctional_vectorSeriesFunctional (M : VonNeuma
     rw [hdiff, norm_neg]
     let ξ_tail : lp (fun _ : ℕ ↦ H) 2 :=
       ⟨fun n ↦ ξ (n + N), by
-        change Memℓp _ 2
         rw [memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal), h2]
         simp_rw [Real.rpow_two]
         exact (summable_nat_add_iff N).mpr hsumm_ξ⟩
     let η_tail : lp (fun _ : ℕ ↦ H) 2 :=
       ⟨fun n ↦ η (n + N), by
-        change Memℓp _ 2
         rw [memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal), h2]
         simp_rw [Real.rpow_two]
         exact (summable_nat_add_iff N).mpr hsumm_η⟩
@@ -394,8 +401,7 @@ theorem tendsto_sum_rankOneVectorFunctional_vectorSeriesFunctional (M : VonNeuma
     have hη_tail_norm : ‖η_tail‖ ≤ ‖η‖ := by
       have hle : ‖η_tail‖ ^ 2 ≤ ‖η‖ ^ 2 := by
         rw [lp_norm_sq_eq_tsum η_tail, lp_norm_sq_eq_tsum η, ← hsumm_η.sum_add_tsum_nat_add N]
-        linarith [Finset.sum_nonneg (s := Finset.range N) (f := fun i : ℕ ↦ ‖η i‖ ^ 2)
-          fun _ _ ↦ sq_nonneg _]
+        exact le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
       nlinarith [norm_nonneg η_tail, norm_nonneg η]
     have htail_eq : ∑' n : ℕ, ⟪η (n + N), (x : H →L[ℂ] H) (ξ (n + N))⟫_ℂ =
         vectorSeriesFunctional M ξ_tail η_tail x :=
@@ -470,7 +476,7 @@ private noncomputable def predualSubmoduleDualToAlgebra (M : VonNeumannAlgebra H
       ext x
       simp only [vectorFunctionalSub, rankOneVectorFunctional_apply]
       have hcomm : (x : H →L[ℂ] H) * b = b * (x : H →L[ℂ] H) :=
-        (VonNeumannAlgebra.mem_commutant_iff.mp hb) (x : H →L[ℂ] H) x.2
+        (VonNeumannAlgebra.mem_commutant_iff.mp hb) (x : H →L[ℂ] H) x.property
       calc ⟪η, (x : H →L[ℂ] H) (b ξ)⟫_ℂ = ⟪η, ((x : H →L[ℂ] H) * b) ξ⟫_ℂ := rfl
         _ = ⟪η, (b * (x : H →L[ℂ] H)) ξ⟫_ℂ := by rw [hcomm]
         _ = ⟪η, b ((x : H →L[ℂ] H) ξ)⟫_ℂ := rfl
@@ -487,7 +493,7 @@ private noncomputable def predualSubmoduleDualToAlgebra (M : VonNeumannAlgebra H
 
 private lemma predualSubmoduleDualToAlgebra_apply (M : VonNeumannAlgebra H)
     (Φ : StrongDual ℂ M.predualSubmodule) (f : M.predualSubmodule) :
-    f.1 (predualSubmoduleDualToAlgebra M Φ) = Φ f := by
+    f.val (predualSubmoduleDualToAlgebra M Φ) = Φ f := by
   let a := predualSubmoduleDualToAlgebra M Φ
   have ha_vec : ∀ ξ η : H, Φ (vectorFunctionalSub M ξ η) = rankOneVectorFunctional M ξ η a :=
     fun ξ η ↦ by
@@ -496,14 +502,14 @@ private lemma predualSubmoduleDualToAlgebra_apply (M : VonNeumannAlgebra H)
       rw [ContinuousLinearMap.adjoint_inner_right,
         InnerProductSpace.continuousLinearMapOfBilin_apply]
       rfl
-  obtain ⟨ξ, η, hf_rep⟩ := exists_vectorSeries_of_mem_predualSubmodule f.2
+  obtain ⟨ξ, η, hf_rep⟩ := exists_vectorSeries_of_mem_predualSubmodule f.property
   have hf_eq : f = ⟨vectorSeriesFunctional M ξ η,
       isUltraweakContinuousFunctional_vectorSeriesFunctional M ξ η⟩ := by
     ext x; rw [vectorSeriesFunctional_apply]; exact hf_rep x
   rw [hf_eq]
   let gN : ℕ → M.predualSubmodule := fun N ↦
     ∑ n ∈ Finset.range N, vectorFunctionalSub M (ξ n) (η n)
-  have hgN_val : ∀ N : ℕ, (gN N).1 =
+  have hgN_val : ∀ N : ℕ, (gN N).val =
       ∑ n ∈ Finset.range N, rankOneVectorFunctional M (ξ n) (η n) := fun N ↦ by
     simp [gN, vectorFunctionalSub]
   have hgN_tendsto : Tendsto gN atTop
@@ -546,16 +552,16 @@ private lemma norm_predualSubmoduleDualToAlgebra_eq (M : VonNeumannAlgebra H)
       _ = ‖Φ‖ * ‖ξ‖ := by ring
   · refine Φ.opNorm_le_bound (norm_nonneg a) fun f ↦ ?_
     rw [← predualSubmoduleDualToAlgebra_apply M Φ f]
-    exact (f.1.le_opNorm a).trans_eq (mul_comm _ _)
+    exact (f.val.le_opNorm a).trans_eq (mul_comm _ _)
 
 private noncomputable def algebraToPredualSubmoduleDual (M : VonNeumannAlgebra H) (a : M) :
     StrongDual ℂ M.predualSubmodule :=
   LinearMap.mkContinuous
-    { toFun := fun f ↦ f.1 a
+    { toFun := fun f ↦ f.val a
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
     ‖a‖
-    fun f ↦ (f.1.le_opNorm a).trans_eq (mul_comm _ _)
+    fun f ↦ (f.val.le_opNorm a).trans_eq (mul_comm _ _)
 
 /-- **Sakai's predual-dual isometric isomorphism** on `M.predualSubmodule`:
 `StrongDual ℂ M.predualSubmodule ≃ₗᵢ[ℂ] M`, sending `Φ` to the unique `a : M` with
@@ -577,9 +583,9 @@ noncomputable def predualSubmoduleDualEquiv (M : VonNeumannAlgebra H) :
         (predualSubmoduleDualToAlgebra M Φ : H →L[ℂ] H) +
           (predualSubmoduleDualToAlgebra M Ψ : H →L[ℂ] H) := rfl
     rw [hadd, add_apply, inner_add_right]
-    change (vectorFunctionalSub M ξ η).1 (predualSubmoduleDualToAlgebra M (Φ + Ψ)) =
-      (vectorFunctionalSub M ξ η).1 (predualSubmoduleDualToAlgebra M Φ) +
-        (vectorFunctionalSub M ξ η).1 (predualSubmoduleDualToAlgebra M Ψ)
+    change (vectorFunctionalSub M ξ η).val (predualSubmoduleDualToAlgebra M (Φ + Ψ)) =
+      (vectorFunctionalSub M ξ η).val (predualSubmoduleDualToAlgebra M Φ) +
+        (vectorFunctionalSub M ξ η).val (predualSubmoduleDualToAlgebra M Ψ)
     rw [h1, h2, h3]; rfl)
   map_smul' c Φ := Subtype.ext (ContinuousLinearMap.ext fun ξ ↦ ext_inner_left ℂ fun η ↦ by
     have h1 := predualSubmoduleDualToAlgebra_apply M (c • Φ) (vectorFunctionalSub M ξ η)
@@ -587,8 +593,8 @@ noncomputable def predualSubmoduleDualEquiv (M : VonNeumannAlgebra H) :
     have hsmul : ((c • predualSubmoduleDualToAlgebra M Φ : M) : H →L[ℂ] H) =
         c • (predualSubmoduleDualToAlgebra M Φ : H →L[ℂ] H) := rfl
     rw [RingHom.id_apply, hsmul, smul_apply, inner_smul_right]
-    change (vectorFunctionalSub M ξ η).1 (predualSubmoduleDualToAlgebra M (c • Φ)) =
-      c * (vectorFunctionalSub M ξ η).1 (predualSubmoduleDualToAlgebra M Φ)
+    change (vectorFunctionalSub M ξ η).val (predualSubmoduleDualToAlgebra M (c • Φ)) =
+      c * (vectorFunctionalSub M ξ η).val (predualSubmoduleDualToAlgebra M Φ)
     rw [h1, h2]; rfl)
   norm_map' Φ := norm_predualSubmoduleDualToAlgebra_eq M Φ
 
@@ -596,21 +602,20 @@ noncomputable def predualSubmoduleDualEquiv (M : VonNeumannAlgebra H) :
 @[simp]
 theorem predualSubmoduleDualEquiv_apply (M : VonNeumannAlgebra H)
     (Φ : StrongDual ℂ M.predualSubmodule) (f : M.predualSubmodule) :
-    f.1 (predualSubmoduleDualEquiv M Φ) = Φ f :=
+    f.val (predualSubmoduleDualEquiv M Φ) = Φ f :=
   predualSubmoduleDualToAlgebra_apply M Φ f
 
 /-- Inverse evaluation identity `(predualSubmoduleDualEquiv M).symm a f = f.1 a`. -/
 @[simp]
 theorem predualSubmoduleDualEquiv_symm_apply (M : VonNeumannAlgebra H) (a : M)
     (f : M.predualSubmodule) :
-    (predualSubmoduleDualEquiv M).symm a f = f.1 a := by
+    (predualSubmoduleDualEquiv M).symm a f = f.val a := by
   rw [← predualSubmoduleDualEquiv_apply M ((predualSubmoduleDualEquiv M).symm a) f,
     LinearIsometryEquiv.apply_symm_apply]
 
 private noncomputable def interleaveEvenOdd (u₁ u₂ : lp (fun _ : ℕ ↦ H) 2)
     {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) : lp (fun _ : ℕ ↦ H) 2 :=
   ⟨fun n ↦ if n % 2 = 0 then (√a : ℂ) • u₁ (n / 2) else (√b : ℂ) • u₂ (n / 2), by
-    change Memℓp _ 2
     have h2 : (2 : ℝ≥0∞).toReal = 2 := by norm_num
     rw [memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal), h2]
     simp_rw [Real.rpow_two]
@@ -709,10 +714,10 @@ private lemma vectorSeriesFunctional_interleaveEvenOdd (M : VonNeumannAlgebra H)
 private lemma exists_vectorSeries_approx_of_norm_lt_one (M : VonNeumannAlgebra H)
     {f : M.predualSubmodule} (hf : ‖f‖ < 1) {ε : ℝ} (hε : 0 < ε) :
     ∃ ξ η : lp (fun _ : ℕ ↦ H) 2, ‖ξ‖ ≤ 1 ∧ ‖η‖ ≤ 1 ∧
-      ‖f.1 - vectorSeriesFunctional M ξ η‖ < ε := by
+      ‖f.val - vectorSeriesFunctional M ξ η‖ < ε := by
   let U₀ : Set M.predualSubmodule :=
     { g : M.predualSubmodule | ∃ ξ η : lp (fun _ : ℕ ↦ H) 2,
-      ‖ξ‖ ≤ 1 ∧ ‖η‖ ≤ 1 ∧ g.1 = vectorSeriesFunctional M ξ η }
+      ‖ξ‖ ≤ 1 ∧ ‖η‖ ≤ 1 ∧ g.val = vectorSeriesFunctional M ξ η }
   have hU₀_conv : Convex ℝ U₀ := by
     rintro g₁ ⟨ξ₁, η₁, hξ₁, hη₁, hg₁⟩ g₂ ⟨ξ₂, η₂, hξ₂, hη₂, hg₂⟩ a b ha hb hab
     refine ⟨interleaveEvenOdd ξ₁ ξ₂ ha hb, interleaveEvenOdd η₁ η₂ ha hb,
@@ -729,7 +734,7 @@ private lemma exists_vectorSeries_approx_of_norm_lt_one (M : VonNeumannAlgebra H
       simpa using hlU 0 (subset_closure ⟨0, 0, by simp, by simp, by ext x; simp⟩)
     let Φ : StrongDual ℂ M.predualSubmodule := l.extendRCLike
     let a : M := predualSubmoduleDualToAlgebra M Φ
-    have hl_re : ∀ g : M.predualSubmodule, l g = (g.1 a).re := fun g ↦ by
+    have hl_re : ∀ g : M.predualSubmodule, l g = (g.val a).re := fun g ↦ by
       rw [predualSubmoduleDualToAlgebra_apply M Φ g]
       exact (StrongDual.re_extendRCLike_apply (𝕜 := ℂ) l g).symm
     have ha_norm : ‖(a : H →L[ℂ] H)‖ ≤ s := by
@@ -751,9 +756,9 @@ private lemma exists_vectorSeries_approx_of_norm_lt_one (M : VonNeumannAlgebra H
         exact hlω.le
     have hcontra : s < s := by
       calc s < l f := hlf
-        _ = (f.1 a).re := hl_re f
-        _ ≤ ‖f.1 a‖ := Complex.re_le_norm _
-        _ ≤ ‖f‖ * ‖a‖ := f.1.le_opNorm a
+        _ = (f.val a).re := hl_re f
+        _ ≤ ‖f.val a‖ := Complex.re_le_norm _
+        _ ≤ ‖f‖ * ‖a‖ := f.val.le_opNorm a
         _ ≤ 1 * s := mul_le_mul hf.le ha_norm (norm_nonneg a) zero_le_one
         _ = s := one_mul s
     exact lt_irrefl s hcontra
@@ -794,17 +799,16 @@ private lemma exists_vectorSeries_approx_of_mem_closure (M : VonNeumannAlgebra H
         Real.sq_sqrt hR.le]
       nlinarith [mul_le_mul_of_nonneg_left hu₀_sq hR.le]
     exact h1.trans (by dsimp [R]; linarith)
-  have hscale_eq : (R : ℂ) • (v_scaled.1 - vectorSeriesFunctional M ξ₀ η₀) =
+  have hscale_eq : (R : ℂ) • (v_scaled.val - vectorSeriesFunctional M ξ₀ η₀) =
       v - vectorSeriesFunctional M ξ η := by
     have hRc : (R : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hR.ne'
-    have hvs : (R : ℂ) • v_scaled.1 = v := by
+    have hvs : (R : ℂ) • v_scaled.val = v := by
       change (R : ℂ) • ((R⁻¹ : ℂ) • v) = v
       rw [smul_smul, mul_inv_cancel₀ hRc, one_smul]
     have hvec : (R : ℂ) • vectorSeriesFunctional M ξ₀ η₀ = vectorSeriesFunctional M ξ η := by
       ext x
-      simp only [vectorSeriesFunctional_apply, smul_apply, smul_eq_mul, ξ, η, lp.coeFn_smul,
-        Pi.smul_apply, map_smul, inner_smul_left, inner_smul_right, Complex.conj_ofReal,
-        ← tsum_mul_left]
+      simp only [vectorSeriesFunctional_apply, smul_apply, smul_eq_mul, ξ, η,
+        map_smul, inner_smul_left, inner_smul_right, Complex.conj_ofReal, ← tsum_mul_left]
       refine tsum_congr fun n ↦ ?_
       have hsqrt : (√R : ℂ) * (√R : ℂ) = (R : ℂ) := by exact_mod_cast Real.mul_self_sqrt hR.le
       calc (R : ℂ) * ⟪η₀ n, (x : H →L[ℂ] H) (ξ₀ n)⟫_ℂ
@@ -813,7 +817,7 @@ private lemma exists_vectorSeries_approx_of_mem_closure (M : VonNeumannAlgebra H
     rw [smul_sub, hvs, hvec]
   have happrox_v : ‖v - vectorSeriesFunctional M ξ η‖ < r / 2 := by
     rw [← hscale_eq, norm_smul, Complex.norm_real, Real.norm_of_nonneg hR.le]
-    calc R * ‖v_scaled.1 - vectorSeriesFunctional M ξ₀ η₀‖
+    calc R * ‖v_scaled.val - vectorSeriesFunctional M ξ₀ η₀‖
         < R * (r / (2 * R)) := mul_lt_mul_of_pos_left happrox₀ hR
       _ = r / 2 := by field_simp [hR.ne']
   refine ⟨ξ, η, hscale_norm ξ₀ hξ₀, hscale_norm η₀ hη₀, ?_⟩
@@ -825,7 +829,6 @@ private lemma exists_vectorSeries_approx_of_mem_closure (M : VonNeumannAlgebra H
 private noncomputable def packNatPairs (u : ℕ → lp (fun _ : ℕ ↦ H) 2)
     (hu : Summable (fun n : ℕ ↦ ‖u n‖ ^ 2)) : lp (fun _ : ℕ ↦ H) 2 :=
   ⟨fun k ↦ u (Nat.pairEquiv.symm k).1 (Nat.pairEquiv.symm k).2, by
-    change Memℓp _ 2
     have h2 : (2 : ℝ≥0∞).toReal = 2 := by norm_num
     rw [memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal), h2]
     simp_rw [Real.rpow_two]
@@ -877,22 +880,22 @@ theorem isClosed_predualSubmodule (M : VonNeumannAlgebra H) :
        (⟨vectorSeriesFunctional M ξ0 η0,
           isUltraweakContinuousFunctional_vectorSeriesFunctional M ξ0 η0⟩, ξ0, η0))
       (fun n prev ↦
-        let hn := hstep (n + 1) prev.1.1 prev.1.2
+        let hn := hstep (n + 1) prev.1.val prev.1.property
         let ξn := Classical.choose hn
         let ηn := Classical.choose (Classical.choose_spec hn)
         (prev.1 + ⟨vectorSeriesFunctional M ξn ηn,
           isUltraweakContinuousFunctional_vectorSeriesFunctional M ξn ηn⟩, ξn, ηn))
-  have hP_approx : ∀ n : ℕ, ‖f - (P n).1.1‖ < (2 : ℝ) ^ (-(n + 1 : ℤ)) := fun n ↦ by
+  have hP_approx : ∀ n : ℕ, ‖f - (P n).1.val‖ < (2 : ℝ) ^ (-(n + 1 : ℤ)) := fun n ↦ by
     induction n with
     | zero =>
       simpa [P] using (Classical.choose_spec (Classical.choose_spec
         (hstep 0 0 M.predualSubmodule.zero_mem))).2.2
     | succ n _ =>
       have hspec := (Classical.choose_spec (Classical.choose_spec
-        (hstep (n + 1) (P n).1.1 (P n).1.2))).2.2
-      have heq : f - (P (n + 1)).1.1 = (f - (P n).1.1) -
+        (hstep (n + 1) (P n).1.val (P n).1.property))).2.2
+      have heq : f - (P (n + 1)).1.val = (f - (P n).1.val) -
           vectorSeriesFunctional M (P (n + 1)).2.1 (P (n + 1)).2.2 := by
-        change f - ((P n).1.1 + vectorSeriesFunctional M (P (n + 1)).2.1 (P (n + 1)).2.2) = _
+        change f - ((P n).1.val + vectorSeriesFunctional M (P (n + 1)).2.1 (P (n + 1)).2.2) = _
         rw [sub_add_eq_sub_sub]
       rw [heq]; exact hspec
   have hpow_step : ∀ n : ℕ, (2 : ℝ) ^ (-(n + 1 : ℤ)) = 2 * (2 : ℝ) ^ (-(n + 2 : ℤ)) := fun n ↦ by
@@ -914,19 +917,19 @@ theorem isClosed_predualSubmodule (M : VonNeumannAlgebra H) :
     rw [← summable_nat_add_iff 1]
     refine Summable.of_nonneg_of_le (fun _ ↦ sq_nonneg _) (fun n ↦ ?_) hsumm_geom
     have hspec := (Classical.choose_spec (Classical.choose_spec
-      (hstep (n + 1) (P n).1.1 (P n).1.2))).1
+      (hstep (n + 1) (P n).1.val (P n).1.property))).1
     have hprev := (hP_approx n).le; have hp := hpow_step n
     have hexp : (-((n + 1 : ℕ) + 1 : ℤ)) = -(n + 2 : ℤ) := by omega
-    change ‖(P (n + 1)).2.1‖ ^ 2 ≤ ‖f - (P n).1.1‖ + (2 : ℝ) ^ (-((n + 1 : ℕ) + 1 : ℤ)) at hspec
+    change ‖(P (n + 1)).2.1‖ ^ 2 ≤ ‖f - (P n).1.val‖ + (2 : ℝ) ^ (-((n + 1 : ℕ) + 1 : ℤ)) at hspec
     rw [hexp] at hspec; linarith
   have hsumm_η : Summable (fun n : ℕ ↦ ‖(P n).2.2‖ ^ 2) := by
     rw [← summable_nat_add_iff 1]
     refine Summable.of_nonneg_of_le (fun _ ↦ sq_nonneg _) (fun n ↦ ?_) hsumm_geom
     have hspec := (Classical.choose_spec (Classical.choose_spec
-      (hstep (n + 1) (P n).1.1 (P n).1.2))).2.1
+      (hstep (n + 1) (P n).1.val (P n).1.property))).2.1
     have hprev := (hP_approx n).le; have hp := hpow_step n
     have hexp : (-((n + 1 : ℕ) + 1 : ℤ)) = -(n + 2 : ℤ) := by omega
-    change ‖(P (n + 1)).2.2‖ ^ 2 ≤ ‖f - (P n).1.1‖ + (2 : ℝ) ^ (-((n + 1 : ℕ) + 1 : ℤ)) at hspec
+    change ‖(P (n + 1)).2.2‖ ^ 2 ≤ ‖f - (P n).1.val‖ + (2 : ℝ) ^ (-((n + 1 : ℕ) + 1 : ℤ)) at hspec
     rw [hexp] at hspec; linarith
   let ξ := packNatPairs (fun n ↦ (P n).2.1) hsumm_ξ
   let η := packNatPairs (fun n ↦ (P n).2.2) hsumm_η
@@ -934,7 +937,7 @@ theorem isClosed_predualSubmodule (M : VonNeumannAlgebra H) :
     ext x
     rw [vectorSeriesFunctional_packNatPairs]
     have hpart : ∀ N : ℕ, ∑ n ∈ Finset.range (N + 1),
-        vectorSeriesFunctional M (P n).2.1 (P n).2.2 = (P N).1.1 := fun N ↦ by
+        vectorSeriesFunctional M (P n).2.1 (P n).2.2 = (P N).1.val := fun N ↦ by
       induction N with
       | zero => simp [P]
       | succ n ih => rw [Finset.sum_range_succ, ih]; rfl
@@ -948,16 +951,16 @@ theorem isClosed_predualSubmodule (M : VonNeumannAlgebra H) :
         (hsumm_prod_norm.mul_right ‖x‖)
         fun n ↦ (vectorSeriesFunctional M (P n).2.1 (P n).2.2 |>.le_opNorm x).trans
           (mul_le_mul_of_nonneg_right (norm_vectorSeriesFunctional_le M _ _) (norm_nonneg x))
-    have hlim1 : Tendsto (fun N : ℕ ↦ (P N).1.1 x) atTop
+    have hlim1 : Tendsto (fun N : ℕ ↦ (P N).1.val x) atTop
         (𝓝 (∑' n : ℕ, vectorSeriesFunctional M (P n).2.1 (P n).2.2 x)) :=
       ((hsumm_outer.hasSum.tendsto_sum_nat).comp (tendsto_add_atTop_nat 1)).congr
         fun N ↦ by rw [← hpart N, sum_apply]; rfl
-    have hlim2 : Tendsto (fun N : ℕ ↦ (P N).1.1 x) atTop (𝓝 (f x)) := by
+    have hlim2 : Tendsto (fun N : ℕ ↦ (P N).1.val x) atTop (𝓝 (f x)) := by
       rw [tendsto_iff_norm_sub_tendsto_zero]
       refine squeeze_zero (g := fun N : ℕ ↦ (2 : ℝ) ^ (-(N + 1 : ℤ)) * ‖x‖)
         (fun _ ↦ norm_nonneg _) (fun N ↦ ?_) ?_
-      · calc ‖(P N).1.1 x - f x‖ = ‖(f - (P N).1.1) x‖ := by rw [norm_sub_rev]; rfl
-          _ ≤ ‖f - (P N).1.1‖ * ‖x‖ := (f - (P N).1.1).le_opNorm x
+      · calc ‖(P N).1.val x - f x‖ = ‖(f - (P N).1.val) x‖ := by rw [norm_sub_rev]; rfl
+          _ ≤ ‖f - (P N).1.val‖ * ‖x‖ := (f - (P N).1.val).le_opNorm x
           _ ≤ (2 : ℝ) ^ (-(N + 1 : ℤ)) * ‖x‖ :=
               mul_le_mul_of_nonneg_right (hP_approx N).le (norm_nonneg x)
       · have hgeom : Tendsto (fun N : ℕ ↦ ((1 / 2 : ℝ) ^ N) * ((1 / 2 : ℝ) * ‖x‖)) atTop

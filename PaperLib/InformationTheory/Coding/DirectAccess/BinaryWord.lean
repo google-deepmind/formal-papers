@@ -32,6 +32,8 @@ prefix-freeness, and base-$2$ ceiling logarithm inequalities.
   Hoboken, NJ, 2006, `ISBN 978-0-471-24195-9`, `doi:10.1002/047174882x`.
 * B. Ya. Ryabko, *A fast on-line adaptive code*, IEEE Transactions on Information Theory **38**(4)
   (1992), 1400–1404, `doi:10.1109/18.144725`.
+* Boris Ryabko, *Fast direct access to variable length codes*, arXiv:2107.14577 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

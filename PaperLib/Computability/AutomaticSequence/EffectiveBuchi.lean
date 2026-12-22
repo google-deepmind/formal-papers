@@ -5,6 +5,8 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.Computability.Automata.AutomaticStructure
+public import PaperLib.Computability.Automata.Recognisable
 public import PaperLib.Computability.AutomaticSequence.BuchiArithmetic
 
 import Mathlib.Data.Nat.Digits.Lemmas
@@ -17,30 +19,26 @@ import TauCeti.Data.Nat.Digits
 
 This module constructs an executable finite-automaton compiler and closed-sentence decision
 algorithm for `FO(ℕ, +, 0, 1, s)` over `k`-automatic sequences, proved unconditionally under
-standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
+standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`), using the canonical
+`FinDFA` representation from `PaperLib.Computability.Automata.Recognisable`:
 
-1. **Explicit finite automata (`FinDFA`)**: a computable deterministic finite automaton over
-   `Fin numStates` closed under computable Boolean evaluation (`acceptsBool`), complement
-   (`compl`), product intersection (`inter`), alphabet pullback (`reindex`), and coordinate-`0`
-   existential projection (`projZero`) via bitmask subsets `Fin (2 ^ numStates)` and bounded
-   `numStates`-step backward reachability along zero-padded digits.
+1. **Coordinate-`0` existential projection (`FinDFA.projZero`)**: computable existential projection
+   of coordinate `0` on `FinDFA (Fin (m + 1) → Fin k)` via bitmask subsets
+   `Fin (2 ^ M.stateCount)` and bounded `M.stateCount`-step backward reachability along
+   zero-padded digits (`FinDFA.mem_toDFA_projZero`).
 2. **Effective first-order syntax and compiler (`EffectiveBuchiFormula`)**: an inductive syntax
    with `toBuchiFormula` embedding into `BuchiFormula`, compiled computably via `compileFinDFA`
-   relative to any LSD-first `TauCeti.DFAO (Fin k) (Fin n_s) Δ` for `s`, with full soundness and
-   completeness (`compileFinDFA_accepts_iff`).
+   using `FinDFA.compl`, `FinDFA.prodInter`, `FinDFA.comap`, and `FinDFA.projZero` relative to
+   any LSD-first `TauCeti.DFAO (Fin k) (Fin n_s) Δ` for `s`, with full soundness and completeness
+   (`compileFinDFA_accepts_iff`).
 3. **Closed-sentence decision procedure (`decideSentence`)**: for formulas with `0` free variables,
-   `decideSentence` computably outputs `true` or `false` (`decideSentence_eq_true_iff`).
+   `decideSentence` computably outputs `true` or `false` via `FinDFA.evalBool`
+   (`decideSentence_eq_true_iff`).
 
 ## Main definitions
 
-* `PaperLib.Computability.AutomaticSequence.FinDFA`,
-  `PaperLib.Computability.AutomaticSequence.FinDFA.toDFA`,
-  `PaperLib.Computability.AutomaticSequence.FinDFA.acceptsBool`,
-  `PaperLib.Computability.AutomaticSequence.FinDFA.compl`,
-  `PaperLib.Computability.AutomaticSequence.FinDFA.inter`,
-  `PaperLib.Computability.AutomaticSequence.FinDFA.reindex`,
-  `PaperLib.Computability.AutomaticSequence.FinDFA.projZero`: computable finite-state automata over
-  `Fin numStates` and their Boolean, pullback, and coordinate-`0` projection combinators.
+* `PaperLib.Computability.AutomaticSequence.FinDFA.projZero`: computable coordinate-`0`
+  existential projection on `FinDFA`.
 * `PaperLib.Computability.AutomaticSequence.EffectiveBuchiFormula`,
   `PaperLib.Computability.AutomaticSequence.EffectiveBuchiFormula.toBuchiFormula`,
   `PaperLib.Computability.AutomaticSequence.EffectiveBuchiFormula.compileFinDFA`,
@@ -50,12 +48,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 
 ## Main results
 
-* `PaperLib.Computability.AutomaticSequence.FinDFA.acceptsBool_eq_true_iff`,
-  `PaperLib.Computability.AutomaticSequence.FinDFA.mem_toDFA_compl`,
-  `PaperLib.Computability.AutomaticSequence.FinDFA.mem_toDFA_inter`,
-  `PaperLib.Computability.AutomaticSequence.FinDFA.mem_toDFA_reindex`,
-  `PaperLib.Computability.AutomaticSequence.FinDFA.mem_toDFA_projZero`: correctness of computable
-  acceptance evaluation, Boolean combinators, alphabet pullback, and existential projection.
+* `PaperLib.Computability.AutomaticSequence.FinDFA.mem_toDFA_projZero`: correctness of computable
+  coordinate-`0` existential projection on `FinDFA`.
 * `PaperLib.Computability.AutomaticSequence.EffectiveBuchiFormula.compileFinDFA_accepts_iff`,
   `PaperLib.Computability.AutomaticSequence.EffectiveBuchiFormula.decideSentence_eq_true_iff`:
   soundness and completeness of the automaton compiler and closed-sentence decision procedure.
@@ -73,6 +67,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `doi:10.1142/s0129054112400448`.
 * J. Shallit, *The Logical Approach to Automatic Sequences*, Cambridge University Press, 2022,
   `isbn:978-1-108-74524-6`, `doi:10.1017/9781108775267`.
+* Shuo Li, *A note on the Lie complexity and beyond*, arXiv:2207.05859 (2022) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -85,106 +81,7 @@ universe u
 
 namespace PaperLib.Computability.AutomaticSequence
 
-/-! ### 1. Explicit Computable Finite Automata (`FinDFA`) -/
-
-/-- Computable finite-state deterministic automaton over `Fin numStates` with a Boolean acceptance
-predicate, enabling executable automaton compilation and closed-sentence evaluation. -/
-structure FinDFA (α : Type u) where
-  /-- Number of states. -/
-  numStates : ℕ
-  /-- Transition function on `Fin numStates`. -/
-  step : Fin numStates → α → Fin numStates
-  /-- Initial state. -/
-  start : Fin numStates
-  /-- Boolean acceptance predicate. -/
-  accept : Fin numStates → Bool
-
-namespace FinDFA
-
-variable {α β : Type u}
-
-/-- Underlying `Mathlib.Computability.DFA` of a `FinDFA`. -/
-@[expose] def toDFA (M : FinDFA α) : DFA α (Fin M.numStates) where
-  step := M.step
-  start := M.start
-  accept := {q | M.accept q = true}
-
-/-- Computable Boolean acceptance test of `M : FinDFA α` on `w : List α`. -/
-@[expose] def acceptsBool (M : FinDFA α) (w : List α) : Bool :=
-  M.accept (w.foldl M.step M.start)
-
-@[simp]
-theorem acceptsBool_eq_true_iff (M : FinDFA α) (w : List α) :
-    M.acceptsBool w = true ↔ w ∈ M.toDFA.accepts :=
-  Iff.rfl
-
-/-- Computable complement of a `FinDFA`. -/
-@[expose] def compl (M : FinDFA α) : FinDFA α where
-  numStates := M.numStates
-  step := M.step
-  start := M.start
-  accept q := !M.accept q
-
-@[simp]
-theorem mem_toDFA_compl (M : FinDFA α) (w : List α) :
-    w ∈ M.compl.toDFA.accepts ↔ w ∉ M.toDFA.accepts := by
-  simp [toDFA, compl, DFA.mem_accepts, DFA.eval, DFA.evalFrom]
-
-/-- Computable product intersection of two `FinDFA`s via `finProdFinEquiv`. -/
-def inter (M₁ M₂ : FinDFA α) : FinDFA α where
-  numStates := M₁.numStates * M₂.numStates
-  step q a :=
-    let p := finProdFinEquiv.symm q
-    finProdFinEquiv (M₁.step p.1 a, M₂.step p.2 a)
-  start := finProdFinEquiv (M₁.start, M₂.start)
-  accept q :=
-    let p := finProdFinEquiv.symm q
-    M₁.accept p.1 && M₂.accept p.2
-
-private lemma inter_evalFrom (M₁ M₂ : FinDFA α) (p : Fin M₁.numStates × Fin M₂.numStates)
-    (w : List α) :
-    (M₁.inter M₂).toDFA.evalFrom
-        (show Fin (M₁.inter M₂).numStates from finProdFinEquiv p) w =
-      (show Fin (M₁.inter M₂).numStates from
-        finProdFinEquiv (M₁.toDFA.evalFrom p.1 w, M₂.toDFA.evalFrom p.2 w)) := by
-  induction w generalizing p with
-  | nil => rfl
-  | cons a w ih =>
-    rw [DFA.evalFrom_cons, DFA.evalFrom_cons, DFA.evalFrom_cons]
-    dsimp only [inter, toDFA]
-    rw [Equiv.symm_apply_apply]
-    exact ih (M₁.step p.1 a, M₂.step p.2 a)
-
-@[simp]
-theorem mem_toDFA_inter (M₁ M₂ : FinDFA α) (w : List α) :
-    w ∈ (M₁.inter M₂).toDFA.accepts ↔ w ∈ M₁.toDFA.accepts ∧ w ∈ M₂.toDFA.accepts := by
-  simp only [DFA.mem_accepts, DFA.eval]
-  change (M₁.inter M₂).accept
-    ((M₁.inter M₂).toDFA.evalFrom
-      (show Fin (M₁.inter M₂).numStates from finProdFinEquiv (M₁.start, M₂.start)) w) = true ↔ _
-  rw [inter_evalFrom]
-  simp [inter, toDFA]
-
-/-- Computable alphabet pullback of a `FinDFA`. -/
-def reindex (g : α → β) (M : FinDFA β) : FinDFA α where
-  numStates := M.numStates
-  step q a := M.step q (g a)
-  start := M.start
-  accept := M.accept
-
-private lemma reindex_evalFrom (g : α → β) (M : FinDFA β) (q : Fin M.numStates) (w : List α) :
-    (M.reindex g).toDFA.evalFrom q w = M.toDFA.evalFrom q (w.map g) := by
-  induction w generalizing q with
-  | nil => rfl
-  | cons a w ih => simpa [reindex, toDFA, DFA.evalFrom_cons] using ih (M.step q (g a))
-
-@[simp]
-theorem mem_toDFA_reindex (g : α → β) (M : FinDFA β) (w : List α) :
-    w ∈ (M.reindex g).toDFA.accepts ↔ w.map g ∈ M.toDFA.accepts := by
-  simp only [DFA.mem_accepts, DFA.eval]
-  change M.accept ((M.reindex g).toDFA.evalFrom M.start w) = true ↔
-    M.accept (M.toDFA.evalFrom M.start (w.map g)) = true
-  rw [reindex_evalFrom]
+/-! ### 1. Coordinate-`0` Existential Projection on `FinDFA` -/
 
 private def encodePred : {N : ℕ} → (Fin N → Bool) → Fin (2 ^ N)
   | 0, _ => ⟨0, by simp⟩
@@ -239,17 +136,18 @@ private lemma bool_iter_mono {Q : Type*} (F : (Q → Bool) → (Q → Bool))
 private def zeroTailVec (k m : ℕ) [NeZero k] (d : Fin k) : Fin (m + 1) → Fin k :=
   Fin.cons d (fun _ ↦ 0)
 
-private def zeroStepBack {k m : ℕ} [NeZero k] (M : FinDFA (Fin (m + 1) → Fin k))
-    (P : Fin M.numStates → Bool) : Fin M.numStates → Bool :=
+private def zeroStepBack {k m : ℕ} [NeZero k] (M : _root_.FinDFA (Fin (m + 1) → Fin k))
+    (P : Fin M.stateCount → Bool) : Fin M.stateCount → Bool :=
   fun q ↦ P q || (List.finRange k).any fun d ↦ P (M.step q (zeroTailVec k m d))
 
-private lemma zeroStepBack_mono {k m : ℕ} [NeZero k] (M : FinDFA (Fin (m + 1) → Fin k))
-    (P : Fin M.numStates → Bool) (q : Fin M.numStates) (h : P q = true) :
+private lemma zeroStepBack_mono {k m : ℕ} [NeZero k] (M : _root_.FinDFA (Fin (m + 1) → Fin k))
+    (P : Fin M.stateCount → Bool) (q : Fin M.stateCount) (h : P q = true) :
     zeroStepBack M P q = true := by
   simp [zeroStepBack, h]
 
-private lemma zeroStepBack_iter_sound {k m : ℕ} [NeZero k] (M : FinDFA (Fin (m + 1) → Fin k)) :
-    ∀ (t : ℕ) (q : Fin M.numStates),
+private lemma zeroStepBack_iter_sound {k m : ℕ} [NeZero k]
+    (M : _root_.FinDFA (Fin (m + 1) → Fin k)) :
+    ∀ (t : ℕ) (q : Fin M.stateCount),
       (zeroStepBack M)^[t] M.accept q = true →
         ∃ u : List (Fin k),
           M.toDFA.evalFrom q (u.map (zeroTailVec k m)) ∈ M.toDFA.accept
@@ -260,25 +158,26 @@ private lemma zeroStepBack_iter_sound {k m : ℕ} [NeZero k] (M : FinDFA (Fin (m
     rcases hq with hstay | ⟨d, hd⟩
     · exact zeroStepBack_iter_sound M t q hstay
     · obtain ⟨u, hu⟩ := zeroStepBack_iter_sound M t (M.step q (zeroTailVec k m d)) hd
-      exact ⟨d :: u, by simpa [toDFA, DFA.evalFrom_cons] using hu⟩
+      exact ⟨d :: u, by simpa [_root_.FinDFA.toDFA, DFA.evalFrom_cons] using hu⟩
 
-private lemma zeroStepBack_iter_of_word {k m : ℕ} [NeZero k] (M : FinDFA (Fin (m + 1) → Fin k)) :
-    ∀ (u : List (Fin k)) (q : Fin M.numStates),
+private lemma zeroStepBack_iter_of_word {k m : ℕ} [NeZero k]
+    (M : _root_.FinDFA (Fin (m + 1) → Fin k)) :
+    ∀ (u : List (Fin k)) (q : Fin M.stateCount),
       M.toDFA.evalFrom q (u.map (zeroTailVec k m)) ∈ M.toDFA.accept →
         (zeroStepBack M)^[u.length] M.accept q = true
   | [], _, hq => hq
   | d :: u, q, hq => by
     rw [List.length_cons, Function.iterate_succ_apply']
     have ih := zeroStepBack_iter_of_word M u (M.step q (zeroTailVec k m d))
-      (by simpa [toDFA, DFA.evalFrom_cons] using hq)
+      (by simpa [_root_.FinDFA.toDFA, DFA.evalFrom_cons] using hq)
     simp only [zeroStepBack, Bool.or_eq_true, List.any_eq_true]
     exact Or.inr ⟨d, List.mem_finRange d, ih⟩
 
-private lemma zeroStepBack_closure_iff {k m : ℕ} [NeZero k] (M : FinDFA (Fin (m + 1) → Fin k))
-    (q : Fin M.numStates) :
-    (zeroStepBack M)^[M.numStates] M.accept q = true ↔
+private lemma zeroStepBack_closure_iff {k m : ℕ} [NeZero k]
+    (M : _root_.FinDFA (Fin (m + 1) → Fin k)) (q : Fin M.stateCount) :
+    (zeroStepBack M)^[M.stateCount] M.accept q = true ↔
       ∃ u : List (Fin k), M.toDFA.evalFrom q (u.map (zeroTailVec k m)) ∈ M.toDFA.accept := by
-  refine ⟨zeroStepBack_iter_sound M M.numStates q, fun hex ↦ ?_⟩
+  refine ⟨zeroStepBack_iter_sound M M.stateCount q, fun hex ↦ ?_⟩
   classical
   let P : ℕ → Prop := fun len ↦
     ∃ u : List (Fin k), u.length = len ∧
@@ -286,9 +185,9 @@ private lemma zeroStepBack_closure_iff {k m : ℕ} [NeZero k] (M : FinDFA (Fin (
   have hexP : ∃ len, P len := by obtain ⟨u, hu⟩ := hex; exact ⟨u.length, u, rfl, hu⟩
   let L := Nat.find hexP
   obtain ⟨u, hu_len, hu_acc⟩ := Nat.find_spec hexP
-  have hL_le : L ≤ M.numStates := by
+  have hL_le : L ≤ M.stateCount := by
     by_contra hgt
-    let st : Fin (M.numStates + 1) → Fin M.numStates := fun i ↦
+    let st : Fin (M.stateCount + 1) → Fin M.stateCount := fun i ↦
       M.toDFA.evalFrom q ((u.take i.val).map (zeroTailVec k m))
     obtain ⟨i, j, hij, hst⟩ := Fintype.exists_ne_map_eq_of_card_lt st (by simp)
     wlog hlt : i.val < j.val generalizing i j
@@ -311,28 +210,28 @@ private lemma zeroStepBack_closure_iff {k m : ℕ} [NeZero k] (M : FinDFA (Fin (
     rwa [hu_len] at h1
   exact bool_iter_mono (zeroStepBack M) (zeroStepBack_mono M) M.accept hL_le hu_step
 
-private def projZeroStep {k m : ℕ} (M : FinDFA (Fin (m + 1) → Fin k))
-    (s : Fin (2 ^ M.numStates)) (a : Fin m → Fin k) : Fin (2 ^ M.numStates) :=
+private def projZeroStep {k m : ℕ} (M : _root_.FinDFA (Fin (m + 1) → Fin k))
+    (s : Fin (2 ^ M.stateCount)) (a : Fin m → Fin k) : Fin (2 ^ M.stateCount) :=
   encodePred fun q' ↦
-    (List.finRange M.numStates).any fun q ↦
+    (List.finRange M.stateCount).any fun q ↦
       decodePred s q && (List.finRange k).any fun d ↦ decide (M.step q (Fin.cons d a) = q')
 
 /-- Computable existential projection of coordinate `0` on a `FinDFA` via powerset bitmasks
-`Fin (2 ^ M.numStates)` and bounded `M.numStates`-step trailing-zero reachability. -/
-def projZero {k m : ℕ} [NeZero k] (M : FinDFA (Fin (m + 1) → Fin k)) :
-    FinDFA (Fin m → Fin k) where
-  numStates := 2 ^ M.numStates
+`Fin (2 ^ M.stateCount)` and bounded `M.stateCount`-step trailing-zero reachability. -/
+def FinDFA.projZero {k m : ℕ} [NeZero k] (M : _root_.FinDFA (Fin (m + 1) → Fin k)) :
+    _root_.FinDFA (Fin m → Fin k) where
+  stateCount := 2 ^ M.stateCount
   step := projZeroStep M
   start := encodePred fun q ↦ decide (q = M.start)
   accept s :=
-    (List.finRange M.numStates).any fun q ↦
-      decodePred s q && (zeroStepBack M)^[M.numStates] M.accept q
+    (List.finRange M.stateCount).any fun q ↦
+      decodePred s q && (zeroStepBack M)^[M.stateCount] M.accept q
 
 private lemma decodePred_projZero_evalFrom {k m : ℕ}
-    (M : FinDFA (Fin (m + 1) → Fin k)) (S₀ : Fin M.numStates → Bool)
-    (w : List (Fin m → Fin k)) (q : Fin M.numStates) :
+    (M : _root_.FinDFA (Fin (m + 1) → Fin k)) (S₀ : Fin M.stateCount → Bool)
+    (w : List (Fin m → Fin k)) (q : Fin M.stateCount) :
     decodePred (w.foldl (projZeroStep M) (encodePred S₀)) q = true ↔
-      ∃ (q₀ : Fin M.numStates) (v : List (Fin k)),
+      ∃ (q₀ : Fin M.stateCount) (v : List (Fin k)),
         S₀ q₀ = true ∧ v.length = w.length ∧
           M.toDFA.evalFrom q₀ (List.zipWith Fin.cons v w) = q := by
   induction w generalizing S₀ with
@@ -348,12 +247,13 @@ private lemma decodePred_projZero_evalFrom {k m : ℕ}
       decodePred_encodePred, decide_eq_true_eq]
     constructor
     · rintro ⟨q₁, v', ⟨q₀, hS₀, d, rfl⟩, hv', hq⟩
-      exact ⟨q₀, d :: v', hS₀, by simp [hv'], by simpa [toDFA, DFA.evalFrom_cons] using hq⟩
+      exact ⟨q₀, d :: v', hS₀, by simp [hv'],
+        by simpa [_root_.FinDFA.toDFA, DFA.evalFrom_cons] using hq⟩
     · rintro ⟨q₀, v, hS₀, hv, hq⟩
       rcases v with _ | ⟨d, v'⟩
       · simp at hv
       · exact ⟨M.step q₀ (Fin.cons d a), v', ⟨q₀, hS₀, d, rfl⟩, by simpa using hv,
-          by simpa [toDFA, DFA.evalFrom_cons] using hq⟩
+          by simpa [_root_.FinDFA.toDFA, DFA.evalFrom_cons] using hq⟩
 
 private lemma map_zipWith_cons_local {k m : ℕ} (v : List (Fin k)) (w : List (Fin m → Fin k))
     (hv : v.length = w.length) :
@@ -392,17 +292,17 @@ private lemma tupleOfDigits_zipWith_cons_append_local {k m : ℕ} [NeZero k]
     simp [tupleOfDigits_def, List.map_append, hs i, hzero, Nat.ofDigits_append_replicate_zero]
 
 /-- Correctness of `FinDFA.projZero`: for `2 ≤ k`, if `M` recognizes `R` on `tupleOfDigits k`, then
-`M.projZero` recognizes `x ↦ ∃ y, R (Fin.cons y x)`. -/
-theorem mem_toDFA_projZero {k m : ℕ} [NeZero k] (hk : 2 ≤ k)
-    (M : FinDFA (Fin (m + 1) → Fin k)) {R : (Fin (m + 1) → ℕ) → Prop}
+`FinDFA.projZero M` recognizes `x ↦ ∃ y, R (Fin.cons y x)`. -/
+theorem FinDFA.mem_toDFA_projZero {k m : ℕ} [NeZero k] (hk : 2 ≤ k)
+    (M : _root_.FinDFA (Fin (m + 1) → Fin k)) {R : (Fin (m + 1) → ℕ) → Prop}
     (hM : ∀ w : List (Fin (m + 1) → Fin k), w ∈ M.toDFA.accepts ↔ R (tupleOfDigits k w))
     (w : List (Fin m → Fin k)) :
-    w ∈ M.projZero.toDFA.accepts ↔ ∃ y : ℕ, R (Fin.cons y (tupleOfDigits k w)) := by
+    w ∈ (FinDFA.projZero M).toDFA.accepts ↔ ∃ y : ℕ, R (Fin.cons y (tupleOfDigits k w)) := by
   rw [DFA.mem_accepts, DFA.eval]
-  let S_init : Fin M.numStates → Bool := fun q ↦ decide (q = M.start)
-  change ((List.finRange M.numStates).any fun q ↦
+  let S_init : Fin M.stateCount → Bool := fun q ↦ decide (q = M.start)
+  change ((List.finRange M.stateCount).any fun q ↦
       decodePred (w.foldl (projZeroStep M) (encodePred S_init)) q &&
-        (zeroStepBack M)^[M.numStates] M.accept q) = true ↔ _
+        (zeroStepBack M)^[M.stateCount] M.accept q) = true ↔ _
   simp only [List.any_eq_true, List.mem_finRange, true_and, Bool.and_eq_true]
   constructor
   · rintro ⟨q, hdec, hzero⟩
@@ -437,15 +337,13 @@ theorem mem_toDFA_projZero {k m : ℕ} [NeZero k] (hk : 2 ≤ k)
     rw [DFA.eval, DFA.evalFrom_of_append] at hacc
     exact hacc
 
-end FinDFA
-
 /-! ### 2. Effective Büchi Formulas, Automaton Compiler, and Closed-Sentence Decision -/
 
 private def eqStep (k : ℕ) (q : Fin 2) (a : Fin 2 → Fin k) : Fin 2 :=
   if q.val = 1 ∧ (a 0).val = (a 1).val then 1 else 0
 
-private def eqFinDFA (k : ℕ) : FinDFA (Fin 2 → Fin k) where
-  numStates := 2
+private def eqFinDFA (k : ℕ) : _root_.FinDFA (Fin 2 → Fin k) where
+  stateCount := 2
   step := eqStep k
   start := 1
   accept q := decide (q.val = 1)
@@ -459,7 +357,7 @@ private lemma mem_eqFinDFA {k : ℕ} [NeZero k] (w : List (Fin 2 → Fin k)) :
     | cons a u ih => simpa [eqStep] using ih
   suffices h : ∀ u : List (Fin 2 → Fin k),
       (u.foldl (eqStep k) 1).val = 1 ↔ tupleOfDigits k u 0 = tupleOfDigits k u 1 by
-    simpa [FinDFA.toDFA, eqFinDFA, DFA.mem_accepts, DFA.eval, DFA.evalFrom] using h w
+    simpa [_root_.FinDFA.toDFA, eqFinDFA, DFA.mem_accepts, DFA.eval, DFA.evalFrom] using h w
   intro u
   induction u with
   | nil => simp
@@ -487,8 +385,8 @@ private def addStep (k : ℕ) (q : Fin 3) (a : Fin 3 → Fin k) : Fin 3 :=
     else 2
   else 2
 
-private def addFinDFA (k : ℕ) : FinDFA (Fin 3 → Fin k) where
-  numStates := 3
+private def addFinDFA (k : ℕ) : _root_.FinDFA (Fin 3 → Fin k) where
+  stateCount := 3
   step := addStep k
   start := 0
   accept q := decide (q.val = 0)
@@ -504,7 +402,7 @@ private lemma mem_addFinDFA {k : ℕ} [NeZero k] (w : List (Fin 3 → Fin k)) :
   suffices h : ∀ (u : List (Fin 3 → Fin k)) (c : Bool),
       (u.foldl (addStep k) (if c then 1 else 0)).val = 0 ↔
         tupleOfDigits k u 0 + tupleOfDigits k u 1 + c.toNat = tupleOfDigits k u 2 by
-    simpa [FinDFA.toDFA, addFinDFA, DFA.mem_accepts, DFA.eval, DFA.evalFrom] using h w false
+    simpa [_root_.FinDFA.toDFA, addFinDFA, DFA.mem_accepts, DFA.eval, DFA.evalFrom] using h w false
   intro u
   induction u with
   | nil =>
@@ -566,8 +464,8 @@ private lemma mem_addFinDFA {k : ℕ} [NeZero k] (w : List (Fin 3 → Fin k)) :
         · rw [hq0, mul_zero, zero_add] at hdm; exact h0 hdm.symm
         · rw [hq1, mul_one] at hdm; exact h1 (by omega)
 
-private def constFinDFA (k c : ℕ) : FinDFA (Fin 1 → Fin k) where
-  numStates := c + 2
+private def constFinDFA (k c : ℕ) : _root_.FinDFA (Fin 1 → Fin k) where
+  stateCount := c + 2
   step q a :=
     if q.val ≤ c ∧ (a 0).val = q.val % k then
       ⟨q.val / k, by have := Nat.div_le_self q.val k; omega⟩
@@ -584,11 +482,11 @@ private lemma mem_constFinDFA {k : ℕ} [NeZero k] (c : ℕ) (w : List (Fin 1 �
         ⟨c + 1, by dsimp only [constFinDFA]; omega⟩ := fun u ↦ by
     induction u with
     | nil => rfl
-    | cons a u ih => simpa [constFinDFA, FinDFA.toDFA] using ih
+    | cons a u ih => simpa [constFinDFA, _root_.FinDFA.toDFA] using ih
   suffices h : ∀ (u : List (Fin 1 → Fin k)) (r : ℕ) (hr : r ≤ c),
       ((constFinDFA k c).toDFA.evalFrom ⟨r, by dsimp only [constFinDFA]; omega⟩ u).val = 0 ↔
         tupleOfDigits k u 0 = r by
-    simpa [FinDFA.toDFA, constFinDFA, DFA.mem_accepts, DFA.eval] using h w c le_rfl
+    simpa [_root_.FinDFA.toDFA, constFinDFA, DFA.mem_accepts, DFA.eval] using h w c le_rfl
   intro u
   induction u with
   | nil => intro r _; simp [eq_comm]
@@ -599,7 +497,7 @@ private lemma mem_constFinDFA {k : ℕ} [NeZero k] (c : ℕ) (w : List (Fin 1 �
     by_cases hmod : (a 0).val = r % k
     · have hst : (constFinDFA k c).toDFA.step ⟨r, by dsimp only [constFinDFA]; omega⟩ a =
           ⟨r / k, by dsimp only [constFinDFA]; have := Nat.div_le_self r k; omega⟩ := by
-        simp [constFinDFA, FinDFA.toDFA, hr, hmod]
+        simp [constFinDFA, _root_.FinDFA.toDFA, hr, hmod]
       rw [hst, ih (r / k) ((Nat.div_le_self r k).trans hr)]
       have hdm := Nat.div_add_mod r k
       constructor
@@ -610,7 +508,7 @@ private lemma mem_constFinDFA {k : ℕ} [NeZero k] (c : ℕ) (w : List (Fin 1 �
         exact Nat.mul_left_cancel hkpos (by omega)
     · have hst : (constFinDFA k c).toDFA.step ⟨r, by dsimp only [constFinDFA]; omega⟩ a =
           ⟨c + 1, by dsimp only [constFinDFA]; omega⟩ := by
-        simp [constFinDFA, FinDFA.toDFA, hr, hmod]
+        simp [constFinDFA, _root_.FinDFA.toDFA, hr, hmod]
       rw [hst, hsink]
       simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, false_iff]
       intro hval
@@ -620,8 +518,8 @@ private lemma mem_constFinDFA {k : ℕ} [NeZero k] (c : ℕ) (w : List (Fin 1 �
 
 private def seqEqFinDFA {k n_s : ℕ} {Δ : Type u} [DecidableEq Δ]
     (M_s : TauCeti.DFAO (Fin k) (Fin n_s) Δ) {m : ℕ} (i : Fin m) (d : Δ) :
-    FinDFA (Fin m → Fin k) where
-  numStates := n_s
+    _root_.FinDFA (Fin m → Fin k) where
+  stateCount := n_s
   step q a := M_s.step q (a i)
   start := M_s.start
   accept q := decide (M_s.output q = d)
@@ -645,8 +543,8 @@ private def seqRelStep {k n_s : ℕ} {Δ : Type u}
 
 private def seqRelFinDFA {k n_s : ℕ} {Δ : Type u}
     (M_s : TauCeti.DFAO (Fin k) (Fin n_s) Δ) {m : ℕ} (i j : Fin m) (P : Δ → Δ → Bool) :
-    FinDFA (Fin m → Fin k) where
-  numStates := n_s * n_s
+    _root_.FinDFA (Fin m → Fin k) where
+  stateCount := n_s * n_s
   step := seqRelStep M_s i j
   start := finProdFinEquiv (M_s.start, M_s.start)
   accept q :=
@@ -666,6 +564,12 @@ private lemma seqRelFinDFA_evalFrom {k n_s : ℕ} {Δ : Type u}
     dsimp only [seqRelStep]
     rw [Equiv.symm_apply_apply, TauCeti.DFAO.evalFrom_cons, TauCeti.DFAO.evalFrom_cons]
     exact ih (M_s.step p.1 (a i), M_s.step p.2 (a j))
+
+private lemma mem_toDFA_comap {α β : Type*} (g : α → β) (M : _root_.FinDFA β) (w : List α) :
+    w ∈ (M.comap g).toDFA.accepts ↔ w.map g ∈ M.toDFA.accepts := by
+  rw [← _root_.FinDFA.accepts_eq_toDFA_accepts, _root_.FinDFA.mem_accepts_iff,
+    _root_.FinDFA.evalBool_comap, ← _root_.FinDFA.mem_accepts_iff,
+    _root_.FinDFA.accepts_eq_toDFA_accepts]
 
 /-- Effective first-order formula syntax over `(ℕ, +, 0, 1, s)` carrying Boolean sequence
 predicates so that automaton compilation and closed-sentence evaluation are computable. -/
@@ -705,16 +609,16 @@ namespace EffectiveBuchiFormula
 `M_s` into an explicit finite-state `FinDFA (Fin m → Fin k)`. -/
 def compileFinDFA {Δ : Type u} [DecidableEq Δ] {k n_s : ℕ} [NeZero k]
     (M_s : TauCeti.DFAO (Fin k) (Fin n_s) Δ) :
-    {m : ℕ} → EffectiveBuchiFormula Δ m → FinDFA (Fin m → Fin k)
-  | _, .eq i j => (eqFinDFA k).reindex fun a r ↦ if r.val = 0 then a i else a j
+    {m : ℕ} → EffectiveBuchiFormula Δ m → _root_.FinDFA (Fin m → Fin k)
+  | _, .eq i j => (eqFinDFA k).comap fun a r ↦ if r.val = 0 then a i else a j
   | _, .add i j l =>
-      (addFinDFA k).reindex fun a r ↦ if r.val = 0 then a i else if r.val = 1 then a j else a l
-  | _, .eqConst i c => (constFinDFA k c).reindex fun a _ ↦ a i
+      (addFinDFA k).comap fun a r ↦ if r.val = 0 then a i else if r.val = 1 then a j else a l
+  | _, .eqConst i c => (constFinDFA k c).comap fun a _ ↦ a i
   | _, .seqEq i d => seqEqFinDFA M_s i d
   | _, .seqRel i j P => seqRelFinDFA M_s i j P
   | _, .not φ => (φ.compileFinDFA M_s).compl
-  | _, .and φ ψ => (φ.compileFinDFA M_s).inter (ψ.compileFinDFA M_s)
-  | _, .ex φ => (φ.compileFinDFA M_s).projZero
+  | _, .and φ ψ => (φ.compileFinDFA M_s).prodInter (ψ.compileFinDFA M_s)
+  | _, .ex φ => FinDFA.projZero (φ.compileFinDFA M_s)
 
 /-- **Charlier–Rampersad–Shallit automaton compilation theorem**: for `2 ≤ k` and a trailing-zero
 invariant LSD-first `TauCeti.DFAO` `M_s` computing `s : ℕ → Δ`, `φ.compileFinDFA M_s` accepts `w`
@@ -725,14 +629,14 @@ theorem compileFinDFA_accepts_iff {Δ : Type u} [DecidableEq Δ] {k n_s : ℕ} [
     ∀ {m : ℕ} (φ : EffectiveBuchiFormula Δ m) (w : List (Fin m → Fin k)),
       w ∈ (φ.compileFinDFA M_s).toDFA.accepts ↔ φ.toBuchiFormula.eval s (tupleOfDigits k w)
   | _, .eq i j, w => by
-    rw [compileFinDFA, FinDFA.mem_toDFA_reindex, mem_eqFinDFA, toBuchiFormula, BuchiFormula.eval_eq]
+    rw [compileFinDFA, mem_toDFA_comap, mem_eqFinDFA, toBuchiFormula, BuchiFormula.eval_eq]
     simp [tupleOfDigits_def, List.map_map, Function.comp_def]
   | _, .add i j l, w => by
-    rw [compileFinDFA, FinDFA.mem_toDFA_reindex, mem_addFinDFA, toBuchiFormula,
+    rw [compileFinDFA, mem_toDFA_comap, mem_addFinDFA, toBuchiFormula,
       BuchiFormula.eval_add]
     simp [tupleOfDigits_def, List.map_map, Function.comp_def]
   | _, .eqConst i c, w => by
-    rw [compileFinDFA, FinDFA.mem_toDFA_reindex, mem_constFinDFA]
+    rw [compileFinDFA, mem_toDFA_comap, mem_constFinDFA]
     simp [toBuchiFormula, tupleOfDigits_def, List.map_map, Function.comp_def]
   | m, .seqEq i d, w => by
     simp only [compileFinDFA, toBuchiFormula, BuchiFormula.eval_seqEq, DFA.mem_accepts, DFA.eval]
@@ -751,10 +655,16 @@ theorem compileFinDFA_accepts_iff {Δ : Type u} [DecidableEq Δ] {k n_s : ℕ} [
     simp only [Equiv.symm_apply_apply, ← TauCeti.DFAO.eval_eq_evalFrom, hM_s,
       tupleOfDigits_def, List.map_map, Function.comp_def]
   | _, .not φ, w => by
-    simp [compileFinDFA, toBuchiFormula, compileFinDFA_accepts_iff hk hM_s φ w]
+    rw [compileFinDFA, toBuchiFormula, BuchiFormula.eval_not,
+      ← _root_.FinDFA.accepts_eq_toDFA_accepts, _root_.FinDFA.accepts_compl,
+      ← compileFinDFA_accepts_iff hk hM_s φ w, _root_.FinDFA.accepts_eq_toDFA_accepts]
+    rfl
   | _, .and φ ψ, w => by
-    simp [compileFinDFA, toBuchiFormula, compileFinDFA_accepts_iff hk hM_s φ w,
-      compileFinDFA_accepts_iff hk hM_s ψ w]
+    rw [compileFinDFA, toBuchiFormula, BuchiFormula.eval_and,
+      ← _root_.FinDFA.accepts_eq_toDFA_accepts, _root_.FinDFA.accepts_prodInter,
+      Language.mem_inf, _root_.FinDFA.accepts_eq_toDFA_accepts,
+      _root_.FinDFA.accepts_eq_toDFA_accepts,
+      compileFinDFA_accepts_iff hk hM_s φ w, compileFinDFA_accepts_iff hk hM_s ψ w]
   | _, .ex φ, w => by
     rw [compileFinDFA, toBuchiFormula, BuchiFormula.eval_ex]
     exact FinDFA.mem_toDFA_projZero hk (φ.compileFinDFA M_s)
@@ -764,7 +674,7 @@ theorem compileFinDFA_accepts_iff {Δ : Type u} [DecidableEq Δ] {k n_s : ℕ} [
 and evaluates acceptance at its start state on the empty word. -/
 def decideSentence {Δ : Type u} [DecidableEq Δ] {k n_s : ℕ} [NeZero k]
     (M_s : TauCeti.DFAO (Fin k) (Fin n_s) Δ) (φ : EffectiveBuchiFormula Δ 0) : Bool :=
-  (φ.compileFinDFA M_s).acceptsBool []
+  (φ.compileFinDFA M_s).evalBool []
 
 /-- **Soundness and completeness of `decideSentence`**: for `2 ≤ k`, `φ.decideSentence M_s = true`
 if and only if the closed sentence `φ` holds in `(ℕ, +, 0, 1, s)`. -/
@@ -773,7 +683,8 @@ theorem decideSentence_eq_true_iff {Δ : Type u} [DecidableEq Δ] {k n_s : ℕ} 
     (hM_s : ∀ d : List (Fin k), M_s.output (M_s.eval d) = s (Nat.ofDigits k (d.map Fin.val)))
     (φ : EffectiveBuchiFormula Δ 0) :
     φ.decideSentence M_s = true ↔ φ.toBuchiFormula.eval s Fin.elim0 := by
-  rw [decideSentence, FinDFA.acceptsBool_eq_true_iff, compileFinDFA_accepts_iff hk hM_s φ []]
+  rw [decideSentence, ← _root_.FinDFA.mem_accepts_iff, _root_.FinDFA.accepts_eq_toDFA_accepts,
+    compileFinDFA_accepts_iff hk hM_s φ []]
   have hemp : tupleOfDigits k ([] : List (Fin 0 → Fin k)) = Fin.elim0 :=
     funext fun i ↦ Fin.elim0 i
   rw [hemp]

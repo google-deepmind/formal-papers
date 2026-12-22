@@ -42,6 +42,11 @@ following R. A. Brualdi, *Permanent of the direct product of matrices*, Pacific 
   `Matrix.permanent_allOnes`, `Matrix.permanent_kronecker_allOnes`,
   `Matrix.permanent_kronecker_all_ones_fin_two`: reindexing invariance, equality cases for
   `n₁ = 1` or `n₂ = 1`, all-ones formulas, and strict `2 × 2` inequality witness.
+
+## References
+
+* Anna A. Taranenko, *Products of multidimensional matrices, stochastic matrices, and
+  permanents*, arXiv:2303.17278 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

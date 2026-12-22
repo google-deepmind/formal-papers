@@ -32,6 +32,12 @@ scalar delay equations $x'(t) = f(x(t), x(t - \tau))$.
 * Concrete witnesses: `ODE.exists_expDecay_scalarDelayFundamental_unit_zero_neg_one`,
   `ODE.nonlinearScalarDelay_lyapunovStable_zero_unit_delay_damped`,
   `ODE.not_forall_re_neg_hayesCharFun_unit_zero_neg_pi_div_two`.
+
+## References
+
+* Prajakta Rajmane, Jayvant Patade, M. T. Gophane, *Existence and Uniqueness Theorems for
+  Differential Equations with Proportional Delay*, arXiv:2303.09543 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -453,7 +459,7 @@ private lemma eqOn_zero_of_moment_eq_zero {ψ : ℝ → ℝ} (hcont : Continuous
     have hdiff : ∀ u ∈ Icc (0 : ℝ) 1, |ψ u - P.eval u| ≤ ε / M' := by
       intro u hu
       have h1 := ContinuousMap.norm_coe_le_norm (P.toContinuousMapOn (Icc 0 1) - ψC) ⟨u, hu⟩
-      simp only [ψC, ContinuousMap.coe_sub, Pi.sub_apply, Polynomial.toContinuousMapOn_apply,
+      simp only [ψC, FunLike.coe_sub, Pi.sub_apply, Polynomial.toContinuousMapOn_apply,
         ContinuousMap.coe_mk, Set.domRestrict_apply, Real.norm_eq_abs] at h1
       rw [abs_sub_comm] at h1
       exact h1.trans hP.le
@@ -616,7 +622,7 @@ private lemma bromwichHalfPlaneReal_inv_add_sq {c₀ σ : ℝ} (hσ : -c₀ < σ
         have hexp_pos : 0 < Real.exp (-s) := Real.exp_pos (-s)
         rw [smul_eq_mul, abs_neg, abs_of_pos hexp_pos, hψ_pos hexp_pos, Real.log_exp, neg_neg]
         have hp1 : (Real.exp (-s)) ^ n = Real.exp (-(n : ℝ) * s) := by
-          rw [← Real.exp_nat_mul]; congr 1; ring
+          rw [← Real.exp_natCast_mul]; congr 1; ring
         have hp2 : (Real.exp (-s)) ^ (r₀ - 1) = Real.exp (-(r₀ - 1) * s) := by
           rw [Real.rpow_def_of_pos hexp_pos, Real.log_exp]; congr 1; ring
         rw [hp1, hp2]

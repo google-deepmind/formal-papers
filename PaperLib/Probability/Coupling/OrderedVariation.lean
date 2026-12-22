@@ -70,6 +70,11 @@ approach to monotone Markov chains*, Lemma 4.1 & Corollary 5.1):
   `ProbabilityTheory.existsUnique_invariant_of_orderedAffinity_pos`.
 * `ProbabilityTheory.totalOrderedVariation_diracProba_false_true`,
   `ProbabilityTheory.kolmogorovOrderDist_diracProba_false_true`.
+
+## References
+
+* Takashi Kamihigashi, Qingyin Ma, John Stachurski, *Monotone Mixing and Distribution Dynamics*,
+  arXiv:2609.33900 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

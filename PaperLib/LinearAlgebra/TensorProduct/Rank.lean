@@ -2,21 +2,30 @@ module
 
 public import PaperLib.LinearAlgebra.TensorProduct.ModeProduct
 public import PaperLib.NumericalAnalysis.LinearAlgebra.Householder
+public import Mathlib.Analysis.Matrix.Normed
+
+import TauCeti.Analysis.Matrix.Frobenius
 
 /-!
-# Tensor Rank, Orthogonal Rank, Real QR Bridges, and Orthogonal Tucker Decompositions
+# Tensor Rank, Multilinear Rank, Real QR Bridges, and Orthogonal Tucker Decompositions
 
-This module develops coordinate-tensor canonical polyadic (CP) rank, real orthogonal CP rank,
-real QR and column-space orthonormal factorizations bridging `Householder` to
-`Matrix.IsOrthonormalCols`, and orthogonal Tucker decompositions inside `namespace Matrix`.
+This module develops coordinate-tensor canonical polyadic (CP) rank, mode-$k$ unfolding calculus
+and multilinear rank `Matrix.multilinearRank`, real orthogonal CP rank, real QR and column-space
+orthonormal factorizations bridging `Householder` to `Matrix.IsOrthonormalCols`, and orthogonal
+Tucker decompositions inside `namespace Matrix`.
 
 ## Main declarations
 
 * `Matrix.IsCPDecomp`, `Matrix.eCPRank`, `Matrix.cpRank`, `Matrix.modeUnfold`,
   `Matrix.bipartitionUnfold`, `Matrix.rank_sum_smul_vecMulVec_le`,
-  `Matrix.rank_modeUnfold_le_cpRank`, `Matrix.rank_bipartitionUnfold_le_cpRank`: weighted
-  canonical polyadic decompositions (working uniformly including `d = 0`), extended and finite CP
-  rank with full algebraic and invariance API, and mode/bipartition unfolding rank lower bounds.
+  `Matrix.rank_modeUnfold_le_cpRank`, `Matrix.rank_bipartitionUnfold_le_cpRank`,
+  `Matrix.modeUnfold_injective`, `Matrix.frobeniusNorm_modeUnfold`: weighted canonical polyadic
+  decompositions (working uniformly including `d = 0`), extended and finite CP rank with full
+  algebraic and invariance API, mode/bipartition unfolding rank lower bounds, and mode-$k$
+  unfolding calculus with Frobenius isometry.
+* `Matrix.multilinearRank`, `Matrix.multilinearRank_le_dim`, `Matrix.multilinearRank_le_cpRank`,
+  `Matrix.multilinearRank_add_le`, `Matrix.multilinearRank_smul_eq`: multilinear (Tucker) rank
+  tuple `k ↦ (modeUnfold k A).rank` over commutative semirings and fields.
 * `Matrix.IsOrthogonalCPDecomp`, `Matrix.IsNormalizedOrthogonalCPD`, `Matrix.eOrthogonalRank`,
   `Matrix.orthogonalRank`, `Matrix.cpRank_le_orthogonalRank`,
   `Matrix.sq_frobeniusNorm_of_isNormalizedOrthogonalCPD`: real Frobenius-orthogonal CP
@@ -24,9 +33,10 @@ real QR and column-space orthonormal factorizations bridging `Householder` to
   squared Frobenius norm identities.
 * `Matrix.isUnitaryCols_real_iff_isOrthonormalCols`, `Matrix.exists_real_qr`,
   `Matrix.exists_real_thin_qr`, `Matrix.exists_real_rank_qr`,
-  `Matrix.exists_real_colSpace_factor`: real QR bridges from unitary Householder factorizations
-  to `Matrix.orthogonalGroup`, `Matrix.IsOrthonormalCols`, upper-trapezoidal `min m n` factors,
-  and exact-rank column-space orthonormal factorizations.
+  `Matrix.exists_real_colSpace_factor`, `Matrix.exists_orthonormalCols_extension`: real QR bridges
+  from unitary Householder factorizations to `Matrix.orthogonalGroup`, `Matrix.IsOrthonormalCols`,
+  upper-trapezoidal `min m n` factors, exact-rank column-space orthonormal factorizations, and
+  orthonormal column extension.
 * `Matrix.TuckerDecomp`, `Matrix.TuckerDecomp.eval`, `Matrix.TuckerDecomp.IsOrthogonal`,
   `Matrix.stackedModeMatrix`, `Matrix.sum_smul_outerProd_eq_multilinearContract`,
   `Matrix.exists_orthogonalTucker_of_sum_outerProd`,
@@ -35,12 +45,25 @@ real QR and column-space orthonormal factorizations bridging `Householder` to
   decompositions (with upper-trapezoidal core sparsity or exact column-space mode ranks).
 * `Matrix.cpRank_outerProd_one_fin_two`, `Matrix.orthogonalRank_outerProd_one_fin_two`,
   `Matrix.not_isCPDecomp_idTensorFinTwo_one`, `Matrix.cpRank_idTensorFinTwo`,
-  `Matrix.orthogonalRank_idTensorFinTwo`, `Matrix.exists_isOrthogonal_tuckerDecomp_fin_two`,
-  `Matrix.exists_not_isOrthogonal_tuckerDecomp_fin_two`: concrete `2 × 2` rank and orthogonal
-  Tucker non-vacuity and sharpness witnesses.
+  `Matrix.orthogonalRank_idTensorFinTwo`, `Matrix.multilinearRank_idTensorFinTwo`,
+  `Matrix.exists_isOrthogonal_tuckerDecomp_fin_two`,
+  `Matrix.exists_not_isOrthogonal_tuckerDecomp_fin_two`: concrete `2 × 2` rank, multilinear rank,
+  and orthogonal Tucker non-vacuity and sharpness witnesses.
+
+## References
+
+* L. R. Tucker, "Some mathematical notes on three-mode factor analysis", *Psychometrika* 31
+  (1966), 279–311.
+* L. De Lathauwer, B. De Moor, and J. Vandewalle, "A multilinear singular value decomposition",
+  *SIAM J. Matrix Anal. Appl.* 21 (2000), no. 4, 1253–1278.
+* T. G. Kolda and B. W. Bader, "Tensor decompositions and applications", *SIAM Rev.* 51 (2009),
+  no. 3, 455–500.
+* J. M. Landsberg, *Tensors: Geometry and Applications*, Graduate Studies in Mathematics 128,
+  AMS, 2012.
+* W. Hackbusch, *Tensor Spaces and Numerical Tensor Calculus*, Springer, 2012.
 -/
 
-@[expose] public section
+public section
 
 namespace Matrix
 
@@ -81,14 +104,14 @@ private lemma sum_smul_outerProd_extend {d r₁ r₂ : ℕ} {n : Fin d → ℕ} 
     (hle : r₁ ≤ r₂) (c : Fin r₁ → R) (u : Fin r₁ → (k : Fin d) → Fin (n k) → R) :
     ∑ t : Fin r₁, c t • outerProd (u t) =
       ∑ t : Fin r₂,
-        (if ht : t.1 < r₁ then c ⟨t.1, ht⟩ else 0) •
-          outerProd (if ht : t.1 < r₁ then u ⟨t.1, ht⟩ else 0) := by
+        (if ht : t.val < r₁ then c ⟨t.val, ht⟩ else 0) •
+          outerProd (if ht : t.val < r₁ then u ⟨t.val, ht⟩ else 0) := by
   rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (Fin.castLE hle)))]
   · rw [Finset.sum_image fun a _ b _ hab ↦ Fin.castLE_injective hle hab]
     exact Finset.sum_congr rfl fun t _ ↦ by simp [t.isLt]
   · intro t _ hnot
-    have hge : ¬ t.1 < r₁ := fun hlt ↦
-      hnot (Finset.mem_image.mpr ⟨⟨t.1, hlt⟩, Finset.mem_univ _, rfl⟩)
+    have hge : ¬ t.val < r₁ := fun hlt ↦
+      hnot (Finset.mem_image.mpr ⟨⟨t.val, hlt⟩, Finset.mem_univ _, rfl⟩)
     simp [hge]
 
 private lemma eq_sum_stdBasis_outerProd {d : ℕ} {n : Fin d → ℕ} {R : Type*} [CommSemiring R]
@@ -115,7 +138,7 @@ variable {d : ℕ} {n : Fin d → ℕ} {R : Type*} [CommSemiring R]
 /-- A multiway coordinate tensor `A` admits a *canonical polyadic (CP) decomposition* of length `r`
 if it can be written as a weighted sum `∑ t : Fin r, c t • outerProd (u t)` of `r` rank-one outer
 products. -/
-def IsCPDecomp (A : ((k : Fin d) → Fin (n k)) → R) (r : ℕ) : Prop :=
+@[expose] def IsCPDecomp (A : ((k : Fin d) → Fin (n k)) → R) (r : ℕ) : Prop :=
   ∃ (c : Fin r → R) (u : Fin r → (k : Fin d) → Fin (n k) → R),
     A = ∑ t : Fin r, c t • outerProd (u t)
 
@@ -181,7 +204,7 @@ theorem exists_isCPDecomp (A : ((k : Fin d) → Fin (n k)) → R) :
     IsCPDecomp A (∏ k : Fin d, n k) := ⟨_, _, eq_sum_stdBasis_outerProd A⟩
 
 /-- The extended canonical polyadic (CP) rank of a coordinate tensor `A` in `ℕ∞`. -/
-noncomputable def eCPRank (A : ((k : Fin d) → Fin (n k)) → R) : ℕ∞ :=
+@[expose] noncomputable def eCPRank (A : ((k : Fin d) → Fin (n k)) → R) : ℕ∞ :=
   sInf {r : ℕ∞ | ∃ m : ℕ, r = m ∧ IsCPDecomp A m}
 
 /-- Definitional expansion of `Matrix.eCPRank`. -/
@@ -189,7 +212,8 @@ theorem eCPRank_def (A : ((k : Fin d) → Fin (n k)) → R) :
     eCPRank A = sInf {r : ℕ∞ | ∃ m : ℕ, r = m ∧ IsCPDecomp A m} := rfl
 
 /-- The canonical polyadic (CP) rank of a coordinate tensor `A` in `ℕ`. -/
-noncomputable def cpRank (A : ((k : Fin d) → Fin (n k)) → R) : ℕ := (eCPRank A).toNat
+@[expose] noncomputable def cpRank (A : ((k : Fin d) → Fin (n k)) → R) : ℕ :=
+  (eCPRank A).toNat
 
 /-- Definitional expansion of `Matrix.cpRank`. -/
 theorem cpRank_def (A : ((k : Fin d) → Fin (n k)) → R) : cpRank A = (eCPRank A).toNat := rfl
@@ -240,6 +264,11 @@ theorem cpRank_outerProd_eq_one {u : (k : Fin d) → Fin (n k) → R} (hu : oute
   have hne : cpRank (outerProd u) ≠ 0 := mt cpRank_eq_zero_iff.mp hu
   omega
 
+/-- Exact value of `Matrix.cpRank (outerProd u)`. -/
+theorem cpRank_outerProd (u : (k : Fin d) → Fin (n k) → R) :
+    cpRank (outerProd u) = @ite ℕ (outerProd u = 0) (Classical.propDecidable _) 0 1 := by
+  by_cases h : outerProd u = 0 <;> simp [h, cpRank_outerProd_eq_one]
+
 /-- Subadditivity of CP rank: `cpRank (A + B) ≤ cpRank A + cpRank B`. -/
 theorem cpRank_add_le (A B : ((k : Fin d) → Fin (n k)) → R) :
     cpRank (A + B) ≤ cpRank A + cpRank B :=
@@ -285,7 +314,7 @@ variable {d : ℕ} {n : Fin d → ℕ} {R : Type*}
 
 /-- Any weighted sum of `r` outer-product matrices `c t • vecMulVec (a t) (b t)` has matrix rank
 at most `r`. -/
-theorem rank_sum_smul_vecMulVec_le {α β K : Type*} [Fintype β] [CommSemiring K]
+theorem rank_sum_smul_vecMulVec_le {α β K : Type*} [Finite β] [CommSemiring K]
     [StrongRankCondition K] {r : ℕ} (c : Fin r → K) (a : Fin r → α → K) (b : Fin r → β → K) :
     (∑ t : Fin r, c t • Matrix.vecMulVec (a t) (b t)).rank ≤ r := by
   let P : Matrix α (Fin r) K := Matrix.of fun i t ↦ c t * a t i
@@ -298,7 +327,7 @@ theorem rank_sum_smul_vecMulVec_le {α β K : Type*} [Fintype β] [CommSemiring 
 
 /-- Mode-`k` matricization (unfolding) of a `d`-way coordinate tensor `A` into a matrix with rows
 indexed by `Fin (n k)` and columns indexed by the complementary multi-indices. -/
-def modeUnfold (k : Fin d) (A : ((j : Fin d) → Fin (n j)) → R) :
+@[expose] def modeUnfold (k : Fin d) (A : ((j : Fin d) → Fin (n j)) → R) :
     Matrix (Fin (n k)) ((j : {j : Fin d // j ≠ k}) → Fin (n j)) R :=
   Matrix.of fun i rest ↦ A fun j ↦ if h : j = k then h ▸ i else rest ⟨j, h⟩
 
@@ -312,10 +341,58 @@ theorem modeUnfold_def (k : Fin d) (A : ((j : Fin d) → Fin (n j)) → R) :
     (i : Fin (n k)) (rest : (j : {j : Fin d // j ≠ k}) → Fin (n j)) :
     modeUnfold k A i rest = A fun j ↦ if h : j = k then h ▸ i else rest ⟨j, h⟩ := rfl
 
+/-- Mode-`k` unfolding is injective for every mode `k : Fin d`. -/
+theorem modeUnfold_injective (k : Fin d) :
+    Function.Injective (modeUnfold (R := R) (n := n) k) := fun _ _ h ↦ funext fun idx ↦ by
+  simpa only [modeUnfold_apply, show (fun j ↦ if hj : j = k then hj ▸ idx k else idx j) = idx
+    from funext fun j ↦ by split_ifs with hj <;> [subst hj; skip] <;> rfl] using
+      congr_arg (fun M ↦ M (idx k) (fun j ↦ idx j.val)) h
+
+/-- Mode-`k` unfolding sends `0` to `0`. -/
+theorem modeUnfold_zero [Zero R] (k : Fin d) :
+    modeUnfold k (0 : ((j : Fin d) → Fin (n j)) → R) = 0 := by ext i rest; simp [modeUnfold_apply]
+
+/-- Mode-`k` unfolding vanishes if and only if the tensor is `0`. -/
+theorem modeUnfold_eq_zero_iff [Zero R] (k : Fin d)
+    {A : ((j : Fin d) → Fin (n j)) → R} : modeUnfold k A = 0 ↔ A = 0 :=
+  ⟨fun h ↦ modeUnfold_injective k (h.trans (modeUnfold_zero k).symm), (· ▸ modeUnfold_zero k)⟩
+
+/-- Mode-`k` unfolding commutes with entrywise tensor addition. -/
+theorem modeUnfold_add [Add R] (k : Fin d) (A B : ((j : Fin d) → Fin (n j)) → R) :
+    modeUnfold k (A + B) = modeUnfold k A + modeUnfold k B := by ext i rest; simp [modeUnfold_apply]
+
+/-- Mode-`k` unfolding commutes with entrywise tensor subtraction. -/
+theorem modeUnfold_sub [Sub R] (k : Fin d) (A B : ((j : Fin d) → Fin (n j)) → R) :
+    modeUnfold k (A - B) = modeUnfold k A - modeUnfold k B := by ext i rest; simp [modeUnfold_apply]
+
+/-- Mode-`k` unfolding commutes with scalar multiplication. -/
+theorem modeUnfold_smul {S : Type*} [SMul S R] (k : Fin d) (c : S)
+    (A : ((j : Fin d) → Fin (n j)) → R) : modeUnfold k (c • A) = c • modeUnfold k A := by
+  ext i rest; simp [modeUnfold_apply]
+
+open scoped Matrix.Norms.Frobenius in
+/-- Squared Frobenius norm isometry of mode-`k` unfolding. -/
+theorem frobeniusNorm_modeUnfold_sq (k : Fin d) (A : ((j : Fin d) → Fin (n j)) → ℝ) :
+    ‖modeUnfold k A‖ ^ 2 = frobeniusNorm A ^ 2 := by
+  rw [← real_inner_self_eq_norm_sq, frobenius_real_inner_eq_sum_mul, sq_frobeniusNorm,
+    frobeniusInner_def, ← Fintype.sum_prod_type
+      (f := fun p : Fin (n k) × ((j : {j : Fin d // j ≠ k}) → Fin (n j)) ↦
+        modeUnfold k A p.1 p.2 * modeUnfold k A p.1 p.2)]
+  symm; let e := Equiv.piSplitAt k (fun j ↦ Fin (n j))
+  refine Fintype.sum_equiv e _ _ fun idx ↦ ?_
+  rw [show modeUnfold k A (e idx).1 (e idx).2 = A idx by
+    rw [modeUnfold_apply]; congr 1; funext j; split_ifs with hj <;> [subst hj; skip] <;> simp [e]]
+
+open scoped Matrix.Norms.Frobenius in
+/-- Frobenius norm isometry of mode-`k` unfolding: `‖modeUnfold k A‖_F = frobeniusNorm A`. -/
+theorem frobeniusNorm_modeUnfold (k : Fin d) (A : ((j : Fin d) → Fin (n j)) → ℝ) :
+    ‖modeUnfold k A‖ = frobeniusNorm A :=
+  (sq_eq_sq₀ (norm_nonneg _) (frobeniusNorm_nonneg A)).mp (frobeniusNorm_modeUnfold_sq k A)
+
 /-- Mode-`k` unfolding of a rank-one outer product is a rank-one outer-product matrix. -/
 theorem modeUnfold_outerProd [CommSemiring R] (k : Fin d) (u : (j : Fin d) → Fin (n j) → R) :
     modeUnfold k (outerProd u) =
-      vecMulVec (u k) (fun rest ↦ ∏ j : {j : Fin d // j ≠ k}, u j.1 (rest j)) := by
+      vecMulVec (u k) (fun rest ↦ ∏ j : {j : Fin d // j ≠ k}, u j.val (rest j)) := by
   ext i rest; simp only [modeUnfold_apply, outerProd_apply, vecMulVec_apply]
   rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ k)]; simp only [↓reduceDIte]; congr 1
   exact (Finset.prod_subtype (Finset.univ.erase k)
@@ -329,7 +406,7 @@ theorem rank_modeUnfold_le_cpRank {K : Type*} [CommSemiring K] [StrongRankCondit
   set r := cpRank A; rcases isCPDecomp_cpRank A with ⟨c, u, hA⟩
   have hunf : modeUnfold k A =
       ∑ t : Fin r, c t •
-        vecMulVec (u t k) (fun rest ↦ ∏ j : {j : Fin d // j ≠ k}, u t j.1 (rest j)) := by
+        vecMulVec (u t k) (fun rest ↦ ∏ j : {j : Fin d // j ≠ k}, u t j.val (rest j)) := by
     rw [hA]; ext i rest
     simp only [modeUnfold_apply, Finset.sum_apply, Matrix.sum_apply, Pi.smul_apply,
       Matrix.smul_apply, smul_eq_mul, ← modeUnfold_outerProd]; rfl
@@ -337,7 +414,8 @@ theorem rank_modeUnfold_le_cpRank {K : Type*} [CommSemiring K] [StrongRankCondit
 
 /-- General bipartition matricization (unfolding) of a `d`-way coordinate tensor `A` grouping
 modes satisfying `p` as rows and modes satisfying `¬ p` as columns. -/
-def bipartitionUnfold (p : Fin d → Prop) [DecidablePred p] (A : ((j : Fin d) → Fin (n j)) → R) :
+@[expose] def bipartitionUnfold (p : Fin d → Prop) [DecidablePred p]
+    (A : ((j : Fin d) → Fin (n j)) → R) :
     Matrix ((j : {j : Fin d // p j}) → Fin (n j))
       ((j : {j : Fin d // ¬ p j}) → Fin (n j)) R :=
   Matrix.of fun i₁ i₂ ↦ A fun j ↦ if h : p j then i₁ ⟨j, h⟩ else i₂ ⟨j, h⟩
@@ -358,8 +436,8 @@ theorem bipartitionUnfold_def (p : Fin d → Prop) [DecidablePred p]
 theorem bipartitionUnfold_outerProd [CommSemiring R] (p : Fin d → Prop) [DecidablePred p]
     (u : (j : Fin d) → Fin (n j) → R) :
     bipartitionUnfold p (outerProd u) =
-      vecMulVec (fun i₁ ↦ ∏ j : {j : Fin d // p j}, u j.1 (i₁ j))
-        (fun i₂ ↦ ∏ j : {j : Fin d // ¬ p j}, u j.1 (i₂ j)) := by
+      vecMulVec (fun i₁ ↦ ∏ j : {j : Fin d // p j}, u j.val (i₁ j))
+        (fun i₂ ↦ ∏ j : {j : Fin d // ¬ p j}, u j.val (i₂ j)) := by
   ext i₁ i₂; simp only [bipartitionUnfold_apply, outerProd_apply, vecMulVec_apply]
   rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ p]; congr 1
   · exact (Finset.prod_subtype (Finset.univ.filter p)
@@ -378,14 +456,138 @@ theorem rank_bipartitionUnfold_le_cpRank {K : Type*} [CommSemiring K] [StrongRan
   set r := cpRank A; rcases isCPDecomp_cpRank A with ⟨c, u, hA⟩
   have hunf : bipartitionUnfold p A =
       ∑ t : Fin r, c t •
-        vecMulVec (fun i₁ ↦ ∏ j : {j : Fin d // p j}, u t j.1 (i₁ j))
-          (fun i₂ ↦ ∏ j : {j : Fin d // ¬ p j}, u t j.1 (i₂ j)) := by
+        vecMulVec (fun i₁ ↦ ∏ j : {j : Fin d // p j}, u t j.val (i₁ j))
+          (fun i₂ ↦ ∏ j : {j : Fin d // ¬ p j}, u t j.val (i₂ j)) := by
     rw [hA]; ext i₁ i₂
     simp only [bipartitionUnfold_apply, Finset.sum_apply, Matrix.sum_apply, Pi.smul_apply,
       Matrix.smul_apply, smul_eq_mul, ← bipartitionUnfold_outerProd]; rfl
   rw [hunf]; exact rank_sum_smul_vecMulVec_le c _ _
 
 end UnfoldingRankBounds
+
+/-! ### 1b. Multilinear (Tucker) rank -/
+
+section MultilinearRank
+
+/-- The multilinear (Tucker) rank tuple `k ↦ (modeUnfold k A).rank` of a `d`-way tensor `A`. -/
+@[expose] noncomputable def multilinearRank {d : ℕ} {n : Fin d → ℕ} {R : Type*} [CommSemiring R]
+    (A : ((k : Fin d) → Fin (n k)) → R) : Fin d → ℕ := fun k ↦ (modeUnfold k A).rank
+
+/-- Definitional expansion of `Matrix.multilinearRank`. -/
+theorem multilinearRank_def {d : ℕ} {n : Fin d → ℕ} {R : Type*} [CommSemiring R]
+    (A : ((k : Fin d) → Fin (n k)) → R) :
+    multilinearRank A = fun k ↦ (modeUnfold k A).rank := rfl
+
+/-- Coordinate evaluation of `Matrix.multilinearRank`. -/
+@[simp, grind =] theorem multilinearRank_apply {d : ℕ} {n : Fin d → ℕ} {R : Type*} [CommSemiring R]
+    (A : ((k : Fin d) → Fin (n k)) → R) (k : Fin d) :
+    multilinearRank A k = (modeUnfold k A).rank := rfl
+
+/-- The multilinear rank of the zero tensor is `0`. -/
+@[simp, grind =] theorem multilinearRank_zero {d : ℕ} {n : Fin d → ℕ} {K : Type*} [CommSemiring K]
+    [Nontrivial K] : multilinearRank (0 : ((k : Fin d) → Fin (n k)) → K) = 0 := by
+  funext k; rw [multilinearRank_apply, modeUnfold_zero, Matrix.rank_zero]; rfl
+
+/-- Over a field `K`, `multilinearRank A k = 0` holds if and only if `A = 0`. -/
+@[grind =] theorem multilinearRank_apply_eq_zero_iff {d : ℕ} {n : Fin d → ℕ} {K : Type*}
+    [Field K] (A : ((k : Fin d) → Fin (n k)) → K) (k : Fin d) :
+    multilinearRank A k = 0 ↔ A = 0 := by
+  refine ⟨fun h ↦ ?_, (· ▸ congr_fun multilinearRank_zero k)⟩
+  have hbot : LinearMap.range (modeUnfold k A).mulVecLin = ⊥ :=
+    Submodule.finrank_eq_zero.mp
+      ((Matrix.finrank_range_mulVecLin (modeUnfold k A)).trans
+        ((multilinearRank_apply A k).symm.trans h))
+  refine (modeUnfold_eq_zero_iff k).mp ?_; ext i rest; classical
+  have hmem : (modeUnfold k A).mulVecLin (Pi.single rest 1) ∈
+      LinearMap.range (modeUnfold k A).mulVecLin := LinearMap.mem_range_self _ _
+  rw [hbot, Submodule.mem_bot] at hmem; simpa [mulVec_single] using congr_fun hmem i
+
+/-- Over a field `K` and for positive tensor order `0 < d`, `multilinearRank A = 0 ↔ A = 0`. -/
+@[simp, grind =] theorem multilinearRank_eq_zero_iff {d : ℕ} (hd : 0 < d) {n : Fin d → ℕ}
+    {K : Type*} [Field K] {A : ((k : Fin d) → Fin (n k)) → K} :
+    multilinearRank A = 0 ↔ A = 0 :=
+  ⟨fun h ↦ (multilinearRank_apply_eq_zero_iff A ⟨0, hd⟩).mp (congr_fun h ⟨0, hd⟩),
+    (· ▸ multilinearRank_zero)⟩
+
+/-- Mode-`k` multilinear rank is bounded above by the ambient mode dimension `n k`. -/
+theorem multilinearRank_le_dim {d : ℕ} {n : Fin d → ℕ} {K : Type*} [CommSemiring K]
+    [StrongRankCondition K] (A : ((k : Fin d) → Fin (n k)) → K) (k : Fin d) :
+    multilinearRank A k ≤ n k := by
+  rw [multilinearRank_apply]; simpa using (modeUnfold k A).rank_le_card_height
+
+/-- Mode-`k` multilinear rank is bounded above by the product of complementary mode dimensions. -/
+theorem multilinearRank_le_prod_compl {d : ℕ} {n : Fin d → ℕ} {K : Type*} [CommSemiring K]
+    [StrongRankCondition K] (A : ((k : Fin d) → Fin (n k)) → K) (k : Fin d) :
+    multilinearRank A k ≤ ∏ j : {j : Fin d // j ≠ k}, n j.val := by
+  rw [multilinearRank_apply]
+  simpa only [Fintype.card_pi, Fintype.card_fin] using (modeUnfold k A).rank_le_card_width
+
+/-- Mode-`k` multilinear rank is bounded above by the canonical polyadic rank `cpRank A`. -/
+theorem multilinearRank_le_cpRank {d : ℕ} {n : Fin d → ℕ} {K : Type*} [CommSemiring K]
+    [StrongRankCondition K] (A : ((k : Fin d) → Fin (n k)) → K) (k : Fin d) :
+    multilinearRank A k ≤ cpRank A := rank_modeUnfold_le_cpRank k A
+
+/-- Scalar multiplication does not increase `Matrix.multilinearRank` over a field `K`. -/
+theorem multilinearRank_smul_le {d : ℕ} {n : Fin d → ℕ} {K : Type*} [Field K] (a : K)
+    (A : ((k : Fin d) → Fin (n k)) → K) (k : Fin d) :
+    multilinearRank (a • A) k ≤ multilinearRank A k := by
+  rw [multilinearRank_apply, multilinearRank_apply, modeUnfold_smul,
+    ← finrank_span_range_col, ← finrank_span_range_col]
+  have : FiniteDimensional K (Submodule.span K (Set.range (modeUnfold k A).col)) :=
+    FiniteDimensional.span_of_finite K (Set.finite_range _)
+  exact Submodule.finrank_mono (Submodule.span_le.mpr fun _ ⟨j, hj⟩ ↦
+    hj ▸ Submodule.smul_mem _ a (Submodule.subset_span ⟨j, rfl⟩))
+
+/-- Nonzero scalar multiplication over a field preserves `Matrix.multilinearRank`. -/
+theorem multilinearRank_smul_eq {d : ℕ} {n : Fin d → ℕ} {K : Type*} [Field K] {a : K}
+    (ha : a ≠ 0) (A : ((k : Fin d) → Fin (n k)) → K) :
+    multilinearRank (a • A) = multilinearRank A := by
+  funext k; rw [multilinearRank_apply, multilinearRank_apply, modeUnfold_smul]
+  exact rank_smul_of_mem_nonZeroDivisors (modeUnfold k A) (mem_nonZeroDivisors_of_ne_zero ha)
+
+/-- Subadditivity of `Matrix.multilinearRank` over a field `K`. -/
+theorem multilinearRank_add_le {d : ℕ} {n : Fin d → ℕ} {K : Type*} [Field K]
+    (A B : ((k : Fin d) → Fin (n k)) → K) (k : Fin d) :
+    multilinearRank (A + B) k ≤ multilinearRank A k + multilinearRank B k := by
+  simp only [multilinearRank_apply, modeUnfold_add, ← finrank_span_range_col]
+  let SA := Submodule.span K (Set.range (modeUnfold k A).col)
+  let SB := Submodule.span K (Set.range (modeUnfold k B).col)
+  have : FiniteDimensional K SA := FiniteDimensional.span_of_finite K (Set.finite_range _)
+  have : FiniteDimensional K SB := FiniteDimensional.span_of_finite K (Set.finite_range _)
+  have : FiniteDimensional K ↥(SA ⊔ SB) := Submodule.finiteDimensional_sup SA SB
+  have hle : Submodule.span K (Set.range (modeUnfold k A + modeUnfold k B).col) ≤ SA ⊔ SB :=
+    Submodule.span_le.mpr fun _ ⟨j, hj⟩ ↦ hj ▸ Submodule.add_mem _
+      (Submodule.mem_sup_left (Submodule.subset_span ⟨j, rfl⟩))
+      (Submodule.mem_sup_right (Submodule.subset_span ⟨j, rfl⟩))
+  have hsup := Submodule.finrank_sup_add_finrank_inf_eq SA SB
+  have hmono := Submodule.finrank_mono hle
+  change Module.finrank K ↥(Submodule.span K (Set.range (modeUnfold k A + modeUnfold k B).col)) ≤
+    Module.finrank K ↥SA + Module.finrank K ↥SB
+  omega
+
+/-- Every rank-one outer product has mode-`k` multilinear rank at most `1`. -/
+theorem multilinearRank_outerProd_le_one {d : ℕ} {n : Fin d → ℕ} {K : Type*} [CommSemiring K]
+    [StrongRankCondition K] (u : (j : Fin d) → Fin (n j) → K) (k : Fin d) :
+    multilinearRank (outerProd u) k ≤ 1 := by
+  rw [multilinearRank_apply, modeUnfold_outerProd]; exact Matrix.rank_vecMulVec_le _ _
+
+/-- Over a field `K`, every nonzero rank-one outer product has mode-`k` multilinear rank `1`. -/
+theorem multilinearRank_outerProd_eq_one {d : ℕ} {n : Fin d → ℕ} {K : Type*} [Field K]
+    {u : (j : Fin d) → Fin (n j) → K} (hu : outerProd u ≠ 0) (k : Fin d) :
+    multilinearRank (outerProd u) k = 1 := by
+  have hle := multilinearRank_outerProd_le_one u k
+  have hne := mt (multilinearRank_apply_eq_zero_iff (outerProd u) k).mp hu
+  omega
+
+/-- Exact value of `Matrix.multilinearRank (outerProd u) k` over a field `K`. -/
+theorem multilinearRank_outerProd {d : ℕ} {n : Fin d → ℕ} {K : Type*} [Field K]
+    (u : (j : Fin d) → Fin (n j) → K) (k : Fin d) :
+    multilinearRank (outerProd u) k = @ite ℕ (outerProd u = 0) (Classical.propDecidable _) 0 1 := by
+  split_ifs with h
+  · rw [h, multilinearRank_zero]; rfl
+  · exact multilinearRank_outerProd_eq_one h k
+
+end MultilinearRank
 
 /-! ### 2. Real orthogonal CP rank -/
 
@@ -394,7 +596,7 @@ variable {d : ℕ} {n : Fin d → ℕ}
 
 /-- A real coordinate tensor `A` admits an *orthogonal CP decomposition* of length `r` if it is a
 sum of `r` pairwise Frobenius-orthogonal weighted rank-one outer products. -/
-def IsOrthogonalCPDecomp (A : ((k : Fin d) → Fin (n k)) → ℝ) (r : ℕ) : Prop :=
+@[expose] def IsOrthogonalCPDecomp (A : ((k : Fin d) → Fin (n k)) → ℝ) (r : ℕ) : Prop :=
   ∃ (c : Fin r → ℝ) (u : Fin r → (k : Fin d) → Fin (n k) → ℝ),
     A = ∑ t : Fin r, c t • outerProd (u t) ∧
     Pairwise fun i j ↦ frobeniusInner (c i • outerProd (u i)) (c j • outerProd (u j)) = 0
@@ -410,7 +612,7 @@ theorem isOrthogonalCPDecomp_def (A : ((k : Fin d) → Fin (n k)) → ℝ) (r : 
 /-- A real coordinate tensor `A` admits a *normalized orthogonal CP decomposition* of length `r` if
 it is a weighted sum of `r` pairwise Frobenius-orthogonal rank-one outer products whose mode
 vectors all have unit Euclidean norm (`u t k ⬝ᵥ u t k = 1`). -/
-def IsNormalizedOrthogonalCPD (A : ((k : Fin d) → Fin (n k)) → ℝ) (r : ℕ) : Prop :=
+@[expose] def IsNormalizedOrthogonalCPD (A : ((k : Fin d) → Fin (n k)) → ℝ) (r : ℕ) : Prop :=
   ∃ (c : Fin r → ℝ) (u : Fin r → (k : Fin d) → Fin (n k) → ℝ),
     A = ∑ t : Fin r, c t • outerProd (u t) ∧
     (∀ t k, dotProduct (u t k) (u t k) = 1) ∧
@@ -452,9 +654,9 @@ theorem IsOrthogonalCPDecomp.mono {A : ((k : Fin d) → Fin (n k)) → ℝ} {r�
     (h : IsOrthogonalCPDecomp A r₁) (hle : r₁ ≤ r₂) : IsOrthogonalCPDecomp A r₂ := by
   rcases h with ⟨c, u, rfl, horth⟩
   refine ⟨_, _, sum_smul_outerProd_extend hle c u, fun i j hij ↦ ?_⟩; dsimp only
-  by_cases hi : i.1 < r₁
-  · by_cases hj : j.1 < r₁
-    · have hne : (⟨i.1, hi⟩ : Fin r₁) ≠ ⟨j.1, hj⟩ := fun heq ↦ hij (Fin.ext (Fin.mk.inj heq))
+  by_cases hi : i.val < r₁
+  · by_cases hj : j.val < r₁
+    · have hne : (⟨i.val, hi⟩ : Fin r₁) ≠ ⟨j.val, hj⟩ := fun heq ↦ hij (Fin.ext (Fin.mk.inj heq))
       simpa [hi, hj] using horth hne
     · simp [hj]
   · simp [hi]
@@ -504,7 +706,7 @@ theorem exists_isOrthogonalCPDecomp (A : ((k : Fin d) → Fin (n k)) → ℝ) :
   (exists_isNormalizedOrthogonalCPD A).isOrthogonalCPDecomp
 
 /-- The extended orthogonal CP rank of a real coordinate tensor `A` in `ℕ∞`. -/
-noncomputable def eOrthogonalRank (A : ((k : Fin d) → Fin (n k)) → ℝ) : ℕ∞ :=
+@[expose] noncomputable def eOrthogonalRank (A : ((k : Fin d) → Fin (n k)) → ℝ) : ℕ∞ :=
   sInf {r : ℕ∞ | ∃ m : ℕ, r = m ∧ IsOrthogonalCPDecomp A m}
 
 /-- Definitional expansion of `Matrix.eOrthogonalRank`. -/
@@ -512,7 +714,7 @@ theorem eOrthogonalRank_def (A : ((k : Fin d) → Fin (n k)) → ℝ) :
     eOrthogonalRank A = sInf {r : ℕ∞ | ∃ m : ℕ, r = m ∧ IsOrthogonalCPDecomp A m} := rfl
 
 /-- The orthogonal CP rank of a real coordinate tensor `A` in `ℕ`. -/
-noncomputable def orthogonalRank (A : ((k : Fin d) → Fin (n k)) → ℝ) : ℕ :=
+@[expose] noncomputable def orthogonalRank (A : ((k : Fin d) → Fin (n k)) → ℝ) : ℕ :=
   (eOrthogonalRank A).toNat
 
 /-- Definitional expansion of `Matrix.orthogonalRank`. -/
@@ -703,10 +905,10 @@ theorem exists_real_rank_qr {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) :
       ← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (Fin.castLE hkm)))]
     · rw [Finset.sum_image fun a _ b _ hab ↦ Fin.castLE_injective hkm hab]; rfl
     · intro l _ hl
-      have hge : min m n ≤ l.1 := by
+      have hge : min m n ≤ l.val := by
         by_contra hlt
-        exact hl (Finset.mem_image.mpr ⟨⟨l.1, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, rfl⟩)
-      have hnl : n ≤ l.1 := by have := l.isLt; omega
+        exact hl (Finset.mem_image.mpr ⟨⟨l.val, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, rfl⟩)
+      have hnl : n ≤ l.val := by have := l.isLt; omega
       rw [isUpperTrapezoidal_iff.mp hR₀ l j (lt_of_lt_of_le j.isLt hnl), mul_zero]
   exact ⟨Q, R, hQ, hR, hQR⟩
 
@@ -720,8 +922,9 @@ theorem exists_real_colSpace_factor {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ)
   let S : Submodule ℝ (EuclideanSpace ℝ (Fin m)) :=
     LinearMap.range (e.toLinearMap.comp A.mulVecLin)
   have hfin : Module.finrank ℝ S = A.rank := by
-    rw [Matrix.rank, show S = Submodule.map e.toLinearMap (LinearMap.range A.mulVecLin) from
-      LinearMap.range_comp A.mulVecLin e.toLinearMap, LinearEquiv.finrank_map_eq]
+    rw [show S = Submodule.map e.toLinearMap (LinearMap.range A.mulVecLin) from
+      LinearMap.range_comp A.mulVecLin e.toLinearMap, LinearEquiv.finrank_map_eq,
+      Matrix.finrank_range_mulVecLin]
   let b : OrthonormalBasis (Fin A.rank) ℝ S := (stdOrthonormalBasis ℝ S).reindex (finCongr hfin)
   let Q : Matrix (Fin m) (Fin A.rank) ℝ :=
     Matrix.of fun i k ↦ (b k : EuclideanSpace ℝ (Fin m)).ofLp i
@@ -745,6 +948,45 @@ theorem exists_real_colSpace_factor {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ)
   rw [Matrix.mul_apply, PiLp.inner_apply, mul_comm]; congr 1
   exact Finset.sum_congr rfl fun l _ ↦ by simp [Q, v, e, col_apply, mul_comm]
 
+/-- Restricting columns of a real orthonormal-column matrix along an injective index map preserves
+column orthonormality. -/
+theorem isOrthonormalCols_submatrix {m n p : ℕ} {Q : Matrix (Fin m) (Fin n) ℝ}
+    (hQ : Q.IsOrthonormalCols) {f : Fin p → Fin n} (hf : Function.Injective f) :
+    (Q.submatrix id f).IsOrthonormalCols := by
+  rw [isOrthonormalCols_iff]; ext i j
+  have hij : (Qᵀ * Q) (f i) (f j) = (1 : Matrix (Fin n) (Fin n) ℝ) (f i) (f j) := by
+    rw [isOrthonormalCols_iff.mp hQ]
+  simpa [Matrix.mul_apply, Matrix.one_apply, hf.eq_iff] using hij
+
+/-- Any real `m × r₀` matrix `Q₀` with orthonormal columns extends for `r₀ ≤ r ≤ m` to a real
+`m × r` orthonormal-column matrix `Q` via an isometric column embedding `Q₀ = Q * E`. -/
+theorem exists_orthonormalCols_extension {m r₀ r : ℕ} (hr₀ : r₀ ≤ r) (hr : r ≤ m)
+    {Q₀ : Matrix (Fin m) (Fin r₀) ℝ} (hQ₀ : Q₀.IsOrthonormalCols) :
+    ∃ (Q : Matrix (Fin m) (Fin r) ℝ) (E : Matrix (Fin r) (Fin r₀) ℝ),
+      Q.IsOrthonormalCols ∧ E.IsOrthonormalCols ∧ Q₀ = Q * E := by
+  obtain ⟨Q_full, R_full, hQ_full, hR_full, hQR⟩ := exists_real_qr Q₀
+  let Q := Q_full.submatrix id (Fin.castLE hr)
+  let E := R_full.submatrix (Fin.castLE hr) id
+  have hQ : Q.IsOrthonormalCols := isOrthonormalCols_submatrix
+    (isOrthonormalCols_iff.mpr ((Matrix.mem_orthogonalGroup_iff' (Fin m) ℝ).mp hQ_full))
+    (Fin.castLE_injective hr)
+  have hQE : Q₀ = Q * E := by
+    rw [hQR]; ext i j
+    rw [Matrix.mul_apply, Matrix.mul_apply,
+      ← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (Fin.castLE hr)))]
+    · rw [Finset.sum_image fun a _ b _ hab ↦ Fin.castLE_injective hr hab]; rfl
+    · intro l _ hl
+      have hge : r ≤ l.val := Nat.le_of_not_lt fun hlt ↦
+        hl (Finset.mem_image.mpr ⟨⟨l.val, hlt⟩, Finset.mem_univ _, rfl⟩)
+      rw [isUpperTrapezoidal_iff.mp hR_full l j (lt_of_lt_of_le j.isLt (hr₀.trans hge)), mul_zero]
+  have hE : E.IsOrthonormalCols := by
+    rw [isOrthonormalCols_iff]
+    calc Eᵀ * E = Eᵀ * ((Qᵀ * Q) * E) := by rw [isOrthonormalCols_iff.mp hQ, Matrix.one_mul]
+      _ = (Q * E)ᵀ * (Q * E) := by simp only [Matrix.transpose_mul, Matrix.mul_assoc]
+      _ = Q₀ᵀ * Q₀ := by rw [← hQE]
+      _ = 1 := isOrthonormalCols_iff.mp hQ₀
+  exact ⟨Q, E, hQ, hE, hQE⟩
+
 end RealQRBridges
 
 /-! ### 4. Orthogonal Tucker decompositions and sum-of-outer-products conversion -/
@@ -764,7 +1006,7 @@ structure TuckerDecomp (d : ℕ) (n r : Fin d → ℕ) (R : Type*) where
 variable {d : ℕ} {n r : Fin d → ℕ} {R : Type*}
 
 /-- Multilinear evaluation of a `Matrix.TuckerDecomp` as `multilinearContract T.factors T.core`. -/
-def TuckerDecomp.eval [CommSemiring R] (T : TuckerDecomp d n r R) :
+@[expose] def TuckerDecomp.eval [CommSemiring R] (T : TuckerDecomp d n r R) :
     ((k : Fin d) → Fin (n k)) → R := multilinearContract T.factors T.core
 
 /-- Definitional expansion of `Matrix.TuckerDecomp.eval`. -/
@@ -786,7 +1028,7 @@ theorem TuckerDecomp.eval_eq_seqModeProd [CommSemiring R] (T : TuckerDecomp d n 
 
 /-- A `Matrix.TuckerDecomp` is *orthogonal* if every mode factor matrix `T.factors k` has
 orthonormal columns. -/
-def TuckerDecomp.IsOrthogonal [Semiring R] (T : TuckerDecomp d n r R) : Prop :=
+@[expose] def TuckerDecomp.IsOrthogonal [Semiring R] (T : TuckerDecomp d n r R) : Prop :=
   ∀ k : Fin d, (T.factors k).IsOrthonormalCols
 
 /-- Definitional expansion of `Matrix.TuckerDecomp.IsOrthogonal`. -/
@@ -812,8 +1054,8 @@ theorem TuckerDecomp.frobeniusInner_eval_eq_frobeniusInner_core {T₁ T₂ : Tuc
 
 /-- The `n k × R_terms` mode-`k` factor matrix obtained by stacking the `k`-th mode vectors
 `u t k` as columns for `t : Fin R_terms`. -/
-def stackedModeMatrix {R_terms : ℕ} (u : Fin R_terms → (k : Fin d) → Fin (n k) → R) (k : Fin d) :
-    Matrix (Fin (n k)) (Fin R_terms) R := Matrix.of fun i t ↦ u t k i
+@[expose] def stackedModeMatrix {R_terms : ℕ} (u : Fin R_terms → (k : Fin d) → Fin (n k) → R)
+    (k : Fin d) : Matrix (Fin (n k)) (Fin R_terms) R := Matrix.of fun i t ↦ u t k i
 
 /-- Definitional expansion of `Matrix.stackedModeMatrix`. -/
 theorem stackedModeMatrix_def {R_terms : ℕ} (u : Fin R_terms → (k : Fin d) → Fin (n k) → R)
@@ -857,7 +1099,7 @@ theorem exists_orthogonalTucker_of_sum_outerProd {R_terms : ℕ} (c : Fin R_term
     ∃ T : TuckerDecomp d n (fun k ↦ min (n k) R_terms) ℝ,
       T.IsOrthogonal ∧
       T.eval = ∑ t : Fin R_terms, c t • outerProd (u t) ∧
-      ∀ idx, T.core idx ≠ 0 → ∃ t : Fin R_terms, c t ≠ 0 ∧ ∀ k : Fin d, (idx k : ℕ) ≤ t.1 := by
+      ∀ idx, T.core idx ≠ 0 → ∃ t : Fin R_terms, c t ≠ 0 ∧ ∀ k : Fin d, (idx k : ℕ) ≤ t.val := by
   choose Q Rmat hQ hR hfac using fun k : Fin d ↦ exists_real_rank_qr (stackedModeMatrix u k)
   refine ⟨⟨fun idx ↦ ∑ t : Fin R_terms, c t * ∏ k : Fin d, Rmat k (idx k) t, Q⟩,
     hQ, (sum_smul_outerProd_eq_multilinearContract c u Q Rmat hfac).symm, fun idx hnz ↦ ?_⟩
@@ -888,7 +1130,7 @@ section Witnesses
 
 /-- The `2 × 2` real identity coordinate tensor on `n = ![2, 2]`, equal to `1` on the diagonal
 `(i 0).1 = (i 1).1` and `0` off the diagonal. -/
-def idTensorFinTwo : ((k : Fin 2) → Fin (![2, 2] k)) → ℝ :=
+@[expose] def idTensorFinTwo : ((k : Fin 2) → Fin (![2, 2] k)) → ℝ :=
   fun i ↦ if (i 0 : ℕ) = (i 1 : ℕ) then 1 else 0
 
 /-- Definitional expansion of `Matrix.idTensorFinTwo`. -/
@@ -930,9 +1172,33 @@ private lemma rank_modeUnfold_idTensorFinTwo :
       ↓reduceDIte, Fin.ext_iff]; rfl
   rw [hsub, rank_submatrix, rank_one, Fintype.card_fin]
 
+private lemma rank_modeUnfold_idTensorFinTwo_one :
+    (modeUnfold (1 : Fin 2) idTensorFinTwo).rank = 2 := by
+  let e₀ : Fin (![2, 2] 1) ≃ Fin 2 := finCongr rfl
+  let e : ((j : {j : Fin 2 // j ≠ 1}) → Fin (![2, 2] j)) ≃ Fin 2 :=
+    { toFun := fun rest ↦ rest ⟨0, by decide⟩
+      invFun := fun a j ↦ match j with | ⟨⟨0, _⟩, _⟩ => a | ⟨⟨1, _⟩, hj⟩ => absurd rfl hj
+      left_inv := fun rest ↦ funext fun ⟨⟨j, hlt⟩, hj⟩ ↦
+        match j, hlt, hj with | 0, _, _ => rfl | 1, _, hj => absurd rfl hj
+      right_inv := fun _ ↦ rfl }
+  have hsub : modeUnfold (1 : Fin 2) idTensorFinTwo =
+      (1 : Matrix (Fin 2) (Fin 2) ℝ).submatrix e₀ e := by
+    ext i rest
+    have h01 : ¬ ((0 : Fin 2) = 1) := by decide
+    simp only [modeUnfold_apply, idTensorFinTwo_apply, submatrix_apply, Matrix.one_apply,
+      h01, ↓reduceDIte]
+    exact if_congr ⟨fun h ↦ Fin.ext h.symm, fun h ↦ (congrArg Fin.val h).symm⟩ rfl rfl
+  rw [hsub, rank_submatrix, rank_one, Fintype.card_fin]
+
+/-- The `2 × 2` identity tensor `idTensorFinTwo` has multilinear rank `![2, 2]`. -/
+theorem multilinearRank_idTensorFinTwo : multilinearRank idTensorFinTwo = ![2, 2] := by
+  funext k; fin_cases k
+  · simpa [multilinearRank_apply] using rank_modeUnfold_idTensorFinTwo
+  · simpa [multilinearRank_apply] using rank_modeUnfold_idTensorFinTwo_one
+
 private lemma isOrthogonalCPDecomp_idTensorFinTwo_two :
     IsOrthogonalCPDecomp idTensorFinTwo 2 := by
-  let u : Fin 2 → (k : Fin 2) → Fin (![2, 2] k) → ℝ := fun t _ a ↦ if a.1 = t.1 then 1 else 0
+  let u : Fin 2 → (k : Fin 2) → Fin (![2, 2] k) → ℝ := fun t _ a ↦ if a.val = t.val then 1 else 0
   refine ⟨fun _ ↦ 1, u, ?_, fun i j hij ↦ ?_⟩
   · ext x
     simp only [idTensorFinTwo_apply, Finset.sum_apply, one_smul, outerProd_apply,
@@ -942,8 +1208,8 @@ private lemma isOrthogonalCPDecomp_idTensorFinTwo_two :
     rcases hx0 with h0 | h0 <;> rcases hx1 with h1 | h1 <;> simp [h0, h1]
   · dsimp only; simp only [one_smul]; rw [frobeniusInner_outerProd_eq_zero_iff]
     refine ⟨0, Finset.sum_eq_zero fun a _ ↦ ?_⟩
-    have hval : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
-    by_cases hai : a.1 = i.1 <;> simp [u, hai, hval]
+    have hval : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
+    by_cases hai : a.val = i.val <;> simp [u, hai, hval]
 
 /-- Concrete `2 × 2` witness: the identity tensor has CP rank `2`. -/
 theorem cpRank_idTensorFinTwo : cpRank idTensorFinTwo = 2 := by

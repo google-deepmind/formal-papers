@@ -12,7 +12,6 @@ import PaperLib.Analysis.SpecialFunctions.StirlingGamma
 import PaperLib.Probability.Concentration.SubWeibullBernstein
 import PaperLib.Probability.LogSobolev.Gaussian
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Analysis.InnerProductSpace.Gram.Rigidity
 import TauCeti.Probability.Distributions.Beta.Cdf
@@ -33,8 +32,9 @@ spheres, proved completely in Lean under standard Lean axioms:
    for all `r ≥ 0`. The proof radially extends `f - m` to a `(4 * L)`-Lipschitz function on `E`,
    applies Gaussian Lipschitz concentration from `PaperLib.Probability.LogSobolev.Gaussian`
    together with radial independence (`stdGaussian_map_sphereDirection_prod_norm`) and the chi
-   mean lower bound (`mul_sqrt_div_two_le_integral_id_chiMeasure`), and derives median–mean gap,
-   shift-free mean concentration, and $L^p$ median–expectation transfer corollaries.
+   mean lower bound (`mul_sqrt_div_two_le_integral_id_chiMeasure`), and derives median–mean gap and
+   $L^p$ median–expectation transfer corollaries (mean concentration is provided upstream by
+   `TauCeti.Probability.Distributions.Uniform.Sphere.Concentration`).
 2. **Complex unit-sphere coordinate marginals and exact $L^p$ moments**:
    identifying `ι → ℂ` with `EuclideanSpace ℝ (ι ⊕ ι)` via `TauCeti.complexToRealEuclidean ι`,
    each coordinate modulus squared `‖complexSphereSample u i₀‖ ^ 2` for `N = Fintype.card ι ≥ 2`
@@ -56,12 +56,11 @@ spheres, proved completely in Lean under standard Lean axioms:
   `ProbabilityTheory.HasLaw.abs_sub_median_gt_le_uniformSphereMeasure`:
   spherical Lévy concentration around a median.
 * `ProbabilityTheory.abs_integral_sub_median_le_of_lipschitzWith_uniformSphereMeasure`,
-  `ProbabilityTheory.uniformSphereMeasure_abs_sub_integral_ge_le_of_lipschitzWith`,
   `ProbabilityTheory.integral_abs_sub_median_rpow_le_of_lipschitzWith_uniformSphereMeasure`,
   `ProbabilityTheory.rpow_integral_abs_sub_median_rpow_le_of_lipschitzWith_uniformSphereMeasure`,
   `abs_rpow_integral_abs_rpow_sub_abs_median_le_of_lipschitzWith_uniformSphereMeasure`,
   `ProbabilityTheory.rpow_integral_abs_sub_integral_rpow_le_of_lipschitzWith_uniformSphereMeasure`:
-  median–mean gap, shift-free mean concentration, and $L^p$ median–expectation transfers.
+  median–mean gap and $L^p$ median–expectation transfers.
 * `ProbabilityTheory.complexSphereSample`, `ProbabilityTheory.complexSphereSample_def`,
   `ProbabilityTheory.complexSphereSample_apply`,
   `ProbabilityTheory.map_norm_sq_eval_complexSphereSample`,
@@ -82,6 +81,11 @@ spheres, proved completely in Lean under standard Lean axioms:
   `ProbabilityTheory.complexSphereSample_finTwo_sq_moment_witness`,
   `ProbabilityTheory.complexSphereSample_finTwo_tail_witness`:
   nontrivial concrete specializations.
+
+## References
+
+* Bingrong Huang, Stephen Lester, Igor Wigman, Nadav Yesha, *On the supremum of random cusp
+  forms*, arXiv:2508.16813 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -366,7 +370,7 @@ theorem uniformSphereMeasure_abs_sub_median_ge_le_of_lipschitzWith [Nontrivial E
         linarith
       have hexp1 : Real.exp (1 / 2 : ℝ) ≤ 2 := by
         have hsq : Real.exp (1 / 2 : ℝ) ^ 2 ≤ 2 ^ 2 := by
-          rw [← Real.exp_nat_mul]
+          rw [← exp_natCast_mul]
           norm_num
           linarith [Real.exp_one_lt_d9]
         nlinarith [Real.exp_pos (1 / 2 : ℝ)]
@@ -444,7 +448,7 @@ theorem uniformSphereMeasure_abs_sub_median_ge_le_of_lipschitzWith [Nontrivial E
       calc (51 : ℝ) ≤ (2 : ℝ) ^ 6 := by norm_num
         _ ≤ Real.exp 1 ^ 6 :=
             pow_le_pow_left₀ zero_le_two (by linarith [Real.add_one_le_exp (1 : ℝ)]) 6
-        _ = Real.exp 6 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 6 := by rw [← exp_natCast_mul]; norm_num
         _ ≤ Real.exp ((15 / 8192 : ℝ) * ((d : ℝ) * r ^ 2 / (L : ℝ) ^ 2)) :=
             Real.exp_le_exp.mpr harg6
     calc 51 * Real.exp (-(1 / 512 : ℝ) * (d : ℝ) * r ^ 2 / (L : ℝ) ^ 2)
@@ -518,7 +522,7 @@ theorem HasLaw.abs_sub_median_gt_le_uniformSphereMeasure [Nontrivial E]
     fun _ hx ↦ le_of_lt (Set.mem_ofPred_eq.mp hx)).trans
     (hU.abs_sub_median_ge_le_uniformSphereMeasure hL hf hm hr)
 
-/-! ### 2. Median–Mean Gap, Mean Concentration, and $L^p$ Transfers on the Sphere -/
+/-! ### 2. Median–Mean Gap and $L^p$ Transfers on the Sphere -/
 
 private lemma uniformSphereMeasure_gaussian_median_tail [Nontrivial E]
     {L : ℝ≥0} (hL : 0 < L) {f : sphere (0 : E) 1 → ℝ} (hf : LipschitzWith L f)
@@ -562,34 +566,6 @@ theorem abs_integral_sub_median_le_of_lipschitzWith_uniformSphereMeasure [Nontri
   rw [show Real.pi * (8192 * (L : ℝ) ^ 2 / (Module.finrank ℝ E : ℝ)) =
       (L : ℝ) ^ 2 * (8192 * Real.pi / (Module.finrank ℝ E : ℝ)) by ring,
     Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hL'.le]
-  ring
-
-/-- **Shift-free spherical Lipschitz concentration about the mean**: for any `L > 0`, `L`-Lipschitz
-`f : sphere (0 : E) 1 → ℝ`, and `r ≥ 0`,
-`(uniformSphereMeasure E).real {u | r ≤ |f u - ∫ y, f y ∂uniformSphereMeasure E|} ≤
-  exp π * exp (-finrank ℝ E * r ^ 2 / (32768 * L ^ 2))`. -/
-theorem uniformSphereMeasure_abs_sub_integral_ge_le_of_lipschitzWith [Nontrivial E]
-    {L : ℝ≥0} (hL : 0 < L) {f : sphere (0 : E) 1 → ℝ} (hf : LipschitzWith L f)
-    {r : ℝ} (hr : 0 ≤ r) :
-    (uniformSphereMeasure E).real {u | r ≤ |f u - ∫ y, f y ∂uniformSphereMeasure E|} ≤
-      Real.exp Real.pi *
-        Real.exp (-(Module.finrank ℝ E : ℝ) * r ^ 2 / (32768 * (L : ℝ) ^ 2)) := by
-  obtain ⟨m, hm⟩ := exists_isMedian (uniformSphereMeasure E) hf.continuous.measurable
-  have hd : (0 : ℝ) < Module.finrank ℝ E := Nat.cast_pos.mpr Module.finrank_pos
-  have hL' : (0 : ℝ) < L := NNReal.coe_pos.mpr hL
-  have htail := measureReal_abs_sub_integral_ge_le_of_gaussian_median_tail
-    hf.continuous.measurable zero_lt_two
-    (v := 8192 * (L : ℝ) ^ 2 / (Module.finrank ℝ E : ℝ)) (by positivity)
-    (uniformSphereMeasure_gaussian_median_tail hL hf hm) hr
-  have hmax : max (2 : ℝ) (Real.exp ((2 : ℝ) ^ 2 * Real.pi / 4)) = Real.exp Real.pi := by
-    rw [show (2 : ℝ) ^ 2 * Real.pi / 4 = Real.pi by ring, max_eq_right]
-    have hpi : 1 ≤ Real.pi := by linarith [Real.pi_gt_three]
-    calc (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
-      _ ≤ Real.exp Real.pi := Real.exp_le_exp.mpr hpi
-  rw [hmax] at htail
-  refine htail.trans_eq ?_
-  congr 2
-  field_simp [hd.ne', hL'.ne']
   ring
 
 /-- **$L^p$ moment bound around a median for Lipschitz observables on the sphere** (`p > 0`). -/
@@ -764,32 +740,32 @@ variable {ι : Type*} [Fintype ι]
 unit vector in `ι → ℂ` via `TauCeti.complexToRealEuclidean ι`. -/
 @[expose]
 def complexSphereSample (u : sphere (0 : EuclideanSpace ℝ (ι ⊕ ι)) 1) : ι → ℂ :=
-  (complexToRealEuclidean ι).symm u.1
+  (complexToRealEuclidean ι).symm u.val
 
 /-- Definitional unfolding of `ProbabilityTheory.complexSphereSample`. -/
 theorem complexSphereSample_def (u : sphere (0 : EuclideanSpace ℝ (ι ⊕ ι)) 1) :
-    complexSphereSample u = (complexToRealEuclidean ι).symm u.1 := rfl
+    complexSphereSample u = (complexToRealEuclidean ι).symm u.val := rfl
 
 /-- Coordinatewise formula for `ProbabilityTheory.complexSphereSample`. -/
 @[simp, grind =]
 theorem complexSphereSample_apply (u : sphere (0 : EuclideanSpace ℝ (ι ⊕ ι)) 1) (i : ι) :
-    complexSphereSample u i = (u.1 (Sum.inl i) : ℂ) + (u.1 (Sum.inr i) : ℂ) * Complex.I := by
+    complexSphereSample u i = (u.val (Sum.inl i) : ℂ) + (u.val (Sum.inr i) : ℂ) * Complex.I := by
   rw [complexSphereSample, complexToRealEuclidean_symm_apply]
 
 /-- Real part of a coordinate of `ProbabilityTheory.complexSphereSample`. -/
 theorem complexSphereSample_re (u : sphere (0 : EuclideanSpace ℝ (ι ⊕ ι)) 1) (i : ι) :
-    (complexSphereSample u i).re = u.1 (Sum.inl i) := by
+    (complexSphereSample u i).re = u.val (Sum.inl i) := by
   rw [complexSphereSample, complexToRealEuclidean_symm_apply_re]
 
 /-- Imaginary part of a coordinate of `ProbabilityTheory.complexSphereSample`. -/
 theorem complexSphereSample_im (u : sphere (0 : EuclideanSpace ℝ (ι ⊕ ι)) 1) (i : ι) :
-    (complexSphereSample u i).im = u.1 (Sum.inr i) := by
+    (complexSphereSample u i).im = u.val (Sum.inr i) := by
   rw [complexSphereSample, complexToRealEuclidean_symm_apply_im]
 
 /-- `ProbabilityTheory.complexSphereSample` is continuous. -/
 theorem continuous_complexSphereSample :
     Continuous (complexSphereSample (ι := ι)) :=
-  (complexToRealEuclidean ι).symm.continuous.comp continuous_subtype_val
+  (complexToRealEuclidean ι).symm.continuous.comp continuous_subtypeVal
 
 /-- `ProbabilityTheory.complexSphereSample` is measurable. -/
 @[fun_prop]
@@ -799,14 +775,14 @@ theorem measurable_complexSphereSample :
 
 /-- Squared complex modulus of a coordinate of `complexSphereSample` in real coordinates. -/
 theorem norm_sq_complexSphereSample_apply (u : sphere (0 : EuclideanSpace ℝ (ι ⊕ ι)) 1) (i : ι) :
-    ‖complexSphereSample u i‖ ^ 2 = (u.1 (Sum.inl i)) ^ 2 + (u.1 (Sum.inr i)) ^ 2 := by
+    ‖complexSphereSample u i‖ ^ 2 = (u.val (Sum.inl i)) ^ 2 + (u.val (Sum.inr i)) ^ 2 := by
   rw [Complex.sq_norm, Complex.normSq_apply, complexSphereSample_re, complexSphereSample_im,
     sq, sq]
 
 /-- A `complexSphereSample` vector always has complex $\ell^2$-norm squared equal to `1`. -/
 theorem sum_norm_sq_complexSphereSample (u : sphere (0 : EuclideanSpace ℝ (ι ⊕ ι)) 1) :
     ∑ i, ‖complexSphereSample u i‖ ^ 2 = 1 := by
-  have h1 : ‖u.1‖ ^ 2 = 1 := by rw [norm_eq_of_mem_sphere u, one_pow]
+  have h1 : ‖u.val‖ ^ 2 = 1 := by rw [norm_eq_of_mem_sphere u, one_pow]
   rw [EuclideanSpace.norm_sq_eq] at h1
   simpa only [Fintype.sum_sum_type, Real.norm_eq_abs, sq_abs, ← Finset.sum_add_distrib,
     ← norm_sq_complexSphereSample_apply] using h1
@@ -831,7 +807,7 @@ theorem map_norm_sq_eval_complexSphereSample [Nontrivial ι] (i₀ : ι) :
   have hle2 : 2 ≤ 2 * Fintype.card ι := by
     have := Fintype.one_lt_card (α := ι); omega
   have hblock := map_sum_sq_uniformSphereMeasure (ι := ι ⊕ ι) hs hsc
-  have hfun : (fun u : sphere (0 : EuclideanSpace ℝ (ι ⊕ ι)) 1 ↦ ∑ k ∈ s, (u.1 k) ^ 2) =
+  have hfun : (fun u : sphere (0 : EuclideanSpace ℝ (ι ⊕ ι)) 1 ↦ ∑ k ∈ s, (u.val k) ^ 2) =
       fun u ↦ ‖complexSphereSample u i₀‖ ^ 2 := by
     ext u
     simp only [s, Finset.sum_pair (by simp : Sum.inl i₀ ≠ Sum.inr i₀),
@@ -946,17 +922,6 @@ theorem HasLaw.cos_lt_norm_complexSphereSample [Nontrivial ι]
   rw [hU.measureReal_eq (p := fun u ↦ Real.cos θ < ‖complexSphereSample u i₀‖) hset]
   exact uniformSphereMeasure_cos_lt_norm_complexSphereSample i₀ hθ₀ hθ₁
 
-private lemma norm_complexToRealEuclidean (z : ι → ℂ) :
-    ‖complexToRealEuclidean ι z‖ = ‖WithLp.toLp 2 z‖ := by
-  have hsq : ‖complexToRealEuclidean ι z‖ ^ 2 = ‖WithLp.toLp 2 z‖ ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, inner_complexToRealEuclidean, dotProduct,
-      Complex.re_sum, EuclideanSpace.norm_sq_eq]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Pi.star_apply, Complex.star_def, Complex.mul_re, Complex.conj_re, Complex.conj_im,
-      WithLp.ofLp_toLp, Complex.sq_norm, Complex.normSq_apply]
-    ring
-  nlinarith [norm_nonneg (complexToRealEuclidean ι z), norm_nonneg (WithLp.toLp 2 z)]
-
 private def unitaryToRealIsometry (U : EuclideanSpace ℂ ι ≃ₗᵢ[ℂ] EuclideanSpace ℂ ι) :
     EuclideanSpace ℝ (ι ⊕ ι) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (ι ⊕ ι) where
   toFun x :=
@@ -987,8 +952,8 @@ private def unitaryToRealIsometry (U : EuclideanSpace ℂ ι ≃ₗᵢ[ℂ] Eucl
   norm_map' x := by
     change ‖complexToRealEuclidean ι (U (WithLp.toLp 2 ((complexToRealEuclidean ι).symm x))).ofLp‖ =
       ‖x‖
-    rw [norm_complexToRealEuclidean]
-    erw [WithLp.toLp_ofLp, U.norm_map, ← norm_complexToRealEuclidean,
+    rw [TauCeti.norm_complexToRealEuclidean]
+    erw [WithLp.toLp_ofLp, U.norm_map, ← TauCeti.norm_complexToRealEuclidean,
       ContinuousLinearEquiv.apply_symm_apply]
 
 private lemma integral_norm_eval_rpow_complexSphereSample [Nonempty ι] (i₀ : ι)
@@ -1082,9 +1047,9 @@ theorem integral_norm_sum_mul_rpow_complexSphereSample [Nonempty ι] (v : ι →
     let zu : EuclideanSpace ℂ ι := WithLp.toLp 2 (complexSphereSample u)
     have hzu : WithLp.toLp 2 (complexSphereSample (Ts u)) = U zu := by
       ext i
-      change (complexToRealEuclidean ι).symm (T u.1) i = (U zu).ofLp i
-      have hT : T u.1 = complexToRealEuclidean ι
-          (U (WithLp.toLp 2 ((complexToRealEuclidean ι).symm u.1))).ofLp := rfl
+      change (complexToRealEuclidean ι).symm (T u.val) i = (U zu).ofLp i
+      have hT : T u.val = complexToRealEuclidean ι
+          (U (WithLp.toLp 2 ((complexToRealEuclidean ι).symm u.val))).ofLp := rfl
       rw [hT, ContinuousLinearEquiv.symm_apply_apply]
       rfl
     have hsum : ∑ i, complexSphereSample u i * v i = inner ℂ vC zu := by
@@ -1227,10 +1192,10 @@ theorem gamma_div_gamma_add_lt_two_mul_rpow {p N : ℝ} (hp : 0 < p) (hN : 1 ≤
       linarith
     have hsum : 1 / (12 * N) + (p / 2) / (2 * (N + p / 2)) ≤ 7 / 12 := by linarith
     have hpow : Real.exp (7 / 12 : ℝ) ^ 12 ≤ (2 : ℝ) ^ 12 := by
-      rw [← Real.exp_nat_mul, show (12 : ℕ) * (7 / 12 : ℝ) = 7 by norm_num]
+      rw [← exp_natCast_mul, show (12 : ℕ) * (7 / 12 : ℝ) = 7 by norm_num]
       have h3 : Real.exp 1 < 3 := by linarith [Real.exp_one_lt_d9]
       calc Real.exp 7 = Real.exp ((7 : ℕ) * (1 : ℝ)) := by norm_num
-        _ = Real.exp 1 ^ 7 := Real.exp_nat_mul 1 7
+        _ = Real.exp 1 ^ 7 := exp_natCast_mul 7 1
         _ ≤ (3 : ℝ) ^ 7 := pow_le_pow_left₀ (Real.exp_pos 1).le h3.le 7
         _ ≤ (2 : ℝ) ^ 12 := by norm_num
     have h712 : Real.exp (7 / 12 : ℝ) ≤ 2 := by
@@ -1378,14 +1343,14 @@ theorem rpow_integral_norm_sum_mul_rpow_complexSphereSample_le [Nonempty ι] (v 
 /-- **Concrete spherical Lévy witness in `ℝ²`**: coordinate `u ↦ u.1 0` on the unit circle is
 `1`-Lipschitz with median `0` and explicit Gaussian tail bound at every `r ≥ 0`. -/
 theorem sphericalLevy_finTwo_witness {r : ℝ} (hr : 0 ≤ r) :
-    (uniformSphereMeasure (EuclideanSpace ℝ (Fin 2))).real {u | r ≤ |(u.1 0 : ℝ)|} ≤
+    (uniformSphereMeasure (EuclideanSpace ℝ (Fin 2))).real {u | r ≤ |(u.val 0 : ℝ)|} ≤
       2 * Real.exp (-(1 / 8192 : ℝ) * 2 * r ^ 2) := by
-  let f : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → ℝ := fun u ↦ u.1 0
+  let f : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → ℝ := fun u ↦ u.val 0
   have hlip : LipschitzWith 1 f := LipschitzWith.of_dist_le_mul fun u v ↦ by
     rw [Real.dist_eq, NNReal.coe_one, one_mul, Subtype.dist_eq, dist_eq_norm]
-    calc |u.1 0 - v.1 0| = ‖(u.1 - v.1 : EuclideanSpace ℝ (Fin 2)) 0‖ := by
+    calc |u.val 0 - v.val 0| = ‖(u.val - v.val : EuclideanSpace ℝ (Fin 2)) 0‖ := by
           simp [Real.norm_eq_abs]
-      _ ≤ ‖u.1 - v.1‖ := PiLp.norm_apply_le _ 0
+      _ ≤ ‖u.val - v.val‖ := PiLp.norm_apply_le _ 0
   have hmed : IsMedian (uniformSphereMeasure (EuclideanSpace ℝ (Fin 2))) f 0 := by
     rw [isMedian_iff]
     let negMap : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 →
@@ -1397,7 +1362,7 @@ theorem sphericalLevy_finTwo_witness {r : ℝ} (hr : 0 ≤ r) :
     have hmeas_neg : Measurable negMap :=
       (LinearIsometryEquiv.neg ℝ).continuous.measurable.subtype_map _
     have hpre : negMap ⁻¹' {u | f u ≤ 0} = {u | 0 ≤ f u} := by
-      ext u; change (-u.1) 0 ≤ 0 ↔ 0 ≤ u.1 0; simp
+      ext u; change (-u.val) 0 ≤ 0 ↔ 0 ≤ u.val 0; simp
     have hmeas₀ : MeasurableSet {u : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 | f u ≤ 0} :=
       measurableSet_le hlip.continuous.measurable measurable_const
     have heq_mass : (uniformSphereMeasure (EuclideanSpace ℝ (Fin 2))).real {u | f u ≤ 0} =

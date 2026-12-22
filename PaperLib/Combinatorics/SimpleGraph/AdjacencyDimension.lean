@@ -49,6 +49,11 @@ adjacency resolving sets, adjacency dimension `G.adjacencyDim`, and adjacency ba
 * Witnesses: `SimpleGraph.adjacencyDim_pathGraph_four`, `SimpleGraph.metricDim_pathGraph_four`,
   `SimpleGraph.adjacencyDim_cycleGraph_five`, `SimpleGraph.adjacencyDim_pathGraph_one`,
   `SimpleGraph.starGraph_fin_four_adjacency_witness`.
+
+## References
+
+* Mohsen Jannesari, *Graphs with constant adjacency dimension*, arXiv:2103.00607 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -424,7 +429,7 @@ theorem ncard_twinVertices_sub_ncard_twinSets_le_adjacencyDim [Finite V] (G : Si
     have hsub_le : (C \ (S : Set V)).ncard ≤ 1 := by
       rw [Set.ncard_le_one_iff_eq]
       by_contra hne
-      obtain ⟨a, ha⟩ := Set.nonempty_iff_ne_empty.mpr fun hemp ↦ hne (Or.inl hemp)
+      obtain ⟨a, ha⟩ := Set.ne_empty_iff_nonempty.mp fun hemp ↦ hne (Or.inl hemp)
       by_cases hex : ∃ b ∈ C \ (S : Set V), b ≠ a
       · obtain ⟨b, hb, hba⟩ := hex
         obtain ⟨z, hzS, hzab⟩ := hS.inter_pair_nonempty_of_isTwin
@@ -493,11 +498,11 @@ theorem card_le_add_two_pow_of_isAdjacencyResolvingSet [Fintype V] {G : SimpleGr
     {S : Finset V} (hS : G.IsAdjacencyResolvingSet (S : Set V)) :
     Fintype.card V ≤ S.card + 2 ^ S.card := by
   classical
-  let f : ↑(Finset.univ \ S) → (S → Bool) := fun x v ↦ decide (G.Adj v.1 x.1)
+  let f : ↑(Finset.univ \ S) → (S → Bool) := fun x v ↦ decide (G.Adj v.val x.val)
   have hinj : Function.Injective f := by
     intro x y hxy
-    have hx : x.1 ∉ (S : Set V) := (Finset.mem_sdiff.mp x.2).2
-    have hy : y.1 ∉ (S : Set V) := (Finset.mem_sdiff.mp y.2).2
+    have hx : x.val ∉ (S : Set V) := (Finset.mem_sdiff.mp x.property).2
+    have hy : y.val ∉ (S : Set V) := (Finset.mem_sdiff.mp y.property).2
     by_contra hne
     obtain ⟨v, hv, hdiff⟩ := (isAdjacencyResolvingSet_iff_adj_sdiff G (S : Set V)).mp hS
       hx hy (Subtype.coe_ne_coe.mpr hne)

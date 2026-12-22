@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
-public import PaperLib.Analysis.Convex.WeakStarEpigraph
 public import PaperLib.Analysis.LocallyConvex.ProductConstraintDual
 public import PaperLib.Optimization.VariationalAnalysis.InfimalConvolution
 
@@ -42,6 +41,9 @@ and closed-form support functions of Tychonoff product boxes under standard Lean
   $\prod_{i \in \iota} \mathbb{R}$ as $\bigoplus_{i \in \iota} \mathbb{R}$).
 * R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, §13 (support functions of
   Cartesian products and intervals).
+* Nguyen Dinh, Miguel A. Goberna, Michel Volle, *Primal and Dual Characterizations for Farkas
+  type Lemmas in Terms of Closedness Criteria*, arXiv:2503.04226 (2025) (source licensed under
+  CC BY 4.0).
 
 ## Main declarations
 
@@ -52,7 +54,7 @@ and closed-form support functions of Tychonoff product boxes under standard Lean
   linear evaluation of a family `a : ι → WeakDual ℝ E` and its weak-\* transpose on `ι →₀ ℝ`.
 * `LocallyConvex.weakDualPairing_flip_surjective`,
   `LocallyConvex.supportFun_weakDualPairing_image`, and `LocallyConvex.piFinsuppPairing`:
-  representation and image pullback for `(TauCeti.weakDualPairing ℝ E).flip`, plus the canonical
+  representation and image pullback for `(WeakDual.pairing ℝ E).flip`, plus the canonical
   pairing on `(ι → ℝ, ι →₀ ℝ)`.
 * `LocallyConvex.iSup_finsupp_sum_mem_pi_Icc`,
   `LocallyConvex.supportFun_weakDualPairing_pi_Icc`, and
@@ -82,7 +84,8 @@ noncomputable def weakDualMap (A : E →L[𝕜] F) : WeakDual 𝕜 F →L[𝕜] 
   toFun y' := StrongDual.toWeakDual ((WeakDual.toStrongDual y').comp A)
   map_add' _ _ := DFunLike.ext _ _ fun _ ↦ by simp
   map_smul' _ _ := DFunLike.ext _ _ fun _ ↦ by simp
-  cont := WeakDual.continuous_of_continuous_eval fun x ↦ WeakDual.eval_continuous (A x)
+  cont := WeakDual.continuous_of_continuous_eval fun x ↦
+    WeakDual.continuous_eval continuous_id (A x)
 
 /-- Definitional characterization of `ContinuousLinearMap.weakDualMap` on elements. -/
 theorem weakDualMap_def (A : E →L[𝕜] F) (y' : WeakDual 𝕜 F) :
@@ -271,12 +274,12 @@ end EvalFamily
 section ProductBoxSupport
 
 /-- Every continuous linear functional `ℓ : E →L[ℝ] ℝ` is represented on `E` by
-`StrongDual.toWeakDual ℓ` under `(TauCeti.weakDualPairing ℝ E).flip`. -/
+`StrongDual.toWeakDual ℓ` under `(WeakDual.pairing ℝ E).flip`. -/
 theorem weakDualPairing_flip_surjective {E : Type*} [AddCommMonoid E] [Module ℝ E]
     [TopologicalSpace E] :
     ∀ ℓ : E →L[ℝ] ℝ,
-      ∃ y' : WeakDual ℝ E, ∀ x : E, (TauCeti.weakDualPairing ℝ E).flip x y' = ℓ x :=
-  fun ℓ ↦ ⟨StrongDual.toWeakDual ℓ, fun x ↦ TauCeti.weakDualPairing_flip_apply ℝ E x _⟩
+      ∃ y' : WeakDual ℝ E, ∀ x : E, (WeakDual.pairing ℝ E).flip x y' = ℓ x :=
+  fun ℓ ↦ ⟨StrongDual.toWeakDual ℓ, fun _ ↦ rfl⟩
 
 /-- Pullback identity for support functions along a continuous linear map: the support function of
 the image `A '' S` at `y'` equals the support function of `S` at `A.weakDualMap y'`. -/
@@ -284,17 +287,18 @@ theorem supportFun_weakDualPairing_image {E F : Type*}
     [AddCommMonoid E] [Module ℝ E] [TopologicalSpace E]
     [AddCommMonoid F] [Module ℝ F] [TopologicalSpace F]
     (A : E →L[ℝ] F) (S : Set E) (y' : WeakDual ℝ F) :
-    VariationalAnalysis.supportFun (TauCeti.weakDualPairing ℝ F).flip (A '' S) y' =
-      VariationalAnalysis.supportFun (TauCeti.weakDualPairing ℝ E).flip S
+    VariationalAnalysis.supportFun (WeakDual.pairing ℝ F).flip (A '' S) y' =
+      VariationalAnalysis.supportFun (WeakDual.pairing ℝ E).flip S
         (A.weakDualMap y') := by
   refine le_antisymm ?_ ?_
   · refine (VariationalAnalysis.supportFun_le_iff _).mpr ?_
     rintro _ ⟨x, hx, rfl⟩
-    simpa [TauCeti.weakDualPairing_flip_apply] using VariationalAnalysis.le_supportFun
-      (TauCeti.weakDualPairing ℝ E).flip hx (A.weakDualMap y')
+    simpa [LinearMap.flip_apply, WeakDual.pairing_apply_apply] using
+      VariationalAnalysis.le_supportFun (WeakDual.pairing ℝ E).flip hx (A.weakDualMap y')
   · refine (VariationalAnalysis.supportFun_le_iff _).mpr fun x hx ↦ ?_
-    simpa [TauCeti.weakDualPairing_flip_apply] using VariationalAnalysis.le_supportFun
-      (TauCeti.weakDualPairing ℝ F).flip (Set.mem_image_of_mem A hx) y'
+    simpa [LinearMap.flip_apply, WeakDual.pairing_apply_apply] using
+      VariationalAnalysis.le_supportFun (WeakDual.pairing ℝ F).flip
+        (Set.mem_image_of_mem A hx) y'
 
 /-- The canonical coordinate bilinear pairing `(ι → ℝ) →ₗ[ℝ] (ι →₀ ℝ) →ₗ[ℝ] ℝ` between the full
 Cartesian product `ι → ℝ` and the finitely supported direct sum `ι →₀ ℝ`. -/
@@ -429,23 +433,23 @@ theorem supportFun_piFinsuppPairing_pi_Icc {ι : Type*} {α β : ι → ℝ} (h�
   exact supportFun_piFinsuppPairing_Icc hαβ μ
 
 /-- Support function of a nonempty product order interval `Set.Icc α β` in `ι → ℝ` with respect to
-`(TauCeti.weakDualPairing ℝ (ι → ℝ)).flip` evaluated at `finsuppWeakDualEquiv ι μ`. -/
+`(WeakDual.pairing ℝ (ι → ℝ)).flip` evaluated at `finsuppWeakDualEquiv ι μ`. -/
 @[simp]
 theorem supportFun_weakDualPairing_Icc {ι : Type*} {α β : ι → ℝ} (hαβ : α ≤ β)
     (μ : ι →₀ ℝ) :
-    VariationalAnalysis.supportFun (TauCeti.weakDualPairing ℝ (ι → ℝ)).flip
+    VariationalAnalysis.supportFun (WeakDual.pairing ℝ (ι → ℝ)).flip
       (Set.Icc α β) (finsuppWeakDualEquiv ι μ) =
       ((∑ i ∈ μ.support, (max (μ i) 0 * β i - max (-μ i) 0 * α i) : ℝ) : EReal) := by
   rw [← Set.pi_univ_Icc, VariationalAnalysis.supportFun_apply]
-  simp only [TauCeti.weakDualPairing_flip_apply, finsuppWeakDualEquiv_apply]
+  simp only [LinearMap.flip_apply, WeakDual.pairing_apply_apply, finsuppWeakDualEquiv_apply]
   exact iSup_finsupp_sum_mem_pi_Icc hαβ μ
 
 /-- Support function of a nonempty product box `Set.pi Set.univ fun i ↦ Set.Icc (α i) (β i)` with
-respect to `(TauCeti.weakDualPairing ℝ (ι → ℝ)).flip` evaluated at
+respect to `(WeakDual.pairing ℝ (ι → ℝ)).flip` evaluated at
 `finsuppWeakDualEquiv ι μ`. -/
 theorem supportFun_weakDualPairing_pi_Icc {ι : Type*} {α β : ι → ℝ} (hαβ : ∀ i, α i ≤ β i)
     (μ : ι →₀ ℝ) :
-    VariationalAnalysis.supportFun (TauCeti.weakDualPairing ℝ (ι → ℝ)).flip
+    VariationalAnalysis.supportFun (WeakDual.pairing ℝ (ι → ℝ)).flip
       (Set.pi Set.univ fun i ↦ Set.Icc (α i) (β i)) (finsuppWeakDualEquiv ι μ) =
       ((∑ i ∈ μ.support, (max (μ i) 0 * β i - max (-μ i) 0 * α i) : ℝ) : EReal) := by
   rw [Set.pi_univ_Icc]
@@ -461,7 +465,7 @@ theorem exists_nontrivial_product_box_supportFun :
       IsCompact (Set.pi Set.univ fun n ↦ Set.Icc (α n) (β n)) ∧
       Convex ℝ (Set.pi Set.univ fun n ↦ Set.Icc (α n) (β n)) ∧
       finsuppWeakDualEquiv ℕ μ ≠ 0 ∧
-      VariationalAnalysis.supportFun (TauCeti.weakDualPairing ℝ (ℕ → ℝ)).flip
+      VariationalAnalysis.supportFun (WeakDual.pairing ℝ (ℕ → ℝ)).flip
         (Set.pi Set.univ fun n ↦ Set.Icc (α n) (β n)) (finsuppWeakDualEquiv ℕ μ) =
         ((8 : ℝ) : EReal) := by
   refine ⟨fun _ ↦ -1, fun _ ↦ 2, Finsupp.single 0 3 + Finsupp.single 1 (-2),
@@ -472,7 +476,7 @@ theorem exists_nontrivial_product_box_supportFun :
   · rw [supportFun_weakDualPairing_pi_Icc (fun _ ↦ by norm_num)]
     have hsupp : (Finsupp.single 0 (3 : ℝ) + Finsupp.single 1 (-2 : ℝ)).support = {0, 1} := by
       ext n
-      simp only [Finsupp.mem_support_iff, Finsupp.coe_add, Pi.add_apply, Finset.mem_insert,
+      simp only [Finsupp.mem_support_iff, FunLike.coe_add, Pi.add_apply, Finset.mem_insert,
         Finset.mem_singleton]
       rcases eq_or_ne n 0 with rfl | hn0
       · norm_num

@@ -53,8 +53,8 @@ theorem isModelComplete_anPowerTheory (K : Subfield ℝ) : (anPowerTheory K).IsM
         refine ⟨Structure.funMap fn u, ?_⟩
         rw [f.map_fun]
         exact congrArg (Structure.funMap fn) (funext hu) }
-  let fInvFun : S → M := fun x ↦ Classical.choose x.2
-  have hfInv : ∀ x : S, f (fInvFun x) = x.1 := fun x ↦ Classical.choose_spec x.2
+  let fInvFun : S → M := fun x ↦ Classical.choose x.property
+  have hfInv : ∀ x : S, f (fInvFun x) = x.val := fun x ↦ Classical.choose_spec x.property
   have hfInv_f : ∀ u : M, fInvFun ⟨f u, ⟨u, rfl⟩⟩ = u := fun u ↦ f.injective (hfInv _)
   let fInv : S ↪[anPowerLang K] M :=
     { toFun := fInvFun
@@ -210,15 +210,15 @@ private lemma not_archEq_of_pos_infinite {K : Subfield ℝ} {N : Type*}
 
 private lemma subEmb_mNeg {M N : Type*} [anPowerBotLang.Structure M] [anPowerBotLang.Structure N]
     {B : anPowerBotLang.Substructure M} (g : B ↪[anPowerBotLang] N) (x : B) :
-    g ⟨mNeg x.1, substructure_mNeg_mem B x.2⟩ = mNeg (g x) := by
-  have h : (⟨mNeg x.1, substructure_mNeg_mem B x.2⟩ : B) = mNeg x :=
+    g ⟨mNeg x.val, substructure_mNeg_mem B x.property⟩ = mNeg (g x) := by
+  have h : (⟨mNeg x.val, substructure_mNeg_mem B x.property⟩ : B) = mNeg x :=
     Subtype.ext (map_mNeg B.subtype x).symm
   rw [h, map_mNeg g]
 
 private lemma subEmb_mSub {M N : Type*} [anPowerBotLang.Structure M] [anPowerBotLang.Structure N]
     {B : anPowerBotLang.Substructure M} (g : B ↪[anPowerBotLang] N) (x y : B) :
-    g ⟨mSub x.1 y.1, substructure_mSub_mem B x.2 y.2⟩ = mSub (g x) (g y) := by
-  have h : (⟨mSub x.1 y.1, substructure_mSub_mem B x.2 y.2⟩ : B) = mSub x y :=
+    g ⟨mSub x.val y.val, substructure_mSub_mem B x.property y.property⟩ = mSub (g x) (g y) := by
+  have h : (⟨mSub x.val y.val, substructure_mSub_mem B x.property y.property⟩ : B) = mSub x y :=
     Subtype.ext (map_mSub B.subtype x y).symm
   rw [h, map_mSub g]
 
@@ -226,7 +226,7 @@ private lemma realize_iff_of_partialElem₁ {K : Subfield ℝ} {N : Type*}
     [(anPowerLang K).Structure N] {A : (anPowerLang K).Substructure N}
     {g : A ↪[anPowerLang K] N} (hpe : (anPowerLang K).IsPartialElementaryMap (g : A → N))
     (φ : (anPowerLang K).Formula (Fin 1)) (x : A) {y : N} (hgy : g x = y) :
-    φ.Realize ![x.1] ↔ φ.Realize ![y] :=
+    φ.Realize ![x.val] ↔ φ.Realize ![y] :=
   (iff_of_eq (congrArg φ.Realize (funext fun i ↦ by fin_cases i; rfl))).trans
     (((isPartialElementaryMap_iff.mp hpe) 1 φ ![x]).trans
       (iff_of_eq (congrArg φ.Realize (funext fun i ↦ by fin_cases i; exact hgy))))
@@ -242,9 +242,9 @@ private lemma realize_iff_of_pos_infinitesimals {K : Subfield ℝ} {N : Type*}
     (φ.Realize ![mSub (mConst a) b₁] ↔ φ.Realize ![mSub (mConst a) b₂]) := by
   have _ : Nonempty N := ⟨e 0⟩
   let A := elemEmbRangeSubstructure e
-  have hcut : ∀ x : A, (mLe x.1 b₁ ↔ mLe x.1 b₂) ∧ (mLe b₁ x.1 ↔ mLe b₂ x.1) := by
+  have hcut : ∀ x : A, (mLe x.val b₁ ↔ mLe x.val b₂) ∧ (mLe b₁ x.val ↔ mLe b₂ x.val) := by
     intro x
-    rcases (mem_elemEmbRange_iff e x.1).mp x.2 with ⟨r, hr⟩
+    rcases (mem_elemEmbRange_iff e x.val).mp x.property with ⟨r, hr⟩
     rw [← hr]
     rcases le_or_gt r 0 with hr0 | hr0
     · have hle0 : mLe (mConst (N := N) r) (mConst 0) := (mConst_le_iff r 0).mpr hr0
@@ -300,9 +300,9 @@ private lemma realize_iff_of_pos_infinites {K : Subfield ℝ} {N : Type*}
     (φ.Realize ![mNeg b₁] ↔ φ.Realize ![mNeg b₂]) := by
   have _ : Nonempty N := ⟨e 0⟩
   let A := elemEmbRangeSubstructure e
-  have hcut : ∀ x : A, (mLe x.1 b₁ ↔ mLe x.1 b₂) ∧ (mLe b₁ x.1 ↔ mLe b₂ x.1) := by
+  have hcut : ∀ x : A, (mLe x.val b₁ ↔ mLe x.val b₂) ∧ (mLe b₁ x.val ↔ mLe b₂ x.val) := by
     intro x
-    rcases (mem_elemEmbRange_iff e x.1).mp x.2 with ⟨r, hr⟩
+    rcases (mem_elemEmbRange_iff e x.val).mp x.property with ⟨r, hr⟩
     rw [← hr]
     have h1 : mLt (mConst r) b₁ := hb₁_inf r
     have h2 : mLt (mConst r) b₂ := hb₂_inf r
@@ -660,7 +660,7 @@ theorem isOMinimal_anPower_proof (K : Subfield ℝ) : (anPowerLang K).IsOMinimal
 
 private lemma mPowK_lt_mPowK_of_gt_one {K : Subfield ℝ} {N : Type*}
     [(anPowerLang K).Structure N] [anPowerBotLang.Structure N] [(anPowerBotToK K).IsExpansionOn N]
-    [N ⊨ anPowerTheory K] {r s : K} (hrs : r.1 < s.1) {x : N} (hx : mLt (mConst 1) x) :
+    [N ⊨ anPowerTheory K] {r s : K} (hrs : r.val < s.val) {x : N} (hx : mLt (mConst 1) x) :
     mLt (mPowK K r x) (mPowK K s x) := by
   let xT : (anPowerLang K).Term (Fin 1) := Term.var 0
   have h := anPowerK_transfer_forall (M := N)
@@ -790,11 +790,11 @@ private lemma exists_archEq_mPowK_of_graph {K : Subfield ℝ} {N : Type*}
       exact hA_K_eq.le hx
     obtain ⟨a₁, s, _, ha₁_pos, hx_arch⟩ :=
       valGroup_closure_submodule A hb_pos hb_val (⊤ : Submodule ℚ K) hx_cl hx_ne
-    rcases (mem_elemEmbRange_iff e a₁.1).mp a₁.2 with ⟨r, hr⟩
+    rcases (mem_elemEmbRange_iff e a₁.val).mp a₁.property with ⟨r, hr⟩
     have hr_pos : 0 < r := by
       have h : mLt (mConst (N := N) 0) (mConst r) := hr.symm ▸ ha₁_pos
       exact (mConst_lt_iff 0 r).mp h
-    have ha₁_one : AnBotArchEq a₁.1 (mConst 1) := by
+    have ha₁_one : AnBotArchEq a₁.val (mConst 1) := by
       rw [← hr]
       refine ⟨⟨r, hr_pos, ?_⟩, ⟨r⁻¹, inv_pos.mpr hr_pos, ?_⟩⟩
       · rw [mAbs_mConst_eq, mAbs_mConst_eq, abs_of_pos hr_pos, abs_of_pos zero_lt_one,
@@ -803,7 +803,7 @@ private lemma exists_archEq_mPowK_of_graph {K : Subfield ℝ} {N : Type*}
       · rw [mAbs_mConst_eq, mAbs_mConst_eq, abs_of_pos hr_pos, abs_of_pos zero_lt_one,
           ← mConst_mul, inv_mul_cancel₀ hr_pos.ne']
         exact mLe_refl _
-    have hmul_arch : AnBotArchEq (mMul a₁.1 (mPowK K s b)) (mPowK K s b) := by
+    have hmul_arch : AnBotArchEq (mMul a₁.val (mPowK K s b)) (mPowK K s b) := by
       have h := anBotArchEq_mul ha₁_one (anBotArchEq_refl (mPowK K s b))
       rwa [mOne_mul] at h
     exact hno s (anBotArchEq_trans (anBotArchEq_abs y)
@@ -813,31 +813,31 @@ private lemma exists_archEq_mPowK_of_graph {K : Subfield ℝ} {N : Type*}
     change y₁ < mConst 2 * y₁
     have hpos : (0 : N) < y₁ := hy₁_pos
     nlinarith
-  have hcut : ∀ x : A_K, (mLe x.1 y₁ ↔ mLe x.1 y₂) ∧ (mLe y₁ x.1 ↔ mLe y₂ x.1) := by
+  have hcut : ∀ x : A_K, (mLe x.val y₁ ↔ mLe x.val y₂) ∧ (mLe y₁ x.val ↔ mLe y₂ x.val) := by
     intro x
-    rcases le_or_gt x.1 (0 : N) with hx0 | hx0
-    · have h1 : x.1 < y₁ := lt_of_le_of_lt hx0 hy₁_pos
-      have h2 : x.1 < y₂ := lt_trans h1 hy₁_lt_y₂
+    rcases le_or_gt x.val (0 : N) with hx0 | hx0
+    · have h1 : x.val < y₁ := lt_of_le_of_lt hx0 hy₁_pos
+      have h2 : x.val < y₂ := lt_trans h1 hy₁_lt_y₂
       exact ⟨⟨fun _ ↦ h2.le, fun _ ↦ h1.le⟩,
         ⟨fun h ↦ (not_le.mpr h1 h).elim, fun h ↦ (not_le.mpr h2 h).elim⟩⟩
-    · have hnot : ¬ AnBotArchEq y₁ x.1 := hy₁_val x.1 x.2 hx0.ne'
-      have hno_between : ¬ (y₁ ≤ x.1 ∧ x.1 ≤ y₂) := by
+    · have hnot : ¬ AnBotArchEq y₁ x.val := hy₁_val x.val x.property hx0.ne'
+      have hno_between : ¬ (y₁ ≤ x.val ∧ x.val ≤ y₂) := by
         rintro ⟨h1, h2⟩
         apply hnot
         refine ⟨⟨1, zero_lt_one, ?_⟩, ⟨2, by norm_num, ?_⟩⟩
-        · change mAbs y₁ ≤ mConst 1 * mAbs x.1
+        · change mAbs y₁ ≤ mConst 1 * mAbs x.val
           rw [mAbs_eq_abs, mAbs_eq_abs, abs_of_pos hy₁_pos, abs_of_pos hx0,
             show mConst (N := N) 1 = 1 from rfl, one_mul]
           exact h1
-        · change mAbs x.1 ≤ mConst 2 * mAbs y₁
+        · change mAbs x.val ≤ mConst 2 * mAbs y₁
           rw [mAbs_eq_abs, mAbs_eq_abs, abs_of_pos hx0, abs_of_pos hy₁_pos]
           exact h2
-      rcases lt_or_ge x.1 y₁ with hlt | hge
-      · have h2 : x.1 < y₂ := lt_trans hlt hy₁_lt_y₂
+      rcases lt_or_ge x.val y₁ with hlt | hge
+      · have h2 : x.val < y₂ := lt_trans hlt hy₁_lt_y₂
         exact ⟨⟨fun _ ↦ h2.le, fun _ ↦ hlt.le⟩,
           ⟨fun h ↦ (not_le.mpr hlt h).elim, fun h ↦ (not_le.mpr h2 h).elim⟩⟩
-      · have hgt : y₂ < x.1 := lt_of_not_ge (fun hle ↦ hno_between ⟨hge, hle⟩)
-        have h1 : y₁ < x.1 := lt_trans hy₁_lt_y₂ hgt
+      · have hgt : y₂ < x.val := lt_of_not_ge (fun hle ↦ hno_between ⟨hge, hle⟩)
+        have h1 : y₁ < x.val := lt_trans hy₁_lt_y₂ hgt
         exact ⟨⟨fun h ↦ (not_le.mpr h1 h).elim, fun h ↦ (not_le.mpr hgt h).elim⟩,
           ⟨fun _ ↦ hgt.le, fun _ ↦ h1.le⟩⟩
   obtain ⟨A_K', g', _, hg'_A, hg'_pow⟩ :=
@@ -1036,7 +1036,7 @@ theorem isPolynomiallyBounded_anPower_proof (K : Subfield ℝ) :
   have huniq := graph_unique_transfer (N := N) hψ
   obtain ⟨s, harch⟩ := exists_archEq_mPowK_of_graph e huniq hb_inf hyψ hy_ne
   obtain ⟨C, hC, hle⟩ := harch.1
-  obtain ⟨k, hk⟩ := exists_nat_gt (s.1 + 1)
+  obtain ⟨k, hk⟩ := exists_nat_gt (s.val + 1)
   obtain ⟨y', hy'ψ, hyk⟩ := hgrow_b k
   have hy'_eq : y' = y := huniq b y' y hy'ψ hyψ
   rw [hy'_eq] at hyk
@@ -1051,7 +1051,7 @@ theorem isPolynomiallyBounded_anPower_proof (K : Subfield ℝ) :
     rw [mul_comm (mPowK K s b) b]
     exact mul_lt_mul_of_pos_right hC_lt_b hs_pos
   have hstep2 : mPowK K (s + 1) b < mPowK K (k : K) b :=
-    mPowK_lt_mPowK_of_gt_one (by change s.1 + 1 < (k : ℝ); exact hk) (hb_inf 1)
+    mPowK_lt_mPowK_of_gt_one (by change s.val + 1 < (k : ℝ); exact hk) (hb_inf 1)
   have hyk' : mPowK K (k : K) b < mAbs y := hyk
   linarith
 
@@ -1121,7 +1121,7 @@ theorem definableExponents_anPower_proof (K : Subfield ℝ) :
       exact hN ⟨hb_inf (max a 0), hyψ⟩
     have huniq := graph_unique_transfer (N := N) hψ
     obtain ⟨s, harch⟩ := exists_archEq_mPowK_of_graph e huniq hb_inf hyψ hy_pos.2.symm
-    have hrs : r = s.1 := by
+    have hrs : r = s.val := by
       by_contra hne
       have hb_pos : mLt (mConst 0) b := hb_inf 0
       have hs_pos : (0 : N) < mPowK K s b := mPowK_pos s hb_pos
@@ -1130,7 +1130,7 @@ theorem definableExponents_anPower_proof (K : Subfield ℝ) :
         have hle' : mPowK K s b ≤ mConst C * y := by
           change mAbs (mPowK K s b) ≤ mConst C * mAbs y at hle
           rwa [mAbs_eq_abs, mAbs_eq_abs, abs_of_pos hs_pos, abs_of_pos hy_pos] at hle
-        let ε : ℝ := s.1 - r
+        let ε : ℝ := s.val - r
         have hε : 0 < ε := sub_pos.mpr hlt
         let T : ℝ := max (max a 1) ((C + 1) ^ ε⁻¹)
         let θ : (anPowerLang K).Formula (Fin 2) :=
@@ -1157,7 +1157,7 @@ theorem definableExponents_anPower_proof (K : Subfield ℝ) :
           have hC_lt : C < w 0 ^ ε := by linarith
           have hrpos : 0 < w 0 ^ r := Real.rpow_pos_of_pos hwpos r
           have hmul := mul_lt_mul_of_pos_right hC_lt hrpos
-          rw [← Real.rpow_add hwpos, show ε + r = s.1 by ring] at hmul
+          rw [← Real.rpow_add hwpos, show ε + r = s.val by ring] at hmul
           exact hmul) ![b, y]
         simp only [θ, Formula.realize_imp, Formula.realize_inf, realize_anKLtForm,
           realize_anKConstTerm, realize_anKMulTerm, realize_anPowKTerm, Term.realize_var,
@@ -1168,7 +1168,7 @@ theorem definableExponents_anPower_proof (K : Subfield ℝ) :
         have hle' : y ≤ mConst C * mPowK K s b := by
           change mAbs y ≤ mConst C * mAbs (mPowK K s b) at hle
           rwa [mAbs_eq_abs, mAbs_eq_abs, abs_of_pos hy_pos, abs_of_pos hs_pos] at hle
-        let ε : ℝ := r - s.1
+        let ε : ℝ := r - s.val
         have hε : 0 < ε := sub_pos.mpr hgt
         let T : ℝ := max (max a 1) ((C + 1) ^ ε⁻¹)
         let θ : (anPowerLang K).Formula (Fin 2) :=
@@ -1193,16 +1193,16 @@ theorem definableExponents_anPower_proof (K : Subfield ℝ) :
             have h := Real.rpow_lt_rpow (Real.rpow_nonneg hC1_pos.le ε⁻¹) hbase hε
             rwa [← Real.rpow_mul hC1_pos.le, inv_mul_cancel₀ hε.ne', Real.rpow_one] at h
           have hC_lt : C < w 0 ^ ε := by linarith
-          have hspos : 0 < w 0 ^ s.1 := Real.rpow_pos_of_pos hwpos s.1
+          have hspos : 0 < w 0 ^ s.val := Real.rpow_pos_of_pos hwpos s.val
           have hmul := mul_lt_mul_of_pos_right hC_lt hspos
-          rw [← Real.rpow_add hwpos, show ε + s.1 = r by ring] at hmul
+          rw [← Real.rpow_add hwpos, show ε + s.val = r by ring] at hmul
           exact hmul) ![b, y]
         simp only [θ, Formula.realize_imp, Formula.realize_inf, realize_anKLtForm,
           realize_anKConstTerm, realize_anKMulTerm, realize_anPowKTerm, Term.realize_var,
           Matrix.cons_val_zero, Matrix.cons_val_one] at hN
         have hltN : mConst C * mPowK K s b < y := hN ⟨hb_inf T, hyψ⟩
         linarith
-    exact hrs ▸ s.2
+    exact hrs ▸ s.property
   · rw [← OMinimalStructure.isExpansion_powerFunctionFamily_iff_subset_definableExponents]
     intro n f hf
     exact isExpansion_toOMinimalStructureOfRealExpansion (isOMinimal_anPower_proof K)

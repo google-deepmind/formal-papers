@@ -52,6 +52,8 @@ Lean axioms.
   doi:10.1017/cbo9780511662058.
 * L. W. Beineke and R. J. Wilson (eds.), *Topics in Algebraic Graph Theory*, Cambridge University
   Press, 2004, doi:10.1017/cbo9780511529993.
+* Cheng Chi, Junjie Wang, Jiaxin Zheng, *On a conjecture of Kolokolnikov on algebraic
+  connectivity*, arXiv:2608.09822 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -150,7 +152,8 @@ private lemma rayleigh_completeBipartiteGraph_eq {α β : Type*} [Fintype α] [F
   ring
 
 private lemma algebraicConnectivity_completeBipartiteGraph_le_left
-    {α β : Type*} [Fintype α] [Fintype β] (hβ : 2 ≤ Fintype.card β) :
+    {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
+    (hβ : 2 ≤ Fintype.card β) :
     (completeBipartiteGraph α β).algebraicConnectivity ≤ (Fintype.card α : ℝ) := by
   classical
   have hnt : Nontrivial β := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
@@ -186,7 +189,7 @@ private def completeBipartiteGraphComm (α β : Type*) :
 algebraic connectivity of `completeBipartiteGraph α β` equals
 `min (Fintype.card α : ℝ) (Fintype.card β : ℝ)`. -/
 theorem algebraicConnectivity_completeBipartiteGraph {α β : Type*}
-    [Fintype α] [Fintype β] [Nonempty α] [Nonempty β]
+    [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β] [Nonempty α] [Nonempty β]
     (hcard : 3 ≤ Fintype.card α + Fintype.card β) :
     (completeBipartiteGraph α β).algebraicConnectivity =
       min (Fintype.card α : ℝ) (Fintype.card β : ℝ) := by

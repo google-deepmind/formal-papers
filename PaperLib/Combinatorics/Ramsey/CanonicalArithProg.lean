@@ -48,6 +48,11 @@ This module develops the unrestricted-color canonical van der Waerden function `
 - `Nat.IsAntiVanDerWaerden`, `Nat.antiVanDerWaerden`, `Nat.antiVanDerWaerden_le_iff`,
   `Nat.le_antiVanDerWaerden`, `Nat.antiVanDerWaerden_three_three`,
   `Nat.antiVanDerWaerden_four_three`: anti-van der Waerden numbers and pigeonhole lower bound.
+
+## References
+
+* Ji Ho Bae, *A resolution of Erdős Problem #190 via Erdős-Lovász, BCT, and Baker-Harman-Pintz*,
+  arXiv:2604.20588 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,12 +282,12 @@ private lemma exists_isCanonicalArithProgRamsey_of_three_le {k : ℕ} (hk : 3 �
     rcases lt_or_gt_of_ne hne with h12 | h21
     · exact ⟨u₁, u₂, h12, hu₂, hlt_all u₁ hu₁, hlt_all u₂ hu₂, hEq⟩
     · exact ⟨u₂, u₁, h21, hu₁, hlt_all u₂ hu₂, hlt_all u₁ hu₁, hEq.symm⟩
-  let u₁Fn (p : apCand) : ℕ := Classical.choose (hcol_hit p.1 p.2)
-  let hu₁Spec (p : apCand) := Classical.choose_spec (hcol_hit p.1 p.2)
+  let u₁Fn (p : apCand) : ℕ := Classical.choose (hcol_hit p.val p.property)
+  let hu₁Spec (p : apCand) := Classical.choose_spec (hcol_hit p.val p.property)
   let u₂Fn (p : apCand) : ℕ := Classical.choose (hu₁Spec p)
   let hu₂Spec (p : apCand) := Classical.choose_spec (hu₁Spec p)
   let witnessMap : apCand → (ℕ × ℕ) × (ℕ × ℕ) := fun p ↦
-    ((u₁Fn p, u₂Fn p), (p.1.1 + u₁Fn p * p.1.2, p.1.1 + u₂Fn p * p.1.2))
+    ((u₁Fn p, u₂Fn p), (p.val.1 + u₁Fn p * p.val.2, p.val.1 + u₂Fn p * p.val.2))
   have hwit_mem : ∀ p : apCand,
       witnessMap p ∈ (Finset.range k ×ˢ Finset.range k) ×ˢ monoPairs := by
     intro p
@@ -296,21 +301,21 @@ private lemma exists_isCanonicalArithProgRamsey_of_three_le {k : ℕ} (hk : 3 �
     intro p q hEq
     have hu₁_eq : u₁Fn p = u₁Fn q := congrArg (fun x ↦ x.1.1) hEq
     have hu₂_eq : u₂Fn p = u₂Fn q := congrArg (fun x ↦ x.1.2) hEq
-    have hx₁_eq : p.1.1 + u₁Fn p * p.1.2 = q.1.1 + u₁Fn q * q.1.2 :=
+    have hx₁_eq : p.val.1 + u₁Fn p * p.val.2 = q.val.1 + u₁Fn q * q.val.2 :=
       congrArg (fun x ↦ x.2.1) hEq
-    have hx₂_eq : p.1.1 + u₂Fn p * p.1.2 = q.1.1 + u₂Fn q * q.1.2 :=
+    have hx₂_eq : p.val.1 + u₂Fn p * p.val.2 = q.val.1 + u₂Fn q * q.val.2 :=
       congrArg (fun x ↦ x.2.2) hEq
     have hu12 : u₁Fn p < u₂Fn p := (hu₂Spec p).1
     rw [← hu₁_eq] at hx₁_eq
     rw [← hu₂_eq] at hx₂_eq
-    have hdiff : (u₂Fn p - u₁Fn p) * p.1.2 = (u₂Fn p - u₁Fn p) * q.1.2 := by
-      have hm1 : u₁Fn p * p.1.2 + (u₂Fn p - u₁Fn p) * p.1.2 = u₂Fn p * p.1.2 := by
+    have hdiff : (u₂Fn p - u₁Fn p) * p.val.2 = (u₂Fn p - u₁Fn p) * q.val.2 := by
+      have hm1 : u₁Fn p * p.val.2 + (u₂Fn p - u₁Fn p) * p.val.2 = u₂Fn p * p.val.2 := by
         rw [← Nat.add_mul, Nat.add_sub_cancel' (le_of_lt hu12)]
-      have hm2 : u₁Fn p * q.1.2 + (u₂Fn p - u₁Fn p) * q.1.2 = u₂Fn p * q.1.2 := by
+      have hm2 : u₁Fn p * q.val.2 + (u₂Fn p - u₁Fn p) * q.val.2 = u₂Fn p * q.val.2 := by
         rw [← Nat.add_mul, Nat.add_sub_cancel' (le_of_lt hu12)]
       omega
-    have hd_eq : p.1.2 = q.1.2 := Nat.eq_of_mul_eq_mul_left (Nat.sub_pos_of_lt hu12) hdiff
-    have ha_eq : p.1.1 = q.1.1 := by
+    have hd_eq : p.val.2 = q.val.2 := Nat.eq_of_mul_eq_mul_left (Nat.sub_pos_of_lt hu12) hdiff
+    have ha_eq : p.val.1 = q.val.1 := by
       rw [hd_eq] at hx₁_eq
       omega
     exact Subtype.ext (Prod.ext ha_eq hd_eq)
@@ -592,9 +597,9 @@ theorem IsAntiVanDerWaerden.mono_colors {n k t t' : ℕ} (htt' : t ≤ t')
     · exact ht.2 c hc
     · obtain ⟨x, _⟩ := hsurj ⟨0, ht'⟩
       exact Fin.elim0 x
-  · let q : Fin t' → Fin t := fun j ↦ ⟨min j.1 (t - 1), by omega⟩
+  · let q : Fin t' → Fin t := fun j ↦ ⟨min j.val (t - 1), by omega⟩
     have hq : Function.Surjective q := fun y ↦ by
-      refine ⟨⟨y.1, lt_of_lt_of_le y.2 htt'⟩, Fin.ext ?_⟩
+      refine ⟨⟨y.val, lt_of_lt_of_le y.isLt htt'⟩, Fin.ext ?_⟩
       dsimp [q]
       omega
     exact (ht.2 (q ∘ c) (hq.comp hc)).of_comp q
@@ -654,9 +659,9 @@ theorem le_antiVanDerWaerden {n k : ℕ} (hkn : k ≤ n) :
   set t : ℕ := antiVanDerWaerden n k
   have ht_spec : IsAntiVanDerWaerden n k t := isAntiVanDerWaerden_antiVanDerWaerden n k
   have ht_pos : 1 ≤ t := ht_spec.1 (by omega)
-  let c : Fin n → Fin t := fun x ↦ ⟨min x.1 (t - 1), by omega⟩
+  let c : Fin n → Fin t := fun x ↦ ⟨min x.val (t - 1), by omega⟩
   have hsurj : Function.Surjective c := fun y ↦ by
-    refine ⟨⟨y.1, lt_of_lt_of_le y.2 (by omega : t ≤ n)⟩, Fin.ext ?_⟩
+    refine ⟨⟨y.val, lt_of_lt_of_le y.isLt (by omega : t ≤ n)⟩, Fin.ext ?_⟩
     dsimp [c]
     omega
   exact absurd (ht_spec.2 c hsurj) (not_hasRainbowArithProg_of_lt hlt c)
@@ -674,7 +679,7 @@ theorem antiVanDerWaerden_four_three : antiVanDerWaerden 4 3 = 4 := by
   have hnot : ¬ IsAntiVanDerWaerden 4 3 3 := by
     intro h
     let c : Fin 4 → Fin 3 := fun i ↦
-      match i.1 with
+      match i.val with
       | 0 => 0
       | 1 => 1
       | 2 => 1

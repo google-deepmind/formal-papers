@@ -39,6 +39,12 @@ edges (`0 ≤ r ≤ k`):
 * `ProbabilityTheory.pair_min_max_eq_iff_symm`, `ProbabilityTheory.canonWalk_typeI_card_eq`,
   `ProbabilityTheory.canonWalk_edge_bounds`, `ProbabilityTheory.card_canonWalk_of_typeI_set_le`:
   unordered-pair equality, first-visit count, edge-count bounds, and completion cardinality bound.
+
+## References
+
+* Yukuan Hu, Mengyu Li, Xin Liu, Cheng Meng, *Sampling-Based Methods for Multi-Block
+  Optimization Problems over Transport Polytopes*, arXiv:2306.16763 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -877,12 +883,12 @@ theorem card_canonWalk_of_typeI_set_le {m k r : ℕ} (hk : k < m) (hr : r ≤ k)
   · simp only [hkr, ↓reduceIte]
     subst hkr
     let PCard := {D : Finset (Fin (2 * m)) // D ∈ compI.powersetCard k}
-    let CodeT := Σ (D : PCard), ({s : Fin (2 * m) // s ∈ D.1} → Fin (v - 1))
+    let CodeT := Σ (D : PCard), ({s : Fin (2 * m) // s ∈ D.val} → Fin (v - 1))
     let downSet (cw : CanonWalk m v) : Finset (Fin (2 * m)) :=
       Finset.univ.filter (fun s : Fin (2 * m) ↦ ¬ isCanonTypeI cw s ∧ isDownStep cw s)
     let SubT := {cw : CanonWalk m v //
       Finset.univ.filter (fun s : Fin (2 * m) ↦ isCanonTypeI cw s) = I ∧ canonEdgeCard cw = m - k}
-    have hdown_mem : ∀ x : SubT, downSet x.1 ∈ compI.powersetCard k := fun ⟨cw, hI_eq, htree⟩ ↦ by
+    have hdown_mem : ∀ x : SubT, downSet x.val ∈ compI.powersetCard k := fun ⟨cw, hI_eq, htree⟩ ↦ by
       rw [Finset.mem_powersetCard]
       refine ⟨fun s hs ↦ ?_, ?_⟩
       · have hnotI : ¬ isCanonTypeI cw s := (Finset.mem_filter.mp hs).2.1
@@ -892,12 +898,12 @@ theorem card_canonWalk_of_typeI_set_le {m k r : ℕ} (hk : k < m) (hr : r ≤ k)
         change (downSet cw).card = m - (v - 1) at h
         rw [h]; dsimp only [v]; omega
     let encT : SubT → CodeT := fun x ↦
-      ⟨⟨downSet x.1, hdown_mem x⟩, fun s ↦
-        have hds : isDownStep x.1 s.1 := (Finset.mem_filter.mp s.2).2.2
-        have hnz : (x.1.w ⟨s.1.val + 1, by omega⟩).val ≠ 0 :=
-          ((tree_walk_step_dichotomy x.1 (by rw [x.2.2]; omega) s.1).1 hds).1
-        ⟨(x.1.w ⟨s.1.val + 1, by omega⟩).val - 1, by
-          have := (x.1.w ⟨s.1.val + 1, by omega⟩).isLt; omega⟩⟩
+      ⟨⟨downSet x.val, hdown_mem x⟩, fun s ↦
+        have hds : isDownStep x.val s.val := (Finset.mem_filter.mp s.property).2.2
+        have hnz : (x.val.w ⟨s.val.val + 1, by omega⟩).val ≠ 0 :=
+          ((tree_walk_step_dichotomy x.val (by rw [x.property.2]; omega) s.val).1 hds).1
+        ⟨(x.val.w ⟨s.val.val + 1, by omega⟩).val - 1, by
+          have := (x.val.w ⟨s.val.val + 1, by omega⟩).isLt; omega⟩⟩
     have hencT_inj : Function.Injective encT := by
       intro x₁ x₂ heq
       rcases x₁ with ⟨cw₁, hI₁, htr₁⟩; rcases x₂ with ⟨cw₂, hI₂, htr₂⟩
@@ -907,7 +913,7 @@ theorem card_canonWalk_of_typeI_set_le {m k r : ℕ} (hk : k < m) (hr : r ≤ k)
           (encT ⟨cw₁, hI₁, htr₁⟩).2 ⟨s, hs₁⟩ = (encT ⟨cw₂, hI₂, htr₂⟩).2 ⟨s, hs₂⟩ := by
         intro s hs₁ hs₂
         have hsigma : ∀ (a b : CodeT), a = b →
-            ∀ (s : Fin (2 * m)) (ha : s ∈ a.1.1) (hb : s ∈ b.1.1),
+            ∀ (s : Fin (2 * m)) (ha : s ∈ a.1.val) (hb : s ∈ b.1.val),
               a.2 ⟨s, ha⟩ = b.2 ⟨s, hb⟩ := by
           rintro ⟨d₁, g₁⟩ ⟨d₂, g₂⟩ hab s ha hb
           cases hab; rfl
@@ -995,10 +1001,10 @@ theorem card_canonWalk_of_typeI_set_le {m k r : ℕ} (hk : k < m) (hr : r ≤ k)
       rw [← Nat.card_eq_fintype_card]; exact Nat.card_le_card_of_injective encT hencT_inj
     refine hcard_le.trans ?_
     rw [Fintype.card_sigma]
-    have hconst : ∀ d : PCard, Fintype.card ({s : Fin (2 * m) // s ∈ d.1} → Fin (v - 1)) =
+    have hconst : ∀ d : PCard, Fintype.card ({s : Fin (2 * m) // s ∈ d.val} → Fin (v - 1)) =
         (v - 1) ^ k := fun d ↦ by
       rw [Fintype.card_fun, Fintype.card_fin, Fintype.card_coe,
-        (Finset.mem_powersetCard.mp d.2).2]
+        (Finset.mem_powersetCard.mp d.property).2]
     simp_rw [hconst]
     rw [Finset.sum_const, smul_eq_mul, Finset.card_univ, Fintype.card_coe,
       Finset.card_powersetCard, hcompI_card]
@@ -1006,12 +1012,12 @@ theorem card_canonWalk_of_typeI_set_le {m k r : ℕ} (hk : k < m) (hr : r ≤ k)
     let fmax := min (m + k) (3 * k + r)
     let AllF : Finset (Finset (Fin (2 * m))) := compI.powerset.filter (fun F ↦ F.card ≤ fmax)
     let CodeC := Σ (F : {F : Finset (Fin (2 * m)) // F ∈ AllF}),
-      ({s : Fin (2 * m) // s ∈ F.1} → Fin (v - 1))
+      ({s : Fin (2 * m) // s ∈ F.val} → Fin (v - 1))
     let freeSet (cw : CanonWalk m v) : Finset (Fin (2 * m)) :=
       Finset.univ.filter (fun s : Fin (2 * m) ↦ isFreeStep' cw s)
     let SubC := {cw : CanonWalk m v //
       Finset.univ.filter (fun s : Fin (2 * m) ↦ isCanonTypeI cw s) = I ∧ canonEdgeCard cw = m - r}
-    have hfree_mem : ∀ x : SubC, freeSet x.1 ∈ AllF := fun ⟨cw, hI_eq, hed⟩ ↦ by
+    have hfree_mem : ∀ x : SubC, freeSet x.val ∈ AllF := fun ⟨cw, hI_eq, hed⟩ ↦ by
       have hsub : freeSet cw ⊆ compI := fun s hs ↦ by
         have hFs : isFreeStep' cw s := (Finset.mem_filter.mp hs).2
         refine Finset.mem_sdiff.mpr ⟨Finset.mem_univ s, fun hmI ↦ ?_⟩
@@ -1028,9 +1034,9 @@ theorem card_canonWalk_of_typeI_set_le {m k r : ℕ} (hk : k < m) (hr : r ≤ k)
         le_min h1 (by simpa [freeSet] using (show (freeSet cw).card ≤ 3 * k + r by
           change (Finset.univ.filter _).card ≤ _ at h2 ⊢; omega))⟩
     let encC : SubC → CodeC := fun x ↦
-      ⟨⟨freeSet x.1, hfree_mem x⟩, fun s ↦
-        skipSelf hv_ge2 (x.1.w ⟨s.1.val, by omega⟩) (x.1.w ⟨s.1.val + 1, by omega⟩)
-          (x.1.ne_succ s.1).symm⟩
+      ⟨⟨freeSet x.val, hfree_mem x⟩, fun s ↦
+        skipSelf hv_ge2 (x.val.w ⟨s.val.val, by omega⟩) (x.val.w ⟨s.val.val + 1, by omega⟩)
+          (x.val.ne_succ s.val).symm⟩
     have hencC_inj : Function.Injective encC := by
       intro x₁ x₂ heq
       rcases x₁ with ⟨cw₁, hI₁, hed₁⟩; rcases x₂ with ⟨cw₂, hI₂, hed₂⟩
@@ -1040,7 +1046,7 @@ theorem card_canonWalk_of_typeI_set_le {m k r : ℕ} (hk : k < m) (hr : r ≤ k)
           (encC ⟨cw₁, hI₁, hed₁⟩).2 ⟨s, hs₁⟩ = (encC ⟨cw₂, hI₂, hed₂⟩).2 ⟨s, hs₂⟩ := by
         intro s hs₁ hs₂
         have hsigma : ∀ (a b : CodeC), a = b →
-            ∀ (s : Fin (2 * m)) (ha : s ∈ a.1.1) (hb : s ∈ b.1.1),
+            ∀ (s : Fin (2 * m)) (ha : s ∈ a.1.val) (hb : s ∈ b.1.val),
               a.2 ⟨s, ha⟩ = b.2 ⟨s, hb⟩ := by
           rintro ⟨d₁, g₁⟩ ⟨d₂, g₂⟩ hab s ha hb; cases hab; rfl
         exact hsigma _ _ heq s hs₁ hs₂
@@ -1138,7 +1144,8 @@ theorem card_canonWalk_of_typeI_set_le {m k r : ℕ} (hk : k < m) (hr : r ≤ k)
     refine hcard_le.trans ?_
     rw [Fintype.card_sigma]
     have hconst : ∀ d : {F : Finset (Fin (2 * m)) // F ∈ AllF},
-        Fintype.card ({s : Fin (2 * m) // s ∈ d.1} → Fin (v - 1)) = (v - 1) ^ d.1.card := fun d ↦ by
+        Fintype.card ({s : Fin (2 * m) // s ∈ d.val} → Fin (v - 1)) = (v - 1) ^ d.val.card :=
+            fun d ↦ by
       rw [Fintype.card_fun, Fintype.card_fin, Fintype.card_coe]
     simp_rw [hconst]
     rw [Finset.sum_coe_sort AllF (fun F ↦ (v - 1) ^ F.card)]

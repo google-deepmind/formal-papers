@@ -26,6 +26,12 @@ solutions with $C^1$ pressures on an open set $U \subseteq \mathbb{R}^3$.
 * `TauCeti.PDE.continuousOn_newtonianCauchyTraction_frontier`.
 * `TauCeti.PDE.contDiffOn_lorentzReciprocalFlux`.
 * `TauCeti.PDE.pointwiseDiv_lorentzReciprocalFlux_eq_zero`.
+
+## References
+
+* J. Thomas Beale, Christina Jones, Jillian Reale, Svetlana Tlupova, *A Novel Regularization for
+  Higher Accuracy in the Solution of 3D Stokes Flow*, arXiv:2108.13330 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

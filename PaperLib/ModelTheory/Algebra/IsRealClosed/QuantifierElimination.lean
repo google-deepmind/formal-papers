@@ -28,6 +28,11 @@ realization of univariate polynomials over real closed extensions.
 - `FirstOrder.Language.Theory.isSubstructureComplete_RCF`,
 - `FirstOrder.Language.Theory.isModelComplete_RCF`,
 - `FirstOrder.Language.Structure.hasQuantifierElimination_orderedRing_of_isRealClosed`.
+
+## References
+
+* Victor Alexandrov, *On the existence of two affine-equivalent frameworks with prescribed edge
+  lengths in Euclidean $d$-space*, arXiv:2306.13859 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -184,7 +189,7 @@ private noncomputable def subfieldClosureMap {k : ℕ} {R₁ : Type w₁} {R₂ 
     [Field R₁] [LinearOrder R₁] [IsStrictOrderedRing R₁] [Field R₂]
     (a₁ : Fin k → R₁) (a₂ : Fin k → R₂) (x : Subfield.closure (range a₁)) :
     Subfield.closure (range a₂) :=
-  let h := exists_pos_denom_of_mem_subfield_closure a₁ x.2
+  let h := exists_pos_denom_of_mem_subfield_closure a₁ x.property
   ⟨MvPolynomial.aeval a₂ h.choose / MvPolynomial.aeval a₂ h.choose_spec.choose,
     div_mem (aeval_mem_subfield_closure a₂ _) (aeval_mem_subfield_closure a₂ _)⟩
 
@@ -196,12 +201,12 @@ private lemma subfieldClosureMap_spec {k : ℕ} {R₁ : Type w₁} {R₂ : Type 
       SignType.sign (MvPolynomial.aeval a₁ P) = SignType.sign (MvPolynomial.aeval a₂ P))
     (x : Subfield.closure (range a₁)) {P Q : MvPolynomial (Fin k) ℤ}
     (hQ : 0 < MvPolynomial.aeval a₁ Q)
-    (hx : MvPolynomial.aeval a₁ P / MvPolynomial.aeval a₁ Q = x.1) :
+    (hx : MvPolynomial.aeval a₁ P / MvPolynomial.aeval a₁ Q = x.val) :
     (subfieldClosureMap a₁ a₂ x : R₂) = MvPolynomial.aeval a₂ P / MvPolynomial.aeval a₂ Q := by
   have hpos {S : MvPolynomial (Fin k) ℤ} (hS : 0 < MvPolynomial.aeval a₁ S) :
       0 < MvPolynomial.aeval a₂ S :=
     sign_eq_one_iff.mp ((hsign S).symm.trans (sign_eq_one_iff.mpr hS))
-  let h := exists_pos_denom_of_mem_subfield_closure a₁ x.2
+  let h := exists_pos_denom_of_mem_subfield_closure a₁ x.property
   have hQ₀ : 0 < MvPolynomial.aeval a₁ h.choose_spec.choose := h.choose_spec.choose_spec.1
   have heq₁ := (div_eq_div_iff hQ₀.ne' hQ.ne').mp (h.choose_spec.choose_spec.2.trans hx.symm)
   change MvPolynomial.aeval a₂ h.choose / MvPolynomial.aeval a₂ h.choose_spec.choose = _
@@ -234,41 +239,42 @@ private noncomputable def subfieldClosureOrderIso {k : ℕ} {R₁ : Type w₁} {
     toFun := subfieldClosureMap a₁ a₂
     invFun := subfieldClosureMap a₂ a₁
     left_inv := fun x ↦ by
-      obtain ⟨P, Q, hQ, hPQ⟩ := exists_pos_denom_of_mem_subfield_closure a₁ x.2
+      obtain ⟨P, Q, hQ, hPQ⟩ := exists_pos_denom_of_mem_subfield_closure a₁ x.property
       exact Subtype.ext ((subfieldClosureMap_spec hsymm _ ((hpos_iff Q).mp hQ)
         (subfieldClosureMap_spec hsign x hQ hPQ).symm).trans hPQ)
     right_inv := fun y ↦ by
-      obtain ⟨P, Q, hQ, hPQ⟩ := exists_pos_denom_of_mem_subfield_closure a₂ y.2
+      obtain ⟨P, Q, hQ, hPQ⟩ := exists_pos_denom_of_mem_subfield_closure a₂ y.property
       exact Subtype.ext ((subfieldClosureMap_spec hsign _ ((hpos_iff Q).mpr hQ)
         (subfieldClosureMap_spec hsymm y hQ hPQ).symm).trans hPQ)
     map_mul' := fun x y ↦ by
-      obtain ⟨Px, Qx, hQx, hPx⟩ := exists_pos_denom_of_mem_subfield_closure a₁ x.2
-      obtain ⟨Py, Qy, hQy, hPy⟩ := exists_pos_denom_of_mem_subfield_closure a₁ y.2
+      obtain ⟨Px, Qx, hQx, hPx⟩ := exists_pos_denom_of_mem_subfield_closure a₁ x.property
+      obtain ⟨Py, Qy, hQy, hPy⟩ := exists_pos_denom_of_mem_subfield_closure a₁ y.property
       have hQxy : 0 < MvPolynomial.aeval a₁ (Qx * Qy) := by
         simpa only [map_mul] using mul_pos hQx hQy
-      have hxy : MvPolynomial.aeval a₁ (Px * Py) / MvPolynomial.aeval a₁ (Qx * Qy) = (x * y).1 := by
-        change _ = x.1 * y.1; rw [map_mul, map_mul, ← div_mul_div_comm, hPx, hPy]
+      have hxy : MvPolynomial.aeval a₁ (Px * Py) / MvPolynomial.aeval a₁ (Qx * Qy) =
+          (x * y).val := by
+        change _ = x.val * y.val; rw [map_mul, map_mul, ← div_mul_div_comm, hPx, hPy]
       apply Subtype.ext
       change (subfieldClosureMap a₁ a₂ (x * y) : R₂) = _ * _
       rw [subfieldClosureMap_spec hsign (x * y) hQxy hxy, subfieldClosureMap_spec hsign x hQx hPx,
         subfieldClosureMap_spec hsign y hQy hPy, map_mul, map_mul, div_mul_div_comm]
     map_add' := fun x y ↦ by
-      obtain ⟨Px, Qx, hQx, hPx⟩ := exists_pos_denom_of_mem_subfield_closure a₁ x.2
-      obtain ⟨Py, Qy, hQy, hPy⟩ := exists_pos_denom_of_mem_subfield_closure a₁ y.2
+      obtain ⟨Px, Qx, hQx, hPx⟩ := exists_pos_denom_of_mem_subfield_closure a₁ x.property
+      obtain ⟨Py, Qy, hQy, hPy⟩ := exists_pos_denom_of_mem_subfield_closure a₁ y.property
       have hQxy : 0 < MvPolynomial.aeval a₁ (Qx * Qy) := by
         simpa only [map_mul] using mul_pos hQx hQy
       have hxy : MvPolynomial.aeval a₁ (Px * Qy + Qx * Py) /
-          MvPolynomial.aeval a₁ (Qx * Qy) = (x + y).1 := by
-        change _ = x.1 + y.1; rw [← hPx, ← hPy, div_add_div _ _ hQx.ne' hQy.ne']; simp
+          MvPolynomial.aeval a₁ (Qx * Qy) = (x + y).val := by
+        change _ = x.val + y.val; rw [← hPx, ← hPy, div_add_div _ _ hQx.ne' hQy.ne']; simp
       apply Subtype.ext
       change (subfieldClosureMap a₁ a₂ (x + y) : R₂) = _ + _
       rw [subfieldClosureMap_spec hsign (x + y) hQxy hxy, subfieldClosureMap_spec hsign x hQx hPx,
         subfieldClosureMap_spec hsign y hQy hPy,
         div_add_div _ _ ((hpos_iff Qx).mp hQx).ne' ((hpos_iff Qy).mp hQy).ne']; simp
     map_le_map_iff' := fun {x y} ↦ by
-      obtain ⟨Px, Qx, hQx, hPx⟩ := exists_pos_denom_of_mem_subfield_closure a₁ x.2
-      obtain ⟨Py, Qy, hQy, hPy⟩ := exists_pos_denom_of_mem_subfield_closure a₁ y.2
-      change (subfieldClosureMap a₁ a₂ x : R₂) ≤ (subfieldClosureMap a₁ a₂ y : R₂) ↔ x.1 ≤ y.1
+      obtain ⟨Px, Qx, hQx, hPx⟩ := exists_pos_denom_of_mem_subfield_closure a₁ x.property
+      obtain ⟨Py, Qy, hQy, hPy⟩ := exists_pos_denom_of_mem_subfield_closure a₁ y.property
+      change (subfieldClosureMap a₁ a₂ x : R₂) ≤ (subfieldClosureMap a₁ a₂ y : R₂) ↔ x.val ≤ y.val
       rw [subfieldClosureMap_spec hsign x hQx hPx, subfieldClosureMap_spec hsign y hQy hPy,
         ← hPx, ← hPy, div_le_div_iff₀ ((hpos_iff Qx).mp hQx) ((hpos_iff Qy).mp hQy),
         div_le_div_iff₀ hQx hQy]
@@ -524,7 +530,7 @@ theorem _root_.FirstOrder.Language.Theory.hasQuantifierElimination_RCF :
   let s : Finset (α ⊕ Fin n) := ψ₁.freeVarFinset
   let e : ↥s ≃ Fin s.card := s.equivFin
   obtain ⟨χ₀, hχ₀_qf, hχ₀_iff⟩ := exists_isQF_ex_fin_one (hψ₁_qf.restrictFreeVar e)
-  let g : Fin s.card → α ⊕ Fin n := fun i ↦ (e.symm i).1
+  let g : Fin s.card → α ⊕ Fin n := fun i ↦ (e.symm i).val
   let χ₁ : (Language.ring.sum Language.order).Formula (α ⊕ Fin n) := χ₀.mapFreeVar g
   refine ⟨BoundedFormula.unshiftFormula χ₁, (hχ₀_qf.mapFreeVar g).unshiftFormula, fun M v xs ↦ ?_⟩
   rw [BoundedFormula.realize_iff, BoundedFormula.realize_ex, BoundedFormula.realize_unshiftFormula]

@@ -43,6 +43,11 @@ This module develops two closely related topics in elementary modular arithmetic
 - `ZMod.natCard_affine_fixed_eq_one_iff`, `ZMod.natCard_affine_fixed_eq_one_iff_forall`,
   `ZMod.natCard_units_affine_fixed_eq_unitShiftTotient`: affine fixed-point uniqueness
   characterization and bridge to `Nat.unitShiftTotient`.
+
+## References
+
+* Elchin Hasanalizade, *On a conjecture of Deaconescu*, arXiv:2206.10355 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -251,7 +256,7 @@ theorem unitShiftTotient_eq_prod_factorization {d : ℕ} (hd : d ≠ 0) :
   rw [← ArithmeticFunction.unitShiftTotient_apply,
     ArithmeticFunction.isMultiplicative_unitShiftTotient.multiplicative_factorization _ hd]
   refine Finsupp.prod_congr fun p hp ↦ ?_
-  have hk : 0 < d.factorization p := zero_lt_iff.mpr (Finsupp.mem_support_iff.mp hp)
+  have hk : 0 < d.factorization p := pos_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hp)
   rw [ArithmeticFunction.unitShiftTotient_apply,
     unitShiftTotient_prime_pow (prime_of_mem_primeFactors hp) hk]
 
@@ -265,7 +270,7 @@ theorem unitShiftTotient_mul_prod_primeFactors (d : ℕ) :
     nth_rw 3 [← prod_factorization_pow_eq_self hd]
     simp only [prod_primeFactors_prod_factorization, ← Finsupp.prod_mul]
     refine Finsupp.prod_congr fun p hp ↦ ?_
-    rw [Finsupp.mem_support_iff, ← zero_lt_iff] at hp
+    rw [Finsupp.mem_support_iff, ← pos_iff_ne_zero] at hp
     rw [mul_comm, ← mul_assoc, ← pow_succ', Nat.sub_one, Nat.succ_pred_eq_of_pos hp]
 
 /-- Cross-multiplication identity comparing `unitShiftTotient` and `totient`:

@@ -58,6 +58,11 @@ and bit-error probability inequalities for one-step polarization under standard 
   exact equality $P_e(W^0) = 2P_e(W) - 2P_e(W)^2$, Bhattacharyya–error relations
   $1 - \sqrt{1 - Z(W)^2} \le 2P_e(W) \le Z(W)$, and one-step down bounds
   $2P_e(W)^2 \le P_e(W^1) \le \frac{1}{2} Z(W)^2$ and $2P_e(W^1) \le 1 - (1 - 2P_e(W))^2$.
+
+## References
+
+* Liuquan Yao, Zhichao Liu, Yuan Li, Huazi Zhang, Jun Wang, et al., *New Partial Orders of Polar
+  Codes for BMSC*, arXiv:2404.06736 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -582,7 +587,7 @@ theorem polarChannel_degraded_insert_middle {Y₁ Y₂ : Type*}
 /-- Convert a binary channel index `i : Fin (2 ^ n)` (MSB first) to its length-`n` polarization
 path `List Bool`. -/
 def polarFinToPath (n : ℕ) (i : Fin (2 ^ n)) : List Bool :=
-  List.ofFn fun k : Fin n ↦ i.1.testBit (n - 1 - k.1)
+  List.ofFn fun k : Fin n ↦ i.val.testBit (n - 1 - k.val)
 
 /-- Convert a polarization path `α : List Bool` (MSB first) to its integer index in
 `Fin (2 ^ α.length)`. -/
@@ -590,8 +595,8 @@ def polarPathToFin : (α : List Bool) → Fin (2 ^ α.length)
   | [] => 0
   | b :: α =>
     let r := polarPathToFin α
-    ⟨(if b then 2 ^ α.length else 0) + r.1, by
-      have hr := r.2
+    ⟨(if b then 2 ^ α.length else 0) + r.val, by
+      have hr := r.isLt
       cases b with
       | false =>
         simp only [Bool.false_eq_true, ↓reduceIte, zero_add, List.length_cons, pow_succ']

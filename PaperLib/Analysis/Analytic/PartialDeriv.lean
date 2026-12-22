@@ -19,6 +19,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Data.Nat.Choose.Multinomial
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.Analysis.Calculus.IteratedFDeriv.SymmetricFinite
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.ImplicitFunction
 import TauCeti.Analysis.Complex.PiBall
@@ -60,9 +61,8 @@ neighborhoods in $\mathbb{C}^d$.
 * `partialDerivVec_eq_factorial_smul_holomorphicTaylorCoeff`, `norm_partialDerivVec_le_of_bound`,
   `norm_partialDerivVec_real_le_of_bound`: exact combinatorial bridge $\partial^\alpha F(c) =
   \alpha! \, c_\alpha(F, c)$ to `Complex.holomorphicTaylorCoeff` and Cauchy derivative bounds.
-* `PaperLib.Analysis.Analytic.exists_complexification_of_analyticAt`,
-  `PaperLib.Analysis.Analytic.exists_real_complexification_of_analyticAt`: complexification of
-  real-analytic maps into a complex Banach space and into $\mathbb{C}^e$.
+* `PaperLib.Analysis.Analytic.exists_complexification_of_analyticAt`: complexification of
+  real-analytic maps into a complex Banach space.
 * `PaperLib.Analysis.Analytic.analyticOnNhd_eqOn_zero_of_realSlice`: multivariable identity
   theorem from the totally real slice $\mathbb{R}^d \subset \mathbb{C}^d$.
 * `PaperLib.Analysis.Analytic.finrank_range_le_of_realSlice_finrank_le`,
@@ -258,7 +258,7 @@ private lemma count_coordList {d : ℕ} (α : MultiIndex d) (j : Fin d) :
 /-- Canonical coordinate index sequence of length `α.degree` in which each coordinate `j : Fin d`
 appears with multiplicity `α j`. -/
 @[expose] def MultiIndex.coordFun {d : ℕ} (α : MultiIndex d) : Fin α.degree → Fin d :=
-  fun k ↦ α.coordList[k.1]'(by rw [length_coordList]; exact k.2)
+  fun k ↦ α.coordList[k.val]'(by rw [length_coordList]; exact k.isLt)
 
 /-- Fiber cardinality of `Fin.cons i a` at `j`. -/
 private lemma card_fiber_cons {d m : ℕ} (i j : Fin d) (a : Fin m → Fin d) :
@@ -268,13 +268,13 @@ private lemma card_fiber_cons {d m : ℕ} (i j : Fin d) (a : Fin m → Fin d) :
     Fin.cons_succ, eq_comm (a := i) (b := j)]
 
 private lemma card_filter_eq_count_list {d : ℕ} (j : Fin d) :
-    ∀ l : List (Fin d), Fintype.card {k : Fin l.length // l[k.1] = j} = l.count j
+    ∀ l : List (Fin d), Fintype.card {k : Fin l.length // l[k.val] = j} = l.count j
   | [] => by simp
   | a :: t => by
     rw [Fintype.card_subtype, Finset.card_filter]
-    change (∑ i : Fin (t.length + 1), if (a :: t)[i.1] = j then 1 else 0) = List.count j (a :: t)
+    change (∑ i : Fin (t.length + 1), if (a :: t)[i.val] = j then 1 else 0) = List.count j (a :: t)
     rw [Fin.sum_univ_succ]
-    have htail : (∑ i : Fin t.length, if (a :: t)[i.succ.1] = j then 1 else 0) = t.count j := by
+    have htail : (∑ i : Fin t.length, if (a :: t)[i.succ.val] = j then 1 else 0) = t.count j := by
       simpa only [Fin.val_succ, List.getElem_cons_succ, ← Finset.card_filter,
         ← Fintype.card_subtype] using card_filter_eq_count_list j t
     rw [htail, List.count_cons]
@@ -287,13 +287,13 @@ theorem MultiIndex.card_coordFun_eq {d : ℕ} (α : MultiIndex d) (j : Fin d) :
     Fintype.card {k : Fin α.degree // α.coordFun k = j} = α j := by
   rw [← count_coordList α j, ← card_filter_eq_count_list j α.coordList]
   have hcast : ∀ (m : ℕ) (hm : m = α.coordList.length)
-      (f : Fin m → Fin d), (∀ k, f k = α.coordList[k.1]'(hm ▸ k.2)) →
+      (f : Fin m → Fin d), (∀ k, f k = α.coordList[k.val]'(hm ▸ k.isLt)) →
       Fintype.card {k : Fin m // f k = j} =
-        Fintype.card {k : Fin α.coordList.length // α.coordList[k.1] = j} := by
+        Fintype.card {k : Fin α.coordList.length // α.coordList[k.val] = j} := by
     rintro _ rfl f hf
     exact Fintype.card_congr
-      { toFun k := ⟨k.1, (hf k.1).symm.trans k.2⟩
-        invFun k := ⟨k.1, (hf k.1).trans k.2⟩
+      { toFun k := ⟨k.val, (hf k.val).symm.trans k.property⟩
+        invFun k := ⟨k.val, (hf k.val).trans k.property⟩
         left_inv _ := rfl, right_inv _ := rfl }
   exact hcast α.degree (length_coordList α).symm α.coordFun fun _ ↦ rfl
 
@@ -306,11 +306,11 @@ private lemma exists_perm_comp_eq_of_card_eq {d m : ℕ} {a b : Fin m → Fin d}
     (Equiv.sigmaFiberEquiv b).symm.trans
       ((Equiv.sigmaCongrRight fun j ↦ (e j).symm).trans (Equiv.sigmaFiberEquiv a))
   refine ⟨σ, funext fun k ↦ ?_⟩
-  have h1 : ∀ s : Σ j, {k // a k = j}, a (Equiv.sigmaFiberEquiv a s) = s.1 := fun s ↦ s.2.2
+  have h1 : ∀ s : Σ j, {k // a k = j}, a (Equiv.sigmaFiberEquiv a s) = s.1 := fun s ↦ s.2.property
   have h2 := h1 ((Equiv.sigmaCongrRight fun j ↦ (e j).symm) ((Equiv.sigmaFiberEquiv b).symm k))
   change a (Equiv.sigmaFiberEquiv a
     ((Equiv.sigmaCongrRight fun j ↦ (e j).symm) ((Equiv.sigmaFiberEquiv b).symm k))) = b k
-  rw [h2]; exact ((Equiv.sigmaFiberEquiv b).symm k).2.2
+  rw [h2]; exact ((Equiv.sigmaFiberEquiv b).symm k).2.property
 
 /-- Coordinate multi-index partial derivative $\partial^\alpha f$ of `f : (Fin d → 𝕜) → F`, defined
 by evaluating `iteratedFDeriv 𝕜 α.degree f x` on the canonical tuple of standard basis vectors with
@@ -369,133 +369,6 @@ theorem partialDerivVec_smul {f : (Fin d → 𝕜) → F} {x : Fin d → 𝕜} {
     partialDerivVec 𝕜 α (c • f) x = c • partialDerivVec 𝕜 α f x := by
   simp only [partialDerivVec_def, iteratedFDeriv_const_smul_apply hf, smul_apply]
 
-/-- Lift a permutation of `Fin (n + 1)` to `Fin (n + 2)` fixing `0`. -/
-private def liftTailPerm {n : ℕ} (τ : Equiv.Perm (Fin (n + 1))) : Equiv.Perm (Fin (n + 2)) where
-  toFun k := Fin.cases 0 (fun m ↦ (τ m).succ) k
-  invFun k := Fin.cases 0 (fun m ↦ (τ.symm m).succ) k
-  left_inv k := Fin.cases rfl (fun m ↦ by simp) k
-  right_inv k := Fin.cases rfl (fun m ↦ by simp) k
-
-@[simp] private lemma liftTailPerm_zero {n : ℕ} (τ : Equiv.Perm (Fin (n + 1))) :
-    liftTailPerm τ 0 = 0 := rfl
-
-@[simp] private lemma liftTailPerm_succ {n : ℕ} (τ : Equiv.Perm (Fin (n + 1)))
-    (m : Fin (n + 1)) : liftTailPerm τ m.succ = (τ m).succ := rfl
-
-/-- Finite-order symmetry of `iteratedFDeriv` under permutations of arguments at a point where
-`ContDiffAt 𝕜 n f x` over an `RCLike` normed field `𝕜`. -/
-private theorem contDiffAt_iteratedFDeriv_comp_perm [IsRCLikeNormedField 𝕜]
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : E → F} {x : E} :
-    ∀ {n : ℕ}, ContDiffAt 𝕜 n f x →
-      ∀ (v : Fin n → E) (σ : Equiv.Perm (Fin n)),
-        iteratedFDeriv 𝕜 n f x (v ∘ σ) = iteratedFDeriv 𝕜 n f x v
-  | 0, _, v, σ => by rw [show v ∘ σ = v from funext fun k ↦ Fin.elim0 k]
-  | 1, _, v, σ => by
-    rw [show v ∘ σ = v from funext fun k ↦ by rw [Function.comp_apply, Subsingleton.elim (σ k) k]]
-  | n + 2, hf, v, σ => by
-    have hcd2 : ContDiffAt 𝕜 2 (iteratedFDeriv 𝕜 n f) x :=
-      hf.iteratedFDeriv_right (by norm_cast; omega)
-    have hcurry (w : Fin (n + 2) → E) :
-        iteratedFDeriv 𝕜 (n + 2) f x w =
-          fderiv 𝕜 (fderiv 𝕜 (iteratedFDeriv 𝕜 n f)) x (w 0) (w 1) (Fin.tail (Fin.tail w)) := by
-      let L := (continuousMultilinearCurryLeftEquiv 𝕜 (fun _ : Fin (n + 1) ↦ E) F).symm
-      have hfd : fderiv 𝕜 (iteratedFDeriv 𝕜 (n + 1) f) x =
-          L.toContinuousLinearEquiv.toContinuousLinearMap.comp
-            (fderiv 𝕜 (fderiv 𝕜 (iteratedFDeriv 𝕜 n f)) x) :=
-        L.toContinuousLinearEquiv.comp_fderiv (f := fderiv 𝕜 (iteratedFDeriv 𝕜 n f)) (x := x)
-      rw [iteratedFDeriv_succ_apply_left, hfd]
-      rfl
-    have hswap01 (w : Fin (n + 2) → E) :
-        iteratedFDeriv 𝕜 (n + 2) f x (w ∘ Equiv.swap 0 1) = iteratedFDeriv 𝕜 (n + 2) f x w := by
-      rw [hcurry, hcurry]
-      have hsymm := (hcd2.isSymmSndFDerivAt (by simp)).eq (w 1) (w 0)
-      have htail2 : Fin.tail (Fin.tail (w ∘ Equiv.swap 0 1)) = Fin.tail (Fin.tail w) := by
-        ext k
-        have h0 : k.succ.succ ≠ (0 : Fin (n + 2)) := Fin.succ_ne_zero _
-        have h1 : k.succ.succ ≠ (1 : Fin (n + 2)) :=
-          fun h ↦ Fin.succ_ne_zero k (Fin.succ_injective _ h)
-        simp [Fin.tail, Equiv.swap_apply_of_ne_of_ne h0 h1]
-      simp only [Function.comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right, htail2, hsymm]
-    have htail (τ : Equiv.Perm (Fin (n + 1))) (w : Fin (n + 2) → E) :
-        iteratedFDeriv 𝕜 (n + 2) f x (Fin.cons (w 0) (Fin.tail w ∘ τ)) =
-          iteratedFDeriv 𝕜 (n + 2) f x w := by
-      have hf1 : ContDiffAt 𝕜 (n + 1 : ℕ) f x := hf.of_le (by norm_cast; omega)
-      have hdiff : DifferentiableAt 𝕜 (iteratedFDeriv 𝕜 (n + 1) f) x :=
-        (hf.iteratedFDeriv_right (m := 1) (by norm_cast; omega)).differentiableAt one_ne_zero
-      rw [hdiff.iteratedFDeriv_succ_apply_left', hdiff.iteratedFDeriv_succ_apply_left']
-      simp only [Fin.cons_zero, Fin.tail_cons]
-      have heq : (fun y ↦ iteratedFDeriv 𝕜 (n + 1) f y (Fin.tail w ∘ τ)) =ᶠ[𝓝 x]
-          (fun y ↦ iteratedFDeriv 𝕜 (n + 1) f y (Fin.tail w)) := by
-        filter_upwards [hf1.eventually (by simp)] with y hy
-        exact contDiffAt_iteratedFDeriv_comp_perm hy (Fin.tail w) τ
-      rw [Filter.EventuallyEq.fderiv_eq heq]
-    have hlift (τ : Equiv.Perm (Fin (n + 1))) (u : Fin (n + 2) → E) :
-        iteratedFDeriv 𝕜 (n + 2) f x (u ∘ liftTailPerm τ) = iteratedFDeriv 𝕜 (n + 2) f x u := by
-      have he : u ∘ liftTailPerm τ = Fin.cons (u 0) (Fin.tail u ∘ τ) := by
-        ext k
-        refine Fin.cases ?_ (fun m ↦ ?_) k
-        · simp
-        · change u (liftTailPerm τ m.succ) = Fin.tail u (τ m)
-          rw [liftTailPerm_succ]; rfl
-      rw [he, htail τ u]
-    have hswap0 (j : Fin (n + 2)) (w : Fin (n + 2) → E) :
-        iteratedFDeriv 𝕜 (n + 2) f x (w ∘ Equiv.swap 0 j) = iteratedFDeriv 𝕜 (n + 2) f x w := by
-      refine Fin.cases (by simp) (fun i ↦ ?_) j
-      let τ : Equiv.Perm (Fin (n + 1)) := Equiv.swap 0 i
-      have hconj : Equiv.swap (0 : Fin (n + 2)) i.succ =
-          liftTailPerm τ * Equiv.swap 0 1 * liftTailPerm τ := by
-        ext k
-        refine Fin.cases ?_ (fun m ↦ ?_) k
-        · rw [Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, liftTailPerm_zero, Equiv.swap_apply_left,
-            Equiv.swap_apply_left, show (1 : Fin (n + 2)) = (0 : Fin (n + 1)).succ from rfl,
-            liftTailPerm_succ]
-          dsimp [τ]; rw [Equiv.swap_apply_left]
-        · rw [Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, liftTailPerm_succ]
-          by_cases hmi : m = i
-          · subst hmi
-            rw [Equiv.swap_apply_right, show τ m = 0 from by simp [τ],
-              show (0 : Fin (n + 1)).succ = (1 : Fin (n + 2)) from rfl,
-              Equiv.swap_apply_right, liftTailPerm_zero]
-          · have hms_i : m.succ ≠ i.succ := fun h ↦ hmi (Fin.succ_injective _ h)
-            have hms_0 : m.succ ≠ (0 : Fin (n + 2)) := Fin.succ_ne_zero m
-            rw [Equiv.swap_apply_of_ne_of_ne hms_0 hms_i]
-            by_cases hm0 : m = 0
-            · subst hm0
-              have hi0 : i ≠ 0 := Ne.symm hmi
-              have his_1 : i.succ ≠ (1 : Fin (n + 2)) := fun h ↦ hi0 (Fin.succ_injective _
-                (h.trans (show (1 : Fin (n + 2)) = (0 : Fin (n + 1)).succ from rfl)))
-              rw [show τ 0 = i from by simp [τ],
-                Equiv.swap_apply_of_ne_of_ne (Fin.succ_ne_zero i) his_1,
-                liftTailPerm_succ, show τ i = 0 from by simp [τ]]
-            · have hτm : τ m = m := Equiv.swap_apply_of_ne_of_ne hm0 hmi
-              have hms_1 : m.succ ≠ (1 : Fin (n + 2)) := fun h ↦ hm0 (Fin.succ_injective _
-                (h.trans (show (1 : Fin (n + 2)) = (0 : Fin (n + 1)).succ from rfl)))
-              rw [hτm, Equiv.swap_apply_of_ne_of_ne hms_0 hms_1, liftTailPerm_succ, hτm]
-      rw [hconj]
-      change iteratedFDeriv 𝕜 (n + 2) f x
-        (((w ∘ liftTailPerm τ) ∘ Equiv.swap 0 1) ∘ liftTailPerm τ) = _
-      rw [hlift, hswap01, hlift]
-    let ρ : Equiv.Perm (Fin (n + 2)) := Equiv.swap 0 (σ 0) * σ
-    have hρ0 : ρ 0 = 0 := by simp [ρ]
-    have hρsucc (m : Fin (n + 1)) : ρ m.succ ≠ 0 :=
-      fun h ↦ Fin.succ_ne_zero m (ρ.injective (h.trans hρ0.symm))
-    let τ : Equiv.Perm (Fin (n + 1)) :=
-      { toFun m := (ρ m.succ).pred (hρsucc m)
-        invFun m := (ρ.symm m.succ).pred fun h ↦ by
-          have : m.succ = ρ 0 := by rw [← h, Equiv.apply_symm_apply]
-          rw [hρ0] at this; exact Fin.succ_ne_zero m this
-        left_inv m := Fin.succ_injective _ (by simp [Fin.succ_pred])
-        right_inv m := Fin.succ_injective _ (by simp [Fin.succ_pred]) }
-    have hσ_eq : v ∘ σ = (v ∘ Equiv.swap 0 (σ 0)) ∘ liftTailPerm τ := by
-      funext k
-      refine Fin.cases ?_ (fun m ↦ ?_) k
-      · simp [liftTailPerm_zero]
-      · simp only [Function.comp_apply, liftTailPerm_succ]
-        have hpred : (τ m).succ = ρ m.succ := Fin.succ_pred (ρ m.succ) (hρsucc m)
-        rw [hpred]
-        simp [ρ, Equiv.Perm.mul_apply]
-    rw [hσ_eq, hlift τ, hswap0]
-
 /-- Incrementing coordinate `i` of `α` differentiates `partialDerivVec 𝕜 α f` in the `i`-th
 coordinate direction, at any point where `f` is `C^{|α| + 1}` (over `ℝ` or `ℂ`). -/
 theorem partialDerivVec_single_add [IsRCLikeNormedField 𝕜] {f : (Fin d → 𝕜) → F}
@@ -514,10 +387,10 @@ theorem partialDerivVec_single_add [IsRCLikeNormedField 𝕜] {f : (Fin d → �
     have ha : Fintype.card {k // a k = j} = β j := by
       rw [← MultiIndex.card_coordFun_eq β j]
       exact Fintype.card_congr
-        { toFun k := ⟨e.symm k.1, k.2⟩
-          invFun k := ⟨e k.1, by simpa [a] using k.2⟩
-          left_inv k := Subtype.ext (e.apply_symm_apply k.1)
-          right_inv k := Subtype.ext (e.symm_apply_apply k.1) }
+        { toFun k := ⟨e.symm k.val, k.property⟩
+          invFun k := ⟨e k.val, by simpa [a] using k.property⟩
+          left_inv k := Subtype.ext (e.apply_symm_apply k.val)
+          right_inv k := Subtype.ext (e.symm_apply_apply k.val) }
     have hb : Fintype.card {k // b k = j} = β j := by
       dsimp [b]; rw [card_fiber_cons, MultiIndex.card_coordFun_eq]
       by_cases hji : j = i <;> simp [β, hji, add_comm]
@@ -530,7 +403,8 @@ theorem partialDerivVec_single_add [IsRCLikeNormedField 𝕜] {f : (Fin d → �
   change partialDerivVec 𝕜 β f x = _
   rw [partialDerivVec_def, hcast β.degree hdeg β.coordFun]
   change iteratedFDeriv 𝕜 (α.degree + 1) f x (fun k ↦ Pi.single (a k) 1) = _
-  rw [← contDiffAt_iteratedFDeriv_comp_perm hf (fun k ↦ Pi.single (a k) 1) σ]
+  rw [← hf.iteratedFDeriv_comp_perm_of_le (by rw [minSmoothness_of_isRCLikeNormedField])
+    (fun k ↦ Pi.single (a k) 1) σ]
   have hfun : (fun k ↦ Pi.single (a k) (1 : 𝕜)) ∘ σ =
       fun k ↦ Pi.single (M := fun _ ↦ 𝕜) (b k) (1 : 𝕜) := by
     funext k; simp only [Function.comp_apply, ← congr_fun hσ k]
@@ -607,10 +481,10 @@ private lemma card_coordSeq_filter (α : MultiIndex d) :
       intro j
       rw [← MultiIndex.card_coordFun_eq α j]
       exact Fintype.card_congr
-        { toFun k := ⟨σ k.1, k.2⟩
-          invFun k := ⟨σ.symm k.1, by simp [k.2]⟩
-          left_inv k := Subtype.ext (σ.symm_apply_apply k.1)
-          right_inv k := Subtype.ext (σ.apply_symm_apply k.1) }
+        { toFun k := ⟨σ k.val, k.property⟩
+          invFun k := ⟨σ.symm k.val, by simp [k.property]⟩
+          left_inv k := Subtype.ext (σ.symm_apply_apply k.val)
+          right_inv k := Subtype.ext (σ.apply_symm_apply k.val) }
     have hfiber (a : Fin α.degree → Fin d) (ha : a ∈ S) :
         (Finset.univ.filter (fun σ : Equiv.Perm (Fin α.degree) ↦ φ σ = a)).card =
           α.factorial := by
@@ -642,17 +516,17 @@ private lemma card_coordSeq_filter (α : MultiIndex d) :
       let e : {τ : Equiv.Perm (Fin α.degree) // α.coordFun ∘ τ = α.coordFun} ≃
           (∀ j : Fin d, Equiv.Perm {k : Fin α.degree // α.coordFun k = j}) :=
         { toFun τ j :=
-            { toFun k := ⟨τ.1 k.1, (congr_fun τ.2 k.1).trans k.2⟩
-              invFun k := ⟨τ.1.symm k.1,
-                ((congr_fun τ.2 (τ.1.symm k.1)).symm.trans (by simp)).trans k.2⟩
-              left_inv k := Subtype.ext (τ.1.symm_apply_apply k.1)
-              right_inv k := Subtype.ext (τ.1.apply_symm_apply k.1) }
+            { toFun k := ⟨τ.val k.val, (congr_fun τ.property k.val).trans k.property⟩
+              invFun k := ⟨τ.val.symm k.val,
+                ((congr_fun τ.property (τ.val.symm k.val)).symm.trans (by simp)).trans k.property⟩
+              left_inv k := Subtype.ext (τ.val.symm_apply_apply k.val)
+              right_inv k := Subtype.ext (τ.val.apply_symm_apply k.val) }
           invFun f :=
             ⟨(Equiv.sigmaFiberEquiv α.coordFun).symm.trans
               ((Equiv.sigmaCongrRight f).trans (Equiv.sigmaFiberEquiv α.coordFun)),
               funext fun k ↦ by
                 have h1 (s : Σ j, {k // α.coordFun k = j}) :
-                    α.coordFun (Equiv.sigmaFiberEquiv α.coordFun s) = s.1 := s.2.2
+                    α.coordFun (Equiv.sigmaFiberEquiv α.coordFun s) = s.1 := s.2.property
                 simpa using h1 ((Equiv.sigmaCongrRight f)
                   ((Equiv.sigmaFiberEquiv α.coordFun).symm k))⟩
           left_inv τ := by ext k; simp
@@ -1001,16 +875,6 @@ theorem exists_complexification_of_analyticAt {d : ℕ} {F : Type*}
     ext k
     exact complexifyMultilinear_ofRealPi (p k) (fun _ ↦ x - x₀)
 
-/-- Complexification of a real-valued real-analytic map `(Fin d → ℝ) → (Fin e → ℝ)`. -/
-theorem exists_real_complexification_of_analyticAt {d e : ℕ}
-    {f : (Fin d → ℝ) → (Fin e → ℝ)} {x₀ : Fin d → ℝ} (hf : AnalyticAt ℝ f x₀) :
-    ∃ (r : ℝ) (fℂ : (Fin d → ℂ) → (Fin e → ℂ)), 0 < r ∧
-      AnalyticOnNhd ℂ fℂ (ball (ofRealPi x₀) r) ∧
-      ∀ x ∈ ball x₀ r, fℂ (ofRealPi x) = ofRealPi (f x) := by
-  let L : (Fin e → ℝ) →L[ℝ] (Fin e → ℂ) :=
-    ContinuousLinearMap.pi fun i ↦ Complex.ofRealCLM.comp (ContinuousLinearMap.proj i)
-  exact exists_complexification_of_analyticAt ((L.analyticAt (f x₀)).comp hf)
-
 end Complexification
 
 section RealSliceIdentity
@@ -1125,7 +989,7 @@ private lemma exists_fin_linearIndependent_range {ι V : Type*} [Finite ι]
     rw [Subtype.range_coe, hs_span] at hfr
     exact hm.trans_eq hfr
   let emb : Fin m → s := fun j ↦ (Fintype.equivFin s).symm (Fin.castLE hcard j)
-  choose idx hidx using fun j ↦ hs_sub (emb j).2
+  choose idx hidx using fun j ↦ hs_sub (emb j).property
   refine ⟨idx, ?_⟩
   rw [show φ ∘ idx = Subtype.val ∘ emb from funext hidx]
   exact hs_indep.comp emb ((Fintype.equivFin s).symm.injective.comp (Fin.castLE_injective _))
@@ -1177,7 +1041,7 @@ theorem finrank_range_le_of_realSlice_finrank_le {N d : ℕ} (m₀ : ℕ)
         ext i
         simp only [Matrix.mulVec, dotProduct, Matrix.of_apply, Pi.zero_apply]
         simpa [v, Finset.sum_apply, mul_comm] using
-          congrArg (fun u : LinearMap.range L ↦ u.1 (rows i)) hcsum
+          congrArg (fun u : LinearMap.range L ↦ u.val (rows i)) hcsum
       by_contra hdet
       exact (fun hc ↦ hcj₀ (congrFun hc j₀)) (Matrix.eq_zero_of_mulVec_eq_zero hdet hmul)
     exact analyticOnNhd_eqOn_zero_of_realSlice hr hg_an hg_real z (by rwa [ofRealPi_zero])
@@ -1336,7 +1200,7 @@ theorem holomorphic_constant_rank_factor {m₀ k₀ d : ℕ}
           (hL_rank.trans (by rw [finrank_span_eq_card hv_indep, Fintype.card_fin]))
       ext u j
       have hLu_eq : fderiv ℂ (fun ξ' ↦ H (ξ', ζ)) ξ u = L (u, 0) := by
-        change fderiv ℂ (H ∘ fun ξ' : Fin k₀ → ℂ ↦ (ξ', ζ)) ξ u = L (u, 0)
+        change fderiv ℂ (H ∘ fun x : Fin k₀ → ℂ ↦ (id x, ζ)) ξ u = L (u, 0)
         rw [((hH_an ξ hξ).differentiableAt.hasFDerivAt.comp ξ
           ((hasFDerivAt_id ξ).prodMk (hasFDerivAt_const ζ ξ))).fderiv]
         rfl

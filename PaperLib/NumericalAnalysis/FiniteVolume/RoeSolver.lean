@@ -13,26 +13,26 @@ Reusable theory for Roe-type approximate Riemann solvers on one-dimensional hype
 conservation and balance-law systems $\partial_t u + \partial_x f(u) = s(u)$ on $\mathbb{R}^n$
 (Toro 2013, Chapter 11; Harten–Hyman 1983):
 
-1. **Toro's Roe Jacobian Matrix Criteria (`IsRoeMatrix`)** (`\label{def:roe-matrix-properties}`):
+1. **Toro's Roe Jacobian Matrix Criteria (`IsRoeMatrix`)**:
    diagonalizability over $\mathbb{R}$ (`IsHyperbolicMatrixAt`, `IsHyperbolicRoeMatrix`),
    diagonal consistency with the exact flux Jacobian
    `PaperLib.Analysis.PDE.HyperbolicGTV.jacobianMatrix` (`IsConsistentRoeMatrix`), and exact
    Rankine–Hugoniot jump consistency across discontinuities (`IsConservativeRoeMatrix`), together
    with biorthogonal construction `isHyperbolicMatrixAt_of_biorthogonal` and strict-hyperbolicity
    lifting `isHyperbolicMatrixAt_of_isStrictlyHyperbolicAt`.
-2. **Roe Numerical Fluxes & Spectral Decomposition** (`\label{def:roe-numerical-flux}`,
-   `\label{thm:roe-flux-equivalence}`): centered matrix-jump flux `roeCenteredMatrixFlux`,
+2. **Roe Numerical Fluxes & Spectral Decomposition** (
+ ): centered matrix-jump flux `roeCenteredMatrixFlux`,
    characteristic wave-strength flux `roeWaveFlux`, right/left eigenvector matrix factors
    `roeEigenMatrix`, `roeLeftMatrix`, and `roeSpectralMatrix` ($R D L$), diagonal consistency,
    inversion identity $L R = I$, spectral matrix reconstruction, and exact equality between
    matrix dissipation and wave-sum dissipation.
-3. **Harten–Hyman Entropy Fix & Two-Step Source Splitting** (`\label{def:roe-harten-hyman-split}`,
-   `\label{prop:roe-split-conservation}`): wave-speed regularization `hartenHymanDelta` and
+3. **Harten–Hyman Entropy Fix & Two-Step Source Splitting** (
+ ): wave-speed regularization `hartenHymanDelta` and
    `hartenHymanSpeed` with nonnegativity and exact zero-threshold collapse, and two-step
    source-splitting conservative update `splitConservativeUpdate` built on
    `NumericalAnalysis.FiniteVolume.conservativeUpdate`, proving exact periodic discrete
    conservation for the homogeneous step and steady-state equilibrium preservation.
-4. **Canonical Witnesses** (`\label{prop:roe-witnesses}`): positive witnesses for constant linear
+4. **Canonical Witnesses**: positive witnesses for constant linear
    diagonal hyperbolic systems and the inviscid Burgers Roe average, plus a sharp negative witness
    showing that the arithmetic midpoint Jacobian of $f(u) = u^3$ is hyperbolic and consistent yet
    violates `IsConservativeRoeMatrix`.
@@ -76,6 +76,11 @@ conservation and balance-law systems $\partial_t u + \partial_x f(u) = s(u)$ on 
   `NumericalAnalysis.FiniteVolume.scalarCubicFlux`,
   `NumericalAnalysis.FiniteVolume.scalarCubicMidJac`,
   `NumericalAnalysis.FiniteVolume.not_isConservativeRoeMatrix_cubicMidpoint`.
+
+## References
+
+* Nanyondo Josephine, Henry Kasumba, *Analysis of Heterogeneous Vehicular Traffic: Using
+  Proportional Densities*, arXiv:2306.00692 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -33,6 +33,12 @@ local `L^2` spline projectors, and global Bézier projection with spline reprodu
 - `BSpline.bezierAvgWeight`, `BSpline.bezierProjCoeff`, `BSpline.bezierProj`,
   `BSpline.bezierProjCoeff_repro`, `BSpline.bezierProj_repro`, `BSpline.abs_bezierProjCoeff_le`,
   `BSpline.local_l2_stability_bezierProj`
+
+## References
+
+* Kevin Dijkstra, Deepesh Toshniwal, *A characterization of linear independence of THB-splines
+  in $\mathbb{R}^n$ and application to B\'ezier projection*, arXiv:2310.16537 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -221,8 +227,8 @@ theorem integral_tensorBasisOn_pos (hk : ∀ i, IsSimpleOpenKnot (k i) (p i) (m 
 /-- Tensor-product preservation of local linear independence of function families on open boxes. -/
 theorem linearIndependent_prod_openBox {d : ℕ} {I : Fin d → Type} [∀ i, Finite (I i)]
     {u v : Fin d → ℝ} {φ : ∀ i, I i → ℝ → ℝ}
-    (hli : ∀ i, LinearIndependent ℝ (fun (r : I i) (t : Set.Ioo (u i) (v i)) ↦ φ i r t.1)) :
-    LinearIndependent ℝ (fun (r : ∀ i, I i) (x : openBox u v) ↦ ∏ i, φ i (r i) (x.1 i)) := by
+    (hli : ∀ i, LinearIndependent ℝ (fun (r : I i) (t : Set.Ioo (u i) (v i)) ↦ φ i r t.val)) :
+    LinearIndependent ℝ (fun (r : ∀ i, I i) (x : openBox u v) ↦ ∏ i, φ i (r i) (x.val i)) := by
   induction d with
   | zero =>
     have : ∀ i, Fintype (I i) := fun i ↦ Fin.elim0 i
@@ -237,10 +243,10 @@ theorem linearIndependent_prod_openBox {d : ℕ} {I : Fin d → Type} [∀ i, Fi
     have hli' := ih (I := fun i : Fin d ↦ I i.succ) (u := fun i ↦ u i.succ)
       (v := fun i ↦ v i.succ) (φ := fun i ↦ φ i.succ) (fun i ↦ hli i.succ)
     have hfor_t₀ (t₀ : Set.Ioo (u 0) (v 0)) : ∀ r' : ∀ i : Fin d, I i.succ,
-        ∑ r0 : I 0, c (Fin.cons r0 r') * φ 0 r0 t₀.1 = 0 :=
+        ∑ r0 : I 0, c (Fin.cons r0 r') * φ 0 r0 t₀.val = 0 :=
       Fintype.linearIndependent_iff.mp hli' _ (by
         ext ⟨y, hy⟩; simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
-        let x : EuclideanSpace ℝ (Fin (d + 1)) := WithLp.toLp 2 (Fin.cons t₀.1 (fun i ↦ y i))
+        let x : EuclideanSpace ℝ (Fin (d + 1)) := WithLp.toLp 2 (Fin.cons t₀.val (fun i ↦ y i))
         have hx0 := congr_fun hc ⟨x, fun i ↦ Fin.cases (by simp [x]) (by simpa [x] using hy ·) i⟩
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hx0
         let e0 : (∀ i : Fin (d + 1), I i) ≃ I 0 × (∀ i : Fin d, I i.succ) :=
@@ -248,7 +254,7 @@ theorem linearIndependent_prod_openBox {d : ℕ} {I : Fin d → Type} [∀ i, Fi
             left_inv := fun s ↦ by ext i; exact Fin.cases rfl (fun _ ↦ rfl) i,
             right_inv := fun _ ↦ by ext <;> rfl }
         rw [← hx0, Fintype.sum_equiv e0 _
-          (fun p ↦ c (Fin.cons p.1 p.2) * (φ 0 p.1 t₀.1 * ∏ i : Fin d, φ i.succ (p.2 i) (y i)))
+          (fun p ↦ c (Fin.cons p.1 p.2) * (φ 0 p.1 t₀.val * ∏ i : Fin d, φ i.succ (p.2 i) (y i)))
           fun s ↦ by
             have hcons : Fin.cons (s 0) (fun i : Fin d ↦ s i.succ) = s := e0.left_inv s
             rw [Fin.prod_univ_succ]; dsimp only [e0, Equiv.coe_fn_mk, x]
@@ -266,7 +272,7 @@ theorem linearIndependent_prod_openBox {d : ℕ} {I : Fin d → Type} [∀ i, Fi
 theorem linearIndependent_tensorBasisOn_meshElement
     (hk : ∀ i, IsSimpleOpenKnot (k i) (p i) (m i) (a i) (b i)) (e : CellIndex p m) :
     LinearIndependent ℝ (fun (r : LocalIndex p) (x : meshElement k p m e) ↦
-      tensorBasisOn k p (fun i ↦ (e i).val + (r i).val) x.1) :=
+      tensorBasisOn k p (fun i ↦ (e i).val + (r i).val) x.val) :=
   linearIndependent_prod_openBox (I := fun i ↦ Fin (p i + 1))
     (u := fun i ↦ k i (p i + (e i).val)) (v := fun i ↦ k i (p i + (e i).val + 1))
     (φ := fun i r t ↦ basis (k i) (p i) ((e i).val + r.val) t) fun i ↦ by
@@ -596,7 +602,7 @@ theorem bezierInvExtractionMatrix_isUnit (hk : ∀ i, IsSimpleOpenKnot (k i) (p 
           exact Finset.sum_congr rfl fun _ _ ↦ by rw [← Finset.sum_mul, Matrix.mulVec, dotProduct]
       _ = 0 := by simp [hv0]
   have hli_bern : LinearIndependent ℝ (fun (s : LocalIndex p) (x : meshElement k p m e) ↦
-      localBernsteinOn k p m e s x.1) :=
+      localBernsteinOn k p m e s x.val) :=
     linearIndependent_prod_openBox (I := fun i ↦ Fin (p i + 1))
       (u := fun i ↦ k i (p i + (e i).val)) (v := fun i ↦ k i (p i + (e i).val + 1))
       (φ := fun i r t ↦ localBernstein1D (p i) r.val (k i (p i + (e i).val))

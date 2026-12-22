@@ -50,6 +50,12 @@ and arbitrary fields `F`:
   `SymmetricGroup.finrank_spechtSubrepresentation_twoRow`,
   `SymmetricGroup.finrank_spechtModule_twoRow`:
   characteristic-free standard basis and hook-length dimension formula.
+
+## References
+
+* Joshua E. Ducey, Colby J. Sherwood, *A representation-theoretic computation of the rank of
+  $1$-intersection incidence matrices: $2$-subsets vs. $n$-subsets*, arXiv:2205.04660 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -297,9 +303,9 @@ theorem linearIndependent_polytabloid_commRing (R : Type*) [CommRing R]
   have hcoeff : (∑ T ∈ s, g T • YoungTableau.polytabloid (R := R) T.toTableau).coeff
       (YoungTableau.tabloid T₀.toTableau) = 0 := by
     rw [hsum]; simp
-  rw [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  rw [MonoidAlgebra.coeff_sum, sum_apply,
     Finset.sum_eq_single_of_mem T₀ hT₀s hzero] at hcoeff
-  simp only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, YoungTableau.polytabloid_coeff_tabloid,
+  simp only [MonoidAlgebra.coeff_smul, smul_apply, YoungTableau.polytabloid_coeff_tabloid,
     smul_eq_mul, mul_one] at hcoeff
   exact hg₀ hcoeff
 
@@ -395,7 +401,7 @@ theorem polytabloid_eq_add_swap_of_twoRow (R : Type*) [CommRing R] {μ : YoungDi
   have hfactor : columnAntisymmetrizer (R := R) t =
       (1 - MonoidAlgebra.single (Equiv.swap a b) 1) * b' := by
     ext σ
-    rw [columnAntisymmetrizer_coeff, sub_mul, one_mul, MonoidAlgebra.coeff_sub, Finsupp.sub_apply,
+    rw [columnAntisymmetrizer_coeff, sub_mul, one_mul, MonoidAlgebra.coeff_sub, sub_apply,
       MonoidAlgebra.coeff_single_mul_apply, one_mul]
     simp only [b', subgroupCharSum_coeff, MonoidHom.coe_comp, Function.comp_apply,
       Units.coeHom_apply, coe_signLinearCharacter_apply]
@@ -656,7 +662,7 @@ theorem polytabloid_mem_span_polytabloid_standard_twoRow (R : Type*) [CommRing R
               rw [polytabloid_relabel, polytabloid_eq_sum, map_sum]
               refine Finset.sum_congr rfl fun q _ ↦ ?_
               rw [map_smul, Representation.ofMulAction_single, smul_smul,
-                hswap_comm q q.2, mul_smul, smul_tabloid_eq_self_iff.mpr hswap_row]
+                hswap_comm q q.property, mul_smul, smul_tabloid_eq_self_iff.mpr hswap_row]
             rw [← hpoly_eq]
             exact hstep _ (straightWeight2_lt_of_colMoment2_lt
               (colMoment2_lt_of_swap hcol_xy hyx_lt))

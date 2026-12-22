@@ -210,7 +210,7 @@ private lemma cpow_pow_eq_ofReal_pow_cpow {q : ℝ} (hq0 : 0 < q) (a : ℂ) (n :
     ((q : ℂ) ^ a) ^ n = (((q ^ n : ℝ) : ℂ)) ^ a := by
   rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hq0.ne'),
     Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr (pow_pos hq0 n).ne'),
-    ← Complex.exp_nat_mul, ← Complex.ofReal_log hq0.le,
+    ← Complex.exp_natCast_mul, ← Complex.ofReal_log hq0.le,
     ← Complex.ofReal_log (pow_pos hq0 n).le, Real.log_pow]
   congr 1; push_cast; ring
 

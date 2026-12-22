@@ -43,6 +43,11 @@ produces the exact sharp Second Main Theorem with `-log r + O(1)`.
   `(q - 2) T(r, f) ≤ ∑_j \overline{N}(r, 1/(f - a_j)) - log r + C` for distinct finite `a_j : K`.
 * `PaperLib.NonarchimedeanNevanlinna.second_main_theorem_withTop`:
   `(q - 2) T(r, f) ≤ ∑_j \overline{N}(r, 1/(f - a_j)) - log r + C` for distinct `a_j : WithTop K`.
+
+## References
+
+* Ta Thi Hoai An, Nguyen Viet Phuong, *Non-Archimedean second main theorem sharing small
+  functions*, arXiv:2111.08917 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -366,14 +371,14 @@ theorem second_main_theorem_withTop [CharZero K] {q : ℕ} (a : Fin q → WithTo
       have hcard : Fintype.card {j : Fin q // j ≠ j₀} = q - 1 := by
         rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_unique]
       exact (Fintype.equivFinOfCardEq hcard).symm
-    have hfin_ne : ∀ i : Fin (q - 1), a (e i).1 ≠ ⊤ := fun i h ↦
-      (e i).2 (hinj (h.trans hj₀.symm))
-    let b : Fin (q - 1) → K := fun i ↦ (a (e i).1).untop (hfin_ne i)
+    have hfin_ne : ∀ i : Fin (q - 1), a (e i).val ≠ ⊤ := fun i h ↦
+      (e i).property (hinj (h.trans hj₀.symm))
+    let b : Fin (q - 1) → K := fun i ↦ (a (e i).val).untop (hfin_ne i)
     have hbinj : Function.Injective b := by
       intro i₁ i₂ h
-      have ha : a (e i₁).1 = a (e i₂).1 := by
-        rw [← WithTop.coe_untop (a (e i₁).1) (hfin_ne i₁),
-          ← WithTop.coe_untop (a (e i₂).1) (hfin_ne i₂)]
+      have ha : a (e i₁).val = a (e i₂).val := by
+        rw [← WithTop.coe_untop (a (e i₁).val) (hfin_ne i₁),
+          ← WithTop.coe_untop (a (e i₂).val) (hfin_ne i₂)]
         exact congrArg (fun x : K ↦ (x : WithTop K)) h
       exact e.injective (Subtype.ext (hinj ha))
     obtain ⟨C, hC⟩ := second_main_theorem_finite_with_pole b hbinj hf
@@ -402,7 +407,7 @@ theorem second_main_theorem_withTop [CharZero K] {q : ℕ} (a : Fin q → WithTo
         (fun j₁ hj₁ j₂ hj₂ heq ↦ by
           have := congrArg Subtype.val (e.symm.injective heq)
           simpa using this)
-        (fun i _ ↦ ⟨(e i).1, Finset.mem_erase.mpr ⟨(e i).2, Finset.mem_univ _⟩, by simp⟩)
+        (fun i _ ↦ ⟨(e i).val, Finset.mem_erase.mpr ⟨(e i).property, Finset.mem_univ _⟩, by simp⟩)
         (fun j hj ↦ ?_)
       have hne : j ≠ j₀ := Finset.ne_of_mem_erase hj
       have hb_eq : (b (e.symm ⟨j, hne⟩) : WithTop K) = a j := by

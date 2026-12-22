@@ -244,7 +244,7 @@ private lemma circle_integral_inv_star {x : ℂ} {ρ : ℝ} (hρ : 0 < ρ) (hne 
             (Complex.exp ((if s = 1 then (1 : ℂ) else 0) * Complex.I * (φ : ℂ)))
           have hfun : (fun n ↦ Complex.exp ((if s = 1 then (1 : ℂ) else 0) * Complex.I * (φ : ℂ)) *
               (q * Complex.exp ((s : ℂ) * Complex.I * (φ : ℂ))) ^ n) = fun n ↦ F n φ := by
-            ext n; simp only [F, mul_pow, ← Complex.exp_nat_mul]
+            ext n; simp only [F, mul_pow, ← exp_natCast_mul]
             rw [show Complex.exp ((if s = 1 then (1 : ℂ) else 0) * Complex.I * (φ : ℂ)) *
                 (q ^ n * Complex.exp ((n : ℂ) * ((s : ℂ) * Complex.I * (φ : ℂ)))) =
                 q ^ n * (Complex.exp ((if s = 1 then (1 : ℂ) else 0) * Complex.I * (φ : ℂ)) *

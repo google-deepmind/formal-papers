@@ -50,6 +50,11 @@ for the `\mathcal{G}`-orbits of the basepoints `(x, 0)`:
   `GenContFract.ae_tendsto_nakadaReturnTimeSum_div`.
 - **Witnesses**: `GenContFract.nakadaMap_ergodic_separation_witness`,
   `GenContFract.nakadaEquidistribution_rectangle_witness`.
+
+## References
+
+* Slade Sanderson, *Superoptimal continued fractions*, arXiv:2508.19743 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -353,7 +358,7 @@ private lemma map_nakadaToBilateral :
       measurePreserving_fst_nakadaMeasure.map_eq]
 
 private def bilateralIrrSet : Set (BilateralExtension (gaussMap : ℝ → ℝ)) :=
-  {ω | ∀ k : ℤ, ω.1 k ∈ Ioo (0 : ℝ) 1 ∧ Irrational (ω.1 k)}
+  {ω | ∀ k : ℤ, ω.val k ∈ Ioo (0 : ℝ) 1 ∧ Irrational (ω.val k)}
 
 private lemma measurableSet_bilateralIrrSet : MeasurableSet bilateralIrrSet := by
   have heq : bilateralIrrSet =
@@ -368,17 +373,17 @@ private lemma measurableSet_bilateralIrrSet : MeasurableSet bilateralIrrSet := b
       (measurableSet_Ioo.inter measurableSet_irrational)
 
 private noncomputable def bilateralDigit (ω : BilateralExtension (gaussMap : ℝ → ℝ)) (n : ℕ) : ℕ :=
-  if n = 0 then 0 else cfDigit (ω.1 (-(n : ℤ))) 1
+  if n = 0 then 0 else cfDigit (ω.val (-(n : ℤ))) 1
 
 private noncomputable def bilateralToNakada (ω : BilateralExtension (gaussMap : ℝ → ℝ)) : ℝ × ℝ :=
-  @ite _ (ω ∈ bilateralIrrSet) (Classical.dec _) (ω.1 0, infEvalInt 0 (bilateralDigit ω)) (0, 0)
+  @ite _ (ω ∈ bilateralIrrSet) (Classical.dec _) (ω.val 0, infEvalInt 0 (bilateralDigit ω)) (0, 0)
 
 private lemma measurable_bilateralDigit (n : ℕ) :
     Measurable fun ω : BilateralExtension (gaussMap : ℝ → ℝ) ↦ bilateralDigit ω n := by
   by_cases hn : n = 0
   · subst hn; simp [bilateralDigit, measurable_const]
   · simp only [bilateralDigit, hn, ↓reduceIte]
-    have heq : (fun ω : BilateralExtension (gaussMap : ℝ → ℝ) ↦ cfDigit (ω.1 (-(n : ℤ))) 1) =
+    have heq : (fun ω : BilateralExtension (gaussMap : ℝ → ℝ) ↦ cfDigit (ω.val (-(n : ℤ))) 1) =
         fun ω ↦ (gaussDigit (bilateralProj (gaussMap : ℝ → ℝ) (-(n : ℤ)) ω)).toNat := by
       ext ω
       rw [cfDigit_succ, Function.iterate_zero_apply, bilateralProj_def]
@@ -410,7 +415,7 @@ private lemma one_le_bilateralDigit {ω : BilateralExtension (gaussMap : ℝ →
   have hn0 : n ≠ 0 := by omega
   simp only [bilateralDigit, hn0, ↓reduceIte, cfDigit_succ, Function.iterate_zero_apply]
   have hmem := (hω (-(n : ℤ))).1
-  have h1 : (1 : ℤ) ≤ gaussDigit (ω.1 (-(n : ℤ))) := by
+  have h1 : (1 : ℤ) ≤ gaussDigit (ω.val (-(n : ℤ))) := by
     rw [gaussDigit_eq_floor_inv, Int.le_floor]
     exact_mod_cast ((one_lt_inv₀ hmem.1).mpr hmem.2).le
   omega
@@ -418,7 +423,7 @@ private lemma one_le_bilateralDigit {ω : BilateralExtension (gaussMap : ℝ →
 private lemma measurable_bilateralToNakada : Measurable bilateralToNakada := by
   classical
   have heq : bilateralToNakada = fun ω ↦
-      (if ω ∈ bilateralIrrSet then ω.1 0 else 0,
+      (if ω ∈ bilateralIrrSet then ω.val 0 else 0,
        if ω ∈ bilateralIrrSet then infEvalInt 0 (bilateralDigit ω) else 0) := by
     ext ω <;> by_cases hω : ω ∈ bilateralIrrSet <;> simp [bilateralToNakada, hω]
   rw [heq]
@@ -477,7 +482,7 @@ private lemma bilateralToNakada_nakadaToBilateral {z : ℝ × ℝ} (hz : z ∈ n
   have hmem : nakadaToBilateral z ∈ bilateralIrrSet := fun k ↦ by
     cases k with
     | ofNat n =>
-      have hval : (nakadaToBilateral z).1 (Int.ofNat n) = gaussMap^[n] z.1 := by
+      have hval : (nakadaToBilateral z).val (Int.ofNat n) = gaussMap^[n] z.1 := by
         simp [nakadaToBilateral, nakadaToBilateralSeq, hz]
       rw [hval]
       have hirr : Irrational (gaussMap^[n] z.1) := by
@@ -486,7 +491,7 @@ private lemma bilateralToNakada_nakadaToBilateral {z : ℝ × ℝ} (hz : z ∈ n
       have hico := iterate_gaussMap_mem_Ico ⟨hz.1.1.le, hz.1.2⟩ n
       exact ⟨⟨lt_of_le_of_ne hico.1 (Ne.symm hirr.ne_zero), hico.2⟩, hirr⟩
     | negSucc m =>
-      have hval : (nakadaToBilateral z).1 (Int.negSucc m) = (nakadaInvMap^[m + 1] z).1 := by
+      have hval : (nakadaToBilateral z).val (Int.negSucc m) = (nakadaInvMap^[m + 1] z).1 := by
         simp [nakadaToBilateral, nakadaToBilateralSeq, hz]
       rw [hval]
       have hw := nakadaInvMap_iterate_mem hz (m + 1)
@@ -496,7 +501,7 @@ private lemma bilateralToNakada_nakadaToBilateral {z : ℝ × ℝ} (hz : z ∈ n
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
     have hne0 : m + 1 ≠ 0 := Nat.succ_ne_zero m
     simp only [bilateralDigit, hne0, ↓reduceIte]
-    have hval : (nakadaToBilateral z).1 (-((m + 1 : ℕ) : ℤ)) = (nakadaInvMap^[m + 1] z).1 := by
+    have hval : (nakadaToBilateral z).val (-((m + 1 : ℕ) : ℤ)) = (nakadaInvMap^[m + 1] z).1 := by
       have hidx : -((m + 1 : ℕ) : ℤ) = Int.negSucc m := rfl
       rw [hidx]
       simp [nakadaToBilateral, nakadaToBilateralSeq, hz]
@@ -516,7 +521,7 @@ private lemma bilateralToNakada_nakadaToBilateral {z : ℝ × ℝ} (hz : z ∈ n
     have hcongr := infEvalInt_zero_congr hdig fun j hj ↦ by rw [hdig j hj]; exact hcf j hj
     have h2 := eq_infEvalInt_of_one_le_cfDigit ⟨hz.2.1.1.le, hz.2.1.2⟩ hcf
     exact hcongr.trans h2.symm
-  have h0 : (nakadaToBilateral z).1 0 = z.1 := by
+  have h0 : (nakadaToBilateral z).val 0 = z.1 := by
     simp [nakadaToBilateral, nakadaToBilateralSeq, hz]
   simp only [bilateralToNakada, hmem, ↓reduceIte, h0, heval]
 
@@ -524,7 +529,7 @@ private lemma bilateralToNakada_semiconj_ae :
     ∀ᵐ ω ∂(bilateralExtensionMeasure measurePreserving_gaussMap),
       bilateralToNakada (bilateralShift gaussMap ω) = nakadaMap (bilateralToNakada ω) := by
   let ν := bilateralExtensionMeasure measurePreserving_gaussMap
-  have hbad_k : ∀ k : ℤ, ν {ω | ¬ (ω.1 k ∈ Ioo (0 : ℝ) 1 ∧ Irrational (ω.1 k))} = 0 := by
+  have hbad_k : ∀ k : ℤ, ν {ω | ¬ (ω.val k ∈ Ioo (0 : ℝ) 1 ∧ Irrational (ω.val k))} = 0 := by
     intro k
     have hproj := (measurePreserving_bilateralProj measurePreserving_gaussMap k).measure_preimage
       (s := (Ioo (0 : ℝ) 1 ∩ {x : ℝ | Irrational x})ᶜ)
@@ -559,7 +564,7 @@ private lemma bilateralToNakada_semiconj_ae :
         exact (measure_mono hsub).trans (measure_union_le _ _)
       rw [hg01, hgQ, add_zero] at hle
       exact nonpos_iff_eq_zero.mp hle
-    have hpre : ν {ω | ¬ (ω.1 k ∈ Ioo (0 : ℝ) 1 ∧ Irrational (ω.1 k))} =
+    have hpre : ν {ω | ¬ (ω.val k ∈ Ioo (0 : ℝ) 1 ∧ Irrational (ω.val k))} =
         ν (bilateralProj (gaussMap : ℝ → ℝ) k ⁻¹'
           (Ioo (0 : ℝ) 1 ∩ {x : ℝ | Irrational x})ᶜ) := by
       congr 1
@@ -567,33 +572,33 @@ private lemma bilateralToNakada_semiconj_ae :
   have hcompl : ν bilateralIrrSetᶜ = 0 := by
     have heq : bilateralIrrSetᶜ =
         ⋃ k : ℤ, {ω : BilateralExtension (gaussMap : ℝ → ℝ) |
-          ¬ (ω.1 k ∈ Ioo (0 : ℝ) 1 ∧ Irrational (ω.1 k))} := by
+          ¬ (ω.val k ∈ Ioo (0 : ℝ) 1 ∧ Irrational (ω.val k))} := by
       ext ω; simp [bilateralIrrSet]
     rw [heq]
     exact measure_iUnion_null hbad_k
   filter_upwards [ae_iff.mpr hcompl] with ω hω
   have hω' : bilateralShift gaussMap ω ∈ bilateralIrrSet := fun k ↦ hω (k + 1)
-  have hx_ne : ω.1 0 ≠ 0 := (hω 0).1.1.ne'
+  have hx_ne : ω.val 0 ≠ 0 := (hω 0).1.1.ne'
   simp only [bilateralToNakada, hω', hω, ↓reduceIte, nakadaMap_of_ne_zero hx_ne]
-  have h1 : (bilateralShift gaussMap ω).1 0 = gaussMap (ω.1 0) := (ω.2 0).symm
+  have h1 : (bilateralShift gaussMap ω).val 0 = gaussMap (ω.val 0) := (ω.property 0).symm
   have hshift_dig : ∀ i, 1 ≤ i →
       bilateralDigit (bilateralShift gaussMap ω) (i + 1) = bilateralDigit ω i := fun i hi ↦ by
     have hi0 : i ≠ 0 := by omega
     simp only [bilateralDigit, Nat.succ_ne_zero, ↓reduceIte, hi0]
     congr 1
     simp [bilateralShift_apply_val]
-  have hhead : bilateralDigit (bilateralShift gaussMap ω) 1 = (gaussDigit (ω.1 0)).toNat := by
+  have hhead : bilateralDigit (bilateralShift gaussMap ω) 1 = (gaussDigit (ω.val 0)).toNat := by
     simp [bilateralDigit, bilateralShift_apply_val, cfDigit_succ]
   have hd_shift : ∀ i, 1 ≤ i → 1 ≤ bilateralDigit (bilateralShift gaussMap ω) i :=
     fun i hi ↦ one_le_bilateralDigit hω' hi
   have hy_eq : infEvalInt 0 (bilateralDigit (bilateralShift gaussMap ω)) =
-      ((gaussDigit (ω.1 0) : ℝ) + infEvalInt 0 (bilateralDigit ω))⁻¹ := by
+      ((gaussDigit (ω.val 0) : ℝ) + infEvalInt 0 (bilateralDigit ω))⁻¹ := by
     rw [infEvalInt_zero_congr (fun i hi ↦ rfl) hd_shift,
       infEvalInt_zero_eq_gaussBranch hd_shift, gaussBranch_eq_inv]
     have heval_tail : infEvalInt 0 (fun i ↦ bilateralDigit (bilateralShift gaussMap ω) (i + 1)) =
         infEvalInt 0 (bilateralDigit ω) :=
       infEvalInt_zero_congr (fun i hi ↦ hshift_dig i hi) fun i hi ↦ hd_shift (i + 1) (by omega)
-    have h1_nonneg : 0 ≤ gaussDigit (ω.1 0) := by
+    have h1_nonneg : 0 ≤ gaussDigit (ω.val 0) := by
       rw [gaussDigit_eq_floor_inv]
       exact Int.floor_nonneg.mpr (inv_nonneg.mpr (hω 0).1.1.le)
     rw [heval_tail, hhead]

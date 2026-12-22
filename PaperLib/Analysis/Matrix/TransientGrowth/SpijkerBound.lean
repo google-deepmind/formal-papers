@@ -54,6 +54,11 @@ continuous-time Kreiss matrix theorem:
   `Matrix.kreissConst_eq_one_of_isStarNormal_of_spectralAbscissa_nonpos`,
   `Matrix.kreissConst_sub_ofReal_smul_one_le`.
 - `Matrix.spijker_resolvent_integral_le`.
+
+## References
+
+* Bikashkali Midya, *Topological directed amplification*, arXiv:2206.11879 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -593,40 +598,41 @@ private lemma intervalIntegral_abs_deriv_rat_le_of_fin_roots {n : ℕ} (hn : 0 <
       · exact le_rfl
       · exact (List.pairwise_iff_getElem.mp ht_sorted j k hj (by omega) hjk).le
     linarith
-  let pts : Fin (k + 1) → ℝ := fun j ↦ t[j.1]'(by omega)
+  let pts : Fin (k + 1) → ℝ := fun j ↦ t[j.val]'(by omega)
   have hpts0 : pts 0 = -R := ht_head
   have hptsk : pts ⟨k, Nat.lt_succ_self k⟩ = R := ht_last
   have hpts_lt : ∀ j : Fin k, pts j.castSucc < pts j.succ := fun j ↦
-    List.pairwise_iff_getElem.mp ht_sorted j.1 (j.1 + 1) (by omega) (by omega) (Nat.lt_succ_self _)
+    List.pairwise_iff_getElem.mp ht_sorted j.val (j.val +
+        1) (by omega) (by omega) (Nat.lt_succ_self _)
   have hW_nz : ∀ j : Fin k, ∀ y ∈ Set.Ioo (pts j.castSucc) (pts j.succ), W.eval y ≠ 0 := by
     intro j y hy hWy
     have hyR : y ∈ Set.Ioo (-R) R := by
       have h0le : -R ≤ pts j.castSucc := by
-        rcases Nat.eq_zero_or_pos j.1 with hj0 | hjpos
+        rcases Nat.eq_zero_or_pos j.val with hj0 | hjpos
         · rw [← hpts0]; simp [pts, hj0]
         · rw [← hpts0]
-          exact (List.pairwise_iff_getElem.mp ht_sorted 0 j.1 (by omega) (by omega) hjpos).le
+          exact (List.pairwise_iff_getElem.mp ht_sorted 0 j.val (by omega) (by omega) hjpos).le
       have hleR : pts j.succ ≤ R := by
-        rcases eq_or_lt_of_le (show j.1 + 1 ≤ k by omega) with hjk | hjk
+        rcases eq_or_lt_of_le (show j.val + 1 ≤ k by omega) with hjk | hjk
         · rw [← hptsk]; simp [pts, hjk]
         · rw [← hptsk]
-          exact (List.pairwise_iff_getElem.mp ht_sorted (j.1 + 1) k (by omega) (by omega) hjk).le
+          exact (List.pairwise_iff_getElem.mp ht_sorted (j.val + 1) k (by omega) (by omega) hjk).le
       exact ⟨h0le.trans_lt hy.1, hy.2.trans_le hleR⟩
     have hy_in_S : y ∈ S := by
       refine Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨?_, hyR⟩)
       exact Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hW0).mpr hWy)
     obtain ⟨m, hm, rfl⟩ := List.mem_iff_getElem.mp ((ht_mem y).mpr hy_in_S)
-    have hm1 : j.1 < m := by
+    have hm1 : j.val < m := by
       by_contra! hmle
       rcases eq_or_lt_of_le hmle with rfl | hlt
       · exact hy.1.ne' rfl
-      · exact (hy.1.trans (List.pairwise_iff_getElem.mp ht_sorted m j.1 hm (by omega) hlt)).false
-    have hm2 : m < j.1 + 1 := by
+      · exact (hy.1.trans (List.pairwise_iff_getElem.mp ht_sorted m j.val hm (by omega) hlt)).false
+    have hm2 : m < j.val + 1 := by
       by_contra! hmge
       rcases eq_or_lt_of_le hmge with rfl | hlt
       · exact hy.2.ne rfl
       · exact (hy.2.trans
-          (List.pairwise_iff_getElem.mp ht_sorted (j.1 + 1) m (by omega) hm hlt)).false
+          (List.pairwise_iff_getElem.mp ht_sorted (j.val + 1) m (by omega) hm hlt)).false
     omega
   have hpiece : ∀ j : Fin k, ∫ y in (pts j.castSucc)..(pts j.succ), |deriv φ y| =
       |φ (pts j.succ) - φ (pts j.castSucc)| := fun j ↦ by
@@ -711,7 +717,7 @@ private lemma intervalIntegral_abs_deriv_rat_le_of_fin_roots {n : ℕ} (hn : 0 <
   have hpts'k : pts' k = R := by
     have hk' : k < t.length := by omega
     simp [pts', hk', ht_last]
-  have hpts'_eq : ∀ j : Fin k, pts' j.1 = pts j.castSucc ∧ pts' (j.1 + 1) = pts j.succ :=
+  have hpts'_eq : ∀ j : Fin k, pts' j.val = pts j.castSucc ∧ pts' (j.val + 1) = pts j.succ :=
     fun j ↦ ⟨dite_eq_left (by omega), dite_eq_left (by omega)⟩
   have hsum_int : ∫ y in (-R)..R, |deriv φ y| =
       ∑ j ∈ Finset.range k, ∫ y in pts' j..pts' (j + 1), |deriv φ y| := by
@@ -823,18 +829,18 @@ private lemma intervalIntegral_abs_deriv_rat_le_of_fin_roots {n : ℕ} (hn : 0 <
         simp only [hj₁, hj₂, ↓reduceDIte] at heq
         have h1 := (hwitness j₁ hj₁).1
         have h2 := (hwitness j₂ hj₂).1
-        rcases lt_trichotomy j₁.1 j₂.1 with hlt | heqj | hgt
+        rcases lt_trichotomy j₁.val j₂.val with hlt | heqj | hgt
         · have hle : pts j₁.succ ≤ pts j₂.castSucc := by
-            rcases eq_or_lt_of_le (show j₁.1 + 1 ≤ j₂.1 by omega) with he | hlt'
+            rcases eq_or_lt_of_le (show j₁.val + 1 ≤ j₂.val by omega) with he | hlt'
             · exact le_of_eq (by simp [pts, he])
-            · exact (List.pairwise_iff_getElem.mp ht_sorted (j₁.1 + 1) j₂.1
+            · exact (List.pairwise_iff_getElem.mp ht_sorted (j₁.val + 1) j₂.val
                 (by omega) (by omega) hlt').le
           exact False.elim (((h1.2.trans_le hle).trans h2.1).ne heq)
         · exact Fin.ext heqj
         · have hle : pts j₂.succ ≤ pts j₁.castSucc := by
-            rcases eq_or_lt_of_le (show j₂.1 + 1 ≤ j₁.1 by omega) with he | hlt'
+            rcases eq_or_lt_of_le (show j₂.val + 1 ≤ j₁.val by omega) with he | hlt'
             · exact le_of_eq (by simp [pts, he])
-            · exact (List.pairwise_iff_getElem.mp ht_sorted (j₂.1 + 1) j₁.1
+            · exact (List.pairwise_iff_getElem.mp ht_sorted (j₂.val + 1) j₁.val
                 (by omega) (by omega) hlt').le
           exact False.elim (((h2.2.trans_le hle).trans h1.1).ne heq.symm)
     have hroots_le : (N - Polynomial.C c * D).roots.toFinset.card ≤ 2 * n :=

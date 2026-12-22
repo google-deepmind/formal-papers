@@ -10,7 +10,10 @@ public import PaperLib.Analysis.Normed.BanachLattice.BandProjection
 import PaperLib.Analysis.Normed.BanachLattice.Operators.PhillipsLemma
 import TauCeti.Analysis.Normed.Lp.Schur
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Dual Carrier Projections, Weakly Null Disjoint Sequences, and Dual/Primal Disjointification
@@ -85,6 +88,11 @@ weakly compact sets, all proved under standard Lean axioms (`lem:blo-disj-carrie
   `PaperLib.BanachLattice.exists_subseq_isDisjointSeq_mem_solidHull_of_abs_isWeakStarNullSeq`,
   `PaperLib.BanachLattice.exists_subseq_isDisjointSeq_nonneg_mem_closedBall_of_not_tendsto_zero`,
   `PaperLib.BanachLattice.exists_subseq_isDisjointSeq_le_of_not_tendsto_zero`
+
+## References
+
+* Safak Alpay, Svetlana Gorokhova, *On limited and almost limited operators between Banach
+  lattices*, arXiv:2402.09123 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1265,8 +1273,8 @@ theorem tendsto_toWeakSpace_abs_of_isDisjointSeq_mem_solidHull
     exact (h1.trans h2).trans h3
   let T : E →L[ℝ] lp (fun _ : ℕ ↦ ℝ) 1 := LinearMap.mkContinuous
     { toFun := fun w ↦ ⟨fun k ↦ ofOrderedDual (g k) w, hmem_lp w⟩
-      map_add' := fun u v ↦ by ext k; exact map_add _ u v
-      map_smul' := fun c u ↦ by ext k; exact map_smul _ c u }
+      map_add' := fun u v ↦ by ext k; exact map_add (ofOrderedDual (g k)) u v
+      map_smul' := fun c u ↦ by ext k; exact map_smul (ofOrderedDual (g k)) c u }
     ‖F‖ hnorm_lp
   have hT_weak : Tendsto (fun k ↦ toWeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 1) (T (a (σ k))))
       atTop (𝓝 (toWeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 1) (T z))) := by
@@ -1289,8 +1297,7 @@ theorem tendsto_toWeakSpace_abs_of_isDisjointSeq_mem_solidHull
     have hadd := hdiff0.add hTz_lim
     rw [zero_add] at hadd
     refine hadd.congr fun k ↦ ?_
-    change (T (a (σ k)) - T z) k + (T z) k = (T (a (σ k))) k
-    rw [lp.coeFn_sub, Pi.sub_apply, sub_add_cancel]
+    rw [FunLike.coe_sub, Pi.sub_apply, sub_add_cancel]
   have hdiag_ge (k : ℕ) : ε ≤ (T (a (σ k))) k := by
     change ε ≤ ofOrderedDual (g k) (a (σ k))
     have hdecomp : a (σ k) = (a (σ k))⁺ - (a (σ k))⁻ := (posPart_sub_negPart _).symm

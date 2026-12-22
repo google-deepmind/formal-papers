@@ -78,6 +78,11 @@ graphs together with its bounded-degree size-Ramsey consequences.
 - `SimpleGraph.exists_isPartitionUniversal_maxDegree_le_of_one_le`,
   `SimpleGraph.sizeRamseyNumber₂_le_of_forall_degree_le`,
   `SimpleGraph.sizeRamseyNumber₂_le_of_maxDegree_le`.
+
+## References
+
+* Yaping Mao, *The Erdős-Faudree Problems and the Isolate-Free Core*, arXiv:2604.16012 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -299,11 +304,11 @@ private lemma isContained_of_forall_ncard_neighborSet_le_one {n N : ℕ}
     omega
   obtain ⟨a, b, ha_inj, hb_inj, hab_disj, hab_adj⟩ := cliqueUnion_two_isContained_iff.mp hG
   let e : Fin l ≃ H.edgeFinset := (Finset.equivFin H.edgeFinset).symm
-  have hedge_pair : ∀ t : Fin l, ∃ p : Fin n × Fin n, p.1 < p.2 ∧ (e t).1 = s(p.1, p.2) := by
+  have hedge_pair : ∀ t : Fin l, ∃ p : Fin n × Fin n, p.1 < p.2 ∧ (e t).val = s(p.1, p.2) := by
     intro t
     suffices h : ∀ z : Sym2 (Fin n), z ∈ H.edgeSet →
         ∃ p : Fin n × Fin n, p.1 < p.2 ∧ z = s(p.1, p.2) from
-      h (e t).1 (mem_edgeFinset.mp (e t).2)
+      h (e t).val (mem_edgeFinset.mp (e t).property)
     intro z hz
     induction z using Sym2.ind with | _ x y =>
     rw [mem_edgeSet] at hz
@@ -314,15 +319,15 @@ private lemma isContained_of_forall_ncard_neighborSet_le_one {n N : ℕ}
   let u : Fin l → Fin n := fun t ↦ (hedge_pair t).choose.1
   let v : Fin l → Fin n := fun t ↦ (hedge_pair t).choose.2
   have huv_lt : ∀ t, u t < v t := fun t ↦ (hedge_pair t).choose_spec.1
-  have huv_eq : ∀ t, (e t).1 = s(u t, v t) := fun t ↦ (hedge_pair t).choose_spec.2
+  have huv_eq : ∀ t, (e t).val = s(u t, v t) := fun t ↦ (hedge_pair t).choose_spec.2
   have huv_adj : ∀ t, H.Adj (u t) (v t) := fun t ↦ by
     rw [← mem_edgeSet, ← huv_eq t]
-    exact mem_edgeFinset.mp (e t).2
+    exact mem_edgeFinset.mp (e t).property
   have huv_unique_edge : ∀ {t₁ t₂ : Fin l} {w : Fin n},
       (w = u t₁ ∨ w = v t₁) → (w = u t₂ ∨ w = v t₂) → t₁ = t₂ := by
     intro t₁ t₂ w hw₁ hw₂
     have hadj_other : ∀ {t : Fin l} {z : Fin n}, z = u t ∨ z = v t →
-        ∃ z' ∈ H.neighborFinset z, (e t).1 = s(z, z') := fun {t z} hz ↦ by
+        ∃ z' ∈ H.neighborFinset z, (e t).val = s(z, z') := fun {t z} hz ↦ by
       rcases hz with rfl | rfl
       · exact ⟨v t, (mem_neighborFinset H _ _).mpr (huv_adj t), huv_eq t⟩
       · exact ⟨u t, (mem_neighborFinset H _ _).mpr (huv_adj t).symm,
@@ -375,7 +380,7 @@ private lemma isContained_of_forall_ncard_neighborSet_le_one {n N : ℕ}
   have hMH_mem : ∀ x : Fin n, x ∈ MH ↔ ∃ p : Fin l ⊕ Fin l, embM p = x := fun x ↦ by
     simp [MH]
   let φ : Fin n → Fin N := fun x ↦
-    if hx : x ∈ MH then embG ((hMH_mem x).mp hx).choose else (ψ ⟨x, hx⟩).1
+    if hx : x ∈ MH then embG ((hMH_mem x).mp hx).choose else (ψ ⟨x, hx⟩).val
   have hφ_inj : Function.Injective φ := by
     intro x y hxy
     by_cases hx : x ∈ MH <;> by_cases hy : y ∈ MH
@@ -385,15 +390,15 @@ private lemma isContained_of_forall_ncard_neighborSet_le_one {n N : ℕ}
       have hpy := ((hMH_mem y).mp hy).choose_spec
       rw [← hpx, ← hpy, hp]
     · simp only [φ, hx, hy, ↓reduceDIte] at hxy
-      have hmem : (ψ ⟨y, hy⟩).1 ∈ MG := by
+      have hmem : (ψ ⟨y, hy⟩).val ∈ MG := by
         rw [← hxy]
         exact Finset.mem_map_of_mem embG (Finset.mem_univ _)
-      exact absurd hmem (ψ ⟨y, hy⟩).2
+      exact absurd hmem (ψ ⟨y, hy⟩).property
     · simp only [φ, hx, hy, ↓reduceDIte] at hxy
-      have hmem : (ψ ⟨x, hx⟩).1 ∈ MG := by
+      have hmem : (ψ ⟨x, hx⟩).val ∈ MG := by
         rw [hxy]
         exact Finset.mem_map_of_mem embG (Finset.mem_univ _)
-      exact absurd hmem (ψ ⟨x, hx⟩).2
+      exact absurd hmem (ψ ⟨x, hx⟩).property
     · simp only [φ, hx, hy, ↓reduceDIte] at hxy
       exact congrArg Subtype.val (ψ.injective (Subtype.ext hxy))
   have hφ_embM : ∀ p : Fin l ⊕ Fin l, φ (embM p) = embG p := fun p ↦ by
@@ -436,19 +441,19 @@ theorem exists_isPartitionUniversal_maxDegree_le_one {r : ℕ} (hr : 1 ≤ r) (n
       exact absurd (Subsingleton.elim x y) hxy.ne
     · have hk1 : 1 ≤ n / 2 := Nat.one_le_iff_ne_zero.mpr hk
       have hsum_edges : ∑ i : Fin r, #(C.labelGraph i).edgeFinset = #F.edgeFinset := by
-        let colorOf : F.edgeFinset → Fin r := fun e ↦ C ⟨e.1, mem_edgeFinset.mp e.2⟩
+        let colorOf : F.edgeFinset → Fin r := fun e ↦ C ⟨e.val, mem_edgeFinset.mp e.property⟩
         have hfib : ∀ i : Fin r,
             #(F.edgeFinset.attach.filter fun e ↦ colorOf e = i) =
               #(C.labelGraph i).edgeFinset := fun i ↦ by
-          refine Finset.card_bij (fun e _ ↦ e.1) ?_ ?_ ?_
+          refine Finset.card_bij (fun e _ ↦ e.val) ?_ ?_ ?_
           · intro e he
             rw [Finset.mem_filter] at he
-            induction e1 : e.1 using Sym2.ind with | _ x y =>
-            have hmemF : s(x, y) ∈ F.edgeSet := mem_edgeFinset.mp (e1 ▸ e.2)
+            induction e1 : e.val using Sym2.ind with | _ x y =>
+            have hmemF : s(x, y) ∈ F.edgeSet := mem_edgeFinset.mp (e1 ▸ e.property)
             rw [mem_edgeFinset, mem_edgeSet, EdgeLabeling.labelGraph_adj]
             refine ⟨hmemF, ?_⟩
-            have hc : C ⟨e.1, mem_edgeFinset.mp e.2⟩ = i := he.2
-            have hCeq : C ⟨s(x, y), hmemF⟩ = C ⟨e.1, mem_edgeFinset.mp e.2⟩ := by
+            have hc : C ⟨e.val, mem_edgeFinset.mp e.property⟩ = i := he.2
+            have hCeq : C ⟨s(x, y), hmemF⟩ = C ⟨e.val, mem_edgeFinset.mp e.property⟩ := by
               congr 1; exact Subtype.ext e1.symm
             exact hCeq.trans hc
           · intro e₁ _ e₂ _ heq
@@ -515,7 +520,7 @@ theorem exists_isPartitionUniversal_maxDegree_le_one {r : ℕ} (hr : 1 ≤ r) (n
             · exact Or.inr ⟨Fin.ext (by dsimp only; omega), Fin.ext (by dsimp only; omega)⟩
       have hcard_le : n / 2 ≤ #J := by omega
       let embJ : Fin (n / 2) ↪ Fin m :=
-        ⟨fun t ↦ ((Finset.equivFin J).symm (Fin.castLE hcard_le t)).1, fun t₁ t₂ h ↦ by
+        ⟨fun t ↦ ((Finset.equivFin J).symm (Fin.castLE hcard_le t)).val, fun t₁ t₂ h ↦ by
           exact Fin.castLE_injective hcard_le
             ((Finset.equivFin J).symm.injective (Subtype.ext h))⟩
       have hmatch : cliqueUnion (fun _ : Fin (n / 2) ↦ 2) ⊑ C.labelGraph i := by
@@ -533,8 +538,8 @@ theorem exists_isPartitionUniversal_maxDegree_le_one {r : ℕ} (hr : 1 ≤ r) (n
           simp only [Fin.mk.injEq] at hEq
           omega
         · intro t
-          have hj : ((Finset.equivFin J).symm (Fin.castLE hcard_le t)).1 ∈ J :=
-            ((Finset.equivFin J).symm (Fin.castLE hcard_le t)).2
+          have hj : ((Finset.equivFin J).symm (Fin.castLE hcard_le t)).val ∈ J :=
+            ((Finset.equivFin J).symm (Fin.castLE hcard_le t)).property
           exact (Finset.mem_filter.mp hj).2
       refine ⟨i, fun H hH ↦ ?_⟩
       exact isContained_of_forall_ncard_neighborSet_le_one (le_max_left n _) hH hmatch

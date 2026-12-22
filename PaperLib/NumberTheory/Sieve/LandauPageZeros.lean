@@ -2,7 +2,12 @@ module
 
 public import Mathlib.Analysis.Meromorphic.Order
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
-public import TauCeti.Analysis.SpecialFunctions.LogIntegral
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Bounds
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.PrincipalValue
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Rpow
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Squaring
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Unoffset
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Basic
 
 import PaperLib.Dynamics.NilfactorGowers.LandauLogDeriv
@@ -11,8 +16,25 @@ import PaperLib.Dynamics.NilfactorGowers.ZeroFreeRegion
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Bounds
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv
-import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDerivNearOne
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Bounds
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Box
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ChangeLevel
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.CoefficientBound
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ExceptionalPole
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Horizontal
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.LeftContour
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Local
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.PoleRemoved
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.PowerLevel
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Principal
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Repulsion
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ResidueClass
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.SafeHeight
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Taylor
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Truncation
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ZeroFreeRegion
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 
 /-!
 # Weighted Logarithmic Integrals and Landau–Page Real-Zero Uniqueness
@@ -41,6 +63,11 @@ This module establishes:
   `MeasureTheory.PolynomialSiegelWalfisz.differentiableOn_landauPage_residue`,
   `MeasureTheory.PolynomialSiegelWalfisz.psiTwist_zeroFree_rect_diff`: simplicity and uniqueness of
   any Landau–Page real zero modulo `q`, contour-shifting, and `L'/L` bounds.
+
+## References
+
+* JinHua Fei, *Hardy-Littlewood Conjecture and Exceptional real Zero*, arXiv:1407.7289 (2014)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -735,7 +762,7 @@ theorem exists_landauPage_real_zero_uniqueness :
         calc (8 : ℝ) = 2 ^ 3 := by norm_num
           _ ≤ Real.exp 1 ^ 3 :=
               pow_le_pow_left₀ zero_le_two (by linarith [Real.add_one_le_exp (1 : ℝ)]) 3
-          _ = Real.exp 3 := by rw [← Real.exp_nat_mul]; norm_num
+          _ = Real.exp 3 := by rw [← Real.exp_natCast_mul]; norm_num
       simpa [Real.log_exp] using Real.log_le_log (by norm_num) h8
     have hlogK : Real.log K ≤ K :=
       (Real.log_le_sub_one_of_pos (by positivity)).trans (by linarith)
@@ -1231,7 +1258,7 @@ theorem logDeriv_LFunction_bound_of_at_most_one_real_zero :
         calc (10 : ℝ) ≤ (5 / 2) ^ 3 := by norm_num
           _ ≤ Real.exp 1 ^ 3 :=
               pow_le_pow_left₀ (by norm_num) (by linarith [Real.exp_one_gt_d9]) 3
-          _ = Real.exp 3 := by rw [← Real.exp_nat_mul]; norm_num
+          _ = Real.exp 3 := by rw [← Real.exp_natCast_mul]; norm_num
       simpa [Real.log_exp] using Real.log_le_log (by norm_num) h10
     have hM_le : M ≤ Real.log ((q : ℝ) * (T + 4) / r) + 3 := by
       dsimp only [M]

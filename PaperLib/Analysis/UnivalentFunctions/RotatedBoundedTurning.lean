@@ -4,6 +4,7 @@ public import PaperLib.Analysis.UnivalentFunctions.Subordination
 public import PaperLib.Analysis.Prestarlike.Basic
 
 import PaperLib.Analysis.UnivalentFunctions.BoundedTurning
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
 /-!
@@ -43,6 +44,12 @@ witnesses.
   `Complex.exists_isRotatedBoundedTurning_norm_taylorCoeffZero_eq`,
   `Complex.exists_isRotatedBoundedTurning_zero_not_isNoshiroWarschawski`:
   extremal, Koebe obstruction, negative-order non-univalence, and strict-inclusion witnesses.
+
+## References
+
+* Koneri Chandrasekran, Devasir John Prabhakaran, *Geometric properties of Clausen's
+  Hypergeometric Function $_3F_2(a,b,c;d,e;z)$*, arXiv:1912.11821 (2019) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

@@ -6,13 +6,15 @@ public import TauCeti.Combinatorics.DenseGraphLimits.GraphonSpace.Compact
 public import TauCeti.Combinatorics.DenseGraphLimits.Sampling.Finite
 public import TauCeti.Probability.LargeDeviations.Basic
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Combinatorics.DenseGraphLimits.CutMetric.Constant
 import TauCeti.Combinatorics.DenseGraphLimits.CutMetric.Pullback.Basic
 import TauCeti.Combinatorics.DenseGraphLimits.Graphon.StandardBorelModel.Basic
 import TauCeti.Combinatorics.SimpleGraph.Finite
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 import TauCeti.InformationTheory.KullbackLeibler.Finite
 import TauCeti.MeasureTheory.Constructions.Pi
 
@@ -241,12 +243,12 @@ theorem binomial_le_exp_neg_two_mul_bernoulliRate {p : ℝ} (hp : p ∈ Set.Ioo 
       Nat.cast_zero, zero_div, bernoulliRate_zero_right]
     have hexp : -2 * (N : ℝ) * (-(1 / 2 : ℝ) * Real.log (1 - p)) =
         (N : ℝ) * Real.log (1 - p) := by ring
-    rw [hexp, Real.exp_nat_mul, Real.exp_log (sub_pos.2 hp.2)]
+    rw [hexp, Real.exp_natCast_mul, Real.exp_log (sub_pos.2 hp.2)]
   rcases hm.eq_or_lt with rfl | hmN
   · simp only [Nat.choose_self, Nat.cast_one, one_mul, Nat.sub_self, pow_zero, mul_one,
       div_self hNpos.ne', bernoulliRate_one_right]
     have hexp : -2 * (m : ℝ) * (-(1 / 2 : ℝ) * Real.log p) = (m : ℝ) * Real.log p := by ring
-    rw [hexp, Real.exp_nat_mul, Real.exp_log hp.1]
+    rw [hexp, Real.exp_natCast_mul, Real.exp_log hp.1]
   set q : ℝ := (m : ℝ) / (N : ℝ)
   have hmpos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.2 (Nat.pos_of_ne_zero hm0)
   have hq : q ∈ Set.Ioo 0 1 :=
@@ -380,7 +382,7 @@ theorem graphonRate_stepGraphonAvg_le (p : ℝ) (P : Finpartition (Set.univ : Se
     Finpartition.integral_eq_sum_parts μ P hP (integrable_bernoulliRate_graphon p W)]
   refine Finset.sum_le_sum fun AB _ ↦ ?_
   set R : Set (Ω × Ω) := (AB.1 : Set Ω) ×ˢ (AB.2 : Set Ω)
-  have hRm : MeasurableSet R := (hP AB.1 AB.1.2).prod (hP AB.2 AB.2.2)
+  have hRm : MeasurableSet R := (hP AB.1 AB.1.property).prod (hP AB.2 AB.2.property)
   by_cases hR0 : (μ.prod μ) R = 0
   · simp [Measure.restrict_eq_zero.2 hR0]
   have hconst : ∫ z in R, bernoulliRate p (stepGraphonAvg P hP W z.1 z.2) ∂(μ.prod μ) =
@@ -550,7 +552,7 @@ private theorem exists_pos_forall_cutDist_lt_graphonRate_sub_le_unitInterval (p 
         ∫ _z in (AB.1 : Set I) ×ˢ (AB.2 : Set I), (1 : ℝ) ∂(ν.prod ν)) = 0 :=
       Finset.sum_eq_zero fun AB _ ↦ by
         have hprod0 : (ν.prod ν) ((AB.1 : Set I) ×ˢ (AB.2 : Set I)) = 0 := by
-          rw [Measure.prod_prod, hall0 AB.1 AB.1.2, zero_mul]
+          rw [Measure.prod_prod, hall0 AB.1 AB.1.property, zero_mul]
         simp [Measure.restrict_eq_zero.2 hprod0]
     linarith
   let η : ℝ := Spos.inf' hSpos_ne fun A ↦ ν.real A
@@ -590,11 +592,11 @@ private theorem exists_pos_forall_cutDist_lt_graphonRate_sub_le_unitInterval (p 
     ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun B _ ↦ ?_
   set R : Set (I × I) := (B.1 : Set I) ×ˢ (B.2 : Set I)
-  have hRm : MeasurableSet R := (hQ B.1 B.1.2).prod (hQ B.2 B.2.2)
+  have hRm : MeasurableSet R := (hQ B.1 B.1.property).prod (hQ B.2 B.2.property)
   by_cases hR0 : (ν.prod ν) R = 0
   · simp [Measure.restrict_eq_zero.2 hR0]
-  obtain ⟨x₁, hx₁⟩ := Finpartition.mem_ofFibers_parts.1 B.1.2
-  obtain ⟨x₂, hx₂⟩ := Finpartition.mem_ofFibers_parts.1 B.2.2
+  obtain ⟨x₁, hx₁⟩ := Finpartition.mem_ofFibers_parts.1 B.1.property
+  obtain ⟨x₂, hx₂⟩ := Finpartition.mem_ofFibers_parts.1 B.2.property
   set a₁ : P.parts := idx x₁
   set a₂ : P.parts := idx x₂
   have hB1 : (B.1 : Set I) = g ⁻¹' (a₁ : Set I) := by
@@ -607,10 +609,10 @@ private theorem exists_pos_forall_cutDist_lt_graphonRate_sub_le_unitInterval (p 
     exact P.indexedPartition.mem_iff_index_eq.symm
   have hm1 : ν (B.1 : Set I) = ν (a₁ : Set I) := by
     rw [hB1]
-    exact hg.measure_preimage (hP a₁ a₁.2).nullMeasurableSet
+    exact hg.measure_preimage (hP a₁ a₁.property).nullMeasurableSet
   have hm2 : ν (B.2 : Set I) = ν (a₂ : Set I) := by
     rw [hB2]
-    exact hg.measure_preimage (hP a₂ a₂.2).nullMeasurableSet
+    exact hg.measure_preimage (hP a₂ a₂.property).nullMeasurableSet
   have ha1_ne : ν (a₁ : Set I) ≠ 0 := by
     intro h0
     apply hR0
@@ -621,10 +623,10 @@ private theorem exists_pos_forall_cutDist_lt_graphonRate_sub_le_unitInterval (p 
     rw [Measure.prod_prod, hm2, h0, mul_zero]
   have hη1 : η ≤ ν.real (B.1 : Set I) := by
     rw [Measure.real, hm1, ← Measure.real]
-    exact Finset.inf'_le _ (Finset.mem_filter.2 ⟨a₁.2, ha1_ne⟩)
+    exact Finset.inf'_le _ (Finset.mem_filter.2 ⟨a₁.property, ha1_ne⟩)
   have hη2 : η ≤ ν.real (B.2 : Set I) := by
     rw [Measure.real, hm2, ← Measure.real]
-    exact Finset.inf'_le _ (Finset.mem_filter.2 ⟨a₂.2, ha2_ne⟩)
+    exact Finset.inf'_le _ (Finset.mem_filter.2 ⟨a₂.property, ha2_ne⟩)
   have hRreal_eq : (ν.prod ν).real R = ν.real (B.1 : Set I) * ν.real (B.2 : Set I) :=
     measureReal_prod_prod _ _
   have hRreal_pos : 0 < (ν.prod ν).real R :=
@@ -641,17 +643,17 @@ private theorem exists_pos_forall_cutDist_lt_graphonRate_sub_le_unitInterval (p 
     rw [hmr1, hmr2]
     congr 1
     have hrect := SymmKernel.rectIntegral_comap_preimage ν hg U.toSymmKernel
-      (hP a₁ a₁.2) (hP a₂ a₂.2)
+      (hP a₁ a₁.property) (hP a₂ a₂.property)
     simpa only [SymmKernel.rectIntegral_def, Graphon.coe_toSymmKernel, ← Graphon.toSymmKernel_comap,
       ← hB1, ← hB2, U', ν] using hrect.symm
   have huR_mem : uR ∈ Set.Icc (0 : ℝ) 1 := by
     change (⨍ w in (a₁ : Set I) ×ˢ (a₂ : Set I), U w.1 w.2 ∂(volume.prod volume)) ∈ Set.Icc 0 1
     rw [← coe_blockAverage P U a₁ a₂]
-    exact (blockAverage P U a₁ a₂).2
+    exact (blockAverage P U a₁ a₂).property
   have hvR_mem : vR ∈ Set.Icc (0 : ℝ) 1 := by
     change (⨍ w in R, V' w.1 w.2 ∂(ν.prod ν)) ∈ Set.Icc 0 1
     rw [← coe_blockAverage Q V' B.1 B.2]
-    exact (blockAverage Q V' B.1 B.2).2
+    exact (blockAverage Q V' B.1 B.2).property
   have huv_lt : |vR - uR| < δ := by
     rw [huR_eq]
     simp only [vR, setAverage_eq, smul_eq_mul]
@@ -1235,7 +1237,7 @@ theorem measureReal_pos_and_mul_log_le_of_klDiv_le {α : Type*} [Finite α] [Mea
   have hprob_le_one {ρ : Measure α} [IsProbabilityMeasure ρ] (S : Set α) : ρ.real S ≤ 1 :=
     (measureReal_mono (Set.subset_univ S)).trans_eq probReal_univ
   have hE_ne : E.Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     rintro rfl
     simp at hQE
   obtain ⟨a₀, ha₀⟩ := hE_ne

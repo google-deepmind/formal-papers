@@ -4,20 +4,18 @@ public import PaperLib.Analysis.SpecialFunctions.Hypergeometric.GammaPairBounds
 public import Mathlib.Analysis.Meromorphic.Basic
 public import TauCeti.Analysis.Contour.Residue.SimplePole
 import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Order
 
 /-!
 # Simple-Pole Meromorphicity and Residues for Complex Gamma Pairs
 
 This module establishes simple-pole meromorphicity, off-pole analyticity, and exact residue
-formulas for `Complex.Gamma`, `Complex.complexPairGamma`, and `Complex.complexPairGammaPos`,
-under standard Lean axioms.
+formulas for `Complex.complexPairGamma` and `Complex.complexPairGammaPos`, under standard Lean
+axioms.
 
 ## Main Results
 
-* `Complex.tendsto_add_nat_mul_Gamma`, `Complex.meromorphicAt_Gamma_neg_nat`, and
-  `Complex.residue_Gamma_neg_nat`: simple-pole meromorphicity and residue `(-1)^k / k!` of
-  `Complex.Gamma` at `-k` (`k : ℕ`).
 * `Complex.meromorphicAt_complexPairGamma_sub`: everywhere meromorphicity of
   `z ↦ complexPairGamma (a - z) n`.
 * `Complex.analyticAt_complexPairGammaPos_sub` and `Complex.analyticAt_complexPairGammaPos_add`:
@@ -28,6 +26,11 @@ under standard Lean axioms.
   `Complex.residue_complexPairGammaPos_sub_pole`: simple-pole meromorphicity and exact residue
   `2 * I * (-1)^mt / (mt! * m!)` of `z ↦ complexPairGammaPos (a - z) (m - mt)` at
   `z₀ = a - (m + mt) * I`.
+
+## References
+
+* Erdal Catak, Mustafa Mullahasanoglu, *More solutions to the decoration transformation*,
+  arXiv:2509.11842 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -41,39 +44,6 @@ private lemma one_le_abs_sub_of_ne {k m : ℕ} (h : m ≠ k) :
   rcases lt_or_gt_of_ne h with hlt | hgt
   · rw [abs_of_pos (by omega)]; omega
   · rw [abs_of_neg (by omega)]; omega
-
-/-- Simple-pole limit of `(z - (-k)) * Gamma z` as `z → -k` along the punctured neighborhood. -/
-theorem tendsto_add_nat_mul_Gamma (k : ℕ) :
-    Tendsto (fun z : ℂ ↦ (z - (-(k : ℂ))) * Gamma z)
-      (𝓝[≠] (-(k : ℂ))) (𝓝 ((-1 : ℂ) ^ k / (k.factorial : ℂ))) := by
-  have hfun : (fun z : ℂ ↦ (z - (-(k : ℂ))) * Gamma z) = fun z : ℂ ↦ (z + (k : ℂ)) * Gamma z := by
-    ext z; rw [sub_neg_eq_add]
-  rw [hfun]
-  exact tendsto_add_natCast_mul_Gamma k
-
-/-- `Complex.Gamma` is meromorphic at every nonpositive integer `-k`. -/
-theorem meromorphicAt_Gamma_neg_nat (k : ℕ) : MeromorphicAt Gamma (-(k : ℂ)) := by
-  apply TauCeti.Contour.meromorphicAt_of_tendsto_sub_mul _ (tendsto_add_nat_mul_Gamma k)
-  have hmem : Metric.ball (-(k : ℂ)) 1 \ {-(k : ℂ)} ∈ 𝓝[≠] (-(k : ℂ)) :=
-    sdiff_mem_nhdsWithin_compl (Metric.ball_mem_nhds _ one_pos) _
-  filter_upwards [hmem] with z hz
-  apply differentiableAt_Gamma
-  intro m hm
-  have hdist : ‖z - (-(k : ℂ))‖ < 1 := by simpa [Metric.mem_ball, dist_eq_norm] using hz.1
-  have hne_k : z ≠ -(k : ℂ) := by simpa [Set.mem_singleton_iff] using hz.2
-  have hmk : m ≠ k := fun h ↦ hne_k (by rw [hm, h])
-  have hnorm : ‖z - (-(k : ℂ))‖ = |(k : ℝ) - (m : ℝ)| := by
-    rw [hm, sub_neg_eq_add, show -(m : ℂ) + (k : ℂ) = (((k : ℝ) - (m : ℝ) : ℝ) : ℂ) by
-      push_cast; ring, norm_real, Real.norm_eq_abs]
-  have hge : (1 : ℝ) ≤ |(k : ℝ) - (m : ℝ)| := by
-    exact_mod_cast one_le_abs_sub_of_ne hmk
-  linarith
-
-/-- Residue of `Complex.Gamma` at the simple pole `-k` (`k : ℕ`). -/
-theorem residue_Gamma_neg_nat (k : ℕ) :
-    TauCeti.Contour.residue Gamma (-(k : ℂ)) = (-1 : ℂ) ^ k / (k.factorial : ℂ) :=
-  TauCeti.Contour.residue_eq_of_tendsto_sub_mul (meromorphicAt_Gamma_neg_nat k)
-    (tendsto_add_nat_mul_Gamma k)
 
 /-- `z ↦ complexPairGamma (a - z) n` is meromorphic at every `z₀ : ℂ`. -/
 theorem meromorphicAt_complexPairGamma_sub (a : ℂ) (n : ℤ) (z₀ : ℂ) :
@@ -125,7 +95,8 @@ theorem meromorphicAt_complexPairGamma_sub (a : ℂ) (n : ℤ) (z₀ : ℂ) :
           rw [hf_diff] at hsub
           have hc_ne : -(I / 2) ≠ 0 := by simp [I_ne_zero]
           exact hz (sub_eq_zero.mp ((mul_eq_zero.mp hsub).resolve_left hc_ne))
-      exact ((tendsto_add_nat_mul_Gamma k).comp hf_tend).const_mul (2 * I)
+      exact (((tendsto_add_natCast_mul_Gamma k).congr fun w ↦ by
+        rw [← sub_neg_eq_add]).comp hf_tend).const_mul (2 * I)
     apply TauCeti.Contour.meromorphicAt_of_tendsto_sub_mul _ hlim
     have hmem : Metric.ball z₀ 1 \ {z₀} ∈ 𝓝[≠] z₀ :=
       sdiff_mem_nhdsWithin_compl (Metric.ball_mem_nhds _ one_pos) _
@@ -278,7 +249,8 @@ theorem tendsto_sub_mul_complexPairGammaPos_sub (a : ℂ) (m mt : ℕ) :
     have hg0 : g z₀ = (m : ℂ) + 1 := by
       simp only [g, z₀, habs]
       linear_combination -(((m : ℂ) + (mt : ℂ)) / 2) * I_sq
-    have hnum := ((tendsto_add_nat_mul_Gamma mt).comp (hf0 ▸ hf_tend)).const_mul (2 * I)
+    have hnum := (((tendsto_add_natCast_mul_Gamma mt).congr fun w ↦ by
+      rw [← sub_neg_eq_add]).comp (hf0 ▸ hf_tend)).const_mul (2 * I)
     have hprod := (hnum.mul hg_tend).const_mul (if n < 0 then (-1 : ℂ) ^ n else 1)
     have hlim_eq : (if n < 0 then (-1 : ℂ) ^ n else 1) *
         ((2 * I * ((-1 : ℂ) ^ mt / (mt.factorial : ℂ))) * (Gamma (g z₀))⁻¹) =
@@ -297,7 +269,8 @@ theorem tendsto_sub_mul_complexPairGammaPos_sub (a : ℂ) (m mt : ℕ) :
     have hg0 : g z₀ = (mt : ℂ) + 1 := by
       simp only [g, z₀, habs]
       linear_combination -(((m : ℂ) + (mt : ℂ)) / 2) * I_sq
-    have hnum := ((tendsto_add_nat_mul_Gamma m).comp (hf0 ▸ hf_tend)).const_mul (2 * I)
+    have hnum := (((tendsto_add_natCast_mul_Gamma m).congr fun w ↦ by
+      rw [← sub_neg_eq_add]).comp (hf0 ▸ hf_tend)).const_mul (2 * I)
     have hprod := (hnum.mul hg_tend).const_mul (if n < 0 then (-1 : ℂ) ^ n else 1)
     have hsign : (-1 : ℂ) ^ n * (-1 : ℂ) ^ m = (-1 : ℂ) ^ mt := by
       have hm_zpow : (-1 : ℂ) ^ m = (-1 : ℂ) ^ (m : ℤ) := (zpow_natCast _ _).symm

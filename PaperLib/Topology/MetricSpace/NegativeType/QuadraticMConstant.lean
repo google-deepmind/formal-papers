@@ -54,6 +54,11 @@ the Nickolas–Wolf circumsphere formula. All results hold under standard Lean a
   `Metric.finiteQuadMConstant_eq_two_mul_sq_sub_infDist_sq`,
   `Metric.finiteQuadMConstant_eq_two_mul_radius_sq`.
 * `Metric.finiteQuadMConstant_pair_zero_one`, `Metric.finiteQuadMConstant_collinear_three`.
+
+## References
+
+* Ian Doust, Anthony Weston, *Beyond trees: the metric geometry of subsets of weighted Hamming
+  cubes*, arXiv:2404.06684 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,34 +177,34 @@ theorem IsSqrtEmbedding.isPNegativeType_one {X Y : Type*} [PseudoMetricSpace X]
   rw [isPNegativeType_iff]
   intro s ξ hξ
   have hsum : ∑ x : s, ξ.ofLp x = 0 := EuclideanSpace.mem_zeroSumSubmodule_iff.mp hξ
-  have hquad : ⟪pDistLin 1 s ξ, ξ⟫_ℝ = -2 * ‖∑ x : s, ξ.ofLp x • ι x.1‖ ^ 2 := by
+  have hquad : ⟪pDistLin 1 s ξ, ξ⟫_ℝ = -2 * ‖∑ x : s, ξ.ofLp x • ι x.val‖ ^ 2 := by
     rw [inner_pDistLin_self]
     have hterm : ∀ x y : s, distPow 1 x y * ξ.ofLp x * ξ.ofLp y =
-        (‖ι x.1‖ ^ 2 * ξ.ofLp x * ξ.ofLp y + ‖ι y.1‖ ^ 2 * ξ.ofLp x * ξ.ofLp y) -
-          2 * ⟪ξ.ofLp x • ι x.1, ξ.ofLp y • ι y.1⟫_ℝ := fun x y ↦ by
-      rw [distPow_one, Subtype.dist_eq, ← hι.norm_sub_sq x.1 y.1, norm_sub_sq_real,
+        (‖ι x.val‖ ^ 2 * ξ.ofLp x * ξ.ofLp y + ‖ι y.val‖ ^ 2 * ξ.ofLp x * ξ.ofLp y) -
+          2 * ⟪ξ.ofLp x • ι x.val, ξ.ofLp y • ι y.val⟫_ℝ := fun x y ↦ by
+      rw [distPow_one, Subtype.dist_eq, ← hι.norm_sub_sq x.val y.val, norm_sub_sq_real,
         inner_smul_left, inner_smul_right, conj_trivial]
       ring
     simp_rw [hterm, Finset.sum_sub_distrib, Finset.sum_add_distrib]
-    have h1 : (∑ x : s, ∑ y : s, ‖ι x.1‖ ^ 2 * ξ.ofLp x * ξ.ofLp y) = 0 := by
-      have hfac : (∑ x : s, ∑ y : s, ‖ι x.1‖ ^ 2 * ξ.ofLp x * ξ.ofLp y) =
-          ∑ x : s, (‖ι x.1‖ ^ 2 * ξ.ofLp x) * ∑ y : s, ξ.ofLp y :=
+    have h1 : (∑ x : s, ∑ y : s, ‖ι x.val‖ ^ 2 * ξ.ofLp x * ξ.ofLp y) = 0 := by
+      have hfac : (∑ x : s, ∑ y : s, ‖ι x.val‖ ^ 2 * ξ.ofLp x * ξ.ofLp y) =
+          ∑ x : s, (‖ι x.val‖ ^ 2 * ξ.ofLp x) * ∑ y : s, ξ.ofLp y :=
         Finset.sum_congr rfl fun x _ ↦ (Finset.mul_sum _ _ _).symm
       rw [hfac]
       simp_rw [hsum, mul_zero, Finset.sum_const_zero]
-    have h2 : (∑ x : s, ∑ y : s, ‖ι y.1‖ ^ 2 * ξ.ofLp x * ξ.ofLp y) = 0 := by
+    have h2 : (∑ x : s, ∑ y : s, ‖ι y.val‖ ^ 2 * ξ.ofLp x * ξ.ofLp y) = 0 := by
       rw [Finset.sum_comm]
-      have hfac : (∑ y : s, ∑ x : s, ‖ι y.1‖ ^ 2 * ξ.ofLp x * ξ.ofLp y) =
-          ∑ y : s, (‖ι y.1‖ ^ 2 * ξ.ofLp y) * ∑ x : s, ξ.ofLp x :=
+      have hfac : (∑ y : s, ∑ x : s, ‖ι y.val‖ ^ 2 * ξ.ofLp x * ξ.ofLp y) =
+          ∑ y : s, (‖ι y.val‖ ^ 2 * ξ.ofLp y) * ∑ x : s, ξ.ofLp x :=
         Finset.sum_congr rfl fun y _ ↦ by
           rw [Finset.mul_sum]
           exact Finset.sum_congr rfl fun x _ ↦ by ring
       rw [hfac]
       simp_rw [hsum, mul_zero, Finset.sum_const_zero]
-    have h3 : (∑ x : s, ∑ y : s, 2 * ⟪ξ.ofLp x • ι x.1, ξ.ofLp y • ι y.1⟫_ℝ) =
-        2 * ‖∑ x : s, ξ.ofLp x • ι x.1‖ ^ 2 := by
-      have hpull : (∑ x : s, ∑ y : s, 2 * ⟪ξ.ofLp x • ι x.1, ξ.ofLp y • ι y.1⟫_ℝ) =
-          2 * ∑ x : s, ∑ y : s, ⟪ξ.ofLp x • ι x.1, ξ.ofLp y • ι y.1⟫_ℝ := by
+    have h3 : (∑ x : s, ∑ y : s, 2 * ⟪ξ.ofLp x • ι x.val, ξ.ofLp y • ι y.val⟫_ℝ) =
+        2 * ‖∑ x : s, ξ.ofLp x • ι x.val‖ ^ 2 := by
+      have hpull : (∑ x : s, ∑ y : s, 2 * ⟪ξ.ofLp x • ι x.val, ξ.ofLp y • ι y.val⟫_ℝ) =
+          2 * ∑ x : s, ∑ y : s, ⟪ξ.ofLp x • ι x.val, ξ.ofLp y • ι y.val⟫_ℝ := by
         rw [Finset.mul_sum]
         exact Finset.sum_congr rfl fun x _ ↦ (Finset.mul_sum _ _ _).symm
       rw [hpull, ← real_inner_self_eq_norm_sq, sum_inner]
@@ -208,7 +213,7 @@ theorem IsSqrtEmbedding.isPNegativeType_one {X Y : Type*} [PseudoMetricSpace X]
     rw [h1, h2, h3]
     ring
   rw [hquad]
-  nlinarith [sq_nonneg ‖∑ x : s, ξ.ofLp x • ι x.1‖]
+  nlinarith [sq_nonneg ‖∑ x : s, ξ.ofLp x • ι x.val‖]
 
 /-- Every pseudometric space admitting a square-root embedding into a real or complex
 inner-product space (via restriction of scalars to the real inner product) has $1$-negative type.
@@ -735,13 +740,13 @@ private lemma sub_eq_sum_indicator_diff {m : ℕ} (t : Fin (m + 1) → ℝ) (a b
       ∑ r : Fin m, if (a : ℕ) ≤ r ∧ (r : ℕ) < b then t r.succ - t r.castSucc else 0 := by
   let f : ℕ → ℝ := fun k ↦ t ⟨k % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩
   have hf : ∀ x : Fin (m + 1), f x = t x :=
-    fun x ↦ congrArg t (Fin.ext (Nat.mod_eq_of_lt x.2))
+    fun x ↦ congrArg t (Fin.ext (Nat.mod_eq_of_lt x.isLt))
   rw [← hf b, ← hf a, sub_eq_sum_Ico_diff f a b hab]
   have hIco : Finset.Ico (a : ℕ) b =
       (Finset.range m).filter (fun r ↦ (a : ℕ) ≤ r ∧ r < b) := by
     ext r
     simp only [Finset.mem_Ico, Finset.mem_filter, Finset.mem_range]
-    have hb : (b : ℕ) ≤ m := Nat.lt_succ_iff.mp b.2
+    have hb : (b : ℕ) ≤ m := Nat.lt_succ_iff.mp b.isLt
     omega
   rw [hIco, Finset.sum_filter, ← Fin.sum_univ_eq_sum_range]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
@@ -947,7 +952,7 @@ private lemma four_mul_pred_mul_sum_abs_sub_mul_le_fintype {α : Type*} [Fintype
       rw [h1] at hsplit; linarith
     rw [h1, h2]
     have hd : 0 ≤ t r.succ - t r.castSucc := sub_nonneg.mpr (ht (Fin.castSucc_le_succ r))
-    have hr_le : (r : ℝ) + 1 ≤ m := by exact_mod_cast r.2
+    have hr_le : (r : ℝ) + 1 ≤ m := by exact_mod_cast r.isLt
     have hprod : (m : ℝ) ≤ ((r : ℝ) + 1) * ((m : ℝ) - r) := by
       nlinarith [mul_nonneg (Nat.cast_nonneg (r : ℕ)) (sub_nonneg.mpr hr_le)]
     nlinarith
@@ -967,14 +972,14 @@ theorem isPNegativeType_one_piLp {ι : Type*} [Fintype ι] (α : ι → Type*)
     simpa only [ENNReal.toReal_one, Real.rpow_one, div_one] using PiLp.dist_eq_sum hpos u v
   rw [inner_pDistLin_self]
   have hterm : ∀ x y : s, distPow 1 x y * ξ.ofLp x * ξ.ofLp y =
-      ∑ k : ι, dist (x.1.ofLp k) (y.1.ofLp k) * ξ.ofLp x * ξ.ofLp y := fun x y ↦ by
+      ∑ k : ι, dist (x.val.ofLp k) (y.val.ofLp k) * ξ.ofLp x * ξ.ofLp y := fun x y ↦ by
     rw [distPow_one, Subtype.dist_eq, hdist_pi, Finset.sum_mul, Finset.sum_mul]
   simp_rw [hterm]
   rw [sum_swap_outer]
   refine Finset.sum_nonpos fun k _ ↦ ?_
   have hK : TauCeti.IsConditionallyNegDef (distPow 1 (X := α k)) :=
     isPNegativeType_iff_isConditionallyNegDef.mp (hα k)
-  refine (hK.sum_nonpos (fun x : s ↦ x.1.ofLp k) hsum).trans_eq' ?_
+  refine (hK.sum_nonpos (fun x : s ↦ x.val.ofLp k) hsum).trans_eq' ?_
   refine Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ ?_
   rw [distPow_one]; ring
 
@@ -986,7 +991,7 @@ theorem isPNegativeType_one_piLp_real (ι : Type*) [Fintype ι] :
   intro s ξ hξ
   rw [inner_pDistLin_self]
   have hrew : (∑ x : s, ∑ y : s, distPow 1 x y * ξ.ofLp x * ξ.ofLp y) =
-      ∑ x : s, ∑ y : s, |x.1 - y.1| * ξ.ofLp x * ξ.ofLp y :=
+      ∑ x : s, ∑ y : s, |x.val - y.val| * ξ.ofLp x * ξ.ofLp y :=
     Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by
       rw [distPow_one, Subtype.dist_eq, Real.dist_eq]
   rw [hrew]
@@ -1076,39 +1081,39 @@ theorem isStrictPNegativeType_one_of_affineIndependent_piLp {X ι : Type*} [Metr
   rcases isEmpty_or_nonempty s with hemp | hne_s
   · exact Subsingleton.elim _ _
   · have hsum_ξ : ∑ x : s, ξ.ofLp x = 0 := EuclideanSpace.mem_zeroSumSubmodule_iff.mp hξ
-    have hdist_pi : ∀ x y : s, dist x y = ∑ k : ι, |(f x.1).ofLp k - (f y.1).ofLp k| := by
+    have hdist_pi : ∀ x y : s, dist x y = ∑ k : ι, |(f x.val).ofLp k - (f y.val).ofLp k| := by
       intro x y
-      rw [Subtype.dist_eq, ← hf.dist_eq x.1 y.1, PiLp.dist_eq_of_L1]
+      rw [Subtype.dist_eq, ← hf.dist_eq x.val y.val, PiLp.dist_eq_of_L1]
       exact Finset.sum_congr rfl fun k _ ↦ Real.dist_eq _ _
     have hcoord_nonpos : ∀ k : ι,
-        ∑ x : s, ∑ y : s, |(f x.1).ofLp k - (f y.1).ofLp k| * ξ.ofLp x * ξ.ofLp y ≤ 0 := fun k ↦
-      sum_abs_sub_mul_nonpos_fintype (fun x : s ↦ (f x.1).ofLp k) ξ.ofLp hsum_ξ
+        ∑ x : s, ∑ y : s, |(f x.val).ofLp k - (f y.val).ofLp k| * ξ.ofLp x * ξ.ofLp y ≤ 0 := fun k ↦
+      sum_abs_sub_mul_nonpos_fintype (fun x : s ↦ (f x.val).ofLp k) ξ.ofLp hsum_ξ
     have hsum_k : (∑ k : ι, ∑ x : s, ∑ y : s,
-        |(f x.1).ofLp k - (f y.1).ofLp k| * ξ.ofLp x * ξ.ofLp y) = 0 := by
+        |(f x.val).ofLp k - (f y.val).ofLp k| * ξ.ofLp x * ξ.ofLp y) = 0 := by
       rw [← heq0, inner_pDistLin_self]
       have hterm : ∀ x y : s, distPow 1 x y * ξ.ofLp x * ξ.ofLp y =
-          ∑ k : ι, |(f x.1).ofLp k - (f y.1).ofLp k| * ξ.ofLp x * ξ.ofLp y := fun x y ↦ by
+          ∑ k : ι, |(f x.val).ofLp k - (f y.val).ofLp k| * ξ.ofLp x * ξ.ofLp y := fun x y ↦ by
         rw [distPow_one, hdist_pi x y, Finset.sum_mul, Finset.sum_mul]
       simp_rw [hterm]; exact (sum_swap_outer _).symm
     have hcoord_zero : ∀ k : ι,
-        ∑ x : s, ∑ y : s, |(f x.1).ofLp k - (f y.1).ofLp k| * ξ.ofLp x * ξ.ofLp y = 0 := fun k ↦
+        ∑ x : s, ∑ y : s, |(f x.val).ofLp k - (f y.val).ofLp k| * ξ.ofLp x * ξ.ofLp y = 0 := fun k ↦
       (Finset.sum_eq_zero_iff_of_nonpos fun j _ ↦ hcoord_nonpos j).mp hsum_k k (Finset.mem_univ k)
-    have hlin_k : ∀ k : ι, ∑ x : s, ξ.ofLp x * (f x.1).ofLp k = 0 := fun k ↦
-      sum_mul_eq_zero_of_sum_abs_sub_mul_eq_zero_fintype (fun x : s ↦ (f x.1).ofLp k) ξ.ofLp
+    have hlin_k : ∀ k : ι, ∑ x : s, ξ.ofLp x * (f x.val).ofLp k = 0 := fun k ↦
+      sum_mul_eq_zero_of_sum_abs_sub_mul_eq_zero_fintype (fun x : s ↦ (f x.val).ofLp k) ξ.ofLp
         hsum_ξ (hcoord_zero k)
     classical
     let w : X → ℝ := fun x ↦ if hx : x ∈ s then ξ.ofLp ⟨x, hx⟩ else 0
     have hw_sum : s.sum w = 0 := by
       rw [← s.sum_coe_sort (fun x ↦ w x)]
-      exact (Finset.sum_congr rfl fun (x : s) _ ↦ by simp [w, x.2]).trans hsum_ξ
+      exact (Finset.sum_congr rfl fun (x : s) _ ↦ by simp [w, x.property]).trans hsum_ξ
     have hw_lin : ∑ x ∈ s, w x • f x = 0 := by
       ext k
       simp only [WithLp.ofLp_sum, Finset.sum_apply, PiLp.smul_apply, smul_eq_mul,
         WithLp.ofLp_zero, Pi.zero_apply]
       rw [← s.sum_coe_sort (fun x ↦ w x * (f x).ofLp k)]
-      exact (Finset.sum_congr rfl fun (x : s) _ ↦ by simp [w, x.2]).trans (hlin_k k)
+      exact (Finset.sum_congr rfl fun (x : s) _ ↦ by simp [w, x.property]).trans (hlin_k k)
     have hw0 := (affineIndependent_iff.mp haff) s w hw_sum hw_lin
-    ext x; simpa [w, x.2] using hw0 x.1 x.2
+    ext x; simpa [w, x.property] using hw0 x.val x.property
 
 end L1AndKMOW
 
@@ -1294,7 +1299,7 @@ theorem finiteQuadMConstant_pair_zero_one (instF : Fintype ({0, 1} : Set ℝ)) :
   let e := equivFinTwoPairZeroOne
   have : Nontrivial ({0, 1} : Set ℝ) := ⟨⟨e 0, e 1, e.injective.ne (by decide)⟩⟩
   have h1 : IsPNegativeType 1 ({0, 1} : Set ℝ) :=
-    isometry_subtype_coe.isPNegativeType
+    isometry_subtypeVal.isPNegativeType
       (isPNegativeType_of_innerProductSpace zero_le_one one_le_two)
   have hd : dist (e 0) (e 1) = 1 := by
     simp [e, equivFinTwoPairZeroOne, Subtype.dist_eq, Real.dist_eq]
@@ -1320,7 +1325,7 @@ theorem finiteQuadMConstant_collinear_three (instF : Fintype ({0, 1, 2} : Set �
   let e := equivFinThreeCollinear
   have : Nontrivial ({0, 1, 2} : Set ℝ) := ⟨⟨e 0, e 1, e.injective.ne (by decide)⟩⟩
   have h1 : IsPNegativeType 1 ({0, 1, 2} : Set ℝ) :=
-    isometry_subtype_coe.isPNegativeType
+    isometry_subtypeVal.isPNegativeType
       (isPNegativeType_of_innerProductSpace zero_le_one one_le_two)
   have hd : ∀ i j : Fin 3, dist (e i) (e j) = |(i : ℝ) - j| := fun i j ↦ by
     fin_cases i <;> fin_cases j <;>

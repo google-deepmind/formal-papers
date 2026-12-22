@@ -62,6 +62,12 @@ From this single quadratic inequality we derive:
   `MeasureTheory.Lp.not_isTwoSmoothWith_four_of_lt_three`,
   `MeasureTheory.Lp.not_isTwoSmoothWith_four_sqrt_three`: canonical instances and sharpness
   witnesses.
+
+## References
+
+* Mattes Mollenhauer, Christian Fiedler, *Fuk-Nagaev inequality in smooth Banach spaces: Optimum
+  bounds for distributions of heavy-tailed martingales*, arXiv:2512.10012 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -40,6 +40,9 @@ Banach-lattice order-preservation calculus and its canonical interaction with Ba
 
 * G. G. Lorentz, *A contribution to the theory of divergent sequences*, Acta Math. 80 (1948),
   167–190.
+* Fernando León-Saavedra, M. del Carmen Listán-García, María Pilar Romero de la Rosa, *Classical
+  theorems through convergence methods*, arXiv:2307.02237 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -475,7 +478,7 @@ theorem IsBanachLimit.apply_eq_of_isAlmostConvergentTo
     | zero => simp
     | succ k ih => rw [Function.iterate_succ_apply, ih (lpShiftCLM z), lpShiftCLM_apply]; congr 1
   have hy_apply (n : ℕ) : y n = cesaroShiftAvg (⇑x) n M := by
-    simp only [y, lp.coeFn_smul, lp.coeFn_sum, Pi.smul_apply, Finset.sum_apply, smul_eq_mul,
+    simp only [y, FunLike.coe_smul, FunLike.coe_sum, Pi.smul_apply, Finset.sum_apply, smul_eq_mul,
       cesaroShiftAvg_def]
     congr 1
     exact Finset.sum_congr rfl fun i _ ↦ hiter_apply i x n

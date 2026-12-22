@@ -6,13 +6,14 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.Normed.PositiveSphere.Basic
-public import PaperLib.Topology.ContinuousMap.BanachStone
 public import Mathlib.Analysis.CStarAlgebra.GelfandDuality
 public import Mathlib.Topology.ContinuousMap.Ordered
+public import TauCeti.Analysis.CStarAlgebra.Hom
 public import TauCeti.MeasureTheory.Function.Lp.Basic
-public import TauCeti.MeasureTheory.Function.Lp.LinftyAlgebra
+public import TauCeti.MeasureTheory.Function.Lp.Linfty.Algebra
 public import TauCeti.MeasureTheory.Function.Lp.Order
 
+import PaperLib.Topology.ContinuousMap.BanachStone
 import Mathlib.Analysis.Complex.Trigonometric
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -24,9 +25,8 @@ This module connects real and complex `Lp` spaces (`MeasureTheory.Lp ℝ p μ` a
 characterization of complex-linear isometric order isomorphisms on $L^\infty$:
 
 1. **Real/imaginary decomposition & positive cone on `Lp ℂ p μ`**:
-   - `MeasureTheory.Lp.reCLM`, `MeasureTheory.Lp.imCLM`, `MeasureTheory.Lp.ofRealLI`,
-     `MeasureTheory.Lp.eq_ofReal_add_I_smul_ofReal`,
-     `MeasureTheory.Lp.nonneg_iff_re_nonneg_im_eq_zero`.
+   - `MeasureTheory.Lp.ofRealLI_le_iff`, `MeasureTheory.Lp.ofRealLI_nonneg_iff`,
+     `MeasureTheory.Lp.nonneg_iff_re_nonneg_im_eq_zero`, `MeasureTheory.Lp.eq_ofReal_re_of_nonneg`.
    - `MeasureTheory.Lp.eq_of_eqOn_positiveUnitSphere`: two `ℂ`-linear maps from `Lp ℂ p μ₁`
      agreeing on `NormedSpace.positiveUnitSphere (Lp ℂ p μ₁)` are equal.
 2. **Complexification and real restriction of isometric order isomorphisms (`1 ≤ p ≤ ∞`)**:
@@ -46,14 +46,19 @@ characterization of complex-linear isometric order isomorphisms on $L^\infty$:
 
 ## Main declarations
 
-* `MeasureTheory.Lp.reCLM`, `MeasureTheory.Lp.imCLM`, `MeasureTheory.Lp.ofRealLI`
-* `MeasureTheory.Lp.eq_ofReal_add_I_smul_ofReal`, `MeasureTheory.Lp.nonneg_iff_re_nonneg_im_eq_zero`
+* `MeasureTheory.Lp.ofRealLI_le_iff`, `MeasureTheory.Lp.ofRealLI_nonneg_iff`
+* `MeasureTheory.Lp.nonneg_iff_re_nonneg_im_eq_zero`, `MeasureTheory.Lp.eq_ofReal_re_of_nonneg`
 * `MeasureTheory.Lp.eq_of_eqOn_positiveUnitSphere`
 * `MeasureTheory.Lp.complexifyOrderIso`, `MeasureTheory.Lp.complexifyOrderIso_isOrderIso`
 * `MeasureTheory.Lp.realRestrictOrderIso`, `MeasureTheory.Lp.realRestrictOrderIso_isOrderIso`
 * `MeasureTheory.Lp.gelfand_nonneg_iff`
 * `MeasureTheory.Lp.isComplexLinearIsometricOrderIso_of_starAlgEquiv`
 * `MeasureTheory.Lp.starAlgEquivOfIsComplexLinearIsometricOrderIso`
+
+## References
+
+* Min-Ruei Lin, *Metric Rigidity in Anchored Sobolev Spaces on Intervals*, arXiv:2607.27646
+  (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -66,11 +71,6 @@ namespace MeasureTheory.Lp
 section RealImagDecomp
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- Every `f : Lp ℂ p μ` decomposes into real and imaginary parts in `Lp ℝ p μ`. -/
-theorem eq_ofReal_add_I_smul_ofReal (f : Lp ℂ p μ) :
-    f = ofRealLI ℂ p μ (reCLM ℂ p μ f) + Complex.I • ofRealLI ℂ p μ (imCLM ℂ p μ f) :=
-  (ofRealLI_reCLM_add_I_smul_imCLM f).symm
 
 @[simp]
 theorem ofRealLI_le_iff {u v : Lp ℝ p μ} : ofRealLI ℂ p μ u ≤ ofRealLI ℂ p μ v ↔ u ≤ v := by
@@ -111,7 +111,7 @@ theorem nonneg_iff_re_nonneg_im_eq_zero (f : Lp ℂ p μ) :
 theorem eq_ofReal_re_of_nonneg {f : Lp ℂ p μ} (hf : 0 ≤ f) :
     f = ofRealLI ℂ p μ (reCLM ℂ p μ f) := by
   obtain ⟨_, him⟩ := (nonneg_iff_re_nonneg_im_eq_zero f).mp hf
-  conv_lhs => rw [eq_ofReal_add_I_smul_ofReal f, him, map_zero, smul_zero, add_zero]
+  conv_lhs => rw [← ofRealLI_reCLM_add_I_smul_imCLM f, him, map_zero, smul_zero, add_zero]
 
 /-- Two `ℂ`-linear maps out of `Lp ℂ p μ` that agree on `NormedSpace.positiveUnitSphere` are
 equal everywhere. -/
@@ -155,7 +155,7 @@ theorem eq_of_eqOn_positiveUnitSphere
     rw [hu_eq, map_sub, map_sub, map_sub, hnonneg _ (ofRealLI_nonneg_iff.mpr hup),
       hnonneg _ (ofRealLI_nonneg_iff.mpr hun)]
   ext f
-  rw [eq_ofReal_add_I_smul_ofReal f, map_add, map_add, map_smul, map_smul, hreal, hreal]
+  rw [← ofRealLI_reCLM_add_I_smul_imCLM f, map_add, map_add, map_smul, map_smul, hreal, hreal]
 
 end RealImagDecomp
 
@@ -295,12 +295,12 @@ noncomputable def complexifyOrderIso (T₀ : Lp ℝ p μ ≃ₗᵢ[ℝ] Lp ℝ p
     dsimp only
     rw [reCLM_ofRealLI_add_I_smul, imCLM_ofRealLI_add_I_smul,
       LinearIsometryEquiv.symm_apply_apply, LinearIsometryEquiv.symm_apply_apply]
-    exact (eq_ofReal_add_I_smul_ofReal f).symm
+    exact ofRealLI_reCLM_add_I_smul_imCLM f
   right_inv g := by
     dsimp only
     rw [reCLM_ofRealLI_add_I_smul, imCLM_ofRealLI_add_I_smul,
       LinearIsometryEquiv.apply_symm_apply, LinearIsometryEquiv.apply_symm_apply]
-    exact (eq_ofReal_add_I_smul_ofReal g).symm
+    exact ofRealLI_reCLM_add_I_smul_imCLM g
   map_add' f₁ f₂ := by
     simp only [map_add, smul_add]
     abel
@@ -351,7 +351,7 @@ noncomputable def complexifyOrderIso (T₀ : Lp ℝ p μ ≃ₗᵢ[ℝ] Lp ℝ p
       rw [show reCLM ℂ p ν g = T₀ (reCLM ℂ p μ f) from reCLM_ofRealLI_add_I_smul _ _,
         show imCLM ℂ p ν g = T₀ (imCLM ℂ p μ f) from imCLM_ofRealLI_add_I_smul _ _,
         LinearIsometryEquiv.symm_apply_apply, LinearIsometryEquiv.symm_apply_apply]
-      exact (eq_ofReal_add_I_smul_ofReal f).symm
+      exact ofRealLI_reCLM_add_I_smul_imCLM f
     change ‖f‖ ≤ ‖g‖
     simpa only [hback] using complexify_norm_le T₀.symm hT₀_symm g
 
@@ -393,7 +393,8 @@ private lemma eq_ofReal_re_apply_ofReal (Φ : Lp ℂ p μ ≃ₗᵢ[ℂ] Lp ℂ 
   have him : imCLM ℂ p ν (Φ (ofRealLI ℂ p μ u)) = 0 := by
     rw [hu, map_sub, map_sub, map_sub, hpos up le_sup_right, hpos un le_sup_right, sub_zero]
   conv_rhs =>
-    rw [eq_ofReal_add_I_smul_ofReal (Φ (ofRealLI ℂ p μ u)), him, map_zero, smul_zero, add_zero]
+    rw [← ofRealLI_reCLM_add_I_smul_imCLM (Φ (ofRealLI ℂ p μ u)), him, map_zero, smul_zero,
+      add_zero]
 
 /-- Restrict a complex-linear isometric order isomorphism `Φ : Lp ℂ p μ ≃ₗᵢ[ℂ] Lp ℂ p ν` to
 a real-linear isometric order isomorphism `Lp ℝ p μ ≃ₗᵢ[ℝ] Lp ℝ p ν`. -/
@@ -489,7 +490,7 @@ theorem gelfand_nonneg_iff (f : Lp ℂ ∞ μ) :
           (Real.continuous_sqrt.comp (Complex.continuous_re.comp G.continuous)) }
     have hHH : star H * H = G := by
       ext φ
-      rw [ContinuousMap.mul_apply, ContinuousMap.star_apply]
+      rw [mul_apply, ContinuousMap.star_apply]
       apply Complex.ext
       · simp [H, Real.mul_self_sqrt (hG_re φ)]
       · simp [H, hG_im φ]
@@ -505,64 +506,17 @@ theorem gelfand_nonneg_iff (f : Lp ℂ ∞ μ) :
   · obtain ⟨g, rfl⟩ := (nonneg_iff_exists_star_mul_self f).mp hf
     intro φ
     change 0 ≤ gelfandStarTransform (Lp ℂ ∞ μ) (star g * g) φ
-    rw [map_mul, map_star, ContinuousMap.mul_apply, ContinuousMap.star_apply,
+    rw [map_mul, map_star, mul_apply, ContinuousMap.star_apply,
       Complex.star_def, Complex.conj_mul', ← Complex.ofReal_pow, Complex.nonneg_iff,
       Complex.ofReal_re, Complex.ofReal_im]
     exact ⟨sq_nonneg _, rfl⟩
 
-private noncomputable def characterSpaceHomeomorphOfStarAlgEquiv
-    (e : Lp ℂ ∞ μ ≃⋆ₐ[ℂ] Lp ℂ ∞ ν) :
-    characterSpace ℂ (Lp ℂ ∞ ν) ≃ₜ characterSpace ℂ (Lp ℂ ∞ μ) where
-  toFun := CharacterSpace.compContinuousMap e.toStarAlgHom
-  invFun := CharacterSpace.compContinuousMap e.symm.toStarAlgHom
-  left_inv φ := by
-    ext y
-    change φ (e (e.symm y)) = φ y
-    simp
-  right_inv ψ := by
-    ext x
-    change ψ (e.symm (e x)) = ψ x
-    simp
-  continuous_toFun := (CharacterSpace.compContinuousMap e.toStarAlgHom).continuous
-  continuous_invFun := (CharacterSpace.compContinuousMap e.symm.toStarAlgHom).continuous
-
 /-- Every `ℂ`-algebra `*`-isomorphism `e : Lp ℂ ∞ μ ≃⋆ₐ[ℂ] Lp ℂ ∞ ν` is a complex-linear
 isometric order isomorphism. -/
-noncomputable def linearIsometryEquivOfStarAlgEquiv (e : Lp ℂ ∞ μ ≃⋆ₐ[ℂ] Lp ℂ ∞ ν) :
-    Lp ℂ ∞ μ ≃ₗᵢ[ℂ] Lp ℂ ∞ ν where
-  toLinearEquiv := e.toAlgEquiv.toLinearEquiv
-  norm_map' f := by
-    let η := characterSpaceHomeomorphOfStarAlgEquiv e
-    have hη : gelfandStarTransform (Lp ℂ ∞ ν) (e f) =
-        (gelfandStarTransform (Lp ℂ ∞ μ) f).comp η := by
-      ext y; rfl
-    have hnorm1 : ‖e f‖ = ‖gelfandStarTransform (Lp ℂ ∞ ν) (e f)‖ :=
-      ((gelfandTransform_isometry (Lp ℂ ∞ ν)).norm_map_of_map_zero (map_zero _) (e f)).symm
-    have hnorm2 : ‖f‖ = ‖gelfandStarTransform (Lp ℂ ∞ μ) f‖ :=
-      ((gelfandTransform_isometry (Lp ℂ ∞ μ)).norm_map_of_map_zero (map_zero _) f).symm
-    change ‖e f‖ = ‖f‖
-    rw [hnorm1, hnorm2, hη]
-    let w : ContinuousMap (characterSpace ℂ (Lp ℂ ∞ ν)) ℂ := 1
-    have hw : ∀ y : characterSpace ℂ (Lp ℂ ∞ ν), ‖w y‖ = 1 := fun _ ↦ norm_one
-    have hcomp :=
-      (ContinuousMap.weightedCompLinearIsometryEquiv (𝕜 := ℂ) η w hw).norm_map
-        (gelfandStarTransform (Lp ℂ ∞ μ) f)
-    have heq : ContinuousMap.weightedCompLinearIsometryEquiv (𝕜 := ℂ) η w hw
-        (gelfandStarTransform (Lp ℂ ∞ μ) f) = (gelfandStarTransform (Lp ℂ ∞ μ) f).comp η := by
-      ext y
-      rw [ContinuousMap.weightedCompLinearIsometryEquiv_apply]
-      simp [w]
-    rwa [heq] at hcomp
-
-@[simp]
-theorem linearIsometryEquivOfStarAlgEquiv_apply (e : Lp ℂ ∞ μ ≃⋆ₐ[ℂ] Lp ℂ ∞ ν)
-    (f : Lp ℂ ∞ μ) : linearIsometryEquivOfStarAlgEquiv e f = e f :=
-  rfl
-
 theorem isComplexLinearIsometricOrderIso_of_starAlgEquiv (e : Lp ℂ ∞ μ ≃⋆ₐ[ℂ] Lp ℂ ∞ ν) :
-    NormedSpace.IsComplexLinearIsometricOrderIso (linearIsometryEquivOfStarAlgEquiv e) := by
+    NormedSpace.IsComplexLinearIsometricOrderIso e.toLinearIsometryEquiv := by
   intro f
-  rw [linearIsometryEquivOfStarAlgEquiv_apply]
+  rw [StarAlgEquiv.toLinearIsometryEquiv_apply]
   change 0 ≤ e f ↔ 0 ≤ f
   rw [nonneg_iff_exists_star_mul_self, nonneg_iff_exists_star_mul_self]
   refine ⟨fun ⟨h, hh⟩ ↦ ⟨e.symm h, ?_⟩, fun ⟨g, hg⟩ ↦ ⟨e g, ?_⟩⟩
@@ -583,18 +537,14 @@ private lemma isStarHom_of_isComplexLinearIsometricOrderIso
       (∀ f : Lp ℂ ∞ μ, Φ (star f) = star (Φ f)) := by
   let g₁ := gelfandStarTransform (Lp ℂ ∞ μ)
   let g₂ := gelfandStarTransform (Lp ℂ ∞ ν)
-  let G₁ : Lp ℂ ∞ μ ≃ₗᵢ[ℂ] C(characterSpace ℂ (Lp ℂ ∞ μ), ℂ) :=
-    { toLinearEquiv := g₁.toAlgEquiv.toLinearEquiv
-      norm_map' := fun a ↦
-        (gelfandTransform_isometry (Lp ℂ ∞ μ)).norm_map_of_map_zero (map_zero _) a }
-  let G₂ : Lp ℂ ∞ ν ≃ₗᵢ[ℂ] C(characterSpace ℂ (Lp ℂ ∞ ν), ℂ) :=
-    { toLinearEquiv := g₂.toAlgEquiv.toLinearEquiv
-      norm_map' := fun b ↦
-        (gelfandTransform_isometry (Lp ℂ ∞ ν)).norm_map_of_map_zero (map_zero _) b }
+  let G₁ : Lp ℂ ∞ μ ≃ₗᵢ[ℂ] C(characterSpace ℂ (Lp ℂ ∞ μ), ℂ) := g₁.toLinearIsometryEquiv
+  let G₂ : Lp ℂ ∞ ν ≃ₗᵢ[ℂ] C(characterSpace ℂ (Lp ℂ ∞ ν), ℂ) := g₂.toLinearIsometryEquiv
   let T : C(characterSpace ℂ (Lp ℂ ∞ μ), ℂ) ≃ₗᵢ[ℂ] C(characterSpace ℂ (Lp ℂ ∞ ν), ℂ) :=
     G₁.symm.trans (Φ.trans G₂)
+  have hTdef : ∀ F : C(characterSpace ℂ (Lp ℂ ∞ μ), ℂ), T F = g₂ (Φ (g₁.symm F)) := fun F ↦ by
+    simp only [T, G₁, G₂, LinearIsometryEquiv.trans_apply,
+      StarAlgEquiv.toLinearIsometryEquiv_symm, StarAlgEquiv.toLinearIsometryEquiv_apply]
   have hT_nonneg : ∀ F : C(characterSpace ℂ (Lp ℂ ∞ μ), ℂ), 0 ≤ T F ↔ 0 ≤ F := fun F ↦ by
-    have hTdef : T F = g₂ (Φ (g₁.symm F)) := rfl
     rw [hTdef, gelfand_nonneg_iff, hΦ]
     have hF : F = g₁ (g₁.symm F) := (g₁.apply_symm_apply F).symm
     conv_rhs => rw [hF, gelfand_nonneg_iff]
@@ -618,8 +568,7 @@ private lemma isStarHom_of_isComplexLinearIsometricOrderIso
       T F y = F (φ y) := fun F y ↦ by
     rw [ContinuousMap.apply_eq_banachStoneWeight_mul T F y, hu_one y, one_mul]
   have hΦ_eq : ∀ f : Lp ℂ ∞ μ, Φ f = g₂.symm (T (g₁ f)) := fun f ↦ by
-    have hTf : T (g₁ f) = g₂ (Φ (g₁.symm (g₁ f))) := rfl
-    rw [hTf, g₁.symm_apply_apply, g₂.symm_apply_apply]
+    rw [hTdef, g₁.symm_apply_apply, g₂.symm_apply_apply]
   refine ⟨fun f g ↦ ?_, fun f ↦ ?_⟩
   · have hTmul : T (g₁ (f * g)) = T (g₁ f) * T (g₁ g) := by
       ext y

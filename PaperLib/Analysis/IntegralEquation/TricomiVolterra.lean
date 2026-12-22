@@ -59,6 +59,11 @@ $\sum_{m = 0}^\infty (-1)^m \mathcal{T}_K^m g$.
 - `MeasureTheory.linearForwardVolterraKernelL2`,
   `MeasureTheory.exists_nonconst_isForwardVolterraKernelL2_unitIcc`,
   `MeasureTheory.not_volterra_and_not_injective_const_neg_one_unitIcc`: unit-interval witnesses.
+
+## References
+
+* James W. Webber, *Generalized Abel equations and applications to translation invariant Radon
+  transforms*, arXiv:2306.08180 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -467,10 +472,10 @@ private lemma enorm_sq_integral_mul_le_lintegral_mul {𝕜 : Type*} [RCLike 𝕜
     norm_num
   calc ‖∫ r, f r * g r ∂ν‖ₑ ^ 2
       ≤ (∫⁻ r, ‖f r * g r‖ₑ ∂ν) ^ 2 :=
-        pow_le_pow_left' (eNorm_integral_le_lintegral_eNorm _) 2
+        pow_le_pow_left (eNorm_integral_le_lintegral_eNorm _) 2
     _ = (∫⁻ r, ‖f r‖ₑ * ‖g r‖ₑ ∂ν) ^ 2 := by simp_rw [eNorm_mul]
     _ ≤ (((∫⁻ r, ‖f r‖ₑ ^ (2 : ℝ) ∂ν) ^ (1 / (2 : ℝ))) *
-          ((∫⁻ r, ‖g r‖ₑ ^ (2 : ℝ) ∂ν) ^ (1 / (2 : ℝ)))) ^ 2 := pow_le_pow_left' hcs 2
+          ((∫⁻ r, ‖g r‖ₑ ^ (2 : ℝ) ∂ν) ^ (1 / (2 : ℝ)))) ^ 2 := pow_le_pow_left hcs 2
     _ = (∫⁻ r, ‖f r‖ₑ ^ 2 ∂ν) * ∫⁻ r, ‖g r‖ₑ ^ 2 ∂ν := by
         rw [mul_pow, hrpow f, hrpow g]
 

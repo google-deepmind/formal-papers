@@ -58,6 +58,19 @@ This module develops reusable rewriting-theoretic and order-theoretic foundation
   `Relation.acc_tupleLex_of_wellFounded`, `Relation.mem_wellFoundedPart_tupleLex_of_le_one`,
   `Relation.wellFounded_tupleLex`, `Relation.IsTerminating.tupleLex`: lexicographic accessibility,
   transfinite induction, and termination preservation.
+
+## References
+
+* M. H. A. Newman (1942), On Theories with a Combinatorial Definition of 'Equivalence', Annals
+  of Mathematics 43(2):223-243 (Newman's Lemma)
+* F. Baader & T. Nipkow (1998), Term Rewriting and All That, Cambridge University Press
+  (standard ARS hierarchy, Strip Lemma, Church-Rosser equivalence)
+* Terese (2003), Term Rewriting Systems, Cambridge Tracts in Theoretical Computer Science 55,
+  Cambridge University Press (ARS foundations and Hindley's counterexample)
+* Related mechanization: Isabelle/HOL AFP: C. Sternagel & R. Thiemann, Abstract Rewriting
+  (Abstract_Rewriting)
+* Marius Buliga, *Chemical concrete machine*, arXiv:1309.6914 (2013) (source licensed under CC
+  BY 3.0).
 -/
 
 @[expose] public section
@@ -128,7 +141,7 @@ theorem Joinable.of_reflTransGen_left {r : α → α → Prop} {a b : α}
 
 /-- Joinable elements lie in the same conversion class under `Relation.EqvGen r`. -/
 theorem Joinable.eqvGen {r : α → α → Prop} {a b : α} (h : Joinable r a b) : EqvGen r a b :=
-  join_le_of_equivalence_of_le (EqvGen.is_equivalence r) (EqvGen.reflTransGen_le_eqvGen r) a b h
+  join_le_of_equivalence_of_le (EqvGen.equivalence r) (reflTransGen_le_eqvGen r) a b h
 
 /-- An element `b : α` is a normal form of `a : α` under `r` if `ReflTransGen r a b` and
 `IsNormalForm r b`. -/
@@ -244,8 +257,8 @@ theorem isConfluent_iff_isSemiConfluent {r : α → α → Prop} : IsConfluent r
 /-- Every Church–Rosser relation is confluent. -/
 theorem IsChurchRosser.isConfluent {r : α → α → Prop} (hcr : IsChurchRosser r) : IsConfluent r :=
   fun a b c hab hac ↦
-    hcr b c (.trans b a c (.symm a b (EqvGen.reflTransGen_le_eqvGen r a b hab))
-      (EqvGen.reflTransGen_le_eqvGen r a c hac))
+    hcr b c (.trans b a c (.symm a b (reflTransGen_le_eqvGen r a b hab))
+      (reflTransGen_le_eqvGen r a c hac))
 
 /-- When `r` is confluent, `Joinable r` is an equivalence relation on `α`. -/
 theorem IsConfluent.equivalence_joinable {r : α → α → Prop} (hconf : IsConfluent r) :
@@ -255,7 +268,7 @@ theorem IsConfluent.equivalence_joinable {r : α → α → Prop} (hconf : IsCon
 theorem IsConfluent.isChurchRosser {r : α → α → Prop} (hconf : IsConfluent r) :
     IsChurchRosser r :=
   have : IsEquiv α (Joinable r) := hconf.equivalence_joinable.isEquiv
-  EqvGen.eqvGen_le (le_trans ReflTransGen.le_reflTransGen le_join_of_refl)
+  eqvGen_le (le_trans ReflTransGen.le_reflTransGen le_join_of_refl)
 
 /-- When `r` is confluent, `Joinable r` coincides with conversion `EqvGen r`. -/
 theorem IsConfluent.joinable_iff_eqvGen {r : α → α → Prop} (hconf : IsConfluent r) {a b : α} :
@@ -333,8 +346,8 @@ their chosen normal forms coincide. -/
 theorem IsTerminating.eqvGen_iff_normalForm_eq {r : α → α → Prop} (hterm : IsTerminating r)
     (hconf : IsConfluent r) {a b : α} :
     EqvGen r a b ↔ hterm.normalForm a = hterm.normalForm b := by
-  have ha := EqvGen.reflTransGen_le_eqvGen r a _ (hterm.hasNormalForm_normalForm a).1
-  have hb := EqvGen.reflTransGen_le_eqvGen r b _ (hterm.hasNormalForm_normalForm b).1
+  have ha := reflTransGen_le_eqvGen r a _ (hterm.hasNormalForm_normalForm a).1
+  have hb := reflTransGen_le_eqvGen r b _ (hterm.hasNormalForm_normalForm b).1
   refine ⟨fun hab ↦ eq_of_eqvGen_of_isNormalForm_of_isConfluent hconf
     (.trans _ a _ (.symm _ _ ha) (.trans _ b _ hab hb))
     (hterm.hasNormalForm_normalForm a).2 (hterm.hasNormalForm_normalForm b).2,

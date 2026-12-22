@@ -683,7 +683,7 @@ theorem norm_sub_I_mul_pow_mul_exp_le {n : ℕ} {σ : ℝ} (hσ : 0 < σ) (t : �
         ≤ (σ * Real.exp (t ^ 2 / (2 * σ ^ 2))) ^ n :=
           pow_le_pow_left₀ (Real.sqrt_nonneg _) hsqrt n
       _ = σ ^ n * Real.exp ((n : ℝ) * (t ^ 2 / (2 * σ ^ 2))) := by
-          rw [mul_pow, ← Real.exp_nat_mul]
+          rw [mul_pow, ← Real.exp_natCast_mul]
   calc ‖(σ : ℂ) - Complex.I * (t : ℂ)‖ ^ n * Real.exp (-(t ^ 2 / 2))
       ≤ σ ^ n * Real.exp ((n : ℝ) * (t ^ 2 / (2 * σ ^ 2))) * Real.exp (-(t ^ 2 / 2)) :=
         mul_le_mul_of_nonneg_right hpow (Real.exp_pos _).le
@@ -738,7 +738,7 @@ private lemma saddle_phase_identity {n : ℕ} (hn : 1 ≤ n) (δ τ : ℝ) (hτ 
     rw [hσ_eq, mul_pow,
       show m = (n : ℝ) ^ ((1 : ℝ) / 2) from Real.sqrt_eq_rpow _, ← Real.rpow_natCast,
       ← Real.rpow_mul hn0.le, show (1 : ℝ) / 2 * (n : ℝ) = (n : ℝ) / 2 by ring,
-      Real.exp_nat_mul, Real.exp_log (by linarith)]
+      Real.exp_natCast_mul, Real.exp_log (by linarith)]
   have hbase : ((n : ℝ) / Real.exp 1) ^ ((n : ℝ) / 2) =
       (n : ℝ) ^ ((n : ℝ) / 2) * Real.exp (-((n : ℝ) / 2)) := by
     rw [Real.div_rpow hn0.le (Real.exp_pos 1).le, div_eq_mul_inv, ← Real.exp_mul, one_mul,

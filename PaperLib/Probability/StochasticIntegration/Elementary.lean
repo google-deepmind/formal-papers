@@ -1,12 +1,12 @@
 module
 
 public import TauCeti.Probability.BrownianMotion.Filtered
+public import TauCeti.Probability.BrownianMotion.Integral.Energy.Basic
 public import TauCeti.Probability.BrownianMotion.Integral.Integrable
 public import TauCeti.Probability.Finance.SimpleStrategy.Basic
 public import TauCeti.Probability.Process.TimeMeasure
 
 import PaperLib.Probability.FunctionalLimit.Donsker
-import TauCeti.Probability.BrownianMotion.Integral.Elementary
 import TauCeti.Probability.BrownianMotion.Integral.Square
 import TauCeti.Probability.BrownianMotion.Martingale
 import TauCeti.Probability.Finance.SimpleStrategy.Congruence
@@ -22,7 +22,7 @@ elementary predictable stochastic integrals (`TauCeti.Finance.simpleHolding` and
 `TauCeti.Finance.simpleGains`):
 
 1. **Pathwise calculus and stopping**: bilinearity of `simpleHolding` and `simpleGains` in heights
-   and integrators, order-topological pathwise continuity, exact stopping commutation
+   and integrators, exact stopping commutation
    `stoppedProcess (simpleGains τ n a X) σ = simpleGains τ n a (stoppedProcess X σ)`, and discrete
    summation by parts `mul_sub_mul_eq_simpleGains_add`.
 2. **Square-energy membership and continuous-horizon Brownian isometry**: membership of
@@ -45,19 +45,16 @@ elementary predictable stochastic integrals (`TauCeti.Finance.simpleHolding` and
   `TauCeti.Finance.simpleGains_neg_price`, `TauCeti.Finance.simpleGains_sub_price`,
   `TauCeti.Finance.simpleGains_zero_price`, `TauCeti.Finance.simpleGains_neg`,
   `TauCeti.Finance.simpleGains_sub`, `TauCeti.Finance.simpleGains_zero`.
-* `TauCeti.Finance.continuous_simpleGains_elementary`,
-  `TauCeti.Finance.stoppedProcess_simpleGains_apply`,
+* `TauCeti.Finance.stoppedProcess_simpleGains_apply`,
   `TauCeti.Finance.stoppedProcess_simpleGains`, `TauCeti.Finance.mul_sub_mul_eq_simpleGains_add`,
   `TauCeti.Finance.mul_sub_mul_eq_simpleGains_add_of_ge`.
 * `TauCeti.Finance.memLp_simpleHolding`, `TauCeti.Finance.brownianIntegrable_simpleHolding`,
   `TauCeti.Finance.integral_sq_simpleHolding`, `TauCeti.Finance.setIntegral_sq_simpleHolding`,
   `TauCeti.Finance.simpleGains_congr_timeMeasure_of_ae_eq`.
-* `TauCeti.Probability.IsFilteredPreBrownianReal.memLp_simpleGains`,
-  `TauCeti.Probability.IsFilteredPreBrownianReal.martingale_simpleGains`,
+* `TauCeti.Probability.IsFilteredPreBrownianReal.martingale_simpleGains`,
   `TauCeti.Probability.IsFilteredPreBrownianReal.integral_simpleGains_eq_zero`,
   `TauCeti.Probability.IsFilteredPreBrownianReal.integral_sq_simpleGains_eq_sum`,
   `TauCeti.Probability.IsFilteredPreBrownianReal.integral_sq_simpleGains`,
-  `TauCeti.Probability.IsFilteredPreBrownianReal.eLpNorm_simpleGains`,
   `TauCeti.Probability.IsFilteredPreBrownianReal.integral_sq_simpleGains_sub`,
   `TauCeti.Probability.IsFilteredPreBrownianReal.eLpNorm_simpleGains_sub`,
   `TauCeti.Probability.IsFilteredPreBrownianReal.integral_simpleGains_mul`.
@@ -65,6 +62,11 @@ elementary predictable stochastic integrals (`TauCeti.Finance.simpleHolding` and
   `TauCeti.Probability.IsFilteredPreBrownianReal.memLp_four_simpleGains`.
 * `PaperLib.Probability.StochasticIntegration.martingale_sq_simpleGains_sub`.
 * `ProbabilityTheory.exists_nontrivial_brownian_simpleGains_and_anticipating`.
+
+## References
+
+* Xi Wang, Victor Solo, *Geometry-preserving Numerical Scheme for Riemannian Stochastic
+  Differential Equations*, arXiv:2504.12631 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -154,16 +156,6 @@ theorem simpleGains_sub (τ : ℕ → ι) (n : ℕ) (a₁ a₂ : ℕ → Ω → 
 theorem simpleGains_zero (τ : ℕ → ι) (n : ℕ) (X : ι → Ω → ℝ) (t : ι) (ω : Ω) :
     simpleGains τ n (0 : ℕ → Ω → ℝ) X t ω = 0 := by
   simp [simpleGains_def]
-
-/-- **Pathwise continuity of elementary stochastic integrals**: on a linearly ordered index set
-equipped with its order topology, if the sample path `t ↦ X t ω` is continuous, then the elementary
-integral path `t ↦ simpleGains τ n a X t ω` is continuous. -/
-theorem continuous_simpleGains_elementary [TopologicalSpace ι] [OrderTopology ι]
-    {τ : ℕ → ι} {n : ℕ} {a : ℕ → Ω → ℝ} {X : ι → Ω → ℝ} {ω : Ω}
-    (hX : Continuous (fun t ↦ X t ω)) :
-    Continuous (fun t ↦ simpleGains τ n a X t ω) := by
-  simp_rw [simpleGains_def]
-  fun_prop
 
 /-- **Exact pathwise stopping commutation** (pointwise form): stopping an elementary stochastic
 integral at an arbitrary random time `σ : Ω → WithTop ι` equals the elementary stochastic integral
@@ -298,10 +290,8 @@ theorem brownianIntegrable_simpleHolding {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → Ω → ℝ}
     (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
     (ha₂ : ∀ j < n, MemLp (a j) 2 P) :
-    BrownianIntegrable ℱ P (simpleHolding τ n a) := by
-  refine ⟨isStronglyPredictable_simpleHolding ha, fun T ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
-  exact memLp_simpleHolding τ ha₂ T
+    BrownianIntegrable ℱ P (simpleHolding τ n a) :=
+  BrownianIntegrable.simpleHolding ha ha₂
 
 /-- **Exact product-square-integral formula for `simpleHolding`**: for a partition `τ` monotone up
 to `n` and `L²(P)` heights `a j`, the expected square energy on `(0, t] × Ω` equals
@@ -349,20 +339,8 @@ theorem setIntegral_sq_simpleHolding {Ω : Type*} {τ : ℕ → ℝ≥0} {n : �
     ∫ s in Ioc 0 t, (simpleHolding τ n a s ω) ^ 2
       ∂(Measure.comap ((↑) : ℝ≥0 → ℝ) volume) =
       ∑ j ∈ range n, (a j ω) ^ 2 * ((min (τ (j + 1)) t : ℝ) - (min (τ j) t : ℝ)) := by
-  rw [← timeMeasure_def]
-  have hp_eq (s : ℝ≥0) :
-      (simpleHolding τ n a s ω) ^ 2 =
-        ∑ j ∈ range n, (Ioc (τ j) (τ (j + 1))).indicator (fun _ ↦ (a j ω) ^ 2) s := by
-    rw [simpleHolding_sq hτ, simpleHolding_def]
-  simp_rw [hp_eq]
-  rw [integral_finsetSum _ fun _ _ ↦ (integrable_const _).indicator measurableSet_Ioc]
-  refine sum_congr rfl fun j hj ↦ ?_
-  have hj' : j < n := mem_range.mp hj
-  have hstep : τ j ≤ τ (j + 1) := hτ hj'.le hj' (Nat.le_succ j)
-  rw [integral_indicator_const _ measurableSet_Ioc, smul_eq_mul, Measure.real_def,
-    timeMeasure_Ioc_of_le t hstep,
-    ENNReal.toReal_ofReal (sub_nonneg.mpr (min_le_min_right (t : ℝ)
-      (NNReal.coe_le_coe.mpr hstep))), mul_comm]
+  rw [← timeMeasure_def, integral_sq_simpleHolding_timeMeasure hτ]
+  simp only [NNReal.coe_min]
 
 /-- **Representation independence of `simpleGains` on `ℝ≥0`**: if two simple holdings over
 partitions monotone up to `n` and `m` agree `timeMeasure t`-almost everywhere along a fixed sample
@@ -461,17 +439,6 @@ private lemma exists_clipped_grid_simpleGains {τ : ℕ → ℝ≥0} {n : ℕ} {
       simp [min_eq_right htj, min_eq_right htj1,
         min_eq_right (NNReal.coe_le_coe.mpr htj), min_eq_right (NNReal.coe_le_coe.mpr htj1)]
 
-/-- At any continuous observation horizon `t : ℝ≥0`, the elementary Brownian integral
-`simpleGains τ n a W t` with `L²(P)` predictable heights belongs to `L²(P)`. -/
-theorem memLp_simpleGains (hW : IsFilteredPreBrownianReal ℱ W P)
-    {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → Ω → ℝ} (hτ : MonotoneOn τ (Set.Iic n))
-    (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
-    (ha₂ : ∀ j < n, MemLp (a j) 2 P) (t : ℝ≥0) :
-    MemLp (simpleGains τ n a W t) 2 P := by
-  obtain ⟨τ', a', hτ', ha', ha₂', heq, -⟩ := exists_clipped_grid_simpleGains (W := W) hτ ha ha₂ t
-  rw [funext heq]
-  exact hW.memLp_sum_mul_sub hτ' ha' ha₂'
-
 /-- **Martingale property of elementary Brownian integrals**: for a filtered pre-Brownian motion
 `W` and `L²(P)` left-measurable step heights `a j` (`j < n`), the process `simpleGains τ n a W` is
 a martingale with respect to `(ℱ, P)` (without any boundedness hypothesis on `a`). -/
@@ -538,24 +505,6 @@ theorem integral_sq_simpleGains (hW : IsFilteredPreBrownianReal ℱ W P)
       ∫ p, (simpleHolding τ n a p.1 p.2) ^ 2 ∂((timeMeasure t).prod P) := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   rw [hW.integral_sq_simpleGains_eq_sum hτ ha ha₂ t, integral_sq_simpleHolding hτ ha₂ t]
-
-/-- **Continuous-horizon Brownian Itô isometry** (`eLpNorm` form): at every horizon `t : ℝ≥0`,
-`eLpNorm (simpleGains τ n a W t) 2 P =`
-`eLpNorm (Function.uncurry (simpleHolding τ n a)) 2 ((timeMeasure t).prod P)`. -/
-theorem eLpNorm_simpleGains (hW : IsFilteredPreBrownianReal ℱ W P)
-    {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → Ω → ℝ} (hτ : MonotoneOn τ (Set.Iic n))
-    (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
-    (ha₂ : ∀ j < n, MemLp (a j) 2 P) (t : ℝ≥0) :
-    eLpNorm (simpleGains τ n a W t) 2 P =
-      eLpNorm (Function.uncurry (simpleHolding τ n a)) 2 ((timeMeasure t).prod P) := by
-  have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hm1 := hW.memLp_simpleGains hτ ha ha₂ t
-  have hm2 := memLp_simpleHolding τ ha₂ t
-  rw [hm1.eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top,
-    hm2.eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top]
-  simp only [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs]
-  rw [hW.integral_sq_simpleGains hτ ha ha₂ t]
-  rfl
 
 private lemma refine_to_grid_simpleHolding
     {σ τ : ℕ → ℝ≥0} {N n : ℕ} {a : ℕ → Ω → ℝ}

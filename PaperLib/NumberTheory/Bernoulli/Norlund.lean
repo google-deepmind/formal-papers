@@ -4,7 +4,22 @@ public import PaperLib.Combinatorics.Enumerative.FelPolynomial.Identities
 public import PaperLib.NumberTheory.BernoulliPolynomial.DilcherConvolution
 
 import Mathlib.Algebra.Polynomial.AlgebraMap
-import TauCeti.RingTheory.PowerSeries.Exp
+import TauCeti.RingTheory.PowerSeries.Exp.Basic
+import TauCeti.RingTheory.PowerSeries.Exp.CongruencePart
+import TauCeti.RingTheory.PowerSeries.Exp.Derivative
+import TauCeti.RingTheory.PowerSeries.Exp.Eval
+import TauCeti.RingTheory.PowerSeries.Exp.HasseDeriv
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Basic
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Eval
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Frobenius
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Integrality
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Interpolation
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Polynomial
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Subst
+import TauCeti.RingTheory.PowerSeries.Exp.Subst
+import TauCeti.RingTheory.PowerSeries.Exp.Transcendental
+import TauCeti.RingTheory.PowerSeries.Exp.Trunc
+import TauCeti.RingTheory.PowerSeries.Exp.Ultra.Coefficient
 import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
@@ -42,8 +57,10 @@ $\mathbf{d} = (d_i)_{i \in \iota}$ over arbitrary commutative $\mathbb{Q}$-algeb
   $G(s, \mathbf{d}; X) \prod_{i \in \iota} (e^{d_i X} - 1) =
   (\prod_{i \in \iota} d_i) X^{|\iota|} e^{s X}$.
 * `PaperLib.PowerSeries.norlundBernoulliSeries_sumElim_neg`,
-  `PaperLib.PowerSeries.norlundBernoulliSeries_sum_sub`: parameter-block sign reversal and
-  reflection symmetry for `norlundBernoulliSeries`.
+  `PaperLib.PowerSeries.norlundBernoulliSeries_sum_sub`,
+  `PaperLib.PowerSeries.norlundBernoulliSeries_neg`,
+  `PaperLib.PowerSeries.norlundBernoulliSeries_add_sub`: parameter-block sign reversal,
+  reflection symmetry, simultaneous negation, and shift-difference for `norlundBernoulliSeries`.
 * `PaperLib.Polynomial.weightedNorlundBernoulli`: the higher-order Nörlund–Bernoulli polynomial
   $B_n^{(|\iota|)}(X, \mathbf{d}) \in R[X]$.
 * `PaperLib.Polynomial.eval_weightedNorlundBernoulli`,
@@ -53,15 +70,22 @@ $\mathbf{d} = (d_i)_{i \in \iota}$ over arbitrary commutative $\mathbb{Q}$-algeb
   `PaperLib.Polynomial.eval_weightedNorlundBernoulli_add`: Appell addition formula.
 * `PaperLib.Polynomial.eval_weightedNorlundBernoulli_sum_elim_add`,
   `PaperLib.Polynomial.eval_weightedNorlundBernoulli_split_pred`,
-  `PaperLib.Polynomial.eval_weightedNorlundBernoulli_option_elim`: concatenation and recursive
+  `PaperLib.Polynomial.eval_weightedNorlundBernoulli_option_elim`,
+  `PaperLib.Polynomial.eval_weightedNorlundBernoulli_succ_add_sub`: concatenation and recursive
   expansion formulas.
 * `PaperLib.Polynomial.eval_weightedNorlundBernoulli_sumElim_neg`,
-  `PaperLib.Polynomial.eval_weightedNorlundBernoulli_sum_sub`: parameter-block sign reversal and
-  reflection law for `weightedNorlundBernoulli`.
+  `PaperLib.Polynomial.eval_weightedNorlundBernoulli_sum_sub`,
+  `PaperLib.Polynomial.eval_weightedNorlundBernoulli_neg`: parameter-block sign reversal,
+  reflection law, and simultaneous negation for `weightedNorlundBernoulli`.
 * `PaperLib.Polynomial.sum_eval_weightedNorlundBernoulli_add_mul`,
   `PaperLib.Polynomial.sum_eval_weightedNorlundBernoulli_add_ratInv`,
   `PaperLib.Polynomial.sum_eval_weightedNorlundBernoulli_add_div`: Nörlund's multiplication
   theorem.
+
+## References
+
+* Boris Y. Rubinstein, *On the Sylvester waves in partition function*, arXiv:2512.20398 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -416,6 +440,46 @@ theorem norlundBernoulliSeries_sum_sub (s : R) (d : ι → R) :
     rw [Finset.prod_congr rfl fun i _ ↦ hfac i, Finset.prod_mul_distrib, prod_rescale_exp]
   rw [h1, h2, ← mul_assoc, exp_mul_exp_eq_exp_add, add_comm (-s), ← sub_eq_add_neg]
 
+/-- Simultaneous negation symmetry for `norlundBernoulliSeries`:
+$G(-s, -\mathbf{d}; X) = G(s, \mathbf{d}; -X)$. -/
+theorem norlundBernoulliSeries_neg (s : R) (d : ι → R) :
+    norlundBernoulliSeries (-s) (-d) = rescale (-1 : R) (norlundBernoulliSeries s d) := by
+  rw [norlundBernoulliSeries_def, norlundBernoulliSeries_def, map_mul, map_prod,
+    rescale_rescale, mul_neg_one]
+  congr 1
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [Pi.neg_apply, rescale_rescale, mul_neg_one]
+
+/-- Rank-reduction factorization of `norlundBernoulliSeries` along `Fin.succAbove i`. -/
+theorem norlundBernoulliSeries_succAbove {r : ℕ} (s : R) (d : Fin (r + 1) → R)
+    (i : Fin (r + 1)) :
+    norlundBernoulliSeries s d =
+      norlundBernoulliSeries s (d ∘ Fin.succAbove i) *
+        rescale (d i) (bernoulliPowerSeries R) := by
+  rw [norlundBernoulliSeries_def, norlundBernoulliSeries_def, Fin.prod_univ_succAbove _ i]
+  dsimp only [Function.comp_apply]
+  ring
+
+/-- Shift-difference identity for `norlundBernoulliSeries`:
+$G(s + d_i, \mathbf{d}; X) - G(s, \mathbf{d}; X) =
+d_i X \, G(s, \mathbf{d} \circ \mathrm{succAbove}(i); X)$. -/
+theorem norlundBernoulliSeries_add_sub {r : ℕ} (s : R) (d : Fin (r + 1) → R)
+    (i : Fin (r + 1)) :
+    norlundBernoulliSeries (s + d i) d - norlundBernoulliSeries s d =
+      C (d i) * X * norlundBernoulliSeries s (d ∘ Fin.succAbove i) := by
+  rw [norlundBernoulliSeries_add, norlundBernoulliSeries_succAbove s d i]
+  have hfac : (rescale (d i) (exp R) - 1) * rescale (d i) (bernoulliPowerSeries R) =
+      C (d i) * X := by
+    rw [← rescale_X (d i), ← bernoulliPowerSeries_mul_exp_sub_one R, map_mul, map_sub, map_one]
+    ring
+  calc
+    rescale (d i) (exp R) *
+        (norlundBernoulliSeries s (d ∘ Fin.succAbove i) * rescale (d i) (bernoulliPowerSeries R)) -
+        norlundBernoulliSeries s (d ∘ Fin.succAbove i) * rescale (d i) (bernoulliPowerSeries R)
+      = norlundBernoulliSeries s (d ∘ Fin.succAbove i) *
+          ((rescale (d i) (exp R) - 1) * rescale (d i) (bernoulliPowerSeries R)) := by ring
+    _ = C (d i) * X * norlundBernoulliSeries s (d ∘ Fin.succAbove i) := by rw [hfac]; ring
+
 end PaperLib.PowerSeries
 
 end GeneratingSeries
@@ -584,9 +648,8 @@ theorem weightedNorlundBernoulli_one (d : ι → R) :
         (fun i ↦ PowerSeries.rescale (d i) (bernoulliPowerSeries R))]
     · simp only [PowerSeries.coeff_rescale, pow_one, bernoulliPowerSeries, PowerSeries.coeff_mk,
         Nat.factorial_one, Nat.cast_one, div_one, _root_.bernoulli_one, ← Finset.sum_mul]
-      have hneg : algebraMap ℚ R (-1 / 2) = -algebraMap ℚ R (1 / 2) := by
-        rw [show (-1 / 2 : ℚ) = -(1 / 2) by ring, map_neg]
-      rw [hneg]; ring
+      rw [map_neg, ← one_div]
+      ring
     · intro i _
       rw [PowerSeries.constantCoeff_rescale, ← PowerSeries.coeff_zero_eq_constantCoeff_apply,
         bernoulliPowerSeries, PowerSeries.coeff_mk]
@@ -614,7 +677,7 @@ theorem weightedNorlundBernoulli_isEmpty [IsEmpty ι] (n : ℕ) (d : ι → R) :
   · rw [ite_eq_right (fun h ↦ absurd h hkn)]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     rcases eq_or_ne j 0 with rfl | hj0
-    · rw [Nat.sub_zero, ite_eq_right (fun h ↦ absurd h.symm hkn)]
+    · rw [Nat.sub_zero, ite_eq_right hkn]
     · simp [hj0]
 
 /-- For a single parameter equal to `1`, `PaperLib.Polynomial.weightedNorlundBernoulli n` equals
@@ -804,11 +867,11 @@ theorem eval_weightedNorlundBernoulli_split_pred (p : ι → Prop) [DecidablePre
     (n : ℕ) (x y : R) (d : ι → R) :
     (weightedNorlundBernoulli n d).eval (x + y) =
       ∑ k ∈ Finset.range (n + 1),
-        (n.choose k : R) * (weightedNorlundBernoulli k (fun i : {i : ι // p i} ↦ d i.1)).eval x *
-          (weightedNorlundBernoulli (n - k) (fun i : {i : ι // ¬ p i} ↦ d i.1)).eval y := by
+        (n.choose k : R) * (weightedNorlundBernoulli k (fun i : {i : ι // p i} ↦ d i.val)).eval x *
+          (weightedNorlundBernoulli (n - k) (fun i : {i : ι // ¬ p i} ↦ d i.val)).eval y := by
   let e : {i : ι // p i} ⊕ {i : ι // ¬ p i} ≃ ι := Equiv.sumCompl p
-  have hcomp : d ∘ e = Sum.elim (fun i : {i : ι // p i} ↦ d i.1)
-      (fun i : {i : ι // ¬ p i} ↦ d i.1) := by
+  have hcomp : d ∘ e = Sum.elim (fun i : {i : ι // p i} ↦ d i.val)
+      (fun i : {i : ι // ¬ p i} ↦ d i.val) := by
     ext (i | i) <;> rfl
   rw [← weightedNorlundBernoulli_comp_equiv e n d, hcomp,
     eval_weightedNorlundBernoulli_sum_elim_add]
@@ -993,6 +1056,30 @@ theorem eval_weightedNorlundBernoulli_sum_sub (n : ℕ) (s : R) (d : ι → R) :
       (-1 : R) ^ n * (weightedNorlundBernoulli n d).eval s := by
   rw [eval_weightedNorlundBernoulli, PowerSeries.norlundBernoulliSeries_sum_sub,
     PowerSeries.coeff_rescale, eval_weightedNorlundBernoulli]
+  ring
+
+/-- Simultaneous negation symmetry for `PaperLib.Polynomial.weightedNorlundBernoulli`:
+$B_n^{(|\iota|)}(-s, -\mathbf{d}) = (-1)^n B_n^{(|\iota|)}(s, \mathbf{d})$. -/
+theorem eval_weightedNorlundBernoulli_neg (n : ℕ) (s : R) (d : ι → R) :
+    (weightedNorlundBernoulli n (-d)).eval (-s) =
+      (-1 : R) ^ n * (weightedNorlundBernoulli n d).eval s := by
+  rw [eval_weightedNorlundBernoulli, PowerSeries.norlundBernoulliSeries_neg,
+    PowerSeries.coeff_rescale, eval_weightedNorlundBernoulli]
+  ring
+
+/-- Shift-difference identity for `PaperLib.Polynomial.weightedNorlundBernoulli`:
+$B_{n+1}^{(r+1)}(s + d_i, \mathbf{d}) - B_{n+1}^{(r+1)}(s, \mathbf{d}) =
+(n + 1) d_i \, B_n^{(r)}(s, \mathbf{d} \circ \mathrm{succAbove}(i))$. -/
+theorem eval_weightedNorlundBernoulli_succ_add_sub {r : ℕ} (n : ℕ) (s : R)
+    (d : Fin (r + 1) → R) (i : Fin (r + 1)) :
+    (weightedNorlundBernoulli (n + 1) d).eval (s + d i) -
+        (weightedNorlundBernoulli (n + 1) d).eval s =
+      ((n + 1 : ℕ) : R) * d i *
+        (weightedNorlundBernoulli n (d ∘ Fin.succAbove i)).eval s := by
+  rw [eval_weightedNorlundBernoulli, eval_weightedNorlundBernoulli,
+    eval_weightedNorlundBernoulli, ← mul_sub, ← map_sub,
+    PowerSeries.norlundBernoulliSeries_add_sub, mul_assoc, PowerSeries.coeff_C_mul,
+    PowerSeries.coeff_succ_X_mul, Nat.factorial_succ, Nat.cast_mul, map_mul, map_natCast]
   ring
 
 end PaperLib.Polynomial

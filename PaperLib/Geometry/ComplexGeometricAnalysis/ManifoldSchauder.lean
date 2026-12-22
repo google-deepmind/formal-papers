@@ -12,7 +12,7 @@ import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.LowerOrder
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Harmonic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
 
@@ -58,41 +58,6 @@ open Bundle FiberBundle Filter MeasureTheory Metric Riemannian.Tensor Set TauCet
 open scoped ContDiff Manifold Matrix NNReal RealInnerProductSpace Topology
 
 namespace PaperLib.Geometry.ComplexGeometricAnalysis
-
-private lemma holderWith_of_dist_le {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
-    {C α : ℝ≥0} {f : X → Y} (h : ∀ x y, dist (f x) (f y) ≤ C * dist x y ^ (α : ℝ)) :
-    HolderWith C α f := fun x y ↦ by
-  rw [edist_dist, edist_dist, ENNReal.ofReal_rpow_of_nonneg dist_nonneg (NNReal.coe_nonneg α),
-    ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (NNReal.coe_nonneg C)]
-  exact ENNReal.ofReal_le_ofReal (h x y)
-
-private lemma holderWith_finset_sum {X ι : Type*} [PseudoMetricSpace X] {α : ℝ≥0}
-    (s : Finset ι) {C : ι → ℝ≥0} {f : ι → X → ℝ}
-    (hf : ∀ i ∈ s, HolderWith (C i) α (f i)) :
-    HolderWith (∑ i ∈ s, C i) α (fun x ↦ ∑ i ∈ s, f i x) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    simp
-  | insert a s ha ih =>
-    have hfa : HolderWith (C a) α (f a) := hf a (Finset.mem_insert_self a s)
-    have hfs : HolderWith (∑ i ∈ s, C i) α (fun x ↦ ∑ i ∈ s, f i x) :=
-      ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)
-    have hsum : (fun x ↦ ∑ i ∈ insert a s, f i x) = f a + fun x ↦ ∑ i ∈ s, f i x :=
-      funext fun x ↦ Finset.sum_insert ha
-    rw [Finset.sum_insert ha, hsum]
-    exact hfa.add hfs
-
-private def evalML {k : ℕ} {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    (v : Fin k → G) : (G [×k]→L[ℝ] ℝ) →L[ℝ] ℝ :=
-  LinearMap.mkContinuous
-    { toFun := fun m ↦ m v
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-    (∏ r : Fin k, ‖v r‖) fun m ↦ by
-      change ‖m v‖ ≤ (∏ r : Fin k, ‖v r‖) * ‖m‖
-      rw [mul_comm]
-      exact m.le_opNorm v
 
 /-! ### Part 1: Global Schauder Estimate -/
 
@@ -157,10 +122,10 @@ private def pairCommutator (A : ManifoldAtlas I M) {α : ℝ≥0} (i j : Fin A.c
     (u : ManifoldCkHolder 2 A α)
     (y : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) : ℝ :=
   (A.chartBall3 i).indicator (fun w ↦
-    2 * inner ℝ (mgradient I (A.partition i) (chartInv (I := I) (A.center i) w))
-        (mgradient I (A.pushforward j (u.chart j)) (chartInv (I := I) (A.center i) w)) +
-      A.pushforward j (u.chart j) (chartInv (I := I) (A.center i) w) *
-        laplaceBeltrami I (A.partition i) (chartInv (I := I) (A.center i) w)) y
+    2 * inner ℝ (mgradient I (A.partition i) (chartInvMap (I := I) (A.center i) w))
+        (mgradient I (A.pushforward j (u.chart j)) (chartInvMap (I := I) (A.center i) w)) +
+      A.pushforward j (u.chart j) (chartInvMap (I := I) (A.center i) w) *
+        laplaceBeltrami I (A.partition i) (chartInvMap (I := I) (A.center i) w)) y
 
 /-- Pairwise `(i, j)` commutator bound: the lower-order commutator `2⟨∇φ_i, ∇w_j⟩ + w_j Δφ_i` in
 chart `i` has `α`-Hölder constant controlled purely by `C^1` and `C^{1,α}` bounds of `u.chart j`. -/
@@ -175,18 +140,18 @@ private lemma exists_pair_commutator_holder_bound (A : ManifoldAtlas I M) {α : 
   let _ : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.of_le (n := ∞) (WithTop.coe_le_coe.2 le_top)
   let E_d := EuclideanSpace ℝ (Fin (Module.finrank ℝ E))
-  let U : Set E_d := A.chartBall i ∩ chartInv (I := I) (A.center i) ⁻¹' A.chartOpen3 j
+  let U : Set E_d := A.chartBall i ∩ chartInvMap (I := I) (A.center i) ⁻¹' A.chartOpen3 j
   have hU_open : IsOpen U :=
-    (continuousOn_chartInv (A.mapsTo_chartBall i)).isOpen_inter_preimage
+    (continuousOn_chartInvMap (A.center i) (A.mapsTo_chartBall i)).isOpen_inter_preimage
       (A.isOpen_chartBall i) (A.isOpen_chartOpen3 j)
-  let T : Set M := chartInv (I := I) (A.center j) '' A.chartSupport j
+  let T : Set M := chartInvMap (I := I) (A.center j) '' A.chartSupport j
   have hT_closed : IsClosed T :=
     ((A.isCompact_chartSupport j).image_of_continuousOn
-      (continuousOn_chartInv ((A.mapsTo_chartBall j).mono_left
+      (continuousOn_chartInvMap (A.center j) ((A.mapsTo_chartBall j).mono_left
         (A.chartSupport_subset_chartBall j)))).isClosed
-  let K : Set E_d := A.chartSupport i ∩ chartInv (I := I) (A.center i) ⁻¹' T
+  let K : Set E_d := A.chartSupport i ∩ chartInvMap (I := I) (A.center i) ⁻¹' T
   have hK_closed : IsClosed K :=
-    (continuousOn_chartInv ((A.mapsTo_chartBall i).mono_left
+    (continuousOn_chartInvMap (A.center i) ((A.mapsTo_chartBall i).mono_left
       (A.chartSupport_subset_chartBall i))).preimage_isClosed_of_isClosed
         (A.isClosed_chartSupport i) hT_closed
   have hK_comp : IsCompact K := (A.isCompact_chartSupport i).of_isClosed_subset hK_closed
@@ -197,22 +162,22 @@ private lemma exists_pair_commutator_holder_bound (A : ManifoldAtlas I M) {α : 
       (A.chartBall2_subset_chartBall3 j)
         ((A.chartBall_subset_chartBall2 j) (A.chartSupport_subset_chartBall j hw))
     have hwcl3 : w ∈ A.chartClosedBall3 j := A.chartBall3_subset_chartClosedBall3 j hw3
-    change chartInv (I := I) (A.center i) y ∈ A.chartOpen3 j
+    change chartInvMap (I := I) (A.center i) y ∈ A.chartOpen3 j
     rw [← hweq, A.chartOpen3_eq_inter j]
-    exact ⟨by simpa only [extChartAt_source] using
-        chartInv_mem_source (A.mapsTo_chartClosedBall3 j hwcl3),
+    exact ⟨by simpa only [extChartAt_source, TangentBundle.trivializationAt_baseSet] using
+        mapsTo_chartInvMap_baseSet (A.center j) (A.mapsTo_chartClosedBall3 j) hwcl3,
       by simpa only [mem_preimage, A.chartCoord_chartInv j hwcl3] using hw3⟩⟩
   obtain ⟨δ, hδ_pos, hδ_sub⟩ := hK_comp.exists_cthickening_subset_open hU_open hKU
   let W : Set E_d := cthickening δ K
   have hW_comp : IsCompact W := hK_comp.cthickening
-  let τ : E_d → E_d := fun y ↦ A.chartCoord j (chartInv (I := I) (A.center i) y)
+  let τ : E_d → E_d := fun y ↦ A.chartCoord j (chartInvMap (I := I) (A.center i) y)
   have hτ_cd : ContDiffOn ℝ ∞ τ U :=
     (A.contDiffOn_chartTransition i j).mono
       (inter_subset_inter_left _ ((A.chartBall_subset_chartBall2 i).trans
         (A.chartBall2_subset_chartBall3 i)))
   let V : E_d → E_d := fun y ↦
     ∑ k, ∑ l, (2 * chartInvGramMatrix (I := I) (A.center i)
-        (chartInv (I := I) (A.center i) y) k l *
+        (chartInvMap (I := I) (A.center i) y) k l *
       fderiv ℝ (A.partitionChart i) y (EuclideanSpace.single k (1 : ℝ))) •
         fderiv ℝ τ y (EuclideanSpace.single l (1 : ℝ))
   have hV_cd : ContDiffOn ℝ 1 V U := by
@@ -227,7 +192,7 @@ private lemma exists_pair_commutator_holder_bound (A : ManifoldAtlas I M) {α : 
       (WithTop.coe_le_coe.2 le_top)
     have hg : ContDiffOn ℝ ∞
         (fun y ↦ chartInvGramMatrix (I := I) (A.center i)
-          (chartInv (I := I) (A.center i) y) k l) U :=
+          (chartInvMap (I := I) (A.center i) y) k l) U :=
       (contDiffOn_chartInvGramMatrix_entry (A.center i) (A.mapsTo_chartBall3 i) k l).mono hU3
     have hdχ : ContDiffOn ℝ ∞
         (fun y ↦ fderiv ℝ (A.partitionChart i) y (EuclideanSpace.single k (1 : ℝ))) U :=
@@ -237,7 +202,8 @@ private lemma exists_pair_commutator_holder_bound (A : ManifoldAtlas I M) {α : 
       (ContinuousLinearMap.apply ℝ E_d (EuclideanSpace.single l (1 : ℝ))).contDiff.comp_contDiffOn
         hdτ
     exact ((contDiffOn_const.mul hg).mul hdχ).smul hdτl
-  let dFun : E_d → ℝ := fun y ↦ laplaceBeltrami I (A.partition i) (chartInv (I := I) (A.center i) y)
+  let dFun : E_d → ℝ :=
+    fun y ↦ laplaceBeltrami I (A.partition i) (chartInvMap (I := I) (A.center i) y)
   have hdFun_cd : ContDiffOn ℝ 1 dFun U := by
     have h2 : (∞ : WithTop ℕ∞) + 2 = ∞ := by norm_cast
     let _ : IsManifold I ((∞ : WithTop ℕ∞) + 2) M := by
@@ -247,7 +213,7 @@ private lemma exists_pair_commutator_holder_bound (A : ManifoldAtlas I M) {α : 
         (by simpa only [h2] using (A.partition i).contMDiff)
     have hU3 : U ⊆ A.chartBall3 i := inter_subset_left.trans
       ((A.chartBall_subset_chartBall2 i).trans (A.chartBall2_subset_chartBall3 i))
-    exact ((hΔφ.comp_contMDiffOn (contMDiffOn_chartInv
+    exact ((hΔφ.comp_contMDiffOn (contMDiffOn_chartInvMap (A.center i)
       ((A.mapsTo_chartBall3 i).mono_left hU3))).contDiffOn).of_le (WithTop.coe_le_coe.2 le_top)
   obtain ⟨Lτ, hLτ⟩ := exists_lipschitzOnWith_of_contDiffOn_isCompact hU_open hW_comp hδ_sub
     (hτ_cd.of_le (WithTop.coe_le_coe.2 le_top))
@@ -309,19 +275,19 @@ private lemma exists_pair_commutator_holder_bound (A : ManifoldAtlas I M) {α : 
     by_cases hy3 : y ∈ A.chartBall3 i
     · rw [indicator_of_mem hy3]
       by_cases hys : y ∈ A.chartSupport i
-      · have hnotT : chartInv (I := I) (A.center i) y ∉ T := fun hT ↦ hy ⟨hys, hT⟩
+      · have hnotT : chartInvMap (I := I) (A.center i) y ∉ T := fun hT ↦ hy ⟨hys, hT⟩
         have h0_push :
-            A.pushforward j (u.chart j) =ᶠ[𝓝 (chartInv (I := I) (A.center i) y)] 0 := by
+            A.pushforward j (u.chart j) =ᶠ[𝓝 (chartInvMap (I := I) (A.center i) y)] 0 := by
           filter_upwards [hT_closed.isOpen_compl.mem_nhds hnotT] with z hz
           by_cases hz3 : z ∈ A.chartOpen3 j
           · rw [A.pushforward_of_mem j _ hz3]
             exact u.chart_eq_zero_of_notMem j fun hmem ↦ hz ⟨_, hmem, A.chartInv_chartCoord j hz3⟩
           · exact A.pushforward_of_notMem j _ hz3
-        have hg0 :
-            mgradient I (A.pushforward j (u.chart j)) (chartInv (I := I) (A.center i) y) = 0 := by
+        have hg0 : mgradient I (A.pushforward j (u.chart j))
+            (chartInvMap (I := I) (A.center i) y) = 0 := by
           rw [mgradient_def]
-          have hmv :
-              mvfderiv I (A.pushforward j (u.chart j)) (chartInv (I := I) (A.center i) y) = 0 := by
+          have hmv : mvfderiv I (A.pushforward j (u.chart j))
+              (chartInvMap (I := I) (A.center i) y) = 0 := by
             ext v
             change mfderiv I 𝓘(ℝ) (A.pushforward j (u.chart j)) _ v = 0
             rw [h0_push.mfderiv_eq]
@@ -330,12 +296,12 @@ private lemma exists_pair_commutator_holder_bound (A : ManifoldAtlas I M) {α : 
             rfl
           rw [hmv, map_zero]
         rw [hg0, inner_zero_right, mul_zero, zero_add, h0_push.eq_of_nhds, Pi.zero_apply, zero_mul]
-      · have hSi_closed : IsClosed (chartInv (I := I) (A.center i) '' A.chartSupport i) :=
+      · have hSi_closed : IsClosed (chartInvMap (I := I) (A.center i) '' A.chartSupport i) :=
           ((A.isCompact_chartSupport i).image_of_continuousOn
-            (continuousOn_chartInv ((A.mapsTo_chartBall i).mono_left
+            (continuousOn_chartInvMap (A.center i) ((A.mapsTo_chartBall i).mono_left
               (A.chartSupport_subset_chartBall i)))).isClosed
-        have hnotSi : chartInv (I := I) (A.center i) y ∉
-            chartInv (I := I) (A.center i) '' A.chartSupport i := by
+        have hnotSi : chartInvMap (I := I) (A.center i) y ∉
+            chartInvMap (I := I) (A.center i) '' A.chartSupport i := by
           rintro ⟨w, hw, hweq⟩
           have hwcl3 : w ∈ A.chartClosedBall3 i :=
             A.chartBall3_subset_chartClosedBall3 i
@@ -346,7 +312,7 @@ private lemma exists_pair_commutator_holder_bound (A : ManifoldAtlas I M) {α : 
             have := congrArg (A.chartCoord i) hweq
             rwa [A.chartCoord_chartInv i hwcl3, A.chartCoord_chartInv i hycl3] at this
           exact hys (hwy ▸ hw)
-        have h0_part : A.partition i =ᶠ[𝓝 (chartInv (I := I) (A.center i) y)] 0 := by
+        have h0_part : A.partition i =ᶠ[𝓝 (chartInvMap (I := I) (A.center i) y)] 0 := by
           filter_upwards [hSi_closed.isOpen_compl.mem_nhds hnotSi] with z hz
           by_cases hz3 : z ∈ A.chartOpen3 i
           · rw [← partitionChart_chartCoord A i hz3]
@@ -355,9 +321,9 @@ private lemma exists_pair_commutator_holder_bound (A : ManifoldAtlas I M) {α : 
             exact hz ⟨A.chartCoord i z, A.tsupport_partitionChart_subset i hmem,
               A.chartInv_chartCoord i hz3⟩
           · exact partition_eq_zero_of_notMem_chartOpen3 A i hz3
-        have hg0 : mgradient I (A.partition i) (chartInv (I := I) (A.center i) y) = 0 := by
+        have hg0 : mgradient I (A.partition i) (chartInvMap (I := I) (A.center i) y) = 0 := by
           rw [mgradient_def]
-          have hmv : mvfderiv I (A.partition i) (chartInv (I := I) (A.center i) y) = 0 := by
+          have hmv : mvfderiv I (A.partition i) (chartInvMap (I := I) (A.center i) y) = 0 := by
             ext v
             change mfderiv I 𝓘(ℝ) (A.partition i) _ v = 0
             rw [h0_part.mfderiv_eq]
@@ -365,7 +331,7 @@ private lemma exists_pair_commutator_holder_bound (A : ManifoldAtlas I M) {α : 
             rw [mfderiv_const]
             rfl
           rw [hmv, map_zero]
-        have hΔ0 : laplaceBeltrami I (A.partition i) (chartInv (I := I) (A.center i) y) = 0 :=
+        have hΔ0 : laplaceBeltrami I (A.partition i) (chartInvMap (I := I) (A.center i) y) = 0 :=
           laplaceBeltrami_eq_zero_of_eventuallyEq_zero
             ((A.partition i).contMDiff.of_le (WithTop.coe_le_coe.2 le_top)) h0_part
         rw [hg0, inner_zero_left, mul_zero, zero_add, hΔ0, mul_zero]
@@ -378,12 +344,16 @@ private lemma exists_pair_commutator_holder_bound (A : ManifoldAtlas I M) {α : 
     dsimp only [R, pairCommutator]
     rw [indicator_of_mem hy3, A.pushforward_of_mem j _ hy.2]
     congr 1
-    have hsrc := chartInv_mem_source (A.mapsTo_chartBall3 i hy3)
+    have hbase : chartInvMap (I := I) (A.center i) y ∈
+        (trivializationAt E (TangentSpace I) (A.center i)).baseSet :=
+      mapsTo_chartInvMap_baseSet (A.center i) (A.mapsTo_chartBall3 i) hy3
+    have hsrc : chartInvMap (I := I) (A.center i) y ∈ (chartAt H (A.center i)).source := by
+      simpa only [TangentBundle.trivializationAt_baseSet] using hbase
     rw [inner_mgradient_right, mgradient_def,
       rieszDual_eq_sum_chartLocalFrame (I := I) (A.center i) hsrc, map_sum, Finset.mul_sum]
     have hrhs : fderiv ℝ (u.chart j : _ → ℝ) (τ y) (V y) =
         ∑ l, ∑ k, (2 * chartInvGramMatrix (I := I) (A.center i)
-          (chartInv (I := I) (A.center i) y) k l *
+          (chartInvMap (I := I) (A.center i) y) k l *
           fderiv ℝ (A.partitionChart i) y (EuclideanSpace.single k 1)) *
           fderiv ℝ (u.chart j : _ → ℝ) (τ y) (fderiv ℝ τ y (EuclideanSpace.single l 1)) := by
       dsimp only [V]
@@ -394,27 +364,27 @@ private lemma exists_pair_commutator_holder_bound (A : ManifoldAtlas I M) {α : 
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     rw [map_smul, smul_eq_mul, Matrix.mulVec, dotProduct, Finset.sum_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hφ_ev : A.partition i ∘ chartInv (I := I) (A.center i) =ᶠ[𝓝 y] A.partitionChart i := by
+    have hφ_ev : A.partition i ∘ chartInvMap (I := I) (A.center i) =ᶠ[𝓝 y] A.partitionChart i := by
       filter_upwards [(A.isOpen_chartBall3 i).mem_nhds hy3] with w hw
       have hwcl3 : w ∈ A.chartClosedBall3 i := A.chartBall3_subset_chartClosedBall3 i hw
-      have hwopen3 : chartInv (I := I) (A.center i) w ∈ A.chartOpen3 i := by
+      have hwopen3 : chartInvMap (I := I) (A.center i) w ∈ A.chartOpen3 i := by
         rw [A.chartOpen3_eq_inter i]
-        exact ⟨by simpa only [extChartAt_source] using
-            chartInv_mem_source (A.mapsTo_chartClosedBall3 i hwcl3),
+        exact ⟨by simpa only [extChartAt_source, TangentBundle.trivializationAt_baseSet] using
+            mapsTo_chartInvMap_baseSet (A.center i) (A.mapsTo_chartClosedBall3 i) hwcl3,
           by simpa only [mem_preimage, A.chartCoord_chartInv i hwcl3] using hw⟩
       dsimp only [Function.comp_apply]
       rw [← partitionChart_chartCoord A i hwopen3, A.chartCoord_chartInv i hwcl3]
-    have hpart_k : mvfderiv I (A.partition i) (chartInv (I := I) (A.center i) y)
-        (chartLocalFrame (I := I) (A.center i) k (chartInv (I := I) (A.center i) y)) =
+    have hpart_k : mvfderiv I (A.partition i) (chartInvMap (I := I) (A.center i) y)
+        (chartLocalFrame (I := I) (A.center i) k (chartInvMap (I := I) (A.center i) y)) =
         fderiv ℝ (A.partitionChart i) y (EuclideanSpace.single k (1 : ℝ)) := by
       rw [mvfderiv_chartLocalFrame_eq_fderiv_comp_chartInv (A.mapsTo_chartBall3 i hy3)
         ((A.partition i).contMDiff.mdifferentiableAt (by simp)) k, hφ_ev.fderiv_eq]
-    have hpush_ev : A.pushforward j (u.chart j) ∘ chartInv (I := I) (A.center i) =ᶠ[𝓝 y]
+    have hpush_ev : A.pushforward j (u.chart j) ∘ chartInvMap (I := I) (A.center i) =ᶠ[𝓝 y]
         (u.chart j : _ → ℝ) ∘ τ := by
       filter_upwards [hU_open.mem_nhds hy] with w hw
       exact A.pushforward_of_mem j _ hw.2
-    have hpush_l : mvfderiv I (A.pushforward j (u.chart j)) (chartInv (I := I) (A.center i) y)
-        (chartLocalFrame (I := I) (A.center i) l (chartInv (I := I) (A.center i) y)) =
+    have hpush_l : mvfderiv I (A.pushforward j (u.chart j)) (chartInvMap (I := I) (A.center i) y)
+        (chartLocalFrame (I := I) (A.center i) l (chartInvMap (I := I) (A.center i) y)) =
         fderiv ℝ (u.chart j : _ → ℝ) (τ y) (fderiv ℝ τ y (EuclideanSpace.single l (1 : ℝ))) := by
       rw [mvfderiv_chartLocalFrame_eq_fderiv_comp_chartInv (A.mapsTo_chartBall3 i hy3)
         (hpush_md.mdifferentiableAt (by simp)) l, hpush_ev.fderiv_eq]
@@ -423,13 +393,11 @@ private lemma exists_pair_commutator_holder_bound (A : ManifoldAtlas I M) {α : 
       have h2 : HasFDerivAt τ (fderiv ℝ τ y) y :=
         ((hτ_cd.contDiffAt (hU_open.mem_nhds hy)).differentiableAt (by simp)).hasFDerivAt
       rw [(h1.comp y h2).fderiv, ContinuousLinearMap.comp_apply]
-    have hsymm : chartInvGramMatrix (I := I) (A.center i) (chartInv (I := I) (A.center i) y) l k =
-        chartInvGramMatrix (I := I) (A.center i) (chartInv (I := I) (A.center i) y) k l := by
-      have hbase : chartInv (I := I) (A.center i) y ∈
-          (trivializationAt E (TangentSpace I) (A.center i)).baseSet := by
-        simpa only [TangentBundle.trivializationAt_baseSet] using hsrc
+    have hsymm :
+        chartInvGramMatrix (I := I) (A.center i) (chartInvMap (I := I) (A.center i) y) l k =
+        chartInvGramMatrix (I := I) (A.center i) (chartInvMap (I := I) (A.center i) y) k l := by
       have hpos : (chartInvGramMatrix (I := I) (A.center i)
-          (chartInv (I := I) (A.center i) y)).PosDef := by
+          (chartInvMap (I := I) (A.center i) y)).PosDef := by
         rw [chartInvGramMatrix_def]
         exact (posDef_chartGramMatrix (A.center i) hbase).inv
       simpa only [star_trivial] using hpos.isHermitian.apply k l
@@ -456,7 +424,7 @@ private lemma exists_pair_commutator_holder_bound (A : ManifoldAtlas I M) {α : 
         _ = (BV : ℝ) * N₁ + (Bd : ℝ) * N₀ := by ring
     · rw [hR_zero y hy, abs_zero]
       positivity
-  refine holderWith_of_dist_le fun x y ↦ ?_
+  refine holderOnWith_univ.1 (HolderOnWith.of_dist_le fun x _ y _ ↦ ?_)
   change dist (R x) (R y) ≤ _
   by_cases hnot : x ∉ K ∧ y ∉ K
   · rw [hR_zero x hnot.1, hR_zero y hnot.2, dist_self]
@@ -636,23 +604,23 @@ private lemma chartLaplaceOpCLM_eq_chart_laplace_add_comm (A : ManifoldAtlas I M
     have hycl : y ∈ A.chartClosedBall i :=
       A.chartBall_subset_chartClosedBall i (A.chartSupport_subset_chartBall i hys)
     have hL_eq : chartLaplaceOpCLM A hα1 i (u.chart i) y =
-        laplaceBeltrami I (A.pushforward i (u.chart i)) (chartInv (I := I) (A.center i) y) := by
+        laplaceBeltrami I (A.pushforward i (u.chart i)) (chartInvMap (I := I) (A.center i) y) := by
       rw [chartLaplaceOpCLM_apply, chartCoeffA_eq_of_mem_chartClosedBall A i hycl,
         chartCoeffB_eq_of_mem_chartClosedBall A i hycl,
         laplaceBeltrami_comp_chartInv (A.center i) (A.isOpen_chartBall3 i)
           (A.mapsTo_chartBall3 i) (hpush_md i) hy3]
-      have hev : A.pushforward i (u.chart i) ∘ chartInv (I := I) (A.center i) =ᶠ[𝓝 y]
+      have hev : A.pushforward i (u.chart i) ∘ chartInvMap (I := I) (A.center i) =ᶠ[𝓝 y]
           (u.chart i : _ → ℝ) := by
         filter_upwards [(A.isOpen_chartBall3 i).mem_nhds hy3] with w hw
         have hwcl3 : w ∈ A.chartClosedBall3 i := A.chartBall3_subset_chartClosedBall3 i hw
-        have hwopen3 : chartInv (I := I) (A.center i) w ∈ A.chartOpen3 i := by
+        have hwopen3 : chartInvMap (I := I) (A.center i) w ∈ A.chartOpen3 i := by
           rw [A.chartOpen3_eq_inter i]
-          exact ⟨by simpa only [extChartAt_source] using
-              chartInv_mem_source (A.mapsTo_chartClosedBall3 i hwcl3),
+          exact ⟨by simpa only [extChartAt_source, TangentBundle.trivializationAt_baseSet] using
+              mapsTo_chartInvMap_baseSet (A.center i) (A.mapsTo_chartClosedBall3 i) hwcl3,
             by simpa only [mem_preimage, A.chartCoord_chartInv i hwcl3] using hw⟩
         dsimp only [Function.comp_apply]
         rw [A.pushforward_of_mem i _ hwopen3, A.chartCoord_chartInv i hwcl3]
-      have hfd1 : fderiv ℝ (A.pushforward i (u.chart i) ∘ chartInv (I := I) (A.center i)) =ᶠ[𝓝 y]
+      have hfd1 : fderiv ℝ (A.pushforward i (u.chart i) ∘ chartInvMap (I := I) (A.center i)) =ᶠ[𝓝 y]
           fderiv ℝ (u.chart i : _ → ℝ) := by
         filter_upwards [hev.eventuallyEq_nhds] with w hw
         exact hw.fderiv_eq
@@ -660,15 +628,15 @@ private lemma chartLaplaceOpCLM_eq_chart_laplace_add_comm (A : ManifoldAtlas I M
     rw [hL_eq, hpush_eq, laplaceBeltrami_mul I
       ((A.partition i).contMDiff.of_le (WithTop.coe_le_coe.2 le_top)) u.contMDiff]
     have hfirst : (laplaceBeltramiCLM A hα1 u).chart i y =
-        A.partition i (chartInv (I := I) (A.center i) y) *
-          laplaceBeltrami I (u : M → ℝ) (chartInv (I := I) (A.center i) y) := by
+        A.partition i (chartInvMap (I := I) (A.center i) y) *
+          laplaceBeltrami I (u : M → ℝ) (chartInvMap (I := I) (A.center i) y) := by
       rw [ManifoldCkHolder.chart_apply_eq_loc, A.loc_eq_partitionChart_mul,
         laplaceBeltramiCLM_apply]
       have hycl3 : y ∈ A.chartClosedBall3 i := A.chartBall3_subset_chartClosedBall3 i hy3
-      have hyopen3 : chartInv (I := I) (A.center i) y ∈ A.chartOpen3 i := by
+      have hyopen3 : chartInvMap (I := I) (A.center i) y ∈ A.chartOpen3 i := by
         rw [A.chartOpen3_eq_inter i]
-        exact ⟨by simpa only [extChartAt_source] using
-            chartInv_mem_source (A.mapsTo_chartClosedBall3 i hycl3),
+        exact ⟨by simpa only [extChartAt_source, TangentBundle.trivializationAt_baseSet] using
+            mapsTo_chartInvMap_baseSet (A.center i) (A.mapsTo_chartClosedBall3 i) hycl3,
           by simpa only [mem_preimage, A.chartCoord_chartInv i hycl3] using hy3⟩
       rw [← partitionChart_chartCoord A i hyopen3, A.chartCoord_chartInv i hycl3]
     rw [hfirst]
@@ -676,14 +644,14 @@ private lemma chartLaplaceOpCLM_eq_chart_laplace_add_comm (A : ManifoldAtlas I M
       ← Finset.sum_mul, ← inner_sum]
     have hu_sum : (u : M → ℝ) = fun z ↦ ∑ j : Fin A.count, A.pushforward j (u.chart j) z :=
       coe_eq_sum_pushforward u
-    have hgrad_sum : mgradient I (u : M → ℝ) (chartInv (I := I) (A.center i) y) =
+    have hgrad_sum : mgradient I (u : M → ℝ) (chartInvMap (I := I) (A.center i) y) =
         ∑ j : Fin A.count, mgradient I (A.pushforward j (u.chart j))
-          (chartInv (I := I) (A.center i) y) := by
+          (chartInvMap (I := I) (A.center i) y) := by
       have hrec : ∀ (s : Finset (Fin A.count)),
           mgradient I (fun z ↦ ∑ j ∈ s, A.pushforward j (u.chart j) z)
-              (chartInv (I := I) (A.center i) y) =
+              (chartInvMap (I := I) (A.center i) y) =
             ∑ j ∈ s, mgradient I (A.pushforward j (u.chart j))
-              (chartInv (I := I) (A.center i) y) := by
+              (chartInvMap (I := I) (A.center i) y) := by
         intro s
         classical
         induction s using Finset.induction_on with
@@ -697,13 +665,13 @@ private lemma chartLaplaceOpCLM_eq_chart_laplace_add_comm (A : ManifoldAtlas I M
             Pi.add_apply, Finset.sum_insert ha, ih]
       rw [hu_sum]
       exact hrec Finset.univ
-    rw [hgrad_sum, show u (chartInv (I := I) (A.center i) y) =
-      ∑ j : Fin A.count, A.pushforward j (u.chart j) (chartInv (I := I) (A.center i) y) from
+    rw [hgrad_sum, show u (chartInvMap (I := I) (A.center i) y) =
+      ∑ j : Fin A.count, A.pushforward j (u.chart j) (chartInvMap (I := I) (A.center i) y) from
         congrFun hu_sum _]
     ring
   · have hL0 : chartLaplaceOpCLM A hα1 i (u.chart i) y = 0 := by
       simpa only [chartLaplaceSupportedCLM_apply] using
-        mem_supportedHolderSubmodule_iff.1 (chartLaplaceSupportedCLM A hα1 i u).2 y hys
+        mem_supportedHolderSubmodule_iff.1 (chartLaplaceSupportedCLM A hα1 i u).property y hys
     have hC0 : (laplaceBeltramiCLM A hα1 u).chart i y = 0 :=
       (laplaceBeltramiCLM A hα1 u).chart_eq_zero_of_notMem i hys
     rw [hL0, hC0, zero_add]
@@ -712,12 +680,12 @@ private lemma chartLaplaceOpCLM_eq_chart_laplace_add_comm (A : ManifoldAtlas I M
     dsimp only [pairCommutator]
     by_cases hy3 : y ∈ A.chartBall3 i
     · rw [indicator_of_mem hy3]
-      have hSi_closed : IsClosed (chartInv (I := I) (A.center i) '' A.chartSupport i) :=
+      have hSi_closed : IsClosed (chartInvMap (I := I) (A.center i) '' A.chartSupport i) :=
         ((A.isCompact_chartSupport i).image_of_continuousOn
-          (continuousOn_chartInv ((A.mapsTo_chartBall i).mono_left
+          (continuousOn_chartInvMap (A.center i) ((A.mapsTo_chartBall i).mono_left
             (A.chartSupport_subset_chartBall i)))).isClosed
-      have hnotSi : chartInv (I := I) (A.center i) y ∉
-          chartInv (I := I) (A.center i) '' A.chartSupport i := by
+      have hnotSi : chartInvMap (I := I) (A.center i) y ∉
+          chartInvMap (I := I) (A.center i) '' A.chartSupport i := by
         rintro ⟨w, hw, hweq⟩
         have hwcl3 : w ∈ A.chartClosedBall3 i :=
           A.chartBall3_subset_chartClosedBall3 i
@@ -728,7 +696,7 @@ private lemma chartLaplaceOpCLM_eq_chart_laplace_add_comm (A : ManifoldAtlas I M
           have := congrArg (A.chartCoord i) hweq
           rwa [A.chartCoord_chartInv i hwcl3, A.chartCoord_chartInv i hycl3] at this
         exact hys (hwy ▸ hw)
-      have h0_part : A.partition i =ᶠ[𝓝 (chartInv (I := I) (A.center i) y)] 0 := by
+      have h0_part : A.partition i =ᶠ[𝓝 (chartInvMap (I := I) (A.center i) y)] 0 := by
         filter_upwards [hSi_closed.isOpen_compl.mem_nhds hnotSi] with z hz
         by_cases hz3 : z ∈ A.chartOpen3 i
         · rw [← partitionChart_chartCoord A i hz3]
@@ -737,9 +705,9 @@ private lemma chartLaplaceOpCLM_eq_chart_laplace_add_comm (A : ManifoldAtlas I M
           exact hz ⟨A.chartCoord i z, A.tsupport_partitionChart_subset i hmem,
             A.chartInv_chartCoord i hz3⟩
         · exact partition_eq_zero_of_notMem_chartOpen3 A i hz3
-      have hg0 : mgradient I (A.partition i) (chartInv (I := I) (A.center i) y) = 0 := by
+      have hg0 : mgradient I (A.partition i) (chartInvMap (I := I) (A.center i) y) = 0 := by
         rw [mgradient_def]
-        have hmv : mvfderiv I (A.partition i) (chartInv (I := I) (A.center i) y) = 0 := by
+        have hmv : mvfderiv I (A.partition i) (chartInvMap (I := I) (A.center i) y) = 0 := by
           ext v
           change mfderiv I 𝓘(ℝ) (A.partition i) _ v = 0
           rw [h0_part.mfderiv_eq]
@@ -747,7 +715,7 @@ private lemma chartLaplaceOpCLM_eq_chart_laplace_add_comm (A : ManifoldAtlas I M
           rw [mfderiv_const]
           rfl
         rw [hmv, map_zero]
-      have hΔ0 : laplaceBeltrami I (A.partition i) (chartInv (I := I) (A.center i) y) = 0 :=
+      have hΔ0 : laplaceBeltrami I (A.partition i) (chartInvMap (I := I) (A.center i) y) = 0 :=
         laplaceBeltrami_eq_zero_of_eventuallyEq_zero
           ((A.partition i).contMDiff.of_le (WithTop.coe_le_coe.2 le_top)) h0_part
       rw [hg0, inner_zero_left, mul_zero, zero_add, hΔ0, mul_zero]
@@ -773,7 +741,7 @@ public theorem global_schauder_estimate (A : ManifoldAtlas I M) {α : ℝ≥0}
       rw [← (u.chart i).iteratedFDeriv_eq 0 y, show ((0 : Fin 3) : ℕ) = 0 from rfl,
         norm_iteratedFDeriv_zero, Real.norm_eq_abs, u.chart_apply_eq_loc i y,
         A.loc_eq_partitionChart_mul, abs_mul, abs_of_nonneg (A.partitionChart_nonneg i y)]
-      calc A.partitionChart i y * |u (chartInv (I := I) (A.center i) y)|
+      calc A.partitionChart i y * |u (chartInvMap (I := I) (A.center i) y)|
           ≤ 1 * N := mul_le_mul (A.partitionChart_le_one i y) (huN _) (abs_nonneg _) zero_le_one
         _ = N := one_mul N
     have h1 : ‖(u.chart i).iteratedFDeriv 1‖ = 0 := by
@@ -869,7 +837,7 @@ public theorem global_schauder_estimate (A : ManifoldAtlas I M) {α : ℝ≥0}
   have hu_chart_bd : ∀ j y, |u.chart j y| ≤ N := fun j y ↦ by
     rw [u.chart_apply_eq_loc j y, A.loc_eq_partitionChart_mul, abs_mul,
       abs_of_nonneg (A.partitionChart_nonneg j y)]
-    calc A.partitionChart j y * |u (chartInv (I := I) (A.center j) y)|
+    calc A.partitionChart j y * |u (chartInvMap (I := I) (A.center j) y)|
         ≤ 1 * N := mul_le_mul (A.partitionChart_le_one j y) (huN _) (abs_nonneg _) zero_le_one
       _ = N := one_mul N
   let P : ℝ := c' * N + 2 * H_tot * ε ^ (α : ℝ)
@@ -925,7 +893,7 @@ public theorem global_schauder_estimate (A : ManifoldAtlas I M) {α : ℝ≥0}
     have hcomm_i : HolderWith
         ((∑ j : Fin A.count, Cpair i j) * (Nnn + Pnn + (Pnn + 2 * Nnn) + (Pnn + 2 * Pnn))) α
         (fun y ↦ ∑ j : Fin A.count, pairCommutator A i j u y) := by
-      have hsum := holderWith_finset_sum Finset.univ fun j _ ↦
+      have hsum := HolderWith.sum (s := Finset.univ) fun j _ ↦
         hCpair i j u Nnn Pnn (Pnn + 2 * Nnn) (Pnn + 2 * Pnn)
           (fun y ↦ by rw [Real.norm_eq_abs]; exact hu_chart_bd j y)
           (hinterp j).1 (hH₀ j) (hH₁ j)
@@ -1035,7 +1003,8 @@ private lemma tendsto_laplaceBeltrami_of_tendsto_charts {A : ManifoldAtlas I M} 
     refine (tendsto_finsetSum _ fun k _ ↦ tendsto_finsetSum _ fun l _ ↦ ?_).add ?_
     · refine tendsto_const_nhds.mul ?_
       have h2 := ((BoundedContinuousFunction.evalCLM ℝ y).continuous.tendsto _).comp (hconv j 2)
-      have hev2 := ((evalML (k := 2) (G := EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))
+      have hev2 := ((ContinuousMultilinearMap.apply ℝ
+        (fun _ : Fin 2 ↦ EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) ℝ
         ![EuclideanSpace.single k (1 : ℝ), EuclideanSpace.single l (1 : ℝ)]).continuous.tendsto
           _).comp h2
       refine (hev2.congr' (Eventually.of_forall fun n ↦ ?_)).trans ?_
@@ -1052,13 +1021,16 @@ private lemma tendsto_laplaceBeltrami_of_tendsto_charts {A : ManifoldAtlas I M} 
           change (iteratedFDeriv ℝ 2 (⇑(w.chart j)) y) ![_, _] = _
           rw [iteratedFDeriv_two_apply]
           rfl
-        have hval' : evalML ![EuclideanSpace.single k (1 : ℝ), EuclideanSpace.single l (1 : ℝ)]
+        have hval' : ContinuousMultilinearMap.apply ℝ
+            (fun _ : Fin 2 ↦ EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) ℝ
+            ![EuclideanSpace.single k (1 : ℝ), EuclideanSpace.single l (1 : ℝ)]
             (BoundedContinuousFunction.evalCLM ℝ y ((w.chart j).iteratedFDeriv 2)) =
             fderiv ℝ (fderiv ℝ (w.chart j : _ → ℝ)) y
               (EuclideanSpace.single k (1 : ℝ)) (EuclideanSpace.single l (1 : ℝ)) := hval
         exact le_of_eq (congrArg 𝓝 hval')
     · have h1 := ((BoundedContinuousFunction.evalCLM ℝ y).continuous.tendsto _).comp (hconv j 1)
-      have hev1 := ((evalML (k := 1) (G := EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))
+      have hev1 := ((ContinuousMultilinearMap.apply ℝ
+        (fun _ : Fin 1 ↦ EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) ℝ
         ![chartCoeffB A j y]).continuous.tendsto _).comp h1
       refine (hev1.congr' (Eventually.of_forall fun n ↦ ?_)).trans ?_
       · change ((u n).chart j).iteratedFDeriv 1 y ![_] = _
@@ -1072,7 +1044,9 @@ private lemma tendsto_laplaceBeltrami_of_tendsto_charts {A : ManifoldAtlas I M} 
           change (iteratedFDeriv ℝ 1 (⇑(w.chart j)) y) ![_] = _
           rw [iteratedFDeriv_one_apply]
           rfl
-        have hval' : evalML ![chartCoeffB A j y]
+        have hval' : ContinuousMultilinearMap.apply ℝ
+            (fun _ : Fin 1 ↦ EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) ℝ
+            ![chartCoeffB A j y]
             (BoundedContinuousFunction.evalCLM ℝ y ((w.chart j).iteratedFDeriv 1)) =
             fderiv ℝ (w.chart j : _ → ℝ) y (chartCoeffB A j y) := hval
         exact le_of_eq (congrArg 𝓝 hval')
@@ -1333,7 +1307,7 @@ private def laplaceBeltramiZeroMeanCLM (A : ManifoldAtlas I M) {α : ℝ≥0} (h
   ((laplaceBeltramiCLM A hα1).comp (avgCLM 2 A α).ker.subtypeL).codRestrict
     (avgCLM 0 A α).ker fun u ↦ by
       rw [LinearMap.mem_ker]
-      exact avgCLM_laplaceBeltramiCLM A hα1 u.1
+      exact avgCLM_laplaceBeltramiCLM A hα1 u.val
 
 /-- **Zero-mean Laplace–Beltrami isomorphism**: on a compact connected Riemannian manifold without
 boundary, `Δ_g` restricts to a continuous linear equivalence
@@ -1347,17 +1321,17 @@ public def laplaceBeltramiZeroMeanCLE (A : ManifoldAtlas I M) {α : ℝ≥0}
   refine ContinuousLinearEquiv.ofBijective (laplaceBeltramiZeroMeanCLM A hα1.le) ?_ ?_
   · rw [LinearMap.ker_eq_bot]
     intro u₁ u₂ heq
-    have hlap : ∀ x, laplaceBeltrami I ((u₁.1 - u₂.1 : ManifoldCkHolder 2 A α) : M → ℝ) x = 0 :=
+    have hlap : ∀ x, laplaceBeltrami I ((u₁.val - u₂.val : ManifoldCkHolder 2 A α) : M → ℝ) x = 0 :=
       fun x ↦ by
-        have h := congrArg (fun g : (avgCLM 0 A α).ker ↦ g.1 x) heq
-        change laplaceBeltramiCLM A hα1.le u₁.1 x = laplaceBeltramiCLM A hα1.le u₂.1 x at h
+        have h := congrArg (fun g : (avgCLM 0 A α).ker ↦ g.val x) heq
+        change laplaceBeltramiCLM A hα1.le u₁.val x = laplaceBeltramiCLM A hα1.le u₂.val x at h
         rw [← sub_eq_zero] at h
-        have hsub : laplaceBeltramiCLM A hα1.le (u₁.1 - u₂.1) x = 0 := by
+        have hsub : laplaceBeltramiCLM A hα1.le (u₁.val - u₂.val) x = 0 := by
           simpa only [map_sub, ManifoldCkHolder.sub_apply] using h
         rwa [laplaceBeltramiCLM_apply] at hsub
-    have havg : avgCLM 2 A α (u₁.1 - u₂.1) = 0 := by
-      have hu₁ : avgCLM 2 A α u₁.1 = 0 := LinearMap.mem_ker.1 u₁.2
-      have hu₂ : avgCLM 2 A α u₂.1 = 0 := LinearMap.mem_ker.1 u₂.2
+    have havg : avgCLM 2 A α (u₁.val - u₂.val) = 0 := by
+      have hu₁ : avgCLM 2 A α u₁.val = 0 := LinearMap.mem_ker.1 u₁.property
+      have hu₂ : avgCLM 2 A α u₂.val = 0 := LinearMap.mem_ker.1 u₂.property
       rw [map_sub, hu₁, hu₂, sub_self]
     exact Subtype.ext (sub_eq_zero.1 (eq_zero_of_avg_eq_zero_of_laplace_eq_zero A havg hlap))
   · rw [LinearMap.range_eq_top]
@@ -1371,7 +1345,7 @@ public def laplaceBeltramiZeroMeanCLE (A : ManifoldAtlas I M) {α : ℝ≥0}
 public theorem coe_laplaceBeltramiZeroMeanCLE (A : ManifoldAtlas I M) {α : ℝ≥0}
     (hα : 0 < α) (hα1 : α < 1) (u : (avgCLM 2 A α).ker) :
     (laplaceBeltramiZeroMeanCLE A hα hα1 u : ManifoldCkHolder 0 A α) =
-      laplaceBeltramiCLM A hα1.le u.1 := by
+      laplaceBeltramiCLM A hα1.le u.val := by
   rw [laplaceBeltramiZeroMeanCLE, ContinuousLinearEquiv.coeFn_ofBijective]
   rfl
 

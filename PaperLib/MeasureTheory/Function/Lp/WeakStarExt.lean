@@ -68,6 +68,8 @@ sequential compactness of norm-bounded sequences in `L^∞(μ)`.
 * W. Rudin, *Functional Analysis*, 2nd ed., McGraw-Hill, 1991, ISBN 0-07-054236-8.
 * N. Dunford and J. T. Schwartz, *Linear Operators, Part I: General Theory*,
   Wiley Classics Library, John Wiley & Sons, 1988, ISBN 0-471-60848-3.
+* Guangfu Cao, Li He, Shuqing Zhang, *Compactness of Toeplitz Operators on the Bergman Space*,
+  arXiv:2609.24614 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -127,14 +129,9 @@ theorem weakStarTendsto_iff_weakDual [SigmaFinite μ] {ι : Type*} {F : ι → L
     WeakStarTendsto F l G ↔
       Tendsto (fun i ↦ StrongDual.toWeakDual (dualOneEquivSigmaFinite 𝕜 μ (F i))) l
         (𝓝 (StrongDual.toWeakDual (dualOneEquivSigmaFinite 𝕜 μ G))) := by
-  rw [_root_.tendsto_iff_forall_eval_tendsto_topDualPairing, weakStarTendsto_iff]
+  rw [WeakDual.tendsto_iff_forall_eval_tendsto, weakStarTendsto_iff]
   refine forall_congr' fun h ↦ ?_
-  have heq : ∀ u : Lp 𝕜 ∞ μ,
-      topDualPairing 𝕜 (Lp 𝕜 1 μ) (StrongDual.toWeakDual (dualOneEquivSigmaFinite 𝕜 μ u)) h =
-        ∫ x, u x * h x ∂μ := fun u ↦ by
-    change (StrongDual.toWeakDual (dualOneEquivSigmaFinite 𝕜 μ u)) h = _
-    rw [StrongDual.toWeakDual_apply, dualOneEquivSigmaFinite_apply]
-  simp only [heq]
+  simp only [StrongDual.toWeakDual_apply, dualOneEquivSigmaFinite_apply]
 
 /-- Weak-$*$ limits in $L^\infty(\mu)$ are unique along any nontrivial filter when `μ` is
 `σ`-finite. -/

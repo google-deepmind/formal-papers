@@ -42,6 +42,11 @@ opposite ideal lattice `(Ideal R)ᵒᵈ` yields `RingIdealMeadow R`, which is a 
 - `DirectedRingLattice.ofRingIdeals`, `RingIdealMeadow`, `RingIdealMeadow.isUnit_mk_inf_iff`,
   `RingIdealMeadow.isCommonMeadow_of_isArtinianRing`,
   `RingIdealMeadow.isCommonMeadow_of_booleanRing`, `RingIdealMeadow.not_isCommonMeadow_int`
+
+## References
+
+* João Dias, Bruno Dinis, *Flasque Meadows*, arXiv:2407.08375 (2024) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section

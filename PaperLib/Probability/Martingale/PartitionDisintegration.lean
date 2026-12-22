@@ -20,7 +20,7 @@ import Mathlib.Probability.Distributions.Uniform
 import Mathlib.Probability.Martingale.Convergence
 import Mathlib.Probability.Process.LimitProcess
 import Mathlib.Topology.UniformSpace.HeineCantor
-import TauCeti.MeasureTheory.Function.Lp.LinftyAlgebra
+import TauCeti.MeasureTheory.Function.Lp.Linfty.Algebra
 
 /-!
 # Martingale Partition Disintegration and Refining Borel Partitions
@@ -88,6 +88,11 @@ state-valued fields $\gamma : K \to \mathrm{stateSpace}(M)$:
   `ProbabilityTheory.exists_stateSpace_lifting_of_positiveLinearMap_completion`
 * `ProbabilityTheory.exists_bool_uniform_stateSpace_lifting_witness`,
   `ProbabilityTheory.exists_positiveLinearMap_not_unital_no_stateSpace_lifting`
+
+## References
+
+* Hridoyananda Saikia, *Choquet-Type Relations and a State Space Level Amendment of Arveson's
+  Hyperrigidity Conjecture*, arXiv:2608.17868 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -633,7 +638,7 @@ private lemma martingale_re_partitionStateSeq {M K : Type*} [CStarAlgebra M]
     {γ₀ : WeakDual ℂ M} (hγ₀ : γ₀ ∈ TauCeti.stateSpace M) (T : M) :
     Martingale (fun n x ↦ (partitionStateSeq μ Γ hpos γ₀ n x T).re)
       (countableFiltration K) μ := by
-  refine ⟨fun n ↦ ?_, fun i j hij ↦ ?_⟩
+  refine ⟨fun n ↦ ?_, fun {i j} hij ↦ ?_⟩
   · exact Complex.continuous_re.comp_stronglyMeasurable
       (stronglyMeasurable_partitionStateSeq_apply μ Γ hpos γ₀ n T)
   · have hint_j : Integrable (fun x ↦ (partitionStateSeq μ Γ hpos γ₀ j x T).re) μ :=
@@ -660,7 +665,7 @@ private lemma martingale_im_partitionStateSeq {M K : Type*} [CStarAlgebra M]
     {γ₀ : WeakDual ℂ M} (hγ₀ : γ₀ ∈ TauCeti.stateSpace M) (T : M) :
     Martingale (fun n x ↦ (partitionStateSeq μ Γ hpos γ₀ n x T).im)
       (countableFiltration K) μ := by
-  refine ⟨fun n ↦ ?_, fun i j hij ↦ ?_⟩
+  refine ⟨fun n ↦ ?_, fun {i j} hij ↦ ?_⟩
   · exact Complex.continuous_im.comp_stronglyMeasurable
       (stronglyMeasurable_partitionStateSeq_apply μ Γ hpos γ₀ n T)
   · have hint_j : Integrable (fun x ↦ (partitionStateSeq μ Γ hpos γ₀ j x T).im) μ :=
@@ -801,7 +806,7 @@ theorem exists_stateSpace_lifting_of_positiveLinearMap
     have hγ_ae_L : (fun x : K ↦ γ x T) =ᵐ[μ] L := by
       filter_upwards [hL_tendsto] with x hx
       have hx_u : Tendsto (fun n ↦ γSeq n x T) 𝒰 (𝓝 (γ x T)) :=
-        (WeakDual.eval_continuous T).tendsto (γ x) |>.comp (hγ_tendsto x)
+        (WeakDual.continuous_eval continuous_id T).tendsto (γ x) |>.comp (hγ_tendsto x)
       exact tendsto_nhds_unique hx_u (hx.mono_left (Ultrafilter.of_le atTop))
     have hL_int : Integrable L μ := by
       refine Integrable.of_bound hL_sm.aestronglyMeasurable ‖T‖ ?_

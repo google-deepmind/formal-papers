@@ -36,7 +36,7 @@ public section
 
 namespace PaperLib.Temporal
 
-open FirstOrder FirstOrder.Language Cslib.Logic PaperLib.ModelTheory PaperLib.UniversalAlgebra
+open FirstOrder FirstOrder.Language PaperLib.ModelTheory PaperLib.UniversalAlgebra
 
 private theorem fin2_fun_eq_vec {α : Type*} (f : Fin 2 → α) : f = ![f 0, f 1] := by
   ext j; fin_cases j <;> rfl
@@ -235,44 +235,44 @@ private theorem binary_dip_implies_opPp_or_opLl {L : Language.{0, 0}}
     obtain ⟨M1, hM1⟩ := finRamsey_of_finite (α := Fin 3 × Fin 3 × Fin 3) (N + 3)
     let K := max N M1
     obtain ⟨M2, hM2⟩ := finRamsey_of_finite (α := Fin 3 × Fin 3 × Fin 3) (K + 3)
-    let vH : Fin M2 → ℚ := fun j => uH j.1
+    let vH : Fin M2 → ℚ := fun j => uH j.val
     have hvH : StrictMono vH := fun i j hij => huH_mono hij
     obtain ⟨T3raw, A, B, hA_m, hB_m, hA_r, hB_r, hAB⟩ :=
       product_ramsey_lt_preserving_on hglt huH_mono vH hvH hM2
     have hA_b : ∀ i, 1 < A i ∧ A i < 2 := fun i => by
       obtain ⟨n, hn⟩ := hA_r i; exact hn ▸ huH_bounds n
     have hB_b : ∀ j, 1 < B j ∧ B j < 2 := fun j => by
-      obtain ⟨j', hj'⟩ := hB_r j; exact hj' ▸ huH_bounds j'.1
+      obtain ⟨j', hj'⟩ := hB_r j; exact hj' ▸ huH_bounds j'.val
     by_cases hdom : T3raw.isSecondDom = true
     · -- No swap needed! `B` has length `K ≥ M1`.
-      let vB : Fin M1 → ℚ := fun j => B ⟨j.1, lt_of_lt_of_le j.2 (le_max_right N M1)⟩
+      let vB : Fin M1 → ℚ := fun j => B ⟨j.val, lt_of_lt_of_le j.isLt (le_max_right N M1)⟩
       have hvB : StrictMono vB := fun i j hij => hB_m hij
       obtain ⟨T1, xL, yH, hxL_m, hyH_m, hxL_r, hyH_r, hxLyH⟩ :=
         product_ramsey_lt_preserving_on hglt huL_mono vB hvB hM1
-      let xH : Fin N → ℚ := fun i => A ⟨i.1, lt_of_lt_of_le i.2 (le_max_left N M1)⟩
+      let xH : Fin N → ℚ := fun i => A ⟨i.val, lt_of_lt_of_le i.isLt (le_max_left N M1)⟩
       refine ⟨(false, T1, T3raw), hdom, xL, xH, yH, hxL_m, fun i j hij => hA_m hij, hyH_m, ?_, ?_,
         hxLyH, ?_⟩
       · intro i j
         obtain ⟨n, hn⟩ := hxL_r i
         have h1 := hn ▸ huL_lt0 n
-        have h2 := (hA_b ⟨j.1, lt_of_lt_of_le j.2 (le_max_left N M1)⟩).1
+        have h2 := (hA_b ⟨j.val, lt_of_lt_of_le j.isLt (le_max_left N M1)⟩).1
         linarith
       · intro i₁ i₂ j₁ j₂
         obtain ⟨n1, hn1⟩ := hxL_r i₁
         obtain ⟨m1, hm1⟩ := hyH_r j₁
         obtain ⟨m2, hm2⟩ := hyH_r j₂
         have hlt_L : g ![xL i₁, yH j₁] < g ![0, 2] :=
-          hlt_mon (hn1 ▸ huL_lt0 n1) (hm1 ▸ (hB_b ⟨m1.1, _⟩).2)
+          hlt_mon (hn1 ▸ huL_lt0 n1) (hm1 ▸ (hB_b ⟨m1.val, _⟩).2)
         have hgt_H : g ![1, 1] < g ![xH i₂, yH j₂] :=
-          hlt_mon (hA_b ⟨i₂.1, _⟩).1 (hm2 ▸ (hB_b ⟨m2.1, _⟩).1)
+          hlt_mon (hA_b ⟨i₂.val, _⟩).1 (hm2 ▸ (hB_b ⟨m2.val, _⟩).1)
         exact lt_of_lt_of_le hlt_L hdip1 |>.trans hgt_H
       · intro i₁ i₂ j₁ j₂
         obtain ⟨m1, hm1⟩ := hyH_r j₁
         obtain ⟨m2, hm2⟩ := hyH_r j₂
-        have heq1 : yH j₁ = B ⟨m1.1, lt_of_lt_of_le m1.2 (le_max_right N M1)⟩ := hm1.symm
-        have heq2 : yH j₂ = B ⟨m2.1, lt_of_lt_of_le m2.2 (le_max_right N M1)⟩ := hm2.symm
+        have heq1 : yH j₁ = B ⟨m1.val, lt_of_lt_of_le m1.isLt (le_max_right N M1)⟩ := hm1.symm
+        have heq2 : yH j₂ = B ⟨m2.val, lt_of_lt_of_le m2.isLt (le_max_right N M1)⟩ := hm2.symm
         rw [heq1, heq2]
-        exact hAB ⟨i₁.1, _⟩ ⟨i₂.1, _⟩ ⟨m1.1, _⟩ ⟨m2.1, _⟩
+        exact hAB ⟨i₁.val, _⟩ ⟨i₂.val, _⟩ ⟨m1.val, _⟩ ⟨m2.val, _⟩
     · -- Swap arguments of `g`!
       have hdom_f : T3raw.isSecondDom = false := Bool.eq_false_iff.mpr hdom
       have hsw_dom : T3raw.swap.isSecondDom = true := T3raw.isSecondDom_swap hdom_f
@@ -280,17 +280,17 @@ private theorem binary_dip_implies_opPp_or_opLl {L : Language.{0, 0}}
       have hgslt : IsPolymorphism gs relLt := fun rows hrows => by
         change g ![rows 1 0, rows 0 0] < g ![rows 1 1, rows 0 1]
         exact hlt_mon (hrows 1) (hrows 0)
-      let vA : Fin M1 → ℚ := fun j => A ⟨j.1, lt_of_lt_of_le j.2 (le_max_right N M1)⟩
+      let vA : Fin M1 → ℚ := fun j => A ⟨j.val, lt_of_lt_of_le j.isLt (le_max_right N M1)⟩
       have hvA : StrictMono vA := fun i j hij => hA_m hij
       obtain ⟨T1, xL, yH, hxL_m, hyH_m, hxL_r, hyH_r, hxLyH⟩ :=
         product_ramsey_lt_preserving_on hgslt huL_mono vA hvA hM1
-      let xH : Fin N → ℚ := fun i => B ⟨i.1, lt_of_lt_of_le i.2 (le_max_left N M1)⟩
+      let xH : Fin N → ℚ := fun i => B ⟨i.val, lt_of_lt_of_le i.isLt (le_max_left N M1)⟩
       refine ⟨(true, T1, T3raw.swap), hsw_dom, xL, xH, yH, hxL_m, fun i j hij => hB_m hij, hyH_m,
         ?_, ?_, hxLyH, ?_⟩
       · intro i j
         obtain ⟨n, hn⟩ := hxL_r i
         have h1 := hn ▸ huL_lt0 n
-        have h2 := (hB_b ⟨j.1, lt_of_lt_of_le j.2 (le_max_left N M1)⟩).1
+        have h2 := (hB_b ⟨j.val, lt_of_lt_of_le j.isLt (le_max_left N M1)⟩).1
         linarith
       · intro i₁ i₂ j₁ j₂
         obtain ⟨n1, hn1⟩ := hxL_r i₁
@@ -298,18 +298,18 @@ private theorem binary_dip_implies_opPp_or_opLl {L : Language.{0, 0}}
         obtain ⟨m2, hm2⟩ := hyH_r j₂
         change g ![yH j₁, xL i₁] < g ![yH j₂, xH i₂]
         have hlt_L : g ![yH j₁, xL i₁] < g ![2, 0] :=
-          hlt_mon (hm1 ▸ (hA_b ⟨m1.1, _⟩).2) (hn1 ▸ huL_lt0 n1)
+          hlt_mon (hm1 ▸ (hA_b ⟨m1.val, _⟩).2) (hn1 ▸ huL_lt0 n1)
         have hgt_H : g ![1, 1] < g ![yH j₂, xH i₂] :=
-          hlt_mon (hm2 ▸ (hA_b ⟨m2.1, _⟩).1) (hB_b ⟨i₂.1, _⟩).1
+          hlt_mon (hm2 ▸ (hA_b ⟨m2.val, _⟩).1) (hB_b ⟨i₂.val, _⟩).1
         exact lt_of_lt_of_le hlt_L hdip2 |>.trans hgt_H
       · intro i₁ i₂ j₁ j₂
         obtain ⟨m1, hm1⟩ := hyH_r j₁
         obtain ⟨m2, hm2⟩ := hyH_r j₂
-        have heq1 : yH j₁ = A ⟨m1.1, lt_of_lt_of_le m1.2 (le_max_right N M1)⟩ := hm1.symm
-        have heq2 : yH j₂ = A ⟨m2.1, lt_of_lt_of_le m2.2 (le_max_right N M1)⟩ := hm2.symm
+        have heq1 : yH j₁ = A ⟨m1.val, lt_of_lt_of_le m1.isLt (le_max_right N M1)⟩ := hm1.symm
+        have heq2 : yH j₂ = A ⟨m2.val, lt_of_lt_of_le m2.isLt (le_max_right N M1)⟩ := hm2.symm
         change g ![yH j₁, xH i₁] ≤ g ![yH j₂, xH i₂] ↔ _
         rw [heq1, heq2, GridType.le_swap_iff]
-        exact hAB ⟨m1.1, _⟩ ⟨m2.1, _⟩ ⟨i₁.1, _⟩ ⟨i₂.1, _⟩
+        exact hAB ⟨m1.val, _⟩ ⟨m2.val, _⟩ ⟨i₁.val, _⟩ ⟨i₂.val, _⟩
   choose pick hpick using hex_grid
   obtain ⟨⟨sw, T1, T3⟩, hinf⟩ := Finite.exists_infinite_fiber pick
   let gs : (Fin 2 → ℚ) → ℚ := if sw then (fun a => g ![a 1, a 0]) else g
@@ -325,8 +325,9 @@ private theorem binary_dip_implies_opPp_or_opLl {L : Language.{0, 0}}
     have hG := hpick M
     rw [hM_eq] at hG
     obtain ⟨hdom, xL, xH, yH, hxL, hxH, hyH, hLH, hsep, h1, h3⟩ := hG
-    refine ⟨hdom, fun i => xL ⟨i.1, lt_trans i.2 hMN⟩, fun i => xH ⟨i.1, lt_trans i.2 hMN⟩,
-      fun j => yH ⟨j.1, lt_trans j.2 hMN⟩, fun i j h => hxL h, fun i j h => hxH h,
+    refine ⟨hdom, fun i => xL ⟨i.val, lt_trans i.isLt hMN⟩,
+      fun i => xH ⟨i.val, lt_trans i.isLt hMN⟩,
+      fun j => yH ⟨j.val, lt_trans j.isLt hMN⟩, fun i j h => hxL h, fun i j h => hxH h,
       fun i j h => hyH h, fun i j => hLH _ _, fun i₁ i₂ j₁ j₂ => hsep _ _ _ _,
       fun i₁ i₂ j₁ j₂ => h1 _ _ _ _, fun i₁ i₂ j₁ j₂ => h3 _ _ _ _⟩
   have hT3_dom : T3.isSecondDom = true := (hGood_all 0).1
@@ -350,31 +351,34 @@ private theorem binary_dip_implies_opPp_or_opLl {L : Language.{0, 0}}
     let eY : Fin SY.card ≃o SY := SY.orderIsoOfFin rfl
     -- Build `srcX, dstX : Fin (SL.card + SH.card) → ℚ` strictly increasing!
     let srcX : Fin (SL.card + SH.card) → ℚ := fun idx =>
-      if h : idx.1 < SL.card then (eL ⟨idx.1, h⟩).1 else (eH ⟨idx.1 - SL.card, by omega⟩).1
+      if h : idx.val < SL.card then (eL ⟨idx.val, h⟩).val
+      else (eH ⟨idx.val - SL.card, by omega⟩).val
     let dstX : Fin (SL.card + SH.card) → ℚ := fun idx =>
-      if h : idx.1 < SL.card then
-        xL ⟨idx.1, lt_of_lt_of_le h ((le_max_left _ _).trans (le_max_left _ _))⟩
+      if h : idx.val < SL.card then
+        xL ⟨idx.val, lt_of_lt_of_le h ((le_max_left _ _).trans (le_max_left _ _))⟩
       else
-        xH ⟨idx.1 - SL.card, lt_of_lt_of_le (by omega) ((le_max_right _ _).trans (le_max_left _ _))⟩
+        xH ⟨idx.val - SL.card,
+          lt_of_lt_of_le (by omega) ((le_max_right _ _).trans (le_max_left _ _))⟩
     have hsrcX : StrictMono srcX := fun p q hpq => by
       dsimp only [srcX]
       split_ifs with hp hq hq
-      · exact eL.strictMono (show (⟨p.1, hp⟩ : Fin SL.card) < ⟨q.1, hq⟩ from hpq)
-      · have h1' := (Finset.mem_filter.mp (eL ⟨p.1, hp⟩).2).2
-        have h2' := (Finset.mem_filter.mp (eH ⟨q.1 - SL.card, by omega⟩).2).2
+      · exact eL.strictMono (show (⟨p.val, hp⟩ : Fin SL.card) < ⟨q.val, hq⟩ from hpq)
+      · have h1' := (Finset.mem_filter.mp (eL ⟨p.val, hp⟩).property).2
+        have h2' := (Finset.mem_filter.mp (eH ⟨q.val - SL.card, by omega⟩).property).2
         exact lt_of_le_of_lt h1' h2'
       · omega
-      · exact eH.strictMono (show (⟨p.1 - SL.card, _⟩ : Fin SH.card) < ⟨q.1 - SL.card, _⟩ by
-          change p.1 - SL.card < q.1 - SL.card; omega)
+      · exact eH.strictMono (show (⟨p.val - SL.card, _⟩ : Fin SH.card) < ⟨q.val - SL.card, _⟩ by
+          change p.val - SL.card < q.val - SL.card; omega)
     have hdstX : StrictMono dstX := fun p q hpq => by
       dsimp only [dstX]
       split_ifs with hp hq hq
       · exact hxL_m hpq
       · exact hLH _ _
       · omega
-      · exact hxH_m (by change p.1 - SL.card < q.1 - SL.card; omega)
-    let srcY : Fin SY.card → ℚ := fun idx => (eY idx).1
-    let dstY : Fin SY.card → ℚ := fun idx => yH ⟨idx.1, lt_of_lt_of_le idx.2 (le_max_right _ _)⟩
+      · exact hxH_m (by change p.val - SL.card < q.val - SL.card; omega)
+    let srcY : Fin SY.card → ℚ := fun idx => (eY idx).val
+    let dstY : Fin SY.card → ℚ :=
+      fun idx => yH ⟨idx.val, lt_of_lt_of_le idx.isLt (le_max_right _ _)⟩
     have hsrcY : StrictMono srcY := fun p q hpq => eY.strictMono hpq
     have hdstY : StrictMono dstY := fun p q hpq => hyH_m hpq
     obtain ⟨α, hα⟩ := exists_rat_orderIso_interpolating srcX dstX hsrcX hdstX
@@ -389,37 +393,39 @@ private theorem binary_dip_implies_opPp_or_opLl {L : Language.{0, 0}}
       have hmem : u i ∈ SL :=
         Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem u (Finset.mem_univ i), hi⟩
       let idx := eL.symm ⟨u i, hmem⟩
-      let jdx : Fin N := ⟨idx.1, lt_of_lt_of_le idx.2 ((le_max_left _ _).trans (le_max_left _ _))⟩
+      let jdx : Fin N :=
+        ⟨idx.val, lt_of_lt_of_le idx.isLt ((le_max_left _ _).trans (le_max_left _ _))⟩
       refine ⟨jdx, ?_⟩
-      have h1' := hα ⟨idx.1, by omega⟩
-      have hsrc : srcX ⟨idx.1, by omega⟩ = u i := by
-        dsimp only [srcX]; simp only [idx.2, ↓reduceDIte]
+      have h1' := hα ⟨idx.val, by omega⟩
+      have hsrc : srcX ⟨idx.val, by omega⟩ = u i := by
+        dsimp only [srcX]; simp only [idx.isLt, ↓reduceDIte]
         exact congrArg Subtype.val (eL.apply_symm_apply ⟨u i, hmem⟩)
-      have hdst : dstX ⟨idx.1, by omega⟩ = xL jdx := by
-        dsimp only [dstX, jdx]; simp only [idx.2, ↓reduceDIte]
+      have hdst : dstX ⟨idx.val, by omega⟩ = xL jdx := by
+        dsimp only [dstX, jdx]; simp only [idx.isLt, ↓reduceDIte]
       rw [hsrc, hdst] at h1'; exact h1'
     have hα_H : ∀ i : Fin k, c < u i →
         ∃ idx : Fin N, α (u i) = xH idx := fun i hi => by
       have hmem : u i ∈ SH :=
         Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem u (Finset.mem_univ i), hi⟩
       let idx := eH.symm ⟨u i, hmem⟩
-      let jdx : Fin N := ⟨idx.1, lt_of_lt_of_le idx.2 ((le_max_right _ _).trans (le_max_left _ _))⟩
+      let jdx : Fin N :=
+        ⟨idx.val, lt_of_lt_of_le idx.isLt ((le_max_right _ _).trans (le_max_left _ _))⟩
       refine ⟨jdx, ?_⟩
-      have h1' := hα ⟨SL.card + idx.1, by omega⟩
-      have hnot : ¬(SL.card + idx.1 < SL.card) := by omega
-      have hsrc : srcX ⟨SL.card + idx.1, by omega⟩ = u i := by
+      have h1' := hα ⟨SL.card + idx.val, by omega⟩
+      have hnot : ¬(SL.card + idx.val < SL.card) := by omega
+      have hsrc : srcX ⟨SL.card + idx.val, by omega⟩ = u i := by
         dsimp only [srcX]; simp only [hnot, ↓reduceDIte]
-        have hsub : (⟨SL.card + idx.1 - SL.card, by omega⟩ : Fin SH.card) = idx :=
+        have hsub : (⟨SL.card + idx.val - SL.card, by omega⟩ : Fin SH.card) = idx :=
           Fin.ext (by dsimp; omega)
         rw [hsub]; exact congrArg Subtype.val (eH.apply_symm_apply ⟨u i, hmem⟩)
-      have hdst : dstX ⟨SL.card + idx.1, by omega⟩ = xH jdx := by
+      have hdst : dstX ⟨SL.card + idx.val, by omega⟩ = xH jdx := by
         dsimp only [dstX, jdx]; simp only [hnot, ↓reduceDIte]
         congr 1; exact Fin.ext (by dsimp; omega)
       rw [hsrc, hdst] at h1'; exact h1'
     have hβ_Y : ∀ i : Fin k, ∃ idx : Fin N, β (v i) = yH idx := fun i => by
       have hmem : v i ∈ SY := Finset.mem_image_of_mem v (Finset.mem_univ i)
       let idx := eY.symm ⟨v i, hmem⟩
-      refine ⟨⟨idx.1, lt_of_lt_of_le idx.2 (le_max_right _ _)⟩, ?_⟩
+      refine ⟨⟨idx.val, lt_of_lt_of_le idx.isLt (le_max_right _ _)⟩, ?_⟩
       have h1' := hβ idx
       have hsrc : srcY idx = v i := congrArg Subtype.val (eY.apply_symm_apply ⟨v i, hmem⟩)
       rw [hsrc] at h1'; exact h1'
@@ -501,7 +507,7 @@ private theorem binary_dip_implies_opPp_or_opLl {L : Language.{0, 0}}
             (Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩))
       · have hi_not : ¬U ![a i, b i] ≤ c := fun hi =>
           hne ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
-        have hk : 0 < k := lt_of_le_of_lt (Nat.zero_le _) i.2
+        have hk : 0 < k := lt_of_le_of_lt (Nat.zero_le _) i.isLt
         simp only [sep, hne, hk, ↓reduceDIte]
         have hmin_le :
             (Finset.univ.image fun j : Fin k => U2 ![a j, b j]).min' _ ≤ U2 ![a i, b i] :=
@@ -872,7 +878,7 @@ private theorem binary_dip_implies_opPp_or_opLl {L : Language.{0, 0}}
         else 0
       obtain ⟨W, hW, hW_ord⟩ := hclean_step a b c_lo hproj1 hF
       refine ⟨W, hW, fun i j => ?_⟩
-      have hk : 0 < k := lt_of_le_of_lt (Nat.zero_le _) i.2
+      have hk : 0 < k := lt_of_le_of_lt (Nat.zero_le _) i.isLt
       have hbi : c_lo < b i := by
         simp only [c_lo, hk, ↓reduceDIte]
         linarith [Finset.min'_le _ _ (Finset.mem_image_of_mem b (Finset.mem_univ i))]
@@ -910,7 +916,7 @@ private theorem binary_dip_implies_opPp_or_opLl {L : Language.{0, 0}}
       obtain ⟨Fyx, hFyx, hFyx_ord⟩ := hcascade a b hproj1 hproj0 c_hi
       obtain ⟨W, hW, hW_ord⟩ := hcascade a b hproj0 hFyx 0
       refine ⟨W, hW, fun i j => ?_⟩
-      have hk : 0 < k := lt_of_le_of_lt (Nat.zero_le _) i.2
+      have hk : 0 < k := lt_of_le_of_lt (Nat.zero_le _) i.isLt
       have hbi : b i ≤ c_hi := by
         simp only [c_hi, hk, ↓reduceDIte]
         exact Finset.le_max' _ _ (Finset.mem_image_of_mem b (Finset.mem_univ i))

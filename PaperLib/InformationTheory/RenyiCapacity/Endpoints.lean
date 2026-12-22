@@ -70,6 +70,12 @@ establishes Shannon–Lovász–Csiszár–Körner hypergraph linear-programming
   `InformationTheory.renyiCapacity_zero_eq_log_fractionalTransversalNumber`,
   `InformationTheory.renyiCapacity_zero_pos_iff`: fractional packing and transversal LP duality
   and order-zero Rényi capacity characterizations.
+
+## References
+
+* Tina Shariat, Matt Hoogsteder-Riera, Marco Tomamichel, *Monotonicity of the Rényi channel
+  capacity under non-signaling assisted channel simulation*, arXiv:2609.34213 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1174,7 +1180,7 @@ private lemma strong_lp_duality_aux {X Y : Type*} [Fintype X] [Nonempty X] [Fint
     rintro u₁ ⟨p₁, hu₁⟩ u₂ ⟨p₂, hu₂⟩ a b ha hb hab
     let a' : ℝ≥0 := ⟨a, ha⟩
     let b' : ℝ≥0 := ⟨b, hb⟩
-    have hab' : a' + b' = 1 := Subtype.ext hab
+    have hab' : a' + b' = 1 := NNReal.eq hab
     refine ⟨p₁.mix hab' p₂, fun y ↦ ?_⟩
     change a * u₁ y + b * u₂ y = channelZeroWeight (p₁.mix hab' p₂) W y
     rw [hu₁ y, hu₂ y, channelZeroWeight_def, channelZeroWeight_def, channelZeroWeight_def,

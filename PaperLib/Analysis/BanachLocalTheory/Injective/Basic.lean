@@ -63,6 +63,11 @@ All definitions and theorems are established under standard Lean axioms.
 - `NormedSpace.isBanachInjective_lp_infty_nat_real`,
   `NormedSpace.exists_nontrivial_banach_not_isBanachInjective_one`: positive and negative
   non-vacuity benchmark witnesses on nontrivial Banach spaces.
+
+## References
+
+* Tomasz Kania, Grzegorz Lewicki, *$(λ^+)$-injective Banach spaces*, arXiv:2603.09710 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -543,7 +548,7 @@ theorem isLambdaComplemented_iff_exists_isIdempotentElem {𝕜 : Type u} {X : Ty
     have hQ_range : LinearMap.range Q.toLinearMap = M := by
       refine le_antisymm ?_ ?_
       · rintro _ ⟨x, rfl⟩
-        exact (P x).2
+        exact (P x).property
       · intro y hy
         exact ⟨y, congrArg Subtype.val (hP ⟨y, hy⟩)⟩
     have hQ_norm : ‖Q‖ ≤ lam := by

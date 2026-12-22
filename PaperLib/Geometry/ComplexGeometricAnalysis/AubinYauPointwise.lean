@@ -9,6 +9,7 @@ public import PaperLib.Geometry.ComplexGeometricAnalysis.KahlerNormal
 import PaperLib.Geometry.ComplexGeometricAnalysis.KahlerRicciFormula
 import PaperLib.Geometry.ComplexGeometricAnalysis.KahlerCharts
 import PaperLib.Geometry.ComplexGeometricAnalysis.KahlerCoords
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
 
 /-!
 # Pointwise Aubin–Yau Laplacian Inequality
@@ -236,7 +237,7 @@ theorem aubinYau_pointwise_laplacian_logS
   have hΦ_tgt : ∀ᶠ w in 𝓝 (0 : E), Φ w ∈ e.target := hΦ_cont.eventually (hΦ0.symm ▸ hz₀_nhds)
   have hJ_det_ev : ∀ᶠ w in 𝓝 (0 : E), IsUnit (J w).det := by
     have hcd : ContDiffAt ℝ 1 (fun w ↦ (J w).det) 0 :=
-      contDiffAt_matrix_det_at fun r α ↦
+      ContDiffAt.matrix_det fun r α ↦
         ((contDiff_holoNormalJac_entry b' c r α).contDiffAt).of_le (by norm_num)
     have hdet0 : (J 0).det = 1 := by simp [J, holoNormalJac_zero]
     filter_upwards [hcd.continuousAt.eventually_ne (by rw [hdet0]; exact one_ne_zero)] with w hw
@@ -490,7 +491,7 @@ theorem aubinYau_pointwise_laplacian_logS
     have hGi_ev := Filter.eventually_all.2 fun p : Fin n ↦ Filter.eventually_all.2 fun q : Fin n ↦
       (hGt_inv_cd p q).eventually (by simp : (2 : WithTop ℕ∞) ≠ ∞)
     have hGt_det_ev : ∀ᶠ w in 𝓝 (0 : E), IsUnit (Gt w).det := by
-      have hdet_c := (contDiffAt_matrix_det_at hGt_cd).continuousAt
+      have hdet_c := (ContDiffAt.matrix_det hGt_cd).continuousAt
       filter_upwards [hdet_c.eventually_ne (by rw [hGt0, Matrix.det_one]; exact one_ne_zero)]
         with w hw
       exact isUnit_iff_ne_zero.2 hw
@@ -665,10 +666,10 @@ theorem aubinYau_pointwise_laplacian_logS
           ∑ k : Fin n, wirtingerDelBar b' i (wirtingerDel b' i (fun w ↦ Gt w k k)) 0 := by
     have hH_det_cd : ContDiffAt ℝ 2 (fun w ↦ (Ht w).det.re) 0 :=
       Complex.reCLM.contDiff.contDiffAt.comp 0
-        (contDiffAt_matrix_det_at fun p q ↦ (hHt_cd p q).of_le (by norm_num))
+        (ContDiffAt.matrix_det fun p q ↦ (hHt_cd p q).of_le (by norm_num))
     have hG_det_cd : ContDiffAt ℝ 2 (fun w ↦ (Gt w).det.re) 0 :=
       Complex.reCLM.contDiff.contDiffAt.comp 0
-        (contDiffAt_matrix_det_at fun p q ↦ (hGt_cd p q).of_le (by norm_num))
+        (ContDiffAt.matrix_det fun p q ↦ (hGt_cd p q).of_le (by norm_num))
     have hlogH_cd : ContDiffAt ℝ 2 (fun w ↦ (Real.log (Ht w).det.re : ℂ)) 0 :=
       Complex.ofRealCLM.contDiff.contDiffAt.comp 0 (hH_det_cd.log hHt_det_pos.ne')
     have hlogG_cd : ContDiffAt ℝ 2 (fun w ↦ (Real.log (Gt w).det.re : ℂ)) 0 :=

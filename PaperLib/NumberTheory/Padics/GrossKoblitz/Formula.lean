@@ -35,6 +35,11 @@ Gamma reflection `PaperLib.PadicInt.moritaGamma_fract_mul_one_sub`.
   odd primes `p`.
 * `PaperLib.PadicInt.moritaGamma_fract_mul_one_sub`: the fractional-part `p`-adic Gamma reflection
   identity `Γ_p(⟨1 - j / (p - 1)⟩) * Γ_p(⟨j / (p - 1)⟩) = -ω_p(-1) ^ j` for `1 ≤ j ≤ p - 2`.
+
+## References
+
+* Neelam Saikia, *Values of $p$-adic hypergeometric functions, and $p$-adic analogue of Kummer's
+  linear identity*, arXiv:2301.10661 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

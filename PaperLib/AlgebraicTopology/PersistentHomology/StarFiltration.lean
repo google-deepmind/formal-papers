@@ -62,6 +62,9 @@ and sorted vertex-prefix filtrations.
   `doi:10.1017/cbo9780511546945`.
 * H. Edelsbrunner and J. L. Harer, *Computational Topology: An Introduction*, American
   Mathematical Society, 2010, Section VI.3, ISBN 978-0-8218-4925-5.
+* Jiaxing He, Bingzhe Hou, Tieru Wu, Yue Xin, *Mix-GENEO: A Flexible Filtration for
+  Multiparameter Persistent Homology Detects Digital Images*, arXiv:2401.04332 (2024) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -401,7 +404,7 @@ variable {V : Type u} {α : Type*} [LinearOrder α] {m : ℕ}
 @[expose] def lowerStarPrefix (K : PreAbstractSimplicialComplex V) (h : V → α) (u : Fin m → V)
     (hu : StrictMono (h ∘ u)) (hrange : K.vertices ⊆ Set.range u) (i : Fin (m + 1)) :
     PreAbstractSimplicialComplex V where
-  faces := ⋃ (j : Fin m) (_ : j.1 < i.1), K.lowerStar h (u j)
+  faces := ⋃ (j : Fin m) (_ : j.val < i.val), K.lowerStar h (u j)
   isRelLowerSet_faces := by
     intro σ hσ
     obtain ⟨j, hj, hσj⟩ := Set.mem_iUnion₂.mp hσ
@@ -417,15 +420,15 @@ variable {V : Type u} {α : Type*} [LinearOrder α] {m : ℕ}
 lemma lowerStarPrefix_def (K : PreAbstractSimplicialComplex V) (h : V → α) (u : Fin m → V)
     (hu : StrictMono (h ∘ u)) (hrange : K.vertices ⊆ Set.range u) (i : Fin (m + 1)) :
     (K.lowerStarPrefix h u hu hrange i).faces =
-      ⋃ (j : Fin m) (_ : j.1 < i.1), K.lowerStar h (u j) := rfl
+      ⋃ (j : Fin m) (_ : j.val < i.val), K.lowerStar h (u j) := rfl
 
 /-- Membership characterization for `PreAbstractSimplicialComplex.lowerStarPrefix`. -/
 lemma mem_lowerStarPrefix_iff {K : PreAbstractSimplicialComplex V} {h : V → α}
     {u : Fin m → V} {hu : StrictMono (h ∘ u)} {hrange : K.vertices ⊆ Set.range u}
     {i : Fin (m + 1)} {σ : Finset V} :
     σ ∈ K.lowerStarPrefix h u hu hrange i ↔
-      ∃ j : Fin m, j.1 < i.1 ∧ σ ∈ K.lowerStar h (u j) := by
-  change σ ∈ (⋃ (j : Fin m) (_ : j.1 < i.1), K.lowerStar h (u j)) ↔ _
+      ∃ j : Fin m, j.val < i.val ∧ σ ∈ K.lowerStar h (u j) := by
+  change σ ∈ (⋃ (j : Fin m) (_ : j.val < i.val), K.lowerStar h (u j)) ↔ _
   simp only [Set.mem_iUnion, exists_prop]
 
 /-- Vertex-prefix characterization of `PreAbstractSimplicialComplex.lowerStarPrefix`. -/
@@ -433,7 +436,7 @@ theorem mem_lowerStarPrefix_iff_forall {K : PreAbstractSimplicialComplex V} {h :
     {u : Fin m → V} {hu : StrictMono (h ∘ u)} {hrange : K.vertices ⊆ Set.range u}
     {i : Fin (m + 1)} {σ : Finset V} :
     σ ∈ K.lowerStarPrefix h u hu hrange i ↔
-      σ ∈ K.faces ∧ ∀ v ∈ σ, ∃ j : Fin m, j.1 < i.1 ∧ u j = v := by
+      σ ∈ K.faces ∧ ∀ v ∈ σ, ∃ j : Fin m, j.val < i.val ∧ u j = v := by
   rw [mem_lowerStarPrefix_iff]
   refine ⟨fun ⟨j, hj, hσj⟩ ↦ ?_, fun ⟨hσ, hv_lt⟩ ↦ ?_⟩
   · rcases mem_lowerStar_iff.mp hσj with ⟨hσ, _, hmax⟩
@@ -469,7 +472,7 @@ theorem lowerStarPrefix_mono (K : PreAbstractSimplicialComplex V) (h : V → α)
 @[expose] def upperStarPrefix (K : PreAbstractSimplicialComplex V) (h : V → α) (u : Fin m → V)
     (hu : StrictAnti (h ∘ u)) (hrange : K.vertices ⊆ Set.range u) (i : Fin (m + 1)) :
     PreAbstractSimplicialComplex V where
-  faces := ⋃ (j : Fin m) (_ : j.1 < i.1), K.upperStar h (u j)
+  faces := ⋃ (j : Fin m) (_ : j.val < i.val), K.upperStar h (u j)
   isRelLowerSet_faces :=
     (K.lowerStarPrefix (OrderDual.toDual ∘ h) u hu hrange i).isRelLowerSet_faces
 
@@ -486,8 +489,8 @@ lemma mem_upperStarPrefix_iff {K : PreAbstractSimplicialComplex V} {h : V → α
     {u : Fin m → V} {hu : StrictAnti (h ∘ u)} {hrange : K.vertices ⊆ Set.range u}
     {i : Fin (m + 1)} {σ : Finset V} :
     σ ∈ K.upperStarPrefix h u hu hrange i ↔
-      ∃ j : Fin m, j.1 < i.1 ∧ σ ∈ K.upperStar h (u j) := by
-  change σ ∈ (⋃ (j : Fin m) (_ : j.1 < i.1), K.upperStar h (u j)) ↔ _
+      ∃ j : Fin m, j.val < i.val ∧ σ ∈ K.upperStar h (u j) := by
+  change σ ∈ (⋃ (j : Fin m) (_ : j.val < i.val), K.upperStar h (u j)) ↔ _
   simp only [Set.mem_iUnion, exists_prop]
 
 /-- Vertex-prefix characterization of `PreAbstractSimplicialComplex.upperStarPrefix`. -/
@@ -495,7 +498,7 @@ theorem mem_upperStarPrefix_iff_forall {K : PreAbstractSimplicialComplex V} {h :
     {u : Fin m → V} {hu : StrictAnti (h ∘ u)} {hrange : K.vertices ⊆ Set.range u}
     {i : Fin (m + 1)} {σ : Finset V} :
     σ ∈ K.upperStarPrefix h u hu hrange i ↔
-      σ ∈ K.faces ∧ ∀ v ∈ σ, ∃ j : Fin m, j.1 < i.1 ∧ u j = v := by
+      σ ∈ K.faces ∧ ∀ v ∈ σ, ∃ j : Fin m, j.val < i.val ∧ u j = v := by
   rw [upperStarPrefix_eq_lowerStarPrefix_toDual]
   exact mem_lowerStarPrefix_iff_forall
 
@@ -527,7 +530,7 @@ private lemma mem_top_iff_nonempty {V : Type*} {σ : Finset V} :
     σ ∈ (⊤ : PreAbstractSimplicialComplex V) ↔ σ.Nonempty := Iff.rfl
 
 private lemma lowerStar_top_finThree_eq (u : Fin 3) :
-    (⊤ : PreAbstractSimplicialComplex (Fin 3)).lowerStar (fun v : Fin 3 ↦ (v.1 : ℝ)) u =
+    (⊤ : PreAbstractSimplicialComplex (Fin 3)).lowerStar (fun v : Fin 3 ↦ (v.val : ℝ)) u =
       ↑((Finset.univ : Finset (Finset (Fin 3))).filter
         (fun τ ↦ τ.Nonempty ∧ u ∈ τ ∧ ∀ v ∈ τ, v ≤ u)) := by
   ext σ
@@ -541,7 +544,7 @@ private lemma prefix_top_eq_simplex {α : Type*} [LinearOrder α] (h : Fin 3 →
     (u : Fin 3 → Fin 3) (hu : StrictMono (h ∘ u))
     (hrange : (⊤ : PreAbstractSimplicialComplex (Fin 3)).vertices ⊆ Set.range u) (i : Fin 4) :
     (⊤ : PreAbstractSimplicialComplex (Fin 3)).lowerStarPrefix h u hu hrange i =
-      simplex (((Finset.univ : Finset (Fin 3)).filter (fun j ↦ j.1 < i.1)).image u) := by
+      simplex (((Finset.univ : Finset (Fin 3)).filter (fun j ↦ j.val < i.val)).image u) := by
   refine SetLike.ext fun σ ↦ ?_
   rw [mem_lowerStarPrefix_iff_forall, mem_simplex]
   exact and_congr_right'
@@ -556,7 +559,7 @@ private lemma prefix_top_eq_simplex {α : Type*} [LinearOrder α] (h : Fin 3 →
 `0, 1, 2` are `{{0}}`, `{{1}, {0, 1}}`, and `{{2}, {0, 2}, {1, 2}, {0, 1, 2}}`. -/
 theorem lowerStar_top_finThree :
     let K := (⊤ : PreAbstractSimplicialComplex (Fin 3))
-    let h := fun v : Fin 3 ↦ (v.1 : ℝ)
+    let h := fun v : Fin 3 ↦ (v.val : ℝ)
     K.lowerStar h 0 = {({0} : Finset (Fin 3))} ∧
       K.lowerStar h 1 = {({1} : Finset (Fin 3)), {0, 1}} ∧
       K.lowerStar h 2 = {({2} : Finset (Fin 3)), {0, 2}, {1, 2}, {0, 1, 2}} := by
@@ -576,12 +579,12 @@ theorem lowerStar_top_finThree :
 `0 < 1 < 2`: `lowerStarPrefix` gives `⊥ < ofVertex 0 < simplex {0, 1} < ⊤` and `upperStarPrefix`
 under `Fin.rev` gives `⊥`, `ofVertex 2`, `simplex {1, 2}`, and `⊤`. -/
 theorem starPrefix_top_finThree :
-    ∃ (hu : StrictMono ((fun v : Fin 3 ↦ (v.1 : ℝ)) ∘ id))
+    ∃ (hu : StrictMono ((fun v : Fin 3 ↦ (v.val : ℝ)) ∘ id))
       (hrange : (⊤ : PreAbstractSimplicialComplex (Fin 3)).vertices ⊆ Set.range id)
-      (hu' : StrictAnti ((fun v : Fin 3 ↦ (v.1 : ℝ)) ∘ Fin.rev))
+      (hu' : StrictAnti ((fun v : Fin 3 ↦ (v.val : ℝ)) ∘ Fin.rev))
       (hrange' : (⊤ : PreAbstractSimplicialComplex (Fin 3)).vertices ⊆ Set.range Fin.rev),
       let K := (⊤ : PreAbstractSimplicialComplex (Fin 3))
-      let h := fun v : Fin 3 ↦ (v.1 : ℝ)
+      let h := fun v : Fin 3 ↦ (v.val : ℝ)
       K.lowerStarPrefix h id hu hrange 0 = ⊥ ∧
         K.lowerStarPrefix h id hu hrange 1 = ofVertex 0 ∧
         K.lowerStarPrefix h id hu hrange 2 = simplex {0, 1} ∧
@@ -594,22 +597,22 @@ theorem starPrefix_top_finThree :
         K.upperStarPrefix h Fin.rev hu' hrange' 2 = simplex {1, 2} ∧
         K.upperStarPrefix h Fin.rev hu' hrange' (Fin.last 3) = ⊤ := by
   -- Step 1: Verify strict monotonicity/antitonicity and vertex coverage for `id` and `Fin.rev`.
-  have hu : StrictMono ((fun v : Fin 3 ↦ (v.1 : ℝ)) ∘ id) := fun _ _ hlt ↦ Nat.cast_lt.mpr hlt
+  have hu : StrictMono ((fun v : Fin 3 ↦ (v.val : ℝ)) ∘ id) := fun _ _ hlt ↦ Nat.cast_lt.mpr hlt
   have hrange : (⊤ : PreAbstractSimplicialComplex (Fin 3)).vertices ⊆ Set.range id :=
     fun v _ ↦ ⟨v, rfl⟩
-  have hu' : StrictAnti ((fun v : Fin 3 ↦ (v.1 : ℝ)) ∘ Fin.rev) :=
+  have hu' : StrictAnti ((fun v : Fin 3 ↦ (v.val : ℝ)) ∘ Fin.rev) :=
     fun _ _ hlt ↦ Nat.cast_lt.mpr (Fin.rev_lt_rev.mpr hlt)
   have hrange' : (⊤ : PreAbstractSimplicialComplex (Fin 3)).vertices ⊆ Set.range Fin.rev :=
     fun v _ ↦ ⟨v.rev, Fin.rev_rev v⟩
   refine ⟨hu, hrange, hu', hrange', ?_⟩
   let K := (⊤ : PreAbstractSimplicialComplex (Fin 3))
-  let h := fun v : Fin 3 ↦ (v.1 : ℝ)
+  let h := fun v : Fin 3 ↦ (v.val : ℝ)
   -- Step 2: Identify the four lower-star prefix stages and their strict inclusions.
   have h0 := K.lowerStarPrefix_zero h id hu hrange
   have h1 : K.lowerStarPrefix h id hu hrange 1 = ofVertex 0 := by
     rw [prefix_top_eq_simplex h id hu hrange 1,
       (by decide : ((Finset.univ : Finset (Fin 3)).filter
-        (fun j ↦ j.1 < (1 : Fin 4).1)).image id = {0}), simplex_singleton_eq_ofVertex]
+        (fun j ↦ j.val < (1 : Fin 4).val)).image id = {0}), simplex_singleton_eq_ofVertex]
   have h2 : K.lowerStarPrefix h id hu hrange 2 = simplex {0, 1} :=
     (prefix_top_eq_simplex h id hu hrange 2).trans (congrArg simplex (by decide))
   have h3 := K.lowerStarPrefix_last h id hu hrange
@@ -630,7 +633,7 @@ theorem starPrefix_top_finThree :
   · rw [upperStarPrefix_eq_lowerStarPrefix_toDual,
       prefix_top_eq_simplex (OrderDual.toDual ∘ h) Fin.rev hu' hrange' 1,
       (by decide : ((Finset.univ : Finset (Fin 3)).filter
-        (fun j ↦ j.1 < (1 : Fin 4).1)).image Fin.rev = {2}), simplex_singleton_eq_ofVertex]
+        (fun j ↦ j.val < (1 : Fin 4).val)).image Fin.rev = {2}), simplex_singleton_eq_ofVertex]
   · rw [upperStarPrefix_eq_lowerStarPrefix_toDual,
       prefix_top_eq_simplex (OrderDual.toDual ∘ h) Fin.rev hu' hrange' 2]
     exact congrArg simplex (by decide)

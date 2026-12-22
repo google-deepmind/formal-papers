@@ -55,6 +55,8 @@ axioms, both via the explicit coordinate-axis path-integral potential `boxPotent
 * W. Rudin, *Principles of Mathematical Analysis*, 3rd ed., McGraw–Hill, 1976, Theorem 10.39
   (Poincaré lemma on convex open sets).
 * M. Spivak, *Calculus on Manifolds*, W. A. Benjamin, 1965, Chapter 4 (Poincaré's lemma).
+* Adam Doliwa, *Bäcklund transformations as integrable discretization. The geometric approach*,
+  arXiv:2308.15959 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

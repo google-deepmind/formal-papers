@@ -170,7 +170,7 @@ lemma hasCompactSupport_comp_mul_subtype [Zero E] (hH : IsClosed (H : Set G)) {f
   have hcomp : IsCompact (((↑) : H → G) ⁻¹' (g⁻¹ • tsupport f)) :=
     hH.isClosedEmbedding_subtypeVal.isCompact_preimage (hf.smul g⁻¹)
   refine HasCompactSupport.intro' hcomp ?_ fun h hh ↦ ?_
-  · exact ((isClosed_tsupport f).smul g⁻¹).preimage continuous_subtype_val
+  · exact ((isClosed_tsupport f).smul g⁻¹).preimage continuous_subtypeVal
   · refine image_eq_zero_of_notMem_tsupport fun hmem ↦ hh ?_
     change (h : G) ∈ g⁻¹ • tsupport f
     exact ⟨g * (h : G), hmem, by simp⟩
@@ -184,7 +184,7 @@ lemma integrable_comp_mul_subtype (hH : IsClosed (H : Set G)) (μH : Measure H)
     (g : G) :
     Integrable (fun h : H ↦ f (g * (h : G))) μH := by
   have hcont : Continuous (fun h : H ↦ f (g * (h : G))) :=
-    hfc.comp (continuous_const.mul continuous_subtype_val)
+    hfc.comp (continuous_const.mul continuous_subtypeVal)
   exact hcont.integrable_of_hasCompactSupport (hasCompactSupport_comp_mul_subtype hH hfs g)
 
 variable [NormedSpace ℝ E]
@@ -231,7 +231,7 @@ theorem continuous_quotientIntegral_of_hasCompactSupport (hH : IsClosed (H : Set
   have hcontOn : ContinuousOn (fun g : G ↦ ∫ h : H, f (g * (h : G)) ∂μH) V := by
     refine continuousOn_integral_of_compact_support hKc ?_ ?_
     · exact (hfc.comp
-        (continuous_fst.mul (continuous_subtype_val.comp continuous_snd))).continuousOn
+        (continuous_fst.mul (continuous_subtypeVal.comp continuous_snd))).continuousOn
     · intro g h hg hh
       refine image_eq_zero_of_notMem_tsupport fun hmem ↦ hh ?_
       refine ⟨g⁻¹, Set.inv_mem_inv.mpr hg, g * (h : G), hmem, by simp⟩
@@ -286,7 +286,7 @@ theorem exists_lift_quotientIntegral_eq (hH : IsClosed (H : Set G)) (μH : Measu
     intro x hx
     obtain ⟨g, hgL, rfl⟩ := hφL hx
     have hcont : Continuous (fun h : H ↦ ψ (g * (h : G))) :=
-      ψ.continuous.comp (continuous_const.mul continuous_subtype_val)
+      ψ.continuous.comp (continuous_const.mul continuous_subtypeVal)
     have hsupp : HasCompactSupport (fun h : H ↦ ψ (g * (h : G))) :=
       hasCompactSupport_comp_mul_subtype hH hψ_supp g
     have hnonneg : (0 : H → ℝ) ≤ fun h : H ↦ ψ (g * (h : G)) := fun h ↦ hψ_nonneg _
@@ -373,7 +373,7 @@ theorem exists_lift_quotientIntegral_eq_vector {E : Type*} [NormedAddCommGroup E
     intro x hx
     obtain ⟨g, hgL, rfl⟩ := hφL hx
     have hcont : Continuous (fun h : H ↦ ψ (g * (h : G))) :=
-      ψ.continuous.comp (continuous_const.mul continuous_subtype_val)
+      ψ.continuous.comp (continuous_const.mul continuous_subtypeVal)
     have hsupp : HasCompactSupport (fun h : H ↦ ψ (g * (h : G))) :=
       hasCompactSupport_comp_mul_subtype hH hψ_supp g
     have hnonneg : (0 : H → ℝ) ≤ fun h : H ↦ ψ (g * (h : G)) := fun h ↦ hψ_nonneg _
@@ -506,7 +506,7 @@ theorem integral_nonneg_of_quotientIntegral_nonneg (hH : IsClosed (H : Set G)) (
     · simp [image_eq_zero_of_notMem_tsupport hp1]
   have hF_cont : Continuous (fun p : G × H ↦ f p.1 * ψ (p.1 * (p.2 : G))) :=
     (hfc.comp continuous_fst).mul
-      (ψ.continuous.comp (continuous_fst.mul (continuous_subtype_val.comp continuous_snd)))
+      (ψ.continuous.comp (continuous_fst.mul (continuous_subtypeVal.comp continuous_snd)))
   have hF2_supp : HasCompactSupport (fun p : G × H ↦ f (p.1 * (p.2 : G)⁻¹) * ψ p.1) := by
     let M : Set H := ((↑) : H → G) ⁻¹' ((tsupport f)⁻¹ * tsupport ψ)
     have hMc : IsCompact M :=
@@ -523,7 +523,7 @@ theorem integral_nonneg_of_quotientIntegral_nonneg (hH : IsClosed (H : Set G)) (
       simp [hf0]
     · simp [image_eq_zero_of_notMem_tsupport hp1]
   have hF2_cont : Continuous (fun p : G × H ↦ f (p.1 * (p.2 : G)⁻¹) * ψ p.1) :=
-    (hfc.comp (continuous_fst.mul (continuous_subtype_val.comp continuous_snd).inv)).mul
+    (hfc.comp (continuous_fst.mul (continuous_subtypeVal.comp continuous_snd).inv)).mul
       (ψ.continuous.comp continuous_fst)
   have hcalc : ∫ g : G, f g ∂μG =
       ∫ g : G, ψ g * quotientIntegral μH f (g : G ⧸ H) ∂μG := by
@@ -557,7 +557,7 @@ theorem integral_nonneg_of_quotientIntegral_nonneg (hH : IsClosed (H : Set G)) (
             rw [quotientIntegral_mk]
             congr 1
             have hcont : Continuous (fun h : H ↦ f (g * (h : G))) :=
-              hfc.comp (continuous_const.mul continuous_subtype_val)
+              hfc.comp (continuous_const.mul continuous_subtypeVal)
             have hsupp : HasCompactSupport (fun h : H ↦ f (g * (h : G))) :=
               hasCompactSupport_comp_mul_subtype hH hfs g
             exact integral_inv_eq_self_of_hasCompactSupport μH hcont hsupp

@@ -53,6 +53,11 @@ subsolution inequality for the Hopf–Lax value function `TauCeti.hopfLax`.
   `TauCeti.PDE.hopfLax_deriv_add_legendreHamiltonian_toDual_le_zero`: the Hamilton–Jacobi
   differential subsolution inequality $\partial_t U(t, x) + H_L(\nabla_x U(t, x)) \le 0$ for
   `TauCeti.hopfLax` at points of Fréchet differentiability.
+
+## References
+
+* Evgeny Yu. Panov, *On entropy solutions of scalar conservation laws with discontinuous flux*,
+  arXiv:2205.07971 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -658,7 +663,8 @@ theorem hopfLax_deriv_add_inner_le
       h⁻¹ * (TauCeti.hopfLax L φ (t + h) (x + h • w) - TauCeti.hopfLax L φ t x) ≤ L w := by
     filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
     rw [inv_mul_le_iff₀ hh]
-    linarith [TauCeti.hopfLax_add_add_smul_le hφ hL hLc ht hh.le x w]
+    linarith [TauCeti.hopfLax_add_add_smul_le
+      (TauCeti.bddBelow_range_hopfLax_penalty hφ hL (by linarith) (x + h • w)) hLc ht hh.le]
   have hsplit : DUt (1, w) = DUt (1, 0) + ⟪gradX, w⟫ := by
     rw [hgrad w, ← map_add]
     congr 1; ext <;> simp
@@ -731,7 +737,9 @@ theorem hopfLax_half_norm_sq_eq {t : ℝ} (ht : 0 < t) (x : E) :
   refine le_antisymm ?_ (TauCeti.le_hopfLax fun y ↦ ?_)
   · have hL : BddBelow (range fun w : E ↦ (1 / 2 : ℝ) * ‖w‖ ^ 2) :=
       ⟨0, forall_mem_range.2 fun _ ↦ by positivity⟩
-    have hle := TauCeti.hopfLax_le hL hL ht.le x ((1 / (1 + t)) • x)
+    have hle := TauCeti.hopfLax_le
+      (L := fun w : E ↦ (1 / 2 : ℝ) * ‖w‖ ^ 2) (φ := fun y : E ↦ (1 / 2 : ℝ) * ‖y‖ ^ 2)
+      (TauCeti.bddBelow_range_hopfLax_penalty hL hL ht.le x) ((1 / (1 + t)) • x)
     rw [hident] at hle
     simpa using hle
   · rw [hident y]

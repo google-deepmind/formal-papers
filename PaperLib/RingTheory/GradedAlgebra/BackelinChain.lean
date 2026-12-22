@@ -22,6 +22,11 @@ chains and the graded chain complex used to construct linear free resolutions ov
   `MvPolynomial.Backelin.evalGraded`, `MvPolynomial.Backelin.mulMonomialGradedChain`,
   `MvPolynomial.Backelin.diffGraded`, `MvPolynomial.Backelin.chainLeadPair`,
   `MvPolynomial.Backelin.diffGraded_leading`.
+
+## References
+
+* Hidefumi Ohsugi, *Quadratic Gröbner bases for cut ideals of cycles and ring graphs*,
+  arXiv:2609.11512 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,7 +94,7 @@ def chainVec {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
     {eσ : σ ≃ Fin (Fintype.card σ)} :
     {i : ℕ} → BackelinChain m I eσ i → (Fin i → Fin (Fintype.card σ))
   | 0, _ => Fin.elim0
-  | _ + 1, b => b.1
+  | _ + 1, b => b.val
 
 /-- The underlying vector of a length-`0` Backelin chain is `Fin.elim0`. -/
 @[simp]
@@ -101,14 +106,14 @@ theorem chainVec_zero {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
 @[simp]
 theorem chainVec_succ {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
     {eσ : σ ≃ Fin (Fintype.card σ)} {i : ℕ} (b : BackelinChain m I eσ (i + 1)) :
-    chainVec b = b.1 := rfl
+    chainVec b = b.val := rfl
 
 /-- Exponent vector of the product of variables appearing in a Backelin chain. -/
 noncomputable def chainMonomial {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
     {eσ : σ ≃ Fin (Fintype.card σ)} :
     {i : ℕ} → BackelinChain m I eσ i → (σ →₀ ℕ)
   | 0, _ => 0
-  | _ + 1, b => ∑ r, Finsupp.single (eσ.symm (b.1 r)) 1
+  | _ + 1, b => ∑ r, Finsupp.single (eσ.symm (b.val r)) 1
 
 /-- The monomial exponent vector of a length-`0` Backelin chain is `0`. -/
 @[simp]
@@ -119,19 +124,19 @@ theorem chainMonomial_zero {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)
 /-- Leading variable `x_0` of a nonempty Backelin chain. -/
 def chainHead {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
     {eσ : σ ≃ Fin (Fintype.card σ)} {i : ℕ} (b : BackelinChain m I eσ (i + 1)) : σ :=
-  eσ.symm (b.1 0)
+  eσ.symm (b.val 0)
 
 /-- Definitional expansion of `chainHead`. -/
 theorem chainHead_def {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
     {eσ : σ ≃ Fin (Fintype.card σ)} {i : ℕ} (b : BackelinChain m I eσ (i + 1)) :
-    chainHead b = eσ.symm (b.1 0) := rfl
+    chainHead b = eσ.symm (b.val 0) := rfl
 
 /-- Tail `(x_1, ..., x_i)` of a nonempty Backelin chain. -/
 def chainTail {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
     {eσ : σ ≃ Fin (Fintype.card σ)} :
     {i : ℕ} → BackelinChain m I eσ (i + 1) → BackelinChain m I eσ i
   | 0, _ => ()
-  | _ + 1, b => ⟨fun r ↦ b.1 r.succ, b.2.1⟩
+  | _ + 1, b => ⟨fun r ↦ b.val r.succ, b.property.1⟩
 
 /-- The tail of a length-`1` Backelin chain is `()`. -/
 @[simp]
@@ -143,7 +148,7 @@ theorem chainTail_zero {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
 @[simp]
 theorem chainTail_succ {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
     {eσ : σ ≃ Fin (Fintype.card σ)} {i : ℕ} (b : BackelinChain m I eσ (i + 2)) :
-    chainTail b = ⟨fun r ↦ b.1 r.succ, b.2.1⟩ := rfl
+    chainTail b = ⟨fun r ↦ b.val r.succ, b.property.1⟩ := rfl
 
 /-- Decomposition of `chainVec b` into `Fin.cons (eσ (chainHead b)) (chainVec (chainTail b))`. -/
 theorem chainVec_eq_cons {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
@@ -337,10 +342,10 @@ theorem exists_nonStd_pair_of_not_mem_standardMonomials
   have ha_or_hb : a = x ∨ b = x := by
     by_contra! hne
     refine hu g hgG hg0 fun z ↦ ?_
-    have hz := hgle z; simp only [Finsupp.add_apply, Finsupp.single_apply] at hz
+    have hz := hgle z; simp only [add_apply, Finsupp.single_apply] at hz
     split_ifs at hz with hzx
-    · rw [← hzx, hdeg_eq]
-      simp only [Finsupp.add_apply, Finsupp.single_eq_of_ne hne.1.symm,
+    · rw [hzx, hdeg_eq]
+      simp only [add_apply, Finsupp.single_eq_of_ne hne.1.symm,
         Finsupp.single_eq_of_ne hne.2.symm] at hz ⊢
       omega
     · simpa using hz
@@ -372,13 +377,13 @@ abbrev GradedChain (m : MonomialOrder σ) (I : Ideal (MvPolynomial σ k))
 noncomputable def totExp {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
     {eσ : σ ≃ Fin (Fintype.card σ)} {i d : ℕ}
     (p : StdDeg m I d × BackelinChain m I eσ i) : σ →₀ ℕ :=
-  p.1.1 + chainMonomial p.2
+  p.1.val + chainMonomial p.2
 
 /-- Definitional expansion of `totExp`. -/
 theorem totExp_def {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
     {eσ : σ ≃ Fin (Fintype.card σ)} {i d : ℕ}
     (p : StdDeg m I d × BackelinChain m I eσ i) :
-    totExp p = p.1.1 + chainMonomial p.2 := rfl
+    totExp p = p.1.val + chainMonomial p.2 := rfl
 
 /-- Evaluation map from `GradedChain m I eσ i d` to the free module
 `BackelinChain m I eσ i →₀ (MvPolynomial σ k ⧸ I)`. -/
@@ -386,14 +391,14 @@ noncomputable def evalGraded {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ 
     {eσ : σ ≃ Fin (Fintype.card σ)} (i d : ℕ) :
     GradedChain m I eσ i d →ₗ[k] (BackelinChain m I eσ i →₀ (MvPolynomial σ k ⧸ I)) :=
   Finsupp.linearCombination k fun p ↦
-    Ideal.Quotient.mk I (monomial p.1.1 1) • Finsupp.single p.2 1
+    Ideal.Quotient.mk I (monomial p.1.val 1) • Finsupp.single p.2 1
 
 /-- Evaluation of `evalGraded` on a single basis pair `Finsupp.single p c`. -/
 theorem evalGraded_single {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
     {eσ : σ ≃ Fin (Fintype.card σ)} (i d : ℕ)
     (p : StdDeg m I d × BackelinChain m I eσ i) (c : k) :
     evalGraded i d (Finsupp.single p c) =
-      c • (Ideal.Quotient.mk I (monomial p.1.1 1) • Finsupp.single p.2 1) := by
+      c • (Ideal.Quotient.mk I (monomial p.1.val 1) • Finsupp.single p.2 1) := by
   rw [evalGraded, Finsupp.linearCombination_single]
 
 /-- Every coordinate of `evalGraded i d γ` lies in the degree-`d` homogeneous piece of
@@ -407,14 +412,14 @@ theorem evalGraded_mem_deg {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)
   classical
   induction γ using Finsupp.induction_linear with
   | zero => simp
-  | add γ₁ γ₂ ih₁ ih₂ => rw [map_add, Finsupp.add_apply]; exact Submodule.add_mem _ ih₁ ih₂
+  | add γ₁ γ₂ ih₁ ih₂ => rw [map_add, add_apply]; exact Submodule.add_mem _ ih₁ ih₂
   | single p c =>
-    rw [evalGraded_single, Finsupp.smul_apply, Finsupp.smul_apply, Finsupp.single_apply]
+    rw [evalGraded_single, smul_apply, smul_apply, Finsupp.single_apply]
     split_ifs with hpb
     · subst hpb
-      refine Submodule.smul_mem _ c (Submodule.mem_map.mpr ⟨monomial p.1.1 1, ?_, by simp⟩)
+      refine Submodule.smul_mem _ c (Submodule.mem_map.mpr ⟨monomial p.1.val 1, ?_, by simp⟩)
       rw [mem_weightedHomogeneousSubmodule]
-      exact isWeightedHomogeneous_monomial _ _ _ p.1.2.2
+      exact isWeightedHomogeneous_monomial _ _ _ p.1.property.2
     · simp
 
 /-- Injectivity of `evalGraded i d` via the standard-monomial Macaulay basis. -/
@@ -426,16 +431,16 @@ theorem evalGraded_injective {m : MonomialOrder σ} {G : Set (MvPolynomial σ k)
     Function.Injective (evalGraded (m := m) (I := I) (eσ := eσ) i d) := by
   classical
   rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-  intro γ hγ; rw [LinearMap.mem_ker] at hγ; ext ⟨u, b⟩; simp only [Finsupp.zero_apply]
+  intro γ hγ; rw [LinearMap.mem_ker] at hγ; ext ⟨u, b⟩; simp only [zero_apply]
   have hb := congrArg (fun f : BackelinChain m I eσ i →₀ (MvPolynomial σ k ⧸ I) ↦ f b) hγ
-  simp only [Finsupp.zero_apply] at hb
+  simp only [zero_apply] at hb
   let Bstd := hG.basisMapWeightedHomogeneousSubmodule hG_unit hhom d
   have hmem_deg := evalGraded_mem_deg i d γ b
   have hrepr := congrArg (fun x ↦ Bstd.repr x u) (Subtype.ext hb :
     (⟨evalGraded i d γ b, hmem_deg⟩ :
       (weightedHomogeneousSubmodule k (fun _ : σ ↦ (1 : ℕ)) d).map
         (Ideal.Quotient.mkₐ k I).toLinearMap) = 0)
-  rw [map_zero, Finsupp.zero_apply] at hrepr
+  rw [map_zero, zero_apply] at hrepr
   have hcalc : ∀ (η : GradedChain m I eσ i d) (hη : evalGraded i d η b ∈ _),
       Bstd.repr ⟨evalGraded i d η b, hη⟩ u = η (u, b) := by
     intro η
@@ -445,7 +450,7 @@ theorem evalGraded_injective {m : MonomialOrder σ} {G : Set (MvPolynomial σ k)
       have heq : (⟨evalGraded i d 0 b, h0⟩ :
           (weightedHomogeneousSubmodule k (fun _ : σ ↦ (1 : ℕ)) d).map
             (Ideal.Quotient.mkₐ k I).toLinearMap) = 0 := by ext; simp
-      rw [heq, map_zero, Finsupp.zero_apply, Finsupp.zero_apply]
+      rw [heq, map_zero, zero_apply, zero_apply]
     | add γ₁ γ₂ ih₁ ih₂ =>
       intro h12
       have h1 := evalGraded_mem_deg i d γ₁ b; have h2 := evalGraded_mem_deg i d γ₂ b
@@ -453,27 +458,27 @@ theorem evalGraded_injective {m : MonomialOrder σ} {G : Set (MvPolynomial σ k)
           (weightedHomogeneousSubmodule k (fun _ : σ ↦ (1 : ℕ)) d).map
             (Ideal.Quotient.mkₐ k I).toLinearMap) =
           ⟨evalGraded i d γ₁ b, h1⟩ + ⟨evalGraded i d γ₂ b, h2⟩ := by ext; simp [map_add]
-      rw [heq, map_add, Finsupp.add_apply, ih₁ h1, ih₂ h2, Finsupp.add_apply]
+      rw [heq, map_add, add_apply, ih₁ h1, ih₂ h2, add_apply]
     | single p c =>
       intro hp
       have hsub : (⟨evalGraded i d (Finsupp.single p c) b, hp⟩ :
           (weightedHomogeneousSubmodule k (fun _ : σ ↦ (1 : ℕ)) d).map
             (Ideal.Quotient.mkₐ k I).toLinearMap) =
-          if p.2 = b then c • Bstd p.1 else 0 := by
+          if b = p.2 then c • Bstd p.1 else 0 := by
         apply Subtype.ext
         dsimp only
-        rw [evalGraded_single, Finsupp.smul_apply, Finsupp.smul_apply, Finsupp.single_apply]
+        rw [evalGraded_single, smul_apply, smul_apply, Finsupp.single_apply]
         split_ifs with hpb
         · simp [Bstd, hG.basisMapWeightedHomogeneousSubmodule_apply_coe]
         · simp
       rw [hsub]; split_ifs with hpb
-      · rw [map_smul, Finsupp.smul_apply, Bstd.repr_self, Finsupp.single_apply, smul_eq_mul]
-        by_cases hup : p.1 = u
-        · subst hup; rw [← hpb]; simp
-        · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hup), mul_zero, Finsupp.single_eq_of_ne]
-          exact fun heq ↦ hup (congrArg Prod.fst heq.symm)
-      · rw [map_zero, Finsupp.zero_apply, Finsupp.single_eq_of_ne]
-        exact fun heq ↦ hpb (congrArg Prod.snd heq.symm)
+      · rw [map_smul, smul_apply, Bstd.repr_self, Finsupp.single_apply, smul_eq_mul]
+        by_cases hup : u = p.1
+        · subst hup; rw [hpb]; simp
+        · rw [ite_eq_right hup, mul_zero, Finsupp.single_eq_of_ne]
+          exact fun heq ↦ hup (congrArg Prod.fst heq)
+      · rw [map_zero, zero_apply, Finsupp.single_eq_of_ne]
+        exact fun heq ↦ hpb (congrArg Prod.snd heq)
   exact (hcalc γ hmem_deg).symm.trans hrepr
 
 /-- Surjectivity of `evalGraded i d` onto degree-`d` homogeneous elements. -/
@@ -493,9 +498,9 @@ theorem exists_gradedChain_of_mem_deg {m : MonomialOrder σ}
     (Bstd.repr ⟨z b, hz b⟩).sum fun u c ↦ c • Finsupp.single (u, b) 1, ?_⟩
   simp only [map_sum, Finsupp.sum, map_smul, evalGraded_single, one_smul]
   ext b'
-  simp only [finsupp_finset_sum_apply, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
+  simp only [finsupp_finset_sum_apply, smul_apply, Finsupp.single_apply, smul_eq_mul]
   rw [Finset.sum_eq_single b' (fun b _ hbb' ↦ Finset.sum_eq_zero fun u _ ↦ by
-      rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hbb'), mul_zero, smul_zero])
+      rw [ite_eq_right hbb'.symm, mul_zero, smul_zero])
     (fun hb' ↦ absurd (Finset.mem_univ _) hb')]
   simp only [↓reduceIte, mul_one]
   have h1 : Finsupp.linearCombination k Bstd (Bstd.repr ⟨z b', hz b'⟩) = ⟨z b', hz b'⟩ :=
@@ -548,7 +553,7 @@ theorem exists_gradedChain_of_monomial_mul {m : MonomialOrder σ}
       · subst hcb
         have halg : algebraMap k (MvPolynomial σ k ⧸ I) (nf.coeff w) =
             Ideal.Quotient.mk I (C (nf.coeff w)) := rfl
-        simp only [Finsupp.smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one,
+        simp only [smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one,
           Algebra.smul_def, halg, ← map_mul, C_mul_monomial]
       · simp [hcb]
     rw [h1, hG.mk_normalForm hG_unit (monomial u 1)]
@@ -574,11 +579,11 @@ theorem exists_gradedChain_of_monomial_mul {m : MonomialOrder σ}
             by_cases hcu : c = u
             · rw [hcu]; exact le_of_lt hlt_deg
             · refine m.le_degree (MvPolynomial.mem_support_iff.mpr fun h0 ↦ hc ?_)
-              simp [diff, coeff_monomial, Ne.symm hcu, h0]
+              simp [diff, coeff_monomial, hcu, h0]
           · refine m.le_degree (MvPolynomial.mem_support_iff.mpr ?_)
             have hne_u : m.degree nf ≠ u := fun h ↦ ne_of_gt hlt_deg (congrArg m.toSyn h)
-            simp only [diff, coeff_sub, coeff_monomial,
-              ite_eq_right_iff.mpr (fun h ↦ absurd h hne_u.symm), zero_sub, neg_ne_zero]
+            simp only [diff, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_monomial,
+              ite_eq_right hne_u, zero_sub, neg_ne_zero]
             exact m.leadingCoeff_ne_zero_iff.mpr hnf0
         have hdiff0 : diff ≠ 0 := fun h0 ↦ by
           have : m.degree diff = 0 := by simp [h0]
@@ -722,13 +727,13 @@ theorem exists_monotone_equiv (m : MonomialOrder σ) :
     S.orderIsoOfFin ((Finset.card_image_of_injective _ hf_inj).trans Finset.card_univ)
   refine ⟨
     { toFun := fun x ↦ iso.symm ⟨f x, Finset.mem_image_of_mem f (Finset.mem_univ x)⟩
-      invFun := fun idx ↦ Classical.choose (Finset.mem_image.mp (iso idx).2)
+      invFun := fun idx ↦ Classical.choose (Finset.mem_image.mp (iso idx).property)
       left_inv := fun x ↦ hf_inj (by
         have h1 := (Classical.choose_spec (Finset.mem_image.mp (iso
-          (iso.symm ⟨f x, Finset.mem_image_of_mem f (Finset.mem_univ x)⟩)).2)).2
+          (iso.symm ⟨f x, Finset.mem_image_of_mem f (Finset.mem_univ x)⟩)).property)).2
         simpa [iso.apply_symm_apply] using h1)
       right_inv := fun idx ↦ iso.injective (Subtype.ext (by
-        have h := (Classical.choose_spec (Finset.mem_image.mp (iso idx).2)).2
+        have h := (Classical.choose_spec (Finset.mem_image.mp (iso idx).property)).2
         simpa [iso.apply_symm_apply] using h)) },
     fun x y ↦ ?_⟩
   simp only [Equiv.coe_fn_mk, OrderIso.lt_iff_lt, Subtype.mk_lt_mk]; rfl
@@ -743,7 +748,7 @@ noncomputable def mulMonomialGradedChain {m : MonomialOrder σ}
     GradedChain m I eσ i d₂ →ₗ[k] GradedChain m I eσ i (d₁ + d₂) :=
   Finsupp.linearCombination k fun p ↦
     Classical.choose (exists_gradedChain_of_monomial_mul hG hG_unit hhom eσ i (d₁ + d₂)
-      (u + p.1.1) (by rw [map_add, hu_wt, p.1.2.2]) p.2)
+      (u + p.1.val) (by rw [map_add, hu_wt, p.1.property.2]) p.2)
 
 /-- Evaluation of `mulMonomialGradedChain` on a single basis pair `Finsupp.single p c`. -/
 @[simp]
@@ -756,7 +761,7 @@ theorem mulMonomialGradedChain_single {m : MonomialOrder σ}
     (p : StdDeg m I d₂ × BackelinChain m I eσ i) (c : k) :
     mulMonomialGradedChain hG hG_unit hhom eσ i d₁ d₂ u hu_wt (Finsupp.single p c) =
       c • Classical.choose (exists_gradedChain_of_monomial_mul hG hG_unit hhom eσ i (d₁ + d₂)
-        (u + p.1.1) (by rw [map_add, hu_wt, p.1.2.2]) p.2) := by
+        (u + p.1.val) (by rw [map_add, hu_wt, p.1.property.2]) p.2) := by
   rw [mulMonomialGradedChain, Finsupp.linearCombination_single]
 
 /-- Expansion of `mulMonomialGradedChain` as a sum over `γ.support`. -/
@@ -788,9 +793,9 @@ theorem evalGraded_mulMonomialGradedChain {m : MonomialOrder σ}
   | single p c =>
     rw [mulMonomialGradedChain, Finsupp.linearCombination_single, map_smul, evalGraded_single]
     have hspec := (Classical.choose_spec (exists_gradedChain_of_monomial_mul hG hG_unit hhom
-      eσ i (d₁ + d₂) (u + p.1.1) (by rw [map_add, hu_wt, p.1.2.2]) p.2)).1
+      eσ i (d₁ + d₂) (u + p.1.val) (by rw [map_add, hu_wt, p.1.property.2]) p.2)).1
     rw [hspec, ← one_mul (1 : k), ← monomial_mul_monomial, one_mul, map_mul, mul_smul,
-      smul_comm c, smul_comm c (Ideal.Quotient.mk I (monomial p.1.1 1))]
+      smul_comm c, smul_comm c (Ideal.Quotient.mk I (monomial p.1.val 1))]
 
 /-- `mulMonomialGradedChain` preserves the Backelin chain component `p.2`. -/
 theorem mulMonomialGradedChain_single_snd_eq {m : MonomialOrder σ}
@@ -809,34 +814,34 @@ theorem mulMonomialGradedChain_single_snd_eq {m : MonomialOrder σ}
   let g := mulMonomialGradedChain hG hG_unit hhom eσ i d₁ d₂ u hu_wt (Finsupp.single p 1)
   have h0 : evalGraded i (d₁ + d₂) g q.2 = 0 := by
     rw [evalGraded_mulMonomialGradedChain, evalGraded_single, one_smul,
-      Finsupp.smul_apply, Finsupp.smul_apply, Finsupp.single_apply,
-      ite_eq_right_iff.mpr (fun h ↦ absurd h.symm hne), smul_zero, smul_zero]
+      smul_apply, smul_apply, Finsupp.single_apply,
+      ite_eq_right hne, smul_zero, smul_zero]
   let S := g.support.filter (fun r ↦ r.2 = q.2)
   let γf : GradedChain m I eσ i (d₁ + d₂) := ∑ r ∈ S, g r • Finsupp.single r 1
   have hevf : evalGraded i (d₁ + d₂) γf = 0 := by
     refine Finsupp.ext fun d' ↦ ?_
     simp only [γf, map_sum, map_smul, evalGraded_single, one_smul, finsupp_finset_sum_apply,
-      Finsupp.smul_apply, Finsupp.single_apply, Finsupp.zero_apply]
+      smul_apply, Finsupp.single_apply, zero_apply]
     by_cases hdq : d' = q.2
     · subst hdq
-      have hsum : (∑ r ∈ S, g r • Ideal.Quotient.mk I (monomial r.1.1 1) •
-          (if r.2 = q.2 then (1 : MvPolynomial σ k ⧸ I) else 0)) =
+      have hsum : (∑ r ∈ S, g r • Ideal.Quotient.mk I (monomial r.1.val 1) •
+          (if q.2 = r.2 then (1 : MvPolynomial σ k ⧸ I) else 0)) =
           evalGraded i (d₁ + d₂) g q.2 := by
         conv_rhs =>
           rw [← Finsupp.sum_single g, Finsupp.sum, map_sum]
           simp only [map_smul, evalGraded_single, one_smul, finsupp_finset_sum_apply,
-            Finsupp.smul_apply, Finsupp.single_apply]
+            smul_apply, Finsupp.single_apply]
         refine Finset.sum_subset (Finset.filter_subset _ _) fun r hr_supp hr_not ↦ ?_
         have hrne : r.2 ≠ q.2 := fun h ↦ hr_not (Finset.mem_filter.mpr ⟨hr_supp, h⟩)
-        simp [hrne]
+        simp [hrne.symm]
       rw [hsum, h0]
     · exact Finset.sum_eq_zero fun r hr ↦ by
-        simp [(Finset.mem_filter.mp hr).2, Ne.symm hdq]
+        simp [(Finset.mem_filter.mp hr).2, hdq]
   have hγf0 := evalGraded_injective hG hG_unit hhom eσ i (d₁ + d₂) (hevf.trans (map_zero _).symm)
   have hq_val : γf q = g q := by
     have hqS : q ∈ S := Finset.mem_filter.mpr ⟨hq, rfl⟩
-    simp [γf, finsupp_finset_sum_apply, Finsupp.single_apply, hqS]
-  rw [hγf0, Finsupp.zero_apply] at hq_val
+    simp [γf, Finsupp.single_apply, hqS]
+  rw [hγf0, zero_apply] at hq_val
   exact Finsupp.mem_support_iff.mp hq hq_val.symm
 
 /-- Monomial upper bound and standard-monomial exactness for `mulMonomialGradedChain`. -/
@@ -849,14 +854,14 @@ theorem mulMonomialGradedChain_single_bound {m : MonomialOrder σ}
     (p : StdDeg m I d₂ × BackelinChain m I eσ i) :
     (∀ q ∈ (mulMonomialGradedChain hG hG_unit hhom eσ i d₁ d₂ u hu_wt (Finsupp.single p 1)).support,
       totExp q ≼[m] u + totExp p) ∧
-    (∀ (hstd : u + p.1.1 ∈ m.standardMonomials I),
+    (∀ (hstd : u + p.1.val ∈ m.standardMonomials I),
       mulMonomialGradedChain hG hG_unit hhom eσ i d₁ d₂ u hu_wt (Finsupp.single p 1) =
-        Finsupp.single (⟨u + p.1.1, ⟨hstd, by
-          have hp2 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) p.1.1 = d₂ := p.1.2.2
-          change Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) (u + p.1.1) = d₁ + d₂
+        Finsupp.single (⟨u + p.1.val, ⟨hstd, by
+          have hp2 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) p.1.val = d₂ := p.1.property.2
+          change Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) (u + p.1.val) = d₁ + d₂
           rw [map_add, hu_wt, hp2]⟩⟩, p.2) 1) := by
   have hspec := Classical.choose_spec (exists_gradedChain_of_monomial_mul hG hG_unit hhom
-    eσ i (d₁ + d₂) (u + p.1.1) (by rw [map_add, hu_wt, p.1.2.2]) p.2)
+    eσ i (d₁ + d₂) (u + p.1.val) (by rw [map_add, hu_wt, p.1.property.2]) p.2)
   refine ⟨fun q hq ↦ ?_, fun hstd ↦ ?_⟩
   · rw [mulMonomialGradedChain, Finsupp.linearCombination_single, one_smul] at hq
     simpa [totExp, add_assoc] using hspec.2.1 q hq
@@ -872,11 +877,11 @@ theorem mulMonomialGradedChain_leading {m : MonomialOrder σ}
     (u : σ →₀ ℕ) (hu_wt : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) u = d₁)
     (γ : GradedChain m I eσ i d₂) (p_top : StdDeg m I d₂ × BackelinChain m I eσ i)
     (hsupp : ∀ p ∈ γ.support, p = p_top ∨ pairLt p p_top)
-    (hstd : u + p_top.1.1 ∈ m.standardMonomials I) :
+    (hstd : u + p_top.1.val ∈ m.standardMonomials I) :
     let q_top : StdDeg m I (d₁ + d₂) × BackelinChain m I eσ i :=
-      (⟨u + p_top.1.1, ⟨hstd, by
-        have hp2 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) p_top.1.1 = d₂ := p_top.1.2.2
-        change Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) (u + p_top.1.1) = d₁ + d₂
+      (⟨u + p_top.1.val, ⟨hstd, by
+        have hp2 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) p_top.1.val = d₂ := p_top.1.property.2
+        change Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) (u + p_top.1.val) = d₁ + d₂
         rw [map_add, hu_wt, hp2]⟩⟩, p_top.2)
     mulMonomialGradedChain hG hG_unit hhom eσ i d₁ d₂ u hu_wt γ q_top = γ p_top ∧
       ∀ q ∈ (mulMonomialGradedChain hG hG_unit hhom eσ i d₁ d₂ u hu_wt γ).support,
@@ -903,7 +908,7 @@ theorem mulMonomialGradedChain_leading {m : MonomialOrder σ}
         (Finsupp.single p 1)).support := by
       rw [mulMonomialGradedChain, Finsupp.linearCombination_single, one_smul,
         Finsupp.mem_support_iff]
-      intro h0; rw [Finsupp.smul_apply, h0, smul_zero] at hne; exact hne rfl
+      intro h0; rw [smul_apply, h0, smul_zero] at hne; exact hne rfl
     have hle :=
       (mulMonomialGradedChain_single_bound hG hG_unit hhom eσ i d₁ d₂ u hu_wt p).1 q hq_mem
     have hq_snd : q.2 = p.2 :=
@@ -930,13 +935,12 @@ theorem mulMonomialGradedChain_leading {m : MonomialOrder σ}
     conv_lhs => rw [hγ_eq]
     rw [map_add, map_smul, htop]
   refine ⟨?_, ?_⟩
-  · rw [hmul_eq, Finsupp.add_apply, Finsupp.smul_apply, Finsupp.single_eq_same, smul_eq_mul,
+  · rw [hmul_eq, add_apply, smul_apply, Finsupp.single_eq_same, smul_eq_mul,
       mul_one, Finsupp.notMem_support_iff.mp (fun h ↦ pairLt_irrefl q_top (hγ'_lt q_top h)),
       add_zero]
   · intro q hq hne
-    rw [hmul_eq, Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.smul_apply,
-      Finsupp.single_apply, ite_eq_right_iff.mpr (fun h ↦ absurd h.symm hne), smul_zero,
-      zero_add] at hq
+    rw [hmul_eq, Finsupp.mem_support_iff, add_apply, smul_apply,
+      Finsupp.single_apply, ite_eq_right hne, smul_zero, zero_add] at hq
     exact hγ'_lt q (Finsupp.mem_support_iff.mpr hq)
 
 /-- Graded differential `GradedChain m I eσ (i + 1) d →ₗ[k] GradedChain m I eσ i (d + 1)`
@@ -949,7 +953,7 @@ noncomputable def diffGraded {m : MonomialOrder σ}
     (γ_step : BackelinChain m I eσ (i + 1) → GradedChain m I eσ i 1) :
     GradedChain m I eσ (i + 1) d →ₗ[k] GradedChain m I eσ i (d + 1) :=
   Finsupp.linearCombination k fun p ↦
-    mulMonomialGradedChain hG hG_unit hhom eσ i d 1 p.1.1 p.1.2.2 (γ_step p.2)
+    mulMonomialGradedChain hG hG_unit hhom eσ i d 1 p.1.val p.1.property.2 (γ_step p.2)
 
 /-- Evaluation of `diffGraded` on a single basis pair `Finsupp.single p c`. -/
 @[simp]
@@ -961,7 +965,7 @@ theorem diffGraded_single {m : MonomialOrder σ}
     (γ_step : BackelinChain m I eσ (i + 1) → GradedChain m I eσ i 1)
     (p : StdDeg m I d × BackelinChain m I eσ (i + 1)) (c : k) :
     diffGraded hG hG_unit hhom eσ i d γ_step (Finsupp.single p c) =
-      c • mulMonomialGradedChain hG hG_unit hhom eσ i d 1 p.1.1 p.1.2.2 (γ_step p.2) := by
+      c • mulMonomialGradedChain hG hG_unit hhom eσ i d 1 p.1.val p.1.property.2 (γ_step p.2) := by
   rw [diffGraded, Finsupp.linearCombination_single]
 
 /-- Intertwining of `diffGraded` and `koszulDiff` under `evalGraded`. -/
@@ -984,7 +988,7 @@ theorem evalGraded_diffGraded {m : MonomialOrder σ}
     rw [diffGraded, Finsupp.linearCombination_single, map_smul,
       evalGraded_mulMonomialGradedChain, ← hM p.2, evalGraded_single,
       ← IsScalarTower.algebraMap_smul (MvPolynomial σ k ⧸ I) c
-        ((Ideal.Quotient.mk I (monomial p.1.1 1)) • Finsupp.single p.2 1),
+        ((Ideal.Quotient.mk I (monomial p.1.val 1)) • Finsupp.single p.2 1),
       (koszulDiff I (BackelinChain m I eσ) M i).map_smul,
       IsScalarTower.algebraMap_smul]
     congr 1
@@ -998,7 +1002,7 @@ theorem exists_single_of_weight_eq_one {u : σ →₀ ℕ}
   classical
   have hsum : u.sum (fun _ c ↦ c) = 1 := by simpa [Finsupp.weight_apply] using hu
   have hsupp_ne : u.support.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty, ne_eq, Finsupp.support_eq_empty]
+    rw [← Finset.ne_empty_iff_nonempty, ne_eq, Finsupp.support_eq_empty]
     intro h0; rw [h0] at hsum; simp at hsum
   obtain ⟨x, hx⟩ := hsupp_ne
   have hx_pos : 1 ≤ u x := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hx)
@@ -1039,7 +1043,7 @@ theorem exists_coeff_of_gradedChain1 {m : MonomialOrder σ}
       by simp [Finsupp.weight_apply]⟩
   let eU : σ ≃ StdDeg m I 1 := Equiv.ofBijective mkU
     ⟨fun x y h ↦ (Finsupp.single_left_inj one_ne_zero).mp (congrArg Subtype.val h),
-     fun u ↦ let ⟨x, hx⟩ := exists_single_of_weight_eq_one u.2.2; ⟨x, Subtype.ext hx.symm⟩⟩
+     fun u ↦ let ⟨x, hx⟩ := exists_single_of_weight_eq_one u.property.2; ⟨x, Subtype.ext hx.symm⟩⟩
   have := Fintype.ofEquiv σ eU
   refine ⟨fun j b' b x ↦ if hj : j = i then γ_step (hj ▸ b') (eU x, hj ▸ b) else 0, fun b' ↦ ?_⟩
   rw [koszulDiff_single]
@@ -1053,7 +1057,7 @@ theorem exists_coeff_of_gradedChain1 {m : MonomialOrder σ}
   rw [← Fintype.sum_prod_type']
   rw [← ((Equiv.prodCongr (Equiv.refl _) eU).trans (Equiv.prodComm _ _)).sum_comp
     (fun p : StdDeg m I 1 × BackelinChain m I eσ i ↦
-      γ_step b' p • Ideal.Quotient.mk I (monomial p.1.1 1) •
+      γ_step b' p • Ideal.Quotient.mk I (monomial p.1.val 1) •
         Finsupp.single p.2 (1 : MvPolynomial σ k ⧸ I))]
   refine Finset.sum_congr rfl fun ⟨b, x⟩ _ ↦ ?_
   dsimp only [Equiv.trans_apply, Equiv.prodCongr_apply, Equiv.refl_apply, Prod.map_apply,
@@ -1100,7 +1104,7 @@ theorem diffGraded_comp_eq_zero {m : MonomialOrder σ}
   | single p c =>
     conv_lhs => arg 2; rw [diffGraded, Finsupp.linearCombination_single]
     rw [map_smul,
-      diffGraded_mulMonomialGradedChain_eq_zero hG hG_unit hG2 hhom eσ j d 1 p.1.1 p.1.2.2
+      diffGraded_mulMonomialGradedChain_eq_zero hG hG_unit hG2 hhom eσ j d 1 p.1.val p.1.property.2
         γ_prev (γ_curr p.2) (hcomp p.2), smul_zero]
 
 /-- Leading pair `(chainHead b', chainTail b')` of a nonempty Backelin chain `b'`. -/
@@ -1129,7 +1133,7 @@ theorem chainLeadPair_fst_val {m : MonomialOrder σ} {G : Set (MvPolynomial σ k
     {I : Ideal (MvPolynomial σ k)}
     (hG : m.IsGroebnerBasis G I) (hG2 : ∀ g ∈ G, g.IsHomogeneous 2)
     {eσ : σ ≃ Fin (Fintype.card σ)} {i : ℕ} (b' : BackelinChain m I eσ (i + 1)) :
-    (chainLeadPair hG hG2 b').1.1 = Finsupp.single (chainHead b') 1 := rfl
+    (chainLeadPair hG hG2 b').1.val = Finsupp.single (chainHead b') 1 := rfl
 
 /-- Second component of `chainLeadPair`, giving `chainTail b'`. -/
 @[simp]
@@ -1160,11 +1164,12 @@ theorem diffGraded_leading {m : MonomialOrder σ}
     (hlead_lt : ∀ b' q, q ∈ (γ_step b').support → q ≠ chainLeadPair hG hG2 b' →
       pairLt q (chainLeadPair hG hG2 b'))
     (u : StdDeg m I d) (b' : BackelinChain m I eσ (i + 1))
-    (hstd : u.1 + Finsupp.single (chainHead b') 1 ∈ m.standardMonomials I) :
+    (hstd : u.val + Finsupp.single (chainHead b') 1 ∈ m.standardMonomials I) :
     let p_lead : StdDeg m I (d + 1) × BackelinChain m I eσ i :=
-      (⟨u.1 + Finsupp.single (chainHead b') 1, ⟨hstd, by
-        have hu2 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) u.1 = d := u.2.2
-        change Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) (u.1 + Finsupp.single (chainHead b') 1) = d + 1
+      (⟨u.val + Finsupp.single (chainHead b') 1, ⟨hstd, by
+        have hu2 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) u.val = d := u.property.2
+        change Finsupp.weight (fun _ : σ ↦ (1 : ℕ))
+          (u.val + Finsupp.single (chainHead b') 1) = d + 1
         rw [map_add, hu2]; simp [Finsupp.weight_apply]⟩⟩,
         chainTail b')
     diffGraded hG hG_unit hhom eσ i d γ_step (Finsupp.single (u, b') 1) p_lead = 1 ∧
@@ -1172,7 +1177,7 @@ theorem diffGraded_leading {m : MonomialOrder σ}
         q ≠ p_lead → pairLt q p_lead := by
   intro p_lead
   rw [diffGraded, Finsupp.linearCombination_single, one_smul]
-  have hml := mulMonomialGradedChain_leading hG hG_unit hhom eσ i d 1 u.1 u.2.2 (γ_step b')
+  have hml := mulMonomialGradedChain_leading hG hG_unit hhom eσ i d 1 u.val u.property.2 (γ_step b')
     (chainLeadPair hG hG2 b')
     (fun q hq ↦ by_cases (fun h ↦ Or.inl h) (fun h ↦ Or.inr (hlead_lt b' q hq h))) hstd
   refine ⟨?_, fun q hq hne ↦ hml.2 q hq hne⟩

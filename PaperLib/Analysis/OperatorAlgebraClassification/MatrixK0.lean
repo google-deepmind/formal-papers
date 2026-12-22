@@ -83,10 +83,10 @@ theorem exists_isometry_decomp_of_isStarProjection_complex {m : Type*} [Fintype 
       Finset.mem_univ, true_and]
     rcases heig i with h0 | h1 <;> simp [*]
   let eS : Fin S.card ≃ S := S.equivFin.symm
-  let W : Matrix m (Fin S.card) ℂ := Matrix.of fun i k ↦ U i (eS k).1
+  let W : Matrix m (Fin S.card) ℂ := Matrix.of fun i k ↦ U i (eS k).val
   have hW_left : Wᴴ * W = 1 := Matrix.ext fun k l ↦ by
     simpa [W, Matrix.mul_apply, Matrix.one_apply, Subtype.ext_iff] using
-      congrFun (congrFun hU_left (eS k).1) (eS l).1
+      congrFun (congrFun hU_left (eS k).val) (eS l).val
   have hW_right : W * Wᴴ = M := by
     rw [hdiag]; ext i j
     have h1 :
@@ -96,7 +96,7 @@ theorem exists_isometry_decomp_of_isStarProjection_complex {m : Type*} [Fintype 
       rw [Matrix.mul_diagonal, Matrix.conjTranspose_apply]; by_cases hx : x ∈ S <;> simp [hx]
     rw [h1, Matrix.mul_apply, ← Finset.sum_filter,
       show Finset.univ.filter (· ∈ S) = S by ext; simp, ← Finset.sum_attach S]
-    exact Fintype.sum_equiv eS (fun k ↦ W i k * Wᴴ k j) (fun x ↦ U i x.1 * star (U j x.1))
+    exact Fintype.sum_equiv eS (fun k ↦ W i k * Wᴴ k j) (fun x ↦ U i x.val * star (U j x.val))
       fun k ↦ by simp [W]
   exact ⟨S.card, W, S.card_le_univ, hW_left, hW_right, by
     rw [← hW_right, Matrix.trace_mul_comm, hW_left, Matrix.trace_one, Fintype.card_fin]⟩
@@ -445,9 +445,9 @@ lemma isStarProjection_flattenRect {n k : ℕ} {A : Type*}
     [NonUnitalNonAssocSemiring A] [StarRing A]
     {p : Matrix (Fin n) (Fin n) (CStarMatrix (Fin k) (Fin k) A)} (hp : IsStarProjection p) :
     IsStarProjection (flattenRect p) :=
-  ⟨by rw [IsIdempotentElem, ← flattenRect_mul, hp.1.eq],
+  ⟨by rw [IsIdempotentElem, ← flattenRect_mul, hp.isIdempotentElem.eq],
    by rw [IsSelfAdjoint, Matrix.star_eq_conjTranspose, flattenRect_conjTranspose,
-        ← Matrix.star_eq_conjTranspose, hp.2.star_eq]⟩
+        ← Matrix.star_eq_conjTranspose, hp.isSelfAdjoint.star_eq]⟩
 
 private lemma trace_flattenRect {n k : ℕ}
     (X : Matrix (Fin n) (Fin n) (CStarMatrix (Fin k) (Fin k) ℂ)) :
@@ -683,8 +683,9 @@ theorem image_orderedK0IsoInt_k0Scale (k : ℕ) [NeZero k] :
     rw [hdiag]; dsimp [d]; rw [Finset.sum_boole]; congr 1
     let S := Finset.univ.filter (fun i : Fin k ↦ (i : ℕ) < r)
     let f : Fin r ↪ S :=
-      ⟨fun j ↦ ⟨⟨j.1, lt_of_lt_of_le j.2 hrk⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩⟩,
-       fun _ _ h ↦ Fin.ext (congrArg (fun s : S ↦ s.1.1) h)⟩
+      ⟨fun j ↦ ⟨⟨j.val, lt_of_lt_of_le j.isLt hrk⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+          j.isLt⟩⟩,
+       fun _ _ h ↦ Fin.ext (congrArg (fun s : S ↦ s.val.val) h)⟩
     exact (Fintype.card_coe S).symm.trans ((Fintype.card_of_bijective
       ⟨f.injective, fun ⟨⟨m, _⟩, hm⟩ ↦ ⟨⟨m, (Finset.mem_filter.mp hm).2⟩, rfl⟩⟩).symm.trans
       (Fintype.card_fin r))

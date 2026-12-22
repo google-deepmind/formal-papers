@@ -195,9 +195,9 @@ theorem inDomStep_faceEdge_reach {D : Finset (ℤ × ℤ)} {f : ℤ × ℤ} (hf 
       intro a
       rw [Function.iterate_succ_apply']
       exact (ih a).tail (hstep _)
-  have hdiff : ∀ (d a : Fin 6), (fun x : Fin 6 ↦ x + 1)^[d.1] a = a + d := by
+  have hdiff : ∀ (d a : Fin 6), (fun x : Fin 6 ↦ x + 1)^[d.val] a = a + d := by
     intro d a; fin_cases d <;> simp [add_assoc]
-  have hreach := hiter (k - i).1 i
+  have hreach := hiter (k - i).val i
   rw [hdiff (k - i) i, add_sub_cancel] at hreach
   exact hreach
 
@@ -317,7 +317,7 @@ structure IsSimpleDualCycle (D : Finset (ℤ × ℤ)) (L : List HexDirEdge) : Pr
   len_ge : 3 ≤ L.length
   mem_inDom : ∀ e ∈ L, e ∈ inDomEdges D
   chain : ∀ i : Fin L.length,
-    hexTarget (L[i.1]) = (L[(i.1 + 1) % L.length]'(Nat.mod_lt _ (by omega))).1
+    hexTarget (L[i.val]) = (L[(i.val + 1) % L.length]'(Nat.mod_lt _ (by omega))).1
   nodup_src : (L.map Prod.fst).Nodup
 
 theorem IsSimpleDualCycle.src_inj {D : Finset (ℤ × ℤ)} {L : List HexDirEdge}
@@ -387,7 +387,7 @@ theorem isJordanCurve_dualCycleCurve {D : Finset (ℤ × ℤ)} {L : List HexDirE
     (hL : IsSimpleDualCycle D L) :
     TauCeti.IsJordanCurve (dualCycleCurve L (by have := hL.len_ge; omega)) ∧
     dualCycleCurve L (by have := hL.len_ge; omega) =
-      ⋃ i : Fin L.length, dualSeg (L[i.1]) := by
+      ⋃ i : Fin L.length, dualSeg (L[i.val]) := by
   have hpos : 0 < L.length := by have := hL.len_ge; omega
   set N : ℝ := (L.length : ℝ)
   have hNpos : 0 < N := Nat.cast_pos.mpr hpos
@@ -504,7 +504,7 @@ theorem isJordanCurve_dualCycleCurve {D : Finset (ℤ × ℤ)} {L : List HexDirE
       simp only [sub_zero, Complex.ofReal_one, one_mul, Complex.ofReal_zero,
         zero_mul, add_zero] at heq
       exact hk (hL.src_inj hk₁_lt hk₂_lt (hexEmbed_injective heq))
-  have hbiU : dualCycleCurve L hpos = ⋃ i : Fin L.length, dualSeg (L[i.1]) := by
+  have hbiU : dualCycleCurve L hpos = ⋃ i : Fin L.length, dualSeg (L[i.val]) := by
     ext z
     simp only [dualCycleCurve, Set.mem_image, Set.mem_Icc, mem_iUnion]
     constructor
@@ -547,16 +547,16 @@ theorem isJordanCurve_dualCycleCurve {D : Finset (ℤ × ℤ)} {L : List HexDirE
   have hg_inj : Function.Injective g := by
     intro x y hxy
     have hx : (AddCircle.equivIco N 0 x : ℝ) ∈ Ico 0 N := by
-      simpa using (AddCircle.equivIco N 0 x).2
+      simpa using (AddCircle.equivIco N 0 x).property
     have hy : (AddCircle.equivIco N 0 y : ℝ) ∈ Ico 0 N := by
-      simpa using (AddCircle.equivIco N 0 y).2
+      simpa using (AddCircle.equivIco N 0 y).property
     exact (AddCircle.equivIco N 0).injective (Subtype.ext (hinj hx hy hxy))
   have hg_range : Set.range g = dualCycleCurve L hpos := by
     ext z
     constructor
     · rintro ⟨x, rfl⟩
       have hx : (AddCircle.equivIco N 0 x : ℝ) ∈ Ico 0 N := by
-        simpa using (AddCircle.equivIco N 0 x).2
+        simpa using (AddCircle.equivIco N 0 x).property
       exact ⟨(AddCircle.equivIco N 0 x : ℝ), ⟨hx.1, hx.2.le⟩, rfl⟩
     · rintro ⟨t, ⟨ht0, htN⟩, rfl⟩
       rcases htN.eq_or_lt with rfl | hlt
@@ -609,11 +609,11 @@ theorem sum_simpleDualCycle_eq_zero {D : Finset (ℤ × ℤ)} (hD : IsHexJordanD
     intro p hp
     rw [mem_iUnion] at hp
     obtain ⟨i, hpi⟩ := hp
-    have hin := hL.mem_inDom _ (List.getElem_mem (l := L) i.2)
+    have hin := hL.mem_inDom _ (List.getElem_mem (l := L) i.isLt)
     rw [mem_iUnion]
     rcases mem_inDomEdges_iff.mp hin with hLeft | hRight
-    · exact ⟨hexLeft L[i.1], mem_iUnion.mpr ⟨hLeft, dualSeg_subset_voronoi_left _ hpi⟩⟩
-    · exact ⟨hexRight L[i.1], mem_iUnion.mpr ⟨hRight, dualSeg_subset_voronoi_right _ hpi⟩⟩
+    · exact ⟨hexLeft L[i.val], mem_iUnion.mpr ⟨hLeft, dualSeg_subset_voronoi_left _ hpi⟩⟩
+    · exact ⟨hexRight L[i.val], mem_iUnion.mpr ⟨hRight, dualSeg_subset_voronoi_right _ hpi⟩⟩
   have hfill_sub : TauCeti.filledHull JL ⊆ TauCeti.filledHull (hexCycleCurve D e₀) := by
     intro p hp
     by_contra hpout
@@ -677,22 +677,22 @@ theorem sum_simpleDualCycle_eq_zero {D : Finset (ℤ × ℤ)} (hD : IsHexJordanD
     have hqJ : q ∈ JL := not_not.mp hq_not_compl
     rw [hbiU, mem_iUnion] at hqJ
     obtain ⟨i, hqi⟩ := hqJ
-    have hfaces : ({hexLeft L[i.1], hexRight L[i.1]} : Set (ℤ × ℤ)) =
+    have hfaces : ({hexLeft L[i.val], hexRight L[i.val]} : Set (ℤ × ℤ)) =
         {hexLeft e, hexRight e} := by
       by_contra hne
       exact Set.disjoint_left.mp
-        (primalSeg_disjoint_dualSeg (hexLeft_adj_hexRight e) L[i.1] hne) hq_seg hqi
+        (primalSeg_disjoint_dualSeg (hexLeft_adj_hexRight e) L[i.val] hne) hq_seg hqi
     rcases hexDirEdge_eq_or_rev_of_faces_eq hfaces with h1 | h1
-    · exact Or.inl (h1 ▸ List.getElem_mem (l := L) i.2)
-    · exact Or.inr (h1 ▸ List.getElem_mem (l := L) i.2)
+    · exact Or.inl (h1 ▸ List.getElem_mem (l := L) i.isLt)
+    · exact Or.inr (h1 ▸ List.getElem_mem (l := L) i.isLt)
   -- Define predicate `P i` = `L[i]` or `hexRev L[i]` is in `bdryEdges S`.
-  let P : Fin L.length → Prop := fun i ↦ L[i.1] ∈ bdryEdges S ∨ hexRev L[i.1] ∈ bdryEdges S
+  let P : Fin L.length → Prop := fun i ↦ L[i.val] ∈ bdryEdges S ∨ hexRev L[i.val] ∈ bdryEdges S
   have hP_step : ∀ i : Fin L.length,
-      P i ↔ P ⟨(i.1 + 1) % L.length, Nat.mod_lt _ hpos⟩ := by
+      P i ↔ P ⟨(i.val + 1) % L.length, Nat.mod_lt _ hpos⟩ := by
     intro i
-    set e₁ := L[i.1]
-    set j : Fin L.length := ⟨(i.1 + 1) % L.length, Nat.mod_lt _ hpos⟩
-    set e₂ := L[j.1]
+    set e₁ := L[i.val]
+    set j : Fin L.length := ⟨(i.val + 1) % L.length, Nat.mod_lt _ hpos⟩
+    set e₂ := L[j.val]
     have hconn : hexTarget e₁ = e₂.1 := hL.chain i
     set v := e₂.1
     set r₁ := hexRevIdx e₁.1 e₁.2
@@ -703,13 +703,13 @@ theorem sum_simpleDualCycle_eq_zero {D : Finset (ℤ × ℤ)} (hD : IsHexJordanD
     have hr12 : r₁ ≠ r₂ := by
       intro h
       have : hexRev e₁ = e₂ := by rw [hrev1, he₂_eq, h]
-      exact hL.ne_rev j.2 i.2 this.symm
+      exact hL.ne_rev j.isLt i.isLt this.symm
     obtain ⟨r₃, hr31, hr32⟩ := exists_third_fin3 hr12
-    have hmod_inj : ∀ {k : ℕ}, k < L.length → (k + 1) % L.length = j.1 → k = i.1 := by
+    have hmod_inj : ∀ {k : ℕ}, k < L.length → (k + 1) % L.length = j.val → k = i.val := by
       intro k hk hmod
-      change (k + 1) % L.length = (i.1 + 1) % L.length at hmod
+      change (k + 1) % L.length = (i.val + 1) % L.length at hmod
       rcases (show k + 1 < L.length ∨ k + 1 = L.length by omega) with h1 | h1 <;>
-        rcases (show i.1 + 1 < L.length ∨ i.1 + 1 = L.length by omega) with h2 | h2
+        rcases (show i.val + 1 < L.length ∨ i.val + 1 = L.length by omega) with h2 | h2
       · rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2] at hmod; omega
       · rw [Nat.mod_eq_of_lt h1, h2, Nat.mod_self] at hmod; omega
       · rw [h1, Nat.mod_self, Nat.mod_eq_of_lt h2] at hmod; omega
@@ -719,7 +719,7 @@ theorem sum_simpleDualCycle_eq_zero {D : Finset (ℤ × ℤ)} (hD : IsHexJordanD
       constructor <;> intro hmem
       · rcases hbdry_sub _ hmem with hin | hin
         · obtain ⟨k, hk, hkeq⟩ := List.getElem_of_mem hin
-          have hk_eq : k = j.1 := hL.src_inj hk j.2 (by rw [hkeq])
+          have hk_eq : k = j.val := hL.src_inj hk j.isLt (by rw [hkeq])
           have : L[k]'hk = e₂ := by simp only [e₂, hk_eq]
           rw [this] at hkeq
           exact hr32 (congrArg Prod.snd hkeq).symm
@@ -727,7 +727,7 @@ theorem sum_simpleDualCycle_eq_zero {D : Finset (ℤ × ℤ)} (hD : IsHexJordanD
           have ht : hexTarget (L[k]'hk) = v := by rw [hkeq, hexTarget_hexRev]
           have hsrc : (L[(k + 1) % L.length]'(Nat.mod_lt _ hpos)).1 = v := by
             rw [← hL.chain ⟨k, hk⟩, ht]
-          have hk_eq : k = i.1 := hmod_inj hk (hL.src_inj (Nat.mod_lt _ hpos) j.2 hsrc)
+          have hk_eq : k = i.val := hmod_inj hk (hL.src_inj (Nat.mod_lt _ hpos) j.isLt hsrc)
           have : L[k]'hk = e₁ := by simp only [e₁, hk_eq]
           rw [this] at hkeq
           have : (v, r₃) = hexRev e₁ := by rw [hkeq, hexRev_hexRev]
@@ -738,7 +738,7 @@ theorem sum_simpleDualCycle_eq_zero {D : Finset (ℤ × ℤ)} (hD : IsHexJordanD
           have ht : hexTarget (L[k]'hk) = v := by rw [hkeq, hexTarget_hexRev]
           have hsrc : (L[(k + 1) % L.length]'(Nat.mod_lt _ hpos)).1 = v := by
             rw [← hL.chain ⟨k, hk⟩, ht]
-          have hk_eq : k = i.1 := hmod_inj hk (hL.src_inj (Nat.mod_lt _ hpos) j.2 hsrc)
+          have hk_eq : k = i.val := hmod_inj hk (hL.src_inj (Nat.mod_lt _ hpos) j.isLt hsrc)
           have : L[k]'hk = e₁ := by simp only [e₁, hk_eq]
           rw [this] at hkeq
           have : (v, r₃) = hexRev e₁ := by rw [hkeq, hexRev_hexRev]
@@ -746,14 +746,14 @@ theorem sum_simpleDualCycle_eq_zero {D : Finset (ℤ × ℤ)} (hD : IsHexJordanD
           exact hr31 (congrArg Prod.snd this)
         · rw [hexRev_hexRev] at hin
           obtain ⟨k, hk, hkeq⟩ := List.getElem_of_mem hin
-          have hk_eq : k = j.1 := hL.src_inj hk j.2 (by rw [hkeq])
+          have hk_eq : k = j.val := hL.src_inj hk j.isLt (by rw [hkeq])
           have : L[k]'hk = e₂ := by simp only [e₂, hk_eq]
           rw [this] at hkeq
           exact hr32 (congrArg Prod.snd hkeq).symm
     let Q : Fin 3 → Prop := fun r ↦ hexFace v r ∈ S
     have hPi : P i ↔ (Q r₁ ↔ ¬ Q (r₁ + 2)) := by
       dsimp only [P, Q]
-      rw [show L[i.1] = hexRev (v, r₁) by rw [← hrev1, hexRev_hexRev], hexRev_hexRev,
+      rw [show L[i.val] = hexRev (v, r₁) by rw [← hrev1, hexRev_hexRev], hexRev_hexRev,
         mem_bdryEdges_iff, mem_bdryEdges_iff, hexLeft_hexRev, hexRight_hexRev,
         hexLeft_def, hexRight_def]
       constructor
@@ -766,7 +766,7 @@ theorem sum_simpleDualCycle_eq_zero {D : Finset (ℤ × ℤ)} (hD : IsHexJordanD
         · exact Or.inl ⟨by_contra fun h2 ↦ h1 (h.mpr h2), h1⟩
     have hPj : P j ↔ (Q r₂ ↔ ¬ Q (r₂ + 2)) := by
       dsimp only [P, Q]
-      rw [show L[j.1] = (v, r₂) from he₂_eq, mem_bdryEdges_iff, mem_bdryEdges_iff,
+      rw [show L[j.val] = (v, r₂) from he₂_eq, mem_bdryEdges_iff, mem_bdryEdges_iff,
         hexLeft_hexRev, hexRight_hexRev, hexLeft_def, hexRight_def]
       constructor
       · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
@@ -792,25 +792,25 @@ theorem sum_simpleDualCycle_eq_zero {D : Finset (ℤ × ℤ)} (hD : IsHexJordanD
       exact ⟨⟨k, hk⟩, Or.inr (by rw [hkeq, hexRev_hexRev]; exact he)⟩
   have hP_all : ∀ i : Fin L.length, P i := by
     obtain ⟨i₀, hi₀⟩ := hP_ex
-    have hiter : ∀ n : ℕ, P ⟨(i₀.1 + n) % L.length, Nat.mod_lt _ hpos⟩ := by
+    have hiter : ∀ n : ℕ, P ⟨(i₀.val + n) % L.length, Nat.mod_lt _ hpos⟩ := by
       intro n
       induction n with
-      | zero => simpa [Nat.mod_eq_of_lt i₀.2] using hi₀
+      | zero => simpa [Nat.mod_eq_of_lt i₀.isLt] using hi₀
       | succ n ih =>
-        have hstep := (hP_step ⟨(i₀.1 + n) % L.length, Nat.mod_lt _ hpos⟩).mp ih
-        have heq : ((i₀.1 + n) % L.length + 1) % L.length = (i₀.1 + (n + 1)) % L.length := by
+        have hstep := (hP_step ⟨(i₀.val + n) % L.length, Nat.mod_lt _ hpos⟩).mp ih
+        have heq : ((i₀.val + n) % L.length + 1) % L.length = (i₀.val + (n + 1)) % L.length := by
           rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc]
         simpa only [heq] using hstep
     intro i
-    have hmod : (i₀.1 + (L.length + i.1 - i₀.1)) % L.length = i.1 := by
-      have hi₀lt := i₀.2; have hilt := i.2
-      rw [show i₀.1 + (L.length + i.1 - i₀.1) = i.1 + L.length by omega,
+    have hmod : (i₀.val + (L.length + i.val - i₀.val)) % L.length = i.val := by
+      have hi₀lt := i₀.isLt; have hilt := i.isLt
+      rw [show i₀.val + (L.length + i.val - i₀.val) = i.val + L.length by omega,
         Nat.add_mod_right, Nat.mod_eq_of_lt hilt]
-    simpa only [hmod] using hiter (L.length + i.1 - i₀.1)
+    simpa only [hmod] using hiter (L.length + i.val - i₀.val)
   -- Biject `Fin L.length` with `bdryEdges S` via `i ↦ L[i]` or `hexRev L[i]`.
   let φ : Fin L.length → HexDirEdge := fun i ↦
-    if L[i.1] ∈ bdryEdges S then L[i.1] else hexRev L[i.1]
-  have hsum_L : ∀ l : List HexDirEdge, (l.map C).sum = ∑ i : Fin l.length, C (l[i.1]) := by
+    if L[i.val] ∈ bdryEdges S then L[i.val] else hexRev L[i.val]
+  have hsum_L : ∀ l : List HexDirEdge, (l.map C).sum = ∑ i : Fin l.length, C (l[i.val]) := by
     intro l
     induction l with
     | nil => simp
@@ -818,7 +818,7 @@ theorem sum_simpleDualCycle_eq_zero {D : Finset (ℤ × ℤ)} (hD : IsHexJordanD
       simp only [List.map_cons, List.sum_cons, List.length_cons, Fin.sum_univ_succ,
         Fin.val_zero, List.getElem_cons_zero, Fin.val_succ, List.getElem_cons_succ, ih]
   rw [hsum_L L]
-  have hsum_eq : ∑ i : Fin L.length, C (L[i.1]) = ∑ e ∈ bdryEdges S, C e := by
+  have hsum_eq : ∑ i : Fin L.length, C (L[i.val]) = ∑ e ∈ bdryEdges S, C e := by
     refine Finset.sum_nbij φ ?_ ?_ ?_ ?_
     · intro i _
       dsimp only [φ]
@@ -828,12 +828,12 @@ theorem sum_simpleDualCycle_eq_zero {D : Finset (ℤ × ℤ)} (hD : IsHexJordanD
     · intro i _ j _ heq
       dsimp only [φ] at heq
       split_ifs at heq with hi hj
-      · exact Fin.ext (hL.src_inj i.2 j.2 (congrArg Prod.fst heq))
-      · exact absurd heq (hL.ne_rev i.2 j.2)
-      · exact absurd heq.symm (hL.ne_rev j.2 i.2)
-      · have hrev_eq : L[i.1] = L[j.1] := by
+      · exact Fin.ext (hL.src_inj i.isLt j.isLt (congrArg Prod.fst heq))
+      · exact absurd heq (hL.ne_rev i.isLt j.isLt)
+      · exact absurd heq.symm (hL.ne_rev j.isLt i.isLt)
+      · have hrev_eq : L[i.val] = L[j.val] := by
           have := congrArg hexRev heq; simpa only [hexRev_hexRev] using this
-        exact Fin.ext (hL.src_inj i.2 j.2 (congrArg Prod.fst hrev_eq))
+        exact Fin.ext (hL.src_inj i.isLt j.isLt (congrArg Prod.fst hrev_eq))
     · intro e he
       rw [Finset.mem_coe] at he
       rcases hbdry_sub e he with hin | hin
@@ -867,15 +867,16 @@ theorem sum_closedDualWalk_eq_zero {D : Finset (ℤ × ℤ)} (hD : IsHexJordanDo
     (W : List HexDirEdge)
     (hW_in : ∀ e ∈ W, e ∈ inDomEdges D)
     (hW_chain : ∀ i : Fin W.length,
-      hexTarget (W[i.1]) =
-        (W[(i.1 + 1) % W.length]'(Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.2))).1) :
+      hexTarget (W[i.val]) =
+        (W[(i.val + 1) % W.length]'(Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt))).1) :
     (W.map C).sum = 0 := by
   -- Strong induction on `W.length`.
   suffices ∀ n : ℕ, ∀ W : List HexDirEdge, W.length = n →
       (∀ e ∈ W, e ∈ inDomEdges D) →
       (∀ i : Fin W.length,
-        hexTarget (W[i.1]) =
-          (W[(i.1 + 1) % W.length]'(Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.2))).1) →
+        hexTarget (W[i.val]) =
+          (W[(i.val + 1) % W.length]'(Nat.mod_lt _ (Nat.lt_of_le_of_lt
+              (Nat.zero_le _) i.isLt))).1) →
       (W.map C).sum = 0 from this W.length W rfl hW_in hW_chain
   intro n
   induction n using Nat.strong_induction_on with
@@ -945,72 +946,72 @@ theorem sum_closedDualWalk_eq_zero {D : Finset (ℤ × ℤ)} (hD : IsHexJordanDo
         obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem he
         rw [hW₂_get k hk]; split_ifs <;> exact hWin _ (List.getElem_mem _)
       have hW₁_ch : ∀ k : Fin W₁.length,
-          hexTarget W₁[k.1] = (W₁[(k.1 + 1) % W₁.length]'(Nat.mod_lt _ (by omega))).1 := by
+          hexTarget W₁[k.val] = (W₁[(k.val + 1) % W₁.length]'(Nat.mod_lt _ (by omega))).1 := by
         intro k
         have hW₁_pos : 0 < W₁.length := by omega
-        have hmod_lt : (k.1 + 1) % W₁.length < W₁.length := Nat.mod_lt _ hW₁_pos
-        have hget_m : ∀ (m : ℕ) (hm : m < W₁.length), m = (k.1 + 1) % W₁.length →
-            (W₁[(k.1 + 1) % W₁.length]'hmod_lt).1 = (W[i + m]'(by omega)).1 := by
+        have hmod_lt : (k.val + 1) % W₁.length < W₁.length := Nat.mod_lt _ hW₁_pos
+        have hget_m : ∀ (m : ℕ) (hm : m < W₁.length), m = (k.val + 1) % W₁.length →
+            (W₁[(k.val + 1) % W₁.length]'hmod_lt).1 = (W[i + m]'(by omega)).1 := by
           intro m hm hmeq
-          have : W₁[(k.1 + 1) % W₁.length]'hmod_lt = W₁[m]'hm := by congr 1; exact hmeq.symm
+          have : W₁[(k.val + 1) % W₁.length]'hmod_lt = W₁[m]'hm := by congr 1; exact hmeq.symm
           rw [this, hW₁_get m hm]
-        rw [hW₁_get k.1 k.2]
-        rcases (show k.1 + 1 < j - i ∨ k.1 + 1 = j - i by omega) with hlt | heq1
-        · rw [hget_m (k.1 + 1) (by omega) (Nat.mod_eq_of_lt (by omega)).symm]
-          have hc := hWch ⟨i + k.1, by omega⟩
-          have hmod' : (i + k.1 + 1) % W.length = i + (k.1 + 1) := by
+        rw [hW₁_get k.val k.isLt]
+        rcases (show k.val + 1 < j - i ∨ k.val + 1 = j - i by omega) with hlt | heq1
+        · rw [hget_m (k.val + 1) (by omega) (Nat.mod_eq_of_lt (by omega)).symm]
+          have hc := hWch ⟨i + k.val, by omega⟩
+          have hmod' : (i + k.val + 1) % W.length = i + (k.val + 1) := by
             rw [Nat.mod_eq_of_lt (by omega)]; omega
           simpa only [hmod'] using hc
         · rw [hget_m 0 hW₁_pos (by rw [heq1, ← hW₁_len, Nat.mod_self])]
           simp only [add_zero]
-          have hc := hWch ⟨i + k.1, by omega⟩
-          have hmod' : (i + k.1 + 1) % W.length = j := by
-            rw [show i + k.1 + 1 = j by omega, Nat.mod_eq_of_lt hjW]
-          have hc' : hexTarget (W[i + k.1]'(by omega)) = (W[j]'hjW).1 := by
+          have hc := hWch ⟨i + k.val, by omega⟩
+          have hmod' : (i + k.val + 1) % W.length = j := by
+            rw [show i + k.val + 1 = j by omega, Nat.mod_eq_of_lt hjW]
+          have hc' : hexTarget (W[i + k.val]'(by omega)) = (W[j]'hjW).1 := by
             simpa only [hmod'] using hc
           exact hc'.trans heq'.symm
       have hW₂_ch : ∀ k : Fin W₂.length,
-          hexTarget W₂[k.1] = (W₂[(k.1 + 1) % W₂.length]'(Nat.mod_lt _ (by omega))).1 := by
+          hexTarget W₂[k.val] = (W₂[(k.val + 1) % W₂.length]'(Nat.mod_lt _ (by omega))).1 := by
         intro k
         have hW₂_pos : 0 < W₂.length := by omega
-        have hmod_lt : (k.1 + 1) % W₂.length < W₂.length := Nat.mod_lt _ hW₂_pos
-        have hget_m : ∀ (m : ℕ) (hm : m < W₂.length), m = (k.1 + 1) % W₂.length →
-            (W₂[(k.1 + 1) % W₂.length]'hmod_lt).1 =
+        have hmod_lt : (k.val + 1) % W₂.length < W₂.length := Nat.mod_lt _ hW₂_pos
+        have hget_m : ∀ (m : ℕ) (hm : m < W₂.length), m = (k.val + 1) % W₂.length →
+            (W₂[(k.val + 1) % W₂.length]'hmod_lt).1 =
               (if m < i then W[m]'(by omega) else W[j + (m - i)]'(by omega)).1 := by
           intro m hm hmeq
-          have : W₂[(k.1 + 1) % W₂.length]'hmod_lt = W₂[m]'hm := by congr 1; exact hmeq.symm
+          have : W₂[(k.val + 1) % W₂.length]'hmod_lt = W₂[m]'hm := by congr 1; exact hmeq.symm
           rw [this, hW₂_get m hm]
           split_ifs <;> rfl
-        rw [hW₂_get k.1 k.2]
-        by_cases hki : k.1 < i
+        rw [hW₂_get k.val k.isLt]
+        by_cases hki : k.val < i
         · simp only [hki, ↓reduceDIte]
-          have hlt2 : k.1 + 1 < W₂.length := by omega
-          rw [hget_m (k.1 + 1) hlt2 (Nat.mod_eq_of_lt hlt2).symm]
-          by_cases hk1i : k.1 + 1 < i
+          have hlt2 : k.val + 1 < W₂.length := by omega
+          rw [hget_m (k.val + 1) hlt2 (Nat.mod_eq_of_lt hlt2).symm]
+          by_cases hk1i : k.val + 1 < i
           · simp only [hk1i, ↓reduceIte]
-            have hc := hWch ⟨k.1, by omega⟩
-            simpa only [Nat.mod_eq_of_lt (by omega : k.1 + 1 < W.length)] using hc
+            have hc := hWch ⟨k.val, by omega⟩
+            simpa only [Nat.mod_eq_of_lt (by omega : k.val + 1 < W.length)] using hc
           · simp only [hk1i, ↓reduceIte]
-            have hkeq : k.1 + 1 = i := by omega
-            have hc := hWch ⟨k.1, by omega⟩
-            have hmod' : (k.1 + 1) % W.length = i := by rw [hkeq, Nat.mod_eq_of_lt hiW]
-            have hc' : hexTarget (W[k.1]'(by omega)) = (W[i]'hiW).1 := by
+            have hkeq : k.val + 1 = i := by omega
+            have hc := hWch ⟨k.val, by omega⟩
+            have hmod' : (k.val + 1) % W.length = i := by rw [hkeq, Nat.mod_eq_of_lt hiW]
+            have hc' : hexTarget (W[k.val]'(by omega)) = (W[i]'hiW).1 := by
               simpa only [hmod'] using hc
             simpa only [hkeq, Nat.sub_self, add_zero] using hc'.trans heq'
         · simp only [hki, ↓reduceDIte]
-          rcases (show k.1 + 1 < W₂.length ∨ k.1 + 1 = W₂.length by omega) with hlt2 | hlast
-          · rw [hget_m (k.1 + 1) hlt2 (Nat.mod_eq_of_lt hlt2).symm]
-            have hnot : ¬ (k.1 + 1 < i) := by omega
+          rcases (show k.val + 1 < W₂.length ∨ k.val + 1 = W₂.length by omega) with hlt2 | hlast
+          · rw [hget_m (k.val + 1) hlt2 (Nat.mod_eq_of_lt hlt2).symm]
+            have hnot : ¬ (k.val + 1 < i) := by omega
             simp only [hnot, ↓reduceIte]
-            have hc := hWch ⟨j + (k.1 - i), by omega⟩
-            have hmod' : (j + (k.1 - i) + 1) % W.length = j + (k.1 + 1 - i) := by
-              rw [Nat.mod_eq_of_lt (by omega : j + (k.1 - i) + 1 < W.length)]; omega
+            have hc := hWch ⟨j + (k.val - i), by omega⟩
+            have hmod' : (j + (k.val - i) + 1) % W.length = j + (k.val + 1 - i) := by
+              rw [Nat.mod_eq_of_lt (by omega : j + (k.val - i) + 1 < W.length)]; omega
             simpa only [hmod'] using hc
           · rw [hget_m 0 hW₂_pos (by rw [hlast, Nat.mod_self])]
-            have hc := hWch ⟨j + (k.1 - i), by omega⟩
-            have hmod' : (j + (k.1 - i) + 1) % W.length = 0 := by
-              rw [show j + (k.1 - i) + 1 = W.length by omega, Nat.mod_self]
-            have hc' : hexTarget (W[j + (k.1 - i)]'(by omega)) = (W[0]'(by omega)).1 := by
+            have hc := hWch ⟨j + (k.val - i), by omega⟩
+            have hmod' : (j + (k.val - i) + 1) % W.length = 0 := by
+              rw [show j + (k.val - i) + 1 = W.length by omega, Nat.mod_self]
+            have hc' : hexTarget (W[j + (k.val - i)]'(by omega)) = (W[0]'(by omega)).1 := by
               simpa only [hmod'] using hc
             by_cases hi0 : 0 < i
             · simp only [hi0, ↓reduceIte]; exact hc'
@@ -1162,16 +1163,16 @@ theorem exists_dualPotential_of_even_face_deg {D : Finset (ℤ × ℤ)} (hD : Is
     | cons e rest =>
       have hne := List.cons_ne_nil e rest
       refine sum_closedDualWalk_eq_zero hD he₀ C hrev hface (e :: rest) hWin fun i ↦ ?_
-      rcases (show i.1 + 1 < (e :: rest).length ∨ i.1 + 1 = (e :: rest).length by omega) with
+      rcases (show i.val + 1 < (e :: rest).length ∨ i.val + 1 = (e :: rest).length by omega) with
         hlt | hlast
-      · simpa only [Nat.mod_eq_of_lt hlt] using (hWne hne).2.2 i.1 hlt
-      · have hmod0 : (i.1 + 1) % (e :: rest).length = 0 := by rw [hlast, Nat.mod_self]
+      · simpa only [Nat.mod_eq_of_lt hlt] using (hWne hne).2.2 i.val hlt
+      · have hmod0 : (i.val + 1) % (e :: rest).length = 0 := by rw [hlast, Nat.mod_self]
         have h1 := (hWne hne).2.1
         have h2 := (hWne hne).1
         rw [List.getLast_eq_getElem hne] at h1
         rw [List.head_eq_getElem_zero] at h2
-        have hidx : (e :: rest).length - 1 = i.1 := by omega
-        have h1' : hexTarget ((e :: rest)[i.1]'i.2) = a := by simpa only [hidx] using h1
+        have hidx : (e :: rest).length - 1 = i.val := by omega
+        have h1' : hexTarget ((e :: rest)[i.val]'i.isLt) = a := by simpa only [hidx] using h1
         simpa only [hmod0] using h1'.trans h2.symm
   let ψ : HexVertex → ZMod 2 := fun z ↦
     if hz : z ∈ domVerts D then ((Classical.choose (hpath_ex z hz)).map C).sum else 0

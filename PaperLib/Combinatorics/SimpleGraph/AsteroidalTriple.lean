@@ -106,6 +106,12 @@ standard Lean axioms:
   `PaperLib.SimpleGraph.IsChainGraph.exists_dominating_pair_adj`,
   `PaperLib.SimpleGraph.IsChainGraph.diam_le_three`,
   `PaperLib.SimpleGraph.IsChainGraph.dominationNumber_le_two`
+
+## References
+
+* L. Sunil Chandran, Anita Das, Deepak Rajendraprasad, Nithin M. Varma, *Rainbow Connection
+  Number and Connected Dominating Sets*, arXiv:1010.2296 (2010) (source licensed under CC BY
+  3.0).
 -/
 
 public section
@@ -202,13 +208,13 @@ theorem hasNeighborAvoidingWalk_iff_reachable_induce_compl {u v w : V} :
   · rintro ⟨_, _, ⟨q⟩⟩
     have push {a b : ↑(G.closedNeighborSet w)ᶜ}
         (r : (G.induce (G.closedNeighborSet w)ᶜ).Walk a b) :
-        HasNeighborAvoidingWalk G a.1 b.1 w := by
+        HasNeighborAvoidingWalk G a.val b.val w := by
       induction r with
-      | @nil a => exact .refl a.2
+      | @nil a => exact .refl a.property
       | @cons a c _ hadj _ ih =>
         exact HasNeighborAvoidingWalk.trans ⟨(induce_adj.mp hadj).toWalk, fun z hz ↦ by
           simp only [Adj.support_toWalk, List.mem_cons, List.not_mem_nil, or_false] at hz
-          exact hz.elim (· ▸ a.2) (· ▸ c.2)⟩ ih
+          exact hz.elim (· ▸ a.property) (· ▸ c.property)⟩ ih
     exact push q
 
 /-- Induced graph embeddings push forward `w`-neighbor-avoiding walks. -/
@@ -538,7 +544,7 @@ theorem Walk.connected_induce_setOf_mem_support {x y : V} (p : G.Walk x y) :
   have hreach_x₀ (u : S) : (G.induce S).Reachable x₀ u := by
     have hu : u ∈ pS.support := by
       simp only [pS, Walk.support_induce, List.mem_attachWith]
-      exact u.2
+      exact u.property
     exact ⟨pS.takeUntil u hu⟩
   have : Nonempty S := ⟨x₀⟩
   exact ⟨fun u v ↦ (hreach_x₀ u).symm.trans (hreach_x₀ v)⟩
@@ -855,7 +861,7 @@ theorem isChainGraph_iff_exists_isBipartiteWith_monotone [Finite V] :
     let f : Fin (Fintype.card A) → ℕ := fun i ↦ (G.neighborFinset (e i).val).card
     let a : Fin (Fintype.card A) ≃ A := (Tuple.sort f).trans e
     refine ⟨A, B, hbip, huniv, Fintype.card A, a, fun i j hij ↦ ?_⟩
-    exact neighborSet_subset_of_comparable_of_card_le (hcmpA (a i).2 (a j).2)
+    exact neighborSet_subset_of_comparable_of_card_le (hcmpA (a i).property (a j).property)
       (Tuple.monotone_sort f hij)
   · refine isChainGraph_iff_exists_isNestedBipartition.mpr
       ⟨A, B, isNestedBipartition_of_left hbip huniv fun u₁ hu₁ u₂ hu₂ ↦ ?_⟩

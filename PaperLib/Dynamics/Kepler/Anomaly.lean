@@ -49,6 +49,12 @@ regime $e > 1$.
   `Dynamics.deriv_deriv_keplerEccentricAnomaly`:
   strict monotonicity, $(1 - e)^{-1}$-Lipschitz continuity, oddness, uniform error bound
   $|E_e(M) - M| \le e$, $2\pi$-quasi-periodicity, and first and second derivatives of $E_e$.
+
+## References
+
+* Keziban Saloglu, Ehsan Taheri, *Classification and Feasibility Assessment of Infinitely Many
+  Iso-Impulse Three-Dimensional Trajectories*, arXiv:2501.01583 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

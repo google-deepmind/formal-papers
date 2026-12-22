@@ -54,6 +54,11 @@ backward-shift-invariant closed subspaces.
 ## Formalization Notes
 
 None.
+
+## References
+
+* A. Aguilera, C. Cabrelli, D. Carbajal, V. Paternostro, *Frames by orbits of two operators that
+  commute*, arXiv:2206.11660 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,8 +83,9 @@ private lemma coe_toeplitz_hardyBasis_zero_ae {a : LinfT} (ha : a ∈ hardyMulti
     ((toeplitz a (hardyBasis 0) : HardySpace) : L2T) =ᵐ[μT] (a : UnitAddCircle → ℂ) := by
   rw [coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra ha]
   filter_upwards [Lp.multiplicationOperator_ae a ((hardyBasis 0 : HardySpace) : L2T),
-    coeFn_fourierLp (T := 1) 2 0] with t ht h0
-  rw [ht, coe_hardyBasis, coe_fourierBasis, Nat.cast_zero, h0, fourier_zero, smul_eq_mul, mul_one]
+    AddCircle.coeFn_fourierLp (T := 1) 2 0] with t ht h0
+  rw [ht, coe_hardyBasis, AddCircle.coe_fourierBasis, Nat.cast_zero, h0, AddCircle.fourier_zero,
+      smul_eq_mul, mul_one]
 
 private lemma commute_toeplitz_of_mem {a b : LinfT}
     (ha : a ∈ hardyMultiplierAlgebra) (hb : b ∈ hardyMultiplierAlgebra) :
@@ -134,7 +140,7 @@ theorem IsInnerHardy.smul_circle (u : Circle) {φ : HardySpace} (hφ : IsInnerHa
 
 /-- Every nonnegative Hardy basis vector $e_n$ is an inner Hardy function. -/
 theorem isInnerHardy_hardyBasis (n : ℕ) : IsInnerHardy (hardyBasis n) := by
-  rw [isInnerHardy_iff, coe_hardyBasis, coe_fourierBasis]
+  rw [isInnerHardy_iff, coe_hardyBasis, AddCircle.coe_fourierBasis]
   exact ae_norm_fourierLp_eq_one 2 (n : ℤ)
 
 /-- Negative witness: `0` is not an inner Hardy function. -/
@@ -174,7 +180,7 @@ theorem IsInnerHardy.exists_isInnerMultiplier {φ : HardySpace} (hφ : IsInnerHa
     memLp_top_of_bound (Lp.aestronglyMeasurable _) 1 (hφ.mono fun _ ht ↦ ht.le)
   let θ : LinfT := hmem.toLp (φ₂ : UnitAddCircle → ℂ)
   have hθ_alg : θ ∈ hardyMultiplierAlgebra := (mem_hardyMultiplierAlgebra_iff θ).mpr fun n hn ↦ by
-    rw [fourierCoeff_congr_ae hmem.coeFn_toLp]; exact HardySpace.fourierCoeff_eq_zero φ hn
+    rw [AddCircle.fourierCoeff_congr_ae hmem.coeFn_toLp]; exact HardySpace.fourierCoeff_eq_zero φ hn
   have hθ_in : IsInnerMultiplier θ := isInnerMultiplier_iff.mpr ⟨hθ_alg, by
     filter_upwards [hmem.coeFn_toLp, hφ] with t ht h1; rwa [ht]⟩
   have hθ_eq : toeplitz θ (hardyBasis 0) = φ := Subtype.ext <| Lp.ext <| by
@@ -528,29 +534,30 @@ theorem compressedToeplitz_one (Q : ClosedSubmodule ℂ HardySpace) :
   rw [coe_compressedToeplitz_apply, Subalgebra.coe_one,
     show (1 : LinfT) = algebraMap ℂ LinfT 1 from (map_one _).symm, toeplitz_algebraMap,
     one_smul, ContinuousLinearMap.id_apply, one_apply_eq_self,
-    Submodule.starProjection_eq_self_iff.mpr g.2]
+    Submodule.starProjection_eq_self_iff.mpr g.property]
 
 /-- The radial Taylor slice $a_r = \sum_{n=0}^\infty \widehat{a}(n) r^n e_n$ in
 $L^\infty(\mathbb{T})$ of a symbol $a \in L^\infty(\mathbb{T})$ for radius $r \in [0, 1)$. -/
 def radialTaylorSlice (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) (r : ℝ) :
     Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)) :=
-  ∑' n : ℕ, (fourierCoeff a n * (r : ℂ) ^ n) • fourierLp (T := 1) ∞ (n : ℤ)
+  ∑' n : ℕ, (AddCircle.fourierCoeff a n * (r : ℂ) ^ n) • AddCircle.fourierLp (T := 1) ∞ (n : ℤ)
 
 theorem radialTaylorSlice_def (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) (r : ℝ) :
     radialTaylorSlice a r =
-      ∑' n : ℕ, (fourierCoeff a n * (r : ℂ) ^ n) • fourierLp (T := 1) ∞ (n : ℤ) := (rfl)
+      ∑' n : ℕ, (AddCircle.fourierCoeff a n * (r : ℂ) ^ n) • AddCircle.fourierLp (T :=
+          1) ∞ (n : ℤ) := (rfl)
 
 private lemma norm_fourierCoeff_Linf_le (a : LinfT) (n : ℤ) :
-    ‖fourierCoeff (a : UnitAddCircle → ℂ) n‖ ≤ ‖a‖ := by
-  rw [fourierCoeff]
-  calc ‖∫ t : UnitAddCircle, fourier (T := 1) (-n) t • a t ∂μT‖
-      ≤ ∫ t : UnitAddCircle, ‖fourier (T := 1) (-n) t • a t‖ ∂μT :=
+    ‖AddCircle.fourierCoeff (a : UnitAddCircle → ℂ) n‖ ≤ ‖a‖ := by
+  rw [AddCircle.fourierCoeff]
+  calc ‖∫ t : UnitAddCircle, AddCircle.fourier (T := 1) (-n) t • a t ∂μT‖
+      ≤ ∫ t : UnitAddCircle, ‖AddCircle.fourier (T := 1) (-n) t • a t‖ ∂μT :=
         norm_integral_le_integral_norm _
     _ ≤ ∫ _ : UnitAddCircle, ‖a‖ ∂μT := by
         refine integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ norm_nonneg _)
           (integrable_const _) ?_
         filter_upwards [Lp.ae_norm_le_norm_top a] with t ht
-        rwa [norm_smul, fourier_apply, Circle.norm_coe, one_mul]
+        rwa [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
     _ = ‖a‖ := by simp
 
 /-- For $0 \le r < 1$, the radial Taylor series defining `radialTaylorSlice a r` converges in
@@ -558,13 +565,13 @@ $L^\infty(\mathbb{T})$. -/
 theorem summable_radialTaylorSlice (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)))
     {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
     Summable fun n : ℕ ↦
-      (fourierCoeff a n * (r : ℂ) ^ n) • fourierLp (T := 1) ∞ (n : ℤ) := by
+      (AddCircle.fourierCoeff a n * (r : ℂ) ^ n) • AddCircle.fourierLp (T := 1) ∞ (n : ℤ) := by
   refine Summable.of_norm_bounded ((summable_geometric_of_lt_one hr0 hr1).mul_left ‖a‖) fun n ↦ ?_
-  have hfn : ‖fourierLp (T := 1) ∞ (n : ℤ)‖ ≤ 1 :=
-    Lp.norm_top_le_of_ae_bound zero_le_one
+  have hfn : ‖AddCircle.fourierLp (T := 1) ∞ (n : ℤ)‖ ≤ 1 :=
+    Lp.norm_le_of_ae_bound_top zero_le_one
       ((ae_norm_fourierLp_eq_one ∞ (n : ℤ)).mono fun _ h ↦ h.le)
   rw [norm_smul, norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hr0]
-  calc ‖fourierCoeff a (n : ℤ)‖ * r ^ n * ‖fourierLp (T := 1) ∞ (n : ℤ)‖
+  calc ‖AddCircle.fourierCoeff a (n : ℤ)‖ * r ^ n * ‖AddCircle.fourierLp (T := 1) ∞ (n : ℤ)‖
       ≤ ‖a‖ * r ^ n * 1 := by gcongr; exact norm_fourierCoeff_Linf_le a (n : ℤ)
     _ = ‖a‖ * r ^ n := mul_one _
 
@@ -588,27 +595,29 @@ theorem ae_radialTaylorSlice_eq_diskFunction
       radialTaylorSlice a r t =
         (toeplitz a (hardyBasis 0)).diskFunction ((r : ℂ) * (AddCircle.toCircle t : ℂ)) := by
   let g : ℕ → C(UnitAddCircle, ℂ) := fun n ↦
-    (fourierCoeff (a : UnitAddCircle → ℂ) (n : ℤ) * (r : ℂ) ^ n) • fourier (T := 1) (n : ℤ)
+    (AddCircle.fourierCoeff (a : UnitAddCircle →
+        ℂ) (n : ℤ) * (r : ℂ) ^ n) • AddCircle.fourier (T := 1) (n : ℤ)
   have hg : Summable g := by
     refine Summable.of_norm_bounded ((summable_geometric_of_lt_one hr0 hr1).mul_left ‖a‖) fun n ↦ ?_
-    rw [norm_smul, fourier_norm, mul_one, norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs,
+    rw [norm_smul, AddCircle.fourier_norm, mul_one, norm_mul, norm_pow, Complex.norm_real,
+        Real.norm_eq_abs,
       abs_of_nonneg hr0]
     exact mul_le_mul_of_nonneg_right (norm_fourierCoeff_Linf_le a (n : ℤ)) (pow_nonneg hr0 n)
   have hrad : radialTaylorSlice a r = ContinuousMap.toLp ∞ μT ℂ (∑' n, g n) := by
     rw [radialTaylorSlice_def, (ContinuousMap.toLp (E := ℂ) ∞ μT ℂ).map_tsum hg]
     refine tsum_congr fun n ↦ ?_
-    simp [g, fourierLp]
+    simp [g]
   rw [hrad]
   filter_upwards [ContinuousMap.coeFn_toLp (E := ℂ) (p := ∞) (𝕜 := ℂ) μT (∑' n, g n)] with t ht
-  have hts := ContinuousMap.tsum_apply hg t
-  rw [ht, ← hts, HardySpace.diskFunction_def]
+  have hts := tsum_apply hg t
+  rw [ht, hts, HardySpace.diskFunction_def]
   refine tsum_congr fun n ↦ ?_
-  have hfc : fourierCoeff ((toeplitz a (hardyBasis 0) : HardySpace) : L2T) (n : ℤ) =
-      fourierCoeff (a : UnitAddCircle → ℂ) (n : ℤ) :=
-    congrFun (fourierCoeff_congr_ae (coe_toeplitz_hardyBasis_zero_ae ha)) (n : ℤ)
-  have hfour : fourier (T := 1) (n : ℤ) t = toC t ^ n := by
-    rw [fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow]
-  simp only [g, ContinuousMap.smul_apply, smul_eq_mul, hfc, hfour, mul_pow]
+  have hfc : AddCircle.fourierCoeff ((toeplitz a (hardyBasis 0) : HardySpace) : L2T) (n : ℤ) =
+      AddCircle.fourierCoeff (a : UnitAddCircle → ℂ) (n : ℤ) :=
+    congrFun (AddCircle.fourierCoeff_congr_ae (coe_toeplitz_hardyBasis_zero_ae ha)) (n : ℤ)
+  have hfour : AddCircle.fourier (T := 1) (n : ℤ) t = toC t ^ n := by
+    rw [AddCircle.fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow]
+  simp only [g, smul_apply, smul_eq_mul, hfc, hfour, mul_pow]
   ring
 
 /-- Uniform $L^\infty$ contraction bound: `‖radialTaylorSlice a r‖ ≤ ‖a‖` for $0 \le r < 1$. -/
@@ -616,7 +625,7 @@ theorem norm_radialTaylorSlice_le
     {a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))} (ha : a ∈ hardyMultiplierAlgebra)
     {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
     ‖radialTaylorSlice a r‖ ≤ ‖a‖ := by
-  refine Lp.norm_top_le_of_ae_bound (norm_nonneg a) ?_
+  refine Lp.norm_le_of_ae_bound_top (norm_nonneg a) ?_
   filter_upwards [ae_radialTaylorSlice_eq_diskFunction ha hr0 hr1] with t ht
   rw [ht]
   refine norm_diskFunction_toeplitz_hardyBasis_zero_le ha ?_
@@ -648,9 +657,9 @@ private lemma norm_toeplitz_hardyBasis_le_eLpNorm (b : LinfT) (k : ℕ) :
   refine eLpNorm_congr_norm_ae ((Lp.memLp _).aestronglyMeasurable)
     ((Lp.memLp b).aestronglyMeasurable) ?_
   filter_upwards [Lp.coeFn_lpSMul (r := 2) b ((hardyBasis k : HardySpace) : L2T),
-    coeFn_fourierLp (T := 1) 2 (k : ℤ)] with t hmul hk
-  rw [hmul, Pi.smul_apply', smul_eq_mul, coe_hardyBasis, coe_fourierBasis, hk, norm_mul,
-    fourier_apply, Circle.norm_coe, mul_one]
+    AddCircle.coeFn_fourierLp (T := 1) 2 (k : ℤ)] with t hmul hk
+  rw [hmul, Pi.smul_apply', smul_eq_mul, coe_hardyBasis, AddCircle.coe_fourierBasis, hk, norm_mul,
+    AddCircle.fourier_apply, Circle.norm_coe, mul_one]
 
 /-- Strong operator convergence of `toeplitz (radialTaylorSlice a r)` to `toeplitz a` on
 `TauCeti.HardySpace` as $r \to 1^-$. -/
@@ -731,7 +740,7 @@ theorem toeplitz_mem_orthogonal_of_hardyBackwardShift_invariant
   have hrad : ∀ r : ℝ, 0 ≤ r → r < 1 → toeplitz (radialTaylorSlice a r) u ∈ Q.toSubmoduleᗮ := by
     intro r hr0 hr1
     have hsum_toe : HasSum (fun n : ℕ ↦
-        (fourierCoeff (a : LinfT) n * (r : ℂ) ^ n) • (hardyShift ^ n) u)
+        (AddCircle.fourierCoeff (a : LinfT) n * (r : ℂ) ^ n) • (hardyShift ^ n) u)
         (toeplitz (radialTaylorSlice a r) u) := by
       have h1 := ((ContinuousLinearMap.apply ℂ HardySpace u).comp toeplitz).hasSum
         (summable_radialTaylorSlice (a : LinfT) hr0 hr1).hasSum
@@ -779,7 +788,8 @@ theorem compressedToeplitz_radialTaylorSlice {Q : ClosedSubmodule ℂ HardySpace
     compressedToeplitz Q
         ⟨radialTaylorSlice (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) r,
           radialTaylorSlice_mem_hardyMultiplierAlgebra _ hr0 hr1⟩ g =
-      ∑' n : ℕ, (fourierCoeff (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) n * (r : ℂ) ^ n) •
+      ∑' n : ℕ, (AddCircle.fourierCoeff (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T :=
+          1))) n * (r : ℂ) ^ n) •
         (compressedShift Q ^ n) g := by
   let L : LinfT →L[ℂ] Q :=
     Q.toSubmodule.orthogonalProjectionOnto.comp
@@ -798,7 +808,8 @@ $\sum_{n=0}^\infty \widehat{a}(n) r^n (S_Q)^n g \to P_Q T_a g$. -/
 theorem tendsto_tsum_compressedShift_pow {Q : ClosedSubmodule ℂ HardySpace}
     (hQ : ∀ f ∈ Q, hardyBackwardShift f ∈ Q) (a : hardyMultiplierAlgebra) (g : Q) :
     Tendsto (fun r : ℝ ↦
-      ∑' n : ℕ, (fourierCoeff (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) n * (r : ℂ) ^ n) •
+      ∑' n : ℕ, (AddCircle.fourierCoeff (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T :=
+          1))) n * (r : ℂ) ^ n) •
         (compressedShift Q ^ n) g)
       (𝓝[<] (1 : ℝ)) (𝓝 (compressedToeplitz Q a g)) := by
   have hlim : Tendsto (fun r : ℝ ↦
@@ -826,13 +837,14 @@ private lemma norm_compressedShift_pow_apply_le (Q : ClosedSubmodule ℂ HardySp
 private lemma summable_compressedShift_pow (Q : ClosedSubmodule ℂ HardySpace)
     (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)))
     {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (g : Q) :
-    Summable fun n : ℕ ↦ (fourierCoeff a n * (r : ℂ) ^ n) • (compressedShift Q ^ n) g := by
+    Summable fun n : ℕ ↦ (AddCircle.fourierCoeff a n * (r : ℂ) ^ n) •
+        (compressedShift Q ^ n) g := by
   refine Summable.of_norm_bounded
     ((summable_geometric_of_lt_one hr0 hr1).mul_left (‖a‖ * ‖g‖)) fun n ↦ ?_
   have hrpow : ‖(r : ℂ) ^ n‖ = r ^ n := by
     rw [norm_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hr0]
   rw [norm_smul, norm_mul, hrpow]
-  calc ‖fourierCoeff a (n : ℤ)‖ * r ^ n * ‖(compressedShift Q ^ n) g‖
+  calc ‖AddCircle.fourierCoeff a (n : ℤ)‖ * r ^ n * ‖(compressedShift Q ^ n) g‖
       ≤ ‖a‖ * r ^ n * ‖g‖ := by
         gcongr
         · exact norm_fourierCoeff_Linf_le a (n : ℤ)
@@ -858,26 +870,26 @@ theorem compressedToeplitz_intertwine_of_compressedShift_intertwine
       exact DFunLike.congr_fun he ((compressedShift Q₁ ^ k) x)
   refine ContinuousLinearMap.ext fun g ↦ ?_
   have hlim1 : Tendsto (fun r : ℝ ↦
-      e (∑' n : ℕ, (fourierCoeff (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) n *
+      e (∑' n : ℕ, (AddCircle.fourierCoeff (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) n *
         (r : ℂ) ^ n) • (compressedShift Q₁ ^ n) g))
       (𝓝[<] (1 : ℝ)) (𝓝 (e (compressedToeplitz Q₁ a g))) :=
     (e.continuous.tendsto _).comp (tendsto_tsum_compressedShift_pow hQ₁ a g)
   have hlim2 : Tendsto (fun r : ℝ ↦
-      ∑' n : ℕ, (fourierCoeff (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) n *
+      ∑' n : ℕ, (AddCircle.fourierCoeff (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) n *
         (r : ℂ) ^ n) • (compressedShift Q₂ ^ n) (e g))
       (𝓝[<] (1 : ℝ)) (𝓝 (compressedToeplitz Q₂ a (e g))) :=
     tendsto_tsum_compressedShift_pow hQ₂ a (e g)
   have heq : ∀ᶠ r : ℝ in 𝓝[<] (1 : ℝ),
-      e (∑' n : ℕ, (fourierCoeff (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) n *
+      e (∑' n : ℕ, (AddCircle.fourierCoeff (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) n *
         (r : ℂ) ^ n) • (compressedShift Q₁ ^ n) g) =
-      ∑' n : ℕ, (fourierCoeff (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) n *
+      ∑' n : ℕ, (AddCircle.fourierCoeff (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) n *
         (r : ℂ) ^ n) • (compressedShift Q₂ ^ n) (e g) := by
     filter_upwards [Ico_mem_nhdsLT (by norm_num : (0 : ℝ) < 1)] with r hr
     refine (e.hasSum (summable_compressedShift_pow Q₁
       (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) hr.1 hr.2 g).hasSum).tsum_eq.symm.trans ?_
     refine tsum_congr fun n ↦ ?_
     exact (e.map_smul _ _).trans (congrArg
-      ((fourierCoeff (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) n * (r : ℂ) ^ n) • ·)
+      ((AddCircle.fourierCoeff (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) n * (r : ℂ) ^ n) • ·)
       (he_pow n g))
   exact tendsto_nhds_unique (hlim1.congr' heq) hlim2
 
@@ -922,18 +934,20 @@ private lemma eq_circle_smul_of_exists_toeplitz_eq
         = (θ₁ t * (h₁ : L2T) t) * (h₂ : L2T) t := by simp only [Pi.mul_apply]; ring
       _ = θ₁ t * 1 := by rw [h1, h2, mul_one]
   have hsum := ((Lp.memLp (h₁ : L2T)).hasSum_fourierCoeff_mul (Lp.memLp (h₂ : L2T)) 0).tsum_eq
-  have hfc1 : fourierCoeff (⇑(h₁ : L2T) * ⇑(h₂ : L2T)) 0 = 1 := by
-    rw [fourierCoeff_congr_ae hprod_ae, fourierCoeff]; simp
-  have htsum : ∑' m : ℤ, fourierCoeff (h₁ : L2T) m * fourierCoeff (h₂ : L2T) (0 - m) =
-      fourierCoeff (h₁ : L2T) 0 * fourierCoeff (h₂ : L2T) 0 := by
+  have hfc1 : AddCircle.fourierCoeff (⇑(h₁ : L2T) * ⇑(h₂ : L2T)) 0 = 1 := by
+    rw [AddCircle.fourierCoeff_congr_ae hprod_ae, AddCircle.fourierCoeff]; simp
+  have htsum : ∑' m : ℤ, AddCircle.fourierCoeff (h₁ : L2T) m * AddCircle.fourierCoeff (h₂ : L2T)
+      (0 - m) =
+      AddCircle.fourierCoeff (h₁ : L2T) 0 * AddCircle.fourierCoeff (h₂ : L2T) 0 := by
     refine tsum_eq_single 0 fun m hm ↦ ?_
     rcases lt_or_gt_of_ne hm with hm0 | hm0
     · rw [HardySpace.fourierCoeff_eq_zero h₁ hm0, zero_mul]
     · rw [HardySpace.fourierCoeff_eq_zero h₂ (by omega), mul_zero]
-  have hmul_zero : fourierCoeff (h₁ : L2T) 0 * fourierCoeff (h₂ : L2T) 0 = 1 := by
+  have hmul_zero : AddCircle.fourierCoeff (h₁ : L2T) 0 * AddCircle.fourierCoeff (h₂ : L2T) 0 =
+      1 := by
     rw [← htsum, hsum, hfc1]
-  set c₁ : ℂ := fourierCoeff (h₁ : L2T) 0
-  set c₂ : ℂ := fourierCoeff (h₂ : L2T) 0
+  set c₁ : ℂ := AddCircle.fourierCoeff (h₁ : L2T) 0
+  set c₂ : ℂ := AddCircle.fourierCoeff (h₂ : L2T) 0
   have hc₁_le : ‖c₁‖ ≤ 1 := by
     simpa [hh₁_in.norm_eq_one] using HardySpace.norm_fourierCoeff_le h₁ (0 : ℕ)
   have hc₂_le : ‖c₂‖ ≤ 1 := by
@@ -1206,9 +1220,9 @@ theorem exists_nontrivial_hardyModelSubmodule_intertwining :
 intertwining equivalence of compressed shifts. -/
 theorem not_exists_equiv_intertwining_compressedShift_top_fourierLp_one :
     ¬ ∃ e : (⊤ : ClosedSubmodule ℂ HardySpace) ≃L[ℂ]
-        hardyModelSubmodule (fourierLp (T := 1) ∞ 1),
+        hardyModelSubmodule (AddCircle.fourierLp (T := 1) ∞ 1),
       e.toContinuousLinearMap ∘L compressedShift ⊤ =
-        compressedShift (hardyModelSubmodule (fourierLp (T := 1) ∞ 1)) ∘L
+        compressedShift (hardyModelSubmodule (AddCircle.fourierLp (T := 1) ∞ 1)) ∘L
           e.toContinuousLinearMap := by
   rintro ⟨e, he⟩
   have hQ := eq_of_equiv_intertwining_compressedShift
@@ -1216,7 +1230,7 @@ theorem not_exists_equiv_intertwining_compressedShift_top_fourierLp_one :
     (fun _ hf ↦ hardyBackwardShift_mem_hardyModelSubmodule
       ((fourierLp_mem_hardyMultiplierAlgebra_iff 1).mpr zero_le_one) hf)
     e he
-  have hmem : hardyBasis 1 ∈ hardyModelSubmodule (fourierLp (T := 1) ∞ 1) := by
+  have hmem : hardyBasis 1 ∈ hardyModelSubmodule (AddCircle.fourierLp (T := 1) ∞ 1) := by
     rw [← hQ]; exact ClosedSubmodule.mem_top
   rw [mem_hardyModelSubmodule_iff] at hmem
   have h0 := hmem (hardyBasis 0)
@@ -1290,7 +1304,7 @@ theorem exists_equiv_intertwining_compressedShift_ne_of_not_backwardShift_invari
         e.toContinuousLinearMap ∘L compressedShift Q₁ =
           compressedShift Q₂ ∘L e.toContinuousLinearMap) ∧
       Q₁ ≠ Q₂ := by
-  let Q₁ : ClosedSubmodule ℂ HardySpace := hardyModelSubmodule (fourierLp (T := 1) ∞ 1)
+  let Q₁ : ClosedSubmodule ℂ HardySpace := hardyModelSubmodule (AddCircle.fourierLp (T := 1) ∞ 1)
   let S₁ : Submodule ℂ HardySpace := Submodule.span ℂ {hardyBasis 1}
   have : FiniteDimensional ℂ S₁ := FiniteDimensional.span_of_finite ℂ (Set.finite_singleton _)
   let Q₂ : ClosedSubmodule ℂ HardySpace := ⟨S₁, S₁.isClosed_of_finiteDimensional⟩
@@ -1316,7 +1330,7 @@ theorem exists_equiv_intertwining_compressedShift_ne_of_not_backwardShift_invari
     · intro hf
       refine ⟨hardyBasis.repr f 0, hardyBasis.repr.injective ?_⟩
       ext k
-      rw [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, HilbertBasis.repr_self,
+      rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, HilbertBasis.repr_self,
         lp.single_apply]
       cases k with
       | zero => simp
@@ -1348,7 +1362,7 @@ theorem exists_equiv_intertwining_compressedShift_ne_of_not_backwardShift_invari
     exact Submodule.le_orthogonal_orthogonal _ ⟨(x : HardySpace), rfl⟩
   have hcomp2 : compressedShift Q₂ = 0 := by
     refine ContinuousLinearMap.ext fun x ↦ Subtype.ext ?_
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.2
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.property
     rw [coe_compressedShift_apply, zero_apply, Submodule.coe_zero,
       ← Submodule.coe_orthogonalProjectionOnto_apply, Submodule.coe_eq_zero,
       Submodule.orthogonalProjectionOnto_eq_zero_iff, Submodule.mem_orthogonal]

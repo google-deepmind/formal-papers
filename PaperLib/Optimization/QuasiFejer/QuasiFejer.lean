@@ -9,7 +9,10 @@ import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Quasi-Fejér Monotonicity, Weak Sequential Cluster Sets, and Opial Convergence
@@ -52,6 +55,11 @@ criteria from anchor-distance convergence (`[BC2017, Lemma 2.47]` and
   `Optimization.exists_tendsto_infDist_of_dist_le_add`.
 - Nontrivial witnesses: `Optimization.exists_isQuasiFejerMonotone_not_isFejerMonotone`,
   `Optimization.not_isQuasiFejerMonotone_natCast_smul`.
+
+## References
+
+* Hui Ouyang, *On the Stability of Krasnosel'ski\v{\i}-Mann Iterations*, arXiv:2203.04527 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -5,6 +5,8 @@ public import TauCeti.Analysis.Complex.BorelCaratheodory
 public import TauCeti.Analysis.Complex.BranchLogRoot
 public import TauCeti.Analysis.Complex.Liouville
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Convex.SimplyConnected
 
@@ -44,6 +46,11 @@ continuous `ℂ`-linear functional `L : E →L[ℂ] ℂ` and a symmetric continu
   `Complex.exists_entire_bounded_exp_sq_not_cexp`: sharpness witnesses showing that neither the
   order-2 growth bound (`z ↦ Complex.exp (z ^ 3)`) nor the nonvanishing hypothesis (`z ↦ z`) can
   be dropped.
+
+## References
+
+* G. M. Feldman, *On a characterization theorem in the space $\mathbb{R}^n$*, arXiv:2307.01132
+  (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

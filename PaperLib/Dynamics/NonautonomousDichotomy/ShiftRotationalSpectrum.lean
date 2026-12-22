@@ -20,6 +20,11 @@ the weighted shift operator `seqShiftCLE S B hB` on `BoundedSeqSpace S`.
   `Dynamics.mem_spectrum_complexify_seqShiftCLE_iff_norm`: unit-circle coordinate gauge equivalence
   `(U_w z)_n = w^{-n} z_n` intertwining `B^*_ℂ` with `w • B^*_ℂ`, and rotational invariance of
   `spectrum ℂ (seqShiftCLE S B hB : ...).complexify`.
+
+## References
+
+* Lucas Backes, Davor Dragicevic, Wenmeng Zhang, *Smooth linearization of nonautonomous dynamics
+  under polynomial behaviour*, arXiv:2210.04804 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,13 +169,13 @@ noncomputable def phaseGaugeCLE (S : ℤ → ModuleNorm ℝ X) (w : ℂ) (hw : �
     Complexification (BoundedSeqSpace S) ≃L[ℂ] Complexification (BoundedSeqSpace S) :=
   have hw_inv : ‖w⁻¹‖ = 1 := by rw [norm_inv, hw, inv_one]
   have hw_ne : w ≠ 0 := by intro h0; simp [h0] at hw
-  ContinuousLinearEquiv.equivOfInverse (phaseGaugeCLM S w hw) (phaseGaugeCLM S w⁻¹ hw_inv)
-    (fun z ↦ ext_fiberAt fun n ↦ by
-      change (w⁻¹ ^ (-n)) • ((w ^ (-n)) • fiberAt z n) = fiberAt z n
-      rw [smul_smul, ← mul_zpow, inv_mul_cancel₀ hw_ne, one_zpow, one_smul])
-    (fun z ↦ ext_fiberAt fun n ↦ by
+  ContinuousLinearEquiv.ofContinuousLinearMap (phaseGaugeCLM S w hw) (phaseGaugeCLM S w⁻¹ hw_inv)
+    (ContinuousLinearMap.ext fun z ↦ ext_fiberAt fun n ↦ by
       change (w ^ (-n)) • ((w⁻¹ ^ (-n)) • fiberAt z n) = fiberAt z n
       rw [smul_smul, ← mul_zpow, mul_inv_cancel₀ hw_ne, one_zpow, one_smul])
+    (ContinuousLinearMap.ext fun z ↦ ext_fiberAt fun n ↦ by
+      change (w⁻¹ ^ (-n)) • ((w ^ (-n)) • fiberAt z n) = fiberAt z n
+      rw [smul_smul, ← mul_zpow, inv_mul_cancel₀ hw_ne, one_zpow, one_smul])
 
 /-- Real part of `phaseGaugeCLE S w hw z` at coordinate `n : ℤ`. -/
 @[simp, grind =] lemma phaseGaugeCLE_apply_re (S : ℤ → ModuleNorm ℝ X) (w : ℂ) (hw : ‖w‖ = 1)

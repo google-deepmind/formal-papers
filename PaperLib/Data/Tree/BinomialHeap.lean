@@ -60,6 +60,8 @@ are proved under standard Lean axioms.
   `ISBN 978-0-521-66350-2`, Section 3.2.
 * Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest, and Clifford Stein (2009),
   *Introduction to Algorithms*, 3rd ed., MIT Press, `ISBN 978-0-262-03384-8`, Chapters 17 and 19.
+* Jan van Brügge, *Liquid Amortization: Proving Amortized Complexity with LiquidHaskell
+  (Functional Pearl)*, arXiv:2407.13671 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

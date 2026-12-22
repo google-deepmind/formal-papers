@@ -51,6 +51,12 @@ approximation results:
   `TauCeti.dimH_limsup_coprime_subseq_ge_of_le`: proved under standard Lean axioms, dense-scale
   coprime sieve and
   subsequence Hausdorff lower bounds.
+
+## References
+
+* Valeria Banica, Daniel Eceizabarrena, Andrea R. Nahmod, Luis Vega, *Multifractality and
+  intermittency in the limit evolution of polygonal vortex filaments*, arXiv:2309.08114 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -300,7 +306,7 @@ private lemma volume_primeMulLevel_inter_le {M p₁ p₂ : ℕ} (hM : 1 ≤ M)
     by_cases hPairs : Pairs = ∅
     · rw [hPairs, Finset.card_empty, Nat.cast_zero, zero_mul] at hvol_le
       exact hvol_le.trans (by positivity)
-    · obtain ⟨ab₀, hab₀⟩ := Finset.nonempty_iff_ne_empty.mpr hPairs
+    · obtain ⟨ab₀, hab₀⟩ := Finset.ne_empty_iff_nonempty.mp hPairs
       have hBnd_pos : 0 < Bnd := lt_of_le_of_lt (abs_nonneg _) (hk_props ab₀ hab₀).2
       let K : ℕ := Nat.floor Bnd
       let Target : Finset (ℤ × ℕ) := (Finset.Icc (-(K : ℤ)) K).erase 0 ×ˢ Finset.range M
@@ -671,16 +677,16 @@ private lemma gaugeHausdorffMeasure_rpow_eq_top_of_ae_full {s : ℝ} (hs0 : 0 < 
     measure_sdiff_null hnull_restrict]
 
 private lemma sigma_equiv_tendsto_fst {P : ℕ → Prop} {B : ℕ → ℕ} {Q : ℕ → ℕ → Prop}
-    (e : (Σ k : {k : ℕ // P k}, {a : ℕ // a < B k.1 ∧ Q k.1 a}) ≃ ℕ) :
-    Tendsto (fun i : ℕ ↦ (e.symm i).1.1) Filter.atTop Filter.atTop := by
+    (e : (Σ k : {k : ℕ // P k}, {a : ℕ // a < B k.val ∧ Q k.val a}) ≃ ℕ) :
+    Tendsto (fun i : ℕ ↦ (e.symm i).1.val) Filter.atTop Filter.atTop := by
   classical
   rw [tendsto_atTop_atTop]; intro K
-  let F : Finset (Σ k : {k : ℕ // P k}, {a : ℕ // a < B k.1 ∧ Q k.1 a}) :=
-    Finset.sigma ((Finset.range (K + 1)).subtype _) fun k ↦ (Finset.range (B k.1)).subtype _
+  let F : Finset (Σ k : {k : ℕ // P k}, {a : ℕ // a < B k.val ∧ Q k.val a}) :=
+    Finset.sigma ((Finset.range (K + 1)).subtype _) fun k ↦ (Finset.range (B k.val)).subtype _
   refine ⟨(F.image e).sup id + 1, fun i hi ↦ ?_⟩; by_contra! hlt
   have hmemF : e.symm i ∈ F := Finset.mem_sigma.mpr
     ⟨Finset.mem_subtype.mpr (Finset.mem_range.mpr (by omega)),
-     Finset.mem_subtype.mpr (Finset.mem_range.mpr (e.symm i).2.2.1)⟩
+     Finset.mem_subtype.mpr (Finset.mem_range.mpr (e.symm i).2.property.1)⟩
   have hle := Finset.le_sup (f := id) (Finset.mem_image.mpr ⟨e.symm i, hmemF, e.apply_symm_apply i⟩)
   dsimp only [id_eq] at hle; omega
 
@@ -704,18 +710,19 @@ theorem gaugeHausdorffMeasure_primeMulApproxSet_eq_top {M : ℕ} (hM : 1 ≤ M) 
   let s : ℝ := 2 / μ; have hs0 : 0 < s := div_pos two_pos (by linarith)
   have hs1 : s < 1 := (div_lt_one (by linarith)).mpr hμ
   let P := Σ p : {p : ℕ // p.Prime ∧ max M 2 < p},
-    {a : ℕ // a < M * p.1 ∧ Nat.Coprime a (M * p.1)}
+    {a : ℕ // a < M * p.val ∧ Nat.Coprime a (M * p.val)}
   have hprime_set : ({p : ℕ | p.Prime ∧ max M 2 < p} : Set ℕ).Infinite :=
     (Nat.infinite_setOfPred_prime.sdiff (Set.finite_le_nat (max M 2))).mono
       (by intro p ⟨hp, hgt⟩; exact ⟨hp, Nat.lt_of_not_le hgt⟩)
   have hprime_inf : Infinite {p : ℕ // p.Prime ∧ max M 2 < p} := hprime_set.to_subtype
   have hP_inf : Infinite P := Infinite.of_injective (fun p : {p : ℕ // p.Prime ∧ max M 2 < p} ↦
-    ⟨p, ⟨1, by have := (le_max_right M 2).trans_lt p.2.2; nlinarith, Nat.coprime_one_left _⟩⟩)
+    ⟨p, ⟨1, by have :=
+        (le_max_right M 2).trans_lt p.property.2; nlinarith, Nat.coprime_one_left _⟩⟩)
     fun _ _ h ↦ congrArg Sigma.fst h
   let e : P ≃ ℕ := Classical.arbitrary (P ≃ ℕ)
-  let p_of : ℕ → ℕ := fun i ↦ (e.symm i).1.1; let a_of : ℕ → ℕ := fun i ↦ (e.symm i).2.1
+  let p_of : ℕ → ℕ := fun i ↦ (e.symm i).1.val; let a_of : ℕ → ℕ := fun i ↦ (e.symm i).2.val
   have hMp_pos : ∀ i, 0 < M * p_of i := fun i ↦ by
-    have : 2 < p_of i := (le_max_right M 2).trans_lt (e.symm i).1.2.2; nlinarith
+    have : 2 < p_of i := (le_max_right M 2).trans_lt (e.symm i).1.property.2; nlinarith
   let x : ℕ → ℝ := fun i ↦ (a_of i : ℝ) / mpR M (p_of i)
   let r : ℕ → ℝ := fun i ↦ c / mpR M (p_of i) ^ μ
   have hp_tend : Tendsto p_of Filter.atTop Filter.atTop :=
@@ -766,7 +773,7 @@ theorem gaugeHausdorffMeasure_primeMulApproxSet_eq_top {M : ℕ} (hM : 1 ≤ M) 
     rw [hx_eq, hp_eq]; exact ha_lt
   have htop_gauge := gaugeHausdorffMeasure_rpow_eq_top_of_ae_full hs0 hs1
     (fun i ↦ ⟨div_nonneg (Nat.cast_nonneg _) (Nat.cast_pos.mpr (hMp_pos i)).le,
-      (div_le_one (Nat.cast_pos.mpr (hMp_pos i))).mpr (Nat.cast_le.mpr (e.symm i).2.2.1.le)⟩)
+      (div_le_one (Nat.cast_pos.mpr (hMp_pos i))).mpr (Nat.cast_le.mpr (e.symm i).2.property.1.le)⟩)
     (fun i ↦ div_pos hc (Real.rpow_pos_of_pos (Nat.cast_pos.mpr (hMp_pos i)) μ))
     hr_tend (ae_iff.mp (ae_mem_primeMulApproxSet_two hM hc₁_pos)) hsub_lim
   have hsub_target : Metric.ball (0 : ℝ) 2 ∩ Icc (0 : ℝ) 1 ∩
@@ -776,8 +783,8 @@ theorem gaugeHausdorffMeasure_primeMulApproxSet_eq_top {M : ℕ} (hM : 1 ≤ M) 
     rw [mem_limsup_iff_frequently_mem] at hy_lim; rw [mem_primeMulApproxSet, frequently_atTop]
     intro N
     obtain ⟨i, hi_mem, hi_ge⟩ := (hy_lim.and_eventually (hp_tend.eventually_ge_atTop N)).exists
-    exact ⟨p_of i, hi_ge, (e.symm i).1.2.1, (e.symm i).1.2.2, (a_of i : ℤ),
-      Nat.isCoprime_iff_coprime.mpr (e.symm i).2.2.2,
+    exact ⟨p_of i, hi_ge, (e.symm i).1.property.1, (e.symm i).1.property.2, (a_of i : ℤ),
+      Nat.isCoprime_iff_coprime.mpr (e.symm i).2.property.2,
       by simpa [x, r, Real.dist_eq] using Metric.mem_ball.mp hi_mem⟩
   exact eq_top_iff.mpr (htop_gauge.ge.trans (measure_mono hsub_target))
 
@@ -1042,12 +1049,12 @@ theorem hausdorffMeasure_limsup_coprime_subseq_eq_top_of_mul_lt_one {Q : ℕ →
       ∃ p : ℤ, IsCoprime p (Q k : ℤ) ∧
         |t - (p : ℝ) / (Q k : ℝ)| < c / (Q k : ℝ) ^ μ} = ⊤ := by
   classical
-  let P := Σ k : {k : ℕ // True}, {p : ℕ // p < Q k.1 + 1 ∧ Nat.Coprime p (Q k.1)}
+  let P := Σ k : {k : ℕ // True}, {p : ℕ // p < Q k.val + 1 ∧ Nat.Coprime p (Q k.val)}
   have hP_inf : Infinite P := Infinite.of_injective
     (fun k : ℕ ↦ (⟨⟨k, trivial⟩, ⟨1, Nat.lt_succ_of_le (hQ0.trans (hQ.monotone (Nat.zero_le k))),
-      Nat.coprime_one_left _⟩⟩ : P)) fun _ _ h ↦ congrArg (fun x ↦ x.1.1) h
+      Nat.coprime_one_left _⟩⟩ : P)) fun _ _ h ↦ congrArg (fun x ↦ x.1.val) h
   let e : P ≃ ℕ := Classical.arbitrary (P ≃ ℕ)
-  let k_of : ℕ → ℕ := fun i ↦ (e.symm i).1.1; let p_of : ℕ → ℕ := fun i ↦ (e.symm i).2.1
+  let k_of : ℕ → ℕ := fun i ↦ (e.symm i).1.val; let p_of : ℕ → ℕ := fun i ↦ (e.symm i).2.val
   have hQk : ∀ k, 0 < Q k := fun k ↦ Nat.lt_of_lt_of_le Nat.zero_lt_one
     (hQ0.trans (hQ.monotone (Nat.zero_le k)))
   let x : ℕ → ℝ := fun i ↦ (p_of i : ℝ) / (Q (k_of i) : ℝ)
@@ -1092,7 +1099,7 @@ theorem hausdorffMeasure_limsup_coprime_subseq_eq_top_of_mul_lt_one {Q : ℕ →
   have htop_gauge := gaugeHausdorffMeasure_rpow_eq_top_of_ae_full hs0 hs1
     (fun i ↦ ⟨div_nonneg (Nat.cast_nonneg _) (Nat.cast_pos.mpr (hQk _)).le,
       (div_le_one (Nat.cast_pos.mpr (hQk _))).mpr
-        (Nat.cast_le.mpr (Nat.lt_succ_iff.mp (e.symm i).2.2.1))⟩)
+        (Nat.cast_le.mpr (Nat.lt_succ_iff.mp (e.symm i).2.property.1))⟩)
     (fun i ↦ div_pos hc (Real.rpow_pos_of_pos (Nat.cast_pos.mpr (hQk _)) μ))
     hr_tend (by simp) hsub_lim
   have hsub_target : Metric.ball (0 : ℝ) 2 ∩ Icc (0 : ℝ) 1 ∩
@@ -1102,7 +1109,7 @@ theorem hausdorffMeasure_limsup_coprime_subseq_eq_top_of_mul_lt_one {Q : ℕ →
     rintro t ⟨⟨_, ht_icc⟩, ht_lim⟩; refine ⟨ht_icc, ?_⟩
     rw [mem_limsup_iff_frequently_mem] at ht_lim; rw [frequently_atTop]; intro K
     obtain ⟨i, hi_mem, hi_ge⟩ := (ht_lim.and_eventually (hk_tend.eventually_ge_atTop K)).exists
-    exact ⟨k_of i, hi_ge, (p_of i : ℤ), Nat.isCoprime_iff_coprime.mpr (e.symm i).2.2.2,
+    exact ⟨k_of i, hi_ge, (p_of i : ℤ), Nat.isCoprime_iff_coprime.mpr (e.symm i).2.property.2,
       by simpa [x, r, Real.dist_eq] using Metric.mem_ball.mp hi_mem⟩
   rw [← MeasureTheory.gaugeHausdorffMeasure_rpow hs0]
   exact eq_top_iff.mpr (htop_gauge.ge.trans (measure_mono hsub_target))

@@ -34,6 +34,11 @@ evaluation and a strict counterexample showing that the hypothesis $0 \le a * c$
 - `Complex.ohnoSugawaY_half_one_quarter`, `Complex.ohnoSugawaY_one_two_neg_one_lt_four`:
   concrete interior-regime benchmark `ohnoSugawaY (1 / 2) 1 (1 / 4) = 11 / 6` and sharpness
   witness `ohnoSugawaY 1 2 (-1) < |1| + |2| + |-1|` when `a * c < 0`.
+
+## References
+
+* Ming Li, Ao-Li Zhu, *Coefficient estimates for the class of q-starlike functions*,
+  arXiv:2508.03223 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

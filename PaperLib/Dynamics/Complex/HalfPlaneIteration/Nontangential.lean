@@ -41,6 +41,11 @@ Nontangential boundary theory at `∞` for holomorphic self-maps of
   `Complex.IsNonEllipticUHP.hasAngularDerivAt_uhpToDiscConj`
 - `Complex.IsParabolicAtInf.uhpInfMultiplier_eq_one`, `Complex.IsParabolicAtInf.im_le_im`,
   `Complex.IsParabolicAtInf.im_iterate_monotone`
+
+## References
+
+* Francisco J. Cruz-Zamorano, *Characterization of finite shift via Herglotz's representation*,
+  arXiv:2407.10664 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -545,7 +550,7 @@ private lemma uhpInfMultiplier_pos_and_ang {f : ℂ → ℂ} (hf : IsNonElliptic
   rw [heq, inv_inv]
   exact ⟨(one_le_inv₀ hspec.1).mpr hspec.2.1, hspec.2.2⟩
 
-/-- **Boundary Multiplier Theorem (`\label{thm:uhp-nontangential-multiplier}`)**: for any
+/-- **Boundary Multiplier Theorem**: for any
 non-elliptic holomorphic self-map `f` of `upperHalfPlaneSet` with Denjoy–Wolff point `∞`, let
 `lam = uhpInfMultiplier f`. Then `1 ≤ lam`, `∠lim_{z→∞} |f z| = +∞`, `∠lim_{z→∞} f z / z = lam`,
 `∠lim_{z→∞} deriv f z = lam`, `lam * z.im ≤ (f z).im` on `ℍ`, and for every `τ ∈ ∂𝔻`,
@@ -783,7 +788,7 @@ theorem IsParabolicAtInf.im_le_im_iterate {f : ℂ → ℂ} (hf : IsParabolicAtI
     (hz : z ∈ upperHalfPlaneSet) (n : ℕ) : z.im ≤ (f^[n] z).im :=
   hf.im_iterate_monotone hz (Nat.zero_le n)
 
-/-- **Cayley parabolicity equivalence (`\label{lem:uhp-nontangential-stolz-cayley}`)**: for
+/-- **Cayley parabolicity equivalence**: for
 `‖τ‖ = 1` and a map `f` holomorphic on `ℍ` into `ℍ`, `IsParabolicAtInf f` iff
 `IsParabolicDiscAt (uhpToDiscConj τ f) τ`. -/
 theorem isParabolicAtInf_iff_isParabolicDiscAt {f : ℂ → ℂ} {τ : ℂ} (hτ : ‖τ‖ = 1)

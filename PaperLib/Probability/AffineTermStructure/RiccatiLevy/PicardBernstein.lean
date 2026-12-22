@@ -341,7 +341,7 @@ lemma smooth_gronwall_sq {T L δ : ℝ} (hT : 0 ≤ T) (hL : 0 ≤ L) (hδ : 0 �
     have h0 : |e 0| ^ 2 = (e 0) ^ 2 := sq_abs (e 0)
     nlinarith [abs_nonneg (e 0), h0]
   have hsq_bound : |e t| ^ 2 ≤ (Real.exp ((L + 1) * T) * (|e 0| + δ)) ^ 2 := by
-    rw [sq_abs, mul_pow, ← Real.exp_nat_mul, Nat.cast_two]
+    rw [sq_abs, mul_pow, ← Real.exp_natCast_mul, Nat.cast_two]
     have hdiv_nn : 0 ≤ δ ^ 2 / M := div_nonneg (sq_nonneg δ) (by linarith)
     have h2 : Real.exp (M * t) * ((e 0) ^ 2 + δ ^ 2 / M) ≤
         Real.exp (2 * ((L + 1) * T)) * (|e 0| + δ) ^ 2 :=

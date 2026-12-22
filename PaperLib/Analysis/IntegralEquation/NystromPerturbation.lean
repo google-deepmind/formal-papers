@@ -59,6 +59,12 @@ cardinal collocation schemes:
 * `IntegralEquation.atkinsonWitnessExactCLM`, `IntegralEquation.atkinsonWitnessApproxCLM`,
   `IntegralEquation.atkinsonWitnessOneSubExactCLE`, `IntegralEquation.atkinsonSharpnessCLM`,
   `IntegralEquation.exists_atkinson_threshold_one_not_isUnit`.
+
+## References
+
+* Tomoaki Okayama, *Improvement of Sinc-collocation methods for Volterra-Fredholm integral
+  equations of the second kind and their theoretical analysis*, arXiv:2503.11569 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -419,26 +425,26 @@ theorem nystrom_interp_sub_eq_of_sub_proj_eq {P Kn : E →L[𝕜] E} (hPK : Kn.c
 `{v // v - P (Kn v) = P g}`. -/
 def nystromCollocationSolEquiv {P Kn : E →L[𝕜] E} (hPK : Kn.comp P = Kn) (g : E) :
     {w : E // w - Kn w = g} ≃ {v : E // v - P (Kn v) = P g} where
-  toFun w := ⟨P w.1, proj_sub_proj_comp_eq_of_sub_eq hPK w.2⟩
-  invFun v := ⟨g + Kn v.1, nystrom_interp_sub_eq_of_sub_proj_eq hPK v.2⟩
-  left_inv w := Subtype.ext (add_comp_proj_eq_of_sub_eq hPK w.2)
-  right_inv v := Subtype.ext (proj_add_eq_of_sub_proj_eq v.2)
+  toFun w := ⟨P w.val, proj_sub_proj_comp_eq_of_sub_eq hPK w.property⟩
+  invFun v := ⟨g + Kn v.val, nystrom_interp_sub_eq_of_sub_proj_eq hPK v.property⟩
+  left_inv w := Subtype.ext (add_comp_proj_eq_of_sub_eq hPK w.property)
+  right_inv v := Subtype.ext (proj_add_eq_of_sub_proj_eq v.property)
 
 /-- Definitional characterization of `ContinuousLinearMap.nystromCollocationSolEquiv`. -/
 theorem nystromCollocationSolEquiv_def {P Kn : E →L[𝕜] E} (hPK : Kn.comp P = Kn) (g : E) :
     nystromCollocationSolEquiv hPK g =
-      { toFun := fun w ↦ ⟨P w.1, proj_sub_proj_comp_eq_of_sub_eq hPK w.2⟩
-        invFun := fun v ↦ ⟨g + Kn v.1, nystrom_interp_sub_eq_of_sub_proj_eq hPK v.2⟩
-        left_inv := fun w ↦ Subtype.ext (add_comp_proj_eq_of_sub_eq hPK w.2)
-        right_inv := fun v ↦ Subtype.ext (proj_add_eq_of_sub_proj_eq v.2) } := rfl
+      { toFun := fun w ↦ ⟨P w.val, proj_sub_proj_comp_eq_of_sub_eq hPK w.property⟩
+        invFun := fun v ↦ ⟨g + Kn v.val, nystrom_interp_sub_eq_of_sub_proj_eq hPK v.property⟩
+        left_inv := fun w ↦ Subtype.ext (add_comp_proj_eq_of_sub_eq hPK w.property)
+        right_inv := fun v ↦ Subtype.ext (proj_add_eq_of_sub_proj_eq v.property) } := rfl
 
 @[simp, grind =] theorem nystromCollocationSolEquiv_apply_coe {P Kn : E →L[𝕜] E}
     (hPK : Kn.comp P = Kn) (g : E) (w : {w : E // w - Kn w = g}) :
-    (nystromCollocationSolEquiv hPK g w : E) = P w.1 := rfl
+    (nystromCollocationSolEquiv hPK g w : E) = P w.val := rfl
 
 @[simp, grind =] theorem nystromCollocationSolEquiv_symm_apply_coe {P Kn : E →L[𝕜] E}
     (hPK : Kn.comp P = Kn) (g : E) (v : {v : E // v - P (Kn v) = P g}) :
-    ((nystromCollocationSolEquiv hPK g).symm v : E) = g + Kn v.1 := rfl
+    ((nystromCollocationSolEquiv hPK g).symm v : E) = g + Kn v.val := rfl
 
 /-- Solvability equivalence between `w - Kn w = g` and `v - P (Kn v) = P g` under `Kn ∘ P = Kn`. -/
 theorem exists_sub_eq_iff_collocation {P Kn : E →L[𝕜] E} (hPK : Kn.comp P = Kn) (g : E) :
@@ -658,7 +664,7 @@ theorem one_sub_mulVec_nodal_of_collocation {t : ι → Ω} {φ : ι → C(Ω, �
     (1 - A) *ᵥ (fun i ↦ v (t i)) = fun i ↦ g (t i) := by
   rw [Matrix.sub_mulVec, Matrix.one_mulVec]; ext i
   have hev := congrArg (fun f : C(Ω, 𝕜) ↦ f (t i)) hv
-  simp only [ContinuousMap.sub_apply, cardinalProjectorCLM_node hφ, hKn_eval] at hev
+  simp only [sub_apply, cardinalProjectorCLM_node hφ, hKn_eval] at hev
   simpa [Matrix.mulVec, dotProduct] using hev
 
 /-- Expanding any discrete solution `c : ι → 𝕜` of `(1 - A) *ᵥ c = fun i ↦ g (t i)` via
@@ -673,7 +679,7 @@ theorem collocation_cardinalExpand_of_one_sub_mulVec {t : ι → Ω} {φ : ι �
   rw [← map_sub, cardinalProjectorCLM_eq_cardinalExpand, cardinalProjectorCLM_eq_cardinalExpand]
   refine congrArg (cardinalExpand φ) (funext fun i ↦ ?_)
   have hci := congrFun hc i; rw [Matrix.sub_mulVec, Matrix.one_mulVec] at hci
-  simp only [ContinuousMap.sub_apply, cardinalExpand_node hφ, hKn_eval]
+  simp only [sub_apply, cardinalExpand_node hφ, hKn_eval]
   simpa [Matrix.mulVec, dotProduct, cardinalExpand_node hφ] using hci
 
 /-- **Cardinal collocation–matrix solution-set bijection** between `v - P (Kn v) = P g` and
@@ -684,10 +690,11 @@ def cardinalCollocationSolEquiv {t : ι → Ω} {φ : ι → C(Ω, 𝕜)}
     (g : C(Ω, 𝕜)) :
     {v : C(Ω, 𝕜) // v - cardinalProjectorCLM t φ (Kn v) = cardinalProjectorCLM t φ g} ≃
       {c : ι → 𝕜 // (1 - A) *ᵥ c = fun i ↦ g (t i)} where
-  toFun v := ⟨fun i ↦ v.1 (t i), one_sub_mulVec_nodal_of_collocation hφ hKn_eval v.2⟩
-  invFun c := ⟨cardinalExpand φ c.1, collocation_cardinalExpand_of_one_sub_mulVec hφ hKn_eval c.2⟩
-  left_inv v := Subtype.ext (cardinalExpand_nodal_of_collocation hφ v.2)
-  right_inv c := Subtype.ext (funext fun i ↦ cardinalExpand_node hφ c.1 i)
+  toFun v := ⟨fun i ↦ v.val (t i), one_sub_mulVec_nodal_of_collocation hφ hKn_eval v.property⟩
+  invFun c := ⟨cardinalExpand φ c.val,
+    collocation_cardinalExpand_of_one_sub_mulVec hφ hKn_eval c.property⟩
+  left_inv v := Subtype.ext (cardinalExpand_nodal_of_collocation hφ v.property)
+  right_inv c := Subtype.ext (funext fun i ↦ cardinalExpand_node hφ c.val i)
 
 /-- Definitional formula for `IntegralEquation.cardinalCollocationSolEquiv`. -/
 theorem cardinalCollocationSolEquiv_def {t : ι → Ω} {φ : ι → C(Ω, 𝕜)}
@@ -695,24 +702,26 @@ theorem cardinalCollocationSolEquiv_def {t : ι → Ω} {φ : ι → C(Ω, 𝕜)
     {A : Matrix ι ι 𝕜} (hKn_eval : ∀ (f : C(Ω, 𝕜)) (i : ι), (Kn f) (t i) = ∑ j, A i j * f (t j))
     (g : C(Ω, 𝕜)) :
     cardinalCollocationSolEquiv hφ hKn_eval g =
-      { toFun := fun v ↦ ⟨fun i ↦ v.1 (t i), one_sub_mulVec_nodal_of_collocation hφ hKn_eval v.2⟩
+      { toFun := fun v ↦ ⟨fun i ↦ v.val (t i),
+        one_sub_mulVec_nodal_of_collocation hφ hKn_eval v.property⟩
         invFun := fun c ↦
-          ⟨cardinalExpand φ c.1, collocation_cardinalExpand_of_one_sub_mulVec hφ hKn_eval c.2⟩
-        left_inv := fun v ↦ Subtype.ext (cardinalExpand_nodal_of_collocation hφ v.2)
-        right_inv := fun c ↦ Subtype.ext (funext fun i ↦ cardinalExpand_node hφ c.1 i) } := rfl
+          ⟨cardinalExpand φ c.val,
+            collocation_cardinalExpand_of_one_sub_mulVec hφ hKn_eval c.property⟩
+        left_inv := fun v ↦ Subtype.ext (cardinalExpand_nodal_of_collocation hφ v.property)
+        right_inv := fun c ↦ Subtype.ext (funext fun i ↦ cardinalExpand_node hφ c.val i) } := rfl
 
 @[simp, grind =] theorem cardinalCollocationSolEquiv_apply_coe {t : ι → Ω} {φ : ι → C(Ω, 𝕜)}
     (hφ : ∀ i j, φ j (t i) = if i = j then 1 else 0) {Kn : C(Ω, 𝕜) →L[𝕜] C(Ω, 𝕜)}
     {A : Matrix ι ι 𝕜} (hKn_eval : ∀ (f : C(Ω, 𝕜)) (i : ι), (Kn f) (t i) = ∑ j, A i j * f (t j))
     (g : C(Ω, 𝕜))
     (v : {v : C(Ω, 𝕜) // v - cardinalProjectorCLM t φ (Kn v) = cardinalProjectorCLM t φ g})
-    (i : ι) : (cardinalCollocationSolEquiv hφ hKn_eval g v : ι → 𝕜) i = v.1 (t i) := rfl
+    (i : ι) : (cardinalCollocationSolEquiv hφ hKn_eval g v : ι → 𝕜) i = v.val (t i) := rfl
 
 @[simp, grind =] theorem cardinalCollocationSolEquiv_symm_apply_coe {t : ι → Ω} {φ : ι → C(Ω, 𝕜)}
     (hφ : ∀ i j, φ j (t i) = if i = j then 1 else 0) {Kn : C(Ω, 𝕜) →L[𝕜] C(Ω, 𝕜)}
     {A : Matrix ι ι 𝕜} (hKn_eval : ∀ (f : C(Ω, 𝕜)) (i : ι), (Kn f) (t i) = ∑ j, A i j * f (t j))
     (g : C(Ω, 𝕜)) (c : {c : ι → 𝕜 // (1 - A) *ᵥ c = fun i ↦ g (t i)}) :
-    ((cardinalCollocationSolEquiv hφ hKn_eval g).symm c : C(Ω, 𝕜)) = cardinalExpand φ c.1 := rfl
+    ((cardinalCollocationSolEquiv hφ hKn_eval g).symm c : C(Ω, 𝕜)) = cardinalExpand φ c.val := rfl
 
 /-- Unique solvability of the projected cardinal collocation equation in `C(Ω, 𝕜)` is equivalent
 to unique solvability of `(1 - A) *ᵥ c = fun i ↦ g (t i)`. -/
@@ -824,11 +833,11 @@ noncomputable def atkinsonWitnessApproxCLM :
 inverse `g ↦ g + g(0) • 1`. -/
 noncomputable def atkinsonWitnessOneSubExactCLE :
     C(Set.Icc (0 : ℝ) 1, ℝ) ≃L[ℝ] C(Set.Icc (0 : ℝ) 1, ℝ) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (ContinuousLinearMap.id ℝ C(Set.Icc (0 : ℝ) 1, ℝ) - atkinsonWitnessExactCLM)
     (ContinuousLinearMap.id ℝ C(Set.Icc (0 : ℝ) 1, ℝ) +
       (ContinuousMap.evalCLM ℝ (0 : Set.Icc (0 : ℝ) 1)).smulRight (1 : C(Set.Icc (0 : ℝ) 1, ℝ)))
-    (fun f ↦ by ext s; simp; ring) (fun g ↦ by ext s; simp; ring)
+    (by ext g s; simp; ring) (by ext f s; simp; ring)
 
 @[simp, grind =] theorem atkinsonWitnessOneSubExactCLE_toContinuousLinearMap :
     (atkinsonWitnessOneSubExactCLE :
@@ -907,7 +916,7 @@ theorem atkinsonWitness_positive_summary :
     have hev := congrArg (fun T : C(Set.Icc (0 : ℝ) 1, ℝ) →L[ℝ] C(Set.Icc (0 : ℝ) 1, ℝ) ↦
       T 1 0) h
     simp only [atkinsonWitnessExactCLM_apply, atkinsonWitnessApproxCLM_apply,
-      ContinuousMap.one_apply, mul_one] at hev; norm_num at hev
+      one_apply, mul_one] at hev; norm_num at hev
   have hcomp : IsCompactOperator atkinsonWitnessApproxCLM := by
     have hfn : (⇑atkinsonWitnessApproxCLM :
         C(Set.Icc (0 : ℝ) 1, ℝ) → C(Set.Icc (0 : ℝ) 1, ℝ)) =

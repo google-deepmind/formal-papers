@@ -54,6 +54,12 @@ attraction ($\alpha \in (0, 2)$) on a finite-dimensional real inner product spac
   `ProbabilityTheory.nat_mul_setIntegral_norm_sq_ball_le`,
   `ProbabilityTheory.nat_mul_setIntegral_norm_ball_le`,
   `ProbabilityTheory.nat_mul_setIntegral_norm_ge_le`.
+
+## References
+
+* Stefano Favaro, Sandra Fortini, Stefano Peluchetti, *Large-width asymptotics for ReLU neural
+  networks with $\alpha$-Stable initializations*, arXiv:2206.08065 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -610,17 +616,17 @@ private lemma radialLevyMeasure_frontier_polar_gt_eq_zero {α : ℝ} {Γ : Measu
         exact inv_mul_cancel₀ (norm_ne_zero_iff.mpr (norm_pos_iff.mp (hx.trans hxz)))⟩
       refine ⟨s₀, ?_, rfl⟩
       let π : {w : Euc (Module.finrank ℝ E) | x < ‖w‖} → Metric.sphere (0 : E) 1 := fun w ↦
-        ⟨iso.symm (‖w.1‖⁻¹ • w.1), by
+        ⟨iso.symm (‖w.val‖⁻¹ • w.val), by
           simp only [Metric.mem_sphere, dist_zero_right, LinearIsometryEquiv.norm_map, norm_smul,
             Real.norm_eq_abs, abs_inv, abs_norm]
-          exact inv_mul_cancel₀ (hx.trans (Set.mem_ofPred_eq.mp w.2)).ne'⟩
+          exact inv_mul_cancel₀ (hx.trans (Set.mem_ofPred_eq.mp w.property)).ne'⟩
       have hπ_cont : Continuous π := Continuous.subtype_mk (iso.symm.continuous.comp
-        (((continuous_norm.comp continuous_subtype_val).inv₀
+        (((continuous_norm.comp continuous_subtypeVal).inv₀
           (fun (w : {w : Euc (Module.finrank ℝ E) | x < ‖w‖}) ↦
-            (hx.trans (Set.mem_ofPred_eq.mp w.2)).ne' :
+            (hx.trans (Set.mem_ofPred_eq.mp w.property)).ne' :
               ∀ w : {w : Euc (Module.finrank ℝ E) | x < ‖w‖},
                 ((fun a : Euc (Module.finrank ℝ E) ↦ ‖a‖) ∘ Subtype.val) w ≠ 0)).smul
-          continuous_subtype_val)) _
+          continuous_subtypeVal)) _
       have hU_open : IsOpen {w : Euc (Module.finrank ℝ E) | x < ‖w‖} :=
         isOpen_lt continuous_const continuous_norm
       by_contra hs_not
@@ -634,14 +640,14 @@ private lemma radialLevyMeasure_frontier_polar_gt_eq_zero {α : ℝ} {Γ : Measu
           obtain ⟨b, hbB, hbeq⟩ := hwA.2
           exact ⟨π ⟨w', hw'⟩, hVU hwV, by
             change iso.symm (‖w'‖⁻¹ • w') ∈ B; rw [← hbeq, iso.symm_apply_apply]; exact hbB⟩
-        exact (hdisj.closure_right (hU_open.isOpenMap_subtype_val _
+        exact (hdisj.closure_right (hU_open.isOpenMap_subtypeVal _
           (hπ_cont.isOpen_preimage V hVo))).notMem_of_mem_left ⟨⟨z, hxz⟩, hsV, rfl⟩ hz.1
       · obtain ⟨V, hVB, hVo, hsV⟩ := mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp
           (by simpa [closure_compl] using h_not_cl_c :
             s₀ ∈ interior ((Subtype.val : Metric.sphere (0 : E) 1 → E) ⁻¹' B)))
         have hWA : (Subtype.val : {w | x < ‖w‖} → _) '' (π ⁻¹' V) ⊆ A := by
           rintro w ⟨⟨w', hw'⟩, hwV, rfl⟩; exact ⟨hw', _, hVB hwV, iso.apply_symm_apply _⟩
-        exact hz.2 (interior_maximal hWA (hU_open.isOpenMap_subtype_val _
+        exact hz.2 (interior_maximal hWA (hU_open.isOpenMap_subtypeVal _
           (hπ_cont.isOpen_preimage V hVo)) ⟨⟨z, hxz⟩, hsV, rfl⟩)
   have hnull2 : radialLevyMeasure α Γ {z | x < ‖z‖ ∧ iso.symm (‖z‖⁻¹ • z) ∈ F} = 0 := by
     let ν₁ := TauCeti.Probability.stableLevyMeasure α 1
@@ -947,8 +953,8 @@ theorem tendstoVagueAwayFromZero_of_hasMultivariateStableTail {μ : Measure E}
         have hfront_B : ι '' frontier (ι ⁻¹' Metric.ball s₀ ρ) ⊆ Metric.sphere s₀ ρ := by
           rintro _ ⟨s, hs, rfl⟩
           exact Metric.frontier_ball_subset_sphere
-            ⟨continuous_subtype_val.closure_preimage_subset _ hs.1, fun hint ↦ hs.2
-              (preimage_interior_subset_interior_preimage continuous_subtype_val hint)⟩
+            ⟨continuous_subtypeVal.closure_preimage_subset _ hs.1, fun hint ↦ hs.2
+              (preimage_interior_subset_interior_preimage continuous_subtypeVal hint)⟩
         refine ⟨{w | a < ‖w‖ ∧ ‖w‖ < b ∧ (‖w‖⁻¹ • w) ∈ iso '' Metric.ball s₀ ρ},
           Or.inr (Or.inr ⟨a, b, Metric.ball s₀ ρ, ha, by linarith, Metric.isOpen_ball,
             measure_mono_null hfront_B hρ_null, rfl⟩),

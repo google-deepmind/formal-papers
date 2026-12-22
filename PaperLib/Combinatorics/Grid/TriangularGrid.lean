@@ -51,6 +51,12 @@ complement and reflection dualities.
   `Combinatorics.Grid.card_iceCreamConePacking`: simplicial initial/final segments, row packings,
   ice cream cone packings, vertical-reflection duality, complement duality, and exact
   cardinalities.
+
+## References
+
+* Athipatana Iamphongsai, Teeradej Kittipassorn, *An Isoperimetric Inequality and
+  Pursuit-Evasion Games on Triangular Grid Graphs*, arXiv:2312.12110 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

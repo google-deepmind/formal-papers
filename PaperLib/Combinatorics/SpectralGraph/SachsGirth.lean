@@ -7,7 +7,6 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.Sachs.Coefficients
 public import PaperLib.Combinatorics.SpectralGraph.OddCycleMoments
 
-import PaperLib.Combinatorics.SimpleGraph.Spectrum
 import Mathlib.Combinatorics.SimpleGraph.Girth
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 
@@ -19,6 +18,11 @@ elementary `IsSimpleCycleEdgeSet` bridge lemmas, and the Cvetković–Doob–Sac
 characterizations of odd girth and girth via `SimpleGraph.SachsSubgraph`,
 `SimpleGraph.evenMatchingCount`, `SimpleGraph.sachsCycleGap`, and `charpolyRev` coefficients,
 together with concrete witnesses for `K₃`, `C₄`, and `C₅` under standard Lean axioms.
+
+## References
+
+* R. Vishnupriya, R. Rajkumar, *New matrices for spectral hypergraph theory, I*,
+  arXiv:2411.07214 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,17 +66,6 @@ theorem SachsSubgraph.componentCount_le [DecidableEq V] {G : SimpleGraph V} {k :
   have hcard := H.card_verts_eq
   omega
 
-private theorem charpoly_coeff_zero_eq_neg_one_pow_det {R : Type*} [Fintype V] [DecidableEq V]
-    [CommRing R] (A : Matrix V V R) :
-    A.charpoly.coeff 0 = (-1 : R) ^ Fintype.card V * A.det := by
-  rw [Polynomial.coeff_zero_eq_eval_zero, Matrix.charpoly, ← Polynomial.coe_evalRingHom 0,
-    RingHom.map_det]
-  have hmat : (Polynomial.evalRingHom (0 : R)).mapMatrix A.charmatrix = -A := by
-    ext i j; by_cases hij : i = j
-    · subst hij; simp [Matrix.charmatrix_apply_eq]
-    · simp [Matrix.charmatrix_apply_ne, hij]
-  rw [hmat, Matrix.det_neg]
-
 /-- **Sachs' Determinant Formula**: for any finite simple graph `G` on `V` and any commutative
 ring `R`,
 `det(A(G)) = ∑ H ∈ G.sachsSubgraphs (Fintype.card V),
@@ -82,19 +75,14 @@ theorem det_adjMatrix_eq_sum_sachs [Fintype V] [DecidableEq V] (G : SimpleGraph 
     (G.adjMatrix R).det =
       ∑ H ∈ G.sachsSubgraphs (Fintype.card V),
         (-1 : R) ^ (Fintype.card V - H.componentCount) * (2 : R) ^ H.cycleComponentCount := by
-  have h0 := charpoly_coeff_zero_eq_neg_one_pow_det (G.adjMatrix R)
   have hs := G.coeff_charpoly_adjMatrix_eq_sum_sachs R (le_refl (Fintype.card V))
   rw [Nat.sub_self] at hs
-  have hdet : (G.adjMatrix R).det =
-      (-1 : R) ^ Fintype.card V * (G.adjMatrix R).charpoly.coeff 0 := by
-    rw [h0, ← mul_assoc, ← mul_pow]
-    norm_num
   have hpow : ∀ {n m : ℕ}, m ≤ n → (-1 : R) ^ n * (-1 : R) ^ m = (-1 : R) ^ (n - m) := by
     intro n m hmn
     have hsplit : n = (n - m) + m := (Nat.sub_add_cancel hmn).symm
     conv_lhs => rw [hsplit, pow_add, mul_assoc, ← mul_pow]
     norm_num
-  rw [hdet, hs, Finset.mul_sum]
+  rw [Matrix.det_eq_sign_charpoly_coeff, hs, Finset.mul_sum]
   refine Finset.sum_congr rfl fun H _ ↦ ?_
   rw [← mul_assoc, hpow H.componentCount_le]
 
@@ -222,7 +210,7 @@ private theorem card_cycles_ne_empty_of_minimal_length {G : SimpleGraph V} {t : 
   refine ⟨Finset.card_bij
     (fun γ hγ ↦ SachsSubgraph.ofCycleOfLength γ ((mem_cyclesOfLength G t γ).mp hγ))
     (fun γ hγ ↦ Finset.mem_filter.mpr ⟨mem_sachsSubgraphs _, by
-      rw [SachsSubgraph.cycles_ofCycleOfLength]; exact Finset.singleton_ne_empty _⟩)
+      rw [SachsSubgraph.cycles_ofCycleOfLength]; exact (Finset.singleton_nonempty _).ne_empty⟩)
     (fun γ₁ h₁ γ₂ h₂ hEq ↦ by
       have hc := congrArg SachsSubgraph.cycles hEq
       rw [SachsSubgraph.cycles_ofCycleOfLength, SachsSubgraph.cycles_ofCycleOfLength] at hc
@@ -340,7 +328,7 @@ theorem sachsCycleGap_eq_zero_of_lt_egirth (G : SimpleGraph V) (R : Type*) [Comm
     G.sachsCycleGap R i = 0 := by
   rw [sachsCycleGap_eq_sum_nonempty_cycles, Finset.sum_eq_zero]; intro H hH; exfalso
   obtain ⟨_, hcne⟩ := Finset.mem_filter.mp hH
-  obtain ⟨γ, hγ⟩ := Finset.nonempty_iff_ne_empty.mpr hcne
+  obtain ⟨γ, hγ⟩ := Finset.ne_empty_iff_nonempty.mp hcne
   obtain ⟨_, w, hw, hweq⟩ := γ.exists_ofWalk_eq
   have hlen : γ.length = w.length := by rw [← hweq, SimpleCycle.length_ofWalk]
   have hle : γ.length ≤ i := by
@@ -371,7 +359,7 @@ theorem sachsCycleGap_girth (G : SimpleGraph V) (R : Type*) [CommRing R]
     G.sachsCycleGap R G.girth = -2 * (G.cycleCount G.girth : R) := by
   have hbij := card_cycles_ne_empty_of_minimal_length (G := G) (t := G.girth) fun H hH ↦ by
     obtain ⟨_, hcne⟩ := Finset.mem_filter.mp hH
-    obtain ⟨γ, hγ⟩ := Finset.nonempty_iff_ne_empty.mpr hcne
+    obtain ⟨γ, hγ⟩ := Finset.ne_empty_iff_nonempty.mp hcne
     obtain ⟨_, w, hw, hweq⟩ := γ.exists_ofWalk_eq
     have hlen : γ.length = w.length := by rw [← hweq, SimpleCycle.length_ofWalk]
     exact ⟨γ, hγ, hlen ▸ hw.girth_le_length⟩
@@ -445,10 +433,9 @@ theorem det_adjMatrix_completeGraph_fin_three :
     rw [← oddGirth_pos, oddGirth_top_fin_three]; decide
   have hc := coeff_charpoly_adjMatrix_oddGirth ℝ hnb
   rw [oddGirth_top_fin_three, Fintype.card_fin, Nat.sub_self,
-    cycleCount_three_completeGraph_fin_three, charpoly_coeff_zero_eq_neg_one_pow_det,
-    Fintype.card_fin] at hc
-  have hneg : (-1 : ℝ) ^ 3 = -1 := by norm_num
-  rw [hneg, Nat.cast_one] at hc; linarith
+    cycleCount_three_completeGraph_fin_three, Nat.cast_one] at hc
+  rw [Matrix.det_eq_sign_charpoly_coeff, Fintype.card_fin, hc]
+  norm_num
 
 /-- For the bipartite `4`-cycle `C_4`, every odd-indexed coefficient of `charpolyRev` vanishes. -/
 theorem coeff_charpolyRev_cycleGraph_four_odd {d : ℕ} (hd : Odd d) :

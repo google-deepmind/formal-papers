@@ -458,10 +458,10 @@ private lemma rayPhase_re (c r θ : ℝ) :
   have he (φ : ℝ) : (Complex.exp ((φ : ℂ) * Complex.I)).re = Real.cos φ := by
     rw [Complex.exp_mul_I]; simp [Complex.cos_ofReal_re, Complex.sin_ofReal_im]
   have he2 : (Complex.exp ((θ : ℂ) * Complex.I) ^ 2).re = Real.cos (2 * θ) := by
-    rw [← Complex.exp_nat_mul, show (2 : ℕ) * ((θ : ℂ) * Complex.I) =
+    rw [← exp_natCast_mul, show (2 : ℕ) * ((θ : ℂ) * Complex.I) =
       ((2 * θ : ℝ) : ℂ) * Complex.I by push_cast; ring, he]
   have he3 : (Complex.exp ((θ : ℂ) * Complex.I) ^ 3).re = Real.cos (3 * θ) := by
-    rw [← Complex.exp_nat_mul, show (3 : ℕ) * ((θ : ℂ) * Complex.I) =
+    rw [← exp_natCast_mul, show (3 : ℕ) * ((θ : ℂ) * Complex.I) =
       ((3 * θ : ℝ) : ℂ) * Complex.I by push_cast; ring, he]
   have hexp : ((c : ℂ) + (r : ℂ) * Complex.exp ((θ : ℂ) * Complex.I)) ^ 3 / 3 =
       ((c ^ 3 / 3 : ℝ) : ℂ) +
@@ -919,12 +919,12 @@ private lemma airyVertMoment_eval (k : ℕ) {c : ℝ} (hc : 0 < c) :
       dsimp only [airyRayIntegrand]
       have h3 : (((r : ℂ) * Complex.exp (((Real.pi / 3 : ℝ) : ℂ) * Complex.I)) ^ 3 / 3) =
           ((-(r ^ 3 / 3) : ℝ) : ℂ) := by
-        rw [mul_pow, ← Complex.exp_nat_mul,
+        rw [mul_pow, ← exp_natCast_mul,
           show (3 : ℕ) * (((Real.pi / 3 : ℝ) : ℂ) * Complex.I) = (Real.pi : ℂ) * Complex.I by
             push_cast; ring,
           Complex.exp_pi_mul_I]
         push_cast; ring
-      rw [Complex.ofReal_zero, zero_add, mul_pow, ← Complex.exp_nat_mul, h3, Complex.ofReal_mul,
+      rw [Complex.ofReal_zero, zero_add, mul_pow, ← exp_natCast_mul, h3, Complex.ofReal_mul,
         Complex.ofReal_pow, Complex.ofReal_exp]
       have hexp_mul : Complex.exp (((Real.pi / 3 : ℝ) : ℂ) * Complex.I) *
             Complex.exp ((k : ℕ) * (((Real.pi / 3 : ℝ) : ℂ) * Complex.I)) =

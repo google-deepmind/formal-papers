@@ -62,6 +62,8 @@ resonant, and multi-mode resonance waves. Proved under standard Lean axioms.
   Mathematics 140, American Mathematical Society, Providence, RI, 2012, DOI `10.1090/gsm/140`.
 * C. Chicone, *Ordinary Differential Equations with Applications*, Texts in Applied Mathematics
   34, Springer, New York, 1999, DOI `10.1007/b97645`.
+* Andrei V. Frolov, Valeri P. Frolov, *Classical mechanics with inequality constraints*,
+  arXiv:2304.12179 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

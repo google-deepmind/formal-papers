@@ -74,6 +74,11 @@ This module develops the reusable theory of combinatorial **plane graphs**
 * `SimpleGraph.completeGraphFin4PlaneGraph`,
   `SimpleGraph.natCard_innerFace_completeGraphFin4PlaneGraph`,
   `SimpleGraph.isStrong_completeGraphFin4PlaneGraph`.
+
+## References
+
+* Monu Kadyan, Bikash Bhattacharjya, *Switching equivalence of Hermitian adjacency matrices of
+  mixed graphs*, arXiv:2103.13632 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -238,7 +243,7 @@ private lemma exists_two_neighbors_of_twoConnected [Finite V]
   cases q with
   | nil => exact (hxv rfl).elim
   | @cons _ y _ hadj _ =>
-    exact ⟨w₁, y.1, Ne.symm y.2, hw₁, hadj⟩
+    exact ⟨w₁, y.val, Ne.symm y.property, hw₁, hadj⟩
 
 private lemma exists_nat_pow_lt_minimalPeriod_of_sameCycle {α : Type*} [Finite α]
     {σ : Equiv.Perm α} {a b : α} (h : σ.SameCycle a b) :
@@ -321,19 +326,19 @@ private lemma orbitCount_dartSymm_eq_ncard_edgeSet {V : Type u} (G : SimpleGraph
 private lemma two_mul_ncard_edgeSet_eq_natCard_dart {V : Type u} (G : SimpleGraph V) :
     2 * G.edgeSet.ncard = Nat.card G.Dart := by
   classical
-  have hex : ∀ e : G.edgeSet, ∃ d : G.Dart, d.edge = e.1 := by
+  have hex : ∀ e : G.edgeSet, ∃ d : G.Dart, d.edge = e.val := by
     rintro ⟨e, he⟩
     induction e using Sym2.ind with | _ u v =>
     exact ⟨⟨(u, v), he⟩, rfl⟩
   let pick : G.edgeSet → G.Dart := fun e ↦ (hex e).choose
-  have hpick : ∀ e : G.edgeSet, (pick e).edge = e.1 := fun e ↦ (hex e).choose_spec
+  have hpick : ∀ e : G.edgeSet, (pick e).edge = e.val := fun e ↦ (hex e).choose_spec
   let φ : Bool × G.edgeSet → G.Dart := fun p ↦ if p.1 then pick p.2 else (pick p.2).symm
   have hbij : Function.Bijective φ := by
     constructor
     · rintro ⟨b₁, e₁⟩ ⟨b₂, e₂⟩ h
       have he : e₁ = e₂ := Subtype.ext <| by
-        have h1 : (φ (b₁, e₁)).edge = e₁.1 := by cases b₁ <;> simp [φ, hpick]
-        have h2 : (φ (b₂, e₂)).edge = e₂.1 := by cases b₂ <;> simp [φ, hpick]
+        have h1 : (φ (b₁, e₁)).edge = e₁.val := by cases b₁ <;> simp [φ, hpick]
+        have h2 : (φ (b₂, e₂)).edge = e₂.val := by cases b₂ <;> simp [φ, hpick]
         rw [← h1, h, h2]
       subst he
       cases b₁ <;> cases b₂
@@ -423,7 +428,7 @@ theorem isStrong_of_isVertexConnected_two {V : Type u} {G : SimpleGraph V} (P : 
       obtain ⟨p⟩ := (S.vertexLink v).preconnected_iff.mp
         ((S.vertexLink v).connected_iff.mp hconn_v).2 ⟨d₁, rfl⟩ ⟨d₂, hsrc.symm⟩
       have hpath : ∀ {a b : (S.vertexLink v).V}, (S.vertexLink v).Path a b →
-          ρ.SameCycle a.1 b.1 := by
+          ρ.SameCycle a.val b.val := by
         intro a b q
         induction q with
         | nil => exact Equiv.Perm.SameCycle.refl _ _
@@ -431,10 +436,10 @@ theorem isStrong_of_isVertexConnected_two {V : Type u} {G : SimpleGraph V} (P : 
           obtain ⟨⟨⟨k, hk⟩, b0⟩, hsrc', htgt'⟩ := e
           have hs := congrArg Subtype.val hsrc'; have ht := congrArg Subtype.val htgt'
           cases b0
-          · exact ih.trans (hsame_corner k y.1 x.1
+          · exact ih.trans (hsame_corner k y.val x.val
               ((S.vertexLink_src_true ⟨k, hk⟩).symm.trans ht).symm
               ((S.vertexLink_src_false ⟨k, hk⟩).symm.trans hs).symm).symm
-          · exact ih.trans (hsame_corner k x.1 y.1
+          · exact ih.trans (hsame_corner k x.val y.val
               ((S.vertexLink_src_true ⟨k, hk⟩).symm.trans hs).symm
               ((S.vertexLink_src_false ⟨k, hk⟩).symm.trans ht).symm)
       exact hpath p
@@ -458,9 +463,9 @@ theorem isStrong_of_isVertexConnected_two {V : Type u} {G : SimpleGraph V} (P : 
       rw [finRotate_apply, Fin.val_add] at hv
       have h1val : ((1 : Fin n) : ℕ) = 1 := Nat.mod_eq_of_lt h1lt
       rw [h1val] at hv
-      by_cases hlast : i.1 + 1 = n
+      by_cases hlast : i.val + 1 = n
       · rw [hlast, Nat.mod_self] at hv; omega
-      · have hlt1 : i.1 + 1 < n := lt_of_le_of_ne i.isLt hlast
+      · have hlt1 : i.val + 1 < n := lt_of_le_of_ne i.isLt hlast
         rw [Nat.mod_eq_of_lt hlt1] at hv; omega
     constructor
     · rintro ⟨z, hz⟩
@@ -573,14 +578,14 @@ theorem isStrong_of_isVertexConnected_two {V : Type u} {G : SimpleGraph V} (P : 
     intro a b ha hb
     obtain ⟨p⟩ := hSvConn ⟨a.fst, ha⟩ ⟨b.fst, hb⟩
     suffices ∀ {x y : Sv} (q : (G.induce Sv).Walk x y) (da db : G.Dart),
-        da.fst = x.1 → db.fst = y.1 → db ∈ MulAction.orbit K' da from this p a b rfl rfl
+        da.fst = x.val → db.fst = y.val → db ∈ MulAction.orbit K' da from this p a b rfl rfl
     intro x y q
     induction q with
-    | @nil x => exact fun da db hda hdb ↦ hsame_fst (hda.symm ▸ x.2) (hda.trans hdb.symm)
+    | @nil x => exact fun da db hda hdb ↦ hsame_fst (hda.symm ▸ x.property) (hda.trans hdb.symm)
     | @cons x y z hadj q ih =>
       intro da db hda hdb
-      let dxy : G.Dart := ⟨(x.1, y.1), hadj⟩
-      have h1 : dxy ∈ MulAction.orbit K' da := hsame_fst (hda.symm ▸ x.2) hda
+      let dxy : G.Dart := ⟨(x.val, y.val), hadj⟩
+      have h1 : dxy ∈ MulAction.orbit K' da := hsame_fst (hda.symm ▸ x.property) hda
       have h2 : dxy.symm ∈ MulAction.orbit K' dxy :=
         ⟨⟨α, Subgroup.subset_closure (by simp)⟩, rfl⟩
       have h3 : db ∈ MulAction.orbit K' dxy.symm := ih dxy.symm db rfl hdb
@@ -655,13 +660,14 @@ abbrev InnerFace : Type w := {f : P.Face // f ≠ P.outerFace}
 
 /-- The facial boundary walk of an inner face. -/
 def innerFaceWalk (p : P.InnerFace) :
-    G.Walk (P.faceVertex p.1 ⟨0, P.sides_pos p.1⟩) (P.faceVertex p.1 ⟨0, P.sides_pos p.1⟩) :=
-  P.faceWalk p.1
+    G.Walk (P.faceVertex p.val ⟨0, P.sides_pos p.val⟩)
+        (P.faceVertex p.val ⟨0, P.sides_pos p.val⟩) :=
+  P.faceWalk p.val
 
 /-- In a 2-connected plane graph, every inner face boundary walk is a simple cycle. -/
 theorem isCycle_innerFaceWalk (h2 : G.IsVertexConnected 2) (p : P.InnerFace) :
     (P.innerFaceWalk p).IsCycle :=
-  P.isCycle_faceWalk h2 p.1
+  P.isCycle_faceWalk h2 p.val
 
 /-- Every plane graph of a 2-connected simple graph has at least one inner face. -/
 theorem nonempty_innerFace_of_isVertexConnected_two (h2 : G.IsVertexConnected 2) :
@@ -719,27 +725,27 @@ not shared with any other inner face, i.e., shared with `P.outerFace`). -/
 noncomputable def sharedInnerEdges (p q : P.InnerFace) : Set (Sym2 V) := by
   classical
   exact if p = q then
-    {e ∈ P.faceEdges p.1 | ∀ r : P.InnerFace, r ≠ p → e ∉ P.faceEdges r.1}
+    {e ∈ P.faceEdges p.val | ∀ r : P.InnerFace, r ≠ p → e ∉ P.faceEdges r.val}
   else
-    P.faceEdges p.1 ∩ P.faceEdges q.1
+    P.faceEdges p.val ∩ P.faceEdges q.val
 
 /-- The set of darts of the inner face `p` whose underlying edges belong to
 `P.sharedInnerEdges p q`. -/
 noncomputable def sharedInnerDarts (p q : P.InnerFace) : Set G.Dart :=
-  {d : G.Dart | P.faceOfDart d = p.1 ∧ d.edge ∈ P.sharedInnerEdges p q}
+  {d : G.Dart | P.faceOfDart d = p.val ∧ d.edge ∈ P.sharedInnerEdges p q}
 
 /-- For a 2-connected plane graph, `d ∈ P.sharedInnerDarts p q` holds iff `d` lies on `p` and its
 reversal `d.symm` lies on `P.outerFace` (if `p = q`) or on `q` (if `p ≠ q`). -/
 theorem mem_sharedInnerDarts_iff_faceOfDart (h2 : G.IsVertexConnected 2)
     {p q : P.InnerFace} {d : G.Dart} :
     d ∈ P.sharedInnerDarts p q ↔
-      P.faceOfDart d = p.1 ∧
-        P.faceOfDart d.symm = @ite _ (p = q) (Classical.propDecidable _) P.outerFace q.1 := by
+      P.faceOfDart d = p.val ∧
+        P.faceOfDart d.symm = @ite _ (p = q) (Classical.propDecidable _) P.outerFace q.val := by
   classical
   have hne : P.faceOfDart d.symm ≠ P.faceOfDart d := P.faceOfDart_symm_ne h2 d
   have hmem_e : ∀ (f : P.Face), d.edge ∈ P.faceEdges f ↔
       P.faceOfDart d = f ∨ P.faceOfDart d.symm = f := fun f ↦ P.mem_faceEdges_iff_faceOfDart f d
-  change (P.faceOfDart d = p.1 ∧ d.edge ∈ P.sharedInnerEdges p q) ↔ _
+  change (P.faceOfDart d = p.val ∧ d.edge ∈ P.sharedInnerEdges p q) ↔ _
   by_cases hpq : p = q
   · subst hpq
     simp only [sharedInnerEdges, ↓reduceIte, Set.mem_ofPred_eq]
@@ -749,20 +755,20 @@ theorem mem_sharedInnerDarts_iff_faceOfDart (h2 : G.IsVertexConnected 2)
       by_contra hnout
       let r : P.InnerFace := ⟨P.faceOfDart d.symm, hnout⟩
       have hrp : r ≠ p := fun hr ↦ hne (hd_p ▸ congrArg Subtype.val hr)
-      exact hnot r hrp ((hmem_e r.1).mpr (.inr rfl))
+      exact hnot r hrp ((hmem_e r.val).mpr (.inr rfl))
     · rintro ⟨hd_p, hds_out⟩
-      refine ⟨hd_p, (hmem_e p.1).mpr (.inl hd_p), fun r hrp hr_mem ↦ ?_⟩
-      rcases (hmem_e r.1).mp hr_mem with hp_r | hds_r
+      refine ⟨hd_p, (hmem_e p.val).mpr (.inl hd_p), fun r hrp hr_mem ↦ ?_⟩
+      rcases (hmem_e r.val).mp hr_mem with hp_r | hds_r
       · exact hrp (Subtype.ext (hd_p.symm.trans hp_r).symm)
-      · exact r.2 (hds_r.symm.trans hds_out)
+      · exact r.property (hds_r.symm.trans hds_out)
   · simp only [sharedInnerEdges, hpq, ↓reduceIte, Set.mem_inter_iff]
     constructor
     · rintro ⟨hd_p, -, hd_q⟩
-      rcases (hmem_e q.1).mp hd_q with hp_q | hds_q
+      rcases (hmem_e q.val).mp hd_q with hp_q | hds_q
       · exact (hpq (Subtype.ext (hd_p.symm.trans hp_q))).elim
       · exact ⟨hd_p, hds_q⟩
     · rintro ⟨hd_p, hds_q⟩
-      exact ⟨hd_p, (hmem_e p.1).mpr (.inl hd_p), (hmem_e q.1).mpr (.inr hds_q)⟩
+      exact ⟨hd_p, (hmem_e p.val).mpr (.inl hd_p), (hmem_e q.val).mpr (.inr hds_q)⟩
 
 /-- For distinct inner faces `p ≠ q`, reversing darts swaps `P.sharedInnerDarts p q` and
 `P.sharedInnerDarts q p`. -/
@@ -791,13 +797,13 @@ theorem image_edge_sharedInnerDarts (p q : P.InnerFace) :
   constructor
   · rintro ⟨d, ⟨_, hd⟩, rfl⟩; exact hd
   · intro he
-    have hp : e ∈ P.faceEdges p.1 := by
+    have hp : e ∈ P.faceEdges p.val := by
       classical
       by_cases hpq : p = q
       · subst hpq; simp only [sharedInnerEdges, ↓reduceIte, Set.mem_ofPred_eq] at he; exact he.1
       · simp only [sharedInnerEdges, hpq, ↓reduceIte, Set.mem_inter_iff] at he; exact he.1
     obtain ⟨i, hi⟩ := P.mem_faceEdges_iff.mp hp
-    refine ⟨P.side p.1 i, ⟨P.faceOfDart_side p.1 i, hi ▸ he⟩, hi⟩
+    refine ⟨P.side p.val i, ⟨P.faceOfDart_side p.val i, hi ▸ he⟩, hi⟩
 
 /-- In a 2-connected plane graph, `Dart.edge` is injective on `P.sharedInnerDarts p q`. -/
 theorem injOn_edge_sharedInnerDarts (h2 : G.IsVertexConnected 2) (p q : P.InnerFace) :
@@ -806,9 +812,9 @@ theorem injOn_edge_sharedInnerDarts (h2 : G.IsVertexConnected 2) (p q : P.InnerF
   rcases (dart_edge_eq_iff d₁ d₂).mp hedge with rfl | hrev
   · rfl
   · exfalso
-    exact not_mem_darts_and_symm_of_isCycle (P.isCycle_faceWalk h2 p.1)
-      ((P.mem_darts_faceWalk_iff p.1 d₂).mpr hd₂.1)
-      (hrev.symm ▸ (P.mem_darts_faceWalk_iff p.1 d₁).mpr hd₁.1)
+    exact not_mem_darts_and_symm_of_isCycle (P.isCycle_faceWalk h2 p.val)
+      ((P.mem_darts_faceWalk_iff p.val d₂).mpr hd₂.1)
+      (hrev.symm ▸ (P.mem_darts_faceWalk_iff p.val d₁).mpr hd₁.1)
 
 /-- The sets `P.sharedInnerDarts p q` (`q : P.InnerFace`) cover the dart set of
 `P.innerFaceWalk p`. -/
@@ -817,8 +823,8 @@ theorem iUnion_sharedInnerDarts_eq_darts (h2 : G.IsVertexConnected 2) (p : P.Inn
       {d : G.Dart | d ∈ (P.innerFaceWalk p).darts} := by
   ext d
   simp only [Set.mem_iUnion, Set.mem_ofPred_eq]
-  change (∃ q : P.InnerFace, d ∈ P.sharedInnerDarts p q) ↔ d ∈ (P.faceWalk p.1).darts
-  rw [P.mem_darts_faceWalk_iff p.1 d]
+  change (∃ q : P.InnerFace, d ∈ P.sharedInnerDarts p q) ↔ d ∈ (P.faceWalk p.val).darts
+  rw [P.mem_darts_faceWalk_iff p.val d]
   constructor
   · rintro ⟨q, hq⟩
     exact ((P.mem_sharedInnerDarts_iff_faceOfDart h2).mp hq).1
@@ -829,7 +835,7 @@ theorem iUnion_sharedInnerDarts_eq_darts (h2 : G.IsVertexConnected 2) (p : P.Inn
     · let q : P.InnerFace := ⟨P.faceOfDart d.symm, hout⟩
       have hpq : p ≠ q := fun h ↦ by
         have hne := P.faceOfDart_symm_ne h2 d
-        have hval : q.1 = p.1 := congrArg Subtype.val h.symm
+        have hval : q.val = p.val := congrArg Subtype.val h.symm
         exact hne (hval.trans hp.symm)
       refine ⟨q, (P.mem_sharedInnerDarts_iff_faceOfDart h2).mpr ⟨hp, ?_⟩⟩
       simp only [hpq, ↓reduceIte]; rfl
@@ -847,10 +853,10 @@ theorem pairwise_disjoint_sharedInnerDarts_right (h2 : G.IsVertexConnected 2) (p
   · exact hp1.symm.trans hp2
   · simp only [hp1, ↓reduceIte] at h1'
     simp only [hp2, ↓reduceIte] at h2''
-    exact (q₂.2 (h2''.symm.trans h1')).elim
+    exact (q₂.property (h2''.symm.trans h1')).elim
   · simp only [hp1, ↓reduceIte] at h1'
     simp only [hp2, ↓reduceIte] at h2''
-    exact (q₁.2 (h1'.symm.trans h2'')).elim
+    exact (q₁.property (h1'.symm.trans h2'')).elim
   · simp only [hp1, ↓reduceIte] at h1'
     simp only [hp2, ↓reduceIte] at h2''
     exact Subtype.ext (h1'.symm.trans h2'')
@@ -894,8 +900,8 @@ theorem sym2_eq_of_mem_sharedInnerEdges (h2 : G.IsVertexConnected 2)
     s(p₁, q₁) = s(p₂, q₂) := by
   classical
   have hpick : ∀ p q : P.InnerFace, e ∈ P.sharedInnerEdges p q →
-      ∃ d : G.Dart, d.edge = e ∧ P.faceOfDart d = p.1 ∧
-        P.faceOfDart d.symm = @ite _ (p = q) (Classical.propDecidable _) P.outerFace q.1 := by
+      ∃ d : G.Dart, d.edge = e ∧ P.faceOfDart d = p.val ∧
+        P.faceOfDart d.symm = @ite _ (p = q) (Classical.propDecidable _) P.outerFace q.val := by
     intro p q he
     have himg := P.image_edge_sharedInnerDarts p q
     rw [← himg] at he
@@ -910,19 +916,19 @@ theorem sym2_eq_of_mem_sharedInnerEdges (h2 : G.IsVertexConnected 2)
     · rw [← h11, ← h12]
     · simp only [h11, ↓reduceIte] at hfs1
       simp only [h12, ↓reduceIte] at hfs2
-      exact (q₂.2 (hfs2.symm.trans hfs1)).elim
+      exact (q₂.property (hfs2.symm.trans hfs1)).elim
     · simp only [h11, ↓reduceIte] at hfs1
       simp only [h12, ↓reduceIte] at hfs2
-      exact (q₁.2 (hfs1.symm.trans hfs2)).elim
+      exact (q₁.property (hfs1.symm.trans hfs2)).elim
     · simp only [h11, ↓reduceIte] at hfs1
       simp only [h12, ↓reduceIte] at hfs2
       rw [Subtype.ext (hfs1.symm.trans hfs2)]
   · have hqp₁ : p₁ ≠ q₁ := by
       intro hpq; subst hpq; simp only [↓reduceIte] at hfs1
-      exact p₂.2 (hf2.symm.trans hfs1)
+      exact p₂.property (hf2.symm.trans hfs1)
     have hqp₂ : p₂ ≠ q₂ := by
       intro hpq; subst hpq; simp only [↓reduceIte] at hfs2
-      exact p₁.2 (hf1.symm.trans hfs2)
+      exact p₁.property (hf1.symm.trans hfs2)
     simp only [hqp₁, ↓reduceIte, Dart.symm_symm] at hfs1
     simp only [hqp₂, ↓reduceIte] at hfs2
     have hp1q2 : p₁ = q₂ := Subtype.ext (hf1.symm.trans hfs2)
@@ -965,17 +971,17 @@ theorem existsUnique_innerFaceSet_of_isCycle {u : V} {Q : G.Walk u u} (hQ : Q.Is
   · change P.faceSumEdges (Subtype.val '' S) = {e | e ∈ Q.edges}
     rw [hS_img]; exact hΨ
   have hout' : P.outerFace ∉ Subtype.val '' S' := by
-    rintro ⟨p, _, hp⟩; exact p.2 hp
+    rintro ⟨p, _, hp⟩; exact p.property hp
   have himg_eq : Subtype.val '' S' = Ψ :=
     P.eq_of_faceSumEdges_eq_of_notMem hout' hout (hS'.trans hΨ.symm)
   ext p
   constructor
   · intro hp
-    have hmem : p.1 ∈ Subtype.val '' S' := ⟨p, hp, rfl⟩
+    have hmem : p.val ∈ Subtype.val '' S' := ⟨p, hp, rfl⟩
     rw [himg_eq] at hmem
     exact hmem
   · intro hp
-    have hmem : p.1 ∈ Subtype.val '' S' := himg_eq ▸ hp
+    have hmem : p.val ∈ Subtype.val '' S' := himg_eq ▸ hp
     obtain ⟨q, hq, hqp⟩ := hmem
     rwa [← Subtype.ext hqp]
 
@@ -1346,8 +1352,8 @@ private def k4SurfaceEmbedding : (⊤ : SimpleGraph (Fin 4)).SurfaceEmbedding.{0
     refine ⟨inferInstance, ?_, .inl fun e _ ↦ by
       rw [k4Complex.linkDegree_eq_sideCount_rev_add_sideCount, hsc, hsc]⟩
     have step {x : Fin 4} {a b : (k4Complex.vertexLink x).V} (f : Fin 4) (k : Fin 3)
-        (hc : (k4Complex.side f k).fst = x) (ha : a.1 = k4Complex.side f k)
-        (hb : b.1 = (k4Complex.side f ((finRotate 3).symm k)).symm) :
+        (hc : (k4Complex.side f k).fst = x) (ha : a.val = k4Complex.side f k)
+        (hb : b.val = (k4Complex.side f ((finRotate 3).symm k)).symm) :
         Nonempty ((k4Complex.vertexLink x).Path a b) :=
       k4Complex.nonempty_vertexLink_path
         ⟨⟨f, k⟩, (k4Complex.src_outgoing ⟨f, k⟩).symm.trans

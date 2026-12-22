@@ -33,6 +33,12 @@ pointwise evaluation bounds.
   `HardyModelSpace.diskFunction_modelReproducingKernel_of_isInnerMultiplier`,
   `HardyModelSpace.norm_modelReproducingKernel_sq_of_isInnerMultiplier`,
   `HardyModelSpace.norm_diskFunction_le_of_mem_hardyModelSpace`.
+
+## References
+
+* Rana Badreddine, *Traveling waves & finite gap potentials for the Calogero-Sutherland
+  Derivative nonlinear Schr\"odinger equation*, arXiv:2307.01592 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -316,27 +322,29 @@ theorem hardyModelSpace_eq_bot_iff_exists_circle_smul_one
 
 /-- Positive witness: $e_0 \in K_{e_1}$. -/
 theorem hardyBasis_zero_mem_hardyModelSpace_fourierLp_one :
-    hardyBasis 0 ∈ hardyModelSpace (fourierLp (T := 1) ∞ 1) := by
+    hardyBasis 0 ∈ hardyModelSpace (AddCircle.fourierLp (T := 1) ∞ 1) := by
   rw [mem_hardyModelSpace_iff]
   intro g
-  have h1 : (fourierLp (T := 1) ∞ (1 : ℤ)) = fourierLp (T := 1) ∞ ((1 : ℕ) : ℤ) := rfl
+  have h1 : (AddCircle.fourierLp (T := 1) ∞ (1 : ℤ)) = AddCircle.fourierLp (T :=
+      1) ∞ ((1 : ℕ) : ℤ) := rfl
   rw [h1, toeplitz_fourierLp_natCast, pow_one, ← hardyShift_def]
   exact inner_eq_zero_symm.mpr (inner_hardyBasis_zero_hardyShift g)
 
 /-- Negative witness: $e_1 \notin K_{e_1}$, so $K_{e_1} \ne \top$ and $K_{e_1} \ne \bot$. -/
 theorem hardyBasis_one_notMem_hardyModelSpace_fourierLp_one :
-    hardyBasis 1 ∉ hardyModelSpace (fourierLp (T := 1) ∞ 1) := by
+    hardyBasis 1 ∉ hardyModelSpace (AddCircle.fourierLp (T := 1) ∞ 1) := by
   rw [mem_hardyModelSpace_iff]
   push Not
   refine ⟨hardyBasis 0, ?_⟩
-  have h1 : (fourierLp (T := 1) ∞ (1 : ℤ)) = fourierLp (T := 1) ∞ ((1 : ℕ) : ℤ) := rfl
+  have h1 : (AddCircle.fourierLp (T := 1) ∞ (1 : ℤ)) = AddCircle.fourierLp (T :=
+      1) ∞ ((1 : ℕ) : ℤ) := rfl
   rw [h1, toeplitz_fourierLp_natCast_hardyBasis, Nat.add_zero,
     orthonormal_iff_ite.mp hardyBasis.orthonormal 1 1]
   simp
 
 /-- The monomial model space $K_{e_n}$ equals $\mathrm{span}\{e_0, \dots, e_{n-1}\}$. -/
 theorem hardyModelSpace_fourierLp_natCast (n : ℕ) :
-    hardyModelSpace (fourierLp (T := 1) ∞ (n : ℤ)) =
+    hardyModelSpace (AddCircle.fourierLp (T := 1) ∞ (n : ℤ)) =
       Submodule.span ℂ (Set.range fun k : Fin n ↦ hardyBasis (k : ℕ)) := by
   refine Submodule.ext fun f ↦ ?_
   rw [mem_hardyModelSpace_iff]
@@ -378,7 +386,7 @@ theorem hardyModelSpace_fourierLp_natCast (n : ℕ) :
 
 /-- For every $n \in \mathbb{N}$, $\dim_{\mathbb{C}} K_{e_n} = n$. -/
 theorem finrank_hardyModelSpace_fourierLp_natCast (n : ℕ) :
-    Module.finrank ℂ (hardyModelSpace (fourierLp (T := 1) ∞ (n : ℤ))) = n := by
+    Module.finrank ℂ (hardyModelSpace (AddCircle.fourierLp (T := 1) ∞ (n : ℤ))) = n := by
   rw [hardyModelSpace_fourierLp_natCast n]
   have hli : LinearIndependent ℂ (fun k : Fin n ↦ hardyBasis (k : ℕ)) :=
     hardyBasis.orthonormal.linearIndependent.comp Fin.val Fin.val_injective
@@ -431,7 +439,7 @@ theorem reproducingKernel_mem_hardyModelSpace_iff
     rwa [← inner_conj_symm, HardySpace.inner_reproducingKernel, map_eq_zero] at h0
   · intro h g
     rw [← inner_conj_symm, HardySpace.inner_reproducingKernel,
-      diskFunction_toeplitz_apply hθ g (mem_ball_zero_iff.mp w.2), h, zero_mul, map_zero]
+      diskFunction_toeplitz_apply hθ g (mem_ball_zero_iff.mp w.property), h, zero_mul, map_zero]
 
 /-- Explicit formula $k_w^\theta = k_w - \overline{F_{T_\theta e_0}(w)}\, T_\theta k_w$
 when $\theta$ is inner. -/

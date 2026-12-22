@@ -929,7 +929,7 @@ private lemma sum_tau4_le_sieveSet_mul_badPartSet (z M : ℕ) :
       have hpN : p ∣ N := hps.trans ⟨q, by linarith⟩
       have hfac_eq : s.factorization p = N.factorization p := by
         have h1 : N.factorization p = q.factorization p + s.factorization p := by
-          rw [← hqs_eq, Nat.factorization_mul hq0 hs0, Finsupp.add_apply]
+          rw [← hqs_eq, Nat.factorization_mul hq0 hs0, add_apply]
         have hqp : q.factorization p = 0 := Nat.factorization_eq_zero_of_not_dvd fun hpd ↦
           hp'.not_dvd_one (hcop_qs.gcd_eq_one ▸ Nat.dvd_gcd hpd hps)
         omega
@@ -1069,11 +1069,11 @@ private lemma sum_le_euler_of_primeFactors_subset {z M : ℕ} (P : Finset ℕ) :
       have hfeq : r'.factorization q = s.factorization q := by
         have h1 : s.factorization q = (p ^ e).factorization q + r'.factorization q := by
           rw [← hmul, Nat.factorization_mul (pow_ne_zero _ hp.ne_zero) (by omega),
-            Finsupp.add_apply]
+            add_apply]
         have h2 : (p ^ e).factorization q = 0 := by
-          rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul, hp.factorization,
+          rw [Nat.factorization_pow, smul_apply, smul_eq_mul, hp.factorization,
             Finsupp.single_apply]
-          simp [hqp.symm]
+          simp [hqp]
         omega
       rw [hfeq]; exact hsbad q hqs
     have hinj : Set.InjOn (fun s ↦ (s.factorization p, rOf s)) (↑S : Set ℕ) := by

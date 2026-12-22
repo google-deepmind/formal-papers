@@ -44,7 +44,7 @@ arcs are directed away from their roots) on arbitrary and finite vertex types, r
    non-vacuity and sharpness witnesses on `Fin 3` (`Digraph.outStarFinThree`,
    `Digraph.cycleFinThree`, and `Digraph.outStarFinThree.reverse`).
 
-### Boundary regimes (`\label{rem:digraph_out_forest_boundary}`)
+### Boundary regimes
 Core structural properties (`IsOutForest`, `comparable_of_reflTransGen_right`, `eq_of_arrowWalk`,
 `isAcyclic_toSimpleGraphInclusive`, `isAntichain_replace_children`, and isomorphism invariance of
 `IsOutForest`, `IsAntichain`, and `vertexHeight`) require no finiteness hypothesis. On an empty
@@ -86,6 +86,11 @@ while `cycleFinThree` (in-degree `1` everywhere, not acyclic) and `outStarFinThr
   `Digraph.IsOutForest.antichainHeightBound_le_card_sub_leafCount`
 - `Digraph.isOutForest_outStarFinThree`, `Digraph.not_isOutForest_cycleFinThree`,
   `Digraph.not_isOutForest_reverse_outStarFinThree`
+
+## References
+
+* Pierre J. Clavier, Dorian Perrot, *Generalisations of multiple zeta values to rooted forests*,
+  arXiv:2202.00611 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

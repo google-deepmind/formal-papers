@@ -73,6 +73,12 @@ spaces, together with nonnegative and irreducible matrix criteria:
   `Dynamics.not_isDiscreteLyapunovStableIn_mulVec_of_continuousAt`.
 - `Dynamics.exists_isDiscreteLocallyAsymptoticallyStable_finTwo`,
   `Dynamics.exists_not_isDiscreteLyapunovStable_finTwo`.
+
+## References
+
+* Samantha J. Brozak, Sophia Peralta, Tin Phan, John D. Nagy, Yang Kuang, *Dynamics of an LPAA
+  model for Tribolium Growth: Insights into Population Chaos*, arXiv:2411.14603 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

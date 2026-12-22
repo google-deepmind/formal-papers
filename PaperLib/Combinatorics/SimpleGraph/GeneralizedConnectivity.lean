@@ -70,6 +70,11 @@ and `r`-component connectivity of simple graphs:
   `SimpleGraph.generalizedConnectivity_cycleGraph_four_three`,
   `SimpleGraph.componentConnectivity_cycleGraph_four_two`,
   `SimpleGraph.componentConnectivity_cycleGraph_four_three`.
+
+## References
+
+* Shu-Li Zhao, Rong-Xia Hao, Eddie Cheng, *Two kinds of generalized connectivity of dual cubes*,
+  arXiv:1803.10414 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -123,20 +128,21 @@ private lemma exists_boundary_mem_edgeFinset_of_isTree {V : Type*} [Fintype V]
     (hu : u ∈ T.verts) (hw : w ∈ T.verts) (Q : Set V) (huQ : u ∈ Q) (hwQ : w ∉ Q) :
     ∃ e ∈ T.edgeFinset', ∃ x ∈ e, ∃ y ∈ e, x ∈ Q ∧ y ∉ Q := by
   obtain ⟨p⟩ := hT.connected ⟨u, hu⟩ ⟨w, hw⟩
-  obtain ⟨d, -, hfst, hsnd⟩ := p.exists_boundary_dart {z : T.verts | z.1 ∈ Q} huQ hwQ
-  exact ⟨s(d.fst.1, d.snd.1), Subgraph.mem_edgeFinset'.2 d.adj, d.fst.1,
-    Sym2.mem_mk_left _ _, d.snd.1, Sym2.mem_mk_right _ _, hfst, hsnd⟩
+  obtain ⟨d, -, hfst, hsnd⟩ := p.exists_boundary_dart {z : T.verts | z.val ∈ Q} huQ hwQ
+  exact ⟨s(d.fst.val, d.snd.val), Subgraph.mem_edgeFinset'.2 d.adj, d.fst.val,
+    Sym2.mem_mk_left _ _, d.snd.val, Sym2.mem_mk_right _ _, hfst, hsnd⟩
 
 private noncomputable def subgraphMapIso {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     (f : G →g H) (hf : Function.Injective f) (T : G.Subgraph) :
     T.coe ≃g (T.map f).coe where
-  toFun v := ⟨f v.1, ⟨v.1, v.2, rfl⟩⟩
-  invFun w := ⟨Classical.choose w.2, (Classical.choose_spec w.2).1⟩
-  left_inv v := Subtype.ext (hf (Classical.choose_spec (⟨v.1, v.2, rfl⟩ : f v.1 ∈ f '' T.verts)).2)
-  right_inv w := Subtype.ext (Classical.choose_spec w.2).2
+  toFun v := ⟨f v.val, ⟨v.val, v.property, rfl⟩⟩
+  invFun w := ⟨Classical.choose w.property, (Classical.choose_spec w.property).1⟩
+  left_inv v := Subtype.ext (hf (Classical.choose_spec
+      (⟨v.val, v.property, rfl⟩ : f v.val ∈ f '' T.verts)).2)
+  right_inv w := Subtype.ext (Classical.choose_spec w.property).2
   map_rel_iff' {u v} := by
-    change (T.map f).Adj (f u.1) (f v.1) ↔ T.Adj u.1 v.1
-    refine ⟨?_, fun huv ↦ ⟨u.1, v.1, huv, rfl, rfl⟩⟩
+    change (T.map f).Adj (f u.val) (f v.val) ↔ T.Adj u.val v.val
+    refine ⟨?_, fun huv ↦ ⟨u.val, v.val, huv, rfl, rfl⟩⟩
     rintro ⟨a, b, hab, ha, hb⟩
     rw [← hf ha, ← hf hb]
     exact hab
@@ -149,10 +155,10 @@ private lemma isTree_coe_map_iff {V W : Type*} {G : SimpleGraph V} {H : SimpleGr
 private def isoInduceCompl' {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) (S : Set V) :
     G.induce Sᶜ ≃g H.induce (e '' S)ᶜ where
-  toFun x := ⟨e x.1, fun ⟨_, hu, hux⟩ ↦ x.2 (e.injective hux ▸ hu)⟩
-  invFun y := ⟨e.symm y.1, fun h ↦ y.2 ⟨e.symm y.1, h, e.apply_symm_apply y.1⟩⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, fun ⟨_, hu, hux⟩ ↦ x.property (e.injective hux ▸ hu)⟩
+  invFun y := ⟨e.symm y.val, fun h ↦ y.property ⟨e.symm y.val, h, e.apply_symm_apply y.val⟩⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := e.map_adj_iff
 
 private lemma enatCard_connectedComponent_le_enatCard {V : Type*} (G : SimpleGraph V) :
@@ -164,7 +170,7 @@ private lemma enatCard_connectedComponent_le_enatCard {V : Type*} (G : SimpleGra
 private lemma ncard_incidenceSet_inter_subgraph_eq_degree {V : Type*} {G : SimpleGraph V}
     {T : G.Subgraph} (z : V) [Fintype (T.neighborSet z)] :
     (T.edgeSet ∩ G.incidenceSet z).ncard = T.degree z := by
-  have himg : T.edgeSet ∩ G.incidenceSet z = Set.range (fun w : T.neighborSet z ↦ s(z, w.1)) := by
+  have himg : T.edgeSet ∩ G.incidenceSet z = Set.range (fun w : T.neighborSet z ↦ s(z, w.val)) := by
     refine Set.ext fun e ↦ ?_
     induction e using Sym2.ind with | _ a b =>
     refine ⟨fun ⟨hab, hinc⟩ ↦ ?_, ?_⟩
@@ -176,12 +182,12 @@ private lemma ncard_incidenceSet_inter_subgraph_eq_degree {V : Type*} {G : Simpl
       have h : s(z, w) = s(a, b) := heq
       rw [← h]
       exact ⟨hzw, ⟨T.adj_sub hzw, Sym2.mem_mk_left _ _⟩⟩
-  have hinj : Function.Injective (fun w : T.neighborSet z ↦ s(z, w.1)) := by
+  have hinj : Function.Injective (fun w : T.neighborSet z ↦ s(z, w.val)) := by
     intro w₁ w₂ heq
     rw [Sym2.eq_iff] at heq
     rcases heq with ⟨_, h⟩ | ⟨hz, _⟩
     · exact Subtype.ext h
-    · exact absurd hz w₂.2.ne
+    · exact absurd hz w₂.property.ne
   rw [himg, ← Set.image_univ, Set.ncard_image_of_injective _ hinj, Set.ncard_univ,
     Nat.card_eq_fintype_card, Subgraph.degree]
 
@@ -276,7 +282,7 @@ private theorem exists_mem_edgeSet_mem_of_nontrivial (hS : S.Nontrivial) {T₀ :
   obtain ⟨v, hv, huv⟩ := hS.exists_ne u
   obtain ⟨p⟩ := hT₀.connected ⟨u, hT₀.subset_verts hu⟩ ⟨v, hT₀.subset_verts hv⟩
   have hnp : ¬ p.Nil := fun h ↦ huv (congrArg Subtype.val h.eq).symm
-  exact ⟨s(u, p.snd.1), p.adj_snd hnp, Sym2.mem_mk_left u _⟩
+  exact ⟨s(u, p.snd.val), p.adj_snd hnp, Sym2.mem_mk_left u _⟩
 
 /-- When `S` has at least two vertices, `i ↦ (T i).edgeSet` is injective on an internally disjoint
 Steiner family. -/
@@ -804,11 +810,11 @@ theorem generalizedConnectivity_two_eq_vertexConnectivity [Finite V] (hV : 2 ≤
           induction w0 with
           | @nil u =>
             simp only [Walk.map_nil, Walk.support_nil, List.mem_singleton] at hx
-            exact hx ▸ u.2
+            exact hx ▸ u.property
           | @cons a y b _ w0 ih =>
             simp only [Walk.map_cons, Walk.support_cons, List.mem_cons] at hx
             rcases hx with rfl | hx
-            · exact a.2
+            · exact a.property
             · exact ih hx
         refine isVertexReachable_of_pairwise_internallyDisjoint (P := P) fun i j hij ↦ ?_
         dsimp only
@@ -949,7 +955,7 @@ theorem IsSteinerTree.deleteVerts_singleton_of_degree_eq_one {S : Set V} {z : V}
   have hacyc : (T.coe.induce ({(⟨z, hzT⟩ : T.verts)} : Set T.verts)ᶜ).IsAcyclic :=
     hT.isTree.isAcyclic.induce _
   have htree : (T.coe.induce ({(⟨z, hzT⟩ : T.verts)} : Set T.verts)ᶜ).IsTree := ⟨hconn, hacyc⟩
-  have heq : {v : T.verts | v.1 ∉ ({z} : Set V)} = ({(⟨z, hzT⟩ : T.verts)} : Set T.verts)ᶜ := by
+  have heq : {v : T.verts | v.val ∉ ({z} : Set V)} = ({(⟨z, hzT⟩ : T.verts)} : Set T.verts)ᶜ := by
     ext v; simp [Subtype.ext_iff]
   exact (Iso.isTree_iff ((T.coeDeleteVertsIso {z}).trans (induceEqIso T.coe heq))).2 htree
 

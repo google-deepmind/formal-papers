@@ -34,6 +34,12 @@ constrained local optimality in real Hilbert spaces, extending `LimitingCoincide
   `VariationalAnalysis.innerLimitingSubdiff_sum_ereal_subset`,
   `VariationalAnalysis.limitingSubdiff_sum_ereal_subset`.
 - `VariationalAnalysis.zero_mem_innerLimitingSubdiff_add_innerLimitingNormalCone_of_isLocalMinOn`.
+
+## References
+
+* Nguyen Huy Hung, Hoang Ngoc Tuan, Nguyen Van Tuyen, *On approximate quasi Pareto solutions in
+  nonsmooth semi-infinite interval-valued vector optimization problems*, arXiv:2201.09000 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -9,6 +9,7 @@ public import PaperLib.NumericalAnalysis.FiniteElement.StiffnessMatrix.Basic
 
 import PaperLib.Combinatorics.SpectralGraph.SpectralRadius
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Nonnegative
 
 /-!
@@ -67,6 +68,11 @@ Reusable matrix-spectral and bordered determinant theory extending
 - `Matrix.exists_equitablePartition_maxEigenvalue_witness`,
   `Matrix.exists_charpoly_shiftedBlockEquitableMatrix_witness`,
   `Matrix.exists_empty_block_not_isRoot_charpoly`.
+
+## References
+
+* Mohsen Alinejad, Sanaz Fulad, *Equitable partitions for Ramanajun graphs*, arXiv:2107.11563
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -200,7 +206,7 @@ theorem IsEquitablePartition.charpoly_dvd {π : n → k} (hπ : Function.Surject
   have hconj : e.conj M.mulVecLin = A.mulVecLin.restrict hS := by
     apply LinearMap.ext; rintro ⟨x, v, rfl⟩; apply Subtype.ext
     have hsymm : e.symm ⟨lift v, ⟨v, rfl⟩⟩ = v := e.symm_apply_apply v
-    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearMap.restrict_apply, mulVecLin_apply, hsymm]
     exact (h.mulVec_comp v).symm
   have hdvd := LinearMap.charpoly_restrict_dvd A.mulVecLin S hS
@@ -557,9 +563,9 @@ theorem charpoly_shiftedBlockEquitableMatrix [Fintype ι]
   have hConstCharpoly : (M.mulVecLin.restrict hConstInv).charpoly = Q.charpoly := by
     have hconj : (blockConstEquiv p hp).conj Q.mulVecLin = M.mulVecLin.restrict hConstInv := by
       apply LinearMap.ext; intro x; apply Subtype.ext; funext ⟨i, a⟩
-      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         blockConstEquiv_apply, mulVecLin_apply, LinearMap.restrict_apply]
-      exact (mulVec_shifted_of_const p hp d c b x.2 i a).symm
+      exact (mulVec_shifted_of_const p hp d c b x.property i a).symm
     rw [← hconj, LinearMap.charpoly_eq_of_conj, charpoly_mulVecLin]
   let D : Matrix (Σ i : ι, Fin (p i - 1)) (Σ i : ι, Fin (p i - 1)) ℝ :=
     diagonal fun u ↦ d u.1 - c u.1
@@ -569,12 +575,12 @@ theorem charpoly_shiftedBlockEquitableMatrix [Fintype ι]
     have hconj :
         (blockZeroSumEquiv p hp).symm.conj (M.mulVecLin.restrict hZeroInv) = D.mulVecLin := by
       apply LinearMap.ext; intro y; ext ⟨i, k⟩
-      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearEquiv.symm_symm, blockZeroSumEquiv_symm_apply, LinearMap.restrict_apply,
         mulVecLin_apply, D, mulVec_diagonal]
-      rw [mulVec_shifted_of_zeroSum p d c b (blockZeroSumEquiv p hp y).2 i
-          ⟨k.1 + 1, by have := k.2; have := hp i; omega⟩,
-        blockZeroSumEquiv_apply_of_ne_zero p hp y i (Nat.succ_ne_zero k.1)]
+      rw [mulVec_shifted_of_zeroSum p d c b (blockZeroSumEquiv p hp y).property i
+          ⟨k.val + 1, by have := k.isLt; have := hp i; omega⟩,
+        blockZeroSumEquiv_apply_of_ne_zero p hp y i (Nat.succ_ne_zero k.val)]
       simp
     rw [← LinearMap.charpoly_eq_of_conj (blockZeroSumEquiv p hp).symm, hconj, charpoly_mulVecLin,
       charpoly_diagonal, Fintype.prod_sigma]

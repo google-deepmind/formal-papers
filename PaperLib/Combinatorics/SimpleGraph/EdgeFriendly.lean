@@ -308,7 +308,7 @@ theorem exists_edgeCount_eq_of_le (k : ℕ) (hk : k ≤ #G.edgeFinset) :
     ∃ C : G.EdgeLabeling (ZMod 2), C.edgeCount 0 = k := by
   classical
   obtain ⟨s, hs, hscard⟩ := Finset.exists_subset_card_eq hk
-  let C : G.EdgeLabeling (ZMod 2) := fun e ↦ if e.1 ∈ s then 0 else 1
+  let C : G.EdgeLabeling (ZMod 2) := fun e ↦ if e.val ∈ s then 0 else 1
   refine ⟨C, ?_⟩
   have hedge : (C.labelGraph 0).edgeFinset = s := by
     ext e; rw [SimpleGraph.mem_edgeFinset]

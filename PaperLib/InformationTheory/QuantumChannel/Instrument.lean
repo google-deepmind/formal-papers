@@ -3,7 +3,7 @@ module
 public import PaperLib.InformationTheory.QuantumChannel.Channel
 
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
-import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
@@ -57,6 +57,11 @@ joint-measurement compatibility theory on matrix C⋆-algebras `CStarMatrix n n 
   `QuantumInformation.areObservableChannelCompatible_replace`,
   `QuantumInformation.exists_compatibleObservableChannel_fin_two`,
   `QuantumInformation.not_areObservableChannelCompatible_pauliZ_id`.
+
+## References
+
+* Arindam Mitra, Máté Farkas, *On the compatibility of quantum instruments*, arXiv:2110.00932
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,7 +122,7 @@ section API
 variable {n Ω : Type*} [Fintype n] [Fintype Ω] [DecidableEq n]
 
 instance : FunLike (QuantumObservable n Ω) Ω (CStarMatrix n n ℂ) where
-  coe A := A.1
+  coe A := A.val
   coe_injective _ _ h := Subtype.ext h
 
 /-- Construct a `QuantumObservable n Ω` from an effect family, pointwise positivity, and unit
@@ -133,7 +138,7 @@ def QuantumObservable.mk (A : Ω → CStarMatrix n n ℂ) (hnonneg : ∀ x, 0 �
 
 /-- Eta rule for `QuantumObservable`. -/
 theorem QuantumObservable.eta (A : QuantumObservable n Ω) :
-    QuantumObservable.mk A A.2.1 A.2.2 = A := rfl
+    QuantumObservable.mk A A.property.1 A.property.2 = A := rfl
 
 /-- Extensionality for `QuantumObservable`: observables with equal effects at every outcome are
 equal. -/
@@ -141,11 +146,11 @@ equal. -/
     A = B := DFunLike.ext A B h
 
 /-- Every effect `A x` of a quantum observable is positive in `CStarMatrix n n ℂ`. -/
-theorem QuantumObservable.nonneg (A : QuantumObservable n Ω) (x : Ω) : 0 ≤ A x := A.2.1 x
+theorem QuantumObservable.nonneg (A : QuantumObservable n Ω) (x : Ω) : 0 ≤ A x := A.property.1 x
 
 /-- The effects of a quantum observable sum to `1`. -/
 @[simp] theorem QuantumObservable.sum_eq_one (A : QuantumObservable n Ω) : ∑ x, A x = 1 :=
-  A.2.2
+  A.property.2
 
 /-- Born-rule probability `trace (ρ * A x)` of observing outcome `x` when measuring observable `A`
 on state `ρ`. -/
@@ -377,7 +382,7 @@ section API
 variable {n k Ω : Type*} [Fintype n] [Fintype k] [Fintype Ω]
 
 instance : FunLike (QuantumInstrument n k Ω) Ω (CStarMatrix n n ℂ →CP CStarMatrix k k ℂ) where
-  coe I := I.1
+  coe I := I.val
   coe_injective _ _ h := Subtype.ext h
 
 /-- Construct a `QuantumInstrument n k Ω` from a CP-map family and a proof that its sum is
@@ -394,7 +399,7 @@ def QuantumInstrument.mk (I : Ω → CStarMatrix n n ℂ →CP CStarMatrix k k �
 
 /-- Eta rule for `QuantumInstrument`. -/
 theorem QuantumInstrument.eta (I : QuantumInstrument n k Ω) :
-    QuantumInstrument.mk I I.2 = I := rfl
+    QuantumInstrument.mk I I.property = I := rfl
 
 /-- Extensionality for `QuantumInstrument`: instruments with equal CP components at every outcome
 are equal. -/
@@ -403,16 +408,16 @@ are equal. -/
 
 /-- The sum of the components of a quantum instrument is trace-preserving. -/
 theorem QuantumInstrument.isTracePreserving_sum (I : QuantumInstrument n k Ω) :
-    IsTracePreserving (CompletelyPositiveMap.sumCP Finset.univ I).toLinearMap := I.2
+    IsTracePreserving (CompletelyPositiveMap.sumCP Finset.univ I).toLinearMap := I.property
 
 /-- The total quantum channel `X ↦ ∑ x, I x X` obtained by marginalizing out the classical outcome
 of a quantum instrument `I`. -/
 def QuantumInstrument.totalChannel (I : QuantumInstrument n k Ω) : QuantumChannel n k :=
-  ⟨CompletelyPositiveMap.sumCP Finset.univ I, I.2⟩
+  ⟨CompletelyPositiveMap.sumCP Finset.univ I, I.property⟩
 
 /-- Definitional unfolding of `QuantumInstrument.totalChannel`. -/
 theorem QuantumInstrument.totalChannel_def (I : QuantumInstrument n k Ω) :
-    I.totalChannel = QuantumChannel.mk (CompletelyPositiveMap.sumCP Finset.univ I) I.2 := rfl
+    I.totalChannel = QuantumChannel.mk (CompletelyPositiveMap.sumCP Finset.univ I) I.property := rfl
 
 /-- Pointwise evaluation of `I.totalChannel X` as `∑ x, I x X`. -/
 @[simp, grind =] theorem QuantumInstrument.totalChannel_apply (I : QuantumInstrument n k Ω)
@@ -544,17 +549,20 @@ def QuantumInstrument.ofChannel (Λ : QuantumChannel n k) : QuantumInstrument n 
 /-- Precomposition of a quantum instrument `J` with an upstream quantum channel `Λ`. -/
 def QuantumInstrument.compChannel {m : Type*} [Fintype m] (J : QuantumInstrument k m Ω)
     (Λ : QuantumChannel n k) : QuantumInstrument n m Ω :=
-  ⟨fun x ↦ (J x).comp Λ.toCP, fun X ↦ by
+  ⟨fun x ↦ _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (J x) Λ.toCP, fun X ↦ by
     change CStarMatrix.trace ((CompletelyPositiveMap.sumCP Finset.univ
-      (fun x ↦ (J x).comp Λ.toCP)) X) = CStarMatrix.trace X
+      (fun x ↦ _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (J x) Λ.toCP)) X) =
+        CStarMatrix.trace X
     rw [CompletelyPositiveMap.sumCP_apply]
-    simp_rw [CompletelyPositiveMap.comp_apply, QuantumChannel.toCP_apply]
+    simp_rw [_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
+      QuantumChannel.toCP_apply]
     rw [← J.totalChannel_apply (Λ X), J.totalChannel.trace_map, Λ.trace_map]⟩
 
 /-- Pointwise evaluation of `QuantumInstrument.compChannel`. -/
 @[simp, grind =] theorem QuantumInstrument.compChannel_apply {m : Type*} [Fintype m]
     (J : QuantumInstrument k m Ω) (Λ : QuantumChannel n k) (x : Ω) :
-    (J.compChannel Λ) x = (J x).comp Λ.toCP := rfl
+    (J.compChannel Λ) x = _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (J x) Λ.toCP
+      := rfl
 
 /-- The total channel of `J.compChannel Λ` equals `J.totalChannel.comp Λ`. -/
 @[simp] theorem QuantumInstrument.totalChannel_compChannel {m : Type*} [Fintype m]
@@ -574,7 +582,8 @@ def QuantumInstrument.measureAndPrepare [DecidableEq n] (A : QuantumObservable n
       map_cstarMatrix_nonneg' := fun l M hM ↦ by
         obtain ⟨R, hR⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp (A.nonneg x)
         let ψ : CStarMatrix n n ℂ →CP CStarMatrix k k ℂ :=
-          (QuantumChannel.replace σ hσ).toCP.comp
+          _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (QuantumChannel.replace σ
+            hσ).toCP
             (CStarMatrix.schrodingerKrausMap fun _ : Unit ↦ R)
         have hψ (X : CStarMatrix n n ℂ) : CStarMatrix.trace (X * A x) • σ = ψ X := by
           have hconj : R.conjTranspose = star R := rfl

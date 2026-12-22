@@ -61,6 +61,12 @@ squares:
   `LatinSquare.denesKeedwellLower_mono`, `LatinSquare.bregman_upper_bound`,
   `LatinSquare.squareCount_le_factorial_succ_div_two_pow`,
   `LatinSquare.squareCount_mul_two_pow_le_factorial_succ_pow`.
+
+## References
+
+* Satish Kumar, Harshdeep Singh, Indivar Gupta, Ashok Ji Gupta, *Symmetric Encryption Scheme
+  Based on Quasigroup Using Chained Mode of Operation*, arXiv:2408.04490 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -195,19 +201,19 @@ theorem squareCount_eq_of_equiv {α β : Type*} (e : α ≃ β) : squareCount α
 def equivLatinRectangle (n : ℕ) :
     LatinSquare (Fin n) ≃ {R : Fin n → Fin n → Fin n // IsLatinRectangle R} where
   toFun L := ⟨L.toFun, L.isLatinSquare.isLatinRectangle⟩
-  invFun R := ofIsLatinRectangle R.2
+  invFun R := ofIsLatinRectangle R.property
   left_inv L := by ext i j; rfl
   right_inv R := by ext i j; rfl
 
 @[simp]
 theorem equivLatinRectangle_apply (n : ℕ) (L : LatinSquare (Fin n)) (i j : Fin n) :
-    (equivLatinRectangle n L).1 i j = L i j :=
+    (equivLatinRectangle n L).val i j = L i j :=
   rfl
 
 @[simp]
 theorem equivLatinRectangle_symm_apply (n : ℕ)
     (R : {R : Fin n → Fin n → Fin n // IsLatinRectangle R}) (i j : Fin n) :
-    ((equivLatinRectangle n).symm R) i j = R.1 i j :=
+    ((equivLatinRectangle n).symm R) i j = R.val i j :=
   rfl
 
 /-- The number of `n × n` Latin rectangles over `Fin n` equals `LatinSquare.squareCount (Fin n)`. -/
@@ -236,52 +242,55 @@ private noncomputable def rectEquivDisjointEmbeddings (k n : ℕ) :
   toFun R :=
     { val := fun s ↦
         { toFun := fun i ↦
-            (Equiv.ofBijective (R.1 i) (Finite.injective_iff_bijective.mp (R.2.1 i))).symm s
+            (Equiv.ofBijective (R.val i) (Finite.injective_iff_bijective.mp
+                (R.property.1 i))).symm s
           inj' := fun i₁ i₂ h ↦ by
-            set e₁ := Equiv.ofBijective (R.1 i₁) (Finite.injective_iff_bijective.mp (R.2.1 i₁))
-            set e₂ := Equiv.ofBijective (R.1 i₂) (Finite.injective_iff_bijective.mp (R.2.1 i₂))
-            have h1 : R.1 i₁ (e₁.symm s) = s := e₁.apply_symm_apply s
-            have h2 : R.1 i₂ (e₂.symm s) = s := e₂.apply_symm_apply s
+            set e₁ := Equiv.ofBijective (R.val i₁) (Finite.injective_iff_bijective.mp
+                (R.property.1 i₁))
+            set e₂ := Equiv.ofBijective (R.val i₂) (Finite.injective_iff_bijective.mp
+                (R.property.1 i₂))
+            have h1 : R.val i₁ (e₁.symm s) = s := e₁.apply_symm_apply s
+            have h2 : R.val i₂ (e₂.symm s) = s := e₂.apply_symm_apply s
             dsimp only at h
             rw [h] at h1
-            exact R.2.2 (e₂.symm s) (h1.trans h2.symm) }
+            exact R.property.2 (e₂.symm s) (h1.trans h2.symm) }
       property := fun s₁ s₂ i hs h ↦ by
-        set e := Equiv.ofBijective (R.1 i) (Finite.injective_iff_bijective.mp (R.2.1 i))
-        have h1 : R.1 i (e.symm s₁) = s₁ := e.apply_symm_apply s₁
-        have h2 : R.1 i (e.symm s₂) = s₂ := e.apply_symm_apply s₂
+        set e := Equiv.ofBijective (R.val i) (Finite.injective_iff_bijective.mp (R.property.1 i))
+        have h1 : R.val i (e.symm s₁) = s₁ := e.apply_symm_apply s₁
+        have h2 : R.val i (e.symm s₂) = s₂ := e.apply_symm_apply s₂
         have h' : e.symm s₁ = e.symm s₂ := h
         rw [h'] at h1
         exact hs (h1.symm.trans h2) }
   invFun f :=
     { val := fun i ↦
-        (Equiv.ofBijective (fun s ↦ f.1 s i)
+        (Equiv.ofBijective (fun s ↦ f.val s i)
           (Finite.injective_iff_bijective.mp
-            fun s₁ s₂ h ↦ by_contra fun hs ↦ f.2 s₁ s₂ i hs h)).symm
+            fun s₁ s₂ h ↦ by_contra fun hs ↦ f.property s₁ s₂ i hs h)).symm
       property :=
-        ⟨fun i ↦ (Equiv.ofBijective (fun s ↦ f.1 s i) _).symm.injective,
+        ⟨fun i ↦ (Equiv.ofBijective (fun s ↦ f.val s i) _).symm.injective,
          fun j i₁ i₂ h ↦ by
-           set e₁ := Equiv.ofBijective (fun s ↦ f.1 s i₁)
+           set e₁ := Equiv.ofBijective (fun s ↦ f.val s i₁)
              (Finite.injective_iff_bijective.mp
-               fun s₁ s₂ h' ↦ by_contra fun hs ↦ f.2 s₁ s₂ i₁ hs h')
-           set e₂ := Equiv.ofBijective (fun s ↦ f.1 s i₂)
+               fun s₁ s₂ h' ↦ by_contra fun hs ↦ f.property s₁ s₂ i₁ hs h')
+           set e₂ := Equiv.ofBijective (fun s ↦ f.val s i₂)
              (Finite.injective_iff_bijective.mp
-               fun s₁ s₂ h' ↦ by_contra fun hs ↦ f.2 s₁ s₂ i₂ hs h')
-           have h1 : f.1 (e₁.symm j) i₁ = j := e₁.apply_symm_apply j
-           have h2 : f.1 (e₂.symm j) i₂ = j := e₂.apply_symm_apply j
+               fun s₁ s₂ h' ↦ by_contra fun hs ↦ f.property s₁ s₂ i₂ hs h')
+           have h1 : f.val (e₁.symm j) i₁ = j := e₁.apply_symm_apply j
+           have h2 : f.val (e₂.symm j) i₂ = j := e₂.apply_symm_apply j
            dsimp only at h
            rw [h] at h1
-           exact (f.1 (e₂.symm j)).injective (h1.trans h2.symm)⟩ }
+           exact (f.val (e₂.symm j)).injective (h1.trans h2.symm)⟩ }
   left_inv R := Subtype.ext (funext fun i ↦ funext fun j ↦ by
     dsimp only
     rw [Equiv.symm_apply_eq, Equiv.ofBijective_apply]
-    exact ((Equiv.ofBijective (R.1 i)
-      (Finite.injective_iff_bijective.mp (R.2.1 i))).symm_apply_apply j).symm)
+    exact ((Equiv.ofBijective (R.val i)
+      (Finite.injective_iff_bijective.mp (R.property.1 i))).symm_apply_apply j).symm)
   right_inv f := Subtype.ext (funext fun s ↦ Function.Embedding.ext fun i ↦ by
-    have hinj : Function.Injective fun s' ↦ f.1 s' i :=
-      fun s₁ s₂ h' ↦ by_contra fun hs ↦ f.2 s₁ s₂ i hs h'
-    let e := Equiv.ofBijective (fun s' ↦ f.1 s' i) (Finite.injective_iff_bijective.mp hinj)
+    have hinj : Function.Injective fun s' ↦ f.val s' i :=
+      fun s₁ s₂ h' ↦ by_contra fun hs ↦ f.property s₁ s₂ i hs h'
+    let e := Equiv.ofBijective (fun s' ↦ f.val s' i) (Finite.injective_iff_bijective.mp hinj)
     have hbij : Function.Bijective (fun s' ↦ (e.symm s' : Fin n)) := e.symm.bijective
-    change (Equiv.ofBijective (fun s' ↦ (e.symm s' : Fin n)) hbij).symm s = f.1 s i
+    change (Equiv.ofBijective (fun s' ↦ (e.symm s' : Fin n)) hbij).symm s = f.val s i
     rw [Equiv.symm_apply_eq, Equiv.ofBijective_apply]
     exact (e.symm_apply_apply s).symm)
 
@@ -307,12 +316,12 @@ private lemma factorial_mul_choose_rectPermanent_eq_card {k n : ℕ}
   let φEquiv : (Fin n ↪ ↥E) ≃
       {f : Fin n → (Fin k ↪ Fin n) // Function.Injective f ∧ ∀ s i, A i (f s i) = 1} :=
     { toFun := fun φ ↦
-        ⟨fun s ↦ (φ s).1,
+        ⟨fun s ↦ (φ s).val,
          ⟨fun s₁ s₂ h ↦ φ.injective (Subtype.ext h),
-          fun s ↦ (Finset.mem_filter.mp (φ s).2).2⟩⟩
+          fun s ↦ (Finset.mem_filter.mp (φ s).property).2⟩⟩
       invFun := fun f ↦
-        ⟨fun s ↦ ⟨f.1 s, Finset.mem_filter.mpr ⟨Finset.mem_univ _, f.2.2 s⟩⟩,
-         fun s₁ s₂ h ↦ f.2.1 (congrArg Subtype.val h)⟩
+        ⟨fun s ↦ ⟨f.val s, Finset.mem_filter.mpr ⟨Finset.mem_univ _, f.property.2 s⟩⟩,
+         fun s₁ s₂ h ↦ f.property.1 (congrArg Subtype.val h)⟩
       left_inv := fun φ ↦ by ext s; rfl
       right_inv := fun f ↦ by ext s; rfl }
   rw [hemb, Fintype.card_congr φEquiv, Fintype.card_subtype]
@@ -346,7 +355,7 @@ private lemma sum_powerset_neg_one_pow_card {α : Type*} [DecidableEq α] (S : F
       rw [Finset.card_insert_of_notMem haZ, pow_succ]
       ring
     rw [hneg, add_neg_cancel]
-    exact (ite_eq_right_iff.mpr fun h ↦ absurd h (Finset.insert_ne_empty a S)).symm
+    exact (ite_eq_right_iff.mpr fun h ↦ absurd h (Finset.insert_nonempty a S).ne_empty).symm
 
 private lemma sum_neg_one_pow_zeroEntryCount_eq {k n : ℕ} (U : Finset (Fin k × Fin n)) :
     ∑ A ∈ Finset.univ.filter (fun A : Matrix (Fin k) (Fin n) (Fin 2) ↦
@@ -355,27 +364,27 @@ private lemma sum_neg_one_pow_zeroEntryCount_eq {k n : ℕ} (U : Finset (Fin k �
   let e : {A : Matrix (Fin k) (Fin n) (Fin 2) // ∀ p ∈ U, A p.1 p.2 = 1} ≃
       (Uᶜ : Finset (Fin k × Fin n)).powerset :=
     { toFun := fun A ↦
-        ⟨Finset.univ.filter fun p ↦ A.1 p.1 p.2 = 0,
+        ⟨Finset.univ.filter fun p ↦ A.val p.1 p.2 = 0,
          Finset.mem_powerset.mpr fun p hp ↦ by
            rw [Finset.mem_compl]
            intro hpU
-           have h1 : A.1 p.1 p.2 = 1 := A.2 p hpU
-           have h0 : A.1 p.1 p.2 = 0 := (Finset.mem_filter.mp hp).2
+           have h1 : A.val p.1 p.2 = 1 := A.property p hpU
+           have h0 : A.val p.1 p.2 = 0 := (Finset.mem_filter.mp hp).2
            rw [h1] at h0
            exact absurd h0 (by decide)⟩
       invFun := fun Z ↦
-        ⟨Matrix.of fun i j ↦ if (i, j) ∈ Z.1 then 0 else 1,
+        ⟨Matrix.of fun i j ↦ if (i, j) ∈ Z.val then 0 else 1,
          fun p hp ↦ by
-           have hpZ : p ∉ Z.1 := fun h ↦
-             (Finset.mem_compl.mp (Finset.mem_powerset.mp Z.2 h)) hp
+           have hpZ : p ∉ Z.val := fun h ↦
+             (Finset.mem_compl.mp (Finset.mem_powerset.mp Z.property h)) hp
            simp [hpZ]⟩
       left_inv := fun A ↦ Subtype.ext (Matrix.ext fun i j ↦ by
         dsimp
         split_ifs with h
         · exact (Finset.mem_filter.mp h).2.symm
-        · have hne : A.1 i j ≠ 0 :=
+        · have hne : A.val i j ≠ 0 :=
             fun h0 ↦ h (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h0⟩)
-          obtain ⟨v, hv⟩ : ∃ v : Fin 2, A.1 i j = v := ⟨A.1 i j, rfl⟩
+          obtain ⟨v, hv⟩ : ∃ v : Fin 2, A.val i j = v := ⟨A.val i j, rfl⟩
           fin_cases v
           · exact absurd hv hne
           · exact hv.symm)
@@ -384,12 +393,12 @@ private lemma sum_neg_one_pow_zeroEntryCount_eq {k n : ℕ} (U : Finset (Fin k �
       ∀ p ∈ U, A p.1 p.2 = 1), (-1 : ℤ) ^ A.zeroEntryCount) =
       ∑ Z ∈ (Uᶜ : Finset (Fin k × Fin n)).powerset, (-1 : ℤ) ^ Z.card := by
     refine Finset.sum_bij (fun A _ ↦ Finset.univ.filter fun p ↦ A p.1 p.2 = 0)
-      (fun A hA ↦ (e ⟨A, (Finset.mem_filter.mp hA).2⟩).2)
+      (fun A hA ↦ (e ⟨A, (Finset.mem_filter.mp hA).2⟩).property)
       (fun A₁ hA₁ A₂ hA₂ h ↦ congrArg Subtype.val
         (@Equiv.injective _ _ e ⟨A₁, (Finset.mem_filter.mp hA₁).2⟩
           ⟨A₂, (Finset.mem_filter.mp hA₂).2⟩ (Subtype.ext h)))
-      (fun Z hZ ↦ ⟨(e.symm ⟨Z, hZ⟩).1,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, (e.symm ⟨Z, hZ⟩).2⟩,
+      (fun Z hZ ↦ ⟨(e.symm ⟨Z, hZ⟩).val,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, (e.symm ⟨Z, hZ⟩).property⟩,
         congrArg Subtype.val (e.apply_symm_apply ⟨Z, hZ⟩)⟩)
       (fun A _ ↦ by simp [Matrix.zeroEntryCount_def])
   rw [hsum, sum_powerset_neg_one_pow_card]
@@ -543,16 +552,16 @@ noncomputable def equivPermProdReduced (n : ℕ) [NeZero n] :
       Equiv.Perm (Fin n) × Equiv.Perm {x : Fin n // x ≠ 0} ×
         {R : LatinSquare (Fin n) // R.IsReducedAt 0} :=
   let extendPermZero (τ : Equiv.Perm {x : Fin n // x ≠ 0}) : Equiv.Perm (Fin n) :=
-    { toFun := fun i ↦ if h : i = 0 then 0 else (τ ⟨i, h⟩).1
-      invFun := fun i ↦ if h : i = 0 then 0 else (τ.symm ⟨i, h⟩).1
+    { toFun := fun i ↦ if h : i = 0 then 0 else (τ ⟨i, h⟩).val
+      invFun := fun i ↦ if h : i = 0 then 0 else (τ.symm ⟨i, h⟩).val
       left_inv := fun i ↦ by
         by_cases h : i = 0
         · simp [h]
-        · simp [h, (τ ⟨i, h⟩).2]
+        · simp [h, (τ ⟨i, h⟩).property]
       right_inv := fun i ↦ by
         by_cases h : i = 0
         · simp [h]
-        · simp [h, (τ.symm ⟨i, h⟩).2] }
+        · simp [h, (τ.symm ⟨i, h⟩).property] }
   { toFun := fun L ↦
       let σC : Equiv.Perm (Fin n) := L.rowEquiv 0
       let L₁ : LatinSquare (Fin n) := L.isotopicMap 1 σC 1
@@ -562,7 +571,8 @@ noncomputable def equivPermProdReduced (n : ℕ) [NeZero n] :
         intro i hi h0
         have h00 : L₁ 0 0 = 0 := by simp [L₁, σC, isotopicMap_apply, hrow0_inv]
         exact hi (L₁.col_bijective 0 |>.injective (h0.trans h00.symm))
-      let f₀ : {x : Fin n // x ≠ 0} → {x : Fin n // x ≠ 0} := fun x ↦ ⟨L₁ x.1 0, hcol0 x.1 x.2⟩
+      let f₀ : {x : Fin n // x ≠ 0} → {x : Fin n // x ≠ 0} :=
+          fun x ↦ ⟨L₁ x.val 0, hcol0 x.val x.property⟩
       have hf₀ : Function.Injective f₀ := fun x y h ↦
         Subtype.ext (L₁.col_bijective 0 |>.injective (congrArg Subtype.val h))
       let τ : Equiv.Perm {x : Fin n // x ≠ 0} :=
@@ -577,13 +587,13 @@ noncomputable def equivPermProdReduced (n : ℕ) [NeZero n] :
           · subst hi
             have h0 : (extendPermZero τ).symm 0 = 0 := by simp [extendPermZero]
             simp [R, isotopicMap_apply, h0, L₁, σC, hrow0_inv]
-          · have hi' : (extendPermZero τ).symm i = (τ.symm ⟨i, hi⟩).1 := by
+          · have hi' : (extendPermZero τ).symm i = (τ.symm ⟨i, hi⟩).val := by
               simp [extendPermZero, hi]
             simp only [R, isotopicMap_apply, perm_one_apply, perm_one_symm_apply, hi']
             exact congrArg Subtype.val (τ.apply_symm_apply ⟨i, hi⟩)
       ⟨σC, τ, ⟨R, hred⟩⟩
     invFun := fun p ↦
-      (p.2.2.1.isotopicMap (extendPermZero p.2.1).symm 1 1).isotopicMap 1 p.1.symm 1
+      (p.2.2.val.isotopicMap (extendPermZero p.2.1).symm 1 1).isotopicMap 1 p.1.symm 1
     left_inv := fun L ↦ LatinSquare.ext fun i j ↦ by
       simp only [isotopicMap_apply, perm_one_apply, perm_one_symm_apply, Equiv.symm_symm]
       rw [Equiv.symm_apply_apply, (L.rowEquiv 0).symm_apply_apply]
@@ -609,16 +619,16 @@ noncomputable def equivPermProdReduced (n : ℕ) [NeZero n] :
         exact hi ((L₀.isotopicMap 1 (L₀.rowEquiv 0) 1).col_bijective 0 |>.injective
           (h0.trans h00.symm))
       have hinj_col : Function.Injective (fun x : {x : Fin n // x ≠ 0} ↦
-          (⟨(L₀.isotopicMap 1 (L₀.rowEquiv 0) 1) x.1 0, hcol_ne x.1 x.2⟩ :
+          (⟨(L₀.isotopicMap 1 (L₀.rowEquiv 0) 1) x.val 0, hcol_ne x.val x.property⟩ :
             {x : Fin n // x ≠ 0})) := fun x y h ↦ Subtype.ext
         ((L₀.isotopicMap 1 (L₀.rowEquiv 0) 1).col_bijective 0 |>.injective
           (congrArg Subtype.val h))
       have hτeq : Equiv.ofBijective (fun x : {x : Fin n // x ≠ 0} ↦
-          (⟨(L₀.isotopicMap 1 (L₀.rowEquiv 0) 1) x.1 0, hcol_ne x.1 x.2⟩ :
+          (⟨(L₀.isotopicMap 1 (L₀.rowEquiv 0) 1) x.val 0, hcol_ne x.val x.property⟩ :
             {x : Fin n // x ≠ 0}))
           (Finite.injective_iff_bijective.mp hinj_col) = τ := by
         ext ⟨x, hx⟩
-        have hx' : extendPermZero τ x = (τ ⟨x, hx⟩).1 := by simp [extendPermZero, hx]
+        have hx' : extendPermZero τ x = (τ ⟨x, hx⟩).val := by simp [extendPermZero, hx]
         simp only [Equiv.ofBijective_apply]
         rw [hL1, hx', hcol0]
       dsimp only
@@ -920,7 +930,7 @@ private lemma reduced_fin_four_card :
     · have htbl : red4Tables k₁ = red4Tables k₂ := by
         rw [← (Classical.choose_spec (red4Tables_isReduced k₁)).2,
           ← (Classical.choose_spec (red4Tables_isReduced k₂)).2]
-        exact congrArg (fun x ↦ x.1.toFun) h
+        exact congrArg (fun x ↦ x.val.toFun) h
       fin_cases k₁ <;> fin_cases k₂ <;> first | rfl | exact absurd htbl (by decide)
     · obtain ⟨k, hk⟩ := reduced_fin_four_classify R hR
       refine ⟨k, Subtype.ext (LatinSquare.ext fun i j ↦ ?_)⟩
@@ -1046,24 +1056,24 @@ private lemma permanent_availMatrix_eq_card {k n : ℕ} (R : Fin k → Fin n →
 private noncomputable def rectSuccEquiv (k n : ℕ) :
     {R : Fin (k + 1) → Fin n → Fin n // IsLatinRectangle R} ≃
       Σ R : {R : Fin k → Fin n → Fin n // IsLatinRectangle R},
-        {σ : Equiv.Perm (Fin n) // ∀ (i : Fin k) (j : Fin n), R.1 i j ≠ σ j} where
+        {σ : Equiv.Perm (Fin n) // ∀ (i : Fin k) (j : Fin n), R.val i j ≠ σ j} where
   toFun R :=
-    ⟨⟨Fin.init R.1, R.2.comp_injective (Fin.castSucc_injective (n := k))⟩,
-     ⟨Equiv.ofBijective (R.1 (Fin.last k))
-        (Finite.injective_iff_bijective.mp (R.2.1 (Fin.last k))),
-      fun i j h ↦ (Fin.castSucc_ne_last i) (R.2.2 j h)⟩⟩
+    ⟨⟨Fin.init R.val, R.property.comp_injective (Fin.castSucc_injective (n := k))⟩,
+     ⟨Equiv.ofBijective (R.val (Fin.last k))
+        (Finite.injective_iff_bijective.mp (R.property.1 (Fin.last k))),
+      fun i j h ↦ (Fin.castSucc_ne_last i) (R.property.2 j h)⟩⟩
   invFun p :=
-    ⟨Fin.snoc p.1.1 p.2.1,
+    ⟨Fin.snoc p.1.val p.2.val,
      ⟨fun i ↦ by
         induction i using Fin.lastCases with
         | last =>
           intro j₁ j₂ h
           simp only [Fin.snoc_last] at h
-          exact p.2.1.injective h
+          exact p.2.val.injective h
         | cast i₀ =>
           intro j₁ j₂ h
           simp only [Fin.snoc_castSucc] at h
-          exact p.1.2.1 i₀ h,
+          exact p.1.property.1 i₀ h,
       fun j i₁ i₂ h ↦ by
         induction i₁ using Fin.lastCases with
         | last =>
@@ -1071,15 +1081,15 @@ private noncomputable def rectSuccEquiv (k n : ℕ) :
           | last => rfl
           | cast i₂ =>
             simp only [Fin.snoc_last, Fin.snoc_castSucc] at h
-            exact absurd h.symm (p.2.2 i₂ j)
+            exact absurd h.symm (p.2.property i₂ j)
         | cast i₁ =>
           induction i₂ using Fin.lastCases with
           | last =>
             simp only [Fin.snoc_last, Fin.snoc_castSucc] at h
-            exact absurd h (p.2.2 i₁ j)
+            exact absurd h (p.2.property i₁ j)
           | cast i₂ =>
             simp only [Fin.snoc_castSucc] at h
-            exact congrArg Fin.castSucc (p.1.2.2 j h)⟩⟩
+            exact congrArg Fin.castSucc (p.1.property.2 j h)⟩⟩
   left_inv R := by
     ext i j
     induction i using Fin.lastCases with
@@ -1095,17 +1105,17 @@ private noncomputable def rectSuccEquiv (k n : ℕ) :
 private lemma rectCount_succ_eq_sum_permanent (k n : ℕ)
     [Fintype {R : Fin k → Fin n → Fin n // IsLatinRectangle R}] :
     (rectCount (k + 1) n : ℝ) =
-      ∑ R : {R : Fin k → Fin n → Fin n // IsLatinRectangle R}, (availMatrix R.1).permanent := by
+      ∑ R : {R : Fin k → Fin n → Fin n // IsLatinRectangle R}, (availMatrix R.val).permanent := by
   classical
   have hcard : rectCount (k + 1) n =
       ∑ R : {R : Fin k → Fin n → Fin n // IsLatinRectangle R},
-        Nat.card {σ : Equiv.Perm (Fin n) // ∀ (i : Fin k) (j : Fin n), R.1 i j ≠ σ j} := by
+        Nat.card {σ : Equiv.Perm (Fin n) // ∀ (i : Fin k) (j : Fin n), R.val i j ≠ σ j} := by
     rw [rectCount_def, Nat.card_congr (rectSuccEquiv k n), Nat.card_eq_fintype_card,
       Fintype.card_sigma]
     refine Finset.sum_congr rfl fun R _ ↦ ?_
     rw [Nat.card_eq_fintype_card]
   rw [hcard, Nat.cast_sum]
-  exact Finset.sum_congr rfl fun R _ ↦ (permanent_availMatrix_eq_card R.1).symm
+  exact Finset.sum_congr rfl fun R _ ↦ (permanent_availMatrix_eq_card R.val).symm
 
 /-- Row-by-row Dénes–Keedwell / van der Waerden lower recurrence for Latin rectangles:
 for `k < n`, `L((k + 1) × n) ≥ (n! * (n - k)^n / n^n) * L(k × n)`. -/
@@ -1125,15 +1135,15 @@ theorem rectCount_succ_lower {k n : ℕ} (hkn : k < n) :
     simp [mul_comm]
   rw [← hconst]
   refine Finset.sum_le_sum fun R _ ↦ ?_
-  let D : Matrix (Fin n) (Fin n) ℝ := (n - k : ℝ)⁻¹ • availMatrix R.1
+  let D : Matrix (Fin n) (Fin n) ℝ := (n - k : ℝ)⁻¹ • availMatrix R.val
   have hD_mem : D ∈ doublyStochastic ℝ (Fin n) := by
     rw [mem_doublyStochastic_iff_sum]
-    refine ⟨fun i j ↦ mul_nonneg (inv_nonneg.mpr hd_pos.le) (availMatrix_nonneg R.1 i j),
+    refine ⟨fun i j ↦ mul_nonneg (inv_nonneg.mpr hd_pos.le) (availMatrix_nonneg R.val i j),
       fun i ↦ ?_, fun j ↦ ?_⟩
     · simp only [D, Matrix.smul_apply, smul_eq_mul, ← Finset.mul_sum,
-        sum_row_availMatrix R.2 hkn.le i, inv_mul_cancel₀ hd_ne]
+        sum_row_availMatrix R.property hkn.le i, inv_mul_cancel₀ hd_ne]
     · simp only [D, Matrix.smul_apply, smul_eq_mul, ← Finset.mul_sum,
-        sum_col_availMatrix R.2 hkn.le j, inv_mul_cancel₀ hd_ne]
+        sum_col_availMatrix R.property hkn.le j, inv_mul_cancel₀ hd_ne]
   have hvdw := Matrix.permanent_ge_factorial_div_pow_of_mem_doublyStochastic hD_mem
   rw [Matrix.permanent_smul, Fintype.card_fin, inv_pow, inv_mul_eq_div,
     le_div_iff₀ (pow_pos hd_pos n), div_mul_eq_mul_div] at hvdw
@@ -1154,13 +1164,13 @@ theorem rectCount_succ_upper {k n : ℕ} (hkn : k < n) :
     simp [mul_comm]
   rw [← hconst]
   refine Finset.sum_le_sum fun R _ ↦ ?_
-  have hbreg := Matrix.permanent_le_prod_bregmanWeight_colSupportCard (M := availMatrix R.1)
+  have hbreg := Matrix.permanent_le_prod_bregmanWeight_colSupportCard (M := availMatrix R.val)
     fun s j ↦ by
       simp only [availMatrix_apply]
       split_ifs <;> norm_num
-  have hprod : (∏ j : Fin n, Real.bregmanWeight ((availMatrix R.1).colSupportCard j)) =
+  have hprod : (∏ j : Fin n, Real.bregmanWeight ((availMatrix R.val).colSupportCard j)) =
       (Real.bregmanWeight (n - k)) ^ n := by
-    simp [colSupportCard_availMatrix R.2 hkn.le]
+    simp [colSupportCard_availMatrix R.property hkn.le]
   exact hbreg.trans_eq hprod
 
 /-- **Dénes–Keedwell Lower Bound** in cleared-denominator natural-number form:

@@ -176,14 +176,14 @@ lemma topPair_ofInclusion_fst_comp_val {X Y Z : TopCat.{0}} {s t : Set X} {s' t'
     (f : TopPair.ofInclusion hst ⟶ TopPair.ofInclusion hst')
     (g : TopPair.ofInclusion hst' ⟶ TopPair.ofInclusion hst'')
     (x : (TopPair.ofInclusion hst).fst) :
-    (TopPair.Hom.fst (f ≫ g) x).1 = (TopPair.Hom.fst g (TopPair.Hom.fst f x)).1 := rfl
+    (TopPair.Hom.fst (f ≫ g) x).val = (TopPair.Hom.fst g (TopPair.Hom.fst f x)).val := rfl
 
 /-- Underlying ambient-point evaluation of `TopPair.ofInclusionMap` on the ambient subspace. -/
 lemma ofInclusionMap_fst_val {X Y : TopCat.{0}} {s t : Set X} {s' t' : Set Y}
     (hst : s ⊆ t) (hst' : s' ⊆ t') (g : C(t, t'))
     (hg : ∀ x : t, (x : X) ∈ s → (g x : Y) ∈ s')
     (x : (TopPair.ofInclusion hst).fst) :
-    (TopPair.Hom.fst (TopPair.ofInclusionMap hst hst' g hg) x).1 = (g x).1 :=
+    (TopPair.Hom.fst (TopPair.ofInclusionMap hst hst' g hg) x).val = (g x).val :=
   congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply g hg x)
 
 /-- Extensionality for morphisms between inclusion pairs `TopPair.ofInclusion`: two morphisms agree
@@ -192,11 +192,11 @@ lemma topPair_ofInclusion_hom_ext {X Y : TopCat.{0}} {s t : Set X} {s' t' : Set 
     {hst : s ⊆ t} {hst' : s' ⊆ t'}
     {f g : TopPair.ofInclusion hst ⟶ TopPair.ofInclusion hst'}
     (hfst : ∀ x : (TopPair.ofInclusion hst).fst,
-      (TopPair.Hom.fst f x).1 = (TopPair.Hom.fst g x).1) : f = g := by
+      (TopPair.Hom.fst f x).val = (TopPair.Hom.fst g x).val) : f = g := by
   ext x : 2
   · have hf := congrArg Subtype.val (TopPair.Hom.w_apply f x)
     have hg := congrArg Subtype.val (TopPair.Hom.w_apply g x)
-    exact Subtype.ext (hf.trans ((hfst ⟨x.1, hst x.2⟩).trans hg.symm))
+    exact Subtype.ext (hf.trans ((hfst ⟨x.val, hst x.property⟩).trans hg.symm))
   · exact Subtype.ext (hfst x)
 
 /-- A continuous map `f : X ⟶ Y` carrying `u ⊆ u'`, `t ⊆ t'`, `s ⊆ s'` induces a morphism of
@@ -307,7 +307,7 @@ private lemma innerToTotal_app_ofInclusions {X : TopCat.{0}} {s t u : Set X}
       TopPair.ofInclusionMap hst (hst.trans htu) (ContinuousMap.inclusion htu)
         fun _ hx ↦ by simpa using hx :=
   topPair_ofInclusion_hom_ext fun x ↦ by
-    change (TopPair.Hom.fst (TopTriple.innerToTotal.app (TopTriple.ofInclusions hst htu)) x).1 = _
+    change (TopPair.Hom.fst (TopTriple.innerToTotal.app (TopTriple.ofInclusions hst htu)) x).val = _
     rw [TopTriple.innerToTotal_app_fst, ofInclusionMap_fst_val]; rfl
 
 private lemma inclusionsTriple_comp {X : TopCat.{0}} {s t u : Set X}
@@ -469,13 +469,13 @@ def inclMap {P Q : OpenNhdPair X A B} (h : P ≤ Q) :
 @[simp]
 lemma inclMap_fst_apply {P Q : OpenNhdPair X A B} (h : P ≤ Q)
     (x : (TopPair.ofInclusion Q.V_subset_U).fst) :
-    (TopPair.Hom.fst (inclMap h) x).1 = x.1 :=
+    (TopPair.Hom.fst (inclMap h) x).val = x.val :=
   congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ x)
 
 /-- Underlying subspace-point evaluation of `inclMap`. -/
 @[simp]
 lemma inclMap_snd_apply {P Q : OpenNhdPair X A B} (h : P ≤ Q) (x : ↥Q.V) :
-    (TopPair.Hom.snd (inclMap h) x).1 = x.1 :=
+    (TopPair.Hom.snd (inclMap h) x).val = x.val :=
   TopPair.ofInclusionMap_snd_apply _ _ x
 
 /-- The inclusion map for `le_refl P` is the identity morphism. -/
@@ -512,21 +512,21 @@ def comapPair {A' B' : Set Y} (f : X ⟶ Y) (hfA : Set.MapsTo f A A') (hfB : Set
     (Q : OpenNhdPair Y A' B') :
     TopPair.ofInclusion (Q.comap f hfA hfB).V_subset_U ⟶ TopPair.ofInclusion Q.V_subset_U :=
   TopPair.ofInclusionMap (Q.comap f hfA hfB).V_subset_U Q.V_subset_U
-    ⟨fun x ↦ ⟨f x.1, x.2⟩, by fun_prop⟩ fun _ hx ↦ hx
+    ⟨fun x ↦ ⟨f x.val, x.property⟩, by fun_prop⟩ fun _ hx ↦ hx
 
 /-- Underlying ambient-point evaluation of `comapPair`. -/
 @[simp]
 lemma comapPair_fst_apply {A' B' : Set Y} (f : X ⟶ Y) (hfA : Set.MapsTo f A A')
     (hfB : Set.MapsTo f B B') (Q : OpenNhdPair Y A' B')
     (x : (TopPair.ofInclusion (Q.comap f hfA hfB).V_subset_U).fst) :
-    (TopPair.Hom.fst (Q.comapPair f hfA hfB) x).1 = f x.1 :=
+    (TopPair.Hom.fst (Q.comapPair f hfA hfB) x).val = f x.val :=
   congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ x)
 
 /-- Underlying subspace-point evaluation of `comapPair`. -/
 @[simp]
 lemma comapPair_snd_apply {A' B' : Set Y} (f : X ⟶ Y) (hfA : Set.MapsTo f A A')
     (hfB : Set.MapsTo f B B') (Q : OpenNhdPair Y A' B') (x : ↥(Q.comap f hfA hfB).V) :
-    (TopPair.Hom.snd (Q.comapPair f hfA hfB) x).1 = f x.1 :=
+    (TopPair.Hom.snd (Q.comapPair f hfA hfB) x).val = f x.val :=
   TopPair.ofInclusionMap_snd_apply _ _ x
 
 /-- Monotonicity of `comap` in the reverse-inclusion order on `OpenNhdPair`. -/
@@ -786,7 +786,7 @@ theorem isZero_nbhdCohomology_self (X : TopCat.{0}) (A : Set X) (n : ℕ) :
   have h0 : IsZero ((TopPair.ofInclusion Q.V_subset_U).singularCohomology ratMod ℚ ratMod n) := by
     have heq : TopPair.ofInclusion Q.V_subset_U ≅ TopPair.ofSubset (X := TopCat.of ↥Q.U) Set.univ :=
       { hom := TopPair.ofHom (𝟙 _) (TopCat.ofHom ⟨fun x ↦ ⟨x, trivial⟩, by fun_prop⟩)
-        inv := TopPair.ofHom (𝟙 _) (TopCat.ofHom ⟨fun x ↦ x.1, by fun_prop⟩)
+        inv := TopPair.ofHom (𝟙 _) (TopCat.ofHom ⟨fun x ↦ x.val, by fun_prop⟩)
         hom_inv_id := by ext : 2 <;> rfl
         inv_hom_id := by ext : 2 <;> rfl }
     have hiso : (TopPair.ofInclusion Q.V_subset_U).singularCohomology ratMod ℚ ratMod n ≅
@@ -834,13 +834,13 @@ theorem isIso_nbhdCohomologyMap_of_isOpenEmbedding {X Y : TopCat.{0}} {A B : Set
   let pairMap (P : OpenNhdPair X A B) :
       TopPair.ofInclusion P.V_subset_U ⟶ TopPair.ofInclusion (imgPair P).V_subset_U :=
     TopPair.ofInclusionMap P.V_subset_U (imgPair P).V_subset_U
-      ⟨fun x ↦ ⟨j x.1, Set.mem_image_of_mem j x.2⟩, by fun_prop⟩
+      ⟨fun x ↦ ⟨j x.val, Set.mem_image_of_mem j x.property⟩, by fun_prop⟩
       fun x hx ↦ Set.mem_image_of_mem j hx
   have hpairMap_fst : ∀ (P : OpenNhdPair X A B) (x : (TopPair.ofInclusion P.V_subset_U).fst),
-      (TopPair.Hom.fst (pairMap P) x).1 = j x.1 := fun P x ↦
+      (TopPair.Hom.fst (pairMap P) x).val = j x.val := fun P x ↦
     congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ x)
   have hpairMap_snd : ∀ (P : OpenNhdPair X A B) (x : ↥P.V),
-      (TopPair.Hom.snd (pairMap P) x).1 = j x.1 := fun P x ↦
+      (TopPair.Hom.snd (pairMap P) x).val = j x.val := fun P x ↦
     TopPair.ofInclusionMap_snd_apply _ _ x
   let pairIso (P : OpenNhdPair X A B) :
       TopPair.ofInclusion P.V_subset_U ≅ TopPair.ofInclusion (imgPair P).V_subset_U := by
@@ -955,30 +955,30 @@ theorem nbhdCohomologyMap_eq_of_homotopy {X Y : TopCat.{0}} {A B : Set X} {A' B'
     ← singularCohomologyMap_comp_nbhdCohomologyι n hg_le,
     ← TopPair.singularCohomologyMap_comp_assoc, ← TopPair.singularCohomologyMap_comp_assoc]
   congr 1
-  let fP : C(↥P.U, ↥Q.U) := ⟨fun x ↦ ⟨f x.1, hf_le.1 x.2⟩, by fun_prop⟩
-  let gP : C(↥P.U, ↥Q.U) := ⟨fun x ↦ ⟨g x.1, hg_le.1 x.2⟩, by fun_prop⟩
+  let fP : C(↥P.U, ↥Q.U) := ⟨fun x ↦ ⟨f x.val, hf_le.1 x.property⟩, by fun_prop⟩
+  let gP : C(↥P.U, ↥Q.U) := ⟨fun x ↦ ⟨g x.val, hg_le.1 x.property⟩, by fun_prop⟩
   let HP : fP.Homotopy gP :=
-    { toFun := fun p ↦ ⟨H (p.1, p.2.1), hH_UV p.1 p.2.1 p.2.2⟩
+    { toFun := fun p ↦ ⟨H (p.1, p.2.val), hH_UV p.1 p.2.val p.2.property⟩
       continuous_toFun := by fun_prop
-      map_zero_left := fun x ↦ Subtype.ext (H.apply_zero x.1)
-      map_one_left := fun x ↦ Subtype.ext (H.apply_one x.1) }
+      map_zero_left := fun x ↦ Subtype.ext (H.apply_zero x.val)
+      map_one_left := fun x ↦ Subtype.ext (H.apply_one x.val) }
   have hHpair : TopPair.Homotopy
       (OpenNhdPair.inclMap hf_le ≫ Q.comapPair f hfA hfB)
       (OpenNhdPair.inclMap hg_le ≫ Q.comapPair g hgA hgB) := by
     have h1 : TopPair.ofInclusionMap P.V_subset_U Q.V_subset_U fP
-        (fun x hx ↦ HP.apply_zero x ▸ hH_V 0 x.1 hx) =
+        (fun x hx ↦ HP.apply_zero x ▸ hH_V 0 x.val hx) =
         OpenNhdPair.inclMap hf_le ≫ Q.comapPair f hfA hfB :=
       topPair_ofInclusion_hom_ext fun _ ↦ by
         simp only [topPair_ofInclusion_fst_comp_val, ofInclusionMap_fst_val,
           OpenNhdPair.comapPair_fst_apply, OpenNhdPair.inclMap_fst_apply]; rfl
     have h2 : TopPair.ofInclusionMap P.V_subset_U Q.V_subset_U gP
-        (fun x hx ↦ HP.apply_one x ▸ hH_V 1 x.1 hx) =
+        (fun x hx ↦ HP.apply_one x ▸ hH_V 1 x.val hx) =
         OpenNhdPair.inclMap hg_le ≫ Q.comapPair g hgA hgB :=
       topPair_ofInclusion_hom_ext fun _ ↦ by
         simp only [topPair_ofInclusion_fst_comp_val, ofInclusionMap_fst_val,
           OpenNhdPair.comapPair_fst_apply, OpenNhdPair.inclMap_fst_apply]; rfl
     rw [← h1, ← h2]
-    exact TopPair.ofInclusionHomotopy HP fun t x hx ↦ hH_V t x.1 hx
+    exact TopPair.ofInclusionHomotopy HP fun t x hx ↦ hH_V t x.val hx
   exact hHpair.congr_singularCohomologyMap ratMod ℚ ratMod n
 
 /-- If `X` is a retract of `Y` via `i : X ⟶ Y` and `r : Y ⟶ X` (`i ≫ r = 𝟙 X`), then vanishing of

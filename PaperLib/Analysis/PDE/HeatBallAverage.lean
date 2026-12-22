@@ -54,6 +54,12 @@ with the Gauss–Weierstrass Cauchy heat potential `TauCeti.heatCauchyPotential`
   `PDE.exists_abs_deriv_time_heatCauchyPotential_le`,
   `PDE.differentiableAt_and_abs_deriv_ballAverage_le`: spatial, temporal, and ball-average
   derivative bounds for bounded initial data.
+
+## References
+
+* Dong-Ho Tsai, *Prescribing Oscillation Behavior of Solutions to the Heat Equation on
+  $\mathbb{R}^n$ via the Initial Data and its Average Integral*, arXiv:2103.06448 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -703,10 +709,10 @@ private theorem setIntegral_ball_zero_eq_spherical {ψ : E → ℝ} {τ : ℝ}
   set g : E → ℝ := (Metric.ball (0 : E) τ).indicator ψ
   set G : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) → ℝ :=
     fun p ↦ (Set.Iio τ).indicator (fun r : ℝ ↦ ψ (r • (p.1 : E))) (p.2 : ℝ)
-  have hcomp : G ∘ homeomorphUnitSphereProd E = fun y : ({(0 : E)}ᶜ : Set E) ↦ g y.1 := by
+  have hcomp : G ∘ homeomorphUnitSphereProd E = fun y : ({(0 : E)}ᶜ : Set E) ↦ g y.val := by
     ext y
     have hy_eq : ((homeomorphUnitSphereProd E y).2 : ℝ) •
-        (((homeomorphUnitSphereProd E y).1 : Metric.sphere (0 : E) 1) : E) = y.1 := by
+        (((homeomorphUnitSphereProd E y).1 : Metric.sphere (0 : E) 1) : E) = y.val := by
       have hsymm := congrArg Subtype.val ((homeomorphUnitSphereProd E).symm_apply_apply y)
       rwa [homeomorphUnitSphereProd_symm_apply_coe] at hsymm
     have hmem : ((homeomorphUnitSphereProd E y).2 : ℝ) ∈ Set.Iio τ ↔
@@ -730,20 +736,20 @@ private theorem setIntegral_ball_zero_eq_spherical {ψ : E → ℝ} {τ : ℝ}
     rw [← integral_indicator measurableSet_ball,
       ← restrict_compl_singleton (μ := (volume : Measure E)) (0 : E),
       ← integral_subtype_comap (measurableSet_singleton (0 : E)).compl g]
-    change ∫ y : ({(0 : E)}ᶜ : Set E), (fun z : ({(0 : E)}ᶜ : Set E) ↦ g z.1) y
+    change ∫ y : ({(0 : E)}ᶜ : Set E), (fun z : ({(0 : E)}ᶜ : Set E) ↦ g z.val) y
       ∂(volume : Measure E).comap Subtype.val = _
     rw [← hcomp]
     exact (volume : Measure E).measurePreserving_homeomorphUnitSphereProd.integral_comp
       (homeomorphUnitSphereProd E).measurableEmbedding G
   rw [h1, integral_prod_symm G hG_int]
   set H : ℝ → ℝ := (Set.Iio τ).indicator fun r : ℝ ↦ ∫ ω, ψ (r • (ω : E)) ∂σ
-  have hslice : ∀ r : Set.Ioi (0 : ℝ), (∫ ω, G (ω, r) ∂σ) = H r.1 := fun r ↦ by
+  have hslice : ∀ r : Set.Ioi (0 : ℝ), (∫ ω, G (ω, r) ∂σ) = H r.val := fun r ↦ by
     by_cases hr : (r : ℝ) < τ
     · simp [G, H, Set.mem_Iio.mpr hr]
     · simp [G, H, show (r : ℝ) ∉ Set.Iio τ from hr]
   simp_rw [hslice]
   simp only [ρ, Measure.volumeIoiPow, ENNReal.ofReal]
-  rw [integral_withDensity_eq_integral_smul ((measurable_subtype_coe.pow_const _).real_toNNReal),
+  rw [integral_withDensity_eq_integral_smul ((measurable_subtypeVal.pow_const _).real_toNNReal),
     integral_subtype_comap measurableSet_Ioi (fun a : ℝ ↦ Real.toNNReal (a ^ (n - 1)) • H a)]
   have hcongr_Ioi : Set.EqOn
       (fun a : ℝ ↦ Real.toNNReal (a ^ (n - 1)) • H a)
@@ -779,7 +785,8 @@ theorem ballAverage_norm_zero_eq {φ₀ : ℝ → ℝ} (hφ₀ : ContinuousOn φ
     refine intervalIntegral.integral_congr fun r hr ↦ ?_
     rw [Set.uIcc_of_le hτ.le] at hr
     have hnorm : ∀ ω : Metric.sphere (0 : E) 1, ‖r • (ω : E)‖ = r := fun ω ↦ by
-      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hr.1, mem_sphere_zero_iff_norm.mp ω.2, mul_one]
+      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hr.1, mem_sphere_zero_iff_norm.mp ω.property,
+        mul_one]
     simp_rw [hnorm, integral_const, smul_eq_mul, Measure.toSphere_real_apply_univ]
     ring
   rw [hint_eq]
@@ -1009,7 +1016,7 @@ theorem differentiableAt_and_abs_deriv_ballAverage_le {φ : E → ℝ} {M : ℝ}
   have hφ₀_cont : Continuous φ₀ :=
     MeasureTheory.continuous_of_dominated (bound := fun _ ↦ M)
       (fun _ ↦ (hφ.comp (continuous_const.add
-        (continuous_const.smul continuous_subtype_val))).aestronglyMeasurable)
+        (continuous_const.smul continuous_subtypeVal))).aestronglyMeasurable)
       (fun _ ↦ ae_of_all _ fun _ ↦ by simpa [Real.norm_eq_abs] using hM _)
       (integrable_const M)
       (ae_of_all _ fun _ ↦ hφ.comp (continuous_const.add (continuous_id.smul continuous_const)))
@@ -1019,7 +1026,7 @@ theorem differentiableAt_and_abs_deriv_ballAverage_le {φ : E → ℝ} {M : ℝ}
     have hint_ω : Integrable (fun ω : Metric.sphere (0 : E) 1 ↦ φ (x + r • (ω : E))) σ := by
       refine (integrable_const M).mono
         (hφ.comp (continuous_const.add
-          (continuous_const.smul continuous_subtype_val))).aestronglyMeasurable ?_
+          (continuous_const.smul continuous_subtypeVal))).aestronglyMeasurable ?_
       filter_upwards with ω
       rw [Real.norm_eq_abs, Real.norm_of_nonneg hM0]
       exact hM _

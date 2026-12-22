@@ -40,6 +40,11 @@ segments and complements, and `SimpleGraph.extraEdgeConnectivity_uniformHammingG
   `SimpleGraph.connected_induce_compl_hammingInitialSegment`,
   `SimpleGraph.extraEdgeConnectivity_uniformHammingGraph_three`,
   `SimpleGraph.extraEdgeConnectivity_uniformHammingGraph_three_ne_top`.
+
+## References
+
+* Ethan Soloway, Megan Triplett, Wenshi Zhao, *On the Existence of Partition of the Hypercube
+  Graph into 3 Initial Segments*, arXiv:2501.05827 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -175,15 +180,16 @@ private lemma three_sorted_ord_and_sum (x y z : ℕ) :
 
 private lemma cyclic_three_sum_eq :
     ∀ (t ra rb rc : Fin 3),
-      (if t.1 < ra.1 then 1 else 0) + (if (t.1 + 3 - ra.1) % 3 < rb.1 then 1 else 0) +
-        (if (t.1 + 6 - ra.1 - rb.1) % 3 < rc.1 then 1 else 0) =
-      (ra.1 + rb.1 + rc.1) / 3 + (if t.1 < (ra.1 + rb.1 + rc.1) % 3 then 1 else 0) := by decide
+      (if t.val < ra.val then 1 else 0) + (if (t.val + 3 - ra.val) % 3 < rb.val then 1 else 0) +
+        (if (t.val + 6 - ra.val - rb.val) % 3 < rc.val then 1 else 0) =
+      (ra.val + rb.val + rc.val) / 3 + (if t.val < (ra.val + rb.val +
+          rc.val) % 3 then 1 else 0) := by decide
 
 private lemma cyclic_three_sum_t (f : ℕ → ℕ) (q : ℕ) (s r : Fin 3) :
-    f (q + if (0 + 3 - s.1) % 3 < r.1 then 1 else 0) +
-      f (q + if (1 + 3 - s.1) % 3 < r.1 then 1 else 0) +
-      f (q + if (2 + 3 - s.1) % 3 < r.1 then 1 else 0) =
-      (3 - r.1) * f q + r.1 * f (q + 1) := by
+    f (q + if (0 + 3 - s.val) % 3 < r.val then 1 else 0) +
+      f (q + if (1 + 3 - s.val) % 3 < r.val then 1 else 0) +
+      f (q + if (2 + 3 - s.val) % 3 < r.val then 1 else 0) =
+      (3 - r.val) * f q + r.val * f (q + 1) := by
   fin_cases s <;> fin_cases r <;> simp <;> ring
 
 private def threeSubadditiveTerm (d1 d2 ia ib ic : ℕ) : ℕ :=
@@ -198,15 +204,15 @@ private lemma threeSubadditiveTerm_shift (qc d1 d2 ia ib ic : ℕ)
   dsimp [threeSubadditiveTerm]; omega
 
 private lemma threeSubadditiveGap_step1 :
-    ∀ (ra rb rc d1 : Fin 3), (d1.1 != 0 || decide (rc.1 ≤ rb.1)) →
-      ∀ (d2 : Fin 3), (d2.1 != 0 || decide (rb.1 ≤ ra.1)) →
-        decide (3 * d1.1 + rb.1 + 2 * rc.1 +
-          ra.1 * (ra.1 - 1) / 2 + rb.1 * (rb.1 - 1) / 2 + rc.1 * (rc.1 - 1) / 2 ≤
-          3 * ((ra.1 + rb.1 + rc.1) / 3) +
-            (ra.1 + rb.1 + rc.1) % 3 * ((ra.1 + rb.1 + rc.1) % 3 - 1) / 2 +
-            ∑ t : Fin 3, threeSubadditiveTerm d1.1 d2.1 (if t.1 < ra.1 then 1 else 0)
-              (if (t.1 + 3 - ra.1) % 3 < rb.1 then 1 else 0)
-              (if (t.1 + 6 - ra.1 - rb.1) % 3 < rc.1 then 1 else 0)) = true := by
+    ∀ (ra rb rc d1 : Fin 3), (d1.val != 0 || decide (rc.val ≤ rb.val)) →
+      ∀ (d2 : Fin 3), (d2.val != 0 || decide (rb.val ≤ ra.val)) →
+        decide (3 * d1.val + rb.val + 2 * rc.val +
+          ra.val * (ra.val - 1) / 2 + rb.val * (rb.val - 1) / 2 + rc.val * (rc.val - 1) / 2 ≤
+          3 * ((ra.val + rb.val + rc.val) / 3) +
+            (ra.val + rb.val + rc.val) % 3 * ((ra.val + rb.val + rc.val) % 3 - 1) / 2 +
+            ∑ t : Fin 3, threeSubadditiveTerm d1.val d2.val (if t.val < ra.val then 1 else 0)
+              (if (t.val + 3 - ra.val) % 3 < rb.val then 1 else 0)
+              (if (t.val + 6 - ra.val - rb.val) % 3 < rc.val then 1 else 0)) = true := by
   intro ra rb rc d1 hd1
   fin_cases d1
   · exact (by revert ra rb rc hd1; decide : ∀ (ra rb rc : Fin 3), _ → _) ra rb rc hd1
@@ -217,9 +223,9 @@ private lemma digitSumPrefix_three_subadditive_small {a b c : ℕ}
     (hs : a + b + c < 3) (hcb : c ≤ b) (hba : b ≤ a) :
     digitSumPrefix 3 a + digitSumPrefix 3 b + digitSumPrefix 3 c + b + 2 * c ≤
       digitSumPrefix 3 (a + b + c) :=
-  (by decide : ∀ (x y z : Fin 3), x.1 + y.1 + z.1 < 3 → z.1 ≤ y.1 → y.1 ≤ x.1 →
-    digitSumPrefix 3 x.1 + digitSumPrefix 3 y.1 + digitSumPrefix 3 z.1 + y.1 + 2 * z.1 ≤
-      digitSumPrefix 3 (x.1 + y.1 + z.1))
+  (by decide : ∀ (x y z : Fin 3), x.val + y.val + z.val < 3 → z.val ≤ y.val → y.val ≤ x.val →
+    digitSumPrefix 3 x.val + digitSumPrefix 3 y.val + digitSumPrefix 3 z.val + y.val + 2 * z.val ≤
+      digitSumPrefix 3 (x.val + y.val + z.val))
     ⟨a, by omega⟩ ⟨b, by omega⟩ ⟨c, by omega⟩ hs hcb hba
 
 private lemma digitSumPrefix_three_subadditive_comb {a b c qa ra qb rb qc rc qabc rabc W : ℕ}
@@ -247,9 +253,9 @@ private lemma digitSumPrefix_three_subadditive_yz_bound {a b c qa ra qb rb qc rc
     (hcb : c ≤ b) (hba : b ≤ a) (ha : a = 3 * qa + ra) (hra : ra < 3)
     (hb : b = 3 * qb + rb) (hrb : rb < 3) (hc : c = 3 * qc + rc) (hrc : rc < 3)
     (hrabc_eq : ra + rb + rc = 3 * qabc + rabc) (hrabc_lt : rabc < 3) :
-    let ia (t : Fin 3) := if t.1 < ra then 1 else 0
-    let ib (t : Fin 3) := if (t.1 + 3 - ra) % 3 < rb then 1 else 0
-    let ic (t : Fin 3) := if (t.1 + 6 - ra - rb) % 3 < rc then 1 else 0
+    let ia (t : Fin 3) := if t.val < ra then 1 else 0
+    let ib (t : Fin 3) := if (t.val + 3 - ra) % 3 < rb then 1 else 0
+    let ic (t : Fin 3) := if (t.val + 6 - ra - rb) % 3 < rc then 1 else 0
     let a' (t : Fin 3) := qa + ia t; let b' (t : Fin 3) := qb + ib t
     let c' (t : Fin 3) := qc + ic t; let X (t : Fin 3) := max (a' t) (max (b' t) (c' t))
     let Z (t : Fin 3) := min (a' t) (min (b' t) (c' t))
@@ -269,10 +275,10 @@ private lemma digitSumPrefix_three_subadditive_yz_bound {a b c qa ra qb rb qc rc
           (by dsimp [ic]; split_ifs <;> decide)
   have hd1_m : min d1 2 < 3 := Nat.lt_succ_of_le (min_le_right _ _)
   have hd2_m : min d2 2 < 3 := Nat.lt_succ_of_le (min_le_right _ _)
-  have hcond1 : ((⟨min d1 2, hd1_m⟩ : Fin 3).1 != 0 || decide (rc ≤ rb)) := by
+  have hcond1 : ((⟨min d1 2, hd1_m⟩ : Fin 3).val != 0 || decide (rc ≤ rb)) := by
     simp only [Bool.or_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq]
     exact by_cases (fun _ : min d1 2 = 0 ↦ Or.inr (by omega)) Or.inl
-  have hcond2 : ((⟨min d2 2, hd2_m⟩ : Fin 3).1 != 0 || decide (rb ≤ ra)) := by
+  have hcond2 : ((⟨min d2 2, hd2_m⟩ : Fin 3).val != 0 || decide (rb ≤ ra)) := by
     simp only [Bool.or_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq]
     exact by_cases (fun _ : min d2 2 = 0 ↦ Or.inr (by omega)) Or.inl
   have hgap := of_decide_eq_true (threeSubadditiveGap_step1 ⟨ra, hra⟩ ⟨rb, hrb⟩
@@ -303,29 +309,29 @@ private lemma digitSumPrefix_three_subadditive_aux :
   have hra : ra < 3 := Nat.mod_lt a (by decide); have hrb : rb < 3 := Nat.mod_lt b (by decide)
   have hrc : rc < 3 := Nat.mod_lt c (by decide)
   have hrabc_lt : rabc < 3 := Nat.mod_lt _ (by decide)
-  let ia (t : Fin 3) := if t.1 < ra then 1 else 0
-  let ib (t : Fin 3) := if (t.1 + 3 - ra) % 3 < rb then 1 else 0
-  let ic (t : Fin 3) := if (t.1 + 6 - ra - rb) % 3 < rc then 1 else 0
+  let ia (t : Fin 3) := if t.val < ra then 1 else 0
+  let ib (t : Fin 3) := if (t.val + 3 - ra) % 3 < rb then 1 else 0
+  let ic (t : Fin 3) := if (t.val + 6 - ra - rb) % 3 < rc then 1 else 0
   let a' (t : Fin 3) := qa + ia t; let b' (t : Fin 3) := qb + ib t
   let c' (t : Fin 3) := qc + ic t; let X (t : Fin 3) := max (a' t) (max (b' t) (c' t))
   let Z (t : Fin 3) := min (a' t) (min (b' t) (c' t))
   let Y (t : Fin 3) := a' t + b' t + c' t - X t - Z t
   have hXYZ := fun t ↦ three_sorted_ord_and_sum (a' t) (b' t) (c' t)
   have hsum_t_eq : ∀ t : Fin 3,
-      a' t + b' t + c' t = qa + qb + qc + qabc + (if t.1 < rabc then 1 else 0) := fun t ↦ by
+      a' t + b' t + c' t = qa + qb + qc + qabc + (if t.val < rabc then 1 else 0) := fun t ↦ by
     have hc_eq := cyclic_three_sum_eq t ⟨ra, hra⟩ ⟨rb, hrb⟩ ⟨rc, hrc⟩
-    change (if t.1 < ra then 1 else 0) + (if (t.1 + 3 - ra) % 3 < rb then 1 else 0) +
-        (if (t.1 + 6 - ra - rb) % 3 < rc then 1 else 0) =
-      qabc + (if t.1 < rabc then 1 else 0) at hc_eq
+    change (if t.val < ra then 1 else 0) + (if (t.val + 3 - ra) % 3 < rb then 1 else 0) +
+        (if (t.val + 6 - ra - rb) % 3 < rc then 1 else 0) =
+      qabc + (if t.val < rabc then 1 else 0) at hc_eq
     dsimp [a', b', c', ia, ib, ic]; linarith
   have hih : ∀ t : Fin 3,
       digitSumPrefix 3 (a' t) + digitSumPrefix 3 (b' t) + digitSumPrefix 3 (c' t) +
         (Y t + 2 * Z t) ≤
-        digitSumPrefix 3 (qa + qb + qc + qabc + (if t.1 < rabc then 1 else 0)) := fun t ↦ by
+        digitSumPrefix 3 (qa + qb + qc + qabc + (if t.val < rabc then 1 else 0)) := fun t ↦ by
     have hsum_t : X t + Y t + Z t = a' t + b' t + c' t := (hXYZ t).2.2
     have hlt_s : X t + Y t + Z t < s := by
       rw [hsum_t, hsum_t_eq t]
-      have : (if t.1 < rabc then 1 else 0) ≤ rabc := by split_ifs <;> omega
+      have : (if t.val < rabc then 1 else 0) ≤ rabc := by split_ifs <;> omega
       linarith
     have step := ih (X t + Y t + Z t) hlt_s (X t) (Y t) (Z t) rfl (hXYZ t).1 (hXYZ t).2.1
     rw [sum_three_sorted_eq (digitSumPrefix 3) (a' t) (b' t) (c' t), hsum_t, hsum_t_eq t] at step
@@ -348,7 +354,7 @@ private lemma digitSumPrefix_three_subadditive_aux :
     dsimp only at hs; rw [hmod_eq 0, hmod_eq 1, hmod_eq 2] at hs
     simpa [Fin.sum_univ_three, c', ic] using hs
   have hsabc : (∑ t : Fin 3, digitSumPrefix 3
-      (qa + qb + qc + qabc + if t.1 < rabc then 1 else 0)) =
+      (qa + qb + qc + qabc + if t.val < rabc then 1 else 0)) =
       (3 - rabc) * digitSumPrefix 3 (qa + qb + qc + qabc) +
         rabc * digitSumPrefix 3 (qa + qb + qc + qabc + 1) := by
     simpa [Fin.sum_univ_three] using
@@ -793,8 +799,8 @@ theorem isExtraEdgeCut_edgeBoundaryFinset {h : ℕ} (hh : 1 ≤ h) {A : Finset V
           map_rel' := fun {u v} hadj ↦ deleteEdges_adj.mpr ⟨hadj, fun he ↦ by
             rcases ((mk_mem_edgeBoundaryFinset G).mp (hS ▸ Finset.mem_coe.mp he)).2 with
               ⟨_, hnv⟩ | ⟨hnu, _⟩
-            · exact hnv v.2
-            · exact hnu u.2⟩ }
+            · exact hnv v.property
+            · exact hnu u.property⟩ }
   have hcomp_size : ∀ C : G'.ConnectedComponent, h ≤ C.supp.ncard :=
     ConnectedComponent.ind fun v ↦ by
       by_cases hv : v ∈ A
@@ -854,10 +860,10 @@ theorem hammingVertexLabel_zero (n q : ℕ) [NeZero q] :
 /-- Base-`q` expansion equivalence `Fin (q ^ n) ≃ (Fin n → Fin q)` inverse to
 `SimpleGraph.hammingVertexLabel`. -/
 def finPowEquivHamming (n q : ℕ) [NeZero q] : Fin (q ^ n) ≃ (Fin n → Fin q) where
-  toFun a i := ⟨a.1 / q ^ (i : ℕ) % q, Nat.mod_lt _ (NeZero.pos q)⟩
+  toFun a i := ⟨a.val / q ^ (i : ℕ) % q, Nat.mod_lt _ (NeZero.pos q)⟩
   invFun x := ⟨hammingVertexLabel x, hammingVertexLabel_lt_pow x⟩
   left_inv a := Fin.ext <| by
-    change hammingVertexLabel (finFunctionFinEquiv.symm a) = a.1
+    change hammingVertexLabel (finFunctionFinEquiv.symm a) = a.val
     rw [hammingVertexLabel_eq_finFunctionFinEquiv, finFunctionFinEquiv.apply_symm_apply]
   right_inv x := funext fun i ↦
     Fin.ext (congrArg Fin.val (congrFun (finFunctionFinEquiv.symm_apply_apply x) i))
@@ -920,7 +926,7 @@ theorem hammingVertexLabel_lt_iff_lex_rev {n q : ℕ} {x y : Fin n → Fin q} :
     have hy_lt := hammingVertexLabel_lt_pow (y ∘ Fin.castSucc)
     refine ⟨fun hlt ↦ ?_, fun ⟨j, heq, hj_lt⟩ ↦ ?_⟩
     · rcases lt_trichotomy (x (Fin.last n)) (y (Fin.last n)) with hlast | hlast | hlast
-      · exact ⟨0, fun j hj ↦ (Nat.not_lt_zero j.1 hj).elim,
+      · exact ⟨0, fun j hj ↦ (Nat.not_lt_zero j.val hj).elim,
           by simpa [Fin.rev_zero] using hlast⟩
       · rw [hlast] at hlt
         obtain ⟨k, heq, hk_lt⟩ := ih.mp (by omega :
@@ -1026,11 +1032,11 @@ theorem card_internalEdgeFinset_hammingInitialSegment {n q m : ℕ} [NeZero q] (
       ∑ i : Fin n, (x i : ℕ) by simp]
     symm
     refine Finset.card_bij (fun (p : Σ i : Fin n, Fin (x i)) _ ↦
-      Function.update x p.1 ⟨p.2.1, p.2.2.trans (x p.1).2⟩) ?_ ?_ ?_
+      Function.update x p.1 ⟨p.2.val, p.2.isLt.trans (x p.1).isLt⟩) ?_ ?_ ?_
     · rintro ⟨i, c, hc⟩ _; dsimp only; rw [Finset.mem_filter, mem_hammingInitialSegment]
-      have hc_ne : (⟨c, hc.trans (x i).2⟩ : Fin q) ≠ x i :=
+      have hc_ne : (⟨c, hc.trans (x i).isLt⟩ : Fin q) ≠ x i :=
         fun h ↦ hc.ne (congrArg Fin.val h)
-      have hlbl := hammingVertexLabel_update_add x i ⟨c, hc.trans (x i).2⟩; dsimp only at hlbl
+      have hlbl := hammingVertexLabel_update_add x i ⟨c, hc.trans (x i).isLt⟩; dsimp only at hlbl
       have := Nat.mul_lt_mul_of_pos_right hc (pow_pos (by omega : 0 < q) (i : ℕ))
       exact ⟨by omega, adj_piHammingGraph_update x i hc_ne⟩
     · rintro ⟨i₁, c₁, hc₁⟩ _ ⟨i₂, c₂, hc₂⟩ _ heq
@@ -1046,7 +1052,7 @@ theorem card_internalEdgeFinset_hammingInitialSegment {n q m : ℕ} [NeZero q] (
       have hlbl := hammingVertexLabel_update_add x i c
       have hc_lt : (c : ℕ) < (x i : ℕ) := by_contra fun hge ↦ by
         have := Nat.mul_le_mul_right (q ^ (i : ℕ)) (not_lt.mp hge); omega
-      exact ⟨⟨i, ⟨c.1, hc_lt⟩⟩, Finset.mem_univ _, rfl⟩
+      exact ⟨⟨i, ⟨c.val, hc_lt⟩⟩, Finset.mem_univ _, rfl⟩
 
 private lemma exists_fin_three_perm_anti (f : Fin 3 → ℕ) :
     ∃ σ : Equiv.Perm (Fin 3), f (σ 2) ≤ f (σ 1) ∧ f (σ 1) ≤ f (σ 0) := by
@@ -1367,7 +1373,7 @@ theorem connected_induce_compl_hammingInitialSegment {n q m : ℕ} (hq : 2 ≤ q
   · rw [Finset.mem_coe, Finset.mem_compl, mem_hammingInitialSegment] at hx ⊢
     have hlbl := hammingVertexLabel_update_add x i topDigit
     have hle_mul : (x i : ℕ) * q ^ (i : ℕ) ≤ (topDigit : ℕ) * q ^ (i : ℕ) :=
-      Nat.mul_le_mul_right _ (Nat.le_sub_one_of_lt (x i).2)
+      Nat.mul_le_mul_right _ (Nat.le_sub_one_of_lt (x i).isLt)
     omega
 
 /-- Exact formula for the `h`-extra edge connectivity of the ternary Hamming cube

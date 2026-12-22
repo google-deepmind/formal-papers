@@ -51,6 +51,9 @@ them with planar dimension reduction:
   University Press, 2004, ISBN 978-0-521-83378-3.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   ISBN 978-0-521-54823-6.
+* Huu-Quang Nguyen, Ruey-Lin Sheu, Yong Xia, *Solving a new type of quadratic optimization
+  problem having a joint numerical range constraint*, arXiv:2012.10327 (2020) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 

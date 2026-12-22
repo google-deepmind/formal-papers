@@ -49,6 +49,12 @@ ring from a local submersion into the union of `G`-orbits through an affine slic
   `MvPolynomial.injective_invariantRestrictionHom_of_submersion`,
   `MvPolynomial.isWeierstrassSection_of_gen_and_submersion`,
   `MvPolynomial.bijective_aeval_of_gen_and_submersion`.
+
+## References
+
+* Yasmine Fittouhi, Anthony Joseph, *The composition tableau and reconstruction of the canonical
+  Weierstrass section for parabolic adjoint action in type A*, arXiv:2211.06851 (2022) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -302,7 +308,7 @@ theorem IsWeierstrassSection.add_mem_invariantNilfibre_iff
     have hf₀_mem :
         (f : MvPolynomial σ K) - C (MvPolynomial.constantCoeff (f : MvPolynomial σ K)) ∈
           FixedPoints.subalgebra K (MvPolynomial σ K) G :=
-      sub_mem f.2 (Subalgebra.algebraMap_mem _ _)
+      sub_mem f.property (Subalgebra.algebraMap_mem _ _)
     have hf₀_cc :
         MvPolynomial.constantCoeff
           ((f : MvPolynomial σ K) - C (MvPolynomial.constantCoeff (f : MvPolynomial σ K))) = 0 := by
@@ -315,7 +321,7 @@ theorem IsWeierstrassSection.add_mem_invariantNilfibre_iff
       simp only [map_sub, eval_C, he_val, zero_sub, neg_eq_zero] at h0
       exact h0
     have hfv : MvPolynomial.eval (e + ι v) (f : MvPolynomial σ K) = 0 :=
-      (mem_invariantNilfibre_iff.mp hv) (f : MvPolynomial σ K) f.2 hcc
+      (mem_invariantNilfibre_iff.mp hv) (f : MvPolynomial σ K) f.property hcc
     have hvt : MvPolynomial.eval v (X t : MvPolynomial τ K) = 0 := by
       rw [← hf, eval_invariantRestrictionHom, hfv]
     simpa only [eval_X, Pi.zero_apply] using hvt
@@ -442,7 +448,7 @@ theorem injective_invariantRestrictionHom_of_submersion
   refine eq_zero_of_forall_eval_eq_zero_on_mem_nhds hnhds ?_
   rintro _ ⟨u, hu, rfl⟩
   obtain ⟨g, v, hgu⟩ := horb u hu
-  rw [hgu, eval_smul_eq_of_mem_fixedPoints hcompat f.2 g (e + ι v),
+  rw [hgu, eval_smul_eq_of_mem_fixedPoints hcompat f.property g (e + ι v),
     ← eval_invariantRestrictionHom G e ι v f, hf, map_zero]
 
 /-- **General Weierstrass section criterion over `ℂ`**: given `G`-invariant polynomials

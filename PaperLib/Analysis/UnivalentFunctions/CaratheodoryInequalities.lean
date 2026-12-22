@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.Complex.PositiveRealPart
 public import PaperLib.Analysis.UnivalentFunctions.CaratheodoryCoeff
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import PaperLib.Analysis.UnivalentFunctions.CaratheodorySchur
 
 /-!
@@ -32,6 +33,11 @@ standard Lean axioms:
 - `Complex.IsNormalizedCaratheodory.norm_linear_sub_norm_quad_le`,
   `Complex.exists_isNormalizedCaratheodory_norm_linear_sub_norm_quad_eq`: Sim–Thomas upper bound
   and sharpness for `‖B₁ c₁‖ - ‖B₂ c₁² + B₃ c₂‖`.
+
+## References
+
+* Sanju Mandal, Molla Basir Ahamed, *Results on Logarithmic Coefficients for the Class of
+  Bounded Turning Functions*, arXiv:2502.02898 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

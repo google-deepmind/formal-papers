@@ -57,6 +57,11 @@ separation witnesses on the three-dimensional Heisenberg Lie algebra:
   `LieAlgebra.CrossedModule.nontrivial_h1_adjoint_heisenberg`,
   `LieAlgebra.CrossedModule.not_isQuasiIso_toQuotient_adjoint_heisenberg`,
   `LieAlgebra.CrossedModule.nontrivial_h0_ofLieAlgebra_heisenberg`.
+
+## References
+
+* Antonio Maglio, Fabricio Valencia, *Basic sections of LA-groupoids*, arXiv:2511.04289 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -231,8 +236,8 @@ theorem subsingleton_h1_iff : Subsingleton C.H1 ↔ Function.Injective C.bdry :=
   · intro h
     refine ⟨fun a b => ?_⟩
     apply Subtype.ext
-    have ha : (a : M) = 0 := by simpa [h] using a.2
-    have hb : (b : M) = 0 := by simpa [h] using b.2
+    have ha : (a : M) = 0 := by simpa [h] using a.property
+    have hb : (b : M) = 0 := by simpa [h] using b.property
     rw [ha, hb]
 
 end Basic
@@ -280,7 +285,7 @@ theorem ofLieAlgebra_h1_subsingleton : Subsingleton (ofLieAlgebra R L).H1 := inf
 def h0OfLieAlgebraEquiv : (ofLieAlgebra R L).H0 ≃ₗ⁅R⁆ L where
   toLieHom := (ofLieAlgebra R L).rangeIdeal.liftQ LieHom.id (by simp)
   invFun := (ofLieAlgebra R L).mkH0
-  left_inv q := Quotient.inductionOn' q fun x => by
+  left_inv q := Quotient.inductionOn q fun x => by
     change (ofLieAlgebra R L).mkH0
       ((ofLieAlgebra R L).rangeIdeal.liftQ LieHom.id _ (LieSubmodule.Quotient.mk x)) = _
     simp only [LieIdeal.liftQ_apply, LieHom.id_apply, mkH0_apply]
@@ -325,7 +330,7 @@ theorem ofLieIdeal_bdry_injective : Function.Injective (ofLieIdeal I).bdry := Su
 /-- The image ideal of `ofLieIdeal I` is `I`. -/
 @[simp] theorem ofLieIdeal_rangeIdeal : (ofLieIdeal I).rangeIdeal = I := by
   ext x
-  exact ⟨fun ⟨m, hm⟩ => hm ▸ m.2, fun hx => ⟨⟨x, hx⟩, rfl⟩⟩
+  exact ⟨fun ⟨m, hm⟩ => hm ▸ m.property, fun hx => ⟨⟨x, hx⟩, rfl⟩⟩
 
 @[simp] theorem ofLieIdeal_kerIdeal : (ofLieIdeal I).kerIdeal = ⊥ :=
   (ofLieIdeal I).kerIdeal_eq_bot_iff.mpr (ofLieIdeal_bdry_injective I)
@@ -338,11 +343,11 @@ theorem ofLieIdeal_h1_subsingleton : Subsingleton (ofLieIdeal I).H1 :=
 def h0OfLieIdealEquiv : (ofLieIdeal I).H0 ≃ₗ⁅R⁆ L ⧸ I where
   toLieHom := LieIdeal.factor (ofLieIdeal_rangeIdeal I).le
   invFun := LieIdeal.factor (ofLieIdeal_rangeIdeal I).ge
-  left_inv q := Quotient.inductionOn' q fun x => by
+  left_inv q := Quotient.inductionOn q fun x => by
     change LieIdeal.factor _ (LieIdeal.factor _ (LieSubmodule.Quotient.mk x)) = _
     simp only [LieIdeal.factor_apply]
     rfl
-  right_inv q := Quotient.inductionOn' q fun x => by
+  right_inv q := Quotient.inductionOn q fun x => by
     change LieIdeal.factor _ (LieIdeal.factor _ (LieSubmodule.Quotient.mk x)) = _
     simp only [LieIdeal.factor_apply]
     rfl
@@ -412,8 +417,8 @@ theorem adjoint_rangeIdeal :
 
 /-- Canonical Lie algebra equivalence identifying `H¹(adjoint R L)` with `LieAlgebra.center R L`. -/
 def h1AdjointEquivCenter : (adjoint R L).H1 ≃ₗ⁅R⁆ LieAlgebra.center R L where
-  toFun m := ⟨m.1, (adjoint_kerIdeal R L) ▸ m.2⟩
-  invFun m := ⟨m.1, (adjoint_kerIdeal R L).symm ▸ m.2⟩
+  toFun m := ⟨m.val, (adjoint_kerIdeal R L) ▸ m.property⟩
+  invFun m := ⟨m.val, (adjoint_kerIdeal R L).symm ▸ m.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   map_lie' := rfl
@@ -457,7 +462,7 @@ def h0OfZeroEquiv [IsLieAbelian M] (act : L →ₗ⁅R⁆ LieDerivation R M M) :
     (ofZero act).H0 ≃ₗ⁅R⁆ L where
   toLieHom := (ofZero act).rangeIdeal.liftQ LieHom.id (by simp)
   invFun := (ofZero act).mkH0
-  left_inv q := Quotient.inductionOn' q fun x => by
+  left_inv q := Quotient.inductionOn q fun x => by
     change (ofZero act).mkH0
       ((ofZero act).rangeIdeal.liftQ LieHom.id _ (LieSubmodule.Quotient.mk x)) = _
     simp only [LieIdeal.liftQ_apply, LieHom.id_apply, mkH0_apply]
@@ -477,7 +482,7 @@ def h0OfZeroEquiv [IsLieAbelian M] (act : L →ₗ⁅R⁆ LieDerivation R M M) :
 /-- Canonical Lie algebra equivalence `H¹(ofZero act) ≃ₗ⁅R⁆ M`. -/
 def h1OfZeroEquiv [IsLieAbelian M] (act : L →ₗ⁅R⁆ LieDerivation R M M) :
     (ofZero act).H1 ≃ₗ⁅R⁆ M where
-  toFun m := m.1
+  toFun m := m.val
   invFun m := ⟨m, by simp⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -486,7 +491,7 @@ def h1OfZeroEquiv [IsLieAbelian M] (act : L →ₗ⁅R⁆ LieDerivation R M M) :
   right_inv _ := rfl
 
 @[simp] theorem h1OfZeroEquiv_apply [IsLieAbelian M] (act : L →ₗ⁅R⁆ LieDerivation R M M)
-    (m : (ofZero act).H1) : h1OfZeroEquiv act m = m.1 := rfl
+    (m : (ofZero act).H1) : h1OfZeroEquiv act m = m.val := rfl
 
 @[simp] theorem coe_h1OfZeroEquiv_symm_apply [IsLieAbelian M] (act : L →ₗ⁅R⁆ LieDerivation R M M)
     (m : M) : ((h1OfZeroEquiv act).symm m : M) = m := rfl
@@ -595,7 +600,7 @@ theorem mapH0_mkH0 (f : Hom C₁ C₂) (x : L₁) :
 
 /-- The Lie algebra homomorphism `H¹(C₁) → H¹(C₂)` induced by a morphism of crossed modules. -/
 def mapH1 (f : Hom C₁ C₂) : C₁.H1 →ₗ⁅R⁆ C₂.H1 where
-  toFun m := ⟨f.toFunM m.1, f.toFunM_mem_kerIdeal m.2⟩
+  toFun m := ⟨f.toFunM m.val, f.toFunM_mem_kerIdeal m.property⟩
   map_add' _ _ := Subtype.ext (map_add f.toFunM _ _)
   map_smul' _ _ := Subtype.ext (map_smul f.toFunM _ _)
   map_lie' := Subtype.ext (LieHom.map_lie f.toFunM _ _)
@@ -636,12 +641,12 @@ theorem IsQuasiIso.of_bijective {f : Hom C₁ C₂}
   · intro m₁ m₂ h
     exact Subtype.ext (hM.1 (congrArg Subtype.val h))
   · intro m₂
-    obtain ⟨m₁, hm₁⟩ := hM.2 m₂.1
+    obtain ⟨m₁, hm₁⟩ := hM.2 m₂.val
     refine ⟨⟨m₁, ?_⟩, Subtype.ext hm₁⟩
     rw [mem_kerIdeal]
     apply hL.1
     rw [map_zero, ← f.comm_bdry, hm₁]
-    exact (C₂.mem_kerIdeal _).mp m₂.2
+    exact (C₂.mem_kerIdeal _).mp m₂.property
   · intro q₁ q₂ h
     obtain ⟨x₁, rfl⟩ := C₁.mkH0_surjective q₁
     obtain ⟨x₂, rfl⟩ := C₁.mkH0_surjective q₂

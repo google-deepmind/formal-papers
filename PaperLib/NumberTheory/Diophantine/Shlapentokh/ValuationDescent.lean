@@ -4,9 +4,9 @@ public import PaperLib.NumberTheory.Diophantine.PosExistential
 public import PaperLib.NumberTheory.Diophantine.Shlapentokh.HasseMinkowski
 public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import Mathlib.NumberTheory.NumberField.Basic
+public import TauCeti.NumberTheory.NumberField.Index.Basic
 
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
-import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.ModelTheory.Algebra.Ring.FreeCommRing
 import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
@@ -20,6 +20,8 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.NumberTheory.DedekindDomain.FiniteApproximation
 import TauCeti.NumberTheory.LocalField.Squares
+import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
+import TauCeti.NumberTheory.NumberField.Index.PowerBasis
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
@@ -63,6 +65,12 @@ The proof proceeds in four self-contained stages under standard Lean axioms:
   definable in `S.integer K` for finite `S`.
 - `NumberField.posExistDefinable₁_int_sInteger_of_ringOfIntegers`: transfer of parameter-free
   positive-existential definability of `ℤ` from `𝓞 K` to `S.integer K`.
+
+## References
+
+* Natalia Hormazábal, Carlos Martínez-Ranero, *The Diophantine problem for addition and
+  divisibility for rings of $S$-integers of quadratic imaginary extensions of $\mathbb{Q}$*,
+  arXiv:2510.15758 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -330,7 +338,7 @@ private lemma not_isUnit_natPrime_ringOfIntegers {K : Type*} [Field K] [NumberFi
   obtain ⟨u, hu_eq⟩ := hu
   have hinv_int : IsIntegral ℤ ((p : ℚ)⁻¹) := by
     let uinv : 𝓞 K := ↑(u⁻¹ : (𝓞 K)ˣ)
-    have hK : IsIntegral ℤ (uinv : K) := uinv.2
+    have hK : IsIntegral ℤ (uinv : K) := uinv.property
     have hval : (uinv : K) = algebraMap ℚ K ((p : ℚ)⁻¹) := by
       have hpK : (p : K) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
       have hmul : (p : K) * (uinv : K) = 1 := by
@@ -508,7 +516,7 @@ private lemma ne_zero_iff_exists_two_primes_sInteger {K : Type*} [Field K] [Numb
         simp only [map_mul] at hmul
         have hs1 : v.valuation K (algebraMap (𝓞 K) K (s : 𝓞 K)) = 1 := by
           rw [v.valuation_of_algebraMap, v.intValuation_eq_one_iff_mem_primeCompl]
-          exact s.2
+          exact s.property
         rw [hs1, mul_one] at hmul
         rw [hmul]
         exact mul_le_of_le_one_right' (v.valuation_le_one r)
@@ -802,266 +810,49 @@ private lemma local_square_integrator {K : Type*} [Field K] [NumberField K]
 
 /-! ### 4. Primitive Integer Element, `Aut(K)`-Closure, and Parameter Elimination -/
 
-/-- Every number field admits an integral primitive element `θ ∈ 𝓞 K` generating `K` over `ℚ`. -/
-theorem exists_primitive_integer {K : Type*} [Field K] [NumberField K] :
-    ∃ θ : 𝓞 K, IntermediateField.adjoin ℚ ({(θ : K)} : Set K) = ⊤ := by
-  obtain ⟨α, hα⟩ := Field.exists_primitive_element ℚ K
-  have hα_int : ∃ m : ℤ, m ≠ 0 ∧ IsIntegral ℤ ((m : K) * α) := by
-    let p := minpoly ℚ α
-    let m : ℕ := ∏ i ∈ p.support, (p.coeff i).den
-    have hm_pos : 0 < m := Finset.prod_pos fun i _ => (p.coeff i).pos
-    refine ⟨(m : ℤ), Int.natCast_ne_zero.mpr hm_pos.ne', ?_⟩
-    have hmp : p.Monic := minpoly.monic (Algebra.IsIntegral.isIntegral (R := ℚ) α)
-    let d := p.natDegree
-    let q : Polynomial ℤ := ∑ i ∈ Finset.range (d + 1),
-      Polynomial.monomial i (((m : ℚ) ^ (d - i) * p.coeff i).num)
-    have hcoeff_int : ∀ i ∈ Finset.range (d + 1),
-        (((m : ℚ) ^ (d - i) * p.coeff i).num : ℚ) = (m : ℚ) ^ (d - i) * p.coeff i := by
-      intro i hi
-      by_cases his : i ∈ p.support
-      · have hdvd : (p.coeff i).den ∣ m := Finset.dvd_prod_of_mem _ his
-        have hle : i ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-        by_cases hid : i = d
-        · subst hid
-          have hpd : p.coeff p.natDegree = 1 := hmp.leadingCoeff
-          simp [d, hpd]
-        · have hsub_pos : 1 ≤ d - i := by omega
-          let c : ℚ := p.coeff i
-          have hden_eq : (m : ℚ) ^ (d - i) * c =
-              ((((m / c.den * m ^ (d - i - 1) : ℕ) : ℤ) * c.num : ℤ) : ℚ) := by
-            have h1 : c = (c.num : ℚ) / (c.den : ℚ) := (Rat.num_div_den c).symm
-            have h2 : (m : ℚ) = ((m / c.den : ℕ) : ℚ) * (c.den : ℚ) := by
-              exact_mod_cast (Nat.div_mul_cancel hdvd).symm
-            have h3 : (m : ℚ) ^ (d - i) = (m : ℚ) * (m : ℚ) ^ (d - i - 1) := by
-              rw [← pow_succ', Nat.sub_add_cancel hsub_pos]
-            have hden_ne : (c.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr c.den_nz
-            calc (m : ℚ) ^ (d - i) * c
-                = ((m : ℚ) * (m : ℚ) ^ (d - i - 1)) * ((c.num : ℚ) / (c.den : ℚ)) := by
-                    rw [h3]; exact congrArg (_ * ·) h1
-              _ = (((m / c.den : ℕ) : ℚ) * (c.den : ℚ)) * (m : ℚ) ^ (d - i - 1) *
-                    ((c.num : ℚ) / (c.den : ℚ)) := by rw [← h2]
-              _ = ((m / c.den : ℕ) : ℚ) * (m : ℚ) ^ (d - i - 1) * (c.num : ℚ) := by
-                    field_simp [hden_ne]
-              _ = ((((m / c.den * m ^ (d - i - 1) : ℕ) : ℤ) * c.num : ℤ) : ℚ) := by
-                    push_cast; rfl
-          change (((m : ℚ) ^ (d - i) * c).num : ℚ) = (m : ℚ) ^ (d - i) * c
-          rw [hden_eq, Rat.num_intCast]
-      · simp [Polynomial.notMem_support_iff.mp his]
-    refine ⟨q, ?_, ?_⟩
-    · rw [Polynomial.Monic.def, Polynomial.leadingCoeff]
-      have hdeg : q.natDegree ≤ d := by
-        refine (Polynomial.natDegree_sum_le _ _).trans ?_
-        rw [Finset.fold_max_le]
-        refine ⟨Nat.zero_le d, fun i hi => ?_⟩
-        exact (Polynomial.natDegree_monomial_le _).trans
-          (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi))
-      have hcoeff_d : q.coeff d = 1 := by
-        have hpd : p.coeff d = 1 := hmp.leadingCoeff
-        change (Polynomial.lcoeff ℤ d) q = 1
-        simp only [q, map_sum, Polynomial.lcoeff_apply, Polynomial.coeff_monomial]
-        rw [Finset.sum_eq_single d]
-        · simp [hpd]
-        · intro i _ hid; simp [hid]
-        · intro h; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_self d)) h
-      have hdeg_eq : q.natDegree = d :=
-        le_antisymm hdeg (Polynomial.le_natDegree_of_ne_zero (by rw [hcoeff_d]; exact one_ne_zero))
-      rw [hdeg_eq, hcoeff_d]
-    · have heval : Polynomial.eval₂ (Int.castRingHom K) ((m : K) * α) q =
-          (m : K) ^ d * Polynomial.aeval α p := by
-        change Polynomial.eval₂RingHom (Int.castRingHom K) ((m : K) * α) q = _
-        simp only [q, map_sum]
-        rw [Polynomial.aeval_eq_sum_range, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i hi => ?_
-        have hle : i ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-        have hci := congrArg (algebraMap ℚ K) (hcoeff_int i hi)
-        simp only [map_intCast, map_mul, map_pow, map_natCast] at hci
-        change Polynomial.eval₂ (Int.castRingHom K) ((m : K) * α)
-            (Polynomial.monomial i (((m : ℚ) ^ (d - i) * p.coeff i).num)) =
-          (m : K) ^ d * (p.coeff i • α ^ i)
-        rw [Polynomial.eval₂_monomial, Algebra.smul_def, eq_intCast, hci, mul_pow]
-        have hpow : (m : K) ^ (d - i) * (m : K) ^ i = (m : K) ^ d := by
-          rw [← pow_add, Nat.sub_add_cancel hle]
-        calc (m : K) ^ (d - i) * algebraMap ℚ K (p.coeff i) * ((m : K) ^ i * α ^ i)
-            = ((m : K) ^ (d - i) * (m : K) ^ i) * (algebraMap ℚ K (p.coeff i) * α ^ i) := by ring
-          _ = (m : K) ^ d * (algebraMap ℚ K (p.coeff i) * α ^ i) := by rw [hpow]
-      have heval' : Polynomial.eval₂ (algebraMap ℤ K) ((m : K) * α) q = 0 := by
-        have hhom : algebraMap ℤ K = Int.castRingHom K := rfl
-        rw [hhom, heval, minpoly.aeval, mul_zero]
-      simpa [Polynomial.aeval_def] using heval'
-  obtain ⟨m, hm_ne, hm_int⟩ := hα_int
-  refine ⟨⟨(m : K) * α, hm_int⟩, ?_⟩
-  rw [eq_top_iff, ← hα, IntermediateField.adjoin_le_iff]
-  intro y hy
-  rw [Set.mem_singleton_iff] at hy
-  rw [hy]
-  have hmem_θ : (m : K) * α ∈ IntermediateField.adjoin ℚ ({((m : K) * α)} : Set K) :=
-    IntermediateField.subset_adjoin _ _ (Set.mem_singleton _)
-  have hmem_inv :
-      algebraMap ℚ K ((m : ℚ)⁻¹) ∈ IntermediateField.adjoin ℚ ({((m : K) * α)} : Set K) :=
-    IntermediateField.algebraMap_mem _ (m : ℚ)⁻¹
-  have hmul := (IntermediateField.adjoin ℚ ({((m : K) * α)} : Set K)).mul_mem hmem_inv hmem_θ
-  have hmK : (m : K) ≠ 0 := Int.cast_ne_zero.mpr hm_ne
-  have heq : algebraMap ℚ K ((m : ℚ)⁻¹) * ((m : K) * α) = α := by
-    rw [map_inv₀, map_intCast, inv_mul_cancel_left₀ hmK]
-  rwa [heq] at hmul
-
-/-- Given an integral primitive element `θ ∈ 𝓞 K` and any `u ∈ 𝓞 K`, there exist a positive integer
-`N : ℕ` and an integer polynomial `g : Polynomial ℤ` such that `N * u = g(θ)` in `K`. -/
+/-- Given an integral primitive element `θ` of `K` and any `u ∈ 𝓞 K`, there exist a positive
+integer `N : ℕ` and an integer polynomial `g : Polynomial ℤ` such that `N * u = g(θ)` in `K`. -/
 theorem exists_nat_mul_eq_poly_eval {K : Type*} [Field K] [NumberField K]
-    {θ : 𝓞 K} (hθ : IntermediateField.adjoin ℚ ({(θ : K)} : Set K) = ⊤) (u : 𝓞 K) :
+    (θ : TauCeti.NumberField.IntegralPrimitiveElement K) (u : 𝓞 K) :
     ∃ (N : ℕ) (g : Polynomial ℤ), 0 < N ∧
-      (N : K) * (u : K) = Polynomial.eval₂ (Int.castRingHom K) (θ : K) g := by
-  have hu_mem : (u : K) ∈ Algebra.adjoin ℚ ({(θ : K)} : Set K) := by
-    rw [← IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic
-      (Algebra.IsAlgebraic.isAlgebraic (θ : K)), hθ]
-    trivial
-  rw [Algebra.adjoin_singleton_eq_range_aeval] at hu_mem
-  obtain ⟨f, hf⟩ := hu_mem
-  let N : ℕ := ∏ i ∈ f.support, (f.coeff i).den
-  have hN_pos : 0 < N := Finset.prod_pos fun i _ => (f.coeff i).pos
-  let g : Polynomial ℤ := ∑ i ∈ f.support, Polynomial.monomial i (((N : ℚ) * f.coeff i).num)
-  refine ⟨N, g, hN_pos, ?_⟩
-  have hf' : (u : K) = Polynomial.eval₂ (algebraMap ℚ K) (θ : K) f := by
-    simpa [Polynomial.aeval_def] using hf.symm
-  rw [hf', Polynomial.eval₂_eq_sum, Polynomial.sum_def, Finset.mul_sum]
-  change _ = Polynomial.eval₂RingHom (Int.castRingHom K) (θ : K) g
-  simp only [g, map_sum]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  have hdvd : (f.coeff i).den ∣ N := Finset.dvd_prod_of_mem _ hi
-  let c : ℚ := f.coeff i
-  have hrat : (N : ℚ) * c = ((((N / c.den : ℕ) : ℤ) * c.num : ℤ) : ℚ) := by
-    have h1 : c = (c.num : ℚ) / (c.den : ℚ) := (Rat.num_div_den c).symm
-    have h2 : (N : ℚ) = ((N / c.den : ℕ) : ℚ) * (c.den : ℚ) := by
-      exact_mod_cast (Nat.div_mul_cancel hdvd).symm
-    have hden_ne : (c.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr c.den_nz
-    calc (N : ℚ) * c
-        = (N : ℚ) * ((c.num : ℚ) / (c.den : ℚ)) := congrArg (_ * ·) h1
-      _ = (((N / c.den : ℕ) : ℚ) * (c.den : ℚ)) * ((c.num : ℚ) / (c.den : ℚ)) := by rw [← h2]
-      _ = ((N / c.den : ℕ) : ℚ) * (c.num : ℚ) := by field_simp [hden_ne]
-      _ = ((((N / c.den : ℕ) : ℤ) * c.num : ℤ) : ℚ) := by
-            simp only [Int.cast_mul, Int.cast_natCast]
-  have hnum : (((N : ℚ) * c).num : ℚ) = (N : ℚ) * c := by
-    rw [hrat, Rat.num_intCast]
-  have hK := congrArg (algebraMap ℚ K) hnum
-  simp only [map_intCast, map_mul, map_natCast] at hK
-  change (N : K) * (algebraMap ℚ K c * (θ : K) ^ i) =
-    Polynomial.eval₂ (Int.castRingHom K) (θ : K) (Polynomial.monomial i (((N : ℚ) * c).num))
-  rw [Polynomial.eval₂_monomial, eq_intCast, hK, mul_assoc]
+      (N : K) * (u : K) = Polynomial.eval₂ (Int.castRingHom K) (θ.val : K) g := by
+  have hmem : (θ.index : 𝓞 K) * u ∈ θ.adjoin := by
+    rw [← θ.nsmul_mkQ_eq_zero_iff, θ.index_def]
+    obtain ⟨k, hk⟩ := addOrderOf_dvd_natCard (θ.adjoin.toSubmodule.mkQ u : θ.Quotient)
+    rw [hk, mul_comm, mul_nsmul', addOrderOf_nsmul_eq_zero, smul_zero]
+  obtain ⟨g, hg⟩ := (θ.mem_adjoin_iff _).mp hmem
+  refine ⟨θ.index, g, θ.index_pos, ?_⟩
+  have hK := congrArg (algebraMap (𝓞 K) K) hg.symm
+  rw [map_mul, map_natCast, Polynomial.aeval_def, Polynomial.hom_eval₂] at hK
+  have hcomp : (algebraMap (𝓞 K) K).comp (algebraMap ℤ (𝓞 K)) = Int.castRingHom K :=
+    RingHom.ext_int _ _
+  rw [hcomp] at hK
+  exact hK
 
-/-- Any root `θ' ∈ K` of `minpoly ℤ θ` (where `θ ∈ 𝓞 K` is a primitive element) is the image
-`τ θ` under a `ℚ`-algebra automorphism `τ : K ≃ₐ[ℚ] K`. -/
+/-- Any root `θ' ∈ K` of `minpoly ℤ θ.val` (where `θ` is an integral primitive element of `K`) is
+the image `τ θ` under a `ℚ`-algebra automorphism `τ : K ≃ₐ[ℚ] K`. -/
 theorem exists_algEquiv_of_minpoly_root {K : Type*} [Field K] [NumberField K]
-    {θ : 𝓞 K} (hθ : IntermediateField.adjoin ℚ ({(θ : K)} : Set K) = ⊤)
-    {θ' : K} (hroot : Polynomial.eval₂ (Int.castRingHom K) θ' (minpoly ℤ θ) = 0) :
-    ∃ τ : K ≃ₐ[ℚ] K, τ (θ : K) = θ' := by
-  have hmin_eq : minpoly ℤ (θ : K) = minpoly ℤ θ :=
-    minpoly.algebraMap_eq (IsFractionRing.injective (𝓞 K) K) θ
-  have hmin : (minpoly ℤ θ).map (algebraMap ℤ ℚ) = minpoly ℚ (θ : K) := by
+    (θ : TauCeti.NumberField.IntegralPrimitiveElement K)
+    {θ' : K} (hroot : Polynomial.eval₂ (Int.castRingHom K) θ' (minpoly ℤ θ.val) = 0) :
+    ∃ τ : K ≃ₐ[ℚ] K, τ (θ.val : K) = θ' := by
+  have hmin_eq : minpoly ℤ (θ.val : K) = minpoly ℤ θ.val :=
+    minpoly.algebraMap_eq (IsFractionRing.injective (𝓞 K) K) θ.val
+  have hmin : (minpoly ℤ θ.val).map (algebraMap ℤ ℚ) = minpoly ℚ (θ.val : K) := by
     rw [← hmin_eq]
-    exact (minpoly.isIntegrallyClosed_eq_field_fractions' ℚ θ.2).symm
-  have hroot_Q : Polynomial.aeval θ' (minpoly ℚ (θ : K)) = 0 := by
+    exact (minpoly.isIntegrallyClosed_eq_field_fractions' ℚ θ.val.property).symm
+  have hroot_Q : Polynomial.aeval θ' (minpoly ℚ (θ.val : K)) = 0 := by
     rw [← hmin, Polynomial.aeval_map_algebraMap]
     simpa [Polynomial.aeval_def] using hroot
-  let pb : PowerBasis ℚ K :=
-    (IntermediateField.adjoin.powerBasis (Algebra.IsIntegral.isIntegral (R := ℚ) (θ : K))).map
-      ((IntermediateField.equivOfEq hθ).trans IntermediateField.topEquiv)
-  have hpb_gen : pb.gen = (θ : K) := by
-    simp [pb]
-  have hroot_pb : Polynomial.aeval θ' (minpoly ℚ pb.gen) = 0 := by
-    rwa [hpb_gen]
-  let f : K →ₐ[ℚ] K := pb.lift θ' hroot_pb
+  have hroot_pb : Polynomial.aeval θ' (minpoly ℚ θ.powerBasis.gen) = 0 := by
+    rwa [θ.powerBasis_gen]
+  let f : K →ₐ[ℚ] K := θ.powerBasis.lift θ' hroot_pb
   have hbij : Function.Bijective f := by
     have hinj : Function.Injective f := f.injective
     exact ⟨hinj, LinearMap.surjective_of_injective (f := f.toLinearMap) hinj⟩
   refine ⟨AlgEquiv.ofBijective f hbij, ?_⟩
-  change f (θ : K) = θ'
-  rw [← hpb_gen]
-  exact pb.lift_gen θ' hroot_pb
-
-/-- Restrict a `ℚ`-algebra automorphism `σ : K ≃ₐ[ℚ] K` to a ring automorphism of `𝓞 K`. -/
-noncomputable def ringOfIntegersEquivOfAlgEquiv {K : Type*} [Field K] [NumberField K]
-    (σ : K ≃ₐ[ℚ] K) : 𝓞 K ≃+* 𝓞 K where
-  toFun x := ⟨σ (x : K), x.2.map (σ.toAlgHom.restrictScalars ℤ)⟩
-  invFun x := ⟨σ.symm (x : K), x.2.map (σ.symm.toAlgHom.restrictScalars ℤ)⟩
-  left_inv x := Subtype.ext (σ.symm_apply_apply (x : K))
-  right_inv x := Subtype.ext (σ.apply_symm_apply (x : K))
-  map_mul' x y := Subtype.ext (map_mul σ (x : K) (y : K))
-  map_add' x y := Subtype.ext (map_add σ (x : K) (y : K))
-
-/-- Coercion of `ringOfIntegersEquivOfAlgEquiv σ x` to `K` equals `σ x`. -/
-theorem coe_ringOfIntegersEquivOfAlgEquiv {K : Type*} [Field K] [NumberField K]
-    (σ : K ≃ₐ[ℚ] K) (x : 𝓞 K) :
-    ((ringOfIntegersEquivOfAlgEquiv σ x : 𝓞 K) : K) = σ (x : K) := by rfl
-
-private noncomputable def actPlace {K : Type*} [Field K] [NumberField K]
-    (σ : K ≃ₐ[ℚ] K) : HeightOneSpectrum (𝓞 K) ≃ HeightOneSpectrum (𝓞 K) :=
-  HeightOneSpectrum.equivOfRingEquiv (ringOfIntegersEquivOfAlgEquiv σ)
-
-private lemma valuation_actPlace {K : Type*} [Field K] [NumberField K]
-    (σ : K ≃ₐ[ℚ] K) (v : HeightOneSpectrum (𝓞 K)) (x : K) :
-    (actPlace σ v).valuation K (σ x) = v.valuation K x := by
-  let e : 𝓞 K ≃+* 𝓞 K := ringOfIntegersEquivOfAlgEquiv σ
-  have hmap_v : (actPlace σ v).asIdeal = v.asIdeal.map e := by
-    ext y
-    change e.symm y ∈ v.asIdeal ↔ y ∈ v.asIdeal.map e
-    rw [Ideal.mem_map_iff_of_surjective e e.surjective]
-    constructor
-    · intro h; exact ⟨e.symm y, h, e.apply_symm_apply y⟩
-    · rintro ⟨z, hz, rfl⟩; simpa using hz
-  have hint : ∀ r : 𝓞 K, (actPlace σ v).intValuation (e r) = v.intValuation r := by
-    intro r
-    by_cases hr : r = 0
-    · subst hr; simp
-    · have her : e r ≠ 0 := by simpa [map_eq_zero_iff] using hr
-      have hle_iff : ∀ n : ℕ,
-          (actPlace σ v).intValuation (e r) ≤ WithZero.exp (-(n : ℤ)) ↔
-            v.intValuation r ≤ WithZero.exp (-(n : ℤ)) := fun n => by
-        rw [(actPlace σ v).intValuation_le_pow_iff_mem, v.intValuation_le_pow_iff_mem,
-          hmap_v, ← Ideal.map_pow, Ideal.mem_map_iff_of_surjective e e.surjective]
-        exact ⟨fun ⟨y, hy, hyr⟩ => by rwa [← e.injective hyr], fun h => ⟨r, h, rfl⟩⟩
-      have hne1 : (actPlace σ v).intValuation (e r) ≠ 0 :=
-        (actPlace σ v).intValuation_ne_zero' ⟨e r, mem_nonZeroDivisors_of_ne_zero her⟩
-      have hne2 : v.intValuation r ≠ 0 :=
-        v.intValuation_ne_zero' ⟨r, mem_nonZeroDivisors_of_ne_zero hr⟩
-      obtain ⟨m₁, hm₁⟩ := WithZero.ne_zero_iff_exists.mp hne1
-      obtain ⟨m₂, hm₂⟩ := WithZero.ne_zero_iff_exists.mp hne2
-      have hm₁_exp : (m₁ : WithZero (Multiplicative ℤ)) = WithZero.exp (Multiplicative.toAdd m₁) :=
-        rfl
-      have hm₂_exp : (m₂ : WithZero (Multiplicative ℤ)) = WithZero.exp (Multiplicative.toAdd m₂) :=
-        rfl
-      have hm₁_le : Multiplicative.toAdd m₁ ≤ 0 := by
-        have h1 : (WithZero.exp (Multiplicative.toAdd m₁) : WithZero (Multiplicative ℤ)) ≤
-            WithZero.exp (0 : ℤ) := by
-          rw [WithZero.exp_zero, ← hm₁_exp, hm₁]
-          exact (actPlace σ v).intValuation_le_one (e r)
-        exact WithZero.exp_le_exp.mp h1
-      have hm₂_le : Multiplicative.toAdd m₂ ≤ 0 := by
-        have h2 : (WithZero.exp (Multiplicative.toAdd m₂) : WithZero (Multiplicative ℤ)) ≤
-            WithZero.exp (0 : ℤ) := by
-          rw [WithZero.exp_zero, ← hm₂_exp, hm₂]
-          exact v.intValuation_le_one r
-        exact WithZero.exp_le_exp.mp h2
-      let n₁ : ℕ := (-Multiplicative.toAdd m₁).toNat
-      let n₂ : ℕ := (-Multiplicative.toAdd m₂).toNat
-      have hn₁ : -(n₁ : ℤ) = Multiplicative.toAdd m₁ := by omega
-      have hn₂ : -(n₂ : ℤ) = Multiplicative.toAdd m₂ := by omega
-      have h12 : (actPlace σ v).intValuation (e r) ≤ v.intValuation r := by
-        have h2 : v.intValuation r ≤ WithZero.exp (-(n₂ : ℤ)) := by
-          rw [← hm₂, hm₂_exp, hn₂]
-        have h1 := (hle_iff n₂).mpr h2
-        rwa [hn₂, ← hm₂_exp, hm₂] at h1
-      have h21 : v.intValuation r ≤ (actPlace σ v).intValuation (e r) := by
-        have h1 : (actPlace σ v).intValuation (e r) ≤ WithZero.exp (-(n₁ : ℤ)) := by
-          rw [← hm₁, hm₁_exp, hn₁]
-        have h2 := (hle_iff n₁).mp h1
-        rwa [hn₁, ← hm₁_exp, hm₁] at h2
-      exact le_antisymm h12 h21
-  obtain ⟨r, s, _, rfl⟩ := IsFractionRing.div_surjective (A := 𝓞 K) x
-  have hσ_r : σ (algebraMap (𝓞 K) K r) = algebraMap (𝓞 K) K (e r) := rfl
-  have hσ_s : σ (algebraMap (𝓞 K) K s) = algebraMap (𝓞 K) K (e s) := rfl
-  rw [map_div₀, hσ_r, hσ_s, map_div₀, map_div₀, (actPlace σ v).valuation_of_algebraMap,
-    (actPlace σ v).valuation_of_algebraMap, v.valuation_of_algebraMap, v.valuation_of_algebraMap,
-    hint r, hint s]
+  change f (θ.val : K) = θ'
+  rw [← θ.powerBasis_gen]
+  exact θ.powerBasis.lift_gen θ' hroot_pb
 
 private lemma pfister_sInteger_iff_field {K : Type*} [Field K] [NumberField K]
     {S : Set (HeightOneSpectrum (𝓞 K))} {a b c : S.integer K} :
@@ -1116,8 +907,9 @@ private lemma pfister_sInteger_iff_field {K : Type*} [Field K] [NumberField K]
 
 private noncomputable def algEquivInteger {K : Type*} [Field K] [NumberField K]
     (S : Set (HeightOneSpectrum (𝓞 K))) (τ : K ≃ₐ[ℚ] K) (θ : 𝓞 K) : S.integer K :=
-  algebraMap (𝓞 K) (S.integer K) (ringOfIntegersEquivOfAlgEquiv τ θ)
+  algebraMap (𝓞 K) (S.integer K) (RingOfIntegers.mapRingEquiv τ.toRingEquiv θ)
 
+open scoped Pointwise in
 /-- For any number field `K` and any finite set `S` of finite places of `K`, the subring of
 integers `Set.range (algebraMap (𝓞 K) (S.integer K))` is parameter-free positive-existentially
 definable in `(S.integer K, Language.ring)`. -/
@@ -1131,45 +923,27 @@ theorem posExistDefinable₁_ringOfIntegers_in_sInteger {K : Type*} [Field K] [N
     ext x; exact AlgHom.congr_fun h x
   let _ : Fintype (K ≃ₐ[ℚ] K) := Fintype.ofFinite (K ≃ₐ[ℚ] K)
   let S_full : Finset (HeightOneSpectrum (𝓞 K)) :=
-    Finset.univ.biUnion fun σ : K ≃ₐ[ℚ] K => hS.toFinset.image (actPlace σ)
-  have hact_one : ∀ v : HeightOneSpectrum (𝓞 K), actPlace (1 : K ≃ₐ[ℚ] K) v = v := fun v => by
-    apply HeightOneSpectrum.ext
-    ext r
-    change (ringOfIntegersEquivOfAlgEquiv (1 : K ≃ₐ[ℚ] K)).symm r ∈ v.asIdeal ↔ r ∈ v.asIdeal
-    have hid : (ringOfIntegersEquivOfAlgEquiv (1 : K ≃ₐ[ℚ] K)).symm r = r := Subtype.ext rfl
-    rw [hid]
-  have hact_trans : ∀ (σ₁ σ₂ : K ≃ₐ[ℚ] K) (v : HeightOneSpectrum (𝓞 K)),
-      actPlace σ₂ (actPlace σ₁ v) = actPlace (σ₁.trans σ₂) v := fun σ₁ σ₂ v => by
-    apply HeightOneSpectrum.ext
-    ext r
-    change (ringOfIntegersEquivOfAlgEquiv σ₁).symm
-        ((ringOfIntegersEquivOfAlgEquiv σ₂).symm r) ∈ v.asIdeal ↔
-      (ringOfIntegersEquivOfAlgEquiv (σ₁.trans σ₂)).symm r ∈ v.asIdeal
-    have heq : (ringOfIntegersEquivOfAlgEquiv σ₁).symm
-        ((ringOfIntegersEquivOfAlgEquiv σ₂).symm r) =
-      (ringOfIntegersEquivOfAlgEquiv (σ₁.trans σ₂)).symm r := Subtype.ext rfl
-    rw [heq]
+    Finset.univ.biUnion fun σ : K ≃ₐ[ℚ] K => hS.toFinset.image (σ • ·)
+  have hval_smul : ∀ (σ : K ≃ₐ[ℚ] K) (v : HeightOneSpectrum (𝓞 K)) (y : K),
+      (σ • v).valuation K (σ y) = v.valuation K y := fun σ v y => by
+    rw [← HeightOneSpectrum.equivOfRingEquiv_mapRingEquiv_toRingEquiv]
+    exact σ.toRingEquiv.valuation_equivOfRingEquiv v y
   have hS_sub : ∀ v ∈ S, v ∈ S_full := fun v hv =>
     Finset.mem_biUnion.mpr ⟨1, Finset.mem_univ _, Finset.mem_image.mpr
-      ⟨v, hS.mem_toFinset.mpr hv, hact_one v⟩⟩
+      ⟨v, hS.mem_toFinset.mpr hv, one_smul _ v⟩⟩
   have hS_full_inv : ∀ (σ : K ≃ₐ[ℚ] K) (v : HeightOneSpectrum (𝓞 K)),
-      v ∈ S_full ↔ actPlace σ v ∈ S_full := by
+      v ∈ S_full ↔ σ • v ∈ S_full := by
     have hact_mem : ∀ (σ : K ≃ₐ[ℚ] K) {v : HeightOneSpectrum (𝓞 K)},
-        v ∈ S_full → actPlace σ v ∈ S_full := by
+        v ∈ S_full → σ • v ∈ S_full := by
       intro σ v hv
       obtain ⟨τ, _, hτ⟩ := Finset.mem_biUnion.mp hv
       obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hτ
-      exact Finset.mem_biUnion.mpr ⟨τ.trans σ, Finset.mem_univ _,
-        Finset.mem_image.mpr ⟨w, hw, (hact_trans τ σ w).symm⟩⟩
+      exact Finset.mem_biUnion.mpr ⟨σ * τ, Finset.mem_univ _,
+        Finset.mem_image.mpr ⟨w, hw, mul_smul σ τ w⟩⟩
     intro σ v
-    refine ⟨hact_mem σ, fun h => ?_⟩
-    have hback := hact_mem σ.symm h
-    have hid : actPlace σ.symm (actPlace σ v) = v := by
-      rw [hact_trans, AlgEquiv.self_trans_symm]
-      exact hact_one v
-    rwa [hid] at hback
+    exact ⟨hact_mem σ, fun h => by simpa using hact_mem σ⁻¹ h⟩
   obtain ⟨v', hv'_not⟩ := exists_heightOneSpectrum_not_mem_finset S_full
-  obtain ⟨θ, hθ⟩ := exists_primitive_integer (K := K)
+  obtain ⟨θ⟩ := (inferInstance : Nonempty (TauCeti.NumberField.IntegralPrimitiveElement K))
   let ev (t : S.integer K) (p : Polynomial ℤ) : S.integer K :=
     Polynomial.eval₂ (Int.castRingHom (S.integer K)) t p
   have hval_ev : ∀ (t : S.integer K) (p : Polynomial ℤ),
@@ -1181,19 +955,19 @@ theorem posExistDefinable₁_ringOfIntegers_in_sInteger {K : Type*} [Field K] [N
       ∃ (ga gb gπ : Polynomial ℤ) (Nπ k : ℕ),
         ∀ (x : S.integer K) (τ : K ≃ₐ[ℚ] K),
           (∃ y₁ y₂ y₃ t : S.integer K, t ≠ 0 ∧
-            ev (algEquivInteger S τ θ) ga * y₁ ^ 2 +
-              ev (algEquivInteger S τ θ) gb * y₂ ^ 2 -
-              ev (algEquivInteger S τ θ) ga * ev (algEquivInteger S τ θ) gb * y₃ ^ 2 =
-            ((Nπ : S.integer K) * (ev (algEquivInteger S τ θ) gπ) ^ (2 * k - 1) +
-              (ev (algEquivInteger S τ θ) gπ * x) ^ (2 * k)) * t ^ 2) ↔
-            (actPlace τ v.1).valuation K (x : K) ≤ 1 := by
+            ev (algEquivInteger S τ θ.val) ga * y₁ ^ 2 +
+              ev (algEquivInteger S τ θ.val) gb * y₂ ^ 2 -
+              ev (algEquivInteger S τ θ.val) ga * ev (algEquivInteger S τ θ.val) gb * y₃ ^ 2 =
+            ((Nπ : S.integer K) * (ev (algEquivInteger S τ θ.val) gπ) ^ (2 * k - 1) +
+              (ev (algEquivInteger S τ θ.val) gπ * x) ^ (2 * k)) * t ^ 2) ↔
+            (τ • v.val).valuation K (x : K) ≤ 1 := by
     intro ⟨v, hv⟩
     have hvv' : v ≠ v' := fun h => hv'_not (h ▸ hv)
     obtain ⟨a, b, _, _, hpf⟩ := exists_pfister_repr_iff_not_isSquare hvv'
     obtain ⟨π, hπv, hπv'⟩ := exists_simultaneous_uniformizer hvv'
-    obtain ⟨Na, ga₀, hNa_pos, hga₀⟩ := exists_nat_mul_eq_poly_eval hθ a
-    obtain ⟨Nb, gb₀, hNb_pos, hgb₀⟩ := exists_nat_mul_eq_poly_eval hθ b
-    obtain ⟨Nπ, gπ, hNπ_pos, hgπ⟩ := exists_nat_mul_eq_poly_eval hθ π
+    obtain ⟨Na, ga₀, hNa_pos, hga₀⟩ := exists_nat_mul_eq_poly_eval θ a
+    obtain ⟨Nb, gb₀, hNb_pos, hgb₀⟩ := exists_nat_mul_eq_poly_eval θ b
+    obtain ⟨Nπ, gπ, hNπ_pos, hgπ⟩ := exists_nat_mul_eq_poly_eval θ π
     let _ : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
     let _ : Finite (𝓞 K ⧸ v'.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v'.ne_bot
     let k : ℕ := max (TauCeti.natCastValuation (v.adicCompletion K) 2 two_ne_zero)
@@ -1202,29 +976,31 @@ theorem posExistDefinable₁_ringOfIntegers_in_sInteger {K : Type*} [Field K] [N
     let gb : Polynomial ℤ := Polynomial.C (Nb : ℤ) * gb₀
     refine ⟨ga, gb, gπ, Nπ, k, fun x τ => ?_⟩
     rw [pfister_sInteger_iff_field]
-    let θτ : S.integer K := algEquivInteger S τ θ
-    have hθτ_val : (θτ : K) = τ (θ : K) := rfl
+    let θτ : S.integer K := algEquivInteger S τ θ.val
+    have hθτ_val : (θτ : K) = τ (θ.val : K) := rfl
     have heval_poly : ∀ (p : Polynomial ℤ),
         ((ev θτ p : S.integer K) : K) =
-          τ (Polynomial.eval₂ (Int.castRingHom K) (θ : K) p) := by
+          τ (Polynomial.eval₂ (Int.castRingHom K) (θ.val : K) p) := by
       intro p
       have h1 : ((ev θτ p : S.integer K) : K) =
-          Polynomial.eval₂ (Int.castRingHom K) (τ (θ : K)) p := by
+          Polynomial.eval₂ (Int.castRingHom K) (τ (θ.val : K)) p := by
         rw [hval_ev, hθτ_val]
-      have h2 : τ (Polynomial.eval₂ (Int.castRingHom K) (θ : K) p) =
-          Polynomial.eval₂ (Int.castRingHom K) (τ (θ : K)) p := by
-        change τ.toRingHom (Polynomial.eval₂ (Int.castRingHom K) (θ : K) p) = _
+      have h2 : τ (Polynomial.eval₂ (Int.castRingHom K) (θ.val : K) p) =
+          Polynomial.eval₂ (Int.castRingHom K) (τ (θ.val : K)) p := by
+        change τ.toRingHom (Polynomial.eval₂ (Int.castRingHom K) (θ.val : K) p) = _
         rw [Polynomial.hom_eval₂]
         have hcomp : τ.toRingHom.comp (Int.castRingHom K) = Int.castRingHom K := by
           ext; simp
         rw [hcomp]
         rfl
       rw [h1, h2]
-    have hga_val : Polynomial.eval₂ (Int.castRingHom K) (θ : K) ga = (Na : K) ^ 2 * (a : K) := by
+    have hga_val : Polynomial.eval₂ (Int.castRingHom K) (θ.val : K) ga =
+        (Na : K) ^ 2 * (a : K) := by
       simp only [ga, Polynomial.eval₂_mul, Polynomial.eval₂_C]
       rw [eq_intCast, Int.cast_natCast, ← hga₀]
       ring
-    have hgb_val : Polynomial.eval₂ (Int.castRingHom K) (θ : K) gb = (Nb : K) ^ 2 * (b : K) := by
+    have hgb_val : Polynomial.eval₂ (Int.castRingHom K) (θ.val : K) gb =
+        (Nb : K) ^ 2 * (b : K) := by
       simp only [gb, Polynomial.eval₂_mul, Polynomial.eval₂_C]
       rw [eq_intCast, Int.cast_natCast, ← hgb₀]
       ring
@@ -1232,8 +1008,8 @@ theorem posExistDefinable₁_ringOfIntegers_in_sInteger {K : Type*} [Field K] [N
     set x' : K := τ.symm (x : K)
     set c₀ : K := (algebraMap (𝓞 K) K π) ^ (2 * k - 1) + (algebraMap (𝓞 K) K π * x') ^ (2 * k)
     have hc_scaled :
-        (Nπ : K) * (Polynomial.eval₂ (Int.castRingHom K) (θ : K) gπ) ^ (2 * k - 1) +
-          (Polynomial.eval₂ (Int.castRingHom K) (θ : K) gπ * x') ^ (2 * k) =
+        (Nπ : K) * (Polynomial.eval₂ (Int.castRingHom K) (θ.val : K) gπ) ^ (2 * k - 1) +
+          (Polynomial.eval₂ (Int.castRingHom K) (θ.val : K) gπ * x') ^ (2 * k) =
         (Nπ : K) ^ (2 * k) * c₀ := by
       rw [← hgπ]
       have hpow : (Nπ : K) * (Nπ : K) ^ (2 * k - 1) = (Nπ : K) ^ (2 * k) := by
@@ -1305,22 +1081,22 @@ theorem posExistDefinable₁_ringOfIntegers_in_sInteger {K : Type*} [Field K] [N
     have hloc_v' := local_square_integrator v' hπv' hkv' x'
     rw [hpf hloc_v.1, hloc_v.2, hloc_v'.2]
     have hx'_v' : v'.valuation K x' ≤ 1 := by
-      have hact_eq : v'.valuation K x' = (actPlace τ v').valuation K (x : K) := by
-        simpa [x'] using (valuation_actPlace τ v' x').symm
+      have hact_eq : v'.valuation K x' = (τ • v').valuation K (x : K) := by
+        simpa [x'] using (hval_smul τ v' x').symm
       rw [hact_eq]
-      have hv'_not_S : actPlace τ v' ∉ S := fun hmem =>
+      have hv'_not_S : τ • v' ∉ S := fun hmem =>
         hv'_not ((hS_full_inv τ v').mpr (hS_sub _ hmem))
-      exact x.property (actPlace τ v') hv'_not_S
-    have hx'_v : v.valuation K x' = (actPlace τ v).valuation K (x : K) := by
-      simpa [x'] using (valuation_actPlace τ v x').symm
+      exact x.property (τ • v') hv'_not_S
+    have hx'_v : v.valuation K x' = (τ • v).valuation K (x : K) := by
+      simpa [x'] using (hval_smul τ v x').symm
     rw [hx'_v]
     simp [hx'_v']
   choose ga gb gπ Nπ k hk_iff using hdata
   have hne0 := posExistDefinable₁_ne_zero_sInteger (K := K) hS
   have hmin_def : (∅ : Set (S.integer K)).PosExistDefinable Language.ring
-      {w : (Fin 1 ⊕ Unit) → S.integer K | ev (w (.inr ())) (minpoly ℤ θ) = 0} :=
+      {w : (Fin 1 ⊕ Unit) → S.integer K | ev (w (.inr ())) (minpoly ℤ θ.val) = 0} :=
     (empty_posExistDefinable₁_polynomial_eq (R := S.integer K)
-      (minpoly ℤ θ)).preimage_comp (fun _ : Fin 1 => Sum.inr ())
+      (minpoly ℤ θ.val)).preimage_comp (fun _ : Fin 1 => Sum.inr ())
   have hclause_def : ∀ v : S_full,
       (∅ : Set (S.integer K)).PosExistDefinable Language.ring
         {w : (Fin 1 ⊕ Unit) → S.integer K |
@@ -1385,18 +1161,16 @@ theorem posExistDefinable₁_ringOfIntegers_in_sInteger {K : Type*} [Field K] [N
   constructor
   · rintro ⟨u, hroot, hclauses⟩
     have hrootK :
-        Polynomial.eval₂ (Int.castRingHom K) ((u () : S.integer K) : K) (minpoly ℤ θ) = 0 := by
+        Polynomial.eval₂ (Int.castRingHom K) ((u () : S.integer K) : K) (minpoly ℤ θ.val) = 0 := by
       have := congrArg (Subtype.val : S.integer K → K) hroot
       simpa [hval_ev] using this
-    obtain ⟨τ, hτ⟩ := exists_algEquiv_of_minpoly_root hθ hrootK
-    have hu_eq : u () = algEquivInteger S τ θ := Subtype.ext hτ.symm
+    obtain ⟨τ, hτ⟩ := exists_algEquiv_of_minpoly_root θ hrootK
+    have hu_eq : u () = algEquivInteger S τ θ.val := Subtype.ext hτ.symm
     have hval_all : ∀ v : HeightOneSpectrum (𝓞 K), v.valuation K (x : K) ≤ 1 := by
       intro v
       by_cases hv : v ∈ S_full
-      · let v₀ : HeightOneSpectrum (𝓞 K) := (actPlace τ).symm v
-        have hv₀ : v₀ ∈ S_full := by
-          have h1 : actPlace τ v₀ = v := (actPlace τ).apply_symm_apply v
-          exact (hS_full_inv τ v₀).mpr (h1.symm ▸ hv)
+      · let v₀ : HeightOneSpectrum (𝓞 K) := τ⁻¹ • v
+        have hv₀ : v₀ ∈ S_full := (hS_full_inv τ v₀).mpr (by simpa [v₀] using hv)
         have hcl := hclauses ⟨v₀, hv₀⟩
         rw [hu_eq] at hcl
         have hle := (hk_iff ⟨v₀, hv₀⟩ x τ).mp hcl
@@ -1408,22 +1182,23 @@ theorem posExistDefinable₁_ringOfIntegers_in_sInteger {K : Type*} [Field K] [N
     obtain ⟨r, hr⟩ := Algebra.mem_bot.mp hx_int
     exact ⟨r, Subtype.ext hr⟩
   · rintro ⟨r, hr⟩
-    refine ⟨fun _ => algebraMap (𝓞 K) (S.integer K) θ, ?_, fun v => ?_⟩
+    refine ⟨fun _ => algebraMap (𝓞 K) (S.integer K) θ.val, ?_, fun v => ?_⟩
     · apply Subtype.ext
       rw [hval_ev]
-      have hmin0 : Polynomial.eval₂ (Int.castRingHom (𝓞 K)) θ (minpoly ℤ θ) = 0 :=
-        minpoly.aeval ℤ θ
+      have hmin0 : Polynomial.eval₂ (Int.castRingHom (𝓞 K)) θ.val (minpoly ℤ θ.val) = 0 :=
+        minpoly.aeval ℤ θ.val
       have hmap0 := congrArg (algebraMap (𝓞 K) K) hmin0
       rw [Polynomial.hom_eval₂, map_zero] at hmap0
       have hcomp : (algebraMap (𝓞 K) K).comp (Int.castRingHom (𝓞 K)) = Int.castRingHom K := by
         ext; simp
       rw [hcomp] at hmap0
       exact hmap0
-    · have hθ_eq : algebraMap (𝓞 K) (S.integer K) θ = algEquivInteger S 1 θ := Subtype.ext rfl
+    · have hθ_eq : algebraMap (𝓞 K) (S.integer K) θ.val = algEquivInteger S 1 θ.val :=
+        Subtype.ext rfl
       rw [hθ_eq, hk_iff v x 1]
       have hx_val : (x : K) = algebraMap (𝓞 K) K r := congrArg Subtype.val hr.symm
       rw [hx_val]
-      exact (actPlace 1 v.1).valuation_le_one r
+      exact (1 • v.val).valuation_le_one r
 
 /-- **Transfer of integer definability from `𝓞 K` to `S.integer K`**: for any number field `K`
 and any finite set `S` of finite places of `K`, if `ℤ` is parameter-free positive-existentially

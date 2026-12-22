@@ -16,6 +16,7 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 
 /-!
 # Gelfand Numbers of Periodic Mixed Sobolev Spaces
@@ -42,6 +43,11 @@ real-valued corollaries, and proves base-case and sharpness theorems.
 * `UnitAddTorus.mixedSobolev_gelfandNumber_dimZero`,
   `UnitAddTorus.not_nguyen_lowerBound_at_dimZero`, `UnitAddTorus.mixedSobolevSpace_norm_const`:
   base cases and sharpness witness under standard Lean axioms.
+
+## References
+
+* Moritz Moeller, *Gelfand and sampling numbers of weighted Wiener spaces*, arXiv:2611.12558
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -411,7 +417,7 @@ theorem mixedSobolev_gelfandNumber_dimZero {s : ℝ} (hs : 1 / 2 < s) {m : ℕ} 
     exact ((Submodule.rank_le _).trans_eq (CommSemiring.rank_self ℂ)).trans (by exact_mod_cast hm)
   have hzero : T ∘L K.subtypeL = 0 := by
     ext f x
-    exact congrArg (fun g : C(UnitAddTorus (Fin 0), ℂ) ↦ g x) f.2
+    exact congrArg (fun g : C(UnitAddTorus (Fin 0), ℂ) ↦ g x) f.property
   refine le_antisymm ?_ bot_le
   simpa [hzero] using T.gelfandNumber_le hrank_phi
 
@@ -539,12 +545,12 @@ private theorem mixedSobolevSpace_norm_toFun_le_of_vanish {d : ℕ} {s : ℝ}
 
 private def trigPolyCont {d : ℕ} (S : Finset (Fin d → ℤ)) (a : EuclideanSpace ℂ S) :
     C(UnitAddTorus (Fin d), ℂ) :=
-  ∑ k : S, a k • mFourier k.1
+  ∑ k : S, a k • mFourier k.val
 
 private theorem trigPolyCont_apply {d : ℕ} (S : Finset (Fin d → ℤ))
     (a : EuclideanSpace ℂ S) (x : UnitAddTorus (Fin d)) :
-    trigPolyCont S a x = ∑ k : S, a k * mFourier k.1 x := by
-  simp [trigPolyCont, ContinuousMap.coe_sum, Finset.sum_apply, smul_eq_mul]
+    trigPolyCont S a x = ∑ k : S, a k * mFourier k.val x := by
+  simp [trigPolyCont, smul_eq_mul]
 
 private theorem mFourierCoeff_trigPolyCont {d : ℕ} (S : Finset (Fin d → ℤ))
     (a : EuclideanSpace ℂ S) (j : Fin d → ℤ) :
@@ -554,18 +560,18 @@ private theorem mFourierCoeff_trigPolyCont {d : ℕ} (S : Finset (Fin d → ℤ)
   rw [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume]
   have hrew :
       (fun z : UnitAddTorus (Fin d) ↦ mFourier (-j) z • trigPolyCont S a z) =
-        fun z ↦ ∑ k : S, a k * (mFourier (-j) z • mFourier k.1 z) := by
+        fun z ↦ ∑ k : S, a k * (mFourier (-j) z • mFourier k.val z) := by
     ext z
     rw [trigPolyCont_apply, smul_eq_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp only [smul_eq_mul]; ring
   rw [hrew, MeasureTheory.integral_finsetSum _ fun k _ ↦ by
     have hcont : Continuous fun z : UnitAddTorus (Fin d) ↦
-        a k * (mFourier (-j) z • mFourier k.1 z) := by fun_prop
+        a k * (mFourier (-j) z • mFourier k.val z) := by fun_prop
     exact hcont.integrable_of_hasCompactSupport (.of_compactSpace _)]
   have hterm (k : S) :
-      (∫ z : UnitAddTorus (Fin d), a k * (mFourier (-j) z • mFourier k.1 z)) =
-        a k * (Pi.single k.1 (1 : ℂ) : (Fin d → ℤ) → ℂ) j := by
+      (∫ z : UnitAddTorus (Fin d), a k * (mFourier (-j) z • mFourier k.val z)) =
+        a k * (Pi.single k.val (1 : ℂ) : (Fin d → ℤ) → ℂ) j := by
     rw [MeasureTheory.integral_const_mul, ← TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume,
       TauCeti.UnitAddTorus.mFourierCoeff_mFourier]
   simp_rw [hterm]
@@ -574,26 +580,26 @@ private theorem mFourierCoeff_trigPolyCont {d : ℕ} (S : Finset (Fin d → ℤ)
     rw [Finset.sum_eq_single ⟨j, hj⟩]
     · simp
     · intro k _ hkne
-      have hne : j ≠ k.1 := fun h ↦ hkne (Subtype.ext h.symm)
+      have hne : j ≠ k.val := fun h ↦ hkne (Subtype.ext h.symm)
       simp [Pi.single_eq_of_ne hne]
     · intro hmem; exact absurd (Finset.mem_univ _) hmem
   · simp only [hj, ↓reduceDIte]
     rw [Finset.sum_eq_zero]
     intro k _
-    have hne : j ≠ k.1 := fun h ↦ hj (h ▸ k.2)
+    have hne : j ≠ k.val := fun h ↦ hj (h ▸ k.property)
     simp [Pi.single_eq_of_ne hne]
 
 private theorem mixedSobolevComplexENorm_trigPolyCont_sq {d : ℕ} (s : ℝ)
     (S : Finset (Fin d → ℤ)) (a : EuclideanSpace ℂ S) :
     (mixedSobolevComplexENorm s (trigPolyCont S a : UnitAddTorus (Fin d) → ℂ)) ^ (2 : ℝ) =
-      ENNReal.ofReal (∑ k : S, mixedSobolevWeight s k.1 * ‖a k‖ ^ 2) := by
+      ENNReal.ofReal (∑ k : S, mixedSobolevWeight s k.val * ‖a k‖ ^ 2) := by
   classical
   rw [mixedSobolevComplexENorm_sq, tsum_eq_sum (s := S) fun j hj ↦ by
     simp [mFourierCoeff_trigPolyCont, hj]]
   rw [← Finset.sum_attach S,
-    ENNReal.ofReal_sum_of_nonneg fun k _ ↦ mul_nonneg (mixedSobolevWeight_nonneg s k.1)
+    ENNReal.ofReal_sum_of_nonneg fun k _ ↦ mul_nonneg (mixedSobolevWeight_nonneg s k.val)
       (sq_nonneg _)]
-  exact Finset.sum_congr rfl fun k _ ↦ by simp [mFourierCoeff_trigPolyCont, k.2]
+  exact Finset.sum_congr rfl fun k _ ↦ by simp [mFourierCoeff_trigPolyCont, k.property]
 
 private def trigPolyMap (d : ℕ) (s : ℝ) (S : Finset (Fin d → ℤ)) :
     EuclideanSpace ℂ S →ₗ[ℂ] MixedSobolevSpace d s where
@@ -612,26 +618,26 @@ private def trigPolyMap (d : ℕ) (s : ℝ) (S : Finset (Fin d → ℤ)) :
 
 private theorem trigPolyMap_toFun_apply {d : ℕ} {s : ℝ} (S : Finset (Fin d → ℤ))
     (a : EuclideanSpace ℂ S) (x : UnitAddTorus (Fin d)) :
-    (trigPolyMap d s S a).toFun x = ∑ k : S, a k * mFourier k.1 x :=
+    (trigPolyMap d s S a).toFun x = ∑ k : S, a k * mFourier k.val x :=
   trigPolyCont_apply S a x
 
 private theorem norm_trigPolyMap_le {d : ℕ} {s : ℝ} {S : Finset (Fin d → ℤ)} {B : ℝ}
     (hB : 0 ≤ B) (hw : ∀ k ∈ S, mixedSobolevWeight s k ≤ B) (a : EuclideanSpace ℂ S) :
     ‖trigPolyMap d s S a‖ ≤ Real.sqrt B * ‖a‖ := by
-  have hsum_nn : 0 ≤ ∑ k : S, mixedSobolevWeight s k.1 * ‖a k‖ ^ 2 :=
-    Finset.sum_nonneg fun k _ ↦ mul_nonneg (mixedSobolevWeight_nonneg s k.1) (sq_nonneg _)
-  have hnorm_sq : ‖trigPolyMap d s S a‖ ^ 2 = ∑ k : S, mixedSobolevWeight s k.1 * ‖a k‖ ^ 2 := by
+  have hsum_nn : 0 ≤ ∑ k : S, mixedSobolevWeight s k.val * ‖a k‖ ^ 2 :=
+    Finset.sum_nonneg fun k _ ↦ mul_nonneg (mixedSobolevWeight_nonneg s k.val) (sq_nonneg _)
+  have hnorm_sq : ‖trigPolyMap d s S a‖ ^ 2 = ∑ k : S, mixedSobolevWeight s k.val * ‖a k‖ ^ 2 := by
     have hof :
         ENNReal.ofReal (‖trigPolyMap d s S a‖ ^ 2) =
-          ENNReal.ofReal (∑ k : S, mixedSobolevWeight s k.1 * ‖a k‖ ^ 2) := by
+          ENNReal.ofReal (∑ k : S, mixedSobolevWeight s k.val * ‖a k‖ ^ 2) := by
       rw [ENNReal.ofReal_pow (norm_nonneg _), MixedSobolevSpace.ofReal_norm_eq, ← ENNReal.rpow_two]
       exact mixedSobolevComplexENorm_trigPolyCont_sq s S a
     exact (ENNReal.ofReal_eq_ofReal_iff (sq_nonneg _) hsum_nn).1 hof
   have hsq : ‖trigPolyMap d s S a‖ ^ 2 ≤ (Real.sqrt B * ‖a‖) ^ 2 := by
     calc ‖trigPolyMap d s S a‖ ^ 2
-        = ∑ k : S, mixedSobolevWeight s k.1 * ‖a k‖ ^ 2 := hnorm_sq
+        = ∑ k : S, mixedSobolevWeight s k.val * ‖a k‖ ^ 2 := hnorm_sq
       _ ≤ ∑ k : S, B * ‖a k‖ ^ 2 :=
-          Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_right (hw k.1 k.2) (sq_nonneg _)
+          Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_right (hw k.val k.property) (sq_nonneg _)
       _ = B * ∑ k : S, ‖a k‖ ^ 2 := (Finset.mul_sum ..).symm
       _ = B * ‖a‖ ^ 2 := by rw [EuclideanSpace.norm_sq_eq]
       _ = (Real.sqrt B * ‖a‖) ^ 2 := by rw [mul_pow, Real.sq_sqrt hB]
@@ -702,15 +708,15 @@ private theorem gelfandNumber_le_of_eventually_le {E F : Type*} [NormedAddCommGr
 
 private def fourierRestrictLM (d : ℕ) (s : ℝ) (S : Finset (Fin d → ℤ)) :
     MixedSobolevSpace d s →ₗ[ℂ] (S → ℂ) where
-  toFun f k := mFourierCoeff f.toFun k.1
+  toFun f k := mFourierCoeff f.toFun k.val
   map_add' f g := by
     ext k
     exact mFourierCoeff_add
       (f.toFun.continuous.integrable_of_hasCompactSupport (.of_compactSpace _))
-      (g.toFun.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)) k.1
+      (g.toFun.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)) k.val
   map_smul' c f := by
     ext k
-    exact mFourierCoeff_smul c (f.toFun : UnitAddTorus (Fin d) → ℂ) k.1
+    exact mFourierCoeff_smul c (f.toFun : UnitAddTorus (Fin d) → ℂ) k.val
 
 private theorem rank_quotient_ker_fourierRestrictLM_le {d m : ℕ} {s : ℝ}
     {S : Finset (Fin d → ℤ)} (hcard : S.card ≤ m) :
@@ -768,7 +774,8 @@ private theorem gelfandNumber_toContCLM_bounds {d : ℕ} {s : ℝ} (hd : 1 ≤ d
       set W : ℝ := ∑' k : Fin d → ℤ, if k ∈ S then (0 : ℝ) else (mixedSobolevWeight s k)⁻¹
       have hop : ‖T ∘L M.subtypeL‖ ≤ Real.sqrt W :=
         ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun f ↦
-          mixedSobolevSpace_norm_toFun_le_of_vanish hs S f.1 fun k hk ↦ congrFun f.2 ⟨k, hk⟩
+          mixedSobolevSpace_norm_toFun_le_of_vanish hs S f.val fun k hk ↦ congrFun f.property ⟨k,
+              hk⟩
       have hgf_le : (T.gelfandNumber m : ℝ) ≤ Real.sqrt W :=
         (show (T.gelfandNumber m : ℝ) ≤ ‖T ∘L M.subtypeL‖ by
           exact_mod_cast T.gelfandNumber_le hrank).trans hop
@@ -831,7 +838,7 @@ private theorem gelfandNumber_toContCLM_bounds {d : ℕ} {s : ℝ} (hd : 1 ≤ d
   have hW_pos : 1 ≤ Module.finrank ℂ W := by omega
   obtain ⟨a, haW, hanorm, x₀, hx₀⟩ := exists_subspace_eval_ge_sqrt_finrank S W hW_pos
   have haM : Φ a ∈ M := haW
-  have heval_le : ‖∑ k : S, a k * mFourier k.1 x₀‖ ≤ ‖T ∘L M.subtypeL‖ * ‖Φ a‖ := by
+  have heval_le : ‖∑ k : S, a k * mFourier k.val x₀‖ ≤ ‖T ∘L M.subtypeL‖ * ‖Φ a‖ := by
     rw [← trigPolyMap_toFun_apply S a x₀]
     calc ‖(Φ a).toFun x₀‖
         ≤ ‖(Φ a).toFun‖ := (Φ a).toFun.norm_coe_le_norm x₀
@@ -856,7 +863,7 @@ private theorem gelfandNumber_toContCLM_bounds {d : ℕ} {s : ℝ} (hd : 1 ≤ d
           (C_w * (c₀ ^ s * (m : ℝ) ^ s / (Real.log (m : ℝ)) ^ (((d - 1 : ℕ) : ℝ) * s))) := by
     calc Real.sqrt (m : ℝ)
         ≤ Real.sqrt (Module.finrank ℂ W : ℝ) := Real.sqrt_le_sqrt (by exact_mod_cast hm_le_W)
-      _ ≤ ‖∑ k : S, a k * mFourier k.1 x₀‖ := hx₀
+      _ ≤ ‖∑ k : S, a k * mFourier k.val x₀‖ := hx₀
       _ ≤ ‖T ∘L M.subtypeL‖ * ‖Φ a‖ := heval_le
       _ ≤ ‖T ∘L M.subtypeL‖ * (C_w * ((8 : ℝ) ^ R) ^ s) :=
           mul_le_mul_of_nonneg_left hPhi_le (norm_nonneg _)
@@ -924,7 +931,7 @@ private theorem gelfandNumber_toLpCLM_lower_bound {d : ℕ} {q s : ℝ} (hd : 1 
     let r₀ : Fin d → ℕ := fun i ↦ if i = ⟨0, hd⟩ then R else 0
     refine ⟨⟨r₀, mem_octadicShellIndices.2 ?_⟩⟩
     simp [r₀]
-  let B : ι → Finset (Fin d → ℤ) := fun r ↦ octadicBox r.1
+  let B : ι → Finset (Fin d → ℤ) := fun r ↦ octadicBox r.val
   have hdisj : Pairwise fun r₁ r₂ : ι ↦ Disjoint (B r₁) (B r₂) :=
     fun r₁ r₂ hne ↦ pairwiseDisjoint_octadicBox (fun h ↦ hne (Subtype.ext h))
   let S' : Finset (Fin d → ℤ) := Finset.univ.biUnion B
@@ -968,17 +975,17 @@ private theorem gelfandNumber_toLpCLM_lower_bound {d : ℕ} {q s : ℝ} (hd : 1 
   let coeff : (Fin d → ℤ) → ℂ := fun k ↦ if hk : k ∈ S' then a ⟨k, hk⟩ else 0
   have hblock_eq :
       (∑ k ∈ (B i₀).attach,
-        a ⟨k.1, Finset.mem_biUnion.mpr ⟨i₀, Finset.mem_univ _, k.2⟩⟩ * mFourier k.1 x₀) =
-        ∑ k ∈ Fintype.piFinset (fun i ↦ Finset.Ico ((4 : ℤ) * 8 ^ (i₀.1 i)) (8 ^ (i₀.1 i + 1))),
+        a ⟨k.val, Finset.mem_biUnion.mpr ⟨i₀, Finset.mem_univ _, k.property⟩⟩ * mFourier k.val x₀) =
+        ∑ k ∈ Fintype.piFinset (fun i ↦ Finset.Ico ((4 : ℤ) * 8 ^ (i₀.val i)) (8 ^ (i₀.val i + 1))),
           coeff k * mFourier k x₀ := by
     have hBi₀ : B i₀ =
-        Fintype.piFinset (fun i ↦ Finset.Ico ((4 : ℤ) * 8 ^ (i₀.1 i)) (8 ^ (i₀.1 i + 1))) := by
+        Fintype.piFinset (fun i ↦ Finset.Ico ((4 : ℤ) * 8 ^ (i₀.val i)) (8 ^ (i₀.val i + 1))) := by
       dsimp only [B]
       rw [octadicBox_def]
-      congr 1; funext i; exact octadicInterval_def (i₀.1 i)
+      congr 1; funext i; exact octadicInterval_def (i₀.val i)
     rw [← hBi₀, ← Finset.sum_attach (B i₀) (fun k ↦ coeff k * mFourier k x₀)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hkS' : k.1 ∈ S' := Finset.mem_biUnion.mpr ⟨i₀, Finset.mem_univ _, k.2⟩
+    have hkS' : k.val ∈ S' := Finset.mem_biUnion.mpr ⟨i₀, Finset.mem_univ _, k.property⟩
     simp only [coeff, hkS', ↓reduceDIte]
   have hshell_eq :
       (fun x : UnitAddTorus (Fin d) ↦
@@ -1000,9 +1007,9 @@ private theorem gelfandNumber_toLpCLM_lower_bound {d : ℕ} {q s : ℝ} (hd : 1 
     funext x
     rw [hset, trigPolyMap_toFun_apply, ← Finset.sum_attach S' (fun k ↦ coeff k * mFourier k x)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp only [coeff, k.2, ↓reduceDIte, Subtype.coe_eta]
-  have hnik := norm_octadicBlock_eval_le_eLpNorm hq1 R i₀.1
-    (mem_octadicShellIndices.1 i₀.2) coeff x₀
+    simp only [coeff, k.property, ↓reduceDIte, Subtype.coe_eta]
+  have hnik := norm_octadicBlock_eval_le_eLpNorm hq1 R i₀.val
+    (mem_octadicShellIndices.1 i₀.property) coeff x₀
   rw [← hblock_eq, hshell_eq] at hnik
   have heLp_eq :
       (eLpNorm (fun x ↦ (Φ a).toFun x) (ENNReal.ofReal q) volume).toReal = ‖T (Φ a)‖ := by
@@ -1025,7 +1032,8 @@ private theorem gelfandNumber_toLpCLM_lower_bound {d : ℕ} {q s : ℝ} (hd : 1 
     calc K_num * ((8 : ℝ) ^ R) ^ (1 / 2 : ℝ)
         ≤ Real.sqrt ((Module.finrank ℂ W : ℝ) / (Fintype.card ι : ℝ)) := hlhs_ge
       _ ≤ ‖∑ k ∈ (B i₀).attach,
-            a ⟨k.1, Finset.mem_biUnion.mpr ⟨i₀, Finset.mem_univ _, k.2⟩⟩ * mFourier k.1 x₀‖ := hx₀
+            a ⟨k.val, Finset.mem_biUnion.mpr ⟨i₀, Finset.mem_univ _, k.property⟩⟩ * mFourier k.val
+                x₀‖ := hx₀
       _ ≤ (270 : ℝ) ^ d * (4 : ℝ) ^ ((d : ℝ) / q) * ((8 : ℝ) ^ R) ^ (1 / q) * ‖T (Φ a)‖ := hnik
       _ ≤ (270 : ℝ) ^ d * (4 : ℝ) ^ ((d : ℝ) / q) * ((8 : ℝ) ^ R) ^ (1 / q) *
             (‖T ∘L M.subtypeL‖ * (C_w * ((8 : ℝ) ^ R) ^ s)) :=
@@ -1223,29 +1231,29 @@ private theorem gelfandNumber_toLpCLM_upper_bound {d : ℕ} {q s : ℝ} (hd : 1 
     have hCn_pos : 0 < C_n := by positivity
     have hop : ‖T ∘L M.subtypeL‖ ≤ C_n := by
       refine ContinuousLinearMap.opNorm_le_bound _ hCn_pos.le fun f ↦ ?_
-      have hvan : ∀ k ∈ S, mFourierCoeff f.1.toFun k = 0 := fun k hk ↦ congrFun f.2 ⟨k, hk⟩
+      have hvan : ∀ k ∈ S, mFourierCoeff f.val.toFun k = 0 := fun k hk ↦ congrFun f.property ⟨k, hk⟩
       have hnorm_eq :
-          ‖(T ∘L M.subtypeL) f‖ = (eLpNorm f.1.toFun (ENNReal.ofReal q) volume).toReal := by
-        change ‖T f.1‖ = _
-        rw [MixedSobolevSpace.toLpCLM_apply hs f.1, Lp.norm_def]
+          ‖(T ∘L M.subtypeL) f‖ = (eLpNorm f.val.toFun (ENNReal.ofReal q) volume).toReal := by
+        change ‖T f.val‖ = _
+        rw [MixedSobolevSpace.toLpCLM_apply hs f.val, Lp.norm_def]
         congr 1
         exact eLpNorm_congr_ae
-          (ContinuousMap.coeFn_toLp (p := ENNReal.ofReal q) (μ := volume) (𝕜 := ℂ) f.1.toFun)
+          (ContinuousMap.coeFn_toLp (p := ENNReal.ofReal q) (μ := volume) (𝕜 := ℂ) f.val.toFun)
       rw [hnorm_eq]
       let K_step : ℝ :=
         C_B * (4 : ℝ) ^ ((d : ℝ) * s) * (C₀ ^ 2) ^ d * (2 : ℝ) ^ (-(2 * α * (n : ℝ)))
       have hKstep_pos : 0 < K_step := by positivity
       have hblock_le : ∀ j : Fin d → ℕ,
-          (eLpNorm (mixedDyadicBlock canonicalDyadicUnityDecomp j f.1.toFun)
+          (eLpNorm (mixedDyadicBlock canonicalDyadicUnityDecomp j f.val.toFun)
               (ENNReal.ofReal q) volume) ^ (2 : ℝ) ≤
             ENNReal.ofReal K_step *
               ∑' k : Fin d → ℤ,
                 if (∏ i : Fin d, canonicalDyadicUnityDecomp (j i) (k i : ℝ)) ≠ 0 then
-                  ENNReal.ofReal (mixedSobolevWeight s k * ‖mFourierCoeff f.1.toFun k‖ ^ 2)
+                  ENNReal.ofReal (mixedSobolevWeight s k * ‖mFourierCoeff f.val.toFun k‖ ^ 2)
                 else 0 := by
         intro j
         by_cases hjn : ∑ i : Fin d, j i ≤ n
-        · have hzero : mixedDyadicBlock canonicalDyadicUnityDecomp j f.1.toFun = 0 := by
+        · have hzero : mixedDyadicBlock canonicalDyadicUnityDecomp j f.val.toFun = 0 := by
             funext x
             rw [mixedDyadicBlock_apply, Pi.zero_apply]
             refine Finset.sum_eq_zero fun k hk ↦ ?_
@@ -1255,8 +1263,8 @@ private theorem gelfandNumber_toLpCLM_upper_bound {d : ℕ} {q s : ℝ} (hd : 1 
         · have hnj : (n : ℝ) ≤ ∑ i : Fin d, (j i : ℝ) := by
             have hnat : n ≤ ∑ i : Fin d, j i := by omega
             exact_mod_cast hnat
-          refine (eLpNorm_mixedDyadicBlock_sq_le hq2 j f.1.toFun).trans ?_
-          rw [eLpNorm_two_mixedDyadicBlock_sq isDyadicUnityDecomp_canonical j f.1.toFun,
+          refine (eLpNorm_mixedDyadicBlock_sq_le hq2 j f.val.toFun).trans ?_
+          rw [eLpNorm_two_mixedDyadicBlock_sq isDyadicUnityDecomp_canonical j f.val.toFun,
             ← ENNReal.tsum_mul_left, ← ENNReal.tsum_mul_left]
           refine tsum_le_tsum fun k ↦ ?_
           split_ifs with hP
@@ -1293,11 +1301,11 @@ private theorem gelfandNumber_toLpCLM_upper_bound {d : ℕ} {q s : ℝ} (hd : 1 
               exact (mul_le_mul hmono hw' (by positivity) (by positivity)).trans_eq (by ring)
             have hw_nn : 0 ≤ mixedSobolevWeight s k := mixedSobolevWeight_nonneg s k
             exact (show C_B * (2 : ℝ) ^ (2 * (1 / 2 - 1 / q) * ∑ i : Fin d, (j i : ℝ)) *
-                (‖mFourierCoeff f.1.toFun k‖ ^ 2 *
+                (‖mFourierCoeff f.val.toFun k‖ ^ 2 *
                   ∏ i : Fin d, (canonicalDyadicUnityDecomp (j i) (k i : ℝ)) ^ 2) ≤
                 C_B * ((2 : ℝ) ^ (-(2 * α * (n : ℝ))) * (4 : ℝ) ^ ((d : ℝ) * s) *
                   mixedSobolevWeight s k) *
-                (‖mFourierCoeff f.1.toFun k‖ ^ 2 * (C₀ ^ 2) ^ d) by gcongr).trans_eq
+                (‖mFourierCoeff f.val.toFun k‖ ^ 2 * (C₀ ^ 2) ^ d) by gcongr).trans_eq
               (by dsimp only [K_step]; ring)
           · push Not at hP
             have hsq0 : (∏ i : Fin d, (canonicalDyadicUnityDecomp (j i) (k i : ℝ)) ^ 2) = 0 := by
@@ -1305,46 +1313,46 @@ private theorem gelfandNumber_toLpCLM_upper_bound {d : ℕ} {q s : ℝ} (hd : 1 
             simp [hsq0]
       have htsum_le :
           (∑' j : Fin d → ℕ,
-            (eLpNorm (mixedDyadicBlock canonicalDyadicUnityDecomp j f.1.toFun)
+            (eLpNorm (mixedDyadicBlock canonicalDyadicUnityDecomp j f.val.toFun)
               (ENNReal.ofReal q) volume) ^ (2 : ℝ)) ≤
             ENNReal.ofReal (K_base * (2 : ℝ) ^ (-(2 * α * (n : ℝ)))) *
-              (ENNReal.ofReal ‖f.1‖) ^ (2 : ℝ) := by
+              (ENNReal.ofReal ‖f.val‖) ^ (2 : ℝ) := by
         calc ∑' j : Fin d → ℕ,
-              (eLpNorm (mixedDyadicBlock canonicalDyadicUnityDecomp j f.1.toFun)
+              (eLpNorm (mixedDyadicBlock canonicalDyadicUnityDecomp j f.val.toFun)
                 (ENNReal.ofReal q) volume) ^ (2 : ℝ)
             ≤ ∑' j : Fin d → ℕ, ENNReal.ofReal K_step *
                 ∑' k : Fin d → ℤ,
                   if (∏ i : Fin d, canonicalDyadicUnityDecomp (j i) (k i : ℝ)) ≠ 0 then
-                    ENNReal.ofReal (mixedSobolevWeight s k * ‖mFourierCoeff f.1.toFun k‖ ^ 2)
+                    ENNReal.ofReal (mixedSobolevWeight s k * ‖mFourierCoeff f.val.toFun k‖ ^ 2)
                   else 0 := tsum_le_tsum hblock_le
           _ = ENNReal.ofReal K_step *
                 ∑' k : Fin d → ℤ, ∑' j : Fin d → ℕ,
                   if (∏ i : Fin d, canonicalDyadicUnityDecomp (j i) (k i : ℝ)) ≠ 0 then
-                    ENNReal.ofReal (mixedSobolevWeight s k * ‖mFourierCoeff f.1.toFun k‖ ^ 2)
+                    ENNReal.ofReal (mixedSobolevWeight s k * ‖mFourierCoeff f.val.toFun k‖ ^ 2)
                   else 0 := by rw [ENNReal.tsum_mul_left, tsum_comm]
           _ ≤ ENNReal.ofReal K_step *
                 ∑' k : Fin d → ℤ, ENNReal.ofReal ((3 : ℝ) ^ d) *
-                  ENNReal.ofReal (mixedSobolevWeight s k * ‖mFourierCoeff f.1.toFun k‖ ^ 2) :=
+                  ENNReal.ofReal (mixedSobolevWeight s k * ‖mFourierCoeff f.val.toFun k‖ ^ 2) :=
               mul_le_mul_right (tsum_le_tsum fun k ↦
                 tsum_indicator_prod_canonicalDyadic_ne_zero_le k _) _
           _ = ENNReal.ofReal (K_base * (2 : ℝ) ^ (-(2 * α * (n : ℝ)))) *
-                (ENNReal.ofReal ‖f.1‖) ^ (2 : ℝ) := by
+                (ENNReal.ofReal ‖f.val‖) ^ (2 : ℝ) := by
               rw [ENNReal.tsum_mul_left, ← mul_assoc, ← ENNReal.ofReal_mul hKstep_pos.le,
                 ← mixedSobolevComplexENorm_sq, ← MixedSobolevSpace.ofReal_norm_eq]
               congr 2; dsimp only [K_step, K_base]; ring
       have heLp_le :
-          eLpNorm f.1.toFun (ENNReal.ofReal q) volume ≤ ENNReal.ofReal (C_n * ‖f.1‖) := by
-        refine (hLP f.1.toFun.continuous
-          (mixedSobolevSpace_summable_norm_mFourierCoeff hs f.1)).trans ?_
+          eLpNorm f.val.toFun (ENNReal.ofReal q) volume ≤ ENNReal.ofReal (C_n * ‖f.val‖) := by
+        refine (hLP f.val.toFun.continuous
+          (mixedSobolevSpace_summable_norm_mFourierCoeff hs f.val)).trans ?_
         calc ENNReal.ofReal C_LP *
               (∑' j : Fin d → ℕ,
-                (eLpNorm (mixedDyadicBlock canonicalDyadicUnityDecomp j f.1.toFun)
+                (eLpNorm (mixedDyadicBlock canonicalDyadicUnityDecomp j f.val.toFun)
                   (ENNReal.ofReal q) volume) ^ (2 : ℝ)) ^ (1 / 2 : ℝ)
             ≤ ENNReal.ofReal C_LP *
                 (ENNReal.ofReal (K_base * (2 : ℝ) ^ (-(2 * α * (n : ℝ)))) *
-                  (ENNReal.ofReal ‖f.1‖) ^ (2 : ℝ)) ^ (1 / 2 : ℝ) :=
+                  (ENNReal.ofReal ‖f.val‖) ^ (2 : ℝ)) ^ (1 / 2 : ℝ) :=
               mul_le_mul_right (ENNReal.rpow_le_rpow htsum_le (by norm_num)) _
-          _ = ENNReal.ofReal (C_n * ‖f.1‖) := by
+          _ = ENNReal.ofReal (C_n * ‖f.val‖) := by
               rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul,
                 mul_one_div_cancel (by norm_num : (2 : ℝ) ≠ 0), ENNReal.rpow_one,
                 ENNReal.ofReal_rpow_of_pos (by positivity), ← mul_assoc,
@@ -1354,7 +1362,7 @@ private theorem gelfandNumber_toLpCLM_upper_bound {d : ℕ} {q s : ℝ} (hd : 1 
                 ← Real.rpow_mul (by norm_num),
                 show -(2 * α * (n : ℝ)) * (1 / 2) = -(α * (n : ℝ)) by ring, ← mul_assoc]
       exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top heLp_le).trans_eq
-        (ENNReal.toReal_ofReal (mul_nonneg hCn_pos.le (norm_nonneg f.1)))
+        (ENNReal.toReal_ofReal (mul_nonneg hCn_pos.le (norm_nonneg f.val)))
     have hgf_le : (T.gelfandNumber m : ℝ) ≤ C_n :=
       (show (T.gelfandNumber m : ℝ) ≤ ‖T ∘L M.subtypeL‖ by
         exact_mod_cast T.gelfandNumber_le hrank).trans hop

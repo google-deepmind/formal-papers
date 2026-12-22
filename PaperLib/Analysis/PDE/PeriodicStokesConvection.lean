@@ -37,6 +37,11 @@ $b(u, v, w) + b(u, w, v) = 0$ via Galerkin smooth approximation.
   `UnitAddTorus.exists_stokesConvective_norm_bound`: 2D and 3D Ladyzhenskaya bounds.
 * `UnitAddTorus.stokesConvective_skew`, `UnitAddTorus.stokesConvective_self`: skew-symmetry
   $b(u, v, w) + b(u, w, v) = 0$ and self-orthogonality $b(u, v, v) = 0$ for $d \le 3$.
+
+## References
+
+* Dixi Wang, Cheng Yu, *Learning operators for identifying weak solutions to the Navier-Stokes
+  equations*, arXiv:2306.10685 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,8 +59,10 @@ private theorem subsingleton_periodicSolenoidalL2_of_lt_two {d : ℕ} (hd : d < 
   match d with
   | 0 => exact i.elim0
   | 1 =>
-    have hu := (isPeriodicDivFree_iff 1 u.1).1 ((mem_periodicSolenoidalL2Submodule_iff _).1 u.2)
-    have hv := (isPeriodicDivFree_iff 1 v.1).1 ((mem_periodicSolenoidalL2Submodule_iff _).1 v.2)
+    have hu := (isPeriodicDivFree_iff 1 u.val).1
+      ((mem_periodicSolenoidalL2Submodule_iff _).1 u.property)
+    have hv := (isPeriodicDivFree_iff 1 v.val).1
+      ((mem_periodicSolenoidalL2Submodule_iff _).1 v.property)
     have hk0 : ∀ {k : Fin 1 → ℤ}, k ≠ 0 → (k 0 : ℝ) ≠ 0 := fun hne h0 ↦
       hne (funext fun j ↦ by rw [Fin.fin_one_eq_zero j]; exact_mod_cast h0)
     refine eq_of_torusCoeff_eq_periodic hL.out (fun k ↦ ?_) (fun k ↦ ?_)
@@ -92,7 +99,7 @@ private def periodicPartDerivAux {d : ℕ} {L : ℝ} [hL : Fact (0 < L)] (i : Fi
   let s : (Fin d → ℤ) → ℝ := fun k ↦ (2 * Real.pi * (k i : ℝ) / L) * torusCosCoeff g.val k
   have hsum : Summable fun k : Fin d → ℤ ↦ c k ^ 2 + s k ^ 2 := by
     refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun k ↦ ?_)
-      ((memPeriodicSobolev_iff L 1 g.val).1 g.2)
+      ((memPeriodicSobolev_iff L 1 g.val).1 g.mem)
     have : c k ^ 2 + s k ^ 2 = (2 * Real.pi * (k i : ℝ) / L) ^ 2 *
         (torusCosCoeff g.val k ^ 2 + torusSinCoeff g.val k ^ 2) := by simp only [c, s]; ring
     rw [this, pow_one]; exact mul_le_mul_of_nonneg_right (coord_freq_sq_le L i k) (by positivity)

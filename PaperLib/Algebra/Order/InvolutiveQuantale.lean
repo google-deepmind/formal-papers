@@ -41,6 +41,11 @@ quantales over semigroups and groups.
   `Set.isStablyGelfandQuantale_of_star_eq_inv`, `Set.isCondStablyGelfand_of_star_eq_inv`,
   `Set.isPartialUnit_iff_eq_empty_or_singleton`, `Group.isStablyGelfandQuantale_set`,
   `Group.isCondStablyGelfand_set`, `Group.isPartialUnit_set_iff_eq_empty_or_singleton`.
+
+## References
+
+* Soichiro Fujii, *Enriched categories and tropical mathematics*, arXiv:1909.07620 (2019)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -380,7 +385,7 @@ namespace InvolutiveQuantaleHom
 variable {Q R S T : Type*} [SupSet Q] [Mul Q] [Star Q] [SupSet R] [Mul R] [Star R]
   [SupSet S] [Mul S] [Star S] [SupSet T] [Mul T] [Star T]
 /-- Underlying `sSupHom` of an `InvolutiveQuantaleHom`. -/
-def tosSupHom (f : InvolutiveQuantaleHom Q R) : sSupHom Q R := f.1
+def tosSupHom (f : InvolutiveQuantaleHom Q R) : sSupHom Q R := f.val
 
 /-- Construct an `InvolutiveQuantaleHom` from a `sSupHom` preserving `*` and `star`. -/
 def mk (f : sSupHom Q R) (hmul : ∀ a b : Q, f (a * b) = f a * f b)
@@ -388,17 +393,17 @@ def mk (f : sSupHom Q R) (hmul : ∀ a b : Q, f (a * b) = f a * f b)
 
 /-- `FunLike` instance for `InvolutiveQuantaleHom`. -/
 instance instFunLike : FunLike (InvolutiveQuantaleHom Q R) Q R where
-  coe f := f.1
+  coe f := f.val
   coe_injective _ _ h := Subtype.ext (DFunLike.coe_injective h)
 
 /-- `sSupHomClass` instance for `InvolutiveQuantaleHom`. -/
-instance instsSupHomClass : sSupHomClass (InvolutiveQuantaleHom Q R) Q R := ⟨fun f ↦ map_sSup f.1⟩
+instance instsSupHomClass : sSupHomClass (InvolutiveQuantaleHom Q R) Q R := ⟨fun f ↦ map_sSup f.val⟩
 
 /-- `MulHomClass` instance for `InvolutiveQuantaleHom`. -/
-instance instMulHomClass : MulHomClass (InvolutiveQuantaleHom Q R) Q R := ⟨fun f ↦ f.2.1⟩
+instance instMulHomClass : MulHomClass (InvolutiveQuantaleHom Q R) Q R := ⟨fun f ↦ f.property.1⟩
 
 /-- `StarHomClass` instance for `InvolutiveQuantaleHom`. -/
-instance instStarHomClass : StarHomClass (InvolutiveQuantaleHom Q R) Q R := ⟨fun f ↦ f.2.2⟩
+instance instStarHomClass : StarHomClass (InvolutiveQuantaleHom Q R) Q R := ⟨fun f ↦ f.property.2⟩
 
 /-- Coercion of `InvolutiveQuantaleHom.tosSupHom` to a function agrees with `f`. -/
 @[simp, grind =] theorem coe_tosSupHom (f : InvolutiveQuantaleHom Q R) : ⇑f.tosSupHom = f := rfl
@@ -461,7 +466,7 @@ variable {Q R S T : Type*} [SupSet Q] [MulOneClass Q] [Star Q]
   [SupSet T] [MulOneClass T] [Star T]
 /-- Underlying `InvolutiveQuantaleHom` of a `UnitalInvolutiveQuantaleHom`. -/
 @[coe] def toInvolutiveQuantaleHom (f : UnitalInvolutiveQuantaleHom Q R) :
-    InvolutiveQuantaleHom Q R := f.1
+    InvolutiveQuantaleHom Q R := f.val
 
 /-- Coercion from `UnitalInvolutiveQuantaleHom` to `InvolutiveQuantaleHom`. -/
 instance instCoe : Coe (UnitalInvolutiveQuantaleHom Q R) (InvolutiveQuantaleHom Q R) :=
@@ -473,21 +478,21 @@ def mk (f : InvolutiveQuantaleHom Q R) (hone : f 1 = 1) : UnitalInvolutiveQuanta
 
 /-- `FunLike` instance for `UnitalInvolutiveQuantaleHom`. -/
 instance instFunLike : FunLike (UnitalInvolutiveQuantaleHom Q R) Q R where
-  coe f := f.1
+  coe f := f.val
   coe_injective _ _ h := Subtype.ext (DFunLike.coe_injective h)
 
 /-- `sSupHomClass` instance for `UnitalInvolutiveQuantaleHom`. -/
 instance instsSupHomClass : sSupHomClass (UnitalInvolutiveQuantaleHom Q R) Q R :=
-  ⟨fun f ↦ map_sSup f.1⟩
+  ⟨fun f ↦ map_sSup f.val⟩
 
 /-- `MonoidHomClass` instance for `UnitalInvolutiveQuantaleHom`. -/
 instance instMonoidHomClass : MonoidHomClass (UnitalInvolutiveQuantaleHom Q R) Q R where
-  map_mul f := map_mul f.1
-  map_one f := f.2
+  map_mul f := map_mul f.val
+  map_one f := f.property
 
 /-- `StarHomClass` instance for `UnitalInvolutiveQuantaleHom`. -/
 instance instStarHomClass : StarHomClass (UnitalInvolutiveQuantaleHom Q R) Q R :=
-  ⟨fun f ↦ map_star f.1⟩
+  ⟨fun f ↦ map_star f.val⟩
 
 /-- Coercion of `UnitalInvolutiveQuantaleHom` via `InvolutiveQuantaleHom` agrees with `f`. -/
 @[simp, grind =] theorem coe_toInvolutiveQuantaleHom (f : UnitalInvolutiveQuantaleHom Q R) :
@@ -521,7 +526,7 @@ instance instInhabited : Inhabited (UnitalInvolutiveQuantaleHom Q Q) := ⟨id Q�
 /-- Composition of `UnitalInvolutiveQuantaleHom`s. -/
 def comp (g : UnitalInvolutiveQuantaleHom R S) (f : UnitalInvolutiveQuantaleHom Q R) :
     UnitalInvolutiveQuantaleHom Q S :=
-  mk (g.1.comp f.1) ((congrArg g (map_one f)).trans (map_one g))
+  mk (g.val.comp f.val) ((congrArg g (map_one f)).trans (map_one g))
 
 /-- Evaluation formula for `UnitalInvolutiveQuantaleHom.comp`. -/
 @[simp, grind =] theorem comp_apply (g : UnitalInvolutiveQuantaleHom R S)
@@ -939,23 +944,23 @@ def partialUnitsSubmonoid (Q : Type*) [Monoid Q] [CompleteLattice Q] [StarMul Q]
 /-- `StarMul` structure on `partialUnitsSubmonoid Q` induced by `star`. -/
 instance instStarMulPartialUnitsSubmonoid {Q : Type*} [Monoid Q] [CompleteLattice Q] [StarMul Q]
     [IsInvolutiveQuantale Q] : StarMul (partialUnitsSubmonoid Q) where
-  star u := ⟨star u.1,
-    isPartialUnit_iff_mem_partialUnits.mp (isPartialUnit_iff_mem_partialUnits.mpr u.2).star⟩
-  star_involutive u := Subtype.ext (star_star u.1)
-  star_mul u v := Subtype.ext (star_mul u.1 v.1)
+  star u := ⟨star u.val,
+    isPartialUnit_iff_mem_partialUnits.mp (isPartialUnit_iff_mem_partialUnits.mpr u.property).star⟩
+  star_involutive u := Subtype.ext (star_star u.val)
+  star_mul u v := Subtype.ext (star_mul u.val v.val)
 
 /-- `InverseSemigroup` structure on `partialUnitsSubmonoid Q` for any unital conditionally stably
 Gelfand quantale `Q`. -/
 instance instInverseSemigroupPartialUnitsSubmonoid {Q : Type*} [Monoid Q] [CompleteLattice Q]
     [StarMul Q] [IsCondStablyGelfand Q] : InverseSemigroup (partialUnitsSubmonoid Q) where
   mul_star_mul_self u := Subtype.ext
-    (isPartialUnit_iff_mem_partialUnits.mpr u.2).mul_star_mul_self
+    (isPartialUnit_iff_mem_partialUnits.mpr u.property).mul_star_mul_self
   comm_of_idempotent {e f} he hf := Subtype.ext <|
     IsCondStablyGelfand.mul_comm_of_mem_twoSidedDownsegment (star_one Q)
       ((IsCondStablyGelfand.mem_partialUnitsRel_and_idempotent_iff_mem_twoSidedDownsegment
-        (star_one Q)).mp ⟨e.2, congrArg Subtype.val he⟩)
+        (star_one Q)).mp ⟨e.property, congrArg Subtype.val he⟩)
       ((IsCondStablyGelfand.mem_partialUnitsRel_and_idempotent_iff_mem_twoSidedDownsegment
-        (star_one Q)).mp ⟨f.2, congrArg Subtype.val hf⟩)
+        (star_one Q)).mp ⟨f.property, congrArg Subtype.val hf⟩)
 
 /-- In a unital conditionally stably Gelfand quantale `Q`, any generalized inverse `v` of `u` in
 `partialUnitsSubmonoid Q` equals `star u`. -/

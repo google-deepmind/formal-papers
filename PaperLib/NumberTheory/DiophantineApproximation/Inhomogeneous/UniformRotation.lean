@@ -40,6 +40,11 @@ strict monotonicity.
   `DiophantineApproximation.dimH_uniformInhomApproxSet_zero`,
   `DiophantineApproximation.uniformInhomApproxSet_tau_zero`: rational sharpness and $\tau = 0$
   base cases.
+
+## References
+
+* Bing Li, Bo Wang, *Ramírez's problems and fibers on well approximable set of systems of affine
+  forms*, arXiv:2504.02583 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -233,7 +238,7 @@ theorem dimH_twoSidedUniformInhomApproxSet_le {α τ : ℝ} (hα : Irrational α
         dsimp [rad, C_rad]; linarith
       let idxFinset : Finset (ℤ × ℤ) := Finset.Icc (-(q₀ : ℤ)) (q₀ : ℤ) ×ˢ Finset.Icc (-1 : ℤ) 1
       refine ⟨↥idxFinset, inferInstance,
-        fun p ↦ Int.fract ((p.1.1 : ℝ) * α) - (p.1.2 : ℝ), fun _ ↦ rad, fun _ ↦ hrad_δ, ?_, ?_⟩
+        fun p ↦ Int.fract ((p.val.1 : ℝ) * α) - (p.val.2 : ℝ), fun _ ↦ rad, fun _ ↦ hrad_δ, ?_, ?_⟩
       · intro γ ⟨hγ_ico, hγ_Q⟩
         obtain ⟨q, _, hq_Q, hq_dist⟩ := hγ_Q Q ((le_max_left M 2).trans hQ_ge)
         let b_nat : ℕ := q.natAbs / q₀

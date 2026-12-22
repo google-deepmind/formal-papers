@@ -1,7 +1,6 @@
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Nat.Dist
 public import Mathlib.Data.Nat.Prime.Nth
 public import Mathlib.Data.ZMod.Defs
@@ -19,8 +18,8 @@ import Mathlib.Tactic.Ring
 This module formalizes iterated absolute difference triangles on sequences `u : ℕ → ℕ`, the
 left-edge operator `PaperLib.Nat.absDiffLeftEdge`, the horizontal-step operator
 `PaperLib.Nat.absDiffNextRow`, the parallel rays `PaperLib.Nat.absDiffRay`, the linear `ZMod 2`
-difference triangle `PaperLib.Nat.absDiffZMod2`, and the canonical open Proth–Gilbreath conjectures
-(`PaperLib.Nat.ProthGilbreathConjecture` and `PaperLib.Nat.ProthGilbreathRayUniformityConjecture`).
+difference triangle `PaperLib.Nat.absDiffZMod2`, and the canonical open Proth–Gilbreath conjecture
+(`PaperLib.Nat.ProthGilbreathConjecture`).
 
 Every declaration in this module is proved under standard Lean axioms (`propext`,
 `Classical.choice`, `Quot.sound`).
@@ -34,8 +33,6 @@ Every declaration in this module is proved under standard Lean axioms (`propext`
 - `PaperLib.Nat.absDiffZMod2`: the linear `ZMod 2` difference triangle.
 - `PaperLib.Nat.ProthGilbreathConjecture`: canonical open conjecture that `d_0^{(j)}(p) = 1` for
   all `j ≥ 1`.
-- `PaperLib.Nat.ProthGilbreathRayUniformityConjecture`: canonical open quantitative
-  ray-uniformity conjecture on interior rays `w_j` (`j ≥ 1`).
 
 ## Main results
 
@@ -49,18 +46,15 @@ Every declaration in this module is proved under standard Lean axioms (`propext`
   `PaperLib.Nat.absDiffEntry_eq_val_sum_choose`: modulo-`2` binomial expansion for iterated
   absolute differences.
 - `PaperLib.Nat.prothGilbreathConjecture_iff`,
-  `PaperLib.Nat.prothGilbreathRayUniformityConjecture_iff`,
   `PaperLib.Nat.absDiffLeftEdge_nth_prime_eq_one_of_le`,
   `PaperLib.Nat.absDiffRay_nth_prime_one_one`,
   `PaperLib.Nat.ProthGilbreathConjecture.absDiffRay_one_mem`,
   `PaperLib.Nat.absDiffLeftEdge_oddPrimes_one`, `PaperLib.Nat.absDiffLeftEdge_evenNat_one`:
-  conjecture characterizations, initial prime verifications, conditional `{0, 2}` dichotomy on the
+  conjecture characterization, initial prime verifications, conditional `{0, 2}` dichotomy on the
   first interior ray, and sharpness witnesses showing necessity of `p₀ = 2` and primality.
 
 ## References
 
-- R. N. Bhat, C. Cobeli, and A. Zaharescu, *On Quasi-Periodicity in Proth–Gilbreath Triangles*,
-  2023, `arXiv:2307.11776`, `doi:10.48550/arxiv.2307.11776`.
 - A. M. Odlyzko, *Iterated absolute values of differences of consecutive primes*,
   Math. Comp. **61** (1993), no. 203, 373–380, `doi:10.1090/s0025-5718-1993-1182247-7`.
 - R. K. Guy, *Unsolved Problems in Number Theory*, 2nd ed., Springer, 1994,
@@ -70,6 +64,9 @@ Every declaration in this module is proved under standard Lean axioms (`propext`
   `doi:10.1093/oso/9780199219858.001.0001`.
 - K. Ireland and M. Rosen, *A Classical Introduction to Modern Number Theory*, 2nd ed.,
   Springer, 1990, `doi:10.1007/978-1-4757-2103-4`.
+* Raghavendra N. Bhat, Cristian Cobeli, Alexandru Zaharescu, *Filtered rays over iterated
+  absolute differences on layers of integers*, arXiv:2309.03922 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -302,7 +299,7 @@ theorem absDiffEntry_eq_val_sum_choose {u : ℕ → ℕ} {j k : ℕ}
   rw [← hmod]
   exact (ZMod.val_cast_of_lt (n := 2) (by omega)).symm
 
-/-! ### 4. The Proth–Gilbreath Conjectures -/
+/-! ### 4. The Proth–Gilbreath Conjecture -/
 
 /-- **Proth–Gilbreath Conjecture**: for the sequence `p = Nat.nth Nat.Prime` of prime numbers
 (`p 0 = 2, p 1 = 3, ...`), every entry below `p 0 = 2` on the left edge of the iterated absolute
@@ -313,24 +310,6 @@ def ProthGilbreathConjecture : Prop :=
 /-- Characterization of `PaperLib.Nat.ProthGilbreathConjecture`. -/
 theorem prothGilbreathConjecture_iff :
     ProthGilbreathConjecture ↔ ∀ j : ℕ, 1 ≤ j → absDiffLeftEdge (Nat.nth Nat.Prime) j = 1 :=
-  Iff.rfl
-
-/-- **Proth–Gilbreath Ray Uniformity Conjecture** (Bhat–Cobeli–Zaharescu): for every interior
-ray `w_j` (`j ≥ 1`) of the prime triangle and each `d ∈ {0, 2}`, the number of occurrences of `d`
-among the first `n` elements of `w_j` is `n / 2 + O_j(√n)`. -/
-def ProthGilbreathRayUniformityConjecture : Prop :=
-  ∀ j : ℕ, 1 ≤ j → ∀ d ∈ ({0, 2} : Set ℕ),
-    ∃ c : ℝ, 0 < c ∧ ∃ n₀ : ℕ, ∀ n : ℕ, n₀ ≤ n →
-      |(((range n).filter fun i ↦ absDiffRay (Nat.nth Nat.Prime) j i = d).card : ℝ) -
-        (n : ℝ) / 2| < c * Real.sqrt n
-
-/-- Characterization of `PaperLib.Nat.ProthGilbreathRayUniformityConjecture`. -/
-theorem prothGilbreathRayUniformityConjecture_iff :
-    ProthGilbreathRayUniformityConjecture ↔
-      ∀ j : ℕ, 1 ≤ j → ∀ d ∈ ({0, 2} : Set ℕ),
-        ∃ c : ℝ, 0 < c ∧ ∃ n₀ : ℕ, ∀ n : ℕ, n₀ ≤ n →
-          |(((range n).filter fun i ↦ absDiffRay (Nat.nth Nat.Prime) j i = d).card : ℝ) -
-            (n : ℝ) / 2| < c * Real.sqrt n :=
   Iff.rfl
 
 /-! ### 5. Verification, Conditional Dichotomy, and Sharpness Witnesses -/

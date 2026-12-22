@@ -43,6 +43,11 @@ on $|T_n(1 / \cos\rho)|$, and records concrete sharpness and degree-minimality w
   `Polynomial.Chebyshev.exists_poly_abs_eval_eq_T_exterior`,
   `Polynomial.Chebyshev.exists_poly_counterexample_degree_lt`: concrete sharpness and
   degree-minimality witnesses at $x = 2$.
+
+## References
+
+* Ludovico Bruni Bruno, Wolfgang Erb, *The Fekete problem in segmental polynomial
+  interpolation*, arXiv:2403.09378 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

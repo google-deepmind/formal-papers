@@ -97,12 +97,12 @@ private lemma rexpDcl_insert_subset {K : Type*} [(realExpansion rexpFunctionFami
   let I := {i : Fin k // a i ≠ c}
   let k' := Fintype.card I
   let eI : Fin k' ≃ I := (Fintype.equivFin I).symm
-  let p : Fin (k' + m) → RexpCarrier K := Fin.append (fun r ↦ a (eI r).1) b
+  let p : Fin (k' + m) → RexpCarrier K := Fin.append (fun r ↦ a (eI r).val) b
   have hp : ∀ j : Fin (k' + m), p j ∈ A ∪ B := fun j ↦ by
     cases j using Fin.addCases with
     | left r =>
       simp only [p, Fin.append_left]
-      exact Or.inl ((Set.mem_insert_iff.mp (ha (eI r).1)).resolve_left (eI r).2)
+      exact Or.inl ((Set.mem_insert_iff.mp (ha (eI r).val)).resolve_left (eI r).property)
     | right s =>
       simp only [p, Fin.append_right]
       exact Or.inr (hb s)
@@ -284,8 +284,8 @@ public theorem rexpDcl_meetsDefinable {K : Type*}
   obtain ⟨φ₀, hφ₀⟩ := Set.definable_iff_exists_formula_sum.mp hDS
   let k := Fintype.card S
   let eS : Fin k ≃ S := (Fintype.equivFin S).symm
-  let a : Fin k → RexpCarrier K := fun i ↦ (eS i).1
-  have ha : ∀ i, a i ∈ rexpDcl A := fun i ↦ hSA (eS i).2
+  let a : Fin k → RexpCarrier K := fun i ↦ (eS i).val
+  have ha : ∀ i, a i ∈ rexpDcl A := fun i ↦ hSA (eS i).property
   let relab : (S : Type _) ⊕ Fin 1 → Fin (k + 1) :=
     Sum.elim (fun s ↦ (eS.symm s).castSucc) (fun _ ↦ Fin.last k)
   let φ : Lr.Formula (Fin (k + 1)) := φ₀.relabel relab
@@ -344,7 +344,7 @@ public noncomputable def rexpDclSubEmb {K : Type*}
     [(realExpansion rexpFunctionFamily).Structure K]
     [K ⊨ realExpansionTheory rexpFunctionFamily] (A : Set (RexpCarrier K))
     (x : RexpCarrier (rexpDclSub A)) :
-    rexpCarrierHom (rexpDclSubEmb A) x = x.val.1 := by
+    rexpCarrierHom (rexpDclSubEmb A) x = x.val.val := by
   apply RexpCarrier.ext
   rw [rexpCarrierHom_apply_val]
   rfl
@@ -358,8 +358,8 @@ public noncomputable def rexpDclSubEmb {K : Type*}
   constructor
   · rintro ⟨x, rfl⟩
     rw [rexpCarrierHom_rexpDclSubEmb]
-    have hx := x.val.2
-    change x.val.1 ∈ (rexpDclSub A : Set (RexpCarrier K)) at hx
+    have hx := x.val.property
+    change x.val.val ∈ (rexpDclSub A : Set (RexpCarrier K)) at hx
     rwa [coe_rexpDclSub] at hx
   · intro hy
     have hy' : y ∈ rexpDclSub A := by
@@ -392,7 +392,8 @@ public noncomputable def rexpDclSubEmb {K : Type*}
     (e₁ : M₁ ↪[realExpansion rexpFunctionFamily] M₂) :
     valMap (e₂.comp e₁) = (valMap e₂).comp (valMap e₁) := by
   ext γ; refine Quotient.inductionOn γ fun x ↦ ?_
-  change valMap (e₂.comp e₁) (valPos x.1 x.2) = valMap e₂ (valMap e₁ (valPos x.1 x.2))
+  change valMap (e₂.comp e₁) (valPos x.val x.property) =
+      valMap e₂ (valMap e₁ (valPos x.val x.property))
   simp only [valMap_valPos, rexpCarrierHom_comp]
 
 /-- Canonical inclusion `rexpDclSub A ↪[L_rexp] rexpDclSub B` when `rexpDcl A ⊆ rexpDcl B`. -/
@@ -401,27 +402,27 @@ public noncomputable def rexpDclSubInc {K : Type*}
     [K ⊨ realExpansionTheory rexpFunctionFamily] {A B : Set (RexpCarrier K)}
     (hAB : rexpDcl A ⊆ rexpDcl B) :
     (rexpDclSub A) ↪[realExpansion rexpFunctionFamily] (rexpDclSub B) where
-  toFun x := ⟨x.1, by
-    have hx : x.1 ∈ (rexpDclSub A : Set (RexpCarrier K)) := x.2
+  toFun x := ⟨x.val, by
+    have hx : x.val ∈ (rexpDclSub A : Set (RexpCarrier K)) := x.property
     rw [coe_rexpDclSub] at hx
-    change x.1 ∈ (rexpDclSub B : Set (RexpCarrier K))
+    change x.val ∈ (rexpDclSub B : Set (RexpCarrier K))
     rw [coe_rexpDclSub]; exact hAB hx⟩
-  inj' x y h := Subtype.ext (congrArg (fun z : rexpDclSub B ↦ z.1) h)
+  inj' x y h := Subtype.ext (congrArg (fun z : rexpDclSub B ↦ z.val) h)
   map_fun' f x := by
     apply Subtype.ext
     have hA := (rexpDclSub A).subtype.map_fun f x
-    have hB := (rexpDclSub B).subtype.map_fun f (fun i ↦ ⟨(x i).1, by
-      have hx : (x i).1 ∈ (rexpDclSub A : Set (RexpCarrier K)) := (x i).2
+    have hB := (rexpDclSub B).subtype.map_fun f (fun i ↦ ⟨(x i).val, by
+      have hx : (x i).val ∈ (rexpDclSub A : Set (RexpCarrier K)) := (x i).property
       rw [coe_rexpDclSub] at hx
-      change (x i).1 ∈ (rexpDclSub B : Set (RexpCarrier K))
+      change (x i).val ∈ (rexpDclSub B : Set (RexpCarrier K))
       rw [coe_rexpDclSub]; exact hAB hx⟩)
     exact hA.trans hB.symm
   map_rel' r x := by
     have hA := (rexpDclSub A).subtype.map_rel r x
-    have hB := (rexpDclSub B).subtype.map_rel r (fun i ↦ ⟨(x i).1, by
-      have hx : (x i).1 ∈ (rexpDclSub A : Set (RexpCarrier K)) := (x i).2
+    have hB := (rexpDclSub B).subtype.map_rel r (fun i ↦ ⟨(x i).val, by
+      have hx : (x i).val ∈ (rexpDclSub A : Set (RexpCarrier K)) := (x i).property
       rw [coe_rexpDclSub] at hx
-      change (x i).1 ∈ (rexpDclSub B : Set (RexpCarrier K))
+      change (x i).val ∈ (rexpDclSub B : Set (RexpCarrier K))
       rw [coe_rexpDclSub]; exact hAB hx⟩)
     exact hB.trans hA.symm
 
@@ -445,7 +446,7 @@ public noncomputable def rexpEmbToDclSub {M K : Type*}
     change rexpCarrierHom e ⟨m⟩ ∈ (rexpDclSub A : Set (RexpCarrier K))
     rw [coe_rexpDclSub]; exact h ⟨⟨m⟩, rfl⟩⟩
   inj' m₁ m₂ hm := e.injective (by
-    have h1 := congrArg (fun z : rexpDclSub A ↦ z.1.val) hm
+    have h1 := congrArg (fun z : rexpDclSub A ↦ z.val.val) hm
     simpa only [rexpCarrierHom_apply_val] using h1)
   map_fun' f x := by
     apply Subtype.ext
@@ -508,8 +509,8 @@ public theorem exists_evalTot_of_mem_rexpDcl_insert {M K : Type*}
   let I := {i : Fin k' // p i ≠ t}
   let k := Fintype.card I
   let eI : Fin k ≃ I := (Fintype.equivFin I).symm
-  have hmem : ∀ r : Fin k, p (eI r).1 ∈ Set.range (rexpCarrierHom e) := fun r ↦
-    (Set.mem_insert_iff.mp (hp (eI r).1)).resolve_left (eI r).2
+  have hmem : ∀ r : Fin k, p (eI r).val ∈ Set.range (rexpCarrierHom e) := fun r ↦
+    (Set.mem_insert_iff.mp (hp (eI r).val)).resolve_left (eI r).property
   choose a ha using hmem
   let fsub : Fin (k' + 1) → Fin (k + 2) :=
     Fin.lastCases (Fin.last (k + 1)) fun i : Fin k' ↦
@@ -999,12 +1000,12 @@ public theorem finrank_valGroup_quot_rexpDclSub_le {M K : Type*}
     have hcomp_step := valGroup_quot_comp_le eS' step hfin' hfin_step
     have hiso_surj : Function.Surjective (valMap iso) := by
       intro γ; obtain ⟨⟨y, hy_pos⟩, rfl⟩ := Quotient.exists_rep γ
-      have hyB : y.val.1 ∈ rexpDcl B := by
+      have hyB : y.val.val ∈ rexpDcl B := by
         rw [← hAB_eq]
-        have hyA : y.val.1 ∈ (rexpDclSub A : Set (RexpCarrier K)) := y.val.2
+        have hyA : y.val.val ∈ (rexpDclSub A : Set (RexpCarrier K)) := y.val.property
         rwa [coe_rexpDclSub] at hyA
-      let yB : RexpCarrier (rexpDclSub B) := ⟨⟨y.val.1, by
-        change y.val.1 ∈ (rexpDclSub B : Set (RexpCarrier K))
+      let yB : RexpCarrier (rexpDclSub B) := ⟨⟨y.val.val, by
+        change y.val.val ∈ (rexpDclSub B : Set (RexpCarrier K))
         rw [coe_rexpDclSub]; exact hyB⟩⟩
       have hyB_eq : rexpCarrierHom iso yB = y :=
         RexpCarrier.ext (by rw [rexpCarrierHom_apply_val]; rfl)
@@ -1045,9 +1046,9 @@ public noncomputable def rexpPolyJac {p n s : ℕ} (_hs : s ≤ n)
     Matrix (Fin n) (Fin n) (MvPolynomial (Fin p ⊕ Fin n ⊕ Fin s) ℝ) :=
   Matrix.of fun i j ↦
     MvPolynomial.pderiv (Sum.inr (Sum.inl j)) (P i) +
-      if hj : j.1 < s then
-        MvPolynomial.X (Sum.inr (Sum.inr ⟨j.1, hj⟩)) *
-          MvPolynomial.pderiv (Sum.inr (Sum.inr ⟨j.1, hj⟩)) (P i)
+      if hj : j.val < s then
+        MvPolynomial.X (Sum.inr (Sum.inr ⟨j.val, hj⟩)) *
+          MvPolynomial.pderiv (Sum.inr (Sum.inr ⟨j.val, hj⟩)) (P i)
       else 0
 
 /-- `evalParamRexpPoly` maps the zero polynomial to `0`. -/
@@ -1073,9 +1074,9 @@ public lemma rexpPolyJac_apply {p n s : ℕ} (hs : s ≤ n)
     (P : Fin n → MvPolynomial (Fin p ⊕ Fin n ⊕ Fin s) ℝ) (i j : Fin n) :
     rexpPolyJac hs P i j =
       MvPolynomial.pderiv (Sum.inr (Sum.inl j)) (P i) +
-        if hj : j.1 < s then
-          MvPolynomial.X (Sum.inr (Sum.inr ⟨j.1, hj⟩)) *
-            MvPolynomial.pderiv (Sum.inr (Sum.inr ⟨j.1, hj⟩)) (P i)
+        if hj : j.val < s then
+          MvPolynomial.X (Sum.inr (Sum.inr ⟨j.val, hj⟩)) *
+            MvPolynomial.pderiv (Sum.inr (Sum.inr ⟨j.val, hj⟩)) (P i)
         else 0 := by
   rfl
 
@@ -1099,7 +1100,7 @@ private noncomputable def rexpPolyTerm {p n s : ℕ} (hs : s ≤ n)
 private noncomputable def specializeParam {p n s : ℕ}
     (Q : MvPolynomial (Fin p ⊕ Fin n ⊕ Fin s) ℝ) (a : Fin p → ℝ) :
     MvPolynomial (Fin n ⊕ Fin s) ℝ :=
-  MvPolynomial.bind₁ (Sum.elim (fun i ↦ MvPolynomial.C (a i)) MvPolynomial.X) Q
+  MvPolynomial.aeval (Sum.elim (fun i ↦ MvPolynomial.C (a i)) MvPolynomial.X) Q
 
 private lemma realize_rexpPolyTerm_rc {K : Type*}
     [(realExpansion rexpFunctionFamily).Structure K] [K ⊨ realExpansionTheory rexpFunctionFamily]
@@ -1181,11 +1182,11 @@ private lemma realize_rexpPolyTerm_real {p n s : ℕ} (hs : s ≤ n)
       Fin.append (fun i ↦ rexpRealHom ℝ (a i)) (fun j ↦ rexpRealHom ℝ (z j)) := by
     ext idx; cases idx using Fin.addCases <;> simp [Fin.append_left, Fin.append_right, hreal]
   rw [hcomp, realize_rexpPolyTerm_rc, evalParamRexpPoly, MvPolynomial.eval_map, evalExpPoly_def,
-    specializeParam, MvPolynomial.bind₁, MvPolynomial.aeval_def, MvPolynomial.hom_eval₂,
+    specializeParam, MvPolynomial.aeval_def, MvPolynomial.hom_eval₂,
     MvPolynomial.hom_eval₂]
   have hcomp_hom : (rexpRealHom ℝ).comp
       ((MvPolynomial.eval (Sum.elim z
-        (fun j : Fin s ↦ Real.exp (z ⟨j.1, lt_of_lt_of_le j.2 hs⟩)))).comp
+        (fun j : Fin s ↦ Real.exp (z ⟨j.val, lt_of_lt_of_le j.isLt hs⟩)))).comp
         (algebraMap ℝ (MvPolynomial (Fin n ⊕ Fin s) ℝ))) = rexpRealHom ℝ := by
     ext r; simp
   rw [hcomp_hom]
@@ -1198,7 +1199,7 @@ private lemma realize_rexpPolyTerm_real {p n s : ℕ} (hs : s ≤ n)
 private lemma totalDegree_specializeParam_le {p n s : ℕ}
     (Q : MvPolynomial (Fin p ⊕ Fin n ⊕ Fin s) ℝ) (a : Fin p → ℝ) :
     (specializeParam Q a).totalDegree ≤ Q.totalDegree := by
-  rw [specializeParam, MvPolynomial.bind₁, MvPolynomial.aeval_def, MvPolynomial.eval₂_eq']
+  rw [specializeParam, MvPolynomial.aeval_def, MvPolynomial.eval₂_eq']
   refine (MvPolynomial.totalDegree_finsetSum _ _).trans (Finset.sup_le fun d hd ↦ ?_)
   refine (MvPolynomial.totalDegree_mul _ _).trans ?_
   rw [show (algebraMap ℝ (MvPolynomial (Fin n ⊕ Fin s) ℝ) (Q.coeff d)).totalDegree = 0 from
@@ -1236,14 +1237,14 @@ private lemma specializeParam_pderiv {p n s : ℕ}
   | mul_X P idx ih =>
     simp only [specializeParam] at ih ⊢
     rcases idx with i | w
-    · simp only [Derivation.leibniz, map_mul, MvPolynomial.bind₁_X_right,
+    · simp only [Derivation.leibniz, map_mul, MvPolynomial.aeval_X,
         Sum.elim_inl, MvPolynomial.pderiv_C, MvPolynomial.pderiv_X_of_ne Sum.inl_ne_inr,
         smul_eq_mul, mul_zero, zero_add, ih]
     · by_cases hw : w = v
       · subst hw
-        simp only [Derivation.leibniz, map_add, map_mul, MvPolynomial.bind₁_X_right,
+        simp only [Derivation.leibniz, map_add, map_mul, MvPolynomial.aeval_X,
           Sum.elim_inr, MvPolynomial.pderiv_X_self, smul_eq_mul, mul_one, ih]
-      · simp only [Derivation.leibniz, map_mul, MvPolynomial.bind₁_X_right,
+      · simp only [Derivation.leibniz, map_mul, MvPolynomial.aeval_X,
           Sum.elim_inr, MvPolynomial.pderiv_X_of_ne (fun h ↦ hw (Sum.inr.inj h)),
           MvPolynomial.pderiv_X_of_ne hw, smul_eq_mul, mul_zero, zero_add, ih]
 
@@ -1254,7 +1255,7 @@ private lemma evalExpPoly_specializeParam_jacDet {p n s : ℕ} (hs : s ≤ n)
       (expJacobian hs (fun i ↦ specializeParam (P i) a) z).det := by
   rw [evalExpPoly_def]
   let g : MvPolynomial (Fin p ⊕ Fin n ⊕ Fin s) ℝ →+* MvPolynomial (Fin n ⊕ Fin s) ℝ :=
-    (MvPolynomial.bind₁ (R := ℝ)
+    (MvPolynomial.aeval (R := ℝ)
       (Sum.elim (fun i ↦ MvPolynomial.C (a i)) MvPolynomial.X)).toRingHom
   have hmap : specializeParam (rexpPolyJac hs P).det a =
       ((rexpPolyJac hs P).map (specializeParam · a)).det := g.map_det (rexpPolyJac hs P)
@@ -1271,7 +1272,7 @@ private lemma evalExpPoly_specializeParam_jacDet {p n s : ℕ} (hs : s ≤ n)
   congr 1; rw [hadd, specializeParam_pderiv]; congr 1
   split_ifs with hj
   · rw [hmul, specializeParam_pderiv]; congr 1
-    simp only [specializeParam, MvPolynomial.bind₁_X_right, Sum.elim_inr]
+    simp only [specializeParam, MvPolynomial.aeval_X, Sum.elim_inr]
   · exact g.map_zero
 
 private def allsFormula {L : Language} {α : Type*} :
@@ -1451,20 +1452,20 @@ public theorem exists_mem_range_of_nonsingular_rexpPoly_system {M K : Type*}
       have : zR ∈ Z := hzR
       rw [hZ_empty] at this
       exact this.elim
-    · obtain ⟨z₀, hz₀⟩ := Set.nonempty_iff_ne_empty.mpr hZ_empty
+    · obtain ⟨z₀, hz₀⟩ := Set.ne_empty_iff_nonempty.mp hZ_empty
       let Zfs : Finset (Fin n → ℝ) := hZ_fin.toFinset
       have hZfs_card : Zfs.card ≤ B := by
         rwa [← Set.ncard_eq_toFinset_card Z hZ_fin]
       let eZ : Fin Zfs.card ≃ Zfs := (Fintype.equivFinOfCardEq (Fintype.card_coe Zfs)).symm
       let pick : Fin B → Fin n → ℝ := fun u ↦
-        if hu : u.1 < Zfs.card then (eZ ⟨u.1, hu⟩).1 else z₀
+        if hu : u.val < Zfs.card then (eZ ⟨u.val, hu⟩).val else z₀
       let cR : Fin (B * n) → ℝ := fun idx ↦ pick (eIdx.symm idx).1 (eIdx.symm idx).2
       refine ⟨cR, (hcover_real aR cR).mpr fun zR hzR ↦ ?_⟩
       have hzZfs : zR ∈ Zfs := hZ_fin.mem_toFinset.mpr hzR
       let k := eZ.symm ⟨zR, hzZfs⟩
-      refine ⟨⟨k.1, lt_of_lt_of_le k.2 hZfs_card⟩, fun j ↦ ?_⟩
-      simp only [cR, Equiv.symm_apply_apply, pick, k.2, ↓reduceDIte]
-      have h1 : (eZ k).1 = zR := congrArg Subtype.val (eZ.apply_symm_apply ⟨zR, hzZfs⟩)
+      refine ⟨⟨k.val, lt_of_lt_of_le k.isLt hZfs_card⟩, fun j ↦ ?_⟩
+      simp only [cR, Equiv.symm_apply_apply, pick, k.isLt, ↓reduceDIte]
+      have h1 : (eZ k).val = zR := congrArg Subtype.val (eZ.apply_symm_apply ⟨zR, hzZfs⟩)
       exact (congrFun h1 j).symm
   -- Transfer `sent` from `ℝ` to `RexpCarrier M`, then use `M ≺_{L_rexp} K`.
   have hsent_M : RexpCarrier M ⊨ sent :=

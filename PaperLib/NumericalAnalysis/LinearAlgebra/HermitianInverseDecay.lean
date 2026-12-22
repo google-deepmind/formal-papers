@@ -23,6 +23,12 @@ of a real symmetric positive definite matrix whose sparsity pattern is supported
   `max (1 / a) ((1 + √(b / a)) ^ 2 / (2 * b))`.
 * `Matrix.IsHermitian.inv_entry_eq_zero_of_not_reachable`: vanishing of `(H⁻¹) i j` when `i` and
   `j` lie in distinct connected components of `G`.
+
+## References
+
+* Kai Bergermann, Francesco Gravili, Valeria Simoncini, Martin Stoll, *Edge-based Katz
+  centralities for spatio-temporal multiplex networks*, arXiv:2609.24638 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

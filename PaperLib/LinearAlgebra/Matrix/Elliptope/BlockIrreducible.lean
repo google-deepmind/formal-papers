@@ -67,6 +67,11 @@ graph-theoretic equivalence with connectivity of the undirected off-diagonal sup
   `Matrix.not_isBlockIrreducible_blockDiagOne_allOnes_finThree`,
   `Matrix.exists_reducible_mem_elliptope_sq_eq_nonconst_diagonal_finThree`: concrete `Fin 2` and
   `Fin 3` examples.
+
+## References
+
+* Pedro Felzenszwalb, Caroline Klivans, Alice Paul, *Iterated Linear Optimization*,
+  arXiv:2012.02213 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -35,6 +35,11 @@ their power substitutions $\binom{\sum l}{l}_{X^m}$.
 - `QAnalogue.qMultinom_X_pow_eight_one_two`, `QAnalogue.qMultinom_X_pow_eight_one_one_one`,
   `QAnalogue.qMultinom_X_pow_four_one_two`, `QAnalogue.not_monic_qMultinom_X_pow_zero`: concrete
   polynomial witnesses and sharpness of $m > 0$ for monicity of $\binom{\sum l}{l}_{X^m}$.
+
+## References
+
+* M. J. Kronenburg, *Computation of q-Binomial Coefficients with the $P(n,m)$ Integer Partition
+  Function*, arXiv:2205.15013 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

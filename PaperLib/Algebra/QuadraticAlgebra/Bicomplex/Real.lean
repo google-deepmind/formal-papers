@@ -54,6 +54,8 @@ bicomplex exponential `PaperLib.Bicomplex.exp`.
 * G. B. Price, *An Introduction to Multicomplex Spaces and Functions*, Routledge, 2018.
 * M. E. Luna-Elizarrarás, M. Shapiro, D. C. Struppa, A. Vajiac, *Bicomplex Holomorphic Functions*,
   Springer, 2015.
+* Fügen Torunbalci Aydin, *q-Fibonacci bicomplex quaternions*, arXiv:2108.06351 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -289,7 +291,7 @@ theorem continuous_conjIJ : Continuous (conjIJ (R := ℝ)) := by
   right_inv _ := rfl
   map_mul' z w := by apply Complex.ext <;> simp; ring
   map_add' z w := by apply Complex.ext <;> simp
-  commutes' r := by apply Complex.ext <;> simp
+  map_smul' r z := by apply Complex.ext <;> simp
 
 @[simp, grind =]
 theorem complexEquiv_apply (z : QuadraticAlgebra ℝ (-1) 0) :

@@ -1260,7 +1260,8 @@ theorem exists_not_isACA0Model_nonempty : ∃ M : Set (Set ℕ), M.Nonempty ∧ 
 
 /-- Nontrivial negative witness: `{∅, {0}}` is a two-element model failing $\mathsf{ACA}_0$. -/
 theorem exists_not_isACA0Model_nontrivial : ∃ M : Set (Set ℕ), M.Nontrivial ∧ ¬ IsACA0Model M := by
-  refine ⟨{∅, {0}}, ⟨∅, by simp, {0}, by simp, (Set.singleton_ne_empty 0).symm⟩, fun hM ↦ ?_⟩
+  refine ⟨{∅, {0}}, ⟨∅, by simp, {0}, by simp,
+    (Set.singleton_nonempty 0).ne_empty.symm⟩, fun hM ↦ ?_⟩
   rcases hM.univ_mem with h | h
   · exact Set.empty_ne_univ h.symm
   · exact Nat.one_ne_zero (Set.mem_singleton_iff.mp (Set.mem_singleton_iff.mp h ▸ Set.mem_univ 1))

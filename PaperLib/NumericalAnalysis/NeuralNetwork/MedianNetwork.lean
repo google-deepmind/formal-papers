@@ -34,6 +34,9 @@ parameter-count, and majority-interval stability bounds.
   Neural Networks 94 (2017), 103–114.
 - J. Lu, Z. Shen, H. Yang, S. Zhang, *Deep network approximation for smooth functions*,
   SIAM J. Math. Anal. 53 (2021), 5465–5506.
+* Jifan Zhang, Miklos Racz, Suqi Liu, *Toward a Unified Statistical Theory of Multi-View
+  Pretraining for Neural Knowledge Graph Learning*, arXiv:2607.26346 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

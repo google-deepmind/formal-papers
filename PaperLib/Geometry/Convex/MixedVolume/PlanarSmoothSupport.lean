@@ -39,6 +39,11 @@ polar-Jacobian planar area formula.
   support function of `ConvexBody.ofPlanarSupportFun h ...` at `planarDir φ` recovers `h φ`.
 - `ConvexBody.measureReal_ofPlanarSupportFun`: planar area formula
   `volume.real (ofPlanarSupportFun h ...) = (1 / 2) * ∫ θ in 0..2π, (h θ ^ 2 - deriv h θ ^ 2)`.
+
+## References
+
+* Daoji Huang, June Huh, Daniel Soskin, Botong Wang, *Bounded ratios for Lorentzian matrices*,
+  arXiv:2510.25030 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -596,7 +601,7 @@ theorem measureReal_ofPlanarSupportFun (h : ℝ → ℝ) (hper : ∀ θ, h (θ +
       rw [LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis_repr_apply,
         EuclideanSpace.basisFun_repr]; rfl
     have hpb : ∀ i j : Fin 2, (EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin 2) i) (b j) =
-        if j = i then 1 else 0 := fun i j ↦ by
+        if i = j then 1 else 0 := fun i j ↦ by
       rw [PiLp.proj_apply, ← EuclideanSpace.basisFun_repr,
         ← OrthonormalBasis.coe_toBasis_repr_apply, Basis.repr_self, Finsupp.single_apply]
     have hp00 : p₀ (b 0) = 1 := by simpa [p₀] using hpb 0 0

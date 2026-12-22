@@ -36,6 +36,12 @@ variables, together with non-vacuity and Bernstein variance witnesses under stan
 * `ProbabilityTheory.exists_offsetSquaredLoss_linear_witness`,
   `ProbabilityTheory.exists_offsetSquaredLoss_rademacher_variance_witness` — non-vacuity and
   Bernstein variance witnesses.
+
+## References
+
+* Michael Kohler, Adam Krzyżak, *Analysis of the Rate of Convergence of an Over-Parametrized
+  Deep Neural Network Estimate Learned by Gradient Descent*, arXiv:2210.01443 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -912,7 +918,7 @@ theorem measureReal_exists_abs_offsetExcessRisk_sub_gt_le [MeasurableSpace α]
     obtain ⟨⟨x₀, _⟩⟩ := nonempty_of_isProbabilityMeasure P
     let w₀ : Fin (2 * n) → α := fun _ ↦ x₀
     have hne0 : empLpCoveringNumber 1 (u / (80 * B)) ℱ w₀ ≠ 0 := fun h0 ↦
-      Set.nonempty_iff_ne_empty.mp ⟨g₀, hg₀⟩
+      Set.ne_empty_iff_nonempty.mpr ⟨g₀, hg₀⟩
         ((empLpCoveringNumber_eq_zero_iff 1 (u / (80 * B)) ℱ w₀).mp h0)
     have hpos : (1 : ℕ∞) ≤ empLpCoveringNumber 1 (u / (80 * B)) ℱ w₀ :=
       Order.one_le_iff_ne_zero.mpr hne0

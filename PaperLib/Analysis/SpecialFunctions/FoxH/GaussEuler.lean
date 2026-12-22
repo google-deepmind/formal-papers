@@ -59,6 +59,12 @@ generalized Wright (Fox–Wright) series ${}_p\Psi_q$ and Fox $H$-functions $H_{
   `Real.eulerPolyOp_prod_X_sub_natCast_of_contDiffOn`,
   `Real.sum_mul_pow_iteratedDeriv_eq_eulerPolyOp_of_contDiffOn`,
   `Real.sum_mul_pow_iteratedDeriv_eq_eulerLinearChain_of_contDiffOn`).
+
+## References
+
+* Ganbileg Bat-Ochir, Khongorzul Dorjgotov, Uuganbayar Zunderiya, *Solutions of time fractional
+  anomalous diffusion equations with coefficients depending on both time and space variables*,
+  arXiv:2405.07285 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -226,9 +232,9 @@ theorem inv_Gamma_add_nat_mul_prod_Gamma_add_one {a : ℂ} (ha : a ≠ 0) (m : �
 theorem inv_Gamma_add_nat_mul_prod_fin_Gamma_add_one {a : ℂ} (ha : a ≠ 0) (m : ℕ) {b : ℂ}
     (hb : ∀ k : ℕ, 1 + a * b ≠ -(k : ℂ)) :
     (Complex.Gamma (1 + a * b + (m : ℂ)))⁻¹ *
-        (∏ i : Fin m, Complex.Gamma (((i.1 + 1 : ℕ) : ℂ) / a + b + 1)) =
+        (∏ i : Fin m, Complex.Gamma (((i.val + 1 : ℕ) : ℂ) / a + b + 1)) =
       (a ^ m * Complex.Gamma (1 + a * b))⁻¹ *
-        (∏ i : Fin m, Complex.Gamma (((i.1 + 1 : ℕ) : ℂ) / a + b)) := by
+        (∏ i : Fin m, Complex.Gamma (((i.val + 1 : ℕ) : ℂ) / a + b)) := by
   rw [Fin.prod_univ_eq_prod_range (fun i ↦ Complex.Gamma (((i + 1 : ℕ) : ℂ) / a + b + 1)) m,
     Fin.prod_univ_eq_prod_range (fun i ↦ Complex.Gamma (((i + 1 : ℕ) : ℂ) / a + b)) m]
   exact inv_Gamma_add_nat_mul_prod_Gamma_add_one ha m hb
@@ -264,9 +270,9 @@ theorem inv_Gamma_add_nat_mul_prod_Gamma_add_one {a : ℝ} (ha : a ≠ 0) (m : �
 theorem inv_Gamma_add_nat_mul_prod_fin_Gamma_add_one {a : ℝ} (ha : a ≠ 0) (m : ℕ) {b : ℝ}
     (hb : ∀ k : ℕ, 1 + a * b ≠ -(k : ℝ)) :
     (Real.Gamma (1 + a * b + (m : ℝ)))⁻¹ *
-        (∏ i : Fin m, Real.Gamma (((i.1 + 1 : ℕ) : ℝ) / a + b + 1)) =
+        (∏ i : Fin m, Real.Gamma (((i.val + 1 : ℕ) : ℝ) / a + b + 1)) =
       (a ^ m * Real.Gamma (1 + a * b))⁻¹ *
-        (∏ i : Fin m, Real.Gamma (((i.1 + 1 : ℕ) : ℝ) / a + b)) := by
+        (∏ i : Fin m, Real.Gamma (((i.val + 1 : ℕ) : ℝ) / a + b)) := by
   rw [Fin.prod_univ_eq_prod_range (fun i ↦ Real.Gamma (((i + 1 : ℕ) : ℝ) / a + b + 1)) m,
     Fin.prod_univ_eq_prod_range (fun i ↦ Real.Gamma (((i + 1 : ℕ) : ℝ) / a + b)) m]
   exact inv_Gamma_add_nat_mul_prod_Gamma_add_one ha m hb
@@ -384,13 +390,13 @@ $\sum_{k=0}^{n} a_k z^k \frac{\mathrm{d}^k}{\mathrm{d}z^k}$. -/
 noncomputable def eulerCauchyCharPoly {R : Type*} [CommRing R] (n : ℕ)
     (a : Fin (n + 1) → R) : Polynomial R :=
   ∑ k : Fin (n + 1), Polynomial.C (a k) *
-    ∏ j ∈ Finset.range k.1, (Polynomial.X - Polynomial.C (j : R))
+    ∏ j ∈ Finset.range k.val, (Polynomial.X - Polynomial.C (j : R))
 
 /-- Definitional unfolding of `Polynomial.eulerCauchyCharPoly`. -/
 lemma eulerCauchyCharPoly_def {R : Type*} [CommRing R] (n : ℕ) (a : Fin (n + 1) → R) :
     eulerCauchyCharPoly n a =
       ∑ k : Fin (n + 1), Polynomial.C (a k) *
-        ∏ j ∈ Finset.range k.1, (Polynomial.X - Polynomial.C (j : R)) := by
+        ∏ j ∈ Finset.range k.val, (Polynomial.X - Polynomial.C (j : R)) := by
   rw [eulerCauchyCharPoly]
 
 @[simp, grind =] theorem eulerCauchyCharPoly_zero {R : Type*} [CommRing R] (a : Fin 1 → R) :
@@ -754,16 +760,16 @@ private lemma realEulerPolyOp_prod_X_sub_C_eq_chain {n m : ℕ} (hm : m ≤ n) (
 
 private lemma realEulerLinearChain_natCast_eq_pow_mul_iteratedDeriv {n k : ℕ} (hk : k ≤ n)
     {y : ℝ → ℂ} (hy : ∀ j < n, DifferentiableOn ℝ (iteratedDeriv j y) (Ioi 0)) :
-    EqOn (realEulerLinearChain k (fun i : Fin k ↦ (i.1 : ℂ)) y)
+    EqOn (realEulerLinearChain k (fun i : Fin k ↦ (i.val : ℂ)) y)
       (fun w ↦ (w : ℂ) ^ k * iteratedDeriv k y w) (Ioi 0) := by
   induction k with
   | zero => intro _ _; simp
   | succ k ih =>
     intro w hw
-    have hinit : Fin.init (fun i : Fin (k + 1) ↦ (i.1 : ℂ)) = fun i : Fin k ↦ (i.1 : ℂ) := by
+    have hinit : Fin.init (fun i : Fin (k + 1) ↦ (i.val : ℂ)) = fun i : Fin k ↦ (i.val : ℂ) := by
       ext i; simp [Fin.init]
     have heq_on := ih (Nat.le_of_succ_le hk)
-    have hev : realEulerLinearChain k (fun i : Fin k ↦ (i.1 : ℂ)) y =ᶠ[𝓝 w]
+    have hev : realEulerLinearChain k (fun i : Fin k ↦ (i.val : ℂ)) y =ᶠ[𝓝 w]
         fun u ↦ (u : ℂ) ^ k * iteratedDeriv k y u := by
       filter_upwards [isOpen_Ioi.mem_nhds hw] with u hu using heq_on hu
     have hyk := (hy k (Nat.lt_of_succ_le hk)).differentiableAt (isOpen_Ioi.mem_nhds hw)
@@ -794,17 +800,17 @@ $a_0, \dots, a_n \in \mathbb{C}$, and $z > 0$,
 $\sum_{k=0}^n a_k z^k y^{(k)}(z) = (\widetilde{P}(\theta) y)(z)$. -/
 theorem sum_mul_pow_iteratedDeriv_eq_realEulerPolyOp {n : ℕ} (a : Fin (n + 1) → ℂ) {y : ℝ → ℂ}
     (hy : ∀ k < n, DifferentiableOn ℝ (iteratedDeriv k y) (Ioi 0)) {z : ℝ} (hz : 0 < z) :
-    (∑ k : Fin (n + 1), a k * (z : ℂ) ^ k.1 * iteratedDeriv k.1 y z) =
+    (∑ k : Fin (n + 1), a k * (z : ℂ) ^ k.val * iteratedDeriv k.val y z) =
       realEulerPolyOp (Polynomial.eulerCauchyCharPoly n a) y z := by
   rw [Polynomial.eulerCauchyCharPoly_def, realEulerPolyOp_finset_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Polynomial.C_mul', realEulerPolyOp_smul,
-    realEulerPolyOp_prod_X_sub_natCast (Nat.lt_succ_iff.mp k.2) hy hz, mul_assoc]
+    realEulerPolyOp_prod_X_sub_natCast (Nat.lt_succ_iff.mp k.isLt) hy hz, mul_assoc]
 
 /-- `ContDiffOn` specialization of `Complex.sum_mul_pow_iteratedDeriv_eq_realEulerPolyOp`. -/
 theorem sum_mul_pow_iteratedDeriv_eq_realEulerPolyOp_of_contDiffOn {n : ℕ}
     (a : Fin (n + 1) → ℂ) {y : ℝ → ℂ} (hy : ContDiffOn ℝ n y (Ioi 0)) {z : ℝ} (hz : 0 < z) :
-    (∑ k : Fin (n + 1), a k * (z : ℂ) ^ k.1 * iteratedDeriv k.1 y z) =
+    (∑ k : Fin (n + 1), a k * (z : ℂ) ^ k.val * iteratedDeriv k.val y z) =
       realEulerPolyOp (Polynomial.eulerCauchyCharPoly n a) y z :=
   sum_mul_pow_iteratedDeriv_eq_realEulerPolyOp a
     (differentiableOn_iteratedDeriv_of_contDiffOn_aux hy) hz
@@ -820,7 +826,7 @@ theorem sum_mul_pow_iteratedDeriv_eq_realEulerLinearChain {n : ℕ} (a : Fin (n 
       Polynomial.C a_top * ∏ i : Fin n, (Polynomial.X - Polynomial.C (s i)))
     {y : ℝ → ℂ} (hy : ∀ k < n, DifferentiableOn ℝ (iteratedDeriv k y) (Ioi 0))
     {z : ℝ} (hz : 0 < z) :
-    (∑ k : Fin (n + 1), a k * (z : ℂ) ^ k.1 * iteratedDeriv k.1 y z) =
+    (∑ k : Fin (n + 1), a k * (z : ℂ) ^ k.val * iteratedDeriv k.val y z) =
       a_top * realEulerLinearChain n s y z := by
   rw [sum_mul_pow_iteratedDeriv_eq_realEulerPolyOp a hy hz, hfact,
     Polynomial.C_mul', realEulerPolyOp_smul, realEulerPolyOp_prod_X_sub_C_eq_chain le_rfl s hy hz]
@@ -831,7 +837,7 @@ theorem sum_mul_pow_iteratedDeriv_eq_realEulerLinearChain_of_contDiffOn {n : ℕ
     (hfact : Polynomial.eulerCauchyCharPoly n a =
       Polynomial.C a_top * ∏ i : Fin n, (Polynomial.X - Polynomial.C (s i)))
     {y : ℝ → ℂ} (hy : ContDiffOn ℝ n y (Ioi 0)) {z : ℝ} (hz : 0 < z) :
-    (∑ k : Fin (n + 1), a k * (z : ℂ) ^ k.1 * iteratedDeriv k.1 y z) =
+    (∑ k : Fin (n + 1), a k * (z : ℂ) ^ k.val * iteratedDeriv k.val y z) =
       a_top * realEulerLinearChain n s y z :=
   sum_mul_pow_iteratedDeriv_eq_realEulerLinearChain a a_top s hfact
     (differentiableOn_iteratedDeriv_of_contDiffOn_aux hy) hz
@@ -880,7 +886,7 @@ $a_0, \dots, a_n \in \mathbb{R}$, and $z > 0$,
 $\sum_{k=0}^n a_k z^k y^{(k)}(z) = (\widetilde{P}(\theta) y)(z)$. -/
 theorem sum_mul_pow_iteratedDeriv_eq_eulerPolyOp {n : ℕ} (a : Fin (n + 1) → ℝ) {y : ℝ → ℝ}
     (hy : ∀ k < n, DifferentiableOn ℝ (iteratedDeriv k y) (Ioi 0)) {z : ℝ} (hz : 0 < z) :
-    (∑ k : Fin (n + 1), a k * z ^ k.1 * iteratedDeriv k.1 y z) =
+    (∑ k : Fin (n + 1), a k * z ^ k.val * iteratedDeriv k.val y z) =
       eulerPolyOp (Polynomial.eulerCauchyCharPoly n a) y z := by
   rw [← Complex.ofReal_inj, Complex.ofReal_eulerPolyOp, Polynomial.eulerCauchyCharPoly_map]
   simp only [Complex.ofReal_sum, Complex.ofReal_mul, Complex.ofReal_pow, ofReal_iteratedDeriv_aux,
@@ -891,7 +897,7 @@ theorem sum_mul_pow_iteratedDeriv_eq_eulerPolyOp {n : ℕ} (a : Fin (n + 1) → 
 /-- `ContDiffOn` specialization of `Real.sum_mul_pow_iteratedDeriv_eq_eulerPolyOp`. -/
 theorem sum_mul_pow_iteratedDeriv_eq_eulerPolyOp_of_contDiffOn {n : ℕ} (a : Fin (n + 1) → ℝ)
     {y : ℝ → ℝ} (hy : ContDiffOn ℝ n y (Ioi 0)) {z : ℝ} (hz : 0 < z) :
-    (∑ k : Fin (n + 1), a k * z ^ k.1 * iteratedDeriv k.1 y z) =
+    (∑ k : Fin (n + 1), a k * z ^ k.val * iteratedDeriv k.val y z) =
       eulerPolyOp (Polynomial.eulerCauchyCharPoly n a) y z :=
   sum_mul_pow_iteratedDeriv_eq_eulerPolyOp a
     (differentiableOn_iteratedDeriv_of_contDiffOn_aux hy) hz
@@ -907,7 +913,7 @@ theorem sum_mul_pow_iteratedDeriv_eq_eulerLinearChain {n : ℕ} (a : Fin (n + 1)
       Polynomial.C a_top * ∏ i : Fin n, (Polynomial.X - Polynomial.C (s i)))
     {y : ℝ → ℝ} (hy : ∀ k < n, DifferentiableOn ℝ (iteratedDeriv k y) (Ioi 0))
     {z : ℝ} (hz : 0 < z) :
-    (∑ k : Fin (n + 1), a k * z ^ k.1 * iteratedDeriv k.1 y z) =
+    (∑ k : Fin (n + 1), a k * z ^ k.val * iteratedDeriv k.val y z) =
       a_top * eulerLinearChain n s y z := by
   have hfact_c : Polynomial.eulerCauchyCharPoly n (fun k ↦ (a k : ℂ)) =
       Polynomial.C (a_top : ℂ) * ∏ i : Fin n, (Polynomial.X - Polynomial.C (s i : ℂ)) := by
@@ -925,7 +931,7 @@ theorem sum_mul_pow_iteratedDeriv_eq_eulerLinearChain_of_contDiffOn {n : ℕ}
     (hfact : Polynomial.eulerCauchyCharPoly n a =
       Polynomial.C a_top * ∏ i : Fin n, (Polynomial.X - Polynomial.C (s i)))
     {y : ℝ → ℝ} (hy : ContDiffOn ℝ n y (Ioi 0)) {z : ℝ} (hz : 0 < z) :
-    (∑ k : Fin (n + 1), a k * z ^ k.1 * iteratedDeriv k.1 y z) =
+    (∑ k : Fin (n + 1), a k * z ^ k.val * iteratedDeriv k.val y z) =
       a_top * eulerLinearChain n s y z :=
   sum_mul_pow_iteratedDeriv_eq_eulerLinearChain a a_top s hfact
     (differentiableOn_iteratedDeriv_of_contDiffOn_aux hy) hz

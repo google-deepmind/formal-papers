@@ -33,10 +33,18 @@ the two-extremes theorem) under standard Lean axioms from
   `AffineSubspace.exists_const_beck_pair_dichotomy`,
   `AffineSubspace.exists_const_beck_two_extremes`,
   `AffineSubspace.exists_const_beck_two_extremes_euclidean`,
-  `AffineSubspace.exists_const_beck_two_extremes_prod`.
-- **Non-vacuity and sharpness witnesses**:
-  `AffineSubspace.exists_lowMultiplicityLinePairs_triangle_witness`,
-  `AffineSubspace.exists_collinear_beck_sharpness_witness`.
+  `AffineSubspace.exists_const_beck_two_extremes_prod`,
+  `AffineSubspace.bipartiteBeckConst`, `AffineSubspace.bipartiteBeckConst_def`,
+  `AffineSubspace.bipartiteBeckConst_pos`, `AffineSubspace.beckConst`,
+  `AffineSubspace.beckConst_def`, `AffineSubspace.beckConst_pos`,
+  `AffineSubspace.exists_card_incidentSpannedLines_ge_two_mul_bipartiteBeck`,
+  `AffineSubspace.exists_card_incidentSpannedLines_ge_bipartiteBeck`,
+  `AffineSubspace.exists_line_or_incidentSpannedLines_ge_beck`.
+
+## References
+
+* Giorgis Petridis, Oliver Roche-Newton, Misha Rudnev, Audie Warren, *An Energy Bound in the
+  Affine Group*, arXiv:1911.03401 (2019) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -315,10 +323,6 @@ section Beck
 
 private abbrev E2 := EuclideanSpace ℝ (Fin 2)
 
-private lemma rpow_two_thirds_cubed {x : ℝ} (hx : 0 ≤ x) :
-    (x ^ (2 / 3 : ℝ)) ^ (3 : ℕ) = x ^ 2 := by
-  rw [← Real.rpow_natCast, ← Real.rpow_mul hx]; norm_num
-
 private noncomputable def dyadicLineShell (P : Finset E2) (j : ℕ) :
     Finset (AffineSubspace ℝ E2) :=
   (spannedLines ℝ P).filter fun ℓ ↦
@@ -327,48 +331,13 @@ private noncomputable def dyadicLineShell (P : Finset E2) (j : ℕ) :
 private lemma card_dyadicLineShell_le (P : Finset E2) {j : ℕ} (hj : 1 ≤ j) :
     ((dyadicLineShell P j).card : ℝ) ≤
       4096 * (P.card : ℝ) ^ 2 / (2 : ℝ) ^ (3 * j) + 16 * (P.card : ℝ) / (2 : ℝ) ^ j := by
-  classical
-  set L := dyadicLineShell P j
-  have hdim : ∀ ℓ ∈ L, Module.finrank ℝ ℓ.direction = 1 := fun ℓ hℓ ↦
-    (isAffineLine_of_mem_spannedLines (Finset.mem_filter.mp hℓ).1).finrank_direction_eq_one
-  have hST := pointLineIncidences_le_szemerediTrotter P L hdim
-  have hlow_nat : L.card * 2 ^ j ≤ pointLineIncidences P L := by
-    rw [pointLineIncidences_eq_sum_lines, ← smul_eq_mul, ← Finset.sum_const]
-    refine Finset.sum_le_sum fun ℓ hℓ ↦ ?_
-    rw [← pointLineIncidences_singleton_right]; exact (Finset.mem_filter.mp hℓ).2.1
-  have hlow : (2 : ℝ) ^ j * (L.card : ℝ) ≤ (pointLineIncidences P L : ℝ) := by
-    have : (L.card : ℝ) * (2 : ℝ) ^ j ≤ (pointLineIncidences P L : ℝ) := by exact_mod_cast hlow_nat
-    linarith
-  have hpow2 : (2 : ℝ) ≤ (2 : ℝ) ^ j :=
-    (pow_one (2 : ℝ)).symm.le.trans (pow_le_pow_right₀ (by norm_num) hj)
-  have hpow_pos : (0 : ℝ) < (2 : ℝ) ^ j := by positivity
-  have hpow3_pos : (0 : ℝ) < (2 : ℝ) ^ (3 * j) := by positivity
-  have hhalf : ((2 : ℝ) ^ j / 2) * (L.card : ℝ) ≤
-      4 * (P.card : ℝ) ^ (2 / 3 : ℝ) * (L.card : ℝ) ^ (2 / 3 : ℝ) + 4 * (P.card : ℝ) := by
-    have := mul_le_mul_of_nonneg_right (show (2 : ℝ) ^ j / 2 ≤ (2 : ℝ) ^ j - 1 by linarith)
-      (Nat.cast_nonneg L.card)
-    linarith
-  rcases le_or_gt ((2 : ℝ) ^ j * (L.card : ℝ)) (16 * (P.card : ℝ)) with hlin | hmain
-  · have hdiv : (L.card : ℝ) ≤ 16 * (P.card : ℝ) / (2 : ℝ) ^ j := by
-      rw [le_div_iff₀ hpow_pos]; linarith
-    linarith [show (0 : ℝ) ≤ 4096 * (P.card : ℝ) ^ 2 / (2 : ℝ) ^ (3 * j) by positivity]
-  · rcases Nat.eq_zero_or_pos L.card with hL0 | hLpos
-    · rw [hL0, Nat.cast_zero]; positivity
-    · have hle_rpow : (2 : ℝ) ^ j * (L.card : ℝ) ≤
-          16 * (P.card : ℝ) ^ (2 / 3 : ℝ) * (L.card : ℝ) ^ (2 / 3 : ℝ) := by linarith
-      have hcube := pow_le_pow_left₀ (by positivity) hle_rpow 3
-      have hlhs : ((2 : ℝ) ^ j * (L.card : ℝ)) ^ (3 : ℕ) =
-          ((2 : ℝ) ^ (3 * j) * (L.card : ℝ)) * (L.card : ℝ) ^ 2 := by
-        rw [mul_pow, ← pow_mul']; ring
-      have hrhs : (16 * (P.card : ℝ) ^ (2 / 3 : ℝ) * (L.card : ℝ) ^ (2 / 3 : ℝ)) ^ (3 : ℕ) =
-          (4096 * (P.card : ℝ) ^ 2) * (L.card : ℝ) ^ 2 := by
-        rw [mul_pow, mul_pow, rpow_two_thirds_cubed (Nat.cast_nonneg _),
-          rpow_two_thirds_cubed (Nat.cast_nonneg _)]; norm_num
-      rw [hlhs, hrhs] at hcube
-      have hcancel := le_of_mul_le_mul_right hcube (pow_pos (Nat.cast_pos.mpr hLpos) 2)
-      have hdiv : (L.card : ℝ) ≤ 4096 * (P.card : ℝ) ^ 2 / (2 : ℝ) ^ (3 * j) := by
-        rw [le_div_iff₀ hpow3_pos]; linarith
-      linarith [show (0 : ℝ) ≤ 16 * (P.card : ℝ) / (2 : ℝ) ^ j by positivity]
+  have h := card_le_szemerediTrotter_of_forall_le P (dyadicLineShell P j)
+    (fun _ hℓ ↦
+      (isAffineLine_of_mem_spannedLines (Finset.mem_filter.mp hℓ).1).finrank_direction_eq_one)
+    ((pow_one 2).symm.le.trans (Nat.pow_le_pow_right (by decide) hj))
+    (fun _ hℓ ↦ (Finset.mem_filter.mp hℓ).2.1)
+  push_cast at h
+  simpa only [← pow_mul, mul_comm j 3] using h
 
 private lemma sum_pairs_dyadicLineShell_le (P : Finset E2) {j : ℕ} (hj : 1 ≤ j) :
     ∑ ℓ ∈ dyadicLineShell P j,
@@ -417,14 +386,17 @@ private lemma sum_one_div_two_pow_Icc_le (a b : ℕ) :
       ext j; simp only [Finset.mem_Icc, Finset.notMem_empty, iff_false]; omega
     rw [hemp, Finset.sum_empty]; positivity
 
+private lemma sum_two_pow_range_le (m : ℕ) :
+    ∑ k ∈ Finset.range m, (2 : ℝ) ^ k ≤ (2 : ℝ) ^ m := by
+  have hg := geom_sum_eq (by norm_num : (2 : ℝ) ≠ 1) m; norm_num at hg; linarith
+
 private lemma sum_two_pow_Icc_le (a b : ℕ) :
     ∑ j ∈ Finset.Icc a b, (2 : ℝ) ^ j ≤ 2 * (2 : ℝ) ^ b := by
   have hsub : Finset.Icc a b ⊆ Finset.range (b + 1) := fun j hj ↦
     Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.mem_Icc.mp hj).2)
   have hle : ∑ j ∈ Finset.Icc a b, (2 : ℝ) ^ j ≤ ∑ j ∈ Finset.range (b + 1), (2 : ℝ) ^ j :=
     Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ by positivity
-  have hgeom := geom_sum_eq (by norm_num : (2 : ℝ) ≠ 1) (b + 1)
-  rw [pow_succ] at hgeom; norm_num at hgeom; linarith
+  exact hle.trans ((sum_two_pow_range_le (b + 1)).trans_eq (by rw [pow_succ]; ring))
 
 private lemma sum_pairs_highMultiplicity_le (P : Finset E2) (hP : 2 ^ 28 ≤ P.card)
     (hrich : ∀ ℓ ∈ spannedLines ℝ P,
@@ -669,16 +641,371 @@ theorem exists_const_beck_two_extremes_prod :
   have hdim : Module.finrank ℝ (ℝ × ℝ) = 2 := by rw [Module.finrank_prod, Module.finrank_self]
   exact ⟨C₁, c₁, hC₁, hc₁, h hdim⟩
 
+/-! ### 4. Explicit Beck Constants and Bipartite / Two-Extremes Incident-Line Theorems -/
+
+/-- Explicit constant $c_{\mathrm{bip}} = 2^{-19}$ in the bipartite Beck theorem. -/
+noncomputable def bipartiteBeckConst : ℝ := 1 / 2 ^ 19
+
+/-- Definitional expansion of `AffineSubspace.bipartiteBeckConst`. -/
+theorem bipartiteBeckConst_def : bipartiteBeckConst = 1 / 2 ^ 19 := by
+  unfold bipartiteBeckConst; rfl
+
+/-- Positivity of `AffineSubspace.bipartiteBeckConst`. -/
+theorem bipartiteBeckConst_pos : 0 < bipartiteBeckConst := by
+  rw [bipartiteBeckConst_def]; positivity
+
+/-- Explicit constant $c_{\mathrm{Beck}} = c_{\mathrm{bip}} / 3 = (3 \cdot 2^{19})^{-1}$ in Beck's
+two-extremes dichotomy theorem. -/
+noncomputable def beckConst : ℝ := bipartiteBeckConst / 3
+
+/-- Definitional expansion of `AffineSubspace.beckConst`. -/
+theorem beckConst_def : beckConst = bipartiteBeckConst / 3 := by
+  unfold beckConst; rfl
+
+/-- Positivity of `AffineSubspace.beckConst`. -/
+theorem beckConst_pos : 0 < beckConst := by
+  rw [beckConst_def]; exact div_pos bipartiteBeckConst_pos (by norm_num)
+
+private lemma sum_biUnion_le_nat {α β : Type*} [DecidableEq β] (s : Finset α)
+    (t : α → Finset β) (f : β → ℕ) :
+    ∑ y ∈ s.biUnion t, f y ≤ ∑ x ∈ s, ∑ y ∈ t x, f y := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert a s' ha ih =>
+    rw [Finset.biUnion_insert, Finset.sum_insert ha]
+    have hu := Finset.sum_union_inter (s₁ := t a) (s₂ := s'.biUnion t) (f := f); omega
+
+private lemma sum_union_le_real {α : Type*} [DecidableEq α] (s₁ s₂ : Finset α) {f : α → ℝ}
+    (hf : ∀ x, 0 ≤ f x) : ∑ x ∈ s₁ ∪ s₂, f x ≤ (∑ x ∈ s₁, f x) + ∑ x ∈ s₂, f x := by
+  linarith [Finset.sum_union_inter (s₁ := s₁) (s₂ := s₂) (f := f),
+    Finset.sum_nonneg (s := s₁ ∩ s₂) fun x _ ↦ hf x]
+
+private lemma card_badPairs_bipartiteBeck_le [DecidableEq E2]
+    [∀ ℓ : AffineSubspace ℝ E2, DecidablePred (· ∈ ℓ)]
+    {P' Q' : Finset E2} {N : ℕ} (hN_large : 2 ^ 18 ≤ N) (hdisj' : Disjoint P' Q')
+    (hP'_card : P'.card = N) (hQ'_card : Q'.card = N)
+    (hcol_line : ∀ ℓ : AffineSubspace ℝ E2,
+      Module.finrank ℝ ℓ.direction = 1 → ((Q'.filter (· ∈ ℓ)).card : ℝ) ≤ (N : ℝ) / 2 ^ 18) :
+    (((P' ×ˢ Q').filter fun pq ↦
+      2 ^ 17 ≤ ((P' ∪ Q').filter (· ∈ line[ℝ, pq.1, pq.2])).card).card : ℝ) ≤
+        (N : ℝ) ^ 2 / 2 := by
+  let : DecidableEq (AffineSubspace ℝ E2) := Classical.decEq _
+  let S := P' ∪ Q'
+  have hS_card : S.card = 2 * N := by
+    rw [Finset.card_union_of_disjoint hdisj', hP'_card, hQ'_card]; omega
+  set J : ℕ := Nat.log 2 (2 * N)
+  have hJ_ge : 19 ≤ J := Nat.le_log_of_pow_le Nat.one_lt_two (by omega : 2 ^ 19 ≤ 2 * N)
+  have hpowJ_le : 2 ^ J ≤ 2 * N := Nat.pow_log_le_self 2 (by omega)
+  set badPairs :=
+    (P' ×ˢ Q').filter fun pq ↦ 2 ^ 17 ≤ (S.filter (· ∈ line[ℝ, pq.1, pq.2])).card
+  have hbad_le_sum : badPairs.card ≤
+      ∑ k ∈ Finset.Icc 17 J,
+        ∑ ℓ ∈ dyadicLineShell S k, (P'.filter (· ∈ ℓ)).card * (Q'.filter (· ∈ ℓ)).card := by
+    let U := (Finset.Icc 17 J).biUnion (dyadicLineShell S)
+    have hbad_sub :
+        badPairs ⊆ U.biUnion fun ℓ ↦ (P'.filter (· ∈ ℓ)) ×ˢ (Q'.filter (· ∈ ℓ)) := by
+      intro ⟨p, q⟩ hpq
+      obtain ⟨hpq_mem, hK_le⟩ := Finset.mem_filter.mp hpq
+      obtain ⟨hpP, hqQ⟩ := Finset.mem_product.mp hpq_mem
+      have hpq_ne : p ≠ q := fun h ↦ Finset.disjoint_left.mp hdisj' hpP (h ▸ hqQ)
+      set ℓ := line[ℝ, p, q]
+      have hℓ_sp : ℓ ∈ spannedLines ℝ S := mem_spannedLines_iff.mpr
+        ⟨p, Finset.mem_union_left _ hpP, q, Finset.mem_union_right _ hqQ, hpq_ne, rfl⟩
+      set m := pointLineIncidences S {ℓ}
+      have hm_eq : m = (S.filter (· ∈ ℓ)).card := pointLineIncidences_singleton_right S ℓ
+      have hK_le' : 2 ^ 17 ≤ m := hm_eq ▸ hK_le
+      have hℓ_U : ℓ ∈ U := Finset.mem_biUnion.mpr ⟨Nat.log 2 m, Finset.mem_Icc.mpr
+        ⟨Nat.le_log_of_pow_le Nat.one_lt_two hK_le',
+          Nat.log_mono_right (hm_eq ▸ (Finset.card_filter_le _ _).trans hS_card.le)⟩,
+        Finset.mem_filter.mpr ⟨hℓ_sp, Nat.pow_log_le_self 2 (by omega),
+          Nat.lt_pow_succ_log_self Nat.one_lt_two m⟩⟩
+      exact Finset.mem_biUnion.mpr ⟨ℓ, hℓ_U, Finset.mem_product.mpr
+        ⟨Finset.mem_filter.mpr ⟨hpP, left_mem_affineSpan_pair ℝ p q⟩,
+         Finset.mem_filter.mpr ⟨hqQ, right_mem_affineSpan_pair ℝ p q⟩⟩⟩
+    exact (Finset.card_le_card hbad_sub).trans <| Finset.card_biUnion_le.trans <|
+      (Finset.sum_congr rfl fun _ _ ↦ Finset.card_product _ _).le.trans
+        (sum_biUnion_le_nat _ _ _)
+  set c₀ : ℝ := 1 / 2 ^ 18
+  have hc₀_val : c₀ = 1 / 2 ^ 18 := rfl
+  have hshell_bound : ∀ k ∈ Finset.Icc 17 J,
+      ((∑ ℓ ∈ dyadicLineShell S k, (P'.filter (· ∈ ℓ)).card * (Q'.filter (· ∈ ℓ)).card : ℕ) : ℝ) ≤
+        16384 * (N : ℝ) ^ 2 * ((1 : ℝ) / (2 : ℝ) ^ k) +
+          min (32 * (N : ℝ) * (2 : ℝ) ^ k) (64 * c₀ * (N : ℝ) ^ 2) := fun k hk ↦ by
+    have hk17 : 17 ≤ k := (Finset.mem_Icc.mp hk).1
+    have hcard_shell : ((dyadicLineShell S k).card : ℝ) ≤
+        16384 * (N : ℝ) ^ 2 / (2 : ℝ) ^ (3 * k) + 32 * (N : ℝ) / (2 : ℝ) ^ k := by
+      have hle_rich := card_dyadicLineShell_le S (le_trans (by decide) hk17)
+      rw [hS_card, Nat.cast_mul, Nat.cast_ofNat] at hle_rich
+      linarith [show 4096 * (2 * (N : ℝ)) ^ 2 / (2 : ℝ) ^ (3 * k) +
+        16 * (2 * (N : ℝ)) / (2 : ℝ) ^ k =
+        16384 * (N : ℝ) ^ 2 / (2 : ℝ) ^ (3 * k) + 32 * (N : ℝ) / (2 : ℝ) ^ k by ring]
+    set M_k : ℝ := min ((2 : ℝ) ^ (2 * k)) (2 * (2 : ℝ) ^ k * c₀ * (N : ℝ))
+    have hterm : ∀ ℓ ∈ dyadicLineShell S k,
+        (((P'.filter (· ∈ ℓ)).card * (Q'.filter (· ∈ ℓ)).card : ℕ) : ℝ) ≤ M_k :=
+      fun ℓ hℓ ↦ by
+        obtain ⟨hℓ_sp, _, hlt_2k⟩ := Finset.mem_filter.mp hℓ
+        rw [pointLineIncidences_singleton_right] at hlt_2k
+        set a := (P'.filter (· ∈ ℓ)).card; set b := (Q'.filter (· ∈ ℓ)).card
+        have hab_eq : a + b = (S.filter (· ∈ ℓ)).card := by
+          rw [Finset.filter_union (· ∈ ℓ) P' Q', Finset.card_union_of_disjoint
+            (hdisj'.mono (Finset.filter_subset _ _) (Finset.filter_subset _ _))]
+        have hab_le : (a : ℝ) + (b : ℝ) ≤ 2 * (2 : ℝ) ^ k := by
+          exact_mod_cast (show a + b ≤ 2 * 2 ^ k by rw [← hab_eq, pow_succ'] at hlt_2k; omega)
+        have ha_le : (a : ℝ) ≤ 2 * (2 : ℝ) ^ k := by
+          linarith [(Nat.cast_nonneg b : (0 : ℝ) ≤ b)]
+        have hb_le : (b : ℝ) ≤ c₀ * (N : ℝ) := by
+          simpa [hc₀_val, div_eq_inv_mul, mul_comm] using
+            hcol_line ℓ (isAffineLine_of_mem_spannedLines hℓ_sp).finrank_direction_eq_one
+        rw [Nat.cast_mul, le_min_iff]; refine ⟨?_, ?_⟩
+        · have hpow_sq : (2 * (2 : ℝ) ^ k) ^ 2 = 4 * (2 : ℝ) ^ (2 * k) := by
+            rw [mul_pow, ← pow_mul, mul_comm k 2]; ring
+          linarith [sq_nonneg ((a : ℝ) - (b : ℝ)), pow_le_pow_left₀ (by positivity) hab_le 2,
+            show ((a : ℝ) + (b : ℝ)) ^ 2 - 4 * ((a : ℝ) * (b : ℝ)) =
+              ((a : ℝ) - (b : ℝ)) ^ 2 by ring]
+        · linarith [mul_le_mul ha_le hb_le (Nat.cast_nonneg b) (by positivity),
+            show (2 * (2 : ℝ) ^ k) * (c₀ * (N : ℝ)) = 2 * (2 : ℝ) ^ k * c₀ * (N : ℝ) by ring]
+    have hsum_shell :
+        ((∑ ℓ ∈ dyadicLineShell S k,
+            (P'.filter (· ∈ ℓ)).card * (Q'.filter (· ∈ ℓ)).card : ℕ) : ℝ) ≤
+          ((dyadicLineShell S k).card : ℝ) * M_k := by
+      rw [Nat.cast_sum, ← nsmul_eq_mul]; exact Finset.sum_le_card_nsmul _ _ _ hterm
+    have hprod_le : ((dyadicLineShell S k).card : ℝ) * M_k ≤
+        (16384 * (N : ℝ) ^ 2 / (2 : ℝ) ^ (3 * k) + 32 * (N : ℝ) / (2 : ℝ) ^ k) * M_k :=
+      mul_le_mul_of_nonneg_right hcard_shell (le_min (by positivity) (by positivity))
+    have h1_part : (16384 * (N : ℝ) ^ 2 / (2 : ℝ) ^ (3 * k)) * M_k ≤
+        16384 * (N : ℝ) ^ 2 * ((1 : ℝ) / (2 : ℝ) ^ k) :=
+      (mul_le_mul_of_nonneg_left (min_le_left _ _) (by positivity)).trans_eq (by
+        rw [show (2 : ℝ) ^ (3 * k) = (2 : ℝ) ^ (2 * k) * (2 : ℝ) ^ k by
+          rw [← pow_add]; congr 1; omega]; field_simp)
+    have h2_part : (32 * (N : ℝ) / (2 : ℝ) ^ k) * M_k ≤
+        min (32 * (N : ℝ) * (2 : ℝ) ^ k) (64 * c₀ * (N : ℝ) ^ 2) :=
+      le_min ((mul_le_mul_of_nonneg_left (min_le_left _ _) (by positivity)).trans_eq (by
+          rw [show (2 : ℝ) ^ (2 * k) = (2 : ℝ) ^ k * (2 : ℝ) ^ k by
+            rw [← pow_add]; congr 1; omega]; field_simp))
+        ((mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity)).trans_eq
+          (by field_simp; ring))
+    linarith
+  have hsum_first :
+      ∑ k ∈ Finset.Icc 17 J, 16384 * (N : ℝ) ^ 2 * ((1 : ℝ) / (2 : ℝ) ^ k) ≤
+        (N : ℝ) ^ 2 / 4 := by
+    rw [← Finset.mul_sum]
+    linarith [mul_le_mul_of_nonneg_left (sum_one_div_two_pow_Icc_le 17 J)
+      (by positivity : 0 ≤ 16384 * (N : ℝ) ^ 2),
+      show 16384 * (N : ℝ) ^ 2 * (2 / (2 : ℝ) ^ 17) = (N : ℝ) ^ 2 / 4 by ring]
+  have hsub_idx : Finset.Icc 17 J ⊆ Finset.range (J - 18) ∪ Finset.Icc (J - 18) J :=
+    fun k hk ↦
+      if hlt : k < J - 18 then Finset.mem_union_left _ (Finset.mem_range.mpr hlt)
+      else Finset.mem_union_right _ (Finset.mem_Icc.mpr ⟨by omega, (Finset.mem_Icc.mp hk).2⟩)
+  have hpow_J18 : (2 : ℝ) ^ (J - 18) ≤ 2 * c₀ * (N : ℝ) := by
+    have hnat : 2 ^ (J - 18) * 2 ^ 18 ≤ 2 * N := by
+      rw [← pow_add, show J - 18 + 18 = J by omega]; exact hpowJ_le
+    rw [hc₀_val]
+    linarith [show (2 : ℝ) ^ (J - 18) * (2 : ℝ) ^ 18 ≤ 2 * N by exact_mod_cast hnat]
+  have hsum_second :
+      ∑ k ∈ Finset.Icc 17 J, min (32 * (N : ℝ) * (2 : ℝ) ^ k) (64 * c₀ * (N : ℝ) ^ 2) ≤
+        (N : ℝ) ^ 2 / 4 := by
+    let g : ℕ → ℝ := fun k ↦ min (32 * (N : ℝ) * (2 : ℝ) ^ k) (64 * c₀ * (N : ℝ) ^ 2)
+    have hg_nn : ∀ k, 0 ≤ g k := fun _ ↦ le_min (by positivity) (by positivity)
+    have hlow : ∑ k ∈ Finset.range (J - 18), g k ≤ 64 * c₀ * (N : ℝ) ^ 2 :=
+      (Finset.sum_le_sum fun _ _ ↦ min_le_left _ _).trans <| by
+        rw [← Finset.mul_sum]
+        exact (mul_le_mul_of_nonneg_left ((sum_two_pow_range_le _).trans hpow_J18)
+          (by positivity)).trans_eq (by ring)
+    have hhigh : ∑ k ∈ Finset.Icc (J - 18) J, g k ≤ 1216 * c₀ * (N : ℝ) ^ 2 :=
+      (Finset.sum_le_sum fun _ _ ↦ min_le_right _ _).trans_eq <| by
+        rw [Finset.sum_const, show (Finset.Icc (J - 18) J).card = 19 by rw [Nat.card_Icc]; omega]
+        norm_num; ring
+    exact (Finset.sum_le_sum_of_subset_of_nonneg hsub_idx fun k _ _ ↦ hg_nn k).trans <|
+      (sum_union_le_real _ _ hg_nn).trans <| (add_le_add hlow hhigh).trans <| by
+        rw [hc₀_val]; nlinarith [sq_nonneg (N : ℝ)]
+  have h1 : (badPairs.card : ℝ) ≤ ∑ k ∈ Finset.Icc 17 J,
+      ((∑ ℓ ∈ dyadicLineShell S k,
+        (P'.filter (· ∈ ℓ)).card * (Q'.filter (· ∈ ℓ)).card : ℕ) : ℝ) := by
+    exact_mod_cast hbad_le_sum
+  have h2 := Finset.sum_le_sum hshell_bound
+  rw [Finset.sum_add_distrib] at h2; linarith
+
+/-- **Strengthened Bipartite Beck Theorem for Incident Spanned Lines**: if `P, Q ⊆ E2` are
+disjoint finite sets of size at least `N ≥ 1` and every collinear subset of `Q` has cardinality at
+most `2 * bipartiteBeckConst * N`, then some `p ∈ P` satisfies
+`2 * bipartiteBeckConst * N ≤ (incidentSpannedLines ℝ (insert p Q) p).card`. -/
+theorem exists_card_incidentSpannedLines_ge_two_mul_bipartiteBeck
+    [DecidableEq (EuclideanSpace ℝ (Fin 2))]
+    (P Q : Finset (EuclideanSpace ℝ (Fin 2))) {N : ℕ}
+    (hN : 1 ≤ N) (hdisj : Disjoint P Q) (hP : N ≤ P.card) (hQ : N ≤ Q.card)
+    (hcol : ∀ T ⊆ Q, Collinear ℝ (T : Set (EuclideanSpace ℝ (Fin 2))) →
+      (T.card : ℝ) ≤ 2 * bipartiteBeckConst * (N : ℝ)) :
+    ∃ p ∈ P, 2 * bipartiteBeckConst * (N : ℝ) ≤
+      ((incidentSpannedLines ℝ (insert p Q) p).card : ℝ) := by
+  let : ∀ ℓ : AffineSubspace ℝ E2, DecidablePred (· ∈ ℓ) := fun _ ↦ Classical.decPred _
+  let : DecidableEq (AffineSubspace ℝ E2) := Classical.decEq _
+  have hc₀_eq : 2 * bipartiteBeckConst * (N : ℝ) = (N : ℝ) / 2 ^ 18 := by
+    rw [bipartiteBeckConst_def]; ring
+  obtain ⟨P', hP'P, hP'_card⟩ := Finset.exists_subset_card_eq hP
+  obtain ⟨Q', hQ'Q, hQ'_card⟩ := Finset.exists_subset_card_eq hQ
+  have hdisj' : Disjoint P' Q' := hdisj.mono hP'P hQ'Q
+  obtain ⟨q₀, hq₀⟩ := Finset.card_pos.mp (by omega : 0 < Q'.card)
+  have h1_le_cN : 1 ≤ (N : ℝ) / 2 ^ 18 := by
+    rw [← hc₀_eq]
+    simpa using hcol {q₀} (Finset.singleton_subset_iff.mpr (hQ'Q hq₀))
+      (by simpa using collinear_singleton ℝ q₀)
+  have hN_large : 2 ^ 18 ≤ N := by exact_mod_cast (show (2 : ℝ) ^ 18 ≤ (N : ℝ) by linarith)
+  have hcol_line : ∀ ℓ : AffineSubspace ℝ E2,
+      Module.finrank ℝ ℓ.direction = 1 → ((Q'.filter (· ∈ ℓ)).card : ℝ) ≤ (N : ℝ) / 2 ^ 18 :=
+    fun ℓ hℓ ↦ by
+      have : FiniteDimensional ℝ ℓ.direction := Module.finite_of_finrank_pos (by omega)
+      have hvec : vectorSpan ℝ ((Q'.filter (· ∈ ℓ) : Finset E2) : Set E2) ≤ ℓ.direction := by
+        rw [← direction_affineSpan]
+        exact direction_le (affineSpan_le.mpr fun _ hx ↦ (Finset.mem_filter.mp hx).2)
+      exact hc₀_eq ▸ hcol _ ((Finset.filter_subset _ _).trans hQ'Q)
+        (collinear_iff_finrank_le_one.mpr ((Submodule.finrank_mono hvec).trans hℓ.le))
+  let S := P' ∪ Q'; set K : ℕ := 2 ^ 17
+  let goodPairs := (P' ×ˢ Q').filter fun pq ↦ (S.filter (· ∈ line[ℝ, pq.1, pq.2])).card < K
+  let badPairs := (P' ×ˢ Q').filter fun pq ↦ K ≤ (S.filter (· ∈ line[ℝ, pq.1, pq.2])).card
+  have hpart_card : goodPairs.card + badPairs.card = N ^ 2 := by
+    have hsplit := Finset.card_filter_add_card_filter_not (s := P' ×ˢ Q')
+      (fun pq ↦ (S.filter (· ∈ line[ℝ, pq.1, pq.2])).card < K)
+    have hbad_eq : badPairs =
+        (P' ×ˢ Q').filter (fun pq ↦ ¬ (S.filter (· ∈ line[ℝ, pq.1, pq.2])).card < K) := by
+      ext pq; simp [badPairs]
+    rw [hbad_eq, hsplit, Finset.card_product, hP'_card, hQ'_card, sq]
+  have hbad_real : (badPairs.card : ℝ) ≤ (N : ℝ) ^ 2 / 2 :=
+    card_badPairs_bipartiteBeck_le hN_large hdisj' hP'_card hQ'_card hcol_line
+  have hpart_real : (goodPairs.card : ℝ) + (badPairs.card : ℝ) = (N : ℝ) ^ 2 := by
+    exact_mod_cast hpart_card
+  let goodFiber : E2 → Finset E2 :=
+    fun p ↦ Q'.filter fun q ↦ (S.filter (· ∈ line[ℝ, p, q])).card < K
+  have hgood_sum : (goodPairs.card : ℝ) = ∑ p ∈ P', ((goodFiber p).card : ℝ) := by
+    exact_mod_cast (show goodPairs.card = ∑ p ∈ P', (goodFiber p).card by
+      rw [Finset.card_filter, Finset.sum_product]
+      exact Finset.sum_congr rfl fun _ _ ↦ (Finset.card_filter _ _).symm)
+  have hex_p : ∃ p ∈ P', (N : ℝ) / 2 ≤ ((goodFiber p).card : ℝ) := by
+    by_contra hall; push Not at hall
+    have hsum_lt := Finset.sum_lt_sum_of_nonempty (Finset.card_pos.mp (by omega)) hall
+    rw [← hgood_sum, Finset.sum_const, hP'_card, nsmul_eq_mul] at hsum_lt; nlinarith
+  obtain ⟨p, hpP', hp_good⟩ := hex_p; set Qp := goodFiber p
+  have hQp_le_mul : Qp.card ≤ (incidentSpannedLines ℝ (insert p Q') p).card * K := by
+    have hcov :
+        Qp ⊆ (incidentSpannedLines ℝ (insert p Q') p).biUnion fun ℓ ↦ Qp.filter (· ∈ ℓ) :=
+      fun q hq ↦ by
+        have hqQ' := (Finset.mem_filter.mp hq).1
+        exact Finset.mem_biUnion.mpr ⟨line[ℝ, p, q], mem_incidentSpannedLines_insert_self_iff.mpr
+          ⟨q, hqQ', fun h ↦ Finset.disjoint_left.mp hdisj' hpP' (h ▸ hqQ'), rfl⟩,
+          Finset.mem_filter.mpr ⟨hq, right_mem_affineSpan_pair ℝ p q⟩⟩
+    refine (Finset.card_le_card hcov).trans <| Finset.card_biUnion_le.trans ?_
+    rw [← smul_eq_mul, ← Finset.sum_const]; refine Finset.sum_le_sum fun ℓ hℓ_mem ↦ ?_
+    rcases (Qp.filter (· ∈ ℓ)).eq_empty_or_nonempty with hemp | ⟨q₁, hq₁⟩
+    · rw [hemp, Finset.card_empty]; exact Nat.zero_le K
+    · obtain ⟨hq₁_Qp, hq₁_ℓ⟩ := Finset.mem_filter.mp hq₁
+      obtain ⟨hq₁_Q', hq₁_K⟩ := Finset.mem_filter.mp hq₁_Qp
+      have hpq₁ : p ≠ q₁ := fun h ↦ Finset.disjoint_left.mp hdisj' hpP' (h ▸ hq₁_Q')
+      have hℓ_aff : ℓ.IsAffineLine :=
+        isAffineLine_of_mem_spannedLines (mem_incidentSpannedLines_iff.mp hℓ_mem).1
+      have hline_eq := (isAffineLine_affineSpan_pair hpq₁).eq_of_mem hℓ_aff hpq₁
+        (left_mem_affineSpan_pair ℝ p q₁) (right_mem_affineSpan_pair ℝ p q₁)
+        (mem_incidentSpannedLines_iff.mp hℓ_mem).2 hq₁_ℓ
+      refine (Finset.card_le_card fun _ hx ↦ ?_).trans hq₁_K.le
+      obtain ⟨hx_Qp, hx_ℓ⟩ := Finset.mem_filter.mp hx
+      exact Finset.mem_filter.mpr
+        ⟨Finset.mem_union_right _ (Finset.mem_filter.mp hx_Qp).1, hline_eq ▸ hx_ℓ⟩
+  have hQp_real :
+      (Qp.card : ℝ) ≤ ((incidentSpannedLines ℝ (insert p Q') p).card : ℝ) * (2 : ℝ) ^ 17 := by
+    rw [← show (K : ℝ) = (2 : ℝ) ^ 17 by norm_num [K]]; exact_mod_cast hQp_le_mul
+  have hmono : ((incidentSpannedLines ℝ (insert p Q') p).card : ℝ) ≤
+      ((incidentSpannedLines ℝ (insert p Q) p).card : ℝ) := by
+    exact_mod_cast Finset.card_le_card (incidentSpannedLines_insert_self_mono p hQ'Q)
+  exact ⟨p, hP'P hpP', by rw [hc₀_eq]; linarith⟩
+
+/-- **Bipartite Beck Theorem for Incident Spanned Lines**: if `P, Q ⊆ EuclideanSpace ℝ (Fin 2)`
+are disjoint finite sets of size at least `N ≥ 1` and every collinear subset of `Q` has
+cardinality at most `bipartiteBeckConst * N`, then some point `p ∈ P` determines at least
+`bipartiteBeckConst * N` lines in `incidentSpannedLines ℝ (insert p Q) p`. -/
+theorem exists_card_incidentSpannedLines_ge_bipartiteBeck
+    [DecidableEq (EuclideanSpace ℝ (Fin 2))]
+    (P Q : Finset (EuclideanSpace ℝ (Fin 2))) {N : ℕ} (hN : 1 ≤ N)
+    (hdisj : Disjoint P Q) (hP : N ≤ P.card) (hQ : N ≤ Q.card)
+    (hcol : ∀ T ⊆ Q, Collinear ℝ (T : Set (EuclideanSpace ℝ (Fin 2))) →
+      (T.card : ℝ) ≤ bipartiteBeckConst * (N : ℝ)) :
+    ∃ p ∈ P, bipartiteBeckConst * (N : ℝ) ≤
+      ((incidentSpannedLines ℝ (insert p Q) p).card : ℝ) := by
+  have hcN_nn : 0 ≤ bipartiteBeckConst * (N : ℝ) :=
+    mul_nonneg bipartiteBeckConst_pos.le (Nat.cast_nonneg N)
+  obtain ⟨p, hp, hge⟩ := exists_card_incidentSpannedLines_ge_two_mul_bipartiteBeck
+    P Q hN hdisj hP hQ fun T hT hTc ↦ (hcol T hT hTc).trans (by linarith)
+  exact ⟨p, hp, le_trans (by linarith) hge⟩
+
+/-- **Beck's Two-Extremes Dichotomy Theorem**: for every finite point set
+`S ⊆ EuclideanSpace ℝ (Fin 2)`, either some affine line `ℓ` contains at least `beckConst * S.card`
+points of `S`, or some `p ∈ S` spans at least `beckConst * S.card` lines in
+`incidentSpannedLines ℝ S p`. -/
+theorem exists_line_or_incidentSpannedLines_ge_beck (S : Finset (EuclideanSpace ℝ (Fin 2))) :
+    (∃ ℓ : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)), Module.finrank ℝ ℓ.direction = 1 ∧
+      beckConst * (S.card : ℝ) ≤ (pointLineIncidences S {ℓ} : ℝ)) ∨
+    (∃ p ∈ S, beckConst * (S.card : ℝ) ≤ ((incidentSpannedLines ℝ S p).card : ℝ)) := by
+  classical
+  let e₀ : E2 := EuclideanSpace.single 0 (1 : ℝ)
+  have he₀ : e₀ ≠ 0 := fun h ↦ by simpa [e₀] using congrFun (congrArg WithLp.ofLp h) 0
+  rcases S.eq_empty_or_nonempty with rfl | ⟨p₀, hp₀⟩
+  · exact Or.inl ⟨innerEqLine e₀ 0, finrank_direction_innerEqLine he₀ 0, by simp⟩
+  · by_cases hsmall : beckConst * (S.card : ℝ) ≤ 1
+    · refine Or.inl ⟨innerEqLine e₀ ⟪e₀, p₀⟫, finrank_direction_innerEqLine he₀ _,
+        hsmall.trans ?_⟩
+      exact_mod_cast (show 1 ≤ pointLineIncidences S {innerEqLine e₀ ⟪e₀, p₀⟫} by
+        rw [pointLineIncidences_singleton_right]
+        exact Finset.card_pos.mpr
+          ⟨p₀, Finset.mem_filter.mpr ⟨hp₀, (mem_innerEqLine_iff _ _ _).mpr rfl⟩⟩)
+    · push Not at hsmall
+      by_cases hline : ∃ ℓ : AffineSubspace ℝ E2, Module.finrank ℝ ℓ.direction = 1 ∧
+          beckConst * (S.card : ℝ) ≤ (pointLineIncidences S {ℓ} : ℝ)
+      · exact Or.inl hline
+      · push Not at hline
+        have hScard_ge2 : 2 ≤ S.card := by
+          exact_mod_cast (show (2 : ℝ) ≤ S.card by
+            rw [beckConst_def, bipartiteBeckConst_def] at hsmall; linarith)
+        set N := S.card / 2
+        have hbeck_le_bip : beckConst * (S.card : ℝ) ≤ bipartiteBeckConst * (N : ℝ) := by
+          rw [beckConst_def]
+          nlinarith [bipartiteBeckConst_pos,
+            show (S.card : ℝ) ≤ 3 * N by exact_mod_cast (by omega)]
+        have hcol_S : ∀ T ⊆ S, Collinear ℝ (T : Set E2) →
+            (T.card : ℝ) ≤ bipartiteBeckConst * (N : ℝ) := by
+          intro T hTS hcol
+          rcases le_or_gt T.card 1 with hle1 | hgt1
+          · exact ((Nat.cast_le (α := ℝ)).mpr hle1).trans
+              (by simpa using hsmall.le.trans hbeck_le_bip)
+          · obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp hgt1
+            have hT_le : T.card ≤ pointLineIncidences S {line[ℝ, a, b]} := by
+              rw [pointLineIncidences_singleton_right]
+              exact Finset.card_le_card fun r hr ↦
+                Finset.mem_filter.mpr ⟨hTS hr, hcol.mem_affineSpan_of_mem_of_ne ha hb hr hab⟩
+            have hline_ab := hline line[ℝ, a, b]
+              (isAffineLine_affineSpan_pair hab).finrank_direction_eq_one
+            exact (by exact_mod_cast hT_le : (T.card : ℝ) ≤ _).trans
+              (hline_ab.le.trans hbeck_le_bip)
+        obtain ⟨P, hPS, hP_card⟩ := Finset.exists_subset_card_eq (by omega : N ≤ S.card)
+        obtain ⟨Q, hQ_sdiff, hQ_card⟩ := Finset.exists_subset_card_eq
+          (show N ≤ (S \ P).card by rw [Finset.card_sdiff_of_subset hPS, hP_card]; omega)
+        have hQS : Q ⊆ S := hQ_sdiff.trans Finset.sdiff_subset
+        obtain ⟨p, hpP, hp_ge⟩ := exists_card_incidentSpannedLines_ge_bipartiteBeck P Q (by omega)
+          (Finset.disjoint_left.mpr fun _ hxP hxQ ↦ (Finset.mem_sdiff.mp (hQ_sdiff hxQ)).2 hxP)
+          hP_card.ge hQ_card.ge fun T hTQ hTc ↦ hcol_S T (hTQ.trans hQS) hTc
+        have hmono : ((incidentSpannedLines ℝ (insert p Q) p).card : ℝ) ≤
+            ((incidentSpannedLines ℝ S p).card : ℝ) := by
+          exact_mod_cast Finset.card_le_card
+            (incidentSpannedLines_mono (Finset.insert_subset_iff.mpr ⟨hPS hpP, hQS⟩))
+        exact Or.inr ⟨p, hPS hpP, hbeck_le_bip.trans (hp_ge.trans hmono)⟩
+
 end Beck
 
-/-! ### 4. Non-Vacuity and Hypothesis-Sharpness Witnesses -/
+/-! ### 5. Non-Vacuity and Hypothesis-Sharpness Witnesses -/
 
 section Witnesses
 
 /-- Non-vacuity witness on `EuclideanSpace ℝ (Fin 2)`: the three vertices `{0, e₀, e₁}` of the
 standard right triangle have `P.card = 3`, satisfy `lowMultiplicityLinePairs ℝ 3 P = 6`, and
 every pair of distinct points spans a line of multiplicity `2`. -/
-theorem exists_lowMultiplicityLinePairs_triangle_witness :
+private theorem exists_lowMultiplicityLinePairs_triangle_witness :
     ∃ P : Finset (EuclideanSpace ℝ (Fin 2)),
       P.card = 3 ∧ lowMultiplicityLinePairs ℝ 3 P = 6 ∧
         ∀ p ∈ P, ∀ q ∈ P, p ≠ q →
@@ -747,7 +1074,7 @@ theorem exists_lowMultiplicityLinePairs_triangle_witness :
 collinear point set `P ⊆ EuclideanSpace ℝ (Fin 2)` and a single line `ℓ₀` containing every line
 spanned by distinct points of `P`, showing that the rich-line branch in Beck's theorem cannot be
 omitted. -/
-theorem exists_collinear_beck_sharpness_witness {n : ℕ} (hn : 2 ≤ n) :
+private theorem exists_collinear_beck_sharpness_witness {n : ℕ} (hn : 2 ≤ n) :
     ∃ (P : Finset (EuclideanSpace ℝ (Fin 2)))
       (ℓ₀ : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))),
       P.card = n ∧ Module.finrank ℝ ℓ₀.direction = 1 ∧

@@ -44,6 +44,11 @@ remaining vertices.
 - `SimpleGraph.greedyWeightedIndep_witness_completeGraph_fin_three`,
   `SimpleGraph.greedyWeightedIndep_witness_pathGraph_three`,
   `SimpleGraph.greedyWeightedIndep_witness_starGraph_fin_four`.
+
+## References
+
+* Ivan Ilin, Peter Richtárik, *Local Work, Global Progress: A Convergence Theory of AI Agent
+  Collaboration*, arXiv:2610.28286 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

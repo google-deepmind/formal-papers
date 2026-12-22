@@ -32,6 +32,11 @@ and strict positivity, proved under standard Lean axioms.
   `NumericalAnalysis.FuzzyNumber.IsPositive.hmf_pos`,
   `NumericalAnalysis.FuzzyNumber.isPositive_ofReal_iff`,
   `NumericalAnalysis.FuzzyNumber.isPositive_triangular_iff`.
+
+## References
+
+* Abha Tripathi, S. P. Tiwari, J. Kavikumar, *Granular F-transform and its application*,
+  arXiv:2211.09700 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

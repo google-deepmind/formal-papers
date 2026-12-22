@@ -284,7 +284,7 @@ theorem addFactorizationMap_eq_zero_iff (z : AddFactorization M) :
     have hza_pos : ∃ k : ℕ, z a = k + 1 := Nat.exists_eq_succ_of_ne_zero hza
     obtain ⟨k, hk⟩ := hza_pos
     rw [hk, succ_nsmul'] at hunit
-    exact a.2.not_isAddUnit (IsAddUnit.add_iff.mp hunit).1
+    exact a.property.not_isAddUnit (IsAddUnit.add_iff.mp hunit).1
   · rintro rfl
     exact map_zero _
 
@@ -372,7 +372,7 @@ theorem AddIrreducible.addFactorizationsOf_eq {x : M} (hx : AddIrreducible x) :
       rw [← addFactorizationMap_apply, hz] at hs
       rw [hs, hk, succ_nsmul', add_assoc]
     rcases hx_red.isAddUnit_or_isAddUnit hsplit with ha_u | hrem_u
-    · exact absurd ha_u a.2.not_isAddUnit
+    · exact absurd ha_u a.property.not_isAddUnit
     · have ha_u_eq : (a : ReducedAddMonoid M) = toReduced x := by
         rw [isAddUnit_iff_eq_zero] at hrem_u
         rw [hsplit, hrem_u, add_zero]
@@ -385,7 +385,7 @@ theorem AddIrreducible.addFactorizationsOf_eq {x : M} (hx : AddIrreducible x) :
         by_contra hk_ne
         obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hk_ne
         rw [hm, succ_nsmul', add_assoc] at hrem_zero
-        exact a.2.not_isAddUnit (IsAddUnit.add_iff.mp (hrem_zero ▸ isAddUnit_zero)).1
+        exact a.property.not_isAddUnit (IsAddUnit.add_iff.mp (hrem_zero ▸ isAddUnit_zero)).1
       have herase0 :
           addFactorizationMap M (z.erase a) = 0 := by
         rw [addFactorizationMap_apply]
@@ -398,7 +398,7 @@ theorem AddIrreducible.addFactorizationsOf_eq {x : M} (hx : AddIrreducible x) :
         rw [← ha_eq, Finsupp.single_eq_same]
         exact hza1
       · have hzb : z b = (z.erase a) b := (Finsupp.erase_ne hba).symm
-        rw [hzb, hze, Finsupp.coe_zero, Pi.zero_apply,
+        rw [hzb, hze, FunLike.coe_zero, Pi.zero_apply,
           Finsupp.single_eq_of_ne (fun h ↦ hba (h.trans ha_eq.symm))]
   · rintro rfl
     simp
@@ -698,17 +698,17 @@ and the reduced atoms of `N`. -/
 def addIrreducibleReducedEquiv (e : M ≃+ N) :
     {a : ReducedAddMonoid M // AddIrreducible a} ≃
       {b : ReducedAddMonoid N // AddIrreducible b} where
-  toFun a := ⟨toReducedAddEquiv e a.1, a.2.map (toReducedAddEquiv e)⟩
-  invFun b := ⟨(toReducedAddEquiv e).symm b.1, b.2.map (toReducedAddEquiv e).symm⟩
-  left_inv a := Subtype.ext ((toReducedAddEquiv e).symm_apply_apply a.1)
-  right_inv b := Subtype.ext ((toReducedAddEquiv e).apply_symm_apply b.1)
+  toFun a := ⟨toReducedAddEquiv e a.val, a.property.map (toReducedAddEquiv e)⟩
+  invFun b := ⟨(toReducedAddEquiv e).symm b.val, b.property.map (toReducedAddEquiv e).symm⟩
+  left_inv a := Subtype.ext ((toReducedAddEquiv e).symm_apply_apply a.val)
+  right_inv b := Subtype.ext ((toReducedAddEquiv e).apply_symm_apply b.val)
 
 /-- Evaluation of `PaperLib.AddEquiv.addIrreducibleReducedEquiv e`. -/
 @[simp, grind =]
 lemma coe_addIrreducibleReducedEquiv (e : M ≃+ N)
     (a : {a : ReducedAddMonoid M // AddIrreducible a}) :
     ((addIrreducibleReducedEquiv e a : {b : ReducedAddMonoid N // AddIrreducible b}) :
-      ReducedAddMonoid N) = toReducedAddEquiv e a.1 := by
+      ReducedAddMonoid N) = toReducedAddEquiv e a.val := by
   rfl
 
 /-- An additive equivalence `e : M ≃+ N` induces an additive equivalence between factorization
@@ -732,7 +732,7 @@ theorem addFactorizationMap_addFactorizationEquiv (e : M ≃+ N) (z : AddFactori
   · intro a n f _ _ ih
     rw [map_add, map_add, addFactorizationEquiv_single,
       addFactorizationMap_single, coe_addIrreducibleReducedEquiv, ih]
-    change n • toReducedAddEquiv e a.1 + toReducedAddEquiv e (addFactorizationMap M f) =
+    change n • toReducedAddEquiv e a.val + toReducedAddEquiv e (addFactorizationMap M f) =
       toReducedAddEquiv e (addFactorizationMap M (Finsupp.single a n + f))
     rw [map_add, addFactorizationMap_single, map_add, map_nsmul]
 
@@ -905,19 +905,20 @@ def addFactorizationReducedEquiv :
       {a : ReducedAddMonoid M // AddIrreducible a} ≃
         {b : ReducedAddMonoid (ReducedAddMonoid M) // AddIrreducible b} :=
     { toFun := fun a ↦
-        ⟨reducedAddEquivReducedReduced M a.1, a.2.map (reducedAddEquivReducedReduced M)⟩
+        ⟨reducedAddEquivReducedReduced M a.val, a.property.map (reducedAddEquivReducedReduced M)⟩
       invFun := fun b ↦
-        ⟨(reducedAddEquivReducedReduced M).symm b.1,
-          b.2.map (reducedAddEquivReducedReduced M).symm⟩
-      left_inv := fun a ↦ Subtype.ext ((reducedAddEquivReducedReduced M).symm_apply_apply a.1)
-      right_inv := fun b ↦ Subtype.ext ((reducedAddEquivReducedReduced M).apply_symm_apply b.1) }
+        ⟨(reducedAddEquivReducedReduced M).symm b.val,
+          b.property.map (reducedAddEquivReducedReduced M).symm⟩
+      left_inv := fun a ↦ Subtype.ext ((reducedAddEquivReducedReduced M).symm_apply_apply a.val)
+      right_inv := fun b ↦ Subtype.ext ((reducedAddEquivReducedReduced M).apply_symm_apply b.val) }
   Finsupp.domCongr atomEquiv
 
 private lemma addFactorizationReducedEquiv_single
     (a : {a : ReducedAddMonoid M // AddIrreducible a}) (n : ℕ) :
     addFactorizationReducedEquiv M (Finsupp.single a n) =
       Finsupp.single
-        ⟨reducedAddEquivReducedReduced M a.1, a.2.map (reducedAddEquivReducedReduced M)⟩ n :=
+        ⟨reducedAddEquivReducedReduced M a.val, a.property.map
+            (reducedAddEquivReducedReduced M)⟩ n :=
   PaperLib.Finsupp.domCongr_single _ a n
 
 private theorem addFactorizationMap_addFactorizationReducedEquiv (z : AddFactorization M) :
@@ -929,7 +930,7 @@ private theorem addFactorizationMap_addFactorizationReducedEquiv (z : AddFactori
   · intro a n f _ _ ih
     rw [map_add, map_add, addFactorizationReducedEquiv_single,
       addFactorizationMap_single, ih]
-    change n • toReduced a.1 + toReduced (addFactorizationMap M f) =
+    change n • toReduced a.val + toReduced (addFactorizationMap M f) =
       toReduced (addFactorizationMap M (Finsupp.single a n + f))
     rw [map_add, addFactorizationMap_single, map_add, map_nsmul]
 
@@ -1196,19 +1197,19 @@ private noncomputable def finsuppAtomEquiv (ι : Type*) :
   toFun a :=
     Classical.choose <|
       (PaperLib.Finsupp.addIrreducible_iff_mem_range_single_one
-        ((finsuppReducedEquiv ι).symm a.1)).mp (a.2.map (finsuppReducedEquiv ι).symm)
+        ((finsuppReducedEquiv ι).symm a.val)).mp (a.property.map (finsuppReducedEquiv ι).symm)
   invFun i :=
     ⟨toReduced (_root_.Finsupp.single i 1),
       addIrreducible_toReduced_iff.mpr (PaperLib.Finsupp.addIrreducible_single_one i)⟩
   left_inv a := by
     apply Subtype.ext
-    have hirr : AddIrreducible ((finsuppReducedEquiv ι).symm a.1) :=
-      a.2.map (finsuppReducedEquiv ι).symm
+    have hirr : AddIrreducible ((finsuppReducedEquiv ι).symm a.val) :=
+      a.property.map (finsuppReducedEquiv ι).symm
     have h1 := Classical.choose_spec <|
       (PaperLib.Finsupp.addIrreducible_iff_mem_range_single_one _).mp hirr
-    have h2 : toReduced ((finsuppReducedEquiv ι).symm a.1) = a.1 := by
-      change (finsuppReducedEquiv ι) ((finsuppReducedEquiv ι).symm a.1) = a.1
-      exact (finsuppReducedEquiv ι).apply_symm_apply a.1
+    have h2 : toReduced ((finsuppReducedEquiv ι).symm a.val) = a.val := by
+      change (finsuppReducedEquiv ι) ((finsuppReducedEquiv ι).symm a.val) = a.val
+      exact (finsuppReducedEquiv ι).apply_symm_apply a.val
     rw [← h1] at h2
     exact h2
   right_inv i := by
@@ -1238,12 +1239,12 @@ private lemma addFactorizationMap_eq_finsuppReducedEquiv (ι : Type*)
     rw [map_add, ih]
     have hspec := Classical.choose_spec <|
       (PaperLib.Finsupp.addIrreducible_iff_mem_range_single_one
-        ((finsuppReducedEquiv ι).symm a.1)).mp (a.2.map (finsuppReducedEquiv ι).symm)
+        ((finsuppReducedEquiv ι).symm a.val)).mp (a.property.map (finsuppReducedEquiv ι).symm)
     have hatom :
-        finsuppReducedEquiv ι (_root_.Finsupp.single (finsuppAtomEquiv ι a) 1) = a.1 := by
+        finsuppReducedEquiv ι (_root_.Finsupp.single (finsuppAtomEquiv ι a) 1) = a.val := by
       rw [show _root_.Finsupp.single (finsuppAtomEquiv ι a) (1 : ℕ) =
-        (finsuppReducedEquiv ι).symm a.1 from hspec]
-      exact (finsuppReducedEquiv ι).apply_symm_apply a.1
+        (finsuppReducedEquiv ι).symm a.val from hspec]
+      exact (finsuppReducedEquiv ι).apply_symm_apply a.val
     have hsn :
         _root_.Finsupp.single (finsuppAtomEquiv ι a) n =
           n • _root_.Finsupp.single (finsuppAtomEquiv ι a) (1 : ℕ) := by
@@ -1326,8 +1327,8 @@ theorem NNRat.not_isAtomicAddMonoid : ¬ IsAtomicAddMonoid ℚ≥0 := by
       isAddUnit_iff_eq_zero] at hz
     exact h1 hz
   obtain ⟨a, _⟩ := _root_.Finsupp.support_nonempty_iff.mpr hz_ne
-  obtain ⟨x, hx⟩ := toReduced_surjective a.1
-  have hirr_x : AddIrreducible x := addIrreducible_toReduced_iff.mp (hx ▸ a.2)
+  obtain ⟨x, hx⟩ := toReduced_surjective a.val
+  have hirr_x : AddIrreducible x := addIrreducible_toReduced_iff.mp (hx ▸ a.property)
   exact NNRat.instIsAntimatterAddMonoid.not_addIrreducible x hirr_x
 
 /- The finite absorbing monoid `AffineAddMonoid.MaxBool` satisfies principal-ideal ACCP
@@ -1357,8 +1358,8 @@ example : IsACCPAddMonoid AffineAddMonoid.MaxBool ∧
       rw [mem_addFactorizationsOf_iff, map_zero, eq_comm, toReduced_eq_zero_iff] at hz
       exact hnu hz
     obtain ⟨a, _⟩ := _root_.Finsupp.support_nonempty_iff.mpr hz_ne
-    obtain ⟨x, hx⟩ := toReduced_surjective a.1
-    have hirr : AddIrreducible x := addIrreducible_toReduced_iff.mp (hx ▸ a.2)
+    obtain ⟨x, hx⟩ := toReduced_surjective a.val
+    have hirr : AddIrreducible x := addIrreducible_toReduced_iff.mp (hx ▸ a.property)
     cases x
     · exact hirr.not_isAddUnit isAddUnit_zero
     · rcases hirr.isAddUnit_or_isAddUnit (show AffineAddMonoid.MaxBool.top =

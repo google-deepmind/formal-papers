@@ -6,7 +6,7 @@ public import Mathlib.Analysis.Real.Sqrt
 
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
-import TauCeti.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Pseudo-Norms on Vector Spaces over Normed Fields
@@ -33,6 +33,12 @@ constructs standard examples:
   `PseudoNorm.add_le`, `PseudoNorm.sub_le_add`, `PseudoNorm.abs_sub_le`.
 - `PseudoNorm.ofNorm`, `PseudoNorm.ofNorm_apply`, `PseudoNorm.sqrt`, `PseudoNorm.sqrt_apply`,
   `PseudoNorm.divOneAdd`, `PseudoNorm.divOneAdd_apply`, `PseudoNorm.divOneAdd_lt_one`.
+
+## References
+
+* Bivas Dinda, Santanu Kumar Ghosh, T. K. Samanta, *Relations on continuities and boundedness in
+  intuitionistic fuzzy pseudo normed linear spaces*, arXiv:2102.06519 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

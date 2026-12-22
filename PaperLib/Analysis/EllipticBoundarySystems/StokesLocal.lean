@@ -228,18 +228,18 @@ theorem inner_gradient_eq_neg_laplacian_of_mem_w1p0 (k : ℕ)
     -⟪Wkp.value k (wkpLaplacianL (Ω := Ω) k w), W1p.value φ⟫_ℝ := by
   let L1 : W1p volume Ω 2 →L[ℝ] ℝ :=
     (innerSL ℝ (W1p.gradient (Wkp.firstOrder (k + 1) w))).comp
-      (W1p.gradientL (mu := volume) (Omega := Ω) (p := 2))
+      (W1p.gradient (mu := volume) (Omega := Ω) (p := 2))
   let L2 : W1p volume Ω 2 →L[ℝ] ℝ :=
     -((innerSL ℝ (Wkp.value k (wkpLaplacianL (Ω := Ω) k w))).comp
-      (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
+      (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
   have hsub : (w1p0Submodule volume Ω 2 : Set (W1p volume Ω 2)) ⊆ {u | L1 u = L2 u} :=
     w1p0Submodule_subset_of_isClosed (isClosed_eq L1.continuous L2.continuous) fun ψ => by
       simp only [Set.mem_ofPred_eq, L1, L2, ContinuousLinearMap.comp_apply,
-        neg_apply, innerSL_apply_apply, W1p.gradientL_apply, W1p.valueL_apply]
+        neg_apply, innerSL_apply_apply]
       exact inner_gradient_ofTestFunction_eq_neg_laplacian k w ψ
   have heq : L1 φ = L2 φ := hsub hφ
   simpa only [L1, L2, ContinuousLinearMap.comp_apply, neg_apply,
-    innerSL_apply_apply, W1p.gradientL_apply, W1p.valueL_apply] using heq
+    innerSL_apply_apply] using heq
 
 private theorem sum_inner_w1pPartialDerivL_eq (a b : W1p volume Ω 2) :
     ∑ j : Fin d, ⟪w1pPartialDerivL j a, w1pPartialDerivL j b⟫_ℝ =
@@ -585,7 +585,7 @@ theorem exists_chart_forward_lift_wkp {k m : ℕ} (hm : m ≤ k + 2)
     let R_inL := Wkp.restrictL (mu := volume) (p := 2) (inf_le_left : Ω ⊓ U_chart ≤ Ω) (n + 1)
     let A_L := wkpCompAffineIsometryEquivL g_chart.symm
       (coe_normalEpigraph_preimage hψ_cd.continuous) (n + 1)
-    let F_L := Wkp.compL (mu := volume) hcov (p := 2) ENNReal.ofNat_ne_top
+    let F_L := Wkp.compL (mu := volume) (p := 2) hcov
     let C_tot : ℝ := ‖F_L‖ * ‖A_L‖ * ‖R_inL‖ * ‖M_ηL‖ + 1
     refine ⟨C_tot, by positivity, fun u => ?_⟩
     let g1 : Wkp volume (Ω ⊓ U_chart) 2 (n + 1) := R_inL (M_ηL u)
@@ -625,7 +625,7 @@ theorem exists_chart_forward_lift_wkp {k m : ℕ} (hm : m ≤ k + 2)
           (volume.restrict (U_chart : Set _)) :=
         (coe_normalEpigraph_preimage hψ_cd.continuous) ▸
           g_chart.symm.measurePreserving.restrict_preimage U_chart.isOpen.measurableSet
-      have hF_ae := Wkp.value_compL_ae hcov ENNReal.ofNat_ne_top (A_L g2)
+      have hF_ae := Wkp.value_compL_ae hcov (A_L g2)
       have hA_ae := hmp_fl.quasiMeasurePreserving.ae
         (value_wkpCompAffineIsometryEquivL_ae g_chart.symm
           (coe_normalEpigraph_preimage hψ_cd.continuous) (n + 1) g2)
@@ -673,7 +673,7 @@ def chartPullbackWkpL {k m : ℕ} (hm1 : 1 ≤ m) (hmk : m ≤ k + 2)
       (fun i hi1 him y => hψ_bd i hi1 (by omega) y)
   (Wkp.restrictL (mu := volume) (p := 2) hVO_sub m).comp <|
     (wkpCompAffineIsometryEquivL g_chart (coe_chartEpigraph_preimage hψ_cd.continuous) m).comp
-      (Wkp.compL (mu := volume) hcov (p := 2) ENNReal.ofNat_ne_top)
+      (Wkp.compL (mu := volume) (p := 2) hcov)
 
 /-- Pointwise a.e. value formula for `chartPullbackWkpL`. -/
 theorem value_chartPullbackWkpL_ae {k m : ℕ} (hm1 : 1 ≤ m) (hmk : m ≤ k + 2)
@@ -696,7 +696,7 @@ theorem value_chartPullbackWkpL_ae {k m : ℕ} (hm1 : 1 ≤ m) (hmk : m ≤ k + 
       (graphFlattening ψ_loc hψ_cd.continuous) (1 + L_fl) 1 :=
     isChangeOfVariables_graphFlattening hm1 hL_fl (hψ_cd.of_le (by norm_cast))
       (fun i hi1 him y => hψ_bd i hi1 (by omega) y)
-  let u_epi := Wkp.compL (mu := volume) hcov (p := 2) ENNReal.ofNat_ne_top u
+  let u_epi := Wkp.compL (mu := volume) (p := 2) hcov u
   let u_U := wkpCompAffineIsometryEquivL g_chart (coe_chartEpigraph_preimage hψ_cd.continuous) m
     u_epi
   have h1 := Wkp.value_restrictL_ae hVO_sub m u_U
@@ -708,7 +708,7 @@ theorem value_chartPullbackWkpL_ae {k m : ℕ} (hm1 : 1 ≤ m) (hmk : m ≤ k + 
     (coe_chartEpigraph_preimage hψ_cd.continuous) ▸
       g_chart.measurePreserving.restrict_preimage epi.isOpen.measurableSet
   have h3 := ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hVO_sub)
-    (hmp_g.quasiMeasurePreserving.ae (Wkp.value_compL_ae hcov ENNReal.ofNat_ne_top u))
+    (hmp_g.quasiMeasurePreserving.ae (Wkp.value_compL_ae hcov u))
   filter_upwards [h1, h2, h3] with x hx1 hx2 hx3
   change Wkp.value m (Wkp.restrictL hVO_sub m u_U) x = _
   rw [hx1, hx2]

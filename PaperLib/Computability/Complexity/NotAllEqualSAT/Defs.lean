@@ -231,11 +231,11 @@ clause's three indices in unary (polynomially equivalent to binary listing of `n
 clauses). -/
 def encodeMNAE3 (Φ : MNAE3SATInstance) : List Bool :=
   encodeUnaryNat Φ.numVars ++ Φ.clauses.flatMap fun c ↦
-    encodeUnaryNat c.1.1 ++ encodeUnaryNat c.2.1.1 ++ encodeUnaryNat c.2.2.1
+    encodeUnaryNat c.1.val ++ encodeUnaryNat c.2.1.val ++ encodeUnaryNat c.2.2.val
 
 lemma encodeMNAE3_def (Φ : MNAE3SATInstance) :
     encodeMNAE3 Φ = encodeUnaryNat Φ.numVars ++ Φ.clauses.flatMap fun c ↦
-      encodeUnaryNat c.1.1 ++ encodeUnaryNat c.2.1.1 ++ encodeUnaryNat c.2.2.1 := rfl
+      encodeUnaryNat c.1.val ++ encodeUnaryNat c.2.1.val ++ encodeUnaryNat c.2.2.val := rfl
 
 /-- Fuel-bounded decoder for a concatenated sequence of unary-encoded `MNAE3Clause n` triples. -/
 def decodeClausesAux (n : ℕ) : ℕ → List Bool → Option (List (MNAE3Clause n))
@@ -255,7 +255,8 @@ def decodeClauses (n : ℕ) (bs : List Bool) : Option (List (MNAE3Clause n)) :=
 
 private lemma decodeClausesAux_encode (n : ℕ) (cs : List (MNAE3Clause n)) :
     ∀ fuel, cs.length ≤ fuel → decodeClausesAux n fuel (cs.flatMap fun c ↦
-      encodeUnaryNat c.1.1 ++ encodeUnaryNat c.2.1.1 ++ encodeUnaryNat c.2.2.1) = some cs := by
+      encodeUnaryNat c.1.val ++ encodeUnaryNat c.2.1.val ++ encodeUnaryNat c.2.2.val) =
+          some cs := by
   induction cs with
   | nil => intro fuel _; cases fuel <;> rfl
   | cons c cs ih =>
@@ -263,36 +264,37 @@ private lemma decodeClausesAux_encode (n : ℕ) (cs : List (MNAE3Clause n)) :
     | zero => simp at hfuel
     | succ fuel =>
       let enc : MNAE3Clause n → List Bool := fun d ↦
-        encodeUnaryNat d.1.1 ++ encodeUnaryNat d.2.1.1 ++ encodeUnaryNat d.2.2.1
+        encodeUnaryNat d.1.val ++ encodeUnaryNat d.2.1.val ++ encodeUnaryNat d.2.2.val
       change decodeClausesAux n (fuel + 1) (enc c ++ cs.flatMap enc) = some (c :: cs)
-      have ha : enc c ++ cs.flatMap enc = encodeUnaryNat c.1.1 ++ (encodeUnaryNat c.2.1.1 ++
-        (encodeUnaryNat c.2.2.1 ++ cs.flatMap enc)) := by simp [enc, List.append_assoc]
+      have ha : enc c ++ cs.flatMap enc = encodeUnaryNat c.1.val ++ (encodeUnaryNat c.2.1.val ++
+        (encodeUnaryNat c.2.2.val ++ cs.flatMap enc)) := by simp [enc, List.append_assoc]
       obtain ⟨b, bs, hc⟩ := List.exists_cons_of_ne_nil
-        (ha ▸ List.append_ne_nil_of_left_ne_nil (encodeUnaryNat_ne_nil c.1.1) _)
+        (ha ▸ List.append_ne_nil_of_left_ne_nil (encodeUnaryNat_ne_nil c.1.val) _)
       rw [hc, decodeClausesAux, ← hc, ha]
       have hih : decodeClausesAux n fuel (cs.flatMap enc) = some cs :=
         ih fuel (by simp at hfuel; omega)
-      simp only [decodeUnaryNat_encodeUnaryNat_append, Option.bind_some, c.1.2, c.2.1.2, c.2.2.2,
+      simp only [decodeUnaryNat_encodeUnaryNat_append, Option.bind_some, c.1.isLt, c.2.1.isLt,
+          c.2.2.isLt,
         and_self, ↓reduceDIte, Fin.eta, hih, Option.map_some]
 
 private lemma encodeClauses_length_bounds (n : ℕ) (cs : List (MNAE3Clause n)) :
     3 * cs.length ≤ (cs.flatMap fun c ↦
-      encodeUnaryNat c.1.1 ++ encodeUnaryNat c.2.1.1 ++ encodeUnaryNat c.2.2.1).length ∧
+      encodeUnaryNat c.1.val ++ encodeUnaryNat c.2.1.val ++ encodeUnaryNat c.2.2.val).length ∧
     (cs.flatMap fun c ↦
-      encodeUnaryNat c.1.1 ++ encodeUnaryNat c.2.1.1 ++ encodeUnaryNat c.2.2.1).length ≤
+      encodeUnaryNat c.1.val ++ encodeUnaryNat c.2.1.val ++ encodeUnaryNat c.2.2.val).length ≤
       3 * cs.length * n := by
   induction cs with
   | nil => simp
   | cons c cs ih =>
     simp only [List.flatMap_cons, List.length_append, length_encodeUnaryNat, List.length_cons]
-    have h1 := c.1.2; have h2 := c.2.1.2; have h3 := c.2.2.2
+    have h1 := c.1.isLt; have h2 := c.2.1.isLt; have h3 := c.2.2.isLt
     have hmul : 3 * (cs.length + 1) * n = 3 * cs.length * n + 3 * n := by ring
     omega
 
 /-- Round-trip of `decodeClauses` on a flat-mapped list of encoded clauses. -/
 theorem decodeClauses_encode (n : ℕ) (cs : List (MNAE3Clause n)) :
     decodeClauses n (cs.flatMap fun c ↦
-      encodeUnaryNat c.1.1 ++ encodeUnaryNat c.2.1.1 ++ encodeUnaryNat c.2.2.1) = some cs :=
+      encodeUnaryNat c.1.val ++ encodeUnaryNat c.2.1.val ++ encodeUnaryNat c.2.2.val) = some cs :=
   decodeClausesAux_encode n cs _ (by have := (encodeClauses_length_bounds n cs).1; omega)
 
 /-- Explicit left inverse of `encodeMNAE3`. -/
@@ -365,7 +367,7 @@ theorem isSimpleMinDegTwo_trivSatInstance : trivSatInstance.IsSimpleMinDegTwo :=
 
 /-- `trivSatInstance` is feasible, witnessed by `true` on `{0, 1}` and `false` on `{2, 3}`. -/
 theorem isFeasible_trivSatInstance : trivSatInstance.IsFeasible :=
-  ⟨fun i ↦ decide (i.1 < 2), by decide⟩
+  ⟨fun i ↦ decide (i.val < 2), by decide⟩
 
 /-- `trivSatInstance` lies in `mnae3SATLanguage`. -/
 theorem trivSatInstance_mem_mnae3SATLanguage : trivSatInstance ∈ mnae3SATLanguage :=
@@ -526,10 +528,10 @@ variables live at `n + 3 * j + {0, 1, 2}`. If `c.IsDistinct`, emits `c` plus thr
 the distinct pair `(u, w)`, forcing `τ u ≠ τ w`. -/
 def reduceClauseGadget (n m : ℕ) (j : Fin m) (c : MNAE3Clause n) :
     List (MNAE3Clause (4 * n + 3 * m)) :=
-  let lift : Fin n → Fin (4 * n + 3 * m) := fun v ↦ ⟨v.1, by omega⟩
-  let x : Fin (4 * n + 3 * m) := ⟨n + 3 * j.1, by omega⟩
-  let y : Fin (4 * n + 3 * m) := ⟨n + 3 * j.1 + 1, by omega⟩
-  let z : Fin (4 * n + 3 * m) := ⟨n + 3 * j.1 + 2, by omega⟩
+  let lift : Fin n → Fin (4 * n + 3 * m) := fun v ↦ ⟨v.val, by omega⟩
+  let x : Fin (4 * n + 3 * m) := ⟨n + 3 * j.val, by omega⟩
+  let y : Fin (4 * n + 3 * m) := ⟨n + 3 * j.val + 1, by omega⟩
+  let z : Fin (4 * n + 3 * m) := ⟨n + 3 * j.val + 2, by omega⟩
   if c.IsDistinct then
     [(lift c.1, lift c.2.1, lift c.2.2), (x, y, z), (x, y, z), (x, y, z)]
   else
@@ -542,10 +544,10 @@ def reduceClauseGadget (n m : ℕ) (j : Fin m) (c : MNAE3Clause n) :
 /-- Per-variable degree-booster gadget of size `3` for original variable `i : Fin n` with
 auxiliary variables at `n + 3 * m + 3 * i + {0, 1, 2}`. -/
 def reduceDegreeBooster (n m : ℕ) (i : Fin n) : List (MNAE3Clause (4 * n + 3 * m)) :=
-  let v : Fin (4 * n + 3 * m) := ⟨i.1, by omega⟩
-  let p : Fin (4 * n + 3 * m) := ⟨n + 3 * m + 3 * i.1, by omega⟩
-  let q : Fin (4 * n + 3 * m) := ⟨n + 3 * m + 3 * i.1 + 1, by omega⟩
-  let r : Fin (4 * n + 3 * m) := ⟨n + 3 * m + 3 * i.1 + 2, by omega⟩
+  let v : Fin (4 * n + 3 * m) := ⟨i.val, by omega⟩
+  let p : Fin (4 * n + 3 * m) := ⟨n + 3 * m + 3 * i.val, by omega⟩
+  let q : Fin (4 * n + 3 * m) := ⟨n + 3 * m + 3 * i.val + 1, by omega⟩
+  let r : Fin (4 * n + 3 * m) := ⟨n + 3 * m + 3 * i.val + 2, by omega⟩
   [(v, p, q), (v, q, r), (p, q, r)]
 
 @[simp, grind =] lemma length_reduceDegreeBooster (n m : ℕ) (i : Fin n) :
@@ -557,7 +559,7 @@ def reduceGeneralMNAE3 (Φ : MNAE3SATInstance) : MNAE3SATInstance where
   numVars := 4 * Φ.numVars + 3 * Φ.clauses.length
   clauses :=
     ((List.finRange Φ.clauses.length).flatMap fun j ↦
-      reduceClauseGadget Φ.numVars Φ.clauses.length j (Φ.clauses[j.1]'j.2)) ++
+      reduceClauseGadget Φ.numVars Φ.clauses.length j (Φ.clauses[j.val]'j.isLt)) ++
     ((List.finRange Φ.numVars).flatMap (reduceDegreeBooster Φ.numVars Φ.clauses.length))
 
 @[simp, grind =] lemma numVars_reduceGeneralMNAE3 (Φ : MNAE3SATInstance) :
@@ -621,14 +623,14 @@ private lemma two_le_length_filter_of_getElem {α : Type*} {p : α → Bool} :
 
 private lemma isDistinct_pair_gadget {n m : ℕ} (j : Fin m) {u w : Fin n} (huw : u ≠ w)
     (d : MNAE3Clause (4 * n + 3 * m))
-    (hd : d ∈ [(⟨u.1, by omega⟩, ⟨w.1, by omega⟩, ⟨n + 3 * j.1, by omega⟩),
-      (⟨u.1, by omega⟩, ⟨w.1, by omega⟩, ⟨n + 3 * j.1 + 1, by omega⟩),
-      (⟨u.1, by omega⟩, ⟨w.1, by omega⟩, ⟨n + 3 * j.1 + 2, by omega⟩),
-      (⟨n + 3 * j.1, by omega⟩, ⟨n + 3 * j.1 + 1, by omega⟩, ⟨n + 3 * j.1 + 2, by omega⟩)]) :
+    (hd : d ∈ [(⟨u.val, by omega⟩, ⟨w.val, by omega⟩, ⟨n + 3 * j.val, by omega⟩),
+      (⟨u.val, by omega⟩, ⟨w.val, by omega⟩, ⟨n + 3 * j.val + 1, by omega⟩),
+      (⟨u.val, by omega⟩, ⟨w.val, by omega⟩, ⟨n + 3 * j.val + 2, by omega⟩),
+      (⟨n + 3 * j.val, by omega⟩, ⟨n + 3 * j.val + 1, by omega⟩, ⟨n + 3 * j.val + 2, by omega⟩)]) :
     d.IsDistinct := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
-  have : u.1 ≠ w.1 := Fin.val_ne_of_ne huw
-  have := u.2; have := w.2
+  have : u.val ≠ w.val := Fin.val_ne_of_ne huw
+  have := u.isLt; have := w.isLt
   rcases hd with rfl | rfl | rfl | rfl <;>
     simp only [MNAE3Clause.isDistinct_iff, ne_eq, Fin.ext_iff] <;> omega
 
@@ -654,7 +656,7 @@ private lemma isDistinct_reduceDegreeBooster {n m : ℕ} (i : Fin n) :
 
 private lemma filter_reduceClauseGadget_ge_two {n m : ℕ} (j : Fin m) (c : MNAE3Clause n)
     {v : Fin (4 * n + 3 * m)}
-    (hv : v.1 = n + 3 * j.1 ∨ v.1 = n + 3 * j.1 + 1 ∨ v.1 = n + 3 * j.1 + 2) :
+    (hv : v.val = n + 3 * j.val ∨ v.val = n + 3 * j.val + 1 ∨ v.val = n + 3 * j.val + 2) :
     2 ≤ ((reduceClauseGadget n m j c).filter fun d ↦ decide (d.HasVar v)).length := by
   unfold reduceClauseGadget; by_cases hdist : c.IsDistinct
   · simp only [hdist, ↓reduceIte]
@@ -670,8 +672,8 @@ private lemma filter_reduceClauseGadget_ge_two {n m : ℕ} (j : Fin m) (c : MNAE
 
 private lemma filter_reduceDegreeBooster_ge_two {n m : ℕ} (i : Fin n)
     {v : Fin (4 * n + 3 * m)}
-    (hv : v.1 = i.1 ∨ v.1 = n + 3 * m + 3 * i.1 ∨ v.1 = n + 3 * m + 3 * i.1 + 1 ∨
-      v.1 = n + 3 * m + 3 * i.1 + 2) :
+    (hv : v.val = i.val ∨ v.val = n + 3 * m + 3 * i.val ∨ v.val = n + 3 * m + 3 * i.val + 1 ∨
+      v.val = n + 3 * m + 3 * i.val + 2) :
     2 ≤ ((reduceDegreeBooster n m i).filter fun d ↦ decide (d.HasVar v)).length := by
   unfold reduceDegreeBooster; rcases hv with h | h | h | h
   · refine two_le_length_filter_of_getElem (i := 0) (j := 1) (by decide) (by simp) ?_ ?_ <;>
@@ -698,7 +700,7 @@ theorem isSimpleMinDegTwo_reduceToMinDegTwoMNAE3 (Φ : MNAE3SATInstance) :
   · have hne : Φ.clauses ≠ [] := fun h ↦ by simp [h] at hempty
     obtain ⟨c₀, _⟩ := List.exists_mem_of_ne_nil Φ.clauses hne
     have hm_pos : 0 < Φ.clauses.length := List.length_pos_of_ne_nil hne
-    have hn_pos : 0 < Φ.numVars := Nat.pos_of_ne_zero fun h0 ↦ by have := c₀.1.2; omega
+    have hn_pos : 0 < Φ.numVars := Nat.pos_of_ne_zero fun h0 ↦ by have := c₀.1.isLt; omega
     have hno_eq : ∀ c ∈ Φ.clauses, ¬ (c.1 = c.2.1 ∧ c.2.1 = c.2.2) := fun c hc hcc ↦
       heq ((Φ.hasAllEqualClause_eq_true_iff).mpr ⟨c, hc, hcc⟩)
     dsimp only [MNAE3SATInstance.IsSimpleMinDegTwo, reduceGeneralMNAE3]
@@ -708,58 +710,58 @@ theorem isSimpleMinDegTwo_reduceToMinDegTwoMNAE3 (Φ : MNAE3SATInstance) :
       dsimp only [reduceGeneralMNAE3] at hcalc; rw [hcalc] at hlen; simp at hlen; omega
     · simp only [List.mem_append, List.mem_flatMap, List.mem_finRange, true_and] at hd
       rcases hd with ⟨j, hj⟩ | ⟨i, hi⟩
-      · exact isDistinct_reduceClauseGadget j (hno_eq _ (List.getElem_mem j.2)) d hj
+      · exact isDistinct_reduceClauseGadget j (hno_eq _ (List.getElem_mem j.isLt)) d hj
       · exact isDistinct_reduceDegreeBooster i d hi
     · dsimp only [MNAE3SATInstance.varDegree]; rw [List.filter_append, List.length_append]
-      have hv_lt : v.1 < 4 * Φ.numVars + 3 * Φ.clauses.length := v.2
-      by_cases hv1 : v.1 < Φ.numVars
+      have hv_lt : v.val < 4 * Φ.numVars + 3 * Φ.clauses.length := v.isLt
+      by_cases hv1 : v.val < Φ.numVars
       · have hsub := length_filter_le_flatMap (List.finRange Φ.numVars)
           (reduceDegreeBooster Φ.numVars Φ.clauses.length) (fun d ↦ decide (d.HasVar v))
-          (List.mem_finRange ⟨v.1, hv1⟩)
+          (List.mem_finRange ⟨v.val, hv1⟩)
         have h2 := filter_reduceDegreeBooster_ge_two (m := Φ.clauses.length)
-          ⟨v.1, hv1⟩ (v := v) (Or.inl rfl); omega
-      · by_cases hv2 : v.1 < Φ.numVars + 3 * Φ.clauses.length
-        · let j : Fin Φ.clauses.length := ⟨(v.1 - Φ.numVars) / 3, by omega⟩
+          ⟨v.val, hv1⟩ (v := v) (Or.inl rfl); omega
+      · by_cases hv2 : v.val < Φ.numVars + 3 * Φ.clauses.length
+        · let j : Fin Φ.clauses.length := ⟨(v.val - Φ.numVars) / 3, by omega⟩
           have hsub := length_filter_le_flatMap (List.finRange Φ.clauses.length)
-            (fun k ↦ reduceClauseGadget Φ.numVars Φ.clauses.length k (Φ.clauses[k.1]'k.2))
+            (fun k ↦ reduceClauseGadget Φ.numVars Φ.clauses.length k (Φ.clauses[k.val]'k.isLt))
             (fun d ↦ decide (d.HasVar v)) (List.mem_finRange j)
-          have h2 := filter_reduceClauseGadget_ge_two j (Φ.clauses[j.1]'j.2)
-            (eq_add_three_mul_div Φ.numVars v.1 (by omega)); omega
+          have h2 := filter_reduceClauseGadget_ge_two j (Φ.clauses[j.val]'j.isLt)
+            (eq_add_three_mul_div Φ.numVars v.val (by omega)); omega
         · let off := Φ.numVars + 3 * Φ.clauses.length
-          let i : Fin Φ.numVars := ⟨(v.1 - off) / 3, by omega⟩
+          let i : Fin Φ.numVars := ⟨(v.val - off) / 3, by omega⟩
           have hsub := length_filter_le_flatMap (List.finRange Φ.numVars)
             (reduceDegreeBooster Φ.numVars Φ.clauses.length) (fun d ↦ decide (d.HasVar v))
             (List.mem_finRange i)
           have h2 := filter_reduceDegreeBooster_ge_two (m := Φ.clauses.length) i (v := v)
-            (Or.inr (eq_add_three_mul_div off v.1 (by omega))); omega
+            (Or.inr (eq_add_three_mul_div off v.val (by omega))); omega
 
 private def extendReduceAssign (n m : ℕ) (τ : Fin n → Bool) : Fin (4 * n + 3 * m) → Bool :=
   fun v ↦
-    if hv1 : v.1 < n then τ ⟨v.1, hv1⟩
-    else if v.1 < n + 3 * m then decide ((v.1 - n) % 3 = 0)
+    if hv1 : v.val < n then τ ⟨v.val, hv1⟩
+    else if v.val < n + 3 * m then decide ((v.val - n) % 3 = 0)
     else
-      let idx := (v.1 - (n + 3 * m)) / 3
+      let idx := (v.val - (n + 3 * m)) / 3
       if hidx : idx < n then
-        if (v.1 - (n + 3 * m)) % 3 = 2 then τ ⟨idx, hidx⟩ else !τ ⟨idx, hidx⟩
+        if (v.val - (n + 3 * m)) % 3 = 2 then τ ⟨idx, hidx⟩ else !τ ⟨idx, hidx⟩
       else false
 
 private lemma extendReduceAssign_clause (n m : ℕ) (τ : Fin n → Bool) (j : Fin m)
     {r : ℕ} (hr : r < 3) :
-    extendReduceAssign n m τ ⟨n + 3 * j.1 + r, by omega⟩ = decide (r = 0) := by
-  have h1 : ¬ (n + 3 * j.1 + r < n) := by omega
-  have h2 : n + 3 * j.1 + r < n + 3 * m := by omega
-  have hmod : (n + 3 * j.1 + r - n) % 3 = r := by omega
+    extendReduceAssign n m τ ⟨n + 3 * j.val + r, by omega⟩ = decide (r = 0) := by
+  have h1 : ¬ (n + 3 * j.val + r < n) := by omega
+  have h2 : n + 3 * j.val + r < n + 3 * m := by omega
+  have hmod : (n + 3 * j.val + r - n) % 3 = r := by omega
   simp only [extendReduceAssign, h1, h2, ↓reduceDIte, ↓reduceIte, hmod]
 
 private lemma extendReduceAssign_booster (n m : ℕ) (τ : Fin n → Bool) (i : Fin n)
     {r : ℕ} (hr : r < 3) :
-    extendReduceAssign n m τ ⟨n + 3 * m + 3 * i.1 + r, by omega⟩ =
+    extendReduceAssign n m τ ⟨n + 3 * m + 3 * i.val + r, by omega⟩ =
       if r = 2 then τ i else !τ i := by
-  have h1 : ¬ (n + 3 * m + 3 * i.1 + r < n) := by omega
-  have h2 : ¬ (n + 3 * m + 3 * i.1 + r < n + 3 * m) := by omega
-  have hdiv : (n + 3 * m + 3 * i.1 + r - (n + 3 * m)) / 3 = i.1 := by omega
-  have hmod : (n + 3 * m + 3 * i.1 + r - (n + 3 * m)) % 3 = r := by omega
-  have hidx : (n + 3 * m + 3 * i.1 + r - (n + 3 * m)) / 3 < n := by omega
+  have h1 : ¬ (n + 3 * m + 3 * i.val + r < n) := by omega
+  have h2 : ¬ (n + 3 * m + 3 * i.val + r < n + 3 * m) := by omega
+  have hdiv : (n + 3 * m + 3 * i.val + r - (n + 3 * m)) / 3 = i.val := by omega
+  have hmod : (n + 3 * m + 3 * i.val + r - (n + 3 * m)) % 3 = r := by omega
+  have hidx : (n + 3 * m + 3 * i.val + r - (n + 3 * m)) / 3 < n := by omega
   simp only [extendReduceAssign, h1, h2, hidx, ↓reduceDIte, ↓reduceIte, hmod]
   split_ifs <;> [exact congrArg τ (Fin.ext hdiv); exact congrArg (!·) (congrArg τ (Fin.ext hdiv))]
 
@@ -769,7 +771,7 @@ private lemma isFeasible_reduceGeneralMNAE3_iff (Φ : MNAE3SATInstance) :
   dsimp only [MNAE3SATInstance.IsFeasible, reduceGeneralMNAE3]
   constructor
   · rintro ⟨τ', hτ'⟩
-    refine ⟨fun i ↦ τ' ⟨i.1, by omega⟩, fun c hc ↦ ?_⟩
+    refine ⟨fun i ↦ τ' ⟨i.val, by omega⟩, fun c hc ↦ ?_⟩
     obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hc
     have hgad : ∀ d ∈ reduceClauseGadget n cs.length ⟨j, hj⟩ (cs[j]'hj), d.Satisfies τ' :=
       fun d hd ↦ hτ' d (List.mem_append_left _
@@ -778,9 +780,9 @@ private lemma isFeasible_reduceGeneralMNAE3_iff (Φ : MNAE3SATInstance) :
     by_cases hdist : c.IsDistinct
     · exact hgad _ (by
         unfold reduceClauseGadget; simp only [hdist, ↓reduceIte]; exact List.mem_cons_self ..)
-    · let u : Fin (4 * n + 3 * cs.length) := ⟨c.1.1, by omega⟩
+    · let u : Fin (4 * n + 3 * cs.length) := ⟨c.1.val, by omega⟩
       let w : Fin (4 * n + 3 * cs.length) :=
-        if c.1 = c.2.1 then ⟨c.2.2.1, by omega⟩ else ⟨c.2.1.1, by omega⟩
+        if c.1 = c.2.1 then ⟨c.2.2.val, by omega⟩ else ⟨c.2.1.val, by omega⟩
       let x : Fin (4 * n + 3 * cs.length) := ⟨n + 3 * j, by omega⟩
       let y : Fin (4 * n + 3 * cs.length) := ⟨n + 3 * j + 1, by omega⟩
       let z : Fin (4 * n + 3 * cs.length) := ⟨n + 3 * j + 2, by omega⟩
@@ -796,22 +798,23 @@ private lemma isFeasible_reduceGeneralMNAE3_iff (Φ : MNAE3SATInstance) :
       split_ifs with hc12 <;> [exact h12.trans h23; exact h12]
   · rintro ⟨τ, hτ⟩
     let τ' := extendReduceAssign n cs.length τ
-    have hO : ∀ i : Fin n, τ' ⟨i.1, by omega⟩ = τ i := fun i ↦ by simp [τ', extendReduceAssign, i.2]
-    have hX : ∀ j : Fin cs.length, τ' ⟨n + 3 * j.1, by omega⟩ = true := fun j ↦
+    have hO : ∀ i : Fin n, τ' ⟨i.val, by omega⟩ = τ i :=
+        fun i ↦ by simp [τ', extendReduceAssign, i.isLt]
+    have hX : ∀ j : Fin cs.length, τ' ⟨n + 3 * j.val, by omega⟩ = true := fun j ↦
       extendReduceAssign_clause n cs.length τ j (r := 0) (by decide)
-    have hY : ∀ j : Fin cs.length, τ' ⟨n + 3 * j.1 + 1, by omega⟩ = false := fun j ↦
+    have hY : ∀ j : Fin cs.length, τ' ⟨n + 3 * j.val + 1, by omega⟩ = false := fun j ↦
       extendReduceAssign_clause n cs.length τ j (r := 1) (by decide)
-    have hP : ∀ i : Fin n, τ' ⟨n + 3 * cs.length + 3 * i.1, by omega⟩ = !τ i := fun i ↦ by
+    have hP : ∀ i : Fin n, τ' ⟨n + 3 * cs.length + 3 * i.val, by omega⟩ = !τ i := fun i ↦ by
       simpa using extendReduceAssign_booster n cs.length τ i (r := 0) (by decide)
-    have hQ : ∀ i : Fin n, τ' ⟨n + 3 * cs.length + 3 * i.1 + 1, by omega⟩ = !τ i := fun i ↦ by
+    have hQ : ∀ i : Fin n, τ' ⟨n + 3 * cs.length + 3 * i.val + 1, by omega⟩ = !τ i := fun i ↦ by
       simpa using extendReduceAssign_booster n cs.length τ i (r := 1) (by decide)
-    have hR : ∀ i : Fin n, τ' ⟨n + 3 * cs.length + 3 * i.1 + 2, by omega⟩ = τ i := fun i ↦ by
+    have hR : ∀ i : Fin n, τ' ⟨n + 3 * cs.length + 3 * i.val + 2, by omega⟩ = τ i := fun i ↦ by
       simpa using extendReduceAssign_booster n cs.length τ i (r := 2) (by decide)
     refine ⟨τ', fun d hd ↦ ?_⟩
     simp only [List.mem_append, List.mem_flatMap, List.mem_finRange, true_and] at hd
     rcases hd with ⟨j, hj⟩ | ⟨i, hi⟩
-    · set c := cs[j.1]'j.2
-      have hc_sat : c.Satisfies τ := hτ c (List.getElem_mem j.2)
+    · set c := cs[j.val]'j.isLt
+      have hc_sat : c.Satisfies τ := hτ c (List.getElem_mem j.isLt)
       unfold reduceClauseGadget at hj; by_cases hdist : c.IsDistinct
       · simp only [hdist, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hj
         rcases hj with rfl | rfl | rfl | rfl
@@ -879,7 +882,7 @@ theorem clauses_length_reduceToMinDegTwoMNAE3_of_general {Φ : MNAE3SATInstance}
 private lemma pos_of_hasAllEqualClause {Φ : MNAE3SATInstance} (h : Φ.hasAllEqualClause = true) :
     1 ≤ Φ.numVars ∧ 1 ≤ Φ.clauses.length := by
   obtain ⟨c, hc, _⟩ := (Φ.hasAllEqualClause_eq_true_iff).mp h
-  exact ⟨Nat.pos_of_ne_zero fun h0 ↦ by have := c.1.2; omega, List.length_pos_of_mem hc⟩
+  exact ⟨Nat.pos_of_ne_zero fun h0 ↦ by have := c.1.isLt; omega, List.length_pos_of_mem hc⟩
 
 /-- Uniform linear bound on `(reduceToMinDegTwoMNAE3 Φ).numVars`. -/
 theorem numVars_reduceToMinDegTwoMNAE3_le (Φ : MNAE3SATInstance) :
@@ -942,10 +945,11 @@ on `Fin (Φ.numVars - 2)`; otherwise returns `⟨0, ⊥⟩`. -/
 def retractMNAE3ToFinGraph (Φ : MNAE3SATInstance) : SimpleGraph.FinGraph :=
   if 2 ≤ Φ.numVars ∧ Φ.clauses.length = (Φ.numVars - 2) * (Φ.numVars - 2) then
     let n := Φ.numVars - 2
-    let bits := Φ.clauses.map fun c ↦ decide (c.2.2.1 = 1)
+    let bits := Φ.clauses.map fun c ↦ decide (c.2.2.val = 1)
     ⟨n,
       { Adj := fun i j ↦
-          i ≠ j ∧ bits.getD (i.1 * n + j.1) false = true ∧ bits.getD (j.1 * n + i.1) false = true
+          i ≠ j ∧ bits.getD (i.val * n + j.val) false = true ∧
+              bits.getD (j.val * n + i.val) false = true
         symm := ⟨fun _ _ ⟨hne, h1, h2⟩ ↦ ⟨hne.symm, h2, h1⟩⟩
         loopless := ⟨fun _ h ↦ h.1 rfl⟩ }⟩
   else ⟨0, ⊥⟩
@@ -954,10 +958,10 @@ lemma retractMNAE3ToFinGraph_def (Φ : MNAE3SATInstance) :
     retractMNAE3ToFinGraph Φ =
       (if 2 ≤ Φ.numVars ∧ Φ.clauses.length = (Φ.numVars - 2) * (Φ.numVars - 2) then
         let n := Φ.numVars - 2
-        let bits := Φ.clauses.map fun c ↦ decide (c.2.2.1 = 1)
+        let bits := Φ.clauses.map fun c ↦ decide (c.2.2.val = 1)
         ⟨n,
-          { Adj := fun i j ↦ i ≠ j ∧ bits.getD (i.1 * n + j.1) false = true ∧
-              bits.getD (j.1 * n + i.1) false = true
+          { Adj := fun i j ↦ i ≠ j ∧ bits.getD (i.val * n + j.val) false = true ∧
+              bits.getD (j.val * n + i.val) false = true
             symm := ⟨fun _ _ ⟨hne, h1, h2⟩ ↦ ⟨hne.symm, h2, h1⟩⟩
             loopless := ⟨fun _ h ↦ h.1 rfl⟩ }⟩
       else ⟨0, ⊥⟩) := rfl
@@ -975,17 +979,18 @@ private lemma getElem?_flatMap_const {α β : Type*} {f : α → List β} {m : �
     exact getElem?_flatMap_const hf as k j hj
 
 private lemma encodeFinGraph_getD_entry (I : SimpleGraph.FinGraph) (i j : Fin I.1) :
-    (SimpleGraph.encodeFinGraph I).getD (i.1 * I.1 + j.1) false =
+    (SimpleGraph.encodeFinGraph I).getD (i.val * I.1 + j.val) false =
       let _ := Classical.decRel I.2.Adj; decide (I.2.Adj i j) := by
   rw [List.getD_eq_getElem?_getD, SimpleGraph.encodeFinGraph_def]
-  rw [getElem?_flatMap_const (m := I.1) (fun _ ↦ by simp) _ i.1 j.1 j.2]
-  simp [i.2, j.2]
+  rw [getElem?_flatMap_const (m := I.1) (fun _ ↦ by simp) _ i.val j.val j.isLt]
+  simp [i.isLt, j.isLt]
 
 private lemma retract_eq_finGraph (I : SimpleGraph.FinGraph) (m : ℕ) (hm : m = I.1)
     (bits : List Bool) (hb : bits = SimpleGraph.encodeFinGraph I) :
     (⟨m,
       { Adj := fun i j ↦
-          i ≠ j ∧ bits.getD (i.1 * m + j.1) false = true ∧ bits.getD (j.1 * m + i.1) false = true
+          i ≠ j ∧ bits.getD (i.val * m + j.val) false = true ∧
+              bits.getD (j.val * m + i.val) false = true
         symm := ⟨fun _ _ ⟨hne, h1, h2⟩ ↦ ⟨hne.symm, h2, h1⟩⟩
         loopless := ⟨fun _ h ↦ h.1 rfl⟩ }⟩ : SimpleGraph.FinGraph) = I := by
   rcases I with ⟨n, G⟩; subst hm; subst hb; congr 1; ext i j
@@ -1017,9 +1022,10 @@ theorem encodeFinGraph_retractMNAE3ToFinGraph (Φ : MNAE3SATInstance) :
     SimpleGraph.encodeFinGraph (retractMNAE3ToFinGraph Φ) =
       if 2 ≤ Φ.numVars ∧ Φ.clauses.length = (Φ.numVars - 2) * (Φ.numVars - 2) then
         let n := Φ.numVars - 2
-        let bits := Φ.clauses.map fun c ↦ decide (c.2.2.1 = 1)
+        let bits := Φ.clauses.map fun c ↦ decide (c.2.2.val = 1)
         (List.finRange n).flatMap fun i ↦ (List.finRange n).map fun j ↦
-          decide (i ≠ j) && bits.getD (i.1 * n + j.1) false && bits.getD (j.1 * n + i.1) false
+          decide (i ≠ j) && bits.getD (i.val * n + j.val) false && bits.getD (j.val * n +
+              i.val) false
       else [] := by
   rw [retractMNAE3ToFinGraph_def]; split_ifs with h
   · rw [SimpleGraph.encodeFinGraph_def]; dsimp only

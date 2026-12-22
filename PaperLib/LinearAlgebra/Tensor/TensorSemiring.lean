@@ -56,6 +56,8 @@ rational interpolation specialization over `RatFunc F` are proved in
 * V. Strassen, *The asymptotic spectrum of tensors*, J. Reine Angew. Math. 384 (1988), 102–152.
   doi:10.1515/crll.1988.384.102
 * A. Wigderson and J. Zuiddam, *Asymptotic spectra: Theory, applications, and extensions*, 2026.
+* Huanyi Zhou, *Asymptotic Rank of Weighted Graph Tensors via Completely Positive Bounds*,
+  arXiv:2610.34273 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,8 +69,8 @@ namespace PaperLib
 /-- Setoid of coordinate-permutation equivalence on nonzero `k`-th order tensor arrays. -/
 @[expose] def nonzeroArrayPermSetoid (k : ℕ) (R : Type u) [CommSemiring R] :
     Setoid {A : TensorArray k R // A.IsNonzero} where
-  r A B := A.1.CoordPermEquiv B.1
-  iseqv := ⟨fun A ↦ TensorArray.CoordPermEquiv.refl A.1, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
+  r A B := A.val.CoordPermEquiv B.val
+  iseqv := ⟨fun A ↦ TensorArray.CoordPermEquiv.refl A.val, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
 
 /-- The *`k`-th order tensor semiring* `Tens_k(R)`: coordinate-permutation classes of nonzero
 `k`-th order tensor arrays adjoined with a formal zero element (`none`). -/
@@ -156,10 +158,10 @@ private noncomputable def toScalar0 : TensorSemiring 0 R → R
   | Option.none => 0
   | Option.some q =>
     Quotient.lift
-      (fun A : {X : TensorArray 0 R // X.IsNonzero} ↦ A.1.entry (fun d ↦ d.elim0))
+      (fun A : {X : TensorArray 0 R // X.IsNonzero} ↦ A.val.entry (fun d ↦ d.elim0))
       (fun A B hAB ↦
-        let ⟨_, hσ⟩ := (hAB : A.1.CoordPermEquiv B.1)
-        (congrArg A.1.entry (funext fun d ↦ d.elim0)).trans (hσ (fun d ↦ d.elim0)).symm)
+        let ⟨_, hσ⟩ := (hAB : A.val.CoordPermEquiv B.val)
+        (congrArg A.val.entry (funext fun d ↦ d.elim0)).trans (hσ (fun d ↦ d.elim0)).symm)
       q
 
 omit [NoZeroDivisors R] [Nontrivial R] in
@@ -205,7 +207,7 @@ noncomputable def add :
     Option.some <| Quotient.lift₂
       (fun A B : {X : TensorArray _ R // X.IsNonzero} ↦
         Quotient.mk (nonzeroArrayPermSetoid _ R)
-          ⟨A.1.kroneckerAdd B.1, TensorArray.kroneckerAdd_isNonzero_left A.2⟩)
+          ⟨A.val.kroneckerAdd B.val, TensorArray.kroneckerAdd_isNonzero_left A.property⟩)
       (fun _ _ _ _ hA hB ↦ Quotient.sound (TensorArray.kroneckerAdd_coordPermEquiv hA hB))
       qA qB
 
@@ -218,7 +220,7 @@ noncomputable def mul (S T : TensorSemiring k R) : TensorSemiring k R :=
     Option.some <| Quotient.lift₂
       (fun A B : {X : TensorArray k R // X.IsNonzero} ↦
         Quotient.mk (nonzeroArrayPermSetoid k R)
-          ⟨A.1.kroneckerMul B.1, TensorArray.kroneckerMul_isNonzero A.2 B.2⟩)
+          ⟨A.val.kroneckerMul B.val, TensorArray.kroneckerMul_isNonzero A.property B.property⟩)
       (fun _ _ _ _ hA hB ↦ Quotient.sound (TensorArray.kroneckerMul_coordPermEquiv hA hB))
       qA qB
 
@@ -233,8 +235,8 @@ private theorem toScalar0_mul (S T : TensorSemiring 0 R) :
     obtain ⟨B, rfl⟩ := Quotient.exists_rep qB
     dsimp [mul, toScalar0]
     rw [TensorArray.kroneckerMul_entry]
-    exact congrArg₂ (· * ·) (congrArg A.1.entry (Subsingleton.elim _ _))
-      (congrArg B.1.entry (Subsingleton.elim _ _))
+    exact congrArg₂ (· * ·) (congrArg A.val.entry (Subsingleton.elim _ _))
+      (congrArg B.val.entry (Subsingleton.elim _ _))
 
 omit [NoZeroDivisors R] [Nontrivial R] in
 /-- Diagonal tensor `Id_k(q)` in `TensorSemiring k R` (`Id_k(0) = 0`). -/
@@ -271,7 +273,7 @@ theorem some_add_some [NeZero k] (A B : {X : TensorArray k R // X.IsNonzero}) :
       (Option.some (Quotient.mk (nonzeroArrayPermSetoid k R) A))
       (Option.some (Quotient.mk (nonzeroArrayPermSetoid k R) B)) =
       Option.some (Quotient.mk (nonzeroArrayPermSetoid k R)
-        ⟨A.1.kroneckerAdd B.1, TensorArray.kroneckerAdd_isNonzero_left A.2⟩) := by
+        ⟨A.val.kroneckerAdd B.val, TensorArray.kroneckerAdd_isNonzero_left A.property⟩) := by
   rcases k with _ | k'
   · exact absurd rfl (NeZero.ne 0)
   · rfl
@@ -282,7 +284,7 @@ theorem some_mul_some (A B : {X : TensorArray k R // X.IsNonzero}) :
       (Option.some (Quotient.mk (nonzeroArrayPermSetoid k R) A))
       (Option.some (Quotient.mk (nonzeroArrayPermSetoid k R) B)) =
       Option.some (Quotient.mk (nonzeroArrayPermSetoid k R)
-        ⟨A.1.kroneckerMul B.1, TensorArray.kroneckerMul_isNonzero A.2 B.2⟩) := by
+        ⟨A.val.kroneckerMul B.val, TensorArray.kroneckerMul_isNonzero A.property B.property⟩) := by
   rfl
 
 omit [NoZeroDivisors R] [Nontrivial R] in
@@ -332,7 +334,7 @@ noncomputable instance instCommSemiring : CommSemiring (TensorSemiring k R) wher
       obtain ⟨B, rfl⟩ := Quotient.exists_rep qB
       obtain ⟨C, rfl⟩ := Quotient.exists_rep qC
       exact congrArg Option.some
-        (Quotient.sound (TensorArray.kroneckerAdd_assoc_coordPermEquiv A.1 B.1 C.1))
+        (Quotient.sound (TensorArray.kroneckerAdd_assoc_coordPermEquiv A.val B.val C.val))
   zero := 0
   zero_add a := by
     rcases k with _ | k'
@@ -354,7 +356,7 @@ noncomputable instance instCommSemiring : CommSemiring (TensorSemiring k R) wher
       obtain ⟨A, rfl⟩ := Quotient.exists_rep qA
       obtain ⟨B, rfl⟩ := Quotient.exists_rep qB
       exact congrArg Option.some
-        (Quotient.sound (TensorArray.kroneckerAdd_comm_coordPermEquiv A.1 B.1))
+        (Quotient.sound (TensorArray.kroneckerAdd_comm_coordPermEquiv A.val B.val))
   mul := (· * ·)
   left_distrib a b c := by
     rcases k with _ | k'
@@ -368,7 +370,7 @@ noncomputable instance instCommSemiring : CommSemiring (TensorSemiring k R) wher
       obtain ⟨B, rfl⟩ := Quotient.exists_rep qB
       obtain ⟨C, rfl⟩ := Quotient.exists_rep qC
       exact congrArg Option.some
-        (Quotient.sound (TensorArray.kroneckerMul_kroneckerAdd_distrib A.1 B.1 C.1))
+        (Quotient.sound (TensorArray.kroneckerMul_kroneckerAdd_distrib A.val B.val C.val))
   right_distrib a b c := by
     rcases k with _ | k'
     · apply (Function.LeftInverse.injective ofScalar0_toScalar0)
@@ -380,11 +382,11 @@ noncomputable instance instCommSemiring : CommSemiring (TensorSemiring k R) wher
       obtain ⟨A, rfl⟩ := Quotient.exists_rep qA
       obtain ⟨B, rfl⟩ := Quotient.exists_rep qB
       obtain ⟨C, rfl⟩ := Quotient.exists_rep qC
-      have h1 := TensorArray.kroneckerMul_comm_coordPermEquiv (A.1.kroneckerAdd B.1) C.1
-      have h2 := TensorArray.kroneckerMul_kroneckerAdd_distrib C.1 A.1 B.1
+      have h1 := TensorArray.kroneckerMul_comm_coordPermEquiv (A.val.kroneckerAdd B.val) C.val
+      have h2 := TensorArray.kroneckerMul_kroneckerAdd_distrib C.val A.val B.val
       have h3 := TensorArray.kroneckerAdd_coordPermEquiv
-        (TensorArray.kroneckerMul_comm_coordPermEquiv C.1 A.1)
-        (TensorArray.kroneckerMul_comm_coordPermEquiv C.1 B.1)
+        (TensorArray.kroneckerMul_comm_coordPermEquiv C.val A.val)
+        (TensorArray.kroneckerMul_comm_coordPermEquiv C.val B.val)
       exact congrArg Option.some (Quotient.sound (h1.trans (h2.trans h3)))
   zero_mul a := by cases a <;> rfl
   mul_zero a := by cases a <;> rfl
@@ -395,7 +397,7 @@ noncomputable instance instCommSemiring : CommSemiring (TensorSemiring k R) wher
     obtain ⟨B, rfl⟩ := Quotient.exists_rep qB
     obtain ⟨C, rfl⟩ := Quotient.exists_rep qC
     exact congrArg Option.some
-      (Quotient.sound (TensorArray.kroneckerMul_assoc_coordPermEquiv A.1 B.1 C.1))
+      (Quotient.sound (TensorArray.kroneckerMul_assoc_coordPermEquiv A.val B.val C.val))
   one := 1
   one_mul a := by
     rcases a with _ | qA
@@ -404,7 +406,7 @@ noncomputable instance instCommSemiring : CommSemiring (TensorSemiring k R) wher
       change mul (diagTensor k 1) (Option.some ⟦A⟧) = Option.some ⟦A⟧
       rw [diagTensor_pos Nat.one_pos, ofArray_eq_some (diagArray_one_isNonzero k)]
       exact congrArg Option.some
-        (Quotient.sound (TensorArray.diagArray_one_kroneckerMul_coordPermEquiv A.1))
+        (Quotient.sound (TensorArray.diagArray_one_kroneckerMul_coordPermEquiv A.val))
   mul_one a := by
     rcases a with _ | qA
     · cases (1 : TensorSemiring k R) <;> rfl
@@ -412,15 +414,15 @@ noncomputable instance instCommSemiring : CommSemiring (TensorSemiring k R) wher
       change mul (Option.some ⟦A⟧) (diagTensor k 1) = Option.some ⟦A⟧
       rw [diagTensor_pos Nat.one_pos, ofArray_eq_some (diagArray_one_isNonzero k)]
       exact congrArg Option.some (Quotient.sound
-        ((TensorArray.kroneckerMul_comm_coordPermEquiv A.1 _).trans
-          (TensorArray.diagArray_one_kroneckerMul_coordPermEquiv A.1)))
+        ((TensorArray.kroneckerMul_comm_coordPermEquiv A.val _).trans
+          (TensorArray.diagArray_one_kroneckerMul_coordPermEquiv A.val)))
   mul_comm a b := by
     rcases a with _ | qA <;> rcases b with _ | qB
     any_goals rfl
     obtain ⟨A, rfl⟩ := Quotient.exists_rep qA
     obtain ⟨B, rfl⟩ := Quotient.exists_rep qB
     exact congrArg Option.some
-      (Quotient.sound (TensorArray.kroneckerMul_comm_coordPermEquiv A.1 B.1))
+      (Quotient.sound (TensorArray.kroneckerMul_comm_coordPermEquiv A.val B.val))
 
 theorem natCast_eq_diagTensor [NeZero k] (q : ℕ) :
     (q : TensorSemiring k R) = diagTensor k q := by
@@ -443,10 +445,10 @@ omit [NoZeroDivisors R] [Nontrivial R] in
   | Option.none, _ => True
   | Option.some _, Option.none => False
   | Option.some qA, Option.some qB =>
-    Quotient.lift₂ (fun A B : {X : TensorArray k R // X.IsNonzero} ↦ A.1.RestrictsTo B.1)
+    Quotient.lift₂ (fun A B : {X : TensorArray k R // X.IsNonzero} ↦ A.val.RestrictsTo B.val)
       (fun A B C D hA hB ↦
-        let hA' : A.1.CoordPermEquiv C.1 := hA
-        let hB' : B.1.CoordPermEquiv D.1 := hB
+        let hA' : A.val.CoordPermEquiv C.val := hA
+        let hB' : B.val.CoordPermEquiv D.val := hB
         propext
           ⟨fun h ↦ hA'.symm.restrictsTo.trans (h.trans hB'.restrictsTo),
            fun h ↦ hA'.restrictsTo.trans (h.trans hB'.symm.restrictsTo)⟩)
@@ -459,7 +461,7 @@ instance instPreorder : Preorder (TensorSemiring k R) where
     rcases a with _ | qA
     · trivial
     · obtain ⟨A, rfl⟩ := Quotient.exists_rep qA
-      exact TensorArray.RestrictsTo.refl A.1
+      exact TensorArray.RestrictsTo.refl A.val
   le_trans a b c hab hbc := by
     rcases a with _ | qA
     · trivial
@@ -477,7 +479,7 @@ theorem some_le_some_iff (A B : {X : TensorArray k R // X.IsNonzero}) :
     @LE.le (TensorSemiring k R) _
       (Option.some (Quotient.mk (nonzeroArrayPermSetoid k R) A))
       (Option.some (Quotient.mk (nonzeroArrayPermSetoid k R) B)) ↔
-      A.1.RestrictsTo B.1 :=
+      A.val.RestrictsTo B.val :=
   Iff.rfl
 
 omit [NoZeroDivisors R] [Nontrivial R] in
@@ -558,10 +560,10 @@ def Isomorphic : TensorSemiring k R → TensorSemiring k R → Prop
   | Option.none, Option.some _ => False
   | Option.some _, Option.none => False
   | Option.some qA, Option.some qB =>
-    Quotient.lift₂ (fun A B : {X : TensorArray k R // X.IsNonzero} ↦ A.1.Isomorphic B.1)
+    Quotient.lift₂ (fun A B : {X : TensorArray k R // X.IsNonzero} ↦ A.val.Isomorphic B.val)
       (fun A B C D hA hB ↦
-        let hA' : A.1.CoordPermEquiv C.1 := hA
-        let hB' : B.1.CoordPermEquiv D.1 := hB
+        let hA' : A.val.CoordPermEquiv C.val := hA
+        let hB' : B.val.CoordPermEquiv D.val := hB
         propext
           ⟨fun h ↦
             array_isomorphic_trans hA'.isomorphic
@@ -615,7 +617,7 @@ private theorem isNonzero_permuteLegs [Zero R] (π : Equiv.Perm (Fin k)) {A : Te
   change A.entry (fun d ↦ Fin.cast _ (i (π.symm (π d)))) ≠ 0
   have heq : (fun d ↦ Fin.cast (by simp) (i (π.symm (π d)))) = i :=
     funext fun d ↦ Fin.ext (by
-      have hv : ∀ (x : Fin k), x = d → (i x).1 = (i d).1 := by rintro _ rfl; rfl
+      have hv : ∀ (x : Fin k), x = d → (i x).val = (i d).val := by rintro _ rfl; rfl
       exact hv (π.symm (π d)) (π.symm_apply_apply d))
   rwa [heq]
 
@@ -628,16 +630,17 @@ noncomputable def permuteLegs (π : Equiv.Perm (Fin k)) :
     Option.some <| Quotient.lift
       (fun A : {X : TensorArray k R // X.IsNonzero} ↦
         Quotient.mk (nonzeroArrayPermSetoid k R)
-          ⟨A.1.permuteLegs π, isNonzero_permuteLegs π A.2⟩)
+          ⟨A.val.permuteLegs π, isNonzero_permuteLegs π A.property⟩)
       (fun A B hAB ↦ Quotient.sound <| by
-        obtain ⟨σ, hσ⟩ := (hAB : A.1.CoordPermEquiv B.1)
+        obtain ⟨σ, hσ⟩ := (hAB : A.val.CoordPermEquiv B.val)
         refine ⟨fun d ↦ σ (π.symm d), fun j ↦ ?_⟩
-        refine (TensorArray.permuteLegs_entry π B.1 j).trans ?_
+        refine (TensorArray.permuteLegs_entry π B.val j).trans ?_
         refine (hσ _).trans ?_
-        refine (congrArg A.1.entry (funext fun d ↦ ?_)).trans
-          (TensorArray.permuteLegs_entry π A.1 (fun d ↦ σ (π.symm d) (j d))).symm
-        have hcast : ∀ (x : Fin k) (hx : x = d) (u : Fin (B.1.dims x)),
-            Fin.cast (congrArg A.1.dims hx) (σ x u) = σ d (Fin.cast (congrArg B.1.dims hx) u) := by
+        refine (congrArg A.val.entry (funext fun d ↦ ?_)).trans
+          (TensorArray.permuteLegs_entry π A.val (fun d ↦ σ (π.symm d) (j d))).symm
+        have hcast : ∀ (x : Fin k) (hx : x = d) (u : Fin (B.val.dims x)),
+            Fin.cast (congrArg A.val.dims hx) (σ x u) =
+              σ d (Fin.cast (congrArg B.val.dims hx) u) := by
           rintro _ rfl _; rfl
         exact (hcast (π.symm (π d)) (π.symm_apply_apply d) (j (π d))).symm)
       qA
@@ -663,10 +666,10 @@ theorem permuteLegs_comp (π σ : Equiv.Perm (Fin k)) (T : TensorSemiring k R) :
   · rfl
   · obtain ⟨A, rfl⟩ := Quotient.exists_rep qA
     refine congrArg Option.some <| Quotient.sound ⟨fun _ ↦ Equiv.refl _, fun j ↦ ?_⟩
-    exact (TensorArray.permuteLegs_entry (π * σ) A.1 j).trans <|
-      (congrArg A.1.entry (funext fun _ ↦ Fin.ext rfl)).trans <|
-      (TensorArray.permuteLegs_entry σ A.1 _).symm.trans
-        (TensorArray.permuteLegs_entry π (A.1.permuteLegs σ) j).symm
+    exact (TensorArray.permuteLegs_entry (π * σ) A.val j).trans <|
+      (congrArg A.val.entry (funext fun _ ↦ Fin.ext rfl)).trans <|
+      (TensorArray.permuteLegs_entry σ A.val _).symm.trans
+        (TensorArray.permuteLegs_entry π (A.val.permuteLegs σ) j).symm
 
 omit [NoZeroDivisors R] [Nontrivial R] in
 @[simp]
@@ -689,7 +692,7 @@ theorem permuteLegs_add (π : Equiv.Perm (Fin k)) (S T : TensorSemiring k R) :
       · rfl
       · obtain ⟨A, rfl⟩ := Quotient.exists_rep qX
         refine congrArg Option.some <| Quotient.sound ⟨fun d ↦ Fin.elim0 d, fun j ↦ ?_⟩
-        exact congrArg A.1.entry (Subsingleton.elim _ _)
+        exact congrArg A.val.entry (Subsingleton.elim _ _)
     rw [hsub, hsub, hsub]
   · rcases S with _ | qA <;> rcases T with _ | qB
     · rfl
@@ -702,31 +705,32 @@ theorem permuteLegs_add (π : Equiv.Perm (Fin k)) (S T : TensorSemiring k R) :
           ((X.permuteLegs π).kroneckerAdd (Y.permuteLegs π)).entry j =
             ((X.kroneckerAdd Y).permuteLegs π).entry j := by
         intro X Y j
-        have hj_val : ∀ (x y : Fin (k' + 1)), x = y → (j x).1 = (j y).1 := by rintro _ _ rfl; rfl
+        have hj_val : ∀ (x y : Fin (k' + 1)), x = y → (j x).val = (j y).val := by
+          rintro _ _ rfl; rfl
         have hdim_eq : ∀ d : Fin (k' + 1),
             X.dims (π.symm (π d)) + Y.dims (π.symm (π d)) = X.dims d + Y.dims d := fun d ↦ by
           rw [π.symm_apply_apply]
         have hL : (∀ d : Fin (k' + 1),
-            (Fin.cast (hdim_eq d) (j (π d))).1 < X.dims d) ↔
-            (∀ d : Fin (k' + 1), (j d).1 < X.dims (π.symm d)) := by
+            (Fin.cast (hdim_eq d) (j (π d))).val < X.dims d) ↔
+            (∀ d : Fin (k' + 1), (j d).val < X.dims (π.symm d)) := by
           simp only [Fin.val_cast]
           exact ⟨fun h d ↦ (hj_val d (π (π.symm d)) (π.apply_symm_apply d).symm).trans_lt
               (h (π.symm d)),
             fun h d ↦ by simpa using h (π d)⟩
         have hR : (∀ d : Fin (k' + 1),
-            X.dims d ≤ (Fin.cast (hdim_eq d) (j (π d))).1) ↔
-            (∀ d : Fin (k' + 1), X.dims (π.symm d) ≤ (j d).1) := by
+            X.dims d ≤ (Fin.cast (hdim_eq d) (j (π d))).val) ↔
+            (∀ d : Fin (k' + 1), X.dims (π.symm d) ≤ (j d).val) := by
           simp only [Fin.val_cast]
           exact ⟨fun h d ↦ (h (π.symm d)).trans_eq (hj_val (π (π.symm d)) d (π.apply_symm_apply d)),
             fun h d ↦ by simpa using h (π d)⟩
-        by_cases hX_lt : ∀ d : Fin (k' + 1), (j d).1 < X.dims (π.symm d)
+        by_cases hX_lt : ∀ d : Fin (k' + 1), (j d).val < X.dims (π.symm d)
         · exact (TensorArray.kroneckerAdd_entry_of_lt (X.permuteLegs π) (Y.permuteLegs π) j
               hX_lt).trans <|
             (TensorArray.permuteLegs_entry π X _).trans <|
             (congrArg X.entry (funext fun _ ↦ Fin.ext rfl)).trans <|
             (TensorArray.kroneckerAdd_entry_of_lt X Y _ (hL.mpr hX_lt)).symm.trans
             (TensorArray.permuteLegs_entry π (X.kroneckerAdd Y) j).symm
-        · by_cases hX_ge : ∀ d : Fin (k' + 1), X.dims (π.symm d) ≤ (j d).1
+        · by_cases hX_ge : ∀ d : Fin (k' + 1), X.dims (π.symm d) ≤ (j d).val
           · exact (TensorArray.kroneckerAdd_entry_of_ge (X.permuteLegs π) (Y.permuteLegs π) j
                 hX_lt hX_ge).trans <|
               (TensorArray.permuteLegs_entry π Y _).trans <|
@@ -740,7 +744,7 @@ theorem permuteLegs_add (π : Equiv.Perm (Fin k)) (S T : TensorSemiring k R) :
                 (mt hR.mp hX_ge)).symm.trans
               (TensorArray.permuteLegs_entry π (X.kroneckerAdd Y) j).symm
       refine congrArg Option.some <| Quotient.sound ⟨fun _ ↦ Equiv.refl _, fun j ↦ ?_⟩
-      exact hentry A.1 B.1 j
+      exact hentry A.val B.val j
 
 omit [Nontrivial R] in
 theorem permuteLegs_mul (π : Equiv.Perm (Fin k)) (S T : TensorSemiring k R) :
@@ -756,17 +760,17 @@ theorem permuteLegs_mul (π : Equiv.Perm (Fin k)) (S T : TensorSemiring k R) :
         finProdFinEquiv.symm (Fin.cast (by rw [hm, hn]) u) =
           (Fin.cast hm (finProdFinEquiv.symm u).1, Fin.cast hn (finProdFinEquiv.symm u).2) := by
       rintro _ _ _ _ rfl rfl _; rfl
-    refine (TensorArray.kroneckerMul_entry (A.1.permuteLegs π) (B.1.permuteLegs π) j).trans ?_
-    refine (congrArg₂ (· * ·) (TensorArray.permuteLegs_entry π A.1 _)
-      (TensorArray.permuteLegs_entry π B.1 _)).trans ?_
-    refine (congrArg₂ (· * ·) (congrArg A.1.entry (funext fun d ↦ ?_))
-        (congrArg B.1.entry (funext fun d ↦ ?_))).trans
-      ((TensorArray.kroneckerMul_entry A.1 B.1 _).symm.trans
-        (TensorArray.permuteLegs_entry π (A.1.kroneckerMul B.1) j).symm)
-    · exact (congrArg Prod.fst (hcast (congrArg A.1.dims (π.symm_apply_apply d))
-        (congrArg B.1.dims (π.symm_apply_apply d)) (j (π d)))).symm
-    · exact (congrArg Prod.snd (hcast (congrArg A.1.dims (π.symm_apply_apply d))
-        (congrArg B.1.dims (π.symm_apply_apply d)) (j (π d)))).symm
+    refine (TensorArray.kroneckerMul_entry (A.val.permuteLegs π) (B.val.permuteLegs π) j).trans ?_
+    refine (congrArg₂ (· * ·) (TensorArray.permuteLegs_entry π A.val _)
+      (TensorArray.permuteLegs_entry π B.val _)).trans ?_
+    refine (congrArg₂ (· * ·) (congrArg A.val.entry (funext fun d ↦ ?_))
+        (congrArg B.val.entry (funext fun d ↦ ?_))).trans
+      ((TensorArray.kroneckerMul_entry A.val B.val _).symm.trans
+        (TensorArray.permuteLegs_entry π (A.val.kroneckerMul B.val) j).symm)
+    · exact (congrArg Prod.fst (hcast (congrArg A.val.dims (π.symm_apply_apply d))
+        (congrArg B.val.dims (π.symm_apply_apply d)) (j (π d)))).symm
+    · exact (congrArg Prod.snd (hcast (congrArg A.val.dims (π.symm_apply_apply d))
+        (congrArg B.val.dims (π.symm_apply_apply d)) (j (π d)))).symm
 
 omit [NoZeroDivisors R] [Nontrivial R] in
 theorem permuteLegs_mono (π : Equiv.Perm (Fin k)) {S T : TensorSemiring k R} (h : S ≤ T) :
@@ -779,40 +783,41 @@ theorem permuteLegs_mono (π : Equiv.Perm (Fin k)) {S T : TensorSemiring k R} (h
     obtain ⟨B, rfl⟩ := Quotient.exists_rep qB
     obtain ⟨L, hL⟩ := h
     dsimp only at L hL
-    change TensorArray.mk ad ap (B.1.applyLocal ap L).entry = TensorArray.mk ad ap ae at hL
+    change TensorArray.mk ad ap (B.val.applyLocal ap L).entry = TensorArray.mk ad ap ae at hL
     injection hL with _ he
     refine ⟨fun d ↦ L (π.symm d), ?_⟩
     refine TensorArray.ext_entry rfl fun j ↦ ?_
-    refine (TensorArray.applyLocal_entry (B.1.permuteLegs π) (fun d ↦ ap (π.symm d))
+    refine (TensorArray.applyLocal_entry (B.val.permuteLegs π) (fun d ↦ ap (π.symm d))
       (fun d ↦ L (π.symm d)) j).trans ?_
     refine Eq.trans ?_ (TensorArray.permuteLegs_entry π ⟨ad, ap, ae⟩ j).symm
     let j' : ∀ d : Fin k, Fin (ad d) :=
       fun d ↦ Fin.cast (congrArg ad (π.symm_apply_apply d)) (j (π d))
-    have hj : (∑ i, B.1.entry i * ∏ d, L d (j' d) (i d)) = ae j' := congrFun he j'
+    have hj : (∑ i, B.val.entry i * ∏ d, L d (j' d) (i d)) = ae j' := congrFun he j'
     refine Eq.trans ?_ hj
-    let idxEquiv : (∀ d : Fin k, Fin (B.1.dims d)) ≃ (∀ d : Fin k, Fin (B.1.dims (π.symm d))) :=
+    let idxEquiv : (∀ d : Fin k, Fin (B.val.dims d)) ≃ (∀ d : Fin k, Fin (B.val.dims (π.symm d))) :=
       { toFun := fun i d ↦ i (π.symm d)
         invFun := fun i d ↦ Fin.cast (by simp) (i (π d))
         left_inv := fun i ↦ funext fun d ↦ Fin.ext (by
-          have hv : ∀ x : Fin k, x = d → (i x).1 = (i d).1 := by rintro _ rfl; rfl
+          have hv : ∀ x : Fin k, x = d → (i x).val = (i d).val := by rintro _ rfl; rfl
           exact hv (π.symm (π d)) (π.symm_apply_apply d))
         right_inv := fun i ↦ funext fun d ↦ Fin.ext (by
-          have hv : ∀ x : Fin k, x = d → (i x).1 = (i d).1 := by rintro _ rfl; rfl
+          have hv : ∀ x : Fin k, x = d → (i x).val = (i d).val := by rintro _ rfl; rfl
           exact hv (π (π.symm d)) (π.apply_symm_apply d)) }
     refine Eq.trans (idxEquiv.sum_comp _).symm ?_
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hi_eq : (fun d ↦ Fin.cast (congrArg B.1.dims (π.symm_apply_apply d)) (i (π.symm (π d)))) =
+    have hi_eq :
+        (fun d ↦ Fin.cast (congrArg B.val.dims (π.symm_apply_apply d)) (i (π.symm (π d)))) =
         i := funext fun d ↦ Fin.ext (by
-      have hv : ∀ x : Fin k, x = d → (i x).1 = (i d).1 := by rintro _ rfl; rfl
+      have hv : ∀ x : Fin k, x = d → (i x).val = (i d).val := by rintro _ rfl; rfl
       simpa using hv (π.symm (π d)) (π.symm_apply_apply d))
     refine congrArg₂ (· * ·)
-      ((TensorArray.permuteLegs_entry π B.1 _).trans (congrArg B.1.entry hi_eq)) ?_
+      ((TensorArray.permuteLegs_entry π B.val _).trans (congrArg B.val.entry hi_eq)) ?_
     refine Eq.trans (Equiv.prod_comp π _).symm ?_
     refine Finset.prod_congr rfl fun d _ ↦ ?_
-    have hcast : ∀ (x : Fin k) (hx : x = d) (u : Fin (ad x)) (v : Fin (B.1.dims x)),
-        L x u v = L d (Fin.cast (congrArg ad hx) u) (Fin.cast (congrArg B.1.dims hx) v) := by
+    have hcast : ∀ (x : Fin k) (hx : x = d) (u : Fin (ad x)) (v : Fin (B.val.dims x)),
+        L x u v = L d (Fin.cast (congrArg ad hx) u) (Fin.cast (congrArg B.val.dims hx) v) := by
       rintro _ rfl _ _; rfl
-    have hv_eq : Fin.cast (congrArg B.1.dims (π.symm_apply_apply d)) (i (π.symm (π d))) = i d :=
+    have hv_eq : Fin.cast (congrArg B.val.dims (π.symm_apply_apply d)) (i (π.symm (π d))) = i d :=
       congrFun hi_eq d
     exact (hcast (π.symm (π d)) (π.symm_apply_apply d) (j (π d)) (i (π.symm (π d)))).trans
       (congrArg (L d _) hv_eq)
@@ -828,13 +833,13 @@ noncomputable def mapRingHom {R' : Type*} [CommSemiring R']
     Option.some <| Quotient.lift
       (fun A : {X : TensorArray k R // X.IsNonzero} ↦
         Quotient.mk (nonzeroArrayPermSetoid k R')
-          ⟨{ dims := A.1.dims
-             dims_pos := A.1.dims_pos
-             entry := fun i ↦ f (A.1.entry i) },
-           let ⟨i, hi⟩ := A.2
+          ⟨{ dims := A.val.dims
+             dims_pos := A.val.dims_pos
+             entry := fun i ↦ f (A.val.entry i) },
+           let ⟨i, hi⟩ := A.property
            ⟨i, fun h0 ↦ hi (hf (h0.trans f.map_zero.symm))⟩⟩)
       (fun A B hAB ↦
-        let ⟨σ, hσ⟩ := (hAB : A.1.CoordPermEquiv B.1)
+        let ⟨σ, hσ⟩ := (hAB : A.val.CoordPermEquiv B.val)
         Quotient.sound ⟨σ, fun i ↦ congrArg f (hσ i)⟩)
       qA
 
@@ -867,8 +872,8 @@ variable {k : ℕ} {F : Type*} [Field F]
 @[expose] noncomputable def flatteningRank (U : Set (Fin k)) : TensorSemiring k F → ℕ
   | Option.none => 0
   | Option.some qA =>
-    Quotient.lift (fun A : {X : TensorArray k F // X.IsNonzero} ↦ A.1.flatteningRank U)
-      (fun A B hAB ↦ (hAB : A.1.CoordPermEquiv B.1).flatteningRank_eq U) qA
+    Quotient.lift (fun A : {X : TensorArray k F // X.IsNonzero} ↦ A.val.flatteningRank U)
+      (fun A B hAB ↦ (hAB : A.val.CoordPermEquiv B.val).flatteningRank_eq U) qA
 
 @[simp]
 theorem flatteningRank_zero (U : Set (Fin k)) :
@@ -1027,7 +1032,7 @@ instance instIsStrassenPreorder [Fact (2 ≤ k)] : IsStrassenPreorder (TensorSem
           diagTensor_pos hr_pos, diagTensor_pos hs_pos]
         refine ofArray_le_ofArray_of_restrictsTo ?_
         let L : ∀ _ : Fin (k' + 1), Matrix (Fin r) (Fin s) F := fun _ ↦
-          Matrix.of fun j i ↦ if i.1 = j.1 then 1 else 0
+          Matrix.of fun j i ↦ if i.val = j.val then 1 else 0
         refine ⟨L, ?_⟩
         have hfun : ∀ j : Fin (k' + 1) → Fin r,
             (∑ i : Fin (k' + 1) → Fin s,
@@ -1044,7 +1049,7 @@ instance instIsStrassenPreorder [Fact (2 ≤ k)] : IsStrassenPreorder (TensorSem
               rw [TensorArray.diagArray_entry_eq_ite hs_pos, ifPos hall']
               simp [L]
             · intro i _ hij
-              have hex : ∃ d, (i d).1 ≠ (j d).1 := by
+              have hex : ∃ d, (i d).val ≠ (j d).val := by
                 by_contra h'; push Not at h'; exact hij (funext fun d ↦ Fin.ext (h' d))
               obtain ⟨d, hd⟩ := hex
               rw [Finset.prod_eq_zero (Finset.mem_univ d) (by simp [L, hd]), mul_zero]
@@ -1052,7 +1057,7 @@ instance instIsStrassenPreorder [Fact (2 ≤ k)] : IsStrassenPreorder (TensorSem
           · rw [ifNeg hall]
             refine Finset.sum_eq_zero fun i _ ↦ ?_
             by_cases hi : ∀ h : Fin (k' + 1), i h = i d₀
-            · have hex : ∃ d, (i d).1 ≠ (j d).1 := by
+            · have hex : ∃ d, (i d).val ≠ (j d).val := by
                 by_contra h'; push Not at h'
                 apply hall; intro h; ext; rw [← h' h, ← h' d₀, hi h]
               obtain ⟨d, hd⟩ := hex
@@ -1066,8 +1071,8 @@ instance instIsStrassenPreorder [Fact (2 ≤ k)] : IsStrassenPreorder (TensorSem
         · trivial
         · obtain ⟨B, rfl⟩ := Quotient.exists_rep qB
           obtain ⟨C, rfl⟩ := Quotient.exists_rep qC
-          exact (TensorArray.RestrictsTo.kroneckerAdd_left C.1 B.1).trans
-            (TensorArray.kroneckerAdd_comm_coordPermEquiv B.1 C.1).symm.restrictsTo
+          exact (TensorArray.RestrictsTo.kroneckerAdd_left C.val B.val).trans
+            (TensorArray.kroneckerAdd_comm_coordPermEquiv B.val C.val).symm.restrictsTo
     · rcases b with _ | qB
       · exact False.elim hab
       · rcases c with _ | qC
@@ -1075,7 +1080,7 @@ instance instIsStrassenPreorder [Fact (2 ≤ k)] : IsStrassenPreorder (TensorSem
         · obtain ⟨A, rfl⟩ := Quotient.exists_rep qA
           obtain ⟨B, rfl⟩ := Quotient.exists_rep qB
           obtain ⟨C, rfl⟩ := Quotient.exists_rep qC
-          exact TensorArray.RestrictsTo.kroneckerAdd hab (TensorArray.RestrictsTo.refl C.1)
+          exact TensorArray.RestrictsTo.kroneckerAdd hab (TensorArray.RestrictsTo.refl C.val)
   · rcases a with _ | qA
     · trivial
     · rcases b with _ | qB
@@ -1085,7 +1090,7 @@ instance instIsStrassenPreorder [Fact (2 ≤ k)] : IsStrassenPreorder (TensorSem
         · obtain ⟨A, rfl⟩ := Quotient.exists_rep qA
           obtain ⟨B, rfl⟩ := Quotient.exists_rep qB
           obtain ⟨C, rfl⟩ := Quotient.exists_rep qC
-          exact TensorArray.RestrictsTo.kroneckerMul hab (TensorArray.RestrictsTo.refl C.1)
+          exact TensorArray.RestrictsTo.kroneckerMul hab (TensorArray.RestrictsTo.refl C.val)
   · by_cases ha0 : a = 0
     · subst ha0
       exact ⟨1, le_rfl, zero_le_all _⟩

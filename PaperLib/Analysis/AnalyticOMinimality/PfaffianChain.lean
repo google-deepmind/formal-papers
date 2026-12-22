@@ -60,6 +60,12 @@ Pfaffian-closed o-minimal structures on `ℝ`:
 ## Formalization Notes
 
 None.
+
+## References
+
+* Anastasis Kratsios, Gregory Cousins, Haitz Sáez de Ocáriz Borde, Bum Jun Kim, Simone
+  Brugiapaglia, *Every Feedforward Neural Network Definable in an o-Minimal Structure Has Finite
+  Sample Complexity*, arXiv:2605.07097 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -364,11 +370,11 @@ theorem OMinimalStructure.exists_finite_open_connected_partition {S : OMinimalSt
       obtain ⟨_, hB_cell⟩ := h𝒟.1 B hB_mem
       exact hB_cell.isDefinable
   let e : ℱ ≃ Fin ℱ.card := ℱ.equivFin
-  refine ⟨ℱ.card, fun k ↦ (e.symm k).1, fun k ↦ ?_, fun k₁ k₂ hne ↦ ?_, ?_⟩
-  · obtain ⟨ho, hc, hd, _, _⟩ := hℱ_props (e.symm k).1 (e.symm k).2
+  refine ⟨ℱ.card, fun k ↦ (e.symm k).val, fun k ↦ ?_, fun k₁ k₂ hne ↦ ?_, ?_⟩
+  · obtain ⟨ho, hc, hd, _, _⟩ := hℱ_props (e.symm k).val (e.symm k).property
     exact ⟨ho, hc, hd⟩
-  · obtain ⟨_, _, _, _, x₁, _, hx₁⟩ := hℱ_props (e.symm k₁).1 (e.symm k₁).2
-    obtain ⟨_, _, _, _, x₂, _, hx₂⟩ := hℱ_props (e.symm k₂).1 (e.symm k₂).2
+  · obtain ⟨_, _, _, _, x₁, _, hx₁⟩ := hℱ_props (e.symm k₁).val (e.symm k₁).property
+    obtain ⟨_, _, _, _, x₂, _, hx₂⟩ := hℱ_props (e.symm k₂).val (e.symm k₂).property
     rw [disjoint_left]
     intro z hz₁ hz₂
     dsimp only at hz₁ hz₂
@@ -380,7 +386,7 @@ theorem OMinimalStructure.exists_finite_open_connected_partition {S : OMinimalSt
     exact (connectedComponentIn_eq hz₁).trans (connectedComponentIn_eq hz₂).symm
   · ext x
     simp only [mem_iUnion]
-    refine ⟨fun hxU ↦ ?_, fun ⟨k, hxk⟩ ↦ (hℱ_props (e.symm k).1 (e.symm k).2).2.2.2.1 hxk⟩
+    refine ⟨fun hxU ↦ ?_, fun ⟨k, hxk⟩ ↦ (hℱ_props (e.symm k).val (e.symm k).property).2.2.2.1 hxk⟩
     have hxU' := hxU
     rw [hU_cov] at hxU'
     obtain ⟨B, hB, hxB⟩ := mem_iUnion₂.mp hxU'
@@ -773,11 +779,11 @@ private lemma isDefinableFun_of_isPfaffianChain_connected {S : OMinimalStructure
           simp [hxV]
         rw [hL_eq]
         exact hV_conn.image gr hgr_cont
-      · let gSub : W → ℝ := fun z ↦ f i (Fin.init z.1) - z.1 (Fin.last n)
+      · let gSub : W → ℝ := fun z ↦ f i (Fin.init z.val) - z.val (Fin.last n)
         have hgSub_cont : Continuous gSub :=
           ((hf.contDiffOn (m := 1) i).continuousOn.comp_continuous
-            ((initCLM n).continuous.comp continuous_subtype_val) (fun z ↦ z.2)).sub
-            ((continuous_apply (Fin.last n)).comp continuous_subtype_val)
+            ((initCLM n).continuous.comp continuous_subtypeVal) (fun z ↦ z.property)).sub
+            ((continuous_apply (Fin.last n)).comp continuous_subtypeVal)
         have hpre : (((↑) : W → Fin (n + 1) → ℝ) ⁻¹' L) = gSub ⁻¹' {0} := by
           ext ⟨z, hzW⟩
           exact ⟨fun h ↦ sub_eq_zero.mpr h.2.symm, fun h ↦ ⟨hzW, (sub_eq_zero.mp h).symm⟩⟩

@@ -59,6 +59,10 @@ the Brodsky--Rinot parameterized square principle $\square_\lambda(\sqsubseteq \
   `PaperLib.Cardinal.not_hasSquareSub_aleph0_of_not_hasSquare`.
 * `PaperLib.ZFSet.hasSquare_of_constructibleClass_eq_univ'`,
   `PaperLib.ZFSet.hasSquareSub_of_constructibleClass_eq_univ`.
+
+## References
+
+* Lorenzo Notaro, *Ladders and Squares*, arXiv:2505.00414 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -188,32 +192,34 @@ theorem exists_club_subset_Iio_ord_cof {α : Ordinal.{u}} (hα : Order.IsSuccLim
   let iioStep : ∀ {a b c : Ordinal.{u}}, a ∈ Set.Iio b → b ∈ Set.Iio c → a ∈ Set.Iio c :=
     fun h1 h2 ↦ Set.mem_Iio.mpr (lt_trans (Set.mem_Iio.mp h1) (Set.mem_Iio.mp h2))
   let g : Set.Iio lam → Ordinal.{u} := fun i ↦
-    ⨆ j : Set.Iio i.1, ((f ⟨j.1, iioStep j.2 i.2⟩).1 + 1)
-  have hg_le_f : ∀ i : Set.Iio lam, g i ≤ (f i).1 := fun i ↦ by
+    ⨆ j : Set.Iio i.val, ((f ⟨j.val, iioStep j.property i.property⟩).val + 1)
+  have hg_le_f : ∀ i : Set.Iio lam, g i ≤ (f i).val := fun i ↦ by
     rw [Ordinal.iSup_le_iff]
     intro j
-    exact Order.add_one_le_of_lt (hf.strictMono (show (⟨j.1, iioStep j.2 i.2⟩ : Set.Iio lam) < i
-      from Set.mem_Iio.mp j.2))
+    exact Order.add_one_le_of_lt (hf.strictMono (show
+        (⟨j.val, iioStep j.property i.property⟩ : Set.Iio lam) < i
+      from Set.mem_Iio.mp j.property))
   have hg_lt_α : ∀ i : Set.Iio lam, g i < α :=
-    fun i ↦ (hg_le_f i).trans_lt (Set.mem_Iio.mp (f i).2)
+    fun i ↦ (hg_le_f i).trans_lt (Set.mem_Iio.mp (f i).property)
   have hg_strict : StrictMono g := fun i₁ i₂ h12 ↦ by
-    have hlt : i₁.1 ∈ Set.Iio i₂.1 := Set.mem_Iio.mpr h12
-    have hstep : (f i₁).1 + 1 ≤ g i₂ :=
-      Ordinal.le_iSup (fun j : Set.Iio i₂.1 ↦ (f ⟨j.1, iioStep j.2 i₂.2⟩).1 + 1) ⟨i₁.1, hlt⟩
-    exact (hg_le_f i₁).trans_lt ((lt_add_one (f i₁).1).trans_le hstep)
+    have hlt : i₁.val ∈ Set.Iio i₂.val := Set.mem_Iio.mpr h12
+    have hstep : (f i₁).val + 1 ≤ g i₂ :=
+      Ordinal.le_iSup (fun j : Set.Iio i₂.val ↦
+          (f ⟨j.val, iioStep j.property i₂.property⟩).val + 1) ⟨i₁.val, hlt⟩
+    exact (hg_le_f i₁).trans_lt ((lt_add_one (f i₁).val).trans_le hstep)
   let S : Set Ordinal.{u} := Set.range g
   have hS_sub : S ⊆ Set.Iio α := by
     rintro _ ⟨i, rfl⟩
     exact Set.mem_Iio.mpr (hg_lt_α i)
   have hS_unb : ∀ ξ < α, ∃ η ∈ S, ξ ≤ η := fun ξ hξ ↦ by
     obtain ⟨_, ⟨i, rfl⟩, hle⟩ := hf.isCofinal_range ⟨ξ, Set.mem_Iio.mpr hξ⟩
-    have hi1 : i.1 + 1 < lam := hlamLim.add_one_lt (Set.mem_Iio.mp i.2)
-    have hi1' : i.1 + 1 ∈ Set.Iio lam := Set.mem_Iio.mpr hi1
-    have hstep : (f i).1 + 1 ≤ g ⟨i.1 + 1, hi1'⟩ :=
-      Ordinal.le_iSup (fun j : Set.Iio (i.1 + 1) ↦ (f ⟨j.1, iioStep j.2 hi1'⟩).1 + 1)
-        ⟨i.1, Set.mem_Iio.mpr (lt_add_one i.1)⟩
-    exact ⟨g ⟨i.1 + 1, hi1'⟩, ⟨⟨i.1 + 1, hi1'⟩, rfl⟩,
-      (show ξ ≤ (f i).1 from hle).trans ((lt_add_one _).le.trans hstep)⟩
+    have hi1 : i.val + 1 < lam := hlamLim.add_one_lt (Set.mem_Iio.mp i.property)
+    have hi1' : i.val + 1 ∈ Set.Iio lam := Set.mem_Iio.mpr hi1
+    have hstep : (f i).val + 1 ≤ g ⟨i.val + 1, hi1'⟩ :=
+      Ordinal.le_iSup (fun j : Set.Iio (i.val + 1) ↦ (f ⟨j.val, iioStep j.property hi1'⟩).val + 1)
+        ⟨i.val, Set.mem_Iio.mpr (lt_add_one i.val)⟩
+    exact ⟨g ⟨i.val + 1, hi1'⟩, ⟨⟨i.val + 1, hi1'⟩, rfl⟩,
+      (show ξ ≤ (f i).val from hle).trans ((lt_add_one _).le.trans hstep)⟩
   have hLim_char : ∀ β < α, IsLimitPoint S β →
       ∃ (k : Ordinal.{u}) (hk : k ∈ Set.Iio lam), Order.IsSuccLimit k ∧ g ⟨k, hk⟩ = β := by
     intro β hβα hLim
@@ -221,7 +227,7 @@ theorem exists_club_subset_Iio_ord_cof {α : Ordinal.{u}} (hα : Order.IsSuccLim
     let U : Set Ordinal.{u} := {k : Ordinal.{u} | ∃ hk : k ∈ Set.Iio lam, β ≤ g ⟨k, hk⟩}
     have hU_ne : U.Nonempty := by
       obtain ⟨_, ⟨i, rfl⟩, hle⟩ := hS_unb β hβα
-      exact ⟨i.1, i.2, hle⟩
+      exact ⟨i.val, i.property, hle⟩
     let k : Ordinal.{u} := WellFounded.min (wellFounded_lt (α := Ordinal.{u})) U hU_ne
     obtain ⟨hk, hβgk⟩ := WellFounded.min_mem (wellFounded_lt (α := Ordinal.{u})) U hU_ne
     have hk_min : ∀ (j : Ordinal.{u}) (hjk : j < k),
@@ -235,7 +241,7 @@ theorem exists_club_subset_Iio_ord_cof {α : Ordinal.{u}} (hα : Order.IsSuccLim
         have hg0 : g ⟨0, hk0 ▸ hk⟩ = 0 := by
           rw [Ordinal.iSup_eq_zero_iff]
           intro j
-          exact (not_lt_of_ge zero_le (Set.mem_Iio.mp j.2)).elim
+          exact (not_lt_of_ge zero_le (Set.mem_Iio.mp j.property)).elim
         have hβle0 : β ≤ 0 := by
           have h1 : (⟨k, hk⟩ : Set.Iio lam) = ⟨0, hk0 ▸ hk⟩ := Subtype.ext hk0
           rwa [h1, hg0] at hβgk
@@ -244,21 +250,21 @@ theorem exists_club_subset_Iio_ord_cof {α : Ordinal.{u}} (hα : Order.IsSuccLim
         have hmk : m < k := hkm ▸ Order.lt_succ m
         have hgm : g ⟨m, iioStep (Set.mem_Iio.mpr hmk) hk⟩ < β := hk_min m hmk
         obtain ⟨η, ⟨r, rfl⟩, hmr, hrβ⟩ := hβacc (g ⟨m, iioStep (Set.mem_Iio.mpr hmk) hk⟩) hgm
-        have hmr' : m < r.1 := hg_strict.lt_iff_lt.mp hmr
-        have hkr : k ≤ r.1 := hkm ▸ Order.succ_le_of_lt hmr'
+        have hmr' : m < r.val := hg_strict.lt_iff_lt.mp hmr
+        have hkr : k ≤ r.val := hkm ▸ Order.succ_le_of_lt hmr'
         have hgkr : g ⟨k, hk⟩ ≤ g r := hg_strict.monotone hkr
         exact (hβgk.trans hgkr).not_gt hrβ
       · exact hkl
     have hgk_le : g ⟨k, hk⟩ ≤ β := by
       rw [Ordinal.iSup_le_iff]
       intro j
-      have hj1 : j.1 + 1 < k := hk_lim.add_one_lt (Set.mem_Iio.mp j.2)
-      have hj1' : j.1 + 1 ∈ Set.Iio k := Set.mem_Iio.mpr hj1
-      have hstep : (f ⟨j.1, iioStep j.2 hk⟩).1 + 1 ≤ g ⟨j.1 + 1, iioStep hj1' hk⟩ :=
-        Ordinal.le_iSup (fun r : Set.Iio (j.1 + 1) ↦
-          (f ⟨r.1, iioStep r.2 (iioStep hj1' hk)⟩).1 + 1)
-          ⟨j.1, Set.mem_Iio.mpr (lt_add_one j.1)⟩
-      exact hstep.trans (hk_min (j.1 + 1) hj1).le
+      have hj1 : j.val + 1 < k := hk_lim.add_one_lt (Set.mem_Iio.mp j.property)
+      have hj1' : j.val + 1 ∈ Set.Iio k := Set.mem_Iio.mpr hj1
+      have hstep : (f ⟨j.val, iioStep j.property hk⟩).val + 1 ≤ g ⟨j.val + 1, iioStep hj1' hk⟩ :=
+        Ordinal.le_iSup (fun r : Set.Iio (j.val + 1) ↦
+          (f ⟨r.val, iioStep r.property (iioStep hj1' hk)⟩).val + 1)
+          ⟨j.val, Set.mem_Iio.mpr (lt_add_one j.val)⟩
+      exact hstep.trans (hk_min (j.val + 1) hj1).le
     exact ⟨k, hk, hk_lim, le_antisymm hgk_le hβgk⟩
   have hS_cl : ∀ β < α, IsLimitPoint S β → β ∈ S := fun β hβα hLim ↦ by
     obtain ⟨k, hk, _, hEq⟩ := hLim_char β hβα hLim
@@ -267,7 +273,7 @@ theorem exists_club_subset_Iio_ord_cof {α : Ordinal.{u}} (hα : Order.IsSuccLim
     let φ : Set.Iio lam → S := fun i ↦ ⟨g i, i, rfl⟩
     have hφSurj : Function.Surjective φ := by rintro ⟨_, i, rfl⟩; exact ⟨i, rfl⟩
     let iso : (· < · : Set.Iio lam → Set.Iio lam → Prop) ≃r (· < · : S → S → Prop) :=
-      RelIso.ofSurjective ⟨⟨φ, fun i j h ↦ hg_strict.injective (congrArg (fun z : S ↦ z.1) h)⟩,
+      RelIso.ofSurjective ⟨⟨φ, fun i j h ↦ hg_strict.injective (congrArg (fun z : S ↦ z.val) h)⟩,
         hg_strict.lt_iff_lt⟩ hφSurj
     have hq : Ordinal.type (· < · : S → S → Prop) =
         Ordinal.type (· < · : Set.Iio lam → Set.Iio lam → Prop) := Quotient.sound ⟨iso.symm⟩
@@ -276,24 +282,24 @@ theorem exists_club_subset_Iio_ord_cof {α : Ordinal.{u}} (hα : Order.IsSuccLim
   obtain ⟨k, hk, hkLim, hEq⟩ := hLim_char β hβα hLim
   let ψ : k.ToType → β.ToType := fun x ↦
     let j := (Ordinal.ToType.mk (o := k)).symm x
-    Ordinal.ToType.mk ⟨g ⟨j.1, iioStep j.2 hk⟩, Set.mem_Iio.mpr
-      (hEq ▸ hg_strict (show (⟨j.1, iioStep j.2 hk⟩ : Set.Iio lam) < ⟨k, hk⟩
-        from Set.mem_Iio.mp j.2))⟩
+    Ordinal.ToType.mk ⟨g ⟨j.val, iioStep j.property hk⟩, Set.mem_Iio.mpr
+      (hEq ▸ hg_strict (show (⟨j.val, iioStep j.property hk⟩ : Set.Iio lam) < ⟨k, hk⟩
+        from Set.mem_Iio.mp j.property))⟩
   have hψ_cof : IsCofinal (Set.range ψ) := by
     intro y
-    let ξ := ((Ordinal.ToType.mk (o := β)).symm y).1
-    have hξβ : ξ < β := Set.mem_Iio.mp ((Ordinal.ToType.mk (o := β)).symm y).2
+    let ξ := ((Ordinal.ToType.mk (o := β)).symm y).val
+    have hξβ : ξ < β := Set.mem_Iio.mp ((Ordinal.ToType.mk (o := β)).symm y).property
     have hnot : ¬ g ⟨k, hk⟩ ≤ ξ := (hEq ▸ hξβ).not_ge
     rw [Ordinal.iSup_le_iff] at hnot
     push Not at hnot
     obtain ⟨j, hj⟩ := hnot
-    have hj1 : j.1 + 1 < k := hkLim.add_one_lt (Set.mem_Iio.mp j.2)
-    have hj1' : j.1 + 1 ∈ Set.Iio k := Set.mem_Iio.mpr hj1
-    have hstep : (f ⟨j.1, iioStep j.2 hk⟩).1 + 1 ≤ g ⟨j.1 + 1, iioStep hj1' hk⟩ :=
-      Ordinal.le_iSup (fun r : Set.Iio (j.1 + 1) ↦
-        (f ⟨r.1, iioStep r.2 (iioStep hj1' hk)⟩).1 + 1)
-        ⟨j.1, Set.mem_Iio.mpr (lt_add_one j.1)⟩
-    let x : k.ToType := Ordinal.ToType.mk ⟨j.1 + 1, hj1'⟩
+    have hj1 : j.val + 1 < k := hkLim.add_one_lt (Set.mem_Iio.mp j.property)
+    have hj1' : j.val + 1 ∈ Set.Iio k := Set.mem_Iio.mpr hj1
+    have hstep : (f ⟨j.val, iioStep j.property hk⟩).val + 1 ≤ g ⟨j.val + 1, iioStep hj1' hk⟩ :=
+      Ordinal.le_iSup (fun r : Set.Iio (j.val + 1) ↦
+        (f ⟨r.val, iioStep r.property (iioStep hj1' hk)⟩).val + 1)
+        ⟨j.val, Set.mem_Iio.mpr (lt_add_one j.val)⟩
+    let x : k.ToType := Ordinal.ToType.mk ⟨j.val + 1, hj1'⟩
     refine ⟨ψ x, ⟨x, rfl⟩, ?_⟩
     rw [← (Ordinal.ToType.mk (o := β)).symm.le_iff_le, ← Subtype.coe_le_coe]
     simpa [ψ, x, ξ] using hj.le.trans hstep
@@ -349,7 +355,8 @@ theorem hasSquare_iff_forall_lt_ord_succ {lam : Cardinal.{u}} :
     rw [hCα]
     have hEmb : (· < · : ↥(C' α ∩ Set.Ioi lam.ord) → _ → Prop) ↪r
         (· < · : C' α → C' α → Prop) :=
-      ⟨⟨fun x ↦ ⟨x.1, x.2.1⟩, fun _ _ h ↦ Subtype.ext (congrArg (fun z : C' α ↦ z.1) h)⟩, Iff.rfl⟩
+      ⟨⟨fun x ↦ ⟨x.val, x.property.1⟩, fun _ _ h ↦ Subtype.ext (congrArg
+          (fun z : C' α ↦ z.val) h)⟩, Iff.rfl⟩
     refine ⟨fun _ hx ↦ hsub hx.1, ?_, ?_, (Ordinal.type_le_iff'.mpr ⟨hEmb⟩).trans hotp, ?_⟩
     · intro ξ hξ
       have hmax : max ξ (lam.ord + 1) < α := max_lt hξ (hlim.add_one_lt hgt)
@@ -605,7 +612,8 @@ theorem hasSquareSub_iff_Ioo {lam χ : Cardinal.{u}} :
     obtain ⟨hsub, hunb, hcl, hotp, hcoh⟩ := hC' α hgt hα hlim hcof
     have hEmb : (· < · : ↥(C' α ∩ Set.Ioi lam.ord) → _ → Prop) ↪r
         (· < · : C' α → C' α → Prop) :=
-      ⟨⟨fun x ↦ ⟨x.1, x.2.1⟩, fun _ _ h ↦ Subtype.ext (congrArg (fun z : C' α ↦ z.1) h)⟩, Iff.rfl⟩
+      ⟨⟨fun x ↦ ⟨x.val, x.property.1⟩, fun _ _ h ↦ Subtype.ext (congrArg
+          (fun z : C' α ↦ z.val) h)⟩, Iff.rfl⟩
     refine ⟨fun _ hx ↦ hsub hx.1, ?_, ?_, (Ordinal.type_le_iff'.mpr ⟨hEmb⟩).trans hotp, ?_⟩
     · intro ξ hξ
       have hmax : max ξ (lam.ord + 1) < α := max_lt hξ (hlim.add_one_lt hgt)

@@ -4,6 +4,8 @@ public import PaperLib.LinearAlgebra.Matrix.GeneralizedInverse
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
+import TauCeti.LinearAlgebra.Matrix.Rank
+
 /-!
 # Frame-Induced Sub-Riemannian Metrics and Horizontal Inner Products
 
@@ -18,11 +20,10 @@ Given a horizontal frame matrix `a : Matrix ι κ R` and an orthonormal compleme
 the sub-Riemannian cometric while `(a * aᴴ).pinv` defines the horizontal inner product and
 `g = (a * aᴴ).pinv + c * cᴴ` defines its Riemannian metric completion:
 
-1. **Hermitian pseudoinverse and orthogonal idempotent rank algebra**: Hermitian invariance
+1. **Hermitian pseudoinverse and idempotent rank rigidity**: Hermitian invariance
    `IsHermitian.pinv`, commutation `A * A.pinv = A.pinv * A`, the Gram factorization
    `(a * aᴴ).pinv = a.pinvᴴ * a.pinv`, unconditional positive semidefiniteness of `(a * aᴴ).pinv`,
-   rank additivity for mutually orthogonal idempotents, and the full-rank idempotent identity
-   `E = 1`.
+   and the full-rank idempotent identity `E = 1`.
 2. **Gram range projector and orthogonal-complement metric completion**: two-sided inverse
    identities and unit/positive-definiteness criteria for `a * aᴴ + c * cᴴ` and
    `(a * aᴴ).pinv + c * cᴴ`, together with the rank-dimension completeness theorem showing that
@@ -49,9 +50,8 @@ the sub-Riemannian cometric while `(a * aᴴ).pinv` defines the horizontal inner
   `Matrix.posSemidef_pinv_mul_conjTranspose_self`:
   pseudoinverse factorization, range projector identity, and positive semidefiniteness for Gram
   matrices `a * aᴴ`.
-- `Matrix.rank_add_of_isIdempotentElem_of_mul_eq_zero`,
-  `Matrix.eq_one_of_isIdempotentElem_of_rank_eq_card`:
-  rank additivity of orthogonal idempotents and full-rank idempotent rigidity.
+- `Matrix.eq_one_of_isIdempotentElem_of_rank_eq_card`:
+  full-rank idempotent rigidity.
 - `Matrix.inv_mul_conjTranspose_add_mul_conjTranspose`,
   `Matrix.mul_conjTranspose_mul_pinv_add_mul_conjTranspose_eq_one`,
   `Matrix.inv_mul_conjTranspose_add_of_mulVec_injective`:
@@ -86,52 +86,20 @@ the sub-Riemannian cometric while `(a * aᴴ).pinv` defines the horizontal inner
 
 namespace Matrix
 
-/-! ### Orthogonal idempotent rank algebra over a field -/
+/-! ### Idempotent rank rigidity over a field -/
 
 section IdempotentRank
 
 variable {K ι : Type*} [Field K] [Fintype ι]
-
-/-- Over a field `K`, mutually orthogonal idempotent square matrices `P` and `Q` satisfy rank
-additivity `(P + Q).rank = P.rank + Q.rank`. -/
-theorem rank_add_of_isIdempotentElem_of_mul_eq_zero {P Q : Matrix ι ι K}
-    (hP : IsIdempotentElem P) (hQ : IsIdempotentElem Q)
-    (hPQ : P * Q = 0) (hQP : Q * P = 0) :
-    (P + Q).rank = P.rank + Q.rank := by
-  let U : Submodule K (ι → K) := LinearMap.range P.mulVecLin
-  let W : Submodule K (ι → K) := LinearMap.range Q.mulVecLin
-  have hdisj : U ⊓ W = ⊥ := by
-    rw [eq_bot_iff]
-    rintro v ⟨⟨x, hx⟩, ⟨y, hy⟩⟩
-    rw [Submodule.mem_bot]
-    have hPv : P *ᵥ v = v := by
-      rw [← hx, mulVecLin_apply, mulVec_mulVec, hP.eq]
-    have hPv0 : P *ᵥ v = 0 := by
-      rw [← hy, mulVecLin_apply, mulVec_mulVec, hPQ, zero_mulVec]
-    exact hPv.symm.trans hPv0
-  have hsup : LinearMap.range (P + Q).mulVecLin = U ⊔ W := by
-    refine le_antisymm ?_ (sup_le ?_ ?_)
-    · rintro _ ⟨x, rfl⟩
-      rw [mulVecLin_apply, add_mulVec]
-      exact Submodule.add_mem_sup ⟨x, rfl⟩ ⟨x, rfl⟩
-    · rintro _ ⟨x, rfl⟩
-      refine ⟨P *ᵥ x, ?_⟩
-      rw [mulVecLin_apply, mulVecLin_apply, mulVec_mulVec, Matrix.add_mul, hP.eq, hQP, add_zero]
-    · rintro _ ⟨x, rfl⟩
-      refine ⟨Q *ᵥ x, ?_⟩
-      rw [mulVecLin_apply, mulVecLin_apply, mulVec_mulVec, Matrix.add_mul, hPQ, hQ.eq, zero_add]
-  have hfin := Submodule.finrank_sup_add_finrank_inf_eq U W
-  rw [hdisj, finrank_bot, add_zero, ← hsup] at hfin
-  exact hfin
 
 /-- Over a field `K`, a square idempotent matrix of full rank equals the identity matrix `1`. -/
 theorem eq_one_of_isIdempotentElem_of_rank_eq_card [DecidableEq ι] {E : Matrix ι ι K}
     (hE : IsIdempotentElem E) (hrank : E.rank = Fintype.card ι) :
     E = 1 := by
   have hsurj : Function.Surjective E.mulVec := mulVec_surjective_iff_rank_eq_card.mpr hrank
-  refine Matrix.toLin'.injective (LinearMap.ext fun y ↦ ?_)
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun y ↦ ?_)
   obtain ⟨x, rfl⟩ := hsurj y
-  simp only [Matrix.toLin'_apply, mulVec_mulVec, hE.eq, Matrix.one_mul]
+  simp only [Matrix.mulVecLin_apply, mulVec_mulVec, hE.eq, Matrix.one_mul]
 
 end IdempotentRank
 
@@ -367,7 +335,7 @@ theorem mul_conjTranspose_mul_pinv_add_mul_conjTranspose_eq_one
         = c.rank := rank_self_mul_conjTranspose c
       _ = Fintype.card μ := (isUnit_conjTranspose_mul_self_iff_rank_eq_card c).mp hc_unit
   have hrank : (P + Q).rank = Fintype.card ι := by
-    rw [rank_add_of_isIdempotentElem_of_mul_eq_zero hP hQ hPQ hQP, hPrank, hQrank, hdim]
+    rw [IsIdempotentElem.rank_add hP hQ hPQ hQP, hPrank, hQrank, hdim]
   exact eq_one_of_isIdempotentElem_of_rank_eq_card hPQ_idem hrank
 
 /-- **Rank-dimension metric completion inverse formula** over a star-ordered field `R`: if

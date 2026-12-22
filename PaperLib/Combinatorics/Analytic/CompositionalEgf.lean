@@ -4,7 +4,7 @@ public import PaperLib.Combinatorics.Analytic.ImplicitTreeSeries
 public import Mathlib.RingTheory.PowerSeries.Binomial
 public import Mathlib.RingTheory.PowerSeries.Log
 
-import TauCeti.RingTheory.PowerSeries.SubstInv
+import TauCeti.RingTheory.PowerSeries.Subst.Inv
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -47,6 +47,11 @@ exponential-binomial set-partition formulas.
 - `PowerSeries.oneAddPow_exp_sub_one_eq_rescale_exp`,
   `PowerSeries.pow_eq_sum_finpartition_descPochhammer`,
   `PowerSeries.polyDeriv_substInvOfIsUnit_quadratic_witness`: non-vacuity witnesses.
+
+## References
+
+* O. Nabawanda, F. Rakotondrajao, A. S. Bamunoba, *Run Distribution Over Flattened Partitions*,
+  arXiv:2007.03821 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

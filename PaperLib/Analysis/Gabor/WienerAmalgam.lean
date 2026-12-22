@@ -28,6 +28,11 @@ Lemma under standard Lean axioms.
   `exists_mem_Icc_eq_zero_of_quasiPeriodic`, `exists_mem_Ico_eq_zero_of_quasiPeriodic`,
   `MemWienerAmalgamCont.exists_zakTransform_eq_zero_mem_Ico`,
   `exists_memWienerAmalgam_forall_mem_Ico_zakTransform_ne_zero`.
+
+## References
+
+* Kasso A. Okoudjou, Vignon Oussa, *The HRT conjecture for two classes of special
+  configurations*, arXiv:2110.04053 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,7 +157,7 @@ theorem MemWienerAmalgam.integrable {f} (hf : MemWienerAmalgam f) : Integrable f
 
 /-- Every function in `W(ℝ)` belongs to `L²(ℝ, ℂ)`. -/
 theorem MemWienerAmalgam.memLp_two {f} (hf : MemWienerAmalgam f) : MemLp f 2 volume := by
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top
     hf.aestronglyMeasurable, ENNReal.toReal_ofNat, lintegral_eq_tsum_Icc_int]
   let a : ℤ → ℝ≥0∞ := fun n ↦ essSup (fun x : ℝ ↦ ‖f (x + n)‖ₑ) (volume.restrict (Set.Icc 0 1))
   have hle : (fun n : ℤ ↦ ∫⁻ x in Set.Icc (0 : ℝ) 1, ‖f (x + n)‖ₑ ^ (2 : ℝ) ∂volume) ≤
@@ -469,7 +474,7 @@ theorem exists_continuous_integrable_memLp_two_not_memWienerAmalgamCont :
     exact (tsum_le_tsum hterm_le).trans_lt
       (ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hsum_r ▸ ENNReal.ofReal_lt_top)
   have hL2 : MemLp f 2 volume := by
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top
       hcont.aestronglyMeasurable, ENNReal.toReal_ofNat]
     refine (lintegral_mono fun x ↦ ?_).trans_lt hInt.2
     rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, ENNReal.rpow_natCast, sq]

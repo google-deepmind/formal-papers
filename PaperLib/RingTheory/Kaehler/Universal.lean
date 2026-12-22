@@ -51,8 +51,10 @@ $S$-linear map $\Phi_d : \Omega_{S / R} \to \Omega$. Building on `KaehlerDiffere
 * `Polynomial.derivative_isKaehlerDifferential`,
   `MvPolynomial.mkDerivation_single_isKaehlerDifferential`: universality of univariate and
   multivariate polynomial differentiation.
-* `KaehlerDifferential.mapSemilinearEquiv`, `KaehlerDifferential.algEquivLinearEquiv`: semilinear
-  and $R$-linear equivalences on Kähler differentials induced by $e : A \simeq_R B$.
+* `KaehlerDifferential.algEquivLinearEquiv`, `KaehlerDifferential.mapSemilinearEquiv_symm`,
+  `KaehlerDifferential.mapSemilinearEquiv_refl`, `KaehlerDifferential.mapSemilinearEquiv_trans`:
+  functoriality lemmas for upstream `KaehlerDifferential.mapSemilinearEquiv` and the induced
+  $R$-linear equivalence on Kähler differentials.
 * `KaehlerDifferential.dlog`, `KaehlerDifferential.dlogHom`,
   `KaehlerDifferential.mapSemilinear_dlog`, `KaehlerDifferential.map_dlog`: universal logarithmic
   Kähler differential on $S^\times$, additive homomorphism on `Additive Sˣ`, and functoriality.
@@ -131,7 +133,7 @@ theorem IsKaehlerDifferential.span_range : Submodule.span S (Set.range d) = ⊤ 
   have hrange :
       Set.range d = hd.kaehlerEquiv.toLinearMap '' Set.range (KaehlerDifferential.D R S) := by
     ext x
-    simp only [Set.mem_range, Set.mem_image, exists_exists_eq_and, LinearEquiv.coe_coe,
+    simp only [Set.mem_range, Set.mem_image, exists_exists_eq_and, LinearEquiv.coe_toLinearMap,
       hd.kaehlerEquiv_D]
   rw [hrange, ← Submodule.map_span, KaehlerDifferential.span_range_derivation,
     Submodule.map_top, LinearMap.range_eq_top]
@@ -425,6 +427,18 @@ instance instRingHomCompTripleToAlgHom (e₁ : A ≃ₐ[R] B) (e₂ : B ≃ₐ[R
       (e₁.trans e₂).toAlgHom.toRingHom :=
   ⟨rfl⟩
 
+/-- `RingHomCompTriple` instance for `e₁.toRingEquiv` and `e₂.toRingEquiv`. -/
+instance instRingHomCompTripleToRingEquiv (e₁ : A ≃ₐ[R] B) (e₂ : B ≃ₐ[R] C) :
+    RingHomCompTriple (e₁.toRingEquiv : A →+* B) (e₂.toRingEquiv : B →+* C)
+      ((e₁.trans e₂).toRingEquiv : A →+* C) :=
+  ⟨rfl⟩
+
+/-- `RingHomCompTriple` instance for `e₂.toRingEquiv.symm` and `e₁.toRingEquiv.symm`. -/
+instance instRingHomCompTripleToRingEquivSymm (e₁ : A ≃ₐ[R] B) (e₂ : B ≃ₐ[R] C) :
+    RingHomCompTriple (e₂.toRingEquiv.symm : C →+* B) (e₁.toRingEquiv.symm : B →+* A)
+      ((e₁.trans e₂).toRingEquiv.symm : C →+* A) :=
+  ⟨rfl⟩
+
 end CompTypeclasses
 
 end AlgEquiv
@@ -433,51 +447,43 @@ namespace KaehlerDifferential
 
 section SemilinearEquiv
 
+attribute [local instance] RingHomInvPair.of_ringEquiv
+
 variable {R A B C : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing C]
   [Algebra R A] [Algebra R B] [Algebra R C]
 
-/-- Every $R$-algebra isomorphism $e : A \simeq_R B$ induces an $e$-semilinear isomorphism of
-modules of Kähler differentials $\Omega_{A / R} \simeq_{e} \Omega_{B / R}$ sending $d_{A / R}(x)$ to
-$d_{B / R}(e(x))$, with inverse given by `mapSemilinearEquiv e.symm`. -/
-@[expose]
-noncomputable def mapSemilinearEquiv (e : A ≃ₐ[R] B) :
-    Ω[A⁄R] ≃ₛₗ[(e : A →+* B)] Ω[B⁄R] :=
-  { mapSemilinear e.toAlgHom with
-    invFun := mapSemilinear e.symm.toAlgHom
-    left_inv := mapSemilinear_symm_apply_apply e
-    right_inv := mapSemilinear_apply_symm_apply e }
-
 /-- The underlying semilinear map of `mapSemilinearEquiv e` is `mapSemilinear e.toAlgHom`. -/
 theorem mapSemilinearEquiv_def (e : A ≃ₐ[R] B) :
-    (mapSemilinearEquiv e).toLinearMap = mapSemilinear e.toAlgHom := rfl
-
-/-- Pointwise evaluation of `mapSemilinearEquiv e` agrees with `mapSemilinear e.toAlgHom`. -/
-@[simp, grind =]
-theorem mapSemilinearEquiv_apply (e : A ≃ₐ[R] B) (ω : Ω[A⁄R]) :
-    mapSemilinearEquiv e ω = mapSemilinear e.toAlgHom ω := rfl
+    (mapSemilinearEquiv e).toLinearMap = mapSemilinear e.toAlgHom := by
+  ext ω
+  exact mapSemilinearEquiv_apply e ω
 
 /-- `mapSemilinearEquiv e` sends `D R A x` to `D R B (e x)`. -/
 @[grind =]
 theorem mapSemilinearEquiv_D (e : A ≃ₐ[R] B) (x : A) :
-    mapSemilinearEquiv e (D R A x) = D R B (e x) :=
-  mapSemilinear_D e.toAlgHom x
+    mapSemilinearEquiv e (D R A x) = D R B (e x) := by
+  rw [mapSemilinearEquiv_apply, mapSemilinear_D, AlgEquiv.toAlgHom_apply]
 
 /-- `mapSemilinearEquiv e` is `e`-semilinear with respect to scalar multiplication. -/
 @[grind =]
 theorem mapSemilinearEquiv_smul (e : A ≃ₐ[R] B) (a : A) (ω : Ω[A⁄R]) :
-    mapSemilinearEquiv e (a • ω) = e a • mapSemilinearEquiv e ω :=
-  mapSemilinear_smul e.toAlgHom a ω
+    mapSemilinearEquiv e (a • ω) = e a • mapSemilinearEquiv e ω := by
+  rw [mapSemilinearEquiv_apply, mapSemilinearEquiv_apply, mapSemilinear_smul,
+    AlgEquiv.toAlgHom_apply]
 
 /-- The inverse of `mapSemilinearEquiv e` is `mapSemilinearEquiv e.symm`. -/
 @[simp, grind =]
 theorem mapSemilinearEquiv_symm (e : A ≃ₐ[R] B) :
-    (mapSemilinearEquiv e).symm = mapSemilinearEquiv e.symm := rfl
+    (mapSemilinearEquiv e).symm = mapSemilinearEquiv e.symm :=
+  LinearEquiv.ext fun ω ↦
+    (mapSemilinearEquiv_symm_apply e ω).trans (mapSemilinearEquiv_apply e.symm ω).symm
 
 /-- The identity `R`-algebra equivalence induces the identity equivalence on `Ω[A⁄R]`. -/
 @[simp, grind =]
 theorem mapSemilinearEquiv_refl :
     mapSemilinearEquiv (AlgEquiv.refl : A ≃ₐ[R] A) = LinearEquiv.refl A Ω[A⁄R] := by
   ext ω
+  rw [mapSemilinearEquiv_apply]
   exact mapSemilinear_id_apply ω
 
 /-- Functoriality of `mapSemilinearEquiv` with respect to composition `e₁.trans e₂` of $R$-algebra
@@ -486,6 +492,8 @@ theorem mapSemilinearEquiv_trans (e₁ : A ≃ₐ[R] B) (e₂ : B ≃ₐ[R] C) :
     mapSemilinearEquiv (e₁.trans e₂) =
       (mapSemilinearEquiv e₁).trans (mapSemilinearEquiv e₂) := by
   ext ω
+  change mapSemilinearEquiv (e₁.trans e₂) ω = mapSemilinearEquiv e₂ (mapSemilinearEquiv e₁ ω)
+  rw [mapSemilinearEquiv_apply, mapSemilinearEquiv_apply, mapSemilinearEquiv_apply]
   exact mapSemilinear_comp_apply e₂.toAlgHom e₁.toAlgHom ω
 
 /-- Pointwise functoriality of `mapSemilinearEquiv` along `e₁.trans e₂`. -/
@@ -500,9 +508,9 @@ $R$-algebra isomorphism $e : A \simeq_R B$. -/
 noncomputable def algEquivLinearEquiv (e : A ≃ₐ[R] B) : Ω[A⁄R] ≃ₗ[R] Ω[B⁄R] where
   toAddEquiv := (mapSemilinearEquiv e).toAddEquiv
   map_smul' r ω := by
-    change mapSemilinear e.toAlgHom (r • ω) = r • mapSemilinear e.toAlgHom ω
-    rw [← IsScalarTower.algebraMap_smul A r ω, mapSemilinear_smul, AlgHom.commutes,
-      IsScalarTower.algebraMap_smul]
+    change mapSemilinearEquiv e (r • ω) = r • mapSemilinearEquiv e ω
+    rw [mapSemilinearEquiv_apply, mapSemilinearEquiv_apply, ← IsScalarTower.algebraMap_smul A r ω,
+      mapSemilinear_smul, AlgHom.commutes, IsScalarTower.algebraMap_smul]
 
 /-- The underlying additive equivalence of `algEquivLinearEquiv e` agrees with
 `(mapSemilinearEquiv e).toAddEquiv`. -/
@@ -512,24 +520,28 @@ theorem algEquivLinearEquiv_def (e : A ≃ₐ[R] B) :
 /-- Pointwise evaluation of `algEquivLinearEquiv e` agrees with `mapSemilinear e.toAlgHom`. -/
 @[simp, grind =]
 theorem algEquivLinearEquiv_apply (e : A ≃ₐ[R] B) (ω : Ω[A⁄R]) :
-    algEquivLinearEquiv e ω = mapSemilinear e.toAlgHom ω := rfl
+    algEquivLinearEquiv e ω = mapSemilinear e.toAlgHom ω :=
+  mapSemilinearEquiv_apply e ω
 
 /-- `algEquivLinearEquiv e` sends `D R A x` to `D R B (e x)`. -/
 @[grind =]
 theorem algEquivLinearEquiv_D (e : A ≃ₐ[R] B) (x : A) :
-    algEquivLinearEquiv e (D R A x) = D R B (e x) :=
-  mapSemilinear_D e.toAlgHom x
+    algEquivLinearEquiv e (D R A x) = D R B (e x) := by
+  rw [algEquivLinearEquiv_apply, mapSemilinear_D, AlgEquiv.toAlgHom_apply]
 
 /-- The inverse of `algEquivLinearEquiv e` is `algEquivLinearEquiv e.symm`. -/
 @[simp, grind =]
 theorem algEquivLinearEquiv_symm (e : A ≃ₐ[R] B) :
-    (algEquivLinearEquiv e).symm = algEquivLinearEquiv e.symm := rfl
+    (algEquivLinearEquiv e).symm = algEquivLinearEquiv e.symm :=
+  LinearEquiv.ext fun ω ↦
+    (mapSemilinearEquiv_symm_apply e ω).trans (algEquivLinearEquiv_apply e.symm ω).symm
 
 /-- The identity `R`-algebra equivalence induces the identity `R`-linear equivalence on `Ω[A⁄R]`. -/
 @[simp, grind =]
 theorem algEquivLinearEquiv_refl :
     algEquivLinearEquiv (AlgEquiv.refl : A ≃ₐ[R] A) = LinearEquiv.refl R Ω[A⁄R] := by
   ext ω
+  rw [algEquivLinearEquiv_apply]
   exact mapSemilinear_id_apply ω
 
 /-- Composition of $R$-algebra equivalences induces composition of $R$-linear differential
@@ -538,6 +550,8 @@ theorem algEquivLinearEquiv_trans (e₁ : A ≃ₐ[R] B) (e₂ : B ≃ₐ[R] C) 
     algEquivLinearEquiv (e₁.trans e₂) =
       (algEquivLinearEquiv e₁).trans (algEquivLinearEquiv e₂) := by
   ext ω
+  rw [LinearEquiv.trans_apply, algEquivLinearEquiv_apply, algEquivLinearEquiv_apply,
+    algEquivLinearEquiv_apply]
   exact mapSemilinear_comp_apply e₂.toAlgHom e₁.toAlgHom ω
 
 end SemilinearEquiv

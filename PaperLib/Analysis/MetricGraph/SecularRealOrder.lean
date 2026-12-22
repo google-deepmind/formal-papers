@@ -38,6 +38,11 @@ the zero-mode (`k₀ = 0`) multiplicity on connected compact rayless metric mult
   `MetricGraph.scatteringMatrix_entry_eq`
 - `MetricGraph.analyticOrderNatAt_secularDet_zero`,
   `MetricGraph.intCast_analyticOrderNatAt_secularDet_zero`
+
+## References
+
+* Corentin Léna, Andrea Serio, *Concrete method for recovering the Euler characteristic of
+  quantum graphs*, arXiv:2002.02911 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,7 +115,7 @@ private lemma inner_toEuclideanLin_lengthDiag_eq_zero_iff [Fintype BEdge] [Decid
       ∑ s : BEdge × Bool, (G.edgeLen s.1 : ℂ) * (star (x.ofLp s) * x.ofLp s) := by
     rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
-    rw [Matrix.ofLp_toLpLin, Matrix.toLin'_apply, Matrix.mulVec, dotProduct]
+    rw [Matrix.ofLp_toLpLin, Matrix.mulVec, dotProduct]
     rw [Finset.sum_eq_single s (fun t _ ht ↦ by simp [Ne.symm ht])
       (fun hm ↦ absurd (Finset.mem_univ s) hm)]
     simp only [lengthDiag_apply, ↓reduceIte, Pi.star_apply]
@@ -148,16 +153,16 @@ private lemma unitary_ker_one_sub_inner_eq_zero [Fintype BEdge]
 private def linearEquiv_ker_toEuclideanLin [Fintype BEdge] [DecidableEq BEdge]
     (M : Matrix (BEdge × Bool) (BEdge × Bool) ℂ) :
     LinearMap.ker (1 - M.toEuclideanLin) ≃ₗ[ℂ] LinearMap.ker (1 - M).mulVecLin where
-  toFun v := ⟨WithLp.ofLp v.1, by
+  toFun v := ⟨WithLp.ofLp v.val, by
     rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, Matrix.sub_mulVec, Matrix.one_mulVec]
-    have hv := LinearMap.mem_ker.mp v.2
+    have hv := LinearMap.mem_ker.mp v.property
     rw [LinearMap.sub_apply, one_apply_eq_self] at hv
     exact congrArg WithLp.ofLp hv⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun w := ⟨WithLp.toLp 2 w.1, by
+  invFun w := ⟨WithLp.toLp 2 w.val, by
     rw [LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self]
-    have hw := LinearMap.mem_ker.mp w.2
+    have hw := LinearMap.mem_ker.mp w.property
     rw [Matrix.mulVecLin_apply, Matrix.sub_mulVec, Matrix.one_mulVec] at hw
     exact congrArg (WithLp.toLp 2) hw⟩
   left_inv v := Subtype.ext rfl
@@ -176,8 +181,8 @@ private lemma det_smul_starProj_add_orthogonal [Fintype BEdge]
   have hconj : (e : (K × Kᗮ) →ₗ[ℂ] BondSpace BEdge) ∘ₗ L ∘ₗ
       (e.symm : BondSpace BEdge →ₗ[ℂ] (K × Kᗮ)) = w • P₀ + Q₀ := by
     ext x
-    have hx_mem : (e.symm x).1.1 ∈ K := (e.symm x).1.2
-    have hy_mem : (e.symm x).2.1 ∈ Kᗮ := (e.symm x).2.2
+    have hx_mem : (e.symm x).1.val ∈ K := (e.symm x).1.property
+    have hy_mem : (e.symm x).2.val ∈ Kᗮ := (e.symm x).2.property
     have hx_eq : ((e.symm x).1 : BondSpace BEdge) + (e.symm x).2 = x := by
       simpa [e, Submodule.coe_prodEquivOfIsCompl'] using e.apply_symm_apply x
     have hPx : P₀ ((e.symm x).1 : BondSpace BEdge) = (e.symm x).1 :=
@@ -328,14 +333,14 @@ theorem analyticOrderAt_secularDet_eq {V BEdge : Type*} [Fintype BEdge] [Decidab
           ((Q₀ x).ofLp (σ s) - ((G.expProp w * U₀).toEuclideanLin (Q₀ x)).ofLp (σ s)) = _
       have hd_apply : ((G.dslopeDiag w).toEuclideanLin (P₀ x)).ofLp (σ s) =
           dslope (bondExp G (σ s).1) 0 w * (P₀ x).ofLp (σ s) := by
-        rw [Matrix.ofLp_toLpLin, Matrix.toLin'_apply, Matrix.mulVec, dotProduct,
+        rw [Matrix.ofLp_toLpLin, Matrix.mulVec, dotProduct,
           Finset.sum_eq_single (σ s)
             (fun t _ ht ↦ by simp [dslopeDiag, diagProp_apply, Ne.symm ht])
             (fun hm ↦ absurd (Finset.mem_univ _) hm)]
         simp [dslopeDiag, diagProp_apply]
       have he_apply : ((G.expProp w * U₀).toEuclideanLin (Q₀ x)).ofLp (σ s) =
           bondExp G (σ s).1 w * (A₀ (Q₀ x)).ofLp (σ s) := by
-        rw [Matrix.ofLp_toLpLin, Matrix.toLin'_apply, ← Matrix.mulVec_mulVec, Matrix.mulVec,
+        rw [Matrix.ofLp_toLpLin, ← Matrix.mulVec_mulVec, Matrix.mulVec,
           dotProduct, Finset.sum_eq_single (σ s)
             (fun t _ ht ↦ by simp [expProp_apply, Ne.symm ht])
             (fun hm ↦ absurd (Finset.mem_univ _) hm)]
@@ -582,23 +587,23 @@ private lemma const_of_walk_eq {G : MetricGraph V BEdge Empty} (c : V → ℂ)
 private lemma ker_scatteringMatrix_sum_const [Fintype BEdge] [DecidableEq BEdge] [Nonempty BEdge]
     {G : MetricGraph V BEdge Empty} (hG : G.IsConnected)
     (v : LinearMap.ker (1 - G.scatteringMatrix).mulVecLin) (e₀ : BEdge) :
-    (∀ s : BEdge × Bool, v.1 s + v.1 (s.1, !s.2) = v.1 (e₀, false) + v.1 (e₀, true)) ∧
+    (∀ s : BEdge × Bool, v.val s + v.val (s.1, !s.2) = v.val (e₀, false) + v.val (e₀, true)) ∧
       ∀ w : V, (∑ s : BEdge × Bool, by
-          classical exact if G.stepSrc s = w then v.1 s else 0) =
-        (G.vertexDegree w : ℂ) * ((2 : ℂ)⁻¹ * (v.1 (e₀, false) + v.1 (e₀, true))) := by
+          classical exact if G.stepSrc s = w then v.val s else 0) =
+        (G.vertexDegree w : ℂ) * ((2 : ℂ)⁻¹ * (v.val (e₀, false) + v.val (e₀, true))) := by
   classical
-  have hv : G.scatteringMatrix *ᵥ v.1 = v.1 := by
-    have hk := LinearMap.mem_ker.mp v.2
+  have hv : G.scatteringMatrix *ᵥ v.val = v.val := by
+    have hk := LinearMap.mem_ker.mp v.property
     rw [Matrix.mulVecLin_apply, Matrix.sub_mulVec, Matrix.one_mulVec, sub_eq_zero] at hk
     exact hk.symm
   let c : V → ℂ := fun w ↦
-    (G.vertexDegree w : ℂ)⁻¹ * ∑ s : BEdge × Bool, if G.stepSrc s = w then v.1 s else 0
-  have hc_step : ∀ s : BEdge × Bool, v.1 s + v.1 (s.1, !s.2) = 2 * c (G.stepTgt s) := fun s ↦ by
+    (G.vertexDegree w : ℂ)⁻¹ * ∑ s : BEdge × Bool, if G.stepSrc s = w then v.val s else 0
+  have hc_step : ∀ s : BEdge × Bool, v.val s + v.val (s.1, !s.2) = 2 * c (G.stepTgt s) := fun s ↦ by
     have hs := congrFun hv s
-    rw [G.scatteringMatrix_mulVec_apply v.1 s] at hs
-    calc v.1 s + v.1 (s.1, !s.2)
+    rw [G.scatteringMatrix_mulVec_apply v.val s] at hs
+    calc v.val s + v.val (s.1, !s.2)
         = (2 : ℂ) / (G.vertexDegree (G.stepTgt s) : ℂ) *
-            (∑ s₂ : BEdge × Bool, if G.stepSrc s₂ = G.stepTgt s then v.1 s₂ else 0) := by
+            (∑ s₂ : BEdge × Bool, if G.stepSrc s₂ = G.stepTgt s then v.val s₂ else 0) := by
             linear_combination -hs
       _ = 2 * c (G.stepTgt s) := by dsimp [c]; ring
   have hc_edge : ∀ e' : BEdge, c (G.tgt e') = c (G.src e') := fun e' ↦ by
@@ -607,18 +612,18 @@ private lemma ker_scatteringMatrix_sum_const [Fintype BEdge] [DecidableEq BEdge]
     exact mul_left_cancel₀ (two_ne_zero (α := ℂ)) (by rw [← h1, ← h2, add_comm])
   have hc_const : ∀ u w : V, c u = c w := fun u w ↦
     const_of_walk_eq c hc_edge (Classical.choice (hG.2 u w))
-  have hc0 : ∀ w : V, c w = (2 : ℂ)⁻¹ * (v.1 (e₀, false) + v.1 (e₀, true)) := fun w ↦ by
+  have hc0 : ∀ w : V, c w = (2 : ℂ)⁻¹ * (v.val (e₀, false) + v.val (e₀, true)) := fun w ↦ by
     have h2 := hc_step (e₀, false)
     simp only [stepTgt_false, Bool.not_false] at h2
     rw [hc_const w (G.tgt e₀), ← mul_left_cancel₀ (two_ne_zero (α := ℂ))
       (by linear_combination -h2 : 2 * c (G.tgt e₀) = 2 * ((2 : ℂ)⁻¹ *
-        (v.1 (e₀, false) + v.1 (e₀, true))))]
+        (v.val (e₀, false) + v.val (e₀, true))))]
   refine ⟨fun s ↦ ?_, fun w ↦ ?_⟩
   · rw [hc_step s, hc0 (G.stepTgt s)]; ring
   · have hdeg_ne : (G.vertexDegree w : ℂ) ≠ 0 :=
       Nat.cast_ne_zero.mpr (G.vertexDegree_pos_of_isConnected hG w).ne'
     have hcw : (G.vertexDegree w : ℂ) * c w =
-        ∑ s : BEdge × Bool, if G.stepSrc s = w then v.1 s else 0 := by
+        ∑ s : BEdge × Bool, if G.stepSrc s = w then v.val s else 0 := by
       dsimp [c]; rw [← mul_assoc, mul_inv_cancel₀ hdeg_ne, one_mul]
     rw [← hcw, hc0 w]
 
@@ -630,41 +635,41 @@ private noncomputable def kerScatteringEquiv [Fintype BEdge] [DecidableEq BEdge]
   let e₀ : BEdge := Classical.arbitrary BEdge
   refine
     { toFun := fun v ↦
-        ⟨(2 : ℂ)⁻¹ * (v.1 (e₀, false) + v.1 (e₀, true)),
-          ⟨fun e ↦ (2 : ℂ)⁻¹ * (v.1 (e, false) - v.1 (e, true)), ?_⟩⟩
+        ⟨(2 : ℂ)⁻¹ * (v.val (e₀, false) + v.val (e₀, true)),
+          ⟨fun e ↦ (2 : ℂ)⁻¹ * (v.val (e, false) - v.val (e, true)), ?_⟩⟩
       map_add' := fun v₁ v₂ ↦ by ext <;> simp [Pi.add_apply] <;> ring
       map_smul' := fun r v ↦ by ext <;> simp [Pi.smul_apply, smul_eq_mul] <;> ring
-      invFun := fun p ↦ ⟨fun s ↦ if s.2 then p.1 - p.2.1 s.1 else p.1 + p.2.1 s.1, ?_⟩
+      invFun := fun p ↦ ⟨fun s ↦ if s.2 then p.1 - p.2.val s.1 else p.1 + p.2.val s.1, ?_⟩
       left_inv := fun v ↦ ?_
       right_inv := fun p ↦ ?_ }
   · obtain ⟨hc_step, hsum_v⟩ := ker_scatteringMatrix_sum_const hG v e₀
-    let c0 : ℂ := (2 : ℂ)⁻¹ * (v.1 (e₀, false) + v.1 (e₀, true))
+    let c0 : ℂ := (2 : ℂ)⁻¹ * (v.val (e₀, false) + v.val (e₀, true))
     rw [LinearMap.mem_ker]
     ext w
     simp only [complexBoundary, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply]
-    have hedge_val : ∀ e : BEdge, v.1 (e, false) + v.1 (e, true) =
-        v.1 (e₀, false) + v.1 (e₀, true) := fun e ↦ by
+    have hedge_val : ∀ e : BEdge, v.val (e, false) + v.val (e, true) =
+        v.val (e₀, false) + v.val (e₀, true) := fun e ↦ by
       simpa only [Bool.not_false] using hc_step (e, false)
-    have hleft : (∑ e : BEdge, if G.src e = w then v.1 (e, false) else 0) =
+    have hleft : (∑ e : BEdge, if G.src e = w then v.val (e, false) else 0) =
         (∑ e : BEdge, if G.src e = w then c0 else 0) +
           ∑ e : BEdge,
-            if G.src e = w then (2 : ℂ)⁻¹ * (v.1 (e, false) - v.1 (e, true)) else 0 := by
+            if G.src e = w then (2 : ℂ)⁻¹ * (v.val (e, false) - v.val (e, true)) else 0 := by
       rw [← sum_ite_add]
       refine Finset.sum_congr rfl fun e _ ↦ ?_
       split_ifs <;> [dsimp only [c0]; skip] <;> [linear_combination (2 : ℂ)⁻¹ * hedge_val e; ring]
-    have hright : (∑ e : BEdge, if G.tgt e = w then v.1 (e, true) else 0) =
+    have hright : (∑ e : BEdge, if G.tgt e = w then v.val (e, true) else 0) =
         (∑ e : BEdge, if G.tgt e = w then c0 else 0) -
           ∑ e : BEdge,
-            if G.tgt e = w then (2 : ℂ)⁻¹ * (v.1 (e, false) - v.1 (e, true)) else 0 := by
+            if G.tgt e = w then (2 : ℂ)⁻¹ * (v.val (e, false) - v.val (e, true)) else 0 := by
       rw [← sum_ite_sub]
       refine Finset.sum_congr rfl fun e _ ↦ ?_
       split_ifs <;> [dsimp only [c0]; skip] <;> [linear_combination (2 : ℂ)⁻¹ * hedge_val e; ring]
-    have hsum_split : (∑ s : BEdge × Bool, if G.stepSrc s = w then v.1 s else 0) =
+    have hsum_split : (∑ s : BEdge × Bool, if G.stepSrc s = w then v.val s else 0) =
         (G.vertexDegree w : ℂ) * c0 +
           ((∑ e : BEdge,
-              if G.src e = w then (2 : ℂ)⁻¹ * (v.1 (e, false) - v.1 (e, true)) else 0) -
+              if G.src e = w then (2 : ℂ)⁻¹ * (v.val (e, false) - v.val (e, true)) else 0) -
             ∑ e : BEdge,
-              if G.tgt e = w then (2 : ℂ)⁻¹ * (v.1 (e, false) - v.1 (e, true)) else 0) := by
+              if G.tgt e = w then (2 : ℂ)⁻¹ * (v.val (e, false) - v.val (e, true)) else 0) := by
       rw [sum_stepSrc_eq, ← G.card_stepSrc_eq_vertexDegree w, sum_stepSrc_eq,
         add_mul, sum_ite_const_mul, sum_ite_const_mul, hleft, hright]
       ring
@@ -673,11 +678,11 @@ private noncomputable def kerScatteringEquiv [Fintype BEdge] [DecidableEq BEdge]
       sub_eq_zero]
     ext s₁
     rw [G.scatteringMatrix_mulVec_apply]
-    have hbd := congrFun (LinearMap.mem_ker.mp p.2.2) (G.stepTgt s₁)
+    have hbd := congrFun (LinearMap.mem_ker.mp p.2.property) (G.stepTgt s₁)
     dsimp only [complexBoundary, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply] at hbd
     have hsum_s : (∑ s₂ : BEdge × Bool,
         if G.stepSrc s₂ = G.stepTgt s₁ then
-          (if s₂.2 then p.1 - p.2.1 s₂.1 else p.1 + p.2.1 s₂.1) else 0) =
+          (if s₂.2 then p.1 - p.2.val s₂.1 else p.1 + p.2.val s₂.1) else 0) =
         (G.vertexDegree (G.stepTgt s₁) : ℂ) * p.1 := by
       rw [sum_stepSrc_eq, ← G.card_stepSrc_eq_vertexDegree (G.stepTgt s₁), sum_stepSrc_eq,
         add_mul, sum_ite_const_mul, sum_ite_const_mul]

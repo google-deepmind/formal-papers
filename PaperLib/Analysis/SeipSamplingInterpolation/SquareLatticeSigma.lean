@@ -221,7 +221,7 @@ theorem exists_bounded_displacement_injection_squareLattice {Λ : Set ℂ}
       (by simp only [Fintype.card_prod, Fintype.card_fin, Fintype.card_coe, ← sq]
           rwa [← Set.ncard_eq_toFinset_card _ hfin])
     exact ⟨fun idx ↦ (e idx : ℂ), Subtype.val_injective.comp e.injective,
-      fun idx ↦ hfin.mem_toFinset.mp (e idx).2⟩
+      fun idx ↦ hfin.mem_toFinset.mp (e idx).property⟩
   choose tileMap htileMap_inj htileMap_mem using hex_tile
   have hK_int : (0 : ℤ) < (K : ℤ) := Int.natCast_pos.mpr hK_pos
   let tileIdx (k : ℤ) : ℤ := k / (K : ℤ)

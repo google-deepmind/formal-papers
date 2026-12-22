@@ -69,6 +69,12 @@ and Paley Type I (`IsPrimePow (4 * t - 1)`), conditional existence from
     `Matrix.HadamardConjecture.exists_resolvable_hadamardThree`,
     concrete witnesses for `t = 1` (`hadamardFour`), `t = 2` (`hadamardEight`), and `t = 3`
     (Paley on `ZMod 11`), plus boundary sharpness at `t = 1` and `(4, 3)` resolvability.
+
+## References
+
+* Seung-Hyun Nam, Hyun-Young Park, Si-Hyeon Lee, *Achieving the Exactly Optimal Privacy-Utility
+  Trade-Off With Low Communication Cost via Shared Randomness*, arXiv:2307.03962 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -491,7 +497,7 @@ def hadamardThreeResolution {t : ℕ} (ht : 1 ≤ t)
     ((Finset.univ : Finset (Fin (4 * t - 1))).image (hadamardThreePair H))
     (fun _ _ ↦ Finset.subset_univ _)
     (fun b _ ↦ by
-      obtain ⟨s, j, hsj⟩ := (mem_hadamardThreeFinset_iff H).mp b.2
+      obtain ⟨s, j, hsj⟩ := (mem_hadamardThreeFinset_iff H).mp b.property
       refine ⟨hadamardThreePair H j,
         ⟨Finset.mem_image_of_mem _ (Finset.mem_univ j), ?_⟩, ?_⟩
       · rcases (by fin_cases s <;> simp : s = 0 ∨ s = 1) with rfl | rfl
@@ -552,22 +558,22 @@ theorem isAlphaResolution_hadamardThreeResolution {t : ℕ} (ht : 1 ≤ t)
     ⟨hadamardThreeBlock H 0 j, (mem_hadamardThreeFinset_iff H).mpr ⟨0, j, rfl⟩⟩
   let b1 : ↥(hadamardThreeFinset H) :=
     ⟨hadamardThreeBlock H 1 j, (mem_hadamardThreeFinset_iff H).mpr ⟨1, j, rfl⟩⟩
-  have hpart : ∀ l : hadamardThreePair H j, l.1 = b0 ∨ l.1 = b1 := fun l ↦ by
-    simpa [hadamardThreePair, b0, b1] using l.2
+  have hpart : ∀ l : hadamardThreePair H j, l.val = b0 ∨ l.val = b1 := fun l ↦ by
+    simpa [hadamardThreePair, b0, b1] using l.property
   rw [Nat.card_eq_fintype_card, Fintype.card_eq_one_iff]
-  by_cases hr : r ∈ b0.1
+  by_cases hr : r ∈ b0.val
   · refine ⟨⟨⟨b0, Finset.mem_insert_self _ _⟩, hr⟩, fun x ↦ ?_⟩
-    rcases hpart x.1 with hx | hx
+    rcases hpart x.val with hx | hx
     · exact Subtype.ext (Subtype.ext hx)
     · exfalso
-      have hx1 : r ∈ b1.1 := hx ▸ x.2
+      have hx1 : r ∈ b1.val := hx ▸ x.property
       simp only [b1, hadamardThreeBlock_one_eq_univ_sdiff, Finset.mem_sdiff] at hx1
       exact hx1.2 hr
-  · have hr1 : r ∈ b1.1 := by
+  · have hr1 : r ∈ b1.val := by
       simp [b1, hadamardThreeBlock_one_eq_univ_sdiff, hr, b0]
     refine ⟨⟨⟨b1, Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩, hr1⟩, fun x ↦ ?_⟩
-    rcases hpart x.1 with hx | hx
-    · exact False.elim (hr (hx ▸ x.2))
+    rcases hpart x.val with hx | hx
+    · exact False.elim (hr (hx ▸ x.property))
     · exact Subtype.ext (Subtype.ext hx)
 
 /-- For ALL `1 ≤ t` (including `t = 1`), `(Fin (4 * t), ↥(hadamardThreeFinset H))` is
@@ -584,7 +590,7 @@ theorem isLineRegular_hadamardThreeFinset {t : ℕ} (ht : 1 ≤ t)
     Configuration.IsLineRegular (Fin (4 * t)) ↥(hadamardThreeFinset H) (2 * t) where
   finite_pointsOn _ := inferInstance
   pointCount_eq b := by
-    obtain ⟨s, j, hsj⟩ := (mem_hadamardThreeFinset_iff H).mp b.2
+    obtain ⟨s, j, hsj⟩ := (mem_hadamardThreeFinset_iff H).mp b.property
     rw [Finset.pointCount_blockSubtype, ← hsj, hH.card_hadamardThreeBlock ht s j]
 
 /-- For `1 ≤ t`, `(Fin (4 * t), ↥(hadamardThreeFinset H))` is `(4 * t - 1)`-point-regular. -/
@@ -756,7 +762,7 @@ theorem hadamardThreeIncidence_mul_transpose {t : ℕ} (ht : 1 ≤ t)
   have hf_bij : Function.Bijective f :=
     ⟨fun p₁ p₂ h ↦ hH.injective_hadamardThreeBlock ht (congrArg Subtype.val h),
      fun b ↦ by
-       obtain ⟨s, j, hsj⟩ := (mem_hadamardThreeFinset_iff H).mp b.2
+       obtain ⟨s, j, hsj⟩ := (mem_hadamardThreeFinset_iff H).mp b.property
        exact ⟨(s, j), Subtype.ext hsj⟩⟩
   let bEquiv : Fin (8 * t - 2) ≃ ↥(hadamardThreeFinset H) :=
     (hadamardThreeColEquiv t).symm.trans (Equiv.ofBijective f hf_bij)
@@ -765,7 +771,7 @@ theorem hadamardThreeIncidence_mul_transpose {t : ℕ} (ht : 1 ≤ t)
         Configuration.incidenceMatrix ℤ (Fin (4 * t)) ↥(hadamardThreeFinset H) r (bEquiv c) := by
     intro r c
     obtain ⟨p, rfl⟩ := (hadamardThreeColEquiv t).surjective c
-    have hb : (bEquiv (hadamardThreeColEquiv t p)).1 = hadamardThreeBlock H p.1 p.2 := by
+    have hb : (bEquiv (hadamardThreeColEquiv t p)).val = hadamardThreeBlock H p.1 p.2 := by
       simp [bEquiv, f]
     rcases hadamardThreeIncidence_mem_zero_one H r (hadamardThreeColEquiv t p) with h0 | h1
     · rw [h0, eq_comm, Configuration.incidenceMatrix_apply_eq_zero_iff]
@@ -816,25 +822,26 @@ section HadamardExtendResolution
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
 private def extendPair (B : Finset (Finset V)) (β : ↥B) : Finset ↥(B.hadamardExtend) :=
-  { ⟨insert none (β.1.map Function.Embedding.some), mem_hadamardExtend_insert_none.mpr β.2⟩,
-    ⟨(univ \ β.1).map Function.Embedding.some, mem_hadamardExtend_sdiff_map.mpr β.2⟩ }
+  { ⟨insert none (β.val.map Function.Embedding.some), mem_hadamardExtend_insert_none.mpr
+      β.property⟩,
+    ⟨(univ \ β.val).map Function.Embedding.some, mem_hadamardExtend_sdiff_map.mpr β.property⟩ }
 
 private lemma extendPair_injective (B : Finset (Finset V)) :
     Function.Injective (extendPair B) := by
   intro β₁ β₂ heq
-  have hm : (⟨insert none (β₁.1.map Function.Embedding.some),
-      mem_hadamardExtend_insert_none.mpr β₁.2⟩ : ↥(B.hadamardExtend)) ∈ extendPair B β₂ := by
+  have hm : (⟨insert none (β₁.val.map Function.Embedding.some),
+      mem_hadamardExtend_insert_none.mpr β₁.property⟩ : ↥(B.hadamardExtend)) ∈ extendPair B β₂ := by
     rw [← heq]
     exact mem_insert_self _ _
   simp only [extendPair, mem_insert, mem_singleton, Subtype.ext_iff] at hm
   rcases hm with h1 | h2
   · have her := congrArg (·.erase none) h1
-    have hn₁ : none ∉ β₁.1.map Function.Embedding.some := by simp
-    have hn₂ : none ∉ β₂.1.map Function.Embedding.some := by simp
+    have hn₁ : none ∉ β₁.val.map Function.Embedding.some := by simp
+    have hn₂ : none ∉ β₂.val.map Function.Embedding.some := by simp
     rw [erase_insert hn₁, erase_insert hn₂] at her
     exact Subtype.ext (map_injective Function.Embedding.some her)
   · exfalso
-    have hnone : none ∈ insert none (β₁.1.map Function.Embedding.some) := mem_insert_self _ _
+    have hnone : none ∈ insert none (β₁.val.map Function.Embedding.some) := mem_insert_self _ _
     rw [h2] at hnone
     simp at hnone
 
@@ -846,7 +853,7 @@ def hadamardExtendResolution (B : Finset (Finset V)) :
     ((univ : Finset ↥B).image (extendPair B))
     (fun _ _ ↦ subset_univ _)
     (fun γ _ ↦ by
-      rcases mem_hadamardExtend_iff.mp γ.2 with ⟨β, hβ, hγ⟩ | ⟨β, hβ, hγ⟩
+      rcases mem_hadamardExtend_iff.mp γ.property with ⟨β, hβ, hγ⟩ | ⟨β, hβ, hγ⟩
       · refine ⟨extendPair B ⟨β, hβ⟩,
           ⟨mem_image_of_mem _ (mem_univ _), mem_insert.mpr (Or.inl (Subtype.ext hγ.symm))⟩, ?_⟩
         rintro C ⟨hC, hγC⟩
@@ -855,10 +862,10 @@ def hadamardExtendResolution (B : Finset (Finset V)) :
         rcases hγC with h1 | h2
         · have heq := h1.symm.trans hγ.symm
           have her := congrArg (·.erase none) heq
-          have hn₁ : none ∉ β'.1.map Function.Embedding.some := by simp
+          have hn₁ : none ∉ β'.val.map Function.Embedding.some := by simp
           have hn₂ : none ∉ β.map Function.Embedding.some := by simp
           rw [erase_insert hn₁, erase_insert hn₂] at her
-          have hsub : β'.1 = β := map_injective Function.Embedding.some her
+          have hsub : β'.val = β := map_injective Function.Embedding.some her
           have : β' = ⟨β, hβ⟩ := Subtype.ext hsub
           subst this; rfl
         · exfalso
@@ -873,7 +880,7 @@ def hadamardExtendResolution (B : Finset (Finset V)) :
         simp only [extendPair, mem_insert, mem_singleton, Subtype.ext_iff] at hγC
         rcases hγC with h1 | h2
         · exfalso
-          have hnone : none ∈ insert none (β'.1.map Function.Embedding.some) :=
+          have hnone : none ∈ insert none (β'.val.map Function.Embedding.some) :=
             mem_insert_self _ _
           rw [← h1, ← hγ] at hnone
           simp at hnone
@@ -884,8 +891,8 @@ def hadamardExtendResolution (B : Finset (Finset V)) :
           subst this; rfl)
     (fun hmem ↦ by
       obtain ⟨β, -, hE⟩ := mem_image.mp hmem
-      have hm : (⟨insert none (β.1.map Function.Embedding.some),
-          mem_hadamardExtend_insert_none.mpr β.2⟩ : ↥(B.hadamardExtend)) ∈ extendPair B β :=
+      have hm : (⟨insert none (β.val.map Function.Embedding.some),
+          mem_hadamardExtend_insert_none.mpr β.property⟩ : ↥(B.hadamardExtend)) ∈ extendPair B β :=
         mem_insert_self _ _
       rw [hE] at hm
       exact notMem_empty _ hm)
@@ -908,21 +915,21 @@ theorem isAlphaResolution_hadamardExtendResolution (B : Finset (Finset V)) :
   rw [Configuration.isResolutionClass_iff]
   refine ⟨⟨_, mem_insert_self _ _⟩, Nat.one_pos, fun p ↦ ?_⟩
   let b0 : ↥(B.hadamardExtend) :=
-    ⟨insert none (β.1.map Function.Embedding.some), mem_hadamardExtend_insert_none.mpr β.2⟩
+    ⟨insert none (β.val.map Function.Embedding.some), mem_hadamardExtend_insert_none.mpr β.property⟩
   let b1 : ↥(B.hadamardExtend) :=
-    ⟨(univ \ β.1).map Function.Embedding.some, mem_hadamardExtend_sdiff_map.mpr β.2⟩
-  have hpart : ∀ l : extendPair B β, l.1 = b0 ∨ l.1 = b1 := fun l ↦ by
-    simpa [extendPair, b0, b1] using l.2
-  have hcompl : p ∈ b1.1 ↔ p ∉ b0.1 := by rcases p with _ | x <;> simp [b0, b1]
+    ⟨(univ \ β.val).map Function.Embedding.some, mem_hadamardExtend_sdiff_map.mpr β.property⟩
+  have hpart : ∀ l : extendPair B β, l.val = b0 ∨ l.val = b1 := fun l ↦ by
+    simpa [extendPair, b0, b1] using l.property
+  have hcompl : p ∈ b1.val ↔ p ∉ b0.val := by rcases p with _ | x <;> simp [b0, b1]
   rw [Nat.card_eq_fintype_card, Fintype.card_eq_one_iff]
-  by_cases hp : p ∈ b0.1
+  by_cases hp : p ∈ b0.val
   · refine ⟨⟨⟨b0, mem_insert_self _ _⟩, hp⟩, fun x ↦ ?_⟩
-    rcases hpart x.1 with hx | hx
+    rcases hpart x.val with hx | hx
     · exact Subtype.ext (Subtype.ext hx)
-    · exact False.elim ((hcompl.mp (hx ▸ x.2)) hp)
+    · exact False.elim ((hcompl.mp (hx ▸ x.property)) hp)
   · refine ⟨⟨⟨b1, mem_insert_of_mem (mem_singleton_self _)⟩, hcompl.mpr hp⟩, fun x ↦ ?_⟩
-    rcases hpart x.1 with hx | hx
-    · exact False.elim (hp (hx ▸ x.2))
+    rcases hpart x.val with hx | hx
+    · exact False.elim (hp (hx ▸ x.property))
     · exact Subtype.ext (Subtype.ext hx)
 
 /-- The Hadamard extension `(Option V, ↥(B.hadamardExtend))` of `B` is resolvable. -/
@@ -980,13 +987,13 @@ variable [DecidableEq V]
 
 private def complPair {t : ℕ} {E : Finset (Finset V)}
     (hE : E.IsTDesign 3 (4 * t) (2 * t) (t - 1)) (ht : 2 ≤ t) (β : ↥E) : Finset ↥E :=
-  { β, ⟨univ \ β.1, IsTDesign.sdiff_mem_of_mem_hadamardThree hE ht β.2⟩ }
+  { β, ⟨univ \ β.val, IsTDesign.sdiff_mem_of_mem_hadamardThree hE ht β.property⟩ }
 
 private lemma complPair_sdiff {t : ℕ} {E : Finset (Finset V)}
     (hE : E.IsTDesign 3 (4 * t) (2 * t) (t - 1)) (ht : 2 ≤ t) (β : ↥E) :
-    complPair hE ht ⟨univ \ β.1, IsTDesign.sdiff_mem_of_mem_hadamardThree hE ht β.2⟩ =
+    complPair hE ht ⟨univ \ β.val, IsTDesign.sdiff_mem_of_mem_hadamardThree hE ht β.property⟩ =
       complPair hE ht β := by
-  ext γ; simp [complPair, sdiff_sdiff_eq_self (subset_univ β.1), or_comm]
+  ext γ; simp [complPair, sdiff_sdiff_eq_self (subset_univ β.val), or_comm]
 
 /-- Canonical complement `1`-resolution of any `3`-`(4t, 2t, t - 1)`-design `E` (`2 ≤ t`). -/
 def IsTDesign.hadamardThreeResolution {t : ℕ} {E : Finset (Finset V)}
@@ -1002,7 +1009,7 @@ def IsTDesign.hadamardThreeResolution {t : ℕ} {E : Finset (Finset V)}
       simp only [complPair, mem_insert, mem_singleton, Subtype.ext_iff] at hβC
       rcases hβC with h1 | h2
       · have : β = γ := Subtype.ext h1; subst this; rfl
-      · have : β = ⟨univ \ γ.1, IsTDesign.sdiff_mem_of_mem_hadamardThree hE ht γ.2⟩ :=
+      · have : β = ⟨univ \ γ.val, IsTDesign.sdiff_mem_of_mem_hadamardThree hE ht γ.property⟩ :=
           Subtype.ext h2
         rw [this, complPair_sdiff])
     (fun hmem ↦ by
@@ -1022,19 +1029,19 @@ theorem IsTDesign.isAlphaResolution_hadamardThreeResolution {t : ℕ} {E : Finse
   obtain ⟨β, -, rfl⟩ := hC
   rw [Configuration.isResolutionClass_iff]
   refine ⟨⟨_, mem_insert_self _ _⟩, Nat.one_pos, fun p ↦ ?_⟩
-  let b1 : ↥E := ⟨univ \ β.1, IsTDesign.sdiff_mem_of_mem_hadamardThree hE ht β.2⟩
-  have hpart : ∀ l : complPair hE ht β, l.1 = β ∨ l.1 = b1 := fun l ↦ by
-    simpa [complPair, b1] using l.2
-  have hcompl : p ∈ b1.1 ↔ p ∉ β.1 := by simp [b1]
+  let b1 : ↥E := ⟨univ \ β.val, IsTDesign.sdiff_mem_of_mem_hadamardThree hE ht β.property⟩
+  have hpart : ∀ l : complPair hE ht β, l.val = β ∨ l.val = b1 := fun l ↦ by
+    simpa [complPair, b1] using l.property
+  have hcompl : p ∈ b1.val ↔ p ∉ β.val := by simp [b1]
   rw [Nat.card_eq_fintype_card, Fintype.card_eq_one_iff]
-  by_cases hp : p ∈ β.1
+  by_cases hp : p ∈ β.val
   · refine ⟨⟨⟨β, mem_insert_self _ _⟩, hp⟩, fun x ↦ ?_⟩
-    rcases hpart x.1 with hx | hx
+    rcases hpart x.val with hx | hx
     · exact Subtype.ext (Subtype.ext hx)
-    · exact False.elim ((hcompl.mp (hx ▸ x.2)) hp)
+    · exact False.elim ((hcompl.mp (hx ▸ x.property)) hp)
   · refine ⟨⟨⟨b1, mem_insert_of_mem (mem_singleton_self _)⟩, hcompl.mpr hp⟩, fun x ↦ ?_⟩
-    rcases hpart x.1 with hx | hx
-    · exact False.elim (hp (hx ▸ x.2))
+    rcases hpart x.val with hx | hx
+    · exact False.elim (hp (hx ▸ x.property))
     · exact Subtype.ext (Subtype.ext hx)
 
 /-- `IsTDesign.hadamardThreeResolution` has `4 * t - 1` parallel classes. -/
@@ -1070,10 +1077,10 @@ section ConfigurationIsoHelper
     Configuration.Iso V₁ ↥B₁ V₂ ↥B₂ where
   pointEquiv := e
   lineEquiv :=
-    { toFun := fun β ↦ ⟨β.1.map e.toEmbedding, (hmem β.1).mp β.2⟩
-      invFun := fun γ ↦ ⟨γ.1.map e.symm.toEmbedding, (hmem _).mpr (by
-        have heq : (γ.1.map e.symm.toEmbedding).map e.toEmbedding = γ.1 := by ext x; simp
-        rw [heq]; exact γ.2)⟩
+    { toFun := fun β ↦ ⟨β.val.map e.toEmbedding, (hmem β.val).mp β.property⟩
+      invFun := fun γ ↦ ⟨γ.val.map e.symm.toEmbedding, (hmem _).mpr (by
+        have heq : (γ.val.map e.symm.toEmbedding).map e.toEmbedding = γ.val := by ext x; simp
+        rw [heq]; exact γ.property)⟩
       left_inv := fun β ↦ Subtype.ext (by ext x; simp)
       right_inv := fun γ ↦ Subtype.ext (by ext x; simp) }
   mem_iff' := by simp

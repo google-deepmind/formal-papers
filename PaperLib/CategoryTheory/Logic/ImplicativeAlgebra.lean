@@ -49,6 +49,8 @@ law or double-negation elimination.
   Mathematical Structures in Computer Science 30(5), 458–510.
 - J. van Oosten (2008), *Realizability: An Introduction to its Categorical Side*, Studies in
   Logic and the Foundations of Mathematics, Vol. 152, Elsevier.
+* Samuele Maschio, *Implicative models of intuitionistic set theory*, arXiv:2301.11740 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

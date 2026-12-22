@@ -69,6 +69,12 @@ from `PaperLib.Combinatorics.GraphMinor.TreeIndependence`:
   `SimpleGraph.treeChromaticNum_completeGraph_fin_four`,
   `SimpleGraph.treeTreewidth_completeGraph_fin_four`,
   `SimpleGraph.exists_nontrivial_treeParameters_witness`.
+
+## References
+
+* Alex Koutsoutis, Kilian Krause, Chun-Hung Liu, Mirza Redzic, Torsten Ueckerdt, *On the
+  Relation Between Treewidth, Tree-Independence Number, and Tree-Chromatic Number of Graphs*,
+  arXiv:2504.19751 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,9 +93,9 @@ private def iso_induce_image {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph 
   map_rel_iff' := fun {a b} ↦ e.map_adj_iff
 
 private def iso_induce_sub_induce {V : Type*} (G : SimpleGraph V) (s S : Set V) :
-    (G.induce s).induce {x : s | x.1 ∈ S} ≃g G.induce (s ∩ S) where
-  toFun := fun x ↦ ⟨x.1.1, x.1.2, x.2⟩
-  invFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, x.2.2⟩
+    (G.induce s).induce {x : s | x.val ∈ S} ≃g G.induce (s ∩ S) where
+  toFun := fun x ↦ ⟨x.val.val, x.val.property, x.property⟩
+  invFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, x.property.2⟩
   left_inv := fun _ ↦ rfl
   right_inv := fun _ ↦ rfl
   map_rel_iff' := Iff.rfl
@@ -147,7 +153,7 @@ theorem hasTreeIndepNumLe_iff_indepSetFree {G : SimpleGraph V} {k : ℕ} :
   · let S : Finset V := s.map (Function.Embedding.subtype _)
     have hsub : (S : Set V) ⊆ X t := fun _ hv ↦ by
       obtain ⟨x, -, rfl⟩ := Finset.mem_map.mp hv
-      exact x.2
+      exact x.property
     have hind : G.IsIndepSet (S : Set V) := fun _ hu _ hv hne hadj ↦ by
       obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hu
       obtain ⟨y, hy, rfl⟩ := Finset.mem_map.mp hv
@@ -245,9 +251,9 @@ theorem HasTreeChromaticNumLe.anti {G₁ G₂ : SimpleGraph V} {k : ℕ} (hle : 
 theorem HasTreeChromaticNumLe.induce {G : SimpleGraph V} {k : ℕ} (h : G.HasTreeChromaticNumLe k)
     (s : Set V) : (G.induce s).HasTreeChromaticNumLe k := by
   obtain ⟨n, T, X, hTD, hcol⟩ := h
-  refine ⟨n, T, fun t ↦ {x : s | x.1 ∈ X t}, hTD.induce s, fun t ↦ ?_⟩
-  let ι : (G.induce s).induce {x : s | x.1 ∈ X t} →g G.induce (X t) :=
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩
+  refine ⟨n, T, fun t ↦ {x : s | x.val ∈ X t}, hTD.induce s, fun t ↦ ?_⟩
+  let ι : (G.induce s).induce {x : s | x.val ∈ X t} →g G.induce (X t) :=
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩
       map_rel' := id }
   exact (hcol t).of_hom ι
 
@@ -331,8 +337,8 @@ theorem cliqueNum_le_treeChromaticNum [Finite V] (G : SimpleGraph V) :
     exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ⟨⟨x, hsub hx⟩, hx, rfl⟩⟩
   have hcl' : (G.induce (X t)).IsClique (s' : Set (X t)) := by
     intro a ha b hb hab
-    have ha' : a.1 ∈ (s : Set V) := by simpa [s'] using ha
-    have hb' : b.1 ∈ (s : Set V) := by simpa [s'] using hb
+    have ha' : a.val ∈ (s : Set V) := by simpa [s'] using ha
+    have hb' : b.val ∈ (s : Set V) := by simpa [s'] using hb
     exact hs.isClique ha' hb' (Subtype.coe_ne_coe.mpr hab)
   have hle := hcl'.card_le_of_colorable (hcol t)
   have hcard_eq : s'.card = s.card := by
@@ -445,11 +451,11 @@ theorem HasTreeTreewidthLe.anti {G₁ G₂ : SimpleGraph V} {k : ℕ} (hle : G�
 theorem HasTreeTreewidthLe.induce {G : SimpleGraph V} {k : ℕ} (h : G.HasTreeTreewidthLe k)
     (s : Set V) : (G.induce s).HasTreeTreewidthLe k := by
   obtain ⟨n, T, X, hTD, htw⟩ := h
-  refine ⟨n, T, fun t ↦ {x : s | x.1 ∈ X t}, hTD.induce s, fun t ↦ ?_⟩
+  refine ⟨n, T, fun t ↦ {x : s | x.val ∈ X t}, hTD.induce s, fun t ↦ ?_⟩
   have hsub : (G.induce (s ∩ X t)).HasTreewidthLe k := by
-    have heq : G.induce (s ∩ X t) ≃g (G.induce (X t)).induce {x : X t | x.1 ∈ s} :=
-      { toFun := fun x ↦ ⟨⟨x.1, x.2.2⟩, x.2.1⟩
-        invFun := fun x ↦ ⟨x.1.1, x.2, x.1.2⟩
+    have heq : G.induce (s ∩ X t) ≃g (G.induce (X t)).induce {x : X t | x.val ∈ s} :=
+      { toFun := fun x ↦ ⟨⟨x.val, x.property.2⟩, x.property.1⟩
+        invFun := fun x ↦ ⟨x.val.val, x.property, x.val.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_rel_iff' := Iff.rfl }
@@ -530,8 +536,8 @@ theorem cliqueNum_sub_one_le_treeTreewidth [Finite V] (G : SimpleGraph V) :
     exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ⟨⟨x, hsub hx⟩, hx, rfl⟩⟩
   have hcl' : (G.induce (X t)).IsClique (s' : Set (X t)) := by
     intro a ha b hb hab
-    have ha' : a.1 ∈ (s : Set V) := by simpa [s'] using ha
-    have hb' : b.1 ∈ (s : Set V) := by simpa [s'] using hb
+    have ha' : a.val ∈ (s : Set V) := by simpa [s'] using ha
+    have hb' : b.val ∈ (s : Set V) := by simpa [s'] using hb
     exact hs.isClique ha' hb' (Subtype.coe_ne_coe.mpr hab)
   have hle := (htw t).card_le_of_isClique hcl'
   have hcard_eq : s'.card = s.card := by

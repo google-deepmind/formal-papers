@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Analysis.FormalizedPaper.FirmlyNonexpansive
+public import PaperLib.Geometry.Euclidean.MedialAxis
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 
@@ -15,14 +16,15 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 /-!
 # Metric Nearest-Point Projections and Zamfirescu's Almost-Everywhere Single-Valuedness
 
-Nearest-point sets, single-valued metric projection selectors, convex and affine-subspace
-Hilbert-space projection theory, Zamfirescu's almost-everywhere single-valuedness theorem, and
-benchmark sharpness witnesses:
+Nearest-point sets (bridged to `Metric.metricProjSet`), single-valued metric projection selectors,
+convex and affine-subspace Hilbert-space projection theory, Zamfirescu's almost-everywhere
+single-valuedness theorem, and benchmark sharpness witnesses:
 
-1. **Metric nearest-point sets**: `nearestPts` on pseudometric spaces, `Metric.infDist`
-   characterization, closedness, unconditional boundedness, compactness and nonemptiness in proper
-   spaces (`isCompact_nearestPts`, `nonempty_nearestPts_of_isClosed`), and singleton collapse on `S`
-   in metric spaces (`nearestPts_eq_singleton_of_mem`).
+1. **Metric nearest-point sets**: `nearestPts` on pseudometric spaces (bridged to
+   `Metric.metricProjSet` via `nearestPts_eq_metricProjSet`), `Metric.infDist` characterization,
+   closedness, unconditional boundedness, compactness and nonemptiness in proper spaces
+   (`isCompact_nearestPts`, `nonempty_nearestPts_of_isClosed`), and singleton collapse on `S` in
+   metric spaces (`nearestPts_eq_singleton_of_mem`).
 2. **Single-valued metric projections**: `IsMetricProj` predicate, membership, optimality,
    idempotency, and existence on nonempty closed sets in proper spaces.
 3. **Hilbert-space convex and affine specializations**: variational inequality characterization
@@ -43,6 +45,8 @@ benchmark sharpness witnesses:
 
 - `VariationalAnalysis.nearestPts`, `VariationalAnalysis.nearestPts_def`,
   `VariationalAnalysis.mem_nearestPts_iff`,
+  `VariationalAnalysis.nearestPts_eq_metricProjSet`,
+  `VariationalAnalysis.mem_nearestPts_iff_metricProjSet`,
   `VariationalAnalysis.mem_nearestPts_iff_dist_eq_infDist`,
   `VariationalAnalysis.isClosed_nearestPts`, `VariationalAnalysis.isBounded_nearestPts`,
   `VariationalAnalysis.isCompact_nearestPts`, `VariationalAnalysis.nonempty_nearestPts_of_isClosed`.
@@ -64,9 +68,14 @@ benchmark sharpness witnesses:
   `VariationalAnalysis.not_subsingleton_nearestPts_pair_neg_one_one_zero`,
   `VariationalAnalysis.volume_not_subsingleton_nearestPts_pair_neg_one_one`,
   `VariationalAnalysis.nearestPts_Ioo_zero_one_zero`.
+
+## References
+
+* Sean Deyo, Veit Elser, *Avoiding Traps in Nonconvex Problems*, arXiv:2106.05206 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Metric Set
 open scoped RealInnerProductSpace
@@ -79,6 +88,7 @@ variable {X : Type*} [PseudoMetricSpace X]
 
 /-- The set of nearest points to `x` in `S`, consisting of all `y ∈ S` minimizing `dist x y`
 among points of `S`. -/
+@[expose]
 def nearestPts (S : Set X) (x : X) : Set X :=
   {y ∈ S | ∀ z ∈ S, dist x y ≤ dist x z}
 
@@ -88,57 +98,62 @@ theorem nearestPts_def (S : Set X) (x : X) :
   rfl
 
 /-- Membership characterization of `VariationalAnalysis.nearestPts`. -/
-@[simp, grind =]
+@[grind =]
 theorem mem_nearestPts_iff {S : Set X} {x y : X} :
     y ∈ nearestPts S x ↔ y ∈ S ∧ ∀ z ∈ S, dist x y ≤ dist x z :=
   Iff.rfl
 
+/-- Exact set equality identifying `VariationalAnalysis.nearestPts` with
+`Metric.metricProjSet`. -/
+theorem nearestPts_eq_metricProjSet (S : Set X) (x : X) :
+    nearestPts S x = Metric.metricProjSet S x := by
+  ext y
+  rw [mem_nearestPts_iff, Metric.mem_metricProjSet_iff]
+
+/-- Membership bridge between `VariationalAnalysis.nearestPts` and
+`Metric.metricProjSet`. -/
+theorem mem_nearestPts_iff_metricProjSet {S : Set X} {x y : X} :
+    y ∈ nearestPts S x ↔ y ∈ Metric.metricProjSet S x := by
+  rw [nearestPts_eq_metricProjSet]
+
 /-- Every nearest point to `x` in `S` belongs to `S`. -/
 theorem nearestPts_subset (S : Set X) (x : X) : nearestPts S x ⊆ S :=
-  fun _ hy ↦ hy.1
+  fun _ hy ↦ Metric.metricProjSet_subset S x (mem_nearestPts_iff_metricProjSet.mp hy)
 
 /-- The nearest-point set onto the empty set is empty. -/
 @[simp]
-theorem nearestPts_empty (x : X) : nearestPts (∅ : Set X) x = ∅ := by
-  ext y
-  simp
+theorem nearestPts_empty (x : X) : nearestPts (∅ : Set X) x = ∅ :=
+  (nearestPts_eq_metricProjSet _ _).trans (Metric.metricProjSet_empty x)
 
 /-- The nearest-point set onto a singleton `{y}` is `{y}`. -/
 @[simp]
-theorem nearestPts_singleton (y x : X) : nearestPts ({y} : Set X) x = {y} := by
-  ext z
-  simp only [mem_nearestPts_iff, Set.mem_singleton_iff]
-  exact ⟨fun hz ↦ hz.1, fun hz ↦ ⟨hz, fun w hw ↦ by rw [hz, hw]⟩⟩
+theorem nearestPts_singleton (y x : X) : nearestPts ({y} : Set X) x = {y} :=
+  (nearestPts_eq_metricProjSet _ _).trans (Metric.metricProjSet_singleton y x)
 
 /-- Any point `x ∈ S` belongs to `nearestPts S x`. -/
 theorem self_mem_nearestPts {S : Set X} {x : X} (hx : x ∈ S) : x ∈ nearestPts S x :=
-  ⟨hx, fun _ _ ↦ by simp⟩
+  mem_nearestPts_iff_metricProjSet.mpr (Metric.self_mem_metricProjSet hx)
 
 /-- Characterization of `nearestPts S x` via attainment of `Metric.infDist x S`. -/
 theorem mem_nearestPts_iff_dist_eq_infDist {S : Set X} {x y : X} :
     y ∈ nearestPts S x ↔ y ∈ S ∧ dist x y = Metric.infDist x S := by
-  refine ⟨fun ⟨hy, hle⟩ ↦ ⟨hy, ?_⟩, fun ⟨hy, heq⟩ ↦ ⟨hy, fun z hz ↦ ?_⟩⟩
-  · exact le_antisymm ((Metric.le_infDist ⟨y, hy⟩).2 fun _ hz ↦ hle _ hz)
-      (Metric.infDist_le_dist_of_mem hy)
-  · rw [heq]
-    exact Metric.infDist_le_dist_of_mem hz
+  rw [mem_nearestPts_iff_metricProjSet, Metric.mem_metricProjSet_iff_dist_eq_infDist]
 
 /-- Set equality `nearestPts S x = {y ∈ S | dist x y = Metric.infDist x S}`. -/
 theorem nearestPts_eq_setOf_dist_eq_infDist (S : Set X) (x : X) :
     nearestPts S x = {y ∈ S | dist x y = Metric.infDist x S} :=
-  Set.ext fun _ ↦ mem_nearestPts_iff_dist_eq_infDist
+  (nearestPts_eq_metricProjSet S x).trans (Metric.metricProjSet_eq_infDist S x)
 
 /-- All nearest points to `x` in `S` lie at the same distance from `x`. -/
 theorem dist_eq_of_mem_nearestPts {S : Set X} {x y₁ y₂ : X}
     (hy₁ : y₁ ∈ nearestPts S x) (hy₂ : y₂ ∈ nearestPts S x) : dist x y₁ = dist x y₂ :=
-  (mem_nearestPts_iff_dist_eq_infDist.1 hy₁).2.trans
-    (mem_nearestPts_iff_dist_eq_infDist.1 hy₂).2.symm
+  Metric.dist_eq_of_mem_metricProjSet (mem_nearestPts_iff_metricProjSet.mp hy₁)
+    (mem_nearestPts_iff_metricProjSet.mp hy₂)
 
 /-- If `S` is closed in a pseudometric space, then `nearestPts S x` is closed for every `x`. -/
 theorem isClosed_nearestPts {S : Set X} (hS : IsClosed S) (x : X) :
-    IsClosed (nearestPts S x) := by
-  rw [nearestPts_eq_setOf_dist_eq_infDist]
-  exact hS.inter (isClosed_eq (continuous_const.dist continuous_id) continuous_const)
+    IsClosed (nearestPts S x) :=
+  (nearestPts_eq_metricProjSet S x).symm ▸ Metric.isClosed_metricProjSet hS x
 
 /-- For every set `S` and query point `x` in a pseudometric space, `nearestPts S x` is bounded. -/
 theorem isBounded_nearestPts (S : Set X) (x : X) : Bornology.IsBounded (nearestPts S x) := by
@@ -155,13 +170,8 @@ section MetricAndProperSpace
 
 /-- In a metric space, if `x ∈ S`, then `nearestPts S x = {x}`. -/
 theorem nearestPts_eq_singleton_of_mem {X : Type*} [MetricSpace X] {S : Set X} {x : X}
-    (hx : x ∈ S) : nearestPts S x = {x} := by
-  ext y
-  simp only [mem_nearestPts_iff, Set.mem_singleton_iff]
-  refine ⟨fun ⟨_, hle⟩ ↦ ?_, ?_⟩
-  · exact (dist_le_zero.1 ((hle x hx).trans_eq (dist_self x))).symm
-  · rintro rfl
-    exact self_mem_nearestPts hx
+    (hx : x ∈ S) : nearestPts S x = {x} :=
+  (nearestPts_eq_metricProjSet S x).trans (Metric.metricProjSet_eq_singleton_of_mem hx)
 
 variable {X : Type*} [PseudoMetricSpace X] [ProperSpace X]
 
@@ -174,10 +184,8 @@ theorem isCompact_nearestPts {S : Set X} (hS : IsClosed S) (x : X) :
 /-- In a proper pseudometric space, every nonempty closed set `S` admits at least one nearest point
 to every `x`. -/
 theorem nonempty_nearestPts_of_isClosed {S : Set X} (hSne : S.Nonempty) (hS : IsClosed S)
-    (x : X) : (nearestPts S x).Nonempty := by
-  obtain ⟨y, hycl, hdist⟩ := Metric.exists_mem_closure_infDist_eq_dist hSne x
-  rw [hS.closure_eq] at hycl
-  exact ⟨y, mem_nearestPts_iff_dist_eq_infDist.2 ⟨hycl, hdist.symm⟩⟩
+    (x : X) : (nearestPts S x).Nonempty :=
+  (nearestPts_eq_metricProjSet S x).symm ▸ Metric.metricProjSet_nonempty hSne hS x
 
 end MetricAndProperSpace
 
@@ -189,6 +197,7 @@ variable {X : Type*} [PseudoMetricSpace X]
 
 /-- Predicate asserting that `P : X → X` is a single-valued metric projection selector onto
 `S : Set X`. -/
+@[expose]
 def IsMetricProj (S : Set X) (P : X → X) : Prop :=
   ∀ x : X, P x ∈ nearestPts S x
 
@@ -198,7 +207,7 @@ theorem isMetricProj_def (S : Set X) (P : X → X) :
   rfl
 
 /-- Equivalence characterization of `VariationalAnalysis.IsMetricProj`. -/
-@[simp, grind =]
+@[grind =]
 theorem isMetricProj_iff {S : Set X} {P : X → X} :
     IsMetricProj S P ↔ ∀ x : X, P x ∈ nearestPts S x :=
   Iff.rfl
@@ -256,36 +265,13 @@ inner product space: `y ∈ nearestPts S x` if and only if `y ∈ S` and
 `⟪x - y, z - y⟫ ≤ 0` for all `z ∈ S`. -/
 theorem mem_nearestPts_iff_inner_le_zero_of_convex {S : Set E} (hS : Convex ℝ S) {x y : E} :
     y ∈ nearestPts S x ↔ y ∈ S ∧ ∀ z ∈ S, ⟪x - y, z - y⟫ ≤ 0 := by
-  rw [mem_nearestPts_iff]
-  refine and_congr_right fun hy ↦ ?_
-  have : Nonempty S := ⟨⟨y, hy⟩⟩
-  simp_rw [dist_eq_norm]
-  rw [← norm_eq_iInf_iff_real_inner_le_zero hS hy]
-  refine ⟨fun hle ↦ le_antisymm (le_ciInf fun z ↦ hle z.1 z.2)
-      (ciInf_le ⟨0, Set.forall_mem_range.2 fun _ ↦ norm_nonneg _⟩ (⟨y, hy⟩ : S)),
-    fun heq z hz ↦ ?_⟩
-  rw [heq]
-  exact ciInf_le ⟨0, Set.forall_mem_range.2 fun _ ↦ norm_nonneg _⟩ (⟨z, hz⟩ : S)
+  rw [mem_nearestPts_iff_metricProjSet, Metric.mem_metricProjSet_iff_inner_le_zero hS]
 
 /-- On any convex set `S` in a real inner product space, `nearestPts S x` has at most one
 element. -/
 theorem subsingleton_nearestPts_of_convex {S : Set E} (hS : Convex ℝ S) (x : E) :
-    (nearestPts S x).Subsingleton := by
-  intro y₁ hy₁ y₂ hy₂
-  obtain ⟨hy₁S, h₁⟩ := (mem_nearestPts_iff_inner_le_zero_of_convex hS).1 hy₁
-  obtain ⟨hy₂S, h₂⟩ := (mem_nearestPts_iff_inner_le_zero_of_convex hS).1 hy₂
-  have h12 : ⟪x - y₁, y₂ - y₁⟫ ≤ 0 := h₁ y₂ hy₂S
-  have h21 : ⟪x - y₂, y₁ - y₂⟫ ≤ 0 := h₂ y₁ hy₁S
-  have hself : ⟪y₂ - y₁, y₂ - y₁⟫ ≤ 0 := by
-    have hdecomp : ⟪y₂ - y₁, y₂ - y₁⟫ = ⟪x - y₁, y₂ - y₁⟫ + ⟪x - y₂, y₁ - y₂⟫ := by
-      have h1 : y₂ - y₁ = (x - y₁) - (x - y₂) := by abel
-      have h2 : y₁ - y₂ = -(y₂ - y₁) := by abel
-      rw [h2, inner_neg_right]
-      nth_rw 1 [h1]
-      rw [inner_sub_left]
-      ring
-    linarith
-  exact (sub_eq_zero.1 (real_inner_self_nonpos.1 hself)).symm
+    (nearestPts S x).Subsingleton :=
+  (nearestPts_eq_metricProjSet S x).symm ▸ Metric.subsingleton_metricProjSet_of_convex hS x
 
 /-- Every metric projection selector onto a convex set in a real inner product space is firmly
 nonexpansive. -/
@@ -321,13 +307,10 @@ theorem IsMetricProj.lipschitzWith_one_of_convex {S : Set E} {P : E → E}
 to every `x`. -/
 theorem existsUnique_mem_nearestPts_of_isComplete_convex {S : Set E} (hSne : S.Nonempty)
     (hSc : IsComplete S) (hS : Convex ℝ S) (x : E) : ∃! y, y ∈ nearestPts S x := by
-  obtain ⟨y, hyS, hymin⟩ := exists_norm_eq_iInf_of_complete_convex hSne hSc hS x
-  have : Nonempty S := ⟨⟨y, hyS⟩⟩
-  have hy : y ∈ nearestPts S x := by
-    refine mem_nearestPts_iff.2 ⟨hyS, fun z hz ↦ ?_⟩
-    rw [dist_eq_norm, dist_eq_norm, hymin]
-    exact ciInf_le ⟨0, Set.forall_mem_range.2 fun _ ↦ norm_nonneg _⟩ (⟨z, hz⟩ : S)
-  exact ⟨y, hy, fun z hz ↦ subsingleton_nearestPts_of_convex hS x hz hy⟩
+  have hmem : x ∈ Metric.unpSet S :=
+    (Metric.unpSet_eq_univ_of_isComplete_convex hSne hSc hS).symm ▸ Set.mem_univ x
+  simpa only [Metric.mem_unpSet_iff, Metric.hasUniqueNearestPoint_iff,
+    ← mem_nearestPts_iff_metricProjSet] using hmem
 
 /-- In a Hilbert space, every nonempty closed convex set admits a unique nearest point to every
 `x`. -/
@@ -414,7 +397,7 @@ theorem exists_isMetricProj_affineSubspace (A : AffineSubspace ℝ E) [Nonempty 
   let P : E → E := fun x ↦ A.direction.starProjection (x - a₀) +ᵥ (a₀ : E)
   have hP : ∀ x : E, P x ∈ (A : Set E) ∧ x - P x ∈ A.directionᗮ := fun x ↦ by
     refine ⟨AffineSubspace.vadd_mem_of_mem_direction
-        (A.direction.starProjection_apply_mem (x - a₀)) a₀.2, ?_⟩
+        (A.direction.starProjection_apply_mem (x - a₀)) a₀.property, ?_⟩
     have hsub : x - P x = (x - a₀) - A.direction.starProjection (x - a₀) := by
       simp only [P, vadd_eq_add]
       abel

@@ -44,6 +44,11 @@ unboundedness of the inverse, and non-closedness (hence non-completeness and pro
   `Real.not_isComplete_wienerSubalgebra`, `Real.not_surjective_fourierTransformC₀`:
   non-unitality, lack of inverse norm control, and non-closedness of $W_0(V)$ inside
   `C₀(V, ℂ)` for `[Nontrivial V]`.
+
+## References
+
+* E. Liflyand, A. Mirotin, *Algebras of Hausdorff Operators on the Real Line*, arXiv:2306.14000
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -37,6 +37,11 @@ isomorphism criterion for central extensions.
   `CompatibleLie.CompatibleSecondCohomology.actGL`, `CompatibleLie.centralExtension_iso_iff`:
   cohomological invariance, commuting `Aut(L)` and `GL(V)` actions, and the Skjelbred--Sund
   isomorphism theorem.
+
+## References
+
+* Manuel Ladra, Bernardo Leite da Cunha, Samuel A. Lopes, *A classification of nilpotent
+  compatible Lie algebras*, arXiv:2406.04036 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,22 +99,22 @@ structure CompatibleTwoCocycle where
   /-- The mixed `2`-cocycle identity coupling `cocycle₁` and `cocycle₂`. -/
   mixed_cocycle' : ∀ x y z : L,
     (show V from
-      (cocycle₁.1 : LieModule.Cohomology.twoCochain R (CompatibleLieAlgebra.FirstLie L) V)
+      (cocycle₁.val : LieModule.Cohomology.twoCochain R (CompatibleLieAlgebra.FirstLie L) V)
         ⟨⁅x, y⁆₂⟩ ⟨z⟩) +
     (show V from
-      (cocycle₁.1 : LieModule.Cohomology.twoCochain R (CompatibleLieAlgebra.FirstLie L) V)
+      (cocycle₁.val : LieModule.Cohomology.twoCochain R (CompatibleLieAlgebra.FirstLie L) V)
         ⟨⁅z, x⁆₂⟩ ⟨y⟩) +
     (show V from
-      (cocycle₁.1 : LieModule.Cohomology.twoCochain R (CompatibleLieAlgebra.FirstLie L) V)
+      (cocycle₁.val : LieModule.Cohomology.twoCochain R (CompatibleLieAlgebra.FirstLie L) V)
         ⟨⁅y, z⁆₂⟩ ⟨x⟩) +
     (show V from
-      (cocycle₂.1 : LieModule.Cohomology.twoCochain R (CompatibleLieAlgebra.SecondLie L) V)
+      (cocycle₂.val : LieModule.Cohomology.twoCochain R (CompatibleLieAlgebra.SecondLie L) V)
         ⟨⁅x, y⁆₁⟩ ⟨z⟩) +
     (show V from
-      (cocycle₂.1 : LieModule.Cohomology.twoCochain R (CompatibleLieAlgebra.SecondLie L) V)
+      (cocycle₂.val : LieModule.Cohomology.twoCochain R (CompatibleLieAlgebra.SecondLie L) V)
         ⟨⁅z, x⁆₁⟩ ⟨y⟩) +
     (show V from
-      (cocycle₂.1 : LieModule.Cohomology.twoCochain R (CompatibleLieAlgebra.SecondLie L) V)
+      (cocycle₂.val : LieModule.Cohomology.twoCochain R (CompatibleLieAlgebra.SecondLie L) V)
         ⟨⁅y, z⁆₁⟩ ⟨x⟩) = 0
 
 namespace CompatibleTwoCocycle
@@ -118,67 +123,67 @@ variable {R L V}
 
 /-- Evaluation of the first component of a compatible `2`-cocycle. -/
 @[expose] def val₁ (ω : CompatibleTwoCocycle R L V) (x y : L) : V :=
-  (ω.cocycle₁.1 : LieModule.Cohomology.twoCochain R (CompatibleLieAlgebra.FirstLie L) V) ⟨x⟩ ⟨y⟩
+  (ω.cocycle₁.val : LieModule.Cohomology.twoCochain R (CompatibleLieAlgebra.FirstLie L) V) ⟨x⟩ ⟨y⟩
 
 /-- Evaluation of the second component of a compatible `2`-cocycle. -/
 @[expose] def val₂ (ω : CompatibleTwoCocycle R L V) (x y : L) : V :=
-  (ω.cocycle₂.1 : LieModule.Cohomology.twoCochain R (CompatibleLieAlgebra.SecondLie L) V) ⟨x⟩ ⟨y⟩
+  (ω.cocycle₂.val : LieModule.Cohomology.twoCochain R (CompatibleLieAlgebra.SecondLie L) V) ⟨x⟩ ⟨y⟩
 
 @[simp]
 theorem val₁_self (ω : CompatibleTwoCocycle R L V) (x : L) : ω.val₁ x x = 0 :=
-  LieModule.Cohomology.twoCochain_alt ω.cocycle₁.1 ⟨x⟩
+  LieModule.Cohomology.twoCochain_alt ω.cocycle₁.val ⟨x⟩
 
 @[simp]
 theorem val₂_self (ω : CompatibleTwoCocycle R L V) (x : L) : ω.val₂ x x = 0 :=
-  LieModule.Cohomology.twoCochain_alt ω.cocycle₂.1 ⟨x⟩
+  LieModule.Cohomology.twoCochain_alt ω.cocycle₂.val ⟨x⟩
 
 theorem val₁_skew (ω : CompatibleTwoCocycle R L V) (x y : L) : ω.val₁ x y = -ω.val₁ y x := by
-  have h := LieModule.Cohomology.twoCochain_skew ω.cocycle₁.1 ⟨x⟩ ⟨y⟩
+  have h := LieModule.Cohomology.twoCochain_skew ω.cocycle₁.val ⟨x⟩ ⟨y⟩
   exact neg_eq_iff_eq_neg.mp h
 
 theorem val₂_skew (ω : CompatibleTwoCocycle R L V) (x y : L) : ω.val₂ x y = -ω.val₂ y x := by
-  have h := LieModule.Cohomology.twoCochain_skew ω.cocycle₂.1 ⟨x⟩ ⟨y⟩
+  have h := LieModule.Cohomology.twoCochain_skew ω.cocycle₂.val ⟨x⟩ ⟨y⟩
   exact neg_eq_iff_eq_neg.mp h
 
 @[simp]
 theorem val₁_add_left (ω : CompatibleTwoCocycle R L V) (x₁ x₂ y : L) :
     ω.val₁ (x₁ + x₂) y = ω.val₁ x₁ y + ω.val₁ x₂ y :=
-  LinearMap.congr_fun (map_add ω.cocycle₁.1 ⟨x₁⟩ ⟨x₂⟩) ⟨y⟩
+  LinearMap.congr_fun (map_add ω.cocycle₁.val ⟨x₁⟩ ⟨x₂⟩) ⟨y⟩
 
 @[simp]
 theorem val₁_add_right (ω : CompatibleTwoCocycle R L V) (x y₁ y₂ : L) :
     ω.val₁ x (y₁ + y₂) = ω.val₁ x y₁ + ω.val₁ x y₂ :=
-  map_add (ω.cocycle₁.1 ⟨x⟩) ⟨y₁⟩ ⟨y₂⟩
+  map_add (ω.cocycle₁.val ⟨x⟩) ⟨y₁⟩ ⟨y₂⟩
 
 @[simp]
 theorem val₂_add_left (ω : CompatibleTwoCocycle R L V) (x₁ x₂ y : L) :
     ω.val₂ (x₁ + x₂) y = ω.val₂ x₁ y + ω.val₂ x₂ y :=
-  LinearMap.congr_fun (map_add ω.cocycle₂.1 ⟨x₁⟩ ⟨x₂⟩) ⟨y⟩
+  LinearMap.congr_fun (map_add ω.cocycle₂.val ⟨x₁⟩ ⟨x₂⟩) ⟨y⟩
 
 @[simp]
 theorem val₂_add_right (ω : CompatibleTwoCocycle R L V) (x y₁ y₂ : L) :
     ω.val₂ x (y₁ + y₂) = ω.val₂ x y₁ + ω.val₂ x y₂ :=
-  map_add (ω.cocycle₂.1 ⟨x⟩) ⟨y₁⟩ ⟨y₂⟩
+  map_add (ω.cocycle₂.val ⟨x⟩) ⟨y₁⟩ ⟨y₂⟩
 
 @[simp]
 theorem val₁_smul_left (ω : CompatibleTwoCocycle R L V) (r : R) (x y : L) :
     ω.val₁ (r • x) y = r • ω.val₁ x y :=
-  LinearMap.congr_fun (map_smul ω.cocycle₁.1 r ⟨x⟩) ⟨y⟩
+  LinearMap.congr_fun (map_smul ω.cocycle₁.val r ⟨x⟩) ⟨y⟩
 
 @[simp]
 theorem val₁_smul_right (ω : CompatibleTwoCocycle R L V) (r : R) (x y : L) :
     ω.val₁ x (r • y) = r • ω.val₁ x y :=
-  map_smul (ω.cocycle₁.1 ⟨x⟩) r ⟨y⟩
+  map_smul (ω.cocycle₁.val ⟨x⟩) r ⟨y⟩
 
 @[simp]
 theorem val₂_smul_left (ω : CompatibleTwoCocycle R L V) (r : R) (x y : L) :
     ω.val₂ (r • x) y = r • ω.val₂ x y :=
-  LinearMap.congr_fun (map_smul ω.cocycle₂.1 r ⟨x⟩) ⟨y⟩
+  LinearMap.congr_fun (map_smul ω.cocycle₂.val r ⟨x⟩) ⟨y⟩
 
 @[simp]
 theorem val₂_smul_right (ω : CompatibleTwoCocycle R L V) (r : R) (x y : L) :
     ω.val₂ x (r • y) = r • ω.val₂ x y :=
-  map_smul (ω.cocycle₂.1 ⟨x⟩) r ⟨y⟩
+  map_smul (ω.cocycle₂.val ⟨x⟩) r ⟨y⟩
 
 @[simp]
 theorem val₁_zero_left (ω : CompatibleTwoCocycle R L V) (y : L) : ω.val₁ 0 y = 0 := by
@@ -226,8 +231,8 @@ theorem cocycle₁_id (ω : CompatibleTwoCocycle R L V) (x y z : L) :
     ω.val₁ ⁅x, y⁆₁ z + ω.val₁ ⁅z, x⁆₁ y + ω.val₁ ⁅y, z⁆₁ x = 0 := by
   have h := (LieModule.Cohomology.mem_twoCocycle_iff (R := R)
     (L := CompatibleLieAlgebra.FirstLie L)
-    (M := TrivialLieModule R (CompatibleLieAlgebra.FirstLie L) V) ω.cocycle₁.1).mp
-    ω.cocycle₁.2
+    (M := TrivialLieModule R (CompatibleLieAlgebra.FirstLie L) V) ω.cocycle₁.val).mp
+    ω.cocycle₁.property
   have hxyz := LinearMap.congr_fun (LinearMap.congr_fun (LinearMap.congr_fun h ⟨x⟩) ⟨y⟩) ⟨z⟩
   simp only [LieModule.Cohomology.d₂₃_apply, LinearMap.zero_apply] at hxyz
   change (0 : V) - 0 + 0 - ω.val₁ ⁅x, y⁆₁ z + ω.val₁ ⁅x, z⁆₁ y - ω.val₁ ⁅y, z⁆₁ x = 0 at hxyz
@@ -243,8 +248,8 @@ theorem cocycle₂_id (ω : CompatibleTwoCocycle R L V) (x y z : L) :
     ω.val₂ ⁅x, y⁆₂ z + ω.val₂ ⁅z, x⁆₂ y + ω.val₂ ⁅y, z⁆₂ x = 0 := by
   have h := (LieModule.Cohomology.mem_twoCocycle_iff (R := R)
     (L := CompatibleLieAlgebra.SecondLie L)
-    (M := TrivialLieModule R (CompatibleLieAlgebra.SecondLie L) V) ω.cocycle₂.1).mp
-    ω.cocycle₂.2
+    (M := TrivialLieModule R (CompatibleLieAlgebra.SecondLie L) V) ω.cocycle₂.val).mp
+    ω.cocycle₂.property
   have hxyz := LinearMap.congr_fun (LinearMap.congr_fun (LinearMap.congr_fun h ⟨x⟩) ⟨y⟩) ⟨z⟩
   simp only [LieModule.Cohomology.d₂₃_apply, LinearMap.zero_apply] at hxyz
   change (0 : V) - 0 + 0 - ω.val₂ ⁅x, y⁆₂ z + ω.val₂ ⁅x, z⁆₂ y - ω.val₂ ⁅y, z⁆₂ x = 0 at hxyz
@@ -829,10 +834,10 @@ theorem exists_centralExtension_of_quotientCenter {K : Type u} {L : Type v} [Fie
   obtain ⟨H', hcompl⟩ := Submodule.exists_isCompl Z
   let qEquiv : H' ≃ₗ[K] (L ⧸ Z) := LinearEquiv.ofBijective (Z.mkQ.comp H'.subtype)
     ⟨fun x y hxy ↦ by
-      have hsub : (x.1 - y.1) ∈ Z := by
+      have hsub : (x.val - y.val) ∈ Z := by
         rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_sub]
         exact sub_eq_zero.mpr hxy
-      have hmem : (x.1 - y.1) ∈ Z ⊓ H' := ⟨hsub, H'.sub_mem x.2 y.2⟩
+      have hmem : (x.val - y.val) ∈ Z ⊓ H' := ⟨hsub, H'.sub_mem x.property y.property⟩
       rw [hcompl.inf_eq_bot, Submodule.mem_bot, sub_eq_zero] at hmem
       exact Subtype.ext hmem,
      fun q ↦ by
@@ -879,10 +884,10 @@ theorem exists_centralExtension_of_quotientCenter {K : Type u} {L : Type v} [Fie
           map_smul' := fun r y ↦ by ext; simp [smul_sub] }
       map_add' := fun x₁ x₂ ↦ by ext y; simp [sub_add_sub_comm]
       map_smul' := fun r x ↦ by ext y; simp [smul_sub] }
-  have hz₁ : ∀ (u : Z) (w : L), ⁅u.1, w⁆₁ = 0 := fun u w ↦
-    ((CompatibleLieAlgebra.mem_center_iff K L u.1).mp u.2).1 w
-  have hz₂ : ∀ (u : Z) (w : L), ⁅u.1, w⁆₂ = 0 := fun u w ↦
-    ((CompatibleLieAlgebra.mem_center_iff K L u.1).mp u.2).2 w
+  have hz₁ : ∀ (u : Z) (w : L), ⁅u.val, w⁆₁ = 0 := fun u w ↦
+    ((CompatibleLieAlgebra.mem_center_iff K L u.val).mp u.property).1 w
+  have hz₂ : ∀ (u : Z) (w : L), ⁅u.val, w⁆₂ = 0 := fun u w ↦
+    ((CompatibleLieAlgebra.mem_center_iff K L u.val).mp u.property).2 w
   let ω : CompatibleTwoCocycle K (L ⧸ Z) Z := CompatibleTwoCocycle.ofBilin b₁ b₂
     (fun x ↦ by ext; simp [b₁])
     (fun x ↦ by ext; simp [b₂])
@@ -962,50 +967,51 @@ theorem exists_centralExtension_of_quotientCenter {K : Type u} {L : Type v} [Fie
     intro w
     rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_sub, hsec, sub_self]
   let Φ : CompatibleLieEquiv K (CompatibleCentralExtension K (L ⧸ Z) Z ω) L :=
-    { toFun := fun p ↦ sec p.base + p.fiber.1
+    { toFun := fun p ↦ sec p.base + p.fiber.val
       invFun := fun w ↦ ⟨Submodule.Quotient.mk w, ⟨w - sec (Submodule.Quotient.mk w), hmemZ w⟩⟩
       left_inv := fun ⟨q, u⟩ ↦ by
         ext
-        · change Submodule.Quotient.mk (sec q + u.1) = q
-          rw [Submodule.Quotient.mk_add, hsec, (Submodule.Quotient.mk_eq_zero Z).mpr u.2, add_zero]
-        · have hq : Submodule.Quotient.mk (sec q + u.1) = q := by
-            rw [Submodule.Quotient.mk_add, hsec, (Submodule.Quotient.mk_eq_zero Z).mpr u.2,
+        · change Submodule.Quotient.mk (sec q + u.val) = q
+          rw [Submodule.Quotient.mk_add, hsec,
+              (Submodule.Quotient.mk_eq_zero Z).mpr u.property, add_zero]
+        · have hq : Submodule.Quotient.mk (sec q + u.val) = q := by
+            rw [Submodule.Quotient.mk_add, hsec, (Submodule.Quotient.mk_eq_zero Z).mpr u.property,
               add_zero]
           simp [hq]
       right_inv := fun w ↦ add_sub_cancel _ _
       map_add' := fun p q ↦ by simp; abel
       map_smul' := fun r p ↦ by simp [smul_add]
       map_bracket₁' := fun p q ↦ by
-        change sec ⁅p.base, q.base⁆₁ + (ω.val₁ p.base q.base).1 =
-          ⁅sec p.base + p.fiber.1, sec q.base + q.fiber.1⁆₁
-        have hval : (ω.val₁ p.base q.base).1 =
+        change sec ⁅p.base, q.base⁆₁ + (ω.val₁ p.base q.base).val =
+          ⁅sec p.base + p.fiber.val, sec q.base + q.fiber.val⁆₁
+        have hval : (ω.val₁ p.base q.base).val =
             ⁅sec p.base, sec q.base⁆₁ - sec ⁅p.base, q.base⁆₁ := by
           simp [ω, b₁]
         rw [hval, add_sub_cancel]
         calc
           ⁅sec p.base, sec q.base⁆₁
-            = ⁅sec p.base, sec q.base⁆₁ + ⁅sec p.base, q.fiber.1⁆₁ +
-                ⁅p.fiber.1, sec q.base⁆₁ + ⁅p.fiber.1, q.fiber.1⁆₁ := by
+            = ⁅sec p.base, sec q.base⁆₁ + ⁅sec p.base, q.fiber.val⁆₁ +
+                ⁅p.fiber.val, sec q.base⁆₁ + ⁅p.fiber.val, q.fiber.val⁆₁ := by
               rw [hz₁ p.fiber, hz₁ p.fiber,
-                CompatibleLieAlgebra.bracket₁_skew (sec p.base) q.fiber.1,
+                CompatibleLieAlgebra.bracket₁_skew (sec p.base) q.fiber.val,
                 hz₁ q.fiber, neg_zero, add_zero, add_zero, add_zero]
-          _ = ⁅sec p.base + p.fiber.1, sec q.base + q.fiber.1⁆₁ := by
+          _ = ⁅sec p.base + p.fiber.val, sec q.base + q.fiber.val⁆₁ := by
               simp only [map_add, AddMonoidHom.add_apply]; abel
       map_bracket₂' := fun p q ↦ by
-        change sec ⁅p.base, q.base⁆₂ + (ω.val₂ p.base q.base).1 =
-          ⁅sec p.base + p.fiber.1, sec q.base + q.fiber.1⁆₂
-        have hval : (ω.val₂ p.base q.base).1 =
+        change sec ⁅p.base, q.base⁆₂ + (ω.val₂ p.base q.base).val =
+          ⁅sec p.base + p.fiber.val, sec q.base + q.fiber.val⁆₂
+        have hval : (ω.val₂ p.base q.base).val =
             ⁅sec p.base, sec q.base⁆₂ - sec ⁅p.base, q.base⁆₂ := by
           simp [ω, b₂]
         rw [hval, add_sub_cancel]
         calc
           ⁅sec p.base, sec q.base⁆₂
-            = ⁅sec p.base, sec q.base⁆₂ + ⁅sec p.base, q.fiber.1⁆₂ +
-                ⁅p.fiber.1, sec q.base⁆₂ + ⁅p.fiber.1, q.fiber.1⁆₂ := by
+            = ⁅sec p.base, sec q.base⁆₂ + ⁅sec p.base, q.fiber.val⁆₂ +
+                ⁅p.fiber.val, sec q.base⁆₂ + ⁅p.fiber.val, q.fiber.val⁆₂ := by
               rw [hz₂ p.fiber, hz₂ p.fiber,
-                CompatibleLieAlgebra.bracket₂_skew (sec p.base) q.fiber.1,
+                CompatibleLieAlgebra.bracket₂_skew (sec p.base) q.fiber.val,
                 hz₂ q.fiber, neg_zero, add_zero, add_zero, add_zero]
-          _ = ⁅sec p.base + p.fiber.1, sec q.base + q.fiber.1⁆₂ := by
+          _ = ⁅sec p.base + p.fiber.val, sec q.base + q.fiber.val⁆₂ := by
               simp only [map_add, AddMonoidHom.add_apply]; abel }
   refine ⟨ω, ?_, ⟨Φ⟩⟩
   rw [isAdmissible_iff_center_eq_ker]
@@ -1027,17 +1033,17 @@ theorem exists_centralExtension_of_quotientCenter {K : Type u} {L : Type v} [Fie
       congr_arg (Φ p ∈ ·) hmc
     exact hcongr.symm.to_iff.trans hmem0
   rw [← hmem]
-  change sec p.base + p.fiber.1 ∈ Z ↔ p.base = 0
+  change sec p.base + p.fiber.val ∈ Z ↔ p.base = 0
   constructor
   · intro hsum
-    have hq : Submodule.Quotient.mk (sec p.base + p.fiber.1) = 0 :=
+    have hq : Submodule.Quotient.mk (sec p.base + p.fiber.val) = 0 :=
       (Submodule.Quotient.mk_eq_zero Z).mpr hsum
-    rw [Submodule.Quotient.mk_add, hsec, (Submodule.Quotient.mk_eq_zero Z).mpr p.fiber.2,
+    rw [Submodule.Quotient.mk_add, hsec, (Submodule.Quotient.mk_eq_zero Z).mpr p.fiber.property,
       add_zero] at hq
     exact hq
   · intro h0
     rw [h0, map_zero, zero_add]
-    exact p.fiber.2
+    exact p.fiber.property
 
 /-- If `L_ω ≃ L'_θ` are isomorphic full central extensions, then `L ≃ L'`. -/
 theorem iso_base_of_iso_fullCentralExtension {R : Type u} {L : Type v} {V : Type w}

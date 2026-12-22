@@ -42,6 +42,12 @@ Strassen-preordered commutative semiring `(S, ≤)`:
   is multiplicative.
 - `Order.strassen_asymptotic_spectrum_theorem`: Strassen's asymptotic spectrum theorem for
   `R̃` and `Q̃`.
+
+## References
+
+* Yeow Meng Chee, Quoc Tung Le, Hoang Ta, *On the Asymptotic Nonnegative Rank of Matrices and
+  its Applications in Information Theory*, arXiv:2308.07187 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -346,7 +352,7 @@ theorem exists_state_apply_eq_strassenGauge (z : StrassenAlgebra S) :
           (⊥ : StrassenAlgebra S →ₛₗ.[Rat.castHom ℝ] ℝ)
           strassenGauge strassenGauge_add_le (fun c x hc ↦ strassenGauge_smul hc x)
           (fun x ↦ by
-            have hx0 : (x : StrassenAlgebra S) = 0 := x.2
+            have hx0 : (x : StrassenAlgebra S) = 0 := x.property
             have hxeq : x = 0 := Subtype.ext hx0
             rw [hxeq, (⊥ : StrassenAlgebra S →ₛₗ.[Rat.castHom ℝ] ℝ).map_zero,
               ZeroMemClass.coe_zero, strassenGauge_zero])

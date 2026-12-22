@@ -41,6 +41,11 @@ of single-row, relaxed, sequential, and spanning-subset randomized Kaczmarz upda
   `Matrix.relaxedKaczmarzSeqApply`, `Matrix.exists_sublist_norm_relaxedKaczmarzSeqApply_le`.
 - `Matrix.normalizedRowGram`, `Matrix.posDef_normalizedRowGram_of_span_eq_top`,
   `Matrix.exists_rk_contraction_const_of_span_eq_top`.
+
+## References
+
+* Erin George, Yotam Yaniv, Deanna Needell, *Multi-Randomized Kaczmarz for Latent Class
+  Regression*, arXiv:2212.03962 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

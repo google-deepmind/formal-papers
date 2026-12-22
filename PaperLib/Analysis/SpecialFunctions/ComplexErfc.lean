@@ -31,6 +31,11 @@ right-half-plane modulus estimates and positivity of `Re (erf z)` in the sector
   real-part positivity of `Complex.erf`.
 * `Complex.norm_erfc_one_add_I_lt_strand`, `Complex.not_norm_erfc_lt_one_at_zero`,
   `Complex.one_lt_norm_erfc_neg_one`: concrete non-tautology and sharpness witnesses.
+
+## References
+
+* Yossi Lonke, *The real part of the complementary error function*, arXiv:2101.07369 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

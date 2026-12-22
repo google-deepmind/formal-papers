@@ -223,8 +223,7 @@ theorem kleinFourAction_comp {αx αy : G →* G} (hαx : αx.comp αx = MonoidH
     (kleinFourAction αx αy b₁ c₁).comp (kleinFourAction αx αy b₂ c₂) =
       kleinFourAction αx αy (Bool.xor b₁ b₂) (Bool.xor c₁ c₂) := by
   cases b₁ <;> cases c₁ <;> cases b₂ <;> cases c₂ <;>
-    simp only [Bool.xor_false, Bool.false_xor, Bool.xor_self] <;> dsimp [kleinFourAction] <;>
-    try simp only [MonoidHom.comp_id]
+    simp only [Bool.xor_false, Bool.false_xor, Bool.xor_self] <;> dsimp [kleinFourAction]
   · exact hαy
   · exact hcomm.symm
   · rw [← MonoidHom.comp_assoc, ← hcomm, MonoidHom.comp_assoc, hαy, MonoidHom.comp_id]

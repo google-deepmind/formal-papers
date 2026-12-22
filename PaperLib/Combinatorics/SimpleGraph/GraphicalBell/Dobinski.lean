@@ -7,6 +7,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 import PaperLib.Combinatorics.SimpleGraph.GraphicalBell.Cycles
 import PaperLib.Combinatorics.SimpleGraph.GraphicalBell.Families
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import Mathlib.Data.Fintype.CardEmbedding
 import TauCeti.Combinatorics.SimpleGraph.Counting
 
 /-!
@@ -70,6 +71,12 @@ complete graphs, trees, paths, and cycles.
   `SimpleGraph.card_coloring_sum`, `SimpleGraph.card_coloring_bot`,
   `SimpleGraph.card_coloring_top`, `SimpleGraph.card_coloring_pathGraph`,
   `SimpleGraph.card_coloring_cycleGraph`.
+
+## References
+
+* Alain Hertz, Hadrien Mélot, Sébastien Bonte, Gauvain Devillez, *Lower Bounds and properties
+  for the average number of colors in the non-equivalent colorings of a graph*, arXiv:2104.14172
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -84,7 +91,7 @@ variable {V α : Type*}
 
 private lemma part_nonempty_dobinski {G : SimpleGraph V} {P : G.Partition} {s : Set V}
     (hs : s ∈ P.parts) : s.Nonempty :=
-  Set.nonempty_iff_ne_empty.2 fun h ↦ P.isPartition.1 (h ▸ hs)
+  Set.ne_empty_iff_nonempty.1 fun h ↦ P.isPartition.1 (h ▸ hs)
 
 private lemma mem_toPartition_parts_iff {G : SimpleGraph V} (C : G.Coloring α) (s : Set V) :
     s ∈ C.toPartition.parts ↔ ∃ v : V, s = C.colorClass (C v) := by
@@ -145,22 +152,22 @@ private noncomputable def sigmaPartitionEmbeddingEquivColoring (G : SimpleGraph 
           exact P₁.partOfVertex_mem v
       subst hP
       refine Sigma.ext rfl (heq_of_eq (DFunLike.ext _ _ fun s ↦ ?_))
-      obtain ⟨v, hv⟩ := part_nonempty_dobinski s.2
+      obtain ⟨v, hv⟩ := part_nonempty_dobinski s.property
       have hs_eq : s = ⟨P₁.partOfVertex v, P₁.partOfVertex_mem v⟩ :=
-        Subtype.ext (Partition.partOfVertex_eq_of_mem s.2 hv).symm
+        Subtype.ext (Partition.partOfVertex_eq_of_mem s.property hv).symm
       rw [hs_eq]
       exact hfun v,
      by
       intro C
       let P : G.Partition := C.toPartition
-      let fFun : P.parts → α := fun s ↦ C (part_nonempty_dobinski s.2).some
+      let fFun : P.parts → α := fun s ↦ C (part_nonempty_dobinski s.property).some
       have hf_inj : Function.Injective fFun := fun s₁ s₂ h ↦ by
-        let v₁ := (part_nonempty_dobinski s₁.2).some
-        let v₂ := (part_nonempty_dobinski s₂.2).some
-        have hv₁ : v₁ ∈ s₁.1 := (part_nonempty_dobinski s₁.2).some_mem
-        have hv₂ : v₂ ∈ s₂.1 := (part_nonempty_dobinski s₂.2).some_mem
-        obtain ⟨u₁, hu₁⟩ := (mem_toPartition_parts_iff C s₁.1).1 s₁.2
-        obtain ⟨u₂, hu₂⟩ := (mem_toPartition_parts_iff C s₂.1).1 s₂.2
+        let v₁ := (part_nonempty_dobinski s₁.property).some
+        let v₂ := (part_nonempty_dobinski s₂.property).some
+        have hv₁ : v₁ ∈ s₁.val := (part_nonempty_dobinski s₁.property).some_mem
+        have hv₂ : v₂ ∈ s₂.val := (part_nonempty_dobinski s₂.property).some_mem
+        obtain ⟨u₁, hu₁⟩ := (mem_toPartition_parts_iff C s₁.val).1 s₁.property
+        obtain ⟨u₂, hu₂⟩ := (mem_toPartition_parts_iff C s₂.val).1 s₂.property
         have hcv₁ : C v₁ = C u₁ := by rw [hu₁] at hv₁; exact hv₁
         have hcv₂ : C v₂ = C u₂ := by rw [hu₂] at hv₂; exact hv₂
         have heq : C u₁ = C u₂ := hcv₁.symm.trans (h.trans hcv₂)
@@ -501,7 +508,7 @@ private noncomputable def coloringSplitEquiv (G : SimpleGraph V) {u v : V}
     G.Coloring α ≃ (G ⊔ edge u v).Coloring α ⊕ (G.mergeVertices u v).Coloring α where
   toFun c :=
     @dite _ (c u = c v) (Classical.propDecidable _)
-      (fun h ↦ Sum.inr <| Coloring.mk (fun x ↦ c x.1) fun {x y} hadj ↦ by
+      (fun h ↦ Sum.inr <| Coloring.mk (fun x ↦ c x.val) fun {x y} hadj ↦ by
         rw [mergeVertices_adj] at hadj
         rcases hadj with ⟨_, ⟨hx, hxy⟩ | ⟨hy, hxy⟩ | ⟨_, _, hxy⟩⟩
         · rcases hxy with hu | hv
@@ -569,8 +576,8 @@ private noncomputable def coloringSplitEquiv (G : SimpleGraph V) {u v : V}
       dsimp only
       split_ifs with h
       · refine congrArg Sum.inr (DFunLike.ext _ _ fun z ↦ ?_)
-        change (if hz : z.1 = v then d ⟨u, huv⟩ else d ⟨z.1, hz⟩) = d z
-        rw [dite_eq_right (fun h ↦ False.elim (z.2 h))]
+        change (if hz : z.val = v then d ⟨u, huv⟩ else d ⟨z.val, hz⟩) = d z
+        rw [dite_eq_right (fun h ↦ False.elim (z.property h))]
       · exact False.elim (h heq)
 
 /-- Non-edge deletion-contraction law for proper coloring counts:

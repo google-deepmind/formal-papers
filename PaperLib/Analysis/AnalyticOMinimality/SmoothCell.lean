@@ -612,20 +612,20 @@ private lemma refine_cell_isCellFunOn_of_smoothSets {D : OMinimalStructure} {k n
               rw [hΨW_inv x hx]
               obtain ⟨u, huW, rfl⟩ := hx
               simp [g, (hΨ_in u (hWV huW)).2]
-      choose 𝒞W h𝒞W_cell h𝒞W_disj h𝒞W_cov h𝒞W_fun using fun W : 𝒟V ↦ hpiece W.1 W.2
+      choose 𝒞W h𝒞W_cell h𝒞W_disj h𝒞W_cov h𝒞W_fun using fun W : 𝒟V ↦ hpiece W.val W.property
       let 𝒞 : Finset (Set (Fin n → ℝ)) := 𝒟V.attach.biUnion 𝒞W
-      have hΨ_disj : ∀ W₁ W₂ : 𝒟V, W₁ ≠ W₂ → Disjoint (Ψ '' W₁.1) (Ψ '' W₂.1) := by
+      have hΨ_disj : ∀ W₁ W₂ : 𝒟V, W₁ ≠ W₂ → Disjoint (Ψ '' W₁.val) (Ψ '' W₂.val) := by
         intro W₁ W₂ hne
         refine Set.disjoint_left.mpr fun z hz1 hz2 ↦ ?_
         obtain ⟨u₁, hu₁, rfl⟩ := hz1
         obtain ⟨u₂, hu₂, hEq⟩ := hz2
         have hu_eq : u₁ = u₂ := by
-          have h1 := (hΨ_in u₁ ((Finset.mem_filter.mp W₁.2).2 hu₁)).2
-          have h2 := (hΨ_in u₂ ((Finset.mem_filter.mp W₂.2).2 hu₂)).2
+          have h1 := (hΨ_in u₁ ((Finset.mem_filter.mp W₁.property).2 hu₁)).2
+          have h2 := (hΨ_in u₂ ((Finset.mem_filter.mp W₂.property).2 hu₂)).2
           rw [← h1, ← h2, hEq]
         subst hu_eq
         exact Set.disjoint_left.mp
-          (h𝒟.2.1 (Finset.mem_filter.mp W₁.2).1 (Finset.mem_filter.mp W₂.2).1
+          (h𝒟.2.1 (Finset.mem_filter.mp W₁.property).1 (Finset.mem_filter.mp W₂.property).1
             fun h ↦ hne (Subtype.ext h)) hu₁ hu₂
       refine ⟨𝒞, ?_, ?_, ?_, ?_⟩
       · intro B hB; obtain ⟨W, _, hBW⟩ := Finset.mem_biUnion.mp hB; exact h𝒞W_cell W B hBW
@@ -641,9 +641,9 @@ private lemma refine_cell_isCellFunOn_of_smoothSets {D : OMinimalStructure} {k n
         simp only [𝒞, Set.mem_iUnion, exists_prop, Finset.mem_biUnion, Finset.mem_attach, true_and]
         constructor
         · rintro ⟨B, ⟨W, hBW⟩, hxB⟩
-          have hxΨ : x ∈ Ψ '' W.1 := h𝒞W_cov W ▸ Set.mem_biUnion hBW hxB
+          have hxΨ : x ∈ Ψ '' W.val := h𝒞W_cov W ▸ Set.mem_biUnion hBW hxB
           obtain ⟨u, huW, rfl⟩ := hxΨ
-          exact (hΨ_in u ((Finset.mem_filter.mp W.2).2 huW)).1
+          exact (hΨ_in u ((Finset.mem_filter.mp W.property).2 huW)).1
         · intro hxC
           have huV : τ.openProj x ∈ V := ⟨x, hxC, rfl⟩
           rw [← h𝒟V_cov] at huV
@@ -695,7 +695,7 @@ private lemma smoothCellFin_of_smoothSets {D : OMinimalStructure} {k n : ℕ}
         exact ⟨𝒞, h1, h2, h3, fun B hB σ hBcell _ ↦ h4 B hB σ hBcell⟩
       · refine ⟨{C}, fun B hB ↦ ?_, by simp, by simp, fun _ _ _ _ h ↦ absurd h hsub⟩
         rw [Finset.mem_singleton.mp hB]; exact h𝒟₀.1 C hC
-    choose 𝒞 h𝒞_cell h𝒞_disj h𝒞_cov h𝒞_fun using fun C : 𝒟₀ ↦ hrefine C.1 C.2
+    choose 𝒞 h𝒞_cell h𝒞_disj h𝒞_cov h𝒞_fun using fun C : 𝒟₀ ↦ hrefine C.val C.property
     let 𝒟 : Finset (Set (Fin n → ℝ)) := 𝒟₀.attach.biUnion 𝒞
     refine ⟨𝒟, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩
     · intro B hB; obtain ⟨C, _, hBC⟩ := Finset.mem_biUnion.mp hB; exact h𝒞_cell C B hBC
@@ -704,7 +704,7 @@ private lemma smoothCellFin_of_smoothSets {D : OMinimalStructure} {k n : ℕ}
       obtain ⟨C₂, _, hB₂C⟩ := Finset.mem_biUnion.mp hB₂
       by_cases hC : C₁ = C₂
       · subst hC; exact h𝒞_disj C₁ hB₁C hB₂C hne
-      · exact (h𝒟₀.2.1 C₁.2 C₂.2 fun h ↦ hC (Subtype.ext h)).mono
+      · exact (h𝒟₀.2.1 C₁.property C₂.property fun h ↦ hC (Subtype.ext h)).mono
           (h𝒞_cov C₁ ▸ Set.subset_biUnion_of_mem (u := fun B ↦ B) hB₁C)
           (h𝒞_cov C₂ ▸ Set.subset_biUnion_of_mem (u := fun B ↦ B) hB₂C)
     · ext x
@@ -717,36 +717,37 @@ private lemma smoothCellFin_of_smoothSets {D : OMinimalStructure} {k n : ℕ}
       exact ⟨B, ⟨⟨C, hC⟩, hBC⟩, hxB⟩
     · intro B hB A hA
       obtain ⟨C, _, hBC⟩ := Finset.mem_biUnion.mp hB
-      have hsub : B ⊆ C.1 := h𝒞_cov C ▸ Set.subset_biUnion_of_mem (u := fun B ↦ B) hBC
-      rcases hcompat₀ C.1 C.2 A (Finset.mem_insert_of_mem hA) with hCA | hdisj
+      have hsub : B ⊆ C.val := h𝒞_cov C ▸ Set.subset_biUnion_of_mem (u := fun B ↦ B) hBC
+      rcases hcompat₀ C.val C.property A (Finset.mem_insert_of_mem hA) with hCA | hdisj
       · exact Or.inl (hsub.trans hCA)
       · exact Or.inr (hdisj.mono_left hsub)
     · intro B hB j
       obtain ⟨C, _, hBC⟩ := Finset.mem_biUnion.mp hB
-      have hsub : B ⊆ C.1 := h𝒞_cov C ▸ Set.subset_biUnion_of_mem (u := fun B ↦ B) hBC
+      have hsub : B ⊆ C.val := h𝒞_cov C ▸ Set.subset_biUnion_of_mem (u := fun B ↦ B) hBC
       refine Fin.lastCases ?_ (fun i ↦ ?_) j
-      · rcases hcompat₀ C.1 C.2 (U (Fin.last m)) (Finset.mem_insert_self _ _) with hCU | hdisj
+      · rcases hcompat₀ C.val C.property (U (Fin.last m))
+          (Finset.mem_insert_self _ _) with hCU | hdisj
         · exact Or.inl (hsub.trans hCU)
         · exact Or.inr (hdisj.mono_left hsub)
-      · rcases hU₀ C.1 C.2 i with hCU | hdisj
+      · rcases hU₀ C.val C.property i with hCU | hdisj
         · exact Or.inl (hsub.trans hCU)
         · exact Or.inr (hdisj.mono_left hsub)
     · intro B hB σ hBcell j hBU
       obtain ⟨C, _, hBC⟩ := Finset.mem_biUnion.mp hB
-      have hsub : B ⊆ C.1 := h𝒞_cov C ▸ Set.subset_biUnion_of_mem (u := fun B ↦ B) hBC
+      have hsub : B ⊆ C.val := h𝒞_cov C ▸ Set.subset_biUnion_of_mem (u := fun B ↦ B) hBC
       obtain ⟨x₀, hx₀⟩ := hBcell.nonempty
       refine Fin.lastCases (fun hBU' ↦ ?_) (fun i hBU' ↦ ?_) j hBU
-      · have hCU : C.1 ⊆ U (Fin.last m) := by
-          rcases hcompat₀ C.1 C.2 (U (Fin.last m)) (Finset.mem_insert_self _ _) with h | hd
+      · have hCU : C.val ⊆ U (Fin.last m) := by
+          rcases hcompat₀ C.val C.property (U (Fin.last m)) (Finset.mem_insert_self _ _) with h | hd
           · exact h
           · exact False.elim (Set.disjoint_left.mp hd (hsub hx₀) (hBU' hx₀))
         exact h𝒞_fun C B hBC σ hBcell hCU
-      · have hCU : C.1 ⊆ U i.castSucc := by
-          rcases hU₀ C.1 C.2 i with h | hd
+      · have hCU : C.val ⊆ U i.castSucc := by
+          rcases hU₀ C.val C.property i with h | hd
           · exact h
           · exact False.elim (Set.disjoint_left.mp hd (hsub hx₀) (hBU' hx₀))
-        obtain ⟨τC, hCcell⟩ := h𝒟₀.1 C.1 C.2
-        exact hBcell.isCellFunOn_subset hsub (hfun₀ C.1 C.2 τC hCcell i hCU)
+        obtain ⟨τC, hCcell⟩ := h𝒟₀.1 C.val C.property
+        exact hBcell.isCellFunOn_subset hsub (hfun₀ C.val C.property τC hCcell i hCU)
 
 private lemma smooth_boundary_data_of_cell0 {D : OMinimalStructure} {k n : ℕ}
     {σ : CellType (n + 1)} {C : Set (Fin (n + 1) → ℝ)} (hC : D.IsSmoothCell 0 σ C) :
@@ -836,7 +837,7 @@ private lemma smoothSets_all (D : OMinimalStructure) {k : ℕ} (hk : k ≤ 2) (n
         intro C hC
         obtain ⟨σ, hCcell⟩ := h𝒟₀.1 C hC
         exact smooth_boundary_data_of_cell0 hCcell
-      choose BC f₁ f₂ hBC_eq hf₁ hf₂ hlift using fun C : 𝒟₀ ↦ hdata C.1 C.2
+      choose BC f₁ f₂ hBC_eq hf₁ hf₂ hlift using fun C : 𝒟₀ ↦ hdata C.val C.property
       let e : Fin 𝒟₀.card ≃ 𝒟₀ := (𝒟₀.equivFin).symm
       let Uall : Fin (𝒟₀.card + 𝒟₀.card) → Set (Fin m → ℝ) :=
         Fin.addCases (fun i ↦ BC (e i)) (fun i ↦ BC (e i))

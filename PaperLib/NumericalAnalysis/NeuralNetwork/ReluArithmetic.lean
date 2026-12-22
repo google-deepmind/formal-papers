@@ -35,6 +35,12 @@ networks (`NeuralNetwork.ANN`):
   `NeuralNetwork.ANN.abs_realizeAt_mulRelu_sub_le`, `NeuralNetwork.ANN.prodUnitRelu`,
   `NeuralNetwork.ANN.realizeAt_prodUnitRelu_spec`, `NeuralNetwork.ANN.prodRelu`,
   `NeuralNetwork.ANN.abs_realizeAt_prodRelu_sub_le`.
+
+## References
+
+* Shakil Rafi, Joshua Lee Padgett, Ukash Nakarmi, *Towards an Algebraic Framework For
+  Approximating Functions Using Neural Network Polynomials*, arXiv:2402.01058 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

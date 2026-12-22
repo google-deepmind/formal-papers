@@ -63,18 +63,6 @@ lemma prodWeight_def {n : ℕ} (E : ℝ) (c : EuclideanSpace ℝ (Fin n)) (L : �
     (x : EuclideanSpace ℝ (Fin n)) :
     prodWeight E c L x = ∏ i : Fin n, (1 + |x i - c i| / L) ^ (-E) := rfl
 
-private lemma real_finset_prod_rpow {ι : Type*} (s : Finset ι) (f : ι → ℝ)
-    (hf : ∀ i ∈ s, 0 ≤ f i) (r : ℝ) :
-    (∏ i ∈ s, f i) ^ r = ∏ i ∈ s, f i ^ r := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.prod_insert ha,
-      Real.mul_rpow (hf a (Finset.mem_insert_self a s))
-        (Finset.prod_nonneg fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)),
-      ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)]
-
 /-- Strict positivity of `prodWeight E c L x` for `L > 0`. -/
 lemma prodWeight_pos {n : ℕ} {E L : ℝ} (hL : 0 < L)
     (c x : EuclideanSpace ℝ (Fin n)) : 0 < prodWeight E c L x :=
@@ -127,7 +115,7 @@ lemma prodWeight_rpow {n : ℕ} (E : ℝ) (c : EuclideanSpace ℝ (Fin n)) {L : 
     (x : EuclideanSpace ℝ (Fin n)) (r : ℝ) :
     prodWeight E c L x ^ r = prodWeight (E * r) c L x := by
   rw [prodWeight, prodWeight,
-    real_finset_prod_rpow _ _ (fun _ _ ↦ Real.rpow_nonneg (by positivity) _)]
+    ← Real.finsetProd_rpow _ _ (fun _ _ ↦ Real.rpow_nonneg (by positivity) _)]
   exact Finset.prod_congr rfl fun _ _ ↦ by rw [← Real.rpow_mul (by positivity), neg_mul]
 
 /-- Antitonicity of `prodWeight` in the decay exponent `E`. -/
@@ -231,7 +219,7 @@ lemma prodWeight_le_comp_linear {n : ℕ} {E L B : ℝ} (hE : 0 ≤ E) (hL : 0 <
     rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← Real.rpow_natCast,
       ← Real.rpow_mul (by positivity), Real.mul_rpow hM0.le
         (Finset.prod_nonneg fun _ _ ↦ by positivity),
-      real_finset_prod_rpow _ _ (fun _ _ ↦ by positivity)]
+      ← Real.finsetProd_rpow _ _ (fun _ _ ↦ by positivity)]
     congr 1
     · congr 1; ring
     · simp only [prodWeight, PiLp.zero_apply, sub_zero]
@@ -793,7 +781,7 @@ theorem weighted_l2_almost_orthogonality (n : ℕ) {E r : ℝ} (hE : 2 ≤ E) (h
     have hplanch : ∀ h : 𝓢(EuclideanSpace ℝ (Fin n), ℂ),
         ∫⁻ x, ‖h x‖ₑ ^ (2 : ℝ) =
           ∫⁻ ξ, ‖(𝓕 h : 𝓢(EuclideanSpace ℝ (Fin n), ℂ)) ξ‖ₑ ^ (2 : ℝ) := fun h ↦ by
-      have hp := h.integrable.eLpNorm_fourier_two_eq (h.memLp 2 volume)
+      have hp := h.integrable.eLpNorm_fourier_two_eq (h.memLp 2 (by norm_num) volume)
       have hp2 := congrArg (fun z : ℝ≥0∞ ↦ z ^ (2 : ℝ)) hp
       rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num)
             (by rw [← SchwartzMap.fourier_coe]
@@ -1186,18 +1174,6 @@ theorem weighted_bernstein_l2_to_lp (n : ℕ) {E p : ℝ} (hE : 0 ≤ E) (hp : 2
   rw [hexp, ENNReal.ofReal_rpow_of_nonneg (by positivity) hexp_nn,
     Real.mul_rpow hC₂_pos.le (pow_nonneg hR.le n), ← Real.rpow_natCast R n, ← Real.rpow_mul hR.le]
 
-private lemma det_adjointEquiv {n : ℕ}
-    (A : EuclideanSpace ℝ (Fin n) ≃L[ℝ] EuclideanSpace ℝ (Fin n)) :
-    LinearMap.det (A.adjointEquiv : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] EuclideanSpace ℝ (Fin n)) =
-      LinearMap.det (A : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] EuclideanSpace ℝ (Fin n)) := by
-  have hlin : (A.adjointEquiv : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] EuclideanSpace ℝ (Fin n)) =
-      LinearMap.adjoint (A : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] EuclideanSpace ℝ (Fin n)) := by
-    refine LinearMap.ext fun v ↦ ext_inner_left ℝ fun u : EuclideanSpace ℝ (Fin n) ↦ ?_
-    change ⟪u, A.adjointEquiv v⟫ = ⟪u, LinearMap.adjoint (A : _ →ₗ[ℝ] _) v⟫
-    rw [ContinuousLinearEquiv.adjointEquiv_apply, ContinuousLinearMap.adjoint_inner_right,
-      LinearMap.adjoint_inner_right]; rfl
-  rw [hlin, LinearMap.det_adjoint, star_trivial]
-
 /-- Anisotropic $L^q \to L^\infty$ Bernstein inequality (`q > 1`, `E ≥ 0`, `R > 0`). -/
 theorem anisotropic_bernstein_lq_pointwise (n : ℕ) {E q R : ℝ} (hE : 0 ≤ E) (hq : 1 < q)
     (_hR : 0 < R) :
@@ -1219,8 +1195,8 @@ theorem anisotropic_bernstein_lq_pointwise (n : ℕ) {E q R : ℝ} (hE : 0 ≤ E
   let h : 𝓢(EuclideanSpace ℝ (Fin n), ℂ) :=
     SchwartzMap.compCLMOfContinuousLinearEquiv ℂ B.symm g
   have hdetB : LinearMap.det (B : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] EuclideanSpace ℝ (Fin n)) =
-      LinearMap.det (A : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] EuclideanSpace ℝ (Fin n)) :=
-    det_adjointEquiv A
+      LinearMap.det (A : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] EuclideanSpace ℝ (Fin n)) := by
+    simp [B]
   have hdetA_ne : LinearMap.det (A : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] EuclideanSpace ℝ (Fin n)) ≠ 0 :=
     (LinearEquiv.isUnit_det' A.toLinearEquiv).ne_zero
   have hsupp_h : Function.support ((𝓕 h : 𝓢(EuclideanSpace ℝ (Fin n), ℂ)) :
@@ -1422,7 +1398,7 @@ theorem eLpNorm_freqAffineSchwartz {n : ℕ}
           (B.adjointEquiv : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] EuclideanSpace ℝ (Fin n)) =
           LinearMap.id := by ext v; simp
       rw [hcomp1, LinearMap.det_id]
-    rw [det_adjointEquiv B] at hmul; exact eq_inv_of_mul_eq_one_left hmul
+    rw [B.det_adjointEquiv, star_trivial] at hmul; exact eq_inv_of_mul_eq_one_left hmul
   rw [← mul_assoc, hdet_adj, inv_inv, one_div, ENNReal.toReal_inv,
     ENNReal.toReal_ofReal hp.le, Real.eNorm_eq_ofReal (inv_nonneg.mpr hdet_pos.le),
     ENNReal.ofReal_rpow_of_nonneg hdet_pos.le (inv_nonneg.mpr hp.le),

@@ -57,6 +57,11 @@ and presentations of semigroups with zero:
   `Semigroup.endOp_rHeight_eq_card`, `Semigroup.endOp_hHeight_eq_card`.
 - `Semigroup.PresentedSemigroupWithZero`,
   `Semigroup.PresentedSemigroupWithZero.mulEquivOfKer`.
+
+## References
+
+* Craig Miller, *The $\mathcal{R}$-height of semigroups and their bi-ideals*, arXiv:2204.03377
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -140,8 +145,10 @@ theorem Set.isChain_lt_iff_le {α : Type*} [PartialOrder α] {t : Set α} :
 theorem Set.chainHeight_lt_eq_le {α : Type*} [PartialOrder α] (s : Set α) :
     s.chainHeight (· < ·) = s.chainHeight (· ≤ ·) := by
   refine le_antisymm ?_ ?_
-  · refine iSup_le fun t ↦ le_iSup_of_le ⟨t.1, t.2.1, Set.isChain_lt_iff_le.mp t.2.2⟩ le_rfl
-  · refine iSup_le fun t ↦ le_iSup_of_le ⟨t.1, t.2.1, Set.isChain_lt_iff_le.mpr t.2.2⟩ le_rfl
+  · refine iSup_le fun t ↦ le_iSup_of_le ⟨t.val, t.property.1, Set.isChain_lt_iff_le.mp
+      t.property.2⟩ le_rfl
+  · refine iSup_le fun t ↦ le_iSup_of_le ⟨t.val, t.property.1, Set.isChain_lt_iff_le.mpr
+      t.property.2⟩ le_rfl
 
 /-- A finite bound `n ≤ s.chainHeight (· < ·)` holds iff `s` contains a strictly monotone image
 of `Fin n`. -/
@@ -295,7 +302,7 @@ noncomputable def GreenRPoset.orderIsoPrincipalRightIdeals (S : Type*) [Semigrou
   toFun := GreenRPoset.lift (fun a ↦ ⟨RightIdeal.principal a, a, rfl⟩) fun _ _ hab ↦
     Subtype.ext (RightIdeal.ext fun _ ↦
       ⟨fun hz ↦ GreenRLE.trans hz hab.1, fun hz ↦ GreenRLE.trans hz hab.2⟩)
-  invFun p := GreenRPoset.mk p.2.choose
+  invFun p := GreenRPoset.mk p.property.choose
   left_inv x := x.inductionOn fun a ↦ by
     have hex : ∃ b : S, RightIdeal.principal a = RightIdeal.principal b := ⟨a, rfl⟩
     let b := hex.choose
@@ -836,24 +843,24 @@ theorem idempotentHeight_ne_top_imp_isCompletelySemisimple {S : Type*} [InverseS
   rw [idempotentHeight_def, Set.chainHeight_eq_top_iff]
   intro n
   let f : Fin n → IdempotentPoset S := fun i ↦
-    ⟨φ (BicyclicMonoid.idem (n - 1 - i.1)), by
+    ⟨φ (BicyclicMonoid.idem (n - 1 - i.val)), by
       change φ (BicyclicMonoid.idem _) * φ (BicyclicMonoid.idem _) = φ (BicyclicMonoid.idem _)
       rw [← map_mul, BicyclicMonoid.idem_mul_idem, max_self]⟩
   have hf_mono : StrictMono f := fun i j hij ↦ by
-    have hlt_ord : OrderDual.toDual (n - 1 - i.1) < OrderDual.toDual (n - 1 - j.1) := by
-      change n - 1 - j.1 < n - 1 - i.1
+    have hlt_ord : OrderDual.toDual (n - 1 - i.val) < OrderDual.toDual (n - 1 - j.val) := by
+      change n - 1 - j.val < n - 1 - i.val
       omega
     have hle_bc := BicyclicMonoid.idemOrderIso.map_rel_iff.mpr hlt_ord.le
-    have hle_mul : BicyclicMonoid.idem (n - 1 - i.1) * BicyclicMonoid.idem (n - 1 - j.1) =
-        BicyclicMonoid.idem (n - 1 - i.1) :=
+    have hle_mul : BicyclicMonoid.idem (n - 1 - i.val) * BicyclicMonoid.idem (n - 1 - j.val) =
+        BicyclicMonoid.idem (n - 1 - i.val) :=
       IdempotentPoset.le_iff_mul_eq_left.mp hle_bc
     have hle : f i ≤ f j := IdempotentPoset.le_iff_mul_eq_left.mpr <| by
-      change φ (BicyclicMonoid.idem (n - 1 - i.1)) * φ (BicyclicMonoid.idem (n - 1 - j.1)) =
-        φ (BicyclicMonoid.idem (n - 1 - i.1))
+      change φ (BicyclicMonoid.idem (n - 1 - i.val)) * φ (BicyclicMonoid.idem (n - 1 - j.val)) =
+        φ (BicyclicMonoid.idem (n - 1 - i.val))
       rw [← map_mul, hle_mul]
     refine lt_of_le_of_ne hle fun hEq ↦ ?_
     have hbc_eq := hinj (congrArg IdempotentPoset.val hEq)
-    have hnat : n - 1 - i.1 = n - 1 - j.1 :=
+    have hnat : n - 1 - i.val = n - 1 - j.val :=
       congrArg BicyclicMonoid.left hbc_eq
     omega
   have hn : (n : ℕ∞) ≤ (Set.univ : Set (IdempotentPoset S)).chainHeight (· < ·) :=
@@ -923,9 +930,9 @@ theorem BicyclicMonoid.rHeight_eq_top : rHeight BicyclicMonoid = ⊤ := by
   intro n
   have hn : (n : ℕ∞) ≤ (Set.univ : Set (IdempotentPoset BicyclicMonoid)).chainHeight (· < ·) := by
     refine Set.le_chainHeight_iff_exists_strictMono_fin.mpr
-      ⟨fun i ↦ BicyclicMonoid.idemOrderIso (OrderDual.toDual (n - 1 - i.1)), fun _ ↦ trivial,
+      ⟨fun i ↦ BicyclicMonoid.idemOrderIso (OrderDual.toDual (n - 1 - i.val)), fun _ ↦ trivial,
         fun i j hij ↦ BicyclicMonoid.idemOrderIso.strictMono ?_⟩
-    change n - 1 - j.1 < n - 1 - i.1
+    change n - 1 - j.val < n - 1 - i.val
     omega
   exact Set.exists_isChain_of_le_chainHeight n hn
 
@@ -997,8 +1004,8 @@ private lemma endOp_strictL_imp_strictJ {X : Type*} [Finite X] {α β : Function
     (Set.inclusion_injective hsub).bijective_of_nat_card_le (Nat.card_congr e_range).ge
   have hEq : Set.range α = Set.range β := Set.Subset.antisymm hsub fun y hy ↦ by
     obtain ⟨x, hx⟩ := hbij.2 ⟨y, hy⟩
-    have hxy : x.1 = y := congrArg Subtype.val hx
-    exact hxy ▸ x.2
+    have hxy : x.val = y := congrArg Subtype.val hx
+    exact hxy ▸ x.property
   exact endOp_greenLLE_iff_range_subset.mpr hEq.symm.subset
 
 private lemma endOp_strictH_imp_strictJ {X : Type*} [Finite X] {α β : Function.End X}
@@ -1041,7 +1048,7 @@ private lemma endOp_jHeight_le_card (X : Type*) [Fintype X] [Nonempty X] :
     have hlast : g last ≤ Fintype.card X := by
       calc g last ≤ Nat.card X := Nat.card_le_card_of_injective _ Subtype.val_injective
         _ = Fintype.card X := Nat.card_eq_fintype_card
-    have hgap : ∀ i : Fin m, g ⟨0, hm_pos⟩ + i.1 ≤ g i := fun i ↦ by
+    have hgap : ∀ i : Fin m, g ⟨0, hm_pos⟩ + i.val ≤ g i := fun i ↦ by
       rcases i with ⟨k, hk⟩
       induction k with
       | zero => simp
@@ -1061,22 +1068,22 @@ private lemma endOp_card_le_hHeight (X : Type*) [Fintype X] :
   let e : X ≃ Fin (Fintype.card X) := Fintype.equivFin X
   let n := Fintype.card X
   let clamp : Fin n → Function.End X := fun k x ↦
-    e.symm ⟨min (e x).1 k.1, lt_of_le_of_lt (min_le_right _ _) k.2⟩
+    e.symm ⟨min (e x).val k.val, lt_of_le_of_lt (min_le_right _ _) k.isLt⟩
   have hmono : StrictMono fun k : Fin n ↦ GreenHPoset.mk (MulOpposite.op (clamp k)) := by
     intro k₁ k₂ hk
     have hr1 : Set.range (clamp k₁) ⊆ Set.range (clamp k₂) := by
       rintro y ⟨x, rfl⟩
-      by_cases hx : (e x).1 ≤ k₁.1
+      by_cases hx : (e x).val ≤ k₁.val
       · refine ⟨x, ?_⟩
         dsimp only [clamp]
         congr 1; apply Fin.ext; dsimp only; omega
-      · refine ⟨e.symm ⟨k₁.1, k₁.2⟩, ?_⟩
+      · refine ⟨e.symm ⟨k₁.val, k₁.isLt⟩, ?_⟩
         dsimp only [clamp]
         congr 1; apply Fin.ext; simp only [Equiv.apply_symm_apply]; omega
     have hr2 : Setoid.ker (clamp k₂) ≤ Setoid.ker (clamp k₁) := fun x y hxy ↦ by
       change clamp k₁ x = clamp k₁ y
       change clamp k₂ x = clamp k₂ y at hxy
-      have hmin := congrArg (fun z ↦ (e z).1) hxy
+      have hmin := congrArg (fun z ↦ (e z).val) hxy
       dsimp only [clamp] at hmin
       simp only [Equiv.apply_symm_apply] at hmin
       dsimp only [clamp]
@@ -1086,7 +1093,7 @@ private lemma endOp_card_le_hHeight (X : Type*) [Fintype X] :
         dsimp only [clamp]
         congr 1; apply Fin.ext; simp only [Equiv.apply_symm_apply]; omega
       have h2 : clamp k₂ (e.symm k₁) = clamp k₂ (e.symm k₂) := h h1
-      have hval := congrArg (fun z ↦ (e z).1) h2
+      have hval := congrArg (fun z ↦ (e z).val) h2
       dsimp only [clamp] at hval
       simp only [Equiv.apply_symm_apply] at hval
       omega
@@ -1254,10 +1261,10 @@ instance instSemigroupWithZero : SemigroupWithZero (PresentedSemigroupWithZero R
   mul := (· * ·)
   mul_assoc := mul_assoc
   zero := 0
-  zero_mul q := Quotient.inductionOn' q fun w ↦ by
+  zero_mul q := Quotient.inductionOn q fun w ↦ by
     change mk R 0 * mk R w = mk R 0
     rw [← map_mul, zero_mul]
-  mul_zero q := Quotient.inductionOn' q fun w ↦ by
+  mul_zero q := Quotient.inductionOn q fun w ↦ by
     change mk R w * mk R 0 = mk R 0
     rw [← map_mul, mul_zero]
 
@@ -1296,7 +1303,7 @@ def lift {T : Type*} [SemigroupWithZero T] (f : X → T)
   toFun q := Con.liftOn q (SemigroupWithZeroPresentation.eval f) fun _ _ hab ↦
     (Con.conGen_le (c := Con.ker (SemigroupWithZeroPresentation.eval f))).mpr
       (fun u v huv ↦ hf u v huv) hab
-  map_mul' q₁ q₂ := Quotient.inductionOn₂' q₁ q₂ fun w₁ w₂ ↦ by
+  map_mul' q₁ q₂ := Quotient.inductionOn₂ q₁ q₂ fun w₁ w₂ ↦ by
     change SemigroupWithZeroPresentation.eval f (w₁ * w₂) =
       SemigroupWithZeroPresentation.eval f w₁ * SemigroupWithZeroPresentation.eval f w₂
     exact map_mul (SemigroupWithZeroPresentation.eval f) w₁ w₂
@@ -1370,18 +1377,18 @@ theorem witness_finMonogenic_two_one_rHeight :
       · obtain ⟨u, hu⟩ := greenRLE_iff.mp h
         cases u with
         | one =>
-          have hEq := congrArg (fun a : FinMonogenic 2 1 ↦ a.val.1)
+          have hEq := congrArg (fun a : FinMonogenic 2 1 ↦ a.val.val)
             (WithOne.coe_inj.mp ((mul_one (z : WithOne (FinMonogenic 2 1))).symm.trans hu))
-          change z.val.1 = FinMonogenic.gen.val.1 at hEq
+          change z.val.val = FinMonogenic.gen.val.val at hEq
           rw [FinMonogenic.val_gen] at hEq
           exact absurd hEq (by decide)
         | coe s =>
-          have hEq := congrArg (fun a : FinMonogenic 2 1 ↦ a.val.1)
+          have hEq := congrArg (fun a : FinMonogenic 2 1 ↦ a.val.val)
             (WithOne.coe_inj.mp ((WithOne.coe_mul z s).trans hu))
-          change (z * s).val.1 = FinMonogenic.gen.val.1 at hEq
+          change (z * s).val.val = FinMonogenic.gen.val.val at hEq
           rw [FinMonogenic.val_mul, FinMonogenic.val_gen, finMonogenicClamp_def] at hEq
-          change (if 1 + s.val.1 + 1 < ((2 : ℕ+) : ℕ) - 1 then 1 + s.val.1 + 1 else
-            (((2 : ℕ+) : ℕ) - 1) + (1 + s.val.1 + 1 - (((2 : ℕ+) : ℕ) - 1)) % ((1 : ℕ+) : ℕ)) =
+          change (if 1 + s.val.val + 1 < ((2 : ℕ+) : ℕ) - 1 then 1 + s.val.val + 1 else
+            (((2 : ℕ+) : ℕ) - 1) + (1 + s.val.val + 1 - (((2 : ℕ+) : ℕ) - 1)) % ((1 : ℕ+) : ℕ)) =
               0 at hEq
           norm_num at hEq
     refine le_rHeight_iff.mpr ⟨fun k ↦ if k = 0 then z else FinMonogenic.gen, fun i j hij ↦ ?_⟩

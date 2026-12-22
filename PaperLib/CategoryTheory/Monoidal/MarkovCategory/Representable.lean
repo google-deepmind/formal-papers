@@ -62,6 +62,8 @@ axioms.
   **5**, Springer-Verlag, New York, 1971, doi:10.1007/978-1-4612-9839-7.
 * Olav Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer, Cham, 2021,
   doi:10.1007/978-3-030-61871-1.
+* Nathaniel Virgo, *Unifilar Machines and the Adjoint Structure of Bayesian Filtering*,
+  arXiv:2305.02826 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -432,7 +434,7 @@ noncomputable def cartesianMonoidalCategoryDeterministicSubcategory :
     Limits.IsTerminal.ofUniqueHom (fun X ↦ ε[X]) fun X f ↦
       WideSubcategory.hom_ext P
         (by
-          have hf : Deterministic f.1 := (deterministicMorphismProperty_iff f.1).mp f.property
+          have hf : Deterministic f.hom := (deterministicMorphismProperty_iff f.hom).mp f.property
           simpa [discard_unit] using hf.hom_counit)
   { isTerminalTensorUnit := hTerm
     fst := fun X Y ↦ X ◁ hTerm.from Y ≫ (ρ_ X).hom
@@ -442,29 +444,29 @@ noncomputable def cartesianMonoidalCategoryDeterministicSubcategory :
     tensorProductIsBinaryProduct := fun X Y ↦
       Limits.BinaryFan.IsLimit.mk _ (fun {T} f g ↦ Δ[T] ≫ (f ⊗ₘ g))
         (fun {T} f g ↦ WideSubcategory.hom_ext P <| by
-          have hg : g.1 ≫ ε[Y.obj] = ε[T.obj] :=
-            ((deterministicMorphismProperty_iff g.1).mp g.property).hom_counit
+          have hg : g.hom ≫ ε[Y.obj] = ε[T.obj] :=
+            ((deterministicMorphismProperty_iff g.hom).mp g.property).hom_counit
           have hL : ((Δ[T] ≫ (f ⊗ₘ g)) ≫ (Limits.BinaryFan.mk
-              (X ◁ hTerm.from Y ≫ (ρ_ X).hom) (hTerm.from X ▷ Y ≫ (λ_ Y).hom)).fst).1 =
-              (Δ[T.obj] ≫ (f.1 ⊗ₘ g.1)) ≫ (X.obj ◁ ε[Y.obj] ≫ (ρ_ X.obj).hom) := rfl
-          rw [hL, Category.assoc, ← Category.assoc (f.1 ⊗ₘ g.1), ← id_tensorHom,
+              (X ◁ hTerm.from Y ≫ (ρ_ X).hom) (hTerm.from X ▷ Y ≫ (λ_ Y).hom)).fst).hom =
+              (Δ[T.obj] ≫ (f.hom ⊗ₘ g.hom)) ≫ (X.obj ◁ ε[Y.obj] ≫ (ρ_ X.obj).hom) := rfl
+          rw [hL, Category.assoc, ← Category.assoc (f.hom ⊗ₘ g.hom), ← id_tensorHom,
             tensorHom_comp_tensorHom, Category.comp_id, hg, ← Category.assoc, comul_counit_hom,
             Category.assoc, Iso.inv_hom_id, Category.comp_id])
         (fun {T} f g ↦ WideSubcategory.hom_ext P <| by
-          have hf : f.1 ≫ ε[X.obj] = ε[T.obj] :=
-            ((deterministicMorphismProperty_iff f.1).mp f.property).hom_counit
+          have hf : f.hom ≫ ε[X.obj] = ε[T.obj] :=
+            ((deterministicMorphismProperty_iff f.hom).mp f.property).hom_counit
           have hL : ((Δ[T] ≫ (f ⊗ₘ g)) ≫ (Limits.BinaryFan.mk
-              (X ◁ hTerm.from Y ≫ (ρ_ X).hom) (hTerm.from X ▷ Y ≫ (λ_ Y).hom)).snd).1 =
-              (Δ[T.obj] ≫ (f.1 ⊗ₘ g.1)) ≫ (ε[X.obj] ▷ Y.obj ≫ (λ_ Y.obj).hom) := rfl
-          rw [hL, Category.assoc, ← Category.assoc (f.1 ⊗ₘ g.1), ← tensorHom_id,
+              (X ◁ hTerm.from Y ≫ (ρ_ X).hom) (hTerm.from X ▷ Y ≫ (λ_ Y).hom)).snd).hom =
+              (Δ[T.obj] ≫ (f.hom ⊗ₘ g.hom)) ≫ (ε[X.obj] ▷ Y.obj ≫ (λ_ Y.obj).hom) := rfl
+          rw [hL, Category.assoc, ← Category.assoc (f.hom ⊗ₘ g.hom), ← tensorHom_id,
             tensorHom_comp_tensorHom, Category.comp_id, hf, ← Category.assoc, counit_comul_hom,
             Category.assoc, Iso.inv_hom_id, Category.comp_id])
         (fun {T} f g m h₁ h₂ ↦ WideSubcategory.hom_ext P <| by
-          let m0 : T.obj ⟶ X.obj ⊗ Y.obj := m.1
-          let f0 : T.obj ⟶ X.obj := f.1
-          let g0 : T.obj ⟶ Y.obj := g.1
-          have hm₁ : m0 ≫ (X.obj ◁ ε[Y.obj] ≫ (ρ_ X.obj).hom) = f0 := congr_arg (·.1) h₁
-          have hm₂ : m0 ≫ (ε[X.obj] ▷ Y.obj ≫ (λ_ Y.obj).hom) = g0 := congr_arg (·.1) h₂
+          let m0 : T.obj ⟶ X.obj ⊗ Y.obj := m.hom
+          let f0 : T.obj ⟶ X.obj := f.hom
+          let g0 : T.obj ⟶ Y.obj := g.hom
+          have hm₁ : m0 ≫ (X.obj ◁ ε[Y.obj] ≫ (ρ_ X.obj).hom) = f0 := congr_arg (·.hom) h₁
+          have hm₂ : m0 ≫ (ε[X.obj] ▷ Y.obj ≫ (λ_ Y.obj).hom) = g0 := congr_arg (·.hom) h₂
           have hcomul : m0 ≫ @ComonObj.comul C _ _ (X.obj ⊗ Y.obj)
               (CopyDiscardCategory.comonObj (X.obj ⊗ Y.obj)) = Δ[T.obj] ≫ (m0 ⊗ₘ m0) :=
             ((deterministicMorphismProperty_iff m0).mp m.property).hom_comul
@@ -517,9 +519,9 @@ def detInclAdjunction : detInclusion C ⊣ distFunctor C :=
           invFun := fun g ↦ (detInclusion C).map g ≫ samp X
           left_inv := fun f ↦ detLift_samp f
           right_inv := fun g ↦ (detInclusion C).map_injective <| by
-            let _ : Deterministic g.1 := (deterministicMorphismProperty_iff g.1).mp g.property
-            change detLift (g.1 ≫ samp X) = g.1
-            exact (detLift_unique g.1 rfl).symm }
+            let _ : Deterministic g.hom := (deterministicMorphismProperty_iff g.hom).mp g.property
+            change detLift (g.hom ≫ samp X) = g.hom
+            exact (detLift_unique g.hom rfl).symm }
       homEquiv_naturality_left_symm := fun k g ↦
         Category.assoc ((detInclusion C).map k) ((detInclusion C).map g) (samp _)
       homEquiv_naturality_right := fun f h ↦

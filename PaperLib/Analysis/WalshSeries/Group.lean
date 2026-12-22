@@ -47,6 +47,11 @@ Cantor dyadic group $G = (\mathbb{Z}/2\mathbb{Z})^{\mathbb{N}}$ for Walsh-Fourie
   `MeasureTheory.IsBinRunDecomp.natBinVariation_eq_two_mul`,
   `MeasureTheory.sum_Ico_natBinVariation_two_pow`,
   `MeasureTheory.tendsto_sum_natBinVariation_div_mul_log`.
+
+## References
+
+* George Tephnadze, *Strong convergence theorems of Walsh-Fej\'er means*, arXiv:1410.7636 (2014)
+  (source licensed under CC-PDDC).
 -/
 
 public section
@@ -1084,7 +1089,11 @@ private lemma isRunList_binRunList : ∀ n : ℕ, IsRunList n (binRunList n)
     rw [binRunList]
     split_ifs with heven
     · rwa [show 2 * ((n + 1) / 2) = n + 1 by omega] at hshift
-    · rcases hL : binRunList ((n + 1) / 2) with _ | ⟨⟨_ | l₀, m₀⟩, rest⟩
+    · change IsRunList (n + 1) (match binRunList ((n + 1) / 2) with
+        | [] => [(0, 0)]
+        | (0, m₀) :: rest => (0, m₀ + 1) :: shiftRuns rest
+        | (l₀ + 1, m₀) :: rest => (0, 0) :: (l₀ + 2, m₀ + 1) :: shiftRuns rest)
+      rcases hL : binRunList ((n + 1) / 2) with _ | ⟨⟨_ | l₀, m₀⟩, rest⟩
       · rw [hL] at ih
         have hq0 : (n + 1) / 2 = 0 := by simpa using ih.2.2
         rw [show n + 1 = 1 by omega]; simp [IsRunList]
@@ -1122,20 +1131,20 @@ def binRunCount (n : ℕ) : ℕ := (binRunList n).length
 
 /-- Lower bit indices $l_i$ of the canonical binary run decomposition of $n$. -/
 def binRunLower (n : ℕ) (i : Fin (binRunCount n)) : ℕ :=
-  ((binRunList n)[i.1]'(by simpa [binRunCount] using i.2)).1
+  ((binRunList n)[i.val]'(by simpa [binRunCount] using i.isLt)).1
 
 /-- Upper bit indices $m_i$ of the canonical binary run decomposition of $n$. -/
 def binRunUpper (n : ℕ) (i : Fin (binRunCount n)) : ℕ :=
-  ((binRunList n)[i.1]'(by simpa [binRunCount] using i.2)).2
+  ((binRunList n)[i.val]'(by simpa [binRunCount] using i.isLt)).2
 
 /-- Every natural number $n \in \mathbb{N}$ admits the canonical separated binary run decomposition
 `(binRunCount n, binRunLower n, binRunUpper n)`. -/
 theorem isBinRunDecomp_canonical (n : ℕ) :
     IsBinRunDecomp n (binRunCount n) (binRunLower n) (binRunUpper n) := by
   have h := isRunList_binRunList n
-  refine ⟨fun i ↦ h.1 _ (List.getElem_mem (by simpa [binRunCount] using i.2)), fun i j hij ↦
-    List.pairwise_iff_getElem.mp h.2.1 i.1 j.1
-      (by simpa [binRunCount] using i.2) (by simpa [binRunCount] using j.2) hij, ?_⟩
+  refine ⟨fun i ↦ h.1 _ (List.getElem_mem (by simpa [binRunCount] using i.isLt)), fun i j hij ↦
+    List.pairwise_iff_getElem.mp h.2.1 i.val j.val
+      (by simpa [binRunCount] using i.isLt) (by simpa [binRunCount] using j.isLt) hij, ?_⟩
   let f : Fin (binRunCount n) → ℕ :=
     fun i ↦ ∑ k ∈ Finset.Icc (binRunLower n i) (binRunUpper n i), 2 ^ k
   have hmap : ((binRunList n).map fun p ↦ ∑ k ∈ Finset.Icc p.1 p.2, 2 ^ k) = List.ofFn f := by
@@ -1180,7 +1189,7 @@ theorem natBinVariation_eq_two_mul_binRunCount (n : ℕ) :
               obtain ⟨i, hi0, _⟩ := ((isBinRunDecomp_canonical q).natBinDigit_eq_one_iff 0).mp hd1
               rcases Nat.eq_zero_or_pos (i : ℕ) with hi_z | hpos
               · simp [binRunLower, hi_z, hL] at hi0
-              · have := (isBinRunDecomp_canonical q).2.1 ⟨0, lt_trans hpos i.2⟩ i hpos
+              · have := (isBinRunDecomp_canonical q).2.1 ⟨0, lt_trans hpos i.isLt⟩ i hpos
                 omega
             rw [natBinDigit_zero_right] at hd0
             simp [binRunCount, hL, shiftRuns, show q % 2 = 0 by omega]

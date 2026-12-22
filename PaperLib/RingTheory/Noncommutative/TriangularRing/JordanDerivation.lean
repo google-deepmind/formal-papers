@@ -67,6 +67,9 @@ triangular ring and centralizer infrastructure in
   DOI: `10.1090/s0002-9939-1988-0929422-1`.
 - J.-H. Zhang and W.-Y. Yu, *Jordan derivations of triangular algebras*, Linear Algebra Appl.
   (2006), DOI: `10.1016/j.laa.2006.04.015`.
+* Amin Hosseini, others, *Characterization of Jordan centralizers and Jordan two-sided
+  centralizers on triangular rings without assuming unity*, arXiv:2105.06450 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

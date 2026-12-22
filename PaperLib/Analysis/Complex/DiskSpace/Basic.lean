@@ -38,6 +38,11 @@ conjugation involution, contractive radial-dilation operators, and power-functio
 
 Strong radial convergence, polynomial density, $H^2$ Parseval, and the isometric boundary $L^p$
 embedding live in `PaperLib.Analysis.Complex.DiskSpace.RadialDensity`.
+
+## References
+
+* Jianjun Jin, *On the Hilbert-type operators acting from function spaces into sequence spaces*,
+  arXiv:2206.07265 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -423,16 +428,17 @@ theorem radialMean_le_norm_rpow (f : DiskHardySpace p) {r : ℝ} (hr : r ∈ Set
 
 /-- The $p$-th power of the `DiskHardySpace p` norm equals `⨆ r ∈ [0, 1), radialMean p f r`. -/
 theorem norm_rpow_eq_iSup (f : DiskHardySpace p) :
-    ‖f‖ ^ p = ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, radialMean p f r.1 := by
+    ‖f‖ ^ p = ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, radialMean p f r.val := by
   let _ : Fact (0 < p) := ⟨hp_pos⟩
   rw [norm_eq_toPolydisc, PolydiscHardy.norm_rpow_eq_iSup]
   let e : {r : Fin 1 → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1} ≃
       {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} :=
-    { toFun := fun r ↦ ⟨r.1 0, r.2 0⟩, invFun := fun r ↦ ⟨fun _ ↦ r.1, fun _ ↦ r.2⟩
+    { toFun := fun r ↦ ⟨r.val 0, r.property 0⟩, invFun :=
+        fun r ↦ ⟨fun _ ↦ r.val, fun _ ↦ r.property⟩
       left_inv := fun r ↦ Subtype.ext (funext fun i ↦ by fin_cases i; rfl)
       right_inv := fun _ ↦ rfl }
   rw [← e.iSup_comp]; congr 1; funext r
-  exact polydiscRadialMean_one_eq_radialMean p f.toPolydisc r.1
+  exact polydiscRadialMean_one_eq_radialMean p f.toPolydisc r.val
 
 /-- As `r → 1⁻`, `radialMean p f r` converges to `‖f‖ ^ p`. -/
 theorem tendsto_radialMean (f : DiskHardySpace p) :
@@ -448,7 +454,7 @@ theorem norm_le_of_forall_radialMean_le (f : DiskHardySpace p) {M : ℝ} (hM : 0
     (h : ∀ r : ℝ, r ∈ Set.Ico (0 : ℝ) 1 → radialMean p f r ≤ M ^ p) :
     ‖f‖ ≤ M := by
   have hp0 : 0 < p := hp_pos
-  have hrpow : ‖f‖ ^ p ≤ M ^ p := norm_rpow_eq_iSup f ▸ ciSup_le fun r ↦ h r.1 r.2
+  have hrpow : ‖f‖ ^ p ≤ M ^ p := norm_rpow_eq_iSup f ▸ ciSup_le fun r ↦ h r.val r.property
   calc ‖f‖ = (‖f‖ ^ p) ^ (1 / p) := by
         rw [← Real.rpow_mul (norm_nonneg f), mul_one_div_cancel hp0.ne', Real.rpow_one]
     _ ≤ (M ^ p) ^ (1 / p) :=
@@ -675,7 +681,7 @@ noncomputable def conjInvolution (p : ℝ) [Fact (1 ≤ p)] :
       have hp0 : 0 < p := hp_pos
       have hrpow : ‖mkConj f‖ ^ p = ‖f‖ ^ p := by
         rw [norm_rpow_eq_iSup, norm_rpow_eq_iSup]; congr 1; funext r
-        rw [← radialMean_conj f r.1]; simp only [radialMean_def, hmk]
+        rw [← radialMean_conj f r.val]; simp only [radialMean_def, hmk]
       change ‖mkConj f‖ = ‖f‖
       calc ‖mkConj f‖ = (‖mkConj f‖ ^ p) ^ (1 / p) := by
             rw [← Real.rpow_mul (norm_nonneg _), mul_one_div_cancel hp0.ne', Real.rpow_one]

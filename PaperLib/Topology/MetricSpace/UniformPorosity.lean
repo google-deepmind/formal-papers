@@ -47,6 +47,11 @@ and $\mathbb{R}$.
   and specializations to `EuclideanSpace ℝ (Fin d)` and `ℝ`.
 - `Metric.isUniformlyPorous_singleton_real`, `Metric.isUniformlyPorous_zero_one_pair`,
   `Metric.not_isUniformlyPorous_Icc_zero_one`: concrete positive and negative witnesses on `ℝ`.
+
+## References
+
+* Amlan Banaji, Jonathan M. Fraser, *Assouad type dimensions of infinitely generated
+  self-conformal sets*, arXiv:2207.11611 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

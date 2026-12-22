@@ -53,6 +53,12 @@ of multiplicative Loewner balls.
   `Matrix.loewnerMetricBall_def`, `Matrix.isClosed_loewnerMetricBall`,
   `Matrix.convex_loewnerMetricBall`, `Matrix.loewnerMetricBall_subset_posDef`.
 - Non-vacuity and sharpness witness on `Fin 2`: `Matrix.metricEquivalence_witness_fin_two`.
+
+## References
+
+* Robin Klein, Benjamin Sanderse, Pedro Costa, Rene Pecnik, Ruud Henkes, *Entropy-Stable Model
+  Reduction of One-Dimensional Hyperbolic Systems using Rational Quadratic Manifolds*,
+  arXiv:2407.12627 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

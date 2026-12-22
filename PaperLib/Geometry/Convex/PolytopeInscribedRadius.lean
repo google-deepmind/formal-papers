@@ -57,6 +57,8 @@ and adding a finite-polytope convex hull constructor:
   doi:10.1017/CBO9781139003858, ISBN 978-1-107-60101-7.
 - R. T. Rockafellar, *Convex Analysis*, Princeton Mathematical Series 28, Princeton University
   Press, Princeton, NJ, 1970, §§13, 19, doi:10.1515/9781400873173, ISBN 978-0-691-01586-6.
+* Clinton Enwerem, John S. Baras, Calin Belta, *FIRMGrasp: A Friction-Informed Risk Margin for
+  Robust Grasp Synthesis*, arXiv:2607.25049 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -83,7 +85,7 @@ private lemma bddBelow_inscribedRadiusAt_image (C : ConvexBody E) (p : E) :
   refine ⟨-‖u₀ - p‖, ?_⟩
   rintro _ ⟨v, -, rfl⟩
   have hcs := abs_real_inner_le_norm (u₀ - p) (v : E)
-  rw [mem_sphere_zero_iff_norm.mp v.2, mul_one, abs_le] at hcs
+  rw [mem_sphere_zero_iff_norm.mp v.property, mul_one, abs_le] at hcs
   have hsup := C.inner_le_innerSupportFun v hu₀
   have hsub_inner : ⟪u₀ - p, (v : E)⟫ = ⟪u₀, (v : E)⟫ - ⟪(v : E), p⟫ := by
     rw [inner_sub_left, real_inner_comm p (v : E)]
@@ -138,7 +140,7 @@ theorem inscribedRadiusAt_mono {K L : ConvexBody E} {p : E} (hKL : K ≤ L) :
   · rw [not_nontrivial_iff_subsingleton] at hE
     have hsp : IsEmpty (Metric.sphere (0 : E) 1) :=
       ⟨fun v ↦ by
-        have hnorm : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.2
+        have hnorm : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.property
         have hv0 : (v : E) = 0 := Subsingleton.elim _ _
         simp [hv0] at hnorm⟩
     rw [inscribedRadiusAt_def, inscribedRadiusAt_def, image_univ, image_univ,
@@ -187,7 +189,7 @@ theorem inscribedRadiusAt_eq_neg_infDist_of_notMem {K : ConvexBody E} {p : E}
   · rw [inscribedRadiusAt_def]
     refine le_csInf ⟨_, ⟨d₀, mem_univ _, rfl⟩⟩ ?_
     rintro _ ⟨v, -, rfl⟩
-    have hv : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.2
+    have hv : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.property
     have hwv : inner ℝ w₀ (v : E) ≤ K.innerSupportFun v := K.inner_le_innerSupportFun v hw₀
     have hcs : inner ℝ (p - w₀) (v : E) ≤ r :=
       (real_inner_le_norm (p - w₀) (v : E)).trans (by rw [hr_norm, hv, mul_one])

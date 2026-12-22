@@ -47,6 +47,11 @@ product `Matrix.khatriRao` (`PaperLib.LinearAlgebra.Matrix.CrossApproximation`).
 * Concrete `Fin 2 × Fin 2` and heterogeneous partition witnesses:
   `Matrix.scaleBlocks_fin_two_witness`, `Matrix.uniformBlockSumKhatriRao_gram_fin_two_witness`,
   `Matrix.sigmaBlockDiagScalar_heterogeneous_witness`.
+
+## References
+
+* Athanasios A. Rontogiannis, Eleftherios Kofidis, Paris V. Giampouras, *Online Rank-Revealing
+  Block-Term Tensor Decomposition*, arXiv:2106.10755 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1137,7 +1142,7 @@ section Witnesses
 distinct block-scaling entries. -/
 theorem scaleBlocks_fin_two_witness :
     let B : Matrix (Fin 2) (Fin 2 × Fin 2) ℤ :=
-      Matrix.of fun j rl ↦ (j.1 : ℤ) + 2 * (rl.1.1 : ℤ) + 3 * (rl.2.1 : ℤ) + 1
+      Matrix.of fun j rl ↦ (j.val : ℤ) + 2 * (rl.1.val : ℤ) + 3 * (rl.2.val : ℤ) + 1
     let γ : Fin 2 → ℤ := fun r ↦ if r = 0 then 2 else 5
     scaleBlocks B γ = B * (Matrix.diagonal γ ⊗ₖ (1 : Matrix (Fin 2) (Fin 2) ℤ)) ∧
       scaleBlocks B γ 0 (0, 1) = 8 ∧ scaleBlocks B γ 1 (1, 1) = 35 ∧
@@ -1150,9 +1155,9 @@ together with explicit numerical Gramian entries, including nontrivial off-diago
 terms. -/
 theorem uniformBlockSumKhatriRao_gram_fin_two_witness :
     let A : Matrix (Fin 2) (Fin 2 × Fin 2) ℤ :=
-      Matrix.of fun i rl ↦ (i.1 : ℤ) + 2 * (rl.1.1 : ℤ) + (rl.2.1 : ℤ) + 1
+      Matrix.of fun i rl ↦ (i.val : ℤ) + 2 * (rl.1.val : ℤ) + (rl.2.val : ℤ) + 1
     let B : Matrix (Fin 2) (Fin 2 × Fin 2) ℤ :=
-      Matrix.of fun j rl ↦ 2 * (j.1 : ℤ) + (rl.1.1 : ℤ) + 3 * (rl.2.1 : ℤ) + 1
+      Matrix.of fun j rl ↦ 2 * (j.val : ℤ) + (rl.1.val : ℤ) + 3 * (rl.2.val : ℤ) + 1
     let G := (uniformBlockSumKhatriRao A B)ᵀ * uniformBlockSumKhatriRao A B
     G = (blockIndicator ℤ (Fin 2) (Fin 2))ᵀ * ((Aᵀ * A).hadamard (Bᵀ * B)) *
           blockIndicator ℤ (Fin 2) (Fin 2) ∧
@@ -1164,12 +1169,12 @@ theorem uniformBlockSumKhatriRao_gram_fin_two_witness :
 `Matrix.sigmaBlockDiagScalar`, off-block vanishing, and
 `Matrix.mul_sigmaBlockDiagScalar_mul_transpose_apply` with explicit asymmetric numerical values. -/
 theorem sigmaBlockDiagScalar_heterogeneous_witness :
-    let L : Fin 2 → Type := fun r ↦ Fin (r.1 + 1)
+    let L : Fin 2 → Type := fun r ↦ Fin (r.val + 1)
     let γ : Fin 2 → ℤ := fun r ↦ if r = 0 then 3 else -2
     let A : Matrix (Fin 2) (Σ r : Fin 2, L r) ℤ :=
-      Matrix.of fun i rl ↦ (i.1 : ℤ) + 2 * (rl.1.1 : ℤ) + (rl.2.1 : ℤ) + 1
+      Matrix.of fun i rl ↦ (i.val : ℤ) + 2 * (rl.1.val : ℤ) + (rl.2.val : ℤ) + 1
     let B : Matrix (Fin 2) (Σ r : Fin 2, L r) ℤ :=
-      Matrix.of fun j rl ↦ 2 * (j.1 : ℤ) + (rl.1.1 : ℤ) + 3 * (rl.2.1 : ℤ) + 1
+      Matrix.of fun j rl ↦ 2 * (j.val : ℤ) + (rl.1.val : ℤ) + 3 * (rl.2.val : ℤ) + 1
     let D : Matrix (Σ r : Fin 2, L r) (Σ r : Fin 2, L r) ℤ := sigmaBlockDiagScalar (L := L) γ
     D ⟨0, ⟨0, by decide⟩⟩ ⟨0, ⟨0, by decide⟩⟩ = 3 ∧
       D ⟨1, ⟨1, by decide⟩⟩ ⟨1, ⟨1, by decide⟩⟩ = -2 ∧

@@ -30,6 +30,11 @@ for multi-output Lipschitz functions.
   `NeuralNetwork.ANN.exists_packed_ann_lipschitz_approx_coordBox`,
   `NeuralNetwork.ANN.exists_ann_lipschitz_approx_euclidBox`: multi-output quantitative ReLU
   approximation rate theorems with logarithmic depth and polynomial parameter bounds.
+
+## References
+
+* Dixi Wang, Cheng Yu, *Learning operators for identifying weak solutions to the Navier-Stokes
+  equations*, arXiv:2306.10685 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

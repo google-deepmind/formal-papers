@@ -47,6 +47,12 @@ minimal displacement vectors with strong hyperplane separation.
   `MonotoneOperator.norm_sq_le_inner_minimalDisplacementVec_sub`,
   `MonotoneOperator.norm_minimalDisplacementVec_le_norm_sub`,
   `MonotoneOperator.strongly_separating_hyperplane_of_disjoint`.
+
+## References
+
+* Panagiotis D. Grontas, Anastasios Tsiamis, John Lygeros, *Operator Splitting for Convex
+  Constrained Markov Decision Processes*, arXiv:2412.14002 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

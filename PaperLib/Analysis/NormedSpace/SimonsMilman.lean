@@ -1,15 +1,18 @@
 module
 
-public import PaperLib.Analysis.LocallyConvex.MilmanConverse
 public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Analysis.Normed.Module.WeakDual
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 
 import Mathlib.Analysis.Convex.KreinMilman
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Convex.KreinMilman
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Symmetric Norming Sets, Minimax Simons Inequality, and Rainwater–Simons Limsup Identity
@@ -49,6 +52,8 @@ hypothesis-sharpness witnesses.
 * J. Rainwater, *Proc. Amer. Math. Soc.* 14 (1963), 999.
 * S. Simons, *Pacific J. Math.* 40 (1972), 703–708.
 * M. Fabian et al., *Banach Space Theory*, Springer, 2011, Theorem 3.66, Fact 3.119, Theorem 3.124.
+* Piotr Borodulin-Nadzieja, Barnabás Farkas, Sebastian Jachimek, Anna Pelczar-Barwacz, *The zoo
+  of combinatorial Banach spaces*, arXiv:2404.01733 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -166,19 +171,12 @@ theorem toWeakDual_extremePoints_closedBall_subset_closure {W : Set (StrongDual 
     (hnorm : ∀ x : X, ∀ r < ‖x‖, ∃ f ∈ W, r < |f x|) {f : StrongDual ℝ X}
     (hf : f ∈ extremePoints ℝ (Metric.closedBall (0 : StrongDual ℝ X) 1)) :
     StrongDual.toWeakDual f ∈ closure (StrongDual.toWeakDual '' W) := by
-  let S : Set (WeakDual ℝ X) := closure (StrongDual.toWeakDual '' W)
   have hball := closure_convexHull_toWeakDual_eq_closedBall hsym hle hnorm
-  have hS_comp : IsCompact S := (WeakDual.isCompact_closedBall 0 1).of_isClosed_subset
-    isClosed_closure (hball ▸ closure_mono (subset_convexHull ℝ _))
-  have hcl_eq : closure (convexHull ℝ S) = WeakDual.toStrongDual ⁻¹' Metric.closedBall 0 1 := by
-    rw [← hball]
-    exact Subset.antisymm (closure_minimal
-      (convexHull_min (closure_mono (subset_convexHull ℝ _)) (convex_convexHull ℝ _).closure)
-      isClosed_closure) (closure_mono (convexHull_mono subset_closure))
-  have hf_ext : StrongDual.toWeakDual f ∈ extremePoints ℝ (closure (convexHull ℝ S)) := by
-    rwa [hcl_eq, toWeakDual_mem_extremePoints_preimage_iff]
-  exact hS_comp.extremePoints_closure_convexHull_subset
-    (hcl_eq ▸ WeakDual.isCompact_closedBall 0 1) hf_ext
+  have hf_ext : StrongDual.toWeakDual f ∈
+      extremePoints ℝ (closure (convexHull ℝ (StrongDual.toWeakDual '' W))) := by
+    rwa [hball, toWeakDual_mem_extremePoints_preimage_iff]
+  exact TauCeti.extremePoints_closure_convexHull_subset_closure
+    (hball ▸ WeakDual.isCompact_closedBall 0 1) hf_ext
 
 /-- If `W ⊆ StrongDual ℝ X` is symmetric, bounded by `1`, norming, and has weak*-closed image in
 `WeakDual ℝ X`, then `extremePoints ℝ (Metric.closedBall (0 : StrongDual ℝ X) 1) ⊆ W`. -/
@@ -329,8 +327,8 @@ private lemma exists_simons_seq {Z : Type*} {z : ℕ → Z → ℝ} {M δ : ℝ}
   let stepInf (k : ℕ) (p : Z → ℝ) : ℝ :=
     sInf ((fun u : Z → ℝ ↦ sSup (Set.range (p + (1 / 2 : ℝ) ^ k • u))) '' C k)
   have hstep : ∀ (k : ℕ) (p : {f : Z → ℝ // ∃ B : ℝ, ∀ ζ, |f ζ| ≤ B}),
-      ∃ u ∈ C k, sSup (Set.range (p.1 + (1 / 2 : ℝ) ^ k • u)) <
-        stepInf k p.1 + δ * (1 / 2 : ℝ) ^ (2 * k + 1) := fun k ⟨p, B, _⟩ ↦ by
+      ∃ u ∈ C k, sSup (Set.range (p.val + (1 / 2 : ℝ) ^ k • u)) <
+        stepInf k p.val + δ * (1 / 2 : ℝ) ^ (2 * k + 1) := fun k ⟨p, B, _⟩ ↦ by
     have hpos := mul_pos hδ (by positivity : (0 : ℝ) < (1 / 2) ^ (2 * k + 1))
     obtain ⟨_, ⟨u, hu, rfl⟩, hlt⟩ :=
       exists_lt_of_csInf_lt ((hC_ne k).image _) (lt_add_of_pos_right (stepInf k p) hpos)
@@ -338,11 +336,11 @@ private lemma exists_simons_seq {Z : Type*} {z : ℕ → Z → ℝ} {M δ : ℝ}
   choose uChoose hu_mem hu_lt using hstep
   let state : ℕ → {f : Z → ℝ // ∃ B : ℝ, ∀ ζ, |f ζ| ≤ B} :=
     Nat.rec ⟨0, 0, fun _ ↦ by simp⟩ fun k st ↦
-      ⟨st.1 + (1 / 2 : ℝ) ^ (k + 1) • uChoose k st, let ⟨B, hB⟩ := st.2
+      ⟨st.val + (1 / 2 : ℝ) ^ (k + 1) • uChoose k st, let ⟨B, hB⟩ := st.property
         ⟨B + M, abs_add_pow_smul_le (k + 1) hB
           (abs_le_of_mem_convexHull_range hM (hC_sub k (hu_mem k st)))⟩⟩
-  exact ⟨fun k ↦ (state k).1, fun k ↦ uChoose k (state k), rfl, fun _ ↦ rfl,
-    fun k ↦ (state k).2, fun k ↦ hu_mem k (state k), fun k ↦ hu_lt k (state k)⟩
+  exact ⟨fun k ↦ (state k).val, fun k ↦ uChoose k (state k), rfl, fun _ ↦ rfl,
+    fun k ↦ (state k).property, fun k ↦ hu_mem k (state k), fun k ↦ hu_lt k (state k)⟩
 
 /-- **Simons's inequality (1972)**: if `Z` is nonempty, `z : ℕ → Z → ℝ` is uniformly bounded, and
 every `ℓ¹`-convex combination `ζ ↦ ∑' n, t n * z n ζ` (`t n ≥ 0`, `HasSum t 1`) attains its
@@ -500,7 +498,7 @@ theorem exists_mem_extremePoints_closedBall_apply_eq_norm (x : X) :
   have hF_ne : F.Nonempty := let ⟨f, hf_norm, hfx⟩ := exists_dual_vector'' ℝ x
     ⟨StrongDual.toWeakDual f, mem_closedBall_zero_iff.mpr hf_norm, hfx⟩
   have hF_comp : IsCompact F := (WeakDual.isCompact_closedBall 0 1).inter_right
-    (isClosed_eq (WeakDual.eval_continuous x) continuous_const)
+    (isClosed_eq (WeakDual.continuous_eval continuous_id x) continuous_const)
   have hBw_le : ∀ ψ ∈ Bw, ψ x ≤ ‖x‖ := fun ψ hψ ↦ (le_abs_self ((WeakDual.toStrongDual ψ) x)).trans
     (abs_apply_le_of_norm_le_one (mem_closedBall_zero_iff.mp hψ) x)
   have hF_ext : IsExtreme ℝ Bw F := by
@@ -553,7 +551,8 @@ theorem limsup_le_sSup_limsup_extremePoints {x : ℕ → X}
   have hxM : ∀ n, ‖x n‖ ≤ M' := fun n ↦ (hM (x n) (mem_range_self n)).trans (le_max_left M 0)
   let E : Set (StrongDual ℝ X) := extremePoints ℝ (Metric.closedBall (0 : StrongDual ℝ X) 1)
   have hE_ne : Nonempty E := extremePoints_closedBall_nonempty.to_subtype
-  have hf_norm : ∀ f : E, ‖f.1‖ ≤ 1 := fun f ↦ mem_closedBall_zero_iff.mp (extremePoints_subset f.2)
+  have hf_norm : ∀ f : E, ‖f.val‖ ≤ 1 :=
+      fun f ↦ mem_closedBall_zero_iff.mp (extremePoints_subset f.property)
   let S_ext : Set ℝ := { l : ℝ | ∃ f ∈ E, l = Filter.limsup (fun n ↦ f (x n)) Filter.atTop }
   have hS_ext_bdd : BddAbove S_ext := (bddAbove_limsup_closedBall hx).mono fun l hl ↦ by
     rcases hl with ⟨f, hf, rfl⟩; exact ⟨f, extremePoints_subset hf, rfl⟩
@@ -564,7 +563,7 @@ theorem limsup_le_sSup_limsup_extremePoints {x : ℕ → X}
   obtain ⟨φ, hφ_mono, hφ⟩ := Filter.extraction_of_frequently_atTop
     (Filter.frequently_lt_of_lt_limsup (isCoboundedUnder_atTop_of_abs_le hgbdd)
       (sub_lt_self L₀ hε))
-  let z : ℕ → E → ℝ := fun k f ↦ f.1 (x (φ k))
+  let z : ℕ → E → ℝ := fun k f ↦ f.val (x (φ k))
   have hz_bdd : ∀ (k : ℕ) (f : E), |z k f| ≤ M' := fun k f ↦
     (abs_apply_le_of_norm_le_one (hf_norm f) (x (φ k))).trans (hxM (φ k))
   have hz_max : ∀ t : ℕ → ℝ, (∀ k, 0 ≤ t k) → HasSum t 1 →
@@ -574,8 +573,8 @@ theorem limsup_le_sSup_limsup_extremePoints {x : ℕ → X}
         rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (ht0 k)]
         exact mul_le_mul_of_nonneg_left (hxM (φ k)) (ht0 k)
     let w : X := ∑' k, t k • x (φ k)
-    have heval : ∀ f : E, (∑' k, t k * z k f) = f.1 w := fun f ↦ HasSum.tsum_eq <| by
-      simpa only [map_smul, smul_eq_mul, z, w] using hsum_x.hasSum.mapL f.1
+    have heval : ∀ f : E, (∑' k, t k * z k f) = f.val w := fun f ↦ HasSum.tsum_eq <| by
+      simpa only [map_smul, smul_eq_mul, z, w] using hsum_x.hasSum.mapL f.val
     obtain ⟨f₀, hf₀_mem, hf₀_eq⟩ := exists_mem_extremePoints_closedBall_apply_eq_norm w
     refine ⟨⟨f₀, hf₀_mem⟩, fun f ↦ ?_⟩; rw [heval f, heval ⟨f₀, hf₀_mem⟩, hf₀_eq]
     exact (le_abs_self _).trans (abs_apply_le_of_norm_le_one (hf_norm f) w)
@@ -587,7 +586,7 @@ theorem limsup_le_sSup_limsup_extremePoints {x : ℕ → X}
     obtain ⟨s, c, hc0, hc1, rfl⟩ := hy
     rw [Finset.affineCombination_eq_linear_combination s z c hc1]
     let v : X := ∑ k ∈ s, c k • x (φ k)
-    have hyv : ∀ f : E, (∑ k ∈ s, c k • z k) f = f.1 v := fun f ↦ by
+    have hyv : ∀ f : E, (∑ k ∈ s, c k • z k) f = f.val v := fun f ↦ by
       simp [v, z, map_sum, map_smul, smul_eq_mul]
     have hgv : L₀ - ε ≤ g v := by
       have hsum : ∑ k ∈ s, c k * (L₀ - ε) ≤ ∑ k ∈ s, c k * g (x (φ k)) :=
@@ -611,9 +610,10 @@ theorem limsup_le_sSup_limsup_extremePoints {x : ℕ → X}
   have hhigh : sSup (Set.range fun f : E ↦ Filter.limsup (fun k ↦ z k f) Filter.atTop) ≤
       sSup S_ext := by
     refine csSup_le (range_nonempty _) ?_; rintro _ ⟨f, rfl⟩
-    have hfbdd : ∀ n, |f.1 (x n)| ≤ M' := fun n ↦
+    have hfbdd : ∀ n, |f.val (x n)| ≤ M' := fun n ↦
       (abs_apply_le_of_norm_le_one (hf_norm f) (x n)).trans (hxM n)
-    exact (limsup_comp_le_of_strictMono hfbdd hφ_mono).trans (le_csSup hS_ext_bdd ⟨f.1, f.2, rfl⟩)
+    exact (limsup_comp_le_of_strictMono hfbdd hφ_mono).trans
+        (le_csSup hS_ext_bdd ⟨f.val, f.property, rfl⟩)
   linarith [hlow.trans (hsimons.trans hhigh)]
 
 /-- **Rainwater–Simons extreme-point limsup identity**: in any real Banach space `X`, for every
@@ -797,7 +797,7 @@ theorem extremePoints_closedBall_strongDual_subset_signedEval :
     have hev_mem : (evalCLM ℝ 0 : StrongDual ℝ C₀(ℕ, ℝ)) ∈ Metric.closedBall 0 1 :=
       mem_closedBall_zero_iff.mpr (norm_evalCLM_c0_le_one 0)
     have hneg_mem : (-evalCLM ℝ 0 : StrongDual ℝ C₀(ℕ, ℝ)) ∈ Metric.closedBall 0 1 := by
-      simpa [mem_closedBall_zero_iff] using norm_evalCLM_c0_le_one 0
+      simp
     have hopen : (0 : StrongDual ℝ C₀(ℕ, ℝ)) ∈ openSegment ℝ (evalCLM ℝ 0) (-evalCLM ℝ 0) :=
       ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by ext x; simp⟩
     have heq := (mem_extremePoints_iff_left.mp hf).2 _ hev_mem _ hneg_mem hopen

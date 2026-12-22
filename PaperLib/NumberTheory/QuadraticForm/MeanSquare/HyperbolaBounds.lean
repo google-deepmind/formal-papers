@@ -26,6 +26,11 @@ estimates.
   `ModularForm.abs_summatory_quadChar_neg_three_le`: uniform `≤ 1` character summatory bounds.
 * `ModularForm.isBigO_summatory_pmul_zeta_mul_quadChar_sub`: `O(x)` error bound for
   `summatory ((ζ * χ_D).pmul (ζ * χ_D)) x - L^2 * (6 / (π^2 (1 + 1/p₀))) * x * log x`.
+
+## References
+
+* Zhipeng Lu, Xianchang Meng, *Asymptotic estimate on the distance energy of lattices*,
+  arXiv:2211.12682 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

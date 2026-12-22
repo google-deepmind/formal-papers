@@ -12,7 +12,8 @@ import TauCeti.Combinatorics.DenseGraphLimits.CutMetric.Triangle
 import TauCeti.Combinatorics.DenseGraphLimits.HomDensity.SmallGraphs
 import TauCeti.Combinatorics.DenseGraphLimits.Sampling.CutDistance
 import TauCeti.Combinatorics.SimpleGraph.Finite
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 import TauCeti.MeasureTheory.Constructions.UnitInterval
 import TauCeti.Probability.LargeDeviations.Dirac
 
@@ -463,7 +464,7 @@ private theorem exists_pos_forall_mem_closed_lt_graphonRateOnSpace (p : ℝ)
       Metric.ball (z : GraphonSpaceI) (2 * ρ) ⊆
         (graphonRateOnSpace p : GraphonSpaceI → ℝ) ⁻¹' Set.Ioi y := by
     intro z
-    obtain ⟨R, hR, hball⟩ := Metric.isOpen_iff.1 hU_open z.1 (hy z.1 z.2)
+    obtain ⟨R, hR, hball⟩ := Metric.isOpen_iff.1 hU_open z.val (hy z.val z.property)
     exact ⟨R / 2, half_pos hR, by simpa [two_mul] using hball⟩
   choose ρ hρ_pos hρ_ball using hρ_ex
   obtain ⟨t, ht⟩ := hF.isCompact.elim_finite_subcover
@@ -583,12 +584,12 @@ private lemma hasLDP_upperBound_binomialRandomGraphonLaw_of_mem_Ioo {p : I}
               dsimp only [y₁]; ring
             linarith
           let m₀ : ∀ _ : upperColorPairs Kmax, ℕ :=
-            fun q ↦ (G.edgeFinset ∩ colorBucketEdges c q.1).card
+            fun q ↦ (G.edgeFinset ∩ colorBucketEdges c q.val).card
           have hm₀_all : m₀ ∈ allM := by
             rw [Fintype.mem_piFinset]
             intro q
             rw [Finset.mem_range, Nat.lt_succ_iff]
-            calc (G.edgeFinset ∩ colorBucketEdges c q.1).card
+            calc (G.edgeFinset ∩ colorBucketEdges c q.val).card
                 ≤ (⊤ : SimpleGraph (Fin n)).edgeFinset.card :=
                   Finset.card_le_card
                     (Finset.inter_subset_right.trans (colorBucketEdges_subset_top _ _))
@@ -717,11 +718,11 @@ principle on `GraphonSpaceI` at speed `1 / n ^ 2` with good rate function `graph
 theorem hasLDP_binomialRandomGraphonLaw (p : I) :
     TauCeti.Probability.HasLDP atTop (fun n : ℕ ↦ ((n : NNReal) ^ 2)⁻¹)
       (binomialRandomGraphonLaw p) (graphonRateENNReal p) := by
-  rcases eq_or_lt_of_le p.2.1 with hp0 | hp0
+  rcases eq_or_lt_of_le p.property.1 with hp0 | hp0
   · have hp_zero : p = 0 := Subtype.ext hp0.symm
     subst hp_zero
     exact hasLDP_binomialRandomGraphonLaw_zero
-  rcases eq_or_lt_of_le p.2.2 with hp1 | hp1
+  rcases eq_or_lt_of_le p.property.2 with hp1 | hp1
   · have hp_one : p = 1 := Subtype.ext hp1
     subst hp_one
     exact hasLDP_binomialRandomGraphonLaw_one
@@ -871,7 +872,7 @@ theorem eventually_card_pos_of_isOpen {U : Set GraphonSpaceI} (hU : IsOpen U) (h
   rw [binomialRandomGraphonLaw_apply _ _ hU.measurableSet] at hne0
   have hne_pre : ({G : SimpleGraph (Fin n) |
       SeparationQuotient.mk (finiteGraphGraphon G) ∈ U}).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     intro hemp
     rw [hemp, measure_empty] at hne0
     exact hne0 rfl

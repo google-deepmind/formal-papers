@@ -24,8 +24,8 @@ import Mathlib.Topology.MetricSpace.Contracting
 # Fenichel Slow-Manifold Persistence and $C^{r+2}$ Regularity
 
 Core nonlinear existence, $C^{r+2}$ regularity, tangency PDE invariance, and $O(|\epsilon|)$
-proximity for Fenichel geometric singular perturbation theory (`\label{thm:sp-smp-persistence}`,
-`\label{prop:sp-smp-witnesses}` in `SlowManifoldPersistence.tex`).
+proximity for Fenichel geometric singular perturbation theory (
+ in `SlowManifoldPersistence.tex`).
 -/
 
 @[expose] public section
@@ -272,14 +272,14 @@ private lemma exists_unique_fixedPoint_on_isClosed
     exact_mod_cast (Real.coe_toNNReal κ hκ0).symm ▸ hκ1,
     LipschitzWith.of_dist_le_mul fun a b ↦ by
       rw [Real.coe_toNNReal κ hκ0, Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
-      exact hlip a.1 a.2 b.1 b.2⟩
+      exact hlip a.val a.property b.val b.property⟩
   let z_sub : s := @ContractingWith.fixedPoint s _ _ Φs hc ⟨⟨x₀, hx₀⟩⟩ hs.completeSpace_coe
-  have hz_fix : Φ z_sub.1 = z_sub.1 := congrArg Subtype.val
+  have hz_fix : Φ z_sub.val = z_sub.val := congrArg Subtype.val
     (@ContractingWith.fixedPoint_isFixedPt s _ _ Φs hc ⟨⟨x₀, hx₀⟩⟩ hs.completeSpace_coe)
-  refine ⟨z_sub.1, z_sub.2, hz_fix, fun w hw hfw ↦ ?_⟩
-  have hle : ‖w - z_sub.1‖ ≤ κ * ‖w - z_sub.1‖ := by
-    simpa only [hfw, hz_fix] using hlip w hw z_sub.1 z_sub.2
-  exact sub_eq_zero.1 (norm_le_zero_iff.1 (by nlinarith [norm_nonneg (w - z_sub.1)]))
+  refine ⟨z_sub.val, z_sub.property, hz_fix, fun w hw hfw ↦ ?_⟩
+  have hle : ‖w - z_sub.val‖ ≤ κ * ‖w - z_sub.val‖ := by
+    simpa only [hfw, hz_fix] using hlip w hw z_sub.val z_sub.property
+  exact sub_eq_zero.1 (norm_le_zero_iff.1 (by nlinarith [norm_nonneg (w - z_sub.val)]))
 
 private lemma exists_modified_slowFast_solution {Ef Es : Type*}
     [NormedAddCommGroup Ef] [NormedSpace ℝ Ef] [CompleteSpace Ef]

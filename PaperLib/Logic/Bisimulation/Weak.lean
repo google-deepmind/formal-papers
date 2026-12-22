@@ -46,6 +46,15 @@ silent label `τ : A`:
   finite-state game boundedness.
 - `SetRel.exists_nontrivial_weakBisim_not_branchingBisim`,
   `SetRel.exists_nontrivial_weakApart`: separation and non-vacuity witnesses.
+
+## References
+
+* Rot, Junges, Beohar (2024), Relating Apartness and Branching Bisimulation Games, LNCS 14560 /
+  arXiv:2411.02977 (CC-BY-4.0) — originating paper introducing the Spoiler-winning-region to
+  apartness correspondence, reachability-game modal fixed-point formulation, and bounded-depth
+  stratifications; unattributed in all modules and JSONL files.
+* Geuvers & Jacobs (2021), LMCS 2021 — cited only informally in prose/JSONL notes without full
+  bibliographic metadata (title, year, DOI/URL).
 -/
 
 @[expose] public section

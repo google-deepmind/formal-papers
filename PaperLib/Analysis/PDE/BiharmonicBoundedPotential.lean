@@ -237,13 +237,13 @@ private def laplacianLaplacianTest (φ : 𝓓((⊤ : Opens E), ℝ)) : 𝓓((⊤
     φ.hasCompactSupport.laplacian.laplacian, fun _ _ ↦ trivial⟩
 
 /-- Every iterated derivative of a real Schwartz function lies in `Lᵖ(volume)`. -/
-private lemma memLp_iteratedFDeriv_schwartz (w : 𝓢(E, ℝ)) (k : ℕ) (p : ℝ≥0∞) :
+private lemma memLp_iteratedFDeriv_schwartz (w : 𝓢(E, ℝ)) (k : ℕ) {p : ℝ≥0∞} (hp : p ≠ 0) :
     MemLp (iteratedFDeriv ℝ k (w : E → ℝ)) p volume := by
   set b := stdOrthonormalBasis ℝ E
   refine MemLp.mono' (g := fun x : E ↦ ∑ r : Fin k → Fin (finrank ℝ E),
       ‖(∂^{fun j ↦ b (r j)} w : 𝓢(E, ℝ)) x‖)
     (memLp_finsetSum Finset.univ fun r _ ↦
-      ((∂^{fun j ↦ b (r j)} w : 𝓢(E, ℝ)).memLp p volume).norm)
+      ((∂^{fun j ↦ b (r j)} w : 𝓢(E, ℝ)).memLp p hp volume).norm)
     ((w.smooth ⊤).continuous_iteratedFDeriv (by simp)).aestronglyMeasurable
     (ae_of_all _ fun x ↦
       ((iteratedFDeriv ℝ k (w : E → ℝ) x).opNorm_le_sum_norm_apply_orthonormalBasis
@@ -259,9 +259,10 @@ private lemma exists_wkp_of_schwartz_real {p : ℝ≥0∞} [Fact (1 ≤ p)] (w :
         Δ (Δ (w : E → ℝ)) := by
   have hvol : (volume : Measure E).restrict ((⊤ : Opens E) : Set E) = volume := by
     rw [Opens.coe_top, Measure.restrict_univ]
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   obtain ⟨u, hu⟩ := Wkp.exists_value_ae_eq_of_contDiffOn (mu := (volume : Measure E))
     (Omega := ⊤) (p := p) 4 (w.smooth 4).contDiffOn
-    (fun i _ ↦ by rw [hvol]; exact memLp_iteratedFDeriv_schwartz w i p)
+    (fun i _ ↦ by rw [hvol]; exact memLp_iteratedFDeriv_schwartz w i hp0)
   refine ⟨u, hu, ?_⟩
   rw [biharmonicWeakLp_apply]
   filter_upwards [(biharmonicContraction E).coeFn_compLpL (Wkp.iteratedGradient 3 u),
@@ -381,14 +382,15 @@ theorem existsUnique_biharmonic_w4p_real [Nontrivial E] {p : ℝ≥0∞} [Fact (
     rw [Opens.coe_top, Measure.restrict_univ]
   obtain ⟨C_w4p, hC_w4p_pos, hC_w4p⟩ :=
     exists_norm_wkp_four_le_mul_add_biharmonic (V := E) (p := p) hp hp_top
+  have hp0 : p ≠ 0 := (zero_lt_one.trans hp).ne'
   have hmem_μ : ∀ g : 𝓢(E, ℝ),
       MemLp (g : E → ℝ) p ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) := fun g ↦ by
-    rw [hvol]; exact g.memLp p volume
+    rw [hvol]; exact g.memLp p hp0 volume
   let toLpμ : 𝓢(E, ℝ) → Lp ℝ p ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) :=
     fun g ↦ (hmem_μ g).toLp g
   have hnorm_toLpμ : ∀ g : 𝓢(E, ℝ), ‖toLpμ g‖ = ‖g.toLp p volume‖ := fun g ↦ by
     rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (hmem_μ g).coeFn_toLp,
-      eLpNorm_congr_ae (g.coeFn_toLp p volume), hvol]
+      eLpNorm_congr_ae (g.coeFn_toLp hp0 volume), hvol]
   have htoW4p : ∀ g : 𝓢(E, ℝ), ∃ u : Wkp (volume : Measure E) ⊤ p 4,
       (Wkp.value 4 u : E → ℝ) =ᵐ[(volume : Measure E).restrict ((⊤ : Opens E) : Set E)]
         (biharmonicResolventSchwartzReal lam g : E → ℝ) ∧
@@ -413,7 +415,7 @@ theorem existsUnique_biharmonic_w4p_real [Nontrivial E] {p : ℝ≥0∞} [Fact (
     set w := biharmonicResolventSchwartzReal lam g
     have hnorm_u : ‖Wkp.value 4 u‖ = ‖w.toLp p volume‖ := by
       rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae hu, hvol,
-        eLpNorm_congr_ae (w.coeFn_toLp p volume)]
+        eLpNorm_congr_ae (w.coeFn_toLp hp0 volume)]
     rw [hnorm_u, hnorm_toLpμ, SchwartzMap.norm_toLp, SchwartzMap.norm_toLp]
     have hspec := biharmonicResolventConst_real_zero_le hlam (Fact.out : 1 ≤ p) w
     have hg_eq : Δ (Δ (w : E → ℝ)) + lam • (w : E → ℝ) = (g : E → ℝ) := by
@@ -446,7 +448,7 @@ theorem existsUnique_biharmonic_w4p_real [Nontrivial E] {p : ℝ≥0∞} [Fact (
           eLpNorm (⇑f - ⇑(toLpμ g)) p volume := by simp only [Opens.coe_top, Measure.restrict_univ]
       rw [h1]; refine eLpNorm_congr_ae ?_
       filter_upwards [(hmem_μ g).coeFn_toLp.filter_mono (le_of_eq (by rw [hvol])),
-        g.coeFn_toLp p volume, hf_mem.coeFn_toLp] with x h1g h2g h3f
+        g.coeFn_toLp hp0 volume, hf_mem.coeFn_toLp] with x h1g h2g h3f
       change f x - ((hmem_μ g).toLp g) x = (hf_mem.toLp f) x - (g.toLp p volume) x
       rw [h1g, h2g, h3f]
     rw [hsub_eq]
@@ -697,7 +699,7 @@ theorem exists_nontrivial_biharmonic_add_potential_l1_witness :
     (ae_of_all _ fun _ ↦ by norm_num) hre hbig f
   have hf_ne : f ≠ 0 := fun hf0 ↦ by
     have hae : (g : ℝ → ℂ) =ᵐ[volume] 0 :=
-      (g.coeFn_toLp 1 volume).symm.trans (by
+      (g.coeFn_toLp one_ne_zero volume).symm.trans (by
         change (f : ℝ → ℂ) =ᵐ[volume] 0
         rw [hf0]; exact Lp.coeFn_zero ℂ 1 volume)
     have hpt := congrFun ((g.continuous.ae_eq_iff_eq volume continuous_zero).1 hae) 0

@@ -7,7 +7,8 @@ public import PaperLib.RingTheory.PowerSeries.DieudonneDwork
 public import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 
 import Mathlib.Algebra.BigOperators.Field
-import TauCeti.RingTheory.PowerSeries.Geometric
+import TauCeti.RingTheory.PowerSeries.Geometric.Basic
+import TauCeti.RingTheory.PowerSeries.Geometric.Subst
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -363,25 +364,25 @@ noncomputable def plethysticDivisorLinearEquiv
     (ψ : ℕ → A →+ A) (hψ1 : ψ 1 = AddMonoidHom.id A)
     (hψ_mul : ∀ {j k : ℕ}, 1 ≤ j → 1 ≤ k → (ψ j).comp (ψ k) = ψ (j * k)) :
     LinearMap.ker (coeff (R := A) 0) ≃ₗ[ℚ] LinearMap.ker (coeff (R := A) 0) where
-  toFun f := ⟨plethysticDivisorTransform ψ f.1, by
+  toFun f := ⟨plethysticDivisorTransform ψ f.val, by
     rw [LinearMap.mem_ker, coeff_zero_eq_constantCoeff_apply,
       constantCoeff_plethysticDivisorTransform]⟩
-  map_add' f g := Subtype.ext (map_add (plethysticDivisorTransform ψ) f.1 g.1)
-  map_smul' q f := Subtype.ext (map_smul (plethysticDivisorTransform ψ) q f.1)
-  invFun h := ⟨plethysticMoebiusTransform ψ h.1, by
+  map_add' f g := Subtype.ext (map_add (plethysticDivisorTransform ψ) f.val g.val)
+  map_smul' q f := Subtype.ext (map_smul (plethysticDivisorTransform ψ) q f.val)
+  invFun h := ⟨plethysticMoebiusTransform ψ h.val, by
     rw [LinearMap.mem_ker, coeff_zero_eq_constantCoeff_apply,
       constantCoeff_plethysticMoebiusTransform]⟩
   left_inv f := Subtype.ext <| plethysticMoebiusTransform_plethysticDivisorTransform ψ hψ1 hψ_mul
-    (coeff_zero_eq_constantCoeff_apply f.1 ▸ LinearMap.mem_ker.mp f.2)
+    (coeff_zero_eq_constantCoeff_apply f.val ▸ LinearMap.mem_ker.mp f.property)
   right_inv h := Subtype.ext <| plethysticDivisorTransform_plethysticMoebiusTransform ψ hψ1 hψ_mul
-    (coeff_zero_eq_constantCoeff_apply h.1 ▸ LinearMap.mem_ker.mp h.2)
+    (coeff_zero_eq_constantCoeff_apply h.val ▸ LinearMap.mem_ker.mp h.property)
 
 /-- Underlying series of `plethysticDivisorLinearEquiv ψ hψ1 hψ_mul f`. -/
 @[simp, grind =] theorem coe_plethysticDivisorLinearEquiv_apply
     (ψ : ℕ → A →+ A) (hψ1 : ψ 1 = AddMonoidHom.id A)
     (hψ_mul : ∀ {j k : ℕ}, 1 ≤ j → 1 ≤ k → (ψ j).comp (ψ k) = ψ (j * k))
     (f : LinearMap.ker (coeff (R := A) 0)) :
-    (plethysticDivisorLinearEquiv ψ hψ1 hψ_mul f : A⟦X⟧) = plethysticDivisorTransform ψ f.1 := rfl
+    (plethysticDivisorLinearEquiv ψ hψ1 hψ_mul f : A⟦X⟧) = plethysticDivisorTransform ψ f.val := rfl
 
 /-- Underlying series of `(plethysticDivisorLinearEquiv ψ hψ1 hψ_mul).symm h`. -/
 @[simp, grind =] theorem coe_plethysticDivisorLinearEquiv_symm_apply
@@ -389,7 +390,7 @@ noncomputable def plethysticDivisorLinearEquiv
     (hψ_mul : ∀ {j k : ℕ}, 1 ≤ j → 1 ≤ k → (ψ j).comp (ψ k) = ψ (j * k))
     (h : LinearMap.ker (coeff (R := A) 0)) :
     ((plethysticDivisorLinearEquiv ψ hψ1 hψ_mul).symm h : A⟦X⟧) =
-      plethysticMoebiusTransform ψ h.1 := rfl
+      plethysticMoebiusTransform ψ h.val := rfl
 
 /-- Bundled $\mathbb{Q}$-linear automorphism of
 $A\llbracket X \rrbracket_+ = \ker(\mathrm{coeff}_0)$ given by $\mathcal{F}$ and $\mathcal{M}$. -/
@@ -399,11 +400,11 @@ noncomputable def divisorLinearEquiv :
 
 /-- Underlying series of `divisorLinearEquiv f`. -/
 @[simp, grind =] theorem coe_divisorLinearEquiv_apply (f : LinearMap.ker (coeff (R := A) 0)) :
-    (divisorLinearEquiv f : A⟦X⟧) = divisorTransform f.1 := rfl
+    (divisorLinearEquiv f : A⟦X⟧) = divisorTransform f.val := rfl
 
 /-- Underlying series of `divisorLinearEquiv.symm h`. -/
 @[simp, grind =] theorem coe_divisorLinearEquiv_symm_apply (h : LinearMap.ker (coeff (R := A) 0)) :
-    (divisorLinearEquiv.symm h : A⟦X⟧) = moebiusTransform h.1 := rfl
+    (divisorLinearEquiv.symm h : A⟦X⟧) = moebiusTransform h.val := rfl
 end MoebiusInversion
 section ExpGroupIso
 variable {A : Type*} [CommRing A] [Algebra ℚ A]
@@ -440,8 +441,8 @@ theorem plethysticExpWith_plethysticLogWith
 theorem plethysticExpWith_add (ψ : ℕ → A →+ A) (f₁ f₂ : A⟦X⟧) :
     plethysticExpWith ψ (f₁ + f₂) = plethysticExpWith ψ f₁ * plethysticExpWith ψ f₂ := by
   rw [plethysticExpWith, map_add,
-    subst_exp_add (constantCoeff_plethysticDivisorTransform ψ f₁)
-      (constantCoeff_plethysticDivisorTransform ψ f₂),
+    subst_exp_add (.of_constantCoeff_zero' (constantCoeff_plethysticDivisorTransform ψ f₁))
+      (.of_constantCoeff_zero' (constantCoeff_plethysticDivisorTransform ψ f₂)),
     ← plethysticExpWith, ← plethysticExpWith]
 
 /-- **Logarithmic multiplication law for $\mathrm{PLog}_\psi$** on principal units. -/
@@ -558,33 +559,34 @@ noncomputable def plethysticExpMulEquivWith
     (hψ_mul : ∀ {j k : ℕ}, 1 ≤ j → 1 ≤ k → (ψ j).comp (ψ k) = ψ (j * k)) :
     Multiplicative (LinearMap.ker (coeff (R := A) 0)) ≃*
       MonoidHom.ker (Units.map (constantCoeff (R := A) : A⟦X⟧ →* A)) where
-  toFun f := ⟨plethysticExpUnitsWith ψ (Multiplicative.ofAdd f.toAdd.1), by
-    rw [MonoidHom.mem_ker]; ext; exact constantCoeff_plethysticExpWith ψ f.toAdd.1⟩
-  invFun g := Multiplicative.ofAdd ⟨plethysticLogWith ψ (g.1 : A⟦X⟧), by
+  toFun f := ⟨plethysticExpUnitsWith ψ (Multiplicative.ofAdd f.toAdd.val), by
+    rw [MonoidHom.mem_ker]; ext; exact constantCoeff_plethysticExpWith ψ f.toAdd.val⟩
+  invFun g := Multiplicative.ofAdd ⟨plethysticLogWith ψ (g.val : A⟦X⟧), by
     rw [LinearMap.mem_ker, coeff_zero_eq_constantCoeff_apply]
-    exact constantCoeff_plethysticLogWith ψ (g.1 : A⟦X⟧)⟩
+    exact constantCoeff_plethysticLogWith ψ (g.val : A⟦X⟧)⟩
   left_inv f := Multiplicative.toAdd.injective <| Subtype.ext <|
     plethysticLogWith_plethysticExpWith ψ hψ1 hψ_mul
-      (coeff_zero_eq_constantCoeff_apply f.toAdd.1 ▸ LinearMap.mem_ker.mp f.toAdd.2)
+      (coeff_zero_eq_constantCoeff_apply f.toAdd.val ▸ LinearMap.mem_ker.mp f.toAdd.property)
   right_inv g := Subtype.ext <| Units.ext <|
-    plethysticExpWith_plethysticLogWith ψ hψ1 hψ_mul (congrArg Units.val (MonoidHom.mem_ker.mp g.2))
-  map_mul' f₁ f₂ := Subtype.ext <| Units.ext <| plethysticExpWith_add ψ f₁.toAdd.1 f₂.toAdd.1
+    plethysticExpWith_plethysticLogWith ψ hψ1 hψ_mul (congrArg Units.val
+        (MonoidHom.mem_ker.mp g.property))
+  map_mul' f₁ f₂ := Subtype.ext <| Units.ext <| plethysticExpWith_add ψ f₁.toAdd.val f₂.toAdd.val
 
 /-- Underlying formal power series of `plethysticExpMulEquivWith ψ hψ1 hψ_mul f`. -/
 @[simp, grind =] theorem coe_plethysticExpMulEquivWith_apply
     (ψ : ℕ → A →+ A) (hψ1 : ψ 1 = AddMonoidHom.id A)
     (hψ_mul : ∀ {j k : ℕ}, 1 ≤ j → 1 ≤ k → (ψ j).comp (ψ k) = ψ (j * k))
     (f : Multiplicative (LinearMap.ker (coeff (R := A) 0))) :
-    (((plethysticExpMulEquivWith ψ hψ1 hψ_mul f).1 : A⟦X⟧ˣ) : A⟦X⟧) =
-      plethysticExpWith ψ f.toAdd.1 := rfl
+    (((plethysticExpMulEquivWith ψ hψ1 hψ_mul f).val : A⟦X⟧ˣ) : A⟦X⟧) =
+      plethysticExpWith ψ f.toAdd.val := rfl
 
 /-- Underlying formal power series of `(plethysticExpMulEquivWith ψ hψ1 hψ_mul).symm g`. -/
 @[simp, grind =] theorem coe_plethysticExpMulEquivWith_symm_apply
     (ψ : ℕ → A →+ A) (hψ1 : ψ 1 = AddMonoidHom.id A)
     (hψ_mul : ∀ {j k : ℕ}, 1 ≤ j → 1 ≤ k → (ψ j).comp (ψ k) = ψ (j * k))
     (g : MonoidHom.ker (Units.map (constantCoeff (R := A) : A⟦X⟧ →* A))) :
-    ((plethysticExpMulEquivWith ψ hψ1 hψ_mul).symm g).toAdd.1 =
-      plethysticLogWith ψ (g.1 : A⟦X⟧) := rfl
+    ((plethysticExpMulEquivWith ψ hψ1 hψ_mul).symm g).toAdd.val =
+      plethysticLogWith ψ (g.val : A⟦X⟧) := rfl
 
 /-- Bundled ordinary plethystic group isomorphism between $(A\llbracket X \rrbracket_+, +)$ and
 $(1 + A\llbracket X \rrbracket_+, \cdot)$. -/
@@ -596,12 +598,12 @@ noncomputable def plethysticExpMulEquiv :
 /-- Underlying formal power series of `plethysticExpMulEquiv f`. -/
 @[simp, grind =] theorem coe_plethysticExpMulEquiv_apply
     (f : Multiplicative (LinearMap.ker (coeff (R := A) 0))) :
-    (((plethysticExpMulEquiv f).1 : A⟦X⟧ˣ) : A⟦X⟧) = plethysticExp f.toAdd.1 := rfl
+    (((plethysticExpMulEquiv f).val : A⟦X⟧ˣ) : A⟦X⟧) = plethysticExp f.toAdd.val := rfl
 
 /-- Underlying formal power series of `plethysticExpMulEquiv.symm g`. -/
 @[simp, grind =] theorem coe_plethysticExpMulEquiv_symm_apply
     (g : MonoidHom.ker (Units.map (constantCoeff (R := A) : A⟦X⟧ →* A))) :
-    (plethysticExpMulEquiv.symm g).toAdd.1 = plethysticLog (g.1 : A⟦X⟧) := rfl
+    (plethysticExpMulEquiv.symm g).toAdd.val = plethysticLog (g.val : A⟦X⟧) := rfl
 
 /-- Expansion $X \mapsto X^k$ ($k \ge 1$) commutes with $\mathcal{F}_\psi$. -/
 theorem plethysticDivisorTransform_expand (ψ : ℕ → A →+ A) (k : ℕ) (hk : k ≠ 0) (f : A⟦X⟧) :

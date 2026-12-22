@@ -673,7 +673,7 @@ private lemma sum_cos_half_int_eq_zero {L : ℕ} (hL : 0 < L) {q : ℤ}
     have harg : u * w ^ m =
         Complex.exp (((Real.pi * (q : ℝ) * ((m : ℝ) + 1 / 2) / (L : ℝ) : ℝ) : ℂ) * Complex.I) := by
       dsimp [u, w]
-      rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+      rw [← Complex.exp_natCast_mul, ← Complex.exp_add]
       congr 1
       dsimp [α, β]
       push_cast
@@ -695,7 +695,7 @@ private lemma sum_cos_half_int_eq_zero {L : ℕ} (hL : 0 < L) {q : ℤ}
   rw [hrew]
   have hwL : w ^ L = ((Real.cos ((q : ℝ) * Real.pi) : ℝ) : ℂ) := by
     dsimp [w]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have hL0c : (L : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hL.ne'
     have harg : (L : ℂ) * ((α : ℂ) * Complex.I) = (((q : ℝ) * Real.pi : ℝ) : ℂ) * Complex.I := by
       dsimp [α]; push_cast; field_simp [hL0c]

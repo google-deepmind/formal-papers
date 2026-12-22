@@ -57,6 +57,12 @@ finite-dimensional real Euclidean spaces `EuclideanSpace ℝ ι`:
   `Optimization.norm_topKApply_sub_sq_le`, `Optimization.norm_topKApply_sub_sq_le_div`.
 - **Positive and sharpness witnesses**: `Optimization.exists_nontrivial_topK_witness`,
   `Optimization.topKApply_sharpness_allOnes`, `Optimization.not_topKApply_contraction_of_gt`.
+
+## References
+
+* Jihao Xin, Ivan Ilin, Shunkang Zhang, Marco Canini, Peter Richtárik, *Kimad: Adaptive Gradient
+  Compression with Bandwidth Awareness*, arXiv:2312.08053 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

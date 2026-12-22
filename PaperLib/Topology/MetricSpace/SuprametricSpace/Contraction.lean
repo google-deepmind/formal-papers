@@ -73,6 +73,8 @@ generalized contractions on complete $b$-suprametric spaces:
   DOI `10.1007/978-3-319-10927-5`.
 - J. Matkowski, *Integrable solutions of functional equations*, Państwowe Wydawnictwo Naukowe,
   Warsaw (1975).
+* Hassan Khandani, *Interpolative Metrics Are Not New: A Study of Generalized Contractions in
+  b-Suprametric Spaces*, arXiv:2506.11205 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

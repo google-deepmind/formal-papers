@@ -765,30 +765,31 @@ theorem exists_tangential_eigenbasis {n : Fin 3 → ℝ} {M : Matrix (Fin 3) (Fi
     rw [Submodule.mem_orthogonal_singleton_iff_inner_left,
       EuclideanGeometry.inner_matVecMul_of_isSymm hM_symm, hMnE, inner_zero_right]
   let L_T : T →ₗ[ℝ] T :=
-    { toFun := fun v ↦ ⟨EuclideanGeometry.matVecMul M v.1, hT_inv v⟩
-      map_add' := fun u v ↦ Subtype.ext (EuclideanGeometry.matVecMul_add M u.1 v.1)
-      map_smul' := fun c v ↦ Subtype.ext (EuclideanGeometry.matVecMul_smul M c v.1) }
+    { toFun := fun v ↦ ⟨EuclideanGeometry.matVecMul M v.val, hT_inv v⟩
+      map_add' := fun u v ↦ Subtype.ext (EuclideanGeometry.matVecMul_add M u.val v.val)
+      map_smul' := fun c v ↦ Subtype.ext (EuclideanGeometry.matVecMul_smul M c v.val) }
   have hLT_symm : L_T.IsSymmetric := fun u v ↦
-    EuclideanGeometry.inner_matVecMul_of_isSymm hM_symm u.1 v.1
+    EuclideanGeometry.inner_matVecMul_of_isSymm hM_symm u.val v.val
   have hfin_add := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ nE)
   have hfin_E : Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 3 := by simp
   have hfin_span : Module.finrank ℝ (ℝ ∙ nE) = 1 := finrank_span_singleton hnE_ne
   have hfin_T : Module.finrank ℝ T = 2 := by change Module.finrank ℝ (ℝ ∙ nE)ᗮ = 2; omega
   set bT := hLT_symm.eigenvectorBasis hfin_T; set κ := hLT_symm.eigenvalues hfin_T
-  let e₁ : Fin 3 → ℝ := ofEuclidean3 (bT 0).1; let e₂ : Fin 3 → ℝ := ofEuclidean3 (bT 1).1
-  have he (k : Fin 2) : IsUnitNormal (ofEuclidean3 (bT k).1) := by
+  let e₁ : Fin 3 → ℝ := ofEuclidean3 (bT 0).val; let e₂ : Fin 3 → ℝ := ofEuclidean3 (bT 1).val
+  have he (k : Fin 2) : IsUnitNormal (ofEuclidean3 (bT k).val) := by
     rw [isUnitNormal_iff_norm_toEuclidean3_eq_one, toEuclidean3_ofEuclidean3]
     exact bT.orthonormal.1 k
   have he₁ : IsUnitNormal e₁ := he 0; have he₂ : IsUnitNormal e₂ := he 1
   have he₁₂ : dotProduct e₁ e₂ = 0 := by
-    rw [← inner_toEuclidean3_eq_dotProduct, show toEuclidean3 e₁ = (bT 0).1 from
-      toEuclidean3_ofEuclidean3 _, show toEuclidean3 e₂ = (bT 1).1 from toEuclidean3_ofEuclidean3 _]
+    rw [← inner_toEuclidean3_eq_dotProduct, show toEuclidean3 e₁ = (bT 0).val from
+      toEuclidean3_ofEuclidean3 _, show toEuclidean3 e₂ =
+          (bT 1).val from toEuclidean3_ofEuclidean3 _]
     exact bT.orthonormal.2 (by decide : (0 : Fin 2) ≠ 1)
-  have hne (k : Fin 2) : IsTangentialVec n (ofEuclidean3 (bT k).1) := by
+  have hne (k : Fin 2) : IsTangentialVec n (ofEuclidean3 (bT k).val) := by
     rw [isTangentialVec_iff_inner_toEuclidean3_eq_zero, toEuclidean3_ofEuclidean3, real_inner_comm]
-    exact (Submodule.mem_orthogonal_singleton_iff_inner_left).mp (bT k).2
-  have hMe (k : Fin 2) : M *ᵥ ofEuclidean3 (bT k).1 = κ k • ofEuclidean3 (bT k).1 := by
-    have heig : EuclideanGeometry.matVecMul M (bT k).1 = κ k • (bT k).1 :=
+    exact (Submodule.mem_orthogonal_singleton_iff_inner_left).mp (bT k).property
+  have hMe (k : Fin 2) : M *ᵥ ofEuclidean3 (bT k).val = κ k • ofEuclidean3 (bT k).val := by
+    have heig : EuclideanGeometry.matVecMul M (bT k).val = κ k • (bT k).val :=
       congrArg Subtype.val (hLT_symm.apply_eigenvectorBasis hfin_T k)
     ext i
     simpa only [EuclideanGeometry.matVecMul_apply, mulVec, dotProduct, ofEuclidean3_def,

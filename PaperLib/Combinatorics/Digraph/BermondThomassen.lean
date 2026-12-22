@@ -58,6 +58,11 @@ witnesses at `k = 2`:
   `Digraph.bermondThomassenConjecture_iff_cyclePackingThreshold_eq`
 - `Digraph.not_hasCyclePacking_two_loopless_top_fin3`,
   `Digraph.hasCyclePacking_two_loopless_top_fin4`
+
+## References
+
+* Jørgen Bang-Jensen, Guanghui Wang, Yun Wang, *An asymptotic bound for the Bermond--Thomassen
+  Conjecture*, arXiv:2610.11517 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

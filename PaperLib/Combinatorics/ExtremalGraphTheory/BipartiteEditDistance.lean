@@ -139,7 +139,7 @@ theorem degreeIn_eq_degree_induce {X : Finset V} {v : V} (hv : v ∈ X) :
   · intro _ _ _ _ h; exact congrArg Subtype.val h
   · intro w hw
     have hadj := ((G.induce (X : Set V)).mem_neighborFinset ..).mp hw
-    exact ⟨w.1, mem_neighborFinsetIn.mpr ⟨w.2, hadj⟩, rfl⟩
+    exact ⟨w.val, mem_neighborFinsetIn.mpr ⟨w.property, hadj⟩, rfl⟩
 
 /-- Handshaking lemma for induced subgraphs: the sum of `G.degreeIn X v` over `v ∈ X` equals
 twice the number of edges of `G.induce (X : Set V)`. -/
@@ -147,10 +147,10 @@ theorem sum_degreeIn_eq_two_mul_card_edgeFinset_induce (X : Finset V) :
     ∑ v ∈ X, G.degreeIn X v = 2 * (G.induce (X : Set V)).edgeFinset.card := by
   rw [← (G.induce (X : Set V)).sum_degrees_eq_twice_card_edges,
     ← Finset.sum_attach X (fun v ↦ G.degreeIn X v)]
-  refine Finset.sum_bij (fun v _ ↦ (⟨v.1, v.2⟩ : (X : Set V)))
+  refine Finset.sum_bij (fun v _ ↦ (⟨v.val, v.property⟩ : (X : Set V)))
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (congrArg Subtype.val h))
-    (fun v _ ↦ ⟨⟨v.1, v.2⟩, Finset.mem_attach _ _, rfl⟩)
-    (fun v _ ↦ G.degreeIn_eq_degree_induce v.2)
+    (fun v _ ↦ ⟨⟨v.val, v.property⟩, Finset.mem_attach _ _, rfl⟩)
+    (fun v _ ↦ G.degreeIn_eq_degree_induce v.property)
 
 /-- The maximum degree of the subgraph of `G` induced on a finite vertex subset `X`. -/
 def induceMaxDegree (X : Finset V) : ℕ :=
@@ -529,15 +529,15 @@ theorem bipartiteDist_eq_zero_iff_isBipartite : G.bipartiteDist = 0 ↔ G.IsBipa
       intro e he
       induction e using Sym2.ind with | _ u v =>
       rw [mem_edgeFinset] at he
-      exact Set.disjoint_left.mp hst.disjoint (Set.mem_toFinset.mp v.2)
-        (hst.mem_of_mem_adj (Set.mem_toFinset.mp u.2) he)
+      exact Set.disjoint_left.mp hst.disjoint (Set.mem_toFinset.mp v.property)
+        (hst.mem_of_mem_adj (Set.mem_toFinset.mp u.property) he)
     have hY0 : (G.induce ((Xᶜ : Finset V) : Set V)).edgeFinset = ∅ := by
       rw [Finset.eq_empty_iff_forall_notMem]
       intro e he
       induction e using Sym2.ind with | _ u v =>
       rw [mem_edgeFinset] at he
-      have hu : u.1 ∉ s := by simpa [X] using u.2
-      have hv : v.1 ∉ s := by simpa [X] using v.2
+      have hu : u.val ∉ s := by simpa [X] using u.property
+      have hv : v.val ∉ s := by simpa [X] using v.property
       exact (hst.mem_of_adj he).elim (fun h' ↦ hu h'.1) (fun h' ↦ hv h'.2)
     simp only [hX0, hY0, Finset.card_empty, add_zero] at hle
     omega
@@ -869,7 +869,8 @@ private lemma not_isBipartite_cycleGraph_five : ¬ (cycleGraph 5).IsBipartite :=
 /-- Positive witness for `SimpleGraph.IsCloseToBipartite`: `cycleGraph 5` is `1`-close to
 bipartite (deleting one edge leaves a bipartite path). -/
 theorem isCloseToBipartite_witness_pos : (cycleGraph 5).IsCloseToBipartite 1 := by
-  refine ⟨{s(0, 4)}, by decide, ⟨SimpleGraph.Coloring.mk (fun i : Fin 5 ↦ ⟨i.1 % 2, by omega⟩) ?_⟩⟩
+  refine ⟨{s(0, 4)}, by decide, ⟨SimpleGraph.Coloring.mk
+      (fun i : Fin 5 ↦ ⟨i.val % 2, by omega⟩) ?_⟩⟩
   intro u v huv
   rw [deleteEdges_adj, Finset.mem_coe, Finset.mem_singleton] at huv
   revert u v huv; decide
@@ -886,12 +887,12 @@ theorem isTriangleRemovalDecomposition_witness_pos :
     ∃ A B : SimpleGraph (Fin 4),
       IsTriangleRemovalDecomposition (⊤ : SimpleGraph (Fin 4)) A B (1 / 8) := by
   let A : SimpleGraph (Fin 4) := {
-    Adj := fun u v ↦ u.1 / 2 ≠ v.1 / 2
+    Adj := fun u v ↦ u.val / 2 ≠ v.val / 2
     symm := ⟨fun _ _ h ↦ h.symm⟩
     loopless := ⟨fun _ h ↦ h rfl⟩
   }
   let B : SimpleGraph (Fin 4) := (⊤ : SimpleGraph (Fin 4)) \ A
-  let decA : DecidableRel A.Adj := fun u v ↦ inferInstanceAs (Decidable (u.1 / 2 ≠ v.1 / 2))
+  let decA : DecidableRel A.Adj := fun u v ↦ inferInstanceAs (Decidable (u.val / 2 ≠ v.val / 2))
   refine ⟨A, B, ?_, ?_, ?_, ?_⟩
   · ext u v
     simp only [B, sup_adj, sdiff_adj, top_adj]
@@ -901,9 +902,9 @@ theorem isTriangleRemovalDecomposition_witness_pos :
     rw [edgeSet_sdiff] at heB; exact heB.2 heA
   · intro s hs
     obtain ⟨a, b, c, hab, hac, hbc, -⟩ := is3Clique_iff.mp hs
-    have h1 : a.1 / 2 ≠ b.1 / 2 := hab
-    have h2 : a.1 / 2 ≠ c.1 / 2 := hac
-    have h3 : b.1 / 2 ≠ c.1 / 2 := hbc
+    have h1 : a.val / 2 ≠ b.val / 2 := hab
+    have h2 : a.val / 2 ≠ c.val / 2 := hac
+    have h3 : b.val / 2 ≠ c.val / 2 := hbc
     have := a.isLt; have := b.isLt; have := c.isLt
     omega
   · have hB_eq : B.edgeFinset = {s(0, 1), s(2, 3)} := by

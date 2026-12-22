@@ -532,7 +532,7 @@ theorem hilbertSubdiffOn_eq_subdifferential_of_convexOn (hh : ConvexOn ℝ C h) 
     VariationalAnalysis.frechetSubdiff_eq_subdifferential_of_convex_epigraph
       (convex_epigraph_add_charIndicator hh),
     mem_subdifferential_iff, mem_subdifferential_iff]
-  simp only [erealCompositeObj_def, VariationalAnalysis.evalPairing_apply,
+  simp only [erealCompositeObj_def, LinearMap.flip_apply, topDualPairing_apply,
     innerSL_apply_apply, innerₗ_apply_apply, real_inner_comm]
 
 /-- For `h` convex on `C`, `hilbertSubdiffOn h C x` coincides with

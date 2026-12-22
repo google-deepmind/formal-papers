@@ -51,6 +51,11 @@ non-vacuity and sharpness witness at `N = 3, p = 2`.
   `D^{1,p}(ℤ^N)` for `ℓ^{p*}` functions with summable edge `p`-energy.
 - `DiscreteSobolev.witness_latticeSobolevConst_three_two`: positivity and upper bound `≤ 6` at
   `N = 3, p = 2`.
+
+## References
+
+* Chao Ji, Kai Sheng, *Sharp Born--Infeld Sobolev inequality and extremal functions on the
+  lattice graph $\mathbb Z^N$*, arXiv:2609.18142 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -380,7 +385,8 @@ private lemma norm_lp_sobolevConjugate_one_le_of_finsupp {n : ℕ} (hn : 1 ≤ n
     congr 1; ring
   have hfwd_summ : Summable fun q : (Fin (n + 1) → ℤ) × Fin (n + 1) ↦
       |PaperLib.DiscreteBox.fwdDiff q.2 (φ : (Fin (n + 1) → ℤ) → ℝ) q.1| := by
-    simpa using (memℓp_iff_summable_rpow zero_lt_one _).mp (latticeFwdDiffCc (n + 1) 1 le_rfl φ).2
+    simpa using
+      (memℓp_iff_summable_rpow zero_lt_one _).mp (latticeFwdDiffCc (n + 1) 1 le_rfl φ).memℓp
   let G : Fin (n + 1) → ℝ := fun i ↦
     ∑' x : Fin (n + 1) → ℤ, |PaperLib.DiscreteBox.fwdDiff i (φ : (Fin (n + 1) → ℤ) → ℝ) x|
   have hslice_le : ∀ i : Fin (n + 1),
@@ -415,7 +421,8 @@ private lemma norm_lp_sobolevConjugate_one_le_of_finsupp {n : ℕ} (hn : 1 ≤ n
       ∑' x : Fin (n + 1) → ℤ, |φ x| ^ (((n + 1 : ℕ) : ℝ) / (n : ℝ)) := by
     have hge1 : (1 : ℝ) ≤ sobolevConjugate (n + 1) 1 := by
       rw [hpstar_eq, one_le_div hn0]; exact_mod_cast Nat.le_succ n
-    simpa [hpstar_eq] using norm_lp_rpow_eq_tsum hge1 u
+    rw [← hpstar_eq, norm_lp_rpow_eq_tsum hge1 u]
+    exact tsum_congr fun x ↦ by simp only [u, lp.coe_mk]
   have h2pow : (2 : ℝ) ^ (((n + 1 : ℕ) : ℝ) / (n : ℝ)) *
       ‖u‖ ^ (((n + 1 : ℕ) : ℝ) / (n : ℝ)) ≤ ∏ i : Fin (n + 1), G i ^ ((1 : ℝ) / (n : ℝ)) := by
     have htsum_eq : ∑' x : Fin (n + 1) → ℤ, (2 * |φ x|) ^ (((n + 1 : ℕ) : ℝ) / (n : ℝ)) =
@@ -638,7 +645,7 @@ theorem norm_lp_sobolevConjugate_le_of_finsupp {N : ℕ} {p : ℝ} (hp1 : 1 ≤ 
         ‖latticeFwdDiffCc (n + 1) p hp1 φ‖ := by
     have hsumm : Summable fun q : (Fin (n + 1) → ℤ) × Fin (n + 1) ↦
         |PaperLib.DiscreteBox.fwdDiff q.2 (φ : (Fin (n + 1) → ℤ) → ℝ) q.1| ^ p :=
-      (memℓp_iff_summable_rpow hp0 _).mp (latticeFwdDiffCc (n + 1) p hp1 φ).2
+      (memℓp_iff_summable_rpow hp0 _).mp (latticeFwdDiffCc (n + 1) p hp1 φ).memℓp
     rw [norm_latticeFwdDiffCc_eq, latticeD1pNorm_def, ← latticeD1pNorm_rpow_eq hp0,
       latticeD1pNorm_rpow_eq_tsum_fwd hp0]
     exact Real.rpow_le_rpow (Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _)
@@ -803,13 +810,13 @@ lemma LatticeD1p.toFun_smul {N : ℕ} {p : ℝ} (hp1 : 1 ≤ p) (hpN : p < N)
 theorem LatticeD1p.toFun_ofCc {N : ℕ} {p : ℝ} (hp1 : 1 ≤ p) (hpN : p < N)
     (φ : (Fin N → ℤ) →₀ ℝ) :
     LatticeD1p.toFun hp1 hpN (LatticeD1p.ofCc N p hp1 φ) = φ := by
-  ext x; rw [LatticeD1p.toFun_def, LatticeD1p.toLpStar_ofCc]
+  ext x; rw [LatticeD1p.toFun_def, LatticeD1p.toLpStar_ofCc, lp.coe_mk]
 
 /-- Every `u : LatticeD1p N p hp1` (`1 ≤ p < N`) represents an `ℓ^{p*}` function. -/
 theorem LatticeD1p.memℓp_toFun {N : ℕ} {p : ℝ} (hp1 : 1 ≤ p) (hpN : p < N)
     (u : LatticeD1p N p hp1) :
     Memℓp (LatticeD1p.toFun hp1 hpN u) (ENNReal.ofReal (sobolevConjugate N p)) :=
-  (LatticeD1p.toLpStar hp1 hpN u).2
+  (LatticeD1p.toLpStar hp1 hpN u).memℓp
 
 /-- `‖LatticeD1p.toLpStar hp1 hpN u‖ ^ p*` equals the infinite `ℓ^{p*}` sum of
 `LatticeD1p.toFun hp1 hpN u`. -/
@@ -863,7 +870,8 @@ theorem LatticeD1p.tendsto_toFun_of_tendsto_weakSpace {N : ℕ} {p : ℝ} (hp1 :
   let f : StrongDual ℝ (LatticeD1p N p hp1) := LatticeD1p.evalCLM hp1 hpN x
   have hcont : Continuous fun w : WeakSpace ℝ (LatticeD1p N p hp1) ↦
       (topDualPairing ℝ (LatticeD1p N p hp1)).flip w f :=
-    WeakBilin.eval_continuous (topDualPairing ℝ (LatticeD1p N p hp1)).flip f
+    LinearMap.IsWeak.continuous_eval
+      (WeakBilin.pairing (topDualPairing ℝ (LatticeD1p N p hp1)).flip) f
   exact (hcont.tendsto _).comp h
 
 /-- The recorded forward difference `LatticeD1p.fwdVal u x i` equals the true forward difference
@@ -1215,7 +1223,7 @@ private lemma cutoff_diff_term_norm_le {N : ℕ} {p : ℝ} (hp1 : 1 ≤ p) (hpN 
   let T2 : lp (fun _ : (Fin N → ℤ) × Fin N ↦ ℝ) (ENNReal.ofReal p) := ⟨t2, hmem⟩
   have hT2_rpow : ‖T2‖ ^ p = ∑ x ∈ A, ∑ i : Fin N, |t2 (x, i)| ^ p := by
     rw [norm_lp_rpow_eq_tsum hp1 T2, tsum_eq_sum (s := A ×ˢ Finset.univ)]
-    · rw [Finset.sum_product]
+    · rw [Finset.sum_product]; simp only [T2, lp.coe_mk]
     · intro q hq; change |t2 q| ^ p = 0; rw [ht2_vanish q hq, abs_zero, Real.zero_rpow hp0.ne']
   have hsum_A : ∑ x ∈ A, ∑ i : Fin N, |t2 (x, i)| ^ p ≤
       (N : ℝ) * (1 / ((R + 1 : ℕ) : ℝ)) ^ p * ∑ x ∈ A, |u x| ^ p := by
@@ -1380,8 +1388,9 @@ theorem exists_latticeD1p_of_memℓp_of_summable_edgeEnergy {N : ℕ} {p : ℝ}
     have hdiff_eq : (wSeq R : lp (fun _ : (Fin N → ℤ) × Fin N ↦ ℝ) (ENNReal.ofReal p)) - G_lp =
         -(T1 + T2) := by
       ext q
-      simp only [wSeq, LatticeD1p.coe_ofCc, latticeFwdDiffCc_apply, lp.coeFn_sub, lp.coeFn_neg,
-        lp.coeFn_add, Pi.sub_apply, Pi.neg_apply, Pi.add_apply, T1, T2, G_lp, G]
+      simp only [wSeq, LatticeD1p.coe_ofCc, latticeFwdDiffCc_apply, FunLike.coe_sub,
+        FunLike.coe_neg, FunLike.coe_add, Pi.sub_apply, Pi.neg_apply, Pi.add_apply, T1, T2, G_lp,
+        G, lp.coe_mk]
       rw [PaperLib.DiscreteBox.fwdDiff_def, PaperLib.DiscreteBox.fwdDiff_def]
       simp only [uCut, Finsupp.onFinset_apply]; ring
     have h1_lt : ‖T1‖ < ε / 2 := by
@@ -1399,7 +1408,7 @@ theorem exists_latticeD1p_of_memℓp_of_summable_edgeEnergy {N : ℕ} {p : ℝ}
     exact (norm_add_le T1 T2).trans_lt (by linarith)
   have hG_mem : G_lp ∈ LatticeD1p N p hp1 :=
     (@ClosedSubmodule.isClosed ℝ _ _ _ _ _ (latticeD1pSubmodule N p hp1)).mem_of_tendsto
-      htend_lp (Filter.Eventually.of_forall fun R ↦ (wSeq R).2)
+      htend_lp (Filter.Eventually.of_forall fun R ↦ (wSeq R).property)
   let w : LatticeD1p N p hp1 := ⟨G_lp, hG_mem⟩
   have hw_tend : Filter.Tendsto wSeq Filter.atTop (𝓝 w) := tendsto_subtype_rng.mpr htend_lp
   refine ⟨w, ?_, ?_⟩

@@ -28,6 +28,11 @@ delay-uniform growth bounds live in `PaperLib.Dynamics.DistributedDelay.Bielecki
 * `Dynamics.IsMeasureDelaySol`: solution predicate for the $\mu$-distributed delay equation.
 * `Dynamics.isConstantDelaySol_iff_integral`, `Dynamics.isMeasureDelaySol_iff_integral`:
   equivalences with the Volterra integral equations.
+
+## References
+
+* Philip Doldo, Jamol Pender, *A Note on the Interpretation of Distributed Delay Equations*,
+  arXiv:2106.11413 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

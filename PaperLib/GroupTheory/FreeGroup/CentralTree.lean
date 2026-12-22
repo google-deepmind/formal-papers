@@ -46,6 +46,11 @@ word-metric spheres, balls, and prefix-sharing subsets in finitely generated fre
   `FreeGroup.card_wordBallFinset_lcp_ge`, `FreeGroup.card_wordBallFinset_lcp_inv_ge_sum`,
   `FreeGroup.card_wordBallFinset_lcp_inv_ge`, `FreeGroup.card_wordSphereFinset_lcp_self_inv_ge`:
   exact and upper-bound prefix-sharing counts on spheres and balls.
+
+## References
+
+* Alex Bishop, Michal Ferov, *Density of Metric Small Cancellation in Finitely Presented
+  Groups*, arXiv:2002.07356 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -42,6 +42,12 @@ numbers, and Schubert normal form parameters, entirely under standard Lean axiom
   `KnotTheory.TwoBridge.evenCFToSchubertEquiv`,
   `KnotTheory.TwoBridge.cfCrossingSum_evenCFToSchubert`.
 * Benchmark verifications for `3₁`, `4₁`, `6₁`, `6₂` (and its mirror), and `6₃`.
+
+## References
+
+* Cody Baker, Moshe Cohen, Henry Dam, Rebecca Felber, Neal Madras, et al., *A central limit
+  theorem for the signatures of 2-bridge knots*, arXiv:2604.21107 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -457,37 +463,37 @@ theorem evenCFSignature_eq_zero_of_evenCFRev_eq_of_even {b : List ℤ} (hb : IsP
 def evenCFSeifertMatrix (b : List ℤ) : Matrix (Fin b.length) (Fin b.length) ℤ :=
   Matrix.of fun i j ↦
     if i = j then b[i]
-    else if i.1 + 1 = j.1 ∧ Even i.1 then 1
-    else if j.1 + 1 = i.1 ∧ Odd j.1 then 1
+    else if i.val + 1 = j.val ∧ Even i.val then 1
+    else if j.val + 1 = i.val ∧ Odd j.val then 1
     else 0
 
 /-- Definitional unfolding of `evenCFSeifertMatrix`. -/
 theorem evenCFSeifertMatrix_def (b : List ℤ) :
     evenCFSeifertMatrix b = Matrix.of fun i j ↦
       if i = j then b[i]
-      else if i.1 + 1 = j.1 ∧ Even i.1 then 1
-      else if j.1 + 1 = i.1 ∧ Odd j.1 then 1
+      else if i.val + 1 = j.val ∧ Even i.val then 1
+      else if j.val + 1 = i.val ∧ Odd j.val then 1
       else 0 := by rfl
 
 /-- Entrywise formula for `evenCFSeifertMatrix`. -/
 @[simp] theorem evenCFSeifertMatrix_apply (b : List ℤ) (i j : Fin b.length) :
     evenCFSeifertMatrix b i j =
       if i = j then b[i]
-      else if i.1 + 1 = j.1 ∧ Even i.1 then 1
-      else if j.1 + 1 = i.1 ∧ Odd j.1 then 1
+      else if i.val + 1 = j.val ∧ Even i.val then 1
+      else if j.val + 1 = i.val ∧ Odd j.val then 1
       else 0 := by rfl
 
 /-- Symmetric tridiagonal matrix with diagonal `d` and superdiagonal and subdiagonal `1`. -/
 def symTridiag {R : Type*} [Zero R] [One R] {n : ℕ} (d : Fin n → R) :
     Matrix (Fin n) (Fin n) R :=
   Matrix.of fun i j ↦
-    if i = j then d i else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then 1 else 0
+    if i = j then d i else if i.val + 1 = j.val ∨ j.val + 1 = i.val then 1 else 0
 
 /-- Definitional unfolding of `symTridiag`. -/
 theorem symTridiag_def {R : Type*} [Zero R] [One R] {n : ℕ} (d : Fin n → R) :
     symTridiag d = Matrix.of fun i j ↦
       if i = j then d i
-      else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then 1
+      else if i.val + 1 = j.val ∨ j.val + 1 = i.val then 1
       else 0 := by rfl
 
 /-- Entrywise formula for `symTridiag`. -/
@@ -495,7 +501,7 @@ theorem symTridiag_def {R : Type*} [Zero R] [One R] {n : ℕ} (d : Fin n → R) 
 theorem symTridiag_apply {R : Type*} [Zero R] [One R] {n : ℕ} (d : Fin n → R) (i j : Fin n) :
     symTridiag d i j =
       if i = j then d i
-      else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then 1
+      else if i.val + 1 = j.val ∨ j.val + 1 = i.val then 1
       else 0 := by rfl
 
 /-- Mapping a ring homomorphism across `symTridiag` maps the diagonal entries. -/
@@ -506,28 +512,28 @@ theorem map_symTridiag {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S) {
 /-- Entrywise formula for `evenCFSeifertMatrix b - (evenCFSeifertMatrix b)ᵀ`. -/
 theorem evenCFSeifertMatrix_sub_transpose (b : List ℤ) (i j : Fin b.length) :
     (evenCFSeifertMatrix b - (evenCFSeifertMatrix b)ᵀ) i j =
-      if i.1 + 1 = j.1 then (if Even i.1 then 1 else -1)
-      else if j.1 + 1 = i.1 then (if Even j.1 then -1 else 1)
+      if i.val + 1 = j.val then (if Even i.val then 1 else -1)
+      else if j.val + 1 = i.val then (if Even j.val then -1 else 1)
       else 0 := by
   simp only [Matrix.sub_apply, Matrix.transpose_apply, evenCFSeifertMatrix_apply]
   by_cases hij : i = j
   · subst hij; simp
   · have hji : j ≠ i := Ne.symm hij
-    by_cases h1 : i.1 + 1 = j.1
-    · have h2 : ¬ j.1 + 1 = i.1 := by omega
-      by_cases he : Even i.1
+    by_cases h1 : i.val + 1 = j.val
+    · have h2 : ¬ j.val + 1 = i.val := by omega
+      by_cases he : Even i.val
       · simp [hij, hji, h1, h2, he, Nat.not_odd_iff_even.mpr he]
       · simp [hij, hji, h1, h2, he, Nat.not_even_iff_odd.mp he]
-    · by_cases h2 : j.1 + 1 = i.1
-      · by_cases he : Even j.1
+    · by_cases h2 : j.val + 1 = i.val
+      · by_cases he : Even j.val
         · simp [hij, hji, h1, h2, he, Nat.not_odd_iff_even.mpr he]
         · simp [hij, hji, h1, h2, he, Nat.not_even_iff_odd.mp he]
       · simp [hij, hji, h1, h2]
 
 private def skewAltTridiag (n : ℕ) : Matrix (Fin n) (Fin n) ℤ :=
   Matrix.of fun i j ↦
-    if i.1 + 1 = j.1 then (if Even i.1 then 1 else -1)
-    else if j.1 + 1 = i.1 then (if Even j.1 then -1 else 1)
+    if i.val + 1 = j.val then (if Even i.val then 1 else -1)
+    else if j.val + 1 = i.val then (if Even j.val then -1 else 1)
     else 0
 
 private theorem det_skewAltTridiag_two_mul (g : ℕ) : (skewAltTridiag (2 * g)).det = 1 := by
@@ -535,40 +541,41 @@ private theorem det_skewAltTridiag_two_mul (g : ℕ) : (skewAltTridiag (2 * g)).
   | zero => have : IsEmpty (Fin (2 * 0)) := Fin.isEmpty; exact Matrix.det_isEmpty
   | succ g ih =>
     let e : Fin 2 ⊕ Fin (2 * g) ≃ Fin (2 * (g + 1)) :=
-      { toFun := Sum.elim (fun i ↦ ⟨i.1, by omega⟩) (fun j ↦ ⟨j.1 + 2, by omega⟩)
-        invFun := fun k ↦ if h : k.1 < 2 then Sum.inl ⟨k.1, h⟩ else Sum.inr ⟨k.1 - 2, by omega⟩
-        left_inv := fun | Sum.inl i => by simp [i.2]
-                        | Sum.inr j => by simp [show ¬ j.1 + 2 < 2 by omega]
+      { toFun := Sum.elim (fun i ↦ ⟨i.val, by omega⟩) (fun j ↦ ⟨j.val + 2, by omega⟩)
+        invFun := fun k ↦ if h : k.val < 2 then Sum.inl ⟨k.val, h⟩ else Sum.inr ⟨k.val -
+            2, by omega⟩
+        left_inv := fun | Sum.inl i => by simp [i.isLt]
+                        | Sum.inr j => by simp [show ¬ j.val + 2 < 2 by omega]
         right_inv := fun k ↦ by
-          by_cases h : k.1 < 2; · simp [h]
+          by_cases h : k.val < 2; · simp [h]
           ext; simp only [h, ↓reduceDIte, Sum.elim_inr]; omega }
     let J₁ : Matrix (Fin 2) (Fin 2) ℤ := !![0, 1; -1, 0]
-    let B : Matrix (Fin 2) (Fin (2 * g)) ℤ := .of fun i j ↦ if i = 1 ∧ j.1 = 0 then -1 else 0
+    let B : Matrix (Fin 2) (Fin (2 * g)) ℤ := .of fun i j ↦ if i = 1 ∧ j.val = 0 then -1 else 0
     let A' : Matrix (Fin (2 * g)) (Fin (2 * g)) ℤ := skewAltTridiag (2 * g)
     have hmod1 : 1 % (2 * (g + 1)) = 1 := Nat.mod_eq_of_lt (by omega)
     have hsub : (skewAltTridiag (2 * (g + 1))).submatrix e e = .fromBlocks J₁ B (-Bᵀ) A' := by
       ext (i | i) (j | j)
       · fin_cases i <;> fin_cases j <;> simp [e, J₁, skewAltTridiag, Nat.even_iff, hmod1]
       · fin_cases i; · simp [e, B, skewAltTridiag]
-        by_cases hj : j.1 = 0 <;> simp [e, B, skewAltTridiag, hj, Nat.even_iff, hmod1]
+        by_cases hj : j.val = 0 <;> simp [e, B, skewAltTridiag, hj, Nat.even_iff, hmod1]
       · fin_cases j; · simp [e, B, skewAltTridiag, Function.swap]
-        by_cases hi : i.1 = 0 <;>
+        by_cases hi : i.val = 0 <;>
           simp [e, B, skewAltTridiag, hi, Nat.even_iff, hmod1, Function.swap]
       · simp only [Matrix.submatrix_apply, Matrix.fromBlocks_apply₂₂, e, A', skewAltTridiag,
           Equiv.coe_fn_mk, Sum.elim_inr, Matrix.of_apply]
-        have h1 : (i.1 + 2 + 1 = j.1 + 2) ↔ (i.1 + 1 = j.1) := by omega
-        have h2 : (j.1 + 2 + 1 = i.1 + 2) ↔ (j.1 + 1 = i.1) := by omega
-        simp only [h1, h2, show Even (i.1 + 2) ↔ Even i.1 by simp [Nat.even_add],
-          show Even (j.1 + 2) ↔ Even j.1 by simp [Nat.even_add]]
-    let X : Matrix (Fin (2 * g)) (Fin 2) ℤ := .of fun i j ↦ if i.1 = 0 ∧ j = 0 then -1 else 0
+        have h1 : (i.val + 2 + 1 = j.val + 2) ↔ (i.val + 1 = j.val) := by omega
+        have h2 : (j.val + 2 + 1 = i.val + 2) ↔ (j.val + 1 = i.val) := by omega
+        simp only [h1, h2, show Even (i.val + 2) ↔ Even i.val by simp [Nat.even_add],
+          show Even (j.val + 2) ↔ Even j.val by simp [Nat.even_add]]
+    let X : Matrix (Fin (2 * g)) (Fin 2) ℤ := .of fun i j ↦ if i.val = 0 ∧ j = 0 then -1 else 0
     let P : Matrix (Fin 2 ⊕ Fin (2 * g)) (Fin 2 ⊕ Fin (2 * g)) ℤ := Matrix.fromBlocks 1 0 X 1
     have hXJ : X * J₁ = Bᵀ := by
       ext i j; simp only [Matrix.mul_apply, Fin.sum_univ_two, X, J₁, B, Matrix.transpose_apply,
-        Matrix.of_apply]; fin_cases j <;> by_cases hi : i.1 = 0 <;> simp [hi]
+        Matrix.of_apply]; fin_cases j <;> by_cases hi : i.val = 0 <;> simp [hi]
     have hJX : J₁ * Xᵀ = -B := by
       ext i j; simp only [Matrix.mul_apply, Fin.sum_univ_two, X, J₁, B, Matrix.neg_apply,
         Matrix.transpose_apply, Matrix.of_apply]
-      fin_cases i <;> by_cases hj : j.1 = 0 <;> simp [hj]
+      fin_cases i <;> by_cases hj : j.val = 0 <;> simp [hj]
     have hXB : X * B = 0 := by ext i j; simp [Matrix.mul_apply, Fin.sum_univ_two, X, B]
     have hcongr : P * Matrix.fromBlocks J₁ B (-Bᵀ) A' * Pᵀ = Matrix.fromBlocks J₁ 0 0 A' := by
       have hPT : Pᵀ = Matrix.fromBlocks 1 Xᵀ 0 1 := by simp [P, Matrix.fromBlocks_transpose]
@@ -608,13 +615,13 @@ theorem evenCFSeifertMatrix_add_transpose (b : List ℤ) :
   by_cases hij : i = j
   · subst hij; simp [two_mul]
   · have hji : j ≠ i := Ne.symm hij
-    by_cases h1 : i.1 + 1 = j.1
-    · have h2 : ¬ j.1 + 1 = i.1 := by omega
-      by_cases he : Even i.1
+    by_cases h1 : i.val + 1 = j.val
+    · have h2 : ¬ j.val + 1 = i.val := by omega
+      by_cases he : Even i.val
       · simp [hij, hji, h1, h2, he, Nat.not_odd_iff_even.mpr he]
       · simp [hij, hji, h1, h2, he, Nat.not_even_iff_odd.mp he]
-    · by_cases h2 : j.1 + 1 = i.1
-      · by_cases he : Even j.1
+    · by_cases h2 : j.val + 1 = i.val
+      · by_cases he : Even j.val
         · simp [hij, hji, h1, h2, he, Nat.not_odd_iff_even.mpr he]
         · simp [hij, hji, h1, h2, he, Nat.not_even_iff_odd.mp he]
       · simp [hij, hji, h1, h2]
@@ -623,7 +630,7 @@ theorem evenCFSeifertMatrix_add_transpose (b : List ℤ) :
 over any ordered field `𝕜`. -/
 theorem signature_symTridiag {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
     {n : ℕ} (d : Fin n → 𝕜)
-    (hd : ∀ i : Fin n, (i.1 = 0 → 1 < |d i|) ∧ (i.1 ≠ 0 → 2 ≤ |d i|)) :
+    (hd : ∀ i : Fin n, (i.val = 0 → 1 < |d i|) ∧ (i.val ≠ 0 → 2 ≤ |d i|)) :
     Matrix.signature (symTridiag d) = ∑ i : Fin n, if 0 < d i then (1 : ℤ) else -1 := by
   induction n with
   | zero => simp [Matrix.signature_of_isEmpty]
@@ -667,8 +674,8 @@ theorem signature_symTridiag {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsS
           · simp [hi, Fin.succ_ne_zero i]
         · simp only [Matrix.submatrix_apply, Matrix.fromBlocks_apply₂₂, e, C, symTridiag_apply,
             Equiv.coe_fn_mk, Sum.elim_inr, Fin.succ_inj, Fin.val_succ]
-          have h1 : (i.1 + 1 + 1 = j.1 + 1) ↔ (i.1 + 1 = j.1) := by omega
-          have h2 : (j.1 + 1 + 1 = i.1 + 1) ↔ (j.1 + 1 = i.1) := by omega
+          have h1 : (i.val + 1 + 1 = j.val + 1) ↔ (i.val + 1 = j.val) := by omega
+          have h2 : (j.val + 1 + 1 = i.val + 1) ↔ (j.val + 1 = i.val) := by omega
           simp only [h1, h2]
       have hd0_gt : 1 < |d 0| := (hd 0).1 rfl
       have hd0_ne : d 0 ≠ 0 := fun h0 ↦ by rw [h0, abs_zero] at hd0_gt; linarith
@@ -716,7 +723,7 @@ theorem signature_symTridiag {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsS
             have habs : |d 1| = -d 1 := abs_of_nonpos (not_lt.mp h1); linarith
           have habs' : 1 < |d 1 - c| := by rw [abs_of_neg (by linarith)]; linarith
           refine ⟨habs', by simp [h1, (by linarith : ¬ 0 < d 1 - c)]⟩
-      have hd' : ∀ j : Fin (k + 1), (j.1 = 0 → 1 < |d' j|) ∧ (j.1 ≠ 0 → 2 ≤ |d' j|) := by
+      have hd' : ∀ j : Fin (k + 1), (j.val = 0 → 1 < |d' j|) ∧ (j.val ≠ 0 → 2 ≤ |d' j|) := by
         intro j
         refine ⟨fun hj0 ↦ by have hj : j = 0 := Fin.ext hj0; subst hj; exact hd0'_props.1,
           fun hjne ↦ ?_⟩
@@ -758,7 +765,7 @@ theorem signature_evenCFSeifertMatrix {𝕜 : Type*} [Field 𝕜] [LinearOrder �
   · have hsum : (∑ i : Fin b.length, if 0 < (2 * b[i] : 𝕜) then (1 : ℤ) else -1) =
         ∑ i : Fin b.length, Int.sign b[i] := by
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hbi : b[i] ≠ 0 := hb b[i] (List.getElem_mem i.2)
+      have hbi : b[i] ≠ 0 := hb b[i] (List.getElem_mem i.isLt)
       rcases lt_or_gt_of_ne hbi with hneg | hpos
       · have hkneg : (b[i] : 𝕜) < 0 := by exact_mod_cast hneg
         have hnot : ¬ (0 : 𝕜) < (2 * b[i] : 𝕜) := by linarith
@@ -769,7 +776,7 @@ theorem signature_evenCFSeifertMatrix {𝕜 : Type*} [Field 𝕜] [LinearOrder �
     rw [hsum, evenCFSignature_def, ← List.sum_ofFn (f := fun i : Fin b.length ↦ Int.sign b[i])]
     congr 1; apply List.ext_getElem <;> simp
   · intro i
-    have hbi : b[i] ≠ 0 := hb b[i] (List.getElem_mem i.2)
+    have hbi : b[i] ≠ 0 := hb b[i] (List.getElem_mem i.isLt)
     have habs : (2 : 𝕜) ≤ |(2 * b[i] : 𝕜)| := by
       have h1 : (1 : ℤ) ≤ |b[i]| := Int.one_le_abs hbi
       have h2 : (2 : ℤ) ≤ |2 * b[i]| := by
@@ -811,8 +818,8 @@ theorem det_symTridiag_succ_succ {R : Type*} [CommRing R] {n : ℕ} (d : Fin (n 
     ext i j
     simp only [Matrix.submatrix_apply, Fin.succAbove_zero, symTridiag_apply, Fin.succ_inj,
       Fin.val_succ]
-    have h1 : (i.1 + 1 + 1 = j.1 + 1) ↔ (i.1 + 1 = j.1) := by omega
-    have h2 : (j.1 + 1 + 1 = i.1 + 1) ↔ (j.1 + 1 = i.1) := by omega
+    have h1 : (i.val + 1 + 1 = j.val + 1) ↔ (i.val + 1 = j.val) := by omega
+    have h2 : (j.val + 1 + 1 = i.val + 1) ↔ (j.val + 1 = i.val) := by omega
     simp only [h1, h2]
   have hdet1 : ((symTridiag d).submatrix Fin.succ (1 : Fin (n + 2)).succAbove).det =
       (symTridiag (fun i ↦ d i.succ.succ)).det := by
@@ -839,8 +846,8 @@ theorem det_symTridiag_succ_succ {R : Type*} [CommRing R] {n : ℕ} (d : Fin (n 
         simp [Fin.succAbove, Fin.lt_def]
       simp only [Matrix.submatrix_apply, Fin.succAbove_zero, hs, symTridiag_apply, Fin.succ_inj,
         Fin.val_succ]
-      have h1 : (i.1 + 1 + 1 + 1 = j.1 + 1 + 1) ↔ (i.1 + 1 = j.1) := by omega
-      have h2 : (j.1 + 1 + 1 + 1 = i.1 + 1 + 1) ↔ (j.1 + 1 = i.1) := by omega
+      have h1 : (i.val + 1 + 1 + 1 = j.val + 1 + 1) ↔ (i.val + 1 = j.val) := by omega
+      have h2 : (j.val + 1 + 1 + 1 = i.val + 1 + 1) ↔ (j.val + 1 = i.val) := by omega
       simp only [h1, h2]
     rw [hentry, hsub1]; simp
   have hentry0 : symTridiag d 0 0 = d 0 := by simp

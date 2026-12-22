@@ -59,6 +59,11 @@ Reusable switching-matrix, linear-algebraic, and checkerboard-interchange infras
 * `Matrix.exists_posSwitchStep_fin2`, `Matrix.exists_twoStep_posSwitch_not_adj_fin3`,
   `Matrix.exists_not_reflTransGen_adjCheckerboardSwitch_fin2`,
   `Matrix.exists_prefixSum2D_basis_witness_fin3`
+
+## References
+
+* David Ellison, Bertrand Jouve, Lewi Stone, *Switching checkerboards in (0,1)-matrices*,
+  arXiv:2212.07706 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -157,23 +162,25 @@ theorem dotProduct_switchingMatrix_mulVec {p q : ℕ} {R : Type*} [Ring R]
 columns `(b, b + 1)`. -/
 def unitarySwitchingMatrix {p q : ℕ} {R : Type*} [Ring R]
     (a : Fin (p - 1)) (b : Fin (q - 1)) : Matrix (Fin p) (Fin q) R :=
-  switchingMatrix ⟨a.1, by omega⟩ ⟨a.1 + 1, by omega⟩ ⟨b.1, by omega⟩ ⟨b.1 + 1, by omega⟩
+  switchingMatrix ⟨a.val, by omega⟩ ⟨a.val + 1, by omega⟩ ⟨b.val, by omega⟩ ⟨b.val + 1, by omega⟩
 
 lemma unitarySwitchingMatrix_def {p q : ℕ} {R : Type*} [Ring R]
     (a : Fin (p - 1)) (b : Fin (q - 1)) :
     (unitarySwitchingMatrix a b : Matrix (Fin p) (Fin q) R) =
-      switchingMatrix ⟨a.1, by omega⟩ ⟨a.1 + 1, by omega⟩ ⟨b.1, by omega⟩ ⟨b.1 + 1, by omega⟩ := rfl
+      switchingMatrix ⟨a.val, by omega⟩ ⟨a.val + 1, by omega⟩ ⟨b.val, by omega⟩ ⟨b.val +
+          1, by omega⟩ := rfl
 
 /-- Entrywise evaluation of `unitarySwitchingMatrix a b` at `(r, c)`. -/
 theorem unitarySwitchingMatrix_apply {p q : ℕ} {R : Type*} [Ring R]
     (a : Fin (p - 1)) (b : Fin (q - 1)) (r : Fin p) (c : Fin q) :
     (unitarySwitchingMatrix a b : Matrix (Fin p) (Fin q) R) r c =
-      if r.1 = a.1 ∧ c.1 = b.1 then 1 else if r.1 = a.1 + 1 ∧ c.1 = b.1 + 1 then 1
-      else if r.1 = a.1 ∧ c.1 = b.1 + 1 then -1 else if r.1 = a.1 + 1 ∧ c.1 = b.1 then -1
+      if r.val = a.val ∧ c.val = b.val then 1 else if r.val = a.val + 1 ∧ c.val = b.val + 1 then 1
+      else if r.val = a.val ∧ c.val = b.val + 1 then -1 else if r.val = a.val + 1 ∧
+          c.val = b.val then -1
       else 0 := by
-  have hij : (⟨a.1, by omega⟩ : Fin p) ≠ ⟨a.1 + 1, by omega⟩ := fun h ↦ by
+  have hij : (⟨a.val, by omega⟩ : Fin p) ≠ ⟨a.val + 1, by omega⟩ := fun h ↦ by
     have := congrArg Fin.val h; dsimp at this; omega
-  have hkl : (⟨b.1, by omega⟩ : Fin q) ≠ ⟨b.1 + 1, by omega⟩ := fun h ↦ by
+  have hkl : (⟨b.val, by omega⟩ : Fin q) ≠ ⟨b.val + 1, by omega⟩ := fun h ↦ by
     have := congrArg Fin.val h; dsimp at this; omega
   rw [unitarySwitchingMatrix_def, switchingMatrix_apply hij hkl]; simp only [Fin.ext_iff]
 
@@ -193,18 +200,18 @@ theorem unitarySwitchingMatrix_apply {p q : ℕ} {R : Type*} [Ring R]
   switchingMatrix_transpose _ _ _ _
 
 private lemma sum_unitary_indicator_diff {p : ℕ} {R : Type*} [Ring R] (i r : Fin p) :
-    ∀ d : ℕ, i.1 + d < p →
-      (∑ a : Fin (p - 1) with i.1 ≤ a.1 ∧ a.1 < i.1 + d,
-        ((if a.1 = r.1 then (1 : R) else 0) - (if a.1 + 1 = r.1 then 1 else 0))) =
-        (if i.1 = r.1 then 1 else 0) - (if i.1 + d = r.1 then 1 else 0)
+    ∀ d : ℕ, i.val + d < p →
+      (∑ a : Fin (p - 1) with i.val ≤ a.val ∧ a.val < i.val + d,
+        ((if a.val = r.val then (1 : R) else 0) - (if a.val + 1 = r.val then 1 else 0))) =
+        (if i.val = r.val then 1 else 0) - (if i.val + d = r.val then 1 else 0)
   | 0, _ => by
-    have he : (univ.filter fun a : Fin (p - 1) ↦ i.1 ≤ a.1 ∧ a.1 < i.1 + 0) = ∅ := by
+    have he : (univ.filter fun a : Fin (p - 1) ↦ i.val ≤ a.val ∧ a.val < i.val + 0) = ∅ := by
       ext a; simp only [mem_filter, mem_univ, true_and, notMem_empty, iff_false]; omega
     rw [he, sum_empty, add_zero, sub_self]
   | d + 1, hd => by
-    let a₀ : Fin (p - 1) := ⟨i.1 + d, by omega⟩
-    have hfilt : (univ.filter fun a : Fin (p - 1) ↦ i.1 ≤ a.1 ∧ a.1 < i.1 + (d + 1)) =
-        insert a₀ (univ.filter fun a : Fin (p - 1) ↦ i.1 ≤ a.1 ∧ a.1 < i.1 + d) := by
+    let a₀ : Fin (p - 1) := ⟨i.val + d, by omega⟩
+    have hfilt : (univ.filter fun a : Fin (p - 1) ↦ i.val ≤ a.val ∧ a.val < i.val + (d + 1)) =
+        insert a₀ (univ.filter fun a : Fin (p - 1) ↦ i.val ≤ a.val ∧ a.val < i.val + d) := by
       ext a; simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff, a₀]; omega
     rw [hfilt, sum_insert (by simp [a₀]), sum_unitary_indicator_diff i r d (by omega)]
     dsimp only [a₀]; rw [← add_assoc]; abel
@@ -214,24 +221,24 @@ private lemma sum_unitary_indicator_diff {p : ℕ} {R : Type*} [Ring R] (i r : F
 theorem switchingMatrix_eq_sum_unitarySwitchingMatrix {p q : ℕ} {R : Type*} [Ring R]
     {i j : Fin p} {k l : Fin q} (hij : i ≤ j) (hkl : k ≤ l) :
     (switchingMatrix i j k l : Matrix (Fin p) (Fin q) R) =
-      ∑ a : Fin (p - 1) with i.1 ≤ a.1 ∧ a.1 < j.1,
-        ∑ b : Fin (q - 1) with k.1 ≤ b.1 ∧ b.1 < l.1, unitarySwitchingMatrix a b := by
+      ∑ a : Fin (p - 1) with i.val ≤ a.val ∧ a.val < j.val,
+        ∑ b : Fin (q - 1) with k.val ≤ b.val ∧ b.val < l.val, unitarySwitchingMatrix a b := by
   ext r c
   rw [switchingMatrix_apply_eq_mul, Matrix.sum_apply]
   simp_rw [Matrix.sum_apply, unitarySwitchingMatrix_def, switchingMatrix_apply_eq_mul,
     Fin.ext_iff]
   have hrow :
-      (∑ a : Fin (p - 1) with i.1 ≤ a.1 ∧ a.1 < j.1,
-        ((if a.1 = r.1 then (1 : R) else 0) - (if a.1 + 1 = r.1 then 1 else 0))) =
-        (if i.1 = r.1 then 1 else 0) - (if j.1 = r.1 then 1 else 0) := by
+      (∑ a : Fin (p - 1) with i.val ≤ a.val ∧ a.val < j.val,
+        ((if a.val = r.val then (1 : R) else 0) - (if a.val + 1 = r.val then 1 else 0))) =
+        (if i.val = r.val then 1 else 0) - (if j.val = r.val then 1 else 0) := by
     simpa [Nat.add_sub_of_le hij] using
-      sum_unitary_indicator_diff (R := R) i r (j.1 - i.1) (by omega)
+      sum_unitary_indicator_diff (R := R) i r (j.val - i.val) (by omega)
   have hcol :
-      (∑ b : Fin (q - 1) with k.1 ≤ b.1 ∧ b.1 < l.1,
-        ((if b.1 = c.1 then (1 : R) else 0) - (if b.1 + 1 = c.1 then 1 else 0))) =
-        (if k.1 = c.1 then 1 else 0) - (if l.1 = c.1 then 1 else 0) := by
+      (∑ b : Fin (q - 1) with k.val ≤ b.val ∧ b.val < l.val,
+        ((if b.val = c.val then (1 : R) else 0) - (if b.val + 1 = c.val then 1 else 0))) =
+        (if k.val = c.val then 1 else 0) - (if l.val = c.val then 1 else 0) := by
     simpa [Nat.add_sub_of_le hkl] using
-      sum_unitary_indicator_diff (R := R) k c (l.1 - k.1) (by omega)
+      sum_unitary_indicator_diff (R := R) k c (l.val - k.val) (by omega)
   simp_rw [← Finset.mul_sum, hcol, ← Finset.sum_mul, hrow]
 
 /-- The symmetric switching matrix `C_{i, j, k, l} + C_{i, j, k, l}ᵀ` for undirected-graph
@@ -289,11 +296,11 @@ section PrefixSumAndBasis
 /-- The 2D prefix sum of `M : Matrix (Fin p) (Fin q) R` over rows `r ≤ a` and columns `c ≤ b`. -/
 def prefixSum2D {p q : ℕ} {R : Type*} [AddCommMonoid R]
     (M : Matrix (Fin p) (Fin q) R) (a : Fin (p - 1)) (b : Fin (q - 1)) : R :=
-  ∑ r : Fin p with r.1 ≤ a.1, ∑ c : Fin q with c.1 ≤ b.1, M r c
+  ∑ r : Fin p with r.val ≤ a.val, ∑ c : Fin q with c.val ≤ b.val, M r c
 
 lemma prefixSum2D_def {p q : ℕ} {R : Type*} [AddCommMonoid R]
     (M : Matrix (Fin p) (Fin q) R) (a : Fin (p - 1)) (b : Fin (q - 1)) :
-    prefixSum2D M a b = ∑ r : Fin p with r.1 ≤ a.1, ∑ c : Fin q with c.1 ≤ b.1, M r c := rfl
+    prefixSum2D M a b = ∑ r : Fin p with r.val ≤ a.val, ∑ c : Fin q with c.val ≤ b.val, M r c := rfl
 
 @[simp, grind =] lemma prefixSum2D_zero {p q : ℕ} {R : Type*} [AddCommMonoid R]
     (a : Fin (p - 1)) (b : Fin (q - 1)) :
@@ -326,8 +333,9 @@ lemma prefixSum2D_sum {p q : ℕ} {ι R : Type*} [AddCommMonoid R] (s : Finset �
 
 private lemma sum_prefix_indicator_eq {p : ℕ} {R : Type*} [Ring R] (k : ℕ) (hk : k < p)
     (a : Fin (p - 1)) :
-    (∑ r : Fin p with r.1 ≤ a.1, if k = r.1 then (1 : R) else 0) = if k ≤ a.1 then 1 else 0 := by
-  by_cases h : k ≤ a.1
+    (∑ r : Fin p with r.val ≤ a.val, if k = r.val then (1 : R) else 0) =
+        if k ≤ a.val then 1 else 0 := by
+  by_cases h : k ≤ a.val
   · rw [ite_eq_left h, sum_eq_single_of_mem ⟨k, hk⟩ (by simp [h])]
     · simp
     · intro r _ hne; exact ite_eq_right fun heq ↦ hne (Fin.ext heq.symm)
@@ -336,16 +344,16 @@ private lemma sum_prefix_indicator_eq {p : ℕ} {R : Type*} [Ring R] (k : ℕ) (
     exact ite_eq_right fun heq ↦ h (by omega)
 
 private lemma sum_prefix_indicator_diff {p : ℕ} {R : Type*} [Ring R] (a₀ a : Fin (p - 1)) :
-    (∑ r : Fin p with r.1 ≤ a.1,
-      ((if a₀.1 = r.1 then (1 : R) else 0) - (if a₀.1 + 1 = r.1 then 1 else 0))) =
+    (∑ r : Fin p with r.val ≤ a.val,
+      ((if a₀.val = r.val then (1 : R) else 0) - (if a₀.val + 1 = r.val then 1 else 0))) =
       if a₀ = a then 1 else 0 := by
-  rw [sum_sub_distrib, sum_prefix_indicator_eq a₀.1 (by omega) a,
-    sum_prefix_indicator_eq (a₀.1 + 1) (by omega) a]
+  rw [sum_sub_distrib, sum_prefix_indicator_eq a₀.val (by omega) a,
+    sum_prefix_indicator_eq (a₀.val + 1) (by omega) a]
   by_cases h : a₀ = a
   · subst h; simp
-  · have hval : a₀.1 ≠ a.1 := fun heq ↦ h (Fin.ext heq)
-    by_cases hle : a₀.1 ≤ a.1 <;>
-      simp [h, hle, show a₀.1 + 1 ≤ a.1 ↔ a₀.1 ≤ a.1 ∧ a₀.1 ≠ a.1 by omega, hval]
+  · have hval : a₀.val ≠ a.val := fun heq ↦ h (Fin.ext heq)
+    by_cases hle : a₀.val ≤ a.val <;>
+      simp [h, hle, show a₀.val + 1 ≤ a.val ↔ a₀.val ≤ a.val ∧ a₀.val ≠ a.val by omega, hval]
 
 /-- Evaluating `prefixSum2D` on `unitarySwitchingMatrix a₀ b₀` yields the Kronecker delta at
 `(a₀, b₀)`. -/
@@ -386,9 +394,9 @@ lemma extCoeff_def {p q : ℕ} {R : Type*} [Zero R] (T : Fin (p - 1) → Fin (q 
 
 @[simp] lemma extCoeff_of_mem {p q : ℕ} {R : Type*} [Zero R]
     (T : Fin (p - 1) → Fin (q - 1) → R) (a : Fin (p - 1)) (b : Fin (q - 1)) :
-    extCoeff T (a.1 : ℤ) (b.1 : ℤ) = T a b := by
-  have ha : (0 : ℤ) ≤ a.1 ∧ (a.1 : ℤ) + 1 < p := by omega
-  have hb : (0 : ℤ) ≤ b.1 ∧ (b.1 : ℤ) + 1 < q := by omega
+    extCoeff T (a.val : ℤ) (b.val : ℤ) = T a b := by
+  have ha : (0 : ℤ) ≤ a.val ∧ (a.val : ℤ) + 1 < p := by omega
+  have hb : (0 : ℤ) ≤ b.val ∧ (b.val : ℤ) + 1 < q := by omega
   simp [extCoeff_def, ha, hb]
 
 lemma extCoeff_of_not_mem {p q : ℕ} {R : Type*} [Zero R] (T : Fin (p - 1) → Fin (q - 1) → R)
@@ -401,7 +409,7 @@ lemma extCoeff_of_not_mem {p q : ℕ} {R : Type*} [Zero R] (T : Fin (p - 1) → 
 private lemma sum_sum_ite_eq_extCoeff {p q : ℕ} {R : Type*} [Ring R]
     (T : Fin (p - 1) → Fin (q - 1) → R) (u v : ℤ) :
     (∑ a : Fin (p - 1), ∑ b : Fin (q - 1),
-      if (a.1 : ℤ) = u ∧ (b.1 : ℤ) = v then T a b else 0) = extCoeff T u v := by
+      if (a.val : ℤ) = u ∧ (b.val : ℤ) = v then T a b else 0) = extCoeff T u v := by
   by_cases h : (0 ≤ u ∧ u + 1 < p) ∧ (0 ≤ v ∧ v + 1 < q)
   · have hu : (u.toNat : ℤ) = u := by omega
     have hv : (v.toNat : ℤ) = v := by omega
@@ -422,18 +430,18 @@ theorem eq_boundary_diff_of_eq_sum_unitarySwitchingMatrix {p q : ℕ} {R : Type*
     {M : Matrix (Fin p) (Fin q) R} {T : Fin (p - 1) → Fin (q - 1) → R}
     (hM : M = ∑ a : Fin (p - 1), ∑ b : Fin (q - 1),
       T a b • (unitarySwitchingMatrix a b : Matrix (Fin p) (Fin q) R)) (i : Fin p) (j : Fin q) :
-    M i j = extCoeff T i.1 j.1 + extCoeff T (i.1 - 1) (j.1 - 1) -
-      extCoeff T i.1 (j.1 - 1) - extCoeff T (i.1 - 1) j.1 := by
+    M i j = extCoeff T i.val j.val + extCoeff T (i.val - 1) (j.val - 1) -
+      extCoeff T i.val (j.val - 1) - extCoeff T (i.val - 1) j.val := by
   subst hM; rw [Matrix.sum_apply]
   simp_rw [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, unitarySwitchingMatrix_def,
     switchingMatrix_apply_eq_mul, Fin.ext_iff]
   have hterm (a : Fin (p - 1)) (b : Fin (q - 1)) :
-      T a b * (((if a.1 = i.1 then (1 : R) else 0) - (if a.1 + 1 = i.1 then 1 else 0)) *
-        ((if b.1 = j.1 then 1 else 0) - (if b.1 + 1 = j.1 then 1 else 0))) =
-      (if (a.1 : ℤ) = (i.1 : ℤ) ∧ (b.1 : ℤ) = (j.1 : ℤ) then T a b else 0) +
-      (if (a.1 : ℤ) = (i.1 : ℤ) - 1 ∧ (b.1 : ℤ) = (j.1 : ℤ) - 1 then T a b else 0) -
-      (if (a.1 : ℤ) = (i.1 : ℤ) ∧ (b.1 : ℤ) = (j.1 : ℤ) - 1 then T a b else 0) -
-      (if (a.1 : ℤ) = (i.1 : ℤ) - 1 ∧ (b.1 : ℤ) = (j.1 : ℤ) then T a b else 0) := by
+      T a b * (((if a.val = i.val then (1 : R) else 0) - (if a.val + 1 = i.val then 1 else 0)) *
+        ((if b.val = j.val then 1 else 0) - (if b.val + 1 = j.val then 1 else 0))) =
+      (if (a.val : ℤ) = (i.val : ℤ) ∧ (b.val : ℤ) = (j.val : ℤ) then T a b else 0) +
+      (if (a.val : ℤ) = (i.val : ℤ) - 1 ∧ (b.val : ℤ) = (j.val : ℤ) - 1 then T a b else 0) -
+      (if (a.val : ℤ) = (i.val : ℤ) ∧ (b.val : ℤ) = (j.val : ℤ) - 1 then T a b else 0) -
+      (if (a.val : ℤ) = (i.val : ℤ) - 1 ∧ (b.val : ℤ) = (j.val : ℤ) then T a b else 0) := by
     have hsplit (P Q : Prop) [Decidable P] [Decidable Q] :
         (if P then (1 : R) else 0) * (if Q then 1 else 0) = if P ∧ Q then 1 else 0 := by
       by_cases p : P <;> by_cases q : Q <;> simp [p, q]
@@ -441,10 +449,10 @@ theorem eq_boundary_diff_of_eq_sum_unitarySwitchingMatrix {p q : ℕ} {R : Type*
         T a b * (if P then (1 : R) else 0) = if P then T a b else 0 := by
       by_cases p : P <;> simp [p]
     simp only [sub_mul, mul_sub, hsplit, hmul,
-      show a.1 = i.1 ↔ (a.1 : ℤ) = i.1 by omega,
-      show a.1 + 1 = i.1 ↔ (a.1 : ℤ) = (i.1 : ℤ) - 1 by omega,
-      show b.1 = j.1 ↔ (b.1 : ℤ) = j.1 by omega,
-      show b.1 + 1 = j.1 ↔ (b.1 : ℤ) = (j.1 : ℤ) - 1 by omega]
+      show a.val = i.val ↔ (a.val : ℤ) = i.val by omega,
+      show a.val + 1 = i.val ↔ (a.val : ℤ) = (i.val : ℤ) - 1 by omega,
+      show b.val = j.val ↔ (b.val : ℤ) = j.val by omega,
+      show b.val + 1 = j.val ↔ (b.val : ℤ) = (j.val : ℤ) - 1 by omega]
     abel
   simp_rw [hterm, sum_sub_distrib, sum_add_distrib, sum_sum_ite_eq_extCoeff]
 
@@ -483,14 +491,14 @@ lemma switchingMatrix_mem_zeroRowColSumSubmodule {p q : ℕ} {R : Type*} [Ring R
 
 private lemma intPrefixSum2D_eq_extCoeff {p q : ℕ} {R : Type*} [Ring R]
     {M : Matrix (Fin p) (Fin q) R} (hM : M ∈ zeroRowColSumSubmodule p q R) (u v : ℤ) :
-    (∑ r : Fin p with (r.1 : ℤ) ≤ u, ∑ c : Fin q with (c.1 : ℤ) ≤ v, M r c) =
+    (∑ r : Fin p with (r.val : ℤ) ≤ u, ∑ c : Fin q with (c.val : ℤ) ≤ v, M r c) =
       extCoeff (prefixSum2D M) u v := by
   rw [mem_zeroRowColSumSubmodule_iff] at hM
   by_cases h : (0 ≤ u ∧ u + 1 < p) ∧ (0 ≤ v ∧ v + 1 < q)
   · let a : Fin (p - 1) := ⟨u.toNat, by omega⟩
     let b : Fin (q - 1) := ⟨v.toNat, by omega⟩
-    have ha : (a.1 : ℤ) = u := by dsimp [a]; omega
-    have hb : (b.1 : ℤ) = v := by dsimp [b]; omega
+    have ha : (a.val : ℤ) = u := by dsimp [a]; omega
+    have hb : (b.val : ℤ) = v := by dsimp [b]; omega
     rw [← ha, ← hb, extCoeff_of_mem (prefixSum2D M) a b, prefixSum2D_def]
     exact sum_congr (by ext r; simp [a]; omega) fun r _ ↦
       sum_congr (by ext c; simp [b]; omega) fun _ _ ↦ rfl
@@ -501,14 +509,14 @@ private lemma intPrefixSum2D_eq_extCoeff {p q : ℕ} {R : Type*} [Ring R]
       · exact sum_eq_zero fun r _ ↦ sum_eq_zero fun c hc ↦ by
           simp only [mem_filter, mem_univ, true_and] at hc; omega
       · rcases (by omega : (p : ℤ) ≤ u + 1 ∨ (q : ℤ) ≤ v + 1) with hup | hvq
-        · have hru : (univ.filter fun r : Fin p ↦ (r.1 : ℤ) ≤ u) = univ := by
+        · have hru : (univ.filter fun r : Fin p ↦ (r.val : ℤ) ≤ u) = univ := by
             ext r; simp only [mem_filter, mem_univ, true_and, iff_true]; omega
           rw [hru, Finset.sum_comm (f := fun r c ↦ M r c)]
           exact sum_eq_zero fun c _ ↦ by
             have hc : M.colSum c = 0 := congr_fun hM.2 c
             simpa only [colSum_apply] using hc
         · refine sum_eq_zero fun r _ ↦ ?_
-          have hcv : (univ.filter fun c : Fin q ↦ (c.1 : ℤ) ≤ v) = univ := by
+          have hcv : (univ.filter fun c : Fin q ↦ (c.val : ℤ) ≤ v) = univ := by
             ext c; simp only [mem_filter, mem_univ, true_and, iff_true]; omega
           rw [hcv]; have hr : M.rowSum r = 0 := congr_fun hM.1 r
           simpa only [rowSum_apply] using hr
@@ -516,21 +524,25 @@ private lemma intPrefixSum2D_eq_extCoeff {p q : ℕ} {R : Type*} [Ring R]
 private lemma intPrefixSum2D_diff {p q : ℕ} {R : Type*} [Ring R]
     (M : Matrix (Fin p) (Fin q) R) (i : Fin p) (j : Fin q) :
     let P (u v : ℤ) : R :=
-      ∑ r : Fin p with (r.1 : ℤ) ≤ u, ∑ c : Fin q with (c.1 : ℤ) ≤ v, M r c
-    P i.1 j.1 + P (i.1 - 1) (j.1 - 1) - P i.1 (j.1 - 1) - P (i.1 - 1) j.1 = M i j := by
+      ∑ r : Fin p with (r.val : ℤ) ≤ u, ∑ c : Fin q with (c.val : ℤ) ≤ v, M r c
+    P i.val j.val + P (i.val - 1) (j.val - 1) - P i.val (j.val - 1) - P (i.val - 1) j.val =
+        M i j := by
   intro P
-  have hrow_diff (u : ℤ) : P u j.1 - P u (j.1 - 1) = ∑ r : Fin p with (r.1 : ℤ) ≤ u, M r j := by
+  have hrow_diff (u : ℤ) : P u j.val - P u (j.val - 1) =
+      ∑ r : Fin p with (r.val : ℤ) ≤ u, M r j := by
     simp only [P, ← sum_sub_distrib]
     refine sum_congr rfl fun r _ ↦ ?_
-    have hj_ins : (univ.filter fun c : Fin q ↦ (c.1 : ℤ) ≤ j.1) =
-        insert j (univ.filter fun c : Fin q ↦ (c.1 : ℤ) ≤ j.1 - 1) := by
+    have hj_ins : (univ.filter fun c : Fin q ↦ (c.val : ℤ) ≤ j.val) =
+        insert j (univ.filter fun c : Fin q ↦ (c.val : ℤ) ≤ j.val - 1) := by
       ext c; simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]; omega
     rw [hj_ins, sum_insert (by simp), add_sub_cancel_right]
-  have hdiff : P i.1 j.1 + P (i.1 - 1) (j.1 - 1) - P i.1 (j.1 - 1) - P (i.1 - 1) j.1 =
-      (P i.1 j.1 - P i.1 (j.1 - 1)) - (P (i.1 - 1) j.1 - P (i.1 - 1) (j.1 - 1)) := by abel
-  rw [hdiff, hrow_diff i.1, hrow_diff (i.1 - 1)]
-  have hi_ins : (univ.filter fun r : Fin p ↦ (r.1 : ℤ) ≤ i.1) =
-      insert i (univ.filter fun r : Fin p ↦ (r.1 : ℤ) ≤ i.1 - 1) := by
+  have hdiff : P i.val j.val +
+      P (i.val - 1) (j.val - 1) - P i.val (j.val - 1) - P (i.val - 1) j.val =
+      (P i.val j.val - P i.val (j.val - 1)) - (P (i.val - 1) j.val - P (i.val - 1) (j.val -
+          1)) := by abel
+  rw [hdiff, hrow_diff i.val, hrow_diff (i.val - 1)]
+  have hi_ins : (univ.filter fun r : Fin p ↦ (r.val : ℤ) ≤ i.val) =
+      insert i (univ.filter fun r : Fin p ↦ (r.val : ℤ) ≤ i.val - 1) := by
     ext r; simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]; omega
   rw [hi_ins, sum_insert (by simp), add_sub_cancel_right]
 
@@ -574,7 +586,7 @@ theorem span_unitarySwitchingMatrix_eq_zeroRowColSumSubmodule (p q : ℕ) (R : T
 noncomputable def basisZeroRowColSumSubmodule (p q : ℕ) (R : Type*) [Ring R] :
     Module.Basis (Fin (p - 1) × Fin (q - 1)) R (zeroRowColSumSubmodule p q R) :=
   Module.Basis.ofRepr
-    { toFun := fun M ↦ Finsupp.equivFunOnFinite.symm fun ab ↦ prefixSum2D M.1 ab.1 ab.2
+    { toFun := fun M ↦ Finsupp.equivFunOnFinite.symm fun ab ↦ prefixSum2D M.val ab.1 ab.2
       map_add' := fun M N ↦ by ext ab; simp
       map_smul' := fun r M ↦ by ext ab; simp
       invFun := fun f ↦
@@ -583,7 +595,7 @@ noncomputable def basisZeroRowColSumSubmodule (p q : ℕ) (R : Type*) [Ring R] :
           Submodule.sum_mem _ fun ab _ ↦ Submodule.smul_mem _ _
             (unitarySwitchingMatrix_mem_zeroRowColSumSubmodule ab.1 ab.2)⟩
       left_inv := fun M ↦ by
-        ext i j; have h := sum_prefixSum2D_smul_unitarySwitchingMatrix M.2
+        ext i j; have h := sum_prefixSum2D_smul_unitarySwitchingMatrix M.property
         simpa [Fintype.sum_prod_type] using congr_fun (congr_fun h i) j
       right_inv := fun f ↦ by
         ext ab; simp only [Finsupp.coe_equivFunOnFinite_symm, Fintype.sum_prod_type]
@@ -591,7 +603,7 @@ noncomputable def basisZeroRowColSumSubmodule (p q : ℕ) (R : Type*) [Ring R] :
 
 @[simp] theorem basisZeroRowColSumSubmodule_repr_apply {p q : ℕ} {R : Type*} [Ring R]
     (M : zeroRowColSumSubmodule p q R) (ab : Fin (p - 1) × Fin (q - 1)) :
-    (basisZeroRowColSumSubmodule p q R).repr M ab = prefixSum2D M.1 ab.1 ab.2 := rfl
+    (basisZeroRowColSumSubmodule p q R).repr M ab = prefixSum2D M.val ab.1 ab.2 := rfl
 
 @[simp] theorem basisZeroRowColSumSubmodule_apply {p q : ℕ} {R : Type*} [Ring R]
     (ab : Fin (p - 1) × Fin (q - 1)) :
@@ -973,25 +985,25 @@ theorem reflTransGen_adjCheckerboardSwitch_colSum_eq {A B : Matrix (Fin p) (Fin 
 /-- Every positive checkerboard switch strictly increases the weighted index sum
 `∑ i, ∑ j, i.1 * j.1 * A i j`. -/
 theorem PosSwitchStep.indexSum_lt {A B : Matrix (Fin p) (Fin q) ℕ} (h : PosSwitchStep A B) :
-    (∑ i : Fin p, ∑ j : Fin q, i.1 * j.1 * A i j) <
-      ∑ i : Fin p, ∑ j : Fin q, i.1 * j.1 * B i j := by
+    (∑ i : Fin p, ∑ j : Fin q, i.val * j.val * A i j) <
+      ∑ i : Fin p, ∑ j : Fin q, i.val * j.val * B i j := by
   rcases h with ⟨i, j, k, l, hneg, rfl⟩
   refine Int.ofNat_lt.mp ?_
-  let u : Fin p → ℤ := fun r ↦ (r.1 : ℤ)
-  let v : Fin q → ℤ := fun c ↦ (c.1 : ℤ)
+  let u : Fin p → ℤ := fun r ↦ (r.val : ℤ)
+  let v : Fin q → ℤ := fun c ↦ (c.val : ℤ)
   have hdot := dotProduct_switchingMatrix_mulVec i j k l u v
   rw [← map_intCast_posSwitch_sub hneg] at hdot
   have hcast :
-      ((∑ r : Fin p, ∑ c : Fin q, r.1 * c.1 * posSwitch A i j k l r c : ℕ) : ℤ) -
-        ((∑ r : Fin p, ∑ c : Fin q, r.1 * c.1 * A r c : ℕ) : ℤ) =
+      ((∑ r : Fin p, ∑ c : Fin q, r.val * c.val * posSwitch A i j k l r c : ℕ) : ℤ) -
+        ((∑ r : Fin p, ∑ c : Fin q, r.val * c.val * A r c : ℕ) : ℤ) =
         u ⬝ᵥ (((posSwitch A i j k l).map Int.ofNat - A.map Int.ofNat) *ᵥ v) := by
     simp only [dotProduct, mulVec, Matrix.sub_apply, Matrix.map_apply, Int.ofNat_eq_natCast,
       u, v]
     push_cast; simp_rw [← sum_sub_distrib, mul_sum]; refine sum_congr rfl fun r _ ↦ ?_
     refine sum_congr rfl fun c _ ↦ ?_; ring
-  have h1 : (0 : ℤ) < (j.1 : ℤ) - i.1 := by have : i.1 < j.1 := hneg.1; omega
-  have h2 : (0 : ℤ) < (l.1 : ℤ) - k.1 := by have : k.1 < l.1 := hneg.2.1; omega
-  have hpos : (0 : ℤ) < ((j.1 : ℤ) - i.1) * ((l.1 : ℤ) - k.1) := mul_pos h1 h2
+  have h1 : (0 : ℤ) < (j.val : ℤ) - i.val := by have : i.val < j.val := hneg.1; omega
+  have h2 : (0 : ℤ) < (l.val : ℤ) - k.val := by have : k.val < l.val := hneg.2.1; omega
+  have hpos : (0 : ℤ) < ((j.val : ℤ) - i.val) * ((l.val : ℤ) - k.val) := mul_pos h1 h2
   linarith [hdot, hcast]
 
 /-- The oriented positive-switch relation `PosSwitchStep` has no directed cycles. -/
@@ -1000,8 +1012,8 @@ theorem PosSwitchStep.irrefl_transGen (A : Matrix (Fin p) (Fin q) ℕ) :
   intro h
   have hlt : ∀ {X Y : Matrix (Fin p) (Fin q) ℕ},
       Relation.TransGen PosSwitchStep X Y →
-        (∑ i : Fin p, ∑ j : Fin q, i.1 * j.1 * X i j) <
-          ∑ i : Fin p, ∑ j : Fin q, i.1 * j.1 * Y i j := by
+        (∑ i : Fin p, ∑ j : Fin q, i.val * j.val * X i j) <
+          ∑ i : Fin p, ∑ j : Fin q, i.val * j.val * Y i j := by
     intro X Y hxy
     induction hxy with
     | single hstep => exact hstep.indexSum_lt
@@ -1117,17 +1129,17 @@ private lemma exists_min_alternating_cycle {p q : ℕ} {M : Matrix (Fin p) (Fin 
     {r₀ : Fin p} {c₀ : Fin q} (hstart : M r₀ c₀ = -1) :
     ∃ (k : ℕ), 2 ≤ k ∧ ∃ (rows : Fin k → Fin p) (cols : Fin k → Fin q),
       (∀ t : Fin k, M (rows t) (cols t) = 1) ∧
-      (∀ t : Fin k, M (rows ⟨(t.1 + 1) % k, Nat.mod_lt _ (Fin.pos t)⟩) (cols t) = -1) ∧
+      (∀ t : Fin k, M (rows ⟨(t.val + 1) % k, Nat.mod_lt _ (Fin.pos t)⟩) (cols t) = -1) ∧
       (∀ hk : 2 ≤ k, M (rows ⟨0, by omega⟩) (cols ⟨1, by omega⟩) ≠ 1) := by
   classical
   let State := {rc : Fin p × Fin q // M rc.1 rc.2 = -1}
-  have hnext_col (x : State) : ∃ c : Fin q, M x.1.1 c = 1 := by
-    have hrsum : ∑ c : Fin q, M x.1.1 c = 0 := by
-      simpa only [rowSum_apply, Pi.zero_apply] using congr_fun hrow x.1.1
-    obtain ⟨c, hc⟩ := exists_pos_of_sum_eq_zero_of_exists_neg hrsum (by rw [x.2]; omega)
-    rcases hvals x.1.1 c with h | h | h <;> [omega; omega; exact ⟨c, h⟩]
+  have hnext_col (x : State) : ∃ c : Fin q, M x.val.1 c = 1 := by
+    have hrsum : ∑ c : Fin q, M x.val.1 c = 0 := by
+      simpa only [rowSum_apply, Pi.zero_apply] using congr_fun hrow x.val.1
+    obtain ⟨c, hc⟩ := exists_pos_of_sum_eq_zero_of_exists_neg hrsum (by rw [x.property]; omega)
+    rcases hvals x.val.1 c with h | h | h <;> [omega; omega; exact ⟨c, h⟩]
   let midColOf (x : State) : Fin q := Classical.choose (hnext_col x)
-  have hmidColOf (x : State) : M x.1.1 (midColOf x) = 1 := Classical.choose_spec (hnext_col x)
+  have hmidColOf (x : State) : M x.val.1 (midColOf x) = 1 := Classical.choose_spec (hnext_col x)
   have hnext_row (x : State) : ∃ r : Fin p, M r (midColOf x) = -1 := by
     have hcsum : ∑ r : Fin p, M r (midColOf x) = 0 := by
       simpa only [colSum_apply, Pi.zero_apply] using congr_fun hcol (midColOf x)
@@ -1136,74 +1148,74 @@ private lemma exists_min_alternating_cycle {p q : ℕ} {M : Matrix (Fin p) (Fin 
   let step (x : State) : State :=
     ⟨(Classical.choose (hnext_row x), midColOf x), Classical.choose_spec (hnext_row x)⟩
   let seq (n : ℕ) : State := step^[n] ⟨(r₀, c₀), hstart⟩
-  have hseq_neg (n : ℕ) : M (seq (n + 1)).1.1 (midColOf (seq n)) = -1 := by
+  have hseq_neg (n : ℕ) : M (seq (n + 1)).val.1 (midColOf (seq n)) = -1 := by
     rw [show seq (n + 1) = step (seq n) from Function.iterate_succ_apply' step n _]
-    exact (step (seq n)).2
+    exact (step (seq n)).property
   let P (k : ℕ) : Prop :=
     2 ≤ k ∧ ∃ (rows : Fin k → Fin p) (cols : Fin k → Fin q),
       (∀ t : Fin k, M (rows t) (cols t) = 1) ∧
-      (∀ t : Fin k, M (rows ⟨(t.1 + 1) % k, Nat.mod_lt _ (Fin.pos t)⟩) (cols t) = -1)
+      (∀ t : Fin k, M (rows ⟨(t.val + 1) % k, Nat.mod_lt _ (Fin.pos t)⟩) (cols t) = -1)
   have hex : ∃ k, P k := by
     obtain ⟨u, v, huv, hrow_eq⟩ := Fintype.exists_ne_map_eq_of_card_lt
-      (fun i : Fin (p + 1) ↦ (seq i.1).1.1) (by simp)
-    have hpair : ∀ a b : ℕ, a < b → (seq a).1.1 = (seq b).1.1 → ∃ k, P k := by
+      (fun i : Fin (p + 1) ↦ (seq i.val).val.1) (by simp)
+    have hpair : ∀ a b : ℕ, a < b → (seq a).val.1 = (seq b).val.1 → ∃ k, P k := by
       intro a b hab hfab; set k := b - a; have hk_pos : 0 < k := by omega
-      let rows : Fin k → Fin p := fun t ↦ (seq (a + t.1)).1.1
-      let cols : Fin k → Fin q := fun t ↦ midColOf (seq (a + t.1))
-      have hpos : ∀ t : Fin k, M (rows t) (cols t) = 1 := fun t ↦ hmidColOf (seq (a + t.1))
+      let rows : Fin k → Fin p := fun t ↦ (seq (a + t.val)).val.1
+      let cols : Fin k → Fin q := fun t ↦ midColOf (seq (a + t.val))
+      have hpos : ∀ t : Fin k, M (rows t) (cols t) = 1 := fun t ↦ hmidColOf (seq (a + t.val))
       have hneg : ∀ t : Fin k,
-          M (rows ⟨(t.1 + 1) % k, Nat.mod_lt _ (Fin.pos t)⟩) (cols t) = -1 := by
-        intro t; by_cases hlast : t.1 + 1 < k
-        · simpa only [rows, cols, Nat.mod_eq_of_lt hlast, Nat.add_assoc] using hseq_neg (a + t.1)
-        · have hmod : (t.1 + 1) % k = 0 := by rw [show t.1 + 1 = k by omega, Nat.mod_self]
-          have hwrap : (seq (a + 0)).1.1 = (seq (a + t.1 + 1)).1.1 := by
-            rw [add_zero, show a + t.1 + 1 = b by omega, hfab]
-          simpa only [rows, cols, hmod, hwrap] using hseq_neg (a + t.1)
+          M (rows ⟨(t.val + 1) % k, Nat.mod_lt _ (Fin.pos t)⟩) (cols t) = -1 := by
+        intro t; by_cases hlast : t.val + 1 < k
+        · simpa only [rows, cols, Nat.mod_eq_of_lt hlast, Nat.add_assoc] using hseq_neg (a + t.val)
+        · have hmod : (t.val + 1) % k = 0 := by rw [show t.val + 1 = k by omega, Nat.mod_self]
+          have hwrap : (seq (a + 0)).val.1 = (seq (a + t.val + 1)).val.1 := by
+            rw [add_zero, show a + t.val + 1 = b by omega, hfab]
+          simpa only [rows, cols, hmod, hwrap] using hseq_neg (a + t.val)
       have hk2 : 2 ≤ k := by
         by_contra hk1; have hkeq : k = 1 := by omega
         have h1 := hpos ⟨0, hk_pos⟩; have h2 := hneg ⟨0, hk_pos⟩
         simp only [show (0 + 1) % k = 0 by rw [hkeq]] at h2; omega
       exact ⟨k, hk2, rows, cols, hpos, hneg⟩
     rcases lt_or_gt_of_ne (fun h ↦ huv (Fin.ext h)) with hlt | hgt
-    · exact hpair u.1 v.1 hlt hrow_eq
-    · exact hpair v.1 u.1 hgt hrow_eq.symm
+    · exact hpair u.val v.val hlt hrow_eq
+    · exact hpair v.val u.val hgt hrow_eq.symm
   set k := Nat.find hex
   obtain ⟨hk2, rows, cols, hpos, hneg⟩ := Nat.find_spec hex
   refine ⟨k, hk2, rows, cols, hpos, hneg, fun _ hshortcut ↦ ?_⟩
   have hk3 : 3 ≤ k := by
     by_contra hk_le2; have hkeq : k = 2 := by omega
     have hneg1 := hneg ⟨1, by omega⟩
-    have hidx : (⟨((⟨1, by omega⟩ : Fin k).1 + 1) % k, Nat.mod_lt _ (by omega)⟩ : Fin k) =
+    have hidx : (⟨((⟨1, by omega⟩ : Fin k).val + 1) % k, Nat.mod_lt _ (by omega)⟩ : Fin k) =
         ⟨0, by omega⟩ := Fin.ext (by dsimp; rw [hkeq])
     rw [hidx] at hneg1; omega
   have hP_prev : P (k - 1) := by
     refine ⟨by omega,
-      fun t ↦ if t.1 = 0 then rows ⟨0, by omega⟩ else rows ⟨t.1 + 1, by omega⟩,
-      fun t ↦ cols ⟨t.1 + 1, by omega⟩,
-      fun t ↦ by by_cases ht0 : t.1 = 0 <;> simp [ht0, hshortcut, hpos],
+      fun t ↦ if t.val = 0 then rows ⟨0, by omega⟩ else rows ⟨t.val + 1, by omega⟩,
+      fun t ↦ cols ⟨t.val + 1, by omega⟩,
+      fun t ↦ by by_cases ht0 : t.val = 0 <;> simp [ht0, hshortcut, hpos],
       fun t ↦ ?_⟩
     dsimp only
     split_ifs with h0
-    · have hge : k - 1 ≤ t.1 + 1 := by
+    · have hge : k - 1 ≤ t.val + 1 := by
         by_contra hlt
         rw [Nat.mod_eq_of_lt (by omega)] at h0; omega
-      have hlast : t.1 + 1 = k - 1 := by omega
-      have horig := hneg ⟨t.1 + 1, by omega⟩
-      have hidx : (⟨((⟨t.1 + 1, by omega⟩ : Fin k).1 + 1) % k,
+      have hlast : t.val + 1 = k - 1 := by omega
+      have horig := hneg ⟨t.val + 1, by omega⟩
+      have hidx : (⟨((⟨t.val + 1, by omega⟩ : Fin k).val + 1) % k,
           Nat.mod_lt _ (by omega)⟩ : Fin k) = ⟨0, by omega⟩ :=
-        Fin.ext (by dsimp; rw [show t.1 + 1 + 1 = k by omega, Nat.mod_self])
+        Fin.ext (by dsimp; rw [show t.val + 1 + 1 = k by omega, Nat.mod_self])
       rwa [hidx] at horig
-    · have hlt : t.1 + 1 < k - 1 := by
+    · have hlt : t.val + 1 < k - 1 := by
         by_contra hge
-        have hlast : t.1 + 1 = k - 1 := by omega
+        have hlast : t.val + 1 = k - 1 := by omega
         rw [hlast, Nat.mod_self] at h0; exact h0 rfl
-      have horig := hneg ⟨t.1 + 1, by omega⟩
-      have hidx1 : (⟨((⟨t.1 + 1, by omega⟩ : Fin k).1 + 1) % k,
-          Nat.mod_lt _ (by omega)⟩ : Fin k) = ⟨t.1 + 1 + 1, by omega⟩ :=
+      have horig := hneg ⟨t.val + 1, by omega⟩
+      have hidx1 : (⟨((⟨t.val + 1, by omega⟩ : Fin k).val + 1) % k,
+          Nat.mod_lt _ (by omega)⟩ : Fin k) = ⟨t.val + 1 + 1, by omega⟩ :=
         Fin.ext (by dsimp; exact Nat.mod_eq_of_lt (by omega))
-      have hidx2 : (⟨(t.1 + 1) % (k - 1) + 1,
-          by have := Nat.mod_lt (t.1 + 1) (show 0 < k - 1 by omega); omega⟩ : Fin k) =
-          ⟨t.1 + 1 + 1, by omega⟩ :=
+      have hidx2 : (⟨(t.val + 1) % (k - 1) + 1,
+          by have := Nat.mod_lt (t.val + 1) (show 0 < k - 1 by omega); omega⟩ : Fin k) =
+          ⟨t.val + 1 + 1, by omega⟩ :=
         Fin.ext (by dsimp; rw [Nat.mod_eq_of_lt hlt])
       rw [hidx1] at horig; rwa [hidx2]
   exact Nat.find_min hex (by omega : k - 1 < k) hP_prev
@@ -1344,7 +1356,7 @@ theorem exists_twoStep_posSwitch_not_adj_fin3 :
       P.IsZeroOneValued ∧ I.IsZeroOneValued ∧
         PosSwitchStep P M ∧ PosSwitchStep M I ∧
         Relation.ReflTransGen AdjCheckerboardSwitch P I ∧ ¬ AdjCheckerboardSwitch P I := by
-  let P : Matrix (Fin 3) (Fin 3) ℕ := Matrix.of fun i j ↦ if (i.1 + 1) % 3 = j.1 then 1 else 0
+  let P : Matrix (Fin 3) (Fin 3) ℕ := Matrix.of fun i j ↦ if (i.val + 1) % 3 = j.val then 1 else 0
   let I : Matrix (Fin 3) (Fin 3) ℕ := Matrix.of fun i j ↦ if i = j then 1 else 0
   let M : Matrix (Fin 3) (Fin 3) ℕ := posSwitch P 0 2 0 1
   have hP : P.IsZeroOneValued := fun i j ↦ by simp only [P, of_apply]; split_ifs <;> simp
@@ -1381,7 +1393,7 @@ theorem exists_not_reflTransGen_adjCheckerboardSwitch_fin2 :
       A.IsZeroOneValued ∧ B.IsZeroOneValued ∧ A.rowSum = B.rowSum ∧ A.colSum ≠ B.colSum ∧
         ¬ Relation.ReflTransGen AdjCheckerboardSwitch A B := by
   let A : Matrix (Fin 2) (Fin 2) ℕ := Matrix.of fun i j ↦ if i = j then 1 else 0
-  let B : Matrix (Fin 2) (Fin 2) ℕ := Matrix.of fun _ j ↦ if j.1 = 0 then 1 else 0
+  let B : Matrix (Fin 2) (Fin 2) ℕ := Matrix.of fun _ j ↦ if j.val = 0 then 1 else 0
   have hA : A.IsZeroOneValued := fun i j ↦ by simp only [A, of_apply]; split_ifs <;> simp
   have hB : B.IsZeroOneValued := fun i j ↦ by simp only [B, of_apply]; split_ifs <;> simp
   have hrow : A.rowSum = B.rowSum := by ext i; fin_cases i <;> simp [A, B, rowSum_apply]
@@ -1400,10 +1412,10 @@ theorem exists_prefixSum2D_basis_witness_fin3 :
       T 0 0 = 1 ∧ T 0 1 = 0 ∧ T 1 0 = 1 ∧ T 1 1 = 1 ∧
       M = ∑ a : Fin 2, ∑ b : Fin 2,
         T a b • (unitarySwitchingMatrix a b : Matrix (Fin 3) (Fin 3) ℤ) := by
-  let P : Matrix (Fin 3) (Fin 3) ℤ := Matrix.of fun i j ↦ if (i.1 + 1) % 3 = j.1 then 1 else 0
+  let P : Matrix (Fin 3) (Fin 3) ℤ := Matrix.of fun i j ↦ if (i.val + 1) % 3 = j.val then 1 else 0
   let I : Matrix (Fin 3) (Fin 3) ℤ := Matrix.of fun i j ↦ if i = j then 1 else 0
   let M : Matrix (Fin 3) (Fin 3) ℤ := I - P
-  let T : Fin 2 → Fin 2 → ℤ := fun a b ↦ if a.1 = 0 ∧ b.1 = 1 then 0 else 1
+  let T : Fin 2 → Fin 2 → ℤ := fun a b ↦ if a.val = 0 ∧ b.val = 1 then 0 else 1
   have hM : M ∈ zeroRowColSumSubmodule 3 3 ℤ := by
     rw [mem_zeroRowColSumSubmodule_iff]
     constructor

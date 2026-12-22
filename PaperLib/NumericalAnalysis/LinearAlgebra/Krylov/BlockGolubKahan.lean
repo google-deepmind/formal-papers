@@ -32,7 +32,7 @@ bidiagonal matrices, local loss of orthogonality, and $k$-step block Golub–Kah
 
 ## Main declarations
 
-- `Matrix.norm_trace_mul_le_frobenius`, `Matrix.abs_trace_mul_le_frobenius`,
+- `Matrix.abs_trace_mul_le_frobenius`,
   `Matrix.norm_trace_conjTranspose_mul_mul_le`, `Matrix.abs_trace_transpose_mul_mul_le`,
   `Matrix.IsUnitaryCols.frobenius_norm_mul_conjTranspose_right`,
   `Matrix.IsUnitaryCols.opNorm_toEuclideanCLM_le_one`,
@@ -50,6 +50,11 @@ bidiagonal matrices, local loss of orthogonality, and $k$-step block Golub–Kah
   `Matrix.IsBlockGolubKahan.range_pow_mul_le`, `Matrix.IsBlockGolubKahan.range_eq_krylov`,
   `Matrix.exists_localOrthLoss_zero_ghost_fin_three`,
   `Matrix.exists_isBlockGolubKahan_and_not_fin_two`.
+
+## References
+
+* Eric Hallman, *A Block Bidiagonalization Method for Fixed-Accuracy Low-Rank Matrix
+  Approximation*, arXiv:2101.01247 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -66,19 +71,11 @@ open scoped Matrix.Norms.Frobenius
 
 variable {𝕜 m n p q : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [Fintype p] [Fintype q]
 
-/-- **Frobenius trace Cauchy–Schwarz**: `‖(A * B).trace‖ ≤ ‖A‖_F * ‖B‖_F`. -/
-theorem norm_trace_mul_le_frobenius (A : Matrix m n 𝕜) (B : Matrix n m 𝕜) :
-    ‖(A * B).trace‖ ≤ ‖A‖ * ‖B‖ := by
-  have htr : (A * B).trace = ⟪Aᴴ, B⟫_𝕜 := by
-    rw [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_conjTranspose]
-  rw [htr, ← frobenius_norm_conjTranspose A]
-  exact norm_inner_le_norm Aᴴ B
-
-/-- Real specialization of `Matrix.norm_trace_mul_le_frobenius`:
+/-- Real specialization of `Matrix.norm_trace_mul_le_frobenius_norm_mul`:
 `|(A * B).trace| ≤ ‖A‖_F * ‖B‖_F`. -/
 theorem abs_trace_mul_le_frobenius (A : Matrix m n ℝ) (B : Matrix n m ℝ) :
     |(A * B).trace| ≤ ‖A‖ * ‖B‖ := by
-  simpa only [Real.norm_eq_abs] using norm_trace_mul_le_frobenius A B
+  simpa only [Real.norm_eq_abs] using norm_trace_mul_le_frobenius_norm_mul A B
 
 /-- **Bilinear spectral–Frobenius trace bound**:
 `‖(Xᴴ * E * Y).trace‖ ≤ ‖E‖_{2 → 2} * ‖X‖_F * ‖Y‖_F`. -/
@@ -159,9 +156,9 @@ theorem IsUnitaryCols.frobenius_norm_sq_sub_mul_conjTranspose_mul [DecidableEq p
     rw [h1] at hsplit
     rwa [h2] at hsplit
   have hsum : ‖A‖ ^ 2 = ‖Qᴴ * A‖ ^ 2 + ‖A - Q * (Qᴴ * A)‖ ^ 2 := by
-    rw [frobenius_norm_sq_eq_sum_col_norm_sq A,
-      frobenius_norm_sq_eq_sum_col_norm_sq (Qᴴ * A),
-      frobenius_norm_sq_eq_sum_col_norm_sq (A - Q * (Qᴴ * A)), ← Finset.sum_add_distrib]
+    rw [frobenius_norm_sq_eq_sum_norm_col_sq A,
+      frobenius_norm_sq_eq_sum_norm_col_sq (Qᴴ * A),
+      frobenius_norm_sq_eq_sum_norm_col_sq (A - Q * (Qᴴ * A)), ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun j _ ↦ hcol j
   linarith
 
@@ -347,20 +344,13 @@ section FrobeniusBlocks
 
 open scoped Matrix.Norms.Frobenius
 
-private lemma frobenius_norm_sq_eq_sum_norm_sq_gen {α β 𝕜 : Type*} [RCLike 𝕜]
-    [Fintype α] [Fintype β] (A : Matrix α β 𝕜) :
-    ‖A‖ ^ 2 = ∑ x : α, ∑ y : β, ‖A x y‖ ^ 2 := by
-  rw [frobenius_norm_def, ← Real.sqrt_eq_rpow,
-    Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity)]
-  simp_rw [Real.rpow_two]
-
 /-- Squared Frobenius norm of a block-column-partitioned matrix as the sum of block-column norms. -/
 theorem frobenius_norm_sq_eq_sum_blockCol {α 𝕜 : Type*} [RCLike 𝕜] [Fintype α]
     {p : ℕ} {c : Fin p → ℕ} (M : Matrix α (Σ j : Fin p, Fin (c j)) 𝕜) :
     ‖M‖ ^ 2 = ∑ j : Fin p, ‖blockCol M j‖ ^ 2 := by
-  rw [frobenius_norm_sq_eq_sum_norm_sq_gen, Finset.sum_comm, Fintype.sum_sigma]
+  rw [frobenius_norm_sq_eq_sum_norm_sq, Finset.sum_comm, Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [frobenius_norm_sq_eq_sum_norm_sq_gen, Finset.sum_comm]; rfl
+  rw [frobenius_norm_sq_eq_sum_norm_sq, Finset.sum_comm]; rfl
 
 /-- Squared Frobenius norm of `blockCols U` as `∑ i, ‖U i‖_F^2`. -/
 theorem frobenius_norm_sq_blockCols {m k : ℕ} {r : Fin k → ℕ} {𝕜 : Type*} [RCLike 𝕜]
@@ -374,11 +364,11 @@ theorem frobenius_norm_sq_eq_sum_blockEntry {k p : ℕ} {r : Fin k → ℕ} {c :
     {𝕜 : Type*} [RCLike 𝕜]
     (B : Matrix (Σ i : Fin k, Fin (r i)) (Σ j : Fin p, Fin (c j)) 𝕜) :
     ‖B‖ ^ 2 = ∑ j : Fin p, ∑ i : Fin k, ‖blockEntry B i j‖ ^ 2 := by
-  rw [frobenius_norm_sq_eq_sum_norm_sq_gen, Finset.sum_comm, Fintype.sum_sigma]
+  rw [frobenius_norm_sq_eq_sum_norm_sq, Finset.sum_comm, Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [Finset.sum_comm, Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [frobenius_norm_sq_eq_sum_norm_sq_gen]; rfl
+  rw [frobenius_norm_sq_eq_sum_norm_sq]; rfl
 
 /-- Squared Frobenius norm of `blockUpperBidiag R_blk L_blk` equals the sum of squared Frobenius
 norms of its `R_blk` and `L_blk` blocks. -/
@@ -472,7 +462,7 @@ noncomputable def localOrthLoss {m k : ℕ} {r : Fin k → ℕ}
     ((Finset.univ.sup fun i : Fin k ↦
         ‖((U i)ᵀ * U i - 1).toEuclideanLin.toContinuousLinearMap‖₊ : ℝ≥0) : ℝ)
     ((Finset.univ.sup fun i : Fin (k - 1) ↦
-        ‖((U ⟨i.1, by omega⟩)ᵀ * U ⟨i.1 + 1, by omega⟩).toEuclideanLin.toContinuousLinearMap‖₊ :
+        ‖((U ⟨i.val, by omega⟩)ᵀ * U ⟨i.val + 1, by omega⟩).toEuclideanLin.toContinuousLinearMap‖₊ :
         ℝ≥0) : ℝ)
 
 theorem localOrthLoss_def {m k : ℕ} {r : Fin k → ℕ}
@@ -482,8 +472,8 @@ theorem localOrthLoss_def {m k : ℕ} {r : Fin k → ℕ}
         ((Finset.univ.sup fun i : Fin k ↦
             ‖((U i)ᵀ * U i - 1).toEuclideanLin.toContinuousLinearMap‖₊ : ℝ≥0) : ℝ)
         ((Finset.univ.sup fun i : Fin (k - 1) ↦
-            ‖((U ⟨i.1, by omega⟩)ᵀ *
-                U ⟨i.1 + 1, by omega⟩).toEuclideanLin.toContinuousLinearMap‖₊ :
+            ‖((U ⟨i.val, by omega⟩)ᵀ *
+                U ⟨i.val + 1, by omega⟩).toEuclideanLin.toContinuousLinearMap‖₊ :
             ℝ≥0) : ℝ) := rfl
 
 /-- `Matrix.localOrthLoss U` is unconditionally nonnegative. -/
@@ -504,21 +494,21 @@ theorem opNorm_transpose_mul_self_sub_one_le_localOrthLoss {m k : ℕ} {r : Fin 
 `‖(U ⟨i, _⟩)ᵀ * U ⟨i + 1, _⟩‖_{2 → 2} ≤ localOrthLoss U`. -/
 theorem opNorm_transpose_mul_succ_le_localOrthLoss {m k : ℕ} {r : Fin k → ℕ}
     (U : ∀ i : Fin k, Matrix (Fin m) (Fin (r i)) ℝ) (i : Fin (k - 1)) :
-    ‖((U ⟨i.1, by omega⟩)ᵀ * U ⟨i.1 + 1, by omega⟩).toEuclideanLin.toContinuousLinearMap‖ ≤
+    ‖((U ⟨i.val, by omega⟩)ᵀ * U ⟨i.val + 1, by omega⟩).toEuclideanLin.toContinuousLinearMap‖ ≤
       localOrthLoss U := by
   refine le_trans ?_ (le_max_right _ _)
   exact_mod_cast Finset.le_sup (f := fun i : Fin (k - 1) ↦
-    ‖((U ⟨i.1, by omega⟩)ᵀ * U ⟨i.1 + 1, by omega⟩).toEuclideanLin.toContinuousLinearMap‖₊)
+    ‖((U ⟨i.val, by omega⟩)ᵀ * U ⟨i.val + 1, by omega⟩).toEuclideanLin.toContinuousLinearMap‖₊)
     (Finset.mem_univ i)
 
 /-- Adjacent-block orthogonality error bound in reversed transpose order:
 `‖(U ⟨i + 1, _⟩)ᵀ * U ⟨i, _⟩‖_{2 → 2} ≤ localOrthLoss U`. -/
 theorem opNorm_transpose_succ_mul_le_localOrthLoss {m k : ℕ} {r : Fin k → ℕ}
     (U : ∀ i : Fin k, Matrix (Fin m) (Fin (r i)) ℝ) (i : Fin (k - 1)) :
-    ‖((U ⟨i.1 + 1, by omega⟩)ᵀ * U ⟨i.1, by omega⟩).toEuclideanLin.toContinuousLinearMap‖ ≤
+    ‖((U ⟨i.val + 1, by omega⟩)ᵀ * U ⟨i.val, by omega⟩).toEuclideanLin.toContinuousLinearMap‖ ≤
       localOrthLoss U := by
-  let A := (U ⟨i.1, by omega⟩)ᵀ * U ⟨i.1 + 1, by omega⟩
-  have htr : (U ⟨i.1 + 1, by omega⟩)ᵀ * U ⟨i.1, by omega⟩ = Aᴴ := by
+  let A := (U ⟨i.val, by omega⟩)ᵀ * U ⟨i.val + 1, by omega⟩
+  have htr : (U ⟨i.val + 1, by omega⟩)ᵀ * U ⟨i.val, by omega⟩ = Aᴴ := by
     simp [A, conjTranspose_eq_transpose_of_trivial, transpose_mul]
   have heq : ‖Aᴴ.toEuclideanLin.toContinuousLinearMap‖ =
       ‖A.toEuclideanLin.toContinuousLinearMap‖ := by
@@ -538,10 +528,10 @@ theorem localOrthLoss_prefix {m j k : ℕ} (hjk : j ≤ k) {r : Fin k → ℕ}
         1).toEuclideanLin.toContinuousLinearMap‖₊ ≤ c
     rw [← NNReal.coe_le_coe]
     exact opNorm_transpose_mul_self_sub_one_le_localOrthLoss U (Fin.castLE hjk i)
-  · change ‖((U ⟨i.1, by omega⟩)ᵀ *
-        U ⟨i.1 + 1, by omega⟩).toEuclideanLin.toContinuousLinearMap‖₊ ≤ c
+  · change ‖((U ⟨i.val, by omega⟩)ᵀ *
+        U ⟨i.val + 1, by omega⟩).toEuclideanLin.toContinuousLinearMap‖₊ ≤ c
     rw [← NNReal.coe_le_coe]
-    exact opNorm_transpose_mul_succ_le_localOrthLoss U ⟨i.1, by omega⟩
+    exact opNorm_transpose_mul_succ_le_localOrthLoss U ⟨i.val, by omega⟩
 
 /-- If `blockCols U` has orthonormal columns, then `localOrthLoss U = 0`. -/
 theorem localOrthLoss_eq_zero_of_isOrthonormalCols {m k : ℕ} {r : Fin k → ℕ}
@@ -562,7 +552,7 @@ theorem localOrthLoss_eq_zero_of_isOrthonormalCols {m k : ℕ} {r : Fin k → �
   refine max_le (NNReal.coe_le_coe.mpr (Finset.sup_le fun i _ ↦ ?_))
     (NNReal.coe_le_coe.mpr (Finset.sup_le fun i _ ↦ ?_))
   · rw [hself i, map_zero, map_zero, nnNorm_zero]
-  · rw [hadj _ _ (Fin.ne_of_lt (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.1))),
+  · rw [hadj _ _ (Fin.ne_of_lt (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.val))),
       map_zero, map_zero, nnNorm_zero]
 
 open scoped Matrix.Norms.Frobenius in
@@ -623,10 +613,10 @@ private lemma abs_frobenius_norm_sq_add_mul_sub_le {m a₁ a₂ b : ℕ} {ε : �
 
 private lemma opNorm_transpose_mul_le_localOrthLoss_of_eq_succ {m k : ℕ} {r : Fin k → ℕ}
     (U : ∀ i : Fin k, Matrix (Fin m) (Fin (r i)) ℝ) {i₁ i₂ : Fin k}
-    (hlt : i₁.1 + 1 < k) (h12 : i₂ = ⟨i₁.1 + 1, hlt⟩) :
+    (hlt : i₁.val + 1 < k) (h12 : i₂ = ⟨i₁.val + 1, hlt⟩) :
     ‖((U i₂)ᵀ * U i₁).toEuclideanLin.toContinuousLinearMap‖ ≤ localOrthLoss U := by
   subst h12
-  exact opNorm_transpose_succ_mul_le_localOrthLoss U ⟨i₁.1, by omega⟩
+  exact opNorm_transpose_succ_mul_le_localOrthLoss U ⟨i₁.val, by omega⟩
 
 open scoped Matrix.Norms.Frobenius in
 /-- **Block-bidiagonal Frobenius distortion under local loss of orthogonality**: for any
@@ -1292,13 +1282,13 @@ theorem IsBlockGolubKahan.range_eq_krylov {m n k b : ℕ}
         exact hmono (ihU hUx)
   refine ⟨le_antisymm ?_ ?_, fun hk ↦ le_antisymm ?_ ?_⟩
   · rw [range_mulVecLin_blockCols]
-    refine iSup_le fun j ↦ (hrev j.1).1 (Nat.lt_succ_iff.mp j.2) |>.trans ?_
-    exact iSup₂_mono' fun s hs ↦ ⟨s, hs.trans (Nat.lt_succ_iff.mp j.2), le_rfl⟩
+    refine iSup_le fun j ↦ (hrev j.val).1 (Nat.lt_succ_iff.mp j.isLt) |>.trans ?_
+    exact iSup₂_mono' fun s hs ↦ ⟨s, hs.trans (Nat.lt_succ_iff.mp j.isLt), le_rfl⟩
   · rw [range_mulVecLin_blockCols, blockRightKrylovSubmodule]
     refine iSup_le fun s ↦ iSup_le fun hs ↦ (hfwd.1 s hs).trans ?_
     exact iSup_le fun j ↦ le_iSup (fun i : Fin (k + 1) ↦ LinearMap.range (V i).mulVecLin) _
   · rw [range_mulVecLin_blockCols]
-    refine iSup_le fun i ↦ (hrev i.1).2 i.isLt |>.trans ?_
+    refine iSup_le fun i ↦ (hrev i.val).2 i.isLt |>.trans ?_
     exact iSup₂_mono' fun s hs ↦ ⟨s, hs.trans (Nat.le_sub_one_of_lt i.isLt), le_rfl⟩
   · rw [range_mulVecLin_blockCols, blockLeftKrylovSubmodule]
     refine iSup_le fun s ↦ iSup_le fun hs ↦ (hfwd.2 s (by omega)).trans ?_
@@ -1324,7 +1314,7 @@ theorem exists_localOrthLoss_zero_ghost_fin_three :
   have hself (i : Fin 3) : (U i)ᵀ * U i - 1 = 0 := by
     rw [sub_eq_zero]; ext a b; fin_cases a; fin_cases b; fin_cases i <;>
       simp [U, Matrix.mul_apply]
-  have hadj (i : Fin 2) : (U ⟨i.1, by omega⟩)ᵀ * U ⟨i.1 + 1, by omega⟩ = 0 := by
+  have hadj (i : Fin 2) : (U ⟨i.val, by omega⟩)ᵀ * U ⟨i.val + 1, by omega⟩ = 0 := by
     ext a b; fin_cases a; fin_cases b; fin_cases i <;>
       simp [U, Matrix.mul_apply]
   refine ⟨U, ?_, fun h ↦ ?_⟩
@@ -1369,13 +1359,9 @@ theorem exists_isBlockGolubKahan_and_not_fin_two :
           blockUpperBidiag]
   have hB2 : ‖B‖ ^ 2 = 5 := by
     rw [frobenius_norm_sq_blockUpperBidiag]
-    have hr : ‖Rblk‖ ^ 2 = 1 := by
-      rw [frobenius_norm_sq_eq_sum_norm_sq_gen]; simp [Rblk]
-    have hl : ‖Lblk‖ ^ 2 = 4 := by
-      rw [frobenius_norm_sq_eq_sum_norm_sq_gen]; simp [Lblk]; norm_num
-    simp [hr, hl]; norm_num
+    simp [Rblk, Lblk]; norm_num
   have hA2 : ‖A‖ ^ 2 = 14 := by
-    rw [frobenius_norm_sq_eq_sum_norm_sq_gen, Fin.sum_univ_two, Fin.sum_univ_two]
+    rw [frobenius_norm_sq_eq_sum_norm_sq, Fin.sum_univ_two, Fin.sum_univ_two]
     simp [A]; norm_num
   refine ⟨⟨U, V, B, hGK, ?_, by linarith⟩, ⟨fun _ ↦ 0, V, B, fun h ↦ ?_⟩⟩
   · rw [hGK.frobenius_norm_sq_sub_eq, hA2, hB2]; norm_num

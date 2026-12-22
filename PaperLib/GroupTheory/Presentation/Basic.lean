@@ -58,6 +58,11 @@ certificates (`TauCeti.NormalClosureProgram`) to `Group.Presentation` and `Prese
   to `Group.Presentation` and `Group.IsFinitelyPresented`.
 * `PresentedGroup.nontrivial_prodPresentations_zmod_two_three`,
   `Group.nontrivial_presentedGroup_mulTable_perm_fin_three`: concrete `[Nontrivial]` witnesses.
+
+## References
+
+* Marc Lackenby, *Every finite group admits a just finite presentation*, arXiv:2605.10402 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

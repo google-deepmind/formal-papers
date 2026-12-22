@@ -39,6 +39,11 @@ Lean axioms):
   `not_hasRightDeductiveUniformInterpolation_of_not_isCoherentVariety`:
   direct coherence obstruction for single-formula right uniform interpolation in logics with
   conjunction, and failure of both uniform interpolation properties over non-coherent varieties.
+
+## References
+
+* Jonte Deakin, Ian Shillito, *Bi-intuitionistic logics through the abstract algebraic logic
+  lens*, arXiv:2503.17159 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -259,7 +264,7 @@ private lemma varFinset_relabel_subtype_val_subset {α : Type*} [DecidableEq α]
     {Y : Set α} (t : L.Term Y) : ((t.relabel Subtype.val).varFinset : Set α) ⊆ Y := by
   classical
   rw [varFinset_relabel]; rintro a ha
-  rcases Finset.mem_image.mp (Finset.mem_coe.mp ha) with ⟨y, _, rfl⟩; exact y.2
+  rcases Finset.mem_image.mp (Finset.mem_coe.mp ha) with ⟨y, _, rfl⟩; exact y.property
 
 private lemma varFinset_empty_term (t : L.Term Empty) : t.varFinset = ∅ :=
   Finset.eq_empty_iff_forall_notMem.mpr fun e ↦ Empty.elim e
@@ -504,7 +509,8 @@ theorem IsFinitelyPresentedIn.exists_finset_ker_eq_eqConseqCongruence
     Φ.image fun p ↦ (p.1.subst u, p.2.subst u)
   let RY : Finset (L.Term (Y₀ : Set ℕ) × L.Term (Y₀ : Set ℕ)) :=
     Y₀.attach.image fun y ↦
-      (Term.var ⟨y.1, Finset.mem_coe.mpr y.2⟩, (w ⟨y.1, Finset.mem_coe.mpr y.2⟩).subst u)
+      (Term.var ⟨y.val, Finset.mem_coe.mpr y.property⟩,
+          (w ⟨y.val, Finset.mem_coe.mpr y.property⟩).subst u)
   let Θ₀ : Finset (L.Term (Y₀ : Set ℕ) × L.Term (Y₀ : Set ℕ)) := ΦY ∪ RY
   refine ⟨Θ₀, Congruence.ext fun t₁ t₂ ↦ ⟨fun hker ↦ ?_, fun heqc ↦ ?_⟩⟩
   · have hq12 : q t₁ = q t₂ := hker
@@ -512,11 +518,12 @@ theorem IsFinitelyPresentedIn.exists_finset_ker_eq_eqConseqCongruence
       rw [← θZ.quotMk_eq_iff, heq_w t₁, heq_w t₂, hq12]
     rw [eqConseqCongruence_rel]; intro B hB v hv
     have hv_var : ∀ y : ↥(Y₀ : Set ℕ),
-        v y.1 = (((w y).subst u).relabel Subtype.val).realize v := fun y ↦ by
+        v y.val = (((w y).subst u).relabel Subtype.val).realize v := fun y ↦ by
       have hy_mem : (Term.var y, (w y).subst u) ∈
           (Θ₀ : Set (L.Term (Y₀ : Set ℕ) × L.Term (Y₀ : Set ℕ))) :=
         Finset.mem_coe.mpr (Finset.mem_union_right _
-          (Finset.mem_image.mpr ⟨⟨y.1, Finset.mem_coe.mp y.2⟩, Finset.mem_attach _ _, rfl⟩))
+          (Finset.mem_image.mpr ⟨⟨y.val, Finset.mem_coe.mp y.property⟩, Finset.mem_attach _ _,
+              rfl⟩))
       exact hv (relabelEq Subtype.val (Term.var y, (w y).subst u)) ⟨_, hy_mem, rfl⟩
     let vZ : ℕ → B := fun n ↦ if hn : n ∈ Z then ((u ⟨n, hn⟩).relabel Subtype.val).realize v
       else v 0
@@ -524,7 +531,7 @@ theorem IsFinitelyPresentedIn.exists_finset_ker_eq_eqConseqCongruence
         (s.relabel Subtype.val).realize vZ = ((s.subst u).relabel Subtype.val).realize v := by
       intro s; rw [Term.realize_relabel, Term.relabel_subst, Term.realize_subst]
       congr 1; funext z
-      have hz : z.1 ∈ Z := Finset.mem_coe.mp z.2
+      have hz : z.val ∈ Z := Finset.mem_coe.mp z.property
       simp [vZ, hz]
     have hvZ_Φ : ∀ q' ∈ relabelEq Subtype.val ''
         (Φ : Set (L.Term (Z : Set ℕ) × L.Term (Z : Set ℕ))),
@@ -553,7 +560,7 @@ theorem IsFinitelyPresentedIn.exists_finset_ker_eq_eqConseqCongruence
       intro t; rw [Term.realize_relabel]
       have hv_comp : vQ ∘ Subtype.val = (e.toHom.comp q) ∘ Term.var :=
         funext fun y ↦ by
-          have hy : y.1 ∈ Y₀ := Finset.mem_coe.mp y.2
+          have hy : y.val ∈ Y₀ := Finset.mem_coe.mp y.property
           simp [vQ, hy]
       rw [hv_comp, HomClass.realize_term (e.toHom.comp q), Term.realize_var_id]; rfl
     have hvQ_Θ₀ : ∀ p ∈ relabelEq Subtype.val ''
@@ -567,7 +574,8 @@ theorem IsFinitelyPresentedIn.exists_finset_ker_eq_eqConseqCongruence
         exact (eqConseqCongruence_rel K (Z : Set ℕ) (Φ : Set _)).mpr
           (EqConseq.id ⟨p, Finset.mem_coe.mpr hp, rfl⟩)
       · rcases Finset.mem_image.mp hrRY with ⟨y, _, rfl⟩
-        rw [heq_u (w ⟨y.1, Finset.mem_coe.mpr y.2⟩), hw_eq ⟨y.1, Finset.mem_coe.mpr y.2⟩]
+        rw [heq_u (w ⟨y.val, Finset.mem_coe.mpr y.property⟩), hw_eq ⟨y.val, Finset.mem_coe.mpr
+            y.property⟩]
     have hEqQ := (mem_equivAlgSemantics_iff.mp hQmem) (relabelEq Subtype.val '' (Θ₀ : Set _))
       (t₁.relabel Subtype.val, t₂.relabel Subtype.val) ((eqConseqCongruence_rel _ _ _).mp heqc)
     have hres := (eqConseq_singleton_iff.mp hEqQ) vQ hvQ_Θ₀
@@ -584,8 +592,8 @@ private lemma exists_substructure_generators_and_ambient_presentation
       Function.Surjective (Term.evalHom (L := L) gB) ∧
       Function.Surjective (Term.evalHom (L := L) gA) ∧
       (∀ y : ↥(Y₀ : Set ℕ),
-        gA ⟨y.1, Finset.mem_coe.mpr (Finset.mem_union_left Y₁ (Finset.mem_coe.mp y.2))⟩ =
-          (gB y).1) ∧
+        gA ⟨y.val, Finset.mem_coe.mpr (Finset.mem_union_left Y₁ (Finset.mem_coe.mp y.property))⟩ =
+          (gB y).val) ∧
       Congruence.ker (Term.evalHom (L := L) gA) =
         eqConseqCongruence K ((Y₀ ∪ Y₁ : Finset ℕ) : Set ℕ) (Θ : Set _) := by
   classical
@@ -595,15 +603,15 @@ private lemma exists_substructure_generators_and_ambient_presentation
   let eB : sBFin ≃ Fin n₀ := sBFin.equivFin
   let Y₀ : Finset ℕ := Finset.range n₀
   let gB : ↥(Y₀ : Set ℕ) → B := fun y ↦
-    (eB.symm ⟨y.1, Finset.mem_range.mp (Finset.mem_coe.mp y.2)⟩).1
+    (eB.symm ⟨y.val, Finset.mem_range.mp (Finset.mem_coe.mp y.property)⟩).val
   have hrangeB : Set.range gB = sB := by
     ext b; constructor
     · rintro ⟨y, rfl⟩
-      exact hsBfin.mem_toFinset.mp (eB.symm _).2
+      exact hsBfin.mem_toFinset.mp (eB.symm _).property
     · intro hb
       let k : Fin n₀ := eB ⟨b, hsBfin.mem_toFinset.mpr hb⟩
-      refine ⟨⟨k.1, Finset.mem_coe.mpr (Finset.mem_range.mpr k.2)⟩, ?_⟩
-      change (eB.symm ⟨k.1, k.2⟩).1 = b
+      refine ⟨⟨k.val, Finset.mem_coe.mpr (Finset.mem_range.mpr k.isLt)⟩, ?_⟩
+      change (eB.symm ⟨k.val, k.isLt⟩).val = b
       simp [k]
   let qB : L.Term (Y₀ : Set ℕ) →[L] B := Term.evalHom gB
   have hqB_surj : Function.Surjective qB := by
@@ -617,35 +625,35 @@ private lemma exists_substructure_generators_and_ambient_presentation
     rcases Finset.mem_image.mp hn₁ with ⟨z, _, rfl⟩
     have hlt := Finset.mem_range.mp hn₀; omega
   let gA : ↥(Y : Set ℕ) → A := fun y ↦
-    if hy : y.1 < n₀ then (gB ⟨y.1, Finset.mem_coe.mpr (Finset.mem_range.mpr hy)⟩).1
-    else eA.symm (θZ.quotMk (Term.var ⟨y.1 - n₀, by
-      rcases Finset.mem_union.mp (Finset.mem_coe.mp y.2) with hy₀ | hy₁
+    if hy : y.val < n₀ then (gB ⟨y.val, Finset.mem_coe.mpr (Finset.mem_range.mpr hy)⟩).val
+    else eA.symm (θZ.quotMk (Term.var ⟨y.val - n₀, by
+      rcases Finset.mem_union.mp (Finset.mem_coe.mp y.property) with hy₀ | hy₁
       · exact False.elim (hy (Finset.mem_range.mp hy₀))
       · rcases Finset.mem_image.mp hy₁ with ⟨z, hz, hz_eq⟩
-        have hsub : y.1 - n₀ = z := by omega
+        have hsub : y.val - n₀ = z := by omega
         exact hsub ▸ hz⟩))
   let qA : L.Term (Y : Set ℕ) →[L] A := Term.evalHom gA
   have hqA_surj : Function.Surjective qA := by
     intro a
     obtain ⟨s, hs⟩ := θZ.quotMk_surjective (eA a)
     let fZ : ↥(Z : Set ℕ) → ↥(Y : Set ℕ) := fun z ↦
-      ⟨z.1 + n₀, Finset.mem_coe.mpr
-        (Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_coe.mp z.2)))⟩
+      ⟨z.val + n₀, Finset.mem_coe.mpr
+        (Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_coe.mp z.property)))⟩
     refine ⟨s.relabel fZ, ?_⟩
     change (s.relabel fZ).realize gA = a
     rw [Term.realize_relabel]
     have hcomp : gA ∘ fZ = (eA.symm.toHom.comp θZ.quotMk) ∘ Term.var := by
       funext z
-      have hnot : ¬ (z.1 + n₀ < n₀) := by omega
-      have hsub : z.1 + n₀ - n₀ = z.1 := by omega
+      have hnot : ¬ (z.val + n₀ < n₀) := by omega
+      have hsub : z.val + n₀ - n₀ = z.val := by omega
       simp [gA, fZ, hnot, hsub]
     rw [hcomp, HomClass.realize_term (eA.symm.toHom.comp θZ.quotMk), Term.realize_var_id]
     change eA.symm (θZ.quotMk s) = a
     rw [hs, eA.symm_apply_apply]
   have hagree : ∀ y : ↥(Y₀ : Set ℕ),
-      gA ⟨y.1, Finset.mem_coe.mpr (Finset.mem_union_left Y₁ (Finset.mem_coe.mp y.2))⟩ =
-        (gB y).1 := fun y ↦ by
-    have hy : y.1 < n₀ := Finset.mem_range.mp (Finset.mem_coe.mp y.2)
+      gA ⟨y.val, Finset.mem_coe.mpr (Finset.mem_union_left Y₁ (Finset.mem_coe.mp y.property))⟩ =
+        (gB y).val := fun y ↦ by
+    have hy : y.val < n₀ := Finset.mem_range.mp (Finset.mem_coe.mp y.property)
     simp [gA, hy]
   have hfpA' : IsFinitelyPresentedIn K A := ⟨Z, Φ, ⟨eA⟩⟩
   obtain ⟨Θ, hΘ⟩ := hfpA'.exists_finset_ker_eq_eqConseqCongruence qA hqA_surj
@@ -693,8 +701,8 @@ private theorem isCoherentVariety_of_elim {S : SententialLogic L}
       simpa only [Y, Finset.coe_union] using varFinset_relabel_subtype_val_subset s
     exact varFinset_subst_pairSubst_subset (hsubY q.1) (hsubY q.2) δ hnγ
   rcases helim Y₀ Y₁ Γ_Δ hdisj hΓΔ_var with ⟨Λ, hΛvar, hΓΔΛ, hΛent⟩
-  have hΛ_lift : ∀ π : Λ, ∃ π' : L.Term (Y₀ : Set ℕ), π'.relabel Subtype.val = π.1 :=
-    fun π ↦ Term.exists_relabel_subtype_val_of_varFinset_subset (hΛvar π.1 π.2)
+  have hΛ_lift : ∀ π : Λ, ∃ π' : L.Term (Y₀ : Set ℕ), π'.relabel Subtype.val = π.val :=
+    fun π ↦ Term.exists_relabel_subtype_val_of_varFinset_subset (hΛvar π.val π.property)
   choose liftFn hliftFn using hΛ_lift
   let Λ₀ : Finset (L.Term (Y₀ : Set ℕ)) := Λ.attach.image liftFn
   have hΛ₀_img : Term.relabel Subtype.val '' (Λ₀ : Set (L.Term (Y₀ : Set ℕ))) =
@@ -770,7 +778,7 @@ private theorem isCoherentVariety_of_elim {S : SententialLogic L}
           (t.relabel Subtype.val).realize vA = qA t := by
         intro t; rw [Term.realize_relabel]
         have hcomp : vA ∘ Subtype.val = gA := funext fun y ↦ by
-          have hy : y.1 ∈ Y := Finset.mem_coe.mp y.2
+          have hy : y.val ∈ Y := Finset.mem_coe.mp y.property
           simp [vA, hy]
         rw [hcomp]; rfl
       have hvA_Θ : ∀ p ∈ (Θ_ℕ : Set (L.Term ℕ × L.Term ℕ)),
@@ -914,9 +922,9 @@ theorem
   let Y₀ : Finset ℕ := Y₁.erase p
   have hY₀_eq : (Y₀ : Set ℕ) = (Y₁ : Set ℕ) \ {p} := by
     ext n; simp [Y₀]
-  have hΓ_lift : ∀ γ : Γ, ∃ γ' : L.Term (Y₁ : Set ℕ), γ'.relabel Subtype.val = γ.1 :=
+  have hΓ_lift : ∀ γ : Γ, ∃ γ' : L.Term (Y₁ : Set ℕ), γ'.relabel Subtype.val = γ.val :=
     fun γ ↦ Term.exists_relabel_subtype_val_of_varFinset_subset fun n hn ↦
-      Finset.mem_coe.mpr (Finset.mem_biUnion.mpr ⟨γ.1, γ.2, hn⟩)
+      Finset.mem_coe.mpr (Finset.mem_biUnion.mpr ⟨γ.val, γ.property, hn⟩)
   choose γLift hγLift using hΓ_lift
   let Γ' : Finset (L.Term (Y₁ : Set ℕ)) := Γ.attach.image γLift
   have hΓ'_img : Term.relabel Subtype.val '' (Γ' : Set (L.Term (Y₁ : Set ℕ))) =
@@ -941,8 +949,8 @@ theorem
       (eqConseqCongruence_quotient_isFinitelyPresentedIn K Y₁ Θ)
   let hinc : (Y₀ : Set ℕ) ⊆ (Y₁ : Set ℕ) := Finset.coe_subset.mpr (Finset.erase_subset p Y₁)
   let j : L.Term (Y₀ : Set ℕ) →[L] L.Term (Y₁ : Set ℕ) := Term.relabelHom (Set.inclusion hinc)
-  let mkGen : ↥(Y₀ : Set ℕ) → A := fun y ↦ ULift.up (θ.quotMk (Term.var ⟨y.1, hinc y.2⟩))
-  let s₀ : Finset A := Y₀.attach.image fun y ↦ mkGen ⟨y.1, Finset.mem_coe.mpr y.2⟩
+  let mkGen : ↥(Y₀ : Set ℕ) → A := fun y ↦ ULift.up (θ.quotMk (Term.var ⟨y.val, hinc y.property⟩))
+  let s₀ : Finset A := Y₀.attach.image fun y ↦ mkGen ⟨y.val, Finset.mem_coe.mpr y.property⟩
   let B : L.Substructure A := Substructure.closure L (s₀ : Set A)
   have hfgB : IsFinitelyGenerated L B :=
     (Substructure.isGeneratedByCardLe_closure_finset (L := L) (s := s₀) le_rfl).isFinitelyGenerated

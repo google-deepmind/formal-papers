@@ -86,28 +86,28 @@ def prodCov (a b : ℕ) {x : M} (S : CovForm I M a x) (T : CovForm I M b x) :
   ofMultilinear I M (a + b + 1)
     { toFun v :=
         evalCov I M a S (fun i : Fin (a + 1) ↦ v (Fin.castLE (by omega) i)) *
-          evalCov I M b T (fun j : Fin (b + 1) ↦ v ⟨a + 1 + j.1, by omega⟩)
+          evalCov I M b T (fun j : Fin (b + 1) ↦ v ⟨a + 1 + j.val, by omega⟩)
       map_update_add' := fun v k u₁ u₂ ↦ by
-        by_cases hk : k.1 < a + 1
+        by_cases hk : k.val < a + 1
         · have hT (u : TangentSpace I x) :
-              (fun j : Fin (b + 1) ↦ Function.update v k u ⟨a + 1 + j.1, by omega⟩) =
-                fun j : Fin (b + 1) ↦ v ⟨a + 1 + j.1, by omega⟩ := by
+              (fun j : Fin (b + 1) ↦ Function.update v k u ⟨a + 1 + j.val, by omega⟩) =
+                fun j : Fin (b + 1) ↦ v ⟨a + 1 + j.val, by omega⟩ := by
             ext j
             exact Function.update_of_ne
               (fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega) _ _
           have hS (u : TangentSpace I x) :
               (fun i : Fin (a + 1) ↦ Function.update v k u (Fin.castLE (by omega) i)) =
                 Function.update (fun i : Fin (a + 1) ↦ v (Fin.castLE (by omega) i))
-                  ⟨k.1, hk⟩ u := by
+                  ⟨k.val, hk⟩ u := by
             ext i
-            by_cases h : i.1 = k.1
-            · have hi : i = ⟨k.1, hk⟩ := Fin.ext h
+            by_cases h : i.val = k.val
+            · have hi : i = ⟨k.val, hk⟩ := Fin.ext h
               have heq : Fin.castLE (by omega) i = k := Fin.ext h
               rw [heq, hi, Function.update_self, Function.update_self]
             · rw [Function.update_of_ne (fun hc ↦ h (congrArg Fin.val hc)),
                 Function.update_of_ne (fun hc ↦ h (congrArg Fin.val hc))]
           simp only [hT, hS, evalCov_update_add, add_mul]
-        · have hk' : k.1 - (a + 1) < b + 1 := by omega
+        · have hk' : k.val - (a + 1) < b + 1 := by omega
           have hS (u : TangentSpace I x) :
               (fun i : Fin (a + 1) ↦ Function.update v k u (Fin.castLE (by omega) i)) =
                 fun i : Fin (a + 1) ↦ v (Fin.castLE (by omega) i) := by
@@ -115,13 +115,13 @@ def prodCov (a b : ℕ) {x : M} (S : CovForm I M a x) (T : CovForm I M b x) :
             exact Function.update_of_ne
               (fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega) _ _
           have hT (u : TangentSpace I x) :
-              (fun j : Fin (b + 1) ↦ Function.update v k u ⟨a + 1 + j.1, by omega⟩) =
-                Function.update (fun j : Fin (b + 1) ↦ v ⟨a + 1 + j.1, by omega⟩)
-                  ⟨k.1 - (a + 1), hk'⟩ u := by
+              (fun j : Fin (b + 1) ↦ Function.update v k u ⟨a + 1 + j.val, by omega⟩) =
+                Function.update (fun j : Fin (b + 1) ↦ v ⟨a + 1 + j.val, by omega⟩)
+                  ⟨k.val - (a + 1), hk'⟩ u := by
             ext j
-            by_cases h : j.1 = k.1 - (a + 1)
-            · have hj : j = ⟨k.1 - (a + 1), hk'⟩ := Fin.ext h
-              have heq : (⟨a + 1 + j.1, by omega⟩ : Fin (a + b + 2)) = k :=
+            by_cases h : j.val = k.val - (a + 1)
+            · have hj : j = ⟨k.val - (a + 1), hk'⟩ := Fin.ext h
+              have heq : (⟨a + 1 + j.val, by omega⟩ : Fin (a + b + 2)) = k :=
                 Fin.ext (by dsimp; omega)
               rw [heq, hj, Function.update_self, Function.update_self]
             · rw [Function.update_of_ne
@@ -129,26 +129,26 @@ def prodCov (a b : ℕ) {x : M} (S : CovForm I M a x) (T : CovForm I M b x) :
                 Function.update_of_ne (fun hc ↦ h (congrArg Fin.val hc))]
           simp only [hS, hT, evalCov_update_add, mul_add]
       map_update_smul' := fun v k c u ↦ by
-        by_cases hk : k.1 < a + 1
+        by_cases hk : k.val < a + 1
         · have hT (w : TangentSpace I x) :
-              (fun j : Fin (b + 1) ↦ Function.update v k w ⟨a + 1 + j.1, by omega⟩) =
-                fun j : Fin (b + 1) ↦ v ⟨a + 1 + j.1, by omega⟩ := by
+              (fun j : Fin (b + 1) ↦ Function.update v k w ⟨a + 1 + j.val, by omega⟩) =
+                fun j : Fin (b + 1) ↦ v ⟨a + 1 + j.val, by omega⟩ := by
             ext j
             exact Function.update_of_ne
               (fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega) _ _
           have hS (w : TangentSpace I x) :
               (fun i : Fin (a + 1) ↦ Function.update v k w (Fin.castLE (by omega) i)) =
                 Function.update (fun i : Fin (a + 1) ↦ v (Fin.castLE (by omega) i))
-                  ⟨k.1, hk⟩ w := by
+                  ⟨k.val, hk⟩ w := by
             ext i
-            by_cases h : i.1 = k.1
-            · have hi : i = ⟨k.1, hk⟩ := Fin.ext h
+            by_cases h : i.val = k.val
+            · have hi : i = ⟨k.val, hk⟩ := Fin.ext h
               have heq : Fin.castLE (by omega) i = k := Fin.ext h
               rw [heq, hi, Function.update_self, Function.update_self]
             · rw [Function.update_of_ne (fun hc ↦ h (congrArg Fin.val hc)),
                 Function.update_of_ne (fun hc ↦ h (congrArg Fin.val hc))]
           simp only [hT, hS, evalCov_update_smul, smul_eq_mul, RingHom.id_apply, mul_assoc]
-        · have hk' : k.1 - (a + 1) < b + 1 := by omega
+        · have hk' : k.val - (a + 1) < b + 1 := by omega
           have hS (w : TangentSpace I x) :
               (fun i : Fin (a + 1) ↦ Function.update v k w (Fin.castLE (by omega) i)) =
                 fun i : Fin (a + 1) ↦ v (Fin.castLE (by omega) i) := by
@@ -156,13 +156,13 @@ def prodCov (a b : ℕ) {x : M} (S : CovForm I M a x) (T : CovForm I M b x) :
             exact Function.update_of_ne
               (fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega) _ _
           have hT (w : TangentSpace I x) :
-              (fun j : Fin (b + 1) ↦ Function.update v k w ⟨a + 1 + j.1, by omega⟩) =
-                Function.update (fun j : Fin (b + 1) ↦ v ⟨a + 1 + j.1, by omega⟩)
-                  ⟨k.1 - (a + 1), hk'⟩ w := by
+              (fun j : Fin (b + 1) ↦ Function.update v k w ⟨a + 1 + j.val, by omega⟩) =
+                Function.update (fun j : Fin (b + 1) ↦ v ⟨a + 1 + j.val, by omega⟩)
+                  ⟨k.val - (a + 1), hk'⟩ w := by
             ext j
-            by_cases h : j.1 = k.1 - (a + 1)
-            · have hj : j = ⟨k.1 - (a + 1), hk'⟩ := Fin.ext h
-              have heq : (⟨a + 1 + j.1, by omega⟩ : Fin (a + b + 2)) = k :=
+            by_cases h : j.val = k.val - (a + 1)
+            · have hj : j = ⟨k.val - (a + 1), hk'⟩ := Fin.ext h
+              have heq : (⟨a + 1 + j.val, by omega⟩ : Fin (a + b + 2)) = k :=
                 Fin.ext (by dsimp; omega)
               rw [heq, hj, Function.update_self, Function.update_self]
             · rw [Function.update_of_ne
@@ -174,7 +174,7 @@ theorem evalCov_prodCov (a b : ℕ) {x : M} (S : CovForm I M a x) (T : CovForm I
     (v : Fin (a + b + 2) → TangentSpace I x) :
     evalCov I M (a + b + 1) (prodCov I M a b S T) v =
       evalCov I M a S (fun i : Fin (a + 1) ↦ v (Fin.castLE (by omega) i)) *
-        evalCov I M b T (fun j : Fin (b + 1) ↦ v ⟨a + 1 + j.1, by omega⟩) := by
+        evalCov I M b T (fun j : Fin (b + 1) ↦ v ⟨a + 1 + j.val, by omega⟩) := by
   rw [prodCov, evalCov_ofMultilinear]
   rfl
 
@@ -285,15 +285,10 @@ def traceCov (p : ℕ) {x : M} (T : CovForm I M (p + 2) x) : CovForm I M p x :=
 theorem traceCov_eq_sum {ι : Type*} [Fintype ι] (p : ℕ) {x : M}
     (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (T : CovForm I M (p + 2) x) :
     traceCov I M p T = ∑ i : ι, T (b i) (b i) := by
-  refine covForm_ext I M p fun w ↦ ?_
-  rw [traceCov, evalCov_sum, evalCov_sum]
-  let B : LinearMap.BilinForm ℝ (TangentSpace I x) :=
-    LinearMap.mk₂ ℝ (fun a c ↦ evalCov I M p (T a c) w)
-      (fun _ _ _ ↦ by simp [evalCov_add]) (fun _ _ _ ↦ by simp [evalCov_smul])
-      (fun _ _ _ ↦ by simp [evalCov_add]) (fun _ _ _ ↦ by simp [evalCov_smul])
-  have h1 := TauCeti.bilinFormTrace_eq_sum B (stdOrthonormalBasis ℝ (TangentSpace I x))
-  have h2 := TauCeti.bilinFormTrace_eq_sum B b
-  simpa [B] using h1.symm.trans h2
+  have h1 := LinearMap.BilinMap.metricTrace_eq_sum T.toLinearMap₁₂
+    (stdOrthonormalBasis ℝ (TangentSpace I x))
+  have h2 := LinearMap.BilinMap.metricTrace_eq_sum T.toLinearMap₁₂ b
+  exact h1.symm.trans h2
 
 theorem evalCov_traceCov {ι : Type*} [Fintype ι] (p : ℕ) {x : M}
     (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (T : CovForm I M (p + 2) x)
@@ -333,23 +328,23 @@ theorem covFormNormSq_prodCov (a b : ℕ) {x : M} (S : CovForm I M a x) (T : Cov
   let splitEquiv : (Fin (a + b + 2) → Fin (finrank ℝ (TangentSpace I x))) ≃
       ((Fin (a + 1) → Fin (finrank ℝ (TangentSpace I x))) ×
         (Fin (b + 1) → Fin (finrank ℝ (TangentSpace I x)))) :=
-    { toFun α := (fun i ↦ α (Fin.castLE (by omega) i), fun j ↦ α ⟨a + 1 + j.1, by omega⟩)
+    { toFun α := (fun i ↦ α (Fin.castLE (by omega) i), fun j ↦ α ⟨a + 1 + j.val, by omega⟩)
       invFun q k :=
-        if hk : k.1 < a + 1 then q.1 ⟨k.1, hk⟩ else q.2 ⟨k.1 - (a + 1), by omega⟩
+        if hk : k.val < a + 1 then q.1 ⟨k.val, hk⟩ else q.2 ⟨k.val - (a + 1), by omega⟩
       left_inv α := by
-        ext k; by_cases hk : k.1 < a + 1
+        ext k; by_cases hk : k.val < a + 1
         · simp [hk]
         · simp only [hk, ↓reduceDIte]
-          have h : (⟨a + 1 + (k.1 - (a + 1)), by omega⟩ : Fin (a + b + 2)) = k :=
+          have h : (⟨a + 1 + (k.val - (a + 1)), by omega⟩ : Fin (a + b + 2)) = k :=
             Fin.ext (Nat.add_sub_of_le (Nat.le_of_not_lt hk))
           rw [h]
       right_inv q := by
         ext i
-        · simp [i.2]
-        · have hnot : ¬ (a + 1 + i.1 < a + 1) := by omega
+        · simp [i.isLt]
+        · have hnot : ¬ (a + 1 + i.val < a + 1) := by omega
           simp only [hnot, ↓reduceDIte]
-          have h : (⟨a + 1 + i.1 - (a + 1), by omega⟩ : Fin (b + 1)) = i :=
-            Fin.ext (Nat.add_sub_cancel_left (a + 1) i.1)
+          have h : (⟨a + 1 + i.val - (a + 1), by omega⟩ : Fin (b + 1)) = i :=
+            Fin.ext (Nat.add_sub_cancel_left (a + 1) i.val)
           rw [h] }
   refine Fintype.sum_equiv splitEquiv _ _ fun α ↦ ?_
   simp only [splitEquiv, Equiv.coe_fn_mk, evalCov_prodCov, Function.comp_def]
@@ -476,7 +471,7 @@ theorem contMDiff_prodCov (a b : ℕ) {S : Π x : M, CovForm I M a x} {T : Π x 
   have heq : (fun y ↦ evalCov I M (a + b + 1) (prodCov I M a b (S y) (T y)) (fun i ↦ W i y)) =
       fun y ↦
         evalCov I M a (S y) (fun i : Fin (a + 1) ↦ W (Fin.castLE (by omega) i) y) *
-          evalCov I M b (T y) (fun j : Fin (b + 1) ↦ W ⟨a + 1 + j.1, by omega⟩ y) := by
+          evalCov I M b (T y) (fun j : Fin (b + 1) ↦ W ⟨a + 1 + j.val, by omega⟩ y) := by
     funext y; exact evalCov_prodCov I M a b (S y) (T y) _
   rw [heq]
   exact ((contMDiff_covForm_iff I M a).1 hS _ (fun i ↦ hW _)).mul
@@ -488,17 +483,8 @@ omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- Smoothness of `y ↦ ⟪X y, Y y⟫_ℝ` for smooth tangent vector fields. -/
 theorem contMDiff_inner_tangent {X Y : Π x : M, TangentSpace I x}
     (hX : CMDiff ∞ (T% X)) (hY : CMDiff ∞ (T% Y)) :
-    ContMDiff I 𝓘(ℝ) ∞ (fun y ↦ ⟪X y, Y y⟫_ℝ) := by
-  obtain ⟨g, hg, heq⟩ :=
-    (inferInstance : IsContMDiffRiemannianBundle I ∞ E
-      (fun x : M ↦ TangentSpace I x)).exists_contMDiff
-  intro x
-  have h1 := ((hg x).clm_bundle_apply (F₁ := E) (F₂ := E →L[ℝ] ℝ) (hX x)).clm_bundle_apply
-    (F₁ := E) (F₂ := ℝ) (E₂ := Bundle.Trivial M ℝ) (hY x)
-  have h2 := ((contMDiffAt_totalSpace_iff (F := ℝ) (E := Bundle.Trivial M ℝ)).1 h1).2
-  have hfun : (fun y ↦ g y (X y) (Y y)) = fun y ↦ ⟪X y, Y y⟫_ℝ :=
-    funext fun y ↦ (heq y (X y) (Y y)).symm
-  simpa [hfun] using h2
+    ContMDiff I 𝓘(ℝ) ∞ (fun y ↦ ⟪X y, Y y⟫_ℝ) :=
+  ContMDiff.inner_bundle (IB := I) (F := E) (E := fun y : M ↦ TangentSpace I y) (b := id) hX hY
 
 /-- Smoothness of `metricProdCov`. -/
 theorem contMDiff_metricProdCov (p : ℕ) {T : Π x : M, CovForm I M p x}
@@ -572,33 +558,33 @@ theorem covFormDeriv_permCov (p : ℕ) (σ : Equiv.Perm (Fin (p + 1)))
 indices `> a + 1`. -/
 def prodDerivRightPerm (a b : ℕ) : Equiv.Perm (Fin (a + b + 3)) where
   toFun k :=
-    if hk0 : k.1 = 0 then ⟨a + 1, by omega⟩
-    else if hk1 : k.1 ≤ a + 1 then ⟨k.1 - 1, by omega⟩
+    if hk0 : k.val = 0 then ⟨a + 1, by omega⟩
+    else if hk1 : k.val ≤ a + 1 then ⟨k.val - 1, by omega⟩
     else k
   invFun k :=
-    if hk1 : k.1 < a + 1 then ⟨k.1 + 1, by omega⟩
-    else if hk2 : k.1 = a + 1 then ⟨0, by omega⟩
+    if hk1 : k.val < a + 1 then ⟨k.val + 1, by omega⟩
+    else if hk2 : k.val = a + 1 then ⟨0, by omega⟩
     else k
   left_inv k := by
-    by_cases h0 : k.1 = 0
+    by_cases h0 : k.val = 0
     · have hnot : ¬ (a + 1 < a + 1) := lt_irrefl _
       simp only [h0, ↓reduceDIte, hnot]; exact Fin.ext h0.symm
-    · by_cases h1 : k.1 ≤ a + 1
-      · have hlt : k.1 - 1 < a + 1 := by omega
+    · by_cases h1 : k.val ≤ a + 1
+      · have hlt : k.val - 1 < a + 1 := by omega
         simp only [h0, h1, hlt, ↓reduceDIte]; exact Fin.ext (by dsimp; omega)
-      · have hnot1 : ¬ (k.1 < a + 1) := by omega
-        have hnot2 : k.1 ≠ a + 1 := by omega
+      · have hnot1 : ¬ (k.val < a + 1) := by omega
+        have hnot2 : k.val ≠ a + 1 := by omega
         simp [h0, h1, hnot1, hnot2]
   right_inv k := by
-    by_cases h1 : k.1 < a + 1
-    · have hle : k.1 + 1 ≤ a + 1 := by omega
+    by_cases h1 : k.val < a + 1
+    · have hle : k.val + 1 ≤ a + 1 := by omega
       simp [h1, hle]
-    · by_cases h2 : k.1 = a + 1
+    · by_cases h2 : k.val = a + 1
       · have hnot : ¬ (a + 1 < a + 1) := lt_irrefl _
         simp only [h2, hnot, ↓reduceDIte]
         exact Fin.ext h2.symm
-      · have hne0 : k.1 ≠ 0 := by omega
-        have hnotle : ¬ (k.1 ≤ a + 1) := by omega
+      · have hne0 : k.val ≠ 0 := by omega
+        have hnotle : ¬ (k.val ≤ a + 1) := by omega
         simp [h1, h2, hne0, hnotle]
 
 /-- Leibniz rule for `∇ (S ⊗ T)`:
@@ -618,7 +604,7 @@ theorem covFormDeriv_prodCov (a b : ℕ)
   have hW_cons : Fin.cons (w 0) (fun k : Fin (a + b + 2) ↦ W k x) = w := by
     rw [hW_eq, Fin.cons_self_tail]
   let W₁ : Fin (a + 1) → Π y : M, TangentSpace I y := fun i ↦ W (Fin.castLE (by omega) i)
-  let W₂ : Fin (b + 1) → Π y : M, TangentSpace I y := fun j ↦ W ⟨a + 1 + j.1, by omega⟩
+  let W₂ : Fin (b + 1) → Π y : M, TangentSpace I y := fun j ↦ W ⟨a + 1 + j.val, by omega⟩
   have hW₁ (i : Fin (a + 1)) : CMDiff ∞ (T% (W₁ i)) := hW _
   have hW₂ (j : Fin (b + 1)) : CMDiff ∞ (T% (W₂ j)) := hW _
   have hS_md : MDifferentiableAt I 𝓘(ℝ)
@@ -659,18 +645,18 @@ theorem covFormDeriv_prodCov (a b : ℕ)
       rw [Finset.sum_mul, Finset.mul_sum]
       let eSum : Fin (a + 1) ⊕ Fin (b + 1) ≃ Fin (a + b + 2) :=
         { toFun := Sum.elim (fun i ↦ Fin.castLE (by omega) i)
-            (fun j ↦ ⟨a + 1 + j.1, by omega⟩)
-          invFun k := if hk : k.1 < a + 1 then Sum.inl ⟨k.1, hk⟩
-            else Sum.inr ⟨k.1 - (a + 1), by omega⟩
+            (fun j ↦ ⟨a + 1 + j.val, by omega⟩)
+          invFun k := if hk : k.val < a + 1 then Sum.inl ⟨k.val, hk⟩
+            else Sum.inr ⟨k.val - (a + 1), by omega⟩
           left_inv s := by
             cases s with
-            | inl i => simp [i.2]
+            | inl i => simp [i.isLt]
             | inr j =>
-                have hnot : ¬ (a + 1 + j.1 < a + 1) := by omega
+                have hnot : ¬ (a + 1 + j.val < a + 1) := by omega
                 simp only [Sum.elim_inr, hnot, ↓reduceDIte]
-                congr 1; exact Fin.ext (Nat.add_sub_cancel_left (a + 1) j.1)
+                congr 1; exact Fin.ext (Nat.add_sub_cancel_left (a + 1) j.val)
           right_inv k := by
-            by_cases hk : k.1 < a + 1
+            by_cases hk : k.val < a + 1
             · simp [hk]
             · simp only [hk, ↓reduceDIte, Sum.elim_inr]
               exact Fin.ext (Nat.add_sub_of_le (Nat.le_of_not_lt hk)) }
@@ -716,7 +702,7 @@ theorem covFormDeriv_prodCov (a b : ℕ)
       evalCov I M a (S x)
           (fun i : Fin (a + 1) ↦ (w ∘ (prodDerivRightPerm a b).symm) (Fin.castLE (by omega) i)) *
         evalCov I M (b + 1) (covFormDeriv I M b T x)
-          (fun j : Fin (b + 2) ↦ (w ∘ (prodDerivRightPerm a b).symm) ⟨a + 1 + j.1, by omega⟩) :=
+          (fun j : Fin (b + 2) ↦ (w ∘ (prodDerivRightPerm a b).symm) ⟨a + 1 + j.val, by omega⟩) :=
     evalCov_prodCov I M a (b + 1) (S x) (covFormDeriv I M b T x) (w ∘ (prodDerivRightPerm a b).symm)
   rw [hLHS, evalCov_add, evalCov_covFormCast, evalCov_prodCov, evalCov_permCov, hpe]
   have hcast : (a + 1) + b + 1 + 1 = a + b + 2 + 1 := by omega
@@ -725,7 +711,7 @@ theorem covFormDeriv_prodCov (a b : ℕ)
           (fun i : Fin (a + 2) ↦
             w (Fin.cast hcast (Fin.castLE (by omega) i))) *
         evalCov I M b (T x)
-          (fun j : Fin (b + 1) ↦ w (Fin.cast hcast ⟨a + 2 + j.1, by omega⟩)) =
+          (fun j : Fin (b + 1) ↦ w (Fin.cast hcast ⟨a + 2 + j.val, by omega⟩)) =
       evalCov I M a (covFormConn I M a S x (w 0)) (fun i ↦ W₁ i x) *
         evalCov I M b (T x) (fun j ↦ W₂ j x) := by
     rw [evalCov_succ, covFormDeriv_apply]
@@ -738,10 +724,10 @@ theorem covFormDeriv_prodCov (a b : ℕ)
           (Fin.castLE (by omega) i : Fin (a + b + 2)).succ := Fin.ext (by simp)
       simp only [Fin.tail, hidx, W₁, hWx]
     have hr : (fun j : Fin (b + 1) ↦
-        w (Fin.cast hcast ⟨a + 2 + j.1, by omega⟩)) = fun j ↦ W₂ j x := by
+        w (Fin.cast hcast ⟨a + 2 + j.val, by omega⟩)) = fun j ↦ W₂ j x := by
       ext j
-      have hidx : Fin.cast hcast (⟨a + 2 + j.1, by omega⟩ : Fin ((a + 1) + b + 1 + 1)) =
-          (⟨a + 1 + j.1, by omega⟩ : Fin (a + b + 2)).succ := Fin.ext (by simp; omega)
+      have hidx : Fin.cast hcast (⟨a + 2 + j.val, by omega⟩ : Fin ((a + 1) + b + 1 + 1)) =
+          (⟨a + 1 + j.val, by omega⟩ : Fin (a + b + 2)).succ := Fin.ext (by simp; omega)
       rw [hidx, ← hWx]
     rw [hz, ht, hr]
   have hRHS2 :
@@ -749,7 +735,7 @@ theorem covFormDeriv_prodCov (a b : ℕ)
           (fun i : Fin (a + 1) ↦ (w ∘ (prodDerivRightPerm a b).symm) (Fin.castLE (by omega) i)) *
         evalCov I M (b + 1) (covFormDeriv I M b T x)
           (fun j : Fin (b + 2) ↦
-            (w ∘ (prodDerivRightPerm a b).symm) ⟨a + 1 + j.1, by omega⟩) =
+            (w ∘ (prodDerivRightPerm a b).symm) ⟨a + 1 + j.val, by omega⟩) =
       evalCov I M a (S x) (fun i ↦ W₁ i x) *
         evalCov I M b (covFormConn I M b T x (w 0)) (fun j ↦ W₂ j x) := by
     rw [← hW_cons]
@@ -757,24 +743,24 @@ theorem covFormDeriv_prodCov (a b : ℕ)
         (Fin.cons (w 0) (fun k ↦ W k x) ∘ (prodDerivRightPerm a b).symm)
           (Fin.castLE (by omega) i)) = fun i ↦ W₁ i x := by
       ext i
-      have hlt : i.1 < a + 1 := i.2
+      have hlt : i.val < a + 1 := i.isLt
       simp only [Function.comp_apply, prodDerivRightPerm, Equiv.coe_fn_symm_mk, Fin.val_castLE,
         hlt, ↓reduceDIte]
-      have hidx : (⟨i.1 + 1, by omega⟩ : Fin (a + b + 3)) =
+      have hidx : (⟨i.val + 1, by omega⟩ : Fin (a + b + 3)) =
           (Fin.castLE (by omega) i : Fin (a + b + 2)).succ := Fin.ext (by simp)
       rw [hidx, Fin.cons_succ]
     have h2 : (fun j : Fin (b + 2) ↦
         (Fin.cons (w 0) (fun k ↦ W k x) ∘ (prodDerivRightPerm a b).symm)
-          ⟨a + 1 + j.1, by omega⟩) = Fin.cons (w 0) (fun j ↦ W₂ j x) := by
+          ⟨a + 1 + j.val, by omega⟩) = Fin.cons (w 0) (fun j ↦ W₂ j x) := by
       ext j
       refine Fin.cases ?_ (fun j' ↦ ?_) j
       · simp [prodDerivRightPerm]
-      · have hnot1 : ¬ (a + 1 + (j'.1 + 1) < a + 1) := by omega
-        have hnot2 : a + 1 + (j'.1 + 1) ≠ a + 1 := by omega
+      · have hnot1 : ¬ (a + 1 + (j'.val + 1) < a + 1) := by omega
+        have hnot2 : a + 1 + (j'.val + 1) ≠ a + 1 := by omega
         simp only [Function.comp_apply, prodDerivRightPerm, Equiv.coe_fn_symm_mk, Fin.val_succ,
           hnot1, hnot2, ↓reduceDIte]
-        have hidx : (⟨a + 1 + (j'.1 + 1), by omega⟩ : Fin (a + b + 3)) =
-            (⟨a + 1 + j'.1, by omega⟩ : Fin (a + b + 2)).succ := Fin.ext (by simp; omega)
+        have hidx : (⟨a + 1 + (j'.val + 1), by omega⟩ : Fin (a + b + 3)) =
+            (⟨a + 1 + j'.val, by omega⟩ : Fin (a + b + 2)).succ := Fin.ext (by simp; omega)
         rw [hidx, Fin.cons_succ]
         simp [W₂]
     rw [h1, h2, evalCov_cons, covFormDeriv_apply, Fin.cons_zero]
@@ -783,12 +769,12 @@ theorem covFormDeriv_prodCov (a b : ℕ)
 /-- Permutation on `Fin (p + 4)` cycling the first three slots: `0 ↦ 2, 1 ↦ 0, 2 ↦ 1` and fixing
 all slots `≥ 3`. -/
 def cycleThreePerm (p : ℕ) : Equiv.Perm (Fin (p + 4)) where
-  toFun k := match k.1, k.2 with
+  toFun k := match k.val, k.isLt with
     | 0, _ => ⟨2, by omega⟩
     | 1, _ => ⟨0, by omega⟩
     | 2, _ => ⟨1, by omega⟩
     | n + 3, h => ⟨n + 3, h⟩
-  invFun k := match k.1, k.2 with
+  invFun k := match k.val, k.isLt with
     | 0, _ => ⟨1, by omega⟩
     | 1, _ => ⟨2, by omega⟩
     | 2, _ => ⟨0, by omega⟩

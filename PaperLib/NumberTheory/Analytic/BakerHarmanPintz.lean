@@ -24,6 +24,11 @@ Chebyshev $\vartheta$, and prime-existence corollaries at exponent $21 / 40$.
   `Nat.exists_prime_gt_and_le_add_rpow_twentyOne_fortieths`: `@[megatheorem_corollary]`
   forward-interval prime density, Chebyshev $\vartheta$ lower bound, and prime existence at
   $\theta = 21 / 40$.
+
+## References
+
+* I. Bochkov, R. Romanov, *On zeroes and poles of Helson zeta functions*, arXiv:2106.15949
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

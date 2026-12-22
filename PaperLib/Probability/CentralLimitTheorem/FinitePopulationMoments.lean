@@ -50,6 +50,12 @@ transfer for convergence in probability and distribution:
 * `ProbabilityTheory.tendsto_cond_measureReal_of_tendsto_zero`,
   `ProbabilityTheory.tendstoInDistribution_cond_of_tendstoInDistribution_prod_eventually`,
   `ProbabilityTheory.tendstoInDistribution_cond_of_tendstoInDistribution_prod`.
+
+## References
+
+* Zhen Zhong, Per Johansson, Junni L. Zhang, *A Two-stage Inference Procedure for Sample Local
+  Average Treatment Effects in Randomized Experiments*, arXiv:2409.13300 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

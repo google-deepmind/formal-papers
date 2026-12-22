@@ -30,6 +30,11 @@ Theory of the fundamental left Leibniz multiplication on `⋀[R]^(n - 1) L`, Kas
   `Algebra.FilippovAlgebra.semidirectBracket_filippov_iff`, `Algebra.FilippovSemidirect`,
   `Algebra.FilippovSemidirect.instFilippovAlgebra`, `Algebra.FilippovSemidirect.inl`,
   `Algebra.FilippovSemidirect.fstHom`
+
+## References
+
+* Shuai Hou, Yunhe Sheng, *Reynolds $n$-Lie algebras and NS-$n$-Lie algebras*, arXiv:2108.04407
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1028,7 +1033,7 @@ instance instFilippovAlgebra : FilippovAlgebra R n (FilippovSemidirect ρ) where
   filippov_top z w k := by
     apply (toProdLinearEquiv ρ).injective
     simp only [LinearMap.compAlternatingMap_apply, AlternatingMap.compLinearMap_apply,
-      LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, map_sum]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, map_sum]
     have hcomp (q : Fin n → FilippovSemidirect ρ) (i : Fin n) (p : FilippovSemidirect ρ) :
         (fun j ↦ toProdLinearEquiv ρ (Function.update q i p j)) =
           Function.update (toProdLinearEquiv ρ ∘ q) i (toProdLinearEquiv ρ p) :=

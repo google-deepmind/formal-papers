@@ -13,7 +13,12 @@ import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.RingTheory.MvPolynomial.Finrank
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
@@ -47,6 +52,11 @@ the generalized apolarity lemma.
   `MvPolynomial.dvd_of_mem_ideal_span_two_of_lt`,
   `MvPolynomial.dvd_of_mem_apolarAnnihilator_of_lt`.
 - `MvPolynomial.mem_apolarAnnihilator_prod_dualBinaryForm_pow_iff`.
+
+## References
+
+* Hua-Lin Huang, Yiming Liu, Yilun Tang, *On the Real Waring Rank of a Biharmonic Form*,
+  arXiv:2610.17565 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -220,7 +230,7 @@ section DualBinaryFormField
 variable {K : Type*} [Field K]
 
 private def dualMat (v w : Fin 2 → K) : Matrix (Fin 2) (Fin 2) K :=
-  Matrix.of fun i j ↦ match i.1, j.1 with
+  Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 0 => v 1 | 0, _ => -v 0 | _, 0 => w 1 | _, _ => -w 0
 
 private noncomputable def dualLinearSubstEquiv {v w : Fin 2 → K} (hvw : AreNonProportional v w) :
@@ -280,10 +290,10 @@ private lemma binaryExp_degree {d j : ℕ} (hj : j ≤ d) :
   omega
 
 private lemma binaryExp_inj {d : ℕ} {j k : Fin (d + 1)}
-    (h : Finsupp.single (0 : Fin 2) (d - j.1) + Finsupp.single 1 j.1 =
-      Finsupp.single 0 (d - k.1) + Finsupp.single 1 k.1) : j = k := by
+    (h : Finsupp.single (0 : Fin 2) (d - j.val) + Finsupp.single 1 j.val =
+      Finsupp.single 0 (d - k.val) + Finsupp.single 1 k.val) : j = k := by
   have h1 := DFunLike.congr_fun h 1
-  simp only [Finsupp.add_apply, Finsupp.single_eq_same,
+  simp only [add_apply, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0), zero_add] at h1
   exact Fin.ext h1
 
@@ -297,8 +307,8 @@ private lemma C_mul_X_pow_mul_X_pow {S : Type*} [CommSemiring S] (c : S) (a b : 
 ordered from `X 0 ^ d` (`j = 0`) to `X 1 ^ d` (`j = d`). -/
 noncomputable def binaryMonomialEquiv (d : ℕ) :
     homogeneousSubmodule (Fin 2) R d ≃ₗ[R] (Fin (d + 1) → R) where
-  toFun f j := f.1.coeff (Finsupp.single 0 (d - j.1) + Finsupp.single 1 j.1)
-  invFun c := ⟨∑ j : Fin (d + 1), C (c j) * X 0 ^ (d - j.1) * X 1 ^ j.1, by
+  toFun f j := f.val.coeff (Finsupp.single 0 (d - j.val) + Finsupp.single 1 j.val)
+  invFun c := ⟨∑ j : Fin (d + 1), C (c j) * X 0 ^ (d - j.val) * X 1 ^ j.val, by
     rw [mem_homogeneousSubmodule]; refine IsHomogeneous.sum _ _ _ fun j _ ↦ ?_
     rw [C_mul_X_pow_mul_X_pow]
     exact isHomogeneous_monomial (c j) (binaryExp_degree (Nat.le_of_lt_succ j.isLt))⟩
@@ -310,37 +320,38 @@ noncomputable def binaryMonomialEquiv (d : ℕ) :
     · have hsum : α 0 + α 1 = d := by
         rw [Finsupp.degree_eq_sum, Fin.sum_univ_two] at hdeg; exact hdeg
       let j₀ : Fin (d + 1) := ⟨α 1, by omega⟩
-      have hαeq : Finsupp.single (0 : Fin 2) (d - j₀.1) + Finsupp.single 1 j₀.1 = α := by
+      have hαeq : Finsupp.single (0 : Fin 2) (d - j₀.val) + Finsupp.single 1 j₀.val = α := by
         ext i; fin_cases i
         · simp [j₀]; omega
         · simp [j₀]
       rw [Finset.sum_eq_single j₀]
       · simp only [hαeq, ↓reduceIte]
-      · exact fun j _ hj ↦ ite_eq_right fun heq ↦ hj (binaryExp_inj (heq.trans hαeq.symm))
+      · exact fun j _ hj ↦ ite_eq_right fun heq ↦ hj (binaryExp_inj (hαeq.trans heq)).symm
       · exact fun h ↦ absurd (Finset.mem_univ j₀) h
-    · rw [((mem_homogeneousSubmodule d f.1).mp f.2).coeff_eq_zero hdeg]
+    · rw [((mem_homogeneousSubmodule d f.val).mp f.property).coeff_eq_zero hdeg]
       exact Finset.sum_eq_zero fun j _ ↦ ite_eq_right fun heq ↦ by
-        rw [← heq] at hdeg; exact hdeg (binaryExp_degree (Nat.le_of_lt_succ j.isLt))
+        rw [heq] at hdeg; exact hdeg (binaryExp_degree (Nat.le_of_lt_succ j.isLt))
   right_inv c := by
     ext k; simp_rw [coeff_sum, C_mul_X_pow_mul_X_pow, coeff_monomial]
     rw [Finset.sum_eq_single k]
     · simp
-    · exact fun j _ hj ↦ ite_eq_right fun heq ↦ absurd (binaryExp_inj heq) hj
+    · exact fun j _ hj ↦ ite_eq_right fun heq ↦ absurd (binaryExp_inj heq).symm hj
     · exact fun h ↦ absurd (Finset.mem_univ k) h
 
 @[simp, grind =] theorem binaryMonomialEquiv_apply (d : ℕ) (f : homogeneousSubmodule (Fin 2) R d)
     (j : Fin (d + 1)) : binaryMonomialEquiv R d f j =
-      f.1.coeff (Finsupp.single 0 (d - j.1) + Finsupp.single 1 j.1) := rfl
+      f.val.coeff (Finsupp.single 0 (d - j.val) + Finsupp.single 1 j.val) := rfl
 
 @[simp, grind =] theorem binaryMonomialEquiv_symm_apply_coe (d : ℕ) (c : Fin (d + 1) → R) :
     ((binaryMonomialEquiv R d).symm c : MvPolynomial (Fin 2) R) =
-      ∑ j : Fin (d + 1), C (c j) * X 0 ^ (d - j.1) * X 1 ^ j.1 := rfl
+      ∑ j : Fin (d + 1), C (c j) * X 0 ^ (d - j.val) * X 1 ^ j.val := rfl
 
 end BinaryMonomialEquiv
 
 theorem eq_sum_binaryMonomialEquiv {R : Type*} [CommSemiring R] {d : ℕ}
     {f : MvPolynomial (Fin 2) R} (hf : f.IsHomogeneous d) :
-    f = ∑ j : Fin (d + 1), C (binaryMonomialEquiv R d ⟨f, hf⟩ j) * X 0 ^ (d - j.1) * X 1 ^ j.1 :=
+    f = ∑ j : Fin (d +
+        1), C (binaryMonomialEquiv R d ⟨f, hf⟩ j) * X 0 ^ (d - j.val) * X 1 ^ j.val :=
   (congrArg Subtype.val ((binaryMonomialEquiv R d).symm_apply_apply ⟨f, hf⟩)).symm
 
 section Catalecticant
@@ -348,24 +359,24 @@ variable {R : Type*} [CommSemiring R]
 
 private lemma diffOp_mem_homogeneousSubmodule {f : MvPolynomial (Fin 2) R} {d : ℕ}
     (hf : f.IsHomogeneous d) {s : ℕ} (φ : homogeneousSubmodule (Fin 2) R s) :
-    diffOp φ.1 f ∈ homogeneousSubmodule (Fin 2) R (d - s) := by
+    diffOp φ.val f ∈ homogeneousSubmodule (Fin 2) R (d - s) := by
   by_cases hsd : s ≤ d
-  · exact isHomogeneous_diffOp ((mem_homogeneousSubmodule s _).mp φ.2) hf hsd
-  · rw [diffOp_eq_zero_of_lt ((mem_homogeneousSubmodule s _).mp φ.2) hf (by omega)]
+  · exact isHomogeneous_diffOp ((mem_homogeneousSubmodule s _).mp φ.property) hf hsd
+  · rw [diffOp_eq_zero_of_lt ((mem_homogeneousSubmodule s _).mp φ.property) hf (by omega)]
     exact Submodule.zero_mem _
 
 /-- The `s`-th catalecticant linear map `φ ↦ diffOp φ.1 f` from degree-`s` binary forms to
 degree-`(d - s)` binary forms for a degree-`d` binary form `f`. -/
 noncomputable def binaryCatalecticant {f : MvPolynomial (Fin 2) R} {d : ℕ} (hf : f.IsHomogeneous d)
     (s : ℕ) : homogeneousSubmodule (Fin 2) R s →ₗ[R] homogeneousSubmodule (Fin 2) R (d - s) where
-  toFun φ := ⟨diffOp φ.1 f, by exact diffOp_mem_homogeneousSubmodule hf φ⟩
+  toFun φ := ⟨diffOp φ.val f, by exact diffOp_mem_homogeneousSubmodule hf φ⟩
   map_add' _ _ := Subtype.ext (by simp)
   map_smul' _ _ := Subtype.ext (by simp)
 
 @[simp, grind =] theorem catalecticant_apply_coe {f : MvPolynomial (Fin 2) R} {d : ℕ}
     (hf : f.IsHomogeneous d) (s : ℕ) (φ : homogeneousSubmodule (Fin 2) R s) :
     ((binaryCatalecticant hf s φ : homogeneousSubmodule (Fin 2) R (d - s)) :
-      MvPolynomial (Fin 2) R) = diffOp φ.1 f := rfl
+      MvPolynomial (Fin 2) R) = diffOp φ.val f := rfl
 
 end Catalecticant
 
@@ -376,7 +387,7 @@ variable {K : Type*} [Field K]
 `φ.1 ∈ apolarAnnihilator f`. -/
 theorem mem_ker_catalecticant_iff {f : MvPolynomial (Fin 2) K} {d : ℕ} (hf : f.IsHomogeneous d)
     (s : ℕ) (φ : homogeneousSubmodule (Fin 2) K s) :
-    φ ∈ LinearMap.ker (binaryCatalecticant hf s) ↔ φ.1 ∈ apolarAnnihilator f := by
+    φ ∈ LinearMap.ker (binaryCatalecticant hf s) ↔ φ.val ∈ apolarAnnihilator f := by
   rw [LinearMap.mem_ker, mem_apolarAnnihilator_iff, Subtype.ext_iff, catalecticant_apply_coe,
     Submodule.coe_zero]
 
@@ -400,7 +411,8 @@ theorem choose_mul_binaryNormalizedCoeff [CharZero K] {d j : ℕ} (hj : j ≤ d)
 /-- Binomial-normalized expansion of a degree-`d` homogeneous binary form in `CharZero`. -/
 theorem eq_sum_choose_mul_binaryNormalizedCoeff [CharZero K] {d : ℕ}
     {f : MvPolynomial (Fin 2) K} (hf : f.IsHomogeneous d) : f = ∑ j : Fin (d + 1),
-      C ((d.choose j.1 : K) * binaryNormalizedCoeff d f j.1) * X 0 ^ (d - j.1) * X 1 ^ j.1 := by
+      C ((d.choose j.val : K) * binaryNormalizedCoeff d f j.val) * X 0 ^ (d -
+          j.val) * X 1 ^ j.val := by
   conv_lhs => rw [eq_sum_binaryMonomialEquiv hf]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [binaryMonomialEquiv_apply, choose_mul_binaryNormalizedCoeff (Nat.le_of_lt_succ j.isLt)]
@@ -408,76 +420,82 @@ theorem eq_sum_choose_mul_binaryNormalizedCoeff [CharZero K] {d : ℕ}
 /-- The `(d - s + 1) × (s + 1)` Hankel/catalecticant matrix `(a_{i + j})` of `f` in degree `d`. -/
 noncomputable def catalecticantMatrix (f : MvPolynomial (Fin 2) K) (d s : ℕ) :
     Matrix (Fin (d - s + 1)) (Fin (s + 1)) K :=
-  Matrix.of fun i j ↦ binaryNormalizedCoeff d f (i.1 + j.1)
+  Matrix.of fun i j ↦ binaryNormalizedCoeff d f (i.val + j.val)
 
 @[simp, grind =] theorem catalecticantMatrix_apply (f : MvPolynomial (Fin 2) K) (d s : ℕ)
     (i : Fin (d - s + 1)) (j : Fin (s + 1)) :
-    catalecticantMatrix f d s i j = binaryNormalizedCoeff d f (i.1 + j.1) := rfl
+    catalecticantMatrix f d s i j = binaryNormalizedCoeff d f (i.val + j.val) := rfl
 
 /-- Coordinate formula expressing `binaryCatalecticant` as a nonzero row-scaling of
 `catalecticantMatrix`. -/
 theorem binaryMonomialEquiv_catalecticant [CharZero K] {f : MvPolynomial (Fin 2) K} {d s : ℕ}
     (hf : f.IsHomogeneous d) (hsd : s ≤ d) (φ : homogeneousSubmodule (Fin 2) K s)
     (i : Fin (d - s + 1)) : binaryMonomialEquiv K (d - s) (binaryCatalecticant hf s φ) i =
-      ((d.factorial : K) / ((d - s - i.1).factorial * i.1.factorial : K)) *
+      ((d.factorial : K) / ((d - s - i.val).factorial * i.val.factorial : K)) *
         (catalecticantMatrix f d s *ᵥ binaryMonomialEquiv K s φ) i := by
   classical
-  let β : Fin 2 →₀ ℕ := Finsupp.single 0 (d - s - i.1) + Finsupp.single 1 i.1
-  let α : Fin (s + 1) → (Fin 2 →₀ ℕ) := fun j ↦ Finsupp.single 0 (s - j.1) + Finsupp.single 1 j.1
-  have hφ_eq : φ.1 = ∑ j : Fin (s + 1), monomial (α j) (binaryMonomialEquiv K s φ j) := by
-    conv_lhs => rw [eq_sum_binaryMonomialEquiv ((mem_homogeneousSubmodule s _).mp φ.2)]
+  let β : Fin 2 →₀ ℕ := Finsupp.single 0 (d - s - i.val) + Finsupp.single 1 i.val
+  let α : Fin (s + 1) → (Fin 2 →₀ ℕ) :=
+      fun j ↦ Finsupp.single 0 (s - j.val) + Finsupp.single 1 j.val
+  have hφ_eq : φ.val = ∑ j : Fin (s + 1), monomial (α j) (binaryMonomialEquiv K s φ j) := by
+    conv_lhs => rw [eq_sum_binaryMonomialEquiv ((mem_homogeneousSubmodule s _).mp φ.property)]
     exact Finset.sum_congr rfl fun j _ ↦ C_mul_X_pow_mul_X_pow _ _ _
   rw [binaryMonomialEquiv_apply, catalecticant_apply_coe, hφ_eq, map_sum, LinearMap.sum_apply,
     coeff_sum, Matrix.mulVec, dotProduct, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hi := Nat.le_of_lt_succ i.isLt; have hj := Nat.le_of_lt_succ j.isLt
-  rw [diffOp_monomial, LinearMap.smul_apply, LinearMap.smul_apply, MvPolynomial.coeff_smul,
-    ← Nat.cast_smul_eq_nsmul K, smul_eq_mul, MvPolynomial.coeff_smul, smul_eq_mul,
-    hasseDeriv_coeff]
-  have hβα : β + α j = Finsupp.single 0 (d - (i.1 + j.1)) + Finsupp.single 1 (i.1 + j.1) := by
+  rw [diffOp_monomial, LinearMap.smul_apply, LinearMap.smul_apply,
+    AddMonoidAlgebra.coeff_smul_apply, ← Nat.cast_smul_eq_nsmul K, smul_eq_mul,
+    AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, hasseDeriv_coeff]
+  have hβα : β + α j =
+      Finsupp.single 0 (d - (i.val + j.val)) + Finsupp.single 1 (i.val + j.val) := by
     ext l; fin_cases l <;> simp [β, α]; omega
-  have hmf : multiFactorial (α j) = (s - j.1).factorial * j.1.factorial := by
+  have hmf : multiFactorial (α j) = (s - j.val).factorial * j.val.factorial := by
     rw [multiFactorial_def, Finsupp.prod_fintype _ _ (fun _ ↦ Nat.factorial_zero),
       Fin.prod_univ_two]; simp [α, Finsupp.single_eq_of_ne]
   have hprod : ((α j).prod fun l k ↦ (β l + k).choose k) =
-      (d - i.1 - j.1).choose (s - j.1) * (i.1 + j.1).choose j.1 := by
+      (d - i.val - j.val).choose (s - j.val) * (i.val + j.val).choose j.val := by
     rw [(α j).prod_fintype (fun l k ↦ (β l + k).choose k) (fun _ ↦ Nat.choose_zero_right _),
       Fin.prod_univ_two]
-    simp only [α, β, Finsupp.add_apply, Finsupp.single_eq_same,
+    simp only [α, β, add_apply, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
       Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero, zero_add]
-    rw [show d - s - i.1 + (s - j.1) = d - i.1 - j.1 by omega]
-  have hidNat : (s - j.1).factorial * j.1.factorial *
-      ((d - i.1 - j.1).choose (s - j.1) * (i.1 + j.1).choose j.1) *
-      d.choose (i.1 + j.1) * ((d - s - i.1).factorial * i.1.factorial) = d.factorial := by
-    have h1 : (d - i.1 - j.1).choose (s - j.1) * (s - j.1).factorial * (d - s - i.1).factorial =
-        (d - (i.1 + j.1)).factorial := by
-      rw [show d - i.1 - j.1 = d - (i.1 + j.1) by omega,
-        show d - s - i.1 = (d - (i.1 + j.1)) - (s - j.1) by omega]
+    rw [show d - s - i.val + (s - j.val) = d - i.val - j.val by omega]
+  have hidNat : (s - j.val).factorial * j.val.factorial *
+      ((d - i.val - j.val).choose (s - j.val) * (i.val + j.val).choose j.val) *
+      d.choose (i.val + j.val) * ((d - s - i.val).factorial * i.val.factorial) = d.factorial := by
+    have h1 : (d - i.val - j.val).choose (s - j.val) * (s - j.val).factorial * (d - s -
+        i.val).factorial =
+        (d - (i.val + j.val)).factorial := by
+      rw [show d - i.val - j.val = d - (i.val + j.val) by omega,
+        show d - s - i.val = (d - (i.val + j.val)) - (s - j.val) by omega]
       exact Nat.choose_mul_factorial_mul_factorial (by omega)
-    have h2 : (i.1 + j.1).choose j.1 * j.1.factorial * i.1.factorial = (i.1 + j.1).factorial := by
+    have h2 : (i.val + j.val).choose j.val * j.val.factorial * i.val.factorial =
+        (i.val + j.val).factorial := by
       simpa only [Nat.add_sub_cancel] using
-        Nat.choose_mul_factorial_mul_factorial (Nat.le_add_left j.1 i.1)
-    have h3 := Nat.choose_mul_factorial_mul_factorial (show i.1 + j.1 ≤ d by omega)
-    calc _ = d.choose (i.1 + j.1) * ((i.1 + j.1).choose j.1 * j.1.factorial * i.1.factorial) *
-          ((d - i.1 - j.1).choose (s - j.1) * (s - j.1).factorial * (d - s - i.1).factorial) := by
+        Nat.choose_mul_factorial_mul_factorial (Nat.le_add_left j.val i.val)
+    have h3 := Nat.choose_mul_factorial_mul_factorial (show i.val + j.val ≤ d by omega)
+    calc _ = d.choose (i.val + j.val) * ((i.val +
+        j.val).choose j.val * j.val.factorial * i.val.factorial) *
+          ((d - i.val - j.val).choose (s - j.val) * (s - j.val).factorial * (d - s -
+              i.val).factorial) := by
           ring
       _ = d.factorial := by rw [h1, h2, h3]
-  have hidK : ((s - j.1).factorial : K) * (j.1.factorial : K) *
-      (((d - i.1 - j.1).choose (s - j.1) : K) * ((i.1 + j.1).choose j.1 : K)) *
-      (d.choose (i.1 + j.1) : K) =
-      (d.factorial : K) / ((d - s - i.1).factorial * i.1.factorial : K) := by
+  have hidK : ((s - j.val).factorial : K) * (j.val.factorial : K) *
+      (((d - i.val - j.val).choose (s - j.val) : K) * ((i.val + j.val).choose j.val : K)) *
+      (d.choose (i.val + j.val) : K) =
+      (d.factorial : K) / ((d - s - i.val).factorial * i.val.factorial : K) := by
     rw [eq_div_iff (mul_ne_zero (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _))
       (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)))]; exact_mod_cast hidNat
-  rw [hmf, hprod, hβα, ← choose_mul_binaryNormalizedCoeff (show i.1 + j.1 ≤ d by omega) f]
+  rw [hmf, hprod, hβα, ← choose_mul_binaryNormalizedCoeff (show i.val + j.val ≤ d by omega) f]
   simp only [catalecticantMatrix_apply, Nat.cast_mul]
-  rw [show binaryMonomialEquiv K s φ j * (((s - j.1).factorial : K) * (j.1.factorial : K) *
-      ((((d - i.1 - j.1).choose (s - j.1) : K) * ((i.1 + j.1).choose j.1 : K)) *
-        ((d.choose (i.1 + j.1) : K) * binaryNormalizedCoeff d f (i.1 + j.1)))) =
-      (((s - j.1).factorial : K) * (j.1.factorial : K) *
-        (((d - i.1 - j.1).choose (s - j.1) : K) * ((i.1 + j.1).choose j.1 : K)) *
-        (d.choose (i.1 + j.1) : K)) *
-        (binaryNormalizedCoeff d f (i.1 + j.1) * binaryMonomialEquiv K s φ j) by ring, hidK]
+  rw [show binaryMonomialEquiv K s φ j * (((s - j.val).factorial : K) * (j.val.factorial : K) *
+      ((((d - i.val - j.val).choose (s - j.val) : K) * ((i.val + j.val).choose j.val : K)) *
+        ((d.choose (i.val + j.val) : K) * binaryNormalizedCoeff d f (i.val + j.val)))) =
+      (((s - j.val).factorial : K) * (j.val.factorial : K) *
+        (((d - i.val - j.val).choose (s - j.val) : K) * ((i.val + j.val).choose j.val : K)) *
+        (d.choose (i.val + j.val) : K)) *
+        (binaryNormalizedCoeff d f (i.val + j.val) * binaryMonomialEquiv K s φ j) by ring, hidK]
 
 /-- For `s ≤ d` in characteristic zero, `φ ∈ ker (binaryCatalecticant hf s)` iff its monomial
 coordinate vector lies in the kernel of `catalecticantMatrix f d s`. -/
@@ -496,7 +514,7 @@ theorem mem_ker_catalecticant_iff_mulVec_eq_zero [CharZero K] {f : MvPolynomial 
 `apolarAnnihilator f`. -/
 theorem mem_apolarAnnihilator_iff_mulVec_eq_zero [CharZero K] {f : MvPolynomial (Fin 2) K}
     {d s : ℕ} (hf : f.IsHomogeneous d) (hsd : s ≤ d) (φ : homogeneousSubmodule (Fin 2) K s) :
-    φ.1 ∈ apolarAnnihilator f ↔ catalecticantMatrix f d s *ᵥ binaryMonomialEquiv K s φ = 0 :=
+    φ.val ∈ apolarAnnihilator f ↔ catalecticantMatrix f d s *ᵥ binaryMonomialEquiv K s φ = 0 :=
   (mem_ker_catalecticant_iff hf s φ).symm.trans (mem_ker_catalecticant_iff_mulVec_eq_zero hf hsd φ)
 
 end CatalecticantField
@@ -506,9 +524,9 @@ end CatalecticantField
 private noncomputable def mulRightHom {S : Type*} [CommRing S] (ψ : MvPolynomial (Fin 2) S)
     {a b c : ℕ} (hψ : ψ.IsHomogeneous b) (hab : a + b = c) :
     homogeneousSubmodule (Fin 2) S a →ₗ[S] homogeneousSubmodule (Fin 2) S c where
-  toFun q := ⟨q.1 * ψ, by
+  toFun q := ⟨q.val * ψ, by
     rw [mem_homogeneousSubmodule, ← hab]
-    exact ((mem_homogeneousSubmodule a q.1).mp q.2).mul hψ⟩
+    exact ((mem_homogeneousSubmodule a q.val).mp q.property).mul hψ⟩
   map_add' _ _ := Subtype.ext (by simp [add_mul])
   map_smul' _ _ := Subtype.ext (by simp [smul_eq_C_mul]; ring)
 
@@ -564,12 +582,12 @@ private lemma finrank_range_catalecticant_symm [CharZero K] {f : MvPolynomial (F
   let Φ : homogeneousSubmodule (Fin 2) K (d - s) →ₗ[K]
       Module.Dual K (homogeneousSubmodule (Fin 2) K (d - s)) :=
     { toFun := fun g ↦
-        { toFun := fun F ↦ fischerBilin (Fin 2) K g.1 F.1
+        { toFun := fun F ↦ fischerBilin (Fin 2) K g.val F.val
           map_add' := fun _ _ ↦ by simp, map_smul' := fun _ _ ↦ by simp }
       map_add' := fun _ _ ↦ by ext; simp, map_smul' := fun _ _ ↦ by ext; simp }
   have hinj : Function.Injective Φ := by
     rw [injective_iff_map_eq_zero]; intro g hg; apply Subtype.ext
-    refine eq_zero_of_forall_fischerBilin_eq_zero ((mem_homogeneousSubmodule _ g.1).mp g.2)
+    refine eq_zero_of_forall_fischerBilin_eq_zero ((mem_homogeneousSubmodule _ g.val).mp g.property)
       fun q hq ↦ ?_
     rw [fischerBilin_comm]; exact LinearMap.congr_fun hg ⟨q, (mem_homogeneousSubmodule _ q).mpr hq⟩
   let Φe := LinearEquiv.ofBijective Φ
@@ -582,15 +600,15 @@ private lemma finrank_range_catalecticant_symm [CharZero K] {f : MvPolynomial (F
     ext g; rw [Submodule.mem_comap, Submodule.mem_dualAnnihilator, mem_ker_catalecticant_iff,
       mem_apolarAnnihilator_iff]
     constructor
-    · rintro hg _ ⟨p, rfl⟩; change fischerBilin (Fin 2) K g.1 (diffOp p.1 f) = 0
+    · rintro hg _ ⟨p, rfl⟩; change fischerBilin (Fin 2) K g.val (diffOp p.val f) = 0
       rw [← constantCoeff_diffOp_eq_fischerBilin, ← mul_apply_eq_comp, ← diffOp_mul, mul_comm,
         diffOp_mul, mul_apply_eq_comp, hg, map_zero, map_zero]
     · intro hW; refine eq_zero_of_forall_fischerBilin_eq_zero
-        (isHomogeneous_diffOp ((mem_homogeneousSubmodule _ g.1).mp g.2) hf (by omega))
+        (isHomogeneous_diffOp ((mem_homogeneousSubmodule _ g.val).mp g.property) hf (by omega))
         fun p hp ↦ ?_
       have hp' := hW _ ⟨⟨p, (mem_homogeneousSubmodule _ p).mpr (by
         simpa only [show d - (d - s) = s by omega] using hp)⟩, rfl⟩
-      change fischerBilin (Fin 2) K g.1 (diffOp p f) = 0 at hp'
+      change fischerBilin (Fin 2) K g.val (diffOp p f) = 0 at hp'
       rwa [← constantCoeff_diffOp_eq_fischerBilin, ← mul_apply_eq_comp, ← diffOp_mul, mul_comm,
         diffOp_mul, mul_apply_eq_comp, constantCoeff_diffOp_eq_fischerBilin]
   have hfin_ker : Module.finrank K (LinearMap.ker (binaryCatalecticant hf (d - s))) =
@@ -622,18 +640,18 @@ private lemma isRelPrime_of_X_pow_mem_span_two {ψ₁ ψ₂ : MvPolynomial (Fin 
 
 private noncomputable def mulXHom (i : Fin 2) (s : ℕ) :
     homogeneousSubmodule (Fin 2) K s →ₗ[K] homogeneousSubmodule (Fin 2) K (s + 1) where
-  toFun φ := ⟨X i * φ.1, by
+  toFun φ := ⟨X i * φ.val, by
     rw [mem_homogeneousSubmodule, add_comm]
-    exact (isHomogeneous_X K i).mul ((mem_homogeneousSubmodule s φ.1).mp φ.2)⟩
+    exact (isHomogeneous_X K i).mul ((mem_homogeneousSubmodule s φ.val).mp φ.property)⟩
   map_add' _ _ := Subtype.ext (by simp [mul_add])
   map_smul' _ _ := Subtype.ext (by simp [smul_eq_C_mul, mul_left_comm])
 
 private noncomputable def mulX01Hom (s : ℕ) (hs : 1 ≤ s) :
     homogeneousSubmodule (Fin 2) K (s - 1) →ₗ[K] homogeneousSubmodule (Fin 2) K (s + 1) where
-  toFun q := ⟨X 0 * (X 1 * q.1), by
+  toFun q := ⟨X 0 * (X 1 * q.val), by
     rw [mem_homogeneousSubmodule, show s + 1 = 1 + (1 + (s - 1)) by omega]
     exact (isHomogeneous_X K 0).mul
-      ((isHomogeneous_X K 1).mul ((mem_homogeneousSubmodule _ q.1).mp q.2))⟩
+      ((isHomogeneous_X K 1).mul ((mem_homogeneousSubmodule _ q.val).mp q.property))⟩
   map_add' _ _ := Subtype.ext (by simp [mul_add])
   map_smul' _ _ := Subtype.ext (by simp [smul_eq_C_mul]; ring)
 
@@ -660,7 +678,7 @@ private lemma binary_apolar_sup_spec [CharZero K] {f : MvPolynomial (Fin 2) K} {
     · rintro ⟨⟨g, hg, rfl⟩, ⟨h', hh', heq⟩⟩
       rw [SetLike.mem_coe, mem_ker_catalecticant_iff] at hg hh'
       obtain ⟨q, hq_hom, hgq, hhq⟩ := X_zero_mul_eq_X_one_mul
-        ((mem_homogeneousSubmodule s g.1).mp g.2) hs1 (congrArg Subtype.val heq).symm
+        ((mem_homogeneousSubmodule s g.val).mp g.property) hs1 (congrArg Subtype.val heq).symm
       refine ⟨⟨q, hq_hom⟩, (mem_ker_catalecticant_iff hf (s - 1) _).mpr
         (mem_apolarAnnihilator_iff.mpr (eq_zero_of_pderiv_eq_zero
           (isHomogeneous_diffOp hq_hom hf (by omega)) (by omega)
@@ -670,16 +688,16 @@ private lemma binary_apolar_sup_spec [CharZero K] {f : MvPolynomial (Fin 2) K} {
           (by change (pderiv 1).toLinearMap (diffOp q f) = 0
               rw [← diffOp_X, ← mul_apply_eq_comp, ← diffOp_mul, ← hgq]
               exact mem_apolarAnnihilator_iff.mp hg))),
-        Subtype.ext (by change X 0 * (X 1 * q) = X 0 * g.1; rw [hgq])⟩
+        Subtype.ext (by change X 0 * (X 1 * q) = X 0 * g.val; rw [hgq])⟩
     · rintro ⟨q, hq, rfl⟩; rw [SetLike.mem_coe, mem_ker_catalecticant_iff] at hq
-      have hq_hom := (mem_homogeneousSubmodule (s - 1) q.1).mp q.2
-      have hmul : ∀ i : Fin 2, (X i * q.1).IsHomogeneous s := fun i ↦ by
+      have hq_hom := (mem_homogeneousSubmodule (s - 1) q.val).mp q.property
+      have hmul : ∀ i : Fin 2, (X i * q.val).IsHomogeneous s := fun i ↦ by
         have h := (isHomogeneous_X K i).mul hq_hom
         rwa [show 1 + (s - 1) = s by omega] at h
-      exact ⟨⟨⟨X 1 * q.1, hmul 1⟩, (mem_ker_catalecticant_iff hf _ _).mpr
+      exact ⟨⟨⟨X 1 * q.val, hmul 1⟩, (mem_ker_catalecticant_iff hf _ _).mpr
           (Ideal.mul_mem_left _ _ hq), rfl⟩,
-        ⟨⟨X 0 * q.1, hmul 0⟩, (mem_ker_catalecticant_iff hf _ _).mpr (Ideal.mul_mem_left _ _ hq),
-          Subtype.ext (by change X 1 * (X 0 * q.1) = X 0 * (X 1 * q.1); ring)⟩⟩
+        ⟨⟨X 0 * q.val, hmul 0⟩, (mem_ker_catalecticant_iff hf _ _).mpr (Ideal.mul_mem_left _ _ hq),
+          Subtype.ext (by change X 1 * (X 0 * q.val) = X 0 * (X 1 * q.val); ring)⟩⟩
   have hmulX_inj : ∀ i : Fin 2, Function.Injective (mulXHom (K := K) i s) := fun i _ _ h ↦
     Subtype.ext (mul_left_cancel₀ (X_ne_zero i) (congrArg Subtype.val h))
   have hmulX01_inj : Function.Injective (mulX01Hom (K := K) s hs1) := fun _ _ h ↦ Subtype.ext <|
@@ -741,23 +759,24 @@ private lemma binary_apolar_sup_eq_of_gt_deg {f : MvPolynomial (Fin 2) K} {d s :
       LinearMap.ker (binaryCatalecticant hf (s + 1)) := by
   have hker_top : ∀ t, d < t → LinearMap.ker (binaryCatalecticant hf t) = ⊤ := fun t ht ↦ by
     rw [Submodule.eq_top_iff']; intro φ; rw [mem_ker_catalecticant_iff, mem_apolarAnnihilator_iff]
-    exact diffOp_eq_zero_of_lt ((mem_homogeneousSubmodule t φ.1).mp φ.2) hf ht
+    exact diffOp_eq_zero_of_lt ((mem_homogeneousSubmodule t φ.val).mp φ.property) hf ht
   rw [hker_top (s + 1) (by omega), eq_top_iff]; intro φ _
   let b := binaryMonomialEquiv K (s + 1) φ
   let φ₀ : MvPolynomial (Fin 2) K :=
-    ∑ j : Fin (s + 1), C (b j.castSucc) * X 0 ^ (s - j.1) * X 1 ^ j.1
+    ∑ j : Fin (s + 1), C (b j.castSucc) * X 0 ^ (s - j.val) * X 1 ^ j.val
   have hφ₀_hom : φ₀.IsHomogeneous s := IsHomogeneous.sum _ _ _ fun j _ ↦ by
     simpa only [zero_add, Nat.sub_add_cancel (Nat.le_of_lt_succ j.isLt)] using
-      ((isHomogeneous_C (Fin 2) (b j.castSucc)).mul (isHomogeneous_X_pow 0 (s - j.1))).mul
-        (isHomogeneous_X_pow 1 j.1)
+      ((isHomogeneous_C (Fin 2) (b j.castSucc)).mul (isHomogeneous_X_pow 0 (s - j.val))).mul
+        (isHomogeneous_X_pow 1 j.val)
   let φ₁ : MvPolynomial (Fin 2) K := C (b (Fin.last (s + 1))) * X 1 ^ s
   have hφ₁_hom : φ₁.IsHomogeneous s := by
     simpa only [zero_add] using (isHomogeneous_C (Fin 2) _).mul (isHomogeneous_X_pow 1 s)
-  have hφ_split : φ.1 = X 0 * φ₀ + X 1 * φ₁ := by
-    rw [eq_sum_binaryMonomialEquiv ((mem_homogeneousSubmodule (s + 1) φ.1).mp φ.2),
+  have hφ_split : φ.val = X 0 * φ₀ + X 1 * φ₁ := by
+    rw [eq_sum_binaryMonomialEquiv ((mem_homogeneousSubmodule (s + 1) φ.val).mp φ.property),
       Fin.sum_univ_castSucc]; congr 1
     · rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ ↦ ?_
-      simp only [Fin.val_castSucc]; rw [show s + 1 - j.1 = (s - j.1) + 1 by omega, pow_succ]; ring
+      simp only [Fin.val_castSucc]; rw [show s + 1 - j.val =
+          (s - j.val) + 1 by omega, pow_succ]; ring
     · simp only [Fin.val_last, Nat.sub_self, pow_zero, mul_one, φ₁, pow_succ]; ring
   rw [Submodule.mem_sup]
   exact ⟨mulXHom 0 s ⟨φ₀, hφ₀_hom⟩, ⟨⟨φ₀, hφ₀_hom⟩, by simp [hker_top s hds], rfl⟩,
@@ -773,9 +792,9 @@ private lemma binary_apolar_step_ge_d2 [CharZero K] {f : MvPolynomial (Fin 2) K}
       Module.finrank K (LinearMap.ker (binaryCatalecticant hf s)) = 2 * s - d)
     (hd₁_pos : 1 ≤ d₁) (hd₁_le_d₂ : d₁ ≤ d₂) (hd₁d₂ : d₁ + d₂ = d + 2)
     (hbase : ∀ φ ∈ LinearMap.ker (binaryCatalecticant hf d₂),
-      φ.1 ∈ Ideal.span ({ψ₁, ψ₂} : Set (MvPolynomial (Fin 2) K))) :
+      φ.val ∈ Ideal.span ({ψ₁, ψ₂} : Set (MvPolynomial (Fin 2) K))) :
     ∀ s : ℕ, d₂ ≤ s → ∀ φ ∈ LinearMap.ker (binaryCatalecticant hf s),
-      φ.1 ∈ Ideal.span ({ψ₁, ψ₂} : Set (MvPolynomial (Fin 2) K)) := by
+      φ.val ∈ Ideal.span ({ψ₁, ψ₂} : Set (MvPolynomial (Fin 2) K)) := by
   intro s hs; induction s, hs using Nat.le_induction with
   | base => exact hbase
   | succ s hs ih =>
@@ -808,7 +827,7 @@ private lemma binary_apolar_span_d2 {f : MvPolynomial (Fin 2) K} {d d₁ d₂ : 
     (hcd₂ : Module.finrank K (LinearMap.ker (binaryCatalecticant hf d₂)) = d₂ - d₁ + 2) :
     ∃ ψ₂ : MvPolynomial (Fin 2) K, ψ₂.IsHomogeneous d₂ ∧ ψ₂ ∈ apolarAnnihilator f ∧
       ∀ φ ∈ LinearMap.ker (binaryCatalecticant hf d₂),
-        φ.1 ∈ Ideal.span ({ψ₁, ψ₂} : Set (MvPolynomial (Fin 2) K)) := by
+        φ.val ∈ Ideal.span ({ψ₁, ψ₂} : Set (MvPolynomial (Fin 2) K)) := by
   let mulΨ₁ := mulRightHom ψ₁ hψ₁_hom (by omega : (d₂ - d₁) + d₁ = d₂)
   have hmul_inj : Function.Injective mulΨ₁ := fun _ _ hab ↦
     Subtype.ext (mul_right_cancel₀ hψ₁_ne (congrArg Subtype.val hab))
@@ -821,8 +840,8 @@ private lemma binary_apolar_span_d2 {f : MvPolynomial (Fin 2) K} {d d₁ d₂ : 
     (by rw [hfr, hcd₂]; omega : Module.finrank K (LinearMap.range mulΨ₁) <
       Module.finrank K (LinearMap.ker (binaryCatalecticant hf d₂))).ne
       (congrArg (fun M : Submodule K _ ↦ Module.finrank K ↥M) (le_antisymm hle hle'))
-  rw [IsConcreteLE.not_le_iff_exists] at hnot_le; obtain ⟨φ₂, hφ₂_mem, hφ₂_not⟩ := hnot_le
-  refine ⟨φ₂.1, (mem_homogeneousSubmodule d₂ φ₂.1).mp φ₂.2,
+  rw [not_le_iff_exists_mem_notMem] at hnot_le; obtain ⟨φ₂, hφ₂_mem, hφ₂_not⟩ := hnot_le
+  refine ⟨φ₂.val, (mem_homogeneousSubmodule d₂ φ₂.val).mp φ₂.property,
     (mem_ker_catalecticant_iff hf d₂ φ₂).mp hφ₂_mem, fun φ hφ ↦ ?_⟩
   let Kker := LinearMap.ker (binaryCatalecticant hf d₂)
   let M₁ := (LinearMap.range mulΨ₁).comap Kker.subtype
@@ -845,11 +864,11 @@ private lemma binary_apolar_span_d2 {f : MvPolynomial (Fin 2) K} {d d₁ d₂ : 
   obtain ⟨m₁, ⟨q, hq⟩, m₂, hm₂, hm_eq⟩ :=
     Submodule.mem_sup.mp (hM₂_top ▸ Submodule.mem_top : (⟨φ, hφ⟩ : Kker) ∈ _)
   obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hm₂
-  have hφ_eq : φ.1 = a • φ₂.1 + q.1 * ψ₁ := by
-    have h2 : (m₁.1 : homogeneousSubmodule (Fin 2) K d₂).1 = q.1 * ψ₁ :=
+  have hφ_eq : φ.val = a • φ₂.val + q.val * ψ₁ := by
+    have h2 : (m₁.val : homogeneousSubmodule (Fin 2) K d₂).val = q.val * ψ₁ :=
       congrArg Subtype.val hq.symm
     simpa only [Submodule.coe_add, SetLike.val_smul, h2, add_comm] using
-      congrArg (fun x : Kker ↦ x.1.1) hm_eq.symm
+      congrArg (fun x : Kker ↦ x.val.val) hm_eq.symm
   rw [hφ_eq, smul_eq_C_mul]
   exact Ideal.add_mem _ (Ideal.mul_mem_left _ _ (Ideal.subset_span (Set.mem_insert_of_mem _ rfl)))
     (Ideal.mul_mem_left _ _ (Ideal.subset_span (Set.mem_insert _ _)))
@@ -897,7 +916,7 @@ private lemma binary_apolar_unique_deg_lt [CharZero K] {f : MvPolynomial (Fin 2)
       LinearMap.ker (binaryCatalecticant hf d₁)) ∈ _)
   have hψ₁'_eq : ψ₁' = C c * ψ₁ := by
     simpa only [SetLike.val_smul, smul_eq_C_mul] using
-      (congrArg (fun x : LinearMap.ker (binaryCatalecticant hf d₁) ↦ x.1.1) hc).symm
+      (congrArg (fun x : LinearMap.ker (binaryCatalecticant hf d₁) ↦ x.val.val) hc).symm
   exact ⟨c, fun hc0 ↦ hψ₁'_ne (by rw [hψ₁'_eq, hc0, map_zero, zero_mul]), hψ₁'_eq⟩
 
 /-- Ordered **Structure Theorem of Binary Apolar Ideals**: for any homogeneous binary form `f` of
@@ -945,14 +964,15 @@ theorem apolarAnnihilator_eq_span_two_le [CharZero K] {f : MvPolynomial (Fin 2) 
       rw [Submodule.eq_bot_iff]; intro φ hφ
       rw [mem_ker_catalecticant_iff, mem_apolarAnnihilator_iff] at hφ
       have ha := totalDegree_eq_zero_iff_eq_C.mp
-        ((totalDegree_zero_iff_isHomogeneous (Fin 2)).mpr ((mem_homogeneousSubmodule 0 φ.1).mp φ.2))
+        ((totalDegree_zero_iff_isHomogeneous (Fin 2)).mpr
+            ((mem_homogeneousSubmodule 0 φ.val).mp φ.property))
       rw [ha, diffOp_C, LinearMap.smul_apply, one_apply_eq_self, smul_eq_zero] at hφ
       exact Subtype.ext (by rw [ha, hφ.resolve_right hf0, map_zero, Submodule.coe_zero])
     dsimp only [c]; rw [hker0, finrank_bot]
   have hc_gt : ∀ s, d < s → c s = s + 1 := fun s hs ↦ by
     have htop : LinearMap.ker (binaryCatalecticant hf s) = ⊤ := by
       rw [Submodule.eq_top_iff']; intro φ; rw [mem_ker_catalecticant_iff, mem_apolarAnnihilator_iff]
-      exact diffOp_eq_zero_of_lt ((mem_homogeneousSubmodule s φ.1).mp φ.2) hf hs
+      exact diffOp_eq_zero_of_lt ((mem_homogeneousSubmodule s φ.val).mp φ.property) hf hs
     dsimp only [c]; rw [htop, finrank_top, hdimS s]
   have hh_symm : ∀ s, s ≤ d → h s = h (d - s) := fun s hs ↦ finrank_range_catalecticant_symm hf hs
   have hex_c : ∃ s, c s ≠ 0 := ⟨d + 1, by rw [hc_gt (d + 1) (Nat.lt_succ_self d)]; omega⟩
@@ -995,8 +1015,8 @@ theorem apolarAnnihilator_eq_span_two_le [CharZero K] {f : MvPolynomial (Fin 2) 
     have : c d₁ = 0 := by dsimp only [c]; rw [hbot, finrank_bot]
     omega
   obtain ⟨φ₁, hφ₁_mem, hφ₁_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_d₁_ne
-  let ψ₁ : MvPolynomial (Fin 2) K := φ₁.1
-  have hψ₁_hom : ψ₁.IsHomogeneous d₁ := (mem_homogeneousSubmodule d₁ φ₁.1).mp φ₁.2
+  let ψ₁ : MvPolynomial (Fin 2) K := φ₁.val
+  have hψ₁_hom : ψ₁.IsHomogeneous d₁ := (mem_homogeneousSubmodule d₁ φ₁.val).mp φ₁.property
   have hψ₁_ne : ψ₁ ≠ 0 := fun h0 ↦ hφ₁_ne (Subtype.ext h0)
   have hψ₁_apolar : ψ₁ ∈ apolarAnnihilator f := (mem_ker_catalecticant_iff hf d₁ φ₁).mp hφ₁_mem
   obtain ⟨ψ₂, hψ₂_hom, hψ₂_apolar, hbase_d₂⟩ :=
@@ -1030,7 +1050,7 @@ theorem apolarAnnihilator_eq_span_two_le [CharZero K] {f : MvPolynomial (Fin 2) 
             LinearMap.ker (binaryCatalecticant hf s) :=
           (mem_ker_catalecticant_iff hf s _).mpr hgs_mem
         rw [hker_eq_mulΨ₁ s (by omega) hsd₂] at hmem; obtain ⟨q, hq⟩ := hmem
-        have hq' : q.1 * ψ₁ = homogeneousComponent s g := congrArg Subtype.val hq
+        have hq' : q.val * ψ₁ = homogeneousComponent s g := congrArg Subtype.val hq
         rw [← hq']; exact Ideal.mul_mem_left _ _ (Ideal.subset_span (Set.mem_insert _ _))
       · exact hstep_d₂ s (by omega) ⟨homogeneousComponent s g, hgs_hom⟩
           ((mem_ker_catalecticant_iff hf s _).mpr hgs_mem)
@@ -1116,21 +1136,21 @@ private lemma dualBinaryForm_pow_dvd_of_diffOp_linearForm_pow_eq_zero [CharZero 
     change (linearSubst _ φ).IsHomogeneous d; exact hφ.linearSubst _
   let c := binaryMonomialEquiv K d ⟨e.symm φ, hψ_hom⟩
   have hφ_exp : φ = ∑ j : Fin (d + 1),
-      C (c j) * dualBinaryForm v ^ (d - j.1) * dualBinaryForm w ^ j.1 := by
+      C (c j) * dualBinaryForm v ^ (d - j.val) * dualBinaryForm w ^ j.val := by
     rw [show φ = e (e.symm φ) from (e.apply_symm_apply φ).symm]
     conv_lhs => rw [eq_sum_binaryMonomialEquiv hψ_hom]
     simp only [map_sum, map_mul, map_pow, heC, hX0, hX1]; rfl
   let m := d - s + 1
-  have hsum_kill : ∑ j : Fin (d + 1) with m ≤ j.1,
-      C (c j * (j.1.descFactorial m : K) * (v 0 * w 1 - v 1 * w 0) ^ m) *
-        dualBinaryForm v ^ (d - j.1) * dualBinaryForm w ^ (j.1 - m) = 0 := by
+  have hsum_kill : ∑ j : Fin (d + 1) with m ≤ j.val,
+      C (c j * (j.val.descFactorial m : K) * (v 0 * w 1 - v 1 * w 0) ^ m) *
+        dualBinaryForm v ^ (d - j.val) * dualBinaryForm w ^ (j.val - m) = 0 := by
     have hk : ∑ j : Fin (d + 1), diffOp (linearForm v ^ m)
-        (C (c j) * dualBinaryForm v ^ (d - j.1) * dualBinaryForm w ^ j.1) = 0 := by
+        (C (c j) * dualBinaryForm v ^ (d - j.val) * dualBinaryForm w ^ j.val) = 0 := by
       rw [← map_sum, ← hφ_exp]; exact hkill
     have hterm : ∀ j : Fin (d + 1), diffOp (linearForm v ^ m)
-        (C (c j) * dualBinaryForm v ^ (d - j.1) * dualBinaryForm w ^ j.1) =
-        if m ≤ j.1 then C (c j * (j.1.descFactorial m : K) * (v 0 * w 1 - v 1 * w 0) ^ m) *
-          dualBinaryForm v ^ (d - j.1) * dualBinaryForm w ^ (j.1 - m) else 0 := fun j ↦ by
+        (C (c j) * dualBinaryForm v ^ (d - j.val) * dualBinaryForm w ^ j.val) =
+        if m ≤ j.val then C (c j * (j.val.descFactorial m : K) * (v 0 * w 1 - v 1 * w 0) ^ m) *
+          dualBinaryForm v ^ (d - j.val) * dualBinaryForm w ^ (j.val - m) else 0 := fun j ↦ by
       rw [mul_assoc, ← smul_eq_C_mul, map_smul, diffOp_linearForm_pow_dualBinaryForm_pow]
       split_ifs with hmj
       · simp only [smul_eq_C_mul, map_mul]; ring
@@ -1141,31 +1161,31 @@ private lemma dualBinaryForm_pow_dvd_of_diffOp_linearForm_pow_eq_zero [CharZero 
   simp only [map_mul, map_pow, heC', show e.symm (dualBinaryForm v) = X 0 by
     rw [← hX0, e.symm_apply_apply], show e.symm (dualBinaryForm w) = X 1 by
     rw [← hX1, e.symm_apply_apply]] at hpull
-  have hpull' : ∑ x : Fin (d + 1) with m ≤ x.1,
-      C (c x * (x.1.descFactorial m : K) * (v 0 * w 1 - v 1 * w 0) ^ m) *
-        (X (0 : Fin 2) : MvPolynomial (Fin 2) K) ^ (d - x.1) * X 1 ^ (x.1 - m) = 0 := by
+  have hpull' : ∑ x : Fin (d + 1) with m ≤ x.val,
+      C (c x * (x.val.descFactorial m : K) * (v 0 * w 1 - v 1 * w 0) ^ m) *
+        (X (0 : Fin 2) : MvPolynomial (Fin 2) K) ^ (d - x.val) * X 1 ^ (x.val - m) = 0 := by
     simpa only [← map_pow, ← map_mul] using hpull
-  have hcj_zero : ∀ j : Fin (d + 1), m ≤ j.1 → c j = 0 := fun j hmj ↦ by
-    let α : Fin 2 →₀ ℕ := Finsupp.single 0 (d - j.1) + Finsupp.single 1 (j.1 - m)
+  have hcj_zero : ∀ j : Fin (d + 1), m ≤ j.val → c j = 0 := fun j hmj ↦ by
+    let α : Fin 2 →₀ ℕ := Finsupp.single 0 (d - j.val) + Finsupp.single 1 (j.val - m)
     have hcoeff := congrArg (fun p : MvPolynomial (Fin 2) K ↦ p.coeff α) hpull'
-    rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, coeff_sum] at hcoeff
+    rw [AddMonoidAlgebra.coeff_zero, zero_apply, coeff_sum] at hcoeff
     simp only [C_mul_X_pow_mul_X_pow, coeff_monomial] at hcoeff
     rw [Finset.sum_eq_single j] at hcoeff
     · rw [ite_eq_left rfl] at hcoeff
-      have hdesc : (j.1.descFactorial m : K) ≠ 0 := by
+      have hdesc : (j.val.descFactorial m : K) ≠ 0 := by
         rw [Nat.cast_ne_zero, Ne, Nat.descFactorial_eq_zero_iff_lt]; omega
       exact (mul_eq_zero.mp ((mul_eq_zero.mp hcoeff).resolve_right
         (pow_ne_zero m hvw))).resolve_right hdesc
     · exact fun l hl hlj ↦ ite_eq_right fun heq ↦ hlj (Fin.ext (by
         have h1 := DFunLike.congr_fun heq 1
-        simp only [α, Finsupp.add_apply, Finsupp.single_eq_same,
+        simp only [α, add_apply, Finsupp.single_eq_same,
           Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0), zero_add] at h1
         have := (Finset.mem_filter.mp hl).2; omega))
     · exact fun hjmem ↦ absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hmj⟩) hjmem
   rw [hφ_exp]; refine Finset.dvd_sum fun j _ ↦ ?_
-  by_cases hmj : m ≤ j.1
+  by_cases hmj : m ≤ j.val
   · rw [hcj_zero j hmj, map_zero, zero_mul, zero_mul]; exact dvd_zero _
-  · rw [← Nat.sub_add_cancel (show s ≤ d - j.1 by omega), pow_add]
+  · rw [← Nat.sub_add_cancel (show s ≤ d - j.val by omega), pow_add]
     exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_left _ _) _) _
 
 /-- **Generalized Apolarity Lemma**: for a degree-`d` binary form `f` over a characteristic-zero
@@ -1185,7 +1205,7 @@ theorem mem_apolarAnnihilator_prod_dualBinaryForm_pow_iff [CharZero K] {f : MvPo
   · intro hΦ
     let W : Submodule K (homogeneousSubmodule (Fin 2) K d) := Submodule.span K
       { p : homogeneousSubmodule (Fin 2) K d | ∃ (k : Fin m) (g : MvPolynomial (Fin 2) K),
-        g.IsHomogeneous (s k - 1) ∧ p.1 = g * linearForm (v k) ^ (d - s k + 1) }
+        g.IsHomogeneous (s k - 1) ∧ p.val = g * linearForm (v k) ^ (d - s k + 1) }
     have hFmem : (⟨f, hf⟩ : homogeneousSubmodule (Fin 2) K d) ∈ W := by
       refine mem_of_forall_diffOp_eq_zero W ⟨f, hf⟩ fun φ hφ hW ↦ ?_
       have hφ_hom : φ.IsHomogeneous d := (mem_homogeneousSubmodule d φ).mp hφ
@@ -1225,7 +1245,7 @@ theorem mem_apolarAnnihilator_prod_dualBinaryForm_pow_iff [CharZero K] {f : MvPo
         Subtype.ext hp.symm⟩
     obtain ⟨μ, hμ_mem, hμ_sum⟩ := (Submodule.mem_iSup_iff_exists_finsupp _ _).mp (hW_sub hFmem)
     choose g hg using fun k ↦ LinearMap.mem_range.mp (hμ_mem k)
-    refine ⟨fun k ↦ (g k).1, fun k ↦ (mem_homogeneousSubmodule _ _).mp (g k).2, ?_⟩
+    refine ⟨fun k ↦ (g k).val, fun k ↦ (mem_homogeneousSubmodule _ _).mp (g k).property, ?_⟩
     have hsum_val := congrArg Subtype.val hμ_sum
     rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Submodule.coe_sum] at hsum_val
     exact hsum_val.symm.trans (Finset.sum_congr rfl fun k _ ↦ (congrArg Subtype.val (hg k)).symm)

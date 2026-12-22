@@ -13,7 +13,7 @@ public import Mathlib.Analysis.InnerProductSpace.ProdL2
 import PaperLib.Analysis.Convex.FenchelRockafellar
 import PaperLib.Analysis.FormalizedPaper.BregmanDivergence
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 
 /-!
@@ -86,6 +86,9 @@ real Hilbert spaces, proved under standard Lean axioms:
   algorithm*, Math. Program. **159** (2016), 253–287, doi:10.1007/s10107-015-0957-3.
 - H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., Springer, 2017, doi:10.1007/978-3-319-48311-5.
+* Nicholas Di, Eric C. Chi, Samy Wu Fung, *A Monte Carlo Approach for Nonsmooth Convex
+  Optimization via Proximal Splitting Algorithms*, arXiv:2509.07914 (2025) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 

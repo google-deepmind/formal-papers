@@ -3,9 +3,26 @@ module
 public import Mathlib.NumberTheory.Bernoulli
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.RingTheory.PowerSeries.Derivative
-public import TauCeti.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
+public import TauCeti.RingTheory.PowerSeries.Log.Eval
+public import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
-import TauCeti.RingTheory.PowerSeries.Exp
+import TauCeti.RingTheory.PowerSeries.Exp.Basic
+import TauCeti.RingTheory.PowerSeries.Exp.CongruencePart
+import TauCeti.RingTheory.PowerSeries.Exp.Derivative
+import TauCeti.RingTheory.PowerSeries.Exp.Eval
+import TauCeti.RingTheory.PowerSeries.Exp.HasseDeriv
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Basic
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Eval
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Frobenius
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Integrality
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Interpolation
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Polynomial
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Subst
+import TauCeti.RingTheory.PowerSeries.Exp.Subst
+import TauCeti.RingTheory.PowerSeries.Exp.Transcendental
+import TauCeti.RingTheory.PowerSeries.Exp.Trunc
+import TauCeti.RingTheory.PowerSeries.Exp.Ultra.Coefficient
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -81,6 +98,8 @@ $T_0, \dots, T_n$.
   `doi:10.1007/978-94-010-2196-8`.
 * G. E. Andrews, *The Theory of Partitions*, Cambridge University Press, 1984,
   `doi:10.1017/cbo9780511608650`.
+* V. G. Kupriyanov, M. A. Kurkov, P. Vitale, *Lie-Poisson gauge theories and $\kappa$-Minkowski
+  electrodynamics*, arXiv:2304.04857 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -386,7 +405,7 @@ theorem subsetPowerSum_zero {ι R : Type*} [Fintype ι] [CommRing R] (x : ι →
         (-1 : R) ^ (s.card - 1) * (∑ i ∈ s, x i) ^ 0 = -((-1 : R) ^ s.card) := by
       intro s hs
       have hsne : s ≠ ∅ := (Finset.mem_erase.mp hs).1
-      have hpos : 0 < s.card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hsne)
+      have hpos : 0 < s.card := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hsne)
       have hp : (-1 : R) ^ s.card = -((-1 : R) ^ (s.card - 1)) := by
         simpa [Nat.sub_add_cancel hpos] using pow_succ' (-1 : R) (s.card - 1)
       rw [pow_zero, mul_one, hp, neg_neg]
@@ -512,7 +531,7 @@ theorem coeff_prod_rescale_exp_sub_one {ι : Type*} [Fintype ι] (x : ι → R) 
   rw [hzero, zero_add, PaperLib.FelPolynomial.subsetPowerSum_def, Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun s hs ↦ ?_
   have hsne : s ≠ ∅ := (Finset.mem_erase.mp hs).1
-  have hspos : 0 < s.card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hsne)
+  have hspos : 0 < s.card := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hsne)
   have hpow : ((-1 : R⟦X⟧) ^ s.card) = C ((-1 : R) ^ s.card) := by rw [map_pow, map_neg, map_one]
   rw [hpow, coeff_C_mul, coeff_rescale, coeff_exp]
   have hsign : (-1 : R) ^ Fintype.card ι * (-1 : R) ^ s.card =
@@ -1023,7 +1042,7 @@ private theorem isWeightedHomogeneous_coeff_pow_universalLog (d n : ℕ) :
         exact (MvPolynomial.weightedHomogeneousSubmodule ℚ id (k + 1)).smul_mem _
           (MvPolynomial.isWeightedHomogeneous_X ℚ id (k + 1))
     have hmul := (ih p.1).mul hlog
-    rwa [Finset.mem_antidiagonal.mp hp] at hmul
+    rwa [Finset.HasAntidiagonal.mem_antidiagonal.mp hp] at hmul
 
 /-- **Weighted homogeneity**: `PaperLib.FelPolynomial.universal n` is weighted homogeneous of
 degree `n` when each variable `σ_k` has weight `k`. -/
@@ -1054,7 +1073,7 @@ theorem eval_pow_mul {R : Type*} [CommRing R] [Algebra ℚ R] (n : ℕ) (c : R) 
     simp_rw [mul_pow, Finset.prod_mul_distrib, ← pow_mul, Finset.prod_pow_eq_pow_sum]
     congr 2
     rw [← hd_wt, Finsupp.weight_apply, Finsupp.sum]
-    refine Finset.sum_congr rfl fun k _ ↦ by simp [smul_eq_mul, mul_comm]
+    refine Finset.sum_congr rfl fun k _ ↦ by simp [mul_comm]
   rw [hprod]
   ring
 

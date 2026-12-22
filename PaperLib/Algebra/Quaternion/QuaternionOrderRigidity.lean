@@ -220,7 +220,7 @@ private lemma continuous_pslAd (M : Matrix (Fin 2) (Fin 2) ℝ) :
     Continuous (fun g : PSL(2, ℝ) ↦ pslAd g M) := by
   refine continuous_quot_lift _ ?_
   have hcoe : Continuous fun A : SL(2, ℝ) ↦ (A : Matrix (Fin 2) (Fin 2) ℝ) :=
-    continuous_subtype_val
+    continuous_subtypeVal
   exact (hcoe.mul continuous_const).mul (hcoe.comp continuous_inv)
 
 private lemma linearIndependent_of_sl2TripleDet_ne_zero {X Y Z : Matrix (Fin 2) (Fin 2) ℝ}
@@ -688,7 +688,7 @@ theorem autAxes_eq_projectiveGroup (Q : QuaternionOrder)
       fin_cases i <;> exact hAd_e _
     change (r 3)⁻¹ • pslAd (G : PSL(2, ℝ)) (e3 i) ∈ Q.alg
     rw [hterm, smul_smul, hrel_r i, inv_mul_cancel_left₀ (hr 3)]
-    have hq : (d i : ℝ) / (c i : ℝ) ∈ Q.field := Q.field.div_mem (d i).2 (c i).2
+    have hq : (d i : ℝ) / (c i : ℝ) ∈ Q.field := Q.field.div_mem (d i).property (c i).property
     have hvi : v3 i ∈ Q.alg := by fin_cases i <;> exact hv_alg _
     exact Q.alg.smul_mem hvi ⟨_, hq⟩
   have hT_tr0 : ∀ X ∈ Q.alg, Matrix.trace X = 0 → T X ∈ Q.alg := fun X hX htrX ↦ by
@@ -774,7 +774,7 @@ theorem autAxes_eq_projectiveGroup (Q : QuaternionOrder)
     have hβne : (β i : ℝ) ≠ 0 := fun h0 ↦ hi (by rw [hEq, h0, mul_zero])
     have hr_eq : r 3 = (α i : ℝ) / (β i : ℝ) := (eq_div_iff hβne).mpr hEq.symm
     rw [hr_eq]
-    exact Q.field.div_mem (α i).2 (β i).2
+    exact Q.field.div_mem (α i).property (β i).property
   have hAd_e3 : ∀ i : Fin 3, (G : Matrix (Fin 2) (Fin 2) ℝ) * e3 i *
       ((G⁻¹ : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) ∈ Q.alg := fun i ↦ by
     have hEq : (G : Matrix (Fin 2) (Fin 2) ℝ) * e3 i *

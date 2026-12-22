@@ -37,6 +37,11 @@ and multiplicative Hom-algebras:
 - `Superalgebra.SatisfiesHomMalcevAltIdentity`
 - `Superalgebra.affineHomSuperalgebra`, `Superalgebra.affineHomLieSuperalgebra`,
   `Superalgebra.affineHomMalcevSuperalgebra`
+
+## References
+
+* Sylvain Attan, Donatien Gaparayi, A. Nourou Issa, *Another super-identity equivalent to the
+  Hom-Malcev super-identity*, arXiv:1708.03349 (2017) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,8 +94,8 @@ theorem isHomogeneousBilinearMap_mul : Superalgebra.IsHomogeneousBilinearMap ℳ
   exact mul_mem_grading hx hy
 
 /-- The twisting endomorphism of a `HomSuperalgebra` is an even (`0`-homogeneous) linear map. -/
-theorem isHomogeneous_twist : TauCeti.LinearMap.IsHomogeneous (twist ℳ) ℳ ℳ 0 :=
-  TauCeti.LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by
+theorem isHomogeneous_twist : LinearMap.IsHomogeneous (twist ℳ) ℳ ℳ 0 :=
+  LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by
     rw [add_zero]
     exact twist_mem_grading hx
 

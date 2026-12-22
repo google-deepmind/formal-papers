@@ -5,7 +5,8 @@ public import PaperLib.Probability.Combinatorics.BinomialRandomGraph.SparseGeode
 
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Walk Expectations and Degree-Factorization Bounds for Inhomogeneous Random Graphs
@@ -57,6 +58,12 @@ All theorems are proved under standard Lean axioms (`propext`, `Classical.choice
 ## Formalization notes
 
 None.
+
+## References
+
+* Jonathan Rubin, Sahil Loomba, Nick S. Jones, *Limits of message passing for node
+  classification: How class-bottlenecks restrict signal-to-noise ratio*, arXiv:2508.17822 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -168,7 +175,7 @@ theorem extExpectedDeg_nonneg {V : Type*} [Fintype V] [DecidableEq V]
     (p : Sym2 V → unitInterval) (U : Finset V) (u : V) :
     0 ≤ extExpectedDeg p U u := by
   rw [extExpectedDeg_def]
-  exact Finset.sum_nonneg fun e _ ↦ (p e).2.1
+  exact Finset.sum_nonneg fun e _ ↦ (p e).property.1
 
 /-- Vertex-sum expression for `SimpleGraph.extExpectedDeg` when `u ∈ U`. -/
 theorem extExpectedDeg_eq_sum {V : Type*} [Fintype V] [DecidableEq V]
@@ -284,7 +291,7 @@ private lemma integral_indicator_edgeEvent {V : Type*} [Fintype V]
     ext G
     simp [E]
   rw [hE, Finset.prod_empty, mul_one] at hcyl
-  rw [hcyl, ENNReal.toReal_ofReal (Finset.prod_nonneg fun e _ ↦ (p e).2.1)]
+  rw [hcyl, ENNReal.toReal_ofReal (Finset.prod_nonneg fun e _ ↦ (p e).property.1)]
 
 private lemma degree_eq_ncard_extIncidentEdges_pair_add_one {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] {i j : V} (hadj : G.Adj i j) :
@@ -1053,7 +1060,7 @@ theorem integral_walk_prod_on_edgeEvent_le {V : Type*} [Fintype V] [DecidableEq 
     integral_finset_prod_of_pairwise_disjoint_edgeSupport p Vw T g hT_nd hT_disj hg_supp
   refine hstep1.trans ?_
   rw [hfac1, hfac2, integral_indicator_edgeEvent p hB_diag]
-  refine mul_le_mul_of_nonneg_left ?_ (Finset.prod_nonneg fun e _ ↦ (p e).2.1)
+  refine mul_le_mul_of_nonneg_left ?_ (Finset.prod_nonneg fun e _ ↦ (p e).property.1)
   refine Finset.prod_le_prod₀
     (fun u _ ↦ integral_nonneg fun _ ↦ by dsimp [g]; positivity) fun u hu ↦ ?_
   have hpo := integral_inv_sqrt_add_one_pow_ncard_le_poisson p (hT_nd u hu)

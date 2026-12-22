@@ -19,6 +19,11 @@ $S_T = \mathbb{R} \times (0, T)$ ($T > 0$).
 * `FractionalEvolution.eq_of_poissonMeasureIntegral_eq`: if two locally finite Borel measures on
   $\mathbb{R}$ with finite $(1 + y^2)^{-1}$ moment produce identical Poisson–Radon integrals on
   $S_T$ ($T > 0$), then the two measures coincide.
+
+## References
+
+* Mateusz Dembny, Mikołaj Sierżęga, *Geometric aspects of the Harnack Inequality for a nonlocal
+  heat equation*, arXiv:2506.08187 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

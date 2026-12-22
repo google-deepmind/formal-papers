@@ -435,18 +435,18 @@ theorem isDefinedIRStep_invApplyIRStep {s : IRElemStep 𝒜} {σ' : IRScheme �
 `{σ' : IRScheme 𝒜 // IsTargetIRStep s σ'}` induced by `applyIRStep s` and `invApplyIRStep s`. -/
 @[expose] noncomputable def irStepEquiv (s : IRElemStep 𝒜) :
     { σ : IRScheme 𝒜 // IsDefinedIRStep s σ } ≃ { σ' : IRScheme 𝒜 // IsTargetIRStep s σ' } where
-  toFun σ := ⟨applyIRStep s σ.1, isTargetIRStep_applyIRStep σ.2⟩
-  invFun σ' := ⟨invApplyIRStep s σ'.1, isDefinedIRStep_invApplyIRStep σ'.2⟩
-  left_inv σ := Subtype.ext (invApplyIRStep_applyIRStep s σ.1)
-  right_inv σ' := Subtype.ext (applyIRStep_invApplyIRStep s σ'.1)
+  toFun σ := ⟨applyIRStep s σ.val, isTargetIRStep_applyIRStep σ.property⟩
+  invFun σ' := ⟨invApplyIRStep s σ'.val, isDefinedIRStep_invApplyIRStep σ'.property⟩
+  left_inv σ := Subtype.ext (invApplyIRStep_applyIRStep s σ.val)
+  right_inv σ' := Subtype.ext (applyIRStep_invApplyIRStep s σ'.val)
 
 @[simp] theorem coe_irStepEquiv_apply (s : IRElemStep 𝒜)
     (σ : { σ : IRScheme 𝒜 // IsDefinedIRStep s σ }) :
-    (irStepEquiv s σ : IRScheme 𝒜) = applyIRStep s σ.1 := rfl
+    (irStepEquiv s σ : IRScheme 𝒜) = applyIRStep s σ.val := rfl
 
 @[simp] theorem coe_irStepEquiv_symm_apply (s : IRElemStep 𝒜)
     (σ' : { σ' : IRScheme 𝒜 // IsTargetIRStep s σ' }) :
-    ((irStepEquiv s).symm σ' : IRScheme 𝒜) = invApplyIRStep s σ'.1 := rfl
+    ((irStepEquiv s).symm σ' : IRScheme 𝒜) = invApplyIRStep s σ'.val := rfl
 
 /-- On `IsDefinedIRStep s σ`, `applyIRStep s σ = σ` if and only if `IsTargetIRStep s σ` holds. -/
 theorem applyIRStep_eq_self_iff {s : IRElemStep 𝒜} {σ : IRScheme 𝒜} (h : IsDefinedIRStep s σ) :
@@ -620,9 +620,9 @@ theorem irStepEquiv_symm_eq_dual (s : IRElemStep 𝒜)
     (σ' : { σ' : IRScheme 𝒜 // IsTargetIRStep s σ' }) :
     ((irStepEquiv s).symm σ' : IRScheme 𝒜) =
       dualIRScheme (irStepEquiv s.dual
-        ⟨dualIRScheme σ'.1, (isDefinedIRStep_dual_dualIRScheme_iff s σ'.1).mpr σ'.2⟩ :
+        ⟨dualIRScheme σ'.val, (isDefinedIRStep_dual_dualIRScheme_iff s σ'.val).mpr σ'.property⟩ :
           IRScheme 𝒜) :=
-  invApplyIRStep_eq_dual_applyIRStep_dual s σ'.1
+  invApplyIRStep_eq_dual_applyIRStep_dual s σ'.val
 
 /-- Explicit `rb` time-reversing identity on IRE schemes. -/
 theorem invApplyIRStep_rb_eq_dual {α β : 𝒜} (hne : α ≠ β) (σ' : IRScheme 𝒜) :

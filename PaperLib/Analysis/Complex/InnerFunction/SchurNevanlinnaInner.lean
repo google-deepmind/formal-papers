@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.CoronaCauchyBeltrami.BlaschkeFactor
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import PaperLib.Analysis.Complex.HardySpace.Beurling
 import PaperLib.Analysis.Complex.HardySpace.CanonicalFactorization
 import PaperLib.Analysis.CoronaCauchyBeltrami.HardyBoundary
@@ -45,7 +46,7 @@ private abbrev toC (t : UnitAddCircle) : ℂ := (AddCircle.toCircle t : ℂ)
 private lemma haar_vol : (volume : Measure UnitAddCircle) = μT := by
   simp [μT, AddCircle.volume_eq_smul_haarAddCircle]
 
-private lemma cont_toC : Continuous toC := continuous_subtype_val.comp AddCircle.continuous_toCircle
+private lemma cont_toC : Continuous toC := continuous_subtypeVal.comp AddCircle.continuous_toCircle
 
 private lemma toC_sph (t : UnitAddCircle) : toC t ∈ sphere (0 : ℂ) 1 := by
   rw [mem_sphere_zero_iff_norm, Circle.norm_coe]
@@ -66,14 +67,14 @@ private lemma tendsto_radial_toC (t : UnitAddCircle) :
   exact ball_subset_closedBall (mul_circle_mem_ball hr.1 hr.2 t)
 
 private lemma cont_pk (z₀ : ball (0 : ℂ) 1) :
-    Continuous (fun s : UnitAddCircle ↦ poissonKernel 0 z₀.1 (toC s)) := by
-  have heq : (fun s : UnitAddCircle ↦ poissonKernel 0 z₀.1 (toC s)) =
-      fun s ↦ (1 - ‖z₀.1‖ ^ 2) / ‖toC s - z₀.1‖ ^ 2 := funext fun s ↦ by
+    Continuous (fun s : UnitAddCircle ↦ poissonKernel 0 z₀.val (toC s)) := by
+  have heq : (fun s : UnitAddCircle ↦ poissonKernel 0 z₀.val (toC s)) =
+      fun s ↦ (1 - ‖z₀.val‖ ^ 2) / ‖toC s - z₀.val‖ ^ 2 := funext fun s ↦ by
     rw [poissonKernel_def, sub_zero, sub_zero, Circle.norm_coe, one_pow]
   rw [heq]
   exact continuous_const.div ((cont_toC.sub continuous_const).norm.pow 2) fun s ↦ by
-    have htri := norm_sub_norm_le (toC s) z₀.1; rw [Circle.norm_coe] at htri
-    exact pow_ne_zero 2 (by linarith [mem_ball_zero_iff.mp z₀.2])
+    have htri := norm_sub_norm_le (toC s) z₀.val; rw [Circle.norm_coe] at htri
+    exact pow_ne_zero 2 (by linarith [mem_ball_zero_iff.mp z₀.property])
 
 private lemma isBH_of_diff_cont {F : ℂ → ℂ} (hd : DifferentiableOn ℂ F (ball (0 : ℂ) 1))
     (hc : ContinuousOn F (closedBall (0 : ℂ) 1)) : IsBoundedHolomorphicOn (ball (0 : ℂ) 1) F := by
@@ -104,7 +105,7 @@ private lemma hToLinf_ae (f : HInftyBanachAlg (ball (0 : ℂ) 1)) :
 private lemma hToLinf_spec (f : HInftyBanachAlg (ball (0 : ℂ) 1)) :
     hToLinf f ∈ TauCeti.hardyMultiplierAlgebra ∧ ∀ w ∈ ball (0 : ℂ) 1,
       (TauCeti.toeplitz (hToLinf f) (TauCeti.hardyBasis 0)).diskFunction w =
-        bcfZeroExtend f.1 w := by
+        bcfZeroExtend f.val w := by
   let r : ℕ → ℝ := fun n ↦ 1 - 1 / ((n : ℝ) + 2)
   have hr0 (n : ℕ) : 0 < r n := by
     have : (1 : ℝ) / ((n : ℝ) + 2) ≤ 1 / 2 := one_div_le_one_div_of_le (by norm_num) (by linarith)
@@ -127,7 +128,7 @@ private def hToH2 (f : HInftyBanachAlg (ball (0 : ℂ) 1)) : TauCeti.HardySpace 
   TauCeti.toeplitz (hToLinf f) (TauCeti.hardyBasis 0)
 
 private lemma hToH2_df (f : HInftyBanachAlg (ball (0 : ℂ) 1)) {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) :
-    (hToH2 f).diskFunction w = bcfZeroExtend f.1 w := (hToLinf_spec f).2 w hw
+    (hToH2 f).diskFunction w = bcfZeroExtend f.val w := (hToLinf_spec f).2 w hw
 
 private lemma hToH2_ae (f : HInftyBanachAlg (ball (0 : ℂ) 1)) :
     ((hToH2 f : TauCeti.HardySpace) : L2T) =ᵐ[μT] radialBoundaryValue f := by
@@ -135,8 +136,9 @@ private lemma hToH2_ae (f : HInftyBanachAlg (ball (0 : ℂ) 1)) :
     rw [hToH2, TauCeti.coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra (hToLinf_spec f).1]
     filter_upwards [Lp.multiplicationOperator_ae (hToLinf f)
         ((TauCeti.hardyBasis 0 : TauCeti.HardySpace) : L2T),
-      coeFn_fourierLp (T := 1) 2 0] with t ht h0
-    rw [ht, TauCeti.coe_hardyBasis, coe_fourierBasis, Nat.cast_zero, h0, fourier_zero,
+      AddCircle.coeFn_fourierLp (T := 1) 2 0] with t ht h0
+    rw [ht, TauCeti.coe_hardyBasis, AddCircle.coe_fourierBasis, Nat.cast_zero, h0,
+        AddCircle.fourier_zero,
       smul_eq_mul, mul_one]
   exact h1.trans (hToLinf_ae f)
 
@@ -156,15 +158,15 @@ private lemma hToH2_norm_sq (f : HInftyBanachAlg (ball (0 : ℂ) 1)) :
   exact integral_congr_ae ((hToH2_ae f).mono fun _ ht ↦ by dsimp only; rw [ht])
 
 private lemma hInfty_poisson_re (f : HInftyBanachAlg (ball (0 : ℂ) 1)) (z₀ : ball (0 : ℂ) 1) :
-    (f.1 z₀).re =
-      ∫ s : UnitAddCircle, poissonKernel 0 z₀.1 (toC s) * (radialBoundaryValue f s).re ∂μT := by
-  have hp := (hToH2 f).diskFunction_eq_integral_poissonKernel z₀.2
-  rw [hToH2_df f z₀.2, bcfZeroExtend_of_mem _ z₀.2] at hp
+    (f.val z₀).re =
+      ∫ s : UnitAddCircle, poissonKernel 0 z₀.val (toC s) * (radialBoundaryValue f s).re ∂μT := by
+  have hp := (hToH2 f).diskFunction_eq_integral_poissonKernel z₀.property
+  rw [hToH2_df f z₀.property, bcfZeroExtend_of_mem _ z₀.property] at hp
   obtain ⟨MK, hMK⟩ := isCompact_univ.exists_bound_of_continuousOn (cont_pk z₀).continuousOn
   have hx_int : Integrable (((hToH2 f : TauCeti.HardySpace) : L2T) : UnitAddCircle → ℂ) μT :=
     (Lp.memLp _).integrable one_le_two
   have hint : Integrable (fun s : UnitAddCircle ↦
-      poissonKernel 0 z₀.1 (toC s) • ((hToH2 f : TauCeti.HardySpace) : L2T) s) μT :=
+      poissonKernel 0 z₀.val (toC s) • ((hToH2 f : TauCeti.HardySpace) : L2T) s) μT :=
     (hx_int.norm.const_mul MK).mono'
       ((cont_pk z₀).aestronglyMeasurable.smul hx_int.aestronglyMeasurable)
       (Eventually.of_forall fun s ↦ by
@@ -175,7 +177,7 @@ private lemma hInfty_poisson_re (f : HInftyBanachAlg (ball (0 : ℂ) 1)) (z₀ :
 
 private lemma ae_eq_mul_of_df_mul_eq (f : HInftyBanachAlg (ball (0 : ℂ) 1))
     {x y : TauCeti.HardySpace}
-    (heq : ∀ z : ball (0 : ℂ) 1, f.1 z * x.diskFunction z.1 = y.diskFunction z.1) :
+    (heq : ∀ z : ball (0 : ℂ) 1, f.val z * x.diskFunction z.val = y.diskFunction z.val) :
     ∀ᵐ t : UnitAddCircle ∂μT, (y : L2T) t = radialBoundaryValue f t * (x : L2T) t := by
   have hT : TauCeti.toeplitz (hToLinf f) x = y := by
     rw [← sub_eq_zero, ← TauCeti.HardySpace.eqOn_diskFunction_zero_iff]; intro w hw
@@ -193,59 +195,62 @@ end CircleEmbedding
 section WeakLimit
 
 private lemma fourierCoeff_eq_half_integral (x : TauCeti.HardySpace) (n : ℕ) :
-    fourierCoeff ((x : TauCeti.HardySpace) : L2T) n =
+    AddCircle.fourierCoeff ((x : TauCeti.HardySpace) : L2T) n =
       (2 : ℂ) ^ n * ∫ t : UnitAddCircle,
-        fourier (T := 1) (-(n : ℤ)) t • x.diskFunction ((1 / 2 : ℂ) * toC t) ∂μT := by
+        AddCircle.fourier (T := 1) (-(n : ℤ)) t • x.diskFunction ((1 / 2 : ℂ) * toC t) ∂μT := by
   have hpt (t : UnitAddCircle) :
-      fourier (T := 1) (-(n : ℤ)) t • x.diskFunction ((1 / 2 : ℂ) * toC t) =
-        ∑' k : ℕ, fourier (T := 1) (-(n : ℤ)) t •
-          ((fourierCoeff ((x : TauCeti.HardySpace) : L2T) (k : ℤ) * (1 / 2 : ℂ) ^ k) *
-            (fourier (T := 1) (k : ℤ) t : ℂ)) := by
+      AddCircle.fourier (T := 1) (-(n : ℤ)) t • x.diskFunction ((1 / 2 : ℂ) * toC t) =
+        ∑' k : ℕ, AddCircle.fourier (T := 1) (-(n : ℤ)) t •
+          ((AddCircle.fourierCoeff ((x : TauCeti.HardySpace) : L2T) (k : ℤ) * (1 / 2 : ℂ) ^ k) *
+            (AddCircle.fourier (T := 1) (k : ℤ) t : ℂ)) := by
     have hw : ‖(1 / 2 : ℂ) * toC t‖ < 1 := by
       simpa using mem_ball_zero_iff.mp
         (mul_circle_mem_ball (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num : (1 / 2 : ℝ) < 1) t)
     rw [← (x.hasSum_diskFunction hw).tsum_eq,
       ← tsum_const_smul'' (f := fun k : ℕ ↦
-        fourierCoeff ((x : TauCeti.HardySpace) : L2T) k * ((1 / 2 : ℂ) * toC t) ^ k)]
+        AddCircle.fourierCoeff ((x : TauCeti.HardySpace) : L2T) k * ((1 / 2 : ℂ) * toC t) ^ k)]
     refine tsum_congr fun k ↦ ?_
-    rw [show (fourier (T := 1) (k : ℤ) t : ℂ) = toC t ^ k by
-      rw [fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow], mul_pow,
-      mul_assoc]
+    rw [show (AddCircle.fourier (T := 1) (k : ℤ) t : ℂ) = toC t ^ k by
+      rw [AddCircle.fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow],
+      mul_pow, mul_assoc]
   have hsum : Summable (fun k : ℕ ↦
-      ‖fourierCoeff ((x : TauCeti.HardySpace) : L2T) k‖ * (1 / 2 : ℝ) ^ k) :=
+      ‖AddCircle.fourierCoeff ((x : TauCeti.HardySpace) : L2T) k‖ * (1 / 2 : ℝ) ^ k) :=
     ((summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left ‖x‖).of_nonneg_of_le
       (fun _ ↦ mul_nonneg (norm_nonneg _) (by positivity))
       (fun k ↦ mul_le_mul_of_nonneg_right (x.norm_fourierCoeff_le k) (by positivity))
   have hint : ∫ t : UnitAddCircle,
-      fourier (T := 1) (-(n : ℤ)) t • x.diskFunction ((1 / 2 : ℂ) * toC t) ∂μT =
-        fourierCoeff ((x : TauCeti.HardySpace) : L2T) n * (1 / 2 : ℂ) ^ n := by
+      AddCircle.fourier (T := 1) (-(n : ℤ)) t • x.diskFunction ((1 / 2 : ℂ) * toC t) ∂μT =
+        AddCircle.fourierCoeff ((x : TauCeti.HardySpace) : L2T) n * (1 / 2 : ℂ) ^ n := by
     simp_rw [hpt]
-    rw [integral_tsum (f := fun (k : ℕ) (t : UnitAddCircle) ↦ fourier (T := 1) (-(n : ℤ)) t •
-        ((fourierCoeff ((x : TauCeti.HardySpace) : L2T) (k : ℤ) * (1 / 2 : ℂ) ^ k) *
-          (fourier (T := 1) (k : ℤ) t : ℂ)))
-      (fun k ↦ ((fourier (-(n : ℤ))).continuous.smul
-        (continuous_const.mul (fourier (k : ℤ)).continuous)).aestronglyMeasurable)]
+    rw [integral_tsum (f := fun (k : ℕ) (t : UnitAddCircle) ↦ AddCircle.fourier (T :=
+        1) (-(n : ℤ)) t •
+        ((AddCircle.fourierCoeff ((x : TauCeti.HardySpace) : L2T) (k : ℤ) * (1 / 2 : ℂ) ^ k) *
+          (AddCircle.fourier (T := 1) (k : ℤ) t : ℂ)))
+      (fun k ↦ ((AddCircle.fourier (-(n : ℤ))).continuous.smul
+        (continuous_const.mul (AddCircle.fourier (k : ℤ)).continuous)).aestronglyMeasurable)]
     · have hterm (k : ℕ) :
-          ∫ t : UnitAddCircle, fourier (T := 1) (-(n : ℤ)) t •
-            ((fourierCoeff ((x : TauCeti.HardySpace) : L2T) (k : ℤ) * (1 / 2 : ℂ) ^ k) *
-              (fourier (T := 1) (k : ℤ) t : ℂ)) ∂μT =
-          (fourierCoeff ((x : TauCeti.HardySpace) : L2T) (k : ℤ) * (1 / 2 : ℂ) ^ k) *
-            fourierCoeff (fun t : UnitAddCircle ↦ (fourier (T := 1) (k : ℤ) t : ℂ)) n := by
-        conv_rhs => arg 2; rw [fourierCoeff]
+          ∫ t : UnitAddCircle, AddCircle.fourier (T := 1) (-(n : ℤ)) t •
+            ((AddCircle.fourierCoeff ((x : TauCeti.HardySpace) : L2T) (k : ℤ) * (1 / 2 : ℂ) ^ k) *
+              (AddCircle.fourier (T := 1) (k : ℤ) t : ℂ)) ∂μT =
+          (AddCircle.fourierCoeff ((x : TauCeti.HardySpace) : L2T) (k : ℤ) * (1 / 2 : ℂ) ^ k) *
+            AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ (AddCircle.fourier (T :=
+                1) (k : ℤ) t : ℂ)) n := by
+        conv_rhs => arg 2; rw [AddCircle.fourierCoeff]
         rw [← integral_const_mul]
         exact integral_congr_ae (Eventually.of_forall fun _ ↦ by simp only [smul_eq_mul]; ring)
-      simp_rw [hterm, congrFun (fourierCoeff_fourier (T := 1) _) (n : ℤ), Pi.single_apply]
+      simp_rw [hterm, congrFun (AddCircle.fourierCoeff_fourier (T := 1) _) (n : ℤ), Pi.single_apply]
       rw [tsum_eq_single n (fun k hk ↦ by
         rw [ite_eq_right_iff.mpr fun h ↦ absurd (Nat.cast_injective h).symm hk, mul_zero])]; simp
-    · have hlt : (∑' k : ℕ, ∫⁻ t : UnitAddCircle, ‖fourier (T := 1) (-(n : ℤ)) t •
-            ((fourierCoeff ((x : TauCeti.HardySpace) : L2T) (k : ℤ) * (1 / 2 : ℂ) ^ k) *
-              (fourier (T := 1) (k : ℤ) t : ℂ))‖ₑ ∂μT) =
+    · have hlt : (∑' k : ℕ, ∫⁻ t : UnitAddCircle, ‖AddCircle.fourier (T := 1) (-(n : ℤ)) t •
+            ((AddCircle.fourierCoeff ((x : TauCeti.HardySpace) : L2T) (k : ℤ) * (1 / 2 : ℂ) ^ k) *
+              (AddCircle.fourier (T := 1) (k : ℤ) t : ℂ))‖ₑ ∂μT) =
           ENNReal.ofReal (∑' k : ℕ,
-            ‖fourierCoeff ((x : TauCeti.HardySpace) : L2T) k‖ * (1 / 2 : ℝ) ^ k) := by
+            ‖AddCircle.fourierCoeff ((x : TauCeti.HardySpace) : L2T) k‖ * (1 / 2 : ℝ) ^ k) := by
         rw [ENNReal.ofReal_tsum_of_nonneg
           (fun _ ↦ mul_nonneg (norm_nonneg _) (by positivity)) hsum]
         refine tsum_congr fun k ↦ ?_
-        simp_rw [← ofReal_norm, smul_eq_mul, norm_mul, norm_pow, fourier_apply, Circle.norm_coe,
+        simp_rw [← ofReal_norm, smul_eq_mul, norm_mul, norm_pow, AddCircle.fourier_apply,
+            Circle.norm_coe,
           one_mul, mul_one, norm_div, norm_one, Complex.norm_ofNat, lintegral_const, measure_univ,
           mul_one]
       rw [hlt]; exact ENNReal.ofReal_ne_top
@@ -260,25 +265,26 @@ private lemma exists_hardySpace_weak_limit
   have hhalf (t : UnitAddCircle) : (1 / 2 : ℂ) * toC t ∈ ball (0 : ℂ) 1 := by
     simpa using mul_circle_mem_ball (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num) t
   let c : ℕ → ℂ := fun n ↦ (2 : ℂ) ^ n *
-    ∫ t : UnitAddCircle, fourier (T := 1) (-(n : ℤ)) t • F ((1 / 2 : ℂ) * toC t) ∂μT
+    ∫ t : UnitAddCircle, AddCircle.fourier (T := 1) (-(n : ℤ)) t • F ((1 / 2 : ℂ) * toC t) ∂μT
   have hc_lim (n : ℕ) :
-      Tendsto (fun N ↦ fourierCoeff ((xN N : TauCeti.HardySpace) : L2T) n) atTop (𝓝 (c n)) := by
+      Tendsto (fun N ↦ AddCircle.fourierCoeff ((xN N : TauCeti.HardySpace) : L2T) n) atTop (𝓝
+          (c n)) := by
     simp_rw [fourierCoeff_eq_half_integral]
     refine tendsto_const_nhds.mul (tendsto_integral_of_dominated_convergence
       (fun _ ↦ C / √(1 - (1 / 2 : ℝ) ^ 2))
-      (fun N ↦ ((fourier (-(n : ℤ))).continuous.smul
+      (fun N ↦ ((AddCircle.fourier (-(n : ℤ))).continuous.smul
         ((xN N).analyticOnNhd_diskFunction.continuousOn.comp_continuous
           (continuous_const.mul cont_toC) hhalf)).aestronglyMeasurable)
       (integrable_const _) (fun N ↦ Eventually.of_forall fun t ↦ ?_)
       (Eventually.of_forall fun t ↦ tendsto_const_nhds.smul (hlim _ (hhalf t))))
-    rw [smul_eq_mul, norm_mul, fourier_apply, Circle.norm_coe, one_mul]
+    rw [smul_eq_mul, norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
     have hnh : ‖(1 / 2 : ℂ) * toC t‖ = 1 / 2 := by
       rw [norm_mul, Circle.norm_coe, mul_one, norm_div, norm_one, Complex.norm_ofNat]
     exact ((xN N).norm_diskFunction_le (by rw [hnh]; norm_num)).trans
       (by rw [hnh]; exact div_le_div_of_nonneg_right (hC N) (Real.sqrt_nonneg _))
   have hsum_le (M : ℕ) : ∑ n ∈ Finset.range M, ‖c n‖ ^ 2 ≤ C ^ 2 := by
     have hls : Tendsto (fun N ↦ ∑ n ∈ Finset.range M,
-        ‖fourierCoeff ((xN N : TauCeti.HardySpace) : L2T) n‖ ^ 2) atTop
+        ‖AddCircle.fourierCoeff ((xN N : TauCeti.HardySpace) : L2T) n‖ ^ 2) atTop
         (𝓝 (∑ n ∈ Finset.range M, ‖c n‖ ^ 2)) := by
       induction M with
       | zero => simp
@@ -288,8 +294,8 @@ private lemma exists_hardySpace_weak_limit
     simp only [ENNReal.toReal_ofNat, Real.rpow_two, LinearIsometryEquiv.norm_map] at h1
     have hsm : Summable (fun n : ℕ ↦ ‖TauCeti.hardyBasis.repr (xN N) n‖ ^ 2) := by
       simpa [ENNReal.toReal_ofNat, Real.rpow_two] using
-        (TauCeti.hardyBasis.repr (xN N)).2.summable (by norm_num)
-    calc ∑ n ∈ Finset.range M, ‖fourierCoeff ((xN N : TauCeti.HardySpace) : L2T) n‖ ^ 2
+        (TauCeti.hardyBasis.repr (xN N)).memℓp.summable (by norm_num)
+    calc ∑ n ∈ Finset.range M, ‖AddCircle.fourierCoeff ((xN N : TauCeti.HardySpace) : L2T) n‖ ^ 2
         = ∑ n ∈ Finset.range M, ‖TauCeti.hardyBasis.repr (xN N) n‖ ^ 2 := by
           simp_rw [TauCeti.hardyBasis_repr]
       _ ≤ ∑' n : ℕ, ‖TauCeti.hardyBasis.repr (xN N) n‖ ^ 2 :=
@@ -310,14 +316,14 @@ private lemma exists_hardySpace_weak_limit
       rw [show ‖x‖ = ‖c_lp‖ from LinearIsometryEquiv.norm_map _ _, h1]
       exact hc_summ.tsum_le_of_sum_range_le hsum_le
     nlinarith [norm_nonneg x, hC_nn]
-  have hweak_span : ∀ g ∈ Submodule.span ℂ (Set.range (fourierBasis (T := 1))),
+  have hweak_span : ∀ g ∈ Submodule.span ℂ (Set.range (AddCircle.fourierBasis (T := 1))),
       Tendsto (fun N ↦ ⟪g, (xN N : L2T)⟫_ℂ) atTop (𝓝 ⟪g, (x : L2T)⟫_ℂ) := by
     intro g hg
     refine Submodule.span_induction ?_ (by simp)
       (fun _ _ _ _ hu hv ↦ by simpa only [inner_add_left] using hu.add hv)
       (fun _ _ _ hu ↦ by simpa only [inner_smul_left] using tendsto_const_nhds.mul hu) hg
     rintro _ ⟨m, rfl⟩
-    simp_rw [← fourierBasis.repr_apply_apply, fourierBasis_repr]
+    simp_rw [← AddCircle.fourierBasis.repr_apply_apply, AddCircle.fourierBasis_repr]
     by_cases hm : 0 ≤ m
     · lift m to ℕ using hm
       rw [← TauCeti.hardyBasis_repr]; simp only [x, c_lp, LinearIsometryEquiv.apply_symm_apply]
@@ -328,7 +334,8 @@ private lemma exists_hardySpace_weak_limit
       Tendsto (fun N ↦ ⟪g, (xN N : L2T)⟫_ℂ) atTop (𝓝 ⟪g, (x : L2T)⟫_ℂ) := by
     rw [Metric.tendsto_atTop]; intro ε hε
     obtain ⟨g₀, hg₀_mem, hg₀_dist⟩ :=
-      (Submodule.dense_iff_topologicalClosure_eq_top.mpr fourierBasis.dense_span).exists_dist_lt g
+      (Submodule.dense_iff_topologicalClosure_eq_top.mpr
+          AddCircle.fourierBasis.dense_span).exists_dist_lt g
         (show 0 < ε / (2 * (2 * C + 1)) by positivity)
     obtain ⟨N₀, hN₀⟩ := Metric.tendsto_atTop.mp (hweak_span g₀ hg₀_mem) (ε / 2) (half_pos hε)
     refine ⟨N₀, fun N hN ↦ ?_⟩
@@ -402,64 +409,73 @@ private lemma pass_conj_mul_eq_to_limit
   let LHS_lp : L2T := hLHS_mem.toLp _
   let RHS_lp : L2T := hRHS_mem.toLp _
   have hEq_lp : LHS_lp = RHS_lp := by
-    apply fourierBasis.repr.injective; ext m
-    rw [fourierBasis_repr, fourierBasis_repr, fourierCoeff, fourierCoeff]
-    have hL_eq : ∫ t : UnitAddCircle, fourier (T := 1) (-m) t • (LHS_lp : UnitAddCircle → ℂ) t ∂μT =
-        ∫ t : UnitAddCircle, fourier (T := 1) (-m) t • (conj (wL t) * y t) ∂μT :=
+    apply AddCircle.fourierBasis.repr.injective; ext m
+    rw [AddCircle.fourierBasis_repr, AddCircle.fourierBasis_repr,
+      AddCircle.fourierCoeff, AddCircle.fourierCoeff]
+    have hL_eq : ∫ t : UnitAddCircle,
+        AddCircle.fourier (T := 1) (-m) t • (LHS_lp : UnitAddCircle → ℂ) t ∂μT =
+        ∫ t : UnitAddCircle, AddCircle.fourier (T := 1) (-m) t • (conj (wL t) * y t) ∂μT :=
       integral_congr_ae (hLHS_mem.coeFn_toLp.mono fun t ht ↦ by dsimp only [LHS_lp]; rw [ht])
-    have hR_eq : ∫ t : UnitAddCircle, fourier (T := 1) (-m) t • (RHS_lp : UnitAddCircle → ℂ) t ∂μT =
-        ∫ t : UnitAddCircle, fourier (T := 1) (-m) t • (bL t * wL t * conj (z t)) ∂μT :=
+    have hR_eq : ∫ t : UnitAddCircle,
+        AddCircle.fourier (T := 1) (-m) t • (RHS_lp : UnitAddCircle → ℂ) t ∂μT =
+        ∫ t : UnitAddCircle, AddCircle.fourier (T := 1) (-m) t • (bL t * wL t * conj (z t)) ∂μT :=
       integral_congr_ae (hRHS_mem.coeFn_toLp.mono fun t ht ↦ by dsimp only [RHS_lp]; rw [ht])
     rw [hL_eq, hR_eq]
-    have hg1_mem : MemLp (fun t : UnitAddCircle ↦ (fourier (T := 1) m t : ℂ) * wL t) 2 μT :=
+    have hg1_mem :
+        MemLp (fun t : UnitAddCircle ↦ (AddCircle.fourier (T := 1) m t : ℂ) * wL t) 2 μT :=
       MemLp.of_bound
-        ((fourier m).continuous.aestronglyMeasurable.mul (Lp.aestronglyMeasurable wL)) 1
-        (hw_le.mono fun t ht ↦ by rw [norm_mul, fourier_apply, Circle.norm_coe, one_mul]; exact ht)
-    have hg2_mem : MemLp (fun t : UnitAddCircle ↦ (fourier (T :=
-      1) (-m) t : ℂ) * bL t * wL t) 2 μT :=
+        ((AddCircle.fourier m).continuous.aestronglyMeasurable.mul (Lp.aestronglyMeasurable wL)) 1
+        (hw_le.mono fun t ht ↦ by
+          rw [norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]; exact ht)
+    have hg2_mem : MemLp (fun t : UnitAddCircle ↦
+        (AddCircle.fourier (T := 1) (-m) t : ℂ) * bL t * wL t) 2 μT :=
       MemLp.of_bound
-        (((fourier (-m)).continuous.aestronglyMeasurable.mul (Lp.aestronglyMeasurable bL)).mul
-          (Lp.aestronglyMeasurable wL)) 1
+        (((AddCircle.fourier (-m)).continuous.aestronglyMeasurable.mul
+          (Lp.aestronglyMeasurable bL)).mul (Lp.aestronglyMeasurable wL)) 1
         (hbw_le.mono fun t ht ↦ by
-          rw [norm_mul, norm_mul, fourier_apply, Circle.norm_coe, one_mul]; exact ht)
+          rw [norm_mul, norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]; exact ht)
     have hL_in (u : L2T) : ⟪hg1_mem.toLp _, u⟫_ℂ =
-        ∫ t : UnitAddCircle, fourier (T := 1) (-m) t • (conj (wL t) * u t) ∂μT := by
+        ∫ t : UnitAddCircle, AddCircle.fourier (T := 1) (-m) t • (conj (wL t) * u t) ∂μT := by
       rw [L2.inner_def]
       refine integral_congr_ae (hg1_mem.coeFn_toLp.mono fun t ht ↦ ?_)
       dsimp only; rw [ht, RCLike.inner_apply', map_mul, smul_eq_mul,
-        show conj (fourier (T := 1) m t : ℂ) = (fourier (T := 1) (-m) t : ℂ) by
-          simp [fourier_apply]]; ring
+        show conj (AddCircle.fourier (T := 1) m t : ℂ) = (AddCircle.fourier (T := 1) (-m) t : ℂ) by
+          simp [AddCircle.fourier_apply]]; ring
     have hR_in (u : L2T) : conj ⟪hg2_mem.toLp _, u⟫_ℂ =
-        ∫ t : UnitAddCircle, fourier (T := 1) (-m) t • (bL t * wL t * conj (u t)) ∂μT := by
+        ∫ t : UnitAddCircle,
+          AddCircle.fourier (T := 1) (-m) t • (bL t * wL t * conj (u t)) ∂μT := by
       rw [L2.inner_def, ← integral_conj]
       refine integral_congr_ae (hg2_mem.coeFn_toLp.mono fun t ht ↦ ?_)
       dsimp only; rw [ht, RCLike.inner_apply', map_mul, Complex.conj_conj, smul_eq_mul]; ring
     have hlimL : Tendsto (fun N ↦ ∫ t : UnitAddCircle,
-        fourier (T := 1) (-m) t • (conj (wL t) * yN N t) ∂μT) atTop
-        (𝓝 (∫ t : UnitAddCircle, fourier (T := 1) (-m) t • (conj (wL t) * y t) ∂μT)) := by
+        AddCircle.fourier (T := 1) (-m) t • (conj (wL t) * yN N t) ∂μT) atTop
+        (𝓝 (∫ t : UnitAddCircle,
+          AddCircle.fourier (T := 1) (-m) t • (conj (wL t) * y t) ∂μT)) := by
       simpa only [← hL_in] using hy (hg1_mem.toLp _)
     have hlimR_main : Tendsto (fun N ↦ ∫ t : UnitAddCircle,
-        fourier (T := 1) (-m) t • (bL t * wL t * conj (zN N t)) ∂μT) atTop
-        (𝓝 (∫ t : UnitAddCircle, fourier (T := 1) (-m) t • (bL t * wL t * conj (z t)) ∂μT)) := by
+        AddCircle.fourier (T := 1) (-m) t • (bL t * wL t * conj (zN N t)) ∂μT) atTop
+        (𝓝 (∫ t : UnitAddCircle,
+          AddCircle.fourier (T := 1) (-m) t • (bL t * wL t * conj (z t)) ∂μT)) := by
       simpa only [Function.comp_def, ← hR_in] using
         (Complex.continuous_conj.tendsto _).comp (hz (hg2_mem.toLp _))
     have h_err_bd (N : ℕ) : ∀ᵐ t ∂μT,
-        ‖fourier (T := 1) (-m) t • ((bN N t - bL t) * wL t * conj (zN N t))‖ ≤
+        ‖AddCircle.fourier (T := 1) (-m) t • ((bN N t - bL t) * wL t * conj (zN N t))‖ ≤
           ‖(bN N - b2) t‖ * ‖zN N t‖ := by
       filter_upwards [hw_le, Lp.coeFn_sub (bN N) b2, hb2_ae] with t hwt hsub hb2
-      rw [smul_eq_mul, norm_mul, fourier_apply, Circle.norm_coe, one_mul, norm_mul, norm_mul,
-        norm_conj, hsub, Pi.sub_apply, hb2]
+      rw [smul_eq_mul, norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul, norm_mul,
+        norm_mul, norm_conj, hsub, Pi.sub_apply, hb2]
       exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (norm_nonneg _) hwt) (norm_nonneg _)
     have h_err_int (N : ℕ) : Integrable (fun t : UnitAddCircle ↦
-        fourier (T := 1) (-m) t • ((bN N t - bL t) * wL t * conj (zN N t))) μT :=
+        AddCircle.fourier (T := 1) (-m) t • ((bN N t - bL t) * wL t * conj (zN N t))) μT :=
       ((Lp.memLp (bN N - b2)).norm.integrable_mul (Lp.memLp (zN N)).norm).mono'
-        ((fourier (-m)).continuous.aestronglyMeasurable.smul
+        ((AddCircle.fourier (-m)).continuous.aestronglyMeasurable.smul
           ((((Lp.aestronglyMeasurable (bN N)).sub (Lp.aestronglyMeasurable bL)).mul
             (Lp.aestronglyMeasurable wL)).mul
             (Complex.continuous_conj.comp_aestronglyMeasurable (Lp.aestronglyMeasurable (zN N)))))
         (h_err_bd N)
     have hlimR_err : Tendsto (fun N ↦ ∫ t : UnitAddCircle,
-        fourier (T := 1) (-m) t • ((bN N t - bL t) * wL t * conj (zN N t)) ∂μT) atTop (𝓝 0) := by
+        AddCircle.fourier (T := 1) (-m) t • ((bN N t - bL t) * wL t * conj (zN N t)) ∂μT)
+        atTop (𝓝 0) := by
       rw [tendsto_zero_iff_norm_tendsto_zero]
       refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun N ↦ ?_) (by simpa using hb_conv.mul_const C)
       have hcs : ∫ t : UnitAddCircle, ‖(bN N - b2) t‖ * ‖zN N t‖ ∂μT ≤ ‖bN N - b2‖ * ‖zN N‖ := by
@@ -475,25 +491,26 @@ private lemma pass_conj_mul_eq_to_limit
         simp only [norm_norm] at h3
         rwa [hsq (bN N - b2), hsq (zN N)] at h3
       calc ‖∫ t : UnitAddCircle,
-              fourier (T := 1) (-m) t • ((bN N t - bL t) * wL t * conj (zN N t)) ∂μT‖
+              AddCircle.fourier (T := 1) (-m) t • ((bN N t - bL t) * wL t * conj (zN N t)) ∂μT‖
           ≤ ∫ t : UnitAddCircle, ‖(bN N - b2) t‖ * ‖zN N t‖ ∂μT :=
             (norm_integral_le_integral_norm _).trans (integral_mono_ae (h_err_int N).norm
               ((Lp.memLp (bN N - b2)).norm.integrable_mul (Lp.memLp (zN N)).norm) (h_err_bd N))
         _ ≤ ‖bN N - b2‖ * C := hcs.trans (mul_le_mul_of_nonneg_left (hC N) (norm_nonneg _))
     have hlimR : Tendsto (fun N ↦ ∫ t : UnitAddCircle,
-        fourier (T := 1) (-m) t • (bN N t * wL t * conj (zN N t)) ∂μT) atTop
-        (𝓝 (∫ t : UnitAddCircle, fourier (T := 1) (-m) t • (bL t * wL t * conj (z t)) ∂μT)) := by
+        AddCircle.fourier (T := 1) (-m) t • (bN N t * wL t * conj (zN N t)) ∂μT) atTop
+        (𝓝 (∫ t : UnitAddCircle,
+          AddCircle.fourier (T := 1) (-m) t • (bL t * wL t * conj (z t)) ∂μT)) := by
       have hadd := hlimR_err.add hlimR_main; rw [zero_add] at hadd
       refine hadd.congr fun N ↦ ?_
       have hi2 : Integrable (fun t : UnitAddCircle ↦
-          fourier (T := 1) (-m) t • (bL t * wL t * conj (zN N t))) μT :=
+          AddCircle.fourier (T := 1) (-m) t • (bL t * wL t * conj (zN N t))) μT :=
         ((Lp.memLp (zN N)).integrable one_le_two).norm.mono'
-          ((fourier (-m)).continuous.aestronglyMeasurable.smul
+          ((AddCircle.fourier (-m)).continuous.aestronglyMeasurable.smul
             (((Lp.aestronglyMeasurable bL).mul (Lp.aestronglyMeasurable wL)).mul
               (Complex.continuous_conj.comp_aestronglyMeasurable (Lp.aestronglyMeasurable (zN N)))))
           (hbw_le.mono fun t ht ↦ by
-            rw [smul_eq_mul, norm_mul, fourier_apply, Circle.norm_coe, one_mul, norm_mul, norm_mul,
-              norm_conj]; exact mul_le_of_le_one_left (norm_nonneg _) ht)
+            rw [smul_eq_mul, norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul, norm_mul,
+              norm_mul, norm_conj]; exact mul_le_of_le_one_left (norm_nonneg _) ht)
       rw [← integral_add (h_err_int N) hi2]
       exact integral_congr_ae (Eventually.of_forall fun _ ↦ by simp only [smul_eq_mul]; ring)
     exact tendsto_nhds_unique hlimL (hlimR.congr fun N ↦
@@ -513,7 +530,7 @@ private lemma integral_inv_sq_le_of_schur_omega {z₀ : ball (0 : ℂ) 1} {RN SN
     (hSN_diff : DifferentiableOn ℂ SN (ball (0 : ℂ) 1))
     (hRN_cont : ContinuousOn RN (closedBall (0 : ℂ) 1))
     (hSN_cont : ContinuousOn SN (closedBall (0 : ℂ) 1))
-    (hRN_z₀ : RN z₀.1 = 0)
+    (hRN_z₀ : RN z₀.val = 0)
     (h_sph : ∀ ζ ∈ sphere (0 : ℂ) 1, ‖SN ζ‖ ^ 2 - ‖RN ζ‖ ^ 2 = 1)
     (h_jc : ∀ z ∈ closedBall (0 : ℂ) 1, 1 ≤ ‖SN z‖ ^ 2 - ‖RN z‖ ^ 2)
     {ω : HInftyBanachAlg (ball (0 : ℂ) 1)} (hω : ‖ω‖ ≤ 1) :
@@ -521,7 +538,7 @@ private lemma integral_inv_sq_le_of_schur_omega {z₀ : ball (0 : ℂ) 1} {RN SN
       (‖SN (toC t) + RN (toC t) * radialBoundaryValue ω t‖ ^ 2)⁻¹) μT ∧
     ∫ t : UnitAddCircle,
       (‖SN (toC t) + RN (toC t) * radialBoundaryValue ω t‖ ^ 2)⁻¹ ∂μT ≤
-        (1 + ‖z₀.1‖) / (1 - ‖z₀.1‖) := by
+        (1 + ‖z₀.val‖) / (1 - ‖z₀.val‖) := by
   have hSN_ne : ∀ z ∈ closedBall (0 : ℂ) 1, SN z ≠ 0 := fun z hz h0 ↦ by
     have h := h_jc z hz; rw [h0, norm_zero] at h; nlinarith [norm_nonneg (RN z)]
   obtain ⟨z_max, hz_max, hmax⟩ := (isCompact_closedBall (0 : ℂ) 1).exists_isMaxOn
@@ -542,28 +559,28 @@ private lemma integral_inv_sq_le_of_schur_omega {z₀ : ball (0 : ℂ) 1} {RN SN
     rw [show SN z + RN z * u = SN z * (1 + (RN z / SN z) * u) by field_simp [hSN_ne z hz]]
     exact mul_ne_zero (hSN_ne z hz) (norm_ne_zero_iff.mp (by linarith [hden_lb z hz u hu]))
   let Φ_fun : ℂ → ℂ := fun z ↦
-    (SN z - RN z * bcfZeroExtend ω.1 z) / (SN z + RN z * bcfZeroExtend ω.1 z)
+    (SN z - RN z * bcfZeroExtend ω.val z) / (SN z + RN z * bcfZeroExtend ω.val z)
   have hΦ_bh : IsBoundedHolomorphicOn (ball (0 : ℂ) 1) Φ_fun := by
     refine ⟨(hSN_diff.sub (hRN_diff.mul (isBoundedHolomorphicOn_bcfZeroExtend ω).1)).div
       (hSN_diff.add (hRN_diff.mul (isBoundedHolomorphicOn_bcfZeroExtend ω).1))
       (fun z hz ↦ hden_ne z (ball_subset_closedBall hz) _
         ((norm_bcfZeroExtend_le_norm ω z).trans hω)),
       (1 + ρ) / (1 - ρ), by have := norm_nonneg (RN z_max / SN z_max); positivity, fun z hz ↦ ?_⟩
-    have hu : ‖bcfZeroExtend ω.1 z‖ ≤ 1 := (norm_bcfZeroExtend_le_norm ω z).trans hω
+    have hu : ‖bcfZeroExtend ω.val z‖ ≤ 1 := (norm_bcfZeroExtend_le_norm ω z).trans hω
     have hm : ‖RN z / SN z‖ ≤ ρ := hmax (ball_subset_closedBall hz)
-    rw [show Φ_fun z = (1 - (RN z / SN z) * bcfZeroExtend ω.1 z) /
-        (1 + (RN z / SN z) * bcfZeroExtend ω.1 z) by
+    rw [show Φ_fun z = (1 - (RN z / SN z) * bcfZeroExtend ω.val z) /
+        (1 + (RN z / SN z) * bcfZeroExtend ω.val z) by
       dsimp only [Φ_fun]; field_simp [hSN_ne z (ball_subset_closedBall hz)], norm_div]
     exact div_le_div₀ (by have := norm_nonneg (RN z_max / SN z_max); positivity)
       ((norm_sub_le _ _).trans (by
         rw [norm_one, norm_mul]; linarith [mul_le_of_le_one_right (norm_nonneg (RN z / SN z)) hu]))
       (sub_pos.mpr hρ_lt) (hden_lb z (ball_subset_closedBall hz) _ hu)
   let Φ := toHInftyBanachAlg hΦ_bh
-  have hΦ_z₀ : (Φ.1 z₀).re = 1 := by
-    have h1 : Φ.1 z₀ = 1 := by
-      change Φ_fun z₀.1 = 1
+  have hΦ_z₀ : (Φ.val z₀).re = 1 := by
+    have h1 : Φ.val z₀ = 1 := by
+      change Φ_fun z₀.val = 1
       dsimp only [Φ_fun]; rw [hRN_z₀, zero_mul, sub_zero, add_zero,
-        div_self (hSN_ne z₀.1 (ball_subset_closedBall z₀.2))]
+        div_self (hSN_ne z₀.val (ball_subset_closedBall z₀.property))]
     rw [h1, Complex.one_re]
   have hre_ge : ∀ᵐ t : UnitAddCircle ∂μT,
       (‖SN (toC t) + RN (toC t) * radialBoundaryValue ω t‖ ^ 2)⁻¹ ≤
@@ -580,7 +597,7 @@ private lemma integral_inv_sq_le_of_schur_omega {z₀ : ball (0 : ℂ) 1} {RN SN
         (hden_ne (toC t) (toC_cb t) L hL_le)).congr' ?_
       filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r hr
       dsimp only [Function.comp_apply, Pi.div_apply, Pi.sub_apply, Pi.add_apply, Pi.mul_apply]
-      rw [bcfZeroExtend_of_mem Φ.1 (mul_circle_mem_ball hr.1 hr.2 t)]; rfl
+      rw [bcfZeroExtend_of_mem Φ.val (mul_circle_mem_ball hr.1 hr.2 t)]; rfl
     rw [hL.radialBoundaryValue_eq, hΦ_rad.radialBoundaryValue_eq]
     set ζ := toC t; set bN := RN ζ / SN ζ; set u := bN * L
     have hS_ne := hSN_ne ζ (toC_cb t)
@@ -625,23 +642,25 @@ private lemma integral_inv_sq_le_of_schur_omega {z₀ : ball (0 : ℂ) 1} {RN SN
     exact inv_anti₀ (sq_pos_of_pos (sub_pos.mpr hρ_lt))
       (pow_le_pow_left₀ (sub_nonneg.mpr hρ_lt.le) hlb 2)
   refine ⟨hf_int, ?_⟩
-  set c₀ : ℝ := (1 - ‖z₀.1‖) / (1 + ‖z₀.1‖)
-  have hc₀_pos : 0 < c₀ := div_pos (sub_pos.mpr (mem_ball_zero_iff.mp z₀.2))
-    (by linarith [norm_nonneg z₀.1])
-  have hpk_ge (t : UnitAddCircle) : c₀ ≤ poissonKernel 0 z₀.1 (toC t) := by
+  set c₀ : ℝ := (1 - ‖z₀.val‖) / (1 + ‖z₀.val‖)
+  have hc₀_pos : 0 < c₀ := div_pos (sub_pos.mpr (mem_ball_zero_iff.mp z₀.property))
+    (by linarith [norm_nonneg z₀.val])
+  have hpk_ge (t : UnitAddCircle) : c₀ ≤ poissonKernel 0 z₀.val (toC t) := by
     rw [poissonKernel_def, sub_zero, sub_zero, Circle.norm_coe, one_pow]
-    have hdist : ‖toC t - z₀.1‖ ≤ 1 + ‖z₀.1‖ := (norm_sub_le _ _).trans (by rw [Circle.norm_coe])
-    have hdp : 0 < ‖toC t - z₀.1‖ := by
-      have htri := norm_sub_norm_le (toC t) z₀.1; rw [Circle.norm_coe] at htri
-      linarith [mem_ball_zero_iff.mp z₀.2]
-    calc (1 - ‖z₀.1‖) / (1 + ‖z₀.1‖)
-        = (1 - ‖z₀.1‖ ^ 2) / (1 + ‖z₀.1‖) ^ 2 := by
-          field_simp [show 1 + ‖z₀.1‖ ≠ 0 by linarith [norm_nonneg z₀.1]]; ring
-      _ ≤ (1 - ‖z₀.1‖ ^ 2) / ‖toC t - z₀.1‖ ^ 2 :=
-          div_le_div_of_nonneg_left (by nlinarith [mem_ball_zero_iff.mp z₀.2, norm_nonneg z₀.1])
+    have hdist : ‖toC t - z₀.val‖ ≤ 1 + ‖z₀.val‖ :=
+        (norm_sub_le _ _).trans (by rw [Circle.norm_coe])
+    have hdp : 0 < ‖toC t - z₀.val‖ := by
+      have htri := norm_sub_norm_le (toC t) z₀.val; rw [Circle.norm_coe] at htri
+      linarith [mem_ball_zero_iff.mp z₀.property]
+    calc (1 - ‖z₀.val‖) / (1 + ‖z₀.val‖)
+        = (1 - ‖z₀.val‖ ^ 2) / (1 + ‖z₀.val‖) ^ 2 := by
+          field_simp [show 1 + ‖z₀.val‖ ≠ 0 by linarith [norm_nonneg z₀.val]]; ring
+      _ ≤ (1 - ‖z₀.val‖ ^ 2) / ‖toC t - z₀.val‖ ^ 2 :=
+          div_le_div_of_nonneg_left
+              (by nlinarith [mem_ball_zero_iff.mp z₀.property, norm_nonneg z₀.val])
             (sq_pos_of_pos hdp) (pow_le_pow_left₀ (norm_nonneg _) hdist 2)
   have hpk_int : Integrable (fun t : UnitAddCircle ↦
-      poissonKernel 0 z₀.1 (toC t) * (radialBoundaryValue Φ t).re) μT := by
+      poissonKernel 0 z₀.val (toC t) * (radialBoundaryValue Φ t).re) μT := by
     obtain ⟨MK, hMK⟩ := isCompact_univ.exists_bound_of_continuousOn (cont_pk z₀).continuousOn
     have hΦ_int := Complex.reCLM.integrable_comp (haar_vol ▸ integrable_radialBoundaryValue Φ)
     exact (hΦ_int.norm.const_mul MK).mono'
@@ -655,111 +674,117 @@ private lemma integral_inv_sq_le_of_schur_omega {z₀ : ball (0 : ℂ) 1} {RN SN
         = ∫ t : UnitAddCircle,
             c₀ * (‖SN (toC t) + RN (toC t) * radialBoundaryValue ω t‖ ^ 2)⁻¹ ∂μT :=
           (integral_const_mul _ _).symm
-      _ ≤ ∫ t : UnitAddCircle, poissonKernel 0 z₀.1 (toC t) * (radialBoundaryValue Φ t).re ∂μT :=
+      _ ≤ ∫ t : UnitAddCircle, poissonKernel 0 z₀.val (toC t) * (radialBoundaryValue Φ t).re ∂μT :=
           integral_mono_ae (hf_int.const_mul c₀) hpk_int (hre_ge.mono fun t ht ↦
             (mul_le_mul_of_nonneg_right (hpk_ge t) (inv_nonneg.mpr (sq_nonneg _))).trans
               (mul_le_mul_of_nonneg_left ht (hc₀_pos.le.trans (hpk_ge t))))
       _ = 1 := (hInfty_poisson_re Φ z₀).symm.trans hΦ_z₀
-  rw [show (1 + ‖z₀.1‖) / (1 - ‖z₀.1‖) = c₀⁻¹ by simp [c₀], inv_eq_one_div, le_div_iff₀ hc₀_pos,
+  rw [show (1 + ‖z₀.val‖) / (1 - ‖z₀.val‖) = c₀⁻¹ by simp [c₀], inv_eq_one_div, le_div_iff₀ hc₀_pos,
     mul_comm]
   exact hmul_le
 
 private lemma uniform_l2_bound_step {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
-    {G w : HInftyBanachAlg (ball (0 : ℂ) 1)} (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.1 z‖ + ‖w.1 z‖ ≤ 1)
-    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0)
+    {G w : HInftyBanachAlg (ball (0 : ℂ) 1)} (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.val z‖ + ‖w.val z‖ ≤ 1)
+    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0)
     {BN PN QN RN SN : ℂ → ℂ}
     (hBN_sph : ∀ ζ ∈ sphere (0 : ℂ) 1, ‖BN ζ‖ = 1)
     (hBN_tail : ∃ tail : HInftyBanachAlg (ball (0 : ℂ) 1), ∀ z : ball (0 : ℂ) 1,
-      (blaschkeSeqHInfty 1 ha).1 z = BN z.1 * tail.1 z)
+      (blaschkeSeqHInfty 1 ha).val z = BN z.val * tail.val z)
     (hdiff : DifferentiableOn ℂ PN (ball (0 : ℂ) 1) ∧ DifferentiableOn ℂ QN (ball (0 : ℂ) 1) ∧
       DifferentiableOn ℂ RN (ball (0 : ℂ) 1) ∧ DifferentiableOn ℂ SN (ball (0 : ℂ) 1))
     (hcont : ContinuousOn PN (closedBall (0 : ℂ) 1) ∧ ContinuousOn QN (closedBall (0 : ℂ) 1) ∧
       ContinuousOn RN (closedBall (0 : ℂ) 1) ∧ ContinuousOn SN (closedBall (0 : ℂ) 1))
-    (hRN_z₀ : RN z₀.1 = 0)
+    (hRN_z₀ : RN z₀.val = 0)
     (hsph : ∀ ζ ∈ sphere (0 : ℂ) 1, ‖SN ζ‖ ^ 2 - ‖RN ζ‖ ^ 2 = 1)
     (hjc : ∀ z ∈ closedBall (0 : ℂ) 1, 1 ≤ ‖SN z‖ ^ 2 - ‖RN z‖ ^ 2)
     (hdet : ∀ z, PN z * SN z - QN z * RN z = BN z)
     (hfwd : ∀ f : HInftyBanachAlg (ball (0 : ℂ) 1), ‖f‖ ≤ 1 →
-      (∃ h : HInftyBanachAlg (ball (0 : ℂ) 1), ∀ z : ball (0 : ℂ) 1, f.1 z - G.1 z =
-        BN z.1 * h.1 z) →
+      (∃ h : HInftyBanachAlg (ball (0 : ℂ) 1), ∀ z : ball (0 : ℂ) 1, f.val z - G.val z =
+        BN z.val * h.val z) →
       ∃ ω : HInftyBanachAlg (ball (0 : ℂ) 1), ‖ω‖ ≤ 1 ∧
-        ∀ z : ball (0 : ℂ) 1, f.1 z = (PN z.1 * ω.1 z + QN z.1) / (RN z.1 * ω.1 z + SN z.1)) :
+        ∀ z : ball (0 : ℂ) 1, f.val z =
+            (PN z.val * ω.val z + QN z.val) / (RN z.val * ω.val z + SN z.val)) :
     ∫ t : UnitAddCircle, ‖radialBoundaryValue w t * SN (toC t)‖ ^ 2 ∂μT ≤
-      8 * ((1 + ‖z₀.1‖) / (1 - ‖z₀.1‖)) := by
+      8 * ((1 + ‖z₀.val‖) / (1 - ‖z₀.val‖)) := by
   let B₀' := blaschkeSeqHInfty 1 ha
   have hB₀'_inner : IsInnerElement B₀' :=
     (isBlaschkeElement_iff.mpr (Or.inr ⟨1, a, ha, rfl⟩)).isInnerElement
   have hw_norm : ‖w‖ ≤ 1 := (BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦ by
-    change ‖w.1 z‖ ≤ 1; linarith [hGw z, norm_nonneg (G.1 z)]
+    change ‖w.val z‖ ≤ 1; linarith [hGw z, norm_nonneg (G.val z)]
   have hpm_le (s : ℂ) (hs : ‖s‖ = 1) : ‖G + s • (B₀' * w)‖ ≤ 1 :=
     (BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦ by
-      change ‖G.1 z + s * (B₀'.1 z * w.1 z)‖ ≤ 1
-      have hB1 : ‖B₀'.1 z‖ ≤ 1 :=
-        (BoundedContinuousFunction.norm_coe_le_norm B₀'.1 z).trans
+      change ‖G.val z + s * (B₀'.val z * w.val z)‖ ≤ 1
+      have hB1 : ‖B₀'.val z‖ ≤ 1 :=
+        (BoundedContinuousFunction.norm_coe_le_norm B₀'.val z).trans
           (norm_blaschkeSeqHInfty_le_one 1 ha)
-      calc ‖G.1 z + s * (B₀'.1 z * w.1 z)‖
-          ≤ ‖G.1 z‖ + ‖B₀'.1 z‖ * ‖w.1 z‖ :=
+      calc ‖G.val z + s * (B₀'.val z * w.val z)‖
+          ≤ ‖G.val z‖ + ‖B₀'.val z‖ * ‖w.val z‖ :=
             (norm_add_le _ _).trans (by rw [norm_mul, norm_mul, hs, one_mul])
-        _ ≤ 1 := by nlinarith [hGw z, norm_nonneg (w.1 z)]
+        _ ≤ 1 := by nlinarith [hGw z, norm_nonneg (w.val z)]
   obtain ⟨tail, htail⟩ := hBN_tail
   obtain ⟨ωPos, hωPos_le, hωPos_eq⟩ := hfwd (G + (1 : ℂ) • (B₀' * w)) (hpm_le 1 norm_one)
     ⟨tail * w, fun z ↦ by
-      change (G.1 z + 1 * (B₀'.1 z * w.1 z)) - G.1 z = BN z.1 * (tail.1 z * w.1 z)
+      change (G.val z + 1 * (B₀'.val z * w.val z)) - G.val z = BN z.val * (tail.val z * w.val z)
       rw [one_mul, add_sub_cancel_left, htail z, mul_assoc]⟩
   obtain ⟨ωNeg, hωNeg_le, hωNeg_eq⟩ := hfwd (G + (-1 : ℂ) • (B₀' * w)) (hpm_le (-1) (by simp))
     ⟨-(tail * w), fun z ↦ by
-      change (G.1 z + (-1) * (B₀'.1 z * w.1 z)) - G.1 z = BN z.1 * (-(tail.1 z * w.1 z))
+      change (G.val z + (-1) * (B₀'.val z * w.val z)) - G.val z =
+          BN z.val * (-(tail.val z * w.val z))
       rw [htail z]; ring⟩
   let pH := toHInftyBanachAlg (isBH_of_diff_cont hdiff.1 hcont.1)
   let qH := toHInftyBanachAlg (isBH_of_diff_cont hdiff.2.1 hcont.2.1)
   let rH := toHInftyBanachAlg (isBH_of_diff_cont hdiff.2.2.1 hcont.2.2.1)
   let sH := toHInftyBanachAlg (isBH_of_diff_cont hdiff.2.2.2 hcont.2.2.2)
   have hden_ne : ∀ (ω : HInftyBanachAlg (ball (0 : ℂ) 1)), ‖ω‖ ≤ 1 →
-      ∀ z : ball (0 : ℂ) 1, RN z.1 * ω.1 z + SN z.1 ≠ 0 := fun ω hω z h0 ↦ by
-    have hlt : ‖RN z.1‖ < ‖SN z.1‖ := by
-      nlinarith [hjc z.1 (ball_subset_closedBall z.2), norm_nonneg (RN z.1), norm_nonneg (SN z.1)]
-    have hle : ‖SN z.1‖ ≤ ‖RN z.1‖ := by
+      ∀ z : ball (0 : ℂ) 1, RN z.val * ω.val z + SN z.val ≠ 0 := fun ω hω z h0 ↦ by
+    have hlt : ‖RN z.val‖ < ‖SN z.val‖ := by
+      nlinarith [hjc z.val (ball_subset_closedBall z.property), norm_nonneg
+          (RN z.val), norm_nonneg (SN z.val)]
+    have hle : ‖SN z.val‖ ≤ ‖RN z.val‖ := by
       rw [eq_neg_of_add_eq_zero_right h0, norm_neg, norm_mul]
       exact mul_le_of_le_one_right (norm_nonneg _)
-        ((BoundedContinuousFunction.norm_coe_le_norm ω.1 z).trans hω)
+        ((BoundedContinuousFunction.norm_coe_le_norm ω.val z).trans hω)
     linarith
   have hAlg_eq : (2 : ℂ) • (tail * w * (rH * ωPos + sH) * (rH * ωNeg + sH)) = ωPos - ωNeg := by
     let ψ : ℂ → ℂ := fun z ↦
-      bcfZeroExtend ((2 : ℂ) • (tail * w * (rH * ωPos + sH) * (rH * ωNeg + sH)) - (ωPos - ωNeg)).1 z
+      bcfZeroExtend ((2 : ℂ) • (tail * w * (rH * ωPos + sH) * (rH * ωNeg +
+          sH)) - (ωPos - ωNeg)).val z
     have hBN_an : AnalyticOnNhd ℂ BN (ball (0 : ℂ) 1) := by
       rw [show BN = fun z ↦ PN z * SN z - QN z * RN z from funext fun z ↦ (hdet z).symm]
       exact ((hdiff.1.mul hdiff.2.2.2).sub (hdiff.2.1.mul hdiff.2.2.1)).analyticOnNhd isOpen_ball
     have hprod_zero : ∀ z ∈ ball (0 : ℂ) 1, BN z * ψ z = 0 := fun z hz ↦ by
       let zp : ball (0 : ℂ) 1 := ⟨z, hz⟩
       have hdP := hden_ne ωPos hωPos_le zp; have hdN := hden_ne ωNeg hωNeg_le zp
-      have hsub : 2 * BN z * tail.1 zp * w.1 zp = BN z * (ωPos.1 zp - ωNeg.1 zp) /
-          ((RN z * ωPos.1 zp + SN z) * (RN z * ωNeg.1 zp + SN z)) := by
-        have h1 : (G + (1 : ℂ) • (B₀' * w)).1 zp - (G + (-1 : ℂ) • (B₀' * w)).1 zp =
-            2 * BN z * tail.1 zp * w.1 zp := by
-          change (G.1 zp + 1 * (B₀'.1 zp * w.1 zp)) - (G.1 zp + (-1) * (B₀'.1 zp * w.1 zp)) = _
+      have hsub : 2 * BN z * tail.val zp * w.val zp = BN z * (ωPos.val zp - ωNeg.val zp) /
+          ((RN z * ωPos.val zp + SN z) * (RN z * ωNeg.val zp + SN z)) := by
+        have h1 : (G + (1 : ℂ) • (B₀' * w)).val zp - (G + (-1 : ℂ) • (B₀' * w)).val zp =
+            2 * BN z * tail.val zp * w.val zp := by
+          change (G.val zp + 1 * (B₀'.val zp * w.val zp)) - (G.val zp +
+              (-1) * (B₀'.val zp * w.val zp)) = _
           rw [htail zp]; ring
         rw [← h1, hωPos_eq zp, hωNeg_eq zp, div_sub_div _ _ hdP hdN]; congr 1; rw [← hdet z]; ring
-      have h1 := congrArg (· * ((RN z * ωPos.1 zp + SN z) * (RN z * ωNeg.1 zp + SN z))) hsub
+      have h1 := congrArg (· * ((RN z * ωPos.val zp + SN z) * (RN z * ωNeg.val zp + SN z))) hsub
       rw [div_mul_cancel₀ _ (mul_ne_zero hdP hdN)] at h1
       dsimp only [ψ]; rw [bcfZeroExtend_of_mem _ hz]
-      change BN z * (2 * (tail.1 zp * w.1 zp * (RN z * ωPos.1 zp + SN z) *
-        (RN z * ωNeg.1 zp + SN z)) - (ωPos.1 zp - ωNeg.1 zp)) = 0
+      change BN z * (2 * (tail.val zp * w.val zp * (RN z * ωPos.val zp + SN z) *
+        (RN z * ωNeg.val zp + SN z)) - (ωPos.val zp - ωNeg.val zp)) = 0
       linear_combination h1
     ext z
-    have hψ0 : ψ z.1 = 0 := by
+    have hψ0 : ψ z.val = 0 := by
       by_contra hne
-      have hev : ∀ᶠ y in 𝓝 z.1, BN y = 0 := by
-        filter_upwards [isOpen_ball.mem_nhds z.2,
+      have hev : ∀ᶠ y in 𝓝 z.val, BN y = 0 := by
+        filter_upwards [isOpen_ball.mem_nhds z.property,
           ((isBoundedHolomorphicOn_bcfZeroExtend _).1.continuousOn.continuousAt
-            (isOpen_ball.mem_nhds z.2)).eventually_ne hne] with y hy hψy
+            (isOpen_ball.mem_nhds z.property)).eventually_ne hne] with y hy hψy
         exact (mul_eq_zero.mp (hprod_zero y hy)).resolve_right hψy
       have h0 := hBN_an.eqOn_zero_of_preconnected_of_eventuallyEq_zero
-        (convex_ball (0 : ℂ) 1).isPreconnected z.2 hev z₀.2
+        (convex_ball (0 : ℂ) 1).isPreconnected z.property hev z₀.property
       rw [Pi.zero_apply] at h0
       exact hB_z₀ (by rw [htail z₀, h0, zero_mul])
-    dsimp only [ψ] at hψ0; rw [bcfZeroExtend_of_mem _ z.2] at hψ0; exact sub_eq_zero.mp hψ0
+    dsimp only [ψ] at hψ0; rw [bcfZeroExtend_of_mem _ z.property] at hψ0; exact sub_eq_zero.mp hψ0
   have hBN_H : B₀' = (pH * sH - qH * rH) * tail := by
-    ext z; change B₀'.1 z = (PN z.1 * SN z.1 - QN z.1 * RN z.1) * tail.1 z; rw [hdet z.1, htail z]
+    ext z; change B₀'.val z =
+        (PN z.val * SN z.val - QN z.val * RN z.val) * tail.val z; rw [hdet z.val, htail z]
   have hpt_bound : ∀ᵐ t : UnitAddCircle ∂μT,
       ‖radialBoundaryValue w t * SN (toC t)‖ ^ 2 ≤
         4 + 2 * ((‖SN (toC t) + RN (toC t) * radialBoundaryValue ωPos t‖ ^ 2)⁻¹ +
@@ -871,8 +896,8 @@ private lemma uniform_l2_bound_step {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
       integral_add hiP hiN]
   have h1 := (integral_mono_ae hLHS_int
     ((integrable_const (4 : ℝ)).add (hiPN.const_mul 2)) hpt_bound).trans_eq hRHS_eq
-  have hz_ge : 1 ≤ (1 + ‖z₀.1‖) / (1 - ‖z₀.1‖) := by
-    rw [one_le_div (sub_pos.mpr (mem_ball_zero_iff.mp z₀.2))]; linarith [norm_nonneg z₀.1]
+  have hz_ge : 1 ≤ (1 + ‖z₀.val‖) / (1 - ‖z₀.val‖) := by
+    rw [one_le_div (sub_pos.mpr (mem_ball_zero_iff.mp z₀.property))]; linarith [norm_nonneg z₀.val]
   linarith
 
 end UniformL2Bound
@@ -881,44 +906,48 @@ end UniformL2Bound
 
 private lemma hInfty_mul_weak_limit {w : HInftyBanachAlg (ball (0 : ℂ) 1)}
     {XN : ℕ → ℂ → ℂ} {X : ℂ → ℂ} {XH : ℕ → HInftyBanachAlg (ball (0 : ℂ) 1)} {C : ℝ}
-    (hbd : ∀ N, ‖hToH2 (w * XH N)‖ ≤ C) (hX_eq : ∀ N (z : ball (0 : ℂ) 1), (XH N).1 z = XN N z.1)
+    (hbd : ∀ N, ‖hToH2 (w * XH N)‖ ≤ C) (hX_eq : ∀ N (z : ball (0 : ℂ) 1), (XH N).val z =
+        XN N z.val)
     (hlim : TendstoLocallyUniformlyOn XN X atTop (ball (0 : ℂ) 1)) :
-    ∃ x : TauCeti.HardySpace, (∀ z ∈ ball (0 : ℂ) 1, x.diskFunction z = bcfZeroExtend w.1 z * X z) ∧
+    ∃ x : TauCeti.HardySpace, (∀ z ∈ ball (0 : ℂ) 1, x.diskFunction z =
+        bcfZeroExtend w.val z * X z) ∧
       (∀ g : L2T, Tendsto (fun N ↦ ⟪g, ((hToH2 (w * XH N) : TauCeti.HardySpace) : L2T)⟫_ℂ)
         atTop (𝓝 ⟪g, (x : L2T)⟫_ℂ)) := by
-  obtain ⟨x, _, h1, h2⟩ := exists_hardySpace_weak_limit hbd (F := fun z ↦ bcfZeroExtend w.1 z * X z)
+  obtain ⟨x, _, h1, h2⟩ := exists_hardySpace_weak_limit hbd (F :=
+      fun z ↦ bcfZeroExtend w.val z * X z)
     fun z hz ↦ by
-      have heq (N : ℕ) : (hToH2 (w * XH N)).diskFunction z = bcfZeroExtend w.1 z * XN N z := by
+      have heq (N : ℕ) : (hToH2 (w * XH N)).diskFunction z = bcfZeroExtend w.val z * XN N z := by
         rw [hToH2_df _ hz, bcfZeroExtend_of_mem _ hz, bcfZeroExtend_of_mem _ hz]
-        exact congrArg (w.1 ⟨z, hz⟩ * ·) (hX_eq N ⟨z, hz⟩)
+        exact congrArg (w.val ⟨z, hz⟩ * ·) (hX_eq N ⟨z, hz⟩)
       simp_rw [heq]; exact tendsto_const_nhds.mul (hlim.tendsto_at hz)
   exact ⟨x, h1, h2⟩
 
 private lemma isInnerElement_of_boundary_ratios {z₀ : ball (0 : ℂ) 1}
-    {bH cH dH : HInftyBanachAlg (ball (0 : ℂ) 1)} (hb_lt : ∀ z : ball (0 : ℂ) 1, ‖bH.1 z‖ < 1)
+    {bH cH dH : HInftyBanachAlg (ball (0 : ℂ) 1)} (hb_lt : ∀ z : ball (0 : ℂ) 1, ‖bH.val z‖ < 1)
     (hd_c : ∀ᵐ t ∂μT, ‖radialBoundaryValue dH t‖ = 1 ∧
       radialBoundaryValue cH t = radialBoundaryValue dH t * conj (radialBoundaryValue bH t))
     {I : HInftyBanachAlg (ball (0 : ℂ) 1)} (hI_norm : ‖I‖ ≤ 1) (lam : Circle)
-    (hI_eq : ∀ z : ball (0 : ℂ) 1, I.1 z =
-      (dH.1 z * (lam : ℂ) + cH.1 z) / (bH.1 z * (lam : ℂ) + 1)) :
+    (hI_eq : ∀ z : ball (0 : ℂ) 1, I.val z =
+      (dH.val z * (lam : ℂ) + cH.val z) / (bH.val z * (lam : ℂ) + 1)) :
     IsInnerElement I := by
   refine ⟨hI_norm, ?_⟩; rw [haar_vol]
   let den : HInftyBanachAlg (ball (0 : ℂ) 1) := (lam : ℂ) • bH + 1
   have hden_ne : hToH2 den ≠ 0 := fun h0 ↦ by
-    have h1 := congrArg (fun x : TauCeti.HardySpace ↦ x.diskFunction z₀.1) h0
-    rw [hToH2_df den z₀.2, bcfZeroExtend_of_mem _ z₀.2, TauCeti.HardySpace.diskFunction_zero] at h1
-    change (lam : ℂ) * bH.1 z₀ + 1 = 0 at h1
-    have h2 : ‖(lam : ℂ) * bH.1 z₀‖ = 1 := by
+    have h1 := congrArg (fun x : TauCeti.HardySpace ↦ x.diskFunction z₀.val) h0
+    rw [hToH2_df den z₀.property, bcfZeroExtend_of_mem _ z₀.property,
+        TauCeti.HardySpace.diskFunction_zero] at h1
+    change (lam : ℂ) * bH.val z₀ + 1 = 0 at h1
+    have h2 : ‖(lam : ℂ) * bH.val z₀‖ = 1 := by
       rw [eq_neg_of_add_eq_zero_left h1, norm_neg, norm_one]
     rw [norm_mul, Circle.norm_coe, one_mul] at h2; linarith [hb_lt z₀]
   have hI_mul : I * den = (lam : ℂ) • dH + cH := by
     ext z
-    have hdz : bH.1 z * (lam : ℂ) + 1 ≠ 0 := fun h0 ↦ by
-      have h1 : ‖bH.1 z * (lam : ℂ)‖ = 1 := by
+    have hdz : bH.val z * (lam : ℂ) + 1 ≠ 0 := fun h0 ↦ by
+      have h1 : ‖bH.val z * (lam : ℂ)‖ = 1 := by
         rw [eq_neg_of_add_eq_zero_left h0, norm_neg, norm_one]
       rw [norm_mul, Circle.norm_coe, mul_one] at h1; linarith [hb_lt z]
-    change I.1 z * ((lam : ℂ) * bH.1 z + 1) = (lam : ℂ) * dH.1 z + cH.1 z
-    rw [hI_eq z, show (lam : ℂ) * bH.1 z + 1 = bH.1 z * (lam : ℂ) + 1 by ring,
+    change I.val z * ((lam : ℂ) * bH.val z + 1) = (lam : ℂ) * dH.val z + cH.val z
+    rw [hI_eq z, show (lam : ℂ) * bH.val z + 1 = bH.val z * (lam : ℂ) + 1 by ring,
       div_mul_cancel₀ _ hdz]; ring
   filter_upwards [haar_vol ▸ fatouRadialLimitProperty I, haar_vol ▸ fatouRadialLimitProperty bH,
     haar_vol ▸ fatouRadialLimitProperty cH, haar_vol ▸ fatouRadialLimitProperty dH, hd_c,
@@ -951,17 +980,17 @@ family is an inner element of $H^\infty_b(B(0, 1))$. -/
 theorem isInnerElement_of_schurNevanlinna_limit
     {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
     {G w : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.1 z‖ + ‖w.1 z‖ ≤ 1)
+    (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.val z‖ + ‖w.val z‖ ≤ 1)
     {z₀ : ball (0 : ℂ) 1}
-    (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0)
-    (hw_z₀ : w.1 z₀ ≠ 0)
+    (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0)
+    (hw_z₀ : w.val z₀ ≠ 0)
     {u₀ : Circle} {b : ℕ → ℂ → ℂ}
     (hb_sph : ∀ k, ∀ ζ ∈ sphere (0 : ℂ) 1, ‖b k ζ‖ = 1)
     (hb_lim : ∀ z ∈ ball (0 : ℂ) 1,
       Tendsto (fun N ↦ ∏ k ∈ Finset.range N, b k z) atTop
         (𝓝 ((u₀ : ℂ) * blaschkeSeqMap 1 a z)))
     (hb_tail : ∀ N, ∃ tail : HInftyBanachAlg (ball (0 : ℂ) 1), ∀ z : ball (0 : ℂ) 1,
-      (blaschkeSeqHInfty 1 ha).1 z = (∏ k ∈ Finset.range N, b k z.1) * tail.1 z)
+      (blaschkeSeqHInfty 1 ha).val z = (∏ k ∈ Finset.range N, b k z.val) * tail.val z)
     {PN QN RN SN : ℕ → ℂ → ℂ} {P Q R S : ℂ → ℂ}
     (hWN_diff : ∀ N, DifferentiableOn ℂ (PN N) (ball (0 : ℂ) 1) ∧
       DifferentiableOn ℂ (QN N) (ball (0 : ℂ) 1) ∧
@@ -971,7 +1000,7 @@ theorem isInnerElement_of_schurNevanlinna_limit
       ContinuousOn (QN N) (closedBall (0 : ℂ) 1) ∧
       ContinuousOn (RN N) (closedBall (0 : ℂ) 1) ∧
       ContinuousOn (SN N) (closedBall (0 : ℂ) 1))
-    (hRN_z₀ : ∀ N, RN N z₀.1 = 0)
+    (hRN_z₀ : ∀ N, RN N z₀.val = 0)
     (hWN_sph : ∀ N, ∀ ζ ∈ sphere (0 : ℂ) 1,
       ‖SN N ζ‖ ^ 2 - ‖RN N ζ‖ ^ 2 = 1 ∧
       PN N ζ = (∏ k ∈ Finset.range N, b k ζ) * conj (SN N ζ) ∧
@@ -980,28 +1009,29 @@ theorem isInnerElement_of_schurNevanlinna_limit
     (hWN_det : ∀ N z, PN N z * SN N z - QN N z * RN N z = ∏ k ∈ Finset.range N, b k z)
     (hWN_fwd : ∀ N (f : HInftyBanachAlg (ball (0 : ℂ) 1)), ‖f‖ ≤ 1 →
       (∃ h : HInftyBanachAlg (ball (0 : ℂ) 1),
-        ∀ z : ball (0 : ℂ) 1, f.1 z - G.1 z = (∏ k ∈ Finset.range N, b k z.1) * h.1 z) →
+        ∀ z : ball (0 : ℂ) 1, f.val z - G.val z = (∏ k ∈ Finset.range N, b k z.val) * h.val z) →
       ∃ ω : HInftyBanachAlg (ball (0 : ℂ) 1), ‖ω‖ ≤ 1 ∧
         ∀ z : ball (0 : ℂ) 1,
-          f.1 z = (PN N z.1 * ω.1 z + QN N z.1) / (RN N z.1 * ω.1 z + SN N z.1))
+          f.val z = (PN N z.val * ω.val z + QN N z.val) / (RN N z.val * ω.val z + SN N z.val))
     (hW_lim : TendstoLocallyUniformlyOn PN P atTop (ball (0 : ℂ) 1) ∧
       TendstoLocallyUniformlyOn QN Q atTop (ball (0 : ℂ) 1) ∧
       TendstoLocallyUniformlyOn RN R atTop (ball (0 : ℂ) 1) ∧
       TendstoLocallyUniformlyOn SN S atTop (ball (0 : ℂ) 1))
     {aH bH cH dH : HInftyBanachAlg (ball (0 : ℂ) 1)}
     {I : Circle → HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hABCD : ∀ z : ball (0 : ℂ) 1, S z.1 ≠ 0 ∧ aH.1 z = (S z.1)⁻¹ ∧ bH.1 z = R z.1 / S z.1 ∧
-      cH.1 z = Q z.1 / S z.1 ∧ dH.1 z = P z.1 / S z.1)
-    (hb_lt : ∀ z : ball (0 : ℂ) 1, ‖bH.1 z‖ < 1)
+    (hABCD : ∀ z : ball (0 : ℂ) 1, S z.val ≠ 0 ∧ aH.val z = (S z.val)⁻¹ ∧
+        bH.val z = R z.val / S z.val ∧
+      cH.val z = Q z.val / S z.val ∧ dH.val z = P z.val / S z.val)
+    (hb_lt : ∀ z : ball (0 : ℂ) 1, ‖bH.val z‖ < 1)
     (hI_norm : ∀ lam : Circle, ‖I lam‖ ≤ 1)
     (hI_eq : ∀ (lam : Circle) (z : ball (0 : ℂ) 1),
-      (I lam).1 z = (dH.1 z * (lam : ℂ) + cH.1 z) / (bH.1 z * (lam : ℂ) + 1)) :
+      (I lam).val z = (dH.val z * (lam : ℂ) + cH.val z) / (bH.val z * (lam : ℂ) + 1)) :
     ∀ lam : Circle, IsInnerElement (I lam) := by
   let pH N := toHInftyBanachAlg (isBH_of_diff_cont (hWN_diff N).1 (hWN_cont N).1)
   let qH N := toHInftyBanachAlg (isBH_of_diff_cont (hWN_diff N).2.1 (hWN_cont N).2.1)
   let rH N := toHInftyBanachAlg (isBH_of_diff_cont (hWN_diff N).2.2.1 (hWN_cont N).2.2.1)
   let sH N := toHInftyBanachAlg (isBH_of_diff_cont (hWN_diff N).2.2.2 (hWN_cont N).2.2.2)
-  set M₀ : ℝ := 8 * ((1 + ‖z₀.1‖) / (1 - ‖z₀.1‖))
+  set M₀ : ℝ := 8 * ((1 + ‖z₀.val‖) / (1 - ‖z₀.val‖))
   have hrad_mul (X : ℕ → ℂ → ℂ) (XH : ℕ → HInftyBanachAlg (ball (0 : ℂ) 1))
       (hX : ∀ N t, HasRadialBoundaryLimitAt (XH N) t (X N (toC t))) (N : ℕ) :
       ∀ᵐ t ∂μT, radialBoundaryValue (w * XH N) t = radialBoundaryValue w t * X N (toC t) := by
@@ -1094,7 +1124,7 @@ theorem isInnerElement_of_schurNevanlinna_limit
     change (u₀ : ℂ) * blaschkeSeqMap 1 a z - (u₀ : ℂ) * blaschkeSeqMap 1 a z = 0; ring
   have hBN_strong := strong_l2_of_weak_unit_norm hBN_norm (hxB_eq ▸ hB₀_norm) hxB_wk
   have hw_norm : ‖w‖ ≤ 1 := (BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦ by
-    change ‖w.1 z‖ ≤ 1; linarith [hGw z, norm_nonneg (G.1 z)]
+    change ‖w.val z‖ ≤ 1; linarith [hGw z, norm_nonneg (G.val z)]
   have hwL_le : ∀ᵐ t ∂μT, ‖hToLinf w t‖ ≤ 1 :=
     (hToLinf_ae w).mono fun t ht ↦ by
       rw [ht]; exact (norm_radialBoundaryValue_le_norm w t).trans hw_norm
@@ -1119,20 +1149,21 @@ theorem isInnerElement_of_schurNevanlinna_limit
     rw [hwt, hQt, hBt, hRt, hQm, hRm, (hBN_rad N t).radialBoundaryValue_eq,
       (hWN_sph N (toC t) (toC_sph t)).2.2, map_mul]; ring
   have hP_mul := ae_eq_mul_of_df_mul_eq dH (x := xS) (y := xP) fun z ↦ by
-    rw [hxS_df z.1 z.2, hxP_df z.1 z.2, bcfZeroExtend_of_mem _ z.2,
+    rw [hxS_df z.val z.property, hxP_df z.val z.property, bcfZeroExtend_of_mem _ z.property,
       (hABCD z).2.2.2.2]; field_simp [(hABCD z).1]
   have hQ_mul := ae_eq_mul_of_df_mul_eq cH (x := xS) (y := xQ) fun z ↦ by
-    rw [hxS_df z.1 z.2, hxQ_df z.1 z.2, bcfZeroExtend_of_mem _ z.2,
+    rw [hxS_df z.val z.property, hxQ_df z.val z.property, bcfZeroExtend_of_mem _ z.property,
       (hABCD z).2.2.2.1]; field_simp [(hABCD z).1]
   have hR_mul := ae_eq_mul_of_df_mul_eq bH (x := xS) (y := xR) fun z ↦ by
-    rw [hxS_df z.1 z.2, hxR_df z.1 z.2, bcfZeroExtend_of_mem _ z.2,
+    rw [hxS_df z.val z.property, hxR_df z.val z.property, bcfZeroExtend_of_mem _ z.property,
       (hABCD z).2.2.1]; field_simp [(hABCD z).1]
   have hw_mul := ae_eq_mul_of_df_mul_eq aH (x := xS) (y := hToH2 w) fun z ↦ by
-    rw [hxS_df z.1 z.2, hToH2_df w z.2, bcfZeroExtend_of_mem _ z.2,
+    rw [hxS_df z.val z.property, hToH2_df w z.property, bcfZeroExtend_of_mem _ z.property,
       (hABCD z).2.1]; field_simp [(hABCD z).1]
   have hw_ne : hToH2 w ≠ 0 := fun h0 ↦ hw_z₀ <| by
-    have h1 := congrArg (fun x : TauCeti.HardySpace ↦ x.diskFunction z₀.1) h0
-    rwa [hToH2_df w z₀.2, bcfZeroExtend_of_mem _ z₀.2, TauCeti.HardySpace.diskFunction_zero] at h1
+    have h1 := congrArg (fun x : TauCeti.HardySpace ↦ x.diskFunction z₀.val) h0
+    rwa [hToH2_df w z₀.property, bcfZeroExtend_of_mem _ z₀.property,
+        TauCeti.HardySpace.diskFunction_zero] at h1
   have hd_c : ∀ᵐ t ∂μT, ‖radialBoundaryValue dH t‖ = 1 ∧
       radialBoundaryValue cH t = radialBoundaryValue dH t * conj (radialBoundaryValue bH t) := by
     filter_upwards [hid_PS, hid_QR, hP_mul, hQ_mul, hR_mul, hw_mul, hToLinf_ae w,

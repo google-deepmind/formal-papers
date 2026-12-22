@@ -67,25 +67,22 @@ theorem memExponentCone_iff_exists_mapDomain {α : σ →₀ ℕ} {Z : Finset σ
       ∃ β : ↥Z →₀ ℕ, α + β.mapDomain (Subtype.val : ↥Z → σ) = γ := by
   classical
   refine ⟨fun ⟨hle, hsupp⟩ ↦ ?_, ?_⟩
-  · refine ⟨∑ j ∈ Z.attach, Finsupp.single j (γ j.1 - α j.1), ?_⟩
-    have hmap : (∑ j ∈ Z.attach, Finsupp.single j (γ j.1 - α j.1)).mapDomain
+  · refine ⟨∑ j ∈ Z.attach, Finsupp.single j (γ j.val - α j.val), ?_⟩
+    have hmap : (∑ j ∈ Z.attach, Finsupp.single j (γ j.val - α j.val)).mapDomain
         (Subtype.val : ↥Z → σ) =
-        ∑ j ∈ Z.attach, Finsupp.single j.1 (γ j.1 - α j.1) := by
+        ∑ j ∈ Z.attach, Finsupp.single j.val (γ j.val - α j.val) := by
       change Finsupp.mapDomain.addMonoidHom (Subtype.val : ↥Z → σ) _ = _
       rw [map_sum]
       exact Finset.sum_congr rfl fun _ _ ↦ Finsupp.mapDomain_single
     rw [hmap]
     ext k
-    simp only [Finsupp.add_apply]
-    rw [show (∑ j ∈ Z.attach, Finsupp.single j.1 (γ j.1 - α j.1)) k =
-        ∑ j ∈ Z.attach, (Finsupp.single j.1 (γ j.1 - α j.1)) k from
-      map_sum (Finsupp.lapply (R := ℕ) k) _ _]
+    simp only [_root_.add_apply, _root_.sum_apply]
     by_cases hk : k ∈ Z
     · rw [Finset.sum_eq_single ⟨k, hk⟩]
       · simp only [Finsupp.single_eq_same]
         exact Nat.add_sub_of_le (hle k)
       · intro j _ hjk
-        have hval : j.1 ≠ k := fun heq ↦ hjk (Subtype.ext heq)
+        have hval : j.val ≠ k := fun heq ↦ hjk (Subtype.ext heq)
         exact Finsupp.single_eq_of_ne hval.symm
       · intro hnot
         exact absurd (Finset.mem_attach Z ⟨k, hk⟩) hnot
@@ -94,7 +91,7 @@ theorem memExponentCone_iff_exists_mapDomain {α : σ →₀ ℕ} {Z : Finset σ
         have hk_le := hle k
         omega
       · intro j _
-        have hval : j.1 ≠ k := fun heq ↦ hk (heq ▸ j.2)
+        have hval : j.val ≠ k := fun heq ↦ hk (heq ▸ j.property)
         exact Finsupp.single_eq_of_ne hval.symm
   · rintro ⟨β, rfl⟩
     refine ⟨fun k ↦ Nat.le_add_right (α k) _, fun k hlt ↦ ?_⟩
@@ -102,7 +99,7 @@ theorem memExponentCone_iff_exists_mapDomain {α : σ →₀ ℕ} {Z : Finset σ
     have hnot : k ∉ Set.range (Subtype.val : ↥Z → σ) := by simp [hk]
     have h0 : (β.mapDomain (Subtype.val : ↥Z → σ)) k = 0 :=
       Finsupp.mapDomain_of_notMem_range β k hnot
-    simp only [Finsupp.add_apply, h0, add_zero] at hlt
+    simp only [_root_.add_apply, h0, add_zero] at hlt
     exact lt_irrefl _ hlt
 
 /-- `(α, Z)` is an exponent cone partition of `E : Set (σ →₀ ℕ)` if every cone `α i + ℕ^(Z i)`

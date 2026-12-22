@@ -31,6 +31,11 @@ showing that `n = 2` is not Hamiltonian and `n = 3` is not Hamiltonian-connected
 * `SimpleGraph.not_isHamiltonian_pancakeGraph_two`,
   `SimpleGraph.not_exists_isHamiltonian_walk_pancakeGraph_three`: sharpness witnesses at `n = 2`
   and `n = 3`.
+
+## References
+
+* Harigovind V R, Pramod P Nair, *On The Diameter of Pancake Graphs*, arXiv:2204.08184 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

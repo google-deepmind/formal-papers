@@ -26,6 +26,11 @@ functions (`Vilenkin.weisz_levelwise_Lp_bound`) and then for arbitrary martingal
 - `Vilenkin.weisz_levelwise_Lp_bound`, `Vilenkin.weisz_martingale_Lp_bound`: Weisz's levelwise
   and general martingale `H_p(G_m) → L_p(G_m)` (`0 < p ≤ 1`) boundedness criteria on bounded
   Vilenkin groups.
+
+## References
+
+* George Tephnadze, *On The maximal operators of Vilenkin-Fejér means*, arXiv:1410.6416 (2014)
+  (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -627,8 +632,9 @@ theorem exists_martingaleAtom_decomp_of_dependsOn {m : ℕ → ℕ} {M : ℕ}
     · exact h0
     · exact absurd (hδ_le.trans_lt ((norm_stopped_partialSum_le hg_mean kmin K x).trans_lt
         hkmin_lt)) (lt_irrefl _)
-  refine ⟨S.card, fun i ↦ coeffOf (e.symm i).1, fun i ↦ (e.symm i).1.2.1,
-    fun i ↦ embed m (e.symm i).1.2.1 (e.symm i).1.2.2, fun i ↦ atomOf (e.symm i).1, fun i ↦ by
+  refine ⟨S.card, fun i ↦ coeffOf (e.symm i).val, fun i ↦ (e.symm i).val.2.1,
+    fun i ↦ embed m (e.symm i).val.2.1 (e.symm i).val.2.2, fun i ↦ atomOf (e.symm i).val,
+    fun i ↦ by
       have hatom : ∀ s ∈ S, IsMartingaleAtomOn m hm p s.2.1 (embed m s.2.1 s.2.2) (atomOf s) := by
         rintro ⟨k, N, w⟩ hs
         have hmem2 := Finset.mem_sigma.mp (Finset.mem_sigma.mp hs).2
@@ -656,8 +662,8 @@ theorem exists_martingaleAtom_decomp_of_dependsOn {m : ℕ → ℕ} {M : ℕ}
           rw [h1, h2])
           (setIntegral_stoppedDiff_eq_zero hm K hg_const k
             (Finset.mem_range.mp hmem2.1) w (Finset.mem_filter.mp hmem2.2).2)
-      exact hatom (e.symm i).1 (e.symm i).2, fun x ↦ ?_, ?_⟩
-  · rw [(e.symm.sum_comp (fun s : S ↦ coeffOf s.1 * atomOf s.1 x)).trans
+      exact hatom (e.symm i).val (e.symm i).property, fun x ↦ ?_, ?_⟩
+  · rw [(e.symm.sum_comp (fun s : S ↦ coeffOf s.val * atomOf s.val x)).trans
       (Finset.sum_coe_sort S fun s ↦ coeffOf s * atomOf s x)]
     refine atomPiece_sum_eq hm K g kmin kmax diff (fun k x hk ↦ by
       dsimp only [diff, τ]
@@ -673,7 +679,7 @@ theorem exists_martingaleAtom_decomp_of_dependsOn {m : ℕ → ℕ} {M : ℕ}
           mul_inv_cancel₀ hlam_pos.ne', Complex.ofReal_one, one_mul])
       (fun k N w y hy ↦ by dsimp only [atomOf]; exact ite_eq_right_iff.mpr fun h ↦ absurd h hy)
       S rfl x
-  · rw [(e.symm.sum_comp (fun s : S ↦ (‖coeffOf s.1‖₊ : ℝ≥0∞) ^ p)).trans
+  · rw [(e.symm.sum_comp (fun s : S ↦ (‖coeffOf s.val‖₊ : ℝ≥0∞) ^ p)).trans
       (Finset.sum_coe_sort S fun s ↦ (‖coeffOf s‖₊ : ℝ≥0∞) ^ p), Finset.sum_sigma]
     have hq1 : (2 : ℝ) ^ (-p) < 1 := Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (by linarith)
     have hsub_pos : 0 < 1 - (2 : ℝ) ^ (-p) := by linarith

@@ -54,6 +54,8 @@ convex sets via decidable binary edge-subdivision trees.
 - R. T. Rockafellar (1970), *Convex Analysis*, Princeton University Press, ISBN `0-691-08069-0`.
 - W. M. Goldman (1999), *Complex Hyperbolic Geometry*, Oxford University Press,
   ISBN `0-19-853793-X`.
+* Tiehong Zhao, *Generators for the Euclidean Picard Modular Groups*, arXiv:1006.3331 (2010)
+  (source licensed under CC-PDDC).
 
 ## Tags
 

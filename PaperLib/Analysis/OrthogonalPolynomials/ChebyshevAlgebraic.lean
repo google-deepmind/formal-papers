@@ -59,6 +59,11 @@ reciprocal homogenization `Polynomial.evenRecipLift`:
   `Polynomial.Chebyshev.lucasV_eq_eval_T_I_div_two`, `Polynomial.Chebyshev.resultant_U_succ`,
   `Polynomial.Chebyshev.resultant_T_succ`, `Polynomial.Chebyshev.chebyshevC_zero_ne_sum_binomial`,
   `Polynomial.Chebyshev.eval_T_real_sqrt_sharpness_at_zero`.
+
+## References
+
+* Karl Dilcher, Seon-Hong Kim, Kenneth B. Stolarsky, *Properties of two Chebyshev-like
+  polynomial sequences*, arXiv:2607.16940 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

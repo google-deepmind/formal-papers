@@ -38,6 +38,11 @@ Holmes--Thompson volume forms.
   `all_normal_rigidity_exact_busemannHausdorff`, `all_normal_rigidity_exact_holmesThompson`.
 - **Non-vacuity witnesses**: `legendreInv_riemannianNorm_one`,
   `all_normal_rigidity_busemannHausdorff_euclidean_witness`.
+
+## References
+
+* Yali Chen, *Hypersurface and Foliation Isoparametric Transfer for Generalized
+  $(α,β)$-Metrics*, arXiv:2610.40128 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

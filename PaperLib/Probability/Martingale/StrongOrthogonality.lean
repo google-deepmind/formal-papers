@@ -342,7 +342,7 @@ private def shiftedFiltration (ℱ : Filtration ℝ≥0 mΩ) (t₀ T : ℝ≥0) 
 private lemma martingale_shiftedClamped (hM : Martingale M ℱ P) (t₀ T : ℝ≥0) :
     Martingale (fun s ω ↦ M (min (t₀ + s) T) ω) (shiftedFiltration ℱ t₀ T) P :=
   ⟨fun s ↦ hM.stronglyAdapted (min (t₀ + s) T),
-    fun _ _ hij ↦ hM.condExp_ae_eq (min_le_min (add_le_add_right hij t₀) le_rfl)⟩
+    fun hij ↦ hM.condExp_ae_eq (min_le_min (add_le_add_right hij t₀) le_rfl)⟩
 
 private lemma image_abs_shiftedClamped_eq {t₀ T : ℝ≥0} (ht₀ : t₀ ≤ T) (f : ℝ≥0 → ℝ) :
     (fun s ↦ |f (min (t₀ + s) T)|) '' Set.Icc 0 (T - t₀) = (fun t ↦ |f t|) '' Set.Icc t₀ T := by
@@ -645,8 +645,7 @@ theorem IsL2Martingale.tfae_isStronglyOrthogonalMartingales
       ((hM.1.stronglyMeasurable t₀).mono (ℱ.mono (ht₀ t))).mul
         ((hN.1.stronglyMeasurable t₀).mono (ℱ.mono (ht₀ t)))
     refine ⟨fun t ↦ ((hM.1.stronglyMeasurable t).mul (hN.1.stronglyMeasurable t)).sub (h0_sm t),
-      fun s t hst ↦ ?_⟩
-    dsimp only
+      fun {s t} hst ↦ ?_⟩
     have hpt : (fun ω ↦ M t ω * N t ω - M t₀ ω * N t₀ ω) =
         (((fun ω ↦ M s ω * N s ω - M t₀ ω * N t₀ ω) +
           fun ω ↦ (M t ω - M s ω) * (N t ω - N s ω)) +

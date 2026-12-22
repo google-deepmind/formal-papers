@@ -7,7 +7,8 @@ public import TauCeti.MeasureTheory.Integral.Circle.LIntegral
 import PaperLib.Topology.BorsukUlam.InvarianceDomain
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
-import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Basic
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Stability
 import TauCeti.MeasureTheory.Function.MetricDerivative.ConstantSpeed
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Affine
 import TauCeti.Topology.JordanCurve.Interval
@@ -51,7 +52,7 @@ private lemma isPreconnected_subset_or_subset_of_isClosed {X : Type*} [Topologic
   · refine Or.inl <|
       (disjoint_iff_inter_eq_empty.mpr (by_contra fun hne ↦ ?_)).subset_left_of_subset_union hsuv
     obtain ⟨x, -, hxu, hxv⟩ := isPreconnected_closed_iff.mp hs u v hu hv hsuv hsu
-      (nonempty_iff_ne_empty.mpr hne); exact disjoint_left.mp huv hxu hxv
+      (ne_empty_iff_nonempty.mp hne); exact disjoint_left.mp huv hxu hxv
 
 /-- The concentric open planar annulus $A_{r, r'} = \{z \in \mathbb{C} \mid r < \lVert z \rVert <
 r'\}$ centered at $0$. -/
@@ -146,41 +147,41 @@ for $0 < r < r'$. -/
 noncomputable def closedAnnulusZeroHomeomorph {r r' : ℝ} (hr : 0 < r) (hrr' : r < r') :
     closedAnnulusZero 1 2 ≃ₜ closedAnnulusZero r r' where
   toFun z := ⟨(((r' - r) * ‖(z : ℂ)‖ + (2 * r - r')) / ‖(z : ℂ)‖ : ℝ) • (z : ℂ), by
-    have hzn : 0 < ‖(z : ℂ)‖ := zero_lt_one.trans_le z.2.1
-    have hφ : r ≤ (r' - r) * ‖(z : ℂ)‖ + (2 * r - r') := by nlinarith [z.2.1]
-    have hφ' : (r' - r) * ‖(z : ℂ)‖ + (2 * r - r') ≤ r' := by nlinarith [z.2.2]
+    have hzn : 0 < ‖(z : ℂ)‖ := zero_lt_one.trans_le z.property.1
+    have hφ : r ≤ (r' - r) * ‖(z : ℂ)‖ + (2 * r - r') := by nlinarith [z.property.1]
+    have hφ' : (r' - r) * ‖(z : ℂ)‖ + (2 * r - r') ≤ r' := by nlinarith [z.property.2]
     have hn := norm_div_norm_smul (hr.le.trans hφ) hzn
     exact mem_closedAnnulusZero_iff.mpr ⟨hn.symm ▸ hφ, hn.symm ▸ hφ'⟩⟩
   invFun w := ⟨(((‖(w : ℂ)‖ - (2 * r - r')) / (r' - r)) / ‖(w : ℂ)‖ : ℝ) • (w : ℂ), by
-    have hwn : 0 < ‖(w : ℂ)‖ := hr.trans_le w.2.1; have hsub : 0 < r' - r := sub_pos.mpr hrr'
+    have hwn : 0 < ‖(w : ℂ)‖ := hr.trans_le w.property.1; have hsub : 0 < r' - r := sub_pos.mpr hrr'
     have hψ1 : 1 ≤ (‖(w : ℂ)‖ - (2 * r - r')) / (r' - r) :=
-      (one_le_div hsub).mpr (by linarith [w.2.1])
+      (one_le_div hsub).mpr (by linarith [w.property.1])
     have hψ2 : (‖(w : ℂ)‖ - (2 * r - r')) / (r' - r) ≤ 2 :=
-      (div_le_iff₀ hsub).mpr (by linarith [w.2.2])
+      (div_le_iff₀ hsub).mpr (by linarith [w.property.2])
     have hn := norm_div_norm_smul (zero_le_one.trans hψ1) hwn
     exact mem_closedAnnulusZero_iff.mpr ⟨hn.symm ▸ hψ1, hn.symm ▸ hψ2⟩⟩
   left_inv z := by
-    ext1; set n := ‖(z : ℂ)‖; have hzn : 0 < n := zero_lt_one.trans_le z.2.1
-    set φ := (r' - r) * n + (2 * r - r'); have hφ : 0 < φ := by dsimp [φ]; nlinarith [z.2.1]
+    ext1; set n := ‖(z : ℂ)‖; have hzn : 0 < n := zero_lt_one.trans_le z.property.1
+    set φ := (r' - r) * n + (2 * r - r'); have hφ : 0 < φ := by dsimp [φ]; nlinarith [z.property.1]
     have hlin : (φ - (2 * r - r')) / (r' - r) = n := by
       rw [show φ - (2 * r - r') = (r' - r) * n by dsimp [φ]; ring,
         mul_div_cancel_left₀ n (sub_pos.mpr hrr').ne']
     dsimp only; rw [norm_div_norm_smul hφ.le hzn, hlin, smul_smul, div_mul_div_cancel₀ hφ.ne',
       div_self hzn.ne', one_smul]
   right_inv w := by
-    ext1; set n := ‖(w : ℂ)‖; have hwn : 0 < n := hr.trans_le w.2.1
+    ext1; set n := ‖(w : ℂ)‖; have hwn : 0 < n := hr.trans_le w.property.1
     have hsub : 0 < r' - r := sub_pos.mpr hrr'; set ψ := (n - (2 * r - r')) / (r' - r)
-    have hψ : 0 < ψ := div_pos (by linarith [w.2.1]) hsub
+    have hψ : 0 < ψ := div_pos (by linarith [w.property.1]) hsub
     have hlin : (r' - r) * ψ + (2 * r - r') = n := by
       dsimp [ψ]; rw [mul_div_cancel₀ _ hsub.ne']; ring
     dsimp only; rw [norm_div_norm_smul hψ.le hwn, hlin, smul_smul, div_mul_div_cancel₀ hψ.ne',
       div_self hwn.ne', one_smul]
   continuous_toFun := .subtype_mk ((Continuous.div (by fun_prop)
-    (continuous_norm.comp continuous_subtype_val) fun z ↦
-      (zero_lt_one.trans_le z.2.1).ne').smul continuous_subtype_val) _
+    (continuous_norm.comp continuous_subtypeVal) fun z ↦
+      (zero_lt_one.trans_le z.property.1).ne').smul continuous_subtypeVal) _
   continuous_invFun := .subtype_mk ((Continuous.div (by fun_prop)
-    (continuous_norm.comp continuous_subtype_val) fun w ↦
-      (hr.trans_le w.2.1).ne').smul continuous_subtype_val) _
+    (continuous_norm.comp continuous_subtypeVal) fun w ↦
+      (hr.trans_le w.property.1).ne').smul continuous_subtypeVal) _
 
 /-- A subset $K \subseteq \mathbb{C}$ is a **closed planar annulus** if it is homeomorphic to the
 model closed annulus $\overline{A}_{1, 2}$. -/
@@ -417,12 +418,15 @@ theorem IsPlanarAnnulus.exists_jordanAnnulus {A : Set ℂ} (hA : IsPlanarAnnulus
   have hf_cont : ContinuousOn f (closedAnnulusZero 1 2) := by
     rw [continuousOn_iff_continuous_domRestrict]
     exact (show (closedAnnulusZero 1 2).domRestrict f = Subtype.val ∘ e from
-      funext fun z ↦ hf_eq z.1 z.2) ▸ continuous_subtype_val.comp e.continuous
+      funext fun z ↦ hf_eq z.val z.property) ▸ continuous_subtypeVal.comp e.continuous
   have hf_inj : InjOn f (closedAnnulusZero 1 2) := fun x hx y hy hxy ↦
     congrArg Subtype.val (e.injective (Subtype.ext (hf_eq x hx ▸ hf_eq y hy ▸ hxy)))
   have hK_img : f '' closedAnnulusZero 1 2 = K := by
-    ext y; refine ⟨fun ⟨x, hx, hxy⟩ ↦ hxy ▸ hf_eq x hx ▸ (e ⟨x, hx⟩).2, fun hy ↦
-      ⟨(e.symm ⟨y, hy⟩ : ℂ), (e.symm ⟨y, hy⟩).2, by rw [hf_eq _ (e.symm ⟨y, hy⟩).2]; simp⟩⟩
+    ext y
+    refine ⟨fun ⟨x, hx, hxy⟩ ↦ hxy ▸ hf_eq x hx ▸ (e ⟨x, hx⟩).property, fun hy ↦
+      ⟨(e.symm ⟨y, hy⟩ : ℂ), (e.symm ⟨y, hy⟩).property, ?_⟩⟩
+    rw [hf_eq _ (e.symm ⟨y, hy⟩).property]
+    simp
   let W := f '' openAnnulusZero 1 2
   have hW_open : IsOpen W := isOpen_image_of_continuousOn_injOn (isOpen_openAnnulusZero 1 2)
     (hf_cont.mono (openAnnulusZero_subset_closedAnnulusZero 1 2))
@@ -435,16 +439,17 @@ theorem IsPlanarAnnulus.exists_jordanAnnulus {A : Set ℂ} (hA : IsPlanarAnnulus
       fun w hw ↦ by dsimp only [g]; split_ifs; rfl
     have hg_cont : ContinuousOn g (interior K) := by
       rw [continuousOn_iff_continuous_domRestrict]
-      exact (show (interior K).domRestrict g = fun w ↦ (e.symm ⟨w.1, interior_subset w.2⟩ : ℂ) from
-        funext fun w ↦ hg_eq w.1 w.2) ▸
-        continuous_subtype_val.comp (e.symm.continuous.comp (continuous_subtype_val.subtype_mk _))
+      exact (show (interior K).domRestrict g =
+          fun w ↦ (e.symm ⟨w.val, interior_subset w.property⟩ : ℂ) from
+        funext fun w ↦ hg_eq w.val w.property) ▸
+        continuous_subtypeVal.comp (e.symm.continuous.comp (continuous_subtypeVal.subtype_mk _))
     have hg_inj : InjOn g (interior K) := fun u hu v hv huv ↦
       congrArg Subtype.val (e.symm.injective (Subtype.ext (hg_eq u hu ▸ hg_eq v hv ▸ huv)))
     have hg_sub : g '' interior K ⊆ openAnnulusZero 1 2 := by
       rw [← interior_closedAnnulusZero zero_lt_one 2]
       refine interior_maximal (fun _ ⟨w, hw, hwg⟩ ↦ ?_)
         (isOpen_image_of_continuousOn_injOn isOpen_interior hg_cont hg_inj)
-      rw [← hwg, hg_eq w hw]; exact (e.symm ⟨w, interior_subset hw⟩).2
+      rw [← hwg, hg_eq w hw]; exact (e.symm ⟨w, interior_subset hw⟩).property
     have hgy : g y ∈ openAnnulusZero 1 2 := hg_sub ⟨y, hy, rfl⟩
     refine ⟨g y, hgy, ?_⟩
     rw [hf_eq (g y) (openAnnulusZero_subset_closedAnnulusZero 1 2 hgy),
@@ -1132,7 +1137,7 @@ theorem annulusModulusExt_openAnnulusZero {r r' : ℝ} (hr : 0 < r) (hrr' : r < 
   · refine le_sInf ?_; rintro _ ⟨ρ_adm, ⟨hmeas, hadm⟩, rfl⟩
     simp_rw [show ∀ x : ℝ≥0∞, x ^ (2 : ℝ) = x ^ 2 from fun x ↦ by simp]
     have hcirc_ge : ∀ σ ∈ Ioo r r', 1 ≤ TauCeti.circleLIntegral ρ_adm 0 σ ^ 2 := fun σ hσ ↦ by
-      simpa using pow_le_pow_left' (by
+      simpa using pow_le_pow_left (by
         rw [← curveELIntegral_concentricLoop (hr.trans hσ.1)]
         exact hadm _ (concentricLoop_mem_annulusSeparatingCurves_openAnnulusZero hr hσ)
           (isRectifiableCurve_concentricLoop σ) : 1 ≤ TauCeti.circleLIntegral ρ_adm 0 σ) 2

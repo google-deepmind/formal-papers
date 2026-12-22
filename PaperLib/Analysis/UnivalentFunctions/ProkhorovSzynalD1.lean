@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Analysis.UnivalentFunctions.SchwarzCoeff
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.RemovableSingularity
 
@@ -30,6 +32,11 @@ attainment on the identity map, and threshold-sharpness counterexamples outside 
 - `Complex.norm_prokhorovSzynal_id`, `Complex.not_prokhorovSzynalD1_one_neg_half`,
   `Complex.exists_isSchwarzMap_prokhorovSzynal_gt_abs_of_neg_gt_threshold`: equality witness
   (`ω = id`) and sharpness counterexample outside $D_1$.
+
+## References
+
+* Ming Li, Ao-Li Zhu, *Coefficient estimates for the class of q-starlike functions*,
+  arXiv:2508.03223 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

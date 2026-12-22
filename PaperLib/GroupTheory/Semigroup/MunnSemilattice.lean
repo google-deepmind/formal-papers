@@ -1,21 +1,22 @@
 module
 
 public import PaperLib.GroupTheory.Semigroup.InversePremorphism
+public import PaperLib.GroupTheory.Semigroup.StrongSemilattice
 public import Mathlib.Order.UpperLower.Basic
 
 /-!
 # Semilattices as Inverse Semigroups, Munn's Monoid $\Sigma(E)$, and Munn's Representation
 
 This module develops the order-theoretic side of inverse semigroup theory on top of
-`PaperLib.GroupTheory.Semigroup.InversePremorphism`:
+`PaperLib.GroupTheory.Semigroup.InversePremorphism` and
+`PaperLib.GroupTheory.Semigroup.StrongSemilattice`:
 
 1. **Meet-semilattices as commutative idempotent inverse semigroups**
-   (`InverseSemigroup.InfSemigroup`, `InverseSemigroup.semilatticeInfOfAllIdempotent`):
-   every meet-semilattice `(E, ⊓)` yields a commutative inverse semigroup in which all elements
-   are idempotent, with natural partial order recovering `≤`, lower sets matching semigroup
-   ideals, and order isomorphisms corresponding bijectively to semigroup isomorphisms;
-   conversely, any inverse semigroup in which all elements are idempotent carries a canonical
-   `SemilatticeInf` structure under `NaturalLE` and multiplication.
+   (`Semigroup.InfSemigroup`, `InverseSemigroup.semilatticeInfOfAllIdempotent`):
+   for the canonical semilattice inverse semigroup `Semigroup.InfSemigroup E`, the natural partial
+   order recovers `≤` and lower sets match semigroup ideals; conversely, any inverse semigroup in
+   which all elements are idempotent carries a canonical `SemilatticeInf` structure under
+   `NaturalLE` and multiplication.
 2. **Munn's inverse subsemigroup $\Sigma(E)$** (`InverseSemigroup.PartialPerm.IsOrderIdealIso`,
    `InverseSemigroup.semilatticePartialIso`): order isomorphisms between order ideals (lower
    sets) of a preorder `E`, bundled as an `InverseSubsemigroup (PartialPerm E)ᵐᵒᵖ`, with point
@@ -31,16 +32,12 @@ This module develops the order-theoretic side of inverse semigroup theory on top
    restriction to a downward-directed generating order ideal.
 5. **Concrete `[Nontrivial]` witnesses**: positive and negative witnesses for
    `PartialPerm.IsOrderIdealIso` on `ℕ`, and nontrivial action witnesses for `munnRepHom` on
-   `InfSemigroup Bool` and `PartialPerm ℕ`.
+   `Semigroup.InfSemigroup Bool` and `PartialPerm ℕ`.
 
 ## Main declarations
 
-- `InverseSemigroup.InfSemigroup`, `InverseSemigroup.InfSemigroup.ofInf`,
-  `InverseSemigroup.InfSemigroup.instInverseSemigroup`,
-  `InverseSemigroup.mem_idempotents_infSemigroup`,
-  `InverseSemigroup.naturalLE_infSemigroup_iff`,
+- `InverseSemigroup.naturalLE_infSemigroup_iff`,
   `InverseSemigroup.isLowerSet_iff_isSemigroupIdeal`,
-  `InverseSemigroup.InfSemigroup.orderIsoEquivMulEquiv`,
   `InverseSemigroup.semilatticeInfOfAllIdempotent`.
 - `InverseSemigroup.PartialPerm.IsOrderIdealIso`,
   `InverseSemigroup.semilatticePartialIso`,
@@ -59,7 +56,7 @@ This module develops the order-theoretic side of inverse semigroup theory on top
 - `InverseSemigroup.isCodirected_and_dom_nonempty_iff_restrict_dom_nonempty`.
 -/
 
-@[expose] public section
+public section
 
 namespace InverseSemigroup
 
@@ -67,110 +64,14 @@ namespace InverseSemigroup
 
 section InfSemigroupSection
 
-/-- Type wrapper viewing a meet-semilattice `(E, ⊓)` as a commutative idempotent inverse
-semigroup under binary meet. -/
-@[ext] structure InfSemigroup (E : Type*) where
-  /-- Extract the underlying element of `E`. -/
-  toInf : E
-
-namespace InfSemigroup
-
-/-- Wrap an element `e : E` as an element of `InfSemigroup E`. -/
-def ofInf {E : Type*} (e : E) : InfSemigroup E := ⟨e⟩
-
-lemma ofInf_def {E : Type*} (e : E) : ofInf e = ⟨e⟩ := rfl
-
-@[simp, grind =] lemma ofInf_toInf {E : Type*} (a : InfSemigroup E) : ofInf a.toInf = a := rfl
-
-@[simp, grind =] lemma toInf_ofInf {E : Type*} (e : E) : (ofInf e).toInf = e := rfl
-
-/-- The constructor `InfSemigroup.ofInf` is injective. -/
-theorem ofInf_injective {E : Type*} : Function.Injective (ofInf (E := E)) :=
-  fun _ _ h ↦ congrArg toInf h
-
-@[simp, grind =] theorem ofInf_inj {E : Type*} {a b : E} : ofInf a = ofInf b ↔ a = b :=
-  ofInf_injective.eq_iff
-
-/-- `InfSemigroup E` is nontrivial whenever `E` is nontrivial. -/
-instance instNontrivial {E : Type*} [Nontrivial E] : Nontrivial (InfSemigroup E) :=
-  let ⟨a, b, hab⟩ := exists_pair_ne E
-  ⟨⟨ofInf a, ofInf b, fun h ↦ hab (ofInf_injective h)⟩⟩
-
-/-- Trivial involution `star = id` on `InfSemigroup E`. -/
-instance instStar {E : Type*} : Star (InfSemigroup E) := ⟨id⟩
-
-@[simp, grind =] lemma star_eq {E : Type*} (a : InfSemigroup E) : star a = a := rfl
-
-section SemilatticeStructure
-variable {E : Type*} [SemilatticeInf E]
-/-- Multiplication on `InfSemigroup E` given by binary meet `⊓`. -/
-instance instMul : Mul (InfSemigroup E) := ⟨fun a b ↦ ofInf (a.toInf ⊓ b.toInf)⟩
-
-@[simp, grind =] lemma toInf_mul (a b : InfSemigroup E) :
-    (a * b).toInf = a.toInf ⊓ b.toInf := rfl
-
-@[simp, grind =] lemma ofInf_mul (a b : E) : ofInf a * ofInf b = ofInf (a ⊓ b) := rfl
-
-/-- Commutative semigroup structure on `InfSemigroup E`. -/
-instance instCommSemigroup : CommSemigroup (InfSemigroup E) where
-  mul_assoc a b c := InfSemigroup.ext (inf_assoc a.toInf b.toInf c.toInf)
-  mul_comm a b := InfSemigroup.ext (inf_comm a.toInf b.toInf)
-
-/-- `StarMul` structure on `InfSemigroup E`. -/
-instance instStarMul : StarMul (InfSemigroup E) where
-  star_involutive _ := rfl
-  star_mul a b := InfSemigroup.ext (inf_comm a.toInf b.toInf)
-
-/-- Inverse semigroup structure on `InfSemigroup E` for any meet-semilattice `E`. -/
-instance instInverseSemigroup : InverseSemigroup (InfSemigroup E) where
-  mul_star_mul_self a := InfSemigroup.ext (by simp only [toInf_mul, star_eq, inf_idem])
-  comm_of_idempotent {e f} _ _ := mul_comm e f
-end SemilatticeStructure
-
-section OrderIsoMulEquiv
-variable {E₁ E₂ : Type*} [SemilatticeInf E₁] [SemilatticeInf E₂]
-/-- Order isomorphisms between meet-semilattices correspond bijectively to multiplicative
-equivalences between their associated inverse semigroups `InfSemigroup`. -/
-def orderIsoEquivMulEquiv : (E₁ ≃o E₂) ≃ (InfSemigroup E₁ ≃* InfSemigroup E₂) where
-  toFun e :=
-    { toFun := fun a ↦ ofInf (e a.toInf)
-      invFun := fun b ↦ ofInf (e.symm b.toInf)
-      left_inv := fun a ↦ InfSemigroup.ext (e.symm_apply_apply a.toInf)
-      right_inv := fun b ↦ InfSemigroup.ext (e.apply_symm_apply b.toInf)
-      map_mul' := fun a b ↦ InfSemigroup.ext (map_inf e a.toInf b.toInf) }
-  invFun f :=
-    { toFun := fun x ↦ (f (ofInf x)).toInf
-      invFun := fun y ↦ (f.symm (ofInf y)).toInf
-      left_inv := fun x ↦ congrArg toInf (f.symm_apply_apply (ofInf x))
-      right_inv := fun y ↦ congrArg toInf (f.apply_symm_apply (ofInf y))
-      map_rel_iff' := by
-        intro a b
-        change (f (ofInf a)).toInf ≤ (f (ofInf b)).toInf ↔ a ≤ b
-        rw [← inf_eq_left, ← inf_eq_left, ← toInf_mul, ← map_mul,
-          ← InfSemigroup.ext_iff, f.apply_eq_iff_eq, ofInf_mul, ofInf_inj] }
-  left_inv _ := by ext; rfl
-  right_inv _ := by ext; rfl
-
-@[simp, grind =] lemma orderIsoEquivMulEquiv_apply (e : E₁ ≃o E₂) (a : InfSemigroup E₁) :
-    orderIsoEquivMulEquiv e a = ofInf (e a.toInf) := rfl
-
-@[simp, grind =] lemma orderIsoEquivMulEquiv_symm_apply
-    (f : InfSemigroup E₁ ≃* InfSemigroup E₂) (x : E₁) :
-    orderIsoEquivMulEquiv.symm f x = (f (ofInf x)).toInf := rfl
-end OrderIsoMulEquiv
-
-end InfSemigroup
-
-/-- Every element of `InfSemigroup E` is idempotent. -/
-theorem mem_idempotents_infSemigroup {E : Type*} [SemilatticeInf E] (a : InfSemigroup E) :
-    a ∈ idempotents (InfSemigroup E) := InfSemigroup.ext (inf_idem a.toInf)
-
-/-- The natural partial order on `InfSemigroup E` coincides with the original order `≤` on `E`. -/
+/-- The natural partial order on `Semigroup.InfSemigroup E` coincides with the original order `≤`
+on `E`. -/
 @[grind =]
 theorem naturalLE_infSemigroup_iff {E : Type*} [SemilatticeInf E] {a b : E} :
-    NaturalLE (InfSemigroup.ofInf a) (InfSemigroup.ofInf b) ↔ a ≤ b := by
-  rw [naturalLE_iff, InfSemigroup.star_eq, InfSemigroup.ofInf_mul, InfSemigroup.ofInf_mul,
-    InfSemigroup.ofInf_inj, inf_assoc, inf_idem, inf_comm, eq_comm, inf_eq_left]
+    NaturalLE (⟨a⟩ : Semigroup.InfSemigroup E) ⟨b⟩ ↔ a ≤ b := by
+  rw [naturalLE_iff, Semigroup.InfSemigroup.star_eq, Semigroup.InfSemigroup.ext_iff,
+    Semigroup.InfSemigroup.mul_val, Semigroup.InfSemigroup.mul_val,
+    inf_assoc, inf_idem, inf_comm, eq_comm, inf_eq_left]
 
 /-- A subset of a meet-semilattice `E` is a lower set (order ideal) if and only if it is closed
 under meets with arbitrary elements of `E` (a semigroup ideal). -/
@@ -181,7 +82,7 @@ theorem isLowerSet_iff_isSemigroupIdeal {E : Type*} [SemilatticeInf E] {I : Set 
 
 /-- Any inverse semigroup in which every element is idempotent forms a meet-semilattice under
 the natural partial order `NaturalLE` and semigroup multiplication. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def semilatticeInfOfAllIdempotent {S : Type*} [InverseSemigroup S]
     (hE : ∀ s : S, s ∈ idempotents S) : SemilatticeInf S where
   le := NaturalLE
@@ -225,7 +126,8 @@ theorem one_eq_partialId_univ : (1 : PartialPerm X) = partialId Set.univ := by
   exact Set.subset_univ _
 
 /-- Evaluate a partial bijection `f : PartialPerm X` at a point `x` belonging to its domain. -/
-def applyOfMemDom (f : PartialPerm X) {x : X} (hx : x ∈ f.dom) : X := (f.toPEquiv x).get hx
+@[expose] def applyOfMemDom (f : PartialPerm X) {x : X} (hx : x ∈ f.dom) : X :=
+  (f.toPEquiv x).get hx
 
 lemma applyOfMemDom_def (f : PartialPerm X) {x : X} (hx : x ∈ f.dom) :
     f.applyOfMemDom hx = (f.toPEquiv x).get hx := rfl
@@ -245,7 +147,7 @@ theorem applyOfMemDom_mem_ran (f : PartialPerm X) {x : X} (hx : x ∈ f.dom) :
     f.applyOfMemDom hx ∈ f.ran := mem_ran_iff.mpr ⟨x, f.applyOfMemDom_mem hx⟩
 
 /-- Evaluate the inverse partial bijection `star f` at a point `y` belonging to `f.ran`. -/
-def symmApplyOfMemRan (f : PartialPerm X) {y : X} (hy : y ∈ f.ran) : X :=
+@[expose] def symmApplyOfMemRan (f : PartialPerm X) {y : X} (hy : y ∈ f.ran) : X :=
   (star f).applyOfMemDom (dom_star f ▸ hy)
 
 lemma symmApplyOfMemRan_def (f : PartialPerm X) {y : X} (hy : y ∈ f.ran) :
@@ -281,7 +183,7 @@ variable {E : Type*} [Preorder E]
 
 /-- A partial bijection $f \in \mathcal{I}(E)$ on a preorder $E$ is an *order-ideal isomorphism*
 if its domain and range are lower sets (order ideals) and $f$ preserves and reflects `≤`. -/
-def IsOrderIdealIso (f : PartialPerm E) : Prop :=
+@[expose] def IsOrderIdealIso (f : PartialPerm E) : Prop :=
   IsLowerSet f.dom ∧ IsLowerSet f.ran ∧
     ∀ ⦃x y x' y' : E⦄, x' ∈ f.toPEquiv x → y' ∈ f.toPEquiv y → (x ≤ y ↔ x' ≤ y')
 
@@ -364,20 +266,20 @@ theorem IsOrderIdealIso.applyOfMemDom_mono {f : PartialPerm E} (hf : f.IsOrderId
   (hf.applyOfMemDom_le_iff hx hy).mpr hxy
 
 /-- Bundled order isomorphism `f.dom ≃o f.ran` associated to an order-ideal isomorphism `f`. -/
-def IsOrderIdealIso.toOrderIso {f : PartialPerm E} (hf : f.IsOrderIdealIso) :
+@[expose] def IsOrderIdealIso.toOrderIso {f : PartialPerm E} (hf : f.IsOrderIdealIso) :
     f.dom ≃o f.ran where
-  toFun x := ⟨f.applyOfMemDom x.2, f.applyOfMemDom_mem_ran x.2⟩
-  invFun y := ⟨f.symmApplyOfMemRan y.2, f.symmApplyOfMemRan_mem_dom y.2⟩
-  left_inv x := Subtype.ext (f.symmApplyOfMemRan_applyOfMemDom x.2)
-  right_inv y := Subtype.ext (f.applyOfMemDom_symmApplyOfMemRan y.2)
+  toFun x := ⟨f.applyOfMemDom x.property, f.applyOfMemDom_mem_ran x.property⟩
+  invFun y := ⟨f.symmApplyOfMemRan y.property, f.symmApplyOfMemRan_mem_dom y.property⟩
+  left_inv x := Subtype.ext (f.symmApplyOfMemRan_applyOfMemDom x.property)
+  right_inv y := Subtype.ext (f.applyOfMemDom_symmApplyOfMemRan y.property)
   map_rel_iff' := hf.applyOfMemDom_le_iff _ _
 
 @[simp, grind =] lemma IsOrderIdealIso.toOrderIso_apply_val {f : PartialPerm E}
-    (hf : f.IsOrderIdealIso) (x : f.dom) : (hf.toOrderIso x : E) = f.applyOfMemDom x.2 := rfl
+    (hf : f.IsOrderIdealIso) (x : f.dom) : (hf.toOrderIso x : E) = f.applyOfMemDom x.property := rfl
 
 @[simp, grind =] lemma IsOrderIdealIso.toOrderIso_symm_apply_val {f : PartialPerm E}
     (hf : f.IsOrderIdealIso) (y : f.ran) :
-    (hf.toOrderIso.symm y : E) = f.symmApplyOfMemRan y.2 := rfl
+    (hf.toOrderIso.symm y : E) = f.symmApplyOfMemRan y.property := rfl
 
 /-- Order-ideal isomorphisms on a preorder are closed under joins of compatible sets in
 `PartialPerm E`. -/
@@ -427,14 +329,14 @@ theorem IsOrderIdealIso.restrictSet {f : PartialPerm E} (hf : f.IsOrderIdealIso)
     have hay' : (y' : E) ∈ f.toPEquiv (a : E) := (mem_restrictSet_iff Y f).mp hy'
     have hb_dom : (b : E) ∈ f.dom := hf.isLowerSet_dom hba (mem_dom_iff.mpr ⟨y', hay'⟩)
     rcases mem_dom_iff.mp hb_dom with ⟨x', hbx'⟩
-    have hx'Y : x' ∈ Y := hY ((hf.le_iff hbx' hay').mp hba) y'.2
+    have hx'Y : x' ∈ Y := hY ((hf.le_iff hbx' hay').mp hba) y'.property
     exact mem_dom_iff.mpr ⟨⟨x', hx'Y⟩, (mem_restrictSet_iff Y f).mpr hbx'⟩
   · intro a b hba ha
     rcases mem_ran_iff.mp ha with ⟨x, hx⟩
     have hxa : (a : E) ∈ f.toPEquiv (x : E) := (mem_restrictSet_iff Y f).mp hx
     have hb_ran : (b : E) ∈ f.ran := hf.isLowerSet_ran hba (mem_ran_iff.mpr ⟨x, hxa⟩)
     rcases mem_ran_iff.mp hb_ran with ⟨w, hwb⟩
-    have hwY : w ∈ Y := hY ((hf.le_iff hwb hxa).mpr hba) x.2
+    have hwY : w ∈ Y := hY ((hf.le_iff hwb hxa).mpr hba) x.property
     exact mem_ran_iff.mpr ⟨⟨w, hwY⟩, (mem_restrictSet_iff Y f).mpr hwb⟩
   · intro x y x' y' hx' hy'
     exact hf.le_iff ((mem_restrictSet_iff Y f).mp hx') ((mem_restrictSet_iff Y f).mp hy')
@@ -467,7 +369,7 @@ section SemilatticePartialIso
 
 /-- Munn's inverse subsemigroup $\Sigma(E) \subseteq \mathcal{I}(E)^{\mathrm{op}}$ consisting of
 all order isomorphisms between order ideals of a preorder `E`. -/
-def semilatticePartialIso (E : Type*) [Preorder E] :
+@[expose] def semilatticePartialIso (E : Type*) [Preorder E] :
     InverseSubsemigroup (PartialPerm E)ᵐᵒᵖ where
   carrier := {f : (PartialPerm E)ᵐᵒᵖ | f.unop.IsOrderIdealIso}
   mul_mem' _ _ hf hg := hg.mul hf
@@ -489,16 +391,16 @@ theorem one_mem_semilatticePartialIso :
 
 /-- The domain of any element of `semilatticePartialIso E` is a lower set. -/
 theorem semilatticePartialIso_isLowerSet_dom (f : semilatticePartialIso E) :
-    IsLowerSet f.1.unop.dom := f.2.isLowerSet_dom
+    IsLowerSet f.val.unop.dom := f.property.isLowerSet_dom
 
 /-- The range of any element of `semilatticePartialIso E` is a lower set. -/
 theorem semilatticePartialIso_isLowerSet_ran (f : semilatticePartialIso E) :
-    IsLowerSet f.1.unop.ran := f.2.isLowerSet_ran
+    IsLowerSet f.val.unop.ran := f.property.isLowerSet_ran
 
 /-- Any element of `semilatticePartialIso E` preserves and reflects `≤` on its graph. -/
 theorem semilatticePartialIso_le_iff (f : semilatticePartialIso E)
-    {x y x' y' : E} (hx : x' ∈ f.1.unop.toPEquiv x) (hy : y' ∈ f.1.unop.toPEquiv y) :
-    x ≤ y ↔ x' ≤ y' := f.2.le_iff hx hy
+    {x y x' y' : E} (hx : x' ∈ f.val.unop.toPEquiv x) (hy : y' ∈ f.val.unop.toPEquiv y) :
+    x ≤ y ↔ x' ≤ y' := f.property.le_iff hx hy
 
 /-- `semilatticePartialIso E` is closed under joins of compatible subsets in
 `(PartialPerm E)ᵐᵒᵖ`. -/
@@ -615,7 +517,7 @@ theorem munnPEquiv_eq_some_iff {s : S} {e f : Semigroup.IdempotentPoset S} :
   munnPEquiv_eq_some_iff.mpr ⟨he, rfl⟩
 
 /-- The Munn partial bijection $\delta_s \in \mathcal{I}(E(S))$ associated to `s : S`. -/
-noncomputable def munnPartialPerm (s : S) : PartialPerm (Semigroup.IdempotentPoset S) :=
+@[expose] noncomputable def munnPartialPerm (s : S) : PartialPerm (Semigroup.IdempotentPoset S) :=
   ⟨munnPEquiv s⟩
 
 lemma munnPartialPerm_def (s : S) : munnPartialPerm s = ⟨munnPEquiv s⟩ := rfl
@@ -729,7 +631,7 @@ end MunnPartialPerm
 
 /-- The **Munn representation** $\delta : S \to_{\mathrm{n}*} \Sigma(E(S))$ mapping each $s \in S$
 to conjugation by $s$ on the idempotent semilattice `Semigroup.IdempotentPoset S`. -/
-noncomputable def munnRepHom (S : Type*) [InverseSemigroup S] :
+@[expose] noncomputable def munnRepHom (S : Type*) [InverseSemigroup S] :
     S →ₙ* semilatticePartialIso (Semigroup.IdempotentPoset S) where
   toFun s := ⟨MulOpposite.op (munnPartialPerm s), isOrderIdealIso_munnPartialPerm s⟩
   map_mul' s t := Subtype.ext (MulOpposite.unop_injective (munnPartialPerm_mul s t))
@@ -741,16 +643,16 @@ lemma munnRepHom_def (s : S) :
       ⟨MulOpposite.op (munnPartialPerm s), isOrderIdealIso_munnPartialPerm s⟩ := rfl
 
 @[simp, grind =] lemma unop_coe_munnRepHom (s : S) :
-    (munnRepHom S s).1.unop = munnPartialPerm s := rfl
+    (munnRepHom S s).val.unop = munnPartialPerm s := rfl
 
 /-- The domain of `(munnRepHom S s).1.unop` is the principal ideal $\downarrow (s^* s)$. -/
 theorem munnRepHom_dom (s : S) :
-    (munnRepHom S s).1.unop.dom = Set.Iic ⟨star s * s, star_mul_self_mem_idempotents s⟩ :=
+    (munnRepHom S s).val.unop.dom = Set.Iic ⟨star s * s, star_mul_self_mem_idempotents s⟩ :=
   dom_munnPartialPerm s
 
 /-- The range of `(munnRepHom S s).1.unop` is the principal ideal $\downarrow (s s^*)$. -/
 theorem munnRepHom_ran (s : S) :
-    (munnRepHom S s).1.unop.ran = Set.Iic ⟨s * star s, mul_star_self_mem_idempotents s⟩ :=
+    (munnRepHom S s).val.unop.ran = Set.Iic ⟨s * star s, mul_star_self_mem_idempotents s⟩ :=
   ran_munnPartialPerm s
 
 /-- The Munn representation preserves `star`. -/
@@ -760,7 +662,7 @@ theorem munnRepHom_ran (s : S) :
 /-- On an idempotent $e \in E(S)$, the Munn representation acts as the partial identity on the
 principal ideal $\downarrow e$. -/
 theorem munnRepHom_idempotent {e : S} (he : e ∈ idempotents S) :
-    (munnRepHom S e).1 = MulOpposite.op (PartialPerm.partialId (Set.Iic ⟨e, he⟩)) := by
+    (munnRepHom S e).val = MulOpposite.op (PartialPerm.partialId (Set.Iic ⟨e, he⟩)) := by
   refine MulOpposite.unop_injective (PartialPerm.ext_mem_iff fun a b ↦ ?_)
   rw [unop_coe_munnRepHom, toPEquiv_munnPartialPerm, mem_munnPEquiv_iff,
     MulOpposite.unop_op, PartialPerm.mem_toPEquiv_partialId_iff, Set.mem_Iic]
@@ -780,7 +682,7 @@ theorem munnRepHom_idempotent {e : S} (he : e ∈ idempotents S) :
 /-- Evaluation of `(munnRepHom S s).1.unop` on an idempotent $e \le s^* s$. -/
 theorem munnRepHom_apply (s : S) {e : Semigroup.IdempotentPoset S}
     (he : e ≤ ⟨star s * s, star_mul_self_mem_idempotents s⟩) :
-    (munnRepHom S s).1.unop.toPEquiv e =
+    (munnRepHom S s).val.unop.toPEquiv e =
       some ⟨s * e.val * star s, conj_idempotent_isIdempotentElem s e⟩ :=
   munnPEquiv_apply_of_le he
 end MunnRepHomAPI
@@ -800,62 +702,62 @@ theorem isCodirected_and_dom_nonempty_iff_restrict_dom_nonempty
     {T : Type*} [InverseSemigroup T] {X : Type*} [Preorder X]
     (φ : T →ₙ* semilatticePartialIso X) {Y : Set X} (hY : IsLowerSet Y)
     (hY_dir : DirectedOn (· ≥ ·) Y)
-    (hTY : ∀ x : X, ∃ t : T, ∃ y ∈ Y, x ∈ (φ t).1.unop.toPEquiv y) :
-    (IsCodirectedOrder X ∧ ∀ t : T, (φ t).1.unop.dom.Nonempty) ↔
-      ∀ t : T, (PartialPerm.restrictSet Y (φ t).1.unop).dom.Nonempty := by
+    (hTY : ∀ x : X, ∃ t : T, ∃ y ∈ Y, x ∈ (φ t).val.unop.toPEquiv y) :
+    (IsCodirectedOrder X ∧ ∀ t : T, (φ t).val.unop.dom.Nonempty) ↔
+      ∀ t : T, (PartialPerm.restrictSet Y (φ t).val.unop).dom.Nonempty := by
   constructor
   · rintro ⟨hdir, hdom⟩ t
     rcases hdom t with ⟨x, hx⟩
     rcases hTY x with ⟨_, y, hyY, _⟩
     rcases exists_le_le x y with ⟨z, hzx, hzy⟩
-    have hz_dom : z ∈ (φ t).1.unop.dom := (φ t).2.isLowerSet_dom hzx hx
+    have hz_dom : z ∈ (φ t).val.unop.dom := (φ t).property.isLowerSet_dom hzx hx
     have hzY : z ∈ Y := hY hzy hyY
-    set w₀ := (φ t).1.unop.applyOfMemDom hz_dom
-    have hw₀_mem : w₀ ∈ (φ t).1.unop.toPEquiv z := (φ t).1.unop.applyOfMemDom_mem hz_dom
+    set w₀ := (φ t).val.unop.applyOfMemDom hz_dom
+    have hw₀_mem : w₀ ∈ (φ t).val.unop.toPEquiv z := (φ t).val.unop.applyOfMemDom_mem hz_dom
     rcases exists_le_le w₀ y with ⟨w, hww₀, hwy⟩
-    have hw_ran : w ∈ (φ t).1.unop.ran :=
-      (φ t).2.isLowerSet_ran hww₀ (PartialPerm.mem_ran_iff.mpr ⟨z, hw₀_mem⟩)
+    have hw_ran : w ∈ (φ t).val.unop.ran :=
+      (φ t).property.isLowerSet_ran hww₀ (PartialPerm.mem_ran_iff.mpr ⟨z, hw₀_mem⟩)
     have hwY : w ∈ Y := hY hwy hyY
-    set z' := (φ t).1.unop.symmApplyOfMemRan hw_ran
-    have hz'_mem : w ∈ (φ t).1.unop.toPEquiv z' := (φ t).1.unop.symmApplyOfMemRan_mem hw_ran
-    have hz'Y : z' ∈ Y := hY (((φ t).2.le_iff hz'_mem hw₀_mem).mpr hww₀) hzY
+    set z' := (φ t).val.unop.symmApplyOfMemRan hw_ran
+    have hz'_mem : w ∈ (φ t).val.unop.toPEquiv z' := (φ t).val.unop.symmApplyOfMemRan_mem hw_ran
+    have hz'Y : z' ∈ Y := hY (((φ t).property.le_iff hz'_mem hw₀_mem).mpr hww₀) hzY
     exact ⟨⟨z', hz'Y⟩, PartialPerm.mem_dom_iff.mpr
-      ⟨⟨w, hwY⟩, (PartialPerm.mem_restrictSet_iff Y (φ t).1.unop).mpr hz'_mem⟩⟩
+      ⟨⟨w, hwY⟩, (PartialPerm.mem_restrictSet_iff Y (φ t).val.unop).mpr hz'_mem⟩⟩
   · intro hres
     refine ⟨⟨fun x₁ x₂ ↦ ?_⟩, fun t ↦ ?_⟩
     · rcases hTY x₁ with ⟨t₁, y₁, hy₁Y, hx₁⟩
       rcases hTY x₂ with ⟨t₂, y₂, hy₂Y, hx₂⟩
       rcases hres (star t₂ * t₁) with ⟨z, hz_dom⟩
       rcases PartialPerm.mem_dom_iff.mp hz_dom with ⟨w, hw_res⟩
-      have hw_prod : (w : X) ∈ (φ (star t₂ * t₁)).1.unop.toPEquiv (z : X) :=
-        (PartialPerm.mem_restrictSet_iff Y (φ (star t₂ * t₁)).1.unop).mp hw_res
-      have hφ_prod : (φ (star t₂ * t₁)).1 = star (φ t₂).1 * (φ t₁).1 := by
+      have hw_prod : (w : X) ∈ (φ (star t₂ * t₁)).val.unop.toPEquiv (z : X) :=
+        (PartialPerm.mem_restrictSet_iff Y (φ (star t₂ * t₁)).val.unop).mp hw_res
+      have hφ_prod : (φ (star t₂ * t₁)).val = star (φ t₂).val * (φ t₁).val := by
         rw [map_mul, map_star, InverseSubsemigroup.coe_mul, InverseSubsemigroup.coe_star]
       rw [hφ_prod, PartialPerm.mem_unop_mul_iff] at hw_prod
       rcases hw_prod with ⟨u, hu₁, hu₂'⟩
-      have hu₂ : u ∈ (φ t₂).1.unop.toPEquiv (w : X) := by
+      have hu₂ : u ∈ (φ t₂).val.unop.toPEquiv (w : X) := by
         rw [MulOpposite.unop_star, PartialPerm.toPEquiv_star] at hu₂'
-        exact (PEquiv.mem_iff_mem (φ t₂).1.unop.toPEquiv).mp hu₂'
-      rcases hY_dir y₁ hy₁Y z.1 z.2 with ⟨a, haY, hay₁, haz⟩
-      have ha_dom : a ∈ (φ t₁).1.unop.dom :=
-        (φ t₁).2.isLowerSet_dom haz (PartialPerm.mem_dom_iff.mpr ⟨u, hu₁⟩)
+        exact (PEquiv.mem_iff_mem (φ t₂).val.unop.toPEquiv).mp hu₂'
+      rcases hY_dir y₁ hy₁Y z.val z.property with ⟨a, haY, hay₁, haz⟩
+      have ha_dom : a ∈ (φ t₁).val.unop.dom :=
+        (φ t₁).property.isLowerSet_dom haz (PartialPerm.mem_dom_iff.mpr ⟨u, hu₁⟩)
       rcases PartialPerm.mem_dom_iff.mp ha_dom with ⟨u', hu'⟩
-      have hu'x₁ : u' ≤ x₁ := ((φ t₁).2.le_iff hu' hx₁).mp hay₁
-      have hu'u : u' ≤ u := ((φ t₁).2.le_iff hu' hu₁).mp haz
-      have hu'_ran : u' ∈ (φ t₂).1.unop.ran :=
-        (φ t₂).2.isLowerSet_ran hu'u (PartialPerm.mem_ran_iff.mpr ⟨w.1, hu₂⟩)
+      have hu'x₁ : u' ≤ x₁ := ((φ t₁).property.le_iff hu' hx₁).mp hay₁
+      have hu'u : u' ≤ u := ((φ t₁).property.le_iff hu' hu₁).mp haz
+      have hu'_ran : u' ∈ (φ t₂).val.unop.ran :=
+        (φ t₂).property.isLowerSet_ran hu'u (PartialPerm.mem_ran_iff.mpr ⟨w.val, hu₂⟩)
       rcases PartialPerm.mem_ran_iff.mp hu'_ran with ⟨b, hb⟩
-      have hbY : b ∈ Y := hY (((φ t₂).2.le_iff hb hu₂).mpr hu'u) w.2
+      have hbY : b ∈ Y := hY (((φ t₂).property.le_iff hb hu₂).mpr hu'u) w.property
       rcases hY_dir b hbY y₂ hy₂Y with ⟨c, _, hcb, hcy₂⟩
-      have hc_dom : c ∈ (φ t₂).1.unop.dom :=
-        (φ t₂).2.isLowerSet_dom hcy₂ (PartialPerm.mem_dom_iff.mpr ⟨x₂, hx₂⟩)
+      have hc_dom : c ∈ (φ t₂).val.unop.dom :=
+        (φ t₂).property.isLowerSet_dom hcy₂ (PartialPerm.mem_dom_iff.mpr ⟨x₂, hx₂⟩)
       rcases PartialPerm.mem_dom_iff.mp hc_dom with ⟨x, hx⟩
-      exact ⟨x, (((φ t₂).2.le_iff hx hb).mp hcb).trans hu'x₁,
-        ((φ t₂).2.le_iff hx hx₂).mp hcy₂⟩
+      exact ⟨x, (((φ t₂).property.le_iff hx hb).mp hcb).trans hu'x₁,
+        ((φ t₂).property.le_iff hx hx₂).mp hcy₂⟩
     · rcases hres t with ⟨y, hy_dom⟩
       rcases PartialPerm.mem_dom_iff.mp hy_dom with ⟨y', hy'⟩
-      exact ⟨y.1, PartialPerm.mem_dom_iff.mpr
-        ⟨y'.1, (PartialPerm.mem_restrictSet_iff Y (φ t).1.unop).mp hy'⟩⟩
+      exact ⟨y.val, PartialPerm.mem_dom_iff.mpr
+        ⟨y'.val, (PartialPerm.mem_restrictSet_iff Y (φ t).val.unop).mp hy'⟩⟩
 
 end OCarrollCodirectedness
 
@@ -880,27 +782,27 @@ theorem PartialPerm.not_isOrderIdealIso_partialId_singleton_one :
     simpa only [PartialPerm.dom_partialId] using h.isLowerSet_dom (Nat.zero_le 1) h1
   exact absurd h0 (by decide)
 
-/-- Positive `[Nontrivial]` witness for `munnRepHom` on `InfSemigroup Bool`: the images of
-`false` and `true` under the Munn representation are distinct. -/
+/-- Positive `[Nontrivial]` witness for `munnRepHom` on `Semigroup.InfSemigroup Bool`: the images
+of `false` and `true` under the Munn representation are distinct. -/
 theorem munnRepHom_infSemigroup_bool_ne :
-    munnRepHom (InfSemigroup Bool) (InfSemigroup.ofInf false) ≠
-      munnRepHom (InfSemigroup Bool) (InfSemigroup.ofInf true) := by
+    munnRepHom (Semigroup.InfSemigroup Bool) ⟨false⟩ ≠
+      munnRepHom (Semigroup.InfSemigroup Bool) ⟨true⟩ := by
   intro h
-  have hdom : (munnRepHom (InfSemigroup Bool) (InfSemigroup.ofInf false)).1.unop.dom =
-      (munnRepHom (InfSemigroup Bool) (InfSemigroup.ofInf true)).1.unop.dom := by rw [h]
-  let t : Semigroup.IdempotentPoset (InfSemigroup Bool) :=
-    ⟨InfSemigroup.ofInf true, mem_idempotents_infSemigroup _⟩
-  have ht_mem : t ∈ (munnRepHom (InfSemigroup Bool) (InfSemigroup.ofInf true)).1.unop.dom := by
+  have hdom : (munnRepHom (Semigroup.InfSemigroup Bool) ⟨false⟩).val.unop.dom =
+      (munnRepHom (Semigroup.InfSemigroup Bool) ⟨true⟩).val.unop.dom := by rw [h]
+  let t : Semigroup.IdempotentPoset (Semigroup.InfSemigroup Bool) :=
+    ⟨⟨true⟩, Semigroup.InfSemigroup.mem_idempotents _⟩
+  have ht_mem : t ∈ (munnRepHom (Semigroup.InfSemigroup Bool) ⟨true⟩).val.unop.dom := by
     rw [munnRepHom_dom, Set.mem_Iic, Semigroup.IdempotentPoset.le_iff_mul_eq_left]; rfl
   rw [← hdom, munnRepHom_dom, Set.mem_Iic, Semigroup.IdempotentPoset.le_iff_mul_eq_left] at ht_mem
-  exact absurd (congrArg InfSemigroup.toInf ht_mem) (by decide)
+  exact absurd (congrArg Semigroup.InfSemigroup.val ht_mem) (by decide)
 
 /-- Positive `[Nontrivial]` witness for `munnRepHom` on `PartialPerm ℕ`: the shift `shift01`
 transports the idempotent `id1` to `id0`. -/
 theorem munnRepHom_partialPerm_shift01_id1 :
     (⟨PartialPerm.id0, PartialPerm.id0_mem_idempotents⟩ :
         Semigroup.IdempotentPoset (PartialPerm ℕ)) ∈
-      (munnRepHom (PartialPerm ℕ) PartialPerm.shift01).1.unop.toPEquiv
+      (munnRepHom (PartialPerm ℕ) PartialPerm.shift01).val.unop.toPEquiv
         ⟨PartialPerm.id1, PartialPerm.id1_mem_idempotents⟩ := by
   rw [unop_coe_munnRepHom, toPEquiv_munnPartialPerm, mem_munnPEquiv_iff]
   have hsmul : star PartialPerm.shift01 * PartialPerm.shift01 = PartialPerm.id1 := by

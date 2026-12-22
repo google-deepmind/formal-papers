@@ -28,7 +28,14 @@ and the holomorphic binomial variant.
   `circularMorrisIntegral_eq`, `circularMorrisIntegral_zeroTwoPi_eq`,
   `circularMorrisIntegral_sub_eq`, `circularMorrisIntegral_sub_zeroTwoPi_eq`,
   `keatingSnaith_torus_integral`, `keatingSnaith_torus_integral_zeroTwoPi`,
-  `circularBinomialMorrisIntegral_eq`, `circularBinomialMorrisIntegral_sub_eq`, and witnesses. -/
+  `circularBinomialMorrisIntegral_eq`, `circularBinomialMorrisIntegral_sub_eq`, and witnesses.
+
+## References
+
+* Roozbeh Gharakhloo, Nicholas S. Witte, *The $2j-k$ and $j-2k$ Bi-orthogonal Polynomials on the
+  Unit Circle: Further Properties and Riemann-Hilbert Characterizations*, arXiv:2607.00231
+  (2026) (source licensed under CC BY 4.0).
+-/
 
 public section
 
@@ -125,29 +132,29 @@ end ComplexAndreief
 `exp (I * j * x i)` with its complex conjugate `exp (-I * j * x i)` yields the squared
 Vandermonde modulus `∏_{i < j} ‖e^{i x_i} - e^{i x_j}‖^2`. -/
 theorem det_unitCircle_vandermonde_mul_conj {N : ℕ} (w : ℝ → ℂ) (x : Fin N → ℝ) :
-    (Matrix.of fun i j : Fin N ↦ w (x i) * Complex.exp (Complex.I * (j.1 : ℂ) * (x i : ℂ))).det *
-        (Matrix.of fun i j : Fin N ↦ Complex.exp (-Complex.I * (j.1 : ℂ) * (x i : ℂ))).det =
+    (Matrix.of fun i j : Fin N ↦ w (x i) * Complex.exp (Complex.I * (j.val : ℂ) * (x i : ℂ))).det *
+        (Matrix.of fun i j : Fin N ↦ Complex.exp (-Complex.I * (j.val : ℂ) * (x i : ℂ))).det =
       (∏ i : Fin N, w (x i)) *
         ((∏ i : Fin N, ∏ j ∈ Finset.univ.filter (i < ·),
           ‖Complex.exp (Complex.I * (x i : ℂ)) -
             Complex.exp (Complex.I * (x j : ℂ))‖ ^ 2 : ℝ) : ℂ) := by
   let v : Fin N → ℂ := fun i ↦ Complex.exp (Complex.I * (x i : ℂ))
   have h1 : (Matrix.of fun i j : Fin N ↦
-        w (x i) * Complex.exp (Complex.I * (j.1 : ℂ) * (x i : ℂ))).det =
+        w (x i) * Complex.exp (Complex.I * (j.val : ℂ) * (x i : ℂ))).det =
       (∏ i : Fin N, w (x i)) * (Matrix.vandermonde v).det := by
     rw [show (Matrix.of fun i j : Fin N ↦
-        w (x i) * Complex.exp (Complex.I * (j.1 : ℂ) * (x i : ℂ))) =
+        w (x i) * Complex.exp (Complex.I * (j.val : ℂ) * (x i : ℂ))) =
         Matrix.of fun i j : Fin N ↦ w (x i) * Matrix.vandermonde v i j by
-      ext i j; simp only [Matrix.of_apply, Matrix.vandermonde_apply, v, ← Complex.exp_nat_mul]
+      ext i j; simp only [Matrix.of_apply, Matrix.vandermonde_apply, v, ← Complex.exp_natCast_mul]
       congr 2; ring]
     exact Matrix.det_mul_column (fun i ↦ w (x i)) (Matrix.vandermonde v)
   have h2 : (Matrix.of fun i j : Fin N ↦
-        Complex.exp (-Complex.I * (j.1 : ℂ) * (x i : ℂ))).det =
+        Complex.exp (-Complex.I * (j.val : ℂ) * (x i : ℂ))).det =
       starRingEnd ℂ (Matrix.vandermonde v).det := by
     rw [RingHom.map_det]; congr 1; ext i j
     simp only [Matrix.of_apply, RingHom.mapMatrix_apply, Matrix.map_apply,
       Matrix.vandermonde_apply, v, ← Complex.exp_conj, map_mul, Complex.conj_I,
-      Complex.conj_ofReal, ← Complex.exp_nat_mul, map_natCast]; congr 1; ring
+      Complex.conj_ofReal, ← Complex.exp_natCast_mul, map_natCast]; congr 1; ring
   rw [h1, h2, mul_assoc]; congr 1
   rw [Matrix.det_vandermonde, map_prod]
   simp only [map_prod, ← Finset.prod_mul_distrib, Complex.ofReal_prod]
@@ -158,16 +165,16 @@ theorem det_unitCircle_vandermonde_mul_conj {N : ℕ} (w : ℝ → ℂ) (x : Fin
 
 private lemma integrable_weight_mul_exp_pair {μ : Measure ℝ} {w : ℝ → ℂ} (hw : Integrable w μ)
     {N : ℕ} (j k : Fin N) :
-    Integrable (fun t : ℝ ↦ (w t * Complex.exp (Complex.I * (j.1 : ℂ) * (t : ℂ))) *
-      Complex.exp (-Complex.I * (k.1 : ℂ) * (t : ℂ))) μ := by
+    Integrable (fun t : ℝ ↦ (w t * Complex.exp (Complex.I * (j.val : ℂ) * (t : ℂ))) *
+      Complex.exp (-Complex.I * (k.val : ℂ) * (t : ℂ))) μ := by
   have hm : Integrable (fun t : ℝ ↦
-      w t * Complex.exp (Complex.I * (((j.1 : ℤ) - (k.1 : ℤ) : ℤ) : ℂ) * (t : ℂ))) μ := by
+      w t * Complex.exp (Complex.I * (((j.val : ℤ) - (k.val : ℤ) : ℤ) : ℂ) * (t : ℂ))) μ := by
     refine hw.norm.mono' (hw.aestronglyMeasurable.mul
         (Complex.continuous_exp.comp
           (continuous_const.mul Complex.continuous_ofReal)).aestronglyMeasurable)
       (Filter.Eventually.of_forall fun t ↦ ?_)
-    rw [norm_mul, show Complex.I * (((j.1 : ℤ) - (k.1 : ℤ) : ℤ) : ℂ) * (t : ℂ) =
-        ↑((((j.1 : ℤ) - (k.1 : ℤ) : ℤ) : ℝ) * t) * Complex.I by push_cast; ring,
+    rw [norm_mul, show Complex.I * (((j.val : ℤ) - (k.val : ℤ) : ℤ) : ℂ) * (t : ℂ) =
+        ↑((((j.val : ℤ) - (k.val : ℤ) : ℤ) : ℝ) * t) * Complex.I by push_cast; ring,
       Complex.norm_exp_ofReal_mul_I, mul_one]
   refine hm.congr (Filter.Eventually.of_forall fun t ↦ ?_)
   dsimp only; rw [mul_assoc (w t), ← Complex.exp_add]; congr 2; push_cast; ring
@@ -195,15 +202,15 @@ theorem andreief_vandermonde_unitCircle {μ : Measure ℝ} [SigmaFinite μ] {N :
         ∂(Measure.pi fun _ : Fin N ↦ μ) =
       (Matrix.of fun j k : Fin N ↦
         ∫ t, w t * Complex.exp
-          (Complex.I * (((j.1 : ℤ) - (k.1 : ℤ) : ℤ) : ℂ) * (t : ℂ)) ∂μ).det := by
+          (Complex.I * (((j.val : ℤ) - (k.val : ℤ) : ℤ) : ℂ) * (t : ℂ)) ∂μ).det := by
   rw [show (fun x : Fin N → ℝ ↦ (∏ i : Fin N, w (x i)) *
         ((∏ i : Fin N, ∏ j ∈ Finset.univ.filter (i < ·),
           ‖Complex.exp (Complex.I * (x i : ℂ)) -
             Complex.exp (Complex.I * (x j : ℂ))‖ ^ 2 : ℝ) : ℂ)) =
       fun x ↦ (Matrix.of fun i j : Fin N ↦
-        w (x i) * Complex.exp (Complex.I * (j.1 : ℂ) * (x i : ℂ))).det *
+        w (x i) * Complex.exp (Complex.I * (j.val : ℂ) * (x i : ℂ))).det *
         (Matrix.of fun i j : Fin N ↦
-          Complex.exp (-Complex.I * (j.1 : ℂ) * (x i : ℂ))).det from
+          Complex.exp (-Complex.I * (j.val : ℂ) * (x i : ℂ))).det from
       funext fun x ↦ (det_unitCircle_vandermonde_mul_conj w x).symm,
     andreief_integral_eq_det_measure_complex (integrable_weight_mul_exp_pair hw)]
   congr 1; ext j k; simp only [Matrix.of_apply]
@@ -219,19 +226,19 @@ variable {R : Type*} [CommRing R]
 /-- The `N × N` polynomial Morris--Pochhammer matrix over any commutative ring `R`, with `(j, k)`
 entry `∏_{t < k} (A + j - 1 - t) · ∏_{t < N - 1 - k} (B - j + k + t)`. -/
 def morrisPolyMatrix (N : ℕ) (A B : R) : Matrix (Fin N) (Fin N) R :=
-  Matrix.of fun j k ↦ (∏ t ∈ Finset.range k.1, (A + (j.1 : R) - 1 - (t : R))) *
-    (∏ t ∈ Finset.range (N - 1 - k.1), (B - (j.1 : R) + (k.1 : R) + (t : R)))
+  Matrix.of fun j k ↦ (∏ t ∈ Finset.range k.val, (A + (j.val : R) - 1 - (t : R))) *
+    (∏ t ∈ Finset.range (N - 1 - k.val), (B - (j.val : R) + (k.val : R) + (t : R)))
 
 theorem morrisPolyMatrix_def (N : ℕ) (A B : R) :
     morrisPolyMatrix N A B = Matrix.of fun j k ↦
-      (∏ t ∈ Finset.range k.1, (A + (j.1 : R) - 1 - (t : R))) *
-      (∏ t ∈ Finset.range (N - 1 - k.1), (B - (j.1 : R) + (k.1 : R) + (t : R))) := by rfl
+      (∏ t ∈ Finset.range k.val, (A + (j.val : R) - 1 - (t : R))) *
+      (∏ t ∈ Finset.range (N - 1 - k.val), (B - (j.val : R) + (k.val : R) + (t : R))) := by rfl
 
 @[simp, grind =]
 theorem morrisPolyMatrix_apply (N : ℕ) (A B : R) (j k : Fin N) :
     morrisPolyMatrix N A B j k =
-      (∏ t ∈ Finset.range k.1, (A + (j.1 : R) - 1 - (t : R))) *
-      (∏ t ∈ Finset.range (N - 1 - k.1), (B - (j.1 : R) + (k.1 : R) + (t : R))) := by rfl
+      (∏ t ∈ Finset.range k.val, (A + (j.val : R) - 1 - (t : R))) *
+      (∏ t ∈ Finset.range (N - 1 - k.val), (B - (j.val : R) + (k.val : R) + (t : R))) := by rfl
 
 private def fwdDiff (p : R[X]) : R[X] := p.comp (Polynomial.X + 1) - p
 
@@ -350,17 +357,17 @@ private lemma natDegree_prod_X_add_C [Nontrivial R] (s : Finset ℕ) (c : ℕ �
 
 private lemma morrisPolyMatrix_col_add (N : ℕ) (A B : R) (j : Fin (N + 1)) (k : Fin N) :
     morrisPolyMatrix (N + 1) A B j k.castSucc + morrisPolyMatrix (N + 1) A B j k.succ =
-      (A + B - 1) * ((∏ t ∈ Finset.range k.1, (A + (j.1 : R) - 1 - (t : R))) *
-        (∏ t ∈ Finset.range (N - 1 - k.1), (B + 1 - (j.1 : R) + (k.1 : R) + (t : R)))) := by
+      (A + B - 1) * ((∏ t ∈ Finset.range k.val, (A + (j.val : R) - 1 - (t : R))) *
+        (∏ t ∈ Finset.range (N - 1 - k.val), (B + 1 - (j.val : R) + (k.val : R) + (t : R)))) := by
   simp only [morrisPolyMatrix_apply, Fin.val_castSucc, Fin.val_succ, Nat.add_sub_cancel]
-  rw [show N - k.1 = (N - 1 - k.1) + 1 by omega, show N - (k.1 + 1) = N - 1 - k.1 by omega,
+  rw [show N - k.val = (N - 1 - k.val) + 1 by omega, show N - (k.val + 1) = N - 1 - k.val by omega,
     Finset.prod_range_succ', Finset.prod_range_succ,
-    Finset.prod_congr (s₂ := Finset.range (N - 1 - k.1)) rfl
-      (f := fun x ↦ B - (j.1 : R) + (k.1 : R) + ((x + 1 : ℕ) : R))
-      (g := fun t ↦ B + 1 - (j.1 : R) + (k.1 : R) + (t : R)) (fun _ _ ↦ by push_cast; ring),
-    Finset.prod_congr (s₂ := Finset.range (N - 1 - k.1)) rfl
-      (f := fun x ↦ B - (j.1 : R) + ((k.1 + 1 : ℕ) : R) + (x : R))
-      (g := fun t ↦ B + 1 - (j.1 : R) + (k.1 : R) + (t : R)) (fun _ _ ↦ by push_cast; ring)]
+    Finset.prod_congr (s₂ := Finset.range (N - 1 - k.val)) rfl
+      (f := fun x ↦ B - (j.val : R) + (k.val : R) + ((x + 1 : ℕ) : R))
+      (g := fun t ↦ B + 1 - (j.val : R) + (k.val : R) + (t : R)) (fun _ _ ↦ by push_cast; ring),
+    Finset.prod_congr (s₂ := Finset.range (N - 1 - k.val)) rfl
+      (f := fun x ↦ B - (j.val : R) + ((k.val + 1 : ℕ) : R) + (x : R))
+      (g := fun t ↦ B + 1 - (j.val : R) + (k.val : R) + (t : R)) (fun _ _ ↦ by push_cast; ring)]
   simp only [Nat.cast_zero, add_zero]; ring
 
 /-- Closed-form determinant of `morrisPolyMatrix N A B` over any commutative ring `R`:
@@ -375,13 +382,14 @@ theorem det_morrisPolyMatrix (N : ℕ) (A B : R) :
     classical
     let Q := morrisPolyMatrix (N + 1) A B
     let Lcol : Matrix (Fin (N + 1)) (Fin (N + 1)) R :=
-      Matrix.of fun m k ↦ if m = k then 1 else if m.1 = k.1 + 1 then 1 else 0
+      Matrix.of fun m k ↦ if m = k then 1 else if m.val = k.val + 1 then 1 else 0
     let Lrow : Matrix (Fin (N + 1)) (Fin (N + 1)) R := Matrix.of fun i r ↦
-      if i = Fin.last N then (-1 : R) ^ (N - r.1) * (N.choose r.1 : R) else if i = r then 1 else 0
+      if i = Fin.last N then (-1 : R) ^ (N - r.val) * (N.choose r.val : R) else if i =
+        r then 1 else 0
     have hLcol_det : Lcol.det = 1 := by
       rw [Matrix.det_of_isLowerTriangular Lcol fun i j
           (hij : OrderDual.toDual j < OrderDual.toDual i) ↦ by
-        have hlt : i < j := hij; simp [Lcol, ne_of_lt hlt, show i.1 ≠ j.1 + 1 by omega]]
+        have hlt : i < j := hij; simp [Lcol, ne_of_lt hlt, show i.val ≠ j.val + 1 by omega]]
       exact Finset.prod_eq_one fun i _ ↦ by simp [Lcol]
     have hLrow_det : Lrow.det = 1 := by
       rw [Matrix.det_of_isLowerTriangular Lrow fun i j
@@ -391,21 +399,21 @@ theorem det_morrisPolyMatrix (N : ℕ) (A B : R) :
       exact Finset.prod_eq_one fun i _ ↦ by by_cases hi : i = Fin.last N <;> simp [Lrow, hi]
     let M := Lrow * (Q * Lcol)
     have hQL_lt (j : Fin (N + 1)) (k : Fin N) : (Q * Lcol) j k.castSucc =
-        (A + B - 1) * ((∏ t ∈ Finset.range k.1, (A + (j.1 : R) - 1 - (t : R))) *
-          (∏ t ∈ Finset.range (N - 1 - k.1), (B + 1 - (j.1 : R) + (k.1 : R) + (t : R)))) := by
+        (A + B - 1) * ((∏ t ∈ Finset.range k.val, (A + (j.val : R) - 1 - (t : R))) *
+          (∏ t ∈ Finset.range (N - 1 - k.val), (B + 1 - (j.val : R) + (k.val : R) + (t : R)))) := by
       rw [← morrisPolyMatrix_col_add N A B j k, Matrix.mul_apply]
       have hne : k.castSucc ≠ k.succ := fun h ↦ by have := congrArg Fin.val h; simp at this
       rw [Finset.sum_eq_add k.castSucc k.succ hne (fun m _ ⟨h1, h2⟩ ↦ by
           simp only [Lcol, Matrix.of_apply, h1, ↓reduceIte, Fin.val_castSucc,
-            show m.1 ≠ k.1 + 1 from fun heq ↦ h2 (Fin.ext heq), mul_zero])
+            show m.val ≠ k.val + 1 from fun heq ↦ h2 (Fin.ext heq), mul_zero])
         (fun h ↦ absurd (Finset.mem_univ _) h) (fun h ↦ absurd (Finset.mem_univ _) h)]
       simp only [Lcol, Matrix.of_apply, ↓reduceIte, hne.symm, Fin.val_succ, Fin.val_castSucc,
         mul_one, Q]
     have hQL_last (j : Fin (N + 1)) :
-        (Q * Lcol) j (Fin.last N) = ∏ t ∈ Finset.range N, (A + (j.1 : R) - 1 - (t : R)) := by
+        (Q * Lcol) j (Fin.last N) = ∏ t ∈ Finset.range N, (A + (j.val : R) - 1 - (t : R)) := by
       rw [Matrix.mul_apply, Finset.sum_eq_single (Fin.last N) (fun m _ hm ↦ by
           simp only [Lcol, Matrix.of_apply, hm, ↓reduceIte, Fin.val_last,
-            show m.1 ≠ N + 1 by omega, mul_zero]) (fun h ↦ absurd (Finset.mem_univ _) h)]
+            show m.val ≠ N + 1 by omega, mul_zero]) (fun h ↦ absurd (Finset.mem_univ _) h)]
       simp [Lcol, Q, morrisPolyMatrix_apply]
     have hM_top (i k : Fin N) :
         M i.castSucc k.castSucc = (A + B - 1) * morrisPolyMatrix N A (B + 1) i k := by
@@ -420,29 +428,31 @@ theorem det_morrisPolyMatrix (N : ℕ) (A B : R) :
       change ∑ r : Fin (N + 1), Lrow (Fin.last N) r * (Q * Lcol) r k.castSucc = 0
       simp only [Lrow, Matrix.of_apply, ↓reduceIte, hQL_lt]
       let p : R[X] :=
-        (∏ t ∈ Finset.range k.1, (Polynomial.C (1 : R) * Polynomial.X + Polynomial.C (A - 1 - t))) *
-        (∏ t ∈ Finset.range (N - 1 - k.1),
-          (Polynomial.C (-1 : R) * Polynomial.X + Polynomial.C (B + 1 + k.1 + t)))
+        (∏ t ∈ Finset.range k.val, (Polynomial.C (1 : R) * Polynomial.X +
+          Polynomial.C (A - 1 - t))) *
+        (∏ t ∈ Finset.range (N - 1 - k.val),
+          (Polynomial.C (-1 : R) * Polynomial.X + Polynomial.C (B + 1 + k.val + t)))
       have hp_eval (r : ℕ) : p.eval (r : R) =
-          (∏ t ∈ Finset.range k.1, (A + (r : R) - 1 - (t : R))) *
-          (∏ t ∈ Finset.range (N - 1 - k.1), (B + 1 - (r : R) + (k.1 : R) + (t : R))) := by
+          (∏ t ∈ Finset.range k.val, (A + (r : R) - 1 - (t : R))) *
+          (∏ t ∈ Finset.range (N - 1 - k.val), (B + 1 - (r : R) + (k.val : R) + (t : R))) := by
         simp only [p, Polynomial.eval_mul, Polynomial.eval_prod, Polynomial.eval_add,
           Polynomial.eval_C, Polynomial.eval_X, one_mul, neg_mul]
         congr 1 <;> exact Finset.prod_congr rfl fun _ _ ↦ by ring
       have hp_deg : p.natDegree ≤ N - 1 := by
-        have h1 := natDegree_prod_linear_le (Finset.range k.1) (fun _ ↦ (1 : R)) (fun t ↦ A - 1 - t)
-        have h2 := natDegree_prod_linear_le (Finset.range (N - 1 - k.1))
-          (fun _ ↦ (-1 : R)) (fun t ↦ B + 1 + k.1 + t)
+        have h1 := natDegree_prod_linear_le (Finset.range k.val) (fun _ ↦ (1 : R)) (fun t ↦ A - 1 -
+          t)
+        have h2 := natDegree_prod_linear_le (Finset.range (N - 1 - k.val))
+          (fun _ ↦ (-1 : R)) (fun t ↦ B + 1 + k.val + t)
         simp only [Finset.card_range] at h1 h2; exact Polynomial.natDegree_mul_le.trans (by omega)
       simp_rw [← hp_eval]
-      rw [show ∑ r : Fin (N + 1), (-1 : R) ^ (N - r.1) * (N.choose r.1 : R) *
-            ((A + B - 1) * p.eval (r.1 : R)) = (A + B - 1) * ∑ r ∈ Finset.range (N + 1),
+      rw [show ∑ r : Fin (N + 1), (-1 : R) ^ (N - r.val) * (N.choose r.val : R) *
+            ((A + B - 1) * p.eval (r.val : R)) = (A + B - 1) * ∑ r ∈ Finset.range (N + 1),
             (-1 : R) ^ (N - r) * (N.choose r : R) * p.eval (r : R) by
           rw [Finset.mul_sum, ← Fin.sum_univ_eq_sum_range]
           exact Finset.sum_congr rfl fun _ _ ↦ by ring,
         finite_diff_poly_eval N p (hp_deg.trans (Nat.sub_le N 1)),
         Polynomial.coeff_eq_zero_of_natDegree_lt
-          (lt_of_le_of_lt hp_deg (Nat.sub_lt (lt_of_le_of_lt (Nat.zero_le k.1) k.isLt) one_pos)),
+          (lt_of_le_of_lt hp_deg (Nat.sub_lt (lt_of_le_of_lt (Nat.zero_le k.val) k.isLt) one_pos)),
         mul_zero, mul_zero]
     have hM_bot_last : M (Fin.last N) (Fin.last N) = (N.factorial : R) := by
       change ∑ r : Fin (N + 1), Lrow (Fin.last N) r * (Q * Lcol) r (Fin.last N) = _
@@ -467,7 +477,7 @@ theorem det_morrisPolyMatrix (N : ℕ) (A B : R) :
       rw [show Q.det = M.det by simp [M, Matrix.det_mul, hLrow_det, hLcol_det],
         Matrix.det_succ_row M (Fin.last N), Fin.sum_univ_castSucc,
         Finset.sum_eq_zero (fun k _ ↦ by simp [hM_bot_lt k]), zero_add, hM_bot_last,
-        show (-1 : R) ^ ((Fin.last N : Fin (N + 1)).1 + (Fin.last N : Fin (N + 1)).1) = 1 by
+        show (-1 : R) ^ ((Fin.last N : Fin (N + 1)).val + (Fin.last N : Fin (N + 1)).val) = 1 by
           rw [← two_mul, pow_mul]; norm_num, one_mul,
         show M.submatrix (Fin.last N).succAbove (Fin.last N).succAbove =
           (A + B - 1) • morrisPolyMatrix N A (B + 1) by
@@ -512,39 +522,39 @@ private lemma prod_range_reflect {M : Type*} [CommMonoid M] (n : ℕ) (f : ℕ �
 `N : ℕ` and all `A, B : ℂ` (including Gamma poles). -/
 theorem det_inv_Gamma_mul_inv_Gamma (N : ℕ) (A B : ℂ) :
     (Matrix.of fun j k : Fin N ↦
-        (Complex.Gamma (A + (j.1 : ℂ) - (k.1 : ℂ)))⁻¹ *
-        (Complex.Gamma (B - (j.1 : ℂ) + (k.1 : ℂ)))⁻¹).det =
+        (Complex.Gamma (A + (j.val : ℂ) - (k.val : ℂ)))⁻¹ *
+        (Complex.Gamma (B - (j.val : ℂ) + (k.val : ℂ)))⁻¹).det =
       ∏ j ∈ Finset.range N,
         ((j.factorial : ℂ) * (∏ t ∈ Finset.range j, (A + B - 1 + (t : ℂ))) *
           (Complex.Gamma (A + (j : ℂ)))⁻¹ * (Complex.Gamma (B + (j : ℂ)))⁻¹) := by
   have hentry (j k : Fin N) :
-      (Complex.Gamma (A + (j.1 : ℂ) - (k.1 : ℂ)))⁻¹ *
-          (Complex.Gamma (B - (j.1 : ℂ) + (k.1 : ℂ)))⁻¹ =
-        ((Complex.Gamma (A + (j.1 : ℂ)))⁻¹ *
-          (Complex.Gamma (B + ((N - 1 - j.1 : ℕ) : ℂ)))⁻¹) * morrisPolyMatrix N A B j k := by
-    have hA : (Complex.Gamma (A + (j.1 : ℂ) - (k.1 : ℂ)))⁻¹ =
-        (∏ t ∈ Finset.range k.1, (A + (j.1 : ℂ) - 1 - (t : ℂ))) *
-          (Complex.Gamma (A + (j.1 : ℂ)))⁻¹ := by
-      rw [inv_Gamma_eq_prod_mul_inv_Gamma_add (A + (j.1 : ℂ) - (k.1 : ℂ)) k.1,
-        show A + (j.1 : ℂ) - (k.1 : ℂ) + (k.1 : ℂ) = A + (j.1 : ℂ) by ring,
-        ← prod_range_reflect k.1 (fun t ↦ A + (j.1 : ℂ) - (k.1 : ℂ) + (t : ℂ))]
+      (Complex.Gamma (A + (j.val : ℂ) - (k.val : ℂ)))⁻¹ *
+          (Complex.Gamma (B - (j.val : ℂ) + (k.val : ℂ)))⁻¹ =
+        ((Complex.Gamma (A + (j.val : ℂ)))⁻¹ *
+          (Complex.Gamma (B + ((N - 1 - j.val : ℕ) : ℂ)))⁻¹) * morrisPolyMatrix N A B j k := by
+    have hA : (Complex.Gamma (A + (j.val : ℂ) - (k.val : ℂ)))⁻¹ =
+        (∏ t ∈ Finset.range k.val, (A + (j.val : ℂ) - 1 - (t : ℂ))) *
+          (Complex.Gamma (A + (j.val : ℂ)))⁻¹ := by
+      rw [inv_Gamma_eq_prod_mul_inv_Gamma_add (A + (j.val : ℂ) - (k.val : ℂ)) k.val,
+        show A + (j.val : ℂ) - (k.val : ℂ) + (k.val : ℂ) = A + (j.val : ℂ) by ring,
+        ← prod_range_reflect k.val (fun t ↦ A + (j.val : ℂ) - (k.val : ℂ) + (t : ℂ))]
       congr 1; refine Finset.prod_congr rfl fun t ht ↦ ?_; have := Finset.mem_range.mp ht
-      rw [show ((k.1 - 1 - t : ℕ) : ℂ) = (k.1 : ℂ) - 1 - (t : ℂ) by
+      rw [show ((k.val - 1 - t : ℕ) : ℂ) = (k.val : ℂ) - 1 - (t : ℂ) by
         rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega), Nat.cast_one]]; ring
-    have hB : (Complex.Gamma (B - (j.1 : ℂ) + (k.1 : ℂ)))⁻¹ =
-        (∏ t ∈ Finset.range (N - 1 - k.1), (B - (j.1 : ℂ) + (k.1 : ℂ) + (t : ℂ))) *
-          (Complex.Gamma (B + ((N - 1 - j.1 : ℕ) : ℂ)))⁻¹ := by
-      rw [inv_Gamma_eq_prod_mul_inv_Gamma_add (B - (j.1 : ℂ) + (k.1 : ℂ)) (N - 1 - k.1)]
-      congr 3; have h1N : 1 ≤ N := Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le k.1) k.isLt)
+    have hB : (Complex.Gamma (B - (j.val : ℂ) + (k.val : ℂ)))⁻¹ =
+        (∏ t ∈ Finset.range (N - 1 - k.val), (B - (j.val : ℂ) + (k.val : ℂ) + (t : ℂ))) *
+          (Complex.Gamma (B + ((N - 1 - j.val : ℕ) : ℂ)))⁻¹ := by
+      rw [inv_Gamma_eq_prod_mul_inv_Gamma_add (B - (j.val : ℂ) + (k.val : ℂ)) (N - 1 - k.val)]
+      congr 3; have h1N : 1 ≤ N := Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le k.val) k.isLt)
       simp only [Nat.cast_sub (Nat.le_sub_one_of_lt k.isLt),
         Nat.cast_sub (Nat.le_sub_one_of_lt j.isLt), Nat.cast_sub h1N, Nat.cast_one]; ring
     rw [hA, hB, morrisPolyMatrix_apply]; ring
   rw [show (Matrix.of fun j k : Fin N ↦
-        (Complex.Gamma (A + (j.1 : ℂ) - (k.1 : ℂ)))⁻¹ *
-        (Complex.Gamma (B - (j.1 : ℂ) + (k.1 : ℂ)))⁻¹) =
+        (Complex.Gamma (A + (j.val : ℂ) - (k.val : ℂ)))⁻¹ *
+        (Complex.Gamma (B - (j.val : ℂ) + (k.val : ℂ)))⁻¹) =
       Matrix.of fun j k : Fin N ↦
-        ((Complex.Gamma (A + (j.1 : ℂ)))⁻¹ *
-          (Complex.Gamma (B + ((N - 1 - j.1 : ℕ) : ℂ)))⁻¹) *
+        ((Complex.Gamma (A + (j.val : ℂ)))⁻¹ *
+          (Complex.Gamma (B + ((N - 1 - j.val : ℕ) : ℂ)))⁻¹) *
         morrisPolyMatrix N A B j k by ext j k; exact hentry j k,
     Matrix.det_mul_column, det_morrisPolyMatrix, Fin.prod_univ_eq_prod_range
       (fun j ↦ (Complex.Gamma (A + (j : ℂ)))⁻¹ * (Complex.Gamma (B + ((N - 1 - j : ℕ) : ℂ)))⁻¹),
@@ -602,7 +612,7 @@ private lemma beta_change_of_var_integrand (s : ℂ) {t : ℝ} (ht : t ∈ Ioo 0
           (1 - (((Real.sin (t / 2)) ^ 2 : ℝ) : ℂ)) ^ (((s + 1) / 2 : ℂ) - 1)) =
       (Real.cos (t / 2) : ℂ) ^ s := by
   have hsq {u : ℝ} (hu : 0 < u) (z : ℂ) : ((u ^ 2 : ℝ) : ℂ) ^ z = (u : ℂ) ^ (2 * z) := by
-    rw [sq, Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hu.le hu.le,
+    rw [sq, Complex.ofReal_mul, Complex.ofReal_mul_cpow hu.le,
       ← Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr hu.ne'), two_mul]
   have hsin := Real.sin_pos_of_pos_of_lt_pi (half_pos ht.1) (by linarith [ht.2, Real.pi_pos])
   have hcos : 0 < Real.cos (t / 2) :=
@@ -637,11 +647,9 @@ private lemma integrable_two_cos_half_cpow {s : ℂ} (hs : -1 < s.re) :
       volume 0 Real.pi := by
     rw [intervalIntegrable_iff_integrableOn_Ioc_of_le Real.pi_pos.le,
       IntegrableOn, ← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
-    refine integrableOn_congr_fun (fun t ht ↦ ?_) measurableSet_Ioo |>.mpr
+    refine integrableOn_congr_fun (fun t _ ↦ ?_) measurableSet_Ioo |>.mpr
       (hcos_int.const_mul ((2 : ℂ) ^ s))
-    have hcos : 0 ≤ Real.cos (t / 2) :=
-      (Real.cos_pos_of_mem_Ioo ⟨by linarith [ht.1, Real.pi_pos], by linarith [ht.2]⟩).le
-    rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg zero_le_two hcos, Complex.ofReal_ofNat]
+    rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow zero_le_two, Complex.ofReal_ofNat]
   have hneg : IntervalIntegrable (fun t : ℝ ↦ ((2 * Real.cos (t / 2) : ℝ) : ℂ) ^ s)
       volume (-Real.pi) 0 := by
     have h1 : IntervalIntegrable (fun t : ℝ ↦ ((2 * Real.cos (-t / 2) : ℝ) : ℂ) ^ s)
@@ -683,10 +691,8 @@ theorem circularPowerFourierIntegral_zero {s : ℂ} (hs : -1 < s.re) :
         (fun t _ ↦ (sin_sq_half_hasDerivAt t).hasDerivWithinAt) sin_sq_half_injOn,
       ← MeasureTheory.integral_const_mul]
     refine setIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
-    have hcos : 0 ≤ Real.cos (t / 2) :=
-      (Real.cos_pos_of_mem_Ioo ⟨by linarith [ht.1, Real.pi_pos], by linarith [ht.2]⟩).le
     rw [beta_change_of_var_integrand s ht, Complex.ofReal_mul,
-      Complex.mul_cpow_ofReal_nonneg zero_le_two hcos, Complex.ofReal_ofNat]
+      Complex.ofReal_mul_cpow zero_le_two, Complex.ofReal_ofNat]
   rw [circularPowerFourierIntegral_def]
   simp only [Int.cast_zero, mul_zero, zero_mul, Complex.exp_zero, mul_one]
   rw [← intervalIntegral.integral_add_adjacent_intervals
@@ -947,7 +953,7 @@ private lemma exp_I_mul_two_pi_periodic (m : ℤ) :
   fun t ↦ by
     dsimp only; rw [Complex.ofReal_add, mul_add, Complex.exp_add,
       show Complex.I * (m : ℂ) * ((2 * Real.pi : ℝ) : ℂ) = (m : ℂ) * (2 * Real.pi * Complex.I) by
-        push_cast; ring, Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow, mul_one]
+        push_cast; ring, Complex.exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow, mul_one]
 
 private lemma neg_one_zpow_mul_self (m : ℤ) : ((-1 : ℂ) ^ m) * ((-1 : ℂ) ^ m) = 1 := by
   rw [← zpow_add₀ (neg_ne_zero.mpr (one_ne_zero : (1 : ℂ) ≠ 0)), ← two_mul, zpow_mul]; norm_num
@@ -955,7 +961,7 @@ private lemma neg_one_zpow_mul_self (m : ℤ) : ((-1 : ℂ) ^ m) * ((-1 : ℂ) ^
 private lemma exp_I_mul_pi_zpow (m : ℤ) :
     Complex.exp (Complex.I * (m : ℂ) * (Real.pi : ℂ)) = (-1 : ℂ) ^ m := by
   rw [show Complex.I * (m : ℂ) * (Real.pi : ℂ) = (m : ℂ) * (Real.pi * Complex.I) by ring,
-    Complex.exp_int_mul, Complex.exp_pi_mul_I]
+    Complex.exp_intCast_mul, Complex.exp_pi_mul_I]
 
 private abbrev unitCircleVandSq {N : ℕ} (θ : Fin N → ℝ) : ℂ :=
   ((∏ i : Fin N, ∏ j ∈ Finset.univ.filter (i < ·),
@@ -972,7 +978,7 @@ private lemma andreief_zeroTwoPi_eq_negPiPi {N : ℕ} {w : ℝ → ℂ}
     andreief_vandermonde_unitCircle hw]
   congr 1; ext j k; simp only [Matrix.of_apply]
   exact integral_zeroTwoPiProbMeasure_eq_negPiPiProbMeasure
-    (hper.mul (exp_I_mul_two_pi_periodic ((j.1 : ℤ) - (k.1 : ℤ))))
+    (hper.mul (exp_I_mul_two_pi_periodic ((j.val : ℤ) - (k.val : ℤ))))
 
 private lemma vandermonde_shift_pi_negPiPi {N : ℕ} {w w' : ℝ → ℂ} (c : ℂ)
     (hper : Function.Periodic w (2 * Real.pi)) (hw : Integrable w negPiPiProbMeasure)
@@ -1001,21 +1007,21 @@ private lemma vandermonde_shift_pi_negPiPi {N : ℕ} {w w' : ℝ → ℂ} (c : �
     exact integral_zeroTwoPiProbMeasure_eq_negPiPiProbMeasure
       (hper.mul (exp_I_mul_two_pi_periodic m))
   let A : Matrix (Fin N) (Fin N) ℂ := Matrix.of fun j k ↦
-    ∫ t, w t * Complex.exp (Complex.I * (((j.1 : ℤ) - (k.1 : ℤ) : ℤ) : ℂ) * (t : ℂ))
+    ∫ t, w t * Complex.exp (Complex.I * (((j.val : ℤ) - (k.val : ℤ) : ℤ) : ℂ) * (t : ℂ))
       ∂negPiPiProbMeasure
   have hmat : (Matrix.of fun j k : Fin N ↦
-        ∫ t, w' t * Complex.exp (Complex.I * (((j.1 : ℤ) - (k.1 : ℤ) : ℤ) : ℂ) * (t : ℂ))
+        ∫ t, w' t * Complex.exp (Complex.I * (((j.val : ℤ) - (k.val : ℤ) : ℤ) : ℂ) * (t : ℂ))
           ∂negPiPiProbMeasure) =
-      c • Matrix.of fun j k : Fin N ↦ (-1 : ℂ) ^ j.1 *
-        ((Matrix.of fun j k : Fin N ↦ (-1 : ℂ) ^ k.1 * A j k) j k) := by
+      c • Matrix.of fun j k : Fin N ↦ (-1 : ℂ) ^ j.val *
+        ((Matrix.of fun j k : Fin N ↦ (-1 : ℂ) ^ k.val * A j k) j k) := by
     ext j k
     simp only [Matrix.of_apply, Matrix.smul_apply, smul_eq_mul, hrel, mul_assoc, integral_const_mul]
     rw [show (∫ a, w (a + Real.pi) *
-          Complex.exp (Complex.I * ((((j.1 : ℤ) - (k.1 : ℤ) : ℤ) : ℂ) * (a : ℂ)))
+          Complex.exp (Complex.I * ((((j.val : ℤ) - (k.val : ℤ) : ℤ) : ℂ) * (a : ℂ)))
           ∂negPiPiProbMeasure) = ∫ t, w (t + Real.pi) *
-          Complex.exp (Complex.I * (((j.1 : ℤ) - (k.1 : ℤ) : ℤ) : ℂ) * (t : ℂ))
+          Complex.exp (Complex.I * (((j.val : ℤ) - (k.val : ℤ) : ℤ) : ℂ) * (t : ℂ))
           ∂negPiPiProbMeasure by simp_rw [mul_assoc],
-      hsh ((j.1 : ℤ) - (k.1 : ℤ)), zpow_sub₀ (neg_ne_zero.mpr (one_ne_zero : (1 : ℂ) ≠ 0)),
+      hsh ((j.val : ℤ) - (k.val : ℤ)), zpow_sub₀ (neg_ne_zero.mpr (one_ne_zero : (1 : ℂ) ≠ 0)),
       div_eq_mul_inv, inv_eq_of_mul_eq_one_right (neg_one_zpow_mul_self _),
       zpow_natCast, zpow_natCast]
     simp only [A, Matrix.of_apply]; ring
@@ -1144,19 +1150,19 @@ theorem integrable_circularMorris_sub_integrand_zeroTwoPi {s : ℂ} (hs : -1 < s
 private lemma det_toeplitz_gamma_eval {μ : Measure ℝ} [SigmaFinite μ] {N : ℕ} {w : ℝ → ℂ}
     {s A B : ℂ} (hs : -1 < s.re) (hAB : A + B - 1 = s + 1) (hw : Integrable w μ)
     (hcoeff : ∀ j k : Fin N,
-      ∫ t, w t * Complex.exp (Complex.I * (((j.1 : ℤ) - (k.1 : ℤ) : ℤ) : ℂ) * (t : ℂ)) ∂μ =
-        Complex.Gamma (s + 1) * (Complex.Gamma (A + (j.1 : ℂ) - (k.1 : ℂ)))⁻¹ *
-          (Complex.Gamma (B - (j.1 : ℂ) + (k.1 : ℂ)))⁻¹) :
+      ∫ t, w t * Complex.exp (Complex.I * (((j.val : ℤ) - (k.val : ℤ) : ℤ) : ℂ) * (t : ℂ)) ∂μ =
+        Complex.Gamma (s + 1) * (Complex.Gamma (A + (j.val : ℂ) - (k.val : ℂ)))⁻¹ *
+          (Complex.Gamma (B - (j.val : ℂ) + (k.val : ℂ)))⁻¹) :
     (N.factorial : ℂ)⁻¹ * ∫ θ : Fin N → ℝ, (∏ i, w (θ i)) * unitCircleVandSq θ
         ∂(Measure.pi fun _ : Fin N ↦ μ) =
       ∏ j ∈ Finset.range N, (j.factorial : ℂ) * Complex.Gamma (s + 1 + (j : ℂ)) *
         (Complex.Gamma (A + (j : ℂ)))⁻¹ * (Complex.Gamma (B + (j : ℂ)))⁻¹ := by
   rw [andreief_vandermonde_unitCircle hw,
     show (Matrix.of fun j k : Fin N ↦
-        ∫ t, w t * Complex.exp (Complex.I * (((j.1 : ℤ) - (k.1 : ℤ) : ℤ) : ℂ) * (t : ℂ)) ∂μ) =
+        ∫ t, w t * Complex.exp (Complex.I * (((j.val : ℤ) - (k.val : ℤ) : ℤ) : ℂ) * (t : ℂ)) ∂μ) =
       Complex.Gamma (s + 1) • Matrix.of fun j k : Fin N ↦
-        (Complex.Gamma (A + (j.1 : ℂ) - (k.1 : ℂ)))⁻¹ *
-        (Complex.Gamma (B - (j.1 : ℂ) + (k.1 : ℂ)))⁻¹ by
+        (Complex.Gamma (A + (j.val : ℂ) - (k.val : ℂ)))⁻¹ *
+        (Complex.Gamma (B - (j.val : ℂ) + (k.val : ℂ)))⁻¹ by
       ext j k; simp only [Matrix.of_apply, Matrix.smul_apply, smul_eq_mul, hcoeff, ← mul_assoc],
     Matrix.det_smul, Fintype.card_fin, det_inv_Gamma_mul_inv_Gamma N A B,
     show Complex.Gamma (s + 1) ^ N = ∏ _ ∈ Finset.range N, Complex.Gamma (s + 1) by simp,
@@ -1181,17 +1187,17 @@ theorem circularMorrisIntegral_eq {s : ℂ} (hs : -1 < s.re) (ℓ : ℤ) (N : �
     show (2 * Real.pi : ℂ)⁻¹ * ∫ t in (-Real.pi)..Real.pi,
         (((‖(1 : ℂ) + Complex.exp (Complex.I * (t : ℂ))‖ : ℝ) : ℂ) ^ s *
           Complex.exp (-Complex.I * (ℓ : ℂ) * (t : ℂ))) *
-        Complex.exp (Complex.I * (((j.1 : ℤ) - (k.1 : ℤ) : ℤ) : ℂ) * (t : ℂ)) =
-      circularPowerFourierIntegral s ((j.1 : ℤ) - (k.1 : ℤ) - ℓ) by
+        Complex.exp (Complex.I * (((j.val : ℤ) - (k.val : ℤ) : ℤ) : ℂ) * (t : ℂ)) =
+      circularPowerFourierIntegral s ((j.val : ℤ) - (k.val : ℤ) - ℓ) by
       rw [circularPowerFourierIntegral_def]; congr 1
       refine intervalIntegral.integral_congr fun t ht ↦ ?_
       rw [Set.uIcc_of_le (by linarith [Real.pi_pos])] at ht
       rw [norm_one_add_exp_I_mul ht, mul_assoc, ← Complex.exp_add]; congr 2; push_cast; ring,
-    circularPowerFourierIntegral_eq hs ((j.1 : ℤ) - (k.1 : ℤ) - ℓ),
-    show s / 2 + 1 + (((j.1 : ℤ) - (k.1 : ℤ) - ℓ : ℤ) : ℂ) =
-      s / 2 + 1 - (ℓ : ℂ) + (j.1 : ℂ) - (k.1 : ℂ) by push_cast; ring,
-    show s / 2 + 1 - (((j.1 : ℤ) - (k.1 : ℤ) - ℓ : ℤ) : ℂ) =
-      s / 2 + 1 + (ℓ : ℂ) - (j.1 : ℂ) + (k.1 : ℂ) by push_cast; ring]
+    circularPowerFourierIntegral_eq hs ((j.val : ℤ) - (k.val : ℤ) - ℓ),
+    show s / 2 + 1 + (((j.val : ℤ) - (k.val : ℤ) - ℓ : ℤ) : ℂ) =
+      s / 2 + 1 - (ℓ : ℂ) + (j.val : ℂ) - (k.val : ℂ) by push_cast; ring,
+    show s / 2 + 1 - (((j.val : ℤ) - (k.val : ℤ) - ℓ : ℤ) : ℂ) =
+      s / 2 + 1 + (ℓ : ℂ) - (j.val : ℂ) + (k.val : ℂ) by push_cast; ring]
 
 /-- **Circular Morris integral** (`γ = 1`, `1 + e^{iθ}` form) on `(0, 2π]^N`. -/
 theorem circularMorrisIntegral_zeroTwoPi_eq {s : ℂ} (hs : -1 < s.re) (ℓ : ℤ) (N : ℕ) :
@@ -1302,7 +1308,7 @@ lemma integral_exp_I_mul_zeroTwoPi (n : ℤ) :
       show Complex.exp (Complex.I * (n : ℂ) * ((2 * Real.pi : ℝ) : ℂ)) = 1 by
         rw [show Complex.I * (n : ℂ) * ((2 * Real.pi : ℝ) : ℂ) =
             (n : ℂ) * (2 * Real.pi * Complex.I) by push_cast; ring,
-          Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow]]; simp
+          Complex.exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow]]; simp
 
 private lemma integral_one_add_exp_pow_mul_exp (s : ℕ) (m : ℤ) :
     ∫ t, (1 + Complex.exp (Complex.I * (t : ℂ))) ^ s *
@@ -1314,7 +1320,7 @@ private lemma integral_one_add_exp_pow_mul_exp (s : ℕ) (m : ℤ) :
       ∑ r ∈ Finset.range (s + 1), (s.choose r : ℂ) *
         Complex.exp (Complex.I * (((r : ℤ) + m : ℤ) : ℂ) * (t : ℂ)) := by
     rw [add_comm, add_pow, Finset.sum_mul]; refine Finset.sum_congr rfl fun r _ ↦ ?_
-    rw [one_pow, mul_one, ← Complex.exp_nat_mul, mul_comm _ (s.choose r : ℂ), mul_assoc,
+    rw [one_pow, mul_one, ← Complex.exp_natCast_mul, mul_comm _ (s.choose r : ℂ), mul_assoc,
       ← Complex.exp_add]
     congr 2; push_cast; ring
   have hint : ∀ r ∈ Finset.range (s + 1), Integrable (fun t : ℝ ↦ (s.choose r : ℂ) *
@@ -1371,18 +1377,18 @@ theorem circularBinomialMorrisIntegral_eq (s : ℕ) (ℓ : ℤ) (N : ℕ) :
     (B := (ℓ : ℂ) + 1) (by simp; linarith [Nat.cast_nonneg (α := ℝ) s]) (by ring) hw fun j k ↦ by
       rw [show (∫ t, ((1 + Complex.exp (Complex.I * (t : ℂ))) ^ s *
             Complex.exp (-Complex.I * (ℓ : ℂ) * (t : ℂ))) *
-          Complex.exp (Complex.I * (((j.1 : ℤ) - (k.1 : ℤ) : ℤ) : ℂ) * (t : ℂ))
+          Complex.exp (Complex.I * (((j.val : ℤ) - (k.val : ℤ) : ℤ) : ℂ) * (t : ℂ))
           ∂zeroTwoPiProbMeasure) =
           ∫ t, (1 + Complex.exp (Complex.I * (t : ℂ))) ^ s *
-            Complex.exp (Complex.I * (((j.1 : ℤ) - (k.1 : ℤ) - ℓ : ℤ) : ℂ) * (t : ℂ))
+            Complex.exp (Complex.I * (((j.val : ℤ) - (k.val : ℤ) - ℓ : ℤ) : ℂ) * (t : ℂ))
             ∂zeroTwoPiProbMeasure from integral_congr_ae (Filter.Eventually.of_forall fun t ↦ by
             dsimp only; rw [mul_assoc, ← Complex.exp_add]; congr 2; push_cast; ring),
-        integral_one_add_exp_pow_mul_exp s ((j.1 : ℤ) - (k.1 : ℤ) - ℓ),
+        integral_one_add_exp_pow_mul_exp s ((j.val : ℤ) - (k.val : ℤ) - ℓ),
         Complex.Gamma_nat_eq_factorial s,
-        show (s : ℂ) + (((j.1 : ℤ) - (k.1 : ℤ) - ℓ : ℤ) : ℂ) + 1 =
-          (s : ℂ) - (ℓ : ℂ) + 1 + (j.1 : ℂ) - (k.1 : ℂ) by push_cast; ring,
-        show -(((j.1 : ℤ) - (k.1 : ℤ) - ℓ : ℤ) : ℂ) + 1 =
-          (ℓ : ℂ) + 1 - (j.1 : ℂ) + (k.1 : ℂ) by push_cast; ring]
+        show (s : ℂ) + (((j.val : ℤ) - (k.val : ℤ) - ℓ : ℤ) : ℂ) + 1 =
+          (s : ℂ) - (ℓ : ℂ) + 1 + (j.val : ℂ) - (k.val : ℂ) by push_cast; ring,
+        show -(((j.val : ℤ) - (k.val : ℤ) - ℓ : ℤ) : ℂ) + 1 =
+          (ℓ : ℂ) + 1 - (j.val : ℂ) + (k.val : ℂ) by push_cast; ring]
   rw [h]; refine Finset.prod_congr rfl fun j _ ↦ ?_
   rw [show (s : ℂ) + 1 + (j : ℂ) = ((s + j : ℕ) : ℂ) + 1 by push_cast; ring,
     Complex.Gamma_nat_eq_factorial (s + j)]

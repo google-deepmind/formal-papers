@@ -38,6 +38,11 @@ theories of object-oriented concepts, semiconcepts, and protoconcepts (`ObjOrien
 - Concrete finite witness: `exists_finite_ooProtoconcept_separation` on `Fin 2 × Fin 2`
   demonstrating that `ObjOrientedProtoconcept` is nontrivial, fully contextual, and not pure,
   while `ObjOrientedSemiconcept` is nontrivial, pure, and not fully contextual.
+
+## References
+
+* Prosenjit Howlader, Mohua Banerjee, *Topological Representation of Double Boolean Algebras*,
+  arXiv:2103.11387 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -624,8 +629,8 @@ def Semiconcept.isoPureSubalgebra :
     rcases s.upperPolar_eq_or_lowerPolar_eq with h | h
     · exact Or.inl (Protoconcept.ext (by simp) (by simp [h]))
     · exact Or.inr (Protoconcept.ext (by simp [h]) (by simp))⟩
-  invFun p := ⟨p.1.extent, p.1.intent, by
-    rcases p.2 with h | h
+  invFun p := ⟨p.val.extent, p.val.intent, by
+    rcases p.property with h | h
     · exact Or.inl (by simpa using congrArg Protoconcept.intent h)
     · exact Or.inr (by simpa using congrArg Protoconcept.extent h)⟩
   left_inv _ := rfl
@@ -638,7 +643,7 @@ def Semiconcept.isoPureSubalgebra :
   map_bot' := Subtype.ext (Protoconcept.ext rfl rfl)
 
 @[simp, grind =] theorem Semiconcept.isoPureSubalgebra_apply (s : Semiconcept α β r) :
-    (Semiconcept.isoPureSubalgebra s).1 = s.toProtoconcept := rfl
+    (Semiconcept.isoPureSubalgebra s).val = s.toProtoconcept := rfl
 
 end ClassicalProtoSemi
 
@@ -1188,8 +1193,8 @@ def isoPureSubalgebra :
     rcases s.objNec_eq_or_propPos_eq with h | h
     · exact Or.inl (ObjOrientedProtoconcept.ext (by simp) (by simp [h]))
     · exact Or.inr (ObjOrientedProtoconcept.ext (by simp [h]) (by simp))⟩
-  invFun p := ⟨p.1.extent, p.1.intent, by
-    rcases p.2 with h | h
+  invFun p := ⟨p.val.extent, p.val.intent, by
+    rcases p.property with h | h
     · exact Or.inl (by simpa using congrArg ObjOrientedProtoconcept.intent h)
     · exact Or.inr (by simpa using congrArg ObjOrientedProtoconcept.extent h)⟩
   left_inv _ := rfl
@@ -1202,7 +1207,7 @@ def isoPureSubalgebra :
   map_bot' := Subtype.ext (ObjOrientedProtoconcept.ext rfl rfl)
 
 @[simp, grind =] theorem isoPureSubalgebra_apply (s : ObjOrientedSemiconcept α β r) :
-    (isoPureSubalgebra s).1 = s.toProtoconcept := rfl
+    (isoPureSubalgebra s).val = s.toProtoconcept := rfl
 
 /-- Transport of `ObjOrientedSemiconcept` along a context isomorphism $(e_\alpha, e_\beta)$. -/
 def isoOfContextIso {α₁ β₁ α₂ β₂ : Type*} {r₁ : α₁ → β₁ → Prop} {r₂ : α₂ → β₂ → Prop}

@@ -33,6 +33,11 @@ develops:
 - `Matrix.PosSemidef.eq_sum_vecMulVec_mul_star`,
   `Matrix.exists_posSemidef_not_posDef_rankOne_sum_fin_two`,
   `Matrix.rayleigh_elliptic_sharpness_witness_fin_two`.
+
+## References
+
+* Hüseyin Talha Şenyaşa, Gokhan Torun, *Golden states in resource theory of superposition*,
+  arXiv:2111.05690 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

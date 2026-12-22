@@ -89,6 +89,12 @@ Euclidean spectral theory of the Moore–Penrose pseudoinverse `Matrix.pinv` ove
   `Matrix.continuousOn_pinv_rank_eq`.
 - `Matrix.pinv_fin_two_by_three_witness`, `Matrix.pinv_rank_one_fin_two_witness`,
   `Matrix.pinv_discontinuity_fin_two_witness`, `Matrix.orthogonal_rotation_pow_witness_fin_two`.
+
+## References
+
+* Debasish Chatterjee, Peter Hokayem, Federico Ramponi, John Lygeros, *On mean-square
+  boundedness of stochastic linear systems with quantized observations*, arXiv:1103.4959 (2011)
+  (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -298,16 +304,9 @@ end ContinuousLinearMap
 
 namespace Matrix
 
-private lemma eq_zero_of_rank_eq_zero {𝕜 m n : Type*} [RCLike 𝕜] [Fintype n]
-    {A : Matrix m n 𝕜} (hr : A.rank = 0) : A = 0 := by
-  classical
-  have hrg : LinearMap.range A.toEuclideanLin = ⊥ :=
-    Submodule.finrank_eq_zero.mp (by rw [← A.rank_eq_finrank_range_toEuclideanLin, hr])
-  exact toEuclideanLin.injective (by simpa using LinearMap.range_eq_bot.mp hrg)
-
-private lemma rank_pos_of_ne_zero {𝕜 m n : Type*} [RCLike 𝕜] [Fintype n] {A : Matrix m n 𝕜}
+private lemma rank_pos_of_ne_zero {𝕜 m n : Type*} [Field 𝕜] [Finite n] {A : Matrix m n 𝕜}
     (hA : A ≠ 0) : 0 < A.rank :=
-  Nat.pos_of_ne_zero fun hr0 ↦ hA (eq_zero_of_rank_eq_zero hr0)
+  Nat.pos_of_ne_zero (mt rank_eq_zero_iff.mp hA)
 
 section EuclideanBridge
 
@@ -377,7 +376,7 @@ theorem singularValues_pinv_zero (A : Matrix m n 𝕜) :
     A.pinv.toEuclideanLin.singularValues 0 = (A.minPosSingularValue)⁻¹ := by
   rw [singularValues_pinv, minPosSingularValue_def]
   by_cases hr : A.rank = 0
-  · rw [eq_zero_of_rank_eq_zero hr]; simp
+  · rw [rank_eq_zero_iff.mp hr]; simp
   · simp [Nat.pos_of_ne_zero hr]
 
 omit [DecidableEq m] in
@@ -389,7 +388,7 @@ theorem minPosSingularValue_eq_smallestNonzeroSingularValue (A : Matrix m n 𝕜
   rw [minPosSingularValue_def, ContinuousLinearMap.smallestNonzeroSingularValue_def,
     LinearMap.coe_toContinuousLinearMap, ← A.rank_eq_finrank_range_toEuclideanLin]
   by_cases hr : A.rank = 0
-  · simp [eq_zero_of_rank_eq_zero hr]
+  · simp [rank_eq_zero_iff.mp hr]
   · simp [hr]
 
 /-- Conjugate transposition preserves `Matrix.minPosSingularValue`. -/
@@ -641,7 +640,7 @@ theorem norm_toLp_pinv_mulVec_le_div_of_rank_eq_card {A : Matrix m n ℝ}
 theorem exists_unit_norm_pinv_toEuclideanLin_eq {A : Matrix m n 𝕜} (hA : A ≠ 0) :
     ∃ y : EuclideanSpace 𝕜 m, ‖y‖ = 1 ∧
       ‖A.pinv.toEuclideanLin y‖ = (A.minPosSingularValue)⁻¹ := by
-  have hr : 0 < A.rank := Nat.pos_of_ne_zero fun hr0 ↦ hA (eq_zero_of_rank_eq_zero hr0)
+  have hr : 0 < A.rank := rank_pos_of_ne_zero hA
   have hrF : A.rank ≤ finrank 𝕜 (EuclideanSpace 𝕜 n) := by
     rw [A.rank_eq_finrank_range_toEuclideanLin]
     exact A.toEuclideanLin.finrank_range_le
@@ -1144,7 +1143,7 @@ theorem continuousOn_pinv_rank_eq (r : ℕ) :
   intro A hAr ε hε
   rcases eq_or_ne r 0 with rfl | hr0
   · refine ⟨1, one_pos, fun B hBr _ ↦ ?_⟩
-    simpa [eq_zero_of_rank_eq_zero hAr, eq_zero_of_rank_eq_zero hBr, pinv_zero] using hε
+    simpa [rank_eq_zero_iff.mp hAr, rank_eq_zero_iff.mp hBr, pinv_zero] using hε
   · have hA0 : A ≠ 0 := fun h ↦ hr0 (by simp [h] at hAr; exact hAr.symm)
     have hσ_pos : 0 < A.minPosSingularValue := minPosSingularValue_pos_iff.mpr hA0
     let C : ℝ := 7 * (A.minPosSingularValue)⁻¹ ^ 2

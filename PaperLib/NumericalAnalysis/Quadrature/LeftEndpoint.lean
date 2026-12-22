@@ -85,6 +85,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   1989, Chapter 5.
 - J. Stoer and R. Bulirsch, *Introduction to Numerical Analysis*, 3rd ed., Texts in Applied
   Mathematics **12**, Springer-Verlag, New York, 2002, Chapter 3.
+* Maurizio Ceseri, Roberto Natalini, Mario Pezzella, *An Integro-differential Model of Cadmium
+  Yellow Photodegradation*, arXiv:2411.06997 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -153,10 +155,10 @@ theorem mul_leftEndpointStep_div_two_eq (M a b : ℝ) (J : ℕ) :
 /-- The $j$-th left-endpoint quadrature node $a + j (b - a) / J$ for $j \in \mathrm{Fin}\,J$ on
 $[a, b]$. -/
 @[expose] def leftEndpointNode (a b : ℝ) (J : ℕ) (j : Fin J) : ℝ :=
-  a + (j.1 : ℝ) * leftEndpointStep a b J
+  a + (j.val : ℝ) * leftEndpointStep a b J
 
 theorem leftEndpointNode_def (a b : ℝ) (J : ℕ) (j : Fin J) :
-    leftEndpointNode a b J j = a + (j.1 : ℝ) * leftEndpointStep a b J := rfl
+    leftEndpointNode a b J j = a + (j.val : ℝ) * leftEndpointStep a b J := rfl
 
 @[simp, grind =] theorem leftEndpointNode_self (a : ℝ) (J : ℕ) (j : Fin J) :
     leftEndpointNode a a J j = a := by simp [leftEndpointNode_def]
@@ -168,11 +170,11 @@ theorem leftEndpointNode_def (a b : ℝ) (J : ℕ) (j : Fin J) :
 /-- For $a < b$, every left-endpoint node lies in $[a, b)$. -/
 theorem leftEndpointNode_mem_Ico {a b : ℝ} {J : ℕ} (hab : a < b) (j : Fin J) :
     leftEndpointNode a b J j ∈ Ico a b := by
-  have hJ : 0 < J := Nat.zero_lt_of_lt j.2
-  have hmul := mul_lt_mul_of_pos_right (show (j.1 : ℝ) < (J : ℝ) by exact_mod_cast j.2)
+  have hJ : 0 < J := Nat.zero_lt_of_lt j.isLt
+  have hmul := mul_lt_mul_of_pos_right (show (j.val : ℝ) < (J : ℝ) by exact_mod_cast j.isLt)
     (leftEndpointStep_pos hab hJ)
   rw [natCast_mul_leftEndpointStep hJ] at hmul; rw [leftEndpointNode_def]
-  exact ⟨by nlinarith [Nat.cast_nonneg (α := ℝ) j.1, leftEndpointStep_pos hab hJ], by linarith⟩
+  exact ⟨by nlinarith [Nat.cast_nonneg (α := ℝ) j.val, leftEndpointStep_pos hab hJ], by linarith⟩
 
 /-- For $a \le b$, every left-endpoint node lies in $[a, b]$. -/
 theorem leftEndpointNode_mem_Icc {a b : ℝ} {J : ℕ} (hab : a ≤ b) (j : Fin J) :
@@ -185,7 +187,7 @@ theorem leftEndpointNode_mem_Icc {a b : ℝ} {J : ℕ} (hab : a ≤ b) (j : Fin 
 theorem leftEndpointNode_mono {a b : ℝ} {J : ℕ} (hab : a ≤ b) :
     Monotone (leftEndpointNode a b J) := fun i j hij ↦ by
   rw [leftEndpointNode_def, leftEndpointNode_def]
-  have hle : (i.1 : ℝ) ≤ (j.1 : ℝ) := Nat.cast_le.mpr hij
+  have hle : (i.val : ℝ) ≤ (j.val : ℝ) := Nat.cast_le.mpr hij
   gcongr; exact leftEndpointStep_nonneg hab
 
 /-- Strict monotonicity of `Quadrature.leftEndpointNode` for $a < b$. -/
@@ -193,7 +195,7 @@ theorem leftEndpointNode_strictMono {a b : ℝ} {J : ℕ} (hab : a < b) :
     StrictMono (leftEndpointNode a b J) := fun i j hij ↦ by
   rw [leftEndpointNode_def, leftEndpointNode_def]
   linarith [mul_lt_mul_of_pos_right (Nat.cast_lt.mpr hij)
-    (leftEndpointStep_pos hab (Nat.zero_lt_of_lt j.2))]
+    (leftEndpointStep_pos hab (Nat.zero_lt_of_lt j.isLt))]
 
 /-- Each panel's right-endpoint and left-endpoint nodes differ by `Quadrature.leftEndpointStep`. -/
 theorem rightEndpointNode_sub_leftEndpointNode (a b : ℝ) (J : ℕ) (j : Fin J) :
@@ -208,14 +210,14 @@ theorem leftEndpointNode_le_rightEndpointNode {a b : ℝ} {J : ℕ} (hab : a ≤
 
 /-- Bridge from `Quadrature.leftEndpointNode` to `intervalIntegral.trapezoidalNode`. -/
 theorem leftEndpointNode_eq_trapezoidalNode (a b : ℝ) (J : ℕ) (j : Fin J) :
-    leftEndpointNode a b J j = intervalIntegral.trapezoidalNode a b J j.1 := by
+    leftEndpointNode a b J j = intervalIntegral.trapezoidalNode a b J j.val := by
   rw [leftEndpointNode_def, intervalIntegral.trapezoidalNode_def,
     leftEndpointStep_eq_trapezoidalStep]
 
 /-- Specialization of `Quadrature.leftEndpointNode` on $[0, T]$ to `Quadrature.uniformGridPoint`.
 -/
 theorem leftEndpointNode_zero_left (T : ℝ) (J : ℕ) (j : Fin J) :
-    leftEndpointNode 0 T J j = uniformGridPoint T J j.1 := by
+    leftEndpointNode 0 T J j = uniformGridPoint T J j.val := by
   rw [leftEndpointNode_def, uniformGridPoint_def, leftEndpointStep_zero_left, zero_add]
 
 /-! ### Composite Left-Endpoint Sums, Range Formulas, and Trapezoidal Bridges -/
@@ -336,7 +338,7 @@ theorem compositeLeftEndpointSum_unit_eq_range (f : ℝ → ℝ) {J : ℕ} (hJ :
   exact congrArg _ (Finset.sum_congr rfl fun r _ ↦ by rw [zero_add, mul_one_div])
 
 private lemma rightEndpointNode_eq_trapezoidalNode_succ (a b : ℝ) (J : ℕ) (j : Fin J) :
-    rightEndpointNode a b J j = intervalIntegral.trapezoidalNode a b J (j.1 + 1) := by
+    rightEndpointNode a b J j = intervalIntegral.trapezoidalNode a b J (j.val + 1) := by
   rw [rightEndpointNode_def, intervalIntegral.trapezoidalNode_def,
     ← leftEndpointStep_eq_rightEndpointStep, leftEndpointStep_eq_trapezoidalStep]
 
@@ -391,7 +393,7 @@ theorem leftEndpointQuadrature_def (f : ℝ → ℝ) (T : ℝ) (J : ℕ) :
 /-- Uniform-grid sum formula for `Quadrature.leftEndpointQuadrature` on $[0, T]$. -/
 theorem leftEndpointQuadrature_eq_sum (f : ℝ → ℝ) (T : ℝ) (J : ℕ) :
     leftEndpointQuadrature f T J =
-      uniformTimeStep T J * ∑ j : Fin J, f (uniformGridPoint T J j.1) := by
+      uniformTimeStep T J * ∑ j : Fin J, f (uniformGridPoint T J j.val) := by
   rw [leftEndpointQuadrature_def, compositeLeftEndpointSum_def, leftEndpointStep_zero_left]
   exact congrArg _ (Finset.sum_congr rfl fun j _ ↦ by rw [leftEndpointNode_zero_left])
 

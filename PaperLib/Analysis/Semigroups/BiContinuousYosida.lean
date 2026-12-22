@@ -33,6 +33,11 @@ spaces, under standard Lean axioms.
 * `LocallyConvex.BiContinuousSemigroup.yosida_contraction_of_biDense_dissipative`,
   `LocallyConvex.BiContinuousSemigroup.biContinuous_contraction_iff_surjective`,
   `LocallyConvex.BiContinuousSemigroup.biContinuous_contraction_seminorms_iff`
+
+## References
+
+* Karsten Kruse, Christian Seifert, *A note on the Lumer--Phillips theorem for bi-continuous
+  semigroups*, arXiv:2206.00887 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,20 +124,23 @@ private lemma duhamel_orbit_continuousOn (U V : BiContinuousSemigroup S) (x : X)
   let _ : IsTopologicalAddGroup S.Mixed := S.isHausdorffLCS_mixed.toIsTopologicalAddGroup
   rw [continuousOn_iff_continuous_domRestrict]
   refine SeqContinuous.continuous fun {s} {s₀} hs ↦ ?_
-  have hs_val := (continuous_subtype_val.tendsto s₀).comp hs; let u₀ : X := V (s₀ : ℝ).toNNReal x
+  have hs_val := (continuous_subtypeVal.tendsto s₀).comp hs; let u₀ : X := V (s₀ : ℝ).toNNReal x
   have hu_mix : Tendsto (fun n ↦ V (s n : ℝ).toNNReal x) atTop (@nhds X S.mixedTopology u₀) :=
-    S.tendsto_mixedTopology_iff.mpr ⟨(V.isBounded_orbit_image x t.2 (a := 0)).subset <| by
-      rintro _ ⟨n, rfl⟩; exact mem_image_of_mem _ (s n).2,
+    S.tendsto_mixedTopology_iff.mpr ⟨(V.isBounded_orbit_image x t.val_nonneg (a := 0)).subset <| by
+      rintro _ ⟨n, rfl⟩; exact mem_image_of_mem _ (s n).property,
       (((V.continuous_coarse_orbit x).comp continuous_real_toNNReal).tendsto (s₀ : ℝ)).comp
         hs_val⟩
   have hp1 := U.tendsto_uniform_mixed_zero t hu_mix (Eventually.of_forall fun n ↦
     ⟨NNReal.coe_nonneg _, NNReal.coe_le_coe.mp (by
-      rw [Real.coe_toNNReal _ (sub_nonneg.mpr (s n).2.2)]; exact sub_le_self _ (s n).2.1)⟩)
+      rw [Real.coe_toNNReal _ (sub_nonneg.mpr (s n).property.2)]
+      exact sub_le_self _ (s n).property.1)⟩)
   have hp2 : Tendsto (fun n ↦ toWithLinTop 𝕜 S.mixedTopology
       (U ((t : ℝ) - (s n : ℝ)).toNNReal u₀)) atTop
       (𝓝 (toWithLinTop 𝕜 S.mixedTopology (U ((t : ℝ) - (s₀ : ℝ)).toNNReal u₀))) :=
-    S.tendsto_mixedTopology_iff.mpr ⟨(U.isBounded_orbit_image u₀ t.2 (a := 0)).subset <| by
-      rintro _ ⟨n, rfl⟩; exact ⟨_, ⟨sub_nonneg.mpr (s n).2.2, sub_le_self _ (s n).2.1⟩, rfl⟩,
+    S.tendsto_mixedTopology_iff.mpr ⟨(U.isBounded_orbit_image u₀ t.val_nonneg
+        (a := 0)).subset <| by
+      rintro _ ⟨n, rfl⟩
+      exact ⟨_, ⟨sub_nonneg.mpr (s n).property.2, sub_le_self _ (s n).property.1⟩, rfl⟩,
       (((U.continuous_coarse_orbit u₀).comp (continuous_real_toNNReal.comp
         (continuous_const.sub continuous_id))).tendsto (s₀ : ℝ)).comp hs_val⟩
   have hsum := hp1.add hp2; rw [zero_add] at hsum; exact (hsum.congr fun n ↦ by
@@ -179,10 +187,10 @@ theorem eq_of_generator_eq [IsSeqComplete S.Mixed] {U V : BiContinuousSemigroup 
         rw [toNNReal_add_comm_left (s := s) hs.1.le hh0.le, V.map_add_apply,
           toNNReal_sub_add (s := s) (by linarith) hh0.le, U.map_add_apply,
           ← (U _).map_sub, ← (U _).map_smul, ← smul_sub]; congr 1; congr 1; abel
-    have hftc := S.seqIntervalIntegral_eq_sub_of_hasDeriv_right t.2
+    have hftc := S.seqIntervalIntegral_eq_sub_of_hasDeriv_right t.val_nonneg
       (duhamel_orbit_continuousOn U V (x : X) t) continuousOn_const
       (isBounded_iff_forall_norm_le.mpr ⟨0, by rintro _ ⟨_, _, rfl⟩; simp⟩) hderiv
-    rw [S.seqIntervalIntegral_const (0 : X) t.2, smul_zero] at hftc
+    rw [S.seqIntervalIntegral_const (0 : X) t.val_nonneg, smul_zero] at hftc
     change 0 = F (t : ℝ) - F 0 at hftc
     rw [show F 0 = U t (x : X) by simp [F, Real.toNNReal_zero, Real.toNNReal_coe],
       show F (t : ℝ) = V t (x : X) by simp [F, Real.toNNReal_zero, Real.toNNReal_coe]] at hftc
@@ -213,13 +221,13 @@ private lemma tendsto_inv_smul_seqIntervalIntegral_coarse (S : SaksSpace 𝕜 X)
   let e := toWithLinTop 𝕜 S.coarseTopology
   let _ : IsTopologicalAddGroup S.Coarse := S.isHausdorffLCS_coarse.toIsTopologicalAddGroup
   refine ((PolynormableSpace.withSeminorms 𝕜 S.Coarse).tendsto_nhds _ (e (g 0))).mpr
-    fun p ε hε ↦ ?_; let p₀ : Seminorm 𝕜 X := p.1.comp e.toLinearMap
+    fun p ε hε ↦ ?_; let p₀ : Seminorm 𝕜 X := p.val.comp e.toLinearMap
   have hcont_p : Tendsto (fun s : ℝ ↦ p₀ (g s - g 0)) (𝓝[≥] 0) (𝓝 0) := by
-    have h1 := (p.2.tendsto 0).comp (by simpa [e, sub_self] using
+    have h1 := (p.property.tendsto 0).comp (by simpa [e, sub_self] using
       (hg_cont 0 (mem_Ici.mpr le_rfl)).tendsto.sub_const (e (g 0)) :
       Tendsto (fun s : ℝ ↦ e (g s) - e (g 0)) (𝓝[≥] 0) (𝓝 0))
     rw [_root_.map_zero] at h1; exact h1.congr' (Eventually.of_forall fun s ↦ by
-      change p.1 (e (g s) - e (g 0)) = p₀ (g s - g 0); rw [← map_sub]; rfl)
+      change p.val (e (g s) - e (g 0)) = p₀ (g s - g 0); rw [← map_sub]; rfl)
   obtain ⟨U, hU_open, h0U, hU_within⟩ := mem_nhdsWithin.mp ((tendsto_order.mp hcont_p).2 ε hε)
   obtain ⟨δ, hδ_pos, hδ⟩ := Metric.isOpen_iff.mp hU_open 0 h0U
   filter_upwards [Ioo_mem_nhdsGT hδ_pos] with h hh; have hh_pos : 0 < h := hh.1
@@ -238,17 +246,17 @@ private lemma tendsto_inv_smul_seqIntervalIntegral_coarse (S : SaksSpace 𝕜 X)
     rw [S.seqIntervalIntegral_const (g 0) hh_pos.le, sub_zero] at hdiff
     rw [hdiff, smul_sub, smul_smul, ← RingHom.map_mul, inv_mul_cancel₀ hh_pos.ne',
       RingHom.map_one, one_smul]
-  change p.1 (e (algebraMap ℝ 𝕜 h⁻¹ • S.seqIntervalIntegral g 0 h) - e (g 0)) < ε
+  change p.val (e (algebraMap ℝ 𝕜 h⁻¹ • S.seqIntervalIntegral g 0 h) - e (g 0)) < ε
   rw [← map_sub, heq]; change p₀ (algebraMap ℝ 𝕜 h⁻¹ • _) < ε
   rw [map_smul_eq_mul, norm_algebraMap', Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hh_pos)]
-  have hp₀c : Continuous (p₀.comp e.symm.toLinearMap) := p.2
+  have hp₀c : Continuous (p₀.comp e.symm.toLinearMap) := p.property
   obtain ⟨s₀, hs₀, hs₀_max⟩ := isCompact_Icc.exists_isMaxOn ⟨0, left_mem_Icc.mpr hh_pos.le⟩
     (hp₀c.comp_continuousOn hsub_cont)
   have hint_le : ∫ s in (0 : ℝ)..h, p₀ (g s - g 0) ≤ h * p₀ (g s₀ - g 0) :=
     (intervalIntegral.integral_mono_on hh_pos.le (hp₀c.comp_continuousOn
       (hsub_cont.mono (uIcc_of_le hh_pos.le).subset)).intervalIntegrable
       intervalIntegrable_const fun s hs ↦ hs₀_max hs).trans_eq (by simp)
-  exact ((mul_le_mul_of_nonneg_left ((S.seminorm_seqIntervalIntegral_le hh_pos.le p₀ p.2
+  exact ((mul_le_mul_of_nonneg_left ((S.seminorm_seqIntervalIntegral_le hh_pos.le p₀ p.property
     hsub_cont hsub_bdd).trans hint_le) (inv_nonneg.mpr hh_pos.le)).trans_eq
     (inv_mul_cancel_left₀ hh_pos.ne' _)).trans_lt (hU_within ⟨hδ (by
       rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_nonneg hs₀.1]
@@ -312,7 +320,7 @@ private lemma laplaceIntegrand_isBounded (T : BiContinuousSemigroup S) (lam : �
   exact mul_le_mul (Real.exp_le_exp.mpr (mul_le_mul (le_max_left (-lam) 0) hs.2 hs.1
     (le_max_right (-lam) 0))) (((T _).le_opNorm x).trans (mul_le_mul_of_nonneg_right
     ((hexp _).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (mul_le_mul (le_max_left ω 0)
-      (by rw [Real.coe_toNNReal s hs.1]; exact hs.2) s.toNNReal.2 (le_max_right ω 0)))
+      (by rw [Real.coe_toNNReal s hs.1]; exact hs.2) s.toNNReal.val_nonneg (le_max_right ω 0)))
       (by positivity))) (norm_nonneg x))) (norm_nonneg _) (Real.exp_pos _).le
 
 private lemma laplaceIntegrand_norm_le (T : BiContinuousSemigroup S) {lam M ω : ℝ}
@@ -595,12 +603,12 @@ theorem isResolventAt_generator_laplaceResolvent [IsSeqComplete S.Mixed]
     exact tendsto_nhds_unique (T.laplaceResolvent_tendsto hω hlam _)
       (hlim_sub.congr fun N ↦ (hftc N).symm)
 
-/-- If `T` has exponential type `ω < lam`, then `algebraMap ℝ 𝕜 lam ∈ T.generator.resolventSet`.
--/
+/-- If `T` has exponential type `ω < lam`, then
+`algebraMap ℝ 𝕜 lam ∈ T.generator.continuousResolventSet`. -/
 theorem mem_resolventSet_generator [IsSeqComplete S.Mixed] (T : BiContinuousSemigroup S)
     {lam ω : ℝ} (hω : T.HasType ω) (hlam : ω < lam) :
-    algebraMap ℝ 𝕜 lam ∈ T.generator.resolventSet :=
-  (T.isResolventAt_generator_laplaceResolvent hω hlam).mem_resolventSet
+    algebraMap ℝ 𝕜 lam ∈ T.generator.continuousResolventSet :=
+  (T.isResolventAt_generator_laplaceResolvent hω hlam).mem_continuousResolventSet
 
 /-- For `T` of exponential type `ω < lam`, `T.generator.resolvent (algebraMap ℝ 𝕜 lam)` equals
 `T.laplaceResolvent lam`. -/
@@ -821,7 +829,8 @@ private lemma norm_yosidaExp_le {A : X →ₗ.[𝕜] X}
 omit [CompleteSpace X] in
 private lemma seminorm_pow_resolvent_le {A : X →ₗ.[𝕜] X} {Γ : Set (Seminorm 𝕜 X)}
     (hA : A.IsSeminormDissipative Γ) {lam : ℝ} (hlam : 0 < lam)
-    (hres : algebraMap ℝ 𝕜 lam ∈ A.resolventSet) {p : Seminorm 𝕜 X} (hp : p ∈ Γ) (k : ℕ) (x : X) :
+    (hres : algebraMap ℝ 𝕜 lam ∈ A.continuousResolventSet) {p : Seminorm 𝕜 X} (hp : p ∈ Γ)
+    (k : ℕ) (x : X) :
     p (((A.resolvent (algebraMap ℝ 𝕜 lam)) ^ k) x) ≤ (lam⁻¹) ^ k * p x := by
   induction k generalizing x with | zero => simp | succ k ih =>
     rw [show ((A.resolvent (algebraMap ℝ 𝕜 lam)) ^ (k + 1)) x = A.resolvent (algebraMap ℝ 𝕜 lam)
@@ -836,8 +845,8 @@ private lemma seminorm_sum_le (p : Seminorm 𝕜 X) (s : Finset ℕ) (f : ℕ �
 
 private lemma seminorm_yosidaExp_le {A : X →ₗ.[𝕜] X} {Γ : Set (Seminorm 𝕜 X)}
     (hA : A.IsSeminormDissipative Γ) (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈
-      A.resolventSet) (hp_norm : ∀ p ∈ Γ, ∀ x : X, p x ≤ ‖x‖) (n : ℕ) {t : ℝ} (ht : 0 ≤ t)
-    {p : Seminorm 𝕜 X} (hp : p ∈ Γ) (x : X) : p (yosidaExp A n t x) ≤ p x := by
+      A.continuousResolventSet) (hp_norm : ∀ p ∈ Γ, ∀ x : X, p x ≤ ‖x‖) (n : ℕ) {t : ℝ}
+    (ht : 0 ≤ t) {p : Seminorm 𝕜 X} (hp : p ∈ Γ) (x : X) : p (yosidaExp A n t x) ≤ p x := by
   let _ : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
   let lam : ℝ := (n : ℝ) + 1; have hlam : 0 < lam := by positivity
   let B : X →L[𝕜] X := algebraMap ℝ 𝕜 (t * lam ^ 2) • A.resolvent (algebraMap ℝ 𝕜 lam)
@@ -905,8 +914,9 @@ private lemma hasDerivAt_yosidaExp_apply (A : X →ₗ.[𝕜] X) (n : ℕ) (t : 
 
 private lemma seminorm_yosidaExp_sub_le {A : X →ₗ.[𝕜] X} {Γ : Set (Seminorm 𝕜 X)}
     (hA : A.IsSeminormDissipative Γ) (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈
-      A.resolventSet) (hp_norm : ∀ p ∈ Γ, ∀ x : X, p x ≤ ‖x‖) (m n : ℕ) {t : ℝ} (ht : 0 ≤ t)
-    {p : Seminorm 𝕜 X} (hp : p ∈ Γ) (x : X) : p (yosidaExp A m t x - yosidaExp A n t x) ≤
+      A.continuousResolventSet) (hp_norm : ∀ p ∈ Γ, ∀ x : X, p x ≤ ‖x‖) (m n : ℕ) {t : ℝ}
+    (ht : 0 ≤ t) {p : Seminorm 𝕜 X} (hp : p ∈ Γ) (x : X) :
+    p (yosidaExp A m t x - yosidaExp A n t x) ≤
       t * p (A.yosidaApproximation (algebraMap ℝ 𝕜 ((m : ℝ) + 1)) x -
         A.yosidaApproximation (algebraMap ℝ 𝕜 ((n : ℝ) + 1)) x) := by
   let _ : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
@@ -954,7 +964,7 @@ private lemma seminorm_yosidaExp_sub_le {A : X →ₗ.[𝕜] X} {Γ : Set (Semin
 
 private lemma tendsto_yosida_seminorm_of_biDense {S : SaksSpace 𝕜 X} {Γ : Set (Seminorm 𝕜 X)}
     {A : X →ₗ.[𝕜] X} (hD : S.IsBiDenseDomain A) (hA : A.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ A.resolventSet)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ A.continuousResolventSet)
     {p : Seminorm 𝕜 X} (hp : p ∈ Γ) (hp_seq : ∀ {u : ℕ → X} {z : X},
       Tendsto u atTop (@nhds X S.mixedTopology z) → Tendsto (fun n ↦ p (u n - z)) atTop (𝓝 0))
     (x : A.domain) : Tendsto (fun n : ℕ ↦
@@ -1013,7 +1023,7 @@ theorem BiContinuousSemigroup.yosida_contraction_of_biDense_dissipative
   let ec := toWithLinTop 𝕜 S.coarseTopology; let em := toWithLinTop 𝕜 S.mixedTopology
   have hAnorm := hA.isNormDissipative_of_isNormingSeminormSystem hΓ
   obtain ⟨lam₀, hlam₀, hsurj₀⟩ := hsurj
-  have hres (lam : ℝ) (hlam : 0 < lam) : algebraMap ℝ 𝕜 lam ∈ A.resolventSet :=
+  have hres (lam : ℝ) (hlam : 0 < lam) : algebraMap ℝ 𝕜 lam ∈ A.continuousResolventSet :=
     hAnorm.mem_resolventSet_of_exists_surjective hlam₀ hsurj₀ hlam
   have hres_norm (lam : ℝ) (hlam : 0 < lam) : ‖A.resolvent (algebraMap ℝ 𝕜 lam)‖ ≤ lam⁻¹ :=
     hAnorm.resolvent_norm_le hlam (hres lam hlam)
@@ -1045,7 +1055,7 @@ theorem BiContinuousSemigroup.yosida_contraction_of_biDense_dissipative
   have hcoarse_of_sem {f : ℕ → X} (hf : ∀ p ∈ Γ, Tendsto (fun n ↦ p (f n)) atTop (𝓝 0)) :
       Tendsto (fun n ↦ ec (f n)) atTop (𝓝 0) := by
     refine (PolynormableSpace.withSeminorms 𝕜 S.Coarse).tendsto_nhds _ 0 |>.mpr fun q ε hε ↦ ?_
-    obtain ⟨p, hpΓ, C, hq_le⟩ := hq_bound (q.1.comp ec.toLinearMap) q.2
+    obtain ⟨p, hpΓ, C, hq_le⟩ := hq_bound (q.val.comp ec.toLinearMap) q.property
     filter_upwards [(tendsto_order.mp (hf p hpΓ)).2 (ε / ((C : ℝ) + 1)) (by positivity)] with n hn
     rw [sub_zero]; exact hq_lt hq_le hn
   let Y (n : ℕ) := A.yosidaApproximation (algebraMap ℝ 𝕜 ((n : ℝ) + 1))
@@ -1067,7 +1077,7 @@ theorem BiContinuousSemigroup.yosida_contraction_of_biDense_dissipative
       exact htri.trans_lt ((add_lt_add (hN m hm) (hN n hn)).trans_eq (by field_simp; ring))
     have h2' : p (yosidaExp A m t uk - yosidaExp A n t uk) < ε / (3 * K) :=
       (seminorm_yosidaExp_sub_le hA hres hp_norm m n ht.1 hpΓ uk).trans_lt
-        ((mul_le_mul ht.2 hAmAn.le (apply_nonneg p _) T₀.2).trans_lt
+        ((mul_le_mul ht.2 hAmAn.le (apply_nonneg p _) T₀.val_nonneg).trans_lt
           ((mul_lt_mul_of_pos_right (lt_add_one _) (by positivity)).trans_eq
             (by rw [← div_div, mul_div_cancel₀ _ hT₁.ne'])))
     rw [show yosidaExp A m t y - yosidaExp A n t y = yosidaExp A m t (y - uk) +
@@ -1083,19 +1093,20 @@ theorem BiContinuousSemigroup.yosida_contraction_of_biDense_dissipative
     rw [CauchySeq, cauchy_map_iff, uniformity_eq_comap_nhds_zero S.Mixed, tendsto_comap_iff]
     refine ⟨inferInstance, (hws.tendsto_nhds _ 0).mpr fun q ε hε ↦ ?_⟩
     let R : ℝ := ‖y‖ + 1; have hR : 0 < R := by positivity
-    obtain ⟨p, hp_c, hp_le⟩ := (mem_mixedSeminorms_iff.mp q.2) (ε / (4 * R)) (by positivity)
+    obtain ⟨p, hp_c, hp_le⟩ := (mem_mixedSeminorms_iff.mp q.property) (ε / (4 * R)) (by positivity)
     obtain ⟨N, hN⟩ := h_unif_cauchy t y p hp_c (half_pos hε)
     refine mem_prod_iff.mpr ⟨Ici N, eventually_ge_atTop N, Ici N, eventually_ge_atTop N,
       fun ⟨m, n⟩ ⟨hm, hn⟩ ↦ ?_⟩
     have hnorm_diff : ‖yosidaExp A n (t : ℝ) y - yosidaExp A m (t : ℝ) y‖ ≤ 2 * R :=
-      (norm_sub_le _ _).trans ((add_le_add (hyo_bd n t.2 y) (hyo_bd m t.2 y)).trans
-        (by dsimp only [R]; linarith))
+      (norm_sub_le _ _).trans
+        ((add_le_add (hyo_bd n t.val_nonneg y) (hyo_bd m t.val_nonneg y)).trans
+          (by dsimp only [R]; linarith))
     have h_bd2 : ε / (4 * R) * ‖yosidaExp A n (t : ℝ) y - yosidaExp A m (t : ℝ) y‖ ≤ ε / 2 :=
       (mul_le_mul_of_nonneg_left hnorm_diff (by positivity)).trans_eq (by field_simp; ring)
-    change q.1 (em.symm (em (yosidaExp A n (t : ℝ) y) - em (yosidaExp A m (t : ℝ) y) - 0)) < ε
+    change q.val (em.symm (em (yosidaExp A n (t : ℝ) y) - em (yosidaExp A m (t : ℝ) y) - 0)) < ε
     rw [sub_zero, ← map_sub, toWithLinTop_symm_apply]
     linarith [hp_le (yosidaExp A n (t : ℝ) y - yosidaExp A m (t : ℝ) y),
-      hN n hn m hm (t : ℝ) ⟨t.2, le_rfl⟩, h_bd2]
+      hN n hn m hm (t : ℝ) ⟨t.val_nonneg, le_rfl⟩, h_bd2]
   let Tfun : ℝ≥0 → X → X :=
     fun t y ↦ em.symm (limUnder atTop fun n ↦ em (yosidaExp A n (t : ℝ) y))
   have hT_lim_mix (t : ℝ≥0) (y : X) :
@@ -1111,25 +1122,26 @@ theorem BiContinuousSemigroup.yosida_contraction_of_biDense_dissipative
         (@nhds X S.coarseTopology (Tfun t y)) := hT_lim_coarse t y
     simpa [Metric.mem_closedBall, dist_zero_right] using (S.isClosed_closedBall_coarse ‖y‖
       ).mem_of_tendsto hT_c (Eventually.of_forall fun n ↦ by
-        rw [Metric.mem_closedBall, dist_zero_right]; exact hyo_bd n t.2 y)
+        rw [Metric.mem_closedBall, dist_zero_right]; exact hyo_bd n t.val_nonneg y)
   have hT_sem_le (t : ℝ≥0) {p : Seminorm 𝕜 X} (hp : p ∈ Γ) (x : X) : p (Tfun t x) ≤ p x :=
     le_of_tendsto (((show Continuous (fun z : WithLinTop υ ↦ p ((toWithLinTop 𝕜 υ).symm z)) from
       hΓ.isSeminormSystem.continuous_of_mem hp).tendsto _).comp (h_seq _ _ (hT_lim_mix t x)))
-      (Eventually.of_forall fun n ↦ seminorm_yosidaExp_le hA hres hp_norm n t.2 hp x)
+      (Eventually.of_forall fun n ↦ seminorm_yosidaExp_le hA hres hp_norm n t.val_nonneg hp x)
   have hT_unif_coarse (T₀ : ℝ≥0) (y : X) :
       TendstoUniformlyOn (fun n (t : ℝ≥0) ↦ ec (yosidaExp A n (t : ℝ) y))
         (fun t ↦ ec (Tfun t y)) atTop (Icc 0 T₀) := by
     rw [tendstoUniformlyOn_iff_tendsto, uniformity_eq_comap_nhds_zero S.Coarse, tendsto_comap_iff]
     refine ((PolynormableSpace.withSeminorms 𝕜 S.Coarse).tendsto_nhds _ 0).mpr fun q ε hε ↦ ?_
-    obtain ⟨N, hN⟩ := h_unif_cauchy T₀ y (q.1.comp ec.toLinearMap) q.2 (half_pos hε)
+    obtain ⟨N, hN⟩ := h_unif_cauchy T₀ y (q.val.comp ec.toLinearMap) q.property (half_pos hε)
     refine mem_prod_iff.mpr ⟨Ici N, eventually_ge_atTop N, Icc 0 T₀, mem_principal_self _,
       fun ⟨n, t⟩ ⟨hn, ht⟩ ↦ ?_⟩
-    have hlim_mn : Tendsto (fun m ↦ q.1 (ec (yosidaExp A m (t : ℝ) y - yosidaExp A n (t : ℝ) y)))
-        atTop (𝓝 (q.1 (ec (Tfun t y) - ec (yosidaExp A n (t : ℝ) y)))) :=
-      ((q.2.tendsto _).comp ((hT_lim_coarse t y).sub_const _)).congr fun m ↦ by rw [map_sub]; rfl
-    change q.1 (ec (yosidaExp A n (t : ℝ) y) - ec (Tfun t y) - 0) < ε; rw [sub_zero, map_sub_rev]
+    have hlim_mn : Tendsto (fun m ↦ q.val (ec (yosidaExp A m (t : ℝ) y - yosidaExp A n (t : ℝ) y)))
+        atTop (𝓝 (q.val (ec (Tfun t y) - ec (yosidaExp A n (t : ℝ) y)))) :=
+      ((q.property.tendsto _).comp ((hT_lim_coarse t y).sub_const _)).congr fun m ↦ by
+        rw [map_sub]; rfl
+    change q.val (ec (yosidaExp A n (t : ℝ) y) - ec (Tfun t y) - 0) < ε; rw [sub_zero, map_sub_rev]
     exact (le_of_tendsto hlim_mn (eventually_atTop.mpr ⟨N, fun m hm ↦
-      (hN m hm n hn (t : ℝ) ⟨t.2, ht.2⟩).le⟩)).trans_lt (half_lt_self hε)
+      (hN m hm n hn (t : ℝ) ⟨t.val_nonneg, ht.2⟩).le⟩)).trans_lt (half_lt_self hε)
   have hT_add (t : ℝ≥0) (x y : X) : Tfun t (x + y) = Tfun t x + Tfun t y :=
     congrArg em.symm (tendsto_nhds_unique (hT_lim_mix t (x + y))
       (show Tendsto _ atTop (𝓝 (em (Tfun t x + Tfun t y))) from by
@@ -1153,10 +1165,11 @@ theorem BiContinuousSemigroup.yosida_contraction_of_biDense_dissipative
     have h_first : Tendsto (fun n ↦ em (yosidaExp A n (t : ℝ) (yosidaExp A n (s : ℝ) y -
         Tfun s y))) atTop (𝓝 0) :=
       S.tendsto_mixedTopology_iff.mpr ⟨isBounded_iff_forall_norm_le.mpr ⟨2 * ‖y‖, by
-        rintro _ ⟨n, rfl⟩; exact (hyo_bd n t.2 _).trans ((norm_sub_le _ _).trans
-          ((add_le_add (hyo_bd n s.2 y) (hT_norm_le s y)).trans_eq (two_mul _).symm))⟩,
-        hcoarse_of_sem fun p hpΓ ↦ squeeze_zero (fun _ ↦ apply_nonneg p _) (fun n ↦
-          seminorm_yosidaExp_le hA hres hp_norm n t.2 hpΓ _) (hp_seq hpΓ (hT_lim_mix s y))⟩
+        rintro _ ⟨n, rfl⟩; exact (hyo_bd n t.val_nonneg _).trans ((norm_sub_le _ _).trans
+          ((add_le_add (hyo_bd n s.val_nonneg y) (hT_norm_le s y)).trans_eq (two_mul _).symm))⟩,
+        hcoarse_of_sem fun p hpΓ ↦ squeeze_zero (fun _ ↦ apply_nonneg p _)
+          (fun n ↦ seminorm_yosidaExp_le hA hres hp_norm n t.val_nonneg hpΓ _)
+          (hp_seq hpΓ (hT_lim_mix s y))⟩
     have hsum := h_first.add (hT_lim_mix t (Tfun s y)); rw [zero_add] at hsum
     exact congrArg em.symm (tendsto_nhds_unique h1 (hsum.congr fun n ↦ by
       rw [← em.map_add, (yosidaExp A n (t : ℝ)).map_sub, sub_add_cancel]))
@@ -1165,10 +1178,10 @@ theorem BiContinuousSemigroup.yosida_contraction_of_biDense_dissipative
       coarse_strongly_continuous' := fun x ↦ continuous_iff_continuousAt.mpr fun t₀ ↦
         ((hT_unif_coarse (t₀ + 1) x).continuousOn (Eventually.frequently (Eventually.of_forall
           fun n ↦ (S.toCoarseCLM.continuous.comp ((continuous_yosidaExp_apply A n x).comp
-            continuous_subtype_val)).continuousOn.congr fun s _ ↦ (S.toCoarseCLM_apply _).symm)
-          )).continuousAt (Filter.mem_of_superset (continuous_subtype_val.continuousAt
+            NNReal.continuous_coe)).continuousOn.congr fun s _ ↦ (S.toCoarseCLM_apply _).symm)
+          )).continuousAt (Filter.mem_of_superset (NNReal.continuous_coe.continuousAt
             (Iio_mem_nhds (lt_add_one (t₀ : ℝ)))) fun s (hs : (s : ℝ) < (t₀ : ℝ) + 1) ↦
-              ⟨s.2, NNReal.coe_le_coe.mp hs.le⟩)
+              ⟨zero_le, NNReal.coe_le_coe.mp hs.le⟩)
       exp_bounded' := ⟨1, 0, le_rfl, fun t ↦ by
         simpa using ContinuousLinearMap.opNorm_le_bound (Top t) zero_le_one fun y ↦
           (hT_norm_le t y).trans_eq (one_mul _).symm⟩
@@ -1176,12 +1189,12 @@ theorem BiContinuousSemigroup.yosida_contraction_of_biDense_dissipative
         rw [tendstoUniformlyOn_iff_tendsto, uniformity_eq_comap_nhds_zero S.Coarse,
           tendsto_comap_iff]
         refine ((PolynormableSpace.withSeminorms 𝕜 S.Coarse).tendsto_nhds _ 0).mpr fun q ε hε ↦ ?_
-        obtain ⟨p, hpΓ, C, hq_le⟩ := hq_bound (q.1.comp ec.toLinearMap) q.2
+        obtain ⟨p, hpΓ, C, hq_le⟩ := hq_bound (q.val.comp ec.toLinearMap) q.property
         obtain ⟨N, hN⟩ := eventually_atTop.mp ((tendsto_order.mp (hp_seq hpΓ
           (S.tendsto_mixedTopology_iff.mpr ⟨hbdd, hu⟩))).2 (ε / ((C : ℝ) + 1)) (by positivity))
         refine mem_prod_iff.mpr ⟨Ici N, eventually_ge_atTop N, Icc 0 T₀, mem_principal_self _,
           fun ⟨n, t⟩ ⟨hn, _⟩ ↦ ?_⟩
-        change q.1 (ec (Tfun t (u n - x)) - 0 - 0) < ε; rw [sub_zero, sub_zero]
+        change q.val (ec (Tfun t (u n - x)) - 0 - 0) < ε; rw [sub_zero, sub_zero]
         exact hq_lt hq_le ((hT_sem_le t hpΓ _).trans_lt (hN n hn)) }
   have hT_contr : T.IsContraction := (isContraction_iff T).mpr fun t ↦
     LinearMap.mkContinuous_norm_le _ zero_le_one fun y ↦ by simpa using hT_norm_le t y
@@ -1258,7 +1271,7 @@ theorem BiContinuousSemigroup.yosida_contraction_of_biDense_dissipative
         (T.generator_eq_iff ⟨(x : X), _⟩ (A x)).mpr hlim⟩
     exact ⟨fun x hx ↦ (hmem_gen ⟨x, hx⟩).1, fun x y hxy ↦ by
       rw [← (hmem_gen x).2]; exact congrArg T.generator (Subtype.ext hxy)⟩
-  have hgen_eq : A = T.generator := LinearPMap.eq_of_le_of_mem_resolventSet h_le
+  have hgen_eq : A = T.generator := LinearPMap.eq_of_le_of_mem_continuousResolventSet h_le
     (hres 1 zero_lt_one) (T.mem_resolventSet_generator hT_contr.hasType_zero zero_lt_one)
   exact ⟨T, hT_contr, hgen_eq.symm, fun t _ hp x ↦ hT_sem_le t hp x⟩
 

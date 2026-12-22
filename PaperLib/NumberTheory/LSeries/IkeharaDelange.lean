@@ -55,6 +55,11 @@ axioms:
   Wiener–Ikehara corollary at $\alpha = 1$, $w = 1$.
 - `LSeries.exists_not_ikehara_delange_of_sign_changing`: sharpness of the coefficient
   non-negativity hypothesis via lacunary dipole perturbations of $\zeta(s)$.
+
+## References
+
+* Alexandr Beneš, *Counting extensions of imaginary quadratic fields*, arXiv:2109.09848 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

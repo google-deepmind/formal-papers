@@ -43,6 +43,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * B. Huppert, *Endliche Gruppen I*, Springer, 1967, `doi:10.1007/978-3-642-64981-3`.
 * I. M. Isaacs, *Finite Group Theory*, Graduate Studies in Mathematics **92**, American
   Mathematical Society, 2008, `doi:10.1090/gsm/092`.
+* William Cocke, Mark L. Lewis, Ryan McCulloch, *A Möbius function on the centralizer lattice*,
+  arXiv:2512.13839 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

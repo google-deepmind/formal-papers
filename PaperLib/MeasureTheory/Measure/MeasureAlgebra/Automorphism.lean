@@ -55,6 +55,9 @@ almost-everywhere invertible measure-preserving point transformations modulo `μ
 * D. H. Fremlin, *Measure Theory, Vol. 3: Measure Algebras*, Torres Fremlin, 2004, Ch. 32–33.
 * P. R. Halmos, *Measure Theory*, Springer GTM 18, Ch. VIII.
 * V. I. Bogachev, *Measure Theory*, Vols. 1–2, Springer, 2007.
+* Pietro Ursino, *Comparing the Automorphism Group of the Measure Algebra with Some Groups
+  Related to the Infinite Permutation Group of the Natural Numbers*, arXiv:math/0312472 (2003)
+  (source licensed under CC BY 4.0).
 -/
 
 open Set Filter Topology TopologicalSpace
@@ -281,11 +284,12 @@ def ofMeasurePreserving {T : Y → X} (hT : MeasurePreserving T ν μ) :
     MeasureAlgebraHom μ ν where
   toFun := Quotient.lift
     (fun A : {s : Set X // MeasurableSet s} ↦
-      MeasureAlgebra.mk ν (T ⁻¹' A.1) (hT.measurable A.2))
+      MeasureAlgebra.mk ν (T ⁻¹' A.val) (hT.measurable A.property))
     (fun A B hAB ↦ by
       rw [MeasureAlgebra.mk_eq_mk_iff]
-      change μ (A.1 ∆ B.1) = 0 at hAB
-      rw [← preimage_symmDiff, hT.measure_preimage (A.2.symmDiff B.2).nullMeasurableSet, hAB])
+      change μ (A.val ∆ B.val) = 0 at hAB
+      rw [← preimage_symmDiff, hT.measure_preimage
+          (A.property.symmDiff B.property).nullMeasurableSet, hAB])
   map_sup' := fun a b ↦ by
     refine MeasureAlgebra.ind (fun A hA ↦ MeasureAlgebra.ind (fun B hB ↦ ?_) b) a
     change MeasureAlgebra.mk ν (T ⁻¹' (A ∪ B)) _ =

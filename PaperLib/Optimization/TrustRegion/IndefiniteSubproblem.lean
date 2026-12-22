@@ -56,14 +56,14 @@ Hilbert spaces, and Lax–Milgram coercive operator invertibility via
   `Optimization.inverse_apply_of_coercive`,
   `Optimization.norm_inverse_apply_le_of_coercive`,
   `Optimization.norm_inverse_le_of_coercive`.
-- **Concrete witnesses**:
-  `Optimization.indefinite_hardCase_isSymmBallKKT_witness`,
-  `Optimization.not_isMinOn_of_shifted_indefinite_witness`,
-  `Optimization.cubic_holder_taylor_sharpness_witness`,
-  `Optimization.coercive_inverse_sharpness_witness`.
+
+## References
+
+* Clemens Sirotenko, *On the Universality of Simple Trust-Region Algorithms*, arXiv:2607.19647
+  (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Set
 open scoped ContDiff Gradient InnerProductSpace NNReal
@@ -81,6 +81,7 @@ Lagrange multiplier `lam : ℝ` of the trust-region subproblem minimizing
 `w ↦ quadraticModel f₀ g B 0 w` over `{w : E | ‖w‖ ≤ Δ}`: primal feasibility `‖s‖ ≤ Δ`, dual
 nonnegativity `0 ≤ lam`, shifted stationarity `(B + lam • id) s = -g`, complementarity
 `lam * (Δ - ‖s‖) = 0`, and positive semidefiniteness of `B + lam • id`. -/
+@[expose]
 def IsSymmBallKKT (B : E →L[ℝ] E) (g : E) (Δ : ℝ) (s : E) (lam : ℝ) : Prop :=
   ‖s‖ ≤ Δ ∧ 0 ≤ lam ∧ (B + lam • ContinuousLinearMap.id ℝ E) s = -g ∧
     lam * (Δ - ‖s‖) = 0 ∧
@@ -92,7 +93,7 @@ lemma isSymmBallKKT_def (B : E →L[ℝ] E) (g : E) (Δ : ℝ) (s : E) (lam : �
         lam * (Δ - ‖s‖) = 0 ∧
         ∀ d : E, 0 ≤ ⟪d, (B + lam • ContinuousLinearMap.id ℝ E) d⟫_ℝ) := rfl
 
-@[simp, grind =]
+@[grind =]
 lemma isSymmBallKKT_iff (B : E →L[ℝ] E) (g : E) (Δ : ℝ) (s : E) (lam : ℝ) :
     IsSymmBallKKT B g Δ s lam ↔
       ‖s‖ ≤ Δ ∧ 0 ≤ lam ∧ (B + lam • ContinuousLinearMap.id ℝ E) s = -g ∧
@@ -960,7 +961,7 @@ multiplier `lam = 2`:
 2. `IsSymmBallKKT B g 1 s 2` holds;
 3. `s` globally minimizes `quadraticModel 0 g B 0` over `Metric.closedBall 0 1` with value
    `-52 / 25`, strictly beating every point on the gradient line. -/
-theorem indefinite_hardCase_isSymmBallKKT_witness :
+private theorem indefinite_hardCase_isSymmBallKKT_witness :
     ∃ (B : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2))
       (g s e₀ : EuclideanSpace ℝ (Fin 2)),
       (B : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2)).IsSymmetric ∧
@@ -1013,7 +1014,7 @@ and `lam = 1` satisfy primal feasibility `‖s‖ ≤ 1`, dual nonnegativity `0 
 `(B + lam • id) s = -g`, and complementarity `lam * (1 - ‖s‖) = 0`, yet `B + lam • id = diag(-1, 5)`
 has negative curvature along `s` and `s` does not minimize `quadraticModel 0 g B 0` on
 `Metric.closedBall 0 1`. -/
-theorem not_isMinOn_of_shifted_indefinite_witness :
+private theorem not_isMinOn_of_shifted_indefinite_witness :
     ∃ (B : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2))
       (g s : EuclideanSpace ℝ (Fin 2)) (lam : ℝ),
       (B : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2)).IsSymmetric ∧
@@ -1055,7 +1056,7 @@ on `ℝ`, the smooth cubic `L t = (1 / 6) * t ^ 3` satisfies `ContDiff ℝ 2 L` 
 Hölder continuity `‖gradHessian L y - gradHessian L z‖ = 1 * ‖y - z‖ ^ (1 : ℝ)`, and at `x = 0`,
 `s = 1` attains exact equality `1 / 2` in the first-order bound and `1 / 6` in the second-order
 bound. -/
-theorem cubic_holder_taylor_sharpness_witness :
+private theorem cubic_holder_taylor_sharpness_witness :
     let L : ℝ → ℝ := fun t ↦ (1 / 6 : ℝ) * t ^ 3
     ContDiff ℝ 2 L ∧
       (∀ y z : ℝ, ‖gradHessian L y - gradHessian L z‖ = 1 * ‖y - z‖ ^ (1 : ℝ)) ∧
@@ -1101,7 +1102,7 @@ theorem cubic_holder_taylor_sharpness_witness :
 `A = diag(2, 5)` is `2`-coercive (`∀ v, 2 * ‖v‖ ^ 2 ≤ ⟪v, A v⟫_ℝ`), satisfies `A.inverse =
 diag(1 / 2, 1 / 5)`, and attains exact equality `‖A.inverse‖ = 1 / 2` in
 `norm_inverse_le_of_coercive`. -/
-theorem coercive_inverse_sharpness_witness :
+private theorem coercive_inverse_sharpness_witness :
     ∃ A : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2),
       (∀ v : EuclideanSpace ℝ (Fin 2), 2 * ‖v‖ ^ 2 ≤ ⟪v, A v⟫_ℝ) ∧
       A.IsInvertible ∧

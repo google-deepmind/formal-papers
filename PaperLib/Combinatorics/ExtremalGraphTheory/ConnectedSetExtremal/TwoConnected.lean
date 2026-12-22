@@ -5,13 +5,13 @@ public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Ear.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
 
-import PaperLib.Combinatorics.SimpleGraph.ConnectedVertexSet.Rooted
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Ear.Open
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
 # Cycle Graph Connected Sets and Two-Vertex-Connected Extremal Lower Bounds
@@ -27,7 +27,6 @@ the cut-vertex-free extremal lower bound for finite `2`-vertex-connected simple 
 - **Cycle graph connected sets (`cycleGraph n`)**: `PaperLib.SimpleGraph.cycleArcFinset`,
   `PaperLib.SimpleGraph.cycleArcFinset_def`, `PaperLib.SimpleGraph.mem_cycleArcFinset`,
   `PaperLib.SimpleGraph.mem_cycleArcFinset_iff_val_sub_lt`,
-  `PaperLib.SimpleGraph.cycleGraphRotateIso`,
   `PaperLib.SimpleGraph.mem_connectedSets_cycleGraph_iff`,
   `PaperLib.SimpleGraph.mem_rootedConnectedSets_cycleGraph_iff`,
   `PaperLib.SimpleGraph.connectedSetCount_cycleGraph`,
@@ -53,6 +52,8 @@ the cut-vertex-free extremal lower bound for finite `2`-vertex-connected simple 
 - R. E. Jamison, *J. Combin. Theory Ser. B* (1983), doi:10.1016/0095-8956(83)90049-7.
 - L. A. Székely, H. Wang, *Adv. Appl. Math.* (2004), doi:10.1016/j.aam.2004.07.002.
 - W. Yan, Y.-N. Yeh, *Theor. Comput. Sci.* (2006), doi:10.1016/j.tcs.2006.09.002.
+* Audace A. V. Dossou-Olory, *Bicyclic graphs with the smallest and largest numbers of connected
+  sets*, arXiv:2603.26812 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -200,30 +201,12 @@ theorem cycleArcFinset_eq_iff {n : ℕ} {a₁ a₂ : Fin n} {len₁ len₂ : ℕ
       rw [Nat.mod_eq_of_lt hk_lt, Nat.mod_eq_of_lt (by omega)]
     rw [hkm, ← add_sub_assoc, hka]
 
-/-- Rotation by `a` is an automorphism of `cycleGraph n`. -/
-@[expose] def cycleGraphRotateIso (n : ℕ) (a : Fin n) : cycleGraph n ≃g cycleGraph n where
-  toFun k := a + k
-  invFun k := k - a
-  left_inv k := by have : NeZero n := a.neZero; simp
-  right_inv k := by have : NeZero n := a.neZero; simp
-  map_rel_iff' {u v} := by
-    have : NeZero n := a.neZero
-    simp only [Equiv.coe_fn_mk, cycleGraph_adj']
-    rw [show (a + u) - (a + v) = u - v from by abel, show (a + v) - (a + u) = v - u from by abel]
-
-@[simp]
-theorem cycleGraphRotateIso_apply (n : ℕ) (a k : Fin n) : cycleGraphRotateIso n a k = a + k := rfl
-
-@[simp]
-theorem cycleGraphRotateIso_symm_apply (n : ℕ) (a k : Fin n) :
-    (cycleGraphRotateIso n a).symm k = k - a := rfl
-
-private lemma map_cycleArcFinset_rotate (n : ℕ) (a b : Fin n) (len : ℕ) :
-    (cycleArcFinset n b len).map (cycleGraphRotateIso n a).toEquiv.toEmbedding =
+private lemma map_cycleArcFinset_rotate (n : ℕ) [NeZero n] (a b : Fin n) (len : ℕ) :
+    (cycleArcFinset n b len).map (TauCeti.cycleGraphAddRightIso a).toEquiv.toEmbedding =
       cycleArcFinset n (a + b) len := by
-  have : NeZero n := a.neZero; ext x
+  ext x
   simp only [Finset.mem_map, mem_cycleArcFinset, RelIso.coe_fn_toEquiv,
-    Function.Embedding.coeFn_mk, cycleGraphRotateIso_apply]
+    Function.Embedding.coeFn_mk, TauCeti.cycleGraphAddRightIso_apply]
   exact ⟨fun ⟨y, ⟨k, hk, hky⟩, hyx⟩ ↦ ⟨k, hk, by rw [← hyx, ← hky]; abel⟩,
     fun ⟨k, hk, hkx⟩ ↦ ⟨b + ⟨k % n, Nat.mod_lt k b.pos⟩, ⟨k, hk, rfl⟩, by rw [← hkx]; abel⟩⟩
 
@@ -262,7 +245,8 @@ private lemma mem_connectedSets_cycleGraph_of_arc {n : ℕ} (hn : 1 ≤ n) (a : 
     hIcc ▸ connectedSets_mono pathGraph_le_cycleGraph
       (mem_connectedSets_pathGraph_iff.mpr ⟨0, b, Fin.zero_le b, rfl⟩)
   simpa [Iso.connectedSetsEquiv_apply, map_cycleArcFinset_rotate] using
-    (Iso.connectedSetsEquiv (cycleGraphRotateIso n a) ⟨cycleArcFinset n 0 len, hcyc0⟩).2
+    (Iso.connectedSetsEquiv (TauCeti.cycleGraphAddRightIso a)
+      ⟨cycleArcFinset n 0 len, hcyc0⟩).property
 
 /-- For `n ≥ 1`, the connected vertex sets of `cycleGraph n` are precisely `Finset.univ` and the
 proper nonempty cyclic arcs `cycleArcFinset n a len` (`1 ≤ len < n`). -/
@@ -280,19 +264,21 @@ theorem mem_connectedSets_cycleGraph_iff {n : ℕ} (hn : 1 ≤ n) {U : Finset (F
         have hne1 : n = 1 := by omega
         subst hne1
         exact huniv (Finset.eq_univ_iff_forall.mpr fun x ↦ Subsingleton.elim x a ▸ haU)
-      let φ := (cycleGraphRotateIso n a).symm
-      let U' : Finset (Fin n) := (Iso.connectedSetsEquiv φ ⟨U, hU⟩).1
+      let φ := (TauCeti.cycleGraphAddRightIso a).symm
+      let U' : Finset (Fin n) := (Iso.connectedSetsEquiv φ ⟨U, hU⟩).val
       have h0U' : (0 : Fin n) ∈ U' := by
         simp only [U', φ, Iso.connectedSetsEquiv_apply, Finset.mem_map, RelIso.coe_fn_toEquiv,
-          Function.Embedding.coeFn_mk, cycleGraphRotateIso_symm_apply]
-        exact ⟨a, haU, sub_self a⟩
+          Function.Embedding.coeFn_mk, TauCeti.cycleGraphAddRightIso_symm,
+          TauCeti.cycleGraphAddRightIso_apply]
+        exact ⟨a, haU, add_neg_cancel a⟩
       have hneg1_val : (-1 : Fin n).val = n - 1 := val_neg_one_of_two_le hn2
       have hlast_not : (-1 : Fin n) ∉ U' := by
         simp only [U', φ, Iso.connectedSetsEquiv_apply, Finset.mem_map, RelIso.coe_fn_toEquiv,
-          Function.Embedding.coeFn_mk, cycleGraphRotateIso_symm_apply]
+          Function.Embedding.coeFn_mk, TauCeti.cycleGraphAddRightIso_symm,
+          TauCeti.cycleGraphAddRightIso_apply]
         rintro ⟨x, hxU, hx⟩
         exact hapred ((show x = a - 1 from by calc
-          x = (x - a) + a := (sub_add_cancel x a).symm
+          x = (x + -a) + a := by abel
           _ = -1 + a := by rw [hx]
           _ = a - 1 := by abel) ▸ hxU)
       have hadj_eq : ∀ {x y : Fin n}, x ∈ U' → y ∈ U' →
@@ -312,11 +298,12 @@ theorem mem_connectedSets_cycleGraph_iff {n : ℕ} (hn : 1 ≤ n) {U : Finset (F
           · rw [Fin.sub_val_of_le hxy'] at hxy; exact Or.inl (by omega)
           · rw [Fin.coe_sub_iff_lt.mpr (lt_of_not_ge hxy')] at hxy; omega
       have hU'_path : U' ∈ connectedSets (pathGraph n) := by
-        have hconn := (Iso.connectedSetsEquiv φ ⟨U, hU⟩).2
+        have hconn := (Iso.connectedSetsEquiv φ ⟨U, hU⟩).property
         rw [mem_connectedSets] at hconn ⊢
         let iso : (cycleGraph n).induce (U' : Set (Fin n)) ≃g
             (pathGraph n).induce (U' : Set (Fin n)) :=
-          { toEquiv := Equiv.refl _, map_rel_iff' := fun {x y} ↦ (hadj_eq x.2 y.2).symm }
+          { toEquiv := Equiv.refl _, map_rel_iff' :=
+              fun {x y} ↦ (hadj_eq x.property y.property).symm }
         exact iso.connected_iff.mp hconn
       obtain ⟨c, b, hcb, hIcc⟩ := mem_connectedSets_pathGraph_iff.mp hU'_path
       have hc0 : c = 0 := le_antisymm (Finset.mem_Icc.mp (hIcc ▸ h0U')).1 (Fin.zero_le c)
@@ -330,9 +317,9 @@ theorem mem_connectedSets_cycleGraph_iff {n : ℕ} (hn : 1 ≤ n) {U : Finset (F
         rw [Finset.mem_Icc, mem_cycleArcFinset_iff_val_sub_lt (by omega)]
         simp only [sub_zero, Fin.le_def, Fin.val_zero, Nat.zero_le, true_and]; omega
       refine Or.inr ⟨a, b.val + 1, by omega, by omega, ?_⟩
-      have hU_eq : U = U'.map (cycleGraphRotateIso n a).toEquiv.toEmbedding := by
+      have hU_eq : U = U'.map (TauCeti.cycleGraphAddRightIso a).toEquiv.toEmbedding := by
         have h := congrArg Subtype.val
-          ((Iso.connectedSetsEquiv (cycleGraphRotateIso n a)).apply_symm_apply ⟨U, hU⟩)
+          ((Iso.connectedSetsEquiv (TauCeti.cycleGraphAddRightIso a)).apply_symm_apply ⟨U, hU⟩)
         rw [Iso.connectedSetsEquiv_apply, Iso.connectedSetsEquiv_symm_apply] at h
         simpa only [U', φ, Iso.connectedSetsEquiv_apply] using h.symm
       rw [hU_eq, hU'_arc, map_cycleArcFinset_rotate, add_zero]
@@ -472,7 +459,7 @@ theorem isVertexConnected_two_cycleGraph {n : ℕ} (hn : 3 ≤ n) :
   · have hs1 : s.encard ≤ 1 := Order.le_of_lt_add_one hs
     rcases s.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
     · intro a b
-      exact (preconnected_cycleGraph a.1 b.1).elim fun p ↦
+      exact (preconnected_cycleGraph a.val b.val).elim fun p ↦
         ⟨p.induce _ fun y _ ↦ Set.mem_compl (Set.notMem_empty y)⟩
     · have hs_eq : s = {x} := (Set.encard_le_one_iff_subsingleton.mp hs1).eq_singleton_of_mem hx
       have harc : cycleArcFinset n (x + 1) (n - 1) ∈ connectedSets (cycleGraph n) :=
@@ -510,8 +497,7 @@ noncomputable def Walk.IsCycle.cycleGraphIsoToSubgraph {V : Type*} {G : SimpleGr
   have hf_inj : Function.Injective f := by
     intro i j hij
     have hval : c.getVert i.val = c.getVert j.val := congrArg Subtype.val hij
-    exact Fin.ext (hc.getVert_injOn' (by rw [Set.mem_ofPred_eq]; omega)
-      (by rw [Set.mem_ofPred_eq]; omega) hval)
+    exact Fin.ext (hc.getVert_injOn' (Set.mem_Iio.mpr i.isLt) (Set.mem_Iio.mpr j.isLt) hval)
   have hf_surj : Function.Surjective f := by
     rintro ⟨x, hx⟩
     rw [c.mem_verts_toSubgraph, Walk.mem_support_iff_exists_getVert] at hx
@@ -566,7 +552,7 @@ noncomputable def Walk.IsCycle.cycleGraphIsoToSubgraph {V : Type*} {G : SimpleGr
 @[simp]
 theorem Walk.IsCycle.cycleGraphIsoToSubgraph_apply {V : Type*} {G : SimpleGraph V} {u : V}
     {c : G.Walk u u} (hc : c.IsCycle) (i : Fin c.length) :
-    (Walk.IsCycle.cycleGraphIsoToSubgraph hc i).1 = c.getVert i.val := by
+    (Walk.IsCycle.cycleGraphIsoToSubgraph hc i).val = c.getVert i.val := by
   dsimp [Walk.IsCycle.cycleGraphIsoToSubgraph]
 
 end CycleGraphConnectedSets
@@ -576,46 +562,62 @@ end CycleGraphConnectedSets
 section TwoConnectedBounds
 
 private lemma connected_induce_compl_singleton {W : Type*} [Finite W] {H : SimpleGraph W}
-    (hH : H.IsVertexConnected 2) (v : W) :
-    (H.induce ({v}ᶜ : Set W)).Connected := by
+    (hH : H.IsVertexConnected 2) (v : W) : (H.induce ({v}ᶜ : Set W)).Connected := by
   have := Fintype.ofFinite W
   have h3 : 3 ≤ Fintype.card W := by
-    have hc := hH.add_one_le_natCard
-    rw [Nat.card_eq_fintype_card] at hc
-    omega
-  have hs : ({v} : Set W).encard < 2 := by simp
-  have hpre : (H.induce ({v}ᶜ : Set W)).Preconnected := (isVertexConnected_iff.mp hH).2 hs
+    have hc := hH.add_one_le_natCard; rw [Nat.card_eq_fintype_card] at hc; omega
   obtain ⟨w, hwv⟩ := Fintype.exists_ne_of_one_lt_card (by omega : 1 < Fintype.card W) v
-  exact (connected_iff _).mpr ⟨hpre, ⟨⟨w, hwv⟩⟩⟩
+  exact (connected_iff _).mpr ⟨(isVertexConnected_iff.mp hH).2 (by simp), ⟨⟨w, hwv⟩⟩⟩
+
+private lemma card_le_rootedConnectedSetCount_aux {W : Type*} [Fintype W] {H : SimpleGraph W}
+    (hH : H.Connected) (i : W) : Fintype.card W ≤ rootedConnectedSetCount H i := by
+  classical
+  have hex : ∀ k, 1 ≤ k → k ≤ Fintype.card W → ∃ U ∈ rootedConnectedSets H i, U.card = k := by
+    intro k; induction k with
+    | zero => intro hk; omega
+    | succ k ih =>
+      intro _ hkn; rcases Nat.eq_zero_or_pos k with rfl | hkpos
+      · exact ⟨{i}, singleton_mem_rootedConnectedSets_self H i, Finset.card_singleton i⟩
+      · obtain ⟨U, hU, hUcard⟩ := ih hkpos (Nat.le_of_succ_le hkn)
+        obtain ⟨hUconn, hiU⟩ := mem_rootedConnectedSets.mp hU
+        obtain ⟨w, hwU⟩ : ∃ w : W, w ∉ U := by
+          by_contra! hall
+          have hle := Finset.card_le_card (s := Finset.univ) (t := U) fun x _ ↦ hall x
+          rw [Finset.card_univ] at hle; omega
+        obtain ⟨p⟩ := hH.preconnected i w
+        obtain ⟨d, -, huU, hvU⟩ := p.exists_boundary_dart (U : Set W)
+          (Finset.mem_coe.mpr hiU) (Finset.mem_coe.not.mpr hwU)
+        refine ⟨insert d.snd U, mem_rootedConnectedSets.mpr ⟨?_, Finset.mem_insert_of_mem hiU⟩,
+          by rw [Finset.card_insert_of_notMem (Finset.mem_coe.not.mp hvU), hUcard]⟩
+        rw [Finset.coe_insert, ← Set.union_singleton]
+        exact connected_induce_union hUconn.preconnected
+          (isConnectedSet_iff.mp (isConnectedSet_singleton H d.snd)).preconnected huU rfl d.adj
+  have hsub : Finset.Icc 1 (Fintype.card W) ⊆ (rootedConnectedSets H i).image Finset.card :=
+    fun k hk ↦ let ⟨U, hU, hc⟩ := hex k (Finset.mem_Icc.mp hk).1 (Finset.mem_Icc.mp hk).2
+      hc ▸ Finset.mem_image_of_mem Finset.card hU
+  rw [rootedConnectedSetCount_def]
+  exact (show Fintype.card W = (Finset.Icc 1 (Fintype.card W)).card by rw [Nat.card_Icc]; omega) ▸
+    (Finset.card_le_card hsub).trans Finset.card_image_le
 
 private lemma card_sub_one_le_card_rooted_filter_notMem {W : Type*} [Fintype W] [DecidableEq W]
     {H : SimpleGraph W} (hH : H.IsVertexConnected 2) {u v : W} (huv : u ≠ v) :
     Fintype.card W - 1 ≤ ((rootedConnectedSets H u).filter (v ∉ ·)).card := by
   classical
   let V' : Set W := {v}ᶜ
-  have hconn' : (H.induce V').Connected := connected_induce_compl_singleton hH v
-  have hu' : u ∈ V' := huv
-  have hle := card_le_rootedConnectedSetCount hconn' ⟨u, hu'⟩
+  have hle : Fintype.card V' ≤ rootedConnectedSetCount (H.induce V') ⟨u, huv⟩ :=
+    card_le_rootedConnectedSetCount_aux (connected_induce_compl_singleton hH v) ⟨u, huv⟩
   have hcard : Fintype.card V' = Fintype.card W - 1 := by
-    rw [← Set.toFinset_card]
-    have hV' : V'.toFinset = Finset.univ.erase v := by ext x; simp [V']
-    rw [hV', Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_univ]
-  let f : (rootedConnectedSets (H.induce V') ⟨u, hu'⟩) →
-      ((rootedConnectedSets H u).filter (v ∉ ·)) := fun S ↦
-    ⟨(rootedConnectedSetsInduceEquiv H V' ⟨u, hu'⟩ S).1, by
-      rw [Finset.mem_filter]
-      have hS := (rootedConnectedSetsInduceEquiv H V' ⟨u, hu'⟩ S).2
-      refine ⟨hS.1, fun hvS ↦ hS.2 hvS rfl⟩⟩
-  have hf_inj : Function.Injective f := by
-    intro S₁ S₂ h
-    have hval : (rootedConnectedSetsInduceEquiv H V' ⟨u, hu'⟩ S₁).1 =
-        (rootedConnectedSetsInduceEquiv H V' ⟨u, hu'⟩ S₂).1 :=
-      congrArg (Subtype.val : ((rootedConnectedSets H u).filter (v ∉ ·)) → Finset W) h
-    exact (rootedConnectedSetsInduceEquiv H V' ⟨u, hu'⟩).injective (Subtype.ext hval)
-  have hcard_le : (rootedConnectedSets (H.induce V') ⟨u, hu'⟩).card ≤
+    rw [← Set.toFinset_card, show V'.toFinset = Finset.univ.erase v by ext x; simp [V'],
+      Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_univ]
+  let e := rootedConnectedSetsInduceEquiv H V' ⟨u, huv⟩
+  let f : rootedConnectedSets (H.induce V') ⟨u, huv⟩ → (rootedConnectedSets H u).filter (v ∉ ·) :=
+    fun S ↦ ⟨(e S).val, Finset.mem_filter.mpr ⟨(e S).property.1, fun hv ↦ (e S).property.2 hv rfl⟩⟩
+  have hf_inj : Function.Injective f := fun _ _ h ↦
+    e.injective (Subtype.ext (congrArg (fun x ↦ x.val) h))
+  have hcard_le : rootedConnectedSetCount (H.induce V') ⟨u, huv⟩ ≤
       ((rootedConnectedSets H u).filter (v ∉ ·)).card := by
+    rw [rootedConnectedSetCount_def]
     simpa only [Fintype.card_coe] using Fintype.card_le_of_injective f hf_inj
-  rw [← rootedConnectedSetCount_def] at hcard_le
   omega
 
 private lemma two_le_card_rooted_filter_mem {W : Type*} [Fintype W] [DecidableEq W]
@@ -623,9 +625,7 @@ private lemma two_le_card_rooted_filter_mem {W : Type*} [Fintype W] [DecidableEq
     2 ≤ ((rootedConnectedSets H u).filter (v ∈ ·)).card := by
   classical
   have h3 : 3 ≤ Fintype.card W := by
-    have hc := hH.add_one_le_natCard
-    rw [Nat.card_eq_fintype_card] at hc
-    omega
+    have hc := hH.add_one_le_natCard; rw [Nat.card_eq_fintype_card] at hc; omega
   have huniv : Finset.univ ∈ (rootedConnectedSets H u).filter (v ∈ ·) := by
     rw [Finset.mem_filter, mem_rootedConnectedSets_iff_mem_connectedSets]
     exact ⟨⟨univ_mem_connectedSets_iff.mpr (hH.connected (by decide)), Finset.mem_univ u⟩,
@@ -667,7 +667,7 @@ private lemma two_le_card_rooted_filter_mem {W : Type*} [Fintype W] [DecidableEq
         change w ∈ (r.map (Embedding.induce ({w}ᶜ : Set W)).toHom).support at hw_supp
         rw [Walk.support_map, List.mem_map] at hw_supp
         obtain ⟨z, -, hzw⟩ := hw_supp
-        exact z.2 hzw
+        exact z.property hzw
       exact Finset.one_lt_card.mpr ⟨S₀, hS₀, S₁, hS₁, fun h ↦ hwS₁ (h ▸ hwS₀)⟩
 
 /-- In a finite `2`-vertex-connected simple graph `H`, every vertex `u` belongs to at least
@@ -699,7 +699,7 @@ private lemma connected_of_hom_surjective {α β : Type*} {A : SimpleGraph α} {
 private lemma connected_induce_walk_interval {V : Type*} {G : SimpleGraph V} {K : G.Subgraph}
     {u v : V} (p : G.Walk u v) (hpK : p.toSubgraph ≤ K) {a b : ℕ} (hab : a ≤ b)
     (hbl : b ≤ p.length) :
-    let S : Set K.verts := {z : K.verts | ∃ i, a ≤ i ∧ i ≤ b ∧ p.getVert i = z.1}
+    let S : Set K.verts := {z : K.verts | ∃ i, a ≤ i ∧ i ≤ b ∧ p.getVert i = z.val}
     (K.coe.induce S).Connected := by
   intro S
   have haS : (⟨p.getVert a, hpK.1 (p.mem_verts_toSubgraph.mpr (p.getVert_mem_support a))⟩ :
@@ -830,13 +830,14 @@ private lemma lt_connectedSetCount_adjoin_of_length_eq_one {V : Type*} {G : Simp
     · simpa [← hkw, ← hp1] using hv
   have hcard_eq : Nat.card K.verts = Nat.card H.verts := by rw [hverts_eq]
   let ι : H.verts ↪ K.verts :=
-    ⟨fun x ↦ ⟨x.1, hHK.1 x.2⟩, fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : K.verts → V) h)⟩
+    ⟨fun x ↦ ⟨x.val, hHK.1 x.property⟩, fun _ _ h ↦ Subtype.ext (congrArg
+        (Subtype.val : K.verts → V) h)⟩
   let mapS : Finset H.verts → Finset K.verts := Finset.map ι
   have hmap_inj : Function.Injective mapS := Finset.map_injective ι
   have hmap_mem : ∀ S ∈ connectedSets H.coe, mapS S ∈ connectedSets K.coe := by
     intro S hS; rw [mem_connectedSets] at hS ⊢
     let f : H.coe.induce (S : Set H.verts) →g K.coe.induce (mapS S : Set K.verts) :=
-      { toFun x := ⟨ι x.1, Finset.mem_coe.mpr (Finset.mem_map_of_mem ι x.2)⟩
+      { toFun x := ⟨ι x.val, Finset.mem_coe.mpr (Finset.mem_map_of_mem ι x.property)⟩
         map_rel' h := hHK.2 h }
     exact connected_of_hom_surjective f
       (fun ⟨y, hy⟩ ↦ by
@@ -869,10 +870,10 @@ private lemma lt_connectedSetCount_adjoin_of_length_eq_one {V : Type*} {G : Simp
     cases w with
     | nil => exact hne_sub rfl
     | @cons _ z _ hadj _ =>
-      rcases z.2 with hzu | hzv
+      rcases z.property with hzu | hzv
       · exact hadj.ne (Subtype.ext hzu.symm)
       · rw [Set.mem_singleton_iff] at hzv
-        have hadj' : H.Adj u z.1.1 := hadj; rw [hzv] at hadj'; exact huv_notH hadj'
+        have hadj' : H.Adj u z.val.val := hadj; rw [hzv] at hadj'; exact huv_notH hadj'
   have hsub_le : (insert pairK ((connectedSets H.coe).image mapS)).card ≤
       connectedSetCount K.coe := by
     rw [connectedSetCount_def]
@@ -932,8 +933,8 @@ theorem lt_connectedSetCount_adjoin_of_isOpen_ear {V : Type*} {G : SimpleGraph V
       have hpK : p.toSubgraph ≤ K :=
         (Ear.toSubgraph_open p hp hu hv huv hint hedge) ▸ e₀.toSubgraph_le_adjoin
       have hp_inj : ∀ i j, i ≤ t + 1 → j ≤ t + 1 → p.getVert i = p.getVert j → i = j :=
-        fun i j hi hj ↦ hp.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-          (by rw [Set.mem_ofPred_eq]; omega)
+        fun i j hi hj ↦ hp.getVert_injOn (Set.mem_Iic.mpr (by omega))
+          (Set.mem_Iic.mpr (by omega))
       let arcV (a b : ℕ) : Finset V := (Finset.Icc a b).image p.getVert
       let I : Finset V := arcV 1 t
       have harcV_sub : ∀ {a b : ℕ}, b ≤ t + 1 → (arcV a b : Set V) ⊆ K.verts := by
@@ -982,12 +983,12 @@ theorem lt_connectedSetCount_adjoin_of_isOpen_ear {V : Type*} {G : SimpleGraph V
         rw [Finset.coe_Icc, Set.mem_Icc] at hi hj; exact hp_inj i j (by omega) (by omega) hij
       have hK_card : Nat.card K.verts = n + t := by
         rw [hK_verts, Nat.card_congr (Equiv.Set.union hdisj_HI), Nat.card_sum]; simp [n, hI_card]
-      let liftK (S : Finset V) : Finset K.verts := Finset.univ.filter (fun z : K.verts ↦ z.1 ∈ S)
+      let liftK (S : Finset V) : Finset K.verts := Finset.univ.filter (fun z : K.verts ↦ z.val ∈ S)
       let S_V : Finset H.verts → Finset V := Finset.map (Function.Embedding.subtype _)
       have hSV_inj : Function.Injective S_V := Finset.map_injective (Function.Embedding.subtype _)
       have hSV_sub : ∀ S : Finset H.verts, (S_V S : Set V) ⊆ H.verts := fun S z hz ↦ by
-        obtain ⟨w, -, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hz); exact w.2
-      have hmem_lift : ∀ {A : Finset V} {z : K.verts}, z ∈ liftK A ↔ z.1 ∈ A := by
+        obtain ⟨w, -, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hz); exact w.property
+      have hmem_lift : ∀ {A : Finset V} {z : K.verts}, z ∈ liftK A ↔ z.val ∈ A := by
         intro A z; simp [liftK]
       have hlift_eq_iff : ∀ {A₁ A₂ : Finset V}, liftK A₁ = liftK A₂ →
           (A₁ : Set V) ⊆ K.verts → (A₂ : Set V) ⊆ K.verts → A₁ = A₂ := by
@@ -1001,7 +1002,8 @@ theorem lt_connectedSetCount_adjoin_of_isOpen_ear {V : Type*} {G : SimpleGraph V
         intro S hS; rw [mem_connectedSets] at hS ⊢
         let f : H.coe.induce (S : Set H.verts) →g
             K.coe.induce (liftK (S_V S) : Set K.verts) :=
-          { toFun x := ⟨⟨x.1.1, hHK.1 x.1.2⟩, by simp [liftK, S_V]⟩, map_rel' h := hHK.2 h }
+          { toFun x := ⟨⟨x.val.val, hHK.1 x.val.property⟩, by simp [liftK, S_V]⟩, map_rel' h :=
+              hHK.2 h }
         refine connected_of_hom_surjective f (fun ⟨y, hy⟩ ↦ ?_) hS
         simp only [liftK, S_V, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and,
           Finset.mem_map, Function.Embedding.coe_subtype] at hy
@@ -1010,7 +1012,7 @@ theorem lt_connectedSetCount_adjoin_of_isOpen_ear {V : Type*} {G : SimpleGraph V
           liftK (arcV a b) ∈ connectedSets K.coe := by
         intro a b hab hb; rw [mem_connectedSets]
         have hcoe : (liftK (arcV a b) : Set K.verts) =
-            {z : K.verts | ∃ i, a ≤ i ∧ i ≤ b ∧ p.getVert i = z.1} := by
+            {z : K.verts | ∃ i, a ≤ i ∧ i ≤ b ∧ p.getVert i = z.val} := by
           ext z; simp [liftK, arcV, and_assoc]
         exact hcoe ▸ connected_induce_walk_interval p hpK hab (hplen ▸ hb)
       have hconn_union_K : ∀ {A B : Finset V}, (A : Set V) ⊆ K.verts →
@@ -1075,7 +1077,7 @@ theorem lt_connectedSetCount_adjoin_of_isOpen_ear {V : Type*} {G : SimpleGraph V
       let xtK : K.verts := ⟨xt, harcV_sub (by omega) hxt_I⟩
       let IK : Finset K.verts := liftK I
       let tag (U : Finset K.verts) : Fin 6 :=
-        if ∃ z ∈ U, z.1 ∈ H.verts then
+        if ∃ z ∈ U, z.val ∈ H.verts then
           if x₁K ∉ U ∧ xtK ∉ U then 0
           else if x₁K ∈ U ∧ xtK ∉ U then 2
           else if x₁K ∉ U ∧ xtK ∈ U then 3
@@ -1094,8 +1096,8 @@ theorem lt_connectedSetCount_adjoin_of_isOpen_ear {V : Type*} {G : SimpleGraph V
         fin_cases i <;> dsimp only at hU
         · obtain ⟨S, hS, rfl⟩ := Finset.mem_image.mp hU
           obtain ⟨z, hz⟩ := nonempty_of_mem_connectedSets hS
-          have hex : ∃ w ∈ liftK (S_V S), w.1 ∈ H.verts :=
-            ⟨⟨z.1, hHK.1 z.2⟩, hmem_lift.mpr (Finset.mem_map_of_mem _ hz), z.2⟩
+          have hex : ∃ w ∈ liftK (S_V S), w.val ∈ H.verts :=
+            ⟨⟨z.val, hHK.1 z.property⟩, hmem_lift.mpr (Finset.mem_map_of_mem _ hz), z.property⟩
           have hx₁ : x₁K ∉ liftK (S_V S) := fun hm ↦
             hI_notH x₁ hx₁_I (hSV_sub S (hmem_lift.mp hm))
           have hxt : xtK ∉ liftK (S_V S) := fun hm ↦
@@ -1107,8 +1109,8 @@ theorem lt_connectedSetCount_adjoin_of_isOpen_ear {V : Type*} {G : SimpleGraph V
             ite_eq_left_iff.mpr (fun h ↦ (h ⟨hx₁, hxt⟩).elim)]
         · obtain ⟨⟨a, b⟩, hq, rfl⟩ := Finset.mem_image.mp hU
           simp only [T₂, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hq
-          have hnoH : ¬∃ w ∈ liftK (arcV a b), w.1 ∈ H.verts := fun ⟨w, hw, hwH⟩ ↦
-            hI_notH w.1 (harcV_sub_I hq.1.1.1 hq.1.2.2 (hmem_lift.mp hw)) hwH
+          have hnoH : ¬∃ w ∈ liftK (arcV a b), w.val ∈ H.verts := fun ⟨w, hw, hwH⟩ ↦
+            hI_notH w.val (harcV_sub_I hq.1.1.1 hq.1.2.2 (hmem_lift.mp hw)) hwH
           refine ⟨hconn_lift_arc hq.2 (by omega), ?_⟩
           change tag (liftK (arcV a b)) = 1
           dsimp only [tag]; rw [ite_eq_right_iff.mpr (fun h ↦ (hnoH h).elim)]
@@ -1119,7 +1121,7 @@ theorem lt_connectedSetCount_adjoin_of_isOpen_ear {V : Type*} {G : SimpleGraph V
           have hkt : k ≤ t := by omega
           have hconnU := hconn_pref huS ((hSV_sub S).trans hHK.1)
             (hconn_lift_H S (mem_rootedConnectedSets_iff_mem_connectedSets.mp hq.1).1) hkt
-          have hex : ∃ w ∈ liftK (S_V S ∪ arcV 1 k), w.1 ∈ H.verts :=
+          have hex : ∃ w ∈ liftK (S_V S ∪ arcV 1 k), w.val ∈ H.verts :=
             ⟨⟨u, hHK.1 hu⟩, hmem_lift.mpr (Finset.mem_union_left _ huS), hu⟩
           have hx₁ : x₁K ∈ liftK (S_V S ∪ arcV 1 k) := by
             rw [hmem_lift, Finset.mem_union, harc_mem_iff le_rfl hkt le_rfl ht1]
@@ -1142,7 +1144,7 @@ theorem lt_connectedSetCount_adjoin_of_isOpen_ear {V : Type*} {G : SimpleGraph V
           have hlt : t + 1 - l ≤ t + 1 := by omega
           have hconnU := hconn_suff hvS ((hSV_sub S).trans hHK.1)
             (hconn_lift_H S (mem_rootedConnectedSets_iff_mem_connectedSets.mp hq.1).1) hlt
-          have hex : ∃ w ∈ liftK (S_V S ∪ arcV (t + 1 - l) t), w.1 ∈ H.verts :=
+          have hex : ∃ w ∈ liftK (S_V S ∪ arcV (t + 1 - l) t), w.val ∈ H.verts :=
             ⟨⟨v, hHK.1 hv⟩, hmem_lift.mpr (Finset.mem_union_left _ hvS), hv⟩
           have hx₁ : x₁K ∉ liftK (S_V S ∪ arcV (t + 1 - l) t) := by
             rw [hmem_lift, Finset.mem_union, harc_mem_iff (by omega) le_rfl le_rfl ht1]
@@ -1167,9 +1169,9 @@ theorem lt_connectedSetCount_adjoin_of_isOpen_ear {V : Type*} {G : SimpleGraph V
             (fun hvS ↦ hconn_suff (Finset.mem_map.mpr ⟨vH, hvS, rfl⟩)
               ((hSV_sub S).trans hHK.1) (hconn_lift_H S hS.1) (by omega))
           obtain ⟨z, hz⟩ := nonempty_of_mem_connectedSets hS.1
-          have hex : ∃ w ∈ liftK (S_V S ∪ I), w.1 ∈ H.verts :=
-            ⟨⟨z.1, hHK.1 z.2⟩, hmem_lift.mpr
-              (Finset.mem_union_left _ (Finset.mem_map_of_mem _ hz)), z.2⟩
+          have hex : ∃ w ∈ liftK (S_V S ∪ I), w.val ∈ H.verts :=
+            ⟨⟨z.val, hHK.1 z.property⟩, hmem_lift.mpr
+              (Finset.mem_union_left _ (Finset.mem_map_of_mem _ hz)), z.property⟩
           have hx₁ : x₁K ∈ liftK (S_V S ∪ I) := hmem_lift.mpr (Finset.mem_union_right _ hx₁_I)
           have hxt : xtK ∈ liftK (S_V S ∪ I) := hmem_lift.mpr (Finset.mem_union_right _ hxt_I)
           have hI_sub : IK ⊆ liftK (S_V S ∪ I) := fun w hw ↦
@@ -1194,7 +1196,7 @@ theorem lt_connectedSetCount_adjoin_of_isOpen_ear {V : Type*} {G : SimpleGraph V
               (hsub_union ((hSV_sub S).trans hHK.1) (harcV_sub (by omega)))
               (hconn_pref huS' ((hSV_sub S).trans hHK.1) (hconn_lift_H S hS) (by omega))
               (by omega)
-          have hex : ∃ w ∈ liftK (S_V S ∪ (arcV 1 k ∪ arcV (t + 1 - l) t)), w.1 ∈ H.verts :=
+          have hex : ∃ w ∈ liftK (S_V S ∪ (arcV 1 k ∪ arcV (t + 1 - l) t)), w.val ∈ H.verts :=
             ⟨⟨u, hHK.1 hu⟩, hmem_lift.mpr (Finset.mem_union_left _ huS'), hu⟩
           have hx₁ : x₁K ∈ liftK (S_V S ∪ (arcV 1 k ∪ arcV (t + 1 - l) t)) := by
             rw [hmem_lift, Finset.mem_union, Finset.mem_union,
@@ -1384,8 +1386,8 @@ private lemma exists_cycle_of_earStart_isCycle {V : Type*} {G : SimpleGraph V}
 
 private noncomputable def subgraphCoeIsoOfEq {V : Type*} {G : SimpleGraph V} {H K : G.Subgraph}
     (h : H = K) : H.coe ≃g K.coe where
-  toFun x := ⟨x.1, h ▸ x.2⟩
-  invFun y := ⟨y.1, h.symm ▸ y.2⟩
+  toFun x := ⟨x.val, h ▸ x.property⟩
+  invFun y := ⟨y.val, h.symm ▸ y.property⟩
   left_inv _ := rfl; right_inv _ := rfl; map_rel_iff' := by subst h; intro _ _; rfl
 
 private lemma open_earDecomposition_connectedSetCount_spec {V : Type*} [Fintype V]

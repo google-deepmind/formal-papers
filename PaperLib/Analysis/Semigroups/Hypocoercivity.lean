@@ -17,6 +17,7 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Topology.Algebra.Order.Floor
 import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Bounds
@@ -60,6 +61,11 @@ half-plane, and energy dissipation identities for `‖exp (-t B)‖`:
 * `ContinuousLinearMap.exists_hasHCIndex_of_isHypocoercive`,
   `ContinuousLinearMap.exists_unit_norm_re_inner_hcGram_lt`,
   `ContinuousLinearMap.norm_taylor_apply_sq_le`
+
+## References
+
+* Anton Arnold, Stefan Egger, *Connection of hypocoercivity and hypocontractivity via the
+  $θ$-methods*, arXiv:2605.30197 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -472,9 +478,7 @@ private lemma holoCalc_univ_exp_eq (T : H →L[ℂ] H) :
   have hTR : spectrum ℂ T ⊆ Metric.ball (0 : ℂ) (‖T‖ + 1) := by
     intro z hz
     rw [Metric.mem_ball, dist_zero_right]
-    have hle := _root_.spectrum.norm_le_norm_mul_of_mem hz
-    have hnorm1 : ‖(1 : H →L[ℂ] H)‖ ≤ 1 := ContinuousLinearMap.norm_id_le
-    exact hle.trans_lt (by linarith [mul_le_of_le_one_right (norm_nonneg T) hnorm1])
+    exact (_root_.spectrum.norm_le_norm_of_mem hz).trans_lt (lt_add_one ‖T‖)
   have hholo := holoCalc_hasSum_pow (U := Set.univ) (R := ‖T‖ + 1) (φ := Complex.exp)
     (c := fun n ↦ (Nat.factorial n : ℂ)⁻¹) (T := T) isOpen_univ (Set.subset_univ _)
     hTR Complex.differentiable_exp.differentiableOn
@@ -518,13 +522,14 @@ theorem isHypocoercive_iff_spectrum_neg_subset_leftHalfPlane (B : H →L[ℂ] H)
       rwa [Complex.norm_exp, Real.exp_lt_one_iff] at hnorm_lt
     · intro hre
       obtain ⟨w, hw, hw_rad⟩ :=
-        _root_.spectrum.exists_nnNorm_eq_spectralRadius (NormedSpace.exp (-B))
+        spectrum.exists_eNorm_eq_spectralRadius (NormedSpace.exp (-B))
       rw [← hw_rad]
       rw [hspec] at hw
       obtain ⟨z, hz, rfl⟩ := hw
       have hnorm_lt : ‖Complex.exp z‖ < 1 := by
         rw [Complex.norm_exp, Real.exp_lt_one_iff]
         exact hre z hz
+      rw [← ENNReal.coe_one, eNorm_lt_coe]
       exact_mod_cast hnorm_lt
 
 /-- Every hypocoercive operator `B : H →L[ℂ] H` is invertible (`IsUnit B`). -/

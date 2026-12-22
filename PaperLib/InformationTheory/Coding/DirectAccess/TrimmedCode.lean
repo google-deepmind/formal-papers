@@ -69,6 +69,8 @@ on finite alphabets, and expected codeword length bounds.
   Hoboken, NJ, 2006, `ISBN 978-0-471-24195-9`, `doi:10.1002/047174882x`.
 * I. Csiszár and J. Körner, *Information Theory: Coding Theorems for Discrete Memoryless Systems*,
   2nd ed., Cambridge University Press, 2011, `ISBN 978-0-521-19681-9`.
+* Boris Ryabko, *Fast direct access to variable length codes*, arXiv:2107.14577 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -741,7 +743,7 @@ theorem exists_isOptimalPrefixFreeCode {L : ℕ} (p : PMF (Fin L)) :
             simpa [hZ_empty] using this
           exact hbound_S c hle i hiS
         · simpa [Fintype.card_bool] using hc.sum_one_div_card_pow_length_le_one
-      · obtain ⟨z₀, hz₀⟩ := Finset.nonempty_iff_ne_empty.mpr hZ_empty
+      · obtain ⟨z₀, hz₀⟩ := Finset.ne_empty_iff_nonempty.mp hZ_empty
         let F : Finset (Fin L → Fin (M₀ + 1)) :=
           Finset.univ.filter fun f ↦ ∑ i ∈ S, (1 / (2 : ℝ)) ^ (f i).val < 1
         have hc₀_in_F : (fun i : Fin L ↦
@@ -962,12 +964,12 @@ theorem expectedCodeLength_pi_sum {X : Type*} [Fintype X] (N : ℕ) (p : PMF X) 
           (PMF.pi (fun _ : {j : Fin N // j ≠ i} ↦ p) g).toReal := by
         rw [PMF.pi_apply, ENNReal.toReal_prod, ← Finset.prod_coe_sort (Finset.univ.erase i)]
         let esub : ↥(Finset.univ.erase i) ≃ {j : Fin N // j ≠ i} :=
-          { toFun := fun j ↦ ⟨j.1, (Finset.mem_erase.mp j.2).1⟩
-            invFun := fun j ↦ ⟨j.1, Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩⟩
+          { toFun := fun j ↦ ⟨j.val, (Finset.mem_erase.mp j.property).1⟩
+            invFun := fun j ↦ ⟨j.val, Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩⟩
             left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
         rw [← esub.symm.prod_comp]
         refine Finset.prod_congr rfl fun j _ ↦ ?_
-        have hj_ne : j.1 ≠ i := j.2
+        have hj_ne : j.val ≠ i := j.property
         simp [eqv, esub, hj_ne]
       rw [hprod]
       ring

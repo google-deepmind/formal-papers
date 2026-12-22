@@ -32,6 +32,11 @@ counterexamples ($\mathbb{R}$ and $\ell_4^2$ with $p = 4, c = 1 / 2$, versus $\e
   `Metric.isPUniformlyConvexSpace_innerProductSpace`, `Metric.isPUniformlyConvexSpace_real_four`,
   `Metric.isPUniformlyConvexSpace_piLp_four`, `Metric.not_isPUniformlyConvexSpace_piLp_one`:
   canonical $\mathrm{CAT}(0)$, inner product, $\ell_4^2$, and $\ell_1^2$ witnesses.
+
+## References
+
+* Arian Bërdëllima, Florian Lauster, D. Russell Luke, *$\alpha$-Firmly Nonexpansive Operators on
+  Metric Spaces*, arXiv:2104.11302 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Filter Set
@@ -383,10 +388,10 @@ theorem continuous_pUniformGeodesic_apply (x y : X) : Continuous (pUniformGeodes
         fun t ↦ pUniformGeodesic x y (projIcc (0 : ℝ) 1 zero_le_one t : ℝ) := by
     ext t
     simp only [pUniformGeodesic_def,
-      projIcc_of_mem zero_le_one (projIcc (0 : ℝ) 1 zero_le_one t).2]
+      projIcc_of_mem zero_le_one (projIcc (0 : ℝ) 1 zero_le_one t).property]
   rw [heq]
-  exact hcont.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-    fun t ↦ (projIcc (0 : ℝ) 1 zero_le_one t).2
+  exact hcont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+    fun t ↦ (projIcc (0 : ℝ) 1 zero_le_one t).property
 
 end GeodesicBicombing
 
@@ -396,7 +401,7 @@ space. -/
 theorem pUniformGeodesic_self {X : Type*} [MetricSpace X] [TauCeti.IsGeodesicSpace X]
     (x : X) (t : ℝ) : pUniformGeodesic x x t = x := by
   have hu : (projIcc (0 : ℝ) 1 zero_le_one t : ℝ) ∈ Icc (0 : ℝ) 1 :=
-    (projIcc (0 : ℝ) 1 zero_le_one t).2
+    (projIcc (0 : ℝ) 1 zero_le_one t).property
   have hd : dist x (pUniformGeodesic x x t) = 0 := by
     have h := (isGeodesicSegment_pUniformGeodesic x x).dist_source_apply hu
     have heq :
@@ -479,8 +484,8 @@ theorem continuous_pUniformGeodesic {p c : ℝ} {X : Type*} [MetricSpace X]
   dsimp only at hxx' hyy' hts ⊢
   set u : ℝ := (projIcc (0 : ℝ) 1 zero_le_one t : ℝ)
   set v : ℝ := (projIcc (0 : ℝ) 1 zero_le_one s : ℝ)
-  have hu : u ∈ Icc (0 : ℝ) 1 := (projIcc (0 : ℝ) 1 zero_le_one t).2
-  have hv : v ∈ Icc (0 : ℝ) 1 := (projIcc (0 : ℝ) 1 zero_le_one s).2
+  have hu : u ∈ Icc (0 : ℝ) 1 := (projIcc (0 : ℝ) 1 zero_le_one t).property
+  have hv : v ∈ Icc (0 : ℝ) 1 := (projIcc (0 : ℝ) 1 zero_le_one s).property
   have huv : |u - v| ≤ |s - t| := by
     simp only [u, v, coe_projIcc]
     rw [max_comm 0 (min 1 t), max_comm 0 (min 1 s), min_comm 1 t, min_comm 1 s]
@@ -491,7 +496,8 @@ theorem continuous_pUniformGeodesic {p c : ℝ} {X : Type*} [MetricSpace X]
       linarith [abs_nonneg (s - t), le_abs_self (s - t), neg_le_abs (s - t)]
   have hgeod (a b : X) (r : ℝ) :
       pUniformGeodesic a b r = pUniformGeodesic a b (projIcc (0 : ℝ) 1 zero_le_one r : ℝ) := by
-    simp only [pUniformGeodesic_def, projIcc_of_mem zero_le_one (projIcc (0 : ℝ) 1 zero_le_one r).2]
+    simp only [pUniformGeodesic_def, projIcc_of_mem zero_le_one (projIcc
+        (0 : ℝ) 1 zero_le_one r).property]
   rw [hgeod x' y' s, hgeod x y t, dist_comm]
   have hxx'_lt : dist x x' < δ := by rwa [dist_comm] at hxx'
   have hyy'_lt : dist y y' < δ := by rwa [dist_comm] at hyy'

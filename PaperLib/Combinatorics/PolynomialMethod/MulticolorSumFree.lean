@@ -1,9 +1,13 @@
 module
 
+public import PaperLib.Combinatorics.Additive.PartitionRank.Defs
+public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.Data.Fin.VecNotation
+public import Mathlib.Data.Nat.Find
+public import Mathlib.Data.Rat.Defs
 public import Mathlib.Data.ZMod.Defs
 
+import PaperLib.Combinatorics.Additive.PartitionRank.DiagonalRank
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.MvPolynomial.CommRing
@@ -14,14 +18,11 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Pi
-import Mathlib.Data.Nat.Find
 import Mathlib.Data.ZMod.Basic
 import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -32,27 +33,21 @@ import Mathlib.Tactic.Ring
 /-!
 # Higher-Order Tensor Slice Rank and the `k`-Coloured Sum-Free Theorem
 
-This module develops Tao's slice rank for order-`k` tensors (`T : (Fin k → I) → K`), proves the
-diagonal `k`-tensor slice-rank lemma by induction on `k ≥ 2`, establishes analytic bounds on the
+This module bridges order-`k` tensor slice rank (`HasMultiSliceRankLe`, `multiSliceRank`) to
+`PaperLib.Function.HasSliceRankLe` / `PaperLib.Function.sliceRank` and Tao's diagonal theorem
+(`PaperLib.Function.IsDiagonalTensor.sliceRank_eq_card`), establishes analytic bounds on the
 `k`-coloured sum-free constant `multicolorSumFreeConst` and the Sauermann–Zakharov repetition
 constant `multicolorRepetitionConst`, and proves the Lovász–Sauermann / Tao `k`-coloured sum-free
 theorem in `Fin n → ZMod p`:
 
 1. **Order-`k` Tensor Slice Rank (`HasMultiSliceRankLe`, `multiSliceRank`)**:
-   - Over any commutative semiring `K`, `HasMultiSliceRankLe T r` expresses `T : (Fin k → I) → K`
-     as a sum of `s ≤ r` slices `∑ a : Fin s, f a (x (c a)) * g a x` where each `g a` is
-     independent of coordinate `c a` (equivalently factoring through `{i : Fin k // i ≠ c a} → I`,
-     see `hasMultiSliceRankLe_iff_restrict`).
-   - We prove monotonicity (`HasMultiSliceRankLe.mono`), algebraic closure under `0`, `+`, scalar
-     multiples, and finite sums (`hasMultiSliceRankLe_zero`, `HasMultiSliceRankLe.add`,
-     `HasMultiSliceRankLe.smul`, `hasMultiSliceRankLe_sum`), and the coordinate-slice bound
-     `hasMultiSliceRankLe_card` (`1 ≤ k → HasMultiSliceRankLe T (Fintype.card I)`), yielding the
-     minimum slice rank `multiSliceRank hk T`.
-   - **Tao's Diagonal `k`-Tensor Slice-Rank Lemma (`HasMultiSliceRankLe.diag_card_le`,
-     `multiSliceRank_diag_eq_card`)**: over any field `K` and finite index type `I`, for `2 ≤ k`,
-     every diagonal `k`-tensor (`T (fun _ ↦ x) ≠ 0` and `T j ≠ 0 → ∀ a b, j a = j b`) satisfies
-     `Fintype.card I ≤ r` for every slice-rank upper bound `r`, hence
-     `multiSliceRank _ T = Fintype.card I`.
+   - `HasMultiSliceRankLe T r` and `multiSliceRank hk T` delegate to
+     `PaperLib.Function.HasSliceRankLe` and `PaperLib.Function.sliceRank`, with characterizations
+     `hasMultiSliceRankLe_def`, `hasMultiSliceRankLe_iff_restrict`, monotonicity, closure under `0`,
+     `+`, scalar multiples, and finite sums, and the coordinate-slice bound
+     `hasMultiSliceRankLe_card`.
+   - `HasMultiSliceRankLe.diag_card_le` and `multiSliceRank_diag_eq_card` deduce the diagonal
+     `k`-tensor lower bound from `PaperLib.Function.IsDiagonalTensor.sliceRank_eq_card`.
 2. **`k`-Coloured Sum-Free and Repetition Constants (`multicolorSumFreeConst`,
    `multicolorRepetitionConst`)**:
    - `multicolorSumFreeConst p k` is the infimum over `γ ∈ (0, 1)` of
@@ -94,9 +89,9 @@ theorem in `Fin n → ZMod p`:
   `multiSliceRank_le_card`, `multiSliceRank_diag_eq_card`:
   Tao's diagonal `k`-tensor slice-rank lemma and minimum slice rank.
 * `multicolorSumFreeConst`, `multicolorSumFreeConst_def`, `bddBelow_multicolorSumFreeSet`,
-  `multicolorSumFreeConst_le_of_mem_Ioo`, `one_le_multicolorSumFreeConst`,
-  `multicolorSumFreeConst_lt_of_ge`, `multicolorSumFreeConst_lt_prime`,
-  `multicolorSumFreeConst_two_two`:
+  `multicolorSumFreeConst_nonneg`, `multicolorSumFreeConst_le_of_mem_Ioo`,
+  `one_le_multicolorSumFreeConst`, `multicolorSumFreeConst_lt_of_ge`,
+  `multicolorSumFreeConst_lt_prime`, `multicolorSumFreeConst_two_two`:
   `k`-coloured sum-free constant and sharp analytic bounds.
 * `multicolorRepetitionConst`, `multicolorRepetitionConst_def`,
   `bddBelow_multicolorRepetitionSet`, `multicolorRepetitionConst_le_of_mem_Ioo`,
@@ -113,31 +108,25 @@ theorem in `Fin n → ZMod p`:
   `multiSliceRank_diag_finFour_finTwo`, `ZMod.exists_diag_zeroSum_four_zmod5`,
   `ZMod.exists_diag_zeroSum_three_zmod3`:
   concrete non-vacuity and sharpness witnesses.
+
+## References
+
+* Lisa Sauermann, Dmitrii Zakharov, *On the Erd\H{o}s--Ginzburg--Ziv Problem in large
+  dimension*, arXiv:2302.14737 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 /-! ### 1. Order-`k` Tensor Slice Rank and Tao's Diagonal Lemma -/
 
 section MultiSliceRank
 
 /-- An order-`k` tensor `T : (Fin k → I) → K` over a commutative semiring `K` has *slice rank at
-most `r`* if it can be written as a sum of `s ≤ r` slices `∑ a : Fin s, f a (x (c a)) * g a x`
-where each `g a` does not depend on coordinate `c a : Fin k`. -/
+most `r`* if it can be written as a sum of `s ≤ r` tensor slices. -/
+@[expose]
 def HasMultiSliceRankLe {k : ℕ} {I K : Type*} [CommSemiring K]
     (T : (Fin k → I) → K) (r : ℕ) : Prop :=
-  ∃ s ≤ r, ∃ (c : Fin s → Fin k) (f : Fin s → I → K) (g : Fin s → (Fin k → I) → K),
-    (∀ a : Fin s, ∀ x y : Fin k → I, (∀ i ≠ c a, x i = y i) → g a x = g a y) ∧
-    ∀ x : Fin k → I, T x = ∑ a : Fin s, f a (x (c a)) * g a x
-
-/-- Definitional unfolding of `HasMultiSliceRankLe`. -/
-theorem hasMultiSliceRankLe_def {k : ℕ} {I K : Type*} [CommSemiring K]
-    (T : (Fin k → I) → K) (r : ℕ) :
-    HasMultiSliceRankLe T r ↔
-      ∃ s ≤ r, ∃ (c : Fin s → Fin k) (f : Fin s → I → K) (g : Fin s → (Fin k → I) → K),
-        (∀ a : Fin s, ∀ x y : Fin k → I, (∀ i ≠ c a, x i = y i) → g a x = g a y) ∧
-        ∀ x : Fin k → I, T x = ∑ a : Fin s, f a (x (c a)) * g a x :=
-  Iff.rfl
+  PaperLib.Function.HasSliceRankLe T r
 
 /-- Equivalent characterization of `HasMultiSliceRankLe` where each complementary factor `g a` is
 given directly on restricted tuples `{i : Fin k // i ≠ c a} → I`. -/
@@ -147,9 +136,37 @@ theorem hasMultiSliceRankLe_iff_restrict {k : ℕ} {I K : Type*} [CommSemiring K
       ∃ s ≤ r, ∃ (c : Fin s → Fin k) (f : Fin s → I → K)
         (g : ∀ a : Fin s, ({i : Fin k // i ≠ c a} → I) → K),
         ∀ x : Fin k → I,
-          T x = ∑ a : Fin s, f a (x (c a)) * g a (fun i ↦ x i.1) := by
-  classical
+          T x = ∑ a : Fin s, f a (x (c a)) * g a (fun i ↦ x i.val) := by
   constructor
+  · rintro ⟨s, S, hsr, hS, hT⟩
+    have hslice : ∀ a : Fin s, ∃ (ca : Fin k) (fa : I → K)
+        (ga : ({i : Fin k // i ≠ ca} → I) → K),
+        ∀ x : Fin k → I, S a x = fa (x ca) * ga (fun i ↦ x i.val) := fun a ↦ hS a
+    choose c f g hfg using hslice
+    refine ⟨s, hsr, c, f, g, fun x ↦ ?_⟩
+    have hTx := congrFun hT x
+    simp only [Finset.sum_apply] at hTx
+    change T x = ∑ a : Fin s, S a x at hTx
+    rw [hTx]
+    exact Finset.sum_congr rfl fun a _ ↦ hfg a x
+  · rintro ⟨s, hsr, c, f, g, hT⟩
+    refine ⟨s, fun a x ↦ f a (x (c a)) * g a (fun i ↦ x i.val), hsr,
+      fun a ↦ ⟨c a, f a, g a, fun _ ↦ rfl⟩, funext fun x ↦ ?_⟩
+    simpa using hT x
+
+/-- Definitional unfolding of `HasMultiSliceRankLe`. -/
+theorem hasMultiSliceRankLe_def {k : ℕ} {I K : Type*} [CommSemiring K]
+    (T : (Fin k → I) → K) (r : ℕ) :
+    HasMultiSliceRankLe T r ↔
+      ∃ s ≤ r, ∃ (c : Fin s → Fin k) (f : Fin s → I → K) (g : Fin s → (Fin k → I) → K),
+        (∀ a : Fin s, ∀ x y : Fin k → I, (∀ i ≠ c a, x i = y i) → g a x = g a y) ∧
+        ∀ x : Fin k → I, T x = ∑ a : Fin s, f a (x (c a)) * g a x := by
+  classical
+  rw [hasMultiSliceRankLe_iff_restrict]
+  constructor
+  · rintro ⟨s, hsr, c, f, g, hT⟩
+    refine ⟨s, hsr, c, f, fun a x ↦ g a (fun i ↦ x i.val), fun a x y hxy ↦ ?_, hT⟩
+    exact congrArg (g a) (funext fun i ↦ hxy i.val i.property)
   · rintro ⟨s, hsr, c, f, g, hg_indep, hT⟩
     by_cases hI : Nonempty I
     · obtain ⟨i₀⟩ := hI
@@ -167,60 +184,41 @@ theorem hasMultiSliceRankLe_iff_restrict {k : ℕ} {I K : Type*} [CommSemiring K
         subst hs0
         simp [hT x]
       · exact False.elim (hI ⟨x ⟨0, Nat.pos_of_ne_zero hk⟩⟩)
-  · rintro ⟨s, hsr, c, f, g, hT⟩
-    refine ⟨s, hsr, c, f, fun a x ↦ g a (fun i ↦ x i.1), fun a x y hxy ↦ ?_, hT⟩
-    exact congrArg (g a) (funext fun i ↦ hxy i.1 i.2)
 
 /-- Monotonicity of `HasMultiSliceRankLe` in the rank bound `r`. -/
 theorem HasMultiSliceRankLe.mono {k : ℕ} {I K : Type*} [CommSemiring K]
     {T : (Fin k → I) → K} {r₁ r₂ : ℕ} (h : HasMultiSliceRankLe T r₁) (hle : r₁ ≤ r₂) :
-    HasMultiSliceRankLe T r₂ := by
-  rcases h with ⟨s, hs, rest⟩
-  exact ⟨s, hs.trans hle, rest⟩
+    HasMultiSliceRankLe T r₂ :=
+  PaperLib.Function.HasSliceRankLe.mono h hle
 
 /-- The zero `k`-tensor has slice rank `0`. -/
 @[simp]
 theorem hasMultiSliceRankLe_zero {k : ℕ} {I K : Type*} [CommSemiring K] (r : ℕ) :
     HasMultiSliceRankLe (0 : (Fin k → I) → K) r :=
-  ⟨0, Nat.zero_le r, Fin.elim0, Fin.elim0, Fin.elim0, fun a ↦ a.elim0, fun _ ↦ by simp⟩
+  (PaperLib.Function.hasSliceRankLe_zero_iff.mpr rfl).mono (Nat.zero_le r)
 
 /-- Scalar multiples preserve `HasMultiSliceRankLe`. -/
 theorem HasMultiSliceRankLe.smul {k : ℕ} {I K : Type*} [CommSemiring K]
     {T : (Fin k → I) → K} {r : ℕ} (a₀ : K) (h : HasMultiSliceRankLe T r) :
     HasMultiSliceRankLe (a₀ • T) r := by
-  rcases h with ⟨s, hsr, c, f, g, hg, hT⟩
-  refine ⟨s, hsr, c, fun a x ↦ a₀ * f a x, g, hg, fun x ↦ ?_⟩
+  rw [hasMultiSliceRankLe_iff_restrict] at h ⊢
+  rcases h with ⟨s, hsr, c, f, g, hT⟩
+  refine ⟨s, hsr, c, fun a x ↦ a₀ * f a x, g, fun x ↦ ?_⟩
   simp only [Pi.smul_apply, smul_eq_mul, hT x, Finset.mul_sum, mul_assoc]
 
 /-- Subadditivity of `HasMultiSliceRankLe` under tensor addition. -/
 theorem HasMultiSliceRankLe.add {k : ℕ} {I K : Type*} [CommSemiring K]
     {T₁ T₂ : (Fin k → I) → K} {r₁ r₂ : ℕ}
     (h₁ : HasMultiSliceRankLe T₁ r₁) (h₂ : HasMultiSliceRankLe T₂ r₂) :
-    HasMultiSliceRankLe (T₁ + T₂) (r₁ + r₂) := by
-  rcases h₁ with ⟨s₁, hs₁, c₁, f₁, g₁, hg₁, hT₁⟩
-  rcases h₂ with ⟨s₂, hs₂, c₂, f₂, g₂, hg₂, hT₂⟩
-  refine ⟨s₁ + s₂, Nat.add_le_add hs₁ hs₂,
-    Fin.append c₁ c₂, Fin.append f₁ f₂, Fin.append g₁ g₂, ?_, fun x ↦ ?_⟩
-  · intro a
-    refine Fin.addCases (fun a₁ x y hxy ↦ ?_) (fun a₂ x y hxy ↦ ?_) a
-    · simpa [Fin.append_left] using hg₁ a₁ x y (by simpa [Fin.append_left] using hxy)
-    · simpa [Fin.append_right] using hg₂ a₂ x y (by simpa [Fin.append_right] using hxy)
-  · simp only [Pi.add_apply, hT₁ x, hT₂ x]
-    rw [Fin.sum_univ_add]
-    simp [Fin.append_left, Fin.append_right]
+    HasMultiSliceRankLe (T₁ + T₂) (r₁ + r₂) :=
+  PaperLib.Function.HasSliceRankLe.add h₁ h₂
 
 /-- Subadditivity of `HasMultiSliceRankLe` across finite sums. -/
 theorem hasMultiSliceRankLe_sum {k : ℕ} {I K α : Type*} [CommSemiring K]
     (S : Finset α) (T : α → (Fin k → I) → K) (r : α → ℕ)
     (h : ∀ a ∈ S, HasMultiSliceRankLe (T a) (r a)) :
-    HasMultiSliceRankLe (∑ a ∈ S, T a) (∑ a ∈ S, r a) := by
-  classical
-  induction S using Finset.induction_on with
-  | empty => simp
-  | insert a S ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact (h a (Finset.mem_insert_self a S)).add
-      (ih fun b hb ↦ h b (Finset.mem_insert_of_mem hb))
+    HasMultiSliceRankLe (∑ a ∈ S, T a) (∑ a ∈ S, r a) :=
+  PaperLib.Function.hasSliceRankLe_sum S h
 
 /-- When `1 ≤ k`, every order-`k` tensor on a finite index set `I` has slice rank at most
 `Fintype.card I` by slicing along coordinate `0`. -/
@@ -228,6 +226,7 @@ theorem hasMultiSliceRankLe_card {k : ℕ} {I K : Type*} [CommSemiring K] [Finty
     (hk : 1 ≤ k) (T : (Fin k → I) → K) :
     HasMultiSliceRankLe T (Fintype.card I) := by
   classical
+  rw [hasMultiSliceRankLe_def]
   let e : Fin (Fintype.card I) ≃ I := (Fintype.equivFin I).symm
   let i₀ : Fin k := ⟨0, hk⟩
   refine ⟨Fintype.card I, le_rfl, fun _ ↦ i₀,
@@ -246,285 +245,6 @@ theorem hasMultiSliceRankLe_card {k : ℕ} {I K : Type*} [CommSemiring K] [Finty
     · intro hmem
       exact absurd (Finset.mem_univ _) hmem
 
-private lemma matrix_rank_add_le {I K : Type*} [Field K] [Fintype I]
-    (A B : Matrix I I K) : (A + B).rank ≤ A.rank + B.rank := by
-  rw [Matrix.rank, Matrix.rank, Matrix.rank, Matrix.mulVecLin_add]
-  have hle : LinearMap.range (A.mulVecLin + B.mulVecLin) ≤
-      LinearMap.range A.mulVecLin ⊔ LinearMap.range B.mulVecLin := by
-    rintro _ ⟨v, rfl⟩
-    exact Submodule.add_mem_sup ⟨v, rfl⟩ ⟨v, rfl⟩
-  have hsup := Submodule.finrank_sup_add_finrank_inf_eq
-    (LinearMap.range A.mulVecLin) (LinearMap.range B.mulVecLin)
-  have hmono := Submodule.finrank_mono hle
-  omega
-
-private lemma matrix_rank_sum_le {I K α : Type*} [Field K] [Fintype I]
-    (s : Finset α) (F : α → Matrix I I K) :
-    (∑ a ∈ s, F a).rank ≤ ∑ a ∈ s, (F a).rank := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact (matrix_rank_add_le (F a) (∑ b ∈ s, F b)).trans (Nat.add_le_add_left ih _)
-
-private lemma exists_mem_support_card_ge_finrank {I K : Type*} [Field K] [Fintype I]
-    [DecidableEq K] (V : Submodule K (I → K)) :
-    ∃ v ∈ V, Module.finrank K V ≤ (Finset.univ.filter fun x : I ↦ v x ≠ 0).card := by
-  classical
-  let P : ℕ → Prop := fun m ↦ ∃ v ∈ V, (Finset.univ.filter fun x : I ↦ v x ≠ 0).card = m
-  have hP0 : P 0 := ⟨0, V.zero_mem, by simp⟩
-  let m₀ : ℕ := Nat.findGreatest P (Fintype.card I)
-  have hm₀ : P m₀ := Nat.findGreatest_spec (P := P) (Nat.zero_le _) hP0
-  rcases hm₀ with ⟨v, hvV, hv_card⟩
-  have hv_max : ∀ v' ∈ V, (Finset.univ.filter fun x : I ↦ v' x ≠ 0).card ≤ m₀ := fun v' hv' ↦
-    Nat.le_findGreatest ((Finset.card_filter_le _ _).trans_eq Finset.card_univ) ⟨v', hv', rfl⟩
-  let U : Finset I := Finset.univ.filter fun x : I ↦ v x ≠ 0
-  refine ⟨v, hvV, ?_⟩
-  change Module.finrank K V ≤ U.card
-  by_contra hlt
-  push Not at hlt
-  let ρ : V →ₗ[K] ({x // x ∈ U} → K) :=
-    { toFun := fun w u ↦ w.1 u.1
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  have hker_pos : 0 < Module.finrank K (LinearMap.ker ρ) := by
-    have h1 := LinearMap.finrank_range_add_finrank_ker ρ
-    have h2 : Module.finrank K (LinearMap.range ρ) ≤ U.card :=
-      (Submodule.finrank_le _).trans_eq <|
-        (Module.finrank_fintype_fun_eq_card K).trans (Fintype.card_coe U)
-    omega
-  have hker_ne : LinearMap.ker ρ ≠ ⊥ := fun hbot ↦ by rw [hbot, finrank_bot] at hker_pos; omega
-  obtain ⟨w, hw_ker, hw_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_ne
-  have hw_zero_on_U : ∀ x ∈ U, w.1 x = 0 := fun x hx ↦ congrFun hw_ker ⟨x, hx⟩
-  obtain ⟨x₀, hx₀⟩ : ∃ x₀ : I, w.1 x₀ ≠ 0 := by
-    by_contra hall; push Not at hall; exact hw_ne (Subtype.ext (funext hall))
-  have hx₀_notMem : x₀ ∉ U := fun hx₀U ↦ hx₀ (hw_zero_on_U x₀ hx₀U)
-  have hv_x₀ : v x₀ = 0 := by
-    by_contra hne; exact hx₀_notMem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩)
-  let U' : Finset I := Finset.univ.filter fun x : I ↦ (v + w.1) x ≠ 0
-  have hsub : U ⊂ U' := by
-    rw [Finset.ssubset_iff_of_subset]
-    · refine ⟨x₀, ?_, hx₀_notMem⟩
-      simp only [U', Finset.mem_filter, Finset.mem_univ, true_and, Pi.add_apply, hv_x₀, zero_add]
-      exact hx₀
-    · intro x hx
-      simp only [U', Finset.mem_filter, Finset.mem_univ, true_and, Pi.add_apply,
-        hw_zero_on_U x hx, add_zero]
-      exact (Finset.mem_filter.mp hx).2
-  have hcard_lt : U.card < U'.card := Finset.card_lt_card hsub
-  have hcard_le : U'.card ≤ U.card := hv_card.symm ▸ hv_max (v + w.1) (V.add_mem hvV w.2)
-  omega
-
-private lemma diag_card_le_two {I K : Type*} [Field K] [Fintype I]
-    {T : (Fin 2 → I) → K} {r : ℕ}
-    (hdiag : ∀ x : I, T (fun _ ↦ x) ≠ 0)
-    (hoff : ∀ j : Fin 2 → I, T j ≠ 0 → ∀ a b : Fin 2, j a = j b)
-    (hr : HasMultiSliceRankLe T r) :
-    Fintype.card I ≤ r := by
-  classical
-  rcases hr with ⟨s, hsr, c, f, g, hg, hT⟩
-  let M : Matrix I I K := Matrix.of fun x y ↦ T ![x, y]
-  have hM_diag : M = Matrix.diagonal (fun x : I ↦ T (fun _ ↦ x)) := by
-    ext x y
-    simp only [M, Matrix.of_apply, Matrix.diagonal_apply]
-    by_cases hxy : x = y
-    · subst hxy
-      simp only [↓reduceIte]
-      congr 1
-      ext i
-      fin_cases i <;> rfl
-    · simp only [hxy, ↓reduceIte]
-      by_contra hne
-      have heq := hoff ![x, y] hne 0 1
-      exact hxy heq
-  have hM_rank_eq : M.rank = Fintype.card I := by
-    rw [hM_diag, Matrix.rank_diagonal]
-    exact Fintype.card_congr (Equiv.subtypeUnivEquiv hdiag)
-  by_cases hI : Nonempty I
-  · obtain ⟨i₀⟩ := hI
-    let Fmat : Fin s → Matrix I I K := fun a ↦
-      if c a = 0 then
-        Matrix.vecMulVec (f a) (fun y ↦ g a ![i₀, y])
-      else
-        Matrix.vecMulVec (fun x ↦ g a ![x, i₀]) (f a)
-    have hM_eq : M = ∑ a : Fin s, Fmat a := by
-      ext x y
-      simp only [M, Matrix.of_apply, Matrix.sum_apply, Fmat]
-      rw [hT ![x, y]]
-      refine Finset.sum_congr rfl fun a _ ↦ ?_
-      by_cases hca : c a = 0
-      · simp only [hca, ↓reduceIte, Matrix.vecMulVec_apply, Matrix.cons_val_zero]
-        congr 1
-        refine hg a ![x, y] ![i₀, y] fun i hi ↦ ?_
-        have hi1 : i = 1 := by
-          rcases i with ⟨iv, hiv⟩
-          have h0 : iv ≠ 0 := fun h0 ↦ hi (hca ▸ Fin.ext h0)
-          exact Fin.ext (by omega)
-        subst hi1
-        rfl
-      · have hca1 : c a = 1 := by
-          rcases h : c a with ⟨cv, hcv⟩
-          have h0 : cv ≠ 0 := fun h0 ↦ hca (h ▸ Fin.ext h0)
-          exact Fin.ext (by omega)
-        simp only [hca1, one_ne_zero, ↓reduceIte, Matrix.vecMulVec_apply, Matrix.cons_val_one]
-        rw [mul_comm]
-        congr 1
-        refine hg a ![x, y] ![x, i₀] fun i hi ↦ ?_
-        have hi0 : i = 0 := by
-          rcases i with ⟨iv, hiv⟩
-          have h1 : iv ≠ 1 := fun h1 ↦ hi (hca1 ▸ Fin.ext h1)
-          exact Fin.ext (by omega)
-        subst hi0
-        rfl
-    have hM_rank_le : M.rank ≤ s := by
-      rw [hM_eq]
-      refine (matrix_rank_sum_le Finset.univ Fmat).trans ?_
-      have h1 : ∀ a ∈ (Finset.univ : Finset (Fin s)), (Fmat a).rank ≤ 1 := fun a _ ↦ by
-        simp only [Fmat]
-        split_ifs <;> exact Matrix.rank_vecMulVec_le _ _
-      exact (Finset.sum_le_sum h1).trans_eq (by simp)
-    omega
-  · have : IsEmpty I := not_nonempty_iff.mp hI
-    have hcard0 : Fintype.card I = 0 := Fintype.card_eq_zero
-    omega
-
-private lemma diag_card_le_aux :
-    ∀ (d : ℕ) {I K : Type*} [Field K] [Fintype I]
-      {T : (Fin (d + 2) → I) → K} {r : ℕ},
-      (∀ x : I, T (fun _ ↦ x) ≠ 0) →
-      (∀ j : Fin (d + 2) → I, T j ≠ 0 → ∀ a b : Fin (d + 2), j a = j b) →
-      HasMultiSliceRankLe T r →
-      Fintype.card I ≤ r
-  | 0, _, _, _, _, _, _, hdiag, hoff, hr => diag_card_le_two hdiag hoff hr
-  | d + 1, I, K, _, _, T, _, hdiag, hoff, hr => by
-    classical
-    rcases hr with ⟨s, hsr, c, f, g, hg, hT⟩
-    let S₀ : Finset (Fin s) := Finset.univ.filter fun a : Fin s ↦ c a = 0
-    let S₁ : Finset (Fin s) := Finset.univ.filter fun a : Fin s ↦ c a ≠ 0
-    have hS_disj : Disjoint S₀ S₁ :=
-      Finset.disjoint_left.mpr fun a h0 h1 ↦ (Finset.mem_filter.mp h1).2 (Finset.mem_filter.mp h0).2
-    have hS_union : S₀ ∪ S₁ = Finset.univ := by
-      ext a
-      simp only [S₀, S₁, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-      exact em (c a = 0)
-    have hS_card : S₀.card + S₁.card = s := by
-      have h := Finset.card_union_of_disjoint hS_disj
-      rw [hS_union, Finset.card_univ, Fintype.card_fin] at h
-      omega
-    let Φ : (I → K) →ₗ[K] ({a // a ∈ S₀} → K) :=
-      { toFun := fun v a ↦ ∑ x : I, v x * f a.1 x
-        map_add' := fun v₁ v₂ ↦ by ext a; simp [add_mul, Finset.sum_add_distrib]
-        map_smul' := fun c₀ v ↦ by ext a; simp [mul_assoc, ← Finset.mul_sum] }
-    have hrank_nullity : Fintype.card I ≤ S₀.card + Module.finrank K (LinearMap.ker Φ) := by
-      have h1 := LinearMap.finrank_range_add_finrank_ker Φ
-      have hdom : Module.finrank K (I → K) = Fintype.card I :=
-        Module.finrank_fintype_fun_eq_card K
-      have hcod : Module.finrank K (LinearMap.range Φ) ≤ S₀.card :=
-        (Submodule.finrank_le _).trans_eq <|
-          (Module.finrank_fintype_fun_eq_card K).trans (Fintype.card_coe S₀)
-      omega
-    obtain ⟨v, hv_ker, hfinrank_le_U⟩ := exists_mem_support_card_ge_finrank (LinearMap.ker Φ)
-    let U : Finset I := Finset.univ.filter fun x : I ↦ v x ≠ 0
-    have hfinrank_le_U' : Module.finrank K (LinearMap.ker Φ) ≤ U.card := hfinrank_le_U
-    let U' := {x : I // x ∈ U}
-    let T' : (Fin (d + 2) → U') → K := fun j ↦
-      ∑ x : I, v x * T (Fin.cons x (fun i ↦ (j i).1))
-    have hT'_diag : ∀ u : U', T' (fun _ ↦ u) ≠ 0 := fun u ↦ by
-      have hvu : v u.1 ≠ 0 := (Finset.mem_filter.mp u.2).2
-      have hsum : T' (fun _ ↦ u) = v u.1 * T (fun _ ↦ u.1) := by
-        simp only [T']
-        rw [Finset.sum_eq_single u.1]
-        · congr 2
-          ext i
-          refine Fin.cases rfl (fun _ ↦ rfl) i
-        · intro x _ hxu
-          have hT0 : T (Fin.cons x (fun _ ↦ u.1)) = 0 := by
-            by_contra hne
-            have heq := hoff (Fin.cons x (fun _ ↦ u.1)) hne 0 1
-            simp only [Fin.cons_zero, Fin.cons_one] at heq
-            exact hxu heq
-          rw [hT0, mul_zero]
-        · intro hmem
-          exact absurd (Finset.mem_univ _) hmem
-      rw [hsum]
-      exact mul_ne_zero hvu (hdiag u.1)
-    have hT'_off : ∀ j : Fin (d + 2) → U', T' j ≠ 0 → ∀ a b : Fin (d + 2), j a = j b :=
-      fun j hne a b ↦ by
-        obtain ⟨x, _, hx_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
-        have hTx_ne : T (Fin.cons x (fun i ↦ (j i).1)) ≠ 0 := right_ne_zero_of_mul hx_ne
-        have heq := hoff (Fin.cons x (fun i ↦ (j i).1)) hTx_ne a.succ b.succ
-        simp only [Fin.cons_succ] at heq
-        exact Subtype.ext heq
-    have hT'_rank : HasMultiSliceRankLe T' S₁.card := by
-      let e₁ : Fin S₁.card ≃ {a // a ∈ S₁} :=
-        (Fintype.equivFinOfCardEq (Fintype.card_coe S₁)).symm
-      let c' : Fin S₁.card → Fin (d + 2) := fun b ↦
-        (c (e₁ b).1).pred (Finset.mem_filter.mp (e₁ b).2).2
-      let f' : Fin S₁.card → U' → K := fun b u ↦ f (e₁ b).1 u.1
-      let g' : Fin S₁.card → (Fin (d + 2) → U') → K := fun b j ↦
-        ∑ x : I, v x * g (e₁ b).1 (Fin.cons x (fun i ↦ (j i).1))
-      refine ⟨S₁.card, le_rfl, c', f', g', fun b j₁ j₂ hj ↦ ?_, fun j ↦ ?_⟩
-      · simp only [g']
-        refine Finset.sum_congr rfl fun x _ ↦ congrArg (v x * ·) ?_
-        refine hg (e₁ b).1 _ _ fun i ↦ ?_
-        refine Fin.cases (fun _ ↦ rfl) (fun i' hi ↦ ?_) i
-        simp only [Fin.cons_succ]
-        have hi' : i' ≠ c' b := fun heq ↦ by
-          apply hi
-          rw [heq]
-          exact Fin.succ_pred (c (e₁ b).1) (Finset.mem_filter.mp (e₁ b).2).2
-        exact congrArg Subtype.val (hj i' hi')
-      · simp only [T']
-        let vec : I → Fin (d + 1 + 2) → I := fun x ↦ Fin.cons x (fun i ↦ (j i).1)
-        have h1 : ∀ x : I,
-            v x * T (vec x) =
-              (∑ a ∈ S₀, v x * (f a x * g a (vec x))) +
-              (∑ a ∈ S₁, v x * (f a (vec x (c a)) * g a (vec x))) := fun x ↦ by
-          rw [hT (vec x), ← hS_union, Finset.sum_union hS_disj,
-            mul_add, Finset.mul_sum, Finset.mul_sum]
-          congr 1
-          refine Finset.sum_congr rfl fun a ha ↦ ?_
-          have h0 : vec x (c a) = x := by
-            simp only [vec, (Finset.mem_filter.mp ha).2, Fin.cons_zero]
-          rw [h0]
-        change ∑ x : I, v x * T (vec x) = _
-        rw [Finset.sum_congr rfl fun x _ ↦ h1 x, Finset.sum_add_distrib]
-        have hS₀_zero :
-            ∑ x : I, ∑ a ∈ S₀, v x * (f a x * g a (vec x)) = 0 := by
-          by_cases hI_ne : Nonempty I
-          · obtain ⟨x₀⟩ := hI_ne
-            rw [Finset.sum_comm]
-            refine Finset.sum_eq_zero fun a ha ↦ ?_
-            have hga_const : ∀ x : I, g a (vec x) = g a (vec x₀) := fun x ↦
-              hg a _ _ fun i ↦ by
-                refine Fin.cases (fun hi ↦ ?_) (fun _ _ ↦ rfl) i
-                exact absurd (Finset.mem_filter.mp ha).2.symm hi
-            have hv0 : ∑ x : I, v x * f a x = 0 := congrFun hv_ker ⟨a, ha⟩
-            calc ∑ x : I, v x * (f a x * g a (vec x))
-                = (∑ x : I, v x * f a x) * g a (vec x₀) := by
-                  rw [Finset.sum_mul]
-                  refine Finset.sum_congr rfl fun x _ ↦ ?_
-                  rw [hga_const x, mul_assoc]
-              _ = 0 := by rw [hv0, zero_mul]
-          · have : IsEmpty I := not_nonempty_iff.mp hI_ne
-            simp
-        rw [hS₀_zero, zero_add, Finset.sum_comm, ← Finset.sum_coe_sort S₁, ← Equiv.sum_comp e₁]
-        refine Finset.sum_congr rfl fun b _ ↦ ?_
-        have hcoord : ∀ x : I, vec x (c (e₁ b).1) = (j (c' b)).1 := fun x ↦ by
-          have hs : c (e₁ b).1 = (c' b).succ :=
-            (Fin.succ_pred (c (e₁ b).1) (Finset.mem_filter.mp (e₁ b).2).2).symm
-          simp only [vec, hs, Fin.cons_succ]
-        simp only [f', g', Finset.mul_sum]
-        refine Finset.sum_congr rfl fun x _ ↦ ?_
-        rw [hcoord x]
-        dsimp only [vec]
-        ring
-    have hU_le : Fintype.card U' ≤ S₁.card :=
-      diag_card_le_aux d hT'_diag hT'_off hT'_rank
-    rw [Fintype.card_coe] at hU_le
-    omega
-
 /-- **Tao's Diagonal `k`-Tensor Slice-Rank Lemma**: over any field `K` and finite index type `I`,
 for `2 ≤ k`, if `T : (Fin k → I) → K` is nonzero on the main diagonal (`T (fun _ ↦ x) ≠ 0`) and
 vanishes off the main diagonal (`T j ≠ 0 → ∀ a b, j a = j b`), then every slice-rank upper bound
@@ -534,37 +254,49 @@ theorem HasMultiSliceRankLe.diag_card_le {k : ℕ} {I K : Type*} [Field K] [Fint
     (hdiag : ∀ x : I, T (fun _ ↦ x) ≠ 0)
     (hoff : ∀ j : Fin k → I, T j ≠ 0 → ∀ a b : Fin k, j a = j b)
     (hr : HasMultiSliceRankLe T r) :
-    Fintype.card I ≤ r := by
-  obtain ⟨d, rfl⟩ : ∃ d, k = d + 2 := ⟨k - 2, by omega⟩
-  exact diag_card_le_aux d hdiag hoff hr
+    Fintype.card I ≤ r :=
+  (PaperLib.Function.IsDiagonalTensor.sliceRank_eq_card (by simpa using hk)
+    ⟨hdiag, hoff⟩).symm.trans_le (PaperLib.Function.HasSliceRankLe.sliceRank_le hr)
 
 /-- **Minimum Slice Rank of an Order-`k` Tensor**: for `1 ≤ k` and a finite index type `I`, the
 least `r : ℕ` such that `HasMultiSliceRankLe T r`. -/
 noncomputable def multiSliceRank {k : ℕ} {I K : Type*} [CommSemiring K] [Fintype I]
-    (hk : 1 ≤ k) (T : (Fin k → I) → K) : ℕ :=
-  @Nat.find _ (Classical.decPred _) ⟨Fintype.card I, hasMultiSliceRankLe_card hk T⟩
+    (_hk : 1 ≤ k) (T : (Fin k → I) → K) : ℕ :=
+  min (PaperLib.Function.sliceRank T) (Fintype.card I)
+
+private theorem multiSliceRank_eq_sliceRank {k : ℕ} {I K : Type*} [CommSemiring K] [Fintype I]
+    (hk : 1 ≤ k) (T : (Fin k → I) → K) :
+    multiSliceRank hk T = PaperLib.Function.sliceRank T :=
+  Nat.min_eq_left (PaperLib.Function.HasSliceRankLe.sliceRank_le (hasMultiSliceRankLe_card hk T))
 
 /-- Definitional unfolding of `multiSliceRank`. -/
 theorem multiSliceRank_def {k : ℕ} {I K : Type*} [CommSemiring K] [Fintype I]
     (hk : 1 ≤ k) (T : (Fin k → I) → K) :
     multiSliceRank hk T =
-      @Nat.find _ (Classical.decPred _) ⟨Fintype.card I, hasMultiSliceRankLe_card hk T⟩ :=
-  rfl
+      @Nat.find _ (Classical.decPred _) ⟨Fintype.card I, hasMultiSliceRankLe_card hk T⟩ := by
+  classical
+  have hex : ∃ n, HasMultiSliceRankLe T n := ⟨Fintype.card I, hasMultiSliceRankLe_card hk T⟩
+  have hex_mem : {r : ℕ | PaperLib.Function.HasSliceRankLe T r}.Nonempty := hex
+  rw [multiSliceRank_eq_sliceRank, PaperLib.Function.sliceRank_def]
+  refine le_antisymm ?_ ?_
+  · exact Nat.sInf_le (@Nat.find_spec _ (Classical.decPred _) hex)
+  · exact @Nat.find_min' _ (Classical.decPred _) hex _ (Nat.sInf_mem hex_mem)
 
 /-- Every finite order-`k` tensor (`1 ≤ k`) admits a slice decomposition of size
 `multiSliceRank hk T`. -/
 theorem hasMultiSliceRankLe_multiSliceRank {k : ℕ} {I K : Type*} [CommSemiring K] [Fintype I]
     (hk : 1 ≤ k) (T : (Fin k → I) → K) :
-    HasMultiSliceRankLe T (multiSliceRank hk T) :=
-  @Nat.find_spec _ (Classical.decPred _) ⟨Fintype.card I, hasMultiSliceRankLe_card hk T⟩
+    HasMultiSliceRankLe T (multiSliceRank hk T) := by
+  rw [multiSliceRank_eq_sliceRank, PaperLib.Function.sliceRank_def]
+  exact Nat.sInf_mem (s := {r : ℕ | PaperLib.Function.HasSliceRankLe T r})
+    ⟨Fintype.card I, hasMultiSliceRankLe_card hk T⟩
 
 @[simp, grind =]
 theorem multiSliceRank_le_iff {k : ℕ} {I K : Type*} [CommSemiring K] [Fintype I]
     (hk : 1 ≤ k) (T : (Fin k → I) → K) (r : ℕ) :
     multiSliceRank hk T ≤ r ↔ HasMultiSliceRankLe T r :=
   ⟨fun hle ↦ (hasMultiSliceRankLe_multiSliceRank hk T).mono hle,
-    fun hr ↦ @Nat.find_min' _ (Classical.decPred _)
-      ⟨Fintype.card I, hasMultiSliceRankLe_card hk T⟩ r hr⟩
+    fun hr ↦ (PaperLib.Function.HasSliceRankLe.sliceRank_le hr).trans' (Nat.min_le_left _ _)⟩
 
 /-- Lower-bound characterization of `multiSliceRank`. -/
 theorem le_multiSliceRank_iff {k : ℕ} {I K : Type*} [CommSemiring K] [Fintype I]
@@ -587,10 +319,9 @@ theorem multiSliceRank_diag_eq_card {k : ℕ} {I K : Type*} [Field K] [Fintype I
     (hk : 2 ≤ k) {T : (Fin k → I) → K}
     (hdiag : ∀ x : I, T (fun _ ↦ x) ≠ 0)
     (hoff : ∀ j : Fin k → I, T j ≠ 0 → ∀ a b : Fin k, j a = j b) :
-    multiSliceRank (by omega : 1 ≤ k) T = Fintype.card I :=
-  le_antisymm (multiSliceRank_le_card (by omega) T)
-    (HasMultiSliceRankLe.diag_card_le hk hdiag hoff
-      (hasMultiSliceRankLe_multiSliceRank (by omega) T))
+    multiSliceRank (by omega : 1 ≤ k) T = Fintype.card I := by
+  rw [multiSliceRank_eq_sliceRank]
+  exact PaperLib.Function.IsDiagonalTensor.sliceRank_eq_card (by simpa using hk) ⟨hdiag, hoff⟩
 
 end MultiSliceRank
 
@@ -600,6 +331,7 @@ section MulticolorConstants
 
 /-- The **`k`-Coloured Sum-Free Constant** `Γ_{p, k}`, defined as the infimum over `γ ∈ (0, 1)` of
 `(∑ i ∈ Finset.range p, γ ^ i) / γ ^ (((p - 1 : ℕ) : ℝ) / (k : ℝ))`. -/
+@[expose]
 noncomputable def multicolorSumFreeConst (p k : ℕ) : ℝ :=
   sInf ((fun γ : ℝ ↦
     (∑ i ∈ Finset.range p, γ ^ i) / γ ^ (((p - 1 : ℕ) : ℝ) / (k : ℝ))) '' Set.Ioo 0 1)
@@ -801,6 +533,7 @@ theorem multicolorSumFreeConst_two_two : multicolorSumFreeConst 2 2 = 2 := by
 
 /-- The **Sauermann–Zakharov Repetition Constant** `R(λ)`, defined as the infimum over
 `γ ∈ (0, 1)` of `1 / ((1 - γ) * γ ^ (1 / lam))`. -/
+@[expose]
 noncomputable def multicolorRepetitionConst (lam : ℝ) : ℝ :=
   sInf ((fun γ : ℝ ↦ 1 / ((1 - γ) * γ ^ (1 / lam))) '' Set.Ioo 0 1)
 
@@ -887,6 +620,7 @@ section MulticolorSumFreeTheorem
 
 /-- Number of multi-indices `α : Fin n → Fin p` whose total coordinate sum is at most
 `(p - 1) * n / k`. -/
+@[expose]
 def multicolorMonomialCount (p k n : ℕ) : ℕ :=
   (Finset.univ.filter fun α : Fin n → Fin p ↦
     (∑ r : Fin n, (α r : ℕ)) ≤ (p - 1) * n / k).card
@@ -912,6 +646,7 @@ theorem multicolorMonomialCount_zero_right (p k : ℕ) :
 /-- The zero-sum indicator `k`-tensor over `ZMod p` associated to
 `x : J → Fin k → (Fin n → ZMod p)`:
 `multicolorZeroSumTensor x j = ∏ r : Fin n, (1 - (∑ s : Fin k, x (j s) s r) ^ (p - 1))`. -/
+@[expose]
 def multicolorZeroSumTensor {p k n : ℕ} {J : Type*}
     (x : J → Fin k → (Fin n → ZMod p)) (j : Fin k → J) : ZMod p :=
   ∏ r : Fin n, (1 - (∑ s : Fin k, x (j s) s r) ^ (p - 1))
@@ -955,6 +690,7 @@ theorem hasMultiSliceRankLe_multicolorZeroSumTensor {p k n : ℕ} (hp : 1 ≤ p)
     {J : Type*} (x : J → Fin k → (Fin n → ZMod p)) :
     HasMultiSliceRankLe (multicolorZeroSumTensor x) (k * multicolorMonomialCount p k n) := by
   classical
+  rw [hasMultiSliceRankLe_def]
   let P : MvPolynomial (Fin k) (ZMod p) :=
     1 - (∑ s : Fin k, MvPolynomial.X s) ^ (p - 1)
   have hP_deg : P.totalDegree ≤ p - 1 := by
@@ -977,9 +713,9 @@ theorem hasMultiSliceRankLe_multicolorZeroSumTensor {p k n : ℕ} (hp : 1 ≤ p)
     rw [← hev, MvPolynomial.eval_eq']
   let D := {d : Fin k →₀ ℕ // d ∈ P.support}
   let proj : (Fin n → D) → Fin k → Fin n → Fin p := fun φ s r ↦
-    ⟨(φ r).1 s, by
+    ⟨(φ r).val s, by
       have hle := (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ s)).trans
-        (hd_sum (φ r).1 (φ r).2)
+        (hd_sum (φ r).val (φ r).property)
       omega⟩
   let degSum : (Fin n → Fin p) → ℕ := fun α ↦ ∑ r : Fin n, (α r : ℕ)
   have hpigeon : ∀ φ : Fin n → D, ∃ s : Fin k, degSum (proj φ s) ≤ (p - 1) * n / k := fun φ ↦ by
@@ -992,7 +728,7 @@ theorem hasMultiSliceRankLe_multicolorZeroSumTensor {p k n : ℕ} (hp : 1 ≤ p)
     have hsum_le : ∑ s : Fin k, degSum (proj φ s) ≤ (p - 1) * n := by
       simp only [degSum, proj]
       rw [Finset.sum_comm]
-      refine (Finset.sum_le_sum fun r _ ↦ hd_sum (φ r).1 (φ r).2).trans_eq ?_
+      refine (Finset.sum_le_sum fun r _ ↦ hd_sum (φ r).val (φ r).property).trans_eq ?_
       simp [mul_comm]
     have hdiv : k * ((p - 1) * n / k + 1) > (p - 1) * n := by
       have := Nat.div_add_mod ((p - 1) * n) k
@@ -1016,13 +752,13 @@ theorem hasMultiSliceRankLe_multicolorZeroSumTensor {p k n : ℕ} (hp : 1 ≤ p)
         (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe]; rfl)).symm)
   let mon : Fin k → (Fin n → Fin p) → J → ZMod p := fun s α u ↦
     ∏ r : Fin n, (x u s r) ^ (α r : ℕ)
-  let cProd : (Fin n → D) → ZMod p := fun φ ↦ ∏ r : Fin n, P.coeff (φ r).1
+  let cProd : (Fin n → D) → ZMod p := fun φ ↦ ∏ r : Fin n, P.coeff (φ r).val
   let Ω : Finset (Fin n → D) := Finset.univ
   let tag : (Fin n → D) → Fin k × {α // α ∈ Mlow} := fun φ ↦
     (minIdx φ, ⟨proj φ (minIdx φ), hminIdx_mem φ⟩)
   let cSlice : Fin (k * multicolorMonomialCount p k n) → Fin k := fun a ↦ (ePair a).1
   let fSlice : Fin (k * multicolorMonomialCount p k n) → J → ZMod p := fun a u ↦
-    mon (ePair a).1 (ePair a).2.1 u
+    mon (ePair a).1 (ePair a).2.val u
   let gSlice : Fin (k * multicolorMonomialCount p k n) → (Fin k → J) → ZMod p := fun a j ↦
     ∑ φ ∈ Ω.filter (fun φ ↦ tag φ = ePair a),
       cProd φ * ∏ s ∈ Finset.univ.erase (ePair a).1, mon s (proj φ s) (j s)
@@ -1050,7 +786,7 @@ theorem hasMultiSliceRankLe_multicolorZeroSumTensor {p k n : ℕ} (hp : 1 ≤ p)
     refine Finset.sum_congr rfl fun φ hφ ↦ ?_
     have htag : tag φ = ePair a := (Finset.mem_filter.mp hφ).2
     have hs_eq : (ePair a).1 = minIdx φ := (congrArg Prod.fst htag).symm
-    have hα_eq : (ePair a).2.1 = proj φ (minIdx φ) :=
+    have hα_eq : (ePair a).2.val = proj φ (minIdx φ) :=
       congrArg Subtype.val (congrArg Prod.snd htag).symm
     rw [hs_eq, hα_eq]
     have hprod_split :
@@ -1298,6 +1034,7 @@ private lemma fin_four_const_of_chain {α : Type*} (j : Fin 4 → α)
   exact (hj a).trans (hj b).symm
 
 /-- The canonical main-diagonal order-`4` tensor on `Fin 2` over `ℚ`. -/
+@[expose]
 def diagFourTensorFinTwo (j : Fin 4 → Fin 2) : ℚ :=
   if j 0 = j 1 ∧ j 1 = j 2 ∧ j 2 = j 3 then 1 else 0
 

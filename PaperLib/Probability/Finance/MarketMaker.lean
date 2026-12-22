@@ -62,6 +62,11 @@ dispersion under location-scale families.
   bivariate minimum and maximum expectation formulas, strict scale monotonicity, and a `Bool × Bool`
   product-PMF witness separating variance ordering from expected-minimum ordering across general
   i.i.d. zero-mean laws.
+
+## References
+
+* Leonardo Baggiani, Martin Herdegen, Leandro Sanchez-Betancourt, *Competition between DEXs
+  through Dynamic Fees*, arXiv:2603.09669 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

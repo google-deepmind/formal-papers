@@ -49,12 +49,16 @@ product and Hilbert spaces on top of `PaperLib.Optimization.GameTheory.Variation
   `Optimization.existsUnique_isQuasiVariationalInequalitySol`,
   `Optimization.eq_of_isQuasiVariationalInequalitySol_of_lt_inv_cond`,
   `Optimization.existsUnique_isQuasiVariationalInequalitySol_of_lt_inv_cond`.
-- `Optimization.existsUnique_isQuasiVariationalInequalitySol_fin2_witness`,
-  `Optimization.not_exists_isQuasiVariationalInequalitySol_real_shift_one`,
+- `Optimization.not_exists_isQuasiVariationalInequalitySol_real_shift_one`,
   `Optimization.isQuasiVariationalInequalitySol_real_singleton_self`.
+
+## References
+
+* Lkhamsuren Altangerel, *Tseng's Type Methods in Continuous and Discrete Time for
+  Quasi-Variational Inequalities*, arXiv:2505.04102 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Pointwise RealInnerProductSpace
 
@@ -67,8 +71,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-- A point `x : E` solves the quasi-variational inequality `QVI(K, F)` for a set-valued
 constraint map `K : E → Set E` and an operator `F : E → E` if `x ∈ K x` and
 `0 ≤ inner ℝ (F x) (y - x)` for every `y ∈ K x`. -/
+@[expose]
 def IsQuasiVariationalInequalitySol (K : E → Set E) (F : E → E) (x : E) : Prop :=
-  x ∈ K x ∧ ∀ y ∈ K x, 0 ≤ inner ℝ (F x) (y - x)
+  GameTheory.IsVariationalInequalitySol (K x) F x
 
 /-- Definitional equality for `Optimization.IsQuasiVariationalInequalitySol`. -/
 theorem isQuasiVariationalInequalitySol_def (K : E → Set E) (F : E → E) (x : E) :
@@ -77,7 +82,7 @@ theorem isQuasiVariationalInequalitySol_def (K : E → Set E) (F : E → E) (x :
   rfl
 
 /-- Logical equivalence unfolding `Optimization.IsQuasiVariationalInequalitySol`. -/
-@[simp, grind =]
+@[grind =]
 theorem isQuasiVariationalInequalitySol_iff {K : E → Set E} {F : E → E} {x : E} :
     IsQuasiVariationalInequalitySol K F x ↔ x ∈ K x ∧ ∀ y ∈ K x, 0 ≤ inner ℝ (F x) (y - x) :=
   Iff.rfl
@@ -85,13 +90,13 @@ theorem isQuasiVariationalInequalitySol_iff {K : E → Set E} {F : E → E} {x :
 /-- Any quasi-variational inequality solution `x` of `QVI(K, F)` belongs to `K x`. -/
 theorem IsQuasiVariationalInequalitySol.mem {K : E → Set E} {F : E → E} {x : E}
     (h : IsQuasiVariationalInequalitySol K F x) : x ∈ K x :=
-  h.1
+  GameTheory.IsVariationalInequalitySol.mem h
 
 /-- Any quasi-variational inequality solution `x` of `QVI(K, F)` satisfies
 `0 ≤ inner ℝ (F x) (y - x)` for every `y ∈ K x`. -/
 theorem IsQuasiVariationalInequalitySol.inner_nonneg {K : E → Set E} {F : E → E} {x y : E}
     (h : IsQuasiVariationalInequalitySol K F x) (hy : y ∈ K x) : 0 ≤ inner ℝ (F x) (y - x) :=
-  h.2 y hy
+  GameTheory.IsVariationalInequalitySol.inner_nonneg h hy
 
 /-- A point `x` solves `QVI(K, F)` if and only if it solves the Stampacchia variational
 inequality `VI(K x, F)`. -/
@@ -271,6 +276,7 @@ theorem norm_hilbertProjection_sub_smul_sub_le {K : E → Set E}
 
 /-- Noor–Oettli contraction threshold `1 / (γ * (γ + √(γ ^ 2 - 1)))` for condition number
 `γ = L / rho ≥ 1`. -/
+@[expose]
 noncomputable def noorOettliThreshold (γ : ℝ) : ℝ :=
   1 / (γ * (γ + Real.sqrt (γ ^ 2 - 1)))
 
@@ -549,11 +555,11 @@ end NoorOettli
 
 section Witnesses
 
-/-- Active nontrivial witness for `Optimization.existsUnique_isQuasiVariationalInequalitySol` on
+/- Active nontrivial witness for `Optimization.existsUnique_isQuasiVariationalInequalitySol` on
 `EuclideanSpace ℝ (Fin 2)` with anisotropic `F(x₀, x₁) = (2 x₀, 3 x₁)` (`ρ = 2`, `L = 3`) and
 moving unit ball `K(x) = (1 / 10) • x +ᵥ closedBall 0 1`
 (`l = 1 / 10 < noorOettliThreshold (3 / 2)`). -/
-theorem existsUnique_isQuasiVariationalInequalitySol_fin2_witness :
+example :
     ∃! x : EuclideanSpace ℝ (Fin 2),
       IsQuasiVariationalInequalitySol
         (fun z ↦ ((1 / 10 : ℝ) • z) +ᵥ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1)

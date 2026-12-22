@@ -39,6 +39,12 @@ centered observables, and linear and analytic witnesses.
   `norm_twistedEigenvalue_sub_quadratic_le`,
   `norm_twistedEigenvalue_circleMulMap_sinTwoPi_quadratic_le`,
   `norm_twistedEigenvalue_sinCos_quadratic_le`.
+
+## References
+
+* Kostiantyn Drach, Zhi Fu, Vadim Kaloshin, Zhiqiang Li, Carlangelo Liverani, *Normal
+  distribution of Lyapunov exponents of periodic orbits for expanding circle maps*,
+  arXiv:2511.15662 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,7 +96,7 @@ private noncomputable def halfContractionPt {E : Type*} [NormedAddCommGroup E]
     {w : E // w ∈ S ∧ F w = w ∧ ‖w‖ ≤ 2 * ‖F 0‖} := by
   let K : ContractingWith (1 / 2 : NNReal) (hmap.restrict F S S) :=
     ⟨by norm_num, LipschitzWith.of_dist_le_mul fun a b ↦
-      (show ((1 / 2 : NNReal) : ℝ) = 1 / 2 by norm_num) ▸ hdist a.1 a.2 b.1 b.2⟩
+      (show ((1 / 2 : NNReal) : ℝ) = 1 / 2 by norm_num) ▸ hdist a.val a.property b.val b.property⟩
   let w := ContractingWith.efixedPoint' F hS.isComplete hmap K 0 h0 (edist_ne_top _ _)
   have hm := ContractingWith.efixedPoint_mem' hS.isComplete hmap K h0 (edist_ne_top _ _)
   have hfp := ContractingWith.efixedPoint_isFixedPt' hS.isComplete hmap K h0 (edist_ne_top _ _)
@@ -243,8 +249,8 @@ theorem twistedTransferOp_apply {f : UnitAddCircle → UnitAddCircle}
     (hf : IsExpandingCircleMap 2 f) (η : CircleC1VectorField) (t : ℝ)
     (φ : CircleC1ComplexMap) (x : ℝ) : twistedTransferOp f η t φ x = (expandingDeg f : ℂ)⁻¹ *
       ∑ j : Fin (expandingDeg f), Complex.exp (Complex.I * (t : ℂ) *
-        (η (expandingBranch (circleMapLift f) 1 j.1 x) : ℂ)) *
-        φ (expandingBranch (circleMapLift f) 1 j.1 x) := by
+        (η (expandingBranch (circleMapLift f) 1 j.val x) : ℂ)) *
+        φ (expandingBranch (circleMapLift f) 1 j.val x) := by
   rw [twistedTransferOp_apply_map hf, CircleC1ComplexMap.smul_apply,
     expandingTransferOpComplex_apply hf]
   exact congrArg _ <| Finset.sum_congr rfl fun j _ ↦ by
@@ -265,8 +271,8 @@ theorem twistedTransferOp_iterate_apply {f : UnitAddCircle → UnitAddCircle}
     (φ : CircleC1ComplexMap) (x : ℝ) :
     (twistedTransferOp f η t)^[n] φ x = ((expandingDeg f : ℂ) ^ n)⁻¹ *
       ∑ j : Fin (expandingDeg f ^ n), Complex.exp (Complex.I * (t : ℂ) * ((∑ k ∈ Finset.range n,
-        η.toCircle (f^[k] ((expandingBranch (circleMapLift f) n j.1 x : ℝ) :
-          UnitAddCircle)) : ℝ) : ℂ)) * φ (expandingBranch (circleMapLift f) n j.1 x) := by
+        η.toCircle (f^[k] ((expandingBranch (circleMapLift f) n j.val x : ℝ) :
+          UnitAddCircle)) : ℝ) : ℂ)) * φ (expandingBranch (circleMapLift f) n j.val x) := by
   induction n generalizing x with
   | zero =>
     rw [Function.iterate_zero_apply, pow_zero, pow_zero, Fin.sum_univ_one]
@@ -282,23 +288,23 @@ theorem twistedTransferOp_iterate_apply {f : UnitAddCircle → UnitAddCircle}
     set F := circleMapLift f; have hF := isCircleMapLift_circleMapLift hf.continuous
     have hd := hf.one_lt_deriv_circleMapLift
     have hb (i : Fin (expandingDeg f)) (k : Fin (expandingDeg f ^ n)) :
-        expandingBranch F n k.1 (expandingBranch F 1 i.1 x) =
-          expandingBranch F (n + 1) (i.1 + expandingDeg f * k.1) x :=
+        expandingBranch F n k.val (expandingBranch F 1 i.val x) =
+          expandingBranch F (n + 1) (i.val + expandingDeg f * k.val) x :=
       ((bijective_of_one_lt_deriv hd).iterate (n + 1)).1 <| by
         rw [iterate_expandingBranch hd (n + 1), Function.iterate_succ_apply',
-          iterate_expandingBranch hd n k.1 _, show (k.1 : ℝ) = ((k.1 : ℤ) : ℝ) by norm_cast,
-          hF.map_add_int_eq_add_mul_degree _ (k.1 : ℤ), ← hF.circleMapDegree_eq,
-          ← hf.coe_expandingDeg, show circleMapLift f (expandingBranch F 1 i.1 x) = x + i.1 from
-            by simpa using iterate_expandingBranch hd 1 i.1 x]
+          iterate_expandingBranch hd n k.val _, show (k.val : ℝ) = ((k.val : ℤ) : ℝ) by norm_cast,
+          hF.map_add_int_eq_add_mul_degree _ (k.val : ℤ), ← hF.circleMapDegree_eq,
+          ← hf.coe_expandingDeg, show circleMapLift f (expandingBranch F 1 i.val x) = x + i.val from
+            by simpa using iterate_expandingBranch hd 1 i.val x]
         push_cast; ring
     trans ∑ p : Fin (expandingDeg f) × Fin (expandingDeg f ^ n), Complex.exp (Complex.I *
         (t : ℂ) * ((∑ m ∈ Finset.range (n + 1), η.toCircle (f^[m] ((expandingBranch F (n + 1)
-          (p.1.1 + expandingDeg f * p.2.1) x : ℝ) : UnitAddCircle)) : ℝ) : ℂ)) *
-        φ (expandingBranch F (n + 1) (p.1.1 + expandingDeg f * p.2.1) x)
+          (p.1.val + expandingDeg f * p.2.val) x : ℝ) : UnitAddCircle)) : ℝ) : ℂ)) *
+        φ (expandingBranch F (n + 1) (p.1.val + expandingDeg f * p.2.val) x)
     · rw [Fintype.sum_prod_type]
       refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
       rw [← mul_assoc, ← Complex.exp_add, ← hb i k, Finset.sum_range_succ,
-        coe_iterate_expandingBranch hf hF n k.1 _, CircleC1VectorField.toCircle_coe]
+        coe_iterate_expandingBranch hf hF n k.val _, CircleC1VectorField.toCircle_coe]
       congr 2; push_cast; ring
     · exact Fintype.sum_equiv ((Equiv.prodComm _ _).trans (finProdFinEquiv.trans
         (finCongr (pow_succ (expandingDeg f) n).symm))) _ _ fun _ ↦ rfl
@@ -927,7 +933,7 @@ private noncomputable def eigenFixedPt {f : UnitAddCircle → UnitAddCircle}
     (hf : IsExpandingCircleMap 2 f) (η : CircleC1VectorField) {t : ℝ}
     (ht : |t| ≤ twistedPerturbRadius f η) : CircleC1ComplexMap :=
   (halfContractionPt (isClosed_zeroMeanBall f) (zero_mem_zeroMeanBall f) (eigenPhiMap f η t)
-    (eigenPhiMap_mapsTo hf η ht) fun _ hw₁ _ hw₂ ↦ eigenPhiMap_dist_le hf η ht hw₁ hw₂).1
+    (eigenPhiMap_mapsTo hf η ht) fun _ hw₁ _ hw₂ ↦ eigenPhiMap_dist_le hf η ht hw₁ hw₂).val
 
 private lemma eigenFixedPt_spec {f : UnitAddCircle → UnitAddCircle}
     (hf : IsExpandingCircleMap 2 f) (η : CircleC1VectorField) {t : ℝ}
@@ -937,7 +943,7 @@ private lemma eigenFixedPt_spec {f : UnitAddCircle → UnitAddCircle}
         (1 + Real.exp (expandingDistortionConst f)) * ‖η‖ * |t| := by
   obtain ⟨hm, hfp, hle⟩ := (halfContractionPt (isClosed_zeroMeanBall f) (zero_mem_zeroMeanBall f)
     (eigenPhiMap f η t) (eigenPhiMap_mapsTo hf η ht) fun _ hw₁ _ hw₂ ↦
-      eigenPhiMap_dist_le hf η ht hw₁ hw₂).2
+      eigenPhiMap_dist_le hf η ht hw₁ hw₂).property
   exact ⟨hm, hfp, hle.trans (by linarith [norm_eigenPhiMap_zero_le f η t])⟩
 
 private lemma norm_eigenFixedPt_sq_le {f : UnitAddCircle → UnitAddCircle}

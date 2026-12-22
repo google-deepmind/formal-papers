@@ -211,9 +211,10 @@ theorem extOrderOf_mul_of_zpowers_inf_eq_bot {g h : G} (hcomm : Commute g h)
 @[to_additive /-- Isomorphic additive subgroups have equal additive order sets. -/]
 theorem Subgroup.mulOrderSet_coe_eq_of_mulEquiv {H : Subgroup G} {H' : Subgroup G'}
     (e : H ≃* H') : mulOrderSet (H : Set G) = mulOrderSet (H' : Set G') := by
-  ext m; exact ⟨fun ⟨a, ha, hm⟩ ↦ ⟨e ⟨a, ha⟩, (e ⟨a, ha⟩).2, (Subgroup.extOrderOf_coe _).trans
+  ext m; exact ⟨fun ⟨a, ha, hm⟩ ↦ ⟨e ⟨a, ha⟩, (e ⟨a, ha⟩).property,
+    (Subgroup.extOrderOf_coe _).trans
     ((e.extOrderOf_apply _).trans ((Subgroup.extOrderOf_coe _).symm.trans hm))⟩,
-    fun ⟨b, hb, hm⟩ ↦ ⟨e.symm ⟨b, hb⟩, (e.symm ⟨b, hb⟩).2, (Subgroup.extOrderOf_coe _).trans
+    fun ⟨b, hb, hm⟩ ↦ ⟨e.symm ⟨b, hb⟩, (e.symm ⟨b, hb⟩).property, (Subgroup.extOrderOf_coe _).trans
       ((e.symm.extOrderOf_apply _).trans ((Subgroup.extOrderOf_coe _).symm.trans hm))⟩⟩
 
 /-- If $(m : ℕ∞) \in o(H)$ for $H \le G$ and $d \mid m$ ($d > 0$), then $(d : ℕ∞) \in o(H)$. -/
@@ -316,7 +317,8 @@ lemma AddCommGroup.pSocle_def (A : Type*) [AddCommGroup A] (p : ℕ) :
 
 /-- Canonical $(\mathbb{Z}/p\mathbb{Z})$-module structure on `AddCommGroup.pSocle A p`. -/
 @[instance_reducible] def AddCommGroup.instModuleZModPSocle (A : Type*) [AddCommGroup A] (p : ℕ) :
-    Module (ZMod p) (AddCommGroup.pSocle A p) := AddCommGroup.zmodModule fun x ↦ Subtype.ext x.2
+    Module (ZMod p) (AddCommGroup.pSocle A p) :=
+      AddCommGroup.zmodModule fun x ↦ Subtype.ext x.property
 
 section LocalPSocleInstance
 attribute [local instance] AddCommGroup.instModuleZModPSocle
@@ -324,7 +326,7 @@ attribute [local instance] AddCommGroup.instModuleZModPSocle
 /-- Scalar multiplication by `c : ZMod p` on `AddCommGroup.pSocle A p` acts by `c.val • x.1`. -/
 @[simp, grind =] lemma AddCommGroup.coe_zmod_smul_pSocle {A : Type*} [AddCommGroup A] {p : ℕ}
     [NeZero p] (c : ZMod p) (x : AddCommGroup.pSocle A p) :
-    ((c • x : AddCommGroup.pSocle A p) : A) = c.val • x.1 := by
+    ((c • x : AddCommGroup.pSocle A p) : A) = c.val • x.val := by
   have hp : p ≠ 0 := NeZero.ne p; match p, hp with | _ + 1, _ => rfl
 
 /-- Canonical $(\mathbb{Z}/p\mathbb{Z})$-basis index of `AddCommGroup.pSocle A p` ($p$ prime). -/
@@ -483,7 +485,7 @@ end Group
 
 private lemma DirectSum.toAddMonoid_subtype_apply {ι A : Type*} [DecidableEq ι] [AddCommGroup A]
     (H : ι → AddSubgroup A) [∀ (i : ι) (z : H i), Decidable (z ≠ 0)] (x : ⨁ i, H i) :
-    DirectSum.toAddMonoid (fun i ↦ (H i).subtype) x = ∑ i ∈ x.support, (x i).1 := by
+    DirectSum.toAddMonoid (fun i ↦ (H i).subtype) x = ∑ i ∈ x.support, (x i).val := by
   have hx : x = ∑ i ∈ x.support, DirectSum.of (fun j ↦ H j) i (x i) :=
     (DFinsupp.sum_single (f := x)).symm
   conv_lhs => rw [hx, map_sum]
@@ -491,20 +493,21 @@ private lemma DirectSum.toAddMonoid_subtype_apply {ι A : Type*} [DecidableEq ι
 
 /-- Canonical summation homomorphism $\bigoplus_{p \in \mathbb{P}} A[p^\infty] \to^+ A$. -/
 def AddCommGroup.primaryDirectSumToAddCommGroup (A : Type*) [AddCommGroup A] :
-    (⨁ p : Nat.Primes, AddCommGroup.primaryComponent A p.1) →+ A :=
-  DirectSum.toAddMonoid fun p : Nat.Primes ↦ (AddCommGroup.primaryComponent A p.1).subtype
+    (⨁ p : Nat.Primes, AddCommGroup.primaryComponent A p.val) →+ A :=
+  DirectSum.toAddMonoid fun p : Nat.Primes ↦ (AddCommGroup.primaryComponent A p.val).subtype
 
 /-- Definitional equation for `AddCommGroup.primaryDirectSumToAddCommGroup`. -/
 lemma AddCommGroup.primaryDirectSumToAddCommGroup_def (A : Type*) [AddCommGroup A] :
     AddCommGroup.primaryDirectSumToAddCommGroup A =
-      DirectSum.toAddMonoid fun p ↦ (AddCommGroup.primaryComponent A p.1).subtype := rfl
+      DirectSum.toAddMonoid fun p ↦ (AddCommGroup.primaryComponent A p.val).subtype := rfl
 
 /-- Evaluation of `AddCommGroup.primaryDirectSumToAddCommGroup A` on a single primary summand. -/
 @[simp, grind =] lemma AddCommGroup.primaryDirectSumToAddCommGroup_of {A : Type*} [AddCommGroup A]
-    (p : Nat.Primes) (x : AddCommGroup.primaryComponent A p.1) :
+    (p : Nat.Primes) (x : AddCommGroup.primaryComponent A p.val) :
     AddCommGroup.primaryDirectSumToAddCommGroup A
-      (DirectSum.of (fun q : Nat.Primes ↦ AddCommGroup.primaryComponent A q.1) p x) = x.1 :=
-  DirectSum.toAddMonoid_of (fun q : Nat.Primes ↦ (AddCommGroup.primaryComponent A q.1).subtype) p x
+      (DirectSum.of (fun q : Nat.Primes ↦ AddCommGroup.primaryComponent A q.val) p x) = x.val :=
+  DirectSum.toAddMonoid_of (fun q : Nat.Primes ↦
+    (AddCommGroup.primaryComponent A q.val).subtype) p x
 
 /-- `AddCommGroup.primaryDirectSumToAddCommGroup` is injective. -/
 theorem AddCommGroup.primaryDirectSumToAddCommGroup_injective (A : Type*) [AddCommGroup A] :
@@ -514,18 +517,18 @@ theorem AddCommGroup.primaryDirectSumToAddCommGroup_injective (A : Type*) [AddCo
   have hsum := (DirectSum.toAddMonoid_subtype_apply _ x).symm.trans hx
   refine DFinsupp.ext fun p ↦ Subtype.ext ?_
   by_cases hp : p ∈ x.support
-  · have hsplit : (x p).1 + ∑ q ∈ x.support.erase p, (x q).1 = 0 := by
-      rw [Finset.add_sum_erase x.support (fun q : Nat.Primes ↦ (x q).1) hp, hsum]
-    choose k hk using fun q : Nat.Primes ↦ (x q).2
-    let M : ℕ := ∏ q ∈ x.support.erase p, q.1 ^ (k q)
-    have hM_sum : M • (∑ q ∈ x.support.erase p, (x q).1) = 0 := by
+  · have hsplit : (x p).val + ∑ q ∈ x.support.erase p, (x q).val = 0 := by
+      rw [Finset.add_sum_erase x.support (fun q : Nat.Primes ↦ (x q).val) hp, hsum]
+    choose k hk using fun q : Nat.Primes ↦ (x q).property
+    let M : ℕ := ∏ q ∈ x.support.erase p, q.val ^ (k q)
+    have hM_sum : M • (∑ q ∈ x.support.erase p, (x q).val) = 0 := by
       rw [Finset.smul_sum]; refine Finset.sum_eq_zero fun q hq ↦ ?_
-      obtain ⟨c, hc⟩ := Finset.dvd_prod_of_mem (fun r : Nat.Primes ↦ r.1 ^ (k r)) hq
+      obtain ⟨c, hc⟩ := Finset.dvd_prod_of_mem (fun r : Nat.Primes ↦ r.val ^ (k r)) hq
       dsimp only [M]; rw [hc, mul_comm, mul_nsmul', hk q, nsmul_zero]
-    have hM_xp : M • (x p).1 = 0 := by
+    have hM_xp : M • (x p).val = 0 := by
       simpa [nsmul_add, hM_sum] using congrArg (fun z : A ↦ M • z) hsplit
     exact AddSubgroup.mem_bot.mp (AddSubgroup.mem_of_nsmul_mem_of_coprime (H := ⊥) hM_xp (hk p)
-      (Nat.Coprime.prod_left fun q hq ↦ (((Nat.coprime_primes q.2 p.2).mpr
+      (Nat.Coprime.prod_left fun q hq ↦ (((Nat.coprime_primes q.property p.property).mpr
         (Subtype.ext_iff.not.mp (Finset.mem_erase.mp hq).1)).pow_left (k q)).pow_right (k p)))
   · exact congrArg Subtype.val (not_ne_iff.mp (DFinsupp.mem_support_iff.not.mp hp))
 
@@ -538,8 +541,8 @@ theorem AddCommGroup.range_primaryDirectSumToAddCommGroup (A : Type*) [AddCommGr
   · rintro _ ⟨x, rfl⟩
     rw [AddCommGroup.primaryDirectSumToAddCommGroup_def, DirectSum.toAddMonoid_subtype_apply]
     refine (AddCommGroup.torsion A).sum_mem fun q _ ↦ ?_
-    rcases (x q).2 with ⟨k, hk⟩; exact (AddCommGroup.mem_torsion _).mpr
-      (isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨q.1 ^ k, pow_pos q.2.pos k, hk⟩)
+    rcases (x q).property with ⟨k, hk⟩; exact (AddCommGroup.mem_torsion _).mpr
+      (isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨q.val ^ k, pow_pos q.property.pos k, hk⟩)
   · suffices hord : ∀ n : ℕ, 0 < n → ∀ a : A, addOrderOf a = n → a ∈ S from
       fun a ha ↦ hord (addOrderOf a) ((AddCommGroup.mem_torsion a).mp ha).addOrderOf_pos a rfl
     intro n; induction n using Nat.recOnPrimeCoprime with
@@ -547,7 +550,7 @@ theorem AddCommGroup.range_primaryDirectSumToAddCommGroup (A : Type*) [AddCommGr
     | prime_pow p k hp =>
       intro _ a ha
       have hmem : a ∈ AddCommGroup.primaryComponent A p := ⟨k, ha ▸ addOrderOf_nsmul_eq_zero a⟩
-      exact ⟨DirectSum.of (fun q : Nat.Primes ↦ AddCommGroup.primaryComponent A q.1)
+      exact ⟨DirectSum.of (fun q : Nat.Primes ↦ AddCommGroup.primaryComponent A q.val)
         ⟨p, hp⟩ ⟨a, hmem⟩, AddCommGroup.primaryDirectSumToAddCommGroup_of ⟨p, hp⟩ ⟨a, hmem⟩⟩
     | coprime m n _ _ hcop ihm ihn =>
       intro hmn_pos a ha
@@ -559,7 +562,7 @@ theorem AddCommGroup.range_primaryDirectSumToAddCommGroup (A : Type*) [AddCommGr
 
 /-- Primary isomorphism $\bigoplus_{p \in \mathbb{P}} A[p^\infty] \simeq^+ \mathrm{torsion}(A)$. -/
 noncomputable def AddCommGroup.primaryDirectSumEquivTorsion (A : Type*) [AddCommGroup A] :
-    (⨁ p : Nat.Primes, AddCommGroup.primaryComponent A p.1) ≃+ AddCommGroup.torsion A :=
+    (⨁ p : Nat.Primes, AddCommGroup.primaryComponent A p.val) ≃+ AddCommGroup.torsion A :=
   (AddEquiv.ofBijective (AddCommGroup.primaryDirectSumToAddCommGroup A).rangeRestrict
     ⟨fun _ _ hxy ↦ AddCommGroup.primaryDirectSumToAddCommGroup_injective A
       (congrArg Subtype.val hxy), fun ⟨_, x, rfl⟩ ↦ ⟨x, rfl⟩⟩).trans
@@ -575,7 +578,7 @@ lemma AddCommGroup.primaryDirectSumEquivTorsion_def (A : Type*) [AddCommGroup A]
 
 /-- Coercion of `AddCommGroup.primaryDirectSumEquivTorsion A x` agrees with summation into `A`. -/
 @[simp, grind =] lemma AddCommGroup.coe_primaryDirectSumEquivTorsion_apply {A : Type*}
-    [AddCommGroup A] (x : ⨁ p : Nat.Primes, AddCommGroup.primaryComponent A p.1) :
+    [AddCommGroup A] (x : ⨁ p : Nat.Primes, AddCommGroup.primaryComponent A p.val) :
     (AddCommGroup.primaryDirectSumEquivTorsion A x : A) =
       AddCommGroup.primaryDirectSumToAddCommGroup A x := rfl
 
@@ -584,21 +587,21 @@ lemma AddCommGroup.primaryDirectSumEquivTorsion_def (A : Type*) [AddCommGroup A]
 lemma AddCommGroup.primaryDirectSumToAddCommGroup_primaryDirectSumEquivTorsion_symm {A : Type*}
     [AddCommGroup A] (z : AddCommGroup.torsion A) :
     AddCommGroup.primaryDirectSumToAddCommGroup A
-      ((AddCommGroup.primaryDirectSumEquivTorsion A).symm z) = z.1 :=
+      ((AddCommGroup.primaryDirectSumEquivTorsion A).symm z) = z.val :=
   (AddCommGroup.coe_primaryDirectSumEquivTorsion_apply _).symm.trans
     (congrArg Subtype.val ((AddCommGroup.primaryDirectSumEquivTorsion A).apply_symm_apply z))
 
 /-- Inverse of `AddCommGroup.primaryDirectSumEquivTorsion` on a `p`-primary element `y`. -/
 @[simp, grind =] lemma AddCommGroup.primaryDirectSumEquivTorsion_symm_mk {A : Type*}
-    [AddCommGroup A] (p : Nat.Primes) (y : AddCommGroup.primaryComponent A p.1)
-    (hy : y.1 ∈ AddCommGroup.torsion A) :
-    (AddCommGroup.primaryDirectSumEquivTorsion A).symm ⟨y.1, hy⟩ =
-      DirectSum.of (fun q : Nat.Primes ↦ AddCommGroup.primaryComponent A q.1) p y :=
+    [AddCommGroup A] (p : Nat.Primes) (y : AddCommGroup.primaryComponent A p.val)
+    (hy : y.val ∈ AddCommGroup.torsion A) :
+    (AddCommGroup.primaryDirectSumEquivTorsion A).symm ⟨y.val, hy⟩ =
+      DirectSum.of (fun q : Nat.Primes ↦ AddCommGroup.primaryComponent A q.val) p y :=
   AddCommGroup.primaryDirectSumToAddCommGroup_injective A (by simp)
 
 /-- Primary isomorphism $\bigoplus_{p \in \mathbb{P}} A[p^\infty] \simeq^+ A$ for periodic $A$. -/
 noncomputable def IsAddTorsion.primaryDirectSumEquiv {A : Type*} [AddCommGroup A]
-    (hA : IsAddTorsion A) : (⨁ p : Nat.Primes, AddCommGroup.primaryComponent A p.1) ≃+ A :=
+    (hA : IsAddTorsion A) : (⨁ p : Nat.Primes, AddCommGroup.primaryComponent A p.val) ≃+ A :=
   (AddCommGroup.primaryDirectSumEquivTorsion A).trans hA.torsionAddEquiv
 
 /-- Definitional equation for `IsAddTorsion.primaryDirectSumEquiv`. -/
@@ -608,14 +611,14 @@ lemma IsAddTorsion.primaryDirectSumEquiv_def {A : Type*} [AddCommGroup A] (hA : 
 
 /-- Evaluation of `IsAddTorsion.primaryDirectSumEquiv` agrees with summation into `A`. -/
 @[simp, grind =] lemma IsAddTorsion.primaryDirectSumEquiv_apply {A : Type*} [AddCommGroup A]
-    (hA : IsAddTorsion A) (x : ⨁ p : Nat.Primes, AddCommGroup.primaryComponent A p.1) :
+    (hA : IsAddTorsion A) (x : ⨁ p : Nat.Primes, AddCommGroup.primaryComponent A p.val) :
     hA.primaryDirectSumEquiv x = AddCommGroup.primaryDirectSumToAddCommGroup A x := rfl
 
 /-- Inverse of `IsAddTorsion.primaryDirectSumEquiv` on a `p`-primary element `y`. -/
 @[simp, grind =] lemma IsAddTorsion.primaryDirectSumEquiv_symm_coe {A : Type*} [AddCommGroup A]
-    (hA : IsAddTorsion A) (p : Nat.Primes) (y : AddCommGroup.primaryComponent A p.1) :
-    hA.primaryDirectSumEquiv.symm y.1 =
-      DirectSum.of (fun q : Nat.Primes ↦ AddCommGroup.primaryComponent A q.1) p y :=
+    (hA : IsAddTorsion A) (p : Nat.Primes) (y : AddCommGroup.primaryComponent A p.val) :
+    hA.primaryDirectSumEquiv.symm y.val =
+      DirectSum.of (fun q : Nat.Primes ↦ AddCommGroup.primaryComponent A q.val) p y :=
   hA.primaryDirectSumEquiv.injective (by simp)
 end PrimaryDecomposition
 
@@ -958,11 +961,11 @@ def IsPairwiseCoprimeAddTorsion {ι : Type*} (A : ι → Type*) [∀ i, AddCommM
 /-- Primary components $(G[p^\infty])_{p \in I}$ over primes $I$ are pairwise-coprime torsion. -/
 theorem AddCommGroup.isPairwiseCoprimeAddTorsion_primaryComponent (G : Type*) [AddCommGroup G]
     {I : Set ℕ} (hI : ∀ p ∈ I, p.Prime) :
-    IsPairwiseCoprimeAddTorsion (fun p : I ↦ AddCommGroup.primaryComponent G p.1) := by
+    IsPairwiseCoprimeAddTorsion (fun p : I ↦ AddCommGroup.primaryComponent G p.val) := by
   refine ⟨fun p ⟨x, k, hk⟩ ↦ isOfFinAddOrder_iff_nsmul_eq_zero.mpr
-    ⟨p.1 ^ k, pow_pos (hI p.1 p.2).pos k, Subtype.ext hk⟩,
+    ⟨p.val ^ k, pow_pos (hI p.val p.property).pos k, Subtype.ext hk⟩,
     fun p q hpq ⟨x, kx, hkx⟩ ⟨y, ky, hky⟩ ↦ ?_⟩
-  have hcop := (((Nat.coprime_primes (hI p.1 p.2) (hI q.1 q.2)).mpr
+  have hcop := (((Nat.coprime_primes (hI p.val p.property) (hI q.val q.property)).mpr
     (Subtype.ext_iff.not.mp hpq)).pow_left kx).pow_right ky
   exact (hcop.coprime_dvd_left (addOrderOf_dvd_of_nsmul_eq_zero (Subtype.ext hkx))
     ).coprime_dvd_right (addOrderOf_dvd_of_nsmul_eq_zero (Subtype.ext hky))

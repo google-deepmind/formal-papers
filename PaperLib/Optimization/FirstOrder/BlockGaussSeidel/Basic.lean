@@ -97,6 +97,9 @@ Grippo–Sciandrone blockwise global optimality and first-order variational stat
   DOI `10.1007/978-0-387-40065-5`.
 - S. J. Wright, *Coordinate descent algorithms*, Math. Program. **151** (2015), 3–34,
   DOI `10.1007/s10107-015-0892-3`.
+* Germana Landi, Giovanni V. Spinelli, Fabiana Zama, Delia Chillura Martino, Pellegrino Conte,
+  et al., *An automatic L1-based regularization method for the analysis of FFC dispersion
+  profiles with quadrupolar peaks*, arXiv:2208.04413 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

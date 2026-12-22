@@ -70,6 +70,9 @@ on pseudometric spaces.
   Press, 1995, doi:10.1017/9781108899727, ISBN 978-1-108-89972-7.
 - P. Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics, Springer, 1982,
   doi:10.1007/978-1-4612-5775-2, ISBN 978-0-387-95152-2.
+* Cordell Hammon, Jonathan Meddaugh, Jasmin Mohn, Brian Raines, *Specification and
+  $\omega$-chaos in non-compact systems*, arXiv:2305.16168 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -473,9 +476,9 @@ theorem HasInfiniteOrbitSpecification.hasOrbitSpecification {f : X → X}
   have hext := extend_fin_spec_blocks hN hk a b hab fun i hi ↦ (hgap i hi).2
   obtain ⟨p, hp⟩ := hisp x' a' b' hext.1 hext.2
   refine ⟨p, fun i j hi1 hi2 ↦ ?_⟩
-  have hstep := hp i.1 j (by simpa only [a', dite_eq_left i.2] using hi1)
-    (by simpa only [b', dite_eq_left i.2] using hi2)
-  simpa only [x', dite_eq_left i.2] using hstep
+  have hstep := hp i.val j (by simpa only [a', dite_eq_left i.isLt] using hi1)
+    (by simpa only [b', dite_eq_left i.isLt] using hi2)
+  simpa only [x', dite_eq_left i.isLt] using hstep
 
 /-- Segment-shifted infinite specification implies finite metric specification. -/
 theorem HasInfiniteSpecification.hasSpecification {f : X → X}
@@ -491,9 +494,9 @@ theorem HasInfiniteSpecification.hasSpecification {f : X → X}
   have hext := extend_fin_spec_blocks hN hk a b hab hgap
   obtain ⟨p, hp⟩ := hisp x' a' b' hext.1 hext.2
   refine ⟨p, fun i j hi1 hi2 ↦ ?_⟩
-  have hstep := hp i.1 j (by simpa only [a', dite_eq_left i.2] using hi1)
-    (by simpa only [b', dite_eq_left i.2] using hi2)
-  simpa only [x', a', dite_eq_left i.2] using hstep
+  have hstep := hp i.val j (by simpa only [a', dite_eq_left i.isLt] using hi1)
+    (by simpa only [b', dite_eq_left i.isLt] using hi2)
+  simpa only [x', a', dite_eq_left i.isLt] using hstep
 
 end SpecificationDefs
 
@@ -529,8 +532,8 @@ theorem hasInfiniteOrbitSpecification_of_hasOrbitSpecification {f : X → X} (hf
   obtain ⟨N, hN, hsp⟩ := hasOrbitSpecification_iff.mp h (δ / 2) (half_pos hδ)
   refine ⟨N, hN, fun x a b hab hgap ↦ exists_shadow_nat_of_forall_fin_compact hf hδ a b
     (fun i j ↦ f^[j] (x i)) fun n ↦ ?_⟩
-  obtain ⟨p, hp⟩ := hsp (n + 1) (Nat.succ_pos n) (fun i ↦ x i.1) (fun i ↦ a i.1)
-    (fun i ↦ b i.1) (fun i ↦ hab i.1) fun i _ ↦ hgap i
+  obtain ⟨p, hp⟩ := hsp (n + 1) (Nat.succ_pos n) (fun i ↦ x i.val) (fun i ↦ a i.val)
+    (fun i ↦ b i.val) (fun i ↦ hab i.val) fun i _ ↦ hgap i
   refine ⟨p, fun i hi j hj1 hj2 ↦ ?_⟩
   exact hp ⟨i, Nat.lt_succ_of_le hi⟩ j hj1 hj2
 
@@ -543,8 +546,8 @@ theorem hasInfiniteSpecification_of_hasSpecification {f : X → X} (hf : Continu
   obtain ⟨M, hsp⟩ := hasSpecification_iff_exists_gap.mp h (δ / 2) (half_pos hδ)
   refine ⟨max M 1, by omega, fun x a b hab hgap ↦ exists_shadow_nat_of_forall_fin_compact hf hδ a b
     (fun i j ↦ f^[j - a i] (x i)) fun n ↦ ?_⟩
-  obtain ⟨p, hp⟩ := hsp (n + 1) (Nat.succ_pos n) (fun i ↦ x i.1) (fun i ↦ a i.1)
-    (fun i ↦ b i.1) (fun i ↦ hab i.1) fun i _ ↦ by
+  obtain ⟨p, hp⟩ := hsp (n + 1) (Nat.succ_pos n) (fun i ↦ x i.val) (fun i ↦ a i.val)
+    (fun i ↦ b i.val) (fun i ↦ hab i.val) fun i _ ↦ by
       have hg := (hgap i).2; dsimp only; omega
   refine ⟨p, fun i hi j hj1 hj2 ↦ ?_⟩
   exact hp ⟨i, Nat.lt_succ_of_le hi⟩ j hj1 hj2
@@ -734,7 +737,7 @@ theorem not_isLocallyExpanding_id_of_connected {X : Type*} [MetricSpace X] [Conn
   obtain ⟨x₀, x₁, hne⟩ := exists_pair_ne X
   have hclopen : IsClopen ({x₀} : Set X) := ⟨isClosed_singleton, isOpen_discrete {x₀}⟩
   rcases isClopen_iff.mp hclopen with hempty | huniv
-  · exact Set.singleton_ne_empty x₀ hempty
+  · exact (Set.singleton_nonempty x₀).ne_empty hempty
   · have hmem : x₁ ∈ ({x₀} : Set X) := by rw [huniv]; exact Set.mem_univ x₁
     exact hne (Set.mem_singleton_iff.mp hmem).symm
 

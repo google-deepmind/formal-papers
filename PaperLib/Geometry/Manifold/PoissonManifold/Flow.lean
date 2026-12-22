@@ -48,6 +48,12 @@ normed space `E`, equipped with an algebraic Poisson bracket `B` (`LinearMap.IsP
 
 - Jerrold E. Marsden and Tudor S. Ratiu, *Introduction to Mechanics and Symmetry*, 2nd ed.,
   Texts in Applied Mathematics 17, Springer, 1999, Section 10.3 (Theorem 10.3.1).
+
+## References
+
+* Christopher Eldred, François Gay-Balmaz, Sofiia Huraka, Vakhtang Putkaradze, *Lie-Poisson
+  Neural Networks (LPNets): Data-Based Computing of Hamiltonian Systems with Symmetries*,
+  arXiv:2308.15349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -283,7 +289,8 @@ private lemma contMDiffAt_bracket_comp_hamiltonianFlowMap (hB : B.IsPoissonBrack
     ⟨fun y ↦ φ_coord i (F_chart y), (φ_coord i).contMDiff.comp F_chart.contMDiff⟩
   let e := trivializationAt E (TangentSpace I) x₀
   obtain ⟨V, hV_smooth, hV_eq⟩ :=
-    e.exists_contMDiff_eventuallyEq_localFrame (I := I) b (mem_baseSet_trivializationAt _ _ x₀)
+    e.exists_contMDiff_eventuallyEq_localFrame (I := I) b le_rfl
+      (mem_baseSet_trivializationAt _ _ x₀)
   have hslice (k : C^∞⟮I, M; ℝ⟯) (i : Fin (Module.finrank ℝ E)) :
       ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ∞
         (fun p : ℝ × M ↦ mvfderiv I (k.comp (hB.hamiltonianFlowMap fH hc p.1)) p.2 (V i p.2)) := by
@@ -317,7 +324,7 @@ private lemma contMDiffAt_bracket_comp_hamiltonianFlowMap (hB : B.IsPoissonBrack
     filter_upwards [hF_chart.eventuallyEq_nhds,
       (chartAt H x₀).open_source.mem_nhds (mem_chart_source H x₀),
       e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x₀),
-      Filter.eventually_all.mpr hV_eq] with y hFy hy hye hVy k
+      hV_eq] with y hFy hy hye hVy k
     ext w; rw [FunLike.coe_sum, Finset.sum_apply]
     have hFd : MDiffAt F_chart y := F_chart.contMDiff.mdifferentiable (by simp) y
     have hci (i : Fin (Module.finrank ℝ E)) (v : TangentSpace I y) :
@@ -327,12 +334,12 @@ private lemma contMDiffAt_bracket_comp_hamiltonianFlowMap (hB : B.IsPoissonBrack
         rw [← hFy.mvfderiv_eq, mvfderiv_comp y (φ_coord i).mdifferentiableAt hFd,
           ContinuousLinearMap.comp_apply, mvfderiv_eq_fderiv, (φ_coord i).fderiv,
           ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
-          mvfderiv_apply_eq_mfderiv_apply, ContinuousLinearEquiv.coe_coe,
-          NormedSpace.fromTangentSpace_apply]
+          ContinuousLinearEquiv.coe_coe, ← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
       have ht := e.continuousLinearMapAt_apply_of_mem (R := ℝ) (b := y) hye v
       have ht' := ht; rw [TangentBundle.continuousLinearMapAt_trivializationAt hy] at ht'
       have htriv : e.continuousLinearMapAt ℝ y v = mvfderiv I (extChartAt I x₀) y v := by
-        rw [mvfderiv_apply_eq_mfderiv_apply]; exact ht.trans ht'.symm
+        rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+        exact ht.trans ht'.symm
       rw [show (c i : M → ℝ) = φ_coord i ∘ F_chart from rfl, hci', ← htriv, b.coord_apply]
     conv_lhs => rw [b.eq_sum_repr_continuousLinearMapAt_smul_localFrame hye w, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_

@@ -7,6 +7,7 @@ public import PaperLib.Combinatorics.SimplePolytope.NormalFan
 
 import Mathlib.Analysis.Convex.Combination
 import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 
 /-!
 # Polytope Algebra Bridge: Degree-1 Annihilator, Hilbert Values, and `GeomHPolytope`
@@ -58,7 +59,7 @@ private lemma eval_aeval_eq {M N : ℕ} (h : Fin N → ℝ) (f : Fin M → MvPol
 
 private lemma finsupp_eq_zero_of_degree_eq_zero {N : ℕ} {α : Fin N →₀ ℕ} (h : α.degree = 0) :
     α = 0 := by
-  ext i; simp only [Finsupp.coe_zero, Pi.zero_apply]
+  ext i; simp only [FunLike.coe_zero, Pi.zero_apply]
   have hle : α i ≤ α.degree := by
     rw [Finsupp.degree_apply]
     by_cases hi : i ∈ α.support
@@ -71,7 +72,7 @@ private lemma eq_C_constantCoeff_of_isHomogeneous_zero {N : ℕ} {P : MvPolynomi
   ext α
   by_cases hα : α = 0
   · subst hα; simp [MvPolynomial.constantCoeff_eq]
-  · rw [MvPolynomial.coeff_C, ite_eq_right_iff.mpr fun h ↦ absurd h.symm hα]
+  · rw [MvPolynomial.coeff_C, ite_eq_right hα]
     by_contra hne
     exact hα (finsupp_eq_zero_of_degree_eq_zero (degree_eq_of_isHomogeneous hP hne))
 
@@ -100,12 +101,12 @@ private lemma eq_linear_comb_of_isHomogeneous_one {N : ℕ} {P : MvPolynomial (F
         have := Nat.one_le_iff_ne_zero.mpr hj0; omega
     subst hi; rw [Finset.sum_eq_single i]
     · simp [MvPolynomial.coeff_X]
-    · intro j _ hji; simp [MvPolynomial.coeff_X, Finsupp.single_eq_single_iff, hji]
+    · intro j _ hji; simp [MvPolynomial.coeff_X, Finsupp.single_eq_single_iff, hji.symm]
     · intro hi'; exact absurd (Finset.mem_univ i) hi'
   · rw [show P.coeff e = 0 by by_contra hne; exact h1 (degree_eq_of_isHomogeneous hP hne)]
     exact (Finset.sum_eq_zero fun i _ ↦ by
-      have hne : Finsupp.single i 1 ≠ e := fun heq ↦ by
-        rw [← heq] at h1; simp [Finsupp.degree_single] at h1
+      have hne : e ≠ Finsupp.single i 1 := fun heq ↦ by
+        rw [heq] at h1; simp [Finsupp.degree_single] at h1
       simp [MvPolynomial.coeff_X, hne]).symm
 
 private lemma polyDiffOp_linearSum_apply {N : ℕ} (v : Fin N → ℝ) (P : MvPolynomial (Fin N) ℝ) :
@@ -237,41 +238,6 @@ private lemma mem_translationSubspace_of_polyDiffOp_linearSum_eq_zero :
       exact hev
     exact mem_translationSubspace_of_polyDiffOp_linearSum_eq_zero k (T.facetType hn i) hne_f hzero
 
-/-- Euler's homogeneous function identity for multivariate polynomials: if `P` is homogeneous of
-degree `d`, then `∑ i, X i * ∂_i P = d • P`. -/
-private lemma sum_X_mul_pderiv_eq_smul {N d : ℕ} {P : MvPolynomial (Fin N) ℝ}
-    (hP : P.IsHomogeneous d) :
-    ∑ i : Fin N, MvPolynomial.X i * MvPolynomial.pderiv i P = (d : ℝ) • P := by
-  ext e
-  rw [MvPolynomial.coeff_sum, MvPolynomial.coeff_smul, smul_eq_mul]
-  have hterm : ∀ i : Fin N,
-      (MvPolynomial.X i * MvPolynomial.pderiv i P).coeff e = (e i : ℝ) * P.coeff e := by
-    intro i
-    rw [MvPolynomial.X, MvPolynomial.coeff_monomial_mul']
-    split_ifs with hle
-    · rw [MvPolynomial.coeff_pderiv]
-      have hadd : e - Finsupp.single i 1 + Finsupp.single i 1 = e := tsub_add_cancel_of_le hle
-      have hval : ((e - Finsupp.single i 1 : Fin N →₀ ℕ) i) + 1 = e i := by
-        have h1 : 1 ≤ e i := by simpa using hle i
-        simp only [Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
-      rw [hadd, ← Nat.cast_one, ← Nat.cast_add, hval]; ring
-    · have h0 : e i = 0 := by
-        by_contra hne
-        apply hle; intro j
-        by_cases hji : j = i
-        · subst hji; simp only [Finsupp.single_eq_same]; omega
-        · simp [Finsupp.single_eq_of_ne hji]
-      rw [h0, Nat.cast_zero, zero_mul]
-  simp_rw [hterm, ← Finset.sum_mul]
-  by_cases hc : P.coeff e = 0
-  · simp [hc]
-  · have hdeg := degree_eq_of_isHomogeneous hP hc
-    have hsum : (∑ i : Fin N, (e i : ℝ)) = (e.degree : ℝ) := by
-      rw [Finsupp.degree_apply, ← Nat.cast_sum,
-        Finset.sum_subset (Finset.subset_univ e.support)
-          (fun i _ hi ↦ Finsupp.notMem_support_iff.mp hi)]
-    rw [hsum, hdeg]
-
 private lemma eval_polyDiffOp_linearSum {N d : ℕ} {P : MvPolynomial (Fin N) ℝ}
     (hP : P.IsHomogeneous d) (h : Fin N → ℝ) :
     MvPolynomial.eval h (polyDiffOp (∑ i : Fin N, h i • MvPolynomial.X i) P) =
@@ -282,7 +248,7 @@ private lemma eval_polyDiffOp_linearSum {N d : ℕ} {P : MvPolynomial (Fin N) �
     rw [map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp [MvPolynomial.smul_eq_C_mul]
-  rw [h2, sum_X_mul_pderiv_eq_smul hP, MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.eval_C]
+  rw [h2, hP.sum_X_mul_pderiv, map_nsmul, nsmul_eq_mul]
 
 private lemma polyDiffOp_linearSum_volumePoly_ne_zero {n N : ℕ} (T : SimplePolytopeType n N)
     (hn : 2 ≤ n) {h : Fin N → ℝ} (hh : h ∈ T.cone) :
@@ -357,14 +323,14 @@ private noncomputable def supportLinearFormEquiv (m : ℕ) :
   map_smul' c x := Subtype.ext <| by
     change supportLinearForm (c • x) = c • supportLinearForm x
     simp only [supportLinearForm_def, Pi.smul_apply, smul_eq_mul, mul_smul, Finset.smul_sum]
-  invFun P i := P.1.coeff (Finsupp.single i 1)
+  invFun P i := P.val.coeff (Finsupp.single i 1)
   left_inv x := funext fun i ↦ by
     change (supportLinearForm x).coeff (Finsupp.single i 1) = x i
     rw [supportLinearForm_def, MvPolynomial.coeff_sum, Finset.sum_eq_single i]
     · simp [MvPolynomial.coeff_X]
-    · intro j _ hji; simp [MvPolynomial.coeff_X, Finsupp.single_eq_single_iff, hji]
+    · intro j _ hji; simp [MvPolynomial.coeff_X, Finsupp.single_eq_single_iff, hji.symm]
     · intro hi; exact absurd (Finset.mem_univ i) hi
-  right_inv P := Subtype.ext <| (eq_linear_comb_of_isHomogeneous_one P.2).symm
+  right_inv P := Subtype.ext <| (eq_linear_comb_of_isHomogeneous_one P.property).symm
 
 /-- **Exact degree-1 Hilbert function** of McMullen's polytope algebra: for `2 ≤ n` and
 `T.cone.Nonempty`, `H(A^*(T), 1) = m + 1 - n`. -/
@@ -376,7 +342,7 @@ theorem hilbertFun_polytopeAnnIdeal_one {n m : ℕ} (T : SimplePolytopeType n (m
   let e : (Fin (m + 1) → ℝ) ≃ₗ[ℝ] H1 := supportLinearFormEquiv m
   have hmap : Submodule.map e.toLinearMap (translationSubspace T.normals) = I1 := by
     ext ⟨P, hP⟩
-    simp only [Submodule.mem_map, LinearEquiv.coe_coe, I1, Submodule.mem_comap,
+    simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, I1, Submodule.mem_comap,
       Submodule.restrictScalars_mem, Submodule.coe_subtype]
     constructor
     · rintro ⟨x, hx, heq⟩
@@ -419,12 +385,12 @@ theorem injective_lefschetzMulMap_zero {n m : ℕ} (T : SimplePolytopeType n (m 
   dsimp only at hx
   rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.restrictScalars_mem,
     Submodule.coe_subtype, (mem_polytopeAnnIdeal_iff T)]
-  have hPC := eq_C_constantCoeff_of_isHomogeneous_zero P.2
+  have hPC := eq_C_constantCoeff_of_isHomogeneous_zero P.property
   have hL_ne : polyDiffOp (supportLinearForm h) (volumePoly T) ≠ 0 := fun h0 ↦
     (supportLinearForm_notMem_polytopeAnnIdeal_of_mem_cone T) hn hh
       ((mem_polytopeAnnIdeal_iff T).mpr h0)
   rw [hPC, mul_comm, map_mul, mul_apply_eq_comp, polyDiffOp_C, LinearMap.smul_apply] at hx
-  have hc0 : MvPolynomial.constantCoeff P.1 = 0 := (smul_eq_zero_iff_left hL_ne).mp hx
+  have hc0 : MvPolynomial.constantCoeff P.val = 0 := (smul_eq_zero_iff_left hL_ne).mp hx
   rw [hPC, hc0, map_zero, map_zero, LinearMap.zero_apply]
 
 /-- For `2 ≤ n` and `T.cone.Nonempty`, the degree-`0` Hilbert function of the reduced polytope
@@ -434,8 +400,8 @@ theorem hilbertFun_reducedPolytopeIdeal_zero {n m : ℕ} (T : SimplePolytopeType
     MvPolynomial.hilbertFun ℝ m ((reducedPolytopeIdeal T) h) 0 = 1 := by
   let H0 := MvPolynomial.homogeneousSubmodule (Fin (m + 1)) ℝ 0
   let φ : H0 →ₗ[ℝ] ℝ :=
-    { toFun := fun P ↦ MvPolynomial.constantCoeff P.1
-      map_add' := fun P Q ↦ map_add MvPolynomial.constantCoeff P.1 Q.1
+    { toFun := fun P ↦ MvPolynomial.constantCoeff P.val
+      map_add' := fun P Q ↦ map_add MvPolynomial.constantCoeff P.val Q.val
       map_smul' := fun c P ↦ by simp [MvPolynomial.smul_eq_C_mul] }
   have hker : LinearMap.ker φ =
       (((reducedPolytopeIdeal T) h).restrictScalars ℝ).comap H0.subtype := by
@@ -531,10 +497,10 @@ noncomputable def toSimplePolytopeType {n N : ℕ} (P : GeomHPolytope (Fin N) n)
     classical
     let e := (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)).symm
     have hli_e : LinearIndependent ℝ (fun i : I ↦
-        (WithLp.equiv 2 (Fin n → ℝ)).symm (P.normal i.1)) :=
+        (WithLp.equiv 2 (Fin n → ℝ)).symm (P.normal i.val)) :=
       (hP.geomSimple I (Finset.mem_filter.mp hI).2.2).map' e.toLinearMap e.ker
-    have hunit : ∀ i : I, IsUnit (‖(WithLp.equiv 2 (Fin n → ℝ)).symm (P.normal i.1)‖)⁻¹ :=
-      fun i ↦ (inv_ne_zero (norm_ne_zero_iff.mpr (normal_equiv_symm_ne_zero hP i.1))).isUnit
+    have hunit : ∀ i : I, IsUnit (‖(WithLp.equiv 2 (Fin n → ℝ)).symm (P.normal i.val)‖)⁻¹ :=
+      fun i ↦ (inv_ne_zero (norm_ne_zero_iff.mpr (normal_equiv_symm_ne_zero hP i.val))).isUnit
     convert hli_e.units_smul (fun i ↦ (hunit i).unit) using 1
     funext i; simp [Units.smul_def, IsUnit.unit_spec]
   incident_facet i := by
@@ -747,19 +713,19 @@ private lemma hPoly_eq_sum_downDeg {n N : ℕ} (P : GeomHPolytope (Fin N) n)
     let T := (toSimplePolytopeType P) hP
     (CombPolytope.mk n P.geomNerve).hPoly =
       ∑ I ∈ T.vertices.attach,
-        Polynomial.X ^ (I.1.attach.filter fun i ↦
-          ⟪(T.vertexInnerEquiv I.2).symm (Pi.single i (-1)), c⟫ < 0).card := by
+        Polynomial.X ^ (I.val.attach.filter fun i ↦
+          ⟪(T.vertexInnerEquiv I.property).symm (Pi.single i (-1)), c⟫ < 0).card := by
   classical
   let T := (toSimplePolytopeType P) hP; let h := (toSimplePolytopeSupport P) hP
   have hh : h ∈ T.cone := (toSimplePolytopeSupport_mem_cone P) hP
   let down (I : {I // I ∈ T.vertices}) : Finset (Fin N) :=
-    I.1.filter fun i ↦
-      if hi : i ∈ I.1 then ⟪(T.vertexInnerEquiv I.2).symm (Pi.single ⟨i, hi⟩ (-1)), c⟫ < 0
+    I.val.filter fun i ↦
+      if hi : i ∈ I.val then ⟪(T.vertexInnerEquiv I.property).symm (Pi.single ⟨i, hi⟩ (-1)), c⟫ < 0
       else False
-  have hdown_sub : ∀ I : {I // I ∈ T.vertices}, down I ⊆ I.1 := fun _ ↦ Finset.filter_subset _ _
+  have hdown_sub : ∀ I : {I // I ∈ T.vertices}, down I ⊆ I.val := fun _ ↦ Finset.filter_subset _ _
   have hdown_card : ∀ I : {I // I ∈ T.vertices},
-      (down I).card = (I.1.attach.filter fun i ↦
-        ⟪(T.vertexInnerEquiv I.2).symm (Pi.single i (-1)), c⟫ < 0).card := fun I ↦ by
+      (down I).card = (I.val.attach.filter fun i ↦
+        ⟪(T.vertexInnerEquiv I.property).symm (Pi.single i (-1)), c⟫ < 0).card := fun I ↦ by
     refine Finset.card_bij (fun i hi ↦ ⟨i, (Finset.mem_filter.mp hi).1⟩)
       (fun i hi ↦ by
         obtain ⟨hiI, hlt⟩ := Finset.mem_filter.mp hi; simp only [hiI, ↓reduceDIte] at hlt
@@ -767,42 +733,42 @@ private lemma hPoly_eq_sum_downDeg {n N : ℕ} (P : GeomHPolytope (Fin N) n)
       (fun _ _ _ _ hab ↦ congrArg Subtype.val hab)
       (fun ⟨i, hiI⟩ hmem ↦ ⟨i, Finset.mem_filter.mpr
         ⟨hiI, by simpa [hiI] using (Finset.mem_filter.mp hmem).2⟩, rfl⟩)
-  have hmax_iff : ∀ {σ : Finset (Fin N)} {I : {I // I ∈ T.vertices}}, σ ⊆ I.1 →
-      ((∀ J ∈ T.vertices, σ ⊆ J → ⟪T.vertexPoint J h, c⟫ ≤ ⟪T.vertexPoint I.1 h, c⟫) ↔
-        I.1 \ σ ⊆ down I) := fun {σ I} hσI ↦ by
+  have hmax_iff : ∀ {σ : Finset (Fin N)} {I : {I // I ∈ T.vertices}}, σ ⊆ I.val →
+      ((∀ J ∈ T.vertices, σ ⊆ J → ⟪T.vertexPoint J h, c⟫ ≤ ⟪T.vertexPoint I.val h, c⟫) ↔
+        I.val \ σ ⊆ down I) := fun {σ I} hσI ↦ by
     constructor
     · intro hmax i hi
       obtain ⟨hiI, hiσ⟩ := Finset.mem_sdiff.mp hi
       refine Finset.mem_filter.mpr ⟨hiI, ?_⟩; simp only [hiI, ↓reduceDIte]
-      let d := (T.vertexInnerEquiv I.2).symm (Pi.single ⟨i, hiI⟩ (-1))
-      have hd_in := (T.inner_dual_neg_basis I.2 hiI c).1
+      let d := (T.vertexInnerEquiv I.property).symm (Pi.single ⟨i, hiI⟩ (-1))
+      have hd_in := (T.inner_dual_neg_basis I.property hiI c).1
       obtain ⟨ε, hε, hε_lt⟩ := exists_pos_mul_lt_of_forall_pos
-        (S := Finset.univ.filter (· ∉ I.1)) (a := fun j ↦ ⟪d, T.normals j⟫)
-        (s := fun j ↦ h j - ⟪T.vertexPoint I.1 h, T.normals j⟫)
-        fun j hj ↦ sub_pos.mpr (hh.1 I.1 I.2 j (Finset.mem_filter.mp hj).2)
-      let x := T.vertexPoint I.1 h + ε • d
+        (S := Finset.univ.filter (· ∉ I.val)) (a := fun j ↦ ⟪d, T.normals j⟫)
+        (s := fun j ↦ h j - ⟪T.vertexPoint I.val h, T.normals j⟫)
+        fun j hj ↦ sub_pos.mpr (hh.1 I.val I.property j (Finset.mem_filter.mp hj).2)
+      let x := T.vertexPoint I.val h + ε • d
       have hx_mem : x ∈ Convex.halfspacePolytope T.normals h := fun j ↦ by
-        change ⟪T.vertexPoint I.1 h + ε • d, T.normals j⟫ ≤ h j
+        change ⟪T.vertexPoint I.val h + ε • d, T.normals j⟫ ≤ h j
         rw [inner_add_left, real_inner_smul_left]
-        by_cases hj : j ∈ I.1
-        · rw [T.inner_vertexPoint_eq I.2 h hj, hd_in j hj]; split_ifs <;> linarith
+        by_cases hj : j ∈ I.val
+        · rw [T.inner_vertexPoint_eq I.property h hj, hd_in j hj]; split_ifs <;> linarith
         · linarith [hε_lt j (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩)]
       have hx_eq : ∀ k ∈ σ, ⟪x, T.normals k⟫ = h k := fun k hk ↦ by
         have hki : k ≠ i := fun h0 ↦ hiσ (h0 ▸ hk)
-        change ⟪T.vertexPoint I.1 h + ε • d, T.normals k⟫ = h k
-        rw [inner_add_left, real_inner_smul_left, T.inner_vertexPoint_eq I.2 h (hσI hk),
+        change ⟪T.vertexPoint I.val h + ε • d, T.normals k⟫ = h k
+        rw [inner_add_left, real_inner_smul_left, T.inner_vertexPoint_eq I.property h (hσI hk),
           hd_in k (hσI hk)]
         simp [hki]
       have hx_hull : x ∈ convexHull ℝ ((fun J ↦ T.vertexPoint J h) ''
           (T.vertices : Set (Finset (Fin N)))) := hh.2.1 ▸ hx_mem
       rw [← Finset.coe_image, Finset.convexHull_eq] at hx_hull
       obtain ⟨w, hw0, hw1, hcm⟩ := hx_hull
-      have hxc : ⟪x, c⟫ ≤ ⟪T.vertexPoint I.1 h, c⟫ := by
+      have hxc : ⟪x, c⟫ ≤ ⟪T.vertexPoint I.val h, c⟫ := by
         rw [← hcm, Finset.centerMass_eq_of_sum_1 _ id hw1, sum_inner]
         calc
           ∑ y ∈ T.vertices.image (fun J ↦ T.vertexPoint J h), ⟪w y • y, c⟫
               ≤ ∑ y ∈ T.vertices.image (fun J ↦ T.vertexPoint J h),
-                  w y * ⟪T.vertexPoint I.1 h, c⟫ := Finset.sum_le_sum fun y hy ↦ by
+                  w y * ⟪T.vertexPoint I.val h, c⟫ := Finset.sum_le_sum fun y hy ↦ by
                 rw [real_inner_smul_left]
                 by_cases hwy : w y = 0
                 · simp [hwy]
@@ -810,26 +776,27 @@ private lemma hPoly_eq_sum_downDeg {n N : ℕ} (P : GeomHPolytope (Fin N) n)
                   exact mul_le_mul_of_nonneg_left (hmax J hJ fun k hk ↦
                     T.mem_vertex_of_centerMass_tight hh hw0 hw1 hJ hwy
                       (by rw [hcm]; exact hx_eq k hk)) (hw0 _ hy)
-          _ = ⟪T.vertexPoint I.1 h, c⟫ := by rw [← Finset.sum_mul, hw1, one_mul]
+          _ = ⟪T.vertexPoint I.val h, c⟫ := by rw [← Finset.sum_mul, hw1, one_mul]
       have hle : ⟪d, c⟫ ≤ 0 := by
-        have hcalc : ⟪x, c⟫ = ⟪T.vertexPoint I.1 h, c⟫ + ε * ⟪d, c⟫ := by
-          change ⟪T.vertexPoint I.1 h + ε • d, c⟫ = _; rw [inner_add_left, real_inner_smul_left]
+        have hcalc : ⟪x, c⟫ = ⟪T.vertexPoint I.val h, c⟫ + ε * ⟪d, c⟫ := by
+          change ⟪T.vertexPoint I.val h + ε • d, c⟫ = _; rw [inner_add_left, real_inner_smul_left]
         nlinarith
-      exact lt_of_le_of_ne hle (hc_edge I.1 I.2 i hiI)
+      exact lt_of_le_of_ne hle (hc_edge I.val I.property i hiI)
     · intro hsub J hJ hσJ
-      let b := T.vertexBasis I.2
-      have hc_sum : c = ∑ i ∈ I.1.attach, b.repr c i • T.normals i.1 := by
+      let b := T.vertexBasis I.property
+      have hc_sum : c = ∑ i ∈ I.val.attach, b.repr c i • T.normals i.val := by
         conv_lhs => rw [← b.sum_repr c]
         exact Finset.sum_congr rfl fun i _ ↦ by simp [b]
       rw [hc_sum, inner_sum, inner_sum]
       refine Finset.sum_le_sum fun i _ ↦ ?_
-      rw [real_inner_smul_right, real_inner_smul_right, T.inner_vertexPoint_eq I.2 h i.2]
-      by_cases hiσ : i.1 ∈ σ
+      rw [real_inner_smul_right, real_inner_smul_right, T.inner_vertexPoint_eq I.property h
+          i.property]
+      by_cases hiσ : i.val ∈ σ
       · rw [T.inner_vertexPoint_eq hJ h (hσJ hiσ)]
-      · have hlt := (Finset.mem_filter.mp (hsub (Finset.mem_sdiff.mpr ⟨i.2, hiσ⟩))).2
-        simp only [i.2, ↓reduceDIte] at hlt
-        exact mul_le_mul_of_nonneg_left (T.vertexPoint_mem_halfspacePolytope hh hJ i.1)
-          (by linarith [(T.inner_dual_neg_basis I.2 i.2 c).2])
+      · have hlt := (Finset.mem_filter.mp (hsub (Finset.mem_sdiff.mpr ⟨i.property, hiσ⟩))).2
+        simp only [i.property, ↓reduceDIte] at hlt
+        exact mul_le_mul_of_nonneg_left (T.vertexPoint_mem_halfspacePolytope hh hJ i.val)
+          (by linarith [(T.inner_dual_neg_basis I.property i.property c).2])
   have hf_eq : ∀ k ≤ n, (CombPolytope.mk n P.geomNerve).fVector k =
       ∑ I ∈ T.vertices.attach, (down I).card.choose k := fun k hk ↦ by
     rw [CombPolytope.fVector_eq_card_nerve _ hk]
@@ -839,37 +806,38 @@ private lemma hPoly_eq_sum_downDeg {n N : ℕ} (P : GeomHPolytope (Fin N) n)
       rw [Finset.card_sigma]
       exact Finset.sum_congr rfl fun I _ ↦ (Finset.card_powersetCard k (down I)).symm
     rw [hcard_sigma]; symm
-    refine Finset.card_bij (fun p _ ↦ p.1.1 \ p.2) ?_ ?_ ?_
+    refine Finset.card_bij (fun p _ ↦ p.1.val \ p.2) ?_ ?_ ?_
     · rintro ⟨I, τ⟩ hp
       obtain ⟨hτ_sub, hτ_card⟩ := Finset.mem_powersetCard.mp (Finset.mem_sigma.mp hp).2
       exact Finset.mem_filter.mpr
         ⟨((mem_geomNerve_iff_exists_subset_toSimplePolytopeType_vertices P) hP _).mpr
-          ⟨I.1, I.2, Finset.sdiff_subset⟩,
-          by rw [Finset.card_sdiff_of_subset (hτ_sub.trans (hdown_sub I)), T.card_vertex I.1 I.2,
+          ⟨I.val, I.property, Finset.sdiff_subset⟩,
+          by rw [Finset.card_sdiff_of_subset (hτ_sub.trans
+              (hdown_sub I)), T.card_vertex I.val I.property,
             hτ_card]⟩
     · rintro ⟨I₁, τ₁⟩ hp₁ ⟨I₂, τ₂⟩ hp₂ heq
       dsimp only at heq
       obtain ⟨hτ₁_sub, _⟩ := Finset.mem_powersetCard.mp (Finset.mem_sigma.mp hp₁).2
       obtain ⟨hτ₂_sub, _⟩ := Finset.mem_powersetCard.mp (Finset.mem_sigma.mp hp₂).2
-      have hτ₁I : τ₁ ⊆ I₁.1 := hτ₁_sub.trans (hdown_sub I₁)
-      have hτ₂I : τ₂ ⊆ I₂.1 := hτ₂_sub.trans (hdown_sub I₂)
-      let σ := I₁.1 \ τ₁
-      have hσI₁ : σ ⊆ I₁.1 := Finset.sdiff_subset
-      have hσI₂ : σ ⊆ I₂.1 := by rw [show σ = I₂.1 \ τ₂ from heq]; exact Finset.sdiff_subset
+      have hτ₁I : τ₁ ⊆ I₁.val := hτ₁_sub.trans (hdown_sub I₁)
+      have hτ₂I : τ₂ ⊆ I₂.val := hτ₂_sub.trans (hdown_sub I₂)
+      let σ := I₁.val \ τ₁
+      have hσI₁ : σ ⊆ I₁.val := Finset.sdiff_subset
+      have hσI₂ : σ ⊆ I₂.val := by rw [show σ = I₂.val \ τ₂ from heq]; exact Finset.sdiff_subset
       have hmax₁ := (hmax_iff hσI₁).mpr (by
-        have hsd : I₁.1 \ σ = τ₁ := Finset.sdiff_sdiff_eq_self hτ₁I; rwa [hsd])
+        have hsd : I₁.val \ σ = τ₁ := Finset.sdiff_sdiff_eq_self hτ₁I; rwa [hsd])
       have hmax₂ := (hmax_iff hσI₂).mpr (by
-        have hsd : I₂.1 \ σ = τ₂ := by
-          rw [show σ = I₂.1 \ τ₂ from heq, Finset.sdiff_sdiff_eq_self hτ₂I]
+        have hsd : I₂.val \ σ = τ₂ := by
+          rw [show σ = I₂.val \ τ₂ from heq, Finset.sdiff_sdiff_eq_self hτ₂I]
         rwa [hsd])
       have hIeq : I₁ = I₂ := Subtype.ext <| by
         by_contra hne
-        exact hc_vert I₁.1 I₁.2 I₂.1 I₂.2 hne
-          (le_antisymm (hmax₂ I₁.1 I₁.2 hσI₁) (hmax₁ I₂.1 I₂.2 hσI₂))
+        exact hc_vert I₁.val I₁.property I₂.val I₂.property hne
+          (le_antisymm (hmax₂ I₁.val I₁.property hσI₁) (hmax₁ I₂.val I₂.property hσI₂))
       subst hIeq
       have hτeq : τ₁ = τ₂ := by
         simpa [Finset.sdiff_sdiff_eq_self hτ₁I, Finset.sdiff_sdiff_eq_self hτ₂I] using
-          congrArg (I₁.1 \ ·) heq
+          congrArg (I₁.val \ ·) heq
       subst hτeq; rfl
     · intro σ hσ
       obtain ⟨hσ_nerve, hσ_card⟩ := Finset.mem_filter.mp hσ
@@ -903,7 +871,7 @@ private lemma hPoly_eq_sum_downDeg {n N : ℕ} (P : GeomHPolytope (Fin N) n)
     _ = ∑ I ∈ T.vertices.attach, Polynomial.X ^ (down I).card :=
           Finset.sum_congr rfl fun I _ ↦ by
             have hle : (down I).card ≤ n :=
-              (Finset.card_le_card (hdown_sub I)).trans_eq (T.card_vertex I.1 I.2)
+              (Finset.card_le_card (hdown_sub I)).trans_eq (T.card_vertex I.val I.property)
             rw [← Finset.sum_subset (Finset.range_mono (Nat.succ_le_succ hle)) fun k _ hk ↦ by
               rw [Finset.mem_range, not_lt] at hk
               simp [Nat.choose_eq_zero_of_lt (Nat.lt_of_succ_le hk)]]
@@ -911,8 +879,8 @@ private lemma hPoly_eq_sum_downDeg {n N : ℕ} (P : GeomHPolytope (Fin N) n)
             rw [sub_add_cancel] at hbin; rw [hbin]
             exact Finset.sum_congr rfl fun k _ ↦ by simp [mul_comm]
     _ = ∑ I ∈ T.vertices.attach,
-          Polynomial.X ^ (I.1.attach.filter fun i ↦
-            ⟪(T.vertexInnerEquiv I.2).symm (Pi.single i (-1)), c⟫ < 0).card :=
+          Polynomial.X ^ (I.val.attach.filter fun i ↦
+            ⟪(T.vertexInnerEquiv I.property).symm (Pi.single i (-1)), c⟫ < 0).card :=
           Finset.sum_congr rfl fun I _ ↦ by rw [hdown_card I]
 
 private lemma exists_generic_functional {n N : ℕ} (P : GeomHPolytope (Fin N) n)
@@ -934,8 +902,8 @@ private lemma exists_generic_functional {n N : ℕ} (P : GeomHPolytope (Fin N) n
       exact lt_irrefl _ hlt) (by rw [T.card_vertex I hI, T.card_vertex J hJ])
   let S₁ := ((T.vertices ×ˢ T.vertices).filter fun p ↦ p.1 ≠ p.2).image
     fun p ↦ T.vertexPoint p.1 h - T.vertexPoint p.2 h
-  let S₂ := (T.vertices.attach.sigma fun I ↦ I.1.attach).image
-    fun p ↦ (T.vertexInnerEquiv p.1.2).symm (Pi.single p.2 (-1))
+  let S₂ := (T.vertices.attach.sigma fun I ↦ I.val.attach).image
+    fun p ↦ (T.vertexInnerEquiv p.1.property).symm (Pi.single p.2 (-1))
   obtain ⟨c, hc⟩ := exists_forall_inner_ne_zero (S₁ ∪ S₂) fun v hv ↦ by
     rcases Finset.mem_union.mp hv with hv1 | hv2
     · obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hv1
@@ -943,7 +911,8 @@ private lemma exists_generic_functional {n N : ℕ} (P : GeomHPolytope (Fin N) n
       exact sub_ne_zero.mpr fun heq ↦
         hne (hv_inj p.1 (Finset.mem_product.mp hp_prod).1 p.2 (Finset.mem_product.mp hp_prod).2 heq)
     · obtain ⟨⟨I, i⟩, _, rfl⟩ := Finset.mem_image.mp hv2
-      intro h0; have h1 := (T.inner_dual_neg_basis I.2 i.2 0).1 i.1 i.2; simp [h0] at h1
+      intro h0; have h1 :=
+          (T.inner_dual_neg_basis I.property i.property 0).1 i.val i.property; simp [h0] at h1
   refine ⟨c, fun I hI J hJ hne heq ↦ hc _ (Finset.mem_union_left S₂ <| Finset.mem_image.mpr
       ⟨(I, J), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hI, hJ⟩, hne⟩, rfl⟩)
       (by rw [inner_sub_left, heq, sub_self]),
@@ -981,11 +950,11 @@ theorem IsCompactSimpleHPolytope.hVector_sub_eq {n N : ℕ} {P : GeomHPolytope (
   let T := (toSimplePolytopeType P) hP
   have hcoeff : ∀ (v : EuclideanSpace ℝ (Fin n))
       (hv : (CombPolytope.mk n P.geomNerve).hPoly = ∑ I ∈ T.vertices.attach,
-        Polynomial.X ^ (I.1.attach.filter fun j ↦
-          ⟪(T.vertexInnerEquiv I.2).symm (Pi.single j (-1)), v⟫ < 0).card) (k : ℕ),
+        Polynomial.X ^ (I.val.attach.filter fun j ↦
+          ⟪(T.vertexInnerEquiv I.property).symm (Pi.single j (-1)), v⟫ < 0).card) (k : ℕ),
       (CombPolytope.mk n P.geomNerve).hVector k = ((T.vertices.attach.filter fun I ↦
-        (I.1.attach.filter fun j ↦
-          ⟪(T.vertexInnerEquiv I.2).symm (Pi.single j (-1)), v⟫ < 0).card = k).card : ℤ) :=
+        (I.val.attach.filter fun j ↦
+          ⟪(T.vertexInnerEquiv I.property).symm (Pi.single j (-1)), v⟫ < 0).card = k).card : ℤ) :=
     fun v hv k ↦ by
       rw [CombPolytope.hVector_def, hv, finset_sum_coeff]; simp only [Polynomial.coeff_X_pow]
       rw [Finset.sum_boole]
@@ -993,18 +962,19 @@ theorem IsCompactSimpleHPolytope.hVector_sub_eq {n N : ℕ} {P : GeomHPolytope (
         (congrArg Finset.card (Finset.filter_congr fun I _ ↦ eq_comm))
   rw [hcoeff c h1 (n - i), hcoeff (-c) h2 i]
   congr 1; congr 1; refine Finset.filter_congr fun I _ ↦ ?_
-  have hcomp : (I.1.attach.filter fun j ↦
-      ⟪(T.vertexInnerEquiv I.2).symm (Pi.single j (-1)), c⟫ < 0).card +
-      (I.1.attach.filter fun j ↦
-        ⟪(T.vertexInnerEquiv I.2).symm (Pi.single j (-1)), -c⟫ < 0).card = n := by
-    have hneg_iff : ∀ j : {x // x ∈ I.1},
-        (⟪(T.vertexInnerEquiv I.2).symm (Pi.single j (-1)), -c⟫ < 0) ↔
-          ¬ (⟪(T.vertexInnerEquiv I.2).symm (Pi.single j (-1)), c⟫ < 0) := fun j ↦ by
+  have hcomp : (I.val.attach.filter fun j ↦
+      ⟪(T.vertexInnerEquiv I.property).symm (Pi.single j (-1)), c⟫ < 0).card +
+      (I.val.attach.filter fun j ↦
+        ⟪(T.vertexInnerEquiv I.property).symm (Pi.single j (-1)), -c⟫ < 0).card = n := by
+    have hneg_iff : ∀ j : {x // x ∈ I.val},
+        (⟪(T.vertexInnerEquiv I.property).symm (Pi.single j (-1)), -c⟫ < 0) ↔
+          ¬ (⟪(T.vertexInnerEquiv I.property).symm (Pi.single j (-1)), c⟫ < 0) := fun j ↦ by
       rw [inner_neg_right, neg_lt_zero, not_lt]
-      exact ⟨le_of_lt, fun hle ↦ lt_of_le_of_ne hle (hc_edge I.1 I.2 j.1 j.2).symm⟩
-    have hfilt := Finset.card_filter_add_card_filter_not (s := I.1.attach)
-      (p := fun j ↦ ⟪(T.vertexInnerEquiv I.2).symm (Pi.single j (-1)), c⟫ < 0)
-    rw [Finset.card_attach, T.card_vertex I.1 I.2] at hfilt
+      exact ⟨le_of_lt, fun hle ↦ lt_of_le_of_ne hle
+          (hc_edge I.val I.property j.val j.property).symm⟩
+    have hfilt := Finset.card_filter_add_card_filter_not (s := I.val.attach)
+      (p := fun j ↦ ⟪(T.vertexInnerEquiv I.property).symm (Pi.single j (-1)), c⟫ < 0)
+    rw [Finset.card_attach, T.card_vertex I.val I.property] at hfilt
     exact (congrArg _ (congrArg Finset.card (Finset.filter_congr fun j _ ↦ hneg_iff j))).trans hfilt
   omega
 

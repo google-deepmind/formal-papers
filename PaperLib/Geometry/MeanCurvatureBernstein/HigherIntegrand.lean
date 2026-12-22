@@ -842,7 +842,7 @@ theorem matrixBilinearForm_truncAreaHessMatrix_exists_lipschitzWith (M : ℝ) :
             (truncG M (M ^ 2 + 1) • (1 : Matrix (Fin n) (Fin n) ℝ)) := by
         filter_upwards [hopen.mem_nhds hsq_gt] with q hq
         simp only [Φ, truncAreaHessMatrix_eq_const_of_ge hq.le]
-      rw [hev.fderiv_eq, fderiv_fun_const, Pi.zero_apply, norm_zero]
+      rw [hev.fderiv_eq, fderiv_const_apply, norm_zero]
       exact hC_nonneg
   refine ⟨C.toNNReal, LipschitzWith.of_dist_le_mul fun p q ↦ ?_⟩
   rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal C hC_nonneg]

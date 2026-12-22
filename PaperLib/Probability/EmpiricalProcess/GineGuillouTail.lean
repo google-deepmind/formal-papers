@@ -24,6 +24,12 @@ standard Lean axioms.
   maximal exponential tail inequality.
 - `ProbabilityTheory.exists_nontrivial_gine_guillou_and_cube_covering_witness`: universe-polymorphic
   nontrivial joint witness for Giné–Guillou and Lipschitz-cube empirical $L^2$ covering.
+
+## References
+
+* Cheikh Tidiane Seck, Salha Mamane, *Strong uniform convergence rates of the linear wavelet
+  estimator of a multivariate copula density*, arXiv:2303.05627 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -180,7 +186,7 @@ theorem measureReal_exists_le_iSup_abs_sum_gt_le_of_polynomial_covering {Ω S ι
     (ht_lo : gineGuillouThresholdConst C_cov v * √((n : ℝ) * σ ^ 2 * Real.log (U / σ)) ≤ t)
     (ht_hi : t ≤ C₂ * ((n : ℝ) * σ ^ 2) / U) :
     μ.real {ω | ∃ k ≤ n, t ≤ ⨆ j,
-        |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k), f j (X i ω)|} ≤
+        |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k), f j (X i ω)|} ≤
       2 * Real.exp (-(gineGuillouDecayConst C_cov v C₂ * t ^ 2 / ((n : ℝ) * σ ^ 2))) := by
   have hlogUσ_pos : 0 < Real.log (U / σ) := (Real.log_pos (by norm_num)).trans_le
     (Real.log_le_log zero_lt_two ((le_div_iff₀ hσ).mpr (by linarith)))
@@ -205,9 +211,9 @@ theorem measureReal_exists_le_iSup_abs_sum_gt_le_of_polynomial_covering {Ω S ι
   have hbous := measureReal_exists_le_iSup_abs_sum_gt_le_bousquet hX h_indep hf hU.le hbound
     hmean_X hu_pos.le
   rw [show {ω | ∃ k ≤ n, t ≤ ⨆ j,
-      |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k), f j (X i ω)|} =
+      |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k), f j (X i ω)|} =
       {ω | ∃ k ≤ n, 2 * E + s₀ + (t - (2 * E + s₀)) ≤ ⨆ j,
-        |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k), f j (X i ω)|} from by
+        |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k), f j (X i ω)|} from by
     ext ω; simp [add_sub_cancel]]
   exact hbous.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (neg_le_neg htail_alg))
     zero_le_two)

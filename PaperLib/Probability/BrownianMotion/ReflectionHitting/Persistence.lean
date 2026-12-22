@@ -156,7 +156,7 @@ private lemma ae_ne_walkPartialSum_of_lt (ν : Measure ℝ) [IsProbabilityMeasur
     ∀ᵐ ω ∂(walkStepLaw ν), walkPartialSum i ω ≠ walkPartialSum j ω := by
   let P := walkStepLaw ν
   let X : WalkStepSpace → ℝ := fun ω ↦ ω i
-  let Y : WalkStepSpace → ℝ := fun ω ↦ ∑ a : Finset.Ico (i + 1) j, ω a.1
+  let Y : WalkStepSpace → ℝ := fun ω ↦ ∑ a : Finset.Ico (i + 1) j, ω a.val
   have hind_XY : IndepFun X Y P := by
     have hset := (iIndepFun_walkStepLaw ν).indepFun_finset {i} (Finset.Ico (i + 1) j)
       (Finset.disjoint_singleton_left.mpr (by simp)) fun k ↦ measurable_pi_apply k
@@ -165,7 +165,7 @@ private lemma ae_ne_walkPartialSum_of_lt (ν : Measure ℝ) [IsProbabilityMeasur
       (ψ := fun g ↦ ∑ a : Finset.Ico (i + 1) j, g a) (measurable_pi_apply _)
       (Finset.measurable_sum _ fun a _ ↦ measurable_pi_apply a)
   have hX_meas : Measurable X := measurable_pi_apply i
-  have hY_meas : Measurable Y := Finset.measurable_sum _ fun a _ ↦ measurable_pi_apply a.1
+  have hY_meas : Measurable Y := Finset.measurable_sum _ fun a _ ↦ measurable_pi_apply a.val
   have hmap_prod : P.map (fun ω ↦ (Y ω, X ω)) = (P.map Y).prod ν := by
     rw [hind_XY.symm.map_prod_eq_prod_map_map hY_meas.aemeasurable hX_meas.aemeasurable,
       (hasLaw_eval_walkStepLaw ν i).map_eq]
@@ -197,8 +197,8 @@ private lemma ae_pairwise_ne_walkPartialSum (ν : Measure ℝ) [IsProbabilityMea
     ∀ᵐ ω ∂(walkStepLaw ν), ∀ i ∈ Finset.range (m + 1), ∀ j ∈ Finset.range (m + 1), i ≠ j →
       walkPartialSum i ω ≠ walkPartialSum j ω := by
   have hpair : ∀ p : Fin (m + 1) × Fin (m + 1), ∀ᵐ ω ∂(walkStepLaw ν),
-      p.1.1 ≠ p.2.1 → walkPartialSum p.1.1 ω ≠ walkPartialSum p.2.1 ω := fun ⟨i, j⟩ ↦ by
-    rcases lt_trichotomy i.1 j.1 with hij | hij | hji
+      p.1.val ≠ p.2.val → walkPartialSum p.1.val ω ≠ walkPartialSum p.2.val ω := fun ⟨i, j⟩ ↦ by
+    rcases lt_trichotomy i.val j.val with hij | hij | hji
     · filter_upwards [ae_ne_walkPartialSum_of_lt ν hij] with ω hω _ using hω
     · exact ae_of_all _ fun _ hne ↦ False.elim (hne hij)
     · filter_upwards [ae_ne_walkPartialSum_of_lt ν hji] with ω hω _ heq using hω heq.symm
@@ -567,17 +567,17 @@ theorem posGridProb_fin_succ (n : ℕ) :
       · simp only [hij, ↓reduceIte]; exact measurable_const
   have hsum_range : ∀ (f : Fin n → ℝ) (i : Fin n),
       (∑ j : Fin n, if j ≤ i then f j else 0) =
-        ∑ k ∈ Finset.range (i.1 + 1), if hk : k < n then f ⟨k, hk⟩ else 0 := fun f i ↦ by
+        ∑ k ∈ Finset.range (i.val + 1), if hk : k < n then f ⟨k, hk⟩ else 0 := fun f i ↦ by
     rw [← Finset.sum_filter]
-    refine Finset.sum_bij (fun j _ ↦ j.1) (fun j hj ↦ ?_) (fun _ _ _ _ h ↦ Fin.ext h)
+    refine Finset.sum_bij (fun j _ ↦ j.val) (fun j hj ↦ ?_) (fun _ _ _ _ h ↦ Fin.ext h)
       (fun k hk ↦ ⟨⟨k, by rw [Finset.mem_range] at hk; omega⟩, ?_, rfl⟩) (fun j _ ↦ by simp)
     · rw [Finset.mem_range]; exact Nat.lt_succ_of_le (Finset.mem_filter.1 hj).2
     · exact Finset.mem_filter.2 ⟨Finset.mem_univ _, Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)⟩
   have hsum_Δ : ∀ ω : ℝ≥0 → ℝ, ω 0 = 0 → ∀ i : Fin n,
       (∑ j : Fin n, if j ≤ i then Δ ω j else 0) = ω ((i : ℝ≥0) + 1) := fun ω hω0 i ↦ by
     rw [hsum_range]
-    have hcongr : ∑ k ∈ Finset.range (i.1 + 1), (if hk : k < n then Δ ω ⟨k, hk⟩ else 0) =
-        ∑ k ∈ Finset.range (i.1 + 1), (ω ((k + 1 : ℕ) : ℝ≥0) - ω (k : ℝ≥0)) :=
+    have hcongr : ∑ k ∈ Finset.range (i.val + 1), (if hk : k < n then Δ ω ⟨k, hk⟩ else 0) =
+        ∑ k ∈ Finset.range (i.val + 1), (ω ((k + 1 : ℕ) : ℝ≥0) - ω (k : ℝ≥0)) :=
       Finset.sum_congr rfl fun k hk ↦ by
         have hk_lt : k < n := by rw [Finset.mem_range] at hk; omega
         simp [hk_lt, Δ, Nat.cast_add, Nat.cast_one]
@@ -594,19 +594,19 @@ theorem posGridProb_fin_succ (n : ℕ) :
     (iIndepFun_walkStepLaw (gaussianReal 0 1)).precomp Fin.val_injective
   have hwalk_law : HasLaw (fun ξ (j : Fin n) ↦ ξ j)
       (Measure.pi fun _ : Fin n ↦ gaussianReal 0 1) (walkStepLaw (gaussianReal 0 1)) :=
-    hwalk_ind.hasLaw_pi fun j ↦ hasLaw_eval_walkStepLaw (gaussianReal 0 1) j.1
+    hwalk_ind.hasLaw_pi fun j ↦ hasLaw_eval_walkStepLaw (gaussianReal 0 1) j.val
   have hwalk_set : {ξ : WalkStepSpace | ∀ k ∈ Finset.Icc 1 n, 0 < walkPartialSum k ξ} =
       (fun ξ (j : Fin n) ↦ ξ j) ⁻¹' G := by
     ext ξ
     have hsum_w : ∀ i : Fin n, (∑ j : Fin n, if j ≤ i then ξ j else 0) =
-        walkPartialSum (i.1 + 1) ξ := fun i ↦ by
+        walkPartialSum (i.val + 1) ξ := fun i ↦ by
       rw [hsum_range, walkPartialSum_def]
       exact Finset.sum_congr rfl fun k hk ↦ by
         have hk_lt : k < n := by rw [Finset.mem_range] at hk; omega
         simp [hk_lt]
     simp only [Set.mem_preimage, G, mem_ofPred_eq, Finset.mem_Icc]
     simp_rw [hsum_w]
-    exact ⟨fun h i ↦ h (i.1 + 1) ⟨by omega, i.2⟩, fun h k hk ↦ by
+    exact ⟨fun h i ↦ h (i.val + 1) ⟨by omega, i.isLt⟩, fun h k hk ↦ by
       simpa [Nat.sub_add_cancel hk.1] using h ⟨k - 1, by omega⟩⟩
   have : NullSingletonClass (gaussianReal 0 1) := nullSingletonClass_gaussianReal one_ne_zero
   have hsymm : (gaussianReal 0 1).neg = gaussianReal 0 1 := by
@@ -820,13 +820,13 @@ theorem posGridProb_le_contract_tail {n : ℕ} {t : Fin n → ℝ≥0} (ht : Mon
     posGridProb t ≤ posGridProb (fun i ↦ if i ≤ k then t i else t k + c * (t i - t k)) := by
   let P := BrownianReal.canonicalLaw
   let hB := BrownianReal.isPreBrownianReal_eval
-  let Past : (ℝ≥0 → ℝ) → Set.Iic (t k) → ℝ := fun ω r ↦ ω r.1
+  let Past : (ℝ≥0 → ℝ) → Set.Iic (t k) → ℝ := fun ω r ↦ ω r.val
   let Future : (ℝ≥0 → ℝ) → Fin n → ℝ :=
     fun ω i ↦ if k < i then ω (t k + (t i - t k)) - ω (t k) else 0
   let FutureC : (ℝ≥0 → ℝ) → Fin n → ℝ :=
     fun ω i ↦ if k < i then (Real.sqrt (c : ℝ))⁻¹ * (ω (t k + c * (t i - t k)) - ω (t k)) else 0
   have hPast_law : HasLaw Past (P.map Past) P :=
-    ⟨(measurable_pi_iff.2 fun r ↦ measurable_pi_apply r.1).aemeasurable, rfl⟩
+    ⟨(measurable_pi_iff.2 fun r ↦ measurable_pi_apply r.val).aemeasurable, rfl⟩
   let μF : Measure (Fin n → ℝ) :=
     (BrownianReal.projectiveFamily (Finset.univ.image fun i ↦ t i - t k)).map fun x i ↦
       if k < i then x ⟨t i - t k, Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩ else 0
@@ -1010,11 +1010,11 @@ private lemma gridContractInv_step {n N : ℕ} {t : Fin (n + 1) → ℝ≥0} {h 
   have hk_lt_j₁ : k < j₁ := by
     by_contra! hj₁_le
     exact ((hu hj₁_le).trans huk.le |>.trans_lt hm_lt_m1).not_ge hj₁_mem
-  have hj₁_pos : 0 < j₁.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) hk_lt_j₁
-  let j₀ : Fin n := ⟨j₁.1 - 1, by omega⟩
+  have hj₁_pos : 0 < j₁.val := Nat.lt_of_le_of_lt (Nat.zero_le _) hk_lt_j₁
+  let j₀ : Fin n := ⟨j₁.val - 1, by omega⟩
   have hj₀_succ : j₀.succ = j₁ := Fin.ext (by simp [j₀]; omega)
   have hk_le_j₀ : k ≤ j₀.castSucc := Nat.le_sub_one_of_lt hk_lt_j₁
-  have hj₀_lt_j₁ : j₀.castSucc < j₁ := by change j₁.1 - 1 < j₁.1; omega
+  have hj₀_lt_j₁ : j₀.castSucc < j₁ := by change j₁.val - 1 < j₁.val; omega
   have hj₀_lt_target : u j₀.castSucc < ((m : ℝ≥0) + 1) * h := by
     by_contra! hle
     exact (S.min'_le j₀.castSucc (Finset.mem_filter.2 ⟨Finset.mem_univ _, hle⟩)).not_gt hj₀_lt_j₁
@@ -1080,14 +1080,14 @@ private lemma gridContractInv_step {n N : ℕ} {t : Fin (n + 1) → ℝ≥0} {h 
       have hmul : c * (u j₁ - u k) = h := div_mul_cancel₀ h hgap_k_j₁_pos.ne'
       simp only [σ', Fin.snoc_last, u', hj₁_not, ↓reduceIte, hmul, Fin.val_last]
       nth_rw 1 [huk]; ring
-    · have hik : σ i ≤ k := hσ_mono.monotone (Nat.le_sub_one_of_lt i.2)
+    · have hik : σ i ≤ k := hσ_mono.monotone (Nat.le_sub_one_of_lt i.isLt)
       simp only [σ', Fin.snoc_castSucc, u', hik, ↓reduceIte, Fin.val_castSucc]; exact hσ_val i
   · intro a b hab
     refine Fin.lastCases (fun a hab ↦ ?_) (fun j a hj ↦ ?_) b a hab
-    · obtain ⟨i, rfl⟩ : ∃ i : Fin m, a = i.castSucc := ⟨⟨a.1, hab⟩, Fin.ext rfl⟩
-      have hik : σ i ≤ k := hσ_mono.monotone (Nat.le_sub_one_of_lt i.2)
+    · obtain ⟨i, rfl⟩ : ∃ i : Fin m, a = i.castSucc := ⟨⟨a.val, hab⟩, Fin.ext rfl⟩
+      have hik : σ i ≤ k := hσ_mono.monotone (Nat.le_sub_one_of_lt i.isLt)
       simpa [σ'] using lt_of_le_of_lt hik hk_lt_j₁
-    · obtain ⟨i, rfl⟩ : ∃ i : Fin m, a = i.castSucc := ⟨⟨a.1, lt_trans hj j.2⟩, Fin.ext rfl⟩
+    · obtain ⟨i, rfl⟩ : ∃ i : Fin m, a = i.castSucc := ⟨⟨a.val, lt_trans hj j.isLt⟩, Fin.ext rfl⟩
       simpa [σ'] using hσ_mono (show i < j from hj)
   · intro r j hrj hrl
     obtain rfl : r = Fin.last m := Fin.ext (by simp [hrl])

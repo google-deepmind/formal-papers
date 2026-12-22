@@ -111,20 +111,20 @@ def subwordCollisionStepEquiv {n i j k : ℕ} (hij : i < j)
         subwordOfLe (i := i) (k := k) w (by omega) =
           subwordOfLe (i := j) (k := k) w (by omega)} where
   toFun p :=
-    ⟨Function.update p.1.1 ⟨j + k, by omega⟩ p.2, by
+    ⟨Function.update p.1.val ⟨j + k, by omega⟩ p.2, by
       rw [subwordOfLe_update_of_lt _ _ _ (by omega), subwordOfLe_update_of_lt _ _ _ (by omega)]
-      exact ((subwordOfLe_succ_eq_iff p.1.1 hi hj).mp p.1.2).1⟩
+      exact ((subwordOfLe_succ_eq_iff p.1.val hi hj).mp p.1.property).1⟩
   invFun w' :=
-    (⟨Function.update w'.1 ⟨j + k, by omega⟩ (w'.1 ⟨i + k, by omega⟩), by
+    (⟨Function.update w'.val ⟨j + k, by omega⟩ (w'.val ⟨i + k, by omega⟩), by
         rw [subwordOfLe_succ_eq_iff,
           subwordOfLe_update_of_lt _ _ _ (by omega), subwordOfLe_update_of_lt _ _ _ (by omega)]
-        refine ⟨w'.2, ?_⟩
+        refine ⟨w'.property, ?_⟩
         have hne : (⟨i + k, by omega⟩ : Fin n) ≠ ⟨j + k, by omega⟩ := by
           intro heq
           have hval : i + k = j + k := congr_arg Fin.val heq
           omega
         simp [Function.update_of_ne hne]⟩,
-      w'.1 ⟨j + k, by omega⟩)
+      w'.val ⟨j + k, by omega⟩)
   left_inv := by
     rintro ⟨⟨w, hw⟩, a⟩
     have hw_last : w ⟨i + k, by omega⟩ = w ⟨j + k, by omega⟩ :=
@@ -148,8 +148,8 @@ coordinate $j + k$ with `p.2`. -/
 theorem subwordCollisionStepEquiv_apply_fst {n i j k : ℕ} (hij : i < j)
     (hi : i + (k + 1) ≤ n) (hj : j + (k + 1) ≤ n)
     (p : {w : Fin n → α // subwordOfLe w hi = subwordOfLe w hj} × α) :
-    (subwordCollisionStepEquiv hij hi hj p).1 =
-      Function.update p.1.1 ⟨j + k, by omega⟩ p.2 :=
+    (subwordCollisionStepEquiv hij hi hj p).val =
+      Function.update p.1.val ⟨j + k, by omega⟩ p.2 :=
   rfl
 
 /-- Evaluating `(Tuple.subwordCollisionStepEquiv hij hi hj p).1` at coordinate $j + k$ recovers
@@ -158,7 +158,7 @@ theorem subwordCollisionStepEquiv_apply_fst {n i j k : ℕ} (hij : i < j)
 theorem subwordCollisionStepEquiv_apply_snd {n i j k : ℕ} (hij : i < j)
     (hi : i + (k + 1) ≤ n) (hj : j + (k + 1) ≤ n)
     (p : {w : Fin n → α // subwordOfLe w hi = subwordOfLe w hj} × α) :
-    (subwordCollisionStepEquiv hij hi hj p).1 ⟨j + k, by omega⟩ = p.2 := by
+    (subwordCollisionStepEquiv hij hi hj p).val ⟨j + k, by omega⟩ = p.2 := by
   simp
 
 /-- The first component of `(Tuple.subwordCollisionStepEquiv hij hi hj).symm w'` updates `w'.1` at
@@ -170,7 +170,7 @@ theorem subwordCollisionStepEquiv_symm_apply_fst {n i j k : ℕ} (hij : i < j)
       subwordOfLe (i := i) (k := k) w (by omega) =
         subwordOfLe (i := j) (k := k) w (by omega)}) :
     (((subwordCollisionStepEquiv hij hi hj).symm w').1 : Fin n → α) =
-      Function.update w'.1 ⟨j + k, by omega⟩ (w'.1 ⟨i + k, by omega⟩) :=
+      Function.update w'.val ⟨j + k, by omega⟩ (w'.val ⟨i + k, by omega⟩) :=
   rfl
 
 /-- The second component of `(Tuple.subwordCollisionStepEquiv hij hi hj).symm w'` equals the symbol
@@ -181,7 +181,7 @@ theorem subwordCollisionStepEquiv_symm_apply_snd {n i j k : ℕ} (hij : i < j)
     (w' : {w : Fin n → α //
       subwordOfLe (i := i) (k := k) w (by omega) =
         subwordOfLe (i := j) (k := k) w (by omega)}) :
-    ((subwordCollisionStepEquiv hij hi hj).symm w').2 = w'.1 ⟨j + k, by omega⟩ :=
+    ((subwordCollisionStepEquiv hij hi hj).symm w').2 = w'.val ⟨j + k, by omega⟩ :=
   rfl
 
 end Tuple
@@ -321,9 +321,9 @@ theorem four_mul_log_bound {n : ℕ} (hn : 1 ≤ n) :
     4 * n * (2 ^ Nat.log 2 n + (n - Nat.log 2 n)) ≤
       15 * (n - Nat.log 2 n + 1) * 2 ^ Nat.log 2 n := by
   by_cases hn10 : n < 10
-  · have hfin : ∀ m : Fin 10, 1 ≤ m.1 →
-        4 * m.1 * (2 ^ Nat.log 2 m.1 + (m.1 - Nat.log 2 m.1)) ≤
-          15 * (m.1 - Nat.log 2 m.1 + 1) * 2 ^ Nat.log 2 m.1 := by decide
+  · have hfin : ∀ m : Fin 10, 1 ≤ m.val →
+        4 * m.val * (2 ^ Nat.log 2 m.val + (m.val - Nat.log 2 m.val)) ≤
+          15 * (m.val - Nat.log 2 m.val + 1) * 2 ^ Nat.log 2 m.val := by decide
     exact hfin ⟨n, hn10⟩ hn
   · push Not at hn10
     set k := Nat.log 2 n

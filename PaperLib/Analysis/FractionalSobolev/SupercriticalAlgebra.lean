@@ -81,6 +81,11 @@ This module establishes two core supercritical structures on `PaperLib.RealFracS
   `TauCeti.RealFracSobolev.norm_mulPow_le`:
   iterated supercritical `m`-fold product on `RealFracSobolev E s`, representative compatibility,
   and quantitative power norm bound for `1 ≤ m`.
+
+## References
+
+* Vitali Vougalter, *On the solvability of some systems of quadratic integral equations in
+  dimensions two and three*, arXiv:2506.15069 (2025) (source licensed under CC0 1.0).
 -/
 
 public section

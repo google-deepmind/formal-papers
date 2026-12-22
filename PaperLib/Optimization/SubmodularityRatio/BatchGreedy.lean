@@ -44,6 +44,12 @@ product approximation bounds (`Optimization.batch_greedy_approx`,
 - `Optimization.div_mul_sum_marginalReturn_le_batchGreedyBatch`,
   `Optimization.batch_greedy_approx`, `Optimization.batch_greedy_approx_of_sum_eq`,
   `Optimization.batch_greedy_approx_sup'`, `Optimization.batch_greedy_approx_sup'_of_sum_eq`.
+
+## References
+
+* Zheyuan Lai, Michael C. H. Choi, *Information-theoretic coordinate subset and partition
+  selection of multivariate Markov chains via submodular optimization*, arXiv:2503.23340 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -184,7 +190,7 @@ theorem supermodularityRatio_le_one (f : Finset E → ℝ) (U : Finset E) (q : �
     supermodularityRatio f U 1 = 1 := by
   apply le_antisymm (supermodularityRatio_le_one f U 1)
   refine le_supermodularityRatio_of_le_one le_rfl fun L S _ hS1 _ hsum ↦ ?_
-  have hne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun h0 ↦ hsum (by simp [h0])
+  have hne : S.Nonempty := Finset.ne_empty_iff_nonempty.mp fun h0 ↦ hsum (by simp [h0])
   obtain ⟨x, rfl⟩ := Finset.card_eq_one.mp (le_antisymm hS1 (Finset.one_le_card.mpr hne))
   have hx0 : marginalReturn f x L ≠ 0 := by simpa using hsum
   have hcx : contractSetFn f L {x} = marginalReturn f x L := by
@@ -323,7 +329,7 @@ theorem exists_nontrivial_monotone_supermodularityRatio_eq_half :
       linarith
     · refine le_supermodularityRatio_of_le_one (by norm_num) fun L S hL _ _ hne0 ↦ ?_
       rcases Finset.subset_empty.mp hL with rfl
-      have hSne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun h0 ↦ hne0 (by simp [h0])
+      have hSne : S.Nonempty := Finset.ne_empty_iff_nonempty.mp fun h0 ↦ hne0 (by simp [h0])
       have hcard_le : S.card ≤ 2 := (Finset.card_le_univ S).trans (by decide)
       have hsum : ∑ x ∈ S, marginalReturn capFn x ∅ = (S.card : ℝ) := by
         have hmr : ∀ x ∈ S, marginalReturn capFn x ∅ = 1 := fun x _ ↦ by

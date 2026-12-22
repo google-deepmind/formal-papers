@@ -48,6 +48,11 @@ positive and negative separation witnesses.
   `ProbabilityTheory.exists_reflection_vs_commonNoise_fin2`,
   `ProbabilityTheory.exists_reflection_vs_commonNoise_fin1`: separation witnesses contrasting
   reflection maximal coupling with common-noise synchronous Gaussian coupling.
+
+## References
+
+* Hamza Ruzayqat, Neil K. Chada, Ajay Jasra, *Unbiased Estimation Using Underdamped Langevin
+  Dynamics*, arXiv:2206.07202 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

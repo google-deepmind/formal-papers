@@ -548,17 +548,17 @@ theorem dotProduct_mulVec_eq_zero_of_generalized_eigenvector {S : Type*} [Fintyp
 
 /-- Prefix column matrix `W_j : Matrix S (Fin j) ℝ` with columns `w_0, ..., w_{j-1}`. -/
 def kOrthogPrefixMatrix {S : Type*} {m : ℕ} (w : Fin m → S → ℝ) (j : Fin m) :
-    Matrix S (Fin j.1) ℝ :=
-  Matrix.of fun s (r : Fin j.1) ↦ w ⟨r.1, r.2.trans j.2⟩ s
+    Matrix S (Fin j.val) ℝ :=
+  Matrix.of fun s (r : Fin j.val) ↦ w ⟨r.val, r.isLt.trans j.isLt⟩ s
 
 /-- Entrywise evaluation of `kOrthogPrefixMatrix`. -/
 @[simp, grind =]
 theorem kOrthogPrefixMatrix_apply {S : Type*} {m : ℕ} (w : Fin m → S → ℝ) (j : Fin m)
-    (s : S) (r : Fin j.1) : kOrthogPrefixMatrix w j s r = w ⟨r.1, r.2.trans j.2⟩ s := rfl
+    (s : S) (r : Fin j.val) : kOrthogPrefixMatrix w j s r = w ⟨r.val, r.isLt.trans j.isLt⟩ s := rfl
 
 private lemma mulVec_kOrthogPrefixMatrix {S : Type*} {m : ℕ} (w : Fin m → S → ℝ) (j : Fin m)
-    (c : Fin j.1 → ℝ) :
-    kOrthogPrefixMatrix w j *ᵥ c = ∑ r : Fin j.1, c r • w ⟨r.1, r.2.trans j.2⟩ := by
+    (c : Fin j.val → ℝ) :
+    kOrthogPrefixMatrix w j *ᵥ c = ∑ r : Fin j.val, c r • w ⟨r.val, r.isLt.trans j.isLt⟩ := by
   ext s; simp [mulVec, dotProduct, mul_comm]
 
 private lemma prefixMatrix_mulVec_injective {S : Type*} {m : ℕ} {w : Fin m → S → ℝ}
@@ -567,8 +567,8 @@ private lemma prefixMatrix_mulVec_injective {S : Type*} {m : ℕ} {w : Fin m →
   intro x y hxy
   have hsub : kOrthogPrefixMatrix w j *ᵥ (x - y) = 0 := by rw [mulVec_sub, hxy, sub_self]
   rw [mulVec_kOrthogPrefixMatrix] at hsub
-  have hw_prefix : LinearIndependent ℝ (fun r : Fin j.1 ↦ w ⟨r.1, r.2.trans j.2⟩) :=
-    hw.comp (fun r : Fin j.1 ↦ ⟨r.1, r.2.trans j.2⟩) fun _ _ h ↦
+  have hw_prefix : LinearIndependent ℝ (fun r : Fin j.val ↦ w ⟨r.val, r.isLt.trans j.isLt⟩) :=
+    hw.comp (fun r : Fin j.val ↦ ⟨r.val, r.isLt.trans j.isLt⟩) fun _ _ h ↦
       Fin.ext (by simpa using congrArg Fin.val h)
   have hzero := (Fintype.linearIndependent_iff.mp hw_prefix) (x - y) hsub
   ext r; exact sub_eq_zero.mp (hzero r)
@@ -625,7 +625,7 @@ theorem unnormalizedKOrthog_mem_subfield {m : ℕ} {K : Matrix S S ℝ} {w : Fin
     unnormalizedKOrthog K w j s ∈ F := by
   rw [unnormalizedKOrthog_def]; dsimp only
   let W := kOrthogPrefixMatrix w j
-  have hW : ∀ a r, W a r ∈ F := fun a r ↦ hw ⟨r.1, r.2.trans j.2⟩ a
+  have hW : ∀ a r, W a r ∈ F := fun a r ↦ hw ⟨r.val, r.isLt.trans j.isLt⟩ a
   have hG : ∀ r₁ r₂, (Wᵀ * K * W) r₁ r₂ ∈ F := fun r₁ r₂ ↦ by
     simp only [Matrix.mul_apply, transpose_apply]
     exact F.sum_mem fun b _ ↦ F.mul_mem
@@ -639,12 +639,12 @@ theorem unnormalizedKOrthog_ne_zero {m : ℕ} {K : Matrix S S ℝ} {w : Fin m �
   intro h0; rw [unnormalizedKOrthog_def] at h0; dsimp only at h0
   let c := ((kOrthogPrefixMatrix w j)ᵀ * K * kOrthogPrefixMatrix w j)⁻¹ *ᵥ
     ((kOrthogPrefixMatrix w j)ᵀ *ᵥ (K *ᵥ w j))
-  have hwj : w j = ∑ r : Fin j.1, c r • w ⟨r.1, r.2.trans j.2⟩ := by
+  have hwj : w j = ∑ r : Fin j.val, c r • w ⟨r.val, r.isLt.trans j.isLt⟩ := by
     rw [← mulVec_kOrthogPrefixMatrix]; exact sub_eq_zero.mp h0
-  have hmem : w j ∈ Submodule.span ℝ (w '' {k : Fin m | k.1 < j.1}) := by
+  have hmem : w j ∈ Submodule.span ℝ (w '' {k : Fin m | k.val < j.val}) := by
     rw [hwj]; exact Submodule.sum_mem _ fun r _ ↦ Submodule.smul_mem _ _
-      (Submodule.subset_span ⟨⟨r.1, r.2.trans j.2⟩, r.2, rfl⟩)
-  exact hw.notMem_span_image (show j ∉ {k : Fin m | k.1 < j.1} by simp) hmem
+      (Submodule.subset_span ⟨⟨r.val, r.isLt.trans j.isLt⟩, r.isLt, rfl⟩)
+  exact hw.notMem_span_image (show j ∉ {k : Fin m | k.val < j.val} by simp) hmem
 
 /-- For positive-definite `K` and linearly independent `w`, `0 < v_j ⬝ᵥ K *ᵥ v_j`. -/
 theorem dotProduct_mulVec_unnormalizedKOrthog_pos {m : ℕ} {K : Matrix S S ℝ} (hK : K.PosDef)
@@ -669,19 +669,19 @@ theorem dotProduct_mulVec_unnormalizedKOrthog_eq_zero_of_ne {m : ℕ} {K : Matri
     (hK : K.PosDef) {w : Fin m → S → ℝ} (hw : LinearIndependent ℝ w) {i j : Fin m}
     (hij : i ≠ j) :
     unnormalizedKOrthog K w i ⬝ᵥ K *ᵥ unnormalizedKOrthog K w j = 0 := by
-  have hlt : ∀ {a b : Fin m}, a.1 < b.1 →
+  have hlt : ∀ {a b : Fin m}, a.val < b.val →
       unnormalizedKOrthog K w a ⬝ᵥ K *ᵥ unnormalizedKOrthog K w b = 0 := fun {a b} hab ↦ by
-    have hw_orth : ∀ r : Fin b.1,
-        w ⟨r.1, r.2.trans b.2⟩ ⬝ᵥ K *ᵥ unnormalizedKOrthog K w b = 0 := fun r ↦ by
+    have hw_orth : ∀ r : Fin b.val,
+        w ⟨r.val, r.isLt.trans b.isLt⟩ ⬝ᵥ K *ᵥ unnormalizedKOrthog K w b = 0 := fun r ↦ by
       simpa only [mulVec, dotProduct, transpose_apply, kOrthogPrefixMatrix_apply,
         Pi.zero_apply] using congrFun (prefix_transpose_mulVec_K_unnormalizedKOrthog hK hw b) r
     rw [unnormalizedKOrthog_def K w a]; dsimp only
     let Wa := kOrthogPrefixMatrix w a
     let ca := (Waᵀ * K * Wa)⁻¹ *ᵥ (Waᵀ *ᵥ (K *ᵥ w a))
-    rw [mulVec_kOrthogPrefixMatrix w a ca, sub_dotProduct, sum_dotProduct, hw_orth ⟨a.1, hab⟩,
+    rw [mulVec_kOrthogPrefixMatrix w a ca, sub_dotProduct, sum_dotProduct, hw_orth ⟨a.val, hab⟩,
       Finset.sum_eq_zero (fun r _ ↦ by
-        rw [smul_dotProduct, smul_eq_mul, hw_orth ⟨r.1, r.2.trans hab⟩, mul_zero]), sub_zero]
-  rcases lt_trichotomy i.1 j.1 with h | h | h
+        rw [smul_dotProduct, smul_eq_mul, hw_orth ⟨r.val, r.isLt.trans hab⟩, mul_zero]), sub_zero]
+  rcases lt_trichotomy i.val j.val with h | h | h
   · exact hlt h
   · exact absurd (Fin.ext h) hij
   · have hK_tr : Kᵀ = K := by simpa only [conjTranspose_eq_transpose_of_trivial] using hK.1.eq
@@ -695,7 +695,7 @@ theorem unnormalizedKOrthog_mem_ker_sub_smul {m : ℕ} {Q K : Matrix S S ℝ} {l
   let W := kOrthogPrefixMatrix w j
   rw [mulVec_kOrthogPrefixMatrix w j ((Wᵀ * K * W)⁻¹ *ᵥ (Wᵀ *ᵥ (K *ᵥ w j))), mulVec_sub, hw j,
     zero_sub, neg_eq_zero, mulVec_sum]
-  exact Finset.sum_eq_zero fun r _ ↦ by rw [mulVec_smul, hw ⟨r.1, r.2.trans j.2⟩, smul_zero]
+  exact Finset.sum_eq_zero fun r _ ↦ by rw [mulVec_smul, hw ⟨r.val, r.isLt.trans j.isLt⟩, smul_zero]
 
 end UnnormalizedKOrthog
 
@@ -725,8 +725,8 @@ theorem exists_pencilCorrection_low_rank_factor {V S : Type*} [Fintype V]
     negInertia_pencil_add_smul_eq_card_lt hA hD hZ t₀
   let e : Fin k ≃ {i : S // hH.eigenvalues i < -t₀} :=
     Fintype.equivOfCardEq (by rw [Fintype.card_fin, Fintype.card_subtype, hk_card])
-  let lam : Fin k → ℝ := fun j ↦ hH.eigenvalues (e j).1
-  let u : Fin k → S → ℝ := fun j ↦ ⇑(hH.eigenvectorBasis (e j).1)
+  let lam : Fin k → ℝ := fun j ↦ hH.eigenvalues (e j).val
+  let u : Fin k → S → ℝ := fun j ↦ ⇑(hH.eigenvectorBasis (e j).val)
   let v : Fin k → S → ℝ := fun j ↦ (CFC.sqrt K)⁻¹ *ᵥ u j
   have hSK_sq : CFC.sqrt K * CFC.sqrt K = K := CFC.sqrt_mul_sqrt_self K hK.posSemidef.nonneg
   have hSKv : ∀ j, CFC.sqrt K *ᵥ v j = u j := fun j ↦ by
@@ -734,18 +734,18 @@ theorem exists_pencilCorrection_low_rank_factor {V S : Type*} [Fintype V]
   have hKv : ∀ j, K *ᵥ v j = CFC.sqrt K *ᵥ u j := fun j ↦
     calc K *ᵥ v j = (CFC.sqrt K * CFC.sqrt K) *ᵥ v j := by rw [hSK_sq]
       _ = CFC.sqrt K *ᵥ u j := by rw [← mulVec_mulVec, hSKv]
-  have hHu : ∀ j, H *ᵥ u j = lam j • u j := fun j ↦ hH.mulVec_eigenvectorBasis (e j).1
+  have hHu : ∀ j, H *ᵥ u j = lam j • u j := fun j ↦ hH.mulVec_eigenvectorBasis (e j).val
   have hu_norm : ∀ j, u j ⬝ᵥ u j = 1 := fun j ↦ by
     simpa only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial] using
-      hH.eigenvectorBasis.inner_eq_one (e j).1
+      hH.eigenvectorBasis.inner_eq_one (e j).val
   have hu_orth : ∀ i j, i ≠ j → u i ⬝ᵥ u j = 0 := fun i j hij ↦ by
     have horth := hH.eigenvectorBasis.orthonormal.2
-      (fun h : (e i).1 = (e j).1 ↦ hij (e.injective (Subtype.ext h)))
+      (fun h : (e i).val = (e j).val ↦ hij (e.injective (Subtype.ext h)))
     dsimp only at horth
     rwa [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm] at horth
   have hvKv : ∀ i j, v i ⬝ᵥ K *ᵥ v j = u i ⬝ᵥ u j := fun i j ↦ by
     rw [hKv, dotProduct_mulVec, ← mulVec_transpose, sqrt_transpose_eq_self K, hSKv]
-  refine ⟨lam, v, fun j ↦ (e j).2, ?_, ?_, ?_, ?_⟩
+  refine ⟨lam, v, fun j ↦ (e j).property, ?_, ?_, ?_, ?_⟩
   · intro j
     have hZAZ : Q = CFC.sqrt K * H * CFC.sqrt K := (sqrt_mul_inv_sqrt_conj hK (Zᵀ * A * Z)).symm
     rw [sub_mulVec, smul_mulVec, show Q *ᵥ v j = CFC.sqrt K *ᵥ (lam j • u j) by
@@ -809,14 +809,15 @@ theorem exists_pencilCorrection_low_rank_factor {V S : Type*} [Fintype V]
           (((D * U) *ᵥ u j) b * Real.sqrt ((1 - δ / 4) * (-lam j - t₀))) =
         (1 - δ / 4) * (((D * U) *ᵥ u j) a * (-lam j - t₀) * ((D * U) *ᵥ u j) b) := fun j ↦ by
       have hpos : 0 ≤ (1 - δ / 4) * (-lam j - t₀) :=
-        mul_nonneg h1δ (by have := (e j).2; linarith [show lam j = hH.eigenvalues (e j).1 from rfl])
+        mul_nonneg h1δ (by have :=
+            (e j).property; linarith [show lam j = hH.eigenvalues (e j).val from rfl])
       have hsq := Real.mul_self_sqrt hpos
       linear_combination ((D * U) *ᵥ u j) a * ((D * U) *ᵥ u j) b * hsq
     simp_rw [hsq_term, ← Finset.mul_sum]; congr 1
     let fS : S → ℝ := fun s ↦ ((D * U) *ᵥ ⇑(hH.eigenvectorBasis s)) a *
       (-hH.eigenvalues s - t₀) * ((D * U) *ᵥ ⇑(hH.eigenvectorBasis s)) b
     rw [show ∑ j : Fin k, ((D * U) *ᵥ u j) a * (-lam j - t₀) * ((D * U) *ᵥ u j) b =
-      ∑ s : {i : S // hH.eigenvalues i < -t₀}, fS s.1 from Fintype.sum_equiv e _ _ fun _ ↦ rfl]
+      ∑ s : {i : S // hH.eigenvalues i < -t₀}, fS s.val from Fintype.sum_equiv e _ _ fun _ ↦ rfl]
     rw [← Finset.sum_subtype (Finset.filter (fun i : S ↦ hH.eigenvalues i < -t₀) Finset.univ)
       (fun _ ↦ by simp) fS, show ∑ s ∈ Finset.filter (fun i : S ↦ hH.eigenvalues i < -t₀)
         Finset.univ, fS s = ∑ s : S, ((D * U) *ᵥ ⇑(hH.eigenvectorBasis s)) a *

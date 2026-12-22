@@ -1,6 +1,6 @@
 module
 
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Integral
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
@@ -64,6 +64,9 @@ bandlimit decay, and sharpness under standard Lean axioms.
   IEEE Trans. Acoust. Speech Signal Process. 28 (1980), `doi:10.1109/tassp.1980.1163349`.
 * A. H. Barnett, *Aliasing error of the exp(beta sqrt(1 - z^2)) kernel in the nonuniform fast
   Fourier transform*, Appl. Comput. Harmon. Anal. 51 (2021), `doi:10.1016/j.acha.2020.10.002`.
+* Nour G. Al Hassanieh, Leslie Greengard, Alex H. Barnett, *A spectral method for the rapid
+  evaluation of hyperbolic potentials in two dimensions using windowed Fourier projection*,
+  arXiv:2604.07170 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -695,7 +698,7 @@ private lemma integral_besselI_zero_sqrt_one_sub_sq_cos (b z : ℝ) :
   rw [hsig.tsum_sigma' fun _ ↦ (hasSum_fintype _).summable, sincSq_def, ← tsum_mul_left]
   refine tsum_congr fun n ↦ ?_
   rw [tsum_fintype]
-  change (∑ b : Finset.antidiagonal n, H b.1) = _
+  change (∑ b : Finset.antidiagonal n, H b.val) = _
   rw [Finset.sum_coe_sort (Finset.antidiagonal n)]
   have hsum_eq : (∑ p ∈ Finset.antidiagonal n, H p) =
       2 / ((2 * n + 1).factorial : ℝ) *

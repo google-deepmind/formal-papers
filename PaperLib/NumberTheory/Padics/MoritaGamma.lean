@@ -8,7 +8,8 @@ public import Mathlib.GroupTheory.PGroup
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.Topology.Algebra.Constructions
 
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
@@ -30,6 +31,11 @@ equation, and Euler--Morita reflection formula.
   `C(ℤ_[p], ℤ_[p])` and its continuous lift `C(ℤ_[p], ℤ_[p]ˣ)`.
 * `PadicInt.moritaGamma_add_one`, `PadicInt.moritaGamma_mul_one_sub`,
   `PadicInt.moritaGamma_two_mul_one_sub`: functional equation and Euler--Morita reflection laws.
+
+## References
+
+* Alexander Varchenko, *Determinant of $\mathbb F_p$-hypergeometric solutions under ample
+  reduction*, arXiv:2010.11275 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

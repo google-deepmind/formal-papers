@@ -8,9 +8,9 @@ module
 public import PaperLib.Analysis.StokesBoundaryIntegral.LorentzReciprocal
 
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # Interior Somigliana Boundary Integral Representation in Three Dimensions
@@ -28,11 +28,16 @@ interior and exterior Somigliana representations.
 * `TauCeti.PDE.somiglianaShellCutoff`, `contDiff_somiglianaShellCutoff`,
   `somiglianaShellCutoff_eq_one_of_ge`, `contDiffOn_cutoff_smul_compl_singleton`,
   `tendsto_integral_somiglianaShellCutoff_frontier`,
-  `tendsto_integral_cutoff_stresslet_frontier`, `volume_ball_three`,
-  `surfaceMeasure_ball_three`, `isHomogeneousStokesOn_stokeslet_sub`,
-  `contDiffOn_stokesletPress_sub`, `integral_set_pointwiseDiv_cutoff_W0_eq`,
-  `somigliana_cutoff_tendsto_of_stresslet_tendsto`.
+  `tendsto_integral_cutoff_stresslet_frontier`, `surfaceMeasure_ball_three`,
+  `isHomogeneousStokesOn_stokeslet_sub`, `contDiffOn_stokesletPress_sub`,
+  `integral_set_pointwiseDiv_cutoff_W0_eq`, `somigliana_cutoff_tendsto_of_stresslet_tendsto`.
 * `TauCeti.PDE.IsBoundedCkHolderDomain.somigliana_interior`.
+
+## References
+
+* J. Thomas Beale, Christina Jones, Jillian Reale, Svetlana Tlupova, *A Novel Regularization for
+  Higher Accuracy in the Solution of 3D Stokes Flow*, arXiv:2108.13330 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -217,18 +222,6 @@ theorem tendsto_integral_cutoff_stresslet_frontier
     rw [mem_ball, dist_eq_norm, not_lt] at hx_not_ball
     simp [somiglianaShellCutoff_eq_one_of_ge (hε_pos m) (by linarith)]
 
-/-- Lebesgue volume of a three-dimensional Euclidean ball of radius $R \ge 0$. -/
-theorem volume_ball_three (y : EuclideanSpace ℝ (Fin 3)) {R : ℝ} (hR : 0 ≤ R) :
-    volume.real (ball y R) = R ^ 3 * (Real.pi * 4 / 3) := by
-  have himg : (fun z : EuclideanSpace ℝ (Fin 3) ↦ y + z) '' ball 0 R = ball y R := by
-    ext z; refine ⟨?_, fun hz ↦ ⟨z - y, by simpa [mem_ball, dist_eq_norm] using hz,
-      add_sub_cancel y z⟩⟩
-    rintro ⟨w, hw, rfl⟩; simpa [mem_ball, dist_eq_norm] using hw
-  rw [Measure.real_def, ← himg, ← euclideanHausdorffMeasure_eq_volume,
-    (isometry_add_left y).euclideanHausdorffMeasure_image, euclideanHausdorffMeasure_eq_volume,
-    EuclideanSpace.volume_ball_fin_three, ENNReal.toReal_mul, ENNReal.toReal_pow,
-    ENNReal.toReal_ofReal hR, ENNReal.toReal_ofReal (by positivity)]
-
 /-- Surface area $4\pi R^2$ of a three-dimensional Euclidean sphere of radius $R > 0$. -/
 theorem surfaceMeasure_ball_three (y : EuclideanSpace ℝ (Fin 3)) {R : ℝ} (hR : 0 < R) :
     (euclideanSurfaceMeasure (ball y R)).real univ = 4 * Real.pi * R ^ 2 := by
@@ -241,7 +234,8 @@ theorem surfaceMeasure_ball_three (y : EuclideanSpace ℝ (Fin 3)) {R : ℝ} (hR
   have hgg := hΩ.integral_pointwiseDiv_eq_boundary_integral_of_open
     (F := fun z : EuclideanSpace ℝ (Fin 3) ↦ z - y) isOpen_univ (subset_univ _)
     (contDiff_id.sub contDiff_const).contDiffOn
-  simp_rw [hdiv] at hgg; rw [setIntegral_const, smul_eq_mul, volume_ball_three y hR.le] at hgg
+  simp_rw [hdiv] at hgg
+  rw [setIntegral_const, smul_eq_mul, EuclideanSpace.volume_real_ball_fin_three y hR.le] at hgg
   have hbdy : ∫ x, ⟪x - y, domainOutwardUnitNormal (ball y R) x⟫_ℝ
       ∂(euclideanSurfaceMeasure (ball y R)) =
       R * (euclideanSurfaceMeasure (ball y R)).real univ := by
@@ -367,7 +361,7 @@ private lemma somigliana_remainder_bound
       fun j k z hz ↦ ((hB_σ j k z hz).trans (le_max_left _ _)).trans (Finset.le_sup'
         (fun idx : Fin 3 × Fin 3 ↦ max (B_σ idx.1 idx.2) 0) (Finset.mem_univ (j, k)))⟩
   refine ⟨3 * (3 * M_σ * (2 * (8 * Real.pi * μ)⁻¹) + 3 * (8 * Real.pi)⁻¹ * (L_u * 6)),
-    by have : 0 ≤ (L_u : ℝ) := L_u.2; positivity, ?_⟩
+    by have : 0 ≤ (L_u : ℝ) := L_u.val_nonneg; positivity, ?_⟩
   intro z hz hzy
   have hpos : 0 < ‖z - y‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hzy)
   have hne : ‖z - y‖ ≠ 0 := hpos.ne'
@@ -404,7 +398,7 @@ private lemma somigliana_remainder_bound
       have hterm : ∀ j : Fin 3, |((u z).ofLp j - (u y).ofLp j) * stressletTensor y z i j k| ≤
           (L_u * 6) / ‖z - y‖ := fun j ↦ by
         rw [abs_mul]; have hst := abs_stressletTensor_le hzy i j k; rw [norm_sub_rev] at hst
-        have hu_j := hu_diff_le j; have hLu_nn : 0 ≤ (L_u : ℝ) := L_u.2
+        have hu_j := hu_diff_le j; have hLu_nn : 0 ≤ (L_u : ℝ) := L_u.val_nonneg
         calc |(u z).ofLp j - (u y).ofLp j| * |stressletTensor y z i j k|
             ≤ (L_u * ‖z - y‖) * (6 / ‖z - y‖ ^ 2) := by gcongr
           _ = (L_u * 6) / ‖z - y‖ := by field_simp
@@ -600,7 +594,8 @@ private lemma somigliana_remainder_tendsto_zero
             (ENNReal.toReal_mono measure_ball_lt_top.ne (measure_mono inter_subset_right))
             (by positivity)
       _ = (C_div / (ε m) ^ 2) * ((3 * ε m) ^ 3 * (Real.pi * 4 / 3)) := by
-          rw [volume_ball_three y (mul_nonneg (by norm_num) (hε_pos m).le)]
+          rw [EuclideanSpace.volume_real_ball_fin_three y
+            (mul_nonneg (by norm_num) (hε_pos m).le)]
       _ = 36 * Real.pi * C_div * ε m := by have hε0 := (hε_pos m).ne'; field_simp; ring
 
 /-- Reduction of the cutoff Lorentz-flux integral limit on a bounded open region $B \subset U$

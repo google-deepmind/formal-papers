@@ -34,6 +34,12 @@ GMRES residual invariance over commutative rings and `RCLike` fields $\mathbb{R}
   `Matrix.isLeast_norm_linearResidual_rightPrecondOp_gmresIterate`,
   `Matrix.norm_linearResidual_rightPrecondOp_gmresIterate_one_eq_zero`.
 - **Sharpness**: `Matrix.exists_unscaled_additiveSchwarz_ne_one_fin_two`.
+
+## References
+
+* Niall Bootland, Sahar Borzooei, Victorita Dolean, Pierre-Henri Tournier, *Numerical assessment
+  of PML transmission conditions in a domain decomposition method for the Helmholtz equation*,
+  arXiv:2211.06859 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

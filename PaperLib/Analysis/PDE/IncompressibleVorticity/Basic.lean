@@ -2,7 +2,7 @@ module
 
 public import PaperLib.Analysis.IncompressibleNavierStokesRegularity.Defs
 public import PaperLib.Analysis.PDE.IncompressibleFluid
-public import Mathlib.LinearAlgebra.CrossProduct
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.CrossProduct
 
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.InnerProductSpace.Trace
@@ -12,14 +12,16 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 /-!
 # Three-Dimensional Incompressible Vorticity Calculus and Iterated Curl Evolution
 
-Classical 3D Euclidean cross product on `IncompressibleNavierStokes.Vec3`, the Lamb vector
+Coordinate and antisymmetry lemmas for `TauCeti.euclideanCrossProduct`, the Lamb vector
 decomposition of self-convection, the general and incompressible curl-of-convection identities,
 a density-guarded classical 3D incompressible Navier–Stokes predicate bridged to
 `IsClassicalNavierStokesOn`, the 3D vorticity transport equation, the higher-order iterated-curl
 evolution hierarchy, and exact 3D shear-flow solutions with positive and negative witnesses.
 
 ## Main declarations
-* `crossProduct3D` (with coordinate, antisymmetry, zero, and orthogonality API)
+* `euclideanCrossProduct_apply_zero`, `euclideanCrossProduct_apply_one`,
+  `euclideanCrossProduct_apply_two`, `euclideanCrossProduct_self`,
+  `euclideanCrossProduct_anticomm`
 * `spatialConvection_self_eq_half_gradient_norm_sq_sub_cross`,
   `spatialConvection_self_eq_half_gradient_norm_sq_sub_cross_of_differentiableAt`
 * `vecCurl_spatialConvection_self_general`, `vecCurl_spatialConvection_self`
@@ -38,49 +40,29 @@ namespace PaperLib.PDE
 open EuclideanSpace IncompressibleNavierStokes InnerProductSpace Set TauCeti.PDE
 open scoped ContDiff Gradient Laplacian RealInnerProductSpace Topology
 
-/-! ### 1. Euclidean 3D cross product on `Vec3` -/
+/-! ### 1. Coordinate and antisymmetry API for `TauCeti.euclideanCrossProduct` -/
 
 section CrossProduct
-/-- Euclidean 3D cross product $a \times b$ on `IncompressibleNavierStokes.Vec3`, transporting
-`Mathlib`'s bilinear `crossProduct` through `WithLp.ofLp` / `WithLp.toLp 2`. -/
-@[expose] def crossProduct3D (a b : Vec3) : Vec3 :=
-  WithLp.toLp 2 (crossProduct (WithLp.ofLp a) (WithLp.ofLp b))
+@[grind =] lemma euclideanCrossProduct_apply_zero (a b : EuclideanSpace ℝ (Fin 3)) :
+    TauCeti.euclideanCrossProduct a b 0 = a 1 * b 2 - a 2 * b 1 := by
+  rw [TauCeti.euclideanCrossProduct_apply]; rfl
 
-lemma crossProduct3D_def (a b : Vec3) :
-    crossProduct3D a b = WithLp.toLp 2 (crossProduct (WithLp.ofLp a) (WithLp.ofLp b)) := rfl
+@[grind =] lemma euclideanCrossProduct_apply_one (a b : EuclideanSpace ℝ (Fin 3)) :
+    TauCeti.euclideanCrossProduct a b 1 = a 2 * b 0 - a 0 * b 2 := by
+  rw [TauCeti.euclideanCrossProduct_apply]; rfl
 
-@[simp, grind =] lemma crossProduct3D_apply_zero (a b : Vec3) :
-    crossProduct3D a b 0 = a 1 * b 2 - a 2 * b 1 := rfl
+@[grind =] lemma euclideanCrossProduct_apply_two (a b : EuclideanSpace ℝ (Fin 3)) :
+    TauCeti.euclideanCrossProduct a b 2 = a 0 * b 1 - a 1 * b 0 := by
+  rw [TauCeti.euclideanCrossProduct_apply]; rfl
 
-@[simp, grind =] lemma crossProduct3D_apply_one (a b : Vec3) :
-    crossProduct3D a b 1 = a 2 * b 0 - a 0 * b 2 := rfl
+@[grind =] lemma euclideanCrossProduct_self (a : EuclideanSpace ℝ (Fin 3)) :
+    TauCeti.euclideanCrossProduct a a = 0 := by
+  simp
 
-@[simp, grind =] lemma crossProduct3D_apply_two (a b : Vec3) :
-    crossProduct3D a b 2 = a 0 * b 1 - a 1 * b 0 := rfl
-
-@[simp, grind =] lemma crossProduct3D_self (a : Vec3) : crossProduct3D a a = 0 := by
-  ext i; fin_cases i <;> simp [mul_comm]
-
-@[simp, grind =] lemma crossProduct3D_anticomm (a b : Vec3) :
-    -crossProduct3D a b = crossProduct3D b a := by
-  ext i; fin_cases i <;> simp [mul_comm]
-
-@[simp, grind =] lemma crossProduct3D_zero_left (b : Vec3) : crossProduct3D 0 b = 0 := by
-  ext i; fin_cases i <;> simp
-
-@[simp, grind =] lemma crossProduct3D_zero_right (a : Vec3) : crossProduct3D a 0 = 0 := by
-  ext i; fin_cases i <;> simp
-
-@[simp, grind =] lemma inner_crossProduct3D_left (a b : Vec3) : ⟪a, crossProduct3D a b⟫_ℝ = 0 := by
-  rw [PiLp.inner_apply, Fin.sum_univ_three]
-  simp only [RCLike.inner_apply, conj_trivial, crossProduct3D_apply_zero, crossProduct3D_apply_one,
-    crossProduct3D_apply_two]; ring
-
-@[simp, grind =] lemma inner_crossProduct3D_right (a b : Vec3) :
-    ⟪b, crossProduct3D a b⟫_ℝ = 0 := by
-  rw [PiLp.inner_apply, Fin.sum_univ_three]
-  simp only [RCLike.inner_apply, conj_trivial, crossProduct3D_apply_zero, crossProduct3D_apply_one,
-    crossProduct3D_apply_two]; ring
+@[grind =] lemma euclideanCrossProduct_anticomm (a b : EuclideanSpace ℝ (Fin 3)) :
+    -TauCeti.euclideanCrossProduct a b = TauCeti.euclideanCrossProduct b a := by
+  rw [TauCeti.euclideanCrossProduct_apply, TauCeti.euclideanCrossProduct_apply,
+    ← WithLp.toLp_neg, cross_anticomm]
 end CrossProduct
 
 /-! ### Private vector-calculus helpers (avoiding clashes with `HelmholtzDecomposition`) -/
@@ -367,7 +349,8 @@ $(u \cdot \nabla) u(x) = \frac{1}{2} \nabla (\|u\|^2)(x) - u(x) \times (\nabla \
 theorem spatialConvection_self_eq_half_gradient_norm_sq_sub_cross_of_differentiableAt
     {u : Vec3 → Vec3} {x : Vec3} (hu : DifferentiableAt ℝ u x) :
     spatialConvection u u x =
-      (1 / 2 : ℝ) • ∇ (fun y ↦ ‖u y‖ ^ 2) x - crossProduct3D (u x) (vecCurl u x) := by
+      (1 / 2 : ℝ) • ∇ (fun y ↦ ‖u y‖ ^ 2) x -
+        TauCeti.euclideanCrossProduct (u x) (vecCurl u x) := by
   have hnorm_sq : (fun y ↦ ‖u y‖ ^ 2) = fun y ↦ ∑ k : Fin 3, (u y k) ^ 2 := funext fun y ↦ by
     rw [PiLp.norm_sq_eq_of_L2]
     exact Finset.sum_congr rfl fun k _ ↦ by simp [Real.norm_eq_abs, sq_abs]
@@ -382,8 +365,9 @@ theorem spatialConvection_self_eq_half_gradient_norm_sq_sub_cross_of_differentia
   ext m
   rw [spatialConvection_coord_sum_aux, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul,
     hgrad_norm m, Fin.sum_univ_three, Fin.sum_univ_three]
-  fin_cases m <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, crossProduct3D_apply_zero,
-    crossProduct3D_apply_one, crossProduct3D_apply_two, vecCurl_apply, curlIndexPair_zero,
+  fin_cases m <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
+    euclideanCrossProduct_apply_zero, euclideanCrossProduct_apply_one,
+    euclideanCrossProduct_apply_two, vecCurl_apply, curlIndexPair_zero,
     curlIndexPair_one, curlIndexPair_two] <;> ring
 
 /-- **Lamb vector identity.** For every continuously differentiable vector field
@@ -392,7 +376,8 @@ $(u \cdot \nabla) u(x) = \frac{1}{2} \nabla (\|u\|^2)(x) - u(x) \times (\nabla \
 theorem spatialConvection_self_eq_half_gradient_norm_sq_sub_cross
     {u : Vec3 → Vec3} (hu : ContDiff ℝ 1 u) (x : Vec3) :
     spatialConvection u u x =
-      (1 / 2 : ℝ) • ∇ (fun y ↦ ‖u y‖ ^ 2) x - crossProduct3D (u x) (vecCurl u x) :=
+      (1 / 2 : ℝ) • ∇ (fun y ↦ ‖u y‖ ^ 2) x -
+        TauCeti.euclideanCrossProduct (u x) (vecCurl u x) :=
   spatialConvection_self_eq_half_gradient_norm_sq_sub_cross_of_differentiableAt
     (hu.differentiable one_ne_zero x)
 end LambIdentity
@@ -786,7 +771,7 @@ theorem spatialDiv_shearVel3D_eq_zero (f : ℝ → ℝ → ℝ) (x : Vec3) (t : 
     spatialDiv (fun y ↦ shearVel3D f y t) x = 0 := by
   rw [spatialDiv_apply, Fin.sum_univ_three]
   simp only [shearVel3D_apply_zero, shearVel3D_apply_one, shearVel3D_apply_two, fderiv_fun_const,
-    Pi.zero_apply, zero_apply, zero_add, add_zero]
+    zero_apply, zero_add, add_zero]
   rw [fderiv_comp_proj0_aux (fun r ↦ f r t)]; simp
 
 /-- Self-convection $(u \cdot \nabla) u$ vanishes identically for every 3D shear flow
@@ -807,11 +792,11 @@ theorem vecCurl_shearVel3D (f : ℝ → ℝ → ℝ) (x : Vec3) (t : ℝ) :
     vecCurl (fun y ↦ shearVel3D f y t) x = single 2 (deriv (fun r ↦ f r t) (x 0)) := by
   ext m; rw [vecCurl_apply]; fin_cases m
   · simp only [Fin.zero_eta, curlIndexPair_zero, shearVel3D_apply_two, shearVel3D_apply_one,
-      fderiv_fun_const, Pi.zero_apply, zero_apply, zero_sub]
+      fderiv_fun_const, zero_apply, zero_sub]
     rw [fderiv_comp_proj0_aux (fun r ↦ f r t)]; simp
   · simp
   · simp only [Fin.reduceFinMk, curlIndexPair_two, shearVel3D_apply_one, shearVel3D_apply_zero,
-      fderiv_fun_const, Pi.zero_apply, zero_apply, sub_zero]
+      fderiv_fun_const, zero_apply, sub_zero]
     rw [fderiv_comp_proj0_aux (fun r ↦ f r t)]; simp
 
 /-- Spatial Laplacian of a $C^2$ 3D shear velocity field:
@@ -841,7 +826,7 @@ theorem laplacian_shearVel3D {f : ℝ → ℝ → ℝ} {t : ℝ}
         (fun y : Vec3 ↦ fderiv ℝ (fun z : Vec3 ↦ f (z 0) t) y (b j)) = fun _ ↦ 0 := fun j hj ↦ by
       ext y; rw [fderiv_comp_proj0_aux (fun r ↦ f r t)]; simp [b, hj.symm]
     rw [hfn0, hfn_ne 1 (by decide), hfn_ne 2 (by decide)]
-    simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, add_zero]
+    simp only [fderiv_fun_const, zero_apply, add_zero]
     rw [fderiv_comp_proj0_aux (deriv fun r ↦ f r t)]; simp [b]
   · simp only [Fin.reduceFinMk, shearVel3D_apply_two, hlap0]; simp
 

@@ -35,6 +35,11 @@ alphabet $\{0, 1, \dots, M\}$ (modeled by `Fin (M + 1)`), on the compact sequenc
   `PaperLib.Real.BetaExpansion.add_one_mem_univoqueBases`,
   `PaperLib.Real.BetaExpansion.univoqueBases_subset_twoExpansionsBases`:
   univoque sets/bases and witnesses.
+
+## References
+
+* Derong Kong, Wenxia Li, Fan Lü, Martijn de Vries, *Univoque bases and Hausdorff dimensions*,
+  arXiv:1606.03791 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -406,15 +411,15 @@ lemma wordPred_def {M : ℕ} (w : List (Fin (M + 1))) :
   rw [wordPred_eq_mapLast]; exact mapLast_def _ w
 
 private lemma fin_val_add_one {M : ℕ} {a : Fin (M + 1)} (ha : a < Fin.last M) :
-    (a + 1 : Fin (M + 1)).1 = a.1 + 1 := by
+    (a + 1 : Fin (M + 1)).val = a.val + 1 := by
   rw [Fin.lt_def, Fin.val_last] at ha
   have h1 : ((1 : Fin (M + 1)) : ℕ) = 1 := Nat.mod_eq_of_lt (Nat.succ_lt_succ (by omega))
   rw [Fin.val_add, h1]; exact Nat.mod_eq_of_lt (Nat.succ_lt_succ ha)
 
 private lemma fin_val_sub_one {M : ℕ} {a : Fin (M + 1)} (ha : 0 < a) :
-    (a - 1 : Fin (M + 1)).1 = a.1 - 1 := by
+    (a - 1 : Fin (M + 1)).val = a.val - 1 := by
   rw [Fin.lt_def, Fin.val_zero] at ha
-  have haM : a.1 ≤ M := Fin.is_le a
+  have haM : a.val ≤ M := Fin.is_le a
   have h1 : ((1 : Fin (M + 1)) : ℕ) = 1 := Nat.mod_eq_of_lt (Nat.succ_lt_succ (by omega))
   rw [Fin.sub_val_of_le (by rw [Fin.le_def, h1]; exact ha), h1]
 
@@ -425,11 +430,11 @@ private lemma fin_val_sub_one {M : ℕ} {a : Fin (M + 1)} (ha : 0 < a) :
   refine map_mapLast Fin.rev _ _ (fun a ↦ ?_) w
   by_cases ha : a < Fin.last M
   · have hrev : 0 < Fin.rev a := by
-      rw [Fin.lt_def, Fin.val_zero, Fin.val_rev]; have : a.1 < M := ha; omega
+      rw [Fin.lt_def, Fin.val_zero, Fin.val_rev]; have : a.val < M := ha; omega
     simp only [ha, ↓reduceIte, hrev]
     ext; rw [Fin.val_rev, fin_val_add_one ha, fin_val_sub_one hrev, Fin.val_rev]; omega
   · have hrev : ¬ 0 < Fin.rev a := by
-      rw [Fin.lt_def, Fin.val_zero, Fin.val_rev]; have : M ≤ a.1 := Nat.le_of_not_lt ha; omega
+      rw [Fin.lt_def, Fin.val_zero, Fin.val_rev]; have : M ≤ a.val := Nat.le_of_not_lt ha; omega
     simp [ha, hrev]
 
 /-- Reflecting `wordPred w` gives `wordSucc (reflectWord w)`. -/
@@ -453,7 +458,7 @@ lemma wordSucc_wordPred {M : ℕ} {w : List (Fin (M + 1))} (hw : w ≠ [])
   have hpos := List.length_pos_of_ne_nil hw
   simp only [List.getLast_eq_getElem, reflectWord_length, reflectWord_getElem]
   rw [Fin.lt_def, Fin.val_rev, Fin.val_last]
-  have h0 : 0 < (w[w.length - 1]'(Nat.sub_lt hpos zero_lt_one)).1 := by
+  have h0 : 0 < (w[w.length - 1]'(Nat.sub_lt hpos zero_lt_one)).val := by
     simpa [List.getLast_eq_getElem] using hlast
   omega
 
@@ -631,7 +636,7 @@ lemma wordPred_wordLt {M : ℕ} {w : List (Fin (M + 1))} (hw : w ≠ [])
   have hwlast : 0 < w[w.length - 1] := by simpa [List.getLast_eq_getElem] using hlast
   have hnot : ¬ (w.length - 1 + 1 < w.length) := by omega
   simp only [wordPred_getElem, hnot, ↓reduceIte, hwlast]; rw [Fin.lt_def, fin_val_sub_one hwlast]
-  have hpos_val : 0 < (w[w.length - 1]).1 := hwlast; omega
+  have hpos_val : 0 < (w[w.length - 1]).val := hwlast; omega
 end LexOrder
 
 /-! ### Projection Map `piBase` and Expansion Interval -/

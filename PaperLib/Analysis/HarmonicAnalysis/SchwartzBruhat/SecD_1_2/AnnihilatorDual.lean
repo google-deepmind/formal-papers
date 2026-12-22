@@ -79,10 +79,10 @@ variable {G : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 private noncomputable def liftQuotientChar {H : Subgroup G} (χ : dualAnnihilator H) :
     PontryaginDual (G ⧸ H) where
-  toMonoidHom := QuotientGroup.lift H (χ.1 : G →* Circle) fun x hx ↦
-    (mem_dualAnnihilator_iff.mp χ.2) x hx
+  toMonoidHom := QuotientGroup.lift H (χ.val : G →* Circle) fun x hx ↦
+    (mem_dualAnnihilator_iff.mp χ.property) x hx
   continuous_toFun := (QuotientGroup.isQuotientMap_mk H).continuous_iff.mpr
-    (ContinuousMapClass.map_continuous χ.1)
+    (ContinuousMapClass.map_continuous χ.val)
 
 private lemma compactOpen_eq_generateFrom_mapsTo {A : Type*} [Monoid A] [TopologicalSpace A] :
     (inferInstance : TopologicalSpace (PontryaginDual A)) =
@@ -105,10 +105,10 @@ private lemma compactOpen_eq_generateFrom_mapsTo {A : Type*} [Monoid A] [Topolog
 
 private lemma continuous_liftQuotientChar {H : Subgroup G} (hH : IsClosed (H : Set G)) :
     Continuous (fun χ : dualAnnihilator H ↦
-      ({ toMonoidHom := QuotientGroup.lift H (χ.1 : G →* Circle) fun x hx ↦
-          (mem_dualAnnihilator_iff.mp χ.2) x hx
+      ({ toMonoidHom := QuotientGroup.lift H (χ.val : G →* Circle) fun x hx ↦
+          (mem_dualAnnihilator_iff.mp χ.property) x hx
          continuous_toFun := (QuotientGroup.isQuotientMap_mk H).continuous_iff.mpr
-          (ContinuousMapClass.map_continuous χ.1) } : PontryaginDual (G ⧸ H))) := by
+          (ContinuousMapClass.map_continuous χ.val) } : PontryaginDual (G ⧸ H))) := by
   have : IsClosed (H : Set G) := hH
   have : T2Space (G ⧸ H) := inferInstance
   rw [continuous_iff_coinduced_le]
@@ -150,7 +150,7 @@ private lemma continuous_liftQuotientChar {H : Subgroup G} (hH : IsClosed (H : S
   rw [hpre]
   have hopen : IsOpen {χ : PontryaginDual G | Set.MapsTo χ L' O} :=
     isOpen_induced (ContinuousMap.isOpen_setOfPred_mapsTo hL'_compact hO)
-  exact hopen.preimage continuous_subtype_val
+  exact hopen.preimage continuous_subtypeVal
 
 omit [IsTopologicalGroup G] [LocallyCompactSpace G] in
 private lemma map_mk_mem_dualAnnihilator {H : Subgroup G} (ψ : PontryaginDual (G ⧸ H)) :
@@ -171,10 +171,10 @@ noncomputable def quotientDualEquivDualAnnihilator {H : Subgroup G}
           ⟨PontryaginDual.map ⟨QuotientGroup.mk' H, QuotientGroup.continuous_mk⟩ ψ,
             map_mk_mem_dualAnnihilator ψ⟩
         invFun := fun χ ↦
-          { toMonoidHom := QuotientGroup.lift H (χ.1 : G →* Circle) fun x hx ↦
-              (mem_dualAnnihilator_iff.mp χ.2) x hx
+          { toMonoidHom := QuotientGroup.lift H (χ.val : G →* Circle) fun x hx ↦
+              (mem_dualAnnihilator_iff.mp χ.property) x hx
             continuous_toFun := (QuotientGroup.isQuotientMap_mk H).continuous_iff.mpr
-              (ContinuousMapClass.map_continuous χ.1) }
+              (ContinuousMapClass.map_continuous χ.val) }
         left_inv := fun _ ↦ PontryaginDual.ext fun q ↦
           QuotientGroup.induction_on q fun _ ↦ rfl
         right_inv := fun _ ↦ Subtype.ext (PontryaginDual.ext fun _ ↦ rfl)
@@ -200,7 +200,7 @@ theorem quotientDualEquivDualAnnihilator_apply_apply {H : Subgroup G}
 @[simp, grind =]
 theorem dualAnnihilatorEquivQuotientDual_apply_mk {H : Subgroup G}
     (hH : IsClosed (H : Set G)) (χ : dualAnnihilator H) (g : G) :
-    (dualAnnihilatorEquivQuotientDual hH χ) (g : G ⧸ H) = χ.1 g := by
+    (dualAnnihilatorEquivQuotientDual hH χ) (g : G ⧸ H) = χ.val g := by
   rfl
 
 /-- Characters in the image of `quotientDualEquivDualAnnihilator` are invariant under
@@ -210,7 +210,7 @@ theorem coe_quotientDualEquivDualAnnihilator_apply_mul {H : Subgroup G}
     ((quotientDualEquivDualAnnihilator hH ψ : PontryaginDual G) (g * (h : G))) =
       ψ (g : G ⧸ H) := by
   rw [quotientDualEquivDualAnnihilator_apply_apply, QuotientGroup.mk_mul,
-    (QuotientGroup.eq_one_iff (h : G)).mpr h.2, mul_one]
+    (QuotientGroup.eq_one_iff (h : G)).mpr h.property, mul_one]
 
 @[simp]
 theorem dualAnnihilatorEquivQuotientDual_symm {H : Subgroup G}

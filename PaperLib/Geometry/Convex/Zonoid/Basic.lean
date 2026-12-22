@@ -53,6 +53,11 @@ inequality, and the unit-cube and three-dimensional cross-polytope benchmarks ov
   `ConvexBody.zero_mem_interior_unitCubeBody`, `ConvexBody.euclideanCrossPolytope`,
   `ConvexBody.not_isZonoid_euclideanCrossPolytope_fin_three`: Hlawka's inequality and
   positive/negative Euclidean witnesses.
+
+## References
+
+* Dmitry Ryabogin, Artem Zvavitch, *Zonoids whose polars are zonoids: the Banach--Mazur distance
+  need not tend to one*, arXiv:2609.10852 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -454,10 +459,10 @@ theorem isZonoid_symmZonotope {ι : Type*} (s : Finset ι) (v : ι → E) :
   let e : Fin s.card ≃ s := s.equivFin.symm
   refine subset_closure ⟨s.card, fun j ↦ v (e j), ?_⟩
   rw [symmZonotope_def, symmZonotope_def]
-  have h1 : ∑ i ∈ s, originSegment (v i) = ∑ x : s, originSegment (v x.1) :=
+  have h1 : ∑ i ∈ s, originSegment (v i) = ∑ x : s, originSegment (v x.val) :=
     (Finset.sum_coe_sort s fun i ↦ originSegment (v i)).symm
-  have h2 : ∑ j : Fin s.card, originSegment (v (e j).1) = ∑ x : s, originSegment (v x.1) :=
-    Equiv.sum_comp e fun x : s ↦ originSegment (v x.1)
+  have h2 : ∑ j : Fin s.card, originSegment (v (e j).val) = ∑ x : s, originSegment (v x.val) :=
+    Equiv.sum_comp e fun x : s ↦ originSegment (v x.val)
   exact h1.trans h2.symm
 
 /-- Every origin-symmetric segment `originSegment v` is a zonoid. -/

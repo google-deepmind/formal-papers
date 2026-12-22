@@ -97,6 +97,8 @@ standard Lean axioms:
 * P.-A. Cherix, M. Cowling, P. Jolissaint, P. Julg, and A. Valette, *Groups with the Haagerup
   Property: Gromov's a-T-menability*, Progress in Mathematics, Birkhäuser, Basel (2001),
   doi:10.1007/978-3-0348-8237-8.
+* Shubhabrata Das, Partha Sarathi Ghosh, *Stability of Haagerup property under graph product*,
+  arXiv:2602.03568 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

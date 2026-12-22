@@ -73,6 +73,7 @@ fixed points iterate from `∅` via `R ↦ R ∪ F(R)` and stabilize within `|A^
   Symposium on Logic in Computer Science (LICS), 2009, pp. 113–122.
 * A. Dahan, *Group Order Logic*, Proc. 40th Annual ACM/IEEE Symposium on Logic in Computer
   Science (LICS), 2025, DOI `10.1109/LICS65433.2025.00025`.
+* Anatole Dahan, *Group Order Logic*, arXiv:2505.15359 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1229,11 +1230,11 @@ theorem realize_iso {S₁ : TwoSortedStructure.{u} sig} {S₂ : TwoSortedStructu
     have hcardG : Nat.card (definedGroup P₂) = Nat.card (definedGroup P₁) := by
       rw [hgrp]
       let fMap : definedGroup P₁ → (definedGroup P₁).map conjIso.toMonoidHom :=
-        fun x => ⟨conjIso x.1, Subgroup.mem_map_of_mem _ x.2⟩
+        fun x => ⟨conjIso x.val, Subgroup.mem_map_of_mem _ x.property⟩
       have hfMap : Function.Bijective fMap :=
         ⟨fun a b hab => Subtype.ext (conjIso.injective (congrArg Subtype.val hab)),
          fun y => by
-           rcases Subgroup.mem_map.mp y.2 with ⟨x, hx, hxy⟩
+           rcases Subgroup.mem_map.mp y.property with ⟨x, hx, hxy⟩
            exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩⟩
       exact (Nat.card_congr (Equiv.ofBijective fMap hfMap)).symm
     have hrad : radixVal (Fintype.card S₂.A + 1)

@@ -64,7 +64,7 @@ private lemma separableSpace_of_dense_gns_ul [SeparableSpace H] {τ : M →ₚ[�
     have : SeparableSpace Sk := inferInstance
     obtain ⟨Ds, hDs_cnt, hDs_dense⟩ := exists_countable_dense Sk
     have : Countable Ds := hDs_cnt.to_subtype
-    choose pre hpre_mem hpre_eq using fun z : Ds ↦ z.1.2
+    choose pre hpre_mem hpre_eq using fun z : Ds ↦ z.val.property
     refine ⟨Set.range pre, Set.countable_range pre, fun x hx ε hε ↦ ?_⟩
     obtain ⟨n, hn⟩ := exists_nat_gt ((2 * (k : ℝ)) ^ 2 / (ε ^ 2 / 2))
     have hn_err : ((n + 1 : ℝ)⁻¹) * (2 * (k : ℝ)) ^ 2 < ε ^ 2 / 2 := by
@@ -84,13 +84,13 @@ private lemma separableSpace_of_dense_gns_ul [SeparableSpace H] {τ : M →ₚ[�
     have hU_mem : Φ x ∈ U := fun p _ ↦
       ⟨Metric.mem_ball_self hδ_pos, Metric.mem_ball_self hδ_pos⟩
     have hU_sub : IsOpen ((Subtype.val : Sk → ι_idx → H × H) ⁻¹' U) :=
-      hU_open.preimage continuous_subtype_val
+      hU_open.preimage continuous_subtypeVal
     have hU_nonempty : ((Subtype.val : Sk → ι_idx → H × H) ⁻¹' U).Nonempty :=
       ⟨⟨Φ x, ⟨x, hx, rfl⟩⟩, hU_mem⟩
     obtain ⟨z, hzU, hzD⟩ := hDs_dense.inter_open_nonempty _ hU_sub hU_nonempty
     let y : M := pre ⟨z, hzD⟩
     have hyMk : y ∈ Mk := hpre_mem ⟨z, hzD⟩
-    have hyΦ : Φ y = z.1 := hpre_eq ⟨z, hzD⟩
+    have hyΦ : Φ y = z.val := hpre_eq ⟨z, hzD⟩
     refine ⟨y, ⟨⟨z, hzD⟩, rfl⟩, ?_⟩
     have hdiff_norm : ‖y - x‖ ≤ 2 * (k : ℝ) := by
       calc ‖y - x‖ ≤ ‖y‖ + ‖x‖ := norm_sub_le y x
@@ -428,45 +428,47 @@ private lemma corner_condExp_norm_le {τ : M →ₚ[ℂ] ℂ} (hτ : τ.IsTracia
     (a : M) :
     ‖∑ r : Fin k, ∑ s : Fin k,
       (((τ (e ⟨0, hk⟩ ⟨0, hk⟩)).re : ℂ)⁻¹ * τ (e s r * a)) • e r s‖ ≤ ‖a‖ := by
-  have hz' : IsStarProjection z.1 := isStarProjection_coe hz_proj
+  have hz' : IsStarProjection z.val := isStarProjection_coe hz_proj
   have hz_pos : 0 < (τ z).re := by
     rw [hz_def, map_sum, Complex.re_sum]
     exact Finset.sum_pos (fun r _ ↦ hdiag_pos r) ⟨⟨0, hk⟩, Finset.mem_univ _⟩
-  let fl : Fin k → Fin k → cornerVonNeumannAlgebra M z.2 hz' := fun r s ↦
-    ⟨compressOp z.1 (e r s).1, compressOp_mem_cornerVonNeumannAlgebra z.2 hz' (e r s).2⟩
-  have hι_fl : ∀ r s, cornerEmbed M z.2 hz' (fl r s) = e r s := fun r s ↦ Subtype.ext <| by
-    change liftCornerOp z.1 (compressOp z.1 (e r s).1) = (e r s).1
-    have h1 : z.1 * (e r s).1 = (e r s).1 := congrArg Subtype.val (hm_left r s)
-    have h2 : (e r s).1 * z.1 = (e r s).1 := congrArg Subtype.val (hm_right r s)
+  let fl : Fin k → Fin k → cornerVonNeumannAlgebra M z.property hz' := fun r s ↦
+    ⟨compressOp z.val (e r s).val, compressOp_mem_cornerVonNeumannAlgebra z.property hz'
+        (e r s).property⟩
+  have hι_fl : ∀ r s, cornerEmbed M z.property hz' (fl r s) = e r s := fun r s ↦ Subtype.ext <| by
+    change liftCornerOp z.val (compressOp z.val (e r s).val) = (e r s).val
+    have h1 : z.val * (e r s).val = (e r s).val := congrArg Subtype.val (hm_left r s)
+    have h2 : (e r s).val * z.val = (e r s).val := congrArg Subtype.val (hm_right r s)
     rw [liftCornerOp_compressOp hz', h1, h2]
   have hfl_star : ∀ r s, star (fl r s) = fl s r := fun r s ↦ by
-    apply cornerEmbed_injective M z.2 hz'
-    rw [map_star (cornerEmbed M z.2 hz'), hι_fl, hι_fl, he_star]
+    apply cornerEmbed_injective M z.property hz'
+    rw [map_star (cornerEmbed M z.property hz'), hι_fl, hι_fl, he_star]
   have hfl_mul : ∀ r s t w, fl r s * fl t w = if s = t then fl r w else 0 := fun r s t w ↦ by
-    apply cornerEmbed_injective M z.2 hz'
-    rw [map_mul (cornerEmbed M z.2 hz'), hι_fl, hι_fl, he_mul]
+    apply cornerEmbed_injective M z.property hz'
+    rw [map_mul (cornerEmbed M z.property hz'), hι_fl, hι_fl, he_mul]
     split_ifs with hst
     · exact (hι_fl r w).symm
-    · exact (map_zero (cornerEmbed M z.2 hz')).symm
+    · exact (map_zero (cornerEmbed M z.property hz')).symm
   have hfl_sum : ∑ r : Fin k, fl r r = 1 := by
-    apply cornerEmbed_injective M z.2 hz'
-    have hsum_e : ∑ r : Fin k, cornerEmbed M z.2 hz' (fl r r) = z := by
+    apply cornerEmbed_injective M z.property hz'
+    have hsum_e : ∑ r : Fin k, cornerEmbed M z.property hz' (fl r r) = z := by
       rw [Finset.sum_congr rfl fun r _ ↦ hι_fl r r, hz_def]
-    exact (map_sum (cornerEmbed M z.2 hz') (fun r ↦ fl r r) Finset.univ).trans
-      (hsum_e.trans (cornerEmbed_one_eq z.2 hz').symm)
-  let al : cornerVonNeumannAlgebra M z.2 hz' :=
-    ⟨compressOp z.1 a.1, compressOp_mem_cornerVonNeumannAlgebra z.2 hz' a.2⟩
+    exact (map_sum (cornerEmbed M z.property hz') (fun r ↦ fl r r) Finset.univ).trans
+      (hsum_e.trans (cornerEmbed_one_eq z.property hz').symm)
+  let al : cornerVonNeumannAlgebra M z.property hz' :=
+    ⟨compressOp z.val a.val, compressOp_mem_cornerVonNeumannAlgebra z.property hz' a.property⟩
   have hal_norm : ‖al‖ ≤ ‖a‖ := by
-    change ‖compressOp z.1 a.1‖ ≤ ‖a.1‖
-    refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg a.1) fun ξ ↦ ?_
-    change ‖(cornerSubspace z.1).starProjection (a.1 ξ.1)‖ ≤ ‖a.1‖ * ‖ξ‖
+    change ‖compressOp z.val a.val‖ ≤ ‖a.val‖
+    refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg a.val) fun ξ ↦ ?_
+    change ‖(cornerSubspace z.val).starProjection (a.val ξ.val)‖ ≤ ‖a.val‖ * ‖ξ‖
     rw [starProjection_cornerSubspace_eq hz']
-    have hz1 : ‖z.1‖ ≤ 1 := norm_le_one_of_isStarProjection hz'
-    calc ‖z.1 (a.1 ξ.1)‖
-        ≤ ‖z.1‖ * ‖a.1 ξ.1‖ := z.1.le_opNorm _
-      _ ≤ 1 * (‖a.1‖ * ‖ξ.1‖) := mul_le_mul hz1 (a.1.le_opNorm ξ.1) (norm_nonneg _) zero_le_one
-      _ = ‖a.1‖ * ‖ξ‖ := by rw [one_mul]; rfl
-  let τl := scaledPullbackState τ (cornerEmbed M z.2 hz') (inv_nonneg.mpr hz_pos.le)
+    have hz1 : ‖z.val‖ ≤ 1 := norm_le_one_of_isStarProjection hz'
+    calc ‖z.val (a.val ξ.val)‖
+        ≤ ‖z.val‖ * ‖a.val ξ.val‖ := z.val.le_opNorm _
+      _ ≤ 1 * (‖a.val‖ * ‖ξ.val‖) :=
+          mul_le_mul hz1 (a.val.le_opNorm ξ.val) (norm_nonneg _) zero_le_one
+      _ = ‖a.val‖ * ‖ξ‖ := by rw [one_mul]; rfl
+  let τl := scaledPullbackState τ (cornerEmbed M z.property hz') (inv_nonneg.mpr hz_pos.le)
   have hτl : τl.IsTracialState := isTracialState_scaledPullback_corner hτ hz_proj hz_pos
   have hce_norm := (norm_condExpMatrix_le hk hτl hfl_star hfl_mul hfl_sum al).trans hal_norm
   have h0_real : τ (e ⟨0, hk⟩ ⟨0, hk⟩) = ((τ (e ⟨0, hk⟩ ⟨0, hk⟩)).re : ℂ) :=
@@ -474,8 +476,8 @@ private lemma corner_condExp_norm_le {τ : M →ₚ[ℂ] ℂ} (hτ : τ.IsTracia
       ⟨by rw [IsIdempotentElem, he_mul]; simp, he_star _ _⟩).2
   have hk_inv : ((k : ℕ) : ℂ) * ((τ z).re⁻¹ : ℂ) = ((τ (e ⟨0, hk⟩ ⟨0, hk⟩)).re : ℂ)⁻¹ := by
     have hdiag_τl : ∀ r' : Fin k, τl (fl r' r') = τl (fl ⟨0, hk⟩ ⟨0, hk⟩) := fun r' ↦ by
-      change (((τ z).re⁻¹ : ℝ) : ℂ) * τ (cornerEmbed M z.2 hz' (fl r' r')) =
-        (((τ z).re⁻¹ : ℝ) : ℂ) * τ (cornerEmbed M z.2 hz' (fl ⟨0, hk⟩ ⟨0, hk⟩))
+      change (((τ z).re⁻¹ : ℝ) : ℂ) * τ (cornerEmbed M z.property hz' (fl r' r')) =
+        (((τ z).re⁻¹ : ℝ) : ℂ) * τ (cornerEmbed M z.property hz' (fl ⟨0, hk⟩ ⟨0, hk⟩))
       rw [hι_fl, hι_fl, hdiag_eq r']
     have hsum_d : ((k : ℕ) : ℂ) * τl (fl ⟨0, hk⟩ ⟨0, hk⟩) = 1 := by
       calc ((k : ℕ) : ℂ) * τl (fl ⟨0, hk⟩ ⟨0, hk⟩)
@@ -489,62 +491,63 @@ private lemma corner_condExp_norm_le {τ : M →ₚ[ℂ] ℂ} (hτ : τ.IsTracia
     have h1 : τl (fl ⟨0, hk⟩ ⟨0, hk⟩) =
         ((τ z).re⁻¹ : ℂ) * ((τ (e ⟨0, hk⟩ ⟨0, hk⟩)).re : ℂ) := by
       calc τl (fl ⟨0, hk⟩ ⟨0, hk⟩)
-          = (((τ z).re⁻¹ : ℝ) : ℂ) * τ (cornerEmbed M z.2 hz' (fl ⟨0, hk⟩ ⟨0, hk⟩)) := rfl
+          = (((τ z).re⁻¹ : ℝ) : ℂ) * τ (cornerEmbed M z.property hz' (fl ⟨0, hk⟩ ⟨0, hk⟩)) := rfl
         _ = (((τ z).re⁻¹ : ℝ) : ℂ) * τ (e ⟨0, hk⟩ ⟨0, hk⟩) := by rw [hι_fl]
         _ = ((τ z).re⁻¹ : ℂ) * ((τ (e ⟨0, hk⟩ ⟨0, hk⟩)).re : ℂ) := by
             rw [Complex.ofReal_inv, ← h0_real]
     rw [h1, ← mul_assoc] at hsum_d
     exact eq_inv_of_mul_eq_one_left hsum_d
-  have hιal : cornerEmbed M z.2 hz' al = z * a * z := Subtype.ext <| by
-    change liftCornerOp z.1 (compressOp z.1 a.1) = z.1 * a.1 * z.1
-    exact liftCornerOp_compressOp hz' a.1
+  have hιal : cornerEmbed M z.property hz' al = z * a * z := Subtype.ext <| by
+    change liftCornerOp z.val (compressOp z.val a.val) = z.val * a.val * z.val
+    exact liftCornerOp_compressOp hz' a.val
   have hτl_apply : ∀ r s, τl (fl s r * al) = ((τ z).re⁻¹ : ℂ) * τ (e s r * a) := fun r s ↦ by
-    have hmul_ι : cornerEmbed M z.2 hz' (fl s r * al) = e s r * cornerEmbed M z.2 hz' al := by
-      rw [map_mul (cornerEmbed M z.2 hz') (fl s r) al, hι_fl]
-    have hmul : e s r * cornerEmbed M z.2 hz' al = (e s r * a) * z := by
+    have hmul_ι : cornerEmbed M z.property hz' (fl s r * al) =
+        e s r * cornerEmbed M z.property hz' al := by
+      rw [map_mul (cornerEmbed M z.property hz') (fl s r) al, hι_fl]
+    have hmul : e s r * cornerEmbed M z.property hz' al = (e s r * a) * z := by
       rw [hιal, ← mul_assoc, ← mul_assoc, hm_right s r]
-    have hτ_eq : τ (e s r * cornerEmbed M z.2 hz' al) = τ (e s r * a) := by
-      calc τ (e s r * cornerEmbed M z.2 hz' al) = τ ((e s r * a) * z) := by rw [hmul]
+    have hτ_eq : τ (e s r * cornerEmbed M z.property hz' al) = τ (e s r * a) := by
+      calc τ (e s r * cornerEmbed M z.property hz' al) = τ ((e s r * a) * z) := by rw [hmul]
         _ = τ (z * (e s r * a)) := hτ.map_mul_comm _ _
         _ = τ ((z * e s r) * a) := by rw [mul_assoc]
         _ = τ (e s r * a) := by rw [hm_left s r]
     calc τl (fl s r * al)
-        = (((τ z).re⁻¹ : ℝ) : ℂ) * τ (cornerEmbed M z.2 hz' (fl s r * al)) := rfl
+        = (((τ z).re⁻¹ : ℝ) : ℂ) * τ (cornerEmbed M z.property hz' (fl s r * al)) := rfl
       _ = (((τ z).re⁻¹ : ℝ) : ℂ) * τ (e s r * a) := by rw [hmul_ι, hτ_eq]
       _ = ((τ z).re⁻¹ : ℂ) * τ (e s r * a) := by rw [Complex.ofReal_inv]
-  have hι_smul : ∀ (α : ℂ) (x : cornerVonNeumannAlgebra M z.2 hz'),
-      cornerEmbed M z.2 hz' (α • x) = α • cornerEmbed M z.2 hz' x := fun α x ↦
+  have hι_smul : ∀ (α : ℂ) (x : cornerVonNeumannAlgebra M z.property hz'),
+      cornerEmbed M z.property hz' (α • x) = α • cornerEmbed M z.property hz' x := fun α x ↦
     Subtype.ext <| ContinuousLinearMap.ext fun ξ ↦ by
-      change liftCornerOp z.1 (α • x.1) ξ = (α • liftCornerOp z.1 x.1) ξ
+      change liftCornerOp z.val (α • x.val) ξ = (α • liftCornerOp z.val x.val) ξ
       simp [liftCornerOp_apply]
-  have hι_ce : cornerEmbed M z.2 hz' (condExpMatrix fl τl al) =
+  have hι_ce : cornerEmbed M z.property hz' (condExpMatrix fl τl al) =
       ∑ r : Fin k, ∑ s : Fin k,
         (((τ (e ⟨0, hk⟩ ⟨0, hk⟩)).re : ℂ)⁻¹ * τ (e s r * a)) • e r s := by
-    change cornerEmbed M z.2 hz' (∑ r : Fin k, ∑ s : Fin k,
+    change cornerEmbed M z.property hz' (∑ r : Fin k, ∑ s : Fin k,
       ((k : ℂ) * τl (fl s r * al)) • fl r s) = _
-    rw [map_sum (cornerEmbed M z.2 hz')]
+    rw [map_sum (cornerEmbed M z.property hz')]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
-    rw [map_sum (cornerEmbed M z.2 hz')]
+    rw [map_sum (cornerEmbed M z.property hz')]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     rw [hι_smul, hι_fl]
     congr 1
     rw [hτl_apply r s, ← mul_assoc, hk_inv]
-  have hι_norm_le : ∀ x : cornerVonNeumannAlgebra M z.2 hz',
-      ‖cornerEmbed M z.2 hz' x‖ ≤ ‖x‖ := fun x ↦ by
-    change ‖liftCornerOp z.1 x.1‖ ≤ ‖x.1‖
-    refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg x.1) fun ξ ↦ ?_
+  have hι_norm_le : ∀ x : cornerVonNeumannAlgebra M z.property hz',
+      ‖cornerEmbed M z.property hz' x‖ ≤ ‖x‖ := fun x ↦ by
+    change ‖liftCornerOp z.val x.val‖ ≤ ‖x.val‖
+    refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg x.val) fun ξ ↦ ?_
     rw [liftCornerOp_apply]
-    have hproj_le : ‖(cornerSubspace z.1).orthogonalProjectionOnto ξ‖ ≤ ‖ξ‖ := by
-      change ‖(cornerSubspace z.1).starProjection ξ‖ ≤ ‖ξ‖
+    have hproj_le : ‖(cornerSubspace z.val).orthogonalProjectionOnto ξ‖ ≤ ‖ξ‖ := by
+      change ‖(cornerSubspace z.val).starProjection ξ‖ ≤ ‖ξ‖
       rw [starProjection_cornerSubspace_eq hz']
-      calc ‖z.1 ξ‖ ≤ ‖z.1‖ * ‖ξ‖ := z.1.le_opNorm ξ
+      calc ‖z.val ξ‖ ≤ ‖z.val‖ * ‖ξ‖ := z.val.le_opNorm ξ
         _ ≤ 1 * ‖ξ‖ := mul_le_mul_of_nonneg_right (norm_le_one_of_isStarProjection hz')
             (norm_nonneg ξ)
         _ = ‖ξ‖ := one_mul _
-    calc ‖(x.1 ((cornerSubspace z.1).orthogonalProjectionOnto ξ) : H)‖
-        = ‖x.1 ((cornerSubspace z.1).orthogonalProjectionOnto ξ)‖ := rfl
-      _ ≤ ‖x.1‖ * ‖(cornerSubspace z.1).orthogonalProjectionOnto ξ‖ := x.1.le_opNorm _
-      _ ≤ ‖x.1‖ * ‖ξ‖ := mul_le_mul_of_nonneg_left hproj_le (norm_nonneg x.1)
+    calc ‖(x.val ((cornerSubspace z.val).orthogonalProjectionOnto ξ) : H)‖
+        = ‖x.val ((cornerSubspace z.val).orthogonalProjectionOnto ξ)‖ := rfl
+      _ ≤ ‖x.val‖ * ‖(cornerSubspace z.val).orthogonalProjectionOnto ξ‖ := x.val.le_opNorm _
+      _ ≤ ‖x.val‖ * ‖ξ‖ := mul_le_mul_of_nonneg_left hproj_le (norm_nonneg x.val)
   rw [← hι_ce]
   exact (hι_norm_le _).trans hce_norm
 
@@ -559,7 +562,7 @@ private lemma MatrixSumStage.block_condExp_norm_le {τ : M →ₚ[ℂ] ℂ} (S :
     (S.diag_trace_eq hτ l) a
 
 private lemma coe_finset_sum_vna {ι : Type*} (M : VonNeumannAlgebra H) (s : Finset ι)
-    (f : ι → M) : ((∑ i ∈ s, f i : M) : H →L[ℂ] H) = ∑ i ∈ s, (f i).1 := by
+    (f : ι → M) : ((∑ i ∈ s, f i : M) : H →L[ℂ] H) = ∑ i ∈ s, (f i).val := by
   classical
   induction s using Finset.induction_on with
   | empty => rfl
@@ -572,14 +575,14 @@ private lemma MatrixSumStage.norm_condExp_le {τ : M →ₚ[ℂ] ℂ} (S : Matri
     ‖S.condExp hτ a‖ ≤ ‖a‖ := by
   let z : Fin S.L → M := fun l ↦ ∑ r : Fin (S.k l), S.e l r r
   have hz_proj : ∀ l, IsStarProjection (z l) := fun l ↦ S.blockProj_isProj l
-  have hz_orth : ∀ l₁ l₂, l₁ ≠ l₂ → (z l₁).1 * (z l₂).1 = 0 := fun l₁ l₂ hne ↦ by
-    change (z l₁ * z l₂).1 = 0
+  have hz_orth : ∀ l₁ l₂, l₁ ≠ l₂ → (z l₁).val * (z l₂).val = 0 := fun l₁ l₂ hne ↦ by
+    change (z l₁ * z l₂).val = 0
     rw [show z l₁ * z l₂ = 0 from by
       dsimp only [z]
       simp_rw [Finset.sum_mul, Finset.mul_sum, S.he_orth l₁ l₂ hne, Finset.sum_const_zero]]
     rfl
-  have hz_sum : ∑ l : Fin S.L, (z l).1 = 1 := by
-    change ∑ l : Fin S.L, (z l).1 = (1 : M).1
+  have hz_sum : ∑ l : Fin S.L, (z l).val = 1 := by
+    change ∑ l : Fin S.L, (z l).val = (1 : M).val
     rw [← coe_finset_sum_vna M Finset.univ z]
     exact congrArg Subtype.val S.he_sum
   let B : Fin S.L → M := fun l ↦
@@ -603,66 +606,66 @@ private lemma MatrixSumStage.norm_condExp_le {τ : M →ₚ[ℂ] ℂ} (S : Matri
     rw [smul_mul_assoc, (S.blockProj_mul_e l r s).2]
   have hz_ξ_orth : ∀ l₁ ∈ (Finset.univ : Finset (Fin S.L)),
       ∀ l₂ ∈ (Finset.univ : Finset (Fin S.L)), l₁ ≠ l₂ →
-      ∀ ξ : H, ⟪(z l₁).1 ξ, (z l₂).1 ξ⟫_ℂ = 0 := fun l₁ _ l₂ _ hne ξ ↦ by
-    have h1 : ⟪(z l₁).1 ξ, (z l₂).1 ξ⟫_ℂ = ⟪ξ, ((z l₁).1 * (z l₂).1) ξ⟫_ℂ := by
-      have hsa : star (z l₁).1 = (z l₁).1 :=
+      ∀ ξ : H, ⟪(z l₁).val ξ, (z l₂).val ξ⟫_ℂ = 0 := fun l₁ _ l₂ _ hne ξ ↦ by
+    have h1 : ⟪(z l₁).val ξ, (z l₂).val ξ⟫_ℂ = ⟪ξ, ((z l₁).val * (z l₂).val) ξ⟫_ℂ := by
+      have hsa : star (z l₁).val = (z l₁).val :=
         (isStarProjection_coe (hz_proj l₁)).isSelfAdjoint.star_eq
       rw [mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_right,
         ← ContinuousLinearMap.star_eq_adjoint, hsa]
     rw [h1, hz_orth l₁ l₂ hne, zero_apply, inner_zero_right]
   have hB_ξ_orth : ∀ l₁ ∈ (Finset.univ : Finset (Fin S.L)),
       ∀ l₂ ∈ (Finset.univ : Finset (Fin S.L)), l₁ ≠ l₂ →
-      ∀ ξ : H, ⟪(B l₁).1 ξ, (B l₂).1 ξ⟫_ℂ = 0 := fun l₁ _ l₂ _ hne ξ ↦ by
-    have hBl : ∀ l, (B l).1 ξ = (z l).1 ((B l).1 ((z l).1 ξ)) := fun l ↦ by
-      have h := congrArg (fun x : M ↦ x.1 ξ) (hB_z l)
+      ∀ ξ : H, ⟪(B l₁).val ξ, (B l₂).val ξ⟫_ℂ = 0 := fun l₁ _ l₂ _ hne ξ ↦ by
+    have hBl : ∀ l, (B l).val ξ = (z l).val ((B l).val ((z l).val ξ)) := fun l ↦ by
+      have h := congrArg (fun x : M ↦ x.val ξ) (hB_z l)
       simpa [mul_apply_eq_comp] using h.symm
     rw [hBl l₁, hBl l₂]
-    have hsa : star (z l₁).1 = (z l₁).1 :=
+    have hsa : star (z l₁).val = (z l₁).val :=
       (isStarProjection_coe (hz_proj l₁)).isSelfAdjoint.star_eq
-    calc ⟪(z l₁).1 ((B l₁).1 ((z l₁).1 ξ)), (z l₂).1 ((B l₂).1 ((z l₂).1 ξ))⟫_ℂ
-        = ⟪(B l₁).1 ((z l₁).1 ξ), ((z l₁).1 * (z l₂).1) ((B l₂).1 ((z l₂).1 ξ))⟫_ℂ := by
+    calc ⟪(z l₁).val ((B l₁).val ((z l₁).val ξ)), (z l₂).val ((B l₂).val ((z l₂).val ξ))⟫_ℂ
+        = ⟪(B l₁).val ((z l₁).val ξ), ((z l₁).val * (z l₂).val) ((B l₂).val ((z l₂).val ξ))⟫_ℂ := by
             rw [mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_right,
               ← ContinuousLinearMap.star_eq_adjoint, hsa]
       _ = 0 := by rw [hz_orth l₁ l₂ hne, zero_apply, inner_zero_right]
-  change ‖(∑ l : Fin S.L, B l : M).1‖ ≤ ‖a‖
+  change ‖(∑ l : Fin S.L, B l : M).val‖ ≤ ‖a‖
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg a) fun ξ ↦ ?_
-  have hcoe_sum : (∑ l : Fin S.L, B l : M).1 ξ = ∑ l : Fin S.L, (B l).1 ξ := by
-    have h1 : (∑ l : Fin S.L, B l : M).1 = ∑ l : Fin S.L, (B l).1 :=
+  have hcoe_sum : (∑ l : Fin S.L, B l : M).val ξ = ∑ l : Fin S.L, (B l).val ξ := by
+    have h1 : (∑ l : Fin S.L, B l : M).val = ∑ l : Fin S.L, (B l).val :=
       coe_finset_sum_vna M Finset.univ B
     rw [h1, sum_apply]
-  have hsum_z_ξ : ∑ l : Fin S.L, (z l).1 ξ = ξ := by
-    calc ∑ l : Fin S.L, (z l).1 ξ = (∑ l : Fin S.L, (z l).1) ξ :=
+  have hsum_z_ξ : ∑ l : Fin S.L, (z l).val ξ = ξ := by
+    calc ∑ l : Fin S.L, (z l).val ξ = (∑ l : Fin S.L, (z l).val) ξ :=
           (sum_apply _ _ _).symm
       _ = (1 : H →L[ℂ] H) ξ := by rw [hz_sum]
       _ = ξ := rfl
-  have hnorm_z_sq : ∑ l : Fin S.L, ‖(z l).1 ξ‖ ^ 2 = ‖ξ‖ ^ 2 := by
-    rw [← norm_sum_sq_of_orth Finset.univ (fun l ↦ (z l).1 ξ) (fun l₁ h1 l₂ h2 hne ↦
+  have hnorm_z_sq : ∑ l : Fin S.L, ‖(z l).val ξ‖ ^ 2 = ‖ξ‖ ^ 2 := by
+    rw [← norm_sum_sq_of_orth Finset.univ (fun l ↦ (z l).val ξ) (fun l₁ h1 l₂ h2 hne ↦
       hz_ξ_orth l₁ h1 l₂ h2 hne ξ), hsum_z_ξ]
-  have hterm_le : ∀ l : Fin S.L, ‖(B l).1 ξ‖ ^ 2 ≤ (‖a‖ * ‖(z l).1 ξ‖) ^ 2 := fun l ↦ by
-    have h1 : (B l).1 ξ = (z l).1 ((B l).1 ((z l).1 ξ)) := by
-      have h := congrArg (fun x : M ↦ x.1 ξ) (hB_z l)
+  have hterm_le : ∀ l : Fin S.L, ‖(B l).val ξ‖ ^ 2 ≤ (‖a‖ * ‖(z l).val ξ‖) ^ 2 := fun l ↦ by
+    have h1 : (B l).val ξ = (z l).val ((B l).val ((z l).val ξ)) := by
+      have h := congrArg (fun x : M ↦ x.val ξ) (hB_z l)
       simpa [mul_apply_eq_comp] using h.symm
-    have h2 : ‖(B l).1 ξ‖ ≤ ‖a‖ * ‖(z l).1 ξ‖ := by
+    have h2 : ‖(B l).val ξ‖ ≤ ‖a‖ * ‖(z l).val ξ‖ := by
       rw [h1]
-      calc ‖(z l).1 ((B l).1 ((z l).1 ξ))‖
-          ≤ ‖(z l).1‖ * ‖(B l).1 ((z l).1 ξ)‖ := (z l).1.le_opNorm _
-        _ ≤ 1 * (‖B l‖ * ‖(z l).1 ξ‖) := mul_le_mul
+      calc ‖(z l).val ((B l).val ((z l).val ξ))‖
+          ≤ ‖(z l).val‖ * ‖(B l).val ((z l).val ξ)‖ := (z l).val.le_opNorm _
+        _ ≤ 1 * (‖B l‖ * ‖(z l).val ξ‖) := mul_le_mul
             (norm_le_one_of_isStarProjection (isStarProjection_coe (hz_proj l)))
-            ((B l).1.le_opNorm _) (norm_nonneg _) zero_le_one
-        _ ≤ 1 * (‖a‖ * ‖(z l).1 ξ‖) := by gcongr; exact hblock_norm l
-        _ = ‖a‖ * ‖(z l).1 ξ‖ := one_mul _
+            ((B l).val.le_opNorm _) (norm_nonneg _) zero_le_one
+        _ ≤ 1 * (‖a‖ * ‖(z l).val ξ‖) := by gcongr; exact hblock_norm l
+        _ = ‖a‖ * ‖(z l).val ξ‖ := one_mul _
     exact pow_le_pow_left₀ (norm_nonneg _) h2 2
-  have hsq : ‖(∑ l : Fin S.L, B l : M).1 ξ‖ ^ 2 ≤ (‖a‖ * ‖ξ‖) ^ 2 := by
-    rw [hcoe_sum, norm_sum_sq_of_orth Finset.univ (fun l ↦ (B l).1 ξ)
+  have hsq : ‖(∑ l : Fin S.L, B l : M).val ξ‖ ^ 2 ≤ (‖a‖ * ‖ξ‖) ^ 2 := by
+    rw [hcoe_sum, norm_sum_sq_of_orth Finset.univ (fun l ↦ (B l).val ξ)
       (fun l₁ h1 l₂ h2 hne ↦ hB_ξ_orth l₁ h1 l₂ h2 hne ξ)]
-    calc ∑ l : Fin S.L, ‖(B l).1 ξ‖ ^ 2
-        ≤ ∑ l : Fin S.L, (‖a‖ * ‖(z l).1 ξ‖) ^ 2 :=
+    calc ∑ l : Fin S.L, ‖(B l).val ξ‖ ^ 2
+        ≤ ∑ l : Fin S.L, (‖a‖ * ‖(z l).val ξ‖) ^ 2 :=
           Finset.sum_le_sum fun l _ ↦ hterm_le l
-      _ = ‖a‖ ^ 2 * ∑ l : Fin S.L, ‖(z l).1 ξ‖ ^ 2 := by
+      _ = ‖a‖ ^ 2 * ∑ l : Fin S.L, ‖(z l).val ξ‖ ^ 2 := by
           simp_rw [mul_pow, ← Finset.mul_sum]
       _ = (‖a‖ * ‖ξ‖) ^ 2 := by rw [hnorm_z_sq, mul_pow]
   have haξ : 0 ≤ ‖a‖ * ‖ξ‖ := mul_nonneg (norm_nonneg a) (norm_nonneg ξ)
-  nlinarith [norm_nonneg ((∑ l : Fin S.L, B l : M).1 ξ), haξ]
+  nlinarith [norm_nonneg ((∑ l : Fin S.L, B l : M).val ξ), haξ]
 
 private lemma MatrixSumStage.trace_offDiag_eq_zero {τ : M →ₚ[ℂ] ℂ} (S : MatrixSumStage M τ)
     (hτ : τ.IsTracialState) (l : Fin S.L) {r s : Fin (S.k l)} (hrs : r ≠ s) :
@@ -946,22 +949,22 @@ lemma MatrixSumStage.exists_central_slice_carving
     ∃ (w : (Fin S.L → Fin K) → M)
       (F_nz : Finset (Fin S.L → Fin K))
       (g₀ : F_nz → M)
-      (p v : (f : F_nz) → (l : Fin S.L) → Fin (f.1 l).1 → M),
+      (p v : (f : F_nz) → (l : Fin S.L) → Fin (f.val l).val → M),
       (∀ f, StarProjection.IsCentralStarProjection (w f)) ∧
       (∀ f g, f ≠ g → w f * w g = 0) ∧
       (∑ f ∈ F_nz, w f = 1) ∧
       (F_nz.Nonempty) ∧
-      (∀ f : F_nz, w f.1 ≠ 0 ∧ 0 < (τ (w f.1)).re) ∧
-      (∀ f : F_nz, IsStarProjection (g₀ f) ∧ w f.1 * g₀ f = g₀ f ∧
+      (∀ f : F_nz, w f.val ≠ 0 ∧ 0 < (τ (w f.val)).re) ∧
+      (∀ f : F_nz, IsStarProjection (g₀ f) ∧ w f.val * g₀ f = g₀ f ∧
         0 < (τ (g₀ f)).re) ∧
-      (∀ f : F_nz, ∃ l : Fin S.L, 0 < (f.1 l).1) ∧
+      (∀ f : F_nz, ∃ l : Fin S.L, 0 < (f.val l).val) ∧
       (∀ f l t, IsStarProjection (p f l t) ∧
-        StarProjection.ProjLe (p f l t) (w f.1 * S.e l ⟨0, S.hk l⟩ ⟨0, S.hk l⟩)) ∧
+        StarProjection.ProjLe (p f l t) (w f.val * S.e l ⟨0, S.hk l⟩ ⟨0, S.hk l⟩)) ∧
       (∀ f l t₁ t₂, t₁ ≠ t₂ → p f l t₁ * p f l t₂ = 0) ∧
       (∀ f l t, star (v f l t) * v f l t = g₀ f ∧ v f l t * star (v f l t) = p f l t ∧
         v f l t * g₀ f = v f l t ∧ p f l t * v f l t = v f l t) ∧
       (∑ f : F_nz, ∑ l : Fin S.L, (S.k l : ℝ) *
-        (τ (w f.1 * S.e l ⟨0, S.hk l⟩ ⟨0, S.hk l⟩ - ∑ t, p f l t)).re ≤
+        (τ (w f.val * S.e l ⟨0, S.hk l⟩ ⟨0, S.hk l⟩ - ∑ t, p f l t)).re ≤
         (∑ l : Fin S.L, S.k l : ℝ) / K) := by
   have hK_pos : 0 < K := lt_of_le_of_lt (Nat.zero_le _) hK_gt
   have hK_real : (0 : ℝ) < K := Nat.cast_pos.mpr hK_pos
@@ -998,12 +1001,12 @@ lemma MatrixSumStage.exists_central_slice_carving
     rw [Finset.not_nonempty_iff_eq_empty] at hmt
     rw [hmt, Finset.sum_empty] at hsum_F_nz
     exact h1_ne hsum_F_nz.symm
-  have hw_pos : ∀ f : F_nz, w f.1 ≠ 0 ∧ 0 < (τ (w f.1)).re := fun f ↦ by
-    have hne : w f.1 ≠ 0 := (hmem_F_nz f.1).mp f.2
-    have hp := (hw_cent f.1).isStarProjection
-    have hre_nn : 0 ≤ (τ (w f.1)).re := (positiveLinearMap_map_proj_nonneg_im_zero τ hp).1
-    have him : (τ (w f.1)).im = 0 := (positiveLinearMap_map_proj_nonneg_im_zero τ hp).2
-    have hne0 : (τ (w f.1)).re ≠ 0 := fun h0 ↦ hne <| hfaith (w f.1) <| by
+  have hw_pos : ∀ f : F_nz, w f.val ≠ 0 ∧ 0 < (τ (w f.val)).re := fun f ↦ by
+    have hne : w f.val ≠ 0 := (hmem_F_nz f.val).mp f.property
+    have hp := (hw_cent f.val).isStarProjection
+    have hre_nn : 0 ≤ (τ (w f.val)).re := (positiveLinearMap_map_proj_nonneg_im_zero τ hp).1
+    have him : (τ (w f.val)).im = 0 := (positiveLinearMap_map_proj_nonneg_im_zero τ hp).2
+    have hne0 : (τ (w f.val)).re ≠ 0 := fun h0 ↦ hne <| hfaith (w f.val) <| by
       rw [hp.isSelfAdjoint.star_eq, hp.isIdempotentElem.eq]
       exact Complex.ext h0 him
     exact ⟨hne, lt_of_le_of_ne hre_nn hne0.symm⟩
@@ -1022,31 +1025,31 @@ lemma MatrixSumStage.exists_central_slice_carving
       _ = E (∑ l : Fin S.L, ∑ r : Fin (S.k l), S.e l r r) := by simp only [← map_sum]
       _ = E 1 := by rw [S.he_sum]
       _ = 1 := centerTrace_one hτ hfaith hτ_ul
-  have hf_pos_coord : ∀ f : F_nz, ∃ l : Fin S.L, 0 < (f.1 l).1 := fun f ↦ by
+  have hf_pos_coord : ∀ f : F_nz, ∃ l : Fin S.L, 0 < (f.val l).val := fun f ↦ by
     by_contra hall; push Not at hall
-    have hall0 : ∀ l : Fin S.L, (f.1 l).1 = 0 := fun l ↦ Nat.eq_zero_of_le_zero (hall l)
-    have hle_l : ∀ l : Fin S.L, w f.1 * z l ≤ ((1 / (K : ℝ) : ℝ) : ℂ) • w f.1 := fun l ↦ by
-      have hub := mul_le_mul_of_isCentralStarProjection (hw_cent f.1) (hq_ub l (f.1 l))
-      have hlhs : w f.1 * (q l (f.1 l) * z l) = w f.1 * z l := by
-        rw [← mul_assoc, hw_q f.1 l]
-      have hrhs : w f.1 * ((((((f.1 l).1 + 1 : ℕ) : ℝ) / (K : ℝ) : ℝ) : ℂ) • q l (f.1 l)) =
-          ((1 / (K : ℝ) : ℝ) : ℂ) • w f.1 := by
-        rw [mul_smul_comm, hw_q f.1 l, hall0 l]; simp
+    have hall0 : ∀ l : Fin S.L, (f.val l).val = 0 := fun l ↦ Nat.eq_zero_of_le_zero (hall l)
+    have hle_l : ∀ l : Fin S.L, w f.val * z l ≤ ((1 / (K : ℝ) : ℝ) : ℂ) • w f.val := fun l ↦ by
+      have hub := mul_le_mul_of_isCentralStarProjection (hw_cent f.val) (hq_ub l (f.val l))
+      have hlhs : w f.val * (q l (f.val l) * z l) = w f.val * z l := by
+        rw [← mul_assoc, hw_q f.val l]
+      have hrhs : w f.val * ((((((f.val l).val + 1 : ℕ) : ℝ) / (K : ℝ) : ℝ) : ℂ) • q l (f.val l)) =
+          ((1 / (K : ℝ) : ℝ) : ℂ) • w f.val := by
+        rw [mul_smul_comm, hw_q f.val l, hall0 l]; simp
       rwa [hlhs, hrhs] at hub
-    have hsum_le : w f.1 ≤
-        ((((∑ l : Fin S.L, S.k l : ℕ) : ℝ) / (K : ℝ) : ℝ) : ℂ) • w f.1 := by
-      have h1 : w f.1 = ∑ l : Fin S.L, S.k l • (w f.1 * z l) := by
-        calc w f.1 = w f.1 * 1 := (mul_one _).symm
-          _ = w f.1 * ∑ l : Fin S.L, S.k l • z l := by rw [hz_sum_one]
-          _ = ∑ l : Fin S.L, S.k l • (w f.1 * z l) := by
+    have hsum_le : w f.val ≤
+        ((((∑ l : Fin S.L, S.k l : ℕ) : ℝ) / (K : ℝ) : ℝ) : ℂ) • w f.val := by
+      have h1 : w f.val = ∑ l : Fin S.L, S.k l • (w f.val * z l) := by
+        calc w f.val = w f.val * 1 := (mul_one _).symm
+          _ = w f.val * ∑ l : Fin S.L, S.k l • z l := by rw [hz_sum_one]
+          _ = ∑ l : Fin S.L, S.k l • (w f.val * z l) := by
               rw [Finset.mul_sum]
               exact Finset.sum_congr rfl fun l _ ↦ by
                 simp only [← Nat.cast_smul_eq_nsmul ℂ, mul_smul_comm]
-      have h2 : ∑ l : Fin S.L, S.k l • (w f.1 * z l) ≤
-          ∑ l : Fin S.L, S.k l • (((1 / (K : ℝ) : ℝ) : ℂ) • w f.1) :=
+      have h2 : ∑ l : Fin S.L, S.k l • (w f.val * z l) ≤
+          ∑ l : Fin S.L, S.k l • (((1 / (K : ℝ) : ℝ) : ℂ) • w f.val) :=
         Finset.sum_le_sum fun l _ ↦ nsmul_le_nsmul_right (hle_l l) (S.k l)
-      have h3 : ∑ l : Fin S.L, S.k l • (((1 / (K : ℝ) : ℝ) : ℂ) • w f.1) =
-          ((((∑ l : Fin S.L, S.k l : ℕ) : ℝ) / (K : ℝ) : ℝ) : ℂ) • w f.1 := by
+      have h3 : ∑ l : Fin S.L, S.k l • (((1 / (K : ℝ) : ℝ) : ℂ) • w f.val) =
+          ((((∑ l : Fin S.L, S.k l : ℕ) : ℝ) / (K : ℝ) : ℝ) : ℂ) • w f.val := by
         simp_rw [← Nat.cast_smul_eq_nsmul ℂ, smul_smul, ← Finset.sum_smul]
         congr 1; push_cast; rw [← Finset.sum_mul, mul_one_div]
       exact h1.trans_le (h2.trans_eq h3)
@@ -1057,12 +1060,12 @@ lemma MatrixSumStage.exists_central_slice_carving
       (div_lt_one hK_real).mpr (Nat.cast_lt.mpr hK_gt)
     nlinarith [(hw_pos f).2]
   have heq_part : ∀ f : F_nz, ∃ g : M,
-      IsStarProjection g ∧ w f.1 * g = g ∧ 0 < (τ g).re ∧
-      E g = ((1 / (K : ℝ) : ℝ) : ℂ) • w f.1 := fun f ↦ by
+      IsStarProjection g ∧ w f.val * g = g ∧ 0 < (τ g).re ∧
+      E g = ((1 / (K : ℝ) : ℝ) : ℂ) • w f.val := fun f ↦ by
     obtain ⟨qf, hqf_p, hqf_o, hqf_e, hqf_s⟩ := exists_equal_partition_of_no_abelian
-      hno_ab hτ hfaith hτ_ul hK_pos (hw_cent f.1).isStarProjection
+      hno_ab hτ hfaith hτ_ul hK_pos (hw_cent f.val).isStarProjection
     let g := qf ⟨0, hK_pos⟩
-    have hwg : w f.1 * g = g := by
+    have hwg : w f.val * g = g := by
       rw [← hqf_s, Finset.sum_mul, Finset.sum_eq_single ⟨0, hK_pos⟩]
       · exact (hqf_p ⟨0, hK_pos⟩).isIdempotentElem.eq
       · intro i _ hi; exact hqf_o i ⟨0, hK_pos⟩ hi
@@ -1072,16 +1075,16 @@ lemma MatrixSumStage.exists_central_slice_carving
       calc E (qf i) = E (star u * u) := by rw [hu1]
         _ = E (u * star u) := centerTrace_mul_comm hτ hfaith hτ_ul (star u) u
         _ = E g := by rw [hu2]
-    have hEg : E g = ((1 / (K : ℝ) : ℝ) : ℂ) • w f.1 := by
-      have hsum_E : (K : ℂ) • E g = w f.1 := by
+    have hEg : E g = ((1 / (K : ℝ) : ℝ) : ℂ) • w f.val := by
+      have hsum_E : (K : ℂ) • E g = w f.val := by
         calc (K : ℂ) • E g = ∑ _i : Fin K, E g := by
               rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, Nat.cast_smul_eq_nsmul]
           _ = ∑ i : Fin K, E (qf i) := Finset.sum_congr rfl fun i _ ↦ (hE_eq i).symm
           _ = E (∑ i : Fin K, qf i) := (map_sum E qf Finset.univ).symm
-          _ = E (w f.1) := by rw [hqf_s]
-          _ = w f.1 := by
+          _ = E (w f.val) := by rw [hqf_s]
+          _ = w f.val := by
               simpa [mul_one, centerTrace_one] using
-                centerTrace_mul_left_of_isCentralProj hτ hfaith hτ_ul (hw_cent f.1) 1
+                centerTrace_mul_left_of_isCentralProj hτ hfaith hτ_ul (hw_cent f.val) 1
       have hK_ne : (K : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hK_pos.ne'
       have hmul := congrArg (fun x : M ↦ ((1 / (K : ℝ) : ℝ) : ℂ) • x) hsum_E
       rw [smul_smul] at hmul
@@ -1089,62 +1092,63 @@ lemma MatrixSumStage.exists_central_slice_carving
         push_cast; exact one_div_mul_cancel hK_ne
       rwa [h1, one_smul] at hmul
     have hg_pos : 0 < (τ g).re := by
-      have htr : τ g = τ (((1 / (K : ℝ) : ℝ) : ℂ) • w f.1) := by
+      have htr : τ g = τ (((1 / (K : ℝ) : ℝ) : ℂ) • w f.val) := by
         rw [← trace_centerTrace hτ hfaith hτ_ul g, hEg]
       rw [htr, map_smul, smul_eq_mul, Complex.re_ofReal_mul]
       exact mul_pos (one_div_pos.mpr hK_real) (hw_pos f).2
     exact ⟨g, hqf_p _, hwg, hg_pos, hEg⟩
   choose g₀ hg₀_p hwg₀ hg₀_pos hg₀_ct using heq_part
-  have hcarve : ∀ f : F_nz, ∀ l : Fin S.L, ∃ (pf vf : Fin (f.1 l).1 → M),
+  have hcarve : ∀ f : F_nz, ∀ l : Fin S.L, ∃ (pf vf : Fin (f.val l).val → M),
       (∀ t, IsStarProjection (pf t)) ∧
-      (∀ t, StarProjection.ProjLe (pf t) (w f.1 * e0 l)) ∧
+      (∀ t, StarProjection.ProjLe (pf t) (w f.val * e0 l)) ∧
       (∀ t₁ t₂, t₁ ≠ t₂ → pf t₁ * pf t₂ = 0) ∧
       (∀ t, star (vf t) * vf t = g₀ f ∧ vf t * star (vf t) = pf t ∧
         vf t * g₀ f = vf t ∧ pf t * vf t = vf t) ∧
-      E (w f.1 * e0 l - ∑ t, pf t) = E (w f.1 * e0 l) -
-        ((((f.1 l).1 : ℝ) / (K : ℝ) : ℝ) : ℂ) • w f.1 := fun f l ↦ by
-    have hwe_p : IsStarProjection (w f.1 * e0 l) := by
+      E (w f.val * e0 l - ∑ t, pf t) = E (w f.val * e0 l) -
+        ((((f.val l).val : ℝ) / (K : ℝ) : ℝ) : ℂ) • w f.val := fun f l ↦ by
+    have hwe_p : IsStarProjection (w f.val * e0 l) := by
       refine ⟨?_, ?_⟩
       · rw [IsIdempotentElem]
-        calc (w f.1 * e0 l) * (w f.1 * e0 l)
-            = w f.1 * ((e0 l * w f.1) * e0 l) := by simp only [mul_assoc]
-          _ = w f.1 * ((w f.1 * e0 l) * e0 l) := by rw [(hw_cent f.1).mul_comm (e0 l)]
-          _ = (w f.1 * w f.1) * (e0 l * e0 l) := by simp only [mul_assoc]
-          _ = w f.1 * e0 l := by
-              rw [(hw_cent f.1).isStarProjection.isIdempotentElem.eq,
+        calc (w f.val * e0 l) * (w f.val * e0 l)
+            = w f.val * ((e0 l * w f.val) * e0 l) := by simp only [mul_assoc]
+          _ = w f.val * ((w f.val * e0 l) * e0 l) := by rw [(hw_cent f.val).mul_comm (e0 l)]
+          _ = (w f.val * w f.val) * (e0 l * e0 l) := by simp only [mul_assoc]
+          _ = w f.val * e0 l := by
+              rw [(hw_cent f.val).isStarProjection.isIdempotentElem.eq,
                 (he0_proj l).isIdempotentElem.eq]
-      · rw [IsSelfAdjoint, star_mul, (hw_cent f.1).isStarProjection.isSelfAdjoint.star_eq,
-          (he0_proj l).isSelfAdjoint.star_eq, (hw_cent f.1).mul_comm]
-    have hwe_eq : w f.1 * (w f.1 * e0 l) = w f.1 * e0 l := by
-      rw [← mul_assoc, (hw_cent f.1).isStarProjection.isIdempotentElem.eq]
-    have hct_ge : ((((f.1 l).1 : ℝ) / (K : ℝ) : ℝ) : ℂ) • w f.1 ≤ E (w f.1 * e0 l) := by
-      have hlb := mul_le_mul_of_isCentralStarProjection (hw_cent f.1) (hq_lb l (f.1 l))
-      have hlhs : w f.1 * (((((f.1 l).1 : ℝ) / (K : ℝ) : ℝ) : ℂ) • q l (f.1 l)) =
-          ((((f.1 l).1 : ℝ) / (K : ℝ) : ℝ) : ℂ) • w f.1 := by
-        rw [mul_smul_comm, hw_q f.1 l]
-      have hrhs : w f.1 * (q l (f.1 l) * z l) = E (w f.1 * e0 l) := by
-        rw [← mul_assoc, hw_q f.1 l,
-          centerTrace_mul_left_of_isCentralProj hτ hfaith hτ_ul (hw_cent f.1)]
+      · rw [IsSelfAdjoint, star_mul, (hw_cent f.val).isStarProjection.isSelfAdjoint.star_eq,
+          (he0_proj l).isSelfAdjoint.star_eq, (hw_cent f.val).mul_comm]
+    have hwe_eq : w f.val * (w f.val * e0 l) = w f.val * e0 l := by
+      rw [← mul_assoc, (hw_cent f.val).isStarProjection.isIdempotentElem.eq]
+    have hct_ge : ((((f.val l).val : ℝ) / (K : ℝ) : ℝ) : ℂ) • w f.val ≤ E (w f.val * e0 l) := by
+      have hlb := mul_le_mul_of_isCentralStarProjection (hw_cent f.val) (hq_lb l (f.val l))
+      have hlhs : w f.val * (((((f.val l).val : ℝ) / (K : ℝ) : ℝ) : ℂ) • q l (f.val l)) =
+          ((((f.val l).val : ℝ) / (K : ℝ) : ℝ) : ℂ) • w f.val := by
+        rw [mul_smul_comm, hw_q f.val l]
+      have hrhs : w f.val * (q l (f.val l) * z l) = E (w f.val * e0 l) := by
+        rw [← mul_assoc, hw_q f.val l,
+          centerTrace_mul_left_of_isCentralProj hτ hfaith hτ_ul (hw_cent f.val)]
       rwa [hlhs, hrhs] at hlb
-    exact carve_equiv_subprojs_of_centerTrace_ge hτ hfaith hτ_ul (hw_cent f.1)
-      (hg₀_p f) (hwg₀ f) hwe_p hwe_eq hK_pos (hg₀_ct f) (f.1 l).1 hct_ge
+    exact carve_equiv_subprojs_of_centerTrace_ge hτ hfaith hτ_ul (hw_cent f.val)
+      (hg₀_p f) (hwg₀ f) hwe_p hwe_eq hK_pos (hg₀_ct f) (f.val l).val hct_ge
   choose p v hp_p hp_le hp_o hv hct_rem using fun (f : F_nz) (l : Fin S.L) ↦ hcarve f l
   have hrem_bd : ∑ f : F_nz, ∑ l : Fin S.L, (S.k l : ℝ) *
-      (τ (w f.1 * e0 l - ∑ t, p f l t)).re ≤ (∑ l : Fin S.L, S.k l : ℝ) / K := by
+      (τ (w f.val * e0 l - ∑ t, p f l t)).re ≤ (∑ l : Fin S.L, S.k l : ℝ) / K := by
     have hterm : ∀ f : F_nz, ∀ l : Fin S.L,
-        (τ (w f.1 * e0 l - ∑ t, p f l t)).re ≤ (1 / (K : ℝ)) * (τ (w f.1)).re := fun f l ↦ by
-      have hub := mul_le_mul_of_isCentralStarProjection (hw_cent f.1) (hq_ub l (f.1 l))
-      have hlhs : w f.1 * (q l (f.1 l) * z l) = E (w f.1 * e0 l) := by
-        rw [← mul_assoc, hw_q f.1 l,
-          centerTrace_mul_left_of_isCentralProj hτ hfaith hτ_ul (hw_cent f.1)]
-      have hrhs : w f.1 * ((((((f.1 l).1 + 1 : ℕ) : ℝ) / (K : ℝ) : ℝ) : ℂ) • q l (f.1 l)) =
-          (((((f.1 l).1 + 1 : ℕ) : ℝ) / (K : ℝ) : ℝ) : ℂ) • w f.1 := by
-        rw [mul_smul_comm, hw_q f.1 l]
+        (τ (w f.val * e0 l - ∑ t, p f l t)).re ≤ (1 / (K : ℝ)) * (τ (w f.val)).re := fun f l ↦ by
+      have hub := mul_le_mul_of_isCentralStarProjection (hw_cent f.val) (hq_ub l (f.val l))
+      have hlhs : w f.val * (q l (f.val l) * z l) = E (w f.val * e0 l) := by
+        rw [← mul_assoc, hw_q f.val l,
+          centerTrace_mul_left_of_isCentralProj hτ hfaith hτ_ul (hw_cent f.val)]
+      have hrhs : w f.val * ((((((f.val l).val + 1 : ℕ) : ℝ) / (K : ℝ) : ℝ) : ℂ) • q l (f.val l)) =
+          (((((f.val l).val + 1 : ℕ) : ℝ) / (K : ℝ) : ℝ) : ℂ) • w f.val := by
+        rw [mul_smul_comm, hw_q f.val l]
       rw [hlhs, hrhs] at hub
-      have hdiff_le : E (w f.1 * e0 l - ∑ t, p f l t) ≤ ((1 / (K : ℝ) : ℝ) : ℂ) • w f.1 := by
+      have hdiff_le : E (w f.val * e0 l - ∑ t, p f l t) ≤ ((1 / (K : ℝ) : ℝ) : ℂ) • w f.val := by
         rw [hct_rem f l]
-        have h1 : (((((f.1 l).1 + 1 : ℕ) : ℝ) / (K : ℝ) : ℝ) : ℂ) • w f.1 -
-            ((((f.1 l).1 : ℝ) / (K : ℝ) : ℝ) : ℂ) • w f.1 = ((1 / (K : ℝ) : ℝ) : ℂ) • w f.1 := by
+        have h1 : (((((f.val l).val + 1 : ℕ) : ℝ) / (K : ℝ) : ℝ) : ℂ) • w f.val -
+            ((((f.val l).val : ℝ) / (K : ℝ) : ℝ) : ℂ) • w f.val =
+                ((1 / (K : ℝ) : ℝ) : ℂ) • w f.val := by
           rw [← sub_smul]; congr 1; push_cast; ring
         rw [← h1]
         exact sub_le_sub_right hub _
@@ -1152,20 +1156,20 @@ lemma MatrixSumStage.exists_central_slice_carving
       rw [map_sub, trace_centerTrace, map_smul, smul_eq_mul, Complex.sub_re,
         Complex.re_ofReal_mul, Complex.zero_re] at hτ_le
       linarith
-    calc ∑ f : F_nz, ∑ l : Fin S.L, (S.k l : ℝ) * (τ (w f.1 * e0 l - ∑ t, p f l t)).re
-        ≤ ∑ f : F_nz, ∑ l : Fin S.L, (S.k l : ℝ) * ((1 / (K : ℝ)) * (τ (w f.1)).re) :=
+    calc ∑ f : F_nz, ∑ l : Fin S.L, (S.k l : ℝ) * (τ (w f.val * e0 l - ∑ t, p f l t)).re
+        ≤ ∑ f : F_nz, ∑ l : Fin S.L, (S.k l : ℝ) * ((1 / (K : ℝ)) * (τ (w f.val)).re) :=
           Finset.sum_le_sum fun f _ ↦ Finset.sum_le_sum fun l _ ↦
             mul_le_mul_of_nonneg_left (hterm f l) (Nat.cast_nonneg _)
-      _ = ((∑ l : Fin S.L, (S.k l : ℝ)) / K) * ∑ f : F_nz, (τ (w f.1)).re := by
+      _ = ((∑ l : Fin S.L, (S.k l : ℝ)) / K) * ∑ f : F_nz, (τ (w f.val)).re := by
           rw [Finset.sum_comm]
           have h1 : ∀ l : Fin S.L,
-              ∑ f : F_nz, (S.k l : ℝ) * ((1 / (K : ℝ)) * (τ (w f.1)).re) =
-                ((S.k l : ℝ) / K) * ∑ f : F_nz, (τ (w f.1)).re := fun l ↦ by
+              ∑ f : F_nz, (S.k l : ℝ) * ((1 / (K : ℝ)) * (τ (w f.val)).re) =
+                ((S.k l : ℝ) / K) * ∑ f : F_nz, (τ (w f.val)).re := fun l ↦ by
             rw [Finset.mul_sum]
             exact Finset.sum_congr rfl fun f _ ↦ by ring
           simp_rw [h1, ← Finset.sum_mul, Finset.sum_div]
       _ = (∑ l : Fin S.L, S.k l : ℝ) / K := by
-          have hsum_τ : ∑ f : F_nz, (τ (w f.1)).re = 1 := by
+          have hsum_τ : ∑ f : F_nz, (τ (w f.val)).re = 1 := by
             have h1 : (∑ f ∈ F_nz, w f) = 1 := hsum_F_nz
             have h2 := congrArg (fun x : M ↦ (τ x).re) h1
             rw [map_sum, Complex.re_sum, hτ.map_one, Complex.one_re] at h2

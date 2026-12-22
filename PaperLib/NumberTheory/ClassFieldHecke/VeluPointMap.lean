@@ -201,21 +201,21 @@ public theorem pointMap_velu_eq_zero_iff {F : Type*} [Field F] [DecidableEq F]
     have hinf : 1 < (Place.infinity W₂).valuation W₂.genericX := by
       rw [Place.valuation_infinity, WeierstrassCurve.Affine.genericX_eq_algebraMap]
       exact WeierstrassCurve.Affine.one_lt_infinityPlace_X W₂
-    have hlt : 1 < (W₁.pointEquivDegreeOnePlace Q).1.valuation (W₁.veluX Φ) := by
+    have hlt : 1 < (W₁.pointEquivDegreeOnePlace Q).val.valuation (W₁.veluX Φ) := by
       rw [← hX]
       exact not_le.mp ((Valuation.isEquiv_iff_val_le_one.mp heq).not.mpr (not_le_of_gt hinf))
     obtain ⟨R, hR⟩ := (W₁.one_lt_valuation_veluX_iff Φ _).mp hlt
     rw [← WeierstrassCurve.Affine.coe_pointEquivDegreeOnePlace_zero,
-      ← WeierstrassCurve.Affine.Point.zero_def, ← e.apply_symm_apply R.1,
+      ← WeierstrassCurve.Affine.Point.zero_def, ← e.apply_symm_apply R.val,
       WeierstrassCurve.Affine.translation_smul_pointEquivDegreeOnePlace, zero_sub] at hR
-    have hQeq : Q = -e.symm R.1 := (W₁.pointEquivDegreeOnePlace).injective (Subtype.ext hR)
+    have hQeq : Q = -e.symm R.val := (W₁.pointEquivDegreeOnePlace).injective (Subtype.ext hR)
     rw [hQeq, map_neg, e.apply_symm_apply]
-    exact Φ.neg_mem R.2
+    exact Φ.neg_mem R.property
   · intro hQΦ
-    have hlt : 1 < (W₁.pointEquivDegreeOnePlace Q).1.valuation (W₁.veluX Φ) := by
+    have hlt : 1 < (W₁.pointEquivDegreeOnePlace Q).val.valuation (W₁.veluX Φ) := by
       rw [W₁.one_lt_valuation_veluX_iff Φ]
       refine ⟨⟨-e Q, Φ.neg_mem hQΦ⟩, ?_⟩
-      have hneg : (⟨-e Q, Φ.neg_mem hQΦ⟩ : Φ).1 = e (-Q) := by simp
+      have hneg : (⟨-e Q, Φ.neg_mem hQΦ⟩ : Φ).val = e (-Q) := by simp
       rw [hneg, ← WeierstrassCurve.Affine.coe_pointEquivDegreeOnePlace_zero,
         ← WeierstrassCurve.Affine.Point.zero_def,
         WeierstrassCurve.Affine.translation_smul_pointEquivDegreeOnePlace, zero_sub, neg_neg]
@@ -232,7 +232,7 @@ public theorem pointMap_velu_eq_zero_iff {F : Type*} [Field F] [DecidableEq F]
           (W₂.genericX - algebraMap F W₂.FunctionField x') (algebraMap F W₂.FunctionField x')
         rw [sub_add_cancel] at hadd
         exact hadd.trans (max_le hsub.le hc)
-      have hle : (W₁.pointEquivDegreeOnePlace Q).1.valuation (W₁.veluX Φ) ≤ 1 := by
+      have hle : (W₁.pointEquivDegreeOnePlace Q).val.valuation (W₁.veluX Φ) ≤ 1 := by
         rw [← hX]
         exact (Valuation.isEquiv_iff_val_le_one.mp heq).mpr hxle
       exact hlt.not_ge hle
@@ -279,91 +279,91 @@ public theorem pointMap_velu_coords {F : Type*} [Field F] [DecidableEq F]
     (Hom.ofIsogeny ψ).pointMap Q ≠ 0 ∧
       ((Hom.ofIsogeny ψ).pointMap Q).xCoord =
         ∑ R : Φ, (WeierstrassCurve.Affine.Point.xCoord
-          (Q + (WeierstrassCurve.Affine.Point.equivBaseChangeSelf W₁).symm R.1) -
-            WeierstrassCurve.Affine.Point.xCoord R.1) ∧
+          (Q + (WeierstrassCurve.Affine.Point.equivBaseChangeSelf W₁).symm R.val) -
+            WeierstrassCurve.Affine.Point.xCoord R.val) ∧
       ((Hom.ofIsogeny ψ).pointMap Q).yCoord =
         ∑ R : Φ, (WeierstrassCurve.Affine.Point.yCoord
-          (Q + (WeierstrassCurve.Affine.Point.equivBaseChangeSelf W₁).symm R.1) -
-            WeierstrassCurve.Affine.Point.yCoord R.1) := by
+          (Q + (WeierstrassCurve.Affine.Point.equivBaseChangeSelf W₁).symm R.val) -
+            WeierstrassCurve.Affine.Point.yCoord R.val) := by
   let _ := Fintype.ofFinite Φ
   set e := WeierstrassCurve.Affine.Point.equivBaseChangeSelf W₁
   have hne : (Hom.ofIsogeny ψ).pointMap Q ≠ 0 := by
     rw [ne_eq, pointMap_velu_eq_zero_iff Φ ψ hX Q]; exact hQ
   rcases hP : (Hom.ofIsogeny ψ).pointMap Q with _ | ⟨x', y', h'⟩
   · exact (hne hP).elim
-  · have hQR_ne : ∀ R : Φ, Q + e.symm R.1 ≠ 0 := fun R h0 ↦ by
+  · have hQR_ne : ∀ R : Φ, Q + e.symm R.val ≠ 0 := fun R h0 ↦ by
       apply hQ
       rw [eq_neg_of_add_eq_zero_left h0, map_neg, e.apply_symm_apply]
-      exact Φ.neg_mem R.2
+      exact Φ.neg_mem R.property
     have heq := Hom.isEquiv_comap_pointMap_ofIsogeny ψ Q
     rw [hP, WeierstrassCurve.Affine.coe_pointEquivDegreeOnePlace_some] at heq
     refine ⟨by simp, ?_, ?_⟩
     · simp only [WeierstrassCurve.Affine.Point.xCoord_some]
-      have hx' : (W₁.pointEquivDegreeOnePlace Q).1.valuation
+      have hx' : (W₁.pointEquivDegreeOnePlace Q).val.valuation
           (W₁.veluX Φ - algebraMap F W₁.FunctionField x') < 1 := by
         have h1 := WeierstrassCurve.Affine.valuation_pointPlace_genericX_sub_lt_one W₂ h'.1
         have h2 := (Valuation.isEquiv_iff_val_lt_one.mp heq).mpr h1
         rwa [Valuation.comap_apply, RingHom.coe_coe, map_sub, hX, AlgHom.commutes] at h2
-      have hsum : (W₁.pointEquivDegreeOnePlace Q).1.valuation
+      have hsum : (W₁.pointEquivDegreeOnePlace Q).val.valuation
           (W₁.veluX Φ - algebraMap F W₁.FunctionField
-            (∑ R : Φ, (WeierstrassCurve.Affine.Point.xCoord (Q + e.symm R.1) -
-              WeierstrassCurve.Affine.Point.xCoord R.1))) < 1 := by
+            (∑ R : Φ, (WeierstrassCurve.Affine.Point.xCoord (Q + e.symm R.val) -
+              WeierstrassCurve.Affine.Point.xCoord R.val))) < 1 := by
         have hrew : W₁.veluX Φ - algebraMap F W₁.FunctionField
-            (∑ R : Φ, (WeierstrassCurve.Affine.Point.xCoord (Q + e.symm R.1) -
-              WeierstrassCurve.Affine.Point.xCoord R.1)) =
-            ∑ R : Φ, (WeierstrassCurve.Affine.translation W₁ R.1 W₁.genericX -
+            (∑ R : Φ, (WeierstrassCurve.Affine.Point.xCoord (Q + e.symm R.val) -
+              WeierstrassCurve.Affine.Point.xCoord R.val)) =
+            ∑ R : Φ, (WeierstrassCurve.Affine.translation W₁ R.val W₁.genericX -
               algebraMap F W₁.FunctionField
-                (WeierstrassCurve.Affine.Point.xCoord (Q + e.symm R.1))) := by
+                (WeierstrassCurve.Affine.Point.xCoord (Q + e.symm R.val))) := by
           rw [WeierstrassCurve.Affine.veluX_def, Finset.sum_sub_distrib, map_sub, map_sum,
             map_sum, sub_sub_sub_cancel_right, Finset.sum_sub_distrib]
         rw [hrew]
         refine valuation_sum_lt_one _ _ _ fun R _ ↦ ?_
-        rcases hQR : Q + e.symm R.1 with _ | ⟨a, b, hab⟩
+        rcases hQR : Q + e.symm R.val with _ | ⟨a, b, hab⟩
         · exact (hQR_ne R hQR).elim
         · rw [WeierstrassCurve.Affine.Point.xCoord_some]
-          have hsmul : WeierstrassCurve.Affine.translation W₁ R.1 •
-              (W₁.pointEquivDegreeOnePlace (Q + e.symm R.1)).1 =
-              (W₁.pointEquivDegreeOnePlace Q).1 := by
-            set R₀ := e.symm R.1
-            have hR1 : R.1 = e R₀ := (e.apply_symm_apply R.1).symm
+          have hsmul : WeierstrassCurve.Affine.translation W₁ R.val •
+              (W₁.pointEquivDegreeOnePlace (Q + e.symm R.val)).val =
+              (W₁.pointEquivDegreeOnePlace Q).val := by
+            set R₀ := e.symm R.val
+            have hR1 : R.val = e R₀ := (e.apply_symm_apply R.val).symm
             rw [hR1, WeierstrassCurve.Affine.translation_smul_pointEquivDegreeOnePlace,
               add_sub_cancel_right]
-          rw [← hsmul, ← (WeierstrassCurve.Affine.translation W₁ R.1).commutes a,
+          rw [← hsmul, ← (WeierstrassCurve.Affine.translation W₁ R.val).commutes a,
             ← map_sub, Place.valuation_smul_apply, hQR,
             WeierstrassCurve.Affine.coe_pointEquivDegreeOnePlace_some]
           exact WeierstrassCurve.Affine.valuation_pointPlace_genericX_sub_lt_one W₁ hab.1
       exact eq_of_place_valuation_sub_lt_one _ hx' hsum
     · simp only [WeierstrassCurve.Affine.Point.yCoord_some]
-      have hy' : (W₁.pointEquivDegreeOnePlace Q).1.valuation
+      have hy' : (W₁.pointEquivDegreeOnePlace Q).val.valuation
           (W₁.veluY Φ - algebraMap F W₁.FunctionField y') < 1 := by
         have h1 := WeierstrassCurve.Affine.valuation_pointPlace_genericY_sub_lt_one W₂ h'.1
         have h2 := (Valuation.isEquiv_iff_val_lt_one.mp heq).mpr h1
         rwa [Valuation.comap_apply, RingHom.coe_coe, map_sub, hY, AlgHom.commutes] at h2
-      have hsum : (W₁.pointEquivDegreeOnePlace Q).1.valuation
+      have hsum : (W₁.pointEquivDegreeOnePlace Q).val.valuation
           (W₁.veluY Φ - algebraMap F W₁.FunctionField
-            (∑ R : Φ, (WeierstrassCurve.Affine.Point.yCoord (Q + e.symm R.1) -
-              WeierstrassCurve.Affine.Point.yCoord R.1))) < 1 := by
+            (∑ R : Φ, (WeierstrassCurve.Affine.Point.yCoord (Q + e.symm R.val) -
+              WeierstrassCurve.Affine.Point.yCoord R.val))) < 1 := by
         have hrew : W₁.veluY Φ - algebraMap F W₁.FunctionField
-            (∑ R : Φ, (WeierstrassCurve.Affine.Point.yCoord (Q + e.symm R.1) -
-              WeierstrassCurve.Affine.Point.yCoord R.1)) =
-            ∑ R : Φ, (WeierstrassCurve.Affine.translation W₁ R.1 W₁.genericY -
+            (∑ R : Φ, (WeierstrassCurve.Affine.Point.yCoord (Q + e.symm R.val) -
+              WeierstrassCurve.Affine.Point.yCoord R.val)) =
+            ∑ R : Φ, (WeierstrassCurve.Affine.translation W₁ R.val W₁.genericY -
               algebraMap F W₁.FunctionField
-                (WeierstrassCurve.Affine.Point.yCoord (Q + e.symm R.1))) := by
+                (WeierstrassCurve.Affine.Point.yCoord (Q + e.symm R.val))) := by
           rw [WeierstrassCurve.Affine.veluY_def, Finset.sum_sub_distrib, map_sub, map_sum,
             map_sum, sub_sub_sub_cancel_right, Finset.sum_sub_distrib]
         rw [hrew]
         refine valuation_sum_lt_one _ _ _ fun R _ ↦ ?_
-        rcases hQR : Q + e.symm R.1 with _ | ⟨a, b, hab⟩
+        rcases hQR : Q + e.symm R.val with _ | ⟨a, b, hab⟩
         · exact (hQR_ne R hQR).elim
         · rw [WeierstrassCurve.Affine.Point.yCoord_some]
-          have hsmul : WeierstrassCurve.Affine.translation W₁ R.1 •
-              (W₁.pointEquivDegreeOnePlace (Q + e.symm R.1)).1 =
-              (W₁.pointEquivDegreeOnePlace Q).1 := by
-            set R₀ := e.symm R.1
-            have hR1 : R.1 = e R₀ := (e.apply_symm_apply R.1).symm
+          have hsmul : WeierstrassCurve.Affine.translation W₁ R.val •
+              (W₁.pointEquivDegreeOnePlace (Q + e.symm R.val)).val =
+              (W₁.pointEquivDegreeOnePlace Q).val := by
+            set R₀ := e.symm R.val
+            have hR1 : R.val = e R₀ := (e.apply_symm_apply R.val).symm
             rw [hR1, WeierstrassCurve.Affine.translation_smul_pointEquivDegreeOnePlace,
               add_sub_cancel_right]
-          rw [← hsmul, ← (WeierstrassCurve.Affine.translation W₁ R.1).commutes b,
+          rw [← hsmul, ← (WeierstrassCurve.Affine.translation W₁ R.val).commutes b,
             ← map_sub, Place.valuation_smul_apply, hQR,
             WeierstrassCurve.Affine.coe_pointEquivDegreeOnePlace_some]
           exact WeierstrassCurve.Affine.valuation_pointPlace_genericY_sub_lt_one W₁ hab.1
@@ -447,13 +447,13 @@ public theorem functionField_map_veluX_veluY {F K : Type*} [Field F] [Field K]
     congr 1
     · refine Finset.sum_equiv eΦ (by simp) fun R _ ↦ ?_
       have hR := WeierstrassCurve.Affine.FunctionField.map_translation W f
-        ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf W).symm R.1) W.genericX
+        ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf W).symm R.val) W.genericX
       rw [AddEquiv.apply_symm_apply] at hR
       rw [hR, WeierstrassCurve.Affine.FunctionField.map_genericX]
       rfl
     · congr 1
       refine Finset.sum_equiv eΦ (by simp) fun R _ ↦ ?_
-      change f R.1.xCoord = (mapAlongSelfHom W f R.1).xCoord
+      change f R.val.xCoord = (mapAlongSelfHom W f R.val).xCoord
       rw [mapAlongSelfHom_apply, xCoord_equivBaseChangeSelf (W.map f),
         WeierstrassCurve.Affine.Point.xCoord_mapAlong, ← xCoord_equivBaseChangeSelf W,
         AddEquiv.apply_symm_apply]
@@ -462,13 +462,13 @@ public theorem functionField_map_veluX_veluY {F K : Type*} [Field F] [Field K]
     congr 1
     · refine Finset.sum_equiv eΦ (by simp) fun R _ ↦ ?_
       have hR := WeierstrassCurve.Affine.FunctionField.map_translation W f
-        ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf W).symm R.1) W.genericY
+        ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf W).symm R.val) W.genericY
       rw [AddEquiv.apply_symm_apply] at hR
       rw [hR, WeierstrassCurve.Affine.FunctionField.map_genericY]
       rfl
     · congr 1
       refine Finset.sum_equiv eΦ (by simp) fun R _ ↦ ?_
-      change f R.1.yCoord = (mapAlongSelfHom W f R.1).yCoord
+      change f R.val.yCoord = (mapAlongSelfHom W f R.val).yCoord
       rw [mapAlongSelfHom_apply, yCoord_equivBaseChangeSelf (W.map f), yCoord_mapAlong,
         ← yCoord_equivBaseChangeSelf W, AddEquiv.apply_symm_apply]
 
@@ -499,7 +499,7 @@ public theorem pointMap_variableChangeIsogeny_some {F : Type*} [Field F] [Decida
       Isogeny.variableChangePullback_apply, WeierstrassCurve.Affine.CoordinateRing.mk,
       AdjoinRoot.mk_X, WeierstrassCurve.Affine.CoordinateRing.variableChangeEquiv_symm_root]
     simp [VariableChange.inv_def, ← IsScalarTower.algebraMap_apply]
-  set vQ := (W₁.pointEquivDegreeOnePlace (.some x y h)).1
+  set vQ := (W₁.pointEquivDegreeOnePlace (.some x y h)).val
   have hxQ : vQ.valuation (W₁.genericX - algebraMap F W₁.FunctionField x) < 1 := by
     dsimp only [vQ]
     rw [WeierstrassCurve.Affine.coe_pointEquivDegreeOnePlace_some]
@@ -739,7 +739,7 @@ public theorem exists_five_points_det_ne_zero {F : Type*} [Field F] [IsAlgClosed
     ∃ R : Fin 5 → W.toAffine.Point, (∀ i, R i ≠ 0) ∧
       (Matrix.of fun i ↦ curveRow (R i).xCoord (R i).yCoord).det ≠ 0 := by
   let S : Set (Fin 5 → F) :=
-    Set.range fun P : {P : W.toAffine.Point // P ≠ 0} ↦ curveRow P.1.xCoord P.1.yCoord
+    Set.range fun P : {P : W.toAffine.Point // P ≠ 0} ↦ curveRow P.val.xCoord P.val.yCoord
   have hspan : Submodule.span F S = ⊤ := by
     by_contra hlt
     obtain ⟨f, hf_ne, hf_ker⟩ :=
@@ -753,7 +753,7 @@ public theorem exists_five_points_det_ne_zero {F : Type*} [Field F] [IsAlgClosed
       have hns : W.toAffine.Nonsingular x y :=
         WeierstrassCurve.Affine.equation_iff_nonsingular.mp hxy
       let P : {P : W.toAffine.Point // P ≠ 0} := ⟨.some x y hns, by simp⟩
-      have h0 : f (curveRow P.1.xCoord P.1.yCoord) = 0 :=
+      have h0 : f (curveRow P.val.xCoord P.val.yCoord) = 0 :=
         hf_ker (Submodule.subset_span ⟨P, rfl⟩)
       rw [hf_eval] at h0
       simpa [P, curveRow, Fin.sum_univ_five] using h0
@@ -769,11 +769,11 @@ public theorem exists_five_points_det_ne_zero {F : Type*} [Field F] [IsAlgClosed
   have _ : Finite I := Nat.finite_of_card_ne_zero (by omega)
   let eI : Fin 5 ≃ I := (Finite.equivFinOfCardEq hcard).symm
   have hchoose : ∀ i : Fin 5, ∃ P : {P : W.toAffine.Point // P ≠ 0},
-      curveRow P.1.xCoord P.1.yCoord = (eI i).1 := fun i ↦ hIS (eI i).2
+      curveRow P.val.xCoord P.val.yCoord = (eI i).val := fun i ↦ hIS (eI i).property
   choose P hP using hchoose
-  refine ⟨fun i ↦ (P i).1, fun i ↦ (P i).2, ?_⟩
-  have hli : LinearIndependent F (fun i : Fin 5 ↦ curveRow (P i).1.xCoord (P i).1.yCoord) := by
-    have : (fun i : Fin 5 ↦ curveRow (P i).1.xCoord (P i).1.yCoord) =
+  refine ⟨fun i ↦ (P i).val, fun i ↦ (P i).property, ?_⟩
+  have hli : LinearIndependent F (fun i : Fin 5 ↦ curveRow (P i).val.xCoord (P i).val.yCoord) := by
+    have : (fun i : Fin 5 ↦ curveRow (P i).val.xCoord (P i).val.yCoord) =
         (fun j : I ↦ (j : Fin 5 → F)) ∘ eI := by
       ext i j; exact congrFun (hP i) j
     rw [this]; exact hliI.comp eI eI.injective
@@ -1126,8 +1126,8 @@ public theorem velu_pointMap_reduction {M : Type*} [Field M] [ValuativeRel M]
     (heΦ : ∀ R : Φ,
       AddEquiv.cast (M := fun E : WeierstrassCurve 𝓀[M] ↦ E.toAffine.Point) hred
         (WeierstrassCurve.Affine.Point.reductionHom (valuation M)
-          ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf W.toAffine).symm R.1)) =
-      (WeierstrassCurve.Affine.Point.equivBaseChangeSelf Wres.toAffine).symm (eΦ R).1)
+          ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf W.toAffine).symm R.val)) =
+      (WeierstrassCurve.Affine.Point.equivBaseChangeSelf Wres.toAffine).symm (eΦ R).val)
     (ψ_V : Isogeny W.toAffine V.toAffine)
     (hψV_X : ψ_V.fieldPullback V.toAffine.genericX = W.toAffine.veluX Φ)
     (hψV_Y : ψ_V.fieldPullback V.toAffine.genericY = W.toAffine.veluY Φ)
@@ -1160,29 +1160,29 @@ public theorem velu_pointMap_reduction {M : Type*} [Field M] [ValuativeRel M]
     rw [AddEquiv.symm_apply_apply] at h1
     have h2 := congrArg (WeierstrassCurve.Affine.Point.equivBaseChangeSelf Wres.toAffine) h1
     rw [AddEquiv.apply_symm_apply] at h2
-    exact h2.symm ▸ (eΦ ⟨_, hmem⟩).2
+    exact h2.symm ▸ (eΦ ⟨_, hmem⟩).property
   obtain ⟨hVQ_ne, hVQ_x, hVQ_y⟩ := pointMap_velu_coords Φ ψ_V hψV_X hψV_Y hQ_not
   obtain ⟨hVQb_ne, hVQb_x, hVQb_y⟩ :=
     pointMap_velu_coords Φ_res ψ_Vres hψVres_X hψVres_Y hQbar_not
   have hterm : ∀ R : Φ,
       valuation M (WeierstrassCurve.Affine.Point.xCoord
-        (Q + (WeierstrassCurve.Affine.Point.equivBaseChangeSelf W.toAffine).symm R.1)) ≤ 1 ∧
+        (Q + (WeierstrassCurve.Affine.Point.equivBaseChangeSelf W.toAffine).symm R.val)) ≤ 1 ∧
       valuation M (WeierstrassCurve.Affine.Point.yCoord
-        (Q + (WeierstrassCurve.Affine.Point.equivBaseChangeSelf W.toAffine).symm R.1)) ≤ 1 ∧
-      valuation M R.1.xCoord ≤ 1 ∧
-      valuation M R.1.yCoord ≤ 1 ∧
+        (Q + (WeierstrassCurve.Affine.Point.equivBaseChangeSelf W.toAffine).symm R.val)) ≤ 1 ∧
+      valuation M R.val.xCoord ≤ 1 ∧
+      valuation M R.val.yCoord ≤ 1 ∧
       ∀ (h1 : _ ∈ 𝒪[M]) (h2 : _ ∈ 𝒪[M])
-        (h3 : R.1.xCoord ∈ 𝒪[M]) (h4 : R.1.yCoord ∈ 𝒪[M]),
-        residue 𝒪[M] ⟨_, h1⟩ - residue 𝒪[M] ⟨R.1.xCoord, h3⟩ =
+        (h3 : R.val.xCoord ∈ 𝒪[M]) (h4 : R.val.yCoord ∈ 𝒪[M]),
+        residue 𝒪[M] ⟨_, h1⟩ - residue 𝒪[M] ⟨R.val.xCoord, h3⟩ =
           WeierstrassCurve.Affine.Point.xCoord
             (Qbar + (WeierstrassCurve.Affine.Point.equivBaseChangeSelf Wres.toAffine).symm
-              (eΦ R).1) - (eΦ R).1.xCoord ∧
-        residue 𝒪[M] ⟨_, h2⟩ - residue 𝒪[M] ⟨R.1.yCoord, h4⟩ =
+              (eΦ R).val) - (eΦ R).val.xCoord ∧
+        residue 𝒪[M] ⟨_, h2⟩ - residue 𝒪[M] ⟨R.val.yCoord, h4⟩ =
           WeierstrassCurve.Affine.Point.yCoord
             (Qbar + (WeierstrassCurve.Affine.Point.equivBaseChangeSelf Wres.toAffine).symm
-              (eΦ R).1) - (eΦ R).1.yCoord := fun R ↦ by
-    set R₀ := (WeierstrassCurve.Affine.Point.equivBaseChangeSelf W.toAffine).symm R.1
-    set Rbar₀ := (WeierstrassCurve.Affine.Point.equivBaseChangeSelf Wres.toAffine).symm (eΦ R).1
+              (eΦ R).val) - (eΦ R).val.yCoord := fun R ↦ by
+    set R₀ := (WeierstrassCurve.Affine.Point.equivBaseChangeSelf W.toAffine).symm R.val
+    set Rbar₀ := (WeierstrassCurve.Affine.Point.equivBaseChangeSelf Wres.toAffine).symm (eΦ R).val
     have hR₀_red : eW (red_raw R₀) = Rbar₀ := heΦ R
     have hQR_red : eW (red_raw (Q + R₀)) = Qbar + Rbar₀ := by
       rw [map_add, map_add, hR₀_red]
@@ -1193,26 +1193,26 @@ public theorem velu_pointMap_reduction {M : Type*} [Field M] [ValuativeRel M]
       change WeierstrassCurve.Affine.Point.equivBaseChangeSelf Wres.toAffine Qbar ∈ Φ_res
       rw [eq_neg_of_add_eq_zero_left h1, map_neg]
       simp only [Rbar₀, AddEquiv.apply_symm_apply]
-      exact Φ_res.neg_mem (eΦ R).2
+      exact Φ_res.neg_mem (eΦ R).property
     obtain ⟨_, hqx, hqy, hqres⟩ := reductionHom_coords_of_ne_zero hQR_red_ne
-    have hR_int : valuation M R.1.xCoord ≤ 1 ∧ valuation M R.1.yCoord ≤ 1 ∧
-        ∀ (h3 : R.1.xCoord ∈ 𝒪[M]) (h4 : R.1.yCoord ∈ 𝒪[M]),
-          residue 𝒪[M] ⟨R.1.xCoord, h3⟩ = (eΦ R).1.xCoord ∧
-          residue 𝒪[M] ⟨R.1.yCoord, h4⟩ = (eΦ R).1.yCoord := by
-      rcases eq_or_ne R.1 0 with hR0 | hRne
+    have hR_int : valuation M R.val.xCoord ≤ 1 ∧ valuation M R.val.yCoord ≤ 1 ∧
+        ∀ (h3 : R.val.xCoord ∈ 𝒪[M]) (h4 : R.val.yCoord ∈ 𝒪[M]),
+          residue 𝒪[M] ⟨R.val.xCoord, h3⟩ = (eΦ R).val.xCoord ∧
+          residue 𝒪[M] ⟨R.val.yCoord, h4⟩ = (eΦ R).val.yCoord := by
+      rcases eq_or_ne R.val 0 with hR0 | hRne
       · have hR₀0 : R₀ = 0 := by simp [R₀, hR0]
-        have he0 : (eΦ R).1 = 0 := by
+        have he0 : (eΦ R).val = 0 := by
           have h1 : eW (red_raw R₀) = Rbar₀ := hR₀_red
           rw [hR₀0, map_zero, map_zero] at h1
           exact (WeierstrassCurve.Affine.Point.equivBaseChangeSelf Wres.toAffine).symm.injective
             (h1.symm.trans (map_zero _).symm)
         refine ⟨by simp [hR0], by simp [hR0], fun h3 h4 ↦ ?_⟩
-        have hx0 : (⟨R.1.xCoord, h3⟩ : 𝒪[M]) = 0 := Subtype.ext (by simp [hR0])
-        have hy0 : (⟨R.1.yCoord, h4⟩ : 𝒪[M]) = 0 := Subtype.ext (by simp [hR0])
+        have hx0 : (⟨R.val.xCoord, h3⟩ : 𝒪[M]) = 0 := Subtype.ext (by simp [hR0])
+        have hy0 : (⟨R.val.yCoord, h4⟩ : 𝒪[M]) = 0 := Subtype.ext (by simp [hR0])
         simp [hx0, hy0, he0]
       · have hRred_ne : red_raw R₀ ≠ 0 := by
           intro h0
-          have hbar0 : (eΦ R).1 = 0 := by
+          have hbar0 : (eΦ R).val = 0 := by
             have h1 : eW (red_raw R₀) = Rbar₀ := hR₀_red
             rw [h0, map_zero] at h1
             exact (WeierstrassCurve.Affine.Point.equivBaseChangeSelf Wres.toAffine).symm.injective
@@ -1222,32 +1222,32 @@ public theorem velu_pointMap_reduction {M : Type*} [Field M] [ValuativeRel M]
             have h1 : eW (red_raw
                 ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf W.toAffine).symm 0)) =
                 (WeierstrassCurve.Affine.Point.equivBaseChangeSelf Wres.toAffine).symm
-                  (eΦ 0).1 := heΦ 0
+                  (eΦ 0).val := heΦ 0
             simp only [map_zero] at h1
             exact (WeierstrassCurve.Affine.Point.equivBaseChangeSelf Wres.toAffine).symm.injective
               (h1.symm.trans (map_zero _).symm)
           exact hRne (congrArg Subtype.val
             (eΦ.injective ((Subtype.ext hbar0).trans h0_eq.symm)))
         obtain ⟨_, hrx, hry, hrres⟩ := reductionHom_coords_of_ne_zero hRred_ne
-        have hrx' : R.1.xCoord = R₀.xCoord := by
+        have hrx' : R.val.xCoord = R₀.xCoord := by
           symm; rw [← xCoord_equivBaseChangeSelf W.toAffine R₀, AddEquiv.apply_symm_apply]
-        have hry' : R.1.yCoord = R₀.yCoord := by
+        have hry' : R.val.yCoord = R₀.yCoord := by
           symm; rw [← yCoord_equivBaseChangeSelf W.toAffine R₀, AddEquiv.apply_symm_apply]
         refine ⟨by rwa [hrx'], by rwa [hry'], fun h3 h4 ↦ ?_⟩
         have hr := hrres (by rwa [← hrx']) (by rwa [← hry'])
-        have h3eq : (⟨R.1.xCoord, h3⟩ : 𝒪[M]) = ⟨R₀.xCoord, by rwa [← hrx']⟩ :=
+        have h3eq : (⟨R.val.xCoord, h3⟩ : 𝒪[M]) = ⟨R₀.xCoord, by rwa [← hrx']⟩ :=
           Subtype.ext hrx'
-        have h4eq : (⟨R.1.yCoord, h4⟩ : 𝒪[M]) = ⟨R₀.yCoord, by rwa [← hry']⟩ :=
+        have h4eq : (⟨R.val.yCoord, h4⟩ : 𝒪[M]) = ⟨R₀.yCoord, by rwa [← hry']⟩ :=
           Subtype.ext hry'
-        have hx_cast : (red_raw R₀).xCoord = (eΦ R).1.xCoord := by
+        have hx_cast : (red_raw R₀).xCoord = (eΦ R).val.xCoord := by
           rw [← xCoord_cast_eq hred (red_raw R₀)]
-          change (eW (red_raw R₀)).xCoord = (eΦ R).1.xCoord
+          change (eW (red_raw R₀)).xCoord = (eΦ R).val.xCoord
           rw [hR₀_red]
           simp only [Rbar₀, ← xCoord_equivBaseChangeSelf Wres.toAffine,
             AddEquiv.apply_symm_apply]
-        have hy_cast : (red_raw R₀).yCoord = (eΦ R).1.yCoord := by
+        have hy_cast : (red_raw R₀).yCoord = (eΦ R).val.yCoord := by
           rw [← yCoord_cast_eq hred (red_raw R₀)]
-          change (eW (red_raw R₀)).yCoord = (eΦ R).1.yCoord
+          change (eW (red_raw R₀)).yCoord = (eΦ R).val.yCoord
           rw [hR₀_red]
           simp only [Rbar₀, ← yCoord_equivBaseChangeSelf Wres.toAffine,
             AddEquiv.apply_symm_apply]
@@ -1261,8 +1261,8 @@ public theorem velu_pointMap_reduction {M : Type*} [Field M] [ValuativeRel M]
     have hqy_cast : (red_raw (Q + R₀)).yCoord = (Qbar + Rbar₀).yCoord := by
       rw [← yCoord_cast_eq hred (red_raw (Q + R₀))]
       exact congrArg WeierstrassCurve.Affine.Point.yCoord hQR_red
-    exact ⟨by rw [hq.1, hr.1]; exact congrArg (· - (eΦ R).1.xCoord) hqx_cast,
-      by rw [hq.2, hr.2]; exact congrArg (· - (eΦ R).1.yCoord) hqy_cast⟩
+    exact ⟨by rw [hq.1, hr.1]; exact congrArg (· - (eΦ R).val.xCoord) hqx_cast,
+      by rw [hq.2, hr.2]; exact congrArg (· - (eΦ R).val.yCoord) hqy_cast⟩
   let sx : Φ → 𝒪[M] := fun R ↦
     ⟨_, (Valuation.mem_integer_iff (valuation M) _).2 (hterm R).1⟩ -
       ⟨_, (Valuation.mem_integer_iff (valuation M) _).2 (hterm R).2.2.1⟩

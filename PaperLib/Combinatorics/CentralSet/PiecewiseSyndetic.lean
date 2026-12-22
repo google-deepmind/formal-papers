@@ -85,6 +85,8 @@ proves the Furstenberg--Glasner progression abundance theorem in additive commut
   DOI `10.1016/j.jcta.2005.11.003`.
 - N. Hindman and D. Strauss, *Algebra in the Stone--Čech Compactification*, De Gruyter, 2011,
   DOI `10.1515/9783110258356`.
+* Sayan Goswami, *An infinitary Zero sum theorem*, arXiv:2202.01070 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -594,7 +596,7 @@ theorem isAddPiecewiseSyndeticSet_iff_exists_minimal_closedLeftIdeal
         have hchoose : ∀ b ∈ ht_fin.toFinset, ∃ x : α, leftAddPreimageSet x W = b := fun b hb ↦
           htS (ht_fin.mem_toFinset.mp hb)
         choose g hg using hchoose
-        let K : Finset α := ht_fin.toFinset.attach.image fun b ↦ g b.1 b.2
+        let K : Finset α := ht_fin.toFinset.attach.image fun b ↦ g b.val b.property
         obtain ⟨y, hy⟩ := isAddThickSet_iff_iInter_nonempty.mp hW K
         refine ⟨y, Set.mem_sInter.mpr fun b hb ↦ ?_⟩
         have hb' : b ∈ ht_fin.toFinset := ht_fin.mem_toFinset.mpr hb

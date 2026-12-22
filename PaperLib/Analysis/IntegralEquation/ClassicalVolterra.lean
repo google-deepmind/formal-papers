@@ -7,7 +7,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # The Classical Volterra Operator on $L^2([0, 1])$
@@ -49,6 +49,11 @@ norm formula $\|V\| = 2 / \pi$, non-normality, and non-nilpotency.
 - `MeasureTheory.norm_volterraL2CLM`, `MeasureTheory.not_isStarNormal_volterraL2CLM`,
   `MeasureTheory.not_isNilpotent_volterraL2CLM`: Halmos's norm theorem $\|V\| = 2 / \pi$,
   non-normality, and non-nilpotency.
+
+## References
+
+* Thomas Ransford, *The norm of the resolvent of the Volterra operator*, arXiv:2206.09937 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -690,7 +695,7 @@ private lemma schur_enorm_sq_pointwise {𝕜 : Type*} [RCLike 𝕜] (f : Lp 𝕜
     exact eNorm_integral_le_lintegral_eNorm _
   calc ‖∫ t in (0 : ℝ)..x, f t‖ₑ ^ 2
       ≤ ((∫⁻ t, A t ∂μx) ^ (1 / 2 : ℝ) * (∫⁻ t, B t ∂μx) ^ (1 / 2 : ℝ)) ^ 2 :=
-        pow_le_pow_left' (hint_le.trans hcs) 2
+        pow_le_pow_left (hint_le.trans hcs) 2
     _ = (∫⁻ t, A t ∂μx) * (∫⁻ t, B t ∂μx) := by
         rw [mul_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
           ← ENNReal.rpow_mul, Nat.cast_ofNat, one_div_mul_cancel two_ne_zero]

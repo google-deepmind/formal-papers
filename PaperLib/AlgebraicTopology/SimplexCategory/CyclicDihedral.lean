@@ -32,6 +32,11 @@ and Dunn's dihedral self-duality `DihedralCategory ≌ DihedralCategoryᵒᵖ`.
   `autMulEquiv : Aut (mk n) ≃* DihedralGroup (n + 1)`, and Dunn's dihedral self-duality
   `dualEquiv : DihedralCategory ≌ DihedralCategoryᵒᵖ` with explicit generator formulas and
   `dunn_r_eval`.
+
+## References
+
+* Daniel Graves, *Pirashvili--Richter-type theorems for the reflexive and dihedral homology
+  theories*, arXiv:2401.12884 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

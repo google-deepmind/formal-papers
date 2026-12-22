@@ -47,6 +47,11 @@ sharpness witness on `ℝ`.
   `MeasureTheory.not_totallyBounded_escapingIndicators`: concrete sharpness witness in
   `L²(ℝ; ℝ)` showing that boundedness and `L²`-equicontinuity alone do not imply total
   boundedness.
+
+## References
+
+* Harald Hanche-Olsen, Helge Holden, *The Aubin-Lions-Dubinskii theorems on compactness in
+  Bochner spaces*, arXiv:2402.07308 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,7 +83,7 @@ theorem totallyBounded_of_approx {X : Type u} [PseudoMetricSpace X] {s : Set X}
     (totallyBounded_iff_subset.mp htb) {p : W × W | dist p.1 p.2 < δ / 2}
       (Metric.dist_mem_uniformity (half_pos hδ))
   choose g hg_mem hg_eq using fun w (hw : w ∈ u) ↦ hus hw
-  refine ⟨⋃ w : u, {g w.1 w.2}, ?_, fun x hx ↦ ?_⟩
+  refine ⟨⋃ w : u, {g w.val w.property}, ?_, fun x hx ↦ ?_⟩
   · have : Finite u := hufin.to_subtype
     exact finite_iUnion fun _ ↦ finite_singleton _
   · obtain ⟨w, hwu, hwx⟩ := mem_iUnion₂.mp (hucov ⟨x, hx, rfl⟩)
@@ -942,12 +947,12 @@ total boundedness in the mean. -/
 private theorem totallyBounded_cubeAverage {d : ℕ} (e : E ≃L[ℝ] (Fin d → ℝ)) {δ : ℝ} (hδ : 0 < δ)
     (I : Finset (Fin d → ℤ)) {F : Set (Lp B p μ)} (htbm : IsTotallyBoundedInMean F) :
     TotallyBounded ((fun (f : Lp B p μ) (k : I) ↦
-      (μ.real (coordCube e δ))⁻¹ • ∫ y in latticeCube e δ k.1, f y ∂μ) '' F) := by
+      (μ.real (coordCube e δ))⁻¹ • ∫ y in latticeCube e δ k.val, f y ∂μ) '' F) := by
   let P : Lp B p μ → (I → B) := fun f k ↦
-    (μ.real (coordCube e δ))⁻¹ • ∫ y in latticeCube e δ k.1, f y ∂μ
+    (μ.real (coordCube e δ))⁻¹ • ∫ y in latticeCube e δ k.val, f y ∂μ
   have hcoord (k : I) : TotallyBounded ((fun f : Lp B p μ ↦ P f k) '' F) := by
-    have htbk := htbm (latticeCube e δ k.1) (isBounded_latticeCube e hδ k.1)
-      (measurableSet_latticeCube e δ k.1)
+    have htbk := htbm (latticeCube e δ k.val) (isBounded_latticeCube e hδ k.val)
+      (measurableSet_latticeCube e δ k.val)
     have hsmul : UniformContinuous (fun v : B ↦ (μ.real (coordCube e δ))⁻¹ • v) :=
       ((μ.real (coordCube e δ))⁻¹ • ContinuousLinearMap.id ℝ B).uniformContinuous
     simpa only [P, Set.image_image] using htbk.image hsmul
@@ -976,8 +981,8 @@ private theorem norm_sub_lt_of_cube_approx [CompleteSpace B] {d : ℕ}
     (heqf : ∀ h ∈ coordCube e (2 * δ), ∫ x, ‖f (x + h) - f x‖ ^ p.toReal ∂μ < η ^ p.toReal)
     (heqg : ∀ h ∈ coordCube e (2 * δ), ∫ x, ‖g (x + h) - g x‖ ^ p.toReal ∂μ < η ^ p.toReal)
     (havg : ∀ k : I,
-      ‖(μ.real (coordCube e δ))⁻¹ • ∫ y in latticeCube e δ k.1, f y ∂μ -
-        (μ.real (coordCube e δ))⁻¹ • ∫ y in latticeCube e δ k.1, g y ∂μ‖ <
+      ‖(μ.real (coordCube e δ))⁻¹ • ∫ y in latticeCube e δ k.val, f y ∂μ -
+        (μ.real (coordCube e δ))⁻¹ • ∫ y in latticeCube e δ k.val, g y ∂μ‖ <
         η / (((I.card : ℝ) + 1) * μ.real (coordCube e δ)) ^ p.toReal⁻¹) :
     ‖f - g‖ < (3 + 2 * (2 : ℝ) ^ ((d : ℝ) / p.toReal)) * η := by
   have hp1 : (1 : ℝ≥0∞) ≤ p := Fact.out
@@ -1146,7 +1151,7 @@ theorem totallyBounded_Lp_iff [CompleteSpace B] (hp : p ≠ ∞) (F : Set (Lp B 
   have hQ_real_pos : 0 < μ.real Q :=
     ENNReal.toReal_pos (coordCube_measure_pos e hδ).ne' (coordCube_measure_lt_top e hδ).ne
   let Φ : Lp B p μ → ULift (I → B) := fun f ↦
-    ULift.up fun k : I ↦ (μ.real Q)⁻¹ • ∫ y in latticeCube e δ k.1, f y ∂μ
+    ULift.up fun k : I ↦ (μ.real Q)⁻¹ • ∫ y in latticeCube e δ k.val, f y ∂μ
   have hΦ_tb : TotallyBounded (Φ '' F) := by
     have hup : UniformContinuous (ULift.up : (I → B) → ULift (I → B)) :=
       Isometry.uniformContinuous fun _ _ ↦ rfl
@@ -1155,8 +1160,8 @@ theorem totallyBounded_Lp_iff [CompleteSpace B] (hp : p ≠ ∞) (F : Set (Lp B 
   refine ⟨ULift (I → B), inferInstance, Φ, δ_avg, by positivity, hΦ_tb, fun f hf g hg hfg ↦ ?_⟩
   rw [dist_eq_norm]
   have havg : ∀ k : I,
-      ‖(μ.real Q)⁻¹ • ∫ y in latticeCube e δ k.1, f y ∂μ -
-        (μ.real Q)⁻¹ • ∫ y in latticeCube e δ k.1, g y ∂μ‖ < δ_avg := fun k ↦ by
+      ‖(μ.real Q)⁻¹ • ∫ y in latticeCube e δ k.val, f y ∂μ -
+        (μ.real Q)⁻¹ • ∫ y in latticeCube e δ k.val, g y ∂μ‖ < δ_avg := fun k ↦ by
     simpa only [dist_eq_norm] using
       (dist_pi_lt_iff (by positivity : 0 < δ_avg)).mp
         (show dist (Φ f).down (Φ g).down < δ_avg from hfg) k

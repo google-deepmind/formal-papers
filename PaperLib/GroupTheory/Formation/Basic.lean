@@ -3,6 +3,7 @@ module
 public import PaperLib.GroupTheory.Formation.Defs
 
 import PaperLib.GroupTheory.FiniteSimpleGroup.PrimitiveSocle
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
 import Mathlib.GroupTheory.Transfer
 
@@ -134,7 +135,7 @@ private lemma range_le_upperPSeries_succ {p : ℕ} {G H : Type*} [Group G] [Grou
     refine Subgroup.le_piCore_of_isPiGroup ?_
     have hrange : φ.range ≤ Subgroup.piCore ({p}ᶜ : Set ℕ) (G ⧸ U) := by
       rintro _ ⟨x, rfl⟩
-      have hx : (x : G) ∈ Subgroup.upperPSeries p G (n + 1) := hL x.2
+      have hx : (x : G) ∈ Subgroup.upperPSeries p G (n + 1) := hL x.property
       rw [Subgroup.upperPSeries_succ p G n] at hx
       simp only [hmod, ↓reduceIte, Subgroup.mem_comap] at hx
       exact hx
@@ -145,7 +146,7 @@ private lemma range_le_upperPSeries_succ {p : ℕ} {G H : Type*} [Group G] [Grou
     refine Subgroup.le_pCore_of_normal_of_isPGroup ?_
     have hrange : φ.range ≤ Subgroup.pCore p (G ⧸ U) := by
       rintro _ ⟨x, rfl⟩
-      have hx : (x : G) ∈ Subgroup.upperPSeries p G (n + 1) := hL x.2
+      have hx : (x : G) ∈ Subgroup.upperPSeries p G (n + 1) := hL x.property
       rw [Subgroup.upperPSeries_succ p G n] at hx
       simp only [hmod, ↓reduceIte, Subgroup.mem_comap] at hx
       exact hx
@@ -160,7 +161,7 @@ private lemma upperPSeries_subgroupOf_le_general {p : ℕ} {G : Type*} [Group G]
   | zero => simp
   | succ n ih =>
     let L : Subgroup G := Subgroup.upperPSeries p G (n + 1) ⊓ K
-    let g : L →* K := ⟨⟨fun x ↦ ⟨x.1, x.2.2⟩, rfl⟩, fun _ _ ↦ rfl⟩
+    let g : L →* K := ⟨⟨fun x ↦ ⟨x.val, x.property.2⟩, rfl⟩, fun _ _ ↦ rfl⟩
     have hrange : g.range = (Subgroup.upperPSeries p G (n + 1)).subgroupOf K := by
       ext ⟨k, hk⟩
       exact ⟨by rintro ⟨⟨x, hx₁, _⟩, hkx⟩; cases hkx; exact hx₁,
@@ -323,7 +324,7 @@ theorem IsPSolvable.prod (hG : IsPSolvable p G) (hH : IsPSolvable p H) :
   let N : Subgroup (G × H) := (MonoidHom.snd G H).ker
   let eN : G ≃* N :=
     { toFun := fun g ↦ ⟨(g, 1), rfl⟩
-      invFun := fun x ↦ x.1.1
+      invFun := fun x ↦ x.val.1
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, hh⟩ ↦ Subtype.ext (Prod.ext rfl (Eq.symm hh))
       map_mul' := fun _ _ ↦ by ext <;> simp }
@@ -391,7 +392,7 @@ private lemma isMulCommutative_or_not_dvd_card_of_upperPSeries {p : ℕ} {G A : 
       · right
         have hrange_le : φ.range ≤ Subgroup.piCore ({p}ᶜ : Set ℕ) (G ⧸ U) := by
           rintro _ ⟨x, rfl⟩
-          have hx : (x : G) ∈ Subgroup.upperPSeries p G (n + 1) := x.2
+          have hx : (x : G) ∈ Subgroup.upperPSeries p G (n + 1) := x.property
           rw [hstep] at hx
           simp only [hmod, ↓reduceIte, Subgroup.mem_comap] at hx
           exact hx
@@ -402,7 +403,7 @@ private lemma isMulCommutative_or_not_dvd_card_of_upperPSeries {p : ℕ} {G A : 
       · left
         have hrange_le : φ.range ≤ Subgroup.pCore p (G ⧸ U) := by
           rintro _ ⟨x, rfl⟩
-          have hx : (x : G) ∈ Subgroup.upperPSeries p G (n + 1) := x.2
+          have hx : (x : G) ∈ Subgroup.upperPSeries p G (n + 1) := x.property
           rw [hstep] at hx
           simp only [hmod, ↓reduceIte, Subgroup.mem_comap] at hx
           exact hx
@@ -620,7 +621,7 @@ theorem IsExtensionClosed.prod (hG : IsGroupClass ℭ) (hE : IsExtensionClosed �
   let N : Subgroup (G × H) := (MonoidHom.snd G H).ker
   let eN : G ≃* N :=
     { toFun := fun g ↦ ⟨(g, 1), rfl⟩
-      invFun := fun x ↦ x.1.1
+      invFun := fun x ↦ x.val.1
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, hh⟩ ↦ Subtype.ext (Prod.ext rfl (Eq.symm hh))
       map_mul' := fun _ _ ↦ by ext <;> simp }
@@ -1166,7 +1167,7 @@ private lemma isSolvable_of_card_two_mul_prime {H : Type*} [Group H] [Finite H] 
   obtain ⟨P⟩ : Nonempty (Sylow p H) := inferInstance
   have hPcard : Nat.card P = p := by
     rw [P.card_eq_multiplicity, hc, Nat.factorization_mul (by decide) hp.ne_zero,
-      Finsupp.add_apply, Nat.factorization_eq_zero_of_not_dvd hndvd, hp.factorization_self,
+      add_apply, Nat.factorization_eq_zero_of_not_dvd hndvd, hp.factorization_self,
       zero_add, pow_one]
   have hPidx : (P : Subgroup H).index = 2 := by
     have hm := (P : Subgroup H).card_mul_index
@@ -1199,7 +1200,7 @@ private lemma isSolvable_of_card_mem {H : Type*} [Group H] [Finite H]
     obtain ⟨P⟩ : Nonempty (Sylow 2 H) := inferInstance
     have hPcard : Nat.card P = 4 := by
       rw [P.card_eq_multiplicity, h, show (12 : ℕ) = 2 ^ 2 * 3 by decide,
-        Nat.factorization_mul (by decide) (by decide), Finsupp.add_apply,
+        Nat.factorization_mul (by decide) (by decide), add_apply,
         Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same,
         Nat.factorization_eq_zero_of_not_dvd (by decide : ¬ 2 ∣ 3), add_zero]
       decide

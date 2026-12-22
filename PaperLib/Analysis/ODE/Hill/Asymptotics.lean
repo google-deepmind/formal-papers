@@ -46,6 +46,11 @@ $q \in L^1([0, 1])$.
   antiperiodic eigenvalue asymptotics, and vanishing instability gap lengths $g_n(q) \to 0$.
 * `ODE.abs_mul_sub_ge_sub_one`, `ODE.abs_sub_shift_sq_pi_ge`,
   `ODE.abs_mul_sub_lt_abs_sub_shift_sq_pi`: non-resonant spectral separation lower bounds.
+
+## References
+
+* Alp Arslan Kıraç, *Some inverse problems associated with Hill operator*, arXiv:1504.06547
+  (2015) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -95,7 +100,7 @@ theorem hillHalfMode_eval_zero (N : ℤ) : hillHalfMode N 0 = 1 := by
 theorem hillHalfMode_one (N : ℤ) : hillHalfMode N 1 = (-1 : ℂ) ^ N := by
   rw [hillHalfMode_def, Complex.ofReal_one, mul_one,
     show Complex.I * (Real.pi : ℂ) * (N : ℂ) = (N : ℂ) * ((Real.pi : ℂ) * Complex.I) by ring,
-    Complex.exp_int_mul, Complex.exp_pi_mul_I]
+    Complex.exp_intCast_mul, Complex.exp_pi_mul_I]
 
 theorem hillHalfMode_add (M N : ℤ) (x : ℝ) :
     hillHalfMode (M + N) x = hillHalfMode M x * hillHalfMode N x := by
@@ -108,8 +113,8 @@ theorem hillHalfMode_sub (M N : ℤ) (x : ℝ) :
 
 @[simp]
 theorem hillHalfMode_two_mul_eq_fourier (k : ℤ) (x : ℝ) :
-    hillHalfMode (2 * k) x = fourier k (x : AddCircle (1 : ℝ)) := by
-  rw [hillHalfMode_def, fourier_coe_apply]
+    hillHalfMode (2 * k) x = AddCircle.fourier k (x : AddCircle (1 : ℝ)) := by
+  rw [hillHalfMode_def, AddCircle.fourier_coe_apply]
   congr 1
   push_cast
   ring

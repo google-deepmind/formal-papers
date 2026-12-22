@@ -650,7 +650,7 @@ theorem three_le_vertexValency_of_mem_bd (hS : IsSurface S) (N : Net S) {J : Dra
   have hvC : v ∈ C := mem_connectedComponentIn hv_bd
   obtain ⟨φ_C⟩ := (cuff_statement S hS).2.2 C hC_cuff
   let ι : Circle → S := Subtype.val ∘ φ_C
-  have hι_cont : Continuous ι := continuous_subtype_val.comp φ_C.continuous
+  have hι_cont : Continuous ι := continuous_subtypeVal.comp φ_C.continuous
   have hι_inj : Function.Injective ι := Subtype.val_injective.comp φ_C.injective
   let V_C : Set Circle := ι ⁻¹' J.V
   have hVC_fin : V_C.Finite := J.finite_V.preimage hι_inj.injOn
@@ -662,7 +662,7 @@ theorem three_le_vertexValency_of_mem_bd (hS : IsSurface S) (N : Net S) {J : Dra
   have hι_compl : ι '' (V_Cᶜ) = C \ J.V := by
     ext x
     simp only [V_C, ι, Function.comp_apply, mem_image, mem_compl_iff, mem_preimage, Set.mem_sdiff]
-    exact ⟨by rintro ⟨z, hz, rfl⟩; exact ⟨(φ_C z).2, hz⟩,
+    exact ⟨by rintro ⟨z, hz, rfl⟩; exact ⟨(φ_C z).property, hz⟩,
       fun ⟨hxC, hxV⟩ => ⟨φ_C.symm ⟨x, hxC⟩, by simpa using hxV, by simp⟩⟩
   obtain ⟨g, hg_cont, hgi⟩ :=
     exists_inv_of_compactOn (isCompact_univ (X := Circle)) hι_cont.continuousOn hι_inj.injOn
@@ -696,7 +696,7 @@ theorem three_le_vertexValency_of_mem_bd (hS : IsSurface S) (N : Net S) {J : Dra
     exact ⟨nextSegment V_C w, ⟨w, hw, rfl⟩, rfl⟩
   have hseg_sub_bd : ∀ w ∈ V_C, ι '' nextSegment V_C w ⊆ bd S := by
     rintro w _ _ ⟨z, _, rfl⟩
-    exact sUnion_cuffs (S := S) ▸ ⟨C, hC_cuff, (φ_C z).2⟩
+    exact sUnion_cuffs (S := S) ▸ ⟨C, hC_cuff, (φ_C z).property⟩
   -- Also obtain the interior seam edge `e_int i₀` incident with `v`.
   obtain ⟨i₀, hi₀⟩ : ∃ i₀ : Fin N.r, N.φ (N.f i₀ 0) = v ∨ N.φ (N.f i₀ 1) = v := by
     have hv_seamV : v ∈ N.seamV := hJ.2.2 ▸ hvV
@@ -731,7 +731,7 @@ theorem three_le_vertexValency_of_mem_bd (hS : IsSurface S) (N : Net S) {J : Dra
       rintro x ⟨hxcl, hxV⟩
       have hxC : x ∈ C :=
         isClosed_of_mem_cuffs hS hC_cuff |>.closure_subset_iff.mpr
-          (by rintro _ ⟨z, _, rfl⟩; exact (φ_C z).2) hxcl
+          (by rintro _ ⟨z, _, rfl⟩; exact (φ_C z).property) hxcl
       let z : Circle := φ_C.symm ⟨x, hxC⟩
       have hz_VC : z ∈ V_C := by
         rw [mem_preimage]
@@ -924,17 +924,17 @@ theorem mem_closure_of_isLineWithEnds {X : Type*} [TopologicalSpace X] [T2Space 
     {B : Set X} {s t : X} (hline : IsLineWithEnds (B ∪ {s, t}) s t) :
     IsClosed (B ∪ {s, t}) ∧ s ∈ closure B ∧ t ∈ closure B := by
   obtain ⟨f, hf0, hf1⟩ := hline
-  let γ : unitInterval → X := fun u => (f u).1
-  have hγ : Continuous γ := continuous_subtype_val.comp f.continuous
+  let γ : unitInterval → X := fun u => (f u).val
+  have hγ : Continuous γ := continuous_subtypeVal.comp f.continuous
   have hγ_inj : Function.Injective γ := fun u v h => f.injective (Subtype.ext h)
   have hrange : range γ = B ∪ {s, t} := by
     ext x
     simp only [mem_range, γ]
-    exact ⟨fun ⟨u, hu⟩ => hu ▸ (f u).2, fun hx => ⟨f.symm ⟨x, hx⟩, by simp⟩⟩
+    exact ⟨fun ⟨u, hu⟩ => hu ▸ (f u).property, fun hx => ⟨f.symm ⟨x, hx⟩, by simp⟩⟩
   have hcl : IsClosed (B ∪ {s, t}) := hrange ▸ (isCompact_range hγ).isClosed
   have hIoo_B : ∀ u ∈ Ioo (0 : unitInterval) 1, γ u ∈ B := by
     intro u hu
-    rcases (f u).2 with hB | hst
+    rcases (f u).property with hB | hst
     · exact hB
     · rcases hst with hs | ht
       · exact False.elim (hu.1.ne (hγ_inj (hs.trans hf0.symm)).symm)
@@ -943,7 +943,7 @@ theorem mem_closure_of_isLineWithEnds {X : Type*} [TopologicalSpace X] [T2Space 
     intro u₀
     have hu₀_cl : u₀ ∈ closure (Ioo (0 : unitInterval) 1) := by
       rw [closure_Ioo zero_ne_one]
-      exact ⟨Subtype.coe_le_coe.mp u₀.2.1, Subtype.coe_le_coe.mp u₀.2.2⟩
+      exact ⟨Subtype.coe_le_coe.mp u₀.property.1, Subtype.coe_le_coe.mp u₀.property.2⟩
     exact closure_mono (image_subset_iff.mpr hIoo_B)
       (image_closure_subset_closure_image hγ ⟨u₀, hu₀_cl, rfl⟩)
   exact ⟨hcl, hf0 ▸ hcl_end 0, hf1 ▸ hcl_end 1⟩

@@ -48,6 +48,11 @@ syllable words.
   `SimpleGraph.MonoidGraphProduct.reducedQuotientEquiv`,
   `SimpleGraph.MonoidGraphProduct.wordSupport`, `SimpleGraph.MonoidGraphProduct.syllableLength`,
   `SimpleGraph.MonoidGraphProduct.support`, `SimpleGraph.MonoidGraphProduct.of_injective`.
+
+## References
+
+* Jung Won Cho, Victoria Gould, Nik Ruškuc, Dandan Yang, *Graph products of residually finite
+  monoids are residually finite*, arXiv:2403.13614 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -139,7 +144,7 @@ def lift (φ : ∀ v, M v →* N)
     simp only [Con.ker_rel, map_mul, Monoid.CoprodI.lift_of]
     exact (hφ hadj x y).eq
   map_one' := rfl
-  map_mul' q₁ q₂ := Quotient.inductionOn₂' q₁ q₂ fun w₁ w₂ ↦ map_mul (Monoid.CoprodI.lift φ) w₁ w₂
+  map_mul' q₁ q₂ := Quotient.inductionOn₂ q₁ q₂ fun w₁ w₂ ↦ map_mul (Monoid.CoprodI.lift φ) w₁ w₂
 
 /-- Evaluating `lift φ hφ` on a vertex generator `of Γ M v x` recovers `φ v x`. -/
 @[simp, grind =] theorem lift_of (φ : ∀ v, M v →* N)
@@ -157,23 +162,23 @@ def liftEquiv :
     {φ : ∀ v, M v →* N //
       ∀ ⦃u v : V⦄, Γ.Adj u v → ∀ (x : M u) (y : M v), Commute (φ u x) (φ v y)} ≃
       (MonoidGraphProduct Γ M →* N) where
-  toFun φ := lift φ.1 φ.2
+  toFun φ := lift φ.val φ.property
   invFun Φ := ⟨fun v ↦ Φ.comp (of Γ M v),
     fun _ _ hadj x y ↦ by
       change Φ (of Γ M _ x) * Φ (of Γ M _ y) = Φ (of Γ M _ y) * Φ (of Γ M _ x)
       rw [← map_mul, ← map_mul, of_mul_of_comm hadj]⟩
-  left_inv φ := Subtype.ext (funext fun v ↦ lift_comp_of φ.1 φ.2 v)
+  left_inv φ := Subtype.ext (funext fun v ↦ lift_comp_of φ.val φ.property v)
   right_inv _ := hom_ext fun v ↦ lift_comp_of _ _ v
 
 /-- Forward evaluation of `liftEquiv` equals `lift`. -/
 @[simp] theorem liftEquiv_apply
     (φ : {φ : ∀ v, M v →* N //
       ∀ ⦃u v : V⦄, Γ.Adj u v → ∀ (x : M u) (y : M v), Commute (φ u x) (φ v y)}) :
-    liftEquiv φ = lift φ.1 φ.2 := rfl
+    liftEquiv φ = lift φ.val φ.property := rfl
 
 /-- Inverse evaluation of `liftEquiv` at vertex `v` restricts `Φ` along `of Γ M v`. -/
 @[simp] theorem liftEquiv_symm_apply_coe (Φ : MonoidGraphProduct Γ M →* N) (v : V) :
-    ((liftEquiv (Γ := Γ) (M := M)).symm Φ).1 v = Φ.comp (of Γ M v) := rfl
+    ((liftEquiv (Γ := Γ) (M := M)).symm Φ).val v = Φ.comp (of Γ M v) := rfl
 
 /-- Existence and uniqueness of the homomorphism induced by edge-commuting vertex maps. -/
 theorem existsUnique_lift (φ : ∀ v, M v →* N)
@@ -301,11 +306,11 @@ noncomputable def restrictedProdSingle (v : V) : M v →* RestrictedProd M := by
       map_mul' := fun x y ↦ Subtype.ext (Pi.mulSingle_mul v x y) }
 
 @[simp, grind =] theorem restrictedProdSingle_apply_same (v : V) (x : M v) :
-    (restrictedProdSingle M v x).1 v = x := by
+    (restrictedProdSingle M v x).val v = x := by
   classical simp [restrictedProdSingle]
 
 @[simp, grind =] theorem restrictedProdSingle_apply_of_ne {u v : V} (h : u ≠ v) (x : M v) :
-    (restrictedProdSingle M v x).1 u = 1 := by
+    (restrictedProdSingle M v x).val u = 1 := by
   classical simp [restrictedProdSingle, Pi.mulSingle_eq_of_ne h]
 
 end Specializations
@@ -326,10 +331,10 @@ variable {V : Type*} (M : V → Type*) [∀ v, Monoid (M v)]
 
 private noncomputable def restrictedProdSupp {M : V → Type*} [∀ v, Monoid (M v)]
     (f : RestrictedProd M) : Finset V :=
-  ((mem_restrictedProd_iff M).mp f.2).toFinset
+  ((mem_restrictedProd_iff M).mp f.property).toFinset
 
 private lemma mem_restrictedProdSupp_iff {M : V → Type*} [∀ v, Monoid (M v)]
-    (f : RestrictedProd M) (v : V) : v ∈ restrictedProdSupp f ↔ f.1 v ≠ 1 := by
+    (f : RestrictedProd M) (v : V) : v ∈ restrictedProdSupp f ↔ f.val v ≠ 1 := by
   simp [restrictedProdSupp]
 
 private lemma commute_top_of (f : ∀ v, M v) (s : Finset V) :
@@ -343,9 +348,9 @@ private lemma apply_noncommProd
     (hs₁ : Set.Pairwise (s : Set V) fun u v ↦
       Commute (of (⊤ : SimpleGraph V) M u (f u)) (of (⊤ : SimpleGraph V) M v (f v)))
     (hs₂ : Set.Pairwise (s : Set V)
-      (Function.onFun Commute fun v ↦ (φ (of (⊤ : SimpleGraph V) M v (f v))).1 w)) :
-    (φ (s.noncommProd (fun v ↦ of (⊤ : SimpleGraph V) M v (f v)) hs₁)).1 w =
-      s.noncommProd (fun v ↦ (φ (of (⊤ : SimpleGraph V) M v (f v))).1 w) hs₂ := by
+      (Function.onFun Commute fun v ↦ (φ (of (⊤ : SimpleGraph V) M v (f v))).val w)) :
+    (φ (s.noncommProd (fun v ↦ of (⊤ : SimpleGraph V) M v (f v)) hs₁)).val w =
+      s.noncommProd (fun v ↦ (φ (of (⊤ : SimpleGraph V) M v (f v))).val w) hs₂ := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
@@ -361,15 +366,15 @@ noncomputable def topEquivRestrictedProd :
   let toRP : (⊤ : SimpleGraph V).MonoidGraphProduct M →* RestrictedProd M :=
     lift (restrictedProdSingle M) fun u v hadj x y ↦ by
       rw [commute_iff_eq]; ext w
-      change (restrictedProdSingle M u x).1 w * (restrictedProdSingle M v y).1 w =
-        (restrictedProdSingle M v y).1 w * (restrictedProdSingle M u x).1 w
+      change (restrictedProdSingle M u x).val w * (restrictedProdSingle M v y).val w =
+        (restrictedProdSingle M v y).val w * (restrictedProdSingle M u x).val w
       by_cases hwu : w = u
       · subst hwu; simp [hadj.ne]
       · simp [hwu]
   let fromRP : RestrictedProd M →* (⊤ : SimpleGraph V).MonoidGraphProduct M :=
     { toFun := fun f ↦
-        (restrictedProdSupp f).noncommProd (fun v ↦ of (⊤ : SimpleGraph V) M v (f.1 v))
-          (commute_top_of M f.1 _)
+        (restrictedProdSupp f).noncommProd (fun v ↦ of (⊤ : SimpleGraph V) M v (f.val v))
+          (commute_top_of M f.val _)
       map_one' := by
         have hemp : restrictedProdSupp (1 : RestrictedProd M) = ∅ := by
           ext v; simp [mem_restrictedProdSupp_iff]
@@ -381,37 +386,37 @@ noncomputable def topEquivRestrictedProd :
           simp only [S, Finset.mem_union, mem_restrictedProdSupp_iff]
           by_contra h; push Not at h; exact hv (by simp [h.1, h.2])
         have hprod_eq (h : RestrictedProd M) (hh : restrictedProdSupp h ⊆ S) :
-            (restrictedProdSupp h).noncommProd (fun v ↦ of (⊤ : SimpleGraph V) M v (h.1 v))
-              (commute_top_of M h.1 _) =
-            S.noncommProd (fun v ↦ of (⊤ : SimpleGraph V) M v (h.1 v))
-              (commute_top_of M h.1 S) := by
+            (restrictedProdSupp h).noncommProd (fun v ↦ of (⊤ : SimpleGraph V) M v (h.val v))
+              (commute_top_of M h.val _) =
+            S.noncommProd (fun v ↦ of (⊤ : SimpleGraph V) M v (h.val v))
+              (commute_top_of M h.val S) := by
           have hunion : restrictedProdSupp h ∪ (S \ restrictedProdSupp h) = S :=
             Finset.union_sdiff_of_subset hh
           have hrest : (S \ restrictedProdSupp h).noncommProd
-              (fun v ↦ of (⊤ : SimpleGraph V) M v (h.1 v))
-              ((commute_top_of M h.1 S).mono (by simp)) = 1 := by
+              (fun v ↦ of (⊤ : SimpleGraph V) M v (h.val v))
+              ((commute_top_of M h.val S).mono (by simp)) = 1 := by
             rw [Finset.noncommProd_eq_pow_card _ _ _ 1 fun v hv ↦ ?_, one_pow]
             simp [not_not.mp ((mem_restrictedProdSupp_iff h v).not.mp (Finset.mem_sdiff.mp hv).2)]
           calc
-            (restrictedProdSupp h).noncommProd (fun v ↦ of (⊤ : SimpleGraph V) M v (h.1 v))
-                (commute_top_of M h.1 _)
-              = (restrictedProdSupp h).noncommProd (fun v ↦ of (⊤ : SimpleGraph V) M v (h.1 v))
-                  ((commute_top_of M h.1 S).mono (hunion ▸ Finset.subset_union_left)) *
+            (restrictedProdSupp h).noncommProd (fun v ↦ of (⊤ : SimpleGraph V) M v (h.val v))
+                (commute_top_of M h.val _)
+              = (restrictedProdSupp h).noncommProd (fun v ↦ of (⊤ : SimpleGraph V) M v (h.val v))
+                  ((commute_top_of M h.val S).mono (hunion ▸ Finset.subset_union_left)) *
                 (S \ restrictedProdSupp h).noncommProd
-                  (fun v ↦ of (⊤ : SimpleGraph V) M v (h.1 v))
-                  ((commute_top_of M h.1 S).mono (by simp)) := by rw [hrest, mul_one]
+                  (fun v ↦ of (⊤ : SimpleGraph V) M v (h.val v))
+                  ((commute_top_of M h.val S).mono (by simp)) := by rw [hrest, mul_one]
             _ = (restrictedProdSupp h ∪ (S \ restrictedProdSupp h)).noncommProd
-                  (fun v ↦ of (⊤ : SimpleGraph V) M v (h.1 v))
-                  (by rw [hunion]; exact commute_top_of M h.1 S) :=
+                  (fun v ↦ of (⊤ : SimpleGraph V) M v (h.val v))
+                  (by rw [hunion]; exact commute_top_of M h.val S) :=
                 (Finset.noncommProd_union_of_disjoint Finset.disjoint_sdiff _ _).symm
-            _ = S.noncommProd (fun v ↦ of (⊤ : SimpleGraph V) M v (h.1 v))
-                  (commute_top_of M h.1 S) := by congr 1
+            _ = S.noncommProd (fun v ↦ of (⊤ : SimpleGraph V) M v (h.val v))
+                  (commute_top_of M h.val S) := by congr 1
         rw [hprod_eq (f * g) hfg, hprod_eq f Finset.subset_union_left,
           hprod_eq g Finset.subset_union_right]
         simp only [Submonoid.coe_mul, Pi.mul_apply, map_mul]
-        exact Finset.noncommProd_mul_distrib (fun v ↦ of (⊤ : SimpleGraph V) M v (f.1 v))
-          (fun v ↦ of (⊤ : SimpleGraph V) M v (g.1 v)) (commute_top_of M f.1 S)
-          (commute_top_of M g.1 S)
+        exact Finset.noncommProd_mul_distrib (fun v ↦ of (⊤ : SimpleGraph V) M v (f.val v))
+          (fun v ↦ of (⊤ : SimpleGraph V) M v (g.val v)) (commute_top_of M f.val S)
+          (commute_top_of M g.val S)
           (fun u _ v _ huv ↦ commute_of_adj (Γ := (⊤ : SimpleGraph V)) (by simpa using huv) _ _) }
   refine MonoidHom.toMulEquiv toRP fromRP ?_ ?_
   · ext v x
@@ -419,8 +424,8 @@ noncomputable def topEquivRestrictedProd :
     rw [show toRP (of (⊤ : SimpleGraph V) M v x) = restrictedProdSingle M v x from
       lift_of (Γ := (⊤ : SimpleGraph V)) _ _ v x]
     change (restrictedProdSupp (restrictedProdSingle M v x)).noncommProd
-      (fun u ↦ of (⊤ : SimpleGraph V) M u ((restrictedProdSingle M v x).1 u))
-      (commute_top_of M (restrictedProdSingle M v x).1 _) = of (⊤ : SimpleGraph V) M v x
+      (fun u ↦ of (⊤ : SimpleGraph V) M u ((restrictedProdSingle M v x).val u))
+      (commute_top_of M (restrictedProdSingle M v x).val _) = of (⊤ : SimpleGraph V) M v x
     by_cases hx : x = 1
     · subst hx
       have hemp : restrictedProdSupp (restrictedProdSingle M v 1) = ∅ := by
@@ -433,12 +438,12 @@ noncomputable def topEquivRestrictedProd :
         · simp [huv]
       rw [hsing, Finset.noncommProd_singleton]; simp
   · ext f w
-    have hto : ∀ v, (toRP (of (⊤ : SimpleGraph V) M v (f.1 v))).1 w =
-        (restrictedProdSingle M v (f.1 v)).1 w := fun v ↦
-      congrArg (fun g : RestrictedProd M ↦ g.1 w)
-        (lift_of (Γ := (⊤ : SimpleGraph V)) _ _ v (f.1 v))
+    have hto : ∀ v, (toRP (of (⊤ : SimpleGraph V) M v (f.val v))).val w =
+        (restrictedProdSingle M v (f.val v)).val w := fun v ↦
+      congrArg (fun g : RestrictedProd M ↦ g.val w)
+        (lift_of (Γ := (⊤ : SimpleGraph V)) _ _ v (f.val v))
     have hcomm1 : ((restrictedProdSupp f : Finset V) : Set V).Pairwise
-        (Function.onFun Commute fun v ↦ (toRP (of (⊤ : SimpleGraph V) M v (f.1 v))).1 w) := by
+        (Function.onFun Commute fun v ↦ (toRP (of (⊤ : SimpleGraph V) M v (f.val v))).val w) := by
       intro a _ b _ _; simp only [Function.onFun, hto]
       by_cases haw : a = w
       · subst haw; by_cases hbw : b = a
@@ -446,11 +451,11 @@ noncomputable def topEquivRestrictedProd :
         · rw [restrictedProdSingle_apply_of_ne M (Ne.symm hbw)]; exact Commute.one_right _
       · rw [restrictedProdSingle_apply_of_ne M (Ne.symm haw)]; exact Commute.one_left _
     change (toRP ((restrictedProdSupp f).noncommProd
-      (fun v ↦ of (⊤ : SimpleGraph V) M v (f.1 v)) (commute_top_of M f.1 _))).1 w = f.1 w
-    rw [apply_noncommProd M toRP f.1 (restrictedProdSupp f) w (commute_top_of M f.1 _) hcomm1]
+      (fun v ↦ of (⊤ : SimpleGraph V) M v (f.val v)) (commute_top_of M f.val _))).val w = f.val w
+    rw [apply_noncommProd M toRP f.val (restrictedProdSupp f) w (commute_top_of M f.val _) hcomm1]
     by_cases hw : w ∈ restrictedProdSupp f
     · have herase : ((restrictedProdSupp f).erase w).noncommProd
-          (fun v ↦ (toRP (of (⊤ : SimpleGraph V) M v (f.1 v))).1 w)
+          (fun v ↦ (toRP (of (⊤ : SimpleGraph V) M v (f.val v))).val w)
           (hcomm1.mono (by simp)) = 1 := by
         rw [Finset.noncommProd_eq_pow_card _ _ _ 1 fun v hv ↦ ?_, one_pow]
         rw [hto, restrictedProdSingle_apply_of_ne M (Finset.mem_erase.mp hv).1.symm]
@@ -541,7 +546,7 @@ abbrev Syllable (M : V → Type*) [∀ v, One (M v)] : Type _ := Σ v : V, {x : 
 def evalWord (Γ : SimpleGraph V) {M : V → Type*} [∀ v, Monoid (M v)] :
     List (Syllable M) → MonoidGraphProduct Γ M
   | [] => 1
-  | s :: W => of Γ M s.1 s.2.1 * evalWord Γ W
+  | s :: W => of Γ M s.1 s.2.val * evalWord Γ W
 
 /-- Evaluation of the empty syllable word returns `1`. -/
 @[simp, grind =] theorem evalWord_nil (Γ : SimpleGraph V) {M : V → Type*} [∀ v, Monoid (M v)] :
@@ -550,11 +555,11 @@ def evalWord (Γ : SimpleGraph V) {M : V → Type*} [∀ v, Monoid (M v)] :
 /-- Evaluation of `s :: W` multiplies `of Γ M s.1 s.2.1` on the left of `evalWord Γ W`. -/
 @[simp, grind =] theorem evalWord_cons (Γ : SimpleGraph V) {M : V → Type*} [∀ v, Monoid (M v)]
     (s : Syllable M) (W : List (Syllable M)) :
-    evalWord Γ (s :: W) = of Γ M s.1 s.2.1 * evalWord Γ W := rfl
+    evalWord Γ (s :: W) = of Γ M s.1 s.2.val * evalWord Γ W := rfl
 
 /-- Evaluation of a single-syllable word returns the corresponding vertex generator. -/
 @[grind =] theorem evalWord_singleton (Γ : SimpleGraph V) {M : V → Type*} [∀ v, Monoid (M v)]
-    (s : Syllable M) : evalWord Γ [s] = of Γ M s.1 s.2.1 := mul_one _
+    (s : Syllable M) : evalWord Γ [s] = of Γ M s.1 s.2.val := mul_one _
 
 /-- Word evaluation distributes multiplicatively over list concatenation. -/
 @[simp, grind =] theorem evalWord_append (Γ : SimpleGraph V) {M : V → Type*} [∀ v, Monoid (M v)]
@@ -581,7 +586,7 @@ theorem shuffleEquiv_def (Γ : SimpleGraph V) {M : V → Type*} [∀ v, One (M v
 /-- The `Setoid` of syllable words modulo shuffle equivalence `ShuffleEquiv Γ`. -/
 def shuffleSetoid (Γ : SimpleGraph V) (M : V → Type*) [∀ v, One (M v)] :
     Setoid (List (Syllable M)) :=
-  ⟨ShuffleEquiv Γ, Relation.EqvGen.is_equivalence _⟩
+  ⟨ShuffleEquiv Γ, Relation.EqvGen.equivalence _⟩
 
 /-- A syllable word `W` is reduced with respect to `Γ` if between any `i < j` with equal vertex `v`,
 some intermediate `i < k < j` has vertex non-adjacent to `v`. -/
@@ -605,7 +610,8 @@ theorem isReducedWord_def (Γ : SimpleGraph V) {M : V → Type*} [∀ v, One (M 
 /-- Every single-syllable word is reduced. -/
 @[simp] theorem isReducedWord_singleton (Γ : SimpleGraph V) {M : V → Type*} [∀ v, One (M v)]
     (s : Syllable M) : IsReducedWord Γ [s] := by
-  intro i j hij; have : i.1 < 1 := i.2; have : j.1 < 1 := j.2; change i.1 < j.1 at hij; omega
+  intro i j hij; have : i.val < 1 := i.isLt; have : j.val < 1 :=
+    j.isLt; change i.val < j.val at hij; omega
 
 section ShuffleLemmas
 
@@ -769,15 +775,16 @@ positions in `U'` of vertex `s.1` have a least index `q`, with `U'[q] = s` and `
 theorem exists_isLeast_eraseIdx_of_shuffleEquiv_cons {s : Syllable M} {U U' : List (Syllable M)}
     (h : ShuffleEquiv Γ (s :: U) U') :
     ∃ q : Fin U'.length, IsLeast {r : Fin U'.length | (U'[r]).1 = s.1} q ∧ U'[q] = s ∧
-      (∀ r : Fin U'.length, r < q → Γ.Adj s.1 (U'[r]).1) ∧ ShuffleEquiv Γ U (U'.eraseIdx q.1) := by
+      (∀ r : Fin U'.length, r < q →
+        Γ.Adj s.1 (U'[r]).1) ∧ ShuffleEquiv Γ U (U'.eraseIdx q.val) := by
   rcases shuffleEquiv_cons_iff.mp h with ⟨pre, suf, rfl, hpre, hsh⟩
   refine ⟨⟨pre.length, by simp⟩, ⟨by simp, fun r hr ↦ ?_⟩, by simp, fun r hr ↦ ?_, by
     simpa [List.eraseIdx_append_of_length_le (Nat.le_refl pre.length)] using hsh⟩
-  · by_contra hlt; have hlt' : r.1 < pre.length := Nat.lt_of_not_ge hlt
-    have hmem : (pre ++ s :: suf)[r.1] ∈ pre := by
+  · by_contra hlt; have hlt' : r.val < pre.length := Nat.lt_of_not_ge hlt
+    have hmem : (pre ++ s :: suf)[r.val] ∈ pre := by
       rw [List.getElem_append_left hlt']; exact List.getElem_mem hlt'
     exact (hpre _ hmem).ne' hr
-  · have hlt' : r.1 < pre.length := hr; change Γ.Adj s.1 (pre ++ s :: suf)[r.1].1
+  · have hlt' : r.val < pre.length := hr; change Γ.Adj s.1 (pre ++ s :: suf)[r.val].1
     rw [List.getElem_append_left hlt']; exact hpre _ (List.getElem_mem hlt')
 
 /-- Dropping the leading syllable of a reduced word preserves reducedness. -/
@@ -798,13 +805,13 @@ theorem IsReducedWord.of_isSuffix {W₁ W₂ : List (Syllable M)} (hsuf : W₁ <
 theorem IsReducedWord.of_isPrefix {W₁ W₂ : List (Syllable M)} (hpre : W₁ <+: W₂)
     (hW : IsReducedWord Γ W₂) : IsReducedWord Γ W₁ := by
   rcases hpre with ⟨suf, rfl⟩; intro i j hij hv
-  let i' : Fin (W₁ ++ suf).length := ⟨i.1, Nat.lt_of_lt_of_le i.2 (by simp)⟩
-  let j' : Fin (W₁ ++ suf).length := ⟨j.1, Nat.lt_of_lt_of_le j.2 (by simp)⟩
-  have hgi : (W₁ ++ suf)[i'] = W₁[i] := List.getElem_append_left i.2
-  have hgj : (W₁ ++ suf)[j'] = W₁[j] := List.getElem_append_left j.2
+  let i' : Fin (W₁ ++ suf).length := ⟨i.val, Nat.lt_of_lt_of_le i.isLt (by simp)⟩
+  let j' : Fin (W₁ ++ suf).length := ⟨j.val, Nat.lt_of_lt_of_le j.isLt (by simp)⟩
+  have hgi : (W₁ ++ suf)[i'] = W₁[i] := List.getElem_append_left i.isLt
+  have hgj : (W₁ ++ suf)[j'] = W₁[j] := List.getElem_append_left j.isLt
   obtain ⟨k, hik, hkj, hnotadj⟩ := hW i' j' hij (by simpa [hgi, hgj] using hv)
-  have hk_lt : k.1 < W₁.length := Nat.lt_trans hkj j.2
-  exact ⟨⟨k.1, hk_lt⟩, hik, hkj, by simpa [hgi, List.getElem_append_left hk_lt] using hnotadj⟩
+  have hk_lt : k.val < W₁.length := Nat.lt_trans hkj j.isLt
+  exact ⟨⟨k.val, hk_lt⟩, hik, hkj, by simpa [hgi, List.getElem_append_left hk_lt] using hnotadj⟩
 
 /-- Contiguous subwords (`List.IsInfix`) of reduced words are reduced. -/
 theorem IsReducedWord.of_isInfix {W₁ W₂ : List (Syllable M)} (hinf : W₁ <:+: W₂)
@@ -821,7 +828,7 @@ theorem IsReducedWord.isChain {W : List (Syllable M)} (hW : IsReducedWord Γ W) 
     · exact .singleton s
     · refine .cons_cons (fun hst ↦ ?_) (ih hW.tail)
       obtain ⟨k, hk0, hk1, _⟩ := hW ⟨0, by simp⟩ ⟨1, by simp⟩ Nat.zero_lt_one hst
-      change 0 < k.1 at hk0; change k.1 < 1 at hk1; omega
+      change 0 < k.val at hk0; change k.val < 1 at hk1; omega
 
 /-- Inductive characterization of `IsReducedWord Γ (s :: U)` in terms of `ShuffleEquiv`. -/
 theorem isReducedWord_cons_iff_not_exists_shuffleEquiv {s : Syllable M} {U : List (Syllable M)} :
@@ -835,8 +842,8 @@ theorem isReducedWord_cons_iff_not_exists_shuffleEquiv {s : Syllable M} {U : Lis
     cases k using Fin.cases with
     | zero => exact Nat.lt_irrefl 0 hk0
     | succ k' =>
-      have hk'_lt : k'.1 < pre.length := Nat.lt_of_succ_lt_succ hkj
-      have hgk : (s :: (pre ++ t :: suf))[k'.succ] = pre[k'.1] := List.getElem_append_left hk'_lt
+      have hk'_lt : k'.val < pre.length := Nat.lt_of_succ_lt_succ hkj
+      have hgk : (s :: (pre ++ t :: suf))[k'.succ] = pre[k'.val] := List.getElem_append_left hk'_lt
       exact hnotadj (by simpa [hgk] using (htv ▸ hpre _ (List.getElem_mem hk'_lt)))
   · cases i using Fin.cases with
     | zero =>
@@ -844,16 +851,17 @@ theorem isReducedWord_cons_iff_not_exists_shuffleEquiv {s : Syllable M} {U : Lis
       | zero => exact (Nat.lt_irrefl 0 hij).elim
       | succ j' =>
         classical by_contra! hall; apply hno
-        have hsp : U = U.take j'.1 ++ U[j'.1] :: U.drop (j'.1 + 1) := by
+        have hsp : U = U.take j'.val ++ U[j'.val] :: U.drop (j'.val + 1) := by
           simp [List.take_append_drop]
-        refine ⟨U[j'.1], U.take j'.1 ++ U.drop (j'.1 + 1), by simpa using hv.symm,
-          (shuffleEquiv_cons_iff.mpr ⟨U.take j'.1, U.drop (j'.1 + 1), hsp, fun a ha ↦ ?_, .refl
+        refine ⟨U[j'.val], U.take j'.val ++ U.drop (j'.val + 1), by simpa using hv.symm,
+          (shuffleEquiv_cons_iff.mpr ⟨U.take j'.val, U.drop (j'.val + 1), hsp, fun a ha ↦ ?_, .refl
           _⟩).symm⟩
         obtain ⟨k', hk', rfl⟩ := List.mem_iff_getElem.mp ha
-        have hk'_lt : k' < j'.1 := by simpa [List.length_take, Nat.min_eq_left j'.2.le] using hk'
-        rw [show (U.take j'.1)[k'] = U[k'] from List.getElem_take]
-        simpa [show (U[j'.1]).1 = s.1 by simpa using hv.symm] using hall ⟨k' + 1, Nat.succ_lt_succ
-          (hk'_lt.trans j'.2)⟩ (Nat.succ_pos _) (Nat.succ_lt_succ hk'_lt)
+        have hk'_lt : k' < j'.val := by
+          simpa [List.length_take, Nat.min_eq_left j'.isLt.le] using hk'
+        rw [show (U.take j'.val)[k'] = U[k'] from List.getElem_take]
+        simpa [show (U[j'.val]).1 = s.1 by simpa using hv.symm] using hall ⟨k' + 1, Nat.succ_lt_succ
+          (hk'_lt.trans j'.isLt)⟩ (Nat.succ_pos _) (Nat.succ_lt_succ hk'_lt)
     | succ i' =>
       cases j using Fin.cases with
       | zero => exact (Nat.not_lt_zero _ hij).elim
@@ -953,7 +961,7 @@ theorem exists_isReducedWord_le_length_evalWord_eq (W : List (Syllable M)) :
     obtain ⟨pre, ⟨v, x, _⟩, ⟨v', y, _⟩, suf, hW₁, hv⟩ := not_isChain_split hnotchain
     dsimp only at hv; subst hv; have hlen₁ : W₁.length = n := hsh.length_eq.symm.trans hlen
     if hxy : x * y = 1 then
-      have hlt : (pre ++ suf).length < n := by simp [← hlen₁, hW₁]; omega
+      have hlt : (pre ++ suf).length < n := by simp [← hlen₁, hW₁]
       obtain ⟨W', hW', hlen', heval'⟩ := ih _ hlt (pre ++ suf) rfl
       exact ⟨W', hW', hlen'.trans (hlen ▸ hlt).le, heval'.trans <| by
         rw [← hsh.symm.evalWord_eq, hW₁]; simp [← mul_assoc, ← map_mul, hxy]⟩
@@ -991,8 +999,8 @@ abbrev ReducedWord (Γ : SimpleGraph V) (M : V → Type*) [∀ v, One (M v)] : T
 /-- Setoid on `ReducedWord Γ M` induced by shuffle equivalence `ShuffleEquiv Γ`. -/
 instance instSetoidReducedWord (Γ : SimpleGraph V) (M : V → Type*) [∀ v, One (M v)] :
     Setoid (ReducedWord Γ M) where
-  r W₁ W₂ := ShuffleEquiv Γ W₁.1 W₂.1
-  iseqv := ⟨fun W ↦ .refl W.1, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
+  r W₁ W₂ := ShuffleEquiv Γ W₁.val W₂.val
+  iseqv := ⟨fun W ↦ .refl W.val, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
 
 /-- Quotient `R / ≡_sh` of reduced words modulo shuffle equivalence. -/
 abbrev ReducedQuotient (Γ : SimpleGraph V) (M : V → Type*) [∀ v, One (M v)] : Type _ :=
@@ -1011,24 +1019,24 @@ private lemma noHeadWord_iff_of_shuffleEquiv {v : V} {W₁ W₂ : List (Syllable
     fun ⟨s, Z, hv, h₂⟩ ↦ ⟨s, Z, hv, h.trans h₂⟩⟩
 
 private def NoHead (Γ : SimpleGraph V) (v : V) : ReducedQuotient Γ M → Prop :=
-  Quotient.lift (fun W : ReducedWord Γ M ↦ NoHeadWord Γ v W.1)
+  Quotient.lift (fun W : ReducedWord Γ M ↦ NoHeadWord Γ v W.val)
     fun _ _ h ↦ propext (noHeadWord_iff_of_shuffleEquiv h)
 
 private def consReduced {v : V} {x : M v} (hx : x ≠ 1) (Z : ReducedWord Γ M)
     (hZ : NoHead Γ v ⟦Z⟧) : ReducedWord Γ M :=
-  ⟨⟨v, ⟨x, hx⟩⟩ :: Z.1, isReducedWord_cons_iff_not_exists_shuffleEquiv.mpr ⟨Z.2, hZ⟩⟩
+  ⟨⟨v, ⟨x, hx⟩⟩ :: Z.val, isReducedWord_cons_iff_not_exists_shuffleEquiv.mpr ⟨Z.property, hZ⟩⟩
 
 private noncomputable def psiFun (v : V) (x : M v)
     (z : {ω : ReducedQuotient Γ M // NoHead Γ v ω}) : ReducedQuotient Γ M := by
   classical
-  exact if hx : x = 1 then z.1
-    else Quotient.hrecOn z.1 (motive := fun ω ↦ NoHead Γ v ω → ReducedQuotient Γ M)
+  exact if hx : x = 1 then z.val
+    else Quotient.hrecOn z.val (motive := fun ω ↦ NoHead Γ v ω → ReducedQuotient Γ M)
       (fun Z hZ ↦ ⟦consReduced hx Z hZ⟧)
       (fun _ _ h ↦ Function.hfunext (propext (noHeadWord_iff_of_shuffleEquiv h))
-        fun _ _ _ ↦ heq_of_eq (Quotient.sound (h.cons ⟨v, ⟨x, hx⟩⟩))) z.2
+        fun _ _ _ ↦ heq_of_eq (Quotient.sound (h.cons ⟨v, ⟨x, hx⟩⟩))) z.property
 
 private lemma psiFun_one (v : V) (z : {ω : ReducedQuotient Γ M // NoHead Γ v ω}) :
-    psiFun v 1 z = z.1 := by
+    psiFun v 1 z = z.val := by
   simp [psiFun]
 
 private lemma psiFun_ne_one {v : V} {x : M v} (hx : x ≠ 1) (Z : ReducedWord Γ M)
@@ -1039,13 +1047,13 @@ private lemma noHead_psiFun_iff (v : V) (x : M v)
     (z : {ω : ReducedQuotient Γ M // NoHead Γ v ω}) :
     NoHead Γ v (psiFun v x z) ↔ x = 1 := by
   classical
-  if hx : x = 1 then subst hx; simpa [psiFun_one] using z.2
+  if hx : x = 1 then subst hx; simpa [psiFun_one] using z.property
   else
     refine ⟨fun hno ↦ False.elim ?_, fun h ↦ (hx h).elim⟩
     rcases z with ⟨ω, hω⟩
     refine Quotient.inductionOn ω (fun Z hZ hno ↦ ?_) hω hno
     rw [psiFun_ne_one hx Z hZ] at hno
-    exact hno ⟨⟨v, ⟨x, hx⟩⟩, Z.1, rfl, .refl _⟩
+    exact hno ⟨⟨v, ⟨x, hx⟩⟩, Z.val, rfl, .refl _⟩
 
 private lemma psiFun_bijective (v : V) :
     Function.Bijective
@@ -1069,10 +1077,10 @@ private lemma psiFun_bijective (v : V) :
   · if hω : NoHead Γ v ω then exact ⟨(1, ⟨ω, hω⟩), psiFun_one v ⟨ω, hω⟩⟩
     else
       refine Quotient.inductionOn ω (fun W hnot ↦ ?_) hω
-      change ¬ NoHeadWord Γ v W.1 at hnot; dsimp only [NoHeadWord] at hnot; push Not at hnot
+      change ¬ NoHeadWord Γ v W.val at hnot; dsimp only [NoHeadWord] at hnot; push Not at hnot
       obtain ⟨⟨v', x, hx⟩, Z, hv', hsh⟩ := hnot; dsimp only at hv'; cases hv'
       obtain ⟨hZ_red, hZ_no⟩ := isReducedWord_cons_iff_not_exists_shuffleEquiv.mp
-        ((hsh.isReducedWord_iff).mp W.2)
+        ((hsh.isReducedWord_iff).mp W.property)
       exact ⟨(x, ⟨⟦⟨Z, hZ_red⟩⟧, hZ_no⟩), (psiFun_ne_one hx ⟨Z, hZ_red⟩ hZ_no).trans (Quotient.sound
         hsh.symm)⟩
 
@@ -1134,7 +1142,7 @@ private lemma psiFun_psiFun_comm_of_adj {u v : V} (hadj : Γ.Adj u v) (x : M u) 
       Subtype.ext (psiFun_ne_one hy Z hv), show (⟨psiFun u x ⟨⟦Z⟧, hu⟩, _⟩ : {ω // NoHead Γ v ω}) =
       ⟨⟦consReduced hx Z hu⟧, huv'⟩ from Subtype.ext (psiFun_ne_one hx Z hu), psiFun_ne_one hx _
       hvu', psiFun_ne_one hy _ huv']
-    exact Quotient.sound (.of_step (.swap [] Z.1 ⟨u, ⟨x, hx⟩⟩ ⟨v, ⟨y, hy⟩⟩ hadj))
+    exact Quotient.sound (.of_step (.swap [] Z.val ⟨u, ⟨x, hx⟩⟩ ⟨v, ⟨y, hy⟩⟩ hadj))
 
 private lemma exists_double_psiFun_of_adj {u v : V} (hadj : Γ.Adj u v) (ω : ReducedQuotient Γ M) :
     ∃ (x : M u) (y : M v) (z : ReducedQuotient Γ M) (hu : NoHead Γ u z) (hv : NoHead Γ v z),
@@ -1239,18 +1247,18 @@ theorem evalWord_eq_one_iff {W : List (Syllable M)} (hW : IsReducedWord Γ W) :
 /-- Canonical bijection `R / ≡_sh ≃ MonoidGraphProduct Γ M` induced by syllable-word evaluation. -/
 noncomputable def reducedQuotientEquiv (Γ : SimpleGraph V) (M : V → Type*) [∀ v, Monoid (M v)] :
     ReducedQuotient Γ M ≃ MonoidGraphProduct Γ M where
-  toFun := Quotient.lift (fun W : ReducedWord Γ M ↦ evalWord Γ W.1)
+  toFun := Quotient.lift (fun W : ReducedWord Γ M ↦ evalWord Γ W.val)
     fun _ _ (h : ShuffleEquiv Γ _ _) ↦ h.evalWord_eq
   invFun g := actionHom Γ M g ⟦⟨[], isReducedWord_nil Γ⟩⟧
-  left_inv := Quotient.ind fun W ↦ actionHom_evalWord_nil W.2
+  left_inv := Quotient.ind fun W ↦ actionHom_evalWord_nil W.property
   right_inv g := by
     obtain ⟨W, hW, rfl⟩ := exists_isReducedWord_evalWord_eq (Γ := Γ) g
-    exact congrArg (Quotient.lift (fun W : ReducedWord Γ M ↦ evalWord Γ W.1)
+    exact congrArg (Quotient.lift (fun W : ReducedWord Γ M ↦ evalWord Γ W.val)
       fun _ _ (h : ShuffleEquiv Γ _ _) ↦ h.evalWord_eq) (actionHom_evalWord_nil hW)
 
 /-- Evaluating a reduced-word quotient representative agrees with `evalWord`. -/
 @[simp, grind =] theorem reducedQuotientEquiv_mk (W : ReducedWord Γ M) :
-    reducedQuotientEquiv Γ M ⟦W⟧ = evalWord Γ W.1 := rfl
+    reducedQuotientEquiv Γ M ⟦W⟧ = evalWord Γ W.val := rfl
 
 /-- Applying `(reducedQuotientEquiv Γ M).symm` to an evaluated reduced word recovers its class. -/
 @[simp, grind =] theorem reducedQuotientEquiv_symm_evalWord {W : List (Syllable M)}
@@ -1298,12 +1306,12 @@ variable [∀ v, Monoid (M v)]
 
 /-- Well-defined syllable length `ℓ_syl(g)` of `g : MonoidGraphProduct Γ M`. -/
 noncomputable def syllableLength (g : MonoidGraphProduct Γ M) : ℕ :=
-  Quotient.lift (fun W : ReducedWord Γ M ↦ W.1.length)
+  Quotient.lift (fun W : ReducedWord Γ M ↦ W.val.length)
     (fun _ _ h ↦ ShuffleEquiv.length_eq h) ((reducedQuotientEquiv Γ M).symm g)
 
 /-- Definitional formula for `syllableLength g`. -/
 theorem syllableLength_def (g : MonoidGraphProduct Γ M) :
-    syllableLength g = Quotient.lift (fun W ↦ W.1.length) (fun _ _ ↦ ShuffleEquiv.length_eq)
+    syllableLength g = Quotient.lift (fun W ↦ W.val.length) (fun _ _ ↦ ShuffleEquiv.length_eq)
       ((reducedQuotientEquiv Γ M).symm g) := rfl
 
 /-- The syllable length of the evaluation of a reduced word `W` equals `W.length`. -/
@@ -1335,12 +1343,12 @@ theorem syllableLength_evalWord_le (W : List (Syllable M)) :
 
 /-- Well-defined finite vertex support `supp(g) : Finset V` of `g : MonoidGraphProduct Γ M`. -/
 noncomputable def support (g : MonoidGraphProduct Γ M) : Finset V :=
-  Quotient.lift (fun W : ReducedWord Γ M ↦ wordSupport W.1)
+  Quotient.lift (fun W : ReducedWord Γ M ↦ wordSupport W.val)
     (fun _ _ h ↦ ShuffleEquiv.wordSupport_eq h) ((reducedQuotientEquiv Γ M).symm g)
 
 /-- Definitional formula for `support g`. -/
 theorem support_def (g : MonoidGraphProduct Γ M) :
-    support g = Quotient.lift (fun W ↦ wordSupport W.1) (fun _ _ ↦ ShuffleEquiv.wordSupport_eq)
+    support g = Quotient.lift (fun W ↦ wordSupport W.val) (fun _ _ ↦ ShuffleEquiv.wordSupport_eq)
       ((reducedQuotientEquiv Γ M).symm g) := rfl
 
 /-- The vertex support of the evaluation of a reduced word `W` equals `wordSupport W`. -/
@@ -1414,11 +1422,11 @@ variable {V : Type*} (Γ : SimpleGraph V) (M : V → Type*) [∀ v, Monoid (M v)
 /-- Canonical homomorphism induced by the full subgraph on `U : Set V`. -/
 def induceHom (U : Set V) :
     MonoidGraphProduct (SimpleGraph.induce U Γ) (fun u : U ↦ M u) →* MonoidGraphProduct Γ M :=
-  lift (fun u : U ↦ of Γ M u.1) fun _ _ hadj x y ↦ commute_of_adj (Γ := Γ) (M := M) hadj x y
+  lift (fun u : U ↦ of Γ M u.val) fun _ _ hadj x y ↦ commute_of_adj (Γ := Γ) (M := M) hadj x y
 
 /-- Applying `induceHom Γ M U` to a vertex element `of _ u x` recovers `of Γ M u.1 x`. -/
 @[simp, grind =] theorem induceHom_of (U : Set V) (u : U) (x : M u) :
-    induceHom Γ M U (of (SimpleGraph.induce U Γ) (fun w : U ↦ M w) u x) = of Γ M u.1 x :=
+    induceHom Γ M U (of (SimpleGraph.induce U Γ) (fun w : U ↦ M w) u x) = of Γ M u.val x :=
   lift_of (Γ := SimpleGraph.induce U Γ) (M := fun w : U ↦ M w) _ _ u x
 
 /-- Canonical split retraction onto the induced-subgraph product over `U : Set V`. -/

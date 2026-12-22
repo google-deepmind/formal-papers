@@ -323,13 +323,13 @@ def cayleyHomeomorph {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E
       funext coe_hyperboloidToUpperHalfSpace
     rw [hfun]
     have hs : Continuous (fun q : hyperboloid (WithLp 2 (E × ℝ)) ↦
-        (q : ℝ × WithLp 2 (E × ℝ)).1) := continuous_fst.comp continuous_subtype_val
+        (q : ℝ × WithLp 2 (E × ℝ)).1) := continuous_fst.comp continuous_subtypeVal
     have hy : Continuous (fun q : hyperboloid (WithLp 2 (E × ℝ)) ↦
         (q : ℝ × WithLp 2 (E × ℝ)).2.fst) :=
-      (WithLp.fstL 2 ℝ E ℝ).continuous.comp (continuous_snd.comp continuous_subtype_val)
+      (WithLp.fstL 2 ℝ E ℝ).continuous.comp (continuous_snd.comp continuous_subtypeVal)
     have hz : Continuous (fun q : hyperboloid (WithLp 2 (E × ℝ)) ↦
         (q : ℝ × WithLp 2 (E × ℝ)).2.snd) :=
-      (WithLp.sndL 2 ℝ E ℝ).continuous.comp (continuous_snd.comp continuous_subtype_val)
+      (WithLp.sndL 2 ℝ E ℝ).continuous.comp (continuous_snd.comp continuous_subtypeVal)
     have hinv : Continuous (fun q : hyperboloid (WithLp 2 (E × ℝ)) ↦
         ((q : ℝ × WithLp 2 (E × ℝ)).1 - (q : ℝ × WithLp 2 (E × ℝ)).2.snd)⁻¹) :=
       (hs.sub hz).inv₀ fun q ↦ (hyperboloid_sub_last_pos q).ne'

@@ -63,6 +63,9 @@ random tie-breaking, proved under standard Lean axioms:
 * M. S.-Y. Chwe (1989), *The Discrete Bid First Auction*, Economics Letters 31(4), 303–306,
   `doi:10.1016/0165-1765(89)90019-0`.
 * V. Krishna (2009), *Auction Theory*, 2nd ed., Academic Press, Chapter 2.
+* Aris Filos-Ratsikas, Yiannis Giannakopoulos, Alexandros Hollender, Charalampos Kokkalis,
+  *Efficient Equilibrium Computation in Symmetric First-Price Auctions*, arXiv:2603.24317 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

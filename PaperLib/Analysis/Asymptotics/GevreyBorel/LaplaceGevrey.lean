@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.Asymptotics.GevreyBorel.BorelDisc
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Complex.CauchyIntegral
@@ -14,15 +15,37 @@ complex Banach spaces: a holomorphic function $\varphi : \mathbb{C} \to E$ on an
 `Asymptotics.rayTube θ ε` of exponential type $L < 1 / R$ whose power series at the origin has
 coefficients $(c_{n+1} / n!)_{n \in \mathbb{N}}$ produces a Laplace sum
 $z \mapsto c_0 + \mathcal{L}_\theta \varphi(z)$ admitting $\sum_{k=0}^\infty c_k z^k$ as a
-uniform Gevrey-$1$ asymptotic expansion on `Asymptotics.borelDisc θ R`, together with an explicit
-Euler witness on `Asymptotics.borelDisc 0 R`.
+uniform Gevrey-$1$ asymptotic expansion on `Asymptotics.borelDisc θ R`, together with its
+$\theta = 0$ `borelLaplaceSumℂ` specialization and explicit Euler witnesses on
+`Asymptotics.borelDisc 0 R` and `Asymptotics.laplaceHalfPlane R⁻¹`.
 
 ## Main declarations
 
 - `Asymptotics.hasUniformGevrey1On_add_laplaceTransformDir`: Laplace-to-Gevrey-$1$ direction of
   the Nevanlinna--Sokal Borel--Laplace theorem in complex Banach spaces.
+- `Asymptotics.hasUniformGevrey1On_add_laplaceTransformDir_laplaceHalfPlane`,
+  `Asymptotics.laplaceTransformDir_zero_eq_mul_borelLaplaceSumℂ`,
+  `Asymptotics.borelLaplaceSumℂ_eq_add_laplaceTransformDir_zero_deriv`,
+  `Asymptotics.hasUniformGevrey1On_borelLaplaceSumℂ_of_rayTube`: $\theta = 0$ specializations to
+  `Asymptotics.laplaceHalfPlane R⁻¹` and `Asymptotics.borelLaplaceSumℂ`.
 - `Asymptotics.hasUniformGevrey1On_euler_borelDisc`: Euler's alternating factorial series witness
   for $z \mapsto \mathcal{L}_0[(1 + \xi)^{-1}](z)$ on `Asymptotics.borelDisc 0 R`.
+- `Asymptotics.hasUniformGevrey1On_euler_borelLaplaceSumℂ`,
+  `Asymptotics.not_summable_euler_borelTransform_one`: `borelLaplaceSumℂ` Euler witness on
+  `Asymptotics.laplaceHalfPlane R⁻¹` together with boundary non-summability at $\xi = 1$.
+
+## References
+
+* G. N. Watson, *A theory of asymptotic series*, Philos. Trans. R. Soc. Lond. Ser. A **211**
+  (1912), DOI `10.1098/rsta.1912.0007`.
+* M. Gevrey, *Sur la nature analytique des solutions des équations aux dérivées partielles.
+  Premier mémoire*, Ann. Sci. Éc. Norm. Supér. (3) **35** (1918), DOI `10.24033/asens.706`.
+* A. D. Sokal, *An improvement of Watson's theorem on Borel summability*, J. Math. Phys. **21**
+  (1980), DOI `10.1063/1.524408`.
+* W. Balser, *From Divergent Power Series to Analytic Functions*, Springer, 1994,
+  DOI `10.1007/bfb0073564`.
+* C. M. Bender and S. A. Orszag, *Advanced Mathematical Methods for Scientists and Engineers I*,
+  Springer, 1999, DOI `10.1007/978-1-4757-3069-2`.
 -/
 
 public section
@@ -526,7 +549,172 @@ theorem hasUniformGevrey1On_add_laplaceTransformDir {θ ε M₀ L R : ℝ} {φ :
           dsimp [C_g]; rw [add_div]
           linarith [norm_nonneg (c 0), div_pos one_pos hδ_rate]
 
+/-- Specialization of `hasUniformGevrey1On_add_laplaceTransformDir` to angle $\theta = 0$ on
+`laplaceHalfPlane R⁻¹` ($R > 0$). -/
+theorem hasUniformGevrey1On_add_laplaceTransformDir_laplaceHalfPlane {ε M₀ L R : ℝ}
+    {φ : ℂ → E} {c : ℕ → E} (hε : 0 < ε) (hR : 0 < R) (hLR : L < 1 / R)
+    (hφ_diff : DifferentiableOn ℂ φ (rayTube 0 ε))
+    (hφ_exp : ∀ ξ ∈ rayTube 0 ε, ‖φ ξ‖ ≤ M₀ * Real.exp (L * ‖ξ‖))
+    (hφ_sum : ∀ ξ ∈ Metric.ball (0 : ℂ) ε,
+      HasSum (fun n : ℕ ↦ (ξ ^ n / (n.factorial : ℂ)) • c (n + 1)) (φ ξ)) :
+    HasUniformGevrey1On (laplaceHalfPlane R⁻¹)
+      (fun z ↦ c 0 + laplaceTransformDir 0 φ z) c := by
+  have hdisc : borelDisc 0 R = laplaceHalfPlane R⁻¹ := by
+    rw [borelDisc_zero_eq_laplaceHalfPlane, one_div]
+  rw [← hdisc]
+  exact hasUniformGevrey1On_add_laplaceTransformDir hε hR hLR hφ_diff hφ_exp hφ_sum
+
 end LaplaceToGevrey
+
+section ScalarBorelLaplace
+
+/-- For a complex-valued function $\varphi : \mathbb{C} \to \mathbb{C}$ and $z \ne 0$,
+`laplaceTransformDir 0 φ z = z * borelLaplaceSumℂ φ z`. -/
+lemma laplaceTransformDir_zero_eq_mul_borelLaplaceSumℂ (φ : ℂ → ℂ) {z : ℂ} (hz : z ≠ 0) :
+    laplaceTransformDir 0 φ z = z * borelLaplaceSumℂ φ z := by
+  rw [laplaceTransformDir_zero, borelLaplaceSumℂ_apply]
+  simp only [smul_eq_mul]
+  rw [mul_inv_cancel_left₀ hz]
+
+/-- Integration-by-parts decomposition for `borelLaplaceSumℂ` on `borelDisc 0 R`:
+`borelLaplaceSumℂ B z = B 0 + laplaceTransformDir 0 (deriv B) z`. -/
+theorem borelLaplaceSumℂ_eq_add_laplaceTransformDir_zero_deriv {R ε M M' L : ℝ}
+    (hε : 0 < ε) (hLR : L ≤ 1 / R) {B : ℂ → ℂ} (hB_diff : DifferentiableOn ℂ B (rayTube 0 ε))
+    (hB_exp : ∀ t : ℝ, 0 ≤ t → ‖B (t : ℂ)‖ ≤ M * Real.exp (L * t))
+    (hB'_exp : ∀ t : ℝ, 0 ≤ t → ‖deriv B (t : ℂ)‖ ≤ M' * Real.exp (L * t))
+    {z : ℂ} (hz : z ∈ borelDisc 0 R) :
+    borelLaplaceSumℂ B z = B 0 + laplaceTransformDir 0 (deriv B) z := by
+  have hibp := laplaceTransformDir_deriv (θ := 0) hε hLR hB_diff
+    (by simpa using hB_exp) (by simpa using hB'_exp) hz
+  have hz0 : z ≠ 0 := (mem_borelDisc_iff.mp hz).1
+  rw [smul_eq_mul, laplaceTransformDir_zero_eq_mul_borelLaplaceSumℂ B hz0,
+    inv_mul_cancel_left₀ hz0] at hibp
+  linear_combination -hibp
+
+/-- **Nevanlinna--Sokal Converse (`borelLaplaceSumℂ` form)**: if $B : \mathbb{C} \to \mathbb{C}$
+is holomorphic on `rayTube 0 ε` ($\varepsilon > 0$) and satisfies $\|B(\xi)\| \le M_0 e^{L \|\xi\|}$
+with $L < 1 / R$ ($R > 0$), then `borelLaplaceSumℂ B` is holomorphic on `laplaceHalfPlane R⁻¹` and
+admits $\sum_{k=0}^\infty B^{(k)}(0) z^k$ as a uniform Gevrey-$1$ asymptotic expansion there. -/
+theorem hasUniformGevrey1On_borelLaplaceSumℂ_of_rayTube {ε M₀ L R : ℝ} {B : ℂ → ℂ}
+    (hε : 0 < ε) (hR : 0 < R) (hLR : L < 1 / R)
+    (hB_diff : DifferentiableOn ℂ B (rayTube 0 ε))
+    (hB_exp : ∀ ξ ∈ rayTube 0 ε, ‖B ξ‖ ≤ M₀ * Real.exp (L * ‖ξ‖)) :
+    DifferentiableOn ℂ (borelLaplaceSumℂ B) (laplaceHalfPlane R⁻¹) ∧
+      HasUniformGevrey1On (laplaceHalfPlane R⁻¹) (borelLaplaceSumℂ B)
+        (fun k ↦ iteratedDeriv k B 0) := by
+  let L' : ℝ := max L 0
+  have hL' : 0 ≤ L' := le_max_right _ _
+  have hL'R : L' < 1 / R := max_lt hLR (one_div_pos.mpr hR)
+  have hM₀_nn : 0 ≤ M₀ := (norm_nonneg _).trans (by simpa using hB_exp 0 (zero_mem_rayTube hε))
+  have hB_exp' : ∀ ξ ∈ rayTube 0 ε, ‖B ξ‖ ≤ M₀ * Real.exp (L' * ‖ξ‖) := fun ξ hξ ↦
+    (hB_exp ξ hξ).trans <| mul_le_mul_of_nonneg_left
+      (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))) hM₀_nn
+  set r : ℝ := ε / 2
+  have hr : 0 < r := half_pos hε
+  have hsub_tube : rayTube 0 r ⊆ rayTube 0 ε := rayTube_mono (by dsimp [r]; linarith)
+  have hdB_diff : DifferentiableOn ℂ (deriv B) (rayTube 0 r) := by
+    have hd1 := differentiableOn_iteratedDeriv_open (isOpen_rayTube 0 r) (hB_diff.mono hsub_tube) 1
+    simpa [iteratedDeriv_one] using hd1
+  have hdB_exp : ∀ ξ ∈ rayTube 0 r,
+      ‖deriv B ξ‖ ≤ (M₀ * Real.exp (L' * r) / r) * Real.exp (L' * ‖ξ‖) := by
+    intro ξ hξ
+    have hcb : Metric.closedBall ξ r ⊆ rayTube 0 ε := by
+      have hsub := closedBall_subset_rayTube_of_mem (ε := ε) hξ
+      rwa [show ε - r = r by dsimp [r]; ring] at hsub
+    have hsp : ∀ w ∈ Metric.sphere ξ r, ‖B w‖ ≤ M₀ * Real.exp (L' * (‖ξ‖ + r)) := by
+      intro w hw
+      have hwnorm : ‖w‖ ≤ ‖ξ‖ + r := by
+        have h1 : ‖w - ξ‖ = r := by simpa [dist_eq_norm] using hw
+        calc ‖w‖ = ‖ξ + (w - ξ)‖ := by abel_nf
+          _ ≤ ‖ξ‖ + ‖w - ξ‖ := norm_add_le _ _
+          _ = ‖ξ‖ + r := by rw [h1]
+      exact (hB_exp' w (hcb (Metric.sphere_subset_closedBall hw))).trans
+        (mul_le_mul_of_nonneg_left
+          (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hwnorm hL')) hM₀_nn)
+    have hbd := norm_iteratedDeriv_le_of_closedBall hr (hB_diff.mono hcb) hsp 1
+    simp only [iteratedDeriv_one, Nat.factorial_one, Nat.cast_one, one_mul, pow_one] at hbd
+    exact hbd.trans_eq (by rw [mul_add, Real.exp_add]; ring)
+  have hdB_sum : ∀ ξ ∈ Metric.ball (0 : ℂ) r,
+      HasSum (fun k : ℕ ↦ (ξ ^ k / (k.factorial : ℂ)) • iteratedDeriv (k + 1) B 0)
+        (deriv B ξ) := by
+    intro ξ hξ
+    have hξr : ‖ξ‖ < r := by simpa [Metric.mem_ball, dist_zero_right] using hξ
+    let s : ℝ := (‖ξ‖ + r) / 2
+    have hs_pos : 0 < s := by dsimp [s]; linarith [norm_nonneg ξ]
+    have hs_lt : s < r := by dsimp [s]; linarith
+    let r₀ : NNReal := ⟨s, hs_pos.le⟩
+    have hcb : Metric.closedBall (0 : ℂ) (r₀ : ℝ) ⊆ rayTube 0 r :=
+      (Metric.closedBall_subset_ball hs_lt).trans (ball_subset_rayTube 0 r)
+    have hp := (hdB_diff.mono hcb).hasFPowerSeriesOnBall (by exact_mod_cast hs_pos : 0 < r₀)
+    have hmem : ξ ∈ Metric.eball (0 : ℂ) r₀ := by
+      rw [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal]
+      exact (ENNReal.ofReal_lt_ofReal_iff hs_pos).mpr (by dsimp [r₀, s]; linarith)
+    have hsum := hp.hasSum hmem
+    rw [zero_add] at hsum
+    refine hsum.congr_fun fun k ↦ ?_
+    have hfac := hp.factorial_smul (y := ξ) k
+    rw [nsmul_eq_mul] at hfac
+    have hmult : iteratedFDeriv ℂ k (deriv B) 0 (fun _ ↦ ξ) =
+        ξ ^ k * iteratedDeriv k (deriv B) 0 := by
+      have h1 : (fun _ : Fin k ↦ ξ) = fun _ : Fin k ↦ ξ • (1 : ℂ) := by
+        ext i; simp
+      rw [h1, ContinuousMultilinearMap.map_smul_univ, Finset.prod_const, Finset.card_univ,
+        Fintype.card_fin, ← iteratedDeriv_eq_iteratedFDeriv, smul_eq_mul]
+    have hfac0 : (k.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
+    have hcoeff : cauchyPowerSeries (deriv B) 0 r₀ k (fun _ ↦ ξ) =
+        (ξ ^ k / (k.factorial : ℂ)) * iteratedDeriv k (deriv B) 0 := by
+      calc cauchyPowerSeries (deriv B) 0 r₀ k (fun _ ↦ ξ)
+          = ((k.factorial : ℂ)⁻¹ * (k.factorial : ℂ)) *
+              cauchyPowerSeries (deriv B) 0 r₀ k (fun _ ↦ ξ) := by
+            rw [inv_mul_cancel₀ hfac0, one_mul]
+        _ = (k.factorial : ℂ)⁻¹ * (ξ ^ k * iteratedDeriv k (deriv B) 0) := by
+            rw [mul_assoc, hfac, hmult]
+        _ = (ξ ^ k / (k.factorial : ℂ)) * iteratedDeriv k (deriv B) 0 := by ring
+    rw [hcoeff, smul_eq_mul]
+    congr 1
+    rw [← iteratedDeriv_succ', iteratedDeriv_succ]
+  have hB_ray : ∀ t : ℝ, 0 ≤ t → ‖B (t : ℂ)‖ ≤ M₀ * Real.exp (L' * t) := fun t ht ↦ by
+    have h1 := hB_exp' (t : ℂ) (by simpa using ray_mem_rayTube (θ := 0) hε ht)
+    simpa [Complex.norm_real, Real.norm_of_nonneg ht] using h1
+  have hdB_ray : ∀ t : ℝ, 0 ≤ t →
+      ‖deriv B (t : ℂ)‖ ≤ (M₀ * Real.exp (L' * r) / r) * Real.exp (L' * t) := fun t ht ↦ by
+    have h1 := hdB_exp (t : ℂ) (by simpa using ray_mem_rayTube (θ := 0) hr ht)
+    simpa [Complex.norm_real, Real.norm_of_nonneg ht] using h1
+  have heq_on : EqOn (borelLaplaceSumℂ B) (fun z ↦ B 0 + laplaceTransformDir 0 (deriv B) z)
+      (borelDisc 0 R) := fun z hz ↦
+    borelLaplaceSumℂ_eq_add_laplaceTransformDir_zero_deriv hr hL'R.le
+      (hB_diff.mono hsub_tube) hB_ray hdB_ray hz
+  have hdisc : borelDisc 0 R = laplaceHalfPlane R⁻¹ := by
+    rw [borelDisc_zero_eq_laplaceHalfPlane, one_div]
+  have hdiff_lap : DifferentiableOn ℂ (fun z ↦ B 0 + laplaceTransformDir 0 (deriv B) z)
+      (borelDisc 0 R) := by
+    refine (differentiableOn_const (B 0)).add ?_
+    have hcont : ContinuousOn (fun t : ℝ ↦ deriv B (t : ℂ)) (Ioi 0) :=
+      hdB_diff.continuousOn.comp Complex.continuous_ofReal.continuousOn fun t ht ↦ by
+        simpa using ray_mem_rayTube (θ := 0) hr ht.le
+    have hdB_meas : AEStronglyMeasurable
+        (fun t : ℝ ↦ deriv B ((t : ℂ) * Complex.exp (((0 : ℝ) : ℂ) * Complex.I)))
+        (volume.restrict (Ioi 0)) := by
+      simp only [Complex.ofReal_zero, zero_mul, Complex.exp_zero, mul_one]
+      exact hcont.aestronglyMeasurable measurableSet_Ioi
+    exact differentiableOn_laplaceTransformDir hdB_meas
+      (fun t ht ↦ by simpa using hdB_ray t ht) hL'R.le
+  let c : ℕ → ℂ := fun k ↦ iteratedDeriv k B 0
+  have hc0 : c 0 = B 0 := by simp [c]
+  have hgev := hasUniformGevrey1On_add_laplaceTransformDir (c := c) hr hR hL'R hdB_diff
+    hdB_exp hdB_sum
+  refine ⟨?_, ?_⟩
+  · rw [← hdisc]
+    exact hdiff_lap.congr (fun _ hz ↦ heq_on hz)
+  · rw [← hdisc]
+    rcases hasUniformGevrey1On_iff.mp hgev with ⟨C, hC, M, hM, hbd⟩
+    refine hasUniformGevrey1On_iff.mpr ⟨C, hC, M, hM, fun n z hz ↦ ?_⟩
+    have hbd' := hbd n z hz
+    have h_eq : borelLaplaceSumℂ B z = B 0 + laplaceTransformDir 0 (deriv B) z := heq_on hz
+    rw [hc0] at hbd'
+    rwa [← h_eq] at hbd'
+
+end ScalarBorelLaplace
 
 /-! ### Euler Non-Vacuity Witness -/
 
@@ -586,6 +774,83 @@ theorem hasUniformGevrey1On_euler_borelDisc {R : ℝ} (hR : 0 < R) :
   have hres := hasUniformGevrey1On_add_laplaceTransformDir (θ := 0) (ε := 1 / 2) (M₀ := 2)
     (L := 0) (by norm_num) hR (one_div_pos.mpr hR) hφ_diff hφ_exp hφ_sum
   simpa [c] using hres
+
+/-- **Euler `borelLaplaceSumℂ` witness**: on every reciprocal half-plane `laplaceHalfPlane R⁻¹`
+($R > 0$), `borelLaplaceSumℂ (fun ξ ↦ (1 + ξ)⁻¹)` is holomorphic and admits Euler's alternating
+factorial series $\sum_{n=0}^\infty (-1)^n n!\,z^n$ as a uniform Gevrey-$1$ asymptotic
+expansion. -/
+theorem hasUniformGevrey1On_euler_borelLaplaceSumℂ {R : ℝ} (hR : 0 < R) :
+    DifferentiableOn ℂ (borelLaplaceSumℂ (fun ξ : ℂ ↦ (1 + ξ)⁻¹)) (laplaceHalfPlane R⁻¹) ∧
+      HasUniformGevrey1On (laplaceHalfPlane R⁻¹)
+        (borelLaplaceSumℂ (fun ξ : ℂ ↦ (1 + ξ)⁻¹))
+        (fun n : ℕ ↦ (-1 : ℂ) ^ n * (n.factorial : ℂ)) := by
+  have hre_gt : ∀ ξ ∈ rayTube 0 (1 / 2), (1 / 2 : ℝ) < (1 + ξ).re := by
+    intro ξ hξ
+    rw [mem_rayTube_iff] at hξ
+    obtain ⟨t, _, hlt⟩ := hξ
+    simp only [Complex.ofReal_zero, zero_mul, Complex.exp_zero, mul_one] at hlt
+    have habs : |ξ.re - t| < 1 / 2 := by
+      simpa using (Complex.abs_re_le_norm (ξ - (t : ℂ))).trans_lt hlt
+    have hre : -(1 / 2 : ℝ) < ξ.re - t := (abs_lt.mp habs).1
+    simp only [Complex.add_re, Complex.one_re]
+    linarith
+  have hB_diff : DifferentiableOn ℂ (fun ξ : ℂ ↦ (1 + ξ)⁻¹) (rayTube 0 (1 / 2)) := by
+    refine ((differentiableOn_const (1 : ℂ)).add differentiableOn_id).inv fun ξ hξ h0 ↦ ?_
+    have hgt := hre_gt ξ hξ
+    have h0' : 1 + ξ = 0 := h0
+    rw [h0', Complex.zero_re] at hgt
+    linarith
+  have hB_exp : ∀ ξ ∈ rayTube 0 (1 / 2), ‖(1 + ξ)⁻¹‖ ≤ 2 * Real.exp (0 * ‖ξ‖) := by
+    intro ξ hξ
+    have hnorm : (1 / 2 : ℝ) ≤ ‖1 + ξ‖ := (hre_gt ξ hξ).le.trans (Complex.re_le_norm _)
+    rw [zero_mul, Real.exp_zero, mul_one, norm_inv]
+    calc ‖1 + ξ‖⁻¹ ≤ (1 / 2 : ℝ)⁻¹ := inv_anti₀ (by norm_num) hnorm
+      _ = 2 := by norm_num
+  have hB_sum : ∀ ξ ∈ Metric.ball (0 : ℂ) (1 / 2),
+      HasSum (fun n : ℕ ↦ (ξ ^ n / (n.factorial : ℂ)) • ((-1 : ℂ) ^ n * (n.factorial : ℂ)))
+        ((1 + ξ)⁻¹) := by
+    intro ξ hξ
+    have hξ_norm : ‖-ξ‖ < 1 := by
+      rw [norm_neg]
+      have h1 : ‖ξ‖ < 1 / 2 := by simpa [Metric.mem_ball, dist_zero_right] using hξ
+      linarith
+    have hgeom : HasSum (fun n : ℕ ↦ (-ξ) ^ n) ((1 + ξ)⁻¹) := by
+      have hs := summable_geometric_of_norm_lt_one hξ_norm
+      simpa [tsum_geometric_of_norm_lt_one hξ_norm, sub_neg_eq_add] using hs.hasSum
+    refine hgeom.congr_fun fun n ↦ ?_
+    have hfac : (n.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
+    simp only [smul_eq_mul]
+    calc (ξ ^ n / (n.factorial : ℂ)) * ((-1 : ℂ) ^ n * (n.factorial : ℂ))
+        = (ξ ^ n * (-1 : ℂ) ^ n) * ((n.factorial : ℂ) / (n.factorial : ℂ)) := by ring
+      _ = (-ξ) ^ n := by rw [div_self hfac, mul_one, ← mul_pow, mul_neg_one]
+  have hderiv_eq : (fun k : ℕ ↦ iteratedDeriv k (fun ξ : ℂ ↦ (1 + ξ)⁻¹) 0) =
+      fun k : ℕ ↦ (-1 : ℂ) ^ k * (k.factorial : ℂ) := by
+    ext k
+    exact iteratedDeriv_eq_of_hasSum_ball (by norm_num) hB_sum k
+  simpa [hderiv_eq] using hasUniformGevrey1On_borelLaplaceSumℂ_of_rayTube
+    (ε := 1 / 2) (M₀ := 2) (L := 0) (by norm_num) hR (one_div_pos.mpr hR) hB_diff hB_exp
+
+/-- **Boundary Sharpness Witness**: at the circle-of-convergence boundary point $\xi = 1$, the
+formal Borel series $\sum_{n=0}^\infty \frac{1^n}{n!} (-1)^n n! = \sum_{n=0}^\infty (-1)^n$ of
+Euler's alternating factorial series is not summable. -/
+theorem not_summable_euler_borelTransform_one :
+    ¬ Summable (fun n : ℕ ↦
+      ((1 : ℂ) ^ n / (n.factorial : ℂ)) * ((-1 : ℂ) ^ n * (n.factorial : ℂ))) := by
+  intro hs
+  have h1 : (fun n : ℕ ↦
+      ((1 : ℂ) ^ n / (n.factorial : ℂ)) * ((-1 : ℂ) ^ n * (n.factorial : ℂ))) =
+      fun n : ℕ ↦ (-1 : ℂ) ^ n := by
+    ext n
+    have hfac : (n.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
+    rw [one_pow, one_div, mul_comm ((-1 : ℂ) ^ n), ← mul_assoc, inv_mul_cancel₀ hfac, one_mul]
+  rw [h1] at hs
+  have ht := hs.tendsto_atTop_zero
+  have hnorm : Tendsto (fun n : ℕ ↦ ‖(-1 : ℂ) ^ n‖) atTop (𝓝 (0 : ℝ)) := by
+    simpa using ht.norm
+  have hconst : (fun n : ℕ ↦ ‖(-1 : ℂ) ^ n‖) = fun _ : ℕ ↦ (1 : ℝ) := by
+    ext n; simp [norm_pow]
+  rw [hconst, tendsto_const_nhds_iff] at hnorm
+  norm_num at hnorm
 
 end EulerWitness
 

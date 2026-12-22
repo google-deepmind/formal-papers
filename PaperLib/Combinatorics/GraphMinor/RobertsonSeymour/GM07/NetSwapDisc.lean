@@ -78,11 +78,11 @@ private theorem exists_pasting_half_coordinates {Δ : Set S} (hΔ : IsClosedDisc
     change g z = g (χ (ψ z))
     rw [n3 (sphere_subset_closedBall hz)]
 
-private noncomputable def diameter (u : 𝕀) : ℂ := ((2 * u.1 - 1 : ℝ) : ℂ)
+private noncomputable def diameter (u : 𝕀) : ℂ := ((2 * u.val - 1 : ℝ) : ℂ)
 
 private theorem isArcMap_diameter : IsArcMap diameter := by
   refine ⟨Complex.continuous_ofReal.comp (by fun_prop), fun u v h => ?_⟩
-  have h1 : 2 * u.1 - 1 = 2 * v.1 - 1 := Complex.ofReal_injective h
+  have h1 : 2 * u.val - 1 = 2 * v.val - 1 := Complex.ofReal_injective h
   exact Subtype.ext (by linarith)
 
 private theorem exists_cut_diameter : ∃ a b, IsCut (sphere (0 : ℂ) 1) a b diameter := by
@@ -97,8 +97,8 @@ private theorem exists_cut_diameter : ∃ a b, IsCut (sphere (0 : ℂ) 1) a b di
     norm_num
   · intro t h0 h1
     rw [inner_sphere, mem_ball_zero_iff, diameter, Complex.norm_real, Real.norm_eq_abs, abs_lt]
-    have h2 : 0 < t.1 := lt_of_le_of_ne t.2.1 fun h => h0 (Subtype.ext h.symm)
-    have h3 : t.1 < 1 := lt_of_le_of_ne t.2.2 fun h => h1 (Subtype.ext h)
+    have h2 : 0 < t.val := lt_of_le_of_ne t.property.1 fun h => h0 (Subtype.ext h.symm)
+    have h3 : t.val < 1 := lt_of_le_of_ne t.property.2 fun h => h1 (Subtype.ext h)
     constructor <;> linarith
 
 

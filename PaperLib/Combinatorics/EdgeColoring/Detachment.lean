@@ -27,6 +27,11 @@ amalgamations, $p$-detachments, and Bahmanian's fair colored multigraph detachme
   `LoopedMultigraph.IsDetachmentAt.degree_inl`, `LoopedMultigraph.IsDetachmentAt.edgeMult_inl_inl`,
   `LoopedMultigraph.exists_detachment_approxEq`, `LoopedMultigraph.exists_detachment_approxEq_real`,
   `LoopedMultigraph.exists_p_three_detachment_benchmark`.
+
+## References
+
+* Amin Bahmanian, Anna Johnsen-Yu, *The Andersen-Hoffman Theorem for Equitable Rectangles*,
+  arXiv:2606.28634 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -340,7 +345,7 @@ private lemma sym2_toFinset_val_congr {V : Type*} (d₁ d₂ : DecidableEq V) (z
 private lemma sym2_toFinset_val_eq_singleton_iff {V : Type*} [DecidableEq V]
     (z : Sym2 V) (u : V) : z.toFinset.val = {u} ↔ z = s(u, u) := by
   induction z with
-  | h x y =>
+  | mk x y =>
     rw [Sym2.toFinset_mk_eq]; refine ⟨fun hval ↦ ?_, fun h ↦ ?_⟩
     · have hfin : ({x, y} : Finset V) = {u} := Finset.val_inj.mp hval
       have hx : x = u := mem_singleton.mp (by rw [← hfin]; exact mem_insert_self x {y})
@@ -357,7 +362,7 @@ private lemma sym2_toFinset_val_eq_pair_iff {V : Type*} [DecidableEq V] (z : Sym
   have hpair_val : ({u, w} : Finset V).val = ({u, w} : Multiset V) := by
     rw [Finset.insert_val_of_notMem (by simpa using hne), singleton_val, Multiset.insert_eq_cons]
   induction z with
-  | h x y =>
+  | mk x y =>
     rw [Sym2.toFinset_mk_eq, ← hpair_val, Finset.val_inj, Finset.ext_iff]
     simp only [mem_insert, mem_singleton, Sym2.eq_iff]; refine ⟨fun h ↦ ?_, ?_⟩
     · have hx := (h x).mp (Or.inl rfl); have hy := (h y).mp (Or.inr rfl)
@@ -827,7 +832,7 @@ theorem IsDetachmentAt.mapVerts_eq {G : LoopedMultigraph V E} {α : V} {p : ℕ}
     {F : LoopedMultigraph ({u : V // u ∈ G.verts ∧ u ≠ α} ⊕ Fin p) E}
     (hF : G.IsDetachmentAt α p F) (hα : α ∈ G.verts) :
     F.mapVerts (Sum.elim Subtype.val (fun _ : Fin p ↦ α)) G.verts
-      (fun w _ ↦ match w with | .inl u => u.2.1 | .inr _ => hα) = G :=
+      (fun w _ ↦ match w with | .inl u => u.property.1 | .inr _ => hα) = G :=
   LoopedMultigraph.ext rfl hF.2.1 (funext hF.2.2.1)
 theorem IsDetachmentAt.edges_eq {G : LoopedMultigraph V E} {α : V} {p : ℕ}
     {F : LoopedMultigraph ({u : V // u ∈ G.verts ∧ u ≠ α} ⊕ Fin p) E}
@@ -854,47 +859,49 @@ theorem IsDetachmentAt.colorSubgraph {G : LoopedMultigraph V E} {α : V} {p : �
 private lemma filter_amalg_inl [DecidableEq V] {G : LoopedMultigraph V E} {α : V} {p : ℕ}
     {F : LoopedMultigraph ({u : V // u ∈ G.verts ∧ u ≠ α} ⊕ Fin p) E}
     (hF : G.IsDetachmentAt α p F) (u : {u : V // u ∈ G.verts ∧ u ≠ α}) :
-    F.verts.filter (fun w ↦ Sum.elim Subtype.val (fun _ : Fin p ↦ α) w = u.1) = {.inl u} := by
+    F.verts.filter (fun w ↦ Sum.elim Subtype.val (fun _ : Fin p ↦ α) w = u.val) = {.inl u} := by
   ext w; simp only [mem_filter, hF.1 w, true_and, mem_singleton]
-  rcases w with v | i <;> [simp [Subtype.ext_iff]; simp [u.2.2.symm]]
+  rcases w with v | i <;> [simp [Subtype.ext_iff]; simp [u.property.2.symm]]
 /-- Detachment preserves vertex degree at every untouched vertex `u ≠ α`. -/
 theorem IsDetachmentAt.degree_inl {G : LoopedMultigraph V E} {α : V} {p : ℕ}
     {F : LoopedMultigraph ({u : V // u ∈ G.verts ∧ u ≠ α} ⊕ Fin p) E}
     (hF : G.IsDetachmentAt α p F) (hα : α ∈ G.verts)
-    (u : {u : V // u ∈ G.verts ∧ u ≠ α}) : F.degree (.inl u) = G.degree u.1 := by
+    (u : {u : V // u ∈ G.verts ∧ u ≠ α}) : F.degree (.inl u) = G.degree u.val := by
   classical
-  have hm := congr_arg (fun H ↦ H.degree u.1) (hF.mapVerts_eq hα)
+  have hm := congr_arg (fun H ↦ H.degree u.val) (hF.mapVerts_eq hα)
   rw [mapVerts_degree, filter_amalg_inl hF u, sum_singleton] at hm; exact hm
 /-- Detachment preserves $1$-loop multiplicity at every untouched vertex `u ≠ α`. -/
 theorem IsDetachmentAt.loopOneMult_inl {G : LoopedMultigraph V E} {α : V} {p : ℕ}
     {F : LoopedMultigraph ({u : V // u ∈ G.verts ∧ u ≠ α} ⊕ Fin p) E}
     (hF : G.IsDetachmentAt α p F) (hα : α ∈ G.verts)
-    (u : {u : V // u ∈ G.verts ∧ u ≠ α}) : F.loopOneMult (.inl u) = G.loopOneMult u.1 := by
+    (u : {u : V // u ∈ G.verts ∧ u ≠ α}) : F.loopOneMult (.inl u) = G.loopOneMult u.val := by
   classical
-  have hm := congr_arg (fun H ↦ H.loopOneMult u.1) (hF.mapVerts_eq hα)
+  have hm := congr_arg (fun H ↦ H.loopOneMult u.val) (hF.mapVerts_eq hα)
   rw [mapVerts_loopOneMult, filter_amalg_inl hF u, sum_singleton] at hm; exact hm
 /-- Detachment preserves $2$-loop multiplicity at every untouched vertex `u ≠ α`. -/
 theorem IsDetachmentAt.loopTwoMult_inl {G : LoopedMultigraph V E} {α : V} {p : ℕ}
     {F : LoopedMultigraph ({u : V // u ∈ G.verts ∧ u ≠ α} ⊕ Fin p) E}
     (hF : G.IsDetachmentAt α p F) (hα : α ∈ G.verts)
-    (u : {u : V // u ∈ G.verts ∧ u ≠ α}) : F.loopTwoMult (.inl u) = G.loopTwoMult u.1 := by
+    (u : {u : V // u ∈ G.verts ∧ u ≠ α}) : F.loopTwoMult (.inl u) = G.loopTwoMult u.val := by
   classical
-  have hm := congr_arg (fun H ↦ 2 * H.loopTwoMult u.1) (hF.mapVerts_eq hα)
+  have hm := congr_arg (fun H ↦ 2 * H.loopTwoMult u.val) (hF.mapVerts_eq hα)
   rw [two_mul_mapVerts_loopTwoMult, filter_amalg_inl hF u, sum_singleton, sum_singleton,
     erase_singleton, sum_empty, add_zero] at hm; omega
 /-- Detachment preserves `edgeMult` between untouched vertices `u, v ≠ α`. -/
 theorem IsDetachmentAt.edgeMult_inl_inl {G : LoopedMultigraph V E} {α : V} {p : ℕ}
     {F : LoopedMultigraph ({u : V // u ∈ G.verts ∧ u ≠ α} ⊕ Fin p) E}
     (hF : G.IsDetachmentAt α p F) (hα : α ∈ G.verts)
-    (u v : {u : V // u ∈ G.verts ∧ u ≠ α}) : F.edgeMult (.inl u) (.inl v) = G.edgeMult u.1 v.1 := by
+    (u v : {u : V // u ∈ G.verts ∧
+      u ≠ α}) : F.edgeMult (.inl u) (.inl v) = G.edgeMult u.val v.val := by
   classical
   by_cases huv : u = v
   · subst huv; simp [hF.loopTwoMult_inl hα u]
-  · have hne : u.1 ≠ v.1 := fun h ↦ huv (Subtype.ext h)
-    have hm := congr_arg (fun H ↦ H.edgeMult u.1 v.1) (hF.mapVerts_eq hα)
-    rw [F.mapVerts_edgeMult_singleton_left _ _ _ (u := .inl u) (u' := u.1) (w' := v.1)
+  · have hne : u.val ≠ v.val := fun h ↦ huv (Subtype.ext h)
+    have hm := congr_arg (fun H ↦ H.edgeMult u.val v.val) (hF.mapVerts_eq hα)
+    rw [F.mapVerts_edgeMult_singleton_left _ _ _ (u := .inl u) (u' := u.val) (w' := v.val)
       (hF.1 (.inl u)) rfl (fun w _ hw ↦ by
-        have hmem : w ∈ F.verts.filter (fun w ↦ Sum.elim Subtype.val (fun _ : Fin p ↦ α) w = u.1) :=
+        have hmem : w ∈ F.verts.filter (fun w ↦ Sum.elim Subtype.val (fun _ : Fin p ↦ α) w =
+          u.val) :=
           mem_filter.mpr ⟨hF.1 w, hw⟩
         rwa [filter_amalg_inl hF u, mem_singleton] at hmem) hne,
       filter_amalg_inl hF v, sum_singleton] at hm; exact hm
@@ -906,8 +913,8 @@ private noncomputable def instFintypeRest {V E : Type*} (G : LoopedMultigraph V 
     Fintype {u : V // u ∈ G.verts ∧ u ≠ α} := by
   classical
   exact Fintype.ofEquiv {x : V // x ∈ G.verts.erase α}
-    { toFun := fun x ↦ ⟨x.1, (mem_erase.mp x.2).2, (mem_erase.mp x.2).1⟩
-      invFun := fun u ↦ ⟨u.1, mem_erase.mpr ⟨u.2.2, u.2.1⟩⟩
+    { toFun := fun x ↦ ⟨x.val, (mem_erase.mp x.property).2, (mem_erase.mp x.property).1⟩
+      invFun := fun u ↦ ⟨u.val, mem_erase.mpr ⟨u.property.2, u.property.1⟩⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 private lemma exists_two_detachment_peel {V E κ : Type*} [Finite κ]
     (G : LoopedMultigraph V E) {α : V} (hα : α ∈ G.verts) (c : E → κ) {p : ℕ} (hp : 1 ≤ p) :
@@ -921,21 +928,21 @@ private lemma exists_two_detachment_peel {V E κ : Type*} [Finite κ]
         ((G.loopOneMult α : ℚ) / (p + 1 : ℕ)) ∧
       (∀ u : {u : V // u ∈ G.verts ∧ u ≠ α},
         FloorRing.ApproxEq ((H.edgeMult (.inr true) (.inl u) : ℤ) : ℚ)
-          ((G.edgeMult α u.1 : ℚ) / (p + 1 : ℕ))) ∧
+          ((G.edgeMult α u.val : ℚ) / (p + 1 : ℕ))) ∧
       FloorRing.ApproxEq ((H.edgeMult (.inr true) (.inr false) : ℤ) : ℚ)
         ((2 * (G.loopTwoMult α : ℚ)) / (p + 1 : ℕ)) ∧
       (∀ ℓ : κ, (H.colorSubgraph c ℓ).degree (.inr true) +
         (H.colorSubgraph c ℓ).degree (.inr false) = (G.colorSubgraph c ℓ).degree α) ∧
       H.loopOneMult (.inr true) + H.loopOneMult (.inr false) = G.loopOneMult α ∧
       (∀ u : {u : V // u ∈ G.verts ∧ u ≠ α},
-        H.edgeMult (.inr true) (.inl u) + H.edgeMult (.inr false) (.inl u) = G.edgeMult α u.1) ∧
+        H.edgeMult (.inr true) (.inl u) + H.edgeMult (.inr false) (.inl u) = G.edgeMult α u.val) ∧
       H.edgeMult (.inr true) (.inr false) + H.loopTwoMult (.inr false) = G.loopTwoMult α := by
   classical
   let _ : Fintype κ := Fintype.ofFinite κ
   let Rest := {u : V // u ∈ G.verts ∧ u ≠ α}; let _ : Fintype Rest := instFintypeRest G α
   let τ := Unit ⊕ Rest ⊕ Unit; let S₀ : Set (τ × κ) := ((univ : Finset (τ × κ)) : Set (τ × κ))
   let targetEndpts : τ → Multiset V
-    | .inl () => {α} | .inr (.inl u) => {α, u.1} | .inr (.inr ()) => {α, α}
+    | .inl () => {α} | .inr (.inl u) => {α, u.val} | .inr (.inr ()) => {α, α}
   have htarget_inj : Function.Injective targetEndpts := by
     intro t₁ t₂ h; have hc := congr_arg Multiset.card h
     rcases t₁ with ⟨⟩ | u₁ | ⟨⟩ <;> rcases t₂ with ⟨⟩ | u₂ | ⟨⟩ <;>
@@ -943,8 +950,8 @@ private lemma exists_two_detachment_peel {V E κ : Type*} [Finite κ]
     · rfl
     · simp only [targetEndpts, pair_eq_pair_left_iff] at h
       exact congr_arg (Sum.inr ∘ Sum.inl) (Subtype.ext h)
-    · simp only [targetEndpts, pair_eq_pair_left_iff] at h; exact (u₁.2.2 h).elim
-    · simp only [targetEndpts, pair_eq_pair_left_iff] at h; exact (u₂.2.2 h.symm).elim
+    · simp only [targetEndpts, pair_eq_pair_left_iff] at h; exact (u₁.property.2 h).elim
+    · simp only [targetEndpts, pair_eq_pair_left_iff] at h; exact (u₂.property.2 h.symm).elim
     · rfl
   let fiber (t : τ) (ℓ : κ) : Finset E :=
     G.edges.filter fun e ↦ c e = ℓ ∧ G.endpts e = targetEndpts t
@@ -1022,7 +1029,7 @@ private lemma exists_two_detachment_peel {V E κ : Type*} [Finite κ]
       rw [show H.endpts e = (G.endpts e).map liftDefault by simp [H, hns],
         G.endpts_eq_zero_of_notMem he, Multiset.map_zero, Multiset.map_zero]
   have hH_map_eq : H.mapVerts amalg₂ G.verts
-      (fun w _ ↦ match w with | .inl u => u.2.1 | .inr _ => hα) = G :=
+      (fun w _ ↦ match w with | .inl u => u.property.1 | .inr _ => hα) = G :=
     LoopedMultigraph.ext rfl rfl (funext hH_end_map)
   have hcount_true (e : E) : (H.endpts e).count (.inr true) = if e ∈ Speel then 1 else 0 := by
     change (if e ∈ Speel then .inr true ::ₘ ((G.endpts e).erase α).map liftDefault
@@ -1053,7 +1060,7 @@ private lemma exists_two_detachment_peel {V E κ : Type*} [Finite κ]
       else _) = peelPartner t
     simp only [hs, ↓reduceIte, htar]; rcases t with ⟨⟩ | u | ⟨⟩
     · simp [targetEndpts, peelPartner]
-    · simp [targetEndpts, peelPartner, liftDefault, u.2.1, u.2.2]
+    · simp [targetEndpts, peelPartner, liftDefault, u.property.1, u.property.2]
     · simp [targetEndpts, peelPartner, liftDefault]
   have hfilter_partner (t : τ) : (H.edges.filter fun e ↦ H.endpts e = peelPartner t) =
       (univ : Finset κ).biUnion (fun ℓ ↦ sel t ℓ) := by
@@ -1081,7 +1088,7 @@ private lemma exists_two_detachment_peel {V E κ : Type*} [Finite κ]
     exact sum_over_colors_filter G.edges c fun e ↦ if G.endpts e = targetEndpts t then 1 else 0
   have hU_row_1 : ∑ ℓ : κ, U (.inl ()) ℓ = G.loopOneMult α :=
     (hU_row_eq (.inl ())).trans (loopOneMult_eq_card_filter _ _).symm
-  have hU_row_u (u : Rest) : ∑ ℓ : κ, U (.inr (.inl u)) ℓ = G.edgeMult α u.1 :=
+  have hU_row_u (u : Rest) : ∑ ℓ : κ, U (.inr (.inl u)) ℓ = G.edgeMult α u.val :=
     (hU_row_eq (.inr (.inl u))).trans (edgeMult_eq_card_filter _ _ _).symm
   have hU_row_2 : ∑ ℓ : κ, U (.inr (.inr ())) ℓ = G.loopTwoMult α :=
     (hU_row_eq (.inr (.inr ()))).trans (loopTwoMult_eq_card_filter _ _).symm
@@ -1122,23 +1129,23 @@ private lemma exists_two_detachment_peel {V E κ : Type*} [Finite κ]
       (hcard_t (.inl ()) rfl).trans (loopOneMult_eq_card_filter _ _).symm
     have hc2 : U (.inr (.inr ())) ℓ = (G.colorSubgraph c ℓ).loopTwoMult α :=
       (hcard_t (.inr (.inr ())) rfl).trans (loopTwoMult_eq_card_filter _ _).symm
-    have hcu (u : Rest) : U (.inr (.inl u)) ℓ = (G.colorSubgraph c ℓ).edgeMult α u.1 :=
+    have hcu (u : Rest) : U (.inr (.inl u)) ℓ = (G.colorSubgraph c ℓ).edgeMult α u.val :=
       (hcard_t (.inr (.inl u)) rfl).trans (edgeMult_eq_card_filter _ _ _).symm
-    have hrest_sum : (∑ u : Rest, (G.colorSubgraph c ℓ).edgeMult α u.1) =
+    have hrest_sum : (∑ u : Rest, (G.colorSubgraph c ℓ).edgeMult α u.val) =
         ∑ x ∈ G.verts.erase α, (G.colorSubgraph c ℓ).edgeMult α x := by
       let eR : Rest ≃ {x // x ∈ G.verts.erase α} :=
-        { toFun := fun u ↦ ⟨u.1, mem_erase.mpr ⟨u.2.2, u.2.1⟩⟩
-          invFun := fun x ↦ ⟨x.1, ⟨(mem_erase.mp x.2).2, (mem_erase.mp x.2).1⟩⟩
+        { toFun := fun u ↦ ⟨u.val, mem_erase.mpr ⟨u.property.2, u.property.1⟩⟩
+          invFun := fun x ↦ ⟨x.val, ⟨(mem_erase.mp x.property).2, (mem_erase.mp x.property).1⟩⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
-      exact (Fintype.sum_equiv eR (fun u : Rest ↦ (G.colorSubgraph c ℓ).edgeMult α u.1)
-        (fun x : {x // x ∈ G.verts.erase α} ↦ (G.colorSubgraph c ℓ).edgeMult α x.1)
+      exact (Fintype.sum_equiv eR (fun u : Rest ↦ (G.colorSubgraph c ℓ).edgeMult α u.val)
+        (fun x : {x // x ∈ G.verts.erase α} ↦ (G.colorSubgraph c ℓ).edgeMult α x.val)
         (fun _ ↦ rfl)).trans (Finset.sum_coe_sort (G.verts.erase α) _)
     rw [hc1, hc2, ← hrest_sum]; simp_rw [hcu]
-    rw [add_assoc, add_comm (∑ x : Rest, (G.colorSubgraph c ℓ).edgeMult α x.1) _, ← add_assoc]
+    rw [add_assoc, add_comm (∑ x : Rest, (G.colorSubgraph c ℓ).edgeMult α x.val) _, ← add_assoc]
   have hfib_alpha : H.verts.filter (fun w ↦ amalg₂ w = α) = {.inr true, .inr false} := by
     ext w; simp only [H, mem_filter, mem_univ, true_and, mem_insert, mem_singleton]
-    rcases w with u | b <;> [simp [amalg₂, u.2.2]; cases b <;> simp [amalg₂]]
+    rcases w with u | b <;> [simp [amalg₂, u.property.2]; cases b <;> simp [amalg₂]]
   have hpair_sum (f : Rest ⊕ Bool → ℕ) :
       ∑ w ∈ ({.inr true, .inr false} : Finset (Rest ⊕ Bool)), f w =
         f (.inr true) + f (.inr false) := sum_pair (by simp)
@@ -1166,7 +1173,7 @@ private lemma exists_two_detachment_peel {V E κ : Type*} [Finite κ]
       rw [loopOneMult_eq_card_filter]; exact hcard_partner (.inl ())
     rw [hsumA, ← Nat.cast_sum, ← hloop1, ← Int.cast_natCast] at hrow; exact hrow
   · intro u; have hrow := hB_row (.inr (.inl u))
-    have hsumA : ∑ ℓ : κ, A (.inr (.inl u)) ℓ = (G.edgeMult α u.1 : ℚ) / (p + 1 : ℕ) := by
+    have hsumA : ∑ ℓ : κ, A (.inr (.inl u)) ℓ = (G.edgeMult α u.val : ℚ) / (p + 1 : ℕ) := by
       simp only [A, Matrix.of_apply, div_eq_mul_inv, ← sum_mul, ← Nat.cast_sum, hU_row_u u]
     have hedge : H.edgeMult (.inr true) (.inl u) = ∑ ℓ : κ, B (.inr (.inl u)) ℓ := by
       rw [edgeMult_eq_card_filter]; exact hcard_partner (.inr (.inl u))
@@ -1186,19 +1193,19 @@ private lemma exists_two_detachment_peel {V E κ : Type*} [Finite κ]
     rw [mapVerts_loopOneMult] at hm
     change ∑ w ∈ H.verts.filter (fun w ↦ amalg₂ w = α), H.loopOneMult w = G.loopOneMult α at hm
     rwa [hfib_alpha, hpair_sum] at hm
-  · intro u; have hm := congr_arg (fun K ↦ K.edgeMult u.1 α) hH_map_eq
+  · intro u; have hm := congr_arg (fun K ↦ K.edgeMult u.val α) hH_map_eq
     let amalgProof : ∀ ⦃w : Rest ⊕ Bool⦄, w ∈ H.verts → amalg₂ w ∈ G.verts :=
-      fun w _ ↦ match w with | .inl v => v.2.1 | .inr _ => hα
-    have hmap_e : (H.mapVerts amalg₂ G.verts amalgProof).edgeMult u.1 α =
+      fun w _ ↦ match w with | .inl v => v.property.1 | .inr _ => hα
+    have hmap_e : (H.mapVerts amalg₂ G.verts amalgProof).edgeMult u.val α =
         ∑ w ∈ H.verts.filter (fun w ↦ amalg₂ w = α), H.edgeMult (.inl u) w :=
       H.mapVerts_edgeMult_singleton_left amalg₂ G.verts amalgProof
-        (u := (.inl u : Rest ⊕ Bool)) (u' := u.1) (w' := α) (mem_univ (Sum.inl u)) rfl
+        (u := (.inl u : Rest ⊕ Bool)) (u' := u.val) (w' := α) (mem_univ (Sum.inl u)) rfl
         (fun w _ hw ↦ by
           rcases w with v | b; · exact congr_arg Sum.inl (Subtype.ext hw)
-          · exact (u.2.2 hw.symm).elim) u.2.2
-    change (H.mapVerts amalg₂ G.verts amalgProof).edgeMult u.1 α = G.edgeMult u.1 α at hm
+          · exact (u.property.2 hw.symm).elim) u.property.2
+    change (H.mapVerts amalg₂ G.verts amalgProof).edgeMult u.val α = G.edgeMult u.val α at hm
     rw [hmap_e] at hm; rwa [hfib_alpha, hpair_sum, H.edgeMult_comm (.inl u) (.inr true),
-      H.edgeMult_comm (.inl u) (.inr false), G.edgeMult_comm u.1 α] at hm
+      H.edgeMult_comm (.inl u) (.inr false), G.edgeMult_comm u.val α] at hm
   · have hm := congr_arg (fun K ↦ 2 * K.loopTwoMult α) hH_map_eq
     rw [two_mul_mapVerts_loopTwoMult] at hm
     change 2 * (∑ w ∈ H.verts.filter (fun w ↦ amalg₂ w = α), H.loopTwoMult w) +
@@ -1237,7 +1244,7 @@ theorem exists_detachment_approxEq {V E κ : Type*} [Finite κ]
         FloorRing.ApproxEq ((F.loopOneMult (.inr i) : ℤ) : ℚ) ((G.loopOneMult α : ℚ) / (p : ℕ))) ∧
       (∀ (i : Fin p) (u : {u : V // u ∈ G.verts ∧ u ≠ α}),
         FloorRing.ApproxEq ((F.edgeMult (.inr i) (.inl u) : ℤ) : ℚ)
-          ((G.edgeMult α u.1 : ℚ) / (p : ℕ))) ∧
+          ((G.edgeMult α u.val : ℚ) / (p : ℕ))) ∧
       (∀ i j : Fin p, i ≠ j → FloorRing.ApproxEq ((F.edgeMult (.inr i) (.inr j) : ℤ) : ℚ)
         ((G.loopTwoMult α : ℚ) / (Nat.choose p 2 : ℕ))) := by
   obtain ⟨k, rfl⟩ : ∃ k, p = k + 1 := Nat.exists_eq_succ_of_ne_zero (by omega)
@@ -1279,9 +1286,9 @@ theorem exists_detachment_approxEq {V E κ : Type*} [Finite κ]
         exact (G.colorSubgraph c ℓ).mapVerts_degree_of_injOn _ hinj hα
       rw [hd]; simp
     · rw [Fin.eq_zero i, ← hα_lift, G.mapVerts_loopOneMult_of_injOn _ hinj hα]; simp
-    · have hu_lift : liftOne u.1 = .inl u := by simp [liftOne, u.2.1, u.2.2]
+    · have hu_lift : liftOne u.val = .inl u := by simp [liftOne, u.property.1, u.property.2]
       rw [Fin.eq_zero i, ← hα_lift, ← hu_lift,
-        G.mapVerts_edgeMult_of_injOn _ hinj hα u.2.1 u.2.2.symm]; simp
+        G.mapVerts_edgeMult_of_injOn _ hinj hα u.property.1 u.property.2.symm]; simp
   | succ m ih =>
     classical
     set p' : ℕ := m + 1; have hp'_pos : 0 < p' := Nat.succ_pos m
@@ -1381,7 +1388,8 @@ theorem exists_detachment_approxEq {V E κ : Type*} [Finite κ]
           show .inr (Fin.last p') = eSplit (.inl trueSub) from rfl,
           F₀.mapVerts_edgeMult_of_injOn _ heSplit_inj (hF₀_det.1 _) (hF₀_det.1 _) (by simp)]
         have hstep := hF₀_eu i trueSub
-        rw [show trueSub.1 = .inr true from rfl, H.edgeMult_comm (.inr false) (.inr true)] at hstep
+        rw [show trueSub.val =
+          .inr true from rfl, H.edgeMult_comm (.inr false) (.inr true)] at hstep
         exact FloorRing.approxEq_pair_peel_cross hp'_pos hM he_peel (by simpa using hstep)
       revert hne; refine Fin.lastCases ?_ (fun i₁ ↦ ?_) k₁
       · refine Fin.lastCases (fun h ↦ (h rfl).elim) (fun i₂ _ ↦ ?_) k₂
@@ -1410,7 +1418,8 @@ theorem exists_detachment_approxEq_real {V E κ : Type*} [Finite κ]
       (∀ i : Fin p,
         FloorRing.ApproxEq (F.loopOneMult (.inr i) : ℝ) ((G.loopOneMult α : ℝ) / (p : ℝ))) ∧
       (∀ (i : Fin p) (u : {u : V // u ∈ G.verts ∧ u ≠ α}),
-        FloorRing.ApproxEq (F.edgeMult (.inr i) (.inl u) : ℝ) ((G.edgeMult α u.1 : ℝ) / (p : ℝ))) ∧
+        FloorRing.ApproxEq (F.edgeMult (.inr i) (.inl u) : ℝ)
+          ((G.edgeMult α u.val : ℝ) / (p : ℝ))) ∧
       (∀ i j : Fin p, i ≠ j → FloorRing.ApproxEq (F.edgeMult (.inr i) (.inr j) : ℝ)
         ((G.loopTwoMult α : ℝ) / (Nat.choose p 2 : ℝ))) := by
   obtain ⟨F, hdet, hl2, hdeg, hl1, heu, hpair⟩ := exists_detachment_approxEq G hα c hp
@@ -1424,7 +1433,7 @@ end BahmanianDetachment
 section Benchmark
 private def benchmarkLoopedGraph : LoopedMultigraph (Fin 2) (Fin 7) where
   verts := univ; edges := univ
-  endpts e := match e.1 with | 0 | 1 => {0} | 2 | 3 => {0, 1} | _ => {0, 0}
+  endpts e := match e.val with | 0 | 1 => {0} | 2 | 3 => {0, 1} | _ => {0, 0}
   card_endpts e _ := by fin_cases e <;> simp
   endpts_subset_verts _ _ _ _ := mem_univ _; endpts_eq_zero_of_notMem _ h := (h (mem_univ _)).elim
 private def benchmarkColoring : Fin 7 → Fin 2 | 0 | 2 | 3 | 4 => 0 | _ => 1

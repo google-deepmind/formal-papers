@@ -3,6 +3,7 @@ module
 public import PaperLib.GroupTheory.SpecificGroups.Quaternion
 public import PaperLib.GroupTheory.SpecificGroups.Semidihedral
 
+import Mathlib.GroupTheory.IndexNormal
 import TauCeti.Data.ZMod.Two
 import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
 
@@ -651,10 +652,10 @@ theorem nonempty_mulEquiv_of_card_two_pow_of_index_eq_two {n : ℕ}
     rw [hA, hcard, show 2 ^ n = 2 ^ (n - 1) * 2 by rw [← pow_succ]; congr 1; omega] at hmul
     omega
   obtain ⟨a₀, ha₀⟩ := isCyclic_iff_exists_zpowers_eq_top.mp (inferInstance : IsCyclic A)
-  let a : G := a₀.1
+  let a : G := a₀.val
   have hA_eq : A = Subgroup.zpowers a := by
     ext g
-    refine ⟨fun hg ↦ ?_, fun hg ↦ Subgroup.zpowers_le.mpr a₀.2 hg⟩
+    refine ⟨fun hg ↦ ?_, fun hg ↦ Subgroup.zpowers_le.mpr a₀.property hg⟩
     obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (ha₀.symm ▸ Subgroup.mem_top (⟨g, hg⟩ : A))
     exact Subgroup.mem_zpowers_iff.mpr ⟨k, congrArg Subtype.val hk⟩
   have hord : orderOf a = 2 ^ (n - 1) := by rw [← Nat.card_zpowers, ← hA_eq, hcardA]
@@ -759,7 +760,7 @@ theorem exists_isCyclic_index_eq_two_prod_two_pow {n : ℕ} (hn : 2 ≤ n) :
       (Multiplicative (ZMod (2 ^ (n - 1))))).ker, ?_, ?_⟩
   · let e : Multiplicative (ZMod (2 ^ (n - 1))) ≃*
         (MonoidHom.fst (Multiplicative (ZMod 2)) (Multiplicative (ZMod (2 ^ (n - 1))))).ker :=
-      { toFun := fun y ↦ ⟨(1, y), rfl⟩, invFun := fun x ↦ x.1.2, left_inv := fun _ ↦ rfl,
+      { toFun := fun y ↦ ⟨(1, y), rfl⟩, invFun := fun x ↦ x.val.2, left_inv := fun _ ↦ rfl,
         right_inv := fun ⟨⟨_, _⟩, hx⟩ ↦ Subtype.ext (Prod.ext hx.symm rfl),
         map_mul' := fun _ _ ↦ Subtype.ext (Prod.ext (mul_one 1).symm rfl) }
     exact isCyclic_of_surjective e e.surjective
@@ -822,10 +823,11 @@ private lemma transport_cyclic_maximal {G H : Type*} [Group G] [Group H] {n : �
   refine ⟨(Nat.card_congr e.toEquiv).trans hcard,
     fun _ ↦ hnc (isCyclic_of_surjective e e.surjective), A.comap e.toMonoidHom, ?_, ?_⟩
   · let eA : A.comap e.toMonoidHom ≃* A :=
-      { toFun := fun x ↦ ⟨e x.1, x.2⟩, invFun := fun y ↦ ⟨e.symm y.1, by simp [y.2]⟩,
-        left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1),
-        right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1),
-        map_mul' := fun x y ↦ Subtype.ext (map_mul e x.1 y.1) }
+      { toFun := fun x ↦ ⟨e x.val, x.property⟩, invFun :=
+          fun y ↦ ⟨e.symm y.val, by simp [y.property]⟩,
+        left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val),
+        right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val),
+        map_mul' := fun x y ↦ Subtype.ext (map_mul e x.val y.val) }
     exact isCyclic_of_surjective eA.symm eA.symm.surjective
   · rw [Subgroup.index_comap_of_surjective A e.surjective, hAidx]
 

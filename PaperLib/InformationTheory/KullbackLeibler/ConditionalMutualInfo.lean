@@ -71,6 +71,11 @@ finite-alphabet upper bounds when $\beta$ is finite.
   `InformationTheory.exists_condMutualInfoRV_xor_and_indep_witness`,
   `InformationTheory.exists_isCondDecoupled_xor_witness`: domain-authentic witnesses on
   `Bool × Bool` and `Bool × Bool × Bool`.
+
+## References
+
+* Ruida Zhou, Chao Tian, Tie Liu, *Individually Conditional Individual Mutual Information Bound
+  on Generalization Error*, arXiv:2012.09922 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

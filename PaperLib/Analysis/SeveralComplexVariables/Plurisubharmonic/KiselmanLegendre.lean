@@ -42,6 +42,11 @@ supremum envelopes of concave families and explicit positive and sharpness witne
   `concaveEnvelopeSharpnessWitness`,
   `not_upperSemicontinuousAt_iSup_Icc_concaveEnvelopeSharpnessWitness`,
   `not_upperSemicontinuous_iSup_Icc_concaveEnvelopeSharpnessWitness`.
+
+## References
+
+* David Witt Nyström, *Deformations of K\"ahler manifolds to normal bundles and restricted
+  volumes of big classes*, arXiv:2103.03660 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -242,17 +247,18 @@ theorem convexLegendre_eq_bot_of_gt {f : ℝ → ℝ} {b l : ℝ}
 theorem iSup_Icc_convexLegendre_eq {f : ℝ → ℝ} (hf : ConvexOn ℝ univ f) {a b : ℝ}
     (hslope : ∀ s t : ℝ, s ≤ t → a * (t - s) ≤ f t - f s ∧ f t - f s ≤ b * (t - s)) (t : ℝ) :
     (⨆ l : Icc a b,
-      convexLegendre (fun s ↦ (f s : EReal)) l.1 + ((l.1 * t : ℝ) : EReal)) = (f t : EReal) := by
+      convexLegendre (fun s ↦ (f s : EReal)) l.val + ((l.val * t : ℝ) : EReal)) =
+        (f t : EReal) := by
   rw [← convexLegendre_biconjugate_of_convexOn hf t]
   refine le_antisymm (iSup_le fun l ↦ le_iSup
-    (fun r : ℝ ↦ convexLegendre (fun s ↦ (f s : EReal)) r + ((r * t : ℝ) : EReal)) l.1)
+    (fun r : ℝ ↦ convexLegendre (fun s ↦ (f s : EReal)) r + ((r * t : ℝ) : EReal)) l.val)
     (iSup_le fun l ↦ ?_)
   rcases lt_or_ge l a with hla | hal
   · rw [convexLegendre_eq_bot_of_lt (fun s u hsu ↦ (hslope s u hsu).1) hla, EReal.bot_add]
     exact bot_le
   · rcases le_or_gt l b with hlb | hbl
     · exact le_iSup
-        (fun r : Icc a b ↦ convexLegendre (fun s ↦ (f s : EReal)) r.1 + ((r.1 * t : ℝ) : EReal))
+        (fun r : Icc a b ↦ convexLegendre (fun s ↦ (f s : EReal)) r.val + ((r.val * t : ℝ) : EReal))
         ⟨l, hal, hlb⟩
     · rw [convexLegendre_eq_bot_of_gt (fun s u hsu ↦ (hslope s u hsu).2) hbl, EReal.bot_add]
       exact bot_le
@@ -279,28 +285,28 @@ converges to `g a` as `δ → 0⁺`. -/
 theorem tendsto_iSup_Icc_right_of_upperSemicontinuousWithinAt {β : Type*}
     [CompleteLinearOrder β] [TopologicalSpace β] [OrderTopology β] [DenselyOrdered β]
     {g : ℝ → β} {a : ℝ} (hg : UpperSemicontinuousWithinAt g (Ici a) a) :
-    Tendsto (fun δ : ℝ ↦ ⨆ l : Icc a (a + δ), g l.1) (𝓝[>] 0) (𝓝 (g a)) := by
+    Tendsto (fun δ : ℝ ↦ ⨆ l : Icc a (a + δ), g l.val) (𝓝[>] 0) (𝓝 (g a)) := by
   refine tendsto_order.2 ⟨fun y hy ↦ ?_, fun y hy ↦ ?_⟩
   · filter_upwards [self_mem_nhdsWithin] with δ (hδ : 0 < δ)
-    exact hy.trans_le (le_iSup (fun l : Icc a (a + δ) ↦ g l.1) ⟨a, le_rfl, by linarith⟩)
+    exact hy.trans_le (le_iSup (fun l : Icc a (a + δ) ↦ g l.val) ⟨a, le_rfl, by linarith⟩)
   · obtain ⟨c, hac, hcy⟩ := exists_between hy
     filter_upwards [eventually_Icc_forall_lt_of_upperSemicontinuousWithinAt hg hac] with δ hδ
-    exact (iSup_le fun (l : Icc a (a + δ)) ↦ (hδ l.1 l.2).le).trans_lt hcy
+    exact (iSup_le fun (l : Icc a (a + δ)) ↦ (hδ l.val l.property).le).trans_lt hcy
 
 /-- If `g : ℝ → ℝ` is upper semicontinuous within `Set.Ici a` at `a`, then `g` is bounded above on
 `Set.Icc a (a + δ)` for all sufficiently small `δ > 0`. -/
 theorem eventually_bddAbove_Icc_of_upperSemicontinuousWithinAt {g : ℝ → ℝ} {a : ℝ}
     (hg : UpperSemicontinuousWithinAt g (Ici a) a) :
-    ∀ᶠ δ : ℝ in 𝓝[>] 0, BddAbove (range fun l : Icc a (a + δ) ↦ g l.1) := by
+    ∀ᶠ δ : ℝ in 𝓝[>] 0, BddAbove (range fun l : Icc a (a + δ) ↦ g l.val) := by
   filter_upwards [eventually_Icc_forall_lt_of_upperSemicontinuousWithinAt hg (lt_add_one (g a))]
     with δ hδ
-  exact ⟨g a + 1, by rintro _ ⟨l, rfl⟩; exact (hδ l.1 l.2).le⟩
+  exact ⟨g a + 1, by rintro _ ⟨l, rfl⟩; exact (hδ l.val l.property).le⟩
 
 /-- Real-valued shrinking-interval right-continuity: if `g : ℝ → ℝ` is upper semicontinuous within
 `Set.Ici a` at `a`, then `⨆ l : Set.Icc a (a + δ), g l.1` converges to `g a` as `δ → 0⁺`. -/
 theorem tendsto_ciSup_Icc_right_of_upperSemicontinuousWithinAt {g : ℝ → ℝ} {a : ℝ}
     (hg : UpperSemicontinuousWithinAt g (Ici a) a) :
-    Tendsto (fun δ : ℝ ↦ ⨆ l : Icc a (a + δ), g l.1) (𝓝[>] 0) (𝓝 (g a)) := by
+    Tendsto (fun δ : ℝ ↦ ⨆ l : Icc a (a + δ), g l.val) (𝓝[>] 0) (𝓝 (g a)) := by
   refine tendsto_order.2 ⟨fun y hy ↦ ?_, fun y hy ↦ ?_⟩
   · filter_upwards [self_mem_nhdsWithin,
       eventually_bddAbove_Icc_of_upperSemicontinuousWithinAt hg] with δ (hδ : 0 < δ) hbdd
@@ -309,7 +315,7 @@ theorem tendsto_ciSup_Icc_right_of_upperSemicontinuousWithinAt {g : ℝ → ℝ}
     filter_upwards [self_mem_nhdsWithin,
       eventually_Icc_forall_lt_of_upperSemicontinuousWithinAt hg hac] with δ (hδ : 0 < δ) hlt
     have hne : Nonempty (Icc a (a + δ)) := ⟨⟨a, le_rfl, by linarith⟩⟩
-    exact (ciSup_le fun (l : Icc a (a + δ)) ↦ (hlt l.1 l.2).le).trans_lt hcy
+    exact (ciSup_le fun (l : Icc a (a + δ)) ↦ (hlt l.val l.property).le).trans_lt hcy
 
 /-! ### Part 2: Kiselman's partial Legendre transform -/
 
@@ -393,7 +399,7 @@ theorem kiselmanLegendre_scale_tau {X : Type*} (u : X → ℂ → EReal) {r : �
 
 private lemma log_norm_sq_exp_div_two (t : ℝ) :
     Real.log (‖((Real.exp (t / 2) : ℝ) : ℂ)‖ ^ 2) = t := by
-  rw [norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_nat_mul,
+  rw [norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_natCast_mul,
     show ((2 : ℕ) : ℝ) * (t / 2) = t by ring, Real.log_exp]
 
 private lemma radial_eq_of_circle_invariant {Y : Type*} {φ : ℂ → Y}
@@ -487,7 +493,7 @@ theorem kiselmanLegendre_biconjugate_of_radial_convex {X : Type*} {u : X → ℂ
 
 /-- **Right-continuity of shrinking-interval Kiselman suprema** as `δ → 0⁺`. -/
 theorem tendsto_iSup_Icc_kiselmanLegendre_right {X : Type*} (u : X → ℂ → EReal) (a : ℝ) (z : X) :
-    Tendsto (fun δ : ℝ ↦ ⨆ l : Icc a (a + δ), kiselmanLegendre u l.1 z)
+    Tendsto (fun δ : ℝ ↦ ⨆ l : Icc a (a + δ), kiselmanLegendre u l.val z)
       (𝓝[>] 0) (𝓝 (kiselmanLegendre u a z)) :=
   tendsto_iSup_Icc_right_of_upperSemicontinuousWithinAt
     ((upperSemicontinuous_kiselmanLegendre_param u z).upperSemicontinuousWithinAt (Ici a) a)
@@ -635,9 +641,9 @@ theorem bddAbove_range_Icc_of_concaveOn_locallyBounded {X : Type*} [TopologicalS
     {a b a' b' : ℝ} (ha : a ≤ a') (hab' : a' < b') (hb : b' ≤ b) {v : ℝ → X → ℝ}
     (hconc : ∀ x : X, ConcaveOn ℝ (Icc a b) (fun l ↦ v l x))
     (hbdd : ∀ x₀ : X, ∃ U ∈ 𝓝 x₀, ∃ C : ℝ, ∀ l ∈ Icc a' b', ∀ x ∈ U, |v l x| ≤ C) (x : X) :
-    BddAbove (range fun l : Icc a b ↦ v l.1 x) := by
+    BddAbove (range fun l : Icc a b ↦ v l.val x) := by
   obtain ⟨U, hU, M, hM⟩ := exists_nhds_le_of_concaveOn_locallyBounded ha hab' hb hconc hbdd x
-  exact ⟨M, by rintro _ ⟨l, rfl⟩; exact hM l.1 l.2 x (mem_of_mem_nhds hU)⟩
+  exact ⟨M, by rintro _ ⟨l, rfl⟩; exact hM l.val l.property x (mem_of_mem_nhds hU)⟩
 
 /-- **Topological upper semicontinuity of concave supremum envelopes** (Witt Nyström): if
 `a ≤ a' < b' ≤ b`, each `v l` (`l ∈ [a, b]`) is upper semicontinuous on `X`, each `l ↦ v l x` is
@@ -648,9 +654,9 @@ theorem upperSemicontinuous_iSup_Icc_of_concaveOn_locallyBounded {X : Type*}
     {v : ℝ → X → ℝ} (husc : ∀ l ∈ Icc a b, UpperSemicontinuous (v l))
     (hconc : ∀ x : X, ConcaveOn ℝ (Icc a b) (fun l ↦ v l x))
     (hbdd : ∀ x₀ : X, ∃ U ∈ 𝓝 x₀, ∃ C : ℝ, ∀ l ∈ Icc a' b', ∀ x ∈ U, |v l x| ≤ C) :
-    UpperSemicontinuous (fun x ↦ ⨆ l : Icc a b, v l.1 x) := by
+    UpperSemicontinuous (fun x ↦ ⨆ l : Icc a b, v l.val x) := by
   intro x₀ y hy
-  let S : X → ℝ := fun x ↦ ⨆ l : Icc a b, v l.1 x
+  let S : X → ℝ := fun x ↦ ⨆ l : Icc a b, v l.val x
   change S x₀ < y at hy
   let ε : ℝ := (y - S x₀) / 3
   have hε : 0 < ε := by dsimp [ε]; linarith
@@ -681,12 +687,12 @@ theorem upperSemicontinuous_iSup_Icc_of_concaveOn_locallyBounded {X : Type*}
   have hxP' : ∀ p ∈ P, v p x < S x₀ + ε := fun p hp ↦ mem_iInter₂.1 hxP p (Finset.mem_coe.2 hp)
   obtain ⟨_, hleft, hright⟩ := hlip x hxU
   refine (ciSup_le fun l ↦ ?_).trans_lt (by dsimp [ε]; linarith : S x₀ + 2 * ε < y)
-  rcases le_total l.1 m with hlm | hml
-  · obtain ⟨q, hqF, hlq, hql_sub⟩ := hF_approx l.1 ⟨l.2.1, hlm⟩
-    linarith [hleft l.1 q l.2.1 hlq (hF_mem q hqF).2,
+  rcases le_total l.val m with hlm | hml
+  · obtain ⟨q, hqF, hlq, hql_sub⟩ := hF_approx l.val ⟨l.property.1, hlm⟩
+    linarith [hleft l.val q l.property.1 hlq (hF_mem q hqF).2,
       (mul_le_mul_of_nonneg_left hql_sub hL).trans hLδ, hxP' q (Finset.mem_union_left G hqF)]
-  · obtain ⟨p, hpG, hpl, hlp_sub⟩ := hG_approx l.1 ⟨hml, l.2.2⟩
-    linarith [hright p l.1 (hG_mem p hpG).1 hpl l.2.2,
+  · obtain ⟨p, hpG, hpl, hlp_sub⟩ := hG_approx l.val ⟨hml, l.property.2⟩
+    linarith [hright p l.val (hG_mem p hpG).1 hpl l.property.2,
       (mul_le_mul_of_nonneg_left hlp_sub hL).trans hLδ, hxP' p (Finset.mem_union_right F hpG)]
 
 /-- Extended-real version of `upperSemicontinuous_iSup_Icc_of_concaveOn_locallyBounded`. -/
@@ -695,24 +701,24 @@ theorem upperSemicontinuous_ereal_iSup_Icc_of_concaveOn_locallyBounded {X : Type
     {v : ℝ → X → ℝ} (husc : ∀ l ∈ Icc a b, UpperSemicontinuous (v l))
     (hconc : ∀ x : X, ConcaveOn ℝ (Icc a b) (fun l ↦ v l x))
     (hbdd : ∀ x₀ : X, ∃ U ∈ 𝓝 x₀, ∃ C : ℝ, ∀ l ∈ Icc a' b', ∀ x ∈ U, |v l x| ≤ C) :
-    UpperSemicontinuous (fun x ↦ ⨆ l : Icc a b, (v l.1 x : EReal)) := by
+    UpperSemicontinuous (fun x ↦ ⨆ l : Icc a b, (v l.val x : EReal)) := by
   have husc_real :=
     upperSemicontinuous_iSup_Icc_of_concaveOn_locallyBounded ha hab' hb husc hconc hbdd
   have hne : Nonempty (Icc a b) := ⟨⟨a, le_rfl, (ha.trans hab'.le).trans hb⟩⟩
-  have heq : (fun x : X ↦ ⨆ l : Icc a b, (v l.1 x : EReal)) =
-      fun x : X ↦ ((⨆ l : Icc a b, v l.1 x : ℝ) : EReal) := by
+  have heq : (fun x : X ↦ ⨆ l : Icc a b, (v l.val x : EReal)) =
+      fun x : X ↦ ((⨆ l : Icc a b, v l.val x : ℝ) : EReal) := by
     ext x
     obtain ⟨M, hM⟩ := bddAbove_range_Icc_of_concaveOn_locallyBounded ha hab' hb hconc hbdd x
     refine le_antisymm ?_ (iSup_le fun l ↦ EReal.coe_le_coe_iff.2 (le_ciSup ⟨M, hM⟩ l)) |> Eq.symm
-    have htop : (⨆ l : Icc a b, (v l.1 x : EReal)) ≠ ⊤ :=
+    have htop : (⨆ l : Icc a b, (v l.val x : EReal)) ≠ ⊤ :=
       ne_of_lt ((iSup_le fun l ↦ EReal.coe_le_coe_iff.2 (hM ⟨l, rfl⟩)).trans_lt
         (EReal.coe_lt_top M))
-    have hbot : (⨆ l : Icc a b, (v l.1 x : EReal)) ≠ ⊥ :=
+    have hbot : (⨆ l : Icc a b, (v l.val x : EReal)) ≠ ⊥ :=
       ne_of_gt ((EReal.bot_lt_coe (v a x)).trans_le
-        (le_iSup (fun l : Icc a b ↦ (v l.1 x : EReal)) ⟨a, le_rfl, (ha.trans hab'.le).trans hb⟩))
-    lift (⨆ l : Icc a b, (v l.1 x : EReal)) to ℝ using ⟨htop, hbot⟩ with r hr
+        (le_iSup (fun l : Icc a b ↦ (v l.val x : EReal)) ⟨a, le_rfl, (ha.trans hab'.le).trans hb⟩))
+    lift (⨆ l : Icc a b, (v l.val x : EReal)) to ℝ using ⟨htop, hbot⟩ with r hr
     refine EReal.coe_le_coe_iff.2 (ciSup_le fun l ↦ EReal.coe_le_coe_iff.1 ?_)
-    rw [hr]; exact le_iSup (fun l : Icc a b ↦ (v l.1 x : EReal)) l
+    rw [hr]; exact le_iSup (fun l : Icc a b ↦ (v l.val x : EReal)) l
   rw [heq]
   exact continuous_coe_real_ereal.comp_upperSemicontinuous husc_real EReal.coe_strictMono.monotone
 
@@ -866,18 +872,18 @@ theorem concaveOn_concaveEnvelopeSharpnessWitness (x : ℝ) :
 /-- At `x = 0`, the supremum envelope of `concaveEnvelopeSharpnessWitness` over `Set.Icc 0 1`
 equals `0`. -/
 theorem iSup_Icc_concaveEnvelopeSharpnessWitness_zero :
-    (⨆ l : Icc (0 : ℝ) 1, concaveEnvelopeSharpnessWitness l.1 0) = 0 := by
+    (⨆ l : Icc (0 : ℝ) 1, concaveEnvelopeSharpnessWitness l.val 0) = 0 := by
   have hne : Nonempty (Icc (0 : ℝ) 1) := ⟨⟨0, le_rfl, zero_le_one⟩⟩
   simp
 
 /-- For every `x ∈ Set.Ioc (0 : ℝ) 1`, the supremum envelope of `concaveEnvelopeSharpnessWitness`
 over `Set.Icc 0 1` equals `1`. -/
 theorem iSup_Icc_concaveEnvelopeSharpnessWitness_of_mem_Ioc {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) :
-    (⨆ l : Icc (0 : ℝ) 1, concaveEnvelopeSharpnessWitness l.1 x) = 1 := by
+    (⨆ l : Icc (0 : ℝ) 1, concaveEnvelopeSharpnessWitness l.val x) = 1 := by
   have hne : Nonempty (Icc (0 : ℝ) 1) := ⟨⟨0, le_rfl, zero_le_one⟩⟩
-  have hbdd : BddAbove (range fun l : Icc (0 : ℝ) 1 ↦ concaveEnvelopeSharpnessWitness l.1 x) :=
-    ⟨1, by rintro _ ⟨l, rfl⟩; exact concaveEnvelopeSharpnessWitness_le_one l.1 x⟩
-  refine le_antisymm (ciSup_le fun l ↦ concaveEnvelopeSharpnessWitness_le_one l.1 x) ?_
+  have hbdd : BddAbove (range fun l : Icc (0 : ℝ) 1 ↦ concaveEnvelopeSharpnessWitness l.val x) :=
+    ⟨1, by rintro _ ⟨l, rfl⟩; exact concaveEnvelopeSharpnessWitness_le_one l.val x⟩
+  refine le_antisymm (ciSup_le fun l ↦ concaveEnvelopeSharpnessWitness_le_one l.val x) ?_
   have hval : concaveEnvelopeSharpnessWitness x x = 1 := by
     rw [concaveEnvelopeSharpnessWitness_of_ne_zero x hx.1.ne', div_self hx.1.ne']; norm_num
   exact hval.symm.trans_le (le_ciSup hbdd ⟨x, hx.1.le, hx.2⟩)
@@ -886,12 +892,12 @@ theorem iSup_Icc_concaveEnvelopeSharpnessWitness_of_mem_Ioc {x : ℝ} (hx : x �
 `concaveEnvelopeSharpnessWitness` fails to be upper semicontinuous at `0`. -/
 theorem not_upperSemicontinuousAt_iSup_Icc_concaveEnvelopeSharpnessWitness :
     ¬ UpperSemicontinuousAt
-      (fun x : ℝ ↦ ⨆ l : Icc (0 : ℝ) 1, concaveEnvelopeSharpnessWitness l.1 x) 0 := by
+      (fun x : ℝ ↦ ⨆ l : Icc (0 : ℝ) 1, concaveEnvelopeSharpnessWitness l.val x) 0 := by
   intro husc
-  have h0 : (⨆ l : Icc (0 : ℝ) 1, concaveEnvelopeSharpnessWitness l.1 0) < 1 / 2 := by
+  have h0 : (⨆ l : Icc (0 : ℝ) 1, concaveEnvelopeSharpnessWitness l.val 0) < 1 / 2 := by
     rw [iSup_Icc_concaveEnvelopeSharpnessWitness_zero]; norm_num
   have hev : ∀ᶠ x : ℝ in 𝓝 0,
-      (⨆ l : Icc (0 : ℝ) 1, concaveEnvelopeSharpnessWitness l.1 x) < 1 / 2 := husc (1 / 2) h0
+      (⨆ l : Icc (0 : ℝ) 1, concaveEnvelopeSharpnessWitness l.val x) < 1 / 2 := husc (1 / 2) h0
   rw [Metric.eventually_nhds_iff] at hev
   obtain ⟨δ, hδ, hlt⟩ := hev
   let x₁ : ℝ := min (δ / 2) 1
@@ -899,7 +905,7 @@ theorem not_upperSemicontinuousAt_iSup_Icc_concaveEnvelopeSharpnessWitness :
   have hdist : dist x₁ 0 < δ := by
     rw [Real.dist_eq, sub_zero, abs_of_pos hx₁_pos]
     exact (min_le_left _ _).trans_lt (half_lt_self hδ)
-  have hval : (⨆ l : Icc (0 : ℝ) 1, concaveEnvelopeSharpnessWitness l.1 x₁) < 1 / 2 := hlt hdist
+  have hval : (⨆ l : Icc (0 : ℝ) 1, concaveEnvelopeSharpnessWitness l.val x₁) < 1 / 2 := hlt hdist
   rw [iSup_Icc_concaveEnvelopeSharpnessWitness_of_mem_Ioc ⟨hx₁_pos, min_le_right _ _⟩] at hval
   norm_num at hval
 
@@ -907,6 +913,6 @@ theorem not_upperSemicontinuousAt_iSup_Icc_concaveEnvelopeSharpnessWitness :
 `concaveEnvelopeSharpnessWitness`. -/
 theorem not_upperSemicontinuous_iSup_Icc_concaveEnvelopeSharpnessWitness :
     ¬ UpperSemicontinuous
-      (fun x : ℝ ↦ ⨆ l : Icc (0 : ℝ) 1, concaveEnvelopeSharpnessWitness l.1 x) :=
+      (fun x : ℝ ↦ ⨆ l : Icc (0 : ℝ) 1, concaveEnvelopeSharpnessWitness l.val x) :=
   fun h ↦ not_upperSemicontinuousAt_iSup_Icc_concaveEnvelopeSharpnessWitness
     (h.upperSemicontinuousAt 0)

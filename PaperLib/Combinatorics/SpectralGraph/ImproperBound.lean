@@ -10,7 +10,7 @@ public import PaperLib.Combinatorics.SimpleGraph.MutualVisibility
 public import PaperLib.Combinatorics.SpectralGraph.NormalizedLaplacian
 public import PaperLib.Combinatorics.TopologicalIndex.Degree
 
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 
 /-!
 # Spectral Lower Bounds for Improper Graph Colorings
@@ -50,6 +50,11 @@ normalized Laplacian spectral infrastructure and complete-graph eigenvalues:
   `SimpleGraph.normLapMatrix_mulVec_eq_smul_of_dotProduct`,
   `SimpleGraph.normLapMatrix_mulVec_sqrtDeg_eq_smul_iff`,
   `SimpleGraph.normLapEigenvaluesInc_top_zero`, `SimpleGraph.normLapEigenvaluesInc_top_of_pos`.
+
+## References
+
+* Lies Beers, Raffaella Mulas, *Coloring outside the lines: Spectral bounds for generalized
+  hypergraph colorings*, arXiv:2506.17659 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -98,14 +103,14 @@ theorem exists_isImproperColoring_fin_improperChromaticNumber [Finite V] (G : Si
   refine ⟨c, hc, fun i₀ ↦ ?_⟩
   by_contra! hmiss
   let f : {j : Fin k // j ≠ i₀} → Fin (k - 1) := fun j ↦
-    if hj : j.1.val < i₀.val then ⟨j.1.val, by omega⟩
-    else ⟨j.1.val - 1, by have := j.1.isLt; have := Fin.val_ne_of_ne j.2; omega⟩
+    if hj : j.val.val < i₀.val then ⟨j.val.val, by omega⟩
+    else ⟨j.val.val - 1, by have := j.val.isLt; have := Fin.val_ne_of_ne j.property; omega⟩
   have hf_inj : Function.Injective f := fun a b hab ↦ by
     have hval := congrArg Fin.val hab
-    have ha_ne : a.1.val ≠ i₀.val := Fin.val_ne_of_ne a.2
-    have hb_ne : b.1.val ≠ i₀.val := Fin.val_ne_of_ne b.2
+    have ha_ne : a.val.val ≠ i₀.val := Fin.val_ne_of_ne a.property
+    have hb_ne : b.val.val ≠ i₀.val := Fin.val_ne_of_ne b.property
     refine Subtype.ext (Fin.ext ?_)
-    by_cases ha : a.1.val < i₀.val <;> by_cases hb : b.1.val < i₀.val <;>
+    by_cases ha : a.val.val < i₀.val <;> by_cases hb : b.val.val < i₀.val <;>
       simp only [f, ha, hb, ↓reduceDIte] at hval <;> omega
   let c' : V → Fin (k - 1) := fun v ↦ f ⟨c v, hmiss v⟩
   have hc' : G.IsImproperColoring d c' := (isImproperColoring_iff_ncard_le).mpr fun v ↦ by
@@ -191,12 +196,12 @@ private lemma colorClassSqNorm_pos [Fintype V] {k : ℕ} {c : V → Fin k} {x : 
 private noncomputable def colorRestrictionMatrix [Fintype V] {k : ℕ}
     (c : V → Fin k) (x : V → ℝ) :
     Matrix V {i : Fin k // ∃ v : V, c v = i ∧ x v ≠ 0} ℝ :=
-  Matrix.of fun v i ↦ if c v = i.1 then x v / Real.sqrt (colorClassSqNorm c x i.1) else 0
+  Matrix.of fun v i ↦ if c v = i.val then x v / Real.sqrt (colorClassSqNorm c x i.val) else 0
 
 private lemma colorRestrictionMatrix_orthonormal_and_mulVec [Fintype V] {k : ℕ}
     (c : V → Fin k) (x : V → ℝ) :
     let U := colorRestrictionMatrix c x
-    Uᴴ * U = 1 ∧ U *ᵥ (fun i ↦ Real.sqrt (colorClassSqNorm c x i.1)) = x := by
+    Uᴴ * U = 1 ∧ U *ᵥ (fun i ↦ Real.sqrt (colorClassSqNorm c x i.val)) = x := by
   classical
   intro U
   refine ⟨?_, ?_⟩
@@ -204,23 +209,23 @@ private lemma colorRestrictionMatrix_orthonormal_and_mulVec [Fintype V] {k : ℕ
     rw [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_apply]
     by_cases hij : i = j
     · subst hij
-      have hpos := colorClassSqNorm_pos i.2
+      have hpos := colorClassSqNorm_pos i.property
       simp only [Matrix.transpose_apply, U, colorRestrictionMatrix, Matrix.of_apply,
         Matrix.one_apply_eq]
       have hterm : ∀ v : V,
-          (if c v = i.1 then x v / Real.sqrt (colorClassSqNorm c x i.1) else 0) *
-              (if c v = i.1 then x v / Real.sqrt (colorClassSqNorm c x i.1) else 0) =
-            (if c v = i.1 then x v ^ 2 else 0) / colorClassSqNorm c x i.1 := fun v ↦ by
+          (if c v = i.val then x v / Real.sqrt (colorClassSqNorm c x i.val) else 0) *
+              (if c v = i.val then x v / Real.sqrt (colorClassSqNorm c x i.val) else 0) =
+            (if c v = i.val then x v ^ 2 else 0) / colorClassSqNorm c x i.val := fun v ↦ by
         split_ifs
         · rw [div_mul_div_comm, ← sq, Real.mul_self_sqrt hpos.le]
         · simp
       simp_rw [hterm, ← Finset.sum_div]
       exact div_self hpos.ne'
-    · have hne_val : i.1 ≠ j.1 := fun h ↦ hij (Subtype.ext h)
+    · have hne_val : i.val ≠ j.val := fun h ↦ hij (Subtype.ext h)
       simp only [Matrix.transpose_apply, U, colorRestrictionMatrix, Matrix.of_apply,
         Matrix.one_apply_ne hij]
       refine Finset.sum_eq_zero fun v _ ↦ ?_
-      by_cases hvi : c v = i.1
+      by_cases hvi : c v = i.val
       · simp [hvi, hne_val]
       · simp [hvi]
   · ext v
@@ -230,10 +235,10 @@ private lemma colorRestrictionMatrix_orthonormal_and_mulVec [Fintype V] {k : ℕ
     · rw [hxv]; exact Finset.sum_eq_zero fun i _ ↦ by simp
     · let i₀ : {i : Fin k // ∃ v : V, c v = i ∧ x v ≠ 0} := ⟨c v, v, rfl, hxv⟩
       rw [Finset.sum_eq_single i₀ (fun i _ hi ↦ by
-        have hne : c v ≠ i.1 := fun h ↦ hi (Subtype.ext h.symm)
+        have hne : c v ≠ i.val := fun h ↦ hi (Subtype.ext h.symm)
         simp [hne]) (fun hi ↦ absurd (Finset.mem_univ i₀) hi)]
-      have hsq : Real.sqrt (colorClassSqNorm c x i₀.1) ≠ 0 :=
-        (Real.sqrt_pos.mpr (colorClassSqNorm_pos i₀.2)).ne'
+      have hsq : Real.sqrt (colorClassSqNorm c x i₀.val) ≠ 0 :=
+        (Real.sqrt_pos.mpr (colorClassSqNorm_pos i₀.property)).ne'
       simp [i₀, div_mul_cancel₀ _ hsq]
 
 private lemma colorRestrictionMatrix_diag_le [Fintype V] (G : SimpleGraph V)
@@ -241,19 +246,19 @@ private lemma colorRestrictionMatrix_diag_le [Fintype V] (G : SimpleGraph V)
     (i : {i : Fin k // ∃ v : V, c v = i ∧ x v ≠ 0}) :
     ((colorRestrictionMatrix c x)ᴴ * G.adjMatrix ℝ * colorRestrictionMatrix c x) i i ≤ (d : ℝ) := by
   classical
-  let S := colorClassSqNorm c x i.1
-  have hS_pos : 0 < S := colorClassSqNorm_pos i.2
+  let S := colorClassSqNorm c x i.val
+  have hS_pos : 0 < S := colorClassSqNorm_pos i.property
   have hB_eq :
       ((colorRestrictionMatrix c x)ᴴ * G.adjMatrix ℝ * colorRestrictionMatrix c x) i i =
         S⁻¹ * ∑ v : V, ∑ u : V,
-          if c u = i.1 ∧ c v = i.1 ∧ G.Adj u v then x u * x v else 0 := by
+          if c u = i.val ∧ c v = i.val ∧ G.Adj u v then x u * x v else 0 := by
     simp only [Matrix.mul_apply, Matrix.conjTranspose_eq_transpose_of_trivial,
       Matrix.transpose_apply, colorRestrictionMatrix, Matrix.of_apply, adjMatrix_apply]
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun v _ ↦ ?_
     rw [Finset.sum_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
-    by_cases hcu : c u = i.1 <;> by_cases hcv : c v = i.1 <;> by_cases hadj : G.Adj u v
+    by_cases hcu : c u = i.val <;> by_cases hcv : c v = i.val <;> by_cases hadj : G.Adj u v
     · simp only [hcu, hcv, hadj, ↓reduceIte, mul_one, true_and]
       have hinv : (Real.sqrt S)⁻¹ * (Real.sqrt S)⁻¹ = S⁻¹ := by
         rw [← mul_inv, Real.mul_self_sqrt hS_pos.le]
@@ -263,43 +268,43 @@ private lemma colorRestrictionMatrix_diag_le [Fintype V] (G : SimpleGraph V)
         _ = S⁻¹ * (x u * x v) := by rw [hinv]
     all_goals simp [hcu, hcv, hadj]
   have hterm :
-      (∑ v : V, ∑ u : V, if c u = i.1 ∧ c v = i.1 ∧ G.Adj u v then x u * x v else 0) ≤
+      (∑ v : V, ∑ u : V, if c u = i.val ∧ c v = i.val ∧ G.Adj u v then x u * x v else 0) ≤
         2⁻¹ * ∑ v : V, ∑ u : V,
-          if c u = i.1 ∧ c v = i.1 ∧ G.Adj u v then x u ^ 2 + x v ^ 2 else 0 := by
+          if c u = i.val ∧ c v = i.val ∧ G.Adj u v then x u ^ 2 + x v ^ 2 else 0 := by
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun v _ ↦ ?_
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun u _ ↦ ?_
     split_ifs <;> [nlinarith [sq_nonneg (x u - x v)]; norm_num]
   have hsym :
-      (∑ v : V, ∑ u : V, if c u = i.1 ∧ c v = i.1 ∧ G.Adj u v then x v ^ 2 else 0) =
-        ∑ v : V, ∑ u : V, if c u = i.1 ∧ c v = i.1 ∧ G.Adj u v then x u ^ 2 else 0 := by
+      (∑ v : V, ∑ u : V, if c u = i.val ∧ c v = i.val ∧ G.Adj u v then x v ^ 2 else 0) =
+        ∑ v : V, ∑ u : V, if c u = i.val ∧ c v = i.val ∧ G.Adj u v then x u ^ 2 else 0 := by
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun v _ ↦ Finset.sum_congr rfl fun u _ ↦
       if_congr ⟨fun ⟨h1, h2, h3⟩ ↦ ⟨h2, h1, h3.symm⟩,
         fun ⟨h1, h2, h3⟩ ↦ ⟨h2, h1, h3.symm⟩⟩ rfl rfl
   have hsplit :
-      (∑ v : V, ∑ u : V, if c u = i.1 ∧ c v = i.1 ∧ G.Adj u v then x u ^ 2 + x v ^ 2 else 0) =
-        2 * ∑ v : V, ∑ u : V, if c u = i.1 ∧ c v = i.1 ∧ G.Adj u v then x u ^ 2 else 0 := by
+      (∑ v : V, ∑ u : V, if c u = i.val ∧ c v = i.val ∧ G.Adj u v then x u ^ 2 + x v ^ 2 else 0) =
+        2 * ∑ v : V, ∑ u : V, if c u = i.val ∧ c v = i.val ∧ G.Adj u v then x u ^ 2 else 0 := by
     have hadd : ∀ v u : V,
-        (if c u = i.1 ∧ c v = i.1 ∧ G.Adj u v then x u ^ 2 + x v ^ 2 else 0) =
-          (if c u = i.1 ∧ c v = i.1 ∧ G.Adj u v then x u ^ 2 else 0) +
-          (if c u = i.1 ∧ c v = i.1 ∧ G.Adj u v then x v ^ 2 else 0) := fun v u ↦ by
+        (if c u = i.val ∧ c v = i.val ∧ G.Adj u v then x u ^ 2 + x v ^ 2 else 0) =
+          (if c u = i.val ∧ c v = i.val ∧ G.Adj u v then x u ^ 2 else 0) +
+          (if c u = i.val ∧ c v = i.val ∧ G.Adj u v then x v ^ 2 else 0) := fun v u ↦ by
       split_ifs <;> ring
     simp_rw [hadd, Finset.sum_add_distrib]; rw [hsym, two_mul]
   have hdeg_le :
-      (∑ v : V, ∑ u : V, if c u = i.1 ∧ c v = i.1 ∧ G.Adj u v then x u ^ 2 else 0) ≤
+      (∑ v : V, ∑ u : V, if c u = i.val ∧ c v = i.val ∧ G.Adj u v then x u ^ 2 else 0) ≤
         (d : ℝ) * S := by
     rw [Finset.sum_comm]; dsimp only [S, colorClassSqNorm]; rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun u _ ↦ ?_
-    by_cases hcu : c u = i.1
+    by_cases hcu : c u = i.val
     · have hset : G.monoNeighborSet c u =
-          ((Finset.univ.filter fun v : V ↦ c u = i.1 ∧ c v = i.1 ∧ G.Adj u v : Finset V) :
+          ((Finset.univ.filter fun v : V ↦ c u = i.val ∧ c v = i.val ∧ G.Adj u v : Finset V) :
             Set V) := by
         ext v; simp only [mem_monoNeighborSet_iff, Finset.mem_coe, Finset.mem_filter,
           Finset.mem_univ, true_and, hcu]; tauto
       have hcnt :
-          (∑ v : V, if c u = i.1 ∧ c v = i.1 ∧ G.Adj u v then x u ^ 2 else 0) =
+          (∑ v : V, if c u = i.val ∧ c v = i.val ∧ G.Adj u v then x u ^ 2 else 0) =
             ((G.monoNeighborSet c u).ncard : ℝ) * x u ^ 2 := by
         rw [hset, Set.ncard_coe_finset, Finset.card_filter, Nat.cast_sum, Finset.sum_mul]
         exact Finset.sum_congr rfl fun v _ ↦ by split_ifs <;> simp
@@ -308,7 +313,7 @@ private lemma colorRestrictionMatrix_diag_le [Fintype V] (G : SimpleGraph V)
         (Nat.cast_le.mpr ((isImproperColoring_iff_ncard_le.mp hc) u)) (sq_nonneg _)
     · simp [hcu]
   rw [hB_eq]
-  calc S⁻¹ * (∑ v : V, ∑ u : V, if c u = i.1 ∧ c v = i.1 ∧ G.Adj u v then x u * x v else 0)
+  calc S⁻¹ * (∑ v : V, ∑ u : V, if c u = i.val ∧ c v = i.val ∧ G.Adj u v then x u * x v else 0)
       ≤ S⁻¹ * ((d : ℝ) * S) := mul_le_mul_of_nonneg_left (by linarith) (inv_nonneg.mpr hS_pos.le)
     _ = (d : ℝ) := by field_simp [hS_pos.ne']
 
@@ -355,7 +360,7 @@ theorem improperChromaticNumber_ge_adj_mul [Fintype V] [DecidableEq V] [Nonempty
         ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ := Fin.ext (by simp)
     rw [Matrix.IsHermitian.eigenvaluesInc_def, hrev] at h0
     exact (adjEigenvalues_def G ▸ h0).trans (hinter.le_eigenvaluesInc r)
-  let y : I → ℝ := fun i ↦ Real.sqrt (colorClassSqNorm c x i.1)
+  let y : I → ℝ := fun i ↦ Real.sqrt (colorClassSqNorm c x i.val)
   have hy_ne : y ≠ 0 := fun h0 ↦ hx_ne (by
     have h1 : U *ᵥ y = 0 := by rw [h0, Matrix.mulVec_zero]
     exact hUy.symm.trans h1)
@@ -690,11 +695,11 @@ private lemma normLapEigenvaluesInc_top_eq {n : ℕ} (hn : 2 ≤ n) :
       simpa [hij] using orthonormal_iff_ite.mp bW.orthonormal ⟨i.val, hi⟩ ⟨j.val, hj⟩
     · have hne : i ≠ j := fun h ↦ hj (h ▸ hi)
       simp only [Bvec, hi, hj, ↓reduceDIte, hne, ↓reduceIte, inner_smul_right,
-        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bW ⟨i.val, hi⟩).2, mul_zero]
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bW ⟨i.val, hi⟩).property, mul_zero]
     · have hne : i ≠ j := fun h ↦ hi (h.symm ▸ hj)
       have horth : ⟪ones, (bW ⟨j.val, hj⟩ : EuclideanSpace ℝ (Fin n))⟫_ℝ = 0 := by
         rw [real_inner_comm]
-        exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bW ⟨j.val, hj⟩).2
+        exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bW ⟨j.val, hj⟩).property
       simp only [Bvec, hi, hj, ↓reduceDIte, hne, ↓reduceIte, inner_smul_left, starRingEnd_apply,
         star_trivial, horth, mul_zero]
     · have heq : i = j := Fin.ext (by omega)
@@ -746,7 +751,7 @@ private lemma normLapEigenvaluesInc_top_eq {n : ℕ} (hn : 2 ≤ n) :
     by_cases hk : k.val < n - 1
     · simp only [Bvec, μ, hk, ↓reduceDIte, ↓reduceIte, Matrix.toLpLin_apply, PiLp.smul_apply,
         smul_eq_mul]
-      exact congr_fun (hL_W _ (bW ⟨k.val, hk⟩).2) u
+      exact congr_fun (hL_W _ (bW ⟨k.val, hk⟩).property) u
     · simp only [Bvec, μ, hk, ↓reduceDIte, ↓reduceIte, Matrix.toLpLin_apply, PiLp.smul_apply,
         smul_eq_mul, WithLp.ofLp_smul, Matrix.mulVec_smul, hL_ones, smul_zero, Pi.zero_apply,
         zero_mul]
@@ -762,7 +767,7 @@ private lemma normLapEigenvaluesInc_top_eq {n : ℕ} (hn : 2 ≤ n) :
       Matrix.toEuclideanLin G.normLapMatrix ((B.reindex eN) k) =
         (μ ∘ eN.symm) k • (B.reindex eN) k := fun k ↦ by
     simpa [OrthonormalBasis.reindex_apply] using hBeig (eN.symm k)
-  have heigs := hS.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace (B.reindex eN)
+  have heigs := hS.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace (B.reindex eN).toBasis
     (fun _ _ h ↦ hμ_anti h) hB'eig
   intro k
   rw [normLapEigenvaluesInc_def, Matrix.IsHermitian.eigenvaluesInc_def]

@@ -822,7 +822,7 @@ a nonempty proper subset stable under specialization. -/
 theorem exists_nonT1_stableUnderSpecialization :
     ∃ (X : Type) (_ : _root_.TopologicalSpace X) (_ : Nontrivial X),
       ¬ T1Space X ∧ ∃ W : {S : Set X // S.Nonempty ∧ S ≠ Set.univ},
-        StableUnderSpecialization W.1 := by
+        StableUnderSpecialization W.val := by
   refine ⟨ℕ, natRayTopology, inferInstance, not_t1Space_natRayTopology,
     ⟨{0}, singleton_nonempty 0, fun h ↦ ?_⟩,
     stableUnderSpecialization_singleton_zero_natRayTopology⟩
@@ -843,7 +843,7 @@ a nonempty proper subset stable under generalization. -/
 theorem exists_nonT1_stableUnderGeneralization :
     ∃ (X : Type) (_ : _root_.TopologicalSpace X) (_ : Nontrivial X),
       ¬ T1Space X ∧ ∃ W : {S : Set X // S.Nonempty ∧ S ≠ Set.univ},
-        StableUnderGeneralization W.1 := by
+        StableUnderGeneralization W.val := by
   refine ⟨ℕ, natRayTopology, inferInstance, not_t1Space_natRayTopology,
     ⟨{n : ℕ | 1 ≤ n}, ⟨1, mem_ofPred_eq.mpr le_rfl⟩, fun h ↦ ?_⟩,
     stableUnderGeneralization_ray_natRayTopology⟩

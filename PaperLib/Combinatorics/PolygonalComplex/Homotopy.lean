@@ -63,8 +63,8 @@ theorem serrePath_eq_of_darts_eq {Γ : SerreGraph.{u, v}} {a b : Γ.V} {p q : Γ
   | .nil, .cons _ _ | .cons _ _, .nil => exact absurd (congrArg List.length h) (by simp)
   | .cons p e₁, .cons q e₂ =>
       rw [SerreGraph.Path.darts_cons, SerreGraph.Path.darts_cons] at h
-      have he' : e₁.1 = e₂.1 := List.singleton_inj.mp (List.append_inj_right' h rfl)
-      have hb := e₁.2.1.symm.trans ((congrArg Γ.src he').trans e₂.2.1)
+      have he' : e₁.val = e₂.val := List.singleton_inj.mp (List.append_inj_right' h rfl)
+      have hb := e₁.property.1.symm.trans ((congrArg Γ.src he').trans e₂.property.1)
       subst hb; rw [serrePath_eq_of_darts_eq (List.append_inj_left' h rfl), Subtype.ext he']
 
 variable (C : PolygonalComplex.{u, v, w})
@@ -100,7 +100,7 @@ def faceVertex (f : C.Face) (k : ℕ) : C.graph.V :=
   if h : k < C.sides f then C.graph.src (C.side f ⟨k, h⟩) else C.faceBase f
 
 private theorem finRotate_val_eq {n k : ℕ} (hk : k < n) :
-    (finRotate n ⟨k, hk⟩).1 = if k + 1 < n then k + 1 else 0 := by
+    (finRotate n ⟨k, hk⟩).val = if k + 1 < n then k + 1 else 0 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
   by_cases h1 : k + 1 < m + 1
   · rw [ite_eq_left h1, finRotate_of_lt (by omega)]
@@ -127,7 +127,7 @@ def facePrefix (f : C.Face) :
 
 private theorem darts_facePrefix (f : C.Face) : ∀ (k : ℕ) (hk : k ≤ C.sides f),
     SerreGraph.Path.darts C.graph (C.facePrefix f k hk) =
-      List.ofFn (fun i : Fin k ↦ C.side f ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩)
+      List.ofFn (fun i : Fin k ↦ C.side f ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩)
   | 0, _ => by simp [facePrefix]
   | k + 1, hk => by
       simp only [facePrefix, SerreGraph.Path.darts_cons,
@@ -274,7 +274,7 @@ private theorem darts_adj_tgt_eq_src {Γ : SerreGraph.{u, v}} {a b : Γ.V} (p : 
           List.getElem_append_right (by omega : (SerreGraph.Path.darts Γ p).length ≤ i + 1)]
         simp only [hieq, show (SerreGraph.Path.darts Γ p).length - 1 + 1 -
           (SerreGraph.Path.darts Γ p).length = 0 by omega, List.getElem_cons_zero]
-        exact (darts_last_tgt p (by omega)).trans e.2.1.symm
+        exact (darts_last_tgt p (by omega)).trans e.property.1.symm
 
 /-- Construct a `PolygonalComplex` from a `SerreGraph` and a family of positive-length closed
 boundary paths. -/
@@ -285,19 +285,19 @@ def polygonalComplexOfPaths (Γ : SerreGraph.{u, v}) (Face : Type w) (base : Fac
   Face := Face
   sides f := (bdry f).length
   sides_pos f := hpos f
-  side f i := (SerreGraph.Path.darts Γ (bdry f))[i.1]'(by
-    rw [SerreGraph.Path.length_darts]; exact i.2)
+  side f i := (SerreGraph.Path.darts Γ (bdry f))[i.val]'(by
+    rw [SerreGraph.Path.length_darts]; exact i.isLt)
   tgt_side f i := by
     have hlen : (SerreGraph.Path.darts Γ (bdry f)).length = (bdry f).length :=
       SerreGraph.Path.length_darts Γ (bdry f)
-    have hrot := finRotate_val_eq i.2
-    by_cases h1 : i.1 + 1 < (bdry f).length
+    have hrot := finRotate_val_eq i.isLt
+    by_cases h1 : i.val + 1 < (bdry f).length
     · rw [ite_eq_left h1] at hrot
-      rw [show finRotate _ i = ⟨i.1 + 1, h1⟩ from Fin.ext hrot]
-      exact darts_adj_tgt_eq_src (bdry f) i.1 (by omega)
+      rw [show finRotate _ i = ⟨i.val + 1, h1⟩ from Fin.ext hrot]
+      exact darts_adj_tgt_eq_src (bdry f) i.val (by omega)
     · rw [ite_eq_right h1] at hrot
       rw [show finRotate _ i = ⟨0, hpos f⟩ from Fin.ext hrot]
-      have hi : i.1 = (SerreGraph.Path.darts Γ (bdry f)).length - 1 := by omega
+      have hi : i.val = (SerreGraph.Path.darts Γ (bdry f)).length - 1 := by omega
       simp only [hi]
       exact (darts_last_tgt (bdry f) (by omega)).trans (darts_head_src (bdry f) (by omega)).symm
 
@@ -597,15 +597,15 @@ closed $2$-cell boundary walks. -/
 def ofSimpleGraph (Cells : ∀ {v : V}, G.Walk v v → Prop)
     (hpos : ∀ {v : V} (w : G.Walk v v), Cells w → 0 < w.length) : PolygonalComplex.{u, u, u} where
   graph := G.toSerreGraph; Face := Σ v : V, {w : G.Walk v v // Cells w}
-  sides f := f.2.1.length; sides_pos f := hpos f.2.1 f.2.2
-  side f i := f.2.1.darts[i.1]'(by rw [f.2.1.length_darts]; exact i.2)
+  sides f := f.2.val.length; sides_pos f := hpos f.2.val f.2.property
+  side f i := f.2.val.darts[i.val]'(by rw [f.2.val.length_darts]; exact i.isLt)
   tgt_side f i := by
-    rcases f with ⟨v, w, hw⟩; have hi : i.1 < w.length := i.2
-    change (w.darts[i.1]'_).snd = (w.darts[(finRotate w.length i).1]'_).fst
+    rcases f with ⟨v, w, hw⟩; have hi : i.val < w.length := i.isLt
+    change (w.darts[i.val]'_).snd = (w.darts[(finRotate w.length i).val]'_).fst
     rw [SimpleGraph.Walk.darts_getElem_eq_getVert, SimpleGraph.Walk.darts_getElem_eq_getVert]
     dsimp only; rw [finRotate_val_eq hi]; split_ifs with hlt
     · rfl
-    · rw [SimpleGraph.Walk.getVert_zero, show i.1 + 1 = w.length by omega,
+    · rw [SimpleGraph.Walk.getVert_zero, show i.val + 1 = w.length by omega,
         SimpleGraph.Walk.getVert_length]
 
 private theorem faceBase_ofSimpleGraph (Cells : ∀ {v : V}, G.Walk v v → Prop)
@@ -620,7 +620,7 @@ private theorem faceBoundary_ofSimpleGraph (Cells : ∀ {v : V}, G.Walk v v → 
     (f : (ofSimpleGraph G Cells hpos).Face) :
     ((ofSimpleGraph G Cells hpos).faceBoundary f).cast
       (faceBase_ofSimpleGraph G Cells hpos f) (faceBase_ofSimpleGraph G Cells hpos f) =
-      walkToSerrePath G f.2.1 := by
+      walkToSerrePath G f.2.val := by
   let C := ofSimpleGraph G Cells hpos; rcases f with ⟨v, w, hw⟩
   refine serrePath_eq_of_darts_eq (Γ := C.graph) ?_
   refine (SerreGraph.Path.darts_cast C.graph _ _ _).trans
@@ -651,9 +651,9 @@ theorem pathHomotopic_ofSimpleGraph_iff (Cells : ∀ {v : V}, G.Walk v v → Pro
           SimpleGraph.Walk.RelHomotopic.cancel_backtrack (serrePathToWalk G p) hadj _
     | cancel_face f p q =>
         have hb := faceBase_ofSimpleGraph G Cells hpos f
-        have hfb : serrePathToWalk G ((C.faceBoundary f).cast hb hb) = f.2.1 :=
+        have hfb : serrePathToWalk G ((C.faceBoundary f).cast hb hb) = f.2.val :=
           (congrArg (serrePathToWalk G) (faceBoundary_ofSimpleGraph G Cells hpos f)).trans
-            (serrePathToWalk_walkToSerrePath G f.2.1)
+            (serrePathToWalk_walkToSerrePath G f.2.val)
         have hcast : ∀ {u' v' a b : V} (hab : a = b) (p' : G.toSerreGraph.Path u' a)
             (c' : G.toSerreGraph.Path a a) (q' : G.toSerreGraph.Path a v')
             (_ : Cells (serrePathToWalk G (c'.cast hab hab))),
@@ -664,7 +664,7 @@ theorem pathHomotopic_ofSimpleGraph_iff (Cells : ∀ {v : V}, G.Walk v v → Pro
             ((congrArg (fun w : G.Walk u' a ↦ w.append _) (serrePathToWalk_comp G p' c')).trans
               (SimpleGraph.Walk.append_assoc _ _ _).symm)) ▸ (serrePathToWalk_comp G p' q') ▸
             SimpleGraph.Walk.RelHomotopic.cell (serrePathToWalk G p') hc (serrePathToWalk G q')
-        exact hcast hb p (C.faceBoundary f) q (hfb.symm ▸ f.2.2)
+        exact hcast hb p (C.faceBoundary f) q (hfb.symm ▸ f.2.property)
   · intro h
     suffices ∀ {a b : V} {w₁ w₂ : G.Walk a b}, w₁.RelHomotopic Cells w₂ →
         C.PathHomotopic (walkToSerrePath G w₁) (walkToSerrePath G w₂) by
@@ -738,34 +738,35 @@ namespace OneSkeletonMap
 variable {M B : PolygonalComplex}
 /-- Endpoint equality induced by a collapsed quiver arrow. -/
 theorem mapV_eq_of_arrow_none (π : OneSkeletonMap M B) {v w : M.graph.V}
-    (e : @Quiver.Hom M.graph.V M.graph.toQuiver v w) (h : π.mapE e.1 = none) :
+    (e : @Quiver.Hom M.graph.V M.graph.toQuiver v w) (h : π.mapE e.val = none) :
     π.mapV v = π.mapV w :=
-  (congrArg π.mapV e.2.1.symm).trans
-    ((π.src_eq_tgt_of_mapE_eq_none h).trans (congrArg π.mapV e.2.2))
+  (congrArg π.mapV e.property.1.symm).trans
+    ((π.src_eq_tgt_of_mapE_eq_none h).trans (congrArg π.mapV e.property.2))
 
 /-- Push a path in `M` forward along a $1$-skeleton map `π`, dropping vertical darts. -/
 def mapPath (π : OneSkeletonMap M B) {u : M.graph.V} :
     ∀ {v : M.graph.V}, M.graph.Path u v → B.graph.Path (π.mapV u) (π.mapV v)
   | _, .nil => .nil
   | _, .cons p e =>
-      match h : π.mapE e.1 with
+      match h : π.mapE e.val with
       | none => (mapPath π p).cast rfl (π.mapV_eq_of_arrow_none e h)
-      | some b => (mapPath π p).cons ⟨b, (π.src_mapE_eq_some h).trans (congrArg π.mapV e.2.1),
-            (π.tgt_mapE_eq_some h).trans (congrArg π.mapV e.2.2)⟩
+      | some b => (mapPath π p).cons ⟨b, (π.src_mapE_eq_some h).trans
+          (congrArg π.mapV e.property.1),
+            (π.tgt_mapE_eq_some h).trans (congrArg π.mapV e.property.2)⟩
 variable (π : OneSkeletonMap M B)
 @[simp, grind =] theorem mapPath_nil (u : M.graph.V) :
     π.mapPath (Quiver.Path.nil : M.graph.Path u u) = .nil := rfl
 
 @[simp] theorem mapPath_cons_none {u v w : M.graph.V} (p : M.graph.Path u v)
-    (e : @Quiver.Hom M.graph.V M.graph.toQuiver v w) (h : π.mapE e.1 = none) :
+    (e : @Quiver.Hom M.graph.V M.graph.toQuiver v w) (h : π.mapE e.val = none) :
     π.mapPath (p.cons e) = (π.mapPath p).cast rfl (π.mapV_eq_of_arrow_none e h) := by
   dsimp only [mapPath]; split <;> [rfl; (rename_i _ hb; cases h.symm.trans hb)]
 
 @[simp] theorem mapPath_cons_some {u v w : M.graph.V} (p : M.graph.Path u v)
-    (e : @Quiver.Hom M.graph.V M.graph.toQuiver v w) {b : B.graph.E} (h : π.mapE e.1 = some b) :
+    (e : @Quiver.Hom M.graph.V M.graph.toQuiver v w) {b : B.graph.E} (h : π.mapE e.val = some b) :
     π.mapPath (p.cons e) = (π.mapPath p).cons
-      ⟨b, (π.src_mapE_eq_some h).trans (congrArg π.mapV e.2.1),
-        (π.tgt_mapE_eq_some h).trans (congrArg π.mapV e.2.2)⟩ := by
+      ⟨b, (π.src_mapE_eq_some h).trans (congrArg π.mapV e.property.1),
+        (π.tgt_mapE_eq_some h).trans (congrArg π.mapV e.property.2)⟩ := by
   dsimp only [mapPath]; split
   · rename_i h'; cases h.symm.trans h'
   · rename_i _ hb; cases Option.some.inj (h.symm.trans hb); rfl
@@ -775,7 +776,7 @@ variable (π : OneSkeletonMap M B)
   induction q with
   | nil => exact (Quiver.Path.comp_nil (V := B.graph.V) _).symm
   | @cons a c q e ih =>
-      rcases h : π.mapE e.1 with _ | b
+      rcases h : π.mapE e.val with _ | b
       · have hc : ∀ {x y z z' : B.graph.V} (p' : B.graph.Path x y) (q' : B.graph.Path y z)
             (hz : z = z'), (p'.comp q').cast rfl hz = p'.comp (q'.cast rfl hz) := by
           rintro x y z _ p' q' rfl; rfl
@@ -787,15 +788,15 @@ variable (π : OneSkeletonMap M B)
   induction p with
   | nil => rfl
   | @cons a c p e ih =>
-      rw [Quiver.Path.reverse, π.mapPath_comp, ih]; rcases h : π.mapE e.1 with _ | b
-      · have hrev : π.mapE (Quiver.reverse e).1 = none := by
+      rw [Quiver.Path.reverse, π.mapPath_comp, ih]; rcases h : π.mapE e.val with _ | b
+      · have hrev : π.mapE (Quiver.reverse e).val = none := by
           rw [M.graph.reverse_val, π.mapE_rev, h]; rfl
         have haux : ∀ {x y z : B.graph.V} (r : B.graph.Path x y) (hyz : y = z),
             ((Quiver.Path.nil : B.graph.Path z z).cast rfl hyz.symm).comp r.reverse =
               (r.cast rfl hyz).reverse := by rintro x y _ r rfl; exact Quiver.Path.nil_comp _
         rw [Quiver.Hom.toPath, π.mapPath_cons_none .nil _ hrev, π.mapPath_cons_none p e h,
           mapPath_nil, haux]
-      · have hrev : π.mapE (Quiver.reverse e).1 = some (B.graph.rev b) := by
+      · have hrev : π.mapE (Quiver.reverse e).val = some (B.graph.rev b) := by
           rw [M.graph.reverse_val, π.mapE_rev, h]; rfl
         rw [Quiver.Hom.toPath, π.mapPath_cons_some .nil _ hrev, π.mapPath_cons_some p e h,
           Quiver.Path.reverse, mapPath_nil]
@@ -816,7 +817,8 @@ theorem mapV_eq_of_isVerticalPath {u v : M.graph.V} {p : M.graph.Path u v}
   induction p with
   | nil => rfl
   | cons p e ih =>
-      exact (ih fun d hd ↦ hp d (by simp [hd])).trans (π.mapV_eq_of_arrow_none e (hp e.1 (by simp)))
+      exact (ih fun d hd ↦ hp d (by simp [hd])).trans (π.mapV_eq_of_arrow_none e (hp e.val
+          (by simp)))
 
 /-- The image of a vertical path under `π.mapPath` is trivial (up to endpoint equality). -/
 theorem mapPath_eq_nil_of_isVerticalPath {u v : M.graph.V} {p : M.graph.Path u v}
@@ -825,7 +827,7 @@ theorem mapPath_eq_nil_of_isVerticalPath {u v : M.graph.V} {p : M.graph.Path u v
   induction p with
   | nil => rfl
   | cons p e ih =>
-      rw [π.mapPath_cons_none p e (hp e.1 (by simp)), Quiver.Path.cast_cast]
+      rw [π.mapPath_cons_none p e (hp e.val (by simp)), Quiver.Path.cast_cast]
       exact ih fun d hd ↦ hp d (by simp [hd])
 end OneSkeletonMap
 end OneSkeletonMaps
@@ -938,7 +940,7 @@ def stabVertexOrbit {X : Type*} [MulAction G X] (x : X) (p : C.graph.V) : Set C.
 
 @[simp, grind =] theorem mem_stabVertexOrbit_iff {X : Type*} [MulAction G X] (x : X)
     (p q : C.graph.V) :
-    q ∈ A.stabVertexOrbit x p ↔ ∃ g : MulAction.stabilizer G x, A.autHom g.1 • p = q := Iff.rfl
+    q ∈ A.stabVertexOrbit x p ↔ ∃ g : MulAction.stabilizer G x, A.autHom g.val • p = q := Iff.rfl
 
 theorem self_mem_stabVertexOrbit {X : Type*} [MulAction G X] (x : X) (p : C.graph.V) :
     p ∈ A.stabVertexOrbit x p := ⟨1, by simp⟩
@@ -958,8 +960,8 @@ theorem finite_stabVertexOrbit [DecidableEq C.graph.V] {X : Type*} [MulAction G 
 def orbitPermHom {X : Type*} [MulAction G X] (x : X) (p : C.graph.V) :
     MulAction.stabilizer G x →* Equiv.Perm (A.stabVertexOrbit x p) :=
   let act (g : MulAction.stabilizer G x) (q : A.stabVertexOrbit x p) : A.stabVertexOrbit x p :=
-    ⟨A.autHom g.1 • q.1, by
-      obtain ⟨h, hh⟩ := (A.mem_stabVertexOrbit_iff x p q.1).mp q.2
+    ⟨A.autHom g.val • q.val, by
+      obtain ⟨h, hh⟩ := (A.mem_stabVertexOrbit_iff x p q.val).mp q.property
       exact (A.mem_stabVertexOrbit_iff x p _).mpr
         ⟨g * h, by rw [Subgroup.coe_mul, map_mul, mul_smul, hh]⟩⟩
   { toFun := fun g ↦ ⟨act g, act g⁻¹, fun q ↦ Subtype.ext (by simp [act]),
@@ -969,7 +971,7 @@ def orbitPermHom {X : Type*} [MulAction G X] (x : X) (p : C.graph.V) :
 
 @[simp, grind =] theorem orbitPermHom_apply {X : Type*} [MulAction G X] (x : X) (p : C.graph.V)
     (g : MulAction.stabilizer G x) (q : A.stabVertexOrbit x p) :
-    ((A.orbitPermHom x p g) q).1 = A.autHom g.1 • q.1 := rfl
+    ((A.orbitPermHom x p g) q).val = A.autHom g.val • q.val := rfl
 
 /-- Exact sequence for a point stabilizer: `K := stabilizer G x ⊓ ⨅ q ∈ O, vertexStabilizer q`
 embeds injectively into `stabilizer G x` with range equal to `(A.orbitPermHom x p).ker`. -/
@@ -983,8 +985,10 @@ theorem exact_cellPointStabilizer_orbitPerm {X : Type*} [MulAction G X] (x : X) 
   simp only [MonoidHom.mem_range, Subgroup.coe_inclusion, MonoidHom.mem_ker, Equiv.ext_iff,
     Equiv.Perm.coe_one, id_eq, Subtype.ext_iff, orbitPermHom_apply]
   refine ⟨fun ⟨⟨k, _, hk₂⟩, hkg⟩ q ↦ ?_, fun hfix ↦
-    ⟨⟨g.1, g.2, Subgroup.mem_iInf.mpr fun q ↦ Subgroup.mem_iInf.mpr fun hq ↦ hfix ⟨q, hq⟩⟩, rfl⟩⟩
-  change k = g.1 at hkg; subst hkg; exact Subgroup.mem_iInf.mp (Subgroup.mem_iInf.mp hk₂ q.1) q.2
+    ⟨⟨g.val, g.property, Subgroup.mem_iInf.mpr fun q ↦ Subgroup.mem_iInf.mpr fun hq ↦ hfix ⟨q,
+        hq⟩⟩, rfl⟩⟩
+  change k = g.val at hkg; subst hkg; exact Subgroup.mem_iInf.mp
+      (Subgroup.mem_iInf.mp hk₂ q.val) q.property
 
 /-- If every $0$-cell stabilizer is finite, then for any `G`-space `X` admitting a `G`-equivariant
 cell projection `cellOf : X → C.Cell`, every stabilizer `MulAction.stabilizer G x` is finite. -/
@@ -1008,7 +1012,7 @@ theorem finite_stabilizer_of_finite_vert_stabilizers {X : Type*} [MulAction G X]
   subst hσ
   exact Set.finite_coe_iff.mp (Finite.of_injective
     (fun s : (Set.univ ∩ f ⁻¹' {f g₀} : Set (MulAction.stabilizer G x)) ↦
-      (⟨g₀⁻¹ * s.1, by simp [MonoidHom.mem_ker, show f s.1 = f g₀ from s.2.2]⟩ : f.ker))
+      (⟨g₀⁻¹ * s.val, by simp [MonoidHom.mem_ker, show f s.val = f g₀ from s.property.2]⟩ : f.ker))
     fun _ _ hab ↦ Subtype.ext (mul_left_cancel (congrArg Subtype.val hab)))
 
 /-- If all $0$-cell stabilizers are finite, every torsion-free subgroup `H : Subgroup G` acts
@@ -1226,7 +1230,7 @@ private theorem signedClass_false_heq (i : ι) {x y : α} (h : x = L.act i y) :
   subst h; rw [signedClass, signedClass, PathClass.inv_mk, Quiver.Path.reverse_toPath]
   have heq : ∀ {u v : C.graph.V} (_ : u = v)
       (e₁ : @Quiver.Hom C.graph.V C.graph.toQuiver (L.embed (L.act i y)) u)
-      (e₂ : @Quiver.Hom C.graph.V C.graph.toQuiver (L.embed (L.act i y)) v), e₁.1 = e₂.1 →
+      (e₂ : @Quiver.Hom C.graph.V C.graph.toQuiver (L.embed (L.act i y)) v), e₁.val = e₂.val →
       HEq (PathClass.mk (C := C) e₁.toPath) (PathClass.mk (C := C) e₂.toPath) := by
     rintro u _ rfl e₁ e₂ h
     exact heq_of_eq (congrArg (PathClass.mk ∘ Quiver.Hom.toPath) (Subtype.ext h))
@@ -1371,7 +1375,7 @@ def digonGraph : SerreGraph.{0, 0} where
 /-- The digon polygonal complex: two vertices, two parallel edges, and one $2$-gon face. -/
 def digonComplex : PolygonalComplex.{0, 0, 0} where
   graph := digonGraph; Face := Unit; sides _ := 2; sides_pos _ := by decide
-  side _ i := if i.1 = 0 then (false, .left) else (true, .right)
+  side _ i := if i.val = 0 then (false, .left) else (true, .right)
   tgt_side _ i := by fin_cases i <;> rfl
 
 /-- The faceless $2$-edge circle polygonal complex on `digonGraph` with no $2$-cells. -/
@@ -1455,7 +1459,7 @@ private theorem circlePathWeight_eq_of_pathHomotopic {u v : circleComplex.graph.
       simp only [circlePathWeight, SerreGraph.Path.darts_comp, SerreGraph.Path.darts_cons,
         List.map_append, List.sum_append, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
         SerreGraph.reverse_val]
-      rcases e.1 with ⟨k, s⟩
+      rcases e.val with ⟨k, s⟩
       cases k <;> cases s <;> simp [circleWeight, circleComplex, digonGraph, DigonVertex.swap]
   | cancel_face f _ _ => exact f.elim
 

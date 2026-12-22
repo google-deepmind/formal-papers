@@ -54,6 +54,11 @@ standard Lean axioms:
   `Quiver.PathCoalgebra.isAdmissibleSubcoalgebra_def`,
   `Quiver.PathCoalgebra.isAdmissibleSubcoalgebra_iff`,
   `Quiver.PathCoalgebra.isAdmissibleSubcoalgebra_top`.
+
+## References
+
+* Yang Mo, *The structure of simply colored coalgebras*, arXiv:2301.08462 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -162,11 +167,11 @@ noncomputable def vertexRetraction : PathCoalgebra R V →ₗc[R] (V →₀ R) w
       simp [Path.length_nil]
     · simp only [h0, ↓reduceIte, map_zero, comul_ofPath, map_sum]
       refine Finset.sum_eq_zero fun ij _ ↦ ?_
-      have hij : ij.1.1 + ij.1.2 = x.2.2.length := Finset.mem_antidiagonal.mp ij.2
-      rw [TensorProduct.map_tmul, hconstr, hconstr, x.length_deconcatLeft ij.1.1 ij.1.2 hij,
-        x.length_deconcatRight ij.1.1 ij.1.2 hij]
-      by_cases hi : ij.1.1 = 0
-      · have hj : ij.1.2 ≠ 0 := by omega
+      have hij : ij.val.1 + ij.val.2 = x.2.2.length := Finset.mem_antidiagonal.mp ij.property
+      rw [TensorProduct.map_tmul, hconstr, hconstr, x.length_deconcatLeft ij.val.1 ij.val.2 hij,
+        x.length_deconcatRight ij.val.1 ij.val.2 hij]
+      by_cases hi : ij.val.1 = 0
+      · have hj : ij.val.2 ≠ 0 := by omega
         simp [hj]
       · simp [hi]
 
@@ -229,8 +234,8 @@ noncomputable def vertexEquiv : (V →₀ K) ≃ₗc[K] vertexSubcoalgebra K V :
       exact ⟨f, rfl⟩)
     ((vertexRetraction K V).comp (PaperLib.Subcoalgebra.subtypeCoalgHom (vertexSubcoalgebra K V)))
     (CoalgHom.ext fun z ↦ Subtype.ext (by
-      have hz : z.1 ∈ LinearMap.range (vertexIncl K V).toLinearMap := by
-        rw [range_vertexIncl]; exact z.2
+      have hz : z.val ∈ LinearMap.range (vertexIncl K V).toLinearMap := by
+        rw [range_vertexIncl]; exact z.property
       obtain ⟨f, hf⟩ := hz
       rw [CoalgHom.comp_apply, PaperLib.CoalgHom.coe_codRestrict_apply, CoalgHom.comp_apply,
         PaperLib.Subcoalgebra.subtypeCoalgHom_apply, CoalgHom.id_apply, ← hf]
@@ -242,48 +247,15 @@ noncomputable def vertexEquiv : (V →₀ K) ≃ₗc[K] vertexSubcoalgebra K V :
 
 /-- Underlying path-coalgebra element of `vertexEquiv K V f`. -/
 @[simp, grind =] theorem coe_vertexEquiv_apply (f : V →₀ K) :
-    (vertexEquiv K V f : PathCoalgebra K V) = vertexIncl K V f := by
-  have h := CoalgHom.congr_fun (CoalgEquiv.coe_ofCoalgHom
-    (PaperLib.CoalgHom.codRestrict (vertexIncl K V) (vertexSubcoalgebra K V) fun g ↦ by
-      rw [mem_vertexSubcoalgebra_iff, ← range_vertexIncl]; exact ⟨g, rfl⟩)
-    ((vertexRetraction K V).comp (PaperLib.Subcoalgebra.subtypeCoalgHom (vertexSubcoalgebra K V)))
-    (CoalgHom.ext fun z ↦ Subtype.ext (by
-      have hz : z.1 ∈ LinearMap.range (vertexIncl K V).toLinearMap := by
-        rw [range_vertexIncl]; exact z.2
-      obtain ⟨g, hg⟩ := hz
-      rw [CoalgHom.comp_apply, PaperLib.CoalgHom.coe_codRestrict_apply, CoalgHom.comp_apply,
-        PaperLib.Subcoalgebra.subtypeCoalgHom_apply, CoalgHom.id_apply, ← hg]
-      have hcomp := CoalgHom.congr_fun (vertexRetraction_comp_vertexIncl K V) g
-      rw [CoalgHom.comp_apply, CoalgHom.id_apply] at hcomp
-      exact congrArg (vertexIncl K V) hcomp))
-    (Finsupp.coalgHom_ext_single fun v ↦ by
-      simp [PaperLib.CoalgHom.coe_codRestrict_apply,
-        PaperLib.Subcoalgebra.subtypeCoalgHom_apply])) f
-  rw [CoalgEquiv.coe_coalgHomOfClass] at h
-  exact (congrArg Subtype.val h).trans (PaperLib.CoalgHom.coe_codRestrict_apply _ _ _ f)
+    (vertexEquiv K V f : PathCoalgebra K V) = vertexIncl K V f :=
+  PaperLib.CoalgHom.coe_codRestrict_apply _ _ _ f
 
 /-- Evaluation of `(vertexEquiv K V).symm` on an element of `vertexSubcoalgebra K V`. -/
 @[simp, grind =] theorem vertexEquiv_symm_apply (z : vertexSubcoalgebra K V) :
-    (vertexEquiv K V).symm z = vertexRetraction K V z.1 := by
-  rw [vertexEquiv, CoalgEquiv.ofCoalgHom_symm]
-  have h := CoalgHom.congr_fun (CoalgEquiv.coe_ofCoalgHom
-    ((vertexRetraction K V).comp (PaperLib.Subcoalgebra.subtypeCoalgHom (vertexSubcoalgebra K V)))
-    (PaperLib.CoalgHom.codRestrict (vertexIncl K V) (vertexSubcoalgebra K V) fun g ↦ by
-      rw [mem_vertexSubcoalgebra_iff, ← range_vertexIncl]; exact ⟨g, rfl⟩)
-    (Finsupp.coalgHom_ext_single fun v ↦ by
-      simp [PaperLib.CoalgHom.coe_codRestrict_apply, PaperLib.Subcoalgebra.subtypeCoalgHom_apply])
-    (CoalgHom.ext fun w ↦ Subtype.ext (by
-      have hw : w.1 ∈ LinearMap.range (vertexIncl K V).toLinearMap := by
-        rw [range_vertexIncl]; exact w.2
-      obtain ⟨g, hg⟩ := hw
-      rw [CoalgHom.comp_apply, PaperLib.CoalgHom.coe_codRestrict_apply, CoalgHom.comp_apply,
-        PaperLib.Subcoalgebra.subtypeCoalgHom_apply, CoalgHom.id_apply, ← hg]
-      have hcomp := CoalgHom.congr_fun (vertexRetraction_comp_vertexIncl K V) g
-      rw [CoalgHom.comp_apply, CoalgHom.id_apply] at hcomp
-      exact congrArg (vertexIncl K V) hcomp))) z
-  rw [CoalgEquiv.coe_coalgHomOfClass, CoalgHom.comp_apply,
-    PaperLib.Subcoalgebra.subtypeCoalgHom_apply] at h
-  exact h
+    (vertexEquiv K V).symm z = vertexRetraction K V z.val := by
+  change ((vertexRetraction K V).comp
+    (PaperLib.Subcoalgebra.subtypeCoalgHom (vertexSubcoalgebra K V))) z = _
+  rw [CoalgHom.comp_apply, PaperLib.Subcoalgebra.subtypeCoalgHom_apply]
 
 /-- Every path coalgebra `PathCoalgebra K V` over a field `K` is pointed. -/
 theorem isPointed : Coalgebra.IsPointed K (PathCoalgebra K V) := by
@@ -311,17 +283,17 @@ theorem coradical_eq_vertexSubcoalgebra :
       rw [SetLike.mem_coe, Coalgebra.wedge_def, LinearMap.mem_ker, LinearMap.comp_apply,
         basis_apply, comul_ofPath, map_sum]
       refine Finset.sum_eq_zero fun ij _ ↦ ?_
-      have hij : ij.1.1 + ij.1.2 = x.2.2.length := Finset.mem_antidiagonal.mp ij.2
+      have hij : ij.val.1 + ij.val.2 = x.2.2.length := Finset.mem_antidiagonal.mp ij.property
       rw [TensorProduct.map_tmul]
-      by_cases h2 : ij.1.2 = 0
-      · have hmem : ofPath K (x.deconcatRight ij.1.1 ij.1.2 hij) ∈
+      by_cases h2 : ij.val.2 = 0
+      · have hmem : ofPath K (x.deconcatRight ij.val.1 ij.val.2 hij) ∈
             (vertexSubcoalgebra K V).toSubmodule :=
-          ofPath_mem_grade_of_length ((x.length_deconcatRight ij.1.1 ij.1.2 hij).trans h2)
+          ofPath_mem_grade_of_length ((x.length_deconcatRight ij.val.1 ij.val.2 hij).trans h2)
         rw [Submodule.mkQ_apply, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).mpr hmem,
           TensorProduct.tmul_zero]
-      · have h1 : ij.1.1 ≤ n := by omega
-        have hmem : ofPath K (x.deconcatLeft ij.1.1 ij.1.2 hij) ∈ lengthFiltration K V n :=
-          ofPath_mem_lengthFiltration ((x.length_deconcatLeft ij.1.1 ij.1.2 hij).le.trans h1)
+      · have h1 : ij.val.1 ≤ n := by omega
+        have hmem : ofPath K (x.deconcatLeft ij.val.1 ij.val.2 hij) ∈ lengthFiltration K V n :=
+          ofPath_mem_lengthFiltration ((x.length_deconcatLeft ij.val.1 ij.val.2 hij).le.trans h1)
         rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).mpr hmem,
           TensorProduct.zero_tmul]
   · rw [← TauCeti.Subcoalgebra.toSubmodule_le_toSubmodule, vertexSubcoalgebra_toSubmodule,
@@ -457,16 +429,22 @@ theorem coradicalFiltration_eq_lengthFiltration (n : ℕ) :
         rw [comul_ofPath, map_sum, map_sum]
         have hterm : ∀ ij : {p : ℕ × ℕ // p ∈ Finset.antidiagonal y.2.2.length},
             LinearMap.mul' K K (TensorProduct.map ((basis K V).coord xL) ((basis K V).coord xR)
-              (ofPath K (y.deconcatLeft ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2)) ⊗ₜ[K]
-                ofPath K (y.deconcatRight ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2)))) =
-              if y.deconcatLeft ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2) = xL ∧
-                y.deconcatRight ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2) = xR
+              (ofPath K (y.deconcatLeft ij.val.1 ij.val.2
+                  (Finset.mem_antidiagonal.mp ij.property)) ⊗ₜ[K]
+                ofPath K (y.deconcatRight ij.val.1 ij.val.2
+                    (Finset.mem_antidiagonal.mp ij.property)))) =
+              if y.deconcatLeft ij.val.1 ij.val.2 (Finset.mem_antidiagonal.mp ij.property) = xL ∧
+                y.deconcatRight ij.val.1 ij.val.2 (Finset.mem_antidiagonal.mp ij.property) = xR
               then 1 else 0 := fun ij ↦ by
           simp only [TensorProduct.map_tmul, LinearMap.mul'_apply, Module.Basis.coord_apply,
             basis_repr_ofPath, Finsupp.single_apply]
-          by_cases h1 : y.deconcatLeft ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2) = xL <;>
-            by_cases h2 : y.deconcatRight ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2) = xR <;>
-            simp [h1, h2]
+          by_cases h1 : y.deconcatLeft ij.val.1 ij.val.2
+              (Finset.mem_antidiagonal.mp ij.property) = xL
+          · by_cases h2 : y.deconcatRight ij.val.1 ij.val.2
+                (Finset.mem_antidiagonal.mp ij.property) = xR
+            · simp [h1, h2]
+            · simp [h1, h2, Ne.symm h2]
+          · simp [h1, Ne.symm h1]
         simp_rw [hterm]
         by_cases hyx : y = x₀
         · subst hyx
@@ -476,15 +454,17 @@ theorem coradicalFiltration_eq_lengthFiltration (n : ℕ) :
           rw [Finset.sum_eq_single target]
           · simp [target, xL, xR]
           · intro ij _ hne
-            have hnot : ¬(y.deconcatLeft ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2) = xL ∧
-                y.deconcatRight ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2) = xR) := by
+            have hnot : ¬(y.deconcatLeft ij.val.1 ij.val.2
+                (Finset.mem_antidiagonal.mp ij.property) = xL ∧
+                y.deconcatRight ij.val.1 ij.val.2 (Finset.mem_antidiagonal.mp ij.property) =
+                    xR) := by
               rintro ⟨h1, h2⟩
               apply hne
               apply Subtype.ext
-              have hl1 : ij.1.1 = n + 1 := by
+              have hl1 : ij.val.1 = n + 1 := by
                 have := congrArg (fun p : TauCeti.Quiver.TotalPath V ↦ p.2.2.length) h1
                 rwa [y.length_deconcatLeft, y.length_deconcatLeft] at this
-              have hl2 : ij.1.2 = j₀ := by
+              have hl2 : ij.val.2 = j₀ := by
                 have := congrArg (fun p : TauCeti.Quiver.TotalPath V ↦ p.2.2.length) h2
                 rwa [y.length_deconcatRight, y.length_deconcatRight] at this
               exact Prod.ext hl1 hl2
@@ -492,11 +472,12 @@ theorem coradicalFiltration_eq_lengthFiltration (n : ℕ) :
           · intro hmem; exact absurd (Finset.mem_attach _ target) hmem
         · simp only [hyx, ↓reduceIte]
           refine Finset.sum_eq_zero fun ij _ ↦ ?_
-          have hnot : ¬(y.deconcatLeft ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2) = xL ∧
-              y.deconcatRight ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2) = xR) := by
+          have hnot : ¬(y.deconcatLeft ij.val.1 ij.val.2
+              (Finset.mem_antidiagonal.mp ij.property) = xL ∧
+              y.deconcatRight ij.val.1 ij.val.2 (Finset.mem_antidiagonal.mp ij.property) = xR) := by
             rintro ⟨h1, h2⟩
-            have hm1 := y.mul?_deconcatRight_deconcatLeft ij.1.1 ij.1.2
-              (Finset.mem_antidiagonal.mp ij.2)
+            have hm1 := y.mul?_deconcatRight_deconcatLeft ij.val.1 ij.val.2
+              (Finset.mem_antidiagonal.mp ij.property)
             have hm2 := x₀.mul?_deconcatRight_deconcatLeft (n + 1) j₀ hij₀
             rw [h1, h2] at hm1
             exact hyx (Option.some.inj (hm1.symm.trans hm2))
@@ -520,16 +501,16 @@ theorem coradicalFiltration_eq_lengthFiltration (n : ℕ) :
       rw [SetLike.mem_coe, Coalgebra.wedge_def, LinearMap.mem_ker, LinearMap.comp_apply,
         basis_apply, comul_ofPath, map_sum]
       refine Finset.sum_eq_zero fun ij _ ↦ ?_
-      have hij : ij.1.1 + ij.1.2 = x.2.2.length := Finset.mem_antidiagonal.mp ij.2
+      have hij : ij.val.1 + ij.val.2 = x.2.2.length := Finset.mem_antidiagonal.mp ij.property
       rw [TensorProduct.map_tmul]
-      by_cases h2 : ij.1.2 = 0
-      · have hmem : ofPath K (x.deconcatRight ij.1.1 ij.1.2 hij) ∈ grade K V 0 :=
-          ofPath_mem_grade_of_length ((x.length_deconcatRight ij.1.1 ij.1.2 hij).trans h2)
+      by_cases h2 : ij.val.2 = 0
+      · have hmem : ofPath K (x.deconcatRight ij.val.1 ij.val.2 hij) ∈ grade K V 0 :=
+          ofPath_mem_grade_of_length ((x.length_deconcatRight ij.val.1 ij.val.2 hij).trans h2)
         rw [Submodule.mkQ_apply, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).mpr hmem,
           TensorProduct.tmul_zero]
-      · have h1 : ij.1.1 ≤ n := by omega
-        have hmem : ofPath K (x.deconcatLeft ij.1.1 ij.1.2 hij) ∈ lengthFiltration K V n :=
-          ofPath_mem_lengthFiltration ((x.length_deconcatLeft ij.1.1 ij.1.2 hij).le.trans h1)
+      · have h1 : ij.val.1 ≤ n := by omega
+        have hmem : ofPath K (x.deconcatLeft ij.val.1 ij.val.2 hij) ∈ lengthFiltration K V n :=
+          ofPath_mem_lengthFiltration ((x.length_deconcatLeft ij.val.1 ij.val.2 hij).le.trans h1)
         rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).mpr hmem,
           TensorProduct.zero_tmul]
 

@@ -48,6 +48,11 @@ kernels for `mellin f s = ∫ t in Set.Ioi 0, (t : ℂ) ^ (s - 1) • f t`:
   `mellin_exp_add_one_inv`, `hasMellin_one_add_inv_half`, `mellin_one_add_inv_half_ne_zero`,
   `hasMellin_exp_sub_one_inv_two`, `mellin_exp_sub_one_inv_two_eq`,
   `mellin_exp_sub_one_inv_two_ne_zero`, `analyticOnNhd_mellinMeromorphicLeft_fin2`.
+
+## References
+
+* Xian-Jin Li, *On the spectrum of a differential operator on a Hilbert-Pólya space*,
+  arXiv:2404.11902 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -827,7 +832,7 @@ theorem hasMellin_exp_sub_one_inv {s : ℂ} (hs : 1 < s.re) :
       refine ((hasSum_geometric_of_norm_lt_one hr_norm).mul_left r).congr_fun fun k ↦ ?_
       dsimp only [a₁, g, r]
       rw [ite_eq_right (Nat.succ_ne_zero k), one_smul, ← pow_succ', ← Complex.ofReal_pow,
-        ← Real.exp_nat_mul]
+        ← Real.exp_natCast_mul]
       congr 2; push_cast; ring
     have hmul : r * (Real.exp t : ℂ) = 1 := by
       dsimp only [r]
@@ -930,18 +935,18 @@ theorem mellin_exp_sub_one_inv_two_ne_zero :
 theorem analyticOnNhd_mellinMeromorphicLeft_fin2 :
     AnalyticOnNhd ℂ
       (mellinMeromorphicLeft ((Ioc 0 1).indicator fun t : ℝ ↦ (1 : ℂ) + t + (t : ℂ) ^ 2)
-        (fun j : Fin 2 ↦ (j.1 : ℂ)) (fun _ : Fin 2 ↦ 0) (fun _ : Fin 2 ↦ (1 : ℂ)))
+        (fun j : Fin 2 ↦ (j.val : ℂ)) (fun _ : Fin 2 ↦ 0) (fun _ : Fin 2 ↦ (1 : ℂ)))
       (Complex.HadamardThreeLines.verticalStrip (-2) 1 \
-        Set.range fun j : Fin 2 ↦ -((j.1 : ℕ) : ℂ)) := by
+        Set.range fun j : Fin 2 ↦ -((j.val : ℕ) : ℂ)) := by
   let f : ℝ → ℂ := (Ioc 0 1).indicator fun t : ℝ ↦ (1 : ℂ) + t + (t : ℂ) ^ 2
   have hcont : Continuous fun t : ℝ ↦ (1 : ℂ) + t + (t : ℂ) ^ 2 := by fun_prop
   have hfc : LocallyIntegrableOn f (Ioi 0) :=
     locallyIntegrableOn_indicator_aux (hcont.locallyIntegrable.locallyIntegrableOn _)
       measurableSet_Ioc
-  have hrem_bot : mellinSingularRemZero f (fun j : Fin 2 ↦ (j.1 : ℂ))
+  have hrem_bot : mellinSingularRemZero f (fun j : Fin 2 ↦ (j.val : ℂ))
       (fun _ : Fin 2 ↦ 0) (fun _ : Fin 2 ↦ (1 : ℂ)) =O[𝓝[>] 0] (· ^ (-(-2 : ℝ))) := by
     refine IsBigO.of_bound 1 (Filter.Eventually.mono (Ioc_mem_nhdsGT zero_lt_one) fun t ht ↦ ?_)
-    have hrem : mellinSingularRemZero f (fun j : Fin 2 ↦ (j.1 : ℂ))
+    have hrem : mellinSingularRemZero f (fun j : Fin 2 ↦ (j.val : ℂ))
         (fun _ : Fin 2 ↦ 0) (fun _ : Fin 2 ↦ (1 : ℂ)) t = (t : ℂ) ^ 2 := by
       rw [mellinSingularRemZero_apply, show f t = (1 : ℂ) + t + (t : ℂ) ^ 2 from
         indicator_of_mem ht _, Fin.sum_univ_two]

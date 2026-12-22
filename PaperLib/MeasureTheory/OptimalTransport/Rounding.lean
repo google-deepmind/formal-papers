@@ -44,6 +44,12 @@ and the linear pairing estimate against any cost matrix `W` in the elementwise s
   `Matrix.altschulerRound_not_mem_transportPolytope_of_sum_ne`.
 * `Matrix.sum_abs_sub_altschulerRound_le_row_add_two_col`,
   `Matrix.sum_abs_sub_altschulerRound_le`, `Matrix.abs_sum_mul_sub_altschulerRound_le`.
+
+## References
+
+* Gen Li, Yanxi Chen, Yu Huang, Yuejie Chi, H. Vincent Poor, et al., *Fast Computation of
+  Optimal Transport via Entropy-Regularized Extragradient Methods*, arXiv:2301.13006 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

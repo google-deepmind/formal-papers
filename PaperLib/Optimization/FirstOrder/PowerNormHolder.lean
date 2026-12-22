@@ -69,6 +69,12 @@ spaces `E`:
   `Optimization.not_hasHolderGradOn_normPower_of_lt`,
   `Optimization.exists_not_hasHolderGradOn_normPower_of_lt`,
   `Optimization.not_hasHolderGradOn_normPower_of_two_lt`.
+
+## References
+
+* Chuan He, Zhaosong Lu, Defeng Sun, Zhanwang Deng, *Complexity of normalized stochastic
+  first-order methods with momentum under heavy-tailed noise*, arXiv:2506.11214 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

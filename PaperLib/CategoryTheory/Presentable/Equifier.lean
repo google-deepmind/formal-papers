@@ -49,6 +49,11 @@ We establish:
 - `CategoryTheory.Equifier.nat_isCardinalAccessible_and_presentable_witness`,
   `CategoryTheory.Equifier.not_isClosedUnderColimits_when_F_fails`: a concrete accessibility
   example and a sharpness counterexample on `Type 0`.
+
+## References
+
+* Leonid Positselski, *The categories of corings and coalgebras over a ring are locally
+  countably presentable*, arXiv:2401.02928 (2024) (source licensed under CC BY 4.0).
 -/
 
 universe w w' v₁ v₂ u₁ u₂
@@ -252,7 +257,7 @@ private structure PartialChain (X : Equifier φ ψ) (j : μ.ord.ToType) where
 private noncomputable def PartialChain.restrict {φ ψ : F ⟶ G}
     {X : Equifier φ ψ} {i j : μ.ord.ToType} (hij : i ≤ j) (c : PartialChain (κ := κ) φ ψ X j) :
     PartialChain (κ := κ) φ ψ X i where
-  diag := Monotone.functor (f := fun x : Set.Iic i ↦ (⟨x.1, x.2.trans hij⟩ : Set.Iic j))
+  diag := Monotone.functor (f := fun x : Set.Iic i ↦ (⟨x.val, x.property.trans hij⟩ : Set.Iic j))
       (fun _ _ h ↦ h) ⋙ c.diag
   eq_step a ha hsa := c.eq_step a (lt_of_lt_of_le ha hij) (hsa.trans hij)
 
@@ -340,34 +345,34 @@ private lemma exists_equifier_lift
       let Sj : J_C := c'.diag.obj ⟨j, Set.mem_Iic.2 le_rfl⟩
       obtain ⟨T, u, hu⟩ := exists_equalizing_step φ ψ hF_pres X Sj
       let diag' : Set.Iic (Order.succ j) ⥤ J_C :=
-        { obj := fun x ↦ if hx : x.1 ≤ j then c'.diag.obj ⟨x.1, hx⟩ else T
+        { obj := fun x ↦ if hx : x.val ≤ j then c'.diag.obj ⟨x.val, hx⟩ else T
           map := fun {x y} f ↦ by
-            by_cases hx : x.1 ≤ j
-            · by_cases hy : y.1 ≤ j
+            by_cases hx : x.val ≤ j
+            · by_cases hy : y.val ≤ j
               · exact eqToHom (by simp [hx]) ≫
-                  c'.diag.map (homOfLE (x := ⟨x.1, hx⟩) (y := ⟨y.1, hy⟩) (leOfHom f)) ≫
+                  c'.diag.map (homOfLE (x := ⟨x.val, hx⟩) (y := ⟨y.val, hy⟩) (leOfHom f)) ≫
                   eqToHom (by simp [hy])
               · exact eqToHom (by simp [hx]) ≫
-                  c'.diag.map (homOfLE (x := ⟨x.1, hx⟩) (y := ⟨j, Set.mem_Iic.2 le_rfl⟩) hx) ≫
+                  c'.diag.map (homOfLE (x := ⟨x.val, hx⟩) (y := ⟨j, Set.mem_Iic.2 le_rfl⟩) hx) ≫
                   u ≫ eqToHom (by simp [hy])
-            · have hy : ¬ y.1 ≤ j := fun h ↦ hx ((leOfHom f : x.1 ≤ y.1).trans h)
+            · have hy : ¬ y.val ≤ j := fun h ↦ hx ((leOfHom f : x.val ≤ y.val).trans h)
               exact eqToHom (by simp [hx]) ≫ 𝟙 T ≫ eqToHom (by simp [hy])
           map_id := fun x ↦ by
-            by_cases hx : x.1 ≤ j
+            by_cases hx : x.val ≤ j
             · simp [hx]
             · simp [hx]
           map_comp := fun {x y z} f g ↦ by
-            by_cases hx : x.1 ≤ j
-            · by_cases hy : y.1 ≤ j
-              · by_cases hz : z.1 ≤ j
+            by_cases hx : x.val ≤ j
+            · by_cases hy : y.val ≤ j
+              · by_cases hz : z.val ≤ j
                 · simp only [hx, hy, hz, ↓reduceDIte, Category.assoc, eqToHom_trans_assoc,
                     eqToHom_refl, Category.id_comp]
                   rw [← Functor.map_comp_assoc]; rfl
                 · simp [hx, hy, hz, ← Functor.map_comp_assoc]
-              · have hz : ¬ z.1 ≤ j := fun h ↦ hy ((leOfHom g : y.1 ≤ z.1).trans h)
+              · have hz : ¬ z.val ≤ j := fun h ↦ hy ((leOfHom g : y.val ≤ z.val).trans h)
                 simp [hx, hy, hz]
-            · have hy : ¬ y.1 ≤ j := fun h ↦ hx ((leOfHom f : x.1 ≤ y.1).trans h)
-              have hz : ¬ z.1 ≤ j := fun h ↦ hy ((leOfHom g : y.1 ≤ z.1).trans h)
+            · have hy : ¬ y.val ≤ j := fun h ↦ hx ((leOfHom f : x.val ≤ y.val).trans h)
+              have hz : ¬ z.val ≤ j := fun h ↦ hy ((leOfHom g : y.val ≤ z.val).trans h)
               simp [hx, hy, hz] }
       let pc' : PartialChain (κ := κ) φ ψ X (Order.succ j) :=
         { diag := diag'
@@ -455,16 +460,16 @@ private lemma exists_equifier_lift
       refine ⟨pc', ?_⟩
       change pc'.restrict (Order.le_succ j) = c'
       have hdiag_eq : (pc'.restrict (Order.le_succ j)).diag = c'.diag := by
-        refine Functor.ext (fun x ↦ dite_eq_left (Set.mem_Iic.1 x.2)) (fun x y f ↦ ?_)
-        change (if hx : x.1 ≤ j then
-            if hy : y.1 ≤ j then
-              eqToHom _ ≫ c'.diag.map (homOfLE (x := ⟨x.1, Set.mem_Iic.2 hx⟩)
-                (y := ⟨y.1, Set.mem_Iic.2 hy⟩) (leOfHom f)) ≫ eqToHom _
+        refine Functor.ext (fun x ↦ dite_eq_left (Set.mem_Iic.1 x.property)) (fun x y f ↦ ?_)
+        change (if hx : x.val ≤ j then
+            if hy : y.val ≤ j then
+              eqToHom _ ≫ c'.diag.map (homOfLE (x := ⟨x.val, Set.mem_Iic.2 hx⟩)
+                (y := ⟨y.val, Set.mem_Iic.2 hy⟩) (leOfHom f)) ≫ eqToHom _
             else _
           else _) = eqToHom _ ≫ c'.diag.map f ≫ eqToHom _
-        rw [dite_eq_left (Set.mem_Iic.1 x.2), dite_eq_left (Set.mem_Iic.1 y.2)]
-        have : homOfLE (x := (⟨x.1, Set.mem_Iic.2 (Set.mem_Iic.1 x.2)⟩ : Set.Iic j))
-            (y := ⟨y.1, Set.mem_Iic.2 (Set.mem_Iic.1 y.2)⟩) (leOfHom f) = f :=
+        rw [dite_eq_left (Set.mem_Iic.1 x.property), dite_eq_left (Set.mem_Iic.1 y.property)]
+        have : homOfLE (x := (⟨x.val, Set.mem_Iic.2 (Set.mem_Iic.1 x.property)⟩ : Set.Iic j))
+            (y := ⟨y.val, Set.mem_Iic.2 (Set.mem_Iic.1 y.property)⟩) (leOfHom f) = f :=
           Subsingleton.elim _ _
         rw [this]
       cases hpc : pc'.restrict (Order.le_succ j)
@@ -477,56 +482,56 @@ private lemma exists_equifier_lift
     )
     (fun j hj s ↦ by
       -- Limit step `j < μ`: take a cocone in the `κ`-filtered category `J_C` over `Set.Iio j`.
-      let sx (x : Set.Iio j) : PartialChain (κ := κ) φ ψ X x.1 := s.val (op x)
-      have hsx {x y : Set.Iio j} (hxy : x.1 ≤ y.1) : (sx y).restrict hxy = sx x :=
+      let sx (x : Set.Iio j) : PartialChain (κ := κ) φ ψ X x.val := s.val (op x)
+      have hsx {x y : Set.Iio j} (hxy : x.val ≤ y.val) : (sx y).restrict hxy = sx x :=
         s.property (homOfLE (x := x) (y := y) hxy).op
       have hIio : HasCardinalLT (Arrow (Set.Iio j)) κ :=
         hasCardinalLT_arrow_of_isThin (hasCardinalLT_Iio_ord hμκ)
       let D_Iio : Set.Iio j ⥤ J_C :=
-        { obj := fun x ↦ (sx x).diag.obj ⟨x.1, Set.mem_Iic.2 le_rfl⟩
+        { obj := fun x ↦ (sx x).diag.obj ⟨x.val, Set.mem_Iic.2 le_rfl⟩
           map := fun {x y} f ↦ by
-            have hle : x.1 ≤ y.1 := leOfHom f
+            have hle : x.val ≤ y.val := leOfHom f
             have hcompat : (sx y).restrict hle = sx x := hsx hle
-            have hobj : (sx x).diag.obj ⟨x.1, Set.mem_Iic.2 le_rfl⟩ =
-                (sx y).diag.obj ⟨x.1, Set.mem_Iic.2 hle⟩ := by
+            have hobj : (sx x).diag.obj ⟨x.val, Set.mem_Iic.2 le_rfl⟩ =
+                (sx y).diag.obj ⟨x.val, Set.mem_Iic.2 hle⟩ := by
               rw [← hcompat]; rfl
             exact eqToHom hobj ≫
-              (sx y).diag.map (homOfLE (x := (⟨x.1, Set.mem_Iic.2 hle⟩ : Set.Iic y.1))
-                (y := ⟨y.1, Set.mem_Iic.2 le_rfl⟩) hle)
+              (sx y).diag.map (homOfLE (x := (⟨x.val, Set.mem_Iic.2 hle⟩ : Set.Iic y.val))
+                (y := ⟨y.val, Set.mem_Iic.2 le_rfl⟩) hle)
           map_id := fun x ↦ by simp
           map_comp := fun {x y z} f g ↦ by
-            have hle_xy : x.1 ≤ y.1 := leOfHom f
-            have hle_yz : y.1 ≤ z.1 := leOfHom g
-            have hle_xz : x.1 ≤ z.1 := hle_xy.trans hle_yz
+            have hle_xy : x.val ≤ y.val := leOfHom f
+            have hle_yz : y.val ≤ z.val := leOfHom g
+            have hle_xz : x.val ≤ z.val := hle_xy.trans hle_yz
             have hxy : (sx y).restrict hle_xy = sx x := hsx hle_xy
             have hyz : (sx z).restrict hle_yz = sx y := hsx hle_yz
             have hxz : (sx z).restrict hle_xz = sx x := hsx hle_xz
-            have hobj_xy : (sx x).diag.obj ⟨x.1, Set.mem_Iic.2 le_rfl⟩ =
-                (sx y).diag.obj ⟨x.1, Set.mem_Iic.2 hle_xy⟩ := by rw [← hxy]; rfl
-            have hobj_yz : (sx y).diag.obj ⟨y.1, Set.mem_Iic.2 le_rfl⟩ =
-                (sx z).diag.obj ⟨y.1, Set.mem_Iic.2 hle_yz⟩ := by rw [← hyz]; rfl
-            have hobj_xz : (sx x).diag.obj ⟨x.1, Set.mem_Iic.2 le_rfl⟩ =
-                (sx z).diag.obj ⟨x.1, Set.mem_Iic.2 hle_xz⟩ := by rw [← hxz]; rfl
-            have hmap : ∀ (cy : PartialChain (κ := κ) φ ψ X y.1)
+            have hobj_xy : (sx x).diag.obj ⟨x.val, Set.mem_Iic.2 le_rfl⟩ =
+                (sx y).diag.obj ⟨x.val, Set.mem_Iic.2 hle_xy⟩ := by rw [← hxy]; rfl
+            have hobj_yz : (sx y).diag.obj ⟨y.val, Set.mem_Iic.2 le_rfl⟩ =
+                (sx z).diag.obj ⟨y.val, Set.mem_Iic.2 hle_yz⟩ := by rw [← hyz]; rfl
+            have hobj_xz : (sx x).diag.obj ⟨x.val, Set.mem_Iic.2 le_rfl⟩ =
+                (sx z).diag.obj ⟨x.val, Set.mem_Iic.2 hle_xz⟩ := by rw [← hxz]; rfl
+            have hmap : ∀ (cy : PartialChain (κ := κ) φ ψ X y.val)
                 (hcy : (sx z).restrict hle_yz = cy)
-                (h1 : (sx x).diag.obj ⟨x.1, Set.mem_Iic.2 le_rfl⟩ =
-                  cy.diag.obj ⟨x.1, Set.mem_Iic.2 hle_xy⟩)
-                (h2 : cy.diag.obj ⟨y.1, Set.mem_Iic.2 le_rfl⟩ =
-                  (sx z).diag.obj ⟨y.1, Set.mem_Iic.2 hle_yz⟩),
+                (h1 : (sx x).diag.obj ⟨x.val, Set.mem_Iic.2 le_rfl⟩ =
+                  cy.diag.obj ⟨x.val, Set.mem_Iic.2 hle_xy⟩)
+                (h2 : cy.diag.obj ⟨y.val, Set.mem_Iic.2 le_rfl⟩ =
+                  (sx z).diag.obj ⟨y.val, Set.mem_Iic.2 hle_yz⟩),
                 eqToHom h1 ≫
-                cy.diag.map (homOfLE (x := (⟨x.1, Set.mem_Iic.2 hle_xy⟩ : Set.Iic y.1))
-                  (y := ⟨y.1, Set.mem_Iic.2 le_rfl⟩) hle_xy) =
+                cy.diag.map (homOfLE (x := (⟨x.val, Set.mem_Iic.2 hle_xy⟩ : Set.Iic y.val))
+                  (y := ⟨y.val, Set.mem_Iic.2 le_rfl⟩) hle_xy) =
                 eqToHom hobj_xz ≫
-                (sx z).diag.map (homOfLE (x := (⟨x.1, Set.mem_Iic.2 hle_xz⟩ : Set.Iic z.1))
-                  (y := ⟨y.1, Set.mem_Iic.2 hle_yz⟩) hle_xy) ≫
+                (sx z).diag.map (homOfLE (x := (⟨x.val, Set.mem_Iic.2 hle_xz⟩ : Set.Iic z.val))
+                  (y := ⟨y.val, Set.mem_Iic.2 hle_yz⟩) hle_xy) ≫
                 eqToHom h2.symm := by
               rintro _ rfl h1 h2
               change eqToHom hobj_xz ≫
-                (sx z).diag.map (homOfLE (x := (⟨x.1, Set.mem_Iic.2 hle_xz⟩ : Set.Iic z.1))
-                  (y := ⟨y.1, Set.mem_Iic.2 hle_yz⟩) hle_xy) =
+                (sx z).diag.map (homOfLE (x := (⟨x.val, Set.mem_Iic.2 hle_xz⟩ : Set.Iic z.val))
+                  (y := ⟨y.val, Set.mem_Iic.2 hle_yz⟩) hle_xy) =
                 eqToHom hobj_xz ≫
-                (sx z).diag.map (homOfLE (x := (⟨x.1, Set.mem_Iic.2 hle_xz⟩ : Set.Iic z.1))
-                  (y := ⟨y.1, Set.mem_Iic.2 hle_yz⟩) hle_xy) ≫ 𝟙 _
+                (sx z).diag.map (homOfLE (x := (⟨x.val, Set.mem_Iic.2 hle_xz⟩ : Set.Iic z.val))
+                  (y := ⟨y.val, Set.mem_Iic.2 hle_yz⟩) hle_xy) ≫ 𝟙 _
               rw [Category.comp_id]
             change eqToHom hobj_xz ≫ _ = (eqToHom hobj_xy ≫ _) ≫ (eqToHom hobj_yz ≫ _)
             rw [hmap (sx y) hyz hobj_xy hobj_yz, Category.assoc, Category.assoc]
@@ -535,34 +540,34 @@ private lemma exists_equifier_lift
             rfl }
       let coc : Cocone D_Iio := IsCardinalFiltered.cocone (κ := κ) D_Iio hIio
       let diag' : Set.Iic j ⥤ J_C :=
-        { obj := fun x ↦ if hx : x.1 < j then D_Iio.obj ⟨x.1, hx⟩ else coc.pt
+        { obj := fun x ↦ if hx : x.val < j then D_Iio.obj ⟨x.val, hx⟩ else coc.pt
           map := fun {x y} f ↦ by
-            by_cases hx : x.1 < j
-            · by_cases hy : y.1 < j
+            by_cases hx : x.val < j
+            · by_cases hy : y.val < j
               · exact eqToHom (by simp [hx]) ≫
-                  D_Iio.map (homOfLE (x := ⟨x.1, hx⟩) (y := ⟨y.1, hy⟩) (leOfHom f)) ≫
+                  D_Iio.map (homOfLE (x := ⟨x.val, hx⟩) (y := ⟨y.val, hy⟩) (leOfHom f)) ≫
                   eqToHom (by simp [hy])
-              · exact eqToHom (by simp [hx]) ≫ coc.ι.app ⟨x.1, hx⟩ ≫ eqToHom (by simp [hy])
-            · have hy : ¬ y.1 < j := fun h ↦ hx (lt_of_le_of_lt (leOfHom f : x.1 ≤ y.1) h)
+              · exact eqToHom (by simp [hx]) ≫ coc.ι.app ⟨x.val, hx⟩ ≫ eqToHom (by simp [hy])
+            · have hy : ¬ y.val < j := fun h ↦ hx (lt_of_le_of_lt (leOfHom f : x.val ≤ y.val) h)
               exact eqToHom (by simp [hx]) ≫ 𝟙 coc.pt ≫ eqToHom (by simp [hy])
           map_id := fun x ↦ by
-            by_cases hx : x.1 < j
+            by_cases hx : x.val < j
             · simp [hx]
             · simp [hx]
           map_comp := fun {x y z} f g ↦ by
-            by_cases hx : x.1 < j
-            · by_cases hy : y.1 < j
-              · by_cases hz : z.1 < j
+            by_cases hx : x.val < j
+            · by_cases hy : y.val < j
+              · by_cases hz : z.val < j
                 · simp only [hx, hy, hz, ↓reduceDIte, Category.assoc, eqToHom_trans_assoc,
                     eqToHom_refl, Category.id_comp]
                   rw [← Functor.map_comp_assoc]
                 · simp only [hx, hy, hz, ↓reduceDIte, Category.assoc, eqToHom_trans_assoc,
                     eqToHom_refl, Category.id_comp]
                   rw [← Category.assoc (D_Iio.map _), coc.w]
-              · have hz : ¬ z.1 < j := fun h ↦ hy (lt_of_le_of_lt (leOfHom g : y.1 ≤ z.1) h)
+              · have hz : ¬ z.val < j := fun h ↦ hy (lt_of_le_of_lt (leOfHom g : y.val ≤ z.val) h)
                 simp [hx, hy, hz]
-            · have hy : ¬ y.1 < j := fun h ↦ hx (lt_of_le_of_lt (leOfHom f : x.1 ≤ y.1) h)
-              have hz : ¬ z.1 < j := fun h ↦ hy (lt_of_le_of_lt (leOfHom g : y.1 ≤ z.1) h)
+            · have hy : ¬ y.val < j := fun h ↦ hx (lt_of_le_of_lt (leOfHom f : x.val ≤ y.val) h)
+              have hz : ¬ z.val < j := fun h ↦ hy (lt_of_le_of_lt (leOfHom g : y.val ≤ z.val) h)
               simp [hx, hy, hz] }
       let pc' : PartialChain (κ := κ) φ ψ X j :=
         { diag := diag'
@@ -629,26 +634,27 @@ private lemma exists_equifier_lift
         intro i hi
         have hdiag_eq : (pc'.restrict hi.le).diag = (sx ⟨i, hi⟩).diag := by
           refine Functor.ext (fun x ↦ ?_) (fun x y f ↦ ?_)
-          · have hxj : x.1 < j := lt_of_le_of_lt x.2 hi
-            have hcompat : (sx ⟨i, hi⟩).restrict x.2 = sx ⟨x.1, hxj⟩ :=
-              hsx (x := ⟨x.1, hxj⟩) (y := ⟨i, hi⟩) x.2
-            change diag'.obj ⟨x.1, Set.mem_Iic.2 (x.2.trans hi.le)⟩ = (sx ⟨i, hi⟩).diag.obj x
-            rw [show diag'.obj ⟨x.1, Set.mem_Iic.2 (x.2.trans hi.le)⟩ =
-                (sx ⟨x.1, hxj⟩).diag.obj ⟨x.1, Set.mem_Iic.2 le_rfl⟩ from dite_eq_left hxj]
+          · have hxj : x.val < j := lt_of_le_of_lt x.property hi
+            have hcompat : (sx ⟨i, hi⟩).restrict x.property = sx ⟨x.val, hxj⟩ :=
+              hsx (x := ⟨x.val, hxj⟩) (y := ⟨i, hi⟩) x.property
+            change diag'.obj ⟨x.val, Set.mem_Iic.2 (x.property.trans hi.le)⟩ =
+              (sx ⟨i, hi⟩).diag.obj x
+            rw [show diag'.obj ⟨x.val, Set.mem_Iic.2 (x.property.trans hi.le)⟩ =
+                (sx ⟨x.val, hxj⟩).diag.obj ⟨x.val, Set.mem_Iic.2 le_rfl⟩ from dite_eq_left hxj]
             rw [← hcompat]; rfl
-          · have hxj : x.1 < j := lt_of_le_of_lt x.2 hi
-            have hyj : y.1 < j := lt_of_le_of_lt y.2 hi
-            have hcy : (sx ⟨i, hi⟩).restrict y.2 = sx ⟨y.1, hyj⟩ :=
-              hsx (x := ⟨y.1, hyj⟩) (y := ⟨i, hi⟩) y.2
-            have hcx : (sx ⟨i, hi⟩).restrict x.2 = sx ⟨x.1, hxj⟩ :=
-              hsx (x := ⟨x.1, hxj⟩) (y := ⟨i, hi⟩) x.2
-            have hsub : ∀ (cy : PartialChain (κ := κ) φ ψ X y.1)
-                (hcy' : (sx ⟨i, hi⟩).restrict y.2 = cy)
-                (h1 : (sx ⟨x.1, hxj⟩).diag.obj ⟨x.1, Set.mem_Iic.2 le_rfl⟩ =
-                  cy.diag.obj ⟨x.1, Set.mem_Iic.2 (leOfHom f)⟩),
+          · have hxj : x.val < j := lt_of_le_of_lt x.property hi
+            have hyj : y.val < j := lt_of_le_of_lt y.property hi
+            have hcy : (sx ⟨i, hi⟩).restrict y.property = sx ⟨y.val, hyj⟩ :=
+              hsx (x := ⟨y.val, hyj⟩) (y := ⟨i, hi⟩) y.property
+            have hcx : (sx ⟨i, hi⟩).restrict x.property = sx ⟨x.val, hxj⟩ :=
+              hsx (x := ⟨x.val, hxj⟩) (y := ⟨i, hi⟩) x.property
+            have hsub : ∀ (cy : PartialChain (κ := κ) φ ψ X y.val)
+                (hcy' : (sx ⟨i, hi⟩).restrict y.property = cy)
+                (h1 : (sx ⟨x.val, hxj⟩).diag.obj ⟨x.val, Set.mem_Iic.2 le_rfl⟩ =
+                  cy.diag.obj ⟨x.val, Set.mem_Iic.2 (leOfHom f)⟩),
                 eqToHom h1 ≫
-                cy.diag.map (homOfLE (x := (⟨x.1, Set.mem_Iic.2 (leOfHom f)⟩ : Set.Iic y.1))
-                  (y := ⟨y.1, Set.mem_Iic.2 le_rfl⟩) (leOfHom f)) =
+                cy.diag.map (homOfLE (x := (⟨x.val, Set.mem_Iic.2 (leOfHom f)⟩ : Set.Iic y.val))
+                  (y := ⟨y.val, Set.mem_Iic.2 le_rfl⟩) (leOfHom f)) =
                 eqToHom (by rw [← hcx]; rfl) ≫
                 (sx ⟨i, hi⟩).diag.map f ≫
                 eqToHom (by rw [← hcy']; rfl) := by
@@ -657,18 +663,19 @@ private lemma exists_equifier_lift
                 eqToHom (by rw [← hcx]; rfl) ≫ (sx ⟨i, hi⟩).diag.map f ≫ 𝟙 _
               rw [Category.comp_id]
             have hstep : diag'.map
-                (homOfLE (x := (⟨x.1, Set.mem_Iic.2 (x.2.trans hi.le)⟩ : Set.Iic j))
-                  (y := ⟨y.1, Set.mem_Iic.2 (y.2.trans hi.le)⟩) (leOfHom f)) =
+                (homOfLE (x := (⟨x.val, Set.mem_Iic.2 (x.property.trans hi.le)⟩ : Set.Iic j))
+                  (y := ⟨y.val, Set.mem_Iic.2 (y.property.trans hi.le)⟩) (leOfHom f)) =
                 eqToHom (dite_eq_left hxj) ≫
-                D_Iio.map (homOfLE (x := ⟨x.1, hxj⟩) (y := ⟨y.1, hyj⟩) (leOfHom f)) ≫
+                D_Iio.map (homOfLE (x := ⟨x.val, hxj⟩) (y := ⟨y.val, hyj⟩) (leOfHom f)) ≫
                 eqToHom (dite_eq_left hyj).symm := by
               simp only [diag', hxj, hyj, ↓reduceDIte]
-            change diag'.map (homOfLE (x := (⟨x.1, Set.mem_Iic.2 (x.2.trans hi.le)⟩ : Set.Iic j))
-                (y := ⟨y.1, Set.mem_Iic.2 (y.2.trans hi.le)⟩) (leOfHom f)) =
+            change diag'.map (homOfLE (x :=
+              (⟨x.val, Set.mem_Iic.2 (x.property.trans hi.le)⟩ : Set.Iic j))
+                (y := ⟨y.val, Set.mem_Iic.2 (y.property.trans hi.le)⟩) (leOfHom f)) =
               eqToHom _ ≫ (sx ⟨i, hi⟩).diag.map f ≫ eqToHom _
             rw [hstep]
-            change eqToHom _ ≫ (eqToHom _ ≫ (sx ⟨y.1, hyj⟩).diag.map _) ≫ eqToHom _ = _
-            rw [hsub (sx ⟨y.1, hyj⟩) hcy _]
+            change eqToHom _ ≫ (eqToHom _ ≫ (sx ⟨y.val, hyj⟩).diag.map _) ≫ eqToHom _ = _
+            rw [hsub (sx ⟨y.val, hyj⟩) hcy _]
             simp
         cases hpc : pc'.restrict hi.le
         cases hsi : sx ⟨i, hi⟩

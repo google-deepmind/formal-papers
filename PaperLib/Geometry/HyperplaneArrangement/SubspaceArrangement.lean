@@ -8,7 +8,7 @@ module
 public import PaperLib.Geometry.HyperplaneArrangement.CharacteristicPolynomial
 public import Mathlib.FieldTheory.Finite.Basic
 
-import PaperLib.Order.MobiusInversion.Inversion
+import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -55,6 +55,12 @@ This module establishes two foundational extensions of `CharacteristicPolynomial
   `⊤`-insertion invariance, hyperplane sign alternation, and finite-field complement counting.
 - `HyperplaneArrangement.twoSkewLinesSubspaceArr`: codimension-`2` subspace arrangement witness
   showing sharpness of the codimension-`1` hypothesis in `sign_eval_neg_charPolySubspace_nonneg`.
+
+## References
+
+* Chaithra P, Shushma Rani, R. Venkatesh, *Marked multi-colorings and marked chromatic
+  polynomials of hypergraphs and subspace arrangements*, arXiv:2507.20847 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,7 +125,7 @@ private lemma flat_rank_restrict_add_one {K V : Type*} [Field K] [AddCommGroup V
     refine ⟨?_, ?_⟩
     · rintro ⟨x, rfl⟩
       induction x using Submodule.Quotient.induction_on with | H v =>
-      exact ⟨v.1, v.2, rfl⟩
+      exact ⟨v.val, v.property, rfl⟩
     · rintro ⟨v, hv, rfl⟩
       exact ⟨Submodule.Quotient.mk ⟨v, hv⟩, rfl⟩
   let fac : (V ⧸ Y.subspace) →ₗ[K] (V ⧸ hyperplane H) := Submodule.factor hY
@@ -174,7 +180,7 @@ private lemma rota_mobius_bot_pos_aux {K : Type*} [Field K] :
         exact hSY.symm)
       subst hY
       simp
-    · obtain ⟨H, hH⟩ := Finset.nonempty_iff_ne_empty.mpr hA
+    · obtain ⟨H, hH⟩ := Finset.ne_empty_iff_nonempty.mp hA
       have hm_lt : (A.erase H).card < m := hm ▸ Finset.card_erase_lt_of_mem hH
       have hrest_lt : (restrictCentral A H).card < m := by
         have hle := card_restrictCentral_le_sub_one hH
@@ -339,9 +345,9 @@ reverse inclusion (`X ≤ Y ↔ Y.subspace ≤ X.subspace`). -/
 variable {A : Finset (Submodule K V)}
 
 /-- The underlying subspace of `X : SubspaceFlat A`. -/
-@[expose] def SubspaceFlat.subspace (X : SubspaceFlat A) : Submodule K V := OrderDual.ofDual X.1
+@[expose] def SubspaceFlat.subspace (X : SubspaceFlat A) : Submodule K V := OrderDual.ofDual X.val
 
-lemma SubspaceFlat.subspace_def (X : SubspaceFlat A) : X.subspace = OrderDual.ofDual X.1 := by rfl
+lemma SubspaceFlat.subspace_def (X : SubspaceFlat A) : X.subspace = OrderDual.ofDual X.val := by rfl
 
 @[ext] theorem SubspaceFlat.ext {X Y : SubspaceFlat A} (h : X.subspace = Y.subspace) : X = Y :=
   Subtype.ext (OrderDual.ofDual_inj.mp h)
@@ -350,7 +356,7 @@ theorem SubspaceFlat.subspace_injective (A : Finset (Submodule K V)) :
     Function.Injective (SubspaceFlat.subspace (A := A)) := fun _ _ h ↦ SubspaceFlat.ext h
 
 theorem SubspaceFlat.subspace_mem_subspaceFlatFinset (X : SubspaceFlat A) :
-    X.subspace ∈ subspaceFlatFinset A := X.2
+    X.subspace ∈ subspaceFlatFinset A := X.property
 
 /-- Construct a flat of `A` from a subspace `W ∈ subspaceFlatFinset A`. -/
 def SubspaceFlat.ofSubspace (W : Submodule K V) (hW : W ∈ subspaceFlatFinset A) :
@@ -363,8 +369,8 @@ def SubspaceFlat.ofSubspace (W : Submodule K V) (hW : W ∈ subspaceFlatFinset A
 noncomputable instance instFintypeSubspaceFlat (A : Finset (Submodule K V)) :
     Fintype (SubspaceFlat A) :=
   Fintype.ofEquiv {X : Submodule K V // X ∈ subspaceFlatFinset A}
-    { toFun := fun X ↦ ⟨OrderDual.toDual X.1, X.2⟩
-      invFun := fun X ↦ ⟨X.subspace, X.2⟩
+    { toFun := fun X ↦ ⟨OrderDual.toDual X.val, X.property⟩
+      invFun := fun X ↦ ⟨X.subspace, X.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -385,7 +391,7 @@ instance instBoundedOrderSubspaceFlat (A : Finset (Submodule K V)) :
   bot := ⟨OrderDual.toDual ⊤, top_mem_subspaceFlatFinset A⟩
   bot_le _ := SubspaceFlat.le_iff.mpr le_top
   top := ⟨OrderDual.toDual (⨅ H ∈ A, H), iInf_mem_subspaceFlatFinset A⟩
-  le_top X := SubspaceFlat.le_iff.mpr (iInf_le_of_mem_subspaceFlatFinset X.2)
+  le_top X := SubspaceFlat.le_iff.mpr (iInf_le_of_mem_subspaceFlatFinset X.property)
 
 @[simp, grind =] theorem SubspaceFlat.subspace_bot (A : Finset (Submodule K V)) :
     (⊥ : SubspaceFlat A).subspace = ⊤ := by rfl
@@ -411,7 +417,7 @@ noncomputable instance instLatticeSubspaceFlat (A : Finset (Submodule K V)) :
     Lattice (SubspaceFlat A) :=
   { instPartialOrderSubspaceFlat A with
     sup := fun X Y ↦
-      ⟨OrderDual.toDual (X.subspace ⊓ Y.subspace), inf_mem_subspaceFlatFinset X.2 Y.2⟩
+      ⟨OrderDual.toDual (X.subspace ⊓ Y.subspace), inf_mem_subspaceFlatFinset X.property Y.property⟩
     le_sup_left := fun _ _ ↦ SubspaceFlat.le_iff.mpr inf_le_left
     le_sup_right := fun _ _ ↦ SubspaceFlat.le_iff.mpr inf_le_right
     sup_le := fun _ _ _ hX hY ↦ SubspaceFlat.le_iff.mpr
@@ -634,7 +640,7 @@ private lemma exists_hyperplane_eq_of_finrank_quotient_eq_one {W : Submodule K V
   rw [hyperplane_mk]
   ext v
   rw [LinearMap.mem_ker]
-  simp only [f, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.proj_apply,
+  simp only [f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.proj_apply,
     Submodule.mkQ_apply]
   constructor
   · intro hv
@@ -654,7 +660,7 @@ private lemma exists_central_hyperplane_image_eq {A : Finset (Submodule K V)}
   have hH' : ∀ H ∈ A', ∃ P : ℙ K (Dual K V), hyperplane P = H := fun H hmem ↦
     exists_hyperplane_eq_of_finrank_quotient_eq_one
       ((hH H (Finset.mem_erase.mp hmem).2).resolve_left (Finset.mem_erase.mp hmem).1)
-  choose p hp using fun H : ↥A' ↦ hH' H.1 H.2
+  choose p hp using fun H : ↥A' ↦ hH' H.val H.property
   refine ⟨A'.attach.image p, ?_⟩
   have himg : (A'.attach.image p).image hyperplane = A' := by
     ext H; simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
@@ -783,11 +789,9 @@ theorem charPolySubspace_eval_eq_natCard_complement {F V : Type*} [Field F] [Fin
         exact Finset.sum_eq_zero fun Y hY ↦ by
           simp [show minSubspaceFlat A v ≠ Y from fun hEq ↦ hv (hEq ▸ hY)]
     exact hpart
-  have hf_eq := (IncidenceAlgebra.moebius_inversion_top_iff (α := SubspaceFlat A) (M := ℤ)
-    (f := f) (g := g)).mp hg_sum
-  have hbot := hf_eq ⊥
+  have hbot := IncidenceAlgebra.moebius_inversion_top (𝕜 := ℤ) f g hg_sum ⊥
   have hchar : (charPolySubspace A).eval (Fintype.card F : ℤ) =
-      ∑ Y ∈ Finset.Ici (⊥ : SubspaceFlat A), subspaceMobius A ⊥ Y • g Y := by
+      ∑ Y ∈ Finset.Ici (⊥ : SubspaceFlat A), subspaceMobius A ⊥ Y * g Y := by
     rw [charPolySubspace_def, show Polynomial.eval (Fintype.card F : ℤ) _ =
       Polynomial.eval₂ (RingHom.id ℤ) (Fintype.card F : ℤ) _ from rfl,
       Polynomial.eval₂_finsetSum]
@@ -795,7 +799,7 @@ theorem charPolySubspace_eval_eq_natCard_complement {F V : Type*} [Field F] [Fin
     rw [hIci]
     refine Finset.sum_congr rfl fun Y _ ↦ ?_
     simp only [Polynomial.eval₂_mul, Polynomial.eval₂_C, RingHom.id_apply, Polynomial.eval₂_pow,
-      Polynomial.eval₂_X, smul_eq_mul, g]
+      Polynomial.eval₂_X, g]
   simp only [subspaceMobius_def] at hchar
   rw [hchar, ← hbot]
   have hcomp : Finset.univ.filter (fun v : V ↦ minSubspaceFlat A v = ⊥) =

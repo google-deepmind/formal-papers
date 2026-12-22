@@ -44,6 +44,9 @@ norm-one subgroup of order $p^m + 1$, all proved under standard Lean axioms.
   North-Holland, 1977, doi:10.1016/s0924-6509(08)x7030-8.
 - P. Rosendahl, *A Generalization of Niho's Theorem*, Des. Codes Cryptogr. 38 (2006), 331–336,
   doi:10.1007/s10623-005-6686-5.
+* Yuhua Sun, Hui Li, Zilong Wang, Tongjiang Yan, *$p$-ary sequences with six-valued
+  cross-correlation function: a new decimation of Niho type*, arXiv:1105.2783 (2011) (source
+  licensed under CC BY 3.0).
 -/
 
 public section

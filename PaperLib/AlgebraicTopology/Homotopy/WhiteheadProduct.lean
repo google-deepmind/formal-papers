@@ -162,10 +162,11 @@ def sphereHomeomorphCubeBoundary (n : ℕ) :
     ⟨diskHomeomorphCube.{0} n (TopCat.diskBoundaryInclusion.{0} n (ULift.up s)),
       (diskHomeomorphCube_mem_boundary_iff _).2 ⟨ULift.up s, rfl⟩⟩
   invFun y :=
-    ⟨(((diskHomeomorphCube.{0} n).symm y.1 :
+    ⟨(((diskHomeomorphCube.{0} n).symm y.val :
         ULift.{0} (Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)).down :
           EuclideanSpace ℝ (Fin n)),
-      mem_sphere_zero_iff_norm.2 ((norm_down_diskHomeomorphCube_symm_eq_one_iff y.1).2 y.2)⟩
+      mem_sphere_zero_iff_norm.2
+        ((norm_down_diskHomeomorphCube_symm_eq_one_iff y.val).2 y.property)⟩
   left_inv s := by
     apply Subtype.ext
     have h := (diskHomeomorphCube.{0} n).symm_apply_apply
@@ -177,15 +178,16 @@ def sphereHomeomorphCubeBoundary (n : ℕ) :
   right_inv y := by
     apply Subtype.ext
     have hEq : TopCat.diskBoundaryInclusion.{0} n
-        (ULift.up.{0} ⟨(((diskHomeomorphCube.{0} n).symm y.1 :
+        (ULift.up.{0} ⟨(((diskHomeomorphCube.{0} n).symm y.val :
           ULift.{0} (Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)).down :
             EuclideanSpace ℝ (Fin n)),
-          mem_sphere_zero_iff_norm.2 ((norm_down_diskHomeomorphCube_symm_eq_one_iff y.1).2 y.2)⟩) =
-        (diskHomeomorphCube.{0} n).symm y.1 := by
+          mem_sphere_zero_iff_norm.2
+            ((norm_down_diskHomeomorphCube_symm_eq_one_iff y.val).2 y.property)⟩) =
+        (diskHomeomorphCube.{0} n).symm y.val := by
       apply ULift.ext
       apply Subtype.ext
       exact TauCeti.TopCat.coe_diskBoundaryInclusion_apply_down.{0} n _
-    change diskHomeomorphCube.{0} n (TopCat.diskBoundaryInclusion.{0} n _) = y.1
+    change diskHomeomorphCube.{0} n (TopCat.diskBoundaryInclusion.{0} n _) = y.val
     rw [hEq, (diskHomeomorphCube.{0} n).apply_symm_apply]
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
@@ -193,8 +195,8 @@ def sphereHomeomorphCubeBoundary (n : ℕ) :
       ((TopCat.diskBoundaryInclusion.{0} n).hom.continuous.comp continuous_uliftUp)
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
-    exact continuous_subtype_val.comp (continuous_uliftDown.comp
-      ((diskHomeomorphCube.{0} n).symm.continuous.comp continuous_subtype_val))
+    exact continuous_subtypeVal.comp (continuous_uliftDown.comp
+      ((diskHomeomorphCube.{0} n).symm.continuous.comp continuous_subtypeVal))
 
 /-- Orthogonal reflection on `EuclideanSpace ℝ (Fin n)` restricted to the unit sphere, mapping any
 unit vector `v` to any unit vector `w`. -/
@@ -211,7 +213,7 @@ private theorem sphereReflect_apply_fst {n : ℕ}
     sphereReflect v w v = w := by
   apply Subtype.ext
   have hnorm : ‖(v : EuclideanSpace ℝ (Fin n))‖ = ‖(w : EuclideanSpace ℝ (Fin n))‖ := by
-    rw [mem_sphere_zero_iff_norm.1 v.2, mem_sphere_zero_iff_norm.1 w.2]
+    rw [mem_sphere_zero_iff_norm.1 v.property, mem_sphere_zero_iff_norm.1 w.property]
   exact Submodule.reflection_sub hnorm
 
 private def sphereHomeomorphCubeProdBoundaryAux (p q : ℕ) :
@@ -246,35 +248,35 @@ theorem sphereHomeomorphCubeProdBoundary_northPole (p q : ℕ) :
 private def cubeProdBoundaryPiecewise {p q : ℕ} {P X : Type*} [TopologicalSpace P]
     [TopologicalSpace X] (L R : C(P × cubeProdBoundary p q, X))
     (hLR : ∀ w : P × cubeProdBoundary p q,
-      w.2.1.1 ∈ Cube.boundary (Fin p) → w.2.1.2 ∈ Cube.boundary (Fin q) → L w = R w) :
+      w.2.val.1 ∈ Cube.boundary (Fin p) → w.2.val.2 ∈ Cube.boundary (Fin q) → L w = R w) :
     C(P × cubeProdBoundary p q, X) where
   toFun w := by
     classical
-    exact if w.2.1.1 ∈ Cube.boundary (Fin p) then L w else R w
+    exact if w.2.val.1 ∈ Cube.boundary (Fin p) then L w else R w
   continuous_toFun := by
     classical
-    let A : Set (P × cubeProdBoundary p q) := {w | w.2.1.1 ∈ Cube.boundary (Fin p)}
-    let B : Set (P × cubeProdBoundary p q) := {w | w.2.1.2 ∈ Cube.boundary (Fin q)}
+    let A : Set (P × cubeProdBoundary p q) := {w | w.2.val.1 ∈ Cube.boundary (Fin p)}
+    let B : Set (P × cubeProdBoundary p q) := {w | w.2.val.2 ∈ Cube.boundary (Fin q)}
     have hA : IsClosed A :=
       Cube.isClosed_boundary.preimage
-        (continuous_fst.comp (continuous_subtype_val.comp continuous_snd))
+        (continuous_fst.comp (continuous_subtypeVal.comp continuous_snd))
     have hB : IsClosed B :=
       Cube.isClosed_boundary.preimage
-        (continuous_snd.comp (continuous_subtype_val.comp continuous_snd))
+        (continuous_snd.comp (continuous_subtypeVal.comp continuous_snd))
     have hCov : A ∪ B = univ := by
       ext w
       simp only [mem_union, mem_univ, iff_true, A, B, mem_ofPred_eq]
-      exact w.2.2
+      exact w.2.property
     have hCA : ContinuousOn
         (fun w : P × cubeProdBoundary p q ↦
-          if w.2.1.1 ∈ Cube.boundary (Fin p) then L w else R w) A := by
+          if w.2.val.1 ∈ Cube.boundary (Fin p) then L w else R w) A := by
       refine ContinuousOn.congr (f := L) L.continuous.continuousOn fun w hw ↦ ?_
       exact ite_eq_left_of_eq_true _ _ (eq_true hw)
     have hCB : ContinuousOn
         (fun w : P × cubeProdBoundary p q ↦
-          if w.2.1.1 ∈ Cube.boundary (Fin p) then L w else R w) B := by
+          if w.2.val.1 ∈ Cube.boundary (Fin p) then L w else R w) B := by
       refine ContinuousOn.congr (f := R) R.continuous.continuousOn fun w hw ↦ ?_
-      by_cases h1 : w.2.1.1 ∈ Cube.boundary (Fin p)
+      by_cases h1 : w.2.val.1 ∈ Cube.boundary (Fin p)
       · rw [ite_eq_left_of_eq_true _ _ (eq_true h1)]
         exact hLR w h1 hw
       · exact ite_eq_right_of_eq_false _ _ (eq_false h1)
@@ -284,22 +286,22 @@ private def cubeProdBoundaryPiecewise {p q : ℕ} {P X : Type*} [TopologicalSpac
 private theorem cubeProdBoundaryPiecewise_of_left {p q : ℕ} {P X : Type*} [TopologicalSpace P]
     [TopologicalSpace X] {L R : C(P × cubeProdBoundary p q, X)}
     {hLR : ∀ w : P × cubeProdBoundary p q,
-      w.2.1.1 ∈ Cube.boundary (Fin p) → w.2.1.2 ∈ Cube.boundary (Fin q) → L w = R w}
-    {w : P × cubeProdBoundary p q} (hw : w.2.1.1 ∈ Cube.boundary (Fin p)) :
+      w.2.val.1 ∈ Cube.boundary (Fin p) → w.2.val.2 ∈ Cube.boundary (Fin q) → L w = R w}
+    {w : P × cubeProdBoundary p q} (hw : w.2.val.1 ∈ Cube.boundary (Fin p)) :
     cubeProdBoundaryPiecewise L R hLR w = L w := by
   classical
-  change (if w.2.1.1 ∈ Cube.boundary (Fin p) then L w else R w) = L w
+  change (if w.2.val.1 ∈ Cube.boundary (Fin p) then L w else R w) = L w
   exact ite_eq_left_of_eq_true _ _ (eq_true hw)
 
 private theorem cubeProdBoundaryPiecewise_of_right {p q : ℕ} {P X : Type*} [TopologicalSpace P]
     [TopologicalSpace X] {L R : C(P × cubeProdBoundary p q, X)}
     {hLR : ∀ w : P × cubeProdBoundary p q,
-      w.2.1.1 ∈ Cube.boundary (Fin p) → w.2.1.2 ∈ Cube.boundary (Fin q) → L w = R w}
-    {w : P × cubeProdBoundary p q} (hw : w.2.1.2 ∈ Cube.boundary (Fin q)) :
+      w.2.val.1 ∈ Cube.boundary (Fin p) → w.2.val.2 ∈ Cube.boundary (Fin q) → L w = R w}
+    {w : P × cubeProdBoundary p q} (hw : w.2.val.2 ∈ Cube.boundary (Fin q)) :
     cubeProdBoundaryPiecewise L R hLR w = R w := by
   classical
-  change (if w.2.1.1 ∈ Cube.boundary (Fin p) then L w else R w) = R w
-  by_cases h1 : w.2.1.1 ∈ Cube.boundary (Fin p)
+  change (if w.2.val.1 ∈ Cube.boundary (Fin p) then L w else R w) = R w
+  by_cases h1 : w.2.val.1 ∈ Cube.boundary (Fin p)
   · rw [ite_eq_left_of_eq_true _ _ (eq_true h1)]
     exact hLR w h1 hw
   · exact ite_eq_right_of_eq_false _ _ (eq_false h1)
@@ -320,24 +322,26 @@ $g(t)$ on $\partial I^p \times I^q$ and $f(s)$ on $I^p \times \partial I^q$. -/
 def whiteheadBoundaryMap {p q : ℕ} (f : Ω^ (Fin p) X x₀) (g : Ω^ (Fin q) X x₀) :
     C(cubeProdBoundary p q, X) :=
   (cubeProdBoundaryPiecewise (P := Unit)
-    (g.1.comp ⟨fun w ↦ w.2.1.2, continuous_snd.comp (continuous_subtype_val.comp continuous_snd)⟩)
-    (f.1.comp ⟨fun w ↦ w.2.1.1, continuous_fst.comp (continuous_subtype_val.comp continuous_snd)⟩)
-    fun _ h1 h2 ↦ (g.2 _ h2).trans (f.2 _ h1).symm).comp
+    (g.val.comp ⟨fun w ↦ w.2.val.2,
+      continuous_snd.comp (continuous_subtypeVal.comp continuous_snd)⟩)
+    (f.val.comp ⟨fun w ↦ w.2.val.1,
+      continuous_fst.comp (continuous_subtypeVal.comp continuous_snd)⟩)
+    fun _ h1 h2 ↦ (g.property _ h2).trans (f.property _ h1).symm).comp
     ⟨fun z ↦ ((), z), continuous_const.prodMk continuous_id⟩
 
 /-- On `∂I^p × I^q`, `GenLoop.whiteheadBoundaryMap f g` evaluates to `g`. -/
 @[simp, grind =]
 theorem whiteheadBoundaryMap_of_left {p q : ℕ} (f : Ω^ (Fin p) X x₀) (g : Ω^ (Fin q) X x₀)
-    {z : cubeProdBoundary p q} (hz : z.1.1 ∈ Cube.boundary (Fin p)) :
-    whiteheadBoundaryMap f g z = g z.1.2 := by
+    {z : cubeProdBoundary p q} (hz : z.val.1 ∈ Cube.boundary (Fin p)) :
+    whiteheadBoundaryMap f g z = g z.val.2 := by
   dsimp only [whiteheadBoundaryMap, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
   exact cubeProdBoundaryPiecewise_of_left (w := ((), z)) hz
 
 /-- On `I^p × ∂I^q`, `GenLoop.whiteheadBoundaryMap f g` evaluates to `f`. -/
 @[simp, grind =]
 theorem whiteheadBoundaryMap_of_right {p q : ℕ} (f : Ω^ (Fin p) X x₀) (g : Ω^ (Fin q) X x₀)
-    {z : cubeProdBoundary p q} (hz : z.1.2 ∈ Cube.boundary (Fin q)) :
-    whiteheadBoundaryMap f g z = f z.1.1 := by
+    {z : cubeProdBoundary p q} (hz : z.val.2 ∈ Cube.boundary (Fin q)) :
+    whiteheadBoundaryMap f g z = f z.val.1 := by
   dsimp only [whiteheadBoundaryMap, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
   exact cubeProdBoundaryPiecewise_of_right (w := ((), z)) hz
 
@@ -347,7 +351,7 @@ theorem whiteheadBoundaryMap_zero {p q : ℕ} [NeZero p] [NeZero q]
     (f : Ω^ (Fin p) X x₀) (g : Ω^ (Fin q) X x₀) :
     whiteheadBoundaryMap f g ⟨(0, 0), zero_mem_cubeProdBoundary p q⟩ = x₀ := by
   rw [whiteheadBoundaryMap_of_left f g zero_mem_cubeBoundary]
-  exact g.2 0 zero_mem_cubeBoundary
+  exact g.property 0 zero_mem_cubeBoundary
 
 /-- Naturality of `GenLoop.whiteheadBoundaryMap` under based continuous maps. -/
 theorem whiteheadBoundaryMap_map {p q : ℕ} (φ : C(X, Y)) (hφ : φ x₀ = y₀)
@@ -355,7 +359,7 @@ theorem whiteheadBoundaryMap_map {p q : ℕ} (φ : C(X, Y)) (hφ : φ x₀ = y�
     whiteheadBoundaryMap (GenLoop.map φ hφ f) (GenLoop.map φ hφ g) =
       φ.comp (whiteheadBoundaryMap f g) := by
   ext z
-  rcases z.2 with h1 | h2
+  rcases z.property with h1 | h2
   · simp [whiteheadBoundaryMap_of_left _ _ h1]
   · simp [whiteheadBoundaryMap_of_right _ _ h2]
 
@@ -368,24 +372,24 @@ theorem whiteheadBoundaryMap_homotopic_of_homotopyAlong {p q : ℕ} {x₁ : X} {
     (hg : TauCeti.GenLoop.HomotopyAlong γ g₁ g₂) :
     (whiteheadBoundaryMap f₁ g₁).Homotopic (whiteheadBoundaryMap f₂ g₂) := by
   let L : C(I × cubeProdBoundary p q, X) :=
-    hg.toContinuousMap.comp ⟨fun w ↦ (w.1, w.2.1.2), continuous_fst.prodMk
-      (continuous_snd.comp (continuous_subtype_val.comp continuous_snd))⟩
+    hg.toContinuousMap.comp ⟨fun w ↦ (w.1, w.2.val.2), continuous_fst.prodMk
+      (continuous_snd.comp (continuous_subtypeVal.comp continuous_snd))⟩
   let R : C(I × cubeProdBoundary p q, X) :=
-    hf.toContinuousMap.comp ⟨fun w ↦ (w.1, w.2.1.1), continuous_fst.prodMk
-      (continuous_fst.comp (continuous_subtype_val.comp continuous_snd))⟩
+    hf.toContinuousMap.comp ⟨fun w ↦ (w.1, w.2.val.1), continuous_fst.prodMk
+      (continuous_fst.comp (continuous_subtypeVal.comp continuous_snd))⟩
   let H := cubeProdBoundaryPiecewise L R fun w h1 h2 ↦
     (hg.map_boundary w.1 _ h2).trans (hf.map_boundary w.1 _ h1).symm
   refine ⟨⟨H, fun z ↦ ?_, fun z ↦ ?_⟩⟩
-  · rcases z.2 with h1 | h2
+  · rcases z.property with h1 | h2
     · exact (cubeProdBoundaryPiecewise_of_left (w := (0, z)) h1).trans
-        ((hg.map_zero_left z.1.2).trans (whiteheadBoundaryMap_of_left f₁ g₁ h1).symm)
+        ((hg.map_zero_left z.val.2).trans (whiteheadBoundaryMap_of_left f₁ g₁ h1).symm)
     · exact (cubeProdBoundaryPiecewise_of_right (w := (0, z)) h2).trans
-        ((hf.map_zero_left z.1.1).trans (whiteheadBoundaryMap_of_right f₁ g₁ h2).symm)
-  · rcases z.2 with h1 | h2
+        ((hf.map_zero_left z.val.1).trans (whiteheadBoundaryMap_of_right f₁ g₁ h2).symm)
+  · rcases z.property with h1 | h2
     · exact (cubeProdBoundaryPiecewise_of_left (w := (1, z)) h1).trans
-        ((hg.map_one_left z.1.2).trans (whiteheadBoundaryMap_of_left f₂ g₂ h1).symm)
+        ((hg.map_one_left z.val.2).trans (whiteheadBoundaryMap_of_left f₂ g₂ h1).symm)
     · exact (cubeProdBoundaryPiecewise_of_right (w := (1, z)) h2).trans
-        ((hf.map_one_left z.1.1).trans (whiteheadBoundaryMap_of_right f₂ g₂ h2).symm)
+        ((hf.map_one_left z.val.1).trans (whiteheadBoundaryMap_of_right f₂ g₂ h2).symm)
 
 /-- Relative homotopies of generalized loops induce a pointed homotopy of Whitehead boundary maps
 relative to `(0, 0)`. -/
@@ -397,30 +401,31 @@ theorem whiteheadBoundaryMap_homotopicRel {p q : ℕ} [NeZero p] [NeZero q]
   rcases hf with ⟨Hf⟩
   rcases hg with ⟨Hg⟩
   let L : C(I × cubeProdBoundary p q, X) :=
-    Hg.toContinuousMap.comp ⟨fun w ↦ (w.1, w.2.1.2), continuous_fst.prodMk
-      (continuous_snd.comp (continuous_subtype_val.comp continuous_snd))⟩
+    Hg.toContinuousMap.comp ⟨fun w ↦ (w.1, w.2.val.2), continuous_fst.prodMk
+      (continuous_snd.comp (continuous_subtypeVal.comp continuous_snd))⟩
   let R : C(I × cubeProdBoundary p q, X) :=
-    Hf.toContinuousMap.comp ⟨fun w ↦ (w.1, w.2.1.1), continuous_fst.prodMk
-      (continuous_fst.comp (continuous_subtype_val.comp continuous_snd))⟩
+    Hf.toContinuousMap.comp ⟨fun w ↦ (w.1, w.2.val.1), continuous_fst.prodMk
+      (continuous_fst.comp (continuous_subtypeVal.comp continuous_snd))⟩
   let H := cubeProdBoundaryPiecewise L R fun w h1 h2 ↦
-    ((Hg.eq_fst w.1 h2).trans (g₁.2 _ h2)).trans ((Hf.eq_fst w.1 h1).trans (f₁.2 _ h1)).symm
+    ((Hg.eq_fst w.1 h2).trans (g₁.property _ h2)).trans ((Hf.eq_fst w.1 h1).trans
+      (f₁.property _ h1)).symm
   refine ⟨⟨⟨H, fun z ↦ ?_, fun z ↦ ?_⟩, fun τ z hz ↦ ?_⟩⟩
-  · rcases z.2 with h1 | h2
+  · rcases z.property with h1 | h2
     · exact (cubeProdBoundaryPiecewise_of_left (w := (0, z)) h1).trans
-        ((Hg.map_zero_left z.1.2).trans (whiteheadBoundaryMap_of_left f₁ g₁ h1).symm)
+        ((Hg.map_zero_left z.val.2).trans (whiteheadBoundaryMap_of_left f₁ g₁ h1).symm)
     · exact (cubeProdBoundaryPiecewise_of_right (w := (0, z)) h2).trans
-        ((Hf.map_zero_left z.1.1).trans (whiteheadBoundaryMap_of_right f₁ g₁ h2).symm)
-  · rcases z.2 with h1 | h2
+        ((Hf.map_zero_left z.val.1).trans (whiteheadBoundaryMap_of_right f₁ g₁ h2).symm)
+  · rcases z.property with h1 | h2
     · exact (cubeProdBoundaryPiecewise_of_left (w := (1, z)) h1).trans
-        ((Hg.map_one_left z.1.2).trans (whiteheadBoundaryMap_of_left f₂ g₂ h1).symm)
+        ((Hg.map_one_left z.val.2).trans (whiteheadBoundaryMap_of_left f₂ g₂ h1).symm)
     · exact (cubeProdBoundaryPiecewise_of_right (w := (1, z)) h2).trans
-        ((Hf.map_one_left z.1.1).trans (whiteheadBoundaryMap_of_right f₂ g₂ h2).symm)
+        ((Hf.map_one_left z.val.1).trans (whiteheadBoundaryMap_of_right f₂ g₂ h2).symm)
   · obtain rfl := Set.mem_singleton_iff.1 hz
     let z0 : cubeProdBoundary p q := ⟨(0, 0), zero_mem_cubeProdBoundary p q⟩
     change H (τ, z0) = whiteheadBoundaryMap f₁ g₁ z0
     dsimp only [H]
     refine (cubeProdBoundaryPiecewise_of_left (w := (τ, z0)) zero_mem_cubeBoundary).trans ?_
-    exact ((Hg.eq_fst τ zero_mem_cubeBoundary).trans (g₁.2 0 zero_mem_cubeBoundary)).trans
+    exact ((Hg.eq_fst τ zero_mem_cubeBoundary).trans (g₁.property 0 zero_mem_cubeBoundary)).trans
       (whiteheadBoundaryMap_zero f₁ g₁).symm
 
 /-- The Whitehead generalized loop in $\Omega^{\mathrm{Fin}(p+q+1)}(X, x_0)$ associated to
@@ -463,31 +468,33 @@ theorem map_whiteheadLoop {p q : ℕ}
 homotopic to the constant map at the extension's value at `(0, 0)`. -/
 theorem homotopic_const_of_extends_cubeProd {p q : ℕ}
     (u : C(cubeProdBoundary p q, X)) (F : C((I^(Fin p)) × (I^(Fin q)), X))
-    (hF : ∀ z : cubeProdBoundary p q, F z.1 = u z) :
+    (hF : ∀ z : cubeProdBoundary p q, F z.val = u z) :
     u.Homotopic (ContinuousMap.const _ (F (0, 0))) := by
   let scale : I × ((I^(Fin p)) × (I^(Fin q))) → (I^(Fin p)) × (I^(Fin q)) := fun w ↦
     (fun i ↦ ⟨(1 - (w.1 : ℝ)) * (w.2.1 i : ℝ),
-        by have := w.1.2.2; have := (w.2.1 i).2.1; nlinarith,
-        by have := w.1.2.1; have := (w.2.1 i).2.1; have := (w.2.1 i).2.2; nlinarith⟩,
+        by have := w.1.property.2; have := (w.2.1 i).property.1; nlinarith,
+        by have := w.1.property.1; have := (w.2.1 i).property.1; have :=
+          (w.2.1 i).property.2; nlinarith⟩,
       fun j ↦ ⟨(1 - (w.1 : ℝ)) * (w.2.2 j : ℝ),
-        by have := w.1.2.2; have := (w.2.2 j).2.1; nlinarith,
-        by have := w.1.2.1; have := (w.2.2 j).2.1; have := (w.2.2 j).2.2; nlinarith⟩)
+        by have := w.1.property.2; have := (w.2.2 j).property.1; nlinarith,
+        by have := w.1.property.1; have := (w.2.2 j).property.1; have :=
+          (w.2.2 j).property.2; nlinarith⟩)
   have hScale : Continuous scale := by
     refine Continuous.prodMk (continuous_pi fun i ↦ Continuous.subtype_mk ?_ _)
       (continuous_pi fun j ↦ Continuous.subtype_mk ?_ _)
-    · exact (continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
-        (continuous_subtype_val.comp ((continuous_apply i).comp
+    · exact (continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
+        (continuous_subtypeVal.comp ((continuous_apply i).comp
           (continuous_fst.comp continuous_snd)))
-    · exact (continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
-        (continuous_subtype_val.comp ((continuous_apply j).comp
+    · exact (continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
+        (continuous_subtypeVal.comp ((continuous_apply j).comp
           (continuous_snd.comp continuous_snd)))
-  refine ⟨⟨⟨fun w ↦ F (scale (w.1, w.2.1)),
+  refine ⟨⟨⟨fun w ↦ F (scale (w.1, w.2.val)),
       F.continuous.comp (hScale.comp (continuous_fst.prodMk
-        (continuous_subtype_val.comp continuous_snd)))⟩, fun z ↦ ?_, fun z ↦ ?_⟩⟩
-  · have h0 : scale (0, z.1) = z.1 := by
+        (continuous_subtypeVal.comp continuous_snd)))⟩, fun z ↦ ?_, fun z ↦ ?_⟩⟩
+  · have h0 : scale (0, z.val) = z.val := by
       ext i <;> simp [scale]
     exact (congrArg F h0).trans (hF z)
-  · have h1 : scale (1, z.1) = (0, 0) := by
+  · have h1 : scale (1, z.val) = (0, 0) := by
       ext i <;> simp [scale]
     exact congrArg F h1
 
@@ -499,32 +506,32 @@ private def cubeRadius {n : ℕ} [NeZero n] (x : I^(Fin n)) : ℝ :=
 cube center `(1/2, ..., 1/2)`. -/
 private def cubeConeMap (n : ℕ) : C(I × Cube.boundary (Fin n), I^(Fin n)) where
   toFun w i :=
-    ⟨(1 - (w.1 : ℝ)) * (w.2.1 i : ℝ) + (w.1 : ℝ) * (1 / 2),
-      by have := w.1.2.1; have := w.1.2.2; have := (w.2.1 i).2.1; nlinarith,
-      by have := w.1.2.1; have := w.1.2.2; have := (w.2.1 i).2.2; nlinarith⟩
+    ⟨(1 - (w.1 : ℝ)) * (w.2.val i : ℝ) + (w.1 : ℝ) * (1 / 2),
+      by have := w.1.property.1; have := w.1.property.2; have := (w.2.val i).property.1; nlinarith,
+      by have := w.1.property.1; have := w.1.property.2; have := (w.2.val i).property.2; nlinarith⟩
   continuous_toFun := by
     refine continuous_pi fun i ↦ Continuous.subtype_mk ?_ _
-    exact ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
-      (continuous_subtype_val.comp ((continuous_apply i).comp
-        (continuous_subtype_val.comp continuous_snd)))).add
-      ((continuous_subtype_val.comp continuous_fst).mul continuous_const)
+    exact ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
+      (continuous_subtypeVal.comp ((continuous_apply i).comp
+        (continuous_subtypeVal.comp continuous_snd)))).add
+      ((continuous_subtypeVal.comp continuous_fst).mul continuous_const)
 
 private theorem cubeConeMap_radius {n : ℕ} [NeZero n] (w : I × Cube.boundary (Fin n)) :
     cubeRadius (cubeConeMap n w) = (1 - (w.1 : ℝ)) * (1 / 2) := by
-  have hτ : 0 ≤ 1 - (w.1 : ℝ) := sub_nonneg.2 w.1.2.2
+  have hτ : 0 ≤ 1 - (w.1 : ℝ) := sub_nonneg.2 w.1.property.2
   have hcoord : ∀ i : Fin n,
-      |((cubeConeMap n w) i : ℝ) - 1 / 2| = (1 - (w.1 : ℝ)) * |(w.2.1 i : ℝ) - 1 / 2| := by
+      |((cubeConeMap n w) i : ℝ) - 1 / 2| = (1 - (w.1 : ℝ)) * |(w.2.val i : ℝ) - 1 / 2| := by
     intro i
-    have hEq : ((cubeConeMap n w) i : ℝ) - 1 / 2 = (1 - (w.1 : ℝ)) * ((w.2.1 i : ℝ) - 1 / 2) := by
+    have hEq : ((cubeConeMap n w) i : ℝ) - 1 / 2 = (1 - (w.1 : ℝ)) * ((w.2.val i : ℝ) - 1 / 2) := by
       dsimp [cubeConeMap]; ring
     rw [hEq, abs_mul, abs_of_nonneg hτ]
   refine le_antisymm ?_ ?_
   · refine Finset.sup'_le _ _ fun i _ ↦ ?_
     rw [hcoord i]
-    have hle : |(w.2.1 i : ℝ) - 1 / 2| ≤ 1 / 2 :=
-      abs_le.2 ⟨by linarith [(w.2.1 i).2.1], by linarith [(w.2.1 i).2.2]⟩
+    have hle : |(w.2.val i : ℝ) - 1 / 2| ≤ 1 / 2 :=
+      abs_le.2 ⟨by linarith [(w.2.val i).property.1], by linarith [(w.2.val i).property.2]⟩
     exact mul_le_mul_of_nonneg_left hle hτ
-  · rcases w.2.2 with ⟨i, hi⟩
+  · rcases w.2.property with ⟨i, hi⟩
     refine le_trans ?_ (Finset.le_sup' (fun j : Fin n ↦ |((cubeConeMap n w) j : ℝ) - 1 / 2|)
       (Finset.mem_univ i))
     rw [hcoord i]
@@ -537,7 +544,7 @@ private theorem cubeConeMap_surjective (n : ℕ) [NeZero n] :
   intro x
   set r : ℝ := cubeRadius x with hr_def
   have hcoord_le : ∀ i : Fin n, |(x i : ℝ) - 1 / 2| ≤ 1 / 2 := fun i ↦
-    abs_le.2 ⟨by linarith [(x i).2.1], by linarith [(x i).2.2]⟩
+    abs_le.2 ⟨by linarith [(x i).property.1], by linarith [(x i).property.2]⟩
   have hle_r : ∀ i : Fin n, |(x i : ℝ) - 1 / 2| ≤ r := fun i ↦
     Finset.le_sup' (fun j : Fin n ↦ |(x j : ℝ) - 1 / 2|) (Finset.mem_univ i)
   have hr_nonneg : 0 ≤ r := le_trans (abs_nonneg _) (hle_r 0)
@@ -584,7 +591,7 @@ private theorem isQuotientMap_cubeConeMap (n : ℕ) [NeZero n] : IsQuotientMap (
 
 private theorem exists_extends_cube_of_nullhomotopic {n : ℕ} [NeZero n]
     {u : C(Cube.boundary (Fin n), X)} (hu : u.Nullhomotopic) :
-    ∃ F : C(I^(Fin n), X), ∀ z : Cube.boundary (Fin n), F z.1 = u z := by
+    ∃ F : C(I^(Fin n), X), ∀ z : Cube.boundary (Fin n), F z.val = u z := by
   rcases hu with ⟨c, ⟨K⟩⟩
   have hFactor : ∀ w₁ w₂ : I × Cube.boundary (Fin n),
       cubeConeMap n w₁ = cubeConeMap n w₂ → K w₁ = K w₂ := by
@@ -611,7 +618,7 @@ private theorem exists_extends_cube_of_nullhomotopic {n : ℕ} [NeZero n]
       rw [Prod.ext hτ hz]
   let F : C(I^(Fin n), X) := (isQuotientMap_cubeConeMap n).lift K.toContinuousMap hFactor
   refine ⟨F, fun z ↦ ?_⟩
-  have hq : cubeConeMap n (0, z) = z.1 := by ext i; simp [cubeConeMap]
+  have hq : cubeConeMap n (0, z) = z.val := by ext i; simp [cubeConeMap]
   have hF_apply : F (cubeConeMap n (0, z)) = K (0, z) :=
     congrArg (fun φ : C(I × Cube.boundary (Fin n), X) ↦ φ (0, z))
       ((isQuotientMap_cubeConeMap n).lift_comp K.toContinuousMap hFactor)
@@ -622,14 +629,14 @@ private theorem exists_extends_cube_of_nullhomotopic {n : ℕ} [NeZero n]
 continuously across the full product cube `(I^(Fin p)) × (I^(Fin q))`. -/
 theorem exists_extends_cubeProd_of_nullhomotopic {p q : ℕ} [NeZero (p + q)]
     {u : C(cubeProdBoundary p q, X)} (hu : u.Nullhomotopic) :
-    ∃ F : C((I^(Fin p)) × (I^(Fin q)), X), ∀ z : cubeProdBoundary p q, F z.1 = u z := by
+    ∃ F : C((I^(Fin p)) × (I^(Fin q)), X), ∀ z : cubeProdBoundary p q, F z.val = u z := by
   let eB := cubeProdBoundaryHomeomorphCubeBoundary p q
   let u' : C(Cube.boundary (Fin (p + q)), X) := u.comp ⟨eB.symm, eB.symm.continuous⟩
   have hu' : u'.Nullhomotopic := hu.comp_left ⟨eB.symm, eB.symm.continuous⟩
   rcases exists_extends_cube_of_nullhomotopic hu' with ⟨F', hF'⟩
   refine ⟨F'.comp ⟨cubeProdHomeomorphCube p q, (cubeProdHomeomorphCube p q).continuous⟩, fun z ↦ ?_⟩
-  change F' (cubeProdHomeomorphCube p q z.1) = u z
-  have hval : (eB z).1 = cubeProdHomeomorphCube p q z.1 := rfl
+  change F' (cubeProdHomeomorphCube p q z.val) = u z
+  have hval : (eB z).val = cubeProdHomeomorphCube p q z.val := rfl
   rw [← hval, hF' (eB z)]
   exact congrArg u (eB.symm_apply_apply z)
 
@@ -759,7 +766,7 @@ theorem whiteheadProduct_eq_one_iff_extends_cubeProd {p q : ℕ}
     (f : Ω^ (Fin (p + 1)) X x₀) (g : Ω^ (Fin (q + 1)) X x₀) :
     whiteheadProduct p q (⟦f⟧ : π_ (p + 1) X x₀) (⟦g⟧ : π_ (q + 1) X x₀) = 1 ↔
       ∃ F : C((I^(Fin (p + 1))) × (I^(Fin (q + 1))), X),
-        ∀ z : cubeProdBoundary (p + 1) (q + 1), F z.1 = GenLoop.whiteheadBoundaryMap f g z := by
+        ∀ z : cubeProdBoundary (p + 1) (q + 1), F z.val = GenLoop.whiteheadBoundaryMap f g z := by
   rw [whiteheadProduct_eq_one_iff_nullhomotopic]
   exact ⟨GenLoop.exists_extends_cubeProd_of_nullhomotopic,
     fun ⟨F, hF⟩ ↦ ⟨F (0, 0), GenLoop.homotopic_const_of_extends_cubeProd _ F hF⟩⟩
@@ -781,11 +788,11 @@ theorem whiteheadProduct_one_left (p q : ℕ) (b : π_ (q + 1) X x₀) :
   change whiteheadProduct p q (⟦GenLoop.const⟧ : π_ (p + 1) X x₀) (⟦g⟧ : π_ (q + 1) X x₀) = 1
   rw [whiteheadProduct_eq_one_iff_nullhomotopic]
   refine ⟨g 0, GenLoop.homotopic_const_of_extends_cubeProd _
-    (g.1.comp ContinuousMap.snd) fun z ↦ ?_⟩
-  rcases z.2 with h1 | h2
+    (g.val.comp ContinuousMap.snd) fun z ↦ ?_⟩
+  rcases z.property with h1 | h2
   · exact (GenLoop.whiteheadBoundaryMap_of_left _ _ h1).symm
   · rw [GenLoop.whiteheadBoundaryMap_of_right _ _ h2]
-    exact g.2 _ h2
+    exact g.property _ h2
 
 /-- The Whitehead product vanishes whenever the right argument is `1`. -/
 @[simp]
@@ -795,10 +802,10 @@ theorem whiteheadProduct_one_right (p q : ℕ) (a : π_ (p + 1) X x₀) :
   change whiteheadProduct p q (⟦f⟧ : π_ (p + 1) X x₀) (⟦GenLoop.const⟧ : π_ (q + 1) X x₀) = 1
   rw [whiteheadProduct_eq_one_iff_nullhomotopic]
   refine ⟨f 0, GenLoop.homotopic_const_of_extends_cubeProd _
-    (f.1.comp ContinuousMap.fst) fun z ↦ ?_⟩
-  rcases z.2 with h1 | h2
+    (f.val.comp ContinuousMap.fst) fun z ↦ ?_⟩
+  rcases z.property with h1 | h2
   · rw [GenLoop.whiteheadBoundaryMap_of_left _ _ h1]
-    exact f.2 _ h1
+    exact f.property _ h1
   · exact (GenLoop.whiteheadBoundaryMap_of_right _ _ h2).symm
 
 /-- Vanishing of a Whitehead product is invariant under basepoint transport along any path `γ`. -/
@@ -831,17 +838,17 @@ H-space unit `HSpace.e` is freely nullhomotopic in every pair of degrees `p, q :
 theorem whiteheadBoundaryMap_nullhomotopic_of_hSpace [HSpace X] {p q : ℕ}
     (f : Ω^ (Fin p) X HSpace.e) (g : Ω^ (Fin q) X HSpace.e) :
     (whiteheadBoundaryMap f g).Nullhomotopic := by
-  let M : C((I^(Fin p)) × (I^(Fin q)), X) := HSpace.hmul.comp (f.1.prodMap g.1)
-  let Mr : C(cubeProdBoundary p q, X) := M.comp ⟨Subtype.val, continuous_subtype_val⟩
+  let M : C((I^(Fin p)) × (I^(Fin q)), X) := HSpace.hmul.comp (f.val.prodMap g.val)
+  let Mr : C(cubeProdBoundary p q, X) := M.comp ⟨Subtype.val, continuous_subtypeVal⟩
   let L : C(I × cubeProdBoundary p q, X) :=
-    HSpace.eHmul.toContinuousMap.comp ⟨fun w ↦ (w.1, g w.2.1.2), continuous_fst.prodMk
-      (g.1.continuous.comp (continuous_snd.comp (continuous_subtype_val.comp continuous_snd)))⟩
+    HSpace.eHmul.toContinuousMap.comp ⟨fun w ↦ (w.1, g w.2.val.2), continuous_fst.prodMk
+      (g.val.continuous.comp (continuous_snd.comp (continuous_subtypeVal.comp continuous_snd)))⟩
   let R : C(I × cubeProdBoundary p q, X) :=
-    HSpace.hmulE.toContinuousMap.comp ⟨fun w ↦ (w.1, f w.2.1.1), continuous_fst.prodMk
-      (f.1.continuous.comp (continuous_fst.comp (continuous_subtype_val.comp continuous_snd)))⟩
+    HSpace.hmulE.toContinuousMap.comp ⟨fun w ↦ (w.1, f w.2.val.1), continuous_fst.prodMk
+      (f.val.continuous.comp (continuous_fst.comp (continuous_subtypeVal.comp continuous_snd)))⟩
   let H := cubeProdBoundaryPiecewise L R fun w h1 h2 ↦ by
-    change HSpace.eHmul (w.1, g.1 w.2.1.2) = HSpace.hmulE (w.1, f.1 w.2.1.1)
-    rw [g.2 _ h2, f.2 _ h1]
+    change HSpace.eHmul (w.1, g.val w.2.val.2) = HSpace.hmulE (w.1, f.val w.2.val.1)
+    rw [g.property _ h2, f.property _ h1]
     have hL : HSpace.eHmul (w.1, HSpace.e (X := X)) = HSpace.e := by
       simpa [HSpace.hmul_e_e] using HSpace.eHmul.eq_fst w.1 (Set.mem_singleton (HSpace.e (X := X)))
     have hR : HSpace.hmulE (w.1, HSpace.e (X := X)) = HSpace.e := by
@@ -849,23 +856,23 @@ theorem whiteheadBoundaryMap_nullhomotopic_of_hSpace [HSpace X] {p q : ℕ}
     exact hL.trans hR.symm
   have hMrHom : Mr.Homotopic (whiteheadBoundaryMap f g) := by
     refine ⟨⟨H, fun z ↦ ?_, fun z ↦ ?_⟩⟩
-    · rcases z.2 with h1 | h2
+    · rcases z.property with h1 | h2
       · refine (cubeProdBoundaryPiecewise_of_left (w := (0, z)) h1).trans ?_
-        have h0 : HSpace.eHmul (0, g.1 z.1.2) = HSpace.e ⋀ g.1 z.1.2 :=
-          HSpace.eHmul.map_zero_left (g.1 z.1.2)
-        change HSpace.eHmul (0, g.1 z.1.2) = f.1 z.1.1 ⋀ g.1 z.1.2
-        rw [h0, f.2 _ h1]
+        have h0 : HSpace.eHmul (0, g.val z.val.2) = HSpace.e ⋀ g.val z.val.2 :=
+          HSpace.eHmul.map_zero_left (g.val z.val.2)
+        change HSpace.eHmul (0, g.val z.val.2) = f.val z.val.1 ⋀ g.val z.val.2
+        rw [h0, f.property _ h1]
       · refine (cubeProdBoundaryPiecewise_of_right (w := (0, z)) h2).trans ?_
-        have h0 : HSpace.hmulE (0, f.1 z.1.1) = f.1 z.1.1 ⋀ HSpace.e :=
-          HSpace.hmulE.map_zero_left (f.1 z.1.1)
-        change HSpace.hmulE (0, f.1 z.1.1) = f.1 z.1.1 ⋀ g.1 z.1.2
-        rw [h0, g.2 _ h2]
-    · rcases z.2 with h1 | h2
+        have h0 : HSpace.hmulE (0, f.val z.val.1) = f.val z.val.1 ⋀ HSpace.e :=
+          HSpace.hmulE.map_zero_left (f.val z.val.1)
+        change HSpace.hmulE (0, f.val z.val.1) = f.val z.val.1 ⋀ g.val z.val.2
+        rw [h0, g.property _ h2]
+    · rcases z.property with h1 | h2
       · exact (cubeProdBoundaryPiecewise_of_left (w := (1, z)) h1).trans
-          ((HSpace.eHmul.map_one_left (g.1 z.1.2)).trans
+          ((HSpace.eHmul.map_one_left (g.val z.val.2)).trans
             (whiteheadBoundaryMap_of_left f g h1).symm)
       · exact (cubeProdBoundaryPiecewise_of_right (w := (1, z)) h2).trans
-          ((HSpace.hmulE.map_one_left (f.1 z.1.1)).trans
+          ((HSpace.hmulE.map_one_left (f.val z.val.1)).trans
             (whiteheadBoundaryMap_of_right f g h2).symm)
   exact ⟨M (0, 0), hMrHom.symm.trans (homotopic_const_of_extends_cubeProd Mr M fun _ ↦ rfl)⟩
 
@@ -957,14 +964,14 @@ theorem mul_comm_of_whiteheadProduct_eq_one {a b : π_ 1 X x₀}
       (GenLoop.whiteheadBoundaryMap_of_left f g ⟨0, Or.inr rfl⟩)
   let pf : Path x₀ x₀ :=
     { toFun := fun t ↦ f (fun _ ↦ t)
-      continuous_toFun := f.1.continuous.comp (continuous_pi fun _ ↦ continuous_id)
-      source' := f.2 (fun _ ↦ 0) ⟨0, Or.inl rfl⟩
-      target' := f.2 (fun _ ↦ 1) ⟨0, Or.inr rfl⟩ }
+      continuous_toFun := f.val.continuous.comp (continuous_pi fun _ ↦ continuous_id)
+      source' := f.property (fun _ ↦ 0) ⟨0, Or.inl rfl⟩
+      target' := f.property (fun _ ↦ 1) ⟨0, Or.inr rfl⟩ }
   let pg : Path x₀ x₀ :=
     { toFun := fun t ↦ g (fun _ ↦ t)
-      continuous_toFun := g.1.continuous.comp (continuous_pi fun _ ↦ continuous_id)
-      source' := g.2 (fun _ ↦ 0) ⟨0, Or.inl rfl⟩
-      target' := g.2 (fun _ ↦ 1) ⟨0, Or.inr rfl⟩ }
+      continuous_toFun := g.val.continuous.comp (continuous_pi fun _ ↦ continuous_id)
+      source' := g.property (fun _ ↦ 0) ⟨0, Or.inl rfl⟩
+      target' := g.property (fun _ ↦ 1) ⟨0, Or.inr rfl⟩ }
   let segBot : Path ((0 : I), (0 : I)) (1, 0) :=
     ⟨⟨fun t ↦ (t, 0), continuous_id.prodMk continuous_const⟩, rfl, rfl⟩
   let segRight : Path ((1 : I), (0 : I)) (1, 1) :=
@@ -978,27 +985,31 @@ theorem mul_comm_of_whiteheadProduct_eq_one {a b : π_ 1 X x₀}
   have hγ12 : γ₁.Homotopic γ₂ := by
     refine ⟨⟨⟨⟨fun w ↦
       (⟨(1 - (w.1 : ℝ)) * ((γ₁ w.2).1 : ℝ) + (w.1 : ℝ) * ((γ₂ w.2).1 : ℝ),
-          by have := w.1.2.1; have := w.1.2.2; have := (γ₁ w.2).1.2.1; have := (γ₂ w.2).1.2.1
+          by have := w.1.property.1; have := w.1.property.2; have := (γ₁ w.2).1.property.1; have :=
+            (γ₂ w.2).1.property.1
              nlinarith,
-          by have := w.1.2.1; have := w.1.2.2; have := (γ₁ w.2).1.2.2; have := (γ₂ w.2).1.2.2
+          by have := w.1.property.1; have := w.1.property.2; have := (γ₁ w.2).1.property.2; have :=
+            (γ₂ w.2).1.property.2
              nlinarith⟩,
         ⟨(1 - (w.1 : ℝ)) * ((γ₁ w.2).2 : ℝ) + (w.1 : ℝ) * ((γ₂ w.2).2 : ℝ),
-          by have := w.1.2.1; have := w.1.2.2; have := (γ₁ w.2).2.2.1; have := (γ₂ w.2).2.2.1
+          by have := w.1.property.1; have := w.1.property.2; have := (γ₁ w.2).2.property.1; have :=
+            (γ₂ w.2).2.property.1
              nlinarith,
-          by have := w.1.2.1; have := w.1.2.2; have := (γ₁ w.2).2.2.2; have := (γ₂ w.2).2.2.2
+          by have := w.1.property.1; have := w.1.property.2; have := (γ₁ w.2).2.property.2; have :=
+            (γ₂ w.2).2.property.2
              nlinarith⟩), by
         refine Continuous.prodMk (Continuous.subtype_mk ?_ _) (Continuous.subtype_mk ?_ _)
-        · exact ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
-            (continuous_subtype_val.comp (continuous_fst.comp
+        · exact ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
+            (continuous_subtypeVal.comp (continuous_fst.comp
               (γ₁.continuous.comp continuous_snd)))).add
-            ((continuous_subtype_val.comp continuous_fst).mul
-              (continuous_subtype_val.comp (continuous_fst.comp
+            ((continuous_subtypeVal.comp continuous_fst).mul
+              (continuous_subtypeVal.comp (continuous_fst.comp
                 (γ₂.continuous.comp continuous_snd))))
-        · exact ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
-            (continuous_subtype_val.comp (continuous_snd.comp
+        · exact ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
+            (continuous_subtypeVal.comp (continuous_snd.comp
               (γ₁.continuous.comp continuous_snd)))).add
-            ((continuous_subtype_val.comp continuous_fst).mul
-              (continuous_subtype_val.comp (continuous_snd.comp
+            ((continuous_subtypeVal.comp continuous_fst).mul
+              (continuous_subtypeVal.comp (continuous_snd.comp
                 (γ₂.continuous.comp continuous_snd))))⟩,
       fun t ↦ by ext <;> simp, fun t ↦ by ext <;> simp⟩, fun s t ht ↦ ?_⟩⟩
     rcases ht with rfl | rfl

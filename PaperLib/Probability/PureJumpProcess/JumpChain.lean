@@ -24,6 +24,12 @@ discrete state space `S` with finite channels `ι`, jump maps `Δ : ι → S →
 * `jumpChainLaw_jumpTime_le_bound`, `ae_tendsto_jumpTime_nhds_top`, `ae_jumpCountAt_lt_top`,
   `ae_tendsto_jumpTime_nhds_top_of_finite`, `ae_jumpCountAt_lt_top_of_finite`.
 * `natExpJumpMap`, `natExpJumpRate`, `ae_not_tendsto_jumpTime_natExp`.
+
+## References
+
+* Quentin Badolle, Ankit Gupta, Mustafa Khammash, *Unbiased Estimation of Second-Order Parameter
+  Sensitivities for Stochastic Reaction Networks*, arXiv:2410.11471 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -554,7 +560,7 @@ private lemma map_zeroWait_markovChainLaw (Δ : ι → S → S) (Φ : ι → S �
       ← Measure.map_map hm0 (measurable_pi_apply 0),
       TauCeti.Probability.markovChainLaw_map_eval_zero, Measure.map_dirac' hm0]
   · let zwPref : (Fin (m + 1) → S × ℝ≥0∞) → (Fin (m + 1) → S × ℝ≥0∞) :=
-      fun u i ↦ if i.1 = 0 then ((u i).1, 0) else u i
+      fun u i ↦ if i.val = 0 then ((u i).1, 0) else u i
     have hzwPref : Measurable zwPref := measurable_pi_iff.mpr fun i ↦ by
       dsimp only [zwPref]; split_ifs
       · exact (measurable_fst.comp (measurable_pi_apply i)).prodMk measurable_const
@@ -564,16 +570,16 @@ private lemma map_zeroWait_markovChainLaw (Δ : ι → S → S) (Φ : ι → S �
           (measurable_pi_apply _)).comap zwPref hzwPref := by
       ext1 u; simp only [Kernel.comap_apply, κ, jumpChainKernel_def]; congr 1
       dsimp only [zwPref]; split_ifs <;> rfl
-    have hm1 : Measurable fun y : ℕ → S × ℝ≥0∞ ↦ ((fun i : Fin (m + 1) ↦ y i.1), y (m + 1)) := by
+    have hm1 : Measurable fun y : ℕ → S × ℝ≥0∞ ↦ ((fun i : Fin (m + 1) ↦ y i.val), y (m + 1)) := by
       fun_prop
-    have hm2 : Measurable fun y : ℕ → S × ℝ≥0∞ ↦ fun i : Fin (m + 1) ↦ y i.1 := by fun_prop
+    have hm2 : Measurable fun y : ℕ → S × ℝ≥0∞ ↦ fun i : Fin (m + 1) ↦ y i.val := by fun_prop
     rw [Measure.map_map hm1 measurable_zeroWait, Measure.map_map hm2 measurable_zeroWait,
-      show ((fun y : ℕ → S × ℝ≥0∞ ↦ ((fun i : Fin (m + 1) ↦ y i.1), y (m + 1))) ∘ zeroWait) =
-        Prod.map zwPref id ∘ fun y ↦ ((fun i : Fin (m + 1) ↦ y i.1), y (m + 1)) from
+      show ((fun y : ℕ → S × ℝ≥0∞ ↦ ((fun i : Fin (m + 1) ↦ y i.val), y (m + 1))) ∘ zeroWait) =
+        Prod.map zwPref id ∘ fun y ↦ ((fun i : Fin (m + 1) ↦ y i.val), y (m + 1)) from
         funext fun y ↦ Prod.ext (funext fun i ↦ by dsimp [zwPref, zeroWait]; split_ifs <;> rfl)
           (by ext <;> simp [zeroWait]),
-      show ((fun y : ℕ → S × ℝ≥0∞ ↦ fun i : Fin (m + 1) ↦ y i.1) ∘ zeroWait) =
-        zwPref ∘ fun y (i : Fin (m + 1)) ↦ y i.1 from
+      show ((fun y : ℕ → S × ℝ≥0∞ ↦ fun i : Fin (m + 1) ↦ y i.val) ∘ zeroWait) =
+        zwPref ∘ fun y (i : Fin (m + 1)) ↦ y i.val from
         funext fun y ↦ funext fun i ↦ by
           dsimp [Function.comp_apply, zwPref, zeroWait]; split_ifs <;> rfl,
       ← Measure.map_map (hzwPref.prodMap measurable_id) hm1, ← Measure.map_map hzwPref hm2,
@@ -584,16 +590,16 @@ private lemma map_zeroWait_markovChainLaw (Δ : ι → S → S) (Φ : ι → S �
 `ProbabilityTheory.jumpChainLaw`. -/
 theorem jumpChainLaw_map_prefix_jumpShift_eq_compProd (Δ : ι → S → S) (Φ : ι → S → ℝ)
     (x₀ : S) (l : ℕ) :
-    (jumpChainLaw Δ Φ x₀).map (fun ω ↦ ((fun i : Fin (l + 1) ↦ ω i.1), jumpShift l ω)) =
-      ((jumpChainLaw Δ Φ x₀).map fun ω (i : Fin (l + 1)) ↦ ω i.1) ⊗ₘ
+    (jumpChainLaw Δ Φ x₀).map (fun ω ↦ ((fun i : Fin (l + 1) ↦ ω i.val), jumpShift l ω)) =
+      ((jumpChainLaw Δ Φ x₀).map fun ω (i : Fin (l + 1)) ↦ ω i.val) ⊗ₘ
         ((Kernel.ofFunOfCountable (jumpChainLaw Δ Φ)).comap
           (fun w : Fin (l + 1) → S × ℝ≥0∞ ↦ (w (Fin.last l)).1)
           (measurable_fst.comp (measurable_pi_apply (Fin.last l)))) := by
   have hm : Measurable fun ω : ℕ → S × ℝ≥0∞ ↦
-      ((fun i : Fin (l + 1) ↦ ω i.1), (TauCeti.Probability.shift (S × ℝ≥0∞))^[l] ω) :=
+      ((fun i : Fin (l + 1) ↦ ω i.val), (TauCeti.Probability.shift (S × ℝ≥0∞))^[l] ω) :=
     Measurable.prodMk (by fun_prop) (TauCeti.Probability.measurable_shift_iterate l)
-  rw [show (fun ω : ℕ → S × ℝ≥0∞ ↦ ((fun i : Fin (l + 1) ↦ ω i.1), jumpShift l ω)) =
-      Prod.map id zeroWait ∘ fun ω ↦ ((fun i : Fin (l + 1) ↦ ω i.1),
+  rw [show (fun ω : ℕ → S × ℝ≥0∞ ↦ ((fun i : Fin (l + 1) ↦ ω i.val), jumpShift l ω)) =
+      Prod.map id zeroWait ∘ fun ω ↦ ((fun i : Fin (l + 1) ↦ ω i.val),
         (TauCeti.Probability.shift (S × ℝ≥0∞))^[l] ω) from funext fun ω ↦ by
       ext <;> simp [zeroWait, TauCeti.Probability.shift_iterate_apply, Nat.add_comm],
     ← Measure.map_map (measurable_id.prodMap measurable_zeroWait) hm, jumpChainLaw_def,
@@ -608,13 +614,13 @@ private def extendPrefix (l : ℕ) (w : Fin (l + 1) → S × ℝ≥0∞) : ℕ �
 
 omit [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S] in
 private lemma prefix_extendPrefix (l : ℕ) (w : Fin (l + 1) → S × ℝ≥0∞) :
-    (fun i : Fin (l + 1) ↦ extendPrefix l w i.1) = w := by
-  ext i <;> simp [extendPrefix, Nat.lt_succ_iff.mp i.2]
+    (fun i : Fin (l + 1) ↦ extendPrefix l w i.val) = w := by
+  ext i <;> simp [extendPrefix, Nat.lt_succ_iff.mp i.isLt]
 
 omit [Countable S] [MeasurableSingletonClass S] in
 private lemma piLE_prod_eq_comap (l : ℕ) :
     (Filtration.piLE (X := fun _ : ℕ ↦ S × ℝ≥0∞) l).prod inferInstance = MeasurableSpace.comap
-      (Prod.map (fun ω (i : Fin (l + 1)) ↦ ω i.1) (id : (ℕ → S × ℝ≥0∞) → _)) inferInstance := by
+      (Prod.map (fun ω (i : Fin (l + 1)) ↦ ω i.val) (id : (ℕ → S × ℝ≥0∞) → _)) inferInstance := by
   rw [Filtration.piLE_eq_comap_prefix l]
   change MeasurableSpace.comap Prod.fst _ ⊔ MeasurableSpace.comap Prod.snd _ = _
   rw [show (inferInstance : MeasurableSpace ((Fin (l + 1) → S × ℝ≥0∞) × (ℕ → S × ℝ≥0∞))) =
@@ -629,15 +635,15 @@ private lemma eq_comp_extendPrefix_of_measurable {β : Type*} [MeasurableSpace �
     (hF : @Measurable _ _ ((Filtration.piLE (X := fun _ : ℕ ↦ S × ℝ≥0∞) l).prod
       (inferInstance : MeasurableSpace (ℕ → S × ℝ≥0∞))) ‹MeasurableSpace β› F)
     (ω ω' : ℕ → S × ℝ≥0∞) :
-    F (ω, ω') = F (extendPrefix l (fun i : Fin (l + 1) ↦ ω i.1), ω') := by
+    F (ω, ω') = F (extendPrefix l (fun i : Fin (l + 1) ↦ ω i.val), ω') := by
   let mQ : MeasurableSpace ((Fin (l + 1) → S × ℝ≥0∞) × (ℕ → S × ℝ≥0∞)) := inferInstance
   let fPref : (ℕ → S × ℝ≥0∞) × (ℕ → S × ℝ≥0∞) → (Fin (l + 1) → S × ℝ≥0∞) × (ℕ → S × ℝ≥0∞) :=
-    Prod.map (fun ω (i : Fin (l + 1)) ↦ ω i.1) (id : (ℕ → S × ℝ≥0∞) → _)
+    Prod.map (fun ω (i : Fin (l + 1)) ↦ ω i.val) (id : (ℕ → S × ℝ≥0∞) → _)
   have hF' : @Measurable _ _ (MeasurableSpace.comap fPref mQ) ‹MeasurableSpace β› F := by
     rw [← piLE_prod_eq_comap l]; exact hF
   obtain ⟨U, _, hU⟩ := hF' (measurableSet_singleton (F (ω, ω')))
   have hmem : (ω, ω') ∈ fPref ⁻¹' U := by rw [hU]; exact Set.mem_singleton _
-  have hmem' : (extendPrefix l (fun i : Fin (l + 1) ↦ ω i.1), ω') ∈ fPref ⁻¹' U := by
+  have hmem' : (extendPrefix l (fun i : Fin (l + 1) ↦ ω i.val), ω') ∈ fPref ⁻¹' U := by
     simpa [fPref, Set.mem_preimage, Prod.map_apply, prefix_extendPrefix] using hmem
   rw [hU] at hmem'; exact hmem'.symm
 
@@ -651,10 +657,10 @@ private lemma measurable_comp_extendPrefix {β : Type*} [MeasurableSpace β] (l 
   refine hF.comp ?_; rw [piLE_prod_eq_comap l, measurable_iff_comap_le]
   let mP : MeasurableSpace ((Fin (l + 1) → S × ℝ≥0∞) × (ℕ → S × ℝ≥0∞)) := inferInstance
   change MeasurableSpace.comap (Prod.map (extendPrefix l) (id : (ℕ → S × ℝ≥0∞) → _))
-    (MeasurableSpace.comap (Prod.map (fun ω (i : Fin (l + 1)) ↦ ω i.1)
+    (MeasurableSpace.comap (Prod.map (fun ω (i : Fin (l + 1)) ↦ ω i.val)
       (id : (ℕ → S × ℝ≥0∞) → _)) mP) ≤ mP
   rw [MeasurableSpace.comap_comp,
-    show Prod.map (fun ω (i : Fin (l + 1)) ↦ ω i.1) (id : (ℕ → S × ℝ≥0∞) → _) ∘
+    show Prod.map (fun ω (i : Fin (l + 1)) ↦ ω i.val) (id : (ℕ → S × ℝ≥0∞) → _) ∘
       Prod.map (extendPrefix l) id = id from
       funext fun ⟨w, ω'⟩ ↦ by simp [Prod.map_apply, prefix_extendPrefix], MeasurableSpace.comap_id]
 
@@ -668,7 +674,7 @@ theorem setLIntegral_jumpShift_disintegration (Δ : ι → S → S) (Φ : ι →
     ∫⁻ ω in A, F (ω, jumpShift l ω) ∂jumpChainLaw Δ Φ x₀ =
       ∫⁻ ω in A, (∫⁻ ω', F (ω, ω') ∂jumpChainLaw Δ Φ (ω l).1) ∂jumpChainLaw Δ Φ x₀ := by
   rw [Filtration.piLE_eq_comap_prefix] at hA; obtain ⟨B, hB, rfl⟩ := hA
-  let P := jumpChainLaw Δ Φ x₀; let pref : (ℕ → S × ℝ≥0∞) → _ := fun ω (i : Fin (l + 1)) ↦ ω i.1
+  let P := jumpChainLaw Δ Φ x₀; let pref : (ℕ → S × ℝ≥0∞) → _ := fun ω (i : Fin (l + 1)) ↦ ω i.val
   have hpref : Measurable pref := by fun_prop
   let G := fun p : (Fin (l + 1) → S × ℝ≥0∞) × (ℕ → S × ℝ≥0∞) ↦ F (extendPrefix l p.1, p.2)
   have hG : Measurable G := measurable_comp_extendPrefix l hF
@@ -687,7 +693,7 @@ theorem setLIntegral_jumpShift_disintegration (Δ : ι → S → S) (Φ : ι →
     rw [setLIntegral_map hB (hG.lintegral_kernel_prod_right' (κ := K)) hpref]
     exact setLIntegral_congr_fun (hB.preimage hpref) fun ω _ ↦
       lintegral_congr fun ω' ↦ eq_comp_extendPrefix_of_measurable l hF ω ω'
-  rw [show ((fun ω (i : Fin (l + 1)) ↦ ω i.1) ⁻¹' B) = pref ⁻¹' B from rfl, hL, hR]
+  rw [show ((fun ω (i : Fin (l + 1)) ↦ ω i.val) ⁻¹' B) = pref ⁻¹' B from rfl, hL, hR]
   dsimp only [P, pref, K, K₀]; rw [jumpChainLaw_map_prefix_jumpShift_eq_compProd,
     Measure.setLIntegral_compProd hG hB MeasurableSet.univ]; simp [Kernel.comap_apply]
 
@@ -702,7 +708,7 @@ theorem setIntegral_jumpShift_disintegration (Δ : ι → S → S) (Φ : ι → 
     ∫ ω in A, F (ω, jumpShift l ω) ∂jumpChainLaw Δ Φ x₀ =
       ∫ ω in A, (∫ ω', F (ω, ω') ∂jumpChainLaw Δ Φ (ω l).1) ∂jumpChainLaw Δ Φ x₀ := by
   rw [Filtration.piLE_eq_comap_prefix] at hA; obtain ⟨B, hB, rfl⟩ := hA
-  let P := jumpChainLaw Δ Φ x₀; let pref : (ℕ → S × ℝ≥0∞) → _ := fun ω (i : Fin (l + 1)) ↦ ω i.1
+  let P := jumpChainLaw Δ Φ x₀; let pref : (ℕ → S × ℝ≥0∞) → _ := fun ω (i : Fin (l + 1)) ↦ ω i.val
   have hpref : Measurable pref := by fun_prop
   let G := fun p : (Fin (l + 1) → S × ℝ≥0∞) × (ℕ → S × ℝ≥0∞) ↦ F (extendPrefix l p.1, p.2)
   have hG : Measurable G := measurable_comp_extendPrefix l hF
@@ -727,7 +733,7 @@ theorem setIntegral_jumpShift_disintegration (Δ : ι → S → S) (Φ : ι → 
       hpref.aemeasurable]
     exact setIntegral_congr_fun (hB.preimage hpref) fun ω _ ↦
       integral_congr_ae (ae_of_all _ fun ω' ↦ eq_comp_extendPrefix_of_measurable l hF ω ω')
-  rw [show ((fun ω (i : Fin (l + 1)) ↦ ω i.1) ⁻¹' B) = pref ⁻¹' B from rfl, hL, hR]
+  rw [show ((fun ω (i : Fin (l + 1)) ↦ ω i.val) ⁻¹' B) = pref ⁻¹' B from rfl, hL, hR]
   dsimp only [P, pref, K, K₀]; rw [jumpChainLaw_map_prefix_jumpShift_eq_compProd,
     Measure.setIntegral_compProd hB MeasurableSet.univ hG_int.integrableOn]
   simp only [Measure.restrict_univ, Kernel.comap_apply]; rfl

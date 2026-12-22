@@ -88,6 +88,11 @@ $\max\{|S| : S \text{ is a } D(n)\text{-set}\} = 3$ (with witness $\{1, 2, 7\}$ 
   `PaperLib.Finset.isGreatest_card_isDiophantineSet_of_modEq_four`:
   Brown's modulo-$4$ congruence obstruction, sharpness witness $\{1, 2, 7\}$ for $D(2)$, and
   maximum $D(n)$-set cardinality $3$ whenever $n \equiv 2 \pmod{4}$.
+
+## References
+
+* Marija Bliznac Trebješanin, *On Diophantine triples containing a triangular number*,
+  arXiv:2510.26617 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

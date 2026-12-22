@@ -38,6 +38,8 @@ expectations under convergence in probability (all under standard Lean axioms).
   `ISBN 978-0-471-19745-4`, `doi:10.1002/9780470316962`.
 - A. S. Kechris, *Classical Descriptive Set Theory*, GTM **156**, Springer, 1995,
   `ISBN 978-0-387-94374-9`, `doi:10.1007/978-1-4612-4190-4`.
+* Thomas A. Courtade, Max Fathi, *HWI inequalities in discrete spaces via couplings*,
+  arXiv:2312.01368 (2023) (source licensed under CC BY 4.0).
 -/
 public section
 noncomputable section

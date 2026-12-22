@@ -77,8 +77,8 @@ theorem exists_diagonal_subseq (P : ℕ → (ℕ → ℕ) → Prop)
       let ψ := Classical.choose (hstep n f hf)
       ⟨f ∘ ψ, hf.comp (Classical.choose_spec (hstep n f hf)).1⟩
   let seq : ℕ → {f : ℕ → ℕ // StrictMono f} := Nat.rec ⟨id, strictMono_id⟩ next
-  let F : ℕ → ℕ → ℕ := fun n ↦ (seq n).1
-  have hF_mono : ∀ n, StrictMono (F n) := fun n ↦ (seq n).2
+  let F : ℕ → ℕ → ℕ := fun n ↦ (seq n).val
+  have hF_mono : ∀ n, StrictMono (F n) := fun n ↦ (seq n).property
   have hF_step : ∀ n, ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ F (n + 1) = F n ∘ ψ ∧ P n (F (n + 1)) := by
     intro n
     let spec := Classical.choose_spec (hstep n (F n) (hF_mono n))
@@ -373,12 +373,12 @@ theorem DarbouxAtlas.exists_subseq_disc_compactness [BoundarylessManifold I' M]
     ⟨D.domRestrict (seq k), (hequi.continuousOn k).domRestrict⟩
   have hcompact : IsCompact (closure (range U)) :=
     ArzelaAscoli.isCompact_closure_range_of_equicontinuous
-      ((equicontinuous_restrict_iff _).mpr hequi) fun x ↦ ⟨K, hK_comp, fun k ↦ hseq_K k x.2⟩
+      ((equicontinuous_restrict_iff _).mpr hequi) fun x ↦ ⟨K, hK_comp, fun k ↦ hseq_K k x.property⟩
   obtain ⟨a, -, ψ₂, hψ₂_mono, hlim⟩ := hcompact.tendsto_subseq (x := U)
     (fun k ↦ subset_closure (mem_range_self k))
   let g : ℂ → SymplSpace A.n := fun z ↦ if hz : z ∈ D then a ⟨z, hz⟩ else 0
   have hg_coe : g ∘ (Subtype.val : D → ℂ) = fun x : D ↦ a x := by
-    funext x; simp [g, x.2]
+    funext x; simp [g, x.property]
   have hconv : TendstoLocallyUniformlyOn (fun k ↦ seq (ψ₂ k)) g atTop D := by
     rw [tendstoLocallyUniformlyOn_iff_tendstoLocallyUniformly_comp_coe, hg_coe]
     exact ContinuousMap.tendsto_iff_tendstoLocallyUniformly.mp hlim
@@ -581,12 +581,12 @@ theorem DarbouxAtlas.exists_subseq_tendsto_of_locally_bounded [BoundarylessManif
       StrictMono φ ∧
       (∀ z ∈ Ω, IsPseudoholomorphicAt complexAlmostComplexStructure J u_inf z) ∧
       Tendsto
-        (fun k ↦ (⟨fun p : Ω ↦ u (φ k) p.1,
-          (hu_sm (φ k)).continuousOn.comp_continuous continuous_subtype_val fun p ↦ p.2⟩ :
+        (fun k ↦ (⟨fun p : Ω ↦ u (φ k) p.val,
+          (hu_sm (φ k)).continuousOn.comp_continuous continuous_subtypeVal fun p ↦ p.property⟩ :
             C(Ω, M)))
         atTop
-        (𝓝 ⟨fun p : Ω ↦ u_inf p.1,
-          hu_inf.continuousOn.comp_continuous continuous_subtype_val fun p ↦ p.2⟩) ∧
+        (𝓝 ⟨fun p : Ω ↦ u_inf p.val,
+          hu_inf.continuousOn.comp_continuous continuous_subtypeVal fun p ↦ p.property⟩) ∧
       (∀ K, IsCompact K → K ⊆ Ω →
         Tendsto (fun k ↦ ∫ z in K,
           |complexAreaDensity σ (u (φ k)) z - complexAreaDensity σ u_inf z|)
@@ -791,8 +791,8 @@ theorem DarbouxAtlas.exists_subseq_tendsto_of_locally_bounded [BoundarylessManif
   · rw [ContinuousMap.tendsto_nhds_compactOpen]
     intro K hK V hV hmaps
     let K₀ : Set ℂ := Subtype.val '' K
-    have hK₀_comp : IsCompact K₀ := hK.image continuous_subtype_val
-    have hK₀_sub : K₀ ⊆ Ω := by rintro _ ⟨p, -, rfl⟩; exact p.2
+    have hK₀_comp : IsCompact K₀ := hK.image continuous_subtypeVal
+    have hK₀_sub : K₀ ⊆ Ω := by rintro _ ⟨p, -, rfl⟩; exact p.property
     have hK₀_maps : MapsTo u_inf K₀ V := by
       rintro _ ⟨p, hp, rfl⟩; exact hmaps hp
     have hloc : ∀ z : ℂ, ∃ δ > 0, z ∈ K₀ →
@@ -844,9 +844,9 @@ theorem DarbouxAtlas.exists_subseq_tendsto_of_locally_bounded [BoundarylessManif
     have hev_all : ∀ᶠ k in atTop, ∀ z ∈ s, ∀ w ∈ closedBall z (δ z), u (φ k) w ∈ V :=
       (eventually_all_finset s).2 fun z hz ↦ hδ_ev z (htK (htfin.mem_toFinset.1 hz))
     filter_upwards [hev_all] with k hk p hp
-    have hp0 : p.1 ∈ K₀ := ⟨p, hp, rfl⟩
+    have hp0 : p.val ∈ K₀ := ⟨p, hp, rfl⟩
     obtain ⟨z, hzt, hpz⟩ := mem_iUnion₂.1 (htcov hp0)
-    exact hk z (htfin.mem_toFinset.2 hzt) p.1 (ball_subset_closedBall hpz)
+    exact hk z (htfin.mem_toFinset.2 hzt) p.val (ball_subset_closedBall hpz)
   -- Step 5: `L¹(K)` convergence of `complexAreaDensity` on every compact `K ⊆ Ω`.
   · intro K hK hKΩ
     have hloc : ∀ z : ℂ, ∃ δ > 0, (z ∈ K → closedBall z δ ⊆ Ω) ∧ (z ∈ K →
@@ -951,13 +951,13 @@ theorem DarbouxAtlas.exists_subseq_bubbling_finset_of_mean_value [BoundarylessMa
       IntegrableOn (complexAreaDensity σ u_inf) Ω ∧
       (∫ z in Ω, complexAreaDensity σ u_inf z) + (Z.card : ℝ) * δ_M ≤ E ∧
       Tendsto
-        (fun k ↦ (⟨fun p : ↑(Ω \ (Z : Set ℂ)) ↦ u (φ k) p.1,
-          ((hu_sm (φ k)).continuousOn.mono sdiff_subset).comp_continuous continuous_subtype_val
-            fun p ↦ p.2⟩ : C(↑(Ω \ (Z : Set ℂ)), M)))
+        (fun k ↦ (⟨fun p : ↑(Ω \ (Z : Set ℂ)) ↦ u (φ k) p.val,
+          ((hu_sm (φ k)).continuousOn.mono sdiff_subset).comp_continuous continuous_subtypeVal
+            fun p ↦ p.property⟩ : C(↑(Ω \ (Z : Set ℂ)), M)))
         atTop
-        (𝓝 ⟨fun p : ↑(Ω \ (Z : Set ℂ)) ↦ u_inf p.1,
-          (hu_inf.continuousOn.mono sdiff_subset).comp_continuous continuous_subtype_val
-            fun p ↦ p.2⟩) ∧
+        (𝓝 ⟨fun p : ↑(Ω \ (Z : Set ℂ)) ↦ u_inf p.val,
+          (hu_inf.continuousOn.mono sdiff_subset).comp_continuous continuous_subtypeVal
+            fun p ↦ p.property⟩) ∧
       (∀ K, IsCompact K → K ⊆ Ω \ (Z : Set ℂ) →
         Tendsto (fun k ↦ ∫ z in K,
           |complexAreaDensity σ (u (φ k)) z - complexAreaDensity σ u_inf z|)
@@ -1147,12 +1147,12 @@ theorem DarbouxAtlas.exists_subseq_bubbling_finset_of_mean_value [BoundarylessMa
     rw [← setIntegral_congr_set hae_D, setIntegral_congr_fun hD_open.measurableSet hdens_D]
     linarith
   refine ⟨φ, Z, u_inf, hu_inf_sm, hφ_mono, hZΩ, hconc', hu_inf_hol, hu_inf_int, hu_inf_E, ?_, ?_⟩
-  · have hfn_eq : (⟨fun p : D ↦ u_inf p.1,
-        (hu_inf_sm.continuousOn.mono sdiff_subset).comp_continuous continuous_subtype_val
-          fun p ↦ p.2⟩ : C(D, M)) =
-      ⟨fun p : D ↦ u₀ p.1,
-        hu₀_sm.continuousOn.comp_continuous continuous_subtype_val fun p ↦ p.2⟩ := by
-      ext p; exact heq_D p.2
+  · have hfn_eq : (⟨fun p : D ↦ u_inf p.val,
+        (hu_inf_sm.continuousOn.mono sdiff_subset).comp_continuous continuous_subtypeVal
+          fun p ↦ p.property⟩ : C(D, M)) =
+      ⟨fun p : D ↦ u₀ p.val,
+        hu₀_sm.continuousOn.comp_continuous continuous_subtypeVal fun p ↦ p.property⟩ := by
+      ext p; exact heq_D p.property
     rw [hfn_eq]
     exact hco_lim
   · intro K hK hKD

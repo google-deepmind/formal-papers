@@ -3,6 +3,8 @@ module
 public import PaperLib.Topology.MetricSpace.LowerBoxDimension
 public import PaperLib.Topology.MetricSpace.LowerDimension
 
+import Mathlib.Topology.Baire.CompleteMetrizable
+
 /-!
 # Compact Dimension Hierarchy, Packing--Box Regularity, and Ahlfors--David Coincidence
 
@@ -41,6 +43,11 @@ full six-dimension coincidence.
   `MeasureTheory.IsAhlforsDavidRegularSet.six_dimensions_eq_of_totallyBounded`,
   `MeasureTheory.IsAhlforsDavidRegularSet.six_dimensions_eq_of_isBounded`: Ahlfors--David
   scale extension, restricted Hausdorff measure regularity, and six-way dimension coincidence.
+
+## References
+
+* Derong Kong, Beibei Sun, Zhiqiang Wang, *Open dynamical systems with a moving hole*,
+  arXiv:2505.02336 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,7 +71,7 @@ private lemma upperBoxDim_le_of_packingPreMeasure_lt_one {s : ℝ≥0} {B : Set 
     subst hs_zero
     have hB_empty : B = ∅ := by_contra fun hne ↦
       hB.not_ge (MeasureTheory.one_le_packingPreMeasure_zero_of_nonempty
-        (nonempty_iff_ne_empty.mpr hne))
+        (ne_empty_iff_nonempty.mp hne))
     simp [hB_empty]
   · obtain ⟨δ₀, hδ₀_pos, haux_lt⟩ := MeasureTheory.packingPreMeasure_lt_iff.mp hB
     let m₀ : ℝ := min (1 / 3 : ℝ) δ₀
@@ -83,13 +90,13 @@ private lemma upperBoxDim_le_of_packingPreMeasure_lt_one {s : ℝ≥0} {B : Set 
           IsSeparated (ε : ℝ≥0∞) (F : Set X) → (F.card : ℝ≥0∞) ≤ ↑(C * ε⁻¹ ^ (s : ℝ)) := by
         intro F hFB hF_sep
         let e : Fin F.card ≃ F := (Finset.equivFin F).symm
-        let x : Fin F.card → X := fun i ↦ (e i).1
+        let x : Fin F.card → X := fun i ↦ (e i).val
         have hp : IsClosedBallPacking δ₀ B x (fun _ ↦ r) := by
-          refine ⟨fun i ↦ hFB (e i).2, fun _ ↦ ⟨hr_pos, hr_le_δ₀⟩,
+          refine ⟨fun i ↦ hFB (e i).property, fun _ ↦ ⟨hr_pos, hr_le_δ₀⟩,
             fun i j hij ↦ disjoint_left.mpr fun z hzi hzj ↦ ?_⟩
           rw [mem_closedBall] at hzi hzj
           have hsep : (ε : ℝ≥0∞) < edist (x i) (x j) :=
-            hF_sep (e i).2 (e j).2 ((Subtype.val_injective.comp e.injective).ne hij)
+            hF_sep (e i).property (e j).property ((Subtype.val_injective.comp e.injective).ne hij)
           rw [edist_dist, ← ENNReal.ofReal_coe_nnreal] at hsep
           have hdist_gt : (ε : ℝ) < dist (x i) (x j) :=
             not_le.mp fun hle ↦ hsep.not_ge (ENNReal.ofReal_le_ofReal hle)
@@ -183,7 +190,7 @@ private lemma isComplete_iInf_upperBoxDim_inter_open_le_packingDim
   refine le_iInf₂ fun A hKA ↦ ?_
   let F : ℕ → Set ↥K := fun n ↦ (Subtype.val : ↥K → X) ⁻¹' closure (A n)
   have hF_closed : ∀ n, IsClosed (F n) := fun n ↦
-    isClosed_closure.preimage continuous_subtype_val
+    isClosed_closure.preimage continuous_subtypeVal
   have hF_union : (⋃ n, F n) = univ := by
     ext ⟨x, hxK⟩
     simp only [mem_iUnion, mem_univ, iff_true]
@@ -191,7 +198,7 @@ private lemma isComplete_iInf_upperBoxDim_inter_open_le_packingDim
     exact ⟨n, subset_closure hn⟩
   obtain ⟨n, y, hyn⟩ := nonempty_interior_of_iUnion_of_closed hF_closed hF_union
   obtain ⟨V, hV_open, hV_eq⟩ := isOpen_induced_iff.mp (isOpen_interior : IsOpen (interior (F n)))
-  have hKV_ne : (K ∩ V).Nonempty := ⟨y.1, y.2, by rw [← hV_eq] at hyn; exact hyn⟩
+  have hKV_ne : (K ∩ V).Nonempty := ⟨y.val, y.property, by rw [← hV_eq] at hyn; exact hyn⟩
   have hKV_sub : K ∩ V ⊆ closure (A n) := fun z ⟨hzK, hzV⟩ ↦ by
     have hz_int : (⟨z, hzK⟩ : ↥K) ∈ interior (F n) := by rw [← hV_eq]; exact hzV
     exact show (⟨z, hzK⟩ : ↥K) ∈ F n from interior_subset hz_int
@@ -308,26 +315,26 @@ private lemma fin_prefix_counting {I : Finset ℕ} {M : ℕ} (hM : 0 < M)
   let S (n : ℕ) : Finset (Fin N → Fin M) :=
     if hn : n ∈ I then
       Finset.univ.filter fun σ ↦
-        ∀ j : Fin (m n), σ ⟨j, lt_of_lt_of_le j.2 (Finset.le_sup hn)⟩ = c_prefix n hn j.1
+        ∀ j : Fin (m n), σ ⟨j, lt_of_lt_of_le j.isLt (Finset.le_sup hn)⟩ = c_prefix n hn j.val
     else ∅
   have huniv : (Finset.univ : Finset (Fin N → Fin M)) ⊆ I.biUnion S := by
     intro σ _
     obtain ⟨n, hn, _, hσ⟩ := hcov σ
     refine Finset.mem_biUnion.mpr ⟨n, hn, ?_⟩
     simp only [S, hn, dite_true, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact fun j ↦ hσ j.1 j.2
+    exact fun j ↦ hσ j.val j.isLt
   have hcard_S : ∀ n ∈ I, (S n).card ≤ M ^ (N - m n) := by
     intro n hn
     have hmn : m n ≤ N := Finset.le_sup hn
     let f : {σ : Fin N → Fin M // σ ∈ S n} → (Fin (N - m n) → Fin M) :=
-      fun σ k ↦ σ.1 ⟨m n + k.1, by omega⟩
+      fun σ k ↦ σ.val ⟨m n + k.val, by omega⟩
     have hf_inj : Function.Injective f := fun σ₁ σ₂ h12 ↦ Subtype.ext (funext fun i ↦ by
-      by_cases hi : i.1 < m n
-      · have hσ₁ := σ₁.2; have hσ₂ := σ₂.2
+      by_cases hi : i.val < m n
+      · have hσ₁ := σ₁.property; have hσ₂ := σ₂.property
         simp only [S, hn, dite_true, Finset.mem_filter, Finset.mem_univ, true_and] at hσ₁ hσ₂
-        exact (hσ₁ ⟨i.1, hi⟩).trans (hσ₂ ⟨i.1, hi⟩).symm
-      · have h12k := congrFun h12 ⟨i.1 - m n, by omega⟩
-        have hidx : (⟨m n + (i.1 - m n), by omega⟩ : Fin N) = i := Fin.ext (by dsimp; omega)
+        exact (hσ₁ ⟨i.val, hi⟩).trans (hσ₂ ⟨i.val, hi⟩).symm
+      · have h12k := congrFun h12 ⟨i.val - m n, by omega⟩
+        have hidx : (⟨m n + (i.val - m n), by omega⟩ : Fin N) = i := Fin.ext (by dsimp; omega)
         dsimp [f] at h12k; rwa [hidx] at h12k)
     rw [← Fintype.card_coe (S n)]
     simpa [Fintype.card_fin] using Fintype.card_le_of_injective f hf_inj
@@ -376,10 +383,10 @@ private lemma exists_cantor_map_of_hasLowerDimScaling {X : Type*} [MetricSpace X
     have hpow_le : α ^ k ≤ 1 := pow_le_one₀ hα_pos.le hα_lt1.le
     dsimp [r₀]; linarith
   have hstep : ∀ (k : ℕ) (p : ↥K), ∃ f : Fin M → ↥K, Function.Injective f ∧
-      (∀ i, dist (f i : X) p.1 < r₀ * α ^ k) ∧
+      (∀ i, dist (f i : X) p.val < r₀ * α ^ k) ∧
       (∀ i j, i ≠ j → (ε : ℝ) * (r₀ * α ^ k) < dist (f i : X) (f j : X)) := by
     intro k p
-    obtain ⟨P, hPK, hP_sep, hP_card⟩ := hlow.exists_separated_subset p.2 hε_pos hε_lt1
+    obtain ⟨P, hPK, hP_sep, hP_card⟩ := hlow.exists_separated_subset p.property hε_pos hε_lt1
       (hρ_pos k) (hρ_lt1 k)
     have hM_le_card : M ≤ P.card := by
       rw [← ENNReal.coe_natCast, ENNReal.coe_le_coe, ← NNReal.coe_le_coe,
@@ -388,11 +395,11 @@ private lemma exists_cantor_map_of_hasLowerDimScaling {X : Type*} [MetricSpace X
     let e : Fin P.card ≃ P := (Finset.equivFin P).symm
     let idx : Fin M → P := fun i ↦ e (Fin.castLE hM_le_card i)
     have hidx_inj : Function.Injective idx := e.injective.comp (Fin.castLE_injective hM_le_card)
-    refine ⟨fun i ↦ ⟨(idx i).1, (hPK (idx i).2).1⟩,
+    refine ⟨fun i ↦ ⟨(idx i).val, (hPK (idx i).property).1⟩,
       fun i j hij ↦ hidx_inj (Subtype.ext (congrArg (Subtype.val : ↥K → X) hij)),
-      fun i ↦ hρ_coe k ▸ Metric.mem_ball.mp (hPK (idx i).2).2, fun i j hij ↦ ?_⟩
-    have hne_P : (idx i).1 ≠ (idx j).1 := fun hval ↦ hij (hidx_inj (Subtype.ext hval))
-    have hsep := hP_sep (idx i).2 (idx j).2 hne_P
+      fun i ↦ hρ_coe k ▸ Metric.mem_ball.mp (hPK (idx i).property).2, fun i j hij ↦ ?_⟩
+    have hne_P : (idx i).val ≠ (idx j).val := fun hval ↦ hij (hidx_inj (Subtype.ext hval))
+    have hsep := hP_sep (idx i).property (idx j).property hne_P
     dsimp only at hsep
     rw [edist_dist, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_coe_nnreal,
       ← ENNReal.ofReal_mul (NNReal.coe_nonneg _), hρ_coe k] at hsep
@@ -416,13 +423,13 @@ private lemma exists_cantor_map_of_hasLowerDimScaling {X : Type*} [MetricSpace X
   have : CompleteSpace ↥K := hKc.completeSpace_coe
   choose gK hgK using fun σ : ℕ → Fin M ↦
     cauchySeq_tendsto_of_complete (cauchySeq_of_le_geometric α r₀ hα_lt1 (htree_step σ))
-  let g : (ℕ → Fin M) → X := fun σ ↦ (gK σ).1
+  let g : (ℕ → Fin M) → X := fun σ ↦ (gK σ).val
   have hg_tail : ∀ (σ : ℕ → Fin M) (k : ℕ),
-      dist (tree σ k).1 (g σ) ≤ r₀ * α ^ k / (1 - α) := fun σ k ↦ by
+      dist (tree σ k).val (g σ) ≤ r₀ * α ^ k / (1 - α) := fun σ k ↦ by
     have htail : dist (tree σ k) (gK σ) ≤ r₀ * α ^ k / (1 - α) :=
       dist_le_of_le_geometric_of_tendsto α r₀ hα_lt1 (htree_step σ) (hgK σ) k
     rw [Subtype.dist_eq] at htail; exact htail
-  refine ⟨M, α, g, hM_pos, hα_pos, hα_lt, hM_prod, fun σ ↦ (gK σ).2, ?_, ?_⟩
+  refine ⟨M, α, g, hM_pos, hα_pos, hα_lt, hM_prod, fun σ ↦ (gK σ).property, ?_, ?_⟩
   · rw [continuous_iff_continuousAt]
     intro σ
     rw [ContinuousAt, Metric.tendsto_nhds]
@@ -431,9 +438,9 @@ private lemma exists_cantor_map_of_hasLowerDimScaling {X : Type*} [MetricSpace X
       simpa [mul_assoc] using
         (tendsto_pow_atTop_nhds_zero_of_lt_one hα_pos.le hα_lt1).const_mul (4 * r₀)
     obtain ⟨k, hk⟩ := (h4_lim.eventually (gt_mem_nhds hη)).exists
-    let U : Set (ℕ → Fin M) := ⋂ j : Fin k, (fun τ : ℕ → Fin M ↦ τ j.1) ⁻¹' {σ j.1}
+    let U : Set (ℕ → Fin M) := ⋂ j : Fin k, (fun τ : ℕ → Fin M ↦ τ j.val) ⁻¹' {σ j.val}
     have hU_open : IsOpen U :=
-      isOpen_iInter_of_finite fun j ↦ (isOpen_discrete _).preimage (continuous_apply j.1)
+      isOpen_iInter_of_finite fun j ↦ (isOpen_discrete _).preimage (continuous_apply j.val)
     have hσ_mem : σ ∈ U := by simp [U]
     refine eventually_nhds_iff.mpr ⟨U, fun τ hτ ↦ ?_, hU_open, hσ_mem⟩
     have htk : tree τ k = tree σ k := htree_prefix fun j hj ↦ by
@@ -441,14 +448,14 @@ private lemma exists_cantor_map_of_hasLowerDimScaling {X : Type*} [MetricSpace X
     have htσ := hg_tail σ k
     have htτ := hg_tail τ k
     rw [htk] at htτ
-    have htri := dist_triangle (g τ) (tree σ k).1 (g σ)
-    rw [dist_comm (g τ) (tree σ k).1] at htri
+    have htri := dist_triangle (g τ) (tree σ k).val (g σ)
+    rw [dist_comm (g τ) (tree σ k).val] at htri
     have h2_lt : 2 * (r₀ * α ^ k / (1 - α)) < 4 * r₀ * α ^ k := by
       have hnum_pos : 0 < r₀ * α ^ k := by positivity
       rw [mul_div_assoc', mul_assoc, div_lt_iff₀ (by linarith)]
       nlinarith
     calc
-      dist (g τ) (g σ) ≤ dist (tree σ k).1 (g τ) + dist (tree σ k).1 (g σ) := htri
+      dist (g τ) (g σ) ≤ dist (tree σ k).val (g τ) + dist (tree σ k).val (g σ) := htri
       _ ≤ r₀ * α ^ k / (1 - α) + r₀ * α ^ k / (1 - α) := add_le_add htτ htσ
       _ = 2 * (r₀ * α ^ k / (1 - α)) := (two_mul _).symm
       _ < 4 * r₀ * α ^ k := h2_lt
@@ -456,23 +463,23 @@ private lemma exists_cantor_map_of_hasLowerDimScaling {X : Type*} [MetricSpace X
   · intro σ τ k hpref hdiff
     have hk_eq : tree σ k = tree τ k := htree_prefix hpref
     have hstep_sep : (ε : ℝ) * (r₀ * α ^ k) <
-        dist (tree σ (k + 1)).1 (tree τ (k + 1)).1 := by
-      have h1 : (tree σ (k + 1)).1 = (branchStep k (tree σ k) (σ k)).1 := rfl
-      have h2 : (tree τ (k + 1)).1 = (branchStep k (tree σ k) (τ k)).1 := by
-        change (branchStep k (tree τ k) (τ k)).1 = _
+        dist (tree σ (k + 1)).val (tree τ (k + 1)).val := by
+      have h1 : (tree σ (k + 1)).val = (branchStep k (tree σ k) (σ k)).val := rfl
+      have h2 : (tree τ (k + 1)).val = (branchStep k (tree σ k) (τ k)).val := by
+        change (branchStep k (tree τ k) (τ k)).val = _
         rw [hk_eq]
       rw [h1, h2]
       exact hbranch_sep k (tree σ k) (σ k) (τ k) hdiff
     have htσ := hg_tail σ (k + 1)
     have htτ := hg_tail τ (k + 1)
-    have htri1 := dist_triangle (tree σ (k + 1)).1 (g σ) (tree τ (k + 1)).1
-    have htri2 := dist_triangle (g σ) (g τ) (tree τ (k + 1)).1
-    rw [dist_comm (g τ) (tree τ (k + 1)).1] at htri2
-    have h_up : dist (tree σ (k + 1)).1 (tree τ (k + 1)).1 ≤
+    have htri1 := dist_triangle (tree σ (k + 1)).val (g σ) (tree τ (k + 1)).val
+    have htri2 := dist_triangle (g σ) (g τ) (tree τ (k + 1)).val
+    rw [dist_comm (g τ) (tree τ (k + 1)).val] at htri2
+    have h_up : dist (tree σ (k + 1)).val (tree τ (k + 1)).val ≤
         dist (g σ) (g τ) + 2 * (r₀ * α ^ (k + 1) / (1 - α)) := calc
-      dist (tree σ (k + 1)).1 (tree τ (k + 1)).1
-        ≤ dist (tree σ (k + 1)).1 (g σ) + dist (g σ) (tree τ (k + 1)).1 := htri1
-      _ ≤ dist (tree σ (k + 1)).1 (g σ) + (dist (g σ) (g τ) + dist (tree τ (k + 1)).1 (g τ)) :=
+      dist (tree σ (k + 1)).val (tree τ (k + 1)).val
+        ≤ dist (tree σ (k + 1)).val (g σ) + dist (g σ) (tree τ (k + 1)).val := htri1
+      _ ≤ dist (tree σ (k + 1)).val (g σ) + (dist (g σ) (g τ) + dist (tree τ (k + 1)).val (g τ)) :=
           add_le_add le_rfl htri2
       _ ≤ r₀ * α ^ (k + 1) / (1 - α) + (dist (g σ) (g τ) + r₀ * α ^ (k + 1) / (1 - α)) :=
           add_le_add htσ (add_le_add le_rfl htτ)

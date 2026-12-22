@@ -80,6 +80,10 @@ and homomorphism-distinguishing closure (`PaperLib.Combinatorics.SimpleGraph.Hom
   `SimpleGraph.distinguish_of_not_isVertexPlacementCopWin`,
   `SimpleGraph.exists_distinguish_completeGraph_fin3_of_two_le`.
 
+## References
+
+* Isolde Adler, Eva Fluck, *Monotonicity of the cops and robber game for bounded depth
+  treewidth*, arXiv:2402.09139 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -288,7 +292,7 @@ theorem isHomDistinguishingClosed_isVertexPlacementCopWin
       have hcard_le : Fintype.card C ≤ N := by
         dsimp [N]
         rw [Nat.card_eq_fintype_card]
-        exact Fintype.card_le_of_injective (fun x : C ↦ x.1) Subtype.coe_injective
+        exact Fintype.card_le_of_injective (fun x : C ↦ x.val) Subtype.coe_injective
       let f : C → Fin N := fun x ↦ Fin.castLE hcard_le (Fintype.equivFin C x)
       have hf : Function.Injective f :=
         (Fin.castLE_injective hcard_le).comp (Fintype.equivFin C).injective

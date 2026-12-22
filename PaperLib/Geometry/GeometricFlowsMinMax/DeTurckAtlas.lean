@@ -120,9 +120,9 @@ theorem exists_norm_mulSmoothC2L_le {E : Type*} [NormedAddCommGroup E] [NormedSp
       simp [ParabolicC2HolderSpace.timeExtension_def, u]
     have hd := u.hasTimeDerivWithinAt x t
     rw [hf] at hd
-    exact (hd.derivWithin (uniqueDiffOn_Icc hab _ t.2)).symm.trans
+    exact (hd.derivWithin (uniqueDiffOn_Icc hab _ t.property)).symm.trans
       ((hasDerivWithinAt_const (t : ℝ) (Icc a b) (χ x)).derivWithin
-        (uniqueDiffOn_Icc hab _ t.2))
+        (uniqueDiffOn_Icc hab _ t.property))
   have hnorm_chi : ‖u‖ ≤ ‖h0‖ + ‖h1‖ + ‖h2‖ := by
     have h0_td :
         ‖(0 : HolderSpace α (slab (E := E) a b) ℝ).toBoundedContinuousFunction‖ +
@@ -550,12 +550,11 @@ theorem J_mul_J_inv {r s : Fin A.N} {y : M} (hs : y ∈ A.U s) (hr : y ∈ A.U r
 
 theorem frame_change {r s : Fin A.N} {y : M} (hs : y ∈ A.U s) (hr : y ∈ A.U r) (j : Fin A.n) :
     A.frame s j y = ∑ a : Fin A.n, A.J r s (A.φ s y) a j • A.frame r a y := by
-  have hbs : y ∈ (A.triv s).baseSet := by simpa [triv, U] using hs
   have hbr : y ∈ (A.triv r).baseSet := by simpa [triv, U] using hr
   have hfs : A.frame s j y = (A.triv s).symmL ℝ y (A.b j) := by
-    rw [frame, ← symmL_basis_eq_localFrame A.b hbs j]
+    rw [frame, ← symmL_basis_eq_localFrame A.b j]
   have hfr (a : Fin A.n) : A.frame r a y = (A.triv r).symmL ℝ y (A.b a) := by
-    rw [frame, ← symmL_basis_eq_localFrame A.b hbr a]
+    rw [frame, ← symmL_basis_eq_localFrame A.b a]
   have htr : (A.triv r).continuousLinearMapAt ℝ y (A.frame s j y) =
       tangentCoordChange I (A.pts s) (A.pts r) y (A.b j) := by
     rw [hfs]
@@ -983,7 +982,7 @@ theorem exists_deTurckAtlas [FiniteDimensional ℝ E]
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover
     (fun x : M ↦ (extChartAt I x).source) (fun x ↦ isOpen_extChartAt_source x) hcov_all
   let eFin : Fin t.card ≃ ↥t := (Fintype.equivFinOfCardEq (Fintype.card_coe t)).symm
-  let pts : Fin t.card → M := fun r ↦ (eFin r).1
+  let pts : Fin t.card → M := fun r ↦ (eFin r).val
   have hcov : (univ : Set M) ⊆ ⋃ r : Fin t.card, (extChartAt I (pts r)).source := by
     intro x hx
     obtain ⟨y, hyt, hxy⟩ := mem_iUnion₂.1 (ht hx)

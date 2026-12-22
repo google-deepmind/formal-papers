@@ -397,12 +397,12 @@ theorem lipschitzOnWith_skorokhodRegulator (z₀ : ℝ) {y : ℝ → ℝ} {K : �
     fun s t hs ht hst ↦ by
       have hdiff := skorokhodRegulator_sub_le_of_sub_le z₀ hs.1 hst
         (hbdd.mono (image_mono (Icc_subset_Icc_right ht.2)))
-        (mul_nonneg K.2 (sub_nonneg.mpr hst)) fun u hu ↦ by
+        (mul_nonneg K.val_nonneg (sub_nonneg.mpr hst)) fun u hu ↦ by
           have hdu := hy s hs u ⟨hs.1.trans hu.1, hu.2.trans ht.2⟩
           rw [Real.dist_eq, Real.dist_eq, abs_sub_comm s u,
             abs_of_nonneg (sub_nonneg.mpr hu.1)] at hdu
           exact (le_abs_self _).trans
-            (hdu.trans (mul_le_mul_of_nonneg_left (by linarith [hu.2]) K.2))
+            (hdu.trans (mul_le_mul_of_nonneg_left (by linarith [hu.2]) K.val_nonneg))
       rw [Real.dist_eq, Real.dist_eq, abs_sub_comm (skorokhodRegulator z₀ y s),
         abs_of_nonneg (sub_nonneg.mpr (hmono hs ht hst)), abs_sub_comm s t,
         abs_of_nonneg (sub_nonneg.mpr hst)]
@@ -442,7 +442,7 @@ theorem lipschitzOnWith_skorokhodReflect (z₀ : ℝ) {y : ℝ → ℝ} {K : ℝ
               abs_of_nonneg (by linarith [hu.2] : 0 ≤ t - (s + u))] at hdu
             linarith [(le_abs_self _).trans
               (hdu.trans (mul_le_mul_of_nonneg_left (by linarith [hu.1] : t - (s + u) ≤ t - s)
-                K.2))]
+                K.val_nonneg))]
         exact max_le (by linarith [(abs_le.mp hdist_st).2]) (by linarith)
       rw [Real.dist_eq, Real.dist_eq, abs_sub_comm (skorokhodReflect z₀ y s),
         abs_sub_comm s t, abs_of_nonneg hts]

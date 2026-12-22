@@ -43,6 +43,11 @@ standard Lean axioms:
   `SimpleGraph.conjTranspose_mem_subconstituentAlgebra`,
   `SimpleGraph.IsSubconstituentModule`, `SimpleGraph.IsIrreducibleSubconstituentModule`,
   `SimpleGraph.IsThinSubconstituentModule`, `SimpleGraph.IsThinAt`.
+
+## References
+
+* Erika Pirnes, *Minimal relations for the balanced algebra*, arXiv:2305.00102 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

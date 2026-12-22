@@ -18,7 +18,7 @@ import TauCeti.Analysis.Complex.Poisson.Integral
 
 Constructs bounded composition operators `Complex.DiskWeightedBergmanSpace.compOp p α hφ hmaps` on
 `Complex.DiskWeightedBergmanSpace p α` ($1 \le p < \infty$, $\alpha > -1$) for any holomorphic
-self-map `φ` of the open unit disc `Metric.ball (0 : ℂ) 1`, and proves both sharp two-sided
+self-map `φ` of the open unit disc `Metric.ball (0: ℂ) 1`, and proves both sharp two-sided
 operator-norm bounds:
 $$
   \left(\frac{1}{1 - |\varphi(0)|^2}\right)^{(\alpha + 2)/p}
@@ -36,7 +36,7 @@ $$
   `Complex.DiskWeightedBergmanSpace.compOp_apply_of_notMem`,
   `Complex.DiskWeightedBergmanSpace.compOp_id`,
   `Complex.DiskWeightedBergmanSpace.compOp_comp`:
-  bounded composition operator $C_\varphi : A_\alpha^p(\mathbb{D}) \to A_\alpha^p(\mathbb{D})$ via
+  bounded composition operator $C_\varphi: A_\alpha^p(\mathbb{D}) \to A_\alpha^p(\mathbb{D})$ via
   Möbius precomposition to reduce to $\varphi(0) = 0$, followed by Littlewood radial-mean
   subordination and exact Möbius-weight evaluation.
 * `Complex.DiskWeightedBergmanSpace.compTestKernel`,
@@ -51,8 +51,14 @@ $$
   `Complex.DiskWeightedBergmanSpace.le_norm_compOp`,
   `Complex.DiskWeightedBergmanSpace.norm_compOp_bounds`,
   `Complex.DiskWeightedBergmanSpace.norm_compOp_eq_one_of_apply_zero`:
-  sharp upper and lower operator-norm bounds (`\label{lm:bergman estimate}`) and isometric
+  sharp upper and lower operator-norm bounds and isometric
   specialization at $\varphi(0) = 0$.
+
+## References
+
+* Maria Kourou, Eleftherios K. Theodosiadis, Konstantinos Zarvalis, *Eigenvalues for
+  Infinitesimal Generators of Semigroups of Composition Operators*, arXiv:2508.00666 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -588,7 +594,8 @@ theorem memLp_comp (f : DiskWeightedBergmanSpace p α) {φ : ℂ → ℂ}
     aestronglyMeasurable_weightedDiskAreaMeasure_of_continuousOn
       (f.differentiableOn.comp hφ hmaps).continuousOn
   have hp_ne0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp0).ne'
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne0 ENNReal.ofReal_ne_top hfφ_meas,
+  rw [memLp_iff_eLpNorm_of_ne_zero hp_ne0,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne0 ENNReal.ofReal_ne_top hfφ_meas,
     ENNReal.toReal_ofReal hp0.le, one_div, ENNReal.rpow_lt_top_iff_of_pos (inv_pos.mpr hp0)]
   exact (lintegral_comp_weightedDiskAreaMeasure_le f hφ hmaps).trans_lt ENNReal.ofReal_lt_top
 

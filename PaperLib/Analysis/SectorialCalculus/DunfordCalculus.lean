@@ -33,12 +33,19 @@ Cauchy angle-independence, restriction invariance, multiplicativity, and resolve
   `LinearPMap.IsSectorialOfAngle.sectorCalc_mul`,
   `LinearPMap.IsSectorialOfAngle.sectorCalc_mul_resolvent`
 
-## Source correspondence
+## References
 
-- Standard sectorial Dunford–Riesz functional calculus (Haase, *The Functional Calculus for
-  Sectorial Operators*, Ch. 2; Hytönen–van Neerven–Veraar–Weis, *Analysis in Banach Spaces*,
-  Vol. II, Ch. 10; Chen–Sun, arXiv:1207.1174, Section 1.2, Eq. (1.3), Definition 1.2,
-  Remarks 1.3–1.4).
+- M. Haase, *The Functional Calculus for Sectorial Operators*, Operator Theory: Advances and
+  Applications, Vol. 169, Birkhäuser, 2006, Chapter 2 (DOI: `10.1007/3-7643-7698-8`).
+- T. Hytönen, J. van Neerven, M. Veraar, and L. Weis, *Analysis in Banach Spaces*, Vol. II:
+  Probabilistic Methods and Operator Theory, Springer, 2017, Chapter 10.
+- E. Hille and R. S. Phillips, *Functional Analysis and Semi-groups*, AMS Colloquium Publications,
+  Vol. 31, American Mathematical Society, 1996 (DOI: `10.1090/coll/031`).
+- E. B. Davies, *The Functional Calculus*, Journal of the London Mathematical Society (1995)
+  (DOI: `10.1112/jlms/52.1.166`).
+- F. Lancien, G. Lancien, and C. Le Merdy, *A Joint Functional Calculus for Sectorial Operators
+  with Commuting Resolvents*, Proceedings of the London Mathematical Society **77** (1998),
+  no. 2, 387–414 (DOI: `10.1112/s0024611598000501`).
 -/
 
 public section
@@ -559,7 +566,7 @@ private lemma scalar_dunford_div_sub_eq_zero {γ θ : ℝ} (hγ0 : 0 < γ) (hγ�
       refine ⟨Complex.sectorRay_mem_openSector (Real.exp_pos _) (habs.trans_lt hγθ), fun h0 ↦ hζ ?_⟩
       rw [← h0, Complex.mem_closedSector_iff]; right
       have harg : (Complex.sectorRay w.im (Real.exp w.re)).arg = w.im := by
-        rw [Complex.sectorRay_def, Complex.arg_real_mul _ (Real.exp_pos _), Complex.exp_mul_I]
+        rw [Complex.sectorRay_def, Complex.arg_ofReal_mul (Real.exp_pos _), Complex.exp_mul_I]
         have hlt := abs_lt.mp (habs.trans_lt (hγθ.trans_le hθ))
         exact Complex.arg_cos_add_sin_mul_I ⟨hlt.1, hlt.2.le⟩
       rwa [harg]
@@ -1015,9 +1022,9 @@ theorem dunfordSectorIntegral_eq_of_mem_Ioo [CompleteSpace X] (hA : A.IsSectoria
 theorem sectorCalc_eq_dunfordSectorIntegral [CompleteSpace X] (hA : A.IsSectorialOfAngle ω)
     {θ γ : ℝ} (hωθ : ω < θ) (hθ : θ ≤ Real.pi) (hγ : γ ∈ Set.Ioo ω θ)
     {f : Complex.HInftyBanachAlg (Complex.openSector θ)} (hf : f ∈ Complex.HInftyZeroIdeal θ) :
-    sectorCalc A ω θ (Complex.bcfZeroExtend f.1) =
-      dunfordSectorIntegral A γ (Complex.bcfZeroExtend f.1) :=
-  hA.dunfordSectorIntegral_eq_of_mem_Ioo hθ ⟨by linarith, by linarith⟩ hγ f.2
+    sectorCalc A ω θ (Complex.bcfZeroExtend f.val) =
+      dunfordSectorIntegral A γ (Complex.bcfZeroExtend f.val) :=
+  hA.dunfordSectorIntegral_eq_of_mem_Ioo hθ ⟨by linarith, by linarith⟩ hγ f.property
     (Complex.mem_hInftyZeroIdeal_iff.mp hf)
 
 /-- Independence of `sectorCalc` from the choice of sectorial angle $\omega$ and domain angle
@@ -1034,15 +1041,15 @@ theorem sectorCalc_eq_of_angle [CompleteSpace X] (hA : A.IsSectorialOfAngle ω) 
 theorem sectorCalc_hInftyRestrict [CompleteSpace X] (hA : A.IsSectorialOfAngle ω) {θ₁ θ₂ : ℝ}
     (hωθ₁ : ω < θ₁) (hθ₁₂ : θ₁ ≤ θ₂) (hθ₂ : θ₂ ≤ Real.pi)
     {f : Complex.HInftyBanachAlg (Complex.openSector θ₂)} (hf : f ∈ Complex.HInftyZeroIdeal θ₂) :
-    sectorCalc A ω θ₁ (Complex.bcfZeroExtend (Complex.hInftyRestrict hθ₁₂ f).1) =
-      sectorCalc A ω θ₂ (Complex.bcfZeroExtend f.1) := by
-  have hc : sectorCalc A ω θ₁ (Complex.bcfZeroExtend (Complex.hInftyRestrict hθ₁₂ f).1) =
-      sectorCalc A ω θ₁ (Complex.bcfZeroExtend f.1) :=
+    sectorCalc A ω θ₁ (Complex.bcfZeroExtend (Complex.hInftyRestrict hθ₁₂ f).val) =
+      sectorCalc A ω θ₂ (Complex.bcfZeroExtend f.val) := by
+  have hc : sectorCalc A ω θ₁ (Complex.bcfZeroExtend (Complex.hInftyRestrict hθ₁₂ f).val) =
+      sectorCalc A ω θ₁ (Complex.bcfZeroExtend f.val) :=
     sectorCalc_congr hA.nonneg hωθ₁ fun z hz ↦ by
       rw [Complex.bcfZeroExtend_of_mem _ hz, Complex.coe_hInftyRestrict_apply,
         Complex.bcfZeroExtend_of_mem _ (Complex.openSector_mono hθ₁₂ hz)]
   rw [hc]
-  exact hA.sectorCalc_eq_of_angle le_rfl hωθ₁ (hωθ₁.trans_le hθ₁₂) hθ₁₂ hθ₂ f.2
+  exact hA.sectorCalc_eq_of_angle le_rfl hωθ₁ (hωθ₁.trans_le hθ₁₂) hθ₁₂ hθ₂ f.property
     (Complex.mem_hInftyZeroIdeal_iff.mp hf)
 
 /-- **Multiplicativity** of the primary Dunford–Riesz calculus on $H^\infty_0(\Sigma_\theta)$:
@@ -1051,11 +1058,11 @@ theorem sectorCalc_mul [CompleteSpace X] (hA : A.IsSectorialOfAngle ω) {θ : �
     (hωθ : ω < θ) (hθ : θ ≤ Real.pi)
     {f g : Complex.HInftyBanachAlg (Complex.openSector θ)}
     (hf : f ∈ Complex.HInftyZeroIdeal θ) (hg : g ∈ Complex.HInftyZeroIdeal θ) :
-    sectorCalc A ω θ (Complex.bcfZeroExtend (f * g).1) =
-      (sectorCalc A ω θ (Complex.bcfZeroExtend f.1)).comp
-        (sectorCalc A ω θ (Complex.bcfZeroExtend g.1)) := by
-  set F : ℂ → ℂ := Complex.bcfZeroExtend f.1
-  set G : ℂ → ℂ := Complex.bcfZeroExtend g.1
+    sectorCalc A ω θ (Complex.bcfZeroExtend (f * g).val) =
+      (sectorCalc A ω θ (Complex.bcfZeroExtend f.val)).comp
+        (sectorCalc A ω θ (Complex.bcfZeroExtend g.val)) := by
+  set F : ℂ → ℂ := Complex.bcfZeroExtend f.val
+  set G : ℂ → ℂ := Complex.bcfZeroExtend g.val
   set γ₁ : ℝ := (2 * ω + θ) / 3
   set γ₂ : ℝ := (ω + 2 * θ) / 3
   have hω1 : ω < γ₁ := by dsimp only [γ₁]; linarith
@@ -1075,9 +1082,9 @@ theorem sectorCalc_mul [CompleteSpace X] (hA : A.IsSectorialOfAngle ω) {θ : �
   set Φ₁ : ℝ → X →L[ℂ] X := fun t ↦ rayOp A (-γ₁) F t - rayOp A γ₁ F t
   set Φ₂ : ℝ → X →L[ℂ] X := fun s ↦ rayOp A (-γ₂) G s - rayOp A γ₂ G s
   have hΦ₁_int :=
-    hA.integrableOn_dunfordIntegrand hω1 (h12.trans h2θ) hθ hF_dec f.2.continuousOn
+    hA.integrableOn_dunfordIntegrand hω1 (h12.trans h2θ) hθ hF_dec f.property.continuousOn
   have hΦ₂_int :=
-    hA.integrableOn_dunfordIntegrand (hω1.trans h12) h2θ hθ hG_dec g.2.continuousOn
+    hA.integrableOn_dunfordIntegrand (hω1.trans h12) h2θ hθ hG_dec g.property.continuousOn
   set c2pi : ℂ := (2 * Real.pi * Complex.I : ℂ)⁻¹
   have hcomp_eq : (dunfordSectorIntegral A γ₁ F).comp (dunfordSectorIntegral A γ₂ G) =
       (c2pi * c2pi) • ∫ s in Set.Ioi (0 : ℝ), ∫ t in Set.Ioi (0 : ℝ), (Φ₁ t).comp (Φ₂ s) := by
@@ -1137,10 +1144,10 @@ theorem sectorCalc_mul [CompleteSpace X] (hA : A.IsSectorialOfAngle ω) {θ : �
     have hβθ : |β| < θ := by linarith
     have hsc_c : ContinuousOn (fun p : ℝ × ℝ ↦ rayScalar α F p.1 * rayScalar β G p.2 *
         (Complex.sectorRay β p.2 - Complex.sectorRay α p.1)⁻¹) (Set.Ioi 0 ×ˢ Set.Ioi 0) :=
-      (((f.2.continuousOn.comp ((continuous_sectorRay α).comp continuous_fst).continuousOn
+      (((f.property.continuousOn.comp ((continuous_sectorRay α).comp continuous_fst).continuousOn
           fun p (hp : p ∈ Set.Ioi 0 ×ˢ Set.Ioi 0) ↦ Complex.sectorRay_mem_openSector hp.1 hαθ).mul
         continuousOn_const).mul
-        ((g.2.continuousOn.comp ((continuous_sectorRay β).comp continuous_snd).continuousOn
+        ((g.property.continuousOn.comp ((continuous_sectorRay β).comp continuous_snd).continuousOn
           fun p (hp : p ∈ Set.Ioi 0 ×ˢ Set.Ioi 0) ↦ Complex.sectorRay_mem_openSector hp.2 hβθ).mul
         continuousOn_const)).mul
         ((((continuous_sectorRay β).comp continuous_snd).sub
@@ -1273,7 +1280,7 @@ theorem sectorCalc_mul [CompleteSpace X] (hA : A.IsSectorialOfAngle ω) {θ : �
           ring
         simp_rw [hrew]
         rw [integral_smul_const, integral_neg,
-          scalar_dunford_div_sub_eq_zero hγ₁0 (h12.trans h2θ) hθ hnot f.2 hF_dec,
+          scalar_dunford_div_sub_eq_zero hγ₁0 (h12.trans h2θ) hθ hnot f.property hF_dec,
           neg_zero, zero_smul]
     change ∫ t in Set.Ioi (0 : ℝ), Χ t s = 0
     simp_rw [show ∀ t, Χ t s = (χ (-γ₁) (-γ₂) t s - χ γ₁ (-γ₂) t s) -
@@ -1299,7 +1306,7 @@ theorem sectorCalc_mul [CompleteSpace X] (hA : A.IsSectorialOfAngle ω) {θ : �
       simp_rw [hrew]
       rw [integral_smul_const,
         scalar_dunford_div_sub_eq_val hγ₂0 h2θ hθ
-          (Complex.sectorRay_mem_openSector ht (by linarith)) g.2 hG_dec,
+          (Complex.sectorRay_mem_openSector ht (by linarith)) g.property hG_dec,
         smul_smul, smul_smul]
       dsimp only [rayOp, rayScalar]; congr 1; ring
     dsimp only [Ψ]; rw [integral_sub hi1 hi2, hα (-γ₁) h1a, hα γ₁ h1b, ← smul_sub]
@@ -1367,7 +1374,7 @@ theorem sectorCalc_mul_resolvent [CompleteSpace X] (hA : A.IsSectorialOfAngle ω
       rw [show f (Complex.sectorRay α t) * Complex.exp ((α : ℂ) * Complex.I) *
           -(Complex.sectorRay α t - ζ)⁻¹ =
         -(f (Complex.sectorRay α t) * (Complex.sectorRay α t - ζ)⁻¹ *
-          Complex.exp ((α : ℂ) * Complex.I)) by ring, neg_smul, ← sub_eq_add_neg]
+          Complex.exp ((α : ℂ) * Complex.I)) by ring, _root_.neg_smul, ← sub_eq_add_neg]
     change _ = (rayOp A (-γ) f t - rayOp A γ f t).comp (A.resolvent ζ) + _
     rw [hsp (-γ) (by rw [abs_neg, abs_of_pos hγ0]), hsp γ (abs_of_pos hγ0),
       ContinuousLinearMap.sub_comp, neg_sub, sub_smul]; abel

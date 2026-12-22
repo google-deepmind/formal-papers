@@ -37,6 +37,11 @@ sharpness counterexamples.
   `invertLaurent (s_{b ⊖ a}) = s_{a ⊖ b}`.
 - `ExtendedSchur.exists_koike_witness`, `ExtendedSchur.exists_sum_esymm_mul_hsymm_zero_sharpness`,
   `ExtendedSchur.exists_koike_bound_sharpness`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Darij Grinberg, *The Pelletier-Ressayre hidden symmetry for Littlewood-Richardson
+  coefficients*, arXiv:2008.06128 (2020) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

@@ -556,13 +556,13 @@ section RetractWitnesses
 disk in `ℂ`. -/
 def circleToClosedUnitDisk : C(Circle, closedBall (0 : ℂ) 1) :=
   ⟨fun z ↦ ⟨(z : ℂ), mem_closedBall_zero_iff.2 (Circle.norm_coe z).le⟩,
-    continuous_subtype_val.subtype_mk _⟩
+    continuous_subtypeVal.subtype_mk _⟩
 
 /-- Explicit continuous-map characterization of `TauCeti.circleToClosedUnitDisk`. -/
 theorem circleToClosedUnitDisk_def :
     circleToClosedUnitDisk =
       ⟨fun z ↦ ⟨(z : ℂ), mem_closedBall_zero_iff.2 (Circle.norm_coe z).le⟩,
-        continuous_subtype_val.subtype_mk _⟩ :=
+        continuous_subtypeVal.subtype_mk _⟩ :=
   (rfl)
 
 /-- Coercion to `ℂ` of `TauCeti.circleToClosedUnitDisk z` recovers `(z : ℂ)`. -/

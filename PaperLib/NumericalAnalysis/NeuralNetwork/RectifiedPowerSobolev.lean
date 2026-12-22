@@ -39,6 +39,12 @@ Taylor--$B$-spline quasi-interpolation, and sparse $\sigma_p$-MLP realization.
 * `NeuralNetwork.exists_maskedReluPowEuclid_memSobolevBall_approx`,
   `NeuralNetwork.exists_maskedReluPowEuclid_memSobolevBall_approx_of_continuousOn`,
   `NeuralNetwork.exists_maskedReluPowEuclid_memSobolevBall_approx_unit`
+
+## References
+
+* Ruofan Wu, Jiawei Qiao, Mingzhe Wu, Wen Yu, Ming Zheng, et al., *Neural Frailty Machine:
+  Beyond proportional hazard assumption in neural survival regressions*, arXiv:2303.10358 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -352,15 +358,15 @@ private lemma euclidMultiIndexDeriv_mul_aux {d : ℕ} :
 private lemma sum_boxBelow_prod_choose {d : ℕ} (α : Fin d → ℕ) :
     ∑ γ ∈ boxBelow α, (∏ i : Fin d, (Nat.choose (α i) (γ i) : ℝ)) = (2 : ℝ) ^ (∑ i, α i) := by
   rw [← Finset.prod_pow_eq_pow_sum, show (∏ i : Fin d, (2 : ℝ) ^ α i) =
-      ∏ i : Fin d, ∑ r : Finset.range (α i + 1), (Nat.choose (α i) r.1 : ℝ) from
+      ∏ i : Fin d, ∑ r : Finset.range (α i + 1), (Nat.choose (α i) r.val : ℝ) from
     Finset.prod_congr rfl fun i _ ↦ by
       rw [Finset.sum_coe_sort (Finset.range (α i + 1)) (fun r ↦ (Nat.choose (α i) r : ℝ))]
       exact_mod_cast (Nat.sum_range_choose (α i)).symm, Fintype.prod_sum]
   exact Finset.sum_bij (fun γ _ i ↦ ⟨γ i, Finset.mem_range.mpr (Nat.lt_succ_of_le
       (mem_boxBelow.mp ‹_› i))⟩) (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ heq ↦ funext fun i ↦ congrArg Subtype.val (congrFun heq i)) (fun g _ ↦
-      ⟨fun i ↦ (g i).1, mem_boxBelow.mpr fun i ↦ Nat.lt_succ_iff.mp
-        (Finset.mem_range.mp (g i).2), rfl⟩) (fun _ _ ↦ rfl)
+      ⟨fun i ↦ (g i).val, mem_boxBelow.mpr fun i ↦ Nat.lt_succ_iff.mp
+        (Finset.mem_range.mp (g i).property), rfl⟩) (fun _ _ ↦ rfl)
 end MultiIndexHelpers
 
 /-! ### 2. Affine Shrink and Mollification for $W^{m,\infty}_M$ -/
@@ -637,27 +643,27 @@ private lemma euclidMultiIndexDeriv_sub {d : ℕ} (α : Fin d → ℕ) {f g : E 
 /-- Multivariate Taylor polynomial of total degree `< m` at base point `z` for `h`. -/
 def taylorMultiPoly (d m : ℕ) (h : EuclideanSpace ℝ (Fin d) → ℝ)
     (z t : EuclideanSpace ℝ (Fin d)) : ℝ :=
-  ∑ β : {β : Fin d → ℕ // ∑ i, β i < m}, (∏ i : Fin d, ((β.1 i).factorial : ℝ)⁻¹) *
-    euclidMultiIndexDeriv β.1 h z * ∏ i : Fin d, (t.ofLp i - z.ofLp i) ^ β.1 i
+  ∑ β : {β : Fin d → ℕ // ∑ i, β i < m}, (∏ i : Fin d, ((β.val i).factorial : ℝ)⁻¹) *
+    euclidMultiIndexDeriv β.val h z * ∏ i : Fin d, (t.ofLp i - z.ofLp i) ^ β.val i
 
 /-- Definitional unapplied identity for `taylorMultiPoly`. -/
 theorem taylorMultiPoly_def (d m : ℕ) (h : EuclideanSpace ℝ (Fin d) → ℝ)
     (z : EuclideanSpace ℝ (Fin d)) : taylorMultiPoly d m h z = fun t ↦
-      ∑ β : {β : Fin d → ℕ // ∑ i, β i < m}, (∏ i : Fin d, ((β.1 i).factorial : ℝ)⁻¹) *
-        euclidMultiIndexDeriv β.1 h z * ∏ i : Fin d, (t.ofLp i - z.ofLp i) ^ β.1 i := by rfl
+      ∑ β : {β : Fin d → ℕ // ∑ i, β i < m}, (∏ i : Fin d, ((β.val i).factorial : ℝ)⁻¹) *
+        euclidMultiIndexDeriv β.val h z * ∏ i : Fin d, (t.ofLp i - z.ofLp i) ^ β.val i := by rfl
 
 /-- Pointwise evaluation identity for `taylorMultiPoly`. -/
 @[simp, grind =] theorem taylorMultiPoly_apply (d m : ℕ) (h : EuclideanSpace ℝ (Fin d) → ℝ)
     (z t : EuclideanSpace ℝ (Fin d)) : taylorMultiPoly d m h z t =
-      ∑ β : {β : Fin d → ℕ // ∑ i, β i < m}, (∏ i : Fin d, ((β.1 i).factorial : ℝ)⁻¹) *
-        euclidMultiIndexDeriv β.1 h z * ∏ i : Fin d, (t.ofLp i - z.ofLp i) ^ β.1 i := by rfl
+      ∑ β : {β : Fin d → ℕ // ∑ i, β i < m}, (∏ i : Fin d, ((β.val i).factorial : ℝ)⁻¹) *
+        euclidMultiIndexDeriv β.val h z * ∏ i : Fin d, (t.ofLp i - z.ofLp i) ^ β.val i := by rfl
 
 private lemma contDiff_taylorMultiPoly {d m : ℕ} (h : E d → ℝ) (z : E d) :
     ContDiff ℝ (⊤ : ℕ∞) (taylorMultiPoly d m h z) := by
   rw [taylorMultiPoly_def]; exact ContDiff.sum (f := fun (β : {β : Fin d → ℕ // ∑ i, β i < m})
-    (t : E d) ↦ (∏ i, ((β.1 i).factorial : ℝ)⁻¹) * euclidMultiIndexDeriv β.1 h z *
-      ∏ i, (t.ofLp i - z.ofLp i) ^ β.1 i) fun β _ ↦ contDiff_const.mul
-    (contDiff_euclidProd_set (fun i ↦ (contDiff_id.sub contDiff_const).pow (β.1 i)) Finset.univ)
+    (t : E d) ↦ (∏ i, ((β.val i).factorial : ℝ)⁻¹) * euclidMultiIndexDeriv β.val h z *
+      ∏ i, (t.ofLp i - z.ofLp i) ^ β.val i) fun β _ ↦ contDiff_const.mul
+    (contDiff_euclidProd_set (fun i ↦ (contDiff_id.sub contDiff_const).pow (β.val i)) Finset.univ)
 
 private def sliceIdx (d K r : ℕ) : Finset (Fin d → ℕ) :=
   (Fintype.piFinset fun _ : Fin d ↦ Finset.range K).filter (fun β ↦ ∑ i, β i = r)
@@ -769,16 +775,18 @@ theorem taylorMultiPoly_eq_sum_iteratedFDeriv {d m : ℕ} {h : EuclideanSpace �
       ∑ r ∈ Finset.range m, (r.factorial : ℝ)⁻¹ * iteratedFDeriv ℝ r h z (fun _ ↦ t - z) := by
   cases m with
   | zero => simp [Finset.sum_eq_zero fun (β : {β : Fin d → ℕ // ∑ i, β i < 0}) _ ↦
-      absurd β.2 (Nat.not_lt_zero _)]
+      absurd β.property (Nat.not_lt_zero _)]
   | succ m' =>
     let U := (Fintype.piFinset fun _ : Fin d ↦ Finset.range (m' + 1)).filter (∑ i, · i < m' + 1)
     let T : (Fin d → ℕ) → ℝ := fun β ↦ (∏ i, ((β i).factorial : ℝ)⁻¹) *
       euclidMultiIndexDeriv β h z * ∏ i, (t.ofLp i - z.ofLp i) ^ β i
     rw [show taylorMultiPoly d (m' + 1) h z t = ∑ β ∈ U, T β by
-        rw [taylorMultiPoly_apply]; exact Finset.sum_bij (fun β _ ↦ β.1) (fun β _ ↦
+        rw [taylorMultiPoly_apply]; exact Finset.sum_bij (fun β _ ↦ β.val) (fun β _ ↦
           Finset.mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun i ↦ Finset.mem_range.mpr
-            ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans_lt β.2),
-            β.2⟩) (fun _ _ _ _ h ↦ Subtype.ext h) (fun β hβ ↦ ⟨⟨β, (Finset.mem_filter.mp hβ).2⟩,
+            ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _)
+                (Finset.mem_univ i)).trans_lt β.property),
+            β.property⟩) (fun _ _ _ _ h ↦ Subtype.ext h) (fun β hβ ↦ ⟨⟨β,
+                (Finset.mem_filter.mp hβ).2⟩,
             Finset.mem_univ _, rfl⟩) fun _ _ ↦ rfl,
       ← Finset.sum_fiberwise_of_maps_to (fun β hβ ↦
         Finset.mem_range.mpr (Finset.mem_filter.mp hβ).2) T]
@@ -810,46 +818,47 @@ theorem euclidMultiIndexDeriv_taylorMultiPoly {d m : ℕ} (h : EuclideanSpace �
       taylorMultiPoly d (m - ∑ i, γ i) (euclidMultiIndexDeriv γ h) z := by
   ext t
   let C (β : {β : Fin d → ℕ // ∑ i, β i < m}) : ℝ :=
-    (∏ i, ((β.1 i).factorial : ℝ)⁻¹) * euclidMultiIndexDeriv β.1 h z
-  let P (β : {β : Fin d → ℕ // ∑ i, β i < m}) (y : E d) : ℝ := ∏ i, (y.ofLp i - z.ofLp i) ^ β.1 i
+    (∏ i, ((β.val i).factorial : ℝ)⁻¹) * euclidMultiIndexDeriv β.val h z
+  let P (β : {β : Fin d → ℕ // ∑ i, β i < m}) (y : E d) : ℝ := ∏ i, (y.ofLp i - z.ofLp i) ^ β.val i
   have hP_cd (β) : ContDiff ℝ (∑ i, γ i : ℕ) (P β) :=
-    contDiff_euclidProd_set (fun i ↦ (contDiff_id.sub contDiff_const).pow (β.1 i)) Finset.univ
+    contDiff_euclidProd_set (fun i ↦ (contDiff_id.sub contDiff_const).pow (β.val i)) Finset.univ
   rw [show taylorMultiPoly d m h z = ∑ β, C β • P β from by
       ext y; rw [taylorMultiPoly_apply, Finset.sum_apply]; rfl,
     euclidMultiIndexDeriv_sum γ Finset.univ (fun β ↦ C β • P β)
       fun β _ ↦ (hP_cd β).const_smul (C β), Finset.sum_apply]
   have hterm (β : {β : Fin d → ℕ // ∑ i, β i < m}) :
-      euclidMultiIndexDeriv γ (C β • P β) t = if ∀ i, γ i ≤ β.1 i then
-        (∏ i, (((β.1 i - γ i).factorial : ℝ)⁻¹)) * euclidMultiIndexDeriv β.1 h z *
-          ∏ i, (t.ofLp i - z.ofLp i) ^ (β.1 i - γ i) else 0 := by
+      euclidMultiIndexDeriv γ (C β • P β) t = if ∀ i, γ i ≤ β.val i then
+        (∏ i, (((β.val i - γ i).factorial : ℝ)⁻¹)) * euclidMultiIndexDeriv β.val h z *
+          ∏ i, (t.ofLp i - z.ofLp i) ^ (β.val i - γ i) else 0 := by
     rw [euclidMultiIndexDeriv_const_smul γ (C β) (hP_cd β), Pi.smul_apply, smul_eq_mul,
-      euclidMultiIndexDeriv_prod_coord (∑ i, γ i) γ rfl (fun i x ↦ (x - z.ofLp i) ^ β.1 i)
+      euclidMultiIndexDeriv_prod_coord (∑ i, γ i) γ rfl (fun i x ↦ (x - z.ofLp i) ^ β.val i)
         (fun i ↦ (contDiff_id.sub contDiff_const).pow _) t]
-    simp_rw [iteratedDeriv_sub_const_pow]; by_cases hle : ∀ i, γ i ≤ β.1 i
+    simp_rw [iteratedDeriv_sub_const_pow]; by_cases hle : ∀ i, γ i ≤ β.val i
     · rw [ite_eq_left_iff.mpr fun hc ↦ absurd hle hc, Finset.prod_congr rfl fun i _ ↦
         ite_eq_left_iff.mpr fun hc ↦ absurd (hle i) hc]; simp_rw [Finset.prod_mul_distrib]
-      have hinv : (∏ i, ((β.1 i).factorial : ℝ)⁻¹) * ∏ i, ((β.1 i).factorial : ℝ) = 1 := by
+      have hinv : (∏ i, ((β.val i).factorial : ℝ)⁻¹) * ∏ i, ((β.val i).factorial : ℝ) = 1 := by
         rw [← Finset.prod_mul_distrib]
         exact Finset.prod_eq_one fun _ _ ↦ inv_mul_cancel₀ (by positivity)
-      dsimp only [C]; linear_combination (euclidMultiIndexDeriv β.1 h z *
-        (∏ x, ((β.1 x - γ x).factorial : ℝ)⁻¹) *
-        ∏ x, (t.ofLp x - z.ofLp x) ^ (β.1 x - γ x)) * hinv
+      dsimp only [C]; linear_combination (euclidMultiIndexDeriv β.val h z *
+        (∏ x, ((β.val x - γ x).factorial : ℝ)⁻¹) *
+        ∏ x, (t.ofLp x - z.ofLp x) ^ (β.val x - γ x)) * hinv
     · rw [ite_eq_right_iff.mpr fun hc ↦ absurd hc hle]; push Not at hle; obtain ⟨i₀, hi₀⟩ := hle
       rw [Finset.prod_eq_zero (Finset.mem_univ i₀) (by simp [not_le.mpr hi₀]), mul_zero]
   simp_rw [hterm, taylorMultiPoly_apply]; rw [← Finset.sum_filter]
-  refine Finset.sum_bij (fun β hβ ↦ ⟨fun i ↦ β.1 i - γ i, Nat.lt_sub_of_add_lt ((by
+  refine Finset.sum_bij (fun β hβ ↦ ⟨fun i ↦ β.val i - γ i, Nat.lt_sub_of_add_lt ((by
       rw [← Finset.sum_add_distrib]; exact Finset.sum_congr rfl fun i _ ↦ Nat.sub_add_cancel
-        ((Finset.mem_filter.mp hβ).2 i) : ∑ i, (β.1 i - γ i) + ∑ i, γ i = ∑ i, β.1 i).trans_lt
-        β.2)⟩) (fun _ _ ↦ Finset.mem_univ _) (fun β₁ hβ₁ β₂ hβ₂ heq ↦ Subtype.ext (funext fun i ↦
+        ((Finset.mem_filter.mp hβ).2 i) : ∑ i, (β.val i - γ i) + ∑ i, γ i = ∑ i, β.val i).trans_lt
+        β.property)⟩) (fun _ _ ↦ Finset.mem_univ _) (fun β₁ hβ₁ β₂ hβ₂ heq ↦ Subtype.ext
+            (funext fun i ↦
       by have h1 := congrFun (congrArg Subtype.val heq) i; dsimp only at h1
          have := (Finset.mem_filter.mp hβ₁).2 i; have := (Finset.mem_filter.mp hβ₂).2 i; omega))
-    (fun α _ ↦ ⟨⟨fun i ↦ α.1 i + γ i, by rw [Finset.sum_add_distrib]; have := α.2; omega⟩,
+    (fun α _ ↦ ⟨⟨fun i ↦ α.val i + γ i, by rw [Finset.sum_add_distrib]; have := α.property; omega⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i ↦ Nat.le_add_left _ _⟩,
       Subtype.ext (funext fun i ↦ Nat.add_sub_cancel _ _)⟩) fun β hβ ↦ by
-    have hadd : (fun i ↦ (β.1 i - γ i) + γ i) = β.1 :=
+    have hadd : (fun i ↦ (β.val i - γ i) + γ i) = β.val :=
       funext fun i ↦ Nat.sub_add_cancel ((Finset.mem_filter.mp hβ).2 i)
-    have heq := euclidMultiIndexDeriv_add_index (∑ i, (β.1 i - γ i))
-      (fun i ↦ β.1 i - γ i) γ rfl (hh.of_le (by rw [hadd]; exact_mod_cast β.2.le))
+    have heq := euclidMultiIndexDeriv_add_index (∑ i, (β.val i - γ i))
+      (fun i ↦ β.val i - γ i) γ rfl (hh.of_le (by rw [hadd]; exact_mod_cast β.property.le))
     rw [hadd] at heq; rw [heq]
 
 /-- Multivariate Taylor remainder bound for all partial derivatives of order `≤ m`. -/
@@ -865,7 +874,7 @@ theorem abs_euclidMultiIndexDeriv_sub_taylorMultiPoly_le {d m : ℕ}
   rcases hγ.eq_or_lt with hγ_eq | hγ_lt
   · rw [hγ_eq, Nat.sub_self, pow_zero, pow_zero, one_mul, mul_one,
       show taylorMultiPoly d 0 (euclidMultiIndexDeriv γ h) z t = 0 from by
-        rw [taylorMultiPoly_apply]; exact Finset.sum_eq_zero fun β _ ↦ absurd β.2 (by omega),
+        rw [taylorMultiPoly_apply]; exact Finset.sum_eq_zero fun β _ ↦ absurd β.property (by omega),
       sub_zero]; simpa using hbnd 1 ⟨zero_le_one, le_rfl⟩ γ hγ_eq
   · set k := m - ∑ i, γ i
     obtain ⟨k', hk'⟩ : ∃ k', k = k' + 1 := Nat.exists_eq_succ_of_ne_zero (by omega)
@@ -925,29 +934,30 @@ theorem abs_euclidMultiIndexDeriv_sub_taylorMultiPoly_le {d m : ℕ}
 
 private def taylorMonomCoeff {d m : ℕ} (h : E d → ℝ) (z : E d)
     (η : {η : Fin d → ℕ // ∑ i, η i < m}) : ℝ :=
-  ∑ β : {β : Fin d → ℕ // ∑ i, β i < m}, if ∀ i, η.1 i ≤ β.1 i then
-    (∏ i, ((β.1 i).factorial : ℝ)⁻¹) * euclidMultiIndexDeriv β.1 h z *
-      ∏ i, (Nat.choose (β.1 i) (η.1 i) : ℝ) * (-z.ofLp i) ^ (β.1 i - η.1 i) else 0
+  ∑ β : {β : Fin d → ℕ // ∑ i, β i < m}, if ∀ i, η.val i ≤ β.val i then
+    (∏ i, ((β.val i).factorial : ℝ)⁻¹) * euclidMultiIndexDeriv β.val h z *
+      ∏ i, (Nat.choose (β.val i) (η.val i) : ℝ) * (-z.ofLp i) ^ (β.val i - η.val i) else 0
 
 private lemma taylorMultiPoly_eq_monomial_sum {d m : ℕ} (h : E d → ℝ) (z t : E d) :
     taylorMultiPoly d m h z t =
-      ∑ η : {η : Fin d → ℕ // ∑ i, η i < m}, taylorMonomCoeff h z η * ∏ i, t.ofLp i ^ η.1 i := by
+      ∑ η : {η : Fin d → ℕ // ∑ i, η i < m}, taylorMonomCoeff h z η * ∏ i, t.ofLp i ^ η.val i := by
   have hexp (β : {β : Fin d → ℕ // ∑ i, β i < m}) :
-      ∏ i, (t.ofLp i - z.ofLp i) ^ β.1 i = ∑ η : {η : Fin d → ℕ // ∑ i, η i < m},
-        (if ∀ i, η.1 i ≤ β.1 i then ∏ i, (Nat.choose (β.1 i) (η.1 i) : ℝ) *
-          (-z.ofLp i) ^ (β.1 i - η.1 i) else 0) * ∏ i, t.ofLp i ^ η.1 i := by
-    rw [show ∏ i, (t.ofLp i - z.ofLp i) ^ β.1 i = ∏ i, ∑ r : Finset.range (β.1 i + 1),
-        ((Nat.choose (β.1 i) r.1 : ℝ) * (-z.ofLp i) ^ (β.1 i - r.1)) * t.ofLp i ^ r.1 from
+      ∏ i, (t.ofLp i - z.ofLp i) ^ β.val i = ∑ η : {η : Fin d → ℕ // ∑ i, η i < m},
+        (if ∀ i, η.val i ≤ β.val i then ∏ i, (Nat.choose (β.val i) (η.val i) : ℝ) *
+          (-z.ofLp i) ^ (β.val i - η.val i) else 0) * ∏ i, t.ofLp i ^ η.val i := by
+    rw [show ∏ i, (t.ofLp i - z.ofLp i) ^ β.val i = ∏ i, ∑ r : Finset.range (β.val i + 1),
+        ((Nat.choose (β.val i) r.val : ℝ) * (-z.ofLp i) ^ (β.val i - r.val)) * t.ofLp i ^ r.val from
       Finset.prod_congr rfl fun i _ ↦ by
-        rw [sub_eq_add_neg, add_pow, ← Finset.sum_coe_sort (Finset.range (β.1 i + 1))]
+        rw [sub_eq_add_neg, add_pow, ← Finset.sum_coe_sort (Finset.range (β.val i + 1))]
         exact Finset.sum_congr rfl fun r _ ↦ by ring, Fintype.prod_sum]
     simp_rw [Finset.prod_mul_distrib, ite_mul, zero_mul]
-    rw [← Finset.sum_filter (p := fun η : {η : Fin d → ℕ // ∑ i, η i < m} ↦ ∀ i, η.1 i ≤ β.1 i)]
-    exact Finset.sum_bij (fun g _ ↦ ⟨fun i ↦ (g i).1, (Finset.sum_le_sum fun i _ ↦
-        Nat.lt_succ_iff.mp (Finset.mem_range.mp (g i).2)).trans_lt β.2⟩) (fun g _ ↦
+    rw [← Finset.sum_filter (p := fun η : {η : Fin d → ℕ // ∑ i, η i < m} ↦ ∀ i, η.val i ≤ β.val i)]
+    exact Finset.sum_bij (fun g _ ↦ ⟨fun i ↦ (g i).val, (Finset.sum_le_sum fun i _ ↦
+        Nat.lt_succ_iff.mp (Finset.mem_range.mp (g i).property)).trans_lt β.property⟩) (fun g _ ↦
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i ↦ Nat.lt_succ_iff.mp
-        (Finset.mem_range.mp (g i).2)⟩) (fun _ _ _ _ heq ↦ funext fun i ↦ Subtype.ext (congrFun
-        (congrArg Subtype.val heq) i)) (fun η hη ↦ ⟨fun i ↦ ⟨η.1 i, Finset.mem_range.mpr
+        (Finset.mem_range.mp (g i).property)⟩) (fun _ _ _ _ heq ↦ funext fun i ↦ Subtype.ext
+            (congrFun
+        (congrArg Subtype.val heq) i)) (fun η hη ↦ ⟨fun i ↦ ⟨η.val i, Finset.mem_range.mpr
         (Nat.lt_succ_of_le ((Finset.mem_filter.mp hη).2 i))⟩, Finset.mem_univ _, rfl⟩)
       fun _ _ ↦ rfl
   rw [taylorMultiPoly_apply]; simp_rw [hexp, Finset.mul_sum]; rw [Finset.sum_comm]

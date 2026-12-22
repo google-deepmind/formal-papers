@@ -23,6 +23,11 @@ together with repeated-unit specializations.
   $\mathrm{Li}_{\{1\}^r}(x) = \frac{(-1)^r}{r!}\,(\log(1 - x))^r$ for $|x| < 1$
 - `MultipleZeta.iteratedIntegral_zero_oneHalf_pair_oneSubForm`: concrete depth-$2$ evaluation
   $\int_0^{1/2} \frac{dt}{1 - t}\,\frac{dt}{1 - t} = \frac{(\log(1/2))^2}{2}$
+
+## References
+
+* Ce Xu, Jianqiang Zhao, *Explicit Relations of Some Variants of Convoluted Multiple Zeta
+  Values*, arXiv:2103.01377 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,7 +93,7 @@ private lemma norm_ofReal_mul_lt_one {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) {
 
 private noncomputable def mplFinSum (s : List ℕ) (N : ℕ) : ℂ :=
   ∑ k : {k : Fin s.length → Fin N // StrictAnti k},
-    ∏ i : Fin s.length, 1 / (((k.1 i : ℕ) + 1 : ℂ) ^ s[i])
+    ∏ i : Fin s.length, 1 / (((k.val i : ℕ) + 1 : ℂ) ^ s[i])
 
 private lemma mplFinSum_nil (N : ℕ) : mplFinSum [] N = 1 := by
   let _ : Unique {k : Fin 0 → Fin N // StrictAnti k} :=
@@ -100,7 +105,7 @@ private lemma mplFinSum_cons_eq_sum_range (b : ℕ) (tl : List ℕ) (N : ℕ) :
   induction N with
   | zero =>
     rw [mplFinSum, range_zero, sum_empty]
-    let _ : IsEmpty {k : Fin (b :: tl).length → Fin 0 // StrictAnti k} := ⟨fun k ↦ (k.1 0).elim0⟩
+    let _ : IsEmpty {k : Fin (b :: tl).length → Fin 0 // StrictAnti k} := ⟨fun k ↦ (k.val 0).elim0⟩
     exact Fintype.sum_empty _
   | succ N ih =>
     rw [sum_range_succ, ← ih, mplFinSum, mplFinSum, mplFinSum]
@@ -109,31 +114,33 @@ private lemma mplFinSum_cons_eq_sum_range (b : ℕ) (tl : List ℕ) (N : ℕ) :
         {k : Fin tl.length → Fin N // StrictAnti k}) ≃
         {k : Fin (tl.length + 1) → Fin (N + 1) // StrictAnti k} :=
       { toFun
-          | Sum.inl k => ⟨fun i ↦ Fin.castSucc (k.1 i),
-              fun _ _ hij ↦ Fin.castSucc_lt_castSucc_iff.mpr (k.2 hij)⟩
-          | Sum.inr k => ⟨Fin.cons (Fin.last N) (fun i ↦ Fin.castSucc (k.1 i)),
+          | Sum.inl k => ⟨fun i ↦ Fin.castSucc (k.val i),
+              fun _ _ hij ↦ Fin.castSucc_lt_castSucc_iff.mpr (k.property hij)⟩
+          | Sum.inr k => ⟨Fin.cons (Fin.last N) (fun i ↦ Fin.castSucc (k.val i)),
               fun i₁ i₂ ↦ by
                 refine Fin.cases ?_ (fun i₁' ↦ ?_) i₁ <;>
                   refine Fin.cases ?_ (fun i₂' ↦ ?_) i₂ <;> intro hij
                 · exact (lt_irrefl _ hij).elim
                 · simp
                 · exact (not_lt_of_gt (Fin.succ_pos i₁') hij).elim
-                · simpa using Fin.castSucc_lt_castSucc_iff.mpr (k.2 (Fin.succ_lt_succ_iff.mp hij))⟩
-        invFun := fun k ↦ if h : (k.1 0 : ℕ) < N then
-            Sum.inl ⟨fun i ↦ ⟨(k.1 i : ℕ), lt_of_le_of_lt (k.2.antitone (Fin.zero_le i)) h⟩,
-              fun _ _ hij ↦ k.2 hij⟩
-          else Sum.inr ⟨fun i ↦ ⟨(k.1 i.succ : ℕ),
-              lt_of_lt_of_le (k.2 (Fin.succ_pos i)) (Nat.lt_succ_iff.mp (k.1 0).2)⟩,
-            fun _ _ hij ↦ k.2 (Fin.succ_lt_succ_iff.mpr hij)⟩
+                · simpa using Fin.castSucc_lt_castSucc_iff.mpr (k.property
+                    (Fin.succ_lt_succ_iff.mp hij))⟩
+        invFun := fun k ↦ if h : (k.val 0 : ℕ) < N then
+            Sum.inl ⟨fun i ↦ ⟨(k.val i : ℕ), lt_of_le_of_lt (k.property.antitone
+                (Fin.zero_le i)) h⟩,
+              fun _ _ hij ↦ k.property hij⟩
+          else Sum.inr ⟨fun i ↦ ⟨(k.val i.succ : ℕ),
+              lt_of_lt_of_le (k.property (Fin.succ_pos i)) (Nat.lt_succ_iff.mp (k.val 0).isLt)⟩,
+            fun _ _ hij ↦ k.property (Fin.succ_lt_succ_iff.mpr hij)⟩
         left_inv
-          | Sum.inl k => by simp [(k.1 0).2]
+          | Sum.inl k => by simp [(k.val 0).isLt]
           | Sum.inr k => by simp
         right_inv := fun k ↦ by
-          by_cases h : (k.1 0 : ℕ) < N
+          by_cases h : (k.val 0 : ℕ) < N
           · simp [h]
           · simp only [h, ↓reduceDIte]
-            have hk0 := (k.1 0).2
-            have h0 : k.1 0 = Fin.last N := Fin.ext (by rw [Fin.val_last]; omega)
+            have hk0 := (k.val 0).isLt
+            have h0 : k.val 0 = Fin.last N := Fin.ext (by rw [Fin.val_last]; omega)
             exact Subtype.ext (funext fun i ↦ Fin.cases h0.symm (fun _ ↦ rfl) i) }
     rw [← e.sum_comp, Fintype.sum_sum_type]
     congr 1
@@ -156,9 +163,9 @@ private lemma norm_mplFinSum_le (s : List ℕ) (N : ℕ) :
     (Fintype.card_subtype_le _).trans (by simp)
   refine (norm_sum_le _ _).trans ?_
   calc ∑ k : {k : Fin s.length → Fin N // StrictAnti k},
-        ‖∏ i : Fin s.length, 1 / (((k.1 i : ℕ) + 1 : ℂ) ^ s[i])‖
+        ‖∏ i : Fin s.length, 1 / (((k.val i : ℕ) + 1 : ℂ) ^ s[i])‖
       ≤ ∑ _ : {k : Fin s.length → Fin N // StrictAnti k}, (1 : ℝ) :=
-        sum_le_sum fun k _ ↦ norm_prod_inv_pow_le_one s k.1
+        sum_le_sum fun k _ ↦ norm_prod_inv_pow_le_one s k.val
     _ = (Fintype.card {k : Fin s.length → Fin N // StrictAnti k} : ℝ) := by simp
     _ ≤ (N : ℝ) ^ s.length := by exact_mod_cast hcard
 
@@ -182,15 +189,15 @@ private lemma summable_norm_mplFinSum_pow {s : List ℕ} {a : ℕ} {z : ℂ} (hz
 private def strictAntiConsEquiv (a : ℕ) (rest : List ℕ) :
     {m : Fin (a :: rest).length → ℕ // StrictAnti m} ≃
       Σ N : ℕ, {k : Fin rest.length → Fin N // StrictAnti k} where
-  toFun m := ⟨m.1 0, ⟨fun i ↦ ⟨m.1 i.succ, m.2 (Fin.succ_pos i)⟩,
-    fun _ _ hij ↦ m.2 (Fin.succ_lt_succ_iff.mpr hij)⟩⟩
-  invFun p := ⟨Fin.cons p.1 (fun i ↦ (p.2.1 i).val), fun i₁ i₂ ↦ by
+  toFun m := ⟨m.val 0, ⟨fun i ↦ ⟨m.val i.succ, m.property (Fin.succ_pos i)⟩,
+    fun _ _ hij ↦ m.property (Fin.succ_lt_succ_iff.mpr hij)⟩⟩
+  invFun p := ⟨Fin.cons p.1 (fun i ↦ (p.2.val i).val), fun i₁ i₂ ↦ by
     refine Fin.cases ?_ (fun i₁' ↦ ?_) i₁ <;>
       refine Fin.cases ?_ (fun i₂' ↦ ?_) i₂ <;> intro hi
     · exact (lt_irrefl _ hi).elim
     · simp
     · exact (not_lt_of_ge (Fin.zero_le _) hi).elim
-    · simp only [Fin.cons_succ]; exact p.2.2 (Fin.succ_lt_succ_iff.mp hi)⟩
+    · simp only [Fin.cons_succ]; exact p.2.property (Fin.succ_lt_succ_iff.mp hi)⟩
   left_inv _ := Subtype.ext (funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i)
   right_inv _ := rfl
 
@@ -200,7 +207,7 @@ private lemma multiplePolylog_cons_eq_tsum_mplFinSum (a : ℕ) (rest : List ℕ)
       ∑' N : ℕ, mplFinSum rest N * z ^ (N + 1) / ((N + 1 : ℂ) ^ a) := by
   let g : (Σ N : ℕ, {k : Fin rest.length → Fin N // StrictAnti k}) → ℂ := fun p ↦
     (z ^ (p.1 + 1) / ((p.1 + 1 : ℂ) ^ a)) *
-      ∏ i : Fin rest.length, 1 / (((p.2.1 i : ℕ) + 1 : ℂ) ^ rest[i])
+      ∏ i : Fin rest.length, 1 / (((p.2.val i : ℕ) + 1 : ℂ) ^ rest[i])
   have hlen : (a :: rest).length = rest.length + 1 := rfl
   have hrew : multiplePolylog (a :: rest) z = ∑' p, g p := by
     rw [multiplePolylog_cons, ← (strictAntiConsEquiv a rest).symm.tsum_eq]
@@ -226,7 +233,7 @@ private lemma multiplePolylog_cons_eq_tsum_mplFinSum (a : ℕ) (rest : List ℕ)
           dsimp only [g]
           rw [norm_mul, norm_div, norm_pow, norm_pow, norm_natCast_add_one]
           exact (mul_le_of_le_one_right (by positivity)
-            (norm_prod_inv_pow_le_one rest m.1)).trans
+            (norm_prod_inv_pow_le_one rest m.val)).trans
             (div_le_self (by positivity) (one_le_pow₀ (by linarith [Nat.cast_nonneg (α := ℝ) N])))
       _ = (Fintype.card {k : Fin rest.length → Fin N // StrictAnti k} : ℝ) * ‖z‖ ^ (N + 1) := by
           simp
@@ -443,7 +450,7 @@ theorem multiplePolylog_eq_iteratedIntegral {k : List ℕ} (hk : ∀ c ∈ k, 1 
         simp_rw [hstep_eval]
         let eP : (ℕ × ℕ) ≃ (Σ N : ℕ, Fin N) :=
           { toFun := fun p ↦ ⟨p.1 + 1 + p.2, ⟨p.1, by omega⟩⟩
-            invFun := fun q ↦ (q.2.1, q.1 - 1 - q.2.1)
+            invFun := fun q ↦ (q.2.val, q.1 - 1 - q.2.val)
             left_inv := fun ⟨m, k⟩ ↦ Prod.ext rfl (by dsimp; omega)
             right_inv := fun ⟨N, ⟨m, hm⟩⟩ ↦ by
               have hN : m + 1 + (N - 1 - m) = N := by omega
@@ -493,7 +500,7 @@ theorem multiplePolylog_eq_iteratedIntegral {k : List ℕ} (hk : ∀ c ∈ k, 1 
         refine sum_congr rfl fun m _ ↦ ?_
         change F2 ((m : ℕ), N - 1 - (m : ℕ)) = _
         dsimp only [F2]
-        have hm := m.2
+        have hm := m.isLt
         have hN : (m : ℕ) + 1 + (N - 1 - (m : ℕ)) = N := by omega
         have hNc : ((m : ℕ) : ℂ) + 1 + ((N - 1 - (m : ℕ) : ℕ) : ℂ) + 1 = (N : ℂ) + 1 := by
           exact_mod_cast congrArg (· + 1) hN

@@ -54,6 +54,12 @@ under standard Lean axioms:
 - `FiniteFieldIncidence.exists_const_card_kakeyaSet_ge`: Kakeya-set cardinality lower bound
   deduced from `FiniteFieldIncidence.ellenberg_oberlin_tao_kakeya_maximal` under standard Lean
   axioms.
+
+## References
+
+* Thang Pham, Andrea Pinamonti, Dung The Tran, Boqing Xue, *Horizontal Kakeya maximal operators
+  in finite Heisenberg groups: Exact exponents and applications*, arXiv:2603.02111 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

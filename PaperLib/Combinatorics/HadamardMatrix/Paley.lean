@@ -75,6 +75,11 @@ Paley (1933) conference, Type I, and Type II matrices over $\mathbb{Z}$:
   `FiniteField.exists_isHadamard_fin_484`,
   `FiniteField.exists_isHadamard_prod_fin_22`: Paley Type I and Type II Hadamard characterizations,
   sharpness, and concrete witnesses of orders $4$, $12$, and $484$.
+
+## References
+
+* Vedran Krčadinac, Mario Osvin Pavčević, Kristijan Tabak, *Three-dimensional Hadamard matrices
+  of Paley type*, arXiv:2305.12415 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

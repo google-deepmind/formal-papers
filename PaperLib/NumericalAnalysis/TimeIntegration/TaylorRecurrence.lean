@@ -90,6 +90,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
 * E. Hairer, S. P. Nørsett, and G. Wanner, *Solving Ordinary Differential Equations I: Nonstiff
   Problems*, 2nd rev. ed., Springer Series in Computational Mathematics **8**, Springer-Verlag,
   Berlin, 1993, `doi:10.1007/978-3-540-78862-1`.
+* Nedialko S. Nedialkov, John D. Pryce, *Sub-ODEs Simplify Taylor Series Algorithms for Ordinary
+  Differential Equations*, arXiv:2503.21078 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

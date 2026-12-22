@@ -71,6 +71,8 @@ the one-sided full binary shift. All results are proved unconditionally under st
   University of Chicago Press, `doi:10.7208/chicago/9780226662237.001.0001`.
 * L. Barreira and Y. Pesin (2007), *Nonuniform Hyperbolicity: Dynamics of Systems with Nonzero
   Lyapunov Exponents*, Cambridge University Press, `doi:10.1017/cbo9781107326026`.
+* Jinhua Zhang, *Entropy properties of mostly expanding partially hyperbolic diffeomorphisms*,
+  arXiv:2401.12465 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -95,31 +97,31 @@ variable {X : Type*} [PseudoMetricSpace X]
 $h_{\mathrm{top}}^B(f, Z) = \sup_{\varepsilon > 0} h_{\mathrm{top}}^B(Z, f, \varepsilon)$
 in `ℝ≥0∞`. -/
 @[expose] noncomputable def bowenTopEntropy (f : X → X) (Z : Set X) : ℝ≥0∞ :=
-  ⨆ ε : {ε : ℝ // 0 < ε}, bowenCarathScaleEntropy f Z ε.1
+  ⨆ ε : {ε : ℝ // 0 < ε}, bowenCarathScaleEntropy f Z ε.val
 
 /-- Definitional unfolding of `Dynamics.bowenTopEntropy`. -/
 theorem bowenTopEntropy_def (f : X → X) (Z : Set X) :
-    bowenTopEntropy f Z = ⨆ ε : {ε : ℝ // 0 < ε}, bowenCarathScaleEntropy f Z ε.1 := rfl
+    bowenTopEntropy f Z = ⨆ ε : {ε : ℝ // 0 < ε}, bowenCarathScaleEntropy f Z ε.val := rfl
 
 /-- Scale-limit lower Bowen capacity topological entropy
 $\underline{Ch}_{\mathrm{top}}(f, Z) = \sup_{\varepsilon > 0} \underline{CP}(Z, \varepsilon)$
 in `ℝ≥0∞`. -/
 @[expose] noncomputable def lowerCapTopEntropy (f : X → X) (Z : Set X) : ℝ≥0∞ :=
-  ⨆ ε : {ε : ℝ // 0 < ε}, lowerCapScaleEntropy f Z ε.1
+  ⨆ ε : {ε : ℝ // 0 < ε}, lowerCapScaleEntropy f Z ε.val
 
 /-- Definitional unfolding of `Dynamics.lowerCapTopEntropy`. -/
 theorem lowerCapTopEntropy_def (f : X → X) (Z : Set X) :
-    lowerCapTopEntropy f Z = ⨆ ε : {ε : ℝ // 0 < ε}, lowerCapScaleEntropy f Z ε.1 := rfl
+    lowerCapTopEntropy f Z = ⨆ ε : {ε : ℝ // 0 < ε}, lowerCapScaleEntropy f Z ε.val := rfl
 
 /-- Scale-limit upper Bowen capacity topological entropy
 $\overline{Ch}_{\mathrm{top}}(f, Z) = \sup_{\varepsilon > 0} \overline{CP}(Z, \varepsilon)$
 in `ℝ≥0∞`. -/
 @[expose] noncomputable def upperCapTopEntropy (f : X → X) (Z : Set X) : ℝ≥0∞ :=
-  ⨆ ε : {ε : ℝ // 0 < ε}, upperCapScaleEntropy f Z ε.1
+  ⨆ ε : {ε : ℝ // 0 < ε}, upperCapScaleEntropy f Z ε.val
 
 /-- Definitional unfolding of `Dynamics.upperCapTopEntropy`. -/
 theorem upperCapTopEntropy_def (f : X → X) (Z : Set X) :
-    upperCapTopEntropy f Z = ⨆ ε : {ε : ℝ // 0 < ε}, upperCapScaleEntropy f Z ε.1 := rfl
+    upperCapTopEntropy f Z = ⨆ ε : {ε : ℝ // 0 < ε}, upperCapScaleEntropy f Z ε.val := rfl
 
 /-- Bounded-supremum formula for `Dynamics.bowenTopEntropy` over `0 < ε`. -/
 theorem bowenTopEntropy_eq_biSup (f : X → X) (Z : Set X) :
@@ -139,17 +141,17 @@ theorem upperCapTopEntropy_eq_biSup (f : X → X) (Z : Set X) :
 /-- Upper bound `bowenCarathScaleEntropy f Z ε ≤ bowenTopEntropy f Z` at any positive scale `ε`. -/
 theorem bowenCarathScaleEntropy_le_bowenTopEntropy (f : X → X) (Z : Set X) {ε : ℝ} (hε : 0 < ε) :
     bowenCarathScaleEntropy f Z ε ≤ bowenTopEntropy f Z :=
-  le_iSup (fun δ : {ε : ℝ // 0 < ε} ↦ bowenCarathScaleEntropy f Z δ.1) ⟨ε, hε⟩
+  le_iSup (fun δ : {ε : ℝ // 0 < ε} ↦ bowenCarathScaleEntropy f Z δ.val) ⟨ε, hε⟩
 
 /-- Upper bound `lowerCapScaleEntropy f Z ε ≤ lowerCapTopEntropy f Z` at any positive scale `ε`. -/
 theorem lowerCapScaleEntropy_le_lowerCapTopEntropy (f : X → X) (Z : Set X) {ε : ℝ} (hε : 0 < ε) :
     lowerCapScaleEntropy f Z ε ≤ lowerCapTopEntropy f Z :=
-  le_iSup (fun δ : {ε : ℝ // 0 < ε} ↦ lowerCapScaleEntropy f Z δ.1) ⟨ε, hε⟩
+  le_iSup (fun δ : {ε : ℝ // 0 < ε} ↦ lowerCapScaleEntropy f Z δ.val) ⟨ε, hε⟩
 
 /-- Upper bound `upperCapScaleEntropy f Z ε ≤ upperCapTopEntropy f Z` at any positive scale `ε`. -/
 theorem upperCapScaleEntropy_le_upperCapTopEntropy (f : X → X) (Z : Set X) {ε : ℝ} (hε : 0 < ε) :
     upperCapScaleEntropy f Z ε ≤ upperCapTopEntropy f Z :=
-  le_iSup (fun δ : {ε : ℝ // 0 < ε} ↦ upperCapScaleEntropy f Z δ.1) ⟨ε, hε⟩
+  le_iSup (fun δ : {ε : ℝ // 0 < ε} ↦ upperCapScaleEntropy f Z δ.val) ⟨ε, hε⟩
 
 /-- Right-hand limit convergence `lim_{ε → 0⁺} bowenCarathScaleEntropy f Z ε = bowenTopEntropy f Z`.
 -/
@@ -208,17 +210,17 @@ private lemma lowerCapScaleEntropy_empty_aux (f : X → X) (ε : ℝ) :
 /-- Subset monotonicity of `Dynamics.bowenTopEntropy` in `Z`. -/
 theorem bowenTopEntropy_mono_subset {f : X → X} {Z₁ Z₂ : Set X} (hZ : Z₁ ⊆ Z₂) :
     bowenTopEntropy f Z₁ ≤ bowenTopEntropy f Z₂ :=
-  iSup_mono fun ε ↦ bowenCarathScaleEntropy_mono_subset hZ ε.1
+  iSup_mono fun ε ↦ bowenCarathScaleEntropy_mono_subset hZ ε.val
 
 /-- Subset monotonicity of `Dynamics.lowerCapTopEntropy` in `Z`. -/
 theorem lowerCapTopEntropy_mono_subset {f : X → X} {Z₁ Z₂ : Set X} (hZ : Z₁ ⊆ Z₂) :
     lowerCapTopEntropy f Z₁ ≤ lowerCapTopEntropy f Z₂ :=
-  iSup_mono fun ε ↦ lowerCapScaleEntropy_mono_subset hZ ε.1
+  iSup_mono fun ε ↦ lowerCapScaleEntropy_mono_subset hZ ε.val
 
 /-- Subset monotonicity of `Dynamics.upperCapTopEntropy` in `Z`. -/
 theorem upperCapTopEntropy_mono_subset {f : X → X} {Z₁ Z₂ : Set X} (hZ : Z₁ ⊆ Z₂) :
     upperCapTopEntropy f Z₁ ≤ upperCapTopEntropy f Z₂ :=
-  iSup_mono fun ε ↦ upperCapScaleEntropy_mono_subset hZ ε.1
+  iSup_mono fun ε ↦ upperCapScaleEntropy_mono_subset hZ ε.val
 
 end DefinitionsAndBasic
 
@@ -240,7 +242,7 @@ theorem bowenCarathPremeasure_iUnion_le (f : X → X) (Z : ℕ → Set X) (s : �
       (mul_ne_zero (ENNReal.coe_pos.mpr hδ).ne' (ENNReal.pow_ne_zero (by simp) _))
   have hex : ∀ k : ℕ, ∃ I : Set (X × ℕ), I.Countable ∧ (∀ p ∈ I, N ≤ p.2) ∧
       (Z k ⊆ ⋃ p ∈ I, bowenBall f p.2 p.1 ε) ∧
-      (∑' p : I, ENNReal.ofReal (Real.exp (-s * (p.1.2 : ℝ)))) <
+      (∑' p : I, ENNReal.ofReal (Real.exp (-s * (p.val.2 : ℝ)))) <
         bowenCarathPremeasure f (Z k) s N ε + (δ : ℝ≥0∞) * (2⁻¹ : ℝ≥0∞) ^ (k + 1) := fun k ↦ by
     have hk := hterm_lt k
     nth_rw 1 [bowenCarathPremeasure_def] at hk
@@ -264,9 +266,9 @@ theorem bowenCarathPremeasure_iUnion_le (f : X → X) (Z : ℕ → Set X) (s : �
       _ = (2⁻¹ : ℝ≥0∞) * 2 := by rw [ENNReal.tsum_geometric_two]
       _ = 1 := ENNReal.inv_mul_cancel (by simp) (by simp)
   calc bowenCarathPremeasure f (⋃ k, Z k) s N ε
-      ≤ ∑' p : ⋃ k, I k, ENNReal.ofReal (Real.exp (-s * (p.1.2 : ℝ))) :=
+      ≤ ∑' p : ⋃ k, I k, ENNReal.ofReal (Real.exp (-s * (p.val.2 : ℝ))) :=
         bowenCarathPremeasure_le_tsum hU_cnt hU_N hU_cov
-    _ ≤ ∑' k, ∑' p : I k, ENNReal.ofReal (Real.exp (-s * (p.1.2 : ℝ))) :=
+    _ ≤ ∑' k, ∑' p : I k, ENNReal.ofReal (Real.exp (-s * (p.val.2 : ℝ))) :=
         tsum_iUnion_le_tsum (fun p : X × ℕ ↦ ENNReal.ofReal (Real.exp (-s * (p.2 : ℝ)))) I
     _ ≤ ∑' k, (bowenCarathPremeasure f (Z k) s N ε + (δ : ℝ≥0∞) * (2⁻¹ : ℝ≥0∞) ^ (k + 1)) :=
         tsum_le_tsum fun k ↦ (hI_sum k).le
@@ -374,12 +376,12 @@ variable {X : Type*} [PseudoMetricSpace X]
 /-- Universal inequality `bowenTopEntropy f Z ≤ lowerCapTopEntropy f Z`. -/
 theorem bowenTopEntropy_le_lowerCapTopEntropy (f : X → X) (Z : Set X) :
     bowenTopEntropy f Z ≤ lowerCapTopEntropy f Z :=
-  iSup_mono fun ε ↦ bowenCarathScaleEntropy_le_lowerCapScaleEntropy f Z ε.1
+  iSup_mono fun ε ↦ bowenCarathScaleEntropy_le_lowerCapScaleEntropy f Z ε.val
 
 /-- Universal inequality `lowerCapTopEntropy f Z ≤ upperCapTopEntropy f Z`. -/
 theorem lowerCapTopEntropy_le_upperCapTopEntropy (f : X → X) (Z : Set X) :
     lowerCapTopEntropy f Z ≤ upperCapTopEntropy f Z :=
-  iSup_mono fun ε ↦ lowerCapScaleEntropy_le_upperCapScaleEntropy f Z ε.1
+  iSup_mono fun ε ↦ lowerCapScaleEntropy_le_upperCapScaleEntropy f Z ε.val
 
 /-- Universal inequality `bowenTopEntropy f Z ≤ upperCapTopEntropy f Z`. -/
 theorem bowenTopEntropy_le_upperCapTopEntropy (f : X → X) (Z : Set X) :
@@ -392,19 +394,19 @@ theorem lowerCapTopEntropy_eq_iSup_expGrowthInf_metricSep (f : X → X) {Z : Set
     (hZ : Z.Nonempty) :
     lowerCapTopEntropy f Z =
       ⨆ ε : {ε : ℝ // 0 < ε},
-        (expGrowthInf fun n ↦ (metricSepMaxcard f Z n ε.1 : ℝ≥0∞)).toENNReal := by
+        (expGrowthInf fun n ↦ (metricSepMaxcard f Z n ε.val : ℝ≥0∞)).toENNReal := by
   rw [lowerCapTopEntropy_def]
   apply le_antisymm
   · refine iSup_le fun ε ↦ ?_
-    rw [lowerCapScaleEntropy_eq_expGrowthInf_metricSpan f hZ ε.1]
-    exact le_iSup_of_le ⟨ε.1, ε.2⟩ <| EReal.toENNReal_le_toENNReal <|
+    rw [lowerCapScaleEntropy_eq_expGrowthInf_metricSpan f hZ ε.val]
+    exact le_iSup_of_le ⟨ε.val, ε.property⟩ <| EReal.toENNReal_le_toENNReal <|
       expGrowthInf_monotone fun n ↦
-        ENat.toENNReal_mono (metricSpanMincard_le_metricSepMaxcard f Z n ε.2)
+        ENat.toENNReal_mono (metricSpanMincard_le_metricSepMaxcard f Z n ε.property)
   · refine iSup_le fun ε ↦ ?_
-    have hle := expGrowthInf_metricSep_two_mul_le_lowerCapScaleEntropy f hZ (half_pos ε.2)
-    rw [mul_div_cancel₀ ε.1 two_ne_zero] at hle
-    exact hle.trans (le_iSup (fun δ : {ε : ℝ // 0 < ε} ↦ lowerCapScaleEntropy f Z δ.1)
-      ⟨ε.1 / 2, half_pos ε.2⟩)
+    have hle := expGrowthInf_metricSep_two_mul_le_lowerCapScaleEntropy f hZ (half_pos ε.property)
+    rw [mul_div_cancel₀ ε.val two_ne_zero] at hle
+    exact hle.trans (le_iSup (fun δ : {ε : ℝ // 0 < ε} ↦ lowerCapScaleEntropy f Z δ.val)
+      ⟨ε.val / 2, half_pos ε.property⟩)
 
 /-- For nonempty `Z`, `upperCapTopEntropy f Z` equals the supremum over `ε > 0` of the upper
 exponential growth rate of `n ↦ metricSepMaxcard f Z n ε`. -/
@@ -412,19 +414,19 @@ theorem upperCapTopEntropy_eq_iSup_expGrowthSup_metricSep (f : X → X) {Z : Set
     (hZ : Z.Nonempty) :
     upperCapTopEntropy f Z =
       ⨆ ε : {ε : ℝ // 0 < ε},
-        (expGrowthSup fun n ↦ (metricSepMaxcard f Z n ε.1 : ℝ≥0∞)).toENNReal := by
+        (expGrowthSup fun n ↦ (metricSepMaxcard f Z n ε.val : ℝ≥0∞)).toENNReal := by
   rw [upperCapTopEntropy_def]
   apply le_antisymm
   · refine iSup_le fun ε ↦ ?_
-    rw [upperCapScaleEntropy_eq_expGrowthSup_metricSpan f hZ ε.1]
-    exact le_iSup_of_le ⟨ε.1, ε.2⟩ <| EReal.toENNReal_le_toENNReal <|
+    rw [upperCapScaleEntropy_eq_expGrowthSup_metricSpan f hZ ε.val]
+    exact le_iSup_of_le ⟨ε.val, ε.property⟩ <| EReal.toENNReal_le_toENNReal <|
       expGrowthSup_monotone fun n ↦
-        ENat.toENNReal_mono (metricSpanMincard_le_metricSepMaxcard f Z n ε.2)
+        ENat.toENNReal_mono (metricSpanMincard_le_metricSepMaxcard f Z n ε.property)
   · refine iSup_le fun ε ↦ ?_
-    have hle := expGrowthSup_metricSep_two_mul_le_upperCapScaleEntropy f hZ (half_pos ε.2)
-    rw [mul_div_cancel₀ ε.1 two_ne_zero] at hle
-    exact hle.trans (le_iSup (fun δ : {ε : ℝ // 0 < ε} ↦ upperCapScaleEntropy f Z δ.1)
-      ⟨ε.1 / 2, half_pos ε.2⟩)
+    have hle := expGrowthSup_metricSep_two_mul_le_upperCapScaleEntropy f hZ (half_pos ε.property)
+    rw [mul_div_cancel₀ ε.val two_ne_zero] at hle
+    exact hle.trans (le_iSup (fun δ : {ε : ℝ // 0 < ε} ↦ upperCapScaleEntropy f Z δ.val)
+      ⟨ε.val / 2, half_pos ε.property⟩)
 
 /-- Unconditional identity `upperCapTopEntropy f Z = (coverEntropy f Z).toENNReal` for every subset
 `Z ⊆ X` on any pseudometric space (with both sides vanishing at `Z = ∅`). -/
@@ -559,30 +561,30 @@ private lemma bowenCarathScaleEntropy_restrict_le_dim {f : X → X} {Z : Set X}
     have hg2 : ∀ p, (g p).2 = p.2 := fun p ↦ by dsimp only [g]; split_ifs <;> rfl
     have hgN : ∀ q ∈ g '' I', N ≤ q.2 := by rintro _ ⟨p, hp, rfl⟩; rw [hg2]; exact hN p hp.1
     have hgcov : Set.univ ⊆ ⋃ q ∈ g '' I', bowenBall fZ q.2 q.1 (2 * r) := fun z _ ↦ by
-      obtain ⟨p, hpI, hzp⟩ := mem_iUnion₂.mp (hcov z.2)
-      have hne : (bowenBall f p.2 p.1 r ∩ Z).Nonempty := ⟨z.1, hzp, z.2⟩
+      obtain ⟨p, hpI, hzp⟩ := mem_iUnion₂.mp (hcov z.property)
+      have hne : (bowenBall f p.2 p.1 r ∩ Z).Nonempty := ⟨z.val, hzp, z.property⟩
       refine mem_iUnion₂.mpr ⟨g p, ⟨p, ⟨hpI, hne⟩, rfl⟩, fun k hk ↦ ?_⟩
       have hk' : k < p.2 := by rwa [hg2] at hk
       simp only [g, dite_eq_left hne, Subtype.dist_eq, fZ, coe_restrict_iterate]
-      linarith [dist_triangle_right (f^[k] z.1) (f^[k] hne.some) (f^[k] p.1),
+      linarith [dist_triangle_right (f^[k] z.val) (f^[k] hne.some) (f^[k] p.1),
         hzp k hk', hne.some_mem.1 k hk']
     -- Step 2: Compare Carathéodory weight sums via an injective right-inverse on `g '' I'`.
-    have htsum_img : (∑' q : g '' I', ENNReal.ofReal (Real.exp (-(s : ℝ) * (q.1.2 : ℝ)))) ≤
-        ∑' p : I', ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.1.2 : ℝ))) := by
-      have hinv : ∀ q : g '' I', ∃ p : I', g p.1 = q.1 := by
+    have htsum_img : (∑' q : g '' I', ENNReal.ofReal (Real.exp (-(s : ℝ) * (q.val.2 : ℝ)))) ≤
+        ∑' p : I', ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.val.2 : ℝ))) := by
+      have hinv : ∀ q : g '' I', ∃ p : I', g p.val = q.val := by
         rintro ⟨q, p, hp, rfl⟩; exact ⟨⟨p, hp⟩, rfl⟩
       choose sec hsec using hinv
       have hinj : Function.Injective sec :=
         fun _ _ h ↦ Subtype.ext (by rw [← hsec _, ← hsec _, h])
-      have heq : ∀ q : g '' I', ENNReal.ofReal (Real.exp (-(s : ℝ) * (q.1.2 : ℝ))) =
-          ENNReal.ofReal (Real.exp (-(s : ℝ) * ((sec q).1.2 : ℝ))) := fun q ↦ by
-        rw [← congrArg Prod.snd (hsec q), hg2 (sec q).1]
+      have heq : ∀ q : g '' I', ENNReal.ofReal (Real.exp (-(s : ℝ) * (q.val.2 : ℝ))) =
+          ENNReal.ofReal (Real.exp (-(s : ℝ) * ((sec q).val.2 : ℝ))) := fun q ↦ by
+        rw [← congrArg Prod.snd (hsec q), hg2 (sec q).val]
       simp_rw [heq]
       exact tsum_comp_le_tsum_of_injective hinj
-        (fun p : I' ↦ ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.1.2 : ℝ))))
+        (fun p : I' ↦ ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.val.2 : ℝ))))
     exact (bowenCarathPremeasure_le_tsum ((hI.mono hI'sub).image g) hgN hgcov).trans <|
       htsum_img.trans (tsum_comp_le_tsum_of_injective (Set.inclusion_injective hI'sub)
-        (fun p : I ↦ ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.1.2 : ℝ)))))
+        (fun p : I ↦ ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.val.2 : ℝ)))))
 
 private lemma capCarathPremeasure_le_restrict_dim {f : X → X} {Z : Set X} (hf_inv : MapsTo f Z Z)
     (s : ℝ) (N : ℕ) (r : ℝ) :
@@ -595,7 +597,7 @@ private lemma capCarathPremeasure_le_restrict_dim {f : X → X} {Z : Set X} (hf_
   classical
   have hspan : IsMetricSpanning f Z N r (t.image Subtype.val : Set X) := fun y hy ↦ by
     obtain ⟨z, hzt, hyz⟩ := ht ⟨y, hy⟩ (mem_univ _)
-    refine ⟨z.1, Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hzt), fun k hk ↦ ?_⟩
+    refine ⟨z.val, Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hzt), fun k hk ↦ ?_⟩
     have hlt := hyz k hk
     rwa [Subtype.dist_eq, coe_restrict_iterate, coe_restrict_iterate] at hlt
   exact (iInf₂_le (t.image Subtype.val) hspan).trans (Nat.cast_le.mpr Finset.card_image_le)
@@ -608,7 +610,7 @@ private lemma upperCapScaleEntropy_le_bowenCarathScaleEntropy_of_isCompact {f : 
   -- Step 1: Build a finite open cover `𝒰` of `K` with diameter `≤ ε` and Lebesgue number `≥ ε / 4`.
   let fK : K → K := hf_inv.restrict f K K
   have hfK_cont : Continuous fK :=
-    Continuous.subtype_mk (hf_cont.comp continuous_subtype_val) (fun z ↦ hf_inv z.2)
+    Continuous.subtype_mk (hf_cont.comp continuous_subtypeVal) (fun z ↦ hf_inv z.property)
   have hK_cspace : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
   obtain ⟨t, ht_fin, ht_cov⟩ :=
     Metric.totallyBounded_iff.mp (isCompact_univ (X := K)).totallyBounded (ε / 4) (by positivity)
@@ -665,10 +667,10 @@ theorem bowenTopEntropy_eq_coverEntropy {f : X → X} (hf_cont : Continuous f) {
   refine le_antisymm (bowenTopEntropy_le_upperCapTopEntropy f K) ?_
   rw [upperCapTopEntropy_def]
   refine iSup_le fun ε ↦ ?_
-  have hε2 : 0 < ε.1 / 2 := half_pos ε.2
+  have hε2 : 0 < ε.val / 2 := half_pos ε.property
   have hle := upperCapScaleEntropy_le_bowenCarathScaleEntropy_of_isCompact
     hf_cont hK_comp hK_ne hf_inv hε2
-  rw [mul_div_cancel₀ ε.1 two_ne_zero] at hle
+  rw [mul_div_cancel₀ ε.val two_ne_zero] at hle
   exact hle.trans (bowenCarathScaleEntropy_le_bowenTopEntropy f K (by positivity))
 
 /-- **Pesin–Bowen Coincidence Theorem (lower capacity entropy)**: on any forward-invariant subset
@@ -740,7 +742,7 @@ theorem countable_eventuallyFalseShiftSet : eventuallyFalseShiftSet.Countable :=
       ⋃ N : ℕ, (fun w : Fin N → Bool ↦ fun k : ℕ ↦ if hk : k < N then w ⟨k, hk⟩ else false) ''
         Set.univ := by
     ext x; simp only [mem_eventuallyFalseShiftSet_iff, mem_iUnion, mem_image, mem_univ, true_and]
-    refine ⟨fun ⟨N, hxN⟩ ↦ ⟨N, fun k ↦ x k.1, funext fun k ↦ ?_⟩, ?_⟩
+    refine ⟨fun ⟨N, hxN⟩ ↦ ⟨N, fun k ↦ x k.val, funext fun k ↦ ?_⟩, ?_⟩
     · by_cases hk : k < N
       · exact dite_eq_left hk
       · rw [dite_eq_right hk, hxN k (by omega)]
@@ -789,7 +791,7 @@ theorem lowerCapTopEntropy_eventuallyFalseShiftSet_pos :
         metricSepMaxcard (oneSidedShift (A := Bool)) eventuallyFalseShiftSet n 1 := fun n _ ↦ by
     let embed : (Fin n → Bool) → (ℕ → Bool) := fun w k ↦ if hk : k < n then w ⟨k, hk⟩ else false
     have hinj : Function.Injective embed := fun w₁ w₂ heq ↦ funext fun j ↦ by
-      simpa [embed, j.2] using congrFun heq j.1
+      simpa [embed, j.isLt] using congrFun heq j.val
     let S : Finset (ℕ → Bool) := (Finset.univ : Finset (Fin n → Bool)).image embed
     have hS_sep : IsMetricSeparated (oneSidedShift (A := Bool))
         eventuallyFalseShiftSet n 1 (S : Set (ℕ → Bool)) := by
@@ -799,14 +801,14 @@ theorem lowerCapTopEntropy_eventuallyFalseShiftSet_pos :
       · obtain ⟨w₁, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx)
         obtain ⟨w₂, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hy)
         obtain ⟨j, hj⟩ := Function.ne_iff.mp (fun h ↦ hxy (congrArg embed h))
-        refine ⟨j.1, j.2, ?_⟩
-        have h0_ne : ((oneSidedShift (A := Bool))^[j.1] (embed w₁)) 0 ≠
-            ((oneSidedShift (A := Bool))^[j.1] (embed w₂)) 0 := by
-          simpa [oneSidedShift_iterate_apply, embed, j.2] using hj
-        have hne_s : (oneSidedShift (A := Bool))^[j.1] (embed w₁) ≠
-            (oneSidedShift (A := Bool))^[j.1] (embed w₂) := fun h ↦ h0_ne (congrFun h 0)
-        have hfd : PiNat.firstDiff ((oneSidedShift (A := Bool))^[j.1] (embed w₁))
-            ((oneSidedShift (A := Bool))^[j.1] (embed w₂)) = 0 := by
+        refine ⟨j.val, j.isLt, ?_⟩
+        have h0_ne : ((oneSidedShift (A := Bool))^[j.val] (embed w₁)) 0 ≠
+            ((oneSidedShift (A := Bool))^[j.val] (embed w₂)) 0 := by
+          simpa [oneSidedShift_iterate_apply, embed, j.isLt] using hj
+        have hne_s : (oneSidedShift (A := Bool))^[j.val] (embed w₁) ≠
+            (oneSidedShift (A := Bool))^[j.val] (embed w₂) := fun h ↦ h0_ne (congrFun h 0)
+        have hfd : PiNat.firstDiff ((oneSidedShift (A := Bool))^[j.val] (embed w₁))
+            ((oneSidedShift (A := Bool))^[j.val] (embed w₂)) = 0 := by
           by_contra hpos
           exact h0_ne (PiNat.apply_eq_of_lt_firstDiff (Nat.pos_of_ne_zero hpos))
         rw [PiNat.dist_eq_of_ne hne_s, hfd, pow_zero]
@@ -832,7 +834,7 @@ theorem lowerCapTopEntropy_eventuallyFalseShiftSet_pos :
   exact (EReal.toENNReal_le_toENNReal hpow).trans
     (le_iSup (fun ε : {ε : ℝ // 0 < ε} ↦
       (expGrowthInf fun n ↦
-        (metricSepMaxcard (oneSidedShift (A := Bool)) eventuallyFalseShiftSet n ε.1 :
+        (metricSepMaxcard (oneSidedShift (A := Bool)) eventuallyFalseShiftSet n ε.val :
           ℝ≥0∞)).toENNReal)
       ⟨1, zero_lt_one⟩)
 

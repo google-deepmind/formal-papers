@@ -35,6 +35,12 @@ bi-parabolic dominance.
   `Dynamics.exists_gt_forall_symmetricBiEllipticInclinationDeltaV_lt_biParabolicDeltaV`:
   exact algebraic difference formula and sharp $i = \pi / 3$ ($60^\circ$) Point-E threshold between
   finite-apoapsis symmetric bi-elliptic transfers and the equal-radius bi-parabolic limit.
+
+## References
+
+* Keziban Saloglu, Ehsan Taheri, *Classification and Feasibility Assessment of Infinitely Many
+  Iso-Impulse Three-Dimensional Trajectories*, arXiv:2501.01583 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

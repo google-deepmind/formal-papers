@@ -343,7 +343,7 @@ theorem evalSubspace_subspaceIndicator (S T : Submodule F V) :
       by simp [ιW, Projectivization.map_mk]⟩⟩
     subst hQ; induction Q using Projectivization.ind with | h w hw =>
     simp [ιW, Projectivization.map_mk, Projectivization.submodule_mk,
-      Submodule.span_singleton_le_iff_mem, w.2]
+      Submodule.span_singleton_le_iff_mem, w.property]
   rw [← himg, Finset.card_image_of_injective _ hιW_inj, Finset.card_univ,
     Fintype.card_eq_nat_card, Projectivization.card_of_finrank F W rfl, Nat.card_eq_fintype_card]
 
@@ -511,12 +511,12 @@ theorem exists_orthHyperplane_inf_eq {k : ℕ} {K : Submodule F (Fin k → F)}
   have hdual : Module.finrank F (Submodule.euclideanDual K) = 2 := by
     have h := Submodule.finrank_add_finrank_euclideanDual K; rw [Fintype.card_fin] at h; omega
   let e := Module.finBasisOfFinrankEq F (Submodule.euclideanDual K) hdual
-  let a : Fin k → F := (e 0).1; let b : Fin k → F := (e 1).1
+  let a : Fin k → F := (e 0).val; let b : Fin k → F := (e 1).val
   refine ⟨a, b, fun h ↦ e.ne_zero 0 (Subtype.ext h), fun h ↦ e.ne_zero 1 (Subtype.ext h),
     fun h ↦ Fin.zero_ne_one (e.injective (Subtype.ext h)), ?_⟩
   have hspan : Submodule.span F {a, b} = Submodule.euclideanDual K := by
     refine le_antisymm (Submodule.span_le.mpr fun x hx ↦ by
-      rcases hx with rfl | rfl <;> exact (e _).2) fun x hx ↦ ?_
+      rcases hx with rfl | rfl <;> exact (e _).property) fun x hx ↦ ?_
     have hxmap : x ∈ (Submodule.span F (Set.range e)).map (Submodule.euclideanDual K).subtype :=
       ⟨⟨x, hx⟩, by rw [e.span_eq]; trivial, rfl⟩
     rw [Submodule.map_span] at hxmap
@@ -724,19 +724,19 @@ theorem exists_pointMultiset_of_binary_linearCode {n k : ℕ}
   let σ : Fin n ≃ M.Coord :=
     { toFun := fun j ↦ let P := Projectivization.mk (ZMod 2) (G.col j) (hcol j)
         ⟨P, ef P ⟨j, by simp [fiber, P, hcol j]⟩⟩
-      invFun := fun x ↦ ((ef x.1).symm x.2).1
+      invFun := fun x ↦ ((ef x.1).symm x.2).val
       left_inv := fun _ ↦ by simp
       right_inv := fun ⟨P, idx⟩ ↦ by
-        set j : Fin n := ((ef P).symm idx).1
-        obtain ⟨_, hmk⟩ := (Finset.mem_filter.mp ((ef P).symm idx).2).2
+        set j : Fin n := ((ef P).symm idx).val
+        obtain ⟨_, hmk⟩ := (Finset.mem_filter.mp ((ef P).symm idx).property).2
         have haux : ∀ (Q : Projectivization (ZMod 2) (Fin k → ZMod 2)) (_ : Q = P)
             (hm : j ∈ fiber Q), (⟨Q, ef Q ⟨j, hm⟩⟩ : M.Coord) = ⟨P, idx⟩ := by
           rintro _ rfl hm; simp [j]
         exact haux _ hmk _ }
   have hvecMul : ∀ a : Fin k → ZMod 2,
       LinearEquiv.funCongrLeft (ZMod 2) (ZMod 2) σ.symm (a ᵥ* G) = M.evalLinearMap a := fun a ↦ by
-    ext ⟨P, idx⟩; obtain ⟨hcolj, hmk⟩ := (Finset.mem_filter.mp ((ef P).symm idx).2).2
-    change (a ᵥ* G) ((ef P).symm idx).1 = a ⬝ᵥ P.rep
+    ext ⟨P, idx⟩; obtain ⟨hcolj, hmk⟩ := (Finset.mem_filter.mp ((ef P).symm idx).property).2
+    change (a ᵥ* G) ((ef P).symm idx).val = a ⬝ᵥ P.rep
     rw [rep_eq_of_mk_eq_zmod_two hcolj hmk]; rfl
   have hperm : IsPermutationEquivalent C M.toLinearCode := by
     rw [isPermutationEquivalent_iff]; refine ⟨σ, ?_⟩; ext w
@@ -881,8 +881,8 @@ private lemma card_support_inter_evalLinearMap {k : ℕ}
   by_cases ha : P.submodule ≤ orthHyperplane a <;> by_cases hb : P.submodule ≤ orthHyperplane b <;>
     simp [ha, hb]
 
-/-- **Geometric characterization of binary self-orthogonality** (`\label{lem:coding-geometric-so}`):
-for any `k : ℕ` and `M : PointMultiset (ZMod 2) (Fin k → ZMod 2)` (not necessarily spanning),
+/-- **Geometric characterization of binary self-orthogonality**:
+for any `k: ℕ` and `M: PointMultiset (ZMod 2) (Fin k → ZMod 2)` (not necessarily spanning),
 `M.toLinearCode` is self-orthogonal iff `M.toPremultiset.IsGeomSO`. -/
 theorem PointMultiset.isSelfOrthogonal_toLinearCode_iff_isGeomSO {k : ℕ}
     [Fintype (Projectivization (ZMod 2) (Fin k → ZMod 2))]
@@ -956,7 +956,7 @@ theorem PointMultiset.isSelfOrthogonal_toLinearCode_iff_isGeomSO {k : ℕ}
       rw [PointMultiset.toPremultiset_evalSubspace, PointMultiset.toPremultiset_card,
         Int.ModEq] at hHa hHb hKab; omega
 
-/-- **Double-point subtraction** (`\label{lem:coding-minus-double-point}`): removing multiplicity
+/-- **Double-point subtraction**: removing multiplicity
 `2` from a point `P` with `3 ≤ M P` in a spanning binary SO multiset preserves spanning and
 `IsGeomSO`, decreases cardinality by `2`, and lowers the minimum-distance bound by at most `2`. -/
 theorem PointMultiset.minus_double_point {k d : ℕ}
@@ -1068,7 +1068,7 @@ theorem card_solomonStifflerMultiset [Fintype F] {k l : ℕ}
     Module.finrank_fin_fun] at h
   simp_rw [← PointMultiset.card_def, card_subspaceIndicator] at h; exact h
 
-/-- **Solomon–Stiffler hyperplane weight bound** (`\label{thm:coding-solomon-stiffler}`):
+/-- **Solomon–Stiffler hyperplane weight bound**:
 for `1 ≤ k`, if `1 ≤ finrank F (S j)` for all `j`, then
 `σ * q ^ (k - 1) ≤ (M.card - M.evalSubspace H) + ∑ j, q ^ (finrank F (S j) - 1)`. -/
 theorem le_card_sub_evalSubspace_solomonStifflerMultiset [Fintype F] {k l : ℕ} (hk : 1 ≤ k)
@@ -1261,7 +1261,7 @@ theorem isGeomSO_embedHyperplane {U V : Type*} [AddCommGroup U] [Module (ZMod 2)
             hso.2 (S.comap f) (by omega)
   exact ⟨fun H hH ↦ hstep H (by omega), fun K hK ↦ hstep K (by omega)⟩
 
-/-- **Hyperplane insertion for binary self-orthogonal codes** (`\label{lem:coding-insert}`):
+/-- **Hyperplane insertion for binary self-orthogonal codes**:
 embedding a binary SO multiset `M'` in `PG(k - 2, 2)` into a hyperplane `H₀` of weight `w` of a
 spanning binary SO multiset `M` in `PG(k - 1, 2)` (`2 ≤ k`) yields a spanning binary SO multiset
 and `[M.card + M'.card, k, min (d + d') w]_2` self-orthogonal linear code. -/
@@ -1342,7 +1342,7 @@ end HyperplaneInsertion
 section BeutelspacherBu
 
 /-- **Beutelspacher (1975) / Bu (1980) subspace partition theorem**
-(`\label{thm:coding-beutelspacher-bu}`): for any finite field `F` of size `q` and `F`-vector space
+: for any finite field `F` of size `q` and `F`-vector space
 `V` of dimension `k` with `r < k ≤ 2 * r`, `V \ {0}` is partitioned into one `r`-dimensional
 subspace `K` and `q ^ r` `(k - r)`-dimensional subspaces `T i`. -/
 theorem exists_beutelspacherBu_partition {F V : Type*} [Field F] [Fintype F]
@@ -1363,16 +1363,16 @@ theorem exists_beutelspacherBu_partition {F V : Type*} [Field F] [Fintype F]
     rw [Fintype.card_eq_nat_card, FiniteField.natCard_extension, Nat.card_eq_fintype_card]
   let bE := Module.finBasisOfFinrankEq F E hE_finrank
   let W : Submodule F E :=
-    Submodule.span F (Set.range fun j : Fin s ↦ bE ⟨j.1, lt_of_lt_of_le j.2 (by omega)⟩)
+    Submodule.span F (Set.range fun j : Fin s ↦ bE ⟨j.val, lt_of_lt_of_le j.isLt (by omega)⟩)
   have hW_dim : Module.finrank F W = s := by
-    have hli : LinearIndependent F (fun j : Fin s ↦ bE ⟨j.1, lt_of_lt_of_le j.2 (by omega)⟩) :=
+    have hli : LinearIndependent F (fun j : Fin s ↦ bE ⟨j.val, lt_of_lt_of_le j.isLt (by omega)⟩) :=
       bE.linearIndependent.comp _ (fun _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
     rw [finrank_span_eq_card hli, Fintype.card_fin]
   let φ : (E × W) ≃ₗ[F] V :=
     LinearEquiv.ofFinrankEq (E × W) V (by rw [Module.finrank_prod, hE_finrank, hW_dim]; omega)
   let K₀ : Submodule F (E × W) := LinearMap.range (LinearMap.inl F E W)
   let graphMap : E → (W →ₗ[F] E × W) := fun a ↦
-    { toFun := fun w ↦ (a * w.1, w), map_add' := fun _ _ ↦ by ext <;> simp [mul_add]
+    { toFun := fun w ↦ (a * w.val, w), map_add' := fun _ _ ↦ by ext <;> simp [mul_add]
       map_smul' := fun _ _ ↦ by ext <;> [(simp [Algebra.smul_def]; ring); simp] }
   let T₀ : E → Submodule F (E × W) := fun a ↦ LinearMap.range (graphMap a)
   have hK₀T₀ : ∀ a : E, K₀ ⊓ T₀ a = ⊥ := fun a ↦ by
@@ -1385,8 +1385,9 @@ theorem exists_beutelspacherBu_partition {F V : Type*} [Field F] [Fintype F]
   have hT₀T₀ : ∀ a b : E, a ≠ b → T₀ a ⊓ T₀ b = ⊥ := fun a b hab ↦ by
     rw [eq_bot_iff]; rintro ⟨x, w⟩ ⟨⟨w₁, hw₁⟩, ⟨w₂, hw₂⟩⟩
     have h12 : w₁ = w₂ := (congrArg Prod.snd hw₁).trans (congrArg Prod.snd hw₂).symm; subst h12
-    have hmul : a * w₁.1 = b * w₁.1 := (congrArg Prod.fst hw₁).trans (congrArg Prod.fst hw₂).symm
-    have hw₁0 : w₁.1 = 0 :=
+    have hmul : a * w₁.val = b * w₁.val :=
+      (congrArg Prod.fst hw₁).trans (congrArg Prod.fst hw₂).symm
+    have hw₁0 : w₁.val = 0 :=
       (mul_eq_zero.mp (by rw [sub_mul, hmul, sub_self])).resolve_left (sub_ne_zero.mpr hab)
     exact (Submodule.mem_bot F).mpr (Prod.ext
       (by have h1 := congrArg Prod.fst hw₁; dsimp [graphMap] at h1; rw [hw₁0] at h1

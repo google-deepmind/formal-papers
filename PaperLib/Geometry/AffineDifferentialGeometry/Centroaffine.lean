@@ -4,7 +4,10 @@ public import PaperLib.Geometry.AffineDifferentialGeometry.AffineSphere
 public import PaperLib.Geometry.AffineDifferentialGeometry.RadialHomeomorphism
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
@@ -188,7 +191,8 @@ private theorem differentiableAt_centroSplittingCLM {x : V → E} {p : V}
     exact heq ▸ (hx.differentiableAt (by norm_num)).neg
   have hsmul : DifferentiableAt ℝ
       (fun q ↦ (ContinuousLinearMap.id ℝ ℝ).smulRight (posNormal x q)) p :=
-    (ContinuousLinearMap.smulRightL ℝ ℝ E (ContinuousLinearMap.id ℝ ℝ)).differentiableAt.comp p hpos
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ E
+      (ContinuousLinearMap.id ℝ ℝ)).differentiableAt.comp p hpos
   have heq : centroSplittingCLM x = fun q ↦ (ContinuousLinearMap.coprodEquivL ℝ :
       ((V →L[ℝ] E) × (ℝ →L[ℝ] E)) ≃L[ℝ] ((V × ℝ) →L[ℝ] E))
         (fderiv ℝ x q, (ContinuousLinearMap.id ℝ ℝ).smulRight (posNormal x q)) :=
@@ -903,7 +907,7 @@ private theorem differentiableAt_frameMatchCLM {x₁ x₂ : V → E} {p : V}
     ((ContinuousLinearMap.compL ℝ E V E).differentiableAt.comp p hDx₂).clm_apply
       (differentiableAt_tangentialProj_posNormal ht₁ hx₁)
   have h2 : DifferentiableAt ℝ (fun q ↦ (conormal x₁ q).smulRight (x₂ q)) p :=
-    ((ContinuousLinearMap.smulRightL ℝ E E).differentiableAt.comp p
+    ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).differentiableAt.comp p
       (differentiableAt_conormal ht₁ hx₁)).clm_apply (hx₂.differentiableAt (by norm_num))
   exact h1.add h2
 

@@ -10,7 +10,6 @@ public import PaperLib.Geometry.Lie.ComplexGroup.SubgroupQuotient
 public import PaperLib.Meta.Megatheorem
 public import PaperLib.Topology.LocallyCompactGroupLie.SolvableRadical
 
-import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.Topology.Homotopy.Lifting
 import PaperLib.Geometry.Lie.IdealSubgroup
 import PaperLib.Geometry.Lie.IntegralLeaf.IdealClosure
@@ -72,6 +71,8 @@ compact subgroup with `Lie(K) ≤ S`:
 * J. Hilgert and K.-H. Neeb, *Structure and Geometry of Lie Groups*, Springer Monographs in
   Mathematics, Springer, New York, 2012, Theorem 14.5.3 & Corollary 14.5.6, pp. 554–556,
   DOI: `10.1007/978-0-387-84794-8`.
+* Oleg Aristov, *The structure of the linearizer of a connected complex Lie group*,
+  arXiv:2203.04145 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,48 +87,6 @@ namespace PaperLib.LieGroup
 section RealClosedness
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-private lemma Ad_lieExp_mem_of_lieSubalgebra
-    {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [TopologicalSpace G] [ChartedSpace E G] [Group G] [LieGroup 𝓘(ℝ, E) ∞ G] [T2Space G]
-    (S : LieSubalgebra ℝ (LeftInvariantDerivation 𝓘(ℝ, E) G))
-    {Y X : LeftInvariantDerivation 𝓘(ℝ, E) G} (hY : Y ∈ S) (hX : X ∈ S) :
-    Ad (I := 𝓘(ℝ, E)) (lieExp (I := 𝓘(ℝ, E)) Y) X ∈ S := by
-  let V := LeftInvariantDerivation 𝓘(ℝ, E) G
-  have _ : FiniteDimensional ℝ V :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  have _ : CompleteSpace (V →L[ℝ] V) := FiniteDimensional.completeSpace ℝ (V →L[ℝ] V)
-  let T : V →L[ℝ] V := LinearMap.toContinuousLinearMap (LieAlgebra.ad ℝ V Y)
-  have hpow : ∀ n : ℕ, (T ^ n) X ∈ S := by
-    intro n
-    induction n with
-    | zero => simpa using hX
-    | succ n ih =>
-      rw [pow_succ', ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
-      exact S.lie_mem hY ih
-  have hsum : HasSum (fun n : ℕ ↦ (NormedSpace.expSeries ℝ (V →L[ℝ] V) n fun _ ↦ T) X)
-      (NormedSpace.exp T X) := by
-    have hseries := NormedSpace.expSeries_hasSum_exp (𝕂 := ℝ) T
-    exact hseries.map (ContinuousLinearMap.apply ℝ V X)
-      (ContinuousLinearMap.apply ℝ V X).continuous
-  have htend : Tendsto
-      (fun N : ℕ ↦ ∑ n ∈ Finset.range N, (NormedSpace.expSeries ℝ (V →L[ℝ] V) n fun _ ↦ T) X)
-      atTop (𝓝 (NormedSpace.exp T X)) :=
-    hsum.tendsto_sum_nat
-  have hmem_partial : ∀ N : ℕ,
-      (∑ n ∈ Finset.range N, (NormedSpace.expSeries ℝ (V →L[ℝ] V) n fun _ ↦ T) X) ∈
-        (S.toSubmodule : Set V) := by
-    intro N
-    refine S.toSubmodule.sum_mem fun n _ ↦ ?_
-    rw [NormedSpace.expSeries_apply_eq]
-    exact S.toSubmodule.smul_mem _ (hpow n)
-  have hS_closed : IsClosed (S.toSubmodule : Set V) :=
-    Submodule.isClosed_of_finiteDimensional S.toSubmodule
-  have hmem_exp : NormedSpace.exp T X ∈ (S.toSubmodule : Set V) :=
-    hS_closed.mem_of_tendsto htend (Eventually.of_forall hmem_partial)
-  have hAd := DFunLike.congr_fun (LeftInvariantDerivation.Ad_lieExp (I := 𝓘(ℝ, E)) Y) X
-  simpa only [ContinuousLinearEquiv.coe_coe, LinearEquiv.coe_toContinuousLinearEquiv',
-    LieEquiv.coe_toLinearEquiv] using hAd ▸ hmem_exp
 
 private lemma Ad_mem_of_mem_closure_lieExp
     {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -144,28 +103,28 @@ private lemma Ad_mem_of_mem_closure_lieExp
   let H_stab : Subgroup G :=
     { carrier := {h : G | ∀ Z ∈ S, Ad (I := 𝓘(ℝ, E)) h Z ∈ S}
       one_mem' := fun Z hZ ↦ by
-        rw [Ad_one, LieEquiv.refl_apply]
+        rw [map_one, LieEquiv.one_eq_refl, LieEquiv.refl_apply]
         exact hZ
       mul_mem' := fun {a b} ha hb Z hZ ↦ by
-        rw [Ad_mul, LieEquiv.trans_apply]
+        rw [map_mul, LieEquiv.mul_eq_trans, LieEquiv.trans_apply]
         exact ha _ (hb Z hZ)
       inv_mem' := fun {a} ha Z hZ ↦ by
         let f : S.toSubmodule →ₗ[ℝ] S.toSubmodule :=
-          { toFun := fun x ↦ ⟨Ad (I := 𝓘(ℝ, E)) a x.1, ha x.1 x.2⟩
-            map_add' := fun x y ↦ Subtype.ext ((Ad (I := 𝓘(ℝ, E)) a).map_add x.1 y.1)
-            map_smul' := fun r x ↦ Subtype.ext ((Ad (I := 𝓘(ℝ, E)) a).map_smul r x.1) }
+          { toFun := fun x ↦ ⟨Ad (I := 𝓘(ℝ, E)) a x.val, ha x.val x.property⟩
+            map_add' := fun x y ↦ Subtype.ext ((Ad (I := 𝓘(ℝ, E)) a).map_add x.val y.val)
+            map_smul' := fun r x ↦ Subtype.ext ((Ad (I := 𝓘(ℝ, E)) a).map_smul r x.val) }
         have hf_inj : Function.Injective f := fun x y hxy ↦
           Subtype.ext ((Ad (I := 𝓘(ℝ, E)) a).injective (congrArg Subtype.val hxy))
         have hf_surj : Function.Surjective f := LinearMap.surjective_of_injective hf_inj
         obtain ⟨y, hy⟩ := hf_surj ⟨Z, hZ⟩
-        have hy' : Ad (I := 𝓘(ℝ, E)) a y.1 = Z := congrArg Subtype.val hy
-        rw [Ad_inv, ← hy', LieEquiv.symm_apply_apply]
-        exact y.2 }
+        have hy' : Ad (I := 𝓘(ℝ, E)) a y.val = Z := congrArg Subtype.val hy
+        rw [map_inv, LieEquiv.inv_eq_symm, ← hy', LieEquiv.symm_apply_apply]
+        exact y.property }
   have hle : Subgroup.closure
       (lieExp (I := 𝓘(ℝ, E)) '' (S : Set (LeftInvariantDerivation 𝓘(ℝ, E) G))) ≤ H_stab := by
     rw [Subgroup.closure_le]
     rintro _ ⟨Y, hY, rfl⟩ Z hZ
-    exact Ad_lieExp_mem_of_lieSubalgebra S hY hZ
+    exact Ad_lieExp_mem_of_forall_lie_mem (S := S.toSubmodule) (fun _ hZ' ↦ S.lie_mem hY hZ') hZ
   exact hle hg X hX
 
 private lemma Ad_mem_of_mem_topologicalClosure_closure_lieExp
@@ -217,7 +176,7 @@ private lemma isPreconnected_closure_lieExp
                     Subgroup.subset_closure ⟨(t : ℝ) • X, S.smul_mem (t : ℝ) hX, rfl⟩⟩
                 continuous_toFun := Continuous.subtype_mk
                   ((contMDiff_lieExp (I := 𝓘(ℝ, E)) (G := G)).continuous.comp
-                    (continuous_subtype_val.smul continuous_const)) _
+                    (continuous_subtypeVal.smul continuous_const)) _
                 source' := Subtype.ext (by simp [lieExp_zero])
                 target' := Subtype.ext (by simp) }⟩
     | one => exact Joined.refl 1
@@ -249,24 +208,11 @@ private lemma lie_mem_of_mem_lieSubalgebraOfSubgroup_topologicalClosure
         (lieExp (I := 𝓘(ℝ, E)) ''
           (S : Set (LeftInvariantDerivation 𝓘(ℝ, E) G)))).topologicalClosure)
     (hX : X ∈ S) :
-    ⁅Y, X⁆ ∈ S := by
-  let V := LeftInvariantDerivation 𝓘(ℝ, E) G
-  have _ : FiniteDimensional ℝ V :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  let L := (Subgroup.closure (lieExp (I := 𝓘(ℝ, E)) '' (S : Set V))).topologicalClosure
-  have hL_closed : IsClosed (L : Set G) := Subgroup.isClosed_topologicalClosure _
-  let φ : ℝ → V := fun s ↦ Ad (I := 𝓘(ℝ, E)) (lieExp (I := 𝓘(ℝ, E)) (s • Y)) X
-  have hφ_mem : ∀ s : ℝ, φ s ∈ (S.toSubmodule : Set V) := fun s ↦
+    ⁅Y, X⁆ ∈ S :=
+  lie_mem_of_forall_Ad_lieExp_smul_mem (S := S.toSubmodule) fun s ↦
     Ad_mem_of_mem_topologicalClosure_closure_lieExp S
-      (lieExp_smul_mem_of_mem_lieSubalgebraOfSubgroup hL_closed hY s) hX
-  have hderiv : HasDerivAt φ ⁅Y, X⁆ 0 := hasDerivAt_Ad_lieExp_smul_apply_zero Y X
-  have hslope : ∀ s : ℝ, slope φ 0 s ∈ (S.toSubmodule : Set V) := fun s ↦ by
-    rw [slope_def_module]
-    exact S.toSubmodule.smul_mem _ (S.toSubmodule.sub_mem (hφ_mem s) (hφ_mem 0))
-  have hS_closed : IsClosed (S.toSubmodule : Set V) :=
-    Submodule.isClosed_of_finiteDimensional S.toSubmodule
-  exact hS_closed.mem_of_tendsto (hasDerivAt_iff_tendsto_slope.mp hderiv)
-    (Eventually.of_forall hslope)
+      (lieExp_smul_mem_of_mem_lieSubalgebraOfSubgroup (Subgroup.isClosed_topologicalClosure _) hY s)
+      hX
 
 private lemma isMaximalCompact_subgroupOf_of_le
     {G : Type*} [Group G] [TopologicalSpace G] {K L : Subgroup G}
@@ -285,7 +231,7 @@ private lemma isMaximalCompact_subgroupOf_of_le
     exact hcoe.symm ▸ hK.isCompact
   · have hM_map_comp : IsCompact ((M.map L.subtype : Subgroup G) : Set G) := by
       rw [Subgroup.coe_map]
-      exact hM_comp.image continuous_subtype_val
+      exact hM_comp.image continuous_subtypeVal
     have hK_le_map : K ≤ M.map L.subtype := fun g hg ↦
       ⟨⟨g, hKL hg⟩, hle hg, rfl⟩
     have heq : K = M.map L.subtype :=
@@ -494,14 +440,14 @@ theorem isClosed_closure_lieExp_of_lieSubalgebra_le
         continuous_toFun := continuous_fst.comp (eSplit.symm.continuous.comp γ.continuous)
         source' := by simp [γ.source, he1]
         target' := by simp [γ.target, he1] }
-    let βL : Path (1 : L) 1 := β.map continuous_subtype_val
+    let βL : Path (1 : L) 1 := β.map continuous_subtypeVal
     have hhom : Path.Homotopic βL γ := by
       let f : unitInterval × unitInterval → KL × _ := fun p ↦ eSplit.symm (γ p.2)
       have hf : Continuous f := eSplit.symm.continuous.comp (γ.continuous.comp continuous_snd)
       refine ⟨{ toFun := fun p ↦ eSplit ((f p).1, (p.1 : ℝ) • (f p).2)
                 continuous_toFun := eSplit.continuous.comp (Continuous.prodMk
                   (continuous_fst.comp hf)
-                  (Continuous.smul (continuous_subtype_val.comp continuous_fst)
+                  (Continuous.smul (continuous_subtypeVal.comp continuous_fst)
                     (continuous_snd.comp hf)))
                 map_zero_left := fun t ↦ by
                   simp only [f, Set.Icc.coe_zero, zero_smul]
@@ -531,7 +477,7 @@ theorem isClosed_closure_lieExp_of_lieSubalgebra_le
         congrFun (hp_cov.liftPath_lifts βL.toContinuousMap 1 (by simp [βL.source])) t
       change pCont (βtilde t) ∈ KL
       rw [hproj]
-      exact (β t).2
+      exact (β t).property
     let γP : C(unitInterval, P) :=
       ⟨fun t ↦ ⟨βtilde t, hβtilde_mem_P t⟩, βtilde.continuous.subtype_mk hβtilde_mem_P⟩
     have hclopen_pre : IsClopen (γP ⁻¹' (Htilde.subgroupOf P : Set P)) :=
@@ -613,7 +559,8 @@ subalgebra has underlying `ℂ`-submodule `(complexSpanLieSubalgebra E G K).toSu
 theorem isComplexLieSubgroup_complexSpanIntegralSubgroup {E G : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace G] [ChartedSpace E G] [Group G] [LieGroup 𝓘(ℂ, E) ω G]
-    [ConnectedSpace G] {K : Subgroup G} (hK : IsMaximalCompactSubgroup K) :
+    [ConnectedSpace G] {K : Subgroup G}
+    (hK : Maximal (fun L : Subgroup G ↦ IsCompact (L : Set G)) K) :
     ∃ hKstar : IsComplexLieSubgroup E (complexSpanIntegralSubgroup E G K),
       (complexLieSubalgebra E (complexSpanIntegralSubgroup E G K) hKstar).toSubmodule =
         (let _ : LieGroup 𝓘(ℂ, E) (minSmoothness ℂ 3) G := LieGroup.of_le le_top
@@ -651,12 +598,12 @@ theorem isComplexLieSubgroup_complexSpanIntegralSubgroup {E G : Type*}
     · rintro ⟨_, ⟨X, hX, rfl⟩, rfl⟩
       exact ⟨X, hX, complexLieExp_def X⟩
   -- `K` is maximal compact in `G`, hence connected and contained in `K*`.
-  have hK_max : K.IsMaximalCompact := Subgroup.isMaximalCompact_iff.mpr
-    ⟨hK.isCompact, fun L hL hle ↦ ((isMaximalCompactSubgroup_iff.mp hK).2 L hL hle).symm⟩
+  have hK_max : K.IsMaximalCompact :=
+    Subgroup.isMaximalCompact_iff.mpr ⟨hK.prop, fun _ hL hle ↦ hK.eq_of_le hL hle⟩
   have hG_lie : _root_.TopologicalGroup.IsFiniteDimRealLieGroup G :=
     _root_.TopologicalGroup.isFiniteDimRealLieGroup_of_lieGroup (E := E) (G := G)
   obtain ⟨K', hKK', hK'_max, eG, _⟩ :=
-    PaperLib.TopologicalGroup.exists_maxCompact_prod_euclidean_fixing_subgroup hG_lie hK.isCompact
+    PaperLib.TopologicalGroup.exists_maxCompact_prod_euclidean_fixing_subgroup hG_lie hK.prop
   have hK'_eq : K' = K := (hK_max.eq_of_le hK'_max.isCompact hKK').symm
   subst K'
   have _ : ConnectedSpace K :=
@@ -666,7 +613,7 @@ theorem isComplexLieSubgroup_complexSpanIntegralSubgroup {E G : Type*}
     ⟨r.symm D, mem_complexSpanLieSubalgebra_of_mem_real hD, r.apply_symm_apply D⟩
   have hK_le : K ≤ Subgroup.closure
       (lieExp (I := 𝓘(ℝ, E)) '' (S_R : Set (LeftInvariantDerivation 𝓘(ℝ, E) G))) := by
-    let dK := EmbeddedLieSubgroupData.ofIsClosed (I := 𝓘(ℝ, E)) hK.isCompact.isClosed
+    let dK := EmbeddedLieSubgroupData.ofIsClosed (I := 𝓘(ℝ, E)) hK.prop.isClosed
     let EK := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, E)) K).toSubmodule
     let _ : ChartedSpace EK K := dK.chartedSpace
     let _ : LieGroup 𝓘(ℝ, EK) ∞ K := dK.lieGroup

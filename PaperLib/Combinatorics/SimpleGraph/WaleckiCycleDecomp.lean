@@ -50,6 +50,11 @@ decomposition) and the sharp $n = 2$ impossibility boundaries on both `SimpleGra
   `Graph.not_exists_doubleComplete_cycleDecomposition_fin_two`,
   `SimpleGraph.not_exists_doubleComplete_cycleDecomposition_fin_two`: sharp small-$n$
   boundary witnesses on `Fin 3` (2-cycle multigraph decomposition) and `Fin 2`.
+
+## References
+
+* Stacie Baumann, Mika Olufemi, Stafford Yerger, *Embedding equitable (s,p)-edge-colorings of
+  $K_n$*, arXiv:2610.07546 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,7 +96,7 @@ def waleckiZeroCycleGraph (m : ℕ) : SimpleGraph (Option (ZMod m)) :=
   SimpleGraph.fromEdgeSet
     ({s(none, some (waleckiZigzagVertex m 0)), s(none, some (waleckiZigzagVertex m (m - 2)))} ∪
       {e | ∃ j : Fin (m - 2),
-        e = s(some (waleckiZigzagVertex m j.1), some (waleckiZigzagVertex m (j.1 + 1)))})
+        e = s(some (waleckiZigzagVertex m j.val), some (waleckiZigzagVertex m (j.val + 1)))})
 
 /-- Unfolding characterization of `SimpleGraph.waleckiZeroCycleGraph`. -/
 theorem waleckiZeroCycleGraph_def (m : ℕ) :
@@ -100,8 +105,8 @@ theorem waleckiZeroCycleGraph_def (m : ℕ) :
         ({s(none, some (waleckiZigzagVertex m 0)),
           s(none, some (waleckiZigzagVertex m (m - 2)))} ∪
           {e | ∃ j : Fin (m - 2),
-            e = s(some (waleckiZigzagVertex m j.1),
-              some (waleckiZigzagVertex m (j.1 + 1)))}) := (rfl)
+            e = s(some (waleckiZigzagVertex m j.val),
+              some (waleckiZigzagVertex m (j.val + 1)))}) := (rfl)
 
 /-- The Walecki cycle family on `Option (ZMod m)` indexed by the omitted vertex `p`:
 `waleckiCycleGraph m none` is `waleckiBaseCycleGraph m`, while `waleckiCycleGraph m (some t)`
@@ -307,7 +312,8 @@ private theorem waleckiZeroCycleGraph_adj_iff {m : ℕ} (hm : 3 ≤ m) (u v : Op
       s(u, v) = s(none, some (waleckiZigzagVertex m 0)) ∨
       s(u, v) = s(none, some (waleckiZigzagVertex m (m - 2))) ∨
       ∃ j : Fin (m - 2),
-        s(u, v) = s(some (waleckiZigzagVertex m j.1), some (waleckiZigzagVertex m (j.1 + 1))) := by
+        s(u, v) = s(some (waleckiZigzagVertex m j.val), some (waleckiZigzagVertex m (j.val +
+            1))) := by
   rw [waleckiZeroCycleGraph_def, fromEdgeSet_adj]
   simp only [mem_union, mem_insert_iff, mem_singleton_iff, mem_ofPred_eq, ne_eq]
   refine ⟨fun ⟨h, _⟩ ↦ by tauto, fun h ↦ ⟨by tauto, fun huv ↦ ?_⟩⟩
@@ -316,9 +322,9 @@ private theorem waleckiZeroCycleGraph_adj_iff {m : ℕ} (hm : 3 ≤ m) (u v : Op
   · rcases Sym2.eq_iff.mp h with ⟨⟨⟩, ⟨⟩⟩ | ⟨⟨⟩, ⟨⟩⟩
   · rcases Sym2.eq_iff.mp h with ⟨⟨⟩, ⟨⟩⟩ | ⟨⟨⟩, ⟨⟩⟩
   · rcases Sym2.eq_iff.mp h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact absurd (waleckiZigzagVertex_inj hm (i := j.1) (j := j.1 + 1)
+    · exact absurd (waleckiZigzagVertex_inj hm (i := j.val) (j := j.val + 1)
         (by omega) (by omega) (Option.some.inj (h1.symm.trans h2))) (by omega)
-    · exact absurd (waleckiZigzagVertex_inj hm (i := j.1 + 1) (j := j.1)
+    · exact absurd (waleckiZigzagVertex_inj hm (i := j.val + 1) (j := j.val)
         (by omega) (by omega) (Option.some.inj (h1.symm.trans h2))) (by omega)
 
 private def zigzagDownWalk (m : ℕ) (hm : 3 ≤ m) :
@@ -444,7 +450,7 @@ theorem isCycle_waleckiZeroCycleGraph {m : ℕ} (hm : 3 ≤ m) :
     · exact Or.inr (Or.inr (h0.trans Sym2.eq_swap))
     · exact Or.inl hm2
     · rw [hj, Sym2.eq_swap]
-      exact Or.inr (Or.inl (mem_edges_zigzagDownWalk m hm (m - 2) le_rfl j.1 j.2))
+      exact Or.inr (Or.inl (mem_edges_zigzagDownWalk m hm (m - 2) le_rfl j.val j.isLt))
 
 /-- Every graph `waleckiCycleGraph m p` (`3 ≤ m`) is a single cycle of length `m` spanning
 `{q | q ≠ p}`. -/
@@ -571,9 +577,9 @@ private theorem ncard_waleckiCycleGraph_none_some {m : ℕ} (hm : 3 ≤ m) (x : 
 
 private theorem count_zigzag_diff_plus_neg {m : ℕ} (hm : 3 ≤ m) {d : ZMod m} (hd : d ≠ 0) :
     ((Finset.univ.filter fun j : Fin (m - 2) ↦
-        waleckiZigzagVertex m (j.1 + 1) - waleckiZigzagVertex m j.1 = d).card +
+        waleckiZigzagVertex m (j.val + 1) - waleckiZigzagVertex m j.val = d).card +
      (Finset.univ.filter fun j : Fin (m - 2) ↦
-        waleckiZigzagVertex m (j.1 + 1) - waleckiZigzagVertex m j.1 = -d).card) =
+        waleckiZigzagVertex m (j.val + 1) - waleckiZigzagVertex m j.val = -d).card) =
       if d = 1 ∨ d = -1 then 1 else 2 := by
   classical
   let _ : NeZero m := ⟨by omega⟩
@@ -584,28 +590,28 @@ private theorem count_zigzag_diff_plus_neg {m : ℕ} (hm : 3 ≤ m) {d : ZMod m}
   have hndv : (-d).val = m - d.val := ZMod.val_neg_of_ne_zero d
   have hsum_eq :
       ((Finset.univ.filter fun j : Fin (m - 2) ↦
-          waleckiZigzagVertex m (j.1 + 1) - waleckiZigzagVertex m j.1 = d).card +
+          waleckiZigzagVertex m (j.val + 1) - waleckiZigzagVertex m j.val = d).card +
        (Finset.univ.filter fun j : Fin (m - 2) ↦
-          waleckiZigzagVertex m (j.1 + 1) - waleckiZigzagVertex m j.1 = -d).card) =
-      ((Finset.univ.filter fun j : Fin (m - 2) ↦ j.1 + 2 = d.val).card +
-       (Finset.univ.filter fun j : Fin (m - 2) ↦ j.1 + 2 = m - d.val).card) := by
+          waleckiZigzagVertex m (j.val + 1) - waleckiZigzagVertex m j.val = -d).card) =
+      ((Finset.univ.filter fun j : Fin (m - 2) ↦ j.val + 2 = d.val).card +
+       (Finset.univ.filter fun j : Fin (m - 2) ↦ j.val + 2 = m - d.val).card) := by
     simp only [Finset.card_filter, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    let r : ZMod m := ((j.1 + 2 : ℕ) : ZMod m)
-    have hr_val : r.val = j.1 + 2 := by
+    let r : ZMod m := ((j.val + 2 : ℕ) : ZMod m)
+    have hr_val : r.val = j.val + 2 := by
       dsimp only [r]; rw [ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)]
-    have hrd : (r = d) ↔ (j.1 + 2 = d.val) := by rw [← (ZMod.val_injective m).eq_iff, hr_val]
-    have hrnd : (r = -d) ↔ (j.1 + 2 = m - d.val) := by
+    have hrd : (r = d) ↔ (j.val + 2 = d.val) := by rw [← (ZMod.val_injective m).eq_iff, hr_val]
+    have hrnd : (r = -d) ↔ (j.val + 2 = m - d.val) := by
       rw [← (ZMod.val_injective m).eq_iff, hr_val, hndv]
     rw [waleckiZigzagVertex_succ_sub]
-    change (if (if Even j.1 then -r else r) = d then 1 else 0) +
-        (if (if Even j.1 then -r else r) = -d then 1 else 0) = _
-    by_cases he : Even j.1
+    change (if (if Even j.val then -r else r) = d then 1 else 0) +
+        (if (if Even j.val then -r else r) = -d then 1 else 0) = _
+    by_cases he : Even j.val
     · simp only [he, ↓reduceIte, neg_eq_iff_eq_neg, neg_neg, hrd, hrnd]; exact add_comm _ _
     · simp only [he, ↓reduceIte, hrd, hrnd]
   rw [hsum_eq]
   have hcount : ∀ v : ℕ, 1 ≤ v → v < m →
-      (Finset.univ.filter fun j : Fin (m - 2) ↦ j.1 + 2 = v).card = if v = 1 then 0 else 1 := by
+      (Finset.univ.filter fun j : Fin (m - 2) ↦ j.val + 2 = v).card = if v = 1 then 0 else 1 := by
     intro v hv1 hvm
     split_ifs with hv_eq
     · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]; intro j _; omega
@@ -638,41 +644,41 @@ private theorem ncard_waleckiCycleGraph_some_some {m : ℕ} (hm : 3 ≤ m)
   let d : ZMod m := y - x
   have hd : d ≠ 0 := sub_ne_zero.mpr hxy.symm
   let S₁ := Finset.univ.filter fun j : Fin (m - 2) ↦
-    waleckiZigzagVertex m (j.1 + 1) - waleckiZigzagVertex m j.1 = d
+    waleckiZigzagVertex m (j.val + 1) - waleckiZigzagVertex m j.val = d
   let S₂ := Finset.univ.filter fun j : Fin (m - 2) ↦
-    waleckiZigzagVertex m (j.1 + 1) - waleckiZigzagVertex m j.1 = -d
+    waleckiZigzagVertex m (j.val + 1) - waleckiZigzagVertex m j.val = -d
   let T : Finset (ZMod m) :=
-    S₁.image (fun j ↦ x - waleckiZigzagVertex m j.1) ∪
-    S₂.image (fun j ↦ x - waleckiZigzagVertex m (j.1 + 1))
-  have hinj₁ : Set.InjOn (fun j : Fin (m - 2) ↦ x - waleckiZigzagVertex m j.1) S₁ :=
+    S₁.image (fun j ↦ x - waleckiZigzagVertex m j.val) ∪
+    S₂.image (fun j ↦ x - waleckiZigzagVertex m (j.val + 1))
+  have hinj₁ : Set.InjOn (fun j : Fin (m - 2) ↦ x - waleckiZigzagVertex m j.val) S₁ :=
     fun j₁ _ j₂ _ heq ↦ Fin.ext
       (waleckiZigzagVertex_inj hm (by omega) (by omega) (by linear_combination -heq))
-  have hinj₂ : Set.InjOn (fun j : Fin (m - 2) ↦ x - waleckiZigzagVertex m (j.1 + 1)) S₂ := by
+  have hinj₂ : Set.InjOn (fun j : Fin (m - 2) ↦ x - waleckiZigzagVertex m (j.val + 1)) S₂ := by
     intro j₁ _ j₂ _ heq
-    have h1 := waleckiZigzagVertex_inj hm (i := j₁.1 + 1) (j := j₂.1 + 1) (by omega) (by omega)
+    have h1 := waleckiZigzagVertex_inj hm (i := j₁.val + 1) (j := j₂.val + 1) (by omega) (by omega)
       (by dsimp only at heq; linear_combination -heq)
     exact Fin.ext (by omega)
-  have hdisj : Disjoint (S₁.image (fun j ↦ x - waleckiZigzagVertex m j.1))
-      (S₂.image (fun j ↦ x - waleckiZigzagVertex m (j.1 + 1))) := by
+  have hdisj : Disjoint (S₁.image (fun j ↦ x - waleckiZigzagVertex m j.val))
+      (S₂.image (fun j ↦ x - waleckiZigzagVertex m (j.val + 1))) := by
     rw [Finset.disjoint_left]
     intro t ht1 ht2
     obtain ⟨j₁, hj₁, rfl⟩ := Finset.mem_image.mp ht1
     obtain ⟨j₂, hj₂, heq⟩ := Finset.mem_image.mp ht2
-    have hidx : j₁.1 = j₂.1 + 1 := waleckiZigzagVertex_inj hm (i := j₁.1) (j := j₂.1 + 1)
+    have hidx : j₁.val = j₂.val + 1 := waleckiZigzagVertex_inj hm (i := j₁.val) (j := j₂.val + 1)
       (by omega) (by omega) (by linear_combination heq)
-    have hsum : (waleckiZigzagVertex m (j₁.1 + 1) - waleckiZigzagVertex m j₁.1) +
-        (waleckiZigzagVertex m (j₂.1 + 1) - waleckiZigzagVertex m j₂.1) = 0 := by
+    have hsum : (waleckiZigzagVertex m (j₁.val + 1) - waleckiZigzagVertex m j₁.val) +
+        (waleckiZigzagVertex m (j₂.val + 1) - waleckiZigzagVertex m j₂.val) = 0 := by
       rw [(Finset.mem_filter.mp hj₁).2, (Finset.mem_filter.mp hj₂).2, add_neg_cancel]
     rw [hidx, waleckiZigzagVertex_succ_sub, waleckiZigzagVertex_succ_sub] at hsum
-    by_cases he : Even j₂.1
-    · have ho : ¬ Even (j₂.1 + 1) := by rw [Nat.even_add_one, not_not]; exact he
+    by_cases he : Even j₂.val
+    · have ho : ¬ Even (j₂.val + 1) := by rw [Nat.even_add_one, not_not]; exact he
       simp only [he, ho, ↓reduceIte] at hsum
-      rw [← sub_eq_add_neg, show ((j₂.1 + 1 + 2 : ℕ) : ZMod m) - ((j₂.1 + 2 : ℕ) : ZMod m) = 1
+      rw [← sub_eq_add_neg, show ((j₂.val + 1 + 2 : ℕ) : ZMod m) - ((j₂.val + 2 : ℕ) : ZMod m) = 1
         by push_cast; ring] at hsum
       exact val_natCast_ne_zero hm (k := 1) (by omega) (by omega) (by rw [Nat.cast_one]; exact hsum)
-    · have he' : Even (j₂.1 + 1) := Nat.even_add_one.mpr he
+    · have he' : Even (j₂.val + 1) := Nat.even_add_one.mpr he
       simp only [he, he', ↓reduceIte] at hsum
-      rw [show -((j₂.1 + 1 + 2 : ℕ) : ZMod m) + ((j₂.1 + 2 : ℕ) : ZMod m) = -1
+      rw [show -((j₂.val + 1 + 2 : ℕ) : ZMod m) + ((j₂.val + 2 : ℕ) : ZMod m) = -1
         by push_cast; ring] at hsum
       exact val_natCast_ne_zero hm (k := 1) (by omega) (by omega)
         (by rw [Nat.cast_one]; linear_combination -hsum)
@@ -700,13 +706,13 @@ private theorem ncard_waleckiCycleGraph_some_some {m : ℕ} (hm : 3 ≤ m)
             by linear_combination hx1⟩
     · rintro (⟨j, hδ, rfl⟩ | ⟨j, hδ, rfl⟩)
       · refine Or.inr (Or.inr ⟨j, ?_⟩)
-        rw [show x + -(x - waleckiZigzagVertex m j.1) = waleckiZigzagVertex m j.1 by ring,
-          show y + -(x - waleckiZigzagVertex m j.1) = waleckiZigzagVertex m (j.1 + 1) by
+        rw [show x + -(x - waleckiZigzagVertex m j.val) = waleckiZigzagVertex m j.val by ring,
+          show y + -(x - waleckiZigzagVertex m j.val) = waleckiZigzagVertex m (j.val + 1) by
             dsimp only [d] at hδ; linear_combination -hδ]
       · refine Or.inr (Or.inr ⟨j, ?_⟩)
-        rw [show x + -(x - waleckiZigzagVertex m (j.1 + 1)) =
-              waleckiZigzagVertex m (j.1 + 1) by ring,
-          show y + -(x - waleckiZigzagVertex m (j.1 + 1)) = waleckiZigzagVertex m j.1 by
+        rw [show x + -(x - waleckiZigzagVertex m (j.val + 1)) =
+              waleckiZigzagVertex m (j.val + 1) by ring,
+          show y + -(x - waleckiZigzagVertex m (j.val + 1)) = waleckiZigzagVertex m j.val by
             dsimp only [d] at hδ; linear_combination hδ, Sym2.eq_swap]
   have hbase_iff : (waleckiBaseCycleGraph m).Adj (some x) (some y) ↔ d = 1 ∨ d = -1 := by
     rw [waleckiBaseCycleGraph_adj_iff hm]
@@ -850,7 +856,7 @@ def twoCompleteGraph (V : Type u) : Graph V (Sym2 V × Fin 2) where
   edge_mem_iff_exists_isLink e := by
     rcases e with ⟨s, _⟩
     induction s using Sym2.ind with
-    | h x y =>
+    | mk x y =>
       simp only [Set.mem_ofPred_eq, Sym2.mk_isDiag_iff]
       refine ⟨fun hne ↦ ⟨x, y, rfl, hne⟩, fun ⟨u, v, heq, huv⟩ ↦ ?_⟩
       rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -927,7 +933,7 @@ theorem twoCompleteGraph_ncard_edgeSet {V : Type u} [Fintype V] :
     Fintype.card_congr ((Equiv.Set.univ V).trans (Equiv.refl V))
   have hdeg : ∑ x : V(twoCompleteGraph V), (twoCompleteGraph V).degree x =
       Fintype.card V * (2 * (Fintype.card V - 1)) := by
-    rw [Finset.sum_congr rfl (fun x _ ↦ twoCompleteGraph_degree x.1), Finset.sum_const,
+    rw [Finset.sum_congr rfl (fun x _ ↦ twoCompleteGraph_degree x.val), Finset.sum_const,
       Finset.card_univ, hcardV, smul_eq_mul]
   rw [hdeg, mul_left_comm] at hsum; omega
 
@@ -988,20 +994,20 @@ theorem exists_doubleComplete_cycleDecomposition {V : Type u} [Fintype V]
       ∃ _ : Fin 2 ≃ {p : V | s ∈ (C p).edgeSet}, True := by
     intro s hs
     induction s using Sym2.ind with
-    | h u v =>
+    | mk u v =>
       rw [Sym2.mk_isDiag_iff] at hs
       have hfc : Fintype.card {p : V | s(u, v) ∈ (C p).edgeSet} = 2 := by
         rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
         simpa only [SimpleGraph.mem_edgeSet] using hC_cov hs
       exact ⟨Fintype.equivOfCardEq (by rw [Fintype.card_fin, hfc]), trivial⟩
   let owner : Sym2 V × Fin 2 → V := fun e ↦
-    if hs : ¬ e.1.IsDiag then ((hex_equiv e.1 hs).choose e.2).1 else Classical.arbitrary V
+    if hs : ¬ e.1.IsDiag then ((hex_equiv e.1 hs).choose e.2).val else Classical.arbitrary V
   have howner_mem : ∀ {s : Sym2 V} (hs : ¬ s.IsDiag) (i : Fin 2),
       s ∈ (C (owner (s, i))).edgeSet := by
     intro s hs i
     dsimp only [owner]
     rw [dite_eq_left_of_eq_true (eq_true hs)]
-    exact ((hex_equiv s hs).choose i).2
+    exact ((hex_equiv s hs).choose i).property
   have howner_unique : ∀ {s : Sym2 V} (hs : ¬ s.IsDiag) {p : V},
       s ∈ (C p).edgeSet → ∃! i : Fin 2, owner (s, i) = p := by
     intro s hs p hp
@@ -1046,7 +1052,7 @@ theorem exists_doubleComplete_cycleDecomposition {V : Type u} [Fintype V]
       fun ⟨hs, hown⟩ ↦ ?_⟩
     rcases e with ⟨s, i⟩
     induction s using Sym2.ind with
-    | h x y =>
+    | mk x y =>
       rw [twoCompleteGraph_edgeSet, Set.mem_ofPred_eq] at hs
       have hadj : (C p).Adj x y := by
         have hm := howner_mem hs i; rw [hown] at hm; exact (C p).mem_edgeSet.mp hm
@@ -1085,7 +1091,7 @@ theorem exists_doubleComplete_cycleDecomposition_fin_three :
   have hH_edges : ∀ p, E(H p) = {(pairOf p, 0), (pairOf p, 1)} := by
     intro p; rw [edgeSet_deleteEdges]; ext ⟨s, i⟩
     induction s using Sym2.ind with
-    | h x y =>
+    | mk x y =>
       simp only [Set.mem_sdiff, twoCompleteGraph_edgeSet, Set.mem_ofPred_eq, Sym2.mk_isDiag_iff,
         Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq]
       fin_cases p <;> fin_cases x <;> fin_cases y <;> fin_cases i <;> decide
@@ -1093,12 +1099,12 @@ theorem exists_doubleComplete_cycleDecomposition_fin_three :
   · rw [Function.onFun, Set.disjoint_left]
     intro ⟨s, i⟩ he₁ he₂; rw [hH_edges] at he₁ he₂
     induction s using Sym2.ind with
-    | h x y =>
+    | mk x y =>
       fin_cases p₁ <;> fin_cases p₂ <;> fin_cases x <;> fin_cases y <;> fin_cases i <;>
         simp_all [pairOf]
   · ext ⟨s, i⟩
     induction s using Sym2.ind with
-    | h x y =>
+    | mk x y =>
       simp only [Set.mem_iUnion, hH_edges, twoCompleteGraph_edgeSet, Set.mem_ofPred_eq,
         Sym2.mk_isDiag_iff, Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq]
       fin_cases x <;> fin_cases y <;> fin_cases i <;> decide
@@ -1134,27 +1140,27 @@ private theorem mem_twoCompleteGraph_edgeSet_sym2ProdFinTwoEquiv {U : Type u} {V
     (e : U ≃ V) (ed : Sym2 U × Fin 2) :
     sym2ProdFinTwoEquiv e ed ∈ E(twoCompleteGraph V) ↔ ed ∈ E(twoCompleteGraph U) := by
   rcases ed with ⟨s, i⟩
-  induction s using Sym2.ind with | h x y =>
+  induction s using Sym2.ind with | mk x y =>
     simp [sym2ProdFinTwoEquiv, Sym2.mk_isDiag_iff, e.injective.eq_iff]
 
 private def twoCompleteGraphIso {U : Type u} {V : Type v} (e : U ≃ V) :
     (twoCompleteGraph U).Iso (twoCompleteGraph V) where
   vertexEquiv :=
-    { toFun := fun x ↦ ⟨e x.1, trivial⟩, invFun := fun y ↦ ⟨e.symm y.1, trivial⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+    { toFun := fun x ↦ ⟨e x.val, trivial⟩, invFun := fun y ↦ ⟨e.symm y.val, trivial⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   edgeEquiv :=
-    { toFun := fun ed ↦ ⟨sym2ProdFinTwoEquiv e ed.1,
-        (mem_twoCompleteGraph_edgeSet_sym2ProdFinTwoEquiv e ed.1).mpr ed.2⟩
-      invFun := fun ed ↦ ⟨(sym2ProdFinTwoEquiv e).symm ed.1, by
+    { toFun := fun ed ↦ ⟨sym2ProdFinTwoEquiv e ed.val,
+        (mem_twoCompleteGraph_edgeSet_sym2ProdFinTwoEquiv e ed.val).mpr ed.property⟩
+      invFun := fun ed ↦ ⟨(sym2ProdFinTwoEquiv e).symm ed.val, by
         have h := (mem_twoCompleteGraph_edgeSet_sym2ProdFinTwoEquiv e
-          ((sym2ProdFinTwoEquiv e).symm ed.1)).mp
-        rw [(sym2ProdFinTwoEquiv e).apply_symm_apply] at h; exact h ed.2⟩
-      left_inv := fun ed ↦ Subtype.ext ((sym2ProdFinTwoEquiv e).symm_apply_apply ed.1)
-      right_inv := fun ed ↦ Subtype.ext ((sym2ProdFinTwoEquiv e).apply_symm_apply ed.1) }
+          ((sym2ProdFinTwoEquiv e).symm ed.val)).mp
+        rw [(sym2ProdFinTwoEquiv e).apply_symm_apply] at h; exact h ed.property⟩
+      left_inv := fun ed ↦ Subtype.ext ((sym2ProdFinTwoEquiv e).symm_apply_apply ed.val)
+      right_inv := fun ed ↦ Subtype.ext ((sym2ProdFinTwoEquiv e).apply_symm_apply ed.val) }
   map_isLink_iff ed x y := by
     rcases ed with ⟨⟨s, i⟩, _⟩
-    induction s using Sym2.ind with | h a b =>
+    induction s using Sym2.ind with | mk a b =>
       simp [sym2ProdFinTwoEquiv, twoCompleteGraph_isLink, e.injective.eq_iff]
 
 private theorem edgeSet_deleteEdges_sdiff_of_subset {α β : Type*} {G : Graph α β} {M : Set β}
@@ -1168,43 +1174,44 @@ private def twoCompleteGraphSpanningIso {U : Type u} {V : Type v} (e : U ≃ V)
     H₀.Iso ((twoCompleteGraph V).deleteEdges
       (E(twoCompleteGraph V) \ ((twoCompleteGraphIso e).mapEdgeSet E(H₀)))) where
   vertexEquiv :=
-    { toFun := fun x ↦ ⟨e x.1, by rw [vertexSet_deleteEdges]; trivial⟩
-      invFun := fun y ↦ ⟨e.symm y.1, by rw [hH₀.vertexSet_eq]; trivial⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+    { toFun := fun x ↦ ⟨e x.val, by rw [vertexSet_deleteEdges]; trivial⟩
+      invFun := fun y ↦ ⟨e.symm y.val, by rw [hH₀.vertexSet_eq]; trivial⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   edgeEquiv :=
     have hsub := (twoCompleteGraphIso e).mapEdgeSet_subset_edgeSet E(H₀)
     have hE' := edgeSet_deleteEdges_sdiff_of_subset hsub
     { toFun := fun ed ↦
         let ed' := (twoCompleteGraphIso e).edgeEquiv
-          ⟨ed.1, Set.mem_of_mem_of_subset ed.2 hH₀.le.edgeSet_mono⟩
-        ⟨ed'.1, Set.mem_of_mem_of_subset
+          ⟨ed.val, Set.mem_of_mem_of_subset ed.property hH₀.le.edgeSet_mono⟩
+        ⟨ed'.val, Set.mem_of_mem_of_subset
           (((twoCompleteGraphIso e).mem_mapEdgeSet_iff E(H₀) ed').mpr
-            (by rw [Equiv.symm_apply_apply]; exact ed.2))
+            (by rw [Equiv.symm_apply_apply]; exact ed.property))
           hE'.symm.subset⟩
       invFun := fun ed ↦
-        have hm : ed.1 ∈ (twoCompleteGraphIso e).mapEdgeSet E(H₀) :=
-          Set.mem_of_mem_of_subset ed.2 hE'.subset
-        let edV : E(twoCompleteGraph V) := ⟨ed.1, Set.mem_of_mem_of_subset hm hsub⟩
-        ⟨((twoCompleteGraphIso e).edgeEquiv.symm edV).1,
+        have hm : ed.val ∈ (twoCompleteGraphIso e).mapEdgeSet E(H₀) :=
+          Set.mem_of_mem_of_subset ed.property hE'.subset
+        let edV : E(twoCompleteGraph V) := ⟨ed.val, Set.mem_of_mem_of_subset hm hsub⟩
+        ⟨((twoCompleteGraphIso e).edgeEquiv.symm edV).val,
           ((twoCompleteGraphIso e).mem_mapEdgeSet_iff E(H₀) edV).mp hm⟩
-      left_inv := fun ed ↦ Subtype.ext ((sym2ProdFinTwoEquiv e).symm_apply_apply ed.1)
-      right_inv := fun ed ↦ Subtype.ext ((sym2ProdFinTwoEquiv e).apply_symm_apply ed.1) }
+      left_inv := fun ed ↦ Subtype.ext ((sym2ProdFinTwoEquiv e).symm_apply_apply ed.val)
+      right_inv := fun ed ↦ Subtype.ext ((sym2ProdFinTwoEquiv e).apply_symm_apply ed.val) }
   map_isLink_iff ed x y := by
     have hsub := (twoCompleteGraphIso e).mapEdgeSet_subset_edgeSet E(H₀)
     have hspan' := (twoCompleteGraph V).deleteEdges_isSpanningSubgraph
       (E(twoCompleteGraph V) \ ((twoCompleteGraphIso e).mapEdgeSet E(H₀)))
-    let edU : E(twoCompleteGraph U) := ⟨ed.1, Set.mem_of_mem_of_subset ed.2 hH₀.le.edgeSet_mono⟩
+    let edU : E(twoCompleteGraph U) :=
+        ⟨ed.val, Set.mem_of_mem_of_subset ed.property hH₀.le.edgeSet_mono⟩
     let edV := (twoCompleteGraphIso e).edgeEquiv edU
-    have hed' : edV.1 ∈ E((twoCompleteGraph V).deleteEdges
+    have hed' : edV.val ∈ E((twoCompleteGraph V).deleteEdges
         (E(twoCompleteGraph V) \ ((twoCompleteGraphIso e).mapEdgeSet E(H₀)))) :=
       Set.mem_of_mem_of_subset
         (((twoCompleteGraphIso e).mem_mapEdgeSet_iff E(H₀) edV).mpr
-          (by rw [Equiv.symm_apply_apply]; exact ed.2))
+          (by rw [Equiv.symm_apply_apply]; exact ed.property))
         (edgeSet_deleteEdges_sdiff_of_subset hsub).symm.subset
     exact (hspan'.le.isLink_iff hed').trans
-      (((twoCompleteGraphIso e).map_isLink_iff edU ⟨x.1, trivial⟩ ⟨y.1, trivial⟩).trans
-        (hH₀.le.isLink_iff ed.2).symm)
+      (((twoCompleteGraphIso e).map_isLink_iff edU ⟨x.val, trivial⟩ ⟨y.val, trivial⟩).trans
+        (hH₀.le.isLink_iff ed.property).symm)
 
 /-- **Walecki's Cycle Decomposition Theorem on $2K_V$ for All $n \ge 3$**: for every finite
 vertex type `V : Type u` with `3 ≤ Fintype.card V`, the edge set of `Graph.twoCompleteGraph V`
@@ -1242,7 +1249,7 @@ theorem exists_doubleComplete_cycleDecomposition_of_three_le {V : Type u} [Finty
     · ext ed; simp only [Set.mem_iUnion, hH_edges]
       refine ⟨fun ⟨p, hp⟩ ↦ Φ.mapEdgeSet_subset_edgeSet _ hp, fun hed ↦ ?_⟩
       let ed₀ := Φ.edgeEquiv.symm ⟨ed, hed⟩
-      obtain ⟨q, hq⟩ := Set.mem_iUnion.mp (hH₀_union.symm.subset ed₀.2)
+      obtain ⟨q, hq⟩ := Set.mem_iUnion.mp (hH₀_union.symm.subset ed₀.property)
       exact ⟨e q, by rw [e.symm_apply_apply]; exact (Φ.mem_mapEdgeSet_iff _ ⟨ed, hed⟩).mpr hq⟩
     · obtain ⟨u₀, w₀, hcyc₀, hlen₀, hsupp₀, hedges₀⟩ := hH₀_cyc (e.symm p)
       let Ψ := twoCompleteGraphSpanningIso e (hH₀_span (e.symm p))
@@ -1261,7 +1268,7 @@ theorem exists_doubleComplete_cycleDecomposition_of_three_le {V : Type u} [Finty
           fun hed ↦ ?_⟩
         let ed₀ : E(H₀ (e.symm p)) := Ψ.edgeEquiv.symm ⟨ed, hed⟩
         have hmem := (Ψ.edgeEquiv_mem_edges_mapWalk_iff (x := u₀') (y := u₀') w₀ ed₀).mpr
-          (hedges₀.symm.subset ed₀.2)
+          (hedges₀.symm.subset ed₀.property)
         rwa [Ψ.edgeEquiv.apply_symm_apply] at hmem
   · exact exists_doubleComplete_cycleDecomposition hV4
 

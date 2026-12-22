@@ -47,6 +47,11 @@ practicality of primorials, and unbounded abundancy ratios among practical numbe
   `PaperLib.Nat.isPractical_primorial`, `PaperLib.Nat.sigma_one_primorial`,
   `PaperLib.Nat.exists_isPractical_sigma_one_div_gt`: multiplicative extension, power closure,
   practicality of primorials, and unbounded abundancy ratios.
+
+## References
+
+* Elchin Hasanalizade, *Remark on a paper by Wu*, arXiv:2206.10354 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -114,17 +119,14 @@ theorem factorization_prefixPrimeProd (n p q : ℕ) :
   rw [prefixPrimeProd_def]
   have hnz : ∀ r ∈ n.primeFactors.filter (· < p), r ^ n.factorization r ≠ 0 := fun r hr ↦
     pow_ne_zero _ (Nat.prime_of_mem_primeFactors (mem_filter.mp hr).1).ne_zero
-  rw [Nat.factorization_prod hnz, Finset.sum_apply']
+  rw [Nat.factorization_prod hnz, sum_apply]
   have hterm :
       ∑ r ∈ n.primeFactors with r < p, (r ^ n.factorization r).factorization q =
-        ∑ r ∈ n.primeFactors with r < p, if r = q then n.factorization q else 0 := by
+        ∑ r ∈ n.primeFactors with r < p, if q = r then n.factorization r else 0 := by
     refine sum_congr rfl fun r hr ↦ ?_
     have hr_prime : r.Prime := Nat.prime_of_mem_primeFactors (mem_filter.mp hr).1
     rw [hr_prime.factorization_pow, Finsupp.single_apply]
-    split_ifs with heq
-    · subst heq; rfl
-    · rfl
-  rw [hterm, sum_ite_eq']
+  rw [hterm, sum_ite_eq]
   by_cases hqp : q < p
   · simp only [hqp, ↓reduceIte, mem_filter]
     by_cases hqn : q ∈ n.primeFactors
@@ -436,7 +438,7 @@ private lemma subsetSum_divisors_of_isStewartPractical
       · subst hq2
         simp only [A, factorization_prefixPrimeProd, h2p, ↓reduceIte]
         exact (Nat.factorization_le_iff_dvd (by decide : (2 : ℕ) ≠ 0) hnz).mpr h2_dvd_n 2
-      · simp only [prime_two.factorization, Finsupp.single_apply, Ne.symm hq2, ↓reduceIte]
+      · simp only [prime_two.factorization, Finsupp.single_apply, hq2, ↓reduceIte]
         exact Nat.zero_le _
     have hA2 : 2 ≤ A := Nat.le_of_dvd hA_pos h2_dvd_A
     have hp_mem : p ∈ n.primeFactors :=
@@ -516,7 +518,7 @@ theorem isPractical_iff_stewart_prod {n k : ℕ} {p α : Fin k → ℕ}
     (hn : n = ∏ i : Fin k, p i ^ α i) :
     IsPractical n ↔
       p ⟨0, hk⟩ = 2 ∧
-        ∀ j : Fin k, 0 < j.1 → p j ≤ 1 + σ 1 (∏ i : Fin k with i < j, p i ^ α i) := by
+        ∀ j : Fin k, 0 < j.val → p j ≤ 1 + σ 1 (∏ i : Fin k with i < j, p i ^ α i) := by
   have hnz : n ≠ 0 := by
     rw [hn]
     exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ pow_ne_zero _ (hp i).ne_zero
@@ -541,7 +543,7 @@ theorem isPractical_iff_stewart_prod {n k : ℕ} {p α : Fin k → ℕ}
       exact Finset.dvd_prod_of_mem (fun m ↦ p m ^ α m) (mem_univ i)
   have hfac_eq : ∀ j : Fin k, n.factorization (p j) = α j := by
     intro j
-    rw [hn, Nat.factorization_prod fun i _ ↦ pow_ne_zero _ (hp i).ne_zero, Finset.sum_apply']
+    rw [hn, Nat.factorization_prod fun i _ ↦ pow_ne_zero _ (hp i).ne_zero, sum_apply]
     have hterm :
         ∑ i : Fin k, (p i ^ α i).factorization (p j) =
           ∑ i : Fin k, if i = j then α j else 0 := by
@@ -549,7 +551,7 @@ theorem isPractical_iff_stewart_prod {n k : ℕ} {p α : Fin k → ℕ}
       rw [(hp i).factorization_pow, Finsupp.single_apply]
       by_cases hij : i = j
       · subst hij; simp
-      · simp [hij, hmono.injective.ne hij]
+      · simp [hij, hmono.injective.ne (Ne.symm hij)]
     rw [hterm, sum_ite_eq' univ j]
     simp
   have hprefix_eq : ∀ j : Fin k,
@@ -574,7 +576,7 @@ theorem isPractical_iff_stewart_prod {n k : ℕ} {p α : Fin k → ℕ}
     have h2_mem : 2 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨prime_two, h2_dvd, hnz⟩
     rcases (hprimeFactors_iff 2).mp h2_mem with ⟨i0, hi0⟩
     have hp0_eq : p ⟨0, hk⟩ = 2 := by
-      have hle : p ⟨0, hk⟩ ≤ p i0 := hmono.monotone (Fin.mk_le_mk.mpr (Nat.zero_le i0.1))
+      have hle : p ⟨0, hk⟩ ≤ p i0 := hmono.monotone (Fin.mk_le_mk.mpr (Nat.zero_le i0.val))
       have hge : 2 ≤ p ⟨0, hk⟩ := (hp ⟨0, hk⟩).two_le
       omega
     refine ⟨hp0_eq, fun j hj ↦ ?_⟩
@@ -587,7 +589,7 @@ theorem isPractical_iff_stewart_prod {n k : ℕ} {p α : Fin k → ℕ}
     have h2_dvd : 2 ∣ n := hp0_eq ▸ hp0_dvd
     refine ⟨hn2, h2_dvd, fun q hq h2q ↦ ?_⟩
     rcases (hprimeFactors_iff q).mp hq with ⟨j, rfl⟩
-    have hj_pos : 0 < j.1 := by
+    have hj_pos : 0 < j.val := by
       have hlt : (⟨0, hk⟩ : Fin k) < j := hmono.lt_iff_lt.mp (hp0_eq ▸ h2q)
       exact hlt
     simpa only [hprefix_eq j] using hcond j hj_pos

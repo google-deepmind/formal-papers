@@ -84,6 +84,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 - J. R. Munkres, *Topology*, 2nd ed., Prentice Hall (2000), ISBN `0-13-181629-2`.
 - R. Engelking, *General Topology*, 2nd ed., Heldermann Verlag (1989), ISBN `3-88538-006-4`.
 - S. Willard, *General Topology*, Dover Publications (2004), ISBN `0-486-43479-6`.
+* Rafael Dahmen, Gábor Lukács, *Long colimits of topological groups IV: Spaces with socks*,
+  arXiv:2109.02092 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -176,8 +178,8 @@ noncomputable instance instOrderBot : OrderBot ClosedLongRay where
   bot := mk ⟨0, Cardinal.isRegular_aleph_one.ord_pos⟩ ⟨0, le_rfl, zero_lt_one⟩
   bot_le p := by
     rw [le_iff]
-    rcases eq_or_lt_of_le (zero_le : (0 : Ordinal.{0}) ≤ p.fst.1) with h0 | h0
-    · exact Or.inr ⟨Subtype.ext h0, p.snd.2.1⟩
+    rcases eq_or_lt_of_le (zero_le : (0 : Ordinal.{0}) ≤ p.fst.val) with h0 | h0
+    · exact Or.inr ⟨Subtype.ext h0, p.snd.property.1⟩
     · exact Or.inl h0
 
 /-- Definitional identity for `⊥ : ClosedLongRay`. -/
@@ -200,8 +202,8 @@ noncomputable instance instInhabited : Inhabited ClosedLongRay := ⟨⊥⟩
 below $\omega_1$. -/
 instance instNoMaxOrder : NoMaxOrder ClosedLongRay where
   exists_gt p :=
-    ⟨mk ⟨p.fst.1 + 1, add_one_lt_ord_aleph_one p.fst.2⟩ ⟨0, le_rfl, zero_lt_one⟩,
-      lt_iff.2 (.inl (Order.lt_succ p.fst.1))⟩
+    ⟨mk ⟨p.fst.val + 1, add_one_lt_ord_aleph_one p.fst.property⟩ ⟨0, le_rfl, zero_lt_one⟩,
+      lt_iff.2 (.inl (Order.lt_succ p.fst.val))⟩
 
 /-- `ClosedLongRay` is nontrivial (`⊥ < (1, 0)`). -/
 instance instNontrivial : Nontrivial ClosedLongRay :=
@@ -213,15 +215,15 @@ instance instDenselyOrdered : DenselyOrdered ClosedLongRay where
   dense p q hpq := by
     rcases lt_iff.1 hpq with hlt | ⟨heq, hlt⟩
     · let m : ℝ := ((p.snd : ℝ) + 1) / 2
-      have hpm : (p.snd : ℝ) < m := by dsimp [m]; linarith [p.snd.2.2]
-      have hm1 : m < 1 := by dsimp [m]; linarith [p.snd.2.2]
-      refine ⟨mk p.fst ⟨m, p.snd.2.1.trans hpm.le, hm1⟩, ?_, ?_⟩
+      have hpm : (p.snd : ℝ) < m := by dsimp [m]; linarith [p.snd.property.2]
+      have hm1 : m < 1 := by dsimp [m]; linarith [p.snd.property.2]
+      refine ⟨mk p.fst ⟨m, p.snd.property.1.trans hpm.le, hm1⟩, ?_, ?_⟩
       · exact lt_iff.2 (.inr ⟨rfl, Subtype.mk_lt_mk.2 hpm⟩)
       · exact lt_iff.2 (.inl hlt)
     · let m : ℝ := ((p.snd : ℝ) + (q.snd : ℝ)) / 2
       have hpm : (p.snd : ℝ) < m := by dsimp [m]; linarith [show (p.snd : ℝ) < (q.snd : ℝ) from hlt]
       have hmq : m < (q.snd : ℝ) := by dsimp [m]; linarith [show (p.snd : ℝ) < (q.snd : ℝ) from hlt]
-      refine ⟨mk p.fst ⟨m, p.snd.2.1.trans hpm.le, hmq.trans q.snd.2.2⟩, ?_, ?_⟩
+      refine ⟨mk p.fst ⟨m, p.snd.property.1.trans hpm.le, hmq.trans q.snd.property.2⟩, ?_, ?_⟩
       · exact lt_iff.2 (.inr ⟨rfl, Subtype.mk_lt_mk.2 hpm⟩)
       · exact lt_iff.2 (.inr ⟨heq, Subtype.mk_lt_mk.2 hmq⟩)
 
@@ -240,30 +242,30 @@ theorem forall_bddAbove_exists_isLUB {S : Set ClosedLongRay}
   -- Step 1: Take the ordinal supremum `α₀` of first coordinates of `S`.
   let A : Set Ordinal.{0} := (fun p : ClosedLongRay ↦ (p.fst : Ordinal.{0})) '' S
   have hAne : A.Nonempty := hne.image _
-  have hAbdd : BddAbove A := ⟨u.fst.1, by
+  have hAbdd : BddAbove A := ⟨u.fst.val, by
     rintro _ ⟨p, hp, rfl⟩
     exact Prod.Lex.monotone_fst _ _ (hu hp)⟩
   let α₀ : Ordinal.{0} := sSup A
   have hα₀_lub : IsLUB A α₀ := isLUB_csSup hAne hAbdd
   have hα₀_lt : α₀ < (Cardinal.aleph.{0} 1).ord :=
     (csSup_le hAne fun _ ⟨p, hp, hpe⟩ ↦
-      hpe ▸ Prod.Lex.monotone_fst _ _ (hu hp)).trans_lt u.fst.2
+      hpe ▸ Prod.Lex.monotone_fst _ _ (hu hp)).trans_lt u.fst.property
   let a₀ : Set.Iio (Cardinal.aleph.{0} 1).ord := ⟨α₀, hα₀_lt⟩
-  have hα_le_ub : ∀ {q : ClosedLongRay}, q ∈ upperBounds S → α₀ ≤ q.fst.1 := fun {q} hq ↦
+  have hα_le_ub : ∀ {q : ClosedLongRay}, q ∈ upperBounds S → α₀ ≤ q.fst.val := fun {q} hq ↦
     hα₀_lub.2 fun _ ⟨p, hp, hpe⟩ ↦ hpe ▸ Prod.Lex.monotone_fst _ _ (hq hp)
   -- Step 2: Case split on whether the supremum ordinal `α₀` is attained in `A`.
   by_cases ha₀ : α₀ ∈ A
   · let B : Set ℝ := {y : ℝ | ∃ hy : y ∈ Set.Ico (0 : ℝ) 1, mk a₀ ⟨y, hy⟩ ∈ S}
     obtain ⟨p₀, hp₀, hp₀_eq⟩ := ha₀
     have hp₀_fst : p₀.fst = a₀ := Subtype.ext hp₀_eq
-    have hBne : B.Nonempty := ⟨p₀.snd.1, p₀.snd.2, by rwa [← hp₀_fst, mk_fst_snd]⟩
+    have hBne : B.Nonempty := ⟨p₀.snd.val, p₀.snd.property, by rwa [← hp₀_fst, mk_fst_snd]⟩
     have hBbdd : BddAbove B := ⟨1, fun _ ⟨hy, _⟩ ↦ hy.2.le⟩
     let y₀ : ℝ := sSup B
     have hy₀_lub : IsLUB B y₀ := isLUB_csSup hBne hBbdd
     have hy₀_nonneg : 0 ≤ y₀ :=
-      p₀.snd.2.1.trans (hy₀_lub.1 ⟨p₀.snd.2, by rwa [← hp₀_fst, mk_fst_snd]⟩)
+      p₀.snd.property.1.trans (hy₀_lub.1 ⟨p₀.snd.property, by rwa [← hp₀_fst, mk_fst_snd]⟩)
     have hy₀_le : y₀ ≤ 1 := hy₀_lub.2 fun _ ⟨hy, _⟩ ↦ hy.2.le
-    have hB_ub : ∀ {q : ClosedLongRay}, q ∈ upperBounds S → q.fst.1 = α₀ →
+    have hB_ub : ∀ {q : ClosedLongRay}, q ∈ upperBounds S → q.fst.val = α₀ →
         (q.snd : ℝ) ∈ upperBounds B := by
       intro q hq hqα y ⟨hy, hyS⟩
       rcases le_iff.1 (hq hyS) with hlt' | ⟨_, hle'⟩
@@ -278,15 +280,15 @@ theorem forall_bddAbove_exists_isLUB {S : Set ClosedLongRay}
       · exfalso
         have h1_le : 1 ≤ (q.snd : ℝ) :=
           le_trans (le_of_eq hy1.symm) (hy₀_lub.2 (hB_ub hq heq.symm))
-        exact h1_le.not_gt q.snd.2.2
+        exact h1_le.not_gt q.snd.property.2
       · rcases (Order.add_one_le_of_lt hlt).lt_or_eq with hlt' | heq
         · exact le_iff.2 (.inl hlt')
-        · exact le_iff.2 (.inr ⟨Subtype.ext heq, q.snd.2.1⟩)
+        · exact le_iff.2 (.inr ⟨Subtype.ext heq, q.snd.property.1⟩)
     · -- Step 2b: `y₀ < 1` realizes the supremum at `(α₀, y₀)`.
       refine ⟨mk a₀ ⟨y₀, hy₀_nonneg, hy_lt⟩, fun p hp ↦ ?_, fun q hq ↦ ?_⟩
       · rcases (hα₀_lub.1 ⟨p, hp, rfl⟩).eq_or_lt with heq | hlt
         · have hp_fst : p.fst = a₀ := Subtype.ext heq
-          refine le_iff.2 (.inr ⟨hp_fst, hy₀_lub.1 ⟨p.snd.2, ?_⟩⟩)
+          refine le_iff.2 (.inr ⟨hp_fst, hy₀_lub.1 ⟨p.snd.property, ?_⟩⟩)
           rwa [← hp_fst, mk_fst_snd]
         · exact le_iff.2 (.inl hlt)
       · rcases (hα_le_ub hq).eq_or_lt with heq | hlt
@@ -298,7 +300,7 @@ theorem forall_bddAbove_exists_isLUB {S : Set ClosedLongRay}
         lt_of_le_of_ne (hα₀_lub.1 ⟨p, hp, rfl⟩) fun h ↦ ha₀ ⟨p, hp, congrArg Subtype.val h⟩
       exact le_iff.2 (.inl hp_lt)
     · rcases (hα_le_ub hq).eq_or_lt with heq | hlt
-      · exact le_iff.2 (.inr ⟨Subtype.ext heq, q.snd.2.1⟩)
+      · exact le_iff.2 (.inr ⟨Subtype.ext heq, q.snd.property.1⟩)
       · exact le_iff.2 (.inl hlt)
 
 /-- `ClosedLongRay` is a linear continuum (`Order.IsLinearContinuum`). -/
@@ -335,8 +337,9 @@ theorem isKappaLong_aleph0 : Order.IsKappaLong (Cardinal.aleph0 : Cardinal.{0}) 
   have hcd := Order.isKappaLong_aleph0_iff_isCountablyDirected.mp
     (Order.isKappaLong_aleph0_Iio_ord_aleph_one.{0, 0})
   obtain ⟨u, hu⟩ := hcd.bddAbove (hC.image fst)
-  refine ⟨mk ⟨u.1 + 1, add_one_lt_ord_aleph_one u.2⟩ ⟨0, le_rfl, zero_lt_one⟩, fun p hp ↦ ?_⟩
-  exact le_iff.2 (.inl ((hu (mem_image_of_mem fst hp)).trans_lt (Order.lt_succ u.1)))
+  refine ⟨mk ⟨u.val +
+      1, add_one_lt_ord_aleph_one u.property⟩ ⟨0, le_rfl, zero_lt_one⟩, fun p hp ↦ ?_⟩
+  exact le_iff.2 (.inl ((hu (mem_image_of_mem fst hp)).trans_lt (Order.lt_succ u.val)))
 
 /-- `ClosedLongRay` is an $\omega$-cpo (`Order.IsOmegaCpo`). -/
 theorem isOmegaCpo : Order.IsOmegaCpo ClosedLongRay := fun α _ ↦ by
@@ -355,19 +358,19 @@ private lemma exists_iso_ratIoo {α : Type*} [LinearOrder α] [Countable α] [No
 
 private lemma countable_Iic_ord_aleph_one (u : Set.Iio (Cardinal.aleph.{0} 1).ord) :
     {α : Set.Iio (Cardinal.aleph.{0} 1).ord | α ≤ u}.Countable := by
-  have hlt : u.1.card < Cardinal.aleph.{0} 1 := Cardinal.lt_ord.mp u.2
-  have hle : u.1.card ≤ Cardinal.aleph0 := Cardinal.lt_aleph_one_iff.mp hlt
-  have hsucc_le : (u.1 + 1).card ≤ Cardinal.aleph0 := by
+  have hlt : u.val.card < Cardinal.aleph.{0} 1 := Cardinal.lt_ord.mp u.property
+  have hle : u.val.card ≤ Cardinal.aleph0 := Cardinal.lt_aleph_one_iff.mp hlt
+  have hsucc_le : (u.val + 1).card ≤ Cardinal.aleph0 := by
     rw [Ordinal.card_add, Ordinal.card_one]
     exact Cardinal.add_le_of_le le_rfl hle Cardinal.one_le_aleph0
   have hsub : {α : Set.Iio (Cardinal.aleph.{0} 1).ord | α ≤ u} ⊆
-      Subtype.val ⁻¹' Iio (u.1 + 1) :=
-    fun _ hα ↦ (Subtype.coe_le_coe.2 hα).trans_lt (Order.lt_succ u.1)
+      Subtype.val ⁻¹' Iio (u.val + 1) :=
+    fun _ hα ↦ (Subtype.coe_le_coe.2 hα).trans_lt (Order.lt_succ u.val)
   refine Countable.mono hsub ?_
-  have hcard : #(Subtype.val ⁻¹' Iio (u.1 + 1) : Set (Set.Iio (Cardinal.aleph.{0} 1).ord)) ≤
-      #(Iio (u.1 + 1)) := by
-    refine Cardinal.mk_le_of_injective (f := fun α ↦ ⟨α.1.1, α.2⟩) fun a b h ↦ ?_
-    exact Subtype.ext (Subtype.ext (congrArg (fun x : Iio (u.1 + 1) ↦ x.1) h))
+  have hcard : #(Subtype.val ⁻¹' Iio (u.val + 1) : Set (Set.Iio (Cardinal.aleph.{0} 1).ord)) ≤
+      #(Iio (u.val + 1)) := by
+    refine Cardinal.mk_le_of_injective (f := fun α ↦ ⟨α.val.val, α.property⟩) fun a b h ↦ ?_
+    exact Subtype.ext (Subtype.ext (congrArg (fun x : Iio (u.val + 1) ↦ x.val) h))
   rw [← Cardinal.le_aleph0_iff_set_countable]
   refine hcard.trans ?_
   simpa [Ordinal.cardinalMk_Iio] using Cardinal.lift_le_aleph0.mpr hsucc_le
@@ -379,55 +382,56 @@ theorem exists_orderIso_Icc_zero_one {x : ClosedLongRay} (hx : ⊥ < x) :
   classical
   -- Step 1: Build a countable dense rational-coordinate subset `D ⊆ (⊥, x)`.
   let D : Set ↥(Icc (⊥ : ClosedLongRay) x) :=
-    {d | ⊥ < d.1 ∧ d.1 < x ∧ ∃ q : ℚ, (d.1.snd : ℝ) = q}
+    {d | ⊥ < d.val ∧ d.val < x ∧ ∃ q : ℚ, (d.val.snd : ℝ) = q}
   have hD_cnt : Countable ↥D := by
     let S₁ : Set (Set.Iio (Cardinal.aleph.{0} 1).ord) := {α | α ≤ x.fst}
     have : Countable ↥S₁ := countable_Iic_ord_aleph_one x.fst
     let embed : ↥D → ↥S₁ × ℚ := fun d ↦
-      (⟨d.1.1.fst, Prod.Lex.monotone_fst _ _ d.1.2.2⟩, Classical.choose d.2.2.2)
+      (⟨d.val.val.fst, Prod.Lex.monotone_fst _ _ d.val.property.2⟩, Classical.choose d.property.2.2)
     have hinj : Injective embed := fun d₁ d₂ h ↦ by
-      have hfst : d₁.1.1.fst = d₂.1.1.fst := congrArg (fun p : ↥S₁ × ℚ ↦ p.1.1) h
-      have hq : Classical.choose d₁.2.2.2 = Classical.choose d₂.2.2.2 :=
+      have hfst : d₁.val.val.fst = d₂.val.val.fst := congrArg (fun p : ↥S₁ × ℚ ↦ p.1.val) h
+      have hq : Classical.choose d₁.property.2.2 = Classical.choose d₂.property.2.2 :=
         congrArg (fun p : ↥S₁ × ℚ ↦ p.2) h
-      have hsnd : (d₁.1.1.snd : ℝ) = (d₂.1.1.snd : ℝ) := by
-        rw [Classical.choose_spec d₁.2.2.2, Classical.choose_spec d₂.2.2.2, hq]
+      have hsnd : (d₁.val.val.snd : ℝ) = (d₂.val.val.snd : ℝ) := by
+        rw [Classical.choose_spec d₁.property.2.2, Classical.choose_spec d₂.property.2.2, hq]
       exact Subtype.ext (Subtype.ext (ext hfst (Subtype.ext hsnd)))
     exact hinj.countable
   have hD_btwn : ∀ a b : ↥(Icc (⊥ : ClosedLongRay) x), a < b →
-      ∃ d : ↥D, a < d.1 ∧ d.1 < b := by
+      ∃ d : ↥D, a < d.val ∧ d.val < b := by
     intro a b hab
-    have mkRatMem : ∀ (q : ℚ) (hq : (a.1.snd : ℝ) < q ∧ (q : ℝ) < 1),
-        let d₀ : ClosedLongRay := mk a.1.fst ⟨q, a.1.snd.2.1.trans hq.1.le, hq.2⟩
-        d₀ < b.1 → ∃ d : ↥D, a < d.1 ∧ d.1 < b := by
+    have mkRatMem : ∀ (q : ℚ) (hq : (a.val.snd : ℝ) < q ∧ (q : ℝ) < 1),
+        let d₀ : ClosedLongRay := mk a.val.fst ⟨q, a.val.snd.property.1.trans hq.1.le, hq.2⟩
+        d₀ < b.val → ∃ d : ↥D, a < d.val ∧ d.val < b := by
       intro q hq d₀ hd₀b
-      have had₀ : a.1 < d₀ := lt_iff.2 (.inr ⟨rfl, Subtype.mk_lt_mk.2 hq.1⟩)
-      exact ⟨⟨⟨d₀, a.2.1.trans had₀.le, hd₀b.le.trans b.2.2⟩,
-        a.2.1.trans_lt had₀, hd₀b.trans_le b.2.2, q, rfl⟩, had₀, hd₀b⟩
-    rcases lt_iff.1 (show a.1 < b.1 from hab) with hfst | ⟨heq, hsnd⟩
-    · obtain ⟨q, haq, hq1⟩ := exists_rat_btwn (show (a.1.snd : ℝ) < 1 from a.1.snd.2.2)
+      have had₀ : a.val < d₀ := lt_iff.2 (.inr ⟨rfl, Subtype.mk_lt_mk.2 hq.1⟩)
+      exact ⟨⟨⟨d₀, a.property.1.trans had₀.le, hd₀b.le.trans b.property.2⟩,
+        a.property.1.trans_lt had₀, hd₀b.trans_le b.property.2, q, rfl⟩, had₀, hd₀b⟩
+    rcases lt_iff.1 (show a.val < b.val from hab) with hfst | ⟨heq, hsnd⟩
+    · obtain ⟨q, haq, hq1⟩ := exists_rat_btwn (show (a.val.snd : ℝ) < 1 from a.val.snd.property.2)
       exact mkRatMem q ⟨haq, hq1⟩ (lt_iff.2 (.inl hfst))
-    · obtain ⟨q, haq, hqb⟩ := exists_rat_btwn (show (a.1.snd : ℝ) < (b.1.snd : ℝ) from hsnd)
-      exact mkRatMem q ⟨haq, hqb.trans b.1.snd.2.2⟩ (lt_iff.2 (.inr ⟨heq, Subtype.mk_lt_mk.2 hqb⟩))
+    · obtain ⟨q, haq, hqb⟩ := exists_rat_btwn (show (a.val.snd : ℝ) < (b.val.snd : ℝ) from hsnd)
+      exact mkRatMem q ⟨haq, hqb.trans b.val.snd.property.2⟩ (lt_iff.2
+          (.inr ⟨heq, Subtype.mk_lt_mk.2 hqb⟩))
   -- Step 2: Apply Cantor's isomorphism to identify `D ≃o (0, 1) ∩ ℚ`.
   let botIcc : ↥(Icc (⊥ : ClosedLongRay) x) := ⟨⊥, le_rfl, hx.le⟩
   let topIcc : ↥(Icc (⊥ : ClosedLongRay) x) := ⟨x, hx.le, le_rfl⟩
   have : Countable ↥D := hD_cnt
   have : Nonempty ↥D := let ⟨d, _, _⟩ := hD_btwn botIcc topIcc hx; ⟨d⟩
   have : DenselyOrdered ↥D := ⟨fun d₁ d₂ hlt ↦
-    let ⟨d, h1, h2⟩ := hD_btwn d₁.1 d₂.1 hlt; ⟨d, h1, h2⟩⟩
+    let ⟨d, h1, h2⟩ := hD_btwn d₁.val d₂.val hlt; ⟨d, h1, h2⟩⟩
   have : NoMinOrder ↥D := ⟨fun d ↦
-    let ⟨d', _, h2⟩ := hD_btwn botIcc d.1 d.2.1; ⟨d', h2⟩⟩
+    let ⟨d', _, h2⟩ := hD_btwn botIcc d.val d.property.1; ⟨d', h2⟩⟩
   have : NoMaxOrder ↥D := ⟨fun d ↦
-    let ⟨d', h1, _⟩ := hD_btwn d.1 topIcc d.2.2.1; ⟨d', h1⟩⟩
+    let ⟨d', h1, _⟩ := hD_btwn d.val topIcc d.property.2.1; ⟨d', h1⟩⟩
   obtain ⟨e⟩ := exists_iso_ratIoo (α := ↥D)
-  let f : ↥D → ℝ := fun d ↦ ((e d).1 : ℝ)
+  let f : ↥D → ℝ := fun d ↦ ((e d).val : ℝ)
   have hf_strict : StrictMono f := fun d₁ d₂ h ↦ by
-    dsimp only [f]; exact_mod_cast (e.strictMono h : (e d₁).1 < (e d₂).1)
-  have hf_pos : ∀ d : ↥D, 0 < f d := fun d ↦ by dsimp only [f]; exact_mod_cast (e d).2.1
-  have hf_lt_one : ∀ d : ↥D, f d < 1 := fun d ↦ by dsimp only [f]; exact_mod_cast (e d).2.2
+    dsimp only [f]; exact_mod_cast (e.strictMono h : (e d₁).val < (e d₂).val)
+  have hf_pos : ∀ d : ↥D, 0 < f d := fun d ↦ by dsimp only [f]; exact_mod_cast (e d).property.1
+  have hf_lt_one : ∀ d : ↥D, f d < 1 := fun d ↦ by dsimp only [f]; exact_mod_cast (e d).property.2
   -- Step 3: Extend `f` to `[⊥, x] → [0, 1]` by Dedekind cuts.
   let cutSet : ↥(Icc (⊥ : ClosedLongRay) x) → Set ℝ :=
-    fun s ↦ insert (0 : ℝ) (f '' {d : ↥D | d.1 ≤ s})
+    fun s ↦ insert (0 : ℝ) (f '' {d : ↥D | d.val ≤ s})
   let φR : ↥(Icc (⊥ : ClosedLongRay) x) → ℝ := fun s ↦ sSup (cutSet s)
   have hcut_bdd : ∀ s, BddAbove (cutSet s) := fun s ↦ ⟨1, by
     rintro r (rfl | ⟨d, -, rfl⟩)
@@ -447,7 +451,7 @@ theorem exists_orderIso_Icc_zero_one {x : ClosedLongRay} (hx : ⊥ < x) :
       simp only [cutSet, mem_insert_iff, mem_image, mem_ofPred_eq, mem_singleton_iff,
         or_iff_left_iff_imp]
       rintro ⟨d, hd, _⟩
-      exact absurd hd (show botIcc < d.1 from d.2.1).not_ge
+      exact absurd hd (show botIcc < d.val from d.property.1).not_ge
     change sSup (cutSet botIcc) = 0
     rw [hcut, csSup_singleton]
   have hφ_one : φ topIcc = ⟨1, zero_le_one, le_rfl⟩ := by
@@ -459,13 +463,14 @@ theorem exists_orderIso_Icc_zero_one {x : ClosedLongRay} (hx : ⊥ < x) :
         by exact_mod_cast show (q : ℝ) < (1 : ℝ) from hq1⟩
     let d : ↥D := e.symm ⟨q, hq_mem⟩
     have hfd : f d = (q : ℝ) := by simp [f, d]
-    have hd_mem : f d ∈ cutSet topIcc := Or.inr ⟨d, (show d.1 < topIcc from d.2.2.1).le, rfl⟩
+    have hd_mem : f d ∈ cutSet topIcc :=
+        Or.inr ⟨d, (show d.val < topIcc from d.property.2.1).le, rfl⟩
     exact ((le_max_left r 0).trans_lt hmq).trans_le (hfd ▸ le_csSup (hcut_bdd topIcc) hd_mem)
   have hφ_strict : StrictMono φ := by
     intro a b hab
     rw [← Subtype.coe_lt_coe]
     obtain ⟨d₁, ha₁, h₁b⟩ := hD_btwn a b hab
-    obtain ⟨d₂, h₁₂, h₂b⟩ := hD_btwn d₁.1 b h₁b
+    obtain ⟨d₂, h₁₂, h₂b⟩ := hD_btwn d₁.val b h₁b
     have hle₁ : φR a ≤ f d₁ := csSup_le (insert_nonempty 0 _) (by
       rintro r (rfl | ⟨d, hd, rfl⟩)
       · exact (hf_pos d₁).le
@@ -474,26 +479,26 @@ theorem exists_orderIso_Icc_zero_one {x : ClosedLongRay} (hx : ⊥ < x) :
     exact (hle₁.trans_lt (hf_strict h₁₂)).trans_le hle₂
   have hφ_surj : Surjective φ := by
     intro r
-    rcases eq_or_lt_of_le r.2.1 with hr0 | hr0
+    rcases eq_or_lt_of_le r.property.1 with hr0 | hr0
     · exact ⟨botIcc, hφ_zero.trans (Subtype.ext hr0)⟩
-    rcases eq_or_lt_of_le r.2.2 with hr1 | hr1
+    rcases eq_or_lt_of_le r.property.2 with hr1 | hr1
     · exact ⟨topIcc, hφ_one.trans (Subtype.ext hr1.symm)⟩
-    let A : Set ClosedLongRay := {y : ClosedLongRay | ∃ d : ↥D, d.1.1 = y ∧ f d < (r : ℝ)}
+    let A : Set ClosedLongRay := {y : ClosedLongRay | ∃ d : ↥D, d.val.val = y ∧ f d < (r : ℝ)}
     have hA_ne : A.Nonempty := by
       obtain ⟨q, h0q, hqr⟩ := exists_rat_btwn hr0
       have hq_mem : q ∈ Ioo (0 : ℚ) 1 :=
         ⟨by exact_mod_cast h0q, by exact_mod_cast hqr.trans hr1⟩
       let d : ↥D := e.symm ⟨q, hq_mem⟩
-      exact ⟨d.1.1, d, rfl, by simpa [f, d] using hqr⟩
-    have hA_bdd : BddAbove A := ⟨x, by rintro _ ⟨d, hd, _⟩; exact hd ▸ d.1.2.2⟩
+      exact ⟨d.val.val, d, rfl, by simpa [f, d] using hqr⟩
+    have hA_bdd : BddAbove A := ⟨x, by rintro _ ⟨d, hd, _⟩; exact hd ▸ d.val.property.2⟩
     obtain ⟨t, ht_lub⟩ := forall_bddAbove_exists_isLUB hA_ne hA_bdd
     have ht_mem : t ∈ Icc (⊥ : ClosedLongRay) x :=
-      ⟨bot_le, ht_lub.2 fun _ ⟨d, hd, _⟩ ↦ hd ▸ d.1.2.2⟩
+      ⟨bot_le, ht_lub.2 fun _ ⟨d, hd, _⟩ ↦ hd ▸ d.val.property.2⟩
     let s : ↥(Icc (⊥ : ClosedLongRay) x) := ⟨t, ht_mem⟩
     refine ⟨s, Subtype.ext (le_antisymm ?_ ?_)⟩
     · refine csSup_le (insert_nonempty 0 _) ?_
       rintro y (rfl | ⟨d, hd, rfl⟩)
-      · exact r.2.1
+      · exact r.property.1
       · by_contra hgt
         push Not at hgt
         obtain ⟨q, hrq, hqf⟩ := exists_rat_btwn hgt
@@ -502,8 +507,8 @@ theorem exists_orderIso_Icc_zero_one {x : ClosedLongRay} (hx : ⊥ < x) :
         let d₀ : ↥D := e.symm ⟨q, hq_mem⟩
         have hfd₀ : f d₀ = (q : ℝ) := by simp [f, d₀]
         have hd₀_lt : d₀ < d := hf_strict.lt_iff_lt.mp (hfd₀.symm ▸ hqf)
-        have hd₀_lt_t : d₀.1.1 < t := (show d₀.1.1 < d.1.1 from hd₀_lt).trans_le hd
-        have hnot_ub : ¬ d₀.1.1 ∈ upperBounds A := fun hub ↦
+        have hd₀_lt_t : d₀.val.val < t := (show d₀.val.val < d.val.val from hd₀_lt).trans_le hd
+        have hnot_ub : ¬ d₀.val.val ∈ upperBounds A := fun hub ↦
           hd₀_lt_t.not_ge (ht_lub.2 hub)
         simp only [upperBounds, mem_ofPred_eq, not_forall, not_le] at hnot_ub
         obtain ⟨y', ⟨d', rfl, hd'r⟩, hd₀y'⟩ := hnot_ub
@@ -516,7 +521,7 @@ theorem exists_orderIso_Icc_zero_one {x : ClosedLongRay} (hx : ⊥ < x) :
         ⟨by exact_mod_cast (le_max_left 0 r').trans_lt hmq, by exact_mod_cast hqr.trans hr1⟩
       let d : ↥D := e.symm ⟨q, hq_mem⟩
       have hfd : f d = (q : ℝ) := by simp [f, d]
-      have hd_le_s : d.1 ≤ s := ht_lub.1 ⟨d, rfl, hfd.symm ▸ hqr⟩
+      have hd_le_s : d.val ≤ s := ht_lub.1 ⟨d, rfl, hfd.symm ▸ hqr⟩
       exact ((le_max_right 0 r').trans_lt hmq).trans_le
         (hfd ▸ le_csSup (hcut_bdd s) (Or.inr ⟨d, hd_le_s, rfl⟩))
   exact ⟨StrictMono.orderIsoOfSurjective φ hφ_strict hφ_surj⟩

@@ -35,6 +35,11 @@ single-edge addition or deletion, together with concrete sharpness witnesses.
 - **Concrete sharpness and evaluation witnesses**:
   `SimpleGraph.diam_top_fin_three_alonMilman_witness`, `SimpleGraph.diam_cycleGraph_six_witness`,
   `SimpleGraph.diam_pathGraph_three_sup_edge_sharpness`.
+
+## References
+
+* Yueheng Zhang, *On the principal eigenvector of a graph*, arXiv:2107.14421 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,7 +98,7 @@ private lemma closedBallFinset_mono {V : Type*} [Fintype V] (G : SimpleGraph V) 
   rw [mem_closedBallFinset] at hx ⊢
   exact hx.trans hm
 
-private lemma alonMilman_expansion {V : Type*} [Fintype V] {G : SimpleGraph V}
+private lemma alonMilman_expansion {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (hG : G.Connected) [Nontrivial V] {r : ℕ} (hr1 : 1 ≤ r)
     (hr2 : 2 * (G.maxDegree : ℝ) < G.algebraicConnectivity * ((r : ℝ) + 1) ^ 2)
     {A : Finset V} (hA : A.Nonempty)
@@ -306,23 +311,23 @@ private lemma alonMilman_expansion {V : Type*} [Fintype V] {G : SimpleGraph V}
   have hcomb3 := le_of_mul_le_mul_right hcomb2 hA_pos
   linarith
 
-private lemma ediam_le_alonMilman_aux {V : Type*} [Fintype V] {G : SimpleGraph V}
+private lemma ediam_le_alonMilman_aux {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (hG : G.Connected) [Nontrivial V] :
     G.ediam ≤
       (2 * Nat.floor (Real.sqrt (2 * (G.maxDegree : ℝ) / G.algebraicConnectivity) *
         Real.logb 2 (Fintype.card V)) : ℕ) := by
   classical
-  have hδ_pos : 0 < G.algebraicConnectivity := (algebraicConnectivity_pos_iff_connected G).mpr hG
+  have hδ_pos : 0 < G.algebraicConnectivity :=
+    (algebraicConnectivity_pos_iff_connected G Fintype.one_lt_card).mpr hG
   have hΔ_pos : 0 < G.maxDegree := by
     by_contra h0
     have h0' : G.maxDegree = 0 := by omega
     rw [maxDegree_eq_zero_iff] at h0'
     subst h0'
     exact not_connected_bot hG
-  have hδ_le_max : G.algebraicConnectivity ≤ G.maxLapEigenvalue :=
-    algebraicConnectivity_le_maxLapEigenvalue G
-  have hmax_le : G.maxLapEigenvalue ≤ 2 * (G.maxDegree : ℝ) :=
-    maxLapEigenvalue_le_two_mul_of_forall_degree_le G G.degree_le_maxDegree
+  have hδ_le : G.algebraicConnectivity ≤ 2 * (G.maxDegree : ℝ) := by
+    rw [G.algebraicConnectivity_of_two_le Fintype.one_lt_card]
+    exact G.lapEigenvalues_le_two_mul_maxDegree _
   have hratio_ge : 1 ≤ 2 * (G.maxDegree : ℝ) / G.algebraicConnectivity := by
     rw [le_div_iff₀ hδ_pos]
     linarith
@@ -429,7 +434,7 @@ private lemma ediam_le_alonMilman_aux {V : Type*} [Fintype V] {G : SimpleGraph V
 
 /-- **Alon--Milman spectral diameter bound** (extended diameter version): for any connected finite
 simple graph `G`, `G.ediam ≤ 2 * ⌊√(2 Δ(G) / a(G)) * log₂ |V|⌋`. -/
-theorem Connected.ediam_le_alonMilman {V : Type*} [Fintype V] {G : SimpleGraph V}
+theorem Connected.ediam_le_alonMilman {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (hG : G.Connected) :
     G.ediam ≤
       (2 * Nat.floor (Real.sqrt (2 * (G.maxDegree : ℝ) / G.algebraicConnectivity) *
@@ -442,7 +447,7 @@ theorem Connected.ediam_le_alonMilman {V : Type*} [Fintype V] {G : SimpleGraph V
 
 /-- **Alon--Milman spectral diameter bound**: for any connected finite simple graph `G`,
 `G.diam ≤ 2 * ⌊√(2 Δ(G) / a(G)) * log₂ |V|⌋`. -/
-theorem Connected.diam_le_alonMilman {V : Type*} [Fintype V] {G : SimpleGraph V}
+theorem Connected.diam_le_alonMilman {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (hG : G.Connected) :
     G.diam ≤
       2 * Nat.floor (Real.sqrt (2 * (G.maxDegree : ℝ) / G.algebraicConnectivity) *
@@ -583,7 +588,7 @@ theorem IsRegularOfDegree.diam_le_three_mul_card_div {V : Type*} [Fintype V]
 
 /-- **Cube-root Alon--Milman diameter bound** for connected `d`-regular finite graphs:
 `G.diam ≤ (24 / (log 2) ^ 2 * (|V| / a(G)) * (log |V|) ^ 2) ^ (1 / 3)`. -/
-theorem IsRegularOfDegree.diam_le_cubeRoot_alonMilman {V : Type*} [Fintype V]
+theorem IsRegularOfDegree.diam_le_cubeRoot_alonMilman {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {d : ℕ} (hG : G.Connected)
     (hreg : G.IsRegularOfDegree d) :
     (G.diam : ℝ) ≤
@@ -597,7 +602,7 @@ theorem IsRegularOfDegree.diam_le_cubeRoot_alonMilman {V : Type*} [Fintype V]
   · have : Nontrivial V := not_subsingleton_iff_nontrivial.mp hsub
     have : Nonempty V := hG.nonempty
     have hδ_pos : 0 < G.algebraicConnectivity :=
-      (algebraicConnectivity_pos_iff_connected G).mpr hG
+      (algebraicConnectivity_pos_iff_connected G Fintype.one_lt_card).mpr hG
     have hd_eq : G.maxDegree = d := hreg.maxDegree_eq
     have hd_pos_nat : 0 < d := by
       rw [← hd_eq]
@@ -867,7 +872,11 @@ theorem diam_top_fin_three_alonMilman_witness :
             (⊤ : SimpleGraph (Fin 3)).algebraicConnectivity) *
           Real.logb 2 (Fintype.card (Fin 3))) = 2 := by
   have ha : (⊤ : SimpleGraph (Fin 3)).algebraicConnectivity = 3 := by
-    rw [← cycleGraph_three_eq_top, algebraicConnectivity_cycleGraph (by norm_num)]
+    have heq : (⊤ : SimpleGraph (Fin 3)).algebraicConnectivity =
+        (cycleGraph 3).algebraicConnectivity := by
+      congr! 1
+      exact cycleGraph_three_eq_top.symm
+    rw [heq, algebraicConnectivity_cycleGraph (by norm_num)]
     have harg : 2 * Real.pi / ((3 : ℕ) : ℝ) = Real.pi - Real.pi / 3 := by
       norm_num; ring
     rw [harg, Real.cos_pi_sub, Real.cos_pi_div_three]
@@ -917,7 +926,7 @@ theorem diam_cycleGraph_six_witness :
       (cycleGraph 6).diam = 3 ∧
       (cycleGraph 6).algebraicConnectivity = 1 ∧
       ((cycleGraph 6).diam / 3 + 1) * 2 = 4 := by
-  have hconn : (cycleGraph 6).Connected := connected_cycleGraph_of_ge_three (by norm_num)
+  have hconn : (cycleGraph 6).Connected := connected_cycleGraph_add_one
   have hreg : (cycleGraph 6).IsRegularOfDegree 2 := fun v ↦ cycleGraph_degree_three_le (n := 3)
   have hdiam_le : (cycleGraph 6).ediam ≤ (3 : ℕ) := by
     refine ediam_le_of_edist_le fun u v ↦ ?_

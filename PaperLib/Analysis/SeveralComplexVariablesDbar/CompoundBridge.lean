@@ -100,7 +100,7 @@ theorem orderEmbToFinset_mem_powersetCard {n k : ℕ} (I : Fin k ↪o Fin n) :
 def orderEmbEquivPowersetCard (n k : ℕ) :
     (Fin k ↪o Fin n) ≃ {S : Finset (Fin n) // S ∈ Finset.powersetCard k Finset.univ} where
   toFun I := ⟨orderEmbToFinset I, orderEmbToFinset_mem_powersetCard I⟩
-  invFun S := S.1.orderEmbOfFin (Finset.mem_powersetCard.1 S.2).2
+  invFun S := S.val.orderEmbOfFin (Finset.mem_powersetCard.1 S.property).2
   left_inv I :=
     (Finset.orderEmbOfFin_unique' (card_orderEmbToFinset I) fun r ↦
       Finset.mem_image.2 ⟨r, Finset.mem_univ _, rfl⟩).symm

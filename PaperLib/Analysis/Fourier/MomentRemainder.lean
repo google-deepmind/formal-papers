@@ -54,6 +54,12 @@ $L^1 \setminus L^{1,1}$ sharpness counterexample.
   `MeasureTheory.bochnerFourier_gaussian_real_sub_taylorPoly_zero_ne_zero`,
   `MeasureTheory.exists_integrable_not_integrable_one_add_norm_rpow_one`: nontrivial Gaussian
   example and $L^1 \setminus L^{1,1}$ sharpness counterexample.
+
+## References
+
+* Tomonori Fukushima, Ryo Ikehata, Hironori Michihisa, *Thresholds for low regularity solutions
+  to wave equations with structural damping*, arXiv:1907.09299 (2019) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

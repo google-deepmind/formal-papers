@@ -43,6 +43,11 @@ coefficients satisfy the decay bound $\|a_n\| \le C / (n + 1)$.
   inequality, bounded Hankel operators on $\ell^2(\mathbb{N}, \mathbb{C})$ and
   `TauCeti.HardySpace`, and the concrete Hilbert matrix witness $a_n = (n + 1)^{-1}$ with exact
   operator norm `Fourier.norm_hilbertMatrixEll2_eq_pi` and `Fourier.norm_hilbertMatrixHardy_eq_pi`.
+
+## References
+
+* A. R. Mirotin, *$\mu$-Hankel Operators on Compact Abelian Groups*, arXiv:2208.06215 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -434,7 +439,7 @@ theorem summable_weightedSchur_row_abs
     refine summable_of_ne_finset_zero (s := {i}) fun i' hi' ↦ ?_
     simp [x, Pi.single_eq_of_ne (Finset.mem_singleton.not.1 hi')]
   have ⟨hprod, _⟩ := weightedSchur_summable_prod_and_le
-    hk hw₁ hw₂ hrow_sum hrow hcol_sum hcol hx y.2
+    hk hw₁ hw₂ hrow_sum hrow hcol_sum hcol hx y.memℓp
   have hfac := hprod.prod_factor i
   refine hfac.congr fun j ↦ ?_
   simp [x]
@@ -498,7 +503,7 @@ theorem memℓp_weightedSchur_apply
       simp only [x, S, Complex.ofReal_sum, Complex.ofReal_pow]
       exact Finset.sum_congr rfl fun i hi ↦ by simp [hi, Complex.conj_mul']
     have ⟨hprod, hle⟩ := weightedSchur_summable_prod_and_le
-      hk hw₁ hw₂ hrow_sum hrow hcol_sum hcol hx y.2
+      hk hw₁ hw₂ hrow_sum hrow hcol_sum hcol hx y.memℓp
     have hprod_outer : Summable fun i ↦ ∑' j, ‖x i‖ * ‖y j‖ * k i j :=
       ((summable_prod_of_nonneg fun p ↦
         mul_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _)) (hk p.1 p.2)).1 hprod).2
@@ -556,12 +561,12 @@ def weightedSchurOp
           (memℓp_weightedSchur_apply hk hM hw₁ hw₂ hrow_sum hrow hcol_sum hcol y).choose⟩
       map_add' := fun y₁ y₂ ↦ by
         ext i
-        simp only [lp.coeFn_add, Pi.add_apply, mul_add]
+        simp only [FunLike.coe_add, Pi.add_apply, mul_add]
         exact (summable_weightedSchur_row hk hM hw₁ hw₂ hrow_sum hrow hcol_sum hcol i y₁).tsum_add
           (summable_weightedSchur_row hk hM hw₁ hw₂ hrow_sum hrow hcol_sum hcol i y₂)
       map_smul' := fun c y ↦ by
         ext i
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
         calc ∑' j, M i j * (c * y j) = ∑' j, c * (M i j * y j) :=
               tsum_congr fun j ↦ by ring
           _ = c * ∑' j, M i j * y j := tsum_mul_left }
@@ -1332,7 +1337,7 @@ private theorem norm_inner_hilbertMatrixEll2_testLp (N : ℕ) :
       have hk' : ¬ k < N := by simpa [Finset.mem_range] using hk
       have hxk : x k = 0 := by simp [x, hilbertTestLp, hilbertTestSeq, hk']
       simp [hxk])]
-    simp only [x, hilbertTestLp, hilbertTestSeq, hj', ↓reduceIte, RCLike.inner_apply,
+    simp only [x, hilbertTestLp, lp.coe_mk, hilbertTestSeq, hj', ↓reduceIte, RCLike.inner_apply,
       Complex.conj_ofReal, Finset.sum_mul, Complex.ofReal_sum]
     refine Finset.sum_congr rfl fun k hk ↦ ?_
     have hk' : k < N := Finset.mem_range.1 hk

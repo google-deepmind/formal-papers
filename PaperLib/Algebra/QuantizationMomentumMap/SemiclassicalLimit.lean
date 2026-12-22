@@ -606,16 +606,6 @@ section ReesQuantumMomentum
 
 variable (R L : Type*) [CommRing R] [LieRing L] [LieAlgebra R L]
 
-/-- The PBW Rees parameter `reesParameter R L` lies in the center of `reesAlgebra R L`. -/
-theorem reesParameter_mem_center :
-    reesParameter R L ∈ Subalgebra.center R (reesAlgebra R L) :=
-  Subalgebra.mem_center_iff.mpr fun a ↦ (TauCeti.coeffSubalgebra.commute_X _ _ a).symm.eq
-
-/-- Left multiplication by `reesParameter R L` is injective on `reesAlgebra R L`. -/
-theorem reesParameter_mul_injective :
-    Function.Injective (fun p : reesAlgebra R L ↦ reesParameter R L * p) :=
-  TauCeti.coeffSubalgebra.X_mul_injective _ _
-
 private noncomputable def mapCoeffsLinear {B : Type*} [Ring B] [Algebra R B]
     (f : Module.End R B) : B[X] →ₗ[R] B[X] where
   toFun p := p.sum fun n b ↦ Polynomial.monomial n (f b)
@@ -633,7 +623,7 @@ private theorem coeff_mapCoeffsLinear {B : Type*} [Ring B] [Algebra R B]
   change (p.sum fun b a ↦ Polynomial.monomial b (f a)).coeff n = f (p.coeff n)
   rw [Polynomial.coeff_sum, Polynomial.sum_def]
   simp_rw [Polynomial.coeff_monomial, Finsupp.single_apply]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   split_ifs with hn
   · rfl
   · rw [Polynomial.notMem_support_iff.mp hn, map_zero]
@@ -659,7 +649,7 @@ private theorem mapCoeffsLinear_ad_mem_reesAlgebra (x : L) (p : reesAlgebra R L)
   have hp : (p : Polynomial (_root_.UniversalEnvelopingAlgebra R L)).coeff n ∈
       pbwFiltrationPrevious R L (n + 1) := by
     rw [pbwFiltrationPrevious_succ]
-    exact TauCeti.mem_coeffSubalgebra_iff.mp p.2 n
+    exact TauCeti.mem_coeffSubalgebra_iff.mp p.property n
   have hlie := lie_ι_mem_pbwFiltrationPrevious R L x hp
   rwa [pbwFiltrationPrevious_succ] at hlie
 

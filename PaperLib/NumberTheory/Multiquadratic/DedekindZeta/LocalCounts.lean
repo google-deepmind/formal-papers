@@ -71,22 +71,25 @@ a quadratic number field `F` (`[F : ℚ] = 2`), defined as the complex scalar re
 `TauCeti.Multiquadratic.fundamentalDiscriminantChar`. -/
 noncomputable def quadFieldChar {F : Type*} [Field F] [NumberField F]
     (hF : finrank ℚ F = 2) : DirichletCharacter ℂ (discr F).natAbs :=
-  (fundamentalDiscriminantChar (discr F) (isFundamentalDiscr_discr hF)).ringHomComp
-    (Int.castRingHom ℂ)
+  (fundamentalDiscriminantChar (discr F)
+    (@NumberField.QuadraticField.isFundamentalDiscr_discr F _ _ ⟨hF⟩)).ringHomComp
+      (Int.castRingHom ℂ)
 
 /-- Unfolded definition of `TauCeti.Multiquadratic.quadFieldChar` as
 `ringHomComp (Int.castRingHom ℂ)` of `fundamentalDiscriminantChar`. -/
 theorem quadFieldChar_def {F : Type*} [Field F] [NumberField F] (hF : finrank ℚ F = 2) :
     quadFieldChar hF =
-      (fundamentalDiscriminantChar (discr F) (isFundamentalDiscr_discr hF)).ringHomComp
-        (Int.castRingHom ℂ) := by
+      (fundamentalDiscriminantChar (discr F)
+        (@NumberField.QuadraticField.isFundamentalDiscr_discr F _ _ ⟨hF⟩)).ringHomComp
+          (Int.castRingHom ℂ) := by
   rw [quadFieldChar]
 
 /-- `quadFieldChar` agrees with `fundamentalDiscriminantCharCast ℂ`. -/
 theorem quadFieldChar_eq_fundamentalDiscriminantCharCast {F : Type*} [Field F] [NumberField F]
     (hF : finrank ℚ F = 2) :
     quadFieldChar hF =
-      fundamentalDiscriminantCharCast ℂ (discr F) (isFundamentalDiscr_discr hF) := by
+      fundamentalDiscriminantCharCast ℂ (discr F)
+        (@NumberField.QuadraticField.isFundamentalDiscr_discr F _ _ ⟨hF⟩) := by
   ext a
   simp [quadFieldChar]
 
@@ -96,7 +99,8 @@ character to `ℂ`. -/
 theorem quadFieldChar_apply {F : Type*} [Field F] [NumberField F] (hF : finrank ℚ F = 2)
     (a : ZMod (discr F).natAbs) :
     quadFieldChar hF a =
-      ((fundamentalDiscriminantChar (discr F) (isFundamentalDiscr_discr hF) a : ℤ) : ℂ) := by
+      ((fundamentalDiscriminantChar (discr F)
+        (@NumberField.QuadraticField.isFundamentalDiscr_discr F _ _ ⟨hF⟩) a : ℤ) : ℂ) := by
   rw [quadFieldChar, MulChar.ringHomComp_apply, Int.coe_castRingHom]
 
 /-- `quadFieldChar hF` is a nontrivial Dirichlet character. -/
@@ -107,20 +111,23 @@ theorem quadFieldChar_ne_one {F : Type*} [Field F] [NumberField F] (hF : finrank
 /-- `quadFieldChar hF` is quadratic (`χ ^ 2 = 1` away from the modulus). -/
 theorem quadFieldChar_isQuadratic {F : Type*} [Field F] [NumberField F] (hF : finrank ℚ F = 2) :
     (quadFieldChar hF).IsQuadratic :=
-  (fundamentalDiscriminantChar_isQuadratic (isFundamentalDiscr_discr hF)).comp (Int.castRingHom ℂ)
+  (fundamentalDiscriminantChar_isQuadratic
+    (@NumberField.QuadraticField.isFundamentalDiscr_discr F _ _ ⟨hF⟩)).comp (Int.castRingHom ℂ)
 
 /-- `quadFieldChar hF` is primitive of conductor `|discr F|`. -/
 theorem isPrimitive_quadFieldChar {F : Type*} [Field F] [NumberField F] (hF : finrank ℚ F = 2) :
     (quadFieldChar hF).IsPrimitive := by
   rw [quadFieldChar_eq_fundamentalDiscriminantCharCast]
-  exact isPrimitive_fundamentalDiscriminantCharCast (isFundamentalDiscr_discr hF)
+  exact isPrimitive_fundamentalDiscriminantCharCast
+    (@NumberField.QuadraticField.isFundamentalDiscr_discr F _ _ ⟨hF⟩)
 
 /-- The conductor of `quadFieldChar hF` is `(discr F).natAbs`. -/
 @[simp]
 theorem conductor_quadFieldChar {F : Type*} [Field F] [NumberField F] (hF : finrank ℚ F = 2) :
     (quadFieldChar hF).conductor = (discr F).natAbs := by
   rw [quadFieldChar_eq_fundamentalDiscriminantCharCast]
-  exact conductor_fundamentalDiscriminantCharCast (isFundamentalDiscr_discr hF)
+  exact conductor_fundamentalDiscriminantCharCast
+    (@NumberField.QuadraticField.isFundamentalDiscr_discr F _ _ ⟨hF⟩)
 
 /-- At a rational prime `p`, `quadFieldChar hF p = 0` iff `p` ramifies in `F`. -/
 theorem quadFieldChar_prime_eq_zero_iff {F : Type*} [Field F] [NumberField F]
@@ -197,7 +204,7 @@ theorem quadraticSubfieldEquivIndexTwoSubgroup_def :
 @[simp]
 theorem quadraticSubfieldEquivIndexTwoSubgroup_apply_coe
     (F : {F : IntermediateField ℚ K // finrank ℚ F = 2}) :
-    (quadraticSubfieldEquivIndexTwoSubgroup F : Subgroup (K ≃ₐ[ℚ] K)) = F.1.fixingSubgroup := by
+    (quadraticSubfieldEquivIndexTwoSubgroup F : Subgroup (K ≃ₐ[ℚ] K)) = F.val.fixingSubgroup := by
   rw [quadraticSubfieldEquivIndexTwoSubgroup]
   rfl
 
@@ -206,7 +213,7 @@ theorem quadraticSubfieldEquivIndexTwoSubgroup_apply_coe
 theorem quadraticSubfieldEquivIndexTwoSubgroup_symm_apply_coe
     (H : {H : Subgroup (K ≃ₐ[ℚ] K) // H.index = 2}) :
     (quadraticSubfieldEquivIndexTwoSubgroup.symm H : IntermediateField ℚ K) =
-      IntermediateField.fixedField H.1 := by
+      IntermediateField.fixedField H.val := by
   rw [quadraticSubfieldEquivIndexTwoSubgroup]
   rfl
 
@@ -265,14 +272,14 @@ theorem quadFieldChar_prime_ne_zero_iff_inertia_le
     (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2)
     (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})]
     (F : {F : IntermediateField ℚ K // finrank ℚ F = 2}) :
-    quadFieldChar F.2 p ≠ 0 ↔ Q.inertia (K ≃ₐ[ℚ] K) ≤ F.1.fixingSubgroup := by
+    quadFieldChar F.property p ≠ 0 ↔ Q.inertia (K ≃ₐ[ℚ] K) ≤ F.val.fixingSubgroup := by
   have := isAbelianGalois_of_exponent_dvd_two hexp
-  let H : Subgroup (K ≃ₐ[ℚ] K) := _root_.fixingSubgroup (K ≃ₐ[ℚ] K) (F.1 : Set K)
-  have hH : H = F.1.fixingSubgroup := by
+  let H : Subgroup (K ≃ₐ[ℚ] K) := _root_.fixingSubgroup (K ≃ₐ[ℚ] K) (F.val : Set K)
+  have hH : H = F.val.fixingSubgroup := by
     ext σ
     simp [H, _root_.mem_fixingSubgroup_iff, IntermediateField.mem_fixingSubgroup_iff,
       AlgEquiv.smul_def]
-  rw [ne_eq, quadFieldChar_prime_eq_zero_iff F.2 p,
+  rw [ne_eq, quadFieldChar_prime_eq_zero_iff F.property p,
     NumberField.notMem_ramifiedPrimes_iff_inertia_le H hp.out Q ‹_› ‹_›, hH]
 
 /-- In a Galois number field `K / ℚ`, a rational prime `p` splits in a quadratic subfield `F`
@@ -281,23 +288,25 @@ fixes `F`. -/
 theorem quadFieldChar_prime_eq_one_iff_stabilizer_le
     (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})]
     (F : {F : IntermediateField ℚ K // finrank ℚ F = 2}) :
-    quadFieldChar F.2 p = 1 ↔ stabilizer (K ≃ₐ[ℚ] K) Q ≤ F.1.fixingSubgroup := by
-  let _ : Algebra.IsQuadraticExtension ℚ F.1 := ⟨F.2⟩
-  let H : Subgroup (K ≃ₐ[ℚ] K) := _root_.fixingSubgroup (K ≃ₐ[ℚ] K) (F.1 : Set K)
-  have hH : H = F.1.fixingSubgroup := by
+    quadFieldChar F.property p = 1 ↔ stabilizer (K ≃ₐ[ℚ] K) Q ≤ F.val.fixingSubgroup := by
+  let _ : Algebra.IsQuadraticExtension ℚ F.val := ⟨F.property⟩
+  let H : Subgroup (K ≃ₐ[ℚ] K) := _root_.fixingSubgroup (K ≃ₐ[ℚ] K) (F.val : Set K)
+  have hH : H = F.val.fixingSubgroup := by
     ext σ
     simp [H, _root_.mem_fixingSubgroup_iff, IntermediateField.mem_fixingSubgroup_iff,
       AlgEquiv.smul_def]
-  have : IsGaloisGroup H (𝓞 F.1) (𝓞 K) := IsGaloisGroup.of_isFractionRing H (𝓞 F.1) (𝓞 K) F.1 K
+  have : IsGaloisGroup H (𝓞 F.val) (𝓞 K) :=
+      IsGaloisGroup.of_isFractionRing H (𝓞 F.val) (𝓞 K) F.val K
   have : Q.IsMaximal := ‹Q.IsPrime›.isMaximal
     (Ideal.ne_bot_of_liesOver_of_ne_bot (p := span {(p : ℤ)}) (by simpa using hp.out.ne_zero) Q)
-  have hsplit := NumberField.ncard_primesOver_eq_finrank_iff F.1 p
-  rw [F.2] at hsplit
-  rw [quadFieldChar_prime_eq_one_iff F.2 p, hsplit,
-    Ideal.ramificationIdxIn_eq_ramificationIdx (span {(p : ℤ)}) (Q.under (𝓞 F.1)) (F.1 ≃ₐ[ℚ] F.1),
-    Ideal.inertiaDegIn_eq_inertiaDeg (span {(p : ℤ)}) (Q.under (𝓞 F.1)) (F.1 ≃ₐ[ℚ] F.1),
+  have hsplit := NumberField.ncard_primesOver_eq_finrank_iff F.val p
+  rw [F.property] at hsplit
+  rw [quadFieldChar_prime_eq_one_iff F.property p, hsplit,
+    Ideal.ramificationIdxIn_eq_ramificationIdx (span {(p : ℤ)}) (Q.under (𝓞 F.val))
+        (F.val ≃ₐ[ℚ] F.val),
+    Ideal.inertiaDegIn_eq_inertiaDeg (span {(p : ℤ)}) (Q.under (𝓞 F.val)) (F.val ≃ₐ[ℚ] F.val),
     ← mul_eq_one,
-    Q.ramificationIdx_mul_inertiaDeg_under_eq_relIndex (A := ℤ) H (𝓞 F.1),
+    Q.ramificationIdx_mul_inertiaDeg_under_eq_relIndex (A := ℤ) H (𝓞 F.val),
     Subgroup.relIndex_eq_one, hH]
 
 /-- In an exponent-two Galois number field `K / ℚ`, a rational prime `p` is inert in a quadratic
@@ -307,21 +316,21 @@ theorem quadFieldChar_prime_eq_neg_one_iff_inertia_le_and_not_stabilizer_le
     (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2)
     (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})]
     (F : {F : IntermediateField ℚ K // finrank ℚ F = 2}) :
-    quadFieldChar F.2 p = -1 ↔
-      Q.inertia (K ≃ₐ[ℚ] K) ≤ F.1.fixingSubgroup ∧
-        ¬ stabilizer (K ≃ₐ[ℚ] K) Q ≤ F.1.fixingSubgroup := by
+    quadFieldChar F.property p = -1 ↔
+      Q.inertia (K ≃ₐ[ℚ] K) ≤ F.val.fixingSubgroup ∧
+        ¬ stabilizer (K ≃ₐ[ℚ] K) Q ≤ F.val.fixingSubgroup := by
   constructor
   · intro h
-    have h0 : quadFieldChar F.2 p ≠ 0 := by rw [h]; norm_num
-    have h1 : quadFieldChar F.2 p ≠ 1 := by rw [h]; norm_num
+    have h0 : quadFieldChar F.property p ≠ 0 := by rw [h]; norm_num
+    have h1 : quadFieldChar F.property p ≠ 1 := by rw [h]; norm_num
     exact ⟨(quadFieldChar_prime_ne_zero_iff_inertia_le hexp Q F).mp h0,
       mt (quadFieldChar_prime_eq_one_iff_stabilizer_le Q F).mpr h1⟩
   · rintro ⟨hI, hD⟩
-    have h0 : quadFieldChar F.2 p ≠ 0 :=
+    have h0 : quadFieldChar F.property p ≠ 0 :=
       (quadFieldChar_prime_ne_zero_iff_inertia_le hexp Q F).mpr hI
-    have h1 : quadFieldChar F.2 p ≠ 1 :=
+    have h1 : quadFieldChar F.property p ≠ 1 :=
       mt (quadFieldChar_prime_eq_one_iff_stabilizer_le Q F).mp hD
-    rcases quadFieldChar_isQuadratic F.2 p with hz | ho | hn
+    rcases quadFieldChar_isQuadratic F.property p with hz | ho | hn
     · exact absurd hz h0
     · exact absurd ho h1
     · exact hn
@@ -332,18 +341,20 @@ primes of `𝓞 K` above `p` and `f` is their common residue degree. -/
 theorem card_quadraticSubfield_unramified
     (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2)
     (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})] :
-    Nat.card {F : {F : IntermediateField ℚ K // finrank ℚ F = 2} // quadFieldChar F.2 p ≠ 0} =
+    Nat.card {F : {F : IntermediateField ℚ K // finrank ℚ F =
+        2} // quadFieldChar F.property p ≠ 0} =
       (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard * Q.inertiaDeg ℤ - 1 := by
-  have hbij : {F : {F : IntermediateField ℚ K // finrank ℚ F = 2} // quadFieldChar F.2 p ≠ 0} ≃
+  have hbij : {F : {F : IntermediateField ℚ K // finrank ℚ F =
+      2} // quadFieldChar F.property p ≠ 0} ≃
       {H : Subgroup (K ≃ₐ[ℚ] K) // Q.inertia (K ≃ₐ[ℚ] K) ≤ H ∧ H.index = 2} :=
     { toFun := fun ⟨F, hF⟩ ↦
-        ⟨F.1.fixingSubgroup,
+        ⟨F.val.fixingSubgroup,
           (quadFieldChar_prime_ne_zero_iff_inertia_le hexp Q F).mp hF,
-          (quadraticSubfieldEquivIndexTwoSubgroup F).2⟩
+          (quadraticSubfieldEquivIndexTwoSubgroup F).property⟩
       invFun := fun ⟨H, hIH, hH⟩ ↦
         let F := quadraticSubfieldEquivIndexTwoSubgroup.symm ⟨H, hH⟩
         ⟨F, (quadFieldChar_prime_ne_zero_iff_inertia_le hexp Q F).mpr <| by
-          have heq : F.1.fixingSubgroup = H :=
+          have heq : F.val.fixingSubgroup = H :=
             (quadraticSubfieldEquivIndexTwoSubgroup_apply_coe F).symm.trans
               (congrArg Subtype.val
                 (quadraticSubfieldEquivIndexTwoSubgroup.apply_symm_apply ⟨H, hH⟩))
@@ -373,22 +384,24 @@ theorem card_quadraticSubfield_unramified
 rational prime `p` splits (`χ_{D_F}(p) = 1`) is `g - 1`, where `g` is the number of primes of
 `𝓞 K` above `p`. -/
 theorem card_quadraticSubfield_split (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2) :
-    Nat.card {F : {F : IntermediateField ℚ K // finrank ℚ F = 2} // quadFieldChar F.2 p = 1} =
+    Nat.card {F : {F : IntermediateField ℚ K // finrank ℚ F = 2} // quadFieldChar F.property p =
+        1} =
       (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard - 1 := by
   obtain ⟨⟨Q, hQp, hQlo⟩⟩ :=
     (inferInstance : Nonempty ((span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K)))
   let _ := hQp
   let _ := hQlo
-  have hbij : {F : {F : IntermediateField ℚ K // finrank ℚ F = 2} // quadFieldChar F.2 p = 1} ≃
+  have hbij : {F : {F : IntermediateField ℚ K // finrank ℚ F =
+      2} // quadFieldChar F.property p = 1} ≃
       {H : Subgroup (K ≃ₐ[ℚ] K) // stabilizer (K ≃ₐ[ℚ] K) Q ≤ H ∧ H.index = 2} :=
     { toFun := fun ⟨F, hF⟩ ↦
-        ⟨F.1.fixingSubgroup,
+        ⟨F.val.fixingSubgroup,
           (quadFieldChar_prime_eq_one_iff_stabilizer_le Q F).mp hF,
-          (quadraticSubfieldEquivIndexTwoSubgroup F).2⟩
+          (quadraticSubfieldEquivIndexTwoSubgroup F).property⟩
       invFun := fun ⟨H, hDH, hH⟩ ↦
         let F := quadraticSubfieldEquivIndexTwoSubgroup.symm ⟨H, hH⟩
         ⟨F, (quadFieldChar_prime_eq_one_iff_stabilizer_le Q F).mpr <| by
-          have heq : F.1.fixingSubgroup = H :=
+          have heq : F.val.fixingSubgroup = H :=
             (quadraticSubfieldEquivIndexTwoSubgroup_apply_coe F).symm.trans
               (congrArg Subtype.val
                 (quadraticSubfieldEquivIndexTwoSubgroup.apply_symm_apply ⟨H, hH⟩))
@@ -410,7 +423,8 @@ rational prime `p` is inert (`χ_{D_F}(p) = -1`) is `g * (f - 1)` (`0` when `f =
 theorem card_quadraticSubfield_inert
     (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2)
     (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})] :
-    Nat.card {F : {F : IntermediateField ℚ K // finrank ℚ F = 2} // quadFieldChar F.2 p = -1} =
+    Nat.card {F : {F : IntermediateField ℚ K // finrank ℚ F = 2} // quadFieldChar F.property p =
+        -1} =
       (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard * (Q.inertiaDeg ℤ - 1) := by
   classical
   let Φ := {F : IntermediateField ℚ K // finrank ℚ F = 2}
@@ -420,13 +434,13 @@ theorem card_quadraticSubfield_inert
   have hfpos : 1 ≤ f := Ideal.inertiaDeg_pos Q ℤ
   have hunr := card_quadraticSubfield_unramified (p := p) hexp Q
   have hspl := card_quadraticSubfield_split (K := K) (p := p) hexp
-  let sUnr := Finset.univ.filter (fun F : Φ ↦ quadFieldChar F.2 p ≠ 0)
-  let sSpl := Finset.univ.filter (fun F : Φ ↦ quadFieldChar F.2 p = 1)
-  let sInert := Finset.univ.filter (fun F : Φ ↦ quadFieldChar F.2 p = -1)
+  let sUnr := Finset.univ.filter (fun F : Φ ↦ quadFieldChar F.property p ≠ 0)
+  let sSpl := Finset.univ.filter (fun F : Φ ↦ quadFieldChar F.property p = 1)
+  let sInert := Finset.univ.filter (fun F : Φ ↦ quadFieldChar F.property p = -1)
   have hpart : sUnr = sSpl ∪ sInert := by
     ext F
     simp only [sUnr, sSpl, sInert, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
-    rcases quadFieldChar_isQuadratic F.2 p with hz | ho | hn
+    rcases quadFieldChar_isQuadratic F.property p with hz | ho | hn
     · simp [hz]
     · simp [ho]
     · simp [hn]
@@ -442,7 +456,7 @@ theorem card_quadraticSubfield_inert
   have hcardS : sSpl.card = g - 1 := by
     rw [← Fintype.card_coe]
     simpa [sSpl, Nat.card_eq_fintype_card, g] using hspl
-  have hcardI : Nat.card {F : Φ // quadFieldChar F.2 p = -1} = sInert.card := by
+  have hcardI : Nat.card {F : Φ // quadFieldChar F.property p = -1} = sInert.card := by
     rw [Nat.card_eq_fintype_card, ← Fintype.card_coe]
     exact Fintype.card_congr (Equiv.subtypeEquivRight fun F ↦ by simp [sInert])
   have hsum : sUnr.card = sSpl.card + sInert.card := by
@@ -457,7 +471,8 @@ rational prime `p` ramifies (`χ_{D_F}(p) = 0`) is `[K : ℚ] - g * f`. -/
 theorem card_quadraticSubfield_ramified
     (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2)
     (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})] :
-    Nat.card {F : {F : IntermediateField ℚ K // finrank ℚ F = 2} // quadFieldChar F.2 p = 0} =
+    Nat.card {F : {F : IntermediateField ℚ K // finrank ℚ F = 2} // quadFieldChar F.property p =
+        0} =
       finrank ℚ K - (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard * Q.inertiaDeg ℤ := by
   classical
   let Φ := {F : IntermediateField ℚ K // finrank ℚ F = 2}
@@ -480,15 +495,15 @@ theorem card_quadraticSubfield_ramified
   have htot : Fintype.card Φ = finrank ℚ K - 1 := by
     rw [← Nat.card_eq_fintype_card]
     exact card_quadraticSubfield hexp
-  have hunr : Fintype.card {F : Φ // quadFieldChar F.2 p ≠ 0} = g * f - 1 := by
+  have hunr : Fintype.card {F : Φ // quadFieldChar F.property p ≠ 0} = g * f - 1 := by
     rw [← Nat.card_eq_fintype_card]
     exact card_quadraticSubfield_unramified hexp Q
-  have hcompl : Fintype.card {F : Φ // quadFieldChar F.2 p = 0} +
-      Fintype.card {F : Φ // quadFieldChar F.2 p ≠ 0} = Fintype.card Φ := by
-    have hc := Fintype.card_subtype_compl (fun F : Φ ↦ quadFieldChar F.2 p = 0)
-    have hle := Fintype.card_subtype_le (fun F : Φ ↦ quadFieldChar F.2 p = 0)
-    change Fintype.card {F : Φ // quadFieldChar F.2 p = 0} +
-      Fintype.card {F : Φ // ¬ quadFieldChar F.2 p = 0} = Fintype.card Φ
+  have hcompl : Fintype.card {F : Φ // quadFieldChar F.property p = 0} +
+      Fintype.card {F : Φ // quadFieldChar F.property p ≠ 0} = Fintype.card Φ := by
+    have hc := Fintype.card_subtype_compl (fun F : Φ ↦ quadFieldChar F.property p = 0)
+    have hle := Fintype.card_subtype_le (fun F : Φ ↦ quadFieldChar F.property p = 0)
+    change Fintype.card {F : Φ // quadFieldChar F.property p = 0} +
+      Fintype.card {F : Φ // ¬ quadFieldChar F.property p = 0} = Fintype.card Φ
     omega
   have hposK : 1 ≤ finrank ℚ K := finrank_pos
   rw [Nat.card_eq_fintype_card]
@@ -542,17 +557,17 @@ private lemma prod_quadFieldChar_partition {M : Type*} [CommMonoid M]
     (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})]
     (A : {F : IntermediateField ℚ K // finrank ℚ F = 2} → M) :
     ∃ s0 s1 sm1 : Finset {F : IntermediateField ℚ K // finrank ℚ F = 2},
-      (∀ F ∈ s0, quadFieldChar F.2 p = 0) ∧
-      (∀ F ∈ s1, quadFieldChar F.2 p = 1) ∧
-      (∀ F ∈ sm1, quadFieldChar F.2 p = -1) ∧
+      (∀ F ∈ s0, quadFieldChar F.property p = 0) ∧
+      (∀ F ∈ s1, quadFieldChar F.property p = 1) ∧
+      (∀ F ∈ sm1, quadFieldChar F.property p = -1) ∧
       s1.card = (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard - 1 ∧
       sm1.card = (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard * (Q.inertiaDeg ℤ - 1) ∧
       (∏ F, A F) = (∏ F ∈ s0, A F) * ((∏ F ∈ s1, A F) * (∏ F ∈ sm1, A F)) := by
   classical
   let Φ := {F : IntermediateField ℚ K // finrank ℚ F = 2}
-  let s0 := Finset.univ.filter (fun F : Φ ↦ quadFieldChar F.2 p = 0)
-  let s1 := Finset.univ.filter (fun F : Φ ↦ quadFieldChar F.2 p = 1)
-  let sm1 := Finset.univ.filter (fun F : Φ ↦ quadFieldChar F.2 p = -1)
+  let s0 := Finset.univ.filter (fun F : Φ ↦ quadFieldChar F.property p = 0)
+  let s1 := Finset.univ.filter (fun F : Φ ↦ quadFieldChar F.property p = 1)
+  let sm1 := Finset.univ.filter (fun F : Φ ↦ quadFieldChar F.property p = -1)
   have hs_disj01 : Disjoint s0 s1 := Finset.disjoint_left.mpr fun F h0 h1 ↦ by
     simp only [s0, s1, Finset.mem_filter, Finset.mem_univ, true_and] at h0 h1
     rw [h0] at h1; norm_num at h1
@@ -565,7 +580,7 @@ private lemma prod_quadFieldChar_partition {M : Type*} [CommMonoid M]
   have huniv : (Finset.univ : Finset Φ) = s0 ∪ (s1 ∪ sm1) := by
     ext F
     simp only [s0, s1, sm1, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-    rcases quadFieldChar_isQuadratic F.2 p with hz | ho | hn
+    rcases quadFieldChar_isQuadratic F.property p with hz | ho | hn
     · simp [hz]
     · simp [ho]
     · simp [hn]
@@ -593,12 +608,12 @@ theorem one_sub_X_pow_inertiaDeg_pow_eq
         (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard =
       (1 - PowerSeries.X) *
         ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2},
-          (1 - PowerSeries.C (quadFieldChar F.2 p) * PowerSeries.X) := by
+          (1 - PowerSeries.C (quadFieldChar F.property p) * PowerSeries.X) := by
   let Φ := {F : IntermediateField ℚ K // finrank ℚ F = 2}
   set g := (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard
   set f := Q.inertiaDeg ℤ
   have hg_pos : 1 ≤ g := one_le_ncard_primesOver (p := p) Q
-  let P : Φ → ℂ⟦X⟧ := fun F ↦ 1 - PowerSeries.C (quadFieldChar F.2 p) * PowerSeries.X
+  let P : Φ → ℂ⟦X⟧ := fun F ↦ 1 - PowerSeries.C (quadFieldChar F.property p) * PowerSeries.X
   obtain ⟨s0, s1, sm1, hs0, hs1, hsm1, hs1_card, hsm1_card, hprod_split⟩ :=
     prod_quadFieldChar_partition (p := p) hexp Q P
   have hs0_prod : (∏ F ∈ s0, P F) = 1 := by
@@ -640,7 +655,7 @@ theorem inv_one_sub_X_pow_inertiaDeg_pow_eq
         (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard)⁻¹ =
       (1 - PowerSeries.X)⁻¹ *
         ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2},
-          (1 - PowerSeries.C (quadFieldChar F.2 p) * PowerSeries.X)⁻¹ := by
+          (1 - PowerSeries.C (quadFieldChar F.property p) * PowerSeries.X)⁻¹ := by
   rw [one_sub_X_pow_inertiaDeg_pow_eq hexp Q, PowerSeries.mul_inv_rev, inv_prod_powerSeries,
     mul_comm]
 

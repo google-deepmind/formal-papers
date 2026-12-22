@@ -641,7 +641,7 @@ private lemma sum_brunTheta_brunLadderStep_le {B : Finset ℕ} {β : ℕ → ℝ
     (Real.exp_le_exp.mpr (by
       simp only [N, Nat.cast_mul, Nat.cast_ofNat]
       linarith [Nat.le_ceil ((c₁ + 2) * M)] : (c₁ + 2) * M ≤ (N : ℝ) * (1 / 2))).trans
-      ((Real.exp_nat_mul (1 / 2) N).trans_le
+      ((Real.exp_natCast_mul N (1 / 2)).trans_le
         (pow_le_pow_left₀ (Real.exp_nonneg _) exp_half_le_two N))
   have hterm : ∀ k ∈ Finset.range (brunLadderLength z),
       Finset.brunTheta β c₁ (brunLadderStep B z k) (b₀ + k) ≤ (1 / 16 : ℝ) * (1 / 2 : ℝ) ^ k := by

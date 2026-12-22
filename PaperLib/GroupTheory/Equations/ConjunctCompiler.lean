@@ -18,6 +18,11 @@ substitution (`substSecondFormula`) used by both group and ring syntactic equati
 - `patchBlock`, `patchBlock_eq_self`, `patchBlock_lt`, `patchBlock_ne_block`.
 - `substSecondWord`, `substSecondFormula`, `satisfies_substSecondFormula`.
 - `conjSat_singleton_interp`, `conjSat_singleton_dom`, `conjSat_singleton_const`.
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -109,23 +114,23 @@ private lemma primrec_formula_and {ι : Type*} [Primcodable ι] :
     fun p ↦ (GroupEqFormula.and_def p.1 p.2).symm
 
 /-- Variable index `j + n * u` representing coordinate `j` of block `u` in `G^n`. -/
-def blockVar (n u : ℕ) (j : Fin n) : ℕ := j.1 + n * u
+def blockVar (n u : ℕ) (j : Fin n) : ℕ := j.val + n * u
 
 /-- Definitional unfolding of `blockVar`. -/
-theorem blockVar_def (n u : ℕ) (j : Fin n) : blockVar n u j = j.1 + n * u := rfl
+theorem blockVar_def (n u : ℕ) (j : Fin n) : blockVar n u j = j.val + n * u := rfl
 
 /-- Every coordinate of block `u < B` lies below `B * n`. -/
 @[simp] theorem blockVar_lt {n u B : ℕ} (j : Fin n) (hu : u < B) : blockVar n u j < B * n := by
-  simp only [blockVar_def]; nlinarith [j.2]
+  simp only [blockVar_def]; nlinarith [j.isLt]
 
 /-- Block quotient recovery for `blockVar`. -/
 @[simp] theorem blockVar_div {n u : ℕ} (j : Fin n) : blockVar n u j / n = u := by
-  have hn : 0 < n := Nat.pos_of_ne_zero (fun h0 ↦ by have := j.2; omega)
-  rw [blockVar_def, add_comm, Nat.mul_add_div hn, Nat.div_eq_of_lt j.2, add_zero]
+  have hn : 0 < n := Nat.pos_of_ne_zero (fun h0 ↦ by have := j.isLt; omega)
+  rw [blockVar_def, add_comm, Nat.mul_add_div hn, Nat.div_eq_of_lt j.isLt, add_zero]
 
 /-- Coordinate remainder recovery for `blockVar`. -/
-@[simp] theorem blockVar_mod {n u : ℕ} (j : Fin n) : blockVar n u j % n = j.1 := by
-  rw [blockVar_def, add_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt j.2]
+@[simp] theorem blockVar_mod {n u : ℕ} (j : Fin n) : blockVar n u j % n = j.val := by
+  rw [blockVar_def, add_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt j.isLt]
 
 /-- Remap variables of a `k`-ary conjunct onto block indices `args` and shifted tail `base`. -/
 def varMap (n k : ℕ) (args : List ℕ) (base v : ℕ) : ℕ :=
@@ -239,14 +244,14 @@ private lemma varMap_lt_base {n : ℕ} {args : List ℕ} {base B v : ℕ}
 
 private lemma varMap_finProd {n k : ℕ} (args : List ℕ) (base : ℕ) (i : Fin k) (j : Fin n)
     (hk : args.length = k) :
-    varMap n k args base (finProdFinEquiv (i, j)).1 = blockVar n args[i.1] j := by
-  have hn : 0 < n := Nat.pos_of_ne_zero (fun h0 ↦ by have := j.2; omega)
-  have hlt : (finProdFinEquiv (i, j)).1 < k * n := (finProdFinEquiv (i, j)).2
+    varMap n k args base (finProdFinEquiv (i, j)).val = blockVar n args[i.val] j := by
+  have hn : 0 < n := Nat.pos_of_ne_zero (fun h0 ↦ by have := j.isLt; omega)
+  have hlt : (finProdFinEquiv (i, j)).val < k * n := (finProdFinEquiv (i, j)).isLt
   rw [varMap]
   simp only [hlt, ↓reduceIte]
   simp only [finProdFinEquiv, Equiv.coe_fn_mk, blockVar]
-  rw [Nat.add_mul_div_left _ _ hn, Nat.div_eq_of_lt j.2, zero_add, Nat.add_mul_mod_self_left,
-    Nat.mod_eq_of_lt j.2, List.getElem?_eq_getElem (hk ▸ i.2)]
+  rw [Nat.add_mul_div_left _ _ hn, Nat.div_eq_of_lt j.isLt, zero_add, Nat.add_mul_mod_self_left,
+    Nat.mod_eq_of_lt j.isLt, List.getElem?_eq_getElem (hk ▸ i.isLt)]
   simp only [Option.getD_some]
 
 /-- Semantic satisfaction of a conjunct list `conj` under valuation `σ : ℕ → G`. -/
@@ -346,7 +351,7 @@ theorem patchBlock_eq_self {G : Type*} {n : ℕ} (σ : ℕ → G) (u : ℕ) (d :
   dsimp only [patchBlock, blockVar]
   split_ifs with h
   · congr 1; ext; simp [Nat.mul_comm]
-  · exfalso; apply h; constructor <;> nlinarith [j.2]
+  · exfalso; apply h; constructor <;> nlinarith [j.isLt]
 
 /-- `patchBlock` leaves indices below `u * n` unchanged. -/
 theorem patchBlock_lt {G : Type*} {n : ℕ} (σ : ℕ → G) (u : ℕ) (d : Fin n → G)
@@ -360,11 +365,11 @@ theorem patchBlock_ne_block {G : Type*} {n : ℕ} (σ : ℕ → G) {u w : ℕ} (
   split_ifs with h
   · exfalso
     rcases Nat.lt_or_gt_of_ne hw with hlt | hgt
-    · have : j.1 + n * w < (w + 1) * n := by nlinarith [j.2]
+    · have : j.val + n * w < (w + 1) * n := by nlinarith [j.isLt]
       have : (w + 1) * n ≤ u * n := Nat.mul_le_mul_right n hlt
       omega
     · have : (u + 1) * n ≤ w * n := Nat.mul_le_mul_right n hgt
-      nlinarith [j.2]
+      nlinarith [j.isLt]
   · rfl
 
 /-- Substitute a constant `G`-word tuple `w : Fin n → FreeGroup ι` into the second `n`-block of a
@@ -389,10 +394,10 @@ theorem satisfies_substSecondFormula {G M ι : Type*} [Group G] [Primcodable ι]
     {w : Fin n → FreeGroup ι} {d : Fin n → G} (hw : ∀ j, P.lift (w j) = d j) (hd : d ∈ D)
     {Φ : GroupEqFormula ι}
     (hΦ : ∀ a : Fin (2 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 = v 1) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.1 = a p) ∧ Φ.Satisfies P R σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.val = a p) ∧ Φ.Satisfies P R σ)
     (a : Fin n → G) :
     (∃ ha : a ∈ D, φ ⟨a, ha⟩ = φ ⟨d, hd⟩) ↔
-      ∃ σ : ℕ → G, (∀ j : Fin n, σ j.1 = a j) ∧ (substSecondFormula n w Φ).Satisfies P R σ := by
+      ∃ σ : ℕ → G, (∀ j : Fin n, σ j.val = a j) ∧ (substSecondFormula n w Φ).Satisfies P R σ := by
   have heval (σ : ℕ → G) (u : GroupEqWord ι) :
       GroupEqWord.eval P σ (substSecondWord n w u) =
         GroupEqWord.eval P (fun v ↦ if hv : v < 2 * n then
@@ -427,14 +432,14 @@ theorem satisfies_substSecondFormula {G M ι : Type*} [Group G] [Primcodable ι]
       rcases sp with ⟨k, S⟩
       simp only [List.length_map, List.getElem_map, heval]
   let a₂ (a : Fin n → G) : Fin (2 * n) → G := fun p ↦
-    if hp : p.1 < n then a ⟨p.1, hp⟩ else d ⟨p.1 - n, by omega⟩
+    if hp : p.val < n then a ⟨p.val, hp⟩ else d ⟨p.val - n, by omega⟩
   have ha₂_eq (a : Fin n → G) (ha : a ∈ D) :
       a₂ a ∈ interpTuplePred D φ (fun v ↦ v 0 = v 1) ↔ φ ⟨a, ha⟩ = φ ⟨d, hd⟩ := by
     simp only [mem_interpTuplePred_iff]
     have hblk0 : (fun j : Fin n ↦ a₂ a (finProdFinEquiv (0, j))) = a := by
-      ext j; simp [a₂, finProdFinEquiv, j.2]
+      ext j; simp [a₂, finProdFinEquiv, j.isLt]
     have hblk1 : (fun j : Fin n ↦ a₂ a (finProdFinEquiv (1, j))) = d := by
-      ext j; simp [a₂, finProdFinEquiv, show ¬ (j.1 + n < n) by omega]
+      ext j; simp [a₂, finProdFinEquiv, show ¬ (j.val + n < n) by omega]
     constructor
     · rintro ⟨hD, hEq⟩
       convert hEq using 2 <;> [exact Subtype.ext hblk0.symm; exact Subtype.ext hblk1.symm]
@@ -444,7 +449,7 @@ theorem satisfies_substSecondFormula {G M ι : Type*} [Group G] [Primcodable ι]
   constructor
   · rintro ⟨ha, hφ⟩
     obtain ⟨τ, hτ_eq, hτ_sat⟩ := (hΦ (a₂ a)).mp ((ha₂_eq a ha).mpr hφ)
-    refine ⟨fun v ↦ if hv : v < n then a ⟨v, hv⟩ else τ (v + n), fun j ↦ by simp [j.2], ?_⟩
+    refine ⟨fun v ↦ if hv : v < n then a ⟨v, hv⟩ else τ (v + n), fun j ↦ by simp [j.isLt], ?_⟩
     rw [hsat_eq]
     refine (GroupEqFormula.satisfies_congr_lt P R ?_).mpr hτ_sat
     intro v _
@@ -460,12 +465,12 @@ theorem satisfies_substSecondFormula {G M ι : Type*} [Group G] [Primcodable ι]
     have ha₂_mem : a₂ a ∈ interpTuplePred D φ (fun v ↦ v 0 = v 1) := by
       refine (hΦ (a₂ a)).mpr ⟨_, fun p ↦ ?_, hsat⟩
       dsimp only [a₂]
-      by_cases hp : p.1 < n
-      · simp only [p.2, ↓reduceDIte, ↓reduceIte, hp]; exact hσ ⟨p.1, hp⟩
-      · simp only [p.2, ↓reduceDIte, ↓reduceIte, hp]
+      by_cases hp : p.val < n
+      · simp only [p.isLt, ↓reduceDIte, ↓reduceIte, hp]; exact hσ ⟨p.val, hp⟩
+      · simp only [p.isLt, ↓reduceDIte, ↓reduceIte, hp]
     have haD : a ∈ D := by
       obtain ⟨hD, _⟩ := ha₂_mem
-      convert hD 0 using 1; ext j; simp [a₂, finProdFinEquiv, j.2]
+      convert hD 0 using 1; ext j; simp [a₂, finProdFinEquiv, j.isLt]
     exact ⟨haD, (ha₂_eq a haD).mp ha₂_mem⟩
 
 /-- Characterization of a singleton `ConjSat` against `interpTuplePred`. -/
@@ -473,34 +478,34 @@ theorem conjSat_singleton_interp {G M ι_G : Type*} [Group G]
     {P : Group.Generators G ι_G} {R : List (RelSpec G)} {n k : ℕ} {D : Set (Fin n → G)}
     {φ : D → M} {S : (Fin k → M) → Prop} {Φ : GroupEqFormula ι_G}
     (hΦ : ∀ a : Fin (k * n) → G, a ∈ interpTuplePred D φ S ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (k * n), σ p.1 = a p) ∧ Φ.Satisfies P R σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (k * n), σ p.val = a p) ∧ Φ.Satisfies P R σ)
     {args : List ℕ} (hlen : args.length = k) (σ : ℕ → G) :
     ConjSat P R n σ [(args, Φ)] ↔
-      ∃ hD : ∀ i : Fin k, (fun j : Fin n ↦ σ (blockVar n args[i.1] j)) ∈ D,
-        S (fun i : Fin k ↦ φ ⟨fun j : Fin n ↦ σ (blockVar n args[i.1] j), hD i⟩) := by
-  let a : Fin (k * n) → G := fun p ↦ σ (varMap n k args 0 p.1)
-  have hblk (i : Fin k) (j : Fin n) : a (finProdFinEquiv (i, j)) = σ (blockVar n args[i.1] j) :=
+      ∃ hD : ∀ i : Fin k, (fun j : Fin n ↦ σ (blockVar n args[i.val] j)) ∈ D,
+        S (fun i : Fin k ↦ φ ⟨fun j : Fin n ↦ σ (blockVar n args[i.val] j), hD i⟩) := by
+  let a : Fin (k * n) → G := fun p ↦ σ (varMap n k args 0 p.val)
+  have hblk (i : Fin k) (j : Fin n) : a (finProdFinEquiv (i, j)) = σ (blockVar n args[i.val] j) :=
     congrArg σ (varMap_finProd args 0 i j hlen)
-  have hrhs : (∃ hD : ∀ i : Fin k, (fun j : Fin n ↦ σ (blockVar n args[i.1] j)) ∈ D,
-      S (fun i : Fin k ↦ φ ⟨fun j : Fin n ↦ σ (blockVar n args[i.1] j), hD i⟩)) ↔
+  have hrhs : (∃ hD : ∀ i : Fin k, (fun j : Fin n ↦ σ (blockVar n args[i.val] j)) ∈ D,
+      S (fun i : Fin k ↦ φ ⟨fun j : Fin n ↦ σ (blockVar n args[i.val] j), hD i⟩)) ↔
       a ∈ interpTuplePred D φ S := by
     simp only [mem_interpTuplePred_iff, hblk]
   simp only [ConjSat, List.mem_singleton, forall_eq, hlen]
   rw [hrhs, hΦ a]
-  exact ⟨fun ⟨τ, hτ_eq, hτ_sat⟩ ↦ ⟨τ, fun p ↦ hτ_eq p.1 p.2, hτ_sat⟩,
+  exact ⟨fun ⟨τ, hτ_eq, hτ_sat⟩ ↦ ⟨τ, fun p ↦ hτ_eq p.val p.isLt, hτ_sat⟩,
     fun ⟨τ, hτ_eq, hτ_sat⟩ ↦ ⟨τ, fun v hv ↦ hτ_eq ⟨v, hv⟩, hτ_sat⟩⟩
 
 /-- Characterization of a singleton `ConjSat` against the interpreted domain `D`. -/
 theorem conjSat_singleton_dom {G ι_G : Type*} [Group G]
     {P : Group.Generators G ι_G} {R : List (RelSpec G)} {n : ℕ} {D : Set (Fin n → G)}
     {Φ_D : GroupEqFormula ι_G}
-    (hD : ∀ a : Fin n → G, a ∈ D ↔ ∃ σ : ℕ → G, (∀ i : Fin n, σ i.1 = a i) ∧ Φ_D.Satisfies P R σ)
+    (hD : ∀ a : Fin n → G, a ∈ D ↔ ∃ σ : ℕ → G, (∀ i : Fin n, σ i.val = a i) ∧ Φ_D.Satisfies P R σ)
     (u : ℕ) (σ : ℕ → G) :
     ConjSat P R n σ [([u], Φ_D)] ↔ (fun j : Fin n ↦ σ (blockVar n u j)) ∈ D := by
   simp only [ConjSat, List.mem_singleton, forall_eq, List.length_singleton, one_mul]
   rw [hD]
   refine exists_congr fun τ ↦ and_congr_left fun _ ↦ ⟨fun h i ↦ ?_, fun h v hv ↦ ?_⟩
-  · rw [h i.1 i.2]; simp [varMap, i.2, blockVar, Nat.mod_eq_of_lt, Nat.div_eq_of_lt]
+  · rw [h i.val i.isLt]; simp [varMap, i.isLt, blockVar, Nat.mod_eq_of_lt, Nat.div_eq_of_lt]
   · rw [h ⟨v, hv⟩]; simp [varMap, hv, blockVar, Nat.mod_eq_of_lt, Nat.div_eq_of_lt]
 
 /-- Characterization of a singleton `ConjSat` against a substituted constant
@@ -510,14 +515,14 @@ theorem conjSat_singleton_const {G M ι_G : Type*} [Group G] [Primcodable ι_G]
     {φ : D → M} {w : Fin n → FreeGroup ι_G} {d : Fin n → G}
     (hw : ∀ j, P.lift (w j) = d j) (hd : d ∈ D) {Φ_eq : GroupEqFormula ι_G}
     (hΦ : ∀ a : Fin (2 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 = v 1) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.1 = a p) ∧ Φ_eq.Satisfies P R σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.val = a p) ∧ Φ_eq.Satisfies P R σ)
     (u : ℕ) (σ : ℕ → G) :
     ConjSat P R n σ [([u], substSecondFormula n w Φ_eq)] ↔
       ∃ ha : (fun j : Fin n ↦ σ (blockVar n u j)) ∈ D, φ ⟨_, ha⟩ = φ ⟨d, hd⟩ := by
   simp only [ConjSat, List.mem_singleton, forall_eq, List.length_singleton, one_mul]
   rw [satisfies_substSecondFormula hw hd hΦ]
   refine exists_congr fun τ ↦ and_congr_left fun _ ↦ ⟨fun h i ↦ ?_, fun h v hv ↦ ?_⟩
-  · rw [h i.1 i.2]; simp [varMap, i.2, blockVar, Nat.mod_eq_of_lt, Nat.div_eq_of_lt]
+  · rw [h i.val i.isLt]; simp [varMap, i.isLt, blockVar, Nat.mod_eq_of_lt, Nat.div_eq_of_lt]
   · rw [h ⟨v, hv⟩]; simp [varMap, hv, blockVar, Nat.mod_eq_of_lt, Nat.div_eq_of_lt]
 
 /-- Any function out of a finite `Primcodable` type is primitive recursive. -/

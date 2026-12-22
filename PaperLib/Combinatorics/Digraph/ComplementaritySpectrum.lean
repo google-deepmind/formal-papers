@@ -70,6 +70,12 @@ cycles (`Digraph.directedCycle`), and the `[0, 1)` spectral gap:
   `Digraph.ncard_complSpectrum_eq_three_iff`
 - `Digraph.directedCycle_three_complSpectrum`,
   `Digraph.exists_fin_three_ncard_complSpectrum_eq_three`
+
+## References
+
+* Diego Bravo, Florencia Cubría, Marcelo Fiori, Vilmar Trevisan, *Characterization of digraphs
+  with three complementarity eigenvalues*, arXiv:2112.04097 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -195,15 +201,15 @@ private theorem Iso.isStronglyConnected_iff' {U W : Type*} {G : Digraph U} {H : 
     simpa only [RelEmbedding.coe_toRelHom, RelIso.coe_toRelEmbedding, φ.symm_apply_apply] using h
 
 private theorem reflTransGen_induce_val {D : Digraph V} {S : Set V} {a b : S}
-    (hab : ReflTransGen (D.induce S).Adj a b) : ReflTransGen D.Adj a.1 b.1 := by
+    (hab : ReflTransGen (D.induce S).Adj a b) : ReflTransGen D.Adj a.val b.val := by
   induction hab with
   | refl => exact .refl
   | tail _ hxy ih => exact ih.tail (induce_adj.mp hxy)
 
 private def induceIsoOfEq (D : Digraph V) {S T : Set V} (h : S = T) :
     (D.induce S).Iso (D.induce T) where
-  toFun x := ⟨x.1, h ▸ x.2⟩
-  invFun x := ⟨x.1, h.symm ▸ x.2⟩
+  toFun x := ⟨x.val, h ▸ x.property⟩
+  invFun x := ⟨x.val, h.symm ▸ x.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
   map_rel_iff' := by intro a b; simp only [induce_adj]; rfl
@@ -230,7 +236,7 @@ theorem mem_complSpectrum_iff_exists_induce_isStronglyConnected [Fintype V] {D :
     · rcases hS_irr with hcard | hirr
       · obtain ⟨v, rfl⟩ := Finset.card_eq_one.mp hcard
         have _ : Unique (({v} : Finset V) : Set V) :=
-          ⟨⟨⟨v, by simp⟩⟩, fun a ↦ Subtype.ext (by simpa using a.2)⟩
+          ⟨⟨⟨v, by simp⟩⟩, fun a ↦ Subtype.ext (by simpa using a.property)⟩
         exact isStronglyConnected_of_subsingleton _
       · rw [← adjMatrix_induce] at hirr
         exact ((isIrreducible_adjMatrix_iff (D.induce (S : Set V))).mp hirr).1
@@ -288,8 +294,8 @@ theorem complSpectrum_eq_iUnion_scc [Fintype V] (D : Digraph V) :
       obtain ⟨v, hv⟩ := hSne
       exact ⟨⟨v, hSC' hv⟩, hv⟩
     let e : T ≃ S :=
-      { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-        invFun := fun x ↦ ⟨⟨x.1, hSC' x.2⟩, x.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+        invFun := fun x ↦ ⟨⟨x.val, hSC' x.property⟩, x.property⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ ↦ Subtype.ext rfl }
     have hiso : ((D.induce (C.finset : Set V)).induce T).Iso (D.induce S) :=
@@ -391,7 +397,7 @@ theorem IsCycleDigraph.complSpectrum_eq [Fintype V] {D : Digraph V} (hD : D.IsCy
     · obtain ⟨v₀⟩ := (inferInstance : Nonempty V)
       have h0 : (D.induce ({v₀} : Set V)).spectralRadius = 0 := by
         have _ : Unique ({v₀} : Set V) :=
-          ⟨⟨⟨v₀, rfl⟩⟩, fun a ↦ Subtype.ext a.2⟩
+          ⟨⟨⟨v₀, rfl⟩⟩, fun a ↦ Subtype.ext a.property⟩
         exact spectralRadius_singleton_loopless (hL.induce {v₀})
       rw [← h0]
       exact D.spectralRadius_induce_mem_complSpectrum (Set.singleton_nonempty v₀)
@@ -506,7 +512,7 @@ theorem zero_mem_complSpectrum_of_isLoopless [Fintype V] [Nonempty V] {D : Digra
     (hL : D.IsLoopless) : (0 : ℝ) ∈ D.complSpectrum := by
   obtain ⟨v₀⟩ := ‹Nonempty V›
   have h0 : (D.induce ({v₀} : Set V)).spectralRadius = 0 := by
-    have _ : Unique ({v₀} : Set V) := ⟨⟨⟨v₀, rfl⟩⟩, fun a ↦ Subtype.ext a.2⟩
+    have _ : Unique ({v₀} : Set V) := ⟨⟨⟨v₀, rfl⟩⟩, fun a ↦ Subtype.ext a.property⟩
     exact spectralRadius_singleton_loopless (hL.induce {v₀})
   rw [← h0]
   exact D.spectralRadius_induce_mem_complSpectrum (Set.singleton_nonempty v₀)
@@ -518,7 +524,7 @@ theorem one_mem_complSpectrum_of_not_isAcyclic [Fintype V] {D : Digraph V} (hL :
   obtain ⟨S, n, hn, ⟨φ⟩⟩ := hL.exists_induce_iso_directedCycle_of_not_isAcyclic hnot
   have hSne : S.Nonempty := by
     let v : Fin n := ⟨0, by omega⟩
-    exact ⟨(φ.symm v).1, (φ.symm v).2⟩
+    exact ⟨(φ.symm v).val, (φ.symm v).property⟩
   have hrad : (D.induce S).spectralRadius = 1 :=
     φ.spectralRadius_eq.trans (spectralRadius_directedCycle (by omega))
   rw [← hrad]
@@ -980,7 +986,7 @@ theorem exists_fin_three_ncard_complSpectrum_eq_three :
       let b : S := ⟨b0, hbS⟩
       have hab : a ≠ b := fun h ↦ hab0 (congrArg Subtype.val h)
       have hSab : ∀ x : S, x = a ∨ x = b := fun x ↦ by
-        have hx : x.1 ∈ ({a0, b0} : Finset (Fin 3)) := hSab0 ▸ Set.mem_toFinset.mpr x.2
+        have hx : x.val ∈ ({a0, b0} : Finset (Fin 3)) := hSab0 ▸ Set.mem_toFinset.mpr x.property
         rcases Finset.mem_insert.mp hx with hxa | hxb
         · exact Or.inl (Subtype.ext hxa)
         · exact Or.inr (Subtype.ext (Finset.mem_singleton.mp hxb))
@@ -1000,10 +1006,10 @@ theorem exists_fin_three_ncard_complSpectrum_eq_three :
             · rfl
             · exact absurd hbc ((hL.induce S).not_adj_self b)
           exact hc_eq ▸ hbc
-      have h_aa : ¬ D.Adj a.1 a.1 := hL a.1
-      have h_bb : ¬ D.Adj b.1 b.1 := hL b.1
-      have h_ab' : D.Adj a.1 b.1 := induce_adj.mp h_ab
-      have h_ba' : D.Adj b.1 a.1 := induce_adj.mp h_ba
+      have h_aa : ¬ D.Adj a.val a.val := hL a.val
+      have h_bb : ¬ D.Adj b.val b.val := hL b.val
+      have h_ab' : D.Adj a.val b.val := induce_adj.mp h_ab
+      have h_ba' : D.Adj b.val a.val := induce_adj.mp h_ba
       let e : S ≃ Fin 2 :=
         { toFun := fun x ↦ if x = a then 0 else 1
           invFun := fun i ↦ if i = 0 then a else b

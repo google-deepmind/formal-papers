@@ -146,7 +146,7 @@ theorem measure_rnDeriv_eq_zero_of_klDiv_eq_schroedingerValue [IsFiniteMeasure �
       0 ≤ (klDiv γ R).toReal - (klDiv π R).toReal + Real.log t * (γ N).toReal := by
     intro t ht0 ht1
     let a : ℝ≥0 := ⟨1 - t, sub_nonneg.2 ht1.le⟩; let b : ℝ≥0 := ⟨t, ht0.le⟩
-    have hab : a + b = 1 := Subtype.ext (show (1 - t) + t = 1 by ring)
+    have hab : a + b = 1 := NNReal.eq (show (1 - t) + t = 1 by ring)
     set γt : Measure (X × Y) := a • π + b • γ
     have hγt_coup : IsCoupling γt μ ν := hπ.smul_add_smul hγ hab
     have hγt_ac : γt ≪ R := (hπR.smul_left a).add_left (hγR.smul_left b)

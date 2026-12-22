@@ -10,7 +10,11 @@ import Mathlib.GroupTheory.SchurZassenhaus
 import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.Complement.Local
 import TauCeti.GroupTheory.Perm.FinThree.Basic
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
+import TauCeti.GroupTheory.Solvable.Composition.Length
+import TauCeti.GroupTheory.Solvable.Composition.Series
+import TauCeti.GroupTheory.Solvable.DerivedLength
+import TauCeti.GroupTheory.Solvable.Radical
 
 /-!
 # Solvable-Quotient Coprime Complements and Quotient Normalizer Transport
@@ -36,6 +40,11 @@ concrete `[Nontrivial]` non-abelian witness on $\mathrm{Sym}(3)$.
   solvable quotient $G / N$.
 - `Subgroup.coprime_complement_conj_witness_perm_fin_three`: concrete `[Nontrivial]` non-abelian
   witness exhibiting distinct $A_3$-conjugate complements to $A_3$ in $\mathrm{Sym}(3)$.
+
+## References
+
+* Jiangtao Shi, Fanjie Xu, Na Li, *On an extension of Shlyk's theorem*, arXiv:2506.02885 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,7 +156,7 @@ theorem normalizer_map_quotient_of_isPiGroup_compl {p : ℕ} [hp : Fact p.Prime]
       map_conj_subgroupOf_imp hH'M hHM (congrArg Sylow.toSubgroup hm)
     have hmg_norm : (m : G) * g ∈ Subgroup.normalizer (H : Set G) := by
       rw [Subgroup.mem_normalizer_iff_map_conj_eq, map_conj_mul]; exact hm_G
-    obtain ⟨k, hkK, h, hhH, hkh⟩ := Subgroup.mem_sup_of_normal_left.mp (M.inv_mem m.2)
+    obtain ⟨k, hkK, h, hhH, hkh⟩ := Subgroup.mem_sup_of_normal_left.mp (M.inv_mem m.property)
     have hg_eq : g = k * (h * ((m : G) * g)) := by
       calc g = (m : G)⁻¹ * ((m : G) * g) := by group
         _ = (k * h) * ((m : G) * g) := by rw [hkh]
@@ -258,10 +267,10 @@ private lemma isComplement'_subgroupOf_of_le {G : Type*} [Group G] {N K H : Subg
     obtain ⟨⟨n, k⟩, hnk, -⟩ := h.existsUnique x
     have hnH : (n : G) ∈ H := by
       have heq : (n : G) = x * (k : G)⁻¹ := eq_mul_inv_of_mul_eq hnk
-      exact heq ▸ H.mul_mem hx (H.inv_mem (hKH k.2))
-    exact hnk ▸ Subgroup.mul_mem_sup ⟨n.2, hnH⟩ k.2
+      exact heq ▸ H.mul_mem hx (H.inv_mem (hKH k.property))
+    exact hnk ▸ Subgroup.mul_mem_sup ⟨n.property, hnH⟩ k.property
   have hsub_eq : (N ⊓ H).subgroupOf H = N.subgroupOf H := by
-    ext x; exact ⟨fun hx ↦ hx.1, fun hx ↦ ⟨hx, x.2⟩⟩
+    ext x; exact ⟨fun hx ↦ hx.1, fun hx ↦ ⟨hx, x.property⟩⟩
   have : ((N ⊓ H).subgroupOf H).Normal := hsub_eq ▸ Subgroup.normal_subgroupOf
   exact hsub_eq ▸ hloc.isComplement'_subgroupOf
 
@@ -331,10 +340,10 @@ private theorem exists_mem_map_conj_eq_aux :
       obtain ⟨g, hg⟩ := MulAction.exists_smul_eq G S₁ S₂
       have hg_map : K₁.map (MulAut.conj g) = K₂ := congrArg Sylow.toSubgroup hg
       obtain ⟨⟨k₂, n⟩, hkn, -⟩ := h₂.symm.existsUnique g
-      refine ⟨n, n.2, ?_⟩
+      refine ⟨n, n.property, ?_⟩
       have hn_eq : (n : G) = (k₂ : G)⁻¹ * g := eq_inv_mul_of_mul_eq hkn
       have hk₂_inv : K₂.map (MulAut.conj (k₂ : G)⁻¹) = K₂ :=
-        Subgroup.mem_normalizer_iff_map_conj_eq.mp (Subgroup.le_normalizer (K₂.inv_mem k₂.2))
+        Subgroup.mem_normalizer_iff_map_conj_eq.mp (Subgroup.le_normalizer (K₂.inv_mem k₂.property))
       rw [hn_eq, map_conj_mul, hg_map, hk₂_inv]
     · have hL_ne_top : L ≠ ⊤ := fun htop ↦ hr.ne_one (htop ▸ Subgroup.index_top)
       have hL_lt : Nat.card L < m := hcard ▸ natCard_lt_of_ne_top hL_ne_top
@@ -394,7 +403,7 @@ private theorem exists_mem_map_conj_eq_aux :
         have hcop_bar : Nat.Coprime (Nat.card Nbar) Nbar.index := by
           have hdvd_N : Nat.card Nbar ∣ Nat.card N := by
             let fN : N →* Nbar := (π.comp N.subtype).codRestrict Nbar fun x ↦
-              Subgroup.mem_map_of_mem π x.2
+              Subgroup.mem_map_of_mem π x.property
             have hfN_surj : Function.Surjective fN := by
               rintro ⟨_, x, hx, rfl⟩; exact ⟨⟨x, hx⟩, rfl⟩
             exact Nat.card_congr (QuotientGroup.quotientKerEquivOfSurjective fN hfN_surj).toEquiv ▸
@@ -403,7 +412,7 @@ private theorem exists_mem_map_conj_eq_aux :
             have hidx_bar : Nbar.index = Nat.card ↥K₂bar := hc₂_bar.card_right.symm
             rw [hidx_bar, ← hcard_K₂]
             let fK : K₂ →* K₂bar := (π.comp K₂.subtype).codRestrict K₂bar fun x ↦
-              Subgroup.mem_map_of_mem π x.2
+              Subgroup.mem_map_of_mem π x.property
             have hfK_surj : Function.Surjective fK := by
               rintro ⟨_, x, hx, rfl⟩; exact ⟨⟨x, hx⟩, rfl⟩
             exact Nat.card_congr (QuotientGroup.quotientKerEquivOfSurjective fK hfK_surj).toEquiv ▸

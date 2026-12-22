@@ -8,7 +8,6 @@ module
 public import PaperLib.Combinatorics.CactusGraph.FundamentalCycles
 
 import Mathlib.Tactic.FinCases
-import TauCeti.Combinatorics.SimpleGraph.Acyclic
 
 /-!
 # Linear-Time DFS Recognition of Cactus Graphs
@@ -45,6 +44,12 @@ search (DFS) cycle-marking decider for cactus graphs, its `Decidable` instance o
 ## Formalization notes
 
 None.
+
+## References
+
+* René Brandenberg, Paul Stursberg, *Extremal solutions for Network Flow with Differential
+  Constraints -- A Generalization of Spanning Trees*, arXiv:2308.07396 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -836,12 +841,24 @@ private lemma dfsTree_le_and_isTree {n : ℕ} {G : SimpleGraph (Fin n)} {adj : F
   have hTG : T ≤ G := fun u v huv ↦ huv.elim (fun h ↦ (hinv.parent_adj u v h).1)
     (fun h ↦ (hinv.parent_adj v u h).1.symm)
   have hacyc : T.IsAcyclic := by
-    refine isAcyclic_of_forall_adj_le_eq st.depth fun v u w hvu hvw hdu hdw ↦ ?_
-    have hpu : st.parent v = some u :=
-      hvu.elim id fun h ↦ by have := (hinv.parent_adj u v h).2.2.2; omega
-    have hpw : st.parent v = some w :=
-      hvw.elim id fun h ↦ by have := (hinv.parent_adj w v h).2.2.2; omega
-    exact Option.some.inj (hpu.symm.trans hpw)
+    rw [isAcyclic_iff_forall_not_isCycle]
+    intro v₀ c hc
+    obtain ⟨v, hv, hmax⟩ := c.support.toFinset.exists_max_image st.depth ⟨v₀, by simp⟩
+    rw [List.mem_toFinset] at hv
+    have hc' := hc.rotate hv
+    have hle : ∀ i, st.depth ((c.rotate v hv).getVert i) ≤ st.depth v := fun i ↦
+      hmax _ (List.mem_toFinset.mpr ((c.mem_support_rotate_iff v hv).mp
+        ((c.rotate v hv).getVert_mem_support i)))
+    have hvu : T.Adj v (c.rotate v hv).snd := (c.rotate v hv).adj_snd hc'.not_nil
+    have hvw : T.Adj v (c.rotate v hv).penultimate :=
+      ((c.rotate v hv).adj_penultimate hc'.not_nil).symm
+    have hdu : st.depth (c.rotate v hv).snd ≤ st.depth v := hle 1
+    have hdw : st.depth (c.rotate v hv).penultimate ≤ st.depth v := hle _
+    have hpu : st.parent v = some (c.rotate v hv).snd :=
+      hvu.elim id fun h ↦ by have := (hinv.parent_adj _ v h).2.2.2; omega
+    have hpw : st.parent v = some (c.rotate v hv).penultimate :=
+      hvw.elim id fun h ↦ by have := (hinv.parent_adj _ v h).2.2.2; omega
+    exact hc'.snd_ne_penultimate (Option.some.inj (hpu.symm.trans hpw))
   have hreach : ∀ v : Fin n, T.Reachable r v := fun v ↦ by
     have hstrong : ∀ d (x : Fin n), st.depth x = d → T.Reachable r x := by
       intro d; induction d using Nat.strong_induction_on with

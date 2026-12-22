@@ -77,6 +77,9 @@ base-case and sharpness theorems under standard Lean axioms.
   completeness*, Proc. Amer. Math. Soc. 131 (2003), 1283–1288.
 - S. Pigola, M. Rigoli, and A. G. Setti, *Maximum principles on Riemannian manifolds and
   applications*, Mem. Amer. Math. Soc. 174 (2005), no. 822.
+* Luis J. Alias, Josue Melendez, Matias Navarro, Didier A. Solis, *Codimension two spacelike
+  submanifolds into null hypersurfaces of generalized Robertson-Walker spacetimes*,
+  arXiv:2508.13852 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -521,16 +524,13 @@ theorem hasWeakOmoriYauMaxPrinciple_of_compactSpace
     [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] :
     HasWeakOmoriYauMaxPrinciple I M := by
   intro u hu hbdd ε hε
-  obtain ⟨x₀, -, hx₀_max⟩ :=
-    isCompact_univ.exists_isMaxOn Set.univ_nonempty hu.continuous.continuousOn
+  obtain ⟨x₀, hx₀_max, hΔ_nonpos⟩ :=
+    TauCeti.Manifold.exists_forall_ge_and_laplaceBeltrami_nonpos hu
   have hsup_eq : sSup (Set.range u) = u x₀ := by
     refine le_antisymm ?_ (le_csSup hbdd ⟨x₀, rfl⟩)
     refine csSup_le (Set.range_nonempty u) ?_
     rintro _ ⟨y, rfl⟩
-    exact hx₀_max (Set.mem_univ y)
-  have hΔ_nonpos : TauCeti.Manifold.laplaceBeltrami I u x₀ ≤ 0 :=
-    TauCeti.Manifold.laplaceBeltrami_nonpos_of_isLocalMax (hu x₀)
-      (hx₀_max.isLocalMax Filter.univ_mem)
+    exact hx₀_max y
   exact ⟨x₀, by linarith, hΔ_nonpos.trans_lt hε⟩
 
 /-- **Noncompact Euclidean base case** (under standard Lean axioms): the Euclidean plane `ℝ²`
@@ -588,7 +588,7 @@ theorem hasWeakOmoriYauMaxPrinciple_euclideanSpace_two :
     nlinarith [sq_nonneg ‖y‖]
   have hΔv : TauCeti.Manifold.laplaceBeltrami (𝓡 2) v y ≤ 0 :=
     TauCeti.Manifold.laplaceBeltrami_nonpos_of_isLocalMax (hv_c2 y)
-      (hy_glob.isLocalMax Filter.univ_mem)
+      BoundarylessManifold.isInteriorPoint (hy_glob.isLocalMax Filter.univ_mem)
   have hΔeq : TauCeti.Manifold.laplaceBeltrami (𝓡 2) v y =
       TauCeti.Manifold.laplaceBeltrami (𝓡 2) u y - 4 * δ := by
     have hsm : ContMDiff (𝓡 2) 𝓘(ℝ) 2 (δ • q) := contMDiff_const.mul hq_c2
@@ -611,18 +611,18 @@ theorem not_hasWeakOmoriYauMaxPrinciple_unitBall_two :
     ¬ HasWeakOmoriYauMaxPrinciple (𝓡 2) unitBallTwoOpens := by
   let F := EuclideanSpace ℝ (Fin 2)
   let U : Opens F := unitBallTwoOpens
-  let u : U → ℝ := fun x ↦ ‖x.1‖ ^ 2
+  let u : U → ℝ := fun x ↦ ‖x.val‖ ^ 2
   have hsq_c2 : ContMDiff (𝓡 2) 𝓘(ℝ) 2 (fun y : F ↦ ‖y‖ ^ 2) :=
     (contDiff_norm_sq ℝ (E := F) (n := 2)).contMDiff
-  have hu_c2 : ContMDiff (𝓡 2) 𝓘(ℝ) 2 u := hsq_c2.comp contMDiff_subtype_val
+  have hu_c2 : ContMDiff (𝓡 2) 𝓘(ℝ) 2 u := hsq_c2.comp contMDiff_subtypeVal
   have hu_bdd : BddAbove (Set.range u) := by
     refine ⟨1, ?_⟩
     rintro _ ⟨x, rfl⟩
-    have hx : ‖x.1‖ < 1 := by simpa [U, unitBallTwoOpens, Metric.mem_ball] using x.2
-    have hnn : 0 ≤ ‖x.1‖ := norm_nonneg x.1
+    have hx : ‖x.val‖ < 1 := by simpa [U, unitBallTwoOpens, Metric.mem_ball] using x.property
+    have hnn : 0 ≤ ‖x.val‖ := norm_nonneg x.val
     nlinarith
   have hloc : TauCeti.IsLocalRiemannianIsometry (𝓡 2) (𝓡 2) (Subtype.val : U → F) :=
-    { contMDiff := contMDiff_subtype_val
+    { contMDiff := contMDiff_subtypeVal
       isInvertible_mfderiv := fun x ↦
         ⟨TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓡 2) x,
           (TauCeti.Manifold.mfderiv_subtype_val x).symm⟩
@@ -632,15 +632,15 @@ theorem not_hasWeakOmoriYauMaxPrinciple_unitBall_two :
         rfl }
   have hΔu : ∀ x : U, TauCeti.Manifold.laplaceBeltrami (𝓡 2) u x = 4 := fun x ↦ by
     obtain ⟨e, he⟩ := hloc.exists_linearIsometryEquiv_eq_mfderiv x
-    let b := stdOrthonormalBasis ℝ (TangentSpace (𝓡 2) x.1)
+    let b := stdOrthonormalBasis ℝ (TangentSpace (𝓡 2) x.val)
     change TauCeti.Manifold.laplaceBeltrami (𝓡 2) ((fun y : F ↦ ‖y‖ ^ 2) ∘ Subtype.val) x = 4
     rw [TauCeti.Manifold.laplaceBeltrami_eq_sum_hessian (𝓡 2) _ x (b.map e.symm)]
     have hsum : ∑ i, TauCeti.Manifold.hessian (𝓡 2) ((fun y : F ↦ ‖y‖ ^ 2) ∘ Subtype.val) x
         ((b.map e.symm) i) ((b.map e.symm) i) =
-        TauCeti.Manifold.laplaceBeltrami (𝓡 2) (fun y : F ↦ ‖y‖ ^ 2) x.1 := by
-      rw [TauCeti.Manifold.laplaceBeltrami_eq_sum_hessian (𝓡 2) _ x.1 b]
+        TauCeti.Manifold.laplaceBeltrami (𝓡 2) (fun y : F ↦ ‖y‖ ^ 2) x.val := by
+      rw [TauCeti.Manifold.laplaceBeltrami_eq_sum_hessian (𝓡 2) _ x.val b]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [hloc.hessian_comp (hsq_c2 x.1), OrthonormalBasis.map_apply, ← he, e.apply_symm_apply]
+      rw [hloc.hessian_comp (hsq_c2 x.val), OrthonormalBasis.map_apply, ← he, e.apply_symm_apply]
     rw [hsum, TauCeti.Manifold.laplaceBeltrami_norm_sq, finrank_euclideanSpace_fin]
     norm_num
   intro hWOY

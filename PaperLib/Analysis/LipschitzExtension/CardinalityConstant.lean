@@ -40,6 +40,11 @@ This module defines the `k`-point Lipschitz extension constant `Metric.cardLipsc
 * `Metric.cardLipschitzExtConst_innerProductSpace_le_one`,
   `Metric.cardLipschitzExtConst_innerProductSpace_eq_one`,
   `Metric.one_lt_cardLipschitzExtConst_fin_two_supNorm`.
+
+## References
+
+* Konstantin Makarychev, Yury Makarychev, *A Union of Euclidean Metric Spaces is Euclidean*,
+  arXiv:1602.08426 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,7 +68,7 @@ noncomputable def cardLipschitzExtConst (k : ℕ) (M X : Type*) [PseudoEMetricSp
   ⨅ (lam : ℝ≥0) (_ : 0 < lam)
     (_ : ∀ (S : Set M), S.Finite → S.ncard ≤ k → ∀ (f : S → X),
       lipschitzESeminorm f < ⊤ →
-      ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧
+      ∃ g : M → X, (∀ x : S, g x.val = f x) ∧
         lipschitzESeminorm g ≤ (lam : ℝ≥0∞) * lipschitzESeminorm f), (lam : ℝ≥0∞)
 
 /-- Definitional expansion of `Metric.cardLipschitzExtConst`. -/
@@ -73,44 +78,44 @@ theorem cardLipschitzExtConst_def (k : ℕ) (M X : Type*) [PseudoEMetricSpace M]
       ⨅ (lam : ℝ≥0) (_ : 0 < lam)
         (_ : ∀ (S : Set M), S.Finite → S.ncard ≤ k → ∀ (f : S → X),
           lipschitzESeminorm f < ⊤ →
-          ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧
+          ∃ g : M → X, (∀ x : S, g x.val = f x) ∧
             lipschitzESeminorm g ≤ (lam : ℝ≥0∞) * lipschitzESeminorm f), (lam : ℝ≥0∞) := by rfl
 
 private lemma exists_edist_ne_top_iff {M : Type*} [PseudoEMetricSpace M] {S : Set M}
     {x y : M} (hxy : edist x y ≠ ⊤) :
-    (∃ s : S, edist x s.1 ≠ ⊤) ↔ (∃ s : S, edist y s.1 ≠ ⊤) :=
-  ⟨fun ⟨s, hs⟩ ↦ ⟨s, ((edist_triangle y x s.1).trans_lt
+    (∃ s : S, edist x s.val ≠ ⊤) ↔ (∃ s : S, edist y s.val ≠ ⊤) :=
+  ⟨fun ⟨s, hs⟩ ↦ ⟨s, ((edist_triangle y x s.val).trans_lt
       (ENNReal.add_lt_top.mpr ⟨(edist_comm y x ▸ hxy).lt_top, hs.lt_top⟩)).ne⟩,
-   fun ⟨s, hs⟩ ↦ ⟨s, ((edist_triangle x y s.1).trans_lt
+   fun ⟨s, hs⟩ ↦ ⟨s, ((edist_triangle x y s.val).trans_lt
       (ENNReal.add_lt_top.mpr ⟨hxy.lt_top, hs.lt_top⟩)).ne⟩⟩
 
 private lemma exists_zero_lipschitzESeminorm_ext {M X : Type*} [PseudoEMetricSpace M]
     [NormedAddCommGroup X] {S : Set M} {f : S → X} (hf : lipschitzESeminorm f = 0) :
-    ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧ lipschitzESeminorm g = 0 := by
+    ∃ g : M → X, (∀ x : S, g x.val = f x) ∧ lipschitzESeminorm g = 0 := by
   classical
   have hfin : ∀ x y : S, edist x y ≠ ⊤ → f x = f y := fun x y hxy ↦ by
     have hle := edist_le_lipschitzESeminorm_mul_edist (hf ▸ ENNReal.zero_ne_top) hxy
     rw [hf, zero_mul] at hle
     exact edist_eq_zero.mp (le_antisymm hle zero_le)
-  let g : M → X := fun x ↦ if h : ∃ s : S, edist x s.1 ≠ ⊤ then f h.choose else 0
-  have hg_ext : ∀ x : S, g x.1 = f x := fun x ↦ by
-    have hx : ∃ s : S, edist x.1 s.1 ≠ ⊤ := ⟨x, by simp⟩
+  let g : M → X := fun x ↦ if h : ∃ s : S, edist x s.val ≠ ⊤ then f h.choose else 0
+  have hg_ext : ∀ x : S, g x.val = f x := fun x ↦ by
+    have hx : ∃ s : S, edist x.val s.val ≠ ⊤ := ⟨x, by simp⟩
     dsimp only [g]; split_ifs
     exact hfin hx.choose x (by simpa [Subtype.edist_eq, edist_comm] using hx.choose_spec)
   have hg_lip : ∀ L : ℝ≥0, 0 < L → LipschitzWith L g := fun L hL x y ↦ by
     rcases eq_or_ne (edist x y) ⊤ with htop | hxy
     · rw [htop, ENNReal.mul_top (ENNReal.coe_ne_zero.mpr hL.ne')]; exact le_top
     · have heq : g x = g y := by
-        by_cases hx : ∃ s : S, edist x s.1 ≠ ⊤
-        · have hy : ∃ s : S, edist y s.1 ≠ ⊤ := (exists_edist_ne_top_iff hxy).mp hx
+        by_cases hx : ∃ s : S, edist x s.val ≠ ⊤
+        · have hy : ∃ s : S, edist y s.val ≠ ⊤ := (exists_edist_ne_top_iff hxy).mp hx
           dsimp only [g]; split_ifs
           refine hfin hx.choose hy.choose ?_
-          have h1 : edist hx.choose.1 x ≠ ⊤ := by rw [edist_comm]; exact hx.choose_spec
-          have h2 : edist x hy.choose.1 ≠ ⊤ := ((edist_triangle x y hy.choose.1).trans_lt
+          have h1 : edist hx.choose.val x ≠ ⊤ := by rw [edist_comm]; exact hx.choose_spec
+          have h2 : edist x hy.choose.val ≠ ⊤ := ((edist_triangle x y hy.choose.val).trans_lt
             (ENNReal.add_lt_top.mpr ⟨hxy.lt_top, hy.choose_spec.lt_top⟩)).ne
-          exact ((edist_triangle hx.choose.1 x hy.choose.1).trans_lt
+          exact ((edist_triangle hx.choose.val x hy.choose.val).trans_lt
             (ENNReal.add_lt_top.mpr ⟨h1.lt_top, h2.lt_top⟩)).ne
-        · have hy : ¬ ∃ s : S, edist y s.1 ≠ ⊤ := fun h ↦ hx ((exists_edist_ne_top_iff hxy).mpr h)
+        · have hy : ¬ ∃ s : S, edist y s.val ≠ ⊤ := fun h ↦ hx ((exists_edist_ne_top_iff hxy).mpr h)
           dsimp only [g]; split_ifs; rfl
       rw [heq, edist_self]; exact zero_le
   refine ⟨g, hg_ext, nonpos_iff_eq_zero.mp ?_⟩
@@ -126,7 +131,7 @@ theorem cardLipschitzExtConst_lt_iff {c : ℝ≥0∞} :
       ∃ lam : ℝ≥0, 0 < lam ∧ (lam : ℝ≥0∞) < c ∧
         ∀ (S : Set M), S.Finite → S.ncard ≤ k → ∀ (f : S → X),
           lipschitzESeminorm f < ⊤ →
-          ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧
+          ∃ g : M → X, (∀ x : S, g x.val = f x) ∧
             lipschitzESeminorm g ≤ (lam : ℝ≥0∞) * lipschitzESeminorm f := by
   rw [cardLipschitzExtConst_def]; simp only [iInf_lt_iff]
   exact ⟨fun ⟨lam, hpos, hext, hlt⟩ ↦ ⟨lam, hpos, hlt, hext⟩,
@@ -138,7 +143,7 @@ theorem le_cardLipschitzExtConst_iff {c : ℝ≥0∞} :
       ∀ lam : ℝ≥0, 0 < lam →
         (∀ (S : Set M), S.Finite → S.ncard ≤ k → ∀ (f : S → X),
           lipschitzESeminorm f < ⊤ →
-          ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧
+          ∃ g : M → X, (∀ x : S, g x.val = f x) ∧
             lipschitzESeminorm g ≤ (lam : ℝ≥0∞) * lipschitzESeminorm f) →
         c ≤ (lam : ℝ≥0∞) := by
   rw [cardLipschitzExtConst_def]; simp only [le_iInf_iff]
@@ -150,7 +155,7 @@ theorem cardLipschitzExtConst_le_iff {c : ℝ≥0∞} :
         ∃ lam : ℝ≥0, 0 < lam ∧ (lam : ℝ≥0∞) ≤ c + ε ∧
           ∀ (S : Set M), S.Finite → S.ncard ≤ k → ∀ (f : S → X),
             lipschitzESeminorm f < ⊤ →
-            ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧
+            ∃ g : M → X, (∀ x : S, g x.val = f x) ∧
               lipschitzESeminorm g ≤ (lam : ℝ≥0∞) * lipschitzESeminorm f := by
   refine ⟨fun h ε hε hc ↦ ?_, fun h ↦ ENNReal.le_of_forall_pos_le_add fun ε hε hc ↦ ?_⟩
   · obtain ⟨lam, hpos, hlam_lt, hext⟩ := cardLipschitzExtConst_lt_iff.mp
@@ -164,7 +169,7 @@ extension property. -/
 theorem cardLipschitzExtConst_le_of_forall_lipschitzWith {lam : ℝ≥0} (hlam : 0 < lam)
     (hext : ∀ (S : Set M), S.Finite → S.ncard ≤ k → ∀ (c : ℝ≥0) (f : S → X),
       LipschitzWith c f →
-      ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧ LipschitzWith (lam * c) g) :
+      ∃ g : M → X, (∀ x : S, g x.val = f x) ∧ LipschitzWith (lam * c) g) :
     cardLipschitzExtConst k M X ≤ (lam : ℝ≥0∞) := by
   rw [cardLipschitzExtConst_def]
   refine iInf₂_le_of_le lam hlam (iInf_le _ fun S hSfin hScard f hf ↦ ?_)
@@ -241,8 +246,8 @@ theorem cardLipschitzExtConst_eq_zero_of_le_one (hk : k ≤ 1) :
   refine cardLipschitzExtConst_le_of_forall_lipschitzWith hε fun S hSfin hScard c f _ ↦ ?_
   have hsub : S.Subsingleton := (Set.ncard_le_one hSfin).mp (hScard.trans hk)
   rcases Set.eq_empty_or_nonempty S with rfl | ⟨s₀, hs₀⟩
-  · exact ⟨fun _ ↦ 0, fun x ↦ x.2.elim, fun _ _ ↦ by simp⟩
-  · exact ⟨fun _ ↦ f ⟨s₀, hs₀⟩, fun x ↦ congrArg f (Subtype.ext (hsub x.2 hs₀)).symm,
+  · exact ⟨fun _ ↦ 0, fun x ↦ x.property.elim, fun _ _ ↦ by simp⟩
+  · exact ⟨fun _ ↦ f ⟨s₀, hs₀⟩, fun x ↦ congrArg f (Subtype.ext (hsub x.property hs₀)).symm,
       fun _ _ ↦ by simp⟩
 
 /-- McShane–Whitney upper bound `cardLipschitzExtConst k M ℝ ≤ 1`. -/
@@ -259,7 +264,7 @@ theorem one_le_cardLipschitzExtConst (hk : 2 ≤ k) [Nontrivial X]
   obtain ⟨v, hv⟩ := exists_ne (0 : X)
   have hxy_ne : x₀ ≠ y₀ := fun h ↦ by simp [h] at hpos
   let S : Set M := {x₀, y₀}
-  let f : S → X := fun z ↦ if z.1 = x₀ then 0 else v
+  let f : S → X := fun z ↦ if z.val = x₀ then 0 else v
   lift edist x₀ y₀ to ℝ≥0 using hlt.ne with d hd
   have hd_pos : 0 < d := ENNReal.coe_pos.mp (hd ▸ hpos)
   have hv_pos : 0 < ‖v‖₊ := nnNorm_pos.mpr hv
@@ -268,7 +273,7 @@ theorem one_le_cardLipschitzExtConst (hk : 2 ≤ k) [Nontrivial X]
   have hKd : (K : ℝ≥0∞) * (d : ℝ≥0∞) = (‖v‖₊ : ℝ≥0∞) := by
     norm_cast; exact div_mul_cancel₀ _ hd_pos.ne'
   have hf_lip : LipschitzWith K f := fun a b ↦ by
-    rcases a.2 with ha | ha <;> rcases b.2 with hb | hb
+    rcases a.property with ha | ha <;> rcases b.property with hb | hb
     · simp [f, ha, hb]
     · rw [Set.mem_singleton_iff] at hb
       simp only [f, ha, hb, ↓reduceIte, hxy_ne.symm, edist_zero_left, Subtype.edist_eq, ← hd,
@@ -383,12 +388,12 @@ theorem one_lt_cardLipschitzExtConst_fin_two_supNorm :
           Matrix.cons_val_one]; linarith [hr_sq]
   let S : Set (Fin 2 → ℝ) := {x₀, x₁, x₂}
   let f : S → EuclideanSpace ℝ (Fin 2) :=
-    fun x ↦ if x.1 = x₀ then y₀ else if x.1 = x₁ then y₁ else y₂
+    fun x ↦ if x.val = x₀ then y₀ else if x.val = x₁ then y₁ else y₂
   have hf_lip : LipschitzWith 1 f := fun a b ↦ by
     rw [ENNReal.coe_one, one_mul, edist_dist, edist_dist,
       ENNReal.ofReal_le_ofReal_iff dist_nonneg, Subtype.dist_eq]
-    have ha' := a.2
-    have hb' := b.2
+    have ha' := a.property
+    have hb' := b.property
     simp only [S, Set.mem_insert_iff, Set.mem_singleton_iff] at ha' hb'
     rcases ha' with ha | ha | ha <;> rcases hb' with hb | hb | hb <;>
       simp only [f, ha, hb, ↓reduceIte, hx₀₁.symm, hx₀₂.symm, hx₁₂.symm, dist_self, le_refl]

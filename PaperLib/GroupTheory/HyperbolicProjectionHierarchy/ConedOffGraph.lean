@@ -4,6 +4,7 @@ public import PaperLib.GroupTheory.HyperbolicProjectionHierarchy.ConedOffGraph.D
 import PaperLib.GroupTheory.HyperbolicProjectionHierarchy.ConedOffGraph.TightGeodesic
 public import PaperLib.GroupTheory.HyperbolicProjectionHierarchy.MetricTree
 public import PaperLib.GroupTheory.HyperbolicProjectionHierarchy.ProjectionComplex.QuasiTree
+public import PaperLib.Meta.Megatheorem
 
 import PaperLib.GroupTheory.HyperbolicProjectionHierarchy.MackaySistoProof
 
@@ -47,7 +48,7 @@ witnesses and hypothesis-sharpness counterexamples under standard Lean axioms.
   `Group.not_isRelativelyHyperbolic_dyadicAffineGroup_dyadicShear`
 -/
 
-@[expose] public section
+public section
 
 namespace Group
 
@@ -421,7 +422,7 @@ uniform constants `L₀ ≥ 1`, `C₀ ≥ 0`, peripheral assignments `μ a : I a
 `(L₀, C₀)`-quasi-isometric embeddings `X a i → (H (μ a i), d_{S_{μ a i}})`, and a quasi-isometric
 embedding of `(G, d_S)` into the $\ell^\infty$ product
 `(∀ a : A, QuasiTreeOfSpaces (π a) (K a) (L a)) × V(\widehat{\Gamma})`. -/
-def AdmitsMackaySistoHierarchy.{u} {G : Type u} [Group G] {S : Set G}
+@[expose] def AdmitsMackaySistoHierarchy.{u} {G : Type u} [Group G] {S : Set G}
     (hS : Subgroup.closure S = ⊤) {κ : Type u} {H : κ → Subgroup G}
     {S_H : ∀ k, Set (H k)} (hSH : ∀ k, Subgroup.closure (S_H k) = ⊤) : Prop :=
   (∀ k : κ, (H k).IsUndistortedWRT (hSH k) hS) ∧

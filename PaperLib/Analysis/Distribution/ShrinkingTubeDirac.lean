@@ -22,10 +22,13 @@ import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Compression
+import TauCeti.Analysis.InnerProductSpace.NormDet.Derivative
+import TauCeti.Analysis.InnerProductSpace.NormDet.Hyperplane
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 import TauCeti.MeasureTheory.Function.AreaFormula.Graph
-import TauCeti.MeasureTheory.Function.Coarea.Real
+import TauCeti.MeasureTheory.Function.Coarea.Bochner
 
 /-!
 # Shrinking-Tube Dirac Limits via Coarea Disintegration and Local Graph Charts
@@ -63,6 +66,11 @@ without assuming a tubular eikonal parameterization.
   `Distribution.tendsto_inv_volume_sublevelTube_sphere`, `Distribution.gradient_sq_at_zero`,
   `Distribution.setIntegral_sublevelTube_sq_one`, `Distribution.tendsto_sublevelTube_sq_atTop`,
   `Distribution.not_tendsto_nhds_sublevelTube_sq`.
+
+## References
+
+* Elliott Tammaro, Hunter Angle, Edmund Mbadu, *Considering a superposition of classical
+  reference frames*, arXiv:2312.13540 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -433,7 +441,7 @@ private lemma coarea_disintegration_sub {U V : Set E} {F : E → ℝ}
     (hV : IsOpen V) (hVU : V ⊆ U)
     (hF_diff : ∀ x ∈ U, DifferentiableAt ℝ F x)
     (hF_grad : ∀ x ∈ U, gradient F x ≠ 0)
-    {φ : E → ℝ} (hφ_meas : Measurable φ) (hφ_int : IntegrableOn φ U volume) :
+    {φ : E → ℝ} (_ : Measurable φ) (hφ_int : IntegrableOn φ U volume) :
     (∀ᵐ y ∂volume, IntegrableOn (fun x ↦ φ x / ‖gradient F x‖) (V ∩ F ⁻¹' {y})
       μHE[Module.finrank ℝ E - 1]) ∧
     Integrable (fun y ↦ ∫ x in V ∩ F ⁻¹' {y}, φ x / ‖gradient F x‖
@@ -452,90 +460,20 @@ private lemma coarea_disintegration_sub {U V : Set E} {F : E → ℝ}
     rw [← norm_eq_zero, TauCeti.norm_gradient_eq_norm_fderiv, h0, norm_zero]
   have hadj : ∀ x ∈ V, (fderiv ℝ F x).adjoint.normDet = ‖gradient F x‖ := fun x _ ↦ by
     rw [ContinuousLinearMap.normDet_adjoint_eq_norm, ← TauCeti.norm_gradient_eq_norm_fderiv]
-  have hquot_meas : Measurable fun x ↦ φ x / ‖gradient F x‖ :=
-    hφ_meas.div (TauCeti.measurable_gradient F).norm
-  let gPos : E → ℝ≥0 := fun x ↦ Real.toNNReal (φ x / ‖gradient F x‖)
-  let gNeg : E → ℝ≥0 := fun x ↦ Real.toNNReal (-(φ x / ‖gradient F x‖))
-  have hgPos_meas : Measurable gPos := hquot_meas.real_toNNReal
-  have hgNeg_meas : Measurable gNeg := hquot_meas.neg.real_toNNReal
-  have hφ_intV : IntegrableOn φ V volume := hφ_int.mono_set hVU
-  have hJ_main : ∀ (s : ℝ) (g : E → ℝ≥0), Measurable g →
-      (∀ x ∈ V, g x = Real.toNNReal (s * (φ x / ‖gradient F x‖))) → |s| ≤ 1 →
-      (∀ x ∈ V, (fderiv ℝ F x).adjoint.normDet * (g x : ℝ) = Real.toNNReal (s * φ x)) ∧
-      IntegrableOn (fun x ↦ (fderiv ℝ F x).adjoint.normDet * (g x : ℝ)) V volume := by
-    intro s g hg_meas hg hs
-    have heq : ∀ x ∈ V,
-        (fderiv ℝ F x).adjoint.normDet * (g x : ℝ) = Real.toNNReal (s * φ x) := by
-      intro x hx
-      rw [hadj x hx, hg x hx, Real.coe_toNNReal', Real.coe_toNNReal', ← mul_div_assoc]
-      have hgn : 0 < ‖gradient F x‖ := norm_pos_iff.mpr (hF_grad x (hVU hx))
-      rcases le_total 0 (s * φ x) with h0 | h0
-      · rw [max_eq_left (div_nonneg h0 hgn.le), max_eq_left h0, mul_div_cancel₀ _ hgn.ne']
-      · rw [max_eq_right (div_nonpos_of_nonpos_of_nonneg h0 hgn.le), max_eq_right h0, mul_zero]
-    refine ⟨heq, hφ_intV.norm.mono'
-      (((ContinuousLinearMap.continuous_normDet.measurable.comp
-          (ContinuousLinearMap.adjoint.continuous.measurable.comp
-            (measurable_fderiv ℝ F))).mul hg_meas.coe_nnreal_real).aestronglyMeasurable) ?_⟩
-    filter_upwards [ae_restrict_mem hV.measurableSet] with x hx
-    rw [Real.norm_of_nonneg (mul_nonneg (LinearMap.normDet_nonneg _) (g x).coe_nonneg),
-      heq x hx, Real.coe_toNNReal', Real.norm_eq_abs]
-    exact max_le ((le_abs_self _).trans (by
-      rw [abs_mul]; exact mul_le_of_le_one_left (abs_nonneg _) hs)) (abs_nonneg _)
-  obtain ⟨hJ_pos_eq', hJ_pos⟩ := hJ_main 1 gPos hgPos_meas (fun _ _ ↦ by simp [gPos]) (by simp)
-  obtain ⟨hJ_neg_eq', hJ_neg⟩ :=
-    hJ_main (-1) gNeg hgNeg_meas (fun _ _ ↦ by simp [gNeg]) (by simp)
-  have hJ_pos_eq : ∀ x ∈ V, (fderiv ℝ F x).adjoint.normDet * (gPos x : ℝ) = Real.toNNReal (φ x) :=
-    fun x hx ↦ by simpa using hJ_pos_eq' x hx
-  have hJ_neg_eq : ∀ x ∈ V,
-      (fderiv ℝ F x).adjoint.normDet * (gNeg x : ℝ) = Real.toNNReal (-φ x) :=
-    fun x hx ↦ by simpa using hJ_neg_eq' x hx
-  have hfib_pos := ae_integrableOn_fiber_of_integrable_normDet_adjoint_fderiv_mul
-    hV_meas hdiff hsurj hgPos_meas hJ_pos
-  have hfib_neg := ae_integrableOn_fiber_of_integrable_normDet_adjoint_fderiv_mul
-    hV_meas hdiff hsurj hgNeg_meas hJ_neg
-  have hout_pos := integrable_setIntegral_fiber_of_integrable_normDet_adjoint_fderiv_mul
-    hV_meas hdiff hsurj hgPos_meas hJ_pos
-  have hout_neg := integrable_setIntegral_fiber_of_integrable_normDet_adjoint_fderiv_mul
-    hV_meas hdiff hsurj hgNeg_meas hJ_neg
-  have heq_pos := integral_normDet_adjoint_fderiv_mul_eq_integral_setIntegral_fiber
-    hV_meas hdiff hsurj hgPos_meas hJ_pos
-  have heq_neg := integral_normDet_adjoint_fderiv_mul_eq_integral_setIntegral_fiber
-    hV_meas hdiff hsurj hgNeg_meas hJ_neg
-  rw [Module.finrank_self] at hfib_pos hfib_neg hout_pos hout_neg heq_pos heq_neg
-  have hsplit : ∀ x, φ x / ‖gradient F x‖ = (gPos x : ℝ) - (gNeg x : ℝ) := fun x ↦ by
-    dsimp only [gPos, gNeg]
-    rcases le_total 0 (φ x / ‖gradient F x‖) with h0 | h0
-    · rw [Real.coe_toNNReal _ h0, Real.toNNReal_of_nonpos (by linarith), NNReal.coe_zero, sub_zero]
-    · rw [Real.toNNReal_of_nonpos h0, NNReal.coe_zero, Real.coe_toNNReal _ (by linarith),
-        zero_sub, neg_neg]
-  have hfun : (fun x ↦ φ x / ‖gradient F x‖) = fun x ↦ (gPos x : ℝ) - (gNeg x : ℝ) :=
-    funext hsplit
-  have hfib : ∀ᵐ y ∂volume, IntegrableOn (fun x ↦ φ x / ‖gradient F x‖) (V ∩ F ⁻¹' {y})
-      μHE[Module.finrank ℝ E - 1] := by
-    filter_upwards [hfib_pos, hfib_neg] with y hyP hyN
-    rw [hfun]; exact hyP.sub hyN
-  have hfib_sub :
-      (fun y ↦ ∫ x in V ∩ F ⁻¹' {y}, φ x / ‖gradient F x‖ ∂μHE[Module.finrank ℝ E - 1])
-      =ᵐ[volume]
-      (fun y ↦ (∫ x in V ∩ F ⁻¹' {y}, (gPos x : ℝ) ∂μHE[Module.finrank ℝ E - 1]) -
-        ∫ x in V ∩ F ⁻¹' {y}, (gNeg x : ℝ) ∂μHE[Module.finrank ℝ E - 1]) := by
-    filter_upwards [hfib_pos, hfib_neg] with y hyP hyN; rw [hfun, integral_sub hyP hyN]
-  have hout : Integrable (fun y ↦ ∫ x in V ∩ F ⁻¹' {y}, φ x / ‖gradient F x‖
-      ∂μHE[Module.finrank ℝ E - 1]) volume := (hout_pos.sub hout_neg).congr hfib_sub.symm
-  have hsplit_φ : ∀ x ∈ V, (Real.toNNReal (φ x) : ℝ) - Real.toNNReal (-φ x) = φ x := fun x _ ↦ by
-    rcases le_total 0 (φ x) with h0 | h0
-    · rw [Real.coe_toNNReal _ h0, Real.toNNReal_of_nonpos (by linarith), NNReal.coe_zero, sub_zero]
-    · rw [Real.toNNReal_of_nonpos h0, NNReal.coe_zero, Real.coe_toNNReal _ (by linarith),
-        zero_sub, neg_neg]
-  have hpos_intV : IntegrableOn (fun x ↦ (Real.toNNReal (φ x) : ℝ)) V volume :=
-    hJ_pos.congr_fun hJ_pos_eq hV.measurableSet
-  have hneg_intV : IntegrableOn (fun x ↦ (Real.toNNReal (-φ x) : ℝ)) V volume :=
-    hJ_neg.congr_fun hJ_neg_eq hV.measurableSet
-  refine ⟨hfib, hout, ?_⟩
-  rw [integral_congr_ae hfib_sub, integral_sub hout_pos hout_neg, ← heq_pos, ← heq_neg,
-    setIntegral_congr_fun hV.measurableSet hJ_pos_eq,
-    setIntegral_congr_fun hV.measurableSet hJ_neg_eq, ← integral_sub hpos_intV hneg_intV]
-  exact (setIntegral_congr_fun hV.measurableSet hsplit_φ).symm
+  have hJ_eq : ∀ x ∈ V, (fderiv ℝ F x).adjoint.normDet • (φ x / ‖gradient F x‖) = φ x := by
+    intro x hx
+    rw [smul_eq_mul, hadj x hx, mul_div_cancel₀ _ (norm_ne_zero_iff.mpr (hF_grad x (hVU hx)))]
+  have hJ_int : IntegrableOn (fun x ↦ (fderiv ℝ F x).adjoint.normDet • (φ x / ‖gradient F x‖))
+      V volume :=
+    (hφ_int.mono_set hVU).congr_fun (fun x hx ↦ (hJ_eq x hx).symm) hV.measurableSet
+  have hfib := ae_integrableOn_fiber_of_integrableOn_normDet_adjoint_fderiv_smul
+    hV_meas hdiff hsurj hJ_int
+  have hout := integrable_setIntegral_fiber_of_integrableOn_normDet_adjoint_fderiv_smul
+    hV_meas hdiff hsurj hJ_int
+  have heq := integral_normDet_adjoint_fderiv_smul_eq_integral_setIntegral_fiber
+    hV_meas hdiff hsurj hJ_int
+  rw [Module.finrank_self] at hfib hout heq
+  exact ⟨hfib, hout, by rw [← setIntegral_congr_fun hV.measurableSet hJ_eq, heq]⟩
 
 /-- **Almost-everywhere fiber integrability.** For open `U`, `F` differentiable on `U` with
 nonvanishing gradient on `U`, and measurable `φ` integrable on `U`, `φ / ‖∇ F‖` is
@@ -1080,12 +1018,12 @@ private lemma contDiffOn_levelSet_integral_core
     exact ⟨hxK, tendsto_nhds_unique ht1 ht0⟩
   have hK₀_compact : IsCompact K₀ := hφ_supp.of_isClosed_subset hK₀_closed Set.inter_subset_left
   choose W hW_open hxW _ hW_prop using fun x : K₀ ↦
-    exists_open_nhds_chart_of_contDiffOn hU hF hF_grad (hφ_sub x.2.1) x.2.2
+    exists_open_nhds_chart_of_contDiffOn hU hF hF_grad (hφ_sub x.property.1) x.property.2
   obtain ⟨t, ht_cov⟩ := hK₀_compact.elim_finite_subcover W hW_open
     fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hxW ⟨x, hx⟩⟩
   let m : ℕ := t.card
   let e_fin : t ≃ Fin m := t.equivFin
-  let chartIdx : Fin m → K₀ := fun i ↦ (e_fin.symm i).1
+  let chartIdx : Fin m → K₀ := fun i ↦ (e_fin.symm i).val
   let s : Fin (m + 1) → Set E :=
     Fin.snoc (fun i : Fin m ↦ W (chartIdx i)) (U ∩ F ⁻¹' ({0}ᶜ))
   have hs_open : ∀ i : Fin (m + 1), IsOpen (s i) := Fin.lastCases

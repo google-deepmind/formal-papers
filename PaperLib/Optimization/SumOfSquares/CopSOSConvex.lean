@@ -40,6 +40,11 @@ variable-restriction invariance, sum degree-exactness, cubic equivalence, and `F
 `Optimization.SumOfSquares.not_isSOSConvex_X_zero_cube_add_X_one_sq`,
 `Optimization.SumOfSquares.not_isCopSOSConvex_neg_X_zero_cube`,
 `Optimization.SumOfSquares.not_isCopSOSConvex_X_zero_sq_add_X_zero_mul_X_one_sq`.
+
+## References
+
+* Suhan Zhong, Jinling Zhou, Jiawang Nie, Xindong Tang, *Sparse Copositive Polynomial
+  Optimization*, arXiv:2604.00180 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -667,31 +672,31 @@ private lemma isSumSq_weightIntegral_sq {μ : ℕ → ℝ} {ρ : ℝ → ℝ}
   classical
   let N : ℕ := w.natDegree + 1
   have hsq : w ^ 2 = ∑ a : Fin N, ∑ b : Fin N,
-      Polynomial.monomial (a.1 + b.1) (w.coeff a.1 * w.coeff b.1) := by
-    conv_lhs => rw [sq, show w = ∑ a : Fin N, Polynomial.monomial a.1 (w.coeff a.1) by
+      Polynomial.monomial (a.val + b.val) (w.coeff a.val * w.coeff b.val) := by
+    conv_lhs => rw [sq, show w = ∑ a : Fin N, Polynomial.monomial a.val (w.coeff a.val) by
       rw [Fin.sum_univ_eq_sum_range (fun k ↦ Polynomial.monomial k (w.coeff k))]
       exact w.as_sum_range]
     rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun b _ ↦ ?_
     rw [Polynomial.monomial_mul_monomial]
-  let M : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b ↦ μ (a.1 + b.1)
+  let M : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b ↦ μ (a.val + b.val)
   have hM : M.PosSemidef := Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
     (Matrix.isHermitian_iff_isSymm.mpr <| Matrix.ext fun a b ↦ by
-      simp only [M, Matrix.transpose_apply, Matrix.of_apply, add_comm b.1 a.1]) fun v ↦ by
-      have hexp : (fun t : ℝ ↦ ρ t * (∑ a : Fin N, v a * t ^ a.1) ^ 2) =
-          fun t : ℝ ↦ ∑ a : Fin N, ∑ b : Fin N, (v a * v b) * (ρ t * t ^ (a.1 + b.1)) := by
+      simp only [M, Matrix.transpose_apply, Matrix.of_apply, add_comm b.val a.val]) fun v ↦ by
+      have hexp : (fun t : ℝ ↦ ρ t * (∑ a : Fin N, v a * t ^ a.val) ^ 2) =
+          fun t : ℝ ↦ ∑ a : Fin N, ∑ b : Fin N, (v a * v b) * (ρ t * t ^ (a.val + b.val)) := by
         ext t; rw [sq, Finset.sum_mul, Finset.mul_sum]; refine Finset.sum_congr rfl fun a _ ↦ ?_
         rw [Finset.mul_sum, Finset.mul_sum]
         exact Finset.sum_congr rfl fun b _ ↦ by rw [pow_add]; ring
-      rw [show star v ⬝ᵥ (M *ᵥ v) = ∫ t in (0 : ℝ)..1, ρ t * (∑ a : Fin N, v a * t ^ a.1) ^ 2 by
+      rw [show star v ⬝ᵥ (M *ᵥ v) = ∫ t in (0 : ℝ)..1, ρ t * (∑ a : Fin N, v a * t ^ a.val) ^ 2 by
         rw [hexp, intervalIntegral.integral_finsetSum (fun a _ ↦
           Continuous.intervalIntegrable (by fun_prop) 0 1)]
         simp only [star_trivial, dotProduct, Matrix.mulVec, M, Matrix.of_apply, Finset.mul_sum]
         refine Finset.sum_congr rfl fun a _ ↦ ?_
         rw [intervalIntegral.integral_finsetSum (fun b _ ↦
-          (hρ_cont.mul (continuous_pow (a.1 + b.1))).intervalIntegrable 0 1 |>.const_mul _)]
+          (hρ_cont.mul (continuous_pow (a.val + b.val))).intervalIntegrable 0 1 |>.const_mul _)]
         exact Finset.sum_congr rfl fun b _ ↦ by
-          rw [intervalIntegral.integral_const_mul, ← hμ (a.1 + b.1)]; ring]
+          rw [intervalIntegral.integral_const_mul, ← hμ (a.val + b.val)]; ring]
       exact intervalIntegral.integral_nonneg zero_le_one fun t ht ↦
         mul_nonneg (hρ_nonneg t ht) (sq_nonneg _)
   open scoped MatrixOrder in
@@ -700,15 +705,16 @@ private lemma isSumSq_weightIntegral_sq {μ : ℕ → ℝ} {ρ : ℝ → ℝ}
     simpa only [Matrix.conjTranspose_apply, star_trivial] using
       congrFun (congrFun (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg M)).isHermitian b) a
   have hRR : R * R = M := CFC.sqrt_mul_sqrt_self M hM.nonneg
-  have hM_entry : ∀ a b : Fin N, μ (a.1 + b.1) = ∑ l : Fin N, R l a * R l b := fun a b ↦ by
+  have hM_entry : ∀ a b : Fin N, μ (a.val + b.val) = ∑ l : Fin N, R l a * R l b := fun a b ↦ by
     have h := congrFun (congrFun hRR a) b
     simp only [M, Matrix.mul_apply, Matrix.of_apply] at h; rw [← h]
     exact Finset.sum_congr rfl fun l _ ↦ by rw [hR_symm a l]
-  rw [show weightIntegral μ (w ^ 2) = ∑ l : Fin N, (∑ a : Fin N, C (R l a) * w.coeff a.1) ^ 2 by
+  rw [show weightIntegral μ (w ^ 2) = ∑ l : Fin N, (∑ a : Fin N, C (R l a) * w.coeff a.val) ^ 2 by
     rw [hsq, map_sum]
     have h1 : ∑ a : Fin N, weightIntegral μ (∑ b : Fin N,
-          Polynomial.monomial (a.1 + b.1) (w.coeff a.1 * w.coeff b.1)) =
-        ∑ a : Fin N, ∑ b : Fin N, ∑ l : Fin N, C (R l a * R l b) * (w.coeff a.1 * w.coeff b.1) :=
+          Polynomial.monomial (a.val + b.val) (w.coeff a.val * w.coeff b.val)) =
+        ∑ a : Fin N, ∑ b : Fin N, ∑ l : Fin N, C (R l a * R l b) *
+            (w.coeff a.val * w.coeff b.val) :=
       Finset.sum_congr rfl fun a _ ↦ by
         rw [map_sum]; exact Finset.sum_congr rfl fun b _ ↦ by
           rw [weightIntegral_monomial, hM_entry a b, map_sum, Finset.sum_mul]

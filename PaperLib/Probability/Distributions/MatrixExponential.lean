@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.LaplaceTransform.AbateWhitt.DiniFourier
+public import PaperLib.Probability.Distributions.MatrixExponentialExt
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
@@ -19,10 +20,15 @@ import TauCeti.Probability.Distributions.Gamma.Basic
 /-!
 # Squared Coefficient of Variation and Matrix-Exponential Distributions
 
-Develops the theory of the squared coefficient of variation (SCV), the Gamma SCV identity `1 / α`
-and Erlang baseline `1 / n`, matrix-exponential representations and their minimal order, rational
+Unified matrix-exponential hub layered on top of
+`PaperLib.Probability.Distributions.MatrixExponentialExt` and
+`PaperLib.Probability.Distributions.PhaseType.Absorption`. Develops the theory of the squared
+coefficient of variation (SCV), the Gamma SCV identity `1 / α` and Erlang baseline `1 / n`,
+dimensioned matrix-exponential representations `MatrixExpRep` and their minimal order, rational
 Laplace transform lower bounds via characteristic polynomials, damped trigonometric moment and
-Laplace integrals, and exact minimal order `2 * L + 1` for common-damping oscillatory densities.
+Laplace integrals, exact minimal order `2 * L + 1` for common-damping oscillatory densities, and
+bridges to Hurwitz-stable / phase-type representations `IsMatrixExponentialRep` and
+`IsPhaseTypeRep`.
 
 ## Main declarations
 
@@ -35,7 +41,13 @@ Laplace integrals, and exact minimal order `2 * L + 1` for common-damping oscill
   `ProbabilityTheory.IsMatrixExpDensity`, `ProbabilityTheory.IsMatrixExp`,
   `ProbabilityTheory.minimalMEOrder`, `ProbabilityTheory.minimalMEOrder_le`,
   `ProbabilityTheory.isMatrixExpDensity_minimalMEOrder`: matrix-exponential representations
-  `(α, T, s)` with density `t ↦ α ⬝ᵥ (exp (t • T) *ᵥ s)` on `[0, ∞)` and minimal ME order.
+  `(α, T, s)` with density `t ↦ α ⬝ᵥ (exp (t • T) *ᵥ s)` on `[0, ∞)` (layered on
+  `matrixExpDensity`) and minimal ME order.
+* `ProbabilityTheory.MatrixExpRep.density_eq_matrixExpDensity_of_pos`,
+  `ProbabilityTheory.IsMatrixExponentialRep.isMatrixExpDensity`,
+  `ProbabilityTheory.IsMatrixExponentialRep.minimalMEOrder_le`,
+  `ProbabilityTheory.IsPhaseTypeRep.isMatrixExpDensity`: bridges connecting `MatrixExpRep` and
+  `minimalMEOrder` with `MatrixExponentialExt` and `PhaseType.Absorption`.
 * `ProbabilityTheory.laplaceTransform_matrixExpRep_density`,
   `ProbabilityTheory.le_minimalMEOrder_of_coprime_rational_laplace`: rationality of the Laplace
   transform with denominator `(T_ℂ).charpoly` of degree `n`, and the coprime rational degree lower
@@ -53,7 +65,7 @@ Laplace integrals, and exact minimal order `2 * L + 1` for common-damping oscill
   `ProbabilityTheory.minimalMEOrder_oscillatoryDamped_le`,
   `ProbabilityTheory.minimalMEOrder_oscillatoryDamped_eq`: block-diagonal realization of order
   `2 * L + 1` and exact minimal order `2 * L + 1` for non-degenerate common-damping oscillatory
-  densities, together with positive and sharpness witnesses.
+  densities, together with sharpness witnesses.
 
 ## References
 
@@ -61,9 +73,11 @@ Laplace integrals, and exact minimal order `2 * L + 1` for common-damping oscill
   Probability Theory and Stochastic Modelling 81, Springer, 2017.
 * D. Aldous and L. Shepp, *The least variable phase type distribution is Erlang*,
   Communications in Statistics. Stochastic Models 3 (1987), no. 3, 467--473.
+* Maria Laura Battagliola, Oscar Peralta, *Optimization-Free Concentrated Matrix-Exponentials*,
+  arXiv:2604.26304 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -76,7 +90,7 @@ namespace ProbabilityTheory
 
 /-- Squared coefficient of variation $\mathrm{Var}(\mu) / (\mathbb{E}[\mu])^2$ of a real-valued
 measure $\mu$. Evaluates to $0$ under totalized division when $\mathbb{E}[\mu] = 0$. -/
-def scv (μ : Measure ℝ) : ℝ :=
+@[expose] def scv (μ : Measure ℝ) : ℝ :=
   ProbabilityTheory.variance id μ / (∫ x, x ∂μ) ^ 2
 
 /-- Definitional unfolding of `ProbabilityTheory.scv`. -/
@@ -135,26 +149,46 @@ structure MatrixExpRep (n : ℕ) where
   exit : Fin n → ℝ
 
 /-- Causal density $t \mapsto \mathbf{1}_{t \ge 0}\,\alpha^\top \exp(t T) s$ associated with a
-matrix-exponential representation. -/
-def MatrixExpRep.density {n : ℕ} (rep : MatrixExpRep n) (t : ℝ) : ℝ :=
-  if 0 ≤ t then dotProduct rep.init (NormedSpace.exp (t • rep.gen) *ᵥ rep.exit) else 0
+matrix-exponential representation, layered on `matrixExpDensity`. -/
+@[expose] def MatrixExpRep.density {n : ℕ} (rep : MatrixExpRep n) (t : ℝ) : ℝ :=
+  if t = 0 then dotProduct rep.init rep.exit else matrixExpDensity rep.init rep.gen rep.exit t
 
 /-- Definitional unfolding of `MatrixExpRep.density`. -/
 lemma MatrixExpRep.density_def {n : ℕ} (rep : MatrixExpRep n) (t : ℝ) :
     rep.density t =
-      if 0 ≤ t then dotProduct rep.init (NormedSpace.exp (t • rep.gen) *ᵥ rep.exit) else 0 := rfl
+      if 0 ≤ t then dotProduct rep.init (NormedSpace.exp (t • rep.gen) *ᵥ rep.exit) else 0 := by
+  unfold MatrixExpRep.density
+  by_cases ht0 : t = 0
+  · subst ht0; simp
+  · by_cases ht : 0 ≤ t
+    · have hpos : 0 < t := lt_of_le_of_ne ht (Ne.symm ht0)
+      rw [ite_eq_right ht0, ite_eq_left ht, matrixExpDensity_of_pos _ _ _ hpos]
+    · have hnonpos : t ≤ 0 := le_of_not_ge ht
+      rw [ite_eq_right ht0, ite_eq_right ht, matrixExpDensity_of_nonpos _ _ _ hnonpos]
+
+/-- On `(0, ∞)`, `MatrixExpRep.density` agrees with `matrixExpDensity`. -/
+theorem MatrixExpRep.density_eq_matrixExpDensity_of_pos {n : ℕ} (rep : MatrixExpRep n) {t : ℝ}
+    (ht : 0 < t) :
+    rep.density t = matrixExpDensity rep.init rep.gen rep.exit t := by
+  rw [MatrixExpRep.density, ite_eq_right ht.ne']
+
+/-- Outside `{0}`, `MatrixExpRep.density` agrees with `matrixExpDensity`. -/
+theorem MatrixExpRep.density_eq_matrixExpDensity_of_ne_zero {n : ℕ} (rep : MatrixExpRep n) {t : ℝ}
+    (ht : t ≠ 0) :
+    rep.density t = matrixExpDensity rep.init rep.gen rep.exit t := by
+  rw [MatrixExpRep.density, ite_eq_right ht]
 
 /-- Evaluation of `MatrixExpRep.density` at nonnegative times. -/
 @[simp, grind =]
 lemma MatrixExpRep.density_of_nonneg {n : ℕ} (rep : MatrixExpRep n) {t : ℝ} (ht : 0 ≤ t) :
-    rep.density t = dotProduct rep.init (NormedSpace.exp (t • rep.gen) *ᵥ rep.exit) :=
-  ite_eq_left ht
+    rep.density t = dotProduct rep.init (NormedSpace.exp (t • rep.gen) *ᵥ rep.exit) := by
+  rw [MatrixExpRep.density_def, ite_eq_left ht]
 
 /-- Evaluation of `MatrixExpRep.density` at negative times. -/
 @[simp, grind =]
 lemma MatrixExpRep.density_of_neg {n : ℕ} (rep : MatrixExpRep n) {t : ℝ} (ht : t < 0) :
-    rep.density t = 0 :=
-  ite_eq_right (not_le.mpr ht)
+    rep.density t = 0 := by
+  rw [MatrixExpRep.density_def, ite_eq_right (not_le.mpr ht)]
 
 /-- Evaluation of `MatrixExpRep.density` at $t = 0$. -/
 lemma MatrixExpRep.density_zero {n : ℕ} (rep : MatrixExpRep n) :
@@ -164,7 +198,7 @@ lemma MatrixExpRep.density_zero {n : ℕ} (rep : MatrixExpRep n) :
 /-- Predicate asserting that $f : \mathbb{R} \to \mathbb{R}$ is a matrix-exponential probability
 density of order $n$: $f \ge 0$ everywhere, $\int_{(0, \infty)} f(t)\,dt = 1$, and $f$ is
 realized by some $n$-dimensional `MatrixExpRep n`. -/
-def IsMatrixExpDensity (f : ℝ → ℝ) (n : ℕ) : Prop :=
+@[expose] def IsMatrixExpDensity (f : ℝ → ℝ) (n : ℕ) : Prop :=
   (∀ t, 0 ≤ f t) ∧ (∫ t in Ioi (0 : ℝ), f t) = 1 ∧ ∃ rep : MatrixExpRep n, rep.density = f
 
 /-- Unfolding equivalence for `ProbabilityTheory.IsMatrixExpDensity`. -/
@@ -175,7 +209,7 @@ lemma isMatrixExpDensity_iff (f : ℝ → ℝ) (n : ℕ) :
 
 /-- Predicate asserting that $f : \mathbb{R} \to \mathbb{R}$ is a matrix-exponential probability
 density of some finite order $n \in \mathbb{N}$. -/
-def IsMatrixExp (f : ℝ → ℝ) : Prop :=
+@[expose] def IsMatrixExp (f : ℝ → ℝ) : Prop :=
   ∃ n : ℕ, IsMatrixExpDensity f n
 
 /-- Unfolding equivalence for `ProbabilityTheory.IsMatrixExp`. -/
@@ -184,7 +218,7 @@ lemma isMatrixExp_iff (f : ℝ → ℝ) :
 
 /-- Minimal representation order $\min \{n \in \mathbb{N} \mid \text{IsMatrixExpDensity } f\; n\}$
 of a matrix-exponential density (defaulting to `sInf ∅ = 0` outside `IsMatrixExp`). -/
-def minimalMEOrder (f : ℝ → ℝ) : ℕ :=
+@[expose] def minimalMEOrder (f : ℝ → ℝ) : ℕ :=
   sInf {n | IsMatrixExpDensity f n}
 
 /-- Definitional unfolding of `ProbabilityTheory.minimalMEOrder`. -/
@@ -200,6 +234,47 @@ theorem minimalMEOrder_le {f : ℝ → ℝ} {n : ℕ} (h : IsMatrixExpDensity f 
 theorem isMatrixExpDensity_minimalMEOrder {f : ℝ → ℝ} (hf : IsMatrixExp f) :
     IsMatrixExpDensity f (minimalMEOrder f) :=
   Nat.sInf_mem (show {n | IsMatrixExpDensity f n}.Nonempty from hf)
+
+/-- Every `IsMatrixExponentialRep α T t` on `Fin n` induces an `IsMatrixExpDensity` of order `n`
+for `(MatrixExpRep.mk α T t).density`. -/
+theorem IsMatrixExponentialRep.isMatrixExpDensity {n : ℕ} {α : Fin n → ℝ}
+    {T : Matrix (Fin n) (Fin n) ℝ} {t : Fin n → ℝ} (h : IsMatrixExponentialRep α T t) :
+    IsMatrixExpDensity (MatrixExpRep.mk α T t).density n := by
+  obtain ⟨_, hnn, hint⟩ := isMatrixExponentialRep_iff.mp h
+  refine ⟨fun x ↦ ?_, ?_, MatrixExpRep.mk α T t, rfl⟩
+  · by_cases hx : 0 ≤ x
+    · rw [MatrixExpRep.density_of_nonneg _ hx]
+      rcases eq_or_lt_of_le hx with rfl | hx_pos
+      · let g : ℝ → ℝ := fun u ↦ dotProduct α (NormedSpace.exp (u • T) *ᵥ t)
+        have hcont : Continuous g := by
+          let instNormedAlg : NormedAlgebra ℚ (Matrix (Fin n) (Fin n) ℝ) :=
+            .restrictScalars ℚ ℝ _
+          exact continuous_const.dotProduct
+            ((NormedSpace.exp_continuous.comp (continuous_id.smul continuous_const)).matrix_mulVec
+              continuous_const)
+        have htend : Tendsto g (𝓝[>] (0 : ℝ)) (𝓝 (g 0)) := hcont.continuousAt.tendsto.mono_left
+          nhdsWithin_le_nhds
+        exact ge_of_tendsto htend (eventually_nhdsWithin_of_forall fun u hu ↦ hnn u hu)
+      · exact hnn x hx_pos
+    · rw [MatrixExpRep.density_of_neg _ (lt_of_not_ge hx)]
+  · rw [setIntegral_congr_fun measurableSet_Ioi fun x hx ↦
+      MatrixExpRep.density_of_nonneg _ (le_of_lt hx)]
+    exact hint
+
+/-- Every `IsMatrixExponentialRep` on `Fin n` has `minimalMEOrder ≤ n`. -/
+theorem IsMatrixExponentialRep.minimalMEOrder_le {n : ℕ} {α : Fin n → ℝ}
+    {T : Matrix (Fin n) (Fin n) ℝ} {t : Fin n → ℝ} (h : IsMatrixExponentialRep α T t) :
+    minimalMEOrder (MatrixExpRep.mk α T t).density ≤ n :=
+  ProbabilityTheory.minimalMEOrder_le h.isMatrixExpDensity
+
+/-- Every `IsPhaseTypeRep α T` on `Fin n` induces an `IsMatrixExpDensity` of order `n` for
+`(MatrixExpRep.mk α T (PaperLib.ProbabilityTheory.phaseTypeExitRate T)).density`. -/
+theorem IsPhaseTypeRep.isMatrixExpDensity {n : ℕ} {α : Fin n → ℝ}
+    {T : Matrix (Fin n) (Fin n) ℝ} (h : IsPhaseTypeRep α T) :
+    IsMatrixExpDensity
+      (MatrixExpRep.mk α T (PaperLib.ProbabilityTheory.phaseTypeExitRate T)).density n := by
+  rw [PaperLib.ProbabilityTheory.phaseTypeExitRate_eq_neg_mulVec_one]
+  exact h.isMatrixExponentialRep.isMatrixExpDensity
 
 /-! ### Rational Laplace Transform and Minimal Order Lower Bound -/
 
@@ -435,7 +510,7 @@ theorem le_minimalMEOrder_of_coprime_rational_laplace {f : ℝ → ℝ} (hf : Is
 /-! ### Damped Trigonometric Basis Integrals and Laplace Transforms -/
 
 /-- Damped cosine basis function $t \mapsto e^{-t}\cos(a t)$. -/
-def dampedCos (a t : ℝ) : ℝ :=
+@[expose] def dampedCos (a t : ℝ) : ℝ :=
   Real.exp (-t) * Real.cos (a * t)
 
 /-- Definitional unfolding of `ProbabilityTheory.dampedCos`. -/
@@ -443,7 +518,7 @@ lemma dampedCos_def (a t : ℝ) :
     dampedCos a t = Real.exp (-t) * Real.cos (a * t) := rfl
 
 /-- Damped sine basis function $t \mapsto e^{-t}\sin(a t)$. -/
-def dampedSin (a t : ℝ) : ℝ :=
+@[expose] def dampedSin (a t : ℝ) : ℝ :=
   Real.exp (-t) * Real.sin (a * t)
 
 /-- Definitional unfolding of `ProbabilityTheory.dampedSin`. -/
@@ -739,7 +814,7 @@ theorem laplaceTransform_dampedSin (a : ℝ) {s : ℂ} (hs : -1 < s.re) :
 /-- Common-damping harmonic oscillatory function of order $L$ with fundamental frequency $\omega$:
 $f(t) = \mathbf{1}_{t \ge 0}\, e^{-t}(c_0 +
 \sum_{l=1}^L (c_l \cos(l \omega t) + d_l \sin(l \omega t)))$. -/
-def oscillatoryDamped (L : ℕ) (ω c₀ : ℝ) (c d : ℕ → ℝ) (t : ℝ) : ℝ :=
+@[expose] def oscillatoryDamped (L : ℕ) (ω c₀ : ℝ) (c d : ℕ → ℝ) (t : ℝ) : ℝ :=
   if 0 ≤ t then
     Real.exp (-t) *
       (c₀ + ∑ l ∈ Finset.Icc 1 L,
@@ -903,7 +978,7 @@ private def blockOscRingHom (L : ℕ) :
 
 /-- Explicit $(2 L + 1)$-dimensional block-diagonal matrix-exponential representation of the
 common-damping oscillatory function of order $L$. -/
-def oscillatoryDampedRep (L : ℕ) (ω c₀ : ℝ) (c d : ℕ → ℝ) : MatrixExpRep (2 * L + 1) where
+@[expose] def oscillatoryDampedRep (L : ℕ) (ω c₀ : ℝ) (c d : ℕ → ℝ) : MatrixExpRep (2 * L + 1) where
   init i :=
     if i.val = 0 then c₀
     else if (i.val - 1) % 2 = 0 then c ((i.val - 1) / 2 + 1) else d ((i.val - 1) / 2 + 1)
@@ -1327,7 +1402,7 @@ private lemma oscillatoryDamped_one_witness_integral :
 /-- Positive witness: the normalized single-harmonic damped cosine density
 $t \mapsto \mathbf{1}_{t \ge 0} e^{-t} \bigl(\frac{4}{5} + \frac{2}{5}\cos t\bigr)$ is a genuine
 non-degenerate matrix-exponential density of minimal order $3$. -/
-theorem minimalMEOrder_oscillatoryDamped_one_witness :
+private theorem minimalMEOrder_oscillatoryDamped_one_witness :
     minimalMEOrder (oscillatoryDamped 1 1 (4 / 5) (fun _ ↦ 2 / 5) (fun _ ↦ 0)) = 3 :=
   minimalMEOrder_oscillatoryDamped_eq 1 zero_lt_one (by norm_num)
     (fun l hl ↦ by

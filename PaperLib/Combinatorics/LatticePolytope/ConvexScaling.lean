@@ -713,7 +713,7 @@ private lemma periodic_components_empty {ι : Type*} {κ : ι → Type*}
   have hD_pos : 0 < D := Finset.prod_pos fun j hj ↦ by have := (hspec j hj).1; omega
   have hα_pos : 0 < α := Finset.sum_pos
     (fun j hj ↦ mul_pos (hc j (Finset.mem_filter.mp hj).1) (hspec j hj).2.1)
-    (Finset.nonempty_iff_ne_empty.mpr hne)
+    (Finset.ne_empty_iff_nonempty.mp hne)
   obtain ⟨N, hN⟩ := exists_nat_gt ((2 * M - L + 1) / ((D : ℝ) * α))
   let m := max N 1
   have hdiff_upper : f (m * D) - f (m * D + 1) ≤ 2 * M - L := by

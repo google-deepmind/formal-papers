@@ -49,6 +49,11 @@ Single- and multiple-right-hand-side Karlson–Waldén backward-error estimators
   `Matrix.lsBinaryBackwardError_le_sqrt_two_mul_karlsonWalden`,
   `Matrix.karlsonWalden_replicateCol`, `Matrix.karlsonWaldenVec_le_lsBinaryBackwardError`,
   `Matrix.lsBinaryBackwardError_replicateCol_le_sqrt_two_mul_karlsonWaldenVec`.
+
+## References
+
+* Eric Hallman, *A Variational Equation and Lower Bound for the Linear Least-Squares Backward
+  Error*, arXiv:2605.09211 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

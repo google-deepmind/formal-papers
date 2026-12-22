@@ -8,7 +8,14 @@ import PaperLib.Analysis.SpecialFunctions.VerticalStirling
 import PaperLib.NumberTheory.EulerProduct.MeisselMertens
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.Analysis.Complex.PhragmenLindelof.VerticalStrip
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 
 /-!
 # Pole-Cleared Dedekind Zeta Function, Residues, and Vertical-Strip Growth
@@ -788,11 +795,11 @@ private lemma exists_norm_dedekindZetaCleared_le_exp_strip (K : Type*) [Field K]
   have hR_pow : ‖(Complex.Gammaℝ s)⁻¹‖ ^ nrRealPlaces K ≤
       (C_piR * C_R) ^ nrRealPlaces K * Real.exp ((nrRealPlaces K : ℝ) * (Real.pi * ‖s‖)) := by
     refine (pow_le_pow_left₀ (norm_nonneg _) hR_le _).trans_eq ?_
-    rw [mul_pow, ← Real.exp_nat_mul]
+    rw [mul_pow, ← Real.exp_natCast_mul]
   have hC_pow : ‖(Complex.Gammaℂ s)⁻¹‖ ^ nrComplexPlaces K ≤
       (C_piC * C_C) ^ nrComplexPlaces K * Real.exp ((nrComplexPlaces K : ℝ) * (Real.pi * ‖s‖)) := by
     refine (pow_le_pow_left₀ (norm_nonneg _) hC_le _).trans_eq ?_
-    rw [mul_pow, ← Real.exp_nat_mul]
+    rw [mul_pow, ← Real.exp_natCast_mul]
   have hxi_le : 2 * ‖NumberField.dedekindXi K s‖ ≤ 2 * M_xi := by linarith [hxi s hs]
   rw [Real.rpow_one]
   calc ‖(((NumberField.discr K).natAbs : ℝ) : ℂ) ^ (-s / 2)‖ *

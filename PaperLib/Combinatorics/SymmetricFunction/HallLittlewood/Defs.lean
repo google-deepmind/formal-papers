@@ -1,12 +1,13 @@
 module
 
 public import PaperLib.RingTheory.HabiroRing.QAnalogue
+public import TauCeti.GroupTheory.Perm.FiberSubgroup
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
 
-import Mathlib.Algebra.Polynomial.Div
-import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Data.Fintype.Perm
+import TauCeti.RingTheory.MvPolynomial.Prime
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Discriminant
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Bialternant
 
 /-!
@@ -63,21 +64,8 @@ private theorem prod_Ioi_succ {M : Type*} [CommMonoid M] {n : ℕ}
 theorem alternant_staircase_eq_prod (R : Type*) [CommRing R] (n : ℕ) :
     alternant (Fin n) R (fun j : Fin n ↦ n - 1 - (j : ℕ)) =
       ∏ i : Fin n, ∏ j ∈ Ioi i, (X i - X j) := by
-  induction n with
-  | zero => simp [alternant_def]
-  | succ n ih =>
-    have hshapes : YoungDiagram.interlacingShapes n ⊥ = {⊥} := by
-      ext ν; simp only [YoungDiagram.mem_interlacingShapes, mem_singleton]
-      exact ⟨fun h ↦ le_bot_iff.mp h.1.le,
-        fun h ↦ by subst h; exact ⟨YoungDiagram.interlacedBy_iff.mpr fun _ ↦ by simp, by simp⟩⟩
-    have hvan : alternant (Fin (n + 1)) R (fun j : Fin (n + 1) ↦ n - (j : ℕ)) =
-        (∏ i : Fin n, (X i.castSucc - X (Fin.last n))) *
-          rename Fin.castSucc (alternant (Fin n) R (fun j : Fin n ↦ n - 1 - (j : ℕ))) := by
-      simpa [hshapes, YoungDiagram.betaNumber_def] using
-        alternant_eq_prod_mul_sum_interlacingShapes (R := R) n ⊥ (by simp)
-    simp only [Nat.add_sub_cancel]
-    rw [hvan, ih, map_prod, prod_Ioi_succ (fun i j : Fin (n + 1) ↦ (X i - X j : MvPolynomial _ R))]
-    exact congrArg _ (Finset.prod_congr rfl fun _ _ ↦ by rw [map_prod]; simp)
+  rw [← alternant_rev_fin_val_eq_vandermonde]
+  congr 1; funext j; simp [Fin.val_rev]; omega
 
 /-- The skew-symmetrization operator `∑ σ ∈ S_n, sgn(σ) • σ(p)` on `MvPolynomial (Fin n) R`. -/
 noncomputable def skewSymmetrize {R : Type*} [CommRing R] {n : ℕ}
@@ -180,113 +168,23 @@ theorem aeval_skewSymmetrize_eq_zero_of_eq {R S : Type*} [CommRing R] [CommRing 
     · simp only [mem_compl, mem_filter, mem_univ, true_and, evenSet] at hσ ⊢
       rw [Perm.sign_mul, hsign, hσ]; decide, add_neg_cancel]
 
-/-- Over an integral domain `R`, if `p ∈ MvPolynomial (Fin n) R` vanishes whenever `X i = X j`
-for every `i < j`, then the Vandermonde alternant `∏_{i < j} (X i - X j)` divides `p`. -/
-theorem prod_sub_dvd_of_aeval_eq_zero {R : Type*} [CommRing R] [IsDomain R] {n : ℕ}
-    (p : MvPolynomial (Fin n) R)
-    (hp : ∀ i j : Fin n, i < j →
-      aeval (Function.update (X : Fin n → MvPolynomial (Fin n) R) j (X i)) p = 0) :
-    (∏ i : Fin n, ∏ j ∈ Ioi i, (X i - X j)) ∣ p := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    let e := MvPolynomial.finSuccEquiv R n
-    have heC (r : R) : e (C r) = Polynomial.C (C r) := e.commutes r
-    have he0 : e (X 0) = Polynomial.X := by simp [e, finSuccEquiv_X_zero]
-    have hes (r : Fin n) : e (X r.succ) = Polynomial.C (X r) := by simp [e, finSuccEquiv_X_succ]
-    have hroot (j : Fin n) : (e p).IsRoot (X j) := by
-      let g : Fin n → Fin (n + 1) := Function.update Fin.succ j 0
-      apply MvPolynomial.rename_injective g fun a b hab ↦ by
-        by_cases ha : a = j <;> by_cases hb : b = j
-        · exact ha.trans hb.symm
-        · simp [g, ha, hb] at hab; exact absurd hab.symm (Fin.succ_ne_zero b)
-        · simp [g, ha, hb] at hab
-        · simp only [g, Function.update_of_ne ha, Function.update_of_ne hb] at hab
-          exact Fin.succ_injective n hab
-      rw [map_zero, ← hp 0 j.succ (Fin.succ_pos j)]
-      exact RingHom.congr_fun (show (rename g).toRingHom.comp
-          ((Polynomial.evalRingHom (X j)).comp e.toAlgHom.toRingHom) =
-          (aeval (Function.update (X : Fin (n + 1) → MvPolynomial (Fin (n + 1)) R)
-            j.succ (X 0))).toRingHom from
-        MvPolynomial.ringHom_ext (fun r ↦ by simp [heC]) fun a ↦
-          Fin.cases (by simp [he0, g, Function.update_of_ne (Fin.succ_ne_zero j).symm])
-            (fun r ↦ by by_cases hr : r = j <;> simp [hes, g, hr]) a) p
-    have hdvd_first (S : Finset (Fin n)) :
-        (∏ j ∈ S, (Polynomial.X - Polynomial.C (X j : MvPolynomial (Fin n) R))) ∣ e p := by
-      induction S using Finset.induction_on with
-      | empty => simp
-      | @insert a S ha ihS =>
-        obtain ⟨u, hu⟩ := ihS
-        rw [prod_insert ha, hu, mul_comm (∏ j ∈ S, _) u]
-        refine mul_dvd_mul_right (Polynomial.dvd_iff_isRoot.mpr ?_) _
-        have h0 := hroot a
-        rw [hu, Polynomial.IsRoot, Polynomial.eval_mul] at h0
-        refine (mul_eq_zero.mp h0).resolve_left ?_
-        rw [Polynomial.eval_prod]
-        exact Finset.prod_ne_zero_iff.mpr fun j hj ↦ by
-          rw [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C, sub_ne_zero]
-          exact fun h ↦ ha ((MvPolynomial.X_injective h) ▸ hj)
-    obtain ⟨q0, hq0⟩ := hdvd_first univ
-    have hmap_zero (i j : Fin n) (hij : i < j) :
-        q0.map (aeval (Function.update (X : Fin n → MvPolynomial (Fin n) R) j (X i))).toRingHom =
-          0 := by
-      let ψ := (aeval (R := R)
-        (Function.update (X : Fin n → MvPolynomial (Fin n) R) j (X i))).toRingHom
-      have hcomp : (Polynomial.mapRingHom ψ).comp e.toAlgHom.toRingHom =
-          e.toAlgHom.toRingHom.comp
-            (aeval (R := R) (Function.update (X : Fin (n + 1) → MvPolynomial (Fin (n + 1)) R)
-              j.succ (X i.succ))).toRingHom :=
-        MvPolynomial.ringHom_ext (fun r ↦ by simp [heC, ψ]) fun a ↦
-          Fin.cases (by simp [he0, ψ, Function.update_of_ne (Fin.succ_ne_zero j).symm])
-            (fun r ↦ by by_cases hr : r = j <;> simp [hes, ψ, hr]) a
-      have hp0 := congrArg (Polynomial.mapRingHom ψ) hq0
-      have hlhs : Polynomial.mapRingHom ψ (e p) = 0 :=
-        (RingHom.congr_fun hcomp p).trans (by
-          simp [hp i.succ j.succ (Fin.succ_lt_succ_iff.mpr hij)])
-      rw [hlhs, map_mul, map_prod] at hp0
-      exact (mul_eq_zero.mp hp0.symm).resolve_left (Polynomial.monic_prod_of_monic _ _ fun x _ ↦
-        by simpa using Polynomial.monic_X_sub_C (ψ (X x))).ne_zero
-    have hdvd_tail : Polynomial.C (∏ i : Fin n, ∏ j ∈ Ioi i, (X i - X j : MvPolynomial (Fin n) R)) ∣
-        q0 := by
-      rw [q0.as_sum_support_C_mul_X_pow]
-      refine Finset.dvd_sum fun k _ ↦ dvd_mul_of_dvd_left ?_ _
-      obtain ⟨c, hc⟩ := ih (q0.coeff k) fun i j hij ↦ by
-        simpa [Polynomial.coeff_map] using congrArg (fun f ↦ f.coeff k) (hmap_zero i j hij)
-      exact ⟨Polynomial.C c, by rw [hc, map_mul]⟩
-    obtain ⟨u, hu⟩ := hdvd_tail
-    have hsplit : (∏ i : Fin (n + 1), ∏ j ∈ Ioi i, (X i - X j : MvPolynomial (Fin (n + 1)) R)) =
-        (∏ j : Fin n, (X 0 - X j.succ)) *
-          rename Fin.succ (∏ i : Fin n, ∏ j ∈ Ioi i, (X i - X j)) := by
-      rw [Fin.prod_univ_succ, map_prod]; congr 1
-      · exact Finset.prod_bij (fun j hj ↦ j.pred (Fin.pos_iff_ne_zero.mp (mem_Ioi.mp hj)))
-          (fun _ _ ↦ mem_univ _) (fun _ _ _ _ h ↦ by simpa using congrArg Fin.succ h)
-          (fun j _ ↦ ⟨j.succ, mem_Ioi.mpr (Fin.succ_pos j), by simp⟩) (fun _ _ ↦ by simp)
-      · exact Finset.prod_congr rfl fun i _ ↦ by
-          rw [map_prod]
-          exact Finset.prod_bij
-            (fun j hj ↦ j.pred (Fin.pos_iff_ne_zero.mp ((Fin.zero_le _).trans_lt (mem_Ioi.mp hj))))
-            (fun j hj ↦ mem_Ioi.mpr (by
-              rw [← Fin.succ_lt_succ_iff, Fin.succ_pred]; exact mem_Ioi.mp hj))
-            (fun _ _ _ _ h ↦ by simpa using congrArg Fin.succ h)
-            (fun j hj ↦ ⟨j.succ, mem_Ioi.mpr (Fin.succ_lt_succ_iff.mpr (mem_Ioi.mp hj)), by simp⟩)
-            (fun _ _ ↦ by simp)
-    have he_ren_hom : e.toAlgHom.toRingHom.comp (rename (R := R) Fin.succ).toRingHom =
-        Polynomial.C := MvPolynomial.ringHom_ext (fun r ↦ by simp [heC]) (fun r ↦ by simp [hes])
-    rw [hsplit]
-    refine ⟨e.symm u, e.injective ?_⟩
-    rw [hq0, hu, map_mul, map_mul,
-      show e (rename Fin.succ (∏ i : Fin n, ∏ j ∈ Ioi i, (X i - X j : MvPolynomial (Fin n) R))) =
-        Polynomial.C (∏ i : Fin n, ∏ j ∈ Ioi i, (X i - X j : MvPolynomial (Fin n) R)) from
-        RingHom.congr_fun he_ren_hom _, e.apply_symm_apply, ← mul_assoc]
-    congr 2; rw [map_prod]; exact Finset.prod_congr rfl fun j _ ↦ by simp [he0, hes]
-
-/-- Over an integral domain `R`, the staircase alternant divides `skewSymmetrize p`. -/
-theorem alternant_staircase_dvd_skewSymmetrize {R : Type*} [CommRing R] [IsDomain R] {n : ℕ}
+/-- Over any commutative ring `R`, the staircase alternant `a_δ` divides `skewSymmetrize p`. -/
+theorem alternant_staircase_dvd_skewSymmetrize {R : Type*} [CommRing R] {n : ℕ}
     (p : MvPolynomial (Fin n) R) :
     alternant (Fin n) R (fun j : Fin n ↦ n - 1 - (j : ℕ)) ∣ skewSymmetrize p := by
-  rw [alternant_staircase_eq_prod]
-  exact prod_sub_dvd_of_aeval_eq_zero _ fun i j hij ↦
-    aeval_skewSymmetrize_eq_zero_of_eq p _ hij.ne (by simp [Function.update_of_ne hij.ne])
+  have hrev : alternant (Fin n) R (fun j : Fin n ↦ n - 1 - (j : ℕ)) =
+      Perm.sign (Fin.revPerm (n := n)) •
+        ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R) := by
+    rw [← alternant_fin_val_eq_vandermonde, ← alternant_rev_fin_val_eq_sign_smul]
+    congr 1; funext j; simp [Fin.val_rev]; omega
+  rw [hrev]
+  obtain ⟨u, hu⟩ := MvPolynomial.vandermonde_dvd_of_forall_dvd (p := skewSymmetrize p)
+    fun i j hij ↦ by
+      rw [MvPolynomial.X_sub_X_dvd_iff, MvPolynomial.rename_eq_aeval]
+      exact aeval_skewSymmetrize_eq_zero_of_eq p _ hij.ne (by simp [Function.update_of_ne hij.ne])
+  refine ⟨Perm.sign (Fin.revPerm (n := n)) • u, ?_⟩
+  rw [hu, Units.smul_def, Units.smul_def, smul_mul_assoc, mul_smul_comm, ← mul_zsmul]
+  rcases Int.units_eq_one_or (Perm.sign (Fin.revPerm (n := n))) with hs | hs <;> simp [hs]
 
 end VandermondeDivisibility
 
@@ -395,7 +293,7 @@ theorem isHomogeneous_of_mul_isHomogeneous {R : Type*} [CommRing R] [IsDomain R]
   rw [show (Finsupp.weight (1 : Fin n → ℕ)) u = u.degree by rw [Finsupp.degree_eq_weight_one]; rfl]
   by_contra hne
   have h0 := congrArg (fun f : MvPolynomial (Fin n) R ↦ f.coeff u) (hcomp_zero u.degree hne)
-  simp only [coeff_homogeneousComponent, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at h0
+  simp only [coeff_homogeneousComponent, AddMonoidAlgebra.coeff_zero, zero_apply] at h0
   exact hu h0
 
 /-- **Single-block Hall–Littlewood symmetrizer identity** (Macdonald Ch. III, (1.4)):
@@ -418,15 +316,16 @@ theorem skewSymmetrize_hlKernel {R : Type*} [CommRing R] (n : ℕ) (t : R) :
     isHomogeneous_of_mul_isHomogeneous (alternant_ne_zero_of_injective (injective_staircase n))
       (by rw [alternant_staircase_eq_prod]
           simpa [hlKernel_def] using isHomogeneous_hlKernel (R := ℤ[X]) n 1)
-      (by rw [← hq, add_zero]; exact isHomogeneous_skewSymmetrize (isHomogeneous_hlKernel n _))
+      (by rw [← hq, add_zero]
+          exact isHomogeneous_skewSymmetrize (isHomogeneous_hlKernel n _))
   have hq_const : q = C (q.coeff 0) := MvPolynomial.ext _ _ fun d ↦ by
     by_cases hd : d = 0
     · subst hd; simp
-    · rw [coeff_C, ite_eq_right (Ne.symm hd)]
+    · rw [coeff_C, ite_eq_right hd]
       by_contra hne
       have h0 : ∑ j : Fin n, d j = 0 := by
         rw [← Finsupp.degree_eq_sum, Finsupp.degree_eq_weight_one]; exact hq_hom hne
-      apply hd; ext i; rw [Finsupp.coe_zero, Pi.zero_apply]
+      apply hd; ext i; rw [FunLike.coe_zero, Pi.zero_apply]
       have := Finset.single_le_sum (f := fun j : Fin n ↦ d j) (fun _ _ ↦ Nat.zero_le _) (mem_univ i)
       omega
   rw [hq_const, mul_comm] at hq
@@ -556,17 +455,6 @@ theorem hlSymmetrizer_def (R : Type*) [CommRing R] (n : ℕ) (μ : YoungDiagram)
     MvPolynomial.map f (hlSymmetrizer R n μ t) = hlSymmetrizer S n μ (f t) := by
   simp [hlSymmetrizer_def, map_skewSymmetrize, map_prod]
 
-/-- The subgroup of permutations stabilizing an exponent vector `α : Fin n → ℕ`. -/
-def blockStab {n : ℕ} (α : Fin n → ℕ) : Subgroup (Perm (Fin n)) where
-  carrier := {σ | α ∘ ⇑σ = α}
-  mul_mem' {σ τ} hσ hτ := by
-    change α ∘ ⇑(σ * τ) = α; rw [Perm.coe_mul, ← Function.comp_assoc, hσ, hτ]
-  one_mem' := rfl
-  inv_mem' {σ} hσ := funext fun i ↦ by simpa using (congrFun hσ (σ⁻¹ i)).symm
-
-@[simp] theorem mem_blockStab_iff {n : ℕ} {α : Fin n → ℕ} {σ : Perm (Fin n)} :
-    σ ∈ blockStab α ↔ ∀ i, α (σ i) = α i := ⟨fun h i ↦ congrFun h i, fun h ↦ funext h⟩
-
 /-- The block-reduced kernel factor for an exponent vector `α : Fin n → ℕ`: cross-block pairs
 carry `(X i - t X j)` while within-block pairs carry `(X i - X j)`. -/
 noncomputable def hlBlockFactor {R : Type*} [CommRing R] {n : ℕ} (α : Fin n → ℕ) (t : R) :
@@ -588,15 +476,16 @@ theorem skewSymmetrize_eq_sum_quotient {R : Type*} [CommRing R] {n : ℕ}
     (p : MvPolynomial (Fin n) R) :
     skewSymmetrize p =
       ∑ q : Perm (Fin n) ⧸ H,
-        Perm.sign q.out • rename q.out (∑ u : H, Perm.sign u.1 • rename u.1 p) := by
+        Perm.sign q.out • rename q.out (∑ u : H, Perm.sign u.val • rename u.val p) := by
   let e : (Perm (Fin n) ⧸ H) × H ≃ Perm (Fin n) :=
-    { toFun := fun ⟨q, u⟩ ↦ q.out * u.1
+    { toFun := fun ⟨q, u⟩ ↦ q.out * u.val
       invFun := fun σ ↦
         ⟨QuotientGroup.mk σ, ⟨(QuotientGroup.mk σ : Perm (Fin n) ⧸ H).out⁻¹ * σ,
           QuotientGroup.eq.mp (Quotient.out_eq _)⟩⟩
       left_inv := fun ⟨q, u⟩ ↦ by
-        have hq : QuotientGroup.mk (q.out * u.1) = q :=
-          (QuotientGroup.eq.mpr (by simp [mul_assoc, H.inv_mem u.2])).trans (Quotient.out_eq q)
+        have hq : QuotientGroup.mk (q.out * u.val) = q :=
+          (QuotientGroup.eq.mpr (by simp [mul_assoc,
+            H.inv_mem u.property])).trans (Quotient.out_eq q)
         exact Prod.ext hq (Subtype.ext (by dsimp only; rw [hq, inv_mul_cancel_left]))
       right_inv := fun σ ↦ by simp }
   rw [skewSymmetrize_def, ← Equiv.sum_comp e, Fintype.sum_prod_type]
@@ -608,42 +497,43 @@ theorem skewSymmetrize_eq_sum_quotient {R : Type*} [CommRing R] {n : ℕ}
 
 private def fiberEval {n M : ℕ} {α : Fin n → ℕ} (hM : ∀ i, α i < M)
     (f : ∀ k : Fin M, Perm {i : Fin n // α i = k}) (i : Fin n) : Fin n :=
-  (f ⟨α i, hM i⟩ ⟨i, rfl⟩).1
+  (f ⟨α i, hM i⟩ ⟨i, rfl⟩).val
 
 private lemma fiberEval_eq {n M : ℕ} {α : Fin n → ℕ} (hM : ∀ i, α i < M)
     (f : ∀ k : Fin M, Perm {i : Fin n // α i = k}) (k : Fin M) (x : {i : Fin n // α i = k}) :
-    fiberEval hM f x.1 = (f k x).1 := by
+    fiberEval hM f x.val = (f k x).val := by
   rcases x with ⟨i, hi⟩; cases (Fin.ext hi : (⟨α i, hM i⟩ : Fin M) = k); rfl
 
-private noncomputable def blockStabEquiv {n M : ℕ} (α : Fin n → ℕ) (hM : ∀ i, α i < M) :
-    blockStab α ≃ ∀ k : Fin M, Perm {i : Fin n // α i = k} where
+private noncomputable def fiberSubgroupFinEquiv {n M : ℕ} (α : Fin n → ℕ) (hM : ∀ i, α i < M) :
+    fiberSubgroup α ≃ ∀ k : Fin M, Perm {i : Fin n // α i = k} where
   toFun u k :=
-    { toFun := fun i ↦ ⟨u.1 i.1, (congrFun u.2 i.1).trans i.2⟩
-      invFun := fun i ↦ ⟨u.1⁻¹ i.1, (congrFun ((blockStab α).inv_mem u.2) i.1).trans i.2⟩
-      left_inv := fun i ↦ Subtype.ext (u.1.symm_apply_apply i.1)
-      right_inv := fun i ↦ Subtype.ext (u.1.apply_symm_apply i.1) }
+    { toFun := fun i ↦ ⟨u.val i.val, (mem_fiberSubgroup.mp u.property i.val).trans i.property⟩
+      invFun := fun i ↦ ⟨u.val⁻¹ i.val,
+        (mem_fiberSubgroup.mp ((fiberSubgroup α).inv_mem u.property) i.val).trans i.property⟩
+      left_inv := fun i ↦ Subtype.ext (u.val.symm_apply_apply i.val)
+      right_inv := fun i ↦ Subtype.ext (u.val.apply_symm_apply i.val) }
   invFun f :=
     ⟨{ toFun := fiberEval hM f
        invFun := fiberEval hM (fun k ↦ (f k).symm)
        left_inv := fun i ↦ by
-         change fiberEval hM (fun k ↦ (f k).symm) (f ⟨α i, hM i⟩ ⟨i, rfl⟩).1 = i
+         change fiberEval hM (fun k ↦ (f k).symm) (f ⟨α i, hM i⟩ ⟨i, rfl⟩).val = i
          rw [fiberEval_eq]; simp
        right_inv := fun i ↦ by
-         change fiberEval hM f ((f ⟨α i, hM i⟩).symm ⟨i, rfl⟩).1 = i
+         change fiberEval hM f ((f ⟨α i, hM i⟩).symm ⟨i, rfl⟩).val = i
          rw [fiberEval_eq]; simp },
-     funext fun i ↦ (f ⟨α i, hM i⟩ ⟨i, rfl⟩).2⟩
+     mem_fiberSubgroup.mpr fun i ↦ (f ⟨α i, hM i⟩ ⟨i, rfl⟩).property⟩
   left_inv _ := Subtype.ext (Perm.ext fun _ ↦ rfl)
   right_inv f := funext fun k ↦ Perm.ext fun x ↦ Subtype.ext (fiberEval_eq hM f k x)
 
-private theorem sign_blockStabEquiv_symm {n M : ℕ} (α : Fin n → ℕ) (hM : ∀ i, α i < M)
+private theorem sign_fiberSubgroupFinEquiv_symm {n M : ℕ} (α : Fin n → ℕ) (hM : ∀ i, α i < M)
     (f : ∀ k : Fin M, Perm {i : Fin n // α i = k}) :
-    Perm.sign ((blockStabEquiv α hM).symm f).1 = ∏ k : Fin M, Perm.sign (f k) := by
+    Perm.sign ((fiberSubgroupFinEquiv α hM).symm f).val = ∏ k : Fin M, Perm.sign (f k) := by
   classical
-  have hprod : ((blockStabEquiv α hM).symm f).1 =
+  have hprod : ((fiberSubgroupFinEquiv α hM).symm f).val =
       ((List.finRange M).map fun k ↦ Perm.ofSubtype (f k)).prod := Perm.ext fun i ↦ by
     have hlist : ∀ (L : List (Fin M)), L.Nodup →
         ((L.map fun k ↦ Perm.ofSubtype (f k)).prod) i =
-          if ⟨α i, hM i⟩ ∈ L then (f ⟨α i, hM i⟩ ⟨i, rfl⟩).1 else i := fun L ↦ by
+          if ⟨α i, hM i⟩ ∈ L then (f ⟨α i, hM i⟩ ⟨i, rfl⟩).val else i := fun L ↦ by
       induction L with
       | nil => intro _; simp
       | cons a L ih =>
@@ -652,7 +542,8 @@ private theorem sign_blockStabEquiv_symm {n M : ℕ} (α : Fin n → ℕ) (hM : 
         by_cases hmem : ⟨α i, hM i⟩ ∈ L
         · rw [ite_eq_left hmem, ite_eq_left (List.mem_cons_of_mem a hmem)]
           exact Perm.ofSubtype_apply_of_not_mem (f a) fun h ↦ hnd.1 <| by
-            rw [(f ⟨α i, hM i⟩ ⟨i, rfl⟩).2] at h; rwa [show a = ⟨α i, hM i⟩ from Fin.ext h.symm]
+            rw [(f ⟨α i, hM i⟩ ⟨i, rfl⟩).property] at h; rwa [show a =
+              ⟨α i, hM i⟩ from Fin.ext h.symm]
         · rw [ite_eq_right hmem]
           by_cases ha : ⟨α i, hM i⟩ = a
           · subst ha; rw [ite_eq_left List.mem_cons_self]
@@ -680,13 +571,14 @@ bounded by `M`, `skewSymmetrize ((∏ i, X i ^ α i) * hlKernel n t)` factors ou
 `∏_{k < M} [|{i | α i = k}|]_t!` times the coset sum of `hlBlockFactor α t`. -/
 theorem skewSymmetrize_mul_hlKernel_eq_mul_sum_quotient {R : Type*} [CommRing R] {n M : ℕ}
     (α : Fin n → ℕ) (hα : Antitone α) (hM : ∀ i, α i < M) (t : R)
-    [Fintype (Perm (Fin n) ⧸ blockStab α)] :
+    [Fintype (Perm (Fin n) ⧸ fiberSubgroup α)] :
     skewSymmetrize ((∏ i : Fin n, X i ^ α i) * hlKernel n t) =
       C (∏ k ∈ range M, QAnalogue.qFactorial t (univ.filter fun i : Fin n ↦ α i = k).card) *
-        ∑ q : Perm (Fin n) ⧸ blockStab α, Perm.sign q.out • rename q.out (hlBlockFactor α t) := by
+        ∑ q : Perm (Fin n) ⧸ fiberSubgroup α,
+          Perm.sign q.out • rename q.out (hlBlockFactor α t) := by
   classical
-  let _ : Fintype (blockStab α) := Fintype.ofFinite _
-  rw [skewSymmetrize_eq_sum_quotient (blockStab α)]
+  let _ : Fintype (fiberSubgroup α) := Fintype.ofFinite _
+  rw [skewSymmetrize_eq_sum_quotient (fiberSubgroup α)]
   let Pmon : MvPolynomial (Fin n) R := ∏ i : Fin n, X i ^ α i
   let Pcross : MvPolynomial (Fin n) R :=
     ∏ i : Fin n, ∏ j ∈ (Ioi i).filter (fun j : Fin n ↦ α j ≠ α i), (X i - C t * X j)
@@ -697,107 +589,112 @@ theorem skewSymmetrize_mul_hlKernel_eq_mul_sum_quotient {R : Type*} [CommRing R]
     exact Finset.prod_congr rfl fun i _ ↦
       (Finset.prod_filter_mul_prod_filter_not (Ioi i) (fun j : Fin n ↦ α j ≠ α i) _).symm.trans
         (by simp)
-  have hinv_mon (u : blockStab α) : rename u.1 Pmon = Pmon := by
+  have hinv_mon (u : fiberSubgroup α) : rename u.val Pmon = Pmon := by
     rw [map_prod]
-    exact Fintype.prod_equiv u.1 _ _ fun i ↦ by rw [map_pow, rename_X, ← congrFun u.2 i]; rfl
-  have hinv_cross (u : blockStab α) : rename u.1 Pcross = Pcross := by
+    exact Fintype.prod_equiv u.val _ _ fun i ↦ by
+      rw [map_pow, rename_X, ← mem_fiberSubgroup.mp u.property i]
+  have hinv_cross (u : fiberSubgroup α) : rename u.val Pcross = Pcross := by
+    have hu_prop := mem_fiberSubgroup.mp u.property
     have hlt_iff : ∀ a b : Fin n, α b < α a → a < b ∧ α b ≠ α a := fun a b h ↦
       ⟨lt_of_not_ge fun hge ↦ not_le_of_gt h (hα hge), h.ne⟩
     rw [map_prod]
-    refine Fintype.prod_equiv u.1 _ _ fun i ↦ by
+    refine Fintype.prod_equiv u.val _ _ fun i ↦ by
       rw [map_prod]
-      refine Finset.prod_bij (fun j _ ↦ u.1 j) (fun j hj ↦ ?_) (fun _ _ _ _ h ↦ u.1.injective h)
+      refine Finset.prod_bij (fun j _ ↦ u.val j) (fun j hj ↦ ?_) (fun _ _ _ _ h ↦ u.val.injective h)
         (fun j hj ↦ ?_) (fun _ _ ↦ by simp)
       · rw [mem_filter, mem_Ioi] at hj ⊢; refine hlt_iff _ _ ?_
-        rw [show α (u.1 j) = α j from congrFun u.2 j, show α (u.1 i) = α i from congrFun u.2 i]
+        rw [show α (u.val j) = α j from hu_prop j, show α (u.val i) = α i from hu_prop i]
         exact lt_of_le_of_ne (hα hj.1.le) hj.2
-      · rw [mem_filter, mem_Ioi] at hj; refine ⟨u.1.symm j, ?_, u.1.apply_symm_apply j⟩
+      · rw [mem_filter, mem_Ioi] at hj; refine ⟨u.val.symm j, ?_, u.val.apply_symm_apply j⟩
         rw [mem_filter, mem_Ioi]; refine hlt_iff _ _ ?_
-        have hu1 : α (u.1 (u.1.symm j)) = α (u.1.symm j) := congrFun u.2 _
-        rw [u.1.apply_symm_apply] at hu1
-        rw [← hu1, ← congrFun u.2 i]; exact lt_of_le_of_ne (hα hj.1.le) hj.2
+        have hu1 : α (u.val (u.val.symm j)) = α (u.val.symm j) := hu_prop _
+        rw [u.val.apply_symm_apply] at hu1
+        rw [← hu1, ← hu_prop i]; exact lt_of_le_of_ne (hα hj.1.le) hj.2
   have hsplit_fib (s : R) : Psame s =
-      ∏ k : Fin M, ∏ i : {i : Fin n // α i = k}, ∏ j ∈ Ioi i, (X i.1 - C s * X j.1) := by
+      ∏ k : Fin M, ∏ i : {i : Fin n // α i = k}, ∏ j ∈ Ioi i, (X i.val - C s * X j.val) := by
     have h1 (k : Fin M) : (∏ i : {i : Fin n // α i = k}, ∏ j ∈ Ioi i,
-          (X i.1 - C s * X j.1 : MvPolynomial (Fin n) R)) =
+          (X i.val - C s * X j.val : MvPolynomial (Fin n) R)) =
         ∏ i ∈ univ.filter (fun i : Fin n ↦ α i = k),
           ∏ j ∈ (Ioi i).filter (fun j : Fin n ↦ α j = α i), (X i - C s * X j) := by
       rw [← Finset.prod_coe_sort (univ.filter fun i : Fin n ↦ α i = k)]
-      exact Finset.prod_bij (fun i _ ↦ ⟨i.1, mem_filter.mpr ⟨mem_univ _, i.2⟩⟩)
+      exact Finset.prod_bij (fun i _ ↦ ⟨i.val, mem_filter.mpr ⟨mem_univ _, i.property⟩⟩)
         (fun _ _ ↦ mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-        (fun i _ ↦ ⟨⟨i.1, (mem_filter.mp i.2).2⟩, mem_univ _, rfl⟩) fun i _ ↦
-        Finset.prod_bij (fun j _ ↦ j.1)
+        (fun i _ ↦ ⟨⟨i.val, (mem_filter.mp i.property).2⟩, mem_univ _, rfl⟩) fun i _ ↦
+        Finset.prod_bij (fun j _ ↦ j.val)
           (fun j hj ↦ mem_filter.mpr ⟨mem_Ioi.mpr (show i < j from mem_Ioi.mp hj),
-            j.2.trans i.2.symm⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
-          (fun j hj ↦ ⟨⟨j, (mem_filter.mp hj).2.trans i.2⟩,
-            mem_Ioi.mpr (show i.1 < j from mem_Ioi.mp (mem_filter.mp hj).1), rfl⟩) (fun _ _ ↦ rfl)
+            j.property.trans i.property.symm⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
+          (fun j hj ↦ ⟨⟨j, (mem_filter.mp hj).2.trans i.property⟩,
+            mem_Ioi.mpr (show i.val < j from mem_Ioi.mp (mem_filter.mp hj).1), rfl⟩) (fun _ _ ↦ rfl)
     simp_rw [h1]; dsimp only [Psame]
     rw [← Finset.prod_fiberwise_of_maps_to (g := fun i : Fin n ↦ (⟨α i, hM i⟩ : Fin M))
       (fun _ _ ↦ mem_univ _)]
     exact Finset.prod_congr rfl fun k _ ↦
       Finset.prod_congr (by ext i; simp [Fin.ext_iff]) fun _ _ ↦ rfl
-  have hinner : ∑ u : blockStab α, Perm.sign u.1 • rename u.1 (Psame t) =
+  have hinner : ∑ u : fiberSubgroup α, Perm.sign u.val • rename u.val (Psame t) =
       C (∏ k ∈ range M, QAnalogue.qFactorial t (univ.filter fun i : Fin n ↦ α i = k).card) *
         Psame 1 := by
-    rw [hsplit_fib t, ← Equiv.sum_comp (blockStabEquiv α hM).symm]
+    rw [hsplit_fib t, ← Equiv.sum_comp (fiberSubgroupFinEquiv α hM).symm]
     have hterm (f : ∀ k : Fin M, Perm {i : Fin n // α i = k}) :
-        Perm.sign ((blockStabEquiv α hM).symm f).1 •
-          rename ((blockStabEquiv α hM).symm f).1
-            (∏ k : Fin M, ∏ i : {i : Fin n // α i = k}, ∏ j ∈ Ioi i, (X i.1 - C t * X j.1)) =
+        Perm.sign ((fiberSubgroupFinEquiv α hM).symm f).val •
+          rename ((fiberSubgroupFinEquiv α hM).symm f).val
+            (∏ k : Fin M, ∏ i : {i : Fin n // α i = k}, ∏ j ∈ Ioi i, (X i.val - C t * X j.val)) =
         ∏ k : Fin M, Perm.sign (f k) •
           ∏ i : {i : Fin n // α i = k}, ∏ j ∈ Ioi i,
-            (X (f k i).1 - C t * X (f k j).1 : MvPolynomial (Fin n) R) := by
-      rw [sign_blockStabEquiv_symm, map_prod, Units.smul_def, zsmul_eq_mul,
+            (X (f k i).val - C t * X (f k j).val : MvPolynomial (Fin n) R) := by
+      rw [sign_fiberSubgroupFinEquiv_symm, map_prod, Units.smul_def, zsmul_eq_mul,
         ← map_intCast (C : R →+* MvPolynomial (Fin n) R), Units.coe_prod,
         Int.cast_prod, map_prod, ← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun k _ ↦ ?_
       rw [Units.smul_def, zsmul_eq_mul, ← map_intCast (C : R →+* MvPolynomial (Fin n) R), map_prod]
       exact congrArg _ (Finset.prod_congr rfl fun i _ ↦ by
         rw [map_prod]; exact Finset.prod_congr rfl fun j _ ↦ by
-          simp [show ((blockStabEquiv α hM).symm f).1 i.1 = (f k i).1 from fiberEval_eq hM f k i,
-            show ((blockStabEquiv α hM).symm f).1 j.1 = (f k j).1 from fiberEval_eq hM f k j])
+          simp [show ((fiberSubgroupFinEquiv α hM).symm f).val i.val =
+            (f k i).val from fiberEval_eq hM f k i,
+            show ((fiberSubgroupFinEquiv α hM).symm f).val j.val =
+              (f k j).val from fiberEval_eq hM f k j])
     simp_rw [hterm]
     have hps := (Finset.prod_univ_sum
       (t := fun k : Fin M ↦ (univ : Finset (Perm {i : Fin n // α i = k})))
       (f := fun k g ↦ Perm.sign g • ∏ i : {i : Fin n // α i = k}, ∏ j ∈ Ioi i,
-        (X (g i).1 - C t * X (g j).1 : MvPolynomial (Fin n) R))).symm
+        (X (g i).val - C t * X (g j).val : MvPolynomial (Fin n) R))).symm
     rw [Fintype.piFinset_univ] at hps; rw [hps]
     have hblock (k : Fin M) :
         (∑ g : Perm {i : Fin n // α i = k}, Perm.sign g •
           ∏ i : {i : Fin n // α i = k}, ∏ j ∈ Ioi i,
-            (X (g i).1 - C t * X (g j).1 : MvPolynomial (Fin n) R)) =
+            (X (g i).val - C t * X (g j).val : MvPolynomial (Fin n) R)) =
         C (QAnalogue.qFactorial t (univ.filter fun i : Fin n ↦ α i = k).card) *
-          ∏ i : {i : Fin n // α i = k}, ∏ j ∈ Ioi i, (X i.1 - X j.1) := by
+          ∏ i : {i : Fin n // α i = k}, ∏ j ∈ Ioi i, (X i.val - X j.val) := by
       let m := (univ.filter fun i : Fin n ↦ α i = k).card
       let e : Fin m ≃o {i : Fin n // α i = k} :=
         Fintype.orderIsoFinOfCardEq (α := {i : Fin n // α i = k}) (Fintype.card_subtype _)
-      have hker_m := congrArg (rename (fun r : Fin m ↦ (e r).1)) (skewSymmetrize_hlKernel m t)
+      have hker_m :=
+        congrArg (rename (fun r : Fin m ↦ (e r).val)) (skewSymmetrize_hlKernel m t)
       rw [map_mul, rename_C, alternant_staircase_eq_prod, map_prod,
-        show (∏ i : Fin m, rename (fun r : Fin m ↦ (e r).1)
+        show (∏ i : Fin m, rename (fun r : Fin m ↦ (e r).val)
             (∏ j ∈ Ioi i, (X i - X j : MvPolynomial (Fin m) R))) =
-          ∏ i : {i : Fin n // α i = k}, ∏ j ∈ Ioi i, (X i.1 - X j.1) by
+          ∏ i : {i : Fin n // α i = k}, ∏ j ∈ Ioi i, (X i.val - X j.val) by
           simpa [map_prod] using
-            prod_Ioi_orderIso e (fun i j ↦ (X i.1 - X j.1 : MvPolynomial (Fin n) R))] at hker_m
+            prod_Ioi_orderIso e (fun i j ↦ (X i.val - X j.val : MvPolynomial (Fin n) R))] at hker_m
       rw [← hker_m, skewSymmetrize_def, map_sum]
       refine Fintype.sum_equiv (Equiv.permCongr e.toEquiv).symm _ _ fun g ↦ ?_
       rw [show Perm.sign ((Equiv.permCongr e.toEquiv).symm g) = Perm.sign g by
         simp [Perm.sign_permCongr], Units.smul_def, Units.smul_def, map_zsmul]
       congr 1; rw [rename_rename, hlKernel_def, map_prod]
       simpa [map_prod, Equiv.permCongr_apply] using (prod_Ioi_orderIso e
-        (fun i j ↦ (X (g i).1 - C t * X (g j).1 : MvPolynomial (Fin n) R))).symm
+        (fun i j ↦ (X (g i).val - C t * X (g j).val : MvPolynomial (Fin n) R))).symm
     simp_rw [hblock, Finset.prod_mul_distrib, ← map_prod]
     rw [Fin.prod_univ_eq_prod_range
       (fun k ↦ QAnalogue.qFactorial t (univ.filter fun i : Fin n ↦ α i = k).card) M]
     congr 1; simpa only [map_one, one_mul] using (hsplit_fib 1).symm
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
-  have h1 : ∑ u : blockStab α, Perm.sign u.1 • rename u.1 (Pmon * hlKernel n t) =
+  have h1 : ∑ u : fiberSubgroup α, Perm.sign u.val • rename u.val (Pmon * hlKernel n t) =
       C (∏ k ∈ range M, QAnalogue.qFactorial t (univ.filter fun i : Fin n ↦ α i = k).card) *
         hlBlockFactor α t := by
     rw [hker]
-    have hmul (u : blockStab α) :
-        Perm.sign u.1 • rename u.1 (Pmon * (Pcross * Psame t)) =
-          (Pmon * Pcross) * (Perm.sign u.1 • rename u.1 (Psame t)) := by
+    have hmul (u : fiberSubgroup α) :
+        Perm.sign u.val • rename u.val (Pmon * (Pcross * Psame t)) =
+          (Pmon * Pcross) * (Perm.sign u.val • rename u.val (Psame t)) := by
       rw [map_mul, map_mul, hinv_mon u, hinv_cross u, ← mul_assoc, mul_smul_comm]
     simp_rw [hmul, ← Finset.mul_sum, hinner, show hlBlockFactor α t = Pmon * Pcross * Psame 1 by
       simp [hlBlockFactor, Pmon, Pcross, Psame]]; ring
@@ -808,21 +705,34 @@ theorem skewSymmetrize_mul_hlKernel_eq_mul_sum_quotient {R : Type*} [CommRing R]
 theorem hlMultiplicityPoly_mul_alternant_dvd_hlSymmetrizer (n : ℕ) (μ : YoungDiagram) :
     C (hlMultiplicityPoly n μ) * alternant (Fin n) ℤ[X] (fun j : Fin n ↦ n - 1 - (j : ℕ)) ∣
       hlSymmetrizer ℤ[X] n μ Polynomial.X := by
-  let _ : Fintype (Perm (Fin n) ⧸ blockStab (fun i : Fin n ↦ μ.rowLen i)) := Fintype.ofFinite _
+  let _ : Fintype (Perm (Fin n) ⧸ fiberSubgroup (fun i : Fin n ↦ μ.rowLen i)) := Fintype.ofFinite _
   have hfact := skewSymmetrize_mul_hlKernel_eq_mul_sum_quotient (R := ℤ[X])
     (fun i : Fin n ↦ μ.rowLen i) (fun _ _ h ↦ μ.rowLen_anti _ _ h)
     (fun i ↦ Nat.lt_succ_of_le (μ.rowLen_anti 0 i (Nat.zero_le _))) Polynomial.X
   rw [hlSymmetrizer_def, hfact]
   refine mul_dvd_mul_left (C (hlMultiplicityPoly n μ)) ?_
-  rw [alternant_staircase_eq_prod]
-  refine prod_sub_dvd_of_aeval_eq_zero _ fun i j hij ↦ ?_
-  have h0 : aeval (Function.update (X : Fin n → MvPolynomial (Fin n) ℤ[X]) j (X i))
-      (hlSymmetrizer ℤ[X] n μ Polynomial.X) = 0 :=
-    aeval_skewSymmetrize_eq_zero_of_eq _ _ hij.ne (by simp [Function.update_of_ne hij.ne])
-  rw [hlSymmetrizer_def, hfact, map_mul, aeval_C] at h0
-  exact (mul_eq_zero.mp h0).resolve_left (by
-    rw [MvPolynomial.algebraMap_eq]
-    exact fun hc ↦ hlMultiplicityPoly_ne_zero n μ (MvPolynomial.C_eq_zero.mp hc))
+  have hrev : alternant (Fin n) ℤ[X] (fun j : Fin n ↦ n - 1 - (j : ℕ)) =
+      Perm.sign (Fin.revPerm (n := n)) •
+        ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) ℤ[X]) := by
+    rw [← alternant_fin_val_eq_vandermonde, ← alternant_rev_fin_val_eq_sign_smul]
+    congr 1; funext j; simp [Fin.val_rev]; omega
+  rw [hrev]
+  suffices hdvd : (∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) ℤ[X])) ∣
+      ∑ q : Perm (Fin n) ⧸ fiberSubgroup (fun i : Fin n ↦ μ.rowLen i),
+        Perm.sign q.out •
+          rename q.out (hlBlockFactor (fun i : Fin n ↦ μ.rowLen i) Polynomial.X) by
+    obtain ⟨u, hu⟩ := hdvd
+    refine ⟨Perm.sign (Fin.revPerm (n := n)) • u, ?_⟩
+    rw [hu, Units.smul_def, Units.smul_def, smul_mul_assoc, mul_smul_comm, ← mul_zsmul]
+    rcases Int.units_eq_one_or (Perm.sign (Fin.revPerm (n := n))) with hs | hs <;> simp [hs]
+  refine MvPolynomial.vandermonde_dvd_of_forall_dvd fun i j hij ↦ ?_
+  rw [MvPolynomial.X_sub_X_dvd_iff]
+  have h0 : rename (Function.update id j i) (hlSymmetrizer ℤ[X] n μ Polynomial.X) = 0 := by
+    rw [hlSymmetrizer_def, MvPolynomial.rename_eq_aeval]
+    exact aeval_skewSymmetrize_eq_zero_of_eq _ _ hij.ne (by simp [Function.update_of_ne hij.ne])
+  rw [hlSymmetrizer_def, hfact, map_mul, rename_C] at h0
+  exact (mul_eq_zero.mp h0).resolve_left fun hc ↦
+    hlMultiplicityPoly_ne_zero n μ (MvPolynomial.C_eq_zero.mp hc)
 
 /-- The universal Hall–Littlewood polynomial $P_\mu(x_0, \dots, x_{n-1}; t) \in \mathbb{Z}[t][x]$,
 equal to `0` when $\ell(\mu) > n$. -/

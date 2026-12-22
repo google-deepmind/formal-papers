@@ -45,6 +45,8 @@ $\mathbb{F}_2$.
   `doi:10.1007/978-1-4615-6269-6`, ISBN 978-1-4613-7877-8.
 - R. Lidl and H. Niederreiter, *Finite Fields*, 2nd ed., Encyclopedia of Mathematics and its
   Applications, vol. 20, Cambridge University Press, 1997, `doi:10.1017/cbo9780511525926`.
+* Patrik Lundström, *An infinite completely normal basis theorem*, arXiv:2610.22247 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,7 +114,8 @@ theorem exists_isCompletelyNormalElement (F E : Type*) [Field F] [Fintype F]
             (IntermediateField.finrank_frobeniusPow_of_dvd
               (hn.symm ▸ ⟨m₁, hm_eq.symm.trans (mul_comm m₁ m₂)⟩))
           exact ⟨(α₁ : E) * (α₂ : E),
-            IsCompletelyNormalElement.mul_of_coprime F (hn.symm ▸ hm_eq) hcop α₁.2 α₂.2 hα₁ hα₂⟩
+            IsCompletelyNormalElement.mul_of_coprime F
+                (hn.symm ▸ hm_eq) hcop α₁.property α₂.property hα₁ hα₂⟩
   exact hrec (Module.finrank F E) E rfl
 
 /-- Simultaneous Galois normal basis theorem: every finite extension of finite fields $E / F$
@@ -219,7 +222,7 @@ private lemma exists_quadratic_frobenius_eigenvector_galoisField_two_six :
     omega
   set u : E := (uM : E)
   have hu_pow4 : u ^ 4 = u := by
-    have hmem := uM.2
+    have hmem := uM.property
     rw [IntermediateField.mem_frobeniusPow, Nat.card_zmod] at hmem
     simpa using hmem
   have hu_ne0 : u ≠ 0 := fun h ↦ huM_nbot (h ▸ zero_mem _)

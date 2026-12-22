@@ -13,6 +13,12 @@ characterization (`condCrossEntropyRV`, `condCrossEntropyRVReal`,
 independent sources (`sum_toReal_mutualInfoRV_le_shannonEntropyRVReal`), and Fano-type bounds for
 uniform random-index lookup channels (`condEntropyRVReal_eval_index_ge`,
 `fano_eval_index_entropy_error_ge`).
+
+## References
+
+* Wenhui Chen, Jianlin Chen, Ziyao Lin, Chi Man Vong, *The Capability Convergence Hypothesis:
+  Capability from Access Structure, Not Scale*, arXiv:2607.14144 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -297,7 +303,8 @@ theorem shannonEntropyRVReal_pi_eq_sum_of_iIndepFun {N : ℕ} {α : Fin N → Ty
     shannonEntropyRVReal (fun ω i ↦ V i ω) P = ∑ i : Fin N, shannonEntropyRVReal (V i) P := by
   let V' := fun i ↦ (hV i).mk (V i); have hV'_ae := fun i ↦ (hV i).ae_eq_mk
   let T : Fin N → Finset (Fin N) := fun r ↦ {r}
-  let φ : ∀ r, α r → (∀ j : T r, α j.1) := fun r x j ↦ (Finset.mem_singleton.mp j.2).symm ▸ x
+  let φ : ∀ r, α r → (∀ j : T r, α j.val) :=
+      fun r x j ↦ (Finset.mem_singleton.mp j.property).symm ▸ x
   have hsum := shannonEntropyRVReal_eq_sum_of_iIndepFun (fun i ↦ (hV i).measurable_mk) T
     (fun i j hij ↦ Finset.disjoint_singleton.mpr hij) (by ext i; simp [T]) (by
       rw [show (fun r ↦ coordBlock V' (T r)) = fun r ↦ φ r ∘ V' r by
@@ -306,7 +313,7 @@ theorem shannonEntropyRVReal_pi_eq_sum_of_iIndepFun {N : ℕ} {α : Fin N → Ty
   rw [shannonEntropyRVReal_def, Measure.map_congr
       ((ae_all_iff.mpr hV'_ae).mono fun _ h ↦ funext h), ← shannonEntropyRVReal_def, hsum]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
-  let e : (∀ j : T r, α j.1) ≃ᵐ α r :=
+  let e : (∀ j : T r, α j.val) ≃ᵐ α r :=
     ⟨{ toFun := fun f ↦ f ⟨r, Finset.mem_singleton_self r⟩, invFun := φ r,
        left_inv := fun f ↦ by ext ⟨j, hj⟩; obtain rfl := Finset.mem_singleton.mp hj; rfl,
        right_inv := fun _ ↦ rfl }, Measurable.of_discrete, Measurable.of_discrete⟩

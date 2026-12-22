@@ -5,6 +5,7 @@ public import Mathlib.Topology.Instances.ZMod
 
 import Mathlib.Analysis.Fourier.AddCircleMulti
 import Mathlib.Combinatorics.Additive.CauchyDavenport
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Topology.UrysohnsLemma
 
@@ -36,6 +37,11 @@ disconnectedness witnesses.
   `MeasureTheory.disconnected_zmod_prod_unitAddCircle_sumset_lt`: concrete equality witness on
   `Fin 1 → UnitAddCircle` and sharpness counterexample on the disconnected compact abelian group
   `ZMod 2 × UnitAddCircle`.
+
+## References
+
+* Mumtaz Hussain, Benjamin Ward, *Weighted twisted inhomogeneous Diophantine approximation*,
+  arXiv:2307.13210 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -114,10 +120,10 @@ end IterAddSet
 section TorusHelpers
 
 private lemma unitAddCircle_integral_fourier_ne_zero {k : ℤ} (hk : k ≠ 0) :
-    ∫ t : UnitAddCircle, _root_.fourier k t = 0 := by
+    ∫ t : UnitAddCircle, AddCircle.fourier k t = 0 := by
   have hhalf : ∀ t : UnitAddCircle,
-      _root_.fourier k (t + ((1 / 2 / k : ℝ) : UnitAddCircle)) = -_root_.fourier k t :=
-    fun t ↦ _root_.fourier_add_half_inv_index hk zero_lt_one t
+      AddCircle.fourier k (t + ((1 / 2 / k : ℝ) : UnitAddCircle)) = -AddCircle.fourier k t :=
+    fun t ↦ AddCircle.fourier_add_half_inv_index hk zero_lt_one t
   exact integral_eq_zero_of_add_right_eq_neg hhalf
 
 private lemma integral_mFourier_eq_ite {d : ℕ} (n : Fin d → ℤ) :
@@ -125,16 +131,16 @@ private lemma integral_mFourier_eq_ite {d : ℕ} (n : Fin d → ℤ) :
       if n = 0 then (1 : ℂ) else 0 := by
   have hprod :
       ∫ x : Fin d → UnitAddCircle, UnitAddTorus.mFourier n x =
-        ∏ j : Fin d, ∫ t : UnitAddCircle, _root_.fourier (n j) t := by
+        ∏ j : Fin d, ∫ t : UnitAddCircle, AddCircle.fourier (n j) t := by
     simp only [UnitAddTorus.mFourier, ContinuousMap.coe_mk]
     exact MeasureTheory.integral_fintype_prod_volume_eq_prod
-      (fun j (t : UnitAddCircle) ↦ _root_.fourier (n j) t)
+      (fun j (t : UnitAddCircle) ↦ AddCircle.fourier (n j) t)
   rw [hprod]
   split_ifs with hn
   · subst hn
     have h1 : ∫ _ : UnitAddCircle, (1 : ℂ) = 1 := by
       rw [integral_const, Measure.real, UnitAddCircle.measure_univ, ENNReal.toReal_one, one_smul]
-    simp only [Pi.zero_apply, _root_.fourier_zero]
+    simp only [Pi.zero_apply, AddCircle.fourier_zero]
     exact Finset.prod_eq_one fun _ _ ↦ h1
   · have hne : ∃ j : Fin d, n j ≠ 0 := by
       by_contra h
@@ -146,7 +152,7 @@ private lemma integral_mFourier_eq_ite {d : ℕ} (n : Fin d → ℤ) :
 private lemma mFourier_map_add {d : ℕ} (n : Fin d → ℤ) (x y : Fin d → UnitAddCircle) :
     UnitAddTorus.mFourier n (x + y) =
       UnitAddTorus.mFourier n x * UnitAddTorus.mFourier n y := by
-  simp only [UnitAddTorus.mFourier, ContinuousMap.coe_mk, Pi.add_apply, _root_.fourier_apply,
+  simp only [UnitAddTorus.mFourier, ContinuousMap.coe_mk, Pi.add_apply, AddCircle.fourier_apply,
     zsmul_add, AddCircle.toCircle_add, Circle.coe_mul, Finset.prod_mul_distrib]
 
 private lemma exists_cutoff_near_isOpen {d : ℕ} {A : Set (Fin d → UnitAddCircle)}
@@ -218,8 +224,8 @@ private lemma exists_trigPoly_near_continuous {d : ℕ} (g : C(Fin d → UnitAdd
   have hdiff : ‖(G - c.sum fun n a ↦ a • UnitAddTorus.mFourier n) x‖ < ε := by
     refine (ContinuousMap.norm_coe_le_norm _ x).trans_lt ?_
     simpa [dist_eq_norm, norm_sub_rev] using hPG
-  simpa [G, Finsupp.sum, ContinuousMap.sum_apply, ContinuousMap.sub_apply,
-    ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul] using hdiff
+  simpa [G, Finsupp.sum, sum_apply, sub_apply,
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] using hdiff
 
 private lemma geom_sum_mul_two_mul_add_one (N k : ℕ) :
     (∑ i ∈ Finset.range k, (2 * N + 1) ^ i) * (2 * N) + 1 = (2 * N + 1) ^ k := by
@@ -372,13 +378,13 @@ private lemma sum_mFourier_torusZModHom {d B₀ p : ℕ} [NeZero p] (hp : p.Prim
   have hm_eq : ∀ k : ℕ, UnitAddTorus.mFourier n (torusZModHom d B₀ p (k : ZMod p)) = ζ ^ k := by
     intro k
     have hcoord : ∀ j : Fin d,
-        _root_.fourier (n j) (torusZModHom d B₀ p (k : ZMod p) j) =
+        AddCircle.fourier (n j) (torusZModHom d B₀ p (k : ZMod p) j) =
           Complex.exp (2 * π * Complex.I * (n j : ℂ) * ((B₀ ^ (j : ℕ) : ℕ) : ℂ) * (k : ℂ) /
             (p : ℂ)) := by
       intro j
       simp only [torusZModHom, AddMonoidHom.pi_apply, AddMonoidHom.comp_apply,
         AddMonoidHom.coe_mulLeft, ← Nat.cast_mul]
-      rw [ZMod.toAddCircle_natCast, _root_.fourier_coe_apply]
+      rw [ZMod.toAddCircle_natCast, AddCircle.fourier_coe_apply]
       congr 1
       push_cast
       ring
@@ -386,7 +392,7 @@ private lemma sum_mFourier_torusZModHom {d B₀ p : ℕ} [NeZero p] (hp : p.Prim
     simp_rw [hcoord]
     rw [← Complex.exp_sum]
     dsimp [ζ]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     dsimp [a]
     push_cast
@@ -412,7 +418,7 @@ private lemma sum_mFourier_torusZModHom {d B₀ p : ℕ} [NeZero p] (hp : p.Prim
   · have ha0 : a = 0 := by simp [a]
     have hζ1 : ζ = 1 := by simp [ζ, ha0]
     have hm0 : UnitAddTorus.mFourier (0 : Fin d → ℤ) x₀ = 1 := by
-      rw [UnitAddTorus.mFourier_zero, ContinuousMap.one_apply]
+      rw [UnitAddTorus.mFourier_zero, one_apply]
     simp [hζ1, hm0]
   · have hne0 : n ≠ 0 := by
       rintro rfl
@@ -422,7 +428,7 @@ private lemma sum_mFourier_torusZModHom {d B₀ p : ℕ} [NeZero p] (hp : p.Prim
     have hp_c : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
     have hζ_pow : ζ ^ p = 1 := by
       dsimp [ζ]
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have harg : (p : ℂ) * (2 * π * Complex.I * (a : ℂ) / (p : ℂ)) =
           (a : ℂ) * (2 * π * Complex.I) := by
         field_simp [hp_c]
@@ -666,7 +672,7 @@ theorem measure_real_add_ge_min_of_isOpen_torus {d : ℕ} {A B : Set (Fin d → 
       simp [SB_set, φ, Set.indicator_apply]
     rwa [hsum_card] at h0
   have hSB_ne : SB_set.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro h_empty
     rw [h_empty, Finset.card_empty, Nat.cast_zero, zero_div] at hSB_dens
     linarith
@@ -682,7 +688,7 @@ theorem measure_real_add_ge_min_of_isOpen_torus {d : ℕ} {A B : Set (Fin d → 
         simp [SA_set, φ, Set.indicator_apply]
       rwa [hsum_card] at h0
     have hSA_ne : SA_set.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro h_empty
       rw [h_empty, Finset.card_empty, Nat.cast_zero, zero_div] at hSA_dens
       linarith

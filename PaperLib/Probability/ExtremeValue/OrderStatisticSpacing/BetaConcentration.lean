@@ -34,6 +34,11 @@ reciprocal concentration in probability.
   `ProbabilityTheory.tendsto_prob_two_mul_ratio_lt_survival_thresholdOrderStat`,
   `ProbabilityTheory.tendsto_prob_sqrt_mul_inv_neg_log_survival_sub_ge`:
   two-sided ratio concentration and logarithmic reciprocal convergence in probability.
+
+## References
+
+* Stéphane Girard, Cambyse Pakzad, *Functional Extreme-PLS*, arXiv:2410.05517 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

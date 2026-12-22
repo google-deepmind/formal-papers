@@ -14,9 +14,9 @@ import Mathlib.RingTheory.AlgebraicIndependent.Basic
 
 Two foundational results on `Matroid.vectorMatroid`, `Matrix.colMatroid`, and
 `Matroid.matroidUnion`:
-1. **Brylawski's Linear Representation of Matroid Union**: for `v₁ : α → (ι₁ → K)` and
-   `v₂ : α → (ι₂ → K)` with entries on finite `E : Set α` in `Set.range (algebraMap R K)` and
-   `x : α → K` algebraically independent over `R` on `E`,
+1. **Brylawski's Linear Representation of Matroid Union**: for `v₁: α → (ι₁ → K)` and
+   `v₂: α → (ι₂ → K)` with entries on finite `E: Set α` in `Set.range (algebraMap R K)` and
+   `x: α → K` algebraically independent over `R` on `E`,
    `vectorMatroid K (unionRepVec v₁ v₂ x) E` equals the matroid union of the vector matroids
    (with subring, `R[M₁, M₂]` / `R[M₁]`, column-matrix, `FractionRing (MvPolynomial M₁.E K)`
    representability corollaries, and a sharpness counterexample for `R[M₁]` alone).
@@ -26,24 +26,24 @@ Two foundational results on `Matroid.vectorMatroid`, `Matrix.colMatroid`, and
    `(M₁.matroidUnion M₂).Indep (insert e (I₁ ∪ I₂)) ↔ ∃ q L, IsUnionAugPath M₁ M₂ I₁ I₂ e q L`.
 
 ## Main declarations & Source correspondence:
-- `\label{def:matroid_union_rep_matrix}`: `Matrix.entrySet`, `Matrix.unionRepMatrix`,
+- `Matrix.entrySet`, `Matrix.unionRepMatrix`,
   `Matroid.unionRepVec`, `Matroid.vectorMatroid_unionRepVec_rk_le_matroidUnion_rk`.
-- `\label{thm:matroid_brylawski_union_rep}`: `Matroid.vectorMatroid_unionRepVec_eq_matroidUnion`,
+- `Matroid.vectorMatroid_unionRepVec_eq_matroidUnion`,
   `Matroid.vectorMatroid_unionRepVec_eq_matroidUnion_of_subring`,
   `Matroid.vectorMatroid_unionRepMatrix_eq_matroidUnion_of_adjoin`,
   `Matroid.vectorMatroid_unionRepMatrix_eq_matroidUnion_of_adjoin_left`,
   `Matrix.colMatroid_fromRows_unionRep_eq_matroidUnion`,
   `Matroid.IsRepresentableOver.matroidUnion_fractionRing`.
-- `\label{prop:matroid_brylawski_sharpness}`: `Matrix.brylawskiCounterexampleLeft`,
+- `Matrix.brylawskiCounterexampleLeft`,
   `Matrix.brylawskiCounterexampleRight`,
   `Matroid.algebraicIndependent_adjoin_brylawskiCounterexampleLeft`,
   `Matroid.vectorMatroid_unionRepMatrix_brylawskiCounterexample_ne`,
   `Matroid.exists_algebraicIndependent_adjoin_left_unionRepMatrix_ne`.
-- `\label{lem:matroid_chordless_multi_exchange}`:
+-
   `Matroid.Indep.indep_sdiff_range_union_range_of_chordless`,
   `Matroid.Indep.closure_sdiff_range_union_range_of_chordless`,
   `Matroid.Indep.indep_insert_sdiff_range_union_range_of_chordless`.
-- `\label{def:matroid_union_aug_path}` & `\label{thm:matroid_edmonds_union_aug_path}`:
+- &:
   `Matroid.UnionExchangeStep`, `Matroid.unionReachable`, `Matroid.IsUnionAugPath`,
   `Matroid.unionAugUpdateLeft`, `Matroid.unionAugUpdateRight`,
   `Matroid.IsUnionAugPath.matroidUnion_indep_insert`,
@@ -212,7 +212,7 @@ private lemma exists_det_ne_zero_of_linearIndependent [Field K] {I ι : Type*}
     rw [vectorMatroid_rank_eq_finrank K col Set.univ, hspan_top, finrank_top, Module.finrank_pi,
       ncard_eq_toFinset_card' B, toFinset_card] at hnc; exact hnc.symm
   obtain ⟨e⟩ := Fintype.card_eq.mp hBcard
-  exact ⟨fun k ↦ (e k).1, Matrix.nonsingular_iff_det_ne_zero.mp
+  exact ⟨fun k ↦ (e k).val, Matrix.nonsingular_iff_det_ne_zero.mp
     (Matrix.linearIndependent_col_iff.mp (hB.indep.2.comp e e.injective))⟩
 
 /-- **Brylawski's Linear Representation of Matroid Union (general `R`-algebra form)**:
@@ -237,7 +237,8 @@ theorem vectorMatroid_unionRepVec_eq_matroidUnion [CommRing R] [Field K] [Algebr
   obtain ⟨g₁, hdet₁⟩ := exists_det_ne_zero_of_linearIndependent hI₁.2
   obtain ⟨g₂, hdet₂⟩ := exists_det_ne_zero_of_linearIndependent hI₂.2
   let f : I₁ ⊕ I₂ → α := Sum.elim Subtype.val Subtype.val
-  have hfE (r : I₁ ⊕ I₂) : f r ∈ E := Sum.casesOn r (fun i ↦ hI₁.1 i.2) (fun i ↦ hI₂.1 i.2)
+  have hfE (r : I₁ ⊕ I₂) : f r ∈ E :=
+      Sum.casesOn r (fun i ↦ hI₁.1 i.property) (fun i ↦ hI₂.1 i.property)
   let a₁ : (I₁ ⊕ I₂) → I₁ → R := fun r k ↦ (hv₁ (f r) (hfE r) (g₁ k)).choose
   let a₂ : (I₁ ⊕ I₂) → I₂ → R := fun r k ↦ (hv₂ (f r) (hfE r) (g₂ k)).choose
   have ha₁ (r k) : algebraMap R K (a₁ r k) = v₁ (f r) (g₁ k) :=
@@ -250,12 +251,12 @@ theorem vectorMatroid_unionRepVec_eq_matroidUnion [CommRing R] [Field K] [Algebr
   let ev₀ : MvPolynomial E R →ₐ[R] K :=
     MvPolynomial.aeval (fun e : E ↦ if (e : α) ∈ I₁ then (0 : K) else 1)
   have hPmap₀ : P.map ev₀ =
-      Matrix.fromBlocks (Matrix.of fun (i k : I₁) ↦ v₁ i.1 (g₁ k)) (0 : Matrix I₁ I₂ K)
-        (Matrix.of fun (i : I₂) (k : I₁) ↦ v₁ i.1 (g₁ k))
-        (Matrix.of fun (i k : I₂) ↦ v₂ i.1 (g₂ k)) := by
+      Matrix.fromBlocks (Matrix.of fun (i k : I₁) ↦ v₁ i.val (g₁ k)) (0 : Matrix I₁ I₂ K)
+        (Matrix.of fun (i : I₂) (k : I₁) ↦ v₁ i.val (g₁ k))
+        (Matrix.of fun (i k : I₂) ↦ v₂ i.val (g₂ k)) := by
     ext r c; cases r with
-    | inl i => cases c <;> simp [P, ev₀, f, ha₁, i.2]
-    | inr i => cases c <;> simp [P, ev₀, f, ha₁, ha₂, Set.disjoint_right.mp hdisj i.2]
+    | inl i => cases c <;> simp [P, ev₀, f, ha₁, i.property]
+    | inr i => cases c <;> simp [P, ev₀, f, ha₁, ha₂, Set.disjoint_right.mp hdisj i.property]
   have hPdet_ne : P.det ≠ 0 := fun h0 ↦ by
     have hev₀ : ev₀.toRingHom P.det = 0 := by rw [h0, map_zero]
     rw [RingHom.map_det, RingHom.mapMatrix_apply, show P.map ev₀.toRingHom = P.map ev₀ from rfl,
@@ -278,14 +279,15 @@ theorem vectorMatroid_unionRepVec_eq_matroidUnion [CommRing R] [Field K] [Algebr
           ext r c; cases c <;> rfl) ▸
         (Matrix.nonsingular_iff_det_ne_zero.mpr hBdet_ne).linearIndependent_row)
   let eF : I₁ ⊕ I₂ ≃ ↑(I₁ ∪ I₂) :=
-    { toFun := Sum.elim (fun i ↦ ⟨i.1, Or.inl i.2⟩) (fun i ↦ ⟨i.1, Or.inr i.2⟩)
-      invFun := fun y ↦ if h : y.1 ∈ I₁ then Sum.inl ⟨y.1, h⟩
-        else Sum.inr ⟨y.1, y.2.resolve_left h⟩
+    { toFun := Sum.elim (fun i ↦ ⟨i.val, Or.inl i.property⟩) (fun i ↦ ⟨i.val, Or.inr i.property⟩)
+      invFun := fun y ↦ if h : y.val ∈ I₁ then Sum.inl ⟨y.val, h⟩
+        else Sum.inr ⟨y.val, y.property.resolve_left h⟩
       left_inv := fun r ↦ by
-        cases r with | inl i => simp [i.2] | inr i => simp [Set.disjoint_right.mp hdisj i.2]
-      right_inv := fun y ↦ by by_cases h : y.1 ∈ I₁ <;> simp [h] }
+        cases r with | inl i => simp [i.property] | inr i => simp [Set.disjoint_right.mp hdisj
+            i.property]
+      right_inv := fun y ↦ by by_cases h : y.val ∈ I₁ <;> simp [h] }
   exact (linearIndependent_equiv eF).mp
-    ((funext fun r ↦ by cases r <;> rfl : (fun y : ↑(I₁ ∪ I₂) ↦ unionRepVec v₁ v₂ x y.1) ∘ eF =
+    ((funext fun r ↦ by cases r <;> rfl : (fun y : ↑(I₁ ∪ I₂) ↦ unionRepVec v₁ v₂ x y.val) ∘ eF =
       fun r : I₁ ⊕ I₂ ↦ unionRepVec v₁ v₂ x (f r)) ▸ hsum_li)
 
 /-- Subring specialization of Brylawski's linear representation theorem. -/
@@ -333,12 +335,12 @@ private lemma linearIndependent_map_fieldHom {L : Type*} [Field K] [Field L] (φ
     linearIndependent_iff'.mpr fun s c hc i hi ↦ ?_⟩
   obtain ⟨g, hdet⟩ :=
     exists_det_ne_zero_of_linearIndependent (hK.comp (Subtype.val : s → I) Subtype.val_injective)
-  let A : Matrix s s K := Matrix.of fun r k ↦ v r.1 (g k)
+  let A : Matrix s s K := Matrix.of fun r k ↦ v r.val (g k)
   have hdetL : (A.map φ).det ≠ 0 := by
     rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]; exact (map_ne_zero φ).mpr hdet
   exact linearIndependent_iff'.mp
     (Matrix.nonsingular_iff_det_ne_zero.mpr hdetL).linearIndependent_row Finset.univ
-    (fun r : s ↦ c r.1) (by
+    (fun r : s ↦ c r.val) (by
       ext k; simpa [A, Finset.sum_apply, Finset.sum_attach s (fun r ↦ c r * φ (v r (g k)))]
         using congr_fun hc (g k)) ⟨i, hi⟩ (Finset.mem_univ _)
 
@@ -349,7 +351,7 @@ private lemma vectorMatroid_finsupp_eq_map_fieldHom {L ι : Type*} [Field K] [Fi
   rw [vectorMatroid_indep_iff, vectorMatroid_indep_iff, and_iff_right hIE, and_iff_right hIE]
   exact (LinearMap.linearIndependent_iff (Finsupp.lcoeFun : (ι →₀ K) →ₗ[K] (ι → K))
     (LinearMap.ker_eq_bot.mpr DFunLike.coe_injective)).symm.trans
-    (linearIndependent_map_fieldHom φ (v := fun x : I ↦ fun j : ι ↦ v x.1 j)).symm
+    (linearIndependent_map_fieldHom φ (v := fun x : I ↦ fun j : ι ↦ v x.val j)).symm
 
 /-- **Representability of Binary Matroid Union over `FractionRing (MvPolynomial M₁.E K)`**:
 if finite `M₁, M₂` with `M₁.E = M₂.E` are both `K`-representable, then `M₁.matroidUnion M₂` is
@@ -370,7 +372,7 @@ theorem IsRepresentableOver.matroidUnion_fractionRing [Field K] {M₁ M₂ : Mat
   let x : α → L := fun a ↦ if ha : a ∈ M₁.E then algebraMap P L (MvPolynomial.X ⟨a, ha⟩) else 0
   have hx : AlgebraicIndependent K (fun e : M₁.E ↦ x e) :=
     (show (fun e : M₁.E ↦ x e) = (IsScalarTower.toAlgHom K P L) ∘ MvPolynomial.X by
-      ext e; simp [x, e.2]) ▸
+      ext e; simp [x, e.property]) ▸
       (MvPolynomial.algebraicIndependent_X M₁.E K).map' (IsFractionRing.injective P L)
   have hrep := vectorMatroid_unionRepVec_eq_matroidUnion (R := K) w₁ w₂ x M₁.E
     (fun e _ j ↦ ⟨v₁ e j, rfl⟩) (fun e _ j ↦ ⟨v₂ e j, rfl⟩) hx
@@ -432,11 +434,11 @@ theorem algebraicIndependent_adjoin_brylawskiCounterexampleLeft {R K : Type*}
   have hcomp : (MvPolynomial.aeval (R := R) x).toRingHom.comp (MvPolynomial.map eA.toRingHom) =
       (MvPolynomial.aeval (R := A) x).toRingHom := by
     ext a
-    · have ha_bot : a.1 ∈ (⊥ : Subalgebra R K) := by rw [← hA_eq]; exact a.2
+    · have ha_bot : a.val ∈ (⊥ : Subalgebra R K) := by rw [← hA_eq]; exact a.property
       obtain ⟨c, hc⟩ := Algebra.mem_bot.mp ha_bot
       have heA : eA a = c := by
-        change eB ⟨a.1, ha_bot⟩ = c
-        rw [show (⟨a.1, ha_bot⟩ : (⊥ : Subalgebra R K)) = eB.symm c from Subtype.ext hc.symm,
+        change eB ⟨a.val, ha_bot⟩ = c
+        rw [show (⟨a.val, ha_bot⟩ : (⊥ : Subalgebra R K)) = eB.symm c from Subtype.ext hc.symm,
           eB.apply_symm_apply]
       simpa [heA] using hc
     · simp
@@ -792,17 +794,17 @@ private lemma indep_symmDiff_of_alternating_list {M : Matroid α} {I : Set α} (
     fun i j hi hj h ↦
       congr_arg Fin.val (List.nodup_iff_injective_getElem.mp hP (a₁ := ⟨i, hi⟩) (a₂ := ⟨j, hj⟩) h)
   let m := P.length / 2
-  let a : Fin m → α := fun r ↦ P[2 * r.1]'(by omega)
-  let b : Fin m → α := fun r ↦ P[2 * r.1 + 1]'(by omega)
+  let a : Fin m → α := fun r ↦ P[2 * r.val]'(by omega)
+  let b : Fin m → α := fun r ↦ P[2 * r.val + 1]'(by omega)
   have ha_inj : Injective a := fun r₁ r₂ h ↦ Fin.ext (by have := hinj _ _ _ _ h; omega)
   have hb_inj : Injective b := fun r₁ r₂ h ↦ Fin.ext (by have := hinj _ _ _ _ h; omega)
-  have hdisj_a : Disjoint (Set.range a) I := disjoint_left.mpr fun _ ⟨r, hr⟩ ↦ hr ▸ heven r.1 _
-  have hsub_b : Set.range b ⊆ I := fun _ ⟨r, hr⟩ ↦ hr ▸ (hodd r.1 _).1
+  have hdisj_a : Disjoint (Set.range a) I := disjoint_left.mpr fun _ ⟨r, hr⟩ ↦ hr ▸ heven r.val _
+  have hsub_b : Set.range b ⊆ I := fun _ ⟨r, hr⟩ ↦ hr ▸ (hodd r.val _).1
   have hmem_ab (x : α) :
       (∃ (i : ℕ) (hi : i < 2 * m), P[i]'(by omega) = x) ↔ x ∈ Set.range a ∪ Set.range b := by
     simp only [mem_union, mem_range, a, b]
-    refine ⟨fun ⟨i, hi, hx⟩ ↦ ?_, fun h ↦ h.elim (fun ⟨r, hr⟩ ↦ ⟨2 * r.1, by omega, hr⟩)
-      fun ⟨r, hr⟩ ↦ ⟨2 * r.1 + 1, by omega, hr⟩⟩
+    refine ⟨fun ⟨i, hi, hx⟩ ↦ ?_, fun h ↦ h.elim (fun ⟨r, hr⟩ ↦ ⟨2 * r.val, by omega, hr⟩)
+      fun ⟨r, hr⟩ ↦ ⟨2 * r.val + 1, by omega, hr⟩⟩
     rcases Nat.even_or_odd i with ⟨r, hr⟩ | ⟨r, hr⟩
     · exact Or.inl ⟨⟨r, by omega⟩, by simp only [← hx]; congr 1; omega⟩
     · exact Or.inr ⟨⟨r, by omega⟩, by simp only [← hx]; congr 1; omega⟩
@@ -812,8 +814,8 @@ private lemma indep_symmDiff_of_alternating_list {M : Matroid α} {I : Set α} (
       exact ⟨fun ⟨i, hi, hx⟩ ↦ ⟨i, by omega, hx⟩, fun ⟨i, hi, hx⟩ ↦ ⟨i, by omega, hx⟩⟩
     rw [hPset, symmDiff_union_eq_sdiff_union hdisj_a hsub_b]
     exact hI.indep_sdiff_range_union_range_of_chordless ha_inj hb_inj
-      (fun r ↦ heven r.1 (by omega)) (fun r ↦ (hodd r.1 (by omega)).2.1)
-      (fun r ↦ (hodd r.1 (by omega)).2.2) (fun r r' hlt ↦ hchord r.1 r'.1 hlt (by omega))
+      (fun r ↦ heven r.val (by omega)) (fun r ↦ (hodd r.val (by omega)).2.1)
+      (fun r ↦ (hodd r.val (by omega)).2.2) (fun r r' hlt ↦ hchord r.val r'.val hlt (by omega))
   · have hPset : {x | x ∈ P} = insert (P[2 * m]'(by omega)) (Set.range a) ∪ Set.range b := by
       ext x; rw [insert_union, mem_insert_iff, ← hmem_ab, Set.mem_ofPred_eq, List.mem_iff_getElem]
       refine ⟨fun ⟨i, hi, hx⟩ ↦ ?_, fun h ↦ h.elim (fun h' ↦ ⟨2 * m, by omega, h'.symm⟩)
@@ -824,8 +826,8 @@ private lemma indep_symmDiff_of_alternating_list {M : Matroid α} {I : Set α} (
     rw [hPset, symmDiff_union_eq_sdiff_union
       (disjoint_insert_left.mpr ⟨heven m (by omega), hdisj_a⟩) hsub_b, union_insert]
     exact hI.indep_insert_sdiff_range_union_range_of_chordless ha_inj hb_inj
-      (fun r ↦ heven r.1 (by omega)) (fun r ↦ (hodd r.1 (by omega)).2.1)
-      (fun r ↦ (hodd r.1 (by omega)).2.2) (fun r r' hlt ↦ hchord r.1 r'.1 hlt (by omega))
+      (fun r ↦ heven r.val (by omega)) (fun r ↦ (hodd r.val (by omega)).2.1)
+      (fun r ↦ (hodd r.val (by omega)).2.2) (fun r r' hlt ↦ hchord r.val r'.val hlt (by omega))
       (heven m (by omega)) (hlast m (by omega))
 
 private lemma isUnionAugPath_false_indep_updates {M₁ M₂ : Matroid α} {I₁ I₂ : Set α} {e : α}

@@ -58,6 +58,11 @@ commutative ring $R$:
 * `Matrix.isSymmetrizingTrace_traceLinearMap_fin_two_rat`, `Matrix.higmanIdeal_fin_two_rat`,
   `DualNumber.isSymmetrizingTrace_sndHom`, `DualNumber.dualBasis_dualNumberBasis`,
   `DualNumber.higmanIdeal_ne_top_rat`.
+
+## References
+
+* Yanbo Li, *Centers of symmetric cellular algebras*, arXiv:0911.4576 (2009) (source licensed
+  under CC BY 3.0).
 -/
 
 public section
@@ -230,7 +235,7 @@ noncomputable def dualBasis (b : Module.Basis ι R A) : Module.Basis ι R A :=
           ext i
           simp only [Finsupp.equivFunOnFinite_symm_apply_apply, LinearMap.sum_apply,
             LinearMap.smul_apply, Module.Basis.coord_apply, Module.Basis.repr_self,
-            Finsupp.single_apply, smul_eq_mul, mul_boole, Finset.sum_ite_eq, Finset.mem_univ,
+            Finsupp.single_apply, smul_eq_mul, mul_boole, Finset.sum_ite_eq', Finset.mem_univ,
             ↓reduceIte]
         map_add' := fun _ _ ↦ by ext i; rfl
         map_smul' := fun _ _ ↦ by ext i; rfl }
@@ -248,7 +253,7 @@ theorem dualBasis_eq_dualBasis_map [DecidableEq ι] (b : Module.Basis ι R A) :
   congr 1; ext x
   rw [Module.Basis.coe_dualBasis]
   simp only [Finsupp.single_apply, LinearMap.sum_apply, LinearMap.smul_apply,
-    Module.Basis.coord_apply, smul_eq_mul, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq,
+    Module.Basis.coord_apply, smul_eq_mul, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
     Finset.mem_univ, ↓reduceIte]
 
 /-- Evaluating $\tau(b_j^\vee \cdot x)$ recovers the $j$-th coordinate of $x$ in the basis $b$. -/
@@ -273,6 +278,7 @@ theorem apply_mul_dualBasis (b : Module.Basis ι R A) (x : A) (j : ι) :
 theorem apply_dualBasis_mul_self [DecidableEq ι] (b : Module.Basis ι R A) (j i : ι) :
     τ (hτ.dualBasis b j * b i) = if i = j then 1 else 0 := by
   rw [hτ.apply_dualBasis_mul, Module.Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- Left biorthogonality $\tau(b_i b_j^\vee) = \delta_{i, j}$. -/
 @[grind =]
@@ -653,7 +659,7 @@ noncomputable def higmanMap (b : Module.Basis ι R A) :
   toFun a := ⟨hτ.higmanLinearMap b a, hτ.higmanLinearMap_mem_center b a⟩
   map_add' a₁ a₂ := Subtype.ext (map_add (hτ.higmanLinearMap b) a₁ a₂)
   map_smul' z a := Subtype.ext <|
-    (hτ.higmanLinearMap_mul_center b z.2 a).symm
+    (hτ.higmanLinearMap_mul_center b z.property a).symm
 
 theorem higmanMap_def (b : Module.Basis ι R A) (a : A) :
     (hτ.higmanMap b a : A) = hτ.higmanLinearMap b a := (rfl)
@@ -706,7 +712,7 @@ theorem higmanIdeal_eq_of_basis_of_trace {κ : Type w'} [Fintype κ]
           rw [hτ.dualBasis_eq_inv_twistCenterUnit_mul hτ' b i]
           have hcomm : hτ.dualBasis b i * ((u : Subalgebra.center R A) : A) =
               ((u : Subalgebra.center R A) : A) * hτ.dualBasis b i :=
-            Subalgebra.mem_center_iff.mp (u : Subalgebra.center R A).2 (hτ.dualBasis b i)
+            Subalgebra.mem_center_iff.mp (u : Subalgebra.center R A).property (hτ.dualBasis b i)
           calc
             (((u⁻¹ : (Subalgebra.center R A)ˣ) : A) * hτ.dualBasis b i) *
                 (((u : Subalgebra.center R A) : A) * a) * b i
@@ -733,7 +739,7 @@ theorem higmanIdeal_eq_of_basis_of_trace {κ : Type w'} [Fintype κ]
           have hcomm : hτ.dualBasis b i * ((u⁻¹ : (Subalgebra.center R A)ˣ) : A) =
               ((u⁻¹ : (Subalgebra.center R A)ˣ) : A) * hτ.dualBasis b i :=
             Subalgebra.mem_center_iff.mp
-              ((u⁻¹ : (Subalgebra.center R A)ˣ) : Subalgebra.center R A).2 (hτ.dualBasis b i)
+              ((u⁻¹ : (Subalgebra.center R A)ˣ) : Subalgebra.center R A).property (hτ.dualBasis b i)
           calc
             hτ.dualBasis b i * (((u⁻¹ : (Subalgebra.center R A)ˣ) : A) * a) * b i
               = (hτ.dualBasis b i * ((u⁻¹ : (Subalgebra.center R A)ˣ) : A)) * a * b i := by

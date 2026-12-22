@@ -94,6 +94,12 @@ affine branch pullbacks on closed intervals, and combinatorial two-step index pr
   `Dynamics.IsAffineOnIcc.exists_sub_Icc_of_subset_uIcc`, `Dynamics.IsAffineOnIcc.comp_of_uIcc_eq`,
   `Dynamics.uIcc_apply_eq_of_uIcc_eq_Icc`, `Dynamics.exists_ge_of_step_or_two_step`,
   `Dynamics.eventually_ge_of_step_or_two_step`
+
+## References
+
+* José M. Amigó, Angel Giménez, Oscar Martínez-Bonastre, José Valero, *Internet congestion
+  control: from stochastic to dynamical models*, arXiv:2001.08482 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

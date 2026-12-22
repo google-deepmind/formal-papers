@@ -9,7 +9,12 @@ public import TauCeti.RingTheory.MvPolynomial.Initial.Weight
 import PaperLib.RingTheory.Jacobian.PolyMap
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.MvPolynomial.Dominant
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Wild Threefold Automorphisms and the Shestakov–Umirbaev Criterion
@@ -89,6 +94,11 @@ dependent pair.
 - `PaperLib.MvPolynomial.exists_tame_not_mem_adjoin_of_not_pairwise_algIndep`: non-coordinate-fixing
   tame counterexample (moving all three variables) with `3 < ∑ deg`, initial-form non-containment,
   and an algebraically dependent pair of initial forms.
+
+## References
+
+* Jorge A. C. Huarcaya, Joe Palacios, *On polynomial automorphisms of Nagata type*,
+  arXiv:2401.12523 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -240,7 +250,7 @@ private lemma eq_C_add_sum_coeff_mul_X_of_totalDegree_le_one {R σ : Type*} [Com
   classical
   have hsum : p = homogeneousComponent 0 p + homogeneousComponent 1 p := by
     ext d
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_homogeneousComponent,
+    rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_homogeneousComponent,
       coeff_homogeneousComponent]
     by_cases hd : d ∈ p.support
     · have hle : Finsupp.degree d ≤ 1 := by
@@ -263,7 +273,7 @@ private lemma eq_C_add_sum_coeff_mul_X_of_totalDegree_le_one {R σ : Type*} [Com
         have hmem : j ∈ d.support := Finsupp.mem_support_iff.mpr hdj
         rw [Finsupp.degree_apply] at hw
         exact hdj ((Finset.sum_eq_zero_iff.mp hw) j hmem)
-      simp [hne0, Ne.symm hd0]
+      simp [hne0, hd0]
   conv_lhs => rw [hsum, h0, homogeneousComponent_one_eq_sum]
   congr 1
   refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -673,7 +683,7 @@ theorem exists_tame_not_mem_affine_pairwise_algIndep
   have hh_hom : h.IsHomogeneous 2 :=
     ((isHomogeneous_X F 1).pow 2).add ((isHomogeneous_X F 2).pow 2)
   have hh_coeff : h.coeff (Finsupp.single (1 : Fin 3) 2) = 1 := by
-    have hne : (Finsupp.single (2 : Fin 3) 2) ≠ Finsupp.single (1 : Fin 3) 2 := by
+    have hne : (Finsupp.single (1 : Fin 3) 2) ≠ Finsupp.single (2 : Fin 3) 2 := by
       intro heq
       have h1 := DFunLike.congr_fun heq 1
       simp at h1
@@ -690,11 +700,11 @@ theorem exists_tame_not_mem_affine_pairwise_algIndep
     rw [he0_eq]
     refine le_antisymm ((totalDegree_add _ _).trans (max_le (by simp) hh_deg.le)) ?_
     have hcoeff : (X 0 + h : MvPolynomial (Fin 3) F).coeff (Finsupp.single (1 : Fin 3) 2) = 1 := by
-      have hne : (Finsupp.single (0 : Fin 3) 1) ≠ Finsupp.single (1 : Fin 3) 2 := by
+      have hne : (Finsupp.single (1 : Fin 3) 2) ≠ Finsupp.single (0 : Fin 3) 1 := by
         intro heq
         have h1 := DFunLike.congr_fun heq 1
         simp at h1
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_X, ite_eq_right hne, zero_add,
+      rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_X, ite_eq_right hne, zero_add,
         hh_coeff]
     have hmem : Finsupp.single (1 : Fin 3) 2 ∈ (X 0 + h : MvPolynomial (Fin 3) F).support :=
       mem_support_iff.mpr (by rw [hcoeff]; exact one_ne_zero)
@@ -871,7 +881,7 @@ private lemma algebraicIndependent_pair_X_of_not_mem_supported {F : Type*} [Fiel
     have he₀_top : e₀ ∈ S_top := Finset.mem_filter.mpr ⟨he₀, he₀K.symm⟩
     intro hq0
     have hc := congr_arg (fun f : MvPolynomial (Fin 3) F ↦ f.coeff (Finsupp.single k (e₀ 1))) hq0
-    simp only [q, coeff_sum, coeff_monomial, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
+    simp only [q, coeff_sum, coeff_monomial, AddMonoidAlgebra.coeff_zero, zero_apply] at hc
     rw [Finset.sum_eq_single e₀] at hc
     · simp only [↓reduceIte] at hc
       exact mem_support_iff.mp he₀ hc
@@ -886,7 +896,7 @@ private lemma algebraicIndependent_pair_X_of_not_mem_supported {F : Type*} [Fiel
           exact he₀K
         ext a
         fin_cases a <;> assumption
-      simp [hsing]
+      simp [hsing.symm]
     · intro hnot
       exact False.elim (hnot he₀_top)
   have hq_deg : q.weightedTotalDegree w = 0 := by
@@ -984,7 +994,7 @@ private lemma weightInitialForm_aeval_mem_adjoin {F : Type*} [Field F]
           ((isWeightedHomogeneous_C 1 r).weighted_total_degree (C_ne_zero.mpr hr)))
     have hweight : Finsupp.weight d m = m 0 * d 0 + m 1 * d 1 := by
       rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_two]
-      simp [smul_eq_mul]
+      simp
     calc (C r * (c 0 ^ m 0 * c 1 ^ m 1)).weightedTotalDegree 1
         ≤ (C r).weightedTotalDegree 1 + (c 0 ^ m 0 * c 1 ^ m 1).weightedTotalDegree 1 :=
           weightedTotalDegree_mul_le 1 _ _
@@ -1427,7 +1437,7 @@ theorem exists_tame_not_mem_adjoin_of_not_pairwise_algIndep
       simp only [map_sub, map_pow, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one]
       ring
     have h0 := hinj (X 0 ^ 3 - X 1 ^ 2 : MvPolynomial (Fin 2) F) hq
-    have hne : Finsupp.single (1 : Fin 2) 2 ≠ Finsupp.single (0 : Fin 2) 3 := fun heq ↦ by
+    have hne : Finsupp.single (0 : Fin 2) 3 ≠ Finsupp.single (1 : Fin 2) 2 := fun heq ↦ by
       simpa using DFunLike.congr_fun heq 0
     have hc := congr_arg (fun p : MvPolynomial (Fin 2) F ↦ p.coeff (Finsupp.single 0 3)) h0
     simp [X_pow_eq_monomial, coeff_monomial, hne] at hc

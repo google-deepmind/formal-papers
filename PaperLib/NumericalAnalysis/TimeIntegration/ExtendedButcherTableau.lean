@@ -64,6 +64,11 @@ Kastlunger and Wanner (1972), Hairer and Wanner (1973), and Hairer, Nørsett, an
 - References: K. H. Kastlunger and G. Wanner, Computing 9 (1972), 9–24; E. Hairer and G. Wanner,
   Computing 11 (1973), 287–303; E. Hairer, S. P. Nørsett, and G. Wanner, *Solving Ordinary
   Differential Equations I*, 2nd ed., Springer (1993), §II.13.
+
+## References
+
+* Jeremy Chouchoulis, Jochen Schütz, *Jacobian-free implicit MDRK methods for stiff systems of
+  ODEs*, arXiv:2302.02882 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -111,15 +116,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- The exact autonomous Lie-derivative jet family `D_k = J_{k+1}(Φ)` (`k : Fin r`) associated
 with an autonomous vector field `Φ : E → E`. -/
 noncomputable def exactJets (Φ : E → E) (r : ℕ) : Fin r → E → E :=
-  fun k ↦ ODE.autonomousJet Φ (k.1 + 1)
+  fun k ↦ ODE.autonomousJet Φ (k.val + 1)
 
 /-- Definitional unfolding of `exactJets`. -/
 lemma exactJets_def (Φ : E → E) (r : ℕ) :
-    exactJets Φ r = fun k ↦ ODE.autonomousJet Φ (k.1 + 1) := rfl
+    exactJets Φ r = fun k ↦ ODE.autonomousJet Φ (k.val + 1) := rfl
 
 /-- Pointwise evaluation of `exactJets`. -/
 @[simp, grind =] lemma exactJets_apply (Φ : E → E) {r : ℕ} (k : Fin r) (u : E) :
-    exactJets Φ r k u = ODE.autonomousJet Φ (k.1 + 1) u := rfl
+    exactJets Φ r k u = ODE.autonomousJet Φ (k.val + 1) u := rfl
 end ExactJets
 
 namespace ExtendedButcherTableau
@@ -157,17 +162,17 @@ theorem IsExplicit.isDiagonallyImplicit {T : ExtendedButcherTableau r s} (h : T.
 /-- An extended Butcher tableau has an explicit first stage at `c_0 = 0` if whenever stage index
 `l` has value `0`, its node vanishes and row `l` of every coupling matrix vanishes. -/
 def HasExplicitFirstStage (T : ExtendedButcherTableau r s) : Prop :=
-  ∀ l : Fin s, l.1 = 0 → T.nodes l = 0 ∧ ∀ k : Fin r, ∀ ν : Fin s, T.matrix k l ν = 0
+  ∀ l : Fin s, l.val = 0 → T.nodes l = 0 ∧ ∀ k : Fin r, ∀ ν : Fin s, T.matrix k l ν = 0
 
 /-- Definitional unfolding of `HasExplicitFirstStage`. -/
 lemma hasExplicitFirstStage_def (T : ExtendedButcherTableau r s) :
     T.HasExplicitFirstStage =
-      ∀ l : Fin s, l.1 = 0 → T.nodes l = 0 ∧ ∀ k : Fin r, ∀ ν : Fin s, T.matrix k l ν = 0 := rfl
+      ∀ l : Fin s, l.val = 0 → T.nodes l = 0 ∧ ∀ k : Fin r, ∀ ν : Fin s, T.matrix k l ν = 0 := rfl
 
 /-- Characterization of `HasExplicitFirstStage`. -/
 @[simp, grind =] lemma hasExplicitFirstStage_iff {T : ExtendedButcherTableau r s} :
     T.HasExplicitFirstStage ↔
-      ∀ l : Fin s, l.1 = 0 → T.nodes l = 0 ∧ ∀ k : Fin r, ∀ ν : Fin s, T.matrix k l ν = 0 :=
+      ∀ l : Fin s, l.val = 0 → T.nodes l = 0 ∧ ∀ k : Fin r, ∀ ν : Fin s, T.matrix k l ν = 0 :=
   Iff.rfl
 
 /-- At `r = 1`, `IsExplicit` agrees with `ButcherTableau.IsExplicit` under `equivButcherTableau`. -/
@@ -212,19 +217,19 @@ variable {r s : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E]
 `D : Fin r → E → E`, step size `h : ℝ`, and initial state `y₀ : E`. -/
 def stageMap (T : ExtendedButcherTableau r s) (D : Fin r → E → E) (h : ℝ) (y₀ : E)
     (Y : Fin s → E) (l : Fin s) : E :=
-  y₀ + ∑ k : Fin r, h ^ (k.1 + 1) • ∑ ν : Fin s, T.matrix k l ν • D k (Y ν)
+  y₀ + ∑ k : Fin r, h ^ (k.val + 1) • ∑ ν : Fin s, T.matrix k l ν • D k (Y ν)
 
 /-- Definitional unfolding of `stageMap`. -/
 lemma stageMap_def (T : ExtendedButcherTableau r s) (D : Fin r → E → E) (h : ℝ) (y₀ : E)
     (Y : Fin s → E) :
     T.stageMap D h y₀ Y = fun l ↦
-      y₀ + ∑ k : Fin r, h ^ (k.1 + 1) • ∑ ν : Fin s, T.matrix k l ν • D k (Y ν) := rfl
+      y₀ + ∑ k : Fin r, h ^ (k.val + 1) • ∑ ν : Fin s, T.matrix k l ν • D k (Y ν) := rfl
 
 /-- Componentwise evaluation of `stageMap` at stage `l : Fin s`. -/
 @[simp, grind =] lemma stageMap_apply (T : ExtendedButcherTableau r s) (D : Fin r → E → E)
     (h : ℝ) (y₀ : E) (Y : Fin s → E) (l : Fin s) :
     T.stageMap D h y₀ Y l =
-      y₀ + ∑ k : Fin r, h ^ (k.1 + 1) • ∑ ν : Fin s, T.matrix k l ν • D k (Y ν) := rfl
+      y₀ + ∑ k : Fin r, h ^ (k.val + 1) • ∑ ν : Fin s, T.matrix k l ν • D k (Y ν) := rfl
 
 /-- At zero step size `h = 0`, `stageMap` collapses identically to the constant tuple `y₀`. -/
 @[simp, grind =] lemma stageMap_zero_step (T : ExtendedButcherTableau r s) (D : Fin r → E → E)
@@ -233,18 +238,18 @@ lemma stageMap_def (T : ExtendedButcherTableau r s) (D : Fin r → E → E) (h :
 /-- Parametric multiderivative Runge–Kutta stage readout map advancing `y₀` via stage tuple `Y`. -/
 def stageOut (T : ExtendedButcherTableau r s) (D : Fin r → E → E) (h : ℝ) (y₀ : E)
     (Y : Fin s → E) : E :=
-  y₀ + ∑ k : Fin r, h ^ (k.1 + 1) • ∑ l : Fin s, T.weights k l • D k (Y l)
+  y₀ + ∑ k : Fin r, h ^ (k.val + 1) • ∑ l : Fin s, T.weights k l • D k (Y l)
 
 /-- Definitional unfolding of `stageOut`. -/
 lemma stageOut_def (T : ExtendedButcherTableau r s) (D : Fin r → E → E) (h : ℝ) :
     T.stageOut D h = fun y₀ Y ↦
-      y₀ + ∑ k : Fin r, h ^ (k.1 + 1) • ∑ l : Fin s, T.weights k l • D k (Y l) := rfl
+      y₀ + ∑ k : Fin r, h ^ (k.val + 1) • ∑ l : Fin s, T.weights k l • D k (Y l) := rfl
 
 /-- Evaluation formula for `stageOut`. -/
 @[simp, grind =] lemma stageOut_apply (T : ExtendedButcherTableau r s) (D : Fin r → E → E)
     (h : ℝ) (y₀ : E) (Y : Fin s → E) :
     T.stageOut D h y₀ Y =
-      y₀ + ∑ k : Fin r, h ^ (k.1 + 1) • ∑ l : Fin s, T.weights k l • D k (Y l) := rfl
+      y₀ + ∑ k : Fin r, h ^ (k.val + 1) • ∑ l : Fin s, T.weights k l • D k (Y l) := rfl
 
 /-- At zero step size `h = 0`, `stageOut` returns the initial state `y₀`. -/
 @[grind =] theorem stageOut_zero_step (T : ExtendedButcherTableau r s) (D : Fin r → E → E)
@@ -269,7 +274,7 @@ lemma isStageSolution_def (T : ExtendedButcherTableau r s) (D : Fin r → E → 
 theorem isStageSolution_iff_forall {T : ExtendedButcherTableau r s} {D : Fin r → E → E} {h : ℝ}
     {y₀ : E} {Y : Fin s → E} :
     T.IsStageSolution D h y₀ Y ↔ ∀ l : Fin s,
-      y₀ + ∑ k : Fin r, h ^ (k.1 + 1) • ∑ ν : Fin s, T.matrix k l ν • D k (Y ν) = Y l :=
+      y₀ + ∑ k : Fin r, h ^ (k.val + 1) • ∑ ν : Fin s, T.matrix k l ν • D k (Y ν) = Y l :=
   funext_iff
 
 /-- At step size `h = 0`, `Y` solves the stage equations if and only if `Y = fun _ ↦ y₀`. -/
@@ -298,7 +303,7 @@ theorem isStageSolution_one_iff_butcherTableau (T : ExtendedButcherTableau 1 s)
 /-- If `T` has an explicit first stage, the `0`-th stage component equals `y₀` unconditionally. -/
 theorem HasExplicitFirstStage.stageMap_apply_of_val_zero {T : ExtendedButcherTableau r s}
     (hT : T.HasExplicitFirstStage) (D : Fin r → E → E) (h : ℝ) (y₀ : E) (Y : Fin s → E)
-    {l : Fin s} (hl : l.1 = 0) : T.stageMap D h y₀ Y l = y₀ := by
+    {l : Fin s} (hl : l.val = 0) : T.stageMap D h y₀ Y l = y₀ := by
   simp [stageMap_apply, (hT l hl).2]
 
 /-- Stage-by-stage triangular decoupling of `IsStageSolution` for diagonally implicit tableaux:
@@ -307,14 +312,14 @@ theorem IsDiagonallyImplicit.isStageSolution_iff {T : ExtendedButcherTableau r s
     (hT : T.IsDiagonallyImplicit) {D : Fin r → E → E} {h : ℝ} {y₀ : E} {Y : Fin s → E} :
     T.IsStageSolution D h y₀ Y ↔
       ∀ l : Fin s, Y l = y₀ + ∑ k : Fin r,
-        (h ^ (k.1 + 1) • ∑ ν ∈ Finset.univ.filter (· < l), T.matrix k l ν • D k (Y ν) +
-          (h ^ (k.1 + 1) * T.matrix k l l) • D k (Y l)) := by
+        (h ^ (k.val + 1) • ∑ ν ∈ Finset.univ.filter (· < l), T.matrix k l ν • D k (Y ν) +
+          (h ^ (k.val + 1) * T.matrix k l l) • D k (Y l)) := by
   rw [isStageSolution_iff_forall]
   refine forall_congr' fun l ↦ ?_
   have hrow : ∀ k : Fin r,
-      h ^ (k.1 + 1) • ∑ ν : Fin s, T.matrix k l ν • D k (Y ν) =
-        h ^ (k.1 + 1) • ∑ ν ∈ Finset.univ.filter (· < l), T.matrix k l ν • D k (Y ν) +
-          (h ^ (k.1 + 1) * T.matrix k l l) • D k (Y l) := fun k ↦ by
+      h ^ (k.val + 1) • ∑ ν : Fin s, T.matrix k l ν • D k (Y ν) =
+        h ^ (k.val + 1) • ∑ ν ∈ Finset.univ.filter (· < l), T.matrix k l ν • D k (Y ν) +
+          (h ^ (k.val + 1) * T.matrix k l l) • D k (Y l) := fun k ↦ by
     have hsplit : (∑ ν : Fin s, T.matrix k l ν • D k (Y ν)) =
         (∑ ν ∈ Finset.univ.filter (· < l), T.matrix k l ν • D k (Y ν)) +
           T.matrix k l l • D k (Y l) := by
@@ -332,7 +337,7 @@ extended Butcher tableaux. -/
 theorem IsExplicit.isStageSolution_iff {T : ExtendedButcherTableau r s} (hT : T.IsExplicit)
     {D : Fin r → E → E} {h : ℝ} {y₀ : E} {Y : Fin s → E} :
     T.IsStageSolution D h y₀ Y ↔ ∀ l : Fin s, Y l = y₀ + ∑ k : Fin r,
-      h ^ (k.1 + 1) • ∑ ν ∈ Finset.univ.filter (· < l), T.matrix k l ν • D k (Y ν) := by
+      h ^ (k.val + 1) • ∑ ν ∈ Finset.univ.filter (· < l), T.matrix k l ν • D k (Y ν) := by
   rw [hT.isDiagonallyImplicit.isStageSolution_iff]
   exact forall_congr' fun l ↦ by simp [hT _ l l le_rfl]
 end StageOperators
@@ -351,7 +356,7 @@ lemma exactStageMap_def (T : ExtendedButcherTableau r s) (Φ : E → E) (h : ℝ
 @[simp, grind =] lemma exactStageMap_apply (T : ExtendedButcherTableau r s) (Φ : E → E) (h : ℝ)
     (y₀ : E) (Y : Fin s → E) (l : Fin s) :
     T.exactStageMap Φ h y₀ Y l = y₀ + ∑ k : Fin r,
-      h ^ (k.1 + 1) • ∑ ν : Fin s, T.matrix k l ν • ODE.autonomousJet Φ (k.1 + 1) (Y ν) := rfl
+      h ^ (k.val + 1) • ∑ ν : Fin s, T.matrix k l ν • ODE.autonomousJet Φ (k.val + 1) (Y ν) := rfl
 
 /-- Exact autonomous multiderivative stage readout map using `exactJets Φ r`. -/
 noncomputable def exactStageOut (T : ExtendedButcherTableau r s) (Φ : E → E) (h : ℝ) (y₀ : E)
@@ -365,7 +370,7 @@ lemma exactStageOut_def (T : ExtendedButcherTableau r s) (Φ : E → E) (h : ℝ
 @[simp, grind =] lemma exactStageOut_apply (T : ExtendedButcherTableau r s) (Φ : E → E) (h : ℝ)
     (y₀ : E) (Y : Fin s → E) :
     T.exactStageOut Φ h y₀ Y = y₀ + ∑ k : Fin r,
-      h ^ (k.1 + 1) • ∑ l : Fin s, T.weights k l • ODE.autonomousJet Φ (k.1 + 1) (Y l) := rfl
+      h ^ (k.val + 1) • ∑ l : Fin s, T.weights k l • ODE.autonomousJet Φ (k.val + 1) (Y l) := rfl
 
 /-- Exact autonomous stage-solution predicate `T.IsStageSolution (exactJets Φ r) h y₀ Y`. -/
 def IsExactStageSolution (T : ExtendedButcherTableau r s) (Φ : E → E) (h : ℝ) (y₀ : E)
@@ -393,18 +398,18 @@ section LocalContractionAndPerturbation
 variable {r s : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 private lemma jet_lincomb_sub (w : Fin r → Fin s → ℝ) (F G : Fin r → Fin s → E) (h : ℝ) :
-    (∑ k : Fin r, h ^ (k.1 + 1) • ∑ ν : Fin s, w k ν • F k ν) -
-      (∑ k : Fin r, h ^ (k.1 + 1) • ∑ ν : Fin s, w k ν • G k ν) =
-      ∑ k : Fin r, h ^ (k.1 + 1) • ∑ ν : Fin s, w k ν • (F k ν - G k ν) := by
+    (∑ k : Fin r, h ^ (k.val + 1) • ∑ ν : Fin s, w k ν • F k ν) -
+      (∑ k : Fin r, h ^ (k.val + 1) • ∑ ν : Fin s, w k ν • G k ν) =
+      ∑ k : Fin r, h ^ (k.val + 1) • ∑ ν : Fin s, w k ν • (F k ν - G k ν) := by
   rw [← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [← smul_sub, ← Finset.sum_sub_distrib]
-  exact congrArg (h ^ (k.1 + 1) • ·) (Finset.sum_congr rfl fun _ _ ↦ (smul_sub _ _ _).symm)
+  exact congrArg (h ^ (k.val + 1) • ·) (Finset.sum_congr rfl fun _ _ ↦ (smul_sub _ _ _).symm)
 
 private lemma norm_jet_lincomb_le {w : Fin r → Fin s → ℝ} {F : Fin r → Fin s → E} {C : ℝ}
     (h : ℝ) (hF : ∀ k ν, ‖F k ν‖ ≤ C) :
-    ‖∑ k : Fin r, h ^ (k.1 + 1) • ∑ ν : Fin s, w k ν • F k ν‖ ≤
-      ∑ k : Fin r, |h| ^ (k.1 + 1) * (∑ ν : Fin s, |w k ν|) * C := by
+    ‖∑ k : Fin r, h ^ (k.val + 1) • ∑ ν : Fin s, w k ν • F k ν‖ ≤
+      ∑ k : Fin r, |h| ^ (k.val + 1) * (∑ ν : Fin s, |w k ν|) * C := by
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
   rw [norm_smul, Real.norm_eq_abs, abs_pow, mul_assoc, Finset.sum_mul]
   refine mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans (Finset.sum_le_sum fun ν _ ↦ ?_))
@@ -418,7 +423,7 @@ theorem stageMap_mem_closedBall (T : ExtendedButcherTableau r s) {D : Fin r → 
     {h R M : ℝ} {y₀ : E} {Y : Fin s → E} (hY : ∀ ν : Fin s, Y ν ∈ Metric.closedBall y₀ R)
     (hM : ∀ k : Fin r, ∀ u ∈ Metric.closedBall y₀ R, ‖D k u‖ ≤ M)
     (hR : ∀ l : Fin s,
-      (∑ k : Fin r, |h| ^ (k.1 + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * max M 0) ≤ R)
+      (∑ k : Fin r, |h| ^ (k.val + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * max M 0) ≤ R)
     (l : Fin s) : T.stageMap D h y₀ Y l ∈ Metric.closedBall y₀ R := by
   rw [Metric.mem_closedBall, dist_eq_norm, stageMap_apply, add_sub_cancel_left]
   exact (norm_jet_lincomb_le h fun k ν ↦ (hM k (Y ν) (hY ν)).trans (le_max_left M 0)).trans (hR l)
@@ -431,7 +436,7 @@ theorem norm_stageMap_sub_le_on_closedBall (T : ExtendedButcherTableau r s) {D :
     (hLip : ∀ k : Fin r, ∀ u ∈ Metric.closedBall y₀ R, ∀ v ∈ Metric.closedBall y₀ R,
       ‖D k u - D k v‖ ≤ L * ‖u - v‖)
     (hθ : ∀ l : Fin s,
-      (∑ k : Fin r, |h| ^ (k.1 + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * L) ≤ θ)
+      (∑ k : Fin r, |h| ^ (k.val + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * L) ≤ θ)
     (l : Fin s) : ‖T.stageMap D h y₀ Y l - T.stageMap D h y₀ Z l‖ ≤ max θ 0 * ‖Y - Z‖ := by
   by_cases hYZ : Y = Z
   · subst hYZ; simp
@@ -464,7 +469,7 @@ theorem norm_sub_le_of_isStageSolution_closedBall (T : ExtendedButcherTableau r 
       ‖D k u - D k v‖ ≤ L * ‖u - v‖)
     (hθ_lt : θ < 1)
     (hθ : ∀ l : Fin s,
-      (∑ k : Fin r, |h| ^ (k.1 + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * L) ≤ θ) :
+      (∑ k : Fin r, |h| ^ (k.val + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * L) ≤ θ) :
     ‖Y - Z‖ ≤ (1 - θ)⁻¹ * ‖T.stageMap D h y₀ Z - Z‖ := by
   by_cases hYZ : Y = Z
   · subst hYZ
@@ -504,7 +509,7 @@ theorem eq_of_isStageSolution_closedBall (T : ExtendedButcherTableau r s)
       ‖D k u - D k v‖ ≤ L * ‖u - v‖)
     (hθ_lt : θ < 1)
     (hθ : ∀ l : Fin s,
-      (∑ k : Fin r, |h| ^ (k.1 + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * L) ≤ θ) : Y₁ = Y₂ := by
+      (∑ k : Fin r, |h| ^ (k.val + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * L) ≤ θ) : Y₁ = Y₂ := by
   have hbd := T.norm_sub_le_of_isStageSolution_closedBall hY₁_sol hY₁ hY₂ hLip hθ_lt hθ
   rwa [hY₂_sol, sub_self, norm_zero, mul_zero, norm_le_zero_iff, sub_eq_zero] at hbd
 
@@ -520,8 +525,8 @@ theorem norm_stage_sub_of_two_jets_le (T : ExtendedButcherTableau r s)
       ‖D₁ k u - D₁ k v‖ ≤ L * ‖u - v‖)
     (hθ_lt : θ < 1)
     (hθ : ∀ l : Fin s,
-      (∑ k : Fin r, |h| ^ (k.1 + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * L) ≤ θ) :
-    ‖Y₁ - Y₂‖ ≤ (1 - θ)⁻¹ * ‖fun l ↦ ∑ k : Fin r, h ^ (k.1 + 1) • ∑ ν : Fin s,
+      (∑ k : Fin r, |h| ^ (k.val + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * L) ≤ θ) :
+    ‖Y₁ - Y₂‖ ≤ (1 - θ)⁻¹ * ‖fun l ↦ ∑ k : Fin r, h ^ (k.val + 1) • ∑ ν : Fin s,
       T.matrix k l ν • (D₁ k (Y₂ ν) - D₂ k (Y₂ ν))‖ := by
   refine (T.norm_sub_le_of_isStageSolution_closedBall hY₁_sol hY₁ hY₂ hLip hθ_lt hθ).trans_eq ?_
   congr 2; ext l
@@ -540,20 +545,22 @@ theorem norm_stageOut_sub_of_two_jets_le (T : ExtendedButcherTableau r s)
       ‖D₁ k u - D₁ k v‖ ≤ L * ‖u - v‖)
     (hθ_lt : θ < 1)
     (hθ : ∀ l : Fin s,
-      (∑ k : Fin r, |h| ^ (k.1 + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * L) ≤ θ) :
+      (∑ k : Fin r, |h| ^ (k.val + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * L) ≤ θ) :
     ‖T.stageOut D₁ h y₀ Y₁ - T.stageOut D₂ h y₀ Y₂‖ ≤
-      (∑ k : Fin r, |h| ^ (k.1 + 1) * (∑ l : Fin s, |T.weights k l|) * L) *
-        ((1 - θ)⁻¹ * ‖fun l ↦ ∑ k : Fin r, h ^ (k.1 + 1) • ∑ ν : Fin s,
+      (∑ k : Fin r, |h| ^ (k.val + 1) * (∑ l : Fin s, |T.weights k l|) * L) *
+        ((1 - θ)⁻¹ * ‖fun l ↦ ∑ k : Fin r, h ^ (k.val + 1) • ∑ ν : Fin s,
           T.matrix k l ν • (D₁ k (Y₂ ν) - D₂ k (Y₂ ν))‖) +
-      ‖∑ k : Fin r, h ^ (k.1 + 1) • ∑ l : Fin s, T.weights k l • (D₁ k (Y₂ l) - D₂ k (Y₂ l))‖ := by
+      ‖∑ k : Fin r, h ^ (k.val +
+          1) • ∑ l : Fin s, T.weights k l • (D₁ k (Y₂ l) - D₂ k (Y₂ l))‖ := by
   have hsplit : T.stageOut D₁ h y₀ Y₁ - T.stageOut D₂ h y₀ Y₂ =
-      (∑ k : Fin r, h ^ (k.1 + 1) • ∑ l : Fin s, T.weights k l • (D₁ k (Y₁ l) - D₁ k (Y₂ l))) +
-      (∑ k : Fin r, h ^ (k.1 + 1) • ∑ l : Fin s, T.weights k l • (D₁ k (Y₂ l) - D₂ k (Y₂ l))) := by
+      (∑ k : Fin r, h ^ (k.val + 1) • ∑ l : Fin s, T.weights k l • (D₁ k (Y₁ l) - D₁ k (Y₂ l))) +
+      (∑ k : Fin r, h ^ (k.val +
+          1) • ∑ l : Fin s, T.weights k l • (D₁ k (Y₂ l) - D₂ k (Y₂ l))) := by
     rw [← jet_lincomb_sub T.weights, ← jet_lincomb_sub T.weights, stageOut_apply, stageOut_apply]
     abel
   rw [hsplit]
   refine (norm_add_le _ _).trans (add_le_add ?_ le_rfl)
-  have hw_nn : 0 ≤ ∑ k : Fin r, |h| ^ (k.1 + 1) * (∑ l : Fin s, |T.weights k l|) * L :=
+  have hw_nn : 0 ≤ ∑ k : Fin r, |h| ^ (k.val + 1) * (∑ l : Fin s, |T.weights k l|) * L :=
     Finset.sum_nonneg fun k _ ↦ mul_nonneg
       (mul_nonneg (pow_nonneg (abs_nonneg h) _) (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)) hL
   refine (norm_jet_lincomb_le h fun k l ↦ (hLip k (Y₁ l) (hY₁ l) (Y₂ l) (hY₂ l)).trans
@@ -591,21 +598,21 @@ theorem localStepThreshold_le_one (T : ExtendedButcherTableau r s) (R M L : ℝ)
 
 private lemma row_sum_le_of_abs_le_localStepThreshold (T : ExtendedButcherTableau r s)
     {R M L h : ℝ} (hh : |h| ≤ T.localStepThreshold R M L) (l : Fin s) :
-    (∑ k : Fin r, |h| ^ (k.1 + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * max M 0) ≤ R ∧
-      (∑ k : Fin r, |h| ^ (k.1 + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * max L 0) ≤ 1 / 2 := by
+    (∑ k : Fin r, |h| ^ (k.val + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * max M 0) ≤ R ∧
+      (∑ k : Fin r, |h| ^ (k.val + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * max L 0) ≤ 1 / 2 := by
   have hh1 : |h| ≤ 1 := hh.trans (T.localStepThreshold_le_one R M L)
   have hhR : |h| ≤ R / (T.totalMatrixNorm * max M 0 + 1) :=
     hh.trans ((min_le_right _ _).trans (min_le_left _ _))
   have hhL : |h| ≤ (1 / 2) / (T.totalMatrixNorm * max L 0 + 1) :=
     hh.trans ((min_le_right _ _).trans (min_le_right _ _))
   have hbound : ∀ (C : ℝ), 0 ≤ C →
-      (∑ k : Fin r, |h| ^ (k.1 + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * C) ≤
+      (∑ k : Fin r, |h| ^ (k.val + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * C) ≤
         |h| * (T.totalMatrixNorm * C + 1) := fun C hC ↦ by
     calc
-      (∑ k : Fin r, |h| ^ (k.1 + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * C)
+      (∑ k : Fin r, |h| ^ (k.val + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * C)
           ≤ ∑ k : Fin r, |h| * (∑ ν : Fin s, |T.matrix k l ν|) * C :=
         Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
-          (pow_le_of_le_one (abs_nonneg h) hh1 (Nat.succ_ne_zero k.1))
+          (pow_le_of_le_one (abs_nonneg h) hh1 (Nat.succ_ne_zero k.val))
           (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)) hC
       _ = |h| * ((∑ k : Fin r, ∑ ν : Fin s, |T.matrix k l ν|) * C) := by
         simp_rw [mul_assoc, ← Finset.mul_sum, ← Finset.sum_mul]
@@ -647,9 +654,9 @@ theorem existsUnique_isStageSolution_closedBall_of_le (T : ExtendedButcherTablea
     (hLip : ∀ k : Fin r, ∀ u ∈ Metric.closedBall y₀ R, ∀ v ∈ Metric.closedBall y₀ R,
       ‖D k u - D k v‖ ≤ L * ‖u - v‖)
     (hR_bd : ∀ l : Fin s,
-      (∑ k : Fin r, |h| ^ (k.1 + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * max M 0) ≤ R)
+      (∑ k : Fin r, |h| ^ (k.val + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * max M 0) ≤ R)
     (hθ_bd : ∀ l : Fin s,
-      (∑ k : Fin r, |h| ^ (k.1 + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * max L 0) ≤ θ) :
+      (∑ k : Fin r, |h| ^ (k.val + 1) * (∑ ν : Fin s, |T.matrix k l ν|) * max L 0) ≤ θ) :
     ∃! Y : Fin s → E, (∀ l : Fin s, Y l ∈ Metric.closedBall y₀ R) ∧
       T.IsStageSolution D h y₀ Y := by
   let S : Set (Fin s → E) := {Y | ∀ l : Fin s, Y l ∈ Metric.closedBall y₀ R}
@@ -665,10 +672,11 @@ theorem existsUnique_isStageSolution_closedBall_of_le (T : ExtendedButcherTablea
     (hLip k u hu v hv).trans (mul_le_mul_of_nonneg_right (le_max_left L 0) (norm_nonneg _))
   have hcontr : ContractingWith ⟨θ, hθ.1⟩ (hmaps.restrict (T.stageMap D h y₀) S S) := by
     refine ⟨by exact_mod_cast hθ.2, LipschitzWith.of_dist_le_mul fun Y Z ↦ ?_⟩
-    change dist (T.stageMap D h y₀ Y.1) (T.stageMap D h y₀ Z.1) ≤ θ * dist Y.1 Z.1
+    change dist (T.stageMap D h y₀ Y.val) (T.stageMap D h y₀ Z.val) ≤ θ * dist Y.val Z.val
     rw [dist_eq_norm, dist_eq_norm]
     refine (pi_norm_le_iff_of_nonneg (mul_nonneg hθ.1 (norm_nonneg _))).2 fun l ↦ ?_
-    simpa [max_eq_left hθ.1] using T.norm_stageMap_sub_le_on_closedBall Y.2 Z.2 hLip' hθ_bd l
+    simpa [max_eq_left hθ.1] using T.norm_stageMap_sub_le_on_closedBall Y.property Z.property
+        hLip' hθ_bd l
   have hy₀_mem : (fun _ : Fin s ↦ y₀) ∈ S := fun _ ↦ Metric.mem_closedBall_self hR₀
   obtain ⟨Y, hY_mem, hY_fix, -, -⟩ :=
     hcontr.exists_fixedPoint' hS_closed.isComplete hmaps hy₀_mem (edist_ne_top _ _)
@@ -702,22 +710,24 @@ variable {r s : ℕ}
 polynomials of degree `< q` via nodal jet evaluations up to order `r`. -/
 def HasQuadratureOrder (T : ExtendedButcherTableau r s) (q : ℕ) : Prop :=
   ∀ m ∈ Finset.Icc 1 q,
-    (∑ k : Fin r, if k.1 + 1 ≤ m then
-      ∑ l : Fin s, T.weights k l * T.nodes l ^ (m - (k.1 + 1)) / ((m - (k.1 + 1)).factorial : ℝ)
+    (∑ k : Fin r, if k.val + 1 ≤ m then
+      ∑ l : Fin s, T.weights k l * T.nodes l ^ (m - (k.val + 1)) / ((m - (k.val + 1)).factorial : ℝ)
     else 0) = 1 / (m.factorial : ℝ)
 
 /-- Definitional unfolding of `HasQuadratureOrder`. -/
 lemma hasQuadratureOrder_def (T : ExtendedButcherTableau r s) (q : ℕ) :
     T.HasQuadratureOrder q = ∀ m ∈ Finset.Icc 1 q,
-      (∑ k : Fin r, if k.1 + 1 ≤ m then
-        ∑ l : Fin s, T.weights k l * T.nodes l ^ (m - (k.1 + 1)) / ((m - (k.1 + 1)).factorial : ℝ)
+      (∑ k : Fin r, if k.val + 1 ≤ m then
+        ∑ l : Fin s, T.weights k l * T.nodes l ^ (m - (k.val + 1)) / ((m - (k.val +
+            1)).factorial : ℝ)
       else 0) = 1 / (m.factorial : ℝ) := rfl
 
 /-- Characterization of `HasQuadratureOrder`. -/
 @[simp, grind =] lemma hasQuadratureOrder_iff {T : ExtendedButcherTableau r s} {q : ℕ} :
     T.HasQuadratureOrder q ↔ ∀ m ∈ Finset.Icc 1 q,
-      (∑ k : Fin r, if k.1 + 1 ≤ m then
-        ∑ l : Fin s, T.weights k l * T.nodes l ^ (m - (k.1 + 1)) / ((m - (k.1 + 1)).factorial : ℝ)
+      (∑ k : Fin r, if k.val + 1 ≤ m then
+        ∑ l : Fin s, T.weights k l * T.nodes l ^ (m - (k.val + 1)) / ((m - (k.val +
+            1)).factorial : ℝ)
       else 0) = 1 / (m.factorial : ℝ) := Iff.rfl
 
 /-- Every extended Butcher tableau vacuously has quadrature order `0`. -/
@@ -733,22 +743,25 @@ theorem HasQuadratureOrder.mono {T : ExtendedButcherTableau r s} {q₁ q₂ : �
 degree-`q` polynomials at every stage abscissa `c_l`. -/
 def HasStageOrder (T : ExtendedButcherTableau r s) (q : ℕ) : Prop :=
   ∀ l : Fin s, ∀ m ∈ Finset.Icc 1 q,
-    (∑ k : Fin r, if k.1 + 1 ≤ m then
-      ∑ ν : Fin s, T.matrix k l ν * T.nodes ν ^ (m - (k.1 + 1)) / ((m - (k.1 + 1)).factorial : ℝ)
+    (∑ k : Fin r, if k.val + 1 ≤ m then
+      ∑ ν : Fin s, T.matrix k l ν * T.nodes ν ^ (m - (k.val + 1)) / ((m - (k.val +
+          1)).factorial : ℝ)
     else 0) = T.nodes l ^ m / (m.factorial : ℝ)
 
 /-- Definitional unfolding of `HasStageOrder`. -/
 lemma hasStageOrder_def (T : ExtendedButcherTableau r s) (q : ℕ) :
     T.HasStageOrder q = ∀ l : Fin s, ∀ m ∈ Finset.Icc 1 q,
-      (∑ k : Fin r, if k.1 + 1 ≤ m then
-        ∑ ν : Fin s, T.matrix k l ν * T.nodes ν ^ (m - (k.1 + 1)) / ((m - (k.1 + 1)).factorial : ℝ)
+      (∑ k : Fin r, if k.val + 1 ≤ m then
+        ∑ ν : Fin s, T.matrix k l ν * T.nodes ν ^ (m - (k.val + 1)) / ((m - (k.val +
+            1)).factorial : ℝ)
       else 0) = T.nodes l ^ m / (m.factorial : ℝ) := rfl
 
 /-- Characterization of `HasStageOrder`. -/
 @[simp, grind =] lemma hasStageOrder_iff {T : ExtendedButcherTableau r s} {q : ℕ} :
     T.HasStageOrder q ↔ ∀ l : Fin s, ∀ m ∈ Finset.Icc 1 q,
-      (∑ k : Fin r, if k.1 + 1 ≤ m then
-        ∑ ν : Fin s, T.matrix k l ν * T.nodes ν ^ (m - (k.1 + 1)) / ((m - (k.1 + 1)).factorial : ℝ)
+      (∑ k : Fin r, if k.val + 1 ≤ m then
+        ∑ ν : Fin s, T.matrix k l ν * T.nodes ν ^ (m - (k.val + 1)) / ((m - (k.val +
+            1)).factorial : ℝ)
       else 0) = T.nodes l ^ m / (m.factorial : ℝ) := Iff.rfl
 
 /-- Every extended Butcher tableau vacuously has stage order `0`. -/
@@ -844,7 +857,7 @@ private lemma exists_closedBall_jet_bounds {Φ : E → E} (hΦ : ContDiff ℝ (r
         ‖exactJets Φ r k u - exactJets Φ r k v‖ ≤ L * ‖u - v‖) := by
   have hc1 : ∀ k : Fin r, ContDiff ℝ 1 (exactJets Φ r k) := fun k ↦ by
     rw [exactJets_def]
-    exact ODE.contDiff_autonomousJet hΦ (by exact_mod_cast (by omega : 1 + (k.1 + 1) ≤ r + 1))
+    exact ODE.contDiff_autonomousJet hΦ (by exact_mod_cast (by omega : 1 + (k.val + 1) ≤ r + 1))
   have hinter : (⋂ k : Fin r,
       {u : E | ‖fderiv ℝ (exactJets Φ r k) u‖ ≤ ‖fderiv ℝ (exactJets Φ r k) y₀‖ + 1}) ∈ 𝓝 y₀ :=
     Filter.iInter_mem.mpr fun k ↦
@@ -929,11 +942,11 @@ private lemma hermite_birkhoff_defect_isBigO {y : ℝ → E} {q : ℕ} (hr : 1 �
     (hy : ContDiff ℝ ((q + r + 1 : ℕ) : ℕ∞ω) y) (w : Fin r → Fin s → ℝ) (c : Fin s → ℝ)
     (ξ t₀ : ℝ)
     (hord : ∀ m ∈ Finset.Icc 1 q,
-      (∑ k : Fin r, if k.1 + 1 ≤ m then
-        ∑ ν : Fin s, w k ν * c ν ^ (m - (k.1 + 1)) / ((m - (k.1 + 1)).factorial : ℝ)
+      (∑ k : Fin r, if k.val + 1 ≤ m then
+        ∑ ν : Fin s, w k ν * c ν ^ (m - (k.val + 1)) / ((m - (k.val + 1)).factorial : ℝ)
       else 0) = ξ ^ m / (m.factorial : ℝ)) :
-    (fun h : ℝ ↦ (y t₀ + ∑ k : Fin r, h ^ (k.1 + 1) •
-      ∑ ν : Fin s, w k ν • iteratedDeriv (k.1 + 1) y (t₀ + c ν * h)) - y (t₀ + ξ * h))
+    (fun h : ℝ ↦ (y t₀ + ∑ k : Fin r, h ^ (k.val + 1) •
+      ∑ ν : Fin s, w k ν • iteratedDeriv (k.val + 1) y (t₀ + c ν * h)) - y (t₀ + ξ * h))
         =O[𝓝 0] fun h ↦ h ^ (q + 1) := by
   let P_rhs : ℝ → E := fun h ↦
     ∑ m ∈ Finset.range (q + 1), ((ξ * h) ^ m / (m.factorial : ℝ)) • iteratedDeriv m y t₀
@@ -941,21 +954,21 @@ private lemma hermite_birkhoff_defect_isBigO {y : ℝ → E} {q : ℕ} (hr : 1 �
     hy.of_le (by exact_mod_cast (by omega : q + 1 ≤ q + r + 1))
   have hR_rhs := taylor_comp_linear_isBigO hy_q1 t₀ ξ
   let P_k : Fin r → ℝ → E := fun k h ↦
-    ∑ m ∈ Finset.Icc 1 q, ((if k.1 + 1 ≤ m then
-      ∑ ν : Fin s, w k ν * c ν ^ (m - (k.1 + 1)) / ((m - (k.1 + 1)).factorial : ℝ)
+    ∑ m ∈ Finset.Icc 1 q, ((if k.val + 1 ≤ m then
+      ∑ ν : Fin s, w k ν * c ν ^ (m - (k.val + 1)) / ((m - (k.val + 1)).factorial : ℝ)
     else 0) * h ^ m) • iteratedDeriv m y t₀
   have hR_k : ∀ k : Fin r, (fun h : ℝ ↦
-      h ^ (k.1 + 1) • (∑ ν : Fin s, w k ν • iteratedDeriv (k.1 + 1) y (t₀ + c ν * h)) - P_k k h)
+      h ^ (k.val + 1) • (∑ ν : Fin s, w k ν • iteratedDeriv (k.val + 1) y (t₀ + c ν * h)) - P_k k h)
         =O[𝓝 0] fun h ↦ h ^ (q + 1) := fun k ↦ by
-    by_cases hk : k.1 + 1 ≤ q
-    · set d := q - (k.1 + 1)
-      have hdk : (d + 1) + (k.1 + 1) = q + 1 := by omega
-      have hgk_cd : ContDiff ℝ ((d + 1 : ℕ) : ℕ∞ω) (iteratedDeriv (k.1 + 1) y) :=
+    by_cases hk : k.val + 1 ≤ q
+    · set d := q - (k.val + 1)
+      have hdk : (d + 1) + (k.val + 1) = q + 1 := by omega
+      have hgk_cd : ContDiff ℝ ((d + 1 : ℕ) : ℕ∞ω) (iteratedDeriv (k.val + 1) y) :=
         contDiff_iteratedDeriv_add (hy_q1.of_le (by exact_mod_cast hdk.le))
-      have hν_bigO : ∀ ν : Fin s, (fun h : ℝ ↦ h ^ (k.1 + 1) • (w k ν •
-          (iteratedDeriv (k.1 + 1) y (t₀ + c ν * h) - ∑ j ∈ Finset.range (d + 1),
+      have hν_bigO : ∀ ν : Fin s, (fun h : ℝ ↦ h ^ (k.val + 1) • (w k ν •
+          (iteratedDeriv (k.val + 1) y (t₀ + c ν * h) - ∑ j ∈ Finset.range (d + 1),
             ((c ν * h) ^ j / (j.factorial : ℝ)) •
-              iteratedDeriv j (iteratedDeriv (k.1 + 1) y) t₀))) =O[𝓝 0] fun h ↦ h ^ (q + 1) :=
+              iteratedDeriv j (iteratedDeriv (k.val + 1) y) t₀))) =O[𝓝 0] fun h ↦ h ^ (q + 1) :=
         fun ν ↦ by
           obtain ⟨C, hC⟩ := ((taylor_comp_linear_isBigO hgk_cd t₀ (c ν)).const_smul_left
             (w k ν)).bound
@@ -972,21 +985,21 @@ private lemma hermite_birkhoff_defect_isBigO {y : ℝ → E} {q : ℕ} (hr : 1 �
       simp_rw [smul_sub, Finset.sum_sub_distrib, ← Finset.smul_sum]
       congr 1
       have hiter_eq : ∀ j : ℕ,
-          iteratedDeriv j (iteratedDeriv (k.1 + 1) y) t₀ = iteratedDeriv (j + (k.1 + 1)) y t₀ :=
+          iteratedDeriv j (iteratedDeriv (k.val + 1) y) t₀ = iteratedDeriv (j + (k.val + 1)) y t₀ :=
         fun j ↦ by rw [iteratedDeriv_eq_iterate, iteratedDeriv_eq_iterate,
           ← Function.iterate_add_apply, ← iteratedDeriv_eq_iterate]
       simp_rw [hiter_eq, Finset.smul_sum, smul_smul]
       rw [Finset.sum_comm]
       have hbij : (∑ j ∈ Finset.range (d + 1), ∑ ν : Fin s,
-          (h ^ (k.1 + 1) * (w k ν * ((c ν * h) ^ j / (j.factorial : ℝ)))) •
-            iteratedDeriv (j + (k.1 + 1)) y t₀) =
-          ∑ m ∈ Finset.Icc (k.1 + 1) q,
-            ((∑ ν : Fin s, w k ν * c ν ^ (m - (k.1 + 1)) / ((m - (k.1 + 1)).factorial : ℝ)) *
+          (h ^ (k.val + 1) * (w k ν * ((c ν * h) ^ j / (j.factorial : ℝ)))) •
+            iteratedDeriv (j + (k.val + 1)) y t₀) =
+          ∑ m ∈ Finset.Icc (k.val + 1) q,
+            ((∑ ν : Fin s, w k ν * c ν ^ (m - (k.val + 1)) / ((m - (k.val + 1)).factorial : ℝ)) *
               h ^ m) • iteratedDeriv m y t₀ := by
-        refine Finset.sum_bij (fun j _ ↦ j + (k.1 + 1))
+        refine Finset.sum_bij (fun j _ ↦ j + (k.val + 1))
           (fun j hj ↦ Finset.mem_Icc.mpr ⟨by omega, by rw [Finset.mem_range] at hj; omega⟩)
           (fun _ _ _ _ heq ↦ by omega)
-          (fun m hm ↦ ⟨m - (k.1 + 1),
+          (fun m hm ↦ ⟨m - (k.val + 1),
             Finset.mem_range.mpr (by rw [Finset.mem_Icc] at hm; omega),
             by rw [Finset.mem_Icc] at hm; omega⟩)
           fun j _ ↦ ?_
@@ -995,31 +1008,32 @@ private lemma hermite_birkhoff_defect_isBigO {y : ℝ → E} {q : ℕ} (hr : 1 �
         congr 1; rw [mul_pow, pow_add]; ring
       rw [hbij]
       dsimp only [P_k]
-      rw [← Finset.sum_subset (Finset.Icc_subset_Icc_left (by omega : 1 ≤ k.1 + 1))]
+      rw [← Finset.sum_subset (Finset.Icc_subset_Icc_left (by omega : 1 ≤ k.val + 1))]
       · exact Finset.sum_congr rfl fun m hm ↦ by simp [(Finset.mem_Icc.mp hm).1]
       · intro m hm hnot
-        have hkm : ¬ (k.1 + 1 ≤ m) := fun hle ↦
+        have hkm : ¬ (k.val + 1 ≤ m) := fun hle ↦
           hnot (Finset.mem_Icc.mpr ⟨hle, (Finset.mem_Icc.mp hm).2⟩)
         simp [hkm]
     · have hPk0 : ∀ h : ℝ, P_k k h = 0 := fun h ↦ Finset.sum_eq_zero fun m hm ↦ by
-        have hkm : ¬ (k.1 + 1 ≤ m) := fun hle ↦ hk (hle.trans (Finset.mem_Icc.mp hm).2)
+        have hkm : ¬ (k.val + 1 ≤ m) := fun hle ↦ hk (hle.trans (Finset.mem_Icc.mp hm).2)
         simp [hkm]
       simp_rw [hPk0, sub_zero]
-      have hgk_cont : Continuous (iteratedDeriv (k.1 + 1) y) :=
-        hy.continuous_iteratedDeriv (k.1 + 1) (by exact_mod_cast (by omega : k.1 + 1 ≤ q + r + 1))
+      have hgk_cont : Continuous (iteratedDeriv (k.val + 1) y) :=
+        hy.continuous_iteratedDeriv (k.val + 1) (by exact_mod_cast (by omega : k.val + 1 ≤
+            q + r + 1))
       have hinner_cont : Continuous fun h : ℝ ↦
-          ∑ ν : Fin s, w k ν • iteratedDeriv (k.1 + 1) y (t₀ + c ν * h) := by fun_prop
+          ∑ ν : Fin s, w k ν • iteratedDeriv (k.val + 1) y (t₀ + c ν * h) := by fun_prop
       have hc0 : Tendsto (fun h : ℝ ↦
-          ‖∑ ν : Fin s, w k ν • iteratedDeriv (k.1 + 1) y (t₀ + c ν * h)‖) (𝓝 0)
-            (𝓝 ‖∑ ν : Fin s, w k ν • iteratedDeriv (k.1 + 1) y t₀‖) :=
+          ‖∑ ν : Fin s, w k ν • iteratedDeriv (k.val + 1) y (t₀ + c ν * h)‖) (𝓝 0)
+            (𝓝 ‖∑ ν : Fin s, w k ν • iteratedDeriv (k.val + 1) y t₀‖) :=
         hinner_cont.norm.tendsto' 0 _ (by simp)
       refine Asymptotics.IsBigO.of_bound
-        (‖∑ ν : Fin s, w k ν • iteratedDeriv (k.1 + 1) y t₀‖ + 1) ?_
+        (‖∑ ν : Fin s, w k ν • iteratedDeriv (k.val + 1) y t₀‖ + 1) ?_
       filter_upwards [hc0.eventually
-        (ge_mem_nhds (lt_add_one ‖∑ ν : Fin s, w k ν • iteratedDeriv (k.1 + 1) y t₀‖)),
+        (ge_mem_nhds (lt_add_one ‖∑ ν : Fin s, w k ν • iteratedDeriv (k.val + 1) y t₀‖)),
         Metric.closedBall_mem_nhds (0 : ℝ) zero_lt_one] with h hh hh1
       have habs1 : |h| ≤ 1 := by simpa [Real.dist_eq] using hh1
-      have hpow : |h| ^ (k.1 + 1) ≤ |h| ^ (q + 1) :=
+      have hpow : |h| ^ (k.val + 1) ≤ |h| ^ (q + 1) :=
         pow_le_pow_of_le_one (abs_nonneg h) habs1 (by omega)
       rw [norm_smul, Real.norm_eq_abs, abs_pow, Real.norm_eq_abs, abs_pow]
       exact (mul_le_mul hpow hh (norm_nonneg _) (pow_nonneg (abs_nonneg h) _)).trans_eq
@@ -1040,14 +1054,15 @@ private lemma hermite_birkhoff_defect_isBigO {y : ℝ → E} {q : ℕ} (hr : 1 �
   refine ((Asymptotics.IsBigO.sum fun k (_ : k ∈ Finset.univ) ↦ hR_k k).sub hR_rhs).congr'
     (Eventually.of_forall fun h ↦ ?_) EventuallyEq.rfl
   change (∑ k : Fin r, (fun u ↦
-      u ^ (k.1 + 1) • (∑ ν : Fin s, w k ν • iteratedDeriv (k.1 + 1) y (t₀ + c ν * u)) - P_k k u)) h
+      u ^ (k.val + 1) • (∑ ν : Fin s, w k ν • iteratedDeriv (k.val + 1) y (t₀ +
+          c ν * u)) - P_k k u)) h
       - (y (t₀ + ξ * h) - P_rhs h) =
       (y t₀ + ∑ k : Fin r,
-        h ^ (k.1 + 1) • ∑ ν : Fin s, w k ν • iteratedDeriv (k.1 + 1) y (t₀ + c ν * h))
+        h ^ (k.val + 1) • ∑ ν : Fin s, w k ν • iteratedDeriv (k.val + 1) y (t₀ + c ν * h))
       - y (t₀ + ξ * h)
   rw [Finset.sum_apply, Finset.sum_sub_distrib, ← hP_eq h]
   generalize (∑ k : Fin r,
-    h ^ (k.1 + 1) • ∑ ν : Fin s, w k ν • iteratedDeriv (k.1 + 1) y (t₀ + c ν * h)) = S
+    h ^ (k.val + 1) • ∑ ν : Fin s, w k ν • iteratedDeriv (k.val + 1) y (t₀ + c ν * h)) = S
   abel
 
 section CompleteSpace
@@ -1083,9 +1098,9 @@ theorem hasConsistencyOrderOn_of_hasStageOrder_pred {T : ExtendedButcherTableau 
     rw [← contDiffOn_univ]
     exact ODE.contDiffOn_of_hasDerivAt_autonomous isOpen_univ (fun t _ ↦ hy t) hΦ
   have hjet_eq : ∀ (k : Fin r) (t : ℝ),
-      exactJets Φ r k (y t) = iteratedDeriv (k.1 + 1) y t := fun k t ↦ by
+      exactJets Φ r k (y t) = iteratedDeriv (k.val + 1) y t := fun k t ↦ by
     rw [exactJets_apply, ODE.iteratedDeriv_eq_autonomousJet hy hΦ
-      (by exact_mod_cast (by omega : k.1 + 1 - 1 ≤ q + r)) t]
+      (by exact_mod_cast (by omega : k.val + 1 - 1 ≤ q + r)) t]
   let Y_ex : ℝ → Fin s → E := fun h l ↦ y (t₀ + T.nodes l * h)
   have hY_ex_ball : ∀ᶠ h in 𝓝 0, ∀ l : Fin s, Y_ex h l ∈ Metric.closedBall (y t₀) R := by
     refine Filter.eventually_all.mpr fun l ↦ ?_
@@ -1113,10 +1128,10 @@ theorem hasConsistencyOrderOn_of_hasStageOrder_pred {T : ExtendedButcherTableau 
       refine (norm_jet_lincomb_le h fun k l ↦ (hLip k (Y h l) (hYb l) (Y_ex h l) (hYexb l)).trans
         (mul_le_mul_of_nonneg_left (norm_le_pi_norm (Y h - Y_ex h) l) hL)).trans ?_
       calc
-        (∑ k : Fin r, |h| ^ (k.1 + 1) * (∑ l : Fin s, |T.weights k l|) * (L * ‖Y h - Y_ex h‖))
+        (∑ k : Fin r, |h| ^ (k.val + 1) * (∑ l : Fin s, |T.weights k l|) * (L * ‖Y h - Y_ex h‖))
             ≤ ∑ k : Fin r, |h| * (∑ l : Fin s, |T.weights k l|) * (L * ‖Y h - Y_ex h‖) :=
           Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
-            (pow_le_of_le_one (abs_nonneg h) habs1 (Nat.succ_ne_zero k.1))
+            (pow_le_of_le_one (abs_nonneg h) habs1 (Nat.succ_ne_zero k.val))
             (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _))
             (mul_nonneg hL (norm_nonneg _))
         _ = (W * L) * (|h| * ‖Y h - Y_ex h‖) := by
@@ -1193,13 +1208,13 @@ section TaylorTableaux
 `b^{(k+1)}_0 = 1 / (k + 1)!`). -/
 noncomputable def explicitTaylorTableau (r : ℕ) : ExtendedButcherTableau r 1 where
   matrix _ := Matrix.of fun _ _ ↦ 0
-  weights k _ := 1 / ((k.1 + 1).factorial : ℝ)
+  weights k _ := 1 / ((k.val + 1).factorial : ℝ)
   nodes _ := 0
 
 /-- Definitional unfolding of `explicitTaylorTableau`. -/
 lemma explicitTaylorTableau_def (r : ℕ) :
     explicitTaylorTableau r =
-      ⟨fun _ ↦ Matrix.of fun _ _ ↦ 0, fun k _ ↦ 1 / ((k.1 + 1).factorial : ℝ), fun _ ↦ 0⟩ := rfl
+      ⟨fun _ ↦ Matrix.of fun _ _ ↦ 0, fun k _ ↦ 1 / ((k.val + 1).factorial : ℝ), fun _ ↦ 0⟩ := rfl
 
 /-- Coupling matrix entries of `explicitTaylorTableau r` vanish identically. -/
 @[simp, grind =] lemma explicitTaylorTableau_matrix_apply (r : ℕ) (k : Fin r) (l ν : Fin 1) :
@@ -1207,7 +1222,7 @@ lemma explicitTaylorTableau_def (r : ℕ) :
 
 /-- Quadrature weights of `explicitTaylorTableau r` equal `1 / (k + 1)!`. -/
 @[simp, grind =] lemma explicitTaylorTableau_weights_apply (r : ℕ) (k : Fin r) (l : Fin 1) :
-    (explicitTaylorTableau r).weights k l = 1 / ((k.1 + 1).factorial : ℝ) := rfl
+    (explicitTaylorTableau r).weights k l = 1 / ((k.val + 1).factorial : ℝ) := rfl
 
 /-- Stage node of `explicitTaylorTableau r` equals `0`. -/
 @[simp, grind =] lemma explicitTaylorTableau_nodes_apply (r : ℕ) (l : Fin 1) :
@@ -1259,12 +1274,12 @@ theorem explicitTaylorTableau_hasQuadratureOrder (r : ℕ) :
   intro m hm; rw [Finset.mem_Icc] at hm
   let k₀ : Fin r := ⟨m - 1, by omega⟩
   rw [Finset.sum_eq_single k₀]
-  · have hk₀ : k₀.1 + 1 = m := by dsimp [k₀]; omega
+  · have hk₀ : k₀.val + 1 = m := by dsimp [k₀]; omega
     simp [hk₀]
   · intro k _ hne
-    by_cases hkm : k.1 + 1 ≤ m
-    · have hlt : k.1 + 1 < m := lt_of_le_of_ne hkm fun heq ↦ hne (Fin.ext (by dsimp [k₀]; omega))
-      have hsub : m - (k.1 + 1) ≠ 0 := by omega
+    by_cases hkm : k.val + 1 ≤ m
+    · have hlt : k.val + 1 < m := lt_of_le_of_ne hkm fun heq ↦ hne (Fin.ext (by dsimp [k₀]; omega))
+      have hsub : m - (k.val + 1) ≠ 0 := by omega
       simp only [hkm, ↓reduceIte, Fin.sum_univ_one, explicitTaylorTableau_nodes_apply,
         zero_pow hsub, mul_zero, zero_div]
     · simp [hkm]
@@ -1276,13 +1291,13 @@ theorem not_explicitTaylorTableau_hasQuadratureOrder_succ (r : ℕ) :
     ¬ (explicitTaylorTableau r).HasQuadratureOrder (r + 1) := by
   intro hq
   have hm := hq (r + 1) (Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩)
-  have hzero : (∑ k : Fin r, if k.1 + 1 ≤ r + 1 then
+  have hzero : (∑ k : Fin r, if k.val + 1 ≤ r + 1 then
       ∑ l : Fin 1, (explicitTaylorTableau r).weights k l *
-        (explicitTaylorTableau r).nodes l ^ (r + 1 - (k.1 + 1)) /
-        ((r + 1 - (k.1 + 1)).factorial : ℝ) else 0) = 0 := by
+        (explicitTaylorTableau r).nodes l ^ (r + 1 - (k.val + 1)) /
+        ((r + 1 - (k.val + 1)).factorial : ℝ) else 0) = 0 := by
     refine Finset.sum_eq_zero fun k _ ↦ ?_
-    have hle : k.1 + 1 ≤ r + 1 := by omega
-    have hsub : r + 1 - (k.1 + 1) ≠ 0 := by omega
+    have hle : k.val + 1 ≤ r + 1 := by omega
+    have hsub : r + 1 - (k.val + 1) ≠ 0 := by omega
     simp only [hle, ↓reduceIte, Fin.sum_univ_one, explicitTaylorTableau_nodes_apply,
       zero_pow hsub, mul_zero, zero_div]
   rw [hzero] at hm
@@ -1299,25 +1314,25 @@ theorem explicitTaylorTableau_hasConsistencyOrderOn
 /-- The `1`-stage `r`-derivative implicit right-endpoint Taylor tableau (`c = (1)`,
 `a^{(k+1)}_{0,0} = b^{(k+1)}_0 = (-1)^{k+2} / (k + 1)!`). -/
 noncomputable def implicitTaylorTableau (r : ℕ) : ExtendedButcherTableau r 1 where
-  matrix k := Matrix.of fun _ _ ↦ (-1 : ℝ) ^ (k.1 + 2) / ((k.1 + 1).factorial : ℝ)
-  weights k _ := (-1 : ℝ) ^ (k.1 + 2) / ((k.1 + 1).factorial : ℝ)
+  matrix k := Matrix.of fun _ _ ↦ (-1 : ℝ) ^ (k.val + 2) / ((k.val + 1).factorial : ℝ)
+  weights k _ := (-1 : ℝ) ^ (k.val + 2) / ((k.val + 1).factorial : ℝ)
   nodes _ := 1
 
 /-- Definitional unfolding of `implicitTaylorTableau`. -/
 lemma implicitTaylorTableau_def (r : ℕ) :
     implicitTaylorTableau r =
-      ⟨fun k ↦ Matrix.of fun _ _ ↦ (-1 : ℝ) ^ (k.1 + 2) / ((k.1 + 1).factorial : ℝ),
-        fun k _ ↦ (-1 : ℝ) ^ (k.1 + 2) / ((k.1 + 1).factorial : ℝ), fun _ ↦ 1⟩ := rfl
+      ⟨fun k ↦ Matrix.of fun _ _ ↦ (-1 : ℝ) ^ (k.val + 2) / ((k.val + 1).factorial : ℝ),
+        fun k _ ↦ (-1 : ℝ) ^ (k.val + 2) / ((k.val + 1).factorial : ℝ), fun _ ↦ 1⟩ := rfl
 
 /-- Coupling matrix entry formula for `implicitTaylorTableau r`. -/
 @[simp, grind =] lemma implicitTaylorTableau_matrix_apply (r : ℕ) (k : Fin r) (l ν : Fin 1) :
     (implicitTaylorTableau r).matrix k l ν =
-      (-1 : ℝ) ^ (k.1 + 2) / ((k.1 + 1).factorial : ℝ) := rfl
+      (-1 : ℝ) ^ (k.val + 2) / ((k.val + 1).factorial : ℝ) := rfl
 
 /-- Quadrature weight formula for `implicitTaylorTableau r`. -/
 @[simp, grind =] lemma implicitTaylorTableau_weights_apply (r : ℕ) (k : Fin r) (l : Fin 1) :
     (implicitTaylorTableau r).weights k l =
-      (-1 : ℝ) ^ (k.1 + 2) / ((k.1 + 1).factorial : ℝ) := rfl
+      (-1 : ℝ) ^ (k.val + 2) / ((k.val + 1).factorial : ℝ) := rfl
 
 /-- Stage node of `implicitTaylorTableau r` equals `1`. -/
 @[simp, grind =] lemma implicitTaylorTableau_nodes_apply (r : ℕ) (l : Fin 1) :
@@ -1364,8 +1379,8 @@ private lemma alternating_binomial_taylor_sum {m : ℕ} (hm : 1 ≤ m) :
   rw [Finset.sum_congr rfl hterm, ← Finset.sum_div, halt]
 
 private lemma implicitTaylorTableau_order_sum {r m : ℕ} (hm1 : 1 ≤ m) (hmr : m ≤ r) :
-    (∑ k : Fin r, if k.1 + 1 ≤ m then
-      ((-1 : ℝ) ^ (k.1 + 2) / ((k.1 + 1).factorial : ℝ)) / ((m - (k.1 + 1)).factorial : ℝ)
+    (∑ k : Fin r, if k.val + 1 ≤ m then
+      ((-1 : ℝ) ^ (k.val + 2) / ((k.val + 1).factorial : ℝ)) / ((m - (k.val + 1)).factorial : ℝ)
     else 0) = 1 / (m.factorial : ℝ) := by
   rw [Fin.sum_univ_eq_sum_range (fun i ↦ if i + 1 ≤ m then
     ((-1 : ℝ) ^ (i + 2) / ((i + 1).factorial : ℝ)) / ((m - (i + 1)).factorial : ℝ) else 0),

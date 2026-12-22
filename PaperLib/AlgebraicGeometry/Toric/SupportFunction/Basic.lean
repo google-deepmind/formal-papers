@@ -174,12 +174,13 @@ theorem map_zero (ψ : SupportFunction Φ) (h0 : (0 : V) ∈ Φ.support) : ψ �
 /-- Every integral support function is positively homogeneous on `Φ.support`. -/
 @[simp]
 theorem map_nonneg_smul (ψ : SupportFunction Φ) {c : ℝ} (hc : 0 ≤ c) (x : Φ.support) :
-    ψ ⟨c • x.1, Φ.smul_mem_support hc x.2⟩ = c * ψ x := by
-  obtain ⟨σ, hσ, hxσ⟩ := Φ.mem_support.1 x.2
+    ψ ⟨c • x.val, Φ.smul_mem_support hc x.property⟩ = c * ψ x := by
+  obtain ⟨σ, hσ, hxσ⟩ := Φ.mem_support.1 x.property
   obtain ⟨m, hm⟩ := ψ.exists_character σ hσ
-  have hcx : ψ ⟨c • x.1, Φ.smul_mem_support hc x.2⟩ = Φ.lattice.realCharacter m (c • x.1) :=
-    hm (c • x.1) (σ.smul_mem hc hxσ)
-  have hx' : ψ x = Φ.lattice.realCharacter m x.1 := hm x.1 hxσ
+  have hcx : ψ ⟨c • x.val, Φ.smul_mem_support hc x.property⟩ =
+      Φ.lattice.realCharacter m (c • x.val) :=
+    hm (c • x.val) (σ.smul_mem hc hxσ)
+  have hx' : ψ x = Φ.lattice.realCharacter m x.val := hm x.val hxσ
   rw [hcx, hx', map_smul, smul_eq_mul]
 
 section Comap
@@ -190,7 +191,7 @@ variable {N' V' : Type*} [AddCommGroup N'] [AddCommGroup V'] [Module ℝ V'] {i'
 /-- Contravariant pullback of integral support functions along a morphism of fans `Ψ → Φ`. -/
 noncomputable def comap (f : FanHom Ψ Φ) : SupportFunction Φ →+ SupportFunction Ψ where
   toFun ψ :=
-    { toFun := fun x ↦ ψ ⟨f.realMap x.1, f.mapsTo_support x.2⟩
+    { toFun := fun x ↦ ψ ⟨f.realMap x.val, f.mapsTo_support x.property⟩
       exists_character := fun σ hσ ↦ by
         obtain ⟨τ, hτ, hστ⟩ := f.map_cone hσ
         obtain ⟨m, hm⟩ := ψ.exists_character τ hτ
@@ -203,7 +204,7 @@ noncomputable def comap (f : FanHom Ψ Φ) : SupportFunction Φ →+ SupportFunc
 /-- Evaluation of the pulled-back support function `comap f ψ` at a point of `Ψ.support`. -/
 @[simp, grind =]
 theorem comap_apply (f : FanHom Ψ Φ) (ψ : SupportFunction Φ) (x : Ψ.support) :
-    comap f ψ x = ψ ⟨f.realMap x.1, f.mapsTo_support x.2⟩ := (rfl)
+    comap f ψ x = ψ ⟨f.realMap x.val, f.mapsTo_support x.property⟩ := (rfl)
 
 /-- Pulling back along the identity fan morphism is the identity homomorphism. -/
 @[simp]
@@ -221,17 +222,17 @@ end SupportFunction
 
 /-- The global linear support function `x ↦ -m_ℝ(x)` associated with a character `m : N →+ ℤ`. -/
 noncomputable def ofCharacter (Φ : Fan i) (m : N →+ ℤ) : SupportFunction Φ where
-  toFun x := -Φ.lattice.realCharacter m x.1
+  toFun x := -Φ.lattice.realCharacter m x.val
   exists_character _ _ := ⟨-m, fun _ _ ↦ by simp⟩
 
 /-- Definitional unfolding of the function coercion of `Φ.ofCharacter m`. -/
 theorem ofCharacter_def (Φ : Fan i) (m : N →+ ℤ) :
-    ⇑(Φ.ofCharacter m) = fun x : Φ.support ↦ -Φ.lattice.realCharacter m x.1 := (rfl)
+    ⇑(Φ.ofCharacter m) = fun x : Φ.support ↦ -Φ.lattice.realCharacter m x.val := (rfl)
 
 /-- Evaluation of `Φ.ofCharacter m` at a point of `Φ.support`. -/
 @[simp, grind =]
 theorem ofCharacter_apply (Φ : Fan i) (m : N →+ ℤ) (x : Φ.support) :
-    Φ.ofCharacter m x = -Φ.lattice.realCharacter m x.1 := (rfl)
+    Φ.ofCharacter m x = -Φ.lattice.realCharacter m x.val := (rfl)
 
 /-- Bundled additive homomorphism sending `m : N →+ ℤ` to `Φ.ofCharacter m`. -/
 noncomputable def ofCharacterHom (Φ : Fan i) : (N →+ ℤ) →+ SupportFunction Φ where
@@ -261,7 +262,7 @@ variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N �
 private lemma existsUnique_int_neg_apply_rayGenerator (Φ : Fan i) (ψ : SupportFunction Φ)
     (ρ : Φ.Ray) :
     ∃! k : ℤ, (k : ℝ) = -ψ ⟨i (Φ.rayGenerator ρ), Φ.rayGenerator_mem_support ρ⟩ := by
-  obtain ⟨m, hm⟩ := ψ.exists_character ρ.toCone.1 ρ.toCone.2
+  obtain ⟨m, hm⟩ := ψ.exists_character ρ.toCone.val ρ.toCone.property
   have hval : ψ ⟨i (Φ.rayGenerator ρ), Φ.rayGenerator_mem_support ρ⟩ =
       (m (Φ.rayGenerator ρ) : ℝ) := by
     rw [← Φ.lattice.realCharacter_apply]; exact hm (i (Φ.rayGenerator ρ)) (Φ.rayGenerator_mem ρ)
@@ -284,7 +285,7 @@ noncomputable def divisorOfSupportFunction (Φ : Fan i) : SupportFunction Φ →
     have h₁₂ := (existsUnique_int_neg_apply_rayGenerator Φ (ψ₁ + ψ₂) ρ).choose_spec.1
     have h₁ := (existsUnique_int_neg_apply_rayGenerator Φ ψ₁ ρ).choose_spec.1
     have h₂ := (existsUnique_int_neg_apply_rayGenerator Φ ψ₂ ρ).choose_spec.1
-    simp only [Finsupp.coe_add, Pi.add_apply, Int.cast_add]
+    simp only [FunLike.coe_add, Pi.add_apply, Int.cast_add]
     have ha : (Finsupp.equivFunOnFinite.symm
         (fun ν ↦ (existsUnique_int_neg_apply_rayGenerator Φ (ψ₁ + ψ₂) ν).choose)) ρ =
         (existsUnique_int_neg_apply_rayGenerator Φ (ψ₁ + ψ₂) ρ).choose := by simp
@@ -308,7 +309,8 @@ theorem cast_divisorOfSupportFunction_apply (Φ : Fan i) (ψ : SupportFunction �
 /-- On any ray `ρ` of a cone `σ` where `ψ` agrees with `m_ℝ`, `(D_ψ)(ρ) = -m(u_ρ)`. -/
 theorem divisorOfSupportFunction_apply_of_eq_realCharacter {Φ : Fan i} {ψ : SupportFunction Φ}
     {σ : Φ.cones} {m : N →+ ℤ}
-    (hm : ∀ (x : V) (hx : x ∈ σ.1), ψ ⟨x, Φ.subset_support σ.2 hx⟩ = Φ.lattice.realCharacter m x)
+    (hm : ∀ (x : V) (hx : x ∈ σ.val), ψ ⟨x, Φ.subset_support σ.property hx⟩ =
+        Φ.lattice.realCharacter m x)
     {ρ : Φ.Ray} (hρ : ρ.toCone ≤ σ) :
     Φ.divisorOfSupportFunction ψ ρ = -m (Φ.rayGenerator ρ) := by
   apply Int.cast_injective (α := ℝ)
@@ -401,20 +403,20 @@ theorem mem_range_divisorOfSupportFunction_iff (Φ : Fan i) (D : Φ.Ray →₀ �
       exact sub_eq_zero.1 (Submodule.span_le.2 hker (PointedCone.hull_le_span ℝ _ hx_inf))
     let ψ : SupportFunction Φ :=
       { toFun := fun y ↦
-          let hmem := Φ.mem_support.1 y.2
-          Φ.lattice.realCharacter (m hmem.choose hmem.choose_spec.1) y.1
+          let hmem := Φ.mem_support.1 y.property
+          Φ.lattice.realCharacter (m hmem.choose hmem.choose_spec.1) y.val
         exists_character := fun σ hσ ↦ ⟨m σ hσ, fun x hx ↦ by
           let hmem := Φ.mem_support.1 (Φ.subset_support hσ hx)
           exact hglue hmem.choose_spec.1 hσ hmem.choose_spec.2 hx⟩ }
     refine ⟨ψ, ?_⟩
     ext ρ
-    have hψσ : ∀ (x : V) (hx : x ∈ ρ.toCone.1),
-        ψ ⟨x, Φ.subset_support ρ.toCone.2 hx⟩ =
-          Φ.lattice.realCharacter (m ρ.toCone.1 ρ.toCone.2) x := fun x hx ↦ by
-      let hmem := Φ.mem_support.1 (Φ.subset_support ρ.toCone.2 hx)
-      exact hglue hmem.choose_spec.1 ρ.toCone.2 hmem.choose_spec.2 hx
+    have hψσ : ∀ (x : V) (hx : x ∈ ρ.toCone.val),
+        ψ ⟨x, Φ.subset_support ρ.toCone.property hx⟩ =
+          Φ.lattice.realCharacter (m ρ.toCone.val ρ.toCone.property) x := fun x hx ↦ by
+      let hmem := Φ.mem_support.1 (Φ.subset_support ρ.toCone.property hx)
+      exact hglue hmem.choose_spec.1 ρ.toCone.property hmem.choose_spec.2 hx
     rw [divisorOfSupportFunction_apply_of_eq_realCharacter (σ := ρ.toCone) hψσ le_rfl,
-      hm ρ.toCone.1 ρ.toCone.2 ρ le_rfl, neg_neg]
+      hm ρ.toCone.val ρ.toCone.property ρ le_rfl, neg_neg]
 
 /-- The toric Picard group `Pic(Φ)` of support functions modulo global linear characters. -/
 abbrev ToricPicardGroup (Φ : Fan i) : Type _ := SupportFunction Φ ⧸ Φ.ofCharacterHom.range
@@ -571,7 +573,7 @@ theorem linearIndependent_primitiveGenerator_of_isSimplicial (hi : IsIntegralLat
   let W : Submodule ℝ V := Submodule.span ℝ (σ : Set V)
   let u : ToricRay σ → W := fun r ↦
     ⟨i (primitiveGenerator hi hσ r),
-      Submodule.subset_span (r.1.isFaceOf.le (primitiveGenerator_mem hi hσ r))⟩
+      Submodule.subset_span (r.val.isFaceOf.le (primitiveGenerator_mem hi hσ r))⟩
   have hspan : ⊤ ≤ Submodule.span ℝ (Set.range u) := by
     have hmap : Submodule.map W.subtype (Submodule.span ℝ (Set.range u)) = W := by
       refine le_antisymm (Submodule.map_subtype_le W _) ?_
@@ -603,14 +605,14 @@ theorem exists_pos_nsmul_mem_range_divisorOfSupportFunction {Φ : Fan i}
   let _ : Fintype Φ.cones := Fintype.ofFinite Φ.cones
   have hcone : ∀ σ : Φ.cones, ∃ (k : ℕ) (m : N →+ ℤ), 0 < k ∧
       ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m (Φ.rayGenerator ρ) = -(k • D) ρ := fun σ ↦ by
-    let v : ToricRay σ.1 → N := primitiveGenerator Φ.lattice (Φ.isToricCone σ.2)
+    let v : ToricRay σ.val → N := primitiveGenerator Φ.lattice (Φ.isToricCone σ.property)
     have hliℤ : LinearIndependent ℤ v :=
       (linearIndependent_comp_iff_of_liftBaseChange_injective
         Φ.lattice.isBaseChange.liftBaseChange_injective).1
-        (linearIndependent_primitiveGenerator_of_isSimplicial Φ.lattice (Φ.isToricCone σ.2)
-          (hsim σ.1 σ.2))
+        (linearIndependent_primitiveGenerator_of_isSimplicial Φ.lattice (Φ.isToricCone σ.property)
+          (hsim σ.val σ.property))
     let L : Submodule ℤ N := Submodule.span ℤ (Set.range v)
-    let bV : Module.Basis (ToricRay σ.1) ℤ L := Module.Basis.span hliℤ
+    let bV : Module.Basis (ToricRay σ.val) ℤ L := Module.Basis.span hliℤ
     let f₀ : L →ₗ[ℤ] ℤ := bV.constr ℤ (fun r ↦ -D (Ray.ofToricRay Φ σ r))
     let ⟨s, bN, bL, emb, a, snf⟩ := L.smithNormalForm (Module.Free.chooseBasis ℤ N)
     let k : ℕ := ∏ t : Fin s, (a t).natAbs
@@ -645,7 +647,7 @@ theorem exists_pos_nsmul_mem_range_divisorOfSupportFunction {Φ : Fan i}
         _ = bL.repr x t * ((k : ℤ) * f₀ (bL t)) := by rw [hmul]
         _ = (k : ℤ) * (bL.repr x t * f₀ (bL t)) := by ring
     refine ⟨k, mLin.toAddMonoidHom, hk_pos, fun ρ hρ ↦ ?_⟩
-    let r : ToricRay σ.1 := ρ.toToricRay Φ σ hρ
+    let r : ToricRay σ.val := ρ.toToricRay Φ σ hρ
     have hvρ : Φ.rayGenerator ρ = v r := (Φ.primitiveGenerator_toToricRay σ ρ hρ).symm
     have hray : Ray.ofToricRay Φ σ r = ρ := by
       have h1 := congrArg Subtype.val ((Φ.rayEquiv σ).symm_apply_apply ⟨ρ, hρ⟩)
@@ -656,7 +658,7 @@ theorem exists_pos_nsmul_mem_range_divisorOfSupportFunction {Φ : Fan i}
       rw [hbVr]; change (bV.constr ℤ _) (bV r) = -D ρ
       rw [Module.Basis.constr_basis, hray]
     change mLin (Φ.rayGenerator ρ) = -(k • D) ρ
-    rw [hvρ, hmL ⟨v r, Submodule.subset_span ⟨r, rfl⟩⟩, hf₀r, Finsupp.coe_smul, Pi.smul_apply,
+    rw [hvρ, hmL ⟨v r, Submodule.subset_span ⟨r, rfl⟩⟩, hf₀r, FunLike.coe_smul, Pi.smul_apply,
       nsmul_eq_mul, mul_neg]
   choose kσ mσ hkσ hmσ using hcone
   let k : ℕ := ∏ σ : Φ.cones, kσ σ
@@ -666,7 +668,7 @@ theorem exists_pos_nsmul_mem_range_divisorOfSupportFunction {Φ : Fan i}
   let q : ℕ := ∏ τ ∈ Finset.univ.erase σc, kσ τ
   have hkq : q * kσ σc = k := Finset.prod_erase_mul Finset.univ kσ (Finset.mem_univ σc)
   refine ⟨q • mσ σc, fun ρ hρ ↦ ?_⟩
-  simp only [AddMonoidHom.smul_apply, hmσ σc ρ hρ, Finsupp.coe_smul, Pi.smul_apply, nsmul_eq_mul]
+  simp only [AddMonoidHom.smul_apply, hmσ σc ρ hρ, FunLike.coe_smul, Pi.smul_apply, nsmul_eq_mul]
   push_cast [← hkq]; ring
 
 /-- On any finite simplicial fan `Φ`, every class in `Φ.ToricClassGroup` has a positive natural

@@ -54,6 +54,8 @@ global `MetricSpace` or `TopologicalSpace` diamond.
 * [J. H. Silverman, *The Arithmetic of Dynamical Systems*][silverman_2007_arithmetic_dynamics],
   Graduate Texts in Mathematics **241**, Springer, New York, 2007, Ch. 2,
   doi:10.1007/978-0-387-69904-2.
+* Aihua Fan, Shilei Fan, Yahia Mwanis, Yuefei Wang, *$p$-adic rational maps having empty Fatou
+  set*, arXiv:2401.06314 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

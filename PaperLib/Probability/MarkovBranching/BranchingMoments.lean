@@ -25,6 +25,12 @@ branching processes under finite offspring mean.
 - `ProbabilityTheory.hasDerivAt_intervalIntegral_Icc`,
   `ProbabilityTheory.hasDerivWithinAt_intervalIntegral_Icc_right`
 - `ProbabilityTheory.integral_continuousBranchingCount`
+
+## References
+
+* Kosto V. Mitov, Nikolay M. Yanev, *Markov branching process with infinite variance and
+  non-homogeneous immigration with infinite mean*, arXiv:2501.03270 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -51,7 +57,7 @@ private lemma enat_toENNReal_iSup (f : ℕ → ℕ∞) :
     · push Not at hex
       have hlt : (⨆ N : ℕ, f N : ℕ∞) < k := by
         cases k with
-        | zero => exact (hex 0 (le_zero_iff.mp (hk_le 0))).elim
+        | zero => exact (hex 0 (nonpos_iff_eq_zero.mp (hk_le 0))).elim
         | succ m =>
           refine lt_of_le_of_lt (iSup_le fun N ↦ ?_) (Nat.cast_lt.mpr (Nat.lt_succ_self m))
           have hlt_k : f N < ((m + 1 : ℕ) : ℕ∞) := lt_of_le_of_ne (hk_le N) (hex N)

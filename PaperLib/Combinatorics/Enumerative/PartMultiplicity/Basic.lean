@@ -72,6 +72,10 @@ distinct-part-size weighted partition sums on `Nat.Partition n`:
   `PaperLib.Nat.Partition.partMultSum_two_four_ne_oddPartMultSum_two_four`: vanishing thresholds,
   diagonal and positivity properties, `k = 1` divisor sums, and concrete witnesses.
 
+## References
+
+* Ken Ono, Ajit Singh, *Remarks on MacMahon's q-series*, arXiv:2402.08783 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -333,14 +337,14 @@ def strictChainDecompEquiv (S : Set ℕ) (k n : ℕ) :
       StrictMono sm.1 ∧ (∀ i, 0 < sm.1 i ∧ sm.1 i ∈ S) ∧
         (∀ i, 0 < sm.2 i) ∧ ∑ i, sm.2 i * sm.1 i = n } where
   toFun p :=
-    have hc : p.1.parts.toFinset.card = k := by
-      rw [← numDistinctParts_def, ← mem_distinctPartSizes]; exact p.2.1
-    ⟨(p.1.parts.toFinset.orderEmbOfFin hc,
-        fun i ↦ TauCeti.partMultiplicity p.1 (p.1.parts.toFinset.orderEmbOfFin hc i)),
-      (p.1.parts.toFinset.orderEmbOfFin hc).strictMono,
+    have hc : p.val.parts.toFinset.card = k := by
+      rw [← numDistinctParts_def, ← mem_distinctPartSizes]; exact p.property.1
+    ⟨(p.val.parts.toFinset.orderEmbOfFin hc,
+        fun i ↦ TauCeti.partMultiplicity p.val (p.val.parts.toFinset.orderEmbOfFin hc i)),
+      (p.val.parts.toFinset.orderEmbOfFin hc).strictMono,
       fun i ↦ by
         have hmem := Multiset.mem_toFinset.mp (Finset.orderEmbOfFin_mem _ hc i)
-        exact ⟨p.1.parts_pos hmem, p.2.2 _ hmem⟩,
+        exact ⟨p.val.parts_pos hmem, p.property.2 _ hmem⟩,
       fun i ↦ by
         dsimp only
         rw [TauCeti.partMultiplicity_eq_count, Multiset.count_pos]
@@ -348,47 +352,47 @@ def strictChainDecompEquiv (S : Set ℕ) (k n : ℕ) :
       by
         dsimp only
         simp only [TauCeti.partMultiplicity_eq_count, ← smul_eq_mul]
-        let e := p.1.parts.toFinset.orderEmbOfFin hc
-        calc ∑ i : Fin k, p.1.parts.count (e i) • e i
-            = ∑ s ∈ Finset.map e.toEmbedding Finset.univ, p.1.parts.count s • s :=
-              (Finset.sum_map Finset.univ e.toEmbedding (fun s ↦ p.1.parts.count s • s)).symm
-          _ = ∑ s ∈ p.1.parts.toFinset, p.1.parts.count s • s := by
+        let e := p.val.parts.toFinset.orderEmbOfFin hc
+        calc ∑ i : Fin k, p.val.parts.count (e i) • e i
+            = ∑ s ∈ Finset.map e.toEmbedding Finset.univ, p.val.parts.count s • s :=
+              (Finset.sum_map Finset.univ e.toEmbedding (fun s ↦ p.val.parts.count s • s)).symm
+          _ = ∑ s ∈ p.val.parts.toFinset, p.val.parts.count s • s := by
               rw [Finset.map_orderEmbOfFin_univ]
-          _ = p.1.parts.sum := (Finset.sum_multiset_count p.1.parts).symm
-          _ = n := p.1.parts_sum⟩
+          _ = p.val.parts.sum := (Finset.sum_multiset_count p.val.parts).symm
+          _ = n := p.val.parts_sum⟩
   invFun sm :=
-    ⟨{ parts := ∑ i : Fin k, Multiset.replicate (sm.1.2 i) (sm.1.1 i)
+    ⟨{ parts := ∑ i : Fin k, Multiset.replicate (sm.val.2 i) (sm.val.1 i)
        parts_pos := fun {x} hx ↦ by
          have hcnt : ∀ t : Finset (Fin k),
-             (∑ i ∈ t, Multiset.replicate (sm.1.2 i) (sm.1.1 i)).count x =
-               ∑ i ∈ t, if sm.1.1 i = x then sm.1.2 i else 0 := fun t ↦
+             (∑ i ∈ t, Multiset.replicate (sm.val.2 i) (sm.val.1 i)).count x =
+               ∑ i ∈ t, if sm.val.1 i = x then sm.val.2 i else 0 := fun t ↦
            Finset.induction_on t (by simp) fun a t ha ih ↦ by
              rw [Finset.sum_insert ha, Multiset.count_add, ih, Multiset.count_replicate,
                Finset.sum_insert ha]
-         have hpos : 0 < ∑ i : Fin k, if sm.1.1 i = x then sm.1.2 i else 0 := by
+         have hpos : 0 < ∑ i : Fin k, if sm.val.1 i = x then sm.val.2 i else 0 := by
            rwa [← hcnt Finset.univ, Multiset.count_pos]
          obtain ⟨i, _, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero hpos.ne'
          split_ifs at hi with hix
-         · exact hix ▸ (sm.2.2.1 i).1
+         · exact hix ▸ (sm.property.2.1 i).1
          · exact absurd rfl hi
        parts_sum := by
          have hsum : ∀ t : Finset (Fin k),
-             (∑ i ∈ t, Multiset.replicate (sm.1.2 i) (sm.1.1 i)).sum =
-               ∑ i ∈ t, sm.1.2 i * sm.1.1 i := fun t ↦
+             (∑ i ∈ t, Multiset.replicate (sm.val.2 i) (sm.val.1 i)).sum =
+               ∑ i ∈ t, sm.val.2 i * sm.val.1 i := fun t ↦
            Finset.induction_on t (by simp) fun a t ha ih ↦ by
              rw [Finset.sum_insert ha, Multiset.sum_add, ih, Multiset.sum_replicate,
                smul_eq_mul, Finset.sum_insert ha]
-         exact (hsum Finset.univ).trans sm.2.2.2.2 },
+         exact (hsum Finset.univ).trans sm.property.2.2.2 },
       by
         have hcnt : ∀ (t : Finset (Fin k)) (x : ℕ),
-            (∑ i ∈ t, Multiset.replicate (sm.1.2 i) (sm.1.1 i)).count x =
-              ∑ i ∈ t, if sm.1.1 i = x then sm.1.2 i else 0 := fun t x ↦
+            (∑ i ∈ t, Multiset.replicate (sm.val.2 i) (sm.val.1 i)).count x =
+              ∑ i ∈ t, if sm.val.1 i = x then sm.val.2 i else 0 := fun t x ↦
           Finset.induction_on t (by simp) fun a t ha ih ↦ by
             rw [Finset.sum_insert ha, Multiset.count_add, ih, Multiset.count_replicate,
               Finset.sum_insert ha]
         have hmem : ∀ x,
-            x ∈ (∑ i : Fin k, Multiset.replicate (sm.1.2 i) (sm.1.1 i)) ↔
-              ∃ i : Fin k, sm.1.1 i = x := fun x ↦ by
+            x ∈ (∑ i : Fin k, Multiset.replicate (sm.val.2 i) (sm.val.1 i)) ↔
+              ∃ i : Fin k, sm.val.1 i = x := fun x ↦ by
           rw [← Multiset.count_pos, hcnt Finset.univ x]
           refine ⟨fun hpos ↦ ?_, fun ⟨i, hix⟩ ↦ ?_⟩
           · obtain ⟨i, _, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero hpos.ne'
@@ -396,45 +400,45 @@ def strictChainDecompEquiv (S : Set ℕ) (k n : ℕ) :
             · exact ⟨i, hix⟩
             · exact absurd rfl hi
           · subst hix
-            refine lt_of_lt_of_le (sm.2.2.2.1 i) ?_
+            refine lt_of_lt_of_le (sm.property.2.2.1 i) ?_
             have hle := Finset.single_le_sum
-              (f := fun j : Fin k ↦ if sm.1.1 j = sm.1.1 i then sm.1.2 j else 0)
+              (f := fun j : Fin k ↦ if sm.val.1 j = sm.val.1 i then sm.val.2 j else 0)
               (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
             simpa using hle
         refine ⟨?_, fun x hx ↦ ?_⟩
         · rw [mem_distinctPartSizes, numDistinctParts_def]
-          have hfin : (∑ i : Fin k, Multiset.replicate (sm.1.2 i) (sm.1.1 i)).toFinset =
-              Finset.univ.image sm.1.1 := by
+          have hfin : (∑ i : Fin k, Multiset.replicate (sm.val.2 i) (sm.val.1 i)).toFinset =
+              Finset.univ.image sm.val.1 := by
             ext x; simp [hmem]
-          rw [hfin, Finset.card_image_of_injective _ sm.2.1.injective, Finset.card_fin]
+          rw [hfin, Finset.card_image_of_injective _ sm.property.1.injective, Finset.card_fin]
         · obtain ⟨i, rfl⟩ := (hmem x).mp hx
-          exact (sm.2.2.1 i).2⟩
+          exact (sm.property.2.1 i).2⟩
   left_inv p := by
     apply Subtype.ext
     apply Nat.Partition.ext
     apply Multiset.ext.mpr
     intro x
-    have hc : p.1.parts.toFinset.card = k := by
-      rw [← numDistinctParts_def, ← mem_distinctPartSizes]; exact p.2.1
-    let e := p.1.parts.toFinset.orderEmbOfFin hc
+    have hc : p.val.parts.toFinset.card = k := by
+      rw [← numDistinctParts_def, ← mem_distinctPartSizes]; exact p.property.1
+    let e := p.val.parts.toFinset.orderEmbOfFin hc
     have hcnt : ∀ t : Finset (Fin k),
-        (∑ i ∈ t, Multiset.replicate (TauCeti.partMultiplicity p.1 (e i)) (e i)).count x =
-          ∑ i ∈ t, if e i = x then p.1.parts.count (e i) else 0 := fun t ↦
+        (∑ i ∈ t, Multiset.replicate (TauCeti.partMultiplicity p.val (e i)) (e i)).count x =
+          ∑ i ∈ t, if e i = x then p.val.parts.count (e i) else 0 := fun t ↦
       Finset.induction_on t (by simp) fun a t ha ih ↦ by
         rw [Finset.sum_insert ha, Multiset.count_add, ih, Multiset.count_replicate,
           TauCeti.partMultiplicity_eq_count, Finset.sum_insert ha]
     change (∑ i : Fin k,
-      Multiset.replicate (TauCeti.partMultiplicity p.1 (e i)) (e i)).count x = p.1.parts.count x
+      Multiset.replicate (TauCeti.partMultiplicity p.val (e i)) (e i)).count x = p.val.parts.count x
     rw [hcnt Finset.univ]
-    calc ∑ i : Fin k, (if e i = x then p.1.parts.count (e i) else 0)
+    calc ∑ i : Fin k, (if e i = x then p.val.parts.count (e i) else 0)
         = ∑ s ∈ Finset.map e.toEmbedding Finset.univ,
-            (if s = x then p.1.parts.count s else 0) :=
+            (if s = x then p.val.parts.count s else 0) :=
           (Finset.sum_map Finset.univ e.toEmbedding
-            (fun s ↦ if s = x then p.1.parts.count s else 0)).symm
-      _ = ∑ s ∈ p.1.parts.toFinset, (if s = x then p.1.parts.count s else 0) := by
+            (fun s ↦ if s = x then p.val.parts.count s else 0)).symm
+      _ = ∑ s ∈ p.val.parts.toFinset, (if s = x then p.val.parts.count s else 0) := by
           rw [Finset.map_orderEmbOfFin_univ]
-      _ = p.1.parts.count x := by
-          by_cases hx : x ∈ p.1.parts.toFinset
+      _ = p.val.parts.count x := by
+          by_cases hx : x ∈ p.val.parts.toFinset
           · simp [hx]
           · rw [Finset.sum_eq_zero fun s hs ↦ by
                 have hne : s ≠ x := fun h ↦ hx (h ▸ hs)
@@ -442,21 +446,21 @@ def strictChainDecompEquiv (S : Set ℕ) (k n : ℕ) :
               Multiset.count_eq_zero_of_notMem (by simpa using hx)]
   right_inv sm := by
     apply Subtype.ext
-    let parts : Multiset ℕ := ∑ j : Fin k, Multiset.replicate (sm.1.2 j) (sm.1.1 j)
+    let parts : Multiset ℕ := ∑ j : Fin k, Multiset.replicate (sm.val.2 j) (sm.val.1 j)
     have hcnt : ∀ (t : Finset (Fin k)) (x : ℕ),
-        (∑ j ∈ t, Multiset.replicate (sm.1.2 j) (sm.1.1 j)).count x =
-          ∑ j ∈ t, if sm.1.1 j = x then sm.1.2 j else 0 := fun t x ↦
+        (∑ j ∈ t, Multiset.replicate (sm.val.2 j) (sm.val.1 j)).count x =
+          ∑ j ∈ t, if sm.val.1 j = x then sm.val.2 j else 0 := fun t x ↦
       Finset.induction_on t (by simp) fun a t ha ih ↦ by
         rw [Finset.sum_insert ha, Multiset.count_add, ih, Multiset.count_replicate,
           Finset.sum_insert ha]
-    have hmem_fin : ∀ i : Fin k, sm.1.1 i ∈ parts.toFinset := fun i ↦ by
+    have hmem_fin : ∀ i : Fin k, sm.val.1 i ∈ parts.toFinset := fun i ↦ by
       rw [Multiset.mem_toFinset, ← Multiset.count_pos, hcnt Finset.univ]
-      refine lt_of_lt_of_le (sm.2.2.2.1 i) ?_
+      refine lt_of_lt_of_le (sm.property.2.2.1 i) ?_
       have hle := Finset.single_le_sum
-        (f := fun j : Fin k ↦ if sm.1.1 j = sm.1.1 i then sm.1.2 j else 0)
+        (f := fun j : Fin k ↦ if sm.val.1 j = sm.val.1 i then sm.val.2 j else 0)
         (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
       simpa using hle
-    have hfin : parts.toFinset = Finset.univ.image sm.1.1 := by
+    have hfin : parts.toFinset = Finset.univ.image sm.val.1 := by
       ext x
       rw [Multiset.mem_toFinset, ← Multiset.count_pos, hcnt Finset.univ, Finset.mem_image]
       simp only [Finset.mem_univ, true_and]
@@ -469,27 +473,27 @@ def strictChainDecompEquiv (S : Set ℕ) (k n : ℕ) :
         exact Multiset.count_pos.mpr (Multiset.mem_toFinset.mp (hmem_fin i)) |> fun h ↦ by
           rwa [hcnt Finset.univ] at h
     have hc : parts.toFinset.card = k := by
-      rw [hfin, Finset.card_image_of_injective _ sm.2.1.injective, Finset.card_fin]
-    have hfst : (parts.toFinset.orderEmbOfFin hc : Fin k → ℕ) = sm.1.1 :=
-      (Finset.orderEmbOfFin_unique hc hmem_fin sm.2.1).symm
+      rw [hfin, Finset.card_image_of_injective _ sm.property.1.injective, Finset.card_fin]
+    have hfst : (parts.toFinset.orderEmbOfFin hc : Fin k → ℕ) = sm.val.1 :=
+      (Finset.orderEmbOfFin_unique hc hmem_fin sm.property.1).symm
     refine Prod.ext hfst (funext fun i ↦ ?_)
-    change TauCeti.partMultiplicity _ (parts.toFinset.orderEmbOfFin hc i) = sm.1.2 i
+    change TauCeti.partMultiplicity _ (parts.toFinset.orderEmbOfFin hc i) = sm.val.2 i
     rw [congrFun hfst i, TauCeti.partMultiplicity_eq_count]
-    change parts.count (sm.1.1 i) = sm.1.2 i
+    change parts.count (sm.val.1 i) = sm.val.2 i
     rw [hcnt Finset.univ]
-    have hinj : ∀ j : Fin k, (if sm.1.1 j = sm.1.1 i then sm.1.2 j else 0) =
-        if j = i then sm.1.2 i else 0 := fun j ↦ by
+    have hinj : ∀ j : Fin k, (if sm.val.1 j = sm.val.1 i then sm.val.2 j else 0) =
+        if j = i then sm.val.2 i else 0 := fun j ↦ by
       by_cases hji : j = i
       · subst hji; simp
-      · simp [hji, sm.2.1.injective.ne hji]
+      · simp [hji, sm.property.1.injective.ne hji]
     simp [hinj]
 
 @[simp]
 theorem strictChainDecompEquiv_apply_fst (S : Set ℕ) (k n : ℕ)
     (p : { p : n.Partition // p ∈ distinctPartSizes n k ∧ ∀ s ∈ p.parts, s ∈ S }) (i : Fin k) :
-    (strictChainDecompEquiv S k n p).1.1 i =
-      p.1.parts.toFinset.orderEmbOfFin
-        (by rw [← numDistinctParts_def, ← mem_distinctPartSizes]; exact p.2.1) i := by
+    (strictChainDecompEquiv S k n p).val.1 i =
+      p.val.parts.toFinset.orderEmbOfFin
+        (by rw [← numDistinctParts_def, ← mem_distinctPartSizes]; exact p.property.1) i := by
   rfl
 
 -- Not `@[simp]`: `strictChainDecompEquiv_snd_prod` simplifies the product over `i : Fin k`, and
@@ -497,10 +501,10 @@ theorem strictChainDecompEquiv_apply_fst (S : Set ℕ) (k n : ℕ)
 /-- Explicit formula for the multiplicity tuple component of `strictChainDecompEquiv`. -/
 theorem strictChainDecompEquiv_apply_snd (S : Set ℕ) (k n : ℕ)
     (p : { p : n.Partition // p ∈ distinctPartSizes n k ∧ ∀ s ∈ p.parts, s ∈ S }) (i : Fin k) :
-    (strictChainDecompEquiv S k n p).1.2 i =
-      TauCeti.partMultiplicity p.1
-        (p.1.parts.toFinset.orderEmbOfFin
-          (by rw [← numDistinctParts_def, ← mem_distinctPartSizes]; exact p.2.1) i) := by
+    (strictChainDecompEquiv S k n p).val.2 i =
+      TauCeti.partMultiplicity p.val
+        (p.val.parts.toFinset.orderEmbOfFin
+          (by rw [← numDistinctParts_def, ← mem_distinctPartSizes]; exact p.property.1) i) := by
   rfl
 
 @[simp]
@@ -508,8 +512,8 @@ theorem strictChainDecompEquiv_symm_apply_parts (S : Set ℕ) (k n : ℕ)
     (sm : { sm : (Fin k → ℕ) × (Fin k → ℕ) //
       StrictMono sm.1 ∧ (∀ i, 0 < sm.1 i ∧ sm.1 i ∈ S) ∧
         (∀ i, 0 < sm.2 i) ∧ ∑ i, sm.2 i * sm.1 i = n }) :
-    ((strictChainDecompEquiv S k n).symm sm).1.parts =
-      ∑ i : Fin k, Multiset.replicate (sm.1.2 i) (sm.1.1 i) := by
+    ((strictChainDecompEquiv S k n).symm sm).val.parts =
+      ∑ i : Fin k, Multiset.replicate (sm.val.2 i) (sm.val.1 i) := by
   rfl
 
 /-- The product of the multiplicity tuple of `strictChainDecompEquiv S k n p` equals
@@ -517,26 +521,26 @@ theorem strictChainDecompEquiv_symm_apply_parts (S : Set ℕ) (k n : ℕ)
 @[simp]
 theorem strictChainDecompEquiv_snd_prod (S : Set ℕ) (k n : ℕ)
     (p : { p : n.Partition // p ∈ distinctPartSizes n k ∧ ∀ s ∈ p.parts, s ∈ S }) :
-    ∏ i, (strictChainDecompEquiv S k n p).1.2 i = partMultProd p.1 := by
-  have hc : p.1.parts.toFinset.card = k := by
-    rw [← numDistinctParts_def, ← mem_distinctPartSizes]; exact p.2.1
-  let e := p.1.parts.toFinset.orderEmbOfFin hc
-  calc ∏ i : Fin k, (strictChainDecompEquiv S k n p).1.2 i
-      = ∏ i : Fin k, p.1.parts.count (e i) := by
+    ∏ i, (strictChainDecompEquiv S k n p).val.2 i = partMultProd p.val := by
+  have hc : p.val.parts.toFinset.card = k := by
+    rw [← numDistinctParts_def, ← mem_distinctPartSizes]; exact p.property.1
+  let e := p.val.parts.toFinset.orderEmbOfFin hc
+  calc ∏ i : Fin k, (strictChainDecompEquiv S k n p).val.2 i
+      = ∏ i : Fin k, p.val.parts.count (e i) := by
         refine Finset.prod_congr rfl fun i _ ↦ ?_
         rw [strictChainDecompEquiv_apply_snd, TauCeti.partMultiplicity_eq_count]
-    _ = ∏ s ∈ Finset.map e.toEmbedding Finset.univ, p.1.parts.count s :=
-        (Finset.prod_map Finset.univ e.toEmbedding (fun s ↦ p.1.parts.count s)).symm
-    _ = ∏ s ∈ p.1.parts.toFinset, p.1.parts.count s := by
+    _ = ∏ s ∈ Finset.map e.toEmbedding Finset.univ, p.val.parts.count s :=
+        (Finset.prod_map Finset.univ e.toEmbedding (fun s ↦ p.val.parts.count s)).symm
+    _ = ∏ s ∈ p.val.parts.toFinset, p.val.parts.count s := by
         rw [Finset.map_orderEmbOfFin_univ]
-    _ = partMultProd p.1 := (partMultProd_eq_prod_count p.1).symm
+    _ = partMultProd p.val := (partMultProd_eq_prod_count p.val).symm
 
 @[simp]
 theorem strictChainDecompEquiv_symm_partMultProd (S : Set ℕ) (k n : ℕ)
     (sm : { sm : (Fin k → ℕ) × (Fin k → ℕ) //
       StrictMono sm.1 ∧ (∀ i, 0 < sm.1 i ∧ sm.1 i ∈ S) ∧
         (∀ i, 0 < sm.2 i) ∧ ∑ i, sm.2 i * sm.1 i = n }) :
-    partMultProd ((strictChainDecompEquiv S k n).symm sm).1 = ∏ i, sm.1.2 i := by
+    partMultProd ((strictChainDecompEquiv S k n).symm sm).val = ∏ i, sm.val.2 i := by
   rw [← strictChainDecompEquiv_snd_prod S k n ((strictChainDecompEquiv S k n).symm sm),
     Equiv.apply_symm_apply]
 
@@ -571,24 +575,24 @@ theorem partMultSum_eq_sum_strictChains {k n N : ℕ} (hn : n ≤ N) :
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     rw [Finset.sum_filter]
   refine Finset.sum_bij
-    (fun p hp ↦ (strictChainDecompEquiv Set.univ k n ⟨p, hp, fun _ _ ↦ Set.mem_univ _⟩).1)
+    (fun p hp ↦ (strictChainDecompEquiv Set.univ k n ⟨p, hp, fun _ _ ↦ Set.mem_univ _⟩).val)
     ?_ ?_ ?_ ?_
   · intro p hp
     obtain ⟨hmono, hspos, hmpos, hsum⟩ :=
-      (strictChainDecompEquiv Set.univ k n ⟨p, hp, fun _ _ ↦ Set.mem_univ _⟩).2
+      (strictChainDecompEquiv Set.univ k n ⟨p, hp, fun _ _ ↦ Set.mem_univ _⟩).property
     simp only [valid, box, Finset.mem_filter, Finset.mem_product, mem_strictChains,
       Fintype.mem_piFinset, Finset.mem_Icc]
     refine ⟨⟨⟨hmono, fun i ↦ ⟨(hspos i).1, ?_⟩⟩, fun i ↦ ⟨hmpos i, ?_⟩⟩, hsum⟩
     · have hle := hsum ▸ Finset.single_le_sum
         (f := fun j : Fin k ↦
-          (strictChainDecompEquiv Set.univ k n ⟨p, hp, fun _ _ ↦ Set.mem_univ _⟩).1.2 j *
-            (strictChainDecompEquiv Set.univ k n ⟨p, hp, fun _ _ ↦ Set.mem_univ _⟩).1.1 j)
+          (strictChainDecompEquiv Set.univ k n ⟨p, hp, fun _ _ ↦ Set.mem_univ _⟩).val.2 j *
+            (strictChainDecompEquiv Set.univ k n ⟨p, hp, fun _ _ ↦ Set.mem_univ _⟩).val.1 j)
         (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
       exact ((Nat.le_mul_of_pos_left _ (hmpos i)).trans hle).trans hn
     · have hle := hsum ▸ Finset.single_le_sum
         (f := fun j : Fin k ↦
-          (strictChainDecompEquiv Set.univ k n ⟨p, hp, fun _ _ ↦ Set.mem_univ _⟩).1.2 j *
-            (strictChainDecompEquiv Set.univ k n ⟨p, hp, fun _ _ ↦ Set.mem_univ _⟩).1.1 j)
+          (strictChainDecompEquiv Set.univ k n ⟨p, hp, fun _ _ ↦ Set.mem_univ _⟩).val.2 j *
+            (strictChainDecompEquiv Set.univ k n ⟨p, hp, fun _ _ ↦ Set.mem_univ _⟩).val.1 j)
         (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
       exact ((Nat.le_mul_of_pos_right _ (hspos i).1).trans hle).trans hn
   · intro p₁ hp₁ p₂ hp₂ heq
@@ -600,8 +604,8 @@ theorem partMultSum_eq_sum_strictChains {k n N : ℕ} (hn : n ≤ N) :
     obtain ⟨⟨⟨hmono, hs⟩, hm⟩, hsum⟩ := hsm
     let p := (strictChainDecompEquiv Set.univ k n).symm
       ⟨sm, hmono, fun i ↦ ⟨(hs i).1, Set.mem_univ _⟩, fun i ↦ (hm i).1, hsum⟩
-    refine ⟨p.1, p.2.1, ?_⟩
-    have hp_eq : (⟨p.1, p.2.1, fun _ _ ↦ Set.mem_univ _⟩ :
+    refine ⟨p.val, p.property.1, ?_⟩
+    have hp_eq : (⟨p.val, p.property.1, fun _ _ ↦ Set.mem_univ _⟩ :
         { q : n.Partition // q ∈ distinctPartSizes n k ∧ ∀ s ∈ q.parts, s ∈ Set.univ }) = p :=
       Subtype.ext rfl
     rw [hp_eq, Equiv.apply_symm_apply]
@@ -633,32 +637,32 @@ theorem oddPartMultSum_eq_sum_strictChains {k n N : ℕ} (hn : n ≤ 2 * N) :
     rw [Finset.mem_inter, odds, restricted, Finset.mem_filter] at hp
     exact ⟨hp.2, fun s hs ↦ Nat.not_even_iff_odd.mp (hp.1.2 s hs)⟩
   let fwd : ∀ p ∈ odds n ∩ distinctPartSizes n k, (Fin k → ℕ) × (Fin k → ℕ) := fun p hp ↦
-    let sm := (strictChainDecompEquiv {s | Odd s} k n ⟨p, hodd_mem hp⟩).1
+    let sm := (strictChainDecompEquiv {s | Odd s} k n ⟨p, hodd_mem hp⟩).val
     (fun i ↦ (sm.1 i + 1) / 2, sm.2)
   refine Finset.sum_bij fwd ?_ ?_ ?_ ?_
   · intro p hp
     let sm_sub := strictChainDecompEquiv {s | Odd s} k n ⟨p, hodd_mem hp⟩
-    obtain ⟨hmono, hsodd, hmpos, hsum⟩ := sm_sub.2
-    have hrec : ∀ i, 2 * ((sm_sub.1.1 i + 1) / 2) - 1 = sm_sub.1.1 i := fun i ↦ by
+    obtain ⟨hmono, hsodd, hmpos, hsum⟩ := sm_sub.property
+    have hrec : ∀ i, 2 * ((sm_sub.val.1 i + 1) / 2) - 1 = sm_sub.val.1 i := fun i ↦ by
       obtain ⟨r, hr⟩ := (hsodd i).2; omega
-    change ((fun i ↦ (sm_sub.1.1 i + 1) / 2, sm_sub.1.2) : (Fin k → ℕ) × (Fin k → ℕ)) ∈ valid
+    change ((fun i ↦ (sm_sub.val.1 i + 1) / 2, sm_sub.val.2) : (Fin k → ℕ) × (Fin k → ℕ)) ∈ valid
     simp only [valid, box, Finset.mem_filter, Finset.mem_product, mem_strictChains,
       Fintype.mem_piFinset, Finset.mem_Icc]
     refine ⟨⟨⟨fun a b hab ↦ ?_, fun i ↦ ?_⟩, fun i ↦ ⟨hmpos i, ?_⟩⟩, ?_⟩
     · dsimp only
-      have hlt : sm_sub.1.1 a < sm_sub.1.1 b := hmono hab
+      have hlt : sm_sub.val.1 a < sm_sub.val.1 b := hmono hab
       obtain ⟨ra, hra⟩ := (hsodd a).2
       obtain ⟨rb, hrb⟩ := (hsodd b).2
       omega
     · have hle := hsum ▸ Finset.single_le_sum
-        (f := fun j : Fin k ↦ sm_sub.1.2 j * sm_sub.1.1 j)
+        (f := fun j : Fin k ↦ sm_sub.val.2 j * sm_sub.val.1 j)
         (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
-      have hsi : sm_sub.1.1 i ≤ 2 * N :=
+      have hsi : sm_sub.val.1 i ≤ 2 * N :=
         ((Nat.le_mul_of_pos_left _ (hmpos i)).trans hle).trans hn
       obtain ⟨r, hr⟩ := (hsodd i).2
       omega
     · have hle := hsum ▸ Finset.single_le_sum
-        (f := fun j : Fin k ↦ sm_sub.1.2 j * sm_sub.1.1 j)
+        (f := fun j : Fin k ↦ sm_sub.val.2 j * sm_sub.val.1 j)
         (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
       exact ((Nat.le_mul_of_pos_right _ (hsodd i).1).trans hle).trans hn
     · simpa only [hrec] using hsum
@@ -666,15 +670,15 @@ theorem oddPartMultSum_eq_sum_strictChains {k n N : ℕ} (hn : n ≤ 2 * N) :
     dsimp only [fwd] at heq
     let u₁ := strictChainDecompEquiv {s | Odd s} k n ⟨p₁, hodd_mem hp₁⟩
     let u₂ := strictChainDecompEquiv {s | Odd s} k n ⟨p₂, hodd_mem hp₂⟩
-    have heq' : ((fun i ↦ (u₁.1.1 i + 1) / 2, u₁.1.2) : (Fin k → ℕ) × (Fin k → ℕ)) =
-        (fun i ↦ (u₂.1.1 i + 1) / 2, u₂.1.2) := heq
-    have hf1 : (fun i ↦ (u₁.1.1 i + 1) / 2) = fun i ↦ (u₂.1.1 i + 1) / 2 :=
+    have heq' : ((fun i ↦ (u₁.val.1 i + 1) / 2, u₁.val.2) : (Fin k → ℕ) × (Fin k → ℕ)) =
+        (fun i ↦ (u₂.val.1 i + 1) / 2, u₂.val.2) := heq
+    have hf1 : (fun i ↦ (u₁.val.1 i + 1) / 2) = fun i ↦ (u₂.val.1 i + 1) / 2 :=
       (Prod.ext_iff.mp heq').1
-    have hf2 : u₁.1.2 = u₂.1.2 := (Prod.ext_iff.mp heq').2
-    have hu1 : u₁.1.1 = u₂.1.1 := funext fun i ↦ by
+    have hf2 : u₁.val.2 = u₂.val.2 := (Prod.ext_iff.mp heq').2
+    have hu1 : u₁.val.1 = u₂.val.1 := funext fun i ↦ by
       have hi := congrFun hf1 i
-      obtain ⟨r₁, hr₁⟩ := (u₁.2.2.1 i).2
-      obtain ⟨r₂, hr₂⟩ := (u₂.2.2.1 i).2
+      obtain ⟨r₁, hr₁⟩ := (u₁.property.2.1 i).2
+      obtain ⟨r₂, hr₂⟩ := (u₂.property.2.1 i).2
       omega
     have hsub := (strictChainDecompEquiv {s | Odd s} k n).injective
       (Subtype.ext (Prod.ext hu1 hf2))
@@ -690,14 +694,14 @@ theorem oddPartMultSum_eq_sum_strictChains {k n N : ℕ} (hn : n ≤ 2 * N) :
       have := (hs i).1; refine ⟨by dsimp [s']; omega, ⟨sm.1 i - 1, by dsimp [s']; omega⟩⟩
     let p := (strictChainDecompEquiv {x | Odd x} k n).symm ⟨(s', sm.2), hmono', hsodd',
       fun i ↦ (hm i).1, hsum⟩
-    have hp_mem : p.1 ∈ odds n ∩ distinctPartSizes n k := by
+    have hp_mem : p.val ∈ odds n ∩ distinctPartSizes n k := by
       rw [Finset.mem_inter]
-      refine ⟨?_, p.2.1⟩
+      refine ⟨?_, p.property.1⟩
       simp only [odds, restricted, Finset.mem_filter, Finset.mem_univ, true_and,
         Nat.not_even_iff_odd]
-      exact p.2.2
-    refine ⟨p.1, hp_mem, ?_⟩
-    have hp_sub : (⟨p.1, hodd_mem hp_mem⟩ :
+      exact p.property.2
+    refine ⟨p.val, hp_mem, ?_⟩
+    have hp_sub : (⟨p.val, hodd_mem hp_mem⟩ :
         { q : n.Partition // q ∈ distinctPartSizes n k ∧ ∀ s ∈ q.parts, s ∈ {x | Odd x} }) = p :=
       Subtype.ext rfl
     dsimp only [fwd]
@@ -1234,7 +1238,8 @@ theorem one_le_partMultSum_of_tri_le {k n : ℕ} (hk : 1 ≤ k) (h : k * (k + 1)
     ⟨(s, m), hmono, fun i ↦ ⟨by dsimp [s]; split_ifs <;> omega, Set.mem_univ _⟩,
       fun _ ↦ Nat.one_pos, hsum⟩
   rw [partMultSum_def]
-  exact (one_le_partMultProd p.1).trans (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) p.2.1)
+  exact (one_le_partMultProd p.val).trans (Finset.single_le_sum
+      (fun _ _ ↦ Nat.zero_le _) p.property.1)
 
 /-- Any partition into odd parts with `k` distinct part sizes has size at least $k^2$, so
 `oddPartMultSum k n = 0` whenever `n < k ^ 2`. -/
@@ -1343,14 +1348,14 @@ theorem one_le_oddPartMultSum_sq_add_two_mul (k r : ℕ) (hk : 1 ≤ k) :
     rw [hite]
   let p := (strictChainDecompEquiv {x | Odd x} k (k ^ 2 + 2 * r)).symm
     ⟨(s, m), hmono, hsodd, fun _ ↦ Nat.one_pos, hsum⟩
-  have hp_mem : p.1 ∈ odds (k ^ 2 + 2 * r) ∩ distinctPartSizes (k ^ 2 + 2 * r) k := by
+  have hp_mem : p.val ∈ odds (k ^ 2 + 2 * r) ∩ distinctPartSizes (k ^ 2 + 2 * r) k := by
     rw [Finset.mem_inter]
-    refine ⟨?_, p.2.1⟩
+    refine ⟨?_, p.property.1⟩
     simp only [odds, restricted, Finset.mem_filter, Finset.mem_univ, true_and,
       Nat.not_even_iff_odd]
-    exact p.2.2
+    exact p.property.2
   rw [oddPartMultSum_def]
-  exact (one_le_partMultProd p.1).trans (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hp_mem)
+  exact (one_le_partMultProd p.val).trans (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hp_mem)
 
 private def singleDivisorPartition {n d : ℕ} (hd : d ∈ n.divisors) : n.Partition :=
   let ⟨hd_dvd, hn⟩ := Nat.mem_divisors.mp hd

@@ -5,20 +5,20 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Analysis.LocallyConvex.Completion
+public import PaperLib.Analysis.LocallyConvex.KotheSeqSpace.Basic
 public import PaperLib.Analysis.LocallyConvex.SCBS
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 
 import Mathlib.Analysis.PSeries
-import TauCeti.Analysis.Normed.Lp.Basic
 
 /-!
 # Solid Banach Sequence Spaces, Köthe Matrices, and General $\ell$-Köthe Echelon Spaces
 
 Solid Banach sequence spaces (`IsSolidBanachSequenceSpace`), Köthe matrices (`IsKoetheMatrix`,
 `IsPositiveKoetheMatrix`), the Grothendieck–Pietsch condition (`IsGrothendieckPietsch`), general
-$\ell$-Köthe Fréchet echelon spaces `KoetheSpace 𝕜 L a` ($\lambda^\ell(A)$), and the
-Abdeljawad–Yurdakul theorem (`KoetheSpace.hasSCBS`).
+$\ell$-Köthe Fréchet echelon spaces `KoetheSpace 𝕜 L a` ($\lambda^\ell(A)$), the canonical bridge
+`KoetheSpace.equivKotheSeqSpaceLp` to `KotheSeqSpace`, and the Abdeljawad–Yurdakul theorem
+(`KoetheSpace.hasSCBS`).
 
 ## Main declarations
 
@@ -33,10 +33,13 @@ Abdeljawad–Yurdakul theorem (`KoetheSpace.hasSCBS`).
   `KoetheSpace.monotone_seminorm`, `KoetheSpace.t2Space`, `KoetheSpace.completeSpace`,
   `KoetheSpace.isFrechetSpace`, `KoetheSpace.evalCLM`, `KoetheSpace.single`,
   `KoetheSpace.restrict`, `KoetheSpace.denseRange_weightMap_lp`
+- `KoetheSpace.equivKotheSeqSpaceLp`, `KoetheSpace.equivKotheSeqSpaceLpOfReal`,
+  `KoetheSpace.equivKotheSeqSpaceLpOne`: canonical topological linear isomorphisms bridging
+  `KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) a` and `KotheSeqSpace 𝕜 a p.toReal` for `1 ≤ p < ∞`.
 - `KoetheSpace.hasSCBS`, `KoetheSpace.isFrechetSpace_and_hasSCBS_rapidlyDecreasing`
 -/
 
-@[expose] public section
+public section
 
 open Filter Set Topology
 open scoped BigOperators ENNReal NNReal
@@ -128,6 +131,7 @@ theorem norm_apply_mul_norm_single_le (x : L) (n : ℕ) :
 
 variable (𝕜 L) in
 /-- Coordinate evaluation at `n` as a `𝕜`-linear map on `L`. -/
+@[expose]
 def evalLM (n : ℕ) : L →ₗ[𝕜] 𝕜 where
   toFun x := x n
   map_add' x y := coe_add (𝕜 := 𝕜) x y n
@@ -137,6 +141,7 @@ def evalLM (n : ℕ) : L →ₗ[𝕜] 𝕜 where
 
 variable (𝕜 L) in
 /-- Coordinate evaluation at `n` as a continuous `𝕜`-linear map `L →L[𝕜] 𝕜`. -/
+@[expose]
 noncomputable def evalCLM (n : ℕ) : L →L[𝕜] 𝕜 :=
   (evalLM 𝕜 L n).mkContinuous ‖single 𝕜 L n‖⁻¹ fun x ↦ by
     rw [evalLM_apply, inv_mul_eq_div, le_div_iff₀ (norm_single_pos (𝕜 := 𝕜) (L := L) n)]
@@ -235,7 +240,7 @@ theorem isSolidBanachSequenceSpace_lp_one (𝕜 : Type*) [RCLike 𝕜] :
       IsSolidBanachSequenceSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1) := by
   refine ⟨⟨⟨lp.single (1 : ℝ≥0∞) 0 (1 : 𝕜), 0, fun h ↦ ?_⟩⟩, inferInstance⟩
   have h0 := congrArg (fun z : lp (fun _ : ℕ ↦ 𝕜) 1 ↦ z 0) h
-  simp only [lp.single_apply, Pi.single_eq_same, lp.coeFn_zero, Pi.zero_apply] at h0
+  simp only [lp.single_apply, Pi.single_eq_same, FunLike.coe_zero, Pi.zero_apply] at h0
   exact one_ne_zero h0
 
 end LPInstance
@@ -248,27 +253,33 @@ section KoetheMatrices
 
 /-- A **Köthe matrix** on `ℕ` is a nonnegative matrix `a : ℕ → ℕ → ℝ` that is monotone
 increasing in the second index (`a n k ≤ a n m` for `k ≤ m`) and strictly positive somewhere
-in each row `n`. -/
+in each row `n` (canonical specialization of `KotheSeqSpace.IsKotheMatrix` to `J = ℕ`). -/
+@[expose]
 def IsKoetheMatrix (a : ℕ → ℕ → ℝ) : Prop :=
-  (∀ n k, 0 ≤ a n k) ∧ (∀ n {k m}, k ≤ m → a n k ≤ a n m) ∧
-    (∀ n, ∃ k, 0 < a n k)
+  KotheSeqSpace.IsKotheMatrix a
 
 @[simp, grind =] theorem isKoetheMatrix_iff {a : ℕ → ℕ → ℝ} :
     IsKoetheMatrix a ↔
       (∀ n k, 0 ≤ a n k) ∧ (∀ n {k m}, k ≤ m → a n k ≤ a n m) ∧
         (∀ n, ∃ k, 0 < a n k) := Iff.rfl
 
+/-- Equivalence between `IsKoetheMatrix` and `KotheSeqSpace.IsKotheMatrix` on `ℕ`. -/
+theorem isKoetheMatrix_iff_kotheSeqSpace {a : ℕ → ℕ → ℝ} :
+    IsKoetheMatrix a ↔ KotheSeqSpace.IsKotheMatrix a := Iff.rfl
+
 theorem IsKoetheMatrix.nonneg {a : ℕ → ℕ → ℝ} (ha : IsKoetheMatrix a) (n k : ℕ) :
-    0 ≤ a n k := ha.1 n k
+    0 ≤ a n k := KotheSeqSpace.IsKotheMatrix.nonneg ha n k
 
 theorem IsKoetheMatrix.monotone {a : ℕ → ℕ → ℝ} (ha : IsKoetheMatrix a) (n : ℕ)
-    {k m : ℕ} (hkm : k ≤ m) : a n k ≤ a n m := ha.2.1 n hkm
+    {k m : ℕ} (hkm : k ≤ m) : a n k ≤ a n m :=
+  KotheSeqSpace.IsKotheMatrix.monotone ha n hkm
 
 theorem IsKoetheMatrix.exists_pos {a : ℕ → ℕ → ℝ} (ha : IsKoetheMatrix a) (n : ℕ) :
-    ∃ k : ℕ, 0 < a n k := ha.2.2 n
+    ∃ k : ℕ, 0 < a n k := KotheSeqSpace.IsKotheMatrix.exists_pos ha n
 
 /-- A **positive Köthe matrix** on `ℕ` is a strictly positive matrix `a : ℕ → ℕ → ℝ`
 that is monotone increasing in the second index. -/
+@[expose]
 def IsPositiveKoetheMatrix (a : ℕ → ℕ → ℝ) : Prop :=
   (∀ n k, 0 < a n k) ∧ (∀ n {k m}, k ≤ m → a n k ≤ a n m)
 
@@ -290,6 +301,7 @@ theorem IsPositiveKoetheMatrix.isKoetheMatrix {a : ℕ → ℕ → ℝ}
 /-- The **Grothendieck–Pietsch** condition for a Köthe matrix `a`: for every `k` there exists
 `m ≥ k` and a summable nonnegative sequence `d : ℕ → ℝ` with `a n k ≤ d n * a n m` for all
 `n` (avoiding division by zero when entries vanish). -/
+@[expose]
 def IsGrothendieckPietsch (a : ℕ → ℕ → ℝ) : Prop :=
   ∀ k : ℕ, ∃ m : ℕ, k ≤ m ∧
     ∃ d : ℕ → ℝ, (∀ n, 0 ≤ d n) ∧ Summable d ∧ ∀ n, a n k ≤ d n * a n m
@@ -316,22 +328,24 @@ theorem isGrothendieckPietsch_iff_summable_div {a : ℕ → ℕ → ℝ}
       fun n ↦ div_nonneg (hpos n k).le (hpos n m).le, hsum,
       fun n ↦ by rw [div_mul_cancel₀ _ (hpos n m).ne']⟩
 
-/-- The rapidly decreasing power-series Köthe matrix `a_{n, k} = (n + 1)^k`. -/
-def rapidlyDecreasingMatrix (n k : ℕ) : ℝ := ((n : ℝ) + 1) ^ k
+/-- The rapidly decreasing power-series Köthe matrix `a_{n, k} = (n + 1)^k`, factored onto
+`KotheSeqSpace.natRapidlyDecreasingMatrix`. -/
+@[expose]
+def rapidlyDecreasingMatrix : ℕ → ℕ → ℝ := KotheSeqSpace.natRapidlyDecreasingMatrix
 
 @[simp, grind =] theorem rapidlyDecreasingMatrix_apply (n k : ℕ) :
     rapidlyDecreasingMatrix n k = ((n : ℝ) + 1) ^ k := rfl
 
-/-- `rapidlyDecreasingMatrix` is a positive Köthe matrix. -/
-theorem isPositiveKoetheMatrix_rapidlyDecreasingMatrix :
-    IsPositiveKoetheMatrix rapidlyDecreasingMatrix :=
-  ⟨fun _ k ↦ pow_pos (by positivity) k,
-    fun n {_ _} hkm ↦ pow_le_pow_right₀ (by linarith [Nat.cast_nonneg (α := ℝ) n]) hkm⟩
-
 /-- `rapidlyDecreasingMatrix` is a Köthe matrix. -/
 theorem isKoetheMatrix_rapidlyDecreasingMatrix :
     IsKoetheMatrix rapidlyDecreasingMatrix :=
-  isPositiveKoetheMatrix_rapidlyDecreasingMatrix.isKoetheMatrix
+  KotheSeqSpace.isKotheMatrix_natRapidlyDecreasing
+
+/-- `rapidlyDecreasingMatrix` is a positive Köthe matrix. -/
+theorem isPositiveKoetheMatrix_rapidlyDecreasingMatrix :
+    IsPositiveKoetheMatrix rapidlyDecreasingMatrix :=
+  ⟨KotheSeqSpace.natRapidlyDecreasingMatrix_pos,
+    isKoetheMatrix_rapidlyDecreasingMatrix.monotone⟩
 
 /-- `rapidlyDecreasingMatrix` satisfies the Grothendieck–Pietsch condition (`m = k + 2`). -/
 theorem isGrothendieckPietsch_rapidlyDecreasingMatrix :
@@ -346,18 +360,20 @@ theorem isGrothendieckPietsch_rapidlyDecreasingMatrix :
   have hn : (n : ℝ) + 1 ≠ 0 := by positivity
   simp only [rapidlyDecreasingMatrix_apply, pow_add]; field_simp [hn]
 
-/-- The constant-one Köthe matrix `a_{n, k} = 1` defining `ℓ^p` itself. -/
-def constOneMatrix (_ _ : ℕ) : ℝ := 1
+/-- The constant-one Köthe matrix `a_{n, k} = 1` defining `ℓ^p` itself, factored onto
+`KotheSeqSpace.constOneMatrix ℕ`. -/
+@[expose]
+def constOneMatrix : ℕ → ℕ → ℝ := KotheSeqSpace.constOneMatrix ℕ
 
 @[simp, grind =] theorem constOneMatrix_apply (n k : ℕ) : constOneMatrix n k = 1 := rfl
 
-/-- `constOneMatrix` is a positive Köthe matrix. -/
-theorem isPositiveKoetheMatrix_constOneMatrix : IsPositiveKoetheMatrix constOneMatrix :=
-  ⟨fun _ _ ↦ one_pos, fun _ {_ _} _ ↦ le_rfl⟩
-
 /-- `constOneMatrix` is a Köthe matrix. -/
 theorem isKoetheMatrix_constOneMatrix : IsKoetheMatrix constOneMatrix :=
-  isPositiveKoetheMatrix_constOneMatrix.isKoetheMatrix
+  KotheSeqSpace.isKotheMatrix_constOne ℕ
+
+/-- `constOneMatrix` is a positive Köthe matrix. -/
+theorem isPositiveKoetheMatrix_constOneMatrix : IsPositiveKoetheMatrix constOneMatrix :=
+  ⟨fun _ _ ↦ one_pos, isKoetheMatrix_constOneMatrix.monotone⟩
 
 /-- Negative witness: `constOneMatrix` fails the Grothendieck–Pietsch condition. -/
 theorem not_isGrothendieckPietsch_constOneMatrix : ¬ IsGrothendieckPietsch constOneMatrix := by
@@ -504,6 +520,7 @@ noncomputable def weightMapLM (k : ℕ) : KoetheSpace 𝕜 L a →ₗ[𝕜] L wh
 
 /-- The canonical `𝕜`-linear embedding `KoetheSpace 𝕜 L a →ₗ[𝕜] (ℕ → L)` collecting
 all weight maps `k ↦ weightMapLM 𝕜 L a k x`. -/
+@[expose]
 noncomputable def weightSeqLM : KoetheSpace 𝕜 L a →ₗ[𝕜] (ℕ → L) where
   toFun x k := weightMapLM 𝕜 L a k x
   map_add' x y := funext fun k ↦ (weightMapLM 𝕜 L a k).map_add x y
@@ -521,6 +538,7 @@ instance instIsUniformAddGroup : IsUniformAddGroup (KoetheSpace 𝕜 L a) :=
   IsUniformAddGroup.comap (weightSeqLM 𝕜 L a).toAddMonoidHom
 
 /-- The `k`-th seminorm on `KoetheSpace 𝕜 L a`, given by `‖weightMapLM 𝕜 L a k x‖`. -/
+@[expose]
 noncomputable def seminorm (k : ℕ) : Seminorm 𝕜 (KoetheSpace 𝕜 L a) :=
   (normSeminorm 𝕜 L).comp (weightMapLM 𝕜 L a k)
 
@@ -549,6 +567,7 @@ instance instLocallyConvexSpace : LocallyConvexSpace ℝ (KoetheSpace 𝕜 L a) 
 
 /-- The canonical `k`-th weight map as a continuous `𝕜`-linear map
 `KoetheSpace 𝕜 L a →L[𝕜] L`. -/
+@[expose]
 noncomputable def weightMap (k : ℕ) : KoetheSpace 𝕜 L a →L[𝕜] L where
   __ := weightMapLM 𝕜 L a k
   cont := (withSeminorms 𝕜 L a).continuous_normedSpace_rng L (weightMapLM 𝕜 L a k)
@@ -859,14 +878,14 @@ theorem hasSCBS {a : ℕ → ℕ → ℝ} (ha : IsKoetheMatrix a) :
       ⟨{()}, (δ m)⁻¹.toNNReal, fun b ↦ by
         simp only [Seminorm.comp_apply, LinearMap.id_apply, Finset.sup_singleton,
           FunLike.coe_smul, NNReal.smul_def]
-        have hb_fix : P b.1 = b.1 := by
-          obtain ⟨y, hy⟩ := b.2; rw [← hy]
+        have hb_fix : P b.val = b.val := by
+          obtain ⟨y, hy⟩ := b.property; rw [← hy]
           exact congrArg (fun f : KoetheSpace 𝕜 L a →L[𝕜] _ ↦ f y) hP_idem
-        have hb_zero : ∀ n, n ∉ I → b.1 n = 0 := fun n hn ↦ by
+        have hb_zero : ∀ n, n ∉ I → b.val n = 0 := fun n hn ↦ by
           have hn' := congrArg (fun z : KoetheSpace 𝕜 L a ↦ z n) hb_fix
           simpa only [P, restrict_apply, ite_eq_right hn] using hn'.symm
-        have hcoord : ∀ n, ‖weightMap 𝕜 L a m b.1 n‖ ≤
-            ‖((δ m)⁻¹ : 𝕜) • weightMap 𝕜 L a k₀ b.1 n‖ := fun n ↦ by
+        have hcoord : ∀ n, ‖weightMap 𝕜 L a m b.val n‖ ≤
+            ‖((δ m)⁻¹ : 𝕜) • weightMap 𝕜 L a k₀ b.val n‖ := fun n ↦ by
           by_cases hn : n ∈ I
           · have hinv : a n m ≤ (δ m)⁻¹ * a n k₀ :=
               (le_inv_mul_iff₀ (hδ_pos m)).mpr (Set.mem_iInter.mp hn m)
@@ -878,12 +897,12 @@ theorem hasSCBS {a : ℕ → ℕ → ℝ} (ha : IsKoetheMatrix a) :
           · rw [weightMap_apply_coord, weightMap_apply_coord, hb_zero n hn, mul_zero,
               mul_zero, smul_zero, norm_zero]
         obtain ⟨z, hz, hz_norm⟩ := IsSolidBanachSequenceSpace.solid (𝕜 := 𝕜)
-          (((δ m)⁻¹ : 𝕜) • weightMap 𝕜 L a k₀ b.1)
-          (fun n ↦ weightMap 𝕜 L a m b.1 n) fun n ↦ by
+          (((δ m)⁻¹ : 𝕜) • weightMap 𝕜 L a k₀ b.val)
+          (fun n ↦ weightMap 𝕜 L a m b.val n) fun n ↦ by
             simpa only [IsSolidBanachSequenceSpace.coe_smul (𝕜 := 𝕜), smul_eq_mul]
               using hcoord n
-        have hbd : ‖weightMap 𝕜 L a m b.1‖ ≤
-            (δ m)⁻¹ * ‖weightMap 𝕜 L a k₀ b.1‖ := by
+        have hbd : ‖weightMap 𝕜 L a m b.val‖ ≤
+            (δ m)⁻¹ * ‖weightMap 𝕜 L a k₀ b.val‖ := by
           rw [← IsSolidBanachSequenceSpace.ext (𝕜 := 𝕜) z _ hz]
           refine hz_norm.trans_eq ?_
           rw [norm_smul, norm_inv, RCLike.norm_ofReal, abs_of_nonneg (hδ_pos m).le]
@@ -997,6 +1016,222 @@ theorem isFrechetSpace_and_hasSCBS_rapidlyDecreasing :
   simp at h0
 
 end AbdeljawadYurdakul
+
+section KotheSeqSpaceBridge
+
+/-- Construct `KotheSeqSpace.ValidParams a p` from `IsKoetheMatrix a` and `p = 0 ∨ 1 ≤ p`. -/
+theorem validParams_of_isKoetheMatrix {a : ℕ → ℕ → ℝ} (ha : IsKoetheMatrix a) {p : ℝ}
+    (hp : p = 0 ∨ 1 ≤ p) : KotheSeqSpace.ValidParams a p :=
+  ⟨ha, hp⟩
+
+/-- Underlying sequences of `KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) a` satisfy
+`KotheSeqSpace.IsKotheSeq 𝕜 a q` whenever `1 ≤ q` and `ENNReal.ofReal q = p`. -/
+theorem kotheSeq_of_koetheSpace_lp {𝕜 : Type*} [RCLike 𝕜] {a : ℕ → ℕ → ℝ}
+    (ha : ∀ n k, 0 ≤ a n k) (p : ℝ≥0∞) [Fact (1 ≤ p)] {q : ℝ} (hq : 1 ≤ q)
+    (hpq : ENNReal.ofReal q = p) (y : KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) a) :
+    KotheSeqSpace.IsKotheSeq 𝕜 a q y := by
+  have htoReal : p.toReal = q := by rw [← hpq, ENNReal.toReal_ofReal (by linarith)]
+  have htoReal_pos : 0 < p.toReal := by rw [htoReal]; linarith
+  refine (KotheSeqSpace.isKotheSeq_of_one_le_iff hq).mpr fun k ↦ ?_
+  obtain ⟨z, hz⟩ := y.mem' k
+  have hsum := (memℓp_gen_iff htoReal_pos).mp (lp.memℓp z)
+  rw [htoReal] at hsum
+  refine hsum.congr fun n ↦ ?_
+  have hzn : z n = (a n k : 𝕜) * y n := hz n
+  rw [hzn, norm_mul, RCLike.norm_ofReal, abs_of_nonneg (ha n k), mul_comm]
+
+/-- Weighted sequences of `KotheSeqSpace 𝕜 a q` lie in `lp (fun _ : ℕ ↦ 𝕜) p`
+whenever `1 ≤ q` and `ENNReal.ofReal q = p`. -/
+theorem memℓp_of_kotheSeqSpace {𝕜 : Type*} [RCLike 𝕜] {a : ℕ → ℕ → ℝ}
+    (ha : ∀ n k, 0 ≤ a n k) (p : ℝ≥0∞) {q : ℝ} (hq : 1 ≤ q) (hpq : ENNReal.ofReal q = p)
+    (x : KotheSeqSpace 𝕜 a q) (k : ℕ) :
+    Memℓp (fun n : ℕ ↦ (a n k : 𝕜) * x n) p := by
+  have htoReal : p.toReal = q := by rw [← hpq, ENNReal.toReal_ofReal (by linarith)]
+  have htoReal_pos : 0 < p.toReal := by rw [htoReal]; linarith
+  rw [memℓp_gen_iff htoReal_pos, htoReal]
+  refine ((KotheSeqSpace.isKotheSeq_of_one_le_iff hq).mp x.mem k).congr fun n ↦ ?_
+  rw [norm_mul, RCLike.norm_ofReal, abs_of_nonneg (ha n k), mul_comm]
+
+/-- Coordinatewise identification preserves generating seminorms between
+`KotheSeqSpace 𝕜 a q` and `KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) a`. -/
+theorem kotheSeqSpace_seminorm_eq_koetheSpace_lp {𝕜 : Type*} [RCLike 𝕜] {a : ℕ → ℕ → ℝ}
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] {q : ℝ} (hq : 1 ≤ q) (hpq : ENNReal.ofReal q = p)
+    [h : KotheSeqSpace.ValidParams a q] (k : ℕ)
+    (y : KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) a)
+    (x : KotheSeqSpace 𝕜 a q) (hx : (x : ℕ → 𝕜) = y) :
+    KotheSeqSpace.seminorm 𝕜 a q k x =
+      seminorm 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) a k y := by
+  have htoReal : p.toReal = q := by rw [← hpq, ENNReal.toReal_ofReal (by linarith)]
+  have htoReal_pos : 0 < p.toReal := by rw [htoReal]; linarith
+  rw [KotheSeqSpace.seminorm_eq_tsum hq, seminorm_apply,
+    lp.norm_eq_tsum_rpow htoReal_pos, htoReal]
+  congr 1; refine tsum_congr fun n ↦ ?_
+  have hc : weightMapLM 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) a k y n = (a n k : 𝕜) * y n :=
+    weightMapLM_apply_coord 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) a k y n
+  rw [hc, norm_mul, RCLike.norm_ofReal, abs_of_nonneg (h.isKotheMatrix.nonneg n k), mul_comm, hx]
+
+/-- Canonical topological linear isomorphism between `KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) a`
+and `KotheSeqSpace 𝕜 a p.toReal` for any `1 ≤ p < ∞`, given by the identity on coordinates. -/
+@[expose]
+noncomputable def equivKotheSeqSpaceLp (𝕜 : Type*) [RCLike 𝕜] (a : ℕ → ℕ → ℝ)
+    (p : ℝ≥0∞) [hp : Fact (1 ≤ p)] (hp_top : p ≠ ⊤)
+    [h : KotheSeqSpace.ValidParams a p.toReal] :
+    KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) a ≃L[𝕜] KotheSeqSpace 𝕜 a p.toReal :=
+  let hq : 1 ≤ p.toReal := ENNReal.toReal_one ▸ ENNReal.toReal_mono hp_top hp.elim
+  let hpq : ENNReal.ofReal p.toReal = p := ENNReal.ofReal_toReal hp_top
+  let toLM : KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) a →ₗ[𝕜] KotheSeqSpace 𝕜 a p.toReal :=
+    { toFun := fun y ↦ ⟨y.toFun, kotheSeq_of_koetheSpace_lp h.isKotheMatrix.nonneg p hq hpq y⟩
+      map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+  let invLM : KotheSeqSpace 𝕜 a p.toReal →ₗ[𝕜] KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) a :=
+    { toFun := fun x ↦ ⟨x.toFun, fun k ↦
+        ⟨⟨fun n ↦ (a n k : 𝕜) * x n,
+          memℓp_of_kotheSeqSpace h.isKotheMatrix.nonneg p hq hpq x k⟩, fun _ ↦ rfl⟩⟩
+      map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+  { toLinearEquiv := LinearEquiv.ofLinearMap toLM invLM (by ext; rfl) (by ext; rfl)
+    continuous_toFun :=
+      (withSeminorms 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) a).continuous_of_isBounded
+        (KotheSeqSpace.withSeminorms 𝕜 a p.toReal) toLM fun k ↦
+        ⟨{k}, 1, fun y ↦ by
+          simp only [Seminorm.comp_apply, Finset.sup_singleton, one_smul]
+          rw [kotheSeqSpace_seminorm_eq_koetheSpace_lp p hq hpq k y (toLM y) rfl]⟩
+    continuous_invFun :=
+      (KotheSeqSpace.withSeminorms 𝕜 a p.toReal).continuous_of_isBounded
+        (withSeminorms 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) a) invLM fun k ↦
+        ⟨{k}, 1, fun x ↦ by
+          simp only [Seminorm.comp_apply, Finset.sup_singleton, one_smul]
+          rw [← kotheSeqSpace_seminorm_eq_koetheSpace_lp p hq hpq k (invLM x) x rfl]⟩ }
+
+@[simp, grind =]
+theorem equivKotheSeqSpaceLp_apply {𝕜 : Type*} [RCLike 𝕜] {a : ℕ → ℕ → ℝ}
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp_top : p ≠ ⊤) [KotheSeqSpace.ValidParams a p.toReal]
+    (y : KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) a) (n : ℕ) :
+    equivKotheSeqSpaceLp 𝕜 a p hp_top y n = y n := rfl
+
+@[simp, grind =]
+theorem equivKotheSeqSpaceLp_symm_apply {𝕜 : Type*} [RCLike 𝕜] {a : ℕ → ℕ → ℝ}
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp_top : p ≠ ⊤) [KotheSeqSpace.ValidParams a p.toReal]
+    (x : KotheSeqSpace 𝕜 a p.toReal) (n : ℕ) :
+    (equivKotheSeqSpaceLp 𝕜 a p hp_top).symm x n = x n := rfl
+
+/-- `equivKotheSeqSpaceLp` preserves every generating `k`-th seminorm identically. -/
+theorem seminorm_equivKotheSeqSpaceLp {𝕜 : Type*} [RCLike 𝕜] {a : ℕ → ℕ → ℝ}
+    {p : ℝ≥0∞} [hp : Fact (1 ≤ p)] (hp_top : p ≠ ⊤)
+    [KotheSeqSpace.ValidParams a p.toReal] (k : ℕ)
+    (y : KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) a) :
+    KotheSeqSpace.seminorm 𝕜 a p.toReal k (equivKotheSeqSpaceLp 𝕜 a p hp_top y) =
+      seminorm 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) a k y :=
+  kotheSeqSpace_seminorm_eq_koetheSpace_lp p
+    (ENNReal.toReal_one ▸ ENNReal.toReal_mono hp_top hp.elim)
+    (ENNReal.ofReal_toReal hp_top) k y (equivKotheSeqSpaceLp 𝕜 a p hp_top y) rfl
+
+/-- Canonical topological linear isomorphism
+`KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) (ENNReal.ofReal p)) a ≃L[𝕜] KotheSeqSpace 𝕜 a p` for `1 ≤ p`. -/
+@[expose]
+noncomputable def equivKotheSeqSpaceLpOfReal (𝕜 : Type*) [RCLike 𝕜] (a : ℕ → ℕ → ℝ)
+    (p : ℝ) (hp : 1 ≤ p) [h : KotheSeqSpace.ValidParams a p] [Fact (1 ≤ ENNReal.ofReal p)] :
+    KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) (ENNReal.ofReal p)) a ≃L[𝕜] KotheSeqSpace 𝕜 a p :=
+  let toLM : KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) (ENNReal.ofReal p)) a →ₗ[𝕜]
+      KotheSeqSpace 𝕜 a p :=
+    { toFun := fun y ↦ ⟨y.toFun,
+        kotheSeq_of_koetheSpace_lp h.isKotheMatrix.nonneg (ENNReal.ofReal p) hp rfl y⟩
+      map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+  let invLM : KotheSeqSpace 𝕜 a p →ₗ[𝕜]
+      KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) (ENNReal.ofReal p)) a :=
+    { toFun := fun x ↦ ⟨x.toFun, fun k ↦
+        ⟨⟨fun n ↦ (a n k : 𝕜) * x n,
+          memℓp_of_kotheSeqSpace h.isKotheMatrix.nonneg (ENNReal.ofReal p) hp rfl x k⟩,
+          fun _ ↦ rfl⟩⟩
+      map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+  { toLinearEquiv := LinearEquiv.ofLinearMap toLM invLM (by ext; rfl) (by ext; rfl)
+    continuous_toFun :=
+      (withSeminorms 𝕜 (lp (fun _ : ℕ ↦ 𝕜) (ENNReal.ofReal p)) a).continuous_of_isBounded
+        (KotheSeqSpace.withSeminorms 𝕜 a p) toLM fun k ↦
+        ⟨{k}, 1, fun y ↦ by
+          simp only [Seminorm.comp_apply, Finset.sup_singleton, one_smul]
+          rw [kotheSeqSpace_seminorm_eq_koetheSpace_lp (ENNReal.ofReal p) hp rfl k y (toLM y) rfl]⟩
+    continuous_invFun :=
+      (KotheSeqSpace.withSeminorms 𝕜 a p).continuous_of_isBounded
+        (withSeminorms 𝕜 (lp (fun _ : ℕ ↦ 𝕜) (ENNReal.ofReal p)) a) invLM fun k ↦
+        ⟨{k}, 1, fun x ↦ by
+          simp only [Seminorm.comp_apply, Finset.sup_singleton, one_smul]
+          rw [← kotheSeqSpace_seminorm_eq_koetheSpace_lp (ENNReal.ofReal p) hp rfl k
+            (invLM x) x rfl]⟩ }
+
+@[simp, grind =]
+theorem equivKotheSeqSpaceLpOfReal_apply {𝕜 : Type*} [RCLike 𝕜] {a : ℕ → ℕ → ℝ}
+    {p : ℝ} (hp : 1 ≤ p) [KotheSeqSpace.ValidParams a p] [Fact (1 ≤ ENNReal.ofReal p)]
+    (y : KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) (ENNReal.ofReal p)) a) (n : ℕ) :
+    equivKotheSeqSpaceLpOfReal 𝕜 a p hp y n = y n := rfl
+
+@[simp, grind =]
+theorem equivKotheSeqSpaceLpOfReal_symm_apply {𝕜 : Type*} [RCLike 𝕜] {a : ℕ → ℕ → ℝ}
+    {p : ℝ} (hp : 1 ≤ p) [KotheSeqSpace.ValidParams a p] [Fact (1 ≤ ENNReal.ofReal p)]
+    (x : KotheSeqSpace 𝕜 a p) (n : ℕ) :
+    (equivKotheSeqSpaceLpOfReal 𝕜 a p hp).symm x n = x n := rfl
+
+/-- `equivKotheSeqSpaceLpOfReal` preserves every generating `k`-th seminorm identically. -/
+theorem seminorm_equivKotheSeqSpaceLpOfReal {𝕜 : Type*} [RCLike 𝕜] {a : ℕ → ℕ → ℝ}
+    {p : ℝ} (hp : 1 ≤ p) [KotheSeqSpace.ValidParams a p] [Fact (1 ≤ ENNReal.ofReal p)]
+    (k : ℕ) (y : KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) (ENNReal.ofReal p)) a) :
+    KotheSeqSpace.seminorm 𝕜 a p k (equivKotheSeqSpaceLpOfReal 𝕜 a p hp y) =
+      seminorm 𝕜 (lp (fun _ : ℕ ↦ 𝕜) (ENNReal.ofReal p)) a k y :=
+  kotheSeqSpace_seminorm_eq_koetheSpace_lp (ENNReal.ofReal p) hp rfl k y
+    (equivKotheSeqSpaceLpOfReal 𝕜 a p hp y) rfl
+
+/-- Canonical topological linear isomorphism
+`KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1) a ≃L[𝕜] KotheSeqSpace 𝕜 a 1`, given by the identity
+on coordinates. -/
+@[expose]
+noncomputable def equivKotheSeqSpaceLpOne (𝕜 : Type*) [RCLike 𝕜] (a : ℕ → ℕ → ℝ)
+    [h : KotheSeqSpace.ValidParams a 1] :
+    KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1) a ≃L[𝕜] KotheSeqSpace 𝕜 a 1 :=
+  let toLM : KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1) a →ₗ[𝕜] KotheSeqSpace 𝕜 a 1 :=
+    { toFun := fun y ↦ ⟨y.toFun,
+        kotheSeq_of_koetheSpace_lp h.isKotheMatrix.nonneg 1 le_rfl ENNReal.ofReal_one y⟩
+      map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+  let invLM : KotheSeqSpace 𝕜 a 1 →ₗ[𝕜] KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1) a :=
+    { toFun := fun x ↦ ⟨x.toFun, fun k ↦
+        ⟨⟨fun n ↦ (a n k : 𝕜) * x n,
+          memℓp_of_kotheSeqSpace h.isKotheMatrix.nonneg 1 le_rfl ENNReal.ofReal_one x k⟩,
+          fun _ ↦ rfl⟩⟩
+      map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+  { toLinearEquiv := LinearEquiv.ofLinearMap toLM invLM (by ext; rfl) (by ext; rfl)
+    continuous_toFun :=
+      (withSeminorms 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1) a).continuous_of_isBounded
+        (KotheSeqSpace.withSeminorms 𝕜 a 1) toLM fun k ↦
+        ⟨{k}, 1, fun y ↦ by
+          simp only [Seminorm.comp_apply, Finset.sup_singleton, one_smul]
+          rw [kotheSeqSpace_seminorm_eq_koetheSpace_lp 1 le_rfl ENNReal.ofReal_one k y
+            (toLM y) rfl]⟩
+    continuous_invFun :=
+      (KotheSeqSpace.withSeminorms 𝕜 a 1).continuous_of_isBounded
+        (withSeminorms 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1) a) invLM fun k ↦
+        ⟨{k}, 1, fun x ↦ by
+          simp only [Seminorm.comp_apply, Finset.sup_singleton, one_smul]
+          rw [← kotheSeqSpace_seminorm_eq_koetheSpace_lp 1 le_rfl ENNReal.ofReal_one k
+            (invLM x) x rfl]⟩ }
+
+@[simp, grind =]
+theorem equivKotheSeqSpaceLpOne_apply {𝕜 : Type*} [RCLike 𝕜] {a : ℕ → ℕ → ℝ}
+    [KotheSeqSpace.ValidParams a 1]
+    (y : KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1) a) (n : ℕ) :
+    equivKotheSeqSpaceLpOne 𝕜 a y n = y n := rfl
+
+@[simp, grind =]
+theorem equivKotheSeqSpaceLpOne_symm_apply {𝕜 : Type*} [RCLike 𝕜] {a : ℕ → ℕ → ℝ}
+    [KotheSeqSpace.ValidParams a 1] (x : KotheSeqSpace 𝕜 a 1) (n : ℕ) :
+    (equivKotheSeqSpaceLpOne 𝕜 a).symm x n = x n := rfl
+
+/-- `equivKotheSeqSpaceLpOne` preserves every generating `k`-th seminorm identically. -/
+theorem seminorm_equivKotheSeqSpaceLpOne {𝕜 : Type*} [RCLike 𝕜] {a : ℕ → ℕ → ℝ}
+    [KotheSeqSpace.ValidParams a 1] (k : ℕ)
+    (y : KoetheSpace 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1) a) :
+    KotheSeqSpace.seminorm 𝕜 a 1 k (equivKotheSeqSpaceLpOne 𝕜 a y) =
+      seminorm 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1) a k y :=
+  kotheSeqSpace_seminorm_eq_koetheSpace_lp 1 le_rfl ENNReal.ofReal_one k y
+    (equivKotheSeqSpaceLpOne 𝕜 a y) rfl
+
+end KotheSeqSpaceBridge
 
 end KoetheSpace
 

@@ -20,6 +20,12 @@ partition mesh size `FiniteElement.intervalMeshSize`, conforming piecewise polyn
 cardinal basis `FiniteElement.intervalLagrangeBasisFun`, spanning and linear independence theorems,
 and the exact dimension identity `FiniteElement.finrank_intervalLagrangeSubmodule`
 ($\dim V_h^r = r N + 1$).
+
+## References
+
+* Arushi Arushi, Naresh Kumar, *A High-Order Conformal FEM for Multidimensional Nonlinear
+  Collisional Breakage Equations: Analysis and Computation*, arXiv:2604.10613 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -35,14 +41,14 @@ namespace FiniteElement
 section IntervalLagrange
 
 /-- Equispaced reference node `k / r ∈ [0, 1]` (`0` when `r = 0`) for `k : Fin (r + 1)`. -/
-def refEquispacedNode (r : ℕ) (k : Fin (r + 1)) : ℝ := (k.1 : ℝ) / (r : ℝ)
+def refEquispacedNode (r : ℕ) (k : Fin (r + 1)) : ℝ := (k.val : ℝ) / (r : ℝ)
 
 theorem refEquispacedNode_def (r : ℕ) :
-    refEquispacedNode r = fun k : Fin (r + 1) ↦ (k.1 : ℝ) / (r : ℝ) := by rfl
+    refEquispacedNode r = fun k : Fin (r + 1) ↦ (k.val : ℝ) / (r : ℝ) := by rfl
 
 @[simp, grind =]
 theorem refEquispacedNode_apply (r : ℕ) (k : Fin (r + 1)) :
-    refEquispacedNode r k = (k.1 : ℝ) / (r : ℝ) := by rfl
+    refEquispacedNode r k = (k.val : ℝ) / (r : ℝ) := by rfl
 
 /-- Left reference endpoint `refEquispacedNode r 0 = 0`. -/
 theorem refEquispacedNode_zero (r : ℕ) : refEquispacedNode r 0 = 0 := by simp
@@ -70,7 +76,7 @@ theorem refEquispacedNode_mem_Icc (r : ℕ) (k : Fin (r + 1)) :
   · simp
   · have hr' : (0 : ℝ) < (r : ℝ) := Nat.cast_pos.mpr hr
     exact ⟨div_nonneg (Nat.cast_nonneg _) hr'.le,
-      (div_le_one hr').mpr (by exact_mod_cast Nat.le_of_lt_succ k.2)⟩
+      (div_le_one hr').mpr (by exact_mod_cast Nat.le_of_lt_succ k.isLt)⟩
 
 /-- Reference cardinal Lagrange basis polynomial of degree `≤ r` at `refEquispacedNode r k`. -/
 private def refLagrangePoly (r : ℕ) (k : Fin (r + 1)) : Polynomial ℝ :=
@@ -125,7 +131,7 @@ partition nodes `xNode : Fin (N + 1) → ℝ`. -/
 def intervalLagrangeSubmodule (a b : ℝ) {N : ℕ} (xNode : Fin (N + 1) → ℝ) (r : ℕ) :
     Submodule ℝ C(Set.Icc a b, ℝ) where
   carrier := {v | ∀ i : Fin N, ∃ p : Polynomial ℝ, p.natDegree ≤ r ∧
-    ∀ x : Set.Icc a b, x.1 ∈ Icc (xNode i.castSucc) (xNode i.succ) → v x = p.eval x.1}
+    ∀ x : Set.Icc a b, x.val ∈ Icc (xNode i.castSucc) (xNode i.succ) → v x = p.eval x.val}
   zero_mem' := fun _ ↦ ⟨0, by simp, fun _ _ ↦ by simp⟩
   add_mem' := fun {u v} hu hv i ↦ by
     obtain ⟨pu, hpu, hueq⟩ := hu i; obtain ⟨pv, hpv, hveq⟩ := hv i
@@ -139,66 +145,66 @@ theorem mem_intervalLagrangeSubmodule_iff {a b : ℝ} {N : ℕ} {xNode : Fin (N 
     {v : C(Set.Icc a b, ℝ)} :
     v ∈ intervalLagrangeSubmodule a b xNode r ↔
       ∀ i : Fin N, ∃ p : Polynomial ℝ, p.natDegree ≤ r ∧
-        ∀ x : Set.Icc a b, x.1 ∈ Icc (xNode i.castSucc) (xNode i.succ) → v x = p.eval x.1 := by
+        ∀ x : Set.Icc a b, x.val ∈ Icc (xNode i.castSucc) (xNode i.succ) → v x = p.eval x.val := by
   rfl
 
 /-- Global degree-`r` Lagrange nodal point `j : Fin (r * N + 1)` across `xNode`. -/
 def globalIntervalNode {N r : ℕ} (hr : 1 ≤ r) (xNode : Fin (N + 1) → ℝ)
     (j : Fin (r * N + 1)) : ℝ :=
-  if hj : j.1 < r * N then
-    let e : Fin N := ⟨j.1 / r, (Nat.div_lt_iff_lt_mul hr).mpr (by simpa [mul_comm] using hj)⟩
-    xNode e.castSucc + ((j.1 % r : ℕ) : ℝ) / (r : ℝ) * (xNode e.succ - xNode e.castSucc)
+  if hj : j.val < r * N then
+    let e : Fin N := ⟨j.val / r, (Nat.div_lt_iff_lt_mul hr).mpr (by simpa [mul_comm] using hj)⟩
+    xNode e.castSucc + ((j.val % r : ℕ) : ℝ) / (r : ℝ) * (xNode e.succ - xNode e.castSucc)
   else xNode (Fin.last N)
 
 theorem globalIntervalNode_def {N r : ℕ} (hr : 1 ≤ r) (xNode : Fin (N + 1) → ℝ) :
     globalIntervalNode hr xNode = fun j : Fin (r * N + 1) ↦
-      if hj : j.1 < r * N then
-        let e : Fin N := ⟨j.1 / r, (Nat.div_lt_iff_lt_mul hr).mpr (by simpa [mul_comm] using hj)⟩
-        xNode e.castSucc + ((j.1 % r : ℕ) : ℝ) / (r : ℝ) * (xNode e.succ - xNode e.castSucc)
+      if hj : j.val < r * N then
+        let e : Fin N := ⟨j.val / r, (Nat.div_lt_iff_lt_mul hr).mpr (by simpa [mul_comm] using hj)⟩
+        xNode e.castSucc + ((j.val % r : ℕ) : ℝ) / (r : ℝ) * (xNode e.succ - xNode e.castSucc)
       else xNode (Fin.last N) := by rfl
 
 theorem globalIntervalNode_apply {N r : ℕ} (hr : 1 ≤ r) (xNode : Fin (N + 1) → ℝ)
     (j : Fin (r * N + 1)) :
     globalIntervalNode hr xNode j =
-      if hj : j.1 < r * N then
-        let e : Fin N := ⟨j.1 / r, (Nat.div_lt_iff_lt_mul hr).mpr (by simpa [mul_comm] using hj)⟩
-        xNode e.castSucc + ((j.1 % r : ℕ) : ℝ) / (r : ℝ) * (xNode e.succ - xNode e.castSucc)
+      if hj : j.val < r * N then
+        let e : Fin N := ⟨j.val / r, (Nat.div_lt_iff_lt_mul hr).mpr (by simpa [mul_comm] using hj)⟩
+        xNode e.castSucc + ((j.val % r : ℕ) : ℝ) / (r : ℝ) * (xNode e.succ - xNode e.castSucc)
       else xNode (Fin.last N) := by rfl
 
 private def intervalLocalToGlobal {N r : ℕ} (e : Fin N) (k : Fin (r + 1)) : Fin (r * N + 1) :=
-  ⟨r * e.1 + k.1, by have := e.2; have := k.2; nlinarith⟩
+  ⟨r * e.val + k.val, by have := e.isLt; have := k.isLt; nlinarith⟩
 
 private lemma globalIntervalNode_localToGlobal {N r : ℕ} (hr : 1 ≤ r) (xNode : Fin (N + 1) → ℝ)
     (e : Fin N) (k : Fin (r + 1)) :
     globalIntervalNode hr xNode (intervalLocalToGlobal e k) =
       xNode e.castSucc + refEquispacedNode r k * (xNode e.succ - xNode e.castSucc) := by
   have hrer : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ k.2) with hkr | hkr
-  · have hlt : (intervalLocalToGlobal e k).1 < r * N := by
-      change r * e.1 + k.1 < r * N; have := e.2; nlinarith
-    have hdiv : (r * e.1 + k.1) / r = e.1 := by
+  rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ k.isLt) with hkr | hkr
+  · have hlt : (intervalLocalToGlobal e k).val < r * N := by
+      change r * e.val + k.val < r * N; have := e.isLt; nlinarith
+    have hdiv : (r * e.val + k.val) / r = e.val := by
       rw [Nat.mul_add_div hr, Nat.div_eq_of_lt hkr, add_zero]
-    have hmod : (r * e.1 + k.1) % r = k.1 := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hkr]
+    have hmod : (r * e.val + k.val) % r = k.val := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hkr]
     simp only [globalIntervalNode_apply, hlt, ↓reduceDIte]
-    have he : (⟨(intervalLocalToGlobal e k).1 / r,
+    have he : (⟨(intervalLocalToGlobal e k).val / r,
         (Nat.div_lt_iff_lt_mul hr).mpr (by simpa [mul_comm] using hlt)⟩ : Fin N) = e := Fin.ext hdiv
-    change xNode _ + (((r * e.1 + k.1) % r : ℕ) : ℝ) / (r : ℝ) * (xNode _ - xNode _) = _
+    change xNode _ + (((r * e.val + k.val) % r : ℕ) : ℝ) / (r : ℝ) * (xNode _ - xNode _) = _
     rw [he, hmod, refEquispacedNode_apply]
-  · rcases Nat.lt_or_eq_of_le e.2 with heN | heN
-    · have hlt : (intervalLocalToGlobal e k).1 < r * N := by
-        change r * e.1 + k.1 < r * N; rw [hkr]; nlinarith
-      have hdiv : (r * e.1 + k.1) / r = e.1 + 1 := by
-        rw [hkr, show r * e.1 + r = r * (e.1 + 1) by ring, Nat.mul_div_right _ hr]
-      have hmod : (r * e.1 + k.1) % r = 0 := by
-        rw [hkr, show r * e.1 + r = r * (e.1 + 1) by ring, Nat.mul_mod_right]
+  · rcases Nat.lt_or_eq_of_le e.isLt with heN | heN
+    · have hlt : (intervalLocalToGlobal e k).val < r * N := by
+        change r * e.val + k.val < r * N; rw [hkr]; nlinarith
+      have hdiv : (r * e.val + k.val) / r = e.val + 1 := by
+        rw [hkr, show r * e.val + r = r * (e.val + 1) by ring, Nat.mul_div_right _ hr]
+      have hmod : (r * e.val + k.val) % r = 0 := by
+        rw [hkr, show r * e.val + r = r * (e.val + 1) by ring, Nat.mul_mod_right]
       simp only [globalIntervalNode_apply, hlt, ↓reduceDIte]
-      have he1 : (⟨(intervalLocalToGlobal e k).1 / r,
+      have he1 : (⟨(intervalLocalToGlobal e k).val / r,
           (Nat.div_lt_iff_lt_mul hr).mpr (by simpa [mul_comm] using hlt)⟩ : Fin N).castSucc =
             e.succ := Fin.ext hdiv
-      change xNode _ + (((r * e.1 + k.1) % r : ℕ) : ℝ) / (r : ℝ) * (xNode _ - xNode _) = _
+      change xNode _ + (((r * e.val + k.val) % r : ℕ) : ℝ) / (r : ℝ) * (xNode _ - xNode _) = _
       rw [he1, hmod, refEquispacedNode_apply, hkr, div_self hrer]; simp
-    · have hnlt : ¬ (intervalLocalToGlobal e k).1 < r * N := by
-        change ¬ r * e.1 + k.1 < r * N; rw [hkr]; nlinarith
+    · have hnlt : ¬ (intervalLocalToGlobal e k).val < r * N := by
+        change ¬ r * e.val + k.val < r * N; rw [hkr]; nlinarith
       simp only [globalIntervalNode_apply, hnlt, ↓reduceDIte]
       rw [refEquispacedNode_apply, hkr, div_self hrer, one_mul,
         (show e.succ = Fin.last N from Fin.ext heN)]
@@ -207,9 +213,9 @@ private lemma globalIntervalNode_localToGlobal {N r : ℕ} (hr : 1 ≤ r) (xNode
 private lemma exists_localToGlobal_of_fin {N r : ℕ} (hN : 1 ≤ N) (hr : 1 ≤ r)
     (j : Fin (r * N + 1)) :
     ∃ (e : Fin N) (k : Fin (r + 1)), intervalLocalToGlobal e k = j := by
-  by_cases hj : j.1 < r * N
-  · exact ⟨⟨j.1 / r, (Nat.div_lt_iff_lt_mul hr).mpr (by simpa [mul_comm] using hj)⟩,
-      ⟨j.1 % r, (Nat.mod_lt _ hr).trans (Nat.lt_succ_self r)⟩, Fin.ext (Nat.div_add_mod j.1 r)⟩
+  by_cases hj : j.val < r * N
+  · exact ⟨⟨j.val / r, (Nat.div_lt_iff_lt_mul hr).mpr (by simpa [mul_comm] using hj)⟩,
+      ⟨j.val % r, (Nat.mod_lt _ hr).trans (Nat.lt_succ_self r)⟩, Fin.ext (Nat.div_add_mod j.val r)⟩
   · refine ⟨⟨N - 1, by omega⟩, ⟨r, Nat.lt_succ_self r⟩, Fin.ext ?_⟩
     simp only [intervalLocalToGlobal]
     have : r * (N - 1) + r = r * N := by rcases N with _ | N' <;> [omega; simp [Nat.mul_add]]
@@ -219,11 +225,11 @@ private lemma exists_localToGlobal_of_fin {N r : ℕ} (hN : 1 ≤ N) (hr : 1 ≤
 theorem globalIntervalNode_strictMono {N r : ℕ} (hr : 1 ≤ r) {xNode : Fin (N + 1) → ℝ}
     (hx : StrictMono xNode) : StrictMono (globalIntervalNode hr xNode) := by
   rw [Fin.strictMono_iff_lt_succ]; intro j
-  let e : Fin N := ⟨j.1 / r, (Nat.div_lt_iff_lt_mul hr).mpr (by simpa [mul_comm] using j.2)⟩
-  have hmod : j.1 % r < r := Nat.mod_lt _ hr
-  let k₀ : Fin (r + 1) := ⟨j.1 % r, hmod.trans (Nat.lt_succ_self r)⟩
-  let k₁ : Fin (r + 1) := ⟨j.1 % r + 1, Nat.succ_lt_succ hmod⟩
-  rw [show j.castSucc = intervalLocalToGlobal e k₀ from Fin.ext (Nat.div_add_mod j.1 r).symm,
+  let e : Fin N := ⟨j.val / r, (Nat.div_lt_iff_lt_mul hr).mpr (by simpa [mul_comm] using j.isLt)⟩
+  have hmod : j.val % r < r := Nat.mod_lt _ hr
+  let k₀ : Fin (r + 1) := ⟨j.val % r, hmod.trans (Nat.lt_succ_self r)⟩
+  let k₁ : Fin (r + 1) := ⟨j.val % r + 1, Nat.succ_lt_succ hmod⟩
+  rw [show j.castSucc = intervalLocalToGlobal e k₀ from Fin.ext (Nat.div_add_mod j.val r).symm,
     show j.succ = intervalLocalToGlobal e k₁ from Fin.ext (by
       simp [intervalLocalToGlobal, e, k₁, ← add_assoc, Nat.div_add_mod]),
     globalIntervalNode_localToGlobal, globalIntervalNode_localToGlobal]
@@ -300,21 +306,21 @@ private lemma eval_subintervalLocalPoly_localNode {N r : ℕ} {xNode : Fin (N + 
 private lemma iUnion_subintervals_eq_univ {a b : ℝ} {N : ℕ} (hN : 1 ≤ N)
     {xNode : Fin (N + 1) → ℝ} (hx : StrictMono xNode) (hx0 : xNode 0 = a)
     (hxN : xNode (Fin.last N) = b) :
-    (⋃ e : Fin N, {x : Set.Icc a b | x.1 ∈ Icc (xNode e.castSucc) (xNode e.succ)}) = univ := by
+    (⋃ e : Fin N, {x : Set.Icc a b | x.val ∈ Icc (xNode e.castSucc) (xNode e.succ)}) = univ := by
   ext x; simp only [mem_iUnion, mem_ofPred_eq, mem_univ, iff_true]
-  let S : Finset (Fin (N + 1)) := Finset.univ.filter fun m ↦ xNode m ≤ x.1
-  have h0S : (0 : Fin (N + 1)) ∈ S := by simp [S, hx0, x.2.1]
+  let S : Finset (Fin (N + 1)) := Finset.univ.filter fun m ↦ xNode m ≤ x.val
+  have h0S : (0 : Fin (N + 1)) ∈ S := by simp [S, hx0, x.property.1]
   let m := S.max' ⟨0, h0S⟩
-  have hm_le : xNode m ≤ x.1 := (Finset.mem_filter.mp (Finset.max'_mem S ⟨0, h0S⟩)).2
+  have hm_le : xNode m ≤ x.val := (Finset.mem_filter.mp (Finset.max'_mem S ⟨0, h0S⟩)).2
   by_cases hmN : m = Fin.last N
-  · have hxEq : x.1 = xNode (Fin.last N) := le_antisymm (hxN ▸ x.2.2) (hmN ▸ hm_le)
+  · have hxEq : x.val = xNode (Fin.last N) := le_antisymm (hxN ▸ x.property.2) (hmN ▸ hm_le)
     let e : Fin N := ⟨N - 1, by omega⟩
     have he : e.succ = Fin.last N := Fin.ext (by simp [e]; omega)
     exact ⟨e, hxEq ▸ he ▸ hx.monotone Fin.castSucc_lt_succ.le, hxEq ▸ he ▸ le_rfl⟩
-  · let e : Fin N := ⟨m.1, lt_of_le_of_ne (Fin.le_last m) fun h ↦ hmN (Fin.ext h)⟩
+  · let e : Fin N := ⟨m.val, lt_of_le_of_ne (Fin.le_last m) fun h ↦ hmN (Fin.ext h)⟩
     refine ⟨e, (show e.castSucc = m from Fin.ext rfl) ▸ hm_le, ?_⟩
     by_contra hgt; push Not at hgt
-    have : m.1 + 1 ≤ m.1 :=
+    have : m.val + 1 ≤ m.val :=
       Finset.le_max' S e.succ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt.le⟩)
     omega
 
@@ -331,7 +337,7 @@ private lemma subintervalLocalPoly_agree_on_inter {N r : ℕ} (hr : 1 ≤ r)
     have hle : xNode i.succ ≤ xNode j.castSucc := hx.monotone hij
     have ht1 : t = xNode i.succ := le_antisymm hi.2 (hle.trans hj.1)
     have ht2 : t = xNode j.castSucc := le_antisymm (hi.2.trans hle) hj.1
-    have hi_val : i.1 + 1 = j.1 := congrArg Fin.val (hx.injective (ht1.symm.trans ht2))
+    have hi_val : i.val + 1 = j.val := congrArg Fin.val (hx.injective (ht1.symm.trans ht2))
     have ht1' : t = xNode i.castSucc +
         refEquispacedNode r (Fin.last r) * (xNode i.succ - xNode i.castSucc) := by
       rw [refEquispacedNode_last hr, one_mul, add_sub_cancel, ht1]
@@ -359,8 +365,8 @@ private def intervalGlobalInterp {a b : ℝ} {N r : ℕ} (hN : 1 ≤ N) (hr : 1 
     (hx0 : xNode 0 = a) (hxN : xNode (Fin.last N) = b)
     (y : Fin (r * N + 1) → ℝ) : C(Set.Icc a b, ℝ) :=
   let S : Fin N → Set (Set.Icc a b) :=
-    fun e ↦ {x : Set.Icc a b | x.1 ∈ Icc (xNode e.castSucc) (xNode e.succ)}
-  let f : ∀ e : Fin N, S e → ℝ := fun e x ↦ (subintervalLocalPoly xNode y e).eval x.1.1
+    fun e ↦ {x : Set.Icc a b | x.val ∈ Icc (xNode e.castSucc) (xNode e.succ)}
+  let f : ∀ e : Fin N, S e → ℝ := fun e x ↦ (subintervalLocalPoly xNode y e).eval x.val.val
   have hf : ∀ (e₁ e₂ : Fin N) (x : Set.Icc a b) (h₁ : x ∈ S e₁) (h₂ : x ∈ S e₂),
       f e₁ ⟨x, h₁⟩ = f e₂ ⟨x, h₂⟩ :=
     fun e₁ e₂ _ h₁ h₂ ↦ subintervalLocalPoly_agree_on_inter hr hxMono y e₁ e₂ h₁ h₂
@@ -368,21 +374,21 @@ private def intervalGlobalInterp {a b : ℝ} {N r : ℕ} (hN : 1 ≤ N) (hr : 1 
   { toFun := Set.liftCover S f hf hcov
     continuous_toFun := by
       refine (locallyFinite_of_finite S).continuous hcov
-        (fun e ↦ isClosed_Icc.preimage continuous_subtype_val) fun e ↦ ?_
+        (fun e ↦ isClosed_Icc.preimage continuous_subtypeVal) fun e ↦ ?_
       refine (((subintervalLocalPoly xNode y e).continuous.comp
-        continuous_subtype_val).continuousOn).congr fun x hx ↦ ?_
+        continuous_subtypeVal).continuousOn).congr fun x hx ↦ ?_
       exact Set.liftCover_of_mem (S := S) hx }
 
 private lemma intervalGlobalInterp_apply_of_mem {a b : ℝ} {N r : ℕ} (hN : 1 ≤ N) (hr : 1 ≤ r)
     (xNode : Fin (N + 1) → ℝ) (hxMono : StrictMono xNode)
     (hx0 : xNode 0 = a) (hxN : xNode (Fin.last N) = b)
     (y : Fin (r * N + 1) → ℝ) (e : Fin N) {x : Set.Icc a b}
-    (hx : x.1 ∈ Icc (xNode e.castSucc) (xNode e.succ)) :
+    (hx : x.val ∈ Icc (xNode e.castSucc) (xNode e.succ)) :
     intervalGlobalInterp hN hr xNode hxMono hx0 hxN y x =
-      (subintervalLocalPoly xNode y e).eval x.1 := by
+      (subintervalLocalPoly xNode y e).eval x.val := by
   dsimp only [intervalGlobalInterp, ContinuousMap.coe_mk]
   exact Set.liftCover_of_mem (S := fun e : Fin N ↦
-    {z : Set.Icc a b | z.1 ∈ Icc (xNode e.castSucc) (xNode e.succ)}) (i := e) hx
+    {z : Set.Icc a b | z.val ∈ Icc (xNode e.castSucc) (xNode e.succ)}) (i := e) hx
 
 /-- Global cardinal Lagrange basis function `φ_i ∈ C(Set.Icc a b, ℝ)` for `i : Fin (r * N + 1)`. -/
 def intervalLagrangeBasisFun {a b : ℝ} {N r : ℕ} (hN : 1 ≤ N) (hr : 1 ≤ r)
@@ -430,7 +436,7 @@ theorem linearIndependent_intervalLagrangeBasisFun {a b : ℝ} {N r : ℕ} (hN :
   refine Fintype.linearIndependent_iff.mpr fun c hc j ↦ ?_
   have heval := DFunLike.congr_fun hc
     ⟨globalIntervalNode hr xNode j, globalIntervalNode_mem_Icc hr hxMono hx0 hxN j⟩
-  simp only [ContinuousMap.coe_sum, ContinuousMap.coe_smul, ContinuousMap.zero_apply,
+  simp only [FunLike.coe_sum, FunLike.coe_smul, zero_apply,
     Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
     intervalLagrangeBasisFun_node hN hr xNode hxMono hx0 hxN] at heval
   simpa using heval
@@ -455,7 +461,7 @@ theorem span_intervalLagrangeBasisFun {a b : ℝ} {N r : ℕ} (hN : 1 ≤ N) (hr
       Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _
         (intervalLagrangeBasisFun_mem hN hr xNode hxMono hx0 hxN i)
     have hw_nodes : ∀ j : Fin (r * N + 1), w (z j) = v (z j) := fun j ↦ by
-      simp only [w, ContinuousMap.coe_sum, ContinuousMap.coe_smul, Finset.sum_apply,
+      simp only [w, FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply,
         Pi.smul_apply, smul_eq_mul, z,
         intervalLagrangeBasisFun_node hN hr xNode hxMono hx0 hxN, mul_ite, mul_one, mul_zero,
         Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
@@ -476,7 +482,7 @@ theorem span_intervalLagrangeBasisFun {a b : ℝ} {N r : ℕ} (hN : 1 ≤ N) (hr
       rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
     have hd_roots : ∀ t ∈ pts, (pv - pw).eval t = 0 := by
       intro t ht; obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp ht
-      have ht_sub : (z (intervalLocalToGlobal e k)).1 ∈
+      have ht_sub : (z (intervalLocalToGlobal e k)).val ∈
           Icc (xNode e.castSucc) (xNode e.succ) := by
         change globalIntervalNode hr xNode (intervalLocalToGlobal e k) ∈ _
         rw [globalIntervalNode_localToGlobal]
@@ -487,12 +493,12 @@ theorem span_intervalLagrangeBasisFun {a b : ℝ} {N r : ℕ} (hN : 1 ≤ N) (hr
       have hw_k := hweq (z (intervalLocalToGlobal e k)) ht_sub
       have hvw_k := hw_nodes (intervalLocalToGlobal e k)
       rw [Polynomial.eval_sub, ← globalIntervalNode_localToGlobal hr xNode e k]
-      change pv.eval (z (intervalLocalToGlobal e k)).1 -
-        pw.eval (z (intervalLocalToGlobal e k)).1 = 0
+      change pv.eval (z (intervalLocalToGlobal e k)).val -
+        pw.eval (z (intervalLocalToGlobal e k)).val = 0
       linarith
     have hd_zero := Polynomial.eq_zero_of_natDegree_lt_card_of_eval_eq_zero' (pv - pw) pts
       hd_roots (by omega)
-    have hpeq : pv.eval x.1 = pw.eval x.1 :=
+    have hpeq : pv.eval x.val = pw.eval x.val :=
       sub_eq_zero.mp (by rw [← Polynomial.eval_sub, hd_zero, Polynomial.eval_zero])
     rw [hveq x hxe, hweq x hxe, hpeq]
 

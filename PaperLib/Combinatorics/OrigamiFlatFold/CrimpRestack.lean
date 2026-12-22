@@ -46,7 +46,7 @@ private lemma restack_no_piercing_w0 {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 * n)
   let i2 : Fin (2 * n) := ⟨2, by omega⟩; let i3 : Fin (2 * n) := ⟨3, by omega⟩
   let u0 : Fin (2 * (n - 1)) := ⟨0, h2n'⟩; let u1 : Fin (2 * (n - 1)) := ⟨1, by omega⟩
   have hkey_lt := restackKey_lt_iff hn2 α σ
-  have hb_ne_one := fun {u : Fin (2 * (n - 1))} (hu : u.1 ≠ 0) ↦ restackBucket_ne_one hn2 α σ hu
+  have hb_ne_one := fun {u : Fin (2 * (n - 1))} (hu : u.val ≠ 0) ↦ restackBucket_ne_one hn2 α σ hu
   set p := foldedCreasePos α; set b := restackBucket hn2 α σ
   obtain ⟨_, hp02, hp21, hp13⟩ := foldedCreasePos_one_two_three hn2 hpos hmin
   have hp01 : p i0 < p i1 := lt_of_le_of_lt hp02 hp21
@@ -71,7 +71,7 @@ private lemma restack_no_piercing_w0 {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 * n)
     have := hbet.1; rw [hkey_lt, h2, hb_u0] at this; simp at this
   have hby : b y = 2 := (hb_ne_one hy0).resolve_left fun h0 ↦ by
     have := hbet.2; rw [hkey_lt, hb_u0, h0] at this; simp at this
-  have hc1' : c.1 ≠ 1 := fun h ↦ hc1 (Fin.ext h)
+  have hc1' : c.val ≠ 1 := fun h ↦ hc1 (Fin.ext h)
   rw [restackSecOf_of_ne_one hn2 hc1' x, restackSecOf_of_ne_one hn2 hc1' y] at hσ_xy hbet_σ
   set kc := crimpKeepIdx hn2 c; set kx := crimpKeepIdx hn2 x; set ky := crimpKeepIdx hn2 y
   obtain ⟨hmin_x, _, _, hsod_x⟩ := restack_endpoint_props hn2 hpos hK c x hx_mem hx0
@@ -112,7 +112,7 @@ private lemma restack_no_piercing_c01 {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 * n
     (hpos : IsPositiveAngleSeq α) (hmin : IsWeakLocalMin (by omega) α ⟨1, by omega⟩)
     (hf1 : f ⟨1, by omega⟩ = .valley) (hf2 : f ⟨2, by omega⟩ = .mountain)
     (hσ : IsFlatVertexLayering (by omega) α f σ) {c w x y : Fin (2 * (n - 1))}
-    (hw0 : w.1 ≠ 0) (hc01 : c = ⟨0, by omega⟩ ∨ c = ⟨1, by omega⟩)
+    (hw0 : w.val ≠ 0) (hc01 : c = ⟨0, by omega⟩ ∨ c = ⟨1, by omega⟩)
     (hxy_pair : (x = cyclicPred (by omega) c ∧ y = c) ∨ (x = c ∧ y = cyclicPred (by omega) c))
     (hbet : restackKey hn2 α σ x < restackKey hn2 α σ w ∧
       restackKey hn2 α σ w < restackKey hn2 α σ y)
@@ -129,7 +129,7 @@ private lemma restack_no_piercing_c01 {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 * n
   let u0 : Fin (2 * (n - 1)) := ⟨0, h2n'⟩; let u1 : Fin (2 * (n - 1)) := ⟨1, by omega⟩
   let ulast : Fin (2 * (n - 1)) := ⟨2 * (n - 1) - 1, by omega⟩
   have hkey_lt := restackKey_lt_iff hn2 α σ
-  have hb_ne_one := fun {u : Fin (2 * (n - 1))} (hu : u.1 ≠ 0) ↦ restackBucket_ne_one hn2 α σ hu
+  have hb_ne_one := fun {u : Fin (2 * (n - 1))} (hu : u.val ≠ 0) ↦ restackBucket_ne_one hn2 α σ hu
   set b := restackBucket hn2 α σ; set kw := crimpKeepIdx hn2 w
   obtain ⟨_, hp02, hp21, hp13⟩ := foldedCreasePos_one_two_three hn2 hpos hmin
   have hp01 := lt_of_le_of_lt hp02 hp21; have hp23 := lt_of_lt_of_le hp21 hp13
@@ -213,7 +213,7 @@ private lemma restack_no_piercing_general {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2
     (hmin : IsWeakLocalMin (by omega) α ⟨1, by omega⟩)
     (hf1 : f ⟨1, by omega⟩ = .valley) (hf2 : f ⟨2, by omega⟩ = .mountain)
     (hσ : IsFlatVertexLayering (by omega) α f σ) {c w x y : Fin (2 * (n - 1))}
-    (hw0 : w.1 ≠ 0) (hc0 : c ≠ ⟨0, by omega⟩) (hc1 : c ≠ ⟨1, by omega⟩)
+    (hw0 : w.val ≠ 0) (hc0 : c ≠ ⟨0, by omega⟩) (hc1 : c ≠ ⟨1, by omega⟩)
     (hxy_pair : (x = cyclicPred (by omega) c ∧ y = c) ∨ (x = c ∧ y = cyclicPred (by omega) c))
     (hbet : restackKey hn2 α σ x < restackKey hn2 α σ w ∧
       restackKey hn2 α σ w < restackKey hn2 α σ y)
@@ -229,7 +229,7 @@ private lemma restack_no_piercing_general {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2
   let h2n' : 0 < 2 * (n - 1) := by omega
   obtain ⟨hσ01, hσ12⟩ := restack_valley_order hn2 hf1 hf2 hσ
   have hσ02 : σ ⟨0, by omega⟩ < σ ⟨2, by omega⟩ := lt_trans hσ01 hσ12
-  have hb_ne_one := fun {u : Fin (2 * (n - 1))} (hu : u.1 ≠ 0) ↦ restackBucket_ne_one hn2 α σ hu
+  have hb_ne_one := fun {u : Fin (2 * (n - 1))} (hu : u.val ≠ 0) ↦ restackBucket_ne_one hn2 α σ hu
   have hkey_lt := restackKey_lt_iff hn2 α σ
   have hkxy := lt_trans hbet.1 hbet.2
   have hx_mem : x = cyclicPred h2n' c ∨ x = c := hxy_pair.imp And.left And.left
@@ -237,7 +237,7 @@ private lemma restack_no_piercing_general {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2
   have hyx_pair := hxy_pair.symm.imp And.symm And.symm
   have hx0 := restack_ne_zero_of_pair hn2 hc0 hc1 hx_mem
   have hy0 := restack_ne_zero_of_pair hn2 hc0 hc1 hy_mem
-  have hc1' : c.1 ≠ 1 := fun h ↦ hc1 (Fin.ext h)
+  have hc1' : c.val ≠ 1 := fun h ↦ hc1 (Fin.ext h)
   rw [restackSecOf_of_ne_one hn2 hc1' x, restackSecOf_of_ne_one hn2 hc1' y] at hkill_σ
   set kw := crimpKeepIdx hn2 w
   set kc := crimpKeepIdx hn2 c
@@ -245,7 +245,7 @@ private lemma restack_no_piercing_general {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2
   set ky := crimpKeepIdx hn2 y
   obtain ⟨hmin_x, _, _, _⟩ := restack_endpoint_props hn2 hpos hK c x hx_mem hx0
   obtain ⟨_, hmax_y, _, _⟩ := restack_endpoint_props hn2 hpos hK c y hy_mem hy0
-  have hnot_adj : ∀ z : Fin (2 * (n - 1)), (z = cyclicPred h2n' c ∨ z = c) → z.1 ≠ 0 →
+  have hnot_adj : ∀ z : Fin (2 * (n - 1)), (z = cyclicPred h2n' c ∨ z = c) → z.val ≠ 0 →
       σ kw ≠ σ (crimpKeepIdx hn2 z) := fun z hz hz0 heq ↦ by
     have hkweq : kw = crimpKeepIdx hn2 z := σ.injective heq
     rw [hkweq] at hp
@@ -370,7 +370,7 @@ private lemma restack_no_piercing {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 * n) �
       rw [min_eq_left (le_of_lt hσ_xy), max_eq_right (le_of_lt hσ_xy)]; exact ⟨hs1, hs2⟩
     · rw [restackSecOf_self] at hs1 hσ_xy; rw [restackSecOf_pred] at hs2 hσ_xy
       rw [min_eq_right (le_of_lt hσ_xy), max_eq_left (le_of_lt hσ_xy)]; exact ⟨hs1, hs2⟩
-  by_cases hw0 : w.1 = 0
+  by_cases hw0 : w.val = 0
   · have hw : w = u0 := Fin.ext hw0
     rw [hw] at hbet hp
     rw [hsucc0', hkeep0, hkeep1, min_eq_left (le_of_lt hp03), max_eq_right (le_of_lt hp03)] at hp
@@ -479,7 +479,7 @@ private lemma restack_no_crossing_no_one {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 
   let u0 : Fin (2 * (n - 1)) := ⟨0, h2n'⟩
   let u1 : Fin (2 * (n - 1)) := ⟨1, by omega⟩
   have hkey_lt := restackKey_lt_iff hn2 α σ
-  have hb_ne_one := fun {u : Fin (2 * (n - 1))} (hu : u.1 ≠ 0) ↦ restackBucket_ne_one hn2 α σ hu
+  have hb_ne_one := fun {u : Fin (2 * (n - 1))} (hu : u.val ≠ 0) ↦ restackBucket_ne_one hn2 α σ hu
   set b := restackBucket hn2 α σ
   obtain ⟨_, _, hp21, _⟩ := foldedCreasePos_one_two_three hn2 hpos hmin
   have hpred1' : cyclicPred h2n' u1 = u0 := by
@@ -490,13 +490,13 @@ private lemma restack_no_crossing_no_one {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 
   have hσ_a := restack_sigma_lt_of_pair hn2 hpos hK hmin hf1 hf2 hσ ha_pair (lt_trans hcr1 hcr2)
   have hσ_d := restack_sigma_lt_of_pair hn2 hpos hK hmin hf1 hf2 hσ hd_pair (lt_trans hcr2 hcr3)
   have hu0_iff := restackBucket_eq_one_iff hn2 α σ
-  have ha1_0 : a₁.1 ≠ 0 := fun h ↦ hno1.1 ((hu0_iff a₁).mpr (Fin.ext h))
-  have hd1_0 : d₁.1 ≠ 0 := fun h ↦ hno1.2.1 ((hu0_iff d₁).mpr (Fin.ext h))
-  have ha2_0 : a₂.1 ≠ 0 := fun h ↦ hno1.2.2.1 ((hu0_iff a₂).mpr (Fin.ext h))
-  have hd2_0 : d₂.1 ≠ 0 := fun h ↦ hno1.2.2.2 ((hu0_iff d₂).mpr (Fin.ext h))
+  have ha1_0 : a₁.val ≠ 0 := fun h ↦ hno1.1 ((hu0_iff a₁).mpr (Fin.ext h))
+  have hd1_0 : d₁.val ≠ 0 := fun h ↦ hno1.2.1 ((hu0_iff d₁).mpr (Fin.ext h))
+  have ha2_0 : a₂.val ≠ 0 := fun h ↦ hno1.2.2.1 ((hu0_iff a₂).mpr (Fin.ext h))
+  have hd2_0 : d₂.val ≠ 0 := fun h ↦ hno1.2.2.2 ((hu0_iff d₂).mpr (Fin.ext h))
   have hne01 : ∀ {e x y : Fin (2 * (n - 1))},
       ((x = cyclicPred h2n' e ∧ y = e) ∨ (x = e ∧ y = cyclicPred h2n' e)) →
-      x.1 ≠ 0 → y.1 ≠ 0 → e ≠ u0 ∧ e ≠ u1 := fun hpair hx hy ↦
+      x.val ≠ 0 → y.val ≠ 0 → e ≠ u0 ∧ e ≠ u1 := fun hpair hx hy ↦
     ⟨fun h ↦ by
       subst h
       exact hpair.elim (fun p ↦ hy (congrArg Fin.val p.2)) (fun p ↦ hx (congrArg Fin.val p.1)),
@@ -505,8 +505,8 @@ private lemma restack_no_crossing_no_one {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 
       exact hpair.elim (fun p ↦ hx (congrArg Fin.val p.1)) (fun p ↦ hy (congrArg Fin.val p.2))⟩
   obtain ⟨he1_ne0, he1_ne1⟩ := hne01 ha_pair ha1_0 ha2_0
   obtain ⟨he2_ne0, he2_ne1⟩ := hne01 hd_pair hd1_0 hd2_0
-  have hsec1 := restackSecOf_of_ne_one hn2 (show e₁.1 ≠ 1 from fun h ↦ he1_ne1 (Fin.ext h))
-  have hsec2 := restackSecOf_of_ne_one hn2 (show e₂.1 ≠ 1 from fun h ↦ he2_ne1 (Fin.ext h))
+  have hsec1 := restackSecOf_of_ne_one hn2 (show e₁.val ≠ 1 from fun h ↦ he1_ne1 (Fin.ext h))
+  have hsec2 := restackSecOf_of_ne_one hn2 (show e₂.val ≠ 1 from fun h ↦ he2_ne1 (Fin.ext h))
   have hσ_of_same : ∀ x y, b x = b y → restackKey hn2 α σ x < restackKey hn2 α σ y →
       σ (crimpKeepIdx hn2 x) < σ (crimpKeepIdx hn2 y) := fun x y hbe hk ↦ by
     rw [hkey_lt, hbe] at hk; simpa using hk
@@ -591,12 +591,12 @@ private lemma restack_crossing_same_b {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 * n
   let u0 : Fin (2 * (n - 1)) := ⟨0, by omega⟩
   rw [restackKey_lt_iff, hb_eq] at hklt
   have hσlt : σ (crimpKeepIdx hn2 x) < σ (crimpKeepIdx hn2 y) := by simpa using hklt
-  have hx0 : x.1 ≠ 0 := fun hx0 ↦ by
+  have hx0 : x.val ≠ 0 := fun hx0 ↦ by
     have hx_u0 : x = u0 := Fin.ext hx0
     have hy_u0 := (restackBucket_eq_one_iff hn2 α σ y).mp
       (hb_eq.symm.trans (hx_u0 ▸ restackBucket_zero hn2 α σ))
     rw [hx_u0, hy_u0] at hσlt; exact lt_irrefl _ hσlt
-  have hy0 : y.1 ≠ 0 := fun hy0 ↦ by
+  have hy0 : y.val ≠ 0 := fun hy0 ↦ by
     have hy_u0 : y = u0 := Fin.ext hy0
     exact hx0 (congrArg Fin.val ((restackBucket_eq_one_iff hn2 α σ x).mp
       (hb_eq.trans (hy_u0 ▸ restackBucket_zero hn2 α σ))))
@@ -612,15 +612,15 @@ private lemma restack_crossing_b1_mid {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 * n
     (he'0 : e' ≠ ⟨0, by omega⟩) (he'1 : e' ≠ ⟨1, by omega⟩)
     (hpe : foldedCreasePos α (crimpKeepIdx hn2 e') = foldedCreasePos α (crimpKeepIdx hn2 e_u))
     (hzz : (z₁ = cyclicPred (by omega) e' ∧ z₂ = e') ∨ (z₁ = e' ∧ z₂ = cyclicPred (by omega) e'))
-    (hz1_0 : z₁.1 ≠ 0) (hz2_0 : z₂.1 ≠ 0)
+    (hz1_0 : z₁.val ≠ 0) (hz2_0 : z₂.val ≠ 0)
     (hb1 : restackBucket hn2 α σ z₁ = 0) (hb2 : restackBucket hn2 α σ z₂ = 2) :
     σ (restackSecOf hn2 e' z₁) < σ (restackSecOf hn2 e_u u) ∧
       σ (restackSecOf hn2 e_u u) < σ (restackSecOf hn2 e' z₂) := by
   subst hu_eq
   have hkeep0 : crimpKeepIdx hn2 ⟨0, by omega⟩ = ⟨0, by omega⟩ := rfl
   have hkeep1 : crimpKeepIdx hn2 ⟨1, by omega⟩ = ⟨3, by omega⟩ := by ext; simp
-  have hsec1 := restackSecOf_of_ne_one hn2 (show e'.1 ≠ 1 from fun h ↦ he'1 (Fin.ext h)) z₁
-  have hsec2 := restackSecOf_of_ne_one hn2 (show e'.1 ≠ 1 from fun h ↦ he'1 (Fin.ext h)) z₂
+  have hsec1 := restackSecOf_of_ne_one hn2 (show e'.val ≠ 1 from fun h ↦ he'1 (Fin.ext h)) z₁
+  have hsec2 := restackSecOf_of_ne_one hn2 (show e'.val ≠ 1 from fun h ↦ he'1 (Fin.ext h)) z₂
   have hzz_rev := hzz.symm.imp And.symm And.symm
   rcases heu with rfl | rfl
   · rcases restack_p0_dich hn2 hpos hK hmin hf1 hf2 hσ he'0 he'1 hzz
@@ -669,7 +669,7 @@ private lemma restack_no_crossing_some_one_outer {n : ℕ} (hn2 : 2 ≤ n) {α :
   let u1 : Fin (2 * (n - 1)) := ⟨1, by omega⟩
   let ulast : Fin (2 * (n - 1)) := ⟨2 * (n - 1) - 1, by omega⟩
   have hkey_lt := restackKey_lt_iff hn2 α σ
-  have hb_ne_one := fun {u : Fin (2 * (n - 1))} (hu : u.1 ≠ 0) ↦ restackBucket_ne_one hn2 α σ hu
+  have hb_ne_one := fun {u : Fin (2 * (n - 1))} (hu : u.val ≠ 0) ↦ restackBucket_ne_one hn2 α σ hu
   have hb_last : restackBucket hn2 α σ ulast = 0 ↔ σ (crimpKeepIdx hn2 ulast) < σ ⟨0, by omega⟩ :=
     restackBucket_ulast_iff hn2 hpos hmin hf1 hf2 hσ
   have hb_u1 : restackBucket hn2 α σ u1 = 2 ↔ σ ⟨2, by omega⟩ < σ ⟨3, by omega⟩ :=
@@ -691,11 +691,11 @@ private lemma restack_no_crossing_some_one_outer {n : ℕ} (hn2 : 2 ≤ n) {α :
     have he1_01 : e₁ = u0 ∨ e₁ = u1 := he_of_u0 e₁ (ha1_u0 ▸ ha_pair.imp And.left And.left)
     have he2_ne0 : e₂ ≠ u0 := fun h ↦ hnot_both_01 ⟨he1_01, Or.inl h⟩
     have he2_ne1 : e₂ ≠ u1 := fun h ↦ hnot_both_01 ⟨he1_01, Or.inr h⟩
-    have hd1_ne0 : d₁.1 ≠ 0 := fun h ↦
+    have hd1_ne0 : d₁.val ≠ 0 := fun h ↦
       hnot_both_01 ⟨he1_01, he_of_u0 e₂ ((Fin.ext h : d₁ = u0) ▸ hd_pair.imp And.left And.left)⟩
-    have ha2_ne0 : a₂.1 ≠ 0 := fun h ↦
+    have ha2_ne0 : a₂.val ≠ 0 := fun h ↦
       lt_irrefl _ (ha1_u0 ▸ (Fin.ext h : a₂ = u0) ▸ lt_trans hcr1 hcr2)
-    have hd2_ne0 : d₂.1 ≠ 0 := fun h ↦ hnot_both_01
+    have hd2_ne0 : d₂.val ≠ 0 := fun h ↦ hnot_both_01
       ⟨he1_01, he_of_u0 e₂ ((Fin.ext h : d₂ = u0) ▸ hd_pair.symm.imp And.right And.right)⟩
     have hbd1 : b d₁ = 2 := (hb_ne_one hd1_ne0).resolve_left fun h ↦ by
       rw [hba1, h] at hba1_le_d1; omega
@@ -705,7 +705,7 @@ private lemma restack_no_crossing_some_one_outer {n : ℕ} (hn2 : 2 ≤ n) {α :
       rw [hba2, h] at hba2_le_d2; omega
     have h2 := restack_crossing_same_b hn2 e₂ d₁ e₁ a₂ (hbd1.trans hba2.symm) hcr2
     have h3 := restack_crossing_same_b hn2 e₁ a₂ e₂ d₂ (hba2.trans hbd2.symm) hcr3
-    have hsec_d1 := restackSecOf_of_ne_one hn2 (show e₂.1 ≠ 1 from fun h ↦ he2_ne1 (Fin.ext h)) d₁
+    have hsec_d1 := restackSecOf_of_ne_one hn2 (show e₂.val ≠ 1 from fun h ↦ he2_ne1 (Fin.ext h)) d₁
     rcases he1_01 with rfl | rfl
     · rcases restack_p0_dich hn2 hpos hK hmin hf1 hf2 hσ he2_ne0 he2_ne1 hd_pair
           (hpe.symm.trans (by rw [hkeep0])) with hdich | ⟨h0, _, _, _⟩
@@ -723,7 +723,7 @@ private lemma restack_no_crossing_some_one_outer {n : ℕ} (hn2 : 2 ≤ n) {α :
           · rw [hpred1'] at h; exact absurd (ha1_u0.trans h.symm)
               (fun h' ↦ lt_irrefl _ (h' ▸ lt_trans hcr1 hcr2))
         have hsec_d2 :=
-          restackSecOf_of_ne_one hn2 (show e₂.1 ≠ 1 from fun h ↦ he2_ne1 (Fin.ext h)) d₂
+          restackSecOf_of_ne_one hn2 (show e₂.val ≠ 1 from fun h ↦ he2_ne1 (Fin.ext h)) d₂
         rw [ha2_eq, restackSecOf_self, hkeep1, hsec_d2] at h3
         exact lt_irrefl _ (lt_trans (lt_trans hσ12 (hb_u1.mp (ha2_eq ▸ hba2)))
           (lt_trans h3 hd2_lt1))
@@ -731,11 +731,11 @@ private lemma restack_no_crossing_some_one_outer {n : ℕ} (hn2 : 2 ≤ n) {α :
     have he2_01 : e₂ = u0 ∨ e₂ = u1 := he_of_u0 e₂ (hd2_u0 ▸ hd_pair.symm.imp And.right And.right)
     have he1_ne0 : e₁ ≠ u0 := fun h ↦ hnot_both_01 ⟨Or.inl h, he2_01⟩
     have he1_ne1 : e₁ ≠ u1 := fun h ↦ hnot_both_01 ⟨Or.inr h, he2_01⟩
-    have ha1_ne0 : a₁.1 ≠ 0 := fun h ↦
+    have ha1_ne0 : a₁.val ≠ 0 := fun h ↦
       hnot_both_01 ⟨he_of_u0 e₁ ((Fin.ext h : a₁ = u0) ▸ ha_pair.imp And.left And.left), he2_01⟩
-    have hd1_ne0 : d₁.1 ≠ 0 := fun h ↦
+    have hd1_ne0 : d₁.val ≠ 0 := fun h ↦
       lt_irrefl _ (hd2_u0 ▸ (Fin.ext h : d₁ = u0) ▸ lt_trans hcr2 hcr3)
-    have ha2_ne0 : a₂.1 ≠ 0 := fun h ↦ hnot_both_01
+    have ha2_ne0 : a₂.val ≠ 0 := fun h ↦ hnot_both_01
       ⟨he_of_u0 e₁ ((Fin.ext h : a₂ = u0) ▸ ha_pair.symm.imp And.right And.right), he2_01⟩
     have hba1 : b a₁ = 0 := (hb_ne_one ha1_ne0).resolve_right fun h ↦ by
       have hle := le_trans hba1_le_d1 (le_trans hbd1_le_a2 hba2_le_d2); rw [h, hbd2] at hle; omega
@@ -745,7 +745,7 @@ private lemma restack_no_crossing_some_one_outer {n : ℕ} (hn2 : 2 ≤ n) {α :
       rw [h, hbd2] at hba2_le_d2; omega
     have h1 := restack_crossing_same_b hn2 e₁ a₁ e₂ d₁ (hba1.trans hbd1.symm) hcr1
     have h2 := restack_crossing_same_b hn2 e₂ d₁ e₁ a₂ (hbd1.trans hba2.symm) hcr2
-    have hsec_a2 := restackSecOf_of_ne_one hn2 (show e₁.1 ≠ 1 from fun h ↦ he1_ne1 (Fin.ext h)) a₂
+    have hsec_a2 := restackSecOf_of_ne_one hn2 (show e₁.val ≠ 1 from fun h ↦ he1_ne1 (Fin.ext h)) a₂
     have ha_pair_rev := ha_pair.symm.imp And.symm And.symm
     rcases he2_01 with rfl | rfl
     · rcases restack_p0_dich hn2 hpos hK hmin hf1 hf2 hσ he1_ne0 he1_ne1 ha_pair_rev
@@ -756,7 +756,7 @@ private lemma restack_no_crossing_some_one_outer {n : ℕ} (hn2 : 2 ≤ n) {α :
           · exact hpred0'
           · exact absurd (hd2_u0 ▸ lt_trans hcr2 hcr3) (lt_irrefl _)
         have hsec_a1 :=
-          restackSecOf_of_ne_one hn2 (show e₁.1 ≠ 1 from fun h ↦ he1_ne1 (Fin.ext h)) a₁
+          restackSecOf_of_ne_one hn2 (show e₁.val ≠ 1 from fun h ↦ he1_ne1 (Fin.ext h)) a₁
         have hsec_d1 : restackSecOf hn2 u0 d₁ = crimpKeepIdx hn2 ulast := by
           rw [hd1_eq]; exact restackSecOf_of_ne_one hn2 (by simp) ulast
         rw [hsec_a1, hsec_d1] at h1
@@ -797,7 +797,7 @@ private lemma restack_no_crossing_some_one {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (
   let u0 : Fin (2 * (n - 1)) := ⟨0, by omega⟩
   let u1 : Fin (2 * (n - 1)) := ⟨1, by omega⟩
   have hkey_lt := restackKey_lt_iff hn2 α σ
-  have hb_ne_one := fun {u : Fin (2 * (n - 1))} (hu : u.1 ≠ 0) ↦ restackBucket_ne_one hn2 α σ hu
+  have hb_ne_one := fun {u : Fin (2 * (n - 1))} (hu : u.val ≠ 0) ↦ restackBucket_ne_one hn2 α σ hu
   set b := restackBucket hn2 α σ
   have hkeep0 : crimpKeepIdx hn2 u0 = ⟨0, by omega⟩ := rfl
   have hkeep1 : crimpKeepIdx hn2 u1 = ⟨3, by omega⟩ := by ext; simp [u1]
@@ -820,11 +820,11 @@ private lemma restack_no_crossing_some_one {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (
     have he2_01 : e₂ = u0 ∨ e₂ = u1 := he_of_u0 e₂ (hd1_u0 ▸ hd_pair.imp And.left And.left)
     have he1_ne0 : e₁ ≠ u0 := fun h ↦ hnot_both_01 ⟨Or.inl h, he2_01⟩
     have he1_ne1 : e₁ ≠ u1 := fun h ↦ hnot_both_01 ⟨Or.inr h, he2_01⟩
-    have ha1_ne0 : a₁.1 ≠ 0 := fun h ↦
+    have ha1_ne0 : a₁.val ≠ 0 := fun h ↦
       hnot_both_01 ⟨he_of_u0 e₁ ((Fin.ext h : a₁ = u0) ▸ ha_pair.imp And.left And.left), he2_01⟩
-    have ha2_ne0 : a₂.1 ≠ 0 := fun h ↦ hnot_both_01
+    have ha2_ne0 : a₂.val ≠ 0 := fun h ↦ hnot_both_01
       ⟨he_of_u0 e₁ ((Fin.ext h : a₂ = u0) ▸ ha_pair.symm.imp And.right And.right), he2_01⟩
-    have hd2_ne0 : d₂.1 ≠ 0 := fun h ↦
+    have hd2_ne0 : d₂.val ≠ 0 := fun h ↦
       lt_irrefl _ (hd1_u0 ▸ (Fin.ext h : d₂ = u0) ▸ lt_trans hcr2 hcr3)
     have hba1 : b a₁ = 0 := (hb_ne_one ha1_ne0).resolve_right fun h ↦ by
       rw [h, hbd1] at hba1_le_d1; omega
@@ -839,11 +839,11 @@ private lemma restack_no_crossing_some_one {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (
     have he1_01 : e₁ = u0 ∨ e₁ = u1 := he_of_u0 e₁ (ha2_u0 ▸ ha_pair.symm.imp And.right And.right)
     have he2_ne0 : e₂ ≠ u0 := fun h ↦ hnot_both_01 ⟨he1_01, Or.inl h⟩
     have he2_ne1 : e₂ ≠ u1 := fun h ↦ hnot_both_01 ⟨he1_01, Or.inr h⟩
-    have ha1_ne0 : a₁.1 ≠ 0 := fun h ↦
+    have ha1_ne0 : a₁.val ≠ 0 := fun h ↦
       lt_irrefl _ (ha2_u0 ▸ (Fin.ext h : a₁ = u0) ▸ lt_trans hcr1 hcr2)
-    have hd1_ne0 : d₁.1 ≠ 0 := fun h ↦
+    have hd1_ne0 : d₁.val ≠ 0 := fun h ↦
       hnot_both_01 ⟨he1_01, he_of_u0 e₂ ((Fin.ext h : d₁ = u0) ▸ hd_pair.imp And.left And.left)⟩
-    have hd2_ne0 : d₂.1 ≠ 0 := fun h ↦ hnot_both_01
+    have hd2_ne0 : d₂.val ≠ 0 := fun h ↦ hnot_both_01
       ⟨he1_01, he_of_u0 e₂ ((Fin.ext h : d₂ = u0) ▸ hd_pair.symm.imp And.right And.right)⟩
     have hba1 : b a₁ = 0 := (hb_ne_one ha1_ne0).resolve_right fun h ↦ by
       have hle := le_trans hba1_le_d1 hbd1_le_a2; rw [h, hba2] at hle; omega
@@ -978,10 +978,10 @@ theorem isFoldableFlatVertex_iff_crimp {n : ℕ} (hn2 : 2 ≤ n) {i : Fin (2 * n
     IsFoldableFlatVertex (by omega) α f ↔
       IsFoldableFlatVertex (by omega) (crimpAngles hn2 i α) (crimpMV hn2 i f) := by
   obtain ⟨_, h1, h2⟩ := shiftToOne_indices hn2 i
-  have hne' : shiftMV (by omega) ((i.1 + 2 * n - 1) % (2 * n)) f ⟨1, by omega⟩ ≠
-      shiftMV (by omega) ((i.1 + 2 * n - 1) % (2 * n)) f ⟨2, by omega⟩ := by
+  have hne' : shiftMV (by omega) ((i.val + 2 * n - 1) % (2 * n)) f ⟨1, by omega⟩ ≠
+      shiftMV (by omega) ((i.val + 2 * n - 1) % (2 * n)) f ⟨2, by omega⟩ := by
     rw [shiftMV_apply, shiftMV_apply, h1, h2]; exact hne
-  rw [← isFoldableFlatVertex_shift_iff (by omega) ((i.1 + 2 * n - 1) % (2 * n)) hK f]
+  rw [← isFoldableFlatVertex_shift_iff (by omega) ((i.val + 2 * n - 1) % (2 * n)) hK f]
   exact isFoldableFlatVertex_iff_crimpAtOne hn2 (isPositiveAngleSeq_shiftAngles (by omega) _ hpos)
     (satisfiesKawasaki_shiftAngles (by omega) _ hK) (isWeakLocalMin_one_shiftAngles hn2 hmin) hne'
 

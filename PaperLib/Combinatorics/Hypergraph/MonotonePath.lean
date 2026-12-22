@@ -57,6 +57,11 @@ in `2`-colored vertex-ordered complete `r`-uniform hypergraphs:
   `exists_isMonotonePathFree₂_card_downsetPosetTower`,
   `monotonePathRamseyNumber_eq_card_downsetPosetTower`, `monotonePathRamseyNumber_two`,
   `monotonePathRamseyNumber_one_one`, `monotonePathRamseyNumber_three_two_two`
+
+## References
+
+* Gábor Damásdi, Zichao Dong, Manfred Scheucher, Ji Zeng, *Saturation results around the
+  Erdős–Szekeres problem*, arXiv:2312.01223 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +81,7 @@ section PosetTower
   | m + 1, a, b =>
     let prev := posetTowerCarrier m a b
     ⟨@Subtype (Finset prev.1) (fun F ↦ @IsLowerSet prev.1 prev.2.toLE (F : Set prev.1)),
-      { le F₁ F₂ := F₁.1 ⊆ F₂.1
+      { le F₁ F₂ := F₁.val ⊆ F₂.val
         le_refl _ := Subset.rfl
         le_trans _ _ _ h₁₂ h₂₃ := Subset.trans h₁₂ h₂₃
         le_antisymm _ _ h₁₂ h₂₁ := Subtype.ext (Subset.antisymm h₁₂ h₂₁) }⟩
@@ -104,10 +109,10 @@ lemma posetTowerStep_succ (m a b : ℕ) :
 
 /-- Underlying finite set of elements of a stage-`(m + 1)` lower set in `PosetTowerStep`. -/
 abbrev lowerFinset {m a b : ℕ} (F : PosetTowerStep (m + 1) a b) :
-    Finset (PosetTowerStep m a b) := F.1
+    Finset (PosetTowerStep m a b) := F.val
 
 private lemma isLowerSet_lowerFinset {m a b : ℕ} (F : PosetTowerStep (m + 1) a b) :
-    IsLowerSet (lowerFinset F : Set (PosetTowerStep m a b)) := F.2
+    IsLowerSet (lowerFinset F : Set (PosetTowerStep m a b)) := F.property
 
 private lemma lowerFinset_ext {m a b : ℕ} {F₁ F₂ : PosetTowerStep (m + 1) a b}
     (h : lowerFinset F₁ = lowerFinset F₂) : F₁ = F₂ := Subtype.ext h
@@ -116,7 +121,7 @@ lemma posetTowerStep_zero_le_iff {a b : ℕ} {x y : PosetTowerStep 0 a b} :
     x ≤ y ↔ x.1 ≤ y.1 ∧ x.2 ≤ y.2 := Prod.le_def
 
 lemma posetTowerStep_succ_le_iff {m a b : ℕ} {F₁ F₂ : PosetTowerStep (m + 1) a b} :
-    F₁ ≤ F₂ ↔ F₁.1 ⊆ F₂.1 := Iff.rfl
+    F₁ ≤ F₂ ↔ F₁.val ⊆ F₂.val := Iff.rfl
 
 /-- Computable decidable equality on `PosetTowerStep m a b`. -/
 instance instDecidableEqPosetTowerStep : ∀ m a b : ℕ, DecidableEq (PosetTowerStep m a b)
@@ -206,9 +211,9 @@ theorem card_downsetPosetTower_two (a b : ℕ) : Fintype.card (DownsetPosetTower
   rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
 
 private lemma card_filter_lt_fin {n t : ℕ} (ht : t ≤ n) :
-    #(univ.filter (fun i : Fin n ↦ i.1 < t)) = t := by
-  rw [show #(univ.filter (fun i : Fin n ↦ i.1 < t)) = #(range t) from
-    card_bij (fun i _ ↦ i.1) (fun _ hi ↦ mem_range.mpr (mem_filter.mp hi).2)
+    #(univ.filter (fun i : Fin n ↦ i.val < t)) = t := by
+  rw [show #(univ.filter (fun i : Fin n ↦ i.val < t)) = #(range t) from
+    card_bij (fun i _ ↦ i.val) (fun _ hi ↦ mem_range.mpr (mem_filter.mp hi).2)
       (fun _ _ _ _ hEq ↦ Fin.ext hEq) (fun j hj ↦
         ⟨⟨j, lt_of_lt_of_le (mem_range.mp hj) ht⟩, mem_filter.mpr ⟨mem_univ _, mem_range.mp hj⟩,
           rfl⟩), card_range]
@@ -231,10 +236,10 @@ def posetTowerStepOneOneOrderIso : ∀ m : ℕ, PosetTowerStep m 1 1 ≃o Fin (m
     have hcard_eq : Fintype.card (PosetTowerStep m 1 1) = m + 1 :=
       (Fintype.card_congr e.toEquiv).trans (Fintype.card_fin (m + 1))
     let g : Fin (m + 2) → PosetTowerStep (m + 1) 1 1 := fun t ↦
-      mkLowerSet (univ.filter (fun x : PosetTowerStep m 1 1 ↦ (e x).1 < t.1)) fun _ hx y hyx ↦
+      mkLowerSet (univ.filter (fun x : PosetTowerStep m 1 1 ↦ (e x).val < t.val)) fun _ hx y hyx ↦
         mem_filter.mpr ⟨mem_univ y, lt_of_le_of_lt (e.monotone hyx) (mem_filter.mp hx).2⟩
-    have hg_card : ∀ t : Fin (m + 2), #(lowerFinset (g t)) = t.1 := fun t ↦ by
-      have hmap : lowerFinset (g t) = (univ.filter (fun i : Fin (m + 1) ↦ i.1 < t.1)).map
+    have hg_card : ∀ t : Fin (m + 2), #(lowerFinset (g t)) = t.val := fun t ↦ by
+      have hmap : lowerFinset (g t) = (univ.filter (fun i : Fin (m + 1) ↦ i.val < t.val)).map
           e.symm.toEquiv.toEmbedding := by
         ext x
         simp only [g, lowerFinset, mem_filter, mem_univ, true_and, mem_map,
@@ -251,13 +256,13 @@ def posetTowerStepOneOneOrderIso : ∀ m : ℕ, PosetTowerStep m 1 1 ≃o Fin (m
         intro x hx
         simp only [g, lowerFinset, mem_filter, mem_univ, true_and]
         let seg : Finset (PosetTowerStep m 1 1) :=
-          (univ.filter (fun i : Fin (m + 1) ↦ i.1 < (e x).1 + 1)).map e.symm.toEquiv.toEmbedding
+          (univ.filter (fun i : Fin (m + 1) ↦ i.val < (e x).val + 1)).map e.symm.toEquiv.toEmbedding
         have hseg_sub : seg ⊆ lowerFinset F := fun y hy ↦ by
           rcases mem_map.mp hy with ⟨i, hi, rfl⟩
           have hi_le : i ≤ e x := Fin.le_def.mpr (by have := (mem_filter.mp hi).2; omega)
           exact mem_coe.mp (isLowerSet_lowerFinset F
             (by simpa using e.symm.monotone hi_le) (mem_coe.mpr hx))
-        have hseg_card : #seg = (e x).1 + 1 := by rw [card_map, card_filter_lt_fin (by omega)]
+        have hseg_card : #seg = (e x).val + 1 := by rw [card_map, card_filter_lt_fin (by omega)]
         have hle : #seg ≤ #(lowerFinset F) := card_le_card hseg_sub
         dsimp only [lowerFinset] at hle ⊢
         omega
@@ -290,11 +295,11 @@ private abbrev LowerSetTwoTwo : Type :=
   {F : Finset (Fin 2 × Fin 2) // IsLowerSet (F : Set (Fin 2 × Fin 2))}
 
 private def symDownsetThreeTwoToFin (F : LowerSetTwoTwo) : Fin 6 :=
-  if ((1 : Fin 2), (1 : Fin 2)) ∈ F.1 then 5
-  else if ((1 : Fin 2), (0 : Fin 2)) ∈ F.1 then
-    if ((0 : Fin 2), (1 : Fin 2)) ∈ F.1 then 4 else 2
-  else if ((0 : Fin 2), (1 : Fin 2)) ∈ F.1 then 3
-  else if ((0 : Fin 2), (0 : Fin 2)) ∈ F.1 then 1
+  if ((1 : Fin 2), (1 : Fin 2)) ∈ F.val then 5
+  else if ((1 : Fin 2), (0 : Fin 2)) ∈ F.val then
+    if ((0 : Fin 2), (1 : Fin 2)) ∈ F.val then 4 else 2
+  else if ((0 : Fin 2), (1 : Fin 2)) ∈ F.val then 3
+  else if ((0 : Fin 2), (0 : Fin 2)) ∈ F.val then 1
   else 0
 
 private def symDownsetThreeTwoOfFin : Fin 6 → LowerSetTwoTwo
@@ -311,21 +316,21 @@ private def symDownsetThreeTwoEquiv : LowerSetTwoTwo ≃ Fin 6 where
   invFun := symDownsetThreeTwoOfFin
   left_inv F := by
     apply Subtype.ext
-    have hlow := isLowerSet_coe_finset_iff.mp F.2
-    have h10_00 : ((1 : Fin 2), (0 : Fin 2)) ∈ F.1 → ((0 : Fin 2), (0 : Fin 2)) ∈ F.1 :=
+    have hlow := isLowerSet_coe_finset_iff.mp F.property
+    have h10_00 : ((1 : Fin 2), (0 : Fin 2)) ∈ F.val → ((0 : Fin 2), (0 : Fin 2)) ∈ F.val :=
       fun h ↦ hlow _ h _ (by decide)
-    have h01_00 : ((0 : Fin 2), (1 : Fin 2)) ∈ F.1 → ((0 : Fin 2), (0 : Fin 2)) ∈ F.1 :=
+    have h01_00 : ((0 : Fin 2), (1 : Fin 2)) ∈ F.val → ((0 : Fin 2), (0 : Fin 2)) ∈ F.val :=
       fun h ↦ hlow _ h _ (by decide)
     ext p
-    by_cases h11 : ((1 : Fin 2), (1 : Fin 2)) ∈ F.1
+    by_cases h11 : ((1 : Fin 2), (1 : Fin 2)) ∈ F.val
     · have hf : symDownsetThreeTwoToFin F = 5 := by
         dsimp only [symDownsetThreeTwoToFin]; exact ite_eq_left h11
       rw [hf]
-      exact ⟨fun _ ↦ hlow _ h11 p ⟨Fin.le_def.mpr (by have := p.1.2; dsimp; omega),
-        Fin.le_def.mpr (by have := p.2.2; dsimp; omega)⟩, fun _ ↦ mem_univ p⟩
-    · by_cases h10 : ((1 : Fin 2), (0 : Fin 2)) ∈ F.1
+      exact ⟨fun _ ↦ hlow _ h11 p ⟨Fin.le_def.mpr (by have := p.1.isLt; dsimp; omega),
+        Fin.le_def.mpr (by have := p.2.isLt; dsimp; omega)⟩, fun _ ↦ mem_univ p⟩
+    · by_cases h10 : ((1 : Fin 2), (0 : Fin 2)) ∈ F.val
       · have h00 := h10_00 h10
-        by_cases h01 : ((0 : Fin 2), (1 : Fin 2)) ∈ F.1
+        by_cases h01 : ((0 : Fin 2), (1 : Fin 2)) ∈ F.val
         · have hf : symDownsetThreeTwoToFin F = 4 := by
             dsimp only [symDownsetThreeTwoToFin]
             rw [ite_eq_right h11, ite_eq_left h10, ite_eq_left h01]
@@ -344,7 +349,7 @@ private def symDownsetThreeTwoEquiv : LowerSetTwoTwo ≃ Fin 6 where
           · exact ⟨fun _ ↦ h10, fun _ ↦ by decide⟩
           · exact ⟨fun h ↦ absurd h (by decide), fun h ↦ absurd h h01⟩
           · exact ⟨fun h ↦ absurd h (by decide), fun h ↦ absurd h h11⟩
-      · by_cases h01 : ((0 : Fin 2), (1 : Fin 2)) ∈ F.1
+      · by_cases h01 : ((0 : Fin 2), (1 : Fin 2)) ∈ F.val
         · have h00 := h01_00 h01
           have hf : symDownsetThreeTwoToFin F = 3 := by
             dsimp only [symDownsetThreeTwoToFin]
@@ -355,7 +360,7 @@ private def symDownsetThreeTwoEquiv : LowerSetTwoTwo ≃ Fin 6 where
           · exact ⟨fun h ↦ absurd h (by decide), fun h ↦ absurd h h10⟩
           · exact ⟨fun _ ↦ h01, fun _ ↦ by decide⟩
           · exact ⟨fun h ↦ absurd h (by decide), fun h ↦ absurd h h11⟩
-        · by_cases h00 : ((0 : Fin 2), (0 : Fin 2)) ∈ F.1
+        · by_cases h00 : ((0 : Fin 2), (0 : Fin 2)) ∈ F.val
           · have hf : symDownsetThreeTwoToFin F = 1 := by
               dsimp only [symDownsetThreeTwoToFin]
               rw [ite_eq_right h11, ite_eq_right h10, ite_eq_right h01, ite_eq_left h00]
@@ -628,20 +633,20 @@ lemma pairOrderEmb_def {V : Type*} [LinearOrder V] {x y : V} (hxy : x < y) :
 @[expose] def IsEndMonotonePath (r t : ℕ) {V : Type*} [LinearOrder V]
     (χ : Finset V → Bool) (u : Fin (r - 1) ↪o V) (c : Bool)
     (v : Fin (t + r - 1) ↪o V) : Prop :=
-  IsMonotonePathOfColor r t χ c v ∧ ∀ idx : Fin (r - 1), v ⟨t + idx.1, by omega⟩ = u idx
+  IsMonotonePathOfColor r t χ c v ∧ ∀ idx : Fin (r - 1), v ⟨t + idx.val, by omega⟩ = u idx
 
 /-- Definitional unfolding of `IsEndMonotonePath`. -/
 lemma isEndMonotonePath_def (r t : ℕ) {V : Type*} [LinearOrder V]
     (χ : Finset V → Bool) (u : Fin (r - 1) ↪o V) (c : Bool) (v : Fin (t + r - 1) ↪o V) :
     IsEndMonotonePath r t χ u c v =
       (IsMonotonePathOfColor r t χ c v ∧
-        ∀ idx : Fin (r - 1), v ⟨t + idx.1, by omega⟩ = u idx) := rfl
+        ∀ idx : Fin (r - 1), v ⟨t + idx.val, by omega⟩ = u idx) := rfl
 
 @[simp, grind =] lemma isEndMonotonePath_iff {r t : ℕ} {V : Type*} [LinearOrder V]
     {χ : Finset V → Bool} {u : Fin (r - 1) ↪o V} {c : Bool} {v : Fin (t + r - 1) ↪o V} :
     IsEndMonotonePath r t χ u c v ↔
       IsMonotonePathOfColor r t χ c v ∧
-        ∀ idx : Fin (r - 1), v ⟨t + idx.1, by omega⟩ = u idx := Iff.rfl
+        ∀ idx : Fin (r - 1), v ⟨t + idx.val, by omega⟩ = u idx := Iff.rfl
 
 /-- Existence of a monochromatic monotone `t`-path of color `c` ending at `u`. -/
 @[expose] def HasEndMonotonePath (r t : ℕ) {V : Type*} [LinearOrder V]
@@ -665,9 +670,9 @@ private lemma map_tightPathEdge_eq_of_lt {r a b i : ℕ} {V : Type*}
     (tightPathEdge r a i).map v₁ = (tightPathEdge r b i).map v₂ := by
   ext x; simp only [mem_map, mem_tightPathEdge_iff]
   exact ⟨fun ⟨j, ⟨hij, hjr⟩, hEq⟩ ↦
-      ⟨⟨j.1, by omega⟩, ⟨hij, hjr⟩, (hv j.1 j.2 (by omega)).symm.trans hEq⟩,
+      ⟨⟨j.val, by omega⟩, ⟨hij, hjr⟩, (hv j.val j.isLt (by omega)).symm.trans hEq⟩,
     fun ⟨j, ⟨hij, hjr⟩, hEq⟩ ↦
-      ⟨⟨j.1, by omega⟩, ⟨hij, hjr⟩, (hv j.1 (by omega) j.2).trans hEq⟩⟩
+      ⟨⟨j.val, by omega⟩, ⟨hij, hjr⟩, (hv j.val (by omega) j.isLt).trans hEq⟩⟩
 
 private lemma hasEndMonotonePath_zero {r : ℕ} (hr : 1 ≤ r) {V : Type*} [LinearOrder V]
     (χ : Finset V → Bool) (u : Fin (r - 1) ↪o V) (c : Bool) :
@@ -683,7 +688,7 @@ private lemma lt_of_hasEndMonotonePath_of_not_hasMonotonePath {r m t : ℕ} (hr 
   have hmt : m ≤ t := Nat.le_of_not_lt hge
   rcases hend with ⟨v, hv, _⟩
   let f : Fin (m + r - 1) ↪o Fin (t + r - 1) :=
-    OrderEmbedding.ofStrictMono (fun j ↦ ⟨j.1, by omega⟩) fun _ _ hab ↦ hab
+    OrderEmbedding.ofStrictMono (fun j ↦ ⟨j.val, by omega⟩) fun _ _ hab ↦ hab
   refine hnot ⟨f.trans v, fun i hi ↦ ?_⟩
   rw [map_tightPathEdge_eq_of_lt (by omega) (by omega) (f.trans v).toEmbedding v.toEmbedding
     (fun _ _ _ ↦ rfl)]
@@ -696,28 +701,28 @@ private lemma hasEndMonotonePath_succ_of_edge {r s : ℕ} (hr : 2 ≤ r) {V : Ty
     HasEndMonotonePath r (s + 1) χ (dropFirst w) c := by
   rcases hend with ⟨v', hv'_col, hv'_end⟩
   let f : Fin (s + 1 + r - 1) → V := fun j ↦
-    if hj : j.1 < s + r - 1 then v' ⟨j.1, hj⟩ else w ⟨r - 1, by omega⟩
+    if hj : j.val < s + r - 1 then v' ⟨j.val, hj⟩ else w ⟨r - 1, by omega⟩
   have hf_strict : StrictMono f := fun a b hab ↦ by
-    by_cases hb : b.1 < s + r - 1
-    · have ha : a.1 < s + r - 1 := lt_trans hab hb
+    by_cases hb : b.val < s + r - 1
+    · have ha : a.val < s + r - 1 := lt_trans hab hb
       dsimp only [f]; rw [dite_eq_left ha, dite_eq_left hb]; exact v'.strictMono hab
-    · have ha : a.1 < s + r - 1 := by omega
+    · have ha : a.val < s + r - 1 := by omega
       dsimp only [f]; rw [dite_eq_left ha, dite_eq_right hb]
       have idx2 : r - 2 < r - 1 := by omega
-      have ha_le : (⟨a.1, ha⟩ : Fin (s + r - 1)) ≤ ⟨s + (r - 2), by omega⟩ :=
+      have ha_le : (⟨a.val, ha⟩ : Fin (s + r - 1)) ≤ ⟨s + (r - 2), by omega⟩ :=
         Fin.le_def.mpr (by dsimp; omega)
-      calc v' ⟨a.1, ha⟩ ≤ v' ⟨s + (r - 2), by omega⟩ := v'.monotone ha_le
+      calc v' ⟨a.val, ha⟩ ≤ v' ⟨s + (r - 2), by omega⟩ := v'.monotone ha_le
         _ = dropLast w ⟨r - 2, idx2⟩ := hv'_end ⟨r - 2, idx2⟩
         _ = w ⟨r - 2, by omega⟩ := rfl
         _ < w ⟨r - 1, by omega⟩ := w.strictMono (Fin.lt_def.mpr (by dsimp; omega))
   let v : Fin (s + 1 + r - 1) ↪o V := OrderEmbedding.ofStrictMono f hf_strict
-  have hv_tail : ∀ d : Fin (r - 1 + 1), v ⟨s + d.1, by omega⟩ = w d := fun d ↦ by
-    change f ⟨s + d.1, by omega⟩ = w d
-    by_cases hd : d.1 < r - 1
-    · have hs : s + d.1 < s + r - 1 := by omega
+  have hv_tail : ∀ d : Fin (r - 1 + 1), v ⟨s + d.val, by omega⟩ = w d := fun d ↦ by
+    change f ⟨s + d.val, by omega⟩ = w d
+    by_cases hd : d.val < r - 1
+    · have hs : s + d.val < s + r - 1 := by omega
       dsimp only [f]; rw [dite_eq_left hs]
-      exact (hv'_end ⟨d.1, hd⟩).trans (congrArg w (Fin.ext rfl))
-    · have hs : ¬ (s + d.1 < s + r - 1) := by omega
+      exact (hv'_end ⟨d.val, hd⟩).trans (congrArg w (Fin.ext rfl))
+    · have hs : ¬ (s + d.val < s + r - 1) := by omega
       dsimp only [f]; rw [dite_eq_right hs]; exact congrArg w (Fin.ext (by dsimp; omega))
   refine ⟨v, fun i hi ↦ ?_, fun idx ↦ ?_⟩
   · by_cases his : i < s
@@ -731,10 +736,10 @@ private lemma hasEndMonotonePath_succ_of_edge {r s : ℕ} (hr : 2 ≤ r) {V : Ty
       have hedge : (tightPathEdge r (i + 1 + r - 1) i).map v.toEmbedding =
           univ.map w.toEmbedding := by
         ext x; simp only [mem_map, mem_tightPathEdge_iff, mem_univ, true_and]
-        exact ⟨fun ⟨j, ⟨hij, hjr⟩, hEq⟩ ↦ ⟨⟨j.1 - i, by omega⟩,
-            (hv_tail ⟨j.1 - i, by omega⟩).symm.trans
+        exact ⟨fun ⟨j, ⟨hij, hjr⟩, hEq⟩ ↦ ⟨⟨j.val - i, by omega⟩,
+            (hv_tail ⟨j.val - i, by omega⟩).symm.trans
               ((congrArg v (Fin.ext (by dsimp; omega))).trans hEq)⟩,
-          fun ⟨d, hEq⟩ ↦ ⟨⟨i + d.1, by omega⟩, ⟨by dsimp; omega, by dsimp; omega⟩,
+          fun ⟨d, hEq⟩ ↦ ⟨⟨i + d.val, by omega⟩, ⟨by dsimp; omega, by dsimp; omega⟩,
             (hv_tail d).trans hEq⟩⟩
       rw [hedge]; exact hc
   · exact (congrArg v (Fin.ext (by dsimp; omega))).trans (hv_tail idx.succ)
@@ -750,7 +755,7 @@ private lemma exists_prepend_of_hasEndMonotonePath_succ {r s : ℕ} (hr : 2 ≤ 
   have hv₀ : ∀ idx : Fin (r - 1), v₀ < u idx := fun idx ↦
     hv_end idx ▸ v.strictMono (Fin.lt_def.mpr (by dsimp; omega))
   let w := prependOrderEmb v₀ u hv₀
-  have hv_tail : ∀ d : Fin (r - 1 + 1), v ⟨s + d.1, by omega⟩ = w d := fun d ↦ by
+  have hv_tail : ∀ d : Fin (r - 1 + 1), v ⟨s + d.val, by omega⟩ = w d := fun d ↦ by
     cases d using Fin.cases with
     | zero => simp [w, v₀]
     | succ idx =>
@@ -760,14 +765,14 @@ private lemma exists_prepend_of_hasEndMonotonePath_succ {r s : ℕ} (hr : 2 ≤ 
   · have hedge : univ.map w.toEmbedding =
         (tightPathEdge r (s + 1 + r - 1) s).map v.toEmbedding := by
       ext x; simp only [mem_map, mem_univ, true_and, mem_tightPathEdge_iff]
-      exact ⟨fun ⟨d, hEq⟩ ↦ ⟨⟨s + d.1, by omega⟩, ⟨by dsimp; omega, by dsimp; omega⟩,
+      exact ⟨fun ⟨d, hEq⟩ ↦ ⟨⟨s + d.val, by omega⟩, ⟨by dsimp; omega, by dsimp; omega⟩,
           (hv_tail d).trans hEq⟩,
-        fun ⟨j, ⟨hsj, hjr⟩, hEq⟩ ↦ ⟨⟨j.1 - s, by omega⟩,
-          (hv_tail ⟨j.1 - s, by omega⟩).symm.trans
+        fun ⟨j, ⟨hsj, hjr⟩, hEq⟩ ↦ ⟨⟨j.val - s, by omega⟩,
+          (hv_tail ⟨j.val - s, by omega⟩).symm.trans
             ((congrArg v (Fin.ext (by dsimp; omega))).trans hEq)⟩⟩
     rw [hedge]; exact hv_col s (by omega)
   · let f : Fin (s + r - 1) ↪o Fin (s + 1 + r - 1) :=
-      OrderEmbedding.ofStrictMono (fun j ↦ ⟨j.1, by omega⟩) fun _ _ hab ↦ hab
+      OrderEmbedding.ofStrictMono (fun j ↦ ⟨j.val, by omega⟩) fun _ _ hab ↦ hab
     refine ⟨f.trans v, fun i hi ↦ ?_, fun idx ↦ hv_tail idx.castSucc⟩
     rw [map_tightPathEdge_eq_of_lt (by omega) (by omega) (f.trans v).toEmbedding v.toEmbedding
       (fun _ _ _ ↦ rfl)]
@@ -983,7 +988,7 @@ private lemma tupleLabelStep_singleton_zero {r k l N : ℕ} (hr : 2 ≤ r) (hk :
       · rw [m_eq] at hhave
         rcases exists_prepend_of_hasEndMonotonePath_succ hr hhave with ⟨v₀, hv₀, _, _⟩
         have hlt0 : v₀ < ⟨0, hN⟩ := hu0 ▸ hv₀ ⟨0, by omega⟩
-        exact absurd (Fin.lt_def.mp hlt0) (Nat.not_lt_zero v₀.1)
+        exact absurd (Fin.lt_def.mp hlt0) (Nat.not_lt_zero v₀.val)
     dsimp only [tupleLabelStep, endTupleLabel, posetTowerBot]
     exact Prod.ext (Fin.ext (hzero_len _ false rfl)) (Fin.ext (hzero_len _ true rfl))
   | m + 1, hjm => by
@@ -992,7 +997,7 @@ private lemma tupleLabelStep_singleton_zero {r k l N : ℕ} (hr : 2 ≤ r) (hk :
     change (∃ (v₀ : Fin N) (hv₀ : ∀ i : Fin 1, v₀ < singletonOrderEmb ⟨0, hN⟩ i), _) ↔
       S ∈ (∅ : Finset (PosetTowerStep m k l))
     simp only [singletonOrderEmb_apply, notMem_empty, iff_false, not_exists]
-    exact fun v₀ hv₀ _ ↦ Nat.not_lt_zero v₀.1 (Fin.lt_def.mp (hv₀ 0))
+    exact fun v₀ hv₀ _ ↦ Nat.not_lt_zero v₀.val (Fin.lt_def.mp (hv₀ 0))
 
 /-- The minimum vertex `⟨0, hN⟩ : Fin N` always receives the bottom label `posetTowerBot` in
 `DownsetPosetTower r k l`. -/
@@ -1150,7 +1155,7 @@ theorem exists_orderEmbedding_extension_of_lt_card {r k l : ℕ} (hr : 2 ≤ r)
   rcases Nat.eq_zero_or_pos N with hN0 | hNpos
   · refine ⟨iso.symm.toOrderEmbedding.trans (Fin.succAboveOrderEmb 0), fun _ ↦ χ ∅,
       fun e ↦ ?_, ?_, ?_⟩
-    · rw [show e = ∅ by ext x; exact absurd (iso.symm x).2 (by omega), Finset.map_empty]
+    · rw [show e = ∅ by ext x; exact absurd (iso.symm x).isLt (by omega), Finset.map_empty]
     · rintro ⟨v, _⟩
       have hcard := Fintype.card_le_of_injective v v.injective
       simp only [Fintype.card_fin] at hcard; omega
@@ -1238,8 +1243,8 @@ theorem exists_orderEmbedding_extension_of_lt_card {r k l : ℕ} (hr : 2 ≤ r)
       dsimp only [χ₁]; rw [ite_eq_left hp_not]
       congr 1; ext x; simp [emb₀.injective.eq_iff]
     let coordVal (u : Fin (r - 1) ↪o Fin (N + 1)) (c : Bool) : ℕ :=
-      cond c (Llast u).2.1 (Llast u).1.1
-    have hbound : ∀ (m₀ : ℕ) (u : Fin (r - 1) ↪o Fin (N + 1)), (u ⟨0, by omega⟩).1 = m₀ →
+      cond c (Llast u).2.val (Llast u).1.val
+    have hbound : ∀ (m₀ : ℕ) (u : Fin (r - 1) ↪o Fin (N + 1)), (u ⟨0, by omega⟩).val = m₀ →
         ∀ (t : ℕ) (c : Bool), HasEndMonotonePath r t χ₁ u c → t ≤ coordVal u c := by
       intro m₀
       induction m₀ using Nat.strong_induction_on with
@@ -1250,7 +1255,7 @@ theorem exists_orderEmbedding_extension_of_lt_card {r k l : ℕ} (hr : 2 ≤ r)
         · rcases exists_prepend_of_hasEndMonotonePath_succ hr hend with ⟨v₀, hv₀, hcol, hprev⟩
           let w : Fin (r - 1 + 1) ↪o Fin (N + 1) := prependOrderEmb v₀ u hv₀
           have hdl0 : (dropLast w) ⟨0, by omega⟩ = v₀ := rfl
-          have hprev_lt : ((dropLast w) ⟨0, by omega⟩).1 < m₀ := by
+          have hprev_lt : ((dropLast w) ⟨0, by omega⟩).val < m₀ := by
             rw [hdl0, ← hu0]; exact Fin.lt_def.mp (hv₀ ⟨0, by omega⟩)
           have hs_le : s ≤ coordVal (dropLast w) c := ih _ hprev_lt (dropLast w) rfl s c hprev
           have hdropF_w : dropFirst w = u := dropFirst_prependOrderEmb v₀ u hv₀
@@ -1297,11 +1302,11 @@ theorem exists_orderEmbedding_extension_of_lt_card {r k l : ℕ} (hr : 2 ≤ r)
             have hEq_dl := hext_last (dropLast w₀); rw [hdl_tr] at hEq_dl
             have hEq_df := hext_last (dropFirst w₀); rw [hdf_tr] at hEq_df
             cases c
-            · have h1 := congrArg (fun z : PosetTowerStep 0 k l ↦ z.1.1) hEq_dl
-              have h2 := congrArg (fun z : PosetTowerStep 0 k l ↦ z.1.1) hEq_df
+            · have h1 := congrArg (fun z : PosetTowerStep 0 k l ↦ z.1.val) hEq_dl
+              have h2 := congrArg (fun z : PosetTowerStep 0 k l ↦ z.1.val) hEq_df
               dsimp only [coordVal, cond, endTupleLabel] at hs_le h1 h2 ⊢; omega
-            · have h1 := congrArg (fun z : PosetTowerStep 0 k l ↦ z.2.1) hEq_dl
-              have h2 := congrArg (fun z : PosetTowerStep 0 k l ↦ z.2.1) hEq_df
+            · have h1 := congrArg (fun z : PosetTowerStep 0 k l ↦ z.2.val) hEq_dl
+              have h2 := congrArg (fun z : PosetTowerStep 0 k l ↦ z.2.val) hEq_df
               dsimp only [coordVal, cond, endTupleLabel] at hs_le h1 h2 ⊢; omega
     let emb : V ↪o Fin (N + 1) := iso.symm.toOrderEmbedding.trans emb₀
     refine ⟨emb, χ₁, fun e ↦ ?_, ?_, ?_⟩
@@ -1312,18 +1317,18 @@ theorem exists_orderEmbedding_extension_of_lt_card {r k l : ℕ} (hr : 2 ≤ r)
     · rintro ⟨v, hv⟩
       let u : Fin (r - 1) ↪o Fin (N + 1) :=
         (OrderEmbedding.ofStrictMono (fun idx : Fin (r - 1) ↦
-          (⟨k + idx.1, by omega⟩ : Fin (k + r - 1)))
+          (⟨k + idx.val, by omega⟩ : Fin (k + r - 1)))
           fun _ _ hab ↦ Fin.lt_def.mpr (by dsimp; omega)).trans v
-      have hle := hbound (u ⟨0, by omega⟩).1 u rfl k false ⟨v, hv, fun _ ↦ rfl⟩
-      have hlt_k := (Llast u).1.2
+      have hle := hbound (u ⟨0, by omega⟩).val u rfl k false ⟨v, hv, fun _ ↦ rfl⟩
+      have hlt_k := (Llast u).1.isLt
       dsimp only [coordVal, cond] at hle; omega
     · rintro ⟨v, hv⟩
       let u : Fin (r - 1) ↪o Fin (N + 1) :=
         (OrderEmbedding.ofStrictMono (fun idx : Fin (r - 1) ↦
-          (⟨l + idx.1, by omega⟩ : Fin (l + r - 1)))
+          (⟨l + idx.val, by omega⟩ : Fin (l + r - 1)))
           fun _ _ hab ↦ Fin.lt_def.mpr (by dsimp; omega)).trans v
-      have hle := hbound (u ⟨0, by omega⟩).1 u rfl l true ⟨v, hv, fun _ ↦ rfl⟩
-      have hlt_l := (Llast u).2.2
+      have hle := hbound (u ⟨0, by omega⟩).val u rfl l true ⟨v, hv, fun _ ↦ rfl⟩
+      have hlt_l := (Llast u).2.isLt
       dsimp only [coordVal, cond] at hle; omega
 
 /-- For `2 ≤ r`, `1 ≤ k`, `1 ≤ l`, and every `N ≤ Fintype.card (DownsetPosetTower r k l)`, there
@@ -1413,7 +1418,7 @@ theorem not_isMonotonePathFree₂_zero_left {r l N : ℕ} (hN : r - 1 ≤ N)
     (χ : Finset (Fin N) → Bool) :
     ¬ IsMonotonePathFree₂ r 0 l χ := fun hfree ↦
   hfree.1 ⟨OrderEmbedding.ofStrictMono
-    (fun j : Fin (0 + r - 1) ↦ (⟨j.1, by omega⟩ : Fin N)) (fun _ _ hab ↦ hab),
+    (fun j : Fin (0 + r - 1) ↦ (⟨j.val, by omega⟩ : Fin N)) (fun _ _ hab ↦ hab),
     fun _ hi ↦ absurd hi (by omega)⟩
 
 end Witnesses

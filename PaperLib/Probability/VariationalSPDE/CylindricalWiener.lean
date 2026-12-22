@@ -595,12 +595,12 @@ theorem IsCylindricalHSWienerIntegral.ae_forall_eq_of_ae_eq
       hint).mp h0] with ω hω
     exact sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hω))
   have hdy : ∀ᵐ ω ∂P, ∀ n : ℕ, ∀ k : Fin (2 ^ n + 1),
-      I₁ (((k.1 : ℝ≥0) / (2 ^ n : ℝ≥0)) * T) ω = I₂ (((k.1 : ℝ≥0) / (2 ^ n : ℝ≥0)) * T) ω := by
+      I₁ (((k.val : ℝ≥0) / (2 ^ n : ℝ≥0)) * T) ω = I₂ (((k.val : ℝ≥0) / (2 ^ n : ℝ≥0)) * T) ω := by
     rw [ae_all_iff]; intro n; rw [ae_all_iff]; intro k
-    have hk : ((k.1 : ℝ≥0) / (2 ^ n : ℝ≥0)) * T ≤ T := by
-      have h1 : (k.1 : ℝ≥0) / (2 ^ n : ℝ≥0) ≤ 1 :=
-        div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ k.2) zero_le
-      calc ((k.1 : ℝ≥0) / (2 ^ n : ℝ≥0)) * T ≤ 1 * T := mul_le_mul_of_nonneg_right h1 zero_le
+    have hk : ((k.val : ℝ≥0) / (2 ^ n : ℝ≥0)) * T ≤ T := by
+      have h1 : (k.val : ℝ≥0) / (2 ^ n : ℝ≥0) ≤ 1 :=
+        div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ k.isLt) zero_le
+      calc ((k.val : ℝ≥0) / (2 ^ n : ℝ≥0)) * T ≤ 1 * T := mul_le_mul_of_nonneg_right h1 zero_le
         _ = T := one_mul T
     exact hpt _ hk
   filter_upwards [hdy] with ω hω t ht
@@ -936,16 +936,16 @@ theorem IsCylindricalHSWienerIntegral.indicator_Ioc_comp_left
       have hcomp : StronglyMeasurable[mP] (fun p : Iic t × Ω ↦ (L p.2).comp (Φ p.1 p.2)) :=
         isBoundedBilinearMap_comp.continuous.comp_stronglyMeasurable
           (hL_p.prodMk (hI.isStronglyProgressiveOn t ht))
-      have hset : @MeasurableSet (Iic t × Ω) mP {p : Iic t × Ω | p.1.1 ∈ Ioc a b} :=
-        measurableSet_Ioc.preimage (measurable_subtype_coe.comp (@measurable_fst (Iic t) Ω _ (ℱ t)))
+      have hset : @MeasurableSet (Iic t × Ω) mP {p : Iic t × Ω | p.1.val ∈ Ioc a b} :=
+        measurableSet_Ioc.preimage (measurable_subtypeVal.comp (@measurable_fst (Iic t) Ω _ (ℱ t)))
       have heq : (fun p : Iic t × Ω ↦ Φ' p.1 p.2) =
-          {p : Iic t × Ω | p.1.1 ∈ Ioc a b}.indicator (fun p ↦ (L p.2).comp (Φ p.1 p.2)) := by
+          {p : Iic t × Ω | p.1.val ∈ Ioc a b}.indicator (fun p ↦ (L p.2).comp (Φ p.1 p.2)) := by
         funext ⟨⟨s, _⟩, ω⟩
         by_cases hs : s ∈ Ioc a b
         · simp only [Φ', hs, ↓reduceIte, Set.indicator_of_mem (show (⟨s, _⟩, ω) ∈
-            {p : Iic t × Ω | p.1.1 ∈ Ioc a b} from hs)]
+            {p : Iic t × Ω | p.1.val ∈ Ioc a b} from hs)]
         · simp only [Φ', hs, ↓reduceIte, Set.indicator_of_notMem (show (⟨s, _⟩, ω) ∉
-            {p : Iic t × Ω | p.1.1 ∈ Ioc a b} from hs)]
+            {p : Iic t × Ω | p.1.val ∈ Ioc a b} from hs)]
       rw [heq]; exact hcomp.indicator hset
   have hΦ'_hs (s : ℝ≥0) (hs : s ≤ T) (ω : Ω) : (Φ' s ω).IsHilbertSchmidt := by
     by_cases hmem : s ∈ Ioc a b

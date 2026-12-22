@@ -42,6 +42,11 @@ parameter `s : ℕ`:
   `Hypergraph.genColorabilityDefect_mono_right`,
   `Hypergraph.genEquitableColorabilityDefect_mono_right`: generalized colorability defects and
   monotone / equitable comparison inequalities.
+
+## References
+
+* Saeed Shaebani, *Regarding Equitable Colorability Defect of Hypergraphs*, arXiv:2212.01358
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -386,7 +391,7 @@ theorem chromaticNumber_eq_ncard_of_all_pairs_edge {V : Type*} {G : Hypergraph V
     exact hlt
   obtain ⟨u, v, huv, hceq⟩ := Fintype.exists_ne_map_eq_of_card_lt c hcard
   have he : ({(u : V), (v : V)} : Set V) ∈ E(G) :=
-    hall u.1 u.2 v.1 v.2 fun h ↦ huv (Subtype.ext h)
+    hall u.val u.property v.val v.property fun h ↦ huv (Subtype.ext h)
   obtain ⟨x, hx, y, hy, hxy⟩ := hc _ he
   have hcx : c x = c u := by
     rcases hx with hxu | hxv
@@ -527,7 +532,7 @@ theorem genColorableAfter_zero_iff {H : Hypergraph V} {r : ℕ} {S : Set V}
     · rintro ⟨X, hdisj, hunion, hno⟩
       classical
       have hV_mem : ∀ v : V(H.deleteVertices S), (v : V) ∈ ⋃ i : Fin r, X i := fun v ↦ by
-        rw [hunion]; exact v.2
+        rw [hunion]; exact v.property
       choose c hc using fun v : V(H.deleteVertices S) ↦ Set.mem_iUnion.mp (hV_mem v)
       have hc_iff : ∀ (v : V(H.deleteVertices S)) (i : Fin r), c v = i ↔ (v : V) ∈ X i :=
         fun v i ↦ ⟨fun h ↦ h ▸ hc v, fun hvi ↦ Classical.byContradiction fun hne_i ↦
@@ -561,7 +566,7 @@ theorem genColorableAfter_zero_iff {H : Hypergraph V} {r : ℕ} {S : Set V}
           rw [Set.disjoint_left]
           intro x hxe hxS
           obtain ⟨v, _, hvx⟩ := hsub hxe
-          exact v.2.2 (hvx ▸ hxS)
+          exact v.property.2 (hvx ▸ hxS)
         obtain ⟨u, hue, v, hve, hne_c⟩ := hc e (mem_deleteVertices_edgeSet_iff.mpr ⟨he, hdisjS⟩)
         obtain ⟨u', hu', hux⟩ := hsub hue
         obtain ⟨v', hv', hvx⟩ := hsub hve
@@ -595,7 +600,7 @@ theorem genEquitablyColorableAfter_zero_iff {H : Hypergraph V} {r : ℕ} {S : Se
     · rintro ⟨X, hdisj, hunion, hbal, hno⟩
       classical
       have hV_mem : ∀ v : V(H.deleteVertices S), (v : V) ∈ ⋃ i : Fin r, X i := fun v ↦ by
-        rw [hunion]; exact v.2
+        rw [hunion]; exact v.property
       choose c hc using fun v : V(H.deleteVertices S) ↦ Set.mem_iUnion.mp (hV_mem v)
       have hc_iff : ∀ (v : V(H.deleteVertices S)) (i : Fin r), c v = i ↔ (v : V) ∈ X i :=
         fun v i ↦ ⟨fun h ↦ h ▸ hc v, fun hvi ↦ Classical.byContradiction fun hne_i ↦
@@ -643,7 +648,7 @@ theorem genEquitablyColorableAfter_zero_iff {H : Hypergraph V} {r : ℕ} {S : Se
           rw [Set.disjoint_left]
           intro x hxe hxS
           obtain ⟨v, _, hvx⟩ := hsub hxe
-          exact v.2.2 (hvx ▸ hxS)
+          exact v.property.2 (hvx ▸ hxS)
         obtain ⟨u, hue, v, hve, hne_c⟩ :=
           hprop e (mem_deleteVertices_edgeSet_iff.mpr ⟨he, hdisjS⟩)
         obtain ⟨u', hu', hux⟩ := hsub hue

@@ -10,13 +10,14 @@ public import Mathlib.Analysis.Complex.Circle
 
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # von Neumann's Classification of `(1, 1)` Self-Adjoint Extensions
 
-This module develops von Neumann's one-parameter classification of all self-adjoint extensions
-for a densely defined closed symmetric operator `T : H →ₗ.[ℂ] H` on a complex Hilbert space `H`
-having deficiency indices `(1, 1)`.
+This module develops the boundary symplectic form and von Neumann's one-parameter classification
+of all self-adjoint extensions for a densely defined closed symmetric operator `T : H →ₗ.[ℂ] H` on a
+complex Hilbert space `H` having deficiency indices `(1, 1)`.
 
 ## Main declarations
 
@@ -26,10 +27,16 @@ having deficiency indices `(1, 1)`.
 * `LinearPMap.oneParamExtension`, `LinearPMap.oneParamExtension_def`,
   `LinearPMap.oneParamExtension_domain`, `LinearPMap.oneParamExtension_apply`,
   `LinearPMap.le_oneParamExtension`, `LinearPMap.oneParamExtension_le_adjoint`,
-  `LinearPMap.oneParamExtension_apply_decomp`:
+  `LinearPMap.oneParamExtension_apply_decomp`, `LinearPMap.isClosed_oneParamExtension`:
   the one-parameter family of extensions `T_ζ = T† |_{dom(T) + ℂ (v_+ + ζ v_-)}`.
-* `LinearPMap.inner_adjoint_sub_adjoint_inner_of_decomp`: the symplectic boundary identity
-  `⟪u, T† v⟫ - ⟪T† u, v⟫ = 2i (⟪u_+, v_+⟫ - ⟪u_-, v_-⟫)` in von Neumann's first formula.
+* `LinearPMap.symplecticForm`, `LinearPMap.symplecticForm_def`,
+  `LinearPMap.symplecticForm_eq_zero_of_mem_domain_left`,
+  `LinearPMap.symplecticForm_eq_zero_of_mem_domain_right`, `LinearPMap.symplecticForm_add_left`,
+  `LinearPMap.symplecticForm_add_right`, `LinearPMap.symplecticForm_smul_left`,
+  `LinearPMap.symplecticForm_smul_right`, `LinearPMap.symplecticForm_deficiency_decomp`,
+  `LinearPMap.inner_adjoint_sub_adjoint_inner_of_decomp`:
+  the boundary symplectic form `ω_A(u, v) = ⟪u, A† v⟫ - ⟪A† u, v⟫` on `A†.domain` and its
+  evaluation in von Neumann's first formula.
 * `LinearPMap.isFormalAdjoint_oneParamExtension`,
   `LinearPMap.isSelfAdjoint_oneParamExtension`, `LinearPMap.oneParamExtension_injective`,
   `LinearPMap.existsUnique_oneParamExtension_of_isSelfAdjoint`:
@@ -37,26 +44,29 @@ having deficiency indices `(1, 1)`.
   self-adjoint extensions when `T` is densely defined, closed, symmetric with deficiency indices
   `(1, 1)` and unit deficiency vectors `‖v_+‖ = ‖v_-‖ = 1`.
 * `LinearPMap.oneParamExtensionEquivCircle`, `LinearPMap.oneParamExtensionAngle`,
+  `LinearPMap.oneParamExtensionAngle_injOn_Ico`,
+  `LinearPMap.existsUnique_oneParamExtensionAngle_of_isSelfAdjoint`,
   `LinearPMap.not_isEssentiallySelfAdjoint_of_closure_hasDeficiencyIndicesOneOne`,
   `LinearPMap.oneParamExtensionEquivCircleOfClosure`:
-  the canonical bijection `{A // T ≤ A ∧ IsSelfAdjoint A} ≃ Circle`, angular parametrization
-  via `Circle.exp θ`, and transfer to any densely defined symmetric operator whose closure has
-  deficiency indices `(1, 1)`.
-* `LinearPMap.exists_oneParamExtension_witness_l2`,
-  `LinearPMap.not_isFormalAdjoint_nonUnitScalarExtension`:
-  concrete positive witness on `ℓ²(ℕ, ℂ)` with deficiency indices `(1, 1)` and distinct
-  self-adjoint extensions at `ζ = 1` and `ζ = -1`, together with a negative sharpness witness
-  showing that `v_+ + (2 : ℂ) • v_-` fails symmetry.
+  the canonical bijection `{A // T ≤ A ∧ IsSelfAdjoint A} ≃ Circle`, unique angular
+  parametrization via `Circle.exp θ` for `θ ∈ [0, 2π)`, and transfer to any densely defined
+  symmetric operator whose closure has deficiency indices `(1, 1)`.
+* `LinearPMap.not_isFormalAdjoint_nonUnitScalarExtension`:
+  negative sharpness witness showing that `v_+ + (2 : ℂ) • v_-` fails symmetry.
 
 ## References
 
+* M. A. Naimark, *Linear Differential Operators, Part II*, Ungar (1968).
 * M. Reed and B. Simon, *Methods of Modern Mathematical Physics II: Fourier Analysis,
   Self-Adjointness*, Academic Press (1975), Section X.1 (Theorem X.2).
 * K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Springer (2012), Chapter 13.
 * J. Weidmann, *Linear Operators in Hilbert Spaces*, Springer (1980), Section 8.2.
+* M. N. Hounkonnou, D. Ousmane Samary, E. Baloïtcha, S. Arjika,
+  *${\theta}(\hat{x},\hat{p})-$deformation of the harmonic oscillator in a $2D-$phase space*,
+  arXiv:1211.0308 (2012) (source licensed under CC-PDDC).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -73,7 +83,8 @@ variable {H : Type*} [AddCommGroup H] [Module ℂ H]
 
 /-- The extension domain `dom(T) + ℂ (vPlus + (ζ : ℂ) • vMinus)` associated with a partial
 linear map `T`, vectors `vPlus vMinus : H`, and a circle parameter `ζ : Circle`. -/
-def oneParamExtensionDom (T : H →ₗ.[ℂ] H) (vPlus vMinus : H) (ζ : Circle) : Submodule ℂ H where
+@[expose] def oneParamExtensionDom (T : H →ₗ.[ℂ] H) (vPlus vMinus : H) (ζ : Circle) :
+    Submodule ℂ H where
   carrier := {x : H | ∃ (x₀ : T.domain) (c : ℂ), x = (x₀ : H) + c • (vPlus + (ζ : ℂ) • vMinus)}
   zero_mem' := ⟨0, 0, by simp⟩
   add_mem' := by
@@ -109,7 +120,7 @@ private theorem oneParamExtensionDom_le_adjoint_domain {T : H →ₗ.[ℂ] H}
     (hvMinus : vMinus ∈ T.deficiencyMinus) (ζ : Circle) :
     oneParamExtensionDom T vPlus vMinus ζ ≤ T†.domain := by
   rintro x ⟨x₀, c, rfl⟩
-  exact T†.domain.add_mem ((hsym.le_adjoint hd).1 x₀.2)
+  exact T†.domain.add_mem ((hsym.le_adjoint hd).1 x₀.property)
     (T†.domain.smul_mem c (T†.domain.add_mem (T.deficiencyPlus_le_adjoint_domain hvPlus)
       (T†.domain.smul_mem (ζ : ℂ) (T.deficiencyMinus_le_adjoint_domain hvMinus))))
 
@@ -118,7 +129,7 @@ private theorem oneParamExtensionDom_le_adjoint_domain {T : H →ₗ.[ℂ] H}
 restricts `T†` to `oneParamExtensionDom T vPlus vMinus ζ`. When `T` is densely defined and
 symmetric with `vPlus ∈ K_+(T)` and `vMinus ∈ K_-(T)`, its domain equals
 `oneParamExtensionDom T vPlus vMinus ζ` and it extends `T`. -/
-def oneParamExtension (T : H →ₗ.[ℂ] H) (vPlus vMinus : H) (ζ : Circle) : H →ₗ.[ℂ] H :=
+@[expose] def oneParamExtension (T : H →ₗ.[ℂ] H) (vPlus vMinus : H) (ζ : Circle) : H →ₗ.[ℂ] H :=
   T†.domRestrict (oneParamExtensionDom T vPlus vMinus ζ)
 
 /-- Definitional expansion of `LinearPMap.oneParamExtension`. -/
@@ -147,14 +158,14 @@ theorem le_oneParamExtension {T : H →ₗ.[ℂ] H} (hd : Dense (T.domain : Set 
   have hle := hsym.le_adjoint hd
   refine ⟨le_inf (domain_le_oneParamExtensionDom T vPlus vMinus ζ) hle.1, fun x y hxy ↦ ?_⟩
   exact (hle.2 (x := x) (y := ⟨(y : H),
-    (oneParamExtension_le_adjoint T vPlus vMinus ζ).1 y.2⟩) hxy).trans
+    (oneParamExtension_le_adjoint T vPlus vMinus ζ).1 y.property⟩) hxy).trans
     ((oneParamExtension_le_adjoint T vPlus vMinus ζ).2 rfl).symm
 
 @[simp]
 theorem oneParamExtension_apply (T : H →ₗ.[ℂ] H) (vPlus vMinus : H) (ζ : Circle)
     (x : (oneParamExtension T vPlus vMinus ζ).domain) :
     oneParamExtension T vPlus vMinus ζ x =
-      T† ⟨(x : H), (oneParamExtension_le_adjoint T vPlus vMinus ζ).1 x.2⟩ :=
+      T† ⟨(x : H), (oneParamExtension_le_adjoint T vPlus vMinus ζ).1 x.property⟩ :=
   (oneParamExtension_le_adjoint T vPlus vMinus ζ).2 rfl
 
 /-- Explicit action of `oneParamExtension` on decomposed vectors
@@ -175,13 +186,98 @@ theorem oneParamExtension_apply_decomp {T : H →ₗ.[ℂ] H} (hd : Dense (T.dom
     ⟨(c * (ζ : ℂ)) • vMinus, T.deficiencyMinus.smul_mem (c * (ζ : ℂ)) hvMinus⟩ hx']
   simp only [smul_smul, mul_comm I c, mul_comm I (c * (ζ : ℂ)), mul_assoc]
 
+/-- Every `oneParamExtension` of a densely defined closed symmetric operator `T` with
+`vPlus ∈ K_+(T)` and `vMinus ∈ K_-(T)` is closed. -/
+theorem isClosed_oneParamExtension {T : H →ₗ.[ℂ] H} (hd : Dense (T.domain : Set H))
+    (hsym : T.IsFormalAdjoint T) (hcl : T.IsClosed)
+    {vPlus vMinus : H} (hvPlus : vPlus ∈ T.deficiencyPlus)
+    (hvMinus : vMinus ∈ T.deficiencyMinus) (ζ : Circle) :
+    (oneParamExtension T vPlus vMinus ζ).IsClosed := by
+  let ext := oneParamExtension T vPlus vMinus ζ
+  let w : H × H := (vPlus + (ζ : ℂ) • vMinus, I • vPlus - ((ζ : ℂ) * I) • vMinus)
+  have hgraph : ext.graph = T.graph ⊔ Submodule.span ℂ {w} := by
+    refine le_antisymm ?_ ?_
+    · rintro ⟨x, y⟩ hxy
+      rw [mem_graph_iff] at hxy
+      obtain ⟨u, rfl, rfl⟩ := hxy
+      have hu_dom : (u : H) ∈ oneParamExtensionDom T vPlus vMinus ζ := by
+        rw [← oneParamExtension_domain hd hsym hvPlus hvMinus ζ]
+        exact u.property
+      obtain ⟨x₀, c, hxu⟩ := (mem_oneParamExtensionDom_iff T vPlus vMinus ζ _).mp hu_dom
+      have happ := oneParamExtension_apply_decomp hd hsym hvPlus hvMinus ζ u x₀ c hxu
+      have hpair : ((u : H), ext u) = ((x₀ : H), T x₀) + c • w := by
+        ext1
+        · exact hxu
+        · change ext u = T x₀ + c • (I • vPlus - ((ζ : ℂ) * I) • vMinus)
+          rw [happ, smul_sub, smul_smul, smul_smul, mul_assoc]; abel
+      rw [hpair]
+      exact Submodule.add_mem_sup (by rw [mem_graph_iff]; exact ⟨x₀, rfl, rfl⟩)
+        (Submodule.smul_mem _ _ (Submodule.subset_span rfl))
+    · refine sup_le (le_graph_of_le (le_oneParamExtension hd hsym vPlus vMinus ζ)) ?_
+      refine Submodule.span_le.mpr (Set.singleton_subset_iff.mpr ?_)
+      have hw_dom : vPlus + (ζ : ℂ) • vMinus ∈ ext.domain := by
+        rw [oneParamExtension_domain hd hsym hvPlus hvMinus ζ, mem_oneParamExtensionDom_iff]
+        exact ⟨0, 1, by simp⟩
+      rw [SetLike.mem_coe, mem_graph_iff]
+      refine ⟨⟨vPlus + (ζ : ℂ) • vMinus, hw_dom⟩, rfl, ?_⟩
+      have happ := oneParamExtension_apply_decomp hd hsym hvPlus hvMinus ζ
+        ⟨vPlus + (ζ : ℂ) • vMinus, hw_dom⟩ 0 1 (by simp)
+      rw [happ]
+      simp [w]
+  rw [IsClosed, hgraph]
+  exact Submodule.isClosed_sup_finiteDimensional T.graph (Submodule.span ℂ {w}) hcl
+
 end OneParamExtension
 
-/-! ### Symplectic boundary identity and symmetry of extensions -/
+/-! ### Boundary symplectic form, symplectic identity, and symmetry of extensions -/
 
 section SymplecticIdentity
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+/-- The boundary symplectic form `ω_A(u, v) = ⟪u, A† v⟫ - ⟪A† u, v⟫` on `A†.domain`. -/
+@[expose] def symplecticForm (A : H →ₗ.[ℂ] H) (u v : A†.domain) : ℂ :=
+  ⟪(u : H), A† v⟫_ℂ - ⟪A† u, (v : H)⟫_ℂ
+
+/-- Definitional expansion of `LinearPMap.symplecticForm`. -/
+theorem symplecticForm_def (A : H →ₗ.[ℂ] H) (u v : A†.domain) :
+    A.symplecticForm u v = ⟪(u : H), A† v⟫_ℂ - ⟪A† u, (v : H)⟫_ℂ := rfl
+
+lemma symplecticForm_eq_zero_of_mem_domain_left {A : H →ₗ.[ℂ] H}
+    (hd : Dense (A.domain : Set H)) (hsym : A.IsFormalAdjoint A)
+    {u v : A†.domain} (hu : (u : H) ∈ A.domain) :
+    A.symplecticForm u v = 0 := by
+  have hle := hsym.le_adjoint hd
+  have hAu : A† u = A ⟨(u : H), hu⟩ := (hle.2 (x := ⟨(u : H), hu⟩) (y := u) rfl).symm
+  have hadj : ⟪(u : H), A† v⟫_ℂ = ⟪A ⟨(u : H), hu⟩, (v : H)⟫_ℂ :=
+    ((adjoint_isFormalAdjoint hd).symm ⟨(u : H), hu⟩ v).symm
+  rw [symplecticForm_def, hAu, hadj, sub_self]
+
+lemma symplecticForm_eq_zero_of_mem_domain_right {A : H →ₗ.[ℂ] H}
+    (hd : Dense (A.domain : Set H)) (hsym : A.IsFormalAdjoint A)
+    {u v : A†.domain} (hv : (v : H) ∈ A.domain) :
+    A.symplecticForm u v = 0 := by
+  have hle := hsym.le_adjoint hd
+  have hAv : A† v = A ⟨(v : H), hv⟩ := (hle.2 (x := ⟨(v : H), hv⟩) (y := v) rfl).symm
+  have hadj : ⟪A† u, (v : H)⟫_ℂ = ⟪(u : H), A ⟨(v : H), hv⟩⟫_ℂ :=
+    adjoint_isFormalAdjoint hd u ⟨(v : H), hv⟩
+  rw [symplecticForm_def, hAv, hadj, sub_self]
+
+lemma symplecticForm_add_left (A : H →ₗ.[ℂ] H) (u₁ u₂ v : A†.domain) :
+    A.symplecticForm (u₁ + u₂) v = A.symplecticForm u₁ v + A.symplecticForm u₂ v := by
+  simp only [symplecticForm_def, Submodule.coe_add, map_add, inner_add_left]; ring
+
+lemma symplecticForm_add_right (A : H →ₗ.[ℂ] H) (u v₁ v₂ : A†.domain) :
+    A.symplecticForm u (v₁ + v₂) = A.symplecticForm u v₁ + A.symplecticForm u v₂ := by
+  simp only [symplecticForm_def, Submodule.coe_add, map_add, inner_add_right]; ring
+
+lemma symplecticForm_smul_left (A : H →ₗ.[ℂ] H) (c : ℂ) (u v : A†.domain) :
+    A.symplecticForm (c • u) v = conj c * A.symplecticForm u v := by
+  simp only [symplecticForm_def, Submodule.coe_smul, map_smul, inner_smul_left]; ring
+
+lemma symplecticForm_smul_right (A : H →ₗ.[ℂ] H) (c : ℂ) (u v : A†.domain) :
+    A.symplecticForm u (c • v) = c * A.symplecticForm u v := by
+  simp only [symplecticForm_def, Submodule.coe_smul, map_smul, inner_smul_right]; ring
 
 /-- **Symplectic boundary identity in von Neumann's first formula.** For a densely defined
 symmetric operator `T` and any `u, v ∈ T†.domain` decomposed as `u = u₀ + u₊ + u₋` and
@@ -200,19 +296,19 @@ theorem inner_adjoint_sub_adjoint_inner_of_decomp {T : H →ₗ.[ℂ] H}
   have hTv : T† v = T v₀ + I • (vPlus : H) - I • (vMinus : H) :=
     adjoint_apply_of_decomp hd hsym v v₀ vPlus vMinus hv
   have hu₀vPlus : ⟪T u₀, (vPlus : H)⟫_ℂ = I * ⟪(u₀ : H), (vPlus : H)⟫_ℂ := by
-    obtain ⟨hD, hE⟩ := (mem_deficiencyPlus_iff T _).mp vPlus.2
+    obtain ⟨hD, hE⟩ := (mem_deficiencyPlus_iff_adjoint hd _).mp vPlus.property
     have h := (adjoint_isFormalAdjoint hd).symm u₀ ⟨(vPlus : H), hD⟩
     rwa [hE, inner_smul_right] at h
   have hu₀vMinus : ⟪T u₀, (vMinus : H)⟫_ℂ = -I * ⟪(u₀ : H), (vMinus : H)⟫_ℂ := by
-    obtain ⟨hD, hE⟩ := (mem_deficiencyMinus_iff T _).mp vMinus.2
+    obtain ⟨hD, hE⟩ := (mem_deficiencyMinus_iff_adjoint hd _).mp vMinus.property
     have h := (adjoint_isFormalAdjoint hd).symm u₀ ⟨(vMinus : H), hD⟩
     rw [hE, inner_smul_right] at h; simpa only [neg_mul] using h
   have huPlusv₀ : ⟪(uPlus : H), T v₀⟫_ℂ = -I * ⟪(uPlus : H), (v₀ : H)⟫_ℂ := by
-    obtain ⟨hD, hE⟩ := (mem_deficiencyPlus_iff T _).mp uPlus.2
+    obtain ⟨hD, hE⟩ := (mem_deficiencyPlus_iff_adjoint hd _).mp uPlus.property
     have h := adjoint_isFormalAdjoint hd ⟨(uPlus : H), hD⟩ v₀
     rw [hE, inner_smul_left, Complex.conj_I] at h; exact h.symm
   have huMinusv₀ : ⟪(uMinus : H), T v₀⟫_ℂ = I * ⟪(uMinus : H), (v₀ : H)⟫_ℂ := by
-    obtain ⟨hD, hE⟩ := (mem_deficiencyMinus_iff T _).mp uMinus.2
+    obtain ⟨hD, hE⟩ := (mem_deficiencyMinus_iff_adjoint hd _).mp uMinus.property
     have h := adjoint_isFormalAdjoint hd ⟨(uMinus : H), hD⟩ v₀
     rw [hE, inner_smul_left, _root_.map_neg, Complex.conj_I, neg_neg] at h; exact h.symm
   have hT₀ : ⟪(u₀ : H), T v₀⟫_ℂ = ⟪T u₀, (v₀ : H)⟫_ℂ := (hsym u₀ v₀).symm
@@ -220,6 +316,27 @@ theorem inner_adjoint_sub_adjoint_inner_of_decomp {T : H →ₗ.[ℂ] H}
   simp only [inner_add_left, inner_add_right, inner_sub_left, inner_sub_right,
     inner_smul_left, inner_smul_right, Complex.conj_I]
   rw [hu₀vPlus, hu₀vMinus, huPlusv₀, huMinusv₀, hT₀]; ring
+
+/-- **Exact symplectic pairing in von Neumann's decomposition**: for `u = x₀ + cP phiP + cM phiM`
+and `v = y₀ + dP phiP + dM phiM` in `A†.domain` (`x₀, y₀ ∈ A.domain`, `phiP ∈ K_+`,
+`phiM ∈ K_-`), `ω_A(u, v) = 2i (conj cP dP ‖phiP‖² - conj cM dM ‖phiM‖²)`. -/
+theorem symplecticForm_deficiency_decomp {A : H →ₗ.[ℂ] H}
+    (hd : Dense (A.domain : Set H)) (hsym : A.IsFormalAdjoint A)
+    {phiP phiM : H} (hP : phiP ∈ A.deficiencyPlus) (hM : phiM ∈ A.deficiencyMinus)
+    {u v : A†.domain} {x₀ y₀ : A.domain} {cP cM dP dM : ℂ}
+    (hu : (u : H) = (x₀ : H) + cP • phiP + cM • phiM)
+    (hv : (v : H) = (y₀ : H) + dP • phiP + dM • phiM) :
+    A.symplecticForm u v =
+      2 * I * (conj cP * dP * (‖phiP‖ ^ 2 : ℂ) - conj cM * dM * (‖phiM‖ ^ 2 : ℂ)) := by
+  have h := inner_adjoint_sub_adjoint_inner_of_decomp hd hsym
+    (uPlus := ⟨cP • phiP, A.deficiencyPlus.smul_mem cP hP⟩)
+    (vPlus := ⟨dP • phiP, A.deficiencyPlus.smul_mem dP hP⟩)
+    (uMinus := ⟨cM • phiM, A.deficiencyMinus.smul_mem cM hM⟩)
+    (vMinus := ⟨dM • phiM, A.deficiencyMinus.smul_mem dM hM⟩) hu hv
+  rw [symplecticForm_def, h]
+  simp only [inner_smul_left, inner_smul_right, inner_self_eq_norm_sq_to_K,
+    Complex.coe_algebraMap]
+  ring
 
 private theorem inner_symplectic_oneParam {T : H →ₗ.[ℂ] H}
     (hd : Dense (T.domain : Set H)) (hsym : T.IsFormalAdjoint T)
@@ -229,9 +346,9 @@ private theorem inner_symplectic_oneParam {T : H →ₗ.[ℂ] H}
     ⟪(u : H), oneParamExtension T vPlus vMinus ζ v⟫_ℂ =
       ⟪oneParamExtension T vPlus vMinus ζ u, (v : H)⟫_ℂ := by
   obtain ⟨u₀, a, hua⟩ := (mem_oneParamExtensionDom_iff T vPlus vMinus ζ (u : H)).mp
-    ((oneParamExtension_domain hd hsym hvPlus hvMinus ζ) ▸ u.2)
+    ((oneParamExtension_domain hd hsym hvPlus hvMinus ζ) ▸ u.property)
   obtain ⟨v₀, b, hvb⟩ := (mem_oneParamExtensionDom_iff T vPlus vMinus ζ (v : H)).mp
-    ((oneParamExtension_domain hd hsym hvPlus hvMinus ζ) ▸ v.2)
+    ((oneParamExtension_domain hd hsym hvPlus hvMinus ζ) ▸ v.property)
   have hua' : (u : H) = (u₀ : H) +
       ((⟨a • vPlus, T.deficiencyPlus.smul_mem a hvPlus⟩ : T.deficiencyPlus) : H) +
       ((⟨(a * (ζ : ℂ)) • vMinus,
@@ -243,8 +360,8 @@ private theorem inner_symplectic_oneParam {T : H →ₗ.[ℂ] H}
         T.deficiencyMinus.smul_mem (b * (ζ : ℂ)) hvMinus⟩ : T.deficiencyMinus) : H) := by
     rw [hvb]; simp only [smul_add, smul_smul]; abel
   have hsymp := inner_adjoint_sub_adjoint_inner_of_decomp hd hsym
-    (u := ⟨(u : H), (oneParamExtension_le_adjoint T vPlus vMinus ζ).1 u.2⟩)
-    (v := ⟨(v : H), (oneParamExtension_le_adjoint T vPlus vMinus ζ).1 v.2⟩) hua' hvb'
+    (u := ⟨(u : H), (oneParamExtension_le_adjoint T vPlus vMinus ζ).1 u.property⟩)
+    (v := ⟨(v : H), (oneParamExtension_le_adjoint T vPlus vMinus ζ).1 v.property⟩) hua' hvb'
   have hdiff : ⟪(u : H), oneParamExtension T vPlus vMinus ζ v⟫_ℂ -
       ⟪oneParamExtension T vPlus vMinus ζ u, (v : H)⟫_ℂ =
       2 * Complex.I * (conj a * b * (⟪vPlus, vPlus⟫_ℂ -
@@ -275,6 +392,7 @@ section Classification
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
+omit [CompleteSpace H] in
 private lemma mem_deficiencySubspace_exists_smul {T : H →ₗ.[ℂ] H} {z : ℂ}
     (hfin : Module.finrank ℂ (T.deficiencySubspace z) = 1) {v : H}
     (hv : v ∈ T.deficiencySubspace z) (hv_ne : v ≠ 0) {w : H} (hw : w ∈ T.deficiencySubspace z) :
@@ -300,8 +418,8 @@ private lemma adjoint_domain_mem_oneParamExtensionDom_of_sub {T : H →ₗ.[ℂ]
     (y : H) ∈ oneParamExtensionDom T vPlus vMinus ζ := by
   obtain ⟨⟨y₀, yP, yM⟩, hy_eq, -⟩ := existsUnique_decomp_adjoint_domain hd hsym hcl y
   obtain ⟨hfinP, hfinM⟩ := (hasDeficiencyIndicesOneOne_iff_finrank T).mp hidx
-  obtain ⟨a, ha⟩ := mem_deficiencySubspace_exists_smul hfinP hvPlus hvPlus_ne yP.2
-  obtain ⟨b, hb⟩ := mem_deficiencySubspace_exists_smul hfinM hvMinus hvMinus_ne yM.2
+  obtain ⟨a, ha⟩ := mem_deficiencySubspace_exists_smul hfinP hvPlus hvPlus_ne yP.property
+  obtain ⟨b, hb⟩ := mem_deficiencySubspace_exists_smul hfinM hvMinus hvMinus_ne yM.property
   have h1 : (vPlus + (ζ : ℂ) • vMinus) ∈ (oneParamExtension T vPlus vMinus ζ).domain := by
     rw [oneParamExtension_domain hd hsym hvPlus hvMinus ζ, mem_oneParamExtensionDom_iff]
     exact ⟨0, 1, by simp⟩
@@ -313,7 +431,7 @@ private lemma adjoint_domain_mem_oneParamExtensionDom_of_sub {T : H →ₗ.[ℂ]
     change vPlus + (ζ : ℂ) • vMinus = 0 + vPlus + (ζ : ℂ) • vMinus; rw [zero_add]
   have hy_decomp : (y : H) = (y₀ : H) + (yP : H) + (yM : H) := hy_eq
   have hsymp := inner_adjoint_sub_adjoint_inner_of_decomp hd hsym
-    (u := ⟨(x : H), (oneParamExtension_le_adjoint T vPlus vMinus ζ).1 x.2⟩)
+    (u := ⟨(x : H), (oneParamExtension_le_adjoint T vPlus vMinus ζ).1 x.property⟩)
     (v := y) hx_decomp hy_decomp
   have hzero : ⟪(x : H), T† y⟫_ℂ - ⟪oneParamExtension T vPlus vMinus ζ x, (y : H)⟫_ℂ = 0 :=
     sub_eq_zero.mpr (hy x)
@@ -355,7 +473,7 @@ theorem isSelfAdjoint_oneParamExtension {T : H →ₗ.[ℂ] H} (hd : Dense (T.do
   have hdA : Dense (A.domain : Set H) := hd.mono (le_oneParamExtension hd hsym vPlus vMinus ζ).1
   have hA_le_adj : A ≤ A† :=
     (isFormalAdjoint_oneParamExtension hd hsym hvPlus hvMinus hnorm ζ).le_adjoint hdA
-  have hAdj_le_Tadj : A† ≤ T† := adjoint_antitone hd (le_oneParamExtension hd hsym vPlus vMinus ζ)
+  have hAdj_le_Tadj : A† ≤ T† := adjoint_anti (le_oneParamExtension hd hsym vPlus vMinus ζ) hd
   have hdom : A†.domain = A.domain := by
     refine le_antisymm (fun y hy ↦ ?_) hA_le_adj.1
     have hyT : y ∈ T†.domain := hAdj_le_Tadj.1 hy
@@ -422,16 +540,16 @@ theorem existsUnique_oneParamExtension_of_isSelfAdjoint {T : H →ₗ.[ℂ] H}
   have hvPlus_ne : vPlus ≠ 0 := fun h ↦ by simp [h] at hvPlus_norm
   have hvMinus_ne : vMinus ≠ 0 := fun h ↦ by simp [h] at hvMinus_norm
   have hA_le_Tadj : A ≤ T† :=
-    (hAsa.isFormalAdjoint.le_adjoint hAsa.dense_domain).trans (adjoint_antitone hd hTA)
+    (hAsa.isFormalAdjoint.le_adjoint hAsa.dense_domain).trans (adjoint_anti hTA hd)
   have hnot_dom : T.domain ≠ A.domain := fun hdom ↦ hvPlus_ne <| (Submodule.eq_bot_iff _).mp
     ((isSelfAdjoint_iff_deficiency_eq_bot hd hsym hcl).mp
       (eq_of_le_of_domain_eq hTA hdom ▸ hAsa)).1 vPlus hvPlus
-  obtain ⟨y_raw, hyA, hyNotT⟩ := IsConcreteLE.exists_of_lt (lt_of_le_of_ne hTA.1 hnot_dom)
+  obtain ⟨y_raw, hyA, hyNotT⟩ := exists_mem_notMem_of_lt (lt_of_le_of_ne hTA.1 hnot_dom)
   let y : T†.domain := ⟨y_raw, hA_le_Tadj.1 hyA⟩
   obtain ⟨⟨y₀, yP, yM⟩, hy_decomp, -⟩ := existsUnique_decomp_adjoint_domain hd hsym hcl y
   obtain ⟨hfinP, hfinM⟩ := (hasDeficiencyIndicesOneOne_iff_finrank T).mp hidx
-  obtain ⟨a, ha⟩ := mem_deficiencySubspace_exists_smul hfinP hvPlus hvPlus_ne yP.2
-  obtain ⟨b, hb⟩ := mem_deficiencySubspace_exists_smul hfinM hvMinus hvMinus_ne yM.2
+  obtain ⟨a, ha⟩ := mem_deficiencySubspace_exists_smul hfinP hvPlus hvPlus_ne yP.property
+  obtain ⟨b, hb⟩ := mem_deficiencySubspace_exists_smul hfinM hvMinus hvMinus_ne yM.property
   have hsym_yy : ⟪(y : H), T† y⟫_ℂ = ⟪T† y, (y : H)⟫_ℂ := by
     rw [← hA_le_Tadj.2 (x := ⟨y_raw, hyA⟩) (y := y) rfl]
     exact (hAsa.isFormalAdjoint ⟨y_raw, hyA⟩ ⟨y_raw, hyA⟩).symm
@@ -449,7 +567,7 @@ theorem existsUnique_oneParamExtension_of_isSelfAdjoint {T : H →ₗ.[ℂ] H}
     have hy0_eq : y_raw = (y₀ : H) := by
       change (y : H) = (y₀ : H)
       rw [hy_decomp, ha, hb, ha0, hb0, zero_smul, zero_smul, add_zero, add_zero]
-    exact hyNotT (hy0_eq ▸ y₀.2)
+    exact hyNotT (hy0_eq ▸ y₀.property)
   let ζ : Circle := ⟨b / a, mem_sphere_zero_iff_norm.mpr (by
     rw [norm_div, ← hnorm_ab, div_self (norm_ne_zero_iff.mpr ha_ne)])⟩
   have h_le_A : oneParamExtension T vPlus vMinus ζ ≤ A := by
@@ -464,13 +582,14 @@ theorem existsUnique_oneParamExtension_of_isSelfAdjoint {T : H →ₗ.[ℂ] H}
           simp only [smul_add, smul_smul, mul_comm a (ζ : ℂ)]; abel
         rw [hy_diff, smul_smul, inv_mul_cancel₀ ha_ne, one_smul]
       rw [hshift, smul_smul]
-      exact A.domain.add_mem (hTA.1 x₀.2)
-        (A.domain.smul_mem (c * a⁻¹) (A.domain.sub_mem hyA (hTA.1 y₀.2)))
-    · rw [oneParamExtension_apply, hA_le_Tadj.2 (x := z) (y := ⟨(z : H), hA_le_Tadj.1 z.2⟩) rfl]
+      exact A.domain.add_mem (hTA.1 x₀.property)
+        (A.domain.smul_mem (c * a⁻¹) (A.domain.sub_mem hyA (hTA.1 y₀.property)))
+    · rw [oneParamExtension_apply, hA_le_Tadj.2 (x := z) (y :=
+        ⟨(z : H), hA_le_Tadj.1 z.property⟩) rfl]
       exact congrArg T† (Subtype.ext hxz)
   have hEq : A = oneParamExtension T vPlus vMinus ζ :=
-    ((isSelfAdjoint_oneParamExtension hd hsym hcl hidx hvPlus hvMinus
-      hvPlus_norm hvMinus_norm ζ).eq_of_le hAsa h_le_A).symm
+    (eq_of_le_of_isSelfAdjoint (isSelfAdjoint_oneParamExtension hd hsym hcl hidx hvPlus hvMinus
+      hvPlus_norm hvMinus_norm ζ) hAsa h_le_A).symm
   exact ⟨ζ, hEq, fun ζ' hEq' ↦ oneParamExtension_injective hd hsym hcl hvPlus hvMinus
     hvPlus_norm hvMinus_norm (hEq'.symm.trans hEq)⟩
 
@@ -478,13 +597,13 @@ theorem existsUnique_oneParamExtension_of_isSelfAdjoint {T : H →ₗ.[ℂ] H}
 symmetric operator `T` with deficiency indices `(1, 1)` and unit deficiency vectors
 `vPlus ∈ K_+(T)`, `vMinus ∈ K_-(T)`, the self-adjoint extensions of `T` are in canonical bijection
 with `Circle`. -/
-def oneParamExtensionEquivCircle (T : H →ₗ.[ℂ] H) (hd : Dense (T.domain : Set H))
+@[expose] def oneParamExtensionEquivCircle (T : H →ₗ.[ℂ] H) (hd : Dense (T.domain : Set H))
     (hsym : T.IsFormalAdjoint T) (hcl : T.IsClosed) (hidx : T.HasDeficiencyIndicesOneOne)
     {vPlus vMinus : H} (hvPlus : vPlus ∈ T.deficiencyPlus) (hvMinus : vMinus ∈ T.deficiencyMinus)
     (hvPlus_norm : ‖vPlus‖ = 1) (hvMinus_norm : ‖vMinus‖ = 1) :
     {A : H →ₗ.[ℂ] H // T ≤ A ∧ IsSelfAdjoint A} ≃ Circle where
   toFun A := (existsUnique_oneParamExtension_of_isSelfAdjoint hd hsym hcl hidx
-    hvPlus hvMinus hvPlus_norm hvMinus_norm A.2.1 A.2.2).choose
+    hvPlus hvMinus hvPlus_norm hvMinus_norm A.property.1 A.property.2).choose
   invFun ζ := ⟨oneParamExtension T vPlus vMinus ζ,
     le_oneParamExtension hd hsym vPlus vMinus ζ,
     isSelfAdjoint_oneParamExtension hd hsym hcl hidx hvPlus hvMinus
@@ -492,7 +611,7 @@ def oneParamExtensionEquivCircle (T : H →ₗ.[ℂ] H) (hd : Dense (T.domain : 
   left_inv A := by
     ext1
     exact ((existsUnique_oneParamExtension_of_isSelfAdjoint hd hsym hcl hidx
-      hvPlus hvMinus hvPlus_norm hvMinus_norm A.2.1 A.2.2).choose_spec.1).symm
+      hvPlus hvMinus hvPlus_norm hvMinus_norm A.property.1 A.property.2).choose_spec.1).symm
   right_inv ζ := by
     have huniq := existsUnique_oneParamExtension_of_isSelfAdjoint hd hsym hcl hidx
       hvPlus hvMinus hvPlus_norm hvMinus_norm
@@ -526,7 +645,8 @@ theorem oneParamExtensionEquivCircle_apply_oneParamExtension (T : H →ₗ.[ℂ]
 
 /-- Angular parametrization of the `(1, 1)` self-adjoint extensions via `Circle.exp θ`
 (`θ ∈ ℝ`, realizing `e^{iθ}`). -/
-def oneParamExtensionAngle (T : H →ₗ.[ℂ] H) (vPlus vMinus : H) (θ : ℝ) : H →ₗ.[ℂ] H :=
+@[expose] def oneParamExtensionAngle (T : H →ₗ.[ℂ] H) (vPlus vMinus : H) (θ : ℝ) :
+    H →ₗ.[ℂ] H :=
   oneParamExtension T vPlus vMinus (Circle.exp θ)
 
 /-- Definitional expansion of `LinearPMap.oneParamExtensionAngle`. -/
@@ -556,6 +676,55 @@ theorem exists_oneParamExtensionAngle_of_isSelfAdjoint {T : H →ₗ.[ℂ] H}
   obtain ⟨θ, rfl⟩ := Circle.exp_surjective ζ
   exact ⟨θ, hζ⟩
 
+/-- On `[0, 2π)`, distinct angles produce distinct self-adjoint extensions
+`oneParamExtensionAngle`. -/
+theorem oneParamExtensionAngle_injOn_Ico {T : H →ₗ.[ℂ] H}
+    (hd : Dense (T.domain : Set H)) (hsym : T.IsFormalAdjoint T) (hcl : T.IsClosed)
+    {vPlus vMinus : H} (hvPlus : vPlus ∈ T.deficiencyPlus) (hvMinus : vMinus ∈ T.deficiencyMinus)
+    (hvPlus_norm : ‖vPlus‖ = 1) (hvMinus_norm : ‖vMinus‖ = 1) :
+    Set.InjOn (oneParamExtensionAngle T vPlus vMinus) (Set.Ico 0 (2 * Real.pi)) := by
+  intro θ₁ hθ₁ θ₂ hθ₂ hEq
+  have hexp : Circle.exp θ₁ = Circle.exp θ₂ :=
+    oneParamExtension_injective hd hsym hcl hvPlus hvMinus hvPlus_norm hvMinus_norm hEq
+  obtain ⟨m, hm⟩ := Circle.exp_eq_exp.mp hexp
+  have hm_lt : (m : ℝ) < 1 := by nlinarith [hθ₁.2, hθ₂.1, Real.pi_pos]
+  have hm_gt : (-1 : ℝ) < m := by nlinarith [hθ₁.1, hθ₂.2, Real.pi_pos]
+  have hm0 : m = 0 := by
+    have : -1 < m ∧ m < 1 := ⟨by exact_mod_cast hm_gt, by exact_mod_cast hm_lt⟩
+    omega
+  rw [hm, hm0, Int.cast_zero, zero_mul, add_zero]
+
+/-- **Unique angular classification in `[0, 2π)`.** Every self-adjoint extension `A` of `T`
+equals `oneParamExtensionAngle T vPlus vMinus θ` for a unique angle `θ ∈ [0, 2π)`. -/
+theorem existsUnique_oneParamExtensionAngle_of_isSelfAdjoint {T : H →ₗ.[ℂ] H}
+    (hd : Dense (T.domain : Set H)) (hsym : T.IsFormalAdjoint T) (hcl : T.IsClosed)
+    (hidx : T.HasDeficiencyIndicesOneOne) {vPlus vMinus : H}
+    (hvPlus : vPlus ∈ T.deficiencyPlus) (hvMinus : vMinus ∈ T.deficiencyMinus)
+    (hvPlus_norm : ‖vPlus‖ = 1) (hvMinus_norm : ‖vMinus‖ = 1)
+    {A : H →ₗ.[ℂ] H} (hTA : T ≤ A) (hAsa : IsSelfAdjoint A) :
+    ∃! θ : ℝ, θ ∈ Set.Ico 0 (2 * Real.pi) ∧
+      A = oneParamExtensionAngle T vPlus vMinus θ := by
+  obtain ⟨ζ, hζ, _⟩ := existsUnique_oneParamExtension_of_isSelfAdjoint hd hsym hcl hidx
+    hvPlus hvMinus hvPlus_norm hvMinus_norm hTA hAsa
+  let α : ℝ := Complex.arg (ζ : ℂ)
+  have hα := Complex.arg_mem_Ioc (ζ : ℂ)
+  let θ : ℝ := if 0 ≤ α then α else α + 2 * Real.pi
+  have hθ_mem : θ ∈ Set.Ico 0 (2 * Real.pi) := by
+    dsimp only [θ]
+    split_ifs with h
+    · exact ⟨h, hα.2.trans_lt (by linarith [Real.pi_pos])⟩
+    · constructor <;> linarith [hα.1, hα.2]
+  have hθ_exp : Circle.exp θ = ζ := by
+    dsimp only [θ, α]
+    split_ifs
+    · exact Circle.exp_arg ζ
+    · rw [Circle.exp_add, Circle.exp_arg, Circle.exp_two_pi, mul_one]
+  refine ⟨θ, ⟨hθ_mem, ?_⟩, ?_⟩
+  · rw [oneParamExtensionAngle_def, hθ_exp, hζ]
+  · rintro θ' ⟨hθ'_mem, hA'⟩
+    exact oneParamExtensionAngle_injOn_Ico hd hsym hcl hvPlus hvMinus hvPlus_norm hvMinus_norm
+      hθ'_mem hθ_mem (hA'.symm.trans (by rw [oneParamExtensionAngle_def, hθ_exp, hζ]))
+
 /-- Every densely defined symmetric operator whose closure has deficiency indices `(1, 1)` fails
 to be essentially self-adjoint. -/
 theorem not_isEssentiallySelfAdjoint_of_closure_hasDeficiencyIndicesOneOne {T₀ : H →ₗ.[ℂ] H}
@@ -575,7 +744,7 @@ theorem not_isEssentiallySelfAdjoint_of_closure_hasDeficiencyIndicesOneOne {T₀
 /-- Transfer of the circle classification to any densely defined symmetric operator `T₀` whose
 closure `T₀.closure` has deficiency indices `(1, 1)`: the self-adjoint extensions of `T₀` are
 in canonical bijection with `Circle`. -/
-def oneParamExtensionEquivCircleOfClosure (T₀ : H →ₗ.[ℂ] H)
+@[expose] def oneParamExtensionEquivCircleOfClosure (T₀ : H →ₗ.[ℂ] H)
     (hd : Dense (T₀.domain : Set H)) (hsym : T₀.IsFormalAdjoint T₀)
     (hidx : T₀.closure.HasDeficiencyIndicesOneOne) {vPlus vMinus : H}
     (hvPlus : vPlus ∈ T₀.closure.deficiencyPlus)
@@ -584,10 +753,11 @@ def oneParamExtensionEquivCircleOfClosure (T₀ : H →ₗ.[ℂ] H)
     {A : H →ₗ.[ℂ] H // T₀ ≤ A ∧ IsSelfAdjoint A} ≃ Circle :=
   let eClos : {A : H →ₗ.[ℂ] H // T₀ ≤ A ∧ IsSelfAdjoint A} ≃
       {A : H →ₗ.[ℂ] H // T₀.closure ≤ A ∧ IsSelfAdjoint A} :=
-    { toFun := fun A ↦ ⟨A.1, by
-        simpa only [A.2.2.isClosed.closure_eq] using A.2.2.isClosed.isClosable.closure_mono A.2.1,
-        A.2.2⟩
-      invFun := fun A ↦ ⟨A.1, T₀.le_closure.trans A.2.1, A.2.2⟩
+    { toFun := fun A ↦ ⟨A.val, by
+        simpa only [A.property.2.isClosed.closure_eq] using
+            A.property.2.isClosed.isClosable.closure_mono A.property.1,
+        A.property.2⟩
+      invFun := fun A ↦ ⟨A.val, T₀.le_closure.trans A.property.1, A.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   eClos.trans (oneParamExtensionEquivCircle T₀.closure (dense_closure_domain hd) hsym.closure
@@ -641,7 +811,7 @@ private def diagDom : Submodule ℂ SeqHilbert where
   carrier := {x : SeqHilbert | Memℓp (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) * x n) 2}
   zero_mem' := by
     change Memℓp (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) * (0 : SeqHilbert) n) 2
-    simpa only [lp.coeFn_zero, Pi.zero_apply, mul_zero] using
+    simpa only [FunLike.coe_zero, Pi.zero_apply, mul_zero] using
       (zero_mem_ℓp' (E := fun _ : ℕ ↦ ℂ) (p := 2))
   add_mem' := fun {x y} hx hy ↦ by
     change Memℓp (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) * (x + y) n) 2
@@ -649,19 +819,19 @@ private def diagDom : Submodule ℂ SeqHilbert where
   smul_mem' := fun c {x} hx ↦ by
     change Memℓp (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) * (c • x) n) 2
     convert hx.const_smul c using 1
-    ext n; simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]; ring
+    ext n; simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]; ring
 
 private def diagOp : SeqHilbert →ₗ.[ℂ] SeqHilbert where
   domain := diagDom
   toFun :=
-    { toFun := fun x ↦ ⟨fun n ↦ ((n + 1 : ℕ) : ℂ) * x.1 n, x.2⟩
+    { toFun := fun x ↦ ⟨fun n ↦ ((n + 1 : ℕ) : ℂ) * x.val n, x.property⟩
       map_add' := fun x y ↦ lp.ext <| funext fun n ↦ by
-        change ((n + 1 : ℕ) : ℂ) * (x.1 + y.1) n =
-          ((n + 1 : ℕ) : ℂ) * x.1 n + ((n + 1 : ℕ) : ℂ) * y.1 n
-        simp only [lp.coeFn_add, Pi.add_apply, mul_add]
+        change ((n + 1 : ℕ) : ℂ) * (x.val + y.val) n =
+          ((n + 1 : ℕ) : ℂ) * x.val n + ((n + 1 : ℕ) : ℂ) * y.val n
+        simp only [FunLike.coe_add, Pi.add_apply, mul_add]
       map_smul' := fun c x ↦ lp.ext <| funext fun n ↦ by
-        change ((n + 1 : ℕ) : ℂ) * (c • x.1) n = c * (((n + 1 : ℕ) : ℂ) * x.1 n)
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]; ring }
+        change ((n + 1 : ℕ) : ℂ) * (c • x.val) n = c * (((n + 1 : ℕ) : ℂ) * x.val n)
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]; ring }
 
 private lemma diagOp_isFormalAdjoint : diagOp.IsFormalAdjoint diagOp := fun x y ↦ by
   rw [lp.inner_eq_tsum, lp.inner_eq_tsum]
@@ -672,13 +842,14 @@ private lemma diagOp_isFormalAdjoint : diagOp.IsFormalAdjoint diagOp := fun x y 
 
 private lemma diagOp_inv_exists (v : SeqHilbert) : ∃ x : diagOp.domain, diagOp x = v := by
   have hmem : Memℓp (fun n : ℕ ↦ (v n : ℂ) / ((n + 1 : ℕ) : ℂ)) 2 :=
-    Memℓp.mono' (g := ⇑v) v.2 fun n ↦ by
+    Memℓp.mono' (g := ⇑v) v.memℓp fun n ↦ by
       rw [norm_div, Complex.norm_natCast]
       exact div_le_self (norm_nonneg _) (by exact_mod_cast Nat.succ_le_succ (Nat.zero_le n))
   let x : SeqHilbert := ⟨fun n ↦ v n / ((n + 1 : ℕ) : ℂ), hmem⟩
   have hcancel : (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) * (v n / ((n + 1 : ℕ) : ℂ))) = ⇑v :=
     funext fun n ↦ mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n))
-  exact ⟨⟨x, show Memℓp _ 2 by rw [hcancel]; exact v.2⟩, lp.ext hcancel⟩
+  exact ⟨⟨x, show Memℓp (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) * (v n / ((n + 1 : ℕ) : ℂ))) 2 by
+    rw [hcancel]; exact v.memℓp⟩, lp.ext hcancel⟩
 
 private lemma diagOp_isSelfAdjoint : IsSelfAdjoint diagOp :=
   isSelfAdjoint_of_surjective_sub_smul diagOp_isFormalAdjoint (μ := 0) fun y ↦ by
@@ -740,14 +911,14 @@ private lemma restrictedOneDiagOp_isClosed : restrictedOneDiagOp.IsClosed := by
       Set.mem_singleton_iff]
     constructor
     · rintro ⟨u, rfl, rfl⟩
-      have hu1 : (u : SeqHilbert) ∈ diagOp.domain := restrictedOneDiagOp_le.1 u.2
+      have hu1 : (u : SeqHilbert) ∈ diagOp.domain := restrictedOneDiagOp_le.1 u.property
       have hval : restrictedOneDiagOp u = diagOp ⟨(u : SeqHilbert), hu1⟩ :=
         restrictedOneDiagOp_le.2 rfl
       refine ⟨⟨⟨(u : SeqHilbert), hu1⟩, rfl, hval.symm⟩, ?_⟩
       rw [hval]
-      exact (Submodule.mem_inf.mp u.2).1.2
+      exact (Submodule.mem_inf.mp u.property).1.2
     · rintro ⟨⟨u, rfl, rfl⟩, h0⟩
-      refine ⟨⟨(u : SeqHilbert), ⟨⟨u.2, h0⟩, u.2⟩⟩, rfl, restrictedOneDiagOp_le.2 rfl⟩
+      refine ⟨⟨(u : SeqHilbert), ⟨⟨u.property, h0⟩, u.property⟩⟩, rfl, restrictedOneDiagOp_le.2 rfl⟩
   rw [IsClosed, hgraph]
   exact diagOp_isSelfAdjoint.isClosed.inter
     (isClosed_singleton.preimage (continuous_const.inner continuous_snd))
@@ -771,14 +942,14 @@ private lemma restrictedOneDiagOp_dense :
       hx ▸ (Submodule.mem_orthogonal _ v).mp hv w₀ (Submodule.subset_span (by simp))
     have hyx : ⟪y, (x : SeqHilbert)⟫_ℂ = 0 :=
       (Submodule.mem_orthogonal' _ y).mp hy (x : SeqHilbert)
-        (restrictedOneDiagOp_domain ▸ ⟨x.2, hv0⟩)
+        (restrictedOneDiagOp_domain ▸ ⟨x.property, hv0⟩)
     calc ⟪v, (z : SeqHilbert)⟫_ℂ = ⟪diagOp x, (z : SeqHilbert)⟫_ℂ := by rw [hx]
       _ = ⟪(x : SeqHilbert), diagOp z⟫_ℂ := diagOp_isFormalAdjoint x z
       _ = conj ⟪y, (x : SeqHilbert)⟫_ℂ := by rw [hz, ← inner_conj_symm]
       _ = 0 := by rw [hyx, _root_.map_zero]
   let _ := span_w₀_hasOrthogonalProjection; rw [Submodule.orthogonal_orthogonal] at hzw
   obtain ⟨a, hab⟩ := Submodule.mem_span_singleton.mp hzw
-  have ha0 : a = 0 := by by_contra hne; exact smul_w₀_not_mem_diagDom hne (hab ▸ z.2)
+  have ha0 : a = 0 := by by_contra hne; exact smul_w₀_not_mem_diagDom hne (hab ▸ z.property)
   have hz0 : z = 0 := Subtype.ext (show (z : SeqHilbert) = 0 by rw [← hab, ha0, zero_smul])
   rw [← hz, hz0, map_zero]
 
@@ -792,7 +963,7 @@ private lemma nat_succ_add_im_ne_zero (t : ℝ) (n : ℕ) :
 
 private def defVecOne (t : ℝ) (w : SeqHilbert) : SeqHilbert :=
   ⟨fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) / (((n + 1 : ℕ) : ℂ) - (t : ℂ) * I) * w n,
-    Memℓp.mono' (g := ⇑w) w.2 fun n ↦ by
+    Memℓp.mono' (g := ⇑w) w.memℓp fun n ↦ by
       rw [norm_mul, norm_div]
       have hre : (((n + 1 : ℕ) : ℂ) - (t : ℂ) * I).re = ((n + 1 : ℕ) : ℝ) := by simp
       have hle : ‖((n + 1 : ℕ) : ℂ)‖ ≤ ‖((n + 1 : ℕ) : ℂ) - (t : ℂ) * I‖ := by
@@ -823,7 +994,7 @@ private lemma inner_defVecOne_smul_sub (t : ℝ) (w : SeqHilbert) (x : diagOp.do
   refine tsum_congr fun n ↦ ?_
   have h1 : (conj ((t : ℂ) * I) • (x : SeqHilbert) - diagOp x) n =
       -(((n + 1 : ℕ) : ℂ) + (t : ℂ) * I) * (x : SeqHilbert) n := by
-    simp only [lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+    simp only [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
       _root_.map_mul, Complex.conj_ofReal, Complex.conj_I]
     change (t : ℂ) * (-I) * (x : SeqHilbert) n - ((n + 1 : ℕ) : ℂ) * (x : SeqHilbert) n = _; ring
   have h2 : (starRingEnd ℂ) (defVecOne t w n) =
@@ -845,12 +1016,12 @@ private lemma defVecOne_eq_span_deficiency (t : ℝ) :
     restrictedOneDiagOp.deficiencySubspace ((t : ℂ) * I) =
       Submodule.span ℂ ({defVecOne t w₀} : Set SeqHilbert) := by
   ext u
-  rw [deficiencySubspace_eq_range_orthogonal restrictedOneDiagOp_dense, Submodule.mem_orthogonal']
+  rw [deficiencySubspace_def, Submodule.mem_orthogonal']
   constructor
   · intro hu
     have hw_mem : Memℓp (fun n : ℕ ↦ (1 - (t : ℂ) * I / ((n + 1 : ℕ) : ℂ)) * u n) 2 :=
       Memℓp.mono' (g := fun n ↦ ((1 + |t| : ℝ) : ℂ) * u n)
-        (u.2.const_smul ((1 + |t| : ℝ) : ℂ)) fun n ↦ by
+        (u.memℓp.const_smul ((1 + |t| : ℝ) : ℂ)) fun n ↦ by
           rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs,
             abs_of_nonneg (by positivity : 0 ≤ 1 + |t|)]
           refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
@@ -875,7 +1046,7 @@ private lemma defVecOne_eq_span_deficiency (t : ℝ) :
       have hx0 : ⟪w₀, diagOp x⟫_ℂ = 0 :=
         hx ▸ (Submodule.mem_orthogonal _ v).mp hv w₀ (Submodule.subset_span (by simp))
       let xr : restrictedOneDiagOp.domain := ⟨(x : SeqHilbert),
-        restrictedOneDiagOp_domain ▸ ⟨x.2, hx0⟩⟩
+        restrictedOneDiagOp_domain ▸ ⟨x.property, hx0⟩⟩
       have h0 : ⟪u, conj ((t : ℂ) * I) • (x : SeqHilbert) - diagOp x⟫_ℂ = 0 := hu _
         (LinearMap.mem_range.mpr ⟨xr, by rw [smulSub_apply, restrictedOneDiagOp_le.2 rfl]⟩)
       rw [← hdw, inner_defVecOne_smul_sub t w x, neg_eq_zero] at h0
@@ -886,7 +1057,7 @@ private lemma defVecOne_eq_span_deficiency (t : ℝ) :
   · intro hu y hy
     obtain ⟨x, rfl⟩ := LinearMap.mem_range.mp hy
     obtain ⟨a, hab⟩ := Submodule.mem_span_singleton.mp hu
-    have hx_mem : (x : SeqHilbert) ∈ restrictedOneDom := (Submodule.mem_inf.mp x.2).1
+    have hx_mem : (x : SeqHilbert) ∈ restrictedOneDom := (Submodule.mem_inf.mp x.property).1
     rw [← hab, inner_smul_left, smulSub_apply,
       restrictedOneDiagOp_le.2 (y := ⟨(x : SeqHilbert), hx_mem.1⟩) rfl,
       inner_defVecOne_smul_sub t w₀ ⟨(x : SeqHilbert), hx_mem.1⟩, hx_mem.2, neg_zero, mul_zero]
@@ -907,10 +1078,10 @@ private lemma unitDefL2_norm (t : ℝ) : ‖unitDefL2 t‖ = 1 := by
   rw [unitDefL2, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (norm_nonneg _)),
     inv_mul_cancel₀ (norm_ne_zero_iff.mpr (defVecOne_ne_zero t))]
 
-/-- **Positive concrete witness on `ℓ²(ℕ, ℂ)`.** There exists a densely defined, closed,
+/- **Positive concrete witness on `ℓ²(ℕ, ℂ)`.** There exists a densely defined, closed,
 symmetric operator `T` on `ℓ²(ℕ, ℂ)` with deficiency indices `(1, 1)` admitting two distinct
 self-adjoint extensions `A₁` (`ζ = 1`) and `A₂` (`ζ = -1`) extending `T`. -/
-theorem exists_oneParamExtension_witness_l2 :
+example :
     ∃ (T : lp (fun _ : ℕ ↦ ℂ) 2 →ₗ.[ℂ] lp (fun _ : ℕ ↦ ℂ) 2)
       (A₁ A₂ : lp (fun _ : ℕ ↦ ℂ) 2 →ₗ.[ℂ] lp (fun _ : ℕ ↦ ℂ) 2),
       Dense (T.domain : Set (lp (fun _ : ℕ ↦ ℂ) 2)) ∧ T.IsFormalAdjoint T ∧ T.IsClosed ∧
@@ -965,7 +1136,7 @@ theorem not_isFormalAdjoint_nonUnitScalarExtension
   have hinner : ⟪w, T† ⟨w, hw_adj⟩⟫_ℂ - ⟪T† ⟨w, hw_adj⟩, w⟫_ℂ = 0 := by
     rw [← (domRestrict_le (f := T†)).2 (x := ⟨w, hw_dom⟩) (y := ⟨w, hw_adj⟩) rfl,
       hSsym ⟨w, hw_dom⟩ ⟨w, hw_dom⟩, sub_self]
-  have hw_decomp : (⟨w, hw_adj⟩ : T†.domain).1 = ((0 : T.domain) : H) +
+  have hw_decomp : (⟨w, hw_adj⟩ : T†.domain).val = ((0 : T.domain) : H) +
       ((⟨vPlus, hvPlus⟩ : T.deficiencyPlus) : H) +
       ((⟨(2 : ℂ) • vMinus, T.deficiencyMinus.smul_mem (2 : ℂ) hvMinus⟩ :
         T.deficiencyMinus) : H) := by

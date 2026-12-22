@@ -44,6 +44,11 @@ bound on linearly independent cycle chains in the finite regime.
   `dotProduct_vecMul_incidenceMatrix_eq_zero`.
 * Witnesses: `twoVertexTree_cycleSpace_witness`, `thetaGraph_cycleSpace_and_unsigned_sharpness`,
   `lollipopGraph_cycleSpace_witness`, `disconnected_cycleSpace_witness`.
+
+## References
+
+* Srečko Brlek, Shuo Li, *On the number of squares in a finite word*, arXiv:2204.10204 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,9 +94,9 @@ theorem boundaryMap_single_of_tail_eq_head (o : G.Orientation) (R : Type*) [Ring
 
 /-- Every loop edge has zero boundary. -/
 theorem boundaryMap_single_of_isLoopAt (o : G.Orientation) (R : Type*) [Ring R]
-    {e : E(G)} {x : α} (hl : G.IsLoopAt e.1 x) (c : R) :
+    {e : E(G)} {x : α} (hl : G.IsLoopAt e.val x) (c : R) :
     o.boundaryMap R (Finsupp.single e c) = 0 := by
-  have hx : x = (o.tail e).1 := by
+  have hx : x = (o.tail e).val := by
     rcases (isLink_self_iff.mpr hl).eq_and_eq_or_eq_and_eq (o.isLink e) with ⟨h, _⟩ | ⟨_, h⟩ <;>
       exact h
   exact o.boundaryMap_single_of_tail_eq_head R ((o.tail_eq_head_iff_isLoopAt e).mpr (hx ▸ hl)) c
@@ -150,7 +155,7 @@ theorem mem_cycleSpace_iff_forall_vertex [DecidableEq α] (o : G.Orientation) (R
         z.sum fun e c ↦ if o.head e = v then c else 0 := by
   rw [mem_cycleSpace_iff, Finsupp.ext_iff]
   refine forall_congr' fun v ↦ ?_
-  rw [boundaryMap_apply_vertex, Finsupp.zero_apply, Finsupp.sum, Finsupp.sum, Finsupp.sum,
+  rw [boundaryMap_apply_vertex, zero_apply, Finsupp.sum, Finsupp.sum, Finsupp.sum,
     Finset.sum_sub_distrib, sub_eq_zero]
 
 /-- Reversing an orientation does not change its cycle space. -/
@@ -192,7 +197,7 @@ every connected component (takes equal values on mutually reachable vertices). -
 theorem mem_ker_coboundaryMap_iff_reachable (o : G.Orientation) (R : Type*) [Ring R]
     (f : V(G) → R) :
     f ∈ LinearMap.ker (o.coboundaryMap R) ↔
-      ∀ ⦃u v : V(G)⦄, G.Reachable u.1 v.1 → f u = f v := by
+      ∀ ⦃u v : V(G)⦄, G.Reachable u.val v.val → f u = f v := by
   have hiff : f ∈ LinearMap.ker (o.coboundaryMap R) ↔ ∀ e : E(G), f (o.tail e) = f (o.head e) := by
     simp [LinearMap.mem_ker, funext_iff, sub_eq_zero]
   rw [hiff]
@@ -213,7 +218,7 @@ theorem mem_ker_coboundaryMap_iff_reachable (o : G.Orientation) (R : Type*) [Rin
             (Subtype.ext h1 : (⟨a, ha⟩ : V(G)) = o.head ⟨e, he.edge_mem⟩) ▸
             h ⟨e, he.edge_mem⟩).symm
       exact ham.trans (ih he.right_mem hb)
-  exact hwalk p u.2 v.2
+  exact hwalk p u.property v.property
 
 /-- **Adjointness of boundary and coboundary**: pairing a `1`-chain `z` with `o.coboundaryMap R f`
 equals pairing `o.boundaryMap R z` with `f`. -/
@@ -241,19 +246,19 @@ theorem sum_mul_coboundaryMap_eq_zero (o : G.Orientation) (R : Type*) [Ring R]
 the sum of `z` over edges leaving `S` equals the sum of `z` over edges entering `S`. -/
 theorem sum_cut_balance (o : G.Orientation) (R : Type*) [Ring R]
     {z : E(G) →₀ R} (hz : z ∈ o.cycleSpace R) (S : Set α) :
-    z.sum (fun e c ↦ @ite R ((o.tail e).1 ∈ S ∧ (o.head e).1 ∉ S) (Classical.propDecidable _)
+    z.sum (fun e c ↦ @ite R ((o.tail e).val ∈ S ∧ (o.head e).val ∉ S) (Classical.propDecidable _)
       c 0) =
-    z.sum (fun e c ↦ @ite R ((o.tail e).1 ∉ S ∧ (o.head e).1 ∈ S) (Classical.propDecidable _)
+    z.sum (fun e c ↦ @ite R ((o.tail e).val ∉ S ∧ (o.head e).val ∈ S) (Classical.propDecidable _)
       c 0) := by
   classical
-  let f : V(G) → R := fun v ↦ if v.1 ∈ S then 1 else 0
+  let f : V(G) → R := fun v ↦ if v.val ∈ S then 1 else 0
   have horth := o.sum_mul_coboundaryMap_eq_zero R hz f
   rw [Finsupp.sum] at horth
   rw [← sub_eq_zero, Finsupp.sum, Finsupp.sum, ← Finset.sum_sub_distrib]
   trans (∑ a ∈ z.support, z a * o.coboundaryMap R f a)
   · refine Finset.sum_congr rfl fun e _ ↦ ?_
     simp only [f, coboundaryMap_apply]
-    by_cases ht : (o.tail e).1 ∈ S <;> by_cases hh : (o.head e).1 ∈ S <;> simp [ht, hh]
+    by_cases ht : (o.tail e).val ∈ S <;> by_cases hh : (o.head e).val ∈ S <;> simp [ht, hh]
   · exact horth
 
 /-- Pushing forward a `1`-chain of a subgraph `H ≤ G` along `Set.inclusion h.edgeSet_mono`
@@ -281,7 +286,7 @@ noncomputable def mapCycleSpaceOfLE (o : G.Orientation) (h : H ≤ G) (R : Type*
     (o.restrict h).cycleSpace R →ₗ[R] o.cycleSpace R :=
   ((Finsupp.lmapDomain R R (Set.inclusion h.edgeSet_mono)).domRestrict
       ((o.restrict h).cycleSpace R)).codRestrict (o.cycleSpace R) fun z ↦ by
-    have hz0 : (o.restrict h).boundaryMap R z.1 = 0 := z.2
+    have hz0 : (o.restrict h).boundaryMap R z.val = 0 := z.property
     rw [mem_cycleSpace_iff, LinearMap.domRestrict_apply, Finsupp.lmapDomain_apply,
       o.boundaryMap_mapDomain_of_le h R, hz0, Finsupp.mapDomain_zero]
 
@@ -409,52 +414,52 @@ noncomputable def walkChain (o : G.Orientation) (R : Type*) [Ring R] :
 
 /-- Edges outside `p.edges` have zero coefficient in `o.walkChain R p`. -/
 theorem walkChain_apply_eq_zero_of_notMem (o : G.Orientation) (R : Type*) [Ring R]
-    {x y : α} (p : G.Walk x y) {e : E(G)} (he : e.1 ∉ p.edges) :
+    {x y : α} (p : G.Walk x y) {e : E(G)} (he : e.val ∉ p.edges) :
     o.walkChain R p e = 0 := by
   induction p with
   | nil => simp
   | @cons u _ _ f h _ ih =>
     rw [Walk.edges_cons, List.mem_cons, not_or] at he
     have hne : (⟨f, h.edge_mem⟩ : E(G)) ≠ e := fun heq ↦ he.1 (congrArg Subtype.val heq).symm
-    rw [walkChain_cons, Finsupp.add_apply, ih he.2, add_zero]
+    rw [walkChain_cons, add_apply, ih he.2, add_zero]
     by_cases ht : (o.tail ⟨f, h.edge_mem⟩ : α) = u
     · rw [stepChain_of_tail_eq o R h ht, Finsupp.single_eq_of_ne hne.symm]
-    · rw [stepChain_of_tail_ne o R h ht, Finsupp.neg_apply, Finsupp.single_eq_of_ne hne.symm,
+    · rw [stepChain_of_tail_ne o R h ht, neg_apply, Finsupp.single_eq_of_ne hne.symm,
         neg_zero]
 
 /-- For a walk following orientation `o`, every edge coefficient of `o.walkChain R p` equals its
 traversal multiplicity `(p.edges.count e.1 : R)`. -/
 theorem walkChain_apply_of_followsOrientation [DecidableEq β] (o : G.Orientation) (R : Type*)
     [Ring R] {x y : α} {p : G.Walk x y} (hp : p.FollowsOrientation o) (e : E(G)) :
-    o.walkChain R p e = (p.edges.count e.1 : R) := by
+    o.walkChain R p e = (p.edges.count e.val : R) := by
   classical
   induction p with
   | nil => simp
   | @cons _ _ _ f h _ ih =>
     obtain ⟨ht, _, hq⟩ := (Walk.followsOrientation_cons h _).mp hp
-    rw [walkChain_cons, stepChain_of_tail_eq o R h ht, Finsupp.add_apply, Finsupp.single_apply,
+    rw [walkChain_cons, stepChain_of_tail_eq o R h ht, add_apply, Finsupp.single_apply,
       ih hq, Walk.edges_cons, List.count_cons]
-    by_cases hfe : f = e.1
+    by_cases hfe : f = e.val
     · simp [hfe, add_comm]
     · have hne : (⟨f, h.edge_mem⟩ : E(G)) ≠ e := fun eq ↦ hfe (congrArg Subtype.val eq)
-      simp [hfe, hne]
+      simp [hfe, hne.symm]
 
 /-- For a trail following orientation `o` (such as a directed elementary circuit), `o.walkChain R p`
 is the `0`/`1` indicator of `p.edges`. -/
 theorem walkChain_apply_of_followsOrientation_of_isTrail (o : G.Orientation) (R : Type*) [Ring R]
     {x y : α} {p : G.Walk x y} (hp : p.FollowsOrientation o) (htr : p.IsTrail)
     [DecidablePred (· ∈ p.edges)] (e : E(G)) :
-    o.walkChain R p e = if e.1 ∈ p.edges then 1 else 0 := by
+    o.walkChain R p e = if e.val ∈ p.edges then 1 else 0 := by
   classical
   rw [walkChain_apply_of_followsOrientation o R hp e]
-  by_cases he : e.1 ∈ p.edges
+  by_cases he : e.val ∈ p.edges
   · simp [he, List.count_eq_one_of_mem ((Walk.isTrail_def p).mp htr) he]
   · simp [he, List.count_eq_zero_of_not_mem he]
 
 /-- In any trail `p`, every edge `e` traversed by `p` has coefficient `1` or `-1` in
 `o.walkChain R p`. -/
 theorem walkChain_apply_mem_edges_of_isTrail (o : G.Orientation) (R : Type*) [Ring R]
-    {x y : α} {p : G.Walk x y} (htr : p.IsTrail) {e : E(G)} (he : e.1 ∈ p.edges) :
+    {x y : α} {p : G.Walk x y} (htr : p.IsTrail) {e : E(G)} (he : e.val ∈ p.edges) :
     o.walkChain R p e = 1 ∨ o.walkChain R p e = -1 := by
   induction p with
   | nil => simp at he
@@ -463,21 +468,21 @@ theorem walkChain_apply_mem_edges_of_isTrail (o : G.Orientation) (R : Type*) [Ri
       simpa only [Walk.isTrail_def, Walk.edges_cons] using htr
     obtain ⟨hf_not_q, hq_nodup⟩ := List.nodup_cons.mp hnodup
     rw [Walk.edges_cons, List.mem_cons] at he
-    rw [walkChain_cons, Finsupp.add_apply]
+    rw [walkChain_cons, add_apply]
     rcases he with hfe | heq
     · have hf : (⟨f, h.edge_mem⟩ : E(G)) = e := Subtype.ext hfe.symm
       rw [walkChain_apply_eq_zero_of_notMem o R q (hfe ▸ hf_not_q), add_zero]
       by_cases ht : (o.tail ⟨f, h.edge_mem⟩ : α) = u
       · rw [stepChain_of_tail_eq o R h ht, hf, Finsupp.single_eq_same]; exact Or.inl rfl
-      · rw [stepChain_of_tail_ne o R h ht, Finsupp.neg_apply, hf, Finsupp.single_eq_same]
+      · rw [stepChain_of_tail_ne o R h ht, neg_apply, hf, Finsupp.single_eq_same]
         exact Or.inr rfl
     · have hne : (⟨f, h.edge_mem⟩ : E(G)) ≠ e := fun eq ↦ by
-        have heqf : f = e.1 := congrArg Subtype.val eq
+        have heqf : f = e.val := congrArg Subtype.val eq
         exact hf_not_q (heqf ▸ heq)
       have hs0 : o.stepChain R h e = 0 := by
         by_cases ht : (o.tail ⟨f, h.edge_mem⟩ : α) = u
         · rw [stepChain_of_tail_eq o R h ht, Finsupp.single_eq_of_ne hne.symm]
-        · rw [stepChain_of_tail_ne o R h ht, Finsupp.neg_apply, Finsupp.single_eq_of_ne hne.symm,
+        · rw [stepChain_of_tail_ne o R h ht, neg_apply, Finsupp.single_eq_of_ne hne.symm,
             neg_zero]
       rw [hs0, zero_add]
       exact ih ((Walk.isTrail_def q).mpr hq_nodup) heq
@@ -489,7 +494,7 @@ theorem walkChain_ne_zero_of_isCycle (o : G.Orientation) (R : Type*) [Ring R] [N
   obtain ⟨e, he⟩ := List.exists_mem_of_ne_nil c.edges henil
   intro hz
   have hval := congrArg (fun z : E(G) →₀ R ↦ z ⟨e, c.edges_subset_edgeSet he⟩) hz
-  rw [Finsupp.zero_apply] at hval
+  rw [zero_apply] at hval
   rcases o.walkChain_apply_mem_edges_of_isTrail R hc.isTrail
       (e := ⟨e, c.edges_subset_edgeSet he⟩) he with h1 | h1
   · exact one_ne_zero (h1.symm.trans hval)
@@ -565,7 +570,7 @@ variable {α : Type u} {β : Type v} {G : Graph α β}
 `G` and over any ring `R`. -/
 theorem eq_zero_of_isForest_restrict_of_mem_cycleSpace (o : G.Orientation) (R : Type*) [Ring R]
     {B : Set β} (hBF : (G.restrict B).IsForest) {z : E(G) →₀ R}
-    (hz : z ∈ o.cycleSpace R) (hsupp : ∀ e ∈ z.support, e.1 ∈ B) : z = 0 := by
+    (hz : z ∈ o.cycleSpace R) (hsupp : ∀ e ∈ z.support, e.val ∈ B) : z = 0 := by
   classical
   by_contra hz0
   let S : Finset β := z.support.image Subtype.val
@@ -578,11 +583,11 @@ theorem eq_zero_of_isForest_restrict_of_mem_cycleSpace (o : G.Orientation) (R : 
       ⟨fun _ hx ↦ hKG.vertexSet_mono hx, fun f hf ↦ ?_⟩
     obtain ⟨_, _, hxy⟩ := exists_isLink_of_mem_edgeSet hf; rw [restrict_isLink] at hxy
     rcases Finset.mem_image.mp (Finset.mem_coe.mp hxy.1) with ⟨e, he, rfl⟩
-    exact ⟨e.2, hsupp e he⟩
+    exact ⟨e.property, hsupp e he⟩
   have hKF : K.IsForest := hBF.anti hKB
   have hVKfin : Finite V(K) := by
-    let W : Finset α := z.support.image (fun e ↦ (o.tail e).1) ∪
-      z.support.image (fun e ↦ (o.head e).1)
+    let W : Finset α := z.support.image (fun e ↦ (o.tail e).val) ∪
+      z.support.image (fun e ↦ (o.head e).val)
     refine Set.Finite.to_subtype (W.finite_toSet.subset fun v hv ↦ ?_)
     simp only [K, vertexSet_restrict, vertexSet_induce, U] at hv
     rcases hv with ⟨f, hfS, ⟨w, hw⟩⟩
@@ -591,49 +596,50 @@ theorem eq_zero_of_isForest_restrict_of_mem_cycleSpace (o : G.Orientation) (R : 
     · exact Finset.mem_coe.mpr (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨e, he, h1.symm⟩))
     · exact Finset.mem_coe.mpr (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨e, he, h1.symm⟩))
   obtain ⟨e₀, he₀S⟩ := hSne; rcases Finset.mem_image.mp he₀S with ⟨e₀', _, rfl⟩
-  have he₀K : K.IsLink e₀'.1 (o.tail e₀').1 (o.head e₀').1 :=
+  have he₀K : K.IsLink e₀'.val (o.tail e₀').val (o.head e₀').val :=
     ⟨Finset.mem_coe.mpr he₀S, o.isLink e₀',
-      ⟨e₀'.1, Finset.mem_coe.mpr he₀S, (o.isLink e₀').inc_left⟩,
-      ⟨e₀'.1, Finset.mem_coe.mpr he₀S, (o.isLink e₀').inc_right⟩⟩
-  let C : K.ConnectedComponent := K.connectedComponentOf (o.tail e₀').1 he₀K.left_mem
-  have hCtree : C.1.IsTree := (isTree_def _).mpr ⟨C.2.connected, hKF.anti C.2.le⟩
-  have hCfin : Finite V(C.1) :=
-    Set.Finite.to_subtype ((Set.toFinite V(K)).subset C.2.le.vertexSet_mono)
-  have hne_xy : (o.tail e₀').1 ≠ (o.head e₀').1 := fun h ↦
-    hKF.loopless.not_isLoopAt e₀'.1 (o.tail e₀').1 (h ▸ he₀K)
-  have hCcard : 2 ≤ V(C.1).ncard := by
-    have hpair : ({(o.tail e₀').1, (o.head e₀').1} : Set α) ⊆ V(C.1) :=
+      ⟨e₀'.val, Finset.mem_coe.mpr he₀S, (o.isLink e₀').inc_left⟩,
+      ⟨e₀'.val, Finset.mem_coe.mpr he₀S, (o.isLink e₀').inc_right⟩⟩
+  let C : K.ConnectedComponent := K.connectedComponentOf (o.tail e₀').val he₀K.left_mem
+  have hCtree : C.val.IsTree := (isTree_def _).mpr ⟨C.property.connected, hKF.anti C.property.le⟩
+  have hCfin : Finite V(C.val) :=
+    Set.Finite.to_subtype ((Set.toFinite V(K)).subset C.property.le.vertexSet_mono)
+  have hne_xy : (o.tail e₀').val ≠ (o.head e₀').val := fun h ↦
+    hKF.loopless.not_isLoopAt e₀'.val (o.tail e₀').val (h ▸ he₀K)
+  have hCcard : 2 ≤ V(C.val).ncard := by
+    have hpair : ({(o.tail e₀').val, (o.head e₀').val} : Set α) ⊆ V(C.val) :=
       Set.insert_subset (mem_vertexSet_connectedComponentOf_self _)
         (Set.singleton_subset_iff.mpr ((mem_vertexSet_connectedComponentOf_iff _).mpr
           he₀K.reachable))
-    calc 2 = ({(o.tail e₀').1, (o.head e₀').1} : Set α).ncard := (ncard_pair hne_xy).symm
-      _ ≤ V(C.1).ncard := ncard_le_ncard hpair (Set.toFinite V(C.1))
+    calc 2 = ({(o.tail e₀').val, (o.head e₀').val} : Set α).ncard := (ncard_pair hne_xy).symm
+      _ ≤ V(C.val).ncard := ncard_le_ncard hpair (Set.toFinite V(C.val))
   obtain ⟨v, -, -, hvC, -⟩ := hCtree.exists_ne_isLeaf hCcard
   have hvK : K.IsLeaf v := by
-    have hinc : K.incidenceSet v = C.1.incidenceSet v :=
-      Set.ext fun f ↦ (C.2.isClosedSubgraph.inc_congr hvC.vertex_mem).symm
-    have hloop : K.loopSet v = C.1.loopSet v :=
-      Set.ext fun f ↦ (C.2.isClosedSubgraph.isLink_congr hvC.vertex_mem).symm
+    have hinc : K.incidenceSet v = C.val.incidenceSet v :=
+      Set.ext fun f ↦ (C.property.isClosedSubgraph.inc_congr hvC.vertex_mem).symm
+    have hloop : K.loopSet v = C.val.loopSet v :=
+      Set.ext fun f ↦ (C.property.isClosedSubgraph.isLink_congr hvC.vertex_mem).symm
     rw [isLeaf_def, hinc, hloop]
-    exact ⟨C.2.le.vertexSet_mono hvC.vertex_mem, hvC.loopSet_eq_empty, hvC.encard_incidenceSet⟩
+    exact ⟨C.property.le.vertexSet_mono hvC.vertex_mem, hvC.loopSet_eq_empty,
+        hvC.encard_incidenceSet⟩
   obtain ⟨⟨f₁, hf₁K, hf₁_uniq⟩, _⟩ := isLeaf_iff_existsUnique_inc_and_not_isLoopAt.mp hvK
   have hf₁S : f₁ ∈ S := by
     obtain ⟨w, hw⟩ := hf₁K; rw [restrict_isLink] at hw; exact Finset.mem_coe.mp hw.1
   rcases Finset.mem_image.mp hf₁S with ⟨e₁, he₁, rfl⟩
-  have hlink_mem : ∀ e : E(G), e ∈ z.support → K.IsLink e.1 (o.tail e).1 (o.head e).1 :=
+  have hlink_mem : ∀ e : E(G), e ∈ z.support → K.IsLink e.val (o.tail e).val (o.head e).val :=
     fun e he ↦ ⟨Finset.mem_coe.mpr (Finset.mem_image_of_mem _ he), o.isLink e,
-      ⟨e.1, Finset.mem_coe.mpr (Finset.mem_image_of_mem _ he), o.tail_inc e⟩,
-      ⟨e.1, Finset.mem_coe.mpr (Finset.mem_image_of_mem _ he), o.head_inc e⟩⟩
+      ⟨e.val, Finset.mem_coe.mpr (Finset.mem_image_of_mem _ he), o.tail_inc e⟩,
+      ⟨e.val, Finset.mem_coe.mpr (Finset.mem_image_of_mem _ he), o.head_inc e⟩⟩
   have hneq_th : o.tail e₁ ≠ o.head e₁ := fun hth ↦ by
     obtain ⟨_, hw⟩ := hf₁K
-    have hv1 : v = (o.tail e₁).1 := by
+    have hv1 : v = (o.tail e₁).val := by
       rcases (hw.mono hKG).eq_and_eq_or_eq_and_eq (o.isLink e₁) with ⟨h1, _⟩ | ⟨h1, _⟩
       · exact h1
       · exact h1.trans (congrArg Subtype.val hth.symm)
-    exact hKF.loopless.not_isLoopAt e₁.1 v <| by simpa [hv1, hth] using hlink_mem e₁ he₁
+    exact hKF.loopless.not_isLoopAt e₁.val v <| by simpa [hv1, hth] using hlink_mem e₁ he₁
   have hvG : v ∈ V(G) := hKG.vertexSet_mono hvK.vertex_mem
   have hbv := congrArg (fun t : V(G) →₀ R ↦ t ⟨v, hvG⟩) (mem_cycleSpace_iff.mp hz)
-  rw [boundaryMap_apply_vertex, Finsupp.zero_apply, Finsupp.sum, Finset.sum_eq_single e₁] at hbv
+  rw [boundaryMap_apply_vertex, zero_apply, Finsupp.sum, Finset.sum_eq_single e₁] at hbv
   · obtain ⟨_, hw⟩ := hf₁K
     rcases (hw.mono hKG).eq_and_eq_or_eq_and_eq (o.isLink e₁) with ⟨ht1, _⟩ | ⟨hh1, _⟩
     · have ht1' : o.tail e₁ = ⟨v, hvG⟩ := Subtype.ext ht1.symm
@@ -644,8 +650,8 @@ theorem eq_zero_of_isForest_restrict_of_mem_cycleSpace (o : G.Orientation) (R : 
       simp only [ht1', hh1', ↓reduceIte, zero_sub, neg_eq_zero] at hbv
       exact Finsupp.mem_support_iff.mp he₁ hbv
   · intro e he hne
-    have hnot : ¬ ((o.tail e).1 = v ∨ (o.head e).1 = v) := fun hinc ↦ hne <| Subtype.ext <|
-      hf₁_uniq e.1 (hinc.elim (fun h1 ↦ h1 ▸ (hlink_mem e he).inc_left)
+    have hnot : ¬ ((o.tail e).val = v ∨ (o.head e).val = v) := fun hinc ↦ hne <| Subtype.ext <|
+      hf₁_uniq e.val (hinc.elim (fun h1 ↦ h1 ▸ (hlink_mem e he).inc_left)
         (fun h2 ↦ h2 ▸ (hlink_mem e he).inc_right))
     push Not at hnot
     have ht' : o.tail e ≠ ⟨v, hvG⟩ := fun ht ↦ hnot.1 (congrArg Subtype.val ht)
@@ -656,7 +662,7 @@ theorem eq_zero_of_isForest_restrict_of_mem_cycleSpace (o : G.Orientation) (R : 
 /-- In any forest `G` (finite or infinite), every cycle `z ∈ o.cycleSpace R` is `0`. -/
 theorem eq_zero_of_isForest_of_mem_cycleSpace (o : G.Orientation) (R : Type*) [Ring R]
     (hF : G.IsForest) {z : E(G) →₀ R} (hz : z ∈ o.cycleSpace R) : z = 0 :=
-  o.eq_zero_of_isForest_restrict_of_mem_cycleSpace R (by simpa using hF) hz fun e _ ↦ e.2
+  o.eq_zero_of_isForest_restrict_of_mem_cycleSpace R (by simpa using hF) hz fun e _ ↦ e.property
 
 /-- **Forest vanishing characterization**: over any nontrivial ring `R` and any multigraph `G`
 (finite or infinite), `o.cycleSpace R = ⊥` if and only if `G.IsForest`. -/
@@ -680,27 +686,30 @@ variable {α : Type u} {β : Type v} {G F : Graph α β}
 co-forest edge `e ∈ E(G) \ E(F)`. -/
 noncomputable def IsSpanningForest.chordPath (hF : F.IsSpanningForest G)
     (o : G.Orientation) (e : ↑(E(G) \ E(F))) :
-    F.Walk (o.head ⟨e.1, e.2.1⟩).1 (o.tail ⟨e.1, e.2.1⟩).1 :=
-  Classical.choose (hF.reachable_iff.mpr (o.isLink ⟨e.1, e.2.1⟩).reachable.symm).exists_isPath
+    F.Walk (o.head ⟨e.val, e.property.1⟩).val (o.tail ⟨e.val, e.property.1⟩).val :=
+  Classical.choose (hF.reachable_iff.mpr
+      (o.isLink ⟨e.val, e.property.1⟩).reachable.symm).exists_isPath
 
 /-- `Graph.IsSpanningForest.chordPath` is a path in `F`. -/
 theorem IsSpanningForest.chordPath_isPath (hF : F.IsSpanningForest G)
     (o : G.Orientation) (e : ↑(E(G) \ E(F))) : (hF.chordPath o e).IsPath :=
-  Classical.choose_spec (hF.reachable_iff.mpr (o.isLink ⟨e.1, e.2.1⟩).reachable.symm).exists_isPath
+  Classical.choose_spec (hF.reachable_iff.mpr
+      (o.isLink ⟨e.val, e.property.1⟩).reachable.symm).exists_isPath
 
 /-- The fundamental cycle walk in `G` associated to a co-forest edge `e ∈ E(G) \ E(F)` of a
 spanning forest `F`: traverse `e` from `o.tail e` to `o.head e`, then return via `chordPath`. -/
 noncomputable def IsSpanningForest.fundamentalCycleWalk (hF : F.IsSpanningForest G)
     (o : G.Orientation) (e : ↑(E(G) \ E(F))) :
-    G.Walk (o.tail ⟨e.1, e.2.1⟩).1 (o.tail ⟨e.1, e.2.1⟩).1 :=
-  Walk.cons e.1 (o.isLink ⟨e.1, e.2.1⟩) ((hF.chordPath o e).mapLe hF.le)
+    G.Walk (o.tail ⟨e.val, e.property.1⟩).val (o.tail ⟨e.val, e.property.1⟩).val :=
+  Walk.cons e.val (o.isLink ⟨e.val, e.property.1⟩) ((hF.chordPath o e).mapLe hF.le)
 
 /-- Every fundamental cycle walk is a genuine cycle (`Walk.IsCycle`) in `G`. -/
 theorem IsSpanningForest.fundamentalCycleWalk_isCycle (hF : F.IsSpanningForest G)
     (o : G.Orientation) (e : ↑(E(G) \ E(F))) : (hF.fundamentalCycleWalk o e).IsCycle := by
   dsimp only [IsSpanningForest.fundamentalCycleWalk]; rw [Walk.cons_isCycle_iff]
   refine ⟨(hF.chordPath_isPath o e).mapLe hF.le, fun he ↦ ?_⟩
-  rw [Walk.edges_mapLe_eq_edges] at he; exact e.2.2 ((hF.chordPath o e).edges_subset_edgeSet he)
+  rw [Walk.edges_mapLe_eq_edges] at he; exact e.property.2
+      ((hF.chordPath o e).edges_subset_edgeSet he)
 
 /-- The fundamental cycle vector in `o.cycleSpace R` for a co-forest edge `e ∈ E(G) \ E(F)`. -/
 noncomputable def IsSpanningForest.fundamentalCycle (hF : F.IsSpanningForest G)
@@ -710,19 +719,20 @@ noncomputable def IsSpanningForest.fundamentalCycle (hF : F.IsSpanningForest G)
 /-- Every fundamental cycle evaluates to `1` on its defining co-forest edge. -/
 @[simp] theorem IsSpanningForest.fundamentalCycle_apply_self (hF : F.IsSpanningForest G)
     (o : G.Orientation) (R : Type*) [Ring R] (e : ↑(E(G) \ E(F))) :
-    (hF.fundamentalCycle o R e : E(G) →₀ R) ⟨e.1, e.2.1⟩ = 1 := by
+    (hF.fundamentalCycle o R e : E(G) →₀ R) ⟨e.val, e.property.1⟩ = 1 := by
   dsimp only [IsSpanningForest.fundamentalCycle, IsSpanningForest.fundamentalCycleWalk]
-  rw [Orientation.walkChain_cons, Finsupp.add_apply,
-    Orientation.stepChain_of_tail_eq o R (o.isLink ⟨e.1, e.2.1⟩) rfl, Finsupp.single_eq_same,
+  rw [Orientation.walkChain_cons, add_apply,
+    Orientation.stepChain_of_tail_eq o R
+        (o.isLink ⟨e.val, e.property.1⟩) rfl, Finsupp.single_eq_same,
     o.walkChain_apply_eq_zero_of_notMem R _ (fun he ↦ by
       rw [Walk.edges_mapLe_eq_edges] at he
-      exact e.2.2 ((hF.chordPath o e).edges_subset_edgeSet he)), add_zero]
+      exact e.property.2 ((hF.chordPath o e).edges_subset_edgeSet he)), add_zero]
 
 /-- A fundamental cycle evaluates to `0` on every edge outside `E(F)` other than its defining
 co-forest edge. -/
 theorem IsSpanningForest.fundamentalCycle_apply_of_ne (hF : F.IsSpanningForest G)
     (o : G.Orientation) (R : Type*) [Ring R] (e : ↑(E(G) \ E(F)))
-    {f : E(G)} (hfF : f.1 ∉ E(F)) (hne : f.1 ≠ e.1) :
+    {f : E(G)} (hfF : f.val ∉ E(F)) (hne : f.val ≠ e.val) :
     (hF.fundamentalCycle o R e : E(G) →₀ R) f = 0 := by
   dsimp only [IsSpanningForest.fundamentalCycle, IsSpanningForest.fundamentalCycleWalk]
   refine o.walkChain_apply_eq_zero_of_notMem R _ ?_
@@ -739,38 +749,39 @@ noncomputable def IsSpanningForest.fundamentalCycleBasis
   let v : ↑(E(G) \ E(F)) → o.cycleSpace R := hF.fundamentalCycle o R
   have hli : LinearIndependent R v := by
     rw [linearIndependent_iff]; intro l hl; ext e
-    have hval := congrArg (fun z : o.cycleSpace R ↦ (z : E(G) →₀ R) ⟨e.1, e.2.1⟩) hl
+    have hval := congrArg (fun z : o.cycleSpace R ↦ (z : E(G) →₀ R) ⟨e.val, e.property.1⟩) hl
     rw [Finsupp.linearCombination_apply, Finsupp.sum] at hval
-    change (∑ d ∈ l.support, (l d • v d : o.cycleSpace R)).1 ⟨e.1, e.2.1⟩ = 0 at hval
+    change (∑ d ∈ l.support, (l d • v d : o.cycleSpace R)).val ⟨e.val, e.property.1⟩ = 0 at hval
     have hterm : ∀ d ∈ l.support,
-        ((l d • v d : o.cycleSpace R) : E(G) →₀ R) ⟨e.1, e.2.1⟩ =
+        ((l d • v d : o.cycleSpace R) : E(G) →₀ R) ⟨e.val, e.property.1⟩ =
           if d = e then l e else 0 := fun d _ ↦ by
       by_cases hde : d = e
       · subst hde; simp [v]
-      · have hne : (⟨e.1, e.2.1⟩ : E(G)).1 ≠ d.1 := fun h ↦ hde (Subtype.ext h.symm)
-        simp [v, hde, hF.fundamentalCycle_apply_of_ne o R d e.2.2 hne]
-    rw [Submodule.coe_sum, Finset.sum_apply', Finset.sum_congr rfl hterm,
+      · have hne : (⟨e.val, e.property.1⟩ : E(G)).val ≠ d.val := fun h ↦ hde (Subtype.ext h.symm)
+        simp [v, hde, hF.fundamentalCycle_apply_of_ne o R d e.property.2 hne]
+    rw [Submodule.coe_sum, sum_apply, Finset.sum_congr rfl hterm,
       Finset.sum_ite_eq'] at hval
     by_cases he : e ∈ l.support <;> [simpa [he] using hval; exact Finsupp.notMem_support_iff.mp he]
   have hspan : ⊤ ≤ Submodule.span R (Set.range v) := by
     intro z _
-    let j : ↑(E(G) \ E(F)) → E(G) := fun e ↦ ⟨e.1, e.2.1⟩
+    let j : ↑(E(G) \ E(F)) → E(G) := fun e ↦ ⟨e.val, e.property.1⟩
     have hj : Function.Injective j := fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : E(G) → β) h)
     let s : Finset ↑(E(G) \ E(F)) := (z : E(G) →₀ R).support.preimage j hj.injOn
     let w : o.cycleSpace R := ∑ e ∈ s, (z : E(G) →₀ R) (j e) • v e
-    have hr_supp : ∀ f ∈ ((z - w : o.cycleSpace R) : E(G) →₀ R).support, f.1 ∈ E(F) := by
+    have hr_supp : ∀ f ∈ ((z - w : o.cycleSpace R) : E(G) →₀ R).support, f.val ∈ E(F) := by
       intro f hf; by_contra hfF
-      let e : ↑(E(G) \ E(F)) := ⟨f.1, f.2, hfF⟩
+      let e : ↑(E(G) \ E(F)) := ⟨f.val, f.property, hfF⟩
       have hwe : (w : E(G) →₀ R) f = (z : E(G) →₀ R) f := by
-        simp only [w, Submodule.coe_sum, Finset.sum_apply']
+        simp only [w, Submodule.coe_sum, sum_apply]
         have hterm : ∀ d ∈ s,
             (((z : E(G) →₀ R) (j d) • v d : o.cycleSpace R) : E(G) →₀ R) f =
               if d = e then (z : E(G) →₀ R) f else 0 := fun d _ ↦ by
           by_cases hde : d = e
           · subst hde
-            change (z : E(G) →₀ R) f * (hF.fundamentalCycle o R e : E(G) →₀ R) ⟨e.1, e.2.1⟩ = _
+            change (z : E(G) →₀ R) f *
+                (hF.fundamentalCycle o R e : E(G) →₀ R) ⟨e.val, e.property.1⟩ = _
             simp
-          · have hne : f.1 ≠ d.1 := fun h ↦ hde (Subtype.ext h.symm)
+          · have hne : f.val ≠ d.val := fun h ↦ hde (Subtype.ext h.symm)
             simp [v, hde, hF.fundamentalCycle_apply_of_ne o R d hfF hne]
         rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq']
         by_cases he_mem : e ∈ s
@@ -786,7 +797,7 @@ noncomputable def IsSpanningForest.fundamentalCycleBasis
           fun hab ↦ ⟨hab.edge_mem, hab.mono hF.le⟩⟩
       rw [hEq]; exact hF.isForest
     have hzw : z = w := sub_eq_zero.mp (Subtype.ext
-      (o.eq_zero_of_isForest_restrict_of_mem_cycleSpace R hBF (z - w).2 hr_supp))
+      (o.eq_zero_of_isForest_restrict_of_mem_cycleSpace R hBF (z - w).property hr_supp))
     exact hzw ▸ Submodule.sum_mem _
       fun e _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨e, rfl⟩)
   exact Module.Basis.mk hli hspan
@@ -824,34 +835,34 @@ variable {α : Type u} {β : Type v} {G : Graph α β}
 coefficients of vertices within each connected component of `G`. -/
 noncomputable def componentSum (G : Graph α β) (R : Type*) [Ring R] :
     (V(G) →₀ R) →ₗ[R] (G.ConnectedComponent →₀ R) :=
-  Finsupp.lmapDomain R R fun v : V(G) ↦ G.connectedComponentOf v.1 v.2
+  Finsupp.lmapDomain R R fun v : V(G) ↦ G.connectedComponentOf v.val v.property
 
 /-- Evaluation of `Graph.Orientation.componentSum` on a single vertex. -/
 @[simp] theorem componentSum_single (G : Graph α β) (R : Type*) [Ring R] (v : V(G)) (c : R) :
     componentSum G R (Finsupp.single v c) =
-      Finsupp.single (G.connectedComponentOf v.1 v.2) c := by
+      Finsupp.single (G.connectedComponentOf v.val v.property) c := by
   rw [componentSum, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
 
 /-- Every boundary `o.boundaryMap R z` vanishes under `componentSum G R`. -/
 @[simp] theorem componentSum_comp_boundaryMap (o : G.Orientation) (R : Type*) [Ring R] :
     (componentSum G R).comp (o.boundaryMap R) = 0 := by
   refine Finsupp.lhom_ext fun e c ↦ ?_
-  have hcomp : G.connectedComponentOf (o.tail e).1 (o.tail e).2 =
-      G.connectedComponentOf (o.head e).1 (o.head e).2 :=
+  have hcomp : G.connectedComponentOf (o.tail e).val (o.tail e).property =
+      G.connectedComponentOf (o.head e).val (o.head e).property :=
     (connectedComponentOf_eq_connectedComponentOf_iff _ _).mpr (o.isLink e).reachable
   simp [hcomp]
 
 private lemma exists_component_roots (G : Graph α β) :
     ∃ root : G.ConnectedComponent → V(G),
-      ∀ C, G.connectedComponentOf (root C).1 (root C).2 = C := by
-  choose root hr using fun C : G.ConnectedComponent ↦ C.2.nonempty
-  exact ⟨fun C ↦ ⟨root C, C.2.le.vertexSet_mono (hr C)⟩,
+      ∀ C, G.connectedComponentOf (root C).val (root C).property = C := by
+  choose root hr using fun C : G.ConnectedComponent ↦ C.property.nonempty
+  exact ⟨fun C ↦ ⟨root C, C.property.le.vertexSet_mono (hr C)⟩,
     fun C ↦ (ConnectedComponent.eq_connectedComponentOf (hr C)).symm⟩
 
 private lemma componentSum_apply_eq_sum (G : Graph α β) (R : Type*) [Ring R] (g : V(G) →₀ R)
     (C : G.ConnectedComponent) :
     componentSum G R g C =
-      ∑ v ∈ g.support, @ite R (G.connectedComponentOf v.1 v.2 = C)
+      ∑ v ∈ g.support, @ite R (G.connectedComponentOf v.val v.property = C)
         (Classical.propDecidable _) (g v) 0 := by
   classical
   rw [componentSum, Finsupp.lmapDomain_apply, Finsupp.mapDomain, Finsupp.sum_apply, Finsupp.sum]
@@ -867,88 +878,92 @@ theorem range_boundaryMap_eq_ker_componentSum (o : G.Orientation) (R : Type*) [R
   · intro g hg
     rw [LinearMap.mem_ker] at hg
     obtain ⟨root, hroot⟩ := exists_component_roots G
-    have hwalk : ∀ v : V(G), ∃ _ : G.Walk v.1 (root (G.connectedComponentOf v.1 v.2)).1, True :=
+    have hwalk : ∀ v : V(G), ∃ _ : G.Walk v.val (root
+        (G.connectedComponentOf v.val v.property)).val, True :=
       fun v ↦ by
-        have hreach : G.Reachable v.1 (root (G.connectedComponentOf v.1 v.2)).1 := by
-          rw [← connectedComponentOf_eq_connectedComponentOf_iff v.2 _]; exact (hroot _).symm
+        have hreach : G.Reachable v.val (root (G.connectedComponentOf v.val v.property)).val := by
+          rw [← connectedComponentOf_eq_connectedComponentOf_iff v.property _]; exact (hroot _).symm
         obtain ⟨-, ⟨p⟩⟩ := reachable_def.mp hreach; exact ⟨p, trivial⟩
     choose p _ using hwalk
     refine ⟨g.sum (fun v c ↦ c • o.walkChain R (p v)), ?_⟩
     rw [Finsupp.sum, map_sum]
     simp_rw [map_smul, boundaryMap_walkChain o R (p _) (Subtype.prop _)]
-    have hend : ∀ v : V(G), (⟨(root (G.connectedComponentOf v.1 v.2)).1,
-        (p v).end_mem_vertexSet v.2⟩ : V(G)) = root (G.connectedComponentOf v.1 v.2) :=
+    have hend : ∀ v : V(G), (⟨(root (G.connectedComponentOf v.val v.property)).val,
+        (p v).end_mem_vertexSet v.property⟩ : V(G)) =
+            root (G.connectedComponentOf v.val v.property) :=
       fun _ ↦ Subtype.ext rfl
     simp_rw [hend, smul_sub, Finsupp.smul_single, smul_eq_mul, mul_one, Finset.sum_sub_distrib]
     have hsum_g : (∑ v ∈ g.support, Finsupp.single v (g v)) = g := by
       change (g.sum fun v c ↦ Finsupp.single v c) = g; exact Finsupp.sum_single g
     suffices hzero : (∑ v ∈ g.support,
-        Finsupp.single (root (G.connectedComponentOf v.1 v.2)) (g v)) = 0 by
+        Finsupp.single (root (G.connectedComponentOf v.val v.property)) (g v)) = 0 by
       rw [hsum_g, hzero, sub_zero]
     ext w
-    rw [Finset.sum_apply', Finsupp.zero_apply]
+    rw [sum_apply, zero_apply]
     by_cases hw : ∃ C : G.ConnectedComponent, root C = w
     · obtain ⟨C, rfl⟩ := hw
       have hC := congrArg (fun t : G.ConnectedComponent →₀ R ↦ t C) hg
-      rw [componentSum_apply_eq_sum, Finsupp.zero_apply] at hC
+      rw [componentSum_apply_eq_sum, zero_apply] at hC
       rw [← hC]
       refine Finset.sum_congr rfl fun v _ ↦ ?_
       rw [Finsupp.single_apply]
-      by_cases hvc : G.connectedComponentOf v.1 v.2 = C
+      by_cases hvc : G.connectedComponentOf v.val v.property = C
       · simp [hvc]
-      · have hne : root (G.connectedComponentOf v.1 v.2) ≠ root C := fun hreq ↦
-          hvc (by rw [← hroot (G.connectedComponentOf v.1 v.2), hreq, hroot C])
-        simp [hvc, hne]
+      · have hne : root (G.connectedComponentOf v.val v.property) ≠ root C := fun hreq ↦
+          hvc (by rw [← hroot (G.connectedComponentOf v.val v.property), hreq, hroot C])
+        simp [hvc, hne.symm]
     · push Not at hw
       exact Finset.sum_eq_zero fun v _ ↦
-        Finsupp.single_eq_of_ne (hw (G.connectedComponentOf v.1 v.2)).symm
+        Finsupp.single_eq_of_ne (hw (G.connectedComponentOf v.val v.property)).symm
 
 /-- **Free basis of the boundary image**: `LinearMap.range (o.boundaryMap R)` is a free `R`-module
 with basis indexed by the non-root vertices of `G`. -/
 theorem range_boundaryMap_basis (o : G.Orientation) (R : Type*) [Ring R] :
     ∃ (root : G.ConnectedComponent → V(G)),
-      (∀ C, G.connectedComponentOf (root C).1 (root C).2 = C) ∧
-      Nonempty (Module.Basis {v : V(G) // v ≠ root (G.connectedComponentOf v.1 v.2)} R
+      (∀ C, G.connectedComponentOf (root C).val (root C).property = C) ∧
+      Nonempty (Module.Basis {v : V(G) // v ≠ root (G.connectedComponentOf v.val v.property)} R
         (LinearMap.range (o.boundaryMap R))) := by
   classical
   obtain ⟨root, hroot⟩ := exists_component_roots G
   refine ⟨root, hroot, ⟨?_⟩⟩
-  let I := {v : V(G) // v ≠ root (G.connectedComponentOf v.1 v.2)}
+  let I := {v : V(G) // v ≠ root (G.connectedComponentOf v.val v.property)}
   let bvec : I → V(G) →₀ R := fun v ↦
-    Finsupp.single v.1 (1 : R) - Finsupp.single (root (G.connectedComponentOf v.1.1 v.1.2)) 1
+    Finsupp.single v.val (1 : R) -
+        Finsupp.single (root (G.connectedComponentOf v.val.val v.val.property)) 1
   have hbmem : ∀ v : I, bvec v ∈ LinearMap.range (o.boundaryMap R) := fun v ↦ by
     rw [o.range_boundaryMap_eq_ker_componentSum, LinearMap.mem_ker, map_sub,
       componentSum_single, componentSum_single, hroot, sub_self]
   let b : I → LinearMap.range (o.boundaryMap R) := fun v ↦ ⟨bvec v, hbmem v⟩
-  have hne_root : ∀ (u : I) {w : V(G)}, w ≠ root (G.connectedComponentOf w.1 w.2) →
-      root (G.connectedComponentOf u.1.1 u.1.2) ≠ w := fun u w hw heq ↦
-    hw (by rw [(by rw [← heq, hroot] : G.connectedComponentOf w.1 w.2 = _)]; exact heq.symm)
+  have hne_root : ∀ (u : I) {w : V(G)}, w ≠ root (G.connectedComponentOf w.val w.property) →
+      root (G.connectedComponentOf u.val.val u.val.property) ≠ w := fun u w hw heq ↦
+    hw (by rw [(by rw [← heq, hroot] : G.connectedComponentOf w.val w.property =
+        _)]; exact heq.symm)
   have hli : LinearIndependent R b := by
     rw [linearIndependent_iff]; intro l hl; ext v
-    have hval := congrArg (fun x : LinearMap.range (o.boundaryMap R) ↦ (x : V(G) →₀ R) v.1) hl
+    have hval := congrArg (fun x : LinearMap.range (o.boundaryMap R) ↦ (x : V(G) →₀ R) v.val) hl
     rw [Finsupp.linearCombination_apply, Finsupp.sum] at hval
-    change (∑ u ∈ l.support, (l u • b u : LinearMap.range (o.boundaryMap R))).1 v.1 = 0 at hval
+    change (∑ u ∈ l.support, (l u • b u : LinearMap.range (o.boundaryMap R))).val v.val = 0 at hval
     have hterm : ∀ u ∈ l.support,
-        ((l u • b u : LinearMap.range (o.boundaryMap R)) : V(G) →₀ R) v.1 =
+        ((l u • b u : LinearMap.range (o.boundaryMap R)) : V(G) →₀ R) v.val =
           if u = v then l v else 0 := fun u _ ↦ by
       by_cases huv : u = v
-      · subst huv; simp only [Submodule.coe_smul, Finsupp.smul_apply, smul_eq_mul,
-          b, bvec, Finsupp.sub_apply, Finsupp.single_eq_same]
-        rw [Finsupp.single_eq_of_ne (hne_root u u.2).symm]; simp
-      · simp only [Submodule.coe_smul, Finsupp.smul_apply, smul_eq_mul, b, bvec,
-          Finsupp.sub_apply]
+      · subst huv; simp only [Submodule.coe_smul, smul_apply, smul_eq_mul,
+          b, bvec, sub_apply, Finsupp.single_eq_same]
+        rw [Finsupp.single_eq_of_ne (hne_root u u.property).symm]; simp
+      · simp only [Submodule.coe_smul, smul_apply, smul_eq_mul, b, bvec,
+          sub_apply]
         rw [Finsupp.single_eq_of_ne (fun h ↦ huv (Subtype.ext h.symm)),
-          Finsupp.single_eq_of_ne (hne_root u v.2).symm]; simp [huv]
-    rw [Submodule.coe_sum, Finset.sum_apply', Finset.sum_congr rfl hterm,
+          Finsupp.single_eq_of_ne (hne_root u v.property).symm]; simp [huv]
+    rw [Submodule.coe_sum, sum_apply, Finset.sum_congr rfl hterm,
       Finset.sum_ite_eq'] at hval
     by_cases hv : v ∈ l.support <;> [simpa [hv] using hval; exact Finsupp.notMem_support_iff.mp hv]
   have hspan : ⊤ ≤ Submodule.span R (Set.range b) := by
     intro g _
     have hker : (g : V(G) →₀ R) ∈ LinearMap.ker (componentSum G R) :=
-      o.range_boundaryMap_eq_ker_componentSum R ▸ g.2
+      o.range_boundaryMap_eq_ker_componentSum R ▸ g.property
     rw [LinearMap.mem_ker] at hker
     let term : V(G) → R → LinearMap.range (o.boundaryMap R) := fun u c ↦
-      if h : u = root (G.connectedComponentOf u.1 u.2) then 0 else c • b ⟨u, h⟩
+      if h : u = root (G.connectedComponentOf u.val u.property) then 0 else c • b ⟨u, h⟩
     let w : LinearMap.range (o.boundaryMap R) := (g : V(G) →₀ R).sum term
     have hw_mem : w ∈ Submodule.span R (Set.range b) := by
       refine Submodule.sum_mem _ fun u _ ↦ ?_; dsimp only [term]; split_ifs with h
@@ -956,51 +971,52 @@ theorem range_boundaryMap_basis (o : G.Orientation) (R : Type*) [Ring R] :
       · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨u, h⟩, rfl⟩)
     have hgw : g = w := Subtype.ext <| by
       ext u₀
-      simp only [w, Finsupp.sum, Submodule.coe_sum, Finset.sum_apply']
-      by_cases hu₀ : u₀ = root (G.connectedComponentOf u₀.1 u₀.2)
+      simp only [w, Finsupp.sum, Submodule.coe_sum, sum_apply]
+      by_cases hu₀ : u₀ = root (G.connectedComponentOf u₀.val u₀.property)
       · obtain ⟨C, rfl⟩ : ∃ C : G.ConnectedComponent, root C = u₀ :=
-          ⟨G.connectedComponentOf u₀.1 u₀.2, hu₀.symm⟩
+          ⟨G.connectedComponentOf u₀.val u₀.property, hu₀.symm⟩
         have hC := congrArg (fun t : G.ConnectedComponent →₀ R ↦ t C) hker
-        rw [componentSum_apply_eq_sum, Finsupp.zero_apply] at hC
+        rw [componentSum_apply_eq_sum, zero_apply] at hC
         have hterm : ∀ u ∈ (g : V(G) →₀ R).support,
             ((term u ((g : V(G) →₀ R) u) : LinearMap.range (o.boundaryMap R)) : V(G) →₀ R)
-              (root C) = (if G.connectedComponentOf u.1 u.2 = C then -(g : V(G) →₀ R) u else 0) +
+              (root C) = (if G.connectedComponentOf u.val u.property =
+                  C then -(g : V(G) →₀ R) u else 0) +
                 (if u = root C then (g : V(G) →₀ R) (root C) else 0) := fun u _ ↦ by
-          by_cases hru : u = root (G.connectedComponentOf u.1 u.2)
-          · dsimp only [term]; rw [dite_eq_left hru, Submodule.coe_zero, Finsupp.zero_apply]
-            by_cases huc : G.connectedComponentOf u.1 u.2 = C
+          by_cases hru : u = root (G.connectedComponentOf u.val u.property)
+          · dsimp only [term]; rw [dite_eq_left hru, Submodule.coe_zero, zero_apply]
+            by_cases huc : G.connectedComponentOf u.val u.property = C
             · have hur : u = root C := hru.trans (congrArg root huc); subst hur; simp [huc]
             · have hur : u ≠ root C := fun heq ↦ huc (by rw [heq, hroot C]); simp [huc, hur]
           · dsimp only [term]; rw [dite_eq_right hru]
-            simp only [Submodule.coe_smul, Finsupp.smul_apply, smul_eq_mul, b, bvec,
-              Finsupp.sub_apply]
-            by_cases huc : G.connectedComponentOf u.1 u.2 = C
+            simp only [Submodule.coe_smul, smul_apply, smul_eq_mul, b, bvec,
+              sub_apply]
+            by_cases huc : G.connectedComponentOf u.val u.property = C
             · have hur : u ≠ root C := fun heq ↦ hru (by rw [heq, hroot C])
               rw [Finsupp.single_eq_of_ne hur.symm, huc, Finsupp.single_eq_same]; simp [hur]
             · have hur : u ≠ root C := fun heq ↦ huc (by rw [heq, hroot C])
-              have hner : root (G.connectedComponentOf u.1 u.2) ≠ root C := fun heq ↦
-                huc (by rw [← hroot (G.connectedComponentOf u.1 u.2), heq, hroot C])
+              have hner : root (G.connectedComponentOf u.val u.property) ≠ root C := fun heq ↦
+                huc (by rw [← hroot (G.connectedComponentOf u.val u.property), heq, hroot C])
               rw [Finsupp.single_eq_of_ne hur.symm, Finsupp.single_eq_of_ne hner.symm]
               simp [huc, hur]
         rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib]
         have hneg0 : (∑ u ∈ (g : V(G) →₀ R).support,
-            if G.connectedComponentOf u.1 u.2 = C then -(g : V(G) →₀ R) u else 0) = 0 := by
+            if G.connectedComponentOf u.val u.property = C then -(g : V(G) →₀ R) u else 0) = 0 := by
           refine Eq.trans ?_ ((congrArg Neg.neg hC).trans neg_zero)
           rw [← Finset.sum_neg_distrib]
           refine Finset.sum_congr rfl fun u _ ↦ ?_
-          by_cases huc : G.connectedComponentOf u.1 u.2 = C <;> simp [huc]
+          by_cases huc : G.connectedComponentOf u.val u.property = C <;> simp [huc]
         rw [hneg0, zero_add, Finset.sum_ite_eq']
         by_cases hmem : root C ∈ (g : V(G) →₀ R).support <;>
           simp [hmem, Finsupp.notMem_support_iff.mp]
       · have hterm : ∀ u ∈ (g : V(G) →₀ R).support,
             ((term u ((g : V(G) →₀ R) u) : LinearMap.range (o.boundaryMap R)) : V(G) →₀ R) u₀ =
               if u = u₀ then (g : V(G) →₀ R) u₀ else 0 := fun u _ ↦ by
-          by_cases hru : u = root (G.connectedComponentOf u.1 u.2)
-          · dsimp only [term]; rw [dite_eq_left hru, Submodule.coe_zero, Finsupp.zero_apply]
+          by_cases hru : u = root (G.connectedComponentOf u.val u.property)
+          · dsimp only [term]; rw [dite_eq_left hru, Submodule.coe_zero, zero_apply]
             by_cases huu : u = u₀ <;> [(subst huu; exact absurd hru hu₀); simp [huu]]
           · dsimp only [term]; rw [dite_eq_right hru]
-            simp only [Submodule.coe_smul, Finsupp.smul_apply, smul_eq_mul, b, bvec,
-              Finsupp.sub_apply]
+            simp only [Submodule.coe_smul, smul_apply, smul_eq_mul, b, bvec,
+              sub_apply]
             rw [Finsupp.single_eq_of_ne (hne_root ⟨u, hru⟩ hu₀).symm, sub_zero]
             by_cases huu : u = u₀
             · subst huu; simp
@@ -1025,16 +1041,16 @@ theorem finrank_range_boundaryMap [Finite V(G)] (o : G.Orientation) (R : Type*) 
   classical
   obtain ⟨root, hroot, ⟨b⟩⟩ := o.range_boundaryMap_basis R
   rw [Module.finrank_eq_nat_card_basis b]
-  let e : {v : V(G) // v ≠ root (G.connectedComponentOf v.1 v.2)} ⊕ G.ConnectedComponent ≃
+  let e : {v : V(G) // v ≠ root (G.connectedComponentOf v.val v.property)} ⊕ G.ConnectedComponent ≃
       V(G) :=
     { toFun := Sum.elim Subtype.val root
       invFun := fun v ↦
-        if h : v = root (G.connectedComponentOf v.1 v.2) then
-          Sum.inr (G.connectedComponentOf v.1 v.2)
+        if h : v = root (G.connectedComponentOf v.val v.property) then
+          Sum.inr (G.connectedComponentOf v.val v.property)
         else Sum.inl ⟨v, h⟩
       left_inv := fun x ↦ by
         rcases x with v | C
-        · simp [v.2]
+        · simp [v.property]
         · dsimp only [Sum.elim]
           split_ifs with h <;> [rw [hroot C]; exact absurd (by rw [hroot C]) h]
       right_inv := fun v ↦ by dsimp only; split_ifs with h <;> [exact h.symm; rfl] }
@@ -1173,8 +1189,8 @@ theorem linearEquivFunOnFinite_comp_boundaryMap (o : G.Orientation) [CommRing R]
         (Finsupp.linearEquivFunOnFinite R R E(G)).toLinearMap := by
   classical
   refine Finsupp.lhom_ext fun e c ↦ ?_; ext w
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
-    Finsupp.linearEquivFunOnFinite_apply, boundaryMap_single, Finsupp.sub_apply,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+    Finsupp.linearEquivFunOnFinite_apply, boundaryMap_single, sub_apply,
     Finsupp.single_apply, Finsupp.linearEquivFunOnFinite_single, Matrix.mulVecLin_apply,
     Matrix.mulVec_single, Pi.smul_apply, Matrix.col_apply,
     MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op]
@@ -1186,20 +1202,20 @@ theorem linearEquivFunOnFinite_comp_boundaryMap (o : G.Orientation) [CommRing R]
 linearly equivalent to `LinearMap.ker (o.incidenceMatrix R).mulVecLin`. -/
 noncomputable def cycleSpaceFunEquiv (o : G.Orientation) [Finite V(G)] [Fintype E(G)] (R : Type*)
     [CommRing R] : o.cycleSpace R ≃ₗ[R] LinearMap.ker (o.incidenceMatrix R).mulVecLin where
-  toFun z := ⟨Finsupp.linearEquivFunOnFinite R R E(G) z.1, by
+  toFun z := ⟨Finsupp.linearEquivFunOnFinite R R E(G) z.val, by
     rw [LinearMap.mem_ker]
-    have hcomp := LinearMap.congr_fun (o.linearEquivFunOnFinite_comp_boundaryMap (R := R)) z.1
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply] at hcomp
-    rw [← hcomp, mem_cycleSpace_iff.mp z.2, map_zero]⟩
-  invFun f := ⟨(Finsupp.linearEquivFunOnFinite R R E(G)).symm f.1, by
+    have hcomp := LinearMap.congr_fun (o.linearEquivFunOnFinite_comp_boundaryMap (R := R)) z.val
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply] at hcomp
+    rw [← hcomp, mem_cycleSpace_iff.mp z.property, map_zero]⟩
+  invFun f := ⟨(Finsupp.linearEquivFunOnFinite R R E(G)).symm f.val, by
     rw [mem_cycleSpace_iff]; apply (Finsupp.linearEquivFunOnFinite R R V(G)).injective
     have hcomp := LinearMap.congr_fun (o.linearEquivFunOnFinite_comp_boundaryMap (R := R))
-      ((Finsupp.linearEquivFunOnFinite R R E(G)).symm f.1)
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+      ((Finsupp.linearEquivFunOnFinite R R E(G)).symm f.val)
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       LinearEquiv.apply_symm_apply] at hcomp
-    rw [hcomp, LinearMap.mem_ker.mp f.2, map_zero]⟩
-  left_inv z := Subtype.ext ((Finsupp.linearEquivFunOnFinite R R E(G)).symm_apply_apply z.1)
-  right_inv f := Subtype.ext ((Finsupp.linearEquivFunOnFinite R R E(G)).apply_symm_apply f.1)
+    rw [hcomp, LinearMap.mem_ker.mp f.property, map_zero]⟩
+  left_inv z := Subtype.ext ((Finsupp.linearEquivFunOnFinite R R E(G)).symm_apply_apply z.val)
+  right_inv f := Subtype.ext ((Finsupp.linearEquivFunOnFinite R R E(G)).apply_symm_apply f.val)
   map_add' _ _ := Subtype.ext rfl
   map_smul' _ _ := Subtype.ext rfl
 
@@ -1211,7 +1227,7 @@ noncomputable def cycleSpaceFunEquiv (o : G.Orientation) [Finite V(G)] [Fintype 
 @[simp] theorem cycleSpaceFunEquiv_symm_apply (o : G.Orientation) [Finite V(G)] [Fintype E(G)]
     (R : Type*) [CommRing R] (f : LinearMap.ker (o.incidenceMatrix R).mulVecLin) :
     ((o.cycleSpaceFunEquiv R).symm f : E(G) →₀ R) =
-      (Finsupp.linearEquivFunOnFinite R R E(G)).symm f.1 := rfl
+      (Finsupp.linearEquivFunOnFinite R R E(G)).symm f.val := rfl
 
 /-- Nullity of the oriented incidence matrix `o.incidenceMatrix R`:
 `Module.finrank R (LinearMap.ker (o.incidenceMatrix R).mulVecLin) = G.cyclomaticNumber`. -/
@@ -1258,7 +1274,7 @@ theorem incidenceMatrix_mulVec_walkChain_eq_zero (o : G.Orientation) [Finite V(G
     (R : Type*) [CommRing R] {u : α} (c : G.Walk u u) :
     (o.incidenceMatrix R).mulVec (fun e ↦ o.walkChain R c e) = 0 := by
   simpa [LinearMap.mem_ker] using
-    (o.cycleSpaceFunEquiv R ⟨o.walkChain R c, o.walkChain_mem_cycleSpace R c⟩).2
+    (o.cycleSpaceFunEquiv R ⟨o.walkChain R c, o.walkChain_mem_cycleSpace R c⟩).property
 
 /-- Finite dot-product cycle--cut orthogonality: for `z ∈ o.cycleSpace R` and any vertex potential
 `f : V(G) → R`, `dotProduct (fun e ↦ z e) (Matrix.vecMul f (o.incidenceMatrix R)) = 0`. -/
@@ -1329,8 +1345,8 @@ theorem thetaGraph_cycleSpace_and_unsigned_sharpness :
       o.walkChain_apply_eq_zero_of_notMem ℚ w1 (by simp [w1, e1])
     have hw12 : o.walkChain ℚ w1 e2 = -1 := by
       simp [w1, walkChain_cons, stepChain_of_tail_eq, stepChain_of_tail_ne, o, e2]
-    simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Finsupp.add_apply,
-      Finsupp.smul_apply, smul_eq_mul, hw01, hw02, hw11, hw12, Finsupp.zero_apply] at h1 h2
+    simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, add_apply,
+      smul_apply, smul_eq_mul, hw01, hw02, hw11, hw12, zero_apply] at h1 h2
     fin_cases i <;> dsimp at * <;> linarith
   have hli_unsigned :
       LinearIndependent ℚ (![(![1, 1, 0] : Fin 3 → ℚ), ![1, 0, 1], ![0, 1, 1]]) := by
@@ -1355,7 +1371,7 @@ theorem lollipopGraph_cycleSpace_witness :
     let G : Graph (Fin 2) (Fin 2) := hcomp.union
     ∃ o : G.Orientation, G.Connected ∧ ¬ G.Loopless ∧ G.cyclomaticNumber = 1 ∧
       Module.finrank ℚ (o.cycleSpace ℚ) = 1 ∧
-      ∃ e : E(G), e.1 = 0 ∧ Finsupp.single e (1 : ℚ) ∈ o.cycleSpace ℚ := by
+      ∃ e : E(G), e.val = 0 ∧ Finsupp.single e (1 : ℚ) ∈ o.cycleSpace ℚ := by
   dsimp only
   let B : Graph (Fin 2) (Fin 2) := Graph.bouquet 0 {0}
   let T : Graph (Fin 2) (Fin 2) := Graph.banana 0 1 {1}
@@ -1418,21 +1434,21 @@ theorem disconnected_cycleSpace_witness :
   have hcomp_eq : G.componentCount = 2 := by
     classical
     rw [componentCount_def]
-    let f : G.ConnectedComponent → Bool := fun C ↦ decide (0 ∈ V(C.1))
+    let f : G.ConnectedComponent → Bool := fun C ↦ decide (0 ∈ V(C.val))
     have hbij : Function.Bijective f := by
       refine ⟨fun C₁ C₂ heq ↦ ?_, fun b ↦ ?_⟩
-      · by_cases h01 : (0 : Fin 4) ∈ V(C₁.1) <;> by_cases h02 : (0 : Fin 4) ∈ V(C₂.1)
+      · by_cases h01 : (0 : Fin 4) ∈ V(C₁.val) <;> by_cases h02 : (0 : Fin 4) ∈ V(C₂.val)
         · exact ConnectedComponent.eq_of_mem_of_mem h01 h02
         · simp [f, h01, h02] at heq
         · simp [f, h01, h02] at heq
-        · obtain ⟨x₁, hx₁⟩ := C₁.2.nonempty; obtain ⟨x₂, hx₂⟩ := C₂.2.nonempty
+        · obtain ⟨x₁, hx₁⟩ := C₁.property.nonempty; obtain ⟨x₂, hx₂⟩ := C₂.property.nonempty
           have h23 : ∀ x, ¬ G.Reachable 0 x → x = 2 ∨ x = 3 := fun x hnr ↦ by
             fin_cases x <;> [exact absurd (Reachable.refl h0.left_mem) hnr;
               exact absurd h0.reachable hnr; exact Or.inl rfl; exact Or.inr rfl]
           have hr12 : G.Reachable x₁ x₂ := by
-            rcases h23 x₁ (fun hr ↦ h01 (C₁.2.isClosedSubgraph.mem_vertexSet_of_reachable
+            rcases h23 x₁ (fun hr ↦ h01 (C₁.property.isClosedSubgraph.mem_vertexSet_of_reachable
                 hx₁ hr.symm)) with rfl | rfl <;>
-              rcases h23 x₂ (fun hr ↦ h02 (C₂.2.isClosedSubgraph.mem_vertexSet_of_reachable
+              rcases h23 x₂ (fun hr ↦ h02 (C₂.property.isClosedSubgraph.mem_vertexSet_of_reachable
                 hx₂ hr.symm)) with rfl | rfl <;>
               [exact Reachable.refl h2.left_mem; exact h2.reachable;
                 exact h2.reachable.symm; exact Reachable.refl h2.right_mem]

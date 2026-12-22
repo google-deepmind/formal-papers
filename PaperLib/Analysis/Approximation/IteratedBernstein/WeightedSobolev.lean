@@ -42,6 +42,12 @@ estimates for first-order Taylor integral remainders.
   `Approximation.taylorIntegralRem_inv_weight_sq_le`,
   `Approximation.taylorIntegralRem_inv_weight_pow_succ_le`: Ditzian--Totik Lemma 9.1.4 and
   concavity bounds for Taylor integral remainders.
+
+## References
+
+* Luisa Fermo, Domenico Mezzanotte, Donatella Occorsio, *A product integration rule on
+  equispaced nodes for highly oscillating integrals*, arXiv:2207.08881 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -63,6 +63,11 @@ witnesses.
   `FiniteFrame.isEqualNorm_tightNonParsevalFrameFinTwo`,
   `FiniteFrame.isTight_tightNonParsevalFrameFinTwo`,
   `FiniteFrame.not_isEqualNormParseval_tightNonParsevalFrameFinTwo`.
+
+## References
+
+* Peter G. Casazza, Ian Campbell, Tin T. Tran, *The core of a Grassmannian frame*,
+  arXiv:2202.07062 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

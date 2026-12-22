@@ -51,10 +51,10 @@ theorem exists_ambientIsotopy_compactAnnulus_of_strip_crosscut {x₀ : ℝ}
   have hmem_I_im {γ : Path (0 : ℂ) Complex.I}
       (him : ∀ t ∈ Ioo (0 : I) 1, 0 < (γ t).im ∧ (γ t).im < 1) (t : I) :
       (γ t).im ∈ I := by
-    rcases eq_or_lt_of_le t.2.1 with h0 | h0
+    rcases eq_or_lt_of_le t.property.1 with h0 | h0
     · rw [show t = 0 from Subtype.ext h0.symm, γ.source, Complex.zero_im]
       exact ⟨le_rfl, by norm_num⟩
-    · rcases eq_or_lt_of_le t.2.2 with h1 | h1
+    · rcases eq_or_lt_of_le t.property.2 with h1 | h1
       · rw [show t = 1 from Subtype.ext h1, γ.target, Complex.I_im]
         exact ⟨by norm_num, le_rfl⟩
       · exact ⟨(him t ⟨h0, h1⟩).1.le, (him t ⟨h0, h1⟩).2.le⟩
@@ -81,9 +81,9 @@ theorem exists_ambientIsotopy_compactAnnulus_of_strip_crosscut {x₀ : ℝ}
   let αD : I → ℂ := fun t ↦ (eSq (αSq t) : ℂ)
   let βD : I → ℂ := fun t ↦ (eSq (βSq t) : ℂ)
   obtain ⟨ΨD, hΨD_fix, hΨD_fin⟩ := exists_ambientIsotopy_closedBall_crosscut_rel_boundary
-    (continuous_subtype_val.comp (eSq.continuous.comp hαSq_c))
+    (continuous_subtypeVal.comp (eSq.continuous.comp hαSq_c))
     (Subtype.val_injective.comp (eSq.injective.comp hαSq_i))
-    (continuous_subtype_val.comp (eSq.continuous.comp hβSq_c))
+    (continuous_subtypeVal.comp (eSq.continuous.comp hβSq_c))
     (Subtype.val_injective.comp (eSq.injective.comp hβSq_i))
     (by simp [αSq, βSq, toSq, α.source, β.source])
     (by simp [αSq, βSq, toSq, α.target, β.target])
@@ -112,20 +112,20 @@ theorem exists_ambientIsotopy_compactAnnulus_of_strip_crosscut {x₀ : ℝ}
       eSq.symm_apply_apply]
   have hΨ_fin (t : I) : Ψ.finalHomeomorph (αSq t) = βSq t := by
     have hfin : ΨD.finalHomeomorph (eSq (αSq t)) = eSq (βSq t) :=
-      Subtype.ext (hΨD_fin t (eSq (αSq t)).2)
+      Subtype.ext (hΨD_fin t (eSq (αSq t)).property)
     rw [show Ψ.finalHomeomorph (αSq t) = eSq.symm (ΨD.finalHomeomorph (eSq (αSq t))) by
       simp [Ψ, AmbientIsotopy.finalHomeomorph_transport], hfin, eSq.symm_apply_apply]
   let q : C(I × I, CompactAnnulus) :=
     ⟨fun p ↦ (((x₀ - 1 + (p.1 : ℝ) : ℝ) : AddCircle (1 : ℝ)), p.2),
      ((AddCircle.continuous_mk' (1 : ℝ)).comp
-       (continuous_const.add (continuous_subtype_val.comp continuous_fst))).prodMk continuous_snd⟩
+       (continuous_const.add (continuous_subtypeVal.comp continuous_fst))).prodMk continuous_snd⟩
   have hq_surj : Surjective q := by
     rintro ⟨θ, v⟩
     let r := AddCircle.equivIco (1 : ℝ) (x₀ - 1) θ
-    have hr_sub : r.1 - (x₀ - 1) ∈ I := ⟨by linarith [r.2.1], by linarith [r.2.2]⟩
-    refine ⟨(⟨r.1 - (x₀ - 1), hr_sub⟩, v), Prod.ext ?_ rfl⟩
-    change (((x₀ - 1 + (r.1 - (x₀ - 1)) : ℝ) : AddCircle (1 : ℝ))) = θ
-    rw [show x₀ - 1 + (r.1 - (x₀ - 1)) = r.1 by ring]
+    have hr_sub : r.val - (x₀ - 1) ∈ I := ⟨by linarith [r.property.1], by linarith [r.property.2]⟩
+    refine ⟨(⟨r.val - (x₀ - 1), hr_sub⟩, v), Prod.ext ?_ rfl⟩
+    change (((x₀ - 1 + (r.val - (x₀ - 1)) : ℝ) : AddCircle (1 : ℝ))) = θ
+    rw [show x₀ - 1 + (r.val - (x₀ - 1)) = r.val by ring]
     exact (AddCircle.equivIco (1 : ℝ) (x₀ - 1)).symm_apply_apply θ
   have hq_eq_iff {p₁ p₂ : I × I} :
       q p₁ = q p₂ ↔
@@ -136,19 +136,24 @@ theorem exists_ambientIsotopy_compactAnnulus_of_strip_crosscut {x₀ : ℝ}
       have hdiff : (p₂.1 : ℝ) - (p₁.1 : ℝ) = -(k : ℝ) := by
         simp only [zsmul_eq_mul, mul_one] at hk; linarith
       have hk_bd : -(1 : ℝ) ≤ (k : ℝ) ∧ (k : ℝ) ≤ 1 :=
-        ⟨by linarith [p₁.1.2.1, p₂.1.2.2], by linarith [p₁.1.2.2, p₂.1.2.1]⟩
+        ⟨by linarith [p₁.1.property.1, p₂.1.property.2], by linarith [p₁.1.property.2,
+            p₂.1.property.1]⟩
       have hk_int : -1 ≤ k ∧ k ≤ 1 := ⟨by exact_mod_cast hk_bd.1, by exact_mod_cast hk_bd.2⟩
       have hcases : k = 0 ∨ k = -1 ∨ k = 1 := by omega
       rcases hcases with rfl | rfl | rfl
       · left; exact Prod.ext (Subtype.ext (by simp at hdiff; linarith)) h2
       · right; simp at hdiff
         refine ⟨h2, Or.inl ⟨Subtype.ext ?_, Subtype.ext ?_⟩⟩
-        · change (p₁.1 : ℝ) = 0; linarith [p₁.1.2.1, p₁.1.2.2, p₂.1.2.1, p₂.1.2.2]
-        · change (p₂.1 : ℝ) = 1; linarith [p₁.1.2.1, p₁.1.2.2, p₂.1.2.1, p₂.1.2.2]
+        · change (p₁.1 : ℝ) =
+            0; linarith [p₁.1.property.1, p₁.1.property.2, p₂.1.property.1, p₂.1.property.2]
+        · change (p₂.1 : ℝ) =
+            1; linarith [p₁.1.property.1, p₁.1.property.2, p₂.1.property.1, p₂.1.property.2]
       · right; simp at hdiff
         refine ⟨h2, Or.inr ⟨Subtype.ext ?_, Subtype.ext ?_⟩⟩
-        · change (p₁.1 : ℝ) = 1; linarith [p₁.1.2.1, p₁.1.2.2, p₂.1.2.1, p₂.1.2.2]
-        · change (p₂.1 : ℝ) = 0; linarith [p₁.1.2.1, p₁.1.2.2, p₂.1.2.1, p₂.1.2.2]
+        · change (p₁.1 : ℝ) =
+            1; linarith [p₁.1.property.1, p₁.1.property.2, p₂.1.property.1, p₂.1.property.2]
+        · change (p₂.1 : ℝ) =
+            0; linarith [p₁.1.property.1, p₁.1.property.2, p₂.1.property.1, p₂.1.property.2]
     · rintro (rfl | ⟨h2, ⟨h10, h21⟩ | ⟨h11, h20⟩⟩)
       · rfl
       · refine Prod.ext ?_ h2
@@ -244,8 +249,8 @@ open interior lies inside `F '' ((-1/4, 1/4) × (0, 1))`, so `F.symm ∘ γ` sta
 narrow collar `(-1/4, 1/4) × [0, 1]`. -/
 theorem exists_isAnnulusSeamArc_in_lift_collar {F : annulusStrip ≃ₜ annulusStrip}
     (hFshift : ∀ (z : annulusStrip) (k : ℤ), F (stripShift k z) = stripShift k (F z))
-    (hF_bot : ∀ (z : annulusStrip), z.1.im = 0 → F z = z)
-    (hF_top : ∀ (z : annulusStrip), z.1.im = 1 → F z = z) :
+    (hF_bot : ∀ (z : annulusStrip), z.val.im = 0 → F z = z)
+    (hF_top : ∀ (z : annulusStrip), z.val.im = 1 → F z = z) :
     ∃ (x₀ : ℝ) (γ : Path (0 : ℂ) Complex.I) (hγ : IsAnnulusSeamArc x₀ γ),
       (0 < x₀ ∧ x₀ < 1) ∧
       ∀ t ∈ Ioo (0 : I) 1,
@@ -254,13 +259,13 @@ theorem exists_isAnnulusSeamArc_in_lift_collar {F : annulusStrip ≃ₜ annulusS
         0 < (F.symm ⟨γ t, hγ.mem_strip t⟩ : ℂ).im ∧
         (F.symm ⟨γ t, hγ.mem_strip t⟩ : ℂ).im < 1 := by
   classical
-  have hFsymm_bot (z : annulusStrip) (hz : z.1.im = 0) : F.symm z = z := by
+  have hFsymm_bot (z : annulusStrip) (hz : z.val.im = 0) : F.symm z = z := by
     simpa using congrArg F.symm (hF_bot z hz).symm
-  have hFsymm_top (z : annulusStrip) (hz : z.1.im = 1) : F.symm z = z := by
+  have hFsymm_top (z : annulusStrip) (hz : z.val.im = 1) : F.symm z = z := by
     simpa using congrArg F.symm (hF_top z hz).symm
   let mkExt (G : annulusStrip ≃ₜ annulusStrip)
-      (hbot : ∀ z : annulusStrip, z.1.im = 0 → G z = z)
-      (htop : ∀ z : annulusStrip, z.1.im = 1 → G z = z) : C(ℂ, ℂ) :=
+      (hbot : ∀ z : annulusStrip, z.val.im = 0 → G z = z)
+      (htop : ∀ z : annulusStrip, z.val.im = 1 → G z = z) : C(ℂ, ℂ) :=
     { toFun := fun z ↦ if hz : z ∈ annulusStrip then (G ⟨z, hz⟩ : ℂ) else z
       continuous_toFun := by
         let g : ℂ → ℂ := fun z ↦ if hz : z ∈ annulusStrip then (G ⟨z, hz⟩ : ℂ) else z
@@ -282,7 +287,7 @@ theorem exists_isAnnulusSeamArc_in_lift_collar {F : annulusStrip ≃ₜ annulusS
         · rw [continuousOn_iff_continuous_domRestrict]
           have hc : annulusStrip.domRestrict g = fun z : annulusStrip ↦ (G z : ℂ) := by
             ext ⟨z, hz⟩; change (if h : z ∈ annulusStrip then (G ⟨z, h⟩ : ℂ) else z) = _; simp [hz]
-          rw [hc]; exact continuous_subtype_val.comp G.continuous
+          rw [hc]; exact continuous_subtypeVal.comp G.continuous
         · refine continuousOn_id.congr fun z hz ↦ ?_
           change g z = z; dsimp only [g]; split_ifs with hs
           · rcases hz with h0 | h1
@@ -295,12 +300,12 @@ theorem exists_isAnnulusSeamArc_in_lift_collar {F : annulusStrip ≃ₜ annulusS
       left_inv := fun z ↦ by
         dsimp only [mkExt, ContinuousMap.coe_mk]
         by_cases hz : z ∈ annulusStrip
-        · simp only [hz, ↓reduceDIte, (F ⟨z, hz⟩).2, F.symm_apply_apply]
+        · simp only [hz, ↓reduceDIte, (F ⟨z, hz⟩).property, F.symm_apply_apply]
         · simp only [hz, ↓reduceDIte]
       right_inv := fun z ↦ by
         dsimp only [mkExt, ContinuousMap.coe_mk]
         by_cases hz : z ∈ annulusStrip
-        · simp only [hz, ↓reduceDIte, (F.symm ⟨z, hz⟩).2, F.apply_symm_apply]
+        · simp only [hz, ↓reduceDIte, (F.symm ⟨z, hz⟩).property, F.apply_symm_apply]
         · simp only [hz, ↓reduceDIte]
       continuous_toFun := (mkExt F hF_bot hF_top).continuous
       continuous_invFun := (mkExt F.symm hFsymm_bot hFsymm_top).continuous }
@@ -321,15 +326,15 @@ theorem exists_isAnnulusSeamArc_in_lift_collar {F : annulusStrip ≃ₜ annulusS
       simp [hz, hzk]
   have hF_ℂ_int_iff (z : ℂ) : (0 < (F_ℂ z).im ∧ (F_ℂ z).im < 1) ↔ (0 < z.im ∧ z.im < 1) := by
     have hdir {G : annulusStrip ≃ₜ annulusStrip}
-        {hbot : ∀ w : annulusStrip, w.1.im = 0 → G w = w}
-        {htop : ∀ w : annulusStrip, w.1.im = 1 → G w = w}
+        {hbot : ∀ w : annulusStrip, w.val.im = 0 → G w = w}
+        {htop : ∀ w : annulusStrip, w.val.im = 1 → G w = w}
         {w : ℂ} (hw : 0 < w.im ∧ w.im < 1) :
         0 < (G ⟨w, ⟨hw.1.le, hw.2.le⟩⟩ : ℂ).im ∧ (G ⟨w, ⟨hw.1.le, hw.2.le⟩⟩ : ℂ).im < 1 := by
-      have him := (G ⟨w, ⟨hw.1.le, hw.2.le⟩⟩).2
+      have him := (G ⟨w, ⟨hw.1.le, hw.2.le⟩⟩).property
       refine ⟨lt_of_le_of_ne him.1 fun h0 ↦ ?_, lt_of_le_of_ne him.2 fun h1 ↦ ?_⟩
-      · have hEq := congrArg (fun u : annulusStrip ↦ u.1.im) (G.injective (hbot _ h0.symm))
+      · have hEq := congrArg (fun u : annulusStrip ↦ u.val.im) (G.injective (hbot _ h0.symm))
         dsimp only at hEq; linarith [hw.1]
-      · have hEq := congrArg (fun u : annulusStrip ↦ u.1.im) (G.injective (htop _ h1))
+      · have hEq := congrArg (fun u : annulusStrip ↦ u.val.im) (G.injective (htop _ h1))
         dsimp only at hEq; linarith [hw.2]
     refine ⟨fun h ↦ ?_, fun h ↦ by
       rw [hF_ℂ_in ⟨h.1.le, h.2.le⟩]; exact hdir (hbot := hF_bot) (htop := hF_top) h⟩
@@ -459,7 +464,7 @@ theorem exists_isAnnulusSeamArc_in_lift_collar {F : annulusStrip ≃ₜ annulusS
       ⟨0, mem_univ _, hP0_c0⟩ continuous_id.continuousOn
   obtain ⟨t₁, ht₁_mem, ht₁_min⟩ :=
     (isCompact_Icc.inter_right (isClosed_closedBall.preimage P.toPath.continuous)).exists_isMinOn
-      ⟨1, ⟨t₀.2.2, le_rfl⟩, hP1_c1⟩ continuous_id.continuousOn
+      ⟨1, ⟨t₀.property.2, le_rfl⟩, hP1_c1⟩ continuous_id.continuousOn
   have ht₀_lt_t₁ : t₀ < t₁ := lt_of_le_of_ne ht₁_mem.1.1 fun h ↦
     Set.disjoint_left.mp hc0_disj_c1 ht₀_mem.2 (h ▸ ht₁_mem.2)
   let q₀ : ℂ := P.toPath t₀; let q₁ : ℂ := P.toPath t₁
@@ -483,7 +488,7 @@ theorem exists_isAnnulusSeamArc_in_lift_collar {F : annulusStrip ≃ₜ annulusS
       have hzc1 : P.toPath s ∈ c1 :=
         (convex_closedBall Complex.I (δ₀ / 2)).segment_subset ht₁_mem.2
           (mem_closedBall_self (by linarith)) hzS
-      have hge : t₁ ≤ s := ht₁_min ⟨⟨hs.1, s.2.2⟩, hzc1⟩
+      have hge : t₁ ≤ s := ht₁_min ⟨⟨hs.1, s.property.2⟩, hzc1⟩
       rw [le_antisymm hs.2 hge]; rfl
     · rintro _ rfl; exact ⟨⟨t₁, ⟨ht₀_lt_t₁.le, le_rfl⟩, rfl⟩, left_mem_segment ℝ q₁ Complex.I⟩
   have hγ₂_inj : Injective γ₂ :=
@@ -549,8 +554,8 @@ theorem exists_isAnnulusSeamArc_in_lift_collar {F : annulusStrip ≃ₜ annulusS
       linarith [(abs_le.mp habs).1, hx₀_in.2]
   have hseg_re_subsing (i : Fin P.numSegments) (k : ℤ) :
       (P.seg i ∩ {z : ℂ | z.re = (k : ℝ) + x₀}).Subsingleton := by
-    let u := P.pts[i.1]'(Nat.lt_of_succ_lt (P.lt_pts_length_succ i))
-    let v := P.pts[i.1 + 1]'(P.lt_pts_length_succ i)
+    let u := P.pts[i.val]'(Nat.lt_of_succ_lt (P.lt_pts_length_succ i))
+    let v := P.pts[i.val + 1]'(P.lt_pts_length_succ i)
     intro z₁ ⟨hz₁S, hz₁r⟩ z₂ ⟨hz₂S, hz₂r⟩
     rw [P.seg_def, segment_eq_image] at hz₁S hz₂S
     rcases hz₁S with ⟨s₁, -, rfl⟩; rcases hz₂S with ⟨s₂, -, rfl⟩
@@ -584,8 +589,8 @@ theorem exists_isAnnulusSeamArc_in_lift_collar {F : annulusStrip ≃ₜ annulusS
         · subst ht0; rw [γ.source] at hEq; exact hk (by exact_mod_cast hEq)
         · by_cases ht1 : t = 1
           · subst ht1; rw [γ.target] at hEq; have := congrArg Complex.im hEq; simp at this
-          · linarith [(hU_im (γ t) (hγ_Ioo_sub_U t ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0),
-              lt_of_le_of_ne t.2.2 ht1⟩)).1, show (γ 0).im = 0 by simp [γ.source]]
+          · linarith [(hU_im (γ t) (hγ_Ioo_sub_U t ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0),
+              lt_of_le_of_ne t.property.2 ht1⟩)).1, show (γ 0).im = 0 by simp [γ.source]]
       · by_cases hs1 : s = 1
         · subst hs1; rw [γ.target] at hEq
           by_cases ht1 : t = 1
@@ -593,10 +598,10 @@ theorem exists_isAnnulusSeamArc_in_lift_collar {F : annulusStrip ≃ₜ annulusS
             exact hk (by simpa using congrArg Complex.re hEq)
           · by_cases ht0 : t = 0
             · subst ht0; rw [γ.source] at hEq; have := congrArg Complex.im hEq; simp at this
-            · linarith [(hU_im (γ t) (hγ_Ioo_sub_U t ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0),
-                lt_of_le_of_ne t.2.2 ht1⟩)).2, show (γ 1).im = 1 by simp [γ.target]]
+            · linarith [(hU_im (γ t) (hγ_Ioo_sub_U t ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0),
+                lt_of_le_of_ne t.property.2 ht1⟩)).2, show (γ 1).im = 1 by simp [γ.target]]
         · have hsIoo : s ∈ Ioo (0 : I) 1 :=
-            ⟨lt_of_le_of_ne s.2.1 (Ne.symm hs0), lt_of_le_of_ne s.2.2 hs1⟩
+            ⟨lt_of_le_of_ne s.property.1 (Ne.symm hs0), lt_of_le_of_ne s.property.2 hs1⟩
           by_cases ht0 : t = 0
           · subst ht0; linarith [(hU_im (γ s) (hγ_Ioo_sub_U s hsIoo)).1,
               show (γ 0).im = 0 by simp [γ.source]]
@@ -604,8 +609,8 @@ theorem exists_isAnnulusSeamArc_in_lift_collar {F : annulusStrip ≃ₜ annulusS
             · subst ht1; linarith [(hU_im (γ s) (hγ_Ioo_sub_U s hsIoo)).2,
                 show (γ 1).im = 1 by simp [γ.target]]
             · exact hU_disj_shift k hk (γ s) (hγ_Ioo_sub_U s hsIoo)
-                (hEq ▸ hγ_Ioo_sub_U t ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0),
-                  lt_of_le_of_ne t.2.2 ht1⟩)
+                (hEq ▸ hγ_Ioo_sub_U t ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0),
+                  lt_of_le_of_ne t.property.2 ht1⟩)
     · obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.mp P.isCompact_trace.isBounded
       let Mz : ℤ := Nat.ceil (M + 2)
       have hfin_img : (γ '' verticalCrossings x₀ γ).Finite := by
@@ -657,8 +662,8 @@ theorem exists_isAnnulusSeamArc_in_lift_collar {F : annulusStrip ≃ₜ annulusS
          lt_of_le_of_ne hsIcc.2 fun h ↦ hnot_c1 (hsEq ▸ h ▸ ht₁_mem.2)⟩
       have htr : γ t ∈ P.trace := hsEq ▸ P.range_toPath ▸ mem_range_self s
       rw [P.trace_def, mem_iUnion] at htr; obtain ⟨i, hi⟩ := htr
-      let u0 := P.pts[i.1]'(Nat.lt_of_succ_lt (P.lt_pts_length_succ i))
-      let v0 := P.pts[i.1 + 1]'(P.lt_pts_length_succ i)
+      let u0 := P.pts[i.val]'(Nat.lt_of_succ_lt (P.lt_pts_length_succ i))
+      let v0 := P.pts[i.val + 1]'(P.lt_pts_length_succ i)
       have hne_u0 : γ t ≠ u0 := fun h ↦ hx₀_avoid_pts u0 (List.getElem_mem _) k (h ▸ hk)
       have hne_v0 : γ t ≠ v0 := fun h ↦ hx₀_avoid_pts v0 (List.getElem_mem _) k (h ▸ hk)
       have huv_re : u0.re ≠ v0.re := fun hEq ↦ by
@@ -673,8 +678,9 @@ theorem exists_isAnnulusSeamArc_in_lift_collar {F : annulusStrip ≃ₜ annulusS
       have hPs' := (P.isSimple_iff).mp hPs
       have hnot_other : ∀ j : Fin P.numSegments, j ≠ i → γ t ∉ P.seg j := by
         intro j hji hj
-        have hdisj_or : j.1 + 1 < i.1 ∨ i.1 + 1 < j.1 ∨ j.1 + 1 = i.1 ∨ i.1 + 1 = j.1 := by
-          have : j.1 ≠ i.1 := fun h ↦ hji (Fin.ext h); omega
+        have hdisj_or : j.val + 1 < i.val ∨ i.val + 1 < j.val ∨ j.val + 1 = i.val ∨
+            i.val + 1 = j.val := by
+          have : j.val ≠ i.val := fun h ↦ hji (Fin.ext h); omega
         rcases hdisj_or with h1 | h2 | h3 | h4
         · exact Set.disjoint_left.mp (hPs'.2.2 j i h1) hj hi
         · exact Set.disjoint_left.mp (hPs'.2.2 i j h2) hi hj
@@ -728,8 +734,8 @@ theorem exists_isAnnulusSeamArc_in_lift_collar {F : annulusStrip ≃ₜ annulusS
             by_contra hnot
             have : s' ∈ Icc (0 : I) t₀ ∪ Icc t₁ 1 := by
               rcases le_or_gt s' t₀ with h1 | h1
-              · exact Or.inl ⟨s'.2.1, h1⟩
-              · exact Or.inr ⟨le_of_not_ge fun h2 ↦ hnot ⟨h1.le, h2⟩, s'.2.2⟩
+              · exact Or.inl ⟨s'.property.1, h1⟩
+              · exact Or.inr ⟨le_of_not_ge fun h2 ↦ hnot ⟨h1.le, h2⟩, s'.property.2⟩
             exact hw_notK (Or.inr ⟨s', this, rfl⟩)
           exact ⟨hwB, hγ_range ▸ Or.inl (Or.inr ⟨s', hs'_in, rfl⟩)⟩
       have hre_between {a b : ℂ} (hab : a.re < b.re) (hmem : γ t ∈ segment ℝ a b)

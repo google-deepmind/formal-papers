@@ -32,6 +32,11 @@ class $\mathcal{S}$ (Rudnick–Sarnak 1996, *Duke Math. J.* 81, Proposition 2.1)
   multiplicity-weighted zero sum of $\xi_F$ to the pole residues at $s = 0, 1$, the archimedean
   digamma integral, and the generalized von Mangoldt prime-power sum for every
   $u \in C_c^2(\mathbb{R}, \mathbb{C})$.
+
+## References
+
+* Michael Farmer, *Strong multiplicity one for the Selberg class*, arXiv:2101.02771 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,7 +55,7 @@ variable {F : SelbergLFunction}
 private lemma one_le_two_mul_log_add_two (t : ℝ) : (1 : ℝ) ≤ 2 * Real.log (|t| + 2) := by
   have hexp : Real.exp (1 / 2 : ℝ) ≤ |t| + 2 := by
     have hsq : Real.exp (1 / 2 : ℝ) ^ 2 ≤ 2 ^ 2 := by
-      rw [← Real.exp_nat_mul]; norm_num; linarith [Real.exp_one_lt_d9]
+      rw [← Real.exp_natCast_mul]; norm_num; linarith [Real.exp_one_lt_d9]
     nlinarith [Real.exp_pos (1 / 2 : ℝ), abs_nonneg t]
   linarith [(Real.le_log_iff_exp_le (by positivity)).mpr hexp]
 
@@ -1039,7 +1044,7 @@ and test functions $u \in C_c^2(\mathbb{R}, \mathbb{C})$. -/
 theorem IsSelbergClass.weilExplicitFormula (hF : F.IsSelbergClass) {u : ℝ → ℂ}
     (hu_diff : ContDiff ℝ 2 u) (hu_supp : HasCompactSupport u) :
     (∑' ρ : {ρ : ℂ // F.xiFunction ρ = 0},
-        (analyticOrderNatAt F.xiFunction ρ.1 : ℂ) * bilatFourier u ρ.1) =
+        (analyticOrderNatAt F.xiFunction ρ.val : ℂ) * bilatFourier u ρ.val) =
       (F.poleOrder : ℂ) * (bilatFourier u 0 + bilatFourier u 1) +
         (1 / (2 * (Real.pi : ℂ))) *
           (∫ r : ℝ, bilatFourier u (1 / 2 + Complex.I * (r : ℂ)) *
@@ -1232,20 +1237,20 @@ theorem IsSelbergClass.weilExplicitFormula (hF : F.IsSelbergClass) {u : ℝ → 
         (integrable_bilatFourier_mul_logDeriv_xi_two hF hutilde_diff hutilde_supp)
         tendsto_neg_atTop_atBot tendsto_id).comp hT_atTop)).const_mul I)
   let ZType := {ρ : ℂ // F.xiFunction ρ = 0}
-  let term : ZType → ℂ := fun ρ ↦ (analyticOrderNatAt F.xiFunction ρ.1 : ℂ) * bilatFourier u ρ.1
+  let term : ZType → ℂ := fun ρ ↦ (analyticOrderNatAt F.xiFunction ρ.val : ℂ) * bilatFourier u ρ.val
   let F_k : ℕ → Finset ZType := fun k ↦
     ((S_k k).subtype (fun ρ ↦ F.xiFunction ρ = 0)).filter fun ρ ↦
-      ρ.1 ∈ Complex.Rectangle (-1 - (T k : ℂ) * I) (2 + (T k : ℂ) * I)
+      ρ.val ∈ Complex.Rectangle (-1 - (T k : ℂ) * I) (2 + (T k : ℂ) * I)
   have hFk_atTop : Tendsto F_k atTop atTop := by
     refine Filter.tendsto_atTop.mpr fun s ↦ ?_
     rcases s.eq_empty_or_nonempty with rfl | hs
     · exact Filter.Eventually.of_forall fun _ ↦ Finset.empty_subset _
-    · refine (eventually_ge_atTop (⌈s.sup' hs (fun ρ ↦ |ρ.1.im|)⌉₊ + 1)).mono fun k hk ρ hρs ↦ ?_
-      have him_le : |ρ.1.im| ≤ (k : ℝ) :=
-        (Finset.le_sup' (fun ρ : ZType ↦ |ρ.1.im|) hρs).trans ((Nat.le_ceil _).trans
-          (by exact_mod_cast (by omega : ⌈s.sup' hs (fun ρ ↦ |ρ.1.im|)⌉₊ ≤ k)))
-      have hre := hF.re_mem_Icc_of_xiFunction_eq_zero ρ.2
-      have hρ_rect : ρ.1 ∈ Complex.Rectangle (-1 - (T k : ℂ) * I) (2 + (T k : ℂ) * I) := by
+    · refine (eventually_ge_atTop (⌈s.sup' hs (fun ρ ↦ |ρ.val.im|)⌉₊ + 1)).mono fun k hk ρ hρs ↦ ?_
+      have him_le : |ρ.val.im| ≤ (k : ℝ) :=
+        (Finset.le_sup' (fun ρ : ZType ↦ |ρ.val.im|) hρs).trans ((Nat.le_ceil _).trans
+          (by exact_mod_cast (by omega : ⌈s.sup' hs (fun ρ ↦ |ρ.val.im|)⌉₊ ≤ k)))
+      have hre := hF.re_mem_Icc_of_xiFunction_eq_zero ρ.property
+      have hρ_rect : ρ.val ∈ Complex.Rectangle (-1 - (T k : ℂ) * I) (2 + (T k : ℂ) * I) := by
         rw [Complex.Rectangle, mem_reProdIm]
         have hz₁_re : (-1 - (T k : ℂ) * I).re = -1 := by simp
         have hz₂_re : (2 + (T k : ℂ) * I).re = 2 := by simp
@@ -1256,15 +1261,15 @@ theorem IsSelbergClass.weilExplicitFormula (hF : F.IsSelbergClass) {u : ℝ → 
         exact ⟨⟨by linarith [hre.1], by linarith [hre.2]⟩,
           ⟨by linarith [(abs_le.mp him_le).1, hT_lo k],
            by linarith [(abs_le.mp him_le).2, hT_lo k]⟩⟩
-      have hρ_Sk : ρ.1 ∈ S_k k :=
+      have hρ_Sk : ρ.val ∈ S_k k :=
         (xiFunction_zeros_closedBall_finite hF 0 ((k : ℝ) + 5)).mem_toFinset.mpr ⟨by
           rw [mem_closedBall, dist_eq_norm, Complex.ofReal_zero, zero_mul, add_zero]
-          have hre2 : |(ρ.1 - (2 : ℂ)).re| ≤ 2 := by
+          have hre2 : |(ρ.val - (2 : ℂ)).re| ≤ 2 := by
             simp only [sub_re, re_ofNat]
             exact abs_le.mpr ⟨by linarith [hre.1], by linarith [hre.2]⟩
-          have him2 : |(ρ.1 - (2 : ℂ)).im| = |ρ.1.im| := by simp
-          exact (Complex.norm_le_abs_re_add_abs_im (ρ.1 - (2 : ℂ))).trans
-            (by linarith [hre2, him2, him_le]), ρ.2⟩
+          have him2 : |(ρ.val - (2 : ℂ)).im| = |ρ.val.im| := by simp
+          exact (Complex.norm_le_abs_re_add_abs_im (ρ.val - (2 : ℂ))).trans
+            (by linarith [hre2, him2, him_le]), ρ.property⟩
       exact Finset.mem_filter.mpr ⟨Finset.mem_subtype.mpr hρ_Sk, hρ_rect⟩
   have hspec_lim : Tendsto (fun k : ℕ ↦ 2 * (Real.pi : ℂ) * Complex.I *
       ∑ ρ ∈ S_k k with ρ ∈ Complex.Rectangle (-1 - (T k : ℂ) * I) (2 + (T k : ℂ) * I),
@@ -1279,7 +1284,8 @@ theorem IsSelbergClass.weilExplicitFormula (hF : F.IsSelbergClass) {u : ℝ → 
         (fun ρ hρ ↦ Finset.mem_filter.mpr ⟨Finset.mem_subtype.mpr (Finset.mem_filter.mp hρ).1,
           (Finset.mem_filter.mp hρ).2⟩)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun ρ hρ ↦ ⟨ρ.1, Finset.mem_filter.mpr ⟨Finset.mem_subtype.mp (Finset.mem_filter.mp hρ).1,
+        (fun ρ hρ ↦ ⟨ρ.val, Finset.mem_filter.mpr ⟨Finset.mem_subtype.mp
+            (Finset.mem_filter.mp hρ).1,
           (Finset.mem_filter.mp hρ).2⟩, Subtype.ext rfl⟩)
         (fun _ _ ↦ rfl)
     simp_rw [hsum_eq]
@@ -1426,7 +1432,7 @@ theorem IsSelbergClass.weilExplicitFormula (hF : F.IsSelbergClass) {u : ℝ → 
           exact Finset.sum_congr rfl fun j _ ↦ by ring
   have h2pi_eq : 2 * (Real.pi : ℂ) *
       (∑' ρ : {ρ : ℂ // F.xiFunction ρ = 0},
-        (analyticOrderNatAt F.xiFunction ρ.1 : ℂ) * bilatFourier u ρ.1) =
+        (analyticOrderNatAt F.xiFunction ρ.val : ℂ) * bilatFourier u ρ.val) =
       2 * (Real.pi : ℂ) * ((F.poleOrder : ℂ) * (bilatFourier u 0 + bilatFourier u 1) -
         ∑' m : ℕ, ((F.genVonMangoldt m / ((m : ℂ) ^ (1 / 2 : ℂ))) * u (Real.log (m : ℝ)) +
           (starRingEnd ℂ (F.genVonMangoldt m) / ((m : ℂ) ^ (1 / 2 : ℂ))) *
@@ -1441,7 +1447,7 @@ theorem IsSelbergClass.weilExplicitFormula (hF : F.IsSelbergClass) {u : ℝ → 
                   ((F.gammaScale j : ℂ) * (1 / 2 + Complex.I * (r : ℂ)) + F.gammaShift j)))) := by
     calc 2 * (Real.pi : ℂ) *
           (∑' ρ : {ρ : ℂ // F.xiFunction ρ = 0},
-            (analyticOrderNatAt F.xiFunction ρ.1 : ℂ) * bilatFourier u ρ.1)
+            (analyticOrderNatAt F.xiFunction ρ.val : ℂ) * bilatFourier u ρ.val)
         = (2 * (Real.pi : ℂ) * ((F.poleOrder : ℂ) * bilatFourier u 1 -
             ∑' m : ℕ, (F.genVonMangoldt m / ((m : ℂ) ^ (1 / 2 : ℂ))) * u (Real.log (m : ℝ))) +
           ∫ r : ℝ, bilatFourier u (1 / 2 + Complex.I * (r : ℂ)) *
@@ -1456,10 +1462,10 @@ theorem IsSelbergClass.weilExplicitFormula (hF : F.IsSelbergClass) {u : ℝ → 
             Complex.conj_natCast, hpole_tilde, hprime_tilde]
           linear_combination harch_sum - 2 * (Real.pi : ℂ) * hprime_sum
   calc (∑' ρ : {ρ : ℂ // F.xiFunction ρ = 0},
-          (analyticOrderNatAt F.xiFunction ρ.1 : ℂ) * bilatFourier u ρ.1)
+          (analyticOrderNatAt F.xiFunction ρ.val : ℂ) * bilatFourier u ρ.val)
       = (1 / (2 * (Real.pi : ℂ))) * (2 * (Real.pi : ℂ) *
           (∑' ρ : {ρ : ℂ // F.xiFunction ρ = 0},
-            (analyticOrderNatAt F.xiFunction ρ.1 : ℂ) * bilatFourier u ρ.1)) := by
+            (analyticOrderNatAt F.xiFunction ρ.val : ℂ) * bilatFourier u ρ.val)) := by
         field_simp [h2pi_ne]
     _ = _ := by
         rw [h2pi_eq, mul_add, ← mul_assoc, one_div_mul_cancel h2pi_ne, one_mul]; ring

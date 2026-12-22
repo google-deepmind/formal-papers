@@ -22,7 +22,7 @@ fourth-moment Khintchine/Paley--Zygmund inequalities.
 
 ## Source correspondence
 
-- Section `\label{sec:dec-online-regret}`, Theorem `\label{thm:dec-minimax-regret-lower}`:
+- Section Theorem:
   `ProbabilityTheory.rademacherSign`, `ProbabilityTheory.adversarialBinaryLoss`,
   `ProbabilityTheory.sqrt_div_two_mul_sqrt_three_le_avg_externalRegret`,
   `ProbabilityTheory.avg_externalRegret_le_sup'_externalRegret`,

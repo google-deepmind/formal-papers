@@ -48,6 +48,11 @@ differential theory of unit-diagonal symmetric `4 × 4` matrices `Matrix.unitDia
 * `HasDerivAt` formulas over `ℝ` for `det` with respect to `x23` and `x01`, and for all 10
   upper-triangular cofactors with respect to `x23` (`Matrix.hasDerivAt_det_unitDiagSymm4_*`,
   `Matrix.hasDerivAt_cofactor_unitDiagSymm4_*_x23`).
+
+## References
+
+* Nikolay Abrosimov, Bao Vuong, *Explicit volume formula for a hyperbolic tetrahedron in terms
+  of edge lengths*, arXiv:2107.03004 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -150,17 +155,17 @@ section TrailingSubmatrix
 obtained by restricting rows and columns to indices `k, k + 1, ..., n - 1`. -/
 def trailingSubmatrix {α : Type*} {n : ℕ} (A : Matrix (Fin n) (Fin n) α) {k : ℕ} (hk : k ≤ n) :
     Matrix (Fin (n - k)) (Fin (n - k)) α :=
-  fun i j ↦ A ⟨k + i.1, by omega⟩ ⟨k + j.1, by omega⟩
+  fun i j ↦ A ⟨k + i.val, by omega⟩ ⟨k + j.val, by omega⟩
 
 /-- Definitional equation for `Matrix.trailingSubmatrix`. -/
 theorem trailingSubmatrix_def {α : Type*} {n : ℕ} (A : Matrix (Fin n) (Fin n) α) {k : ℕ}
     (hk : k ≤ n) :
-    trailingSubmatrix A hk = fun i j ↦ A ⟨k + i.1, by omega⟩ ⟨k + j.1, by omega⟩ := rfl
+    trailingSubmatrix A hk = fun i j ↦ A ⟨k + i.val, by omega⟩ ⟨k + j.val, by omega⟩ := rfl
 
 @[simp, grind =]
 theorem trailingSubmatrix_apply {α : Type*} {n : ℕ} (A : Matrix (Fin n) (Fin n) α) {k : ℕ}
     (hk : k ≤ n) (i j : Fin (n - k)) :
-    trailingSubmatrix A hk i j = A ⟨k + i.1, by omega⟩ ⟨k + j.1, by omega⟩ := rfl
+    trailingSubmatrix A hk i j = A ⟨k + i.val, by omega⟩ ⟨k + j.val, by omega⟩ := rfl
 
 /-- Applying a function entrywise commutes with `Matrix.trailingSubmatrix`. -/
 theorem trailingSubmatrix_map {α β : Type*} {n : ℕ} (f : α → β) (A : Matrix (Fin n) (Fin n) α)
@@ -204,18 +209,18 @@ theorem leadingCofactorSubmatrix_map {S : Type*} [CommRing S] (f : R →+* S) {n
 theorem det_leadingCofactorSubmatrix_mul_det {n k : ℕ} (A : Matrix (Fin n) (Fin n) R)
     (hk : k ≤ n) :
     A.det * (leadingCofactorSubmatrix A hk).det = A.det ^ k * (trailingSubmatrix A hk).det := by
-  let I : Finset (Fin n) := Finset.univ.filter (fun j : Fin n ↦ k ≤ j.1)
-  let embTail : Fin (n - k) → Fin n := fun i ↦ ⟨k + i.1, by omega⟩
+  let I : Finset (Fin n) := Finset.univ.filter (fun j : Fin n ↦ k ≤ j.val)
+  let embTail : Fin (n - k) → Fin n := fun i ↦ ⟨k + i.val, by omega⟩
   have hTailMono : StrictMono embTail := fun i j hij ↦ by
-    change k + i.1 < k + j.1; omega
+    change k + i.val < k + j.val; omega
   have hI_eq : I = Finset.univ.image embTail := by
     ext x
     simp only [I, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
     constructor
     · intro hx
-      exact ⟨⟨x.1 - k, by omega⟩, Fin.ext (by dsimp only [embTail]; omega)⟩
+      exact ⟨⟨x.val - k, by omega⟩, Fin.ext (by dsimp only [embTail]; omega)⟩
     · rintro ⟨y, rfl⟩
-      exact Nat.le_add_right k y.1
+      exact Nat.le_add_right k y.val
   have hI : I.card = n - k := by
     rw [hI_eq, Finset.card_image_of_injective _ hTailMono.injective, Finset.card_univ,
       Fintype.card_fin]
@@ -228,7 +233,7 @@ theorem det_leadingCofactorSubmatrix_mul_det {n k : ℕ} (A : Matrix (Fin n) (Fi
   have hEmbLead : embLead = (Iᶜ.orderEmbOfFin hIc : Fin (n - (n - k)) → Fin n) :=
     Finset.orderEmbOfFin_unique hIc (fun i ↦ by
       simp only [I, Finset.mem_compl, Finset.mem_filter, Finset.mem_univ, true_and, not_le]
-      exact (Fin.cast hk' i).2) hLeadMono
+      exact (Fin.cast hk' i).isLt) hLeadMono
   have hJ := Matrix.det_mul_det_submatrix_adjugate (A := A) hI hI
   have hsign : (-1 : R) ^ (∑ i ∈ I, (i : ℕ) + ∑ i ∈ I, (i : ℕ)) = 1 := by
     rw [← two_mul, pow_mul, neg_one_sq, one_pow]

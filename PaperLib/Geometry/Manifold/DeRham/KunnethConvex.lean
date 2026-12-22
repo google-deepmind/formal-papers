@@ -41,6 +41,11 @@ cross-wedge product `crossWedge`.
   `kunnethDegreeMap`.
 * `Manifold.DeRham.mayerVietorisδ_prodUniv_crossWedge`: compatibility of `mayerVietorisδ` on
   open cylinders with `crossWedge`.
+
+## References
+
+* Alice Petrov, *The Essence of de Rham Cohomology*, arXiv:2411.06296 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -129,15 +134,15 @@ def prodUnivOpensDiffeomorph {I : ModelWithCorners ℝ E H} {J : ModelWithCorner
     {M N : Type*} [TopologicalSpace M] [ChartedSpace H M]
     [TopologicalSpace N] [ChartedSpace H' N] (U : Opens M) :
     (↥U × N) ≃ₘ⟮I.prod J, I.prod J⟯ ↥(prodUnivOpens (N := N) U) where
-  toFun p := ⟨(p.1.1, p.2), ⟨p.1.2, trivial⟩⟩
-  invFun p := (⟨p.1.1, p.2.1⟩, p.1.2)
+  toFun p := ⟨(p.1.val, p.2), ⟨p.1.property, trivial⟩⟩
+  invFun p := (⟨p.val.1, p.property.1⟩, p.val.2)
   left_inv _ := rfl
   right_inv _ := rfl
   contMDiff_toFun := (ContMDiff.subtypeVal_comp_iff _ _).mp
-    ((contMDiff_subtype_val.comp contMDiff_fst).prodMk contMDiff_snd)
+    ((contMDiff_subtypeVal.comp contMDiff_fst).prodMk contMDiff_snd)
   contMDiff_invFun :=
-    ((ContMDiff.subtypeVal_comp_iff _ _).mp (contMDiff_fst.comp contMDiff_subtype_val)).prodMk
-      (contMDiff_snd.comp contMDiff_subtype_val)
+    ((ContMDiff.subtypeVal_comp_iff _ _).mp (contMDiff_fst.comp contMDiff_subtypeVal)).prodMk
+      (contMDiff_snd.comp contMDiff_subtypeVal)
 
 /-- Underlying point in `M × N` of `prodUnivOpensDiffeomorph U p`. -/
 @[simp]
@@ -145,21 +150,21 @@ theorem prodUnivOpensDiffeomorph_apply_coe {I : ModelWithCorners ℝ E H}
     {J : ModelWithCorners ℝ E' H'} {M N : Type*} [TopologicalSpace M] [ChartedSpace H M]
     [TopologicalSpace N] [ChartedSpace H' N] (U : Opens M) (p : ↥U × N) :
     ((prodUnivOpensDiffeomorph (I := I) (J := J) U p : ↥(prodUnivOpens (N := N) U)) : M × N) =
-      (p.1.1, p.2) := rfl
+      (p.1.val, p.2) := rfl
 
 /-- First coordinate in `M` of `(prodUnivOpensDiffeomorph U).symm q`. -/
 @[simp]
 theorem prodUnivOpensDiffeomorph_symm_apply_fst_coe {I : ModelWithCorners ℝ E H}
     {J : ModelWithCorners ℝ E' H'} {M N : Type*} [TopologicalSpace M] [ChartedSpace H M]
     [TopologicalSpace N] [ChartedSpace H' N] (U : Opens M) (q : ↥(prodUnivOpens (N := N) U)) :
-    (((prodUnivOpensDiffeomorph (I := I) (J := J) U).symm q).1 : M) = q.1.1 := rfl
+    (((prodUnivOpensDiffeomorph (I := I) (J := J) U).symm q).1 : M) = q.val.1 := rfl
 
 /-- Second coordinate of `(prodUnivOpensDiffeomorph U).symm q`. -/
 @[simp]
 theorem prodUnivOpensDiffeomorph_symm_apply_snd {I : ModelWithCorners ℝ E H}
     {J : ModelWithCorners ℝ E' H'} {M N : Type*} [TopologicalSpace M] [ChartedSpace H M]
     [TopologicalSpace N] [ChartedSpace H' N] (U : Opens M) (q : ↥(prodUnivOpens (N := N) U)) :
-    ((prodUnivOpensDiffeomorph (I := I) (J := J) U).symm q).2 = q.1.2 := rfl
+    ((prodUnivOpensDiffeomorph (I := I) (J := J) U).symm q).2 = q.val.2 := rfl
 
 /-- `prodUnivOpens` distributes over binary suprema (unions) of open subsets. -/
 theorem prodUnivOpens_sup {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
@@ -220,8 +225,8 @@ theorem kunnethDegreeMap_bijective_of_diffeomorph {E₁ H₁ E₂ H₂ M₁ M₂
     (Φ : M₁ ≃ₘ⟮I₁, I₂⟯ M₂) (k : ℕ) (h : Function.Bijective (kunnethDegreeMap I₂ J M₂ N k)) :
     Function.Bijective (kunnethDegreeMap I₁ J M₁ N k) := by
   let eDom := DirectSum.congrLinearEquiv fun p : Fin (k + 1) ↦
-    LinearEquiv.rTensor (deRhamCohomology J N (k - p.1))
-      (deRhamCohomology.equivOfDiffeomorph Φ p.1)
+    LinearEquiv.rTensor (deRhamCohomology J N (k - p.val))
+      (deRhamCohomology.equivOfDiffeomorph Φ p.val)
   let eCod := deRhamCohomology.equivOfDiffeomorph (Φ.prodCongr (Diffeomorph.refl J N ∞)) k
   have hsq : kunnethDegreeMap I₁ J M₁ N k ∘ eDom = eCod ∘ kunnethDegreeMap I₂ J M₂ N k := by
     funext x
@@ -231,8 +236,8 @@ theorem kunnethDegreeMap_bijective_of_diffeomorph {E₁ H₁ E₂ H₂ M₁ M₂
       rw [deRhamCohomology.equivOfDiffeomorph_apply]
       exact LinearMap.congr_fun (deRhamCohomology_map_congr rfl _ _ k) _
     have hr : eDom x = DirectSum.lmap (fun p : Fin (k + 1) ↦
-        TensorProduct.map (deRhamCohomology.map Φ Φ.contMDiff p.1)
-          (deRhamCohomology.map id contMDiff_id (k - p.1))) x := by
+        TensorProduct.map (deRhamCohomology.map Φ Φ.contMDiff p.val)
+          (deRhamCohomology.map id contMDiff_id (k - p.val))) x := by
       refine LinearMap.congr_fun
         (DirectSum.linearMap_ext ℝ fun p ↦ TensorProduct.ext' fun a b ↦ ?_) x
       simp [eDom, DirectSum.coe_congrLinearEquiv, deRhamCohomology.equivOfDiffeomorph_apply,
@@ -247,11 +252,11 @@ theorem kunnethDegreeMap_bijective_of_isEmpty {I : ModelWithCorners ℝ E H}
     [IsManifold I 2 M] [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 2 N]
     [IsEmpty M] (k : ℕ) : Function.Bijective (kunnethDegreeMap I J M N k) := by
   have : Subsingleton (⨁ p : Fin (k + 1),
-      deRhamCohomology I M p.1 ⊗[ℝ] deRhamCohomology J N (k - p.1)) :=
+      deRhamCohomology I M p.val ⊗[ℝ] deRhamCohomology J N (k - p.val)) :=
     ⟨fun _ _ ↦ DFinsupp.ext fun p ↦
-      let _ := subsingleton_deRhamCohomology_of_isEmpty I (M := M) p.1
-      let _ := subsingleton_tensor_of_left (A := deRhamCohomology I M p.1)
-        (B := deRhamCohomology J N (k - p.1))
+      let _ := subsingleton_deRhamCohomology_of_isEmpty I (M := M) p.val
+      let _ := subsingleton_tensor_of_left (A := deRhamCohomology I M p.val)
+        (B := deRhamCohomology J N (k - p.val))
       Subsingleton.elim _ _⟩
   have := subsingleton_deRhamCohomology_of_isEmpty (I.prod J) (M := M × N) k
   exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
@@ -266,7 +271,7 @@ theorem kunnethDegreeMap_bijective_of_convex {I : ModelWithCorners ℝ E H}
   by_cases hne : Nonempty ↥V
   · have : Nonempty ↥V := hne; obtain ⟨v₀⟩ := hne
     have := preconnectedSpace_of_convex V hV
-    let A (p : Fin (k + 1)) := deRhamCohomology I ↥V p.1 ⊗[ℝ] deRhamCohomology J N (k - p.1)
+    let A (p : Fin (k + 1)) := deRhamCohomology I ↥V p.val ⊗[ℝ] deRhamCohomology J N (k - p.val)
     let toF : deRhamCohomology J N k → ⨁ p : Fin (k + 1), A p :=
       fun b ↦ DirectSum.lof ℝ (Fin (k + 1)) A 0 (deRhamCohomology.const I ↥V 1 ⊗ₜ[ℝ] b)
     let e0 : ℝ ≃ₗ[ℝ] deRhamCohomology I ↥V 0 := LinearEquiv.ofBijective
@@ -284,8 +289,8 @@ theorem kunnethDegreeMap_bijective_of_convex {I : ModelWithCorners ℝ E H}
     have htoF_bij : Function.Bijective toF :=
       ⟨fun b₁ b₂ h ↦ by
         have h0 : (deRhamCohomology.const I ↥V 1 ⊗ₜ[ℝ] b₁ :
-              deRhamCohomology I ↥V (0 : Fin (k + 1)).1 ⊗[ℝ]
-                deRhamCohomology J N (k - (0 : Fin (k + 1)).1)) =
+              deRhamCohomology I ↥V (0 : Fin (k + 1)).val ⊗[ℝ]
+                deRhamCohomology J N (k - (0 : Fin (k + 1)).val)) =
             deRhamCohomology.const I ↥V 1 ⊗ₜ[ℝ] b₂ :=
           congrArg (fun x : ⨁ p, A p ↦ x 0) h
         have h1 : pr0 (deRhamCohomology.const I ↥V 1 ⊗ₜ[ℝ] b₁) =
@@ -304,8 +309,8 @@ theorem kunnethDegreeMap_bijective_of_convex {I : ModelWithCorners ℝ E H}
             rw [hpr0, ← TensorProduct.smul_tmul, ← map_smul, smul_eq_mul, mul_one])
             fun u v hu hv ↦ by rw [map_add, TensorProduct.tmul_add, hu, hv]
         · obtain ⟨j, rfl⟩ := Fin.eq_succ_of_ne_zero hp
-          have : Subsingleton (deRhamCohomology I ↥V j.succ.1) :=
-            deRhamCohomology_convex_subsingleton_succ V hV j.1
+          have : Subsingleton (deRhamCohomology I ↥V j.succ.val) :=
+            deRhamCohomology_convex_subsingleton_succ V hV j.val
           have : Subsingleton (A j.succ) := subsingleton_tensor_of_left
           exact Subsingleton.elim _ _⟩⟩
     have hcomp : kunnethDegreeMap I J ↥V N k ∘ toF =
@@ -403,25 +408,25 @@ private theorem smoothForm_mpullback_wedge_eq_mextDeriv {I : ModelWithCorners �
     (hσγ : SmoothForm.mpullback (Opens.inclusion hA) (contMDiff_inclusion hA) σ =
       mextDerivₗ I p γ)
     (ψ : closedForms J N q) :
-    let ρ (W : Opens (M × N)) : ↥W → N := fun x ↦ x.1.2
+    let ρ (W : Opens (M × N)) : ↥W → N := fun x ↦ x.val.2
     let hρ (W : Opens (M × N)) : ContMDiff (I.prod J) J ∞ (ρ W) :=
-      contMDiff_snd.comp contMDiff_subtype_val
+      contMDiff_snd.comp contMDiff_subtypeVal
     SmoothForm.mpullback (Opens.inclusion hAN) (contMDiff_inclusion hAN)
         (LinearEquiv.cast (R := ℝ) (M := SmoothForm (I.prod J) ↥BN ℝ)
           (show p + 1 + q = p + q + 1 by omega)
           (SmoothForm.wedge (SmoothForm.mpullback πB hπB σ)
-            (SmoothForm.mpullback (ρ BN) (hρ BN) ψ.1))) =
+            (SmoothForm.mpullback (ρ BN) (hρ BN) ψ.val))) =
       mextDerivₗ (I.prod J) (p + q)
         (SmoothForm.wedge (SmoothForm.mpullback πA hπA γ)
-          (SmoothForm.mpullback (ρ AN) (hρ AN) ψ.1)) := by
+          (SmoothForm.mpullback (ρ AN) (hρ AN) ψ.val)) := by
   intro ρ hρ
-  have hclosed_ψ := (mem_closedForms_iff_mextDerivₗ_eq_zero J _).mp ψ.2
+  have hclosed_ψ := (mem_closedForms_iff_mextDerivₗ_eq_zero J _).mp ψ.property
   rw [smoothForm_mextDeriv_wedge_closed_right _ _ (by
     rw [SmoothForm.mextDerivₗ_mpullback, hclosed_ψ, map_zero]),
     SmoothForm.mextDerivₗ_mpullback, smoothForm_mpullback_cast, SmoothForm.mpullback_wedge,
     smoothForm_mpullback_apply_mpullback, smoothForm_mpullback_apply_mpullback]
   refine congrArg (LinearEquiv.cast (R := ℝ) (M := SmoothForm (I.prod J) ↥AN ℝ) _) <|
-    congrArg₂ (fun x y ↦ SmoothForm.wedge x y) ?_ (smoothForm_mpullback_congr rfl _ _ ψ.1)
+    congrArg₂ (fun x y ↦ SmoothForm.wedge x y) ?_ (smoothForm_mpullback_congr rfl _ _ ψ.val)
   rw [← hσγ, smoothForm_mpullback_apply_mpullback]
   exact smoothForm_mpullback_congr hπ _ _ σ
 
@@ -431,9 +436,9 @@ private theorem smoothForm_mpullback_wedge_cylinder {I : ModelWithCorners ℝ E 
     {B : Opens M} {AN BN : Opens (M × N)} (hAN : AN ≤ BN)
     (πB : ↥BN → ↥B) (hπB : ContMDiff (I.prod J) I ∞ πB)
     {p q : ℕ} (α : SmoothForm I ↥B ℝ p) (ψ : SmoothForm J N ℝ q) :
-    let ρ (W : Opens (M × N)) : ↥W → N := fun x ↦ x.1.2
+    let ρ (W : Opens (M × N)) : ↥W → N := fun x ↦ x.val.2
     let hρ (W : Opens (M × N)) : ContMDiff (I.prod J) J ∞ (ρ W) :=
-      contMDiff_snd.comp contMDiff_subtype_val
+      contMDiff_snd.comp contMDiff_subtypeVal
     SmoothForm.mpullback (Opens.inclusion hAN) (contMDiff_inclusion hAN)
         (SmoothForm.wedge (SmoothForm.mpullback πB hπB α) (SmoothForm.mpullback (ρ BN) (hρ BN) ψ)) =
       SmoothForm.wedge
@@ -451,17 +456,17 @@ private theorem equivOfDiffeomorph_symm_crossWedge_prodUniv {I : ModelWithCorner
     [IsManifold I ∞ M] [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
     (W : Opens M) {WN : Opens (M × N)} (hW : prodUnivOpens (N := N) W = WN)
     (πW : ↥WN → ↥W) (hπW : ContMDiff (I.prod J) I ∞ πW)
-    (hπ_eq : ∀ q : ↥WN, (πW q : M) = q.1.1) {p q : ℕ}
+    (hπ_eq : ∀ q : ↥WN, (πW q : M) = q.val.1) {p q : ℕ}
     (φ : closedForms I ↥W p) (ψ : closedForms J N q) :
     let Φ : (↥W × N) ≃ₘ⟮I.prod J, I.prod J⟯ ↥WN :=
       (prodUnivOpensDiffeomorph (N := N) W).trans (opensEqDiffeomorph (I := I.prod J) hW)
-    let ρ : ↥WN → N := fun x ↦ x.1.2
-    let hρ : ContMDiff (I.prod J) J ∞ ρ := contMDiff_snd.comp contMDiff_subtype_val
+    let ρ : ↥WN → N := fun x ↦ x.val.2
+    let hρ : ContMDiff (I.prod J) J ∞ ρ := contMDiff_snd.comp contMDiff_subtypeVal
     let φN : closedForms (I.prod J) ↥WN (p + q) :=
-      ⟨SmoothForm.wedge (SmoothForm.mpullback πW hπW φ.1) (SmoothForm.mpullback ρ hρ ψ.1),
+      ⟨SmoothForm.wedge (SmoothForm.mpullback πW hπW φ.val) (SmoothForm.mpullback ρ hρ ψ.val),
         SmoothForm.wedge_mem_closedForms
-          (by rw [← closedForms.coe_mpullback]; exact (closedForms.mpullback πW hπW p φ).2)
-          (by rw [← closedForms.coe_mpullback]; exact (closedForms.mpullback ρ hρ q ψ).2)⟩
+          (by rw [← closedForms.coe_mpullback]; exact (closedForms.mpullback πW hπW p φ).property)
+          (by rw [← closedForms.coe_mpullback]; exact (closedForms.mpullback ρ hρ q ψ).property)⟩
     (deRhamCohomology.equivOfDiffeomorph Φ (p + q)).symm
         (crossWedge I J ↥W N p q (deRhamCohomology.mk I p φ) (deRhamCohomology.mk J q ψ)) =
       deRhamCohomology.mk (I.prod J) (p + q) φN := by
@@ -478,9 +483,9 @@ private theorem equivOfDiffeomorph_symm_crossWedge_prodUniv {I : ModelWithCorner
     simp [Φ, ρ, opensEqDiffeomorph_symm_apply_coe, prodUnivOpensDiffeomorph_symm_apply_snd]
   refine congrArg₂ (fun x y ↦ SmoothForm.wedge x y) ?_ ?_
   · rw [smoothForm_mpullback_apply_mpullback]
-    exact smoothForm_mpullback_congr h1 _ _ φ.1
+    exact smoothForm_mpullback_congr h1 _ _ φ.val
   · rw [smoothForm_mpullback_apply_mpullback]
-    exact smoothForm_mpullback_congr h2 _ _ ψ.1
+    exact smoothForm_mpullback_congr h2 _ _ ψ.val
 
 private theorem equivOfDiffeomorph_cast_wedge_prodUniv {I : ModelWithCorners ℝ E H}
     {J : ModelWithCorners ℝ E' H'} {M N : Type*} [TopologicalSpace M] [ChartedSpace H M]
@@ -488,26 +493,28 @@ private theorem equivOfDiffeomorph_cast_wedge_prodUniv {I : ModelWithCorners ℝ
     (W : Opens M) {WN : Opens (M × N)} (hW : prodUnivOpens (N := N) W = WN)
     (πW : ↥WN → ↥W) (hπW : ContMDiff (I.prod J) I ∞ πW)
     (hπ_eq : ∀ p : ↥W × N, (πW ((prodUnivOpensDiffeomorph (N := N) W).trans
-      (opensEqDiffeomorph (I := I.prod J) hW) p) : M) = p.1.1)
+      (opensEqDiffeomorph (I := I.prod J) hW) p) : M) = p.1.val)
     {p q : ℕ} (σ : closedForms I ↥W (p + 1)) (ψ : closedForms J N q)
     (hdeg : p + 1 + q = p + q + 1) :
     let Φ : (↥W × N) ≃ₘ⟮I.prod J, I.prod J⟯ ↥WN :=
       (prodUnivOpensDiffeomorph (N := N) W).trans (opensEqDiffeomorph (I := I.prod J) hW)
-    let ρ : ↥WN → N := fun x ↦ x.1.2
-    let hρ : ContMDiff (I.prod J) J ∞ ρ := contMDiff_snd.comp contMDiff_subtype_val
+    let ρ : ↥WN → N := fun x ↦ x.val.2
+    let hρ : ContMDiff (I.prod J) J ∞ ρ := contMDiff_snd.comp contMDiff_subtypeVal
     let σN_raw : closedForms (I.prod J) ↥WN (p + 1 + q) :=
-      ⟨SmoothForm.wedge (SmoothForm.mpullback πW hπW σ.1) (SmoothForm.mpullback ρ hρ ψ.1),
+      ⟨SmoothForm.wedge (SmoothForm.mpullback πW hπW σ.val) (SmoothForm.mpullback ρ hρ ψ.val),
         SmoothForm.wedge_mem_closedForms
-          (by rw [← closedForms.coe_mpullback]; exact (closedForms.mpullback πW hπW (p + 1) σ).2)
-          (by rw [← closedForms.coe_mpullback]; exact (closedForms.mpullback ρ hρ q ψ).2)⟩
+          (by rw [← closedForms.coe_mpullback]; exact (closedForms.mpullback πW hπW (p +
+              1) σ).property)
+          (by rw [← closedForms.coe_mpullback]; exact (closedForms.mpullback ρ hρ q ψ).property)⟩
     let σN : closedForms (I.prod J) ↥WN (p + q + 1) :=
-      ⟨LinearEquiv.cast (R := ℝ) (M := SmoothForm (I.prod J) ↥WN ℝ) hdeg σN_raw.1,
+      ⟨LinearEquiv.cast (R := ℝ) (M := SmoothForm (I.prod J) ↥WN ℝ) hdeg σN_raw.val,
         (mem_closedForms_iff_mextDerivₗ_eq_zero _ _).mpr <| by
           have hcast_d : ∀ {a b : ℕ} (h : a = b) (η : SmoothForm (I.prod J) ↥WN ℝ a),
               mextDerivₗ (I.prod J) a η = 0 → mextDerivₗ (I.prod J) b
                 (LinearEquiv.cast (R := ℝ) (M := SmoothForm (I.prod J) ↥WN ℝ) h η) = 0 := by
             rintro _ _ rfl _ hη; exact hη
-          exact hcast_d hdeg σN_raw.1 ((mem_closedForms_iff_mextDerivₗ_eq_zero _ _).mp σN_raw.2)⟩
+          exact hcast_d hdeg σN_raw.val
+              ((mem_closedForms_iff_mextDerivₗ_eq_zero _ _).mp σN_raw.property)⟩
     deRhamCohomology.equivOfDiffeomorph Φ (p + q + 1)
         (deRhamCohomology.mk (I.prod J) (p + q + 1) σN) =
       LinearEquiv.cast (R := ℝ) (M := deRhamCohomology (I.prod J) (↥W × N)) hdeg
@@ -518,7 +525,7 @@ private theorem equivOfDiffeomorph_cast_wedge_prodUniv {I : ModelWithCorners ℝ
     deRhamCohomology.map_mk, deRhamCohomology.map_mk, deRhamCohomology.wedge_mk]
   have hcast_mk : ∀ {a b : ℕ} (h : a = b) (η₁ : closedForms (I.prod J) (↥W × N) a)
       (η₂ : closedForms (I.prod J) (↥W × N) b),
-      η₂.1 = LinearEquiv.cast (R := ℝ) (M := SmoothForm (I.prod J) (↥W × N) ℝ) h η₁.1 →
+      η₂.val = LinearEquiv.cast (R := ℝ) (M := SmoothForm (I.prod J) (↥W × N) ℝ) h η₁.val →
       deRhamCohomology.mk (I.prod J) b η₂ =
         LinearEquiv.cast (R := ℝ) (M := deRhamCohomology (I.prod J) (↥W × N)) h
           (deRhamCohomology.mk (I.prod J) a η₁) := by
@@ -538,9 +545,9 @@ private theorem equivOfDiffeomorph_cast_wedge_prodUniv {I : ModelWithCorners ℝ
     (LinearEquiv.cast (R := ℝ) (M := SmoothForm (I.prod J) (↥W × N) ℝ) hdeg) <|
     congrArg₂ (fun x y ↦ SmoothForm.wedge x y) ?_ ?_
   · rw [smoothForm_mpullback_apply_mpullback]
-    exact smoothForm_mpullback_congr h1 _ _ σ.1
+    exact smoothForm_mpullback_congr h1 _ _ σ.val
   · rw [smoothForm_mpullback_apply_mpullback]
-    exact smoothForm_mpullback_congr h2 _ _ ψ.1
+    exact smoothForm_mpullback_congr h2 _ _ ψ.val
 
 /-- **Mayer–Vietoris connecting-homomorphism compatibility with cross-wedge.** For open subsets
 `U, V : Opens M` of a Hausdorff σ-compact finite-dimensional `C^∞` manifold `M` and a Hausdorff
@@ -572,60 +579,61 @@ theorem mayerVietorisδ_prodUniv_crossWedge {I : ModelWithCorners ℝ E H}
   intro UN VN Φsup Φinf
   obtain ⟨φ, rfl⟩ := deRhamCohomology.mk_surjective I p a
   obtain ⟨ψ, rfl⟩ := deRhamCohomology.mk_surjective J q b
-  obtain ⟨⟨α, β⟩, hαβ⟩ := SmoothForm.surjective_mayerVietoris U V φ.1
+  obtain ⟨⟨α, β⟩, hαβ⟩ := SmoothForm.surjective_mayerVietoris U V φ.val
   rw [LinearMap.coprod_apply, LinearMap.neg_apply, ← sub_eq_add_neg] at hαβ
-  obtain ⟨σ, hσU, hσV⟩ := exists_closedForms_mpullback_eq_mextDerivₗ α β (hαβ ▸ φ.2)
+  obtain ⟨σ, hσU, hσV⟩ := exists_closedForms_mpullback_eq_mextDerivₗ α β (hαβ ▸ φ.property)
   rw [deRhamCohomology.mayerVietorisδ_mk U V φ α β hαβ σ hσU hσV]
-  let π (W : Opens M) (WN : Opens (M × N)) (h : ∀ x : ↥WN, x.1.1 ∈ W) : ↥WN → ↥W :=
-    fun x ↦ ⟨x.1.1, h x⟩
-  have hπ (W : Opens M) (WN : Opens (M × N)) (h : ∀ x : ↥WN, x.1.1 ∈ W) :
+  let π (W : Opens M) (WN : Opens (M × N)) (h : ∀ x : ↥WN, x.val.1 ∈ W) : ↥WN → ↥W :=
+    fun x ↦ ⟨x.val.1, h x⟩
+  have hπ (W : Opens M) (WN : Opens (M × N)) (h : ∀ x : ↥WN, x.val.1 ∈ W) :
       ContMDiff (I.prod J) I ∞ (π W WN h) :=
-    (ContMDiff.subtypeVal_comp_iff W _).mp (contMDiff_fst.comp contMDiff_subtype_val)
-  let πU := π U UN (fun x ↦ x.2.1); let πV := π V VN (fun x ↦ x.2.1)
-  let πSup := π (U ⊔ V) (UN ⊔ VN) (fun x ↦ x.2.imp And.left And.left)
-  let πInf := π (U ⊓ V) (UN ⊓ VN) (fun x ↦ ⟨x.2.1.1, x.2.2.1⟩)
-  let hπU := hπ U UN (fun x ↦ x.2.1); let hπV := hπ V VN (fun x ↦ x.2.1)
-  let hπSup := hπ (U ⊔ V) (UN ⊔ VN) (fun x ↦ x.2.imp And.left And.left)
-  let hπInf := hπ (U ⊓ V) (UN ⊓ VN) (fun x ↦ ⟨x.2.1.1, x.2.2.1⟩)
-  let ρ (W : Opens (M × N)) : ↥W → N := fun x ↦ x.1.2
+    (ContMDiff.subtypeVal_comp_iff W _).mp (contMDiff_fst.comp contMDiff_subtypeVal)
+  let πU := π U UN (fun x ↦ x.property.1); let πV := π V VN (fun x ↦ x.property.1)
+  let πSup := π (U ⊔ V) (UN ⊔ VN) (fun x ↦ x.property.imp And.left And.left)
+  let πInf := π (U ⊓ V) (UN ⊓ VN) (fun x ↦ ⟨x.property.1.1, x.property.2.1⟩)
+  let hπU := hπ U UN (fun x ↦ x.property.1); let hπV := hπ V VN (fun x ↦ x.property.1)
+  let hπSup := hπ (U ⊔ V) (UN ⊔ VN) (fun x ↦ x.property.imp And.left And.left)
+  let hπInf := hπ (U ⊓ V) (UN ⊓ VN) (fun x ↦ ⟨x.property.1.1, x.property.2.1⟩)
+  let ρ (W : Opens (M × N)) : ↥W → N := fun x ↦ x.val.2
   have hρ (W : Opens (M × N)) : ContMDiff (I.prod J) J ∞ (ρ W) :=
-    contMDiff_snd.comp contMDiff_subtype_val
+    contMDiff_snd.comp contMDiff_subtypeVal
   let αN := SmoothForm.wedge
-    (SmoothForm.mpullback πU hπU α) (SmoothForm.mpullback (ρ UN) (hρ UN) ψ.1)
+    (SmoothForm.mpullback πU hπU α) (SmoothForm.mpullback (ρ UN) (hρ UN) ψ.val)
   let βN := SmoothForm.wedge
-    (SmoothForm.mpullback πV hπV β) (SmoothForm.mpullback (ρ VN) (hρ VN) ψ.1)
+    (SmoothForm.mpullback πV hπV β) (SmoothForm.mpullback (ρ VN) (hρ VN) ψ.val)
   let φN : closedForms (I.prod J) ↥(UN ⊓ VN) (p + q) :=
-    ⟨SmoothForm.wedge (SmoothForm.mpullback πInf hπInf φ.1)
-        (SmoothForm.mpullback (ρ (UN ⊓ VN)) (hρ (UN ⊓ VN)) ψ.1),
+    ⟨SmoothForm.wedge (SmoothForm.mpullback πInf hπInf φ.val)
+        (SmoothForm.mpullback (ρ (UN ⊓ VN)) (hρ (UN ⊓ VN)) ψ.val),
       SmoothForm.wedge_mem_closedForms
-        (by rw [← closedForms.coe_mpullback]; exact (closedForms.mpullback πInf hπInf p φ).2)
+        (by rw [← closedForms.coe_mpullback]; exact (closedForms.mpullback πInf hπInf p φ).property)
         (by rw [← closedForms.coe_mpullback]
-            exact (closedForms.mpullback (ρ (UN ⊓ VN)) (hρ (UN ⊓ VN)) q ψ).2)⟩
+            exact (closedForms.mpullback (ρ (UN ⊓ VN)) (hρ (UN ⊓ VN)) q ψ).property)⟩
   let hdeg : p + 1 + q = p + q + 1 := by omega
   let σN_raw : closedForms (I.prod J) ↥(UN ⊔ VN) (p + 1 + q) :=
-    ⟨SmoothForm.wedge (SmoothForm.mpullback πSup hπSup σ.1)
-        (SmoothForm.mpullback (ρ (UN ⊔ VN)) (hρ (UN ⊔ VN)) ψ.1),
+    ⟨SmoothForm.wedge (SmoothForm.mpullback πSup hπSup σ.val)
+        (SmoothForm.mpullback (ρ (UN ⊔ VN)) (hρ (UN ⊔ VN)) ψ.val),
       SmoothForm.wedge_mem_closedForms
         (by rw [← closedForms.coe_mpullback]
-            exact (closedForms.mpullback πSup hπSup (p + 1) σ).2)
+            exact (closedForms.mpullback πSup hπSup (p + 1) σ).property)
         (by rw [← closedForms.coe_mpullback]
-            exact (closedForms.mpullback (ρ (UN ⊔ VN)) (hρ (UN ⊔ VN)) q ψ).2)⟩
+            exact (closedForms.mpullback (ρ (UN ⊔ VN)) (hρ (UN ⊔ VN)) q ψ).property)⟩
   let σN : closedForms (I.prod J) ↥(UN ⊔ VN) (p + q + 1) :=
-    ⟨LinearEquiv.cast (R := ℝ) (M := SmoothForm (I.prod J) ↥(UN ⊔ VN) ℝ) hdeg σN_raw.1,
+    ⟨LinearEquiv.cast (R := ℝ) (M := SmoothForm (I.prod J) ↥(UN ⊔ VN) ℝ) hdeg σN_raw.val,
       (mem_closedForms_iff_mextDerivₗ_eq_zero _ _).mpr <| by
         have hcast_d : ∀ {a b : ℕ} (h : a = b) (η : SmoothForm (I.prod J) ↥(UN ⊔ VN) ℝ a),
             mextDerivₗ (I.prod J) a η = 0 → mextDerivₗ (I.prod J) b
               (LinearEquiv.cast (R := ℝ) (M := SmoothForm (I.prod J) ↥(UN ⊔ VN) ℝ) h η) = 0 := by
           rintro _ _ rfl _ hη; exact hη
-        exact hcast_d hdeg σN_raw.1 ((mem_closedForms_iff_mextDerivₗ_eq_zero _ _).mp σN_raw.2)⟩
+        exact hcast_d hdeg σN_raw.val
+            ((mem_closedForms_iff_mextDerivₗ_eq_zero _ _).mp σN_raw.property)⟩
   have hφN_eq := equivOfDiffeomorph_symm_crossWedge_prodUniv (I := I) (J := J) (U ⊓ V)
     (prodUnivOpens_inf U V) πInf hπInf (fun _ ↦ rfl) φ ψ
   have hαβN : SmoothForm.mpullback (Opens.inclusion (inf_le_left : UN ⊓ VN ≤ UN))
         (contMDiff_inclusion (inf_le_left : UN ⊓ VN ≤ UN)) αN -
       SmoothForm.mpullback (Opens.inclusion (inf_le_right : UN ⊓ VN ≤ VN))
-        (contMDiff_inclusion (inf_le_right : UN ⊓ VN ≤ VN)) βN = φN.1 := by
-    rw [smoothForm_mpullback_wedge_cylinder (inf_le_left : UN ⊓ VN ≤ UN) πU hπU α ψ.1,
-      smoothForm_mpullback_wedge_cylinder (inf_le_right : UN ⊓ VN ≤ VN) πV hπV β ψ.1,
+        (contMDiff_inclusion (inf_le_right : UN ⊓ VN ≤ VN)) βN = φN.val := by
+    rw [smoothForm_mpullback_wedge_cylinder (inf_le_left : UN ⊓ VN ≤ UN) πU hπU α ψ.val,
+      smoothForm_mpullback_wedge_cylinder (inf_le_right : UN ⊓ VN ≤ VN) πV hπV β ψ.val,
       ← LinearMap.sub_apply, ← map_sub]
     dsimp only [φN]
     refine congrArg (fun η ↦ SmoothForm.wedge η _) ?_
@@ -637,9 +645,9 @@ theorem mayerVietorisδ_prodUniv_crossWedge {I : ModelWithCorners ℝ E H}
       exact smoothForm_mpullback_congr rfl _ _ β
   rw [hφN_eq, deRhamCohomology.mayerVietorisδ_mk UN VN φN αN βN hαβN σN
       (smoothForm_mpullback_wedge_eq_mextDeriv le_sup_left le_sup_left
-        πU hπU πSup hπSup rfl σ.1 α hσU ψ)
+        πU hπU πSup hπSup rfl σ.val α hσU ψ)
       (smoothForm_mpullback_wedge_eq_mextDeriv le_sup_right le_sup_right
-        πV hπV πSup hπSup rfl σ.1 β hσV ψ)]
+        πV hπV πSup hπSup rfl σ.val β hσV ψ)]
   exact equivOfDiffeomorph_cast_wedge_prodUniv (I := I) (J := J) (U ⊔ V)
     (prodUnivOpens_sup U V) πSup hπSup (fun p ↦ by
       simp [opensEqDiffeomorph_apply_coe, prodUnivOpensDiffeomorph_apply_coe, πSup, π])

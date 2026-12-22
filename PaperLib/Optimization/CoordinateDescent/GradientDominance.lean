@@ -35,6 +35,11 @@ nonconvex PL and quartic sharpness witnesses.
 - `Optimization.exists_nonconvex_pl_and_quadraticGrowth_witness`,
   `Optimization.not_isPolyakLojasiewicz_pow_four_div_four`: nonconvex PL/QG witness via
   `TauCeti.plNonconvexWitness` and quartic sharpness counterexample.
+
+## References
+
+* Lionel Tondji, Ion Necoara, Dirk A. Lorenz, *Acceleration and restart for the randomized
+  Bregman-Kaczmarz method*, arXiv:2310.17338 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

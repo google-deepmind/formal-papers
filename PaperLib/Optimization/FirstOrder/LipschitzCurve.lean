@@ -59,6 +59,12 @@ proved under standard Lean axioms:
 - `InnerProductSpace.lipschitzOnWith_one_abs_single_l2`
 - `InnerProductSpace.ae_differentiableAt_abs_single_l2`
 - `InnerProductSpace.not_differentiableAt_zero_abs_single_l2`
+
+## References
+
+* Szilárd Csaba László, *On the strong convergence of the trajectories of a Tikhonov regularized
+  second order dynamical system with asymptotically vanishing damping*, arXiv:2202.08980 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,7 +193,8 @@ private lemma exists_intervalIntegrable_hasDerivAt_of_lipschitzOnWith_Icc
     exact h2.separableSpace
   have hmem_V : ∀ s ∈ Set.Icc a b, γ s ∈ V := fun s hs ↦
     Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨s, hs, rfl⟩)
-  let γ_V : ℝ → V := fun t ↦ ⟨γ (Set.projIcc a b hab.le t), hmem_V _ (Set.projIcc a b hab.le t).2⟩
+  let γ_V : ℝ → V :=
+    fun t ↦ ⟨γ (Set.projIcc a b hab.le t), hmem_V _ (Set.projIcc a b hab.le t).property⟩
   have hγ_V_eq : ∀ t ∈ Set.Icc a b, (γ_V t : H) = γ t := by
     intro t ht
     simp only [γ_V, Set.projIcc_of_mem hab.le ht]
@@ -196,7 +203,7 @@ private lemma exists_intervalIntegrable_hasDerivAt_of_lipschitzOnWith_Icc
     change dist (γ (Set.projIcc a b hab.le s)) (γ (Set.projIcc a b hab.le t)) ≤ K * dist s t
     calc dist (γ (Set.projIcc a b hab.le s)) (γ (Set.projIcc a b hab.le t))
         ≤ K * dist (Set.projIcc a b hab.le s : ℝ) (Set.projIcc a b hab.le t : ℝ) :=
-          hγ.dist_le_mul _ (Set.projIcc a b hab.le s).2 _ (Set.projIcc a b hab.le t).2
+          hγ.dist_le_mul _ (Set.projIcc a b hab.le s).property _ (Set.projIcc a b hab.le t).property
       _ = K * dist (Set.projIcc a b hab.le s) (Set.projIcc a b hab.le t) := rfl
       _ ≤ K * (1 * dist s t) := by
           gcongr
@@ -245,7 +252,8 @@ private lemma exists_intervalIntegrable_hasDerivAt_of_lipschitzOnWith_Icc
     intro i
     filter_upwards [hae_coord] with t ht
     have hex := hmem_lp t ht
-    simp only [v_V, hex, ↓reduceDIte, ← e.repr_apply_apply, LinearIsometryEquiv.apply_symm_apply]
+    simp only [v_V, hex, ↓reduceDIte, ← e.repr_apply_apply,
+      LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
   have hv_V_meas : AEStronglyMeasurable v_V MeasureTheory.volume :=
     aestronglyMeasurable_of_forall_basis_inner e fun i ↦
       (aestronglyMeasurable_deriv (c i) MeasureTheory.volume).congr (hv_V_inner_ae i).symm

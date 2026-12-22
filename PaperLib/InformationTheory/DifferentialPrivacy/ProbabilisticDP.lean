@@ -46,6 +46,12 @@ between approximate and probabilistic indistinguishability, and `Bool` sharpness
 - `InformationTheory.exists_isProbIndistinguishable_bool`,
   `InformationTheory.exists_isApproxIndistinguishable_not_isProbIndistinguishable`,
   `InformationTheory.exists_isApproxIndistinguishable_zero_half_not_isProbIndistinguishable`
+
+## References
+
+* Jan Reiter Sørensen, Heidi Søgaard Christensen, Rasmus Rask Kragh Jørgensen, Martin Bøgsted,
+  *Bounds on the Posterior-to-Prior Ratios for Inclusion Belief under Bounded Differential
+  Privacy*, arXiv:2608.30473 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

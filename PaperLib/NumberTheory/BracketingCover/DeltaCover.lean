@@ -38,6 +38,12 @@ via coordinate reflection.
   `setCoveringNumber_anchoredBoxes_ne_top_of_pos`,
   `setCoveringNumber_unanchoredBoxes_ne_top_of_pos`: quadratic unanchored-to-anchored reduction
   for $\delta$-covers (Gnewuch, 2008) and unconditional finiteness for $\delta > 0$.
+
+## References
+
+* Jasmin Fiedler, Michael Gnewuch, Christian Weiß, *New Bounds for the Extreme and the Star
+  Discrepancy of Double-Infinite Matrices*, arXiv:2305.04686 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

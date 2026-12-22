@@ -44,6 +44,8 @@ Inside `namespace PaperLib.NumberTheory.SelbergZeta`:
   AMS (2002), Chapters 1 and 10, DOI `10.1090/gsm/053`.
 - A. Selberg, *Harmonic analysis and discontinuous groups in weakly symmetric Riemannian spaces
   with applications to Dirichlet series*, J. Indian Math. Soc. (N.S.) **20** (1956), 47–87.
+* Shin-ya Koyama, Nobushige Kurokawa, *Functional equations for Selberg zeta functions with Tate
+  motives*, arXiv:2011.08429 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1010,7 +1012,7 @@ theorem integrable_exp_neg_mul_dist {σ : ℝ} (hσ : 1 < σ) (z : ℍ) :
             _ = ENNReal.ofReal (6 * Real.exp 1 * Real.exp (1 - σ) ^ n) := by
                 rw [← ENNReal.ofReal_mul (Real.exp_pos _).le]
                 congr 1
-                rw [← Real.exp_nat_mul]
+                rw [← Real.exp_natCast_mul]
                 calc Real.exp (-σ * (n : ℝ)) * (6 * Real.exp ((n : ℝ) + 1))
                     = 6 * (Real.exp (-σ * (n : ℝ)) * Real.exp ((n : ℝ) + 1)) := by ring
                   _ = 6 * Real.exp (-σ * (n : ℝ) + ((n : ℝ) + 1)) := by rw [← Real.exp_add]
@@ -1207,7 +1209,7 @@ theorem integrable_greenKernel_dist_sq {s : ℝ} (hs : 1 < s) (z : ℍ) :
                 _ ≤ (Real.cosh d - 1) * (Real.cosh d + 1) :=
                     mul_le_mul hcosh_sub h2 zero_le_two (sub_nonneg.2 (Real.one_le_cosh d))
             have h4 : (|p.1| / Real.exp (1 / 2 : ℝ)) ^ 2 = p.1 ^ 2 / Real.exp 1 := by
-              rw [div_pow, sq_abs, ← Real.exp_nat_mul]
+              rw [div_pow, sq_abs, ← Real.exp_natCast_mul]
               congr 2; norm_num
             rwa [h4]
           have hsn : 0 ≤ Real.sinh d := Real.sinh_nonneg_iff.2 hdist_pos.le
@@ -1270,7 +1272,7 @@ theorem integrable_greenKernel_dist_sq {s : ℝ} (hs : 1 < s) (z : ℍ) :
         ≤ (C * Real.exp (-s * dist UpperHalfPlane.I w)) ^ 2 :=
           pow_le_pow_left₀ (greenKernel_nonneg hs0) (hle _ hd.le) 2
       _ = C ^ 2 * Real.exp (-(2 * s) * dist UpperHalfPlane.I w) := by
-          rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+          rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; ring
 
 /-- `L¹(ℍ)` integrability of `w ↦ greenKernel s (dist z w)` for every `s > 1` and `z : ℍ`. -/
 theorem integrable_greenKernel_dist {s : ℝ} (hs : 1 < s) (z : ℍ) :

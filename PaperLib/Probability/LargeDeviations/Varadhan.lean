@@ -2,20 +2,24 @@ module
 
 public import PaperLib.Probability.LargeDeviations.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.Topology.ContinuousMap.Bounded.Basic
 public import Mathlib.Topology.Separation.CompletelyRegular
 
 import Mathlib.Topology.ContinuousMap.Bounded.Normed
+import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
+import TauCeti.Topology.Instances.EReal
 
 /-!
-# Varadhan's Integral Lemma and Bryc's Inverse Variational Principle
+# Varadhan's Integral Lemma, Bryc's Inverse Principle, and Product LDP Tensorization
 
-This module formalizes Laplace's variational method for large deviations
-(`\label{sec:ldp-varadhan-bryc}`): Varadhan's integral lemma (`\label{thm:varadhan-lemma}`) and
-Bryc's inverse variational principle (`\label{thm:bryc-inverse-varadhan}`), extending
-`PaperLib.Probability.LargeDeviations.Basic` and `TauCeti.Probability.LargeDeviations.Basic`.
+This module formalizes Laplace's variational method for large deviations: Varadhan's integral
+lemma, Bryc's inverse variational principle (with Lebesgue- and Bochner-integral formulations and
+rate uniqueness), and finite-product LDP tensorization (`sumRate`, `product_weakLDP_sumRate`,
+`product_ldp_sumRate`), extending `PaperLib.Probability.LargeDeviations.Basic` and
+`TauCeti.Probability.LargeDeviations.Basic`.
 
 ## Main declarations
 
@@ -35,13 +39,28 @@ Bryc's inverse variational principle (`\label{thm:bryc-inverse-varadhan}`), exte
   `HasLDP.tendsto_varadhan_integral_boundedContinuous`
 - `brycRate`, `brycRate_def`, `brycRate_apply`, `lowerSemicontinuous_brycRate`,
   `hasWeakLDP_brycRate`, `isGoodRateFunction_brycRate`, `hasLDP_brycRate`,
-  `hasLDP_brycRate_of_compactSpace`, `varadhanDual_brycRate_eq`
+  `hasLDP_brycRate_of_compactSpace`, `varadhanDual_brycRate_eq`,
+  `hasLDP_brycRate_integral`, `brycRate_eq_of_hasLDP`
+- `sumRate`, `sumRate_def`, `sumRate_apply`, `lowerSemicontinuous_sumRate`,
+  `isGoodRateFunction_sumRate`, `product_weakLDP_sumRate`, `product_ldp_sumRate`,
+  `product_ldp_sumRate_compact`
 - `tendsto_varadhan_dirac_real`, `brycRate_dirac_real`, `varadhanCounterexampleMeasure`,
   `instIsProbabilityMeasureVaradhanCounterexampleMeasure`,
   `isGoodRateFunction_indicator_compl_zero_real`, `hasLDP_varadhanCounterexampleMeasure`,
   `varadhanDual_id_indicator_compl_zero_real`, `tendsto_varadhanCounterexample_id_top`,
   `hasVaradhanTailCondition_varadhanCounterexample_zero`,
   `not_hasVaradhanTailCondition_varadhanCounterexample_id`
+
+## References
+
+* S. R. S. Varadhan, *Asymptotic probabilities and differential equations*, Comm. Pure Appl. Math.
+  19 (1966), DOI: 10.1002/cpa.3160190303.
+* S. R. S. Varadhan, *Large Deviations and Applications*, SIAM (1984),
+  DOI: 10.1137/1.9781611970241.
+* Amir Dembo, Ofer Zeitouni, *Large Deviations Techniques and Applications*, Springer (1998),
+  DOI: 10.1007/978-1-4612-5320-4.
+* Paul Dupuis, Richard S. Ellis, *A Weak Convergence Approach to the Theory of Large Deviations*,
+  Wiley (1997), DOI: 10.1002/9781118165904.
 -/
 
 public section
@@ -194,22 +213,6 @@ section VaradhanLemma
 
 variable {ι X : Type*}
 
-private lemma limsup_coe_add {l : Filter ι} (c : ℝ) (u : ι → EReal) :
-    limsup (fun i ↦ (c : EReal) + u i) l = (c : EReal) + limsup u l :=
-  (OrderIso.limsup_apply (addCoeOrderIso c)).symm
-
-private lemma liminf_coe_add {l : Filter ι} (c : ℝ) (u : ι → EReal) :
-    liminf (fun i ↦ (c : EReal) + u i) l = (c : EReal) + liminf u l :=
-  (OrderIso.liminf_apply (addCoeOrderIso c)).symm
-
-private lemma mul_log_ofReal_exp_div_mul {e : ℝ≥0} (he : 0 < e) (c : ℝ) (x : ℝ≥0∞) :
-    ((e : ℝ) : EReal) * ENNReal.log (ENNReal.ofReal (Real.exp (c / (e : ℝ))) * x) =
-      (c : EReal) + ((e : ℝ) : EReal) * ENNReal.log x := by
-  have he_real : (0 : ℝ) < (e : ℝ) := NNReal.coe_pos.2 he
-  rw [ENNReal.log_mul_add, ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp,
-    EReal.left_distrib_of_nonneg_of_ne_top (EReal.coe_nonneg.2 he_real.le) (EReal.coe_ne_top _),
-    ← EReal.coe_mul, mul_div_cancel₀ _ he_real.ne']
-
 private lemma limsup_mul_log_eq_bot_of_eventually_zero {l : Filter ι} {ε : ι → ℝ≥0}
     (hε_pos : ∀ᶠ i in l, 0 < ε i) {u : ι → ℝ≥0∞} (hu : ∀ᶠ i in l, u i = 0) :
     limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (u i)) l = ⊥ := by
@@ -225,14 +228,14 @@ private lemma limsup_setLIntegral_le_add [MeasurableSpace X] {l : Filter ι} {ε
     limsup (fun i ↦ ((ε i : ℝ) : EReal) *
       ENNReal.log (∫⁻ x in S, ENNReal.ofReal (Real.exp (φ x / (ε i : ℝ))) ∂μ i)) l ≤
       (c : EReal) + limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i S)) l := by
-  refine (limsup_le_limsup (hε_pos.mono fun i hi ↦ ?_)).trans_eq (limsup_coe_add c _)
+  refine (limsup_le_limsup (hε_pos.mono fun i hi ↦ ?_)).trans_eq (EReal.limsup_coe_add c _)
   have hint : ∫⁻ x in S, ENNReal.ofReal (Real.exp (φ x / (ε i : ℝ))) ∂μ i ≤
       ENNReal.ofReal (Real.exp (c / (ε i : ℝ))) * μ i S :=
     (setLIntegral_mono' hS fun x hx ↦ ENNReal.ofReal_le_ofReal
       (Real.exp_le_exp.2 (div_le_div_of_nonneg_right (hφ x hx) (NNReal.coe_nonneg _)))).trans_eq
       (by simp)
-  rw [← mul_log_ofReal_exp_div_mul hi c (μ i S)]
-  exact mul_le_mul_of_nonneg_left (ENNReal.log_monotone hint) (by exact_mod_cast (ε i).2)
+  rw [← TauCeti.ENNReal.coe_mul_log_ofReal_exp_div_mul hi c (μ i S)]
+  exact TauCeti.ENNReal.coe_mul_log_monotone (ε i) hint
 
 private lemma limsup_mul_log_univ_le_zero [MeasurableSpace X] (l : Filter ι) [l.NeBot]
     (ε : ι → ℝ≥0) (μ : ι → Measure X) [∀ i, IsProbabilityMeasure (μ i)] :
@@ -274,8 +277,8 @@ theorem varadhan_lower_bound_open [TopologicalSpace X] [MeasurableSpace X]
       ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2
         (div_le_div_of_nonneg_right hx.2.le (NNReal.coe_nonneg _)))).trans
       (lintegral_mono_set Set.inter_subset_left))
-    rw [← mul_log_ofReal_exp_div_mul hi (φ x₀ - δ) (μ i U)]
-    exact mul_le_mul_of_nonneg_left (ENNReal.log_monotone hint_le) (by exact_mod_cast (ε i).2)
+    rw [← TauCeti.ENNReal.coe_mul_log_ofReal_exp_div_mul hi (φ x₀ - δ) (μ i U)]
+    exact TauCeti.ENNReal.coe_mul_log_monotone (ε i) hint_le
   have hneg_r : -((r : ℝ) : EReal) ≤ -(↑(sInf (I '' U)) : EReal) := by
     rw [← EReal.coe_nnreal_eq_coe_real]
     exact EReal.neg_le_neg_iff.2 (EReal.coe_ennreal_le_coe_ennreal_iff.2 hIU)
@@ -283,7 +286,7 @@ theorem varadhan_lower_bound_open [TopologicalSpace X] [MeasurableSpace X]
     rw [← EReal.coe_neg, ← EReal.coe_add]; congr 1; dsimp [δ]; ring
   exact (hz_eq.trans_le (add_le_add_right hneg_r _)).trans
     ((add_le_add_right (hlow U hU_open) _).trans
-      ((liminf_coe_add (φ x₀ - δ) _).symm.trans_le (liminf_le_liminf hpoint)))
+      ((EReal.liminf_coe_add (φ x₀ - δ) _).symm.trans_le (liminf_le_liminf hpoint)))
 
 /-- Open-set Varadhan lower bound for `HasWeakLDP`. -/
 theorem HasWeakLDP.varadhan_lower_bound_open [TopologicalSpace X] [MeasurableSpace X]
@@ -352,7 +355,7 @@ theorem varadhan_upper_bound_compact [TopologicalSpace X] [T2Space X] [Measurabl
           · simp [hItop]
           · have hle_dual : (φ x : EReal) - (I x : EReal) ≤ varadhanDualOn K I φ := by
               rw [varadhanDualOn_eq_sSup_image]
-              exact le_sSup (mem_image_of_mem _ x.2)
+              exact le_sSup (mem_image_of_mem _ x.property)
             have hlt_A := lt_of_le_of_lt hle_dual hΛA
             obtain ⟨r, hr⟩ : ∃ r : ℝ≥0, I x = r :=
               ⟨(I x).toNNReal, (ENNReal.coe_toNNReal hItop).symm⟩
@@ -364,9 +367,9 @@ theorem varadhan_upper_bound_compact [TopologicalSpace X] [T2Space X] [Measurabl
         rwa [EReal.coe_ennreal_ofReal, max_eq_left hnonneg] at h1
     obtain ⟨W, hW_open, hxW, hW_le⟩ := hWx
     obtain ⟨F, ⟨hFx, hFclosed⟩, hFsub⟩ := (closed_nhds_basis x).mem_iff.1
-      ((continuous_subtype_val.isOpen_preimage _
+      ((continuous_subtypeVal.isOpen_preimage _
         ((hφ.isOpen_preimage (φ x + δ)).inter hW_open)).mem_nhds ⟨lt_add_of_pos_right _ hδ, hxW⟩)
-    have hC_cpt : IsCompact (Subtype.val '' F) := hFclosed.isCompact.image continuous_subtype_val
+    have hC_cpt : IsCompact (Subtype.val '' F) := hFclosed.isCompact.image continuous_subtypeVal
     refine ⟨Subtype.val '' F, hC_cpt, hC_cpt.isClosed.measurableSet,
       Filter.mem_of_superset hFx fun y hy ↦ ⟨y, hy, rfl⟩,
       by rintro _ ⟨y, hy, rfl⟩; exact (hFsub hy).1.le, ?_⟩
@@ -390,7 +393,7 @@ theorem varadhan_upper_bound_compact [TopologicalSpace X] [T2Space X] [Measurabl
     exact mem_biUnion hxS (interior_subset hxmem : (⟨y, hy⟩ : K) ∈ Subtype.val ⁻¹' C x)
   refine ((limsup_le_limsup (Eventually.of_forall fun i ↦ mul_le_mul_of_nonneg_left
     (ENNReal.log_monotone ((lintegral_mono_set hK_sub).trans
-      (TauCeti.lintegral_biUnion_finset_le S C _))) (by exact_mod_cast (ε i).2))).trans_eq
+      (TauCeti.lintegral_biUnion_finset_le S C _))) (by exact_mod_cast (ε i).val_nonneg))).trans_eq
     (limsup_mul_log_finset_sum_of_nonempty hε hS_ne _)).trans (Finset.sup_le fun x _ ↦ ?_)
   have hnegI : -(↑(sInf (I '' C x)) : EReal) ≤ ((-(φ x - A) : ℝ) : EReal) := by
     rw [EReal.coe_neg]; exact EReal.neg_le_neg_iff.2 (hC_I x)
@@ -480,9 +483,8 @@ theorem HasLDP.tendsto_varadhan [TopologicalSpace X] [MeasurableSpace X] [OpensM
         ENNReal.ofReal (Real.exp (φ x / (ε i : ℝ))) ∂μ i)) l ≤ (z : EReal) := by
     have hle_univ : limsup (fun i ↦
         ((ε i : ℝ) : EReal) * ENNReal.log (μ i {x | φ x < L})) l ≤ 0 :=
-      (limsup_le_limsup (Eventually.of_forall fun i ↦ mul_le_mul_of_nonneg_left
-        (ENNReal.log_monotone (measure_mono (subset_univ _))) (by exact_mod_cast (ε i).2))).trans
-        hμ_univ
+      (TauCeti.ENNReal.limsup_coe_mul_log_mono (.of_forall fun _ ↦
+        measure_mono (subset_univ _))).trans hμ_univ
     refine (limsup_setLIntegral_le_add hε_pos μ (isOpen_lt hφ continuous_const).measurableSet L
       (fun _ hx ↦ le_of_lt hx)).trans ((add_le_add_right hle_univ (L : EReal)).trans ?_)
     rw [add_zero, EReal.coe_le_coe_iff]; dsimp [L]; linarith [EReal.coe_lt_coe_iff.1 hBz]
@@ -498,7 +500,7 @@ theorem HasLDP.tendsto_varadhan [TopologicalSpace X] [MeasurableSpace X] [OpensM
       have h_inf_bound : y (k + 1) - (r : ℝ) ≤ z := by
         by_contra hgt; push Not at hgt
         set η : ℝ := (y (k + 1) - (r : ℝ) - z) / 2
-        let r_plus : ℝ≥0 := ⟨(r : ℝ) + η, add_nonneg r.2 (by dsimp [η]; linarith)⟩
+        let r_plus : ℝ≥0 := ⟨(r : ℝ) + η, add_nonneg r.val_nonneg (by dsimp [η]; linarith)⟩
         have hex : ∃ x₂ ∈ F k, I x₂ < (r_plus : ℝ≥0∞) := by
           simpa only [iInf_lt_iff, exists_prop] using (show (⨅ x ∈ F k, I x) < (r_plus : ℝ≥0∞) by
             rw [← hr, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe]
@@ -529,8 +531,7 @@ theorem HasLDP.tendsto_varadhan [TopologicalSpace X] [MeasurableSpace X] [OpensM
     rw [← setLIntegral_univ, hcover_X]
     exact (lintegral_union_le _ _ _).trans (add_le_add_right ((lintegral_union_le _ _ _).trans
       (add_le_add_left (TauCeti.lintegral_biUnion_finset_le (Finset.range m) F _) _)) _)
-  refine ((limsup_le_limsup (Eventually.of_forall fun i ↦ mul_le_mul_of_nonneg_left
-    (ENNReal.log_monotone (hint_split i)) (by exact_mod_cast (ε i).2))).trans_eq ?_).trans
+  refine ((TauCeti.ENNReal.limsup_coe_mul_log_mono (.of_forall hint_split)).trans_eq ?_).trans
     (max_le hA0_le (max_le (Finset.sup_le hFk_le) ((hM₀ M (le_max_left _ _)).le.trans hBz.le)))
   rw [limsup_mul_log_add hε, limsup_mul_log_add hε,
     limsup_mul_log_finset_sum_of_nonempty hε (Finset.nonempty_range_iff.2 hm_pos.ne')]
@@ -631,9 +632,9 @@ theorem hasVaradhanTailCondition_of_exp_moment [MeasurableSpace X] {l : Filter �
       refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)
       rw [← add_div, div_le_div_iff_of_pos_right (NNReal.coe_pos.2 hi)]
       linarith [mul_le_mul_of_nonneg_left hx hγ1.le]
-    rw [← mul_log_ofReal_exp_div_mul hi (-(γ - 1) * M) _]
-    exact mul_le_mul_of_nonneg_left (ENNReal.log_monotone hint) (by exact_mod_cast (ε i).2)
-  refine lt_of_le_of_lt ((limsup_le_limsup hpt).trans_eq (limsup_coe_add _ _))
+    rw [← TauCeti.ENNReal.coe_mul_log_ofReal_exp_div_mul hi (-(γ - 1) * M) _]
+    exact TauCeti.ENNReal.coe_mul_log_monotone (ε i) hint
+  refine lt_of_le_of_lt ((limsup_le_limsup hpt).trans_eq (EReal.limsup_coe_add _ _))
     (lt_of_le_of_lt (add_le_add_right hmom_R.le _) ?_)
   rw [← EReal.coe_add, EReal.coe_lt_coe_iff]
   linarith [(div_le_iff₀ hγ1).1 (le_trans (le_max_right _ _) hM)]
@@ -688,7 +689,7 @@ private lemma bryc_functional_add_const [TopologicalSpace X] [MeasurableSpace X]
       simp only [FunLike.coe_add, Pi.add_apply, BoundedContinuousFunction.const_apply,
         add_comm (f x) c, add_div, Real.exp_add, ENNReal.ofReal_mul (Real.exp_nonneg _)]
     rw [hfun, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    exact mul_log_ofReal_exp_div_mul hi c _
+    exact TauCeti.ENNReal.coe_mul_log_ofReal_exp_div_mul hi c _
   have ht2 : Tendsto (fun i ↦ (c : EReal) + ((ε i : ℝ) : EReal) *
       ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (f x / (ε i : ℝ))) ∂μ i)) l
       (𝓝 (((c + Λ f : ℝ) : EReal))) := by
@@ -702,12 +703,13 @@ private lemma exists_bcf_separating_open [TopologicalSpace X] [CompletelyRegular
   obtain ⟨ψ, hψ_cont, hψ_x₀, hψ_Gc⟩ :=
     CompletelyRegularSpace.completely_regular_isOpen x₀ G hG hx₀
   refine ⟨BoundedContinuousFunction.mkOfBound
-      ⟨fun y ↦ -M * (ψ y : ℝ), continuous_const.mul (continuous_subtype_val.comp hψ_cont)⟩ M ?_,
+      ⟨fun y ↦ -M * (ψ y : ℝ), continuous_const.mul (continuous_subtypeVal.comp hψ_cont)⟩ M ?_,
     by simp [hψ_x₀], fun y ↦ ?_, fun y hy ↦ ?_⟩
   · intro x y; change |-M * (ψ x : ℝ) - -M * (ψ y : ℝ)| ≤ M
-    exact abs_le.2 ⟨by nlinarith [(ψ x).2.1, (ψ x).2.2, (ψ y).2.1, (ψ y).2.2],
-      by nlinarith [(ψ x).2.1, (ψ x).2.2, (ψ y).2.1, (ψ y).2.2]⟩
-  · change -M * (ψ y : ℝ) ≤ 0; nlinarith [(ψ y).2.1]
+    exact abs_le.2 ⟨by nlinarith [(ψ x).property.1, (ψ x).property.2, (ψ y).property.1,
+        (ψ y).property.2],
+      by nlinarith [(ψ x).property.1, (ψ x).property.2, (ψ y).property.1, (ψ y).property.2]⟩
+  · change -M * (ψ y : ℝ) ≤ 0; nlinarith [(ψ y).property.1]
   · change -M * (ψ y : ℝ) = -M; simp [show ψ y = 1 from hψ_Gc hy]
 
 /-- **Bryc's Weak Large Deviation Principle on Completely Regular Spaces.** If `X` is
@@ -733,7 +735,7 @@ theorem hasWeakLDP_brycRate [TopologicalSpace X] [CompletelyRegularSpace X] [Mea
     refine EReal.le_of_forall_lt_iff_le.1 fun z hz ↦ ?_
     rcases lt_or_ge (-z) 0 with hzn | hz0
     · have h1 : ∀ i, ((ε i : ℝ) : EReal) * ENNReal.log (μ i K) ≤ 0 := fun i ↦
-        mul_nonpos_of_nonneg_of_nonpos (by exact_mod_cast (ε i).2)
+        mul_nonpos_of_nonneg_of_nonpos (by exact_mod_cast (ε i).val_nonneg)
           (ENNReal.log_le_zero_iff.2 prob_le_one)
       exact ((limsup_le_limsup (Eventually.of_forall h1)).trans_eq (limsup_const 0)).trans
         (EReal.coe_pos.2 (neg_neg_iff_pos.1 hzn)).le
@@ -743,7 +745,7 @@ theorem hasWeakLDP_brycRate [TopologicalSpace X] [CompletelyRegularSpace X] [Mea
         change ((-z : ℝ) : EReal) < (↑(sInf (brycRate Λ '' K)) : EReal)
         rw [EReal.coe_neg]; simpa using EReal.neg_lt_neg_iff.2 hz
       have hfx : ∀ x : K, ∃ g : X →ᵇ ℝ, Λ g = 0 ∧ A < g x := fun x ↦ by
-        have hx_gt := lt_of_lt_of_le hA_lt_inf (sInf_le (mem_image_of_mem _ x.2))
+        have hx_gt := lt_of_lt_of_le hA_lt_inf (sInf_le (mem_image_of_mem _ x.property))
         rw [brycRate_apply] at hx_gt; obtain ⟨_, ⟨f, -, rfl⟩, hf_gt⟩ := lt_sSup_iff.1 hx_gt
         refine ⟨f + BoundedContinuousFunction.const X (-Λ f),
           by rw [bryc_functional_add_const hε_pos hΛ]; ring, ?_⟩
@@ -755,15 +757,15 @@ theorem hasWeakLDP_brycRate [TopologicalSpace X] [CompletelyRegularSpace X] [Mea
       let _ : CompactSpace K := isCompact_iff_compactSpace.1 hK
       obtain ⟨T, _, hT_cover⟩ := isCompact_univ.elim_nhds_subcover
         (fun x : K ↦ Subtype.val ⁻¹' U x)
-        (fun x _ ↦ (continuous_subtype_val.isOpen_preimage _ (hU_open x)).mem_nhds (hg_gt x))
+        (fun x _ ↦ (continuous_subtypeVal.isOpen_preimage _ (hU_open x)).mem_nhds (hg_gt x))
       have hT_ne : T.Nonempty := by
         obtain ⟨x, hxT, _⟩ := mem_iUnion₂.1 (hT_cover (mem_univ (⟨hKne.some, hKne.some_mem⟩ : K)))
         exact ⟨x, hxT⟩
       have hK_sub : K ⊆ ⋃ x ∈ T, U x := fun y hy ↦ by
         obtain ⟨x, hxT, hxU⟩ := mem_iUnion₂.1 (hT_cover (mem_univ (⟨y, hy⟩ : K)))
         exact mem_biUnion hxT hxU
-      refine ((limsup_le_limsup (Eventually.of_forall fun i ↦ mul_le_mul_of_nonneg_left
-        (ENNReal.log_monotone (measure_mono hK_sub)) (by exact_mod_cast (ε i).2))).trans_eq
+      refine ((TauCeti.ENNReal.limsup_coe_mul_log_mono (.of_forall fun _ ↦
+        measure_mono hK_sub)).trans_eq
         (limsup_mul_log_measure_biUnion_finset_of_nonempty hε μ hT_ne U)).trans
         (Finset.sup_le fun x _ ↦ ?_)
       have hpt : ∀ᶠ i in l, ((ε i : ℝ) : EReal) * ENNReal.log (μ i (U x)) ≤
@@ -780,9 +782,9 @@ theorem hasWeakLDP_brycRate [TopologicalSpace X] [CompletelyRegularSpace X] [Mea
             ← ENNReal.ofReal_one]
           exact ENNReal.ofReal_le_ofReal (Real.one_le_exp
             (div_nonneg (by linarith [show A < g x y from hy]) (NNReal.coe_nonneg _)))
-        rw [← mul_log_ofReal_exp_div_mul hi (-A) _]
-        exact mul_le_mul_of_nonneg_left (ENNReal.log_monotone hmeas_le) (by exact_mod_cast (ε i).2)
-      refine ((limsup_le_limsup hpt).trans_eq (limsup_coe_add (-A) _)).trans ?_
+        rw [← TauCeti.ENNReal.coe_mul_log_ofReal_exp_div_mul hi (-A) _]
+        exact TauCeti.ENNReal.coe_mul_log_monotone (ε i) hmeas_le
+      refine ((limsup_le_limsup hpt).trans_eq (EReal.limsup_coe_add (-A) _)).trans ?_
       rw [(hΛ (g x)).limsup_eq, hg_zero x]; dsimp [A]; simp
   lower_bound G hG := by
     rw [EReal.neg_le, sInf_image, EReal.coe_ennreal_iInf]
@@ -798,12 +800,11 @@ theorem hasWeakLDP_brycRate [TopologicalSpace X] [CompletelyRegularSpace X] [Mea
     set M : ℝ := -z' + 1
     obtain ⟨f, hfx₀, hf_nonpos, hf_Gc⟩ :=
       exists_bcf_separating_open hG hx₀G (by dsimp [M]; linarith : 0 ≤ M)
-    have hΛ_ge : -(brycRate Λ x₀ : EReal) ≤ (Λ f : EReal) :=
-      EReal.neg_le_of_neg_le <| EReal.coe_neg (Λ f) ▸
-        EReal.coe_le_coe_ennreal_of_ofReal_le <| by
-          rw [brycRate_apply]
-          simpa [hfx₀] using le_sSup
-            (mem_image_of_mem (fun g : X →ᵇ ℝ ↦ ENNReal.ofReal (g x₀ - Λ g)) (mem_univ f))
+    have hΛ_ge : -(brycRate Λ x₀ : EReal) ≤ (Λ f : EReal) := by
+      refine EReal.neg_le_of_neg_le ?_
+      rw [← EReal.coe_neg, ← EReal.toENNReal_le_iff, EReal.real_coe_toENNReal, brycRate_apply]
+      simpa [hfx₀] using le_sSup
+        (mem_image_of_mem (fun g : X →ᵇ ℝ ↦ ENNReal.ofReal (g x₀ - Λ g)) (mem_univ f))
     have hint_bound : ∀ᶠ i in l, ∫⁻ y, ENNReal.ofReal (Real.exp (f y / (ε i : ℝ))) ∂μ i ≤
         μ i G + ENNReal.ofReal (Real.exp (-M / (ε i : ℝ))) := hε_pos.mono fun i _ ↦ by
       rw [← lintegral_add_compl _ hG.measurableSet]; refine add_le_add ?_ ?_
@@ -826,12 +827,12 @@ theorem hasWeakLDP_brycRate [TopologicalSpace X] [CompletelyRegularSpace X] [Mea
     set c_i : ℝ := (ε i : ℝ) * Real.log 2
     have hstep : (z' : EReal) < (c_i : EReal) +
         max (((ε i : ℝ) : EReal) * ENNReal.log (μ i G)) ((-M : ℝ) : EReal) := by
-      refine lt_of_lt_of_le hi1 ((mul_le_mul_of_nonneg_left (ENNReal.log_monotone hsum)
-        (by exact_mod_cast (ε i).2)).trans ?_)
+      refine lt_of_lt_of_le hi1 ((TauCeti.ENNReal.coe_mul_log_monotone (ε i) hsum).trans ?_)
       have h2 := mul_log_add_le_coe_add_max (ε i) (μ i G)
         (ENNReal.ofReal (Real.exp (-M / (ε i : ℝ))))
       rwa [show ((ε i : ℝ) : EReal) * ENNReal.log (ENNReal.ofReal (Real.exp (-M / (ε i : ℝ)))) =
-        ((-M : ℝ) : EReal) by simpa using mul_log_ofReal_exp_div_mul hi (-M) 1] at h2
+        ((-M : ℝ) : EReal) by
+          simpa using TauCeti.ENNReal.coe_mul_log_ofReal_exp_div_mul hi (-M) 1] at h2
     rcases le_total (((ε i : ℝ) : EReal) * ENNReal.log (μ i G)) ((-M : ℝ) : EReal)
       with hle | hle
     · rw [max_eq_right hle] at hstep
@@ -895,7 +896,388 @@ theorem varadhanDual_brycRate_eq [TopologicalSpace X] [CompletelyRegularSpace X]
     ((hasLDP_brycRate hε hε_pos ht hΛ).tendsto_varadhan_boundedContinuous
       hε hε_pos (limsup_mul_log_univ_le_zero l ε μ) f)
 
+/-- Bochner-integral formulation of Bryc's inverse Varadhan lemma: convergence of
+`ε i * log (∫ x, exp (f x / ε i) ∂μ i)` for every `f : X →ᵇ ℝ` under exponential tightness
+implies the full good-rate LDP with rate `brycRate Λ` and variational dual recovery. -/
+theorem hasLDP_brycRate_integral [TopologicalSpace X] [CompletelyRegularSpace X] [T2Space X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {l : Filter ι} [l.NeBot] {ε : ι → ℝ≥0}
+    (hε : Tendsto ε l (𝓝 0)) (hε_pos : ∀ᶠ i in l, 0 < ε i)
+    {μ : ι → Measure X} [∀ i, IsProbabilityMeasure (μ i)] (ht : IsExponentiallyTight l ε μ)
+    {Λ : (X →ᵇ ℝ) → ℝ}
+    (hΛ : ∀ f : X →ᵇ ℝ, Tendsto (fun i ↦ ((ε i : ℝ) : EReal) *
+      ENNReal.log (ENNReal.ofReal (∫ x, Real.exp (f x / (ε i : ℝ)) ∂μ i))) l
+      (𝓝 (Λ f : EReal))) :
+    HasLDP l ε μ (brycRate Λ) ∧ IsGoodRateFunction (brycRate Λ) ∧
+      ∀ f : X →ᵇ ℝ, (Λ f : EReal) = varadhanDual (brycRate Λ) f := by
+  have hΛ' : ∀ f : X →ᵇ ℝ, Tendsto (fun i ↦ ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (f x / (ε i : ℝ))) ∂μ i)) l
+      (𝓝 (Λ f : EReal)) := fun f ↦ by
+    refine (hΛ f).congr' (hε_pos.mono fun i _ ↦ ?_)
+    have hint : Integrable (fun x ↦ Real.exp (f x / (ε i : ℝ))) (μ i) :=
+      (integrable_const (Real.exp (‖f‖ / |(ε i : ℝ)|))).mono'
+        (Real.continuous_exp.comp (f.continuous.div_const _)).aestronglyMeasurable
+        (Eventually.of_forall fun x ↦ by
+          rw [Real.norm_of_nonneg (Real.exp_nonneg _), Real.exp_le_exp]
+          exact (le_abs_self _).trans ((abs_div _ _).trans_le
+            (div_le_div_of_nonneg_right (f.norm_coe_le_norm x) (abs_nonneg _))))
+    rw [ofReal_integral_eq_lintegral_ofReal hint (Eventually.of_forall fun _ ↦ Real.exp_nonneg _)]
+  exact ⟨hasLDP_brycRate hε hε_pos ht hΛ', isGoodRateFunction_brycRate hε hε_pos ht hΛ',
+    varadhanDual_brycRate_eq hε hε_pos ht hΛ'⟩
+
+/-- If an exponentially tight family already satisfies a full LDP with rate `I` on a completely
+regular space, then `I` coincides with `brycRate Λ` where `Λ` is the limiting Laplace
+functional on `X →ᵇ ℝ`. -/
+theorem brycRate_eq_of_hasLDP [TopologicalSpace X] [CompletelyRegularSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {l : Filter ι} [l.NeBot] {ε : ι → ℝ≥0}
+    (hε : Tendsto ε l (𝓝 0)) (hε_pos : ∀ᶠ i in l, 0 < ε i)
+    {μ : ι → Measure X} [∀ i, IsProbabilityMeasure (μ i)] (ht : IsExponentiallyTight l ε μ)
+    {I : X → ℝ≥0∞} (hI : HasLDP l ε μ I) {Λ : (X →ᵇ ℝ) → ℝ}
+    (hΛ : ∀ f : X →ᵇ ℝ, Tendsto (fun i ↦ ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (f x / (ε i : ℝ))) ∂μ i)) l
+      (𝓝 (Λ f : EReal))) :
+    I = brycRate Λ :=
+  hI.rate_unique (hasLDP_brycRate hε hε_pos ht hΛ)
+
 end BrycInverse
+
+/-! ### Finite-Product LDP Tensorization -/
+
+section ProductLDP
+
+variable {ι X Y : Type*}
+
+/-- Sum rate function `(x, y) ↦ I x + J y` on the product space `X × Y`. -/
+@[expose] def sumRate (I : X → ℝ≥0∞) (J : Y → ℝ≥0∞) (p : X × Y) : ℝ≥0∞ :=
+  I p.1 + J p.2
+
+/-- Definitional expansion of `sumRate`. -/
+theorem sumRate_def (I : X → ℝ≥0∞) (J : Y → ℝ≥0∞) :
+    sumRate I J = fun p ↦ I p.1 + J p.2 := by rfl
+
+/-- Pointwise evaluation of `sumRate`. -/
+@[simp, grind =]
+theorem sumRate_apply (I : X → ℝ≥0∞) (J : Y → ℝ≥0∞) (x : X) (y : Y) :
+    sumRate I J (x, y) = I x + J y := by rfl
+
+private lemma neg_iInf₂_ereal {α : Type*} (S : Set α) (f : α → EReal) :
+    -(⨅ x ∈ S, f x) = ⨆ x ∈ S, -f x :=
+  le_antisymm
+    (EReal.neg_le.2 (le_iInf₂ fun x hx ↦ EReal.neg_le.1 (le_iSup₂_of_le x hx le_rfl)))
+    (iSup₂_le fun x hx ↦ EReal.neg_le_neg_iff.2 (iInf₂_le x hx))
+
+private lemma exists_split_of_lt_add {α : ℝ≥0} {a b : ℝ≥0∞} (h : (α : ℝ≥0∞) < a + b) :
+    ∃ u v : ℝ≥0, α ≤ u + v ∧ (u = 0 ∨ (u : ℝ≥0∞) < a) ∧ (v = 0 ∨ (v : ℝ≥0∞) < b) := by
+  by_cases ha0 : a = 0
+  · rw [ha0, zero_add] at h; exact ⟨0, α, by simp, Or.inl rfl, Or.inr h⟩
+  by_cases hb0 : b = 0
+  · rw [hb0, add_zero] at h; exact ⟨α, 0, by simp, Or.inr h, Or.inl rfl⟩
+  by_cases ha_top : a = ∞
+  · exact ⟨α, 0, by simp, Or.inr (ha_top ▸ ENNReal.coe_lt_top), Or.inl rfl⟩
+  by_cases hb_top : b = ∞
+  · exact ⟨0, α, by simp, Or.inl rfl, Or.inr (hb_top ▸ ENNReal.coe_lt_top)⟩
+  lift a to ℝ≥0 using ha_top with s
+  lift b to ℝ≥0 using hb_top with t
+  have hst : (α : ℝ) < (s : ℝ) + (t : ℝ) := by
+    rw [← ENNReal.coe_add, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, NNReal.coe_add] at h
+    exact h
+  have hs_pos : (0 : ℝ) < s := NNReal.coe_pos.2 (pos_iff_ne_zero.2 (by exact_mod_cast ha0))
+  have ht_pos : (0 : ℝ) < t := NNReal.coe_pos.2 (pos_iff_ne_zero.2 (by exact_mod_cast hb0))
+  set η : ℝ := ((s : ℝ) + (t : ℝ) - (α : ℝ)) / 3
+  have hη : 0 < η := by dsimp [η]; linarith
+  let u : ℝ≥0 := ⟨max 0 ((s : ℝ) - η), le_max_left _ _⟩
+  let v : ℝ≥0 := ⟨max 0 ((t : ℝ) - η), le_max_left _ _⟩
+  refine ⟨u, v, ?_, Or.inr ?_, Or.inr ?_⟩
+  · rw [← NNReal.coe_le_coe, NNReal.coe_add]
+    have h1 : (s : ℝ) - η ≤ u := le_max_right _ _
+    have h2 : (t : ℝ) - η ≤ v := le_max_right _ _
+    dsimp [η] at *; linarith
+  · rw [ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe]; exact max_lt hs_pos (by linarith)
+  · rw [ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe]; exact max_lt ht_pos (by linarith)
+
+private lemma limsup_mul_log_prob_ne_top [MeasurableSpace X] {l : Filter ι} [l.NeBot]
+    {ε : ι → ℝ≥0} {μ : ι → Measure X} [∀ i, IsProbabilityMeasure (μ i)] (S : Set X) :
+    limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i S)) l ≠ ⊤ :=
+  ne_top_of_le_ne_top (EReal.coe_ne_top 0)
+    ((limsup_le_limsup (Eventually.of_forall fun i ↦
+      mul_nonpos_of_nonneg_of_nonpos (EReal.coe_nonneg.2 (ε i).val_nonneg)
+        (ENNReal.log_le_zero_iff.2 prob_le_one))).trans_eq (limsup_const 0))
+
+private lemma isExponentiallyTight_prod_varadhan [TopologicalSpace X] [MeasurableSpace X]
+    [TopologicalSpace Y] [MeasurableSpace Y]
+    {l : Filter ι} {ε : ι → ℝ≥0} (hε : Tendsto ε l (𝓝 0))
+    {μ : ι → Measure X} {ν : ι → Measure Y}
+    [∀ i, IsProbabilityMeasure (μ i)] [∀ i, IsProbabilityMeasure (ν i)]
+    (htμ : IsExponentiallyTight l ε μ) (htν : IsExponentiallyTight l ε ν) :
+    IsExponentiallyTight l ε (fun i ↦ (μ i).prod (ν i)) := by
+  rw [isExponentiallyTight_def]
+  intro M
+  obtain ⟨K₁, hK₁, hK₁c⟩ := (isExponentiallyTight_def l ε μ).1 htμ M
+  obtain ⟨K₂, hK₂, hK₂c⟩ := (isExponentiallyTight_def l ε ν).1 htν M
+  refine ⟨K₁ ×ˢ K₂, hK₁.prod hK₂, ?_⟩
+  have hsub : (K₁ ×ˢ K₂)ᶜ ⊆ (K₁ᶜ ×ˢ (Set.univ : Set Y)) ∪ ((Set.univ : Set X) ×ˢ K₂ᶜ) := by
+    rintro ⟨x, y⟩ hxy
+    simp only [mem_compl_iff, mem_prod, not_and_or] at hxy
+    exact hxy.imp (fun hx ↦ ⟨hx, trivial⟩) (fun hy ↦ ⟨trivial, hy⟩)
+  have hmeas : ∀ i, ((μ i).prod (ν i)) (K₁ ×ˢ K₂)ᶜ ≤ μ i K₁ᶜ + ν i K₂ᶜ := fun i ↦ by
+    calc ((μ i).prod (ν i)) (K₁ ×ˢ K₂)ᶜ
+      _ ≤ ((μ i).prod (ν i)) ((K₁ᶜ ×ˢ Set.univ) ∪ (Set.univ ×ˢ K₂ᶜ)) := measure_mono hsub
+      _ ≤ ((μ i).prod (ν i)) (K₁ᶜ ×ˢ Set.univ) + ((μ i).prod (ν i)) (Set.univ ×ˢ K₂ᶜ) :=
+          measure_union_le _ _
+      _ = μ i K₁ᶜ + ν i K₂ᶜ := by
+          rw [Measure.prod_prod, Measure.prod_prod, measure_univ, measure_univ, mul_one, one_mul]
+  refine ((limsup_le_limsup (Eventually.of_forall fun i ↦ mul_le_mul_of_nonneg_left
+    (ENNReal.log_monotone (hmeas i)) (EReal.coe_nonneg.2 (ε i).val_nonneg))).trans_eq
+    (limsup_mul_log_add hε _ _)).trans_lt (max_lt hK₁c hK₂c)
+
+/-- `sumRate I J` is lower semicontinuous whenever `I` and `J` are lower semicontinuous. -/
+theorem lowerSemicontinuous_sumRate [TopologicalSpace X] [TopologicalSpace Y]
+    {I : X → ℝ≥0∞} {J : Y → ℝ≥0∞} (hI : LowerSemicontinuous I) (hJ : LowerSemicontinuous J) :
+    LowerSemicontinuous (sumRate I J) := by
+  intro ⟨x, y⟩ a ha
+  have ha' : a < I x + J y := ha
+  have ha_ne_top : a ≠ ∞ := ne_top_of_lt ha'
+  lift a to ℝ≥0 using ha_ne_top with r
+  rcases eq_or_ne r 0 with rfl | hr0
+  · rw [ENNReal.coe_zero] at ha'
+    have hpos_or : 0 < I x ∨ 0 < J y := by
+      by_contra h0; push Not at h0
+      exact ha'.ne' (by simp [nonpos_iff_eq_zero.1 h0.1, nonpos_iff_eq_zero.1 h0.2])
+    rcases hpos_or with hIx | hJy
+    · rw [nhds_prod_eq]
+      exact ((hI x 0 hIx).prod_mk (Eventually.of_forall fun _ : Y ↦ trivial)).mono
+        fun _ ⟨h1, _⟩ ↦ lt_of_lt_of_le h1 le_self_add
+    · rw [nhds_prod_eq]
+      exact ((Eventually.of_forall fun _ : X ↦ trivial).prod_mk
+        (hJ y 0 hJy)).mono fun _ ⟨_, h2⟩ ↦ lt_of_lt_of_le h2 le_add_self
+  · obtain ⟨u, v, huv, hu, hv⟩ := exists_split_of_lt_add ha'
+    have hU : ∀ᶠ x' in 𝓝 x, (u : ℝ≥0∞) ≤ I x' ∧ (u = 0 ∨ (u : ℝ≥0∞) < I x') := by
+      rcases hu with rfl | hu_lt
+      · exact Eventually.of_forall fun _ ↦ ⟨zero_le, Or.inl rfl⟩
+      · exact (hI x u hu_lt).mono fun _ h ↦ ⟨le_of_lt h, Or.inr h⟩
+    have hV : ∀ᶠ y' in 𝓝 y, (v : ℝ≥0∞) ≤ J y' ∧ (v = 0 ∨ (v : ℝ≥0∞) < J y') := by
+      rcases hv with rfl | hv_lt
+      · exact Eventually.of_forall fun _ ↦ ⟨zero_le, Or.inl rfl⟩
+      · exact (hJ y v hv_lt).mono fun _ h ↦ ⟨le_of_lt h, Or.inr h⟩
+    have hnb : ∀ᶠ p : X × Y in 𝓝 (x, y),
+        ((u : ℝ≥0∞) ≤ I p.1 ∧ (u = 0 ∨ (u : ℝ≥0∞) < I p.1)) ∧
+        ((v : ℝ≥0∞) ≤ J p.2 ∧ (v = 0 ∨ (v : ℝ≥0∞) < J p.2)) := by
+      rw [nhds_prod_eq]; exact hU.prod_mk hV
+    filter_upwards [hnb] with p ⟨⟨hp1_le, hp1_lt⟩, ⟨hp2_le, hp2_lt⟩⟩
+    change (r : ℝ≥0∞) < I p.1 + J p.2
+    have huv' : (r : ℝ≥0∞) ≤ (u : ℝ≥0∞) + (v : ℝ≥0∞) := by exact_mod_cast huv
+    rcases hp1_lt with rfl | h1
+    · rcases hp2_lt with rfl | h2
+      · rw [zero_add] at huv; exact absurd (nonpos_iff_eq_zero.1 huv) hr0
+      · exact lt_of_le_of_lt huv' (by simpa using lt_of_lt_of_le h2 le_add_self)
+    · exact lt_of_le_of_lt huv' (ENNReal.add_lt_add_of_lt_of_le ENNReal.coe_ne_top h1 hp2_le)
+
+/-- `sumRate I J` is a good rate function on `X × Y` whenever `I` and `J` are good rate
+functions. -/
+theorem isGoodRateFunction_sumRate [TopologicalSpace X] [TopologicalSpace Y]
+    {I : X → ℝ≥0∞} {J : Y → ℝ≥0∞} (hI : IsGoodRateFunction I) (hJ : IsGoodRateFunction J) :
+    IsGoodRateFunction (sumRate I J) := by
+  have hlsc := lowerSemicontinuous_sumRate hI.lowerSemicontinuous hJ.lowerSemicontinuous
+  refine ⟨hlsc, fun α hα ↦ ?_⟩
+  refine ((hI.isCompact_sublevel α hα).prod (hJ.isCompact_sublevel α hα)).of_isClosed_subset
+    (hlsc.isClosed_preimage α) fun p hp ↦ ?_
+  have hp' : I p.1 + J p.2 ≤ α := hp
+  exact ⟨le_trans le_self_add hp', le_trans le_add_self hp'⟩
+
+/-- **Product Weak-LDP Tensorization.** If `μ i` and `ν i` are probability measures satisfying
+weak LDPs with rates `I` and `J` on regular spaces `X` and `Y`, then `(μ i).prod (ν i)` satisfies
+the weak LDP on `X × Y` with rate `sumRate I J`. -/
+theorem product_weakLDP_sumRate [TopologicalSpace X] [RegularSpace X] [MeasurableSpace X]
+    [TopologicalSpace Y] [RegularSpace Y] [MeasurableSpace Y]
+    {l : Filter ι} [l.NeBot] {ε : ι → ℝ≥0} (hε : Tendsto ε l (𝓝 0))
+    {μ : ι → Measure X} {ν : ι → Measure Y}
+    [∀ i, IsProbabilityMeasure (μ i)] [∀ i, IsProbabilityMeasure (ν i)]
+    {I : X → ℝ≥0∞} {J : Y → ℝ≥0∞}
+    (hμ : HasWeakLDP l ε μ I) (hν : HasWeakLDP l ε ν J) :
+    HasWeakLDP l ε (fun i ↦ (μ i).prod (ν i)) (sumRate I J) := by
+  refine ⟨lowerSemicontinuous_sumRate hμ.lowerSemicontinuous hν.lowerSemicontinuous,
+    fun G hG ↦ ?_, fun K hK ↦ ?_⟩
+  · rw [sInf_image, EReal.coe_ennreal_iInf]
+    simp_rw [EReal.coe_ennreal_iInf]
+    rw [neg_iInf₂_ereal]
+    refine iSup₂_le fun ⟨x, y⟩ hxy ↦ ?_
+    obtain ⟨U, V, hU, hV, hxU, hyV, hUVG⟩ := isOpen_prod_iff.1 hG x y hxy
+    have hlow_U := hμ.lower_bound U hU
+    have hlow_V := hν.lower_bound V hV
+    rw [sInf_image] at hlow_U hlow_V
+    have hIx : -((I x : ℝ≥0∞) : EReal) ≤ -((⨅ x' ∈ U, I x' : ℝ≥0∞) : EReal) :=
+      EReal.neg_le_neg_iff.2 (EReal.coe_ennreal_le_coe_ennreal_iff.2 (iInf₂_le x hxU))
+    have hJy : -((J y : ℝ≥0∞) : EReal) ≤ -((⨅ y' ∈ V, J y' : ℝ≥0∞) : EReal) :=
+      EReal.neg_le_neg_iff.2 (EReal.coe_ennreal_le_coe_ennreal_iff.2 (iInf₂_le y hyV))
+    have hsum_neg : -((sumRate I J (x, y) : ℝ≥0∞) : EReal) =
+        -((I x : ℝ≥0∞) : EReal) + -((J y : ℝ≥0∞) : EReal) := by
+      rw [sumRate_apply, EReal.coe_ennreal_add, EReal.neg_add (Or.inl (EReal.coe_ennreal_ne_bot _))
+        (Or.inr (EReal.coe_ennreal_ne_bot _)), sub_eq_add_neg]
+    calc -((sumRate I J (x, y) : ℝ≥0∞) : EReal)
+        _ = -((I x : ℝ≥0∞) : EReal) + -((J y : ℝ≥0∞) : EReal) := hsum_neg
+        _ ≤ liminf (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i U)) l +
+              liminf (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (ν i V)) l :=
+            add_le_add (hIx.trans hlow_U) (hJy.trans hlow_V)
+        _ ≤ liminf (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i U) +
+              ((ε i : ℝ) : EReal) * ENNReal.log (ν i V)) l := EReal.le_liminf_add
+        _ ≤ liminf (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (((μ i).prod (ν i)) G)) l := by
+            refine liminf_le_liminf (Eventually.of_forall fun i ↦ ?_)
+            have hmul : ((ε i : ℝ) : EReal) * ENNReal.log (μ i U) +
+                ((ε i : ℝ) : EReal) * ENNReal.log (ν i V) =
+                ((ε i : ℝ) : EReal) * ENNReal.log (((μ i).prod (ν i)) (U ×ˢ V)) := by
+              rw [Measure.prod_prod, ENNReal.log_mul_add,
+                EReal.left_distrib_of_nonneg_of_ne_top
+                  (EReal.coe_nonneg.2 (NNReal.coe_nonneg _)) (EReal.coe_ne_top _)]
+            rw [hmul]
+            exact mul_le_mul_of_nonneg_left (ENNReal.log_monotone (measure_mono hUVG))
+              (EReal.coe_nonneg.2 (ε i).val_nonneg)
+  · rcases K.eq_empty_or_nonempty with rfl | hK_ne
+    · simpa only [measure_empty, Set.image_empty, sInf_empty] using hμ.upper_bound ∅ isCompact_empty
+    · refine EReal.le_of_forall_lt_iff_le.1 fun z hz ↦ ?_
+      rw [sInf_image] at hz
+      rcases le_or_gt 0 z with hz_nn | hz_neg
+      · refine (limsup_le_limsup (Eventually.of_forall fun i ↦
+          mul_nonpos_of_nonneg_of_nonpos (EReal.coe_nonneg.2 (ε i).val_nonneg)
+            (ENNReal.log_le_zero_iff.2 prob_le_one))).trans ?_
+        rw [limsup_const]
+        exact EReal.coe_nonneg.2 hz_nn
+      · set α : ℝ≥0 := ⟨-z, neg_nonneg.2 hz_neg.le⟩
+        have hα_lt : (α : ℝ≥0∞) < ⨅ p ∈ K, sumRate I J p := by
+          rw [← EReal.coe_ennreal_lt_coe_ennreal_iff, EReal.coe_nnreal_eq_coe_real]
+          have hz_eq : ((α : ℝ) : EReal) = -(z : EReal) := by rw [← EReal.coe_neg]; rfl
+          rw [hz_eq]
+          exact EReal.neg_lt_of_neg_lt hz
+        set K₁ : Set X := Prod.fst '' K
+        set K₂ : Set Y := Prod.snd '' K
+        have hK₁ : IsCompact K₁ := hK.image continuous_fst
+        have hK₂ : IsCompact K₂ := hK.image continuous_snd
+        have hpt : ∀ p ∈ K, ∃ (A : Set X) (B : Set Y),
+            IsClosed A ∧ A ∈ 𝓝 p.1 ∧ IsClosed B ∧ B ∈ 𝓝 p.2 ∧
+            ∃ (u v : ℝ≥0), (α : ℝ≥0) ≤ u + v ∧
+              (∀ x' ∈ A, (u : ℝ≥0∞) ≤ I x') ∧ (∀ y' ∈ B, (v : ℝ≥0∞) ≤ J y') := by
+          intro ⟨x, y⟩ hxy
+          have hxy_lt : (α : ℝ≥0∞) < I x + J y := lt_of_lt_of_le hα_lt (iInf₂_le (x, y) hxy)
+          obtain ⟨u, v, huv, hu, hv⟩ := exists_split_of_lt_add hxy_lt
+          obtain ⟨A, hA_mem, hA_cl, hA_sub⟩ :
+              ∃ A ∈ 𝓝 x, IsClosed A ∧ ∀ x' ∈ A, (u : ℝ≥0∞) ≤ I x' := by
+            rcases hu with rfl | hu_lt
+            · exact ⟨Set.univ, Filter.univ_mem, isClosed_univ, fun _ _ ↦ zero_le⟩
+            · obtain ⟨A, ⟨hA_mem, hA_cl⟩, hA_sub⟩ :=
+                (closed_nhds_basis x).mem_iff.1 (hμ.lowerSemicontinuous x u hu_lt)
+              exact ⟨A, hA_mem, hA_cl, fun x' hx' ↦ le_of_lt (hA_sub hx')⟩
+          obtain ⟨B, hB_mem, hB_cl, hB_sub⟩ :
+              ∃ B ∈ 𝓝 y, IsClosed B ∧ ∀ y' ∈ B, (v : ℝ≥0∞) ≤ J y' := by
+            rcases hv with rfl | hv_lt
+            · exact ⟨Set.univ, Filter.univ_mem, isClosed_univ, fun _ _ ↦ zero_le⟩
+            · obtain ⟨B, ⟨hB_mem, hB_cl⟩, hB_sub⟩ :=
+                (closed_nhds_basis y).mem_iff.1 (hν.lowerSemicontinuous y v hv_lt)
+              exact ⟨B, hB_mem, hB_cl, fun y' hy' ↦ le_of_lt (hB_sub hy')⟩
+          exact ⟨A, B, hA_cl, hA_mem, hB_cl, hB_mem, u, v, huv, hA_sub, hB_sub⟩
+        choose A B hA_cl hA_mem hB_cl hB_mem u v huv hA_sub hB_sub using hpt
+        have hopen_cover : K ⊆ ⋃ (p : K), interior (A p.val p.property) ×ˢ interior
+            (B p.val p.property) := by
+          intro p hp
+          refine Set.mem_iUnion.2 ⟨⟨p, hp⟩, ?_, ?_⟩
+          · exact mem_interior_iff_mem_nhds.2 (hA_mem p hp)
+          · exact mem_interior_iff_mem_nhds.2 (hB_mem p hp)
+        obtain ⟨t, ht⟩ := hK.elim_finite_subcover
+          (fun p : K ↦ interior (A p.val p.property) ×ˢ interior (B p.val p.property))
+          (fun p ↦ isOpen_interior.prod isOpen_interior) hopen_cover
+        have ht_ne : t.Nonempty := by
+          rcases t.eq_empty_or_nonempty with rfl | hne
+          · obtain ⟨p, hp⟩ := hK_ne
+            have := ht hp; simp at this
+          · exact hne
+        let R : K → Set (X × Y) := fun p ↦ (A p.val p.property ∩ K₁) ×ˢ (B p.val p.property ∩ K₂)
+        have hK_sub : K ⊆ ⋃ p ∈ t, R p := by
+          intro p hp
+          obtain ⟨q, hqt, hqp⟩ := Set.mem_iUnion₂.1 (ht hp)
+          refine Set.mem_biUnion hqt ⟨⟨interior_subset hqp.1, ⟨p, hp, rfl⟩⟩,
+            ⟨interior_subset hqp.2, ⟨p, hp, rfl⟩⟩⟩
+        have hR_bound : ∀ p ∈ t, limsup (fun i ↦ ((ε i : ℝ) : EReal) *
+            ENNReal.log (((μ i).prod (ν i)) (R p))) l ≤ (z : EReal) := fun p _ ↦ by
+          have hup_A := hμ.upper_bound (A p.val p.property ∩ K₁) (hK₁.inter_left
+              (hA_cl p.val p.property))
+          have hup_B := hν.upper_bound (B p.val p.property ∩ K₂) (hK₂.inter_left
+              (hB_cl p.val p.property))
+          rw [sInf_image] at hup_A hup_B
+          have hu_le : -((⨅ x' ∈ A p.val p.property ∩ K₁, I x' : ℝ≥0∞) : EReal) ≤
+              -((u p.val p.property : ℝ≥0∞) : EReal) :=
+            EReal.neg_le_neg_iff.2 (EReal.coe_ennreal_le_coe_ennreal_iff.2
+              (le_iInf₂ fun x' hx' ↦ hA_sub p.val p.property x' hx'.1))
+          have hv_le : -((⨅ y' ∈ B p.val p.property ∩ K₂, J y' : ℝ≥0∞) : EReal) ≤
+              -((v p.val p.property : ℝ≥0∞) : EReal) :=
+            EReal.neg_le_neg_iff.2 (EReal.coe_ennreal_le_coe_ennreal_iff.2
+              (le_iInf₂ fun y' hy' ↦ hB_sub p.val p.property y' hy'.1))
+          have hprod_eq : ∀ i, ((ε i : ℝ) : EReal) * ENNReal.log (((μ i).prod (ν i)) (R p)) =
+              ((ε i : ℝ) : EReal) * ENNReal.log (μ i (A p.val p.property ∩ K₁)) +
+              ((ε i : ℝ) : EReal) * ENNReal.log (ν i (B p.val p.property ∩ K₂)) := fun i ↦ by
+            dsimp [R]
+            rw [Measure.prod_prod, ENNReal.log_mul_add,
+              EReal.left_distrib_of_nonneg_of_ne_top
+                (EReal.coe_nonneg.2 (NNReal.coe_nonneg _)) (EReal.coe_ne_top _)]
+          simp_rw [hprod_eq]
+          calc limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i (A p.val p.property ∩ K₁)) +
+                ((ε i : ℝ) : EReal) * ENNReal.log (ν i (B p.val p.property ∩ K₂))) l
+              _ ≤ limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i
+                  (A p.val p.property ∩ K₁))) l +
+                    limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (ν i
+                        (B p.val p.property ∩ K₂))) l :=
+                  EReal.limsup_add_le (Or.inr (limsup_mul_log_prob_ne_top _))
+                    (Or.inl (limsup_mul_log_prob_ne_top _))
+              _ ≤ -((u p.val p.property : ℝ≥0∞) : EReal) + -((v p.val p.property : ℝ≥0∞) : EReal) :=
+                  add_le_add (hup_A.trans hu_le) (hup_B.trans hv_le)
+              _ ≤ (z : EReal) := by
+                  rw [EReal.coe_nnreal_eq_coe_real, EReal.coe_nnreal_eq_coe_real,
+                    ← EReal.coe_neg, ← EReal.coe_neg, ← EReal.coe_add, EReal.coe_le_coe_iff]
+                  have huv' : (α : ℝ) ≤ (u p.val p.property : ℝ) + (v p.val p.property : ℝ) := by
+                    exact_mod_cast huv p.val p.property
+                  change -(u p.val p.property : ℝ) + -(v p.val p.property : ℝ) ≤ z
+                  have : (α : ℝ) = -z := rfl
+                  linarith
+        calc limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (((μ i).prod (ν i)) K)) l
+            _ ≤ limsup (fun i ↦ ((ε i : ℝ) : EReal) *
+                  ENNReal.log (((μ i).prod (ν i)) (⋃ p ∈ t, R p))) l :=
+                limsup_le_limsup (Eventually.of_forall fun i ↦
+                  mul_le_mul_of_nonneg_left (ENNReal.log_monotone (measure_mono hK_sub))
+                    (EReal.coe_nonneg.2 (ε i).val_nonneg))
+            _ = t.sup fun p ↦ limsup (fun i ↦ ((ε i : ℝ) : EReal) *
+                  ENNReal.log (((μ i).prod (ν i)) (R p))) l :=
+                limsup_mul_log_measure_biUnion_finset_of_nonempty hε _ ht_ne R
+            _ ≤ (z : EReal) := Finset.sup_le hR_bound
+
+/-- **Full Product-LDP Tensorization.** If `μ i` and `ν i` are exponentially tight probability
+measures satisfying full LDPs with rates `I` and `J` on regular Hausdorff spaces `X` and `Y`, then
+`(μ i).prod (ν i)` satisfies the full LDP on `X × Y` with good rate function `sumRate I J`. -/
+theorem product_ldp_sumRate [TopologicalSpace X] [RegularSpace X] [T2Space X] [MeasurableSpace X]
+    [TopologicalSpace Y] [RegularSpace Y] [T2Space Y] [MeasurableSpace Y]
+    {l : Filter ι} [l.NeBot] {ε : ι → ℝ≥0} (hε : Tendsto ε l (𝓝 0))
+    {μ : ι → Measure X} {ν : ι → Measure Y}
+    [∀ i, IsProbabilityMeasure (μ i)] [∀ i, IsProbabilityMeasure (ν i)]
+    {I : X → ℝ≥0∞} {J : Y → ℝ≥0∞}
+    (hμ : HasLDP l ε μ I) (hν : HasLDP l ε ν J)
+    (htμ : IsExponentiallyTight l ε μ) (htν : IsExponentiallyTight l ε ν) :
+    HasLDP l ε (fun i ↦ (μ i).prod (ν i)) (sumRate I J) ∧ IsGoodRateFunction (sumRate I J) := by
+  have hw := product_weakLDP_sumRate hε hμ.hasWeakLDP hν.hasWeakLDP
+  have ht := isExponentiallyTight_prod_varadhan hε htμ htν
+  exact ⟨hw.hasLDP_of_isExponentiallyTight hε ht,
+    hw.isGoodRateFunction_of_isExponentiallyTight ht⟩
+
+/-- Compact-space specialization of product-LDP tensorization (exponential tightness is automatic
+on compact Hausdorff factors). -/
+theorem product_ldp_sumRate_compact [TopologicalSpace X] [CompactSpace X] [T2Space X]
+    [MeasurableSpace X] [TopologicalSpace Y] [CompactSpace Y] [T2Space Y] [MeasurableSpace Y]
+    {l : Filter ι} [l.NeBot] {ε : ι → ℝ≥0} (hε : Tendsto ε l (𝓝 0))
+    (hε_pos : ∀ᶠ i in l, 0 < ε i)
+    {μ : ι → Measure X} {ν : ι → Measure Y}
+    [∀ i, IsProbabilityMeasure (μ i)] [∀ i, IsProbabilityMeasure (ν i)]
+    {I : X → ℝ≥0∞} {J : Y → ℝ≥0∞}
+    (hμ : HasLDP l ε μ I) (hν : HasLDP l ε ν J) :
+    HasLDP l ε (fun i ↦ (μ i).prod (ν i)) (sumRate I J) ∧ IsGoodRateFunction (sumRate I J) :=
+  product_ldp_sumRate hε hμ hν
+    (isExponentiallyTight_of_compactSpace hε_pos μ)
+    (isExponentiallyTight_of_compactSpace hε_pos ν)
+
+end ProductLDP
 
 /-! ### Non-Vacuity and Tail-Condition Necessity Witnesses on `ℝ` -/
 
@@ -926,7 +1308,7 @@ theorem brycRate_dirac_real (x₀ : ℝ) :
 /-- **Tail-condition necessity counterexample measure on `ℝ`.** At step `n`, place mass
 `1 - exp (-(n + 1)^2)` at `0` and mass `exp (-(n + 1)^2)` at `(n + 1)^2`. This family satisfies
 a good-rate LDP at speed `(n + 1)⁻¹` with Dirac rate at `0`, yet `x ↦ x` blows up to `+∞`. -/
-noncomputable def varadhanCounterexampleMeasure (n : ℕ) : Measure ℝ :=
+@[expose] noncomputable def varadhanCounterexampleMeasure (n : ℕ) : Measure ℝ :=
   ENNReal.ofReal (1 - Real.exp (-((n : ℝ) + 1) ^ 2)) • Measure.dirac (0 : ℝ) +
     ENNReal.ofReal (Real.exp (-((n : ℝ) + 1) ^ 2)) • Measure.dirac (((n : ℝ) + 1) ^ 2)
 

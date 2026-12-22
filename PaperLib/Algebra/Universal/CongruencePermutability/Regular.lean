@@ -72,6 +72,9 @@ congruence-permutable weakly regular varieties over `FirstOrder.Language`, imple
   and Exposition in Mathematics **26**, Heldermann Verlag, Lemgo, 2003.
 - S. Burris and H. P. Sankappanavar, *A Course in Universal Algebra*, Graduate Texts in
   Mathematics **78**, Springer, 1981, `doi:10.1007/978-1-4613-8130-3`.
+* Václav Cenker, Ivan Chajda, Helmut Länger, *The variety of complemented lattices where the
+  Sasaki operations form an adjoint pair*, arXiv:2412.15764 (2024) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -485,15 +488,15 @@ private lemma exists_fin_principal_cover_of_equivClass_eq {L : Language.{u, v}} 
   let S : Finset (L.Congruence F) := insert (Congruence.principal b₀ b₀) S₀
   have hpos : 0 < S.card := Finset.card_pos.mpr ⟨_, Finset.mem_insert_self _ _⟩
   let e : Fin S.card ≃ S := S.equivFin.symm
-  have hex : ∀ i : Fin S.card, ∃ u : F, φ u b₀ ∧ (e i).1 = Congruence.principal u b₀ := fun i ↦ by
-    rcases Finset.mem_insert.mp (e i).2 with hmem | hmem
+  have hex : ∀ i : Fin S.card, ∃ u : F, φ u b₀ ∧ (e i).val = Congruence.principal u b₀ := fun i ↦ by
+    rcases Finset.mem_insert.mp (e i).property with hmem | hmem
     · exact ⟨b₀, φ.refl b₀, hmem⟩
     · exact hS₀C hmem
   choose w hwφ hw_eq using hex
   refine ⟨S.card, hpos, w, hwφ, hle_sup.trans (Finset.sup_le_iff.mpr fun ψ hψ ↦ ?_)⟩
   let qS : S := ⟨ψ, Finset.mem_insert_of_mem hψ⟩
   let i : Fin S.card := e.symm qS
-  have hψ_eq : ψ = (e i).1 := congrArg Subtype.val (e.apply_symm_apply qS).symm
+  have hψ_eq : ψ = (e i).val := congrArg Subtype.val (e.apply_symm_apply qS).symm
   rw [id_eq, hψ_eq, hw_eq i]
   exact le_iSup (fun j ↦ Congruence.principal (L := L) (w j) b₀) i
 
@@ -975,7 +978,7 @@ theorem not_isRegularStructure_boolLatChain3 : ¬ IsRegularStructure latLanguage
   have hcls : Congruence.equivClass θ e₂ =
       Congruence.equivClass (⊥ : latLanguage.Congruence boolLatChain3) e₂ := by
     ext ⟨⟨⟨a⟩, ⟨b⟩⟩, hab⟩
-    have hφ : ∀ q : boolLatChain3, φ q = q.1.1 := fun _ ↦ rfl
+    have hφ : ∀ q : boolLatChain3, φ q = q.val.1 := fun _ ↦ rfl
     rw [Congruence.mem_equivClass_iff, Congruence.mem_equivClass_iff, Congruence.bot_rel,
       Congruence.ker_rel, hφ, hφ, BoolLat.ext_iff, Subtype.ext_iff, Prod.ext_iff,
       BoolLat.ext_iff, BoolLat.ext_iff]
@@ -983,7 +986,7 @@ theorem not_isRegularStructure_boolLatChain3 : ¬ IsRegularStructure latLanguage
   have heq := isRegularStructure_iff.mp hreg e₂ θ ⊥ hcls
   have h01 : θ e₀ e₁ := (Congruence.ker_rel φ).mpr rfl
   rw [heq, Congruence.bot_rel] at h01
-  exact Bool.false_ne_true (congrArg (fun q : boolLatChain3 ↦ q.1.2.toBool) h01)
+  exact Bool.false_ne_true (congrArg (fun q : boolLatChain3 ↦ q.val.2.toBool) h01)
 
 /-- The variety `classHSP {Bundled.of BoolLat}` of distributive lattices over `latLanguage` is not
 regular. -/

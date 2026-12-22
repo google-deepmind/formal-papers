@@ -1,8 +1,11 @@
 module
 
 public import PaperLib.NumericalAnalysis.FiniteElement.SaddlePoint.Basic
-public import PaperLib.NumericalAnalysis.ModelReduction.WeightedProj
 public import PaperLib.NumericalAnalysis.ModelReduction.Snapshots
+
+import Mathlib.Analysis.Matrix.PosDef
+import Mathlib.Data.Fin.Tuple.Sort
+import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 
 /-!
 # Supremizer Stabilization, Weighted Gram–Matrix POD, and Enriched Span Bounds
@@ -19,7 +22,7 @@ saddle-point models and weighted Gram–matrix Sirovich Proper Orthogonal Decomp
    X S$) with bridge to `PaperLib.ReducedOrder.snapshotCorrelationMatrix` at $X = I_N$, symmetry,
    Hermiticity, quadratic form $v^{\mathsf{T}} C_{X, S} v = \|S v\|_X^2$, positive
    semidefiniteness, `IsWeightedCorrelationEigenSystem`, unconditional spectral existence,
-   `weightedPodMode`, `weightedPodBasis`, `Matrix.IsQOrthonormal` preservation, and exact
+   `weightedPodMode`, `weightedPodBasis`, $X$-orthonormality ($W^{\mathsf{T}} X W = I_d$), and exact
    trace-energy identities $\mathrm{tr}(C_{X, S}) = \sum_m \|s_m\|_X^2 = \sum_j \lambda_j$.
 3. **Block-zero-padded snapshot matrices**: `blockPadCols` and `blockPadVec` via `finProdFinEquiv`,
    block-diagonal structure and trace invariance of `weightedCorrelationMatrix`, strict dimension
@@ -63,6 +66,12 @@ saddle-point models and weighted Gram–matrix Sirovich Proper Orthogonal Decomp
   `PaperLib.ReducedOrder.linearIndependent_enrichedModeFamily_iff`,
   `PaperLib.ReducedOrder.finrank_span_enrichedModeFamily_eq_add_iff_linearIndependent`,
   `PaperLib.ReducedOrder.finrank_span_enrichedModeFamily_eq_add_iff`.
+
+## References
+
+* Shiheng Zhang, Jingwei Hu, *A Reduced-Order Model for the High-Field
+  Vlasov-Poisson-Fokker-Planck System Based on a Micro-Macro Decomposition*, arXiv:2610.25569
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,15 +167,15 @@ theorem opNorm_supremizerMap_eq (b : V →L[ℝ] Q →L[ℝ] ℝ) : ‖supremize
 
 private lemma norm_supremizerMap_sub_le_norm_bilinearComp_flip (b : V →L[ℝ] Q →L[ℝ] ℝ)
     (W : Submodule ℝ V) (Q_N : Submodule ℝ Q) (q : Q_N) {w : V} (hw : w ∈ W) :
-    ‖supremizerMap b q.1‖ - ‖supremizerMap b q.1 - w‖ ≤
+    ‖supremizerMap b q.val‖ - ‖supremizerMap b q.val - w‖ ≤
       ‖(b.bilinearComp W.subtypeL Q_N.subtypeL).flip q‖ := by
   by_cases hw0 : w = 0
   · subst hw0; rw [sub_zero, sub_self]; exact norm_nonneg _
   · have hw_pos : 0 < ‖w‖ := norm_pos_iff.mpr hw0
-    refine (norm_sub_norm_sub_le_abs_inner_div_norm (supremizerMap b q.1) w hw0).trans ?_
+    refine (norm_sub_norm_sub_le_abs_inner_div_norm (supremizerMap b q.val) w hw0).trans ?_
     rw [inner_supremizerMap_right, div_le_iff₀ hw_pos]
     have hbound := ((b.bilinearComp W.subtypeL Q_N.subtypeL).flip q).le_opNorm ⟨w, hw⟩
-    have hval : ((b.bilinearComp W.subtypeL Q_N.subtypeL).flip q) ⟨w, hw⟩ = b w q.1 := rfl
+    have hval : ((b.bilinearComp W.subtypeL Q_N.subtypeL).flip q) ⟨w, hw⟩ = b w q.val := rfl
     have hnw : ‖(⟨w, hw⟩ : W)‖ = ‖w‖ := rfl
     rw [hval, Real.norm_eq_abs, hnw] at hbound
     exact hbound
@@ -174,13 +183,13 @@ private lemma norm_supremizerMap_sub_le_norm_bilinearComp_flip (b : V →L[ℝ] 
 /-- When `supremizerMap b q.1 ∈ W`, restricting `b.flip q.1` to `W` preserves its exact dual norm:
 `‖(b.bilinearComp W.subtypeL Q_N.subtypeL).flip q‖ = ‖b.flip q.1‖`. -/
 theorem norm_bilinearComp_flip_eq_of_supremizerMap_mem (b : V →L[ℝ] Q →L[ℝ] ℝ)
-    (W : Submodule ℝ V) (Q_N : Submodule ℝ Q) (q : Q_N) (hq : supremizerMap b q.1 ∈ W) :
-    ‖(b.bilinearComp W.subtypeL Q_N.subtypeL).flip q‖ = ‖b.flip q.1‖ := by
+    (W : Submodule ℝ V) (Q_N : Submodule ℝ Q) (q : Q_N) (hq : supremizerMap b q.val ∈ W) :
+    ‖(b.bilinearComp W.subtypeL Q_N.subtypeL).flip q‖ = ‖b.flip q.val‖ := by
   refine le_antisymm ?_ ?_
-  · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (b.flip q.1)) fun w ↦ ?_
-    have hbound := (b.flip q.1).le_opNorm w.1
-    have hval : ((b.bilinearComp W.subtypeL Q_N.subtypeL).flip q) w = (b.flip q.1) w.1 := rfl
-    have hnw : ‖w.1‖ = ‖w‖ := rfl
+  · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (b.flip q.val)) fun w ↦ ?_
+    have hbound := (b.flip q.val).le_opNorm w.val
+    have hval : ((b.bilinearComp W.subtypeL Q_N.subtypeL).flip q) w = (b.flip q.val) w.val := rfl
+    have hnw : ‖w.val‖ = ‖w‖ := rfl
     rw [hval]; rwa [hnw] at hbound
   · have h := norm_supremizerMap_sub_le_norm_bilinearComp_flip b W Q_N q hq
     simpa only [sub_self, norm_zero, sub_zero, norm_supremizerMap] using h
@@ -196,8 +205,8 @@ theorem satisfiesInfSupWith_bilinearComp_of_supremizerMap_mem {b : V →L[ℝ] Q
     (b.bilinearComp W.subtypeL Q_N.subtypeL).flip.SatisfiesInfSupWith β := by
   rw [ContinuousLinearMap.satisfiesInfSupWith_iff]
   refine ⟨hβ.pos, fun q ↦ ?_⟩
-  rw [norm_bilinearComp_flip_eq_of_supremizerMap_mem b W Q_N q (hW q.1 q.2)]
-  exact hβ.mul_norm_le q.1
+  rw [norm_bilinearComp_flip_eq_of_supremizerMap_mem b W Q_N q (hW q.val q.property)]
+  exact hβ.mul_norm_le q.val
 
 /-- **Approximate Supremizer Inf–Sup Stability**: if `b.flip` satisfies the inf–sup condition with
 constant `β > 0`, every supremizer `supremizerMap b q` (`q ∈ Q_N`) is approximated in `W` to
@@ -209,11 +218,11 @@ theorem satisfiesInfSupWith_bilinearComp_of_approx_supremizerMap {b : V →L[ℝ
     (b.bilinearComp W.subtypeL Q_N.subtypeL).flip.SatisfiesInfSupWith (β - δ) := by
   rw [ContinuousLinearMap.satisfiesInfSupWith_iff]
   refine ⟨hpos, fun q ↦ ?_⟩
-  obtain ⟨w, hwW, hw_err⟩ := happrox q.1 q.2
+  obtain ⟨w, hwW, hw_err⟩ := happrox q.val q.property
   have hpt := norm_supremizerMap_sub_le_norm_bilinearComp_flip b W Q_N q hwW
-  have hinf := hβ.mul_norm_le q.1
-  rw [← norm_supremizerMap b q.1] at hinf
-  have hnq : ‖q‖ = ‖q.1‖ := rfl
+  have hinf := hβ.mul_norm_le q.val
+  rw [← norm_supremizerMap b q.val] at hinf
+  have hnq : ‖q‖ = ‖q.val‖ := rfl
   rw [hnq]; linarith
 
 end Supremizer
@@ -239,8 +248,8 @@ the $X$-inner product of the `i`-th and `j`-th snapshot columns of `S`. -/
 @[simp, grind =]
 theorem weightedCorrelationMatrix_apply (X : Matrix (Fin N) (Fin N) ℝ)
     (S : Matrix (Fin N) (Fin M) ℝ) (i j : Fin M) :
-    weightedCorrelationMatrix X S i j = Matrix.qInner X (fun r ↦ S r i) (fun r ↦ S r j) := by
-  rw [weightedCorrelationMatrix_def, Matrix.qInner_def, Matrix.mul_assoc, Matrix.mul_apply]
+    weightedCorrelationMatrix X S i j = (fun r ↦ S r i) ⬝ᵥ (X *ᵥ fun r ↦ S r j) := by
+  rw [weightedCorrelationMatrix_def, Matrix.mul_assoc, Matrix.mul_apply]
   simp only [Matrix.transpose_apply, dotProduct, Matrix.mulVec, Matrix.mul_apply]
 
 /-- Bridge between `PaperLib.ReducedOrder.snapshotCorrelationMatrix` on `EuclideanSpace ℝ (Fin N)`
@@ -251,7 +260,7 @@ theorem snapshotCorrelationMatrix_eq_smul_weightedCorrelationMatrix_one
       (M : ℝ)⁻¹ • weightedCorrelationMatrix (1 : Matrix (Fin N) (Fin N) ℝ) S := by
   ext i j
   simp only [snapshotCorrelationMatrix_apply, Matrix.smul_apply, smul_eq_mul,
-    weightedCorrelationMatrix_apply, Matrix.qInner_one, dotProduct, PiLp.inner_apply,
+    weightedCorrelationMatrix_apply, Matrix.one_mulVec, dotProduct, PiLp.inner_apply,
     RCLike.inner_apply, conj_trivial]
   congr 1; exact Finset.sum_congr rfl fun r _ ↦ mul_comm _ _
 
@@ -267,14 +276,14 @@ theorem isHermitian_weightedCorrelationMatrix {X : Matrix (Fin N) (Fin N) ℝ} (
   rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial]
   exact (isSymm_weightedCorrelationMatrix hX S).eq
 
-/-- Quadratic-form identity: `v ⬝ᵥ (weightedCorrelationMatrix X S *ᵥ v) = Matrix.qNormSq X (S *ᵥ v)`
+/-- Quadratic-form identity:
+`v ⬝ᵥ (weightedCorrelationMatrix X S *ᵥ v) = (S *ᵥ v) ⬝ᵥ (X *ᵥ (S *ᵥ v))`
 for any weight matrix `X`, snapshot matrix `S`, and coefficient vector `v`. -/
 theorem dotProduct_mulVec_weightedCorrelationMatrix (X : Matrix (Fin N) (Fin N) ℝ)
     (S : Matrix (Fin N) (Fin M) ℝ) (v : Fin M → ℝ) :
-    v ⬝ᵥ (weightedCorrelationMatrix X S *ᵥ v) = Matrix.qNormSq X (S *ᵥ v) := by
-  rw [weightedCorrelationMatrix_def, Matrix.qNormSq_def, Matrix.qInner_def,
-    Matrix.mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-    Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
+    v ⬝ᵥ (weightedCorrelationMatrix X S *ᵥ v) = (S *ᵥ v) ⬝ᵥ (X *ᵥ (S *ᵥ v)) := by
+  rw [weightedCorrelationMatrix_def, Matrix.mul_assoc, ← Matrix.mulVec_mulVec,
+    ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
 
 /-- Positive semidefiniteness of `weightedCorrelationMatrix X S` whenever `X.PosSemidef`. -/
 theorem posSemidef_weightedCorrelationMatrix {X : Matrix (Fin N) (Fin N) ℝ}
@@ -286,7 +295,7 @@ theorem posSemidef_weightedCorrelationMatrix {X : Matrix (Fin N) (Fin N) ℝ}
   rw [Matrix.posSemidef_iff_dotProduct_mulVec]
   refine ⟨isHermitian_weightedCorrelationMatrix hXsymm S, fun v ↦ ?_⟩
   simp only [star_trivial, dotProduct_mulVec_weightedCorrelationMatrix]
-  exact Matrix.qNormSq_nonneg hX (S *ᵥ v)
+  simpa only [star_trivial] using hX.dotProduct_mulVec_nonneg (S *ᵥ v)
 
 /-- Predicate asserting that `(lam, v)` is a sorted orthonormal eigensystem of the weighted
 correlation matrix `weightedCorrelationMatrix X S`:
@@ -378,20 +387,19 @@ $X$-orthogonal, and each mode with strictly positive eigenvalue `0 < lam j` has 
 theorem qInner_weightedPodMode {X : Matrix (Fin N) (Fin N) ℝ} {S : Matrix (Fin N) (Fin M) ℝ}
     {lam : Fin M → ℝ} {v : Fin M → Fin M → ℝ}
     (heig : IsWeightedCorrelationEigenSystem X S lam v) (i j : Fin M) :
-    Matrix.qInner X (weightedPodMode S lam v i) (weightedPodMode S lam v j) =
+    weightedPodMode S lam v i ⬝ᵥ (X *ᵥ weightedPodMode S lam v j) =
       if i = j then (if 0 < lam j then 1 else 0) else 0 := by
-  have hSv : Matrix.qInner X (S *ᵥ v i) (S *ᵥ v j) = if i = j then lam j else 0 := by
-    calc Matrix.qInner X (S *ᵥ v i) (S *ᵥ v j)
-        = (S *ᵥ v i) ⬝ᵥ (X *ᵥ (S *ᵥ v j)) := Matrix.qInner_def _ _ _
-      _ = (v i ᵥ* Sᵀ) ⬝ᵥ ((X * S) *ᵥ v j) := by rw [Matrix.vecMul_transpose, Matrix.mulVec_mulVec]
+  have hSv : (S *ᵥ v i) ⬝ᵥ (X *ᵥ (S *ᵥ v j)) = if i = j then lam j else 0 := by
+    calc (S *ᵥ v i) ⬝ᵥ (X *ᵥ (S *ᵥ v j))
+        = (v i ᵥ* Sᵀ) ⬝ᵥ ((X * S) *ᵥ v j) := by rw [Matrix.vecMul_transpose, Matrix.mulVec_mulVec]
       _ = v i ⬝ᵥ ((Sᵀ * (X * S)) *ᵥ v j) := by
           rw [Matrix.dotProduct_mulVec, Matrix.vecMul_vecMul, ← Matrix.dotProduct_mulVec]
       _ = v i ⬝ᵥ (weightedCorrelationMatrix X S *ᵥ v j) := by
           rw [weightedCorrelationMatrix_def, Matrix.mul_assoc]
       _ = if i = j then lam j else 0 := by
           rw [heig.2.2.2 j, dotProduct_smul, smul_eq_mul, heig.2.2.1 i j]; split_ifs <;> ring
-  rw [weightedPodMode_def, weightedPodMode_def, Matrix.qInner_smul_left, Matrix.qInner_smul_right,
-    hSv]
+  rw [weightedPodMode_def, weightedPodMode_def, smul_dotProduct, Matrix.mulVec_smul,
+    dotProduct_smul, smul_eq_mul, smul_eq_mul, hSv]
   split_ifs with hij hpos
   · subst hij
     have hsq := Real.sq_sqrt hpos.le
@@ -400,18 +408,18 @@ theorem qInner_weightedPodMode {X : Matrix (Fin N) (Fin N) ℝ} {S : Matrix (Fin
   · subst hij; rw [le_antisymm (not_lt.mp hpos) (heig.2.1 i)]; simp
   · simp
 
-/-- $X$-orthonormality (`Matrix.IsQOrthonormal X`) of the leading `d`-mode weighted POD basis
+/-- $X$-orthonormality (`Wᵀ * X * W = 1`) of the leading `d`-mode weighted POD basis
 matrix whenever the leading `d` eigenvalues are strictly positive. -/
 theorem isQOrthonormal_weightedPodBasis {X : Matrix (Fin N) (Fin N) ℝ}
     {S : Matrix (Fin N) (Fin M) ℝ} {lam : Fin M → ℝ} {v : Fin M → Fin M → ℝ}
     (heig : IsWeightedCorrelationEigenSystem X S lam v) {d : ℕ} (hd : d ≤ M)
     (hpos : ∀ i : Fin d, 0 < lam (Fin.castLE hd i)) :
-    Matrix.IsQOrthonormal X (weightedPodBasis S lam v d hd) := by
-  rw [Matrix.isQOrthonormal_def]; ext i j
+    (weightedPodBasis S lam v d hd)ᵀ * X * weightedPodBasis S lam v d hd = 1 := by
+  ext i j
   have hentry :
       ((weightedPodBasis S lam v d hd)ᵀ * X * weightedPodBasis S lam v d hd) i j =
-        Matrix.qInner X (weightedPodMode S lam v (Fin.castLE hd i))
-          (weightedPodMode S lam v (Fin.castLE hd j)) := by
+        weightedPodMode S lam v (Fin.castLE hd i) ⬝ᵥ
+          (X *ᵥ weightedPodMode S lam v (Fin.castLE hd j)) := by
     rw [← weightedCorrelationMatrix_def, weightedCorrelationMatrix_apply]
     simp only [weightedPodBasis_apply]
   rw [hentry, qInner_weightedPodMode heig, Matrix.one_apply]
@@ -419,18 +427,20 @@ theorem isQOrthonormal_weightedPodBasis {X : Matrix (Fin N) (Fin N) ℝ}
   simp [hcast, hpos j]
 
 /-- Trace of the weighted correlation matrix equals the sum of squared $X$-norms of the snapshot
-columns: `trace (weightedCorrelationMatrix X S) = ∑ m, Matrix.qNormSq X (fun r ↦ S r m)`. -/
+columns:
+`trace (weightedCorrelationMatrix X S) = ∑ m, (fun r ↦ S r m) ⬝ᵥ (X *ᵥ fun r ↦ S r m)`. -/
 theorem trace_weightedCorrelationMatrix_eq_sum_qNormSq (X : Matrix (Fin N) (Fin N) ℝ)
     (S : Matrix (Fin N) (Fin M) ℝ) :
-    (weightedCorrelationMatrix X S).trace = ∑ m : Fin M, Matrix.qNormSq X (fun r ↦ S r m) := by
-  simp only [Matrix.trace, Matrix.diag, weightedCorrelationMatrix_apply, Matrix.qNormSq_def]
+    (weightedCorrelationMatrix X S).trace =
+      ∑ m : Fin M, (fun r ↦ S r m) ⬝ᵥ (X *ᵥ fun r ↦ S r m) := by
+  simp only [Matrix.trace, Matrix.diag, weightedCorrelationMatrix_apply]
 
 /-- Weighted trace-energy identity: for any weighted correlation eigensystem `(lam, v)`, the total
 squared $X$-norm of all snapshots equals the sum of all eigenvalues `∑ j, lam j`. -/
 theorem sum_qNormSq_snapshots_eq_sum_eigenvalues {X : Matrix (Fin N) (Fin N) ℝ}
     {S : Matrix (Fin N) (Fin M) ℝ} {lam : Fin M → ℝ} {v : Fin M → Fin M → ℝ}
     (heig : IsWeightedCorrelationEigenSystem X S lam v) :
-    ∑ m : Fin M, Matrix.qNormSq X (fun r ↦ S r m) = ∑ j : Fin M, lam j := by
+    ∑ m : Fin M, (fun r ↦ S r m) ⬝ᵥ (X *ᵥ fun r ↦ S r m) = ∑ j : Fin M, lam j := by
   let Q : Matrix (Fin M) (Fin M) ℝ := Matrix.of v
   have hQQ : Q * Qᵀ = 1 := by
     ext i j; simpa [Q, Matrix.mul_apply, Matrix.one_apply, dotProduct] using heig.2.2.1 i j
@@ -558,10 +568,10 @@ theorem weightedCorrelationMatrix_blockPadCols_apply (X : Matrix (Fin N) (Fin N)
         weightedCorrelationMatrix_apply]
     · have hcol : (fun r ↦ blockPadCols b S r (finProdFinEquiv (b₂, j))) = 0 := by
         ext r; exact blockPadCols_apply_of_ne b S r h₂ j
-      simp only [h₂, and_false, ↓reduceIte, hcol, Matrix.qInner_zero_right]
+      simp only [h₂, and_false, ↓reduceIte, hcol, Matrix.mulVec_zero, dotProduct_zero]
   · have hcol : (fun r ↦ blockPadCols b S r (finProdFinEquiv (b₁, i))) = 0 := by
       ext r; exact blockPadCols_apply_of_ne b S r h₁ i
-    simp only [h₁, false_and, ↓reduceIte, hcol, Matrix.qInner_zero_left]
+    simp only [h₁, false_and, ↓reduceIte, hcol, zero_dotProduct]
 
 /-- Trace invariance under block-column zero-padding:
 `trace (weightedCorrelationMatrix X (blockPadCols b S)) = trace (weightedCorrelationMatrix X S)`. -/
@@ -665,7 +675,7 @@ theorem exists_isWeightedCorrelationEigenSystem_blockPadCols
         Fintype.card ({b' : Fin B // b' ≠ b} × Fin M) := by
     have h1 : Fintype.card {j : Fin (B * M) // M ≤ j.val} = B * M - M := by
       have hgeEquiv : {j : Fin (B * M) // M ≤ j.val} ≃ Fin (B * M - M) :=
-        { toFun := fun j ↦ ⟨j.1.val - M, by omega⟩
+        { toFun := fun j ↦ ⟨j.val.val - M, by omega⟩
           invFun := fun k ↦ ⟨⟨k.val + M, by omega⟩, by dsimp; omega⟩
           left_inv := fun j ↦ by ext; dsimp; omega
           right_inv := fun k ↦ by ext; dsimp; omega }
@@ -677,7 +687,7 @@ theorem exists_isWeightedCorrelationEigenSystem_blockPadCols
   let lamPad : Fin (B * M) → ℝ := fun j ↦ if h : j.val < M then lam ⟨j.val, h⟩ else 0
   let vPad : Fin (B * M) → Fin (B * M) → ℝ := fun j ↦
     if h : j.val < M then blockPadVec b (v ⟨j.val, h⟩)
-    else Pi.single (finProdFinEquiv ((e ⟨j, not_lt.mp h⟩).1.1, (e ⟨j, not_lt.mp h⟩).2)) (1 : ℝ)
+    else Pi.single (finProdFinEquiv ((e ⟨j, not_lt.mp h⟩).1.val, (e ⟨j, not_lt.mp h⟩).2)) (1 : ℝ)
   have hsingle_dot : ∀ (b' : Fin B) (m : Fin M) (u : Fin M → ℝ),
       b' ≠ b → blockPadVec b u ⬝ᵥ Pi.single (finProdFinEquiv (b', m)) (1 : ℝ) = 0 :=
     fun _ _ _ h ↦ by rw [dotProduct_single, mul_one, blockPadVec_apply_of_ne b _ h _]
@@ -701,14 +711,14 @@ theorem exists_isWeightedCorrelationEigenSystem_blockPadCols
       simp [hiff]
     · have hij : i ≠ j := fun h ↦ hj (h ▸ hi)
       simp only [vPad, hi, hj, ↓reduceDIte, hij, ↓reduceIte]
-      exact hsingle_dot _ _ _ (e ⟨j, not_lt.mp hj⟩).1.2
+      exact hsingle_dot _ _ _ (e ⟨j, not_lt.mp hj⟩).1.property
     · have hij : i ≠ j := fun h ↦ hi (h ▸ hj)
       simp only [vPad, hi, hj, ↓reduceDIte, hij, ↓reduceIte]
-      rw [dotProduct_comm]; exact hsingle_dot _ _ _ (e ⟨i, not_lt.mp hi⟩).1.2
+      rw [dotProduct_comm]; exact hsingle_dot _ _ _ (e ⟨i, not_lt.mp hi⟩).1.property
     · simp only [vPad, hi, hj, ↓reduceDIte, dotProduct_single, mul_one, Pi.single_apply]
       have hiff :
-          finProdFinEquiv ((e ⟨i, not_lt.mp hi⟩).1.1, (e ⟨i, not_lt.mp hi⟩).2) =
-            finProdFinEquiv ((e ⟨j, not_lt.mp hj⟩).1.1, (e ⟨j, not_lt.mp hj⟩).2) ↔ i = j := by
+          finProdFinEquiv ((e ⟨i, not_lt.mp hi⟩).1.val, (e ⟨i, not_lt.mp hi⟩).2) =
+            finProdFinEquiv ((e ⟨j, not_lt.mp hj⟩).1.val, (e ⟨j, not_lt.mp hj⟩).2) ↔ i = j := by
         rw [finProdFinEquiv.injective.eq_iff, Prod.mk.injEq, Subtype.val_inj, ← Prod.ext_iff,
           e.injective.eq_iff, Subtype.mk.injEq]
       simp [hiff, eq_comm]
@@ -720,8 +730,8 @@ theorem exists_isWeightedCorrelationEigenSystem_blockPadCols
       ext k; obtain ⟨⟨b₁, i⟩, rfl⟩ := finProdFinEquiv.surjective k
       rw [Matrix.mulVec_single, Pi.zero_apply, MulOpposite.op_one, one_smul]
       change weightedCorrelationMatrix X (blockPadCols b S) (finProdFinEquiv (b₁, i))
-          (finProdFinEquiv ((e ⟨j, not_lt.mp hj⟩).1.1, (e ⟨j, not_lt.mp hj⟩).2)) = 0
-      rw [weightedCorrelationMatrix_blockPadCols_apply]; simp [(e ⟨j, not_lt.mp hj⟩).1.2]
+          (finProdFinEquiv ((e ⟨j, not_lt.mp hj⟩).1.val, (e ⟨j, not_lt.mp hj⟩).2)) = 0
+      rw [weightedCorrelationMatrix_blockPadCols_apply]; simp [(e ⟨j, not_lt.mp hj⟩).1.property]
   · intro k
     have hlamk : lamPad (Fin.castLE hMle k) = lam k := by simp [lamPad, k.isLt]
     have hvk : vPad (Fin.castLE hMle k) = blockPadVec b (v k) := by simp [vPad, k.isLt]
@@ -819,8 +829,8 @@ theorem finrank_span_enrichedModeFamily_eq_add_iff_linearIndependent {n₁ n₂ 
   have hspan : (⊤ : Submodule ℝ W) ≤ Submodule.span ℝ (Set.range f) := fun w _ ↦ by
     have hrange : W.subtype '' Set.range f = Set.range (enrichedModeFamily Φ Ψ) := by
       ext x; simp [f]
-    have hw' : w.1 ∈ Submodule.map W.subtype (Submodule.span ℝ (Set.range f)) := by
-      rw [Submodule.map_span, hrange]; exact w.2
+    have hw' : w.val ∈ Submodule.map W.subtype (Submodule.span ℝ (Set.range f)) := by
+      rw [Submodule.map_span, hrange]; exact w.property
     obtain ⟨y, hy, hyw⟩ := hw'
     rwa [← Subtype.ext hyw]
   have hcard : Fintype.card (Fin (n₁ + n₂)) = Module.finrank ℝ W := by rw [Fintype.card_fin, hdim]

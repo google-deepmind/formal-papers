@@ -86,6 +86,11 @@ Cartesian-product coordinate sets $\iota_1 \times \iota_2$:
   `Coding.mem_checkProductCode_repetitionCode_zmod_three_and_hammingNorm_eq_two_iff`,
   `Coding.exists_mem_checkProductCode_repetitionCode_zmod_three_hammingNorm_eq_two`,
   `Coding.exists_mem_checkProductCode_repetitionCode_eq_dist_not_single_col`.
+
+## References
+
+* Alix Barraud, *Dual of Algebraic Geometry codes from Hirzebruch surfaces*, arXiv:2509.07761
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -483,7 +488,7 @@ noncomputable def tensorProductCodeBasis
   refine Module.Basis.mk
     (v := fun p : κ₁ × κ₂ ↦
       ⟨pureTensorCodeword (b₁ p.1 : ι₁ → F) (b₂ p.2 : ι₂ → F),
-        pureTensorCodeword_mem_tensorProductCode (b₁ p.1).2 (b₂ p.2).2⟩) ?_ ?_
+        pureTensorCodeword_mem_tensorProductCode (b₁ p.1).property (b₂ p.2).property⟩) ?_ ?_
   · rw [linearIndependent_iff']
     intro s g hg p hp
     have hval : ∑ q ∈ s, g q • pureTensorCodeword (b₁ q.1 : ι₁ → F) (b₂ q.2 : ι₂ → F) = 0 := by
@@ -530,7 +535,7 @@ noncomputable def tensorProductCodeBasis
   · rw [top_le_iff, eq_top_iff]
     let v : κ₁ × κ₂ → tensorProductCode C₁ C₂ := fun p ↦
       ⟨pureTensorCodeword (b₁ p.1 : ι₁ → F) (b₂ p.2 : ι₂ → F),
-        pureTensorCodeword_mem_tensorProductCode (b₁ p.1).2 (b₂ p.2).2⟩
+        pureTensorCodeword_mem_tensorProductCode (b₁ p.1).property (b₂ p.2).property⟩
     let S : LinearCode F (ι₁ × ι₂) :=
       (Submodule.span F (Set.range v)).map (tensorProductCode C₁ C₂).subtype
     have hmemS : ∀ k₁ : κ₁, ∀ k₂ : κ₂,
@@ -562,7 +567,7 @@ noncomputable def tensorProductCodeBasis
       have hx' : (⟨x, hx⟩ : C₁) ∈ S.comap L₂ := by rw [htop]; trivial
       exact hx'
     intro w _
-    obtain ⟨w', hw', hw'_eq⟩ := hstep₂ w.2
+    obtain ⟨w', hw', hw'_eq⟩ := hstep₂ w.property
     exact Subtype.ext hw'_eq ▸ hw'
 
 @[simp]
@@ -613,10 +618,10 @@ theorem mem_tensorProductCode_iff [Finite ι₁]
     rw [← hc]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     have hΦ : y k i₂ = b₁.repr c k := by
-      change b₁.coord k (C₁.projectionOnto Q hQ c.1) = b₁.repr c k
+      change b₁.coord k (C₁.projectionOnto Q hQ c.val) = b₁.repr c k
       rw [Submodule.projectionOnto_apply_left hQ c, Module.Basis.coord_apply]
     rw [hΦ, mul_comm]
-  exact hw_eq ▸ sum_mem fun k _ ↦ pureTensorCodeword_mem_tensorProductCode (b₁ k).2 (hy k)
+  exact hw_eq ▸ sum_mem fun k _ ↦ pureTensorCodeword_mem_tensorProductCode (b₁ k).property (hy k)
 
 /-- Over a field on finite coordinate sets, the dimension of `tensorProductCode C₁ C₂` is the
 product of the dimensions of $C_1$ and $C_2$. -/

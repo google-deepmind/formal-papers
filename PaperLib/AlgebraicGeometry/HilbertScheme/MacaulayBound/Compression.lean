@@ -47,7 +47,7 @@ private lemma degree_cons {N k : ℕ} (u : Fin N →₀ ℕ) :
 
 private lemma tsub_add_single_of_le {N : ℕ} {e : Fin N →₀ ℕ} {j : Fin N} (hj : 1 ≤ e j) :
     e - Finsupp.single j 1 + Finsupp.single j 1 = e := by
-  ext i; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+  ext i; simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
   split_ifs with h <;> subst_vars <;> omega
 
 private lemma sum_lt_sum_of_lt_on_sdiff {α : Type*} [DecidableEq α] {L S : Finset α} (r : α → ℕ)
@@ -259,7 +259,7 @@ private lemma card_expDownExt_le_compressAlong {n' : ℕ} (sc : SliceCoord n') (
             exact notMem_empty _ (hSd ▸ hall i (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi)))
           change #(T d) ≤ _; rw [hTd, card_empty]; exact Nat.zero_le _
         · have hSd_eq1 : #(S d) = 1 := le_antisymm (by simpa using hS_card d le_rfl)
-            (card_pos.mpr (nonempty_iff_ne_empty.mpr hSd))
+            (card_pos.mpr (ne_empty_iff_nonempty.mp hSd))
           have hlex0 : lexSeg n' 0 #(S d) = monomialExpFinset n' 0 := by
             obtain ⟨hsub0, hc0, _⟩ := lexSeg_props n' 0 #(S d) (by simp [hSd_eq1])
             exact eq_of_subset_of_card_le hsub0 (by rw [hc0, hSd_eq1, card_monomialExpFinset]; simp)
@@ -280,7 +280,7 @@ private lemma card_expDownExt_le_compressAlong {n' : ℕ} (sc : SliceCoord n') (
       have hT'top_sup : lexSeg n' 0 #(S d) ⊆ T' (d + 1) := fun u hu ↦ by
         have hdeg := mem_monomialExpFinset.mp (hsub0 hu)
         have hu0 : u = 0 := by
-          ext i; simp only [Finsupp.coe_zero, Pi.zero_apply]
+          ext i; simp only [FunLike.coe_zero, Pi.zero_apply]
           have hle := single_le_sum (f := fun x ↦ u x) (fun _ _ ↦ Nat.zero_le _) (mem_univ i)
           rw [← degree_eq_sum_univ, hdeg] at hle; omega
         subst hu0
@@ -477,8 +477,8 @@ private lemma card_expDownExt_le_swap {n'' d : ℕ}
             Finsupp.Lex.lt_iff.mpr ⟨j, fun k hk ↦ by
               change w k = v k; simp [w, (hk.trans hjlt).ne', hk.ne'],
             by change w j < v j
-               simp only [w, Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_apply,
-                 Ne.symm hjln, ↓reduceIte, add_zero]
+               simp only [w, Finsupp.tsub_apply, add_apply, Finsupp.single_apply,
+                 hjln, ↓reduceIte, add_zero]
                omega⟩
           exact mem_insert_of_mem (mem_erase.mpr ⟨(hw_lt.trans hvu).ne, hv_min w hwM hw_lt⟩)
     · rw [mem_expDownExt] at hmem
@@ -502,7 +502,7 @@ private lemma card_expDownExt_zero_le {d : ℕ} {U : Finset (Fin 1 →₀ ℕ)} 
     exact ⟨0, by omega, id⟩
   · have hle1 : #(expDownExt 0 d U) ≤ 1 :=
       (card_le_card (expDownExt_subset _ _ _)).trans (by rw [card_monomialExpFinset]; simp)
-    have hpos := card_pos.mpr (nonempty_iff_ne_empty.mpr hU); omega
+    have hpos := card_pos.mpr (ne_empty_iff_nonempty.mp hU); omega
 
 private lemma card_expDownExt_one_le_of_ssubset {d : ℕ} {U : Finset (Fin 2 →₀ ℕ)}
     (hUM : U ⊆ monomialExpFinset 1 d) (hne : U ≠ monomialExpFinset 1 d) :

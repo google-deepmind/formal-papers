@@ -24,6 +24,11 @@ and the Kashiwara–Maslov triple index of triples of linear and Lagrangian subs
   `TauCeti.SymplecticForm.kashiwaraForm`, `TauCeti.SymplecticForm.maslovTripleIndex`,
   `TauCeti.SymplecticForm.wallForm`, `TauCeti.SymplecticForm.maslovTripleIndex_cocycle`,
   `TauCeti.SymplecticForm.two_mul_abs_maslovTripleIndex_le_finrank`.
+
+## References
+
+* Dan Xie, *On rank two theories with eight supercharges part II: Lefschetz pencils*,
+  arXiv:2311.15986 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,9 +96,9 @@ theorem comap_le_radical_restrict_orthogonal (Q : _root_.QuadraticForm R E) {N :
     (hN : Q.IsTotallyIsotropic N) :
     N.comap (LinearMap.BilinForm.orthogonal Q.polarBilin N).subtype ≤
       (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin N)).radical := fun x hx ↦ by
-  have hx0 : Q x.1 = 0 := hN.apply_eq_zero hx
+  have hx0 : Q x.val = 0 := hN.apply_eq_zero hx
   refine QuadraticMap.mem_radical_iff'.mpr ⟨hx0, fun y ↦ ?_⟩
-  have hxy0 : polar Q x.1 y.1 = 0 := y.2 x.1 hx
+  have hxy0 : polar Q x.val y.val = 0 := y.property x.val hx
   rw [QuadraticMap.restrict_apply, QuadraticMap.restrict_apply, Submodule.coe_add,
     QuadraticMap.map_add Q, hx0, hxy0, zero_add, add_zero]
 
@@ -272,7 +277,7 @@ private lemma exists_notMem_finset_of_ne_top {V : Type*} [AddCommGroup V] [Modul
       · exact ⟨u, fun L hL ↦ (Finset.mem_insert.mp hL).elim (fun h ↦ h ▸ hu0) (hu L)⟩
   by_cases hemp : ℱ = ∅
   · subst hemp; obtain ⟨e, he⟩ := exists_ne (0 : V); exact ⟨e, he, by simp⟩
-  · obtain ⟨L₁, hL₁⟩ := Finset.nonempty_iff_ne_empty.mpr hemp
+  · obtain ⟨L₁, hL₁⟩ := Finset.ne_empty_iff_nonempty.mp hemp
     obtain ⟨e, he⟩ := haux ℱ hℱ; exact ⟨e, fun h0 ↦ he L₁ hL₁ (h0 ▸ L₁.zero_mem), he⟩
 
 private theorem exists_isLagrangian_forall_isCompl_aux :
@@ -541,7 +546,8 @@ theorem kashiwaraForm_shear_eq (ω : SymplecticForm V) {L₁ L₃ : Submodule �
   change ω ((y₁ : V) + u₁) x₂ + ω x₂ ((y₃ : V) + u₃) + ω ((y₃ : V) + u₃) ((y₁ : V) + u₁) =
     ω u₁ u₃ + ω y₃ y₁
   rw [hx₂]; simp only [map_add, LinearMap.add_apply]
-  linarith [isIsotropic_iff.mp h₁ y₁ y₁.2 u₁ u₁.2, isIsotropic_iff.mp h₃ u₃ u₃.2 y₃ y₃.2,
+  linarith [isIsotropic_iff.mp h₁ y₁ y₁.property u₁ u₁.property,
+    isIsotropic_iff.mp h₃ u₃ u₃.property y₃ y₃.property,
     ω.self_eq_zero u₁, ω.self_eq_zero u₃, ω.neg_eq y₁ u₃, ω.neg_eq u₁ y₃, ω.neg_eq u₁ u₃]
 
 end KashiwaraDefs
@@ -558,11 +564,13 @@ variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
   rw [maslovTripleIndex_def, maslovTripleIndex_def, maslovTripleIndex_def,
     ← QuadraticForm.signature_prod]
   exact QuadraticForm.signature_eq_of_equiv ⟨{
-    toFun := fun x ↦ (((⟨x.1.1.1, x.1.2.1⟩, ⟨x.2.1.1.1, x.2.1.2.1⟩, ⟨x.2.2.1.1, x.2.2.2.1⟩),
-      (⟨x.1.1.2, x.1.2.2⟩, ⟨x.2.1.1.2, x.2.1.2.2⟩, ⟨x.2.2.1.2, x.2.2.2.2⟩)))
-    invFun := fun y ↦ (⟨(y.1.1.1, y.2.1.1), y.1.1.2, y.2.1.2⟩,
-      ⟨(y.1.2.1.1, y.2.2.1.1), y.1.2.1.2, y.2.2.1.2⟩,
-      ⟨(y.1.2.2.1, y.2.2.2.1), y.1.2.2.2, y.2.2.2.2⟩)
+    toFun := fun x ↦ (((⟨x.1.val.1, x.1.property.1⟩, ⟨x.2.1.val.1, x.2.1.property.1⟩, ⟨x.2.2.val.1,
+      x.2.2.property.1⟩),
+      (⟨x.1.val.2, x.1.property.2⟩, ⟨x.2.1.val.2, x.2.1.property.2⟩, ⟨x.2.2.val.2,
+        x.2.2.property.2⟩)))
+    invFun := fun y ↦ (⟨(y.1.1.val, y.2.1.val), y.1.1.property, y.2.1.property⟩,
+      ⟨(y.1.2.1.val, y.2.2.1.val), y.1.2.1.property, y.2.2.1.property⟩,
+      ⟨(y.1.2.2.val, y.2.2.2.val), y.1.2.2.property, y.2.2.2.property⟩)
     map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl, left_inv := fun _ ↦ rfl
     right_inv := fun _ ↦ rfl, map_app' := fun _ ↦ by
       simp only [QuadraticMap.prod_apply, kashiwaraForm_apply, prod_apply]; ring }⟩
@@ -592,10 +600,11 @@ theorem maslovTripleIndex_eq_signature_wallForm (ω : SymplecticForm V) {L₁ L�
 
 private def graphLinearEquiv {U D : Type*} [AddCommGroup U] [Module ℝ U] [AddCommGroup D]
     [Module ℝ D] (S : U →ₗ[ℝ] D) : U ≃ₗ[ℝ] S.graph :=
-  { toFun w := ⟨(w, S w), by simp [LinearMap.mem_graph_iff]⟩, invFun p := p.1.1
+  { toFun w := ⟨(w, S w), by simp [LinearMap.mem_graph_iff]⟩, invFun p := p.val.1
     map_add' _ _ := by ext <;> simp
     map_smul' _ _ := by ext <;> simp, left_inv _ := rfl
-    right_inv p := Subtype.ext <| Prod.ext rfl ((LinearMap.mem_graph_iff S p.1).mp p.2).symm }
+    right_inv p :=
+      Subtype.ext <| Prod.ext rfl ((LinearMap.mem_graph_iff S p.val).mp p.property).symm }
 
 /-- **Cotangent graph formula**: for any linear `S : W →ₗ[ℝ] W*`, `τ(L₀, Γ_S, L_∞) = sgn(Q_S)`. -/
 theorem maslovTripleIndex_cotangent_zero_graph_fiber (S : W →ₗ[ℝ] Module.Dual ℝ W) :
@@ -671,43 +680,52 @@ theorem maslovTripleIndex_reduction (ω : SymplecticForm V) {L₁ L₂ L₃ U : 
     (Submodule.inclusion (horth.trans inf_le_left)).prod 0
   set N : Submodule ℝ (L₁ × L₂ × L₃) := LinearMap.range embN
   have hN_iso : Q.IsTotallyIsotropic N := isTotallyIsotropic_iff.mpr <| by
-    rintro _ ⟨z, rfl⟩; change ω z.1 (0 : V) + ω (0 : V) (0 : V) + ω (0 : V) z.1 = 0; simp
+    rintro _ ⟨z, rfl⟩; change ω z.val (0 : V) + ω (0 : V) (0 : V) + ω (0 : V) z.val = 0; simp
   have hpolN (z : ↥(ω.orthogonal U)) (y : L₁ × L₂ × L₃) :
-      QuadraticMap.polar Q (embN z) y = ω z.1 y.2.1.1 := by
+      QuadraticMap.polar Q (embN z) y = ω z.val y.2.1.val := by
     rw [polar_kashiwaraForm]
-    change ω (z.1 - 0) y.2.1.1 + ω (0 - z.1) y.2.2.1 + ω (0 - 0) y.1.1 = ω z.1 y.2.1.1
-    simp [isIsotropic_iff.mp h₃ z.1 ((horth.trans inf_le_right) z.2) y.2.2.1 y.2.2.2]
+    change ω (z.val - 0) y.2.1.val + ω (0 - z.val) y.2.2.val + ω (0 - 0) y.1.val = ω z.val y.2.1.val
+    simp [isIsotropic_iff.mp h₃ z.val
+      ((horth.trans inf_le_right) z.property) y.2.2.val y.2.2.property]
   let O := LinearMap.BilinForm.orthogonal Q.polarBilin N
   have hmemO (y : L₁ × L₂ × L₃) : y ∈ O ↔ (y.2.1 : V) ∈ U := by
     refine ⟨fun hy ↦ ?_, fun hyU ↦ LinearMap.BilinForm.mem_orthogonal_iff.mpr ?_⟩
     · rw [← ω.orthogonal_orthogonal U, mem_orthogonal_iff]; intro z hz
       simpa only [QuadraticMap.polarBilin_apply_apply, hpolN] using hy (embN ⟨z, hz⟩) ⟨⟨z, hz⟩, rfl⟩
     · rintro _ ⟨z, rfl⟩
-      rw [QuadraticMap.polarBilin_apply_apply, hpolN]; exact (mem_orthogonal_iff'.mp z.2) _ hyU
+      rw [QuadraticMap.polarBilin_apply_apply,
+        hpolN]; exact (mem_orthogonal_iff'.mp z.property) _ hyU
   set L₁' := (L₁.comap U.subtype).map q; set L₂' := (L₂.comap U.subtype).map q
   set L₃' := (L₃.comap U.subtype).map q
   let p₁ : L₁ →ₗ[ℝ] L₁' :=
-    (q.comp (Submodule.inclusion hL₁U)).codRestrict L₁' fun x ↦ ⟨⟨x.1, hL₁U x.2⟩, x.2, rfl⟩
+    (q.comp (Submodule.inclusion hL₁U)).codRestrict L₁' fun x ↦ ⟨⟨x.val, hL₁U x.property⟩,
+      x.property, rfl⟩
   let p₂ : ↥(L₂.comap U.subtype) →ₗ[ℝ] L₂' :=
-    (q.comp (L₂.comap U.subtype).subtype).codRestrict L₂' fun x ↦ ⟨x.1, x.2, rfl⟩
+    (q.comp (L₂.comap U.subtype).subtype).codRestrict L₂' fun x ↦ ⟨x.val, x.property, rfl⟩
   let p₃ : L₃ →ₗ[ℝ] L₃' :=
-    (q.comp (Submodule.inclusion hL₃U)).codRestrict L₃' fun x ↦ ⟨⟨x.1, hL₃U x.2⟩, x.2, rfl⟩
+    (q.comp (Submodule.inclusion hL₃U)).codRestrict L₃' fun x ↦ ⟨⟨x.val, hL₃U x.property⟩,
+      x.property, rfl⟩
   let midO : O →ₗ[ℝ] ↥(L₂.comap U.subtype) :=
-    { toFun y := ⟨⟨y.1.2.1.1, (hmemO y.1).mp y.2⟩, y.1.2.1.2⟩, map_add' _ _ := rfl
+    { toFun y := ⟨⟨y.val.2.1.val, (hmemO y.val).mp y.property⟩, y.val.2.1.property⟩, map_add' _ _ :=
+      rfl
       map_smul' _ _ := rfl }
   let projO : O →ₗ[ℝ] L₁' × L₂' × L₃' :=
     (p₁.comp ((LinearMap.fst ℝ L₁ (L₂ × L₃)).comp O.subtype)).prod ((p₂.comp midO).prod
       (p₃.comp ((LinearMap.snd ℝ L₂ L₃).comp ((LinearMap.snd ℝ L₁ (L₂ × L₃)).comp O.subtype))))
   have hprojO_surj : Function.Surjective projO := by
     rintro ⟨⟨_, ⟨u₁, hu₁, rfl⟩⟩, ⟨_, ⟨u₂, hu₂, rfl⟩⟩, ⟨_, ⟨u₃, hu₃, rfl⟩⟩⟩
-    exact ⟨⟨(⟨u₁.1, hu₁⟩, ⟨u₂.1, hu₂⟩, ⟨u₃.1, hu₃⟩), (hmemO _).mpr u₂.2⟩, by ext <;> rfl⟩
+    exact ⟨⟨(⟨u₁.val, hu₁⟩, ⟨u₂.val, hu₂⟩, ⟨u₃.val, hu₃⟩), (hmemO _).mpr u₂.property⟩,
+      by ext <;> rfl⟩
   rw [maslovTripleIndex_def, maslovTripleIndex_def,
     ← QuadraticForm.signature_restrict_orthogonal_eq Q hN_iso]
   refine QuadraticForm.signature_eq_of_comp_surjective projO hprojO_surj fun y ↦ ?_
   rw [kashiwaraForm_apply, QuadraticMap.restrict_apply, kashiwaraForm_apply]
-  change ω.reduction U (q ⟨y.1.1.1, hL₁U y.1.1.2⟩) (q ⟨y.1.2.1.1, (hmemO y.1).mp y.2⟩) +
-      ω.reduction U (q ⟨y.1.2.1.1, (hmemO y.1).mp y.2⟩) (q ⟨y.1.2.2.1, hL₃U y.1.2.2.2⟩) +
-      ω.reduction U (q ⟨y.1.2.2.1, hL₃U y.1.2.2.2⟩) (q ⟨y.1.1.1, hL₁U y.1.1.2⟩) = _
+  change ω.reduction U (q ⟨y.val.1.val, hL₁U y.val.1.property⟩) (q ⟨y.val.2.1.val,
+    (hmemO y.val).mp y.property⟩) +
+      ω.reduction U (q ⟨y.val.2.1.val, (hmemO y.val).mp y.property⟩) (q ⟨y.val.2.2.val,
+        hL₃U y.val.2.2.property⟩) +
+      ω.reduction U (q ⟨y.val.2.2.val, hL₃U y.val.2.2.property⟩) (q ⟨y.val.1.val,
+        hL₁U y.val.1.property⟩) = _
   simp only [q, Submodule.mkQ_apply, reduction_mk]
 
 end WallSignatureAndCotangent
@@ -756,7 +774,7 @@ private lemma exists_eq_graph_of_isCompl_cotangentFiber {W : Type*} [AddCommGrou
     ∃ A : W →ₗ[ℝ] Module.Dual ℝ W, (∀ u v, A u v = A v u) ∧ L = A.graph := by
   obtain ⟨A, rfl⟩ := Submodule.exists_eq_graph (G := L)
     ⟨fun u v huv ↦ Subtype.ext <| sub_eq_zero.mp <| Submodule.disjoint_def.mp hCompl.disjoint _
-      (u - v).2 (mem_cotangentFiber_iff.mpr (sub_eq_zero.mpr huv)), fun w ↦ by
+      (u - v).property (mem_cotangentFiber_iff.mpr (sub_eq_zero.mpr huv)), fun w ↦ by
       obtain ⟨y, hy, z, hz, hyz⟩ :=
         Submodule.mem_sup.mp (hCompl.sup_eq_top ▸ Submodule.mem_top (x := (w, 0)))
       have hz1 : z.1 = 0 := mem_cotangentFiber_iff.mp hz
@@ -773,7 +791,7 @@ private theorem cocycle_of_isCompl {V : Type*} [AddCommGroup V] [Module ℝ V]
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro y hy
     have hy_orth : (y : V) ∈ ω.orthogonal L₁ :=
       mem_orthogonal_iff.mpr fun x hx ↦ LinearMap.congr_fun (LinearMap.mem_ker.mp hy) ⟨x, hx⟩
-    have hmem : (y : V) ∈ L₁ ⊓ M := ⟨isCoisotropic_iff_le.mp h₁.isCoisotropic hy_orth, y.2⟩
+    have hmem : (y : V) ∈ L₁ ⊓ M := ⟨isCoisotropic_iff_le.mp h₁.isCoisotropic hy_orth, y.property⟩
     rw [hc₁.inf_eq_bot, Submodule.mem_bot] at hmem; exact Subtype.ext hmem
   have hdim : finrank ℝ M = finrank ℝ (Module.Dual ℝ L₁) := by
     have h1 := h₁.two_mul_finrank; have h2 := hM.two_mul_finrank
@@ -788,26 +806,29 @@ private theorem cocycle_of_isCompl {V : Type*} [AddCommGroup V] [Module ℝ V]
   have he_symp : IsSymplectomorphism (cotangentSymplecticForm (V := L₁)) ω e :=
     isSymplectomorphism_iff.mpr fun ⟨x, α⟩ ⟨y, β⟩ ↦ by
       rw [he_apply, he_apply, cotangentSymplecticForm_apply]
-      simp only [map_add, LinearMap.add_apply, h₁.symplecticForm_apply_eq_zero x.2 y.2,
-        hM.symplecticForm_apply_eq_zero (dEq.symm α).2 (dEq.symm β).2, hdEq_symm x β]
+      simp only [map_add, LinearMap.add_apply,
+        h₁.symplecticForm_apply_eq_zero x.property y.property,
+        hM.symplecticForm_apply_eq_zero (dEq.symm α).property (dEq.symm β).property, hdEq_symm x β]
       linarith [hdEq_symm y α, ω.neg_eq (y : V) (dEq.symm α : V)]
   have hmap₁ : L₁.map e.symm.toLinearMap = cotangentZeroSection (V := L₁) := by
-    ext ⟨x, α⟩; simp only [Submodule.mem_map, mem_cotangentZeroSection_iff, LinearEquiv.coe_coe]
+    ext ⟨x, α⟩; simp only [Submodule.mem_map, mem_cotangentZeroSection_iff,
+      LinearEquiv.coe_toLinearMap]
     refine ⟨fun ⟨v, hv, hve⟩ ↦ (map_eq_zero_iff dEq.symm dEq.symm.injective).mp <| Subtype.ext ?_,
-      fun hα ↦ ⟨x, x.2, e.symm_apply_eq.mpr (by simp [he_apply, hα])⟩⟩
+      fun hα ↦ ⟨x, x.property, e.symm_apply_eq.mpr (by simp [he_apply, hα])⟩⟩
     have hv' : v = (x : V) + dEq.symm α := by
       simpa [he_apply] using (e.eq_symm_apply.mp hve.symm).symm
     exact Submodule.disjoint_def.mp hc₁.disjoint _
-      (by rw [show (dEq.symm α : V) = v - x by rw [hv']; abel]; exact L₁.sub_mem hv x.2)
-      (dEq.symm α).2
+      (by rw [show (dEq.symm α : V) = v - x by rw [hv']; abel]; exact L₁.sub_mem hv x.property)
+      (dEq.symm α).property
   have hmapM : M.map e.symm.toLinearMap = cotangentFiber (V := L₁) := by
-    ext ⟨x, α⟩; simp only [Submodule.mem_map, mem_cotangentFiber_iff, LinearEquiv.coe_coe]
+    ext ⟨x, α⟩; simp only [Submodule.mem_map, mem_cotangentFiber_iff, LinearEquiv.coe_toLinearMap]
     refine ⟨fun ⟨v, hv, hve⟩ ↦ Subtype.ext ?_,
-      fun hx ↦ ⟨dEq.symm α, (dEq.symm α).2, e.symm_apply_eq.mpr (by simp [he_apply, hx])⟩⟩
+      fun hx ↦ ⟨dEq.symm α, (dEq.symm α).property, e.symm_apply_eq.mpr (by simp [he_apply, hx])⟩⟩
     have hv' : v = (x : V) + dEq.symm α := by
       simpa [he_apply] using (e.eq_symm_apply.mp hve.symm).symm
-    exact Submodule.disjoint_def.mp hc₁.disjoint _ x.2
-      (by rw [show (x : V) = v - dEq.symm α by rw [hv']; abel]; exact M.sub_mem hv (dEq.symm α).2)
+    exact Submodule.disjoint_def.mp hc₁.disjoint _ x.property
+      (by rw [show (x : V) =
+        v - dEq.symm α by rw [hv']; abel]; exact M.sub_mem hv (dEq.symm α).property)
   have htr_eq := isSymplectomorphism_iff_transport_eq.mp he_symp.symm
   obtain ⟨B, hB, hB_eq⟩ := exists_eq_graph_of_isCompl_cotangentFiber
     (htr_eq ▸ h₂.map_transport (e := e.symm))
@@ -858,7 +879,7 @@ theorem two_mul_abs_maslovTripleIndex_le_finrank (ω : SymplecticForm V) {L₁ L
       exact (Submodule.Quotient.mk_eq_zero _).mpr
         ((mem_ker_restrict_iff ω U).mpr (hU_orth.symm ▸ ⟨hu₁, hu₁L₃⟩))
     · intro x _; induction x using Submodule.Quotient.induction_on with | H u =>
-      obtain ⟨x₁, hx₁, x₃, hx₃, hsum⟩ := Submodule.mem_sup.mp u.2
+      obtain ⟨x₁, hx₁, x₃, hx₃, hsum⟩ := Submodule.mem_sup.mp u.property
       have hx₁U : x₁ ∈ U := Submodule.mem_sup_left hx₁
       have hx₃U : x₃ ∈ U := Submodule.mem_sup_right hx₃
       rw [show u = ⟨x₁, hx₁U⟩ + ⟨x₃, hx₃U⟩ from Subtype.ext hsum.symm, Submodule.Quotient.mk_add]

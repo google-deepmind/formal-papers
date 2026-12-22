@@ -48,6 +48,11 @@ theorems on free modules, and invariance under dendriform algebra equivalences.
   `DendriformAlgebra.Equiv.isReynolds_conj_iff`,
   `DendriformAlgebra.Equiv.isNijenhuis_conj_iff`,
   `DendriformAlgebra.Equiv.isAveraging_conj_iff`: invariance under dendriform equivalences.
+
+## References
+
+* Imed Basdouri, Bouzid Mosbahi, *Rota-type operators on 2-dimensional dendriform algebras*,
+  arXiv:2411.15358 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -756,22 +761,22 @@ theorem isRotaBaxter_conj_iff [CommSemiring R] [AddCommMonoid E] [Module R E]
   · intro h
     refine ⟨fun u v ↦ ?_, fun u v ↦ ?_⟩
     · have hp := h.prec_eq (e u) (e v)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv,
         symm_apply_apply, ← e.map_prec] at hp
       rw [← map_smul, ← map_add, ← map_add, symm_apply_apply] at hp
       exact e.toLinearEquiv.injective hp
     · have hs := h.succ_eq (e u) (e v)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv,
         symm_apply_apply, ← e.map_succ] at hs
       rw [← map_smul, ← map_add, ← map_add, symm_apply_apply] at hs
       exact e.toLinearEquiv.injective hs
   · intro h
     refine ⟨fun u v ↦ ?_, fun u v ↦ ?_⟩
-    · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv, ← e.map_prec]
+    · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv, ← e.map_prec]
       have h' := congrArg e (h.prec_eq (e.symm u) (e.symm v))
       simp only [map_add, map_smul, e.symm.map_prec, symm_apply_apply] at h' ⊢
       exact h'
-    · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv, ← e.map_succ]
+    · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv, ← e.map_succ]
       have h' := congrArg e (h.succ_eq (e.symm u) (e.symm v))
       simp only [map_add, map_smul, e.symm.map_succ, symm_apply_apply] at h' ⊢
       exact h'
@@ -788,20 +793,20 @@ theorem isReynolds_conj_iff [CommRing R] [AddCommGroup E] [Module R E]
   · intro h
     refine ⟨fun u v ↦ ?_, fun u v ↦ ?_⟩
     · have hp := h.prec_eq (e u) (e v)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv,
         symm_apply_apply, ← e.map_prec, ← map_add, ← map_sub] at hp
       exact e.toLinearEquiv.injective hp
     · have hs := h.succ_eq (e u) (e v)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv,
         symm_apply_apply, ← e.map_succ, ← map_add, ← map_sub] at hs
       exact e.toLinearEquiv.injective hs
   · intro h
     refine ⟨fun u v ↦ ?_, fun u v ↦ ?_⟩
-    · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv, ← e.map_prec]
+    · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv, ← e.map_prec]
       have h' := congrArg e (h.prec_eq (e.symm u) (e.symm v))
       simp only [map_add, map_sub, e.symm.map_prec, symm_apply_apply] at h' ⊢
       exact h'
-    · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv, ← e.map_succ]
+    · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv, ← e.map_succ]
       have h' := congrArg e (h.succ_eq (e.symm u) (e.symm v))
       simp only [map_add, map_sub, e.symm.map_succ, symm_apply_apply] at h' ⊢
       exact h'
@@ -818,20 +823,20 @@ theorem isNijenhuis_conj_iff [CommRing R] [AddCommGroup E] [Module R E]
   · intro h
     refine ⟨fun u v ↦ ?_, fun u v ↦ ?_⟩
     · have hp := h.prec_eq (e u) (e v)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv,
         symm_apply_apply, ← e.map_prec, ← map_add, ← map_sub] at hp
       exact e.toLinearEquiv.injective hp
     · have hs := h.succ_eq (e u) (e v)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv,
         symm_apply_apply, ← e.map_succ, ← map_add, ← map_sub] at hs
       exact e.toLinearEquiv.injective hs
   · intro h
     refine ⟨fun u v ↦ ?_, fun u v ↦ ?_⟩
-    · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv, ← e.map_prec]
+    · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv, ← e.map_prec]
       have h' := congrArg e (h.prec_eq (e.symm u) (e.symm v))
       simp only [map_add, map_sub, e.symm.map_prec, symm_apply_apply] at h' ⊢
       exact h'
-    · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv, ← e.map_succ]
+    · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv, ← e.map_succ]
       have h' := congrArg e (h.succ_eq (e.symm u) (e.symm v))
       simp only [map_add, map_sub, e.symm.map_succ, symm_apply_apply] at h' ⊢
       exact h'
@@ -848,33 +853,33 @@ theorem isAveraging_conj_iff [CommSemiring R] [AddCommMonoid E] [Module R E]
   · intro h
     refine ⟨fun u v ↦ ?_, fun u v ↦ ?_, fun u v ↦ ?_, fun u v ↦ ?_⟩
     · have h1 := h.prec_right (e u) (e v)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv,
         symm_apply_apply, ← e.map_prec] at h1
       exact e.toLinearEquiv.injective h1
     · have h2 := h.prec_left (e u) (e v)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv,
         symm_apply_apply, ← e.map_prec] at h2
       exact e.toLinearEquiv.injective h2
     · have h3 := h.succ_right (e u) (e v)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv,
         symm_apply_apply, ← e.map_succ] at h3
       exact e.toLinearEquiv.injective h3
     · have h4 := h.succ_left (e u) (e v)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv,
         symm_apply_apply, ← e.map_succ] at h4
       exact e.toLinearEquiv.injective h4
   · intro h
     refine ⟨fun u v ↦ ?_, fun u v ↦ ?_, fun u v ↦ ?_, fun u v ↦ ?_⟩
-    · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv,
+    · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv,
         ← e.map_prec, e.symm.map_prec, symm_apply_apply]
       exact congrArg e (h.prec_right (e.symm u) (e.symm v))
-    · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv,
+    · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv,
         ← e.map_prec, e.symm.map_prec, symm_apply_apply]
       exact congrArg e (h.prec_left (e.symm u) (e.symm v))
-    · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv,
+    · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv,
         ← e.map_succ, e.symm.map_succ, symm_apply_apply]
       exact congrArg e (h.succ_right (e.symm u) (e.symm v))
-    · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv,
+    · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv,
         ← e.map_succ, e.symm.map_succ, symm_apply_apply]
       exact congrArg e (h.succ_left (e.symm u) (e.symm v))
 

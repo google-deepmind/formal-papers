@@ -47,6 +47,11 @@ dividing by `k! l!`, requiring no factorial invertibility in `R`.
   Leibniz derivation rules for endomorphism derivations and Lie algebra actions.
 * `AlternatingMap.exists_pairedWedge_ne_zero`, `AlternatingMap.exists_pairedWedge_not_comm`:
   non-vacuity and non-commutativity witnesses on `ℤ × ℤ`.
+
+## References
+
+* R. Azuaje, *Contact canonoid maps and their conserved and dissipated quantities*,
+  arXiv:2609.18661 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,7 +65,7 @@ section Combinatorics
 
 private lemma modSumCongr_eq_one_of_isEmpty_right {α β : Type*} [IsEmpty β]
     (q : Perm.ModSumCongr α β) : q = Quotient.mk'' 1 := by
-  induction q using Quotient.inductionOn' with | h σ =>
+  induction q using Quotient.inductionOn with | h σ =>
   apply Quotient.sound'; rw [QuotientGroup.leftRel_apply]
   refine ⟨((Equiv.sumEmpty α β).permCongr σ⁻¹, 1), ?_⟩
   ext (a | b)
@@ -70,7 +75,7 @@ private lemma modSumCongr_eq_one_of_isEmpty_right {α β : Type*} [IsEmpty β]
 
 private lemma modSumCongr_eq_one_of_isEmpty_left {α β : Type*} [IsEmpty α]
     (q : Perm.ModSumCongr α β) : q = Quotient.mk'' 1 := by
-  induction q using Quotient.inductionOn' with | h σ =>
+  induction q using Quotient.inductionOn with | h σ =>
   apply Quotient.sound'; rw [QuotientGroup.leftRel_apply]
   refine ⟨(1, (Equiv.emptySum α β).permCongr σ⁻¹), ?_⟩
   ext (a | b); · exact isEmptyElim a
@@ -192,8 +197,8 @@ private def modLeftEmb (k l : ℕ) :
     rw [QuotientGroup.leftRel_apply] at h ⊢
     rwa [← map_inv, ← map_mul, liftPermLeft_mem_range_iff]
   inj' q₁ q₂ h := by
-    induction q₁ using Quotient.inductionOn' with | h τ₁ =>
-    induction q₂ using Quotient.inductionOn' with | h τ₂ =>
+    induction q₁ using Quotient.inductionOn with | h τ₁ =>
+    induction q₂ using Quotient.inductionOn with | h τ₂ =>
     apply Quotient.sound'; have h' := Quotient.exact' h
     rw [QuotientGroup.leftRel_apply] at h' ⊢
     rwa [← map_inv, ← map_mul, liftPermLeft_mem_range_iff] at h'
@@ -211,21 +216,21 @@ private def modRightEmb (k l : ℕ) :
   toFun := Quotient.map' (fun τ ↦ shiftCycle k l * liftPermRight τ) fun _ _ h ↦
     shiftCycle_liftPermRight_rel_iff.mpr h
   inj' q₁ q₂ h := by
-    induction q₁ using Quotient.inductionOn' with | h τ₁ =>
-    induction q₂ using Quotient.inductionOn' with | h τ₂ =>
+    induction q₁ using Quotient.inductionOn with | h τ₁ =>
+    induction q₂ using Quotient.inductionOn with | h τ₂ =>
     exact Quotient.sound' (shiftCycle_liftPermRight_rel_iff.mp (Quotient.exact' h))
 
 private theorem modSumIsLeft_modLeftEmb {k l : ℕ}
     (q : Perm.ModSumCongr (Fin k) (Fin (l + 1))) :
     modSumIsLeft (modLeftEmb k l q) = true := by
-  induction q using Quotient.inductionOn' with | h τ =>
+  induction q using Quotient.inductionOn with | h τ =>
   change ((liftPermLeft τ)⁻¹ (.inl 0)).isLeft = true
   rw [Perm.inv_eq_iff_eq.mpr (liftPermLeft_inl_zero τ).symm]; rfl
 
 private theorem modSumIsLeft_modRightEmb {k l : ℕ}
     (q : Perm.ModSumCongr (Fin (k + 1)) (Fin l)) :
     modSumIsLeft (modRightEmb k l q) = false := by
-  induction q using Quotient.inductionOn' with | h τ =>
+  induction q using Quotient.inductionOn with | h τ =>
   change ((shiftCycle k l * liftPermRight τ)⁻¹ (.inl 0)).isLeft = false
   have h0 : (shiftCycle k l * liftPermRight τ) (.inr 0) = .inl 0 := by
     rw [Perm.mul_apply, liftPermRight_inr_zero, shiftCycle_inr_zero]
@@ -236,7 +241,7 @@ private theorem map_modLeftEmb_eq_filter {k l : ℕ} :
       Finset.univ.filter (fun q ↦ modSumIsLeft q = true) := by
   ext q; simp only [Finset.mem_map, Finset.mem_univ, true_and, Finset.mem_filter]
   refine ⟨fun ⟨p, hp⟩ ↦ hp ▸ modSumIsLeft_modLeftEmb p, fun hq ↦ ?_⟩
-  induction q using Quotient.inductionOn' with | h σ =>
+  induction q using Quotient.inductionOn with | h σ =>
   change (σ⁻¹ (.inl 0)).isLeft = true at hq
   rcases h0 : σ⁻¹ (.inl 0) with i₀ | j₀
   · let σ' := σ * Perm.sumCongrHom (Fin (k + 1)) (Fin (l + 1)) (swap 0 i₀, 1)
@@ -258,7 +263,7 @@ private theorem map_modRightEmb_eq_filter {k l : ℕ} :
       Finset.univ.filter (fun q ↦ modSumIsLeft q = false) := by
   ext q; simp only [Finset.mem_map, Finset.mem_univ, true_and, Finset.mem_filter]
   refine ⟨fun ⟨p, hp⟩ ↦ hp ▸ modSumIsLeft_modRightEmb p, fun hq ↦ ?_⟩
-  induction q using Quotient.inductionOn' with | h σ =>
+  induction q using Quotient.inductionOn with | h σ =>
   change (σ⁻¹ (.inl 0)).isLeft = false at hq
   rcases h0 : σ⁻¹ (.inl 0) with i₀ | j₀
   · simp [h0] at hq
@@ -466,7 +471,7 @@ theorem pairedWedge_compLinearMap {k l : ℕ} (B : N₁ →ₗ[R] N₂ →ₗ[R]
   simp only [pairedWedge_def, compLinearMap_apply, LinearMap.compAlternatingMap_apply,
     domDomCongr_apply, domCoprod_apply, sum_apply, map_sum]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  induction σ using Quotient.inductionOn' with | h σ =>
+  induction σ using Quotient.inductionOn with | h σ =>
   simp only [domCoprod.summand_mk'', smul_apply, MultilinearMap.domDomCongr_apply,
     MultilinearMap.domCoprod_apply, coe_multilinearMap, Function.comp_apply,
     LinearMap.map_smul_of_tower, TensorProduct.lift.tmul, compLinearMap_apply]
@@ -487,7 +492,7 @@ theorem compAlternatingMap_pairedWedge {k l : ℕ}
   simp only [pairedWedge_def, LinearMap.compAlternatingMap_apply, domDomCongr_apply,
     domCoprod_apply, sum_apply, map_sum]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  induction σ using Quotient.inductionOn' with | h σ =>
+  induction σ using Quotient.inductionOn with | h σ =>
   simp only [domCoprod.summand_mk'', smul_apply, MultilinearMap.domDomCongr_apply,
     MultilinearMap.domCoprod_apply, coe_multilinearMap, Function.comp_apply,
     LinearMap.map_smul_of_tower, TensorProduct.lift.tmul, LinearMap.compAlternatingMap_apply, hL]
@@ -606,7 +611,7 @@ private theorem summand_modLeftEmb {k l : ℕ} (B : N₁ →ₗ[R] N₂ →ₗ[R
       TensorProduct.lift B
         (domCoprod.summand (φ.curryLeft x) ψ p
           ((w ∘ Fin.cast (show k + (l + 1) = k + 1 + l by omega)) ∘ finSumFinEquiv)) := by
-  induction p using Quotient.inductionOn' with | h τ =>
+  induction p using Quotient.inductionOn with | h τ =>
   change TensorProduct.lift B
       (domCoprod.summand φ ψ (Quotient.mk'' (liftPermLeft τ))
         (Matrix.vecCons x w ∘ finSumFinEquiv)) = _
@@ -639,7 +644,7 @@ private theorem summand_modRightEmb {k l : ℕ} (B : N₁ →ₗ[R] N₂ →ₗ[
         (domCoprod.summand φ ψ (modRightEmb k l p) (Matrix.vecCons x w ∘ finSumFinEquiv)) =
       (-1 : ℤ) ^ (k + 1) • TensorProduct.lift B
         (domCoprod.summand φ (ψ.curryLeft x) p (w ∘ finSumFinEquiv)) := by
-  induction p using Quotient.inductionOn' with | h τ =>
+  induction p using Quotient.inductionOn with | h τ =>
   change TensorProduct.lift B
       (domCoprod.summand φ ψ (Quotient.mk'' (shiftCycle k l * liftPermRight τ))
         (Matrix.vecCons x w ∘ finSumFinEquiv)) = _
@@ -752,7 +757,7 @@ theorem pairedWedge_flip {k l : ℕ} (B : N₁ →ₗ[R] N₂ →ₗ[R] N₃)
       simp only [domDomCongr_apply, pairedWedge_zero_deg_right, LinearMap.compAlternatingMap_apply,
         LinearMap.flip_apply, Nat.zero_mul, pow_zero, one_smul, pairedWedge_zero_deg_left_apply]
       exact congrArg (B (φ' 0)) (congrArg ψ'
-        (funext fun i ↦ congrArg v (Fin.ext (Nat.zero_add i.1).symm)))
+        (funext fun i ↦ congrArg v (Fin.ext (Nat.zero_add i.val).symm)))
     | succ a =>
       cases b with
       | zero =>
@@ -1005,7 +1010,7 @@ theorem lie_pairedWedge {k l : ℕ} {B : N₁ →ₗ[R] N₂ →ₗ[R] N₃} (x 
     simp only [pairedWedge_def, LinearMap.compAlternatingMap_apply, domDomCongr_apply,
       domCoprod_apply, sum_apply, map_sum, add_apply, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
-    induction q using Quotient.inductionOn' with | h σ =>
+    induction q using Quotient.inductionOn with | h σ =>
     simp [domCoprod.summand_mk'', smul_apply, hB, smul_add]
   simp only [lie_def, LinearMap.compAlternatingMapₗ_apply, hval,
     LinearMap.alternatingDerivation_pairedWedge, pairedWedge_sub_left, pairedWedge_sub_right]

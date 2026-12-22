@@ -13,7 +13,11 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.DistributionalLaplacian
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.FourierMultiplier
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Complexification
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Decay
+import TauCeti.MeasureTheory.Function.Lp.Convolution.DilationAverage
+import TauCeti.MeasureTheory.Function.Lp.Convolution.SelfAdjoint
 
 /-!
 # Costabel Newtonian Potentials and Smooth Helmholtz Decomposition
@@ -654,7 +658,7 @@ lemma eLpNorm_partial_partial_newtonianKernel3_conv_le {f : Euclid3 → ℝ}
     rw [hfd_apply]
     simp [Matrix.cons_val_zero, Matrix.cons_val_one, ContinuousLinearMap.comp_apply,
       Complex.ofRealCLM_apply]
-  have hmult := TauCeti.coeFn_fourierMultiplierCLM_hessianSymbolLp_toLp (by decide : 3 ≤ 3)
+  have hmult := TauCeti.coeFn_fourierMultiplierCLM_hessianSymbolLp_toLp (by decide : 3 = 1 ∨ 3 ≤ 3)
     hfc_cd hfc_supp ei ej
   have hnorm_sym : ‖TauCeti.hessianSymbolLp ei ej‖ ≤ 1 := by
     refine (TauCeti.norm_hessianSymbolLp_le ei ej).trans_eq ?_

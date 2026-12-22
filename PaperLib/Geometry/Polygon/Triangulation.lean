@@ -31,6 +31,11 @@ every simple planar polygon, and concrete positive and negative witnesses.
 * `Polygon.exists_polyhedralSubdivision_{unitSquareComplex,dartComplex}`,
   `PaperLib.Polygon.exists_refineByHyperplane_unitSquare`,
   `PaperLib.Polygon.not_isPolyhedralSubdivision_overlapping_rectangles`.
+
+## References
+
+* Adrian Göß, Jan Krause, Martina Kuchlbauer, Tobias Kuen, *On convex envelopes of bilinear
+  terms over polygonal domains*, arXiv:2610.39826 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

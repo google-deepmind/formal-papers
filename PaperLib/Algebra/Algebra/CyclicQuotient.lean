@@ -1,7 +1,9 @@
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Data.Matrix.Basis
 public import Mathlib.Data.ZMod.Defs
+public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.Algebra.Algebra.CyclicQuotient
 public import TauCeti.Algebra.Algebra.OuterAut
 
@@ -19,13 +21,13 @@ Hochschild homology):
    `TauCeti.tracialLinearMapSubmodule` together with the `k`-linear equivalence
    `TauCeti.cyclicQuotientLiftEquiv`.
 2. **Functoriality, outer automorphism action, commutativity, opposite rings, and products**:
-   functorial pushforward `TauCeti.cyclicQuotientMap` and isomorphism transport
-   `TauCeti.cyclicQuotientCongr` along multiplicative `k`-linear maps, invariance of cyclic
-   classes under unit conjugation and descent to a group homomorphism
+   uniqueness and general composition for upstream `TauCeti.cyclicQuotientMap`, isomorphism
+   transport `TauCeti.cyclicQuotientCongr` along multiplicative `k`-linear equivalences, invariance
+   of cyclic classes under unit conjugation and descent to a group homomorphism
    `TauCeti.outerAlgAutToCyclicQuotientAut` on `TauCeti.OuterAlgAut k A`, vanishing of the
-   commutator submodule iff `A` is commutative (`TauCeti.commutatorSubmodule_eq_bot_iff` and
-   `TauCeti.cyclicQuotientEquivOfComm`), canonical opposite-ring identification
-   `TauCeti.cyclicQuotientOpEquiv`, and direct-product splitting
+   commutator submodule iff `A` is commutative (`TauCeti.commutatorSubmodule_eq_bot_iff`,
+   complementing upstream `TauCeti.cyclicQuotientEquivOfComm`), canonical opposite-ring
+   identification `TauCeti.cyclicQuotientOpEquiv`, and direct-product splitting
    `TauCeti.cyclicQuotientProdEquiv` without unitality or associativity hypotheses.
 3. **Canonical center action**: closure of `[A, A]_k` under central multiplication and the unital
    `k`-algebra homomorphism `TauCeti.centerToEndCyclicQuotient` from `Subalgebra.center k A` into
@@ -40,13 +42,13 @@ Hochschild homology):
 
 * `TauCeti.cyclicQuotientMk`, `TauCeti.cyclicQuotientLift`, `TauCeti.tracialLinearMapSubmodule`,
   `TauCeti.cyclicQuotientLiftEquiv`: universal tracial quotient API and linear equivalence.
-* `TauCeti.cyclicQuotientMap`, `TauCeti.cyclicQuotientCongr`: functoriality for multiplicative
-  `k`-linear homomorphisms and equivalences.
+* `TauCeti.eq_cyclicQuotientMap`, `TauCeti.cyclicQuotientMap_comp_of_apply`,
+  `TauCeti.cyclicQuotientCongr`: functoriality complements and isomorphism transport.
 * `TauCeti.conj_sub_self_mem_commutatorSubmodule`, `TauCeti.cyclicQuotientMk_conj`,
   `TauCeti.cyclicQuotientCongr_eq_refl_of_mem_innerAlgAut`, `TauCeti.algAutToCyclicQuotientAut`,
   `TauCeti.outerAlgAutToCyclicQuotientAut`: inner conjugation invariance and outer automorphism
   representation on `A ⧸ [A, A]_k`.
-* `TauCeti.commutatorSubmodule_eq_bot_iff`, `TauCeti.cyclicQuotientEquivOfComm`,
+* `TauCeti.commutatorSubmodule_eq_bot_iff`,
   `TauCeti.cyclicQuotientOpEquiv`, `TauCeti.mem_commutatorSubmodule_prod_iff`,
   `TauCeti.cyclicQuotientProdEquiv`: commutative, opposite, and direct-product identifications.
 * `TauCeti.mul_mem_commutatorSubmodule_of_mem_center`, `TauCeti.centerToEndCyclicQuotient`:
@@ -209,11 +211,11 @@ def cyclicQuotientLiftEquiv :
           congrArg g (cyclicQuotientMk_mul_comm x y)⟩
       map_add' := fun _ _ ↦ Subtype.ext <| LinearMap.ext fun _ ↦ rfl
       map_smul' := fun _ _ ↦ Subtype.ext <| LinearMap.ext fun _ ↦ rfl }
-    { toFun := fun f ↦ cyclicQuotientLift f.1 (mem_tracialLinearMapSubmodule_iff.mp f.2)
+    { toFun := fun f ↦ cyclicQuotientLift f.val (mem_tracialLinearMapSubmodule_iff.mp f.property)
       map_add' := fun _ _ ↦ cyclicQuotient_hom_ext fun _ ↦ rfl
       map_smul' := fun _ _ ↦ cyclicQuotient_hom_ext fun _ ↦ rfl }
     (LinearMap.ext fun f ↦ Subtype.ext <|
-      cyclicQuotientLift_comp_mk f.1 (mem_tracialLinearMapSubmodule_iff.mp f.2))
+      cyclicQuotientLift_comp_mk f.val (mem_tracialLinearMapSubmodule_iff.mp f.property))
     (LinearMap.ext fun _ ↦ cyclicQuotient_hom_ext fun _ ↦ rfl)
 
 variable {k A M}
@@ -238,7 +240,7 @@ recovers the universal descent `TauCeti.cyclicQuotientLift` of `f`. -/
 @[simp, grind =]
 theorem cyclicQuotientLiftEquiv_symm_apply (f : tracialLinearMapSubmodule k A M) :
     (cyclicQuotientLiftEquiv k A M).symm f =
-      cyclicQuotientLift f.1 (mem_tracialLinearMapSubmodule_iff.mp f.2) := by
+      cyclicQuotientLift f.val (mem_tracialLinearMapSubmodule_iff.mp f.property) := by
   rfl
 
 end TracialEquiv
@@ -251,40 +253,12 @@ variable {k A B C F G E : Type*} [Ring k]
   [NonUnitalNonAssocRing A] [NonUnitalNonAssocRing B] [NonUnitalNonAssocRing C]
   [Module k A] [Module k B] [Module k C]
 
-/-- Functorial pushforward `A ⧸ [A, A]_k →ₗ[k] B ⧸ [B, B]_k` along any multiplicative `k`-linear
-map `f : A → B`. -/
-def cyclicQuotientMap [FunLike F A B] [MulHomClass F A B] [LinearMapClass F k A B] (f : F) :
-    cyclicQuotient k A →ₗ[k] cyclicQuotient k B :=
-  Submodule.mapQ (commutatorSubmodule k A) (commutatorSubmodule k B) (f : A →ₗ[k] B)
-    fun _ hx ↦ map_mem_commutatorSubmodule f hx
-
-/-- Explicit `Submodule.mapQ` definition of `TauCeti.cyclicQuotientMap`. -/
-theorem cyclicQuotientMap_def [FunLike F A B] [MulHomClass F A B] [LinearMapClass F k A B]
-    (f : F) :
-    cyclicQuotientMap (k := k) f =
-      Submodule.mapQ (commutatorSubmodule k A) (commutatorSubmodule k B) (f : A →ₗ[k] B)
-        (fun _ hx ↦ map_mem_commutatorSubmodule f hx) := by
-  rfl
-
-/-- `TauCeti.cyclicQuotientMap f` sends the class of `a` to the class of `f a`. -/
-@[simp, grind =]
-theorem cyclicQuotientMap_mk [FunLike F A B] [MulHomClass F A B] [LinearMapClass F k A B]
-    (f : F) (a : A) :
-    cyclicQuotientMap (k := k) f (cyclicQuotientMk k A a) = cyclicQuotientMk k B (f a) := by
-  rfl
-
 /-- Uniqueness of the induced map on cyclic quotients. -/
 theorem eq_cyclicQuotientMap [FunLike F A B] [MulHomClass F A B] [LinearMapClass F k A B]
     (f : F) {h : cyclicQuotient k A →ₗ[k] cyclicQuotient k B}
     (hh : ∀ a : A, h (cyclicQuotientMk k A a) = cyclicQuotientMk k B (f a)) :
-    h = cyclicQuotientMap (k := k) f :=
-  cyclicQuotient_hom_ext fun a ↦ (hh a).trans (cyclicQuotientMap_mk f a).symm
-
-/-- Functorial identity law for `TauCeti.cyclicQuotientMap`. -/
-@[simp]
-theorem cyclicQuotientMap_id :
-    cyclicQuotientMap (k := k) (NonUnitalAlgHom.id k A) = LinearMap.id :=
-  cyclicQuotient_hom_ext fun _ ↦ rfl
+    h = cyclicQuotientMap k f :=
+  cyclicQuotient_hom_ext fun a ↦ (hh a).trans (cyclicQuotientMap_mk k f a).symm
 
 /-- Composition law for `cyclicQuotientMap` along composable multiplicative `k`-linear maps. -/
 theorem cyclicQuotientMap_comp_of_apply {H : Type*}
@@ -292,23 +266,18 @@ theorem cyclicQuotientMap_comp_of_apply {H : Type*}
     [FunLike G B C] [MulHomClass G B C] [LinearMapClass G k B C]
     [FunLike H A C] [MulHomClass H A C] [LinearMapClass H k A C]
     (g : G) (f : F) (h : H) (hcomp : ∀ a : A, h a = g (f a)) :
-    cyclicQuotientMap (k := k) h =
-      (cyclicQuotientMap (k := k) g).comp (cyclicQuotientMap (k := k) f) :=
-  cyclicQuotient_hom_ext fun a ↦ by simp [hcomp a]
-
-/-- Functoriality of `cyclicQuotientMap` under composition of `NonUnitalAlgHom`s. -/
-theorem cyclicQuotientMap_comp (g : B →ₙₐ[k] C) (f : A →ₙₐ[k] B) :
-    cyclicQuotientMap (k := k) (g.comp f) =
-      (cyclicQuotientMap (k := k) g).comp (cyclicQuotientMap (k := k) f) :=
-  cyclicQuotientMap_comp_of_apply g f (g.comp f) fun _ ↦ rfl
+    cyclicQuotientMap k h =
+      (cyclicQuotientMap k g).comp (cyclicQuotientMap k f) :=
+  cyclicQuotient_hom_ext fun a ↦ by
+    simp [cyclicQuotientMk_def, hcomp]
 
 /-- Auxiliary inverse `NonUnitalAlgHom` attached to a multiplicative `k`-linear equivalence. -/
 private def invNonUnitalAlgHom [EquivLike E A B] [MulEquivClass E A B] [LinearEquivClass E k A B]
     (e : E) : B →ₙₐ[k] A where
-  toFun := (SemilinearEquivClass.semilinearEquiv e : A ≃ₗ[k] B).symm
-  map_smul' := map_smul (SemilinearEquivClass.semilinearEquiv e : A ≃ₗ[k] B).symm
-  map_zero' := map_zero (SemilinearEquivClass.semilinearEquiv e : A ≃ₗ[k] B).symm
-  map_add' := map_add (SemilinearEquivClass.semilinearEquiv e : A ≃ₗ[k] B).symm
+  toFun := (LinearEquiv.ofClass e : A ≃ₗ[k] B).symm
+  map_smul' := map_smul (LinearEquiv.ofClass e : A ≃ₗ[k] B).symm
+  map_zero' := map_zero (LinearEquiv.ofClass e : A ≃ₗ[k] B).symm
+  map_add' := map_add (LinearEquiv.ofClass e : A ≃ₗ[k] B).symm
   map_mul' x y := (MulEquivClass.toMulEquiv e).symm.map_mul' x y
 
 /-- Functorial `k`-linear equivalence `A ⧸ [A, A]_k ≃ₗ[k] B ⧸ [B, B]_k` induced by any
@@ -317,20 +286,22 @@ def cyclicQuotientCongr [EquivLike E A B] [MulEquivClass E A B] [LinearEquivClas
     (e : E) :
     cyclicQuotient k A ≃ₗ[k] cyclicQuotient k B :=
   LinearEquiv.ofLinearMap
-    (cyclicQuotientMap (k := k) e)
-    (cyclicQuotientMap (k := k) (invNonUnitalAlgHom (k := k) e))
+    (cyclicQuotientMap k e)
+    (cyclicQuotientMap k (invNonUnitalAlgHom (k := k) e))
     (cyclicQuotient_hom_ext fun b ↦ by
-      change cyclicQuotientMk k B (e (EquivLike.inv e b)) = cyclicQuotientMk k B b
-      rw [EquivLike.apply_inv_apply])
+      simp only [LinearMap.comp_apply, LinearMap.id_apply, cyclicQuotientMk_def,
+        Submodule.mkQ_apply, cyclicQuotientMap_mk]
+      exact congrArg (cyclicQuotientMk k B) (EquivLike.right_inv e b))
     (cyclicQuotient_hom_ext fun a ↦ by
-      change cyclicQuotientMk k A (EquivLike.inv e (e a)) = cyclicQuotientMk k A a
-      rw [EquivLike.inv_apply_apply])
+      simp only [LinearMap.comp_apply, LinearMap.id_apply, cyclicQuotientMk_def,
+        Submodule.mkQ_apply, cyclicQuotientMap_mk]
+      exact congrArg (cyclicQuotientMk k A) (EquivLike.left_inv e a))
 
 /-- Underlying `LinearMap` characterization of `TauCeti.cyclicQuotientCongr`. -/
 theorem cyclicQuotientCongr_def [EquivLike E A B] [MulEquivClass E A B]
     [LinearEquivClass E k A B] (e : E) :
     (cyclicQuotientCongr (k := k) e : cyclicQuotient k A →ₗ[k] cyclicQuotient k B) =
-      cyclicQuotientMap (k := k) e := by
+      cyclicQuotientMap k e := by
   rfl
 
 /-- `TauCeti.cyclicQuotientCongr e` sends the cyclic class of `a` to the cyclic class of
@@ -339,7 +310,7 @@ theorem cyclicQuotientCongr_def [EquivLike E A B] [MulEquivClass E A B]
 theorem cyclicQuotientCongr_mk [EquivLike E A B] [MulEquivClass E A B] [LinearEquivClass E k A B]
     (e : E) (a : A) :
     cyclicQuotientCongr (k := k) e (cyclicQuotientMk k A a) = cyclicQuotientMk k B (e a) := by
-  rfl
+  exact cyclicQuotientMap_mk k e a
 
 /-- `(TauCeti.cyclicQuotientCongr e).symm` sends the cyclic class of `b` to the cyclic class of
 `EquivLike.inv e b`. -/
@@ -348,7 +319,7 @@ theorem cyclicQuotientCongr_symm_mk [EquivLike E A B] [MulEquivClass E A B]
     [LinearEquivClass E k A B] (e : E) (b : B) :
     (cyclicQuotientCongr (k := k) e).symm (cyclicQuotientMk k B b) =
       cyclicQuotientMk k A (EquivLike.inv e b) := by
-  rfl
+  exact cyclicQuotientMap_mk k (invNonUnitalAlgHom (k := k) e) b
 
 end Functoriality
 
@@ -382,7 +353,7 @@ variable (k A) in
 def algAutToCyclicQuotientAut :
     (A ≃ₐ[k] A) →* (cyclicQuotient k A ≃ₗ[k] cyclicQuotient k A) where
   toFun φ := cyclicQuotientCongr (k := k) φ
-  map_one' := LinearEquiv.toLinearMap_injective <| cyclicQuotient_hom_ext fun _ ↦ rfl
+  map_one' := LinearEquiv.toLinearMap_injective <| cyclicQuotient_hom_ext fun _ ↦ by simp
   map_mul' φ ψ := LinearEquiv.toLinearMap_injective <| cyclicQuotient_hom_ext fun x ↦ by
     simp [AlgEquiv.mul_apply, mul_apply_eq_comp]
 
@@ -437,44 +408,6 @@ theorem commutatorSubmodule_eq_bot_iff :
   simpa [LinearMap.ker_id] using commutatorSubmodule_le_ker_iff (LinearMap.id : A →ₗ[k] A)
 
 end CommutativeSemiring
-
-section NonUnitalNonAssocCommRing
-
-variable (k A : Type*) [Ring k] [NonUnitalNonAssocCommRing A] [Module k A]
-
-/-- When `A` is a commutative (not necessarily unital or associative) ring, the cyclic quotient
-`A ⧸ [A, A]_k` is canonically `k`-linearly isomorphic to `A` via universal descent of `id` and
-inverse `cyclicQuotientMk k A`. -/
-def cyclicQuotientEquivOfComm : cyclicQuotient k A ≃ₗ[k] A :=
-  LinearEquiv.ofLinearMap
-    (cyclicQuotientLift LinearMap.id mul_comm)
-    (cyclicQuotientMk k A)
-    (LinearMap.ext fun _ ↦ rfl)
-    (cyclicQuotient_hom_ext fun _ ↦ rfl)
-
-variable {k A}
-
-/-- Underlying `LinearMap` characterization of `TauCeti.cyclicQuotientEquivOfComm`. -/
-theorem cyclicQuotientEquivOfComm_def :
-    (cyclicQuotientEquivOfComm k A : cyclicQuotient k A →ₗ[k] A) =
-      cyclicQuotientLift LinearMap.id mul_comm := by
-  rfl
-
-/-- When `A` is commutative, `TauCeti.cyclicQuotientEquivOfComm k A` sends the cyclic class of
-`x` to `x`. -/
-@[simp, grind =]
-theorem cyclicQuotientEquivOfComm_mk (x : A) :
-    cyclicQuotientEquivOfComm k A (cyclicQuotientMk k A x) = x := by
-  rfl
-
-/-- When `A` is commutative, `(TauCeti.cyclicQuotientEquivOfComm k A).symm` sends `x` to its
-cyclic class `TauCeti.cyclicQuotientMk k A x`. -/
-@[simp, grind =]
-theorem cyclicQuotientEquivOfComm_symm_apply (x : A) :
-    (cyclicQuotientEquivOfComm k A).symm x = cyclicQuotientMk k A x := by
-  rfl
-
-end NonUnitalNonAssocCommRing
 
 section Opposite
 
@@ -575,29 +508,31 @@ associative rings `A` and `B`. -/
 def cyclicQuotientProdEquiv :
     cyclicQuotient k (A × B) ≃ₗ[k] cyclicQuotient k A × cyclicQuotient k B :=
   LinearEquiv.ofLinearMap
-    ((cyclicQuotientMap (k := k) (NonUnitalAlgHom.fst k A B)).prod
-      (cyclicQuotientMap (k := k) (NonUnitalAlgHom.snd k A B)))
-    ((cyclicQuotientMap (k := k) (NonUnitalAlgHom.inl k A B)).coprod
-      (cyclicQuotientMap (k := k) (NonUnitalAlgHom.inr k A B)))
+    ((cyclicQuotientMap k (NonUnitalAlgHom.fst k A B)).prod
+      (cyclicQuotientMap k (NonUnitalAlgHom.snd k A B)))
+    ((cyclicQuotientMap k (NonUnitalAlgHom.inl k A B)).coprod
+      (cyclicQuotientMap k (NonUnitalAlgHom.inr k A B)))
     (LinearMap.ext fun ⟨q₁, q₂⟩ ↦ by
       obtain ⟨a, rfl⟩ := cyclicQuotientMk_surjective k A q₁
       obtain ⟨b, rfl⟩ := cyclicQuotientMk_surjective k B q₂
       refine Prod.ext ?_ ?_
-      · change cyclicQuotientMap (k := k) (NonUnitalAlgHom.fst k A B)
-            (cyclicQuotientMap (k := k) (NonUnitalAlgHom.inl k A B) (cyclicQuotientMk k A a) +
-              cyclicQuotientMap (k := k) (NonUnitalAlgHom.inr k A B) (cyclicQuotientMk k B b)) =
+      · change cyclicQuotientMap k (NonUnitalAlgHom.fst k A B)
+            (cyclicQuotientMap k (NonUnitalAlgHom.inl k A B) (cyclicQuotientMk k A a) +
+              cyclicQuotientMap k (NonUnitalAlgHom.inr k A B) (cyclicQuotientMk k B b)) =
           cyclicQuotientMk k A a
-        simp [← map_add]
-      · change cyclicQuotientMap (k := k) (NonUnitalAlgHom.snd k A B)
-            (cyclicQuotientMap (k := k) (NonUnitalAlgHom.inl k A B) (cyclicQuotientMk k A a) +
-              cyclicQuotientMap (k := k) (NonUnitalAlgHom.inr k A B) (cyclicQuotientMk k B b)) =
+        simp [cyclicQuotientMk_def, ← Submodule.Quotient.mk_add]
+      · change cyclicQuotientMap k (NonUnitalAlgHom.snd k A B)
+            (cyclicQuotientMap k (NonUnitalAlgHom.inl k A B) (cyclicQuotientMk k A a) +
+              cyclicQuotientMap k (NonUnitalAlgHom.inr k A B) (cyclicQuotientMk k B b)) =
           cyclicQuotientMk k B b
-        simp [← map_add])
+        simp [cyclicQuotientMk_def, ← Submodule.Quotient.mk_add])
     (cyclicQuotient_hom_ext fun p ↦ by
-      change cyclicQuotientMap (k := k) (NonUnitalAlgHom.inl k A B) (cyclicQuotientMk k A p.1) +
-          cyclicQuotientMap (k := k) (NonUnitalAlgHom.inr k A B) (cyclicQuotientMk k B p.2) =
+      change cyclicQuotientMap k (NonUnitalAlgHom.inl k A B)
+            (cyclicQuotientMap k (NonUnitalAlgHom.fst k A B) (cyclicQuotientMk k (A × B) p)) +
+          cyclicQuotientMap k (NonUnitalAlgHom.inr k A B)
+            (cyclicQuotientMap k (NonUnitalAlgHom.snd k A B) (cyclicQuotientMk k (A × B) p)) =
         cyclicQuotientMk k (A × B) p
-      simp [← map_add])
+      simp [cyclicQuotientMk_def, ← Submodule.Quotient.mk_add])
 
 variable {k A B}
 
@@ -605,8 +540,8 @@ variable {k A B}
 theorem cyclicQuotientProdEquiv_def :
     (cyclicQuotientProdEquiv k A B :
         cyclicQuotient k (A × B) →ₗ[k] cyclicQuotient k A × cyclicQuotient k B) =
-      (cyclicQuotientMap (k := k) (NonUnitalAlgHom.fst k A B)).prod
-        (cyclicQuotientMap (k := k) (NonUnitalAlgHom.snd k A B)) := by
+      (cyclicQuotientMap k (NonUnitalAlgHom.fst k A B)).prod
+        (cyclicQuotientMap k (NonUnitalAlgHom.snd k A B)) := by
   rfl
 
 /-- `TauCeti.cyclicQuotientProdEquiv k A B` sends the cyclic class of `p : A × B` to the pair of
@@ -615,7 +550,8 @@ component cyclic classes. -/
 theorem cyclicQuotientProdEquiv_mk (p : A × B) :
     cyclicQuotientProdEquiv k A B (cyclicQuotientMk k (A × B) p) =
       (cyclicQuotientMk k A p.1, cyclicQuotientMk k B p.2) := by
-  rfl
+  exact Prod.ext (cyclicQuotientMap_mk k (NonUnitalAlgHom.fst k A B) p)
+    (cyclicQuotientMap_mk k (NonUnitalAlgHom.snd k A B) p)
 
 /-- `(TauCeti.cyclicQuotientProdEquiv k A B).symm` sends a pair of cyclic classes of `a` and `b`
 to the cyclic class of `(a, b)`. -/
@@ -623,10 +559,10 @@ to the cyclic class of `(a, b)`. -/
 theorem cyclicQuotientProdEquiv_symm_mk (a : A) (b : B) :
     (cyclicQuotientProdEquiv k A B).symm (cyclicQuotientMk k A a, cyclicQuotientMk k B b) =
       cyclicQuotientMk k (A × B) (a, b) := by
-  change cyclicQuotientMap (k := k) (NonUnitalAlgHom.inl k A B) (cyclicQuotientMk k A a) +
-      cyclicQuotientMap (k := k) (NonUnitalAlgHom.inr k A B) (cyclicQuotientMk k B b) =
+  change cyclicQuotientMap k (NonUnitalAlgHom.inl k A B) (cyclicQuotientMk k A a) +
+      cyclicQuotientMap k (NonUnitalAlgHom.inr k A B) (cyclicQuotientMk k B b) =
     cyclicQuotientMk k (A × B) (a, b)
-  simp [← map_add]
+  simp [cyclicQuotientMk_def, ← Submodule.Quotient.mk_add]
 
 end ProdRing
 
@@ -658,7 +594,7 @@ homomorphism `Subalgebra.center k A →ₐ[k] Module.End k (cyclicQuotient k A)`
 def centerToEndCyclicQuotient :
     Subalgebra.center k A →ₐ[k] Module.End k (cyclicQuotient k A) where
   toFun z := Submodule.mapQ (commutatorSubmodule k A) (commutatorSubmodule k A)
-    (LinearMap.mulLeft k (z : A)) fun _ hc ↦ mul_mem_commutatorSubmodule_of_mem_center z.2 hc
+    (LinearMap.mulLeft k (z : A)) fun _ hc ↦ mul_mem_commutatorSubmodule_of_mem_center z.property hc
   map_one' := cyclicQuotient_hom_ext fun x ↦ by
     change cyclicQuotientMk k A ((1 : A) * x) = cyclicQuotientMk k A x
     rw [one_mul]
@@ -682,7 +618,7 @@ theorem centerToEndCyclicQuotient_def (z : Subalgebra.center k A) :
     centerToEndCyclicQuotient k A z =
       Submodule.mapQ (commutatorSubmodule k A) (commutatorSubmodule k A)
         (LinearMap.mulLeft k (z : A))
-        (fun _ hc ↦ mul_mem_commutatorSubmodule_of_mem_center z.2 hc) := by
+        (fun _ hc ↦ mul_mem_commutatorSubmodule_of_mem_center z.property hc) := by
   rfl
 
 /-- Central elements act on cyclic classes via left multiplication on representatives. -/

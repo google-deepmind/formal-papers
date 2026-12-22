@@ -1,7 +1,13 @@
 module
 
 public import PaperLib.Probability.VariationalSPDE.MonotoneCoercive
-public import TauCeti.Analysis.PDE.Parabolic.Galerkin
+public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Basic
+public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Convergence
+public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Dirichlet
+public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Eigenbasis
+public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Eigenfunction
+public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Projection
+public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Semidiscrete
 
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 

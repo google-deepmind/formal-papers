@@ -57,6 +57,11 @@ under standard Lean axioms:
   `Matrix.williamsonSixteen`, `Matrix.isHadamard_williamsonSixteen`,
   `Matrix.quadrupleDot_williamsonSixteen_witness`,
   `Matrix.not_isHadamardEquiv_williamsonSixteen_sylvesterSixteen`.
+
+## References
+
+* Makoto Araya, Masaaki Harada, Koji Momihara, *Hadamard matrices related to a certain series of
+  ternary self-dual codes*, arXiv:2205.15498 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

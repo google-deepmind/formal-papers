@@ -1,21 +1,16 @@
 module
 
-public import PaperLib.Analysis.WaveletMRA.DiscreteHaar.Basic
 public import PaperLib.Analysis.WaveletMRA.DiscreteHaar.MODWT
-public import PaperLib.Statistics.Nonparametric.SampleMedian
 
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Causal Haar *À Trous* Transform, Local Band Energies, and Fluctuation-to-Trend Ratio
+# Causal Haar *À Trous* Transform, Local Band Energies, and Wavelet Variance
 
 Foundational theory of the non-decimated causal Haar *à trous* wavelet transform on discrete-time
-signals `x : ℕ → ℝ`, local causal scale and band wavelet energies, and the median-normalized
-causal fluctuation-to-trend ratio:
+signals `x : ℕ → ℝ` and local causal scale energy, band energy, and wavelet variance:
 
 * `Analysis.atrousApprox`, `Analysis.atrousDetail`: scale-`j` causal Haar *à trous* moving-average
   approximation and inter-scale detail operators on `x : ℕ → ℝ`.
@@ -34,14 +29,21 @@ causal fluctuation-to-trend ratio:
   `Analysis.atrousWaveletVariance`: rolling causal window, scale energy, band energy, and wavelet
   variance with nonnegativity, disjoint union additivity, band monotonicity, and causal receptive
   field invariance (`Analysis.atrousBandEnergy_congr_window`).
-* `Analysis.atrousRecentWindow`, `Analysis.atrousWindowMedian`, `Analysis.atrousFluctuationRatio`:
-  causal sample-median trend baseline and fluctuation-to-trend ratio with positivity preservation,
-  positive scale invariance (`Analysis.atrousFluctuationRatio_smul_pos`), constant vanishing, and
-  concrete 4-point benchmarks (`Analysis.atrousFluctuationRatio_benchmark_increasing`,
-  `Analysis.atrousFluctuationRatio_benchmark_oscillating`).
+
+## References
+
+* M. J. Shensa, *The discrete wavelet transform: wedding the à trous and Mallat algorithms*,
+  IEEE Trans. Signal Process. 40 (1992), no. 10, 2464–2482, DOI `10.1109/78.157290`.
+* S. Mallat, *A Wavelet Tour of Signal Processing*, Academic Press, 2009,
+  DOI `10.1016/b978-0-12-374370-1.x0001-8`.
+* D. B. Percival and A. T. Walden, *Wavelet Methods for Time Series Analysis*,
+  Cambridge University Press, 2000, DOI `10.1017/cbo9780511841040`.
+* Dennis N. Páez-Chala, Alfred Peris, *Frequency Structure of AMM Liquidity Pools: A
+  Multiresolution Analysis of Regime Transitions*, arXiv:2610.29485 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Analysis
 
@@ -50,7 +52,7 @@ namespace Analysis
 /-- The scale-`j` causal Haar *à trous* (un-decimated moving-average) approximation of a discrete
 signal `x : ℕ → ℝ` at time `t : ℕ`, averaging the `2 ^ j` causal samples `x (t - k)` for
 `0 ≤ k < 2 ^ j`. -/
-noncomputable def atrousApprox (x : ℕ → ℝ) (j t : ℕ) : ℝ :=
+@[expose] noncomputable def atrousApprox (x : ℕ → ℝ) (j t : ℕ) : ℝ :=
   (∑ k ∈ Finset.range (2 ^ j), x (t - k)) / (2 ^ j : ℝ)
 
 /-- Definitional formula for `Analysis.atrousApprox`. -/
@@ -68,7 +70,7 @@ time index. -/
   rw [atrousApprox_def, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
   have hne : (2 : ℝ) ^ j ≠ 0 := by positivity
   push_cast
-  field_simp
+  exact mul_div_cancel_left₀ c hne
 
 /-- Additivity of `Analysis.atrousApprox` in the input signal. -/
 theorem atrousApprox_add (x y : ℕ → ℝ) (j t : ℕ) :
@@ -82,7 +84,7 @@ theorem atrousApprox_smul (c : ℝ) (x : ℕ → ℝ) (j t : ℕ) :
 
 /-- The scale-`j` causal Haar *à trous* detail coefficient of `x : ℕ → ℝ` at time `t : ℕ`,
 defined as the inter-scale difference `atrousApprox x (j - 1) t - atrousApprox x j t`. -/
-noncomputable def atrousDetail (x : ℕ → ℝ) (j t : ℕ) : ℝ :=
+@[expose] noncomputable def atrousDetail (x : ℕ → ℝ) (j t : ℕ) : ℝ :=
   atrousApprox x (j - 1) t - atrousApprox x j t
 
 /-- Definitional formula for `Analysis.atrousDetail`. -/
@@ -367,7 +369,7 @@ theorem atrousDetail_eq_modwtDetail_oneBased {N : ℕ} (f : Fin N → ℝ) (x : 
 
 /-- The causal rolling window of length `w : ℕ` ending at time `t : ℕ`, defined as the discrete
 closed interval `Finset.Icc (t + 1 - w) t`. -/
-def atrousCausalWindow (w t : ℕ) : Finset ℕ := Finset.Icc (t + 1 - w) t
+@[expose] def atrousCausalWindow (w t : ℕ) : Finset ℕ := Finset.Icc (t + 1 - w) t
 
 /-- Definitional equation for `Analysis.atrousCausalWindow`. -/
 theorem atrousCausalWindow_def (w t : ℕ) :
@@ -397,7 +399,7 @@ cardinality `w`. -/
 
 /-- Local scale-`j` causal Haar *à trous* wavelet energy of `x : ℕ → ℝ` over the rolling window
 of length `w : ℕ` ending at time `t : ℕ`. -/
-noncomputable def atrousScaleEnergy (x : ℕ → ℝ) (j w t : ℕ) : ℝ :=
+@[expose] noncomputable def atrousScaleEnergy (x : ℕ → ℝ) (j w t : ℕ) : ℝ :=
   ∑ s ∈ atrousCausalWindow w t, atrousDetail x j s ^ 2
 
 /-- Definitional equation for `Analysis.atrousScaleEnergy`. -/
@@ -446,7 +448,7 @@ theorem atrousScaleEnergy_congr_window {x y : ℕ → ℝ} {j w t : ℕ}
 
 /-- Local band-limited causal Haar *à trous* wavelet energy of `x : ℕ → ℝ` summed across scales
 `j ∈ B` over the rolling window of length `w : ℕ` ending at time `t : ℕ`. -/
-noncomputable def atrousBandEnergy (x : ℕ → ℝ) (B : Finset ℕ) (w t : ℕ) : ℝ :=
+@[expose] noncomputable def atrousBandEnergy (x : ℕ → ℝ) (B : Finset ℕ) (w t : ℕ) : ℝ :=
   ∑ j ∈ B, atrousScaleEnergy x j w t
 
 /-- Definitional equation for `Analysis.atrousBandEnergy`. -/
@@ -516,7 +518,7 @@ theorem atrousBandEnergy_congr_window {x y : ℕ → ℝ} {B : Finset ℕ} {J w 
 
 /-- Local scale-`j` causal Haar *à trous* wavelet variance of `x : ℕ → ℝ` over a rolling window of
 length `w : ℕ` ending at time `t : ℕ`, defined as `atrousScaleEnergy x j w t / (w : ℝ)`. -/
-noncomputable def atrousWaveletVariance (x : ℕ → ℝ) (j w t : ℕ) : ℝ :=
+@[expose] noncomputable def atrousWaveletVariance (x : ℕ → ℝ) (j w t : ℕ) : ℝ :=
   atrousScaleEnergy x j w t / (w : ℝ)
 
 /-- Definitional equation for `Analysis.atrousWaveletVariance`. -/
@@ -549,248 +551,5 @@ theorem atrousWaveletVariance_nonneg (x : ℕ → ℝ) (j w t : ℕ) :
     0 ≤ atrousWaveletVariance x j w t := by
   rw [atrousWaveletVariance_def]
   exact div_nonneg (atrousScaleEnergy_nonneg x j w t) (Nat.cast_nonneg _)
-
-/-! ### 4. Causal Fluctuation-to-Trend Ratio and Benchmarks -/
-
-/-- The recent causal window of length `2 ^ i` ending at time `t : ℕ`, indexed as a tuple
-`Fin (2 ^ i) → ℝ` sending `k` to `x (t + 1 - 2 ^ i + (k : ℕ))`. -/
-def atrousRecentWindow (x : ℕ → ℝ) (i t : ℕ) : Fin (2 ^ i) → ℝ :=
-  fun k ↦ x (t + 1 - 2 ^ i + (k : ℕ))
-
-/-- Definitional equation for `Analysis.atrousRecentWindow`. -/
-theorem atrousRecentWindow_def (x : ℕ → ℝ) (i t : ℕ) :
-    atrousRecentWindow x i t = fun k : Fin (2 ^ i) ↦ x (t + 1 - 2 ^ i + (k : ℕ)) := rfl
-
-/-- Coordinate evaluation of `Analysis.atrousRecentWindow`. -/
-@[simp] theorem atrousRecentWindow_apply (x : ℕ → ℝ) (i t : ℕ) (k : Fin (2 ^ i)) :
-    atrousRecentWindow x i t k = x (t + 1 - 2 ^ i + (k : ℕ)) := rfl
-
-/-- The causal trend baseline of `x : ℕ → ℝ` at scale `i : ℕ` and time `t : ℕ`, defined as the
-central order-statistic sample median of `Analysis.atrousRecentWindow x i t`. -/
-noncomputable def atrousWindowMedian (x : ℕ → ℝ) (i t : ℕ) : ℝ :=
-  ProbabilityTheory.centralSampleMedian (atrousRecentWindow x i t)
-
-/-- Definitional equation for `Analysis.atrousWindowMedian`. -/
-theorem atrousWindowMedian_def (x : ℕ → ℝ) (i t : ℕ) :
-    atrousWindowMedian x i t =
-      ProbabilityTheory.centralSampleMedian (atrousRecentWindow x i t) := rfl
-
-/-- On any constant signal `fun _ ↦ c`, `Analysis.atrousWindowMedian` evaluates to `c`. -/
-@[simp] theorem atrousWindowMedian_const (c : ℝ) (i t : ℕ) :
-    atrousWindowMedian (fun _ ↦ c) i t = c := by
-  rw [atrousWindowMedian_def]
-  exact ProbabilityTheory.centralSampleMedian_const c
-
-/-- At scale `0`, `Analysis.atrousWindowMedian x 0 t` recovers `x t`. -/
-@[simp] theorem atrousWindowMedian_zero (x : ℕ → ℝ) (t : ℕ) :
-    atrousWindowMedian x 0 t = x t := by
-  rw [atrousWindowMedian_def]
-  have h : atrousRecentWindow x 0 t = ![x t] := by
-    ext k
-    fin_cases k
-    simp
-  rw [h, ProbabilityTheory.centralSampleMedian_fin_one]
-
-/-- The causal fluctuation-to-trend ratio of `x : ℕ → ℝ` across scales `1 ≤ j ≤ i` at time
-`t : ℕ`, defined as
-`(∑ j ∈ Finset.Icc 1 i, |atrousDetail x j t|) / |atrousWindowMedian x i t|`. -/
-noncomputable def atrousFluctuationRatio (x : ℕ → ℝ) (i t : ℕ) : ℝ :=
-  (∑ j ∈ Finset.Icc 1 i, |atrousDetail x j t|) / |atrousWindowMedian x i t|
-
-/-- Definitional equation for `Analysis.atrousFluctuationRatio`. -/
-theorem atrousFluctuationRatio_def (x : ℕ → ℝ) (i t : ℕ) :
-    atrousFluctuationRatio x i t =
-      (∑ j ∈ Finset.Icc 1 i, |atrousDetail x j t|) / |atrousWindowMedian x i t| := rfl
-
-/-- At scale `0`, the empty detail sum makes `Analysis.atrousFluctuationRatio x 0 t` vanish. -/
-@[simp] theorem atrousFluctuationRatio_zero (x : ℕ → ℝ) (t : ℕ) :
-    atrousFluctuationRatio x 0 t = 0 := by
-  simp [atrousFluctuationRatio_def]
-
-/-- Strict positivity of `Analysis.atrousWindowMedian`: if `2 ^ i ≤ t` and `x` is strictly positive
-on `Finset.Icc (t + 1 - 2 ^ i) t`, then `0 < atrousWindowMedian x i t`. -/
-theorem atrousWindowMedian_pos_of_pos {x : ℕ → ℝ} {i t : ℕ} (ht : 2 ^ i ≤ t)
-    (hx : ∀ s ∈ Finset.Icc (t + 1 - 2 ^ i) t, 0 < x s) :
-    0 < atrousWindowMedian x i t := by
-  rw [atrousWindowMedian_def]
-  refine ProbabilityTheory.centralSampleMedian_pos_of_forall_pos fun k ↦ ?_
-  rw [atrousRecentWindow_apply]
-  refine hx _ (Finset.mem_Icc.mpr ?_)
-  have hk : (k : ℕ) < 2 ^ i := k.isLt
-  have hpow : 1 ≤ 2 ^ i := Nat.one_le_two_pow
-  omega
-
-/-- When `2 ^ i ≤ t` and `x` is strictly positive on `Finset.Icc (t + 1 - 2 ^ i) t`, the absolute
-value around the median denominator drops out:
-`atrousFluctuationRatio x i t =
-  (∑ j ∈ Finset.Icc 1 i, |atrousDetail x j t|) / atrousWindowMedian x i t`. -/
-theorem atrousFluctuationRatio_eq_div_of_pos {x : ℕ → ℝ} {i t : ℕ} (ht : 2 ^ i ≤ t)
-    (hx : ∀ s ∈ Finset.Icc (t + 1 - 2 ^ i) t, 0 < x s) :
-    atrousFluctuationRatio x i t =
-      (∑ j ∈ Finset.Icc 1 i, |atrousDetail x j t|) / atrousWindowMedian x i t := by
-  rw [atrousFluctuationRatio_def, abs_of_pos (atrousWindowMedian_pos_of_pos ht hx)]
-
-/-- Nonnegativity of `Analysis.atrousFluctuationRatio` for all signals, scales, and times. -/
-theorem atrousFluctuationRatio_nonneg (x : ℕ → ℝ) (i t : ℕ) :
-    0 ≤ atrousFluctuationRatio x i t := by
-  rw [atrousFluctuationRatio_def]
-  exact div_nonneg (Finset.sum_nonneg fun j _ ↦ abs_nonneg _) (abs_nonneg _)
-
-/-- Positive scale invariance of `Analysis.atrousFluctuationRatio`: multiplying `x` by any
-`c > 0` leaves `atrousFluctuationRatio x i t` unchanged. -/
-theorem atrousFluctuationRatio_smul_pos {c : ℝ} (hc : 0 < c) (x : ℕ → ℝ) (i t : ℕ) :
-    atrousFluctuationRatio (fun s ↦ c * x s) i t = atrousFluctuationRatio x i t := by
-  rw [atrousFluctuationRatio_def, atrousFluctuationRatio_def]
-  have hnum : ∑ j ∈ Finset.Icc 1 i, |atrousDetail (fun s ↦ c * x s) j t| =
-      c * ∑ j ∈ Finset.Icc 1 i, |atrousDetail x j t| := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [atrousDetail_smul, abs_mul, abs_of_pos hc]
-  have hwin : atrousRecentWindow (fun s ↦ c * x s) i t =
-      fun k ↦ c * atrousRecentWindow x i t k := rfl
-  have hmed : |atrousWindowMedian (fun s ↦ c * x s) i t| =
-      c * |atrousWindowMedian x i t| := by
-    rw [atrousWindowMedian_def, hwin,
-      ProbabilityTheory.centralSampleMedian_smul hc.le (atrousRecentWindow x i t),
-      ← atrousWindowMedian_def, abs_mul, abs_of_pos hc]
-  rw [hnum, hmed, mul_div_mul_left _ _ hc.ne']
-
-/-- On any constant signal `fun _ ↦ c`, `Analysis.atrousFluctuationRatio` vanishes identically. -/
-@[simp] theorem atrousFluctuationRatio_const (c : ℝ) (i t : ℕ) :
-    atrousFluctuationRatio (fun _ ↦ c) i t = 0 := by
-  simp [atrousFluctuationRatio_def]
-
-/-- Strict causality of `Analysis.atrousFluctuationRatio`: for `2 ^ i ≤ t`,
-`atrousFluctuationRatio x i t` depends only on the values of `x` in `Finset.Icc (t + 1 - 2 ^ i) t`.
--/
-theorem atrousFluctuationRatio_congr_window {x y : ℕ → ℝ} {i t : ℕ} (ht : 2 ^ i ≤ t)
-    (h : ∀ s ∈ Finset.Icc (t + 1 - 2 ^ i) t, x s = y s) :
-    atrousFluctuationRatio x i t = atrousFluctuationRatio y i t := by
-  rw [atrousFluctuationRatio_def, atrousFluctuationRatio_def]
-  have hnum : ∑ j ∈ Finset.Icc 1 i, |atrousDetail x j t| =
-      ∑ j ∈ Finset.Icc 1 i, |atrousDetail y j t| := by
-    refine Finset.sum_congr rfl fun j hj ↦ ?_
-    rw [Finset.mem_Icc] at hj
-    have hpow : 2 ^ j ≤ 2 ^ i := Nat.pow_le_pow_right (by norm_num) hj.2
-    congr 1
-    exact atrousDetail_congr_window hj.1 (hpow.trans ht) fun s hs ↦
-      h s (Finset.mem_Icc.mpr (by rw [Finset.mem_Icc] at hs; omega))
-  have hwin : atrousRecentWindow x i t = atrousRecentWindow y i t := by
-    ext k
-    rw [atrousRecentWindow_apply, atrousRecentWindow_apply]
-    refine h _ (Finset.mem_Icc.mpr ?_)
-    have hk : (k : ℕ) < 2 ^ i := k.isLt
-    have hpow : 1 ≤ 2 ^ i := Nat.one_le_two_pow
-    omega
-  rw [hnum, atrousWindowMedian_def, atrousWindowMedian_def, hwin]
-
-private lemma orderStatistic_of_monotone {n : ℕ} (k : Fin n) {w : Fin n → ℝ} (hw : Monotone w) :
-    TauCeti.orderStatistic k w = w k := by
-  refine le_antisymm ?_ ?_
-  · rw [TauCeti.orderStatistic_le_iff]
-    have hsub : Finset.Iic k ⊆ Finset.univ.filter fun i : Fin n ↦ w i ≤ w k := by
-      intro i hi
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ i, hw (Finset.mem_Iic.mp hi)⟩
-    have hcard : (k : ℕ) + 1 ≤ Finset.card (Finset.univ.filter fun i : Fin n ↦ w i ≤ w k) := by
-      simpa [Fin.card_Iic] using Finset.card_le_card hsub
-    omega
-  · refine not_lt.mp fun hlt ↦ ?_
-    rw [TauCeti.orderStatistic_lt_iff] at hlt
-    have hsub : (Finset.univ.filter fun i : Fin n ↦ w i < w k) ⊆ Finset.Iio k := by
-      intro i hi
-      rw [Finset.mem_filter] at hi
-      rw [Finset.mem_Iio]
-      exact lt_of_not_ge fun hki ↦ not_lt_of_ge (hw hki) hi.2
-    have hcard : Finset.card (Finset.univ.filter fun i : Fin n ↦ w i < w k) ≤ (k : ℕ) := by
-      simpa [Fin.card_Iio] using Finset.card_le_card hsub
-    omega
-
-/-- Closed-form 4-point evaluation of `Analysis.atrousFluctuationRatio x 2 t` at any time `t ≥ 3`
-in terms of `x (t - 3), x (t - 2), x (t - 1), x t`. -/
-theorem atrousFluctuationRatio_two_eq (x : ℕ → ℝ) {t : ℕ} (ht : 3 ≤ t) :
-    atrousFluctuationRatio x 2 t =
-      (|(x t - x (t - 1)) / 2| + |(x t + x (t - 1) - x (t - 2) - x (t - 3)) / 4|) /
-        |ProbabilityTheory.centralSampleMedian ![x (t - 3), x (t - 2), x (t - 1), x t]| := by
-  rw [atrousFluctuationRatio_def, Finset.sum_Icc_succ_top (by omega : 1 ≤ 2), Finset.Icc_self,
-    Finset.sum_singleton]
-  have ha1 : atrousApprox x 1 t = (x t + x (t - 1)) / 2 := by
-    rw [atrousApprox_def]
-    simp [Finset.sum_range_succ]
-  have ha2 : atrousApprox x 2 t = (x t + x (t - 1) + x (t - 2) + x (t - 3)) / 4 := by
-    rw [atrousApprox_def]
-    simp [Finset.sum_range_succ]
-    ring
-  have hd1 : atrousDetail x 1 t = (x t - x (t - 1)) / 2 := by
-    rw [atrousDetail_succ, atrousApprox_zero, ha1]
-    ring
-  have hd2 : atrousDetail x 2 t = (x t + x (t - 1) - x (t - 2) - x (t - 3)) / 4 := by
-    rw [atrousDetail_succ, ha1, ha2]
-    ring
-  have hwin : atrousRecentWindow x 2 t = ![x (t - 3), x (t - 2), x (t - 1), x t] := by
-    ext k
-    rw [atrousRecentWindow_apply]
-    fin_cases k <;> dsimp <;> congr 1 <;> omega
-  rw [hd1, hd2, atrousWindowMedian_def, hwin]
-
-/-- Concrete 4-point increasing-trend benchmark: on the causal window `(100, 102, 106, 112)` at
-scale `i = 2` and time `t = 3`, the detail magnitudes are `3` and `4` and the sample median is
-`104`, yielding `atrousFluctuationRatio x 2 3 = 7 / 104`. -/
-theorem atrousFluctuationRatio_benchmark_increasing :
-    let x : ℕ → ℝ := fun n ↦ match n with
-      | 0 => 100
-      | 1 => 102
-      | 2 => 106
-      | 3 => 112
-      | _ => 0
-    atrousFluctuationRatio x 2 3 = 7 / 104 := by
-  intro x
-  rw [atrousFluctuationRatio_two_eq x (by omega)]
-  have hwin : (![x (3 - 3), x (3 - 2), x (3 - 1), x 3] : Fin 4 → ℝ) = ![100, 102, 106, 112] := by
-    ext k
-    fin_cases k <;> simp [x]
-  have hmono : Monotone (![100, 102, 106, 112] : Fin 4 → ℝ) := by
-    intro a b hab
-    fin_cases a <;> fin_cases b <;> simp_all <;> norm_num
-  have hmed : ProbabilityTheory.centralSampleMedian (![100, 102, 106, 112] : Fin 4 → ℝ) =
-      104 := by
-    rw [ProbabilityTheory.centralSampleMedian_two_mul 2,
-      orderStatistic_of_monotone ⟨1, by omega⟩ hmono,
-      orderStatistic_of_monotone ⟨2, by omega⟩ hmono]
-    norm_num
-  rw [hwin, hmed]
-  norm_num [x]
-
-/-- Concrete 4-point oscillating benchmark: on the causal window `(100, 101, 100, 101)` at scale
-`i = 2` and time `t = 3`, the detail magnitudes are `1 / 2` and `0` and the sample median is
-`201 / 2`, yielding `atrousFluctuationRatio x 2 3 = 1 / 201`. -/
-theorem atrousFluctuationRatio_benchmark_oscillating :
-    let x : ℕ → ℝ := fun n ↦ match n with
-      | 0 => 100
-      | 1 => 101
-      | 2 => 100
-      | 3 => 101
-      | _ => 0
-    atrousFluctuationRatio x 2 3 = 1 / 201 := by
-  intro x
-  rw [atrousFluctuationRatio_two_eq x (by omega)]
-  have hwin : (![x (3 - 3), x (3 - 2), x (3 - 1), x 3] : Fin 4 → ℝ) = ![100, 101, 100, 101] := by
-    ext k
-    fin_cases k <;> simp [x]
-  have hperm : (![100, 101, 100, 101] : Fin 4 → ℝ) ∘ Equiv.swap (1 : Fin 4) 2 =
-      ![100, 100, 101, 101] := by
-    ext k
-    fin_cases k <;> simp [Equiv.swap_apply_def]
-  have hmono : Monotone (![100, 100, 101, 101] : Fin 4 → ℝ) := by
-    intro a b hab
-    fin_cases a <;> fin_cases b <;> simp_all <;> norm_num
-  have hmed : ProbabilityTheory.centralSampleMedian (![100, 101, 100, 101] : Fin 4 → ℝ) =
-      201 / 2 := by
-    rw [← ProbabilityTheory.centralSampleMedian_comp_perm _ (Equiv.swap (1 : Fin 4) 2), hperm,
-      ProbabilityTheory.centralSampleMedian_two_mul 2,
-      orderStatistic_of_monotone ⟨1, by omega⟩ hmono,
-      orderStatistic_of_monotone ⟨2, by omega⟩ hmono]
-    norm_num
-  rw [hwin, hmed]
-  norm_num [x]
 
 end Analysis

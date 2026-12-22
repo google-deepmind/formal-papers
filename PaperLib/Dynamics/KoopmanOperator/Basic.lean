@@ -4,7 +4,7 @@ public import PaperLib.Dynamics.Birkhoff.BochnerErgodic
 public import PaperLib.Dynamics.Ergodic.KoopmanSpectrum
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
-public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 import Mathlib.Analysis.CStarAlgebra.Spectrum
 import Mathlib.NumberTheory.Real.Irrational
@@ -60,6 +60,11 @@ operators:
   `MeasureTheory.irrationalRotation_koopmanL2CLM_two_not_mem_spectrum`,
   `MeasureTheory.stochasticKoopman_coinFlip_witness`,
   `MeasureTheory.exists_nontrivial_unitary_koopmanL2CLM`.
+
+## References
+
+* Maria Bou-Sakr-El-Tayar, Jason J. Bramburger, Matthew J. Colbrook, *Weighted Birkhoff Averages
+  Accelerate Data-Driven Methods*, arXiv:2511.17772 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -674,11 +679,11 @@ private lemma sqrtTwo_unitAddCircle_ne_zero :
   simp [h0] at h
 
 private lemma fourier_one_sqrtTwo_ne_one :
-    @fourier 1 1 ((Real.sqrt 2 : ℝ) : AddCircle (1 : ℝ)) ≠ 1 := by
+    @AddCircle.fourier 1 1 ((Real.sqrt 2 : ℝ) : AddCircle (1 : ℝ)) ≠ 1 := by
   intro hc1
   exact sqrtTwo_unitAddCircle_ne_zero <|
     AddCircle.injective_toCircle one_ne_zero <| Subtype.ext <| by
-      simpa only [fourier_one] using hc1.trans (@fourier_eval_zero 1 1).symm
+      simpa only [AddCircle.fourier_one] using hc1.trans (@AddCircle.fourier_eval_zero 1 1).symm
 
 /-- **Unitarity witness for irrational circle rotation**: the `L²` Koopman operator of rotation by
 `√2` on `(AddCircle (1 : ℝ), AddCircle.haarAddCircle)` is unitary. -/
@@ -711,18 +716,18 @@ theorem irrationalRotation_koopmanL2CLM_fourier_one :
     let a : AddCircle (1 : ℝ) := ((Real.sqrt 2 : ℝ) : AddCircle (1 : ℝ))
     let U := koopmanL2CLM (a + ·)
       (measurePreserving_add_left AddCircle.haarAddCircle a)
-    fourierLp (T := 1) 2 1 ≠ 0 ∧
-      U (fourierLp (T := 1) 2 1) =
-        @fourier 1 1 a • fourierLp (T := 1) 2 1 ∧
-      @fourier 1 1 a ≠ 1 ∧
-      @fourier 1 1 a ∈ spectrum ℂ U := by
+    AddCircle.fourierLp (T := 1) 2 1 ≠ 0 ∧
+      U (AddCircle.fourierLp (T := 1) 2 1) =
+        @AddCircle.fourier 1 1 a • AddCircle.fourierLp (T := 1) 2 1 ∧
+      @AddCircle.fourier 1 1 a ≠ 1 ∧
+      @AddCircle.fourier 1 1 a ∈ spectrum ℂ U := by
   intro a U
-  have hne : fourierLp (T := 1) 2 1 ≠ 0 := by
+  have hne : AddCircle.fourierLp (T := 1) 2 1 ≠ 0 := by
     intro h0
-    have hnorm := (orthonormal_fourier (T := 1)).1 (1 : ℤ)
+    have hnorm := (AddCircle.orthonormal_fourier (T := 1)).1 (1 : ℤ)
     simp [h0] at hnorm
-  have heig : U (fourierLp (T := 1) 2 1) =
-      @fourier 1 1 a • fourierLp (T := 1) 2 1 := by
+  have heig : U (AddCircle.fourierLp (T := 1) 2 1) =
+      @AddCircle.fourier 1 1 a • AddCircle.fourierLp (T := 1) 2 1 := by
     simpa [U, koopmanL2CLM_apply, koopmanL2_def] using
       AddCircle.compMeasurePreservingₗᵢ_fourierLp (p := 1) a 1
   exact ⟨hne, heig, fourier_one_sqrtTwo_ne_one,
@@ -757,11 +762,11 @@ theorem exists_nontrivial_unitary_koopmanL2CLM :
   have hnt : Nontrivial (AddCircle (1 : ℝ)) := ⟨⟨0, a, sqrtTwo_unitAddCircle_ne_zero.symm⟩⟩
   have hrank : 1 < Module.rank ℂ (Lp ℂ 2 (@AddCircle.haarAddCircle 1 ⟨zero_lt_one⟩)) :=
     lt_of_lt_of_le Cardinal.one_lt_aleph0
-      ((orthonormal_fourier (T := 1)).linearIndependent.aleph0_le_rank)
+      ((AddCircle.orthonormal_fourier (T := 1)).linearIndependent.aleph0_le_rank)
   obtain ⟨_, _, hne1, hspec⟩ := irrationalRotation_koopmanL2CLM_fourier_one
   exact ⟨@AddCircle.haarAddCircle 1 ⟨zero_lt_one⟩, (a + ·),
     measurePreserving_add_left AddCircle.haarAddCircle a,
-    @fourier 1 1 a, hnt, inferInstance, hrank,
+    @AddCircle.fourier 1 1 a, hnt, inferInstance, hrank,
     irrationalRotation_koopmanL2CLM_mem_unitary,
     irrationalRotation_koopmanL2CLM_spectrum_subset,
     hne1, hspec, irrationalRotation_koopmanL2CLM_two_not_mem_spectrum⟩

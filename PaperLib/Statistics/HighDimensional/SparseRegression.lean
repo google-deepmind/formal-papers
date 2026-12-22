@@ -70,6 +70,9 @@ This module develops the geometric and non-asymptotic theory of $\ell_1$-penaliz
   `doi:10.1007/978-3-642-20192-9`.
 - M. J. Wainwright (2019), *High-Dimensional Statistics: A Non-Asymptotic Viewpoint*,
   Cambridge University Press, `doi:10.1017/9781108627771`.
+* Yuchen He, Namjoon Suh, Xiaoming Huo, Sungha Kang, Yajun Mei, *Asymptotic Theory of
+  $\ell_1$-Regularized PDE Identification from a Single Noisy Trajectory*, arXiv:2103.07045
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -130,13 +130,13 @@ theorem two_mul_loopCount {σ : Equiv.Perm (HalfEdge d)} (hσ : IsPairing σ) :
       simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, hσ.apply_apply]
       exact eq_comm
     let ρ : Equiv.Perm {x : HalfEdge d // x ∈ S} :=
-      { toFun := fun x ↦ ⟨σ x.1, (hpres x.1).mpr x.2⟩
-        invFun := fun x ↦ ⟨σ x.1, (hpres x.1).mpr x.2⟩
-        left_inv := fun x ↦ Subtype.ext (hσ.apply_apply x.1)
-        right_inv := fun x ↦ Subtype.ext (hσ.apply_apply x.1) }
+      { toFun := fun x ↦ ⟨σ x.val, (hpres x.val).mpr x.property⟩
+        invFun := fun x ↦ ⟨σ x.val, (hpres x.val).mpr x.property⟩
+        left_inv := fun x ↦ Subtype.ext (hσ.apply_apply x.val)
+        right_inv := fun x ↦ Subtype.ext (hσ.apply_apply x.val) }
     have hρ : IsPairing ρ :=
-      ⟨fun x ↦ Subtype.ext (hσ.apply_apply x.1),
-       fun x hx ↦ hσ.apply_ne x.1 (congrArg Subtype.val hx)⟩
+      ⟨fun x ↦ Subtype.ext (hσ.apply_apply x.val),
+       fun x hx ↦ hσ.apply_ne x.val (congrArg Subtype.val hx)⟩
     have h := even_card_of_isPairing hρ
     rw [Fintype.card_coe] at h
     exact h
@@ -214,13 +214,13 @@ theorem two_mul_multiPairCount {σ : Equiv.Perm (HalfEdge d)} (hσ : IsPairing �
     simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, edgeMult_comm hσ]
     exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h1.symm, h2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1.symm, h2⟩⟩
   let ρ : Equiv.Perm {p : V × V // p ∈ S} :=
-    { toFun := fun p ↦ ⟨(p.1.2, p.1.1), (hswap p.1).mpr p.2⟩
-      invFun := fun p ↦ ⟨(p.1.2, p.1.1), (hswap p.1).mpr p.2⟩
+    { toFun := fun p ↦ ⟨(p.val.2, p.val.1), (hswap p.val).mpr p.property⟩
+      invFun := fun p ↦ ⟨(p.val.2, p.val.1), (hswap p.val).mpr p.property⟩
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl }
   have hρ : IsPairing ρ :=
     ⟨fun ⟨⟨_, _⟩, _⟩ ↦ rfl, fun ⟨⟨u, v⟩, hp⟩ hEq ↦
-      (Finset.mem_filter.mp hp).2.1 (congrArg (fun q : {p : V × V // p ∈ S} ↦ q.1.1) hEq).symm⟩
+      (Finset.mem_filter.mp hp).2.1 (congrArg (fun q : {p : V × V // p ∈ S} ↦ q.val.1) hEq).symm⟩
   have heven : Even (orderedMultiPairCount σ) := by
     have h := even_card_of_isPairing hρ
     rw [Fintype.card_coe] at h
@@ -740,11 +740,11 @@ theorem card_pairingFinset_filter_loopCount_ge_mul_le
 `(Fin (2 * k) → HalfEdge d) × (Fin (2 * k) → HalfEdge d)` pair of endpoint vectors. -/
 private def doubleEdgeLeft {α : Type*} {k : ℕ}
     (f : Fin k → (α × α) × (α × α)) (i : Fin (2 * k)) : α :=
-  if h : i.1 < k then (f ⟨i.1, h⟩).1.1 else (f ⟨i.1 - k, by omega⟩).1.2
+  if h : i.val < k then (f ⟨i.val, h⟩).1.1 else (f ⟨i.val - k, by omega⟩).1.2
 
 private def doubleEdgeRight {α : Type*} {k : ℕ}
     (f : Fin k → (α × α) × (α × α)) (i : Fin (2 * k)) : α :=
-  if h : i.1 < k then (f ⟨i.1, h⟩).2.1 else (f ⟨i.1 - k, by omega⟩).2.2
+  if h : i.val < k then (f ⟨i.val, h⟩).2.1 else (f ⟨i.val - k, by omega⟩).2.2
 
 omit [Fintype V] [DecidableEq V] in
 /-- Extending a valid `k`-tuple of vertex-pair-disjoint double edges by a fresh double edge
@@ -855,62 +855,62 @@ private lemma injective_doubleEdge_snoc {k : ℕ} {σ : Equiv.Perm (HalfEdge d)}
   intro x₁ x₂ hx
   rcases x₁ with i₁ | i₁ <;> rcases x₂ with i₂ | i₂
   · simp only [Sum.elim_inl, doubleEdgeLeft] at hx
-    by_cases h₁ : i₁.1 < k + 1 <;> by_cases h₂ : i₂.1 < k + 1 <;>
+    by_cases h₁ : i₁.val < k + 1 <;> by_cases h₂ : i₂.val < k + 1 <;>
       simp only [h₁, h₂, ↓reduceDIte] at hx
-    · have ⟨hi, _, _⟩ := endpoint_eq_imp ⟨i₁.1, h₁⟩ ⟨i₂.1, h₂⟩ true true true true hx
+    · have ⟨hi, _, _⟩ := endpoint_eq_imp ⟨i₁.val, h₁⟩ ⟨i₂.val, h₂⟩ true true true true hx
       exact congrArg Sum.inl (Fin.ext (Fin.mk.inj hi))
     · have ⟨_, _, ht⟩ :=
-        endpoint_eq_imp ⟨i₁.1, h₁⟩ ⟨i₂.1 - (k + 1), by omega⟩ true true true false hx
+        endpoint_eq_imp ⟨i₁.val, h₁⟩ ⟨i₂.val - (k + 1), by omega⟩ true true true false hx
       exact absurd ht (by decide)
     · have ⟨_, _, ht⟩ :=
-        endpoint_eq_imp ⟨i₁.1 - (k + 1), by omega⟩ ⟨i₂.1, h₂⟩ true true false true hx
+        endpoint_eq_imp ⟨i₁.val - (k + 1), by omega⟩ ⟨i₂.val, h₂⟩ true true false true hx
       exact absurd ht (by decide)
-    · have ⟨hi, _, _⟩ := endpoint_eq_imp ⟨i₁.1 - (k + 1), by omega⟩ ⟨i₂.1 - (k + 1), by omega⟩
+    · have ⟨hi, _, _⟩ := endpoint_eq_imp ⟨i₁.val - (k + 1), by omega⟩ ⟨i₂.val - (k + 1), by omega⟩
         true true false false hx
-      have hv : i₁.1 - (k + 1) = i₂.1 - (k + 1) := Fin.mk.inj hi
+      have hv : i₁.val - (k + 1) = i₂.val - (k + 1) := Fin.mk.inj hi
       exact congrArg Sum.inl (Fin.ext (by omega))
   · simp only [Sum.elim_inl, Sum.elim_inr, doubleEdgeLeft, doubleEdgeRight] at hx
-    by_cases h₁ : i₁.1 < k + 1 <;> by_cases h₂ : i₂.1 < k + 1 <;>
+    by_cases h₁ : i₁.val < k + 1 <;> by_cases h₂ : i₂.val < k + 1 <;>
       simp only [h₁, h₂, ↓reduceDIte] at hx
-    · have ⟨_, hs, _⟩ := endpoint_eq_imp ⟨i₁.1, h₁⟩ ⟨i₂.1, h₂⟩ true false true true hx
+    · have ⟨_, hs, _⟩ := endpoint_eq_imp ⟨i₁.val, h₁⟩ ⟨i₂.val, h₂⟩ true false true true hx
       exact absurd hs (by decide)
     · have ⟨_, hs, _⟩ :=
-        endpoint_eq_imp ⟨i₁.1, h₁⟩ ⟨i₂.1 - (k + 1), by omega⟩ true false true false hx
+        endpoint_eq_imp ⟨i₁.val, h₁⟩ ⟨i₂.val - (k + 1), by omega⟩ true false true false hx
       exact absurd hs (by decide)
     · have ⟨_, hs, _⟩ :=
-        endpoint_eq_imp ⟨i₁.1 - (k + 1), by omega⟩ ⟨i₂.1, h₂⟩ true false false true hx
+        endpoint_eq_imp ⟨i₁.val - (k + 1), by omega⟩ ⟨i₂.val, h₂⟩ true false false true hx
       exact absurd hs (by decide)
-    · have ⟨_, hs, _⟩ := endpoint_eq_imp ⟨i₁.1 - (k + 1), by omega⟩ ⟨i₂.1 - (k + 1), by omega⟩
+    · have ⟨_, hs, _⟩ := endpoint_eq_imp ⟨i₁.val - (k + 1), by omega⟩ ⟨i₂.val - (k + 1), by omega⟩
         true false false false hx
       exact absurd hs (by decide)
   · simp only [Sum.elim_inl, Sum.elim_inr, doubleEdgeLeft, doubleEdgeRight] at hx
-    by_cases h₁ : i₁.1 < k + 1 <;> by_cases h₂ : i₂.1 < k + 1 <;>
+    by_cases h₁ : i₁.val < k + 1 <;> by_cases h₂ : i₂.val < k + 1 <;>
       simp only [h₁, h₂, ↓reduceDIte] at hx
-    · have ⟨_, hs, _⟩ := endpoint_eq_imp ⟨i₁.1, h₁⟩ ⟨i₂.1, h₂⟩ false true true true hx
+    · have ⟨_, hs, _⟩ := endpoint_eq_imp ⟨i₁.val, h₁⟩ ⟨i₂.val, h₂⟩ false true true true hx
       exact absurd hs (by decide)
     · have ⟨_, hs, _⟩ :=
-        endpoint_eq_imp ⟨i₁.1, h₁⟩ ⟨i₂.1 - (k + 1), by omega⟩ false true true false hx
+        endpoint_eq_imp ⟨i₁.val, h₁⟩ ⟨i₂.val - (k + 1), by omega⟩ false true true false hx
       exact absurd hs (by decide)
     · have ⟨_, hs, _⟩ :=
-        endpoint_eq_imp ⟨i₁.1 - (k + 1), by omega⟩ ⟨i₂.1, h₂⟩ false true false true hx
+        endpoint_eq_imp ⟨i₁.val - (k + 1), by omega⟩ ⟨i₂.val, h₂⟩ false true false true hx
       exact absurd hs (by decide)
-    · have ⟨_, hs, _⟩ := endpoint_eq_imp ⟨i₁.1 - (k + 1), by omega⟩ ⟨i₂.1 - (k + 1), by omega⟩
+    · have ⟨_, hs, _⟩ := endpoint_eq_imp ⟨i₁.val - (k + 1), by omega⟩ ⟨i₂.val - (k + 1), by omega⟩
         false true false false hx
       exact absurd hs (by decide)
   · simp only [Sum.elim_inr, doubleEdgeRight] at hx
-    by_cases h₁ : i₁.1 < k + 1 <;> by_cases h₂ : i₂.1 < k + 1 <;>
+    by_cases h₁ : i₁.val < k + 1 <;> by_cases h₂ : i₂.val < k + 1 <;>
       simp only [h₁, h₂, ↓reduceDIte] at hx
-    · have ⟨hi, _, _⟩ := endpoint_eq_imp ⟨i₁.1, h₁⟩ ⟨i₂.1, h₂⟩ false false true true hx
+    · have ⟨hi, _, _⟩ := endpoint_eq_imp ⟨i₁.val, h₁⟩ ⟨i₂.val, h₂⟩ false false true true hx
       exact congrArg Sum.inr (Fin.ext (Fin.mk.inj hi))
     · have ⟨_, _, ht⟩ :=
-        endpoint_eq_imp ⟨i₁.1, h₁⟩ ⟨i₂.1 - (k + 1), by omega⟩ false false true false hx
+        endpoint_eq_imp ⟨i₁.val, h₁⟩ ⟨i₂.val - (k + 1), by omega⟩ false false true false hx
       exact absurd ht (by decide)
     · have ⟨_, _, ht⟩ :=
-        endpoint_eq_imp ⟨i₁.1 - (k + 1), by omega⟩ ⟨i₂.1, h₂⟩ false false false true hx
+        endpoint_eq_imp ⟨i₁.val - (k + 1), by omega⟩ ⟨i₂.val, h₂⟩ false false false true hx
       exact absurd ht (by decide)
-    · have ⟨hi, _, _⟩ := endpoint_eq_imp ⟨i₁.1 - (k + 1), by omega⟩ ⟨i₂.1 - (k + 1), by omega⟩
+    · have ⟨hi, _, _⟩ := endpoint_eq_imp ⟨i₁.val - (k + 1), by omega⟩ ⟨i₂.val - (k + 1), by omega⟩
         false false false false hx
-      have hv : i₁.1 - (k + 1) = i₂.1 - (k + 1) := Fin.mk.inj hi
+      have hv : i₁.val - (k + 1) = i₂.val - (k + 1) := Fin.mk.inj hi
       exact congrArg Sum.inr (Fin.ext (by omega))
 
 /-- Every pairing `σ` satisfies `∏ j < k, 4 * (multiPairCount σ - j) ≤ #D_k`, where `D_k` is the
@@ -1094,8 +1094,8 @@ theorem card_pairingFinset_filter_multiPairCount_ge_mul_le
       (hall i).2.2.2.2.1⟩⟩, fun i ↦ ?_⟩
     simp only [doubleEdgeLeft, doubleEdgeRight]
     split_ifs with hi
-    · exact (hall ⟨i.1, hi⟩).2.2.2.2.2.1
-    · exact (hall ⟨i.1 - k, by omega⟩).2.2.2.2.2.2
+    · exact (hall ⟨i.val, hi⟩).2.2.2.2.2.1
+    · exact (hall ⟨i.val - k, by omega⟩).2.2.2.2.2.2
   let Inc' := GoodD.sigma fun f ↦ (pairingFinset (HalfEdge d)).filter fun σ ↦
     ∀ i : Fin (2 * k), σ (doubleEdgeLeft f i) = doubleEdgeRight f i
   have hInc_le : #Inc ≤ #Inc' := by

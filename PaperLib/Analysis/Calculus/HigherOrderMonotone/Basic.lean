@@ -92,6 +92,8 @@ This module develops the foundational theory of higher-order monotone (`n`-incre
   DOI: 10.2140/pjm.1971.36.81.
 * Dragoslav S. Mitrinović, *Analytic Inequalities*, Springer-Verlag, Berlin, 1970,
   DOI: 10.1007/978-3-642-99970-3.
+* Zsolt Páles, Tomasz Szostok, *Orderings on measures induced by higher-order monotone
+  functions*, arXiv:2503.21678 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1324,10 +1326,10 @@ theorem not_isNIncreasingOn_neg_pow_self_of_infinite {I : Set ℝ} (hI : I.Infin
     ¬ IsNIncreasingOn n I (fun t ↦ -t ^ n) := by
   intro hf
   let e := hI.natEmbedding
-  let x : Fin (n + 1) → ℝ := fun i ↦ (e i.val).1
+  let x : Fin (n + 1) → ℝ := fun i ↦ (e i.val).val
   have hx : _root_.Function.Injective x :=
     Subtype.val_injective.comp (e.injective.comp Fin.val_injective)
-  have hxI : ∀ i, x i ∈ I := fun i ↦ (e i.val).2
+  have hxI : ∀ i, x i ∈ I := fun i ↦ (e i.val).property
   have hdd := hf x hx hxI
   rw [PaperLib.Lagrange.dividedDiff_neg, PaperLib.Lagrange.dividedDiff_pow_self hx] at hdd
   linarith

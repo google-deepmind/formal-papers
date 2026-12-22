@@ -51,6 +51,11 @@ concrete sharpness witnesses on `pathGraph 4`, `⊤ : SimpleGraph (Fin 4)`, `cyc
 - **Concrete non-vacuity and sharpness witnesses**:
   `SimpleGraph.remoteness_pathGraph_four`, `SimpleGraph.remoteness_top_fin_four`,
   `SimpleGraph.remoteness_cycleGraph_four`, `Digraph.distRemoteness_directedCycle_fin_three`.
+
+## References
+
+* Peter Dankelmann, Sonwabile Mafunda, Sufiyan Mallu, *Remoteness of graphs with given size and
+  connectivity constraints*, arXiv:2405.15058 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

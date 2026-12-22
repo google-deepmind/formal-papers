@@ -3,6 +3,8 @@ module
 public import PaperLib.NumberTheory.ModularForms.JacobiTheta.CosineTheta
 public import PaperLib.NumberTheory.ModularForms.JacobiTheta.TrigTheta
 
+import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
+
 /-!
 # Classical Whittaker–Watson Jacobi Theta Functions $\theta_1, \theta_2, \theta_4$
 
@@ -53,6 +55,11 @@ $q = e^{i\pi\tau}$ for $\tau \in \mathbb{H}$) bridging directly to `jacobiTheta�
   `UpperHalfPlane.thetaOne_imag_transform`, `UpperHalfPlane.thetaOne_eq_const_mul_exp_qTheta`,
   `UpperHalfPlane.thetaOne_imag_sub_pi_div_two_ne_zero`,
   `UpperHalfPlane.thetaOne_imagAxis_ne_zero_of_mem_Ioo`, `UpperHalfPlane.thetaFour_real_pos`
+
+## References
+
+* Nataliya A. Balabanova, *A Hamiltonian approach for point vortices on non-orientable surfaces
+  II: the Klein bottle*, arXiv:2202.06175 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -357,7 +364,8 @@ theorem hasSum_thetaOne_int (τ : ℍ) (z : ℂ) :
     field_simp [hpi0]; ring
   have hsign : cexp ((n : ℂ) * ((π : ℂ) * Complex.I) + (π : ℂ) / 2 * Complex.I) =
       Complex.I * (-1 : ℂ) ^ n := by
-    rw [Complex.exp_add, Complex.exp_int_mul, Complex.exp_pi_mul_I, Complex.exp_pi_div_two_mul_I]
+    rw [Complex.exp_add, Complex.exp_intCast_mul, Complex.exp_pi_mul_I,
+        Complex.exp_pi_div_two_mul_I]
     ring
   rw [hexp, Complex.exp_add ((n : ℂ) * ((π : ℂ) * Complex.I) + (π : ℂ) / 2 * Complex.I), hsign,
     Complex.exp_add]
@@ -397,7 +405,7 @@ theorem hasSum_thetaOne_nat_sin (τ : ℍ) (z : ℂ) :
     have hexp : cexp (2 * (π : ℂ) * Complex.I * (τ : ℂ) / 8) *
         cexp (2 * (π : ℂ) * Complex.I * (τ : ℂ)) ^ (n * (n + 1) / 2) =
         cexp ((π : ℂ) * Complex.I * ((n : ℂ) + 1 / 2) ^ 2 * (τ : ℂ)) := by
-      rw [← Complex.exp_nat_mul, ← Complex.exp_add, hmul]
+      rw [← Complex.exp_natCast_mul, ← Complex.exp_add, hmul]
       congr 1; ring
     calc 2 * cexp (2 * (π : ℂ) * Complex.I * (τ : ℂ) / 8) *
           ((-1 : ℂ) ^ n * cexp (2 * (π : ℂ) * Complex.I * (τ : ℂ)) ^ (n * (n + 1) / 2) *
@@ -429,7 +437,8 @@ theorem hasSum_thetaTwo_int (τ : ℍ) (z : ℂ) :
           (2 * (n : ℂ) + 1) * Complex.I * z) := by ring
   have hsign : cexp ((n : ℂ) * ((π : ℂ) * Complex.I) + (π : ℂ) / 2 * Complex.I) =
       Complex.I * (-1 : ℂ) ^ n := by
-    rw [Complex.exp_add, Complex.exp_int_mul, Complex.exp_pi_mul_I, Complex.exp_pi_div_two_mul_I]
+    rw [Complex.exp_add, Complex.exp_intCast_mul, Complex.exp_pi_mul_I,
+        Complex.exp_pi_div_two_mul_I]
     ring
   rw [hexp, Complex.exp_add ((n : ℂ) * ((π : ℂ) * Complex.I) + (π : ℂ) / 2 * Complex.I), hsign,
     Complex.exp_add]
@@ -492,7 +501,7 @@ theorem hasSum_thetaFour_int (τ : ℍ) (z : ℂ) :
       (n : ℂ) * ((π : ℂ) * Complex.I) +
         ((π : ℂ) * Complex.I * (n : ℂ) ^ 2 * (τ : ℂ) + 2 * (n : ℂ) * Complex.I * z) := by
     field_simp [hpi0]; ring
-  rw [hexp, Complex.exp_add ((n : ℂ) * ((π : ℂ) * Complex.I)), Complex.exp_int_mul,
+  rw [hexp, Complex.exp_add ((n : ℂ) * ((π : ℂ) * Complex.I)), Complex.exp_intCast_mul,
     Complex.exp_pi_mul_I, Complex.exp_add]
 
 /-- Trigonometric cosine series for $\theta_4(z, \tau)$:

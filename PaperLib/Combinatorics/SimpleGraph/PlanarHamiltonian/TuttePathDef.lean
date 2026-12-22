@@ -10,6 +10,7 @@ public import PaperLib.Combinatorics.StructuralDecomposition.PlanarReduce
 public import PaperLib.Topology.JordanCurve.PlanarGraph.Kuratowski
 
 import PaperLib.Combinatorics.StructuralDecomposition.PlanarSplice
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Preservation
 
 /-!
 # Tutte Paths, Component Attachments, and Deduction of Tutte's Theorem
@@ -879,7 +880,7 @@ theorem isHamiltonian_of_isVertexConnected_four_of_circuitTuttePath
     exists_nonadj_neighbors_of_isVertexConnected_four h4 hpl x
   have hxD : x ∉ ({x}ᶜ : Set V) := fun h ↦ h rfl
   have hD2 : (G.induce ({x}ᶜ : Set V)).IsVertexConnected 2 :=
-    (h4.induce_compl_singleton x).anti (by norm_num)
+    (h4.anti (by rw [Set.encard_singleton]; norm_num)).induce_compl (Set.finite_singleton x)
   have hreach : ∀ y : V, y ∉ ({x}ᶜ : Set V) →
       ∃ q : G.Walk x y, ∀ z ∈ q.support, z ∉ ({x}ᶜ : Set V) := fun y hyD ↦ by
       obtain rfl : y = x := by

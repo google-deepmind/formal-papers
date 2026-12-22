@@ -59,6 +59,11 @@ by the additive dimension `Finset.addDim` (`PaperLib.Combinatorics.Additive.Addi
   `ZMod.exists_units_smul_valMinAbs_lt_div_of_addDim_le_log_div_three`,
   `ZMod.exists_units_smul_valMinAbs_lt_div_of_minFac_ge_and_sqrt_log_le`: analytic rectification.
 * `ZMod.sum_eq_zero_iff_sum_valMinAbs_eq_zero`: wraparound-free integer lifting of modular sums.
+
+## References
+
+* Simone Costa, Stefano Della Fiore, *New bounds for (weak) sequenceability in $\mathbb{Z}_k$*,
+  arXiv:2602.19989 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,15 +77,15 @@ cardinality at most `3 ^ #D`. -/
 theorem card_addSpan_le_three_pow {G : Type*} [AddCommGroup G] [DecidableEq G] [Fintype G]
     (D : Finset G) : #D.addSpan ≤ 3 ^ #D := by
   let coeff : Fin 3 → ℤ := fun c ↦ if c = 0 then 0 else if c = 1 then 1 else -1
-  let f : (D → Fin 3) → G := fun c ↦ ∑ d : D, coeff (c d) • d.1
+  let f : (D → Fin 3) → G := fun c ↦ ∑ d : D, coeff (c d) • d.val
   have hsub : D.addSpan ⊆ Finset.univ.image f := by
     intro x hx
     obtain ⟨ε, hε, rfl⟩ := mem_addSpan.mp hx
-    let c : D → Fin 3 := fun d ↦ if ε d.1 = 0 then 0 else if ε d.1 = 1 then 1 else 2
+    let c : D → Fin 3 := fun d ↦ if ε d.val = 0 then 0 else if ε d.val = 1 then 1 else 2
     refine Finset.mem_image.mpr ⟨c, Finset.mem_univ c, ?_⟩
-    have hterm : ∀ d : D, coeff (c d) • d.1 = ε d.1 • d.1 := by
+    have hterm : ∀ d : D, coeff (c d) • d.val = ε d.val • d.val := by
       intro d
-      rcases hε d.1 with h | h | h <;> simp [c, coeff, h]
+      rcases hε d.val with h | h | h <;> simp [c, coeff, h]
     simp only [f, hterm]
     exact Finset.sum_coe_sort D (fun d ↦ ε d • d)
   calc
@@ -239,33 +244,33 @@ theorem exists_units_smul_valMinAbs_mul_le {k m : ℕ} (hk : 2 ≤ k) (B : Finse
   obtain ⟨D, hDB, hD, hDcard⟩ := Finset.exists_addDissociated_card_eq_addDim B
   let e : Fin h ≃ D := (Fintype.equivFinOfCardEq (by simpa using hDcard)).symm
   let bucket : Fin p → Fin h → Fin m := fun t i ↦
-    ⟨((t.1 : ZMod k) * (e i).1).val * m / k, by
+    ⟨((t.val : ZMod k) * (e i).val).val * m / k, by
       rw [Nat.div_lt_iff_lt_mul hk_pos, mul_comm m k]
       exact Nat.mul_lt_mul_of_pos_right (ZMod.val_lt _) hm_pos⟩
   have hcard_lt : Fintype.card (Fin h → Fin m) < Fintype.card (Fin p) := by
     simpa [Fintype.card_fun, Fintype.card_fin] using hm_lt
   obtain ⟨s₁, s₂, hs_ne, hs_eq⟩ := Fintype.exists_ne_map_eq_of_card_lt bucket hcard_lt
-  have hval_ne : s₁.1 ≠ s₂.1 := Fin.val_ne_of_ne hs_ne
+  have hval_ne : s₁.val ≠ s₂.val := Fin.val_ne_of_ne hs_ne
   obtain ⟨t₁, t₂, ht_lt, ht_eq⟩ :
-      ∃ t₁ t₂ : Fin p, t₁.1 < t₂.1 ∧ bucket t₁ = bucket t₂ := by
+      ∃ t₁ t₂ : Fin p, t₁.val < t₂.val ∧ bucket t₁ = bucket t₂ := by
     rcases lt_or_gt_of_ne hval_ne with hlt | hgt
     · exact ⟨s₁, s₂, hlt, hs_eq⟩
     · exact ⟨s₂, s₁, hgt, hs_eq.symm⟩
-  have hδ_pos : 0 < t₂.1 - t₁.1 := Nat.sub_pos_of_lt ht_lt
-  have hδ_lt : t₂.1 - t₁.1 < p := lt_of_le_of_lt (Nat.sub_le _ _) t₂.2
-  have hcop : Nat.Coprime (t₂.1 - t₁.1) k := coprime_of_pos_lt_minFac hδ_pos hδ_lt
-  let u : (ZMod k)ˣ := unitOfCoprime (t₂.1 - t₁.1) hcop
-  have hu : (u : ZMod k) = ((t₂.1 - t₁.1 : ℕ) : ZMod k) := coe_unitOfCoprime _ hcop
+  have hδ_pos : 0 < t₂.val - t₁.val := Nat.sub_pos_of_lt ht_lt
+  have hδ_lt : t₂.val - t₁.val < p := lt_of_le_of_lt (Nat.sub_le _ _) t₂.isLt
+  have hcop : Nat.Coprime (t₂.val - t₁.val) k := coprime_of_pos_lt_minFac hδ_pos hδ_lt
+  let u : (ZMod k)ˣ := unitOfCoprime (t₂.val - t₁.val) hcop
+  have hu : (u : ZMod k) = ((t₂.val - t₁.val : ℕ) : ZMod k) := coe_unitOfCoprime _ hcop
   have hd_bound : ∀ d ∈ D, |((u : ZMod k) * d).valMinAbs| * (m : ℤ) ≤ (k : ℤ) - 1 := by
     intro d hd
     obtain ⟨i, hi⟩ := e.surjective ⟨d, hd⟩
-    have hid : (e i).1 = d := congrArg Subtype.val hi
-    have hdiv : ((t₁.1 : ZMod k) * (e i).1).val * m / k =
-        ((t₂.1 : ZMod k) * (e i).1).val * m / k := by
-      have hi' := congrArg (fun f ↦ (f i).1) ht_eq
+    have hid : (e i).val = d := congrArg Subtype.val hi
+    have hdiv : ((t₁.val : ZMod k) * (e i).val).val * m / k =
+        ((t₂.val : ZMod k) * (e i).val).val * m / k := by
+      have hi' := congrArg (fun f ↦ (f i).val) ht_eq
       simpa [bucket] using hi'
     rw [← hid]
-    exact abs_valMinAbs_mul_le_of_div_eq ht_lt u hu (e i).1 hdiv
+    exact abs_valMinAbs_mul_le_of_div_eq ht_lt u hu (e i).val hdiv
   refine ⟨u, fun b hb ↦ ?_⟩
   have hb_span : b ∈ D.addSpan := Finset.subset_addSpan_of_addDim hDB hD hDcard hb
   simpa [hDcard] using abs_valMinAbs_mul_le_of_addSpan u hd_bound hb_span
@@ -729,7 +734,7 @@ theorem exists_units_smul_valMinAbs_lt_div_of_minFac_ge_and_sqrt_log_le {M : ℝ
   have hexp4 : Real.exp 4 < (55 : ℝ) := by
     have he := Real.exp_one_lt_d9
     have h4 : Real.exp 4 = (Real.exp 1) ^ 4 := by
-      rw [← Real.exp_nat_mul 1 4]
+      rw [← Real.exp_natCast_mul 4 1]
       norm_num
     have hp4 : (Real.exp 1) ^ 4 < (2.7182818286 : ℝ) ^ 4 :=
       pow_lt_pow_left₀ he (Real.exp_pos 1).le (by norm_num)
@@ -747,7 +752,7 @@ theorem exists_units_smul_valMinAbs_lt_div_of_minFac_ge_and_sqrt_log_le {M : ℝ
   have hexp_two_thirds : Real.exp (2 / 3 : ℝ) < 2 := by
     have he := Real.exp_one_lt_d9
     have h3 : (Real.exp (2 / 3 : ℝ)) ^ 3 = (Real.exp 1) ^ 2 := by
-      rw [← Real.exp_nat_mul (2 / 3 : ℝ) 3, ← Real.exp_nat_mul 1 2]
+      rw [← Real.exp_natCast_mul 3 (2 / 3 : ℝ), ← Real.exp_natCast_mul 2 1]
       norm_num
     have hp3 : (Real.exp (2 / 3 : ℝ)) ^ 3 < (2 : ℝ) ^ 3 := by
       rw [h3]

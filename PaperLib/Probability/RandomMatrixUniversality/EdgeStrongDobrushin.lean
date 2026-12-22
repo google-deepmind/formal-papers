@@ -141,7 +141,7 @@ theorem strong_dobrushin_q_bound {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : 
         (Subtype.val : {x // x ∈ C} → Fin N)
       ∀ a b : {x // x ∈ C},
         ‖(GC⁻¹ - MC⁻¹) a b +
-          (if a = b then ∑ k : Fin N, (E.s a.1 k : ℂ) *
+          (if a = b then ∑ k : Fin N, (E.s a.val k : ℂ) *
             (E.res g z k k - blockResolvent E.B z k k) else 0)‖ ≤ ε_R)
     (hfluct_pt : ∀ i : Fin N, i ∉ blockVerts E.T →
       ‖rowFluct E i (fun g' ↦ (E.res g' z i i)⁻¹) g‖ ≤ ε_F)
@@ -240,9 +240,9 @@ theorem strong_dobrushin_q_bound {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : 
   have hblk_exp (i : Fin N) :
       let C := comp E.T i
       ∀ a b : {x // x ∈ C},
-        ‖(E.res g z a.1 b.1 - M a.1 b.1) -
-          ∑ c : {x // x ∈ C}, M a.1 c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) *
-            E.res g z c.1 b.1‖ ≤ 24 * ε_R := by
+        ‖(E.res g z a.val b.val - M a.val b.val) -
+          ∑ c : {x // x ∈ C}, M a.val c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) *
+            E.res g z c.val b.val‖ ≤ 24 * ε_R := by
     intro C a b
     let GC := (E.res g z).submatrix (Subtype.val : {x // x ∈ C} → Fin N)
       (Subtype.val : {x // x ∈ C} → Fin N)
@@ -253,13 +253,15 @@ theorem strong_dobrushin_q_bound {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : 
     have hcardC : (Fintype.card {x // x ∈ C} : ℝ) ≤ 3 := by
       rw [Fintype.card_coe]; exact_mod_cast card_comp_le_three_of_goodGraph E.hT i
     let RC (c d : {x // x ∈ C}) : ℂ :=
-      (GC⁻¹ - MC⁻¹) c d + if c = d then ∑ k : Fin N, (E.s c.1 k : ℂ) * v k else 0
-    have hdiff : (E.res g z a.1 b.1 - M a.1 b.1) -
-        ∑ c : {x // x ∈ C}, M a.1 c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) * E.res g z c.1 b.1 =
-        - ∑ c : {x // x ∈ C}, ∑ d : {x // x ∈ C}, M a.1 c.1 * RC c d * E.res g z d.1 b.1 := by
-      have h1 : E.res g z a.1 b.1 - M a.1 b.1 =
+      (GC⁻¹ - MC⁻¹) c d + if c = d then ∑ k : Fin N, (E.s c.val k : ℂ) * v k else 0
+    have hdiff : (E.res g z a.val b.val - M a.val b.val) -
+        ∑ c : {x // x ∈ C}, M a.val c.val * (∑ k : Fin N,
+            (E.s c.val k : ℂ) * v k) * E.res g z c.val b.val =
+        - ∑ c : {x // x ∈ C}, ∑ d : {x // x ∈ C},
+            M a.val c.val * RC c d * E.res g z d.val b.val := by
+      have h1 : E.res g z a.val b.val - M a.val b.val =
           - ∑ c : {x // x ∈ C}, ∑ d : {x // x ∈ C},
-              M a.1 c.1 * (GC⁻¹ - MC⁻¹) c d * E.res g z d.1 b.1 := by
+              M a.val c.val * (GC⁻¹ - MC⁻¹) c d * E.res g z d.val b.val := by
         have h' := hres_blk
         simp only [Matrix.sub_apply, Matrix.submatrix_apply, Matrix.neg_apply,
           Matrix.mul_apply, Finset.mul_sum] at h'
@@ -267,29 +269,29 @@ theorem strong_dobrushin_q_bound {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : 
         exact Finset.sum_congr rfl fun c _ ↦ Finset.sum_congr rfl fun d _ ↦ by
           rw [Matrix.sub_apply]; dsimp only [GC, MC, M]; ring
       have h2 : ∑ c : {x // x ∈ C}, ∑ d : {x // x ∈ C},
-            M a.1 c.1 * (if c = d then ∑ k : Fin N, (E.s c.1 k : ℂ) * v k else 0) *
-              E.res g z d.1 b.1 =
-          ∑ c : {x // x ∈ C}, M a.1 c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) *
-            E.res g z c.1 b.1 := by
+            M a.val c.val * (if c = d then ∑ k : Fin N, (E.s c.val k : ℂ) * v k else 0) *
+              E.res g z d.val b.val =
+          ∑ c : {x // x ∈ C}, M a.val c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) *
+            E.res g z c.val b.val := by
         refine Finset.sum_congr rfl fun c _ ↦ ?_
         rw [Finset.sum_eq_single c (fun d _ hdc ↦ by simp [hdc.symm])
           (fun h ↦ (h (Finset.mem_univ _)).elim)]
         simp
       rw [h1, ← h2]
       have hcomb (c d : {x // x ∈ C}) :
-          M a.1 c.1 * RC c d * E.res g z d.1 b.1 =
-          M a.1 c.1 * (GC⁻¹ - MC⁻¹) c d * E.res g z d.1 b.1 +
-          M a.1 c.1 * (if c = d then ∑ k : Fin N, (E.s c.1 k : ℂ) * v k else 0) *
-            E.res g z d.1 b.1 := by dsimp only [RC]; ring
+          M a.val c.val * RC c d * E.res g z d.val b.val =
+          M a.val c.val * (GC⁻¹ - MC⁻¹) c d * E.res g z d.val b.val +
+          M a.val c.val * (if c = d then ∑ k : Fin N, (E.s c.val k : ℂ) * v k else 0) *
+            E.res g z d.val b.val := by dsimp only [RC]; ring
       simp_rw [hcomb, Finset.sum_add_distrib]; ring
     rw [hdiff, norm_neg]
-    calc ‖∑ c : {x // x ∈ C}, ∑ d : {x // x ∈ C}, M a.1 c.1 * RC c d * E.res g z d.1 b.1‖
+    calc ‖∑ c : {x // x ∈ C}, ∑ d : {x // x ∈ C}, M a.val c.val * RC c d * E.res g z d.val b.val‖
         ≤ ∑ _c : {x // x ∈ C}, ∑ _d : {x // x ∈ C}, (4 / 3) * ε_R * 2 :=
           (norm_sum_le _ _).trans (Finset.sum_le_sum fun c _ ↦
             (norm_sum_le _ _).trans (Finset.sum_le_sum fun d _ ↦ by
               rw [norm_mul, norm_mul]
-              exact mul_le_mul (mul_le_mul (hM_pt a.1 c.1) (hschur c d) (norm_nonneg _)
-                (by positivity)) (hG_pt d.1 b.1) (norm_nonneg _) (by positivity)))
+              exact mul_le_mul (mul_le_mul (hM_pt a.val c.val) (hschur c d) (norm_nonneg _)
+                (by positivity)) (hG_pt d.val b.val) (norm_nonneg _) (by positivity)))
       _ = (Fintype.card {x // x ∈ C} : ℝ) ^ 2 * ((4 / 3) * ε_R * 2) := by
           simp [Finset.sum_const, nsmul_eq_mul]; ring
       _ ≤ 3 ^ 2 * ((4 / 3) * ε_R * 2) :=
@@ -330,16 +332,17 @@ theorem strong_dobrushin_q_bound {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : 
       exact ⟨Finset.mem_univ _, heq_rel.refl i⟩
     have h1 := hblk_exp i ⟨i, hiC⟩ ⟨i, hiC⟩
     let di := ∑ k : Fin N, (E.s i k : ℂ) * v k
-    have hsplit_sum : ∑ c : {x // x ∈ C}, M i c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) *
-          E.res g z c.1 i =
+    have hsplit_sum : ∑ c : {x // x ∈ C}, M i c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) *
+          E.res g z c.val i =
         M i i * di * E.res g z i i +
         ∑ c ∈ Finset.univ.erase (⟨i, hiC⟩ : {x // x ∈ C}),
-          M i c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) * E.res g z c.1 i :=
+          M i c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) * E.res g z c.val i :=
       (Finset.add_sum_erase Finset.univ
-        (fun c : {x // x ∈ C} ↦ M i c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) * E.res g z c.1 i)
+        (fun c : {x // x ∈ C} ↦ M i c.val * (∑ k : Fin N,
+            (E.s c.val k : ℂ) * v k) * E.res g z c.val i)
         (Finset.mem_univ ⟨i, hiC⟩)).symm
     have hoff_sum : ‖∑ c ∈ Finset.univ.erase (⟨i, hiC⟩ : {x // x ∈ C}),
-        M i c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) * E.res g z c.1 i‖ ≤
+        M i c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) * E.res g z c.val i‖ ≤
         16 * B_op * (‖vbar‖ + U) := by
       have hcard_er : ((Finset.univ.erase (⟨i, hiC⟩ : {x // x ∈ C})).card : ℝ) ≤ 2 := by
         have h1 : (Finset.univ.erase (⟨i, hiC⟩ : {x // x ∈ C})).card = C.card - 1 := by
@@ -347,15 +350,15 @@ theorem strong_dobrushin_q_bound {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : 
         have h2 : C.card ≤ 3 := card_comp_le_three_of_goodGraph E.hT i
         rw [h1]; exact_mod_cast (show C.card - 1 ≤ 2 by omega)
       calc ‖∑ c ∈ Finset.univ.erase (⟨i, hiC⟩ : {x // x ∈ C}),
-              M i c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) * E.res g z c.1 i‖
+              M i c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) * E.res g z c.val i‖
           ≤ ∑ _c ∈ Finset.univ.erase (⟨i, hiC⟩ : {x // x ∈ C}),
               (2 * B_op) * (2 * (‖vbar‖ + U)) * 2 :=
             (norm_sum_le _ _).trans (Finset.sum_le_sum fun c hc ↦ by
-              have hne : i ≠ c.1 := fun heq ↦ (Finset.ne_of_mem_erase hc) (Subtype.ext heq.symm)
-              have hMic : ‖M i c.1‖ ≤ 2 * B_op := by simpa [hne] using hM_pt_sub i c.1
+              have hne : i ≠ c.val := fun heq ↦ (Finset.ne_of_mem_erase hc) (Subtype.ext heq.symm)
+              have hMic : ‖M i c.val‖ ≤ 2 * B_op := by simpa [hne] using hM_pt_sub i c.val
               rw [norm_mul, norm_mul]
-              exact mul_le_mul (mul_le_mul hMic (hd_norm c.1) (norm_nonneg _) (by positivity))
-                (hG_pt c.1 i) (norm_nonneg _) (by positivity))
+              exact mul_le_mul (mul_le_mul hMic (hd_norm c.val) (norm_nonneg _) (by positivity))
+                (hG_pt c.val i) (norm_nonneg _) (by positivity))
         _ = ((Finset.univ.erase (⟨i, hiC⟩ : {x // x ∈ C})).card : ℝ) *
               ((2 * B_op) * (2 * (‖vbar‖ + U)) * 2) := by simp [Finset.sum_const, nsmul_eq_mul]
         _ ≤ 2 * ((2 * B_op) * (2 * (‖vbar‖ + U)) * 2) :=
@@ -385,11 +388,12 @@ theorem strong_dobrushin_q_bound {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : 
           _ = 4 * B_op * (‖vbar‖ + U) := by ring
       exact ((norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans
         (add_le_add hterm1 hterm2)) (hr'_core i))).trans (by linarith)
-    have hrew : r' i = (v i - ∑ c : {x // x ∈ C}, M i c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) *
-          E.res g z c.1 i) +
+    have hrew : r' i =
+        (v i - ∑ c : {x // x ∈ C}, M i c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) *
+          E.res g z c.val i) +
         (M i i * di * E.res g z i i - m ^ 2 * di - m * vbar ^ 2) +
         ∑ c ∈ Finset.univ.erase (⟨i, hiC⟩ : {x // x ∈ C}),
-          M i c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) * E.res g z c.1 i := by
+          M i c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) * E.res g z c.val i := by
       dsimp only [r']; rw [hsplit_sum]; ring
     rw [hrew]
     exact ((norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans
@@ -648,23 +652,24 @@ theorem strong_dobrushin_q_bound {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : 
   have hcardC : (Fintype.card {x // x ∈ C} : ℝ) ≤ 3 := by
     rw [Fintype.card_coe]; exact_mod_cast card_comp_le_three_of_goodGraph E.hT a
   have h1 := hblk_exp a ⟨a, haC⟩ ⟨b, hbC⟩
-  have hsum_bd : ‖∑ c : {x // x ∈ C}, M a c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) *
-      E.res g z c.1 b‖ ≤ 16 * (‖vbar‖ + U) := by
-    calc ‖∑ c : {x // x ∈ C}, M a c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) * E.res g z c.1 b‖
+  have hsum_bd : ‖∑ c : {x // x ∈ C}, M a c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) *
+      E.res g z c.val b‖ ≤ 16 * (‖vbar‖ + U) := by
+    calc ‖∑ c : {x // x ∈ C}, M a c.val * (∑ k : Fin N,
+        (E.s c.val k : ℂ) * v k) * E.res g z c.val b‖
         ≤ ∑ _c : {x // x ∈ C}, ((4 / 3) * (2 * (‖vbar‖ + U)) * 2) :=
           (norm_sum_le _ _).trans (Finset.sum_le_sum fun c _ ↦ by
             rw [norm_mul, norm_mul]
-            exact mul_le_mul (mul_le_mul (hM_pt a c.1) (hd_norm c.1) (norm_nonneg _)
-              (by positivity)) (hG_pt c.1 b) (norm_nonneg _) (by positivity))
+            exact mul_le_mul (mul_le_mul (hM_pt a c.val) (hd_norm c.val) (norm_nonneg _)
+              (by positivity)) (hG_pt c.val b) (norm_nonneg _) (by positivity))
       _ = (Fintype.card {x // x ∈ C} : ℝ) * ((4 / 3) * (2 * (‖vbar‖ + U)) * 2) := by
           simp [Finset.sum_const, nsmul_eq_mul]
       _ ≤ 3 * ((4 / 3) * (2 * (‖vbar‖ + U)) * 2) :=
           mul_le_mul_of_nonneg_right hcardC (by positivity)
       _ = 16 * (‖vbar‖ + U) := by ring
   have htri := norm_add_le
-    ((E.res g z a b - M a b) - ∑ c : {x // x ∈ C}, M a c.1 *
-      (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) * E.res g z c.1 b)
-    (∑ c : {x // x ∈ C}, M a c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) * E.res g z c.1 b)
+    ((E.res g z a b - M a b) - ∑ c : {x // x ∈ C}, M a c.val *
+      (∑ k : Fin N, (E.s c.val k : ℂ) * v k) * E.res g z c.val b)
+    (∑ c : {x // x ∈ C}, M a c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) * E.res g z c.val b)
   rw [sub_add_cancel] at htri
   have h16 : 16 * ((768 / c₀) * ε_R) + 24 * ε_R = (12288 / c₀ + 24) * ε_R := by ring
   linarith only [htri, h1, hsum_bd, hU_le_tight, norm_nonneg vbar, h16]
@@ -688,7 +693,7 @@ theorem strong_dobrushin_step {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ
         (Subtype.val : {x // x ∈ C} → Fin N)
       ∀ a b : {x // x ∈ C},
         ‖(GC⁻¹ - MC⁻¹) a b +
-          (if a = b then ∑ k : Fin N, (E.s a.1 k : ℂ) *
+          (if a = b then ∑ k : Fin N, (E.s a.val k : ℂ) *
             (E.res g z k k - blockResolvent E.B z k k) else 0)‖ ≤ ε_R)
     (hfluct_pt : ∀ i : Fin N, i ∉ blockVerts E.T →
       ‖rowFluct E i (fun g' ↦ (E.res g' z i i)⁻¹) g‖ ≤ ε_F)
@@ -762,7 +767,7 @@ theorem strong_dobrushin_step_large_re {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v 
         (Subtype.val : {x // x ∈ C} → Fin N)
       ∀ a b : {x // x ∈ C},
         ‖(GC⁻¹ - MC⁻¹) a b +
-          (if a = b then ∑ k : Fin N, (E.s a.1 k : ℂ) *
+          (if a = b then ∑ k : Fin N, (E.s a.val k : ℂ) *
             (E.res g z k k - blockResolvent E.B z k k) else 0)‖ ≤ ε_R)
     (hfluct_pt : ∀ i : Fin N, i ∉ blockVerts E.T →
       ‖rowFluct E i (fun g' ↦ (E.res g' z i i)⁻¹) g‖ ≤ ε_F)

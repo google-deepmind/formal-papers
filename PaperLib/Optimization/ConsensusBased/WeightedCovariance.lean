@@ -51,6 +51,11 @@ quantitative Gibbs–Boltzmann concentration on finite-dimensional Euclidean spa
 - `WeightedCovariance.sum_softmax_neg_mul_le_of_sublevel`,
   `WeightedCovariance.norm_softminPoint_sub_le`,
   `WeightedCovariance.frobenius_norm_sq_softmaxCovarianceSqrt_le`
+
+## References
+
+* Attila László Nagy, Goitom Simret Kidane, Tamás Turányi, János Tóth, *MAC, a novel stochastic
+  optimization method*, arXiv:2304.12248 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -281,7 +286,7 @@ theorem sum_softmax_neg_mul_le_of_sublevel [NeZero N]
     ∑ i ∈ t, Finset.univ.softmax (fun j ↦ -(β * f (x j))) i ≤
       (t.card / (u.card : ℝ)) * Real.exp (-(β * (q₁ - q₀))) := by
   set Z : ℝ := ∑ j : Fin N, Real.exp (-(β * f (x j)))
-  have hZ_pos : 0 < Z := Finset.sum_exp_pos Finset.univ_nonempty _
+  have hZ_pos : 0 < Z := Finset.sum_exp_pos Finset.univ Finset.univ_nonempty _
   have hZ_lower : (u.card : ℝ) * Real.exp (-(β * q₀)) ≤ Z := by
     calc
       (u.card : ℝ) * Real.exp (-(β * q₀))

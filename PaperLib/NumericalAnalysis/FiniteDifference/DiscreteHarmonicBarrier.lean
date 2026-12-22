@@ -56,6 +56,9 @@ and Hubbard 1962; Thomée 1964).
   Dirichlet problem for Poisson's equation*, Numer. Math. **4** (1962), 313–327.
 * V. Thomée, *Elliptic difference operators and Dirichlet's problem*, Contrib. Differential
   Equations **3** (1964), 301–324.
+* Akif Ibragimov, Ernest Zakirov, Ilya Indrupskiy, Daniil Anikeev, *Fundamentals in Peaceman
+  Model for Well-Block radius For Non-Linear Flows Near Well*, arXiv:2203.10140 (2022) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -896,20 +899,20 @@ theorem discreteHarmonic_uniform_tendsto_of_exteriorSphere
       _ < (ε / 4 + ε / 8 + ε / 8) + ε / 8 := by linarith
       _ < 3 * ε / 4 := by linarith
   -- Step 3: Finite subcover of the compact boundary `frontier U`.
-  let r_fn : frontier U → ℝ := fun ξ ↦ (hlocal ξ.1 ξ.2).choose
-  have hr_fn_pos : ∀ ξ : frontier U, 0 < r_fn ξ := fun ξ ↦ (hlocal ξ.1 ξ.2).choose_spec.1
-  let h_fn : frontier U → ℝ := fun ξ ↦ (hlocal ξ.1 ξ.2).choose_spec.2.choose
+  let r_fn : frontier U → ℝ := fun ξ ↦ (hlocal ξ.val ξ.property).choose
+  have hr_fn_pos : ∀ ξ : frontier U, 0 < r_fn ξ := fun ξ ↦ (hlocal ξ.val ξ.property).choose_spec.1
+  let h_fn : frontier U → ℝ := fun ξ ↦ (hlocal ξ.val ξ.property).choose_spec.2.choose
   have hh_fn_pos : ∀ ξ : frontier U, 0 < h_fn ξ :=
-    fun ξ ↦ (hlocal ξ.1 ξ.2).choose_spec.2.choose_spec.1
+    fun ξ ↦ (hlocal ξ.val ξ.property).choose_spec.2.choose_spec.1
   have hh_fn_est : ∀ (ξ : frontier U) (h : ℝ), 0 < h → h < h_fn ξ →
-      ∀ p : ℤ × ℤ, zGrid h p ∈ U → zGrid h p ∈ ball ξ.1 (r_fn ξ) →
+      ∀ p : ℤ × ℤ, zGrid h p ∈ U → zGrid h p ∈ ball ξ.val (r_fn ξ) →
         |u h p - g (zGrid h p)| < 3 * ε / 4 :=
-    fun ξ ↦ (hlocal ξ.1 ξ.2).choose_spec.2.choose_spec.2
+    fun ξ ↦ (hlocal ξ.val ξ.property).choose_spec.2.choose_spec.2
   have hfr_cpt : IsCompact (frontier U) :=
     hb.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
-  obtain ⟨F_cov, hF_sub⟩ := hfr_cpt.elim_finite_subcover (fun ξ : frontier U ↦ ball ξ.1 (r_fn ξ))
+  obtain ⟨F_cov, hF_sub⟩ := hfr_cpt.elim_finite_subcover (fun ξ : frontier U ↦ ball ξ.val (r_fn ξ))
     (fun _ ↦ isOpen_ball) (fun ξ hξ ↦ mem_iUnion.mpr ⟨⟨ξ, hξ⟩, mem_ball_self (hr_fn_pos ⟨ξ, hξ⟩)⟩)
-  let V : Set ℂ := ⋃ ξ ∈ F_cov, ball ξ.1 (r_fn ξ)
+  let V : Set ℂ := ⋃ ξ ∈ F_cov, ball ξ.val (r_fn ξ)
   have hV_open : IsOpen V := isOpen_biUnion fun _ _ ↦ isOpen_ball
   let h_strip : ℝ := F_cov.fold min 1 h_fn
   have hh_strip_pos : 0 < h_strip := finset_fold_min_pos F_cov hh_fn_pos
@@ -935,28 +938,28 @@ theorem discreteHarmonic_uniform_tendsto_of_exteriorSphere
       rw [hK_emp] at hmemK
       exact hmemK
     exact (hstrip_est h hh hh_lt p hpU hpV).trans (by linarith)
-  · have hex_ρ : ∀ x : K, ∃ ρ > 0, closedBall x.1 (3 * ρ) ⊆ U := fun x ↦ by
-      obtain ⟨r, hr, hsub⟩ := Metric.isOpen_iff.mp hU x.1 (hK_sub_U x.2)
+  · have hex_ρ : ∀ x : K, ∃ ρ > 0, closedBall x.val (3 * ρ) ⊆ U := fun x ↦ by
+      obtain ⟨r, hr, hsub⟩ := Metric.isOpen_iff.mp hU x.val (hK_sub_U x.property)
       refine ⟨r / 4, by positivity, fun w hw ↦ hsub ?_⟩
       rw [mem_ball]
       exact (mem_closedBall.mp hw).trans_lt (by linarith)
     let ρ_fn : K → ℝ := fun x ↦ (hex_ρ x).choose
     have hρ_pos : ∀ x : K, 0 < ρ_fn x := fun x ↦ (hex_ρ x).choose_spec.1
-    have hρ_sub : ∀ x : K, closedBall x.1 (3 * ρ_fn x) ⊆ U := fun x ↦ (hex_ρ x).choose_spec.2
+    have hρ_sub : ∀ x : K, closedBall x.val (3 * ρ_fn x) ⊆ U := fun x ↦ (hex_ρ x).choose_spec.2
     obtain ⟨K_cov, hK_sub_cov⟩ := hK_cpt.elim_finite_subcover
-      (fun x : K ↦ ball x.1 (ρ_fn x)) (fun _ ↦ isOpen_ball)
+      (fun x : K ↦ ball x.val (ρ_fn x)) (fun _ ↦ isOpen_ball)
       (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hρ_pos ⟨x, hx⟩)⟩)
     let δ : ℝ := K_cov.fold min 1 ρ_fn
     have hδ_pos : 0 < δ := finset_fold_min_pos K_cov hρ_pos
     have hδ_le : ∀ x ∈ K_cov, δ ≤ ρ_fn x := fun _ hx ↦ finset_fold_min_le K_cov ρ_fn hx
-    let U' : Set ℂ := ⋃ x ∈ K_cov, ball x.1 (2 * ρ_fn x)
-    let K_box : Set ℂ := ⋃ x ∈ K_cov, closedBall x.1 (3 * ρ_fn x)
+    let U' : Set ℂ := ⋃ x ∈ K_cov, ball x.val (2 * ρ_fn x)
+    let K_box : Set ℂ := ⋃ x ∈ K_cov, closedBall x.val (3 * ρ_fn x)
     have hU'_bdd : Bornology.IsBounded U' :=
       hb.subset (iUnion₂_subset fun x _ ↦
         (ball_subset_closedBall.trans (closedBall_subset_closedBall (by linarith [hρ_pos x]))).trans
           (hρ_sub x))
     have hK_box_cpt : IsCompact K_box :=
-      K_cov.isCompact_biUnion fun x _ ↦ isCompact_closedBall x.1 (3 * ρ_fn x)
+      K_cov.isCompact_biUnion fun x _ ↦ isCompact_closedBall x.val (3 * ρ_fn x)
     have hK_box_sub : K_box ⊆ U := iUnion₂_subset fun x _ ↦ hρ_sub x
     have hK_sub_U' : K ⊆ U' := fun z hz ↦ by
       obtain ⟨x, hxK, hz_ball⟩ := mem_iUnion₂.mp (hK_sub_cov hz)
@@ -966,10 +969,10 @@ theorem discreteHarmonic_uniform_tendsto_of_exteriorSphere
       obtain ⟨x, hxK, hz_ball⟩ := mem_iUnion₂.mp hz
       refine mem_iUnion₂.mpr ⟨x, hxK, mem_closedBall.mpr ?_⟩
       rw [dist_eq_norm]
-      have hzx : ‖z - x.1‖ < 2 * ρ_fn x := by simpa [mem_ball, dist_eq_norm] using hz_ball
+      have hzx : ‖z - x.val‖ < 2 * ρ_fn x := by simpa [mem_ball, dist_eq_norm] using hz_ball
       have hδx : δ ≤ ρ_fn x := hδ_le x hxK
-      calc ‖w - x.1‖ = ‖(w - z) + (z - x.1)‖ := by abel_nf
-        _ ≤ ‖w - z‖ + ‖z - x.1‖ := norm_add_le _ _
+      calc ‖w - x.val‖ = ‖(w - z) + (z - x.val)‖ := by abel_nf
+        _ ≤ ‖w - z‖ + ‖z - x.val‖ := norm_add_le _ _
         _ ≤ 3 * ρ_fn x := by linarith
     -- Bound 4th partial derivatives of `g` on `K_box ⊆ U`.
     have hg_smooth : ContDiffOn ℝ ⊤ g U := hg_harm.analyticOnNhd.contDiffOn hU.uniqueDiffOn

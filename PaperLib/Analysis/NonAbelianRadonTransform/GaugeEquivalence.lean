@@ -45,6 +45,12 @@ separation, Fourier-slice inversion, and horizontal Poincaré line integration.
   `MeasureTheory.isPlanarGaugeEquivalent_one_of_planarNonAbelianRadonTransform_eq`,
   `MeasureTheory.isPlanarGaugeEquivalent_of_le_one`,
   `MeasureTheory.isPlanarGaugeEquivalent_iff_of_le_one`.
+
+## References
+
+* Naeem M. Desai, William R. B. Lionheart, Morten Sales, Markus Strobl, Søren Schmidt,
+  *Polarimetric Neutron Tomography of Magnetic Fields: Uniqueness of Solution and
+  Reconstruction*, arXiv:1903.10884 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -988,12 +994,12 @@ private lemma contDiff_poincarePotential {w₁ : EuclideanSpace ℝ (Fin 2) → 
     (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).contDiff.comp contDiff_fst
   have hF_cd : ContDiff ℝ (⊤ : ℕ∞) F := by dsimp only [F]; fun_prop
   have hint_cd : ContDiff ℝ (⊤ : ℕ∞)
-      (fun x : EuclideanSpace ℝ (Fin 2) ↦ ∫ y : α, (1 : ℝ) • F (x, y.1) ∂μ) :=
+      (fun x : EuclideanSpace ℝ (Fin 2) ↦ ∫ y : α, (1 : ℝ) • F (x, y.val) ∂μ) :=
     contDiffOn_univ.mp (TauCeti.contDiffOn_integral_smul_of_contDiffOn (μ := μ)
-      (g := fun _ : α ↦ (1 : ℝ)) (integrable_const (1 : ℝ)) continuous_subtype_val isOpen_univ
+      (g := fun _ : α ↦ (1 : ℝ)) (integrable_const (1 : ℝ)) continuous_subtypeVal isOpen_univ
       hF_cd.contDiffOn (U := Set.univ) (fun _ _ _ ↦ Set.mem_univ _))
   have hψ_eq : poincarePotential w₁ R = fun x : EuclideanSpace ℝ (Fin 2) ↦
-      (x 0 + R) * ∫ y : α, (1 : ℝ) • F (x, y.1) ∂μ := by
+      (x 0 + R) * ∫ y : α, (1 : ℝ) • F (x, y.val) ∂μ := by
     ext x; dsimp only [poincarePotential]
     have hsub := integral_subtype_comap (s := Set.Icc (0 : ℝ) 1) measurableSet_Icc
       (μ := volume) (fun u ↦ F (x, u))

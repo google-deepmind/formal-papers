@@ -36,6 +36,12 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 - `DeepOperator.exists_deepONet_approx_compactOn`
 - `DeepOperator.exists_deepONet_const_approx`
 - `DeepOperator.not_exists_deepONet_polynomial_approx`
+
+## References
+
+* Maxence Lamarque, Luke Bhan, Rafael Vazquez, Miroslav Krstic, *Gain Scheduling with a Neural
+  Operator for a Transport PDE with Nonlinear Recirculation*, arXiv:2401.02511 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,7 +147,7 @@ theorem exists_deepONet_approx_compactOn {d_x d_y d_u d_v : ℕ}
           (D : DeepONet (m * d_u) d_y d_v p),
           (∀ k, sensors k ∈ X) ∧
           ∀ u ∈ U, ∀ y : Y,
-            ‖D.eval σ (sensorEncode sensors (Function.extend Subtype.val u 0)) y.1 -
+            ‖D.eval σ (sensorEncode sensors (Function.extend Subtype.val u 0)) y.val -
               G u y‖ < ε := by
   classical
   let G_map : C(U, C(Y, EuclideanSpace ℝ (Fin d_v))) :=

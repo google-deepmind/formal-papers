@@ -32,6 +32,11 @@ Metric and equivalence theory for `Coding.bchCode` built on `Coding.bchGenPoly`,
   `Coding.aeval_codewordToPoly_indicatorWord`, `Coding.hammingMinDist_bchCode_le_of_finset_roots`.
 * `ZMod.isCosetLeader_seven_two_one`, `ZMod.not_isCosetLeader_seven_two_two`,
   `Coding.bchCode_five_three_zero_eq_bot`, `Coding.bchCode_seven_three_parameters`.
+
+## References
+
+* Xiaoqiang Wang, Jiawei He, Boru Yi, Dabin Zheng, *Solutions to Three Conjectures and an Open
+  Problem on Binary BCH Codes*, arXiv:2609.00532 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -118,7 +123,7 @@ theorem bch_bound_of_forall_aeval_eq_zero {F E : Type*} [Field F] [DecidableEq F
     fun i ↦ algebraMap F E (v (e i)) * (β ^ (b : ZMod n).val) ^ (e i : Fin n).val
   have hf_inj : Function.Injective f := by
     intro i₁ i₂ heq
-    have hval := hβ.pow_inj (e i₁).1.isLt (e i₂).1.isLt heq
+    have hval := hβ.pow_inj (e i₁).val.isLt (e i₂).val.isLt heq
     exact e.injective (Subtype.ext (Fin.ext hval))
   have hsum : ∀ k : Fin S.card, ∑ j : Fin S.card, w j * f j ^ (k : ℕ) = 0 := by
     intro k
@@ -132,7 +137,7 @@ theorem bch_bound_of_forall_aeval_eq_zero {F E : Type*} [Field F] [DecidableEq F
         have hvj : v j = 0 := by simpa [S] using hjS
         simp [hvj]
     rw [← hzero_S]
-    refine Finset.sum_bij (fun j _ ↦ (e j : Fin n)) (fun j _ ↦ (e j).2)
+    refine Finset.sum_bij (fun j _ ↦ (e j : Fin n)) (fun j _ ↦ (e j).property)
       (fun j₁ _ j₂ _ h ↦ e.injective (Subtype.ext h))
       (fun j hj ↦ ⟨e.symm ⟨j, hj⟩, Finset.mem_univ _, by simp⟩) fun j _ ↦ ?_
     simp only [w, f, pow_add_val_of_isPrimitiveRoot hβ b k (e j : Fin n).val]
@@ -407,7 +412,7 @@ theorem hammingMinDist_bchCode_le_of_finset_roots (F : Type*) {E : Type*} [Field
     obtain ⟨m, hmn, rfl⟩ := hβ.eq_pow_of_pow_eq_one (hT_roots a ha)
     exact ⟨(m : ZMod n), by rw [ZMod.val_natCast_of_lt hmn]⟩
   choose log hlog_spec using hlog
-  let S : Finset (ZMod n) := T.attach.image fun a ↦ log a.1 a.2
+  let S : Finset (ZMod n) := T.attach.image fun a ↦ log a.val a.property
   have hS_card : S.card = T.card := by
     rw [Finset.card_image_of_injOn]
     · exact Finset.card_attach

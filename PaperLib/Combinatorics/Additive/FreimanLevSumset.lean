@@ -46,6 +46,11 @@ numerical semigroup. Setting `l := A.max' hA` and writing `l - 1 = k * (#A - 2) 
 * `Finset.mem_closure_of_dixmier_le`, `Finset.isNumericalSemigroup_closure_toNat`,
   `Finset.numericalFrobenius_le_dixmier`: Dixmier's Frobenius number bound.
 * `Finset.exists_freiman_lev_dixmier_sharp_witness`: simultaneous tightness witness.
+
+## References
+
+* Vsevolod F. Lev, *The structure of higher sumsets*, arXiv:2110.03554 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

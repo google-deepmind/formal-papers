@@ -25,6 +25,8 @@ fractional even moment inequality for Steinhaus and Rademacher random multiplica
   Cambridge Univ. Press, 2006, `doi:10.1017/cbo9780511618314`.
 - G. Tenenbaum, *Introduction to Analytic and Probabilistic Number Theory*, 3rd ed., AMS, 2015,
   `doi:10.1090/gsm/163`.
+* Seth Hardy, *Bounds for Exponential Sums With Random Multiplicative Coefficients*,
+  arXiv:2401.16256 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -430,7 +432,7 @@ private lemma rpow_integral_fin_boolSign_le (n : ℕ) {m : ℕ} (hm : 1 ≤ m)
 complexified Rademacher random variables. -/
 theorem rpow_integral_norm_sum_powerset_rademacherComplex_le {Ω ι : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} [IsProbabilityMeasure P] {ε : ι → Ω → ℂ} {S : Finset ι}
-    (hindep : iIndepFun (fun p : S ↦ ε p.1) P)
+    (hindep : iIndepFun (fun p : S ↦ ε p.val) P)
     (hlaw : ∀ p ∈ S,
       HasLaw (ε p) (TauCeti.Probability.rademacherMeasure.map (Complex.ofReal : ℝ → ℂ)) P)
     {m : ℕ} (hm : 1 ≤ m) (c : Finset ι → ℂ) :
@@ -440,12 +442,13 @@ theorem rpow_integral_norm_sum_powerset_rademacherComplex_le {Ω ι : Type*} [Me
   let e : Fin S.card ≃ S := S.equivFin.symm
   let emb : Fin S.card ↪ ι := e.toEmbedding.trans (Function.Embedding.subtype _)
   have hmeas : ∀ i : Fin S.card, AEMeasurable (ε (emb i)) P := fun i ↦
-    (hlaw (e i).1 (e i).2).aemeasurable
+    (hlaw (e i).val (e i).property).aemeasurable
   have hmap : P.map (fun ω (i : Fin S.card) ↦ ε (emb i) ω) =
       (Measure.pi fun _ : Fin S.card ↦ boolUnif).map (fun σ i ↦ boolSign (σ i)) := by
     rw [(iIndepFun_iff_map_fun_eq_pi_map hmeas).mp (hindep.precomp e.injective),
       Measure.pi_map_pi fun _ ↦ (measurable_of_countable _).aemeasurable]
-    congr 1; funext i; dsimp [emb]; rw [map_boolSign_boolUnif, (hlaw (e i).1 (e i).2).map_eq]
+    congr 1; funext i; dsimp [emb]; rw [map_boolSign_boolUnif, (hlaw (e i).val
+        (e i).property).map_eq]
   have hpow : S.powerset = (Finset.univ : Finset (Finset (Fin S.card))).map
       ⟨fun B ↦ B.map emb, Finset.map_injective emb⟩ := by
     ext A; simp only [Finset.mem_powerset, Finset.mem_map, Finset.mem_univ, true_and,
@@ -454,7 +457,7 @@ theorem rpow_integral_norm_sum_powerset_rademacherComplex_le {Ω ι : Type*} [Me
     · ext x; simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and]
       exact ⟨fun ⟨_, hi, hxeq⟩ ↦ hxeq ▸ hi, fun hx ↦ ⟨e.symm ⟨x, hA hx⟩, by simp [emb, hx],
         by simp [emb]⟩⟩
-    · rintro ⟨B, rfl⟩ x hx; rcases Finset.mem_map.mp hx with ⟨i, _, rfl⟩; exact (e i).2
+    · rintro ⟨B, rfl⟩ x hx; rcases Finset.mem_map.mp hx with ⟨i, _, rfl⟩; exact (e i).property
   let Ψ : (Fin S.card → ℂ) → ℝ := fun g ↦
     ‖∑ B : Finset (Fin S.card), c (B.map emb) * ∏ i ∈ B, g i‖ ^ (2 * m)
   have hΨ : Continuous Ψ := by fun_prop
@@ -481,7 +484,7 @@ theorem IsRademacherRMF.rpow_integral_norm_sum_powerset_le (hf : IsRademacherRMF
     (∫ ω, ‖∑ A ∈ S.powerset, c A * ∏ p ∈ A, f p ω‖ ^ (2 * m) ∂P) ^ (1 / (m : ℝ)) ≤
       ∑ A ∈ S.powerset, (2 * (m : ℝ) - 1) ^ A.card * ‖c A‖ ^ 2 :=
   rpow_integral_norm_sum_powerset_rademacherComplex_le
-    (hf.iIndepFun_of_injective Subtype.val_injective fun p ↦ hS p.1 p.2)
+    (hf.iIndepFun_of_injective Subtype.val_injective fun p ↦ hS p.val p.property)
     (fun p hp ↦ hf.hasLaw_prime ⟨p, hS p hp⟩) hm c
 
 private lemma sum_powerset_singleton_eq {M : Type*} [AddCommMonoid M] (S : Finset ℕ)

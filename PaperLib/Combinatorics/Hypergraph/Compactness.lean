@@ -38,6 +38,11 @@ counterexample witnesses on `ℕ`.
   `Hypergraph.not_isKColorable_infiniteSubsetsHypergraph`,
   `Hypergraph.infiniteSubsetsHypergraph_nat_sharpness`: infinite `3`-uniform `2`-colorable witness
   on `ℕ` and infinite-hyperedge sharpness witness refuting compactness without finite hyperedges.
+
+## References
+
+* Otfried Cheong, Xavier Goaoc, Andreas F. Holmsen, *No weak epsilon nets for lines and convex
+  sets in space*, arXiv:2202.02719 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,8 +116,8 @@ theorem isKColorable_of_forall_finite_induce
       ext c
       simp [edgeValid]
     rw [he_eq]
-    refine (hfin e.1 e.2).isClosed_biUnion fun u _ ↦
-      (hfin e.1 e.2).isClosed_biUnion fun v _ ↦ ?_
+    refine (hfin e.val e.property).isClosed_biUnion fun u _ ↦
+      (hfin e.val e.property).isClosed_biUnion fun v _ ↦ ?_
     have hpre : {c : V → Fin k | c u ≠ c v} =
         (fun c : V → Fin k ↦ (c u, c v)) ⁻¹' (Set.diagonal (Fin k))ᶜ := rfl
     rw [hpre]
@@ -121,15 +126,15 @@ theorem isKColorable_of_forall_finite_induce
   have hFIP : ∀ F : Finset E(H), (Set.univ ∩ ⋂ e ∈ F, edgeValid e).Nonempty := by
     intro F
     let W : Set V := ⋃ e ∈ F, (e : Set V)
-    have hWfin : W.Finite := F.finite_toSet.biUnion fun e _ ↦ hfin e.1 e.2
+    have hWfin : W.Finite := F.finite_toSet.biUnion fun e _ ↦ hfin e.val e.property
     obtain ⟨c, hc⟩ := hind W hWfin
     refine ⟨c, trivial, ?_⟩
     simp only [Set.mem_iInter]
     intro e heF
     have heW : (e : Set V) ∈ E(H.induce W) :=
       mem_induce_edgeSet_iff.mpr
-        ⟨e.2, Set.subset_biUnion_of_mem (u := fun x : E(H) ↦ x.1) heF⟩
-    exact (isProperColoring_def (H.induce W) c).mp hc e.1 heW
+        ⟨e.property, Set.subset_biUnion_of_mem (u := fun x : E(H) ↦ x.val) heF⟩
+    exact (isProperColoring_def (H.induce W) c).mp hc e.val heW
   have hcomp : IsCompact (Set.univ : Set (V → Fin k)) := isCompact_univ
   obtain ⟨c, -, hc⟩ := hcomp.inter_iInter_nonempty edgeValid hclosed hFIP
   refine ⟨c, (isProperColoring_def H c).mpr fun e he ↦ ?_⟩
@@ -207,10 +212,10 @@ theorem isKColorable_toHypergraph_induce_iff {G : SimpleGraph V} {W : Set V} {k 
   rw [Hypergraph.isKColorable_iff]
   constructor
   · rintro ⟨c, hc⟩
-    refine ⟨Coloring.mk (fun v : W ↦ c v.1) fun {u v} hadj ↦ ?_⟩
-    have heMem : ({u.1, v.1} : Set V) ∈ E(G.toHypergraph.induce W) := by
+    refine ⟨Coloring.mk (fun v : W ↦ c v.val) fun {u v} hadj ↦ ?_⟩
+    have heMem : ({u.val, v.val} : Set V) ∈ E(G.toHypergraph.induce W) := by
       rw [Hypergraph.mem_induce_edgeSet_iff, pair_mem_toHypergraph_edgeSet_iff]
-      exact ⟨hadj, Set.pair_subset u.2 v.2⟩
+      exact ⟨hadj, Set.pair_subset u.property v.property⟩
     obtain ⟨x, hx, y, hy, hxy⟩ := (Hypergraph.isProperColoring_def _ c).mp hc _ heMem
     rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
     · exact absurd rfl hxy

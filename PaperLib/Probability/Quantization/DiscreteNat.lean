@@ -38,6 +38,12 @@ non-vacuity/sharpness witnesses.
 - `ProbabilityTheory.exists_dyadicPosNatPMF_witness`,
   `ProbabilityTheory.exists_nonpos_tail_zero_er_witness`,
   `ProbabilityTheory.exists_posNatPMF_infinite_second_moment_witness`.
+
+## References
+
+* Juan Gomez, Haily Martinez, Mrinal K. Roychowdhury, Alexis Salazar, Daniel J. Vallez,
+  *Quantization for a set of discrete distributions on the set of natural numbers*,
+  arXiv:2305.02372 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,8 +76,8 @@ theorem IsPosNatPMF.sum_Icc_pos {p : ℕ → ℝ} (hp : IsPosNatPMF p) {a b : �
     (hab : a ≤ b) : 0 < ∑ j ∈ Finset.Icc a b, p j :=
   Finset.sum_pos' (fun j _ ↦ hp.nonneg j) ⟨a, Finset.mem_Icc.2 ⟨le_rfl, hab⟩, hp.pos ha⟩
 theorem IsPosNatPMF.tsum_Ici_pos {p : ℕ → ℝ} (hp : IsPosNatPMF p) (a : ℕ) :
-    0 < ∑' j : {j : ℕ // a ≤ j}, p j.1 := (hp.pos (le_max_right a 1)).trans_le <|
-    (hp.summable.subtype _).le_tsum ⟨max a 1, le_max_left a 1⟩ fun j _ ↦ hp.nonneg j.1
+    0 < ∑' j : {j : ℕ // a ≤ j}, p j.val := (hp.pos (le_max_right a 1)).trans_le <|
+    (hp.summable.subtype _).le_tsum ⟨max a 1, le_max_left a 1⟩ fun j _ ↦ hp.nonneg j.val
 theorem IsPosNatPMF.summable_mul_natCast_of_sq {p : ℕ → ℝ} (hp : IsPosNatPMF p)
     (hsq : Summable fun j : ℕ ↦ p j * (j : ℝ) ^ 2) : Summable fun j : ℕ ↦ p j * (j : ℝ) := by
   refine hsq.of_nonneg_of_le (fun j ↦ mul_nonneg (hp.nonneg j) (Nat.cast_nonneg j)) fun j ↦ ?_
@@ -129,18 +135,18 @@ theorem measureReal_natPosMeasure_Icc {p : ℕ → ℝ} (hp : ∀ j : ℕ, 0 ≤
     ENNReal.toReal_sum fun _ _ ↦ ENNReal.ofReal_ne_top]
   exact Finset.sum_congr rfl fun j _ ↦ ENNReal.toReal_ofReal (hp j)
 theorem measure_natPosMeasure_Ici (p : ℕ → ℝ) (a : ℕ) :
-    natPosMeasure p (Set.Ici (a : ℝ)) = ∑' j : {j : ℕ // a ≤ j}, ENNReal.ofReal (p j.1) := by
+    natPosMeasure p (Set.Ici (a : ℝ)) = ∑' j : {j : ℕ // a ≤ j}, ENNReal.ofReal (p j.val) := by
   rw [natPosMeasure_apply p measurableSet_Ici]
   have heq : (fun j : ℕ ↦ (Set.Ici (a : ℝ)).indicator (fun _ ↦ ENNReal.ofReal (p j)) (j : ℝ)) =
       Set.indicator {j : ℕ | a ≤ j} (fun j ↦ ENNReal.ofReal (p j)) := by
     ext j; by_cases hj : a ≤ j <;> simp [Set.mem_ofPred_eq, hj, Nat.cast_le]
   rw [heq]; exact (tsum_subtype {j : ℕ | a ≤ j} fun j ↦ ENNReal.ofReal (p j)).symm
 theorem measureReal_natPosMeasure_Ici {p : ℕ → ℝ} (hp : ∀ j : ℕ, 0 ≤ p j) (hs : Summable p)
-    (a : ℕ) : (natPosMeasure p).real (Set.Ici (a : ℝ)) = ∑' j : {j : ℕ // a ≤ j}, p j.1 := by
+    (a : ℕ) : (natPosMeasure p).real (Set.Ici (a : ℝ)) = ∑' j : {j : ℕ // a ≤ j}, p j.val := by
   have hof :=
-    (ENNReal.ofReal_tsum_of_nonneg (fun j : {j : ℕ // a ≤ j} ↦ hp j.1) (hs.subtype _)).symm
+    (ENNReal.ofReal_tsum_of_nonneg (fun j : {j : ℕ // a ≤ j} ↦ hp j.val) (hs.subtype _)).symm
   rw [measureReal_def, measure_natPosMeasure_Ici, hof,
-    ENNReal.toReal_ofReal (tsum_nonneg fun j : {j : ℕ // a ≤ j} ↦ hp j.1)]
+    ENNReal.toReal_ofReal (tsum_nonneg fun j : {j : ℕ // a ≤ j} ↦ hp j.val)]
 
 /-- Topological support of `natPosMeasure p` equals `Nat.cast '' {j : ℕ | 1 ≤ j}`. -/
 theorem support_natPosMeasure {p : ℕ → ℝ} (hp : IsPosNatPMF p) :
@@ -184,7 +190,7 @@ theorem integral_natPosMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace �
 theorem setIntegral_natPosMeasure_of_summable {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {p : ℕ → ℝ} (hp : ∀ j : ℕ, 0 ≤ p j) {s : Set ℝ}
     (hs : MeasurableSet s) (f : ℝ → E) (hf : Summable fun j : ℕ ↦ p j * ‖f (j : ℝ)‖) :
-    ∫ x in s, f x ∂natPosMeasure p = ∑' j : {j : ℕ // (j : ℝ) ∈ s}, p j.1 • f (j.1 : ℝ) := by
+    ∫ x in s, f x ∂natPosMeasure p = ∑' j : {j : ℕ // (j : ℝ) ∈ s}, p j.val • f (j.val : ℝ) := by
   classical
   have hsub : Summable fun j : ℕ ↦ p j * ‖s.indicator f (j : ℝ)‖ :=
     hf.of_nonneg_of_le (fun j ↦ mul_nonneg (hp j) (norm_nonneg _)) fun j ↦
@@ -210,10 +216,10 @@ theorem setIntegral_natPosMeasure_Ici {E : Type*} [NormedAddCommGroup E] [Normed
     [CompleteSpace E] {p : ℕ → ℝ} (hp : ∀ j : ℕ, 0 ≤ p j) (a : ℕ) (f : ℝ → E)
     (hf : Summable fun j : ℕ ↦ p j * ‖f (j : ℝ)‖) :
     ∫ x in Set.Ici (a : ℝ), f x ∂natPosMeasure p =
-      ∑' j : {j : ℕ // a ≤ j}, p j.1 • f (j.1 : ℝ) := by
+      ∑' j : {j : ℕ // a ≤ j}, p j.val • f (j.val : ℝ) := by
   rw [setIntegral_natPosMeasure_of_summable hp measurableSet_Ici f hf]
   exact Equiv.tsum_eq (Equiv.subtypeEquivRight fun j ↦ by simp only [Set.mem_Ici, Nat.cast_le])
-    (fun j : {j : ℕ // a ≤ j} ↦ p j.1 • f (j.1 : ℝ))
+    (fun j : {j : ℕ // a ≤ j} ↦ p j.val • f (j.val : ℝ))
 theorem integrable_sq_natPosMeasure_iff {p : ℕ → ℝ} (hp : ∀ j : ℕ, 0 ≤ p j) :
     Integrable (fun x : ℝ ↦ ‖x‖ ^ 2) (natPosMeasure p) ↔
       Summable (fun j : ℕ ↦ p j * (j : ℝ) ^ 2) := by
@@ -224,16 +230,16 @@ end PosNatPMF
 section IntervalMeansAndErrors
 
 private lemma tsum_eq_sum_range_add_tsum_Ici {g : ℕ → ℝ} (hg : Summable g) (m : ℕ) :
-    ∑' j : ℕ, g j = (∑ j ∈ Finset.range m, g j) + ∑' j : {j : ℕ // m ≤ j}, g j.1 := by
+    ∑' j : ℕ, g j = (∑ j ∈ Finset.range m, g j) + ∑' j : {j : ℕ // m ≤ j}, g j.val := by
   have h := hg.tsum_subtype_add_tsum_subtype_compl {j : ℕ | m ≤ j}
-  have heq : ∑' j : {j : ℕ // j ∈ ({j : ℕ | m ≤ j}ᶜ : Set ℕ)}, g j.1 =
+  have heq : ∑' j : {j : ℕ // j ∈ ({j : ℕ | m ≤ j}ᶜ : Set ℕ)}, g j.val =
       ∑ j ∈ Finset.range m, g j := (Equiv.tsum_eq (Equiv.subtypeEquivRight fun j ↦ by simp)
-      (fun j : {j : ℕ // j ∈ (Finset.range m : Set ℕ)} ↦ g j.1)).trans
+      (fun j : {j : ℕ // j ∈ (Finset.range m : Set ℕ)} ↦ g j.val)).trans
       (Finset.tsum_subtype' (Finset.range m) g)
   rw [heq, add_comm] at h; exact h.symm
 private lemma tsum_Ici_eq_sum_Ico_add_tsum_Ici {g : ℕ → ℝ} (hg : Summable g) {a b : ℕ}
-    (hab : a ≤ b) : ∑' j : {j : ℕ // a ≤ j}, g j.1 =
-      (∑ j ∈ Finset.Ico a b, g j) + ∑' j : {j : ℕ // b ≤ j}, g j.1 := by
+    (hab : a ≤ b) : ∑' j : {j : ℕ // a ≤ j}, g j.val =
+      (∑ j ∈ Finset.Ico a b, g j) + ∑' j : {j : ℕ // b ≤ j}, g j.val := by
   have ha := tsum_eq_sum_range_add_tsum_Ici hg a; have hb := tsum_eq_sum_range_add_tsum_Ici hg b
   have := Finset.sum_range_add_sum_Ico g hab; linarith
 
@@ -244,9 +250,9 @@ theorem natIntervalAv_def (p : ℕ → ℝ) (a b : ℕ) :
     natIntervalAv p a b = (∑ j ∈ Finset.Icc a b, p j * (j : ℝ)) / ∑ j ∈ Finset.Icc a b, p j := rfl
 /-- Conditional expectation `Av[a, ∞)` on `[a, ∞)`. -/
 noncomputable def natTailAv (p : ℕ → ℝ) (a : ℕ) : ℝ :=
-  (∑' j : {j : ℕ // a ≤ j}, p j.1 * (j.1 : ℝ)) / ∑' j : {j : ℕ // a ≤ j}, p j.1
+  (∑' j : {j : ℕ // a ≤ j}, p j.val * (j.val : ℝ)) / ∑' j : {j : ℕ // a ≤ j}, p j.val
 theorem natTailAv_def (p : ℕ → ℝ) (a : ℕ) : natTailAv p a =
-    (∑' j : {j : ℕ // a ≤ j}, p j.1 * (j.1 : ℝ)) / ∑' j : {j : ℕ // a ≤ j}, p j.1 := rfl
+    (∑' j : {j : ℕ // a ≤ j}, p j.val * (j.val : ℝ)) / ∑' j : {j : ℕ // a ≤ j}, p j.val := rfl
 /-- Squared-error functional `Er[a, b]` on `[a, b]`. -/
 noncomputable def natIntervalEr (p : ℕ → ℝ) (a b : ℕ) : ℝ :=
   ∑ j ∈ Finset.Icc a b, p j * ((j : ℝ) - natIntervalAv p a b) ^ 2
@@ -254,9 +260,9 @@ theorem natIntervalEr_def (p : ℕ → ℝ) (a b : ℕ) :
     natIntervalEr p a b = ∑ j ∈ Finset.Icc a b, p j * ((j : ℝ) - natIntervalAv p a b) ^ 2 := rfl
 /-- Squared-error functional `Er[a, ∞)` on `[a, ∞)`. -/
 noncomputable def natTailEr (p : ℕ → ℝ) (a : ℕ) : ℝ :=
-  ∑' j : {j : ℕ // a ≤ j}, p j.1 * ((j.1 : ℝ) - natTailAv p a) ^ 2
+  ∑' j : {j : ℕ // a ≤ j}, p j.val * ((j.val : ℝ) - natTailAv p a) ^ 2
 theorem natTailEr_def (p : ℕ → ℝ) (a : ℕ) :
-    natTailEr p a = ∑' j : {j : ℕ // a ≤ j}, p j.1 * ((j.1 : ℝ) - natTailAv p a) ^ 2 := rfl
+    natTailEr p a = ∑' j : {j : ℕ // a ≤ j}, p j.val * ((j.val : ℝ) - natTailAv p a) ^ 2 := rfl
 theorem natIntervalAv_eq_setAverage {p : ℕ → ℝ} (hp : IsPosNatPMF p) (a b : ℕ) :
     natIntervalAv p a b = ⨍ x in Set.Icc (a : ℝ) (b : ℝ), x ∂natPosMeasure p := by
   rw [natIntervalAv_def, setAverage_eq, setIntegral_natPosMeasure_Icc hp.nonneg a b (fun x : ℝ ↦ x),
@@ -344,7 +350,7 @@ theorem natTailAv_gt {p : ℕ → ℝ} (hp : IsPosNatPMF p) (a : ℕ)
   rw [natTailAv_def, lt_div_iff₀ (hp.tsum_Ici_pos a), ← tsum_mul_left]
   exact ((hp.summable.subtype _).mul_left (a : ℝ)).tsum_lt_tsum (i := ⟨a + 1, Nat.le_succ a⟩)
     (fun j ↦ by dsimp only; rw [mul_comm (a : ℝ)]
-                exact mul_le_mul_of_nonneg_left (by exact_mod_cast j.2) (hp.nonneg j.1))
+                exact mul_le_mul_of_nonneg_left (by exact_mod_cast j.property) (hp.nonneg j.val))
     (by dsimp only; rw [mul_comm (a : ℝ)]
         exact mul_lt_mul_of_pos_left (by exact_mod_cast Nat.lt_succ_self a)
           (hp.pos (Nat.succ_le_succ (Nat.zero_le a)))) (hs.subtype _)
@@ -382,13 +388,13 @@ theorem natIntervalEr_mono {p : ℕ → ℝ} (hp : IsPosNatPMF p) {a' a b b' : �
     (Finset.sum_le_sum_of_subset_of_nonneg (Finset.Icc_subset_Icc haa hbb')
       fun j _ _ ↦ mul_nonneg (hp.nonneg j) (sq_nonneg _))
 theorem natTailEr_nonneg {p : ℕ → ℝ} (hp : IsPosNatPMF p) (a : ℕ) : 0 ≤ natTailEr p a :=
-  tsum_nonneg fun j ↦ mul_nonneg (hp.nonneg j.1) (sq_nonneg _)
+  tsum_nonneg fun j ↦ mul_nonneg (hp.nonneg j.val) (sq_nonneg _)
 
 /-- Pythagorean expansion for tail `[a, ∞)` around `natTailAv p a`. -/
 theorem tsum_sq_eq_natTailEr_add {p : ℕ → ℝ} (hp : IsPosNatPMF p)
     (hsq : Summable fun j : ℕ ↦ p j * (j : ℝ) ^ 2) (a : ℕ) (y : ℝ) :
-    ∑' j : {j : ℕ // a ≤ j}, p j.1 * ((j.1 : ℝ) - y) ^ 2 =
-      natTailEr p a + (∑' j : {j : ℕ // a ≤ j}, p j.1) * (natTailAv p a - y) ^ 2 := by
+    ∑' j : {j : ℕ // a ≤ j}, p j.val * ((j.val : ℝ) - y) ^ 2 =
+      natTailEr p a + (∑' j : {j : ℕ // a ≤ j}, p j.val) * (natTailAv p a - y) ^ 2 := by
   have := isProbabilityMeasure_natPosMeasure hp
   have h := setIntegral_norm_sub_sq_eq_setAverage_add (P := natPosMeasure p)
     (S := Set.Ici (a : ℝ)) measurableSet_Ici (measure_ne_top _ _)
@@ -402,7 +408,7 @@ theorem tsum_sq_eq_natTailEr_add {p : ℕ → ℝ} (hp : IsPosNatPMF p)
   simpa only [smul_eq_mul] using h
 theorem natTailEr_le_tsum_sq {p : ℕ → ℝ} (hp : IsPosNatPMF p)
     (hsq : Summable fun j : ℕ ↦ p j * (j : ℝ) ^ 2) (a : ℕ) (y : ℝ) :
-    natTailEr p a ≤ ∑' j : {j : ℕ // a ≤ j}, p j.1 * ((j.1 : ℝ) - y) ^ 2 := by
+    natTailEr p a ≤ ∑' j : {j : ℕ // a ≤ j}, p j.val * ((j.val : ℝ) - y) ^ 2 := by
   rw [tsum_sq_eq_natTailEr_add hp hsq a y]
   linarith [mul_nonneg (hp.tsum_Ici_pos a).le (sq_nonneg (natTailAv p a - y))]
 theorem natIntervalEr_le_natTailEr {p : ℕ → ℝ} (hp : IsPosNatPMF p)
@@ -415,8 +421,8 @@ theorem natIntervalEr_le_natTailEr {p : ℕ → ℝ} (hp : IsPosNatPMF p)
   have hle1 := natIntervalEr_le_sum_sq hp (ha'.trans haa) hab (natTailAv p a')
   have hle2 := Finset.sum_le_sum_of_subset_of_nonneg hsub
     fun j _ _ ↦ mul_nonneg (hp.nonneg j) (sq_nonneg ((j : ℝ) - natTailAv p a'))
-  have hle3 : 0 ≤ ∑' j : {j : ℕ // b + 1 ≤ j}, p j.1 * ((j.1 : ℝ) - natTailAv p a') ^ 2 :=
-    tsum_nonneg fun j ↦ mul_nonneg (hp.nonneg j.1) (sq_nonneg _)
+  have hle3 : 0 ≤ ∑' j : {j : ℕ // b + 1 ≤ j}, p j.val * ((j.val : ℝ) - natTailAv p a') ^ 2 :=
+    tsum_nonneg fun j ↦ mul_nonneg (hp.nonneg j.val) (sq_nonneg _)
   rw [natTailEr_def p a']; linarith
 theorem natTailEr_anti {p : ℕ → ℝ} (hp : IsPosNatPMF p)
     (hsq : Summable fun j : ℕ ↦ p j * (j : ℝ) ^ 2) {a' a : ℕ} (haa : a' ≤ a) :
@@ -471,23 +477,26 @@ section VoronoiIntervalsAndBounds
 theorem mem_voronoiRegion_real_fin_iff {n : ℕ} {a : Fin n → ℝ} (ha : StrictMono a)
     (i : Fin n) {x : ℝ} :
     x ∈ voronoiRegion (Finset.univ.image a) (a i) ↔
-      (∀ h : 0 < i.1, (a ⟨i.1 - 1, by omega⟩ + a i) / 2 ≤ x) ∧
-        (∀ h : i.1 + 1 < n, x ≤ (a i + a ⟨i.1 + 1, h⟩) / 2) := by
+      (∀ h : 0 < i.val, (a ⟨i.val - 1, by omega⟩ + a i) / 2 ≤ x) ∧
+        (∀ h : i.val + 1 < n, x ≤ (a i + a ⟨i.val + 1, h⟩) / 2) := by
   simp only [mem_voronoiRegion_iff, Finset.mem_image, Finset.mem_univ, true_and,
     forall_exists_index, forall_apply_eq_imp_iff, Real.dist_eq]
   have hsq : ∀ u v : ℝ, |x - u| ≤ |x - v| ↔ (x - u) ^ 2 ≤ (x - v) ^ 2 := fun _ _ ↦ sq_le_sq.symm
   constructor
   · intro h; refine ⟨fun hi ↦ ?_, fun hi ↦ ?_⟩
-    · have := (hsq _ _).1 (h ⟨i.1 - 1, by omega⟩)
-      have := ha (Fin.lt_def.2 (by dsimp; omega : (⟨i.1 - 1, by omega⟩ : Fin n).1 < i.1)); nlinarith
-    · have := (hsq _ _).1 (h ⟨i.1 + 1, hi⟩)
-      have := ha (Fin.lt_def.2 (by dsimp; omega : i.1 < (⟨i.1 + 1, hi⟩ : Fin n).1)); nlinarith
+    · have := (hsq _ _).1 (h ⟨i.val - 1, by omega⟩)
+      have := ha (Fin.lt_def.2 (by dsimp; omega : (⟨i.val -
+          1, by omega⟩ : Fin n).val < i.val)); nlinarith
+    · have := (hsq _ _).1 (h ⟨i.val + 1, hi⟩)
+      have := ha (Fin.lt_def.2 (by dsimp; omega : i.val < (⟨i.val + 1, hi⟩ : Fin n).val)); nlinarith
   · rintro ⟨hleft, hright⟩ j; rw [hsq]
-    rcases lt_trichotomy j.1 i.1 with hij | hij | hij
-    · have := ha.monotone (Fin.le_def.2 (by dsimp; omega : j.1 ≤ (⟨i.1 - 1, by omega⟩ : Fin n).1))
+    rcases lt_trichotomy j.val i.val with hij | hij | hij
+    · have := ha.monotone (Fin.le_def.2 (by dsimp; omega : j.val ≤
+        (⟨i.val - 1, by omega⟩ : Fin n).val))
       have := ha (Fin.lt_def.2 hij); have := hleft (by omega); nlinarith
     · rw [Fin.ext hij]
-    · have := ha.monotone (Fin.le_def.2 (by dsimp; omega : (⟨i.1 + 1, by omega⟩ : Fin n).1 ≤ j.1))
+    · have := ha.monotone (Fin.le_def.2 (by dsimp; omega : (⟨i.val + 1, by omega⟩ : Fin n).val ≤
+        j.val))
       have := ha (Fin.lt_def.2 hij); have := hright (by omega); nlinarith
 theorem voronoiRegion_real_fin_zero {n : ℕ} (hn : 2 ≤ n) {a : Fin n → ℝ} (ha : StrictMono a) :
     voronoiRegion (Finset.univ.image a) (a ⟨0, by omega⟩) =
@@ -506,7 +515,7 @@ theorem voronoiRegion_real_fin_last {n : ℕ} (hn : 2 ≤ n) {a : Fin n → ℝ}
     voronoiRegion (Finset.univ.image a) (a ⟨n - 1, by omega⟩) =
       Set.Ici ((a ⟨n - 2, by omega⟩ + a ⟨n - 1, by omega⟩) / 2) := by
   ext x; rw [mem_voronoiRegion_real_fin_iff ha ⟨n - 1, by omega⟩, Set.mem_Ici]
-  have hsub : (⟨(⟨n - 1, by omega⟩ : Fin n).1 - 1, by omega⟩ : Fin n) = ⟨n - 2, by omega⟩ :=
+  have hsub : (⟨(⟨n - 1, by omega⟩ : Fin n).val - 1, by omega⟩ : Fin n) = ⟨n - 2, by omega⟩ :=
     Fin.ext (by simp; omega)
   exact ⟨fun ⟨h, _⟩ ↦ hsub ▸ h (by simp; omega),
     fun h ↦ ⟨fun _ ↦ hsub ▸ h, fun hbad ↦ by simp at hbad; omega⟩⟩
@@ -557,9 +566,9 @@ theorem sum_natIntervalEr_add_natTailEr_le_distortionError {p : ℕ → ℝ} (hp
     let ⟨i, _, hji⟩ := Finset.mem_biUnion.1 hj; Finset.mem_range.2 (hlt_w i j hji)
   have hS_le := Finset.sum_le_sum_of_subset_of_nonneg hS_sub fun j _ _ ↦
     mul_nonneg (hp.nonneg j) (sq_nonneg (α.inf' hα fun b ↦ dist (j : ℝ) b))
-  have htail_le : natTailEr p w ≤ ∑' j : {j : ℕ // w ≤ j}, f j.1 := by
+  have htail_le : natTailEr p w ≤ ∑' j : {j : ℕ // w ≤ j}, f j.val := by
     refine (natTailEr_le_tsum_sq hp hsq w d).trans_eq (tsum_congr fun j ↦ ?_)
-    have hd := (mem_voronoiRegion_iff_dist_eq_inf' hα hd_mem).1 (hsub_tail j.1 j.2)
+    have hd := (mem_voronoiRegion_iff_dist_eq_inf' hα hd_mem).1 (hsub_tail j.val j.property)
     dsimp only [f]; rw [← hd, Real.dist_eq, sq_abs]
   have hblocks := sum_natIntervalEr_le_biUnion hp hα hu huv hdisj hc_mem hsub
   have hsplit := tsum_eq_sum_range_add_tsum_Ici (summable_inf'_dist_sq_natPosMeasure hp hsq hα) w
@@ -641,13 +650,15 @@ section CutPoints
 
 /-- Codebook points `natIntervalAv p (c i) (c (i + 1) - 1)` / `natTailAv p (c (n - 1))`. -/
 noncomputable def natCutpointMeans (p : ℕ → ℝ) (n : ℕ) (c : Fin n → ℕ) (i : Fin n) : ℝ :=
-  if h : i.1 + 1 < n then natIntervalAv p (c i) (c ⟨i.1 + 1, h⟩ - 1) else natTailAv p (c i)
+  if h : i.val + 1 < n then natIntervalAv p (c i) (c ⟨i.val + 1, h⟩ - 1) else natTailAv p (c i)
 theorem natCutpointMeans_def (p : ℕ → ℝ) (n : ℕ) (c : Fin n → ℕ) (i : Fin n) :
     natCutpointMeans p n c i =
-      if h : i.1 + 1 < n then natIntervalAv p (c i) (c ⟨i.1 + 1, h⟩ - 1) else natTailAv p (c i) :=
+      if h : i.val + 1 < n then natIntervalAv p (c i) (c ⟨i.val +
+          1, h⟩ - 1) else natTailAv p (c i) :=
   rfl
-theorem natCutpointMeans_of_lt {p : ℕ → ℝ} {n : ℕ} (c : Fin n → ℕ) {i : Fin n} (hi : i.1 + 1 < n) :
-    natCutpointMeans p n c i = natIntervalAv p (c i) (c ⟨i.1 + 1, hi⟩ - 1) := by
+theorem natCutpointMeans_of_lt {p : ℕ → ℝ} {n : ℕ} (c : Fin n →
+    ℕ) {i : Fin n} (hi : i.val + 1 < n) :
+    natCutpointMeans p n c i = natIntervalAv p (c i) (c ⟨i.val + 1, hi⟩ - 1) := by
   simp [natCutpointMeans_def, hi]
 theorem natCutpointMeans_last {p : ℕ → ℝ} {n : ℕ} (hn : 1 ≤ n) (c : Fin n → ℕ) :
     natCutpointMeans p n c ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ =
@@ -657,15 +668,15 @@ theorem natCutpointMeans_last {p : ℕ → ℝ} {n : ℕ} (hn : 1 ≤ n) (c : Fi
 
 /-- Total block-plus-tail squared-error functional associated with `c : Fin n → ℕ`. -/
 noncomputable def natCutpointError (p : ℕ → ℝ) (n : ℕ) (c : Fin n → ℕ) : ℝ :=
-  (∑ i : Fin (n - 1), natIntervalEr p (c ⟨i.1, by omega⟩) (c ⟨i.1 + 1, by omega⟩ - 1)) +
+  (∑ i : Fin (n - 1), natIntervalEr p (c ⟨i.val, by omega⟩) (c ⟨i.val + 1, by omega⟩ - 1)) +
     if hn : 1 ≤ n then natTailEr p (c ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩) else 0
 theorem natCutpointError_def (p : ℕ → ℝ) (n : ℕ) (c : Fin n → ℕ) :
     natCutpointError p n c =
-      (∑ i : Fin (n - 1), natIntervalEr p (c ⟨i.1, by omega⟩) (c ⟨i.1 + 1, by omega⟩ - 1)) +
+      (∑ i : Fin (n - 1), natIntervalEr p (c ⟨i.val, by omega⟩) (c ⟨i.val + 1, by omega⟩ - 1)) +
         if hn : 1 ≤ n then natTailEr p (c ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩) else 0 := rfl
 theorem natCutpointError_eq {p : ℕ → ℝ} {n : ℕ} (hn : 1 ≤ n) (c : Fin n → ℕ) :
     natCutpointError p n c =
-      (∑ i : Fin (n - 1), natIntervalEr p (c ⟨i.1, by omega⟩) (c ⟨i.1 + 1, by omega⟩ - 1)) +
+      (∑ i : Fin (n - 1), natIntervalEr p (c ⟨i.val, by omega⟩) (c ⟨i.val + 1, by omega⟩ - 1)) +
         natTailEr p (c ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩) := by simp [natCutpointError_def, hn]
 theorem strictMono_natCutpointMeans {p : ℕ → ℝ} (hp : IsPosNatPMF p)
     (hs : Summable fun j : ℕ ↦ p j * (j : ℝ)) {n : ℕ} {c : Fin n → ℕ}
@@ -676,24 +687,24 @@ theorem strictMono_natCutpointMeans {p : ℕ → ℝ} (hp : IsPosNatPMF p)
   refine Fin.strictMono_iff_lt_succ.2 fun k ↦ ?_
   have hck : c k.castSucc < c k.succ := hc Fin.castSucc_lt_succ
   have hle_left : natCutpointMeans p (m + 1) c k.castSucc ≤ ((c k.succ - 1 : ℕ) : ℝ) := by
-    rw [natCutpointMeans_of_lt c (by simp : k.castSucc.1 + 1 < m + 1),
-      show (⟨k.castSucc.1 + 1, by simp⟩ : Fin (m + 1)) = k.succ from Fin.ext (by simp)]
+    rw [natCutpointMeans_of_lt c (by simp : k.castSucc.val + 1 < m + 1),
+      show (⟨k.castSucc.val + 1, by simp⟩ : Fin (m + 1)) = k.succ from Fin.ext (by simp)]
     exact (natIntervalAv_mem_Icc hp (hc1 k.castSucc) (Nat.le_sub_one_of_lt hck)).2
   have hlt_cut : ((c k.succ - 1 : ℕ) : ℝ) < (c k.succ : ℝ) := by
     have h1 : 1 < c k.succ := lt_of_le_of_lt (hc1 k.castSucc) hck
     exact_mod_cast (show c k.succ - 1 < c k.succ by omega)
   have hle_right : (c k.succ : ℝ) ≤ natCutpointMeans p (m + 1) c k.succ := by
-    by_cases hk2 : k.1 + 1 + 1 < m + 1
+    by_cases hk2 : k.val + 1 + 1 < m + 1
     · rw [natCutpointMeans_of_lt c hk2]
       exact (natIntervalAv_mem_Icc hp (hc1 k.succ) (Nat.le_sub_one_of_lt
-        (hc (show k.succ < ⟨k.succ.1 + 1, hk2⟩ from Fin.lt_def.2 (by simp))))).1
-    · have hnot : ¬ (k.succ.1 + 1 < m + 1) := by simpa using hk2
+        (hc (show k.succ < ⟨k.succ.val + 1, hk2⟩ from Fin.lt_def.2 (by simp))))).1
+    · have hnot : ¬ (k.succ.val + 1 < m + 1) := by simpa using hk2
       rw [natCutpointMeans_def]; simp only [hnot, ↓reduceDIte]
       exact (natTailAv_gt hp (c k.succ) hs).le
   exact lt_of_le_of_lt hle_left (lt_of_lt_of_le hlt_cut hle_right)
 private lemma sum_Ico_cutpoints {n : ℕ} (c : Fin n → ℕ) (hc : StrictMono c) (g : ℕ → ℝ) :
     ∀ k : ℕ, ∀ hk : k < n,
-      (∑ i : Fin k, ∑ j ∈ Finset.Ico (c ⟨i.1, by omega⟩) (c ⟨i.1 + 1, by omega⟩), g j) =
+      (∑ i : Fin k, ∑ j ∈ Finset.Ico (c ⟨i.val, by omega⟩) (c ⟨i.val + 1, by omega⟩), g j) =
         ∑ j ∈ Finset.Ico (c ⟨0, by omega⟩) (c ⟨k, hk⟩), g j := by intro k; induction k with
   | zero => intro _; simp
   | succ k ih =>
@@ -704,8 +715,8 @@ private lemma sum_Ico_cutpoints {n : ℕ} (c : Fin n → ℕ) (hc : StrictMono c
 private lemma tsum_nat_cutpoint_split {g : ℕ → ℝ} (hg : Summable g) (hg0 : g 0 = 0)
     {n : ℕ} (hn : 1 ≤ n) {c : Fin n → ℕ} (hc0 : c ⟨0, hn⟩ = 1) (hc : StrictMono c) :
     ∑' j : ℕ, g j = (∑ i : Fin (n - 1),
-        ∑ j ∈ Finset.Icc (c ⟨i.1, by omega⟩) (c ⟨i.1 + 1, by omega⟩ - 1), g j) +
-      ∑' j : {j : ℕ // c ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ ≤ j}, g j.1 := by
+        ∑ j ∈ Finset.Icc (c ⟨i.val, by omega⟩) (c ⟨i.val + 1, by omega⟩ - 1), g j) +
+      ∑' j : {j : ℕ // c ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ ≤ j}, g j.val := by
   have h1 := tsum_eq_sum_range_add_tsum_Ici hg 1
   simp only [Finset.range_one, Finset.sum_singleton, hg0, zero_add] at h1
   rw [h1]; conv_lhs => rw [← hc0]
@@ -713,9 +724,9 @@ private lemma tsum_nat_cutpoint_split {g : ℕ → ℝ} (hg : Summable g) (hg0 :
     ← sum_Ico_cutpoints c hc g (n - 1) (Nat.sub_lt hn zero_lt_one)]
   congr 1; refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hlt := hc (Fin.lt_def.2 (by dsimp; omega :
-    (⟨i.1, by omega⟩ : Fin n).1 < (⟨i.1 + 1, by omega⟩ : Fin n).1))
-  rw [show Finset.Ico (c ⟨i.1, by omega⟩) (c ⟨i.1 + 1, by omega⟩) =
-      Finset.Icc (c ⟨i.1, by omega⟩) (c ⟨i.1 + 1, by omega⟩ - 1) by
+    (⟨i.val, by omega⟩ : Fin n).val < (⟨i.val + 1, by omega⟩ : Fin n).val))
+  rw [show Finset.Ico (c ⟨i.val, by omega⟩) (c ⟨i.val + 1, by omega⟩) =
+      Finset.Icc (c ⟨i.val, by omega⟩) (c ⟨i.val + 1, by omega⟩ - 1) by
     ext j; simp only [Finset.mem_Ico, Finset.mem_Icc]; omega]
 
 /-- Universal cut-point upper bound: for `1 = c₀ < c₁ < ... < c_{n-1}`, the distortion error of
@@ -738,10 +749,10 @@ theorem distortionError_natCutpointMeans_le {p : ℕ → ℝ} (hp : IsPosNatPMF 
   rw [distortionError_natPosMeasure_eq_tsum hp hsq hα,
     tsum_nat_cutpoint_split hg_sum (by simp [hp.zero_eq]) hn hc0 hc, natCutpointError_eq hn]
   refine add_le_add (Finset.sum_le_sum fun i _ ↦ ?_) ?_
-  · rw [natIntervalEr_def, ← natCutpointMeans_of_lt c (by omega : i.1 + 1 < n)]
-    exact Finset.sum_le_sum fun j _ ↦ hle_pt ⟨i.1, by omega⟩ j
+  · rw [natIntervalEr_def, ← natCutpointMeans_of_lt c (by omega : i.val + 1 < n)]
+    exact Finset.sum_le_sum fun j _ ↦ hle_pt ⟨i.val, by omega⟩ j
   · rw [natTailEr_def, ← natCutpointMeans_last hn c]
-    exact (hg_sum.subtype _).tsum_le_tsum (fun j ↦ hle_pt ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ j.1)
+    exact (hg_sum.subtype _).tsum_le_tsum (fun j ↦ hle_pt ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ j.val)
       ((summable_mul_sub_sq hp hsq _).subtype _)
 theorem quantizationError_le_natCutpointError {p : ℕ → ℝ} (hp : IsPosNatPMF p)
     (hsq : Summable fun j : ℕ ↦ p j * (j : ℝ) ^ 2) {n : ℕ} (hn : 1 ≤ n) {c : Fin n → ℕ}
@@ -757,28 +768,28 @@ theorem quantizationError_le_natCutpointError {p : ℕ → ℝ} (hp : IsPosNatPM
 theorem distortionError_natCutpointMeans_eq {p : ℕ → ℝ} (hp : IsPosNatPMF p)
     (hsq : Summable fun j : ℕ ↦ p j * (j : ℝ) ^ 2) {n : ℕ} (hn : 1 ≤ n) {c : Fin n → ℕ}
     (hc0 : c ⟨0, hn⟩ = 1) (hc : StrictMono c)
-    (hsep : ∀ (i : Fin n) (hi : i.1 + 1 < n),
-      ((c ⟨i.1 + 1, hi⟩ - 1 : ℕ) : ℝ) ≤
-        (natCutpointMeans p n c i + natCutpointMeans p n c ⟨i.1 + 1, hi⟩) / 2 ∧
-      (natCutpointMeans p n c i + natCutpointMeans p n c ⟨i.1 + 1, hi⟩) / 2 ≤
-        (c ⟨i.1 + 1, hi⟩ : ℝ)) :
+    (hsep : ∀ (i : Fin n) (hi : i.val + 1 < n),
+      ((c ⟨i.val + 1, hi⟩ - 1 : ℕ) : ℝ) ≤
+        (natCutpointMeans p n c i + natCutpointMeans p n c ⟨i.val + 1, hi⟩) / 2 ∧
+      (natCutpointMeans p n c i + natCutpointMeans p n c ⟨i.val + 1, hi⟩) / 2 ≤
+        (c ⟨i.val + 1, hi⟩ : ℝ)) :
     distortionError (natPosMeasure p) (Finset.univ.image (natCutpointMeans p n c)) =
       natCutpointError p n c := by
   let b : Fin n → ℝ := natCutpointMeans p n c; let α : Finset ℝ := Finset.univ.image b
   have hc1 : ∀ i : Fin n, 1 ≤ c i := fun i ↦ hc0 ▸ hc.monotone (Fin.le_def.2 (by dsimp; omega))
   have hb_mono := strictMono_natCutpointMeans hp (hp.summable_mul_natCast_of_sq hsq) hc1 hc
   have hα : α.Nonempty := ⟨b ⟨0, hn⟩, Finset.mem_image_of_mem b (Finset.mem_univ _)⟩
-  let u : Fin (n - 1) → ℕ := fun i ↦ c ⟨i.1, by omega⟩
-  let v : Fin (n - 1) → ℕ := fun i ↦ c ⟨i.1 + 1, by omega⟩ - 1
+  let u : Fin (n - 1) → ℕ := fun i ↦ c ⟨i.val, by omega⟩
+  let v : Fin (n - 1) → ℕ := fun i ↦ c ⟨i.val + 1, by omega⟩ - 1
   have hmem_block : ∀ i : Fin (n - 1), ∀ j ∈ Finset.Icc (u i) (v i),
-      (j : ℝ) ∈ voronoiRegion α (b ⟨i.1, by omega⟩) := fun i j hj ↦ by
-    rw [mem_voronoiRegion_real_fin_iff hb_mono ⟨i.1, by omega⟩]; refine ⟨fun hi0 ↦ ?_, fun _ ↦ ?_⟩
-    · have hsep_prev := (hsep ⟨i.1 - 1, by simp at hi0 ⊢; omega⟩ (by simp at hi0 ⊢; omega)).2
-      rw [show (⟨i.1 - 1 + 1, by simp at hi0 ⊢; omega⟩ : Fin n) = ⟨i.1, by omega⟩ from by
+      (j : ℝ) ∈ voronoiRegion α (b ⟨i.val, by omega⟩) := fun i j hj ↦ by
+    rw [mem_voronoiRegion_real_fin_iff hb_mono ⟨i.val, by omega⟩]; refine ⟨fun hi0 ↦ ?_, fun _ ↦ ?_⟩
+    · have hsep_prev := (hsep ⟨i.val - 1, by simp at hi0 ⊢; omega⟩ (by simp at hi0 ⊢; omega)).2
+      rw [show (⟨i.val - 1 + 1, by simp at hi0 ⊢; omega⟩ : Fin n) = ⟨i.val, by omega⟩ from by
         ext; simp at hi0 ⊢; omega] at hsep_prev
       exact hsep_prev.trans (by exact_mod_cast (Finset.mem_Icc.1 hj).1)
     · exact (by exact_mod_cast (Finset.mem_Icc.1 hj).2 : (j : ℝ) ≤ _).trans
-        (hsep ⟨i.1, by omega⟩ (by simp; omega)).1
+        (hsep ⟨i.val, by omega⟩ (by simp; omega)).1
   have hmem_tail : ∀ j : ℕ, c ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ ≤ j →
       (j : ℝ) ∈ voronoiRegion α (b ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩) := fun j hj ↦ by
     rw [mem_voronoiRegion_real_fin_iff hb_mono ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩]
@@ -791,9 +802,9 @@ theorem distortionError_natCutpointMeans_eq {p : ℕ → ℝ} (hp : IsPosNatPMF 
       (Finset.Icc (u k) (v k)) := by
     have hlt_disj : ∀ {i k : Fin (n - 1)}, i < k →
         Disjoint (Finset.Icc (u i) (v i)) (Finset.Icc (u k) (v k)) := fun {i k} hik ↦ by
-      rw [Finset.disjoint_left]; intro j hji hjk; have hpos := hc1 ⟨i.1 + 1, by omega⟩
+      rw [Finset.disjoint_left]; intro j hji hjk; have hpos := hc1 ⟨i.val + 1, by omega⟩
       have hle := hc.monotone (Fin.le_def.2 (by dsimp; omega :
-        (⟨i.1 + 1, by omega⟩ : Fin n).1 ≤ (⟨k.1, by omega⟩ : Fin n).1))
+        (⟨i.val + 1, by omega⟩ : Fin n).val ≤ (⟨k.val, by omega⟩ : Fin n).val))
       have h1 := (Finset.mem_Icc.1 hji).2; have h2 := (Finset.mem_Icc.1 hjk).1
       dsimp only [u, v] at h1 h2; omega
     intro i k hik
@@ -801,15 +812,16 @@ theorem distortionError_natCutpointMeans_eq {p : ℕ → ℝ} (hp : IsPosNatPMF 
   have hge : natCutpointError p n c ≤ distortionError (natPosMeasure p) α := by
     rw [natCutpointError_eq hn]
     exact sum_natIntervalEr_add_natTailEr_le_distortionError hp hsq hα (u := u) (v := v)
-      (fun i ↦ hc1 ⟨i.1, by omega⟩)
+      (fun i ↦ hc1 ⟨i.val, by omega⟩)
       (fun i ↦ Nat.le_sub_one_of_lt (hc (Fin.lt_def.2 (by dsimp; omega))))
-      hdisj (fun i ↦ Finset.mem_image_of_mem b (Finset.mem_univ ⟨i.1, by omega⟩)) hmem_block
+      hdisj (fun i ↦ Finset.mem_image_of_mem b (Finset.mem_univ ⟨i.val, by omega⟩)) hmem_block
       (fun i j hj ↦ by
         have h1 := hc.monotone (Fin.le_def.2 (by dsimp; omega :
-          (⟨i.1 + 1, by omega⟩ : Fin n).1 ≤ (⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ : Fin n).1))
+          (⟨i.val + 1, by omega⟩ : Fin n).val ≤ (⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ : Fin n).val))
         have h2 := hc (Fin.lt_def.2 (by dsimp; omega :
-          (⟨i.1, by omega⟩ : Fin n).1 < (⟨i.1 + 1, by omega⟩ : Fin n).1))
-        have h3 := hc1 ⟨i.1, by omega⟩; have h4 := (Finset.mem_Icc.1 hj).2; dsimp only [u, v] at h4
+          (⟨i.val, by omega⟩ : Fin n).val < (⟨i.val + 1, by omega⟩ : Fin n).val))
+        have h3 := hc1 ⟨i.val, by omega⟩; have h4 :=
+            (Finset.mem_Icc.1 hj).2; dsimp only [u, v] at h4
         exact lt_of_le_of_lt h4
           (lt_of_lt_of_le (Nat.sub_lt (lt_trans zero_lt_one (h3.trans_lt h2)) zero_lt_one) h1))
       (Finset.mem_image_of_mem b (Finset.mem_univ ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩)) hmem_tail
@@ -936,7 +948,7 @@ private lemma real_voronoi_1d_cvt {P : Measure ℝ} [IsProbabilityMeasure P]
     {α : Finset ℝ} (hopt : IsOptimalNMeans n P α) {a : Fin n → ℝ} (ha : StrictMono a)
     (hα : Finset.univ.image a = α) :
     (∀ i : Fin n, 0 < P (voronoiRegion α (a i)) ∧ a i = ⨍ x in voronoiRegion α (a i), x ∂P) ∧
-    (∀ (i : Fin n) (hi : i.1 + 1 < n), P {(a i + a ⟨i.1 + 1, hi⟩) / 2} = 0) := by
+    (∀ (i : Fin n) (hi : i.val + 1 < n), P {(a i + a ⟨i.val + 1, hi⟩) / 2} = 0) := by
   have hpart_int : ∀ (σ : Fin n ≃ Fin n) (i : Fin n),
       ∫ x in disjointVoronoi a σ i, (x - a i) ∂P = 0 := fun σ i ↦
     real_voronoi_fin_partition_integral_sub_eq_zero hP hopt hα (disjointVoronoi_measurableSet a σ)
@@ -958,29 +970,30 @@ private lemma real_voronoi_1d_cvt {P : Measure ℝ} [IsProbabilityMeasure P]
       smul_eq_mul] at hint
     rw [setAverage_eq, smul_eq_mul, inv_mul_eq_div]
     exact ⟨hpos, eq_div_of_mul_eq hpos_real.ne' (by rw [mul_comm]; linarith)⟩
-  · let i' : Fin n := ⟨i.1 + 1, hi⟩; let m : ℝ := (a i + a i') / 2
-    have hlt_ii' : i < i' := Fin.lt_def.2 (Nat.lt_succ_self i.1)
+  · let i' : Fin n := ⟨i.val + 1, hi⟩; let m : ℝ := (a i + a i') / 2
+    have hlt_ii' : i < i' := Fin.lt_def.2 (Nat.lt_succ_self i.val)
     have hm_mem_i' : m ∈ voronoiRegion (Finset.univ.image a) (a i') := by
       rw [mem_voronoiRegion_real_fin_iff ha i']; refine ⟨fun _ ↦ ?_, fun hi2 ↦ ?_⟩
-      · rw [show (⟨i'.1 - 1, by omega⟩ : Fin n) = i from Fin.ext rfl]
-      · have := ha (Fin.lt_def.2 (show i.1 < (⟨i'.1 + 1, hi2⟩ : Fin n).1 by dsimp [i']; omega))
+      · rw [show (⟨i'.val - 1, by omega⟩ : Fin n) = i from Fin.ext rfl]
+      · have := ha (Fin.lt_def.2 (show i.val < (⟨i'.val +
+          1, hi2⟩ : Fin n).val by dsimp [i']; omega))
         dsimp [m]; linarith
     have hm_mem_i : m ∈ voronoiRegion (Finset.univ.image a) (a i) := by
       rw [mem_voronoiRegion_real_fin_iff ha i]; exact ⟨fun hi0 ↦ by
-        have h1 := ha (show (⟨i.1 - 1, by omega⟩ : Fin n) < i from Fin.lt_def.2 (by simp; omega))
+        have h1 := ha (show (⟨i.val - 1, by omega⟩ : Fin n) < i from Fin.lt_def.2 (by simp; omega))
         have h2 := ha hlt_ii'; dsimp [m]; linarith, fun _ ↦ le_rfl⟩
     have hd : disjointVoronoi a (Equiv.refl (Fin n)) i' = voronoiRegion α (a i') \ {m} := by
       ext x; simp only [disjointVoronoi, Equiv.refl_apply, Set.mem_sdiff, Set.mem_iUnion,
         not_exists, Set.mem_singleton_iff, ← hα]
       refine ⟨fun ⟨hx1, hx2⟩ ↦ ⟨hx1, fun hxm ↦ hx2 i hlt_ii' (hxm ▸ hm_mem_i)⟩,
         fun ⟨hx1, hxm⟩ ↦ ⟨hx1, fun j hji' hxj ↦ ?_⟩⟩
-      have hji'_val : j.1 < i.1 + 1 := hji'; have hm_le : m ≤ x := by
+      have hji'_val : j.val < i.val + 1 := hji'; have hm_le : m ≤ x := by
         have hL := ((mem_voronoiRegion_real_fin_iff ha i').1 hx1).1 (by dsimp [i']; omega)
-        rwa [show (⟨i'.1 - 1, by omega⟩ : Fin n) = i from Fin.ext rfl] at hL
+        rwa [show (⟨i'.val - 1, by omega⟩ : Fin n) = i from Fin.ext rfl] at hL
       have hx_le := ((mem_voronoiRegion_real_fin_iff ha j).1 hxj).2 (by omega)
-      have hj_le1 := ha.monotone (Fin.le_def.2 (show j.1 ≤ i.1 by omega))
+      have hj_le1 := ha.monotone (Fin.le_def.2 (show j.val ≤ i.val by omega))
       have hj_le2 := ha.monotone (Fin.le_def.2
-        (show (⟨j.1 + 1, by omega⟩ : Fin n).1 ≤ i'.1 by dsimp [i']; omega))
+        (show (⟨j.val + 1, by omega⟩ : Fin n).val ≤ i'.val by dsimp [i']; omega))
       exact hxm (by dsimp [m] at *; linarith)
     have hint_diff : ∫ x in voronoiRegion α (a i') \ {m}, (x - a i') ∂P = 0 := by
       simpa [hd] using hpart_int (Equiv.refl _) i'
@@ -1009,24 +1022,24 @@ private lemma natPosMeasure_ae_eq_of_posNat_iff {p : ℕ → ℝ} (hp : IsPosNat
       natPosMeasure_eq_zero_of_forall_posNat hp.zero_eq (hT.diff hS) fun j hj1 h ↦
         h.2 ((hiff j hj1).2 h.1)⟩
 private noncomputable def optCutpoints {m : ℕ} (a : Fin (m + 2) → ℝ) (i : Fin (m + 2)) : ℕ :=
-  if h : i.1 = 0 then 1 else ⌊(a ⟨i.1 - 1, by omega⟩ + a i) / 2⌋₊ + 1
+  if h : i.val = 0 then 1 else ⌊(a ⟨i.val - 1, by omega⟩ + a i) / 2⌋₊ + 1
 private lemma optCutpoints_strict {p : ℕ → ℝ} (hp : IsPosNatPMF p)
     (hsq : Summable fun j : ℕ ↦ p j * (j : ℝ) ^ 2) {m : ℕ} {α : Finset ℝ}
     (hopt : IsOptimalNMeans (m + 2) (natPosMeasure p) α) {a : Fin (m + 2) → ℝ}
     (ha : StrictMono a) (hα : Finset.univ.image a = α) :
     optCutpoints a 0 = 1 ∧ StrictMono (optCutpoints a) ∧
-    (∀ (i : Fin (m + 2)) (hi : i.1 + 1 < m + 2),
-      ((optCutpoints a ⟨i.1 + 1, hi⟩ - 1 : ℕ) : ℝ) < (a i + a ⟨i.1 + 1, hi⟩) / 2 ∧
-      (a i + a ⟨i.1 + 1, hi⟩) / 2 < (optCutpoints a ⟨i.1 + 1, hi⟩ : ℝ)) ∧
-    (∀ (i : Fin (m + 2)) (hi : i.1 + 1 < m + 2) (j : ℕ), 1 ≤ j →
-      ((j : ℝ) ≤ (a i + a ⟨i.1 + 1, hi⟩) / 2 ↔ j ≤ optCutpoints a ⟨i.1 + 1, hi⟩ - 1) ∧
-      ((a i + a ⟨i.1 + 1, hi⟩) / 2 ≤ (j : ℝ) ↔ optCutpoints a ⟨i.1 + 1, hi⟩ ≤ j)) := by
+    (∀ (i : Fin (m + 2)) (hi : i.val + 1 < m + 2),
+      ((optCutpoints a ⟨i.val + 1, hi⟩ - 1 : ℕ) : ℝ) < (a i + a ⟨i.val + 1, hi⟩) / 2 ∧
+      (a i + a ⟨i.val + 1, hi⟩) / 2 < (optCutpoints a ⟨i.val + 1, hi⟩ : ℝ)) ∧
+    (∀ (i : Fin (m + 2)) (hi : i.val + 1 < m + 2) (j : ℕ), 1 ≤ j →
+      ((j : ℝ) ≤ (a i + a ⟨i.val + 1, hi⟩) / 2 ↔ j ≤ optCutpoints a ⟨i.val + 1, hi⟩ - 1) ∧
+      ((a i + a ⟨i.val + 1, hi⟩) / 2 ≤ (j : ℝ) ↔ optCutpoints a ⟨i.val + 1, hi⟩ ≤ j)) := by
   have := isProbabilityMeasure_natPosMeasure hp
   obtain ⟨hcvt, hmid_zero⟩ := real_voronoi_1d_cvt
     ((integrable_sq_natPosMeasure_iff hp.nonneg).2 hsq) (infinite_support_natPosMeasure hp)
     (by omega) hopt ha hα
-  have hne_mid : ∀ (i : Fin (m + 2)) (hi : i.1 + 1 < m + 2) (j : ℕ), 1 ≤ j →
-      (j : ℝ) ≠ (a i + a ⟨i.1 + 1, hi⟩) / 2 := fun i hi j hj1 heq ↦ by
+  have hne_mid : ∀ (i : Fin (m + 2)) (hi : i.val + 1 < m + 2) (j : ℕ), 1 ≤ j →
+      (j : ℝ) ≠ (a i + a ⟨i.val + 1, hi⟩) / 2 := fun i hi j hj1 heq ↦ by
     have hz := hmid_zero i hi; rw [← heq, natPosMeasure_singleton] at hz
     exact (ENNReal.ofReal_pos.2 (hp.pos hj1)).ne' hz
   have hc0 : optCutpoints a 0 = 1 := by simp [optCutpoints]
@@ -1037,40 +1050,41 @@ private lemma optCutpoints_strict {p : ℕ → ℝ} (hp : IsPosNatPMF p)
     obtain ⟨j, hj1, hjmem⟩ := exists_posNat_of_pos hp measurableSet_Iic hpos0
     exact lt_of_le_of_ne ((by exact_mod_cast hj1 : (1 : ℝ) ≤ j).trans (Set.mem_Iic.1 hjmem))
       (by simpa using hne_mid 0 (by simp) 1 le_rfl)
-  have hmid_pos : ∀ (i : Fin (m + 2)) (hi : i.1 + 1 < m + 2), 1 < (a i + a ⟨i.1 + 1, hi⟩) / 2 := by
+  have hmid_pos : ∀ (i : Fin (m + 2)) (hi : i.val + 1 < m + 2), 1 < (a i + a ⟨i.val +
+      1, hi⟩) / 2 := by
     intro ⟨iv, ih⟩ hi; rcases Nat.eq_zero_or_pos iv with rfl | hiv
     · simpa [show (⟨0, ih⟩ : Fin (m + 2)) = 0 from rfl,
         show (⟨1, hi⟩ : Fin (m + 2)) = 1 from rfl] using hm0_gt
     · have h1 := ha (show (0 : Fin (m + 2)) < ⟨iv, ih⟩ from Fin.lt_def.2 hiv)
       have h2 := ha.monotone (show (1 : Fin (m + 2)) ≤ ⟨iv + 1, hi⟩ from Fin.le_def.2 (by simp))
       linarith
-  have hc_succ : ∀ (i : Fin (m + 2)) (hi : i.1 + 1 < m + 2),
-      optCutpoints a ⟨i.1 + 1, hi⟩ = ⌊(a i + a ⟨i.1 + 1, hi⟩) / 2⌋₊ + 1 := fun i hi ↦ by
+  have hc_succ : ∀ (i : Fin (m + 2)) (hi : i.val + 1 < m + 2),
+      optCutpoints a ⟨i.val + 1, hi⟩ = ⌊(a i + a ⟨i.val + 1, hi⟩) / 2⌋₊ + 1 := fun i hi ↦ by
     simp only [optCutpoints, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceDIte]
-    rw [show (⟨i.1 + 1 - 1, by omega⟩ : Fin (m + 2)) = i from Fin.ext rfl]
+    rw [show (⟨i.val + 1 - 1, by omega⟩ : Fin (m + 2)) = i from Fin.ext rfl]
   have hc_strict : StrictMono (optCutpoints a) := Fin.strictMono_iff_lt_succ.2 fun k ↦ by
-    have hk1 : k.1 + 1 < m + 2 := by omega
+    have hk1 : k.val + 1 < m + 2 := by omega
     have hck_succ := hc_succ k.castSucc hk1
-    rw [show (⟨k.castSucc.1 + 1, hk1⟩ : Fin (m + 2)) = k.succ from Fin.ext rfl] at hck_succ
-    rcases Nat.eq_zero_or_pos k.1 with hk0 | hk0
+    rw [show (⟨k.castSucc.val + 1, hk1⟩ : Fin (m + 2)) = k.succ from Fin.ext rfl] at hck_succ
+    rcases Nat.eq_zero_or_pos k.val with hk0 | hk0
     · have h0 : k.castSucc = 0 := Fin.ext (by simp [Fin.val_castSucc, hk0])
       have h1 : k.succ = 1 := Fin.ext (by simp [Fin.val_succ, hk0])
       rw [h0, hc0, hck_succ, h0, h1]
       exact Nat.lt_add_of_pos_left ((Nat.one_le_floor_iff _).2 hm0_gt.le)
     · have hck_cast : optCutpoints a k.castSucc =
-          ⌊(a ⟨k.1 - 1, by omega⟩ + a k.castSucc) / 2⌋₊ + 1 := by
+          ⌊(a ⟨k.val - 1, by omega⟩ + a k.castSucc) / 2⌋₊ + 1 := by
         simp only [optCutpoints, Fin.val_castSucc, hk0.ne', ↓reduceDIte]
-      have hposk := (hcvt ⟨k.1, by omega⟩).1
+      have hposk := (hcvt ⟨k.val, by omega⟩).1
       rw [← hα, voronoiRegion_real_fin_mid ha hk0 hk1] at hposk
       obtain ⟨j, hj1, hj_L, hj_R⟩ := exists_posNat_of_pos hp measurableSet_Icc hposk
-      have heq_idx : (⟨k.1 - 1 + 1, by omega⟩ : Fin (m + 2)) = k.castSucc :=
+      have heq_idx : (⟨k.val - 1 + 1, by omega⟩ : Fin (m + 2)) = k.castSucc :=
         Fin.ext (Nat.sub_add_cancel hk0)
-      have hne_L : (j : ℝ) ≠ (a ⟨k.1 - 1, by omega⟩ + a k.castSucc) / 2 := by
-        have hm := hne_mid ⟨k.1 - 1, by omega⟩ (by simp) j hj1; rwa [heq_idx] at hm
-      rw [show (⟨k.1, by omega⟩ : Fin (m + 2)) = k.castSucc from Fin.ext rfl] at hj_L hj_R
-      rw [show (⟨k.1 + 1, hk1⟩ : Fin (m + 2)) = k.succ from Fin.ext rfl] at hj_R
-      have hm_pos_prev : 0 ≤ (a ⟨k.1 - 1, by omega⟩ + a k.castSucc) / 2 := by
-        have hm' := hmid_pos ⟨k.1 - 1, by omega⟩ (by simp); rw [heq_idx] at hm'; linarith
+      have hne_L : (j : ℝ) ≠ (a ⟨k.val - 1, by omega⟩ + a k.castSucc) / 2 := by
+        have hm := hne_mid ⟨k.val - 1, by omega⟩ (by simp) j hj1; rwa [heq_idx] at hm
+      rw [show (⟨k.val, by omega⟩ : Fin (m + 2)) = k.castSucc from Fin.ext rfl] at hj_L hj_R
+      rw [show (⟨k.val + 1, hk1⟩ : Fin (m + 2)) = k.succ from Fin.ext rfl] at hj_R
+      have hm_pos_prev : 0 ≤ (a ⟨k.val - 1, by omega⟩ + a k.castSucc) / 2 := by
+        have hm' := hmid_pos ⟨k.val - 1, by omega⟩ (by simp); rw [heq_idx] at hm'; linarith
       have hfl_lt := (Nat.floor_lt hm_pos_prev).2 (lt_of_le_of_ne hj_L hne_L.symm)
       rw [hck_cast, hck_succ]
       exact Nat.add_lt_add_right (lt_of_lt_of_le hfl_lt (Nat.le_floor hj_R)) 1
@@ -1078,7 +1092,7 @@ private lemma optCutpoints_strict {p : ℕ → ℝ} (hp : IsPosNatPMF p)
   · rw [hc_succ i hi, Nat.add_sub_cancel]
     exact ⟨lt_of_le_of_ne (Nat.floor_le (by linarith [hmid_pos i hi]))
         (hne_mid i hi _ ((Nat.one_le_floor_iff _).2 (hmid_pos i hi).le)),
-      by simpa using Nat.lt_floor_add_one ((a i + a ⟨i.1 + 1, hi⟩) / 2)⟩
+      by simpa using Nat.lt_floor_add_one ((a i + a ⟨i.val + 1, hi⟩) / 2)⟩
   · rw [hc_succ i hi, Nat.add_sub_cancel]
     exact ⟨(Nat.le_floor_iff (by linarith [hmid_pos i hi])).symm,
       ⟨fun h ↦ (Nat.floor_lt (by linarith [hmid_pos i hi])).2
@@ -1086,13 +1100,13 @@ private lemma optCutpoints_strict {p : ℕ → ℝ} (hp : IsPosNatPMF p)
         fun h ↦ (Nat.lt_floor_add_one _).le.trans (by exact_mod_cast h)⟩⟩
 private def IsOptimalCutpointSeq (p : ℕ → ℝ) {n : ℕ} (hn : 1 ≤ n) (α : Finset ℝ)
     (a : Fin n → ℝ) (c : Fin n → ℕ) : Prop := c ⟨0, hn⟩ = 1 ∧ StrictMono c ∧
-    (∀ (i : Fin n) (hi : i.1 + 1 < n),
-      {j : ℕ | 1 ≤ j ∧ (j : ℝ) ∈ voronoiRegion α (a i)} = Set.Icc (c i) (c ⟨i.1 + 1, hi⟩ - 1)) ∧
+    (∀ (i : Fin n) (hi : i.val + 1 < n),
+      {j : ℕ | 1 ≤ j ∧ (j : ℝ) ∈ voronoiRegion α (a i)} = Set.Icc (c i) (c ⟨i.val + 1, hi⟩ - 1)) ∧
     {j : ℕ | 1 ≤ j ∧ (j : ℝ) ∈ voronoiRegion α (a ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩)} =
-      Set.Ici (c ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩) ∧ (∀ (i : Fin n) (hi : i.1 + 1 < n),
-      a i = natIntervalAv p (c i) (c ⟨i.1 + 1, hi⟩ - 1) ∧
-        ((c ⟨i.1 + 1, hi⟩ - 1 : ℕ) : ℝ) < (a i + a ⟨i.1 + 1, hi⟩) / 2 ∧
-        (a i + a ⟨i.1 + 1, hi⟩) / 2 < (c ⟨i.1 + 1, hi⟩ : ℝ)) ∧
+      Set.Ici (c ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩) ∧ (∀ (i : Fin n) (hi : i.val + 1 < n),
+      a i = natIntervalAv p (c i) (c ⟨i.val + 1, hi⟩ - 1) ∧
+        ((c ⟨i.val + 1, hi⟩ - 1 : ℕ) : ℝ) < (a i + a ⟨i.val + 1, hi⟩) / 2 ∧
+        (a i + a ⟨i.val + 1, hi⟩) / 2 < (c ⟨i.val + 1, hi⟩ : ℝ)) ∧
     a ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ = natTailAv p (c ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩) ∧
     (1 : ℝ) ≤ a ⟨0, hn⟩ ∧ quantizationError n (natPosMeasure p) = natCutpointError p n c ∧
     0 < quantizationError n (natPosMeasure p)
@@ -1114,32 +1128,32 @@ private lemma cutpoints_succ_case {p : ℕ → ℝ} (hp : IsPosNatPMF p)
   obtain ⟨hc0, hc_strict, hsep_strict, hbounds⟩ := optCutpoints_strict hp hsq hopt ha hα
   have hc1 : ∀ i : Fin (m + 2), 1 ≤ optCutpoints a i := fun i ↦ by
     have h := hc_strict.monotone (Fin.zero_le i); rwa [hc0] at h
-  have hV_block : ∀ (i : Fin (m + 2)) (hi : i.1 + 1 < m + 2),
+  have hV_block : ∀ (i : Fin (m + 2)) (hi : i.val + 1 < m + 2),
       {j : ℕ | 1 ≤ j ∧ (j : ℝ) ∈ voronoiRegion α (a i)} =
-        Set.Icc (optCutpoints a i) (optCutpoints a ⟨i.1 + 1, hi⟩ - 1) := fun i hi ↦ by
+        Set.Icc (optCutpoints a i) (optCutpoints a ⟨i.val + 1, hi⟩ - 1) := fun i hi ↦ by
     ext j; simp only [Set.mem_ofPred_eq, ← hα, mem_voronoiRegion_real_fin_iff ha i, Set.mem_Icc]
     constructor
     · rintro ⟨hj1, hL, hR⟩; refine ⟨?_, (hbounds i hi j hj1).1.1 (hR hi)⟩
-      rcases Nat.eq_zero_or_pos i.1 with hi0 | hi0
+      rcases Nat.eq_zero_or_pos i.val with hi0 | hi0
       · rw [show i = 0 from Fin.ext hi0, hc0]; exact hj1
-      · have hi' : (⟨i.1 - 1, by omega⟩ : Fin (m + 2)).1 + 1 < m + 2 := by simp; omega
-        have h2 := (hbounds ⟨i.1 - 1, by omega⟩ hi' j hj1).2
-        rw [show (⟨(⟨i.1 - 1, by omega⟩ : Fin (m + 2)).1 + 1, hi'⟩ : Fin (m + 2)) = i
+      · have hi' : (⟨i.val - 1, by omega⟩ : Fin (m + 2)).val + 1 < m + 2 := by simp; omega
+        have h2 := (hbounds ⟨i.val - 1, by omega⟩ hi' j hj1).2
+        rw [show (⟨(⟨i.val - 1, by omega⟩ : Fin (m + 2)).val + 1, hi'⟩ : Fin (m + 2)) = i
           from Fin.ext (by simp; omega)] at h2; exact h2.1 (hL hi0)
     · rintro ⟨hL, hR⟩; have hj1 := (hc1 i).trans hL
       refine ⟨hj1, fun hi0 ↦ ?_, fun _ ↦ (hbounds i hi j hj1).1.2 hR⟩
-      have hi' : (⟨i.1 - 1, by omega⟩ : Fin (m + 2)).1 + 1 < m + 2 := by simp; omega
-      have h2 := (hbounds ⟨i.1 - 1, by omega⟩ hi' j hj1).2
-      rw [show (⟨(⟨i.1 - 1, by omega⟩ : Fin (m + 2)).1 + 1, hi'⟩ : Fin (m + 2)) = i
+      have hi' : (⟨i.val - 1, by omega⟩ : Fin (m + 2)).val + 1 < m + 2 := by simp; omega
+      have h2 := (hbounds ⟨i.val - 1, by omega⟩ hi' j hj1).2
+      rw [show (⟨(⟨i.val - 1, by omega⟩ : Fin (m + 2)).val + 1, hi'⟩ : Fin (m + 2)) = i
         from Fin.ext (by simp; omega)] at h2; exact h2.2 hL
   have hV_tail : {j : ℕ | 1 ≤ j ∧ (j : ℝ) ∈ voronoiRegion α (a ⟨m + 1, by omega⟩)} =
       Set.Ici (optCutpoints a ⟨m + 1, by omega⟩) := by
     ext j; simp only [Set.mem_ofPred_eq, ← hα,
       mem_voronoiRegion_real_fin_iff ha ⟨m + 1, by omega⟩, Set.mem_Ici]
-    have hm_lt : (⟨m, by omega⟩ : Fin (m + 2)).1 + 1 < m + 2 := by simp
-    have hm_eq : (⟨(⟨m + 1, by omega⟩ : Fin (m + 2)).1 - 1, by omega⟩ : Fin (m + 2)) =
+    have hm_lt : (⟨m, by omega⟩ : Fin (m + 2)).val + 1 < m + 2 := by simp
+    have hm_eq : (⟨(⟨m + 1, by omega⟩ : Fin (m + 2)).val - 1, by omega⟩ : Fin (m + 2)) =
         ⟨m, by omega⟩ := Fin.ext (by simp)
-    have hm1_eq : (⟨(⟨m, by omega⟩ : Fin (m + 2)).1 + 1, hm_lt⟩ : Fin (m + 2)) =
+    have hm1_eq : (⟨(⟨m, by omega⟩ : Fin (m + 2)).val + 1, hm_lt⟩ : Fin (m + 2)) =
         ⟨m + 1, by omega⟩ := Fin.ext (by simp)
     constructor
     · rintro ⟨hj1, hL, _⟩; have h2 := (hbounds ⟨m, by omega⟩ hm_lt j hj1).2
@@ -1147,11 +1161,11 @@ private lemma cutpoints_succ_case {p : ℕ → ℝ} (hp : IsPosNatPMF p)
     · intro hj; refine ⟨(hc1 _).trans hj, fun _ ↦ ?_, fun hbad ↦ by simp at hbad⟩
       have h2 := (hbounds ⟨m, by omega⟩ hm_lt j ((hc1 _).trans hj)).2
       rw [hm1_eq] at h2; rw [hm_eq]; exact h2.2 hj
-  have hmeans_block : ∀ (i : Fin (m + 2)) (hi : i.1 + 1 < m + 2),
-      a i = natIntervalAv p (optCutpoints a i) (optCutpoints a ⟨i.1 + 1, hi⟩ - 1) := fun i hi ↦ by
+  have hmeans_block : ∀ (i : Fin (m + 2)) (hi : i.val + 1 < m + 2),
+      a i = natIntervalAv p (optCutpoints a i) (optCutpoints a ⟨i.val + 1, hi⟩ - 1) := fun i hi ↦ by
     rw [(hcvt i).2, setAverage_natPosMeasure_congr hp (measurableSet_voronoiRegion α _)
       (measurableSet_Icc (a := (optCutpoints a i : ℝ))
-        (b := ((optCutpoints a ⟨i.1 + 1, hi⟩ - 1 : ℕ) : ℝ))) fun j hj1 ↦ by
+        (b := ((optCutpoints a ⟨i.val + 1, hi⟩ - 1 : ℕ) : ℝ))) fun j hj1 ↦ by
         have := Set.ext_iff.1 (hV_block i hi) j
         simp only [Set.mem_ofPred_eq, Set.mem_Icc] at this ⊢
         exact ⟨fun h ↦ ⟨by exact_mod_cast (this.1 ⟨hj1, h⟩).1,
@@ -1168,20 +1182,20 @@ private lemma cutpoints_succ_case {p : ℕ → ℝ} (hp : IsPosNatPMF p)
           fun h ↦ (this.2 (by exact_mod_cast h)).2⟩,
       ← natTailAv_eq_setAverage hp hlin]
   have ha_eq_cut : a = natCutpointMeans p (m + 2) (optCutpoints a) := funext fun i ↦ by
-    by_cases hi : i.1 + 1 < m + 2
+    by_cases hi : i.val + 1 < m + 2
     · rw [natCutpointMeans_of_lt (optCutpoints a) hi, hmeans_block i hi]
-    · have hi2 := i.2
+    · have hi2 := i.isLt
       rw [show i = ⟨(m + 2) - 1, Nat.sub_lt (by omega : 1 ≤ m + 2) zero_lt_one⟩ from
           Fin.ext (by simp; omega), natCutpointMeans_last (by omega : 1 ≤ m + 2) (optCutpoints a),
         show (⟨(m + 2) - 1, Nat.sub_lt (by omega : 1 ≤ m + 2) zero_lt_one⟩ : Fin (m + 2)) =
           ⟨m + 1, by omega⟩ from rfl, hmeans_tail]
-  have hsep' : ∀ (i : Fin (m + 2)) (hi : i.1 + 1 < m + 2),
-      ((optCutpoints a ⟨i.1 + 1, hi⟩ - 1 : ℕ) : ℝ) ≤
+  have hsep' : ∀ (i : Fin (m + 2)) (hi : i.val + 1 < m + 2),
+      ((optCutpoints a ⟨i.val + 1, hi⟩ - 1 : ℕ) : ℝ) ≤
         (natCutpointMeans p (m + 2) (optCutpoints a) i +
-          natCutpointMeans p (m + 2) (optCutpoints a) ⟨i.1 + 1, hi⟩) / 2 ∧
+          natCutpointMeans p (m + 2) (optCutpoints a) ⟨i.val + 1, hi⟩) / 2 ∧
       (natCutpointMeans p (m + 2) (optCutpoints a) i +
-          natCutpointMeans p (m + 2) (optCutpoints a) ⟨i.1 + 1, hi⟩) / 2 ≤
-        (optCutpoints a ⟨i.1 + 1, hi⟩ : ℝ) := fun i hi ↦ by
+          natCutpointMeans p (m + 2) (optCutpoints a) ⟨i.val + 1, hi⟩) / 2 ≤
+        (optCutpoints a ⟨i.val + 1, hi⟩ : ℝ) := fun i hi ↦ by
     rw [← ha_eq_cut]; exact ⟨(hsep_strict i hi).1.le, (hsep_strict i hi).2.le⟩
   have hq_eq : quantizationError (m + 2) (natPosMeasure p) =
       natCutpointError p (m + 2) (optCutpoints a) := by
@@ -1194,7 +1208,7 @@ private lemma cutpoints_succ_case {p : ℕ → ℝ} (hp : IsPosNatPMF p)
   refine ⟨optCutpoints a, ⟨hc0, hc_strict, hV_block, hV_tail,
     fun i hi ↦ ⟨hmeans_block i hi, hsep_strict i hi⟩, hmeans_tail, ha0_ge, hq_eq,
     quantizationError_pos_of_infinite_support hint hsupp (by omega)⟩, ?_⟩
-  rintro c' ⟨hc'0, hc'_strict, hV'_block, _, _⟩; ext i; induction hidx : i.1 generalizing i with
+  rintro c' ⟨hc'0, hc'_strict, hV'_block, _, _⟩; ext i; induction hidx : i.val generalizing i with
   | zero => rw [show i = ⟨0, by omega⟩ from Fin.ext hidx, hc'0]; exact hc0.symm
   | succ k ih =>
       have hk_lt : k < m + 2 := by omega
@@ -1202,7 +1216,7 @@ private lemma cutpoints_succ_case {p : ℕ → ℝ} (hp : IsPosNatPMF p)
       have hik : (⟨k, hk_lt⟩ : Fin (m + 2)) < i := Fin.lt_def.2 (by simp; omega)
       have hset := (hV'_block ⟨k, hk_lt⟩ (by simp; omega)).symm.trans
         (hV_block ⟨k, hk_lt⟩ (by simp; omega))
-      rw [show (⟨(⟨k, hk_lt⟩ : Fin (m + 2)).1 + 1, by simp; omega⟩ : Fin (m + 2)) = i
+      rw [show (⟨(⟨k, hk_lt⟩ : Fin (m + 2)).val + 1, by simp; omega⟩ : Fin (m + 2)) = i
         from Fin.ext (by simp; omega), hprev] at hset
       have hlt1 := hc'_strict hik; have hlt2 := hc_strict hik
       have hm1 := (Set.ext_iff.1 hset (c' i - 1)).1
@@ -1220,13 +1234,13 @@ theorem exists_cutpoints_of_isOptimalNMeans_natPosMeasure {p : ℕ → ℝ} (hp 
     (hopt : IsOptimalNMeans n (natPosMeasure p) α) {a : Fin n → ℝ} (ha : StrictMono a)
     (hα : Finset.univ.image a = α) :
     ∃! c : Fin n → ℕ,
-      c ⟨0, hn⟩ = 1 ∧ StrictMono c ∧ (∀ (i : Fin n) (hi : i.1 + 1 < n),
-        {j : ℕ | 1 ≤ j ∧ (j : ℝ) ∈ voronoiRegion α (a i)} = Set.Icc (c i) (c ⟨i.1 + 1, hi⟩ - 1)) ∧
+      c ⟨0, hn⟩ = 1 ∧ StrictMono c ∧ (∀ (i : Fin n) (hi : i.val + 1 < n),
+        {j : ℕ | 1 ≤ j ∧ (j : ℝ) ∈ voronoiRegion α (a i)} = Set.Icc (c i) (c ⟨i.val + 1, hi⟩ - 1)) ∧
       {j : ℕ | 1 ≤ j ∧ (j : ℝ) ∈ voronoiRegion α (a ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩)} =
-        Set.Ici (c ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩) ∧ (∀ (i : Fin n) (hi : i.1 + 1 < n),
-        a i = natIntervalAv p (c i) (c ⟨i.1 + 1, hi⟩ - 1) ∧
-          ((c ⟨i.1 + 1, hi⟩ - 1 : ℕ) : ℝ) < (a i + a ⟨i.1 + 1, hi⟩) / 2 ∧
-          (a i + a ⟨i.1 + 1, hi⟩) / 2 < (c ⟨i.1 + 1, hi⟩ : ℝ)) ∧
+        Set.Ici (c ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩) ∧ (∀ (i : Fin n) (hi : i.val + 1 < n),
+        a i = natIntervalAv p (c i) (c ⟨i.val + 1, hi⟩ - 1) ∧
+          ((c ⟨i.val + 1, hi⟩ - 1 : ℕ) : ℝ) < (a i + a ⟨i.val + 1, hi⟩) / 2 ∧
+          (a i + a ⟨i.val + 1, hi⟩) / 2 < (c ⟨i.val + 1, hi⟩ : ℝ)) ∧
       a ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ = natTailAv p (c ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩) ∧
       (1 : ℝ) ≤ a ⟨0, hn⟩ ∧ quantizationError n (natPosMeasure p) = natCutpointError p n c ∧
       0 < quantizationError n (natPosMeasure p) := by
@@ -1262,9 +1276,9 @@ theorem quantizationError_natPosMeasure_eq_sInf_cutpoints {p : ℕ → ℝ} (hp 
   have hcard : α.card = n := hopt.card_eq_of_infinite_support
     ((integrable_sq_natPosMeasure_iff hp.nonneg).2 hsq) (infinite_support_natPosMeasure hp)
   let e : Fin n ≃o α := α.orderIsoOfFin hcard
-  have hα : Finset.univ.image (fun i ↦ (e i).1) = α := by
+  have hα : Finset.univ.image (fun i ↦ (e i).val) = α := by
     ext x; simp only [Finset.mem_image, Finset.mem_univ, true_and]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2,
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property,
       fun hx ↦ ⟨e.symm ⟨x, hx⟩, congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩)⟩⟩
   obtain ⟨c, ⟨hc0, hc_strict, _, _, _, _, _, hq_eq, _⟩, _⟩ :=
     exists_cutpoints_of_isOptimalNMeans_natPosMeasure hp hsq hn hopt
@@ -1285,8 +1299,8 @@ theorem summable_mul_sq_of_eventually_dyadic {p : ℕ → ℝ} {k : ℕ}
   refine (summable_congr_atTop (eventually_atTop.2 ⟨k, fun j hj ↦ by rw [hdy j hj]⟩)).2 ?_
   simpa [mul_comm] using summable_pow_mul_geometric_of_norm_lt_one 2 (r := (2 : ℝ)⁻¹) (by norm_num)
 private def iciShiftEquiv (a : ℕ) : ℕ ≃ {j : ℕ // a ≤ j} :=
-  ⟨fun m ↦ ⟨a + m, Nat.le_add_right a m⟩, fun j ↦ j.1 - a,
-    fun _ ↦ by simp, fun j ↦ Subtype.ext (Nat.add_sub_cancel' j.2)⟩
+  ⟨fun m ↦ ⟨a + m, Nat.le_add_right a m⟩, fun j ↦ j.val - a,
+    fun _ ↦ by simp, fun j ↦ Subtype.ext (Nat.add_sub_cancel' j.property)⟩
 private lemma tsum_dyadic_moments :
     (∑' m : ℕ, (m : ℝ) * (2 : ℝ)⁻¹ ^ m = 2) ∧ (∑' m : ℕ, (m : ℝ) ^ 2 * (2 : ℝ)⁻¹ ^ m = 6) := by
   have h1 := tsum_coe_mul_geometric_of_norm_lt_one (r := (2 : ℝ)⁻¹) (by norm_num)
@@ -1294,9 +1308,9 @@ private lemma tsum_dyadic_moments :
   norm_num at h1 h2; exact ⟨by simpa [one_div] using h1, by simpa [one_div] using h2⟩
 theorem natTailAv_dyadic {p : ℕ → ℝ} {k a : ℕ} (hdy : ∀ j : ℕ, k ≤ j → p j = (2 : ℝ)⁻¹ ^ j)
     (ha : k ≤ a) : natTailAv p a = (a : ℝ) + 1 := by
-  have hnum : (∑' j : {j : ℕ // a ≤ j}, p j.1 * (j.1 : ℝ)) =
+  have hnum : (∑' j : {j : ℕ // a ≤ j}, p j.val * (j.val : ℝ)) =
       ((a : ℝ) + 1) * (2 * (2 : ℝ)⁻¹ ^ a) := by
-    rw [tsum_congr fun j ↦ by rw [hdy j.1 (ha.trans j.2)], ← (iciShiftEquiv a).tsum_eq]
+    rw [tsum_congr fun j ↦ by rw [hdy j.val (ha.trans j.property)], ← (iciShiftEquiv a).tsum_eq]
     have hs0 : Summable fun m : ℕ ↦ (a : ℝ) * (2 : ℝ)⁻¹ ^ m :=
       (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left _
     have hs1 : Summable fun m : ℕ ↦ (m : ℝ) * (2 : ℝ)⁻¹ ^ m := by
@@ -1307,17 +1321,17 @@ theorem natTailAv_dyadic {p : ℕ → ℝ} {k a : ℕ} (hdy : ∀ j : ℕ, k ≤
         funext fun m ↦ by push_cast; rw [pow_add]; ring,
       tsum_mul_left, hs0.tsum_add hs1, tsum_mul_left, tsum_geometric_inv_two,
       tsum_dyadic_moments.1]; ring
-  have hden : (∑' j : {j : ℕ // a ≤ j}, p j.1) = 2 * (2 : ℝ)⁻¹ ^ a := by
-    rw [tsum_congr (fun j : {j : ℕ // a ≤ j} ↦ hdy j.1 (ha.trans j.2)),
+  have hden : (∑' j : {j : ℕ // a ≤ j}, p j.val) = 2 * (2 : ℝ)⁻¹ ^ a := by
+    rw [tsum_congr (fun j : {j : ℕ // a ≤ j} ↦ hdy j.val (ha.trans j.property)),
       ← (iciShiftEquiv a).tsum_eq]
     simp only [iciShiftEquiv, Equiv.coe_fn_mk, pow_add]
     rw [tsum_mul_left, tsum_geometric_inv_two, mul_comm]
   rw [natTailAv_def, hnum, hden]; field_simp [(by positivity : (0 : ℝ) < 2 * (2 : ℝ)⁻¹ ^ a).ne']
 theorem natTailEr_dyadic {p : ℕ → ℝ} {k a : ℕ} (hdy : ∀ j : ℕ, k ≤ j → p j = (2 : ℝ)⁻¹ ^ j)
     (ha : k ≤ a) : natTailEr p a = 4 * (2 : ℝ)⁻¹ ^ a := by
-  have heq : (∑' j : {j : ℕ // a ≤ j}, p j.1 * ((j.1 : ℝ) - natTailAv p a) ^ 2) =
-      ∑' j : {j : ℕ // a ≤ j}, (2 : ℝ)⁻¹ ^ j.1 * ((j.1 : ℝ) - ((a : ℝ) + 1)) ^ 2 :=
-    tsum_congr fun j ↦ by rw [hdy j.1 (ha.trans j.2), natTailAv_dyadic hdy ha]
+  have heq : (∑' j : {j : ℕ // a ≤ j}, p j.val * ((j.val : ℝ) - natTailAv p a) ^ 2) =
+      ∑' j : {j : ℕ // a ≤ j}, (2 : ℝ)⁻¹ ^ j.val * ((j.val : ℝ) - ((a : ℝ) + 1)) ^ 2 :=
+    tsum_congr fun j ↦ by rw [hdy j.val (ha.trans j.property), natTailAv_dyadic hdy ha]
   rw [natTailEr_def, heq, ← (iciShiftEquiv a).tsum_eq]
   have hs0 : Summable fun m : ℕ ↦ (2 : ℝ)⁻¹ ^ m :=
     summable_geometric_of_lt_one (by norm_num) (by norm_num)
@@ -1395,11 +1409,7 @@ theorem exists_dyadicPosNatPMF_witness :
   have hdy : ∀ j : ℕ, 1 ≤ j → p j = (2 : ℝ)⁻¹ ^ j := fun j hj ↦ by simp [p, Nat.ne_of_gt hj]
   have hp_hasSum : HasSum p 1 := by
     have hadd := hasSum_geometric_two.add (hasSum_ite_eq 0 (-1 : ℝ)); norm_num at hadd
-    exact hadd.congr_fun fun j ↦ by
-      rcases Nat.eq_zero_or_pos j with rfl | hj
-      · simp [p]
-      · dsimp only [p]; rw [ite_eq_right_iff.2 fun h ↦ absurd h hj.ne',
-          ite_eq_right_iff.2 fun h ↦ absurd h hj.ne', add_zero, one_div]
+    exact hadd.congr_fun fun j ↦ by rcases j with _ | j <;> simp [p, one_div]
   have hp : IsPosNatPMF p := ⟨by simp [p], fun j hj ↦ by rw [hdy j hj]; positivity, hp_hasSum⟩
   have hsq := summable_mul_sq_of_eventually_dyadic hdy
   have hav1 : natTailAv p 1 = 2 := by rw [natTailAv_dyadic hdy le_rfl]; norm_num
@@ -1413,10 +1423,8 @@ theorem exists_dyadicPosNatPMF_witness :
       (Fin.strictMono_iff_lt_succ.2 fun i ↦ by fin_cases i; norm_num [c])
     have hcut : natCutpointError p 2 c = 2 / 3 := by
       rw [natCutpointError_eq (by omega : 1 ≤ 2), Fin.sum_univ_one]
-      change natIntervalEr p (c ⟨0, by omega⟩) (c ⟨1, by omega⟩ - 1) +
-        natTailEr p (c ⟨1, by omega⟩) = 2 / 3
-      rw [show c ⟨0, by omega⟩ = 1 from rfl, show c ⟨1, by omega⟩ = 3 from rfl,
-        show (3 : ℕ) - 1 = 2 by rfl, her12, natTailEr_dyadic hdy (by omega)]; norm_num
+      change natIntervalEr p 1 (3 - 1) + natTailEr p 3 = 2 / 3
+      rw [show (3 : ℕ) - 1 = 2 by rfl, her12, natTailEr_dyadic hdy (by omega)]; norm_num
     linarith
   exact ⟨hp, hsq, isProbabilityMeasure_natPosMeasure hp, support_natPosMeasure hp, hav1, her1,
     her12, by rw [isOptimalNMeans_one_natPosMeasure_iff hp hsq, hav1],
@@ -1428,26 +1436,23 @@ theorem exists_nonpos_tail_zero_er_witness :
       (natPosMeasure q).support ≠ (Nat.cast : ℕ → ℝ) '' {j : ℕ | 1 ≤ j} := by
   intro q
   have hnot : ¬ IsPosNatPMF q := fun h ↦ by have := h.pos (show 1 ≤ 2 by omega); simp [q] at this
-  have hden : (∑' j : {j : ℕ // 1 ≤ j}, q j.1) = 1 := by
+  have hden : (∑' j : {j : ℕ // 1 ≤ j}, q j.val) = 1 := by
     rw [tsum_eq_single (⟨1, le_rfl⟩ : {j : ℕ // 1 ≤ j}) fun j hj ↦ by
-      simp [q, show j.1 ≠ 1 from fun h ↦ hj (Subtype.ext h)]]; simp [q]
-  have hnum : (∑' j : {j : ℕ // 1 ≤ j}, q j.1 * (j.1 : ℝ)) = 1 := by
+      simp [q, show j.val ≠ 1 from fun h ↦ hj (Subtype.ext h)]]; simp [q]
+  have hnum : (∑' j : {j : ℕ // 1 ≤ j}, q j.val * (j.val : ℝ)) = 1 := by
     rw [tsum_eq_single (⟨1, le_rfl⟩ : {j : ℕ // 1 ≤ j}) fun j hj ↦ by
-      simp [q, show j.1 ≠ 1 from fun h ↦ hj (Subtype.ext h)]]; simp [q]
+      simp [q, show j.val ≠ 1 from fun h ↦ hj (Subtype.ext h)]]; simp [q]
   have her : natTailEr q 1 = 0 := by
     rw [natTailEr_def, show natTailAv q 1 = 1 by rw [natTailAv_def, hnum, hden, div_one],
-      show (∑' j : {j : ℕ // 1 ≤ j}, q j.1 * ((j.1 : ℝ) - 1) ^ 2) =
+      show (∑' j : {j : ℕ // 1 ≤ j}, q j.val * ((j.val : ℝ) - 1) ^ 2) =
         ∑' _ : {j : ℕ // 1 ≤ j}, (0 : ℝ) from tsum_congr fun j ↦ by
-          by_cases hj : j.1 = 1 <;> simp [q, hj], tsum_zero]
+          by_cases hj : j.val = 1 <;> simp [q, hj], tsum_zero]
   have hsupp_ne : (natPosMeasure q).support ≠ (Nat.cast : ℕ → ℝ) '' {j : ℕ | 1 ≤ j} := by
     intro hsupp
-    have h2 : (2 : ℝ) ∈ (natPosMeasure q).support :=
-      hsupp ▸ ⟨2, show 1 ≤ (2 : ℕ) by omega, by norm_num⟩
+    have h2 : (2 : ℝ) ∈ (natPosMeasure q).support := hsupp ▸ ⟨2, (by omega : 1 ≤ 2), by norm_num⟩
     have hball : natPosMeasure q (Metric.ball (2 : ℝ) (1 / 2)) = 0 := by
       rw [natPosMeasure_apply q measurableSet_ball, tsum_eq_zero_iff]; intro j; by_cases hj : j = 1
-      · subst hj; have hnot : ((1 : ℕ) : ℝ) ∉ Metric.ball (2 : ℝ) (1 / 2) := by
-          norm_num [Metric.mem_ball, Real.dist_eq]
-        simpa using Set.indicator_of_notMem hnot (fun _ ↦ ENNReal.ofReal (q 1))
+      · subst hj; exact Set.indicator_of_notMem (by norm_num [Metric.mem_ball, Real.dist_eq]) _
       · simp [q, hj]
     exact ((Measure.mem_support_iff_forall (2 : ℝ)).1 h2 _
       (Metric.ball_mem_nhds (2 : ℝ) (by norm_num))).ne' hball

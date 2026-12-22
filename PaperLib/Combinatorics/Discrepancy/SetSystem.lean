@@ -50,6 +50,11 @@ combinators over general index types.
 - `Discrepancy.hasSubsetDiscrepancyAtMost_of_partial_coloring`,
   `Discrepancy.hasSubsetDiscrepancyAtMost_of_partial_coloring_threshold`: iterated partial-coloring
   upgrading theorems.
+
+## References
+
+* Jacob Fox, Max Wenqiang Xu, Yunkun Zhou, *Discrepancy in modular arithmetic progressions*,
+  arXiv:2104.03929 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -373,7 +378,7 @@ lemma hasSubsetDiscrepancyAtMost_iff_exists_isSignVectorOn {X : Set α} {𝒜 : 
       ⟨fun x hx ↦ by simpa [hx] using hχ x, fun x hx ↦ by simp [hx]⟩, hbound⟩
   · rintro ⟨χ, hχ, hbound⟩
     refine ⟨extendFromSet X (fun x : X ↦ χ x) 1,
-      isSignVector_extendFromSet_one fun x ↦ hχ.1 x.1 x.2, fun A hA ↦ ?_⟩
+      isSignVector_extendFromSet_one fun x ↦ hχ.1 x.val x.property, fun A hA ↦ ?_⟩
     have hsum : ∑ x ∈ A, (if x ∈ X then extendFromSet X (fun y : X ↦ χ y) 1 x else 0) =
         ∑ x ∈ A, χ x := Finset.sum_congr rfl fun x _ ↦ by
       by_cases hx : x ∈ X
@@ -504,11 +509,11 @@ theorem hasSubsetDiscrepancyAtMost_subsetDiscrepancy [Finite α] (X : Set α)
   have hBdd : BddBelow S := ⟨0, fun _ hC ↦ hC.1⟩
   have hS : S.Nonempty := ⟨Nat.card α, Nat.cast_nonneg _, hasSubsetDiscrepancyAtMost_nat_card X 𝒜⟩
   obtain ⟨b, hb⟩ := exists_forall_le_sInf_of_finite
-    (fun (b : α → Bool) (A : 𝒜) ↦ |∑ x ∈ A.1, (if x ∈ X then signVecOfBool b x else 0)|) hBdd hS
+    (fun (b : α → Bool) (A : 𝒜) ↦ |∑ x ∈ A.val, (if x ∈ X then signVecOfBool b x else 0)|) hBdd hS
     fun C hC ↦ by
       obtain ⟨χ, hχ, hbound⟩ := (hasSubsetDiscrepancyAtMost_iff.mp hC.2)
       obtain ⟨b, rfl⟩ := exists_bool_eq_signVecOfBool hχ
-      exact ⟨b, fun A ↦ hbound A.1 A.2⟩
+      exact ⟨b, fun A ↦ hbound A.val A.property⟩
   exact ⟨signVecOfBool b, isSignVector_signVecOfBool b, fun A hA ↦ hb ⟨A, hA⟩⟩
 
 /-- Over `[Finite α]`, the infimum `setDiscrepancy 𝒜` is attained. -/

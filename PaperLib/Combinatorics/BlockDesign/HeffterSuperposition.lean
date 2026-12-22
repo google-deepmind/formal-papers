@@ -41,6 +41,11 @@ and shiftable square integer Heffter arrays (`BlockDesign.IsShiftableHeffterArra
   `BlockDesign.cyclicDiagMatrix`.
 - `BlockDesign.IsIntegerHeffterArray.superimpose_shiftable`,
   `BlockDesign.IsShiftableHeffterArray.superimpose`: cell-disjoint superposition theorems.
+
+## References
+
+* Marco Buratti, Anita Pasotti, *Shiftable Heffter spaces*, arXiv:2412.15685 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,27 +77,27 @@ lemma sub_mod_of_lt {a b n : ℕ} (ha : a < n) (hb : b < n) :
 
 /-- Cyclic diagonal offset `(j - i) mod n` of cell `(i, j)` in an `n × n` matrix. -/
 def cyclicDiag {n : ℕ} (i j : Fin n) : ℕ :=
-  (j.1 + n - i.1) % n
+  (j.val + n - i.val) % n
 
 /-- Definitional unfolding of `BlockDesign.cyclicDiag`. -/
 lemma cyclicDiag_def {n : ℕ} (i j : Fin n) :
-    cyclicDiag i j = (j.1 + n - i.1) % n := by
+    cyclicDiag i j = (j.val + n - i.val) % n := by
   rfl
 
 /-- Every cyclic diagonal index of an `n × n` matrix is strictly less than `n`. -/
 lemma cyclicDiag_lt {n : ℕ} (i j : Fin n) : cyclicDiag i j < n :=
-  Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)
+  Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)
 
 /-- Column characterization of `BlockDesign.cyclicDiag`. -/
 lemma cyclicDiag_col_iff {n : ℕ} (i j : Fin n) {d : ℕ} (hd : d < n) :
-    cyclicDiag i j = d ↔ j.1 = (i.1 + d) % n := by
-  rw [cyclicDiag_def, sub_mod_of_lt i.2 j.2, add_mod_of_lt i.2 hd]
+    cyclicDiag i j = d ↔ j.val = (i.val + d) % n := by
+  rw [cyclicDiag_def, sub_mod_of_lt i.isLt j.isLt, add_mod_of_lt i.isLt hd]
   split_ifs <;> omega
 
 /-- Row characterization of `BlockDesign.cyclicDiag`. -/
 lemma cyclicDiag_row_iff {n : ℕ} (i j : Fin n) {d : ℕ} (hd : d < n) :
-    cyclicDiag i j = d ↔ i.1 = (j.1 + n - d) % n := by
-  rw [cyclicDiag_def, sub_mod_of_lt i.2 j.2, sub_mod_of_lt hd j.2]
+    cyclicDiag i j = d ↔ i.val = (j.val + n - d) % n := by
+  rw [cyclicDiag_def, sub_mod_of_lt i.isLt j.isLt, sub_mod_of_lt hd j.isLt]
   split_ifs <;> omega
 
 /-- Signed magnitude shift sending `x > 0` to `x + s` and `x ≤ 0` to `x - s`. -/
@@ -319,13 +324,13 @@ functions `f : Fin k → ℕ → ℤ`. -/
 noncomputable def cyclicDiagMatrix {n k : ℕ} (d : Fin k → ℕ) (f : Fin k → ℕ → ℤ) :
     Matrix (Fin n) (Fin n) (Option ℤ) :=
   Matrix.of fun i j ↦
-    if h : ∃ c : Fin k, cyclicDiag i j = d c then some (f h.choose i.1) else none
+    if h : ∃ c : Fin k, cyclicDiag i j = d c then some (f h.choose i.val) else none
 
 /-- Cell evaluation of `BlockDesign.cyclicDiagMatrix`. -/
 @[simp]
 lemma cyclicDiagMatrix_apply {n k : ℕ} (d : Fin k → ℕ) (f : Fin k → ℕ → ℤ) (i j : Fin n) :
     cyclicDiagMatrix d f i j =
-      if h : ∃ c : Fin k, cyclicDiag i j = d c then some (f h.choose i.1) else none := by
+      if h : ∃ c : Fin k, cyclicDiag i j = d c then some (f h.choose i.val) else none := by
   rfl
 
 /-- Cell `(i, j)` of `BlockDesign.cyclicDiagMatrix` is filled if and only if its cyclic diagonal
@@ -339,17 +344,18 @@ lemma isSome_cyclicDiagMatrix_iff {n k : ℕ} (d : Fin k → ℕ) (f : Fin k →
 
 private lemma cyclicDiagMatrix_eq_some {n k : ℕ} {d : Fin k → ℕ} (hd_inj : Function.Injective d)
     (f : Fin k → ℕ → ℤ) {i j : Fin n} {c : Fin k} (hc : cyclicDiag i j = d c) :
-    cyclicDiagMatrix d f i j = some (f c i.1) := by
+    cyclicDiagMatrix d f i j = some (f c i.val) := by
   rw [cyclicDiagMatrix_apply]
   split_ifs with h
   · congr 1
-    exact congrFun (congrArg f (hd_inj (h.choose_spec.symm.trans hc))) i.1
+    exact congrFun (congrArg f (hd_inj (h.choose_spec.symm.trans hc))) i.val
   · exact False.elim (h ⟨c, hc⟩)
 
 private lemma row_filter_cyclicDiagMatrix {n k : ℕ} {d : Fin k → ℕ}
     (hd_lt : ∀ c : Fin k, d c < n) (f : Fin k → ℕ → ℤ) (i : Fin n) :
     (univ.filter fun j : Fin n ↦ (cyclicDiagMatrix d f i j).isSome) =
-      univ.image (fun c : Fin k ↦ ⟨(i.1 + d c) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩) := by
+      univ.image (fun c : Fin k ↦ ⟨(i.val +
+          d c) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩) := by
   ext j
   simp only [mem_filter, mem_univ, true_and, isSome_cyclicDiagMatrix_iff, mem_image, Fin.ext_iff]
   refine ⟨?_, ?_⟩
@@ -362,7 +368,7 @@ private lemma col_filter_cyclicDiagMatrix {n k : ℕ} {d : Fin k → ℕ}
     (hd_lt : ∀ c : Fin k, d c < n) (f : Fin k → ℕ → ℤ) (j : Fin n) :
     (univ.filter fun i : Fin n ↦ (cyclicDiagMatrix d f i j).isSome) =
       univ.image (fun c : Fin k ↦
-        ⟨(j.1 + n - d c) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt j.2)⟩) := by
+        ⟨(j.val + n - d c) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt j.isLt)⟩) := by
   ext i
   simp only [mem_filter, mem_univ, true_and, isSome_cyclicDiagMatrix_iff, mem_image, Fin.ext_iff]
   refine ⟨?_, ?_⟩
@@ -375,9 +381,9 @@ private lemma col_filter_cyclicDiagMatrix {n k : ℕ} {d : Fin k → ℕ}
 lemma inj_row_colMap {n k : ℕ} {d : Fin k → ℕ} (hd_lt : ∀ c : Fin k, d c < n)
     (hd_inj : Function.Injective d) (i : Fin n) :
     Function.Injective (fun c : Fin k ↦
-      (⟨(i.1 + d c) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩ : Fin n)) := by
+      (⟨(i.val + d c) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩ : Fin n)) := by
   intro c₁ c₂ heq
-  let j : Fin n := ⟨(i.1 + d c₁) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩
+  let j : Fin n := ⟨(i.val + d c₁) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩
   have h₁ : cyclicDiag i j = d c₁ := (cyclicDiag_col_iff i j (hd_lt c₁)).mpr rfl
   have h₂ : cyclicDiag i j = d c₂ :=
     (cyclicDiag_col_iff i j (hd_lt c₂)).mpr (congrArg Fin.val heq)
@@ -387,9 +393,9 @@ lemma inj_row_colMap {n k : ℕ} {d : Fin k → ℕ} (hd_lt : ∀ c : Fin k, d c
 lemma inj_col_rowMap {n k : ℕ} {d : Fin k → ℕ} (hd_lt : ∀ c : Fin k, d c < n)
     (hd_inj : Function.Injective d) (j : Fin n) :
     Function.Injective (fun c : Fin k ↦
-      (⟨(j.1 + n - d c) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt j.2)⟩ : Fin n)) := by
+      (⟨(j.val + n - d c) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt j.isLt)⟩ : Fin n)) := by
   intro c₁ c₂ heq
-  let i : Fin n := ⟨(j.1 + n - d c₁) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt j.2)⟩
+  let i : Fin n := ⟨(j.val + n - d c₁) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt j.isLt)⟩
   have h₁ : cyclicDiag i j = d c₁ := (cyclicDiag_row_iff i j (hd_lt c₁)).mpr rfl
   have h₂ : cyclicDiag i j = d c₂ :=
     (cyclicDiag_row_iff i j (hd_lt c₂)).mpr (congrArg Fin.val heq)
@@ -423,13 +429,13 @@ theorem isIntegerHeffterArray_cyclicDiagMatrix {n k : ℕ} {d : Fin k → ℕ} {
     rw [← hsub, row_filter_cyclicDiagMatrix hd_lt f i,
       sum_image fun c₁ _ c₂ _ heq ↦ inj_row_colMap hd_lt hd_inj i heq]
     have hval : ∀ c : Fin k,
-        (cyclicDiagMatrix d f i ⟨(i.1 + d c) % n, Nat.mod_lt _ hn⟩).getD 0 = f c i.1 := by
+        (cyclicDiagMatrix d f i ⟨(i.val + d c) % n, Nat.mod_lt _ hn⟩).getD 0 = f c i.val := by
       intro c
-      have hc : cyclicDiag i ⟨(i.1 + d c) % n, Nat.mod_lt _ hn⟩ = d c :=
+      have hc : cyclicDiag i ⟨(i.val + d c) % n, Nat.mod_lt _ hn⟩ = d c :=
         (cyclicDiag_col_iff i _ (hd_lt c)).mpr rfl
       rw [cyclicDiagMatrix_eq_some hd_inj f hc, Option.getD_some]
     simp_rw [hval]
-    exact hrow_sum i.1 i.2
+    exact hrow_sum i.val i.isLt
   · have hsub : ∑ i ∈ univ.filter (fun i : Fin n ↦ (cyclicDiagMatrix d f i j).isSome),
         (cyclicDiagMatrix d f i j).getD 0 = ∑ i : Fin n, (cyclicDiagMatrix d f i j).getD 0 := by
       refine sum_subset (filter_subset _ _) fun i _ hi ↦ ?_
@@ -440,19 +446,19 @@ theorem isIntegerHeffterArray_cyclicDiagMatrix {n k : ℕ} {d : Fin k → ℕ} {
     rw [← hsub, col_filter_cyclicDiagMatrix hd_lt f j,
       sum_image fun c₁ _ c₂ _ heq ↦ inj_col_rowMap hd_lt hd_inj j heq]
     have hval : ∀ c : Fin k,
-        (cyclicDiagMatrix d f ⟨(j.1 + n - d c) % n, Nat.mod_lt _ hn⟩ j).getD 0 =
-          f c ((j.1 + n - d c) % n) := by
+        (cyclicDiagMatrix d f ⟨(j.val + n - d c) % n, Nat.mod_lt _ hn⟩ j).getD 0 =
+          f c ((j.val + n - d c) % n) := by
       intro c
-      have hc : cyclicDiag ⟨(j.1 + n - d c) % n, Nat.mod_lt _ hn⟩ j = d c :=
+      have hc : cyclicDiag ⟨(j.val + n - d c) % n, Nat.mod_lt _ hn⟩ j = d c :=
         (cyclicDiag_row_iff _ j (hd_lt c)).mpr rfl
       rw [cyclicDiagMatrix_eq_some hd_inj f hc, Option.getD_some]
     simp_rw [hval]
-    exact hcol_sum j.1 j.2
+    exact hcol_sum j.val j.isLt
   · rw [cyclicDiagMatrix_apply] at hA
     split_ifs at hA with h
     injection hA with hfx
     rw [← hfx]
-    exact hbound h.choose i.1 i.2
+    exact hbound h.choose i.val i.isLt
   · obtain ⟨c, i, hi, habs⟩ := hsurj m hm1 hmnk
     let iFin : Fin n := ⟨i, hi⟩
     let jFin : Fin n := ⟨(i + d c) % n, Nat.mod_lt _ hn⟩
@@ -485,8 +491,8 @@ theorem isShiftableHeffterArray_cyclicDiagMatrix {n k : ℕ} {d : Fin k → ℕ}
   · have hfeq :
         (univ.filter fun j : Fin n ↦
           (cyclicDiagMatrix d f i j).isSome ∧ 0 < (cyclicDiagMatrix d f i j).getD 0) =
-        (univ.filter fun c : Fin k ↦ 0 < f c i.1).image
-          (fun c : Fin k ↦ ⟨(i.1 + d c) % n, Nat.mod_lt _ hn⟩) := by
+        (univ.filter fun c : Fin k ↦ 0 < f c i.val).image
+          (fun c : Fin k ↦ ⟨(i.val + d c) % n, Nat.mod_lt _ hn⟩) := by
       ext j
       simp only [mem_filter, mem_univ, true_and, isSome_cyclicDiagMatrix_iff, mem_image,
         Fin.ext_iff]
@@ -500,18 +506,18 @@ theorem isShiftableHeffterArray_cyclicDiagMatrix {n k : ℕ} {d : Fin k → ℕ}
         rw [cyclicDiagMatrix_eq_some hd_inj f hc, Option.getD_some]
         exact hpos
     rw [hfeq, card_image_of_injective _ (inj_row_colMap hd_lt hd_inj i)]
-    exact hpos_row i.1 i.2
+    exact hpos_row i.val i.isLt
   · have hfeq :
         (univ.filter fun i : Fin n ↦
           (cyclicDiagMatrix d f i j).isSome ∧ 0 < (cyclicDiagMatrix d f i j).getD 0) =
-        (univ.filter fun c : Fin k ↦ 0 < f c ((j.1 + n - d c) % n)).image
-          (fun c : Fin k ↦ ⟨(j.1 + n - d c) % n, Nat.mod_lt _ hn⟩) := by
+        (univ.filter fun c : Fin k ↦ 0 < f c ((j.val + n - d c) % n)).image
+          (fun c : Fin k ↦ ⟨(j.val + n - d c) % n, Nat.mod_lt _ hn⟩) := by
       ext i
       simp only [mem_filter, mem_univ, true_and, isSome_cyclicDiagMatrix_iff, mem_image,
         Fin.ext_iff]
       refine ⟨?_, ?_⟩
       · rintro ⟨⟨c, hc⟩, hpos⟩
-        have hieq : i.1 = (j.1 + n - d c) % n := (cyclicDiag_row_iff i j (hd_lt c)).mp hc
+        have hieq : i.val = (j.val + n - d c) % n := (cyclicDiag_row_iff i j (hd_lt c)).mp hc
         rw [cyclicDiagMatrix_eq_some hd_inj f hc, Option.getD_some, hieq] at hpos
         exact ⟨c, hpos, hieq.symm⟩
       · rintro ⟨c, hpos, hieq⟩
@@ -520,12 +526,12 @@ theorem isShiftableHeffterArray_cyclicDiagMatrix {n k : ℕ} {d : Fin k → ℕ}
         rw [cyclicDiagMatrix_eq_some hd_inj f hc, Option.getD_some, ← hieq]
         exact hpos
     rw [hfeq, card_image_of_injective _ (inj_col_rowMap hd_lt hd_inj j)]
-    exact hpos_col j.1 j.2
+    exact hpos_col j.val j.isLt
   · rw [cyclicDiagMatrix_apply] at hA
     split_ifs at hA with h
     injection hA with hfx
     rw [← hfx]
-    exact hbound h.choose i.1 i.2
+    exact hbound h.choose i.val i.isLt
   · obtain ⟨c, i, hi, habs⟩ := hsurj m hm1 hmnk
     let iFin : Fin n := ⟨i, hi⟩
     let jFin : Fin n := ⟨(i + d c) % n, Nat.mod_lt _ hn⟩

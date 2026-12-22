@@ -57,6 +57,11 @@ Establishes two deeper structural properties of the Hilbert matrix operator
   Minkowski norm upper bound
   $\|\mathcal{H} f\|_{A_\alpha^p} \le \int_0^1 \|T_t f\|_{A_\alpha^p}\,\mathrm{d}t$ for
   $\alpha \ge 0$ and $1 < \alpha + 2 < p$.
+
+## References
+
+* Guanlong Bao, Liu Tian, Hasi Wulan, *The norm of the Hilbert matrix operator on Bergman
+  spaces*, arXiv:2601.13672 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

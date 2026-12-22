@@ -5,7 +5,10 @@ public import PaperLib.Combinatorics.FailedZeroForcing.KaryTree
 public import PaperLib.Combinatorics.FailedZeroForcing.Products
 public import PaperLib.Combinatorics.GraphMinor.Subdivision.Subcubic
 
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Exact Failed Zero Forcing Numbers for Standard Graph Families

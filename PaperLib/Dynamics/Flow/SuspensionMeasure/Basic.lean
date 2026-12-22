@@ -42,6 +42,11 @@ ergodicity predicates, and unconditional measure preservation for positive-roof 
 - `Dynamics.measurePreserving_specialSemiflow_restrict`,
   `Dynamics.measurePreserving_specialSemiflow_suspensionMeasure`,
   `Dynamics.measurePreserving_specialSemiflowRestrict`
+
+## References
+
+* Valery V. Ryzhikov, *Around Krygin-Atkinson, Shneiberg theorems, the recurrence with zero
+  integrals*, arXiv:2411.13486 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -301,7 +306,7 @@ lemma image_val_preimage_specialSemiflowRestrict {X : Type*} (T : X → X) {f : 
     Subtype.val '' (specialSemiflowRestrict T hε hf_lo ht ⁻¹' s) =
       specialPhaseSpace f ∩ specialSemiflow T f t ⁻¹' (Subtype.val '' s) := by
   ext p
-  refine ⟨fun ⟨q, hq, h_eq⟩ ↦ h_eq ▸ ⟨q.2, _, hq, rfl⟩,
+  refine ⟨fun ⟨q, hq, h_eq⟩ ↦ h_eq ▸ ⟨q.property, _, hq, rfl⟩,
     fun ⟨hp, q, hq, h_eq⟩ ↦ ⟨⟨p, hp⟩, ?_, rfl⟩⟩
   have h_q : specialSemiflowRestrict T hε hf_lo ht ⟨p, hp⟩ = q := Subtype.ext h_eq.symm
   rwa [mem_preimage, h_q]
@@ -496,7 +501,7 @@ theorem measurePreserving_specialSemiflowRestrict {μ : Measure X} {T : X → X}
       ((μ.prod volume).comap Subtype.val) := by
   have h_sf : MeasurableSet (specialPhaseSpace f) := measurableSet_specialPhaseSpace hf
   have h_emb : MeasurableEmbedding (Subtype.val : SpecialPhaseSubtype f → X × ℝ) :=
-    MeasurableEmbedding.subtype_coe h_sf
+    MeasurableEmbedding.subtypeVal h_sf
   have h_m : Measurable (specialSemiflowRestrict T hε hf_lo ht) :=
     measurable_specialSemiflowRestrict hT.measurable hf hε hf_lo ht
   have h_mp_rest := measurePreserving_specialSemiflow_restrict hT hf hε hf_lo ht

@@ -41,6 +41,11 @@ moments under pairwise independence, and McDiarmid sub-Gaussian concentration.
   `ProbabilityTheory.not_integrable_exp_paretoMeasure_witness`,
   `ProbabilityTheory.exists_empiricalProcess_rademacher_witness`: `[Nontrivial]` Rademacher
   sharpness, heavy-tailed Pareto exponential divergence, and separation witnesses on `ℝ`.
+
+## References
+
+* Elmar Diederichs, Anatoli Juditsky, Vladimir Spokoiny, Christof Schuette, *Sparse NonGaussian
+  Component Analysis*, arXiv:0904.0430 (2009) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

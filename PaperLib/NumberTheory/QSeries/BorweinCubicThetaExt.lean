@@ -2,6 +2,8 @@ module
 
 public import PaperLib.NumberTheory.QSeries.JacobiThetaZ
 
+import TauCeti.Algebra.Polynomial.Laurent.Coeff
+
 /-!
 # Borwein Cubic Theta Series and Cubic Decomposition
 
@@ -18,18 +20,33 @@ proves their elementary series identities over arbitrary commutative rings:
 
 ## Main declarations
 
-* `PowerSeries.borweinCubicA`, `PowerSeries.borweinCubicCZero`, `PowerSeries.borweinCubicS0`,
+* `PowerSeries.cubicLatticePoints`, `PowerSeries.cubicLatticePoints_def`,
+  `PowerSeries.mem_cubicLatticePoints`: finite set of hexagonal ($A_2$) lattice representations
+  $j^2 + j k + k^2 = n$.
+* `PowerSeries.borweinCubicA`, `PowerSeries.borweinCubicA_def`,
+  `PowerSeries.coeff_borweinCubicA`, `PowerSeries.coeff_borweinCubicA_eq_card`,
+  `PowerSeries.constantCoeff_borweinCubicA`, `PowerSeries.map_borweinCubicA`,
+  `PowerSeries.isUnit_borweinCubicA`, `PowerSeries.hasSum_borweinCubicA`,
+  `PowerSeries.borweinCubicA_eq_tsum`, `PowerSeries.borweinCubicA_low_coeffs`.
+* `PowerSeries.borweinCubicCZero`, `PowerSeries.borweinCubicS0`,
   `PowerSeries.borweinCubicS1`, `PowerSeries.borweinCubicS2`.
 * `PowerSeries.coeffZ_borweinCubicS0`, `PowerSeries.coeffZ_borweinCubicS1`,
   `PowerSeries.coeffZ_borweinCubicS2`.
 * `PowerSeries.borweinCubicA_three_dissect`, `PowerSeries.even_coeff_borweinCubicA`,
   `PowerSeries.borweinCubicA_zmod_two`.
 * `PowerSeries.thetaZ_cube_eq`.
+
+## References
+
+* Manjil P. Saikia, *Generalized Frobenius Partitions Modulo Powers of $2$*, arXiv:2609.11813
+  (2026) (source licensed under CC0 1.0).
 -/
 
 public section
 
 namespace PowerSeries
+
+open scoped PowerSeries.WithPiTopology
 
 section Definitions
 
@@ -51,15 +68,15 @@ private lemma mem_Icc_of_tri_le_b {r : ℤ} {n : ℕ} (h : r * (r + 1) / 2 ≤ (
   rw [Finset.mem_Icc]
   constructor <;> by_contra hlt <;> nlinarith
 
-private lemma borwein_norm_bound {m k : ℤ} {n : ℕ} (h : m ^ 2 + m * k + k ^ 2 ≤ (n : ℤ)) :
-    m ∈ Finset.Icc (-2 * (n : ℤ)) (2 * n) ∧ k ∈ Finset.Icc (-2 * (n : ℤ)) (2 * n) := by
-  have hn0 : (0 : ℤ) ≤ n := Int.natCast_nonneg n
-  have h4 : (2 * m + k) ^ 2 + 3 * k ^ 2 ≤ 4 * (n : ℤ) := by linarith
-  have h4' : (2 * k + m) ^ 2 + 3 * m ^ 2 ≤ 4 * (n : ℤ) := by linarith
-  have hm_sq : m ^ 2 ≤ 4 * (n : ℤ) ^ 2 := by nlinarith
-  have hk_sq : k ^ 2 ≤ 4 * (n : ℤ) ^ 2 := by nlinarith
-  rw [Finset.mem_Icc, Finset.mem_Icc]
-  refine ⟨⟨by nlinarith, by nlinarith⟩, ⟨by nlinarith, by nlinarith⟩⟩
+private lemma hexQuad_coord_bound {n : ℕ} {x : ℤ} (h : 3 * x ^ 2 ≤ 4 * (n : ℤ)) :
+    -(2 * (n : ℤ)) ≤ x ∧ x ≤ 2 * (n : ℤ) := by
+  constructor <;> by_contra hlt <;> push Not at hlt
+  · have hle : x ≤ -(2 * (n : ℤ)) - 1 := by omega
+    have hsq : (2 * (n : ℤ) + 1) ^ 2 ≤ x ^ 2 := by nlinarith
+    nlinarith
+  · have hge : 2 * (n : ℤ) + 1 ≤ x := by omega
+    have hsq : (2 * (n : ℤ) + 1) ^ 2 ≤ x ^ 2 := by nlinarith
+    nlinarith
 
 private lemma borwein_shifted_bound {m k : ℤ} {n : ℕ}
     (h : m ^ 2 + m * k + k ^ 2 + m + k ≤ (n : ℤ)) :
@@ -133,23 +150,44 @@ private lemma laurent_coeff_finset_sum_b {ι R : Type*} [Semiring R] (s : Finset
   | empty => simp
   | insert a s ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, ih]
+      add_apply, ih]
 
-private lemma coeff_T_apply_b {R : Type*} [Semiring R] (a b : ℤ) :
-    (LaurentPolynomial.T a : LaurentPolynomial R).coeff b = if a = b then 1 else 0 := by
-  rw [LaurentPolynomial.T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+/-- The finite set of integer lattice points $(j, k) \in \mathbb{Z}^2$ satisfying
+$j^2 + j k + k^2 = n$. -/
+@[expose] def cubicLatticePoints (n : ℕ) : Finset (ℤ × ℤ) :=
+  (Finset.Icc (-(2 * (n : ℤ))) (2 * (n : ℤ)) ×ˢ
+    Finset.Icc (-(2 * (n : ℤ))) (2 * (n : ℤ))).filter
+      fun p ↦ p.1 ^ 2 + p.1 * p.2 + p.2 ^ 2 = (n : ℤ)
 
-private lemma laurent_coeff_mul_T_b {R : Type*} [Semiring R] (p : LaurentPolynomial R)
-    (c r : ℤ) : (p * LaurentPolynomial.T c).coeff r = p.coeff (r - c) := by
-  induction p using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [add_mul, AddMonoidAlgebra.coeff_add, hx, hy]
-  | single a b =>
-    have hT : (LaurentPolynomial.T c : LaurentPolynomial R) = AddMonoidAlgebra.single c 1 := rfl
-    rw [hT, AddMonoidAlgebra.single_mul_single, mul_one, AddMonoidAlgebra.coeff_single,
-      AddMonoidAlgebra.coeff_single, Finsupp.single_apply, Finsupp.single_apply]
-    have hiff : a + c = r ↔ a = r - c := by omega
-    rw [if_congr hiff rfl rfl]
+/-- Explicit unfolding of `PowerSeries.cubicLatticePoints`. -/
+theorem cubicLatticePoints_def (n : ℕ) :
+    cubicLatticePoints n =
+      (Finset.Icc (-(2 * (n : ℤ))) (2 * (n : ℤ)) ×ˢ
+        Finset.Icc (-(2 * (n : ℤ))) (2 * (n : ℤ))).filter
+          fun p ↦ p.1 ^ 2 + p.1 * p.2 + p.2 ^ 2 = (n : ℤ) := rfl
+
+/-- Membership characterization for `PowerSeries.cubicLatticePoints`. -/
+@[simp, grind =]
+theorem mem_cubicLatticePoints {n : ℕ} {p : ℤ × ℤ} :
+    p ∈ cubicLatticePoints n ↔ p.1 ^ 2 + p.1 * p.2 + p.2 ^ 2 = (n : ℤ) := by
+  rw [cubicLatticePoints_def, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc]
+  refine ⟨fun h ↦ h.2, fun h ↦ ⟨⟨?_, ?_⟩, h⟩⟩
+  · refine hexQuad_coord_bound ?_
+    have h4 : 4 * (p.1 ^ 2 + p.1 * p.2 + p.2 ^ 2) = (2 * p.2 + p.1) ^ 2 + 3 * p.1 ^ 2 := by ring
+    nlinarith [sq_nonneg (2 * p.2 + p.1)]
+  · refine hexQuad_coord_bound ?_
+    have h4 : 4 * (p.1 ^ 2 + p.1 * p.2 + p.2 ^ 2) = (2 * p.1 + p.2) ^ 2 + 3 * p.2 ^ 2 := by ring
+    nlinarith [sq_nonneg (2 * p.1 + p.2)]
+
+private lemma cubicLatticePoints_zero_card : (cubicLatticePoints 0).card = 1 := by decide
+
+private lemma cubicLatticePoints_one_card : (cubicLatticePoints 1).card = 6 := by decide
+
+private lemma cubicLatticePoints_two_card : (cubicLatticePoints 2).card = 0 := by decide
+
+private lemma cubicLatticePoints_three_card : (cubicLatticePoints 3).card = 6 := by decide
+
+private lemma cubicLatticePoints_four_card : (cubicLatticePoints 4).card = 6 := by decide
 
 /-- Borwein's cubic theta function $a(q) = \sum_{m, n \in \mathbb{Z}} q^{m^2 + m n + n^2}$. -/
 @[expose] noncomputable def borweinCubicA (R : Type*) [Semiring R] : R⟦X⟧ :=
@@ -170,19 +208,78 @@ lemma borweinCubicA_def (R : Type*) [Semiring R] :
         ∑ k ∈ Finset.Icc (-2 * (n : ℤ)) (2 * n),
           if m ^ 2 + m * k + k ^ 2 = (n : ℤ) then 1 else 0 := coeff_mk n _
 
+/-- The $n$-th coefficient of `borweinCubicA R` equals the number of hexagonal lattice points
+$(j, k) \in \mathbb{Z}^2$ with $j^2 + j k + k^2 = n$, cast to `R`. -/
+lemma coeff_borweinCubicA_eq_card (R : Type*) [Semiring R] (n : ℕ) :
+    coeff n (borweinCubicA R) = ((cubicLatticePoints n).card : R) := by
+  symm
+  rw [cubicLatticePoints_def, Finset.card_filter, Nat.cast_sum, Finset.sum_product,
+    coeff_borweinCubicA, show -(2 * (n : ℤ)) = -2 * (n : ℤ) by ring]
+  simp only [Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
+
 @[simp, grind =] lemma constantCoeff_borweinCubicA (R : Type*) [Semiring R] :
     constantCoeff (borweinCubicA R) = 1 := by
-  rw [← coeff_zero_eq_constantCoeff, coeff_borweinCubicA]
-  have h : (∑ m ∈ Finset.Icc (-2 * ((0 : ℕ) : ℤ)) (2 * (0 : ℕ)),
-      ∑ k ∈ Finset.Icc (-2 * ((0 : ℕ) : ℤ)) (2 * (0 : ℕ)),
-        if m ^ 2 + m * k + k ^ 2 = ((0 : ℕ) : ℤ) then (1 : ℕ) else 0) = 1 := by decide
-  simpa using congrArg (Nat.cast : ℕ → R) h
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_borweinCubicA_eq_card,
+    cubicLatticePoints_zero_card, Nat.cast_one]
 
 lemma map_borweinCubicA {R S : Type*} [Semiring R] [Semiring S] (φ : R →+* S) :
     map φ (borweinCubicA R) = borweinCubicA S := by
-  ext n; simp only [coeff_map, coeff_borweinCubicA, map_sum]
-  refine Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
-  split_ifs <;> simp
+  ext n
+  rw [coeff_map, coeff_borweinCubicA_eq_card, coeff_borweinCubicA_eq_card, map_natCast]
+
+/-- `borweinCubicA R` is a unit in `R⟦X⟧` over any commutative ring `R`. -/
+theorem isUnit_borweinCubicA (R : Type*) [CommRing R] : IsUnit (borweinCubicA R) := by
+  rw [isUnit_iff_constantCoeff, constantCoeff_borweinCubicA]
+  exact isUnit_one
+
+/-- Unconditional bilateral lattice sum for `borweinCubicA R` in `PowerSeries.WithPiTopology`. -/
+theorem hasSum_borweinCubicA (R : Type*) [Semiring R] [TopologicalSpace R] :
+    HasSum (fun p : ℤ × ℤ ↦ (X : R⟦X⟧) ^ (p.1 ^ 2 + p.1 * p.2 + p.2 ^ 2).natAbs)
+      (borweinCubicA R) := by
+  rw [WithPiTopology.hasSum_iff_hasSum_coeff]
+  intro n
+  have hsum : ∑ p ∈ cubicLatticePoints n,
+      coeff n ((X : R⟦X⟧) ^ (p.1 ^ 2 + p.1 * p.2 + p.2 ^ 2).natAbs) =
+      coeff n (borweinCubicA R) := by
+    rw [coeff_borweinCubicA_eq_card]
+    calc
+      ∑ p ∈ cubicLatticePoints n,
+          coeff n ((X : R⟦X⟧) ^ (p.1 ^ 2 + p.1 * p.2 + p.2 ^ 2).natAbs)
+        = ∑ _p ∈ cubicLatticePoints n, (1 : R) := by
+          refine Finset.sum_congr rfl fun p hp ↦ ?_
+          rw [mem_cubicLatticePoints] at hp
+          rw [hp, Int.natAbs_natCast, coeff_X_pow_self]
+      _ = ((cubicLatticePoints n).card : R) := by simp
+  rw [← hsum]
+  refine hasSum_sum_of_ne_finset_zero fun p hp ↦ ?_
+  rw [coeff_X_pow]
+  have hne : n ≠ (p.1 ^ 2 + p.1 * p.2 + p.2 ^ 2).natAbs := by
+    intro heq
+    apply hp
+    rw [mem_cubicLatticePoints]
+    have hnn := borwein_quad_nonneg p.1 p.2
+    have hcast : ((p.1 ^ 2 + p.1 * p.2 + p.2 ^ 2).natAbs : ℤ) =
+        p.1 ^ 2 + p.1 * p.2 + p.2 ^ 2 := Int.natAbs_of_nonneg hnn
+    omega
+  simp [hne]
+
+/-- `tsum` representation of `borweinCubicA R` in `PowerSeries.WithPiTopology`. -/
+theorem borweinCubicA_eq_tsum (R : Type*) [Semiring R] [TopologicalSpace R] [T2Space R] :
+    borweinCubicA R =
+      ∑' p : ℤ × ℤ, (X : R⟦X⟧) ^ (p.1 ^ 2 + p.1 * p.2 + p.2 ^ 2).natAbs :=
+  (hasSum_borweinCubicA R).tsum_eq.symm
+
+/-- Initial coefficients of `borweinCubicA R`: $[X^0, \dots, X^4]\,a(X) = (1, 6, 0, 6, 6)$. -/
+theorem borweinCubicA_low_coeffs (R : Type*) [Semiring R] :
+    coeff 0 (borweinCubicA R) = 1 ∧ coeff 1 (borweinCubicA R) = 6 ∧
+      coeff 2 (borweinCubicA R) = 0 ∧ coeff 3 (borweinCubicA R) = 6 ∧
+      coeff 4 (borweinCubicA R) = 6 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · rw [coeff_borweinCubicA_eq_card, cubicLatticePoints_zero_card]; norm_num
+  · rw [coeff_borweinCubicA_eq_card, cubicLatticePoints_one_card]; norm_num
+  · rw [coeff_borweinCubicA_eq_card, cubicLatticePoints_two_card]; norm_num
+  · rw [coeff_borweinCubicA_eq_card, cubicLatticePoints_three_card]; norm_num
+  · rw [coeff_borweinCubicA_eq_card, cubicLatticePoints_four_card]; norm_num
 
 /-- Normalized Borwein cubic theta series
 $c_0(q) = \sum_{m, n \in \mathbb{Z}} q^{m^2 + m n + n^2 + m + n} = q^{-1/3} c(q)$. -/
@@ -269,8 +366,8 @@ lemma coeff_coeff_borweinCubicS0 {R : Type*} [CommRing R] (n : ℕ) (r : ℤ) :
           laurent_coeff_finset_sum_b]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         split_ifs with hj
-        · rw [laurentMulPow_T, coeff_T_apply_b, coeff_T_apply_b]
-          have hiff : j * 3 = 3 * k ↔ j = k := by omega
+        · rw [laurentMulPow_T, LaurentPolynomial.T_apply, LaurentPolynomial.T_apply]
+          have hiff : 3 * k = j * 3 ↔ k = j := by omega
           rw [if_congr hiff rfl rfl]
         · simp
       rw [hcs, coeff_coeff_thetaZ]
@@ -279,13 +376,14 @@ lemma coeff_coeff_borweinCubicS0 {R : Type*} [CommRing R] (n : ℕ) (r : ℤ) :
         rw [thetaZ_def, coeff_mk, map_sum, laurent_coeff_finset_sum_b]
         refine Finset.sum_eq_zero fun j _ ↦ ?_
         split_ifs
-        · rw [laurentMulPow_T, coeff_T_apply_b]; simp [show j * 3 ≠ r from fun h ↦ hr ⟨j, by omega⟩]
+        · rw [laurentMulPow_T, LaurentPolynomial.T_apply]
+          simp [show r ≠ j * 3 from fun h ↦ hr ⟨j, by omega⟩]
         · rfl
       rw [hzero]; split_ifs with h
       · exact False.elim (hr h.2.1)
       · rfl
   · rw [coeff_expand_of_not_dvd 3 (NeZero.ne 3) _ hn, map_zero,
-      AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+      AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
     split_ifs with h
     · exact False.elim (hn (Int.natCast_dvd_natCast.mp h.1))
     · rfl
@@ -297,15 +395,15 @@ lemma coeff_coeff_borweinCubicS1 {R : Type*} [Semiring R] (n : ℕ) (r : ℤ) :
   by_cases hr : r % 3 = 1 ∧ (3 * ((r - 1) / 3) + 2) * ((r - 1) / 3 + 1) / 2 = (n : ℤ)
   · rw [ite_eq_left_of_eq_true _ _ (eq_true hr)]; set k : ℤ := (r - 1) / 3
     rw [Finset.sum_eq_single k]
-    · rw [ite_eq_left_of_eq_true _ _ (eq_true hr.2), coeff_T_apply_b,
+    · rw [ite_eq_left_of_eq_true _ _ (eq_true hr.2), LaurentPolynomial.T_apply,
         ite_eq_left_of_eq_true _ _ (eq_true (by omega))]
     · intro j _ hjk; split_ifs
-      · rw [coeff_T_apply_b]; simp [show 3 * j + 1 ≠ r by omega]
+      · rw [LaurentPolynomial.T_apply]; simp [show r ≠ 3 * j + 1 by omega]
       · rfl
     · intro hkmem; exact False.elim (hkmem (mem_Icc_of_s1_le (le_of_eq hr.2)))
   · rw [ite_eq_right_of_eq_false _ _ (eq_false hr)]; refine Finset.sum_eq_zero fun j _ ↦ ?_
     split_ifs with hj
-    · rw [coeff_T_apply_b]; split_ifs with heq
+    · rw [LaurentPolynomial.T_apply]; split_ifs with heq
       · exact False.elim (hr ⟨by omega,
           show (3 * ((r - 1) / 3) + 2) * ((r - 1) / 3 + 1) / 2 = (n : ℤ) by
             rw [show (r - 1) / 3 = j by omega]; exact hj⟩)
@@ -319,15 +417,15 @@ lemma coeff_coeff_borweinCubicS2 {R : Type*} [Semiring R] (n : ℕ) (r : ℤ) :
   by_cases hr : r % 3 = 2 ∧ (3 * ((r - 2) / 3) + 4) * ((r - 2) / 3 + 1) / 2 = (n : ℤ)
   · rw [ite_eq_left_of_eq_true _ _ (eq_true hr)]; set k : ℤ := (r - 2) / 3
     rw [Finset.sum_eq_single k]
-    · rw [ite_eq_left_of_eq_true _ _ (eq_true hr.2), coeff_T_apply_b,
+    · rw [ite_eq_left_of_eq_true _ _ (eq_true hr.2), LaurentPolynomial.T_apply,
         ite_eq_left_of_eq_true _ _ (eq_true (by omega))]
     · intro j _ hjk; split_ifs
-      · rw [coeff_T_apply_b]; simp [show 3 * j + 2 ≠ r by omega]
+      · rw [LaurentPolynomial.T_apply]; simp [show r ≠ 3 * j + 2 by omega]
       · rfl
     · intro hkmem; exact False.elim (hkmem (mem_Icc_of_s2_le (le_of_eq hr.2)))
   · rw [ite_eq_right_of_eq_false _ _ (eq_false hr)]; refine Finset.sum_eq_zero fun j _ ↦ ?_
     split_ifs with hj
-    · rw [coeff_T_apply_b]; split_ifs with heq
+    · rw [LaurentPolynomial.T_apply]; split_ifs with heq
       · exact False.elim (hr ⟨by omega,
           show (3 * ((r - 2) / 3) + 4) * ((r - 2) / 3 + 1) / 2 = (n : ℤ) by
             rw [show (r - 2) / 3 = j by omega]; exact hj⟩)
@@ -335,7 +433,7 @@ lemma coeff_coeff_borweinCubicS2 {R : Type*} [Semiring R] (n : ℕ) (r : ℤ) :
     · rfl
 
 lemma coeffZ_borweinCubicS0 {R : Type*} [CommRing R] (k : ℤ) :
-    coeffZ (3 * k) (borweinCubicS0 R) = X ^ (3 * (k * (k + 1) / 2).toNat) := by
+    laurentCoeffZ (3 * k) (borweinCubicS0 R) = X ^ (3 * (k * (k + 1) / 2).toNat) := by
   ext n; rw [coeff_coeffZ, coeff_coeff_borweinCubicS0, coeff_X_pow]
   have hk0 := int_tri_nonneg_b k
   have hk_dvd : (3 : ℤ) ∣ 3 * k := ⟨k, rfl⟩
@@ -351,7 +449,7 @@ lemma coeffZ_borweinCubicS0 {R : Type*} [CommRing R] (k : ℤ) :
     exact False.elim (h1 h2.symm); rfl]
 
 lemma coeffZ_borweinCubicS1 {R : Type*} [Semiring R] (k : ℤ) :
-    coeffZ (3 * k + 1) (borweinCubicS1 R) = X ^ ((3 * k + 2) * (k + 1) / 2).toNat := by
+    laurentCoeffZ (3 * k + 1) (borweinCubicS1 R) = X ^ ((3 * k + 2) * (k + 1) / 2).toNat := by
   ext n; rw [coeff_coeffZ, coeff_coeff_borweinCubicS1, coeff_X_pow]
   have hk0 := int_s1_nonneg k
   have hiff : ((3 * k + 1) % 3 = 1 ∧
@@ -365,7 +463,7 @@ lemma coeffZ_borweinCubicS1 {R : Type*} [Semiring R] (k : ℤ) :
     exact False.elim (h1 h2.symm); rfl]
 
 lemma coeffZ_borweinCubicS2 {R : Type*} [Semiring R] (k : ℤ) :
-    coeffZ (3 * k + 2) (borweinCubicS2 R) = X ^ ((3 * k + 4) * (k + 1) / 2).toNat := by
+    laurentCoeffZ (3 * k + 2) (borweinCubicS2 R) = X ^ ((3 * k + 4) * (k + 1) / 2).toNat := by
   ext n; rw [coeff_coeffZ, coeff_coeff_borweinCubicS2, coeff_X_pow]
   have hk0 := int_s2_nonneg k
   have hiff : ((3 * k + 2) % 3 = 2 ∧
@@ -379,21 +477,21 @@ lemma coeffZ_borweinCubicS2 {R : Type*} [Semiring R] (k : ℤ) :
     exact False.elim (h1 h2.symm); rfl]
 
 lemma coeffZ_borweinCubicS0_of_not_dvd {R : Type*} [CommRing R] {r : ℤ} (hr : ¬ 3 ∣ r) :
-    coeffZ r (borweinCubicS0 R) = 0 := by
+    laurentCoeffZ r (borweinCubicS0 R) = 0 := by
   apply coeffZ_eq_zero_of_forall; intro n
   rw [coeff_coeff_borweinCubicS0]; split_ifs with h
   · exact False.elim (hr h.2.1)
   · rfl
 
 lemma coeffZ_borweinCubicS1_of_mod_ne {R : Type*} [Semiring R] {r : ℤ} (hr : r % 3 ≠ 1) :
-    coeffZ r (borweinCubicS1 R) = 0 := by
+    laurentCoeffZ r (borweinCubicS1 R) = 0 := by
   apply coeffZ_eq_zero_of_forall; intro n
   rw [coeff_coeff_borweinCubicS1]; split_ifs with h
   · exact False.elim (hr h.1)
   · rfl
 
 lemma coeffZ_borweinCubicS2_of_mod_ne {R : Type*} [Semiring R] {r : ℤ} (hr : r % 3 ≠ 2) :
-    coeffZ r (borweinCubicS2 R) = 0 := by
+    laurentCoeffZ r (borweinCubicS2 R) = 0 := by
   apply coeffZ_eq_zero_of_forall; intro n
   rw [coeff_coeff_borweinCubicS2]; split_ifs with h
   · exact False.elim (hr h.1)
@@ -419,7 +517,7 @@ lemma coeff_borweinCubicS2_mod_three {R : Type*} [Semiring R] (n : ℕ) (r : ℤ
 
 @[simp] lemma constantTermZ_borweinCubicS0 {R : Type*} [CommRing R] :
     constantTermZ (borweinCubicS0 R) = 1 := by
-  change coeffZ 0 (borweinCubicS0 R) = 1
+  change laurentCoeffZ 0 (borweinCubicS0 R) = 1
   simpa using coeffZ_borweinCubicS0 (R := R) 0
 
 @[simp] lemma constantTermZ_borweinCubicS1 {R : Type*} [Semiring R] :
@@ -454,20 +552,10 @@ end Definitions
 
 section ThreeDissectionAndParity
 
-private def borweinASet (n : ℕ) : Finset (ℤ × ℤ) :=
-  (Finset.Icc (-2 * (n : ℤ)) (2 * n) ×ˢ Finset.Icc (-2 * (n : ℤ)) (2 * n)).filter
-    fun p ↦ p.1 ^ 2 + p.1 * p.2 + p.2 ^ 2 = (n : ℤ)
-
 private def borweinCZeroSet (n : ℕ) : Finset (ℤ × ℤ) :=
   (Finset.Icc (-2 * (n : ℤ) - 1) (2 * n + 1) ×ˢ
     Finset.Icc (-2 * (n : ℤ) - 1) (2 * n + 1)).filter
     fun p ↦ p.1 ^ 2 + p.1 * p.2 + p.2 ^ 2 + p.1 + p.2 = (n : ℤ)
-
-private lemma coeff_borweinCubicA_eq_card (R : Type*) [Semiring R] (n : ℕ) :
-    coeff n (borweinCubicA R) = ((borweinASet n).card : R) := by
-  symm
-  rw [borweinASet, Finset.card_filter, Nat.cast_sum, Finset.sum_product, coeff_borweinCubicA]
-  simp only [Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
 
 private lemma coeff_borweinCubicCZero_eq_card (R : Type*) [Semiring R] (n : ℕ) :
     coeff n (borweinCubicCZero R) = ((borweinCZeroSet n).card : R) := by
@@ -537,34 +625,27 @@ theorem borweinCubicA_three_dissect (R : Type*) [CommRing R] :
     refine Finset.card_nbij' (fun p ↦ ((p.1 + 2 * p.2) / 3, (p.1 - p.2) / 3))
       (fun uv ↦ (uv.1 + 2 * uv.2, uv.1 - uv.2)) ?_ ?_ ?_ ?_
     · intro p hp
-      rw [Finset.mem_coe, borweinASet, Finset.mem_filter, Finset.mem_product] at hp ⊢
-      obtain ⟨_, hq⟩ := hp
+      rw [Finset.mem_coe, mem_cubicLatticePoints] at hp ⊢
       have hsq : (p.1 - p.2) ^ 2 % 3 = 0 := by
-        rw [← borwein_quad_emod_three, hq]; omega
+        rw [← borwein_quad_emod_three, hp]; omega
       have hrem : (p.1 - p.2) % 3 = 0 := emod_three_eq_zero_of_sq_emod_three hsq
       have hrem2 : (p.1 + 2 * p.2) % 3 = 0 := by omega
       set u : ℤ := (p.1 + 2 * p.2) / 3
       set v : ℤ := (p.1 - p.2) / 3
       have hp1 : p.1 = u + 2 * v := by omega
       have hp2 : p.2 = u - v := by omega
-      have huv : u ^ 2 + u * v + v ^ 2 = (q : ℤ) := by
-        have h3 : 3 * (u ^ 2 + u * v + v ^ 2) = p.1 ^ 2 + p.1 * p.2 + p.2 ^ 2 := by
-          rw [hp1, hp2]; ring
-        omega
-      have hb := borwein_norm_bound (le_of_eq huv)
-      exact ⟨⟨hb.1, hb.2⟩, huv⟩
+      have h3 : 3 * (u ^ 2 + u * v + v ^ 2) = p.1 ^ 2 + p.1 * p.2 + p.2 ^ 2 := by
+        rw [hp1, hp2]; ring
+      change u ^ 2 + u * v + v ^ 2 = (q : ℤ)
+      omega
     · intro uv huv
-      rw [Finset.mem_coe, borweinASet, Finset.mem_filter, Finset.mem_product] at huv ⊢
-      obtain ⟨_, hq⟩ := huv
-      have h3 : (uv.1 + 2 * uv.2) ^ 2 + (uv.1 + 2 * uv.2) * (uv.1 - uv.2) +
-          (uv.1 - uv.2) ^ 2 = ((3 * q : ℕ) : ℤ) := by
-        push_cast; nlinarith
-      have hb := borwein_norm_bound (le_of_eq h3)
-      exact ⟨⟨hb.1, hb.2⟩, h3⟩
+      rw [Finset.mem_coe, mem_cubicLatticePoints] at huv ⊢
+      dsimp only
+      push_cast; nlinarith
     · intro p hp
-      rw [Finset.mem_coe, borweinASet, Finset.mem_filter] at hp
+      rw [Finset.mem_coe, mem_cubicLatticePoints] at hp
       have hsq : (p.1 - p.2) ^ 2 % 3 = 0 := by
-        rw [← borwein_quad_emod_three, hp.2]; omega
+        rw [← borwein_quad_emod_three, hp]; omega
       have hrem : (p.1 - p.2) % 3 = 0 := emod_three_eq_zero_of_sq_emod_three hsq
       ext <;> dsimp only <;> omega
     · intro uv _; ext <;> dsimp only <;> omega
@@ -575,18 +656,18 @@ theorem borweinCubicA_three_dissect (R : Type*) [CommRing R] :
         coeff q (borweinCubicCZero R) := by
       rw [coeff_succ_X_mul, coeff_expand_mul]
     rw [hA, zero_add, hX, coeff_borweinCubicCZero_eq_card]
-    have hsplit : (borweinASet (3 * q + 1)).card =
-        ((borweinASet (3 * q + 1)).filter fun p ↦ (p.1 - p.2) % 3 = 1).card +
-          ((borweinASet (3 * q + 1)).filter fun p ↦ ¬ (p.1 - p.2) % 3 = 1).card :=
+    have hsplit : (cubicLatticePoints (3 * q + 1)).card =
+        ((cubicLatticePoints (3 * q + 1)).filter fun p ↦ (p.1 - p.2) % 3 = 1).card +
+          ((cubicLatticePoints (3 * q + 1)).filter fun p ↦ ¬ (p.1 - p.2) % 3 = 1).card :=
       (Finset.card_filter_add_card_filter_not _).symm
-    have hc1 : ((borweinASet (3 * q + 1)).filter fun p ↦ (p.1 - p.2) % 3 = 1).card =
+    have hc1 : ((cubicLatticePoints (3 * q + 1)).filter fun p ↦ (p.1 - p.2) % 3 = 1).card =
         (borweinCZeroSet q).card := by
       refine Finset.card_nbij' (fun p ↦ ((p.1 + 2 * p.2 - 1) / 3, (p.1 - p.2 - 1) / 3))
         (fun uv ↦ (1 + uv.1 + 2 * uv.2, uv.1 - uv.2)) ?_ ?_ ?_ ?_
       · intro p hp
-        rw [Finset.mem_coe, Finset.mem_filter, borweinASet, Finset.mem_filter] at hp
+        rw [Finset.mem_coe, Finset.mem_filter, mem_cubicLatticePoints] at hp
         rw [Finset.mem_coe, borweinCZeroSet, Finset.mem_filter, Finset.mem_product]
-        obtain ⟨⟨_, hq⟩, hrem⟩ := hp
+        obtain ⟨hq, hrem⟩ := hp
         set u : ℤ := (p.1 + 2 * p.2 - 1) / 3
         set v : ℤ := (p.1 - p.2 - 1) / 3
         have hp1 : p.1 = 1 + u + 2 * v := by omega
@@ -599,36 +680,31 @@ theorem borweinCubicA_three_dissect (R : Type*) [CommRing R] :
         exact ⟨⟨hb.1, hb.2⟩, huv⟩
       · intro uv huv
         rw [Finset.mem_coe, borweinCZeroSet, Finset.mem_filter] at huv
-        rw [Finset.mem_coe, Finset.mem_filter, borweinASet, Finset.mem_filter, Finset.mem_product]
+        rw [Finset.mem_coe, Finset.mem_filter, mem_cubicLatticePoints]
         obtain ⟨_, hq⟩ := huv
-        have h3 : (1 + uv.1 + 2 * uv.2) ^ 2 + (1 + uv.1 + 2 * uv.2) * (uv.1 - uv.2) +
-            (uv.1 - uv.2) ^ 2 = ((3 * q + 1 : ℕ) : ℤ) := by
-          push_cast; nlinarith
-        have hb := borwein_norm_bound (le_of_eq h3)
-        exact ⟨⟨⟨hb.1, hb.2⟩, h3⟩, by dsimp only; omega⟩
+        dsimp only
+        exact ⟨by push_cast; nlinarith, by omega⟩
       · intro p hp
         rw [Finset.mem_coe, Finset.mem_filter] at hp
         ext <;> dsimp only <;> omega
       · intro uv _; ext <;> dsimp only <;> omega
-    have hc2 : ((borweinASet (3 * q + 1)).filter fun p ↦ ¬ (p.1 - p.2) % 3 = 1).card =
-        ((borweinASet (3 * q + 1)).filter fun p ↦ (p.1 - p.2) % 3 = 1).card := by
+    have hc2 : ((cubicLatticePoints (3 * q + 1)).filter fun p ↦ ¬ (p.1 - p.2) % 3 = 1).card =
+        ((cubicLatticePoints (3 * q + 1)).filter fun p ↦ (p.1 - p.2) % 3 = 1).card := by
       refine Finset.card_nbij' (fun p ↦ (-p.1, -p.2)) (fun p ↦ (-p.1, -p.2)) ?_ ?_ ?_ ?_
       · intro p hp
-        rw [Finset.mem_coe, Finset.mem_filter, borweinASet, Finset.mem_filter, Finset.mem_product,
-          Finset.mem_Icc, Finset.mem_Icc] at hp ⊢
-        obtain ⟨⟨⟨hm, hk⟩, hq⟩, hne⟩ := hp
+        rw [Finset.mem_coe, Finset.mem_filter, mem_cubicLatticePoints] at hp ⊢
+        obtain ⟨hq, hne⟩ := hp
         have hsq : (p.1 - p.2) ^ 2 % 3 = 1 := by
           rw [← borwein_quad_emod_three, hq]; omega
         rcases emod_three_ne_zero_of_sq_emod_three_eq_one hsq with h1 | h2
         · exact False.elim (hne h1)
         · dsimp only
-          exact ⟨⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, by nlinarith⟩, by omega⟩
+          exact ⟨by nlinarith, by omega⟩
       · intro p hp
-        rw [Finset.mem_coe, Finset.mem_filter, borweinASet, Finset.mem_filter, Finset.mem_product,
-          Finset.mem_Icc, Finset.mem_Icc] at hp ⊢
-        obtain ⟨⟨⟨hm, hk⟩, hq⟩, h1⟩ := hp
+        rw [Finset.mem_coe, Finset.mem_filter, mem_cubicLatticePoints] at hp ⊢
+        obtain ⟨hq, h1⟩ := hp
         dsimp only
-        exact ⟨⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, by nlinarith⟩, by omega⟩
+        exact ⟨by nlinarith, by omega⟩
       · intro p _; ext <;> simp
       · intro p _; ext <;> simp
     rw [hsplit, hc2, hc1, Nat.cast_add]
@@ -638,12 +714,12 @@ theorem borweinCubicA_three_dissect (R : Type*) [CommRing R] :
     have hX : coeff (3 * q + 2) (X * expand 3 (NeZero.ne 3) (borweinCubicCZero R)) = 0 := by
       rw [show 3 * q + 2 = (3 * q + 1) + 1 by omega, coeff_succ_X_mul]
       exact coeff_expand_of_not_dvd 3 (NeZero.ne 3) _ (by omega)
-    have hempty : borweinASet (3 * q + 2) = ∅ := by
+    have hempty : cubicLatticePoints (3 * q + 2) = ∅ := by
       rw [Finset.eq_empty_iff_forall_notMem]
       intro p hp
-      rw [borweinASet, Finset.mem_filter] at hp
+      rw [mem_cubicLatticePoints] at hp
       have hsq : (p.1 - p.2) ^ 2 % 3 = 2 := by
-        rw [← borwein_quad_emod_three, hp.2]; omega
+        rw [← borwein_quad_emod_three, hp]; omega
       exact sq_emod_three_ne_two _ hsq
     rw [hempty, Finset.card_empty, Nat.cast_zero, hA, hX, add_zero, add_zero]
 
@@ -651,28 +727,26 @@ theorem borweinCubicA_three_dissect (R : Type*) [CommRing R] :
 theorem even_coeff_borweinCubicA {n : ℕ} (hn : 1 ≤ n) :
     (2 : ℤ) ∣ coeff n (borweinCubicA ℤ) := by
   rw [coeff_borweinCubicA_eq_card]
-  have hsplit : (borweinASet n).card =
-      ((borweinASet n).filter fun p ↦ 0 < p.1 ∨ (p.1 = 0 ∧ 0 < p.2)).card +
-        ((borweinASet n).filter fun p ↦ ¬ (0 < p.1 ∨ (p.1 = 0 ∧ 0 < p.2))).card :=
+  have hsplit : (cubicLatticePoints n).card =
+      ((cubicLatticePoints n).filter fun p ↦ 0 < p.1 ∨ (p.1 = 0 ∧ 0 < p.2)).card +
+        ((cubicLatticePoints n).filter fun p ↦ ¬ (0 < p.1 ∨ (p.1 = 0 ∧ 0 < p.2))).card :=
     (Finset.card_filter_add_card_filter_not _).symm
-  have heq : ((borweinASet n).filter fun p ↦ ¬ (0 < p.1 ∨ (p.1 = 0 ∧ 0 < p.2))).card =
-      ((borweinASet n).filter fun p ↦ 0 < p.1 ∨ (p.1 = 0 ∧ 0 < p.2)).card := by
+  have heq : ((cubicLatticePoints n).filter fun p ↦ ¬ (0 < p.1 ∨ (p.1 = 0 ∧ 0 < p.2))).card =
+      ((cubicLatticePoints n).filter fun p ↦ 0 < p.1 ∨ (p.1 = 0 ∧ 0 < p.2)).card := by
     refine Finset.card_nbij' (fun p ↦ (-p.1, -p.2)) (fun p ↦ (-p.1, -p.2)) ?_ ?_ ?_ ?_
     · intro p hp
-      rw [Finset.mem_coe, Finset.mem_filter, borweinASet, Finset.mem_filter, Finset.mem_product,
-        Finset.mem_Icc, Finset.mem_Icc] at hp ⊢
-      obtain ⟨⟨⟨hm, hk⟩, hq⟩, hnot⟩ := hp
+      rw [Finset.mem_coe, Finset.mem_filter, mem_cubicLatticePoints] at hp ⊢
+      obtain ⟨hq, hnot⟩ := hp
       have hnz : p.1 ≠ 0 ∨ p.2 ≠ 0 := by
         by_contra h0; push Not at h0
         rw [h0.1, h0.2] at hq; simp at hq; omega
       dsimp only
-      exact ⟨⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, by nlinarith⟩, by omega⟩
+      exact ⟨by nlinarith, by omega⟩
     · intro p hp
-      rw [Finset.mem_coe, Finset.mem_filter, borweinASet, Finset.mem_filter, Finset.mem_product,
-        Finset.mem_Icc, Finset.mem_Icc] at hp ⊢
-      obtain ⟨⟨⟨hm, hk⟩, hq⟩, hpos⟩ := hp
+      rw [Finset.mem_coe, Finset.mem_filter, mem_cubicLatticePoints] at hp ⊢
+      obtain ⟨hq, hpos⟩ := hp
       dsimp only
-      exact ⟨⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, by nlinarith⟩, by omega⟩
+      exact ⟨by nlinarith, by omega⟩
     · intro p _; ext <;> simp
     · intro p _; ext <;> simp
   rw [hsplit, heq, ← two_mul, Nat.cast_mul, Nat.cast_ofNat]
@@ -719,7 +793,7 @@ private lemma coeff_coeff_thetaZ_sq_b {R : Type*} [Semiring R] (n : ℕ) (r : �
         by_cases ha : a * (a + 1) / 2 = (x.1 : ℤ) <;>
           by_cases hb : b * (b + 1) / 2 = (x.2 : ℤ)
         · simp only [ha, hb, ↓reduceIte, and_true]
-          rw [← LaurentPolynomial.T_add, coeff_T_apply_b]
+          rw [← LaurentPolynomial.T_add, LaurentPolynomial.T_apply, if_congr eq_comm rfl rfl]
         · simp [ha, hb]
         · simp [ha, hb]
         · simp [ha, hb]
@@ -798,7 +872,7 @@ private lemma coeff_coeff_thetaZ_cube_eq_card {R : Type*} [Semiring R] (n : ℕ)
         Finset.Icc (-(x.2 : ℤ) - 1) x.2 ⊆ Finset.Icc (-(n : ℤ) - 1) n)]
     · refine Finset.sum_congr rfl fun c _ ↦ ?_
       by_cases hc : c * (c + 1) / 2 = (x.2 : ℤ)
-      · rw [ite_eq_left_of_eq_true _ _ (eq_true hc), laurent_coeff_mul_T_b,
+      · rw [ite_eq_left_of_eq_true _ _ (eq_true hc), LaurentPolynomial.coeff_mul_T,
           coeff_coeff_thetaZ_sq_b]
         rw [← Finset.sum_subset (Finset.Icc_subset_Icc (by omega) (by omega) :
             Finset.Icc (-(x.1 : ℤ) - 1) x.1 ⊆ Finset.Icc (-(n : ℤ) - 1) n)]
@@ -819,7 +893,7 @@ private lemma coeff_coeff_thetaZ_cube_eq_card {R : Type*} [Semiring R] (n : ℕ)
           · exfalso; apply ha; exact mem_Icc_of_tri_le_b (by have := int_tri_nonneg_b b; omega)
           · rfl
       · rw [ite_eq_right_of_eq_false _ _ (eq_false hc), mul_zero,
-          AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+          AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
         symm; refine Finset.sum_eq_zero fun a _ ↦ Finset.sum_eq_zero fun b _ ↦ ?_
         rw [ite_eq_right_of_eq_false _ _ (eq_false (by rintro ⟨_, _, h⟩; exact hc h))]
     · intro c _ hc; refine Finset.sum_eq_zero fun a _ ↦ Finset.sum_eq_zero fun b _ ↦ ?_
@@ -895,7 +969,7 @@ theorem thetaZ_cube_eq (R : Type*) [CommRing R] :
         (fun mj ↦ (k + mj.1, k + mj.2, k - mj.1 - mj.2)) ?_ ?_ ?_ ?_
       · intro p hp
         rw [Finset.mem_coe, thetaCubeSet, Finset.mem_filter] at hp
-        rw [Finset.mem_coe, borweinASet, Finset.mem_filter, Finset.mem_product]
+        rw [Finset.mem_coe, mem_cubicLatticePoints]
         obtain ⟨_, hsum, htri⟩ := hp
         set m : ℤ := p.1 - k; set j : ℤ := p.2.1 - k
         have hpa : p.1 = k + m := by omega
@@ -909,14 +983,12 @@ theorem thetaZ_cube_eq (R : Type*) [CommRing R] :
             p.2.2 * (p.2.2 + 1) / 2) =
             3 * (k * (k + 1)) + 2 * (m ^ 2 + m * j + j ^ 2) := by
           rw [mul_add, mul_add, h2a, h2b, h2c, hpa, hpb, hpc]; ring
-        have hq : m ^ 2 + m * j + j ^ 2 = ((n - t : ℕ) : ℤ) := by omega
-        have hb := borwein_norm_bound (le_of_eq hq)
-        exact ⟨⟨hb.1, hb.2⟩, hq⟩
+        change m ^ 2 + m * j + j ^ 2 = ((n - t : ℕ) : ℤ)
+        omega
       · intro mj hmj
-        rw [Finset.mem_coe, borweinASet, Finset.mem_filter] at hmj
+        rw [Finset.mem_coe, mem_cubicLatticePoints] at hmj
         rw [Finset.mem_coe, thetaCubeSet, Finset.mem_filter, Finset.mem_product,
           Finset.mem_product]
-        obtain ⟨_, hq⟩ := hmj
         have h2a := Int.mul_ediv_cancel' (two_dvd_int_mul_succ_b (k + mj.1))
         have h2b := Int.mul_ediv_cancel' (two_dvd_int_mul_succ_b (k + mj.2))
         have h2c := Int.mul_ediv_cancel' (two_dvd_int_mul_succ_b (k - mj.1 - mj.2))

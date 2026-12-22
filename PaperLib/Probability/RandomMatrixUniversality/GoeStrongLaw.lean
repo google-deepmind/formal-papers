@@ -1006,7 +1006,7 @@ private lemma strongLocal_stage_step {Ω : Type*} [MeasurableSpace Ω]
       bootC2 pm E₀ ηt * (N : ℝ) ^ (bootE2 pm : ℝ) *
         (pp + 16 * (N : ℝ) ^ (2 : ℝ) * Real.exp (-(1 / 40) * (N : ℝ) ^ (γ / 4)))
     refine (Finset.sum_le_sum (g := fun _ ↦ U) fun p _ ↦ ?_).trans ?_
-    · have hj := Nat.lt_succ_iff.mp p.2.2
+    · have hj := Nat.lt_succ_iff.mp p.2.isLt
       exact stage_summand_le hN1 hE₀ hηt1 hBpos.le hB1 hγp (hηmp.trans_le (hηr _ hj).1)
         (hηinv_all _ hj) (hzn_all _ _ hj) ((by positivity : 0 < (Real.sqrt (N : ℝ))⁻¹).trans_le
           (hΨlo_all _ _ hj)) (hΨlo_all _ _ hj) (Real.rpow_nonneg hNp.le _)

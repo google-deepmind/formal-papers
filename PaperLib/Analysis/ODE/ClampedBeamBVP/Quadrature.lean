@@ -53,6 +53,12 @@ off-grid $x = 1/4$.
 * Exact $1/(4N)$ quadrature error witnesses:
   `ODE.compositeTrapezoidal_clampedBeamGreen3Star_zero_sub`,
   `ODE.compositeTrapezoidal_clampedBeamGreen3Star_quarter_sub`.
+
+## References
+
+* Dang Quang A, Nguyen Thanh Huong, Dang Quang Long, *Existence results and numerical solution
+  of fully fourth order nonlinear functional differential equations*, arXiv:2208.05685 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

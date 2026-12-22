@@ -49,6 +49,11 @@ direct-sum, and essentiality properties of the module socle:
   product and direct-sum characterizations of the socle.
 - `TauCeti.socle_self_of_divisionRing`, `TauCeti.socle_rat`, `TauCeti.socle_int`: concrete
   nontrivial witnesses with top and bottom socles.
+
+## References
+
+* Mauricio Medina-Bárcenas, Hugo Rincón Mejía, *$\mathfrak{m}$-Baer and $\mathfrak{m}$-Rickart
+  lattices*, arXiv:2204.11800 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,7 +97,7 @@ theorem comap_subtype_socle (N : Submodule R M) :
   · rw [le_socle_iff_isSemisimpleModule]
     refine IsSemisimpleModule.of_injective
       ((N.subtype.comp ((socle R M).comap N.subtype).subtype).codRestrict (socle R M)
-        fun x ↦ Submodule.mem_comap.mp x.2) ?_
+        fun x ↦ Submodule.mem_comap.mp x.property) ?_
     intro x y hxy
     have hval : (x : M) = (y : M) := by simpa using congr_arg (Subtype.val : socle R M → M) hxy
     exact Subtype.ext (Subtype.ext hval)
@@ -259,7 +264,7 @@ theorem mem_socle_dfinsupp_iff {ι : Type*} {N : ι → Type*}
 theorem mem_socle_finsupp_iff {ι : Type*} {x : ι →₀ M} :
     x ∈ socle R (ι →₀ M) ↔ ∀ i, x i ∈ socle R M := by
   classical
-  refine ⟨fun hx i ↦ map_socle_le (Finsupp.lapply i) ⟨x, hx, rfl⟩, fun hx ↦ ?_⟩
+  refine ⟨fun hx i ↦ map_socle_le (FunLike.evalLinearMap R (ι →₀ M) i) ⟨x, hx, rfl⟩, fun hx ↦ ?_⟩
   rw [← Finsupp.sum_single x]
   exact Submodule.sum_mem (socle R (ι →₀ M)) fun i _ ↦
     map_socle_le (Finsupp.lsingle i) ⟨x i, hx i, rfl⟩

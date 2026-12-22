@@ -51,6 +51,11 @@ formula on `[-1, 1]`, and the sharpness counterexample at `lam = 1 / 2`.
   `Polynomial.not_exists_gegenbauer_addition_at_half`,
   `Polynomial.gegenbauerAdditionCoeff_one_one_one`,
   `Polynomial.gegenbauerAdditionCoeff_quarter_one_one_neg`.
+
+## References
+
+* Martin Buhmann, Yuan Xu, *Positive definite functions on a regular domain*, arXiv:2204.05696
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

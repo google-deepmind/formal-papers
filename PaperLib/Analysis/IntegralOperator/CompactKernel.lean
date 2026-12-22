@@ -82,6 +82,11 @@ integral equations and projection methods):
   `MeasureTheory.norm_l1ContinuousKernelCLM_sub_lagrangeProjectorCLM_comp`.
 * `MeasureTheory.isL1ContinuousKernel_const_unitIcc`,
   `MeasureTheory.not_isL1ContinuousKernel_step_unitIcc`.
+
+## References
+
+* Daniele Avitabile, *Projection methods for Neural Field equations*, arXiv:2112.03244 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -551,11 +556,11 @@ def l1ContinuousKernelCLM (μ : Measure Ω) (w : Ω → Ω → ℝ) (hw : IsL1Co
     { toFun := fun u ↦ ⟨fun x ↦ ∫ y, w x y * u y ∂μ, hw.continuous_integral_mul u⟩
       map_add' := fun u v ↦ by
         ext x
-        simp only [ContinuousMap.coe_mk, ContinuousMap.add_apply, mul_add]
+        simp only [ContinuousMap.coe_mk, add_apply, mul_add]
         exact integral_add (hw.integrable_mul u x) (hw.integrable_mul v x)
       map_smul' := fun c u ↦ by
         ext x
-        simp only [ContinuousMap.coe_mk, ContinuousMap.smul_apply, smul_eq_mul,
+        simp only [ContinuousMap.coe_mk, smul_apply, smul_eq_mul,
           RingHom.id_apply, mul_left_comm (w x _) c]
         exact integral_const_mul c (fun y ↦ w x y * u y) }
     (l1ContinuousKernelNorm μ w)
@@ -583,7 +588,7 @@ theorem l1ContinuousKernelCLM_neg {μ : Measure Ω} {w : Ω → Ω → ℝ}
     (hw : IsL1ContinuousKernel μ w) :
     l1ContinuousKernelCLM μ (fun x y ↦ -w x y) hw.neg = -l1ContinuousKernelCLM μ w hw := by
   ext u x
-  simp only [l1ContinuousKernelCLM_apply, neg_apply, ContinuousMap.neg_apply, neg_mul, integral_neg]
+  simp only [l1ContinuousKernelCLM_apply, neg_apply, neg_apply, neg_mul, integral_neg]
 
 /-- Linearity in the kernel: addition. -/
 theorem l1ContinuousKernelCLM_add {μ : Measure Ω} {w₁ w₂ : Ω → Ω → ℝ}
@@ -591,7 +596,7 @@ theorem l1ContinuousKernelCLM_add {μ : Measure Ω} {w₁ w₂ : Ω → Ω → �
     l1ContinuousKernelCLM μ (fun x y ↦ w₁ x y + w₂ x y) (hw₁.add hw₂) =
       l1ContinuousKernelCLM μ w₁ hw₁ + l1ContinuousKernelCLM μ w₂ hw₂ := by
   ext u x
-  simp only [l1ContinuousKernelCLM_apply, add_apply, ContinuousMap.add_apply, add_mul]
+  simp only [l1ContinuousKernelCLM_apply, add_apply, add_apply, add_mul]
   exact integral_add (hw₁.integrable_mul u x) (hw₂.integrable_mul u x)
 
 /-- Linearity in the kernel: subtraction. -/
@@ -600,7 +605,7 @@ theorem l1ContinuousKernelCLM_sub {μ : Measure Ω} {w₁ w₂ : Ω → Ω → �
     l1ContinuousKernelCLM μ (fun x y ↦ w₁ x y - w₂ x y) (hw₁.sub hw₂) =
       l1ContinuousKernelCLM μ w₁ hw₁ - l1ContinuousKernelCLM μ w₂ hw₂ := by
   ext u x
-  simp only [l1ContinuousKernelCLM_apply, sub_apply, ContinuousMap.sub_apply, sub_mul]
+  simp only [l1ContinuousKernelCLM_apply, sub_apply, sub_apply, sub_mul]
   exact integral_sub (hw₁.integrable_mul u x) (hw₂.integrable_mul u x)
 
 /-- Linearity in the kernel: scalar multiplication. -/
@@ -609,17 +614,17 @@ theorem l1ContinuousKernelCLM_smul {μ : Measure Ω} {w : Ω → Ω → ℝ} (c 
     l1ContinuousKernelCLM μ (fun x y ↦ c * w x y) (hw.smul c) =
       c • l1ContinuousKernelCLM μ w hw := by
   ext u x
-  simp only [l1ContinuousKernelCLM_apply, smul_apply, ContinuousMap.smul_apply, smul_eq_mul,
+  simp only [l1ContinuousKernelCLM_apply, smul_apply, smul_apply, smul_eq_mul,
     mul_assoc, integral_const_mul]
 
 /-- Linearity in the kernel: finite sums. -/
 theorem l1ContinuousKernelCLM_sum {ι : Type*} {μ : Measure Ω} (s : Finset ι)
     {f : ι → Ω → Ω → ℝ} (hf : ∀ j ∈ s, IsL1ContinuousKernel μ (f j)) :
     l1ContinuousKernelCLM μ (fun x y ↦ ∑ j ∈ s, f j x y) (IsL1ContinuousKernel.sum s hf) =
-      ∑ j ∈ s.attach, l1ContinuousKernelCLM μ (f j.1) (hf j.1 j.2) := by
+      ∑ j ∈ s.attach, l1ContinuousKernelCLM μ (f j.val) (hf j.val j.property) := by
   ext u x
   simp only [l1ContinuousKernelCLM_apply, FunLike.coe_sum, Finset.sum_apply,
-    ContinuousMap.coe_sum, Finset.sum_mul]
+    FunLike.coe_sum, Finset.sum_mul]
   rw [integral_finsetSum s fun j hj ↦ (hf j hj).integrable_mul u x, ← Finset.sum_attach s]
 
 /-- Bridge to `IntegralEquation.fredholmIntegralCLM`: for a jointly continuous kernel
@@ -903,7 +908,7 @@ section Witnesses
 
 private theorem unitIcc_comap_volume_univ :
     ((volume : Measure ℝ).comap (Subtype.val : Set.Icc (0 : ℝ) 1 → ℝ)) Set.univ = 1 := by
-  have hemb := MeasurableEmbedding.subtype_coe (s := Set.Icc (0 : ℝ) 1) measurableSet_Icc
+  have hemb := MeasurableEmbedding.subtypeVal (s := Set.Icc (0 : ℝ) 1) measurableSet_Icc
   rw [Measure.comap_apply _ Subtype.val_injective (fun _ hs ↦ hemb.measurableSet_image.mpr hs)
     _ MeasurableSet.univ, Set.image_univ, Subtype.range_coe, Real.volume_Icc]
   norm_num

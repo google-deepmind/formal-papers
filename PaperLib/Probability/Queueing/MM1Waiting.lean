@@ -53,6 +53,11 @@ tail convergence, and canonical product-space inhabitation:
   `ProbabilityTheory.IsMM1Queue.hasLaw_lindleyWait_mm1WaitingMeasure`,
   `ProbabilityTheory.IsMM1Queue.tendsto_measureReal_Ioi_lindleyWait`,
   `ProbabilityTheory.mm1StationaryPathMeasure`.
+
+## References
+
+* Sergio Palomo, Jamol Pender, *The Maximum Overlap Time in the M/M/1 Queue*, arXiv:2311.04387
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -498,7 +503,8 @@ theorem isMM1Queue_iff {Ω : Type*} [MeasurableSpace Ω] {lam mu : ℝ} {S A : �
       (∀ n, Measurable (S n)) ∧ (∀ n, Measurable (A n)) ∧
       (∀ n, HasLaw (S n) (expMeasure mu) P) ∧ (∀ n, HasLaw (A n) (expMeasure lam) P) ∧
       (∀ n, IndepFun (S n) (A n) P) ∧ iIndepFun (fun n ω ↦ (S n ω, A n ω)) P :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩,
+  ⟨fun h ↦ ⟨h.measurable_service, h.measurable_arrival, h.hasLaw_service, h.hasLaw_arrival,
+      h.indepFun_step, h.iIndepFun_pair⟩,
     fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2⟩⟩
 
 namespace IsMM1Queue
@@ -620,7 +626,7 @@ theorem indepFun_lindleyWait_pair (hQ : IsMM1Queue lam mu S A P) {W₀ : Ω → 
       (indepFun_iff_map_prod_eq_prod_map_map (μ := P) hW₀_meas.aemeasurable
         (hpref_meas.prodMk (hU_meas n)).aemeasurable).mp
         (hW₀_indep.comp measurable_id
-          ((measurable_pi_iff.mpr fun i : Fin n ↦ measurable_pi_apply i.1).prodMk
+          ((measurable_pi_iff.mpr fun i : Fin n ↦ measurable_pi_apply i.val).prodMk
             (measurable_pi_apply n)))
     have h2 := (indepFun_iff_map_prod_eq_prod_map_map (μ := P) hpref_meas.aemeasurable
       (hU_meas n).aemeasurable).mp (hQ.iIndepFun_pair.indepFun_prefix hU_meas n)
@@ -629,7 +635,7 @@ theorem indepFun_lindleyWait_pair (hQ : IsMM1Queue lam mu S A P) {W₀ : Ω → 
       (indepFun_iff_map_prod_eq_prod_map_map (μ := P) hW₀_meas.aemeasurable
         hpref_meas.aemeasurable).mp
         (hW₀_indep.comp measurable_id
-          (measurable_pi_iff.mpr fun i : Fin n ↦ measurable_pi_apply i.1))
+          (measurable_pi_iff.mpr fun i : Fin n ↦ measurable_pi_apply i.val))
     change P.map (MeasurableEquiv.prodAssoc.symm ∘
       fun ω ↦ (W₀ ω, (fun i : Fin n ↦ U i ω, U n ω))) = _
     rw [← Measure.map_map (MeasurableEquiv.measurable _)

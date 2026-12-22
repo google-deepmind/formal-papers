@@ -51,6 +51,11 @@ measures converging to `η` in `W_p`.
     `Measure.dirac 1`.
   - `MeasureTheory.not_tendsto_wassersteinEDist_withDensity_uniform_dirac_two`: sharpness
     counterexample for atomless `γ = volume.restrict (Set.Icc 0 1)` and `η = Measure.dirac 2`.
+
+## References
+
+* Dmitry Kramkov, Mihai Sîrbu, *Backward martingale transport and Fitzpatrick functions in
+  pseudo-Euclidean spaces*, arXiv:2209.04664 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,7 +174,7 @@ theorem exists_quantizer_support_eLpNorm_edist_le {Z : Type*} [MetricSpace Z] [M
   have _ : Nonempty η.support := hsupp_ne.to_subtype
   set u : ℕ → Z := fun k ↦ (TopologicalSpace.denseSeq (η.support : Set Z) k : Z)
   have hu_mem : ∀ k, u k ∈ η.support := fun k ↦
-    (TopologicalSpace.denseSeq (η.support : Set Z) k).2
+    (TopologicalSpace.denseSeq (η.support : Set Z) k).property
   have hu_dense : ∀ z ∈ η.support, ∃ k, z ∈ Metric.ball (u k) δ := by
     intro z hz
     obtain ⟨k, hk⟩ := Metric.denseRange_iff.1

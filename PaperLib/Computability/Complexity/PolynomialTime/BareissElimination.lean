@@ -197,14 +197,14 @@ private lemma swapNat_lt {N r a x : ℕ} (hr : r < N) (ha : a < N) (hx : x < N) 
   split_ifs <;> assumption
 
 private lemma swapNat_eq_equivSwap {N : ℕ} (r a x : Fin N) :
-    swapNat r.1 a.1 x.1 = (Equiv.swap r a x).1 := by
+    swapNat r.val a.val x.val = (Equiv.swap r a x).val := by
   unfold swapNat
   by_cases hxr : x = r
   · subst hxr; simp
-  · have hxr' : x.1 ≠ r.1 := fun h ↦ hxr (Fin.ext h)
+  · have hxr' : x.val ≠ r.val := fun h ↦ hxr (Fin.ext h)
     by_cases hxa : x = a
     · subst hxa; simp [hxr']
-    · have hxa' : x.1 ≠ a.1 := fun h ↦ hxa (Fin.ext h)
+    · have hxa' : x.val ≠ a.val := fun h ↦ hxa (Fin.ext h)
       simp [hxr', hxa', Equiv.swap_apply_of_ne_of_ne hxr hxa]
 
 /-- Length of the flattened augmented matrix encoding `encodeAugMatrix A b`. -/
@@ -216,13 +216,13 @@ theorem length_encodeAugMatrix {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ) (b :
 /-- Entry access of `encodeAugMatrix A b` at row `i` and column `j`. -/
 theorem encodeAugMatrix_getD {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ)
     (b : Fin m → ℤ) (i : Fin m) (j : Fin (n + 1)) :
-    (encodeAugMatrix A b).getD (i.1 * (n + 1) + j.1) 0 =
+    (encodeAugMatrix A b).getD (i.val * (n + 1) + j.val) 0 =
       intToNatCode (PaperLib.Matrix.augMatrix A b i j) := by
-  have hlt : i.1 * (n + 1) + j.1 < m * (n + 1) := rowCol_lt i.2 j.2
-  have hdiv : (i.1 * (n + 1) + j.1) / (n + 1) = i.1 := rowCol_div j.2
-  have hmod : (i.1 * (n + 1) + j.1) % (n + 1) = j.1 := rowCol_mod j.2
+  have hlt : i.val * (n + 1) + j.val < m * (n + 1) := rowCol_lt i.isLt j.isLt
+  have hdiv : (i.val * (n + 1) + j.val) / (n + 1) = i.val := rowCol_div j.isLt
+  have hmod : (i.val * (n + 1) + j.val) % (n + 1) = j.val := rowCol_mod j.isLt
   rw [encodeAugMatrix, getD_map_range _ _ _ hlt]
-  have hi : (i.1 * (n + 1) + j.1) / (n + 1) < m := by rw [hdiv]; exact i.2
+  have hi : (i.val * (n + 1) + j.val) / (n + 1) < m := by rw [hdiv]; exact i.isLt
   simp only [hi, ↓reduceDIte]
   congr 2
   · exact Fin.ext hdiv
@@ -231,7 +231,7 @@ theorem encodeAugMatrix_getD {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ)
 /-- Entry decoding of `encodeAugMatrix A b` at row `i` and column `j`. -/
 theorem natCodeToInt_encodeAugMatrix_getD {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ)
     (b : Fin m → ℤ) (i : Fin m) (j : Fin (n + 1)) :
-    natCodeToInt ((encodeAugMatrix A b).getD (i.1 * (n + 1) + j.1) 0) =
+    natCodeToInt ((encodeAugMatrix A b).getD (i.val * (n + 1) + j.val) 0) =
       PaperLib.Matrix.augMatrix A b i j := by
   rw [encodeAugMatrix_getD, natCodeToInt_intToNatCode]
 
@@ -269,30 +269,30 @@ private def BareissInv (m n : ℕ) (X : Matrix (Fin m) (Fin (n + 1)) ℤ) (H t :
       (le_trans hr_t (le_trans ht (min_le_right m n))) ∧
     bareissDet s ≠ 0 ∧
     (∀ (i : Fin m) (j : Fin (n + 1)),
-      natCodeToInt (s.getD (2 + m * (n + 1) + i.1 * (n + 1) + j.1) 0) = X (σ i) (τ j)) ∧
-    (∀ (i : Fin m) (j : Fin (n + 1)), bareissRank s ≤ i.1 → bareissRank s ≤ j.1 →
-      natCodeToInt (s.getD (2 + i.1 * (n + 1) + j.1) 0) =
+      natCodeToInt (s.getD (2 + m * (n + 1) + i.val * (n + 1) + j.val) 0) = X (σ i) (τ j)) ∧
+    (∀ (i : Fin m) (j : Fin (n + 1)), bareissRank s ≤ i.val → bareissRank s ≤ j.val →
+      natCodeToInt (s.getD (2 + i.val * (n + 1) + j.val) 0) =
         PaperLib.Matrix.borderedMinor (X.submatrix σ τ) (bareissRank s)
           (le_trans hr_t (le_trans ht (min_le_left m n)))
           (le_trans hr_t (le_trans ht (min_le_right m n))) i j) ∧
     (bareissDet s).natAbs ≤ (m + 1).factorial * H ^ (m + 1) ∧
     (∀ (i : Fin m) (j : Fin (n + 1)),
-      (natCodeToInt (s.getD (2 + i.1 * (n + 1) + j.1) 0)).natAbs ≤
+      (natCodeToInt (s.getD (2 + i.val * (n + 1) + j.val) 0)).natAbs ≤
         (m + 1).factorial * H ^ (m + 1)) ∧
     (∀ (i : Fin m) (j : Fin (n + 1)),
-      (natCodeToInt (s.getD (2 + m * (n + 1) + i.1 * (n + 1) + j.1) 0)).natAbs ≤
+      (natCodeToInt (s.getD (2 + m * (n + 1) + i.val * (n + 1) + j.val) 0)).natAbs ≤
         (m + 1).factorial * H ^ (m + 1)) ∧
-    (bareissRank s < t → ∀ (i : Fin m) (j : Fin n), bareissRank s ≤ i.1 → bareissRank s ≤ j.1 →
-      natCodeToInt (s.getD (2 + i.1 * (n + 1) + j.1) 0) = 0)
+    (bareissRank s < t → ∀ (i : Fin m) (j : Fin n), bareissRank s ≤ i.val → bareissRank s ≤ j.val →
+      natCodeToInt (s.getD (2 + i.val * (n + 1) + j.val) 0) = 0)
 
 private lemma bareissInit_inv (m n : ℕ) (aug : List ℕ) (H : ℕ) (hH : 1 ≤ H)
     (hX : ∀ (i : Fin m) (j : Fin (n + 1)),
-      (natCodeToInt (aug.getD (i.1 * (n + 1) + j.1) 0)).natAbs ≤ H) :
+      (natCodeToInt (aug.getD (i.val * (n + 1) + j.val) 0)).natAbs ≤ H) :
     BareissInv m n
-      (Matrix.of fun i j ↦ natCodeToInt (aug.getD (i.1 * (n + 1) + j.1) 0))
+      (Matrix.of fun i j ↦ natCodeToInt (aug.getD (i.val * (n + 1) + j.val) 0))
       H 0 (Nat.zero_le _) (bareissInit m n aug) := by
   let X : Matrix (Fin m) (Fin (n + 1)) ℤ :=
-    Matrix.of fun i j ↦ natCodeToInt (aug.getD (i.1 * (n + 1) + j.1) 0)
+    Matrix.of fun i j ↦ natCodeToInt (aug.getD (i.val * (n + 1) + j.val) 0)
   let B : ℕ := (m + 1).factorial * H ^ (m + 1)
   have h1_le_B : 1 ≤ B := le_minor_bound_of_le_H hH hH
   let block := (List.range (m * (n + 1))).map fun idx ↦
@@ -325,26 +325,26 @@ private lemma bareissInit_inv (m n : ℕ) (aug : List ℕ) (H : ℕ) (hH : 1 ≤
     · exact hblock_mem v hv
     · exact hblock_mem v hv
   have hgetM : ∀ (i : Fin m) (j : Fin (n + 1)),
-      natCodeToInt ((bareissInit m n aug).getD (2 + i.1 * (n + 1) + j.1) 0) = X i j := by
+      natCodeToInt ((bareissInit m n aug).getD (2 + i.val * (n + 1) + j.val) 0) = X i j := by
     intro i j
-    have hlt : i.1 * (n + 1) + j.1 < m * (n + 1) := rowCol_lt i.2 j.2
-    have hidx : 2 + i.1 * (n + 1) + j.1 = (i.1 * (n + 1) + j.1) + 2 := by omega
+    have hlt : i.val * (n + 1) + j.val < m * (n + 1) := rowCol_lt i.isLt j.isLt
+    have hidx : 2 + i.val * (n + 1) + j.val = (i.val * (n + 1) + j.val) + 2 := by omega
     rw [hidx]
     change natCodeToInt ((0 :: intToNatCode 1 :: (block ++ block)).getD
-      ((i.1 * (n + 1) + j.1) + 2) 0) = X i j
+      ((i.val * (n + 1) + j.val) + 2) 0) = X i j
     simp only [List.getD_cons_succ]
     rw [getD_append_left block block 0 (by rw [hblock_len]; exact hlt)]
     simp only [block, getD_map_range _ _ _ hlt, natCodeToInt_intToNatCode, X, Matrix.of_apply]
   have hgetX : ∀ (i : Fin m) (j : Fin (n + 1)),
-      natCodeToInt ((bareissInit m n aug).getD (2 + m * (n + 1) + i.1 * (n + 1) + j.1) 0) =
+      natCodeToInt ((bareissInit m n aug).getD (2 + m * (n + 1) + i.val * (n + 1) + j.val) 0) =
         X i j := by
     intro i j
-    have hlt : i.1 * (n + 1) + j.1 < m * (n + 1) := rowCol_lt i.2 j.2
-    have hidx : 2 + m * (n + 1) + i.1 * (n + 1) + j.1 =
-        (m * (n + 1) + (i.1 * (n + 1) + j.1)) + 2 := by omega
+    have hlt : i.val * (n + 1) + j.val < m * (n + 1) := rowCol_lt i.isLt j.isLt
+    have hidx : 2 + m * (n + 1) + i.val * (n + 1) + j.val =
+        (m * (n + 1) + (i.val * (n + 1) + j.val)) + 2 := by omega
     rw [hidx]
     change natCodeToInt ((0 :: intToNatCode 1 :: (block ++ block)).getD
-      ((m * (n + 1) + (i.1 * (n + 1) + j.1)) + 2) 0) = X i j
+      ((m * (n + 1) + (i.val * (n + 1) + j.val)) + 2) 0) = X i j
     simp only [List.getD_cons_succ]
     rw [getD_append_right block block 0 (by rw [hblock_len]; exact Nat.le_add_right _ _),
       hblock_len, Nat.add_sub_cancel_left]
@@ -401,13 +401,13 @@ private lemma bareissStep_inv {m n : ℕ} {X : Matrix (Fin m) (Fin (n + 1)) ℤ}
       hX', hM, hd_abs, hM_abs, hX'_abs, ?_⟩
     intro _ i j hi hj
     by_contra hne
-    have hlt_mn : i.1 * n + j.1 < m * n := rowCol_lt i.2 j.2
-    have hpred_true : pred (i.1 * n + j.1) = true := by
+    have hlt_mn : i.val * n + j.val < m * n := rowCol_lt i.isLt j.isLt
+    have hpred_true : pred (i.val * n + j.val) = true := by
       dsimp only [pred]
-      rw [rowCol_div j.2, rowCol_mod j.2, decide_eq_true hi, decide_eq_true hj,
+      rw [rowCol_div j.isLt, rowCol_mod j.isLt, decide_eq_true hi, decide_eq_true hj,
         decide_eq_false hne]
       rfl
-    have hspec := (findFirstLt_spec (m * n) pred).1 ⟨i.1 * n + j.1, hlt_mn, hpred_true⟩
+    have hspec := (findFirstLt_spec (m * n) pred).1 ⟨i.val * n + j.val, hlt_mn, hpred_true⟩
     exact absurd hpiv_end (ne_of_lt hspec.1)
   · have hpiv_lt : pivIdx < m * n := lt_of_le_of_ne hpivIdx_le hpiv_end
     have hpred_piv : pred pivIdx = true := by
@@ -500,17 +500,17 @@ private lemma bareissStep_inv {m n : ℕ} {X : Matrix (Fin m) (Fin (n + 1)) ℤ}
       rw [hsub_eq]
       exact (PaperLib.Matrix.leadingMinor_submatrix_swap (X.submatrix σ τ) hr_lt_m hr_n
         pFinM hr_le_p qFinN1 hr_le_q).trans hd_eq.symm
-    have hbm_swap : ∀ (i : Fin m) (j : Fin (n + 1)), r ≤ i.1 → r ≤ j.1 →
-        natCodeToInt (st.getD (2 + swapNat r p i.1 * (n + 1) + swapNat r q j.1) 0) =
+    have hbm_swap : ∀ (i : Fin m) (j : Fin (n + 1)), r ≤ i.val → r ≤ j.val →
+        natCodeToInt (st.getD (2 + swapNat r p i.val * (n + 1) + swapNat r q j.val) 0) =
           PaperLib.Matrix.borderedMinor (X.submatrix σ' τ') r hr_m hr_n i j := by
       intro i j hi hj
-      have hsi_eq : swapNat r p i.1 = (Equiv.swap rFinM pFinM i).1 :=
+      have hsi_eq : swapNat r p i.val = (Equiv.swap rFinM pFinM i).val :=
         swapNat_eq_equivSwap rFinM pFinM i
-      have hsj_eq : swapNat r q j.1 = (Equiv.swap rFinN1 qFinN1 j).1 :=
+      have hsj_eq : swapNat r q j.val = (Equiv.swap rFinN1 qFinN1 j).val :=
         swapNat_eq_equivSwap rFinN1 qFinN1 j
-      have hsi_ge : r ≤ (Equiv.swap rFinM pFinM i).1 := by
+      have hsi_ge : r ≤ (Equiv.swap rFinM pFinM i).val := by
         rw [← hsi_eq]; unfold swapNat; split_ifs <;> omega
-      have hsj_ge : r ≤ (Equiv.swap rFinN1 qFinN1 j).1 := by
+      have hsj_ge : r ≤ (Equiv.swap rFinN1 qFinN1 j).val := by
         rw [← hsj_eq]; unfold swapNat; split_ifs <;> omega
       rw [hsi_eq, hsj_eq, hM (Equiv.swap rFinM pFinM i) (Equiv.swap rFinN1 qFinN1 j)
         hsi_ge hsj_ge, hsub_eq]
@@ -525,27 +525,29 @@ private lemma bareissStep_inv {m n : ℕ} {X : Matrix (Fin m) (Fin (n + 1)) ℤ}
     have hpiv_eq : piv = PaperLib.Matrix.leadingMinor (X.submatrix σ' τ') (r + 1) hr1_m hr1_n := by
       rw [PaperLib.Matrix.leadingMinor_succ (X.submatrix σ' τ') hr1_m hr1_n]
       exact hpiv_bm
-    have hmBlock_gt : ∀ (i : Fin m) (j : Fin (n + 1)), r < i.1 → r < j.1 →
-        natCodeToInt (mBlock.getD (i.1 * (n + 1) + j.1) 0) =
+    have hmBlock_gt : ∀ (i : Fin m) (j : Fin (n + 1)), r < i.val → r < j.val →
+        natCodeToInt (mBlock.getD (i.val * (n + 1) + j.val) 0) =
           PaperLib.Matrix.borderedMinor (X.submatrix σ' τ') (r + 1) hr1_m hr1_n i j := by
       intro i j hi hj
-      have hlt : i.1 * (n + 1) + j.1 < N := rowCol_lt i.2 j.2
+      have hlt : i.val * (n + 1) + j.val < N := rowCol_lt i.isLt j.isLt
       rw [getD_map_range N _ 0 hlt]
-      simp only [rowCol_div j.2, rowCol_mod j.2, hi, hj, decide_true, Bool.and_self, ↓reduceIte,
+      simp only [rowCol_div j.isLt, rowCol_mod j.isLt, hi, hj, decide_true, Bool.and_self,
+          ↓reduceIte,
         natCodeToInt_intToNatCode]
       have hdj := PaperLib.Matrix.desnanotJacobi_borderedMinor (X.submatrix σ' τ') hr1_m hr1_n
         (by rw [hlead_pres]; exact hd_ne) i j
       have hmij := hbm_swap i j (le_of_lt hi) (le_of_lt hj)
-      have hmir : natCodeToInt (st.getD (2 + swapNat r p i.1 * (n + 1) + q) 0) =
+      have hmir : natCodeToInt (st.getD (2 + swapNat r p i.val * (n + 1) + q) 0) =
           PaperLib.Matrix.borderedMinor (X.submatrix σ' τ') r hr_m hr_n i rFinN1 := by
         simpa [rFinN1, rFinN, hsq] using hbm_swap i rFinN1 (le_of_lt hi) le_rfl
-      have hmrj : natCodeToInt (st.getD (2 + p * (n + 1) + swapNat r q j.1) 0) =
+      have hmrj : natCodeToInt (st.getD (2 + p * (n + 1) + swapNat r q j.val) 0) =
           PaperLib.Matrix.borderedMinor (X.submatrix σ' τ') r hr_m hr_n rFinM j := by
         simpa [rFinM, hsr] using hbm_swap rFinM j le_rfl (le_of_lt hj)
       rw [hlead_pres] at hdj
-      have hnum : piv * natCodeToInt (st.getD (2 + swapNat r p i.1 * (n + 1) + swapNat r q j.1) 0) -
-          natCodeToInt (st.getD (2 + swapNat r p i.1 * (n + 1) + q) 0) *
-            natCodeToInt (st.getD (2 + p * (n + 1) + swapNat r q j.1) 0) =
+      have hnum : piv * natCodeToInt (st.getD (2 + swapNat r p i.val * (n + 1) +
+          swapNat r q j.val) 0) -
+          natCodeToInt (st.getD (2 + swapNat r p i.val * (n + 1) + q) 0) *
+            natCodeToInt (st.getD (2 + p * (n + 1) + swapNat r q j.val) 0) =
           d * PaperLib.Matrix.borderedMinor (X.submatrix σ' τ') (r + 1) hr1_m hr1_n i j := by
         rw [hpiv_bm, hmij, hmir, hmrj]
         exact hdj.symm
@@ -554,22 +556,23 @@ private lemma bareissStep_inv {m n : ℕ} {X : Matrix (Fin m) (Fin (n + 1)) ℤ}
     have hX'_entries : ∀ (a : Fin m) (c : Fin (n + 1)), (X.submatrix σ' τ' a c).natAbs ≤ H :=
       fun a c ↦ hX (σ' a) (τ' c)
     have hmBlock_abs : ∀ (i : Fin m) (j : Fin (n + 1)),
-        (natCodeToInt (mBlock.getD (i.1 * (n + 1) + j.1) 0)).natAbs ≤ B := by
+        (natCodeToInt (mBlock.getD (i.val * (n + 1) + j.val) 0)).natAbs ≤ B := by
       intro i j
-      by_cases hgt : r < i.1 ∧ r < j.1
+      by_cases hgt : r < i.val ∧ r < j.val
       · rw [hmBlock_gt i j hgt.1 hgt.2]
         exact le_trans (PaperLib.Matrix.natAbs_borderedMinor_le _ hr1_m hr1_n i j H hX'_entries)
           (bound_mono_minor hH (by omega))
-      · have hlt : i.1 * (n + 1) + j.1 < N := rowCol_lt i.2 j.2
+      · have hlt : i.val * (n + 1) + j.val < N := rowCol_lt i.isLt j.isLt
         rw [getD_map_range N _ 0 hlt]
-        have hcond : (decide (r < i.1) && decide (r < j.1)) = false := by
-          by_cases hi : r < i.1
-          · have hj : ¬ r < j.1 := fun hj ↦ hgt ⟨hi, hj⟩
+        have hcond : (decide (r < i.val) && decide (r < j.val)) = false := by
+          by_cases hi : r < i.val
+          · have hj : ¬ r < j.val := fun hj ↦ hgt ⟨hi, hj⟩
             simp [hi, hj]
           · simp [hi]
-        simp only [rowCol_div j.2, rowCol_mod j.2, hcond, Bool.false_eq_true, ↓reduceIte]
-        exact hM_abs ⟨swapNat r p i.1, swapNat_lt hr_lt_m hp_lt i.2⟩
-          ⟨swapNat r q j.1, swapNat_lt (Nat.lt_succ_of_lt hr_lt_n) (Nat.lt_succ_of_lt hq_lt) j.2⟩
+        simp only [rowCol_div j.isLt, rowCol_mod j.isLt, hcond, Bool.false_eq_true, ↓reduceIte]
+        exact hM_abs ⟨swapNat r p i.val, swapNat_lt hr_lt_m hp_lt i.isLt⟩
+          ⟨swapNat r q j.val, swapNat_lt (Nat.lt_succ_of_lt hr_lt_n)
+              (Nat.lt_succ_of_lt hq_lt) j.isLt⟩
     have h2N : 2 * m * (n + 1) = 2 * N := by dsimp [N]; ring
     have hmBlock_mem : ∀ v ∈ mBlock, v ≤ 2 * B + 1 := by
       intro v hv
@@ -634,58 +637,58 @@ private lemma bareissStep_inv {m n : ℕ} {X : Matrix (Fin m) (Fin (n + 1)) ℤ}
     · simpa [bareissDet, bareissRank] using hpiv_eq
     · simpa [bareissDet] using hpiv_ne
     · intro i j
-      have hlt : i.1 * (n + 1) + j.1 < N := rowCol_lt i.2 j.2
-      have hidx : 2 + m * (n + 1) + i.1 * (n + 1) + j.1 =
-          (N + (i.1 * (n + 1) + j.1)) + 2 := by omega
+      have hlt : i.val * (n + 1) + j.val < N := rowCol_lt i.isLt j.isLt
+      have hidx : 2 + m * (n + 1) + i.val * (n + 1) + j.val =
+          (N + (i.val * (n + 1) + j.val)) + 2 := by omega
       rw [hidx]
       simp only [List.getD_cons_succ]
       rw [getD_append_right mBlock xBlock 0 (by rw [hmBlock_len]; exact Nat.le_add_right _ _),
         hmBlock_len, Nat.add_sub_cancel_left]
-      simp only [xBlock, getD_map_range N _ 0 hlt, rowCol_div j.2, rowCol_mod j.2]
-      have hsi : swapNat r p i.1 = (Equiv.swap rFinM pFinM i).1 :=
+      simp only [xBlock, getD_map_range N _ 0 hlt, rowCol_div j.isLt, rowCol_mod j.isLt]
+      have hsi : swapNat r p i.val = (Equiv.swap rFinM pFinM i).val :=
         swapNat_eq_equivSwap rFinM pFinM i
-      have hsj : swapNat r q j.1 = (Equiv.swap rFinN1 qFinN1 j).1 :=
+      have hsj : swapNat r q j.val = (Equiv.swap rFinN1 qFinN1 j).val :=
         swapNat_eq_equivSwap rFinN1 qFinN1 j
       rw [hsi, hsj]
       exact hX' (Equiv.swap rFinM pFinM i) (Equiv.swap rFinN1 qFinN1 j)
     · intro i j hi hj
       simp only [bareissRank, List.getD_cons_zero] at hi hj ⊢
-      have hlt : i.1 * (n + 1) + j.1 < N := rowCol_lt i.2 j.2
-      have hidx : 2 + i.1 * (n + 1) + j.1 = (i.1 * (n + 1) + j.1) + 2 := by omega
+      have hlt : i.val * (n + 1) + j.val < N := rowCol_lt i.isLt j.isLt
+      have hidx : 2 + i.val * (n + 1) + j.val = (i.val * (n + 1) + j.val) + 2 := by omega
       rw [hidx]
       simp only [List.getD_cons_succ]
       rw [getD_append_left mBlock xBlock 0 (by rw [hmBlock_len]; exact hlt)]
       exact hmBlock_gt i j (Nat.lt_of_succ_le hi) (Nat.lt_of_succ_le hj)
     · simpa [bareissDet] using hpiv_abs
     · intro i j
-      have hlt : i.1 * (n + 1) + j.1 < N := rowCol_lt i.2 j.2
-      have hidx : 2 + i.1 * (n + 1) + j.1 = (i.1 * (n + 1) + j.1) + 2 := by omega
+      have hlt : i.val * (n + 1) + j.val < N := rowCol_lt i.isLt j.isLt
+      have hidx : 2 + i.val * (n + 1) + j.val = (i.val * (n + 1) + j.val) + 2 := by omega
       rw [hidx]
       simp only [List.getD_cons_succ]
       rw [getD_append_left mBlock xBlock 0 (by rw [hmBlock_len]; exact hlt)]
       exact hmBlock_abs i j
     · intro i j
-      have hlt : i.1 * (n + 1) + j.1 < N := rowCol_lt i.2 j.2
-      have hidx : 2 + m * (n + 1) + i.1 * (n + 1) + j.1 =
-          (N + (i.1 * (n + 1) + j.1)) + 2 := by omega
+      have hlt : i.val * (n + 1) + j.val < N := rowCol_lt i.isLt j.isLt
+      have hidx : 2 + m * (n + 1) + i.val * (n + 1) + j.val =
+          (N + (i.val * (n + 1) + j.val)) + 2 := by omega
       rw [hidx]
       simp only [List.getD_cons_succ]
       rw [getD_append_right mBlock xBlock 0 (by rw [hmBlock_len]; exact Nat.le_add_right _ _),
         hmBlock_len, Nat.add_sub_cancel_left]
-      simp only [xBlock, getD_map_range N _ 0 hlt, rowCol_div j.2, rowCol_mod j.2]
-      exact hX'_abs ⟨swapNat r p i.1, swapNat_lt hr_lt_m hp_lt i.2⟩
-        ⟨swapNat r q j.1, swapNat_lt (Nat.lt_succ_of_lt hr_lt_n) (Nat.lt_succ_of_lt hq_lt) j.2⟩
+      simp only [xBlock, getD_map_range N _ 0 hlt, rowCol_div j.isLt, rowCol_mod j.isLt]
+      exact hX'_abs ⟨swapNat r p i.val, swapNat_lt hr_lt_m hp_lt i.isLt⟩
+        ⟨swapNat r q j.val, swapNat_lt (Nat.lt_succ_of_lt hr_lt_n) (Nat.lt_succ_of_lt hq_lt) j.isLt⟩
 
 /-- Exact bordered-minor loop invariant and `(m + 1)! * H ^ (m + 1)` intermediate entry magnitude
 bound for `t ≤ min m n` iterations of `bareissStep` on any flattened `m × (n + 1)` integer list. -/
 theorem bareissRun_invariant (m n : ℕ) (aug : List ℕ) (H : ℕ) (hH : 1 ≤ H)
     (hX : ∀ (i : Fin m) (j : Fin (n + 1)),
-      (natCodeToInt (aug.getD (i.1 * (n + 1) + j.1) 0)).natAbs ≤ H)
+      (natCodeToInt (aug.getD (i.val * (n + 1) + j.val) 0)).natAbs ≤ H)
     (t : ℕ) (ht : t ≤ min m n) :
     let s := iterNatList (fun q ↦ bareissStep q.1.1.1.1 q.1.1.1.2 q.2)
       (fun x ↦ bareissInit x.1.1 x.1.2 x.2) ((m, n), aug) t
     let X : Matrix (Fin m) (Fin (n + 1)) ℤ :=
-      Matrix.of fun i j ↦ natCodeToInt (aug.getD (i.1 * (n + 1) + j.1) 0)
+      Matrix.of fun i j ↦ natCodeToInt (aug.getD (i.val * (n + 1) + j.val) 0)
     s.length = 2 + 2 * m * (n + 1) ∧
     (∀ v ∈ s, v ≤ 2 * ((m + 1).factorial * H ^ (m + 1)) + 1) ∧
     ∃ (σ : Equiv.Perm (Fin m)) (τ₀ : Equiv.Perm (Fin n))
@@ -697,23 +700,24 @@ theorem bareissRun_invariant (m n : ℕ) (aug : List ℕ) (H : ℕ) (hH : 1 ≤ 
         (le_trans hr_t (le_trans ht (min_le_right m n))) ∧
       bareissDet s ≠ 0 ∧
       (∀ (i : Fin m) (j : Fin (n + 1)),
-        natCodeToInt (s.getD (2 + m * (n + 1) + i.1 * (n + 1) + j.1) 0) = X (σ i) (τ j)) ∧
-      (∀ (i : Fin m) (j : Fin (n + 1)), bareissRank s ≤ i.1 → bareissRank s ≤ j.1 →
-        natCodeToInt (s.getD (2 + i.1 * (n + 1) + j.1) 0) =
+        natCodeToInt (s.getD (2 + m * (n + 1) + i.val * (n + 1) + j.val) 0) = X (σ i) (τ j)) ∧
+      (∀ (i : Fin m) (j : Fin (n + 1)), bareissRank s ≤ i.val → bareissRank s ≤ j.val →
+        natCodeToInt (s.getD (2 + i.val * (n + 1) + j.val) 0) =
           PaperLib.Matrix.borderedMinor (X.submatrix σ τ) (bareissRank s)
             (le_trans hr_t (le_trans ht (min_le_left m n)))
             (le_trans hr_t (le_trans ht (min_le_right m n))) i j) ∧
       (bareissDet s).natAbs ≤ (m + 1).factorial * H ^ (m + 1) ∧
       (∀ (i : Fin m) (j : Fin (n + 1)),
-        (natCodeToInt (s.getD (2 + i.1 * (n + 1) + j.1) 0)).natAbs ≤
+        (natCodeToInt (s.getD (2 + i.val * (n + 1) + j.val) 0)).natAbs ≤
           (m + 1).factorial * H ^ (m + 1)) ∧
       (∀ (i : Fin m) (j : Fin (n + 1)),
-        (natCodeToInt (s.getD (2 + m * (n + 1) + i.1 * (n + 1) + j.1) 0)).natAbs ≤
+        (natCodeToInt (s.getD (2 + m * (n + 1) + i.val * (n + 1) + j.val) 0)).natAbs ≤
           (m + 1).factorial * H ^ (m + 1)) ∧
-      (bareissRank s < t → ∀ (i : Fin m) (j : Fin n), bareissRank s ≤ i.1 → bareissRank s ≤ j.1 →
-        natCodeToInt (s.getD (2 + i.1 * (n + 1) + j.1) 0) = 0) := by
+      (bareissRank s < t → ∀ (i : Fin m) (j : Fin n), bareissRank s ≤ i.val →
+          bareissRank s ≤ j.val →
+        natCodeToInt (s.getD (2 + i.val * (n + 1) + j.val) 0) = 0) := by
   change BareissInv m n
-    (Matrix.of fun i j ↦ natCodeToInt (aug.getD (i.1 * (n + 1) + j.1) 0)) H t ht _
+    (Matrix.of fun i j ↦ natCodeToInt (aug.getD (i.val * (n + 1) + j.val) 0)) H t ht _
   induction t with
   | zero =>
     rw [iterNatList_zero]
@@ -754,15 +758,15 @@ theorem bareissRun_spec {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ) (b : Fin m 
       let A' := A.submatrix σ τ
       let b' := b ∘ σ
       let topA : Matrix (Fin r) (Fin n) ℤ :=
-        A'.submatrix (fun k : Fin r ↦ ⟨k.1, lt_of_lt_of_le k.2 hr_m⟩) id
-      let topB : Fin r → ℤ := fun k ↦ b' ⟨k.1, lt_of_lt_of_le k.2 hr_m⟩
+        A'.submatrix (fun k : Fin r ↦ ⟨k.val, lt_of_lt_of_le k.isLt hr_m⟩) id
+      let topB : Fin r → ℤ := fun k ↦ b' ⟨k.val, lt_of_lt_of_le k.isLt hr_m⟩
       bareissDet s =
-        (topA.submatrix id (fun k : Fin r ↦ ⟨k.1, lt_of_lt_of_le k.2 hr_n⟩)).det ∧
+        (topA.submatrix id (fun k : Fin r ↦ ⟨k.val, lt_of_lt_of_le k.isLt hr_n⟩)).det ∧
       bareissDet s ≠ 0 ∧
       (∀ (i : Fin r) (j : Fin n),
-        natCodeToInt ((bareissTopA m n s).getD (i.1 * n + j.1) 0) = topA i j) ∧
+        natCodeToInt ((bareissTopA m n s).getD (i.val * n + j.val) 0) = topA i j) ∧
       (∀ (i : Fin r),
-        natCodeToInt ((bareissTopB m n s).getD i.1 0) = topB i) ∧
+        natCodeToInt ((bareissTopB m n s).getD i.val 0) = topB i) ∧
       (bareissConsistent m n s = false → ¬ ∃ x : Fin n → ℤ, A *ᵥ x = b) ∧
       (bareissConsistent m n s = true →
         ((∃ x : Fin n → ℤ, A *ᵥ x = b) ↔ (∃ x : Fin n → ℤ, topA *ᵥ x = topB))) := by
@@ -770,7 +774,7 @@ theorem bareissRun_spec {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ) (b : Fin m 
   let H := max 1 aug.sum
   have hH : 1 ≤ H := le_max_left 1 aug.sum
   have hX : ∀ (i : Fin m) (j : Fin (n + 1)),
-      (natCodeToInt (aug.getD (i.1 * (n + 1) + j.1) 0)).natAbs ≤ H := fun i j ↦
+      (natCodeToInt (aug.getD (i.val * (n + 1) + j.val) 0)).natAbs ≤ H := fun i j ↦
     le_trans (natAbs_natCodeToInt_le _) (le_trans (getD_le_sum aug _) (le_max_right 1 aug.sum))
   rcases bareissRun_invariant m n aug H hH hX (min m n) le_rfl with
     ⟨_, _, σ, τ₀, τ, hr_t, hτ_cast, hτ_last, hd_eq, hd_ne, hX', hM, _, _, _, hzero⟩
@@ -781,11 +785,11 @@ theorem bareissRun_spec {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ) (b : Fin m 
   let A' := A.submatrix σ τ₀
   let b' := b ∘ σ
   let X : Matrix (Fin m) (Fin (n + 1)) ℤ :=
-    Matrix.of fun i j ↦ natCodeToInt (aug.getD (i.1 * (n + 1) + j.1) 0)
+    Matrix.of fun i j ↦ natCodeToInt (aug.getD (i.val * (n + 1) + j.val) 0)
   have hX'_s : ∀ (i : Fin m) (j : Fin (n + 1)),
-      natCodeToInt (s.getD (2 + m * (n + 1) + i.1 * (n + 1) + j.1) 0) = X (σ i) (τ j) := hX'
-  have hM_s : ∀ (i : Fin m) (j : Fin (n + 1)), r ≤ i.1 → r ≤ j.1 →
-      natCodeToInt (s.getD (2 + i.1 * (n + 1) + j.1) 0) =
+      natCodeToInt (s.getD (2 + m * (n + 1) + i.val * (n + 1) + j.val) 0) = X (σ i) (τ j) := hX'
+  have hM_s : ∀ (i : Fin m) (j : Fin (n + 1)), r ≤ i.val → r ≤ j.val →
+      natCodeToInt (s.getD (2 + i.val * (n + 1) + j.val) 0) =
         PaperLib.Matrix.borderedMinor (X.submatrix σ τ) r hr_m hr_n i j := hM
   have hX_eq : X = PaperLib.Matrix.augMatrix A b := by
     ext i j
@@ -801,11 +805,11 @@ theorem bareissRun_spec {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ) (b : Fin m 
   have hd_eq' : bareissDet s = PaperLib.Matrix.leadingMinor (PaperLib.Matrix.augMatrix A' b')
       r hr_m hr_n := by
     rw [← hX_sub]; exact hd_eq
-  have hzero_bm : ∀ i : Fin m, r ≤ i.1 → ∀ j : Fin n, r ≤ j.1 →
+  have hzero_bm : ∀ i : Fin m, r ≤ i.val → ∀ j : Fin n, r ≤ j.val →
       PaperLib.Matrix.borderedMinor (PaperLib.Matrix.augMatrix A' b') r hr_m hr_n i j.castSucc =
         0 := by
     intro i hi j hj
-    have hr_lt : r < min m n := lt_min (lt_of_le_of_lt hi i.2) (lt_of_le_of_lt hj j.2)
+    have hr_lt : r < min m n := lt_min (lt_of_le_of_lt hi i.isLt) (lt_of_le_of_lt hj j.isLt)
     rw [← hX_sub, ← hM_s i j.castSucc hi hj]
     exact hzero hr_lt i j hi hj
   have hclamp : clampBinToUnary m r = r := by
@@ -814,15 +818,15 @@ theorem bareissRun_spec {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ) (b : Fin m 
   · rw [hd_eq', PaperLib.Matrix.leadingMinor_eq_det, PaperLib.Matrix.leadingSubmatrix_augMatrix]
     congr 1
   · intro i j
-    have hlt : i.1 * n + j.1 < r * n := rowCol_lt i.2 j.2
-    simp only [bareissTopA, r, hclamp, getD_map_range (r * n) _ 0 hlt, rowCol_div j.2,
-      rowCol_mod j.2]
-    have h := hX'_s ⟨i.1, lt_of_lt_of_le i.2 hr_m⟩ j.castSucc
+    have hlt : i.val * n + j.val < r * n := rowCol_lt i.isLt j.isLt
+    simp only [bareissTopA, r, hclamp, getD_map_range (r * n) _ 0 hlt, rowCol_div j.isLt,
+      rowCol_mod j.isLt]
+    have h := hX'_s ⟨i.val, lt_of_lt_of_le i.isLt hr_m⟩ j.castSucc
     rw [hX_eq, hτ_cast j, PaperLib.Matrix.augMatrix_castSucc] at h
     simpa [A'] using h
   · intro i
-    simp only [bareissTopB, r, hclamp, getD_map_range r _ 0 i.2]
-    have h := hX'_s ⟨i.1, lt_of_lt_of_le i.2 hr_m⟩ (Fin.last n)
+    simp only [bareissTopB, r, hclamp, getD_map_range r _ 0 i.isLt]
+    have h := hX'_s ⟨i.val, lt_of_lt_of_le i.isLt hr_m⟩ (Fin.last n)
     rw [hX_eq, hτ_last, PaperLib.Matrix.augMatrix_last] at h
     simpa [b'] using h
   · intro hfalse
@@ -840,11 +844,11 @@ theorem bareissRun_spec {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ) (b : Fin m 
   · intro htrue
     simp only [bareissConsistent, r, hclamp, List.all_eq_true, List.mem_range,
       Bool.or_eq_true, decide_eq_true_eq] at htrue
-    have hrhs : ∀ i : Fin m, r ≤ i.1 →
+    have hrhs : ∀ i : Fin m, r ≤ i.val →
         PaperLib.Matrix.borderedMinor (PaperLib.Matrix.augMatrix A' b') r hr_m hr_n i
           (Fin.last n) = 0 := by
       intro i hi
-      rcases htrue i.1 i.2 with hlt | h0
+      rcases htrue i.val i.isLt with hlt | h0
       · exact absurd hlt (not_lt_of_ge hi)
       · rw [← hX_sub, ← hM_s i (Fin.last n) hi hr_n]
         exact h0
@@ -1147,7 +1151,7 @@ theorem computableInPolyTime_bareissRun :
     have h1 : 1 ≤ 2 ^ L := Nat.one_le_pow L 2 (by decide)
     exact max_le h1 (le_of_lt (lt_of_lt_of_le hsum hpow))
   have hX : ∀ (i : Fin m) (c : Fin (n + 1)),
-      (natCodeToInt (aug.getD (i.1 * (n + 1) + c.1) 0)).natAbs ≤ H := fun i c ↦
+      (natCodeToInt (aug.getD (i.val * (n + 1) + c.val) 0)).natAbs ≤ H := fun i c ↦
     le_trans (natAbs_natCodeToInt_le _) (le_trans (getD_le_sum aug _) (le_max_right 1 aug.sum))
   obtain ⟨hlen, hmem, _⟩ := bareissRun_invariant m n aug H hH1 hX j hj
   set s := iterNatList (fun q ↦ bareissStep q.1.1.1.1 q.1.1.1.2 q.2)

@@ -978,12 +978,12 @@ theorem exists_infiniteDimensional_brezis_convex_chain_rule :
       intro s g hg i hi
       have h0 : ((∑ j ∈ s, g j • (lp.single 2 j (1 : ℝ) : H) : H) : ℕ → ℝ) i = 0 := by
         rw [hg]; rfl
-      rw [lp.coeFn_sum, Finset.sum_apply] at h0
+      rw [FunLike.coe_sum, Finset.sum_apply] at h0
       have hsum : (∑ j ∈ s, ((g j • (lp.single 2 j (1 : ℝ) : H) : H) : ℕ → ℝ) i) = g i := by
         rw [Finset.sum_eq_single i]
-        · simp [lp.coeFn_smul, lp.single_apply]
+        · simp [lp.single_apply]
         · intro j _ hji
-          simp [lp.coeFn_smul, lp.single_apply, hji.symm]
+          simp [lp.single_apply, hji.symm]
         · intro hi_not
           exact absurd hi hi_not
       linarith

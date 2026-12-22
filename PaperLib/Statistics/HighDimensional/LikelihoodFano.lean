@@ -65,6 +65,8 @@ nontrivial `M = 2`, `Fin 3` positive sanity example and a `λ > 1` sharpness cou
   doi:10.1017/9781108627771.
 - P. Massart and J. Picard, *Concentration Inequalities and Model Selection*, Springer, Berlin
   (2007), doi:10.1007/978-3-540-48503-2.
+* Reihaneh Malekian, Hao Xing, Arian Maleki, *Is speckle noise more challenging to mitigate than
+  additive noise?*, arXiv:2409.16585 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -708,7 +710,7 @@ example :
       (∀ j : Fin 2, 1 / 3 < (P j.succ).real
         {x | ENNReal.ofReal ((2 : ℝ) ^ (-(1 / 2 : ℝ))) < (P 0).rnDeriv (P j.succ) x}) ∧
       (∀ (κ : Kernel (Fin 3) ℝ), IsMarkovKernel κ →
-        (1 / 6 : ℝ) ≤ ⨆ j : Fin 3, (κ ∘ₘ P j).real {y : ℝ | (1 / 2 : ℝ) ≤ dist y (j.1 : ℝ)}) ∧
+        (1 / 6 : ℝ) ≤ ⨆ j : Fin 3, (κ ∘ₘ P j).real {y : ℝ | (1 / 2 : ℝ) ≤ dist y (j.val : ℝ)}) ∧
       ((0 : ℝ≥0∞) < ENNReal.ofReal (1 / 24) ∧ ENNReal.ofReal (1 / 24) ≤ minimaxRisk ℓ Pker) := by
   intro f P Pker ℓ
   have hP_eval : ∀ j x : Fin 3, P j {x} = f j x := fun j x ↦ by
@@ -777,34 +779,34 @@ example :
     have hle := measureReal_mono (μ := P j.succ) hsub (h₂ := measure_ne_top _ _)
     rw [hcompl_real] at hle
     linarith
-  have hmeas_dist : ∀ j : Fin 3, Measurable fun y : ℝ ↦ dist y (j.1 : ℝ) :=
+  have hmeas_dist : ∀ j : Fin 3, Measurable fun y : ℝ ↦ dist y (j.val : ℝ) :=
     fun j ↦ (continuous_id.dist continuous_const).measurable
-  have hsep : ∀ j k : Fin 3, j ≠ k → 2 * (1 / 2 : ℝ) ≤ dist (j.1 : ℝ) (k.1 : ℝ) := by
+  have hsep : ∀ j k : Fin 3, j ≠ k → 2 * (1 / 2 : ℝ) ≤ dist (j.val : ℝ) (k.val : ℝ) := by
     intro j k hne
-    have hne' : j.1 ≠ k.1 := fun h ↦ hne (Fin.ext h)
+    have hne' : j.val ≠ k.val := fun h ↦ hne (Fin.ext h)
     rw [Real.dist_eq]
     fin_cases j <;> fin_cases k <;> simp_all <;> norm_num
   refine ⟨inferInstance, hne01, hne02, hne12, hpStar, ?_,
     ENNReal.ofReal_pos.2 (by norm_num), ?_⟩
   · intro κ hκ
     have hmiss := tsybakov_likelihoodRatio_miss_ge (M := 2) (by omega)
-      (P := P) (θ := fun j : Fin 3 ↦ (j.1 : ℝ)) hmeas_dist (s := 1 / 2) hsep
+      (P := P) (θ := fun j : Fin 3 ↦ (j.val : ℝ)) hmeas_dist (s := 1 / 2) hsep
       (lam := 3 / 4) (by norm_num) (lamj := fun _ ↦ 1 / 2) (fun _ ↦ by norm_num) hpStar κ
     linarith
   · have hPker_markov : IsMarkovKernel Pker := ⟨fun r ↦ by
       change IsProbabilityMeasure (if r = 0 then P 0 else if r = 1 then P 1 else P 2)
       split_ifs <;> exact hP_prob _⟩
-    have hPker_eval : ∀ j : Fin 3, Pker (j.1 : ℝ) = P j := fun j ↦ by
-      change (if (j.1 : ℝ) = 0 then P 0 else if (j.1 : ℝ) = 1 then P 1 else P 2) = P j
+    have hPker_eval : ∀ j : Fin 3, Pker (j.val : ℝ) = P j := fun j ↦ by
+      change (if (j.val : ℝ) = 0 then P 0 else if (j.val : ℝ) = 1 then P 1 else P 2) = P j
       fin_cases j <;> simp
-    have hpStar' : ∀ j : Fin 2, (1 / 3 : ℝ) < (Pker (j.succ.1 : ℝ)).real
+    have hpStar' : ∀ j : Fin 2, (1 / 3 : ℝ) < (Pker (j.succ.val : ℝ)).real
         {x | ENNReal.ofReal ((2 : ℝ) ^ (-(1 / 2 : ℝ))) <
-          (Pker ((0 : Fin 3).1 : ℝ)).rnDeriv (Pker (j.succ.1 : ℝ)) x} := by
+          (Pker ((0 : Fin 3).val : ℝ)).rnDeriv (Pker (j.succ.val : ℝ)) x} := by
       intro j
       rw [hPker_eval 0, hPker_eval j.succ]
       exact hpStar j
     have hmr := tsybakov_likelihoodRatio_minimaxRisk_ge_of_param (M := 2) (by omega)
-      Pker (fun j : Fin 3 ↦ (j.1 : ℝ)) (fun j : Fin 3 ↦ (j.1 : ℝ)) ℓ hmeas_dist
+      Pker (fun j : Fin 3 ↦ (j.val : ℝ)) (fun j : Fin 3 ↦ (j.val : ℝ)) ℓ hmeas_dist
       (s := 1 / 2) (r := 2) (by norm_num) zero_lt_two (fun _ _ ↦ le_rfl) hsep
       (lam := 3 / 4) (by norm_num) (lamj := fun _ ↦ 1 / 2) (fun _ ↦ by norm_num) hpStar'
     have hnum : (1 / 3 : ℝ) / 2 * (1 / 2 : ℝ) ^ (2 : ℝ) = 1 / 24 := by

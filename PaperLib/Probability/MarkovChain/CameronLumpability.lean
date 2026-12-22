@@ -34,6 +34,11 @@ $Y_n = f(Z_n)$ on arbitrary (possibly uncountable continuous) measurable state s
 * `ProbabilityTheory.unitLeb`, `continuousPairKernel`, `continuousPairInit`: non-atomic continuous
   witness on $\mathbb{R} \times \mathbb{R}$ (supported on $(0, 1]^2$) demonstrating non-vacuity of
   Cameron lumpability without countability.
+
+## References
+
+* Fangyuan Lin, *Applications of the Theory of Aggregated Markov Processes in Stochastic
+  Learning Theory*, arXiv:2311.01476 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -326,7 +331,7 @@ private theorem comap_present_le_aggregatedFiltration (f : S_Z → S_Y) (hf : Me
   rw [aggregatedFiltration_apply]
   have hcomp : (fun ω : ℕ → S_Z ↦ f (ω n)) =
       (fun (w : Fin (n + 1) → S_Y) ↦ w (Fin.last n)) ∘
-        fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.1) := rfl
+        fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.val) := rfl
   rw [hcomp]
   exact Measurable.comap_le ((measurable_pi_apply (Fin.last n)).comp (comap_measurable _))
 

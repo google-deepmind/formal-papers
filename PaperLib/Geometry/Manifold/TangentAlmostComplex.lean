@@ -51,6 +51,8 @@ proved under standard Lean axioms.
   1973, Chapter I.
 - M. Abate and G. Patrizio, *Finsler Metrics — A Global Approach*, Lecture Notes in Mathematics
   1591, Springer, 1994, Chapter 2.
+* Xiyun Xu, Ming Xu, *Left invariant complex Finsler metrics on a complex Lie group*,
+  arXiv:2512.19353 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,9 +88,9 @@ theorem tangentCoordChange_tangent_smul_I
     tangentCoordChange 𝓘(ℝ, E).tangent p q r (Complex.I • w) =
       Complex.I • tangentCoordChange 𝓘(ℝ, E).tangent p q r w := by
   let Φ := TangentBundle.restrictScalarsHomeomorph ℝ (𝕜' := ℂ) (E := E) M
-  have hrp : r.1 ∈ (chartAt E p.1).source := (TangentBundle.mem_chart_source_iff r p).1 hr.1
-  have hrq : r.1 ∈ (chartAt E q.1).source := (TangentBundle.mem_chart_source_iff r q).1 hr.2
-  have hΦ_proj : ∀ b : TangentBundle 𝓘(ℝ, E) M, (Φ.symm b).1 = b.1 := fun b ↦
+  have hrp : r.proj ∈ (chartAt E p.proj).source := (TangentBundle.mem_chart_source_iff r p).1 hr.1
+  have hrq : r.proj ∈ (chartAt E q.proj).source := (TangentBundle.mem_chart_source_iff r q).1 hr.2
+  have hΦ_proj : ∀ b : TangentBundle 𝓘(ℝ, E) M, (Φ.symm b).proj = b.proj := fun b ↦
     TangentBundle.restrictScalarsHomeomorph_symm_proj (𝕜 := ℝ) (𝕜' := ℂ) (M := M) b
   have h : Φ.symm r ∈ (extChartAt 𝓘(ℂ, E).tangent (Φ.symm p)).source ∩
       (extChartAt 𝓘(ℂ, E).tangent (Φ.symm q)).source := by
@@ -104,34 +106,34 @@ theorem tangentCoordChange_tangent_smul_I
     exact hr
   have h2 := hasFDerivWithinAt_tangentCoordChange (I := 𝓘(ℝ, E).tangent) hR
   simp only [ModelWithCorners.range_eq_univ] at h1 h2
-  have hp_eq : ∀ b : TangentBundle 𝓘(ℝ, E) M, b.1 ∈ (chartAt E p.1).source →
+  have hp_eq : ∀ b : TangentBundle 𝓘(ℝ, E) M, b.proj ∈ (chartAt E p.proj).source →
       extChartAt 𝓘(ℂ, E).tangent (Φ.symm p) (Φ.symm b) = extChartAt 𝓘(ℝ, E).tangent p b := by
     intro b hb
-    have hp1 : (Φ.symm p).1 = p.1 := hΦ_proj p
-    have hb1 : (Φ.symm b).1 = b.1 := hΦ_proj b
+    have hp1 : (Φ.symm p).proj = p.proj := hΦ_proj p
+    have hb1 : (Φ.symm b).proj = b.proj := hΦ_proj b
     refine Prod.ext ?_ ?_
-    · change extChartAt 𝓘(ℂ, E) (Φ.symm p).1 (Φ.symm b).1 = extChartAt 𝓘(ℝ, E) p.1 b.1
+    · change extChartAt 𝓘(ℂ, E) (Φ.symm p).proj (Φ.symm b).proj = extChartAt 𝓘(ℝ, E) p.proj b.proj
       rw [hp1, hb1]; rfl
-    · change (trivializationAt E (TangentSpace 𝓘(ℂ, E)) (Φ.symm p).1 (Φ.symm b)).2 =
-        (trivializationAt E (TangentSpace 𝓘(ℝ, E)) p.1 b).2
+    · change (trivializationAt E (TangentSpace 𝓘(ℂ, E)) (Φ.symm p).proj (Φ.symm b)).2 =
+        (trivializationAt E (TangentSpace 𝓘(ℝ, E)) p.proj b).2
       rw [hp1]
       exact congrArg Prod.snd
         (TangentBundle.trivializationAt_restrictScalarsHomeomorph_symm
-          (𝕜 := ℝ) (𝕜' := ℂ) M p.1 b hb)
-  have hq_eq : ∀ b : TangentBundle 𝓘(ℝ, E) M, b.1 ∈ (chartAt E q.1).source →
+          (𝕜 := ℝ) (𝕜' := ℂ) M p.proj b hb)
+  have hq_eq : ∀ b : TangentBundle 𝓘(ℝ, E) M, b.proj ∈ (chartAt E q.proj).source →
       extChartAt 𝓘(ℂ, E).tangent (Φ.symm q) (Φ.symm b) = extChartAt 𝓘(ℝ, E).tangent q b := by
     intro b hb
-    have hq1 : (Φ.symm q).1 = q.1 := hΦ_proj q
-    have hb1 : (Φ.symm b).1 = b.1 := hΦ_proj b
+    have hq1 : (Φ.symm q).proj = q.proj := hΦ_proj q
+    have hb1 : (Φ.symm b).proj = b.proj := hΦ_proj b
     refine Prod.ext ?_ ?_
-    · change extChartAt 𝓘(ℂ, E) (Φ.symm q).1 (Φ.symm b).1 = extChartAt 𝓘(ℝ, E) q.1 b.1
+    · change extChartAt 𝓘(ℂ, E) (Φ.symm q).proj (Φ.symm b).proj = extChartAt 𝓘(ℝ, E) q.proj b.proj
       rw [hq1, hb1]; rfl
-    · change (trivializationAt E (TangentSpace 𝓘(ℂ, E)) (Φ.symm q).1 (Φ.symm b)).2 =
-        (trivializationAt E (TangentSpace 𝓘(ℝ, E)) q.1 b).2
+    · change (trivializationAt E (TangentSpace 𝓘(ℂ, E)) (Φ.symm q).proj (Φ.symm b)).2 =
+        (trivializationAt E (TangentSpace 𝓘(ℝ, E)) q.proj b).2
       rw [hq1]
       exact congrArg Prod.snd
         (TangentBundle.trivializationAt_restrictScalarsHomeomorph_symm
-          (𝕜 := ℝ) (𝕜' := ℂ) M q.1 b hb)
+          (𝕜 := ℝ) (𝕜' := ℂ) M q.proj b hb)
   have hpt : extChartAt 𝓘(ℂ, E).tangent (Φ.symm p) (Φ.symm r) =
       extChartAt 𝓘(ℝ, E).tangent p r := hp_eq r hrp
   have hev : (extChartAt 𝓘(ℂ, E).tangent (Φ.symm q) ∘
@@ -153,9 +155,9 @@ theorem tangentCoordChange_tangent_smul_I
     let b := (extChartAt 𝓘(ℝ, E).tangent p).symm a
     have hb_src : b ∈ (extChartAt 𝓘(ℝ, E).tangent p).source :=
       (extChartAt 𝓘(ℝ, E).tangent p).map_target ha1'
-    have hbp : b.1 ∈ (chartAt E p.1).source :=
+    have hbp : b.proj ∈ (chartAt E p.proj).source :=
       (TangentBundle.mem_chart_source_iff b p).1 (by simpa only [extChartAt_source] using hb_src)
-    have hbq : b.1 ∈ (chartAt E q.1).source :=
+    have hbq : b.proj ∈ (chartAt E q.proj).source :=
       (TangentBundle.mem_chart_source_iff b q).1 (by simpa only [extChartAt_source] using ha2')
     have hΦb_src : Φ.symm b ∈ (extChartAt 𝓘(ℂ, E).tangent (Φ.symm p)).source := by
       rw [extChartAt_source (I := 𝓘(ℂ, E).tangent), TangentBundle.mem_chart_source_iff,
@@ -223,8 +225,8 @@ private lemma nijenhuis_eq_zero_of_smul_I
     dsimp only [pb]
     rw [VectorField.mpullbackWithin_extChartAt_symm_apply _ hq,
       VectorField.mpullbackWithin_extChartAt_symm_apply _ hq,
-      TangentBundle.trivializationAt_apply_tangentCoordChange,
-      TangentBundle.trivializationAt_apply_tangentCoordChange]
+      TangentBundle.trivializationAt_snd_eq_tangentCoordChange,
+      TangentBundle.trivializationAt_snd_eq_tangentCoordChange]
     have h : q ∈ (chartAt (ModelProd E E) q).source ∩ (chartAt (ModelProd E E) p).source := by
       simpa using hq
     rw [smul_apply, ContinuousLinearMap.id_apply]
@@ -325,9 +327,9 @@ theorem isPseudoholomorphic_proj_tangentBundleAlmostComplexStructure
   let u : E := mfderiv 𝓘(ℝ, E).tangent 𝓘(ℝ, E) Bundle.TotalSpace.proj p v
   change (mfderiv 𝓘(ℝ, E).tangent 𝓘(ℝ, E) Bundle.TotalSpace.proj p
       (tangentBundleAlmostComplexStructure E M p v') : E) =
-    (SmoothAlmostComplexStructure.ofComplexManifold E M p.1 u : E)
+    (SmoothAlmostComplexStructure.ofComplexManifold E M p.proj u : E)
   rw [tangentBundleAlmostComplexStructure_apply p v',
-    SmoothAlmostComplexStructure.ofComplexManifold_apply p.1 u]
+    SmoothAlmostComplexStructure.ofComplexManifold_apply p.proj u]
   change (mfderiv 𝓘(ℝ, E).tangent 𝓘(ℝ, E) Bundle.TotalSpace.proj p w : E) = Complex.I • u
   have hu : u = (mfderiv 𝓘(ℝ, E).tangent 𝓘(ℝ, E) Bundle.TotalSpace.proj p v' : E) := rfl
   rw [mfderiv_proj_apply p w, hu, mfderiv_proj_apply p v']

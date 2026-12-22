@@ -9,6 +9,7 @@ public import PaperLib.Probability.FiltrationEnlargement.Basic
 public import PaperLib.Probability.HypoellipticDiffusion.WienerSpace
 public import PaperLib.Probability.StochasticCalculus.Girsanov
 
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Probability.Independence.Integration
 import PaperLib.Probability.StochasticCalculus.LevyCharacterization.ExponentialMartingale
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -25,15 +26,14 @@ initial-$\sigma$-algebra invariance and process decoupling under standard Lean a
 
 1. **Constant-filtration helpers** (`PaperLib.MeasureTheory.Filtration.const_def`,
    `PaperLib.MeasureTheory.Filtration.iSup_const_eq`,
-   `PaperLib.MeasureTheory.Filtration.indep_iSup_const_iff`,
-   `PaperLib.MeasureTheory.Filtration.join₂_const_apply`):
-   API bridging Mathlib's `MeasureTheory.Filtration.const` with `Filtration.join₂`.
+   `PaperLib.MeasureTheory.Filtration.indep_iSup_const_iff`):
+   API bridging Mathlib's `MeasureTheory.Filtration.const` with independent filtration joins.
 2. **Brownian invariance under independent enlargement**
-   (`PaperLib.IsFilteredPreBrownianReal.join₂_of_indep`,
-   `PaperLib.IsFilteredPreBrownianReal.join₂_const_of_indep`):
+   (`PaperLib.IsFilteredPreBrownianReal.sup_of_indep`,
+   `PaperLib.IsFilteredPreBrownianReal.sup_const_of_indep`):
    a filtered pre-Brownian motion `(ℱ, W, P)` remains a filtered pre-Brownian motion under any
-   independent join `ℱ.join₂ ℋ` and, in particular, under an independent initial enlargement
-   `ℱ.join₂ (Filtration.const ℝ≥0 m₀ hm₀)`, proved via complex Lévy exponential martingales.
+   independent join `ℱ ⊔ ℋ` and, in particular, under an independent initial enlargement
+   `ℱ ⊔ Filtration.const ℝ≥0 m₀ hm₀`, proved via complex Lévy exponential martingales.
 3. **Full-process independence from `ℱ 0`**
    (`PaperLib.IsFilteredPreBrownianReal.indep_eval_zero`,
    `PaperLib.IsFilteredPreBrownianReal.indep_comap_fin_of_monotone`,
@@ -66,10 +66,9 @@ initial-$\sigma$-algebra invariance and process decoupling under standard Lean a
 
 * `PaperLib.MeasureTheory.Filtration.const_def`,
   `PaperLib.MeasureTheory.Filtration.iSup_const_eq`,
-  `PaperLib.MeasureTheory.Filtration.indep_iSup_const_iff`,
-  `PaperLib.MeasureTheory.Filtration.join₂_const_apply`
-* `PaperLib.IsFilteredPreBrownianReal.join₂_of_indep`,
-  `PaperLib.IsFilteredPreBrownianReal.join₂_const_of_indep`
+  `PaperLib.MeasureTheory.Filtration.indep_iSup_const_iff`
+* `PaperLib.IsFilteredPreBrownianReal.sup_of_indep`,
+  `PaperLib.IsFilteredPreBrownianReal.sup_const_of_indep`
 * `PaperLib.IsFilteredPreBrownianReal.indep_eval_zero`,
   `PaperLib.IsFilteredPreBrownianReal.indep_comap_fin_of_monotone`,
   `PaperLib.IsFilteredPreBrownianReal.indep_comap_fin`,
@@ -99,6 +98,8 @@ initial-$\sigma$-algebra invariance and process decoupling under standard Lean a
 * C. Doléans-Dade, *Quelques applications de la formule de changement de variables pour les
   semimartingales*, *Zeitschrift für Wahrscheinlichkeitstheorie und Verwandte Gebiete* 16 (1970),
   181–194 (`doi:10.1007/bf00534595`).
+* Alberto Lanconelli, Ramiro Scorolli, *A small time approximation for the solution to the Zakai
+  Equation*, arXiv:2105.12416 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -138,11 +139,6 @@ theorem indep_iSup_const_iff [Preorder I] [Nonempty I] {ℱ : Filtration I mΩ}
     Indep (⨆ s, ℱ s) (⨆ s, Filtration.const I m₀ hm₀ s) P ↔ Indep (⨆ s, ℱ s) m₀ P := by
   rw [iSup_const_eq]
 
-/-- Pointwise evaluation of an initial enlargement `ℱ.join₂ (Filtration.const I m₀ hm₀)`. -/
-@[simp, grind =]
-theorem join₂_const_apply [Preorder I] (ℱ : Filtration I mΩ) (hm₀ : m₀ ≤ mΩ) (t : I) :
-    (ℱ.join₂ (Filtration.const I m₀ hm₀)) t = ℱ t ⊔ m₀ := rfl
-
 end ConstFiltration
 
 end MeasureTheory.Filtration
@@ -151,36 +147,29 @@ end MeasureTheory.Filtration
 
 namespace IsFilteredPreBrownianReal
 
-/-- A filtered pre-Brownian motion `(ℱ, W, P)` remains a filtered pre-Brownian motion under initial
-enlargement by any sub-$\sigma$-algebra `m₀` independent of `⨆ s, ℱ s`. -/
-theorem join₂_const_of_indep {Ω : Type*} {m₀ mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ≥0 → Ω → ℝ}
-    (hW : IsFilteredPreBrownianReal ℱ W P) (hm₀ : m₀ ≤ mΩ) (hInd : Indep (⨆ s, ℱ s) m₀ P) :
-    IsFilteredPreBrownianReal (ℱ.join₂ (Filtration.const ℝ≥0 m₀ hm₀)) W P := by
-  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hadp : Adapted (ℱ.join₂ (Filtration.const ℝ≥0 m₀ hm₀)) W := fun t ↦
-    (hW.adapted t).mono (Filtration.le_join₂_left ℱ (Filtration.const ℝ≥0 m₀ hm₀) t) le_rfl
-  refine (isFilteredPreBrownianReal_iff_forall_martingale_levyComplexExp hadp
-    hW.eval_zero_ae_eq_zero).mpr fun θ ↦ ?_
-  exact (hW.martingale_levyComplexExp θ).join₂_left_of_indep
-    ((MeasureTheory.Filtration.indep_iSup_const_iff hm₀).mpr hInd)
-
 section EnlargementAndProcessIndep
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {W : ℝ≥0 → Ω → ℝ}
 
 /-- A filtered pre-Brownian motion `(ℱ, W, P)` remains a filtered pre-Brownian motion under any
-independent filtration join `ℱ.join₂ ℋ`. -/
-theorem join₂_of_indep (hW : IsFilteredPreBrownianReal ℱ W P) {ℋ : Filtration ℝ≥0 mΩ}
+independent filtration join `ℱ ⊔ ℋ`. -/
+theorem sup_of_indep (hW : IsFilteredPreBrownianReal ℱ W P) {ℋ : Filtration ℝ≥0 mΩ}
     (hInd : Indep (⨆ s, ℱ s) (⨆ s, ℋ s) P) :
-    IsFilteredPreBrownianReal (ℱ.join₂ ℋ) W P := by
+    IsFilteredPreBrownianReal (ℱ ⊔ ℋ) W P := by
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hadp : Adapted (ℱ.join₂ ℋ) W := fun t ↦
-    (hW.adapted t).mono (Filtration.le_join₂_left ℱ ℋ t) le_rfl
+  have hadp : Adapted (ℱ ⊔ ℋ) W := fun t ↦
+    (hW.adapted t).mono (le_sup_left (a := ℱ) (b := ℋ) t) le_rfl
   refine (isFilteredPreBrownianReal_iff_forall_martingale_levyComplexExp hadp
     hW.eval_zero_ae_eq_zero).mpr fun θ ↦ ?_
-  exact (hW.martingale_levyComplexExp θ).join₂_left_of_indep hInd
+  exact (hW.martingale_levyComplexExp θ).sup_left_of_indep hInd
+
+/-- A filtered pre-Brownian motion `(ℱ, W, P)` remains a filtered pre-Brownian motion under initial
+enlargement by any sub-$\sigma$-algebra `m₀` independent of `⨆ s, ℱ s`. -/
+theorem sup_const_of_indep {m₀ : MeasurableSpace Ω}
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hm₀ : m₀ ≤ mΩ) (hInd : Indep (⨆ s, ℱ s) m₀ P) :
+    IsFilteredPreBrownianReal (ℱ ⊔ Filtration.const ℝ≥0 m₀ hm₀) W P :=
+  sup_of_indep hW ((MeasureTheory.Filtration.indep_iSup_const_iff hm₀).mpr hInd)
 
 private lemma indep_comap_comp_of_indep {Ω α β : Type*} {mΩ : MeasurableSpace Ω}
     [mα : MeasurableSpace α] [mβ : MeasurableSpace β] {P : Measure Ω}
@@ -193,10 +182,10 @@ private lemma indep_comap_comp_of_indep {Ω α β : Type*} {mΩ : MeasurableSpac
 
 private lemma comap_finset_mono {Ω : Type*} (W : ℝ≥0 → Ω → ℝ) {F G : Finset ℝ≥0}
     (hFG : F ⊆ G) :
-    MeasurableSpace.comap (fun ω (t : F) ↦ W t.1 ω) inferInstance ≤
-      MeasurableSpace.comap (fun ω (t : G) ↦ W t.1 ω) inferInstance := by
-  have hcomp : (fun ω (t : F) ↦ W t.1 ω) =
-      (fun (x : G → ℝ) (t : F) ↦ x ⟨t.1, hFG t.2⟩) ∘ (fun ω (t : G) ↦ W t.1 ω) := rfl
+    MeasurableSpace.comap (fun ω (t : F) ↦ W t.val ω) inferInstance ≤
+      MeasurableSpace.comap (fun ω (t : G) ↦ W t.val ω) inferInstance := by
+  have hcomp : (fun ω (t : F) ↦ W t.val ω) =
+      (fun (x : G → ℝ) (t : F) ↦ x ⟨t.val, hFG t.property⟩) ∘ (fun ω (t : G) ↦ W t.val ω) := rfl
   rw [hcomp, ← MeasurableSpace.comap_comp]
   exact MeasurableSpace.comap_mono (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _).comap_le
 
@@ -300,13 +289,13 @@ theorem indep_process_zero (hW : IsFilteredPreBrownianReal ℱ W P) :
     Indep (MeasurableSpace.comap (fun ω (t : ℝ≥0) ↦ W t ω) inferInstance) (ℱ 0) P := by
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
   let mFin (F : Finset ℝ≥0) : MeasurableSpace Ω :=
-    MeasurableSpace.comap (fun ω (t : F) ↦ W t.1 ω) inferInstance
+    MeasurableSpace.comap (fun ω (t : F) ↦ W t.val ω) inferInstance
   -- Step 1: Express the path σ-algebra as the directed supremum of finite restrictions.
   have hsup : (⨆ F : Finset ℝ≥0, mFin F) =
       MeasurableSpace.comap (fun ω (t : ℝ≥0) ↦ W t ω) inferInstance := by
     refine le_antisymm ?_ ?_
     · refine iSup_le fun F ↦ ?_
-      have hcomp : (fun ω (t : F) ↦ W t.1 ω) = F.restrict ∘ (fun ω (t : ℝ≥0) ↦ W t ω) := rfl
+      have hcomp : (fun ω (t : F) ↦ W t.val ω) = F.restrict ∘ (fun ω (t : ℝ≥0) ↦ W t ω) := rfl
       dsimp only [mFin]
       rw [hcomp, ← MeasurableSpace.comap_comp]
       exact MeasurableSpace.comap_mono (Finset.measurable_restrict F).comap_le
@@ -314,7 +303,7 @@ theorem indep_process_zero (hW : IsFilteredPreBrownianReal ℱ W P) :
       refine iSup_le fun t ↦ le_trans ?_ (le_iSup mFin {t})
       have hcomp : W t =
           (fun (x : ({t} : Finset ℝ≥0) → ℝ) ↦ x ⟨t, Finset.mem_singleton_self t⟩) ∘
-            (fun ω (u : ({t} : Finset ℝ≥0)) ↦ W u.1 ω) := rfl
+            (fun ω (u : ({t} : Finset ℝ≥0)) ↦ W u.val ω) := rfl
       dsimp only [mFin]
       rw [hcomp, ← MeasurableSpace.comap_comp]
       exact MeasurableSpace.comap_mono (measurable_pi_apply _).comap_le
@@ -322,16 +311,16 @@ theorem indep_process_zero (hW : IsFilteredPreBrownianReal ℱ W P) :
   rw [← hsup]
   refine indep_iSup_of_directed_le (fun F ↦ ?_) (fun F ↦ ?_) (ℱ.le 0) fun F₁ F₂ ↦ ?_
   · let e : F ≃ Fin F.card := F.equivFin
-    have hcomp : (fun ω (t : F) ↦ W t.1 ω) =
-        (fun (x : Fin F.card → ℝ) t ↦ x (e t)) ∘ (fun ω i ↦ W (e.symm i).1 ω) := by
+    have hcomp : (fun ω (t : F) ↦ W t.val ω) =
+        (fun (x : Fin F.card → ℝ) t ↦ x (e t)) ∘ (fun ω i ↦ W (e.symm i).val ω) := by
       ext ω t; simp
-    rw [show mFin F = MeasurableSpace.comap (fun ω (t : F) ↦ W t.1 ω) inferInstance from rfl,
+    rw [show mFin F = MeasurableSpace.comap (fun ω (t : F) ↦ W t.val ω) inferInstance from rfl,
       hcomp]
     exact indep_comap_comp_of_indep
       (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _)
-      (indep_comap_fin hW (fun i ↦ (e.symm i).1))
+      (indep_comap_fin hW (fun i ↦ (e.symm i).val))
   · exact Measurable.comap_le
-      (measurable_pi_iff.mpr fun t ↦ (hW.adapted t.1).mono (ℱ.le t.1) le_rfl)
+      (measurable_pi_iff.mpr fun t ↦ (hW.adapted t.val).mono (ℱ.le t.val) le_rfl)
   · exact ⟨F₁ ∪ F₂, comap_finset_mono W Finset.subset_union_left,
       comap_finset_mono W Finset.subset_union_right⟩
 
@@ -439,7 +428,7 @@ theorem isPreBrownianReal_girsanovMeasure_of_measurable_zero
   hasLaw I := by
     let ξ : Ω → (I → ℝ) := fun ω ↦ I.restrict (B · ω)
     have hξ : Measurable[ℱ 0] ξ :=
-      (@measurable_pi_iff Ω I (fun _ ↦ ℝ) (ℱ 0) inferInstance ξ).mpr fun i ↦ hBm i.1
+      (@measurable_pi_iff Ω I (fun _ ↦ ℝ) (ℱ 0) inferInstance ξ).mpr fun i ↦ hBm i.val
     have hξm : Measurable ξ := hξ.mono (ℱ.le 0) le_rfl
     refine ⟨hξm.aemeasurable, ?_⟩
     rw [map_girsanovMeasure_eq_of_measurable_zero hW hc hH hZ_mart hξ, (hB.hasLaw I).map_eq]
@@ -452,8 +441,8 @@ theorem isBrownianReal_girsanovMeasure_of_measurable_zero
     (hZ_mart : Martingale (fun t ↦ hW.stochasticExp H (min t T)) ℱ P)
     {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P) (hBm : ∀ t, Measurable[ℱ 0] (B t)) :
     IsBrownianReal B (girsanovMeasure P (hW.stochasticExp H) T) :=
-  ⟨isPreBrownianReal_girsanovMeasure_of_measurable_zero hW hc hH hZ_mart hB.1 hBm,
-    girsanovMeasure_absolutelyContinuous P (hW.stochasticExp H) T hB.2⟩
+  ⟨isPreBrownianReal_girsanovMeasure_of_measurable_zero hW hc hH hZ_mart hB.toIsPreBrownianReal hBm,
+    girsanovMeasure_absolutelyContinuous P (hW.stochasticExp H) T hB.cont⟩
 
 /-- Under `girsanovMeasure P (hW.stochasticExp H) T`, the entire Girsanov-drifted Brownian path
 `ω ↦ (t ↦ girsanovDrift W H T t ω)` is independent of `ℱ 0`. -/
@@ -483,7 +472,7 @@ section InitialEnlargementSpecialization
 /-- **Bounded-Drift Initial-Enlargement Girsanov Theorem**: given a continuous filtered Brownian
 motion `(ℱ, W, P)`, an independent sub-$\sigma$-algebra `m₀ ≤ mΩ` with `Indep (⨆ s, ℱ s) m₀ P`,
 and a drift `H` locally Brownian-integrable for the enlarged filtration
-`ℱ' := ℱ.join₂ (Filtration.const ℝ≥0 m₀ hm₀)` and uniformly bounded by `K` on `(0, T] × Ω`, the
+`ℱ' := ℱ ⊔ Filtration.const ℝ≥0 m₀ hm₀` and uniformly bounded by `K` on `(0, T] × Ω`, the
 Girsanov measure `Q` is a probability measure mutually absolutely continuous with `P` under which:
 1. `W' := girsanovDrift W H T` is a continuous `ℱ'`-Brownian motion (`IsFilteredPreBrownianReal`
    and `IsBrownianReal`),
@@ -497,10 +486,10 @@ theorem initialEnlarge_girsanov_of_bdd_on_Ioc
     (hW : IsFilteredPreBrownianReal ℱ W P) (hc : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω))
     (hm₀ : m₀ ≤ mΩ) (hInd : Indep (⨆ s, ℱ s) m₀ P)
     {H : ℝ≥0 → Ω → ℝ} {T : ℝ≥0}
-    (hH : LocallyBrownianIntegrable (ℱ.join₂ (Filtration.const ℝ≥0 m₀ hm₀)) P H)
+    (hH : LocallyBrownianIntegrable (ℱ ⊔ Filtration.const ℝ≥0 m₀ hm₀) P H)
     {K : ℝ} (hbdd : ∀ s ∈ Set.Ioc 0 T, ∀ ω, |H s ω| ≤ K) :
-    let ℱ' := ℱ.join₂ (Filtration.const ℝ≥0 m₀ hm₀)
-    let Q := girsanovMeasure P ((join₂_const_of_indep hW hm₀ hInd).stochasticExp H) T
+    let ℱ' := ℱ ⊔ Filtration.const ℝ≥0 m₀ hm₀
+    let Q := girsanovMeasure P ((sup_const_of_indep hW hm₀ hInd).stochasticExp H) T
     let W' := girsanovDrift W H T
     IsProbabilityMeasure Q ∧ Q ≪ P ∧ P ≪ Q ∧
       IsFilteredPreBrownianReal ℱ' W' Q ∧ IsBrownianReal W' Q ∧
@@ -509,8 +498,8 @@ theorem initialEnlarge_girsanov_of_bdd_on_Ioc
         Q.map ξ = P.map ξ ∧ IndepFun (fun ω (t : ℝ≥0) ↦ W' t ω) ξ Q) ∧
       Indep (MeasurableSpace.comap (fun ω (t : ℝ≥0) ↦ W' t ω) inferInstance) m₀ Q := by
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  let ℱ' := ℱ.join₂ (Filtration.const ℝ≥0 m₀ hm₀)
-  have hW' : IsFilteredPreBrownianReal ℱ' W P := join₂_const_of_indep hW hm₀ hInd
+  let ℱ' := ℱ ⊔ Filtration.const ℝ≥0 m₀ hm₀
+  have hW' : IsFilteredPreBrownianReal ℱ' W P := sup_const_of_indep hW hm₀ hInd
   let Q := girsanovMeasure P (hW'.stochasticExp H) T
   let W' := girsanovDrift W H T
   -- Step 1: Establish martingale property and unit normalization of the stochastic exponential.
@@ -576,11 +565,11 @@ private theorem exists_multiWiener_fin2_girsanovEnlargement_witness :
     let 𝒢 := Filtration.natural B hmB
     let H : ℝ≥0 → MultiWienerSpace (Fin 2) → ℝ := fun _ ω ↦ max (-1) (min 1 (B 1 ω))
     ∃ (hm₀ : (⨆ s, 𝒢 s) ≤ MeasurableSpace.pi)
-      (hW' : IsFilteredPreBrownianReal (ℱ.join₂ (Filtration.const ℝ≥0 (⨆ s, 𝒢 s) hm₀)) W P),
+      (hW' : IsFilteredPreBrownianReal (ℱ ⊔ Filtration.const ℝ≥0 (⨆ s, 𝒢 s) hm₀) W P),
       let Q := girsanovMeasure P (hW'.stochasticExp H) 1
       let W' := girsanovDrift W H 1
       IsProbabilityMeasure Q ∧ Q ≪ P ∧ P ≪ Q ∧
-        IsFilteredPreBrownianReal (ℱ.join₂ (Filtration.const ℝ≥0 (⨆ s, 𝒢 s) hm₀)) W' Q ∧
+        IsFilteredPreBrownianReal (ℱ ⊔ Filtration.const ℝ≥0 (⨆ s, 𝒢 s) hm₀) W' Q ∧
         IsBrownianReal W' Q ∧ IsBrownianReal B Q ∧
         Q.map (fun ω (t : ℝ≥0) ↦ B t ω) = P.map (fun ω (t : ℝ≥0) ↦ B t ω) ∧
         IndepFun (fun ω (t : ℝ≥0) ↦ W' t ω) (fun ω (t : ℝ≥0) ↦ B t ω) Q ∧
@@ -628,9 +617,9 @@ private theorem exists_multiWiener_fin2_girsanovEnlargement_witness :
       exact MeasurableSpace.comap_mono (measurable_gluedWienerProcess u).comap_le
   have hInd : Indep (⨆ s, ℱ s) (⨆ s, 𝒢 s) P := indep_of_indep_of_le hInd_coord hℱ_le hm₀_le
   -- Step 2: Apply bounded-drift initial-enlargement Girsanov theorem for `Q`-decoupling.
-  let ℱ' := ℱ.join₂ (Filtration.const ℝ≥0 (⨆ s, 𝒢 s) hm₀)
+  let ℱ' := ℱ ⊔ Filtration.const ℝ≥0 (⨆ s, 𝒢 s) hm₀
   have hW' : IsFilteredPreBrownianReal ℱ' W P :=
-    IsFilteredPreBrownianReal.join₂_const_of_indep hW hm₀ hInd
+    IsFilteredPreBrownianReal.sup_const_of_indep hW hm₀ hInd
   have hcW : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω) := .of_forall (continuous_multiWienerCoord 0)
   have hB_m₀ (t : ℝ≥0) : Measurable[⨆ s, 𝒢 s] (B t) :=
     ((Filtration.stronglyAdapted_natural hmB t).measurable).mono (le_iSup 𝒢 t) le_rfl
@@ -762,7 +751,7 @@ private lemma false_of_indepFun_self_gluedWiener_one
   norm_num at heq
 
 /-- **Sharpness Counterexample**: dropping the independence assumption `Indep (⨆ s, ℱ s) m₀ P`
-invalidates `IsFilteredPreBrownianReal (ℱ.join₂ (Filtration.const ℝ≥0 m₀ hm₀)) W P`.
+invalidates `IsFilteredPreBrownianReal (ℱ ⊔ Filtration.const ℝ≥0 m₀ hm₀) W P`.
 On `SingleWienerSpace` with `ℱ = singleWienerFiltration`, taking `m₀ = ℱ 1` produces a
 non-independent enlargement under which `gluedWienerProcess` fails to be a filtered pre-Brownian
 motion. -/
@@ -772,7 +761,7 @@ theorem exists_not_isFilteredPreBrownianReal_enlarged_filtration :
         IsFilteredPreBrownianReal singleWienerFiltration gluedWienerProcess stdWienerInfinitePi ∧
         ¬ Indep (⨆ s, singleWienerFiltration s) (singleWienerFiltration 1) stdWienerInfinitePi ∧
         ¬ IsFilteredPreBrownianReal
-          (singleWienerFiltration.join₂ (Filtration.const ℝ≥0 (singleWienerFiltration 1) hm₀))
+          (singleWienerFiltration ⊔ Filtration.const ℝ≥0 (singleWienerFiltration 1) hm₀)
           gluedWienerProcess stdWienerInfinitePi := by
   have hm₀ : singleWienerFiltration 1 ≤ MeasurableSpace.pi := singleWienerFiltration.le 1
   have hnt : Nontrivial SingleWienerSpace :=
@@ -790,18 +779,18 @@ theorem exists_not_isFilteredPreBrownianReal_enlarged_filtration :
       ((IndepFun_iff_Indep _ _ _).mpr
         (indep_of_indep_of_le hInd hW1_sup.comap_le hW1_m0.comap_le))
   have hnot_bm : ¬ IsFilteredPreBrownianReal
-      (singleWienerFiltration.join₂ (Filtration.const ℝ≥0 (singleWienerFiltration 1) hm₀))
+      (singleWienerFiltration ⊔ Filtration.const ℝ≥0 (singleWienerFiltration 1) hm₀)
       gluedWienerProcess stdWienerInfinitePi := by
     intro hBad
     have hsub_ind := hBad.indep_sub (zero_le_one : (0 : ℝ≥0) ≤ 1)
     have hsub_eq : gluedWienerProcess 1 - gluedWienerProcess 0 = gluedWienerProcess 1 := by
       ext ω; simp [gluedWienerProcess_zero]
     rw [hsub_eq] at hsub_ind
-    have hW1_m0 : Measurable[(singleWienerFiltration.join₂
-        (Filtration.const ℝ≥0 (singleWienerFiltration 1) hm₀)) 0]
+    have hW1_m0 : Measurable[(singleWienerFiltration ⊔
+        Filtration.const ℝ≥0 (singleWienerFiltration 1) hm₀) 0]
         (gluedWienerProcess 1) :=
       (hW.adapted 1).mono
-        (le_sup_right : singleWienerFiltration 1 ≤ (singleWienerFiltration.join₂ _) 0) le_rfl
+        (le_sup_right : singleWienerFiltration 1 ≤ (singleWienerFiltration ⊔ _) 0) le_rfl
     exact false_of_indepFun_self_gluedWiener_one
       ((IndepFun_iff_Indep _ _ _).mpr (indep_of_indep_of_le_right hsub_ind hW1_m0.comap_le))
   exact ⟨hm₀, hnt, hW, hnot_indep, hnot_bm⟩

@@ -52,6 +52,8 @@ Lean axioms:
 
 * P. Kröger, *Upper bounds for the Neumann eigenvalues on a bounded domain in Euclidean space*,
   J. Funct. Anal. 106 (1992), no. 2, 353–357.
+* Kei Funano, *A note on the distribution of Neumann eigenvalues of the Laplacian on a Euclidean
+  convex domain*, arXiv:2603.16135 (2026) (source licensed under CC BY 4.0).
 -/
 
 open scoped Topology InnerProductSpace NNReal ENNReal FourierTransform
@@ -65,80 +67,16 @@ public section
 
 section LipschitzRellich
 
-private noncomputable def finOneEquivReal : EuclideanSpace ℝ (Fin 1) ≃ₗᵢ[ℝ] ℝ where
-  toFun x := x.ofLp 0
-  invFun r := WithLp.toLp 2 (fun _ ↦ r)
-  left_inv x := by
-    ext i
-    fin_cases i
-    simp
-  right_inv r := by simp
-  map_add' x y := by simp
-  map_smul' c x := by simp
-  norm_map' x := by
-    dsimp only
-    rw [EuclideanSpace.norm_eq, Fin.sum_univ_one, Real.sqrt_sq_eq_abs,
-      Real.norm_eq_abs, Real.norm_eq_abs, abs_abs]
-    rfl
-
-private noncomputable def finCastEquiv {a b : ℕ} (h : a = b) :
-    EuclideanSpace ℝ (Fin a) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin b) := by
-  subst h
-  exact LinearIsometryEquiv.refl ℝ _
-
 /-- **Rellich–Kondrachov compactness on bounded Euclidean Lipschitz domains**: for `1 ≤ n`, every
 bounded open set `Ω ⊆ ℝ^n` that is a Lipschitz domain modeled on `ℝ^{n - 1}` admits a compact
 Sobolev embedding `W^{1,2}(Ω) ↪ L²(Ω)`. -/
-theorem isCompactOperator_valueL_of_isLipschitzDomain {n : ℕ} (hn : 1 ≤ n)
+theorem isCompactOperator_valueL_of_isLipschitzDomain {n : ℕ} (_hn : 1 ≤ n)
     {Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin n))}
     (hlip : (Ω : Set (EuclideanSpace ℝ (Fin n))).IsLipschitzDomain
       (EuclideanSpace ℝ (Fin (n - 1))))
     (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin n)))) :
-    IsCompactOperator (TauCeti.W1p.valueL (mu := MeasureTheory.volume) (Omega := Ω) (p := 2)) := by
-  let E := EuclideanSpace ℝ (Fin (n - 1))
-  let e : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E) :=
-    (finCastEquiv (Nat.add_sub_cancel' hn).symm).trans
-      ((euclideanAppendEquiv 1 (n - 1)).symm.trans
-        (LinearIsometryEquiv.withLpProdCongr 2 finOneEquivReal
-          (LinearIsometryEquiv.refl ℝ E)))
-  let g : EuclideanSpace ℝ (Fin n) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E) := e.toAffineIsometryEquiv
-  let Ω' : Opens (WithLp 2 (ℝ × E)) :=
-    ⟨g '' (Ω : Set (EuclideanSpace ℝ (Fin n))), g.toHomeomorph.isOpenMap _ Ω.isOpen⟩
-  have hlip' : (Ω' : Set (WithLp 2 (ℝ × E))).IsLipschitzDomain E := hlip.image g
-  have hb' : IsBounded (Ω' : Set (WithLp 2 (ℝ × E))) := g.lipschitzWith.isBounded_image hb
-  have hcomp_fr : IsCompact (frontier (Ω' : Set (WithLp 2 (ℝ × E)))) :=
-    Metric.isCompact_of_isClosed_isBounded isClosed_frontier
-      (hb'.closure.subset frontier_subset_closure)
-  obtain ⟨L, hLD⟩ := hlip'.exists_isLipschitzDomainWith hcomp_fr
-  have hK' : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω') (p := 2)) :=
-    W1p.isCompactOperator_valueL_of_isLipschitzDomainWith hLD hb'
-  have hΩ'Ω : (Ω' : Set (WithLp 2 (ℝ × E))) = g.symm ⁻¹' (Ω : Set (EuclideanSpace ℝ (Fin n))) :=
-    g.toEquiv.image_eq_preimage_symm _
-  have hΩΩ' : (Ω : Set (EuclideanSpace ℝ (Fin n))) = e ⁻¹' (Ω' : Set (WithLp 2 (ℝ × E))) :=
-    (e.injective.preimage_image _).symm
-  have hmp : MeasurePreserving e
-      (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n))))
-      (volume.restrict (Ω' : Set (WithLp 2 (ℝ × E)))) := by
-    have h1 := e.measurePreserving.restrict_preimage Ω'.isOpen.measurableSet
-    rwa [← hΩΩ'] at h1
-  let pullL : W1p volume Ω 2 →L[ℝ] W1p volume Ω' 2 := W1p.compAffineIsometryEquivL g.symm hΩ'Ω
-  let pushLpL : Lp ℝ 2 (volume.restrict (Ω' : Set (WithLp 2 (ℝ × E)))) →L[ℝ]
-      Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))) :=
-    (Lp.compMeasurePreservingₗᵢ (E := ℝ) (p := 2) ℝ e hmp).toContinuousLinearMap
-  have hfac : W1p.valueL (mu := volume) (Omega := Ω) (p := 2) =
-      pushLpL.comp ((W1p.valueL (mu := volume) (Omega := Ω') (p := 2)).comp pullL) := by
-    ext1 u
-    refine Lp.ext ?_
-    simp only [ContinuousLinearMap.comp_apply, W1p.valueL_apply]
-    filter_upwards [Lp.coeFn_compMeasurePreserving (W1p.value (pullL u)) hmp,
-      hmp.quasiMeasurePreserving.ae (W1p.value_compAffineIsometryEquivL_ae g.symm hΩ'Ω u)]
-      with x h1 h2
-    change W1p.value u x = (Lp.compMeasurePreserving e hmp (W1p.value (pullL u)) : _ → ℝ) x
-    rw [h1, Function.comp_apply, h2]
-    change W1p.value u x = W1p.value u (g.symm (g x))
-    rw [g.symm_apply_apply]
-  rw [hfac]
-  exact (hK'.comp_clm pullL).clm_comp pushLpL
+    IsCompactOperator (TauCeti.W1p.value (mu := MeasureTheory.volume) (Omega := Ω) (p := 2)) :=
+  TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomain hlip hb
 
 end LipschitzRellich
 
@@ -401,7 +339,7 @@ private theorem kroeger_pointwise_bound (hn : 1 ≤ n)
     (heig : ∀ k (v : W1p volume Ω 2),
       neumannDirichletBilin Ω (eigvec k) v =
         neumannEigenvalue Ω k * neumannL2Bilin Ω (eigvec k) v)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
     {lam : ℝ} (ξ : EuclideanSpace ℝ (Fin n)) :
     (lam - ‖ξ‖ ^ 2) * volume.real (Ω : Set (EuclideanSpace ℝ (Fin n))) ≤
       ∑ k ∈ (finite_setOf_neumannEigenvalue_lt hn hne hK lam).toFinset,
@@ -417,12 +355,10 @@ private theorem kroeger_pointwise_bound (hn : 1 ≤ n)
     let p : W1p volume Ω 2 := ∑ k ∈ S, c k • eigvec k
     let r : W1p volume Ω 2 := u - p
     have hpr : W1p.value p = ∑ j ∈ S, c j • basis j := by
-      have h1 : W1p.value p = W1p.valueL p := (W1p.valueL_apply p).symm
-      rw [h1]
       dsimp only [p]
       rw [map_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [map_smul, W1p.valueL_apply, hval j]
+      rw [map_smul, hval j]
     have hortho_sum : ∀ k ∈ S, ∑ j ∈ S, ⟪basis k, c j • basis j⟫_ℝ = c k := by
       intro k hk
       rw [Finset.sum_eq_single k]
@@ -432,13 +368,11 @@ private theorem kroeger_pointwise_bound (hn : 1 ≤ n)
       · intro hk'; exact absurd hk hk'
     have hortho_r : ∀ k ∈ S, ⟪basis k, W1p.value r⟫_ℝ = 0 := by
       intro k hk
-      have hvr : W1p.value r = W1p.value u - W1p.value p := by
-        simpa only [r, W1p.valueL_apply] using map_sub W1p.valueL u p
+      have hvr : W1p.value r = W1p.value u - W1p.value p := map_sub W1p.value u p
       rw [hvr, hpr, inner_sub_right, inner_sum, hortho_sum k hk, sub_self]
     have hnorm_u : ‖W1p.value u‖ ^ 2 = (∑ k ∈ S, c k ^ 2) + ‖W1p.value r‖ ^ 2 := by
       have hu_eq : W1p.value u = W1p.value p + W1p.value r := by
-        have hvr : W1p.value r = W1p.value u - W1p.value p := by
-          simpa only [r, W1p.valueL_apply] using map_sub W1p.valueL u p
+        have hvr : W1p.value r = W1p.value u - W1p.value p := map_sub W1p.value u p
         rw [hvr, add_sub_cancel]
       have hortho_pr : ⟪W1p.value p, W1p.value r⟫_ℝ = 0 := by
         rw [hpr, sum_inner]
@@ -452,8 +386,7 @@ private theorem kroeger_pointwise_bound (hn : 1 ≤ n)
     have hgrad_u : ‖W1p.gradient u‖ ^ 2 =
         (∑ k ∈ S, neumannEigenvalue Ω k * c k ^ 2) + ‖W1p.gradient r‖ ^ 2 := by
       have hu_eq : W1p.gradient u = W1p.gradient p + W1p.gradient r := by
-        have hgr : W1p.gradient r = W1p.gradient u - W1p.gradient p := by
-          simpa only [r, W1p.gradientL_apply] using map_sub W1p.gradientL u p
+        have hgr : W1p.gradient r = W1p.gradient u - W1p.gradient p := map_sub W1p.gradient u p
         rw [hgr, add_sub_cancel]
       have hbilin_p : ∀ v : W1p volume Ω 2,
           neumannDirichletBilin Ω p v =
@@ -797,7 +730,7 @@ theorem kroeger_rieszMean_one_le {n : ℕ} (hn : 1 ≤ n)
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
     (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin n))))
     (hK : IsCompactOperator
-      (TauCeti.W1p.valueL (mu := MeasureTheory.volume) (Omega := Ω) (p := 2)))
+      (TauCeti.W1p.value (mu := MeasureTheory.volume) (Omega := Ω) (p := 2)))
     {lam : ℝ} (hlam : 0 ≤ lam) :
     TauCeti.PDE.semiclassicalConst 1 n *
       MeasureTheory.volume.real (Ω : Set (EuclideanSpace ℝ (Fin n))) *
@@ -887,7 +820,7 @@ theorem kroeger_neumannEigenvalue_le {n : ℕ} (hn : 1 ≤ n)
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
     (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin n))))
     (hK : IsCompactOperator
-      (TauCeti.W1p.valueL (mu := MeasureTheory.volume) (Omega := Ω) (p := 2)))
+      (TauCeti.W1p.value (mu := MeasureTheory.volume) (Omega := Ω) (p := 2)))
     (k : ℕ) :
     TauCeti.PDE.neumannEigenvalue Ω k ≤
       (2 * Real.pi) ^ 2 * (((n : ℝ) + 2) / 2) ^ ((2 : ℝ) / (n : ℝ)) *
@@ -991,7 +924,7 @@ theorem kroeger_neumannEigenvalue_le {n : ℕ} (hn : 1 ≤ n)
 
 /-- **Kröger's Neumann eigenvalue upper bound on bounded Euclidean Lipschitz domains**:
 specialization of `kroeger_neumannEigenvalue_le` via
-`isCompactOperator_valueL_of_isLipschitzDomain`. -/
+`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomain`. -/
 theorem kroeger_neumannEigenvalue_le_of_isLipschitzDomain {n : ℕ} (hn : 1 ≤ n)
     {Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
@@ -1004,8 +937,8 @@ theorem kroeger_neumannEigenvalue_le_of_isLipschitzDomain {n : ℕ} (hn : 1 ≤ 
         ((k : ℝ) / (MeasureTheory.volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1) *
           MeasureTheory.volume.real (Ω : Set (EuclideanSpace ℝ (Fin n))))) ^
           ((2 : ℝ) / (n : ℝ)) :=
-  kroeger_neumannEigenvalue_le hn hne hb (isCompactOperator_valueL_of_isLipschitzDomain hn hlip hb)
-    k
+  kroeger_neumannEigenvalue_le hn hne hb
+    (TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomain hlip hb) k
 
 /-- **Kröger's Neumann eigenvalue upper bound on bounded convex open sets**:
 specialization of `kroeger_neumannEigenvalue_le` via

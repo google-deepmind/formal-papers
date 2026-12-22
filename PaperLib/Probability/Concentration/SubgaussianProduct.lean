@@ -3,9 +3,9 @@ module
 public import Mathlib.Probability.Moments.SubGaussian
 
 import PaperLib.Probability.Concentration.SubWeibullBernstein
-import TauCeti.MeasureTheory.Measure.Tail
-import TauCeti.Probability.Distributions.Gaussian.ChiSquared
+import TauCeti.Probability.Concentration.SubgaussianTail
 import TauCeti.Probability.Moments.SubGaussian.Basic
+import TauCeti.Probability.Moments.SubGaussian.ExponentialMoments
 
 /-!
 # Sub-Gaussian Exponential-Square, Product, and Partition-Sum Concentration
@@ -13,13 +13,12 @@ import TauCeti.Probability.Moments.SubGaussian.Basic
 Domain-agnostic concentration inequalities for sub-Gaussian random variables
 (`ProbabilityTheory.HasSubgaussianMGF`) over general probability spaces:
 
-1. **Basic API and two-sided tails**: negation and zero-proxy characterizations,
-   `‖r‖₊`-scaled multiplication, and strict/nonstrict two-sided sub-Gaussian tail bounds
-   `HasSubgaussianMGF.measureReal_abs_ge_le` and `HasSubgaussianMGF.measureReal_abs_gt_le`.
-2. **Squared exponential moments**: sharp Hubbard–Stratonovich Gaussian-factor integrability and
-   expectation bounds `HasSubgaussianMGF.integrable_exp_mul_sq_subgaussian_product` and
-   `HasSubgaussianMGF.integral_exp_mul_sq_le_rpow` for `2 * γ * c < 1`, together with the
-   `√2`, `3`, and `Real.log 3` bounds under `4 * γ * c ≤ 1`.
+1. **Basic API and two-sided tails**: negation characterization, `‖r‖₊`-scaled multiplication,
+   and the strict two-sided sub-Gaussian tail bound `HasSubgaussianMGF.measureReal_abs_gt_le`
+   (building on upstream `HasSubgaussianMGF.measureReal_abs_ge_le` from `TauCeti`).
+2. **Squared exponential moments**: `√2`, `3`, and `Real.log 3` bounds under `4 * γ * c ≤ 1`
+   (building on upstream `HasSubgaussianMGF.integrable_exp_mul_sq` and
+   `HasSubgaussianMGF.integral_exp_mul_sq_le` from `TauCeti`).
 3. **Dependent sub-Gaussian products**: integrability, sharp Gaussian-factor, `3`, and `Real.log 3`
    exponential-moment bounds `HasSubgaussianMGF.integrable_exp_mul_mul` and
    `HasSubgaussianMGF.integral_exp_mul_mul_le_three` for `exp (γ * (X * Y))` without any
@@ -37,13 +36,9 @@ Domain-agnostic concentration inequalities for sub-Gaussian random variables
 ## Main declarations
 
 * `ProbabilityTheory.hasSubgaussianMGF_neg_iff`,
-  `ProbabilityTheory.hasSubgaussianMGF_zero_iff`,
   `ProbabilityTheory.HasSubgaussianMGF.const_mul_nnnorm`,
-  `ProbabilityTheory.HasSubgaussianMGF.measureReal_abs_ge_le`,
   `ProbabilityTheory.HasSubgaussianMGF.measureReal_abs_gt_le`.
-* `ProbabilityTheory.HasSubgaussianMGF.integrable_exp_mul_sq_subgaussian_product`,
-  `ProbabilityTheory.HasSubgaussianMGF.integral_exp_mul_sq_le_rpow`,
-  `ProbabilityTheory.HasSubgaussianMGF.integral_exp_mul_sq_le_sqrt_two`,
+* `ProbabilityTheory.HasSubgaussianMGF.integral_exp_mul_sq_le_sqrt_two`,
   `ProbabilityTheory.HasSubgaussianMGF.integral_exp_mul_sq_le_three`,
   `ProbabilityTheory.HasSubgaussianMGF.log_integral_exp_mul_sq_le`.
 * `ProbabilityTheory.HasSubgaussianMGF.integrable_exp_mul_mul`,
@@ -62,6 +57,11 @@ Domain-agnostic concentration inequalities for sub-Gaussian random variables
   `ProbabilityTheory.hasSubgaussianMGF_of_tail_bound_of_mean_zero`,
   `ProbabilityTheory.exists_nontrivial_subgaussian_product_witness`,
   `ProbabilityTheory.exists_nontrivial_tail_not_hasSubgaussianMGF`.
+
+## References
+
+* Florent Barret, Niccolo Torri, *Hydrodynamic limit of the Schelling model with spontaneous
+  Glauber and Kawasaki dynamics*, arXiv:2302.09866 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,29 +77,10 @@ section TwoSidedTail
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ} {c : ℝ≥0}
 
-private lemma isFiniteMeasure_of_hasSubgaussianMGF (hX : HasSubgaussianMGF X c μ) :
-    IsFiniteMeasure μ :=
-  (integrable_const_iff_isFiniteMeasure (c := (1 : ℝ)) one_ne_zero).mp
-    (by simpa using hX.integrable_exp_mul 0)
-
-private lemma hasSubgaussianMGF_mono_param {c₁ c₂ : ℝ≥0} (hX : HasSubgaussianMGF X c₁ μ)
-    (hle : c₁ ≤ c₂) : HasSubgaussianMGF X c₂ μ where
-  integrable_exp_mul := hX.integrable_exp_mul
-  mgf_le t := (hX.mgf_le t).trans <| Real.exp_le_exp.mpr <| by
-    have hle' : (c₁ : ℝ) ≤ (c₂ : ℝ) := hle
-    gcongr
-
 /-- Negating a random variable preserves `HasSubgaussianMGF` with the same variance proxy. -/
 theorem hasSubgaussianMGF_neg_iff :
     HasSubgaussianMGF (-X) c μ ↔ HasSubgaussianMGF X c μ :=
   ⟨fun h ↦ by simpa using h.neg, fun h ↦ h.neg⟩
-
-/-- Under a zero or probability measure, a random variable is `0`-sub-Gaussian if and only if it
-vanishes almost everywhere. -/
-theorem hasSubgaussianMGF_zero_iff [IsZeroOrProbabilityMeasure μ] :
-    HasSubgaussianMGF X 0 μ ↔ X =ᵐ[μ] 0 :=
-  ⟨fun h ↦ h.ae_eq_zero_of_hasSubgaussianMGF_zero,
-    fun h ↦ HasSubgaussianMGF.zero.congr h.symm⟩
 
 /-- Scalar multiplication scales the sub-Gaussian variance proxy by `‖r‖₊ ^ 2`. -/
 theorem HasSubgaussianMGF.const_mul_nnnorm (hX : HasSubgaussianMGF X c μ) (r : ℝ) :
@@ -110,29 +91,18 @@ theorem HasSubgaussianMGF.const_mul_nnnorm (hX : HasSubgaussianMGF X c μ) (r : 
     exact (sq_abs r).symm
   rwa [hpar] at hmul
 
-/-- **Two-sided nonstrict sub-Gaussian tail bound**: for any `c`-sub-Gaussian random variable `X`
-and every `t ≥ 0`, `μ.real {ω | t ≤ |X ω|} ≤ 2 * Real.exp (-t ^ 2 / (2 * c))`. -/
-theorem HasSubgaussianMGF.measureReal_abs_ge_le (hX : HasSubgaussianMGF X c μ) {t : ℝ}
-    (ht : 0 ≤ t) :
-    μ.real {ω | t ≤ |X ω|} ≤ 2 * Real.exp (-t ^ 2 / (2 * (c : ℝ))) :=
-  calc μ.real {ω | t ≤ |X ω|}
-    _ ≤ μ.real {ω | t ≤ X ω} + μ.real {ω | t ≤ -X ω} := TauCeti.measureReal_le_abs_le_add
-    _ ≤ Real.exp (-t ^ 2 / (2 * (c : ℝ))) + Real.exp (-t ^ 2 / (2 * (c : ℝ))) :=
-      add_le_add (hX.measure_ge_le ht) (hX.neg.measure_ge_le ht)
-    _ = 2 * Real.exp (-t ^ 2 / (2 * (c : ℝ))) := by ring
-
 /-- **Two-sided strict sub-Gaussian tail bound**: for any `c`-sub-Gaussian random variable `X` and
 every `t ≥ 0`, `μ.real {ω | t < |X ω|} ≤ 2 * Real.exp (-t ^ 2 / (2 * c))`. -/
 theorem HasSubgaussianMGF.measureReal_abs_gt_le (hX : HasSubgaussianMGF X c μ) {t : ℝ}
     (ht : 0 ≤ t) :
     μ.real {ω | t < |X ω|} ≤ 2 * Real.exp (-t ^ 2 / (2 * (c : ℝ))) := by
-  have : IsFiniteMeasure μ := isFiniteMeasure_of_hasSubgaussianMGF hX
+  have : IsFiniteMeasure μ := hX.isFiniteMeasure
   exact (measureReal_mono (Set.ofPred_subset_ofPred.mpr fun _ hω ↦ hω.le)).trans
     (hX.measureReal_abs_ge_le ht)
 
 end TwoSidedTail
 
-/-! ### 2. Squared Exponential Moment Bounds via Hubbard–Stratonovich -/
+/-! ### 2. Squared Exponential Moment Bounds -/
 
 section SquaredExponentialMoment
 
@@ -175,80 +145,18 @@ private lemma inv_sqrt_one_sub_le_sqrt_two {x : ℝ} (hx : 2 * x ≤ 1) :
 private lemma sqrt_two_le_three : Real.sqrt 2 ≤ 3 :=
   (Real.sqrt_le_iff).mpr ⟨by norm_num, by norm_num⟩
 
-private lemma hubbardStratonovich_exp_mul_sq [IsProbabilityMeasure μ] {X : Ω → ℝ} {c : ℝ≥0}
-    (hX : HasSubgaussianMGF X c μ) {γ : ℝ} (hγ : 0 ≤ γ) (hγc : 2 * γ * (c : ℝ) < 1) :
-    Integrable (fun ω ↦ Real.exp (γ * X ω ^ 2)) μ ∧
-      ∫ ω, Real.exp (γ * X ω ^ 2) ∂μ ≤ (1 - 2 * γ * (c : ℝ)) ^ (-(1 / 2 : ℝ)) := by
-  set ν : Measure ℝ := gaussianReal 0 1
-  have hlin (ω : Ω) : ENNReal.ofReal (Real.exp (γ * X ω ^ 2)) =
-      ∫⁻ g, ENNReal.ofReal (Real.exp ((√(2 * γ) * g) * X ω)) ∂ν := by
-    have hmgf := congr_fun (mgf_fun_id_gaussianReal (μ := 0) (v := 1)) (√(2 * γ) * X ω)
-    simp only [zero_mul, zero_add, NNReal.coe_one, one_mul, mul_pow,
-      Real.sq_sqrt (by positivity : 0 ≤ 2 * γ)] at hmgf
-    rw [show γ * X ω ^ 2 = 2 * γ * X ω ^ 2 / 2 by ring, ← hmgf, mgf,
-      ofReal_integral_exp_eq (integrable_exp_mul_gaussianReal _)]
-    exact lintegral_congr fun _ ↦ by congr 2; ring
-  have hneg_half : (-1 / 2 : ℝ) = -(1 / 2 : ℝ) := by ring
-  refine integrable_and_integral_exp_of_lintegral_le (Real.rpow_nonneg (by linarith) _)
-    ((hX.aemeasurable.pow_const 2).const_mul γ).exp ?_
-  calc ∫⁻ ω, ENNReal.ofReal (Real.exp (γ * X ω ^ 2)) ∂μ
-      = ∫⁻ g, ∫⁻ ω, ENNReal.ofReal (Real.exp ((√(2 * γ) * g) * X ω)) ∂μ ∂ν :=
-        (lintegral_congr hlin).trans (lintegral_lintegral_swap
-          (((measurable_const.mul measurable_snd).aemeasurable.mul
-            (hX.aemeasurable.comp_quasiMeasurePreserving
-              Measure.quasiMeasurePreserving_fst)).exp).ennreal_ofReal)
-    _ ≤ ∫⁻ g, ENNReal.ofReal (Real.exp (((c : ℝ) * γ) * g ^ 2)) ∂ν := lintegral_mono fun g ↦ by
-        rw [← ofReal_integral_exp_eq (hX.integrable_exp_mul (√(2 * γ) * g))]
-        refine ENNReal.ofReal_le_ofReal ((hX.mgf_le (√(2 * γ) * g)).trans_eq ?_)
-        congr 1
-        rw [mul_pow, Real.sq_sqrt (by positivity : 0 ≤ 2 * γ)]
-        ring
-    _ = ENNReal.ofReal ((1 - 2 * γ * (c : ℝ)) ^ (-(1 / 2 : ℝ))) := by
-        have hcg : 2 * (1 : ℝ) * ((c : ℝ) * γ) < 1 := by linarith
-        have hint_g : Integrable (fun g : ℝ ↦ Real.exp (1 * ((c : ℝ) * γ * g ^ 2))) ν :=
-          (TauCeti.Probability.mem_integrableExpSet_mul_sq_gaussianReal_iff
-            ((c : ℝ) * γ) 1).mpr hcg
-        rw [← ofReal_integral_exp_eq (by simpa [one_mul] using hint_g)]
-        congr 1
-        have hmgf_sq :=
-          TauCeti.Probability.mgf_mul_sq_gaussianReal (w := (c : ℝ) * γ) (t := 1) hcg
-        rw [hneg_half] at hmgf_sq
-        simpa [mgf, one_mul, mul_assoc, mul_comm, mul_left_comm] using hmgf_sq
-
-/-- **Squared exponential-moment integrability**: if `X` is `c`-sub-Gaussian on a probability space
-and `2 * γ * c < 1`, then `ω ↦ Real.exp (γ * X ω ^ 2)` is integrable. -/
-theorem HasSubgaussianMGF.integrable_exp_mul_sq_subgaussian_product [IsProbabilityMeasure μ]
-    {X : Ω → ℝ} {c : ℝ≥0} (hX : HasSubgaussianMGF X c μ) {γ : ℝ} (hγc : 2 * γ * (c : ℝ) < 1) :
-    Integrable (fun ω ↦ Real.exp (γ * X ω ^ 2)) μ := by
-  by_cases hγ : 0 ≤ γ
-  · exact (hubbardStratonovich_exp_mul_sq hX hγ hγc).1
-  · push Not at hγ
-    refine (integrable_const (1 : ℝ)).mono'
-      (((hX.aemeasurable.pow_const 2).const_mul γ).exp.aestronglyMeasurable)
-      (.of_forall fun ω ↦ ?_)
-    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-    exact Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg hγ.le (sq_nonneg _))
-
-/-- **Sharp Gaussian-factor bound for squared exponential moments**: if `X` is `c`-sub-Gaussian on
-a probability space, `0 ≤ γ`, and `2 * γ * c < 1`, then
-`∫ ω, Real.exp (γ * X ω ^ 2) ∂μ ≤ (1 - 2 * γ * c) ^ (-(1 / 2))`. -/
-theorem HasSubgaussianMGF.integral_exp_mul_sq_le_rpow [IsProbabilityMeasure μ] {X : Ω → ℝ}
-    {c : ℝ≥0} (hX : HasSubgaussianMGF X c μ) {γ : ℝ} (hγ : 0 ≤ γ)
-    (hγc : 2 * γ * (c : ℝ) < 1) :
-    ∫ ω, Real.exp (γ * X ω ^ 2) ∂μ ≤ (1 - 2 * γ * (c : ℝ)) ^ (-(1 / 2 : ℝ)) :=
-  (hubbardStratonovich_exp_mul_sq hX hγ hγc).2
-
 /-- **Squared exponential moment `√2` bound**: if `X` is `c`-sub-Gaussian on a probability space and
 `4 * γ * c ≤ 1`, then `∫ ω, Real.exp (γ * X ω ^ 2) ∂μ ≤ Real.sqrt 2`. -/
 theorem HasSubgaussianMGF.integral_exp_mul_sq_le_sqrt_two [IsProbabilityMeasure μ] {X : Ω → ℝ}
     {c : ℝ≥0} (hX : HasSubgaussianMGF X c μ) {γ : ℝ} (hγc : 4 * γ * (c : ℝ) ≤ 1) :
     ∫ ω, Real.exp (γ * X ω ^ 2) ∂μ ≤ Real.sqrt 2 := by
   by_cases hγ : 0 ≤ γ
-  · exact (hX.integral_exp_mul_sq_le_rpow hγ (by linarith)).trans
-      (inv_sqrt_one_sub_le_sqrt_two (by linarith))
+  · have hle := hX.integral_exp_mul_sq_le hγ (by linarith)
+    rw [neg_div] at hle
+    exact hle.trans (inv_sqrt_one_sub_le_sqrt_two (by linarith))
   · push Not at hγ
     have hle1 : ∫ ω, Real.exp (γ * X ω ^ 2) ∂μ ≤ 1 := by
-      have hmono := integral_mono (hX.integrable_exp_mul_sq_subgaussian_product (by linarith))
+      have hmono := integral_mono (hX.integrable_exp_mul_sq (by linarith))
         (integrable_const (1 : ℝ)) fun ω ↦
           Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg hγ.le (sq_nonneg _))
       simpa [integral_const, probReal_univ] using hmono
@@ -266,7 +174,7 @@ space and `4 * γ * c ≤ 1`, then `Real.log (∫ ω, Real.exp (γ * X ω ^ 2) �
 theorem HasSubgaussianMGF.log_integral_exp_mul_sq_le [IsProbabilityMeasure μ] {X : Ω → ℝ}
     {c : ℝ≥0} (hX : HasSubgaussianMGF X c μ) {γ : ℝ} (hγc : 4 * γ * (c : ℝ) ≤ 1) :
     Real.log (∫ ω, Real.exp (γ * X ω ^ 2) ∂μ) ≤ Real.log 3 :=
-  Real.log_le_log (integral_exp_pos (hX.integrable_exp_mul_sq_subgaussian_product (by linarith)))
+  Real.log_le_log (integral_exp_pos (hX.integrable_exp_mul_sq (by linarith)))
     (hX.integral_exp_mul_sq_le_three hγc)
 
 end SquaredExponentialMoment
@@ -327,13 +235,13 @@ private lemma integrable_and_integral_exp_mul_mul [IsProbabilityMeasure μ]
   have hc₂ : (0 : ℝ) < c₂ := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hc₂0)
   set a₁ : ℝ := (|γ| / 2) * Real.sqrt ((c₂ : ℝ) / c₁)
   set a₂ : ℝ := (|γ| / 2) * Real.sqrt ((c₁ : ℝ) / c₂)
-  have h2a₁c₁ : 2 * (2 * a₁) * (c₁ : ℝ) = 2 * |γ| * Real.sqrt ((c₁ : ℝ) * c₂) := by
+  have h2a₁c₁ : 2 * (c₁ : ℝ) * (2 * a₁) = 2 * |γ| * Real.sqrt ((c₁ : ℝ) * c₂) := by
     dsimp [a₁]
-    rw [show 2 * (2 * (|γ| / 2 * Real.sqrt ((c₂ : ℝ) / c₁))) * (c₁ : ℝ) =
+    rw [show 2 * (c₁ : ℝ) * (2 * (|γ| / 2 * Real.sqrt ((c₂ : ℝ) / c₁))) =
         2 * |γ| * (Real.sqrt ((c₂ : ℝ) / c₁) * (c₁ : ℝ)) by ring, sqrt_div_mul_self hc₁ hc₂]
-  have h2a₂c₂ : 2 * (2 * a₂) * (c₂ : ℝ) = 2 * |γ| * Real.sqrt ((c₁ : ℝ) * c₂) := by
+  have h2a₂c₂ : 2 * (c₂ : ℝ) * (2 * a₂) = 2 * |γ| * Real.sqrt ((c₁ : ℝ) * c₂) := by
     dsimp [a₂]
-    rw [show 2 * (2 * (|γ| / 2 * Real.sqrt ((c₁ : ℝ) / c₂))) * (c₂ : ℝ) =
+    rw [show 2 * (c₂ : ℝ) * (2 * (|γ| / 2 * Real.sqrt ((c₁ : ℝ) / c₂))) =
         2 * |γ| * (Real.sqrt ((c₁ : ℝ) / c₂) * (c₂ : ℝ)) by ring,
       sqrt_div_mul_self hc₂ hc₁, mul_comm (c₂ : ℝ)]
   let f : Ω → ℝ := fun ω ↦ Real.exp (a₁ * X ω ^ 2)
@@ -345,11 +253,11 @@ private lemma integrable_and_integral_exp_mul_mul [IsProbabilityMeasure μ]
   have hf_mem : MemLp f 2 μ := by
     rw [memLp_two_iff_integrable_sq
       (((hX.aemeasurable.pow_const 2).const_mul a₁).exp.aestronglyMeasurable), hf_sq]
-    exact hX.integrable_exp_mul_sq_subgaussian_product (by linarith)
+    exact hX.integrable_exp_mul_sq (by linarith)
   have hg_mem : MemLp g 2 μ := by
     rw [memLp_two_iff_integrable_sq
       (((hY.aemeasurable.pow_const 2).const_mul a₂).exp.aestronglyMeasurable), hg_sq]
-    exact hY.integrable_exp_mul_sq_subgaussian_product (by linarith)
+    exact hY.integrable_exp_mul_sq (by linarith)
   have hfg_int : Integrable (fun ω ↦ f ω * g ω) μ := hf_mem.integrable_mul hg_mem
   have hpt (ω : Ω) : Real.exp (γ * (X ω * Y ω)) ≤ f ω * g ω := by
     dsimp [f, g]; rw [← Real.exp_add]
@@ -361,11 +269,11 @@ private lemma integrable_and_integral_exp_mul_mul [IsProbabilityMeasure μ]
   set B : ℝ := (1 - 2 * |γ| * Real.sqrt ((c₁ : ℝ) * c₂)) ^ (-(1 / 2 : ℝ))
   have hB_nn : 0 ≤ B := Real.rpow_nonneg (by linarith) _
   have hf_bound : ∫ ω, f ω ^ 2 ∂μ ≤ B := by
-    rw [hf_sq]; simpa only [h2a₁c₁] using
-      hX.integral_exp_mul_sq_le_rpow (by positivity : 0 ≤ 2 * a₁) (by linarith)
+    rw [hf_sq]; simpa only [h2a₁c₁, neg_div] using
+      hX.integral_exp_mul_sq_le (by positivity : 0 ≤ 2 * a₁) (by linarith)
   have hg_bound : ∫ ω, g ω ^ 2 ∂μ ≤ B := by
-    rw [hg_sq]; simpa only [h2a₂c₂] using
-      hY.integral_exp_mul_sq_le_rpow (by positivity : 0 ≤ 2 * a₂) (by linarith)
+    rw [hg_sq]; simpa only [h2a₂c₂, neg_div] using
+      hY.integral_exp_mul_sq_le (by positivity : 0 ≤ 2 * a₂) (by linarith)
   have hcs := integral_mul_le_Lp_mul_Lq_of_nonneg (p := 2) (q := 2)
     Real.HolderConjugate.two_two (.of_forall fun _ ↦ Real.exp_nonneg _)
     (.of_forall fun _ ↦ Real.exp_nonneg _) (by simpa using hf_mem) (by simpa using hg_mem)
@@ -432,7 +340,7 @@ theorem HasSubgaussianMGF.sum_sq_sqrt {ι : Type*} [IsZeroOrProbabilityMeasure �
     HasSubgaussianMGF (fun ω ↦ ∑ i ∈ s, Z i ω) ((∑ i ∈ s, (v i).sqrt) ^ 2) μ := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp
+  | empty => simp [prob_le_one]
   | @insert a t ha ih =>
     have hsub := ih fun i hi ↦ hZ i (Finset.mem_insert_of_mem hi)
     have hadd := (hZ a (Finset.mem_insert_self a t)).add hsub
@@ -445,7 +353,7 @@ theorem HasSubgaussianMGF.sum_le_card_mul {ι : Type*} [IsZeroOrProbabilityMeasu
     {s : Finset ι} {Z : ι → Ω → ℝ} {v : ι → ℝ≥0}
     (hZ : ∀ i ∈ s, HasSubgaussianMGF (Z i) (v i) μ) :
     HasSubgaussianMGF (fun ω ↦ ∑ i ∈ s, Z i ω) ((s.card : ℝ≥0) * ∑ i ∈ s, v i) μ := by
-  refine hasSubgaussianMGF_mono_param (HasSubgaussianMGF.sum_sq_sqrt hZ) ?_
+  refine (HasSubgaussianMGF.sum_sq_sqrt hZ).mono ?_
   rw [← NNReal.coe_le_coe]
   push_cast
   have hcs : (∑ i ∈ s, Real.sqrt (v i : ℝ)) ^ 2 ≤
@@ -464,7 +372,7 @@ theorem HasSubgaussianMGF.sum_mul_of_chromatic_iIndepFun {ι κ : Type*}
     [IsZeroOrProbabilityMeasure μ] {s : Finset ι} {color : ι → κ} {C : Finset κ}
     (hcol : ∀ i ∈ s, color i ∈ C) (α : ι → ℝ) {X : ι → Ω → ℝ} {c : ι → ℝ≥0}
     (hX : ∀ i ∈ s, HasSubgaussianMGF (X i) (c i) μ)
-    (hindep : ∀ k ∈ C, iIndepFun (fun i : {i : ι // i ∈ s ∧ color i = k} ↦ X i.1) μ) :
+    (hindep : ∀ k ∈ C, iIndepFun (fun i : {i : ι // i ∈ s ∧ color i = k} ↦ X i.val) μ) :
     HasSubgaussianMGF (fun ω ↦ ∑ i ∈ s, α i * X i ω)
       ((C.card : ℝ≥0) * ∑ i ∈ s, ‖α i‖₊ ^ 2 * c i) μ := by
   classical
@@ -473,14 +381,15 @@ theorem HasSubgaussianMGF.sum_mul_of_chromatic_iIndepFun {ι κ : Type*}
   let v (k : κ) : ℝ≥0 := ∑ i ∈ cls k, ‖α i‖₊ ^ 2 * c i
   have hZ : ∀ k ∈ C, HasSubgaussianMGF (Z k) (v k) μ := fun k hk ↦ by
     have hinj : Function.Injective
-        (fun i : cls k ↦ (⟨i.1, Finset.mem_filter.mp i.2⟩ : {i : ι // i ∈ s ∧ color i = k})) :=
+        (fun i : cls k ↦ (⟨i.val, Finset.mem_filter.mp i.property⟩ : {i : ι // i ∈ s ∧
+            color i = k})) :=
       fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
-    have hind_cls : iIndepFun (fun i : cls k ↦ fun ω ↦ α i.1 * X i.1 ω) μ :=
-      ((hindep k hk).precomp hinj).comp (fun i x ↦ α i.1 * x)
+    have hind_cls : iIndepFun (fun i : cls k ↦ fun ω ↦ α i.val * X i.val ω) μ :=
+      ((hindep k hk).precomp hinj).comp (fun i x ↦ α i.val * x)
         (fun i ↦ measurable_const.mul measurable_id)
     have hsum := HasSubgaussianMGF.sum_of_iIndepFun hind_cls (s := Finset.univ)
-      (c := fun i : cls k ↦ ‖α i.1‖₊ ^ 2 * c i.1) fun i _ ↦
-        (hX i.1 (Finset.mem_filter.mp i.2).1).const_mul_nnnorm (α i.1)
+      (c := fun i : cls k ↦ ‖α i.val‖₊ ^ 2 * c i.val) fun i _ ↦
+        (hX i.val (Finset.mem_filter.mp i.property).1).const_mul_nnnorm (α i.val)
     rw [Finset.sum_coe_sort (cls k) (fun i ↦ ‖α i‖₊ ^ 2 * c i)] at hsum
     exact hsum.congr (.of_forall fun ω ↦
       Finset.sum_coe_sort (cls k) (fun i ↦ α i * X i ω))
@@ -499,7 +408,7 @@ theorem HasSubgaussianMGF.measureReal_abs_sum_mul_ge_le_of_chromatic_iIndepFun {
     [IsZeroOrProbabilityMeasure μ] {s : Finset ι} {color : ι → κ} {C : Finset κ}
     (hcol : ∀ i ∈ s, color i ∈ C) (α : ι → ℝ) {X : ι → Ω → ℝ} {c : ι → ℝ≥0}
     (hX : ∀ i ∈ s, HasSubgaussianMGF (X i) (c i) μ)
-    (hindep : ∀ k ∈ C, iIndepFun (fun i : {i : ι // i ∈ s ∧ color i = k} ↦ X i.1) μ)
+    (hindep : ∀ k ∈ C, iIndepFun (fun i : {i : ι // i ∈ s ∧ color i = k} ↦ X i.val) μ)
     {t : ℝ} (ht : 0 ≤ t) :
     μ.real {ω | t ≤ |∑ i ∈ s, α i * X i ω|} ≤
       2 * Real.exp (-t ^ 2 / (2 * (C.card : ℝ) * ∑ i ∈ s, α i ^ 2 * (c i : ℝ))) := by
@@ -521,16 +430,17 @@ theorem HasSubgaussianMGF.sum_mul_of_iIndepFun_blockSum {ι κ : Type*} [Decidab
     (hdisj : (K : Set κ).PairwiseDisjoint P) (hcover : K.biUnion P = s)
     {L : ℕ} (hcard : ∀ k ∈ K, (P k).card ≤ L) (α : ι → ℝ) {X : ι → Ω → ℝ} {c : ι → ℝ≥0}
     (hX : ∀ i ∈ s, HasSubgaussianMGF (X i) (c i) μ)
-    (hindep : iIndepFun (fun k : K ↦ fun ω ↦ ∑ i ∈ P k.1, α i * X i ω) μ) :
+    (hindep : iIndepFun (fun k : K ↦ fun ω ↦ ∑ i ∈ P k.val, α i * X i ω) μ) :
     HasSubgaussianMGF (fun ω ↦ ∑ i ∈ s, α i * X i ω)
       ((L : ℝ≥0) * ∑ i ∈ s, ‖α i‖₊ ^ 2 * c i) μ := by
   have : IsProbabilityMeasure μ := hindep.isProbabilityMeasure
-  let v (k : K) : ℝ≥0 := (L : ℝ≥0) * ∑ i ∈ P k.1, ‖α i‖₊ ^ 2 * c i
-  have hblk : ∀ k : K, HasSubgaussianMGF (fun ω ↦ ∑ i ∈ P k.1, α i * X i ω) (v k) μ := fun k ↦ by
-    have hmem : ∀ i ∈ P k.1, HasSubgaussianMGF (fun ω ↦ α i * X i ω) (‖α i‖₊ ^ 2 * c i) μ :=
-      fun i hi ↦ (hX i (hcover ▸ Finset.mem_biUnion.mpr ⟨k.1, k.2, hi⟩)).const_mul_nnnorm (α i)
-    refine hasSubgaussianMGF_mono_param (HasSubgaussianMGF.sum_le_card_mul hmem) ?_
-    exact mul_le_mul_left ((Nat.cast_le (α := ℝ≥0)).mpr (hcard k.1 k.2)) _
+  let v (k : K) : ℝ≥0 := (L : ℝ≥0) * ∑ i ∈ P k.val, ‖α i‖₊ ^ 2 * c i
+  have hblk : ∀ k : K, HasSubgaussianMGF (fun ω ↦ ∑ i ∈ P k.val, α i * X i ω) (v k) μ := fun k ↦ by
+    have hmem : ∀ i ∈ P k.val, HasSubgaussianMGF (fun ω ↦ α i * X i ω) (‖α i‖₊ ^ 2 * c i) μ :=
+      fun i hi ↦ (hX i (hcover ▸ Finset.mem_biUnion.mpr ⟨k.val, k.property, hi⟩)).const_mul_nnnorm
+          (α i)
+    refine (HasSubgaussianMGF.sum_le_card_mul hmem).mono ?_
+    exact mul_le_mul_left ((Nat.cast_le (α := ℝ≥0)).mpr (hcard k.val k.property)) _
   have hsum := HasSubgaussianMGF.sum_of_iIndepFun hindep (s := Finset.univ)
     (c := v) fun k _ ↦ hblk k
   have hv : ∑ k : K, v k = (L : ℝ≥0) * ∑ i ∈ s, ‖α i‖₊ ^ 2 * c i := by
@@ -551,16 +461,16 @@ theorem HasSubgaussianMGF.sum_mul_of_iIndepFun_blockTuple {ι κ : Type*} [Decid
     (hdisj : (K : Set κ).PairwiseDisjoint P) (hcover : K.biUnion P = s)
     {L : ℕ} (hcard : ∀ k ∈ K, (P k).card ≤ L) (α : ι → ℝ) {X : ι → Ω → ℝ} {c : ι → ℝ≥0}
     (hX : ∀ i ∈ s, HasSubgaussianMGF (X i) (c i) μ)
-    (hindep : iIndepFun (fun k : K ↦ fun ω (i : P k.1) ↦ X i.1 ω) μ) :
+    (hindep : iIndepFun (fun k : K ↦ fun ω (i : P k.val) ↦ X i.val ω) μ) :
     HasSubgaussianMGF (fun ω ↦ ∑ i ∈ s, α i * X i ω)
       ((L : ℝ≥0) * ∑ i ∈ s, ‖α i‖₊ ^ 2 * c i) μ := by
-  have hind_sum : iIndepFun (fun k : K ↦ fun ω ↦ ∑ i ∈ P k.1, α i * X i ω) μ := by
-    have hcomp := hindep.comp (fun (k : K) (z : P k.1 → ℝ) ↦ ∑ i : P k.1, α i.1 * z i)
+  have hind_sum : iIndepFun (fun k : K ↦ fun ω ↦ ∑ i ∈ P k.val, α i * X i ω) μ := by
+    have hcomp := hindep.comp (fun (k : K) (z : P k.val → ℝ) ↦ ∑ i : P k.val, α i.val * z i)
       fun k ↦ Finset.measurable_sum Finset.univ fun i _ ↦
         measurable_const.mul (measurable_pi_apply i)
     convert hcomp using 2 with k
     funext ω
-    exact (Finset.sum_coe_sort (P k.1) (fun i ↦ α i * X i ω)).symm
+    exact (Finset.sum_coe_sort (P k.val) (fun i ↦ α i * X i ω)).symm
   exact HasSubgaussianMGF.sum_mul_of_iIndepFun_blockSum hdisj hcover hcard α hX hind_sum
 
 /-- **Two-sided tail bound for independent bounded-size block sub-Gaussian sums**: under the
@@ -571,7 +481,7 @@ theorem HasSubgaussianMGF.measureReal_abs_sum_mul_ge_le_of_iIndepFun_blockSum {�
     (hdisj : (K : Set κ).PairwiseDisjoint P) (hcover : K.biUnion P = s)
     {L : ℕ} (hcard : ∀ k ∈ K, (P k).card ≤ L) (α : ι → ℝ) {X : ι → Ω → ℝ} {c : ι → ℝ≥0}
     (hX : ∀ i ∈ s, HasSubgaussianMGF (X i) (c i) μ)
-    (hindep : iIndepFun (fun k : K ↦ fun ω ↦ ∑ i ∈ P k.1, α i * X i ω) μ)
+    (hindep : iIndepFun (fun k : K ↦ fun ω ↦ ∑ i ∈ P k.val, α i * X i ω) μ)
     {t : ℝ} (ht : 0 ≤ t) :
     μ.real {ω | t ≤ |∑ i ∈ s, α i * X i ω|} ≤
       2 * Real.exp (-t ^ 2 / (2 * (L : ℝ) * ∑ i ∈ s, α i ^ 2 * (c i : ℝ))) := by
@@ -884,7 +794,7 @@ theorem exists_nontrivial_subgaussian_product_witness :
       (Measurable.of_discrete.aemeasurable) hbdd hmean
     rwa [show ((‖(1 : ℝ) - (-1)‖₊ / 2) ^ 2 : ℝ≥0) = 1 by ext; push_cast; norm_num] at h
   exact ⟨uniformBoolMeasure, X, hprob, by norm_num [X], hsub,
-    hsub.integrable_exp_mul_sq_subgaussian_product (by norm_num),
+    hsub.integrable_exp_mul_sq (by norm_num),
     hsub.integral_exp_mul_sq_le_three (by norm_num),
     hsub.integral_exp_mul_mul_le_three hsub (by norm_num)⟩
 

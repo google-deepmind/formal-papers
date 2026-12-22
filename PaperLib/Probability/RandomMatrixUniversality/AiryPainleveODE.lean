@@ -1059,7 +1059,7 @@ private lemma norm_sq_airyVec_le_exp {c : ℝ} (hc : 0 < c) :
           _ ≤ (C₀ * Real.exp (-c * (x + s))) ^ 2 :=
               pow_le_pow_left₀ (abs_nonneg _) (hAi _) 2
           _ = (C₀ ^ 2 * Real.exp (-(2 * c) * s)) * Real.exp (-(2 * c) * x) := by
-              rw [mul_pow, ← Real.exp_nat_mul, mul_assoc, ← Real.exp_add]
+              rw [mul_pow, ← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add]
               congr 2; push_cast; ring
     _ = C₀ ^ 2 / (2 * c) * Real.exp (-(2 * c) * s) := by
         rw [integral_const_mul, integral_exp_mul_Ioi (by linarith : -(2 * c) < 0) 0]
@@ -1209,7 +1209,7 @@ theorem integrableOn_airyq_sq {lam s₀ : ℝ} (hlam : 0 ≤ lam) (h : lam * air
   calc |airyq lam x| ^ 2 ≤ (C * Real.exp (-1 * x)) ^ 2 :=
         pow_le_pow_left₀ (abs_nonneg _) (hbd x hx.le) 2
     _ = C ^ 2 * Real.exp (-(2 : ℝ) * x) := by
-        rw [mul_pow, ← Real.exp_nat_mul]; congr 2; push_cast; ring
+        rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; push_cast; ring
 
 private lemma abs_mul_exp_neg_le_of_gt {s₀ x : ℝ} (hx : s₀ < x) :
     |x| * Real.exp (-1 * x) ≤ Real.exp (-1) + |s₀| * Real.exp (-s₀) := by
@@ -1398,7 +1398,7 @@ theorem airyGUELogDet_eq_neg_integral {lam s₀ : ℝ} (hlam : 0 ≤ lam)
               calc |airyq lam x| ^ 2 ≤ (C * Real.exp (-1 * x)) ^ 2 :=
                     pow_le_pow_left₀ (abs_nonneg _) (hbd x hx1) 2
                 _ = C ^ 2 * Real.exp (-(2 : ℝ) * x) := by
-                    rw [mul_pow, ← Real.exp_nat_mul]; congr 2; push_cast; ring
+                    rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; push_cast; ring
           _ = (C ^ 2 / 2) * Real.exp (-2 * t) := by
               rw [integral_const_mul, integral_exp_mul_Ioi (by norm_num : -(2 : ℝ) < 0) t]
               ring
@@ -1469,7 +1469,7 @@ theorem tracyWidomGOECdf_eq_sqrt_mul_exp (s : ℝ) :
   rw [tracyWidomGOECdf_eq_exp s, hL1, Real.exp_add,
     airyGUELogDet_eq_neg_integral zero_le_one (by simpa using hrad s)]
   congr 1
-  rw [← Real.sqrt_sq (Real.exp_pos _).le, ← Real.exp_nat_mul]
+  rw [← Real.sqrt_sq (Real.exp_pos _).le, ← Real.exp_natCast_mul]
   congr 2; push_cast; ring
 
 end ProbabilityTheory

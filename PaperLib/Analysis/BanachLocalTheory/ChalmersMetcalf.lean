@@ -47,6 +47,11 @@ three-dimensional hexagonal witnesses under standard Lean axioms.
   `NormedSpace.projectionConstant_zeroSumHyperplane_piLp_top_fin_three`: exact concrete evaluations
   giving `1` on the diagonal line in `ℓ_∞^2(ℝ)` and `4 / 3` on the zero-sum hexagonal plane in
   `ℓ_∞^3(ℝ)`.
+
+## References
+
+* Tomasz Kobos, *Spaces with the maximal projection constant revisited*, arXiv:2505.24526 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -200,8 +205,8 @@ theorem NormedSpace.exists_linearIsometry_lp_nat_top (E : Type*) [NormedAddCommG
     have : Nonempty B₁ := ⟨⟨0, Metric.mem_closedBall_self zero_le_one⟩⟩
     let g : ℕ → B₁ := TopologicalSpace.denseSeq B₁
     have hg : DenseRange g := TopologicalSpace.denseRange_denseSeq B₁
-    let f : ℕ → StrongDual 𝕜 E := fun k ↦ (g k).1
-    have hf_le : ∀ k, ‖f k‖ ≤ 1 := fun k ↦ mem_closedBall_zero_iff.1 (g k).2
+    let f : ℕ → StrongDual 𝕜 E := fun k ↦ (g k).val
+    have hf_le : ∀ k, ‖f k‖ ≤ 1 := fun k ↦ mem_closedBall_zero_iff.1 (g k).property
     have hfx_le : ∀ (k : ℕ) (x : E), ‖f k x‖ ≤ ‖x‖ := fun k x ↦ by
       calc ‖f k x‖ ≤ ‖f k‖ * ‖x‖ := (f k).le_opNorm x
         _ ≤ 1 * ‖x‖ := mul_le_mul_of_nonneg_right (hf_le k) (norm_nonneg x)
@@ -336,24 +341,25 @@ theorem norm_trace_le_relativeProjectionConstant_piLp_top {ι : Type*} [Fintype 
     apply LinearMap.ext
     intro x
     apply Subtype.ext
-    have hEx : (⟨E x.1, hE x.1 x.2⟩ : X) = P (E x.1) := (hP ⟨E x.1, hE x.1 x.2⟩).symm
-    have hsum_x : E x.1 = ∑ i : ι, x.1 i • E (PiLp.single ∞ i (1 : 𝕜)) := by
-      conv_lhs => rw [piLp_top_eq_sum_single x.1]
+    have hEx : (⟨E x.val, hE x.val x.property⟩ : X) = P (E x.val) :=
+      (hP ⟨E x.val, hE x.val x.property⟩).symm
+    have hsum_x : E x.val = ∑ i : ι, x.val i • E (PiLp.single ∞ i (1 : 𝕜)) := by
+      conv_lhs => rw [piLp_top_eq_sum_single x.val]
       simp [map_sum, map_smul]
-    change (⟨E x.1, hE x.1 x.2⟩ : X).1 = _
+    change (⟨E x.val, hE x.val x.property⟩ : X).val = _
     rw [hEx, hsum_x, map_sum]
     simp [coordX]
   have htr : LinearMap.trace 𝕜 X (E.restrict hE) =
-      ∑ i : ι, (P (E (PiLp.single ∞ i (1 : 𝕜)))).1 i := by
+      ∑ i : ι, (P (E (PiLp.single ∞ i (1 : 𝕜)))).val i := by
     rw [hdecomp, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     exact LinearMap.trace_smulRight_comp (coordX i) (P (E (PiLp.single ∞ i (1 : 𝕜))))
   rw [htr]
-  calc ‖∑ i : ι, (P (E (PiLp.single ∞ i (1 : 𝕜)))).1 i‖
-      ≤ ∑ i : ι, ‖(P (E (PiLp.single ∞ i (1 : 𝕜)))).1 i‖ := norm_sum_le _ _
+  calc ‖∑ i : ι, (P (E (PiLp.single ∞ i (1 : 𝕜)))).val i‖
+      ≤ ∑ i : ι, ‖(P (E (PiLp.single ∞ i (1 : 𝕜)))).val i‖ := norm_sum_le _ _
     _ ≤ ∑ i : ι, ‖P (E (PiLp.single ∞ i (1 : 𝕜)))‖ := by
         gcongr with i
-        exact PiLp.norm_apply_le (P (E (PiLp.single ∞ i (1 : 𝕜)))).1 i
+        exact PiLp.norm_apply_le (P (E (PiLp.single ∞ i (1 : 𝕜)))).val i
     _ ≤ ∑ i : ι, ‖P‖ * ‖E (PiLp.single ∞ i (1 : 𝕜))‖ := by
         gcongr with i
         exact P.le_opNorm _
@@ -428,7 +434,7 @@ theorem exists_chalmersMetcalf_piLp_top {ι : Type*} [Fintype ι] [Nonempty ι] 
     obtain ⟨P₀, hP₀, _⟩ := X.relativeProjectionConstant_lt_iff.1 hlt_top
     let B := Y →L[𝕜] Y
     let Q₀ : B := X.subtypeL.comp P₀
-    have hQ₀_mem : ∀ z : Y, Q₀ z ∈ X := fun z ↦ (P₀ z).2
+    have hQ₀_mem : ∀ z : Y, Q₀ z ∈ X := fun z ↦ (P₀ z).property
     have hQ₀_id : ∀ x ∈ X, Q₀ x = x := fun x hx ↦ congrArg Subtype.val (hP₀ ⟨x, hx⟩)
     let V₀ : Submodule 𝕜 B :=
       { carrier := {S : B | (∀ z, S z ∈ X) ∧ ∀ x ∈ X, S x = 0}
@@ -437,39 +443,41 @@ theorem exists_chalmersMetcalf_piLp_top {ι : Type*} [Fintype ι] [Nonempty ι] 
         zero_mem' := ⟨fun _ ↦ X.zero_mem, fun _ _ ↦ rfl⟩
         smul_mem' := fun c _ ha ↦ ⟨fun z ↦ X.smul_mem c (ha.1 z),
           fun x hx ↦ by simp [ha.2 x hx]⟩ }
-    have hlam_le_add : ∀ S : V₀, lam ≤ ‖Q₀ + S.1‖ := by
+    have hlam_le_add : ∀ S : V₀, lam ≤ ‖Q₀ + S.val‖ := by
       intro S
-      let P_S : Y →L[𝕜] X := (Q₀ + S.1).codRestrict X fun z ↦ X.add_mem (hQ₀_mem z) (S.2.1 z)
+      let P_S : Y →L[𝕜] X :=
+        (Q₀ + S.val).codRestrict X fun z ↦ X.add_mem (hQ₀_mem z) (S.property.1 z)
       have hP_S : ∀ y : X, P_S y = y := by
         intro y
         apply Subtype.ext
-        change Q₀ y.1 + S.1 y.1 = y.1
-        rw [hQ₀_id y.1 y.2, S.2.2 y.1 y.2, add_zero]
+        change Q₀ y.val + S.val y.val = y.val
+        rw [hQ₀_id y.val y.property, S.property.2 y.val y.property, add_zero]
       have hle_enorm : ENNReal.ofReal lam ≤ ‖P_S‖ₑ := by
         rw [hofReal_lam]
         exact X.relativeProjectionConstant_le_of_retraction P_S hP_S
       rw [← ofReal_norm] at hle_enorm
       have hle_P : lam ≤ ‖P_S‖ := (ENNReal.ofReal_le_ofReal_iff (norm_nonneg P_S)).1 hle_enorm
       refine hle_P.trans (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun z ↦ ?_)
-      exact (Q₀ + S.1).le_opNorm z
+      exact (Q₀ + S.val).le_opNorm z
     let W_lin : (𝕜 × V₀) →ₗ[𝕜] B :=
-      { toFun := fun p ↦ p.1 • Q₀ + p.2.1
+      { toFun := fun p ↦ p.1 • Q₀ + p.2.val
         map_add' := fun p q ↦ by simp [add_smul]; abel
         map_smul' := fun c p ↦ by simp [smul_add, mul_smul] }
     have hW_inj : Function.Injective W_lin := by
       intro p q hpq
       obtain ⟨y₀, hy₀⟩ := exists_ne (0 : X)
       have hy₀_val : (y₀ : Y) ≠ 0 := fun h ↦ hy₀ (Subtype.ext h)
-      have heval : W_lin (p - q) y₀.1 = 0 := by
+      have heval : W_lin (p - q) y₀.val = 0 := by
         rw [map_sub, hpq, sub_self, zero_apply]
-      have hsub : (p.1 - q.1) • y₀.1 = 0 := by
-        change (p.1 - q.1) • Q₀ y₀.1 + (p.2.1 y₀.1 - q.2.1 y₀.1) = 0 at heval
-        rw [hQ₀_id y₀.1 y₀.2, p.2.2.2 y₀.1 y₀.2, q.2.2.2 y₀.1 y₀.2, sub_zero, add_zero] at heval
+      have hsub : (p.1 - q.1) • y₀.val = 0 := by
+        change (p.1 - q.1) • Q₀ y₀.val + (p.2.val y₀.val - q.2.val y₀.val) = 0 at heval
+        rw [hQ₀_id y₀.val y₀.property, p.2.property.2 y₀.val y₀.property,
+          q.2.property.2 y₀.val y₀.property, sub_zero, add_zero] at heval
         exact heval
       have hc : p.1 = q.1 := sub_eq_zero.1 ((smul_eq_zero.1 hsub).resolve_right hy₀_val)
       have hS : p.2 = q.2 := by
         apply Subtype.ext
-        have hW : p.1 • Q₀ + p.2.1 = q.1 • Q₀ + q.2.1 := hpq
+        have hW : p.1 • Q₀ + p.2.val = q.1 • Q₀ + q.2.val := hpq
         rw [hc] at hW
         exact add_left_cancel hW
       exact Prod.ext hc hS
@@ -480,7 +488,7 @@ theorem exists_chalmersMetcalf_piLp_top {ι : Type*} [Fintype ι] [Nonempty ι] 
       intro u
       rw [one_mul]
       set p := eW.symm u
-      have hu : (u : B) = p.1 • Q₀ + p.2.1 := by
+      have hu : (u : B) = p.1 • Q₀ + p.2.val := by
         have := congrArg Subtype.val (eW.apply_symm_apply u)
         exact this.symm
       change ‖p.1 • (lam : 𝕜)‖ ≤ ‖(u : B)‖
@@ -488,10 +496,10 @@ theorem exists_chalmersMetcalf_piLp_top {ι : Type*} [Fintype ι] [Nonempty ι] 
       · simp [hp1]
       · calc ‖p.1 • (lam : 𝕜)‖ = ‖p.1‖ * ‖(lam : 𝕜)‖ := norm_smul _ _
           _ = ‖p.1‖ * lam := by rw [RCLike.norm_ofReal, abs_of_pos hlam_pos]
-          _ ≤ ‖p.1‖ * ‖Q₀ + (p.1⁻¹ • p.2).1‖ :=
+          _ ≤ ‖p.1‖ * ‖Q₀ + (p.1⁻¹ • p.2).val‖ :=
               mul_le_mul_of_nonneg_left (hlam_le_add (p.1⁻¹ • p.2)) (norm_nonneg p.1)
-          _ = ‖p.1 • (Q₀ + p.1⁻¹ • p.2.1)‖ := (norm_smul p.1 _).symm
-          _ = ‖p.1 • Q₀ + p.2.1‖ := by rw [smul_add, smul_inv_smul₀ hp1]
+          _ = ‖p.1 • (Q₀ + p.1⁻¹ • p.2.val)‖ := (norm_smul p.1 _).symm
+          _ = ‖p.1 • Q₀ + p.2.val‖ := by rw [smul_add, smul_inv_smul₀ hp1]
           _ = ‖(u : B)‖ := by rw [hu]
     let ψ : LinearMap.range W_lin →L[𝕜] 𝕜 := ψ_lin.mkContinuous 1 hψ_bound
     obtain ⟨Φ, hΦ_ext, hΦ_norm⟩ := exists_extension_norm_eq (LinearMap.range W_lin) ψ
@@ -605,8 +613,8 @@ theorem exists_chalmersMetcalf_piLp_top {ι : Type*} [Fintype ι] [Nonempty ι] 
         apply LinearMap.ext
         intro y
         apply Subtype.ext
-        change E (Q₀ y.1) = E y.1
-        rw [hQ₀_id y.1 y.2]
+        change E (Q₀ y.val) = E y.val
+        rw [hQ₀_id y.val y.property]
       have hfg : X.subtype.comp g = E.comp Q₀.toLinearMap := by
         ext z
         rfl
@@ -753,7 +761,7 @@ theorem norm_trace_le_relativeProjectionConstant_lp_top_of_finset {ι : Type*}
   rw [← ofReal_norm]
   refine ENNReal.ofReal_le_ofReal ?_
   let coordX : ι → X →ₗ[𝕜] 𝕜 := fun k ↦
-    { toFun := fun x ↦ (x.1 : ι → 𝕜) k
+    { toFun := fun x ↦ (x.val : ι → 𝕜) k
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hdecomp : E.toLinearMap.restrict hEX =
@@ -761,23 +769,24 @@ theorem norm_trace_le_relativeProjectionConstant_lp_top_of_finset {ι : Type*}
     apply LinearMap.ext
     intro x
     apply Subtype.ext
-    have hEx : (⟨E x.1, hEX x.1 x.2⟩ : X) = P (E x.1) := (hP ⟨E x.1, hEX x.1 x.2⟩).symm
-    change (⟨E x.1, hEX x.1 x.2⟩ : X).1 = _
-    rw [hEx, hE_def x.1, map_sum, LinearMap.sum_apply]
-    change (∑ k ∈ s, P ((x.1 : ι → 𝕜) k • y k)).1 = (∑ k ∈ s, (x.1 : ι → 𝕜) k • P (y k)).1
+    have hEx : (⟨E x.val, hEX x.val x.property⟩ : X) = P (E x.val) :=
+      (hP ⟨E x.val, hEX x.val x.property⟩).symm
+    change (⟨E x.val, hEX x.val x.property⟩ : X).val = _
+    rw [hEx, hE_def x.val, map_sum, LinearMap.sum_apply]
+    change (∑ k ∈ s, P ((x.val : ι → 𝕜) k • y k)).val = (∑ k ∈ s, (x.val : ι → 𝕜) k • P (y k)).val
     congr 1
     exact Finset.sum_congr rfl fun k _ ↦ map_smul P _ _
   have htr : LinearMap.trace 𝕜 X (E.toLinearMap.restrict hEX) =
-      ∑ k ∈ s, ((P (y k)).1 : ι → 𝕜) k := by
+      ∑ k ∈ s, ((P (y k)).val : ι → 𝕜) k := by
     rw [hdecomp, map_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     exact LinearMap.trace_smulRight_comp (coordX k) (P (y k))
   rw [htr]
-  calc ‖∑ k ∈ s, ((P (y k)).1 : ι → 𝕜) k‖
-      ≤ ∑ k ∈ s, ‖((P (y k)).1 : ι → 𝕜) k‖ := norm_sum_le _ _
+  calc ‖∑ k ∈ s, ((P (y k)).val : ι → 𝕜) k‖
+      ≤ ∑ k ∈ s, ‖((P (y k)).val : ι → 𝕜) k‖ := norm_sum_le _ _
     _ ≤ ∑ k ∈ s, ‖P (y k)‖ := by
         gcongr with k
-        exact lp.norm_apply_le_norm ENNReal.top_ne_zero (P (y k)).1 k
+        exact lp.norm_apply_le_norm ENNReal.top_ne_zero (P (y k)).val k
     _ ≤ ∑ k ∈ s, ‖P‖ * ‖y k‖ := by
         gcongr with k
         exact P.le_opNorm (y k)
@@ -951,7 +960,7 @@ theorem relativeProjectionConstant_zeroSumHyperplane_piLp_top_fin_three :
       apply LinearMap.ext
       intro y
       apply Subtype.ext
-      exact hEx_eq y.1 y.2
+      exact hEx_eq y.val y.property
     have htr : ‖LinearMap.trace ℝ X (E.restrict hE)‖ = 4 / 3 := by
       rw [hrest, map_smul, LinearMap.trace_id, hdim]
       norm_num

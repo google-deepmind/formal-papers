@@ -63,6 +63,12 @@ Klein–Gordon, and generalized Tricomi lifespan analysis:
   `Real.exists_bound_of_superlinear_geomAffineSeq_zero_small`,
   `Real.exists_bound_of_superlinear_geomAffineSeq_one_small`: Kato–Zhou–Takamura superlinear
   blow-up contradiction theorems and small-data non-vacuity witnesses.
+
+## References
+
+* Shunsuke Kitamura, Katsuaki Morisawa, Hiroyuki Takamura, *The lifespan of classical solutions
+  of semilinear wave equations with spatial weights and compactly supported data in one space
+  dimension*, arXiv:2103.08156 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -387,13 +393,13 @@ theorem lt_invMulLogPow_iff {p s y : ℝ} (hp : 0 ≤ p) (hs : 0 ≤ s) (hy : 0 
 /-- For `0 ≤ p`, `Real.mulLogPow p` restricts to an order isomorphism `[0, ∞) ≃o [0, ∞)` with
 inverse `Real.invMulLogPow p`. -/
 def mulLogPowOrderIso {p : ℝ} (hp : 0 ≤ p) : Ici (0 : ℝ) ≃o Ici (0 : ℝ) where
-  toFun s := ⟨mulLogPow p s.1, mapsTo_mulLogPow p s.2⟩
-  invFun y := ⟨invMulLogPow p y.1, invMulLogPow_nonneg hp y.2⟩
-  left_inv s := Subtype.ext (invMulLogPow_mulLogPow hp s.2)
-  right_inv y := Subtype.ext (mulLogPow_invMulLogPow hp y.2)
+  toFun s := ⟨mulLogPow p s.val, mapsTo_mulLogPow p s.property⟩
+  invFun y := ⟨invMulLogPow p y.val, invMulLogPow_nonneg hp y.property⟩
+  left_inv s := Subtype.ext (invMulLogPow_mulLogPow hp s.property)
+  right_inv y := Subtype.ext (mulLogPow_invMulLogPow hp y.property)
   map_rel_iff' {u v} := by
-    change mulLogPow p u.1 ≤ mulLogPow p v.1 ↔ u.1 ≤ v.1
-    exact (strictMonoOn_mulLogPow hp).le_iff_le u.2 v.2
+    change mulLogPow p u.val ≤ mulLogPow p v.val ↔ u.val ≤ v.val
+    exact (strictMonoOn_mulLogPow hp).le_iff_le u.property v.property
 
 /-- Forward coercion of `Real.mulLogPowOrderIso` equals `Real.mulLogPow`. -/
 @[simp, grind =]
@@ -409,7 +415,7 @@ theorem mulLogPowOrderIso_symm_coe {p : ℝ} (hp : 0 ≤ p) (y : Ici (0 : ℝ)) 
 theorem continuousOn_invMulLogPow {p : ℝ} (hp : 0 ≤ p) :
     ContinuousOn (invMulLogPow p) (Ici 0) := by
   rw [continuousOn_iff_continuous_domRestrict]
-  exact continuous_subtype_val.comp (mulLogPowOrderIso hp).toHomeomorph.symm.continuous
+  exact continuous_subtypeVal.comp (mulLogPowOrderIso hp).toHomeomorph.symm.continuous
 
 /-- For `0 ≤ p` and `0 < y`, `invMulLogPow p` is continuous at `y`. -/
 theorem continuousAt_invMulLogPow {p y : ℝ} (hp : 0 ≤ p) (hy : 0 < y) :

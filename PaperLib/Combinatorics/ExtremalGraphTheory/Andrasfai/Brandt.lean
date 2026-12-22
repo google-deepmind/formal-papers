@@ -69,6 +69,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 * S. Brandt, *On the Structure of Dense Triangle-Free Graphs*, Combinatorics, Probability and
   Computing **8** (1999), 237–245, `doi:10.1017/s0963548399003831`.
 * S. Jukna, *Extremal Combinatorics*, Springer, 2011, `doi:10.1007/978-3-642-17364-6`.
+* Fábio Botler, Cristina G. Fernandes, Carla N. Lintzmayer, Rui A. Lopes, Suchismita Mishra, et
+  al., *Immersions of large cliques in graphs with independence number 2 and bounded maximum
+  degree*, arXiv:2506.09768 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -299,13 +302,13 @@ instance instDecidableRelWeightedGrotzschGraphAdj : DecidableRel weightedGrotzsc
 /-- The $29$-vertex weighted Grötzsch blow-up is triangle-free. -/
 theorem cliqueFree_three_weightedGrotzschGraph : weightedGrotzschGraph.CliqueFree 3 := by
   intro s hs
-  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.2
+  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.card_eq
   have h1 : grotzschGraph.Adj (weightedGrotzschProj a) (weightedGrotzschProj b) :=
-    hs.1 (by simp) (by simp) hab
+    hs.isClique (by simp) (by simp) hab
   have h2 : grotzschGraph.Adj (weightedGrotzschProj a) (weightedGrotzschProj c) :=
-    hs.1 (by simp) (by simp) hac
+    hs.isClique (by simp) (by simp) hac
   have h3 : grotzschGraph.Adj (weightedGrotzschProj b) (weightedGrotzschProj c) :=
-    hs.1 (by simp) (by simp) hbc
+    hs.isClique (by simp) (by simp) hbc
   exact not_adj_of_cliqueFree_three cliqueFree_three_grotzschGraph h1 h2 h3
 
 private lemma card_fiber_weightedGrotzschProj (i : Fin 11) :
@@ -386,22 +389,22 @@ theorem Iso.isMaximalTriangleFree_iff {V W : Type*} {G : SimpleGraph V} {H : Sim
   · rintro ⟨htf, hmax⟩
     refine ⟨?_, fun u v huv hna ↦ ?_⟩
     · intro s hs
-      obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.2
+      obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.card_eq
       exact not_adj_of_cliqueFree_three htf
-        (e.symm.map_rel_iff.mpr (hs.1 (by simp) (by simp) hab))
-        (e.symm.map_rel_iff.mpr (hs.1 (by simp) (by simp) hac))
-        (e.symm.map_rel_iff.mpr (hs.1 (by simp) (by simp) hbc))
+        (e.symm.map_rel_iff.mpr (hs.isClique (by simp) (by simp) hab))
+        (e.symm.map_rel_iff.mpr (hs.isClique (by simp) (by simp) hac))
+        (e.symm.map_rel_iff.mpr (hs.isClique (by simp) (by simp) hbc))
     · obtain ⟨w, hwu, hwv⟩ := hmax (e.symm u) (e.symm v) (e.symm.injective.ne huv)
         (fun h ↦ hna (by simpa using e.map_rel_iff.mpr h))
       exact ⟨e w, by simpa using e.map_rel_iff.mpr hwu, by simpa using e.map_rel_iff.mpr hwv⟩
   · rintro ⟨htf, hmax⟩
     refine ⟨?_, fun u v huv hna ↦ ?_⟩
     · intro s hs
-      obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.2
+      obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.card_eq
       exact not_adj_of_cliqueFree_three htf
-        (e.map_rel_iff.mpr (hs.1 (by simp) (by simp) hab))
-        (e.map_rel_iff.mpr (hs.1 (by simp) (by simp) hac))
-        (e.map_rel_iff.mpr (hs.1 (by simp) (by simp) hbc))
+        (e.map_rel_iff.mpr (hs.isClique (by simp) (by simp) hab))
+        (e.map_rel_iff.mpr (hs.isClique (by simp) (by simp) hac))
+        (e.map_rel_iff.mpr (hs.isClique (by simp) (by simp) hbc))
     · obtain ⟨w, hwu, hwv⟩ := hmax (e u) (e v) (e.injective.ne huv)
         (fun h ↦ hna (e.map_rel_iff.mp h))
       exact ⟨e.symm w, by simpa using e.symm.map_rel_iff.mpr hwu,
@@ -413,9 +416,9 @@ theorem isMaximalTriangleFree_cycleGraph_five : IsMaximalTriangleFree (cycleGrap
   have htf5 : ∀ a b c : Fin 5,
       ¬ ((cycleGraph 5).Adj a b ∧ (cycleGraph 5).Adj a c ∧ (cycleGraph 5).Adj b c) := by decide
   intro s hs
-  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.2
-  exact htf5 a b c ⟨hs.1 (by simp) (by simp) hab, hs.1 (by simp) (by simp) hac,
-    hs.1 (by simp) (by simp) hbc⟩
+  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.card_eq
+  exact htf5 a b c ⟨hs.isClique (by simp) (by simp) hab, hs.isClique (by simp) (by simp) hac,
+    hs.isClique (by simp) (by simp) hbc⟩
 
 /-- Positive nontrivial witness for `PaperLib.SimpleGraph.IsMaximalTriangleFree`. -/
 theorem exists_nontrivial_isMaximalTriangleFree :
@@ -465,10 +468,10 @@ theorem exists_maximal_cliqueFree_three_le {V : Type*} [Finite V] {G : SimpleGra
       have hle₁ : H ≤ H₁ := fun _ _ hxy ↦ Or.inl hxy
       have htf₁ : H₁.CliqueFree 3 := by
         intro s hs
-        obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.2
-        have h1 : H₁.Adj a b := hs.1 (by simp) (by simp) hab
-        have h2 : H₁.Adj a c := hs.1 (by simp) (by simp) hac
-        have h3 : H₁.Adj b c := hs.1 (by simp) (by simp) hbc
+        obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.card_eq
+        have h1 : H₁.Adj a b := hs.isClique (by simp) (by simp) hab
+        have h2 : H₁.Adj a c := hs.isClique (by simp) (by simp) hac
+        have h3 : H₁.Adj b c := hs.isClique (by simp) (by simp) hbc
         have hstep : ∀ x y z : V, x ≠ y → x ≠ z → y ≠ z →
             ((x = u ∧ y = v) ∨ (x = v ∧ y = u)) → H₁.Adj x z → H₁.Adj y z → False := by
           intro x y z _ hxz hyz hpair hxz' hyz'

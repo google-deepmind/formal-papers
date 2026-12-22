@@ -41,6 +41,12 @@ automorphism group of the two-dimensional cyclic non-Lie left Leibniz algebra `C
   `CyclicLeibniz.mem_range_toGLMonoidHom_basis_iff`,
   `CyclicLeibniz.exists_aut_mul_ne_mul_rat`: basis and full matrix-group determination of
   `Aut R (CyclicLeibniz R)`, witnessing non-commutativity over `ℚ`.
+
+## References
+
+* Leonid A. Kurdachenko, Oleksandr O. Pypka, Igor Ya. Subbotin, *Some three-dimensional
+  non-nilpotent Leibniz algebras: automorphism groups*, arXiv:2407.14692 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -488,12 +494,12 @@ theorem map_lowerCentralSeries (e : LeibnizEquiv R L₁ L₂) (ν : Ordinal.{v})
     · rintro ⟨z, hz, hze⟩ μ
       have hzx : z = x := e.injective hze
       subst hzx
-      rw [← lowerCentralSeries_def, ← ih μ.1 μ.2]
+      rw [← lowerCentralSeries_def, ← ih μ.val μ.property]
       exact Submodule.mem_map_of_mem (hz μ)
     · intro hx
       refine ⟨x, fun μ ↦ ?_, rfl⟩
       have hμ := hx μ
-      rw [← lowerCentralSeries_def, ← ih μ.1 μ.2, Submodule.mem_map] at hμ
+      rw [← lowerCentralSeries_def, ← ih μ.val μ.property, Submodule.mem_map] at hμ
       obtain ⟨z, hz, hze⟩ := hμ
       exact e.injective hze ▸ hz
 
@@ -848,13 +854,13 @@ noncomputable def mulEquivRangeGL (b : Module.Basis n R L) :
     Aut R L ≃* (toGLMonoidHom b).range where
   toFun := (toGLMonoidHom b).rangeRestrict
   invFun M :=
-    LeibnizEquiv.mkOfBasis b (Matrix.toLinOfInv b b M.1.val_inv M.1.inv_val)
-      ((mem_range_toGLMonoidHom_iff b).mp M.2)
+    LeibnizEquiv.mkOfBasis b (Matrix.toLinOfInv b b M.val.val_inv M.val.inv_val)
+      ((mem_range_toGLMonoidHom_iff b).mp M.property)
   left_inv f := by
     ext x
     change Matrix.toLin b b (toMatrixMonoidHom b f) x = f x
     exact toLin_toMatrixMonoidHom_apply b f x
-  right_inv M := Subtype.ext <| Units.ext <| LinearMap.toMatrix_toLin b b (M.1 : Matrix n n R)
+  right_inv M := Subtype.ext <| Units.ext <| LinearMap.toMatrix_toLin b b (M.val : Matrix n n R)
   map_mul' f g := map_mul (toGLMonoidHom b).rangeRestrict f g
 
 @[simp] theorem mulEquivRangeGL_apply (b : Module.Basis n R L) (f : Aut R L) :
@@ -862,11 +868,11 @@ noncomputable def mulEquivRangeGL (b : Module.Basis n R L) :
 
 @[simp] theorem mulEquivRangeGL_symm_apply (b : Module.Basis n R L)
     (M : (toGLMonoidHom b).range) (x : L) :
-    (mulEquivRangeGL b).symm M x = Matrix.toLin b b (M.1 : Matrix n n R) x := rfl
+    (mulEquivRangeGL b).symm M x = Matrix.toLin b b (M.val : Matrix n n R) x := rfl
 
 @[simp] theorem toGLMonoidHom_mulEquivRangeGL_symm (b : Module.Basis n R L)
     (M : (toGLMonoidHom b).range) :
-    toGLMonoidHom b ((mulEquivRangeGL b).symm M) = M.1 :=
+    toGLMonoidHom b ((mulEquivRangeGL b).symm M) = M.val :=
   congrArg Subtype.val ((mulEquivRangeGL b).apply_symm_apply M)
 
 end MatrixRepresentations

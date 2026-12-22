@@ -43,6 +43,12 @@ component characterizations, `SimpleGraph.toMultiHypergraph`, and finite `Fin 3`
   `SimpleGraph.cutCard_toMultiHypergraph_eq_sum`
 - `MultiHypergraph.discThreeWitness`, `MultiHypergraph.pathThreeWitness`,
   `MultiHypergraph.exists_cut_and_component_witnesses`
+
+## References
+
+* Lars Gottesbüren, Michael Hamann, Sebastian Schlag, Dorothea Wagner, *Advanced Flow-Based
+  Multilevel Hypergraph Partitioning*, arXiv:2003.12110 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -317,9 +323,9 @@ theorem isConnected_iff_componentCount_eq_one (H : MultiHypergraph V E) :
       fun hC ↦ ⟨u₀, hu₀, hC ▸ Finset.Subset.antisymm (H.componentOf_subset_verts u₀)
         fun v hv ↦ mem_componentOf_iff.mpr (hreach hu₀ hv)⟩⟩
   · rintro ⟨C, hC⟩
-    have hne : H.verts.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+    have hne : H.verts.Nonempty := Finset.ne_empty_iff_nonempty.mp fun hemp ↦ by
       have : H.components = ∅ := by simp [components_def, hemp]
-      rw [hC] at this; exact Finset.singleton_ne_empty C this
+      rw [hC] at this; exact (Finset.singleton_nonempty C).ne_empty this
     refine ⟨hne, fun u hu v hv ↦ (H.componentOf_eq_componentOf_iff hu).mp ?_⟩
     have huC : H.componentOf u = C :=
       Finset.mem_singleton.mp (hC ▸ mem_components_iff.mpr ⟨u, hu, rfl⟩)
@@ -681,10 +687,10 @@ private lemma isTerminalCut_iff_tauCeti {H : MultiHypergraph V E} {S T A : Finse
       Finset.disjoint_left.mpr fun x hxA hxT ↦
         Finset.disjoint_left.mp hAT (mem_toSubFinset_iff.mp hxA) (mem_toSubFinset_iff.mp hxT)⟩,
     fun ⟨hA, hSA, hAT⟩ ↦ ⟨hA, fun v hvS ↦ mem_toSubFinset_iff.mp
-        (hSA (mem_toSubFinset_iff.mpr (by exact hvS : (⟨v, hS hvS⟩ : H.verts).1 ∈ S))),
+        (hSA (mem_toSubFinset_iff.mpr (by exact hvS : (⟨v, hS hvS⟩ : H.verts).val ∈ S))),
       Finset.disjoint_left.mpr fun v hvA hvT ↦ Finset.disjoint_left.mp hAT
-        (mem_toSubFinset_iff.mpr (by exact hvA : (⟨v, hA hvA⟩ : H.verts).1 ∈ A))
-        (mem_toSubFinset_iff.mpr (by exact hvT : (⟨v, hA hvA⟩ : H.verts).1 ∈ T))⟩⟩
+        (mem_toSubFinset_iff.mpr (by exact hvA : (⟨v, hA hvA⟩ : H.verts).val ∈ A))
+        (mem_toSubFinset_iff.mpr (by exact hvT : (⟨v, hA hvA⟩ : H.verts).val ∈ T))⟩⟩
 
 /-- Equivalence between `H.IsMinTerminalCut` and `TauCeti.TerminalCut.IsMinimum` on `H.verts`. -/
 theorem isMinTerminalCut_iff_tauCeti [AddCommMonoid K] [Preorder K] {H : MultiHypergraph V E}
@@ -832,31 +838,31 @@ private lemma exists_isKPartition_from_finset_partition {H : MultiHypergraph V E
   classical
   let e : Fin #S ≃ S := S.equivFin.symm
   let idx : Fin #S → Fin k :=
-    fun j ↦ if hj : j.1 + 1 < k then ⟨j.1, by omega⟩ else ⟨k - 1, by omega⟩
+    fun j ↦ if hj : j.val + 1 < k then ⟨j.val, by omega⟩ else ⟨k - 1, by omega⟩
   let P : Fin k → Finset V := fun i ↦
     (Finset.univ.filter fun j : Fin #S ↦ idx j = i).biUnion fun j ↦ (e j : Finset V)
   have hidx_surj : ∀ i : Fin k, ∃ j : Fin #S, idx j = i := fun i ↦ by
-    refine ⟨⟨i.1, by omega⟩, ?_⟩
-    by_cases hi : i.1 + 1 < k
+    refine ⟨⟨i.val, by omega⟩, ?_⟩
+    by_cases hi : i.val + 1 < k
     · simp [idx, hi]
     · refine (dite_eq_right_iff.mpr fun h ↦ absurd h hi).trans (Fin.ext ?_); dsimp; omega
   have hP : H.IsKPartition P := by
     refine ⟨fun i ↦ ?_, fun i₁ i₂ hij ↦ ?_, ?_⟩
     · obtain ⟨j, rfl⟩ := hidx_surj i
       exact Finset.biUnion_nonempty.mpr
-        ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩, hne _ (e j).2⟩
+        ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩, hne _ (e j).property⟩
     · dsimp only [Function.onFun, P]; rw [Finset.disjoint_left]; intro v hv₁ hv₂
       rw [Finset.mem_biUnion] at hv₁ hv₂
       rcases hv₁ with ⟨j₁, hj₁, hv₁⟩; rcases hv₂ with ⟨j₂, hj₂, hv₂⟩
       rw [Finset.mem_filter] at hj₁ hj₂
       have hne_j : j₁ ≠ j₂ := fun h ↦ hij (hj₁.2.symm.trans (congrArg idx h |>.trans hj₂.2))
-      exact Finset.disjoint_left.mp (hdisj (e j₁).2 (e j₂).2
+      exact Finset.disjoint_left.mp (hdisj (e j₁).property (e j₂).property
         fun h ↦ hne_j (e.injective (Subtype.ext h))) hv₁ hv₂
     · ext v; rw [Subsingleton.elim (Classical.decEq V) inferInstance, Finset.mem_biUnion]
       refine ⟨fun ⟨i, _, hv⟩ ↦ ?_, fun hv ↦ ?_⟩
       · rw [Finset.mem_biUnion] at hv; rcases hv with ⟨j, _, hvj⟩
         rw [← hcov, Subsingleton.elim (Classical.decEq V) inferInstance]
-        exact Finset.mem_biUnion.mpr ⟨_, (e j).2, hvj⟩
+        exact Finset.mem_biUnion.mpr ⟨_, (e j).property, hvj⟩
       · rw [← hcov, Subsingleton.elim (Classical.decEq V) inferInstance, Finset.mem_biUnion] at hv
         rcases hv with ⟨C, hC, hvC⟩; let j := e.symm ⟨C, hC⟩
         refine ⟨idx j, Finset.mem_univ _, Finset.mem_biUnion.mpr
@@ -1203,7 +1209,7 @@ theorem isMinKCutSet_cutEdges_of_le_componentCount [AddCommMonoid K] [PartialOrd
     by_contra hne
     have hpos : 0 < ∑ e ∈ H.cutEdges A \ H.partitionCutEdges P, c e := Finset.sum_pos
       (fun e he ↦ hc e (H.cutEdges_subset_edges A (Finset.sdiff_subset he)))
-      (Finset.nonempty_iff_ne_empty.mpr hne)
+      (Finset.ne_empty_iff_nonempty.mp hne)
     have hlt : H.partitionCutVal c P < H.cutVal c A := by
       calc H.partitionCutVal c P = H.partitionCutVal c P + 0 := (add_zero _).symm
         _ < H.partitionCutVal c P + ∑ e ∈ H.cutEdges A \ H.partitionCutEdges P, c e :=

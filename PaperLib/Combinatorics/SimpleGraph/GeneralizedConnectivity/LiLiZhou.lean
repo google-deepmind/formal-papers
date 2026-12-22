@@ -16,23 +16,29 @@ $\kappa(G)$ to generalized $3$-connectivity $\kappa_3(G)$ for finite simple grap
 
 ## Main results
 
-- `SimpleGraph.IsVertexConnected.le_genConnectivity_three`: if `G` is finite and
+- `SimpleGraph.IsVertexConnected.le_genConnectivity_three` and
+  `SimpleGraph.IsVertexConnected.le_generalizedConnectivity_three`: if `G` is finite and
   `(4 * k + r)`-vertex-connected with `r ≤ 3`, then
-  `((3 * k + (r + 1) / 2 : ℕ) : ℕ∞) ≤ G.genConnectivity 3`.
-- `SimpleGraph.le_genConnectivity_three_of_le_vertexConnectivity` and
-  `SimpleGraph.le_genConnectivity_three_of_vertexConnectivity_eq`: formulations in terms of
-  `G.vertexConnectivity`.
+  `((3 * k + (r + 1) / 2 : ℕ) : ℕ∞) ≤ G.genConnectivity 3` (and
+  `3 * k + (r + 1) / 2 ≤ G.generalizedConnectivity 3` when `3 ≤ Nat.card V`).
+- `SimpleGraph.le_genConnectivity_three_of_le_vertexConnectivity`,
+  `SimpleGraph.le_genConnectivity_three_of_vertexConnectivity_eq`, and their
+  `generalizedConnectivity` counterparts in terms of `G.vertexConnectivity`.
 - Concrete sharpness witnesses across all four residue classes modulo `4`:
-  `SimpleGraph.genConnectivity_top_fin_five_three` ($\kappa_3(K_5) = 3$, $r = 0$),
-  `SimpleGraph.genConnectivity_top_fin_six_three` ($\kappa_3(K_6) = 4$, $r = 1$),
+  `SimpleGraph.genConnectivity_top_fin_five_three` / `generalizedConnectivity_top_fin_five_three`
+  ($\kappa_3(K_5) = 3$, $r = 0$),
+  `SimpleGraph.genConnectivity_top_fin_six_three` / `generalizedConnectivity_top_fin_six_three`
+  ($\kappa_3(K_6) = 4$, $r = 1$),
   `SimpleGraph.genConnectivity_top_fin_three_three` ($\kappa_3(K_3) = 1$, $r = 2$), and
-  `SimpleGraph.genConnectivity_completeBipartite_three_three_three` ($\kappa_3(K_{3,3}) = 2$,
-  $r = 3$).
+  `SimpleGraph.genConnectivity_completeBipartite_three_three_three` /
+  `generalizedConnectivity_completeBipartite_three_three_three` ($\kappa_3(K_{3,3}) = 2$, $r = 3$).
 
 ## References
 
 * S. Li, X. Li, and W. Zhou, *Sharp bounds for the generalized connectivity $\kappa_3(G)$*,
   Discrete Mathematics 310 (2010), 2147–2163.
+* Jing Wang, Zuozheng Zhang, Yuanqiu Huang, *The generalized 3-connectivity of burnt pancake
+  graphs and godan graphs*, arXiv:2211.05619 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -555,25 +561,25 @@ private lemma assemble_trees_from_three_piles {V : Type*} {G : SimpleGraph V}
         | .inr (.inr (.inr i)) => (Pyz i).toSubgraph.verts) ⊆ ({x, y, z} : Set V))
     {a b c : ℕ} (hab : a + b ≤ B_cnt) (hac : a + c ≤ X_cnt) (hbc : b + c ≤ Y_cnt) :
     ∃ T : (Fin n₁ ⊕ Fin a ⊕ Fin b ⊕ Fin c) → G.Subgraph,
-      G.InternallyEdgeDisjointTrees ({x, y, z} : Set V) T := by
+      G.IsInternallyDisjointSteinerFamily ({x, y, z} : Set V) T := by
   let pieceVerts : Fin n₁ ⊕ Fin B_cnt ⊕ Fin X_cnt ⊕ Fin Y_cnt → Set V
     | .inl i => (Tree₁ i).verts | .inr (.inl i) => (Pxy i).toSubgraph.verts
     | .inr (.inr (.inl i)) => (Pxz i).toSubgraph.verts
     | .inr (.inr (.inr i)) => (Pyz i).toSubgraph.verts
   let T : (Fin n₁ ⊕ Fin a ⊕ Fin b ⊕ Fin c) → G.Subgraph
     | .inl i => Tree₁ i
-    | .inr (.inl i) => (Pxy ⟨i.1, by omega⟩).toSubgraph ⊔ (Pxz ⟨i.1, by omega⟩).toSubgraph
+    | .inr (.inl i) => (Pxy ⟨i.val, by omega⟩).toSubgraph ⊔ (Pxz ⟨i.val, by omega⟩).toSubgraph
     | .inr (.inr (.inl i)) =>
-      (Pxy ⟨a + i.1, by omega⟩).toSubgraph ⊔ (Pyz ⟨i.1, by omega⟩).toSubgraph
+      (Pxy ⟨a + i.val, by omega⟩).toSubgraph ⊔ (Pyz ⟨i.val, by omega⟩).toSubgraph
     | .inr (.inr (.inr i)) =>
-      (Pxz ⟨a + i.1, by omega⟩).toSubgraph ⊔ (Pyz ⟨b + i.1, by omega⟩).reverse.toSubgraph
+      (Pxz ⟨a + i.val, by omega⟩).toSubgraph ⊔ (Pyz ⟨b + i.val, by omega⟩).reverse.toSubgraph
   have hT_sub : ∀ idx, (T idx).IsSubtree := by
     rintro (i | i | i | i)
     · exact (hTree₁ i).1
     · refine ((hPxy _).1).isSubtree_toSubgraph.sup_isPath ((hPxz _).1)
         (Walk.start_mem_verts_toSubgraph _) fun w hw1 hw2 ↦ ?_
-      have hint := hdisj_verts (by simp : (Sum.inr (Sum.inl ⟨i.1, _⟩) :
-        Fin n₁ ⊕ Fin B_cnt ⊕ Fin X_cnt ⊕ Fin Y_cnt) ≠ Sum.inr (Sum.inr (Sum.inl ⟨i.1, _⟩)))
+      have hint := hdisj_verts (by simp : (Sum.inr (Sum.inl ⟨i.val, _⟩) :
+        Fin n₁ ⊕ Fin B_cnt ⊕ Fin X_cnt ⊕ Fin Y_cnt) ≠ Sum.inr (Sum.inr (Sum.inl ⟨i.val, _⟩)))
         ⟨hw2, ((Pxz _).mem_verts_toSubgraph).mpr hw1⟩
       rcases hint with rfl | rfl | rfl
       · rfl
@@ -581,8 +587,8 @@ private lemma assemble_trees_from_three_piles {V : Type*} {G : SimpleGraph V}
       · exact absurd (((Pxy _).mem_verts_toSubgraph).mp hw2) (hPxy _).2
     · refine ((hPxy _).1).isSubtree_toSubgraph.sup_isPath ((hPyz _).1)
         (Walk.end_mem_verts_toSubgraph _) fun w hw1 hw2 ↦ ?_
-      have hint := hdisj_verts (by simp : (Sum.inr (Sum.inl ⟨a + i.1, _⟩) :
-        Fin n₁ ⊕ Fin B_cnt ⊕ Fin X_cnt ⊕ Fin Y_cnt) ≠ Sum.inr (Sum.inr (Sum.inr ⟨i.1, _⟩)))
+      have hint := hdisj_verts (by simp : (Sum.inr (Sum.inl ⟨a + i.val, _⟩) :
+        Fin n₁ ⊕ Fin B_cnt ⊕ Fin X_cnt ⊕ Fin Y_cnt) ≠ Sum.inr (Sum.inr (Sum.inr ⟨i.val, _⟩)))
         ⟨hw2, ((Pyz _).mem_verts_toSubgraph).mpr hw1⟩
       rcases hint with rfl | rfl | rfl
       · exact absurd hw1 (hPyz _).2
@@ -591,8 +597,8 @@ private lemma assemble_trees_from_three_piles {V : Type*} {G : SimpleGraph V}
     · refine ((hPxz _).1).isSubtree_toSubgraph.sup_isPath ((hPyz _).1.reverse)
         (Walk.end_mem_verts_toSubgraph _) fun w hw1 hw2 ↦ ?_
       rw [Walk.support_reverse, List.mem_reverse] at hw1
-      have hint := hdisj_verts (by simp : (Sum.inr (Sum.inr (Sum.inl ⟨a + i.1, _⟩)) :
-        Fin n₁ ⊕ Fin B_cnt ⊕ Fin X_cnt ⊕ Fin Y_cnt) ≠ Sum.inr (Sum.inr (Sum.inr ⟨b + i.1, _⟩)))
+      have hint := hdisj_verts (by simp : (Sum.inr (Sum.inr (Sum.inl ⟨a + i.val, _⟩)) :
+        Fin n₁ ⊕ Fin B_cnt ⊕ Fin X_cnt ⊕ Fin Y_cnt) ≠ Sum.inr (Sum.inr (Sum.inr ⟨b + i.val, _⟩)))
         ⟨hw2, ((Pyz _).mem_verts_toSubgraph).mpr hw1⟩
       rcases hint with rfl | rfl | rfl
       · exact absurd hw1 (hPyz _).2
@@ -614,11 +620,11 @@ private lemma assemble_trees_from_three_piles {V : Type*} {G : SimpleGraph V}
       (Fin n₁ ⊕ Fin B_cnt ⊕ Fin X_cnt ⊕ Fin Y_cnt) → Prop
     | .inl i, π => π = .inl i ∨ π = .inl i
     | .inr (.inl i), π =>
-      π = .inr (.inl ⟨i.1, by omega⟩) ∨ π = .inr (.inr (.inl ⟨i.1, by omega⟩))
+      π = .inr (.inl ⟨i.val, by omega⟩) ∨ π = .inr (.inr (.inl ⟨i.val, by omega⟩))
     | .inr (.inr (.inl i)), π =>
-      π = .inr (.inl ⟨a + i.1, by omega⟩) ∨ π = .inr (.inr (.inr ⟨i.1, by omega⟩))
+      π = .inr (.inl ⟨a + i.val, by omega⟩) ∨ π = .inr (.inr (.inr ⟨i.val, by omega⟩))
     | .inr (.inr (.inr i)), π =>
-      π = .inr (.inr (.inl ⟨a + i.1, by omega⟩)) ∨ π = .inr (.inr (.inr ⟨b + i.1, by omega⟩))
+      π = .inr (.inr (.inl ⟨a + i.val, by omega⟩)) ∨ π = .inr (.inr (.inr ⟨b + i.val, by omega⟩))
   have hverts_to_piece : ∀ idx u, u ∈ (T idx).verts →
       ∃ π, usesPiece idx π ∧ u ∈ pieceVerts π := by
     rintro (i | i | i | i) u hu
@@ -688,9 +694,9 @@ private lemma assemble_trees_from_three_piles {V : Type*} {G : SimpleGraph V}
       · exact absurd he1 (hnot_fst _ (hPxz _).2)
       · exact ⟨_, Or.inr rfl,
           by simpa [Walk.edgeSet_toSubgraph, Walk.mem_edgeSet] using (hrev_edge _ _).mp he2⟩
-  refine ⟨T, hT_sub, hT_verts_sub, fun idx₁ idx₂ hne ↦ hT_inter hne,
-    fun idx₁ idx₂ hne ↦ disjoint_edgeSet_of_inter_verts_subset_triple (hT_inter hne).le
-      (fun ⟨h1, h2⟩ ↦ ?_) (fun ⟨h1, h2⟩ ↦ ?_) (fun ⟨h1, h2⟩ ↦ ?_)⟩
+  refine ⟨T, fun idx ↦ ⟨hT_sub idx, hT_verts_sub idx⟩, fun idx₁ idx₂ hne ↦ ⟨hT_inter hne,
+    disjoint_edgeSet_of_inter_verts_subset_triple (hT_inter hne).le
+      (fun ⟨h1, h2⟩ ↦ ?_) (fun ⟨h1, h2⟩ ↦ ?_) (fun ⟨h1, h2⟩ ↦ ?_)⟩⟩
   · obtain ⟨j₁, hu₁, he₁⟩ := howner_xy idx₁ h1; obtain ⟨j₂, hu₂, he₂⟩ := howner_xy idx₂ h2
     exact hne (huses_disj hu₁ ((hxy_uniq j₁ j₂ he₁ he₂) ▸ hu₂))
   · obtain ⟨j₁, hu₁, he₁⟩ := howner_xz idx₁ h1; obtain ⟨j₂, hu₂, he₂⟩ := howner_xz idx₂ h2
@@ -708,7 +714,7 @@ private lemma exists_trees_of_pruned_fan {V : Type*} {G : SimpleGraph V}
     (hT_card : T.card = 4 * k + r) (hFan : IsPrunedFan x y z P T Q)
     (hcase : p = 4 * k + r ∨ (3 ≤ 4 * k + r ∧ p = 4 * k + r - 1 ∧ x ∈ T ∧ y ∈ T)) :
     ∃ Trees : Fin (3 * k + (r + 1) / 2) → G.Subgraph,
-      G.InternallyEdgeDisjointTrees ({x, y, z} : Set V) Trees := by
+      G.IsInternallyDisjointSteinerFamily ({x, y, z} : Set V) Trees := by
   obtain ⟨hT_all, hT_two, hQ_path, hQ_disj, hQ_avoid⟩ := hFan
   let U := targetU x y P T
   have hxU : x ∈ U := mem_union_left _ (by simp)
@@ -716,68 +722,68 @@ private lemma exists_trees_of_pruned_fan {V : Type*} {G : SimpleGraph V}
   let I₀ := Finset.univ.filter fun i : Fin p ↦ (T ∩ intVerts (P i)).card = 0
   let I₁ := Finset.univ.filter fun i : Fin p ↦ (T ∩ intVerts (P i)).card = 1
   let I₂ := Finset.univ.filter fun i : Fin p ↦ (T ∩ intVerts (P i)).card = 2
-  have h1_ex : ∀ i : {i : Fin p // i ∈ I₁}, ∃ v, T ∩ intVerts (P i.1) = {v} :=
-    fun i ↦ card_eq_one.mp (mem_filter.mp i.2).2
+  have h1_ex : ∀ i : {i : Fin p // i ∈ I₁}, ∃ v, T ∩ intVerts (P i.val) = {v} :=
+    fun i ↦ card_eq_one.mp (mem_filter.mp i.property).2
   let vOf (i : {i : Fin p // i ∈ I₁}) : V := (h1_ex i).choose
-  have hvOf_eq : ∀ i, T ∩ intVerts (P i.1) = {vOf i} := fun i ↦ (h1_ex i).choose_spec
-  have h2_ex : ∀ i : {i : Fin p // i ∈ I₂}, ∃ a b, T ∩ intVerts (P i.1) = {a, b} ∧
-      (P i.1).support.idxOf a < (P i.1).support.idxOf b :=
-    fun i ↦ exists_ordered_pair_of_card_eq_two (mem_filter.mp i.2).2
+  have hvOf_eq : ∀ i, T ∩ intVerts (P i.val) = {vOf i} := fun i ↦ (h1_ex i).choose_spec
+  have h2_ex : ∀ i : {i : Fin p // i ∈ I₂}, ∃ a b, T ∩ intVerts (P i.val) = {a, b} ∧
+      (P i.val).support.idxOf a < (P i.val).support.idxOf b :=
+    fun i ↦ exists_ordered_pair_of_card_eq_two (mem_filter.mp i.property).2
   let aOf (i : {i : Fin p // i ∈ I₂}) : V := (h2_ex i).choose
   let bOf (i : {i : Fin p // i ∈ I₂}) : V := (h2_ex i).choose_spec.choose
-  have habOf_eq : ∀ i, T ∩ intVerts (P i.1) = {aOf i, bOf i} :=
+  have habOf_eq : ∀ i, T ∩ intVerts (P i.val) = {aOf i, bOf i} :=
     fun i ↦ (h2_ex i).choose_spec.choose_spec.1
-  have habOf_lt : ∀ i, (P i.1).support.idxOf (aOf i) < (P i.1).support.idxOf (bOf i) :=
+  have habOf_lt : ∀ i, (P i.val).support.idxOf (aOf i) < (P i.val).support.idxOf (bOf i) :=
     fun i ↦ (h2_ex i).choose_spec.choose_spec.2
-  have haOf_mem : ∀ i, aOf i ∈ T ∩ intVerts (P i.1) := fun i ↦ by simp [habOf_eq i]
-  have hbOf_mem : ∀ i, bOf i ∈ T ∩ intVerts (P i.1) := fun i ↦ by simp [habOf_eq i]
-  have hvOf_mem : ∀ i, vOf i ∈ T ∩ intVerts (P i.1) := fun i ↦ by simp [hvOf_eq i]
-  have haOf_supp : ∀ i, aOf i ∈ (P i.1).support :=
+  have haOf_mem : ∀ i, aOf i ∈ T ∩ intVerts (P i.val) := fun i ↦ by simp [habOf_eq i]
+  have hbOf_mem : ∀ i, bOf i ∈ T ∩ intVerts (P i.val) := fun i ↦ by simp [habOf_eq i]
+  have hvOf_mem : ∀ i, vOf i ∈ T ∩ intVerts (P i.val) := fun i ↦ by simp [hvOf_eq i]
+  have haOf_supp : ∀ i, aOf i ∈ (P i.val).support :=
     fun i ↦ (mem_intVerts_iff.mp (mem_inter.mp (haOf_mem i)).2).1
-  have hbOf_supp : ∀ i, bOf i ∈ (P i.1).support :=
+  have hbOf_supp : ∀ i, bOf i ∈ (P i.val).support :=
     fun i ↦ (mem_intVerts_iff.mp (mem_inter.mp (hbOf_mem i)).2).1
   let ι₁ := {i : Fin p // i ∈ I₁}
   let ι_xy := {i : Fin p // i ∈ I₀}
   let ι_xz := {i : Fin p // i ∈ I₂} ⊕ {u : V // u ∈ T ∩ {x}}
   let ι_yz := {i : Fin p // i ∈ I₂} ⊕ {u : V // u ∈ T ∩ {y}}
-  let rawTree₁ (i : ι₁) : G.Subgraph := (P i.1).toSubgraph ⊔ (Q (vOf i)).reverse.toSubgraph
-  let rawPxy (i : ι_xy) : G.Walk x y := P i.1
+  let rawTree₁ (i : ι₁) : G.Subgraph := (P i.val).toSubgraph ⊔ (Q (vOf i)).reverse.toSubgraph
+  let rawPxy (i : ι_xy) : G.Walk x y := P i.val
   let rawPxz : ι_xz → G.Walk x z
-    | .inl i => ((P i.1).takeUntil (aOf i) (haOf_supp i)).append (Q (aOf i)).reverse
+    | .inl i => ((P i.val).takeUntil (aOf i) (haOf_supp i)).append (Q (aOf i)).reverse
     | .inr _ => (Q x).reverse
   let rawPyz : ι_yz → G.Walk y z
-    | .inl i => ((P i.1).dropUntil (bOf i) (hbOf_supp i)).reverse.append (Q (bOf i)).reverse
+    | .inl i => ((P i.val).dropUntil (bOf i) (hbOf_supp i)).reverse.append (Q (bOf i)).reverse
     | .inr _ => (Q y).reverse
   have htake_in_U : ∀ (i : {i : Fin p // i ∈ I₂}) u,
-      u ∈ ((P i.1).takeUntil (aOf i) (haOf_supp i)).support →
-        u ≠ y ∧ (u = x ∨ (u ∈ intVerts (P i.1) ∧
-          (P i.1).support.idxOf u ≤ (P i.1).support.idxOf (aOf i))) ∧ u ∈ U := fun i u hu ↦ by
+      u ∈ ((P i.val).takeUntil (aOf i) (haOf_supp i)).support →
+        u ≠ y ∧ (u = x ∨ (u ∈ intVerts (P i.val) ∧
+          (P i.val).support.idxOf u ≤ (P i.val).support.idxOf (aOf i))) ∧ u ∈ U := fun i u hu ↦ by
     have hu_supp := Walk.support_takeUntil_subset_support _ _ hu
-    have hu_le := (isPath_idxOf_le_iff_mem_takeUntil (hP_path i.1) (haOf_supp i) hu_supp).mp hu
-    have hy_ge := (isPath_idxOf_le_iff_mem_dropUntil (hP_path i.1) (hbOf_supp i)
+    have hu_le := (isPath_idxOf_le_iff_mem_takeUntil (hP_path i.val) (haOf_supp i) hu_supp).mp hu
+    have hy_ge := (isPath_idxOf_le_iff_mem_dropUntil (hP_path i.val) (hbOf_supp i)
       (Walk.end_mem_support _)).mp (Walk.end_mem_support _)
     have huy : u ≠ y := fun hEq ↦ by subst hEq; have := habOf_lt i; omega
     by_cases hux : u = x
     · exact ⟨huy, Or.inl hux, hux ▸ hxU⟩
-    · have hu_int : u ∈ intVerts (P i.1) := mem_intVerts_iff.mpr ⟨hu_supp, hux, huy⟩
-      refine ⟨huy, Or.inr ⟨hu_int, hu_le⟩, mem_union_right _ (mem_biUnion.mpr ⟨i.1, mem_univ _,
+    · have hu_int : u ∈ intVerts (P i.val) := mem_intVerts_iff.mpr ⟨hu_supp, hux, huy⟩
+      refine ⟨huy, Or.inr ⟨hu_int, hu_le⟩, mem_union_right _ (mem_biUnion.mpr ⟨i.val, mem_univ _,
         mem_prunedSet_iff.mpr ⟨hu_int, Or.inl fun t ht ↦ ?_⟩⟩)⟩
       rw [habOf_eq i] at ht; rcases mem_insert.mp ht with rfl | ht'
       · exact hu_le
       · rw [mem_singleton.mp ht']; have := habOf_lt i; omega
   have hdrop_in_U : ∀ (i : {i : Fin p // i ∈ I₂}) u,
-      u ∈ ((P i.1).dropUntil (bOf i) (hbOf_supp i)).support →
-        u ≠ x ∧ (u = y ∨ (u ∈ intVerts (P i.1) ∧
-          (P i.1).support.idxOf (bOf i) ≤ (P i.1).support.idxOf u)) ∧ u ∈ U := fun i u hu ↦ by
+      u ∈ ((P i.val).dropUntil (bOf i) (hbOf_supp i)).support →
+        u ≠ x ∧ (u = y ∨ (u ∈ intVerts (P i.val) ∧
+          (P i.val).support.idxOf (bOf i) ≤ (P i.val).support.idxOf u)) ∧ u ∈ U := fun i u hu ↦ by
     have hu_supp := Walk.support_dropUntil_subset_support _ _ hu
-    have hu_ge := (isPath_idxOf_le_iff_mem_dropUntil (hP_path i.1) (hbOf_supp i) hu_supp).mp hu
-    have hx_le := (isPath_idxOf_le_iff_mem_takeUntil (hP_path i.1) (haOf_supp i)
+    have hu_ge := (isPath_idxOf_le_iff_mem_dropUntil (hP_path i.val) (hbOf_supp i) hu_supp).mp hu
+    have hx_le := (isPath_idxOf_le_iff_mem_takeUntil (hP_path i.val) (haOf_supp i)
       (Walk.start_mem_support _)).mp (Walk.start_mem_support _)
     have hux : u ≠ x := fun hEq ↦ by subst hEq; have := habOf_lt i; omega
     by_cases huy : u = y
     · exact ⟨hux, Or.inl huy, huy ▸ hyU⟩
-    · have hu_int : u ∈ intVerts (P i.1) := mem_intVerts_iff.mpr ⟨hu_supp, hux, huy⟩
-      refine ⟨hux, Or.inr ⟨hu_int, hu_ge⟩, mem_union_right _ (mem_biUnion.mpr ⟨i.1, mem_univ _,
+    · have hu_int : u ∈ intVerts (P i.val) := mem_intVerts_iff.mpr ⟨hu_supp, hux, huy⟩
+      refine ⟨hux, Or.inr ⟨hu_int, hu_ge⟩, mem_union_right _ (mem_biUnion.mpr ⟨i.val, mem_univ _,
         mem_prunedSet_iff.mpr ⟨hu_int, Or.inr fun t ht ↦ ?_⟩⟩)⟩
       rw [habOf_eq i] at ht; rcases mem_insert.mp ht with rfl | ht'
       · have := habOf_lt i; omega
@@ -787,17 +793,17 @@ private lemma exists_trees_of_pruned_fan {V : Type*} {G : SimpleGraph V}
       s(y, z) ∉ (rawTree₁ i).edgeSet := fun i ↦ by
     have hvT : vOf i ∈ T := (mem_inter.mp (hvOf_mem i)).1
     have hv_int := mem_intVerts_iff.mp (mem_inter.mp (hvOf_mem i)).2
-    have hpr_eq := prunedSet_eq_intVerts_of_card_le_one (mem_filter.mp i.2).2.le
-    have hP_in_U : ∀ u ∈ (P i.1).support, u ∈ U := fun u hu ↦
+    have hpr_eq := prunedSet_eq_intVerts_of_card_le_one (mem_filter.mp i.property).2.le
+    have hP_in_U : ∀ u ∈ (P i.val).support, u ∈ U := fun u hu ↦
       if hux : u = x then hux ▸ hxU else if huy : u = y then huy ▸ hyU
-      else mem_union_right _ (mem_biUnion.mpr ⟨i.1, mem_univ _,
+      else mem_union_right _ (mem_biUnion.mpr ⟨i.val, mem_univ _,
         hpr_eq ▸ mem_intVerts_iff.mpr ⟨hu, hux, huy⟩⟩)
     have hsub : (rawTree₁ i).IsSubtree := by
-      refine (hP_path i.1).isSubtree_toSubgraph.sup_isPath ((hQ_path (vOf i) hvT).reverse)
-        (((P i.1).mem_verts_toSubgraph).mpr hv_int.1) fun u huQ huP ↦ ?_
+      refine (hP_path i.val).isSubtree_toSubgraph.sup_isPath ((hQ_path (vOf i) hvT).reverse)
+        (((P i.val).mem_verts_toSubgraph).mpr hv_int.1) fun u huQ huP ↦ ?_
       rw [Walk.support_reverse, List.mem_reverse] at huQ
       by_contra huv
-      exact hQ_avoid (vOf i) hvT u huQ huv (hP_in_U u (((P i.1).mem_verts_toSubgraph).mp huP))
+      exact hQ_avoid (vOf i) hvT u huQ huv (hP_in_U u (((P i.val).mem_verts_toSubgraph).mp huP))
     have hx_not_Q : x ∉ (Q (vOf i)).support :=
       fun hxQ ↦ hQ_avoid (vOf i) hvT x hxQ hv_int.2.1.symm hxU
     have hy_not_Q : y ∉ (Q (vOf i)).support :=
@@ -811,24 +817,24 @@ private lemma exists_trees_of_pruned_fan {V : Type*} {G : SimpleGraph V}
         exact Or.inl (Walk.end_mem_verts_toSubgraph _);
         exact Or.inr (Walk.end_mem_verts_toSubgraph _)]
     · rw [Subgraph.edgeSet_sup, Set.mem_union] at he; rcases he with heP | heQ
-      · exact pair_notMem_edges_of_mem_support (hP_path i.1) hv_int.1 hv_int.2.1 hv_int.2.2
+      · exact pair_notMem_edges_of_mem_support (hP_path i.val) hv_int.1 hv_int.2.1 hv_int.2.2
           (by simpa [Walk.edgeSet_toSubgraph, Walk.mem_edgeSet] using heP)
       · exact hnoQ x hx_not_Q y heQ
     · rw [Subgraph.edgeSet_sup, Set.mem_union] at he; rcases he with heP | heQ
-      · exact hP_noz i.1 ((P i.1).snd_mem_support_of_mem_edges
+      · exact hP_noz i.val ((P i.val).snd_mem_support_of_mem_edges
           (by simpa [Walk.edgeSet_toSubgraph, Walk.mem_edgeSet] using heP))
       · exact hnoQ x hx_not_Q z heQ
     · rw [Subgraph.edgeSet_sup, Set.mem_union] at he; rcases he with heP | heQ
-      · exact hP_noz i.1 ((P i.1).snd_mem_support_of_mem_edges
+      · exact hP_noz i.val ((P i.val).snd_mem_support_of_mem_edges
           (by simpa [Walk.edgeSet_toSubgraph, Walk.mem_edgeSet] using heP))
       · exact hnoQ y hy_not_Q z heQ
   have hrawPxy : ∀ i : ι_xy, (rawPxy i).IsPath ∧ z ∉ (rawPxy i).support :=
-    fun i ↦ ⟨hP_path i.1, hP_noz i.1⟩
+    fun i ↦ ⟨hP_path i.val, hP_noz i.val⟩
   have hrawPxz : ∀ s : ι_xz, (rawPxz s).IsPath ∧ y ∉ (rawPxz s).support := by
     rintro (i | ⟨u, hu⟩)
     · have haT : aOf i ∈ T := (mem_inter.mp (haOf_mem i)).1
       have ha_int := mem_intVerts_iff.mp (mem_inter.mp (haOf_mem i)).2
-      refine ⟨isPath_append_of_inter_eq ((hP_path i.1).takeUntil (haOf_supp i))
+      refine ⟨isPath_append_of_inter_eq ((hP_path i.val).takeUntil (haOf_supp i))
         (hQ_path (aOf i) haT).reverse fun v hv1 hv2 ↦ ?_, fun hy_mem ↦ ?_⟩
       · rw [Walk.support_reverse, List.mem_reverse] at hv2
         by_contra hva; exact hQ_avoid (aOf i) haT v hv2 hva (htake_in_U i v hv1).2.2
@@ -843,7 +849,7 @@ private lemma exists_trees_of_pruned_fan {V : Type*} {G : SimpleGraph V}
     rintro (i | ⟨u, hu⟩)
     · have hbT : bOf i ∈ T := (mem_inter.mp (hbOf_mem i)).1
       have hb_int := mem_intVerts_iff.mp (mem_inter.mp (hbOf_mem i)).2
-      refine ⟨isPath_append_of_inter_eq ((hP_path i.1).dropUntil (hbOf_supp i)).reverse
+      refine ⟨isPath_append_of_inter_eq ((hP_path i.val).dropUntil (hbOf_supp i)).reverse
         (hQ_path (bOf i) hbT).reverse fun v hv1 hv2 ↦ ?_, fun hx_mem ↦ ?_⟩
       · rw [Walk.support_reverse, List.mem_reverse] at hv1 hv2
         by_contra hvb; exact hQ_avoid (bOf i) hbT v hv2 hvb (hdrop_in_U i v hv1).2.2
@@ -858,14 +864,15 @@ private lemma exists_trees_of_pruned_fan {V : Type*} {G : SimpleGraph V}
   have hraw_xy_uniq : ∀ i j : ι_xy,
       s(x, y) ∈ (rawPxy i).edges → s(x, y) ∈ (rawPxy j).edges → i = j := fun i j hi hj ↦
     Subtype.ext (hP_inj (walk_eq_of_length_eq_one _ _
-      ((hP_path i.1).length_eq_one_of_mem_edges hi) ((hP_path j.1).length_eq_one_of_mem_edges hj)))
+      ((hP_path i.val).length_eq_one_of_mem_edges hi)
+      ((hP_path j.val).length_eq_one_of_mem_edges hj)))
   have hraw_xz_uniq : ∀ s₁ s₂ : ι_xz,
       s(x, z) ∈ (rawPxz s₁).edges → s(x, z) ∈ (rawPxz s₂).edges → s₁ = s₂ := by
     have hnot_inl : ∀ i : {i : Fin p // i ∈ I₂}, s(x, z) ∉ (rawPxz (.inl i)).edges := fun i ↦ by
       have ha_int := mem_intVerts_iff.mp (mem_inter.mp (haOf_mem i)).2
       exact pair_notMem_edges_of_mem_support (hrawPxz (.inl i)).1
         ((Walk.mem_support_append_iff _ _).mpr (.inl (Walk.end_mem_support _))) ha_int.2.1
-        (fun hEq ↦ hP_noz i.1 (hEq ▸ ha_int.1))
+        (fun hEq ↦ hP_noz i.val (hEq ▸ ha_int.1))
     rintro (i₁ | ⟨u₁, hu₁⟩) (i₂ | ⟨u₂, hu₂⟩) he₁ he₂ <;>
       first | exact absurd he₁ (hnot_inl _) | exact absurd he₂ (hnot_inl _) |
         (congr 1; exact Subtype.ext ((mem_singleton.mp (mem_inter.mp hu₁).2).trans
@@ -876,7 +883,7 @@ private lemma exists_trees_of_pruned_fan {V : Type*} {G : SimpleGraph V}
       have hb_int := mem_intVerts_iff.mp (mem_inter.mp (hbOf_mem i)).2
       exact pair_notMem_edges_of_mem_support (hrawPyz (.inl i)).1
         ((Walk.mem_support_append_iff _ _).mpr (.inl (Walk.end_mem_support _))) hb_int.2.2
-        (fun hEq ↦ hP_noz i.1 (hEq ▸ hb_int.1))
+        (fun hEq ↦ hP_noz i.val (hEq ▸ hb_int.1))
     rintro (i₁ | ⟨u₁, hu₁⟩) (i₂ | ⟨u₂, hu₂⟩) he₁ he₂ <;>
       first | exact absurd he₁ (hnot_inl _) | exact absurd he₂ (hnot_inl _) |
         (congr 1; exact Subtype.ext ((mem_singleton.mp (mem_inter.mp hu₁).2).trans
@@ -894,14 +901,15 @@ private lemma exists_trees_of_pruned_fan {V : Type*} {G : SimpleGraph V}
     rintro (i | i | (i | ⟨w, hw⟩) | (i | ⟨w, hw⟩)) u hu hxyz huU
     · rcases hu with huP | huQ
       · exfalso; rw [Walk.mem_verts_toSubgraph] at huP
-        have hpr_eq := prunedSet_eq_intVerts_of_card_le_one (mem_filter.mp i.2).2.le
-        exact huU (mem_union_right _ (mem_biUnion.mpr ⟨i.1, mem_univ _, hpr_eq ▸
+        have hpr_eq := prunedSet_eq_intVerts_of_card_le_one (mem_filter.mp i.property).2.le
+        exact huU (mem_union_right _ (mem_biUnion.mpr ⟨i.val, mem_univ _, hpr_eq ▸
           mem_intVerts_iff.mpr ⟨huP, fun h ↦ hxyz (by simp [h]), fun h ↦ hxyz (by simp [h])⟩⟩))
       · rw [Walk.mem_verts_toSubgraph, Walk.support_reverse, List.mem_reverse] at huQ
         exact ⟨vOf i, (mem_inter.mp (hvOf_mem i)).1, rfl, huQ⟩
     · exfalso; rw [Walk.mem_verts_toSubgraph] at hu
-      have hpr_eq := prunedSet_eq_intVerts_of_card_le_one (by rw [(mem_filter.mp i.2).2]; omega)
-      exact huU (mem_union_right _ (mem_biUnion.mpr ⟨i.1, mem_univ _, hpr_eq ▸
+      have hpr_eq :=
+        prunedSet_eq_intVerts_of_card_le_one (by rw [(mem_filter.mp i.property).2]; omega)
+      exact huU (mem_union_right _ (mem_biUnion.mpr ⟨i.val, mem_univ _, hpr_eq ▸
         mem_intVerts_iff.mpr ⟨hu, fun h ↦ hxyz (by simp [h]), fun h ↦ hxyz (by simp [h])⟩⟩))
     · dsimp only [rawVerts, rawPxz] at hu
       rcases (Walk.mem_support_append_iff _ _).mp ((Walk.mem_verts_toSubgraph _).mp hu)
@@ -950,19 +958,19 @@ private lemma exists_trees_of_pruned_fan {V : Type*} {G : SimpleGraph V}
           (hint_eq (mem_inter.mp (hbOf_mem i₁)).2 (h2 ▸ (mem_inter.mp (hbOf_mem i₂)).2))))
       | (subst h1; have hij := hint_eq (mem_inter.mp (hvOf_mem i₁)).2
           (h2 ▸ (mem_inter.mp (haOf_mem i₂)).2)
-         have hc1 := (mem_filter.mp i₁.2).2; have hc2 := (mem_filter.mp i₂.2).2
+         have hc1 := (mem_filter.mp i₁.property).2; have hc2 := (mem_filter.mp i₂.property).2
          rw [hij] at hc1; omega)
       | (subst h1; have hij := hint_eq (mem_inter.mp (hvOf_mem i₁)).2
           (h2 ▸ (mem_inter.mp (hbOf_mem i₂)).2)
-         have hc1 := (mem_filter.mp i₁.2).2; have hc2 := (mem_filter.mp i₂.2).2
+         have hc1 := (mem_filter.mp i₁.property).2; have hc2 := (mem_filter.mp i₂.property).2
          rw [hij] at hc1; omega)
       | (subst h1; have hij := hint_eq (mem_inter.mp (haOf_mem i₁)).2
           (h2 ▸ (mem_inter.mp (hvOf_mem i₂)).2)
-         have hc1 := (mem_filter.mp i₁.2).2; have hc2 := (mem_filter.mp i₂.2).2
+         have hc1 := (mem_filter.mp i₁.property).2; have hc2 := (mem_filter.mp i₂.property).2
          rw [hij] at hc1; omega)
       | (subst h1; have hij := hint_eq (mem_inter.mp (hbOf_mem i₁)).2
           (h2 ▸ (mem_inter.mp (hvOf_mem i₂)).2)
-         have hc1 := (mem_filter.mp i₁.2).2; have hc2 := (mem_filter.mp i₂.2).2
+         have hc1 := (mem_filter.mp i₁.property).2; have hc2 := (mem_filter.mp i₂.property).2
          rw [hij] at hc1; omega)
       | (subst h1; have hi_eq : i₁ = i₂ := Subtype.ext
           (hint_eq (mem_inter.mp (haOf_mem i₁)).2 (h2 ▸ (mem_inter.mp (hbOf_mem i₂)).2))
@@ -974,22 +982,22 @@ private lemma exists_trees_of_pruned_fan {V : Type*} {G : SimpleGraph V}
           (mem_singleton.mp (mem_inter.mp hw₂).2).symm))
   have hmem_inside_U : ∀ α u, u ∈ rawVerts α → u ∉ ({x, y, z} : Set V) → u ∈ U →
       match α with
-      | .inl i => u ∈ intVerts (P i.1) | .inr (.inl i) => u ∈ intVerts (P i.1)
+      | .inl i => u ∈ intVerts (P i.val) | .inr (.inl i) => u ∈ intVerts (P i.val)
       | .inr (.inr (.inl (.inl i))) =>
-        u ∈ intVerts (P i.1) ∧ (P i.1).support.idxOf u ≤ (P i.1).support.idxOf (aOf i)
+        u ∈ intVerts (P i.val) ∧ (P i.val).support.idxOf u ≤ (P i.val).support.idxOf (aOf i)
       | .inr (.inr (.inl (.inr _))) => False
       | .inr (.inr (.inr (.inl i))) =>
-        u ∈ intVerts (P i.1) ∧ (P i.1).support.idxOf (bOf i) ≤ (P i.1).support.idxOf u
+        u ∈ intVerts (P i.val) ∧ (P i.val).support.idxOf (bOf i) ≤ (P i.val).support.idxOf u
       | .inr (.inr (.inr (.inr _))) => False := by
     rintro (i | i | (i | ⟨w, hw⟩) | (i | ⟨w, hw⟩)) u hu hxyz huU
     · rcases hu with huP | huQ
-      · exact mem_intVerts_iff.mpr ⟨((P i.1).mem_verts_toSubgraph).mp huP,
+      · exact mem_intVerts_iff.mpr ⟨((P i.val).mem_verts_toSubgraph).mp huP,
           fun h ↦ hxyz (by simp [h]), fun h ↦ hxyz (by simp [h])⟩
       · rw [Walk.mem_verts_toSubgraph, Walk.support_reverse, List.mem_reverse] at huQ
         by_cases huv : u = vOf i
         · exact huv ▸ (mem_inter.mp (hvOf_mem i)).2
         · exact absurd huU (hQ_avoid (vOf i) (mem_inter.mp (hvOf_mem i)).1 u huQ huv)
-    · exact mem_intVerts_iff.mpr ⟨((P i.1).mem_verts_toSubgraph).mp hu,
+    · exact mem_intVerts_iff.mpr ⟨((P i.val).mem_verts_toSubgraph).mp hu,
         fun h ↦ hxyz (by simp [h]), fun h ↦ hxyz (by simp [h])⟩
     · dsimp only [rawVerts, rawPxz] at hu
       rcases (Walk.mem_support_append_iff _ _).mp ((Walk.mem_verts_toSubgraph _).mp hu)
@@ -1024,12 +1032,12 @@ private lemma exists_trees_of_pruned_fan {V : Type*} {G : SimpleGraph V}
         rcases β with i₂ | i₂ | (i₂ | _) | (i₂ | _) <;>
         dsimp only at hm1 hm2 <;>
         first
-        | (have hij := hint_eq hm1 hm2; have hc1 := (mem_filter.mp i₁.2).2
-           have hc2 := (mem_filter.mp i₂.2).2; rw [hij] at hc1; omega)
-        | (have hij := hint_eq hm1 hm2.1; have hc1 := (mem_filter.mp i₁.2).2
-           have hc2 := (mem_filter.mp i₂.2).2; rw [hij] at hc1; omega)
-        | (have hij := hint_eq hm1.1 hm2; have hc1 := (mem_filter.mp i₁.2).2
-           have hc2 := (mem_filter.mp i₂.2).2; rw [hij] at hc1; omega)
+        | (have hij := hint_eq hm1 hm2; have hc1 := (mem_filter.mp i₁.property).2
+           have hc2 := (mem_filter.mp i₂.property).2; rw [hij] at hc1; omega)
+        | (have hij := hint_eq hm1 hm2.1; have hc1 := (mem_filter.mp i₁.property).2
+           have hc2 := (mem_filter.mp i₂.property).2; rw [hij] at hc1; omega)
+        | (have hij := hint_eq hm1.1 hm2; have hc1 := (mem_filter.mp i₁.property).2
+           have hc2 := (mem_filter.mp i₂.property).2; rw [hij] at hc1; omega)
         | exact hne (congrArg Sum.inl (Subtype.ext (hint_eq hm1 hm2)))
         | exact hne (congrArg (Sum.inr ∘ Sum.inl) (Subtype.ext (hint_eq hm1 hm2)))
         | exact hne (congrArg (Sum.inr ∘ Sum.inr ∘ Sum.inl ∘ Sum.inl)
@@ -1144,7 +1152,7 @@ private lemma exists_trees_of_pruned_fan {V : Type*} {G : SimpleGraph V}
   have hcard_sum : 3 * k + (r + 1) / 2 ≤ Fintype.card (Fin n₁ ⊕ Fin a ⊕ Fin b ⊕ Fin c) := by
     simp only [Fintype.card_sum, Fintype.card_fin]; have := harith.2.2.2; omega
   exact ⟨Trees_sum ∘ (Fintype.equivFin _).symm ∘ Fin.castLE hcard_sum,
-    hTrees_sum.comp_injective ((Fintype.equivFin _).symm.injective.comp
+    hTrees_sum.comp ((Fintype.equivFin _).symm.injective.comp
       (Fin.castLE_injective hcard_sum))⟩
 
 end ThreePileAssembly
@@ -1173,8 +1181,7 @@ theorem IsVertexConnected.le_genConnectivity_three {V : Type*} {G : SimpleGraph 
         ((⊤ : G.Subgraph).connected_iff_forall_exists_walk_subgraph).mpr
           ⟨⟨Classical.arbitrary V, trivial⟩, fun {_ _} _ _ ↦ ⟨(hconn _ _).some, le_top⟩⟩
       obtain ⟨T₀, -, hT₀_sub, hT₀_verts⟩ := htop_conn.exists_isSubtree_le
-      refine ⟨fun _ ↦ T₀, fun _ ↦ hT₀_sub, fun _ u _ ↦ hT₀_verts.symm ▸ Set.mem_univ u,
-        fun i j hij ↦ absurd (Subsingleton.elim i j) hij,
+      refine ⟨fun _ ↦ T₀, fun _ ↦ ⟨hT₀_sub, fun u _ ↦ hT₀_verts.symm ▸ Set.mem_univ u⟩,
         fun i j hij ↦ absurd (Subsingleton.elim i j) hij⟩
     · have hκ3 : 3 ≤ κ := by omega
       rw [natCast_le_genConnectivity_iff]; intro S hS
@@ -1272,6 +1279,34 @@ theorem le_genConnectivity_three_of_vertexConnectivity_eq {V : Type*} {G : Simpl
     ((3 * k + (r + 1) / 2 : ℕ) : ℕ∞) ≤ G.genConnectivity 3 :=
   le_genConnectivity_three_of_le_vertexConnectivity hr hG.ge
 
+/-- **Li–Li–Zhou Lower Bound (2010)** for canonical `SimpleGraph.generalizedConnectivity`: if
+`G` is a finite `(4 * k + r)`-vertex-connected simple graph with `r ≤ 3` and `3 ≤ Nat.card V`,
+then `3 * k + (r + 1) / 2 ≤ G.generalizedConnectivity 3`. -/
+theorem IsVertexConnected.le_generalizedConnectivity_three {V : Type*} {G : SimpleGraph V}
+    [Finite V] (hV : 3 ≤ Nat.card V) {k r : ℕ} (hr : r ≤ 3)
+    (hG : G.IsVertexConnected (4 * k + r)) :
+    3 * k + (r + 1) / 2 ≤ G.generalizedConnectivity 3 := by
+  have h := hG.le_genConnectivity_three hr
+  rw [genConnectivity_eq_coe_generalizedConnectivity (by decide) hV] at h
+  exact Nat.cast_le.mp h
+
+/-- Lower bound on `G.generalizedConnectivity 3` when `4 * k + r ≤ G.vertexConnectivity`
+(`r ≤ 3`, `3 ≤ Nat.card V`). -/
+theorem le_generalizedConnectivity_three_of_le_vertexConnectivity {V : Type*} {G : SimpleGraph V}
+    [Finite V] [Nonempty V] (hV : 3 ≤ Nat.card V) {k r : ℕ} (hr : r ≤ 3)
+    (hG : ((4 * k + r : ℕ) : ℕ∞) ≤ G.vertexConnectivity) :
+    3 * k + (r + 1) / 2 ≤ G.generalizedConnectivity 3 :=
+  ((G.isVertexConnected_iff_le_vertexConnectivity (4 * k + r)).mpr
+    hG).le_generalizedConnectivity_three hV hr
+
+/-- Lower bound on `G.generalizedConnectivity 3` when `G.vertexConnectivity = 4 * k + r`
+(`r ≤ 3`, `3 ≤ Nat.card V`). -/
+theorem le_generalizedConnectivity_three_of_vertexConnectivity_eq {V : Type*} {G : SimpleGraph V}
+    [Finite V] [Nonempty V] (hV : 3 ≤ Nat.card V) {k r : ℕ} (hr : r ≤ 3)
+    (hG : G.vertexConnectivity = (4 * k + r : ℕ)) :
+    3 * k + (r + 1) / 2 ≤ G.generalizedConnectivity 3 :=
+  le_generalizedConnectivity_three_of_le_vertexConnectivity hV hr hG.ge
+
 end MainTheorem
 
 /-! ### 5. Concrete Sharpness Witnesses Across Residue Classes Modulo 4 -/
@@ -1290,11 +1325,8 @@ private lemma genConnectivity_top_fin_le_sub_two {n : ℕ} (hn : 3 ≤ n) :
 -/
 theorem genConnectivity_top_fin_three_three :
     (⊤ : SimpleGraph (Fin 3)).genConnectivity 3 = 1 := by
-  refine le_antisymm (genConnectivity_top_fin_le_sub_two (by decide)) ?_
-  have hvc : (⊤ : SimpleGraph (Fin 3)).IsVertexConnected (4 * 0 + 2) := by
-    rw [isVertexConnected_top_iff]
-    simp only [ENat.card_eq_coe_fintype_card, Fintype.card_fin]; decide
-  simpa using hvc.le_genConnectivity_three (k := 0) (r := 2) (by decide)
+  rw [genConnectivity_eq_coe_generalizedConnectivity (by decide) (by simp)]
+  exact_mod_cast generalizedConnectivity_top_fin_three_three
 
 /-- Sharpness witness for residue $r = 0$ ($\kappa(K_5) = 4 = 4 \cdot 1 + 0$): $\kappa_3(K_5) = 3$.
 -/
@@ -1306,6 +1338,13 @@ theorem genConnectivity_top_fin_five_three :
     simp only [ENat.card_eq_coe_fintype_card, Fintype.card_fin]; decide
   simpa using hvc.le_genConnectivity_three (k := 1) (r := 0) (by decide)
 
+/-- Canonical sharpness witness for residue $r = 0$: $\kappa_3(K_5) = 3$. -/
+theorem generalizedConnectivity_top_fin_five_three :
+    (⊤ : SimpleGraph (Fin 5)).generalizedConnectivity 3 = 3 := by
+  have h := genConnectivity_top_fin_five_three
+  rw [genConnectivity_eq_coe_generalizedConnectivity (by decide) (by simp)] at h
+  exact_mod_cast h
+
 /-- Sharpness witness for residue $r = 1$ ($\kappa(K_6) = 5 = 4 \cdot 1 + 1$): $\kappa_3(K_6) = 4$.
 -/
 theorem genConnectivity_top_fin_six_three :
@@ -1315,6 +1354,13 @@ theorem genConnectivity_top_fin_six_three :
     rw [isVertexConnected_top_iff]
     simp only [ENat.card_eq_coe_fintype_card, Fintype.card_fin]; decide
   simpa using hvc.le_genConnectivity_three (k := 1) (r := 1) (by decide)
+
+/-- Canonical sharpness witness for residue $r = 1$: $\kappa_3(K_6) = 4$. -/
+theorem generalizedConnectivity_top_fin_six_three :
+    (⊤ : SimpleGraph (Fin 6)).generalizedConnectivity 3 = 4 := by
+  have h := genConnectivity_top_fin_six_three
+  rw [genConnectivity_eq_coe_generalizedConnectivity (by decide) (by simp)] at h
+  exact_mod_cast h
 
 private lemma exists_fin3_notMem_of_encard_lt_three {α : Type*} {f : Fin 3 → α}
     (hf : Function.Injective f) {s : Set α} (hs : s.encard < 3) : ∃ i : Fin 3, f i ∉ s := by
@@ -1369,6 +1415,13 @@ theorem genConnectivity_completeBipartite_three_three_three :
         · exact Adj.reachable (by simp [G, completeBipartiteGraph_adj])
       exact fun u v ↦ (hreach u).symm.trans (hreach v)
     simpa using hvc.le_genConnectivity_three (k := 0) (r := 3) (by decide)
+
+/-- Canonical sharpness witness for residue $r = 3$: $\kappa_3(K_{3,3}) = 2$. -/
+theorem generalizedConnectivity_completeBipartite_three_three_three :
+    (completeBipartiteGraph (Fin 3) (Fin 3)).generalizedConnectivity 3 = 2 := by
+  have h := genConnectivity_completeBipartite_three_three_three
+  rw [genConnectivity_eq_coe_generalizedConnectivity (by decide) (by simp)] at h
+  exact_mod_cast h
 
 end Witnesses
 

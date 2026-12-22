@@ -166,7 +166,7 @@ lemma inv_smul_mem_of_mem {V : B → Submodule R H} (hV : IsEquivariantFiberFami
 @[instance_reducible]
 def stabilizerDistribMulAction {V : B → Submodule R H} (hV : IsEquivariantFiberFamily Γ V)
     (x : B) : DistribMulAction (MulAction.stabilizer Γ x) (V x) where
-  smul g v := ⟨(g : Γ) • (v : H), hV.smul_mem_of_smul_eq g.2 v.2⟩
+  smul g v := ⟨(g : Γ) • (v : H), hV.smul_mem_of_smul_eq g.property v.property⟩
   one_smul v := Subtype.ext (one_smul Γ (v : H))
   mul_smul g₁ g₂ v := Subtype.ext (mul_smul (g₁ : Γ) (g₂ : Γ) (v : H))
   smul_zero g := Subtype.ext (smul_zero (g : Γ))
@@ -203,17 +203,17 @@ theorem map_toLinearMap_eq {V : B → Submodule R H} (hV : IsEquivariantFiberFam
 the action of $\gamma \in \Gamma$. -/
 def fiberEquiv {V : B → Submodule R H} (hV : IsEquivariantFiberFamily Γ V) (γ : Γ) (x : B) :
     V x ≃ₗ[R] V (γ • x) where
-  toFun v := ⟨γ • (v : H), hV γ x v.2⟩
+  toFun v := ⟨γ • (v : H), hV γ x v.property⟩
   map_add' v₁ v₂ := Subtype.ext (smul_add γ (v₁ : H) (v₂ : H))
   map_smul' c v := Subtype.ext (smul_comm γ c (v : H))
-  invFun w := ⟨γ⁻¹ • (w : H), hV.inv_smul_mem_of_mem γ x w.2⟩
+  invFun w := ⟨γ⁻¹ • (w : H), hV.inv_smul_mem_of_mem γ x w.property⟩
   left_inv v := Subtype.ext (inv_smul_smul γ (v : H))
   right_inv w := Subtype.ext (smul_inv_smul γ (w : H))
 
 /-- Definitional formula for the $R$-linear fiber transport equivalence `fiberEquiv`. -/
 lemma fiberEquiv_def {V : B → Submodule R H} (hV : IsEquivariantFiberFamily Γ V)
     (γ : Γ) (x : B) (v : V x) :
-    hV.fiberEquiv γ x v = ⟨γ • (v : H), hV γ x v.2⟩ := rfl
+    hV.fiberEquiv γ x v = ⟨γ • (v : H), hV γ x v.property⟩ := rfl
 
 /-- Applying `fiberEquiv γ x` coerces to the ambient action $\gamma \cdot v$ in $H$. -/
 @[simp, grind =]
@@ -259,7 +259,7 @@ def fiberEnd {V : B → Submodule R H} (hV : IsEquivariantFiberFamily Γ V)
 /-- Definitional formula for the restricted fiber endomorphism `fiberEnd` on $V_x$. -/
 lemma fiberEnd_def {V : B → Submodule R H} (hV : IsEquivariantFiberFamily Γ V)
     {τ : Γ} {x : B} (hx : τ • x = x) (v : V x) :
-    hV.fiberEnd hx v = ⟨τ • (v : H), hV.smul_mem_of_smul_eq hx v.2⟩ := rfl
+    hV.fiberEnd hx v = ⟨τ • (v : H), hV.smul_mem_of_smul_eq hx v.property⟩ := rfl
 
 /-- Applying `fiberEnd hx` to $v \in V_x$ coerces to $\tau \cdot v$ in $H$. -/
 @[simp, grind =]
@@ -348,16 +348,17 @@ def genEigenspaceFiberEndConjEquiv {V : B → Submodule R H} (hV : IsEquivariant
     {τ : Γ} {x : B} (hx : τ • x = x) (γ : Γ) (μ : R) (k : ℕ∞) :
     Module.End.genEigenspace (hV.fiberEnd hx) μ k ≃ₗ[R]
       Module.End.genEigenspace (hV.fiberEnd (smul_conj_eq hx γ)) μ k where
-  toFun v := ⟨hV.fiberEquiv γ x v.1,
+  toFun v := ⟨hV.fiberEquiv γ x v.val,
     Module.End.mapsTo_genEigenspace_of_comp (hV.fiberEquiv γ x).toLinearMap
-      (hV.fiberEquiv_comp_fiberEnd hx γ).symm μ k v.2⟩
-  map_add' v₁ v₂ := Subtype.ext (map_add (hV.fiberEquiv γ x) v₁.1 v₂.1)
-  map_smul' c v := Subtype.ext (map_smul (hV.fiberEquiv γ x) c v.1)
-  invFun w := ⟨(hV.fiberEquiv γ x).symm w.1,
+      (hV.fiberEquiv_comp_fiberEnd hx γ).symm μ k v.property⟩
+  map_add' v₁ v₂ := Subtype.ext (map_add (hV.fiberEquiv γ x) v₁.val v₂.val)
+  map_smul' c v := Subtype.ext (map_smul (hV.fiberEquiv γ x) c v.val)
+  invFun w := ⟨(hV.fiberEquiv γ x).symm w.val,
     Module.End.mapsTo_genEigenspace_of_comp (hV.fiberEquiv γ x).symm.toLinearMap
-      (by rw [← hV.fiberEquiv_conj_fiberEnd hx γ]; ext u; simp [LinearEquiv.conj_apply]) μ k w.2⟩
-  left_inv v := Subtype.ext ((hV.fiberEquiv γ x).symm_apply_apply v.1)
-  right_inv w := Subtype.ext ((hV.fiberEquiv γ x).apply_symm_apply w.1)
+      (by rw [← hV.fiberEquiv_conj_fiberEnd hx γ]; ext u; simp
+        [LinearEquiv.conj_apply]) μ k w.property⟩
+  left_inv v := Subtype.ext ((hV.fiberEquiv γ x).symm_apply_apply v.val)
+  right_inv w := Subtype.ext ((hV.fiberEquiv γ x).apply_symm_apply w.val)
 
 /-- Applying `genEigenspaceFiberEndConjEquiv` coerces to `fiberEquiv γ x` in
 $V_{\gamma \cdot x}$. -/
@@ -365,7 +366,7 @@ $V_{\gamma \cdot x}$. -/
 lemma coe_genEigenspaceFiberEndConjEquiv_apply {V : B → Submodule R H}
     (hV : IsEquivariantFiberFamily Γ V) {τ : Γ} {x : B} (hx : τ • x = x) (γ : Γ) (μ : R)
     (k : ℕ∞) (v : Module.End.genEigenspace (hV.fiberEnd hx) μ k) :
-    (hV.genEigenspaceFiberEndConjEquiv hx γ μ k v : V (γ • x)) = hV.fiberEquiv γ x v.1 := rfl
+    (hV.genEigenspaceFiberEndConjEquiv hx γ μ k v : V (γ • x)) = hV.fiberEquiv γ x v.val := rfl
 
 /-- Applying the inverse of `genEigenspaceFiberEndConjEquiv` coerces to `(fiberEquiv γ x).symm`
 in $V_x$. -/
@@ -374,7 +375,7 @@ lemma coe_genEigenspaceFiberEndConjEquiv_symm_apply {V : B → Submodule R H}
     (hV : IsEquivariantFiberFamily Γ V) {τ : Γ} {x : B} (hx : τ • x = x) (γ : Γ) (μ : R)
     (k : ℕ∞) (w : Module.End.genEigenspace (hV.fiberEnd (smul_conj_eq hx γ)) μ k) :
     ((hV.genEigenspaceFiberEndConjEquiv hx γ μ k).symm w : V x) =
-      (hV.fiberEquiv γ x).symm w.1 := rfl
+      (hV.fiberEquiv γ x).symm w.val := rfl
 
 /-- Canonical $R$-linear equivalence between $\mu$-eigenspaces of `fiberEnd` at $x$ and of its
 $\gamma$-conjugate at $\gamma \cdot x$ for any $\mu \in R$. -/
@@ -396,7 +397,7 @@ $V_{\gamma \cdot x}$. -/
 lemma coe_eigenspaceFiberEndConjEquiv_apply {V : B → Submodule R H}
     (hV : IsEquivariantFiberFamily Γ V) {τ : Γ} {x : B} (hx : τ • x = x) (γ : Γ) (μ : R)
     (v : Module.End.eigenspace (hV.fiberEnd hx) μ) :
-    (hV.eigenspaceFiberEndConjEquiv hx γ μ v : V (γ • x)) = hV.fiberEquiv γ x v.1 := rfl
+    (hV.eigenspaceFiberEndConjEquiv hx γ μ v : V (γ • x)) = hV.fiberEquiv γ x v.val := rfl
 
 /-- Applying the inverse of `eigenspaceFiberEndConjEquiv` coerces to `(fiberEquiv γ x).symm` in
 $V_x$. -/
@@ -404,7 +405,7 @@ $V_x$. -/
 lemma coe_eigenspaceFiberEndConjEquiv_symm_apply {V : B → Submodule R H}
     (hV : IsEquivariantFiberFamily Γ V) {τ : Γ} {x : B} (hx : τ • x = x) (γ : Γ) (μ : R)
     (w : Module.End.eigenspace (hV.fiberEnd (smul_conj_eq hx γ)) μ) :
-    ((hV.eigenspaceFiberEndConjEquiv hx γ μ).symm w : V x) = (hV.fiberEquiv γ x).symm w.1 := rfl
+    ((hV.eigenspaceFiberEndConjEquiv hx γ μ).symm w : V x) = (hV.fiberEquiv γ x).symm w.val := rfl
 
 /-- Cardinal rank of the generalized $\mu$-eigenspace of `fiberEnd` is invariant under
 $\Gamma$-conjugation. -/
@@ -536,7 +537,7 @@ structure EquivariantBundleAction (Γ : Type*) (𝕜 : Type*) (F : Type*) {B : T
       ⟨γ₁ • (γ₂ • x), fiberEquiv γ₁ (γ₂ • x) (fiberEquiv γ₂ x v)⟩
   /-- Continuity of the induced total-space map for each $\gamma \in \Gamma$. -/
   continuous_totalSpace (γ : Γ) :
-    Continuous fun p : TotalSpace F E ↦ (⟨γ • p.proj, fiberEquiv γ p.proj p.2⟩ : TotalSpace F E)
+    Continuous fun p : TotalSpace F E ↦ (⟨γ • p.proj, fiberEquiv γ p.proj p.snd⟩ : TotalSpace F E)
 
 namespace EquivariantBundleAction
 
@@ -558,8 +559,8 @@ theorem ext {A₁ A₂ : EquivariantBundleAction Γ 𝕜 F E}
 induced by $\gamma \in \Gamma$, with explicit inverse $\widetilde{\alpha}_{\gamma^{-1}}$. -/
 def totalSpaceHomeomorph (A : EquivariantBundleAction Γ 𝕜 F E) (γ : Γ) :
     TotalSpace F E ≃ₜ TotalSpace F E where
-  toFun p := ⟨γ • p.proj, A.fiberEquiv γ p.proj p.2⟩
-  invFun p := ⟨γ⁻¹ • p.proj, A.fiberEquiv γ⁻¹ p.proj p.2⟩
+  toFun p := ⟨γ • p.proj, A.fiberEquiv γ p.proj p.snd⟩
+  invFun p := ⟨γ⁻¹ • p.proj, A.fiberEquiv γ⁻¹ p.proj p.snd⟩
   left_inv := by
     rintro ⟨x, v⟩
     calc
@@ -583,13 +584,13 @@ def totalSpaceHomeomorph (A : EquivariantBundleAction Γ 𝕜 F E) (γ : Γ) :
 @[simp, grind =]
 lemma totalSpaceHomeomorph_apply (A : EquivariantBundleAction Γ 𝕜 F E) (γ : Γ)
     (p : TotalSpace F E) :
-    A.totalSpaceHomeomorph γ p = ⟨γ • p.proj, A.fiberEquiv γ p.proj p.2⟩ := rfl
+    A.totalSpaceHomeomorph γ p = ⟨γ • p.proj, A.fiberEquiv γ p.proj p.snd⟩ := rfl
 
 /-- Evaluation formula for the inverse of `totalSpaceHomeomorph γ` on `TotalSpace F E`. -/
 @[simp, grind =]
 lemma totalSpaceHomeomorph_symm_apply (A : EquivariantBundleAction Γ 𝕜 F E) (γ : Γ)
     (p : TotalSpace F E) :
-    (A.totalSpaceHomeomorph γ).symm p = ⟨γ⁻¹ • p.proj, A.fiberEquiv γ⁻¹ p.proj p.2⟩ := rfl
+    (A.totalSpaceHomeomorph γ).symm p = ⟨γ⁻¹ • p.proj, A.fiberEquiv γ⁻¹ p.proj p.snd⟩ := rfl
 
 /-- The inverse of `totalSpaceHomeomorph γ` is `totalSpaceHomeomorph γ⁻¹`. -/
 lemma totalSpaceHomeomorph_symm (A : EquivariantBundleAction Γ 𝕜 F E) (γ : Γ) :
@@ -620,7 +621,7 @@ theorem totalSpaceHomeomorph_mul_apply (A : EquivariantBundleAction Γ 𝕜 F E)
     (p : TotalSpace F E) :
     A.totalSpaceHomeomorph (γ₁ * γ₂) p =
       A.totalSpaceHomeomorph γ₁ (A.totalSpaceHomeomorph γ₂ p) :=
-  A.mk_fiberEquiv_mul γ₁ γ₂ p.proj p.2
+  A.mk_fiberEquiv_mul γ₁ γ₂ p.proj p.snd
 
 /-- Induced left `MulAction` of $\Gamma$ on `TotalSpace F E` via `totalSpaceHomeomorph`. -/
 @[instance_reducible]

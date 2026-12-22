@@ -30,6 +30,12 @@ rotation witness separating EG and OGDA from projected forward gradient.
   `forwardGradSeq`, `tendsto_extragradientSeq_planarSkew_zero`,
   `tendsto_optimisticGradSeq_planarSkew_zero`, `norm_forwardGradSeq_planarSkew_eq_one`,
   `not_tendsto_forwardGradSeq_planarSkew_zero`.
+
+## References
+
+* Yi Huang, Ziyang Meng, Jian Sun, Wei Ren, *A Unified Distributed Method for Constrained
+  Networked Optimization via Saddle-Point Dynamics*, arXiv:2307.07318 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

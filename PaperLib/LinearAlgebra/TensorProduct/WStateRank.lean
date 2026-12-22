@@ -23,6 +23,11 @@ commutative semirings, proves the sharp `d ≤ r` substitution-method lower boun
 * `Matrix.IsCPDecomp.multilinearContract`, `Matrix.cpRank_multilinearContract_le`,
   `Matrix.modeLinearMapContract`, `Matrix.le_cpRank_of_multilinearContract_eq_wStateShift`,
   `Matrix.le_cpRank_of_modeLinearMap_eq_wStateShift`: contraction rank monotonicity and bridges.
+
+## References
+
+* William T. Redman, *On Koopman Mode Decomposition and Tensor Component Analysis*,
+  arXiv:2101.00555 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

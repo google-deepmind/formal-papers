@@ -193,7 +193,7 @@ private lemma star_central_block_idempotent_eq_self [StarRing K] [IsVeryProperSt
 private lemma block_corner_algEquiv (ρ : Fin ℓ)
     (he : IsIdempotentElem (ψ.symm (Pi.single ρ 1))) :
     Nonempty (he.Corner ≃ₐ[F] Matrix (Fin (m ρ)) (Fin (m ρ)) (D ρ)) :=
-  ⟨{ toFun := fun x ↦ ψ x.1 ρ
+  ⟨{ toFun := fun x ↦ ψ x.val ρ
      invFun := fun M ↦ ⟨ψ.symm (Pi.single ρ M),
        (Subsemigroup.mem_corner_iff he).2 (pi_single_one_mul ψ ρ M)⟩
      left_inv := fun x ↦ Subtype.ext (by
@@ -203,12 +203,13 @@ private lemma block_corner_algEquiv (ρ : Fin ℓ)
        by_cases h : τ = ρ; · subst h; simp
        · rw [Pi.single_eq_of_ne h]; simpa [Pi.single_eq_of_ne h] using hx)
      right_inv := fun _ ↦ by simp
-     map_mul' := fun x y ↦ by change ψ (x.1 * y.1) ρ = ψ x.1 ρ * ψ y.1 ρ; rw [map_mul]; rfl
-     map_add' := fun x y ↦ by change ψ (x.1 + y.1) ρ = ψ x.1 ρ + ψ y.1 ρ; rw [map_add]; rfl
-     commutes' := fun r ↦ by
-       change ψ (r • ψ.symm (Pi.single ρ 1)) ρ = algebraMap F _ r
-       rw [map_smul, Pi.smul_apply, AlgEquiv.apply_symm_apply, Pi.single_eq_same,
-         Algebra.algebraMap_eq_smul_one] }⟩
+     map_mul' := fun x y ↦ by
+       change ψ (x.val * y.val) ρ = ψ x.val ρ * ψ y.val ρ; rw [map_mul]; rfl
+     map_add' := fun x y ↦ by
+       change ψ (x.val + y.val) ρ = ψ x.val ρ + ψ y.val ρ; rw [map_add]; rfl
+     map_smul' := fun r x ↦ by
+       change ψ (r • x.val) ρ = r • ψ x.val ρ
+       rw [map_smul, Pi.smul_apply] }⟩
 
 end PiBlocks
 
@@ -259,12 +260,12 @@ private lemma exists_selfAdjoint_minimal_idempotent {F A D' : Type*} [Field F] [
 @[instance_reducible]
 private def cornerStarRing {A : Type*} [Ring A] [StarRing A] {p : A} (hp : IsIdempotentElem p)
     (hsp : star p = p) : StarRing hp.Corner where
-  star x := ⟨star x.1, (Subsemigroup.mem_corner_iff hp).2
+  star x := ⟨star x.val, (Subsemigroup.mem_corner_iff hp).2
     ⟨by have h := congrArg star (hp.corner_val_mul x); rwa [star_mul, hsp] at h,
      by have h := congrArg star (hp.mul_corner_val x); rwa [star_mul, hsp] at h⟩⟩
-  star_involutive x := Subtype.ext (star_star x.1)
-  star_mul x y := Subtype.ext (star_mul x.1 y.1)
-  star_add x y := Subtype.ext (star_add x.1 y.1)
+  star_involutive x := Subtype.ext (star_star x.val)
+  star_mul x y := Subtype.ext (star_mul x.val y.val)
+  star_add x y := Subtype.ext (star_add x.val y.val)
 
 private lemma corner_props {F A : Type*} [Field F] [StarRing F] [Ring A] [Algebra F A]
     [FiniteDimensional F A] [StarRing A] [StarModule F A] [IsVeryProperStar A]
@@ -272,7 +273,7 @@ private lemma corner_props {F A : Type*} [Field F] [StarRing F] [Ring A] [Algebr
     let _ := cornerStarRing hp hsp
     StarModule F hp.Corner ∧ IsVeryProperStar hp.Corner ∧ FiniteDimensional F hp.Corner := by
   let _ := cornerStarRing hp hsp
-  refine ⟨⟨fun c x ↦ Subtype.ext (star_smul c x.1)⟩,
+  refine ⟨⟨fun c x ↦ Subtype.ext (star_smul c x.val)⟩,
     PaperLib.isVeryProperStar_of_injective_starRingHom
       { toFun := Subtype.val, map_zero' := rfl, map_add' := fun _ _ ↦ rfl,
         map_mul' := fun _ _ ↦ rfl, map_star' := fun _ ↦ rfl : hp.Corner →⋆ₙ+* A }
@@ -291,37 +292,37 @@ private noncomputable def cornerDivisionRing {F A D' : Type*} [Field F] [Ring A]
   classical
   set p₀ : A := φ.symm (Matrix.single (0 : Fin n) 0 1)
   have hp₀_idem : p₀ * p₀ = p₀ := by apply φ.injective; simp [p₀]
-  have hxp₀ (x : hp.Corner) : x.1 * p₀ = x.1 := by
+  have hxp₀ (x : hp.Corner) : x.val * p₀ = x.val := by
     rw [← hp.corner_val_mul x, mul_assoc, hpp₀]
   have hsingle_p (d : D') :
       φ.symm (Matrix.single (0 : Fin n) 0 d) * p = φ.symm (Matrix.single (0 : Fin n) 0 d) := by
     rw [← show φ.symm (Matrix.single (0 : Fin n) 0 d) * p₀ =
       φ.symm (Matrix.single (0 : Fin n) 0 d) by apply φ.injective; simp [p₀], mul_assoc, hp₀p]
   have hp₀_x (x : hp.Corner) :
-      p₀ * x.1 = φ.symm (Matrix.single (0 : Fin n) 0 (φ (p₀ * x.1) 0 0)) := by
+      p₀ * x.val = φ.symm (Matrix.single (0 : Fin n) 0 (φ (p₀ * x.val) 0 0)) := by
     apply φ.injective
-    rw [← show p₀ * (p₀ * x.1) * p₀ = p₀ * x.1 by
+    rw [← show p₀ * (p₀ * x.val) * p₀ = p₀ * x.val by
       rw [← mul_assoc p₀, hp₀_idem, mul_assoc, hxp₀]]
     simp [p₀]
   let eD : hp.Corner ≃+* D' :=
-    { toFun := fun x ↦ φ (p₀ * x.1) 0 0
+    { toFun := fun x ↦ φ (p₀ * x.val) 0 0
       invFun := fun d ↦ ⟨p * φ.symm (Matrix.single (0 : Fin n) 0 d),
         (Subsemigroup.mem_corner_iff hp).2
           ⟨by rw [← mul_assoc, hp.eq], by rw [mul_assoc, hsingle_p]⟩⟩
       left_inv := fun x ↦ Subtype.ext (by
-        change p * φ.symm (Matrix.single (0 : Fin n) 0 (φ (p₀ * x.1) 0 0)) = x.1
+        change p * φ.symm (Matrix.single (0 : Fin n) 0 (φ (p₀ * x.val) 0 0)) = x.val
         rw [← hp₀_x x, ← mul_assoc, hpp₀, hp.mul_corner_val])
       right_inv := fun d ↦ by
         change φ (p₀ * (p * φ.symm (Matrix.single (0 : Fin n) 0 d))) 0 0 = d
         rw [← mul_assoc, hp₀p]; simp [p₀]
       map_mul' := fun x y ↦ by
-        have hm : p₀ * (x.1 * y.1) = (p₀ * x.1) * (p₀ * y.1) := by
+        have hm : p₀ * (x.val * y.val) = (p₀ * x.val) * (p₀ * y.val) := by
           conv_lhs => rw [← hxp₀ x]
           simp only [mul_assoc]
-        change φ (p₀ * (x.1 * y.1)) 0 0 = φ (p₀ * x.1) 0 0 * φ (p₀ * y.1) 0 0
+        change φ (p₀ * (x.val * y.val)) 0 0 = φ (p₀ * x.val) 0 0 * φ (p₀ * y.val) 0 0
         rw [hm, hp₀_x x, hp₀_x y, ← map_mul]; simp
       map_add' := fun x y ↦ by
-        change φ (p₀ * (x.1 + y.1)) 0 0 = φ (p₀ * x.1) 0 0 + φ (p₀ * y.1) 0 0
+        change φ (p₀ * (x.val + y.val)) 0 0 = φ (p₀ * x.val) 0 0 + φ (p₀ * y.val) 0 0
         rw [mul_add, map_add]; rfl }
   exact
     { (inferInstance : Ring hp.Corner) with
@@ -406,7 +407,7 @@ private lemma exists_starAlgEquiv_matrix_of_cornerEquiv {F A D' D : Type*} [RCLi
       · intro k l; simp [e', horth l k]
     exact absurd (Nat.le_findGreatest (hbound (d + 1) hPsucc) hPsucc) (by omega)
   have hd_pos : 0 < d := by
-    by_contra h0; exact hp_ne (hmax p hp.eq fun i ↦ absurd i.2 (by omega))
+    by_contra h0; exact hp_ne (hmax p hp.eq fun i ↦ absurd i.isLt (by omega))
   have hres : ∑ i : Fin d, e i * star (e i) = 1 := by
     have hcomp (u : A) (hup : u * p = u) : u = ∑ i : Fin d, e i * (star (e i) * u) := by
       set w : A := u - ∑ i : Fin d, e i * (star (e i) * u)
@@ -441,7 +442,7 @@ private lemma exists_starAlgEquiv_matrix_of_cornerEquiv {F A D' D : Type*} [RCLi
       ⟨by rw [← mul_assoc, ← mul_assoc, hpe_star i], by rw [mul_assoc, hep j]⟩⟩
   refine ⟨d, hd_pos, ⟨{
     toFun := fun a ↦ Matrix.of fun i j ↦ θ (entry a i j)
-    invFun := fun M ↦ ∑ i : Fin d, ∑ j : Fin d, e i * (θ.symm (M i j)).1 * star (e j)
+    invFun := fun M ↦ ∑ i : Fin d, ∑ j : Fin d, e i * (θ.symm (M i j)).val * star (e j)
     left_inv := fun a ↦ by
       simp only [Matrix.of_apply, StarAlgEquiv.symm_apply_apply]
       change ∑ i : Fin d, ∑ j : Fin d, e i * (star (e i) * a * e j) * star (e j) = a
@@ -452,11 +453,11 @@ private lemma exists_starAlgEquiv_matrix_of_cornerEquiv {F A D' D : Type*} [RCLi
       simp_rw [hi]; rw [← Finset.sum_mul, hres, one_mul]
     right_inv := fun M ↦ by
       ext i j; simp only [Matrix.of_apply]
-      suffices hval : entry (∑ k, ∑ l, e k * (θ.symm (M k l)).1 * star (e l)) i j =
+      suffices hval : entry (∑ k, ∑ l, e k * (θ.symm (M k l)).val * star (e l)) i j =
           θ.symm (M i j) by rw [hval, StarAlgEquiv.apply_symm_apply]
       apply Subtype.ext
-      change star (e i) * (∑ k, ∑ l, e k * (θ.symm (M k l)).1 * star (e l)) * e j =
-        (θ.symm (M i j)).1
+      change star (e i) * (∑ k, ∑ l, e k * (θ.symm (M k l)).val * star (e l)) * e j =
+        (θ.symm (M i j)).val
       have hterm (k l : Fin d) (x : A) : star (e i) * (e k * x * star (e l)) * e j =
           (star (e i) * e k) * x * (star (e l) * e j) := by simp only [mul_assoc]
       rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_eq_single i]
@@ -471,18 +472,19 @@ private lemma exists_starAlgEquiv_matrix_of_cornerEquiv {F A D' D : Type*} [RCLi
       ext i j; simp only [Matrix.of_apply, Matrix.mul_apply, ← map_mul, ← map_sum]
       congr 1; apply Subtype.ext
       have hsum_val (s : Finset (Fin d)) (g : Fin d → hp.Corner) :
-          (∑ k ∈ s, g k).1 = ∑ k ∈ s, (g k).1 := by
+          (∑ k ∈ s, g k).val = ∑ k ∈ s, (g k).val := by
         induction s using Finset.induction_on with
         | empty => rfl
         | insert x s hx ih =>
-          rw [Finset.sum_insert hx, Finset.sum_insert hx]; exact congrArg ((g x).1 + ·) ih
-      change star (e i) * (a * b) * e j = (∑ k : Fin d, entry a i k * entry b k j).1
+          rw [Finset.sum_insert hx, Finset.sum_insert hx]; exact congrArg ((g x).val + ·) ih
+      change star (e i) * (a * b) * e j = (∑ k : Fin d, entry a i k * entry b k j).val
       rw [hsum_val]
       have h1 : star (e i) * a * (∑ k : Fin d, e k * star (e k)) * b * e j =
           star (e i) * (a * b) * e j := by rw [hres, mul_one]; simp only [mul_assoc]
       rw [← h1, Finset.mul_sum, Finset.sum_mul, Finset.sum_mul]
       exact Finset.sum_congr rfl fun k _ ↦ by
-        change star (e i) * a * (e k * star (e k)) * b * e j = (entry a i k).1 * (entry b k j).1
+        change star (e i) * a * (e k * star (e k)) * b * e j =
+          (entry a i k).val * (entry b k j).val
         simp only [entry, mul_assoc]
     map_add' := fun a b ↦ by
       ext i j; simp only [Matrix.of_apply, Matrix.add_apply, ← map_add]
@@ -542,24 +544,24 @@ private noncomputable def starAlgEquivPiOfBlocks {F K : Type*} [Field F] [Ring K
     let _ := cornerStarRing (he ρ) (hse ρ); (φB ρ).symm b
   exact
     { toFun := fun x ρ ↦ φB ρ (proj ρ x)
-      invFun := fun f ↦ ∑ ρ : Fin ℓ, (φinv ρ (f ρ)).1
+      invFun := fun f ↦ ∑ ρ : Fin ℓ, (φinv ρ (f ρ)).val
       left_inv := fun x ↦ by
-        have ht (ρ : Fin ℓ) : (φinv ρ (φB ρ (proj ρ x))).1 = x * e ρ := by
+        have ht (ρ : Fin ℓ) : (φinv ρ (φB ρ (proj ρ x))).val = x * e ρ := by
           let _ := cornerStarRing (he ρ) (hse ρ)
           exact congrArg Subtype.val ((φB ρ).symm_apply_apply (proj ρ x))
         simp_rw [ht]; rw [← Finset.mul_sum, he_sum, mul_one]
       right_inv := fun f ↦ by
         funext ρ; let _ := cornerStarRing (he ρ) (hse ρ)
-        have hp : proj ρ (∑ σ : Fin ℓ, (φinv σ (f σ)).1) = φinv ρ (f ρ) := by
+        have hp : proj ρ (∑ σ : Fin ℓ, (φinv σ (f σ)).val) = φinv ρ (f ρ) := by
           apply Subtype.ext
-          change (∑ σ : Fin ℓ, (φinv σ (f σ)).1) * e ρ = (φinv ρ (f ρ)).1
+          change (∑ σ : Fin ℓ, (φinv σ (f σ)).val) * e ρ = (φinv ρ (f ρ)).val
           rw [Finset.sum_mul, Finset.sum_eq_single ρ]
           · exact (he ρ).corner_val_mul _
           · intro σ _ hσ
             rw [← (he σ).corner_val_mul (φinv σ (f σ)), mul_assoc, pi_single_one_orth ψ hσ,
               mul_zero]
           · exact fun h ↦ (h (Finset.mem_univ ρ)).elim
-        change φB ρ (proj ρ (∑ σ : Fin ℓ, (φinv σ (f σ)).1)) = f ρ
+        change φB ρ (proj ρ (∑ σ : Fin ℓ, (φinv σ (f σ)).val)) = f ρ
         rw [hp]; exact (φB ρ).apply_symm_apply (f ρ)
       map_mul' := fun x y ↦ by
         funext ρ; let _ := cornerStarRing (he ρ) (hse ρ)
@@ -721,13 +723,13 @@ private def piMatrixFinOneStarAlgEquiv (F : Type*) [CommSemiring F] {ℓ : ℕ}
   invFun g ρ _ _ := g ρ
   left_inv f := funext fun ρ ↦ Matrix.ext fun i j ↦ by
     have h0 (x : Fin (d ρ)) : x = ⟨0, by rw [hd ρ]; omega⟩ :=
-      Fin.ext (by have := x.2; have := hd ρ; omega)
+      Fin.ext (by have := x.isLt; have := hd ρ; omega)
     rw [h0 i, h0 j]
   right_inv _ := rfl
   map_mul' f g := funext fun ρ ↦ by
     simp only [Pi.mul_apply, Matrix.mul_apply]
     rw [Finset.sum_eq_single ⟨0, by rw [hd ρ]; omega⟩]
-    · exact fun k _ hk ↦ (hk (Fin.ext (by have := k.2; have := hd ρ; omega))).elim
+    · exact fun k _ hk ↦ (hk (Fin.ext (by have := k.isLt; have := hd ρ; omega))).elim
     · exact fun h ↦ (h (Finset.mem_univ _)).elim
   map_add' _ _ := rfl
   map_smul' _ _ := rfl

@@ -53,6 +53,11 @@ negative benchmark witnesses.
   universal hashing with a singleton (`Unique`) seed space, concrete `Fin` sharpness
   counterexample, and concrete positive witnesses for both `IsUniversalHashFamily` and
   `IsUniversalHashFinset`.
+
+## References
+
+* Hayder Tirmazi, *Random Number Generation from Pulsars*, arXiv:2502.18430 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -242,15 +247,15 @@ collection `ℋ` yields an indexed `IsUniversalHashFamily`. -/
 theorem IsUniversalHashFinset.isUniversalHashFamily_of_equiv {S U V : Type*} [Fintype S]
     [DecidableEq V] [Fintype V] {d : ℕ} {ℋ : Finset (U → V)}
     (hℋ : IsUniversalHashFinset d ℋ) (e : S ≃ ℋ) :
-    IsUniversalHashFamily (fun s ↦ (e s).1) := by
+    IsUniversalHashFamily (fun s ↦ (e s).val) := by
   rw [isUniversalHashFamily_iff]
   intro x y hxy
   have hcard :
-      (Finset.univ.filter fun s : S ↦ (e s).1 x = (e s).1 y).card =
+      (Finset.univ.filter fun s : S ↦ (e s).val x = (e s).val y).card =
         (ℋ.filter fun h ↦ h x = h y).card := by
     refine Finset.card_bij
-      (fun s _ ↦ (e s).1)
-      (fun s hs ↦ Finset.mem_filter.mpr ⟨(e s).2, (Finset.mem_filter.mp hs).2⟩)
+      (fun s _ ↦ (e s).val)
+      (fun s hs ↦ Finset.mem_filter.mpr ⟨(e s).property, (Finset.mem_filter.mp hs).2⟩)
       (fun s₁ _ s₂ _ hEq ↦ e.injective (Subtype.ext hEq))
       (fun h hh ↦ by
         rcases Finset.mem_filter.mp hh with ⟨hhℋ, hhxy⟩
@@ -264,7 +269,7 @@ theorem IsUniversalHashFinset.isUniversalHashFamily_of_equiv {S U V : Type*} [Fi
 theorem IsUniversalHashFinset.exists_equiv_isUniversalHashFamily {U V : Type*}
     [DecidableEq V] [Fintype V] {d : ℕ} {ℋ : Finset (U → V)}
     (hℋ : IsUniversalHashFinset d ℋ) :
-    ∃ e : (Fin d → Bool) ≃ ℋ, IsUniversalHashFamily (fun s ↦ (e s).1) := by
+    ∃ e : (Fin d → Bool) ≃ ℋ, IsUniversalHashFamily (fun s ↦ (e s).val) := by
   have hcard : Fintype.card (Fin d → Bool) = Fintype.card ℋ := by
     simp [hℋ.1]
   let e : (Fin d → Bool) ≃ ℋ := Fintype.equivOfCardEq hcard
@@ -316,7 +321,7 @@ theorem isUniversalHashFamily_addHomMulHash {K V : Type*} [Field K] [Fintype K]
   let σ : V → K := Function.surjInv hπ
   have hσ : ∀ v : V, π (σ v) = v := Function.surjInv_eq hπ
   let e : π.ker × V ≃ K :=
-    { toFun := fun p ↦ p.1.1 + σ p.2
+    { toFun := fun p ↦ p.1.val + σ p.2
       invFun := fun k ↦
         (⟨k - σ (π k), by rw [AddMonoidHom.mem_ker, map_sub, hσ, sub_self]⟩, π k)
       left_inv := fun ⟨⟨z, hz⟩, v⟩ ↦ by
@@ -385,7 +390,7 @@ private noncomputable def gfProjAddHom (n m : ℕ) (hn : n ≠ 0) (hmn : m ≤ n
     GaloisField 2 n →+ (Fin m → ZMod 2) where
   toFun z i :=
     (Module.finBasis (ZMod 2) (GaloisField 2 n)).repr z
-      ⟨i.1, (lt_of_lt_of_le i.2 hmn).trans_eq (GaloisField.finrank 2 hn).symm⟩
+      ⟨i.val, (lt_of_lt_of_le i.isLt hmn).trans_eq (GaloisField.finrank 2 hn).symm⟩
   map_zero' := by ext i; simp
   map_add' x y := by ext i; simp
 
@@ -395,10 +400,10 @@ private lemma surjective_gfProjAddHom (n m : ℕ) (hn : n ≠ 0) (hmn : m ≤ n)
   let b := Module.finBasis (ZMod 2) (GaloisField 2 n)
   let w : Fin (Module.finrank (ZMod 2) (GaloisField 2 n)) →₀ ZMod 2 :=
     Finsupp.equivFunOnFinite.symm fun j ↦
-      if hj : j.1 < m then v ⟨j.1, hj⟩ else 0
+      if hj : j.val < m then v ⟨j.val, hj⟩ else 0
   refine ⟨b.repr.symm w, ?_⟩
   ext i
-  simp [gfProjAddHom, b, w, i.2]
+  simp [gfProjAddHom, b, w, i.isLt]
 
 /-- Concrete Galois-field universal hash family from `GaloisField 2 n` to `Fin m → Bool`
 (`{0, 1}^m`) for any `n ≠ 0` and `m ≤ n`, formed by multiplying the input `x : GaloisField 2 n`
@@ -409,7 +414,7 @@ noncomputable def gfLinearHashProj (n m : ℕ) (hn : n ≠ 0) (hmn : m ≤ n) :
   fun a x i ↦
     decide
       ((Module.finBasis (ZMod 2) (GaloisField 2 n)).repr (a * x)
-        ⟨i.1, (lt_of_lt_of_le i.2 hmn).trans_eq (GaloisField.finrank 2 hn).symm⟩ = 1)
+        ⟨i.val, (lt_of_lt_of_le i.isLt hmn).trans_eq (GaloisField.finrank 2 hn).symm⟩ = 1)
 
 /-- Evaluation equation for `gfLinearHashProj`. -/
 @[simp, grind =]
@@ -418,7 +423,7 @@ theorem gfLinearHashProj_apply (n m : ℕ) (hn : n ≠ 0) (hmn : m ≤ n)
     gfLinearHashProj n m hn hmn a x i =
       decide
         ((Module.finBasis (ZMod 2) (GaloisField 2 n)).repr (a * x)
-          ⟨i.1, (lt_of_lt_of_le i.2 hmn).trans_eq (GaloisField.finrank 2 hn).symm⟩ = 1) := by
+          ⟨i.val, (lt_of_lt_of_le i.isLt hmn).trans_eq (GaloisField.finrank 2 hn).symm⟩ = 1) := by
   rfl
 
 /-- For any `n ≠ 0` and `m ≤ n`, `gfLinearHashProj n m hn hmn` is a universal hash family from
@@ -527,14 +532,14 @@ theorem not_isUniversalHashFamily_of_unique {S U V : Type*} [Fintype S] [Unique 
 witnessed explicitly by `(s, x) ↦ ⟨x.1 % 2, ...⟩`. -/
 theorem exists_not_isUniversalHashFamily_fin :
     ∃ H : Fin 1 → Fin 3 → Fin 2, ¬ IsUniversalHashFamily H :=
-  ⟨fun _ x ↦ ⟨x.1 % 2, Nat.mod_lt _ (by decide)⟩,
+  ⟨fun _ x ↦ ⟨x.val % 2, Nat.mod_lt _ (by decide)⟩,
     not_isUniversalHashFamily_of_unique (by simp) (by simp) _⟩
 
 /-- Concrete positive witness on `Fin 2`: the modular addition family
 `(s, x) ↦ ⟨(s.1 + x.1) % 2, ...⟩` on `Fin 2 → Fin 2 → Fin 2` is universal. -/
 theorem exists_isUniversalHashFamily_fin :
     ∃ H : Fin 2 → Fin 2 → Fin 2, IsUniversalHashFamily H := by
-  refine ⟨fun s x ↦ ⟨(s.1 + x.1) % 2, Nat.mod_lt _ (by decide)⟩, ?_⟩
+  refine ⟨fun s x ↦ ⟨(s.val + x.val) % 2, Nat.mod_lt _ (by decide)⟩, ?_⟩
   rw [isUniversalHashFamily_iff]
   decide
 

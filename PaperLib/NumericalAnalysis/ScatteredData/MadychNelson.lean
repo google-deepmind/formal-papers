@@ -39,6 +39,12 @@ sets intersecting every uniform subcube of side length $2 / q$ (Madych and Nelso
 * `RadialBasis.supNormOn_symmetricCube_le_of_subcube_one`,
   `RadialBasis.supNormOn_symmetricCube_le_of_subcube_two`,
   `RadialBasis.supNormOn_symmetricCube_le_of_subcube_ge_three`.
+
+## References
+
+* Chris. J. Oates, Toni Karvonen, Aretha L. Teckentrup, Marina Strocchi, Steven A. Niederer,
+  *Probabilistic Richardson Extrapolation*, arXiv:2401.07562 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -61,14 +67,14 @@ theorem exists_polynomial_coord_slice_of_mem_euclideanPolySubspace {d ℓ : ℕ}
   induction hp using Submodule.span_induction with
   | mem q hq =>
     obtain ⟨α, rfl⟩ := hq
-    let c₀ : ℝ := ∏ j ∈ Finset.univ.erase i, (u j) ^ (α.1 j)
-    refine ⟨Polynomial.C c₀ * Polynomial.X ^ (α.1 i), (Polynomial.natDegree_C_mul_X_pow_le c₀
-      (α.1 i)).trans ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans
-      α.2), fun s ↦ ?_⟩
-    change euclideanMonomial d α.1 (WithLp.toLp 2 (Function.update (WithLp.ofLp u) i s)) = _
+    let c₀ : ℝ := ∏ j ∈ Finset.univ.erase i, (u j) ^ (α.val j)
+    refine ⟨Polynomial.C c₀ * Polynomial.X ^ (α.val i), (Polynomial.natDegree_C_mul_X_pow_le c₀
+      (α.val i)).trans ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans
+      α.property), fun s ↦ ?_⟩
+    change euclideanMonomial d α.val (WithLp.toLp 2 (Function.update (WithLp.ofLp u) i s)) = _
     rw [euclideanMonomial_def, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
     have hrest : (∏ j ∈ Finset.univ.erase i,
-        (WithLp.toLp 2 (Function.update (WithLp.ofLp u) i s) j) ^ (α.1 j)) = c₀ :=
+        (WithLp.toLp 2 (Function.update (WithLp.ofLp u) i s) j) ^ (α.val j)) = c₀ :=
       Finset.prod_congr rfl fun j hj ↦ by simp [Finset.ne_of_mem_erase hj]
     rw [hrest, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X,
       mul_comm]; simp
@@ -122,12 +128,12 @@ theorem isTrigPolyDegLe_comp_cos_of_mem_euclideanPolySubspace {d ℓ : ℕ}
   induction hp using Submodule.span_induction with
   | mem q hq =>
     obtain ⟨α, rfl⟩ := hq
-    rw [show (fun s ↦ euclideanMonomial d α.1
+    rw [show (fun s ↦ euclideanMonomial d α.val
           (WithLp.toLp 2 fun i : Fin d ↦ Real.cos (φ₀ i + (σ i : ℝ) * s))) =
-        fun s ↦ ∏ i : Fin d, (Real.cos (φ₀ i + (σ i : ℝ) * s)) ^ (α.1 i) from
+        fun s ↦ ∏ i : Fin d, (Real.cos (φ₀ i + (σ i : ℝ) * s)) ^ (α.val i) from
       funext fun s ↦ by simp [euclideanMonomial_def]]
     exact (isTrigPolyDegLe_finset_prod Finset.univ fun i _ ↦ by
-      simpa [Nat.mul_one] using (hcoord i).pow (α.1 i)).mono α.2
+      simpa [Nat.mul_one] using (hcoord i).pow (α.val i)).mono α.property
   | zero => simpa using (isTrigPolyDegLe_const 0).mono (Nat.zero_le ℓ)
   | add _ _ _ _ h₁ h₂ => exact h₁.add h₂
   | smul c _ _ h₁ => exact h₁.const_mul c
@@ -283,61 +289,61 @@ private lemma prod_erase_natDist_succ_le_of_le {ℓ r i : ℕ} (hri : r ≤ i) (
       ← pow_add, Nat.add_sub_cancel' (hri.trans hi)]
 
 private lemma prod_fin_erase_natDist_succ_le {ℓ : ℕ} (r i : Fin (ℓ + 1)) :
-    (∏ j ∈ Finset.univ.erase i, (natDist r.1 j.1 + 1)) ≤
-      2 ^ ℓ * ∏ j ∈ Finset.univ.erase i, natDist i.1 j.1 := by
-  have hb1 : ∀ f : ℕ → ℕ, (∏ j ∈ Finset.univ.erase i, f j.1) =
-      ∏ s ∈ (Finset.range (ℓ + 1)).erase i.1, f s := fun f ↦
-    Finset.prod_bij (fun j _ ↦ j.1)
+    (∏ j ∈ Finset.univ.erase i, (natDist r.val j.val + 1)) ≤
+      2 ^ ℓ * ∏ j ∈ Finset.univ.erase i, natDist i.val j.val := by
+  have hb1 : ∀ f : ℕ → ℕ, (∏ j ∈ Finset.univ.erase i, f j.val) =
+      ∏ s ∈ (Finset.range (ℓ + 1)).erase i.val, f s := fun f ↦
+    Finset.prod_bij (fun j _ ↦ j.val)
       (fun j hj ↦ Finset.mem_erase.mpr
-        ⟨Fin.val_ne_of_ne (Finset.mem_erase.mp hj).1, Finset.mem_range.mpr j.2⟩)
+        ⟨Fin.val_ne_of_ne (Finset.mem_erase.mp hj).1, Finset.mem_range.mpr j.isLt⟩)
       (fun _ _ _ _ h ↦ Fin.ext h)
       (fun s hs ↦ ⟨⟨s, Finset.mem_range.mp (Finset.mem_erase.mp hs).2⟩,
         Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp hs).1 (congrArg Fin.val h),
           Finset.mem_univ _⟩, rfl⟩)
       (fun _ _ ↦ rfl)
-  rw [hb1 (fun s ↦ natDist r.1 s + 1), hb1 (fun s ↦ natDist i.1 s)]
-  rcases le_or_gt r.1 i.1 with hle | hgt
-  · exact prod_erase_natDist_succ_le_of_le hle (Nat.lt_succ_iff.mp i.2)
-  · have hrefl : ∀ f : ℕ → ℕ, (∏ s ∈ (Finset.range (ℓ + 1)).erase i.1, f s) =
-        ∏ t ∈ (Finset.range (ℓ + 1)).erase (ℓ - i.1), f (ℓ - t) :=
+  rw [hb1 (fun s ↦ natDist r.val s + 1), hb1 (fun s ↦ natDist i.val s)]
+  rcases le_or_gt r.val i.val with hle | hgt
+  · exact prod_erase_natDist_succ_le_of_le hle (Nat.lt_succ_iff.mp i.isLt)
+  · have hrefl : ∀ f : ℕ → ℕ, (∏ s ∈ (Finset.range (ℓ + 1)).erase i.val, f s) =
+        ∏ t ∈ (Finset.range (ℓ + 1)).erase (ℓ - i.val), f (ℓ - t) :=
       prod_bij_nat (ℓ - ·) (ℓ - ·)
         (fun _ hs ↦ by simp only [Finset.mem_erase, Finset.mem_range] at hs ⊢; omega)
         (fun _ ht ↦ by simp only [Finset.mem_erase, Finset.mem_range] at ht ⊢; omega)
         (fun _ hs ↦ by simp only [Finset.mem_erase, Finset.mem_range] at hs; omega)
         (fun _ ht ↦ by simp only [Finset.mem_erase, Finset.mem_range] at ht; omega)
-    have hc1 : (∏ t ∈ (Finset.range (ℓ + 1)).erase (ℓ - i.1), (natDist r.1 (ℓ - t) + 1)) =
-        ∏ t ∈ (Finset.range (ℓ + 1)).erase (ℓ - i.1), (natDist (ℓ - r.1) t + 1) :=
+    have hc1 : (∏ t ∈ (Finset.range (ℓ + 1)).erase (ℓ - i.val), (natDist r.val (ℓ - t) + 1)) =
+        ∏ t ∈ (Finset.range (ℓ + 1)).erase (ℓ - i.val), (natDist (ℓ - r.val) t + 1) :=
       Finset.prod_congr rfl fun _ ht ↦ by
-        have := Finset.mem_range.mp (Finset.mem_erase.mp ht).2; have := r.2
+        have := Finset.mem_range.mp (Finset.mem_erase.mp ht).2; have := r.isLt
         dsimp [natDist]; split_ifs <;> omega
-    have hc2 : (∏ t ∈ (Finset.range (ℓ + 1)).erase (ℓ - i.1), natDist i.1 (ℓ - t)) =
-        ∏ t ∈ (Finset.range (ℓ + 1)).erase (ℓ - i.1), natDist (ℓ - i.1) t :=
+    have hc2 : (∏ t ∈ (Finset.range (ℓ + 1)).erase (ℓ - i.val), natDist i.val (ℓ - t)) =
+        ∏ t ∈ (Finset.range (ℓ + 1)).erase (ℓ - i.val), natDist (ℓ - i.val) t :=
       Finset.prod_congr rfl fun _ ht ↦ by
-        have := Finset.mem_range.mp (Finset.mem_erase.mp ht).2; have := i.2
+        have := Finset.mem_range.mp (Finset.mem_erase.mp ht).2; have := i.isLt
         dsimp [natDist]; split_ifs <;> omega
-    rw [hrefl (fun s ↦ natDist r.1 s + 1), hrefl (fun s ↦ natDist i.1 s), hc1, hc2]
+    rw [hrefl (fun s ↦ natDist r.val s + 1), hrefl (fun s ↦ natDist i.val s), hc1, hc2]
     exact prod_erase_natDist_succ_le_of_le (by omega) (by omega)
 
 private lemma subcube_nodes_spacing_and_window {ℓ q : ℕ} (hℓ : 1 ≤ ℓ) (hq : 2 * (ℓ + 1) ≤ q)
     {v : Fin (ℓ + 1) → ℝ}
     (hv : ∀ j : Fin (ℓ + 1),
-      v j ∈ Set.Icc (-1 + (((j.1 * q) / (ℓ + 1) : ℕ) : ℝ) * (2 / (q : ℝ)))
-        (-1 + ((((j.1 * q) / (ℓ + 1) : ℕ) : ℝ) + 1) * (2 / (q : ℝ)))) :
+      v j ∈ Set.Icc (-1 + (((j.val * q) / (ℓ + 1) : ℕ) : ℝ) * (2 / (q : ℝ)))
+        (-1 + ((((j.val * q) / (ℓ + 1) : ℕ) : ℝ) + 1) * (2 / (q : ℝ)))) :
     (∀ {i j : Fin (ℓ + 1)}, i ≠ j →
-      2 * ((natDist i.1 j.1 : ℕ) : ℝ) / (3 * ((ℓ : ℝ) + 1)) ≤ |v i - v j|) ∧
+      2 * ((natDist i.val j.val : ℕ) : ℝ) / (3 * ((ℓ : ℝ) + 1)) ≤ |v i - v j|) ∧
     (∀ (r j : Fin (ℓ + 1)) {y₀ : ℝ},
-      y₀ ∈ Set.Icc (-1 + 2 * (r.1 : ℝ) / ((ℓ : ℝ) + 1))
-        (-1 + 2 * ((r.1 : ℝ) + 1) / ((ℓ : ℝ) + 1)) →
-      |y₀ - v j| ≤ 4 * (((natDist r.1 j.1 : ℕ) : ℝ) + 1) / ((ℓ : ℝ) + 1)) := by
+      y₀ ∈ Set.Icc (-1 + 2 * (r.val : ℝ) / ((ℓ : ℝ) + 1))
+        (-1 + 2 * ((r.val : ℝ) + 1) / ((ℓ : ℝ) + 1)) →
+      |y₀ - v j| ≤ 4 * (((natDist r.val j.val : ℕ) : ℝ) + 1) / ((ℓ : ℝ) + 1)) := by
   set L : ℝ := (ℓ : ℝ) + 1; have hL_pos : 0 < L := by positivity
   have hq_pos : (0 : ℝ) < (q : ℝ) := by exact_mod_cast (by omega : 0 < q)
   have hq_real : 2 * L ≤ (q : ℝ) := by
     have := (Nat.cast_le (α := ℝ)).mpr hq; push_cast at this; dsimp [L]; linarith
-  let kNat : Fin (ℓ + 1) → ℕ := fun j ↦ (j.1 * q) / (ℓ + 1)
-  have hv_gap_lt : ∀ {i j : Fin (ℓ + 1)}, i.1 < j.1 →
-      2 * ((j.1 : ℝ) - (i.1 : ℝ)) / (3 * L) ≤ v j - v i := by
+  let kNat : Fin (ℓ + 1) → ℕ := fun j ↦ (j.val * q) / (ℓ + 1)
+  have hv_gap_lt : ∀ {i j : Fin (ℓ + 1)}, i.val < j.val →
+      2 * ((j.val : ℝ) - (i.val : ℝ)) / (3 * L) ≤ v j - v i := by
     intro i j hij
-    set m := j.1 - i.1; set d := (m * q) / (ℓ + 1)
+    set m := j.val - i.val; set d := (m * q) / (ℓ + 1)
     have hdiv_d : (ℓ + 1) * d + (m * q) % (ℓ + 1) = m * q := Nat.div_add_mod (m * q) (ℓ + 1)
     have hmod_d := Nat.mod_lt (m * q) (by omega : 0 < ℓ + 1); have hm1 : 1 ≤ m := by omega
     have hd2 : 2 ≤ d := by
@@ -346,10 +352,10 @@ private lemma subcube_nodes_spacing_and_window {ℓ q : ℕ} (hℓ : 1 ≤ ℓ) 
       rcases Nat.eq_or_lt_of_le hd2 with hd_eq | hd3
       · rw [← hd_eq] at hdiv_d ⊢; omega
       · nlinarith [Nat.mul_le_mul_right (ℓ + 1) (show d + 1 ≤ 3 * (d - 1) by omega)]
-    have hdiv_i := Nat.div_add_mod (i.1 * q) (ℓ + 1)
-    have hdiv_j := Nat.div_add_mod (j.1 * q) (ℓ + 1)
-    have hmod_j := Nat.mod_lt (j.1 * q) (by omega : 0 < ℓ + 1)
-    have hsum_ij : i.1 * q + m * q = j.1 * q := by nlinarith [show i.1 + m = j.1 by omega]
+    have hdiv_i := Nat.div_add_mod (i.val * q) (ℓ + 1)
+    have hdiv_j := Nat.div_add_mod (j.val * q) (ℓ + 1)
+    have hmod_j := Nat.mod_lt (j.val * q) (by omega : 0 < ℓ + 1)
+    have hsum_ij : i.val * q + m * q = j.val * q := by nlinarith [show i.val + m = j.val by omega]
     have hkd_le : kNat i + d ≤ kNat j := by
       by_contra! hlt
       have hm := Nat.mul_le_mul_left (ℓ + 1) (show kNat j + 1 ≤ kNat i + d by omega)
@@ -362,22 +368,22 @@ private lemma subcube_nodes_spacing_and_window {ℓ q : ℕ} (hℓ : 1 ≤ ℓ) 
       have := (Nat.cast_le (α := ℝ)).mpr hd_3.le; push_cast at this; dsimp [L]; linarith
     have hfrac : 2 * (m : ℝ) / (3 * L) ≤ ((d - 1 : ℕ) : ℝ) * (2 / (q : ℝ)) := by
       rw [mul_div_assoc', div_le_div_iff₀ (by positivity) hq_pos]; nlinarith
-    rw [show (j.1 : ℝ) - (i.1 : ℝ) = (m : ℝ) by
-      change _ = ((j.1 - i.1 : ℕ) : ℝ); rw [Nat.cast_sub hij.le]]
+    rw [show (j.val : ℝ) - (i.val : ℝ) = (m : ℝ) by
+      change _ = ((j.val - i.val : ℕ) : ℝ); rw [Nat.cast_sub hij.le]]
     exact hfrac.trans ((mul_le_mul_of_nonneg_right hkd_real (by positivity)).trans
       (by linarith [(hv i).2, (hv j).1]))
   refine ⟨fun {i j} hij ↦ ?_, fun r j {y₀} hy_sub ↦ ?_⟩
   · rw [cast_natDist_eq_abs_sub]
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
-    · have hr : (i.1 : ℝ) < (j.1 : ℝ) := by exact_mod_cast hlt
-      rw [abs_sub_comm (i.1 : ℝ), abs_of_pos (sub_pos.mpr hr), abs_sub_comm (v i)]
+    · have hr : (i.val : ℝ) < (j.val : ℝ) := by exact_mod_cast hlt
+      rw [abs_sub_comm (i.val : ℝ), abs_of_pos (sub_pos.mpr hr), abs_sub_comm (v i)]
       exact (hv_gap_lt hlt).trans (le_abs_self _)
-    · have hr : (j.1 : ℝ) < (i.1 : ℝ) := by exact_mod_cast hgt
+    · have hr : (j.val : ℝ) < (i.val : ℝ) := by exact_mod_cast hgt
       rw [abs_of_pos (sub_pos.mpr hr)]; exact (hv_gap_lt hgt).trans (le_abs_self _)
-  · have hy_l : 2 * (r.1 : ℝ) ≤ (y₀ + 1) * L := by
+  · have hy_l : 2 * (r.val : ℝ) ≤ (y₀ + 1) * L := by
       have h := mul_le_mul_of_nonneg_right hy_sub.1 hL_pos.le
       rw [add_mul, div_mul_cancel₀ _ hL_pos.ne'] at h; linarith
-    have hy_u : (y₀ + 1) * L ≤ 2 * ((r.1 : ℝ) + 1) := by
+    have hy_u : (y₀ + 1) * L ≤ 2 * ((r.val : ℝ) + 1) := by
       have h := mul_le_mul_of_nonneg_right hy_sub.2 hL_pos.le
       rw [add_mul, div_mul_cancel₀ _ hL_pos.ne'] at h; linarith
     have hvq_l : 2 * (kNat j : ℝ) ≤ (v j + 1) * (q : ℝ) := by
@@ -386,20 +392,21 @@ private lemma subcube_nodes_spacing_and_window {ℓ q : ℕ} (hℓ : 1 ≤ ℓ) 
     have hvq_u : (v j + 1) * (q : ℝ) ≤ 2 * ((kNat j : ℝ) + 1) := by
       have h := mul_le_mul_of_nonneg_right (hv j).2 hq_pos.le
       rw [add_mul, mul_div_assoc', div_mul_cancel₀ _ hq_pos.ne'] at h; linarith
-    have hdiv_j := Nat.div_add_mod (j.1 * q) (ℓ + 1)
-    have hmod_j := Nat.mod_lt (j.1 * q) (by omega : 0 < ℓ + 1)
-    have hkj_le : L * (kNat j : ℝ) ≤ (j.1 : ℝ) * (q : ℝ) := by
-      have h := (Nat.cast_le (α := ℝ)).mpr (show (ℓ + 1) * kNat j ≤ j.1 * q by dsimp [kNat]; omega)
+    have hdiv_j := Nat.div_add_mod (j.val * q) (ℓ + 1)
+    have hmod_j := Nat.mod_lt (j.val * q) (by omega : 0 < ℓ + 1)
+    have hkj_le : L * (kNat j : ℝ) ≤ (j.val : ℝ) * (q : ℝ) := by
+      have h := (Nat.cast_le (α :=
+          ℝ)).mpr (show (ℓ + 1) * kNat j ≤ j.val * q by dsimp [kNat]; omega)
       push_cast at h; dsimp [L]; linarith
-    have hkj_gt : (j.1 : ℝ) * (q : ℝ) ≤ L * (kNat j : ℝ) + L := by
+    have hkj_gt : (j.val : ℝ) * (q : ℝ) ≤ L * (kNat j : ℝ) + L := by
       have h := (Nat.cast_le (α := ℝ)).mpr
-        (show j.1 * q ≤ (ℓ + 1) * kNat j + (ℓ + 1) by dsimp [kNat]; omega)
+        (show j.val * q ≤ (ℓ + 1) * kNat j + (ℓ + 1) by dsimp [kNat]; omega)
       push_cast at h; dsimp [L]; linarith
-    have hv_l : 2 * (j.1 : ℝ) - 1 ≤ (v j + 1) * L := le_of_mul_le_mul_right (by nlinarith) hq_pos
-    have hv_u : (v j + 1) * L ≤ 2 * (j.1 : ℝ) + 1 := le_of_mul_le_mul_right (by nlinarith) hq_pos
+    have hv_l : 2 * (j.val : ℝ) - 1 ≤ (v j + 1) * L := le_of_mul_le_mul_right (by nlinarith) hq_pos
+    have hv_u : (v j + 1) * L ≤ 2 * (j.val : ℝ) + 1 := le_of_mul_le_mul_right (by nlinarith) hq_pos
     rw [cast_natDist_eq_abs_sub, le_div_iff₀ hL_pos, ← abs_of_pos hL_pos, ← abs_mul, abs_le]
-    constructor <;> linarith [le_abs_self ((r.1 : ℝ) - (j.1 : ℝ)),
-      neg_le_abs ((r.1 : ℝ) - (j.1 : ℝ))]
+    constructor <;> linarith [le_abs_self ((r.val : ℝ) - (j.val : ℝ)),
+      neg_le_abs ((r.val : ℝ) - (j.val : ℝ))]
 
 /-- **Subcube Polynomial Norming Bound on `[-1, 1]^1`** (Madych and Nelson 1992): if `1 ≤ ℓ`,
 `2 * (ℓ + 1) ≤ q`, and `Y ⊆ [-1, 1]^1` meets every uniform subcube of side `2 / q`, then
@@ -416,21 +423,21 @@ theorem supNormOn_symmetricCube_le_of_subcube_one {ℓ q : ℕ} (hℓ : 1 ≤ �
   change Shepard.supNormOn (symCube 1) p ≤ _
   obtain ⟨P, hP_deg, hP_eval⟩ := exists_polynomial_of_mem_euclideanPolySubspace_one hp
   have hL_pos : (0 : ℝ) < (ℓ : ℝ) + 1 := by positivity
-  let kNat : Fin (ℓ + 1) → ℕ := fun j ↦ (j.1 * q) / (ℓ + 1)
+  let kNat : Fin (ℓ + 1) → ℕ := fun j ↦ (j.val * q) / (ℓ + 1)
   have hk_lt : ∀ j : Fin (ℓ + 1), kNat j < q := fun j ↦ by
     by_contra! hge
     have hm := Nat.mul_le_mul_left (ℓ + 1) hge
-    have hdiv := Nat.div_add_mod (j.1 * q) (ℓ + 1)
-    have hlt := Nat.mul_lt_mul_of_pos_right j.2 (by omega : 0 < q)
+    have hdiv := Nat.div_add_mod (j.val * q) (ℓ + 1)
+    have hlt := Nat.mul_lt_mul_of_pos_right j.isLt (by omega : 0 < q)
     dsimp [kNat] at hm; omega
   choose x hxY hxk using fun j : Fin (ℓ + 1) ↦ hY_subcube (fun _ ↦ ⟨kNat j, hk_lt j⟩)
   let v : Fin (ℓ + 1) → ℝ := fun j ↦ x j 0
   obtain ⟨hv_gap, hy_num⟩ := subcube_nodes_spacing_and_window hℓ hq (v := v) fun j ↦ hxk j 0
   have hv_inj : Set.InjOn v (Finset.univ : Finset (Fin (ℓ + 1))) := fun i _ j _ heq ↦ by
     by_contra hij
-    have hpos : (0 : ℝ) < natDist i.1 j.1 := by
+    have hpos : (0 : ℝ) < natDist i.val j.val := by
       have hne := Fin.val_ne_of_ne hij
-      exact_mod_cast (by dsimp [natDist]; split_ifs <;> omega : 0 < natDist i.1 j.1)
+      exact_mod_cast (by dsimp [natDist]; split_ifs <;> omega : 0 < natDist i.val j.val)
     have hle := hv_gap hij; rw [heq, sub_self, abs_zero] at hle
     linarith [div_pos (mul_pos zero_lt_two hpos) (by positivity : 0 < 3 * ((ℓ : ℝ) + 1))]
   have hP_interp : P = Lagrange.interpolate Finset.univ v (fun i ↦ P.eval (v i)) :=
@@ -446,47 +453,48 @@ theorem supNormOn_symmetricCube_le_of_subcube_one {ℓ q : ℕ} (hℓ : 1 ≤ �
   rintro _ ⟨y, hy, rfl⟩
   obtain ⟨r_vec, hr_vec⟩ := exists_subcube_index_symCube (q := ℓ + 1) (by omega) hy
   set r : Fin (ℓ + 1) := r_vec 0
-  have hy_sub : y 0 ∈ Set.Icc (-1 + 2 * (r.1 : ℝ) / ((ℓ : ℝ) + 1))
-      (-1 + 2 * ((r.1 : ℝ) + 1) / ((ℓ : ℝ) + 1)) := by
+  have hy_sub : y 0 ∈ Set.Icc (-1 + 2 * (r.val : ℝ) / ((ℓ : ℝ) + 1))
+      (-1 + 2 * ((r.val : ℝ) + 1) / ((ℓ : ℝ) + 1)) := by
     have hr0 := hr_vec 0
     rw [show (((ℓ + 1 : ℕ) : ℝ)) = (ℓ : ℝ) + 1 by push_cast; ring] at hr0
-    exact ⟨(by ring : -1 + 2 * (r.1 : ℝ) / ((ℓ : ℝ) + 1) =
-        -1 + (r.1 : ℝ) * (2 / ((ℓ : ℝ) + 1))).trans_le hr0.1, hr0.2.trans_eq (by ring)⟩
+    exact ⟨(by ring : -1 + 2 * (r.val : ℝ) / ((ℓ : ℝ) + 1) =
+        -1 + (r.val : ℝ) * (2 / ((ℓ : ℝ) + 1))).trans_le hr0.1, hr0.2.trans_eq (by ring)⟩
   have hbasis_le : ∀ i : Fin (ℓ + 1),
       |(Lagrange.basis Finset.univ v i).eval (y 0)| ≤ (12 : ℝ) ^ ℓ := fun i ↦ by
     rw [Lagrange.basis, Polynomial.eval_prod, Finset.abs_prod]
     have hterm : ∀ j ∈ Finset.univ.erase i,
         |(Lagrange.basisDivisor (v i) (v j)).eval (y 0)| ≤
-          6 * (((natDist r.1 j.1 : ℕ) : ℝ) + 1) / ((natDist i.1 j.1 : ℕ) : ℝ) := fun j hj ↦ by
+          6 * (((natDist r.val j.val : ℕ) : ℝ) + 1) / ((natDist i.val j.val : ℕ) : ℝ) :=
+              fun j hj ↦ by
       have hij : i ≠ j := (Finset.mem_erase.mp hj).1.symm
-      have hd_pos : (0 : ℝ) < ((natDist i.1 j.1 : ℕ) : ℝ) := by
+      have hd_pos : (0 : ℝ) < ((natDist i.val j.val : ℕ) : ℝ) := by
         have hne := Fin.val_ne_of_ne hij
-        exact_mod_cast (by dsimp [natDist]; split_ifs <;> omega : 0 < natDist i.1 j.1)
+        exact_mod_cast (by dsimp [natDist]; split_ifs <;> omega : 0 < natDist i.val j.val)
       simp only [Lagrange.basisDivisor, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_sub,
         Polynomial.eval_X, inv_mul_eq_div, abs_div]
       change |y 0 - v j| / |v i - v j| ≤ _
       calc |y 0 - v j| / |v i - v j|
-          ≤ (4 * (((natDist r.1 j.1 : ℕ) : ℝ) + 1) / ((ℓ : ℝ) + 1)) /
-              (2 * ((natDist i.1 j.1 : ℕ) : ℝ) / (3 * ((ℓ : ℝ) + 1))) :=
+          ≤ (4 * (((natDist r.val j.val : ℕ) : ℝ) + 1) / ((ℓ : ℝ) + 1)) /
+              (2 * ((natDist i.val j.val : ℕ) : ℝ) / (3 * ((ℓ : ℝ) + 1))) :=
             div_le_div₀ (by positivity) (hy_num r j hy_sub) (by positivity) (hv_gap hij)
-        _ = 6 * (((natDist r.1 j.1 : ℕ) : ℝ) + 1) / ((natDist i.1 j.1 : ℕ) : ℝ) := by
+        _ = 6 * (((natDist r.val j.val : ℕ) : ℝ) + 1) / ((natDist i.val j.val : ℕ) : ℝ) := by
             field_simp [hL_pos.ne', hd_pos.ne']; ring
     have hcard_erase : (Finset.univ.erase i).card = ℓ := by
       rw [Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_fin]; omega
-    have hprod_den_pos : (0 : ℝ) < ∏ j ∈ Finset.univ.erase i, ((natDist i.1 j.1 : ℕ) : ℝ) :=
+    have hprod_den_pos : (0 : ℝ) < ∏ j ∈ Finset.univ.erase i, ((natDist i.val j.val : ℕ) : ℝ) :=
       Finset.prod_pos fun j hj ↦ by
         have hne := Fin.val_ne_of_ne (Finset.mem_erase.mp hj).1.symm
-        exact_mod_cast (by dsimp [natDist]; split_ifs <;> omega : 0 < natDist i.1 j.1)
-    have hcomb_real : (∏ j ∈ Finset.univ.erase i, (((natDist r.1 j.1 : ℕ) : ℝ) + 1)) ≤
-        (2 : ℝ) ^ ℓ * ∏ j ∈ Finset.univ.erase i, ((natDist i.1 j.1 : ℕ) : ℝ) := by
+        exact_mod_cast (by dsimp [natDist]; split_ifs <;> omega : 0 < natDist i.val j.val)
+    have hcomb_real : (∏ j ∈ Finset.univ.erase i, (((natDist r.val j.val : ℕ) : ℝ) + 1)) ≤
+        (2 : ℝ) ^ ℓ * ∏ j ∈ Finset.univ.erase i, ((natDist i.val j.val : ℕ) : ℝ) := by
       simpa [Nat.cast_prod, Nat.cast_mul, Nat.cast_pow] using
         (Nat.cast_le (α := ℝ)).mpr (prod_fin_erase_natDist_succ_le r i)
     calc ∏ j ∈ Finset.univ.erase i, |(Lagrange.basisDivisor (v i) (v j)).eval (y 0)|
         ≤ ∏ j ∈ Finset.univ.erase i,
-            (6 * (((natDist r.1 j.1 : ℕ) : ℝ) + 1) / ((natDist i.1 j.1 : ℕ) : ℝ)) :=
+            (6 * (((natDist r.val j.val : ℕ) : ℝ) + 1) / ((natDist i.val j.val : ℕ) : ℝ)) :=
           Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) hterm
-      _ = ((6 : ℝ) ^ ℓ * ∏ j ∈ Finset.univ.erase i, (((natDist r.1 j.1 : ℕ) : ℝ) + 1)) /
-            (∏ j ∈ Finset.univ.erase i, ((natDist i.1 j.1 : ℕ) : ℝ)) := by
+      _ = ((6 : ℝ) ^ ℓ * ∏ j ∈ Finset.univ.erase i, (((natDist r.val j.val : ℕ) : ℝ) + 1)) /
+            (∏ j ∈ Finset.univ.erase i, ((natDist i.val j.val : ℕ) : ℝ)) := by
           rw [Finset.prod_div_distrib, Finset.prod_mul_distrib, Finset.prod_const, hcard_erase]
       _ ≤ (6 : ℝ) ^ ℓ * (2 : ℝ) ^ ℓ := by
           rw [div_le_iff₀ hprod_den_pos, mul_assoc]
@@ -521,8 +529,8 @@ private lemma abs_le_chebyshev_pow_of_subbox {d ℓ : ℕ}
   have h1T : 1 ≤ Tval := Polynomial.Chebyshev.one_le_eval_T_real ℓ h1θ
   have hT0 : 0 ≤ Tval := zero_le_one.trans h1T
   suffices hstep : ∀ k : ℕ, k ≤ d → ∀ v ∈ symCube d,
-      (∀ i : Fin d, k ≤ i.1 → |v i| ≤ θ) → |p v| ≤ Tval ^ k * B from
-    hstep d le_rfl u hu (fun i hi ↦ absurd i.2 (not_lt_of_ge hi))
+      (∀ i : Fin d, k ≤ i.val → |v i| ≤ θ) → |p v| ≤ Tval ^ k * B from
+    hstep d le_rfl u hu (fun i hi ↦ absurd i.isLt (not_lt_of_ge hi))
   intro k; induction k with
   | zero => intro _ v _ hvθ; simpa using hB v (fun i ↦ hvθ i (Nat.zero_le _))
   | succ k ih =>
@@ -874,12 +882,12 @@ private lemma coord_path_lipschitz_bound {d ℓ : ℕ}
         p (WithLp.toLp 2 fun i ↦ Real.cos (φStar i))| ≤ (d : ℝ) * (3 * (ℓ : ℝ) * M * dφ) := by
   classical
   let P_damp : EuclideanSpace ℝ (Fin d) → ℝ := fun u ↦ dampedWeight d ℓ u * p u
-  let path : ℕ → Fin d → ℝ := fun m i ↦ if i.1 < m then φX i else φStar i
+  let path : ℕ → Fin d → ℝ := fun m i ↦ if i.val < m then φX i else φStar i
   let pt : ℕ → EuclideanSpace ℝ (Fin d) := fun m ↦ WithLp.toLp 2 fun i ↦ Real.cos (path m i)
   suffices hstep : ∀ k : ℕ, k ≤ d →
       |P_damp (pt k) - P_damp (pt 0)| ≤ (k : ℝ) * (3 * (ℓ : ℝ) * M * dφ) by
     have h0 : pt 0 = WithLp.toLp 2 fun i ↦ Real.cos (φStar i) := by ext i; simp [pt, path]
-    have hd : pt d = WithLp.toLp 2 fun i ↦ Real.cos (φX i) := by ext i; simp [pt, path, i.2]
+    have hd : pt d = WithLp.toLp 2 fun i ↦ Real.cos (φX i) := by ext i; simp [pt, path, i.isLt]
     simpa [P_damp, h0, hd] using hstep d le_rfl
   intro k; induction k with
   | zero => intro _; simp
@@ -897,8 +905,8 @@ private lemma coord_path_lipschitz_bound {d ℓ : ℕ}
     have hpt_succ : g (φX i₀) = P_damp (pt (k + 1)) := by
       dsimp [g]; congr 1; ext j; by_cases hj : j = i₀
       · subst hj; simp [pt, path, i₀]
-      · have hlt : j.1 < k + 1 ↔ j.1 < k := by
-          have : j.1 ≠ k := Fin.val_ne_of_ne hj; omega
+      · have hlt : j.val < k + 1 ↔ j.val < k := by
+          have : j.val ≠ k := Fin.val_ne_of_ne hj; omega
         simp [pt, path, hj, hlt]
     have hdiff_step : |P_damp (pt (k + 1)) - P_damp (pt k)| ≤ 3 * (ℓ : ℝ) * M * dφ := by
       rw [← hpt_succ, ← hpt_k]

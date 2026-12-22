@@ -38,6 +38,11 @@ open conjectures on $\gamma_{2d + 3}(K^d)$ and $\gamma_{2d + 4}(K^d)$.
   `Convex.CrossPolytopeCoveringConjectureTwoMulAddThree`,
   `Convex.coveringFunctional_unitCrossPolytope_two_mul_add_three_le`,
   `Convex.CrossPolytopeCoveringConjectureTwoMulAddFour`.
+
+## References
+
+* Antal Joós, *Covering the Crosspolytope with Crosspolytopes*, arXiv:2305.00569 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -441,6 +446,7 @@ theorem crossFacet_inter_eq_singleton_iff {d : ℕ} {σ₁ σ₂ : Fin d → Boo
   · by_contra hne
     rcases Nat.eq_zero_or_pos S.card with h0 | hpos
     · rw [Finset.card_eq_zero.mp h0] at hv; simp at hv
+      exact (Set.singleton_nonempty v).ne_empty hv.symm
     · obtain ⟨i, hiS, j, hjS, hij⟩ := Finset.one_lt_card.mp (by omega : 1 < S.card)
       have hvi : crossVertex i (σ₁ i) ∈ ({v} : Set (EuclideanSpace ℝ (Fin d))) :=
         hv ▸ subset_convexHull ℝ _ ⟨i, hiS, rfl⟩

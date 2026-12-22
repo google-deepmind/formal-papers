@@ -24,6 +24,11 @@ the orbit-stabilizer correspondence (`pointSubgroup`, `pointHom`, `pointSubchara
   `RepresentationTheory.FiberedGSet.pointSubcharacter`,
   `RepresentationTheory.FiberedGSet.orbitSubcharacter`: orbit-stabilizer theorem for $A$-free
   $(G \times A)$-sets.
+
+## References
+
+* Benjamín García, Alberto G. Raggi-Cárdenas, *On fibered Burnside rings, fiber change maps and
+  cyclic fiber groups*, arXiv:2406.14513 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -423,25 +428,25 @@ lemma pointSubgroup_unique_fiber {X : FiberedGSet.{u, v, w} G A} (x : X.carrier)
 -/
 noncomputable def pointHom {X : FiberedGSet.{u, v, w} G A} (x : X.carrier) :
     pointSubgroup x →* A where
-  toFun g := Classical.choose (mem_pointSubgroup_iff.mp g.2)
+  toFun g := Classical.choose (mem_pointSubgroup_iff.mp g.property)
   map_one' := pointSubgroup_unique_fiber x
     (Classical.choose_spec (mem_pointSubgroup_iff.mp (pointSubgroup x).one_mem))
     (by change (1 : G × A) • x = x; simp)
   map_mul' g₁ g₂ := by
-    have h₁ := Classical.choose_spec (mem_pointSubgroup_iff.mp g₁.2)
-    have h₂ := Classical.choose_spec (mem_pointSubgroup_iff.mp g₂.2)
-    have h₁₂ := Classical.choose_spec (mem_pointSubgroup_iff.mp (g₁ * g₂).2)
+    have h₁ := Classical.choose_spec (mem_pointSubgroup_iff.mp g₁.property)
+    have h₂ := Classical.choose_spec (mem_pointSubgroup_iff.mp g₂.property)
+    have h₁₂ := Classical.choose_spec (mem_pointSubgroup_iff.mp (g₁ * g₂).property)
     refine pointSubgroup_unique_fiber x h₁₂ ?_
     rw [Subgroup.coe_mul, ← Prod.mk_mul_mk, mul_smul, h₂, h₁]
 
 /-- Unfolding lemma for `FiberedGSet.pointHom`. -/
 lemma pointHom_def {X : FiberedGSet.{u, v, w} G A} (x : X.carrier) :
-    pointHom x = { toFun := fun g ↦ Classical.choose (mem_pointSubgroup_iff.mp g.2)
+    pointHom x = { toFun := fun g ↦ Classical.choose (mem_pointSubgroup_iff.mp g.property)
                    map_one' := (pointHom x).map_one', map_mul' := (pointHom x).map_mul' } := rfl
 
 /-- Characterization of `FiberedGSet.pointHom x g`: `(g, pointHom x g) • x = x`. -/
 lemma pointHom_spec {X : FiberedGSet.{u, v, w} G A} (x : X.carrier) (g : pointSubgroup x) :
-    (g.1, pointHom x g) • x = x := Classical.choose_spec (mem_pointSubgroup_iff.mp g.2)
+    (g.val, pointHom x g) • x = x := Classical.choose_spec (mem_pointSubgroup_iff.mp g.property)
 
 /-- The unique subcharacter $(H_x, \varphi_x)$ attached to $x \in X$. -/
 noncomputable def pointSubcharacter {X : FiberedGSet.{u, v, w} G A} (x : X.carrier) :

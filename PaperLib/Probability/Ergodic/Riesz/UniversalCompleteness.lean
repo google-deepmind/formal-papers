@@ -23,6 +23,11 @@ for any Dedekind complete real vector lattice `E` and `e ≥ 0`:
 
 - `VectorLattice.instIsDedekindCompleteUniversalCompletion`
 - `VectorLattice.isLaterallyComplete_universalCompletion`
+
+## References
+
+* Youssef Azouzi, Marwa Masmoudi, *Some characterizations of ergodicity in Riesz spaces*,
+  arXiv:2312.12454 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -323,13 +328,13 @@ theorem isLaterallyComplete_universalCompletion :
   let _ : IsArchimedeanLatticeGroup E :=
     IsDedekindComplete.isArchimedeanLatticeGroup ‹IsDedekindComplete E›
   let rep (s : S) : PreUniversalElem e he :=
-    Classical.choose (UniversalCompletion.exists_rep s.1)
-  have hrep : ∀ s : S, (UniversalCompletion.mk (rep s) : UniversalCompletion e he) = s.1 :=
-    fun s ↦ Classical.choose_spec (UniversalCompletion.exists_rep s.1)
+    Classical.choose (UniversalCompletion.exists_rep s.val)
+  have hrep : ∀ s : S, (UniversalCompletion.mk (rep s) : UniversalCompletion e he) = s.val :=
+    fun s ↦ Classical.choose_spec (UniversalCompletion.exists_rep s.val)
   have hval0 : ∀ (s : S) {p : E}, p ∈ (rep s).part.carrier → 0 ≤ (rep s).val p := by
     intro s p hp
     have h0s : (0 : UniversalCompletion e he) ≤ UniversalCompletion.mk (rep s) :=
-      (hrep s).symm ▸ hnonneg s.1 s.2
+      (hrep s).symm ▸ hnonneg s.val s.property
     rw [UniversalCompletion.zero_eq_mk_on (rep s).part, UniversalCompletion.le_mk_iff] at h0s
     exact h0s p hp
   let supp (s : S) (p : E) : E := compOf p ((rep s).val p)
@@ -354,9 +359,10 @@ theorem isLaterallyComplete_universalCompletion :
         ((rep s₁).part.pairwiseDisjoint hp₁ hp₂ hp12)
     · have hinf_s : (UniversalCompletion.mk (rep s₁) : UniversalCompletion e he) ⊓
           UniversalCompletion.mk (rep s₂) = 0 := by
-        rw [hrep s₁, hrep s₂, ← abs_of_nonneg (hnonneg s₁.1 s₁.2),
-          ← abs_of_nonneg (hnonneg s₂.1 s₂.2)]
-        exact (disjoint_iff s₁.1 s₂.1).mp (hdisj s₁.2 s₂.2 (Subtype.coe_ne_coe.mpr hs12))
+        rw [hrep s₁, hrep s₂, ← abs_of_nonneg (hnonneg s₁.val s₁.property),
+          ← abs_of_nonneg (hnonneg s₂.val s₂.property)]
+        exact (disjoint_iff s₁.val s₂.val).mp (hdisj s₁.property s₂.property
+            (Subtype.coe_ne_coe.mpr hs12))
       rw [mk_eq_refL (rep s₁) (rep s₂), mk_eq_refR (rep s₁) (rep s₂),
         UniversalCompletion.zero_eq_mk_on ((rep s₁).part.refine he (rep s₂).part)] at hinf_s
       dsimp only [refL, refR] at hinf_s
@@ -570,7 +576,7 @@ theorem isLaterallyComplete_universalCompletion :
       rw [hf0, map_zero]; exact bandProj_nonneg _ _ hb0
     · rw [hf_supp s p hp]
       have hsw : (UniversalCompletion.mk (rep s) : UniversalCompletion e he) ≤
-          UniversalCompletion.mk b := (hrep s).symm ▸ hw s.2
+          UniversalCompletion.mk b := (hrep s).symm ▸ hw s.property
       rw [mk_eq_refL (rep s) b, mk_eq_refR (rep s) b] at hsw
       dsimp only [refL, refR] at hsw
       rw [UniversalCompletion.le_mk_iff] at hsw

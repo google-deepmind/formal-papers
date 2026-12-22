@@ -558,7 +558,7 @@ lemma IsUninorm.le_of_mem_Iic [Preorder L] {e : L} {U : L → L → L} (hU : IsU
 /-- Restriction of a uninorm $U$ to the lower interval `Set.Iic e` (`[⊥, e]`). -/
 @[expose] def IsUninorm.restrictIic [Preorder L] {e : L} {U : L → L → L} (hU : IsUninorm e U)
     (x y : Set.Iic e) : Set.Iic e :=
-  ⟨U x y, hU.mem_Iic_of_mem_Iic x.2 y.2⟩
+  ⟨U x y, hU.mem_Iic_of_mem_Iic x.property y.property⟩
 
 /-- Coercion formula for `Order.IsUninorm.restrictIic`. -/
 @[simp, grind =]
@@ -589,7 +589,7 @@ lemma IsUninorm.le_of_mem_Ici [Preorder L] {e : L} {U : L → L → L} (hU : IsU
 /-- Restriction of a uninorm $U$ to the upper interval `Set.Ici e` (`[e, ⊤]`). -/
 @[expose] def IsUninorm.restrictIci [Preorder L] {e : L} {U : L → L → L} (hU : IsUninorm e U)
     (x y : Set.Ici e) : Set.Ici e :=
-  ⟨U x y, hU.mem_Ici_of_mem_Ici x.2 y.2⟩
+  ⟨U x y, hU.mem_Ici_of_mem_Ici x.property y.property⟩
 
 /-- Coercion formula for `Order.IsUninorm.restrictIci`. -/
 @[simp, grind =]

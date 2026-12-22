@@ -40,6 +40,11 @@ witnesses via `ProbabilityTheory.resetMixtureKernel` and `ProbabilityTheory.Kern
 * `ProbabilityTheory.resetMixtureKernel`, `ProbabilityTheory.isDoeblinMinorized_resetMixtureKernel`,
   `ProbabilityTheory.not_isDoeblinMinorized_id`: canonical reset-mixture positive witness and
   identity-kernel negative witness.
+
+## References
+
+* Łukasz Stettner, *Long run stochastic control problems with general discounting*,
+  arXiv:2306.14224 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -595,7 +600,7 @@ theorem IsDoeblinMinorized.etvDist_pow_comp_le_mul (h : IsDoeblinMinorized κ ε
       ENNReal.ofReal (1 - ε) ^ n * etvDist μ μ' := by
   refine (ProbabilityTheory.etvDist_pow_comp_le κ (by simp) n).trans ?_
   have hpow : ennrealDobrushinCoeff κ ^ n ≤ ENNReal.ofReal (1 - ε) ^ n :=
-    pow_le_pow_left' h.ennrealDobrushinCoeff_le n
+    pow_le_pow_left h.ennrealDobrushinCoeff_le n
   gcongr
 
 /-- **Doeblin geometric contraction (`ℝ`)**: for a Markov kernel `κ : Kernel X X` minorized by

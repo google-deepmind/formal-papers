@@ -25,6 +25,11 @@ model remainder and Fourier mode witnesses.
 * `PaperLib.MeasureTheory.hasConormalOrder_periodicSymmExt_abs_rpow_of_lt`,
   `PaperLib.MeasureTheory.periodicDtN_cos_one_eq_cos`: concrete model remainder and Fourier mode
   witnesses.
+
+## References
+
+* Spencer Locke, Dmitry E. Pelinovsky, *Peaked Stokes waves as solutions of Babenko's equation*,
+  arXiv:2410.20452 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

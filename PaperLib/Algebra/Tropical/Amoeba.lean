@@ -56,6 +56,11 @@ Ronkin dominance regions into open Archimedean tropical strata:
   `AddMonoidAlgebra.disjoint_ronkinRegion_hypersurface_archTropPoly`
 * `Submodule.exists_isLogCritical_fin_two`, `Submodule.exists_not_isLogCritical_fin_two`,
   `AddMonoidAlgebra.exists_ronkinRegion_nonempty_trinomial`
+
+## References
+
+* Ayan Banerjee, Rimika Jaiswal, Madhusudan Manjunath, Awadhesh Narayan, *A Tropical Geometric
+  Approach To Exceptional Points*, arXiv:2301.13485 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -253,7 +258,7 @@ theorem isLogCritical_iff_exists_not_mem {ι : Type*} {W : Submodule ℂ (ι →
   rw [isLogCritical_iff, Function.Surjective]
   push Not
   exact ⟨fun ⟨x, hx⟩ ↦ ⟨x, fun w hw ↦ hx ⟨w, hw⟩⟩,
-    fun ⟨x, hx⟩ ↦ ⟨x, fun w ↦ hx w.1 w.2⟩⟩
+    fun ⟨x, hx⟩ ↦ ⟨x, fun w ↦ hx w.val w.property⟩⟩
 
 /-- **Madani–Nisse Criticality Criterion**: when $\iota$ is finite, a complex subspace
 $W \le \mathbb{C}^\iota$ is logarithmically critical if and only if
@@ -268,8 +273,8 @@ theorem isLogCritical_iff_finrank {ι : Type*} [Fintype ι] (W : Submodule ℂ (
     (Complex.coordReLinear ι).comp (W.restrictScalars ℝ).subtype
   let I : Submodule ℝ (ι → ℂ) := W.restrictScalars ℝ ⊓ Complex.pureImagSubspace ι
   let restrictEquiv : (W.restrictScalars ℝ) ≃ₗ[ℝ] W :=
-    { toFun := fun w ↦ ⟨w.1, w.2⟩
-      invFun := fun w ↦ ⟨w.1, w.2⟩
+    { toFun := fun w ↦ ⟨w.val, w.property⟩
+      invFun := fun w ↦ ⟨w.val, w.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ rfl
@@ -278,8 +283,8 @@ theorem isLogCritical_iff_finrank {ι : Type*} [Fintype ι] (W : Submodule ℂ (
     rw [restrictEquiv.finrank_eq, ← Module.finrank_mul_finrank ℝ ℂ W,
       Complex.finrank_real_complex]
   let kerEquiv : LinearMap.ker L ≃ₗ[ℝ] I :=
-    { toFun := fun u ↦ ⟨u.1.1, ⟨u.1.2, u.2⟩⟩
-      invFun := fun v ↦ ⟨⟨v.1, v.2.1⟩, v.2.2⟩
+    { toFun := fun u ↦ ⟨u.val.val, ⟨u.val.property, u.property⟩⟩
+      invFun := fun v ↦ ⟨⟨v.val, v.property.1⟩, v.property.2⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ rfl
@@ -698,14 +703,14 @@ theorem exists_ronkinRegion_nonempty_trinomial :
   have hf_coeff : ∀ α : Fin 2 →₀ ℤ,
       f.coeff α = if α = 0 ∨ α = e₀ ∨ α = e₁ then 1 else 0 := by
     intro α
-    simp only [f, coeff_add, coeff_single, Finsupp.add_apply, Finsupp.single_apply]
+    simp only [f, coeff_add, coeff_single, add_apply, Finsupp.single_apply]
     rcases eq_or_ne α 0 with rfl | h0
-    · simp [he0_ne0, he1_ne0]
+    · simp [he0_ne0.symm, he1_ne0.symm]
     · rcases eq_or_ne α e₀ with rfl | h1
-      · simp [h0, h0.symm, he01, he01.symm]
+      · simp [h0, he01]
       · rcases eq_or_ne α e₁ with rfl | h2
-        · simp [h0, h0.symm, h1, h1.symm]
-        · simp [h0, h1, h2, h0.symm, h1.symm, h2.symm]
+        · simp [h0, h1]
+        · simp [h0, h1, h2]
   have hf_supp : f.coeff.support = {0, e₀, e₁} := by
     ext α
     simp only [Finsupp.mem_support_iff, hf_coeff, Finset.mem_insert, Finset.mem_singleton]

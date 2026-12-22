@@ -44,6 +44,11 @@ This module builds the square-zero Loday–Pirashvili cochain complex and Leibni
   `LeibnizBimodule.cochainComplex`, `LeibnizBimodule.cohomologyEquivModuleCatHomology`,
   `LeibnizBimodule.cohomologyZeroEquivHL0`, `LeibnizBimodule.cohomologyOneEquivHL1`,
   `LeibnizBimodule.cohomologyTwoEquivHL2`.
+
+## References
+
+* Qinxiu Sun, Shan Chen, *Representations and cohomologies of differential 3-Lie algebras with
+  any weight*, arXiv:2204.03171 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -155,13 +160,13 @@ theorem mkCohomology_surjective (B : LeibnizBimodule R L M) (n : ℕ) :
 
 @[simp, grind =]
 theorem mkCohomology_eq_zero_iff (B : LeibnizBimodule R L M) (n : ℕ) (z : B.cocycles n) :
-    B.mkCohomology n z = 0 ↔ z.1 ∈ B.coboundaries n :=
+    B.mkCohomology n z = 0 ↔ z.val ∈ B.coboundaries n :=
   Submodule.Quotient.mk_eq_zero _
 
 /-- Two cocycles represent the same Leibniz cohomology class if and only if their difference is a
 coboundary. -/
 theorem mkCohomology_eq_iff (B : LeibnizBimodule R L M) (n : ℕ) (z w : B.cocycles n) :
-    B.mkCohomology n z = B.mkCohomology n w ↔ (z - w).1 ∈ B.coboundaries n := by
+    B.mkCohomology n z = B.mkCohomology n w ↔ (z - w).val ∈ B.coboundaries n := by
   rw [← sub_eq_zero, ← map_sub, mkCohomology_eq_zero_iff]
 
 /-- The nonnegatively graded Loday–Pirashvili cochain complex in `ModuleCat R`. -/
@@ -225,7 +230,7 @@ theorem map_range_intertwine
     (hδ : ∀ a, e₁ (δ₁ a) = δ₂ (e₀ a)) :
     (LinearMap.range δ₁).map (e₁ : A₁ →ₗ[R] C₁) = LinearMap.range δ₂ := by
   ext c
-  simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_coe]
+  simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_toLinearMap]
   exact ⟨fun ⟨_, ⟨a, rfl⟩, hc⟩ ↦ ⟨e₀ a, (hδ a).symm.trans hc⟩,
     fun ⟨c₀, hc₀⟩ ↦ ⟨δ₁ (e₀.symm c₀), ⟨e₀.symm c₀, rfl⟩,
       (hδ _).trans ((congrArg δ₂ (e₀.apply_symm_apply c₀)).trans hc₀)⟩⟩
@@ -255,23 +260,23 @@ def subquotientEquivOfIntertwine
       rw [map_zero, hδ, e₁.apply_symm_apply, LinearMap.mem_ker.mp hc]
   let eKer : LinearMap.ker δ₁ ≃ₗ[R] LinearMap.ker δ₂ :=
     LinearEquiv.ofLinearMap fKer gKer
-      (LinearMap.ext fun w ↦ Subtype.ext (e₁.apply_symm_apply w.1))
-      (LinearMap.ext fun z ↦ Subtype.ext (e₁.symm_apply_apply z.1))
+      (LinearMap.ext fun w ↦ Subtype.ext (e₁.apply_symm_apply w.val))
+      (LinearMap.ext fun z ↦ Subtype.ext (e₁.symm_apply_apply z.val))
   refine Submodule.Quotient.equiv _ _ eKer ?_
   ext w
   simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.subtype_apply, eKer]
   constructor
   · rintro ⟨z, hz, hw⟩
     rw [← hw, ← hP]
-    exact ⟨z.1, hz, rfl⟩
+    exact ⟨z.val, hz, rfl⟩
   · intro hw
     rw [← hP, Submodule.mem_map] at hw
     rcases hw with ⟨a, ha, ha_eq⟩
-    have ha_eq' : e₁ a = w.1 := ha_eq
+    have ha_eq' : e₁ a = w.val := ha_eq
     have ha_ker : a ∈ LinearMap.ker δ₁ := by
       rw [LinearMap.mem_ker]
       apply e₂.injective
-      rw [map_zero, hδ, ha_eq', LinearMap.mem_ker.mp w.2]
+      rw [map_zero, hδ, ha_eq', LinearMap.mem_ker.mp w.property]
     exact ⟨⟨a, ha_ker⟩, ha, Subtype.ext ha_eq'⟩
 
 variable (R L M) in
@@ -390,8 +395,8 @@ def cohomologyZeroEquivHL0 (B : LeibnizBimodule R L M) : B.cohomology 0 ≃ₗ[R
         (cochainZeroEquiv R L M).apply_symm_apply, LinearMap.mem_ker.mp hm]
   let eKer : B.cocycles 0 ≃ₗ[R] LinearMap.ker B.d0 :=
     LinearEquiv.ofLinearMap fKer gKer
-      (LinearMap.ext fun m ↦ Subtype.ext ((cochainZeroEquiv R L M).apply_symm_apply m.1))
-      (LinearMap.ext fun f ↦ Subtype.ext ((cochainZeroEquiv R L M).symm_apply_apply f.1))
+      (LinearMap.ext fun m ↦ Subtype.ext ((cochainZeroEquiv R L M).apply_symm_apply m.val))
+      (LinearMap.ext fun f ↦ Subtype.ext ((cochainZeroEquiv R L M).symm_apply_apply f.val))
   exact (Submodule.quotEquivOfEqBot _ hbot).trans eKer
 
 /-- Canonical `R`-linear isomorphism `B.cohomology 1 ≃ₗ[R] B.HL1`. -/

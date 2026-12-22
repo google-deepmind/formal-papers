@@ -22,6 +22,12 @@ clamped Freudenthal–Kuhn simplicial hat basis functions centered at Cartesian 
   `length_simplicialHatGridANN`, `maxHiddenWidth_simplicialHatGridANN_le`,
   `nonzeroParamCount_simplicialHatGridANN_le`, `maxAbsParam_simplicialHatGridANN_le`,
   `realizeEuclidScalar_simplicialHatGridANN`.
+
+## References
+
+* Adrien Weihs, Jingmin Sun, Zecheng Zhang, Hayden Schaeffer, *A Deep Learning Framework for
+  Multi-Operator Learning: Architectures and Approximation Theory*, arXiv:2510.25379 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

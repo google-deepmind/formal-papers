@@ -51,6 +51,12 @@ set functions under weak submodularity ($\gamma$-submodularity ratio) and global
   `Optimization.greedySeedGreedySeq`, `Optimization.greedySeedGreedySet`,
   `Optimization.greedyKnapsackSeeds`, `Optimization.greedyKnapsackEnumSet`,
   `Optimization.greedyKnapsackEnumSet_feasible`, `Optimization.greedyKnapsackEnumSet_approx`.
+
+## References
+
+* Jayanth Bhargav, Mahsa Ghasemi, Shreyas Sundaram, *Submodular Information Selection for
+  Hypothesis Testing with Misclassification Penalties*, arXiv:2405.10930 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -282,7 +288,7 @@ private lemma exists_cover_time_of_monotone {z : Finset E → ℝ} (hz : Monoton
     (weightedGreedyCoverSeq_subset z c D) (fun S ↦ z S ≠ z D) fun t hne ↦ by
       have hlt := lt_of_le_of_ne (hz (weightedGreedyCoverSeq_subset z c D t)) hne
       have hDs : (D \ weightedGreedyCoverSeq z c D t).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hemp; linarith [hz (Finset.sdiff_eq_empty_iff_subset.mp hemp)]
       obtain ⟨m, hm, heq, _⟩ := exists_mem_weightedGreedyCoverStep (c := c) hlt hDs
       exact ⟨m, hm, heq⟩
@@ -334,7 +340,7 @@ private lemma weightedGreedyCover_step_cost_le {z : Finset E → ℝ} (hz : Mono
   have hzt := weightedGreedyCoverSeq_lt_of_lt_time hz c D ht
   have hΔt_pos : 0 < Δ t := sub_pos.mpr hzt
   have hDs : (D \ seq t).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp; linarith [hz (Finset.sdiff_eq_empty_iff_subset.mp hemp)]
   obtain ⟨m, hm_mem, hm_eq, hm_max⟩ := exists_mem_weightedGreedyCoverStep (c := c) hzt hDs
   have hcm_pos := hc m (Finset.mem_sdiff.mp hm_mem).1
@@ -479,7 +485,7 @@ theorem weightedGreedyCoverSet_cost_le_unit {z : Finset E → ℝ} (hz : Monoton
   let seq := weightedGreedyCoverSeq z c D
   have hc_pos : ∀ i ∈ D, 0 < c i := fun i hi ↦ (hc i hi).symm ▸ hc₀
   have hS_ne : S_opt.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]; intro hemp
+    rw [← Finset.ne_empty_iff_nonempty]; intro hemp
     have hz0 := weightedGreedyCoverSeq_lt_of_lt_time hz c D hT
     rw [weightedGreedyCoverSeq_zero, ← hemp, hS_eq] at hz0; exact lt_irrefl _ hz0
   have hS_cost : c₀ ≤ ∑ i ∈ S_opt, c i := by
@@ -488,7 +494,7 @@ theorem weightedGreedyCoverSet_cost_le_unit {z : Finset E → ℝ} (hz : Monoton
   have hTm1 : T - 1 < T := Nat.sub_lt hT zero_lt_one
   have hztm1 : z (seq (T - 1)) < z D := weightedGreedyCoverSeq_lt_of_lt_time hz c D hTm1
   have hDs : (D \ seq (T - 1)).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp; linarith [hz (Finset.sdiff_eq_empty_iff_subset.mp hemp)]
   obtain ⟨m, hm_mem, hm_eq, _⟩ := exists_mem_weightedGreedyCoverStep (c := c) hztm1 hDs
   have hlast_cost : ∑ i ∈ seq T, c i - ∑ i ∈ seq (T - 1), c i ≤ ∑ i ∈ S_opt, c i := by
@@ -555,7 +561,7 @@ theorem greedyPoolSet_approx_of_weakSubmodular {E : Type*} [DecidableEq E]
     · push Not at hrem
       let Ri := T \ seq i
       have hRi_ne : Ri.Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hemp; linarith [hf (Finset.sdiff_eq_empty_iff_subset.mp hemp)]
       obtain ⟨m, _, hm_eq, hm_max⟩ := exists_mem_greedyPoolStep
         (score := score) (S := seq i) (hRi_ne.mono (Finset.sdiff_subset.trans hTD))
@@ -749,12 +755,12 @@ theorem greedyThresholdSet_approx {f : Finset E → ℝ} (hf : Monotone f) {γ :
   · exact approx_of_le hf hle
   · push Not at hle
     have hDs_ne : (D \ S_T).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hemp; linarith [hf (hS_sub.trans (Finset.sdiff_eq_empty_iff_subset.mp hemp))]
     have hK_lt : K < ∑ i ∈ S_T, c i := by
       by_contra hnot; exact greedyThresholdTime_spec f c D K ⟨not_lt.mp hnot, hDs_ne⟩
     obtain ⟨x₀, hx₀⟩ : S_opt.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hemp; rw [hemp] at hle; linarith [hf (Finset.empty_subset S_T)]
     have hK_pos := lt_of_lt_of_le (lt_of_lt_of_le (hc x₀ (hS_sub hx₀))
       (Finset.single_le_sum (fun i hi ↦ (hc i (hS_sub hi)).le) hx₀)) hS_cost
@@ -1189,7 +1195,7 @@ private lemma greedySeedGreedy_four_le_approx {f : Finset E → ℝ} (hf_mono : 
       (hf_mono (greedySeedGreedySeq_mono f c D K S₀ htstar_le)) hle
     let O := S_opt \ G tstar
     have hO_ne : O.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hemp; linarith [hf_mono (Finset.sdiff_eq_empty_iff_subset.mp hemp)]
     let C := greedySeedGreedyCandidates c D K (G tstar)
     have hbad_tstar : ¬ GoodStep tstar := Nat.find_spec hex_bad

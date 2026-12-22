@@ -32,6 +32,11 @@ formula `∑ j, (G_n)_{i,j} = (i + 1)(n - i) / 2`, and proves the sharp `ℓ^∞
   `((-1)^k • T_n^k)⁻¹`.
 * `Matrix.poissonTridiagGreen_two`, `Matrix.linftyOpNorm_inv_poissonTridiag_one`: concrete `2 × 2`
   Green's matrix witness and `1 × 1` sharpness witness `‖(T_1)⁻¹‖_∞ = 1 / 2`.
+
+## References
+
+* David Levin, *Manifold Data Imputation*, arXiv:2604.12871 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -45,35 +50,36 @@ section DirichletGreen
 `min (i + 1) (j + 1) * (n - max i j) / (n + 1)`. -/
 noncomputable def poissonTridiagGreen (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
   Matrix.of fun i j ↦
-    ((min (i.1 + 1) (j.1 + 1) : ℝ) * ((n - max i.1 j.1 : ℕ) : ℝ)) / ((n : ℝ) + 1)
+    ((min (i.val + 1) (j.val + 1) : ℝ) * ((n - max i.val j.val : ℕ) : ℝ)) / ((n : ℝ) + 1)
 
 /-- Definitional unfolding of `Matrix.poissonTridiagGreen`. -/
 theorem poissonTridiagGreen_def (n : ℕ) :
     poissonTridiagGreen n =
       Matrix.of fun i j ↦
-        ((min (i.1 + 1) (j.1 + 1) : ℝ) * ((n - max i.1 j.1 : ℕ) : ℝ)) / ((n : ℝ) + 1) :=
+        ((min (i.val + 1) (j.val + 1) : ℝ) * ((n - max i.val j.val : ℕ) : ℝ)) / ((n : ℝ) + 1) :=
   rfl
 
 /-- Entry formula for `Matrix.poissonTridiagGreen`. -/
 @[simp, grind =]
 theorem poissonTridiagGreen_apply (n : ℕ) (i j : Fin n) :
     poissonTridiagGreen n i j =
-      ((min (i.1 + 1) (j.1 + 1) : ℝ) * ((n - max i.1 j.1 : ℕ) : ℝ)) / ((n : ℝ) + 1) :=
+      ((min (i.val + 1) (j.val + 1) : ℝ) * ((n - max i.val j.val : ℕ) : ℝ)) / ((n : ℝ) + 1) :=
   rfl
 
 /-- `Matrix.poissonTridiagGreen n` is symmetric. -/
 theorem isSymm_poissonTridiagGreen (n : ℕ) : (poissonTridiagGreen n).IsSymm := by
   refine IsSymm.ext fun i j ↦ ?_
-  simp only [poissonTridiagGreen_apply, min_comm (j.1 + 1 : ℝ), max_comm j.1 i.1, mul_comm]
+  simp only [poissonTridiagGreen_apply, min_comm (j.val + 1 : ℝ), max_comm j.val i.val, mul_comm]
 
 /-- Every entry of `Matrix.poissonTridiagGreen n` is strictly positive. -/
 theorem poissonTridiagGreen_pos (n : ℕ) (i j : Fin n) : 0 < poissonTridiagGreen n i j := by
   rw [poissonTridiagGreen_apply]
-  have hi : (0 : ℝ) < (i.1 : ℝ) + 1 := by positivity
-  have hj : (0 : ℝ) < (j.1 : ℝ) + 1 := by positivity
-  have hmin : (0 : ℝ) < min ((i.1 : ℝ) + 1) ((j.1 : ℝ) + 1) := lt_min hi hj
-  have hmax_lt : max i.1 j.1 < n := max_lt i.isLt j.isLt
-  have hsub : (0 : ℝ) < ((n - max i.1 j.1 : ℕ) : ℝ) := by exact_mod_cast Nat.sub_pos_of_lt hmax_lt
+  have hi : (0 : ℝ) < (i.val : ℝ) + 1 := by positivity
+  have hj : (0 : ℝ) < (j.val : ℝ) + 1 := by positivity
+  have hmin : (0 : ℝ) < min ((i.val : ℝ) + 1) ((j.val : ℝ) + 1) := lt_min hi hj
+  have hmax_lt : max i.val j.val < n := max_lt i.isLt j.isLt
+  have hsub : (0 : ℝ) < ((n - max i.val j.val : ℕ) : ℝ) := by
+      exact_mod_cast Nat.sub_pos_of_lt hmax_lt
   exact div_pos (mul_pos hmin hsub) (by positivity)
 
 private noncomputable def greenKernel (n k r : ℕ) : ℝ :=
@@ -90,11 +96,11 @@ private lemma greenKernel_succ_n (n : ℕ) {k : ℕ} (hk : k < n) : greenKernel 
   simp [hmax]
 
 private lemma greenKernel_succ_eq (n : ℕ) (j k : Fin n) :
-    poissonTridiagGreen n j k = greenKernel n k.1 (j.1 + 1) := by
+    poissonTridiagGreen n j k = greenKernel n k.val (j.val + 1) := by
   rw [poissonTridiagGreen_apply]
   unfold greenKernel
-  have hmax : max (j.1 + 1) (k.1 + 1) = max j.1 k.1 + 1 := by omega
-  have hsub : n + 1 - max (j.1 + 1) (k.1 + 1) = n - max j.1 k.1 := by omega
+  have hmax : max (j.val + 1) (k.val + 1) = max j.val k.val + 1 := by omega
+  have hsub : n + 1 - max (j.val + 1) (k.val + 1) = n - max j.val k.val := by omega
   push_cast
   rw [hsub]
 
@@ -161,55 +167,56 @@ private lemma greenKernel_stencil_recurrence {n m k : ℕ} (hm : m < n) (hk : k 
 
 private lemma sum_poissonTridiag_row (n : ℕ) (f : ℕ → ℝ) (hf0 : f 0 = 0)
     (hfn : f (n + 1) = 0) (i : Fin n) :
-    (∑ j : Fin n, poissonTridiag n i j * f (j.1 + 1)) =
-      2 * f (i.1 + 1) - f i.1 - f (i.1 + 2) := by
-  have ha : (∑ j : Fin n, (if i.1 = j.1 then (2 : ℝ) else 0) * f (j.1 + 1)) = 2 * f (i.1 + 1) := by
-    have hpt : ∀ j : Fin n, (if i.1 = j.1 then (2 : ℝ) else 0) * f (j.1 + 1) =
-        if j = i then 2 * f (i.1 + 1) else 0 := fun j ↦ by
+    (∑ j : Fin n, poissonTridiag n i j * f (j.val + 1)) =
+      2 * f (i.val + 1) - f i.val - f (i.val + 2) := by
+  have ha : (∑ j : Fin n, (if i.val = j.val then (2 : ℝ) else 0) * f (j.val + 1)) =
+      2 * f (i.val + 1) := by
+    have hpt : ∀ j : Fin n, (if i.val = j.val then (2 : ℝ) else 0) * f (j.val + 1) =
+        if j = i then 2 * f (i.val + 1) else 0 := fun j ↦ by
       by_cases hij : j = i
       · subst hij; simp
-      · have hne : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h.symm)
+      · have hne : i.val ≠ j.val := fun h ↦ hij (Fin.ext h.symm)
         simp [hij, hne]
     simp_rw [hpt]; simp
-  have hb1 : (∑ j : Fin n, (if i.1 + 1 = j.1 then (-1 : ℝ) else 0) * f (j.1 + 1)) =
-      -f (i.1 + 2) := by
-    by_cases hi : i.1 + 1 < n
-    · let j1 : Fin n := ⟨i.1 + 1, hi⟩
-      have hpt : ∀ j : Fin n, (if i.1 + 1 = j.1 then (-1 : ℝ) else 0) * f (j.1 + 1) =
-          if j = j1 then -f (i.1 + 2) else 0 := fun j ↦ by
+  have hb1 : (∑ j : Fin n, (if i.val + 1 = j.val then (-1 : ℝ) else 0) * f (j.val + 1)) =
+      -f (i.val + 2) := by
+    by_cases hi : i.val + 1 < n
+    · let j1 : Fin n := ⟨i.val + 1, hi⟩
+      have hpt : ∀ j : Fin n, (if i.val + 1 = j.val then (-1 : ℝ) else 0) * f (j.val + 1) =
+          if j = j1 then -f (i.val + 2) else 0 := fun j ↦ by
         by_cases hj : j = j1
         · subst hj; simp [j1, add_assoc]
-        · have hne : i.1 + 1 ≠ j.1 := fun h ↦ hj (Fin.ext h.symm)
+        · have hne : i.val + 1 ≠ j.val := fun h ↦ hj (Fin.ext h.symm)
           simp [hj, hne]
       simp_rw [hpt]; simp
-    · have hf2 : f (i.1 + 2) = 0 := by rw [show i.1 + 2 = n + 1 by omega, hfn]
-      have h0 : ∀ j : Fin n, (if i.1 + 1 = j.1 then (-1 : ℝ) else 0) * f (j.1 + 1) = 0 :=
-        fun j ↦ by simp [show i.1 + 1 ≠ j.1 by omega]
+    · have hf2 : f (i.val + 2) = 0 := by rw [show i.val + 2 = n + 1 by omega, hfn]
+      have h0 : ∀ j : Fin n, (if i.val + 1 = j.val then (-1 : ℝ) else 0) * f (j.val + 1) = 0 :=
+        fun j ↦ by simp [show i.val + 1 ≠ j.val by omega]
       simp_rw [h0]; simp [hf2]
-  have hb2 : (∑ j : Fin n, (if j.1 + 1 = i.1 then (-1 : ℝ) else 0) * f (j.1 + 1)) =
-      -f i.1 := by
-    by_cases hi0 : i.1 = 0
-    · have h0 : ∀ j : Fin n, (if j.1 + 1 = i.1 then (-1 : ℝ) else 0) * f (j.1 + 1) = 0 :=
-        fun j ↦ by simp [show j.1 + 1 ≠ i.1 by omega]
+  have hb2 : (∑ j : Fin n, (if j.val + 1 = i.val then (-1 : ℝ) else 0) * f (j.val + 1)) =
+      -f i.val := by
+    by_cases hi0 : i.val = 0
+    · have h0 : ∀ j : Fin n, (if j.val + 1 = i.val then (-1 : ℝ) else 0) * f (j.val + 1) = 0 :=
+        fun j ↦ by simp [show j.val + 1 ≠ i.val by omega]
       simp_rw [h0]; simp [hi0, hf0]
-    · let j0 : Fin n := ⟨i.1 - 1, by omega⟩
-      have hpt : ∀ j : Fin n, (if j.1 + 1 = i.1 then (-1 : ℝ) else 0) * f (j.1 + 1) =
-          if j = j0 then -f i.1 else 0 := fun j ↦ by
+    · let j0 : Fin n := ⟨i.val - 1, by omega⟩
+      have hpt : ∀ j : Fin n, (if j.val + 1 = i.val then (-1 : ℝ) else 0) * f (j.val + 1) =
+          if j = j0 then -f i.val else 0 := fun j ↦ by
         by_cases hj : j = j0
-        · subst hj; simp [show j0.1 + 1 = i.1 by dsimp [j0]; omega]
-        · simp [hj, show j.1 + 1 ≠ i.1 by intro h; apply hj; ext; dsimp [j0]; omega]
+        · subst hj; simp [show j0.val + 1 = i.val by dsimp [j0]; omega]
+        · simp [hj, show j.val + 1 ≠ i.val by intro h; apply hj; ext; dsimp [j0]; omega]
       simp_rw [hpt]; simp
   have hpoint : ∀ j : Fin n,
-      poissonTridiag n i j * f (j.1 + 1) =
-        (if i.1 = j.1 then (2 : ℝ) else 0) * f (j.1 + 1) +
-        (if i.1 + 1 = j.1 then (-1 : ℝ) else 0) * f (j.1 + 1) +
-        (if j.1 + 1 = i.1 then (-1 : ℝ) else 0) * f (j.1 + 1) := fun j ↦ by
+      poissonTridiag n i j * f (j.val + 1) =
+        (if i.val = j.val then (2 : ℝ) else 0) * f (j.val + 1) +
+        (if i.val + 1 = j.val then (-1 : ℝ) else 0) * f (j.val + 1) +
+        (if j.val + 1 = i.val then (-1 : ℝ) else 0) * f (j.val + 1) := fun j ↦ by
     simp only [poissonTridiag_apply]
-    by_cases h1 : i.1 = j.1
+    by_cases h1 : i.val = j.val
     · simp [h1]
-    · by_cases h2 : i.1 + 1 = j.1
-      · simp [h1, h2, show j.1 + 1 ≠ i.1 by omega]
-      · by_cases h3 : j.1 + 1 = i.1
+    · by_cases h2 : i.val + 1 = j.val
+      · simp [h1, h2, show j.val + 1 ≠ i.val by omega]
+      · by_cases h3 : j.val + 1 = i.val
         · simp [h1, h2, h3]
         · simp [h1, h2, h3]
   simp_rw [hpoint, Finset.sum_add_distrib]
@@ -221,11 +228,11 @@ theorem poissonTridiag_mul_green (n : ℕ) : poissonTridiag n * poissonTridiagGr
   ext i k
   rw [Matrix.mul_apply, Matrix.one_apply]
   simp_rw [greenKernel_succ_eq n _ k]
-  rw [sum_poissonTridiag_row n (greenKernel n k.1) (greenKernel_zero n k.1)
+  rw [sum_poissonTridiag_row n (greenKernel n k.val) (greenKernel_zero n k.val)
     (greenKernel_succ_n n k.isLt) i, greenKernel_stencil_recurrence i.isLt k.isLt]
   by_cases hik : i = k
   · subst hik; simp
-  · have hne : i.1 ≠ k.1 := fun h ↦ hik (Fin.ext h)
+  · have hne : i.val ≠ k.val := fun h ↦ hik (Fin.ext h)
     simp [hik, hne]
 
 /-- Left-inverse identity `G_n * T_n = 1` for the 1D Dirichlet Laplacian stencil. -/
@@ -276,72 +283,72 @@ private lemma two_mul_sum_Ico_sub (a n : ℕ) (han : a ≤ n) :
 /-- Exact row sum of the discrete Green's matrix:
 `∑ j : Fin n, G_n i j = (i + 1) * (n - i) / 2`. -/
 theorem sum_poissonTridiagGreen_row (n : ℕ) (i : Fin n) :
-    ∑ j : Fin n, poissonTridiagGreen n i j = ((i.1 + 1 : ℝ) * ((n - i.1 : ℕ) : ℝ)) / 2 := by
+    ∑ j : Fin n, poissonTridiagGreen n i j = ((i.val + 1 : ℝ) * ((n - i.val : ℕ) : ℝ)) / 2 := by
   simp_rw [poissonTridiagGreen_apply]
   rw [Fin.sum_univ_eq_sum_range (fun r ↦
-    ((min (i.1 + 1) (r + 1) : ℝ) * ((n - max i.1 r : ℕ) : ℝ)) / ((n : ℝ) + 1))]
-  rw [← Finset.sum_range_add_sum_Ico _ (show i.1 + 1 ≤ n by omega)]
-  have hleft_pt : ∀ r ∈ Finset.range (i.1 + 1),
-      ((min (i.1 + 1) (r + 1) : ℝ) * ((n - max i.1 r : ℕ) : ℝ)) / ((n : ℝ) + 1) =
-        (((n - i.1 : ℕ) : ℝ) / ((n : ℝ) + 1)) * ((r + 1 : ℕ) : ℝ) := fun r hr ↦ by
+    ((min (i.val + 1) (r + 1) : ℝ) * ((n - max i.val r : ℕ) : ℝ)) / ((n : ℝ) + 1))]
+  rw [← Finset.sum_range_add_sum_Ico _ (show i.val + 1 ≤ n by omega)]
+  have hleft_pt : ∀ r ∈ Finset.range (i.val + 1),
+      ((min (i.val + 1) (r + 1) : ℝ) * ((n - max i.val r : ℕ) : ℝ)) / ((n : ℝ) + 1) =
+        (((n - i.val : ℕ) : ℝ) / ((n : ℝ) + 1)) * ((r + 1 : ℕ) : ℝ) := fun r hr ↦ by
     rw [Finset.mem_range] at hr
-    have hmin : min ((i.1 : ℝ) + 1) ((r : ℝ) + 1) = (r : ℝ) + 1 :=
-      min_eq_right (by exact_mod_cast (show r + 1 ≤ i.1 + 1 by omega))
-    have hmax : max i.1 r = i.1 := Nat.max_eq_left (by omega)
+    have hmin : min ((i.val : ℝ) + 1) ((r : ℝ) + 1) = (r : ℝ) + 1 :=
+      min_eq_right (by exact_mod_cast (show r + 1 ≤ i.val + 1 by omega))
+    have hmax : max i.val r = i.val := Nat.max_eq_left (by omega)
     rw [hmin, hmax]
     push_cast
     ring
-  have hright_pt : ∀ r ∈ Finset.Ico (i.1 + 1) n,
-      ((min (i.1 + 1) (r + 1) : ℝ) * ((n - max i.1 r : ℕ) : ℝ)) / ((n : ℝ) + 1) =
-        (((i.1 : ℝ) + 1) / ((n : ℝ) + 1)) * ((n - r : ℕ) : ℝ) := fun r hr ↦ by
+  have hright_pt : ∀ r ∈ Finset.Ico (i.val + 1) n,
+      ((min (i.val + 1) (r + 1) : ℝ) * ((n - max i.val r : ℕ) : ℝ)) / ((n : ℝ) + 1) =
+        (((i.val : ℝ) + 1) / ((n : ℝ) + 1)) * ((n - r : ℕ) : ℝ) := fun r hr ↦ by
     rw [Finset.mem_Ico] at hr
-    have hmin : min ((i.1 : ℝ) + 1) ((r : ℝ) + 1) = (i.1 : ℝ) + 1 :=
-      min_eq_left (by exact_mod_cast (show i.1 + 1 ≤ r + 1 by omega))
-    have hmax : max i.1 r = r := Nat.max_eq_right (by omega)
+    have hmin : min ((i.val : ℝ) + 1) ((r : ℝ) + 1) = (i.val : ℝ) + 1 :=
+      min_eq_left (by exact_mod_cast (show i.val + 1 ≤ r + 1 by omega))
+    have hmax : max i.val r = r := Nat.max_eq_right (by omega)
     rw [hmin, hmax]
     ring
   rw [Finset.sum_congr rfl hleft_pt, Finset.sum_congr rfl hright_pt,
     ← Finset.mul_sum, ← Finset.mul_sum]
-  have hsumL_nat := two_mul_sum_range_succ (i.1 + 1)
-  have hsumR_nat := two_mul_sum_Ico_sub (i.1 + 1) n (by omega)
-  have hsumL : (∑ r ∈ Finset.range (i.1 + 1), ((r + 1 : ℕ) : ℝ)) =
-      ((i.1 : ℝ) + 1) * ((i.1 : ℝ) + 2) / 2 := by
-    have hcast : 2 * (∑ r ∈ Finset.range (i.1 + 1), ((r + 1 : ℕ) : ℝ)) =
-        ((i.1 : ℝ) + 1) * ((i.1 : ℝ) + 2) := by
+  have hsumL_nat := two_mul_sum_range_succ (i.val + 1)
+  have hsumR_nat := two_mul_sum_Ico_sub (i.val + 1) n (by omega)
+  have hsumL : (∑ r ∈ Finset.range (i.val + 1), ((r + 1 : ℕ) : ℝ)) =
+      ((i.val : ℝ) + 1) * ((i.val : ℝ) + 2) / 2 := by
+    have hcast : 2 * (∑ r ∈ Finset.range (i.val + 1), ((r + 1 : ℕ) : ℝ)) =
+        ((i.val : ℝ) + 1) * ((i.val : ℝ) + 2) := by
       norm_cast
     linarith
-  have hsumR : (∑ r ∈ Finset.Ico (i.1 + 1) n, ((n - r : ℕ) : ℝ)) =
-      ((n - i.1 - 1 : ℕ) : ℝ) * ((n - i.1 : ℕ) : ℝ) / 2 := by
-    have hcast : 2 * (∑ r ∈ Finset.Ico (i.1 + 1) n, ((n - r : ℕ) : ℝ)) =
-        ((n - i.1 - 1 : ℕ) : ℝ) * ((n - i.1 : ℕ) : ℝ) := by
+  have hsumR : (∑ r ∈ Finset.Ico (i.val + 1) n, ((n - r : ℕ) : ℝ)) =
+      ((n - i.val - 1 : ℕ) : ℝ) * ((n - i.val : ℕ) : ℝ) / 2 := by
+    have hcast : 2 * (∑ r ∈ Finset.Ico (i.val + 1) n, ((n - r : ℕ) : ℝ)) =
+        ((n - i.val - 1 : ℕ) : ℝ) * ((n - i.val : ℕ) : ℝ) := by
       norm_cast
       rw [hsumR_nat]
       congr 1; omega
     linarith
   rw [hsumL, hsumR]
-  have hsum_mid : ((i.1 : ℝ) + 2) + ((n - i.1 - 1 : ℕ) : ℝ) = (n : ℝ) + 1 := by
+  have hsum_mid : ((i.val : ℝ) + 2) + ((n - i.val - 1 : ℕ) : ℝ) = (n : ℝ) + 1 := by
     rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]
     ring
   have hn_ne : (n : ℝ) + 1 ≠ 0 := by positivity
-  calc (((n - i.1 : ℕ) : ℝ) / ((n : ℝ) + 1)) * (((i.1 : ℝ) + 1) * ((i.1 : ℝ) + 2) / 2) +
-        (((i.1 : ℝ) + 1) / ((n : ℝ) + 1)) *
-          (((n - i.1 - 1 : ℕ) : ℝ) * ((n - i.1 : ℕ) : ℝ) / 2)
-      = (((i.1 : ℝ) + 1) * ((n - i.1 : ℕ) : ℝ) *
-          (((i.1 : ℝ) + 2) + ((n - i.1 - 1 : ℕ) : ℝ))) / (2 * ((n : ℝ) + 1)) := by
+  calc (((n - i.val : ℕ) : ℝ) / ((n : ℝ) + 1)) * (((i.val : ℝ) + 1) * ((i.val : ℝ) + 2) / 2) +
+        (((i.val : ℝ) + 1) / ((n : ℝ) + 1)) *
+          (((n - i.val - 1 : ℕ) : ℝ) * ((n - i.val : ℕ) : ℝ) / 2)
+      = (((i.val : ℝ) + 1) * ((n - i.val : ℕ) : ℝ) *
+          (((i.val : ℝ) + 2) + ((n - i.val - 1 : ℕ) : ℝ))) / (2 * ((n : ℝ) + 1)) := by
         field_simp
-    _ = (((i.1 : ℝ) + 1) * ((n - i.1 : ℕ) : ℝ) * ((n : ℝ) + 1)) / (2 * ((n : ℝ) + 1)) := by
+    _ = (((i.val : ℝ) + 1) * ((n - i.val : ℕ) : ℝ) * ((n : ℝ) + 1)) / (2 * ((n : ℝ) + 1)) := by
         rw [hsum_mid]
-    _ = ((i.1 + 1 : ℝ) * ((n - i.1 : ℕ) : ℝ)) / 2 := by
+    _ = ((i.val + 1 : ℝ) * ((n - i.val : ℕ) : ℝ)) / 2 := by
         field_simp
 
 /-- Sharp uniform row-sum bound `∑ j : Fin n, G_n i j ≤ (n + 1)^2 / 8` by AM-GM. -/
 theorem sum_poissonTridiagGreen_row_le (n : ℕ) (i : Fin n) :
     ∑ j : Fin n, poissonTridiagGreen n i j ≤ ((n : ℝ) + 1) ^ 2 / 8 := by
   rw [sum_poissonTridiagGreen_row n i]
-  have hab : ((i.1 : ℝ) + 1) + ((n - i.1 : ℕ) : ℝ) = (n : ℝ) + 1 := by
+  have hab : ((i.val : ℝ) + 1) + ((n - i.val : ℕ) : ℝ) = (n : ℝ) + 1 := by
     rw [Nat.cast_sub (by omega)]
     ring
-  have hsq : 0 ≤ (((i.1 : ℝ) + 1) - ((n - i.1 : ℕ) : ℝ)) ^ 2 := sq_nonneg _
+  have hsq : 0 ≤ (((i.val : ℝ) + 1) - ((n - i.val : ℕ) : ℝ)) ^ 2 := sq_nonneg _
   nlinarith
 
 /-- Sharp `ℓ^∞` operator norm bound `‖(T_n)⁻¹‖_∞ ≤ (n + 1)^2 / 8`. -/

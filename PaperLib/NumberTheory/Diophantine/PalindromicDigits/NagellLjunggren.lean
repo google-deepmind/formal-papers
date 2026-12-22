@@ -6,7 +6,7 @@ public import Mathlib.Data.Nat.Digits.Defs
 import PaperLib.NumberTheory.Diophantine.ConsecutiveCubicThue
 import PaperLib.NumberTheory.Diophantine.DyadicPowerObstructions
 import PaperLib.NumberTheory.Diophantine.LebesguePowers
-import PaperLib.NumberTheory.Diophantine.LjunggrenQuarticExt
+import PaperLib.NumberTheory.Diophantine.LjunggrenQuartic
 import PaperLib.NumberTheory.Diophantine.PureCubicUnit
 import PaperLib.NumberTheory.Diophantine.TzanakisCubic
 import PaperLib.NumberTheory.ExponentialEquation.NagellLjunggren
@@ -71,6 +71,11 @@ encoded cleanly on natural numbers via `(x - 1) * y ^ q + 1 = x ^ n`, together w
 - `PaperLib.Nat.nagellLjunggren_sq`, `PaperLib.Nat.nagellLjunggren_three_dvd`,
   `PaperLib.Nat.nagellLjunggren_four_dvd`, `PaperLib.Nat.nagellLjunggren_cube`,
   `PaperLib.Nat.nagellLjunggren_of_digits_eq_replicate_one`
+
+## References
+
+* Donald L. Kreher, Douglas R. Stinson, *On min-base palindromic representations of powers of
+  2*, arXiv:2401.07351 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

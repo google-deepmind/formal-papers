@@ -75,6 +75,11 @@ perturbations in `CircleMethod`:
   conjecture predicates.
 - `CircleMethod.norm_sum_Ioc_stdExp_add_le_of_deriv_le`: discrete Abel partial summation for
   smooth phase perturbations.
+
+## References
+
+* Wei Zhang, *On fractional sums of the divisor functions*, arXiv:2207.00923 (2022) (source
+  licensed under CC0 1.0).
 -/
 
 public section

@@ -41,6 +41,11 @@ multiplicativity under vertex-gluing ribbon join and summation over half-edge da
   `PaperLib.RibbonGraph.partialDualGenusPoly_eq_sum_filter`:
   the partial-dual genus polynomial and its algebraic, duality, ribbon-join, and half-edge
   summation properties.
+
+## References
+
+* Sergei Chmutov, *Partial-dual genus polynomial as a weight system*, arXiv:2307.15211 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section

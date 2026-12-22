@@ -30,6 +30,12 @@ nontrivial polynomial difference-ring witnesses:
 - `RingHom.linearDiffKer`, `RingHom.instFiniteLinearDiffKer`, `RingHom.rank_linearDiffKer_le`,
   `RingHom.rank_linearDiffKer_eq_iff`: linear difference equations over difference fields.
 - `RingHom.polyRatSqEndo`, `RingHom.polyRatShiftEndo`: explicit polynomial witnesses.
+
+## References
+
+* Rui-Chun Chen, Zhi-Tao Wen, *Difference "abc" theorem for entire functions and Difference
+  analogue of truncated version of Nevanlinna second main theorem*, arXiv:2405.06317 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -298,16 +304,16 @@ def linearDiffKer (σ : K →+* K) {m : ℕ} (a : Fin m → K) :
     rw [hxy, hx, hy, add_zero]
   zero_mem' := by simp [iterate_map_zero]
   smul_mem' c y hy := by
-    change (σ^[m]) (c.1 * y) + ∑ r : Fin m, a r * (σ^[r.val]) (c.1 * y) = 0
-    have hc_iter : ∀ k : ℕ, (σ^[k]) c.1 = c.1 := fun k ↦ by
+    change (σ^[m]) (c.val * y) + ∑ r : Fin m, a r * (σ^[r.val]) (c.val * y) = 0
+    have hc_iter : ∀ k : ℕ, (σ^[k]) c.val = c.val := fun k ↦ by
       induction k with
       | zero => rfl
       | succ k ih =>
-        have hc : σ c.1 = c.1 := c.2
+        have hc : σ c.val = c.val := c.property
         rw [Function.iterate_succ_apply', ih, hc]
     simp only [iterate_map_mul, hc_iter]
-    have hmul : c.1 * (σ^[m]) y + ∑ r : Fin m, a r * (c.1 * (σ^[r.val]) y) =
-        c.1 * ((σ^[m]) y + ∑ r : Fin m, a r * (σ^[r.val]) y) := by
+    have hmul : c.val * (σ^[m]) y + ∑ r : Fin m, a r * (c.val * (σ^[r.val]) y) =
+        c.val * ((σ^[m]) y + ∑ r : Fin m, a r * (σ^[r.val]) y) := by
       rw [mul_add, Finset.mul_sum]
       congr 1
       refine Finset.sum_congr rfl fun r _ ↦ by ring
@@ -357,7 +363,7 @@ private theorem not_linearIndependent_fin_succ_linearDiffKer (σ : K →+* K) {m
     hf.map' (σ.linearDiffKer a).subtype (Submodule.ker_subtype _)
   have hne : σ.casorati (fun j ↦ (f j : K)) ≠ 0 :=
     (σ.casorati_ne_zero_iff_eqLocusField _).mpr hg
-  exact hne (casorati_eq_zero_of_mem_linearDiffKer_succ σ a fun j ↦ (f j).2)
+  exact hne (casorati_eq_zero_of_mem_linearDiffKer_succ σ a fun j ↦ (f j).property)
 
 /-- The solution space `σ.linearDiffKer a` of an order-$m$ homogeneous linear difference equation
 over a field $K$ has dimension at most $m$ over the fixed subfield
@@ -411,7 +417,8 @@ theorem rank_linearDiffKer_eq_iff (σ : K →+* K) {m : ℕ} (a : Fin m → K) :
       (b.linearIndependent.comp e e.injective).comp ULift.up ULift.up_injective
     have hg : LinearIndependent F (fun j ↦ (f₀ j : K)) :=
       hf₀.map' V.subtype (Submodule.ker_subtype _)
-    exact ⟨fun j ↦ (f₀ j : K), fun j ↦ (f₀ j).2, (σ.casorati_ne_zero_iff_eqLocusField _).mpr hg⟩
+    exact ⟨fun j ↦ (f₀ j : K), fun j ↦ (f₀ j).property,
+      (σ.casorati_ne_zero_iff_eqLocusField _).mpr hg⟩
   · have hli_K : LinearIndependent F f := (σ.casorati_ne_zero_iff_eqLocusField f).mp hcas
     let f₀ : Fin m → V := fun j ↦ ⟨f j, hf j⟩
     have hli_V : LinearIndependent F f₀ := LinearIndependent.of_comp V.subtype hli_K

@@ -92,6 +92,8 @@ under standard Lean axioms:
   1977, `doi:10.1016/s0924-6509(08)x7030-8`, `ISBN 0444851933`.
 * S. Lin and D. J. Costello, Jr., *Error Control Coding*, Pearson Prentice Hall, 2004,
   `ISBN 9780130426727`.
+* Yahia Shabara, C. Emre Koksal, Eylem Ekici, *How Long to Estimate Sparse MIMO Channels*,
+  arXiv:2101.07287 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -175,20 +177,21 @@ theorem bchCoordEquiv_def {t : ℕ} (ht : t ≠ 0) :
 `ZMod 2`, indexed by rows `Fin k × Fin t` and columns `Fin (2 ^ t - 1)`. -/
 noncomputable def bchParityCheckMatrix (t k : ℕ) :
     Matrix (Fin k × Fin t) (Fin (2 ^ t - 1)) (ZMod 2) :=
-  Matrix.of fun p r ↦ bchCoordEquiv p.2.pos.ne' ((bchPrimitiveElement t ^ (2 * p.1.1 + 1)) ^ r.1)
+  Matrix.of fun p r ↦ bchCoordEquiv p.2.pos.ne' ((bchPrimitiveElement t ^ (2 * p.1.val +
+      1)) ^ r.val)
     p.2
 
 /-- Definitional equation for `bchParityCheckMatrix`. -/
 theorem bchParityCheckMatrix_def (t k : ℕ) :
     bchParityCheckMatrix t k = Matrix.of fun p r ↦
-      bchCoordEquiv p.2.pos.ne' ((bchPrimitiveElement t ^ (2 * p.1.1 + 1)) ^ r.1) p.2 := by
+      bchCoordEquiv p.2.pos.ne' ((bchPrimitiveElement t ^ (2 * p.1.val + 1)) ^ r.val) p.2 := by
   rfl
 
 /-- Entry formula for `bchParityCheckMatrix`. -/
 @[simp, grind =]
 theorem bchParityCheckMatrix_apply (t k : ℕ) (p : Fin k × Fin t) (r : Fin (2 ^ t - 1)) :
     bchParityCheckMatrix t k p r =
-      bchCoordEquiv p.2.pos.ne' ((bchPrimitiveElement t ^ (2 * p.1.1 + 1)) ^ r.1) p.2 := by
+      bchCoordEquiv p.2.pos.ne' ((bchPrimitiveElement t ^ (2 * p.1.val + 1)) ^ r.val) p.2 := by
   rfl
 
 private lemma zmodCastHom_mul_eq_smul (t : ℕ) (a : ZMod 2) (z : GaloisField 2 t) :
@@ -255,32 +258,32 @@ theorem ones_mem_binaryBCHCode {t k : ℕ} {α : (GaloisField 2 t)ˣ}
     (fun _ ↦ (1 : ZMod 2)) ∈ TauCeti.binaryBCHCode α k := by
   rw [TauCeti.mem_binaryBCHCode_iff]
   intro s
-  have hs_lt : s.1 < k := s.2
+  have hs_lt : s.val < k := s.isLt
   have ht2 : 2 ≤ t := by
     by_contra hlt
     have hpow : 2 ^ (t - 1) = 1 := by
       have : t - 1 = 0 := by omega
       rw [this, pow_zero]
     omega
-  have hodd_lt : 2 * s.1 + 1 < 2 ^ t - 1 := by
+  have hodd_lt : 2 * s.val + 1 < 2 ^ t - 1 := by
     have := two_pow_eq_two_mul_pred (by omega : 1 ≤ t)
     omega
-  set β : GaloisField 2 t := (α : GaloisField 2 t) ^ (2 * s.1 + 1)
+  set β : GaloisField 2 t := (α : GaloisField 2 t) ^ (2 * s.val + 1)
   have hβ_ne_one : β ≠ 1 := by
     intro h1
-    have hu : α ^ (2 * s.1 + 1) = 1 := Units.ext h1
+    have hu : α ^ (2 * s.val + 1) = 1 := Units.ext h1
     have hdvd := orderOf_dvd_iff_pow_eq_one.mpr hu
     rw [hα] at hdvd
     exact Nat.not_dvd_of_pos_of_lt (by omega) hodd_lt hdvd
   have hβ_pow : β ^ (2 ^ t - 1) = 1 := by
     dsimp only [β]
-    rw [← pow_mul, mul_comm (2 * s.1 + 1), pow_mul, ← Units.val_pow_eq_pow_val, ← hα,
+    rw [← pow_mul, mul_comm (2 * s.val + 1), pow_mul, ← Units.val_pow_eq_pow_val, ← hα,
       pow_orderOf_eq_one, Units.val_one, one_pow]
-  have hsum : ∑ i : Fin (2 ^ t - 1), β ^ i.1 = ∑ r ∈ Finset.range (2 ^ t - 1), β ^ r :=
+  have hsum : ∑ i : Fin (2 ^ t - 1), β ^ i.val = ∑ r ∈ Finset.range (2 ^ t - 1), β ^ r :=
     Fin.sum_univ_eq_sum_range (fun r ↦ β ^ r) (2 ^ t - 1)
   simp only [map_one, one_mul]
-  calc ∑ i : Fin (2 ^ t - 1), (α : GaloisField 2 t) ^ ((2 * s.1 + 1) * i.1)
-      = ∑ i : Fin (2 ^ t - 1), β ^ i.1 := by
+  calc ∑ i : Fin (2 ^ t - 1), (α : GaloisField 2 t) ^ ((2 * s.val + 1) * i.val)
+      = ∑ i : Fin (2 ^ t - 1), β ^ i.val := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         dsimp only [β]; rw [pow_mul]
     _ = 0 := by rw [hsum, geom_sum_eq hβ_ne_one, hβ_pow, sub_self, zero_div]
@@ -309,7 +312,7 @@ theorem ones_notMem_binaryBCHCode {t k : ℕ} (ht : 1 ≤ t) {α : (GaloisField 
   have hpow_pos : 1 ≤ 2 ^ (t - 1) := Nat.one_le_pow _ 2 (by decide)
   let s : Fin k := ⟨2 ^ (t - 1) - 1, by omega⟩
   have hs := (TauCeti.mem_binaryBCHCode_iff.mp hmem) s
-  have h2s1 : 2 * s.1 + 1 = 2 ^ t - 1 := by dsimp [s]; omega
+  have h2s1 : 2 * s.val + 1 = 2 ^ t - 1 := by dsimp [s]; omega
   have hpow_one : (α : GaloisField 2 t) ^ (2 ^ t - 1) = 1 := by
     rw [← Units.val_pow_eq_pow_val, ← hα, pow_orderOf_eq_one, Units.val_one]
   simp only [map_one, h2s1, pow_mul, hpow_one, one_pow, Finset.sum_const,
@@ -340,7 +343,7 @@ theorem binaryBCHCode_eq_bot_of_le {t k : ℕ} {α : (GaloisField 2 t)ˣ}
       · intro i
         have hne0 : x i ≠ 0 := fun h0 ↦
           hx0 (funext fun j ↦ by
-            have hj : j = i := Fin.ext (by have := j.2; have := i.2; omega)
+            have hj : j = i := Fin.ext (by have := j.isLt; have := i.isLt; omega)
             exact hj ▸ h0)
         exact zmod_two_eq_one_of_ne_zero hne0
       · set k₀ : ℕ := 2 ^ (t - 1) - 1

@@ -34,6 +34,12 @@ standard Lean axioms.
 * `LeftInvariantDerivation.AdCLM_lieExp_mul_leftDexp`,
   `LeftInvariantDerivation.rightDexpInv_mul_AdCLM_lieExp`: exact conjugation intertwining
   identities between left and right trivializations.
+
+## References
+
+* Minghang Du, François Gay-Balmaz, Tianzhi Li, Donghua Shi, *Stochastic Geometrically Exact
+  Beams: Continuous-Time Geometric Principles and Variational Discretizations*, arXiv:2610.14717
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -35,6 +35,11 @@ connectedness ($K_3 \sqcup K_2$), alongside equality attainment on $K_4^{-1}$.
   `SimpleGraph.not_localMetricDim_cliqueBound_completeGraph_four`,
   `SimpleGraph.localMetricDim_completeGraph_erase_edge_four`,
   `SimpleGraph.not_localMetricDim_cliqueBound_triangleDisjointUnionEdge`.
+
+## References
+
+* Ali Ghalavand, Xueliang Li, *On the local metric dimension of $K_5$-free graphs*,
+  arXiv:2507.13752 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

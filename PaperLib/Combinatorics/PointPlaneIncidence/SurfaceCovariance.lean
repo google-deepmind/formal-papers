@@ -6,6 +6,7 @@ module
 
 public import PaperLib.Combinatorics.PointPlaneIncidence.SurfaceForms
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 
 /-!
 # `GL₄`-Covariance of Surface Fundamental Forms and Divisibility
@@ -26,73 +27,33 @@ namespace Projectivization
 
 /-! ### 1. Basic `GL_n` substitution and degree-divisibility lemmas -/
 
-/-- Invertible linear substitution as a `K`-algebra equivalence on `K[X₀, ..., X_{n-1}]`. -/
-@[expose] public noncomputable def linearSubstAlgEquiv {n : ℕ} {K : Type*} [Field K]
-    (T : Matrix (Fin n) (Fin n) K) (hT : IsUnit T.det) :
-    MvPolynomial (Fin n) K ≃ₐ[K] MvPolynomial (Fin n) K :=
-  AlgEquiv.ofAlgHom (MvPolynomial.linearSubst T) (MvPolynomial.linearSubst T⁻¹)
-    (by rw [← MvPolynomial.linearSubst_mul, Matrix.nonsing_inv_mul _ hT,
-      MvPolynomial.linearSubst_one])
-    (by rw [← MvPolynomial.linearSubst_mul, Matrix.mul_nonsing_inv _ hT,
-      MvPolynomial.linearSubst_one])
-
 public lemma linearSubst_irreducible {n : ℕ} {K : Type*} [Field K]
     {T : Matrix (Fin n) (Fin n) K} (hT : IsUnit T.det)
     {g : MvPolynomial (Fin n) K} (hg : Irreducible g) :
-    Irreducible (MvPolynomial.linearSubst T g) :=
-  (MulEquiv.irreducible_iff (linearSubstAlgEquiv T hT).toMulEquiv).mpr hg
+    Irreducible (MvPolynomial.linearSubst T g) := by
+  have hT' : (Matrix.nonsingInvUnit T hT : Matrix (Fin n) (Fin n) K) = T := rfl
+  rw [← hT', ← MvPolynomial.linearSubstAlgEquiv_apply]
+  exact (MulEquiv.irreducible_iff
+    (MvPolynomial.linearSubstAlgEquiv (Matrix.nonsingInvUnit T hT)).toMulEquiv).mpr hg
 
 public lemma linearSubst_ne_zero {n : ℕ} {K : Type*} [Field K]
     {T : Matrix (Fin n) (Fin n) K} (hT : IsUnit T.det)
     {f : MvPolynomial (Fin n) K} (hf : f ≠ 0) :
-    MvPolynomial.linearSubst T f ≠ 0 := by
-  intro h
-  apply hf
-  exact (linearSubstAlgEquiv T hT).injective (by simpa [linearSubstAlgEquiv] using h)
+    MvPolynomial.linearSubst T f ≠ 0 :=
+  (map_ne_zero_iff _ (MvPolynomial.linearSubst_injective hT.ne_zero)).mpr hf
 
 public lemma linearSubst_dvd_iff {n : ℕ} {K : Type*} [Field K]
     {T : Matrix (Fin n) (Fin n) K} (hT : IsUnit T.det)
     {f h : MvPolynomial (Fin n) K} :
     MvPolynomial.linearSubst T f ∣ MvPolynomial.linearSubst T h ↔ f ∣ h := by
-  constructor
-  · rintro ⟨q, hq⟩
-    refine ⟨MvPolynomial.linearSubst T⁻¹ q, ?_⟩
-    have h1 := congrArg (MvPolynomial.linearSubst T⁻¹) hq
-    simp only [map_mul, ← AlgHom.comp_apply, ← MvPolynomial.linearSubst_mul,
-      Matrix.mul_nonsing_inv _ hT, MvPolynomial.linearSubst_one, AlgHom.id_apply] at h1
-    exact h1
-  · rintro ⟨q, rfl⟩
-    exact ⟨MvPolynomial.linearSubst T q, map_mul _ _ _⟩
+  have hT' : (Matrix.nonsingInvUnit T hT : Matrix (Fin n) (Fin n) K) = T := rfl
+  rw [← hT', ← MvPolynomial.linearSubstAlgEquiv_apply, ← MvPolynomial.linearSubstAlgEquiv_apply]
+  exact map_dvd_iff (MvPolynomial.linearSubstAlgEquiv (Matrix.nonsingInvUnit T hT))
 
 public lemma isHomogeneous_pderiv_of_hom {n d : ℕ} {K : Type*} [Field K]
     {f : MvPolynomial (Fin n) K} (hf : f.IsHomogeneous d) (i : Fin n) :
-    (MvPolynomial.pderiv i f).IsHomogeneous (d - 1) := by
-  classical
-  rw [f.as_sum, map_sum]
-  refine MvPolynomial.IsHomogeneous.sum _ _ _ fun s hs ↦ ?_
-  rw [MvPolynomial.pderiv_monomial]
-  by_cases hsi : s i = 0
-  · simp [hsi, MvPolynomial.isHomogeneous_zero]
-  · refine MvPolynomial.isHomogeneous_monomial _ ?_
-    have hsum : ∑ j : Fin n, s j = d := by
-      by_contra hne
-      exact MvPolynomial.mem_support_iff.mp hs (hf.coeff_eq_zero (by
-        change s.sum (fun _ k ↦ k) ≠ d
-        rwa [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]))
-    change (s - Finsupp.single i 1).sum (fun _ k ↦ k) = d - 1
-    rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]
-    let s' : Fin n →₀ ℕ := s - Finsupp.single i 1
-    have hsub : ∑ j : Fin n, s' j = (∑ j : Fin n, s j) - 1 := by
-      have hsplit : ∀ j : Fin n, s' j + (if i = j then 1 else 0) = s j := fun j ↦ by
-        simp only [s', Finsupp.tsub_apply, Finsupp.single_apply]
-        split_ifs with hij
-        · subst hij; omega
-        · omega
-      have htot := Finset.sum_congr (s₁ := Finset.univ) rfl (fun j _ ↦ hsplit j)
-      rw [Finset.sum_add_distrib, Finset.sum_ite_eq] at htot
-      simp only [Finset.mem_univ, ↓reduceIte] at htot
-      exact Nat.eq_sub_of_add_eq htot
-    exact hsub.trans (by rw [hsum])
+    (MvPolynomial.pderiv i f).IsHomogeneous (d - 1) :=
+  hf.pderiv
 
 public lemma not_dvd_of_hom_lt {n e d : ℕ} {K : Type*} [CommRing K]
     {g h : MvPolynomial (Fin n) K} (hg : g.IsHomogeneous e) (hh : h.IsHomogeneous d)
@@ -119,7 +80,7 @@ public lemma not_dvd_of_hom_lt {n e d : ℕ} {K : Type*} [CommRing K]
     change (x.1 + x.2).sum (fun _ k ↦ k) = x.1.sum (fun _ k ↦ k) + x.2.sum (fun _ k ↦ k)
     rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Finsupp.sum_fintype _ _ (fun _ ↦ rfl),
       Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]
-    simp only [Finsupp.add_apply, Finset.sum_add_distrib]
+    simp only [add_apply, Finset.sum_add_distrib]
   omega
 
 /-- Discriminant covariance under linear change of variables in a binary quadratic form. -/
@@ -292,19 +253,17 @@ private lemma coeff_m2_C_mul_X {K : Type*} [CommRing K] (c : K) (a b i j : ℕ) 
     rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.X_pow_eq_monomial,
       MvPolynomial.monomial_mul_monomial, mul_one]; rfl
   rw [mul_assoc, hX, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_monomial]
-  have heq : m2 a b = m2 i j ↔ i = a ∧ j = b := by
+  have heq : m2 i j = m2 a b ↔ i = a ∧ j = b := by
     constructor
     · intro h
       have h0 := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h
       have h1 := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h
-      simp only [m2_def, Finsupp.add_apply, Finsupp.single_eq_same,
+      simp only [m2_def, add_apply, Finsupp.single_eq_same,
         Finsupp.single_eq_of_ne (show (0 : Fin 2) ≠ 1 by decide),
         Finsupp.single_eq_of_ne (show (1 : Fin 2) ≠ 0 by decide), add_zero, zero_add] at h0 h1
-      exact ⟨h0.symm, h1.symm⟩
+      exact ⟨h0, h1⟩
     · rintro ⟨rfl, rfl⟩; rfl
-  by_cases h : i = a ∧ j = b
-  · simp [heq.mpr h, h]
-  · simp [mt heq.mp h, h]
+  simp only [heq, mul_ite, mul_one, mul_zero]
 
 private lemma quad_coeffs_eq {K : Type*} [CommRing K] {a₁ b₁ c₁ a₂ b₂ c₂ : K}
     (h : MvPolynomial.C a₁ * MvPolynomial.X (0 : Fin 2) ^ 2 +
@@ -324,7 +283,7 @@ private lemma quad_coeffs_eq {K : Type*} [CommRing K] {a₁ b₁ c₁ a₂ b₂ 
         MvPolynomial.C z * MvPolynomial.X 1 ^ 2).coeff (m2 i j) =
       (if i = 2 ∧ j = 0 then x else 0) + (if i = 1 ∧ j = 1 then y else 0) +
         (if i = 0 ∧ j = 2 then z else 0) := fun x y z i j ↦ by
-    simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    simp only [AddMonoidAlgebra.coeff_add, add_apply]
     have hx := coeff_m2_C_mul_X x 2 0 i j
     have hy := coeff_m2_C_mul_X y 1 1 i j
     have hz := coeff_m2_C_mul_X z 0 2 i j
@@ -357,7 +316,7 @@ private lemma cubic_coeffs_eq {K : Type*} [CommRing K]
       (if i = 3 ∧ j = 0 then w else 0) + (if i = 2 ∧ j = 1 then x else 0) +
         (if i = 1 ∧ j = 2 then y else 0) + (if i = 0 ∧ j = 3 then z else 0) := by
     intro w x y z i j
-    simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    simp only [AddMonoidAlgebra.coeff_add, add_apply]
     have hw := coeff_m2_C_mul_X w 3 0 i j
     have hx := coeff_m2_C_mul_X x 2 1 i j
     have hy := coeff_m2_C_mul_X y 1 2 i j
@@ -659,7 +618,7 @@ private lemma not_dvd_bad_denom {K : Type*} [Field K] {e : ℕ} (he : 2 ≤ e)
     exact not_dvd_of_hom_lt hg_hom (MvPolynomial.isHomogeneous_X K 3)
       (MvPolynomial.X_ne_zero 3) (by omega) h1
   · rw [linearSubst_dvd_iff hT] at h2
-    exact not_dvd_of_hom_lt hg_hom (isHomogeneous_pderiv_of_hom hg_hom 2) hp2 (by omega) h2
+    exact not_dvd_of_hom_lt hg_hom hg_hom.pderiv hp2 (by omega) h2
 
 private lemma dvd_of_pointwise_good {K : Type*} [Field K] [IsAlgClosed K] {e : ℕ} (he : 2 ≤ e)
     {g F' : MvPolynomial (Fin 4) K} (hg_hom : g.IsHomogeneous e) (hg_irr : Irreducible g)

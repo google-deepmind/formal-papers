@@ -206,58 +206,58 @@ private lemma calabi_max_point_laplacian_upper
     (hφ_cd : ContDiffAt ℝ 2 φ 0) (hS_cd : ContDiffAt ℝ 2 S 0)
     (hφ0_pos : 0 < φ 0) (hφ0_le : φ 0 ≤ Φ₀) (hS0_nn : 0 ≤ S 0)
     (hmax : IsLocalMax (fun z ↦ (φ z) ^ 2 * S z) 0)
-    (hφ1 : ∀ a : Fin n, (dirDeriv (stdBasis n a) φ 0) ^ 2 ≤ lam⁻¹ * Φ₁ ^ 2)
-    (hφ2 : ∀ a : Fin n, -dirDeriv (stdBasis n a) (dirDeriv (stdBasis n a) φ) 0 ≤ lam⁻¹ * Φ₂) :
-    (φ 0) ^ 2 * ∑ a : Fin n, dirDeriv (stdBasis n a) (dirDeriv (stdBasis n a) S) 0 ≤
+    (hφ1 : ∀ a : Fin n, (dirFDeriv (stdBasis n a) φ 0) ^ 2 ≤ lam⁻¹ * Φ₁ ^ 2)
+    (hφ2 : ∀ a : Fin n, -dirFDeriv (stdBasis n a) (dirFDeriv (stdBasis n a) φ) 0 ≤ lam⁻¹ * Φ₂) :
+    (φ 0) ^ 2 * ∑ a : Fin n, dirFDeriv (stdBasis n a) (dirFDeriv (stdBasis n a) S) 0 ≤
       (n : ℝ) * lam⁻¹ * (6 * Φ₁ ^ 2 + 2 * Φ₀ * Φ₂) * S 0 := by
   let Ψ : E → ℝ := fun z ↦ (φ z) ^ 2 * S z
   have hΨ_cd : ContDiffAt ℝ 2 Ψ 0 := (hφ_cd.pow 2).mul hS_cd
   have hpt : ∀ a : Fin n,
-      (φ 0) ^ 2 * dirDeriv (stdBasis n a) (dirDeriv (stdBasis n a) S) 0 ≤
+      (φ 0) ^ 2 * dirFDeriv (stdBasis n a) (dirFDeriv (stdBasis n a) S) 0 ≤
         lam⁻¹ * (6 * Φ₁ ^ 2 + 2 * Φ₀ * Φ₂) * S 0 := by
     intro a
     set e := stdBasis n a
-    have h1 : dirDeriv e Ψ 0 = 0 :=
+    have h1 : dirFDeriv e Ψ 0 = 0 :=
       dirDeriv_eq_zero_of_isLocalMax hmax (hΨ_cd.differentiableAt (by norm_num)) e
-    have h2 : dirDeriv e (dirDeriv e Ψ) 0 ≤ 0 :=
+    have h2 : dirFDeriv e (dirFDeriv e Ψ) 0 ≤ 0 :=
       dirDeriv_dirDeriv_nonpos_of_isLocalMax hmax hΨ_cd e
-    have hd_φsq : dirDeriv e (fun z ↦ (φ z) ^ 2) 0 = 2 * φ 0 * dirDeriv e φ 0 :=
+    have hd_φsq : dirFDeriv e (fun z ↦ (φ z) ^ 2) 0 = 2 * φ 0 * dirFDeriv e φ 0 :=
       dirDeriv_sq (hφ_cd.differentiableAt (by norm_num))
-    have hd2_φsq : dirDeriv e (dirDeriv e (fun z ↦ (φ z) ^ 2)) 0 =
-        2 * (dirDeriv e φ 0) ^ 2 + 2 * φ 0 * dirDeriv e (dirDeriv e φ) 0 := by
+    have hd2_φsq : dirFDeriv e (dirFDeriv e (fun z ↦ (φ z) ^ 2)) 0 =
+        2 * (dirFDeriv e φ 0) ^ 2 + 2 * φ 0 * dirFDeriv e (dirFDeriv e φ) 0 := by
       have hsq : (fun z ↦ (φ z) ^ 2) = fun z ↦ φ z * φ z := funext fun _ ↦ sq _
       rw [hsq, dirDeriv_dirDeriv_mul hφ_cd hφ_cd]; ring
-    have h1_exp : 2 * φ 0 * dirDeriv e φ 0 * S 0 + (φ 0) ^ 2 * dirDeriv e S 0 = 0 := by
+    have h1_exp : 2 * φ 0 * dirFDeriv e φ 0 * S 0 + (φ 0) ^ 2 * dirFDeriv e S 0 = 0 := by
       have h := dirDeriv_mul ((hφ_cd.pow 2).differentiableAt (by norm_num))
         (hS_cd.differentiableAt (by norm_num)) (v := e)
-      change dirDeriv e Ψ 0 = _ at h
+      change dirFDeriv e Ψ 0 = _ at h
       rw [h1, hd_φsq] at h
       exact h.symm
     have h2_exp :
-        (2 * (dirDeriv e φ 0) ^ 2 + 2 * φ 0 * dirDeriv e (dirDeriv e φ) 0) * S 0 +
-        2 * (2 * φ 0 * dirDeriv e φ 0) * dirDeriv e S 0 +
-        (φ 0) ^ 2 * dirDeriv e (dirDeriv e S) 0 ≤ 0 := by
+        (2 * (dirFDeriv e φ 0) ^ 2 + 2 * φ 0 * dirFDeriv e (dirFDeriv e φ) 0) * S 0 +
+        2 * (2 * φ 0 * dirFDeriv e φ 0) * dirFDeriv e S 0 +
+        (φ 0) ^ 2 * dirFDeriv e (dirFDeriv e S) 0 ≤ 0 := by
       have h := dirDeriv_dirDeriv_mul (hφ_cd.pow 2) hS_cd (v := e)
-      change dirDeriv e (dirDeriv e Ψ) 0 = _ at h
+      change dirFDeriv e (dirFDeriv e Ψ) 0 = _ at h
       rw [hd2_φsq, hd_φsq] at h
       linarith
-    have hSa : φ 0 * dirDeriv e S 0 = -2 * dirDeriv e φ 0 * S 0 := by
-      have hmul : φ 0 * (φ 0 * dirDeriv e S 0 + 2 * dirDeriv e φ 0 * S 0) = 0 := by linarith
+    have hSa : φ 0 * dirFDeriv e S 0 = -2 * dirFDeriv e φ 0 * S 0 := by
+      have hmul : φ 0 * (φ 0 * dirFDeriv e S 0 + 2 * dirFDeriv e φ 0 * S 0) = 0 := by linarith
       rcases mul_eq_zero.mp hmul with h0' | h0'
       · linarith
       · linarith
-    have hS2_le : (φ 0) ^ 2 * dirDeriv e (dirDeriv e S) 0 ≤
-        (6 * (dirDeriv e φ 0) ^ 2 - 2 * φ 0 * dirDeriv e (dirDeriv e φ) 0) * S 0 := by
-      have hmid : 2 * (2 * φ 0 * dirDeriv e φ 0) * dirDeriv e S 0 =
-          4 * dirDeriv e φ 0 * (φ 0 * dirDeriv e S 0) := by ring
+    have hS2_le : (φ 0) ^ 2 * dirFDeriv e (dirFDeriv e S) 0 ≤
+        (6 * (dirFDeriv e φ 0) ^ 2 - 2 * φ 0 * dirFDeriv e (dirFDeriv e φ) 0) * S 0 := by
+      have hmid : 2 * (2 * φ 0 * dirFDeriv e φ 0) * dirFDeriv e S 0 =
+          4 * dirFDeriv e φ 0 * (φ 0 * dirFDeriv e S 0) := by ring
       rw [hmid, hSa] at h2_exp
       linarith
     have hcoef_le :
-        6 * (dirDeriv e φ 0) ^ 2 - 2 * φ 0 * dirDeriv e (dirDeriv e φ) 0 ≤
+        6 * (dirFDeriv e φ 0) ^ 2 - 2 * φ 0 * dirFDeriv e (dirFDeriv e φ) 0 ≤
           lam⁻¹ * (6 * Φ₁ ^ 2 + 2 * Φ₀ * Φ₂) := by
-      have h1' : 6 * (dirDeriv e φ 0) ^ 2 ≤ 6 * (lam⁻¹ * Φ₁ ^ 2) := by linarith [hφ1 a]
-      have h2' : -2 * φ 0 * dirDeriv e (dirDeriv e φ) 0 ≤ 2 * Φ₀ * (lam⁻¹ * Φ₂) := by
-        have hstep1 : 2 * φ 0 * (-dirDeriv e (dirDeriv e φ) 0) ≤ 2 * φ 0 * (lam⁻¹ * Φ₂) := by
+      have h1' : 6 * (dirFDeriv e φ 0) ^ 2 ≤ 6 * (lam⁻¹ * Φ₁ ^ 2) := by linarith [hφ1 a]
+      have h2' : -2 * φ 0 * dirFDeriv e (dirFDeriv e φ) 0 ≤ 2 * Φ₀ * (lam⁻¹ * Φ₂) := by
+        have hstep1 : 2 * φ 0 * (-dirFDeriv e (dirFDeriv e φ) 0) ≤ 2 * φ 0 * (lam⁻¹ * Φ₂) := by
           nlinarith [hφ2 a]
         have hstep2 : 2 * φ 0 * (lam⁻¹ * Φ₂) ≤ 2 * Φ₀ * (lam⁻¹ * Φ₂) := by
           have hnn : 0 ≤ lam⁻¹ * Φ₂ := by positivity
@@ -265,8 +265,8 @@ private lemma calabi_max_point_laplacian_upper
         linarith
       linarith
     exact hS2_le.trans (mul_le_mul_of_nonneg_right hcoef_le hS0_nn)
-  calc (φ 0) ^ 2 * ∑ a : Fin n, dirDeriv (stdBasis n a) (dirDeriv (stdBasis n a) S) 0
-      = ∑ a : Fin n, (φ 0) ^ 2 * dirDeriv (stdBasis n a) (dirDeriv (stdBasis n a) S) 0 :=
+  calc (φ 0) ^ 2 * ∑ a : Fin n, dirFDeriv (stdBasis n a) (dirFDeriv (stdBasis n a) S) 0
+      = ∑ a : Fin n, (φ 0) ^ 2 * dirFDeriv (stdBasis n a) (dirFDeriv (stdBasis n a) S) 0 :=
         Finset.mul_sum ..
     _ ≤ ∑ _a : Fin n, lam⁻¹ * (6 * Φ₁ ^ 2 + 2 * Φ₀ * Φ₂) * S 0 :=
         Finset.sum_le_sum fun a _ ↦ hpt a
@@ -292,15 +292,15 @@ theorem calabi_third_order_cutoff_bound (hn : 1 ≤ n)
     (hφ_pos : ∀ x ∈ U, 0 < φ x)
     (hφ_fr : ∀ x ∈ frontier U, φ x = 0)
     (hφ_le : ∀ x ∈ U, φ x ≤ Φ₀)
-    (hφ1 : ∀ x ∈ U, ∀ v : E, |dirDeriv v φ x| ≤ Φ₁ * ‖v‖)
-    (hφ2 : ∀ x ∈ U, ∀ v : E, |dirDeriv v (dirDeriv v φ) x| ≤ Φ₂ * ‖v‖ ^ 2)
+    (hφ1 : ∀ x ∈ U, ∀ v : E, |dirFDeriv v φ x| ≤ Φ₁ * ‖v‖)
+    (hφ2 : ∀ x ∈ U, ∀ v : E, |dirFDeriv v (dirFDeriv v φ) x| ≤ Φ₂ * ‖v‖ ^ 2)
     (hf2_norm : ∀ x ∈ U, ∀ i p : Fin n,
-      |dirDeriv (stdBasis n i) (dirDeriv (stdBasis n p)
+      |dirFDeriv (stdBasis n i) (dirFDeriv (stdBasis n p)
         (fun z ↦ f (x + posDefInvSqrt (fderiv ℝ (∇ u) x) z))) 0| ≤ F₂)
     (hf3_norm : ∀ x ∈ U, ∀ i j k : Fin n,
-      |dirDeriv (stdBasis n i) (dirDeriv (stdBasis n j) (dirDeriv (stdBasis n k)
+      |dirFDeriv (stdBasis n i) (dirFDeriv (stdBasis n j) (dirFDeriv (stdBasis n k)
         (fun z ↦ f (x + posDefInvSqrt (fderiv ℝ (∇ u) x) z)))) 0| ≤
-        K₀ * |dirDeriv (stdBasis n i) (dirDeriv (stdBasis n j) (dirDeriv (stdBasis n k)
+        K₀ * |dirFDeriv (stdBasis n i) (dirFDeriv (stdBasis n j) (dirFDeriv (stdBasis n k)
           (fun z ↦ u (x + posDefInvSqrt (fderiv ℝ (∇ u) x) z)))) 0| + F₃) :
     ∀ x ∈ U, (φ x) ^ 2 * calabiS u x ≤ calabiConst n lam Φ₀ Φ₁ Φ₂ K₀ F₂ F₃ := by
   intro x hxU
@@ -401,27 +401,27 @@ theorem calabi_third_order_cutoff_bound (hn : 1 ≤ n)
     simpa [A, (stdBasis n).orthonormal.1 a] using h
   have hS_lap_upper :
       (φ x₀) ^ 2 *
-        ∑ a : Fin n, dirDeriv (stdBasis n a) (dirDeriv (stdBasis n a) (calabiS utilde)) 0 ≤
+        ∑ a : Fin n, dirFDeriv (stdBasis n a) (dirFDeriv (stdBasis n a) (calabiS utilde)) 0 ≤
       (n : ℝ) * lam⁻¹ * (6 * Φ₁ ^ 2 + 2 * Φ₀ * Φ₂) * calabiS u x₀ := by
     have h := calabi_max_point_laplacian_upper (lam := lam) (Φ₀ := Φ₀) (Φ₁ := Φ₁) (Φ₂ := Φ₂)
       hlam hΦ₂ hφtilde_2 hStilde_2
       (by simpa [φtilde, h0] using hφ₀_pos) (by simpa [φtilde, h0] using hφ₀_le)
       (hS0.symm ▸ hS₀_nn) hΨtilde_max
       (fun a ↦ by
-        have hda : dirDeriv (stdBasis n a) φtilde 0 = dirDeriv (A (stdBasis n a)) φ x₀ := by
+        have hda : dirFDeriv (stdBasis n a) φtilde 0 = dirFDeriv (A (stdBasis n a)) φ x₀ := by
           have hd := dirDeriv_comp_affine x₀ A (y := 0)
             (by rw [h0]; exact hφ2_cd.differentiableAt (by norm_num)) (stdBasis n a)
           simpa [φtilde, h0] using hd
         rw [hda]
         have habs := hφ1 x₀ hx₀U (A (stdBasis n a))
-        have hsq : (dirDeriv (A (stdBasis n a)) φ x₀) ^ 2 ≤ (Φ₁ * ‖A (stdBasis n a)‖) ^ 2 := by
+        have hsq : (dirFDeriv (A (stdBasis n a)) φ x₀) ^ 2 ≤ (Φ₁ * ‖A (stdBasis n a)‖) ^ 2 := by
           rw [← sq_abs]
           exact pow_le_pow_left₀ (abs_nonneg _) habs 2
         have hmul := mul_le_mul_of_nonneg_left (hAe_sq a) (sq_nonneg Φ₁)
         nlinarith)
       (fun a ↦ by
-        have hdaa : dirDeriv (stdBasis n a) (dirDeriv (stdBasis n a) φtilde) 0 =
-            dirDeriv (A (stdBasis n a)) (dirDeriv (A (stdBasis n a)) φ) x₀ := by
+        have hdaa : dirFDeriv (stdBasis n a) (dirFDeriv (stdBasis n a) φtilde) 0 =
+            dirFDeriv (A (stdBasis n a)) (dirFDeriv (A (stdBasis n a)) φ) x₀ := by
           have hd := dirDeriv_dirDeriv_comp_affine x₀ A (y := 0)
             (by rw [h0]; exact hφ2_cd) (stdBasis n a) (stdBasis n a)
           simpa [φtilde, h0] using hd
@@ -445,25 +445,25 @@ theorem calabi_third_order_cutoff_bound (hn : 1 ≤ n)
       hpde_tilde.mono fun z hz ↦ by dsimp only; linarith
     exact (hlog_cd.sub contDiffAt_const).congr_of_eventuallyEq heq
   have hd_shift_ev : ∀ v : E,
-      dirDeriv v (fun z ↦ ftilde z + Real.log ((coordMatrix A).det ^ 2)) =ᶠ[𝓝 (0 : E)]
-        dirDeriv v ftilde := fun v ↦
+      dirFDeriv v (fun z ↦ ftilde z + Real.log ((coordMatrix A).det ^ 2)) =ᶠ[𝓝 (0 : E)]
+        dirFDeriv v ftilde := fun v ↦
     (hftilde_cd.eventually (by simp)).mono fun z hz ↦ by
       rw [dirDeriv_add (hz.differentiableAt (by norm_num)) (differentiableAt_const _),
-        dirDeriv_const, add_zero]
+        dirFDeriv_const, add_zero]
   have hf2_shift : ∀ i p : Fin n,
-      |dirDeriv (stdBasis n i) (dirDeriv (stdBasis n p)
+      |dirFDeriv (stdBasis n i) (dirFDeriv (stdBasis n p)
         (fun z ↦ ftilde z + Real.log ((coordMatrix A).det ^ 2))) 0| ≤ F₂ := fun i p ↦ by
     rw [dirDeriv_congr_of_eventuallyEq (hd_shift_ev (stdBasis n p))]
     exact hf2_norm x₀ hx₀U i p
   have hf3_shift : ∀ i j k : Fin n,
-      |dirDeriv (stdBasis n i) (dirDeriv (stdBasis n j) (dirDeriv (stdBasis n k)
+      |dirFDeriv (stdBasis n i) (dirFDeriv (stdBasis n j) (dirFDeriv (stdBasis n k)
         (fun z ↦ ftilde z + Real.log ((coordMatrix A).det ^ 2)))) 0| ≤
-        K₀ * |dirDeriv (stdBasis n i) (dirDeriv (stdBasis n j) (dirDeriv (stdBasis n k)
+        K₀ * |dirFDeriv (stdBasis n i) (dirFDeriv (stdBasis n j) (dirFDeriv (stdBasis n k)
           utilde)) 0| + F₃ := fun i j k ↦ by
     have hev2 :
-        dirDeriv (stdBasis n j) (dirDeriv (stdBasis n k)
+        dirFDeriv (stdBasis n j) (dirFDeriv (stdBasis n k)
           (fun z ↦ ftilde z + Real.log ((coordMatrix A).det ^ 2))) =ᶠ[𝓝 (0 : E)]
-          dirDeriv (stdBasis n j) (dirDeriv (stdBasis n k) ftilde) :=
+          dirFDeriv (stdBasis n j) (dirFDeriv (stdBasis n k) ftilde) :=
       (hd_shift_ev (stdBasis n k)).eventually_nhds.mono fun z hz ↦
         dirDeriv_congr_of_eventuallyEq hz
     rw [dirDeriv_congr_of_eventuallyEq hev2]
@@ -478,7 +478,7 @@ theorem calabi_third_order_cutoff_bound (hn : 1 ≤ n)
 /-! ### Specialization 1: Interior Calabi `C³` Estimate on Euclidean Balls -/
 
 private lemma dirDeriv_eq_deriv_line {v : E} {f : E → ℝ} {x : E} (hf : DifferentiableAt ℝ f x) :
-    dirDeriv v f x = deriv (fun t : ℝ ↦ f (x + t • v)) 0 := by
+    dirFDeriv v f x = deriv (fun t : ℝ ↦ f (x + t • v)) 0 := by
   have hγ : HasDerivAt (fun t : ℝ ↦ x + t • v) v 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add x
   have hfd : HasFDerivAt f (fderiv ℝ f x) (x + (0 : ℝ) • v) := by
@@ -488,7 +488,7 @@ private lemma dirDeriv_eq_deriv_line {v : E} {f : E → ℝ} {x : E} (hf : Diffe
   rw [dirDeriv_apply, hcomp.deriv]
 
 private lemma dirDeriv_ball_cutoff (x₀ : E) (R : ℝ) (x v : E) :
-    dirDeriv v (fun y : E ↦ R ^ 2 - ‖y - x₀‖ ^ 2) x = -2 * ⟪x - x₀, v⟫_ℝ := by
+    dirFDeriv v (fun y : E ↦ R ^ 2 - ‖y - x₀‖ ^ 2) x = -2 * ⟪x - x₀, v⟫_ℝ := by
   have hdiff : DifferentiableAt ℝ (fun y : E ↦ R ^ 2 - ‖y - x₀‖ ^ 2) x := by
     have hsub : DifferentiableAt ℝ (fun y : E ↦ y - x₀) x :=
       differentiableAt_id.sub (differentiableAt_const x₀)
@@ -517,8 +517,8 @@ private lemma dirDeriv_ball_cutoff (x₀ : E) (R : ℝ) (x v : E) :
   exact hd.deriv
 
 private lemma dirDeriv_dirDeriv_ball_cutoff (x₀ : E) (R : ℝ) (x v : E) :
-    dirDeriv v (dirDeriv v (fun y : E ↦ R ^ 2 - ‖y - x₀‖ ^ 2)) x = -2 * ‖v‖ ^ 2 := by
-  have heq : dirDeriv v (fun y : E ↦ R ^ 2 - ‖y - x₀‖ ^ 2) = fun y ↦ -2 * ⟪y - x₀, v⟫_ℝ :=
+    dirFDeriv v (dirFDeriv v (fun y : E ↦ R ^ 2 - ‖y - x₀‖ ^ 2)) x = -2 * ‖v‖ ^ 2 := by
+  have heq : dirFDeriv v (fun y : E ↦ R ^ 2 - ‖y - x₀‖ ^ 2) = fun y ↦ -2 * ⟪y - x₀, v⟫_ℝ :=
     funext fun y ↦ dirDeriv_ball_cutoff x₀ R y v
   rw [heq]
   have hdiff : DifferentiableAt ℝ (fun y : E ↦ -2 * ⟪y - x₀, v⟫_ℝ) x :=
@@ -614,7 +614,7 @@ theorem calabi_ball_bound_of_mongeAmpere (hn : 1 ≤ n)
             ≤ Real.sqrt lam⁻¹ * Real.sqrt lam⁻¹ :=
               mul_le_mul hAi hAp (norm_nonneg _) (Real.sqrt_nonneg _)
           _ = lam⁻¹ := Real.mul_self_sqrt (inv_pos.mpr hlam).le
-      calc |dirDeriv (A (stdBasis n i)) (dirDeriv (A (stdBasis n p)) f) y|
+      calc |dirFDeriv (A (stdBasis n i)) (dirFDeriv (A (stdBasis n p)) f) y|
           ≤ ‖iteratedFDeriv ℝ 2 f y‖ * (‖A (stdBasis n i)‖ * ‖A (stdBasis n p)‖) := by linarith
         _ ≤ M_f2 * lam⁻¹ := mul_le_mul (hbd_f2 y hy) hprod (by positivity) hMf2
         _ = lam⁻¹ * M_f2 := mul_comm _ _)
@@ -639,8 +639,8 @@ theorem calabi_ball_bound_of_mongeAmpere (hn : 1 ≤ n)
                 mul_le_mul (hAn i) (hAn j) (norm_nonneg _) (Real.sqrt_nonneg _)
             _ = lam⁻¹ := Real.mul_self_sqrt (inv_pos.mpr hlam).le
         exact mul_le_mul h12 (hAn k) (norm_nonneg _) (inv_pos.mpr hlam).le
-      calc |dirDeriv (A (stdBasis n i)) (dirDeriv (A (stdBasis n j))
-              (dirDeriv (A (stdBasis n k)) f)) y|
+      calc |dirFDeriv (A (stdBasis n i)) (dirFDeriv (A (stdBasis n j))
+              (dirFDeriv (A (stdBasis n k)) f)) y|
           ≤ ‖iteratedFDeriv ℝ 3 f y‖ *
               (‖A (stdBasis n i)‖ * ‖A (stdBasis n j)‖ * ‖A (stdBasis n k)‖) := by linarith
         _ ≤ M_f3 * (lam⁻¹ * Real.sqrt lam⁻¹) :=
@@ -684,8 +684,8 @@ theorem calabi_ball_bound_of_mongeAmpere (hn : 1 ≤ n)
 
 private lemma dirDeriv_div {v : E} {f g : E → ℝ} {x : E}
     (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g x) (hne : g x ≠ 0) :
-    dirDeriv v (fun y ↦ f y / g y) x =
-      (dirDeriv v f x * g x - f x * dirDeriv v g x) / (g x) ^ 2 := by
+    dirFDeriv v (fun y ↦ f y / g y) x =
+      (dirFDeriv v f x * g x - f x * dirFDeriv v g x) / (g x) ^ 2 := by
   have heq : (fun y ↦ f y / g y) = fun y ↦ f y * (g y)⁻¹ := funext fun _ ↦ div_eq_mul_inv _ _
   rw [heq, dirDeriv_mul hf (hg.fun_inv hne), dirDeriv_inv hg hne]
   field_simp [hne]
@@ -693,55 +693,55 @@ private lemma dirDeriv_div {v : E} {f g : E → ℝ} {x : E}
 
 private lemma dirDeriv_log_neg {v : E → ℝ} {x : E} (hv : DifferentiableAt ℝ v x)
     (hneg : v x < 0) (w : E) :
-    dirDeriv w (fun y ↦ Real.log (-v y)) x = dirDeriv w v x / v x := by
+    dirFDeriv w (fun y ↦ Real.log (-v y)) x = dirFDeriv w v x / v x := by
   have hpos : -v x ≠ 0 := by linarith
   rw [dirDeriv_log hv.fun_neg hpos, dirDeriv_neg]
   field_simp [hneg.ne]
 
 private lemma dirDeriv_dirDeriv_log_neg {v : E → ℝ} {x : E} (hv : ContDiffAt ℝ 2 v x)
     (hneg : v x < 0) (w₁ w₂ : E) :
-    dirDeriv w₁ (dirDeriv w₂ (fun y ↦ Real.log (-v y))) x =
-      dirDeriv w₁ (dirDeriv w₂ v) x / v x -
-        dirDeriv w₁ v x * dirDeriv w₂ v x / (v x) ^ 2 := by
-  have hev : dirDeriv w₂ (fun y ↦ Real.log (-v y)) =ᶠ[𝓝 x] fun y ↦ dirDeriv w₂ v y / v y := by
+    dirFDeriv w₁ (dirFDeriv w₂ (fun y ↦ Real.log (-v y))) x =
+      dirFDeriv w₁ (dirFDeriv w₂ v) x / v x -
+        dirFDeriv w₁ v x * dirFDeriv w₂ v x / (v x) ^ 2 := by
+  have hev : dirFDeriv w₂ (fun y ↦ Real.log (-v y)) =ᶠ[𝓝 x] fun y ↦ dirFDeriv w₂ v y / v y := by
     have hlt : ∀ᶠ y in 𝓝 x, v y < 0 := hv.continuousAt.eventually (Iio_mem_nhds hneg)
     filter_upwards [hv.eventually (by simp), hlt] with y hvy hny
     exact dirDeriv_log_neg (hvy.differentiableAt (by norm_num)) hny w₂
   rw [dirDeriv_congr_of_eventuallyEq hev]
   have hd_v : DifferentiableAt ℝ v x := hv.differentiableAt (by norm_num)
-  have hd_dv : DifferentiableAt ℝ (dirDeriv w₂ v) x :=
+  have hd_dv : DifferentiableAt ℝ (dirFDeriv w₂ v) x :=
     (contDiffAt_dirDeriv (r := 1) (hv.of_le (by norm_num))).differentiableAt one_ne_zero
   rw [dirDeriv_div hd_dv hd_v hneg.ne]
   field_simp [hneg.ne]
 
 private lemma dirDeriv_three_log_neg {v : E → ℝ} {x : E} (hv : ContDiffAt ℝ 3 v x)
     (hneg : v x < 0) (w₁ w₂ w₃ : E) :
-    dirDeriv w₁ (dirDeriv w₂ (dirDeriv w₃ (fun y ↦ Real.log (-v y)))) x =
-      dirDeriv w₁ (dirDeriv w₂ (dirDeriv w₃ v)) x / v x -
-        (dirDeriv w₁ (dirDeriv w₂ v) x * dirDeriv w₃ v x +
-         dirDeriv w₁ (dirDeriv w₃ v) x * dirDeriv w₂ v x +
-         dirDeriv w₂ (dirDeriv w₃ v) x * dirDeriv w₁ v x) / (v x) ^ 2 +
-        2 * dirDeriv w₁ v x * dirDeriv w₂ v x * dirDeriv w₃ v x / (v x) ^ 3 := by
-  have hev : dirDeriv w₂ (dirDeriv w₃ (fun y ↦ Real.log (-v y))) =ᶠ[𝓝 x]
-      fun y ↦ dirDeriv w₂ (dirDeriv w₃ v) y / v y -
-        dirDeriv w₂ v y * dirDeriv w₃ v y / (v y) ^ 2 := by
+    dirFDeriv w₁ (dirFDeriv w₂ (dirFDeriv w₃ (fun y ↦ Real.log (-v y)))) x =
+      dirFDeriv w₁ (dirFDeriv w₂ (dirFDeriv w₃ v)) x / v x -
+        (dirFDeriv w₁ (dirFDeriv w₂ v) x * dirFDeriv w₃ v x +
+         dirFDeriv w₁ (dirFDeriv w₃ v) x * dirFDeriv w₂ v x +
+         dirFDeriv w₂ (dirFDeriv w₃ v) x * dirFDeriv w₁ v x) / (v x) ^ 2 +
+        2 * dirFDeriv w₁ v x * dirFDeriv w₂ v x * dirFDeriv w₃ v x / (v x) ^ 3 := by
+  have hev : dirFDeriv w₂ (dirFDeriv w₃ (fun y ↦ Real.log (-v y))) =ᶠ[𝓝 x]
+      fun y ↦ dirFDeriv w₂ (dirFDeriv w₃ v) y / v y -
+        dirFDeriv w₂ v y * dirFDeriv w₃ v y / (v y) ^ 2 := by
     have hlt : ∀ᶠ y in 𝓝 x, v y < 0 := hv.continuousAt.eventually (Iio_mem_nhds hneg)
     filter_upwards [hv.eventually (by simp), hlt] with y hvy hny
     exact dirDeriv_dirDeriv_log_neg (hvy.of_le (by norm_num)) hny w₂ w₃
   rw [dirDeriv_congr_of_eventuallyEq hev]
   have hd_v : DifferentiableAt ℝ v x := hv.differentiableAt (by norm_num)
-  have hd_v2 : DifferentiableAt ℝ (dirDeriv w₂ v) x :=
+  have hd_v2 : DifferentiableAt ℝ (dirFDeriv w₂ v) x :=
     (contDiffAt_dirDeriv (r := 1) (hv.of_le (by norm_num))).differentiableAt one_ne_zero
-  have hd_v3 : DifferentiableAt ℝ (dirDeriv w₃ v) x :=
+  have hd_v3 : DifferentiableAt ℝ (dirFDeriv w₃ v) x :=
     (contDiffAt_dirDeriv (r := 1) (hv.of_le (by norm_num))).differentiableAt one_ne_zero
-  have hd_v23 : DifferentiableAt ℝ (dirDeriv w₂ (dirDeriv w₃ v)) x :=
+  have hd_v23 : DifferentiableAt ℝ (dirFDeriv w₂ (dirFDeriv w₃ v)) x :=
     (contDiffAt_dirDeriv (r := 1) (contDiffAt_dirDeriv (r := 2)
       (hv.of_le (by norm_num)))).differentiableAt one_ne_zero
   have hv2_ne : (v x) ^ 2 ≠ 0 := pow_ne_zero 2 hneg.ne
   have hd_vsq : DifferentiableAt ℝ (fun y ↦ (v y) ^ 2) x := hd_v.pow 2
-  have hd_t1 : DifferentiableAt ℝ (fun y ↦ dirDeriv w₂ (dirDeriv w₃ v) y / v y) x := by
+  have hd_t1 : DifferentiableAt ℝ (fun y ↦ dirFDeriv w₂ (dirFDeriv w₃ v) y / v y) x := by
     simpa only [div_eq_mul_inv] using hd_v23.fun_mul (hd_v.fun_inv hneg.ne)
-  have hd_t2 : DifferentiableAt ℝ (fun y ↦ dirDeriv w₂ v y * dirDeriv w₃ v y / (v y) ^ 2) x := by
+  have hd_t2 : DifferentiableAt ℝ (fun y ↦ dirFDeriv w₂ v y * dirFDeriv w₃ v y / (v y) ^ 2) x := by
     simpa only [div_eq_mul_inv] using (hd_v2.fun_mul hd_v3).fun_mul (hd_vsq.fun_inv hv2_ne)
   rw [dirDeriv_sub hd_t1 hd_t2,
     dirDeriv_div hd_v23 hd_v hneg.ne,
@@ -820,20 +820,20 @@ theorem calabi_sublevel_bound_of_isChengYauPotential (hn : 1 ≤ n)
     (fun y hy ↦ hbd₀ y hy.1 hy.2)
     (fun y hy v ↦ by
       have hy2 : ContDiffAt ℝ 2 u y := (hu5.contDiffAt (hΩ.mem_nhds hy.1)).of_le (by norm_num)
-      have hd : dirDeriv v φ y = -dirDeriv v u y := by
+      have hd : dirFDeriv v φ y = -dirFDeriv v u y := by
         dsimp only [φ]
         rw [dirDeriv_sub (hy2.differentiableAt (by norm_num)).fun_neg (differentiableAt_const _),
-          dirDeriv_neg, dirDeriv_const, sub_zero]
+          dirDeriv_neg, dirFDeriv_const, sub_zero]
       rw [hd, abs_neg, dirDeriv_eq_inner_gradient]
       exact (abs_real_inner_le_norm _ _).trans
         (mul_le_mul_of_nonneg_right (hbd₁ y hy.1 hy.2) (norm_nonneg v)))
     (fun y hy v ↦ by
       have hy2 : ContDiffAt ℝ 2 u y := (hu5.contDiffAt (hΩ.mem_nhds hy.1)).of_le (by norm_num)
-      have hev : dirDeriv v φ =ᶠ[𝓝 y] fun z ↦ -dirDeriv v u z := by
+      have hev : dirFDeriv v φ =ᶠ[𝓝 y] fun z ↦ -dirFDeriv v u z := by
         filter_upwards [hy2.eventually (by simp)] with z hz
         dsimp only [φ]
         rw [dirDeriv_sub (hz.differentiableAt (by norm_num)).fun_neg (differentiableAt_const _),
-          dirDeriv_neg, dirDeriv_const, sub_zero]
+          dirDeriv_neg, dirFDeriv_const, sub_zero]
       rw [dirDeriv_congr_of_eventuallyEq hev, dirDeriv_neg, abs_neg,
         dirDeriv_dirDeriv_eq_inner_hessian hy2]
       have hnn : 0 ≤ ⟪fderiv ℝ (∇ u) y v, v⟫_ℝ :=
@@ -854,11 +854,11 @@ theorem calabi_sublevel_bound_of_isChengYauPotential (hn : 1 ≤ n)
       have hid : hessMat (stdBasis n) v 0 = 1 :=
         hessMat_comp_posDefInvSqrt (huy3.of_le (by norm_num)) (hSym y hy.1)
           (hu.posDef_hessian y hy.1)
-      have hv1_le : ∀ s : Fin n, |dirDeriv (stdBasis n s) v 0| ≤ M₁ * Real.sqrt lam⁻¹ :=
+      have hv1_le : ∀ s : Fin n, |dirFDeriv (stdBasis n s) v 0| ≤ M₁ * Real.sqrt lam⁻¹ :=
         fun s ↦ by
           have hcomp := dirDeriv_comp_affine y A (y := 0)
             (by rw [h0]; exact huy3.differentiableAt (by norm_num)) (stdBasis n s)
-          have hd : dirDeriv (stdBasis n s) v 0 = dirDeriv (A (stdBasis n s)) u y := by
+          have hd : dirFDeriv (stdBasis n s) v 0 = dirFDeriv (A (stdBasis n s)) u y := by
             simpa [v, h0] using hcomp
           rw [hd, dirDeriv_eq_inner_gradient]
           have hAs : ‖A (stdBasis n s)‖ ≤ Real.sqrt lam⁻¹ := by
@@ -867,7 +867,7 @@ theorem calabi_sublevel_bound_of_isChengYauPotential (hn : 1 ≤ n)
             simpa [A, (stdBasis n).orthonormal.1 s] using h
           exact (abs_real_inner_le_norm _ _).trans
             (mul_le_mul (hbd₁ y hy.1 hy.2) hAs (norm_nonneg _) hM₁)
-      have hv2_le : |dirDeriv (stdBasis n i) (dirDeriv (stdBasis n p) v) 0| ≤ 1 := by
+      have hv2_le : |dirFDeriv (stdBasis n i) (dirFDeriv (stdBasis n p) v) 0| ≤ 1 := by
         have h := congrFun (congrFun hid i) p
         rw [hessMat_apply, Matrix.one_apply] at h
         rw [h]; split_ifs <;> norm_num
@@ -875,33 +875,33 @@ theorem calabi_sublevel_bound_of_isChengYauPotential (hn : 1 ≤ n)
       rw [hft_eq]
       have hcd_log : ContDiffAt ℝ 2 (fun z ↦ Real.log (-v z)) 0 :=
         (hv3.of_le (by norm_num)).neg.log (by linarith)
-      have hev1 : dirDeriv (stdBasis n p) (fun z ↦ -((n : ℝ) + 2) * Real.log (-v z)) =ᶠ[𝓝 0]
-          fun z ↦ -((n : ℝ) + 2) * dirDeriv (stdBasis n p) (fun w ↦ Real.log (-v w)) z :=
+      have hev1 : dirFDeriv (stdBasis n p) (fun z ↦ -((n : ℝ) + 2) * Real.log (-v z)) =ᶠ[𝓝 0]
+          fun z ↦ -((n : ℝ) + 2) * dirFDeriv (stdBasis n p) (fun w ↦ Real.log (-v w)) z :=
         (hcd_log.eventually (by simp)).mono fun z hz ↦
           dirDeriv_const_mul _ (hz.differentiableAt (by norm_num))
-      have hd_log1 : DifferentiableAt ℝ (dirDeriv (stdBasis n p) (fun w ↦ Real.log (-v w))) 0 :=
+      have hd_log1 : DifferentiableAt ℝ (dirFDeriv (stdBasis n p) (fun w ↦ Real.log (-v w))) 0 :=
         (contDiffAt_dirDeriv (r := 1) (hcd_log.of_le (by norm_num))).differentiableAt one_ne_zero
       rw [dirDeriv_congr_of_eventuallyEq hev1, dirDeriv_const_mul _ hd_log1,
         dirDeriv_dirDeriv_log_neg (hv3.of_le (by norm_num)) hv_neg, abs_mul, abs_neg,
         abs_of_nonneg (by positivity : (0 : ℝ) ≤ (n : ℝ) + 2)]
       refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-      have ht1 : |dirDeriv (stdBasis n i) (dirDeriv (stdBasis n p) v) 0 / v 0| ≤ c₀⁻¹ := by
+      have ht1 : |dirFDeriv (stdBasis n i) (dirFDeriv (stdBasis n p) v) 0 / v 0| ≤ c₀⁻¹ := by
         rw [abs_div]
-        calc |dirDeriv (stdBasis n i) (dirDeriv (stdBasis n p) v) 0| / |v 0|
+        calc |dirFDeriv (stdBasis n i) (dirFDeriv (stdBasis n p) v) 0| / |v 0|
             ≤ 1 / c₀ := div_le_div₀ zero_le_one hv2_le hc₀ hv_abs_ge
           _ = c₀⁻¹ := one_div c₀
-      have ht2 : |dirDeriv (stdBasis n i) v 0 * dirDeriv (stdBasis n p) v 0 / (v 0) ^ 2| ≤
+      have ht2 : |dirFDeriv (stdBasis n i) v 0 * dirFDeriv (stdBasis n p) v 0 / (v 0) ^ 2| ≤
           M₁ ^ 2 / (lam * c₀ ^ 2) := by
         rw [abs_div, abs_mul, abs_pow]
-        have hnum : |dirDeriv (stdBasis n i) v 0| * |dirDeriv (stdBasis n p) v 0| ≤
+        have hnum : |dirFDeriv (stdBasis n i) v 0| * |dirFDeriv (stdBasis n p) v 0| ≤
             M₁ ^ 2 * lam⁻¹ := by
-          calc |dirDeriv (stdBasis n i) v 0| * |dirDeriv (stdBasis n p) v 0|
+          calc |dirFDeriv (stdBasis n i) v 0| * |dirFDeriv (stdBasis n p) v 0|
               ≤ (M₁ * Real.sqrt lam⁻¹) * (M₁ * Real.sqrt lam⁻¹) :=
                 mul_le_mul (hv1_le i) (hv1_le p) (abs_nonneg _) (by positivity)
             _ = M₁ ^ 2 * (Real.sqrt lam⁻¹ * Real.sqrt lam⁻¹) := by ring
             _ = M₁ ^ 2 * lam⁻¹ := by rw [Real.mul_self_sqrt (inv_pos.mpr hlam).le]
         have hden : c₀ ^ 2 ≤ |v 0| ^ 2 := by nlinarith
-        calc |dirDeriv (stdBasis n i) v 0| * |dirDeriv (stdBasis n p) v 0| / |v 0| ^ 2
+        calc |dirFDeriv (stdBasis n i) v 0| * |dirFDeriv (stdBasis n p) v 0| / |v 0| ^ 2
             ≤ (M₁ ^ 2 * lam⁻¹) / c₀ ^ 2 := div_le_div₀ (by positivity) hnum (sq_pos_of_pos hc₀) hden
           _ = M₁ ^ 2 / (lam * c₀ ^ 2) := by field_simp [hlam.ne', hc₀.ne']
       exact (abs_sub _ _).trans (add_le_add ht1 ht2))
@@ -919,11 +919,11 @@ theorem calabi_sublevel_bound_of_isChengYauPotential (hn : 1 ≤ n)
       have hid : hessMat (stdBasis n) v 0 = 1 :=
         hessMat_comp_posDefInvSqrt (huy3.of_le (by norm_num)) (hSym y hy.1)
           (hu.posDef_hessian y hy.1)
-      have hv1_le : ∀ s : Fin n, |dirDeriv (stdBasis n s) v 0| ≤ M₁ * Real.sqrt lam⁻¹ :=
+      have hv1_le : ∀ s : Fin n, |dirFDeriv (stdBasis n s) v 0| ≤ M₁ * Real.sqrt lam⁻¹ :=
         fun s ↦ by
           have hcomp := dirDeriv_comp_affine y A (y := 0)
             (by rw [h0]; exact huy3.differentiableAt (by norm_num)) (stdBasis n s)
-          have hd : dirDeriv (stdBasis n s) v 0 = dirDeriv (A (stdBasis n s)) u y := by
+          have hd : dirFDeriv (stdBasis n s) v 0 = dirFDeriv (A (stdBasis n s)) u y := by
             simpa [v, h0] using hcomp
           rw [hd, dirDeriv_eq_inner_gradient]
           have hAs : ‖A (stdBasis n s)‖ ≤ Real.sqrt lam⁻¹ := by
@@ -932,20 +932,20 @@ theorem calabi_sublevel_bound_of_isChengYauPotential (hn : 1 ≤ n)
             simpa [A, (stdBasis n).orthonormal.1 s] using h
           exact (abs_real_inner_le_norm _ _).trans
             (mul_le_mul (hbd₁ y hy.1 hy.2) hAs (norm_nonneg _) hM₁)
-      have hv2_le : ∀ s t : Fin n, |dirDeriv (stdBasis n s) (dirDeriv (stdBasis n t) v) 0| ≤ 1 :=
+      have hv2_le : ∀ s t : Fin n, |dirFDeriv (stdBasis n s) (dirFDeriv (stdBasis n t) v) 0| ≤ 1 :=
         fun s t ↦ by
           have h := congrFun (congrFun hid s) t
           rw [hessMat_apply, Matrix.one_apply] at h
           rw [h]; split_ifs <;> norm_num
       have hcd_log : ContDiffAt ℝ 3 (fun z ↦ Real.log (-v z)) 0 := hv3.neg.log (by linarith)
-      have hev1 : dirDeriv (stdBasis n k) (fun z ↦ -((n : ℝ) + 2) * Real.log (-v z)) =ᶠ[𝓝 0]
-          fun z ↦ -((n : ℝ) + 2) * dirDeriv (stdBasis n k) (fun w ↦ Real.log (-v w)) z :=
+      have hev1 : dirFDeriv (stdBasis n k) (fun z ↦ -((n : ℝ) + 2) * Real.log (-v z)) =ᶠ[𝓝 0]
+          fun z ↦ -((n : ℝ) + 2) * dirFDeriv (stdBasis n k) (fun w ↦ Real.log (-v w)) z :=
         (hcd_log.eventually (by simp)).mono fun z hz ↦
           dirDeriv_const_mul _ (hz.differentiableAt (by norm_num))
-      have hev2 : dirDeriv (stdBasis n j)
-            (dirDeriv (stdBasis n k) (fun z ↦ -((n : ℝ) + 2) * Real.log (-v z))) =ᶠ[𝓝 0]
+      have hev2 : dirFDeriv (stdBasis n j)
+            (dirFDeriv (stdBasis n k) (fun z ↦ -((n : ℝ) + 2) * Real.log (-v z))) =ᶠ[𝓝 0]
           fun z ↦ -((n : ℝ) + 2) *
-            dirDeriv (stdBasis n j) (dirDeriv (stdBasis n k) (fun w ↦ Real.log (-v w))) z := by
+            dirFDeriv (stdBasis n j) (dirFDeriv (stdBasis n k) (fun w ↦ Real.log (-v w))) z := by
         filter_upwards [hev1.eventually_nhds,
           (contDiffAt_dirDeriv (r := 2) (hcd_log.of_le (by norm_num))).eventually (by simp)]
           with z hze hdz
@@ -953,35 +953,41 @@ theorem calabi_sublevel_bound_of_isChengYauPotential (hn : 1 ≤ n)
         exact dirDeriv_const_mul _ (hdz.differentiableAt (by norm_num))
       have hft_eq : (fun z ↦ f (y + A z)) = fun z ↦ -((n : ℝ) + 2) * Real.log (-v z) := rfl
       have hd_log2 : DifferentiableAt ℝ
-          (dirDeriv (stdBasis n j) (dirDeriv (stdBasis n k) (fun w ↦ Real.log (-v w)))) 0 :=
+          (dirFDeriv (stdBasis n j) (dirFDeriv (stdBasis n k) (fun w ↦ Real.log (-v w)))) 0 :=
         (contDiffAt_dirDeriv (r := 1) (contDiffAt_dirDeriv (r := 2)
           (hcd_log.of_le (by norm_num)))).differentiableAt one_ne_zero
       rw [hft_eq, dirDeriv_congr_of_eventuallyEq hev2, dirDeriv_const_mul _ hd_log2,
         dirDeriv_three_log_neg hv3 hv_neg, abs_mul, abs_neg,
         abs_of_nonneg (by positivity : (0 : ℝ) ≤ (n : ℝ) + 2)]
-      set v3 := dirDeriv (stdBasis n i) (dirDeriv (stdBasis n j) (dirDeriv (stdBasis n k) v)) 0
+      set v3 := dirFDeriv (stdBasis n i) (dirFDeriv (stdBasis n j) (dirFDeriv (stdBasis n k) v)) 0
       have ht1 : |v3 / v 0| ≤ |v3| / c₀ := by
         rw [abs_div]
         exact div_le_div_of_nonneg_left (abs_nonneg _) hc₀ hv_abs_ge
       have hprod2 : ∀ s t r : Fin n,
-          |dirDeriv (stdBasis n s) (dirDeriv (stdBasis n t) v) 0 * dirDeriv (stdBasis n r) v 0| ≤
+          |dirFDeriv (stdBasis n s) (dirFDeriv (stdBasis n t) v) 0 * dirFDeriv (stdBasis n r) v 0| ≤
             M₁ * Real.sqrt lam⁻¹ := fun s t r ↦ by
         rw [abs_mul]
-        calc |dirDeriv (stdBasis n s) (dirDeriv (stdBasis n t) v) 0| *
-              |dirDeriv (stdBasis n r) v 0|
+        calc |dirFDeriv (stdBasis n s) (dirFDeriv (stdBasis n t) v) 0| *
+              |dirFDeriv (stdBasis n r) v 0|
             ≤ 1 * (M₁ * Real.sqrt lam⁻¹) :=
               mul_le_mul (hv2_le s t) (hv1_le r) (abs_nonneg _) zero_le_one
           _ = M₁ * Real.sqrt lam⁻¹ := one_mul _
       have ht2 :
-          |(dirDeriv (stdBasis n i) (dirDeriv (stdBasis n j) v) 0 * dirDeriv (stdBasis n k) v 0 +
-            dirDeriv (stdBasis n i) (dirDeriv (stdBasis n k) v) 0 * dirDeriv (stdBasis n j) v 0 +
-            dirDeriv (stdBasis n j) (dirDeriv (stdBasis n k) v) 0 * dirDeriv (stdBasis n i) v 0) /
+          |(dirFDeriv (stdBasis n i) (dirFDeriv (stdBasis n j) v) 0 *
+              dirFDeriv (stdBasis n k) v 0 +
+            dirFDeriv (stdBasis n i) (dirFDeriv (stdBasis n k) v) 0 *
+              dirFDeriv (stdBasis n j) v 0 +
+            dirFDeriv (stdBasis n j) (dirFDeriv (stdBasis n k) v) 0 *
+              dirFDeriv (stdBasis n i) v 0) /
             (v 0) ^ 2| ≤ 3 * M₁ / (Real.sqrt lam * c₀ ^ 2) := by
         rw [abs_div, abs_pow]
         have hnum :
-            |dirDeriv (stdBasis n i) (dirDeriv (stdBasis n j) v) 0 * dirDeriv (stdBasis n k) v 0 +
-             dirDeriv (stdBasis n i) (dirDeriv (stdBasis n k) v) 0 * dirDeriv (stdBasis n j) v 0 +
-             dirDeriv (stdBasis n j) (dirDeriv (stdBasis n k) v) 0 * dirDeriv (stdBasis n i) v 0| ≤
+            |dirFDeriv (stdBasis n i) (dirFDeriv (stdBasis n j) v) 0 *
+                dirFDeriv (stdBasis n k) v 0 +
+             dirFDeriv (stdBasis n i) (dirFDeriv (stdBasis n k) v) 0 *
+                dirFDeriv (stdBasis n j) v 0 +
+             dirFDeriv (stdBasis n j) (dirFDeriv (stdBasis n k) v) 0 *
+                dirFDeriv (stdBasis n i) v 0| ≤
             3 * (M₁ * Real.sqrt lam⁻¹) := by
           have h12 := (abs_add_le _ _).trans (add_le_add (hprod2 i j k) (hprod2 i k j))
           have h123 := (abs_add_le _ _).trans (add_le_add h12 (hprod2 j k i))
@@ -991,20 +997,20 @@ theorem calabi_sublevel_bound_of_isChengYauPotential (hn : 1 ≤ n)
               div_le_div₀ (by positivity) hnum (sq_pos_of_pos hc₀) hden
           _ = 3 * M₁ / (Real.sqrt lam * c₀ ^ 2) := by
               rw [Real.sqrt_inv]; field_simp [(Real.sqrt_pos.mpr hlam).ne', hc₀.ne']
-      have ht3 : |2 * dirDeriv (stdBasis n i) v 0 * dirDeriv (stdBasis n j) v 0 *
-            dirDeriv (stdBasis n k) v 0 / (v 0) ^ 3| ≤
+      have ht3 : |2 * dirFDeriv (stdBasis n i) v 0 * dirFDeriv (stdBasis n j) v 0 *
+            dirFDeriv (stdBasis n k) v 0 / (v 0) ^ 3| ≤
           2 * M₁ ^ 3 / (lam * Real.sqrt lam * c₀ ^ 3) := by
         rw [abs_div, abs_mul, abs_mul, abs_mul, abs_of_nonneg zero_le_two, abs_pow]
-        have hnum : 2 * |dirDeriv (stdBasis n i) v 0| * |dirDeriv (stdBasis n j) v 0| *
-            |dirDeriv (stdBasis n k) v 0| ≤ 2 * (M₁ ^ 3 * (lam⁻¹ * Real.sqrt lam⁻¹)) := by
-          have h12 : |dirDeriv (stdBasis n i) v 0| * |dirDeriv (stdBasis n j) v 0| ≤
+        have hnum : 2 * |dirFDeriv (stdBasis n i) v 0| * |dirFDeriv (stdBasis n j) v 0| *
+            |dirFDeriv (stdBasis n k) v 0| ≤ 2 * (M₁ ^ 3 * (lam⁻¹ * Real.sqrt lam⁻¹)) := by
+          have h12 : |dirFDeriv (stdBasis n i) v 0| * |dirFDeriv (stdBasis n j) v 0| ≤
               M₁ ^ 2 * lam⁻¹ := by
             calc _ ≤ (M₁ * Real.sqrt lam⁻¹) * (M₁ * Real.sqrt lam⁻¹) :=
                   mul_le_mul (hv1_le i) (hv1_le j) (abs_nonneg _) (by positivity)
               _ = M₁ ^ 2 * (Real.sqrt lam⁻¹ * Real.sqrt lam⁻¹) := by ring
               _ = M₁ ^ 2 * lam⁻¹ := by rw [Real.mul_self_sqrt (inv_pos.mpr hlam).le]
-          have h123 : |dirDeriv (stdBasis n i) v 0| * |dirDeriv (stdBasis n j) v 0| *
-              |dirDeriv (stdBasis n k) v 0| ≤ M₁ ^ 3 * (lam⁻¹ * Real.sqrt lam⁻¹) := by
+          have h123 : |dirFDeriv (stdBasis n i) v 0| * |dirFDeriv (stdBasis n j) v 0| *
+              |dirFDeriv (stdBasis n k) v 0| ≤ M₁ ^ 3 * (lam⁻¹ * Real.sqrt lam⁻¹) := by
             calc _ ≤ (M₁ ^ 2 * lam⁻¹) * (M₁ * Real.sqrt lam⁻¹) :=
                   mul_le_mul h12 (hv1_le k) (abs_nonneg _) (by positivity)
               _ = M₁ ^ 3 * (lam⁻¹ * Real.sqrt lam⁻¹) := by ring
@@ -1015,12 +1021,12 @@ theorem calabi_sublevel_bound_of_isChengYauPotential (hn : 1 ≤ n)
           _ = 2 * M₁ ^ 3 / (lam * Real.sqrt lam * c₀ ^ 3) := by
               rw [Real.sqrt_inv]; field_simp [hlam.ne', (Real.sqrt_pos.mpr hlam).ne', hc₀.ne']
       have htri : |v3 / v 0 -
-          (dirDeriv (stdBasis n i) (dirDeriv (stdBasis n j) v) 0 * dirDeriv (stdBasis n k) v 0 +
-           dirDeriv (stdBasis n i) (dirDeriv (stdBasis n k) v) 0 * dirDeriv (stdBasis n j) v 0 +
-           dirDeriv (stdBasis n j) (dirDeriv (stdBasis n k) v) 0 * dirDeriv (stdBasis n i) v 0) /
+          (dirFDeriv (stdBasis n i) (dirFDeriv (stdBasis n j) v) 0 * dirFDeriv (stdBasis n k) v 0 +
+           dirFDeriv (stdBasis n i) (dirFDeriv (stdBasis n k) v) 0 * dirFDeriv (stdBasis n j) v 0 +
+           dirFDeriv (stdBasis n j) (dirFDeriv (stdBasis n k) v) 0 * dirFDeriv (stdBasis n i) v 0) /
             (v 0) ^ 2 +
-          2 * dirDeriv (stdBasis n i) v 0 * dirDeriv (stdBasis n j) v 0 *
-            dirDeriv (stdBasis n k) v 0 / (v 0) ^ 3| ≤
+          2 * dirFDeriv (stdBasis n i) v 0 * dirFDeriv (stdBasis n j) v 0 *
+            dirFDeriv (stdBasis n k) v 0 / (v 0) ^ 3| ≤
           |v3| / c₀ + (3 * M₁ / (Real.sqrt lam * c₀ ^ 2) +
             2 * M₁ ^ 3 / (lam * Real.sqrt lam * c₀ ^ 3)) := by
         have h12 := (abs_sub _ _).trans (add_le_add ht1 ht2)

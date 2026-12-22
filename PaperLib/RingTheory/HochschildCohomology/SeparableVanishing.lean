@@ -63,6 +63,11 @@ associative separable over `R`, and in particular for every matrix algebra `Matr
   `HochschildCohomology.nontrivial_hochschildBimoduleCohomology_zero_matrix`,
   `HochschildCohomology.nontrivial_hochschildBimoduleCohomology_one_polynomial`: sharpness
   witnesses in degrees `0` and `1`.
+
+## References
+
+* Kwalombota Ilwale, *Symmetric $(\sigma,\tau)$-algebras and $(\sigma,\tau)$-Hochschild
+  cohomology*, arXiv:2304.08918 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,11 +134,13 @@ the center submodule `hochschildBimoduleCenter R A M`. -/
 def hochschildBimoduleCocyclesZeroCenterEquiv :
     hochschildBimoduleCocycles R A M 0 ≃ₗ[R] hochschildBimoduleCenter R A M where
   toFun z := ⟨(z : MultilinearMap (RingHom.id R) (fun _ : Fin 0 ↦ A) M) 0,
-    (mem_hochschildBimoduleCocycles_zero_iff R A M).1 z.2⟩
-  invFun c := ⟨MultilinearMap.constOfIsEmpty (RingHom.id R) (fun _ : Fin 0 ↦ A) c.1,
-    (mem_hochschildBimoduleCocycles_zero_iff R A M).2 ((mem_hochschildBimoduleCenter_iff).1 c.2)⟩
+    (mem_hochschildBimoduleCocycles_zero_iff R A M).1 z.property⟩
+  invFun c := ⟨MultilinearMap.constOfIsEmpty (RingHom.id R) (fun _ : Fin 0 ↦ A) c.val,
+    (mem_hochschildBimoduleCocycles_zero_iff R A M).2
+        ((mem_hochschildBimoduleCenter_iff).1 c.property)⟩
   left_inv z := Subtype.ext <|
-    (MultilinearMap.constLinearEquivOfIsEmpty R (RingHom.id R) (fun _ : Fin 0 ↦ A) M).right_inv z.1
+    (MultilinearMap.constLinearEquivOfIsEmpty R (RingHom.id R)
+        (fun _ : Fin 0 ↦ A) M).right_inv z.val
   right_inv _ := Subtype.ext rfl
   map_add' _ _ := Subtype.ext rfl
   map_smul' _ _ := Subtype.ext rfl
@@ -249,24 +256,24 @@ theorem mem_hochschildBimoduleInnerInDerivationSubmodule_iff [SMulCommClass A A�
     (d : hochschildBimoduleDerivationSubmodule R A M) :
     d ∈ hochschildBimoduleInnerInDerivationSubmodule R A M ↔
       (d : A →ₗ[R] M) ∈ hochschildBimoduleInnerDerivationSubmodule R A M :=
-  ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.2, fun hd ↦ ⟨⟨d.1, hd⟩, rfl⟩⟩
+  ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.property, fun hd ↦ ⟨⟨d.val, hd⟩, rfl⟩⟩
 
 /-- Canonical `R`-linear isomorphism identifying degree-`1` Hochschild cocycles `Z¹(A, M)` with
 `hochschildBimoduleDerivationSubmodule R A M`. -/
 def hochschildBimoduleCocyclesOneEquiv :
     hochschildBimoduleCocycles R A M 1 ≃ₗ[R] hochschildBimoduleDerivationSubmodule R A M where
   toFun z :=
-    ⟨(MultilinearMap.ofSubsingleton (RingHom.id R) A M 0).symm z.1,
+    ⟨(MultilinearMap.ofSubsingleton (RingHom.id R) A M 0).symm z.val,
       (TauCeti.hochschildBimoduleCoboundary_ofSubsingleton_eq_zero_iff _).1 <| by
-        simpa using (mem_hochschildBimoduleCocycles_iff R A M).1 z.2⟩
+        simpa using (mem_hochschildBimoduleCocycles_iff R A M).1 z.property⟩
   invFun d :=
     ⟨MultilinearMap.ofSubsingleton (RingHom.id R) A M 0 (d : A →ₗ[R] M),
       (mem_hochschildBimoduleCocycles_iff R A M).2 <|
-        (TauCeti.hochschildBimoduleCoboundary_ofSubsingleton_eq_zero_iff _).2 d.2⟩
+        (TauCeti.hochschildBimoduleCoboundary_ofSubsingleton_eq_zero_iff _).2 d.property⟩
   left_inv z := Subtype.ext <|
-    (MultilinearMap.ofSubsingleton (RingHom.id R) A M 0).apply_symm_apply z.1
+    (MultilinearMap.ofSubsingleton (RingHom.id R) A M 0).apply_symm_apply z.val
   right_inv d := Subtype.ext <|
-    (MultilinearMap.ofSubsingleton (RingHom.id R) A M 0).symm_apply_apply d.1
+    (MultilinearMap.ofSubsingleton (RingHom.id R) A M 0).symm_apply_apply d.val
   map_add' _ _ := Subtype.ext rfl
   map_smul' _ _ := Subtype.ext rfl
 
@@ -275,7 +282,7 @@ variable {R A M} in
 @[simp]
 theorem coe_hochschildBimoduleCocyclesOneEquiv_apply (z : hochschildBimoduleCocycles R A M 1) :
     (hochschildBimoduleCocyclesOneEquiv R A M z : A →ₗ[R] M) =
-      (MultilinearMap.ofSubsingleton (RingHom.id R) A M 0).symm z.1 := by
+      (MultilinearMap.ofSubsingleton (RingHom.id R) A M 0).symm z.val := by
   rfl
 
 variable {R A M} in
@@ -643,10 +650,10 @@ theorem subsingleton_hochschildBimoduleCohomology_of_isAssociativeSeparable
     refine subsingleton_iff_forall_eq 0 |>.2 fun x ↦ ?_
     obtain ⟨z, rfl⟩ := hochschildBimoduleCohomology.mk_surjective R A M (m + 1) x
     rw [hochschildBimoduleCohomology.mk_eq_zero_iff, mem_hochschildBimoduleCoboundaries_succ_iff]
-    refine ⟨separableHomotopy R A M (Algebra.envelopingSeparabilityIdempotent R A) m z.1, ?_⟩
+    refine ⟨separableHomotopy R A M (Algebra.envelopingSeparabilityIdempotent R A) m z.val, ?_⟩
     have h := coboundary_separableHomotopy_add R A M
-      (Algebra.isEnvelopingSeparabilityIdempotent_envelopingSeparabilityIdempotent R A) m z.1
-    rw [(mem_hochschildBimoduleCocycles_iff R A M).1 z.2, map_zero, add_zero] at h
+      (Algebra.isEnvelopingSeparabilityIdempotent_envelopingSeparabilityIdempotent R A) m z.val
+    rw [(mem_hochschildBimoduleCocycles_iff R A M).1 z.property, map_zero, add_zero] at h
     exact h
 
 /-- **Vanishing of positive-degree Hochschild cohomology for matrix algebras**: for any

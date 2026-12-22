@@ -34,6 +34,11 @@ curve $\binom{p}{q}_T$ lies in `coordSpan A p.natAbs q.natAbs` and $\eta \in C_{
   `KnotTheory.PuncturedTorusSkein.torusCurvePrime_mem_coordSpan`,
   `KnotTheory.PuncturedTorusSkein.eta_mem_coordSpan`:
   Chebyshev curve and peripheral shift containment in $C_{a,b}$.
+
+## References
+
+* Siki Wang, Helen Wong, *Fast Algorithm for Multiplication on the Skein Algebra of One-hole
+  Torus*, arXiv:2405.20159 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

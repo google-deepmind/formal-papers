@@ -47,6 +47,11 @@ frames, coherent frames `Order.IsCoherentFrame`, the frame and coherence structu
   frames of bounded distributive lattices, bounded lattice isomorphism between `D` and
   `CompactElements (Order.Ideal D)`, Stone–coherent representation of coherent frames, and
   `[Nontrivial]` positive (`Fin 3`) and negative (`Set ℕ`) witnesses.
+
+## References
+
+* Huarong Zhang, Dongsheng Zhao, *The sheaf representation of residuated lattices*,
+  arXiv:2211.15922 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -649,10 +654,10 @@ theorem ofIsCompactElement_def (k : A) (hk : IsCompactElement k) :
     ofIsCompactElement k hk = ⟨⟨k, hk⟩⟩ := rfl
 
 /-- Underlying element in `A` of a bundled compact element. -/
-@[coe] def val (k : CompactElements A) : A := k.toSubtype.1
+@[coe] def val (k : CompactElements A) : A := k.toSubtype.val
 
 /-- Unfolding equation for `Order.CompactElements.val`. -/
-theorem val_def (k : CompactElements A) : k.val = k.toSubtype.1 := rfl
+theorem val_def (k : CompactElements A) : k.val = k.toSubtype.val := rfl
 
 /-- Coercion from `CompactElements A` to `A`. -/
 instance instCoeOut : CoeOut (CompactElements A) A := ⟨val⟩
@@ -661,7 +666,7 @@ instance instCoeOut : CoeOut (CompactElements A) A := ⟨val⟩
     ((ofIsCompactElement k hk : CompactElements A) : A) = k := rfl
 
 /-- Every bundled `k : CompactElements A` is a compact element of `A`. -/
-theorem isCompactElement (k : CompactElements A) : IsCompactElement (k : A) := k.toSubtype.2
+theorem isCompactElement (k : CompactElements A) : IsCompactElement (k : A) := k.toSubtype.property
 
 /-- The coercion `CompactElements A → A` is injective. -/
 lemma coe_injective : Function.Injective ((↑) : CompactElements A → A) := by

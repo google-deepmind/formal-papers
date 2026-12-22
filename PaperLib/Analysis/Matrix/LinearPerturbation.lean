@@ -69,6 +69,12 @@ norms, and rank-one updates:
   `Matrix.toEuclideanCLM_vecMulVec`, `Matrix.norm_toEuclideanCLM_vecMulVec`,
   `Matrix.sqrt_sum_sq_vecMulVec`, `Matrix.det_one_add_vecMulVec`,
   `Matrix.det_one_add_vecMulVec_real`.
+
+## References
+
+* Paweł Goldstein, Zofia Grochulska, Piotr Hajłasz, *Constructing diffeomorphisms and
+  homeomorphisms with prescribed derivative*, arXiv:2312.13078 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

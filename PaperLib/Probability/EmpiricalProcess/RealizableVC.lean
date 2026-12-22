@@ -48,6 +48,12 @@ separation witnesses on `[0, 1]` under Lebesgue measure (all under standard Lean
   generalization bounds, countable-class uniform supremum forms, and concept-learning bounds.
 - `ProbabilityTheory.exists_nontrivial_realizableVC_witness`: concrete nontrivial consistent-ERM
   generalization and infinite-VC counterexample witnesses on `([0, 1], volume.restrict [0, 1])`.
+
+## References
+
+* Ishaq Aden-Ali, Mikael Møller Høgsgaard, Kasper Green Larsen, Nikita Zhivotovskiy,
+  *Majority-of-Three: The Simplest Optimal Learner?*, arXiv:2403.08831 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -449,7 +455,7 @@ private lemma card_filter_coordSwap_mem_le {α : Type*} {𝒟 : Set (Set α)} {d
     · let I_T : Finset (Fin n) :=
         Finset.univ.filter fun i : Fin n ↦ Fin.castAdd n i ∈ T ∨ Fin.natAdd n i ∈ T
       have hcard_I_le : I_T.card ≤ n := (Finset.card_le_univ I_T).trans_eq (Fintype.card_fin n)
-      have hinj : Set.InjOn (fun (σ : Fin n → Bool) (i : {i : Fin n // i ∉ I_T}) ↦ σ i.1)
+      have hinj : Set.InjOn (fun (σ : Fin n → Bool) (i : {i : Fin n // i ∉ I_T}) ↦ σ i.val)
           (fiber : Set (Fin n → Bool)) := by
         intro σ₁ hσ₁ σ₂ hσ₂ heq
         have h1f := Finset.mem_filter.mp hσ₁
@@ -482,7 +488,7 @@ private lemma card_filter_coordSwap_mem_le {α : Type*} {𝒟 : Set (Set α)} {d
         · exact congrFun heq ⟨i, hi⟩
       have hcard_fiber_le : fiber.card ≤ 2 ^ (n - I_T.card) := by
         have hle := Finset.card_le_card_of_injOn
-          (fun (σ : Fin n → Bool) (i : {i : Fin n // i ∉ I_T}) ↦ σ i.1)
+          (fun (σ : Fin n → Bool) (i : {i : Fin n // i ∉ I_T}) ↦ σ i.val)
           (fun _ _ ↦ Finset.mem_coe.mpr (Finset.mem_univ _)) hinj
         have hcard_sub : Fintype.card {i : Fin n // i ∉ I_T} = n - I_T.card := by
           rw [Fintype.card_subtype, show (Finset.univ.filter fun i : Fin n ↦ i ∉ I_T) = I_Tᶜ by

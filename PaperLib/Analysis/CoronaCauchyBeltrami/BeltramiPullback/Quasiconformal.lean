@@ -26,6 +26,11 @@ on subsets of `ℂ`.
   `Complex.IsKQuasiregularOn`: analytic Sobolev ($W^{1,2}_{\mathrm{loc}}$ / ACL) `K`-quasiconformal
   homeomorphisms between planar subsets, global quasiconformal homeomorphisms of `ℂ`, and planar
   `K`-quasiregular mappings, together with positive and negative witnesses.
+
+## References
+
+* Sahsene Altinkaya, Masayo Fujimura, Matti Vuorinen, *Hilbert metric and quasiconformal
+  mappings*, arXiv:2502.18109 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -265,7 +270,7 @@ theorem not_isACLOn_univ_step :
 `‖∂_{\bar z} f(z)‖ ≤ beltramiEccentricity K * ‖∂_z f(z)‖` a.e. on `Ω`. -/
 def IsQuasiconformalHomeomorphOn (K : ℝ) (f : ℂ → ℂ) (Ω Ω' : Set ℂ) : Prop :=
   1 ≤ K ∧
-    (∃ e : Ω ≃ₜ Ω', ∀ z : Ω, (e z : ℂ) = f z.1) ∧
+    (∃ e : Ω ≃ₜ Ω', ∀ z : Ω, (e z : ℂ) = f z.val) ∧
     IsACLOn Ω f ∧
     LocallyIntegrableOn (fun z : ℂ ↦ ‖fderiv ℝ f z‖ ^ 2) Ω volume ∧
     (∀ᵐ z : ℂ ∂volume.restrict Ω, DifferentiableAt ℝ f z) ∧
@@ -278,7 +283,7 @@ def IsQuasiconformalHomeomorphOn (K : ℝ) (f : ℂ → ℂ) (Ω Ω' : Set ℂ) 
 lemma isQuasiconformalHomeomorphOn_iff {K : ℝ} {f : ℂ → ℂ} {Ω Ω' : Set ℂ} :
     IsQuasiconformalHomeomorphOn K f Ω Ω' ↔
       1 ≤ K ∧
-        (∃ e : Ω ≃ₜ Ω', ∀ z : Ω, (e z : ℂ) = f z.1) ∧
+        (∃ e : Ω ≃ₜ Ω', ∀ z : Ω, (e z : ℂ) = f z.val) ∧
         IsACLOn Ω f ∧
         LocallyIntegrableOn (fun z : ℂ ↦ ‖fderiv ℝ f z‖ ^ 2) Ω volume ∧
         (∀ᵐ z : ℂ ∂volume.restrict Ω, DifferentiableAt ℝ f z) ∧
@@ -295,7 +300,7 @@ lemma IsQuasiconformalHomeomorphOn.one_le {K : ℝ} {f : ℂ → ℂ} {Ω Ω' : 
 `Complex.IsQuasiconformalHomeomorphOn`. -/
 lemma IsQuasiconformalHomeomorphOn.exists_homeomorph {K : ℝ} {f : ℂ → ℂ} {Ω Ω' : Set ℂ}
     (h : IsQuasiconformalHomeomorphOn K f Ω Ω') :
-    ∃ e : Ω ≃ₜ Ω', ∀ z : Ω, (e z : ℂ) = f z.1 := h.2.1
+    ∃ e : Ω ≃ₜ Ω', ∀ z : Ω, (e z : ℂ) = f z.val := h.2.1
 
 /-- Absolute continuity on lines (`IsACLOn Ω f`) projection for
 `Complex.IsQuasiconformalHomeomorphOn`. -/
@@ -375,7 +380,7 @@ theorem IsQuasiconformalHomeomorphOn.isKQuasiregularOn {K : ℝ} {f : ℂ → �
     rw [continuousOn_iff_continuous_domRestrict]
     have hfun : Ω.domRestrict f = fun z : Ω ↦ (e z : ℂ) := funext fun z ↦ (he z).symm
     rw [hfun]
-    exact continuous_subtype_val.comp e.continuous
+    exact continuous_subtypeVal.comp e.continuous
   refine ⟨h.one_le, hcont, h.isACLOn, h.locallyIntegrableOn, h.ae_differentiableAt, ?_,
     h.ae_norm_planarWirtingerDerivBar_le⟩
   filter_upwards [h.ae_complexJacobian_pos] with z hz using hz.le

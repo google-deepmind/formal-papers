@@ -9,6 +9,7 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.RingTheory.Artinian.Ring
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
+import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.LinearAlgebra.Trace.Exact
 import TauCeti.RingTheory.Semisimple.NilpotentIdeal
 
@@ -239,6 +240,8 @@ private theorem weighted_trace_eq_zero_of_eventually_pow_zero {K ι : Type*} [Fi
     ∑ i, w i * LinearMap.trace K (V i) (f i) = 0 := by
   classical
   let L := AlgebraicClosure K
+  have _ (i : ι) : FiniteDimensional L (TensorProduct K L (V i)) :=
+    Module.Finite.base_change K L (V i)
   choose lam hlam using fun i ↦
     PaperLib.Module.End.exists_trace_pow_eq_sum_pow (LinearMap.baseChange L (f i))
   let S : Finset L := Finset.univ.biUnion fun i ↦
@@ -347,7 +350,7 @@ theorem mul_comm {σ : ∀ i, A →ₐ[F] Module.End K (V i)} {w : ι → K} {τ
 `τ.traceRadical hτ.mul_comm`. -/
 theorem iInf_ker_le_traceRadical {σ : ∀ i, A →ₐ[F] Module.End K (V i)} {w : ι → K}
     {τ : A →ₗ[F] F} (hτ : IsWeightedTraceRealization σ w τ) :
-    (⨅ i, RingHom.ker (σ i) : Ideal A) ≤ τ.traceRadical hτ.mul_comm := by
+    (⨅ i, RingHom.ker (σ i).toRingHom : Ideal A) ≤ τ.traceRadical hτ.mul_comm := by
   intro x hx
   rw [Ideal.mem_iInf] at hx
   rw [LinearMap.mem_traceRadical]
@@ -855,7 +858,7 @@ private theorem homological_ker_strict_lt_traceRadical_witness :
       (τ : (ℚ × ℚ) →ₗ[ℚ] ℚ)
       (hreal : IsWeightedTraceRealization σ (fun i : Fin 2 ↦ (-1 : ℚ) ^ (i : ℕ)) τ),
       (∀ p : ℚ × ℚ, τ p = p.1) ∧
-      (⨅ i, RingHom.ker (σ i) : Ideal (ℚ × ℚ)) = ⊥ ∧
+      (⨅ i, RingHom.ker (σ i).toRingHom : Ideal (ℚ × ℚ)) = ⊥ ∧
       τ.traceRadical hreal.mul_comm ≠ ⊥ ∧
       Nontrivial ((ℚ × ℚ) ⧸ τ.traceRadical hreal.mul_comm) ∧
       IsSemisimpleRing ((ℚ × ℚ) ⧸ τ.traceRadical hreal.mul_comm) := by

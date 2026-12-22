@@ -63,6 +63,8 @@ symplectic Fenchel polars, and minimal symplectic bipotentials.
   DOI: 10.1007/978-3-642-02431-3.
 * D. McDuff and D. Salamon, *Introduction to Symplectic Topology*, Oxford University Press (2017),
   DOI: 10.1093/oso/9780198794899.001.0001.
+* Marius Buliga, *Dissipation and the information content of the deviation from hamiltonian
+  dynamics*, arXiv:2304.14158 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

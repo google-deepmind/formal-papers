@@ -41,6 +41,12 @@ Concrete Euclidean unit-ball evaluations and a non-convex sharpness counterexamp
   `Convex.centralSectionVolume_crossStarTwo_e0_add_e1`,
   `Convex.busemannSectionNorm_crossStarTwo_e0_add_e1`,
   `Convex.busemannSectionNorm_crossStarTwo_triangle_violation`.
+
+## References
+
+* Joseph Kalarickal, David Rotunno, Salil Singh, Tomasz Tkocz, *Convexity properties of sections
+  of 1-symmetric bodies and Rademacher sums*, arXiv:2312.13922 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 open MeasureTheory Metric Module Set
@@ -181,16 +187,17 @@ public theorem not_convex_crossStarTwo : ¬ Convex ℝ crossStarTwo := by
 /-- `crossStarTwo` is a star body (`Convex.IsStarBody`). -/
 public theorem isStarBody_crossStarTwo : IsStarBody crossStarTwo := by
   let f1 : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → ℝ :=
-    fun u ↦ (max (|u.1 0| / 2) (2 * |u.1 1|))⁻¹
+    fun u ↦ (max (|u.val 0| / 2) (2 * |u.val 1|))⁻¹
   let f2 : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → ℝ :=
-    fun u ↦ (max (2 * |u.1 0|) (|u.1 1| / 2))⁻¹
+    fun u ↦ (max (2 * |u.val 0|) (|u.val 1| / 2))⁻¹
   have hf_denom_pos : ∀ u : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-      0 < max (|u.1 0| / 2) (2 * |u.1 1|) ∧ 0 < max (2 * |u.1 0|) (|u.1 1| / 2) := fun u ↦ by
-    have hsq : u.1 0 ^ 2 + u.1 1 ^ 2 = 1 := by
-      have h := congrArg (· ^ 2) (mem_sphere_zero_iff_norm.mp u.2)
+      0 < max (|u.val 0| / 2) (2 * |u.val 1|) ∧ 0 < max (2 * |u.val 0|) (|u.val 1| / 2) :=
+          fun u ↦ by
+    have hsq : u.val 0 ^ 2 + u.val 1 ^ 2 = 1 := by
+      have h := congrArg (· ^ 2) (mem_sphere_zero_iff_norm.mp u.property)
       rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two] at h
       simpa [Real.norm_eq_abs, sq_abs] using h
-    have hnz : u.1 0 ≠ 0 ∨ u.1 1 ≠ 0 := by
+    have hnz : u.val 0 ≠ 0 ∨ u.val 1 ≠ 0 := by
       by_contra h0; push Not at h0; rw [h0.1, h0.2] at hsq; norm_num at hsq
     rcases hnz with h0 | h1
     · exact ⟨lt_of_lt_of_le (div_pos (abs_pos.mpr h0) two_pos) (le_max_left _ _),
@@ -205,27 +212,27 @@ public theorem isStarBody_crossStarTwo : IsStarBody crossStarTwo := by
       let ux : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 := ⟨‖x‖⁻¹ • x, by
         rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hxn.le),
           inv_mul_cancel₀ hxn.ne']⟩
-      have hcoord : ∀ i : Fin 2, |x i| = ‖x‖ * |ux.1 i| := fun i ↦ by
+      have hcoord : ∀ i : Fin 2, |x i| = ‖x‖ * |ux.val i| := fun i ↦ by
         dsimp [ux]; rw [abs_mul, abs_of_pos (inv_pos.mpr hxn), ← mul_assoc,
           mul_inv_cancel₀ hxn.ne', one_mul]
       have hx_iff1 : (|x 0| ≤ 2 ∧ |x 1| ≤ 1 / 2) ↔ ‖x‖ ≤ f1 ux := by
-        rw [hcoord 0, hcoord 1, show f1 ux = (max (|ux.1 0| / 2) (2 * |ux.1 1|))⁻¹ from rfl,
+        rw [hcoord 0, hcoord 1, show f1 ux = (max (|ux.val 0| / 2) (2 * |ux.val 1|))⁻¹ from rfl,
           ← one_div, le_div_iff₀ (hf_denom_pos ux).1, mul_max_of_nonneg _ _ hxn.le, max_le_iff]
         constructor <;> rintro ⟨ha, hb⟩ <;> exact ⟨by linarith, by linarith⟩
       have hx_iff2 : (|x 0| ≤ 1 / 2 ∧ |x 1| ≤ 2) ↔ ‖x‖ ≤ f2 ux := by
-        rw [hcoord 0, hcoord 1, show f2 ux = (max (2 * |ux.1 0|) (|ux.1 1| / 2))⁻¹ from rfl,
+        rw [hcoord 0, hcoord 1, show f2 ux = (max (2 * |ux.val 0|) (|ux.val 1| / 2))⁻¹ from rfl,
           ← one_div, le_div_iff₀ (hf_denom_pos ux).2, mul_max_of_nonneg _ _ hxn.le, max_le_iff]
         constructor <;> rintro ⟨ha, hb⟩ <;> exact ⟨by linarith, by linarith⟩
       rw [mem_crossStarTwo_iff, mem_starSetOfSphereFun, hx_iff1, hx_iff2, ← le_max_iff]
       refine ⟨fun h v hv ↦ ?_, fun h ↦ h ux (smul_inv_smul₀ hxn.ne' x).symm⟩
       rwa [show v = ux from Subtype.ext (by
-        calc v.1 = ‖x‖⁻¹ • (‖x‖ • v.1) := (inv_smul_smul₀ hxn.ne' v.1).symm
+        calc v.val = ‖x‖⁻¹ • (‖x‖ • v.val) := (inv_smul_smul₀ hxn.ne' v.val).symm
           _ = ‖x‖⁻¹ • x := by rw [← hv])]
   rw [hstar_eq]
-  have hc0 : Continuous (fun u : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ |u.1 0|) :=
-    continuous_abs.comp ((EuclideanSpace.proj 0).continuous.comp continuous_subtype_val)
-  have hc1 : Continuous (fun u : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ |u.1 1|) :=
-    continuous_abs.comp ((EuclideanSpace.proj 1).continuous.comp continuous_subtype_val)
+  have hc0 : Continuous (fun u : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ |u.val 0|) :=
+    continuous_abs.comp ((EuclideanSpace.proj 0).continuous.comp continuous_subtypeVal)
+  have hc1 : Continuous (fun u : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ |u.val 1|) :=
+    continuous_abs.comp ((EuclideanSpace.proj 1).continuous.comp continuous_subtypeVal)
   refine isStarBody_starSetOfSphereFun ?_ fun u ↦ lt_max_of_lt_left (inv_pos.mpr (hf_denom_pos u).1)
   exact (((hc0.div_const 2).max (continuous_const.mul hc1)).inv₀ fun u ↦
       (hf_denom_pos u).1.ne').max
@@ -246,7 +253,7 @@ private lemma centralSectionVolume_planar_interval {S : Set (EuclideanSpace ℝ 
           right_inv := fun y ↦ by
             apply Subtype.ext
             have hy_perp : ⟪‖v‖⁻¹ • v, (y : EuclideanSpace ℝ (Fin 2))⟫_ℝ = 0 := by
-              rw [inner_smul_left, Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2,
+              rw [inner_smul_left, Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.property,
                 mul_zero]
             have hvn : ‖‖v‖⁻¹ • v‖ = 1 := by
               rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (norm_nonneg v)),

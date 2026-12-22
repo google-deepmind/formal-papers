@@ -2,7 +2,8 @@ module
 
 public import PaperLib.GroupTheory.Geometric.RightAngledArtin.InversionMedian
 
-import TauCeti.GroupTheory.Coxeter.Parabolic
+import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
+import TauCeti.GroupTheory.Coxeter.Parabolic.Product
 
 /-!
 # Davis Cubes, Cubical Neighborhoods, and Right-Descent Factorization
@@ -171,7 +172,7 @@ theorem coset_subset_mem_davisCubes (w : Γ.RightAngledCoxeterGroup) {S T : Fins
   let : Fintype (Γ.rightAngledCoxeterSystem.parabolic (T : Set V)) :=
     Fintype.ofEquiv _ (Γ.cliqueParabolicEquiv hT).symm
   let τ : Finset Γ.RightAngledCoxeterGroup :=
-    Finset.univ.image fun x : Γ.rightAngledCoxeterSystem.parabolic (T : Set V) ↦ w * x.1
+    Finset.univ.image fun x : Γ.rightAngledCoxeterSystem.parabolic (T : Set V) ↦ w * x.val
   have heq : (τ : Set Γ.RightAngledCoxeterGroup) = (fun x ↦ w * x) ''
       (Γ.rightAngledCoxeterSystem.parabolic (T : Set V) : Set Γ.RightAngledCoxeterGroup) := by
     ext y
@@ -399,7 +400,7 @@ theorem finite_length_le [Finite V] (r : ℕ) :
     rw [this]
     refine (Set.finite_le_nat r).biUnion fun k _ ↦
       (Set.finite_univ.image (List.ofFn : (Fin k → V) → List V)).subset fun l hl ↦ ?_
-    refine ⟨fun i ↦ l[i.1]'(hl.symm ▸ i.2), Set.mem_univ _,
+    refine ⟨fun i ↦ l[i.val]'(hl.symm ▸ i.isLt), Set.mem_univ _,
       List.ext_getElem (List.length_ofFn.trans hl.symm) fun i h1 h2 ↦ by simp⟩
   refine (hf.image Γ.rightAngledCoxeterSystem.wordProd).subset fun w hw ↦ ?_
   obtain ⟨ω, hω, rfl⟩ := Γ.rightAngledCoxeterSystem.exists_isReduced w

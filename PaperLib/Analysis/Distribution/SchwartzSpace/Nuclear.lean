@@ -13,7 +13,6 @@ public import TauCeti.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Basic
 
 import Mathlib.Analysis.PSeries
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Calculus.ContDiff.FTaylorSeries
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
@@ -21,7 +20,9 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Prod
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Orthonormal
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Pi.Oscillator
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Pi.Parseval
-import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Basic
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Complex
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Seminorm
 
 /-!
 # Fréchet Structure, Hermite Expansion, and Nuclearity of Schwartz Space
@@ -180,161 +181,6 @@ end Completeness
 
 section HermitePiSchwartz
 
-private theorem integrable_hermiteFunction_sq (n : ℕ) :
-    Integrable (fun t : ℝ ↦ TauCeti.hermiteFunction n t ^ 2) volume := by
-  simpa [TauCeti.coe_hermiteSchwartzMap, Real.norm_eq_abs, sq_abs] using
-    (TauCeti.hermiteSchwartzMap n).integrable_norm_pow_mul_norm_sq (μ := volume) 0
-
-private theorem abs_hermiteFunction_le (n : ℕ) (x : ℝ) :
-    |TauCeti.hermiteFunction n x| ≤ 2 * ((n : ℝ) + 1) := by
-  let ψ := TauCeti.hermiteFunction n
-  let dψ := deriv ψ
-  have hcont_dψ : Continuous dψ := by
-    rw [show dψ = fun t ↦ Real.sqrt ((n : ℝ) / 2) * TauCeti.hermiteFunction (n - 1) t -
-        Real.sqrt (((n : ℝ) + 1) / 2) * TauCeti.hermiteFunction (n + 1) t from
-      funext (TauCeti.deriv_hermiteFunction n)]
-    exact (continuous_const.mul (TauCeti.continuous_hermiteFunction _)).sub
-      (continuous_const.mul (TauCeti.continuous_hermiteFunction _))
-  have hdψ_sq : ∀ t : ℝ, dψ t ^ 2 ≤ (n : ℝ) * TauCeti.hermiteFunction (n - 1) t ^ 2 +
-      ((n : ℝ) + 1) * TauCeti.hermiteFunction (n + 1) t ^ 2 := fun t ↦ by
-    rw [show dψ t = _ from TauCeti.deriv_hermiteFunction n t]
-    set a := Real.sqrt ((n : ℝ) / 2) * TauCeti.hermiteFunction (n - 1) t
-    set b := Real.sqrt (((n : ℝ) + 1) / 2) * TauCeti.hermiteFunction (n + 1) t
-    refine (by nlinarith [sq_nonneg (a + b)] : (a - b) ^ 2 ≤ 2 * (a ^ 2 + b ^ 2)).trans_eq ?_
-    simp only [a, b, mul_pow, Real.sq_sqrt (by positivity : (0 : ℝ) ≤ (n : ℝ) / 2),
-      Real.sq_sqrt (by positivity : (0 : ℝ) ≤ ((n : ℝ) + 1) / 2)]; ring
-  have hint_rhs : Integrable (fun t : ℝ ↦ (n : ℝ) * TauCeti.hermiteFunction (n - 1) t ^ 2 +
-      ((n : ℝ) + 1) * TauCeti.hermiteFunction (n + 1) t ^ 2) volume :=
-    ((integrable_hermiteFunction_sq _).const_mul _).add
-      ((integrable_hermiteFunction_sq _).const_mul _)
-  have hint_dψ : Integrable (fun t : ℝ ↦ dψ t ^ 2) volume :=
-    hint_rhs.mono' (hcont_dψ.pow 2).aestronglyMeasurable
-      (.of_forall fun t ↦ by rw [Real.norm_of_nonneg (sq_nonneg _)]; exact hdψ_sq t)
-  have hint_sq : ∀ m : ℕ, ∫ t : ℝ, TauCeti.hermiteFunction m t ^ 2 = 1 := fun m ↦ by
-    simpa [sq] using TauCeti.integral_hermiteFunction_mul_hermiteFunction m m
-  have hint_bound : ∫ t : ℝ, (ψ t ^ 2 + dψ t ^ 2) ≤ 2 * ((n : ℝ) + 1) := by
-    rw [integral_add (integrable_hermiteFunction_sq n) hint_dψ, hint_sq n]
-    have h2 : ∫ t : ℝ, dψ t ^ 2 ≤ (n : ℝ) + ((n : ℝ) + 1) :=
-      (integral_mono hint_dψ hint_rhs hdψ_sq).trans_eq <| by
-        rw [integral_add ((integrable_hermiteFunction_sq _).const_mul _)
-              ((integrable_hermiteFunction_sq _).const_mul _),
-          integral_const_mul, integral_const_mul, hint_sq, hint_sq, mul_one, mul_one]
-    linarith
-  have hstep : ∀ a : ℝ, a ≤ x → ψ x ^ 2 ≤ 2 * ((n : ℝ) + 1) + ψ a ^ 2 := fun a hax ↦ by
-    have hci : IntervalIntegrable (fun t ↦ 2 * ψ t * dψ t) volume a x :=
-      ((continuous_const.mul (TauCeti.continuous_hermiteFunction n)).mul
-        hcont_dψ).intervalIntegrable a x
-    have hftc : ∫ t in a..x, 2 * ψ t * dψ t = ψ x ^ 2 - ψ a ^ 2 :=
-      intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦
-        ((TauCeti.hasDerivAt_hermiteFunction n t).fun_pow 2).congr_deriv
-          (by rw [← TauCeti.deriv_hermiteFunction n t]; ring)) hci
-    have hmono : ∫ t in a..x, 2 * ψ t * dψ t ≤ ∫ t in a..x, (ψ t ^ 2 + dψ t ^ 2) :=
-      intervalIntegral.integral_mono_on hax hci
-        (((TauCeti.continuous_hermiteFunction n).pow 2 |>.add
-          (hcont_dψ.pow 2)).intervalIntegrable a x)
-        fun t _ ↦ by nlinarith [sq_nonneg (ψ t - dψ t)]
-    have hset : ∫ t in a..x, (ψ t ^ 2 + dψ t ^ 2) ≤ ∫ t : ℝ, (ψ t ^ 2 + dψ t ^ 2) := by
-      rw [intervalIntegral.integral_of_le hax]
-      exact setIntegral_le_integral ((integrable_hermiteFunction_sq n).add hint_dψ)
-        (.of_forall fun _ ↦ by positivity)
-    linarith
-  have h0 : Tendsto ψ atBot (𝓝 0) := by
-    let C := SchwartzMap.seminorm ℝ 1 0 (TauCeti.hermiteSchwartzMap n)
-    refine squeeze_zero_norm' (a := fun a : ℝ ↦ C / (-a)) ?_ (by
-      simpa [div_eq_mul_inv] using
-        (tendsto_const_nhds (x := C)).mul (tendsto_inv_atTop_zero.comp tendsto_neg_atBot_atTop))
-    filter_upwards [Filter.eventually_lt_atBot (0 : ℝ)] with a ha
-    have h1 := (TauCeti.hermiteSchwartzMap n).le_seminorm ℝ 1 0 a
-    rw [pow_one, norm_iteratedFDeriv_zero, TauCeti.hermiteSchwartzMap_apply,
-      Real.norm_eq_abs, Real.norm_eq_abs, abs_of_neg ha] at h1
-    rw [Real.norm_eq_abs, le_div_iff₀ (neg_pos.2 ha), mul_comm]; exact h1
-  have hsq_le : ψ x ^ 2 ≤ 2 * ((n : ℝ) + 1) := by
-    simpa using ge_of_tendsto (tendsto_const_nhds.add (h0.pow 2))
-      (Filter.eventually_atBot.2 ⟨x, hstep⟩)
-  nlinarith [abs_nonneg (ψ x), sq_abs (ψ x), Nat.cast_nonneg (α := ℝ) n]
-
-private theorem ladder_step_bound {C x a b : ℝ} {n k r : ℕ} (hC : 0 ≤ C)
-    (ha : |x| ^ k * |a| ≤ C * (((n + 1 : ℕ) : ℝ) + 1) ^ r)
-    (hb : |x| ^ k * |b| ≤ C * (((n - 1 : ℕ) : ℝ) + 1) ^ r) :
-    |x| ^ k * (Real.sqrt (((n : ℝ) + 1) / 2) * |a| + Real.sqrt ((n : ℝ) / 2) * |b|) ≤
-      C * (2 ^ r + 1) * ((n : ℝ) + 1) ^ (r + 1) := by
-  have hs1 : Real.sqrt (((n : ℝ) + 1) / 2) ≤ (n : ℝ) + 1 :=
-    Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith [Nat.cast_nonneg (α := ℝ) n]⟩
-  have hs2 : Real.sqrt ((n : ℝ) / 2) ≤ (n : ℝ) + 1 :=
-    Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith [Nat.cast_nonneg (α := ℝ) n]⟩
-  have hpow1 : (((n + 1 : ℕ) : ℝ) + 1) ^ r ≤ 2 ^ r * ((n : ℝ) + 1) ^ r := by
-    rw [← mul_pow]; exact pow_le_pow_left₀ (by positivity) (by push_cast; linarith) r
-  have hpow2 : (((n - 1 : ℕ) : ℝ) + 1) ^ r ≤ ((n : ℝ) + 1) ^ r :=
-    pow_le_pow_left₀ (by positivity) (by linarith [Nat.cast_le (α := ℝ).2 (Nat.sub_le n 1)]) r
-  calc |x| ^ k * (Real.sqrt (((n : ℝ) + 1) / 2) * |a| + Real.sqrt ((n : ℝ) / 2) * |b|)
-      ≤ |x| ^ k * (((n : ℝ) + 1) * |a| + ((n : ℝ) + 1) * |b|) := by gcongr
-    _ = ((n : ℝ) + 1) * (|x| ^ k * |a| + |x| ^ k * |b|) := by ring
-    _ ≤ ((n : ℝ) + 1) * (C * (((n + 1 : ℕ) : ℝ) + 1) ^ r + C * (((n - 1 : ℕ) : ℝ) + 1) ^ r) :=
-        mul_le_mul_of_nonneg_left (add_le_add ha hb) (by positivity)
-    _ ≤ ((n : ℝ) + 1) * (C * (2 ^ r * ((n : ℝ) + 1) ^ r) + C * ((n : ℝ) + 1) ^ r) := by gcongr
-    _ = C * (2 ^ r + 1) * ((n : ℝ) + 1) ^ (r + 1) := by rw [pow_succ]; ring
-
-private theorem exists_pow_mul_abs_hermiteFunction_le (k : ℕ) :
-    ∃ C > 0, ∀ (n : ℕ) (x : ℝ), |x| ^ k * |TauCeti.hermiteFunction n x| ≤
-      C * ((n : ℝ) + 1) ^ (k + 1) := by
-  induction k with
-  | zero => exact ⟨2, by norm_num, fun n x ↦ by simpa using abs_hermiteFunction_le n x⟩
-  | succ k ih =>
-    obtain ⟨C, hC, hbound⟩ := ih
-    refine ⟨C * (2 ^ (k + 1) + 1), by positivity, fun n x ↦ ?_⟩
-    rw [show |x| ^ (k + 1) * |TauCeti.hermiteFunction n x| =
-        |x| ^ k * |x * TauCeti.hermiteFunction n x| by rw [pow_succ, abs_mul]; ring,
-      TauCeti.mul_hermiteFunction]
-    have htri : |Real.sqrt (((n : ℝ) + 1) / 2) * TauCeti.hermiteFunction (n + 1) x +
-          Real.sqrt ((n : ℝ) / 2) * TauCeti.hermiteFunction (n - 1) x| ≤
-        Real.sqrt (((n : ℝ) + 1) / 2) * |TauCeti.hermiteFunction (n + 1) x| +
-          Real.sqrt ((n : ℝ) / 2) * |TauCeti.hermiteFunction (n - 1) x| :=
-      (abs_add_le _ _).trans_eq (by
-        rw [abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _),
-          abs_of_nonneg (Real.sqrt_nonneg _)])
-    exact (mul_le_mul_of_nonneg_left htri (by positivity)).trans
-      (ladder_step_bound hC.le (hbound (n + 1) x) (hbound (n - 1) x))
-
-private theorem exists_seminorm_hermiteSchwartzMap_le (k m : ℕ) :
-    ∃ C > 0, ∀ n : ℕ, SchwartzMap.seminorm ℝ k m (TauCeti.hermiteSchwartzMap n) ≤
-      C * ((n : ℝ) + 1) ^ (k + m + 1) := by
-  have hpoint : ∀ m : ℕ, ∃ C > 0, ∀ (n : ℕ) (x : ℝ),
-      |x| ^ k * |iteratedDeriv m (TauCeti.hermiteFunction n) x| ≤
-        C * ((n : ℝ) + 1) ^ (k + m + 1) := by
-    intro m; induction m with
-    | zero => simpa [iteratedDeriv_zero] using exists_pow_mul_abs_hermiteFunction_le k
-    | succ m ih =>
-      obtain ⟨C, hC, hbound⟩ := ih
-      refine ⟨C * (2 ^ (k + m + 1) + 1), by positivity, fun n x ↦ ?_⟩
-      have hderiv_eq : deriv (TauCeti.hermiteFunction n) =
-          (fun y ↦ Real.sqrt ((n : ℝ) / 2) * TauCeti.hermiteFunction (n - 1) y) -
-            (fun y ↦ Real.sqrt (((n : ℝ) + 1) / 2) * TauCeti.hermiteFunction (n + 1) y) :=
-        funext (TauCeti.deriv_hermiteFunction n)
-      have h1 : ContDiffAt ℝ m
-          (fun y ↦ Real.sqrt ((n : ℝ) / 2) * TauCeti.hermiteFunction (n - 1) y) x :=
-        (contDiff_const.mul (TauCeti.contDiff_hermiteFunction _)).contDiffAt.of_le (mod_cast le_top)
-      have h2 : ContDiffAt ℝ m
-          (fun y ↦ Real.sqrt (((n : ℝ) + 1) / 2) * TauCeti.hermiteFunction (n + 1) y) x :=
-        (contDiff_const.mul (TauCeti.contDiff_hermiteFunction _)).contDiffAt.of_le (mod_cast le_top)
-      rw [iteratedDeriv_succ', hderiv_eq, iteratedDeriv_sub h1 h2,
-        iteratedDeriv_const_mul_field, iteratedDeriv_const_mul_field]
-      have htri : |Real.sqrt ((n : ℝ) / 2) * iteratedDeriv m (TauCeti.hermiteFunction (n - 1)) x -
-            Real.sqrt (((n : ℝ) + 1) / 2) *
-              iteratedDeriv m (TauCeti.hermiteFunction (n + 1)) x| ≤
-          Real.sqrt (((n : ℝ) + 1) / 2) * |iteratedDeriv m (TauCeti.hermiteFunction (n + 1)) x| +
-            Real.sqrt ((n : ℝ) / 2) * |iteratedDeriv m (TauCeti.hermiteFunction (n - 1)) x| :=
-        (abs_sub _ _).trans_eq (by
-          rw [abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _),
-            abs_of_nonneg (Real.sqrt_nonneg _), add_comm])
-      have hstep := (mul_le_mul_of_nonneg_left htri (by positivity)).trans
-        (ladder_step_bound hC.le (hbound (n + 1) x) (hbound (n - 1) x))
-      rwa [show k + m + 1 + 1 = k + (m + 1) + 1 by omega] at hstep
-  obtain ⟨C, hC, hbound⟩ := hpoint m
-  refine ⟨C, hC, fun n ↦ (TauCeti.hermiteSchwartzMap n).seminorm_le_bound ℝ k m (by positivity)
-    fun x ↦ ?_⟩
-  rw [TauCeti.coe_hermiteSchwartzMap, norm_iteratedFDeriv_eq_norm_iteratedDeriv]
-  simpa only [Real.norm_eq_abs] using hbound n x
-
 private noncomputable def euclidSuccCLE (d : ℕ) :
     EuclideanSpace ℝ (Fin (d + 1)) ≃L[ℝ] ℝ × EuclideanSpace ℝ (Fin d) :=
   ({ toFun := fun x ↦ (x 0, WithLp.toLp 2 fun i : Fin d ↦ x i.succ)
@@ -435,21 +281,21 @@ theorem exists_seminorm_hermitePiSchwartz_le :
         SchwartzMap.seminorm ℝ k₁ m₁ (TauCeti.hermiteSchwartzMap (α 0)) *
           SchwartzMap.seminorm ℂ k₂ m₂ (hermitePiSchwartz d (fun j ↦ α j.succ)) ≤
             C * (1 + ∑ j : Fin (d + 1), (α j : ℝ)) ^ N := fun k₁ m₁ k₂ m₂ ↦ by
-      obtain ⟨C₁, hC₁, h1⟩ := exists_seminorm_hermiteSchwartzMap_le k₁ m₁
+      obtain ⟨C₁, N₁, hC₁, h1⟩ := TauCeti.exists_seminorm_hermiteSchwartzMap_le k₁ m₁
       obtain ⟨C₂, hC₂, N₂, h2⟩ := exists_seminorm_hermitePiSchwartz_le d k₂ m₂
-      refine ⟨C₁ * C₂, by positivity, k₁ + m₁ + 1 + N₂, fun α ↦ ?_⟩
+      refine ⟨(C₁ + 1) * C₂, by positivity, N₁ + N₂, fun α ↦ ?_⟩
       set W : ℝ := 1 + ∑ j : Fin (d + 1), (α j : ℝ)
-      have h0_le : (α 0 : ℝ) + 1 ≤ W := by
+      have h0_le : 1 + (α 0 : ℝ) ≤ W := by
         linarith [Finset.single_le_sum (fun j _ ↦ Nat.cast_nonneg (α := ℝ) (α j))
           (Finset.mem_univ (0 : Fin (d + 1)))]
       have htail_le : 1 + ∑ j : Fin d, (α j.succ : ℝ) ≤ W := by
         linarith [Fin.sum_univ_succ (fun j : Fin (d + 1) ↦ (α j : ℝ)),
           Nat.cast_nonneg (α := ℝ) (α 0)]
-      calc _ ≤ (C₁ * ((α 0 : ℝ) + 1) ^ (k₁ + m₁ + 1)) *
+      calc _ ≤ (C₁ * (1 + (α 0 : ℝ)) ^ N₁) *
             (C₂ * (1 + ∑ j : Fin d, (α j.succ : ℝ)) ^ N₂) :=
             mul_le_mul (h1 (α 0)) (h2 _) (apply_nonneg _ _) (by positivity)
-        _ ≤ (C₁ * W ^ (k₁ + m₁ + 1)) * (C₂ * W ^ N₂) := by gcongr
-        _ = C₁ * C₂ * W ^ (k₁ + m₁ + 1 + N₂) := by rw [pow_add]; ring
+        _ ≤ ((C₁ + 1) * W ^ N₁) * (C₂ * W ^ N₂) := by gcongr; linarith
+        _ = (C₁ + 1) * C₂ * W ^ (N₁ + N₂) := by rw [pow_add]; ring
     have hpair : ∀ p : ℕ × ℕ, ∃ C > 0, ∃ N : ℕ, ∀ α : Fin (d + 1) → ℕ,
         SchwartzMap.seminorm ℂ p.1 p.2
           (prodSMul (TauCeti.hermiteSchwartzMap (α 0))
@@ -527,7 +373,7 @@ private noncomputable def toPiLpCLM (d : ℕ) :
 private theorem toPiLpCLM_hermitePiSchwartz (d : ℕ) (α : Fin d → ℕ) :
     toPiLpCLM d (hermitePiSchwartz d α) = TauCeti.hermiteFunctionPiBasis ℂ (Fin d) α := by
   apply Lp.ext
-  have h1 := SchwartzMap.coeFn_toLp (toPiCLM d (hermitePiSchwartz d α)) 2
+  have h1 := SchwartzMap.coeFn_toLp (toPiCLM d (hermitePiSchwartz d α)) (p := 2) (by norm_num)
     (Measure.pi fun _ : Fin d ↦ (volume : Measure ℝ))
   filter_upwards [h1, TauCeti.coeFn_hermiteFunctionPiBasis ℂ (Fin d) α] with x hx1 hx2
   change ((toPiCLM d (hermitePiSchwartz d α)).toLp 2 _) x = _
@@ -541,7 +387,7 @@ private theorem hermiteCoeffCLM_eq_piBasis_repr (d : ℕ) (α : Fin d → ℕ)
   have hmp := (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin d)).symm
   rw [← hmp.integral_comp']
   refine integral_congr_ae ?_
-  have h1 := SchwartzMap.coeFn_toLp (toPiCLM d f) 2
+  have h1 := SchwartzMap.coeFn_toLp (toPiCLM d f) (p := 2) (by norm_num)
     (Measure.pi fun _ : Fin d ↦ (volume : Measure ℝ))
   filter_upwards [h1] with x hx
   change hermitePiSchwartz d α (WithLp.toLp 2 x) * f (WithLp.toLp 2 x) =
@@ -751,7 +597,7 @@ theorem hasSum_hermite_expansion {d : ℕ} (f : 𝓢(EuclideanSpace ℝ (Fin d),
   have hlp_f := ((TauCeti.hermiteFunctionPiBasis ℂ (Fin d)).hasSum_repr (toPiLpCLM d f)).congr_fun
     fun α ↦ by rw [← hermiteCoeffCLM_eq_piBasis_repr]
   have heq : g = f := by
-    have hcomp := SchwartzMap.injective_toLp (E := Fin d → ℝ) (F := ℂ) 2
+    have hcomp := SchwartzMap.injective_toLp (E := Fin d → ℝ) (F := ℂ) (p := 2) (by norm_num)
       (Measure.pi fun _ : Fin d ↦ (volume : Measure ℝ)) (hlp_g.unique hlp_f)
     ext x; simpa [toPiCLM, compCLMOfContinuousLinearEquiv_apply] using
       DFunLike.congr_fun hcomp (WithLp.ofLp x)

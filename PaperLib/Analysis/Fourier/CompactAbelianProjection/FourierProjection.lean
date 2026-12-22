@@ -35,22 +35,23 @@ multiplicative factorization across finite product groups.
   $C_\Lambda(G)$ spanned by $\Lambda \subseteq \widehat{G}$, its canonical character basis, and
   $\dim_{\mathbb{C}} C_\Lambda(G) = |\Lambda|$.
 - `PaperLib.PontryaginDual.dirichletKernel`, `PaperLib.PontryaginDual.fourierPartialSumCLM`,
-  `PaperLib.PontryaginDual.fourierProjection`: the Dirichlet kernel
-  $D_\Lambda \in C(G, \mathbb{C})$, the Fourier partial-sum endomorphism
-  $S_\Lambda : C(G, \mathbb{C}) \toL[\mathbb{C}] C(G, \mathbb{C})$,
-  and the continuous linear retraction onto `trigPolySubmodule Λ`.
+`PaperLib.PontryaginDual.fourierProjection`: the Dirichlet kernel $D_\Lambda \in C(G, \mathbb{C})$,
+the Fourier partial-sum endomorphism $S_\Lambda : C(G, \mathbb{C}) \toL[\mathbb{C}] C(G,
+\mathbb{C})$, and the continuous linear retraction onto `trigPolySubmodule Λ`.
 - `PaperLib.PontryaginDual.fourierPartialSumCLM_apply_eq_integral_dirichletKernel`,
   `PaperLib.PontryaginDual.norm_fourierPartialSumCLM`,
   `PaperLib.PontryaginDual.norm_fourierProjection`: convolution identity
   $(S_\Lambda f)(x) = \int_G f(x y^{-1}) D_\Lambda(y)\,d\mu_G(y)$ and exact operator norm
   $\|S_\Lambda\| = \int_G \|D_\Lambda(x)\|\,d\mu_G(x)$ via smooth sign regularization.
-- `PaperLib.ContinuousMap.leftRegularRep`,
+- `PaperLib.ContinuousMap.norm_coind₁_trivial_apply`,
+  `PaperLib.ContinuousMap.continuous_coind₁_trivial_orbit`,
   `PaperLib.PontryaginDual.fourierProjection_equivariant`,
   `PaperLib.PontryaginDual.eq_fourierProjection_of_equivariant_retraction`,
   `PaperLib.PontryaginDual.relativeProjectionConstant_trigPolySubmodule`,
-  `PaperLib.PontryaginDual.projectionConstant_trigPolySubmodule`: strong continuity and isometry
-  of left translation on $C(G, \mathbb{K})$, uniqueness of $G$-equivariant retractions onto
-  $C_\Lambda(G)$, and the Berman–Marcinkiewicz–Rudin projection-constant identity.
+  `PaperLib.PontryaginDual.projectionConstant_trigPolySubmodule`: strong continuity and isometry of
+  Mathlib's `(ContRepresentation.trivial 𝕜 G 𝕜).coind₁` on $C(G, \mathbb{K})$, uniqueness of
+  $G$-equivariant retractions onto $C_\Lambda(G)$, and the Berman–Marcinkiewicz–Rudin
+  projection-constant identity.
 - `PaperLib.PontryaginDual.integral_norm_sq_sum_smul_toContinuousMap`,
   `PaperLib.PontryaginDual.integral_norm_sq_dirichletKernel`,
   `PaperLib.PontryaginDual.integral_norm_dirichletKernel_le_sqrt_card`,
@@ -64,6 +65,9 @@ multiplicative factorization across finite product groups.
   `PaperLib.PontryaginDual.projectionConstant_trigPolySubmodule_piSpectrum_zpowSpectrum`:
   product-group projection factorization, cyclic character power spectra, and sharpness of power
   injectivity on `Circle`.
+## References
+- Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro, *Projection
+constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (CC BY 4.0).
 -/
 
 public section
@@ -114,39 +118,24 @@ theorem norm_leftTranslateCLM_apply (a : G) (f : C(G, 𝕜)) :
   refine (_root_.ContinuousMap.norm_le _ (norm_nonneg (leftTranslateCLM 𝕜 G a f))).2 fun x ↦ ?_
   simpa [leftTranslateCLM_apply] using (leftTranslateCLM 𝕜 G a f).norm_coe_le_norm (a * x)
 
-/-- The **left-regular representation** of a compact topological group `G` on `C(G, 𝕜)`, acting by
-`(leftRegularRep 𝕜 G a f)(x) = f(a⁻¹ * x)`. -/
-def leftRegularRep : ContRepresentation 𝕜 G C(G, 𝕜) :=
-  .ofMonoidHom
-    { toFun := fun a ↦ leftTranslateCLM 𝕜 G a
-      map_one' := ContinuousLinearMap.ext fun f ↦ by
-        ext x; simp [leftTranslateCLM_apply, ContinuousLinearMap.one_def]
-      map_mul' := fun a b ↦ ContinuousLinearMap.ext fun f ↦ by
-        ext x; simp [leftTranslateCLM_apply, ContinuousLinearMap.mul_def, mul_assoc] }
-
-/-- Defining formula for `PaperLib.ContinuousMap.leftRegularRep`. -/
-theorem leftRegularRep_def (a : G) :
-    leftRegularRep 𝕜 G a = leftTranslateCLM 𝕜 G a := by
-  rw [leftRegularRep]; rfl
-
-@[simp, grind =]
-theorem leftRegularRep_apply (a : G) (f : C(G, 𝕜)) (x : G) :
-    leftRegularRep 𝕜 G a f x = f (a⁻¹ * x) := by
-  rw [leftRegularRep_def, leftTranslateCLM_apply]
-
-/-- Every `leftRegularRep 𝕜 G a` acts isometrically on `C(G, 𝕜)`. -/
+/-- Every `(ContRepresentation.trivial 𝕜 G 𝕜).coind₁ a` acts isometrically on `C(G, 𝕜)`. -/
 @[simp]
-theorem norm_leftRegularRep_apply (a : G) (f : C(G, 𝕜)) :
-    ‖leftRegularRep 𝕜 G a f‖ = ‖f‖ := by
-  rw [leftRegularRep_def, norm_leftTranslateCLM_apply]
+theorem norm_coind₁_trivial_apply (a : G) (f : C(G, 𝕜)) :
+    ‖(ContRepresentation.trivial 𝕜 G 𝕜).coind₁ a f‖ = ‖f‖ := by
+  have h : (ContRepresentation.trivial 𝕜 G 𝕜).coind₁ a f = leftTranslateCLM 𝕜 G a f := by
+    ext x; simp [leftTranslateCLM_apply]
+  rw [h, norm_leftTranslateCLM_apply]
 
-/-- Strong continuity of `leftRegularRep 𝕜 G`: for every `f : C(G, 𝕜)`, the orbit map
-`a ↦ leftRegularRep 𝕜 G a f` is continuous from `G` into `C(G, 𝕜)`. -/
-theorem continuous_leftRegularRep_orbit (f : C(G, 𝕜)) :
-    Continuous fun a : G ↦ leftRegularRep 𝕜 G a f := by
+omit [CompactSpace G] in
+/-- Strong continuity of `(ContRepresentation.trivial 𝕜 G 𝕜).coind₁`: for every `f : C(G, 𝕜)`,
+the orbit map `a ↦ (ContRepresentation.trivial 𝕜 G 𝕜).coind₁ a f` is continuous from `G` into
+`C(G, 𝕜)`. -/
+theorem continuous_coind₁_trivial_orbit (f : C(G, 𝕜)) :
+    Continuous fun a : G ↦ (ContRepresentation.trivial 𝕜 G 𝕜).coind₁ a f := by
   let F : C(G × G, 𝕜) :=
     ⟨fun p ↦ f (p.1⁻¹ * p.2), f.continuous.comp (continuous_fst.inv.mul continuous_snd)⟩
-  have heq : (fun a : G ↦ leftRegularRep 𝕜 G a f) = F.curry := by ext a x; simp [F]
+  have heq : (fun a : G ↦ (ContRepresentation.trivial 𝕜 G 𝕜).coind₁ a f) = F.curry := by
+    ext a x; simp [F]
   rw [heq]; exact F.curry.continuous
 
 end LeftRegular
@@ -269,7 +258,8 @@ def trigPolyBasis (Λ : Finset (PontryaginDual G)) :
 
 @[simp, grind =]
 theorem coe_trigPolyBasis_apply (Λ : Finset (PontryaginDual G)) (γ : Λ) :
-    ((trigPolyBasis Λ γ : trigPolySubmodule Λ) : C(G, ℂ)) = PontryaginDual.toContinuousMap γ.1 := by
+    ((trigPolyBasis Λ γ : trigPolySubmodule Λ) : C(G, ℂ)) =
+        PontryaginDual.toContinuousMap γ.val := by
   rw [trigPolyBasis]; simp
 
 /-- Every trigonometric polynomial subspace `trigPolySubmodule Λ` is finite-dimensional. -/
@@ -298,7 +288,7 @@ theorem nontrivial_trigPolySubmodule_iff {Λ : Finset (PontryaginDual G)} :
     refine ⟨⟨0, ⟨PontryaginDual.toContinuousMap γ, toContinuousMap_mem_trigPolySubmodule hγ⟩,
       fun h ↦ ?_⟩⟩
     have h1 := congrArg (fun u : trigPolySubmodule Λ ↦ (u : C(G, ℂ)) 1) h
-    simp only [ZeroMemClass.coe_zero, ContinuousMap.zero_apply, toContinuousMap_apply,
+    simp only [ZeroMemClass.coe_zero, zero_apply, toContinuousMap_apply,
       _root_.map_one, Circle.coe_one, zero_ne_one] at h1
 
 /-- The **Dirichlet kernel** $D_\Lambda(x) = \sum_{\gamma \in \Lambda} \gamma(x)$ in
@@ -314,7 +304,7 @@ theorem dirichletKernel_def (Λ : Finset (PontryaginDual G)) :
 @[simp, grind =]
 theorem dirichletKernel_apply (Λ : Finset (PontryaginDual G)) (x : G) :
     dirichletKernel Λ x = ∑ γ ∈ Λ, (γ x : ℂ) := by
-  rw [dirichletKernel_def, ContinuousMap.coe_sum, Finset.sum_apply]
+  rw [dirichletKernel_def, FunLike.coe_sum, Finset.sum_apply]
   simp only [toContinuousMap_apply]
 
 @[simp]
@@ -386,25 +376,27 @@ theorem norm_toContinuousMap_eq_one (γ : PontryaginDual G) :
   have h1 := (PontryaginDual.toContinuousMap γ).norm_coe_le_norm 1
   rwa [toContinuousMap_apply, _root_.map_one, Circle.coe_one, norm_one] at h1
 
+omit [CompactSpace G] in
 /-- Left translation by `a : G` scales `toContinuousMap γ` by `star (γ a : ℂ)`. -/
-theorem leftRegularRep_toContinuousMap (a : G) (γ : PontryaginDual G) :
-    ContinuousMap.leftRegularRep ℂ G a (PontryaginDual.toContinuousMap γ) =
+theorem coind₁_trivial_toContinuousMap (a : G) (γ : PontryaginDual G) :
+    (ContRepresentation.trivial ℂ G ℂ).coind₁ a (PontryaginDual.toContinuousMap γ) =
       star (γ a : ℂ) • PontryaginDual.toContinuousMap γ := by
   ext x
-  rw [ContinuousMap.leftRegularRep_apply, ContinuousMap.smul_apply, toContinuousMap_apply,
-    toContinuousMap_apply, _root_.map_mul, _root_.map_inv, Circle.coe_mul, ← star_coe_circle,
-    smul_eq_mul]
+  rw [ContRepresentation.coind₁_apply_apply, ContRepresentation.trivial_apply, smul_apply,
+    toContinuousMap_apply, toContinuousMap_apply, _root_.map_mul, _root_.map_inv, Circle.coe_mul,
+    ← star_coe_circle, smul_eq_mul]
 
+omit [CompactSpace G] in
 /-- Every trigonometric polynomial subspace `trigPolySubmodule Λ` is invariant under the
-left-regular translation representation `ContinuousMap.leftRegularRep ℂ G`. -/
-theorem leftRegularRep_mem_trigPolySubmodule (Λ : Finset (PontryaginDual G)) (a : G)
+left-regular translation representation `(ContRepresentation.trivial ℂ G ℂ).coind₁`. -/
+theorem coind₁_trivial_mem_trigPolySubmodule (Λ : Finset (PontryaginDual G)) (a : G)
     {f : C(G, ℂ)} (hf : f ∈ trigPolySubmodule Λ) :
-    ContinuousMap.leftRegularRep ℂ G a f ∈ trigPolySubmodule Λ := by
+    (ContRepresentation.trivial ℂ G ℂ).coind₁ a f ∈ trigPolySubmodule Λ := by
   rw [mem_trigPolySubmodule_iff] at hf
   rcases hf with ⟨c, rfl⟩
   rw [map_sum]
   refine Submodule.sum_mem _ fun γ hγ ↦ ?_
-  rw [map_smul, leftRegularRep_toContinuousMap, smul_smul]
+  rw [map_smul, coind₁_trivial_toContinuousMap, smul_smul]
   exact Submodule.smul_mem _ _ (toContinuousMap_mem_trigPolySubmodule hγ)
 
 section WithHaar
@@ -559,7 +551,8 @@ theorem coe_fourierProjection_apply (Λ : Finset (PontryaginDual G)) (f : C(G, �
 theorem fourierProjection_retraction (Λ : Finset (PontryaginDual G))
     (p : trigPolySubmodule Λ) :
     fourierProjection Λ (p : C(G, ℂ)) = p :=
-  Subtype.ext <| (coe_fourierProjection_apply Λ p).trans (fourierPartialSumCLM_eq_self_of_mem p.2)
+  Subtype.ext <| (coe_fourierProjection_apply Λ p).trans
+      (fourierPartialSumCLM_eq_self_of_mem p.property)
 
 /-- Coercing the codomain of `fourierProjection Λ` into `C(G, ℂ)` preserves its operator norm. -/
 theorem norm_fourierProjection_eq_norm_fourierPartialSumCLM (Λ : Finset (PontryaginDual G)) :
@@ -581,8 +574,8 @@ theorem fourierPartialSumCLM_apply_eq_integral_dirichletKernel
   rw [fourierPartialSumCLM_apply]
   have heval : (∑ γ ∈ Λ, fourierCoeff f γ • PontryaginDual.toContinuousMap γ : C(G, ℂ)) x =
       ∑ γ ∈ Λ, fourierCoeff f γ * (γ x : ℂ) := by
-    rw [ContinuousMap.coe_sum, Finset.sum_apply]; refine Finset.sum_congr rfl fun γ _ ↦ ?_
-    rw [ContinuousMap.smul_apply, toContinuousMap_apply, smul_eq_mul]
+    rw [FunLike.coe_sum, Finset.sum_apply]; refine Finset.sum_congr rfl fun γ _ ↦ ?_
+    rw [smul_apply, toContinuousMap_apply, smul_eq_mul]
   rw [heval]
   have hterm : ∀ γ ∈ Λ, fourierCoeff f γ * (γ x : ℂ) =
       ∫ y : G, f (x * y⁻¹) * (γ y : ℂ) ∂TauCeti.haarProb G := fun γ _ ↦ by
@@ -605,7 +598,7 @@ theorem fourierPartialSumCLM_apply_eq_integral_dirichletKernel
   have hint : ∀ γ ∈ Λ, Integrable (fun y : G ↦ f (x * y⁻¹) * (γ y : ℂ)) (TauCeti.haarProb G) :=
     fun γ _ ↦ Continuous.integrable_of_hasCompactSupport
       ((f.continuous.comp (continuous_const.mul continuous_inv)).mul
-        (continuous_subtype_val.comp (map_continuous γ))) (HasCompactSupport.of_compactSpace _)
+        (continuous_subtypeVal.comp (map_continuous γ))) (HasCompactSupport.of_compactSpace _)
   rw [Finset.sum_congr rfl hterm, ← integral_finsetSum Λ hint]
   refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
   dsimp only; rw [dirichletKernel_apply, Finset.mul_sum]
@@ -707,8 +700,8 @@ theorem norm_fourierProjection (Λ : Finset (PontryaginDual G)) :
   (norm_fourierProjection_eq_norm_fourierPartialSumCLM Λ).trans (norm_fourierPartialSumCLM Λ)
 
 /-- Left translation by `a : G` multiplies the `γ`-th Fourier coefficient by `star (γ a : ℂ)`. -/
-theorem fourierCoeff_leftRegularRep (a : G) (f : C(G, ℂ)) (γ : PontryaginDual G) :
-    fourierCoeff (ContinuousMap.leftRegularRep ℂ G a f) γ =
+theorem fourierCoeff_coind₁_trivial (a : G) (f : C(G, ℂ)) (γ : PontryaginDual G) :
+    fourierCoeff ((ContRepresentation.trivial ℂ G ℂ).coind₁ a f) γ =
       star (γ a : ℂ) * fourierCoeff f γ := by
   rw [fourierCoeff_def, fourierCoeff_def, ← MeasureTheory.integral_const_mul]
   have hshift := integral_mul_left_eq_self
@@ -724,18 +717,18 @@ theorem fourierCoeff_leftRegularRep (a : G) (f : C(G, ℂ)) (γ : PontryaginDual
 
 /-- `fourierPartialSumCLM Λ` commutes with the left-regular translation representation. -/
 theorem fourierPartialSumCLM_equivariant (Λ : Finset (PontryaginDual G)) (a : G) (f : C(G, ℂ)) :
-    fourierPartialSumCLM Λ (ContinuousMap.leftRegularRep ℂ G a f) =
-      ContinuousMap.leftRegularRep ℂ G a (fourierPartialSumCLM Λ f) := by
+    fourierPartialSumCLM Λ ((ContRepresentation.trivial ℂ G ℂ).coind₁ a f) =
+      (ContRepresentation.trivial ℂ G ℂ).coind₁ a (fourierPartialSumCLM Λ f) := by
   rw [fourierPartialSumCLM_apply, fourierPartialSumCLM_apply, map_sum]
   refine Finset.sum_congr rfl fun γ _ ↦ ?_
-  rw [fourierCoeff_leftRegularRep, map_smul, leftRegularRep_toContinuousMap, smul_smul, mul_comm]
+  rw [fourierCoeff_coind₁_trivial, map_smul, coind₁_trivial_toContinuousMap, smul_smul, mul_comm]
 
 /-- `fourierProjection Λ` commutes with the left-regular translation representation restricted to
 `trigPolySubmodule Λ`. -/
 theorem fourierProjection_equivariant (Λ : Finset (PontryaginDual G)) (a : G) (f : C(G, ℂ)) :
-    ((fourierProjection Λ (ContinuousMap.leftRegularRep ℂ G a f) : trigPolySubmodule Λ) :
-        C(G, ℂ)) =
-      ContinuousMap.leftRegularRep ℂ G a (fourierProjection Λ f : C(G, ℂ)) := by
+    ((fourierProjection Λ ((ContRepresentation.trivial ℂ G ℂ).coind₁ a f) :
+        trigPolySubmodule Λ) : C(G, ℂ)) =
+      (ContRepresentation.trivial ℂ G ℂ).coind₁ a (fourierProjection Λ f : C(G, ℂ)) := by
   rw [coe_fourierProjection_apply, coe_fourierProjection_apply, fourierPartialSumCLM_equivariant]
 
 end WithHaar
@@ -751,12 +744,12 @@ variable {G : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G] [
 
 /-- **Uniqueness of $G$-equivariant continuous linear retractions onto $C_\Lambda(G)$**: any
 continuous linear retraction `P : C(G, ℂ) →L[ℂ] trigPolySubmodule Λ` commuting with
-`ContinuousMap.leftRegularRep ℂ G` equals `fourierProjection Λ`. -/
+`(ContRepresentation.trivial ℂ G ℂ).coind₁` equals `fourierProjection Λ`. -/
 theorem eq_fourierProjection_of_equivariant_retraction {Λ : Finset (PontryaginDual G)}
     (P : C(G, ℂ) →L[ℂ] trigPolySubmodule Λ) (hP_ret : ∀ p : trigPolySubmodule Λ, P p = p)
     (hP_eq : ∀ (a : G) (f : C(G, ℂ)),
-      (P (ContinuousMap.leftRegularRep ℂ G a f) : C(G, ℂ)) =
-        ContinuousMap.leftRegularRep ℂ G a (P f)) :
+      (P ((ContRepresentation.trivial ℂ G ℂ).coind₁ a f) : C(G, ℂ)) =
+        (ContRepresentation.trivial ℂ G ℂ).coind₁ a (P f)) :
     P = fourierProjection Λ := by
   classical
   have hchar : ∀ γ : PontryaginDual G, P (PontryaginDual.toContinuousMap γ) =
@@ -774,15 +767,16 @@ theorem eq_fourierProjection_of_equivariant_retraction {Λ : Finset (PontryaginD
             PontryaginDual.toContinuousMap γ := by
         ext x
         have hx := congrArg (fun u : C(G, ℂ) ↦ u 1) (hP_eq x⁻¹ (PontryaginDual.toContinuousMap γ))
-        rw [leftRegularRep_toContinuousMap, map_smul] at hx
+        rw [coind₁_trivial_toContinuousMap, map_smul] at hx
         change (star (γ x⁻¹ : ℂ) • (P (PontryaginDual.toContinuousMap γ) : C(G, ℂ))) 1 =
-            (ContinuousMap.leftRegularRep ℂ G x⁻¹ (P (PontryaginDual.toContinuousMap γ))) 1 at hx
-        rw [ContinuousMap.smul_apply, ContinuousMap.leftRegularRep_apply, inv_inv, mul_one,
-          _root_.map_inv, star_coe_circle, inv_inv, smul_eq_mul, mul_comm] at hx
-        rw [ContinuousMap.smul_apply, toContinuousMap_apply, smul_eq_mul]; exact hx.symm
+            ((ContRepresentation.trivial ℂ G ℂ).coind₁ x⁻¹
+              (P (PontryaginDual.toContinuousMap γ))) 1 at hx
+        rw [smul_apply, ContRepresentation.coind₁_apply_apply, ContRepresentation.trivial_apply,
+          inv_inv, mul_one, _root_.map_inv, star_coe_circle, inv_inv, smul_eq_mul, mul_comm] at hx
+        rw [smul_apply, toContinuousMap_apply, smul_eq_mul]; exact hx.symm
       have hc0 : (P (PontryaginDual.toContinuousMap γ) : C(G, ℂ)) 1 = 0 := by
         have h0 := fourierCoeff_eq_zero_of_mem_trigPolySubmodule_of_notMem
-          (P (PontryaginDual.toContinuousMap γ)).2 hγ
+          (P (PontryaginDual.toContinuousMap γ)).property hγ
         rw [hprop] at h0
         change fourierCoeff
           (((P (PontryaginDual.toContinuousMap γ) : C(G, ℂ)) 1) •
@@ -809,9 +803,9 @@ theorem relativeProjectionConstant_trigPolySubmodule (Λ : Finset (PontryaginDua
     (trigPolySubmodule Λ).relativeProjectionConstant =
       ENNReal.ofReal (∫ x : G, ‖dirichletKernel Λ x‖ ∂TauCeti.haarProb G) := by
   have havg := Submodule.relativeProjectionConstant_eq_of_unique_equivariant
-    (ContinuousMap.leftRegularRep ℂ G) (ContinuousMap.continuous_leftRegularRep_orbit ℂ G)
-    (ContinuousMap.norm_leftRegularRep_apply ℂ G) (trigPolySubmodule Λ)
-    (fun a _ hf ↦ leftRegularRep_mem_trigPolySubmodule Λ a hf)
+    ((ContRepresentation.trivial ℂ G ℂ).coind₁) (ContinuousMap.continuous_coind₁_trivial_orbit ℂ G)
+    (ContinuousMap.norm_coind₁_trivial_apply ℂ G) (trigPolySubmodule Λ)
+    (fun a _ hf ↦ coind₁_trivial_mem_trigPolySubmodule Λ a hf)
     (fourierProjection Λ) (fourierProjection_retraction Λ)
     (fun Q hQ_ret hQ_eq ↦ eq_fourierProjection_of_equivariant_retraction Q hQ_ret hQ_eq)
   rw [havg, ← ofReal_norm, norm_fourierProjection]
@@ -858,7 +852,7 @@ theorem integral_norm_sq_sum_smul_toContinuousMap (Λ : Finset (PontryaginDual G
         ∑ γ₁ ∈ Λ, ∑ γ₂ ∈ Λ, star (c γ₁) * c γ₂ * (star (γ₁ x : ℂ) * (γ₂ x : ℂ)) := fun x ↦ by
     set S := (∑ γ ∈ Λ, c γ • PontryaginDual.toContinuousMap γ : C(G, ℂ)) x
     have hS : S = ∑ γ ∈ Λ, c γ * (γ x : ℂ) := by
-      simp only [S, ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply,
+      simp only [S, FunLike.coe_sum, Finset.sum_apply, smul_apply,
         toContinuousMap_apply, smul_eq_mul]
     rw [← star_mul_self_eq_norm_sq S, hS, star_sum, Finset.sum_mul]
     refine Finset.sum_congr rfl fun γ₁ _ ↦ ?_
@@ -868,8 +862,8 @@ theorem integral_norm_sq_sum_smul_toContinuousMap (Λ : Finset (PontryaginDual G
   have hint : ∀ γ₁ γ₂ : PontryaginDual G, Integrable
       (fun x : G ↦ star (c γ₁) * c γ₂ * (star (γ₁ x : ℂ) * (γ₂ x : ℂ))) (TauCeti.haarProb G) :=
     fun γ₁ γ₂ ↦ Continuous.integrable_of_hasCompactSupport
-      (continuous_const.mul ((continuous_star.comp (continuous_subtype_val.comp
-        (map_continuous γ₁))).mul (continuous_subtype_val.comp (map_continuous γ₂))))
+      (continuous_const.mul ((continuous_star.comp (continuous_subtypeVal.comp
+        (map_continuous γ₁))).mul (continuous_subtypeVal.comp (map_continuous γ₂))))
       (HasCompactSupport.of_compactSpace _)
   rw [integral_finsetSum Λ fun γ₁ _ ↦ integrable_finsetSum Λ fun γ₂ _ ↦ hint γ₁ γ₂]
   have hrow : ∀ γ₁ ∈ Λ,
@@ -1172,7 +1166,7 @@ theorem integral_prod_continuousMap_pi {ι : Type*} [Fintype ι] {G : ι → Typ
           (continuous_prod_finset S (fun i (x : ∀ j, G j) ↦ u i (x i)) fun i _ ↦
             (u i).continuous.comp (continuous_apply i)).mul
             (continuous_prod_finset _ (fun i (x : ∀ j, G j) ↦ (χ i (x i) : ℂ)) fun i _ ↦
-              continuous_subtype_val.comp ((map_continuous (χ i)).comp (continuous_apply i)))⟩
+              continuous_subtypeVal.comp ((map_continuous (χ i)).comp (continuous_apply i)))⟩
       let πa : C(∀ i, G i, G a) := ⟨fun x ↦ x a, continuous_apply a⟩
       let C_rhs : ℂ := (∏ i ∈ S, ∫ y : G i, u i y ∂TauCeti.haarProb (G i)) *
         ∏ i ∈ Finset.univ \ insert a S, ∫ y : G i, (χ i y : ℂ) ∂TauCeti.haarProb (G i)
@@ -1353,7 +1347,7 @@ theorem projectionConstant_trigPolySubmodule_prodSpectrum
       ∫ p : G × H, u p.1 * (γ₂ p.2 : ℂ) ∂TauCeti.haarProb (G × H) =
         (∫ x : G, u x ∂TauCeti.haarProb G) * (∫ y : H, (γ₂ y : ℂ) ∂TauCeti.haarProb H) :=
     fun u γ₂ ↦ integral_mul_continuousMap_eq (TauCeti.haarProb (G × H)) ⟨Prod.fst, continuous_fst⟩
-      ⟨fun p ↦ (γ₂ p.2 : ℂ), continuous_subtype_val.comp ((map_continuous γ₂).comp continuous_snd)⟩
+      ⟨fun p ↦ (γ₂ p.2 : ℂ), continuous_subtypeVal.comp ((map_continuous γ₂).comp continuous_snd)⟩
       (∫ y : H, (γ₂ y : ℂ) ∂TauCeti.haarProb H) (fun γ₁ ↦ hchar γ₁ γ₂) u
   have hstep2 : ∀ (u : C(G, ℂ)) (w : C(H, ℂ)),
       ∫ p : G × H, u p.1 * w p.2 ∂TauCeti.haarProb (G × H) =

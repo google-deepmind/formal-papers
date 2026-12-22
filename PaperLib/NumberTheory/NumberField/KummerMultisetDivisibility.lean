@@ -42,6 +42,12 @@ have `‖σ α‖ = √q` (`q ≥ 2`) at every embedding `K →+* ℂ`, and for 
 `v_ℓ(hE) ≤ v_ℓ(hF)` for all primes `ℓ > D`, then `A ≤ B`.
 
 All results depend only on standard Lean axioms.
+
+## References
+
+* Xubin Hu, Liming Ma, *The automorphism groups of a maximal function field with the second
+  largest genus and its algebraic geometry codes*, arXiv:2511.21292 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -126,7 +132,7 @@ private theorem finrank_restrict_sup_right_dvd {F Ω : Type*} [Field F] [Field �
         refine Prod.ext (by change ψ (σ₁ * σ₂⁻¹) = 1; rw [map_mul, map_inv, h, mul_inv_cancel])
           (AlgEquiv.ext fun x ↦ Subtype.ext ?_)
         have hx := congrArg (fun z : ↥(L₁ ⊔ L₂) ↦ (z : Ω)) ((σ₁ * σ₂⁻¹).commutes
-          ⟨⟨x.1, (le_sup_right : L₂ ≤ L₁ ⊔ L₂) x.2⟩, (mem_restrict _ _).mpr x.2⟩)
+          ⟨⟨x.val, (le_sup_right : L₂ ≤ L₁ ⊔ L₂) x.property⟩, (mem_restrict _ _).mpr x.property⟩)
         exact (congrArg (fun z : ↥(L₁ ⊔ L₂) ↦ (z : Ω))
           (AlgEquiv.restrictNormal_commutes ((σ₁ * σ₂⁻¹).restrictScalars F) L₂ x)).trans hx
     exact mul_inv_eq_one.mp (AlgEquiv.ext fun x ↦ AlgEquiv.ext_iff.mp hF x)
@@ -156,11 +162,11 @@ private theorem inf_eq_bot_of_finrank_le_restrict_sup
     (AlgEquiv.restrictNormalHom (F := F) (K₁ := ↥(L₁ ⊔ L₂)) L₂).comp
       (AlgEquiv.restrictScalarsHom F)
   let φ : (↥(L₁ ⊔ L₂) ≃ₐ[L₁_in] ↥(L₁ ⊔ L₂)) →* (L₂ ≃ₐ[I_in] L₂) :=
-    { toFun := fun σ ↦ AlgEquiv.ofRingEquiv (f := (r σ).toRingEquiv) fun y ↦ Subtype.ext <| by
-        have hyM : (y.1 : Ω) ∈ L₁ := ((mem_restrict _ _).mp y.2).1
+    { toFun := fun σ ↦ AlgEquiv.ofCommutes (r σ).toRingEquiv fun y ↦ Subtype.ext <| by
+        have hyM : (y.val : Ω) ∈ L₁ := ((mem_restrict _ _).mp y.property).1
         exact (congrArg (fun z : ↥(L₁ ⊔ L₂) ↦ (z : Ω)) (AlgEquiv.restrictNormal_commutes
-          (σ.restrictScalars F) L₂ y.1)).trans (congrArg (fun z : ↥(L₁ ⊔ L₂) ↦ (z : Ω))
-            (σ.commutes ⟨⟨y.1.1, (le_sup_left : L₁ ≤ L₁ ⊔ L₂) hyM⟩,
+          (σ.restrictScalars F) L₂ y.val)).trans (congrArg (fun z : ↥(L₁ ⊔ L₂) ↦ (z : Ω))
+            (σ.commutes ⟨⟨y.val.val, (le_sup_left : L₁ ≤ L₁ ⊔ L₂) hyM⟩,
               (mem_restrict _ _).mpr hyM⟩))
       map_one' := AlgEquiv.ext fun x ↦ AlgEquiv.ext_iff.mp (map_one r) x
       map_mul' := fun σ₁ σ₂ ↦ AlgEquiv.ext fun x ↦ AlgEquiv.ext_iff.mp (map_mul r σ₁ σ₂) x }
@@ -172,7 +178,7 @@ private theorem inf_eq_bot_of_finrank_le_restrict_sup
         refine Prod.ext (AlgEquiv.ext fun x ↦ Subtype.ext ?_) (AlgEquiv.ext fun x ↦ Subtype.ext <|
           congrArg (fun z : L₂ ↦ (z : Ω)) (AlgEquiv.ext_iff.mp h' x))
         have hx := congrArg (fun z : ↥(L₁ ⊔ L₂) ↦ (z : Ω)) ((σ₁ * σ₂⁻¹).commutes
-          ⟨⟨x.1, (le_sup_left : L₁ ≤ L₁ ⊔ L₂) x.2⟩, (mem_restrict _ _).mpr x.2⟩)
+          ⟨⟨x.val, (le_sup_left : L₁ ≤ L₁ ⊔ L₂) x.property⟩, (mem_restrict _ _).mpr x.property⟩)
         exact (congrArg (fun z : ↥(L₁ ⊔ L₂) ↦ (z : Ω))
           (AlgEquiv.restrictNormal_commutes ((σ₁ * σ₂⁻¹).restrictScalars F) L₁ x)).trans hx
     exact mul_inv_eq_one.mp (AlgEquiv.ext fun x ↦ AlgEquiv.ext_iff.mp hF x)
@@ -307,8 +313,8 @@ private theorem hasEnoughRootsOfUnity_prime_of_dvd_torsionOrder
   · simp [hp2, hroot]
   · simp only [hp2, ↓reduceIte]; have : Fact p.Prime := ⟨hp⟩; have : NeZero p := ⟨hp.ne_zero⟩
     obtain ⟨u, hu⟩ := exists_prime_orderOf_dvd_card' (G := NumberField.Units.torsion K) p hdvd
-    have hord : orderOf ((u.1 : 𝓞 K) : K) = p := by
-      have h1 : orderOf (u.1 : (𝓞 K)ˣ) = p := by rwa [← orderOf_submonoid u] at hu
+    have hord : orderOf ((u.val : 𝓞 K) : K) = p := by
+      have h1 : orderOf (u.val : (𝓞 K)ˣ) = p := by rwa [← orderOf_submonoid u] at hu
       rw [← h1, ← orderOf_units]
       exact orderOf_injective (algebraMap (𝓞 K) K).toMonoidHom RingOfIntegers.coe_injective _
     exact hasEnoughRootsOfUnity_of_isPrimitiveRoot (IsPrimitiveRoot.iff_orderOf.mpr hord)
@@ -354,7 +360,8 @@ private theorem cyclotomic_inf_eq_bot_of_discr_lt
     (hP.coprime_iff_not_dvd.mpr fun h ↦ Nat.lt_le_asymm hP_discr (Nat.le_of_dvd
       (Nat.pos_of_ne_zero (Int.natAbs_ne_zero.mpr (NumberField.discr_ne_zero M_W_Q))) h)).symm
   let F_P : IntermediateField ↥M_W_Q (SeparableClosure ℚ) := adjoin ↥M_W_Q {ζP}
-  have : IsCyclotomicExtension {P} ↥M_W_Q F_P := hζP.isCyclotomicExtension_adjoin_singleton
+  have : IsCyclotomicExtension {P} ↥M_W_Q F_P :=
+    hζP.intermediateField_adjoin_isCyclotomicExtension ↥M_W_Q
   have : FiniteDimensional ↥M_W_Q F_P := IsCyclotomicExtension.finiteDimensional {P} _ F_P
   have hrank_FP : Module.finrank ↥M_W_Q F_P = P - 1 := by
     rw [← Nat.totient_prime hP]
@@ -376,13 +383,14 @@ private theorem cyclotomic_inf_eq_bot_of_discr_lt
     exact hsup hx⟩
   have hrank_MW_sup : Module.finrank M_in_sup ↥(M_W ⊔ E_P) = P - 1 := by
     let e₁ : ↥M_W_Q ≃+* ↥M_in_sup :=
-      { toFun := fun x ↦ ⟨⟨x.1, (le_sup_left : M_W ≤ M_W ⊔ E_P) x.2⟩, (mem_restrict _ _).mpr x.2⟩
-        invFun := fun x ↦ ⟨x.1.1, (mem_restrict _ _).mp x.2⟩
+      { toFun := fun x ↦ ⟨⟨x.val, (le_sup_left : M_W ≤ M_W ⊔ E_P) x.property⟩,
+          (mem_restrict _ _).mpr x.property⟩
+        invFun := fun x ↦ ⟨x.val.val, (mem_restrict _ _).mp x.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_mul' := fun _ _ ↦ rfl,
         map_add' := fun _ _ ↦ rfl }
     let e₂ : ↥F_P ≃+* ↥(M_W ⊔ E_P) :=
-      { toFun := fun x ↦ ⟨x.1, (hmem_iff x.1).mp x.2⟩, invFun :=
-        fun x ↦ ⟨x.1, (hmem_iff x.1).mpr x.2⟩
+      { toFun := fun x ↦ ⟨x.val, (hmem_iff x.val).mp x.property⟩, invFun :=
+        fun x ↦ ⟨x.val, (hmem_iff x.val).mpr x.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_mul' := fun _ _ ↦ rfl,
         map_add' := fun _ _ ↦ rfl }
     rw [← hrank_FP]
@@ -576,7 +584,7 @@ private theorem exists_aut_fixing_subfield_moving_elements
   classical
   by_cases hs_emp : s = ∅
   · exact ⟨1, fun _ _ ↦ rfl, fun i hi ↦ by simp [hs_emp] at hi⟩
-  · have hs_ne : s.Nonempty := Finset.nonempty_iff_ne_empty.mpr hs_emp
+  · have hs_ne : s.Nonempty := Finset.ne_empty_iff_nonempty.mp hs_emp
     have : FiniteDimensional E F := Module.Finite.of_injective
       (IntermediateField.inclusion hF_le).toLinearMap (IntermediateField.inclusion hF_le).injective
     let F_in := IntermediateField.restrict hF_le
@@ -590,13 +598,14 @@ private theorem exists_aut_fixing_subfield_moving_elements
     have hcardG_dvd : Nat.card G ∣ P ^ e := by
       rw [IsGalois.card_aut_eq_finrank, ← hM_rank]
       exact ⟨Module.finrank E F, by rw [mul_comm, finrank_mul_restrict hF_le]⟩
-    let H : ∀ i : s, Subgroup G := fun i ↦ MulAction.stabilizer G (⟨z i.1, hz_mem i.1 i.2⟩ : M)
+    let H : ∀ i : s, Subgroup G := fun i ↦
+      MulAction.stabilizer G (⟨z i.val, hz_mem i.val i.property⟩ : M)
     have hP_dvd_idx : ∀ i : s, P ∣ (H i).index := fun i ↦ by
       have hH_proper : H i ≠ ⊤ := fun htop ↦ by
         obtain ⟨w, hw⟩ := (IsGalois.mem_range_algebraMap_iff_fixed
-          (⟨z i.1, hz_mem i.1 i.2⟩ : M)).mpr fun σ ↦ (htop ▸ trivial : σ ∈ H i)
-        exact hz_nmem i.1 i.2 ((show (w.1 : SeparableClosure ℚ) = z i.1 from
-          congrArg (fun u : M ↦ (u : SeparableClosure ℚ)) hw) ▸ (mem_restrict hF_le _).mp w.2)
+          (⟨z i.val, hz_mem i.val i.property⟩ : M)).mpr fun σ ↦ (htop ▸ trivial : σ ∈ H i)
+        exact hz_nmem i.val i.property ((show (w.val : SeparableClosure ℚ) = z i.val from
+          congrArg Subtype.val hw) ▸ (mem_restrict hF_le _).mp w.property)
       have hmin_p := Nat.minFac_prime (mt Subgroup.index_eq_one.mp hH_proper)
       have hdvd_p : (H i).index.minFac ∣ P := hmin_p.dvd_of_dvd_pow
         ((Nat.minFac_dvd _).trans ((H i).index_dvd_card.trans hcardG_dvd))
@@ -726,7 +735,7 @@ private theorem finiteDimensional_restrictScalars_rat
     FiniteDimensional ℚ ↥(M.restrictScalars ℚ) := by
   have : FiniteDimensional ℚ M := Module.Finite.trans K' M
   let e : M ≃ₗ[ℚ] M.restrictScalars ℚ :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩, invFun := fun x ↦ ⟨x.1, x.2⟩,
+    { toFun := fun x ↦ ⟨x.val, x.property⟩, invFun := fun x ↦ ⟨x.val, x.property⟩,
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   exact e.finiteDimensional
@@ -758,7 +767,7 @@ private theorem exists_normal_closure_aut_lift
     IsScalarTower.algebraMap_apply ℚ E (SeparableClosure ℚ) q
   have : Normal E L := Normal.tower_top_of_normal ℚ E L
   let incl : M →ₐ[E] L :=
-    { toFun := fun x ↦ ⟨x.1, hML x.2⟩, map_one' := rfl, map_mul' := fun _ _ ↦ rfl,
+    { toFun := fun x ↦ ⟨x.val, hML x.property⟩, map_one' := rfl, map_mul' := fun _ _ ↦ rfl,
       map_zero' := rfl, map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl }
   obtain ⟨ρ_E, hρ_E⟩ := AlgHom.restrictNormalHom_surjective incl σ
   refine ⟨L, ρ_E.restrictScalars ℚ, hfin_L, hgal_L,
@@ -843,7 +852,7 @@ private theorem exists_fin_order_unit_of_pow_eq_one
     {α₀ γ : 𝓞 K'} (hne : γ ≠ α₀) (hα₀ : α₀ ≠ 0)
     {m : ℕ} (hm : 1 ≤ m) (hpow : ((γ : K') / (α₀ : K')) ^ m = 1) :
     ∃ u : NumberField.Units.torsion K',
-      (u : (𝓞 K')ˣ) ≠ 1 ∧ ((u.1 : 𝓞 K') : K') = (γ : K') / (α₀ : K') := by
+      (u : (𝓞 K')ˣ) ≠ 1 ∧ ((u.val : 𝓞 K') : K') = (γ : K') / (α₀ : K') := by
   let x : K' := (γ : K') / (α₀ : K')
   have hx0 : x ≠ 0 := fun h0 ↦ by simp [x, h0, zero_pow (by omega : m ≠ 0)] at hpow
   let xO : 𝓞 K' := ⟨x, IsIntegral.of_pow (by omega : 0 < m) (hpow ▸ isIntegral_one)⟩
@@ -902,7 +911,7 @@ private theorem one_sub_pow_notMem_of_p_root
     {zL : L} (hz_pow : zL ^ P = (gO : L)) (hρz : ρ zL ≠ zL)
     (hρg : ρ (gO : L) = (gO : L)) {n q : ℕ} (hq_eq : P * (n * q) = ℓ - 1) :
     1 - gO ^ n ∉ w.asIdeal := by
-  let zO : 𝓞 L := ⟨zL, IsIntegral.of_pow hP.pos (hz_pow ▸ gO.2)⟩
+  let zO : 𝓞 L := ⟨zL, IsIntegral.of_pow hP.pos (hz_pow ▸ gO.property)⟩
   have hzO_pow : zO ^ P = gO := RingOfIntegers.coe_injective hz_pow
   have hzO_not : zO ∉ w.asIdeal := fun hm ↦ hg_not (hzO_pow ▸ w.asIdeal.pow_mem_of_mem hm P hP.pos)
   have hz0 : zL ≠ 0 := fun h0 ↦
@@ -977,9 +986,9 @@ private theorem extendScalars_finiteDimensional_isGalois_finrank
       Module.finrank (IntermediateField.restrict h) M := by
   let E := IntermediateField.extendScalars h
   let eWE : M ≃ₐ[K'] E :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩, invFun := fun x ↦ ⟨x.1, x.2⟩,
+    { toFun := fun x ↦ ⟨x.val, x.property⟩, invFun := fun x ↦ ⟨x.val, x.property⟩,
       map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl,
-      commutes' := fun _ ↦ rfl, left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
+      map_smul' := fun _ _ ↦ rfl, left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   have : FiniteDimensional K' E := eWE.toLinearEquiv.finiteDimensional
   have : IsGalois K' E := IsGalois.of_algEquiv eWE
   have : Normal L E := Normal.tower_top_of_normal K' L E
@@ -1016,7 +1025,7 @@ private theorem extendScalars_sup_aut
   obtain ⟨hfin_WE_EP, hgal_WE_EP, hrank_eq⟩ := extendScalars_finiteDimensional_isGalois_finrank
     E_P (M_W ⊔ E_P) (le_sup_right : E_P ≤ M_W ⊔ E_P)
   let σ_WE_EP : M_WE_EP ≃ₐ[E_P] M_WE_EP :=
-    AlgEquiv.ofRingEquiv (f := σ_WE.toRingEquiv) fun y ↦ Subtype.ext (hσ_WE_EP y.1 y.2)
+    AlgEquiv.ofCommutes σ_WE.toRingEquiv fun y ↦ Subtype.ext (hσ_WE_EP y.val y.property)
   have hinf := inf_eq_bot_of_coprime_finrank M_WE_EP M_P
     (hcop.coprime_dvd_left (hrank_eq ▸ hrank_WE_dvd))
   obtain ⟨σ_total, hfin_total, hgal_total, htot_WE, htot_P⟩ :=
@@ -1102,22 +1111,22 @@ private theorem exists_compositum_kummer_power_of_torsion
       exact ⟨⟨⟨a, M, σ⟩, hfin, hgal, fun _ ↦ ⟨he, hfixζ, hmemζ, hfixx, hmemx, hmove⟩⟩⟩
     · exact ⟨⟨⟨0, ⊥, 1⟩, inferInstance, inferInstance, fun h ↦ absurd h hpW⟩⟩
   let pk := fun p ↦ Classical.choice (hex_pack p)
-  let a_p (p : ℕ) : ℕ := (pk p).1.1; let M_p (p : ℕ) := (pk p).1.2.1
-  let σ_p : ∀ p, M_p p ≃ₐ[↥K'] M_p p := fun p ↦ (pk p).1.2.2
-  have : ∀ p, FiniteDimensional ↥K' (M_p p) := fun p ↦ (pk p).2.1
-  have : ∀ p, IsGalois ↥K' (M_p p) := fun p ↦ (pk p).2.2.1
+  let a_p (p : ℕ) : ℕ := (pk p).val.1; let M_p (p : ℕ) := (pk p).val.2.1
+  let σ_p : ∀ p, M_p p ≃ₐ[↥K'] M_p p := fun p ↦ (pk p).val.2.2
+  have : ∀ p, FiniteDimensional ↥K' (M_p p) := fun p ↦ (pk p).property.1
+  have : ∀ p, IsGalois ↥K' (M_p p) := fun p ↦ (pk p).property.2.1
   have hcop_MW : (W.primeFactors : Set ℕ).Pairwise fun p₁ p₂ ↦
       Nat.Coprime (Module.finrank ↥K' (M_p p₁)) (Module.finrank ↥K' (M_p p₂)) := by
     intro p₁ hp₁ p₂ hp₂ hne
-    obtain ⟨⟨e₁, he₁⟩, _⟩ := (pk p₁).2.2.2 (Finset.mem_coe.mp hp₁)
-    obtain ⟨⟨e₂, he₂⟩, _⟩ := (pk p₂).2.2.2 (Finset.mem_coe.mp hp₂)
+    obtain ⟨⟨e₁, he₁⟩, _⟩ := (pk p₁).property.2.2 (Finset.mem_coe.mp hp₁)
+    obtain ⟨⟨e₂, he₂⟩, _⟩ := (pk p₂).property.2.2 (Finset.mem_coe.mp hp₂)
     rw [he₁, he₂]
     exact ((Nat.coprime_primes (Nat.prime_of_mem_primeFactors hp₁)
       (Nat.prime_of_mem_primeFactors hp₂)).mpr hne).pow e₁ e₂
   obtain ⟨M_W, σ_W, hfin_MW, hgal_MW, hdvd_MW, hmem_MW⟩ :=
     exists_compositum_aut_of_pairwise_coprime_finrank W.primeFactors M_p σ_p hcop_MW
   exact ⟨a_p, M_p, σ_p, M_W, σ_W, hfin_MW, hgal_MW, hdvd_MW,
-    fun p hpW ↦ ⟨(pk p).2.2.2 hpW, hmem_MW p hpW⟩⟩
+    fun p hpW ↦ ⟨(pk p).property.2.2 hpW, hmem_MW p hpW⟩⟩
 
 private theorem count_le_of_prod_factorization_le
     {K' L : Type*} [Field K'] [Field L] [NumberField L] [DecidableEq (𝓞 K')]
@@ -1259,7 +1268,7 @@ theorem le_of_forall_prod_one_sub_pow_factorization_le
     a_p hP fun hmem ↦ Nat.lt_le_asymm hP_W (Nat.le_of_mem_primeFactors hmem)
   have : Fintype (NumberField.Units.torsion ↥K') := Fintype.ofFinite _
   let torsBound := Finset.univ.sup fun u : NumberField.Units.torsion ↥K' ↦
-    if (u : (𝓞 ↥K')ˣ) ≠ 1 then (Algebra.norm ℤ (1 - (u.1 : 𝓞 ↥K'))).natAbs else 0
+    if (u : (𝓞 ↥K')ˣ) ≠ 1 then (Algebra.norm ℤ (1 - (u.val : 𝓞 ↥K'))).natAbs else 0
   let sBound := S.sup fun γ ↦ (Algebra.norm ℤ γ).natAbs
   let B := max (max (max D W) (max P m)) (max prod_pa (max torsBound sBound))
   obtain ⟨𝔭, h𝔭_frob, h𝔭_gt⟩ :=
@@ -1275,12 +1284,12 @@ theorem le_of_forall_prod_one_sub_pow_factorization_le
     ⟨by omega, by omega, by omega, by omega, by omega, by omega, by omega⟩
   obtain ⟨Q, hQ_frob⟩ :=
     NumberField.Chebotarev.exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk h𝔭_frob
-  have : Q.1.IsPrime := Q.2.1
-  let w : IsDedekindDomain.HeightOneSpectrum (𝓞 L) := ⟨Q.1, inferInstance, fun h0 ↦ 𝔭.ne_bot <|
-    by have := Q.1.over_def 𝔭.asIdeal; rwa [h0, Ideal.under_bot] at this⟩
-  have : w.asIdeal.LiesOver 𝔭.asIdeal := Q.2.2
+  have : Q.val.IsPrime := Q.property.1
+  let w : IsDedekindDomain.HeightOneSpectrum (𝓞 L) := ⟨Q.val, inferInstance, fun h0 ↦ 𝔭.ne_bot <|
+    by have := Q.val.over_def 𝔭.asIdeal; rwa [h0, Ideal.under_bot] at this⟩
+  have : w.asIdeal.LiesOver 𝔭.asIdeal := Q.property.2
   have : w.asIdeal.LiesOver (Ideal.span {(ℓ : ℤ)}) :=
-    Rat.HeightOneSpectrum.liesOver_span_absNorm 𝔭 Q.1
+    Rat.HeightOneSpectrum.liesOver_span_absNorm 𝔭 Q.val
   have : Algebra.IsUnramifiedAt (𝓞 ℚ) w.asIdeal :=
     NumberField.Chebotarev.isUnramifiedAt_of_mem_frobeniusPrimeSet h𝔭_frob w.asIdeal
   have hram : w.asIdeal.ramificationIdx ℤ = 1 :=
@@ -1297,7 +1306,7 @@ theorem le_of_forall_prod_one_sub_pow_factorization_le
     rw [← w.asIdeal.over_def (Ideal.span {(ℓ : ℤ)}), Ideal.mem_span_singleton] at hz
     exact Nat.lt_le_asymm hkℓ (Nat.le_of_dvd hk0 (Int.natCast_dvd.mp hz))
   let ι_KL : ↥K' →+* L :=
-    { toFun := fun x ↦ ⟨x.1, (hρ_fix_E x.1 (E_P.algebraMap_mem x)).1⟩,
+    { toFun := fun x ↦ ⟨x.val, (hρ_fix_E x.val (E_P.algebraMap_mem x)).1⟩,
       map_one' := Subtype.ext rfl, map_mul' := fun _ _ ↦ Subtype.ext rfl,
       map_zero' := Subtype.ext rfl, map_add' := fun _ _ ↦ Subtype.ext rfl }
   let fL := NumberField.RingOfIntegers.mapRingHom ι_KL
@@ -1385,7 +1394,7 @@ theorem le_of_forall_prod_one_sub_pow_factorization_le
       fun q hq_pos hq_dvd y hyL hy_pow hy_fix ↦ by
         have hy_eq : (⟨y, hyL⟩ : L) ^ q = (fL α₀ : L) := Subtype.ext <|
           hy_pow.trans (congrArg Subtype.val (RingOfIntegers.mapRingHom_apply ι_KL α₀)).symm
-        let yO : 𝓞 L := ⟨⟨y, hyL⟩, IsIntegral.of_pow hq_pos (hy_eq ▸ (fL α₀).2)⟩
+        let yO : 𝓞 L := ⟨⟨y, hyL⟩, IsIntegral.of_pow hq_pos (hy_eq ▸ (fL α₀).property)⟩
         have hyO_pow : yO ^ q = fL α₀ := RingOfIntegers.coe_injective hy_eq
         let ybar := Ideal.Quotient.mk w.asIdeal yO
         have hybar_pred : ybar ^ (ℓ - 1) = 1 := mul_right_cancel₀
@@ -1431,22 +1440,23 @@ theorem le_of_forall_prod_one_sub_pow_factorization_le
           (orderOf_dvd_iff_pow_eq_one.mpr (Subtype.ext hv1))
           (orderOf_dvd_iff_pow_eq_one.mpr (pow_card_eq_one' : u ^ W = 1))
         exact congrArg Subtype.val (show u = 1 by rw [← pow_one u, ← hord, pow_orderOf_eq_one])
-      have hv_norm_lt : (Algebra.norm ℤ (1 - (v.1 : 𝓞 ↥K'))).natAbs < ℓ := by
+      have hv_norm_lt : (Algebra.norm ℤ (1 - (v.val : 𝓞 ↥K'))).natAbs < ℓ := by
         have hle := Finset.le_sup (f := fun x : NumberField.Units.torsion ↥K' ↦
-          if (x : (𝓞 ↥K')ˣ) ≠ 1 then (Algebra.norm ℤ (1 - (x.1 : 𝓞 ↥K'))).natAbs else 0)
+          if (x : (𝓞 ↥K')ˣ) ≠ 1 then (Algebra.norm ℤ (1 - (x.val : 𝓞 ↥K'))).natAbs else 0)
           (Finset.mem_univ v)
         rw [ite_eq_left_iff.mpr fun h ↦ absurd hv_ne1 h] at hle; exact hle.trans_lt htors_lt
-      have hv_notMem : 1 - fL (v.1 : 𝓞 ↥K') ∉ w.asIdeal := by
-        have h1 := hnorm_notMem (1 - (v.1 : 𝓞 ↥K')) (sub_ne_zero.mpr fun h1 ↦
+      have hv_notMem : 1 - fL (v.val : 𝓞 ↥K') ∉ w.asIdeal := by
+        have h1 := hnorm_notMem (1 - (v.val : 𝓞 ↥K')) (sub_ne_zero.mpr fun h1 ↦
           hv_ne1 (Units.ext (h1.symm.trans Units.val_one.symm))) hv_norm_lt
         rwa [map_sub, map_one] at h1
-      have hγ_eq : γ = α₀ * (u.1 : 𝓞 ↥K') := RingOfIntegers.coe_injective <| by
-        change (γ : ↥K') = (α₀ : ↥K') * ((u.1 : 𝓞 ↥K') : ↥K')
+      have hγ_eq : γ = α₀ * (u.val : 𝓞 ↥K') := RingOfIntegers.coe_injective <| by
+        change (γ : ↥K') = (α₀ : ↥K') * ((u.val : 𝓞 ↥K') : ↥K')
         rw [hu_eq, mul_div_cancel₀ _ (RingOfIntegers.coe_ne_zero_iff.mpr hα₀_ne)]
-      have hsplit : 1 - (fL γ) ^ n = (1 - (fL α₀) ^ n) + (fL α₀) ^ n * (1 - fL (v.1 : 𝓞 ↥K')) := by
-        rw [hγ_eq, map_mul, mul_pow, show (fL (u.1 : 𝓞 ↥K')) ^ n = fL (v.1 : 𝓞 ↥K') by
+      have hsplit : 1 - (fL γ) ^ n =
+          (1 - (fL α₀) ^ n) + (fL α₀) ^ n * (1 - fL (v.val : 𝓞 ↥K')) := by
+        rw [hγ_eq, map_mul, mul_pow, show (fL (u.val : 𝓞 ↥K')) ^ n = fL (v.val : 𝓞 ↥K') by
           rw [← map_pow]; rfl]; ring
-      intro hmem; have hmul_mem : (fL α₀) ^ n * (1 - fL (v.1 : 𝓞 ↥K')) ∈ w.asIdeal := by
+      intro hmem; have hmul_mem : (fL α₀) ^ n * (1 - fL (v.val : 𝓞 ↥K')) ∈ w.asIdeal := by
         have h1 := w.asIdeal.sub_mem hmem hα₀_sub_mem; rwa [hsplit, add_sub_cancel_left] at h1
       exact (w.isPrime.mem_or_mem hmul_mem).elim
         (fun hpow ↦ hα₀_notMem (w.isPrime.mem_of_pow_mem n hpow)) hv_notMem

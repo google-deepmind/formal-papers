@@ -75,6 +75,8 @@ and the Allen–Ramírez open conjecture together with its truncation reductions
   primitivity constraints", *Math. Z.* **308** (2024), DOI `10.1007/s00209-024-03639-w`.
 * S. Kim, "Inhomogeneous Khintchine–Groshev theorem without monotonicity",
   *Bull. Lond. Math. Soc.* (2025), DOI `10.1112/blms.70114`.
+* Seongmin Kim, *Inhomogeneous Khintchine-Groshev theorem without monotonicity*,
+  arXiv:2411.07932 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -378,7 +380,7 @@ theorem volume_inhomLinearFormSet_le {n m : ℕ} (y : Fin m → ℝ) {q : Fin n 
     {δ : ℝ} (hδ0 : 0 ≤ δ) :
     volume (inhomLinearFormSet n m y q δ) ≤ ENNReal.ofReal ((2 * δ) ^ m) := by
   rw [volume_inhomLinearFormSet_eq_pow_min y hq δ, ENNReal.ofReal_pow (by positivity)]
-  exact pow_le_pow_left' (ENNReal.ofReal_le_ofReal (min_le_right 1 (2 * δ))) m
+  exact pow_le_pow_left (ENNReal.ofReal_le_ofReal (min_le_right 1 (2 * δ))) m
 
 /-- Real-valued volume upper bound `volume.real (inhomLinearFormSet n m y q δ) ≤ (2 * δ) ^ m`
 for every `q ≠ 0` and `0 ≤ δ`. -/
@@ -442,20 +444,20 @@ private noncomputable def shellSigmaEquiv (n : ℕ) :
 
 private lemma tsum_shell_eq_tsum_nonzero (n : ℕ) (g : (Fin n → ℤ) → ℝ≥0∞) :
     (∑' k : ℕ, ∑ q ∈ Int.shellFinset (Fin n) (k + 1), g q) =
-      ∑' q : {q : Fin n → ℤ // q ≠ 0}, g q.1 := by
+      ∑' q : {q : Fin n → ℤ // q ≠ 0}, g q.val := by
   have hfin (k : ℕ) : ∑ q ∈ Int.shellFinset (Fin n) (k + 1), g q =
-      ∑' q : {q // q ∈ Int.shellFinset (Fin n) (k + 1)}, g q.1 := by
+      ∑' q : {q // q ∈ Int.shellFinset (Fin n) (k + 1)}, g q.val := by
     rw [tsum_fintype]; exact (Finset.sum_coe_sort _ _).symm
   simp_rw [hfin]
-  rw [← tsum_sigma' (f := fun p : (Σ k : ℕ, ↥(Int.shellFinset (Fin n) (k + 1))) ↦ g p.2.1)]
-  exact (shellSigmaEquiv n).tsum_eq (fun q : {q : Fin n → ℤ // q ≠ 0} ↦ g q.1)
+  rw [← tsum_sigma' (f := fun p : (Σ k : ℕ, ↥(Int.shellFinset (Fin n) (k + 1))) ↦ g p.2.val)]
+  exact (shellSigmaEquiv n).tsum_eq (fun q : {q : Fin n → ℤ // q ≠ 0} ↦ g q.val)
 
 /-- **Convergent multivariate inhomogeneous Khintchine–Groshev theorem**: if `Ψ q ≥ 0` for `q ≠ 0`
 and `∑_{q ≠ 0} (Ψ q) ^ m < ∞`, then `DiophantineApproximation.inhomApproximableSetMultivariate` has
 Lebesgue volume `0`. -/
 theorem volume_inhomApproximableSetMultivariate_eq_zero_of_summable {n m : ℕ} (y : Fin m → ℝ)
     {Ψ : (Fin n → ℤ) → ℝ} (hΨ_nonneg : ∀ q, q ≠ 0 → 0 ≤ Ψ q)
-    (hΨ_sum : Summable fun q : {q : Fin n → ℤ // q ≠ 0} ↦ (Ψ q.1) ^ m) :
+    (hΨ_sum : Summable fun q : {q : Fin n → ℤ // q ≠ 0} ↦ (Ψ q.val) ^ m) :
     volume (inhomApproximableSetMultivariate n m y Ψ) = 0 := by
   rw [inhomApproximableSetMultivariate_eq_shellLimsup, ProbabilityTheory.shellLimsup_eq_limsup]
   refine MeasureTheory.measure_limsup_atTop_eq_zero ?_
@@ -465,10 +467,10 @@ theorem volume_inhomApproximableSetMultivariate_eq_zero_of_summable {n m : ℕ} 
     (measure_biUnion_finset_le _ _).trans <| Finset.sum_le_sum fun q hq ↦ by
       have hq0 : q ≠ 0 := fun h0 ↦ by rw [Int.mem_shellFinset, h0, Int.supNorm_zero] at hq; omega
       exact volume_inhomLinearFormSet_le y hq0 (hΨ_nonneg q hq0)
-  have hsum2 : Summable fun q : {q : Fin n → ℤ // q ≠ 0} ↦ (2 * Ψ q.1) ^ m := by
+  have hsum2 : Summable fun q : {q : Fin n → ℤ // q ≠ 0} ↦ (2 * Ψ q.val) ^ m := by
     simpa only [mul_pow] using hΨ_sum.mul_left ((2 : ℝ) ^ m)
   refine ne_top_of_le_ne_top ?_ ((tsum_le_tsum hstep).trans_eq (tsum_shell_eq_tsum_nonzero n _))
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun q ↦ by positivity [hΨ_nonneg q.1 q.2]) hsum2]
+  rw [← ENNReal.ofReal_tsum_of_nonneg (fun q ↦ by positivity [hΨ_nonneg q.val q.property]) hsum2]
   exact ENNReal.ofReal_ne_top
 
 /-- **Convergent inhomogeneous Khintchine–Groshev theorem**: if `ψ q ≥ 0` for `q ≥ 1` and
@@ -496,7 +498,7 @@ theorem volume_inhomApproximableSet_eq_zero_of_summable {n m : ℕ} (y : Fin m �
       exact ENNReal.ofReal_le_ofReal ((mul_le_mul_of_nonneg_right hcard (pow_nonneg hψk m)).trans_eq
         (mul_assoc _ _ _))
     have hne_top :
-        (∑' q : {q : Fin n → ℤ // q ≠ 0}, ENNReal.ofReal ((ψ (Int.supNorm q.1)) ^ m)) ≠ ⊤ := by
+        (∑' q : {q : Fin n → ℤ // q ≠ 0}, ENNReal.ofReal ((ψ (Int.supNorm q.val)) ^ m)) ≠ ⊤ := by
       rw [← tsum_shell_eq_tsum_nonzero n (fun q ↦ ENNReal.ofReal ((ψ (Int.supNorm q)) ^ m))]
       refine ne_top_of_le_ne_top ?_ (tsum_le_tsum hstep)
       rw [← ENNReal.ofReal_tsum_of_nonneg
@@ -505,7 +507,7 @@ theorem volume_inhomApproximableSet_eq_zero_of_summable {n m : ℕ} (y : Fin m �
         (hψ_sum.mul_left C)]
       exact ENNReal.ofReal_ne_top
     exact (ENNReal.summable_toReal hne_top).congr fun q ↦
-      ENNReal.toReal_ofReal (pow_nonneg (hψ_nonneg _ (Int.supNorm_pos_of_ne_zero q.2)) m)
+      ENNReal.toReal_ofReal (pow_nonneg (hψ_nonneg _ (Int.supNorm_pos_of_ne_zero q.property)) m)
 
 end VolumeAndConvergentKG
 
@@ -668,23 +670,24 @@ private lemma inhomApproximableSetMultivariate_eq_unitCube_inter_blimsup {n m : 
     inhomApproximableSetMultivariate n m y Ψ =
       unitCube (Fin n × Fin m) ∩
         (blimsup (fun k : ℕ ↦
-            Metric.thickening (Ψ (e k).1 / (l1Norm (e k).1 : ℝ))
-              (resonantHyperplane n m y (e k).1)) atTop (fun _ ↦ True) :
+            Metric.thickening (Ψ (e k).val / (l1Norm (e k).val : ℝ))
+              (resonantHyperplane n m y (e k).val)) atTop (fun _ ↦ True) :
           Set (Fin n × Fin m → ℝ)) := by
   ext x
   rw [mem_inhomApproximableSetMultivariate, infinite_pairs_iff_infinite_q, mem_inter_iff,
     Filter.blimsup_true, Filter.mem_limsup_iff_frequently_mem, Nat.frequently_atTop_iff_infinite]
   refine and_congr_right fun _ ↦ ?_
   have himg : (Subtype.val ∘ e) ''
-      {k : ℕ | x ∈ Metric.thickening (Ψ (e k).1 / (l1Norm (e k).1 : ℝ))
-        (resonantHyperplane n m y (e k).1)} =
+      {k : ℕ | x ∈ Metric.thickening (Ψ (e k).val / (l1Norm (e k).val : ℝ))
+        (resonantHyperplane n m y (e k).val)} =
       {q : Fin n → ℤ | q ≠ 0 ∧
         ∃ p : Fin m → ℤ, ∀ j : Fin m, |realLinearForm q x j - (p j : ℝ) - y j| < Ψ q} := by
     ext q; simp only [mem_image, comp_apply, mem_ofPred_eq]
     constructor
     · rintro ⟨k, hk, rfl⟩
-      rw [← setOf_exists_abs_realLinearForm_lt_eq_thickening hm y (e k).2 (Ψ (e k).1)] at hk
-      exact ⟨(e k).2, hk⟩
+      rw [← setOf_exists_abs_realLinearForm_lt_eq_thickening hm y (e k).property (Ψ
+          (e k).val)] at hk
+      exact ⟨(e k).property, hk⟩
     · rintro ⟨hq, hp⟩
       refine ⟨e.symm ⟨q, hq⟩, ?_, by simp⟩
       rwa [Equiv.apply_symm_apply,
@@ -706,30 +709,31 @@ theorem inhomApproximableSetMultivariate_mul_ae_eq {n m : ℕ} (hm : 0 < m) (y :
   · simp
   · have : Infinite {q : Fin n → ℤ // q ≠ 0} := infinite_nonzero_int_pi hn
     obtain ⟨e⟩ := nonempty_equiv_of_countable (α := ℕ) (β := {q : Fin n → ℤ // q ≠ 0})
-    let s : ℕ → Set (Fin n × Fin m → ℝ) := fun k ↦ resonantHyperplane n m y (e k).1
-    let r : ℕ → ℝ := fun k ↦ Ψ (e k).1 / (l1Norm (e k).1 : ℝ)
+    let s : ℕ → Set (Fin n × Fin m → ℝ) := fun k ↦ resonantHyperplane n m y (e k).val
+    let r : ℕ → ℝ := fun k ↦ Ψ (e k).val / (l1Norm (e k).val : ℝ)
     have hr : Tendsto r atTop (𝓝 0) := Metric.tendsto_atTop.mpr fun ε hε ↦ by
       obtain ⟨Q, hQ⟩ := hΨ_tendsto ε hε
       let B : Finset (Fin n → ℤ) := (Finset.range Q).biUnion (Int.shellFinset (Fin n))
       have hF : ((Subtype.val ∘ e) ⁻¹' (B : Set (Fin n → ℤ))).Finite :=
         B.finite_toSet.preimage (Subtype.val_injective.comp e.injective).injOn
       refine ⟨hF.toFinset.sup id + 1, fun k hk ↦ ?_⟩
-      have hge : Q ≤ Int.supNorm (e k).1 := by
+      have hge : Q ≤ Int.supNorm (e k).val := by
         by_contra hlt
         have hle : k ≤ hF.toFinset.sup id := Finset.le_sup (f := id)
           (hF.mem_toFinset.mpr (Finset.mem_coe.mpr (Finset.mem_biUnion.mpr
-            ⟨Int.supNorm (e k).1, Finset.mem_range.mpr (by omega), Int.mem_shellFinset.mpr rfl⟩)))
+            ⟨Int.supNorm (e k).val, Finset.mem_range.mpr (by omega), Int.mem_shellFinset.mpr rfl⟩)))
         omega
       rw [Real.dist_eq, sub_zero,
-        abs_of_nonneg (div_nonneg (hΨ_nonneg _ (e k).2) (Nat.cast_nonneg _))]
-      exact (div_le_div_of_nonneg_left (hΨ_nonneg _ (e k).2)
-        (Nat.cast_pos.mpr (Int.supNorm_pos_of_ne_zero (e k).2))
-        (by exact_mod_cast supNorm_le_l1Norm (e k).1)).trans_lt (hQ (e k).1 hge)
+        abs_of_nonneg (div_nonneg (hΨ_nonneg _ (e k).property) (Nat.cast_nonneg _))]
+      exact (div_le_div_of_nonneg_left (hΨ_nonneg _ (e k).property)
+        (Nat.cast_pos.mpr (Int.supNorm_pos_of_ne_zero (e k).property))
+        (by exact_mod_cast supNorm_le_l1Norm (e k).val)).trans_lt (hQ (e k).val hge)
     have hmul := blimsup_thickening_mul_ae_eq (μ := (volume : Measure (Fin n × Fin m → ℝ)))
       (fun _ ↦ True) s hc r hr
     rw [show (fun k : ℕ ↦ Metric.thickening (c * r k) (s k)) =
-      fun k : ℕ ↦ Metric.thickening (c * Ψ (e k).1 / (l1Norm (e k).1 : ℝ))
-        (resonantHyperplane n m y (e k).1) from funext fun k ↦ by dsimp [r, s]; rw [mul_div_assoc]]
+      fun k : ℕ ↦ Metric.thickening (c * Ψ (e k).val / (l1Norm (e k).val : ℝ))
+        (resonantHyperplane n m y
+            (e k).val) from funext fun k ↦ by dsimp [r, s]; rw [mul_div_assoc]]
       at hmul
     rw [inhomApproximableSetMultivariate_eq_unitCube_inter_blimsup hm y (fun q ↦ c * Ψ q) e,
       inhomApproximableSetMultivariate_eq_unitCube_inter_blimsup hm y Ψ e]

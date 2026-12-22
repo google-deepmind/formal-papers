@@ -78,6 +78,8 @@ $\{\min E_1, \dots, \min E_d\} \in \mathcal{F}$. The combinatorial Tsirelson ext
   DOI: `10.1007/978-3-642-66557-8`.
 - F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, Graduate Texts in Mathematics,
   Springer, 2016. DOI: `10.1007/978-3-319-31557-7`.
+* Natalia Maślany, *Isometries of combinatorial Tsirelson spaces*, arXiv:2209.00113 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -972,17 +974,17 @@ private lemma tendsto_tail_zero_of_schreierOne_subset [Fact (0 < θ)]
     have hL_lt_next : ∀ j : ℕ, Lseq j < nextM (Lseq j) := fun j ↦ hnextM_gt (Lseq j)
     have hL_strict : StrictMono Lseq := strictMono_nat_of_lt_succ fun j ↦
       lt_trans (hnextM_gt (Lseq j)) (PNat.lt_succ_self _)
-    let E : Fin d → Finset ℕ+ := fun i ↦ Finset.Ioc (Lseq i.1) (nextM (Lseq i.1))
-    have hEne : ∀ i, (E i).Nonempty := fun i ↦ Finset.nonempty_Ioc.2 (hL_lt_next i.1)
+    let E : Fin d → Finset ℕ+ := fun i ↦ Finset.Ioc (Lseq i.val) (nextM (Lseq i.val))
+    have hEne : ∀ i, (E i).Nonempty := fun i ↦ Finset.nonempty_Ioc.2 (hL_lt_next i.val)
     have hElt : ∀ {i j : Fin d}, i < j → FinsetLt (E i) (E j) := by
       intro i j hij
       rw [finsetLt_iff]
       intro a ha b hb
-      have h1 : a ≤ nextM (Lseq i.1) := (Finset.mem_Ioc.1 ha).2
-      have h2 : Lseq (i.1 + 1) ≤ Lseq j.1 := hL_strict.monotone (Nat.succ_le_of_lt hij)
-      have h3 : Lseq j.1 < b := (Finset.mem_Ioc.1 hb).1
+      have h1 : a ≤ nextM (Lseq i.val) := (Finset.mem_Ioc.1 ha).2
+      have h2 : Lseq (i.val + 1) ≤ Lseq j.val := hL_strict.monotone (Nat.succ_le_of_lt hij)
+      have h3 : Lseq j.val < b := (Finset.mem_Ioc.1 hb).1
       exact lt_of_le_of_lt h1 (lt_trans (PNat.lt_succ_self _) (lt_of_le_of_lt h2 h3))
-    have hmin_ge : ∀ i : Fin d, Lseq i.1 ≤ (E i).min' (hEne i) := by
+    have hmin_ge : ∀ i : Fin d, Lseq i.val ≤ (E i).min' (hEne i) := by
       intro i
       exact le_of_lt (Finset.mem_Ioc.1 (Finset.min'_mem _ (hEne i))).1
     have hmin_mem : blockMinima E hEne ∈ ℱ := by
@@ -992,7 +994,7 @@ private lemma tendsto_tail_zero_of_schreierOne_subset [Fact (0 < θ)]
       rcases mem_blockMinima_iff.1 ha with ⟨i, rfl⟩
       have hcard : (blockMinima E hEne).card ≤ d :=
         (Finset.card_image_le).trans (by simp)
-      have hle_L : M₁ ≤ Lseq i.1 := hL_strict.monotone (Nat.zero_le i.1)
+      have hle_L : M₁ ≤ Lseq i.val := hL_strict.monotone (Nat.zero_le i.val)
       exact hcard.trans (hle_L.trans (hmin_ge i))
     have hadm : IsBlockAdmissible ℱ E := IsBlockAdmissible.mk' hd hEne hElt hmin_mem
     have hbound : ENNReal.ofReal θ * (d : ℝ≥0∞) * ENNReal.ofReal (ε / 2) ≤
@@ -1001,7 +1003,7 @@ private lemma tendsto_tail_zero_of_schreierOne_subset [Fact (0 < θ)]
           ENNReal.ofReal θ * ∑ i : Fin d, tsirelsonENorm θ ℱ (restrict (E i) x) := by
         rw [show ENNReal.ofReal θ * (d : ℝ≥0∞) * ENNReal.ofReal (ε / 2) =
           ENNReal.ofReal θ * ∑ _ : Fin d, ENNReal.ofReal (ε / 2) by simp [mul_assoc]]
-        exact mul_le_mul_right (Finset.sum_le_sum fun i _ ↦ hnextM_norm (Lseq i.1)) _
+        exact mul_le_mul_right (Finset.sum_le_sum fun i _ ↦ hnextM_norm (Lseq i.val)) _
       refine h1.trans ?_
       rw [tsirelsonENorm_eq x]
       exact le_max_of_le_right <| le_iSup_of_le d <| le_iSup_of_le E <| le_iSup_of_le hadm le_rfl

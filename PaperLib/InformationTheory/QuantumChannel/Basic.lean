@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.WeakOperatorTopology
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.InnerProductSpace.UltraweakTopology
-public import TauCeti.MeasureTheory.Function.Lp.LinftyAlgebra
+public import TauCeti.MeasureTheory.Function.Lp.Linfty.Algebra
 
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
@@ -65,6 +65,12 @@ measure spaces with values in bounded operators on a complex Hilbert space `H`:
   `QuantumInfo.IsQuantumAnticlique.ultraweakClosure`,
   `QuantumInfo.exists_operatorDensityPOVM_and_quantumAnticlique`: Knill–Laflamme quantum
   anticliques, closure-transfer theorems, and concrete Hilbert-space witnesses.
+
+## References
+
+* G. G. Amosov, A. S. Mokeev, A. N. Pechen, *On the construction of a quantum channel
+  corresponding to non-commutative graph for a qubit interacting with quantum oscillator*,
+  arXiv:2403.06733 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -931,12 +937,12 @@ variable {Ω : Type v} [MeasurableSpace Ω] {ν : Measure Ω}
 
 /-- The algebraic `ℂ`-span of all POVM elements `{P.measure B | B measurable}`. -/
 def measureSpan (P : OperatorDensityPOVM H ν) : Submodule ℂ (H →L[ℂ] H) :=
-  Submodule.span ℂ (Set.range fun B : {B : Set Ω // MeasurableSet B} ↦ P.measure B.1)
+  Submodule.span ℂ (Set.range fun B : {B : Set Ω // MeasurableSet B} ↦ P.measure B.val)
 
 /-- Definitional characterization of `OperatorDensityPOVM.measureSpan`. -/
 theorem measureSpan_def (P : OperatorDensityPOVM H ν) :
     P.measureSpan =
-      Submodule.span ℂ (Set.range fun B : {B : Set Ω // MeasurableSet B} ↦ P.measure B.1) :=
+      Submodule.span ℂ (Set.range fun B : {B : Set Ω // MeasurableSet B} ↦ P.measure B.val) :=
   rfl
 
 /-- Every measurable set `B` has `P.measure B ∈ P.measureSpan`. -/

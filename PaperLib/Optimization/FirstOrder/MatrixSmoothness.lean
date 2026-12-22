@@ -37,6 +37,12 @@ inequalities for positive semidefinite matrices.
   `Matrix.PosSemidef.maxEigenvalue_le_sum_submatrix`: Nesterov's block-diagonal spectral sandwich
   `max_i λ_max(M_{ii}) ≤ λ_max(M) ≤ ∑_i λ_max(M_{ii})` for positive semidefinite block matrices.
 * `Optimization.exists_isMatrixSmooth_quadratic_witness`: non-vacuity witness.
+
+## References
+
+* Rafał Szlendak, Elnur Gasanov, Peter Richtárik, *Understanding Progressive Training Through
+  the Framework of Randomized Coordinate Descent*, arXiv:2306.03626 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

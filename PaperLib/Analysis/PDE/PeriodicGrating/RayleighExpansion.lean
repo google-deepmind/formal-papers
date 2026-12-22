@@ -64,6 +64,11 @@ Foundational results proved under standard Lean axioms (`propext`, `Classical.ch
   `PeriodicGrating.integral_norm_sq_planarPartial_one_rayleighExpansion_slice`,
   `PeriodicGrating.rayleighExpansion_l2_slice_bound`,
   `PeriodicGrating.rayleighExpansion_decay_of_propagating_eq_zero`.
+
+## References
+
+* Jue Wang, Yujie Wang, Lei Zhang, Enxi Zheng, *Near-field reconstruction of periodic structures
+  with superimposed illumination*, arXiv:2404.07763 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

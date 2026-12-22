@@ -49,6 +49,11 @@ together with exponential and multiplicative corollaries on `ℝ` and `(0, ∞)`
 ## Formalization notes
 
 None.
+
+## References
+
+* Beso Chikvinidze, Michael Mania, Revaz Tevzadze, *Functional Equations for the Stochastic
+  Exponential*, arXiv:2112.14189 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

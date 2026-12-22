@@ -247,7 +247,7 @@ theorem not_hasTopStableRankOne_continuousMap_Icc :
     ¬ HasTopStableRankOne C(Icc (-1 : ℝ) 1, ℝ) := by
   rw [hasTopStableRankOne_iff, Metric.dense_iff]
   intro hd
-  let idF : C(Icc (-1 : ℝ) 1, ℝ) := ⟨fun x ↦ x.1, continuous_subtype_val⟩
+  let idF : C(Icc (-1 : ℝ) 1, ℝ) := ⟨fun x ↦ x.val, continuous_subtypeVal⟩
   obtain ⟨_, hu_dist, u₀, rfl⟩ := hd idF (1 / 2) (by norm_num)
   have hm1 : (-1 : ℝ) ∈ Icc (-1 : ℝ) 1 := ⟨le_rfl, by norm_num⟩
   have hp1 : (1 : ℝ) ∈ Icc (-1 : ℝ) 1 := ⟨by norm_num, le_rfl⟩
@@ -311,7 +311,7 @@ theorem hasTopStableRankTwo_continuousMap_Icc :
     have heq : P₂.toContinuousMapOn (Icc (-1 : ℝ) 1) - q.2 =
         (p₂.toContinuousMapOn (Icc (-1 : ℝ) 1) - q.2) -
           (Polynomial.C c).toContinuousMapOn (Icc (-1 : ℝ) 1) := by
-      ext x; simp only [ContinuousMap.sub_apply, Polynomial.toContinuousMapOn_apply,
+      ext x; simp only [sub_apply, Polynomial.toContinuousMapOn_apply,
         Polynomial.toContinuousMap_apply, P₂, eval_sub, eval_C]; ring
     rw [heq]
     have hCc : ‖(Polynomial.C c).toContinuousMapOn (Icc (-1 : ℝ) 1)‖ ≤ c :=
@@ -325,13 +325,13 @@ theorem hasTopStableRankTwo_continuousMap_Icc :
   let D : C(Icc (-1 : ℝ) 1, ℝ) := f₁' * f₁' + f₂' * f₂'
   have hD_pos : ∀ x : Icc (-1 : ℝ) 1, D x ≠ 0 := by
     intro x h0
-    change P₁.eval x.1 * P₁.eval x.1 + P₂.eval x.1 * P₂.eval x.1 = 0 at h0
-    have h1 : P₁.eval x.1 = 0 := by nlinarith
-    have h2 : P₂.eval x.1 = 0 := by nlinarith
-    have hr : x.1 ∈ P₁.roots.toFinset :=
+    change P₁.eval x.val * P₁.eval x.val + P₂.eval x.val * P₂.eval x.val = 0 at h0
+    have h1 : P₁.eval x.val = 0 := by nlinarith
+    have h2 : P₂.eval x.val = 0 := by nlinarith
+    have hr : x.val ∈ P₁.roots.toFinset :=
       Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hP₁_ne).mpr h1)
-    have hp2c : p₂.eval x.1 = c := by simp only [P₂, eval_sub, eval_C] at h2; linarith
-    exact hc_not_S (Finset.mem_image.mpr ⟨x.1, hr, hp2c⟩)
+    have hp2c : p₂.eval x.val = c := by simp only [P₂, eval_sub, eval_C] at h2; linarith
+    exact hc_not_S (Finset.mem_image.mpr ⟨x.val, hr, hp2c⟩)
   let Dinv : C(Icc (-1 : ℝ) 1, ℝ) := ⟨fun x ↦ (D x)⁻¹, Continuous.inv₀ D.continuous hD_pos⟩
   refine ⟨(f₁', f₂'), ?_, ⟨f₁' * Dinv, f₂' * Dinv, ?_⟩⟩
   · rw [Metric.mem_ball, Prod.dist_eq]

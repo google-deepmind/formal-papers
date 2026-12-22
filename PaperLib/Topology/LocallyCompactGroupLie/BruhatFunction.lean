@@ -41,11 +41,11 @@ witnesses on `Circle` and discrete `Multiplicative ℤ`.
 
 ## Source correspondence
 
-- `\label{sec:lcglie-dixmier-malliavin}`: `TopologicalGroup.IsSmoothCompactlySupported`,
+- `TopologicalGroup.IsSmoothCompactlySupported`,
   `TopologicalGroup.IsElementaryBruhatSmooth`, `TopologicalGroup.IsBruhatSmooth`
-- `\label{def:lcglie-bruhat-and-conv}`: `TopologicalGroup.IsSmoothCompactlySupported`,
+- `TopologicalGroup.IsSmoothCompactlySupported`,
   `TopologicalGroup.IsElementaryBruhatSmooth`, `TopologicalGroup.IsBruhatSmooth`
-- `\label{prop:lcglie-bruhat-and-unimodular}`:
+-
   `TopologicalGroup.IsSmoothCompactlySupported.continuous`,
   `TopologicalGroup.IsSmoothCompactlySupported.toCc`,
   `TopologicalGroup.isSmoothCompactlySupported_zero`,
@@ -217,7 +217,7 @@ def IsElementaryBruhatSmooth (G : Type*) [Group G] [TopologicalSpace G] (f : G �
     (cs : ChartedSpace (EuclideanSpace ℝ (Fin d)) (U ⧸ N)),
     CompactSpace N ∧ T2Space (U ⧸ N) ∧ HasSmoothRealLieStructure d (U ⧸ N) cs ∧
     (∀ g : G, g ∉ (U : Set G) → f g = 0) ∧
-    ∃ φ : (U ⧸ N) → ℂ, IsSmoothCompactlySupported cs φ ∧ ∀ u : U, f u.1 = φ (QuotientGroup.mk u)
+    ∃ φ : (U ⧸ N) → ℂ, IsSmoothCompactlySupported cs φ ∧ ∀ u : U, f u.val = φ (QuotientGroup.mk u)
 
 /-- Definitional characterization of `IsElementaryBruhatSmooth`. -/
 lemma isElementaryBruhatSmooth_def (G : Type*) [Group G] [TopologicalSpace G] (f : G → ℂ) :
@@ -227,7 +227,7 @@ lemma isElementaryBruhatSmooth_def (G : Type*) [Group G] [TopologicalSpace G] (f
         CompactSpace N ∧ T2Space (U ⧸ N) ∧ HasSmoothRealLieStructure d (U ⧸ N) cs ∧
         (∀ g : G, g ∉ (U : Set G) → f g = 0) ∧
         ∃ φ : (U ⧸ N) → ℂ,
-          IsSmoothCompactlySupported cs φ ∧ ∀ u : U, f u.1 = φ (QuotientGroup.mk u)) :=
+          IsSmoothCompactlySupported cs φ ∧ ∀ u : U, f u.val = φ (QuotientGroup.mk u)) :=
   rfl
 
 @[simp, grind =]
@@ -238,7 +238,7 @@ theorem isElementaryBruhatSmooth_iff (G : Type*) [Group G] [TopologicalSpace G] 
         CompactSpace N ∧ T2Space (U ⧸ N) ∧ HasSmoothRealLieStructure d (U ⧸ N) cs ∧
         (∀ g : G, g ∉ (U : Set G) → f g = 0) ∧
         ∃ φ : (U ⧸ N) → ℂ,
-          IsSmoothCompactlySupported cs φ ∧ ∀ u : U, f u.1 = φ (QuotientGroup.mk u) :=
+          IsSmoothCompactlySupported cs φ ∧ ∀ u : U, f u.val = φ (QuotientGroup.mk u) :=
   Iff.rfl
 
 /-- **Bruhat test functions** ($\mathcal{D}(G)$, Bruhat 1961): a function $f : G \to \mathbb{C}$ is
@@ -272,7 +272,7 @@ theorem isElementaryBruhatSmooth_indicator_const {G : Type*} [Group G]
     IsElementaryBruhatSmooth G ((M : Set G).indicator fun _ ↦ c) := by
   let Q := M ⧸ (⊤ : Subgroup M)
   have _ : Subsingleton Q :=
-    ⟨fun a b ↦ Quotient.inductionOn₂' a b fun _ _ ↦ QuotientGroup.eq.mpr trivial⟩
+    ⟨fun a b ↦ Quotient.inductionOn₂ a b fun _ _ ↦ QuotientGroup.eq.mpr trivial⟩
   have _ : DiscreteTopology Q := Subsingleton.discreteTopology
   have hsurj : Function.Surjective (fun m : M ↦ (⟨m, trivial⟩ : (⊤ : Subgroup M))) :=
     fun ⟨m, _⟩ ↦ ⟨m, rfl⟩
@@ -282,7 +282,7 @@ theorem isElementaryBruhatSmooth_indicator_const {G : Type*} [Group G]
     hasSmoothRealLieStructure_discrete Q, fun _ hg ↦ Set.indicator_of_notMem hg _,
     fun _ ↦ c, ⟨by let _ := discreteChartedSpace Q; exact contMDiff_const,
       HasCompactSupport.of_compactSpace _⟩,
-    fun u ↦ Set.indicator_of_mem u.2 _⟩
+    fun u ↦ Set.indicator_of_mem u.property _⟩
 
 /-- Zero is unconditionally Bruhat smooth ($n = 0$). -/
 theorem isBruhatSmooth_zero (G : Type*) [Group G] [TopologicalSpace G] :
@@ -304,7 +304,7 @@ theorem IsElementaryBruhatSmooth.const_smul {f : G → ℂ} (hf : IsElementaryBr
   obtain ⟨U, N, hnorm, d, cs, hcomp, ht2, hlie, hout, φ, hφ, hpull⟩ := hf
   exact ⟨U, N, hnorm, d, cs, hcomp, ht2, hlie,
     fun g hg ↦ by change c * f g = 0; rw [hout g hg, mul_zero],
-    c • φ, hφ.const_smul c, fun u ↦ by change c * f u.1 = c * φ _; rw [hpull u]⟩
+    c • φ, hφ.const_smul c, fun u ↦ by change c * f u.val = c * φ _; rw [hpull u]⟩
 
 /-- Closure of `IsElementaryBruhatSmooth` under inversion-conjugation
 $f \mapsto (g \mapsto \overline{f(g^{-1})})$. -/
@@ -320,7 +320,7 @@ theorem IsElementaryBruhatSmooth.star_inv {f : G → ℂ} (hf : IsElementaryBruh
   refine ⟨U, N, hnorm, d, cs, hcomp, ht2, hlie, fun g hg ↦ ?_,
     fun q ↦ star (φ q⁻¹), hinv_sm, fun u ↦ ?_⟩
   · simp [hout g⁻¹ fun hin ↦ hg (inv_inv g ▸ U.inv_mem hin)]
-  · change star (f (u⁻¹ : U).1) = star (φ (QuotientGroup.mk u)⁻¹)
+  · change star (f (u⁻¹ : U).val) = star (φ (QuotientGroup.mk u)⁻¹)
     rw [hpull u⁻¹, QuotientGroup.mk_inv]
 
 /-- Pointwise sum of two Bruhat smooth functions is Bruhat smooth. -/
@@ -396,21 +396,21 @@ theorem IsElementaryBruhatSmooth.conj {f : G → ℂ} (hf : IsElementaryBruhatSm
       rw [show (U.toSubgroup.map (MulAut.conj k).toMonoidHom).carrier = cHom '' (U : Set G) from
         Set.ext fun _ ↦ ⟨fun ⟨u, hu, hux⟩ ↦ ⟨u, hu, hux⟩, fun ⟨u, hu, hux⟩ ↦ ⟨u, hu, hux⟩⟩]
       exact cHom.isOpenMap _ U.isOpen⟩
-  have hm_to (x : Uk) : k⁻¹ * x.1 * k ∈ U := by
-    obtain ⟨u, hu, hux⟩ := x.2
-    exact (show k⁻¹ * x.1 * k = u by rw [← (show k * u * k⁻¹ = x.1 from hux)]; group) ▸ hu
-  have hm_inv (u : U) : k * u.1 * k⁻¹ ∈ Uk := ⟨u.1, u.2, rfl⟩
+  have hm_to (x : Uk) : k⁻¹ * x.val * k ∈ U := by
+    obtain ⟨u, hu, hux⟩ := x.property
+    exact (show k⁻¹ * x.val * k = u by rw [← (show k * u * k⁻¹ = x.val from hux)]; group) ▸ hu
+  have hm_inv (u : U) : k * u.val * k⁻¹ ∈ Uk := ⟨u.val, u.property, rfl⟩
   let eU : Uk ≃ₜ* U :=
-    { toFun := fun x ↦ ⟨k⁻¹ * x.1 * k, hm_to x⟩
-      invFun := fun u ↦ ⟨k * u.1 * k⁻¹, hm_inv u⟩
+    { toFun := fun x ↦ ⟨k⁻¹ * x.val * k, hm_to x⟩
+      invFun := fun u ↦ ⟨k * u.val * k⁻¹, hm_inv u⟩
       left_inv := fun _ ↦ Subtype.ext (by dsimp only; group)
       right_inv := fun _ ↦ Subtype.ext (by dsimp only; group)
       map_mul' := fun x y ↦ Subtype.ext (by
-        change k⁻¹ * (x.1 * y.1) * k = (k⁻¹ * x.1 * k) * (k⁻¹ * y.1 * k); group)
+        change k⁻¹ * (x.val * y.val) * k = (k⁻¹ * x.val * k) * (k⁻¹ * y.val * k); group)
       continuous_toFun := Continuous.subtype_mk
-        ((continuous_const.mul continuous_subtype_val).mul continuous_const) hm_to
+        ((continuous_const.mul continuous_subtypeVal).mul continuous_const) hm_to
       continuous_invFun := Continuous.subtype_mk
-        ((continuous_const.mul continuous_subtype_val).mul continuous_const) hm_inv }
+        ((continuous_const.mul continuous_subtypeVal).mul continuous_const) hm_inv }
   let Nk : Subgroup Uk := N.comap eU.toMulEquiv.toMonoidHom
   have hNk_norm : Nk.Normal := ⟨fun x hx y ↦ by
     change eU (y * x * y⁻¹) ∈ N; rw [map_mul, map_mul, map_inv]; exact hnorm.conj_mem _ hx (eU y)⟩
@@ -438,8 +438,8 @@ supported. -/
 theorem IsElementaryBruhatSmooth.continuous_and_hasCompactSupport {f : G → ℂ}
     (hf : IsElementaryBruhatSmooth G f) : Continuous f ∧ HasCompactSupport f := by
   obtain ⟨U, N, _, _, _, hN_comp, _, _, hout, φ, hφ, hpull⟩ := hf
-  have hcont_U : Continuous (fun u : U ↦ f u.1) := by
-    rw [show (fun u : U ↦ f u.1) = φ ∘ QuotientGroup.mk from funext hpull]
+  have hcont_U : Continuous (fun u : U ↦ f u.val) := by
+    rw [show (fun u : U ↦ f u.val) = φ ∘ QuotientGroup.mk from funext hpull]
     exact hφ.continuous.comp QuotientGroup.continuous_mk
   have hcont : Continuous f := continuous_iff_continuousAt.mpr fun g ↦ by
     by_cases hg : g ∈ (U : Set G)
@@ -483,14 +483,14 @@ theorem IsElementaryBruhatSmooth.continuous_and_hasCompactSupport {f : G → ℂ
       exact (mul_inv_cancel_left u' u) ▸ hu'S ⟨u'⁻¹ * u, hmk_eq, rfl⟩
     classical
     choose Vq sV hVq_open hqVq hVq_sub using htube
-    obtain ⟨t, ht⟩ := hφ.2.elim_finite_subcover (fun q : KQ ↦ Vq q.1 q.2)
-      (fun q ↦ hVq_open q.1 q.2) fun q hq ↦ mem_iUnion.mpr ⟨⟨q, hq⟩, hqVq q hq⟩
-    refine ⟨t.biUnion (fun q ↦ sV q.1 q.2), fun u hu ↦ ?_⟩
+    obtain ⟨t, ht⟩ := hφ.2.elim_finite_subcover (fun q : KQ ↦ Vq q.val q.property)
+      (fun q ↦ hVq_open q.val q.property) fun q hq ↦ mem_iUnion.mpr ⟨⟨q, hq⟩, hqVq q hq⟩
+    refine ⟨t.biUnion (fun q ↦ sV q.val q.property), fun u hu ↦ ?_⟩
     obtain ⟨q, hqt, hqu⟩ := mem_iUnion₂.mp (ht hu)
-    obtain ⟨i, hi_s, hiW⟩ := mem_iUnion₂.mp (hVq_sub q.1 q.2 hqu)
+    obtain ⟨i, hi_s, hiW⟩ := mem_iUnion₂.mp (hVq_sub q.val q.property hqu)
     exact mem_iUnion₂.mpr ⟨i, Finset.mem_biUnion.mpr ⟨q, hqt, hi_s⟩, hiW⟩
   refine ⟨hcont, HasCompactSupport.of_support_subset_isCompact
-    (hKU_comp.image continuous_subtype_val) fun g hg ↦ ?_⟩
+    (hKU_comp.image continuous_subtypeVal) fun g hg ↦ ?_⟩
   by_cases hgU : g ∈ (U : Set G)
   · exact ⟨⟨g, hgU⟩, subset_tsupport φ fun h0 ↦ hg (by rw [hpull ⟨g, hgU⟩, h0]), rfl⟩
   · exact absurd (hout g hgU) hg
@@ -581,16 +581,17 @@ theorem IsSmoothCompactlySupported.isElementaryBruhatSmooth {d : ℕ} {G : Type*
   let etop : U ≃ₜ* G :=
     { toFun := Subtype.val, invFun := fun g ↦ ⟨g, trivial⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_mul' := fun _ _ ↦ rfl
-      continuous_toFun := continuous_subtype_val
+      continuous_toFun := continuous_subtypeVal
       continuous_invFun := Continuous.subtype_mk continuous_id fun _ ↦ trivial }
   let eQ : (U ⧸ (⊥ : Subgroup U)) ≃ₜ* G :=
     (QuotientGroup.quotientBotContinuousMulEquiv (G := U)).trans etop
-  have _ : Subsingleton (⊥ : Subgroup U) := ⟨fun a b ↦ Subtype.ext (a.2.trans b.2.symm)⟩
+  have _ : Subsingleton (⊥ : Subgroup U) :=
+      ⟨fun a b ↦ Subtype.ext (a.property.trans b.property.symm)⟩
   refine ⟨U, ⊥, inferInstance, d, (let _ := cs; eQ.toHomeomorph.pullbackChartedSpace),
     Finite.compactSpace, eQ.symm.toHomeomorph.t2Space, hG.of_continuousMulEquiv eQ,
     fun _ hg ↦ (hg trivial).elim, f ∘ eQ,
     isSmoothCompactlySupported_comp_pullback cs eQ.toHomeomorph hf, fun u ↦ ?_⟩
-  change f u.1 =
+  change f u.val =
     f (etop (QuotientGroup.quotientBotContinuousMulEquiv (G := U) (QuotientGroup.mk u)))
   rw [QuotientGroup.quotientBotContinuousMulEquiv_mk]
   rfl

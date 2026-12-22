@@ -3,6 +3,7 @@ module
 public import PaperLib.GroupTheory.ElementOrderSum.CyclicMaximization
 public import Mathlib.Basic.Real.Basic
 
+import Mathlib.Data.Nat.Prime.Factorial
 import Mathlib.GroupTheory.SchurZassenhaus
 import Mathlib.Tactic.Positivity
 
@@ -188,13 +189,13 @@ private lemma elementOrderSum_le_add_of_subgroup {G : Type*} [Group G] [Finite G
     rw [Monoid.elementOrderSum_eq_sum]
     exact Finset.sum_bij (fun g hg ↦ ⟨g, (Finset.mem_filter.mp hg).2⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun y _ ↦ ⟨y.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.2⟩, rfl⟩)
+      (fun y _ ↦ ⟨y.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property⟩, rfl⟩)
       (fun g hg ↦ Subgroup.orderOf_coe (⟨g, (Finset.mem_filter.mp hg).2⟩ : H))
   have hH_fcard : (Finset.univ.filter (fun g : G ↦ g ∈ H)).card = Nat.card H := by
     rw [Nat.card_eq_fintype_card]
     exact Finset.card_bij (fun g hg ↦ (⟨g, (Finset.mem_filter.mp hg).2⟩ : H))
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun y _ ↦ ⟨y.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.2⟩, rfl⟩)
+      (fun y _ ↦ ⟨y.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property⟩, rfl⟩)
   have hcompl_card : (Finset.univ.filter (fun g : G ↦ g ∉ H)).card =
       Nat.card G - Nat.card H := by
     have htot := Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset G)
@@ -299,13 +300,13 @@ private lemma mulEquiv_zmod_prime_prod_of_card_eq_prime_sq {G : Type*} [Group G]
     have hinj : Function.Injective (fun x : A × B ↦ (x.1 : G) * (x.2 : G)) := fun x y hxy ↦ by
       dsimp only at hxy
       have hmem : ((y.1 : G)⁻¹ * (x.1 : G)) ∈ A ⊓ B :=
-        ⟨A.mul_mem (A.inv_mem y.1.2) x.1.2, by
+        ⟨A.mul_mem (A.inv_mem y.1.property) x.1.property, by
           have : (y.1 : G)⁻¹ * (x.1 : G) = (y.2 : G) * (x.2 : G)⁻¹ := by
             calc (y.1 : G)⁻¹ * (x.1 : G)
                 = (y.1 : G)⁻¹ * ((x.1 : G) * (x.2 : G)) * (x.2 : G)⁻¹ := by group
               _ = (y.1 : G)⁻¹ * ((y.1 : G) * (y.2 : G)) * (x.2 : G)⁻¹ := by rw [hxy]
               _ = (y.2 : G) * (x.2 : G)⁻¹ := by group
-          rw [this]; exact B.mul_mem y.2.2 (B.inv_mem x.2.2)⟩
+          rw [this]; exact B.mul_mem y.2.property (B.inv_mem x.2.property)⟩
       have hfst : x.1 = y.1 :=
         Subtype.ext (inv_mul_eq_one.mp (Subgroup.mem_bot.mp (hinf_bot ▸ hmem))).symm
       rw [hfst] at hxy; exact Prod.ext hfst (Subtype.ext (mul_left_cancel hxy))
@@ -606,7 +607,7 @@ private lemma cyclic_subgroup_ratio_le_of_minFac_le {H : Type*} [Group H] [Finit
   have hb_lt_a : b < a := by
     have hfac : n.factorization s = m.factorization s + (n / m).factorization s := by
       conv_lhs => rw [← Nat.mul_div_cancel' hK_dvd]
-      rw [Nat.factorization_mul hm_pos.ne' (by omega : n / m ≠ 0), Finsupp.add_apply]
+      rw [Nat.factorization_mul hm_pos.ne' (by omega : n / m ≠ 0), add_apply]
     have := hs.factorization_pos_of_dvd (by omega) hs_dvd_q; omega
   have hsa_dvd : s ^ a ∣ n := Nat.ordProj_dvd n s; have hsb_dvd : s ^ b ∣ m := Nat.ordProj_dvd m s
   have hcop_ordProj : ∀ {k : ℕ}, k ≠ 0 → s.Coprime (k / s ^ k.factorization s) := fun {k} hk ↦
@@ -833,13 +834,13 @@ private lemma lift_mulEquiv_of_central_sylow {G : Type*} [Group G] [Finite G]
   have hH_norm : H.Normal := ⟨fun h hh g ↦ by
     obtain ⟨⟨x, y⟩, hxy⟩ := hcompl.surjective g
     have hx_comm : ∀ z : G, (x : G) * z = z * (x : G) :=
-      fun z ↦ (Subgroup.mem_center_iff.mp (hP_cent x.2) z).symm
+      fun z ↦ (Subgroup.mem_center_iff.mp (hP_cent x.property) z).symm
     have hconj : g * h * g⁻¹ = (y : G) * h * (y : G)⁻¹ := by
       calc g * h * g⁻¹
           = (x : G) * ((y : G) * h * (y : G)⁻¹) * (x : G)⁻¹ := by
             rw [hxy.symm, mul_inv_rev]; group
         _ = (y : G) * h * (y : G)⁻¹ := by rw [hx_comm, mul_inv_cancel_right]
-    rw [hconj]; exact H.mul_mem (H.mul_mem y.2 hh) (H.inv_mem y.2)⟩
+    rw [hconj]; exact H.mul_mem (H.mul_mem y.property hh) (H.inv_mem y.property)⟩
   have hcop_P_fac : (Nat.card (P : Subgroup G)).Coprime q.factorial := by
     rw [hk]; exact (hp.coprime_iff_not_dvd.mpr fun hdvd ↦
       not_le.mpr hqp (hp.dvd_factorial.mp hdvd)).pow_left k

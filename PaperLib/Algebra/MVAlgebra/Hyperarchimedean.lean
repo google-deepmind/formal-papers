@@ -247,10 +247,10 @@ theorem Ideal.isSemisimple_quotient_iff_eq_sInf_isMaximal (I : Ideal A) :
     refine ⟨fun h M ⟨hM, hIM⟩ ↦ ?_, fun h K hK ↦ ?_⟩
     · have hK : (e ⟨M, hIM⟩).IsMaximal := (I.isMaximal_quotientIdealOrderIso_iff ⟨M, hIM⟩).mpr hM
       exact (I.quotientMk_mem_quotientIdealOrderIso ⟨M, hIM⟩ x).mp (h (e ⟨M, hIM⟩) hK)
-    · have hM : (e.symm K).1.IsMaximal := by
+    · have hM : (e.symm K).val.IsMaximal := by
         rwa [← I.isMaximal_quotientIdealOrderIso_iff (e.symm K), e.apply_symm_apply]
       have hq := (I.quotientMk_mem_quotientIdealOrderIso (e.symm K) x).mpr
-        (h (e.symm K).1 ⟨hM, (e.symm K).2⟩)
+        (h (e.symm K).val ⟨hM, (e.symm K).property⟩)
       rwa [e.apply_symm_apply] at hq
   refine ⟨fun hrad ↦ Ideal.ext fun x ↦ ?_, fun hI ↦ Ideal.ext fun q ↦ ?_⟩
   · rw [← hmem x, hrad, Ideal.mem_bot, I.quotientMk_eq_zero_iff]
@@ -641,7 +641,7 @@ theorem val_eps : (eps : ℤ ×ₗ ℤ) = toLex (0, 1) := rfl
 
 /-- `ChangChain.eps` is nonzero. -/
 theorem eps_ne_mvZero : eps ≠ mvZero := fun h ↦
-  one_ne_zero (congrArg (fun x : ChangChain ↦ (ofLex x.1).2) h)
+  one_ne_zero (congrArg (fun x : ChangChain ↦ (ofLex x.val).2) h)
 
 /-- `ChangChain` is nontrivial. -/
 instance instNontrivial : Nontrivial ChangChain := ⟨⟨eps, mvZero, eps_ne_mvZero⟩⟩
@@ -650,31 +650,31 @@ instance instNontrivial : Nontrivial ChangChain := ⟨⟨eps, mvZero, eps_ne_mvZ
 theorem isMVChain : IsMVChain ChangChain :=
   ⟨instNontrivial, fun x y ↦ by rw [mvLe_icc_iff, mvLe_icc_iff]; exact le_total x y⟩
 
-private lemma fst_eq_zero_or_one (x : ChangChain) : (ofLex x.1).1 = 0 ∨ (ofLex x.1).1 = 1 := by
-  have h0 : (0 : ℤ) ≤ (ofLex x.1).1 :=
-    (Prod.Lex.le_iff.mp x.2.1).elim le_of_lt (fun h ↦ h.1.le)
-  have h1 : (ofLex x.1).1 ≤ 1 :=
-    (Prod.Lex.le_iff.mp x.2.2).elim le_of_lt (fun h ↦ h.1.le)
+private lemma fst_eq_zero_or_one (x : ChangChain) : (ofLex x.val).1 = 0 ∨ (ofLex x.val).1 = 1 := by
+  have h0 : (0 : ℤ) ≤ (ofLex x.val).1 :=
+    (Prod.Lex.le_iff.mp x.property.1).elim le_of_lt (fun h ↦ h.1.le)
+  have h1 : (ofLex x.val).1 ≤ 1 :=
+    (Prod.Lex.le_iff.mp x.property.2).elim le_of_lt (fun h ↦ h.1.le)
   omega
 
-private lemma val_mvNSMul_of_fst_eq_zero {x : ChangChain} (hx : (ofLex x.1).1 = 0) (n : ℕ) :
-    ((mvNSMul n x : ChangChain) : ℤ ×ₗ ℤ) = toLex (0, (n : ℤ) * (ofLex x.1).2) := by
+private lemma val_mvNSMul_of_fst_eq_zero {x : ChangChain} (hx : (ofLex x.val).1 = 0) (n : ℕ) :
+    ((mvNSMul n x : ChangChain) : ℤ ×ₗ ℤ) = toLex (0, (n : ℤ) * (ofLex x.val).2) := by
   induction n with
   | zero => rw [mvNSMul_zero, coe_mvZero_icc, Nat.cast_zero, zero_mul]; rfl
   | succ n ih =>
     rw [mvNSMul_succ, coe_mvAdd_icc, ih]
-    have hadd : toLex (0, (n : ℤ) * (ofLex x.1).2) + x.1 =
-        toLex (0, ((n + 1 : ℕ) : ℤ) * (ofLex x.1).2) := by
+    have hadd : toLex (0, (n : ℤ) * (ofLex x.val).2) + x.val =
+        toLex (0, ((n + 1 : ℕ) : ℤ) * (ofLex x.val).2) := by
       apply ofLex.injective
-      refine Prod.ext (by change 0 + (ofLex x.1).1 = 0; rw [hx, add_zero]) ?_
-      change (n : ℤ) * (ofLex x.1).2 + (ofLex x.1).2 = ((n + 1 : ℕ) : ℤ) * (ofLex x.1).2
+      refine Prod.ext (by change 0 + (ofLex x.val).1 = 0; rw [hx, add_zero]) ?_
+      change (n : ℤ) * (ofLex x.val).2 + (ofLex x.val).2 = ((n + 1 : ℕ) : ℤ) * (ofLex x.val).2
       push_cast; ring
     rw [hadd]
     exact inf_eq_left.mpr (Prod.Lex.le_iff.mpr (Or.inl zero_lt_one))
 
 /-- An element of `ChangChain` is infinitesimal if and only if its first coordinate is `0`. -/
 theorem isInfinitesimal_iff_fst_eq_zero (x : ChangChain) :
-    IsInfinitesimal x ↔ (ofLex x.1).1 = 0 := by
+    IsInfinitesimal x ↔ (ofLex x.val).1 = 0 := by
   rw [isInfinitesimal_iff_forall_mvNSMul_le_mvNeg]
   refine ⟨fun h ↦ ?_, fun hx n ↦ ?_⟩
   · rcases fst_eq_zero_or_one x with h0 | h1
@@ -682,14 +682,14 @@ theorem isInfinitesimal_iff_fst_eq_zero (x : ChangChain) :
     · exfalso
       have hle := h 1
       rw [mvNSMul_one, mvLe_icc_iff, Subtype.mk_le_mk, coe_mvNeg_icc, Prod.Lex.le_iff] at hle
-      have hneg1 : (ofLex (changUnit - x.1)).1 = 0 := by
-        change (1 : ℤ) - (ofLex x.1).1 = 0; rw [h1, sub_self]
+      have hneg1 : (ofLex (changUnit - x.val)).1 = 0 := by
+        change (1 : ℤ) - (ofLex x.val).1 = 0; rw [h1, sub_self]
       rcases hle with hlt | ⟨heq, _⟩
       · rw [h1, hneg1] at hlt; exact not_lt_of_ge zero_le_one hlt
       · rw [h1, hneg1] at heq; exact one_ne_zero heq
   · rw [mvLe_icc_iff, Subtype.mk_le_mk, val_mvNSMul_of_fst_eq_zero hx n, coe_mvNeg_icc,
       Prod.Lex.le_iff]
-    left; change (0 : ℤ) < 1 - (ofLex x.1).1; rw [hx, sub_zero]; exact zero_lt_one
+    left; change (0 : ℤ) < 1 - (ofLex x.val).1; rw [hx, sub_zero]; exact zero_lt_one
 
 /-- The generator `ChangChain.eps` is infinitesimal. -/
 theorem isInfinitesimal_eps : IsInfinitesimal eps := (isInfinitesimal_iff_fst_eq_zero eps).mpr rfl
@@ -697,7 +697,7 @@ theorem isInfinitesimal_eps : IsInfinitesimal eps := (isInfinitesimal_iff_fst_eq
 /-- The generator `ChangChain.eps` is not Archimedean. -/
 theorem not_isArchimedeanElem_eps : ¬ IsArchimedeanElem eps := by
   rintro ⟨n, hn⟩
-  have hval := congrArg (fun x : ChangChain ↦ (ofLex x.1).2) hn
+  have hval := congrArg (fun x : ChangChain ↦ (ofLex x.val).2) hn
   have h1 := congrArg (fun p : ℤ ×ₗ ℤ ↦ (ofLex p).2)
     (val_mvNSMul_of_fst_eq_zero (x := eps) rfl (n + 1))
   have h2 := congrArg (fun p : ℤ ×ₗ ℤ ↦ (ofLex p).2)
@@ -726,7 +726,7 @@ def infinitesimalIdeal : Ideal ChangChain := radical ChangChain
 theorem infinitesimalIdeal_def : infinitesimalIdeal = radical ChangChain := rfl
 
 @[simp, grind =] theorem mem_infinitesimalIdeal_iff {x : ChangChain} :
-    x ∈ infinitesimalIdeal ↔ (ofLex x.1).1 = 0 :=
+    x ∈ infinitesimalIdeal ↔ (ofLex x.val).1 = 0 :=
   mem_radical_iff_isInfinitesimal.trans (isInfinitesimal_iff_fst_eq_zero x)
 
 /-- `ChangChain.infinitesimalIdeal` strictly contains `⊥`. -/
@@ -741,11 +741,11 @@ theorem isMaximal_infinitesimalIdeal : infinitesimalIdeal.IsMaximal := by
     rw [mem_infinitesimalIdeal_iff, coe_mvOne_icc] at h1; exact one_ne_zero h1
   · obtain ⟨a, haJ, haI⟩ : ∃ a ∈ J, a ∉ infinitesimalIdeal := by
       by_contra hall; push Not at hall; exact hJ.not_ge hall
-    have ha1 : (ofLex a.1).1 = 1 :=
+    have ha1 : (ofLex a.val).1 = 1 :=
       (fst_eq_zero_or_one a).resolve_left (fun h0 ↦ haI (mem_infinitesimalIdeal_iff.mpr h0))
     have hneg : mvNeg a ∈ infinitesimalIdeal := by
       rw [mem_infinitesimalIdeal_iff, coe_mvNeg_icc]
-      change (1 : ℤ) - (ofLex a.1).1 = 0; rw [ha1, sub_self]
+      change (1 : ℤ) - (ofLex a.val).1 = 0; rw [ha1, sub_self]
     rw [Ideal.eq_top_iff_mvOne_mem, ← mvAdd_mvNeg_self a]
     exact J.mvAdd_mem haJ (hJ.le hneg)
 
@@ -757,9 +757,9 @@ theorem not_isMaximal_bot : ¬ (⊥ : Ideal ChangChain).IsMaximal :=
   fun h ↦ not_isSimple ((isSimple_iff_isMaximal_bot ChangChain).mpr h)
 
 private lemma fst_add_inf_unit_eq_one {x y : ChangChain}
-    (hsum : (ofLex x.1).1 + (ofLex y.1).1 = 1) :
-    (ofLex ((x.1 + y.1) ⊓ changUnit)).1 = 1 := by
-  rcases le_total (x.1 + y.1) changUnit with hle | hle
+    (hsum : (ofLex x.val).1 + (ofLex y.val).1 = 1) :
+    (ofLex ((x.val + y.val) ⊓ changUnit)).1 = 1 := by
+  rcases le_total (x.val + y.val) changUnit with hle | hle
   · rw [inf_eq_left.mpr hle]; exact hsum
   · rw [inf_eq_right.mpr hle]; rfl
 
@@ -767,38 +767,39 @@ private lemma fst_add_inf_unit_eq_one {x y : ChangChain}
 and co-infinitesimals to `true`. -/
 def toBoolHom : @MVHom ChangChain Bool _ (ofBooleanAlgebra Bool) :=
   let _ : MVAlgebra Bool := ofBooleanAlgebra Bool
-  { toFun := fun x ↦ decide ((ofLex x.1).1 ≠ 0)
+  { toFun := fun x ↦ decide ((ofLex x.val).1 ≠ 0)
     map_mvZero' := by
-      change decide ((ofLex (mvZero : ChangChain).1).1 ≠ 0) = false
+      change decide ((ofLex (mvZero : ChangChain).val).1 ≠ 0) = false
       rw [coe_mvZero_icc]; rfl
     map_mvNeg' := fun x ↦ by
-      change decide ((ofLex (mvNeg x).1).1 ≠ 0) = !(decide ((ofLex x.1).1 ≠ 0))
+      change decide ((ofLex (mvNeg x).val).1 ≠ 0) = !(decide ((ofLex x.val).1 ≠ 0))
       rw [coe_mvNeg_icc]
       rcases fst_eq_zero_or_one x with h | h
-      · have h1 : (ofLex (changUnit - x.1)).1 = 1 := by
-          change (1 : ℤ) - (ofLex x.1).1 = 1; rw [h, sub_zero]
+      · have h1 : (ofLex (changUnit - x.val)).1 = 1 := by
+          change (1 : ℤ) - (ofLex x.val).1 = 1; rw [h, sub_zero]
         rw [h, h1]; decide
-      · have h0 : (ofLex (changUnit - x.1)).1 = 0 := by
-          change (1 : ℤ) - (ofLex x.1).1 = 0; rw [h, sub_self]
+      · have h0 : (ofLex (changUnit - x.val)).1 = 0 := by
+          change (1 : ℤ) - (ofLex x.val).1 = 0; rw [h, sub_self]
         rw [h, h0]; decide
     map_mvAdd' := fun x y ↦ by
-      change decide ((ofLex (mvAdd x y).1).1 ≠ 0) =
-        (decide ((ofLex x.1).1 ≠ 0) || decide ((ofLex y.1).1 ≠ 0))
+      change decide ((ofLex (mvAdd x y).val).1 ≠ 0) =
+        (decide ((ofLex x.val).1 ≠ 0) || decide ((ofLex y.val).1 ≠ 0))
       rw [coe_mvAdd_icc]
       rcases fst_eq_zero_or_one x with hx | hx <;> rcases fst_eq_zero_or_one y with hy | hy
-      · have hle : x.1 + y.1 ≤ changUnit := Prod.Lex.le_iff.mpr (Or.inl (by
-          change (ofLex x.1).1 + (ofLex y.1).1 < 1; rw [hx, hy]; decide))
-        have h0 : (ofLex ((x.1 + y.1) ⊓ changUnit)).1 = 0 := by
-          rw [inf_eq_left.mpr hle]; change (ofLex x.1).1 + (ofLex y.1).1 = 0; rw [hx, hy, add_zero]
+      · have hle : x.val + y.val ≤ changUnit := Prod.Lex.le_iff.mpr (Or.inl (by
+          change (ofLex x.val).1 + (ofLex y.val).1 < 1; rw [hx, hy]; decide))
+        have h0 : (ofLex ((x.val + y.val) ⊓ changUnit)).1 = 0 := by
+          rw [inf_eq_left.mpr hle]; change (ofLex x.val).1 + (ofLex y.val).1 =
+              0; rw [hx, hy, add_zero]
         rw [hx, hy, h0]; decide
       · rw [fst_add_inf_unit_eq_one (by rw [hx, hy, zero_add]), hx, hy]; decide
       · rw [fst_add_inf_unit_eq_one (by rw [hx, hy, add_zero]), hx, hy]; decide
-      · have hgt : changUnit ≤ x.1 + y.1 := Prod.Lex.le_iff.mpr (Or.inl (by
-          change (1 : ℤ) < (ofLex x.1).1 + (ofLex y.1).1; rw [hx, hy]; decide))
+      · have hgt : changUnit ≤ x.val + y.val := Prod.Lex.le_iff.mpr (Or.inl (by
+          change (1 : ℤ) < (ofLex x.val).1 + (ofLex y.val).1; rw [hx, hy]; decide))
         rw [inf_eq_right.mpr hgt]; change decide ((1 : ℤ) ≠ 0) = _; rw [hx, hy]; decide }
 
 @[simp, grind =] theorem toBoolHom_apply (x : ChangChain) :
-    toBoolHom x = decide ((ofLex x.1).1 ≠ 0) := rfl
+    toBoolHom x = decide ((ofLex x.val).1 ≠ 0) := rfl
 
 /-- Explicit MV-algebra isomorphism between `ChangChain / infinitesimalIdeal` and `Bool`
 (equipped with `MVAlgebra.ofBooleanAlgebra Bool`). -/
@@ -812,7 +813,7 @@ def quotientInfinitesimalIdealEquivBool :
     invFun := fun b ↦ if b then mvOne else mvZero
     left_inv := fun q ↦ by
       induction q using Ideal.quotient_induction_on with | _ x =>
-      change (if decide ((ofLex x.1).1 ≠ 0) then mvOne else mvZero) =
+      change (if decide ((ofLex x.val).1 ≠ 0) then mvOne else mvZero) =
         infinitesimalIdeal.quotientMk x
       rcases fst_eq_zero_or_one x with hx | hx
       · rw [hx]; simp only [ne_eq, not_true_eq_false, decide_false, Bool.false_eq_true, ↓reduceIte]
@@ -821,7 +822,7 @@ def quotientInfinitesimalIdealEquivBool :
       · rw [hx]; simp only [ne_eq, one_ne_zero, not_false_eq_true, decide_true, ↓reduceIte]
         rw [← infinitesimalIdeal.quotientMk_mvOne, Ideal.quotientMk_eq_iff, mvDist_one_left,
           mem_infinitesimalIdeal_iff, coe_mvNeg_icc]
-        change (1 : ℤ) - (ofLex x.1).1 = 0; rw [hx, sub_self]
+        change (1 : ℤ) - (ofLex x.val).1 = 0; rw [hx, sub_self]
     right_inv := fun b ↦ by cases b <;> [exact fwd.map_mvZero; exact fwd.map_mvOne]
     map_mvZero' := fwd.map_mvZero
     map_mvNeg' := fwd.map_mvNeg
@@ -829,7 +830,7 @@ def quotientInfinitesimalIdealEquivBool :
 
 @[simp, grind =] theorem quotientInfinitesimalIdealEquivBool_quotientMk (x : ChangChain) :
     quotientInfinitesimalIdealEquivBool (infinitesimalIdeal.quotientMk x) =
-      decide ((ofLex x.1).1 ≠ 0) := rfl
+      decide ((ofLex x.val).1 ≠ 0) := rfl
 
 @[simp, grind =] theorem quotientInfinitesimalIdealEquivBool_symm_apply (b : Bool) :
     (@MVEquiv.symm infinitesimalIdeal.Quotient Bool _ (ofBooleanAlgebra Bool)

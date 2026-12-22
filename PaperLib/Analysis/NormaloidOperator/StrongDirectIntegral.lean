@@ -73,7 +73,7 @@ private lemma ae_norm_le_toReal_eLpNorm_aux {Λ E : Type*} [MeasurableSpace Λ] 
     ∀ᵐ ω ∂μ, ‖f ω‖ ≤ (eLpNorm f ⊤ μ).toReal := by
   filter_upwards [ae_le_eLpNormEssSup (f := f) (μ := μ)] with ω hω
   rw [← eLpNorm_exponent_top hf.aestronglyMeasurable] at hω
-  simpa [eNorm_eq_nnNorm] using ENNReal.toReal_mono hf.ne hω
+  simpa [eNorm_eq_nnNorm] using ENNReal.toReal_mono hf.eLpNorm_ne_top hω
 
 private lemma toReal_eLpNorm_le_of_ae_norm_le_aux {Λ E : Type*} [MeasurableSpace Λ] {μ : Measure Λ}
     [NormedAddCommGroup E] {f : Λ → E} (hf : AEStronglyMeasurable f μ) {c : ℝ} (hc : 0 ≤ c)
@@ -119,12 +119,13 @@ private lemma exists_countable_dense_sphere (H : Type*) [NormedAddCommGroup H] [
 private lemma opNorm_eq_ciSup_of_dense_closedBall {H : Type*} [NormedAddCommGroup H]
     [NormedSpace ℂ H] {D : Set H} (hDs : D ⊆ Metric.closedBall (0 : H) 1)
     (hDd : Metric.closedBall (0 : H) 1 ⊆ closure D) (hDn : D.Nonempty) (A : H →L[ℂ] H) :
-    ‖A‖ = ⨆ d : D, ‖A d.1‖ := by
+    ‖A‖ = ⨆ d : D, ‖A d.val‖ := by
   have : Nonempty D := hDn.to_subtype
-  have hle : ∀ d : D, ‖A d.1‖ ≤ ‖A‖ := fun d ↦
-    (A.le_opNorm d.1).trans (mul_le_of_le_one_right (norm_nonneg A) (by simpa using hDs d.2))
-  have hbdd : BddAbove (Set.range fun d : D ↦ ‖A d.1‖) := ⟨‖A‖, by rintro _ ⟨d, rfl⟩; exact hle d⟩
-  refine le_antisymm ?_ (ciSup_le hle); set M : ℝ := ⨆ d : D, ‖A d.1‖
+  have hle : ∀ d : D, ‖A d.val‖ ≤ ‖A‖ := fun d ↦
+    (A.le_opNorm d.val).trans (mul_le_of_le_one_right (norm_nonneg A)
+        (by simpa using hDs d.property))
+  have hbdd : BddAbove (Set.range fun d : D ↦ ‖A d.val‖) := ⟨‖A‖, by rintro _ ⟨d, rfl⟩; exact hle d⟩
+  refine le_antisymm ?_ (ciSup_le hle); set M : ℝ := ⨆ d : D, ‖A d.val‖
   refine opNorm_le_bound A (le_trans (norm_nonneg _) (le_ciSup hbdd (Classical.arbitrary D)))
     fun x ↦ ?_
   by_cases hx : x = 0
@@ -146,12 +147,12 @@ private lemma opNorm_eq_ciSup_of_dense_closedBall {H : Type*} [NormedAddCommGrou
 private lemma numericalRadius_eq_ciSup_of_dense_sphere {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] {D : Set H} (hDs : D ⊆ Metric.sphere (0 : H) 1)
     (hDd : Metric.sphere (0 : H) 1 ⊆ closure D) (hDn : D.Nonempty) (A : H →L[ℂ] H) :
-    A.numericalRadius = ⨆ d : D, ‖⟪d.1, A d.1⟫_ℂ‖ := by
+    A.numericalRadius = ⨆ d : D, ‖⟪d.val, A d.val⟫_ℂ‖ := by
   have : Nonempty D := hDn.to_subtype
-  have hle : ∀ d : D, ‖⟪d.1, A d.1⟫_ℂ‖ ≤ A.numericalRadius := fun d ↦ by
-    have hd : ‖d.1‖ = 1 := by simpa using hDs d.2
-    simpa [hd] using A.norm_inner_apply_self_le_numericalRadius d.1
-  have hbdd : BddAbove (Set.range fun d : D ↦ ‖⟪d.1, A d.1⟫_ℂ‖) :=
+  have hle : ∀ d : D, ‖⟪d.val, A d.val⟫_ℂ‖ ≤ A.numericalRadius := fun d ↦ by
+    have hd : ‖d.val‖ = 1 := by simpa using hDs d.property
+    simpa [hd] using A.norm_inner_apply_self_le_numericalRadius d.val
+  have hbdd : BddAbove (Set.range fun d : D ↦ ‖⟪d.val, A d.val⟫_ℂ‖) :=
     ⟨A.numericalRadius, by rintro _ ⟨d, rfl⟩; exact hle d⟩
   refine le_antisymm ?_ (ciSup_le hle)
   rw [numericalRadius_le_iff (le_trans (norm_nonneg _) (le_ciSup hbdd (Classical.arbitrary D)))]
@@ -339,9 +340,9 @@ theorem IsStronglyMeasurableOpField.aemeasurable_norm [NormedAddCommGroup H] [No
     (hT : IsStronglyMeasurableOpField μ T) : AEMeasurable (fun ω ↦ ‖T ω‖) μ := by
   obtain ⟨D, hDc, hDs, hDd, hDn⟩ := exists_countable_dense_closedBall H
   have : Countable D := hDc.to_subtype
-  rw [show (fun ω ↦ ‖T ω‖) = fun ω ↦ ⨆ d : D, ‖T ω d.1‖ from
+  rw [show (fun ω ↦ ‖T ω‖) = fun ω ↦ ⨆ d : D, ‖T ω d.val‖ from
     funext fun ω ↦ opNorm_eq_ciSup_of_dense_closedBall hDs hDd hDn (T ω)]
-  exact AEMeasurable.iSup fun d ↦ (hT.1 d.1).norm.aemeasurable
+  exact AEMeasurable.iSup fun d ↦ (hT.1 d.val).norm.aemeasurable
 
 /-- On a separable normed space, the pointwise operator norm of a strongly measurable field lies in
 `L^∞(μ)`. -/
@@ -365,11 +366,11 @@ theorem IsStronglyMeasurableOpField.aemeasurable_numericalRadius [NormedAddCommG
   · have : Nontrivial H := not_subsingleton_iff_nontrivial.mp hsub
     obtain ⟨D, hDc, hDs, hDd, hDn⟩ := exists_countable_dense_sphere H
     have : Countable D := hDc.to_subtype
-    rw [show (fun ω ↦ (T ω).numericalRadius) = fun ω ↦ ⨆ d : D, ‖⟪d.1, T ω d.1⟫_ℂ‖ from
+    rw [show (fun ω ↦ (T ω).numericalRadius) = fun ω ↦ ⨆ d : D, ‖⟪d.val, T ω d.val⟫_ℂ‖ from
       funext fun ω ↦ numericalRadius_eq_ciSup_of_dense_sphere hDs hDd hDn (T ω)]
     exact AEMeasurable.iSup fun d ↦
       ((continuous_const.inner continuous_id).comp_aestronglyMeasurable
-        (hT.1 d.1)).norm.aemeasurable
+        (hT.1 d.val)).norm.aemeasurable
 
 /-- On a separable inner product space, the pointwise numerical radius of a strongly measurable
 field lies in `L^∞(μ)`. -/
@@ -591,12 +592,12 @@ theorem norm_strongDecomposableOp [TopologicalSpace.SeparableSpace H] [SigmaFini
   set M : ℝ := ‖strongDecomposableOp μ T hT‖
   obtain ⟨D, hDc, hDs, hDd, hDn⟩ := exists_countable_dense_closedBall H
   have : Countable D := hDc.to_subtype; have : Nonempty D := hDn.to_subtype
-  have hpt : ∀ d : D, ∀ᵐ ω ∂μ, ‖T ω d.1‖ ≤ M := fun d ↦ by
-    by_cases hd0 : d.1 = 0
+  have hpt : ∀ d : D, ∀ᵐ ω ∂μ, ‖T ω d.val‖ ≤ M := fun d ↦ by
+    by_cases hd0 : d.val = 0
     · exact .of_forall fun _ ↦ by simp [hd0, M]
-    · have hd_le : ‖d.1‖ ≤ 1 := by simpa using hDs d.2
-      set g := ((hT.1 d.1).norm.aemeasurable).mk (fun ω ↦ ‖T ω d.1‖)
-      have hgg : (fun ω ↦ ‖T ω d.1‖) =ᵐ[μ] g := ((hT.1 d.1).norm.aemeasurable).ae_eq_mk
+    · have hd_le : ‖d.val‖ ≤ 1 := by simpa using hDs d.property
+      set g := ((hT.1 d.val).norm.aemeasurable).mk (fun ω ↦ ‖T ω d.val‖)
+      have hgg : (fun ω ↦ ‖T ω d.val‖) =ᵐ[μ] g := ((hT.1 d.val).norm.aemeasurable).ae_eq_mk
       suffices h' : ∀ᵐ ω ∂μ, g ω ≤ M by filter_upwards [hgg, h'] with ω h1 h2; rwa [h1]
       rw [ae_iff]
       have hsub : {ω | ¬ g ω ≤ M} ⊆ ⋃ m : ℕ, {ω | M + (1 : ℝ) / ((m : ℝ) + 1) < g ω} :=
@@ -607,11 +608,11 @@ theorem norm_strongDecomposableOp [TopologicalSpace.SeparableSpace H] [SigmaFini
       refine measure_mono_null hsub (measure_iUnion_null fun m ↦ ?_)
       set ε : ℝ := (1 : ℝ) / ((m : ℝ) + 1); have hε : 0 < ε := by positivity
       have hE_m : MeasurableSet {ω | M + ε < g ω} :=
-        measurableSet_lt measurable_const ((hT.1 d.1).norm.aemeasurable).measurable_mk
+        measurableSet_lt measurable_const ((hT.1 d.val).norm.aemeasurable).measurable_mk
       by_contra hE_ne
       obtain ⟨F, hFm, hFE, hFp, hFlt⟩ :=
         Measure.exists_subset_measure_lt_top (μ := μ) hE_m (r := 0) (pos_iff_ne_zero.mpr hE_ne)
-      set f : DirectIntegral μ H := indicatorConstLp 2 hFm hFlt.ne d.1
+      set f : DirectIntegral μ H := indicatorConstLp 2 hFm hFlt.ne d.val
       have hf_pos : 0 < ‖f‖ := by
         rw [norm_indicatorConstLp two_ne_zero ENNReal.ofNat_ne_top]
         exact mul_pos (norm_pos_iff.mpr hd0)
@@ -619,7 +620,7 @@ theorem norm_strongDecomposableOp [TopologicalSpace.SeparableSpace H] [SigmaFini
       have hMε : 0 ≤ M + ε := by positivity
       have hle_ae : ∀ᵐ ω ∂μ, ‖(M + ε) • f ω‖ ≤ ‖(strongDecomposableOp μ T hT f) ω‖ := by
         filter_upwards [strongDecomposableOp_apply_ae T hT f,
-          indicatorConstLp_coeFn (p := 2) (hs := hFm) (hμs := hFlt.ne) (c := d.1), hgg]
+          indicatorConstLp_coeFn (p := 2) (hs := hFm) (hμs := hFlt.ne) (c := d.val), hgg]
           with ω hTf hfω hgω
         rw [hTf, hfω]; by_cases hm : ω ∈ F
         · simp only [Set.indicator_of_mem hm, norm_smul, Real.norm_of_nonneg hMε]
@@ -647,7 +648,8 @@ theorem strongDecomposableOp_eq_iff [TopologicalSpace.SeparableSpace H] [SigmaFi
   have hnorm0 : (eLpNorm (fun ω ↦ ‖S ω - T ω‖) ⊤ μ).toReal = 0 := by
     rw [← norm_strongDecomposableOp (fun ω ↦ S ω - T ω) (hS.sub hT), hsub, norm_zero]
   have he0 : eLpNorm (fun ω ↦ ‖S ω - T ω‖) ⊤ μ = 0 :=
-    (ENNReal.toReal_eq_zero_iff _).mp hnorm0 |>.resolve_right (hS.sub hT).memLp_top_norm.ne
+    (ENNReal.toReal_eq_zero_iff _).mp hnorm0 |>.resolve_right
+      (hS.sub hT).memLp_top_norm.eLpNorm_ne_top
   exact ((eLpNorm_eq_zero_iff ENNReal.top_ne_zero).mp he0).mono fun _ hω ↦
     sub_eq_zero.mp (norm_eq_zero.mp hω)
 end StrongDecomposableDef
@@ -718,12 +720,12 @@ theorem numericalRadius_strongDecomposableOp [TopologicalSpace.SeparableSpace H]
       obtain ⟨D, hDc, hDs, hDd, hDn⟩ := exists_countable_dense_sphere H
       have : Countable D := hDc.to_subtype; have : Nonempty D := hDn.to_subtype
       obtain ⟨Q, hQ_count, hQ_dense⟩ := TopologicalSpace.exists_countable_dense ℂ
-      have hpt : ∀ d : D, ∀ᵐ ω ∂μ, ‖⟪d.1, T ω d.1⟫_ℂ‖ ≤ W := fun d ↦ by
-        have hd_norm : ‖d.1‖ = 1 := by simpa using hDs d.2
-        have hφ_m : AEStronglyMeasurable (fun ω ↦ ⟪d.1, T ω d.1⟫_ℂ) μ :=
-          (continuous_const.inner continuous_id).comp_aestronglyMeasurable (hT.1 d.1)
-        set φ' := hφ_m.mk (fun ω ↦ ⟪d.1, T ω d.1⟫_ℂ)
-        have hφφ' : (fun ω ↦ ⟪d.1, T ω d.1⟫_ℂ) =ᵐ[μ] φ' := hφ_m.ae_eq_mk
+      have hpt : ∀ d : D, ∀ᵐ ω ∂μ, ‖⟪d.val, T ω d.val⟫_ℂ‖ ≤ W := fun d ↦ by
+        have hd_norm : ‖d.val‖ = 1 := by simpa using hDs d.property
+        have hφ_m : AEStronglyMeasurable (fun ω ↦ ⟪d.val, T ω d.val⟫_ℂ) μ :=
+          (continuous_const.inner continuous_id).comp_aestronglyMeasurable (hT.1 d.val)
+        set φ' := hφ_m.mk (fun ω ↦ ⟪d.val, T ω d.val⟫_ℂ)
+        have hφφ' : (fun ω ↦ ⟪d.val, T ω d.val⟫_ℂ) =ᵐ[μ] φ' := hφ_m.ae_eq_mk
         suffices h' : ∀ᵐ ω ∂μ, ‖φ' ω‖ ≤ W by filter_upwards [hφφ', h'] with ω h1 h2; rwa [h1]
         rw [ae_iff]
         have hsub' : {ω | ¬ ‖φ' ω‖ ≤ W} ⊆ ⋃ q ∈ Q, ⋃ m : ℕ,
@@ -748,33 +750,33 @@ theorem numericalRadius_strongDecomposableOp [TopologicalSpace.SeparableSpace H]
           by_contra hE_ne
           obtain ⟨F, hFm, hFE, hFp, hFlt⟩ :=
             Measure.exists_subset_measure_lt_top (μ := μ) hE_m (r := 0) (pos_iff_ne_zero.mpr hE_ne)
-          set f : DirectIntegral μ H := indicatorConstLp 2 hFm hFlt.ne d.1
+          set f : DirectIntegral μ H := indicatorConstLp 2 hFm hFlt.ne d.val
           have hf_sq : ‖f‖ ^ 2 = μ.real F := by
             rw [norm_indicatorConstLp two_ne_zero ENNReal.ofNat_ne_top]
             simp [hd_norm, Measure.real, ← Real.rpow_natCast, ← Real.rpow_mul ENNReal.toReal_nonneg]
           have hμFp : 0 < μ.real F := ENNReal.toReal_pos hFp.ne' hFlt.ne
-          have hae_F : (fun ω ↦ ⟪d.1, (strongDecomposableOp μ T hT f) ω⟫_ℂ) =ᵐ[μ.restrict F]
-              fun ω ↦ ⟪d.1, T ω d.1⟫_ℂ := by
+          have hae_F : (fun ω ↦ ⟪d.val, (strongDecomposableOp μ T hT f) ω⟫_ℂ) =ᵐ[μ.restrict F]
+              fun ω ↦ ⟪d.val, T ω d.val⟫_ℂ := by
             filter_upwards [ae_restrict_of_ae (strongDecomposableOp_apply_ae T hT f),
               ae_restrict_of_ae (indicatorConstLp_coeFn (p := 2) (hs := hFm)
-                (hμs := hFlt.ne) (c := d.1)), ae_restrict_mem hFm] with ω hTf hfω hmem
+                (hμs := hFlt.ne) (c := d.val)), ae_restrict_mem hFm] with ω hTf hfω hmem
             rw [hTf, hfω, Set.indicator_of_mem hmem]
           have hinner_eq : ⟪f, strongDecomposableOp μ T hT f⟫_ℂ =
-              ∫ ω in F, ⟪d.1, T ω d.1⟫_ℂ ∂μ := by
+              ∫ ω in F, ⟪d.val, T ω d.val⟫_ℂ ∂μ := by
             rw [L2.inner_indicatorConstLp_eq_setIntegral_inner]; exact integral_congr_ae hae_F
-          have hint_T : IntegrableOn (fun ω ↦ ⟪d.1, T ω d.1⟫_ℂ) F μ :=
+          have hint_T : IntegrableOn (fun ω ↦ ⟪d.val, T ω d.val⟫_ℂ) F μ :=
             ((integrableOn_Lp_of_measure_ne_top (strongDecomposableOp μ T hT f)
-              fact_one_le_two_ennreal.elim hFlt.ne).const_inner (𝕜 := ℂ) d.1).congr hae_F
-          have hball_ae : ∀ᵐ ω ∂(μ.restrict F), ‖⟪d.1, T ω d.1⟫_ℂ - q‖ < ε := by
+              fact_one_le_two_ennreal.elim hFlt.ne).const_inner (𝕜 := ℂ) d.val).congr hae_F
+          have hball_ae : ∀ᵐ ω ∂(μ.restrict F), ‖⟪d.val, T ω d.val⟫_ℂ - q‖ < ε := by
             filter_upwards [ae_restrict_of_ae hφφ', ae_restrict_mem hFm] with ω h1 h2
             rw [h1]; exact hFE h2
-          have hdiff : ‖(∫ ω in F, ⟪d.1, T ω d.1⟫_ℂ ∂μ) - μ.real F • q‖ ≤ μ.real F * ε := by
+          have hdiff : ‖(∫ ω in F, ⟪d.val, T ω d.val⟫_ℂ ∂μ) - μ.real F • q‖ ≤ μ.real F * ε := by
             rw [← setIntegral_const q, ← integral_sub hint_T (integrableOn_const (hs := hFlt.ne))]
             exact (norm_integral_le_integral_norm _).trans <|
               (integral_mono_ae (hint_T.sub (integrableOn_const (hs := hFlt.ne))).norm
                 (integrableOn_const (hs := hFlt.ne))
                 (hball_ae.mono fun _ hω ↦ hω.le)).trans_eq (by rw [setIntegral_const, smul_eq_mul])
-          have htri := norm_sub_norm_le (μ.real F • q) (∫ ω in F, ⟪d.1, T ω d.1⟫_ℂ ∂μ)
+          have htri := norm_sub_norm_le (μ.real F • q) (∫ ω in F, ⟪d.val, T ω d.val⟫_ℂ ∂μ)
           rw [norm_sub_rev, norm_smul, Real.norm_of_nonneg hμFp.le] at htri
           have hupper : ‖⟪f, strongDecomposableOp μ T hT f⟫_ℂ‖ ≤ W * μ.real F := by
             simpa [hf_sq] using
@@ -867,10 +869,10 @@ lemma strongDecomposableOpRestrict_eq_conj [NormedAddCommGroup H] [NormedSpace �
     refine Lp.ext ?_
     filter_upwards [decomposableSubspaceEquiv_apply_ae hE
         (strongDecomposableOpRestrict μ hE T hT f),
-      ae_restrict_of_ae (strongDecomposableOp_apply_ae T hT f.1),
+      ae_restrict_of_ae (strongDecomposableOp_apply_ae T hT f.val),
       strongDecomposableOp_apply_ae T (hT.restrict E) (decomposableSubspaceEquiv μ hE f),
       decomposableSubspaceEquiv_apply_ae hE f] with ω h1 h2 h3 h4
-    rw [h1]; change (strongDecomposableOp μ T hT f.1) ω = _; rw [h2, h3, h4]
+    rw [h1]; change (strongDecomposableOp μ T hT f.val) ω = _; rw [h2, h3, h4]
 
 /-- The operator norm of `strongDecomposableOpRestrict` equals the essential supremum of fiber
 norms over `E`. -/
@@ -1063,11 +1065,13 @@ theorem not_memLp_top_phaseShiftField :
     exact not_le_of_gt zero_lt_one hIcc_le
   have : TopologicalSpace.SeparableSpace S := hS_sep.separableSpace
   have hA_count : Countable A :=
-    countable_of_pairwise_dist_ge (f := fun t : A ↦ (⟨phaseShiftField t.1, t.2.2⟩ : S))
+    countable_of_pairwise_dist_ge (f := fun t : A ↦ (⟨phaseShiftField t.val, t.property.2⟩ : S))
       (r := 1) zero_lt_one fun t₁ t₂ hne ↦ by
-        obtain ⟨n, hn⟩ := exists_nat_one_le_norm_exp_sub t₁.2.1 t₂.2.1 (fun h ↦ hne (Subtype.ext h))
-        change 1 ≤ dist (phaseShiftField t₁.1) (phaseShiftField t₂.1); rw [dist_eq_norm]
-        have hle := (phaseShiftField t₁.1 - phaseShiftField t₂.1).le_opNorm (lp.single 2 n (1 : ℂ))
+        obtain ⟨n, hn⟩ :=
+            exists_nat_one_le_norm_exp_sub t₁.property.1 t₂.property.1 (fun h ↦ hne (Subtype.ext h))
+        change 1 ≤ dist (phaseShiftField t₁.val) (phaseShiftField t₂.val); rw [dist_eq_norm]
+        have hle := (phaseShiftField t₁.val -
+            phaseShiftField t₂.val).le_opNorm (lp.single 2 n (1 : ℂ))
         have hsn : ‖lp.single (E := fun _ : ℕ ↦ ℂ) 2 n (1 : ℂ)‖ = 1 := by
           rw [lp.norm_single (by norm_num : (0 : ℝ≥0∞) < 2), norm_one]
         rw [hsn, mul_one, sub_apply, phaseShiftField_single, phaseShiftField_single, ← sub_smul,

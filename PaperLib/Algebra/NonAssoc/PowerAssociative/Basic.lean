@@ -35,6 +35,11 @@ Foundational theory of single-element powers in nonassociative magmas and rings:
   `CommJordan.isPowerAssociative`: in any commutative Jordan `R`-algebra with `Invertible (2 : R)`,
   all left multiplications by powers of a single element commute and the algebra is
   power-associative.
+
+## References
+
+* Cristina Flaut, Andreea Baias, *Remarks regarding some special matrices*, arXiv:2411.03856
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

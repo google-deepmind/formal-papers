@@ -72,6 +72,11 @@ strictly delayed stabilization witness `I = (X₀ X₁, X₁ X₂, X₀ X₂) �
   `Ideal.idealOfVars_mem_associatedPrimes_triangleEdgeIdeal_sq`,
   `Ideal.two_le_assocPrimesStabilityIndex_triangleEdgeIdeal`: concrete witnesses over `ℤ` and
   `ℚ[X₀, X₁, X₂]`.
+
+## References
+
+* Ha Thi Thu Hien, Thanh Vu, *Associated primes of powers of closed neighborhood ideals and
+  diameters of graphs*, arXiv:2604.23428 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -270,7 +275,7 @@ private lemma associatedPrimes_pi_subset_of_finite {R : Type*} [CommRing R] {ι 
 private lemma associatedGraded_mk_mem_pow_span {R : Type*} [CommRing R] (I : Ideal R)
     (s : Finset R) (hs : Ideal.span (s : Set R) = I) :
     let gen : s → I.AssociatedGraded := fun a ↦
-      Ideal.AssociatedGraded.mk I 1 ⟨a.1, (pow_one I).symm ▸ (hs ▸ Ideal.subset_span a.2)⟩
+      Ideal.AssociatedGraded.mk I 1 ⟨a.val, (pow_one I).symm ▸ (hs ▸ Ideal.subset_span a.property)⟩
     let J : Ideal I.AssociatedGraded := Ideal.span (Set.range gen)
     ∀ (n : ℕ) (x : ↥(I ^ n)), Ideal.AssociatedGraded.mk I n x ∈ J ^ n := by
   intro gen J n
@@ -346,7 +351,7 @@ private lemma associatedGraded_mk_mem_pow_span {R : Type*} [CommRing R] (I : Ide
         rw [hadd]
         exact (J ^ (n + 1)).add_mem hrecu hrecv
     intro x
-    exact hmem x.1 ((pow_succ I n) ▸ x.2)
+    exact hmem x.val ((pow_succ I n) ▸ x.property)
 
 private lemma mem_colon_pow_of_prod_gen_mul {A : Type*} [CommRing A]
     {α : Type*} (gen : α → A) :
@@ -450,7 +455,7 @@ theorem associatedPrimes_gradedPiece_eventually_subset_succ {R : Type*} [CommRin
     Ideal.AssociatedGraded.isNoetherianRing_of_fg (IsNoetherian.noetherian I)
   obtain ⟨s, hs⟩ := IsNoetherian.noetherian I
   let y : s → I.GradedPiece 1 := fun a ↦
-    Submodule.Quotient.mk ⟨a.1, (pow_one I).symm ▸ (hs ▸ Ideal.subset_span a.2)⟩
+    Submodule.Quotient.mk ⟨a.val, (pow_one I).symm ▸ (hs ▸ Ideal.subset_span a.property)⟩
   let gen : s → I.AssociatedGraded := fun a ↦ DirectSum.of I.GradedPiece 1 (y a)
   let J : Ideal I.AssociatedGraded := Ideal.span (Set.range gen)
   let C : ℕ → Ideal I.AssociatedGraded :=
@@ -461,8 +466,8 @@ theorem associatedPrimes_gradedPiece_eventually_subset_succ {R : Type*} [CommRin
   have hmem_T_iff (z : I.AssociatedGraded) : z ∈ T ↔ ∃ k : ℕ, z ∈ C k :=
     Submodule.mem_iSup_of_directed C hC_mono.directed_le
   obtain ⟨G, hG⟩ := IsNoetherian.noetherian T
-  have hpiece_mem : ∀ p : Σ g : G, (DFinsupp.support g.1 : Finset ℕ),
-      ∃ k : ℕ, DirectSum.of I.GradedPiece p.2 (p.1.1 p.2) ∈ C k := by
+  have hpiece_mem : ∀ p : Σ g : G, (DFinsupp.support g.val : Finset ℕ),
+      ∃ k : ℕ, DirectSum.of I.GradedPiece p.2 (p.1.val p.2) ∈ C k := by
     rintro ⟨⟨g, hg⟩, hd⟩
     obtain ⟨k, hk⟩ := (hmem_T_iff g).mp (hG ▸ Ideal.subset_span hg)
     exact ⟨k, of_mem_colon_pow_of_mem I y k _ g hk⟩
@@ -529,13 +534,13 @@ theorem associatedPrimes_gradedPiece_eventually_subset_succ {R : Type*} [CommRin
           rw [← Ideal.AssociatedGraded.mk_apply]
           have hgen_eq :
               (fun a : s ↦ Ideal.AssociatedGraded.mk I 1
-                ⟨a.1, (pow_one I).symm ▸ (hs ▸ Ideal.subset_span a.2)⟩) = gen :=
+                ⟨a.val, (pow_one I).symm ▸ (hs ▸ Ideal.subset_span a.property)⟩) = gen :=
             funext fun a ↦ Ideal.AssociatedGraded.mk_apply 1 _
           have hmem := associatedGraded_mk_mem_pow_span I s hs i r
           rwa [hgen_eq] at hmem
       exact Ideal.pow_le_pow_right hk_le hsub
     have hgd_mem : DirectSum.of I.GradedPiece d (g d) ∈ C k₀ := by
-      let p : Σ g' : G, (DFinsupp.support g'.1 : Finset ℕ) := ⟨⟨g, hg⟩, ⟨d, hd⟩⟩
+      let p : Σ g' : G, (DFinsupp.support g'.val : Finset ℕ) := ⟨⟨g, hg⟩, ⟨d, hd⟩⟩
       exact hC_mono (Finset.le_sup (Finset.mem_univ p)) (hk_of p)
     have hmul_zero :
         DirectSum.of I.GradedPiece i (cg i) * DirectSum.of I.GradedPiece d (g d) = 0 := by
@@ -730,7 +735,7 @@ private lemma triangleEdgeIdeal_good_of_mem {g : MvPolynomial (Fin 3) ℚ}
         (1 ≤ β 0 ∧ 1 ≤ β 1) ∨ (1 ≤ β 1 ∧ 1 ≤ β 2) ∨ (1 ≤ β 0 ∧ 1 ≤ β 2) }
       zero_mem' := fun β h ↦ absurd (by simp) h
       add_mem' := fun {f₁ f₂} hf₁ hf₂ β h ↦ by
-        rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply] at h
+        rw [AddMonoidAlgebra.coeff_add, add_apply] at h
         by_cases h1 : f₁.coeff β = 0
         · rw [h1, zero_add] at h
           exact hf₂ β h
@@ -843,7 +848,7 @@ theorem idealOfVars_notMem_associatedPrimes_triangleEdgeIdeal :
   have h0 := hstep 0
   have h1 := hstep 1
   have h2 := hstep 2
-  simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.reduceEq, ↓reduceIte] at h0 h1 h2
+  simp only [add_apply, Finsupp.single_apply, Fin.reduceEq, ↓reduceIte] at h0 h1 h2
   omega
 
 /-- The homogeneous maximal ideal `(X₀, X₁, X₂)` is an associated prime of

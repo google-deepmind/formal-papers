@@ -71,6 +71,11 @@ first-order optimization:
   `Optimization.universalDecayConst_zero`, `Optimization.universalDecayConst_one`,
   `Optimization.exists_not_telescoping_le_of_eq_one`,
   `Optimization.exists_not_sum_Icc_mul_sub_le_without_monotone`.
+
+## References
+
+* Yuyuan Ouyang, Trevor Squires, *Universal Conditional Gradient Sliding for Convex
+  Optimization*, arXiv:2103.11026 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

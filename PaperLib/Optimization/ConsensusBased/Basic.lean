@@ -168,7 +168,7 @@ theorem continuous_softminPoint {d N : ℕ} {f : EuclideanSpace ℝ (Fin d) → 
   · let _ : NeZero N := ⟨hN⟩
     have hden (x : Fin N → EuclideanSpace ℝ (Fin d)) :
         ∑ j : Fin N, Real.exp (-(β * f (x j))) ≠ 0 :=
-      (Finset.sum_exp_pos Finset.univ_nonempty (fun j : Fin N ↦ -(β * f (x j)))).ne'
+      (Finset.univ.sum_exp_pos Finset.univ_nonempty (fun j : Fin N ↦ -(β * f (x j)))).ne'
     have hrew : (softminPoint f β :
         (Fin N → EuclideanSpace ℝ (Fin d)) → EuclideanSpace ℝ (Fin d)) =
         fun x ↦ ∑ k : Fin N,
@@ -1002,7 +1002,7 @@ theorem isotropicEulerMaruyamaIterates_eq_fin {d N : ℕ} (f : EuclideanSpace �
     (β Δt lam σ : ℝ) (x₀ : Fin N → EuclideanSpace ℝ (Fin d))
     (η : ℕ → Fin N → EuclideanSpace ℝ (Fin d)) (K : ℕ) :
     isotropicEulerMaruyamaIterates f β Δt lam σ x₀ η K =
-      isotropicEulerMaruyamaFin f β Δt lam σ K x₀ (fun k : Fin K ↦ η k.1) := by
+      isotropicEulerMaruyamaFin f β Δt lam σ K x₀ (fun k : Fin K ↦ η k.val) := by
   induction K with
   | zero => rfl
   | succ K ih =>
@@ -1357,11 +1357,11 @@ theorem hasLaw_cboCanonicalLaw {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω
       HasLaw (fun ω ↦ η ω k i) (stdGaussian (EuclideanSpace ℝ (Fin d))) P)
     (hindep : iIndepFun (Sum.elim (fun i ω ↦ X₀ ω i) (fun (p : ℕ × Fin N) ω ↦ η ω p.1 p.2)) P)
     (K : ℕ) :
-    HasLaw (fun ω : Ω ↦ (X₀ ω, fun (k : Fin K) (i : Fin N) ↦ η ω k.1 i))
+    HasLaw (fun ω : Ω ↦ (X₀ ω, fun (k : Fin K) (i : Fin N) ↦ η ω k.val i))
       (cboCanonicalLaw N K ρ₀) P := by
   let E := EuclideanSpace ℝ (Fin d)
   let J := Fin N ⊕ (Σ _ : Fin K, Fin N)
-  let emb : J → Fin N ⊕ (ℕ × Fin N) := Sum.map id fun p ↦ (p.1.1, p.2)
+  let emb : J → Fin N ⊕ (ℕ × Fin N) := Sum.map id fun p ↦ (p.1.val, p.2)
   have hemb : Function.Injective emb := by
     rintro (i₁ | ⟨k₁, i₁⟩) (i₂ | ⟨k₂, i₂⟩) h
     · exact congrArg Sum.inl (Sum.inl.inj h)
@@ -1385,7 +1385,7 @@ theorem hasLaw_cboCanonicalLaw {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω
         (μ j) P := by
     rcases j with i | ⟨k, i⟩
     · exact hX₀ i
-    · exact hη k.1 i
+    · exact hη k.val i
   have hpi : HasLaw
       (fun (ω : Ω) (j : J) ↦
         (Sum.elim (fun i ω ↦ X₀ ω i) (fun (p : ℕ × Fin N) ω ↦ η ω p.1 p.2)) (emb j) ω)

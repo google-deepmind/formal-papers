@@ -41,6 +41,12 @@ identifications, geodesic convexity and convex bodies, and transitive isometries
 * `SpaceForm.isSphereConvex_closedBall`, `SpaceForm.isSphereConvexBody_closedBall`,
   `SpaceForm.isHyperbolicConvex_closedBall`, `SpaceForm.isHyperbolicConvexBody_closedBall`,
   and non-vacuity witnesses on `SphereSpace 2 1` and `HyperbolicSpace 2 (-1)`.
+
+## References
+
+* Anastasios N. Zachos, *Isometric embedding of a weighted Fermat-Frechet multitree for
+  isoperimetric deformations of the boundary of a simplex to a Frechet multisimplex in the
+  $K$-Space*, arXiv:2209.09192 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -230,7 +236,7 @@ private lemma sqrt_smul_mem_unitSphere (hc : 0 < c)
     Real.sqrt c • (u : EuclideanSpace ℝ (Fin (n + 1))) ∈
       Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 := by
   rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg (Real.sqrt_pos.mpr hc).le,
-    mem_sphere_zero_iff_norm.mp u.2, mul_one_div_cancel (Real.sqrt_pos.mpr hc).ne']
+    mem_sphere_zero_iff_norm.mp u.property, mul_one_div_cancel (Real.sqrt_pos.mpr hc).ne']
 
 /-- Canonical embedding `x ↦ (1 / √c) • x` of `SphereSpace n c` onto `sphere 0 (1 / √c)`. -/
 def toScaledSphere (hc : 0 < c) :
@@ -245,12 +251,12 @@ def toScaledSphere (hc : 0 < c) :
   continuous_toFun := by
     have hval : Continuous (fun x : SphereSpace n c ↦ (x.val : EuclideanSpace ℝ (Fin (n + 1)))) :=
       by simpa only [comp_def, toSphereHomeomorph_apply] using
-        continuous_subtype_val.comp (toSphereHomeomorph n c).continuous
+        continuous_subtypeVal.comp (toSphereHomeomorph n c).continuous
     exact ((continuous_const_smul (1 / Real.sqrt c)).comp hval).subtype_mk _
   continuous_invFun := by
     simpa only [comp_def, toSphereHomeomorph_symm_apply] using
       (toSphereHomeomorph n c).symm.continuous.comp
-        (((continuous_const_smul (Real.sqrt c)).comp continuous_subtype_val).subtype_mk
+        (((continuous_const_smul (Real.sqrt c)).comp continuous_subtypeVal).subtype_mk
           (sqrt_smul_mem_unitSphere hc))
 
 @[simp, grind =] theorem coe_toScaledSphere_apply (hc : 0 < c) (x : SphereSpace n c) :
@@ -318,8 +324,8 @@ theorem euclideanHausdorffMeasure_sphereSpace_eq {n : ℕ} {c : ℝ} (hc : 0 < c
       have hUcov : s ⊆ ⋃ i ∈ Finset.range F.card, s ∩ U i := fun x hx ↦ by
         rcases mem_iUnion₂.mp (hFcov.2 (mem_univ x)) with ⟨p, hp, hxp⟩
         have hmem : x ∈ ⋃ i, U i := by
-          rw [iUnion_disjointed]; refine mem_iUnion.mpr ⟨(F.equivFin ⟨p, hp⟩).1, ?_⟩
-          dsimp only [B]; rw [dite_eq_left (F.equivFin ⟨p, hp⟩).2]; simpa using hxp
+          rw [iUnion_disjointed]; refine mem_iUnion.mpr ⟨(F.equivFin ⟨p, hp⟩).val, ?_⟩
+          dsimp only [B]; rw [dite_eq_left (F.equivFin ⟨p, hp⟩).isLt]; simpa using hxp
         rcases mem_iUnion.mp hmem with ⟨i, hxi⟩
         refine mem_biUnion (Finset.mem_range.mpr (by_contra fun h ↦ ?_)) ⟨hx, hxi⟩
         have hsub := disjointed_subset B i hxi; dsimp only [B] at hsub
@@ -782,7 +788,7 @@ convex if and only if its Beltrami–Klein image is convex in `EuclideanSpace �
 theorem isHyperbolicConvex_iff_convex_klein {K : Set (HyperbolicSpace n c)} :
     IsHyperbolicConvex K ↔ Convex ℝ
       ((fun p : HyperbolicSpace n c ↦ (PaperLib.Geometry.Hyperbolic.hyperboloidToKlein
-        p.val).toBall.1) '' K) := by
+        p.val).toBall.val) '' K) := by
   constructor
   · intro hconv; rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩ s t hs ht hst
     have hp1 : 0 < (p.toHyperboloid : ℝ × EuclideanSpace ℝ (Fin n)).1 := p.val.time_pos
@@ -795,16 +801,16 @@ theorem isHyperbolicConvex_iff_convex_klein {K : Set (HyperbolicSpace n c)} :
     have hv1 : v.1 = 1 := by
       simp only [v, Prod.fst_add, Prod.smul_fst, smul_eq_mul, mul_assoc,
         inv_mul_cancel₀ hp1.ne', inv_mul_cancel₀ hq1.ne', mul_one]; exact hst
-    have hv2 : v.2 = s • (PaperLib.Geometry.Hyperbolic.hyperboloidToKlein p.val).toBall.1 +
-        t • (PaperLib.Geometry.Hyperbolic.hyperboloidToKlein q.val).toBall.1 := by
+    have hv2 : v.2 = s • (PaperLib.Geometry.Hyperbolic.hyperboloidToKlein p.val).toBall.val +
+        t • (PaperLib.Geometry.Hyperbolic.hyperboloidToKlein q.val).toBall.val := by
       simp only [v, Prod.snd_add, Prod.smul_snd,
         PaperLib.Geometry.Hyperbolic.val_hyperboloidToKlein,
         HyperbolicSpace.toHyperboloid_def, mul_smul]
     have hv_cone : v ∈ TauCeti.futureCone (EuclideanSpace ℝ (Fin n)) := by
       rw [TauCeti.mem_futureCone, hv1, hv2]
       have htri := norm_add_le (s • (PaperLib.Geometry.Hyperbolic.hyperboloidToKlein
-        p.val).toBall.1)
-        (t • (PaperLib.Geometry.Hyperbolic.hyperboloidToKlein q.val).toBall.1)
+        p.val).toBall.val)
+        (t • (PaperLib.Geometry.Hyperbolic.hyperboloidToKlein q.val).toBall.val)
       rw [norm_smul, norm_smul, Real.norm_of_nonneg hs, Real.norm_of_nonneg ht] at htri
       have hkp := (PaperLib.Geometry.Hyperbolic.hyperboloidToKlein p.val).norm_lt_one
       have hkq := (PaperLib.Geometry.Hyperbolic.hyperboloidToKlein q.val).norm_lt_one
@@ -835,13 +841,13 @@ theorem isHyperbolicConvex_iff_convex_klein {K : Set (HyperbolicSpace n c)} :
         a * (p.toHyperboloid : ℝ × EuclideanSpace ℝ (Fin n)).1 +
         b * (q.toHyperboloid : ℝ × EuclideanSpace ℝ (Fin n)).1 := by
       simpa using congrArg Prod.fst hreq
-    have hkr : (PaperLib.Geometry.Hyperbolic.hyperboloidToKlein r.val).toBall.1 =
+    have hkr : (PaperLib.Geometry.Hyperbolic.hyperboloidToKlein r.val).toBall.val =
         (a * (p.toHyperboloid : ℝ × EuclideanSpace ℝ (Fin n)).1 /
           (r.toHyperboloid : ℝ × EuclideanSpace ℝ (Fin n)).1) •
-            (PaperLib.Geometry.Hyperbolic.hyperboloidToKlein p.val).toBall.1 +
+            (PaperLib.Geometry.Hyperbolic.hyperboloidToKlein p.val).toBall.val +
         (b * (q.toHyperboloid : ℝ × EuclideanSpace ℝ (Fin n)).1 /
           (r.toHyperboloid : ℝ × EuclideanSpace ℝ (Fin n)).1) •
-            (PaperLib.Geometry.Hyperbolic.hyperboloidToKlein q.val).toBall.1 := by
+            (PaperLib.Geometry.Hyperbolic.hyperboloidToKlein q.val).toBall.val := by
       simp only [PaperLib.Geometry.Hyperbolic.val_hyperboloidToKlein, ←
         HyperbolicSpace.toHyperboloid_def]
       have hr2 := congrArg Prod.snd hreq; simp only [Prod.snd_add, Prod.smul_snd] at hr2

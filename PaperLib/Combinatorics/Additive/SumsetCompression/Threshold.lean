@@ -43,6 +43,11 @@ threshold `Finset.sumsetSizeThreshold` from
 * `Finset.sumsetSizeThreshold_spec_pnat`,
   `Finset.sumsetSizeSet_int_eq_Ico_sumsetSizeThreshold_pnat`,
   `Finset.sumsetSizeThreshold_le_pnat`.
+
+## References
+
+* Melvyn B. Nathanson, *Compression and complexity for sumset sizes in additive number theory*,
+  arXiv:2505.20998 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

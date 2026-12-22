@@ -29,6 +29,11 @@ normalized spaces `Complex.ZeroWeightedDirichletSpace μ m`
   `Complex.diskTaylorCoeff_partialSum`.
 * `Complex.ZeroWeightedDirichletSpace`, `Complex.ZeroWeightedDirichletSpace.mkOfDifferentiableOn`,
   `Complex.ZeroWeightedDirichletSpace.toWeightedDirichletSpace`.
+
+## References
+
+* Li He, Yuanhao Yan, *Polynomial Approximation in Higher-Order Weighted Dirichlet Spaces*,
+  arXiv:2510.26133 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -136,9 +141,11 @@ variable {μ : Measure ℂ} {m : ℕ}
 private lemma measurable_indicator_of_continuousOn {s : Set ℂ} (hs : MeasurableSet s)
     {φ : ℂ → ℝ≥0∞} (hφ : ContinuousOn φ s) : Measurable (s.indicator φ) := by
   refine measurable_of_restrict_of_restrict_compl hs ?_ ?_
-  · rw [show s.domRestrict (s.indicator φ) = s.domRestrict φ by ext z; exact indicator_of_mem z.2 _]
+  · rw [show s.domRestrict (s.indicator φ) = s.domRestrict φ by
+      ext z; exact indicator_of_mem z.property _]
     exact (continuousOn_iff_continuous_domRestrict.mp hφ).measurable
-  · rw [show sᶜ.domRestrict (s.indicator φ) = fun _ ↦ 0 by ext z; exact indicator_of_notMem z.2 _]
+  · rw [show sᶜ.domRestrict (s.indicator φ) = fun _ ↦ 0 by
+      ext z; exact indicator_of_notMem z.property _]
     exact measurable_const
 
 private lemma norm_add_sq_le_two_mul (a b : ℂ) : ‖a + b‖ ^ 2 ≤ 2 * ‖a‖ ^ 2 + 2 * ‖b‖ ^ 2 := by
@@ -211,20 +218,20 @@ theorem eWeightedDirichletIntegral_add_le (μ : Measure ℂ) (m : ℕ) {f g : �
     rw [eWeightedDirichletIntegral_zero, eWeightedDirichletIntegral_zero,
       eWeightedDirichletIntegral_zero]
     refine iSup_le fun r ↦ ?_
-    have hmap : MapsTo (fun ζ : ℂ ↦ (r.1 : ℂ) * ζ) (sphere (0 : ℂ) 1) (ball (0 : ℂ) 1) :=
+    have hmap : MapsTo (fun ζ : ℂ ↦ (r.val : ℂ) * ζ) (sphere (0 : ℂ) 1) (ball (0 : ℂ) 1) :=
       fun ζ hζ ↦ by
-        rw [mem_ball_zero_iff, norm_mul, Complex.norm_of_nonneg r.2.1,
-          mem_sphere_zero_iff_norm.mp hζ, mul_one]; exact r.2.2
+        rw [mem_ball_zero_iff, norm_mul, Complex.norm_of_nonneg r.property.1,
+          mem_sphere_zero_iff_norm.mp hζ, mul_one]; exact r.property.2
     have hle := lintegral_two_mul_add_le (μ.restrict (sphere (0 : ℂ) 1))
-      isClosed_sphere.measurableSet (fun ζ ↦ ‖f ((r.1 : ℂ) * ζ)‖)
-      (fun ζ ↦ ‖g ((r.1 : ℂ) * ζ)‖) (fun ζ ↦ ‖(f + g) ((r.1 : ℂ) * ζ)‖ ^ 2)
+      isClosed_sphere.measurableSet (fun ζ ↦ ‖f ((r.val : ℂ) * ζ)‖)
+      (fun ζ ↦ ‖g ((r.val : ℂ) * ζ)‖) (fun ζ ↦ ‖(f + g) ((r.val : ℂ) * ζ)‖ ^ 2)
       (hf.continuousOn.comp (continuousOn_const.mul continuousOn_id) hmap).norm
       (fun ζ _ ↦ norm_add_sq_le_two_mul _ _) (ae_restrict_mem isClosed_sphere.measurableSet)
     refine hle.trans (add_le_add ?_ ?_)
     · exact mul_le_mul_of_nonneg_left (le_iSup (fun s : {s : ℝ // s ∈ Set.Ico (0 : ℝ) 1} ↦
-        ∫⁻ ζ in sphere (0 : ℂ) 1, ENNReal.ofReal (‖f ((s.1 : ℂ) * ζ)‖ ^ 2) ∂μ) r) bot_le
+        ∫⁻ ζ in sphere (0 : ℂ) 1, ENNReal.ofReal (‖f ((s.val : ℂ) * ζ)‖ ^ 2) ∂μ) r) bot_le
     · exact mul_le_mul_of_nonneg_left (le_iSup (fun s : {s : ℝ // s ∈ Set.Ico (0 : ℝ) 1} ↦
-        ∫⁻ ζ in sphere (0 : ℂ) 1, ENNReal.ofReal (‖g ((s.1 : ℂ) * ζ)‖ ^ 2) ∂μ) r) bot_le
+        ∫⁻ ζ in sphere (0 : ℂ) 1, ENNReal.ofReal (‖g ((s.val : ℂ) * ζ)‖ ^ 2) ∂μ) r) bot_le
   | succ m =>
     rw [eWeightedDirichletIntegral_succ, eWeightedDirichletIntegral_succ,
       eWeightedDirichletIntegral_succ]
@@ -379,13 +386,13 @@ theorem memLp_iteratedDeriv_weightedDirichletAreaMeasure (hm : 1 ≤ m)
   have hlt : ∫⁻ z, ENNReal.ofReal (‖iteratedDeriv m f z‖ ^ 2)
       ∂weightedDirichletAreaMeasure μ m ≠ ⊤ := fun htop ↦ by
     rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr (by positivity)).ne'] at hfin; exact hfin rfl
-  rw [MemLp, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by simp) ENNReal.ofReal_ne_top hmeas,
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top (by simp) ENNReal.ofReal_ne_top hmeas,
     ENNReal.toReal_ofReal zero_le_two,
     show ∫⁻ z, ‖iteratedDeriv m f z‖ₑ ^ (2 : ℝ) ∂weightedDirichletAreaMeasure μ m =
       ∫⁻ z, ENNReal.ofReal (‖iteratedDeriv m f z‖ ^ 2) ∂weightedDirichletAreaMeasure μ m from
       lintegral_congr_ae (Eventually.of_forall fun z ↦ by
         dsimp only; rw [← ofReal_norm, ENNReal.rpow_two, ← ENNReal.ofReal_pow (norm_nonneg _)])]
-  exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hlt
+  exact hlt.lt_top
 
 /-- Integrability of `z ↦ ‖iteratedDeriv m f z‖ ^ 2` against `weightedDirichletAreaMeasure μ m`. -/
 theorem integrable_iteratedDeriv_sq (hm : 1 ≤ m) (f : WeightedDirichletSpace μ m) :

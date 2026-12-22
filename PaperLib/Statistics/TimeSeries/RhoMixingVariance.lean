@@ -37,6 +37,11 @@ when $\mathbb{E}[X_0] = 0$):
 - `ProbabilityTheory.ibragimov_variance_pos`, `ProbabilityTheory.ibragimov_variance_ratio_mul_nat`,
   `ProbabilityTheory.ibragimov_variance_almost_mono`,
   `ProbabilityTheory.ibragimov_isSlowlyVarying_variance_div`: Ibragimov's variance theorem.
+
+## References
+
+* Muneya Matsui, *Can we further improve the central limit theorem for stationary $ρ$-mixing
+  sequences $?$*, arXiv:2609.04638 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

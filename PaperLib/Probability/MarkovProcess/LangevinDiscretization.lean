@@ -21,7 +21,8 @@ import Mathlib.Probability.Kernel.MeasurableIntegral
 import TauCeti.InformationTheory.KullbackLeibler.Pinsker
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.Distributions.Gaussian.Affine
-import TauCeti.Probability.Distributions.Gaussian.Sum
+import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 
 /-!
 # Langevin Discretization and Durmus--Moulines Total-Variation Bound
@@ -409,7 +410,7 @@ private lemma solvesOverdampedLangevin_rescaledPath {d : ℕ}
       ⟨fun u : unitInterval ↦
           c⁻¹ • pathwiseFlow (-g) (fun s ↦ √2 • w s) x₀ (T * (u : ℝ)),
         ((continuous_pathwiseFlow (-g) (hw_cont.const_smul √2) x₀).comp
-          (continuous_subtype_val.const_mul T)).const_smul c⁻¹⟩
+          (continuous_subtypeVal.const_mul T)).const_smul c⁻¹⟩
     SolvesOverdampedLangevin (-g_T) (√2) (c⁻¹ • x₀) W_path Z_path := by
   intro c g_T Z_path u
   have hc_pos : 0 < c := Real.sqrt_pos.mpr hT
@@ -466,7 +467,7 @@ private lemma integral_pathwiseFlow_eq_wiener {d : ℕ}
     fun i ↦ isPreBrownianReal_rescaledCoord hB hT i
   have hcont : ∀ i : Fin d, ∀ a, Continuous (fun u : ℝ≥0 ↦ B_scaled i u a) := fun i a ↦
     continuous_const.mul ((PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) i).comp
-      ((hB.continuous_path a).comp (continuous_const.mul continuous_subtype_val)))
+      ((hB.continuous_path a).comp (continuous_const.mul NNReal.continuous_coe)))
   let W : canonicalBrownianSpace d → (Fin d → C(unitInterval, ℝ)) :=
     fun a i ↦ unitIntervalRestrict (B_scaled i) (hcont i) a
   have hW_coord : ∀ i : Fin d,

@@ -85,6 +85,8 @@ All results in this module are proved strictly under standard Lean axioms
   2017, `doi:10.1142/9876`.
 * J. Hong and S.-J. Kang, *Introduction to Quantum Groups and Crystal Bases*, Grad. Stud. Math. 42,
   Amer. Math. Soc., 2002, `doi:10.1090/gsm/042`.
+* Ghislain Fourier, *Makhlin polytopes are Demazure string polytopes*, arXiv:2608.23431 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,13 +104,14 @@ def cflLinearMatrix (n : ℕ) : Matrix (FFLVIdx n) (FFLVIdx n) ℤ :=
   Matrix.of fun c₁ c₂ ↦
     if c₂.isShortDiag then
       if c₁.col = c₂.col then
-        if c₁.row.1 = c₂.row.1 then -1
-        else if c₁.row.1 < c₂.row.1 then -2 else 0
+        if c₁.row.val = c₂.row.val then -1
+        else if c₁.row.val < c₂.row.val then -2 else 0
       else 0
     else
-      if c₁.col = c₂.col ∧ c₁.row.1 ≤ c₂.row.1 then -1
-      else if c₁.row = c₂.row ∧ c₂.col.1 < c₁.col.1 ∧ c₁.col.1 < 2 * n - 2 - c₂.row.1 then -1
-      else if c₁.col.1 = 2 * n - 2 - c₂.row.1 ∧ c₁.row.1 ≤ c₂.row.1 then -1
+      if c₁.col = c₂.col ∧ c₁.row.val ≤ c₂.row.val then -1
+      else if c₁.row = c₂.row ∧ c₂.col.val < c₁.col.val ∧
+          c₁.col.val < 2 * n - 2 - c₂.row.val then -1
+      else if c₁.col.val = 2 * n - 2 - c₂.row.val ∧ c₁.row.val ≤ c₂.row.val then -1
       else 0
 
 /-- Entrywise evaluation formula for `PaperLib.DemazureString.cflLinearMatrix n`. -/
@@ -116,13 +119,14 @@ theorem cflLinearMatrix_apply (n : ℕ) (c₁ c₂ : FFLVIdx n) :
     cflLinearMatrix n c₁ c₂ =
       if c₂.isShortDiag then
         if c₁.col = c₂.col then
-          if c₁.row.1 = c₂.row.1 then -1
-          else if c₁.row.1 < c₂.row.1 then -2 else 0
+          if c₁.row.val = c₂.row.val then -1
+          else if c₁.row.val < c₂.row.val then -2 else 0
         else 0
       else
-        if c₁.col = c₂.col ∧ c₁.row.1 ≤ c₂.row.1 then -1
-        else if c₁.row = c₂.row ∧ c₂.col.1 < c₁.col.1 ∧ c₁.col.1 < 2 * n - 2 - c₂.row.1 then -1
-        else if c₁.col.1 = 2 * n - 2 - c₂.row.1 ∧ c₁.row.1 ≤ c₂.row.1 then -1
+        if c₁.col = c₂.col ∧ c₁.row.val ≤ c₂.row.val then -1
+        else if c₁.row = c₂.row ∧ c₂.col.val < c₁.col.val ∧
+            c₁.col.val < 2 * n - 2 - c₂.row.val then -1
+        else if c₁.col.val = 2 * n - 2 - c₂.row.val ∧ c₁.row.val ≤ c₂.row.val then -1
         else 0 := (rfl)
 
 /-- Every entry of `PaperLib.DemazureString.cflLinearMatrix n` lies in `{0, -1, -2}`. -/
@@ -137,7 +141,7 @@ theorem cflLinearMatrix_shortDiag_col (n : ℕ) (c₁ : FFLVIdx n) {c₂ : FFLVI
     (hc₂ : c₂.isShortDiag) :
     cflLinearMatrix n c₁ c₂ =
       if c₁ = c₂ then -1
-      else if c₁.col = c₂.col ∧ c₁.row.1 < c₂.row.1 then -2
+      else if c₁.col = c₂.col ∧ c₁.row.val < c₂.row.val then -2
       else 0 := by
   dsimp only [cflLinearMatrix, Matrix.of_apply]
   rw [ite_eq_left hc₂]
@@ -147,9 +151,9 @@ theorem cflLinearMatrix_shortDiag_col (n : ℕ) (c₁ : FFLVIdx n) {c₂ : FFLVI
   · rw [ite_eq_right heq]
     by_cases hcol : c₁.col = c₂.col
     · rw [ite_eq_left hcol]
-      have hrow_ne : c₁.row.1 ≠ c₂.row.1 := fun h ↦ heq (FFLVIdx.ext (Fin.ext h) hcol)
+      have hrow_ne : c₁.row.val ≠ c₂.row.val := fun h ↦ heq (FFLVIdx.ext (Fin.ext h) hcol)
       rw [ite_eq_right hrow_ne]
-      by_cases hlt : c₁.row.1 < c₂.row.1
+      by_cases hlt : c₁.row.val < c₂.row.val
       · rw [ite_eq_left hlt, ite_eq_left ⟨hcol, hlt⟩]
       · rw [ite_eq_right hlt, ite_eq_right (by rintro ⟨_, hlt'⟩; exact hlt hlt')]
     · rw [ite_eq_right hcol, ite_eq_right (by rintro ⟨hcol', _⟩; exact hcol hcol')]
@@ -158,9 +162,10 @@ theorem cflLinearMatrix_shortDiag_col (n : ℕ) (c₁ : FFLVIdx n) {c₂ : FFLVI
 theorem cflLinearMatrix_not_isShortDiag_col (n : ℕ) (c₁ : FFLVIdx n) {c₂ : FFLVIdx n}
     (hc₂ : ¬ c₂.isShortDiag) :
     cflLinearMatrix n c₁ c₂ =
-      if c₁.col = c₂.col ∧ c₁.row.1 ≤ c₂.row.1 then -1
-      else if c₁.row = c₂.row ∧ c₂.col.1 < c₁.col.1 ∧ c₁.col.1 < 2 * n - 2 - c₂.row.1 then -1
-      else if c₁.col.1 = 2 * n - 2 - c₂.row.1 ∧ c₁.row.1 ≤ c₂.row.1 then -1
+      if c₁.col = c₂.col ∧ c₁.row.val ≤ c₂.row.val then -1
+      else if c₁.row = c₂.row ∧ c₂.col.val < c₁.col.val ∧
+          c₁.col.val < 2 * n - 2 - c₂.row.val then -1
+      else if c₁.col.val = 2 * n - 2 - c₂.row.val ∧ c₁.row.val ≤ c₂.row.val then -1
       else 0 := by
   rw [cflLinearMatrix_apply, ite_eq_right hc₂]
 
@@ -192,24 +197,24 @@ theorem isUpperTriangular_cflLinearMatrix (n : ℕ) :
   · rw [ite_eq_right hs]
     rw [FFLVIdx.isShortDiag_iff] at hs
     rcases hlt with hcol | ⟨hcol_eq, hrow⟩
-    · have hcol_lt : c₁.col.1 < c₂.col.1 := Fin.lt_def.mp hcol
-      have h1 : ¬ (c₁.col = c₂.col ∧ c₁.row.1 ≤ c₂.row.1) := fun ⟨h, _⟩ ↦
+    · have hcol_lt : c₁.col.val < c₂.col.val := Fin.lt_def.mp hcol
+      have h1 : ¬ (c₁.col = c₂.col ∧ c₁.row.val ≤ c₂.row.val) := fun ⟨h, _⟩ ↦
         absurd (congrArg Fin.val h) (by omega)
-      have h2 : ¬ (c₁.row = c₂.row ∧ c₂.col.1 < c₁.col.1 ∧
-          c₁.col.1 < 2 * n - 2 - c₂.row.1) := fun ⟨_, hlt', _⟩ ↦
+      have h2 : ¬ (c₁.row = c₂.row ∧ c₂.col.val < c₁.col.val ∧
+          c₁.col.val < 2 * n - 2 - c₂.row.val) := fun ⟨_, hlt', _⟩ ↦
         absurd hlt' (not_lt_of_gt hcol_lt)
-      have h3 : ¬ (c₁.col.1 = 2 * n - 2 - c₂.row.1 ∧ c₁.row.1 ≤ c₂.row.1) := by
+      have h3 : ¬ (c₁.col.val = 2 * n - 2 - c₂.row.val ∧ c₁.row.val ≤ c₂.row.val) := by
         rintro ⟨heq, _⟩
         omega
       rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right h3]
     · have hcol' : c₁.col = c₂.col := hcol_eq.symm
-      have hrow' : c₂.row.1 < c₁.row.1 := Fin.lt_def.mp hrow
-      have h1 : ¬ (c₁.col = c₂.col ∧ c₁.row.1 ≤ c₂.row.1) := fun ⟨_, h⟩ ↦
+      have hrow' : c₂.row.val < c₁.row.val := Fin.lt_def.mp hrow
+      have h1 : ¬ (c₁.col = c₂.col ∧ c₁.row.val ≤ c₂.row.val) := fun ⟨_, h⟩ ↦
         absurd h (not_le_of_gt hrow')
-      have h2 : ¬ (c₁.row = c₂.row ∧ c₂.col.1 < c₁.col.1 ∧
-          c₁.col.1 < 2 * n - 2 - c₂.row.1) := fun ⟨_, h, _⟩ ↦ by
+      have h2 : ¬ (c₁.row = c₂.row ∧ c₂.col.val < c₁.col.val ∧
+          c₁.col.val < 2 * n - 2 - c₂.row.val) := fun ⟨_, h, _⟩ ↦ by
         rw [hcol'] at h; exact Nat.lt_irrefl _ h
-      have h3 : ¬ (c₁.col.1 = 2 * n - 2 - c₂.row.1 ∧ c₁.row.1 ≤ c₂.row.1) := fun ⟨_, h⟩ ↦
+      have h3 : ¬ (c₁.col.val = 2 * n - 2 - c₂.row.val ∧ c₁.row.val ≤ c₂.row.val) := fun ⟨_, h⟩ ↦
         absurd h (not_le_of_gt hrow')
       rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right h3]
 
@@ -238,17 +243,17 @@ noncomputable def cflLinearGL (n : ℕ) : Matrix.GeneralLinearGroup (FFLVIdx n) 
 /-- Fundamental translation vector `t_{n, ω_i} : FFLVIdx n → ℤ` (Cleusters--Fourier--Lerner,
 2024, Definition 4.5) at the `i`-th fundamental weight (`0 ≤ i < n`). -/
 def cflFundamentalTranslation (n : ℕ) (i : Fin n) (c : FFLVIdx n) : ℤ :=
-  if c.row.1 ≤ i.1 ∧ i.1 ≤ c.col.1 then
+  if c.row.val ≤ i.val ∧ i.val ≤ c.col.val then
     if c.isShortDiag then 1
-    else if 2 * n - 2 ≤ c.col.1 + i.1 then 2 else 1
+    else if 2 * n - 2 ≤ c.col.val + i.val then 2 else 1
   else 0
 
 /-- Definitional characterization of `PaperLib.DemazureString.cflFundamentalTranslation`. -/
 theorem cflFundamentalTranslation_def (n : ℕ) (i : Fin n) (c : FFLVIdx n) :
     cflFundamentalTranslation n i c =
-      if c.row.1 ≤ i.1 ∧ i.1 ≤ c.col.1 then
+      if c.row.val ≤ i.val ∧ i.val ≤ c.col.val then
         if c.isShortDiag then 1
-        else if 2 * n - 2 ≤ c.col.1 + i.1 then 2 else 1
+        else if 2 * n - 2 ≤ c.col.val + i.val then 2 else 1
       else 0 := (rfl)
 
 /-- At the last fundamental weight `ω_{n-1}` (`i = n - 1`), `t_{n, ω_{n-1}}` equals `1` on
@@ -256,18 +261,18 @@ short-diagonal coordinates `c.isShortDiag` and lies in `{0, 2}` off the short di
 theorem cflFundamentalTranslation_last {n : ℕ} (hn : 0 < n) (c : FFLVIdx n) :
     cflFundamentalTranslation n ⟨n - 1, Nat.sub_lt hn one_pos⟩ c =
       if c.isShortDiag then 1
-      else if n - 1 ≤ c.col.1 then 2 else 0 := by
+      else if n - 1 ≤ c.col.val then 2 else 0 := by
   rw [cflFundamentalTranslation_def]
-  have hrow : c.row.1 ≤ n - 1 := Nat.le_pred_of_lt c.row.isLt
+  have hrow : c.row.val ≤ n - 1 := Nat.le_pred_of_lt c.row.isLt
   by_cases hs : c.isShortDiag
-  · have hs' : c.row.1 + c.col.1 = 2 * n - 2 := by rwa [FFLVIdx.isShortDiag_iff] at hs
-    have hcol : n - 1 ≤ c.col.1 := by omega
+  · have hs' : c.row.val + c.col.val = 2 * n - 2 := by rwa [FFLVIdx.isShortDiag_iff] at hs
+    have hcol : n - 1 ≤ c.col.val := by omega
     simp only [FFLVIdx.isShortDiag_iff, hrow, hcol, hs', and_self, ↓reduceIte]
-  · have hs' : c.row.1 + c.col.1 ≠ 2 * n - 2 := fun h ↦ by
+  · have hs' : c.row.val + c.col.val ≠ 2 * n - 2 := fun h ↦ by
       apply hs
       rwa [FFLVIdx.isShortDiag_iff]
-    by_cases hcol : n - 1 ≤ c.col.1
-    · have h2n : 2 * n - 2 ≤ c.col.1 + (n - 1) := by omega
+    by_cases hcol : n - 1 ≤ c.col.val
+    · have h2n : 2 * n - 2 ≤ c.col.val + (n - 1) := by omega
       simp only [FFLVIdx.isShortDiag_iff, hrow, hcol, hs', h2n, and_self, ↓reduceIte]
     · simp only [FFLVIdx.isShortDiag_iff, hcol, hs', and_false, ↓reduceIte]
 
@@ -295,25 +300,25 @@ theorem cflTranslation_apply (n : ℕ) (μ : Fin n → ℤ) (c : FFLVIdx n) :
 /-- Odd-indexed weight lift `ω_i ↦ ω_{2i}` (0-based `i ↦ 2 * i`) as an additive homomorphism
 `(Fin n → ℤ) →+ (Fin (2 * n - 1) → ℤ)`. -/
 def cflLiftWeight (n : ℕ) : (Fin n → ℤ) →+ (Fin (2 * n - 1) → ℤ) where
-  toFun μ k := if _hk : Even k.1 then μ ⟨k.1 / 2, by have := k.isLt; omega⟩ else 0
+  toFun μ k := if _hk : Even k.val then μ ⟨k.val / 2, by have := k.isLt; omega⟩ else 0
   map_zero' := by ext k; split_ifs <;> rfl
   map_add' μ₁ μ₂ := by
     ext k
-    by_cases hk : Even k.1 <;> simp [hk]
+    by_cases hk : Even k.val <;> simp [hk]
 
 @[simp, grind =] theorem cflLiftWeight_even (n : ℕ) (μ : Fin n → ℤ) (i : Fin n) :
-    cflLiftWeight n μ ⟨2 * i.1, by have := i.isLt; omega⟩ = μ i := by
+    cflLiftWeight n μ ⟨2 * i.val, by have := i.isLt; omega⟩ = μ i := by
   dsimp only [cflLiftWeight, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
-  rw [dite_eq_left_iff.mpr fun hnot ↦ absurd (even_two_mul i.1) hnot]
+  rw [dite_eq_left_iff.mpr fun hnot ↦ absurd (even_two_mul i.val) hnot]
   congr 1
   exact Fin.ext (by simp)
 
 @[simp, grind =] theorem cflLiftWeight_odd (n : ℕ) (μ : Fin n → ℤ) (i : Fin n)
-    (hi : 2 * i.1 + 1 < 2 * n - 1) :
-    cflLiftWeight n μ ⟨2 * i.1 + 1, hi⟩ = 0 := by
+    (hi : 2 * i.val + 1 < 2 * n - 1) :
+    cflLiftWeight n μ ⟨2 * i.val + 1, hi⟩ = 0 := by
   dsimp only [cflLiftWeight, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
   exact dite_eq_right_iff.mpr fun he ↦
-    absurd he (Nat.not_even_iff_odd.mpr (odd_two_mul_add_one i.1))
+    absurd he (Nat.not_even_iff_odd.mpr (odd_two_mul_add_one i.val))
 
 /-- Weight dominance preservation for `PaperLib.DemazureString.cflLiftWeight` into type
 `B_{2n-1}`. -/
@@ -355,11 +360,11 @@ theorem cflLiftWeight_mem_typeCDominantChamber {n : ℕ} {μ : Fin n → ℤ} (h
 `i < n - 1` and preserves the last coordinate `n - 1`. -/
 theorem bcSimilarityWeight_cflLiftWeight (n : ℕ) (μ : Fin n → ℤ) :
     bcSimilarityWeight (2 * n - 1) (cflLiftWeight n μ) =
-      cflLiftWeight n (fun i ↦ if i.1 + 1 < n then 2 * μ i else μ i) := by
+      cflLiftWeight n (fun i ↦ if i.val + 1 < n then 2 * μ i else μ i) := by
   ext k
   rw [bcSimilarityWeight_apply, bcSimilarityFactor_def]
   dsimp only [cflLiftWeight, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
-  by_cases he : Even k.1
+  by_cases he : Even k.val
   · rw [dite_eq_left_iff.mpr (fun hnot ↦ absurd he hnot),
       dite_eq_left_iff.mpr (fun hnot ↦ absurd he hnot)]
     obtain ⟨j, hj⟩ := he

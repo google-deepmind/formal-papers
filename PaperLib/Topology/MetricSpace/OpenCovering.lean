@@ -26,13 +26,18 @@ isometry transfer, and nontrivial witnesses on $\mathbb{R}$ and $\mathbb{N} \to_
 ## Main declarations
 
 * `Metric.internalOpenCoveringNumber`, `Metric.internalOpenCoveringNumber_def`,
+  `Metric.internalOpenCoveringNumber_eq_iInf_encard`,
   `Metric.internalOpenCoveringNumber_empty`, `Metric.internalOpenCoveringNumber_singleton`,
   `Metric.internalOpenCoveringNumber_singleton_of_nonpos`,
   `Metric.internalOpenCoveringNumber_eq_zero`, `Metric.internalOpenCoveringNumber_pos_iff`,
   `Metric.internalOpenCoveringNumber_le_card_of_cover`,
+  `Metric.internalOpenCoveringNumber_le_encard`,
+  `Metric.internalOpenCoveringNumber_le_encard_self`,
+  `Metric.internalOpenCoveringNumber_eq_one_of_diam_lt`,
   `Metric.exists_finset_subset_ball_cover_of_internalOpenCoveringNumber_le`,
   `Metric.exists_finset_subset_ball_cover_of_internalOpenCoveringNumber_lt_top`,
-  `Metric.internalOpenCoveringNumber_anti_radius`: internal open-ball covering numbers.
+  `Metric.internalOpenCoveringNumber_anti_radius`,
+  `Metric.internalOpenCoveringNumber_le_of_dist_le`: internal open-ball covering numbers.
 * `Metric.openCoveringNumber_le_internalOpenCoveringNumber`,
   `Metric.internalOpenCoveringNumber_le_openCoveringNumber_half`,
   `Metric.internalOpenCoveringNumber_mono_set_half`,
@@ -42,6 +47,7 @@ isometry transfer, and nontrivial witnesses on $\mathbb{R}$ and $\mathbb{N} \to_
   `Metric.openCoveringNumber_le_externalCoveringNumber_half`,
   `Metric.internalOpenCoveringNumber_le_externalCoveringNumber_third`,
   `Metric.coveringNumber_le_internalOpenCoveringNumber`,
+  `Metric.internalOpenCoveringNumber_le_coveringNumber_half`,
   `Metric.internalOpenCoveringNumber_le_coveringNumber_third`,
   `Isometry.internalOpenCoveringNumber_image`, `Metric.internalOpenCoveringNumber_subtype_image`,
   `Metric.totallyBounded_iff_forall_openCoveringNumber_lt_top`,
@@ -70,9 +76,14 @@ isometry transfer, and nontrivial witnesses on $\mathbb{R}$ and $\mathbb{N} \to_
   `Metric.not_totallyBounded_ball_boundedContinuousFunction_nat_real`,
   `Metric.localEntropyLinteg_ball_boundedContinuousFunction_nat_real`,
   `Metric.not_hasBoundedLocalEntropy_boundedContinuousFunction_nat_real`: concrete witnesses.
+
+## References
+
+* Chang Jun Im, Jeong Min Jeon, Byeong U. Park, *A note on a local entropy condition in the
+  Wasserstein space*, arXiv:2609.08403 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set
 open scoped BoundedContinuousFunction ENNReal NNReal Topology
@@ -88,6 +99,7 @@ variable {X : Type*} [PseudoMetricSpace X]
 /-- The internal open-ball covering number of a subset `A` of a pseudometric space `X` at
 radius `ρ`: the infimum in `ℕ∞` of the cardinalities of finite subsets `s ⊆ A` whose open
 `ρ`-balls cover `A` (equal to `⊤` when no finite internal cover exists). -/
+@[expose]
 noncomputable def internalOpenCoveringNumber (A : Set X) (ρ : ℝ) : ℕ∞ :=
   ⨅ (s : Finset X) (_ : (s : Set X) ⊆ A) (_ : A ⊆ ⋃ x ∈ s, ball x ρ), (s.card : ℕ∞)
 
@@ -108,6 +120,37 @@ lemma internalOpenCoveringNumber_le_card_of_cover {A : Set X} {ρ : ℝ} {s : Fi
     (hsub : (s : Set X) ⊆ A) (hcov : A ⊆ ⋃ x ∈ s, ball x ρ) :
     internalOpenCoveringNumber A ρ ≤ s.card :=
   (iInf₂_le s hsub).trans (iInf_le _ hcov)
+
+/-- Equivalent formulation of `Metric.internalOpenCoveringNumber` as an infimum of `E.encard`
+over all subsets `E ⊆ A` whose open `ρ`-balls cover `A`. -/
+theorem internalOpenCoveringNumber_eq_iInf_encard (A : Set X) (ρ : ℝ) :
+    internalOpenCoveringNumber A ρ =
+      ⨅ (E : Set X) (_ : E ⊆ A) (_ : A ⊆ ⋃ x ∈ E, ball x ρ), E.encard := by
+  refine le_antisymm ?_ ?_
+  · refine le_iInf₂ fun E hEA ↦ le_iInf fun hEcov ↦ ?_
+    by_cases hfin : E.Finite
+    · refine (internalOpenCoveringNumber_le_card_of_cover ?_ ?_).trans_eq
+        hfin.encard_eq_coe_toFinset_card.symm
+      · simpa [hfin.coe_toFinset] using hEA
+      · simpa [hfin.coe_toFinset] using hEcov
+    · rw [Set.Infinite.encard_eq hfin]
+      exact le_top
+  · refine le_iInf₂ fun s hsA ↦ le_iInf fun hscov ↦ ?_
+    exact ((iInf₂_le (s : Set X) hsA).trans (iInf_le _ (by simpa using hscov))).trans_eq
+      (Set.encard_coe_eq_coe_finsetCard s)
+
+/-- Any internal open `ρ`-cover `E ⊆ A` bounds `Metric.internalOpenCoveringNumber A ρ` by
+`E.encard`. -/
+theorem internalOpenCoveringNumber_le_encard {A E : Set X} {ρ : ℝ} (hE : E ⊆ A)
+    (hcov : A ⊆ ⋃ x ∈ E, ball x ρ) : internalOpenCoveringNumber A ρ ≤ E.encard :=
+  (internalOpenCoveringNumber_eq_iInf_encard A ρ).symm ▸ (iInf₂_le E hE).trans (iInf_le _ hcov)
+
+/-- For `0 < ρ`, covering `A` by open `ρ`-balls centered at its own points gives
+`internalOpenCoveringNumber A ρ ≤ A.encard`. -/
+theorem internalOpenCoveringNumber_le_encard_self {ρ : ℝ} (hρ : 0 < ρ) (A : Set X) :
+    internalOpenCoveringNumber A ρ ≤ A.encard :=
+  internalOpenCoveringNumber_le_encard Subset.rfl fun y hy ↦
+    mem_iUnion₂.mpr ⟨y, hy, mem_ball_self hρ⟩
 
 /-- If `internalOpenCoveringNumber A ρ ≤ n` for `n : ℕ`, then `A` is covered by at most `n` open
 `ρ`-balls centered in `A`. -/
@@ -169,12 +212,42 @@ lemma internalOpenCoveringNumber_singleton_of_nonpos (x : X) {ρ : ℝ} (hρ : �
     internalOpenCoveringNumber ({x} : Set X) ρ = ⊤ :=
   internalOpenCoveringNumber_eq_top_of_nonpos (singleton_nonempty x) hρ
 
+/-- Any nonempty bounded set of diameter strictly less than `ρ` has internal open covering number
+`1`. -/
+theorem internalOpenCoveringNumber_eq_one_of_diam_lt {ρ : ℝ} {A : Set X} (_hρ : 0 < ρ)
+    (hA : A.Nonempty) (hbdd : Bornology.IsBounded A) (hdiam : diam A < ρ) :
+    internalOpenCoveringNumber A ρ = 1 := by
+  obtain ⟨a, ha⟩ := hA
+  refine le_antisymm ?_ (Order.one_le_iff_pos.mpr (internalOpenCoveringNumber_pos_iff.mpr ⟨a, ha⟩))
+  have hcov : A ⊆ ⋃ x ∈ ({a} : Finset X), ball x ρ := fun y hy ↦
+    mem_iUnion₂.mpr ⟨a, Finset.mem_singleton_self a,
+      mem_ball.mpr ((dist_le_diam_of_mem hbdd hy ha).trans_lt hdiam)⟩
+  simpa using internalOpenCoveringNumber_le_card_of_cover (s := ({a} : Finset X))
+    (by simpa using ha) hcov
+
 /-- Radius antitonicity of `Metric.internalOpenCoveringNumber`. -/
 lemma internalOpenCoveringNumber_anti_radius {A : Set X} {ρ₁ ρ₂ : ℝ} (hρ : ρ₁ ≤ ρ₂) :
     internalOpenCoveringNumber A ρ₂ ≤ internalOpenCoveringNumber A ρ₁ :=
   le_iInf₂ fun _ hs ↦ le_iInf fun hcov ↦
     internalOpenCoveringNumber_le_card_of_cover hs
       (hcov.trans (iUnion₂_mono fun _ _ ↦ ball_subset_ball hρ))
+
+/-- Pointwise domination of pseudometrics `d₀ ≤ d₁` implies `Metric.internalOpenCoveringNumber`
+monotonicity with respect to `d₀` and `d₁`. -/
+theorem internalOpenCoveringNumber_le_of_dist_le {X : Type*} (d₀ d₁ : PseudoMetricSpace X)
+    (hd : ∀ x y : X, @dist X d₀.toDist x y ≤ @dist X d₁.toDist x y)
+    {ρ : ℝ} {A : Set X} :
+    @internalOpenCoveringNumber X d₀ A ρ ≤ @internalOpenCoveringNumber X d₁ A ρ := by
+  rw [@internalOpenCoveringNumber_def X d₁ A ρ]
+  refine le_iInf₂ fun s hsA ↦ le_iInf fun hscov ↦ ?_
+  refine @internalOpenCoveringNumber_le_card_of_cover X d₀ A ρ s hsA fun y hy ↦ ?_
+  rcases mem_iUnion₂.mp (hscov hy) with ⟨x, hxs, hyx⟩
+  have hyx₁ : @dist X d₁.toDist y x < ρ := by
+    let _ := d₁
+    exact mem_ball.mp hyx
+  refine mem_iUnion₂.mpr ⟨x, hxs, ?_⟩
+  let _ := d₀
+  exact mem_ball.mpr ((hd y x).trans_lt hyx₁)
 
 end InternalOpenCovering
 
@@ -197,7 +270,7 @@ theorem internalOpenCoveringNumber_le_openCoveringNumber_half {A : Set X} {ρ : 
   rw [openCoveringNumber_def]
   refine le_iInf₂ fun s hs_cov ↦ ?_
   let s₀ : Finset X := s.filter fun y ↦ ∃ a : X, a ∈ A ∧ dist a y < ρ / 2
-  choose f hfA hfd using fun y : s₀ ↦ (Finset.mem_filter.mp y.2).2
+  choose f hfA hfd using fun y : s₀ ↦ (Finset.mem_filter.mp y.property).2
   let t : Finset X := s₀.attach.image f
   have ht_sub : (t : Set X) ⊆ A := by
     rw [Finset.coe_image]; rintro _ ⟨y, -, rfl⟩; exact hfA y
@@ -287,7 +360,7 @@ theorem internalOpenCoveringNumber_le_externalCoveringNumber_third {A : Set X} {
   obtain ⟨C, hC_card, hC_cov⟩ := exists_finset_isCover_of_externalCoveringNumber_lt_top hlt
   rw [isCover_iff_subset_iUnion_closedBall, Real.coe_toNNReal (ρ / 3) (by positivity)] at hC_cov
   let s₀ : Finset X := C.filter fun c ↦ ∃ a : X, a ∈ A ∧ dist a c ≤ ρ / 3
-  choose f hfA hfd using fun c : s₀ ↦ (Finset.mem_filter.mp c.2).2
+  choose f hfA hfd using fun c : s₀ ↦ (Finset.mem_filter.mp c.property).2
   let t : Finset X := s₀.attach.image f
   have ht_sub : (t : Set X) ⊆ A := by
     rw [Finset.coe_image]; rintro _ ⟨c, -, rfl⟩; exact hfA c
@@ -312,6 +385,16 @@ theorem coveringNumber_le_internalOpenCoveringNumber {A : Set X} {ρ : ℝ} (hρ
     rw [isCover_iff_subset_iUnion_closedBall, Real.coe_toNNReal ρ hρ]
     exact hs_cov.trans (iUnion₂_mono fun _ _ ↦ ball_subset_closedBall)
   exact (hcov.coveringNumber_le_encard hs_sub).trans_eq (Set.encard_coe_eq_coe_finsetCard s)
+
+/-- `Metric.internalOpenCoveringNumber A ρ` is at most Mathlib's internal closed-ball covering
+number `Metric.coveringNumber (Real.toNNReal (ρ / 2)) A` for `0 < ρ`. -/
+theorem internalOpenCoveringNumber_le_coveringNumber_half {A : Set X} {ρ : ℝ} (hρ : 0 < ρ) :
+    internalOpenCoveringNumber A ρ ≤ coveringNumber (Real.toNNReal (ρ / 2)) A := by
+  refine le_iInf₂ fun E hEA ↦ le_iInf fun hE_cov ↦ ?_
+  rw [isCover_iff_subset_iUnion_closedBall, Real.coe_toNNReal _ (half_pos hρ).le] at hE_cov
+  have hcov : A ⊆ ⋃ x ∈ E, ball x ρ :=
+    hE_cov.trans (iUnion₂_mono fun _ _ ↦ closedBall_subset_ball (half_lt_self hρ))
+  exact internalOpenCoveringNumber_le_encard hEA hcov
 
 /-- `Metric.internalOpenCoveringNumber A ρ` is at most Mathlib's internal closed-ball covering
 number `Metric.coveringNumber (Real.toNNReal (ρ / 3)) A` for `0 < ρ`. -/
@@ -340,7 +423,7 @@ theorem _root_.Isometry.internalOpenCoveringNumber_image {Y : Type*} [PseudoMetr
       (Nat.cast_le.mpr Finset.card_image_le)
   · rw [internalOpenCoveringNumber_def]
     refine le_iInf₂ fun t ht_sub ↦ le_iInf fun ht_cov ↦ ?_
-    choose g hgA hgf using fun y : t ↦ ht_sub y.2
+    choose g hgA hgf using fun y : t ↦ ht_sub y.property
     let s : Finset X := t.attach.image g
     have hs_sub : (s : Set X) ⊆ A := by
       rw [Finset.coe_image]; rintro _ ⟨y, -, rfl⟩; exact hgA y
@@ -355,7 +438,7 @@ theorem _root_.Isometry.internalOpenCoveringNumber_image {Y : Type*} [PseudoMetr
 /-- Invariance of `Metric.internalOpenCoveringNumber` under subspace inclusion `Subtype.val`. -/
 theorem internalOpenCoveringNumber_subtype_image {S : Set X} (A : Set S) (ρ : ℝ) :
     internalOpenCoveringNumber ((Subtype.val '' A) : Set X) ρ = internalOpenCoveringNumber A ρ :=
-  isometry_subtype_coe.internalOpenCoveringNumber_image A ρ
+  isometry_subtypeVal.internalOpenCoveringNumber_image A ρ
 
 /-- Total boundedness of `A` is equivalent to finiteness of `Metric.openCoveringNumber A ρ` at
 every positive radius `ρ > 0`. -/
@@ -389,6 +472,7 @@ variable {X : Type*} [PseudoMetricSpace X]
 
 /-- The local metric entropy integrand $\sqrt{1 + \log N_{\mathrm{int}}(A, r)}$ on $\mathbb{R}$,
 where $N_{\mathrm{int}}(A, r)$ is projected via `ENat.toNat`. -/
+@[expose]
 noncomputable def localEntropyIntegrand (A : Set X) (r : ℝ) : ℝ :=
   √(1 + Real.log ((internalOpenCoveringNumber A r).toNat : ℝ))
 
@@ -441,6 +525,7 @@ lemma localEntropyIntegrand_antiOn_Ioi {A : Set X} (hA : TotallyBounded A) :
 /-- The local metric entropy integral around `m : X` at scale `δ : ℝ`:
 $H(m, \delta) = \int_0^1 \sqrt{1 + \log N_{\mathrm{int}}(B(m, \delta), \delta \varepsilon)}\,
 d\varepsilon$. -/
+@[expose]
 noncomputable def localEntropyIntegral (m : X) (δ : ℝ) : ℝ :=
   ∫ ε in (0 : ℝ)..1, localEntropyIntegrand (ball m δ) (δ * ε)
 
@@ -463,6 +548,7 @@ theorem localEntropyIntegral_eq_half_integral_zero_two (m : X) (δ : ℝ) :
 
 /-- Extended-real local metric entropy Lebesgue integral on `(0, 1]`, mapping infinite covering
 numbers directly to `⊤` so non-totally-bounded balls are never masked by `ENat.toNat`. -/
+@[expose]
 noncomputable def localEntropyLinteg (m : X) (δ : ℝ) : ℝ≥0∞ :=
   ∫⁻ ε in Ioc (0 : ℝ) 1,
     match internalOpenCoveringNumber (ball m δ) (δ * ε) with
@@ -643,6 +729,7 @@ theorem mul_sqrt_one_add_log_le_localEntropyIntegral {m : X} {δ ε₀ : ℝ} {L
 
 /-- A point `m : X` has *bounded local entropy* if the extended-real local metric entropy integral
 `localEntropyLinteg m δ` is bounded by a finite constant as `δ → 0⁺`. -/
+@[expose]
 def HasBoundedLocalEntropy (m : X) : Prop :=
   ∃ C : ℝ, ∀ᶠ δ in 𝓝[>] (0 : ℝ), localEntropyLinteg m δ ≤ ENNReal.ofReal C
 

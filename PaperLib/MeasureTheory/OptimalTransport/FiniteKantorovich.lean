@@ -71,6 +71,10 @@ calculus of `PaperLib.MeasureTheory.OptimalTransport.FiniteProbMonad` and the di
   `OptimalTransport.FiniteProbMeasure.tvDist_eq_dist_discreteMetric`,
   `OptimalTransport.FiniteProbMeasure.supportMaxDist`,
   `OptimalTransport.FiniteProbMeasure.dist_le_supportMaxDist_mul_tvDist`.
+
+## References
+
+* Bart Jacobs, *Drawing with Distance*, arXiv:2405.18182 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -383,16 +387,16 @@ theorem abs_integral_sub_le_dist (μ ν : FiniteProbMeasure X) {q : X → ℝ}
 
 private noncomputable def restrictToSupportPMF {Y : Type*} {S : Finset Y}
     (η : FiniteProbMeasure Y) (hη : η.support ⊆ S) : PMF S :=
-  PMF.ofFintype (fun x : S ↦ ENNReal.ofReal (η.toFun x.1)) <| by
-    rw [← ENNReal.ofReal_sum_of_nonneg (fun x _ ↦ η.nonneg x.1)]
-    have hsum : ∑ x : S, η.toFun x.1 = ∑ x ∈ S, η.toFun x :=
+  PMF.ofFintype (fun x : S ↦ ENNReal.ofReal (η.toFun x.val)) <| by
+    rw [← ENNReal.ofReal_sum_of_nonneg (fun x _ ↦ η.nonneg x.val)]
+    have hsum : ∑ x : S, η.toFun x.val = ∑ x ∈ S, η.toFun x :=
       Finset.sum_coe_sort S (fun x ↦ η.toFun x)
     rw [hsum, η.sum_eq_one_of_support_subset hη, ENNReal.ofReal_one]
 
 private lemma toReal_restrictToSupportPMF {Y : Type*} {S : Finset Y} (η : FiniteProbMeasure Y)
     (hη : η.support ⊆ S) (x : S) :
-    (restrictToSupportPMF η hη x).toReal = η.toFun x.1 := by
-  rw [restrictToSupportPMF, PMF.ofFintype_apply, ENNReal.toReal_ofReal (η.nonneg x.1)]
+    (restrictToSupportPMF η hη x).toReal = η.toFun x.val := by
+  rw [restrictToSupportPMF, PMF.ofFintype_apply, ENNReal.toReal_ofReal (η.nonneg x.val)]
 
 private lemma lipschitzWith_max_zero_sub {Y : Type*} [PseudoMetricSpace Y] {f : Y → ℝ}
     (hf : LipschitzWith 1 f) (c : ℝ) :
@@ -431,7 +435,7 @@ private lemma exists_kantorovich_duality_witness (μ ν : FiniteProbMeasure X) :
   have hS : S.Nonempty := μ.support_nonempty.mono Finset.subset_union_left
   let μS : PMF S := restrictToSupportPMF μ Finset.subset_union_left
   let νS : PMF S := restrictToSupportPMF ν Finset.subset_union_right
-  let c : S × S → ℝ := fun p ↦ dist p.1.1 p.2.1
+  let c : S × S → ℝ := fun p ↦ dist p.1.val p.2.val
   obtain ⟨A, φ, ψ, -, hfeas, heq⟩ := TauCeti.exists_cost_eq_finiteDualValue c μS νS
   let πS : FiniteProbMeasure (S × S) :=
     { toFun := Finsupp.equivFunOnFinite.symm A.toRealFun
@@ -440,13 +444,13 @@ private lemma exists_kantorovich_duality_witness (μ ν : FiniteProbMeasure X) :
         change (Finsupp.equivFunOnFinite.symm A.toRealFun).sum (fun _ a ↦ a) = 1
         rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]; exact A.sum_toRealFun }
   have hπS_apply : ∀ p : S × S, πS.toFun p = A.toRealFun p := fun _ ↦ rfl
-  let π : FiniteProbMeasure (X × X) := πS.map fun p : S × S ↦ (p.1.1, p.2.1)
+  let π : FiniteProbMeasure (X × X) := πS.map fun p : S × S ↦ (p.1.val, p.2.val)
   have hπ_fst : π.map Prod.fst = μ := by
-    ext x; rw [map_comp]; change (πS.map fun p : S × S ↦ p.1.1).toFun x = μ.toFun x
+    ext x; rw [map_comp]; change (πS.map fun p : S × S ↦ p.1.val).toFun x = μ.toFun x
     rw [map_apply]
     by_cases hx : x ∈ S
     · let i₀ : S := ⟨x, hx⟩
-      have hsum : (∑ a ∈ πS.support, if a.1.1 = x then πS.toFun a else 0) =
+      have hsum : (∑ a ∈ πS.support, if a.1.val = x then πS.toFun a else 0) =
           ∑ p : S × S, if p.1 = i₀ then A.toRealFun p else 0 := by
         rw [Finset.sum_subset (Finset.subset_univ _) (fun p _ hp ↦ by
           simp [(πS.notMem_support_iff p).1 hp])]
@@ -460,16 +464,16 @@ private lemma exists_kantorovich_duality_witness (μ ν : FiniteProbMeasure X) :
           · simp [ha]
         simp_rw [h1]; simp
       rw [Finset.sum_filter, hsum, hrow, toReal_restrictToSupportPMF]
-    · have hfilter : (πS.support.filter fun p : S × S ↦ p.1.1 = x) = ∅ :=
-        Finset.filter_eq_empty_iff.2 fun p _ hp ↦ hx (hp ▸ p.1.2)
+    · have hfilter : (πS.support.filter fun p : S × S ↦ p.1.val = x) = ∅ :=
+        Finset.filter_eq_empty_iff.2 fun p _ hp ↦ hx (hp ▸ p.1.property)
       rw [hfilter, Finset.sum_empty,
         (μ.notMem_support_iff x).1 (fun h ↦ hx (Finset.mem_union_left _ h))]
   have hπ_snd : π.map Prod.snd = ν := by
-    ext y; rw [map_comp]; change (πS.map fun p : S × S ↦ p.2.1).toFun y = ν.toFun y
+    ext y; rw [map_comp]; change (πS.map fun p : S × S ↦ p.2.val).toFun y = ν.toFun y
     rw [map_apply]
     by_cases hy : y ∈ S
     · let j₀ : S := ⟨y, hy⟩
-      have hsum : (∑ a ∈ πS.support, if a.2.1 = y then πS.toFun a else 0) =
+      have hsum : (∑ a ∈ πS.support, if a.2.val = y then πS.toFun a else 0) =
           ∑ p : S × S, if p.2 = j₀ then A.toRealFun p else 0 := by
         rw [Finset.sum_subset (Finset.subset_univ _) (fun p _ hp ↦ by
           simp [(πS.notMem_support_iff p).1 hp])]
@@ -483,8 +487,8 @@ private lemma exists_kantorovich_duality_witness (μ ν : FiniteProbMeasure X) :
           · simp [hb]
         simp_rw [h1]; simp
       rw [Finset.sum_filter, hsum, hcol, toReal_restrictToSupportPMF]
-    · have hfilter : (πS.support.filter fun p : S × S ↦ p.2.1 = y) = ∅ :=
-        Finset.filter_eq_empty_iff.2 fun p _ hp ↦ hy (hp ▸ p.2.2)
+    · have hfilter : (πS.support.filter fun p : S × S ↦ p.2.val = y) = ∅ :=
+        Finset.filter_eq_empty_iff.2 fun p _ hp ↦ hy (hp ▸ p.2.property)
       rw [hfilter, Finset.sum_empty,
         (ν.notMem_support_iff y).1 (fun h ↦ hy (Finset.mem_union_right _ h))]
   have hπ_cost : π.integral (fun p ↦ dist p.1 p.2) = A.cost c := by
@@ -499,28 +503,28 @@ private lemma exists_kantorovich_duality_witness (μ ν : FiniteProbMeasure X) :
   have hq_lip : LipschitzWith 1 q := lipschitzWith_max_zero_sub hq₀_lip m₀
   have hq_eq : ∀ x ∈ S, q x = q₀ x - m₀ := fun x hx ↦
     max_eq_left (sub_nonneg.2 (Finset.inf'_le q₀ hx))
-  have hφ_le : ∀ i : S, φ i ≤ q₀ i.1 := fun i ↦ Finset.le_inf' hS _ fun y hy ↦ by
+  have hφ_le : ∀ i : S, φ i ≤ q₀ i.val := fun i ↦ Finset.le_inf' hS _ fun y hy ↦ by
     have hf := hfeas i ⟨y, hy⟩
     simp only [c] at hf; dsimp only [ψExt]; split_ifs
-    linarith [dist_comm i.1 y]
-  have hψ_le : ∀ j : S, ψ j ≤ -q₀ j.1 := fun j ↦ by
-    have hle : q₀ j.1 ≤ -ψExt j.1 + dist j.1 j.1 := Finset.inf'_le _ j.2
+    linarith [dist_comm i.val y]
+  have hψ_le : ∀ j : S, ψ j ≤ -q₀ j.val := fun j ↦ by
+    have hle : q₀ j.val ≤ -ψExt j.val + dist j.val j.val := Finset.inf'_le _ j.property
     dsimp only [ψExt] at hle
     split_ifs at hle with h
     · simp only [dist_self, add_zero] at hle; linarith
-    · exact absurd j.2 h
+    · exact absurd j.property h
   have hdual_le : TauCeti.finiteDualValue μS νS φ ψ ≤ μ.integral q₀ - ν.integral q₀ := by
     rw [TauCeti.finiteDualValue_def]
     have h1 : ∑ i : S, (μS i).toReal * φ i ≤ μ.integral q₀ := by
       rw [μ.integral_eq_sum_of_support_subset Finset.subset_union_left, ← Finset.sum_coe_sort S]
       exact Finset.sum_le_sum fun i _ ↦ by
-        rw [toReal_restrictToSupportPMF]; exact mul_le_mul_of_nonneg_left (hφ_le i) (μ.nonneg i.1)
+        rw [toReal_restrictToSupportPMF]; exact mul_le_mul_of_nonneg_left (hφ_le i) (μ.nonneg i.val)
     have h2 : ∑ j : S, (νS j).toReal * ψ j ≤ -ν.integral q₀ := by
       rw [ν.integral_eq_sum_of_support_subset Finset.subset_union_right, ← Finset.sum_coe_sort S,
         ← Finset.sum_neg_distrib]
       exact Finset.sum_le_sum fun j _ ↦ by
         rw [toReal_restrictToSupportPMF, ← mul_neg]
-        exact mul_le_mul_of_nonneg_left (hψ_le j) (ν.nonneg j.1)
+        exact mul_le_mul_of_nonneg_left (hψ_le j) (ν.nonneg j.val)
     linarith
   have hexp_shift : μ.integral q - ν.integral q = μ.integral q₀ - ν.integral q₀ := by
     have hμq : μ.integral q = μ.integral (fun x ↦ q₀ x - m₀) :=
@@ -616,7 +620,7 @@ def finsetConvexComb {ι : Type*} (s : Finset ι) (r : ι → ℝ) (μ : ι → 
     (hr0 : ∀ i ∈ s, 0 ≤ r i) (hr1 : ∑ i ∈ s, r i = 1) : FiniteProbMeasure X where
   toFun := s.sum fun i ↦ r i • (μ i).toFun
   nonneg x := by
-    rw [Finsupp.finsetSum_apply]
+    rw [sum_apply]
     exact Finset.sum_nonneg fun i hi ↦ mul_nonneg (hr0 i hi) ((μ i).nonneg x)
   sum_eq_one := by
     change (s.sum fun i ↦ r i • (μ i).toFun).mass = 1
@@ -637,7 +641,7 @@ lemma finsetConvexComb_apply {ι : Type*} (s : Finset ι) (r : ι → ℝ) (μ :
     (hr0 : ∀ i ∈ s, 0 ≤ r i) (hr1 : ∑ i ∈ s, r i = 1) (x : X) :
     (finsetConvexComb s r μ hr0 hr1).toFun x = ∑ i ∈ s, r i * (μ i).toFun x := by
   change (s.sum fun i ↦ r i • (μ i).toFun) x = _
-  rw [Finsupp.finsetSum_apply]
+  rw [sum_apply]
   rfl
 
 /-- Affinity of `integral` across finite-sum convex combinations `finsetConvexComb`. -/

@@ -100,6 +100,8 @@ The development is organized into four parts:
   Proc. Natl. Acad. Sci. USA 93 (1996), no. 4, 1591–1595, DOI `10.1073/pnas.93.4.1591`.
 - J. A. Sethian, *Level Set Methods and Fast Marching Methods*,
   Cambridge Monographs on Applied and Computational Mathematics, Cambridge Univ. Press, 1999.
+* Yuhao Huang, *Improved Fast Iterative Algorithm for Eikonal Equation for GPU Computing*,
+  arXiv:2106.15869 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -48,6 +48,12 @@ Algebraic theory of double linear and double cyclic codes of block lengths `(m, 
   `CodingTheory.isReversibleDoubleCode_doubleCyclicCodeOfPolys_iff`.
 * `CodingTheory.isReversibleDoubleCode_example_zmod_two_four_two`,
   `CodingTheory.not_isReversibleDoubleCode_example_zmod_two_three_three`.
+
+## References
+
+* Divya Acharya, Prasanna Poojary, Vadiraja Bhatta G. R, *Reversible and Reversible-Complement
+  Double Cyclic Codes over F4+vF4 and its Application to DNA Codes*, arXiv:2512.13295 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -177,7 +183,7 @@ private lemma cyclicShiftEquiv_zpow_apply {s : ℕ} [NeZero s] (i : ℤ) (v : Fi
   induction i using Int.induction_on generalizing j with
   | zero =>
     rw [zpow_zero]; change v j = _; congr 1; refine Fin.ext ?_
-    simp [Int.emod_eq_of_lt (Nat.cast_nonneg _) (Nat.cast_lt.mpr j.2)]
+    simp [Int.emod_eq_of_lt (Nat.cast_nonneg _) (Nat.cast_lt.mpr j.isLt)]
   | succ k ih =>
     rw [add_comm (k : ℤ) 1, zpow_add, zpow_one, mul_apply_eq_comp, cyclicShiftEquiv_apply, ih]
     congr 1; refine Fin.ext ?_; dsimp only
@@ -186,7 +192,7 @@ private lemma cyclicShiftEquiv_zpow_apply {s : ℕ} [NeZero s] (i : ℤ) (v : Fi
           rw [cyclicShiftPerm_symm_apply_val, hj0, zero_add, Nat.mod_eq_of_lt (by omega)],
         hj0, Nat.cast_sub hs_pos, Nat.cast_one, Nat.cast_zero,
         show (s : ℤ) - 1 - (k : ℤ) = (0 - (1 + (k : ℤ))) + (s : ℤ) by ring, Int.add_emod_right]
-    · have := j.2
+    · have := j.isLt
       rw [show ((cyclicShiftPerm s).symm j : ℕ) = (j : ℕ) - 1 by
           rw [cyclicShiftPerm_symm_apply_val, show (j : ℕ) + (s - 1) = ((j : ℕ) - 1) + s by omega,
             Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)],
@@ -200,7 +206,7 @@ private lemma cyclicShiftEquiv_zpow_apply {s : ℕ} [NeZero s] (i : ℤ) (v : Fi
     · rw [show (cyclicShiftPerm s j : ℕ) = (j : ℕ) + 1 by
           rw [cyclicShiftPerm_apply_val, Nat.mod_eq_of_lt hjs],
         Nat.cast_add, Nat.cast_one, show ((j : ℕ) : ℤ) + 1 - -(k : ℤ) = j - (-1 + -k) by ring]
-    · have hj_eq : (j : ℕ) + 1 = s := by have := j.2; omega
+    · have hj_eq : (j : ℕ) + 1 = s := by have := j.isLt; omega
       rw [show (cyclicShiftPerm s j : ℕ) = 0 by
           rw [cyclicShiftPerm_apply_val, hj_eq, Nat.mod_self],
         Nat.cast_zero, show ((j : ℕ) : ℤ) = (s : ℤ) - 1 by omega,
@@ -958,7 +964,7 @@ theorem linearIndependent_doubleGenSet [DecidableEq F] {m n : ℕ} [NeZero m] [N
       Finset ((Fin m → F) × (Fin n → F))) : Set ((Fin m → F) × (Fin n → F))) := by
     ext w; simp only [Set.mem_range, Finset.mem_coe, Finset.mem_union, mem_doubleGenSetFst_iff,
       mem_doubleGenSetSnd_iff, Sum.exists, e, Sum.elim_inl, Sum.elim_inr]
-    exact ⟨fun h ↦ h.imp (fun ⟨i, hi⟩ ↦ ⟨i.1, i.2, hi⟩) (fun ⟨j, hj⟩ ↦ ⟨j.1, j.2, hj⟩),
+    exact ⟨fun h ↦ h.imp (fun ⟨i, hi⟩ ↦ ⟨i.val, i.isLt, hi⟩) (fun ⟨j, hj⟩ ↦ ⟨j.val, j.isLt, hj⟩),
       fun h ↦ h.imp (fun ⟨i, hi, hw⟩ ↦ ⟨⟨i, hi⟩, hw⟩) (fun ⟨j, hj, hw⟩ ↦ ⟨⟨j, hj⟩, hw⟩)⟩
   rw [← hrange, ← linearIndependent_subtype_iff]
   convert hli.comp (Equiv.ofInjective e hli.injective).symm
@@ -1068,7 +1074,7 @@ private lemma wordReverse_cyclicShiftEquiv_symm (s : ℕ) (v : Fin s → R) :
     rw [cyclicShiftPerm_apply_val, Fin.val_rev, Fin.val_rev, cyclicShiftPerm_symm_apply_val]
     by_cases hi : (i : ℕ) = 0
     · simp [hi, Nat.mod_eq_of_lt (Nat.lt_succ_self k)]
-    · have := i.2
+    · have := i.isLt
       rw [show k + 1 - ((i : ℕ) + 1) + 1 = k + 1 - (i : ℕ) by omega, Nat.mod_eq_of_lt (by omega),
         show (i : ℕ) + (k + 1 - 1) = ((i : ℕ) - 1) + (k + 1) by omega, Nat.add_mod_right,
         Nat.mod_eq_of_lt (by omega)]; omega

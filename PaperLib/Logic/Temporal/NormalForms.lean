@@ -54,7 +54,7 @@ public section
 
 namespace PaperLib.Temporal
 
-open FirstOrder FirstOrder.Language Cslib.Logic PaperLib.ModelTheory PaperLib.UniversalAlgebra
+open FirstOrder FirstOrder.Language PaperLib.ModelTheory PaperLib.UniversalAlgebra
 
 section Helpers
 
@@ -426,14 +426,14 @@ theorem isPolymorphism_opPp_iff_ppClauses {n : ℕ} [NeZero n] (R : Set (Fin n �
         have hvals_mono : StrictMono vals.get := strictMono_sort_get Su
         have hbuild : ∀ m : ℕ, m ≤ vals.length →
             ∃ w ∈ R, ∀ i j : Fin n,
-              (∀ idx : Fin vals.length, vals.length - m ≤ idx.1 →
+              (∀ idx : Fin vals.length, vals.length - m ≤ idx.val →
                 vals.get idx ≤ u i → vals.get idx ≤ u j → (w i ≤ w j ↔ u i ≤ u j)) := by
           intro m
           induction m with
           | zero =>
             intro _
             obtain ⟨t₀, ht₀⟩ := hRne
-            exact ⟨t₀, ht₀, fun _ _ idx hle => absurd idx.2 (not_lt_of_ge hle)⟩
+            exact ⟨t₀, ht₀, fun _ _ idx hle => absurd idx.isLt (not_lt_of_ge hle)⟩
           | succ m ih =>
             intro hm_succ
             obtain ⟨w, hwR, hw_ord⟩ := ih (Nat.le_of_succ_le hm_succ)
@@ -453,7 +453,7 @@ theorem isPolymorphism_opPp_iff_ppClauses {n : ℕ} [NeZero n] (R : Set (Fin n �
               ext i; exact congrArg opPp (fin2_fun_eq_vec ![α ∘ tx x, w] i).symm
             refine ⟨w', hw'_R, fun i j idx hidx hvi hvj => ?_⟩
             have hvk_le_idx : vk ≤ vals.get idx := by
-              have hle_pos : kIdx ≤ idx := by change vals.length - (m + 1) ≤ idx.1; omega
+              have hle_pos : kIdx ≤ idx := by change vals.length - (m + 1) ≤ idx.val; omega
               exact hvals_mono.monotone hle_pos
             have hui : vk ≤ u i := hvk_le_idx.trans hvi
             have huj : vk ≤ u j := hvk_le_idx.trans hvj
@@ -483,7 +483,7 @@ theorem isPolymorphism_opPp_iff_ppClauses {n : ℕ} [NeZero n] (R : Set (Fin n �
             · have hi_pos := hα_pos i hui_gt
               have hj_pos := hα_pos j huj_gt
               have hnext : ∃ idx' : Fin vals.length,
-                  vals.length - m ≤ idx'.1 ∧ vals.get idx' ≤ u i ∧ vals.get idx' ≤ u j := by
+                  vals.length - m ≤ idx'.val ∧ vals.get idx' ≤ u i ∧ vals.get idx' ≤ u j := by
                 have himem : u i ∈ vals :=
                   (Su.mem_sort (· ≤ ·)).mpr (Finset.mem_image_of_mem u (Finset.mem_univ i))
                 have hjmem : u j ∈ vals :=
@@ -495,8 +495,8 @@ theorem isPolymorphism_opPp_iff_ppClauses {n : ℕ} [NeZero n] (R : Set (Fin n �
                 let mIdx : Fin vals.length := min ii jj
                 refine ⟨mIdx, ?_, ?_, ?_⟩
                 · have : kIdx < mIdx := lt_min hk_lt_i hk_lt_j
-                  change vals.length - m ≤ mIdx.1
-                  have hk_val : kIdx.1 = vals.length - (m + 1) := rfl
+                  change vals.length - m ≤ mIdx.val
+                  have hk_val : kIdx.val = vals.length - (m + 1) := rfl
                   omega
                 · exact (hvals_mono.monotone (min_le_left ii jj)).trans hii.le
                 · exact (hvals_mono.monotone (min_le_right ii jj)).trans hjj.le
@@ -528,7 +528,7 @@ theorem isPolymorphism_opPp_iff_ppClauses {n : ℕ} [NeZero n] (R : Set (Fin n �
     let Prof := Fin n → Fin n → Bool
     let bad : Finset Prof := Finset.univ.filter fun P =>
       ∃ u : Fin n → ℚ, u ∉ R ∧ ∀ i j, decide (u i ≤ u j) = P i j
-    choose uRep huRep_notR huRep_prof using fun P : bad => (Finset.mem_filter.mp P.2).2
+    choose uRep huRep_notR huRep_prof using fun P : bad => (Finset.mem_filter.mp P.property).2
     choose cSep hcSep_R hcSep_not using fun P : bad => hsep (uRep P) (huRep_notR P)
     let cs : List (PpClause n) := Finset.univ.toList.map cSep
     refine ⟨cs, Set.Subset.antisymm ?_ ?_⟩
@@ -608,7 +608,7 @@ theorem isPolymorphism_opMin_iff_minClauses {n : ℕ} [NeZero n] (R : Set (Fin n
         let Su : Finset ℚ := Finset.univ.image u
         let valsU : List ℚ := Su.sort (· ≤ ·)
         let srcU : Fin valsU.length → ℚ := valsU.get
-        let dstU : Fin valsU.length → ℚ := fun k => (k.1 : ℚ)
+        let dstU : Fin valsU.length → ℚ := fun k => (k.val : ℚ)
         obtain ⟨αU, hαU⟩ := exists_rat_orderIso_interpolating srcU dstU
           (strictMono_sort_get Su) (fun _ _ hij => Nat.cast_lt.mpr hij)
         let u' : Fin n → ℚ := αU ∘ u
@@ -620,8 +620,8 @@ theorem isPolymorphism_opMin_iff_minClauses {n : ℕ} [NeZero n] (R : Set (Fin n
           have hmem : u i ∈ valsU :=
             (Su.mem_sort (· ≤ ·)).mpr (Finset.mem_image_of_mem u (Finset.mem_univ i))
           obtain ⟨k, hk⟩ := List.mem_iff_get.mp hmem
-          refine ⟨k.1, k.2, ?_⟩
-          change αU (u i) = (k.1 : ℚ)
+          refine ⟨k.val, k.isLt, ?_⟩
+          change αU (u i) = (k.val : ℚ)
           have hsk : srcU k = u i := hk
           rw [← hsk, hαU k]
         have hex_t : ∀ x : Fin n, ∃ t ∈ R,
@@ -654,20 +654,20 @@ theorem isPolymorphism_opMin_iff_minClauses {n : ℕ} [NeZero n] (R : Set (Fin n
           let topBound : ℚ := (valsU.length : ℚ) + 2
           let dstT : Fin rT → ℚ := fun k =>
             if srcT k < tx x x then
-              u' x - 1 + ((k.1 : ℚ) + 1) / ((rT : ℚ) + 2)
+              u' x - 1 + ((k.val : ℚ) + 1) / ((rT : ℚ) + 2)
             else if srcT k = tx x x then
               u' x
             else
-              topBound + (k.1 : ℚ)
+              topBound + (k.val : ℚ)
           have hdstT : StrictMono dstT := by
             intro a b hab
             have hlt_ab : srcT a < srcT b := hsrcT hab
-            have hab_q : (a.1 : ℚ) < (b.1 : ℚ) := Nat.cast_lt.mpr hab
-            have ha_lt : (a.1 : ℚ) < (rT : ℚ) := Nat.cast_lt.mpr a.2
+            have hab_q : (a.val : ℚ) < (b.val : ℚ) := Nat.cast_lt.mpr hab
+            have ha_lt : (a.val : ℚ) < (rT : ℚ) := Nat.cast_lt.mpr a.isLt
             have hpos : (0 : ℚ) < (rT : ℚ) + 2 := by positivity
-            have hfrac_a : ((a.1 : ℚ) + 1) / ((rT : ℚ) + 2) < 1 :=
+            have hfrac_a : ((a.val : ℚ) + 1) / ((rT : ℚ) + 2) < 1 :=
               (div_lt_one hpos).mpr (by linarith)
-            have hfrac_pos : 0 < ((a.1 : ℚ) + 1) / ((rT : ℚ) + 2) := div_pos (by positivity) hpos
+            have hfrac_pos : 0 < ((a.val : ℚ) + 1) / ((rT : ℚ) + 2) := div_pos (by positivity) hpos
             obtain ⟨kx, hkx_lt, hux_eq⟩ := hu'_int x
             have hux_lt_top : u' x < topBound := by
               rw [hux_eq]
@@ -679,22 +679,22 @@ theorem isPolymorphism_opMin_iff_minClauses {n : ℕ} [NeZero n] (R : Set (Fin n
             · simp only [ha1, ↓reduceIte]
               by_cases hb1 : srcT b < tx x x
               · simp only [hb1, ↓reduceIte]
-                have hdiv : ((a.1 : ℚ) + 1) / ((rT : ℚ) + 2) <
-                    ((b.1 : ℚ) + 1) / ((rT : ℚ) + 2) :=
+                have hdiv : ((a.val : ℚ) + 1) / ((rT : ℚ) + 2) <
+                    ((b.val : ℚ) + 1) / ((rT : ℚ) + 2) :=
                   div_lt_div_of_pos_right (by linarith) hpos
                 linarith
               · simp only [hb1, ↓reduceIte]
                 by_cases hb2 : srcT b = tx x x
                 · simp only [hb2, ↓reduceIte]; linarith
                 · simp only [hb2, ↓reduceIte]
-                  have : (0 : ℚ) ≤ (b.1 : ℚ) := Nat.cast_nonneg _
+                  have : (0 : ℚ) ≤ (b.val : ℚ) := Nat.cast_nonneg _
                   linarith
             · simp only [ha1, ↓reduceIte]
               by_cases ha2 : srcT a = tx x x
               · have hb_gt : ¬(srcT b < tx x x) ∧ ¬(srcT b = tx x x) :=
                   ⟨by linarith, by linarith⟩
                 simp only [ha2, hb_gt.1, hb_gt.2, ↓reduceIte]
-                have : (0 : ℚ) ≤ (b.1 : ℚ) := Nat.cast_nonneg _
+                have : (0 : ℚ) ≤ (b.val : ℚ) := Nat.cast_nonneg _
                 linarith
               · have hb_gt : ¬(srcT b < tx x x) ∧ ¬(srcT b = tx x x) :=
                   ⟨by linarith, by linarith⟩
@@ -729,27 +729,28 @@ theorem isPolymorphism_opMin_iff_minClauses {n : ℕ} [NeZero n] (R : Set (Fin n
                 have hq : (ki : ℚ) + 1 ≤ (kx : ℚ) := by exact_mod_cast this
                 linarith
               have hpos : (0 : ℚ) < (rT : ℚ) + 2 := by positivity
-              have hfrac_pos : 0 < ((k.1 : ℚ) + 1) / ((rT : ℚ) + 2) := div_pos (by positivity) hpos
+              have hfrac_pos : 0 < ((k.val : ℚ) + 1) / ((rT : ℚ) + 2) :=
+                div_pos (by positivity) hpos
               have hkx_q : (kx : ℚ) < (valsU.length : ℚ) := Nat.cast_lt.mpr hkx_lt
-              split_ifs <;> linarith [Nat.cast_nonneg (α := ℚ) k.1]
+              split_ifs <;> linarith [Nat.cast_nonneg (α := ℚ) k.val]
             · have htx_ge : tx x x ≤ srcT k := hsk ▸ htx_le x i hui_eq.ge
               have hnot_lt : ¬(srcT k < tx x x) := not_lt.mpr htx_ge
               simp only [hnot_lt, ↓reduceIte]
               obtain ⟨kx, hkx_lt, hux_k⟩ := hu'_int x
               have hkx_q : (kx : ℚ) < (valsU.length : ℚ) := Nat.cast_lt.mpr hkx_lt
-              split_ifs <;> linarith [Nat.cast_nonneg (α := ℚ) k.1]
+              split_ifs <;> linarith [Nat.cast_nonneg (α := ℚ) k.val]
             · have htx_gt : tx x x < srcT k := hsk ▸ htx_lt x i hui_gt
               have hnot_lt : ¬(srcT k < tx x x) := not_lt.mpr htx_gt.le
               have hnot_eq : ¬(srcT k = tx x x) := htx_gt.ne'
               simp only [hnot_lt, hnot_eq, ↓reduceIte]
               obtain ⟨ki, hki_lt, hui_k⟩ := hu'_int i
               have : (ki : ℚ) < (valsU.length : ℚ) := Nat.cast_lt.mpr hki_lt
-              have : (0 : ℚ) ≤ (k.1 : ℚ) := Nat.cast_nonneg _
+              have : (0 : ℚ) ≤ (k.val : ℚ) := Nat.cast_nonneg _
               dsimp [topBound]
               linarith
         choose sx hsx_R hsx_eq hsx_ge using hex_sx
         have hfold : ∀ m : ℕ, (hm : m ≤ n) → 1 ≤ m →
-            ∃ w ∈ R, (∀ i : Fin n, u' i ≤ w i) ∧ ∀ j : Fin n, j.1 < m → w j = u' j := by
+            ∃ w ∈ R, (∀ i : Fin n, u' i ≤ w i) ∧ ∀ j : Fin n, j.val < m → w j = u' j := by
           intro m hm hm1
           induction m, hm1 using Nat.le_induction with
           | base =>
@@ -774,7 +775,7 @@ theorem isPolymorphism_opMin_iff_minClauses {n : ℕ} [NeZero n] (R : Set (Fin n
               rw [hsx_eq ⟨m, hm_lt⟩]
               exact min_eq_right (hw_ge _)
         obtain ⟨w, hwR, _, hw_all⟩ := hfold n le_rfl (NeZero.pos n)
-        have hwu' : w = u' := funext fun j => hw_all j j.2
+        have hwu' : w = u' := funext fun j => hw_all j j.isLt
         exact hu'_notR (hwu' ▸ hwR)
       · rw [Set.not_nonempty_iff_eq_empty] at hRne
         subst hRne
@@ -782,7 +783,7 @@ theorem isPolymorphism_opMin_iff_minClauses {n : ℕ} [NeZero n] (R : Set (Fin n
     let Prof := Fin n → Fin n → Bool
     let bad : Finset Prof := Finset.univ.filter fun P =>
       ∃ u : Fin n → ℚ, u ∉ R ∧ ∀ i j, decide (u i ≤ u j) = P i j
-    choose uRep huRep_notR huRep_prof using fun P : bad => (Finset.mem_filter.mp P.2).2
+    choose uRep huRep_notR huRep_prof using fun P : bad => (Finset.mem_filter.mp P.property).2
     choose cSep hcSep_R hcSep_not using fun P : bad => hsep (uRep P) (huRep_notR P)
     let cs : List (MinClause n) := Finset.univ.toList.map cSep
     refine ⟨cs, Set.Subset.antisymm ?_ ?_⟩
@@ -921,10 +922,10 @@ theorem exists_tightened_minClauses {n : ℕ} [NeZero n] {R : Set (Fin n → ℚ
             obtain ⟨j, rfl⟩ := List.mem_iff_get.mp hd
             by_cases hj : j = idx
             · rw [hj]
-              have hget : cs'[idx.1]'(by simp [cs']) = c' := List.getElem_set_self ..
+              have hget : cs'[idx.val]'(by simp [cs']) = c' := List.getElem_set_self ..
               exact hc'_imp a (ha c' (hget ▸ List.getElem_mem _))
-            · have hne : idx.1 ≠ j.1 := fun h => hj (Fin.ext h.symm)
-              have hget : cs'[j.1]'(by simp [cs']) = cs.get j := List.getElem_set_ne (h := hne) ..
+            · have hne : idx.val ≠ j.val := fun h => hj (Fin.ext h.symm)
+              have hget : cs'[j.val]'(by simp [cs']) = cs.get j := List.getElem_set_ne (h := hne) ..
               exact ha _ (hget ▸ List.getElem_mem _)
         have hnd' : ∀ d ∈ cs', d.geVars.Nodup ∧ d.gtVars.Nodup := by
           intro d hd
@@ -932,13 +933,13 @@ theorem exists_tightened_minClauses {n : ℕ} [NeZero n] {R : Set (Fin n → ℚ
           · exact hnd d hd_old
           · exact ⟨hc_nd.1, hc_nd.2.erase z⟩
         have hW' : weight cs' ≤ W := by
-          have hlt_c : wClause c' < wClause cs[idx.1] := by
+          have hlt_c : wClause c' < wClause cs[idx.val] := by
             have her := List.length_erase_of_mem hz
             have hpos := List.length_pos_of_mem hz
             change 2 * c.geVars.length + (c.gtVars.erase z).length <
               2 * c.geVars.length + c.gtVars.length
             omega
-          have hsum := sum_map_set_lt wClause cs idx.1 idx.2 c' hlt_c
+          have hsum := sum_map_set_lt wClause cs idx.val idx.isLt c' hlt_c
           dsimp [weight, cs'] at hW ⊢
           omega
         exact ih cs' hW' hR' hnd'
@@ -991,10 +992,10 @@ theorem exists_tightened_minClauses {n : ℕ} [NeZero n] {R : Set (Fin n → ℚ
             obtain ⟨j, rfl⟩ := List.mem_iff_get.mp hd
             by_cases hj : j = idx
             · rw [hj]
-              have hget : cs'[idx.1]'(by simp [cs']) = c' := List.getElem_set_self ..
+              have hget : cs'[idx.val]'(by simp [cs']) = c' := List.getElem_set_self ..
               exact hc'_imp a (ha c' (hget ▸ List.getElem_mem _))
-            · have hne : idx.1 ≠ j.1 := fun h => hj (Fin.ext h.symm)
-              have hget : cs'[j.1]'(by simp [cs']) = cs.get j := List.getElem_set_ne (h := hne) ..
+            · have hne : idx.val ≠ j.val := fun h => hj (Fin.ext h.symm)
+              have hget : cs'[j.val]'(by simp [cs']) = cs.get j := List.getElem_set_ne (h := hne) ..
               exact ha _ (hget ▸ List.getElem_mem _)
         have hnd' : ∀ d ∈ cs', d.geVars.Nodup ∧ d.gtVars.Nodup := by
           intro d hd
@@ -1006,7 +1007,7 @@ theorem exists_tightened_minClauses {n : ℕ} [NeZero n] {R : Set (Fin n → ℚ
             · exact hc_nd.2
             · exact List.nodup_cons.mpr ⟨hygt, hc_nd.2⟩
         have hW' : weight cs' ≤ W := by
-          have hlt_c : wClause c' < wClause cs[idx.1] := by
+          have hlt_c : wClause c' < wClause cs[idx.val] := by
             have her := List.length_erase_of_mem hy
             have hpos := List.length_pos_of_mem hy
             have hgt_le : c'.gtVars.length ≤ c.gtVars.length + 1 := by
@@ -1014,7 +1015,7 @@ theorem exists_tightened_minClauses {n : ℕ} [NeZero n] {R : Set (Fin n → ℚ
             change 2 * (c.geVars.erase y).length + c'.gtVars.length <
               2 * c.geVars.length + c.gtVars.length
             omega
-          have hsum := sum_map_set_lt wClause cs idx.1 idx.2 c' hlt_c
+          have hsum := sum_map_set_lt wClause cs idx.val idx.isLt c' hlt_c
           dsimp [weight, cs'] at hW ⊢
           omega
         exact ih cs' hW' hR' hnd'

@@ -80,6 +80,11 @@ graphs `SimpleGraph.generalizedPetersenGraph n k`:
   `SimpleGraph.ncard_closerSet_gp_six_two_inr_one_inl_zero`,
   `SimpleGraph.not_isDistanceBalanced_generalizedPetersenGraph_six_two`,
   `SimpleGraph.not_isLDistanceBalanced_two_generalizedPetersenGraph_six_two`
+
+## References
+
+* Gang Ma, Jianfeng Wang, Sandi Klavžar, *On $\{1,2\}$-distance-balancedness of generalized
+  Petersen graphs*, arXiv:2407.02635 (2024) (source licensed under CC BY 4.0).
 -/
 
 namespace SimpleGraph

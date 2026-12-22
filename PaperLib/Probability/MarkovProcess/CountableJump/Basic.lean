@@ -59,6 +59,12 @@ processes on countable state spaces:
   `ProbabilityTheory.jumpTransitionKernel_apply_of_nonpos`,
   `ProbabilityTheory.jumpTransitionKernel_apply_of_pos`,
   `ProbabilityTheory.jumpTransitionKernel_zero`.
+
+## References
+
+* Peter W. Glynn, Zeyu Zheng, *Approximation of Markov chain expectations and the key role of
+  stationary distribution convergence*, arXiv:2505.03168 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -137,7 +143,7 @@ theorem tsum_offDiag_eq_jumpHoldingRate (Q : S → S → ℝ) [IsConservativeRat
 theorem jumpHoldingRate_nonneg (Q : S → S → ℝ) [IsConservativeRateMatrix Q] (x : S) :
     0 ≤ jumpHoldingRate Q x := by
   rw [← tsum_offDiag_eq_jumpHoldingRate Q x]
-  exact tsum_nonneg fun y ↦ IsConservativeRateMatrix.offDiag_nonneg x y.1 y.2.symm
+  exact tsum_nonneg fun y ↦ IsConservativeRateMatrix.offDiag_nonneg x y.val y.property.symm
 
 /-- Each off-diagonal transition rate `Q x y` (`x ≠ y`) is bounded by `jumpHoldingRate Q x`. -/
 theorem le_jumpHoldingRate_of_ne (Q : S → S → ℝ) [IsConservativeRateMatrix Q] {x y : S}
@@ -146,7 +152,7 @@ theorem le_jumpHoldingRate_of_ne (Q : S → S → ℝ) [IsConservativeRateMatrix
   have hsum : Summable (fun z : {z // z ≠ x} ↦ Q x z) :=
     (IsConservativeRateMatrix.summable_row x).comp_injective Subtype.val_injective
   exact Summable.le_tsum hsum ⟨y, hxy.symm⟩ fun z _ ↦
-    IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm
+    IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm
 
 /-- Raw off-diagonal jump ratio matrix `Q(x, y) / q(x)` (`0` on the diagonal). -/
 def rawEmbeddedJumpMatrix (Q : S → S → ℝ) (x y : S) : ℝ := by

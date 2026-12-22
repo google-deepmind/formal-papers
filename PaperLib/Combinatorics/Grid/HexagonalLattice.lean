@@ -37,6 +37,11 @@ existence of a $6$-cycle.
   `SimpleGraph.hexagonalLatticeGraph`.
 - `SimpleGraph.exists_six_cycle_hexagonalLatticeGraph`: existence of a $6$-cycle in
   `SimpleGraph.hexagonalLatticeGraph`.
+
+## References
+
+* Chaipattana Juntarapomdach, Teeradej Kittipassorn, *Transparent Rectangle Visibility Graphs*,
+  arXiv:2506.14522 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -46,7 +51,7 @@ namespace Combinatorics.Grid
 /-- The vertex set $\{p \in \mathbb{Z} \times \mathbb{Z} \mid (p_1 + p_2) \bmod 3 \neq 0\}$ of the
 planar hexagonal (honeycomb) lattice, obtained by deleting the color-$0$ sublattice
 $p_1 + p_2 \equiv 0 \pmod{3}$ from $\mathbb{Z} \times \mathbb{Z}$. -/
-def hexagonalVertSet : Set (ℤ × ℤ) :=
+@[expose] def hexagonalVertSet : Set (ℤ × ℤ) :=
   {p : ℤ × ℤ | (p.1 + p.2) % 3 ≠ 0}
 
 /-- Definitional unfolding of `Combinatorics.Grid.hexagonalVertSet`. -/
@@ -121,7 +126,7 @@ open Combinatorics.Grid
 
 /-- **The Planar Hexagonal (Honeycomb) Lattice Graph**: the induced subgraph of
 `SimpleGraph.triangularLatticeGraph` on `Combinatorics.Grid.hexagonalVertSet`. -/
-def hexagonalLatticeGraph : SimpleGraph hexagonalVertSet :=
+@[expose] def hexagonalLatticeGraph : SimpleGraph hexagonalVertSet :=
   triangularLatticeGraph.induce hexagonalVertSet
 
 /-- Definitional unfolding of `SimpleGraph.hexagonalLatticeGraph`. -/
@@ -132,12 +137,12 @@ lemma hexagonalLatticeGraph_def :
 in `SimpleGraph.triangularLatticeGraph`. -/
 @[simp, grind =]
 lemma hexagonalLatticeGraph_adj {u v : hexagonalVertSet} :
-    hexagonalLatticeGraph.Adj u v ↔ triangularLatticeGraph.Adj u.1 v.1 := by rfl
+    hexagonalLatticeGraph.Adj u v ↔ triangularLatticeGraph.Adj u.val v.val := by rfl
 
 /-- Decidable adjacency relation on `SimpleGraph.hexagonalLatticeGraph`. -/
 instance instDecidableRelHexagonalLatticeGraphAdj :
     DecidableRel hexagonalLatticeGraph.Adj :=
-  fun u v ↦ inferInstanceAs (Decidable (triangularLatticeGraph.Adj u.1 v.1))
+  fun u v ↦ inferInstanceAs (Decidable (triangularLatticeGraph.Adj u.val v.val))
 
 private lemma step_pos_one_mem {x y : ℤ} (h : (x + y) % 3 = 1) :
     (x + 1, y) ∈ hexagonalVertSet ∧ (x, y + 1) ∈ hexagonalVertSet ∧
@@ -154,16 +159,16 @@ private lemma step_pos_two_mem {x y : ℤ} (h : (x + y) % 3 = 2) :
 /-- Explicit $3$-element `Finset` of neighbors of $u$ in `SimpleGraph.hexagonalLatticeGraph`,
 branching on whether $(u_1 + u_2) \bmod 3 = 1$ or $2$. -/
 def hexagonalNeighbors (u : hexagonalVertSet) : Finset hexagonalVertSet :=
-  if h : (u.1.1 + u.1.2) % 3 = 1 then
-    {⟨(u.1.1 + 1, u.1.2), (step_pos_one_mem h).1⟩,
-     ⟨(u.1.1, u.1.2 + 1), (step_pos_one_mem h).2.1⟩,
-     ⟨(u.1.1 - 1, u.1.2 - 1), (step_pos_one_mem h).2.2⟩}
+  if h : (u.val.1 + u.val.2) % 3 = 1 then
+    {⟨(u.val.1 + 1, u.val.2), (step_pos_one_mem h).1⟩,
+     ⟨(u.val.1, u.val.2 + 1), (step_pos_one_mem h).2.1⟩,
+     ⟨(u.val.1 - 1, u.val.2 - 1), (step_pos_one_mem h).2.2⟩}
   else
-    have h2 : (u.1.1 + u.1.2) % 3 = 2 :=
-      (emod_three_eq_one_or_two_of_mem_hexagonalVertSet u.2).resolve_left h
-    {⟨(u.1.1 - 1, u.1.2), (step_pos_two_mem h2).1⟩,
-     ⟨(u.1.1, u.1.2 - 1), (step_pos_two_mem h2).2.1⟩,
-     ⟨(u.1.1 + 1, u.1.2 + 1), (step_pos_two_mem h2).2.2⟩}
+    have h2 : (u.val.1 + u.val.2) % 3 = 2 :=
+      (emod_three_eq_one_or_two_of_mem_hexagonalVertSet u.property).resolve_left h
+    {⟨(u.val.1 - 1, u.val.2), (step_pos_two_mem h2).1⟩,
+     ⟨(u.val.1, u.val.2 - 1), (step_pos_two_mem h2).2.1⟩,
+     ⟨(u.val.1 + 1, u.val.2 + 1), (step_pos_two_mem h2).2.2⟩}
 
 /-- Membership in `SimpleGraph.hexagonalNeighbors` characterizes adjacency in
 `SimpleGraph.hexagonalLatticeGraph`. -/
@@ -230,22 +235,22 @@ theorem isRegularOfDegree_hexagonalLatticeGraph :
 /-- First color class $\{u \in \mathrm{hexagonalVertSet} \mid (u_1 + u_2) \bmod 3 = 1\}$ of the
 canonical bipartition of `SimpleGraph.hexagonalLatticeGraph`. -/
 def hexagonalPartOne : Set hexagonalVertSet :=
-  {u : hexagonalVertSet | (u.1.1 + u.1.2) % 3 = 1}
+  {u : hexagonalVertSet | (u.val.1 + u.val.2) % 3 = 1}
 
 /-- Second color class $\{u \in \mathrm{hexagonalVertSet} \mid (u_1 + u_2) \bmod 3 = 2\}$ of the
 canonical bipartition of `SimpleGraph.hexagonalLatticeGraph`. -/
 def hexagonalPartTwo : Set hexagonalVertSet :=
-  {u : hexagonalVertSet | (u.1.1 + u.1.2) % 3 = 2}
+  {u : hexagonalVertSet | (u.val.1 + u.val.2) % 3 = 2}
 
 /-- Membership characterization for `SimpleGraph.hexagonalPartOne`. -/
 @[simp, grind =]
 lemma mem_hexagonalPartOne {u : hexagonalVertSet} :
-    u ∈ hexagonalPartOne ↔ (u.1.1 + u.1.2) % 3 = 1 := by rfl
+    u ∈ hexagonalPartOne ↔ (u.val.1 + u.val.2) % 3 = 1 := by rfl
 
 /-- Membership characterization for `SimpleGraph.hexagonalPartTwo`. -/
 @[simp, grind =]
 lemma mem_hexagonalPartTwo {u : hexagonalVertSet} :
-    u ∈ hexagonalPartTwo ↔ (u.1.1 + u.1.2) % 3 = 2 := by rfl
+    u ∈ hexagonalPartTwo ↔ (u.val.1 + u.val.2) % 3 = 2 := by rfl
 
 /-- `SimpleGraph.hexagonalLatticeGraph` is bipartite with parts `SimpleGraph.hexagonalPartOne` and
 `SimpleGraph.hexagonalPartTwo`. -/
@@ -292,10 +297,10 @@ theorem cliqueFree_three_hexagonalLatticeGraph :
 /-- Central inversion $u \mapsto -u$ as a graph automorphism of
 `SimpleGraph.hexagonalLatticeGraph`. -/
 def hexagonalNegIso : hexagonalLatticeGraph ≃g hexagonalLatticeGraph where
-  toFun u := ⟨-u.1, neg_mem_hexagonalVertSet u.2⟩
-  invFun u := ⟨-u.1, neg_mem_hexagonalVertSet u.2⟩
-  left_inv u := Subtype.ext (neg_neg u.1)
-  right_inv u := Subtype.ext (neg_neg u.1)
+  toFun u := ⟨-u.val, neg_mem_hexagonalVertSet u.property⟩
+  invFun u := ⟨-u.val, neg_mem_hexagonalVertSet u.property⟩
+  left_inv u := Subtype.ext (neg_neg u.val)
+  right_inv u := Subtype.ext (neg_neg u.val)
   map_rel_iff' {u v} := by
     simp only [Equiv.coe_fn_mk, hexagonalLatticeGraph_adj, triangularLatticeGraph_adj,
       triangularDist_neg]
@@ -303,15 +308,15 @@ def hexagonalNegIso : hexagonalLatticeGraph ≃g hexagonalLatticeGraph where
 /-- Forward evaluation of `SimpleGraph.hexagonalNegIso`. -/
 @[simp, grind =]
 lemma hexagonalNegIso_apply_coe (u : hexagonalVertSet) :
-    (hexagonalNegIso u).1 = -u.1 := by rfl
+    (hexagonalNegIso u).val = -u.val := by rfl
 
 /-- Coordinate reflection $(x, y) \mapsto (y, x)$ as a graph automorphism of
 `SimpleGraph.hexagonalLatticeGraph`. -/
 def hexagonalSwapIso : hexagonalLatticeGraph ≃g hexagonalLatticeGraph where
-  toFun u := ⟨u.1.swap, swap_mem_hexagonalVertSet u.2⟩
-  invFun u := ⟨u.1.swap, swap_mem_hexagonalVertSet u.2⟩
-  left_inv u := Subtype.ext (Prod.swap_swap u.1)
-  right_inv u := Subtype.ext (Prod.swap_swap u.1)
+  toFun u := ⟨u.val.swap, swap_mem_hexagonalVertSet u.property⟩
+  invFun u := ⟨u.val.swap, swap_mem_hexagonalVertSet u.property⟩
+  left_inv u := Subtype.ext (Prod.swap_swap u.val)
+  right_inv u := Subtype.ext (Prod.swap_swap u.val)
   map_rel_iff' {u v} := by
     simp only [Equiv.coe_fn_mk, hexagonalLatticeGraph_adj, triangularLatticeGraph_adj,
       triangularDist_swap]
@@ -319,17 +324,17 @@ def hexagonalSwapIso : hexagonalLatticeGraph ≃g hexagonalLatticeGraph where
 /-- Forward evaluation of `SimpleGraph.hexagonalSwapIso`. -/
 @[simp, grind =]
 lemma hexagonalSwapIso_apply_coe (u : hexagonalVertSet) :
-    (hexagonalSwapIso u).1 = u.1.swap := by rfl
+    (hexagonalSwapIso u).val = u.val.swap := by rfl
 
 /-- Translation by $t = (t_1, t_2) \in \mathbb{Z} \times \mathbb{Z}$ with $(t_1 + t_2) \bmod 3 = 0$
 as a graph automorphism of `SimpleGraph.hexagonalLatticeGraph`. -/
-def hexagonalTranslateIso (t : ℤ × ℤ) (ht : (t.1 + t.2) % 3 = 0) :
+@[expose] def hexagonalTranslateIso (t : ℤ × ℤ) (ht : (t.1 + t.2) % 3 = 0) :
     hexagonalLatticeGraph ≃g hexagonalLatticeGraph where
-  toFun u := ⟨u.1 + t, add_mem_hexagonalVertSet u.2 ht⟩
-  invFun u := ⟨u.1 + (-t), add_mem_hexagonalVertSet u.2 (by
+  toFun u := ⟨u.val + t, add_mem_hexagonalVertSet u.property ht⟩
+  invFun u := ⟨u.val + (-t), add_mem_hexagonalVertSet u.property (by
     rcases t with ⟨a, b⟩; dsimp only at ht; change (-a + -b) % 3 = 0; omega)⟩
-  left_inv u := Subtype.ext (add_neg_cancel_right u.1 t)
-  right_inv u := Subtype.ext (neg_add_cancel_right u.1 t)
+  left_inv u := Subtype.ext (add_neg_cancel_right u.val t)
+  right_inv u := Subtype.ext (neg_add_cancel_right u.val t)
   map_rel_iff' {u v} := by
     simp only [Equiv.coe_fn_mk, hexagonalLatticeGraph_adj, triangularLatticeGraph_adj,
       triangularDist_add_right]
@@ -337,7 +342,7 @@ def hexagonalTranslateIso (t : ℤ × ℤ) (ht : (t.1 + t.2) % 3 = 0) :
 /-- Forward evaluation of `SimpleGraph.hexagonalTranslateIso`. -/
 @[simp, grind =]
 lemma hexagonalTranslateIso_apply_coe (t : ℤ × ℤ) (ht : (t.1 + t.2) % 3 = 0)
-    (u : hexagonalVertSet) : (hexagonalTranslateIso t ht u).1 = u.1 + t := by rfl
+    (u : hexagonalVertSet) : (hexagonalTranslateIso t ht u).val = u.val + t := by rfl
 
 private lemma reachable_shift_diag {x y : ℤ} (h : (x + y) % 3 = 1) :
     hexagonalLatticeGraph.Reachable

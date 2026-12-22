@@ -58,6 +58,9 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Springer-Verlag, Berlin, 1999.
 * K. Sakai, *Various shadowing properties for positively expansive maps*, Topology Appl. **131**
   (2003), no. 1, 15–31.
+* Jozef Bobok, Jernej Činč, Piotr Oprocha, Serge Troubetzkoy, *S-limit shadowing is generic for
+  continuous Lebesgue measure-preserving circle maps*, arXiv:2104.03999 (2021) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -402,15 +405,15 @@ theorem HasSLimitShadowing.hasLimitShadowing {f : X → X} (hf : HasSLimitShadow
   -- Step 3: Build a backward `f`-chain in `K` from `y` to form the prefix `u`.
   classical
   let stepBack : K → K := fun w ↦
-    let h := hK_surj w.1 w.2
+    let h := hK_surj w.val w.property
     ⟨Classical.choose h, (Classical.choose_spec h).1⟩
-  have hstepBack : ∀ w : K, f (stepBack w).1 = w.1 := fun w ↦
-    (Classical.choose_spec (hK_surj w.1 w.2)).2
+  have hstepBack : ∀ w : K, f (stepBack w).val = w.val := fun w ↦
+    (Classical.choose_spec (hK_surj w.val w.property)).2
   let prev : ℕ → K := fun j ↦ stepBack^[j] ⟨y, hyK⟩
-  have hprev : ∀ j : ℕ, f (prev (j + 1)).1 = (prev j).1 := fun j ↦ by
+  have hprev : ∀ j : ℕ, f (prev (j + 1)).val = (prev j).val := fun j ↦ by
     dsimp only [prev]
     rw [Function.iterate_succ_apply', hstepBack]
-  refine ⟨N, fun k ↦ (prev (N - k)).1, ?_, fun k _ hk1 ↦ ?_, ?_⟩
+  refine ⟨N, fun k ↦ (prev (N - k)).val, ?_, fun k _ hk1 ↦ ?_, ?_⟩
   · intro k hk
     exact hN₂ k ((le_max_right N₁ N₂).trans (le_trans (Nat.le_add_right k₀ M) hk))
   · have hsub : N - k = (N - (k + 1)) + 1 := by omega

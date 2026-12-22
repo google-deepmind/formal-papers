@@ -26,6 +26,11 @@ $\psi^{(2)}(z)$.
 * `Complex.summable_norm_norlundTrigammaTerm`, `Complex.hasSum_norlundTrigamma`,
   `Complex.hasSum_deriv_norlundTrigamma`: absolute convergence, $\psi^{(1)}(z)$ expansion, and
   termwise $\psi^{(2)}(z)$ derivative for $\mathrm{Re}(z) > 0$.
+
+## References
+
+* Kunle Adegoke, Robert Frontczak, *Series associated with a forgotten identity of N\"orlund*,
+  arXiv:2410.22343 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,20 +162,19 @@ theorem hasSum_deriv_norlundDigamma_left {z h : ℂ} (hz : ∀ k : ℕ, z + k �
       (hre_K w (hKU hw) h (Metric.mem_closedBall_self le_rfl))).symm
   have hpoly_d : HasDerivAt (fun w : ℂ ↦ digamma (w + h) - digamma w)
       (polygamma 1 (z + h) - polygamma 1 z) z := by
-    have hzh_reg : ∀ k : ℕ, z + h + k ≠ 0 := fun k hk ↦ by
+    have hzh_reg : ∀ k : ℕ, z + h ≠ -(k : ℂ) := fun k hk ↦ by
       have hr := congrArg Complex.re hk
-      simp only [add_re, natCast_re, zero_re] at hr
+      simp only [add_re, neg_re, natCast_re] at hr
       simp only [add_re] at hre
       linarith [Nat.cast_nonneg (α := ℝ) k]
+    have hz' : ∀ k : ℕ, z ≠ -(k : ℂ) := fun k hk ↦ hz k (by linear_combination hk)
     have hd1 : HasDerivAt (fun w : ℂ ↦ digamma (w + h)) (polygamma 1 (z + h)) z := by
-      have h1 := (differentiableAt_polygamma 0 hzh_reg).hasDerivAt.comp z
-        ((hasDerivAt_id' z).add_const h)
-      rw [mul_one, ← polygamma_succ] at h1
-      exact h1.congr_of_eventuallyEq (Eventually.of_forall fun w ↦ by simp [polygamma_zero])
-    have hd2 : HasDerivAt digamma (polygamma 1 z) z := by
-      have h2 := (differentiableAt_polygamma 0 hz).hasDerivAt
-      rw [← polygamma_succ] at h2
-      exact h2.congr_of_eventuallyEq (Eventually.of_forall fun w ↦ by simp [polygamma_zero])
+      have hdg : HasDerivAt digamma (polygamma 1 (z + h)) (z + h) :=
+        polygamma_zero ▸ hasDerivAt_polygamma 0 hzh_reg
+      have hcomp := hdg.comp z ((hasDerivAt_id' z).add_const h)
+      rwa [mul_one] at hcomp
+    have hd2 : HasDerivAt digamma (polygamma 1 z) z :=
+      polygamma_zero ▸ hasDerivAt_polygamma 0 hz'
     exact hd1.sub hd2
   rw [hev.deriv_eq, hpoly_d.deriv] at hd
   exact hd.congr_fun fun n ↦ (deriv_norlundDigammaTerm_left hz n).deriv.symm
@@ -242,16 +246,16 @@ private lemma hasSum_deriv_norlundDigamma_right_raw {z h : ℂ} (hz : ∀ k : �
       (hre_K z (Metric.mem_closedBall_self le_rfl) w (hKU hw))).symm
   have hpoly_d : HasDerivAt (fun w : ℂ ↦ digamma (z + w) - digamma z)
       (polygamma 1 (z + h)) h := by
-    have hzh_reg : ∀ k : ℕ, z + h + k ≠ 0 := fun k hk ↦ by
+    have hzh_reg : ∀ k : ℕ, z + h ≠ -(k : ℂ) := fun k hk ↦ by
       have hr := congrArg Complex.re hk
-      simp only [add_re, natCast_re, zero_re] at hr
+      simp only [add_re, neg_re, natCast_re] at hr
       simp only [add_re] at hre
       linarith [Nat.cast_nonneg (α := ℝ) k]
     have hd1 : HasDerivAt (fun w : ℂ ↦ digamma (z + w)) (polygamma 1 (z + h)) h := by
-      have h1 := (differentiableAt_polygamma 0 hzh_reg).hasDerivAt.comp h
-        ((hasDerivAt_id' h).const_add z)
-      rw [mul_one, ← polygamma_succ] at h1
-      exact h1.congr_of_eventuallyEq (Eventually.of_forall fun w ↦ by simp [polygamma_zero])
+      have hdg : HasDerivAt digamma (polygamma 1 (z + h)) (z + h) :=
+        polygamma_zero ▸ hasDerivAt_polygamma 0 hzh_reg
+      have hcomp := hdg.comp h ((hasDerivAt_id' h).const_add z)
+      rwa [mul_one] at hcomp
     exact hd1.sub_const (digamma z)
   rwa [hev.deriv_eq, hpoly_d.deriv] at hd
 
@@ -511,7 +515,7 @@ theorem hasSum_deriv_norlundTrigamma {z : ℂ} (hz : 0 < z.re) :
     filter_upwards [Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self hr_pos)] with w hw
     have hw_re : 0 < w.re := lt_of_lt_of_le hr_pos (hre_K w (hKU hw))
     exact (hasSum_norlundTrigamma hw_re).tsum_eq
-  rw [hev.deriv_eq, ← polygamma_succ] at hd
+  rw [hev.deriv_eq, deriv_polygamma] at hd
   exact hd.congr_fun fun n ↦
     (deriv_norlundTrigammaTerm (forall_add_natCast_ne_zero_of_re_pos hz) n).deriv.symm
 

@@ -72,6 +72,12 @@ universal approximation theorem of Yun, Bhojanapalli, Rawat, Reddi, and Kumar (*
   `NeuralNetwork.not_exists_transformerStack_seqLpDist_lt_nonEquivariantTent`.
 - `NeuralNetwork.yun_transformer_universal_approx_lp`,
   `NeuralNetwork.exists_transformerStack_seqLpDist_lt`.
+
+## References
+
+* Tran Anh Tuan, Nguyen Viet Dung, Tran Ngoc Thang, *A Hyper-Transformer model for Controllable
+  Pareto Front Learning with Split Feasibility Constraints*, arXiv:2402.05955 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

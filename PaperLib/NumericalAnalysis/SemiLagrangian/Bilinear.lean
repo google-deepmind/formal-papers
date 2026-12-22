@@ -58,6 +58,11 @@ controls where $\gamma(a) = 1$ and $R(a) > 0$.
   `eq_sInf_selfWeight_iff_of_collar`, `eq_sInf_selfWeight_iff_of_le_on_lt_one`,
   `eq_sInf_selfWeight_iff_of_forall_pos`, `eq_sInf_selfWeight_iff_of_isCompact`,
   plus concrete positive and sharpness/counterexample witnesses.
+
+## References
+
+* Mallory E. Gaspard, Alexander Vladimirsky, *Optimal Driving Under Traffic Signal Uncertainty*,
+  arXiv:2201.04521 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

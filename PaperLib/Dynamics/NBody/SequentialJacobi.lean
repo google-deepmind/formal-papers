@@ -36,6 +36,12 @@ barycentric completion, mass-weighted orthogonality, the bridge to
   `nBodyRelKineticOp_comp_seqJacobiWeightedCoord`, `sum_laplacian_update_eq_laplacian_piLp`,
   `nBodyRelKineticOp_piLp`, `seqJacobiB_three_unequal`, `det_seqJacobiBFull_three_unequal`,
   `nBodyRelKineticOp_three_unequal_norm_sq`.
+
+## References
+
+* Cintia T. Willemyns, Claude Semay, *Some specific solutions to the translation-invariant
+  $N$-body harmonic oscillator Hamiltonian*, arXiv:2108.05171 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -53,7 +59,7 @@ private lemma caterpillarTreeAux_numBranches (N : ℕ) :
   | k + 1, hk => by simp [caterpillarTreeAux, caterpillarTreeAux_numBranches N k (by omega)]
 
 private lemma mem_caterpillarTreeAux_leafLabels (N : ℕ) :
-    ∀ (k : ℕ) (hk : k < N) (i : Fin N), i ∈ (caterpillarTreeAux N k hk).leafLabels ↔ i.1 ≤ k
+    ∀ (k : ℕ) (hk : k < N) (i : Fin N), i ∈ (caterpillarTreeAux N k hk).leafLabels ↔ i.val ≤ k
   | 0, hk, i => by simp [caterpillarTreeAux, Fin.ext_iff]
   | k + 1, hk, i => by
     simp only [caterpillarTreeAux, BinaryTreeShape.leafLabels_branch,
@@ -67,11 +73,11 @@ private lemma caterpillarTreeAux_leafLabels_nodup (N : ℕ) :
     List.nodup_singleton _, fun a ha b hb hab ↦ by
       have := (mem_caterpillarTreeAux_leafLabels N k (by omega) a).mp ha
       simp only [BinaryTreeShape.leafLabels_leaf, List.mem_singleton] at hb
-      have := congrArg Fin.val hab; have : b.1 = k + 1 := congrArg Fin.val hb; omega⟩
+      have := congrArg Fin.val hab; have : b.val = k + 1 := congrArg Fin.val hb; omega⟩
 
 private lemma leafLabel_caterpillarTreeAux_le (N k : ℕ) (hk : k < N)
     (ℓ : (caterpillarTreeAux N k hk).LeafNode) :
-    ((caterpillarTreeAux N k hk).leafLabel ℓ).1 ≤ k :=
+    ((caterpillarTreeAux N k hk).leafLabel ℓ).val ≤ k :=
   (mem_caterpillarTreeAux_leafLabels N k hk _).mp (BinaryTreeShape.leafLabel_mem_leafLabels ℓ)
 
 private def catToFin (N : ℕ) :
@@ -84,32 +90,39 @@ private def catToFin (N : ℕ) :
 private def catOfFin (N : ℕ) :
     ∀ (k : ℕ) (hk : k < N), Fin k → (caterpillarTreeAux N k hk).InternalNode
   | 0, _, l => Fin.elim0 l
-  | k + 1, hk, l => if hl : l.1 < k then .left (catOfFin N k (by omega) ⟨l.1, hl⟩) else .root
+  | k + 1, hk, l => if hl : l.val < k then .left (catOfFin N k (by omega) ⟨l.val, hl⟩) else .root
 
-private lemma catOfFin_lt {N k : ℕ} (hk : k + 1 < N) {l : Fin (k + 1)} (hl : l.1 < k) :
-    catOfFin N (k + 1) hk l = .left (catOfFin N k (by omega) ⟨l.1, hl⟩) := by
+private lemma catOfFin_lt {N k : ℕ} (hk : k + 1 < N) {l : Fin (k + 1)} (hl : l.val < k) :
+    catOfFin N (k + 1) hk l = .left (catOfFin N k (by omega) ⟨l.val, hl⟩) := by
   simp [catOfFin, hl]; rfl
 
-private lemma catOfFin_ge {N k : ℕ} (hk : k + 1 < N) {l : Fin (k + 1)} (hl : ¬ l.1 < k) :
+private lemma catOfFin_ge {N k : ℕ} (hk : k + 1 < N) {l : Fin (k + 1)} (hl : ¬ l.val < k) :
     catOfFin N (k + 1) hk l = .root := by simp [catOfFin, hl]; rfl
+
+private lemma catToFin_root {N k : ℕ} (hk : k + 1 < N) :
+    catToFin N (k + 1) hk .root = ⟨k, Nat.lt_succ_self k⟩ := rfl
+
+private lemma catToFin_left {N k : ℕ} (hk : k + 1 < N)
+    (u : (caterpillarTreeAux N k (by omega)).InternalNode) :
+    catToFin N (k + 1) hk (.left u) = (catToFin N k (by omega) u).castSucc := rfl
 
 private lemma catOfFin_catToFin (N : ℕ) : ∀ (k : ℕ) (hk : k < N)
     (v : (caterpillarTreeAux N k hk).InternalNode), catOfFin N k hk (catToFin N k hk v) = v
   | 0, _, v => by cases v
-  | k + 1, hk, .root => by simp [catToFin, catOfFin]; rfl
+  | k + 1, hk, .root => by rw [catToFin_root, catOfFin_ge hk (Nat.lt_irrefl k)]
   | k + 1, hk, .left u => by
-    simp [catToFin, catOfFin, (catToFin N k (by omega) u).2, Fin.eta,
-      catOfFin_catToFin N k (by omega) u]; rfl
+    rw [catToFin_left, catOfFin_lt hk (catToFin N k (by omega) u).isLt]
+    simp [Fin.eta, catOfFin_catToFin N k (by omega) u]; rfl
   | _ + 1, _, .right w => isEmptyElim w
 
 private lemma catToFin_catOfFin (N : ℕ) : ∀ (k : ℕ) (hk : k < N) (l : Fin k),
     catToFin N k hk (catOfFin N k hk l) = l
   | 0, _, l => Fin.elim0 l
   | k + 1, hk, l => by
-    by_cases hl : l.1 < k
-    · rw [catOfFin_lt hk hl]; simp only [catToFin]
-      exact Fin.ext (congrArg (Fin.val : Fin k → ℕ) (catToFin_catOfFin N k (by omega) ⟨l.1, hl⟩))
-    · rw [catOfFin_ge hk hl]; have := l.isLt; simp only [catToFin]; ext; dsimp; omega
+    by_cases hl : l.val < k
+    · rw [catOfFin_lt hk hl, catToFin_left]
+      exact Fin.ext (congrArg (Fin.val : Fin k → ℕ) (catToFin_catOfFin N k (by omega) ⟨l.val, hl⟩))
+    · rw [catOfFin_ge hk hl, catToFin_root]; have := l.isLt; ext; dsimp; omega
 
 private lemma mem_leftLeaves_branch_left {α : Type*} {l r : BinaryTreeShape α}
     {u : l.InternalNode} (ℓ : (l.branch r).LeafNode) : ℓ ∈ (l.branch r).leftLeaves (.left u) ↔
@@ -130,12 +143,12 @@ private lemma mem_rightLeaves_branch_root {α : Type*} {l r : BinaryTreeShape α
 private lemma mem_leftLeaves_catOfFin (N : ℕ) : ∀ (k : ℕ) (hk : k < N) (l : Fin k)
     (ℓ : (caterpillarTreeAux N k hk).LeafNode),
     ℓ ∈ (caterpillarTreeAux N k hk).leftLeaves (catOfFin N k hk l) ↔
-      ((caterpillarTreeAux N k hk).leafLabel ℓ).1 ≤ l.1
+      ((caterpillarTreeAux N k hk).leafLabel ℓ).val ≤ l.val
   | 0, _, l, _ => Fin.elim0 l
   | k + 1, hk, l, ℓ => by
-    have := l.isLt; by_cases hl : l.1 < k
+    have := l.isLt; by_cases hl : l.val < k
     · rw [catOfFin_lt hk hl]; refine (mem_leftLeaves_branch_left ℓ).trans ?_; cases ℓ with
-      | left i => simp [caterpillarTreeAux, mem_leftLeaves_catOfFin N k (by omega) ⟨l.1, hl⟩ i]
+      | left i => simp [caterpillarTreeAux, mem_leftLeaves_catOfFin N k (by omega) ⟨l.val, hl⟩ i]
       | right j => cases j; simp [caterpillarTreeAux]; omega
     · rw [catOfFin_ge hk hl]; refine (mem_leftLeaves_branch_root ℓ).trans ?_; cases ℓ with
       | left i =>
@@ -145,12 +158,12 @@ private lemma mem_leftLeaves_catOfFin (N : ℕ) : ∀ (k : ℕ) (hk : k < N) (l 
 private lemma mem_rightLeaves_catOfFin (N : ℕ) : ∀ (k : ℕ) (hk : k < N) (l : Fin k)
     (ℓ : (caterpillarTreeAux N k hk).LeafNode),
     ℓ ∈ (caterpillarTreeAux N k hk).rightLeaves (catOfFin N k hk l) ↔
-      ((caterpillarTreeAux N k hk).leafLabel ℓ).1 = l.1 + 1
+      ((caterpillarTreeAux N k hk).leafLabel ℓ).val = l.val + 1
   | 0, _, l, _ => Fin.elim0 l
   | k + 1, hk, l, ℓ => by
-    have := l.isLt; by_cases hl : l.1 < k
+    have := l.isLt; by_cases hl : l.val < k
     · rw [catOfFin_lt hk hl]; refine (mem_rightLeaves_branch_left ℓ).trans ?_; cases ℓ with
-      | left i => simp [caterpillarTreeAux, mem_rightLeaves_catOfFin N k (by omega) ⟨l.1, hl⟩ i]
+      | left i => simp [caterpillarTreeAux, mem_rightLeaves_catOfFin N k (by omega) ⟨l.val, hl⟩ i]
       | right j => cases j; simp [caterpillarTreeAux]; omega
     · rw [catOfFin_ge hk hl]; refine (mem_rightLeaves_branch_root ℓ).trans ?_; cases ℓ with
       | left i =>
@@ -186,30 +199,30 @@ def caterpillarTreeInternalEquiv (N : ℕ) (hN : 0 < N) :
 theorem mem_leftLeaves_caterpillarTreeInternalEquiv_symm {N : ℕ} (hN : 0 < N) (l : Fin (N - 1))
     (ℓ : (caterpillarTree N hN).LeafNode) :
     ℓ ∈ (caterpillarTree N hN).leftLeaves ((caterpillarTreeInternalEquiv N hN).symm l) ↔
-      ((caterpillarTree N hN).leafLabel ℓ).1 ≤ l.1 :=
+      ((caterpillarTree N hN).leafLabel ℓ).val ≤ l.val :=
   mem_leftLeaves_catOfFin N (N - 1) (Nat.sub_lt hN zero_lt_one) l ℓ
 
 theorem mem_rightLeaves_caterpillarTreeInternalEquiv_symm {N : ℕ} (hN : 0 < N) (l : Fin (N - 1))
     (ℓ : (caterpillarTree N hN).LeafNode) :
     ℓ ∈ (caterpillarTree N hN).rightLeaves ((caterpillarTreeInternalEquiv N hN).symm l) ↔
-      ((caterpillarTree N hN).leafLabel ℓ).1 = l.1 + 1 :=
+      ((caterpillarTree N hN).leafLabel ℓ).val = l.val + 1 :=
   mem_rightLeaves_catOfFin N (N - 1) (Nat.sub_lt hN zero_lt_one) l ℓ
 
 /-! ### 2. Sequential Jacobi Partial Sums, Scales, Matrix `B`, and Invertible Completion -/
 /-- Cumulative partial sum $M_k(\alpha) = \sum_{i < k} \alpha_i$ of `α : Fin N → ℝ`. -/
 def seqJacobiPartialSum {N : ℕ} (α : Fin N → ℝ) (k : ℕ) : ℝ :=
-  ∑ i : Fin N, if i.1 < k then α i else 0
+  ∑ i : Fin N, if i.val < k then α i else 0
 
 theorem seqJacobiPartialSum_def {N : ℕ} (α : Fin N → ℝ) (k : ℕ) :
-    seqJacobiPartialSum α k = ∑ i : Fin N, if i.1 < k then α i else 0 := by rfl
+    seqJacobiPartialSum α k = ∑ i : Fin N, if i.val < k then α i else 0 := by rfl
 
 @[simp] theorem seqJacobiPartialSum_zero {N : ℕ} (α : Fin N → ℝ) :
     seqJacobiPartialSum α 0 = 0 := by simp [seqJacobiPartialSum_def]
 
 theorem seqJacobiPartialSum_succ {N : ℕ} (α : Fin N → ℝ) {k : ℕ} (hk : k < N) :
     seqJacobiPartialSum α (k + 1) = seqJacobiPartialSum α k + α ⟨k, hk⟩ := by
-  simp only [seqJacobiPartialSum_def, show ∀ i : Fin N, (if i.1 < k + 1 then α i else 0) =
-      (if i.1 < k then α i else 0) + (if i = ⟨k, hk⟩ then α i else 0) from fun i ↦ by
+  simp only [seqJacobiPartialSum_def, show ∀ i : Fin N, (if i.val < k + 1 then α i else 0) =
+      (if i.val < k then α i else 0) + (if i = ⟨k, hk⟩ then α i else 0) from fun i ↦ by
       split_ifs <;> simp_all [Fin.ext_iff] <;> omega,
     Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
@@ -238,16 +251,16 @@ theorem seqJacobiPartialSum_smul {N : ℕ} (c : ℝ) (α : Fin N → ℝ) (k : �
 
 /-- Mass-weighted sequential Jacobi scaling factor $s_l(\alpha)$. -/
 noncomputable def seqJacobiScale {N : ℕ} (α : Fin N → ℝ) (l : Fin (N - 1)) : ℝ :=
-  Real.sqrt (seqJacobiPartialSum α (l.1 + 2) /
-    (seqJacobiPartialSum α (l.1 + 1) * α ⟨l.1 + 1, by omega⟩))
+  Real.sqrt (seqJacobiPartialSum α (l.val + 2) /
+    (seqJacobiPartialSum α (l.val + 1) * α ⟨l.val + 1, by omega⟩))
 
 theorem seqJacobiScale_def {N : ℕ} (α : Fin N → ℝ) (l : Fin (N - 1)) : seqJacobiScale α l =
-    Real.sqrt (seqJacobiPartialSum α (l.1 + 2) /
-      (seqJacobiPartialSum α (l.1 + 1) * α ⟨l.1 + 1, by omega⟩)) := by rfl
+    Real.sqrt (seqJacobiPartialSum α (l.val + 2) /
+      (seqJacobiPartialSum α (l.val + 1) * α ⟨l.val + 1, by omega⟩)) := by rfl
 
 private lemma seqJacobiScale_rad_pos {N : ℕ} {α : Fin N → ℝ} (hα : ∀ i, 0 < α i)
-    (l : Fin (N - 1)) : 0 < seqJacobiPartialSum α (l.1 + 2) /
-      (seqJacobiPartialSum α (l.1 + 1) * α ⟨l.1 + 1, by omega⟩) :=
+    (l : Fin (N - 1)) : 0 < seqJacobiPartialSum α (l.val + 2) /
+      (seqJacobiPartialSum α (l.val + 1) * α ⟨l.val + 1, by omega⟩) :=
   div_pos (seqJacobiPartialSum_pos hα (by omega) (by have := l.isLt; omega))
     (mul_pos (seqJacobiPartialSum_pos hα (by omega) (by have := l.isLt; omega)) (hα _))
 
@@ -256,59 +269,61 @@ theorem seqJacobiScale_pos {N : ℕ} {α : Fin N → ℝ} (hα : ∀ i, 0 < α i
   seqJacobiScale_def α l ▸ Real.sqrt_pos.mpr (seqJacobiScale_rad_pos hα l)
 
 theorem seqJacobiScale_sq {N : ℕ} {α : Fin N → ℝ} (hα : ∀ i, 0 < α i) (l : Fin (N - 1)) :
-    seqJacobiScale α l ^ 2 = seqJacobiPartialSum α (l.1 + 2) /
-      (seqJacobiPartialSum α (l.1 + 1) * α ⟨l.1 + 1, by omega⟩) :=
+    seqJacobiScale α l ^ 2 = seqJacobiPartialSum α (l.val + 2) /
+      (seqJacobiPartialSum α (l.val + 1) * α ⟨l.val + 1, by omega⟩) :=
   Real.sq_sqrt (seqJacobiScale_rad_pos hα l).le
 
 theorem seqJacobiScale_inv_sq {N : ℕ} {α : Fin N → ℝ} (hα : ∀ i, 0 < α i) (l : Fin (N - 1)) :
-    (seqJacobiScale α l)⁻¹ ^ 2 = seqJacobiPartialSum α (l.1 + 1) *
-      α ⟨l.1 + 1, by omega⟩ / seqJacobiPartialSum α (l.1 + 2) := by
+    (seqJacobiScale α l)⁻¹ ^ 2 = seqJacobiPartialSum α (l.val + 1) *
+      α ⟨l.val + 1, by omega⟩ / seqJacobiPartialSum α (l.val + 2) := by
   rw [inv_pow, seqJacobiScale_sq hα l, inv_div]
 
 /-- Sequential Jacobi matrix $\mathbb{B}(\alpha) \in \mathbb{R}^{N \times (N - 1)}$. -/
 noncomputable def seqJacobiB {N : ℕ} (α : Fin N → ℝ) : Matrix (Fin N) (Fin (N - 1)) ℝ :=
-  Matrix.of fun i l ↦ if i.1 ≤ l.1 then α ⟨l.1 + 1, by omega⟩ / seqJacobiPartialSum α (l.1 + 2)
-    else if i.1 = l.1 + 1 then
-      -(seqJacobiPartialSum α (l.1 + 1) / seqJacobiPartialSum α (l.1 + 2)) else 0
+  Matrix.of fun i l ↦ if i.val ≤
+      l.val then α ⟨l.val + 1, by omega⟩ / seqJacobiPartialSum α (l.val + 2)
+    else if i.val = l.val + 1 then
+      -(seqJacobiPartialSum α (l.val + 1) / seqJacobiPartialSum α (l.val + 2)) else 0
 
 theorem seqJacobiB_def {N : ℕ} (α : Fin N → ℝ) : seqJacobiB α = Matrix.of fun i l ↦
-    if i.1 ≤ l.1 then α ⟨l.1 + 1, by omega⟩ / seqJacobiPartialSum α (l.1 + 2)
-    else if i.1 = l.1 + 1 then
-      -(seqJacobiPartialSum α (l.1 + 1) / seqJacobiPartialSum α (l.1 + 2)) else 0 := by rfl
+    if i.val ≤ l.val then α ⟨l.val + 1, by omega⟩ / seqJacobiPartialSum α (l.val + 2)
+    else if i.val = l.val + 1 then
+      -(seqJacobiPartialSum α (l.val + 1) / seqJacobiPartialSum α (l.val + 2)) else 0 := by rfl
 
 theorem seqJacobiB_apply {N : ℕ} (α : Fin N → ℝ) (i : Fin N) (l : Fin (N - 1)) :
-    seqJacobiB α i l = if i.1 ≤ l.1 then α ⟨l.1 + 1, by omega⟩ / seqJacobiPartialSum α (l.1 + 2)
-      else if i.1 = l.1 + 1 then
-        -(seqJacobiPartialSum α (l.1 + 1) / seqJacobiPartialSum α (l.1 + 2)) else 0 := by rfl
+    seqJacobiB α i l =
+        if i.val ≤ l.val then α ⟨l.val + 1, by omega⟩ / seqJacobiPartialSum α (l.val + 2)
+      else if i.val = l.val + 1 then
+        -(seqJacobiPartialSum α (l.val + 1) / seqJacobiPartialSum α (l.val + 2)) else 0 := by rfl
 
 @[simp] theorem seqJacobiB_apply_le {N : ℕ} (α : Fin N → ℝ) {i : Fin N} {l : Fin (N - 1)}
-    (hi : i.1 ≤ l.1) :
-    seqJacobiB α i l = α ⟨l.1 + 1, by omega⟩ / seqJacobiPartialSum α (l.1 + 2) :=
+    (hi : i.val ≤ l.val) :
+    seqJacobiB α i l = α ⟨l.val + 1, by omega⟩ / seqJacobiPartialSum α (l.val + 2) :=
   seqJacobiB_apply α i l ▸ ite_eq_left_iff.mpr fun h ↦ absurd hi h
 
 @[simp] theorem seqJacobiB_apply_succ {N : ℕ} (α : Fin N → ℝ) {i : Fin N} {l : Fin (N - 1)}
-    (hi : i.1 = l.1 + 1) : seqJacobiB α i l =
-      -(seqJacobiPartialSum α (l.1 + 1) / seqJacobiPartialSum α (l.1 + 2)) := by
+    (hi : i.val = l.val + 1) : seqJacobiB α i l =
+      -(seqJacobiPartialSum α (l.val + 1) / seqJacobiPartialSum α (l.val + 2)) := by
   rw [seqJacobiB_apply]; split_ifs <;> first | rfl | omega
 
 @[simp] theorem seqJacobiB_apply_gt {N : ℕ} (α : Fin N → ℝ) {i : Fin N} {l : Fin (N - 1)}
-    (hi : l.1 + 1 < i.1) : seqJacobiB α i l = 0 := by
+    (hi : l.val + 1 < i.val) : seqJacobiB α i l = 0 := by
   rw [seqJacobiB_apply]; split_ifs <;> first | rfl | omega
 
 private lemma sum_seqJacobiB_smul_eq {N : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E]
     (α : Fin N → ℝ) (l : Fin (N - 1)) (f : Fin N → E) : ∑ i : Fin N, seqJacobiB α i l • f i =
-      (α ⟨l.1 + 1, by omega⟩ / seqJacobiPartialSum α (l.1 + 2)) •
-        (∑ i : Fin N, if i.1 < l.1 + 1 then f i else 0) -
-        (seqJacobiPartialSum α (l.1 + 1) / seqJacobiPartialSum α (l.1 + 2)) •
-          f ⟨l.1 + 1, by omega⟩ := by
-  have ht (i : Fin N) : seqJacobiB α i l • f i = (if i.1 < l.1 + 1 then
-      (α ⟨l.1 + 1, by omega⟩ / seqJacobiPartialSum α (l.1 + 2)) • f i else 0) -
-      (if i = ⟨l.1 + 1, by omega⟩ then
-        (seqJacobiPartialSum α (l.1 + 1) / seqJacobiPartialSum α (l.1 + 2)) • f i else 0) := by
-    rcases lt_trichotomy i.1 (l.1 + 1) with h | h | h
+      (α ⟨l.val + 1, by omega⟩ / seqJacobiPartialSum α (l.val + 2)) •
+        (∑ i : Fin N, if i.val < l.val + 1 then f i else 0) -
+        (seqJacobiPartialSum α (l.val + 1) / seqJacobiPartialSum α (l.val + 2)) •
+          f ⟨l.val + 1, by omega⟩ := by
+  have ht (i : Fin N) : seqJacobiB α i l • f i = (if i.val < l.val + 1 then
+      (α ⟨l.val + 1, by omega⟩ / seqJacobiPartialSum α (l.val + 2)) • f i else 0) -
+      (if i = ⟨l.val + 1, by omega⟩ then
+        (seqJacobiPartialSum α (l.val + 1) / seqJacobiPartialSum α (l.val + 2)) • f i else 0) := by
+    rcases lt_trichotomy i.val (l.val + 1) with h | h | h
     · simp [seqJacobiB_apply_le α (Nat.lt_succ_iff.mp h), h, Fin.ext_iff, h.ne]
-    · simp [show i = ⟨l.1 + 1, by omega⟩ from Fin.ext h, neg_smul]
-    · simp [seqJacobiB_apply_gt α h, show ¬ i.1 < l.1 + 1 by omega, Fin.ext_iff, h.ne']
+    · simp [show i = ⟨l.val + 1, by omega⟩ from Fin.ext h, neg_smul]
+    · simp [seqJacobiB_apply_gt α h, show ¬ i.val < l.val + 1 by omega, Fin.ext_iff, h.ne']
   simp only [ht, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
     Finset.smul_sum, smul_ite, smul_zero]
 
@@ -320,11 +335,11 @@ theorem sum_mul_seqJacobiB_eq_zero {N : ℕ} (α : Fin N → ℝ) (l : Fin (N - 
     ← seqJacobiPartialSum_def, smul_eq_mul, smul_eq_mul]; ring
 
 private lemma sum_mul_seqJacobiB_mul_seqJacobiB_of_lt {N : ℕ} (α : Fin N → ℝ)
-    {l m : Fin (N - 1)} (hlm : l.1 < m.1) :
+    {l m : Fin (N - 1)} (hlm : l.val < m.val) :
     ∑ i : Fin N, α i * seqJacobiB α i l * seqJacobiB α i m = 0 := by
   rw [Finset.sum_congr rfl fun i _ ↦ (show α i * seqJacobiB α i l * seqJacobiB α i m =
-      (α i * seqJacobiB α i l) * (α ⟨m.1 + 1, by omega⟩ / seqJacobiPartialSum α (m.1 + 2)) by
-    by_cases hi : i.1 ≤ l.1 + 1 <;> [rw [seqJacobiB_apply_le α (l := m) (by omega)];
+      (α i * seqJacobiB α i l) * (α ⟨m.val + 1, by omega⟩ / seqJacobiPartialSum α (m.val + 2)) by
+    by_cases hi : i.val ≤ l.val + 1 <;> [rw [seqJacobiB_apply_le α (l := m) (by omega)];
       rw [seqJacobiB_apply_gt α (l := l) (by omega), mul_zero, zero_mul, zero_mul]]),
     ← Finset.sum_mul, sum_mul_seqJacobiB_eq_zero α l, zero_mul]
 
@@ -332,21 +347,21 @@ private lemma sum_mul_seqJacobiB_mul_seqJacobiB_of_lt {N : ℕ} (α : Fin N → 
 theorem sum_mul_seqJacobiB_mul_seqJacobiB {N : ℕ} {α : Fin N → ℝ} (hα : ∀ i, 0 < α i)
     (l m : Fin (N - 1)) : ∑ i : Fin N, α i * seqJacobiB α i l * seqJacobiB α i m =
       if l = m then (seqJacobiScale α l)⁻¹ ^ 2 else 0 := by
-  rcases lt_trichotomy l.1 m.1 with hlt | heq | hgt
+  rcases lt_trichotomy l.val m.val with hlt | heq | hgt
   · rw [ite_eq_right_iff.mpr fun h ↦ by simp [h] at hlt]
     exact sum_mul_seqJacobiB_mul_seqJacobiB_of_lt α hlt
   · obtain rfl := Fin.ext heq; have hN : 0 < N := by have := l.isLt; omega
-    have hsum : (∑ i : Fin N, if i.1 < l.1 + 1 then α i * seqJacobiB α i l else 0) =
-        seqJacobiPartialSum α (l.1 + 1) * (α ⟨l.1 + 1, by omega⟩ /
-          seqJacobiPartialSum α (l.1 + 2)) := by
+    have hsum : (∑ i : Fin N, if i.val < l.val + 1 then α i * seqJacobiB α i l else 0) =
+        seqJacobiPartialSum α (l.val + 1) * (α ⟨l.val + 1, by omega⟩ /
+          seqJacobiPartialSum α (l.val + 2)) := by
       rw [seqJacobiPartialSum_def, Finset.sum_mul]; exact Finset.sum_congr rfl fun i _ ↦ by
         split_ifs <;> [rw [seqJacobiB_apply_le α (by omega)]; simp]
     rw [ite_eq_left_iff.mpr fun h ↦ absurd rfl h, seqJacobiScale_inv_sq hα l,
       Finset.sum_congr rfl fun i _ ↦ show α i * seqJacobiB α i l * seqJacobiB α i l =
         seqJacobiB α i l • (α i * seqJacobiB α i l) by simp only [smul_eq_mul]; ring,
       sum_seqJacobiB_smul_eq, hsum, seqJacobiB_apply_succ α rfl]
-    have hd := seqJacobiPartialSum_ne_zero hα (by omega : 0 < l.1 + 2) hN
-    rw [seqJacobiPartialSum_succ α (by omega : l.1 + 1 < N)] at hd ⊢
+    have hd := seqJacobiPartialSum_ne_zero hα (by omega : 0 < l.val + 2) hN
+    rw [seqJacobiPartialSum_succ α (by omega : l.val + 1 < N)] at hd ⊢
     simp only [smul_eq_mul]; field_simp [hd]; ring
   · rw [ite_eq_right_iff.mpr fun h ↦ by simp [h] at hgt,
       Finset.sum_congr rfl fun i _ ↦ mul_right_comm (α i) _ _]
@@ -355,43 +370,44 @@ theorem sum_mul_seqJacobiB_mul_seqJacobiB {N : ℕ} {α : Fin N → ℝ} (hα : 
 /-- Invertible $N \times N$ completion of $\mathbb{B}(\alpha)$ with last column `1`. -/
 noncomputable def seqJacobiBFull {N : ℕ} (_hN : 0 < N) (α : Fin N → ℝ) :
     Matrix (Fin N) (Fin N) ℝ :=
-  Matrix.of fun i j ↦ if hj : j.1 < N - 1 then seqJacobiB α i ⟨j.1, hj⟩ else 1
+  Matrix.of fun i j ↦ if hj : j.val < N - 1 then seqJacobiB α i ⟨j.val, hj⟩ else 1
 
 theorem seqJacobiBFull_def {N : ℕ} (hN : 0 < N) (α : Fin N → ℝ) : seqJacobiBFull hN α =
-    Matrix.of fun i j ↦ if hj : j.1 < N - 1 then seqJacobiB α i ⟨j.1, hj⟩ else 1 := by rfl
+    Matrix.of fun i j ↦ if hj : j.val < N - 1 then seqJacobiB α i ⟨j.val, hj⟩ else 1 := by rfl
 
 theorem seqJacobiBFull_apply {N : ℕ} (hN : 0 < N) (α : Fin N → ℝ) (i j : Fin N) :
-    seqJacobiBFull hN α i j = if hj : j.1 < N - 1 then seqJacobiB α i ⟨j.1, hj⟩ else 1 := by rfl
+    seqJacobiBFull hN α i j = if hj : j.val < N - 1 then seqJacobiB α i ⟨j.val, hj⟩ else 1 := by rfl
 
 @[simp] theorem seqJacobiBFull_apply_lt {N : ℕ} (hN : 0 < N) (α : Fin N → ℝ) (i : Fin N)
-    {j : Fin N} (hj : j.1 < N - 1) : seqJacobiBFull hN α i j = seqJacobiB α i ⟨j.1, hj⟩ := by
+    {j : Fin N} (hj : j.val < N - 1) : seqJacobiBFull hN α i j = seqJacobiB α i ⟨j.val, hj⟩ := by
   rw [seqJacobiBFull_apply]; split_ifs; rfl
 
 @[simp] theorem seqJacobiBFull_apply_last {N : ℕ} (hN : 0 < N) (α : Fin N → ℝ) (i : Fin N)
-    {j : Fin N} (hj : j.1 = N - 1) : seqJacobiBFull hN α i j = 1 := by
+    {j : Fin N} (hj : j.val = N - 1) : seqJacobiBFull hN α i j = 1 := by
   rw [seqJacobiBFull_apply]; split_ifs <;> first | rfl | omega
 
 /-- Explicit inverse of `Dynamics.seqJacobiBFull`. -/
 noncomputable def seqJacobiBFullInv {N : ℕ} (_hN : 0 < N) (α : Fin N → ℝ) :
-    Matrix (Fin N) (Fin N) ℝ := Matrix.of fun l a ↦ if hl : l.1 < N - 1 then
-  (seqJacobiScale α ⟨l.1, hl⟩) ^ 2 * α a * seqJacobiB α a ⟨l.1, hl⟩
+    Matrix (Fin N) (Fin N) ℝ := Matrix.of fun l a ↦ if hl : l.val < N - 1 then
+  (seqJacobiScale α ⟨l.val, hl⟩) ^ 2 * α a * seqJacobiB α a ⟨l.val, hl⟩
 else α a / seqJacobiPartialSum α N
 
 theorem seqJacobiBFullInv_def {N : ℕ} (hN : 0 < N) (α : Fin N → ℝ) : seqJacobiBFullInv hN α =
-    Matrix.of fun l a ↦ if hl : l.1 < N - 1 then (seqJacobiScale α ⟨l.1, hl⟩) ^ 2 * α a *
-      seqJacobiB α a ⟨l.1, hl⟩ else α a / seqJacobiPartialSum α N := by rfl
+    Matrix.of fun l a ↦ if hl : l.val < N - 1 then (seqJacobiScale α ⟨l.val, hl⟩) ^ 2 * α a *
+      seqJacobiB α a ⟨l.val, hl⟩ else α a / seqJacobiPartialSum α N := by rfl
 
 theorem seqJacobiBFullInv_apply {N : ℕ} (hN : 0 < N) (α : Fin N → ℝ) (l a : Fin N) :
-    seqJacobiBFullInv hN α l a = if hl : l.1 < N - 1 then (seqJacobiScale α ⟨l.1, hl⟩) ^ 2 * α a *
-      seqJacobiB α a ⟨l.1, hl⟩ else α a / seqJacobiPartialSum α N := by rfl
+    seqJacobiBFullInv hN α l a =
+        if hl : l.val < N - 1 then (seqJacobiScale α ⟨l.val, hl⟩) ^ 2 * α a *
+      seqJacobiB α a ⟨l.val, hl⟩ else α a / seqJacobiPartialSum α N := by rfl
 
 @[simp] theorem seqJacobiBFullInv_apply_lt {N : ℕ} (hN : 0 < N) (α : Fin N → ℝ) {l : Fin N}
-    (hl : l.1 < N - 1) (a : Fin N) : seqJacobiBFullInv hN α l a =
-      (seqJacobiScale α ⟨l.1, hl⟩) ^ 2 * α a * seqJacobiB α a ⟨l.1, hl⟩ := by
+    (hl : l.val < N - 1) (a : Fin N) : seqJacobiBFullInv hN α l a =
+      (seqJacobiScale α ⟨l.val, hl⟩) ^ 2 * α a * seqJacobiB α a ⟨l.val, hl⟩ := by
   rw [seqJacobiBFullInv_apply]; split_ifs; rfl
 
 @[simp] theorem seqJacobiBFullInv_apply_last {N : ℕ} (hN : 0 < N) (α : Fin N → ℝ) {l : Fin N}
-    (hl : l.1 = N - 1) (a : Fin N) :
+    (hl : l.val = N - 1) (a : Fin N) :
     seqJacobiBFullInv hN α l a = α a / seqJacobiPartialSum α N := by
   rw [seqJacobiBFullInv_apply]; split_ifs <;> first | rfl | omega
 
@@ -399,12 +415,12 @@ theorem seqJacobiBFullInv_apply {N : ℕ} (hN : 0 < N) (α : Fin N → ℝ) (l a
 theorem seqJacobiBFullInv_mul_seqJacobiBFull {N : ℕ} (hN : 0 < N) {α : Fin N → ℝ}
     (hα : ∀ i, 0 < α i) : seqJacobiBFullInv hN α * seqJacobiBFull hN α = 1 := by
   ext l j; rw [Matrix.mul_apply, Matrix.one_apply]
-  by_cases hl : l.1 < N - 1 <;> by_cases hj : j.1 < N - 1
+  by_cases hl : l.val < N - 1 <;> by_cases hj : j.val < N - 1
   · simp only [seqJacobiBFullInv_apply_lt hN α hl, seqJacobiBFull_apply_lt hN α _ hj, mul_assoc,
       ← Finset.mul_sum]
     rw [Finset.sum_congr rfl fun a _ ↦ (mul_assoc (α a) _ _).symm,
-      sum_mul_seqJacobiB_mul_seqJacobiB hα ⟨l.1, hl⟩ ⟨j.1, hj⟩]
-    by_cases hlj : l = j <;> [ (subst hlj; simp [(seqJacobiScale_pos hα ⟨l.1, hl⟩).ne']);
+      sum_mul_seqJacobiB_mul_seqJacobiB hα ⟨l.val, hl⟩ ⟨j.val, hj⟩]
+    by_cases hlj : l = j <;> [ (subst hlj; simp [(seqJacobiScale_pos hα ⟨l.val, hl⟩).ne']);
       simp [hlj, Fin.val_injective.ne hlj] ]
   · rw [ite_eq_right_iff.mpr fun h : l = j ↦ False.elim (hj (h ▸ hl))]
     simp only [seqJacobiBFullInv_apply_lt hN α hl, seqJacobiBFull_apply_last hN α _ (j := j)
@@ -541,39 +557,39 @@ end ModuleCoords
 
 private lemma sum_filter_caterpillarTree {N : ℕ} (hN : 0 < N) {M : Type*} [AddCommMonoid M]
     (S : Finset (caterpillarTree N hN).LeafNode) (P : ℕ → Prop) [DecidablePred P]
-    (hS : ∀ ℓ, ℓ ∈ S ↔ P ((caterpillarTree N hN).leafLabel ℓ).1) (f : Fin N → M) :
-    ∑ ℓ ∈ S, f ((caterpillarTree N hN).leafLabel ℓ) = ∑ i : Fin N, if P i.1 then f i else 0 := by
+    (hS : ∀ ℓ, ℓ ∈ S ↔ P ((caterpillarTree N hN).leafLabel ℓ).val) (f : Fin N → M) :
+    ∑ ℓ ∈ S, f ((caterpillarTree N hN).leafLabel ℓ) = ∑ i : Fin N, if P i.val then f i else 0 := by
   let e := (caterpillarTree N hN).leafEquivFin (caterpillarTree_leafLabels_nodup hN)
     (mem_caterpillarTree_leafLabels hN)
-  rw [show S = Finset.univ.filter fun ℓ ↦ P ((caterpillarTree N hN).leafLabel ℓ).1 by
+  rw [show S = Finset.univ.filter fun ℓ ↦ P ((caterpillarTree N hN).leafLabel ℓ).val by
       ext ℓ; simp [hS ℓ], Finset.sum_filter,
     ← (funext (BinaryTreeShape.leafEquivFin_apply _ _) : (⇑e : _ → Fin N) = _)]
-  exact Equiv.sum_comp e fun i ↦ if P i.1 then f i else 0
+  exact Equiv.sum_comp e fun i ↦ if P i.val then f i else 0
 
 private lemma sum_leftLeaves_caterpillarTree {N : ℕ} (hN : 0 < N) {M : Type*} [AddCommMonoid M]
     (l : Fin (N - 1)) (f : Fin N → M) :
     ∑ ℓ ∈ (caterpillarTree N hN).leftLeaves ((caterpillarTreeInternalEquiv N hN).symm l),
         f ((caterpillarTree N hN).leafLabel ℓ) =
-      ∑ i : Fin N, if i.1 < l.1 + 1 then f i else 0 := by
-  simpa only [Nat.lt_succ_iff] using sum_filter_caterpillarTree hN _ (· ≤ l.1)
+      ∑ i : Fin N, if i.val < l.val + 1 then f i else 0 := by
+  simpa only [Nat.lt_succ_iff] using sum_filter_caterpillarTree hN _ (· ≤ l.val)
     (mem_leftLeaves_caterpillarTreeInternalEquiv_symm hN l) f
 
 private lemma sum_rightLeaves_caterpillarTree {N : ℕ} (hN : 0 < N) {M : Type*} [AddCommMonoid M]
     (l : Fin (N - 1)) (f : Fin N → M) :
     ∑ ℓ ∈ (caterpillarTree N hN).rightLeaves ((caterpillarTreeInternalEquiv N hN).symm l),
-        f ((caterpillarTree N hN).leafLabel ℓ) = f ⟨l.1 + 1, by omega⟩ := by
-  rw [sum_filter_caterpillarTree hN _ (· = l.1 + 1)
+        f ((caterpillarTree N hN).leafLabel ℓ) = f ⟨l.val + 1, by omega⟩ := by
+  rw [sum_filter_caterpillarTree hN _ (· = l.val + 1)
       (mem_rightLeaves_caterpillarTreeInternalEquiv_symm hN l), Finset.sum_eq_single
-      ⟨l.1 + 1, by omega⟩ (fun i _ h ↦ by simp [Fin.ext_iff] at h; simp [h]) (by simp)]; simp
+      ⟨l.val + 1, by omega⟩ (fun i _ h ↦ by simp [Fin.ext_iff] at h; simp [h]) (by simp)]; simp
 
 theorem jacobiLeftMass_caterpillarTree {N : ℕ} (hN : 0 < N) (m : Fin N → ℝ) (l : Fin (N - 1)) :
     jacobiLeftMass (caterpillarTree N hN) (m ∘ (caterpillarTree N hN).leafLabel)
-        ((caterpillarTreeInternalEquiv N hN).symm l) = seqJacobiPartialSum m (l.1 + 1) := by
+        ((caterpillarTreeInternalEquiv N hN).symm l) = seqJacobiPartialSum m (l.val + 1) := by
   rw [jacobiLeftMass_def, clusterMass_def]; exact sum_leftLeaves_caterpillarTree hN l m
 
 theorem jacobiRightMass_caterpillarTree {N : ℕ} (hN : 0 < N) (m : Fin N → ℝ) (l : Fin (N - 1)) :
     jacobiRightMass (caterpillarTree N hN) (m ∘ (caterpillarTree N hN).leafLabel)
-        ((caterpillarTreeInternalEquiv N hN).symm l) = m ⟨l.1 + 1, by omega⟩ := by
+        ((caterpillarTreeInternalEquiv N hN).symm l) = m ⟨l.val + 1, by omega⟩ := by
   rw [jacobiRightMass_def, clusterMass_def]; exact sum_rightLeaves_caterpillarTree hN l m
 
 theorem jacobiReducedMass_caterpillarTree {N : ℕ} (hN : 0 < N) {m₀ : ℝ} {α : Fin N → ℝ}
@@ -583,7 +599,7 @@ theorem jacobiReducedMass_caterpillarTree {N : ℕ} (hN : 0 < N) {m₀ : ℝ} {�
   rw [jacobiReducedMass_def, jacobiLeftMass_caterpillarTree, jacobiRightMass_caterpillarTree,
     seqJacobiScale_inv_sq hα l, show (fun i ↦ m₀ * α i) = m₀ • α from rfl,
     seqJacobiPartialSum_smul, ← mul_add, (seqJacobiPartialSum_succ α (by omega)).symm]
-  have hd := seqJacobiPartialSum_ne_zero hα (by omega : 0 < l.1 + 2) hN
+  have hd := seqJacobiPartialSum_ne_zero hα (by omega : 0 < l.val + 2) hN
   by_cases hm₀ : m₀ = 0 <;> [simp [hm₀]; field_simp [hm₀, hd]]
 
 /-- Bridge between `Dynamics.massWeightedJacobiCoord` on `Dynamics.caterpillarTree` and
@@ -603,11 +619,11 @@ theorem massWeightedJacobiCoord_caterpillarTree {N : ℕ} (hN : 0 < N) {E : Type
   simp only [Function.comp_apply]
   rw [sum_rightLeaves_caterpillarTree hN l fun i ↦ (m₀ * α i) • r i,
     sum_leftLeaves_caterpillarTree hN l fun i ↦ (m₀ * α i) • r i,
-    show (∑ i : Fin N, if i.1 < l.1 + 1 then (m₀ * α i) • r i else 0) =
-      m₀ • ∑ i : Fin N, if i.1 < l.1 + 1 then α i • r i else 0 by
+    show (∑ i : Fin N, if i.val < l.val + 1 then (m₀ * α i) • r i else 0) =
+      m₀ • ∑ i : Fin N, if i.val < l.val + 1 then α i • r i else 0 by
       rw [Finset.smul_sum]; exact Finset.sum_congr rfl fun i _ ↦ by split_ifs <;> simp [mul_smul],
     show (fun i ↦ m₀ * α i) = m₀ • α from rfl, seqJacobiPartialSum_smul,
-    inv_smul_smul₀ (mul_pos hm₀ (hα ⟨l.1 + 1, by omega⟩)).ne', mul_inv_rev, smul_smul,
+    inv_smul_smul₀ (mul_pos hm₀ (hα ⟨l.val + 1, by omega⟩)).ne', mul_inv_rev, smul_smul,
     mul_assoc, inv_mul_cancel₀ hm₀.ne', mul_one, seqJacobiWeightedCoord_def,
     Finset.sum_congr rfl fun i _ ↦ (by rw [mul_comm, mul_smul] :
       (α i * seqJacobiB α i l) • r i = seqJacobiB α i l • (α i • r i)), sum_seqJacobiB_smul_eq,
@@ -616,9 +632,9 @@ theorem massWeightedJacobiCoord_caterpillarTree {N : ℕ} (hN : 0 < N) {E : Type
     rw [sq, ← mul_assoc, mul_inv_cancel₀ hs.ne', one_mul]
   congr 2 <;> [ (rw [← hsc, seqJacobiScale_inv_sq hα l]; ring);
     (rw [← hsc, seqJacobiScale_inv_sq hα l]
-     field_simp [seqJacobiPartialSum_ne_zero hα (by omega : 0 < l.1 + 1) hN,
-       seqJacobiPartialSum_ne_zero hα (by omega : 0 < l.1 + 2) hN,
-       (hα ⟨l.1 + 1, by omega⟩).ne']) ]
+     field_simp [seqJacobiPartialSum_ne_zero hα (by omega : 0 < l.val + 1) hN,
+       seqJacobiPartialSum_ne_zero hα (by omega : 0 < l.val + 2) hN,
+       (hα ⟨l.val + 1, by omega⟩).ne']) ]
 
 /-- Bridge between `Dynamics.massWeightedJacobiMomentum` on `Dynamics.caterpillarTree` and
 `Dynamics.seqJacobiWeightedMomentum` (equal up to `-1`). -/

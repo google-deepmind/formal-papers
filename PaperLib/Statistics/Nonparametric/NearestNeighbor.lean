@@ -118,8 +118,8 @@ theorem IsNearestNeighborEmbedding.castLE {k : ℕ} (hkm : k ≤ m) {x : ι → 
   by_cases hjσ : j ∈ Set.range σ
   · rcases hjσ with ⟨r, rfl⟩
     have hkr : k ≤ (r : ℕ) := by
-      by_contra hlt; exact hj ⟨⟨r.1, Nat.lt_of_not_ge hlt⟩, by simp⟩
-    exact hσ.monotone_dist (Fin.le_def.mpr (le_trans (Nat.le_of_lt l.2) hkr))
+      by_contra hlt; exact hj ⟨⟨r.val, Nat.lt_of_not_ge hlt⟩, by simp⟩
+    exact hσ.monotone_dist (Fin.le_def.mpr (le_trans (Nat.le_of_lt l.isLt) hkr))
   · exact hσ.dist_le_of_notMem_range (Fin.castLE hkm l) hjσ
 
 private lemma isNearestNeighborEmbedding_dist_le_dist {x : ι → α} {z : α}
@@ -261,10 +261,10 @@ theorem isNearestNeighborEmbedding_nearestNeighborEmbedding (hm : m ≤ Fintype.
   have hrj : e.symm (π r) = j := by simp [r]
   have hmr : m ≤ (r : ℕ) := by
     by_contra hlt
-    exact hj ⟨⟨r.1, Nat.lt_of_not_ge hlt⟩, by
+    exact hj ⟨⟨r.val, Nat.lt_of_not_ge hlt⟩, by
       simpa [nearestNeighborEmbedding_def, e, d, π] using hrj⟩
   have hle : d (π (Fin.castLE hm l)) ≤ d (π r) :=
-    hmono (Fin.le_def.mpr (le_trans (Nat.le_of_lt l.2) hmr))
+    hmono (Fin.le_def.mpr (le_trans (Nat.le_of_lt l.isLt) hmr))
   simpa only [nearestNeighborEmbedding_def, d, π, e, hrj] using hle
 
 /-- Existence of an ordered $m$-nearest-neighbor embedding whenever $m \le |\iota|$. -/
@@ -283,7 +283,7 @@ $i \mapsto d(x_i, z)$. -/
 theorem IsNearestNeighborEmbedding.dist_eq_orderStatistic {x : ι → α} {z : α} {σ : Fin m ↪ ι}
     (hσ : IsNearestNeighborEmbedding x z σ) (l : Fin m) :
     dist (x (σ l)) z =
-      PaperLib.Fintype.orderStatistic ⟨l.1, lt_of_lt_of_le l.2 hσ.le_card⟩
+      PaperLib.Fintype.orderStatistic ⟨l.val, lt_of_lt_of_le l.isLt hσ.le_card⟩
         (fun i ↦ dist (x i) z) := by
   symm; rw [PaperLib.Fintype.orderStatistic_eq_iff]
   exact ⟨hσ.lt_card_filter_dist_le l, hσ.card_filter_dist_lt_le l⟩
@@ -296,7 +296,7 @@ theorem isNearestNeighborEmbedding_iff_dist_eq_orderStatistic (x : ι → α) (z
     IsNearestNeighborEmbedding x z σ ↔
       ∀ l : Fin m, dist (x (σ l)) z =
         PaperLib.Fintype.orderStatistic
-          ⟨l.1, lt_of_lt_of_le l.2 (Fintype.card_fin m ▸ Fintype.card_le_of_embedding σ)⟩
+          ⟨l.val, lt_of_lt_of_le l.isLt (Fintype.card_fin m ▸ Fintype.card_le_of_embedding σ)⟩
           (fun i ↦ dist (x i) z) := by
   refine ⟨fun hσ l ↦ hσ.dist_eq_orderStatistic l, fun h ↦ ?_⟩
   have hmono : Monotone (fun l : Fin m ↦ dist (x (σ l)) z) := fun l₁ l₂ hl ↦ by
@@ -330,7 +330,7 @@ theorem isNearestNeighborEmbedding_iff_dist_eq_orderStatistic (x : ι → α) (z
       rw [Finset.card_insert_of_notMem hj_not_map, Finset.card_map]
     have hle := Finset.card_le_card hins_sub; omega
   have hos_le : PaperLib.Fintype.orderStatistic
-      ⟨rk.1, lt_of_lt_of_le rk.2 (Fintype.card_fin m ▸ Fintype.card_le_of_embedding σ)⟩
+      ⟨rk.val, lt_of_lt_of_le rk.isLt (Fintype.card_fin m ▸ Fintype.card_le_of_embedding σ)⟩
       (fun i ↦ dist (x i) z) ≤ dist (x j) z :=
     (PaperLib.Fintype.orderStatistic_le_iff _ _ _).mpr hcard_ins
   rw [← h rk] at hos_le; exact (not_le_of_gt hj_lt_rk) hos_le
@@ -651,7 +651,7 @@ theorem norm_knnSmoother_sub_le_orderStatistic_of_lipschitz [Fintype ι]
         ∑ l : Fin m, w l * dist (x (σ l)) z
             ≤ ∑ l : Fin m, w l * dist (x (σ lmax)) z :=
               Finset.sum_le_sum fun l _ ↦ mul_le_mul_of_nonneg_left
-                (hσ.monotone_dist (Fin.le_def.mpr (Nat.le_sub_one_of_lt l.2))) (hw_nonneg l)
+                (hσ.monotone_dist (Fin.le_def.mpr (Nat.le_sub_one_of_lt l.isLt))) (hw_nonneg l)
         _ = dist (x (σ lmax)) z := by rw [← Finset.sum_mul, hw_sum, one_mul]
     rw [← hσ.dist_eq_orderStatistic lmax]
     exact mul_le_mul_of_nonneg_left hsum_le hL

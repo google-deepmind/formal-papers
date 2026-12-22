@@ -62,8 +62,9 @@ theorem coeff_setSum_mul_eq_card_filter {G : Type*} [Group G] [Finite G] (A B : 
       (((A.toFinset ×ˢ B.toFinset).filter fun p : G × G ↦ p.1 * p.2 = g).card : ℂ) := by
   rw [setSum_def, setSum_def, Finset.sum_mul]
   simp_rw [Finset.mul_sum]
-  simp only [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, MonoidAlgebra.of_apply,
+  simp only [MonoidAlgebra.coeff_sum, sum_apply, MonoidAlgebra.of_apply,
     MonoidAlgebra.single_mul_single, mul_one, MonoidAlgebra.coeff_single, Finsupp.single_apply]
+  simp_rw [eq_comm (a := g)]
   simpa only [Finset.sum_product] using
     (Finset.sum_boole (R := ℂ) (fun p : G × G ↦ p.1 * p.2 = g) (A.toFinset ×ˢ B.toFinset))
 
@@ -168,7 +169,7 @@ theorem IsPureLayer.restrict_map {n d : ℕ} [NeZero n] [NeZero d] (hd : d ∣ n
   have hz₀H₂ : (z₀ : Multiplicative (ZMod n)) ∈ H₂ :=
     ⟨z₀, ⟨e.symm z₀, hy₀H, e.apply_symm_apply z₀⟩, rfl⟩
   have hsub := SupercharacterTheory.isSupernormal_iff_forall_inter_nonempty_subset.mp
-    (isPureLayer_iff.mp h𝒯 H₂) _ hK₁ ⟨z₀.1, ⟨z₀, hz₀K₁, rfl⟩, hz₀H₂⟩
+    (isPureLayer_iff.mp h𝒯 H₂) _ hK₁ ⟨z₀.val, ⟨z₀, hz₀K₁, rfl⟩, hz₀H₂⟩
   obtain ⟨z', ⟨w, hwH₀, hweq⟩, hz'eq⟩ := hsub ⟨z, hzK₁, rfl⟩
   have hzeq : z = e w := Subtype.ext hz'eq.symm |>.trans hweq.symm
   dsimp only [e] at hzeq ⊢
@@ -415,7 +416,7 @@ theorem layerStab_restrict_map {n m d : ℕ} [NeZero n] [NeZero m] (hm : m ∣ n
   refine eq_layerStab_of_orbit (dvd_trans hd hm) hK_T hx₀_in
     (zmodLayerGen_mem_orderLayer (dvd_trans hd hm)) ?_
   rw [Set.inter_eq_self_of_subset_left hsub_layer, hK₀_orb, Set.image_image, Set.image_image]
-  refine Set.image_congr' fun v ↦ ?_
+  refine Set.image_congr' rfl fun v ↦ ?_
   rw [map_pow, Subgroup.coe_pow, hx₀_map]
 
 /-- **Deflation stabilizer formula**: deflating a pure-layer theory `𝒯` by `zmodSubgroup n (n / m)`
@@ -463,7 +464,7 @@ theorem layerStab_deflate_map {n m d : ℕ} [NeZero n] [NeZero m] (hm : m ∣ n)
   rw [Set.inter_eq_self_of_subset_left hsub_bar]
   dsimp only [K_bar, K]
   rw [hK_orb, Set.image_image, Set.image_image, Subgroup.coe_map, Set.image_image]
-  refine Set.image_congr' fun w ↦ ?_
+  refine Set.image_congr' rfl fun w ↦ ?_
   rw [map_pow, map_pow, hπ_z₀]
   have hd0 : d ≠ 0 := fun h0 ↦ NeZero.ne m (zero_dvd_iff.mp (h0 ▸ hd))
   have _ : NeZero d := ⟨hd0⟩
@@ -543,7 +544,7 @@ theorem cyclotomic_unitSubgroup_sum_ne_zero {m : ℕ} [hm_nz : NeZero m] {ζ : �
     (hrad : ∀ (q : ℕ), q.Prime → (hq2 : q ^ 2 ∣ m) →
       ∀ u ∈ H, ZMod.unitsMap (Nat.div_dvd_of_dvd (dvd_trans (dvd_pow_self q (by decide)) hq2)) u = 1
         → u = 1) :
-    ∑ u : H, ζ ^ (u.1 : ZMod m).val ≠ 0 := by
+    ∑ u : H, ζ ^ (u.val : ZMod m).val ≠ 0 := by
   classical
   induction m using Nat.strong_induction_on generalizing hm_nz ζ with
   | _ m ih =>
@@ -553,7 +554,7 @@ theorem cyclotomic_unitSubgroup_sum_ne_zero {m : ℕ} [hm_nz : NeZero m] {ζ : �
       have : Subsingleton (ZMod 1)ˣ := inferInstance
       let _ : Unique H :=
         { default := ⟨1, H.one_mem⟩
-          uniq := fun u ↦ Subtype.ext (Subsingleton.elim u.1 1) }
+          uniq := fun u ↦ Subtype.ext (Subsingleton.elim u.val 1) }
       rw [Finset.univ_unique, Finset.sum_singleton]
       change ζ ^ (((1 : (ZMod 1)ˣ) : ZMod 1)).val ≠ 0
       have hv0 : (((1 : (ZMod 1)ˣ) : ZMod 1)).val = 0 := Nat.lt_one_iff.mp (ZMod.val_lt _)
@@ -724,8 +725,8 @@ theorem cyclotomic_unitSubgroup_sum_ne_zero {m : ℕ} [hm_nz : NeZero m] {ζ : �
       have : Fact (1 < q ^ (b + 1)) := ⟨hqa_gt1⟩
       let ξ_F : F := ⟨ξ, IntermediateField.mem_adjoin_simple_self ℚ ξ⟩
       let c_F : ℕ → F := fun j ↦
-        ∑ u : H, if ((e_units u.1).1 : ZMod (q ^ (b + 1))).val = j
-          then ξ_F ^ ((e_units u.1).2 : ZMod r).val else 0
+        ∑ u : H, if ((e_units u.val).1 : ZMod (q ^ (b + 1))).val = j
+          then ξ_F ^ ((e_units u.val).2 : ZMod r).val else 0
       let P : Polynomial F := ∑ j ∈ Finset.range (q ^ (b + 1)), Polynomial.monomial j (c_F j)
       have hP_coeff_lt : ∀ j < q ^ (b + 1), P.coeff j = c_F j := fun j hj ↦ by
         rw [coeff_sum_eq]
@@ -746,12 +747,12 @@ theorem cyclotomic_unitSubgroup_sum_ne_zero {m : ℕ} [hm_nz : NeZero m] {ζ : �
         have hξ_coe : algebraMap F ℂ ξ_F = ξ := rfl
         have hinner : ∀ u : H,
             (∑ x ∈ Finset.range (q ^ (b + 1)),
-              (if ((e_units u.1).1 : ZMod (q ^ (b + 1))).val = x
-                then (algebraMap F ℂ ξ_F) ^ ((e_units u.1).2 : ZMod r).val else 0) * ω ^ x) =
-              ζ ^ (u.1 : ZMod (q ^ (b + 1) * r)).val := fun u ↦ by
-          rw [Finset.sum_eq_single ((e_units u.1).1 : ZMod (q ^ (b + 1))).val]
+              (if ((e_units u.val).1 : ZMod (q ^ (b + 1))).val = x
+                then (algebraMap F ℂ ξ_F) ^ ((e_units u.val).2 : ZMod r).val else 0) * ω ^ x) =
+              ζ ^ (u.val : ZMod (q ^ (b + 1) * r)).val := fun u ↦ by
+          rw [Finset.sum_eq_single ((e_units u.val).1 : ZMod (q ^ (b + 1))).val]
           · simp only [ite_true]
-            rw [hξ_coe, mul_comm, ← hζ_decomp u.1]
+            rw [hξ_coe, mul_comm, ← hζ_decomp u.val]
           · intro x _ hne
             rw [ite_eq_right hne.symm, zero_mul]
           · intro hnot
@@ -824,14 +825,14 @@ theorem cyclotomic_unitSubgroup_sum_ne_zero {m : ℕ} [hm_nz : NeZero m] {ζ : �
           rw [← hP_coeff_lt 1 hqa_gt1, h0_eq, ← h1_eq, hP_coeff_lt (1 + q ^ b) hlt_1qb]
           refine Finset.sum_eq_zero fun u _ ↦ ite_eq_right fun hv_eq ↦ ?_
           let N_r := Fintype.card (ZMod r)ˣ
-          let u' : (ZMod (q ^ (b + 1) * r))ˣ := u.1 ^ N_r
-          have hu'_H : u' ∈ H := H.pow_mem u.2 N_r
+          let u' : (ZMod (q ^ (b + 1) * r))ˣ := u.val ^ N_r
+          have hu'_H : u' ∈ H := H.pow_mem u.property N_r
           have hq2_dvd : q ^ 2 ∣ q ^ (b + 1) * r :=
             dvd_mul_of_dvd_left (pow_dvd_pow q (by omega)) r
           have hdiv_q : q ^ (b + 1) * r / q = q ^ b * r := by
             rw [pow_succ', mul_assoc, Nat.mul_div_cancel_left _ hq_pr.pos]
           have hu'_val_qa :
-              ((e_units u.1).1 : ZMod (q ^ (b + 1))) = 1 + (q ^ b : ZMod (q ^ (b + 1))) := by
+              ((e_units u.val).1 : ZMod (q ^ (b + 1))) = 1 + (q ^ b : ZMod (q ^ (b + 1))) := by
             apply ZMod.val_injective (q ^ (b + 1))
             rw [hv_eq, show (1 : ZMod (q ^ (b + 1))) + (q ^ b : ZMod (q ^ (b + 1))) =
               ((1 + q ^ b : ℕ) : ZMod (q ^ (b + 1))) by push_cast; rfl,
@@ -852,8 +853,8 @@ theorem cyclotomic_unitSubgroup_sum_ne_zero {m : ℕ} [hm_nz : NeZero m] {ζ : �
             have hmod_qb : ((u' : ZMod (q ^ (b + 1) * r)).val : ZMod (q ^ b)) = 1 := by
               have h1 : ZMod.castHom (pow_dvd_pow q (Nat.le_succ b) : q ^ b ∣ q ^ (b + 1))
                   (ZMod (q ^ b)) (((e_units u').1 : ZMod (q ^ (b + 1)))) = 1 := by
-                have he1 : (e_units u').1 = (e_units u.1).1 ^ N_r := map_pow (MonoidHom.fst _ _
-                  |>.comp e_units.toMonoidHom) u.1 N_r
+                have he1 : (e_units u').1 = (e_units u.val).1 ^ N_r := map_pow (MonoidHom.fst _ _
+                  |>.comp e_units.toMonoidHom) u.val N_r
                 have hval : ((e_units u').1 : ZMod (q ^ (b + 1))) =
                     (1 + (q ^ b : ZMod (q ^ (b + 1)))) ^ N_r := by
                   rw [he1, Units.val_pow_eq_pow_val, hu'_val_qa]
@@ -863,7 +864,7 @@ theorem cyclotomic_unitSubgroup_sum_ne_zero {m : ℕ} [hm_nz : NeZero m] {ζ : �
               exact h1
             have hmod_r : ((u' : ZMod (q ^ (b + 1) * r)).val : ZMod r) = 1 := by
               have he2 : (e_units u').2 = 1 := by
-                change (e_units (u.1 ^ N_r)).2 = 1
+                change (e_units (u.val ^ N_r)).2 = 1
                 rw [map_pow, Prod.pow_snd, pow_card_eq_one]
               have h2 := congrArg Units.val (he_snd u' |>.symm.trans he2)
               rwa [ZMod.unitsMap_val, ZMod.cast_eq_val] at h2
@@ -881,7 +882,7 @@ theorem cyclotomic_unitSubgroup_sum_ne_zero {m : ℕ} [hm_nz : NeZero m] {ζ : �
             rw [hu'1, map_one]; rfl
           have he1_pow :
               ((e_units u').1 : ZMod (q ^ (b + 1))) = (1 + (q ^ b : ZMod (q ^ (b + 1)))) ^ N_r := by
-            change ((e_units (u.1 ^ N_r)).1 : ZMod (q ^ (b + 1))) = _
+            change ((e_units (u.val ^ N_r)).1 : ZMod (q ^ (b + 1))) = _
             rw [map_pow, Prod.pow_fst, Units.val_pow_eq_pow_val, hu'_val_qa]
           rw [one_add_prime_pow_pow_zmod q b N_r hb1, he1_one, left_eq_add,
             ← Nat.cast_pow, ← Nat.cast_mul, ZMod.natCast_eq_zero_iff, pow_succ'] at he1_pow
@@ -932,35 +933,35 @@ theorem cyclotomic_unitSubgroup_sum_ne_zero {m : ℕ} [hm_nz : NeZero m] {ζ : �
         have he2 : (e_units (ι_r w)).2 = (e_units 1).2 := congrArg (fun x ↦ (e_units x).2) hι1
         simpa [ι_r] using he2
       have hsum_Hr_ne := ih_r hξ H_r hH_r_rad
-      have hc1_eq_Hr : (algebraMap F ℂ) (c_F 1) = ∑ w : H_r, ξ ^ (w.1 : ZMod r).val := by
+      have hc1_eq_Hr : (algebraMap F ℂ) (c_F 1) = ∑ w : H_r, ξ ^ (w.val : ZMod r).val := by
         dsimp only [c_F]
         rw [map_sum]
         simp_rw [apply_ite (algebraMap F ℂ), map_pow, map_zero]
         rw [← Finset.sum_filter]
         refine (Finset.sum_bij (s := Finset.univ)
-          (t := Finset.univ.filter fun u : H ↦ ((e_units u.1).1 : ZMod (q ^ (b + 1))).val = 1)
-          (fun w _ ↦ ⟨ι_r w.1, w.2⟩)
+          (t := Finset.univ.filter fun u : H ↦ ((e_units u.val).1 : ZMod (q ^ (b + 1))).val = 1)
+          (fun w _ ↦ ⟨ι_r w.val, w.property⟩)
           (fun w _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [ι_r, ZMod.val_one]⟩)
           (fun w₁ _ w₂ _ h ↦ Subtype.ext <| by
-            have h' := congrArg (fun x : H ↦ (e_units x.1).2) h
+            have h' := congrArg (fun x : H ↦ (e_units x.val).2) h
             dsimp only at h'
             simpa [ι_r] using h')
           (fun u hu ↦ by
-            have hv1 : ((e_units u.1).1 : ZMod (q ^ (b + 1))).val = 1 :=
+            have hv1 : ((e_units u.val).1 : ZMod (q ^ (b + 1))).val = 1 :=
               (Finset.mem_filter.mp hu).2
-            have he1 : (e_units u.1).1 = 1 :=
+            have he1 : (e_units u.val).1 = 1 :=
               Units.ext (ZMod.val_injective (q ^ (b + 1)) (by simpa [ZMod.val_one] using hv1))
-            have hu_eq : ι_r (e_units u.1).2 = u.1 := by
+            have hu_eq : ι_r (e_units u.val).2 = u.val := by
               apply e_units.injective
               ext <;> simp [ι_r, he1]
-            have hw_mem : (e_units u.1).2 ∈ H_r := by
-              change ι_r (e_units u.1).2 ∈ H
+            have hw_mem : (e_units u.val).2 ∈ H_r := by
+              change ι_r (e_units u.val).2 ∈ H
               rw [hu_eq]
-              exact u.2
-            exact ⟨⟨(e_units u.1).2, hw_mem⟩, Finset.mem_univ _, Subtype.ext hu_eq⟩)
+              exact u.property
+            exact ⟨⟨(e_units u.val).2, hw_mem⟩, Finset.mem_univ _, Subtype.ext hu_eq⟩)
           (fun w _ ↦ by
             dsimp only
-            have he2 : (e_units (ι_r w.1)).2 = w.1 := by simp [ι_r]
+            have he2 : (e_units (ι_r w.val)).2 = w.val := by simp [ι_r]
             rw [he2]; rfl)).symm
       rw [hc1_zero, map_zero] at hc1_eq_Hr
       exact hsum_Hr_ne hc1_eq_Hr.symm
@@ -1025,7 +1026,7 @@ theorem layerStab_autOrbitTheory {m d : ℕ} [NeZero m] (hd : d ∣ m) (H : Subg
   symm
   refine eq_layerStab_of_orbit hd hK hx₀K hx₀d ?_
   rw [Set.inter_eq_self_of_subset_left hsub, Subgroup.coe_map, Set.image_image]
-  exact Set.image_congr' fun u ↦ zmodMulAutHom_eq_pow_unitsMap hd u hx₀_pow
+  exact Set.image_congr' rfl fun u ↦ zmodMulAutHom_eq_pow_unitsMap hd u hx₀_pow
 
 /-- **Automorphism-orbit Fourier self-duality**: for every unit subgroup `H ≤ (ZMod m)ˣ`,
 `dualTheory (autOrbitTheory H) = autOrbitTheory H`. -/
@@ -1093,39 +1094,39 @@ theorem autOrbit_dualTheory_eq {m : ℕ} [NeZero m] (H : Subgroup (ZMod m)ˣ) :
   let _ : Fintype 𝒯.superclasses := Fintype.ofFinite 𝒯.superclasses
   let _ : Fintype (dualTheory 𝒯).superclasses := Fintype.ofFinite (dualTheory 𝒯).superclasses
   let f : 𝒯.superclasses → (dualTheory 𝒯).superclasses := fun C ↦
-    let x := (𝒯.nonempty_of_mem_superclasses C.2).some
+    let x := (𝒯.nonempty_of_mem_superclasses C.property).some
     ⟨zmodSuperclassOf (dualTheory 𝒯) x, zmodSuperclassOf_mem (dualTheory 𝒯) x⟩
-  have hf_sub : ∀ C : 𝒯.superclasses, C.1 ⊆ (f C).1 := fun C ↦ by
-    obtain ⟨K, hK, hCK⟩ := href C.1 C.2
-    have hxC := (𝒯.nonempty_of_mem_superclasses C.2).some_mem
-    change C.1 ⊆ zmodSuperclassOf (dualTheory 𝒯) (𝒯.nonempty_of_mem_superclasses C.2).some
+  have hf_sub : ∀ C : 𝒯.superclasses, C.val ⊆ (f C).val := fun C ↦ by
+    obtain ⟨K, hK, hCK⟩ := href C.val C.property
+    have hxC := (𝒯.nonempty_of_mem_superclasses C.property).some_mem
+    change C.val ⊆ zmodSuperclassOf (dualTheory 𝒯) (𝒯.nonempty_of_mem_superclasses C.property).some
     rwa [← eq_zmodSuperclassOf_of_mem hK (hCK hxC)]
   have hf_surj : Function.Surjective f := fun K ↦ by
-    obtain ⟨y, hyK⟩ := (dualTheory 𝒯).nonempty_of_mem_superclasses K.2
+    obtain ⟨y, hyK⟩ := (dualTheory 𝒯).nonempty_of_mem_superclasses K.property
     let C : 𝒯.superclasses := ⟨zmodSuperclassOf 𝒯 y, zmodSuperclassOf_mem 𝒯 y⟩
     exact ⟨C, Subtype.ext <|
       Setoid.eq_of_mem_eqv_class (dualTheory 𝒯).isPartition_superclasses.2
-        (f C).2 (hf_sub C (self_mem_zmodSuperclassOf 𝒯 y)) K.2 hyK⟩
+        (f C).property (hf_sub C (self_mem_zmodSuperclassOf 𝒯 y)) K.property hyK⟩
   have hcard_eq : Fintype.card 𝒯.superclasses = Fintype.card (dualTheory 𝒯).superclasses :=
     le_antisymm (by rwa [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at hcard)
       (Fintype.card_le_of_surjective f hf_surj)
   have hf_inj : Function.Injective f :=
     ((Fintype.bijective_iff_surjective_and_card f).mpr ⟨hf_surj, hcard_eq⟩).1
-  have hf_eq : ∀ C : 𝒯.superclasses, C.1 = (f C).1 := fun C ↦ by
+  have hf_eq : ∀ C : 𝒯.superclasses, C.val = (f C).val := fun C ↦ by
     refine Set.Subset.antisymm (hf_sub C) fun y hy ↦ ?_
     let C' : 𝒯.superclasses := ⟨zmodSuperclassOf 𝒯 y, zmodSuperclassOf_mem 𝒯 y⟩
     have hfEq : f C' = f C := Subtype.ext <|
       Setoid.eq_of_mem_eqv_class (dualTheory 𝒯).isPartition_superclasses.2
-        (f C').2 (hf_sub C' (self_mem_zmodSuperclassOf 𝒯 y)) (f C).2 hy
+        (f C').property (hf_sub C' (self_mem_zmodSuperclassOf 𝒯 y)) (f C).property hy
     exact congrArg Subtype.val (hf_inj hfEq) ▸ self_mem_zmodSuperclassOf 𝒯 y
   apply SupercharacterTheory.ext_superclasses
   ext S
   refine ⟨fun hS ↦ ?_, fun hS ↦ ?_⟩
   · obtain ⟨C, hC⟩ := hf_surj ⟨S, hS⟩
-    have hSEq : S = C.1 := (congrArg Subtype.val hC).symm.trans (hf_eq C).symm
-    exact hSEq ▸ C.2
-  · have hSEq : S = (f ⟨S, hS⟩).1 := hf_eq ⟨S, hS⟩
-    exact hSEq ▸ (f ⟨S, hS⟩).2
+    have hSEq : S = C.val := (congrArg Subtype.val hC).symm.trans (hf_eq C).symm
+    exact hSEq ▸ C.property
+  · have hSEq : S = (f ⟨S, hS⟩).val := hf_eq ⟨S, hS⟩
+    exact hSEq ▸ (f ⟨S, hS⟩).property
 
 /-! ### 4. Coprime Layer Stabilizer Projection -/
 

@@ -56,6 +56,11 @@ conditional law on `windowPoissonConfigMeasure`, and non-vacuity and sharpness w
   `ProbabilityTheory.cond_poissonLaw_null_set_degenerates`,
   `ProbabilityTheory.not_ae_injective_pi_dirac_witness`: concrete non-vacuity and sharpness
   witnesses on `ℝ`.
+
+## References
+
+* Nicolas Lanchier, *Short proof of the conditioning property for multi-dimensional Poisson
+  point processes*, arXiv:2508.21303 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,8 +119,8 @@ theorem cond_finitePoissonLaw_eq_map_pi_dirac (r : ℝ≥0) (Q : Measure X)
   have hE : MeasurableSet E := measurableSet_eval_univ_eq n
   let sumDirac : (Fin n → X) → Measure X := fun x ↦ ∑ i : Fin n, Measure.dirac (x i)
   have hsum : Measurable sumDirac := measurable_sum_dirac_fin n
-  let proj : (ℕ → X) → (Fin n → X) := fun x i ↦ x i.1
-  have hproj : Measurable proj := Measurable.of_eval fun i ↦ measurable_pi_apply i.1
+  let proj : (ℕ → X) → (Fin n → X) := fun x i ↦ x i.val
+  have hproj : Measurable proj := Measurable.of_eval fun i ↦ measurable_pi_apply i.val
   have hmass_ne : poissonMeasure r {n} ≠ 0 :=
     (poissonMeasure_singleton_ne_zero_iff r n).2 (hrn.imp_left ne_of_gt)
   ext S hS
@@ -510,8 +515,8 @@ private lemma finite_positiveSingletons_of_isIntegerValued {Y : Type*} [Measurab
   have hlt : (∑' z : ν.positiveSingletons, (1 : ℝ≥0∞)) ≠ ∞ := by
     have hle : (∑' z : ν.positiveSingletons, (1 : ℝ≥0∞)) ≤ ν Set.univ := by
       calc (∑' z : ν.positiveSingletons, (1 : ℝ≥0∞))
-          ≤ ∑' z : ν.positiveSingletons, ν {z.1} := tsum_le_tsum fun z ↦
-              hν_int.one_le_apply ((Measure.mem_positiveSingletons_iff ν z.1).1 z.2)
+          ≤ ∑' z : ν.positiveSingletons, ν {z.val} := tsum_le_tsum fun z ↦
+              hν_int.one_le_apply ((Measure.mem_positiveSingletons_iff ν z.val).1 z.property)
         _ ≤ ν.atomicPart Set.univ := by
               rw [ν.atomicPart_eq_sum_dirac, Measure.sum_apply _ MeasurableSet.univ]
               simp [smul_apply, smul_eq_mul]
@@ -605,15 +610,16 @@ private lemma isIntegerValued_positiveSingletons_apply {X : Type*} [MeasurableSp
   exact ⟨hS_fin, fun A _ ↦ measure_eq_ncard_of_subset_finite hS_fin hS_compl h1 A⟩
 
 private def cantorCyl (m : ℕ) (b : Fin m → Bool) : Set (ℕ → Bool) :=
-  {z | ∀ k : Fin m, z k.1 = b k}
+  {z | ∀ k : Fin m, z k.val = b k}
 
 private lemma measurableSet_cantorCyl (m : ℕ) (b : Fin m → Bool) :
     MeasurableSet (cantorCyl m b) := by
-  have heq : cantorCyl m b = ⋂ k : Fin m, {z : ℕ → Bool | z k.1 = b k} := by
+  have heq : cantorCyl m b = ⋂ k : Fin m, {z : ℕ → Bool | z k.val = b k} := by
     ext z
     simp [cantorCyl]
   rw [heq]
-  exact MeasurableSet.iInter fun k ↦ measurableSet_eq_fun (measurable_pi_apply k.1) measurable_const
+  exact MeasurableSet.iInter fun k ↦ measurableSet_eq_fun
+      (measurable_pi_apply k.val) measurable_const
 
 private lemma cantorCyl_mem_finitePoissonLaw (r : ℝ≥0) (Q : Measure (ℕ → Bool))
     [IsProbabilityMeasure Q] [NullSingletonClass Q] :
@@ -642,7 +648,7 @@ private lemma cantorCyl_mem_finitePoissonLaw (r : ℝ≥0) (Q : Measure (ℕ →
           {y | (∑ i ∈ Finset.range n, Measure.dirac (y i)) ∈ G} := by
         intro y hy
         let sep : Fin n × Fin n → ℕ := fun p ↦
-          if hne : p.1.1 ≠ p.2.1 then (Function.ne_iff.1 (hy.ne hne)).choose else 0
+          if hne : p.1.val ≠ p.2.val then (Function.ne_iff.1 (hy.ne hne)).choose else 0
         let m : ℕ := Finset.univ.sup sep + 1
         refine mem_iUnion.2 ⟨m, mem_iInter.2 fun b ↦ ?_⟩
         simp only [mem_ofPred_eq, FunLike.coe_sum, Finset.sum_apply,
@@ -655,7 +661,7 @@ private lemma cantorCyl_mem_finitePoissonLaw (r : ℝ≥0) (Q : Measure (ℕ →
             have hnot : y j ∉ cantorCyl m b := by
               intro hyj
               let p : Fin n × Fin n := (⟨i₀, Finset.mem_range.1 hi₀⟩, ⟨j, Finset.mem_range.1 hj⟩)
-              have hne : p.1.1 ≠ p.2.1 := fun heq ↦ hji heq.symm
+              have hne : p.1.val ≠ p.2.val := fun heq ↦ hji heq.symm
               have hspec := (Function.ne_iff.1 (hy.ne hne)).choose_spec
               have hlt : sep p < m := Nat.lt_succ_of_le (Finset.le_sup (Finset.mem_univ p))
               have hk : sep p = (Function.ne_iff.1 (hy.ne hne)).choose := dite_eq_left hne
@@ -754,7 +760,7 @@ theorem ae_restrict_isSimple_of_nullSingletonClass (h : IsPoissonRandomMeasure P
         exact ae_iff.1 (cantorCyl_mem_finitePoissonLaw (Λq Set.univ).toNNReal (Λq[|Set.univ]))
       filter_upwards [hae_G] with ω hωG z
       obtain ⟨m, hm⟩ := mem_iUnion.1 hωG
-      let b : Fin m → Bool := fun k ↦ z k.1
+      let b : Fin m → Bool := fun k ↦ z k.val
       have hsub : ({z} : Set (ℕ → Bool)) ⊆ cantorCyl m b := by
         intro w hw
         rw [mem_singleton_iff.1 hw]
@@ -904,7 +910,7 @@ theorem cond_map_window_windowPoissonConfigMeasure_eq_map_pi_ofFinset
         ext y
         simp [η]
       have hxmem (i : Fin n) : x i ∈ η.pts := hpts ▸ Set.mem_range_self i
-      have hxy_rng (y : η.pts) : y.1 ∈ Set.range x := hpts ▸ y.2
+      have hxy_rng (y : η.pts) : y.val ∈ Set.range x := hpts ▸ y.property
       let e : Fin n ≃ η.pts :=
         { toFun := fun i ↦ ⟨x i, hxmem i⟩
           invFun := fun y ↦ (Set.mem_range.1 (hxy_rng y)).choose
@@ -912,7 +918,7 @@ theorem cond_map_window_windowPoissonConfigMeasure_eq_map_pi_ofFinset
           right_inv := fun y ↦ Subtype.ext (Set.mem_range.1 (hxy_rng y)).choose_spec }
       ext A hA
       rw [Measure.sum_apply _ hA, FunLike.coe_sum, Finset.sum_apply]
-      exact (e.tsum_eq fun y ↦ (Measure.dirac y.1) A).symm.trans (tsum_fintype _)
+      exact (e.tsum_eq fun y ↦ (Measure.dirac y.val) A).symm.trans (tsum_fintype _)
     rw [Function.comp_apply, ← hη_to, PointConfig.ofMeasure_toMeasure]
   rw [Measure.map_congr hlhs_ae, Measure.map_id, Measure.map_congr hrhs_ae] at hmap_of
   exact hmap_of

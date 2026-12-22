@@ -89,8 +89,8 @@ theorem wordCoeff_algebraMap (r : R) (w : FreeMonoid X) :
   rw [wordCoeff, AlgEquiv.commutes]
   simp only [MonoidAlgebra.coe_algebraMap, Function.comp_apply, Algebra.algebraMap_self,
     RingHom.id_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-  have h1 : ((1 : FreeMonoid X) = w) ↔ w.toList = [] := by
-    rw [eq_comm, FreeMonoid.ext_iff, FreeMonoid.toList_one]
+  have h1 : (w = (1 : FreeMonoid X)) ↔ w.toList = [] := by
+    rw [FreeMonoid.ext_iff, FreeMonoid.toList_one]
   by_cases hw : w.toList = [] <;> simp [h1, hw]
 
 /-- The empty-word coefficient of `algebraMap R (FreeAlgebra R X) r` is `r`. -/
@@ -117,8 +117,8 @@ theorem wordCoeff_ι [DecidableEq X] (x : X) (w : FreeMonoid X) :
   let _ : DecidableEq (FreeMonoid X) := FreeMonoid.toListEquiv.decidableEq
   simp only [wordCoeff, equivMonoidAlgebraFreeMonoid, AlgEquiv.ofAlgHom_apply, lift_ι_apply,
     MonoidAlgebra.of_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-  have hx : (FreeMonoid.of x = w) ↔ w.toList = [x] := by
-    rw [eq_comm, FreeMonoid.ext_iff, FreeMonoid.toList_of]
+  have hx : (w = FreeMonoid.of x) ↔ w.toList = [x] := by
+    rw [FreeMonoid.ext_iff, FreeMonoid.toList_of]
   by_cases hw : w.toList = [x] <;> simp [hx, hw]
 
 /-- The coefficient of the length-`1` word `FreeMonoid.of x` in `FreeAlgebra.ι R x` is `1`. -/
@@ -152,8 +152,8 @@ theorem wordCoeff_list_prod_map_ι [DecidableEq X] (l : List X) (w : FreeMonoid 
   let _ : DecidableEq (FreeMonoid X) := FreeMonoid.toListEquiv.decidableEq
   rw [wordCoeff, equivMonoidAlgebraFreeMonoid_list_prod_map_ι, MonoidAlgebra.coeff_single,
     Finsupp.single_apply]
-  have hl : (FreeMonoid.ofList l = w) ↔ w.toList = l := by
-    rw [eq_comm, FreeMonoid.ext_iff, FreeMonoid.toList_ofList]
+  have hl : (w = FreeMonoid.ofList l) ↔ w.toList = l := by
+    rw [FreeMonoid.ext_iff, FreeMonoid.toList_ofList]
   by_cases hw : w.toList = l <;> simp [hl, hw]
 
 /-- Two elements of `FreeAlgebra R X` are equal if and only if all of their word coefficients
@@ -401,7 +401,7 @@ theorem wordCoeff_rename_castAdd_mul_rename_natAdd {m n : ℕ}
       intro l x hx
       rcases List.mem_map.mp hx with ⟨_, hy, rfl⟩
       rcases List.mem_map.mp hy with ⟨z, _, rfl⟩
-      exact Nat.le_add_right m z.1
+      exact Nat.le_add_right m z.val
     obtain ⟨hl₁, hl₂⟩ := list_append_eq_of_lt_ge
       (hlt u₀.toList) (hlt w₁.toList) (hge v₀.toList) (hge w₂.toList) hlist
     exact ⟨FreeMonoid.ext (List.map_injective_iff.mpr Fin.val_injective hl₁),
@@ -581,7 +581,8 @@ private theorem ofFn_perm_eq_iff {d : ℕ} {τ σ : Equiv.Perm (Fin d)} :
     List.ofFn τ = List.ofFn σ ↔ τ = σ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
   ext i
-  exact congrArg Fin.val (show τ i = σ i by simpa using congrArg (fun l : List (Fin d) ↦ l[i.1]?) h)
+  exact congrArg Fin.val (show τ i =
+    σ i by simpa using congrArg (fun l : List (Fin d) ↦ l[i.val]?) h)
 
 /-- The coefficient of the permutation word `X_{σ(0)} ⋯ X_{σ(d-1)}` in
 `FreeAlgebra.multilinearPoly R c` is `c σ`. -/

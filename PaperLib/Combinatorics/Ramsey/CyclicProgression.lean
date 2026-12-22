@@ -59,6 +59,11 @@ evaluation `W(2, 4) = 35` and the Burkert--Johnson theory of cyclic van der Waer
   `ZMod.isCyclicArithProgRamsey_seven_two_three`,
   `ZMod.not_isCyclicArithProgRamsey_eight_two_three`, `Nat.cyclicVanDerWaerden_two_three`: small
   exact evaluations and non-monotonic oscillation witnesses.
+
+## References
+
+* Keane Maverick, *Monochromatic 4-AP avoidance in 2-colorings of Z/pZ for primes p >= 5 and a
+  computation of W_c(4,2)*, arXiv:2509.14595 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -73,31 +78,31 @@ section ChvatalTwoFour
 `1` at `33` and at nonzero quadratic residues modulo `11` (`{1, 3, 4, 5, 9}`), and `0` elsewhere,
 matching the period-`11` pattern `01011100010` repeated thrice with final bit `1`. -/
 def twoFourLowerColoring (x : Fin 34) : Fin 2 :=
-  ⟨if x.1 = 33 ∨ x.1 % 11 = 1 ∨ x.1 % 11 = 3 ∨ x.1 % 11 = 4 ∨
-      x.1 % 11 = 5 ∨ x.1 % 11 = 9 then 1 else 0,
+  ⟨if x.val = 33 ∨ x.val % 11 = 1 ∨ x.val % 11 = 3 ∨ x.val % 11 = 4 ∨
+      x.val % 11 = 5 ∨ x.val % 11 = 9 then 1 else 0,
     by split_ifs <;> omega⟩
 
 /-- Definitional formula for `Nat.twoFourLowerColoring`. -/
 theorem twoFourLowerColoring_def (x : Fin 34) :
     twoFourLowerColoring x =
-      ⟨if x.1 = 33 ∨ x.1 % 11 = 1 ∨ x.1 % 11 = 3 ∨ x.1 % 11 = 4 ∨
-          x.1 % 11 = 5 ∨ x.1 % 11 = 9 then 1 else 0,
+      ⟨if x.val = 33 ∨ x.val % 11 = 1 ∨ x.val % 11 = 3 ∨ x.val % 11 = 4 ∨
+          x.val % 11 = 5 ∨ x.val % 11 = 9 then 1 else 0,
         by split_ifs <;> omega⟩ := rfl
 
 /-- Underlying natural-number color value of `Nat.twoFourLowerColoring x`. -/
 @[simp, grind =] theorem val_twoFourLowerColoring (x : Fin 34) :
-    (twoFourLowerColoring x).1 =
-      if x.1 = 33 ∨ x.1 % 11 = 1 ∨ x.1 % 11 = 3 ∨ x.1 % 11 = 4 ∨
-          x.1 % 11 = 5 ∨ x.1 % 11 = 9 then 1 else 0 := rfl
+    (twoFourLowerColoring x).val =
+      if x.val = 33 ∨ x.val % 11 = 1 ∨ x.val % 11 = 3 ∨ x.val % 11 = 4 ∨
+          x.val % 11 = 5 ∨ x.val % 11 = 9 then 1 else 0 := rfl
 
 private def twoFourPattern (y : ZMod 11) : Fin 2 :=
   ⟨if y.val = 1 ∨ y.val = 3 ∨ y.val = 4 ∨ y.val = 5 ∨ y.val = 9 then 1 else 0,
     by split_ifs <;> omega⟩
 
-private lemma twoFourLowerColoring_eq_pattern {x : Fin 34} (hx : x.1 < 33) :
-    twoFourLowerColoring x = twoFourPattern (x.1 : ZMod 11) := by
+private lemma twoFourLowerColoring_eq_pattern {x : Fin 34} (hx : x.val < 33) :
+    twoFourLowerColoring x = twoFourPattern (x.val : ZMod 11) := by
   ext
-  have hne : x.1 ≠ 33 := by omega
+  have hne : x.val ≠ 33 := by omega
   simp [twoFourPattern, ZMod.val_natCast, hne]
 
 private lemma twoFourPattern_no_fourAP :
@@ -107,9 +112,10 @@ private lemma twoFourPattern_no_fourAP :
         twoFourPattern (u + 2 * v) = twoFourPattern (u + 3 * v)) := by decide
 
 private lemma twoFourLowerColoring_end_ne :
-    ∀ d0 : Fin 11, 0 < d0.1 →
-      twoFourLowerColoring ⟨33 - 3 * d0.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) (by decide)⟩ ≠
-        twoFourLowerColoring ⟨33 - 2 * d0.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) (by decide)⟩ := by
+    ∀ d0 : Fin 11, 0 < d0.val →
+      twoFourLowerColoring ⟨33 - 3 * d0.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) (by decide)⟩ ≠
+        twoFourLowerColoring ⟨33 -
+            2 * d0.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) (by decide)⟩ := by
   decide
 
 /-- `Nat.twoFourLowerColoring` avoids monochromatic `4`-term arithmetic progressions in `Fin 34`. -/
@@ -159,10 +165,10 @@ theorem not_hasMonoArithProg_twoFourLowerColoring :
       exact twoFourPattern_no_fourAP (a : ZMod 11) (d : ZMod 11) hv ⟨h01, h12, h23⟩
     · have heq33 : a + 3 * d = 33 := by omega
       have hfin0 : (⟨a, ha⟩ : Fin 34) =
-          ⟨33 - 3 * (⟨d, by omega⟩ : Fin 11).1,
+          ⟨33 - 3 * (⟨d, by omega⟩ : Fin 11).val,
             Nat.lt_of_le_of_lt (Nat.sub_le _ _) (by decide)⟩ := by ext; simp; omega
       have hfin1 : (⟨a + d, had⟩ : Fin 34) =
-          ⟨33 - 2 * (⟨d, by omega⟩ : Fin 11).1,
+          ⟨33 - 2 * (⟨d, by omega⟩ : Fin 11).val,
             Nat.lt_of_le_of_lt (Nat.sub_le _ _) (by decide)⟩ := by ext; simp; omega
       exact twoFourLowerColoring_end_ne ⟨d, by omega⟩ hd
         (by simpa [← hfin0, ← hfin1] using hc0.trans hc1.symm)
@@ -198,40 +204,41 @@ private lemma cq {c : Fin 35 → Fin 2} (h : ¬ HasMonoArithProg 35 (fun _ : Fin
 private lemma f0 {c : Fin 35 → Fin 2} (h : ¬ HasMonoArithProg 35 (fun _ : Fin 2 ↦ 4) c)
     (i j : Fin 2) (a d : ℕ) (h1 : c (Fin.ofNat 35 (a + d)) = i)
     (h2 : c (Fin.ofNat 35 (a + 2 * d)) = i) (h3 : c (Fin.ofNat 35 (a + 3 * d)) = i)
-    (hd : 0 < d := by omega) (ha3d : a + 3 * d < 35 := by omega) (hij : i.1 ≠ j.1 := by omega) :
+    (hd : 0 < d := by omega) (ha3d : a + 3 * d < 35 := by omega) (hij : i.val ≠ j.val := by omega) :
     c (Fin.ofNat 35 a) = j := by
   by_contra hne
-  exact cq h i a d (by have := i.2; have := j.2; have := (c (Fin.ofNat 35 a)).2; ext; omega)
+  exact cq h i a d (by have := i.isLt; have := j.isLt; have :=
+      (c (Fin.ofNat 35 a)).isLt; ext; omega)
     h1 h2 h3 hd ha3d
 
 private lemma f1 {c : Fin 35 → Fin 2} (h : ¬ HasMonoArithProg 35 (fun _ : Fin 2 ↦ 4) c)
     (i j : Fin 2) (a d : ℕ) (h0 : c (Fin.ofNat 35 a) = i)
     (h2 : c (Fin.ofNat 35 (a + 2 * d)) = i) (h3 : c (Fin.ofNat 35 (a + 3 * d)) = i)
-    (hd : 0 < d := by omega) (ha3d : a + 3 * d < 35 := by omega) (hij : i.1 ≠ j.1 := by omega) :
+    (hd : 0 < d := by omega) (ha3d : a + 3 * d < 35 := by omega) (hij : i.val ≠ j.val := by omega) :
     c (Fin.ofNat 35 (a + d)) = j := by
   by_contra hne
   exact cq h i a d h0
-    (by have := i.2; have := j.2; have := (c (Fin.ofNat 35 (a + d))).2; ext; omega)
+    (by have := i.isLt; have := j.isLt; have := (c (Fin.ofNat 35 (a + d))).isLt; ext; omega)
     h2 h3 hd ha3d
 
 private lemma f2 {c : Fin 35 → Fin 2} (h : ¬ HasMonoArithProg 35 (fun _ : Fin 2 ↦ 4) c)
     (i j : Fin 2) (a d : ℕ) (h0 : c (Fin.ofNat 35 a) = i)
     (h1 : c (Fin.ofNat 35 (a + d)) = i) (h3 : c (Fin.ofNat 35 (a + 3 * d)) = i)
-    (hd : 0 < d := by omega) (ha3d : a + 3 * d < 35 := by omega) (hij : i.1 ≠ j.1 := by omega) :
+    (hd : 0 < d := by omega) (ha3d : a + 3 * d < 35 := by omega) (hij : i.val ≠ j.val := by omega) :
     c (Fin.ofNat 35 (a + 2 * d)) = j := by
   by_contra hne
   exact cq h i a d h0 h1
-    (by have := i.2; have := j.2; have := (c (Fin.ofNat 35 (a + 2 * d))).2; ext; omega)
+    (by have := i.isLt; have := j.isLt; have := (c (Fin.ofNat 35 (a + 2 * d))).isLt; ext; omega)
     h3 hd ha3d
 
 private lemma f3 {c : Fin 35 → Fin 2} (h : ¬ HasMonoArithProg 35 (fun _ : Fin 2 ↦ 4) c)
     (i j : Fin 2) (a d : ℕ) (h0 : c (Fin.ofNat 35 a) = i)
     (h1 : c (Fin.ofNat 35 (a + d)) = i) (h2 : c (Fin.ofNat 35 (a + 2 * d)) = i)
-    (hd : 0 < d := by omega) (ha3d : a + 3 * d < 35 := by omega) (hij : i.1 ≠ j.1 := by omega) :
+    (hd : 0 < d := by omega) (ha3d : a + 3 * d < 35 := by omega) (hij : i.val ≠ j.val := by omega) :
     c (Fin.ofNat 35 (a + 3 * d)) = j := by
   by_contra hne
   exact cq h i a d h0 h1 h2
-    (by have := i.2; have := j.2; have := (c (Fin.ofNat 35 (a + 3 * d))).2; ext; omega)
+    (by have := i.isLt; have := j.isLt; have := (c (Fin.ofNat 35 (a + 3 * d))).isLt; ext; omega)
     hd ha3d
 
 private lemma not_avoid_zero_zero {c : Fin 35 → Fin 2}
@@ -544,15 +551,15 @@ variable {M : ℕ} {κ κ' : Type*}
 terms `a + u • d` are pairwise distinct, i.e., `u ↦ a + (u.1 : ℕ) • d` is injective on
 `Fin k`. -/
 def IsNondegArithProg {M : ℕ} (k : ℕ) (a d : ZMod M) : Prop :=
-  Function.Injective (fun u : Fin k ↦ a + (u.1 : ℕ) • d)
+  Function.Injective (fun u : Fin k ↦ a + (u.val : ℕ) • d)
 
 /-- Definitional equality for `ZMod.IsNondegArithProg`. -/
 theorem isNondegArithProg_def (k : ℕ) (a d : ZMod M) :
-    IsNondegArithProg k a d = Function.Injective (fun u : Fin k ↦ a + (u.1 : ℕ) • d) := rfl
+    IsNondegArithProg k a d = Function.Injective (fun u : Fin k ↦ a + (u.val : ℕ) • d) := rfl
 
 /-- Unfolding equivalence for `ZMod.IsNondegArithProg`. -/
 @[simp, grind =] theorem isNondegArithProg_iff {k : ℕ} {a d : ZMod M} :
-    IsNondegArithProg k a d ↔ Function.Injective (fun u : Fin k ↦ a + (u.1 : ℕ) • d) := Iff.rfl
+    IsNondegArithProg k a d ↔ Function.Injective (fun u : Fin k ↦ a + (u.val : ℕ) • d) := Iff.rfl
 
 /-- Characterization of `ZMod.IsNondegArithProg` via nonvanishing positive multiples of `d`:
 `a + u • d` is injective on `Fin k` if and only if `u • d ≠ 0` for all `0 < u < k`. -/
@@ -564,19 +571,19 @@ theorem isNondegArithProg_iff_nsmul_ne_zero {k : ℕ} (a d : ZMod M) :
       apply hinj; simp [hzero]
     have h0eq : (0 : ℕ) = u := congrArg Fin.val h0u
     omega
-  · have hsmul : u₁.1 • d = u₂.1 • d := add_left_cancel heq
-    rcases lt_trichotomy u₁.1 u₂.1 with hlt | heqv | hgt
-    · have hdiff : (u₂.1 - u₁.1) • d = 0 := by
-        have hadd : (u₂.1 - u₁.1) • d + u₁.1 • d = 0 + u₁.1 • d := by
+  · have hsmul : u₁.val • d = u₂.val • d := add_left_cancel heq
+    rcases lt_trichotomy u₁.val u₂.val with hlt | heqv | hgt
+    · have hdiff : (u₂.val - u₁.val) • d = 0 := by
+        have hadd : (u₂.val - u₁.val) • d + u₁.val • d = 0 + u₁.val • d := by
           rw [← add_nsmul, Nat.sub_add_cancel hlt.le, zero_add, hsmul]
         exact add_right_cancel hadd
-      exact absurd hdiff (hne (u₂.1 - u₁.1) (by omega) (by omega))
+      exact absurd hdiff (hne (u₂.val - u₁.val) (by omega) (by omega))
     · exact Fin.ext heqv
-    · have hdiff : (u₁.1 - u₂.1) • d = 0 := by
-        have hadd : (u₁.1 - u₂.1) • d + u₂.1 • d = 0 + u₂.1 • d := by
+    · have hdiff : (u₁.val - u₂.val) • d = 0 := by
+        have hadd : (u₁.val - u₂.val) • d + u₂.val • d = 0 + u₂.val • d := by
           rw [← add_nsmul, Nat.sub_add_cancel hgt.le, zero_add, hsmul]
         exact add_right_cancel hadd
-      exact absurd hdiff (hne (u₁.1 - u₂.1) (by omega) (by omega))
+      exact absurd hdiff (hne (u₁.val - u₂.val) (by omega) (by omega))
 
 /-- Every `0`-term progression in `ZMod M` is vacuously nondegenerate. -/
 theorem IsNondegArithProg.of_zero (a d : ZMod M) : IsNondegArithProg 0 a d := by
@@ -613,8 +620,8 @@ nondegeneracy: `IsNondegArithProg k (a + (k - 1) • d) (-d) ↔ IsNondegArithPr
 theorem isNondegArithProg_neg_right {k : ℕ} (hk : 1 ≤ k) (a d : ZMod M) :
     IsNondegArithProg k (a + (k - 1) • d) (-d) ↔ IsNondegArithProg k a d := by
   rw [isNondegArithProg_iff, isNondegArithProg_iff]
-  have hpt : ∀ u : Fin k, a + (k - 1) • d + u.1 • (-d) = a + (Fin.rev u).1 • d := fun u ↦ by
-    have hsum : (Fin.rev u).1 + u.1 = k - 1 := by simp [Fin.val_rev]; omega
+  have hpt : ∀ u : Fin k, a + (k - 1) • d + u.val • (-d) = a + (Fin.rev u).val • d := fun u ↦ by
+    have hsum : (Fin.rev u).val + u.val = k - 1 := by simp [Fin.val_rev]; omega
     rw [smul_neg, add_assoc, ← hsum, add_nsmul, add_assoc, add_neg_cancel, add_zero]
   refine ⟨fun h u₁ u₂ heq ↦ ?_, fun h u₁ u₂ heq ↦ ?_⟩
   · dsimp only at heq
@@ -670,39 +677,39 @@ the target-length family `k : κ → ℕ` if there exist `i : κ` and `a, d : ZM
 `ZMod.IsNondegArithProg (k i) a d` and `c (a + u • d) = i` for all `u : Fin (k i)`. -/
 def HasMonoNondegArithProg (M : ℕ) (k : κ → ℕ) (c : ZMod M → κ) : Prop :=
   ∃ (i : κ) (a d : ZMod M), IsNondegArithProg (k i) a d ∧
-    ∀ u : Fin (k i), c (a + (u.1 : ℕ) • d) = i
+    ∀ u : Fin (k i), c (a + (u.val : ℕ) • d) = i
 
 /-- Definitional equality for `ZMod.HasMonoNondegArithProg`. -/
 theorem hasMonoNondegArithProg_def (M : ℕ) (k : κ → ℕ) (c : ZMod M → κ) :
     HasMonoNondegArithProg M k c =
       (∃ (i : κ) (a d : ZMod M), IsNondegArithProg (k i) a d ∧
-        ∀ u : Fin (k i), c (a + (u.1 : ℕ) • d) = i) := rfl
+        ∀ u : Fin (k i), c (a + (u.val : ℕ) • d) = i) := rfl
 
 /-- Unfolding equivalence for `ZMod.HasMonoNondegArithProg`. -/
 @[simp, grind =] theorem hasMonoNondegArithProg_iff {M : ℕ} {k : κ → ℕ} {c : ZMod M → κ} :
     HasMonoNondegArithProg M k c ↔
       ∃ (i : κ) (a d : ZMod M), IsNondegArithProg (k i) a d ∧
-        ∀ u : Fin (k i), c (a + (u.1 : ℕ) • d) = i := Iff.rfl
+        ∀ u : Fin (k i), c (a + (u.val : ℕ) • d) = i := Iff.rfl
 
 /-- Negation characterization of `ZMod.HasMonoNondegArithProg`. -/
 theorem not_hasMonoNondegArithProg_iff {M : ℕ} {k : κ → ℕ} {c : ZMod M → κ} :
     ¬ HasMonoNondegArithProg M k c ↔
       ∀ (i : κ) (a d : ZMod M), IsNondegArithProg (k i) a d →
-        ∃ u : Fin (k i), c (a + (u.1 : ℕ) • d) ≠ i := by
+        ∃ u : Fin (k i), c (a + (u.val : ℕ) • d) ≠ i := by
   rw [hasMonoNondegArithProg_iff]; push Not; rfl
 
 /-- A zero-length target `k i = 0` vacuously witnesses `ZMod.HasMonoNondegArithProg`. -/
 theorem HasMonoNondegArithProg.of_zero {M : ℕ} {k : κ → ℕ} {c : ZMod M → κ} {i : κ}
     (hi : k i = 0) : HasMonoNondegArithProg M k c := by
   refine ⟨i, 0, 0, by rw [hi]; exact IsNondegArithProg.of_zero 0 0, fun u ↦ ?_⟩
-  have hfalse : False := by have := u.2; omega
+  have hfalse : False := by have := u.isLt; omega
   exact hfalse.elim
 
 /-- A single point `x : ZMod M` witnesses `ZMod.HasMonoNondegArithProg` whenever `k (c x) ≤ 1`. -/
 theorem HasMonoNondegArithProg.of_one {M : ℕ} {k : κ → ℕ} {c : ZMod M → κ} (x : ZMod M)
     (hk : k (c x) ≤ 1) : HasMonoNondegArithProg M k c := by
   refine ⟨c x, x, 0, (IsNondegArithProg.of_one x 0).mono_length hk, fun u ↦ ?_⟩
-  have hu0 : u.1 = 0 := by omega
+  have hu0 : u.val = 0 := by omega
   simp [hu0]
 
 /-- Truncating target lengths preserves `ZMod.HasMonoNondegArithProg`. -/
@@ -758,7 +765,7 @@ theorem hasMonoNondegArithProg_comp_neg_iff {M : ℕ} {k : κ → ℕ} {c : ZMod
     intro u₁ u₂ heq
     apply hnd; apply neg_injective
     simpa [smul_neg, neg_add_rev, add_comm] using heq
-  · have hpt : -a + u.1 • (-d) = -(a + u.1 • d) := by rw [smul_neg, neg_add_rev, add_comm]
+  · have hpt : -a + u.val • (-d) = -(a + u.val • d) := by rw [smul_neg, neg_add_rev, add_comm]
     simpa [Function.comp_apply, hpt, add_comm] using hc u
 
 /-- The cyclic group `ZMod M` is *cyclic progression-Ramsey* for the target-length family
@@ -824,22 +831,22 @@ variable {κ κ' : Type*}
 theorem IsArithProgRamsey.isCyclicArithProgRamsey {N M : ℕ} {κ : Type*} {k : κ → ℕ}
     (hNM : N ≤ M) (hN : IsArithProgRamsey N k) : ZMod.IsCyclicArithProgRamsey M k := by
   intro c
-  obtain ⟨i, a, d, hd, hu⟩ := (isArithProgRamsey_iff.mp hN) (fun x : Fin N ↦ c (x.1 : ZMod M))
+  obtain ⟨i, a, d, hd, hu⟩ := (isArithProgRamsey_iff.mp hN) (fun x : Fin N ↦ c (x.val : ZMod M))
   rcases Nat.eq_zero_or_pos (k i) with hki | hki
   · exact ZMod.HasMonoNondegArithProg.of_zero hki
   · refine ⟨i, (a : ZMod M), (d : ZMod M), ?_, ?_⟩
     · rw [ZMod.isNondegArithProg_iff]
       intro u₁ u₂ heq
-      obtain ⟨h1, _⟩ := hu u₁.1 u₁.2
-      obtain ⟨h2, _⟩ := hu u₂.1 u₂.2
-      have heq_nat : ((a + u₁.1 * d : ℕ) : ZMod M) = ((a + u₂.1 * d : ℕ) : ZMod M) := by
+      obtain ⟨h1, _⟩ := hu u₁.val u₁.isLt
+      obtain ⟨h2, _⟩ := hu u₂.val u₂.isLt
+      have heq_nat : ((a + u₁.val * d : ℕ) : ZMod M) = ((a + u₂.val * d : ℕ) : ZMod M) := by
         simpa [nsmul_eq_mul, Nat.cast_add, Nat.cast_mul] using heq
       have hval := congrArg ZMod.val heq_nat
       rw [ZMod.val_natCast_of_lt (lt_of_lt_of_le h1 hNM),
         ZMod.val_natCast_of_lt (lt_of_lt_of_le h2 hNM)] at hval
       exact Fin.ext (Nat.eq_of_mul_eq_mul_right hd (Nat.add_left_cancel hval))
     · intro u
-      obtain ⟨_, hc⟩ := hu u.1 u.2
+      obtain ⟨_, hc⟩ := hu u.val u.isLt
       simpa [nsmul_eq_mul, Nat.cast_add, Nat.cast_mul] using hc
 
 /-- The *multicolor cyclic van der Waerden number* `W_c((kᵢ))` for a target-length family
@@ -1080,10 +1087,10 @@ private lemma zmod_three_force1 {M : ℕ} {c : ZMod M → Fin 2}
     (h0 : c a = i) (h2 : c x₂ = i)
     (hd : d ≠ 0 := by decide) (hd2 : 2 • d ≠ 0 := by decide)
     (hx1 : a + d = x₁ := by decide) (hx2 : a + 2 • d = x₂ := by decide)
-    (hij : i.1 ≠ j.1 := by omega) : c x₁ = j := by
+    (hij : i.val ≠ j.val := by omega) : c x₁ = j := by
   by_contra hne
   have h1 : c x₁ = i := by
-    have hi := i.2; have hj := j.2; have hc := (c x₁).2; ext; omega
+    have hi := i.isLt; have hj := j.isLt; have hc := (c x₁).isLt; ext; omega
   exact zmod_three_contra h i a d x₁ x₂ h0 h1 h2 hd hd2 hx1 hx2
 
 private lemma zmod_three_force2 {M : ℕ} {c : ZMod M → Fin 2}
@@ -1092,10 +1099,10 @@ private lemma zmod_three_force2 {M : ℕ} {c : ZMod M → Fin 2}
     (h0 : c a = i) (h1 : c x₁ = i)
     (hd : d ≠ 0 := by decide) (hd2 : 2 • d ≠ 0 := by decide)
     (hx1 : a + d = x₁ := by decide) (hx2 : a + 2 • d = x₂ := by decide)
-    (hij : i.1 ≠ j.1 := by omega) : c x₂ = j := by
+    (hij : i.val ≠ j.val := by omega) : c x₂ = j := by
   by_contra hne
   have h2 : c x₂ = i := by
-    have hi := i.2; have hj := j.2; have hc := (c x₂).2; ext; omega
+    have hi := i.isLt; have hj := j.isLt; have hc := (c x₂).isLt; ext; omega
   exact zmod_three_contra h i a d x₁ x₂ h0 h1 h2 hd hd2 hx1 hx2
 
 private lemma hasMonoNondegArithProg_five_of_zero_zero {c : ZMod 5 → Fin 2}

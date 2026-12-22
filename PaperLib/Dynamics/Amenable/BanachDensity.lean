@@ -25,6 +25,11 @@ under a group action `MulAction G Y`.
   `MulAction.lowerBanachDensity`, `MulAction.upperBanachDensity`: orbit densities and lower/upper
   Banach densities with bounds, monotonicity, complement duality, left-translate invariance,
   amenable subadditivity/superadditivity, covering lower bounds, and density-to-Følner counting.
+
+## References
+
+* Petr Naryshkin, *URP, comparison, mean dimension, and sharp shift embeddability*,
+  arXiv:2410.01757 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

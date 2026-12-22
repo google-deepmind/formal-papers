@@ -52,6 +52,12 @@ it is simple and not a T-quasigroup.
   `Quasigroup.SimpleAffineQ3`, `Quasigroup.not_isPolynomiallyComplete_simpleAffineQ3`,
   `Quasigroup.not_isTQuasigroup_leftBolLoop8`, `Quasigroup.not_isSimpleStructure_leftBolLoop8`,
   `Quasigroup.not_isPolynomiallyComplete_leftBolLoop8`: finite separating witnesses.
+
+## References
+
+* V. A. Artamonov, Sucheta Chakrabarti, Sharwan K. Tiwari, V. T. Markov, *Algebraic Properties
+  of Subquasigroups and Construction of Cryptographically Suitable Finite Quasigroups*,
+  arXiv:2112.05516 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -137,10 +143,10 @@ theorem IsNPolyOp.of_isUnaryPolyOp {p : M → M} (hp : IsUnaryPolyOp L p) :
 /-- Every $(1 + m)$-ary matrix polynomial `t : M → (Fin m → M) → M` induces a $(1 + m)$-ary
 polynomial operation `IsNPolyOp L (1 + m)`. -/
 theorem IsNPolyOp.of_isPolyOp {m : ℕ} {t : M → (Fin m → M) → M} (ht : IsPolyOp L t) :
-    IsNPolyOp L (1 + m) (fun v ↦ t (v ⟨0, by omega⟩) (fun i ↦ v ⟨1 + i.1, by omega⟩)) := by
+    IsNPolyOp L (1 + m) (fun v ↦ t (v ⟨0, by omega⟩) (fun i ↦ v ⟨1 + i.val, by omega⟩)) := by
   induction ht with
   | fst => exact .proj ⟨0, by omega⟩
-  | proj i => exact .proj ⟨1 + i.1, by omega⟩
+  | proj i => exact .proj ⟨1 + i.val, by omega⟩
   | const c => exact .const c
   | funMap s _ ih => exact .funMap s ih
 
@@ -369,7 +375,7 @@ theorem IsMaltsevTermOn.not_binaryTC_of_not_isAbelianStructure {L : Language.{u,
     rw [← hta]
     exact (hp (t b v) z₀).2
   have hne_b : h b u ≠ h b v := by rwa [hbu, hbv]
-  let w : Fin (n + 1) → Fin n → M := fun m i ↦ if i.1 < m.1 then v i else u i
+  let w : Fin (n + 1) → Fin n → M := fun m i ↦ if i.val < m.val then v i else u i
   have hw0 : w 0 = u := funext fun i ↦ by simp [w]
   have hwn : w (Fin.last n) = v := funext fun i ↦ by simp [w, i.isLt]
   have hex : ∃ k : Fin n, h b (w k.castSucc) ≠ h b (w k.succ) := by
@@ -384,10 +390,10 @@ theorem IsMaltsevTermOn.not_binaryTC_of_not_isAbelianStructure {L : Language.{u,
     ext i; by_cases hik : i = k
     · subst hik; simp [w]
     · simp only [Function.update_of_ne hik, w, Fin.val_succ, Fin.val_castSucc]
-      have hne : i.1 ≠ k.1 := fun he ↦ hik (Fin.ext he)
-      by_cases hlt : i.1 < k.1
+      have hne : i.val ≠ k.val := fun he ↦ hik (Fin.ext he)
+      by_cases hlt : i.val < k.val
       · simp [hlt, Nat.lt_succ_of_lt hlt]
-      · have hlt' : ¬ i.1 < k.1 + 1 := by omega
+      · have hlt' : ¬ i.val < k.val + 1 := by omega
         simp [hlt, hlt']
   let G : M → (Fin 1 → M) → M := fun x y ↦ h x (Function.update (w k.castSucc) k (y 0))
   have hG : IsPolyOp L G :=
@@ -467,7 +473,7 @@ private lemma binary_four_corner {L : Language.{u, v}} {M : Type w} [L.Structure
   have hg2 : IsNPolyOp L 2 (fun w ↦ g (w 0) (w 1)) := by
     have ht2 := IsNPolyOp.of_isPolyOp ht
     have heq : (fun w : Fin 2 → M ↦ g (w 0) (w 1)) =
-        fun w ↦ t (w ⟨0, by omega⟩) (fun i ↦ w ⟨1 + i.1, by omega⟩) := by
+        fun w ↦ t (w ⟨0, by omega⟩) (fun i ↦ w ⟨1 + i.val, by omega⟩) := by
       ext w; refine congrArg (t (w 0)) (funext fun i ↦ ?_); fin_cases i; rfl
     rw [heq]; exact ht2
   let z₀ : M := g b c

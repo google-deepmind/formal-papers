@@ -50,6 +50,12 @@ diffusion chain rule:
   `ProbabilityTheory.not_isDiffusionOperatorOn_markovDiffGenerator_boolFlipKernel`,
   `ProbabilityTheory.thirdDerivOp`, `ProbabilityTheory.not_isDiffusionOperatorOn_thirdDerivOp`:
   abstract Bakry–Émery diffusion operator predicate, $C^2$ chain rules, and obstructions.
+
+## References
+
+* Piotr Garbaczewski, Vladimir A. Stephanovich, *Superharmonic double-well systems with
+  zero-energy ground states: Relevance for diffusive relaxation scenarios*, arXiv:2104.11905
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -5,10 +5,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 
 import Mathlib.Algebra.Algebra.Equiv
-import Mathlib.Algebra.Polynomial.Expand
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
-import Mathlib.FieldTheory.Separable
 import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 import Mathlib.RingTheory.AdicCompletion.LocalRing
 import Mathlib.RingTheory.Artinian.Module
@@ -29,6 +25,8 @@ import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Henselian.Idempotent
 import TauCeti.RingTheory.Henselian.Ideal
 import TauCeti.RingTheory.Henselian.Integral
+import TauCeti.RingTheory.Ideal.GoingUp
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 import TauCeti.RingTheory.LocalRing.Monogenic
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
@@ -46,7 +44,8 @@ for Lipman's resolution of excellent surfaces:
 1. Permanence of `TauCeti.Excellence.GeometricallyRegular` under localization
    (`AlgebraicGeometry.geometricallyRegular_of_isLocalization`) and arbitrary finite base-field
    extensions (`AlgebraicGeometry.geometricallyRegular_baseChange_finite`), and permanence of
-   `TauCeti.Excellence.IsGRing`, `TauCeti.Excellence.IsExcellentRing`, and
+   `TauCeti.Excellence.IsGRing`,
+   `PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing`, and
    `AlgebraicGeometry.IsExcellentScheme` under finite algebras and finite morphisms
    (`TauCeti.Excellence.IsGRing.of_finite`, `TauCeti.Excellence.IsExcellentRing.of_finite`,
    `AlgebraicGeometry.IsExcellentScheme.of_isFinite`).
@@ -59,14 +58,18 @@ The companion scheme-theoretic gluing steps—flat descent of blowup regularity 
 global single-blowup strong resolution of integral normal excellent surfaces, and disjoint-union
 normalization reduction from general reduced excellent surfaces—are formalized in
 `PaperLib.AlgebraicGeometry.ResolutionOfSingularities.SurfaceComponents`.
+
+## References
+
+* Amartya Goswami, Luca Mesiti, *Detecting Essential Ideals in Polynomial Rings*,
+  arXiv:2608.14411 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 universe u v w
 
-open CategoryTheory IsLocalRing Polynomial TensorProduct
-open scoped Polynomial
+open CategoryTheory IsLocalRing TensorProduct
 open TauCeti TauCeti.Excellence
 
 namespace AlgebraicGeometry
@@ -79,231 +82,8 @@ section FiniteExcellence
 theorem geometricallyRegular_of_isLocalization {k : Type u} {B : Type v} {C : Type w}
     [Field k] [CommRing B] [Algebra k B] [CommRing C] [Algebra k C] [Algebra B C]
     [IsScalarTower k B C] [GeometricallyRegular k B] (M : Submonoid B) [IsLocalization M C] :
-    GeometricallyRegular k C where
-  isNoetherianRing :=
-    have := ‹GeometricallyRegular k B›.isNoetherianRing
-    IsLocalization.isNoetherianRing M C inferInstance
-  isRegularRing_tensorProduct L _ _ _ _ := by
-    let φ₀ : L ⊗[k] B →ₐ[k] L ⊗[k] C :=
-      Algebra.TensorProduct.map (AlgHom.id k L) (IsScalarTower.toAlgHom k B C)
-    let φ : L ⊗[k] B →ₐ[L] L ⊗[k] C :=
-      { φ₀ with commutes' := fun l ↦ by change φ₀ (l ⊗ₜ 1) = l ⊗ₜ 1; simp [φ₀] }
-    let : Algebra (L ⊗[k] B) (L ⊗[k] C) := φ.toRingHom.toAlgebra
-    have : IsScalarTower L (L ⊗[k] B) (L ⊗[k] C) := .of_algebraMap_eq fun l ↦ (φ.commutes l).symm
-    have hH : (algebraMap (L ⊗[k] B) (L ⊗[k] C)).comp
-        (Algebra.TensorProduct.includeRight (R := k) (A := L) (B := B)).toRingHom =
-        (Algebra.TensorProduct.includeRight (R := k) (A := L) (B := C)).toRingHom.comp
-          (algebraMap B C) := by
-      ext b
-      change φ (1 ⊗ₜ b) = 1 ⊗ₜ algebraMap B C b
-      simp [φ, φ₀]
-    have hloc : IsLocalization
-        (M.map (Algebra.TensorProduct.includeRight (R := k) (A := L) (B := B))) (L ⊗[k] C) :=
-      IsLocalization.tensorProduct_tensorProduct_right k L M C hH
-    have hreg : IsRegularRing (L ⊗[k] B) := inferInstance
-    exact IsRegularRing.of_isLocalization
-      (M.map (Algebra.TensorProduct.includeRight (R := k) (A := L) (B := B))) (L ⊗[k] C)
-
-/-- In positive characteristic `p ≠ 0`, for any finite field extension `L / k`, there exist
-intermediate fields `k' ≤ L'` inside `AlgebraicClosure L` with `k' / k` finite purely inseparable,
-`L ⊆ L'`, and `L' / k'` finite separable. -/
-private lemma exists_purelyInseparable_separable_cover (k : Type u) (L : Type v) (p : ℕ)
-    [Field k] [CharP k p] (hp0 : p ≠ 0) [Field L] [Algebra k L] [Module.Finite k L] :
-    ∃ (k' : IntermediateField k (AlgebraicClosure L))
-      (L' : IntermediateField k (AlgebraicClosure L))
-      (hle : k' ≤ L'),
-      Module.Finite k k' ∧ IsPurelyInseparable k k' ∧
-        (∀ x : L, algebraMap L (AlgebraicClosure L) x ∈ L') ∧
-        (let : Algebra k' L' := (IntermediateField.inclusion hle).toAlgebra;
-          Module.Finite k' L' ∧ Algebra.IsSeparable k' L') := by
-  classical
-  let Ω := AlgebraicClosure L
-  have hpPrime : p.Prime := (CharP.char_is_prime_or_zero k p).resolve_right hp0
-  have : Fact p.Prime := ⟨hpPrime⟩
-  have : ExpChar k p := ExpChar.prime hpPrime
-  have : CharP Ω p := charP_of_injective_algebraMap (algebraMap k Ω).injective p
-  let b := Module.finBasis k L
-  -- For each basis vector `b i`, write `minpoly k (b i) = expand k (p ^ n_i) g_i` with `g_i` sep.
-  have hex : ∀ i, ∃ (n : ℕ) (g : k[X]), g.Separable ∧
-      Polynomial.expand k (p ^ n) g = minpoly k (b i) := fun i ↦
-    exists_separable_of_irreducible p
-      (minpoly.irreducible (Algebra.IsIntegral.isIntegral (b i))) hp0
-  choose n g hg_sep hg_exp using hex
-  -- In the algebraically closed field `Ω`, extract `p^(n i)`-th roots of every coeff of `g i`.
-  have hroot : ∀ (i) (j : ℕ), ∃ r : Ω, r ^ (p ^ n i) = algebraMap k Ω ((g i).coeff j) := by
-    intro i j
-    let qpoly : Polynomial Ω :=
-      Polynomial.X ^ (p ^ n i) - Polynomial.C (algebraMap k Ω ((g i).coeff j))
-    have hdeg : qpoly.degree ≠ 0 := by
-      have hpos : 0 < p ^ n i := pow_pos hpPrime.pos (n i)
-      have hdeg_eq : qpoly.degree = (p ^ n i : ℕ) := by
-        rw [Polynomial.degree_sub_eq_left_of_degree_lt]
-        · simp
-        · calc (Polynomial.C (algebraMap k Ω ((g i).coeff j))).degree
-              ≤ 0 := Polynomial.degree_C_le
-            _ < (p ^ n i : ℕ) := by exact_mod_cast hpos
-            _ = (Polynomial.X ^ (p ^ n i) : Polynomial Ω).degree := by simp
-      rw [hdeg_eq]
-      exact_mod_cast hpos.ne'
-    obtain ⟨r, hr⟩ := IsAlgClosed.exists_root qpoly hdeg
-    refine ⟨r, ?_⟩
-    simpa [qpoly, Polynomial.IsRoot, sub_eq_zero] using hr
-  choose r hr using hroot
-  let S : Finset Ω :=
-    Finset.univ.biUnion fun i ↦ (g i).support.image (fun j ↦ r i j)
-  let k' : IntermediateField k Ω := IntermediateField.adjoin k (S : Set Ω)
-  have hk'_fin : Module.Finite k k' := by
-    refine IntermediateField.finiteDimensional_adjoin fun y hy ↦ ?_
-    have hyS : y ∈ S := hy
-    rcases Finset.mem_biUnion.mp hyS with ⟨i, -, hyi⟩
-    rcases Finset.mem_image.mp hyi with ⟨j, -, rfl⟩
-    refine ⟨Polynomial.X ^ (p ^ n i) - Polynomial.C ((g i).coeff j), ?_, ?_⟩
-    · exact Polynomial.monic_X_pow_sub_C _ (pow_pos hpPrime.pos (n i)).ne'
-    · simp [hr i j]
-  have hk'_pi : IsPurelyInseparable k k' := by
-    rw [IntermediateField.isPurelyInseparable_adjoin_iff_pow_mem k Ω p]
-    intro y hy
-    have hyS : y ∈ S := hy
-    rcases Finset.mem_biUnion.mp hyS with ⟨i, -, hyi⟩
-    rcases Finset.mem_image.mp hyi with ⟨j, -, rfl⟩
-    exact ⟨n i, (g i).coeff j, (hr i j).symm⟩
-  let L' : IntermediateField k Ω :=
-    IntermediateField.adjoin k ((S : Set Ω) ∪ Set.range (fun i ↦ algebraMap L Ω (b i)))
-  have hk'le : k' ≤ L' := IntermediateField.adjoin.mono _ _ _ Set.subset_union_left
-  have hLsub : ∀ x : L, algebraMap L Ω x ∈ L' := fun x ↦ by
-    have hx : x = ∑ i, b.repr x i • b i := (b.sum_repr x).symm
-    rw [hx, map_sum]
-    refine sum_mem fun i _ ↦ ?_
-    rw [Algebra.smul_def, map_mul, ← IsScalarTower.algebraMap_apply]
-    exact mul_mem (IntermediateField.algebraMap_mem _ _)
-      (IntermediateField.subset_adjoin k _ (Or.inr ⟨i, rfl⟩))
-  refine ⟨k', L', hk'le, hk'_fin, hk'_pi, hLsub, ?_⟩
-  -- Prove `L'` is finite and separable over `k'`.
-  let : Algebra k' L' := (IntermediateField.inclusion hk'le).toAlgebra
-  have : IsScalarTower k k' L' := .of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower k' L' Ω := .of_algebraMap_eq fun _ ↦ rfl
-  have : CharP k' p := charP_of_injective_algebraMap (algebraMap k k').injective p
-  have hL'_fin_k : Module.Finite k L' := by
-    have hfinSet : ((S : Set Ω) ∪ Set.range (fun i ↦ algebraMap L Ω (b i))).Finite :=
-      S.finite_toSet.union (Set.finite_range _)
-    have : Finite ↑((S : Set Ω) ∪ Set.range (fun i ↦ algebraMap L Ω (b i))) :=
-      hfinSet.to_subtype
-    refine IntermediateField.finiteDimensional_adjoin fun y hy ↦ ?_
-    rcases hy with hyS | ⟨i, rfl⟩
-    · rcases Finset.mem_biUnion.mp (show y ∈ S from hyS) with ⟨i, -, hyi⟩
-      rcases Finset.mem_image.mp hyi with ⟨j, -, rfl⟩
-      exact ⟨Polynomial.X ^ (p ^ n i) - Polynomial.C ((g i).coeff j),
-        Polynomial.monic_X_pow_sub_C _ (pow_pos hpPrime.pos (n i)).ne', by simp [hr i j]⟩
-    · exact (Algebra.IsIntegral.isIntegral (R := k) (b i)).map
-        (IsScalarTower.toAlgHom k L Ω)
-  have hL'_fin_k' : Module.Finite k' L' := Module.Finite.of_restrictScalars_finite k k' L'
-  have hbi_sep : ∀ i, IsSeparable k' (⟨algebraMap L Ω (b i), hLsub (b i)⟩ : L') := by
-    intro i
-    have hrmem : ∀ j ∈ (g i).support, r i j ∈ k' := fun j hj ↦
-      IntermediateField.subset_adjoin k _
-        (Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, Finset.mem_image.mpr ⟨j, hj, rfl⟩⟩)
-    let hi : Polynomial k' :=
-      ∑ j ∈ (g i).support.attach,
-        Polynomial.C (⟨r i j.1, hrmem j.1 j.2⟩ : k') * Polynomial.X ^ j.1
-    have hmap : hi.map (iterateFrobenius k' p (n i)) = (g i).map (algebraMap k k') := by
-      ext j
-      rw [Polynomial.coeff_map, Polynomial.coeff_map]
-      have hcoeff : hi.coeff j =
-          ∑ x ∈ (g i).support.attach,
-            if j = x.1 then (⟨r i x.1, hrmem x.1 x.2⟩ : k') else 0 := by
-        change (Polynomial.lcoeff k' j) hi = _
-        dsimp only [hi]
-        rw [map_sum]
-        refine Finset.sum_congr rfl fun x _ ↦ ?_
-        exact Polynomial.coeff_C_mul_X_pow _ _ _
-      rw [hcoeff]
-      by_cases hj : j ∈ (g i).support
-      · rw [Finset.sum_eq_single ⟨j, hj⟩]
-        · rw [ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
-          change (r i j) ^ (p ^ n i) = algebraMap k Ω ((g i).coeff j)
-          exact hr i j
-        · intro b _ hb
-          exact ite_eq_right_iff.mpr fun h ↦ absurd (Subtype.ext h.symm) hb
-        · intro hmem; exact absurd (Finset.mem_attach _ _) hmem
-      · rw [Finset.sum_eq_zero]
-        · rw [Polynomial.notMem_support_iff.mp hj, map_zero, map_zero]
-        · intro b _
-          exact ite_eq_right_iff.mpr fun h ↦ absurd (h ▸ b.2) hj
-    have hhi_sep : hi.Separable := by
-      have h1 : (hi.map (iterateFrobenius k' p (n i))).Separable := by
-        rw [hmap]
-        exact (Polynomial.separable_map (algebraMap k k')).mpr (hg_sep i)
-      exact (Polynomial.separable_map (iterateFrobenius k' p (n i))).mp h1
-    let xi : L' := ⟨algebraMap L Ω (b i), hLsub (b i)⟩
-    have haeval_zero : Polynomial.aeval xi hi = 0 := by
-      have hpow : (Polynomial.aeval xi hi) ^ (p ^ n i) = 0 := by
-        apply Subtype.ext
-        change (IsScalarTower.toAlgHom k' L' Ω) ((Polynomial.aeval xi hi) ^ (p ^ n i)) = 0
-        rw [map_pow, ← Polynomial.aeval_algHom_apply]
-        have hxi_coe : (IsScalarTower.toAlgHom k' L' Ω) xi = algebraMap L Ω (b i) := rfl
-        rw [hxi_coe, ← Polynomial.aeval_map_algebraMap Ω]
-        have hfr : (Polynomial.aeval (algebraMap L Ω (b i)) (hi.map (algebraMap k' Ω))) ^
-            (p ^ n i) =
-            Polynomial.aeval ((algebraMap L Ω (b i)) ^ (p ^ n i))
-              ((g i).map (algebraMap k Ω)) := by
-          simp only [hi, Polynomial.map_sum, Polynomial.map_mul, Polynomial.map_C,
-            Polynomial.map_pow, Polynomial.map_X, map_sum, map_mul, Polynomial.aeval_C,
-            Polynomial.aeval_X_pow]
-          rw [← iterateFrobenius_def (R := Ω) p (n i), map_sum]
-          have hsum_g : (g i).map (algebraMap k Ω) =
-              ∑ j ∈ (g i).support.attach,
-                Polynomial.C (algebraMap k Ω ((g i).coeff j.1)) * Polynomial.X ^ j.1 := by
-            conv_lhs => rw [(g i).as_sum_support_C_mul_X_pow]
-            rw [Polynomial.map_sum, ← Finset.sum_attach (g i).support]
-            refine Finset.sum_congr rfl fun j _ ↦ by simp
-          rw [hsum_g, map_sum]
-          refine Finset.sum_congr rfl fun j _ ↦ ?_
-          rw [map_mul, map_pow, iterateFrobenius_def, iterateFrobenius_def,
-            ← pow_mul, mul_comm, pow_mul]
-          simp only [Algebra.algebraMap_self, RingHom.id_apply, Polynomial.aeval_mul,
-            Polynomial.aeval_C, Polynomial.aeval_X_pow]
-          rw [mul_comm]
-          change r i j.1 ^ p ^ n i * ((algebraMap L Ω) (b i) ^ p ^ n i) ^ j.1 = _
-          rw [hr i j.1]
-        rw [hfr]
-        have hmin : Polynomial.aeval (algebraMap L Ω (b i)) (minpoly k (b i)) = 0 := by
-          change Polynomial.aeval ((IsScalarTower.toAlgHom k L Ω) (b i)) (minpoly k (b i)) = 0
-          rw [Polynomial.aeval_algHom_apply, minpoly.aeval, map_zero]
-        rw [← hg_exp i, Polynomial.expand_aeval] at hmin
-        simpa [Polynomial.aeval_map_algebraMap] using hmin
-      exact eq_zero_of_pow_eq_zero hpow
-    have hdvd : minpoly k' xi ∣ hi := minpoly.dvd k' xi haeval_zero
-    exact hhi_sep.of_dvd hdvd
-  have hL'_eq : (⊤ : IntermediateField k' L') =
-      IntermediateField.adjoin k'
-        (Set.range fun i ↦ (⟨algebraMap L Ω (b i), hLsub (b i)⟩ : L')) := by
-    refine le_antisymm ?_ le_top
-    intro x _
-    have hxmem : x.1 ∈ IntermediateField.adjoin k
-        ((S : Set Ω) ∪ Set.range (fun i ↦ algebraMap L Ω (b i))) := x.2
-    let A : IntermediateField k' L' :=
-      IntermediateField.adjoin k'
-        (Set.range fun i ↦ (⟨algebraMap L Ω (b i), hLsub (b i)⟩ : L'))
-    let M : IntermediateField k Ω :=
-      (A.restrictScalars k).map (IsScalarTower.toAlgHom k L' Ω)
-    have hle : L' ≤ M := by
-      rw [IntermediateField.adjoin_le_iff]
-      rintro y (hyS | ⟨i, rfl⟩)
-      · refine ⟨⟨y, hk'le (IntermediateField.subset_adjoin k _ hyS)⟩, ?_, rfl⟩
-        exact IntermediateField.algebraMap_mem A ⟨y, IntermediateField.subset_adjoin k _ hyS⟩
-      · refine ⟨⟨algebraMap L Ω (b i), hLsub (b i)⟩, ?_, rfl⟩
-        exact IntermediateField.subset_adjoin k' _ ⟨i, rfl⟩
-    rcases hle hxmem with ⟨z, hz, hzx⟩
-    have : z = x := Subtype.ext hzx
-    exact this ▸ hz
-  have hsep_adjoin : Algebra.IsSeparable k'
-      (IntermediateField.adjoin k'
-        (Set.range fun i ↦ (⟨algebraMap L Ω (b i), hLsub (b i)⟩ : L'))) := by
-    rw [IntermediateField.isSeparable_adjoin_iff_isSeparable]
-    rintro _ ⟨i, rfl⟩
-    exact hbi_sep i
-  have hsep_top : Algebra.IsSeparable k' (⊤ : IntermediateField k' L') := hL'_eq ▸ hsep_adjoin
-  exact ⟨hL'_fin_k', AlgEquiv.Algebra.isSeparable IntermediateField.topEquiv⟩
+    GeometricallyRegular k C :=
+  GeometricallyRegular.localization inferInstance M
 
 /-- Base change of a geometrically regular `k`-algebra to ANY finite field extension `K / k` is
 geometrically regular over `K`. -/
@@ -319,65 +99,10 @@ theorem geometricallyRegular_baseChange_finite {k : Type u} {K : Type v} {B : Ty
     let : Algebra k L := ((algebraMap K L).comp (algebraMap k K)).toAlgebra
     have : IsScalarTower k K L := .of_algebraMap_eq fun _ ↦ rfl
     have : Module.Finite k L := Module.Finite.trans K L
-    -- Cancel `L ⊗[K] (K ⊗[k] B) ≃ L ⊗[k] B`.
-    suffices hLB : IsRegularRing (L ⊗[k] B) from
-      IsRegularRing.of_ringEquiv
-        (Algebra.TensorProduct.cancelBaseChange k K K L B).symm.toRingEquiv
-    have : IsNoetherianRing B := ‹GeometricallyRegular k B›.isNoetherianRing
-    obtain ⟨p, hp⟩ := CharP.exists k
-    by_cases hp0 : p = 0
-    · subst hp0
-      have : CharZero k := CharP.charP_to_charZero k
-      have : Algebra.IsSeparable k L := inferInstance
-      have : Algebra.Etale k L :=
-        ⟨Algebra.FormallyEtale.of_isSeparable k L,
-          Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
-      have : IsRegularRing B := GeometricallyRegular.isRegularRing k
-      have : Algebra.Smooth B (B ⊗[k] L) := inferInstance
-      have : IsRegularRing (B ⊗[k] L) := IsRegularRing.of_smooth (R := B)
-      exact IsRegularRing.of_ringEquiv (Algebra.TensorProduct.comm k B L).toRingEquiv
-    · obtain ⟨k', L', hk'le, hk'_fin, hk'_pi, hLsub, hL'_prop⟩ :=
-        exists_purelyInseparable_separable_cover k L p hp0
-      -- Step 1 & 2: `L' ⊗[k] B` is regular (keep `Algebra k' L'` local to this block).
-      have hL'B_reg : IsRegularRing (L' ⊗[k] B) := by
-        let : Algebra k' L' := (IntermediateField.inclusion hk'le).toAlgebra
-        have : IsScalarTower k k' L' := .of_algebraMap_eq fun _ ↦ rfl
-        have ⟨hL'_fin, hL'_sep⟩ := hL'_prop
-        have hk'B_reg : IsRegularRing (k' ⊗[k] B) :=
-          GeometricallyRegular.isRegularRing_tensorProduct' k'
-        have hL'k'_et : Algebra.Etale k' L' :=
-          ⟨Algebra.FormallyEtale.of_isSeparable k' L',
-            Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
-        have : IsNoetherianRing (k' ⊗[k] B) :=
-          have : IsNoetherianRing (B ⊗[k] k') := Algebra.FiniteType.isNoetherianRing B (B ⊗[k] k')
-          isNoetherianRing_of_ringEquiv (B ⊗[k] k') (Algebra.TensorProduct.comm k B k').toRingEquiv
-        have hsm_base : Algebra.Smooth (k' ⊗[k] B) ((k' ⊗[k] B) ⊗[k'] L') := inferInstance
-        have hreg' : IsRegularRing ((k' ⊗[k] B) ⊗[k'] L') :=
-          IsRegularRing.of_smooth (R := k' ⊗[k] B)
-        have heq : ((k' ⊗[k] B) ⊗[k'] L') ≃ₐ[k'] L' ⊗[k] B :=
-          (Algebra.TensorProduct.comm k' (k' ⊗[k] B) L').trans
-            (Algebra.TensorProduct.cancelBaseChange k k' k' L' B)
-        exact IsRegularRing.of_ringEquiv heq.toRingEquiv
-      -- Step 3: `L ⊗[k] B → (L ⊗[k] B) ⊗[L] L' ≃ L' ⊗[k] B` is faithfully flat.
-      let ιL : L →ₐ[k] L' :=
-        { toFun := fun x ↦ ⟨algebraMap L (AlgebraicClosure L) x, hLsub x⟩
-          map_one' := Subtype.ext (map_one _)
-          map_mul' := fun x y ↦ Subtype.ext (map_mul _ x y)
-          map_zero' := Subtype.ext (map_zero _)
-          map_add' := fun x y ↦ Subtype.ext (map_add _ x y)
-          commutes' := fun c ↦ Subtype.ext (IsScalarTower.algebraMap_apply k L _ c).symm }
-      let : Algebra L L' := ιL.toRingHom.toAlgebra
-      have : IsScalarTower k L L' := .of_algebraMap_eq fun c ↦ (ιL.commutes c).symm
-      have : Module.Free L L' := Module.Free.of_divisionRing L L'
-      have : Module.FaithfullyFlat L L' :=
-        Module.FaithfullyFlat.of_linearEquiv L _ (Module.Free.chooseBasis L L').repr
-      have hff : Module.FaithfullyFlat (L ⊗[k] B) ((L ⊗[k] B) ⊗[L] L') := inferInstance
-      have heq2 : L' ⊗[k] B ≃ₐ[L] (L ⊗[k] B) ⊗[L] L' :=
-        (Algebra.TensorProduct.cancelBaseChange k L L L' B).symm.trans
-          (Algebra.TensorProduct.comm L L' (L ⊗[k] B))
-      have hreg_ff : IsRegularRing ((L ⊗[k] B) ⊗[L] L') :=
-        IsRegularRing.of_ringEquiv heq2.toRingEquiv
-      exact IsRegularRing.of_faithfullyFlat (R := L ⊗[k] B) (S := (L ⊗[k] B) ⊗[L] L')
+    have : IsRegularRing (L ⊗[k] B) :=
+      GeometricallyRegular.isRegularRing_tensorProduct_of_finite (k := k) L
+    exact IsRegularRing.of_ringEquiv
+      (Algebra.TensorProduct.cancelBaseChange k K K L B).symm.toRingEquiv
 
 /-- For a finite `A`-algebra `B` and a prime `pB` of `B` lying over `pA` of `A`, the residue field
 extension `κ(pA) → κ(pB)` is finite. -/
@@ -427,10 +152,10 @@ private theorem module_finite_residueField_of_finite {A : Type u} {B : Type v}
       obtain ⟨u, hu⟩ := hfield_range.mul_inv_cancel (a := ⟨_, hs_mem⟩) (by
         intro h0
         exact hsb (congrArg Subtype.val h0))
-      have hval : algebraMap B pB.ResidueField s * u.1 = 1 := congrArg Subtype.val hu
-      have hu_eq : u.1 = (algebraMap B pB.ResidueField s)⁻¹ :=
+      have hval : algebraMap B pB.ResidueField s * u.val = 1 := congrArg Subtype.val hu
+      have hu_eq : u.val = (algebraMap B pB.ResidueField s)⁻¹ :=
         inv_eq_of_mul_eq_one_right hval |>.symm
-      exact hu_eq ▸ u.2
+      exact hu_eq ▸ u.property
     have hy_eq : IsLocalRing.residue (Localization.AtPrime pB) x =
         algebraMap B pB.ResidueField b * (algebraMap B pB.ResidueField s)⁻¹ := by
       apply mul_right_cancel₀ hsb
@@ -631,17 +356,17 @@ private theorem localizationAtPrime_quotient_bijective {B : Type u} [CommRing B]
       ← IsLocalization.AtPrime.map_eq_maximalIdeal qB, ← Ideal.map_pow, ← map_sub] at hxy
     obtain ⟨⟨z, ⟨s, hs⟩⟩, hz⟩ :=
       (IsLocalization.mem_map_algebraMap_iff qB.primeCompl (Localization.AtPrime qB)).mp hxy
-    have hsb : ∃ t : qB.primeCompl, t.1 * (s * (a - b) - z.1) = 0 := by
-      have : algebraMap B (Localization.AtPrime qB) (s * (a - b) - z.1) = 0 := by
+    have hsb : ∃ t : qB.primeCompl, t.val * (s * (a - b) - z.val) = 0 := by
+      have : algebraMap B (Localization.AtPrime qB) (s * (a - b) - z.val) = 0 := by
         rw [map_sub, map_mul, mul_comm, hz, sub_self]
       exact (IsLocalization.map_eq_zero_iff qB.primeCompl _ _).mp this
     rcases hsb with ⟨⟨t, ht⟩, hts⟩
     have hts_not : t * s ∉ qB := qB.primeCompl.mul_mem ht hs
     have hmem_ts : (t * s) * (a - b) ∈ qB ^ n := by
-      have h1 : (t * s) * (a - b) = t * z.1 :=
+      have h1 : (t * s) * (a - b) = t * z.val :=
         sub_eq_zero.mp (by simpa [mul_sub, mul_assoc] using hts)
       rw [h1]
-      exact Ideal.mul_mem_left _ t z.2
+      exact Ideal.mul_mem_left _ t z.property
     obtain ⟨c, hc⟩ := hinv (t * s) hts_not
     have hab : a - b = c * ((t * s) * (a - b)) - (c * (t * s) - 1) * (a - b) := by ring
     rw [Ideal.Quotient.eq, hab]
@@ -835,40 +560,6 @@ private theorem regularAlgebraMap_baseChange_finite {A : Type u} {B : Type v} {C
     Algebra.TensorProduct.cancelBaseChange A B pB.ResidueField pB.ResidueField C
   exact (e1.trans e2.symm).geometricallyRegular
 
-/-- Post-composing a regular homomorphism `B → T` with localization away from `e : T` is
-regular. -/
-private theorem regularAlgebraMap_localization_away {B : Type u} {T : Type v}
-    [CommRing B] [CommRing T] [Algebra B T] [RegularAlgebraMap B T] (e : T) :
-    RegularAlgebraMap B (Localization.Away e) := by
-  let Te := Localization.Away e
-  refine ⟨Module.Flat.trans B T Te, fun pB _ ↦ ?_⟩
-  have : GeometricallyRegular pB.ResidueField (pB.Fiber T) :=
-    RegularAlgebraMap.geometricallyRegular_fiber pB
-  let : Algebra (pB.Fiber T) (pB.Fiber Te) :=
-    (Algebra.TensorProduct.map (AlgHom.id pB.ResidueField pB.ResidueField)
-      (IsScalarTower.toAlgHom B T Te)).toRingHom.toAlgebra
-  have : IsScalarTower pB.ResidueField (pB.Fiber T) (pB.Fiber Te) := .of_algebraMap_eq fun x ↦ by
-    change x ⊗ₜ[B] (1 : Te) = (Algebra.TensorProduct.map (AlgHom.id _ _)
-      (IsScalarTower.toAlgHom B T Te)) (x ⊗ₜ[B] 1)
-    simp
-  have hH : (algebraMap (pB.Fiber T) (pB.Fiber Te)).comp
-      (Algebra.TensorProduct.includeRight (R := B) (A := pB.ResidueField) (B := T)).toRingHom =
-      (Algebra.TensorProduct.includeRight (R := B) (A := pB.ResidueField) (B := Te)).toRingHom.comp
-        (algebraMap T Te) := by
-    ext t
-    change (Algebra.TensorProduct.map (AlgHom.id pB.ResidueField pB.ResidueField)
-      (IsScalarTower.toAlgHom B T Te)) ((1 : pB.ResidueField) ⊗ₜ[B] t) =
-      (1 : pB.ResidueField) ⊗ₜ[B] algebraMap T Te t
-    simp
-  have hloc : IsLocalization
-      ((Submonoid.powers e).map
-        (Algebra.TensorProduct.includeRight (R := B) (A := pB.ResidueField) (B := T)))
-      (pB.Fiber Te) :=
-    IsLocalization.tensorProduct_tensorProduct_right B pB.ResidueField (Submonoid.powers e) Te hH
-  exact geometricallyRegular_of_isLocalization
-    ((Submonoid.powers e).map
-      (Algebra.TensorProduct.includeRight (R := B) (A := pB.ResidueField) (B := T)))
-
 /-- Core local step for `IsGRing.of_finite`: if `(A, 𝔪_A)` is a Noetherian local ring with regular
 completion map `A → Â`, `B` is a finite `A`-algebra, and `qB` is a maximal ideal of `B`, then the
 completion map `B_{qB} → (B_{qB})^∧` is regular. -/
@@ -967,7 +658,7 @@ private theorem regularAlgebraMap_adicCompletion_of_finite_local {A : Type u} {B
       IsAdicComplete.of_finite (maximalIdeal Ahat) Te
     have hcomp_map : IsAdicComplete ((maximalIdeal Ahat).map (algebraMap Ahat Te)) Te :=
       (IsAdicComplete.map_algebraMap_iff (maximalIdeal Ahat) Te).mpr hcomp_mA
-    obtain ⟨k, hk⟩ := IsLocalRing.exists_maximalIdeal_pow_le_map (R := Ahat) (S := Te)
+    obtain ⟨k, -, hk⟩ := TauCeti.IsLocalRing.exists_maximalIdeal_pow_le_map (R := Ahat) (S := Te)
     have hle : ((maximalIdeal Ahat).map (algebraMap Ahat Te)) ^ 1 ≤ maximalIdeal Te := by
       rw [pow_one, Ideal.map_le_iff_le_comap]
       exact (Ideal.comap_eq_maximalIdeal_of_isIntegral (R := Ahat) (maximalIdeal Te)).ge
@@ -978,10 +669,10 @@ private theorem regularAlgebraMap_adicCompletion_of_finite_local {A : Type u} {B
     rw [← hqTe_eq_max, ← Ideal.map_le_iff_le_comap]
     change qB.map (algebraMap B Te) ≤ (qB.map (algebraMap B T)).map (algebraMap T Te)
     rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq B T Te]
-  have hunits : ∀ s : qB.primeCompl, IsUnit (algebraMap B Te s.1) := fun s ↦ by
+  have hunits : ∀ s : qB.primeCompl, IsUnit (algebraMap B Te s.val) := fun s ↦ by
     rw [← IsLocalRing.notMem_maximalIdeal]
     intro hmem
-    exact s.2 (hcomap_qB ▸ hmem)
+    exact s.property (hcomap_qB ▸ hmem)
   let φ : Localization.AtPrime qB →+* Te := IsLocalization.lift hunits
   let : Algebra (Localization.AtPrime qB) Te := φ.toAlgebra
   have : IsScalarTower B (Localization.AtPrime qB) Te := .of_algebraMap_eq fun b ↦ by
@@ -1037,7 +728,18 @@ private theorem regularAlgebraMap_adicCompletion_of_finite_local {A : Type u} {B
         hφ_le hφ_bij)).trans
       ((AdicCompletion.ofAlgEquiv (maximalIdeal Te)).restrictScalars (Localization.AtPrime qB)).symm
   have hReg_BT : RegularAlgebraMap B T := regularAlgebraMap_baseChange_finite
-  have hReg_BTe : RegularAlgebraMap B Te := regularAlgebraMap_localization_away e
+  have hReg_BTe : RegularAlgebraMap B Te := by
+    refine ⟨Module.Flat.trans B T Te, fun pB _ ↦ ?_⟩
+    let f := Algebra.TensorProduct.lTensor (S := pB.ResidueField) pB.ResidueField
+      (IsScalarTower.toAlgHom B T Te)
+    let : Algebra (pB.Fiber T) (pB.Fiber Te) := f.toAlgebra
+    have : IsScalarTower pB.ResidueField (pB.Fiber T) (pB.Fiber Te) :=
+      .of_algebraMap_eq' f.comp_algebraMap.symm
+    have := IsLocalization.tensorProduct_tensorProduct_right B pB.ResidueField (.powers e) Te
+      (RingHom.ext fun _ ↦ rfl)
+    exact (hReg_BT.geometricallyRegular_fiber pB).localization
+      ((Submonoid.powers e).map
+        (Algebra.TensorProduct.includeRight (R := B) (A := pB.ResidueField)))
   have hReg_loc : RegularAlgebraMap (Localization.AtPrime qB) Te :=
     RegularAlgebraMap.localization_base (R := B) qB.primeCompl
   exact eCompl.symm.regularAlgebraMap
@@ -1101,14 +803,16 @@ theorem _root_.TauCeti.Excellence.IsGRing.of_finite {R : Type u} {S : Type v}
 /-- **Permanence of excellent rings under finite algebras**: every module-finite algebra over an
 excellent ring is an excellent ring. -/
 theorem _root_.TauCeti.Excellence.IsExcellentRing.of_finite {R : Type u} {S : Type v}
-    [CommRing R] [IsExcellentRing R] [CommRing S] [Algebra R S] [Module.Finite R S] :
-    IsExcellentRing S := by
+    [CommRing R] [PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing R]
+      [CommRing S] [Algebra R S] [Module.Finite R S] :
+    PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing S := by
   have : Algebra.FiniteType R S := inferInstance
   have : Algebra.EssFiniteType R S := inferInstance
-  exact (isExcellentRing_iff S).mpr
+  exact (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.isExcellentRing_iff S).mpr
     ⟨isNoetherian_of_tower R (M := S) inferInstance,
       IsUniversallyCatenary.of_essFiniteType (R := R) (B := S),
-      IsGRing.of_finite (R := R), IsJ2.of_finiteType (R := R)⟩
+      IsGRing.of_finite (R := R), PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_finiteType (R :=
+        R)⟩
 
 /-- **Permanence of excellent schemes under finite morphisms**: if `f : X ⟶ Y` is a finite
 morphism and `Y` is an excellent scheme, then `X` is an excellent scheme. -/
@@ -1116,8 +820,8 @@ theorem IsExcellentScheme.of_isFinite {X Y : Scheme.{u}} (f : X ⟶ Y) [IsFinite
     [IsExcellentScheme Y] : IsExcellentScheme X := by
   let 𝒰 : X.OpenCover :=
     { I₀ := Y.affineOpens
-      X := fun U ↦ (f ⁻¹ᵁ U.1 : Scheme)
-      f := fun U ↦ (f ⁻¹ᵁ U.1).ι
+      X := fun U ↦ (f ⁻¹ᵁ U.val : Scheme)
+      f := fun U ↦ (f ⁻¹ᵁ U.val).ι
       mem₀ := by
         rw [Scheme.presieve₀_mem_precoverage_iff]
         refine ⟨fun x ↦ ?_, inferInstance⟩
@@ -1125,13 +829,16 @@ theorem IsExcellentScheme.of_isFinite {X Y : Scheme.{u}} (f : X ⟶ Y) [IsFinite
           Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f x)) isOpen_univ
         exact ⟨⟨U, hU⟩, ⟨x, hfxU⟩, rfl⟩ }
   refine (isExcellentScheme_iff_openCover 𝒰).mpr fun U ↦ ?_
-  have hAffX : IsAffineOpen (f ⁻¹ᵁ U.1) := U.2.preimage f
-  have hExcY : IsExcellentRing Γ(Y, U) := IsExcellentScheme.isExcellentRing_affineOpens U
-  let : Algebra Γ(Y, U) Γ(X, f ⁻¹ᵁ U.1) := (f.app U.1).hom.toAlgebra
-  have : Module.Finite Γ(Y, U) Γ(X, f ⁻¹ᵁ U.1) :=
-    RingHom.finite_algebraMap.mp (f.finite_app U.1 U.2)
-  have hExcX : IsExcellentRing Γ(X, f ⁻¹ᵁ U.1) := IsExcellentRing.of_finite (R := Γ(Y, U))
-  have : IsExcellentScheme (Spec Γ(X, f ⁻¹ᵁ U.1)) := inferInstance
+  have hAffX : IsAffineOpen (f ⁻¹ᵁ U.val) := U.property.preimage f
+  have hExcY : PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing Γ(Y, U) :=
+    IsExcellentScheme.isExcellentRing_affineOpens U
+  let : Algebra Γ(Y, U) Γ(X, f ⁻¹ᵁ U.val) := (f.app U.val).hom.toAlgebra
+  have : Module.Finite Γ(Y, U) Γ(X, f ⁻¹ᵁ U.val) :=
+    RingHom.finite_algebraMap.mp (f.finite_app U.val U.property)
+  have hExcX : PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing Γ(X,
+    f ⁻¹ᵁ U.val) := _root_.TauCeti.Excellence.IsExcellentRing.of_finite
+    (R := Γ(Y, U))
+  have : IsExcellentScheme (Spec Γ(X, f ⁻¹ᵁ U.val)) := inferInstance
   exact IsExcellentScheme.of_isOpenImmersion hAffX.isoSpec.hom
 
 end FiniteExcellence
@@ -1190,10 +897,10 @@ theorem isDomain_and_isIntegrallyClosed_adicCompletion_of_regularAlgebraMap
     obtain ⟨P, _, _⟩ : ∃ P : Ideal A, P.IsPrime ∧ Q.LiesOver P :=
       ⟨Q.under A, inferInstance, ⟨rfl⟩⟩
     obtain ⟨q, rfl⟩ : ∃ q : PrimeSpectrum (P.Fiber Ahat),
-        q.asIdeal.comap Algebra.TensorProduct.includeRight = Q :=
+        q.asIdeal.comap (RingHomClass.toRingHom Algebra.TensorProduct.includeRight) = Q :=
       ⟨_, congr($((PrimeSpectrum.primesOverOrderIsoFiber A Ahat P).symm_apply_apply
-        ⟨Q, ‹_›, ‹_›⟩).1)⟩
-    set Q := q.asIdeal.comap Algebra.TensorProduct.includeRight
+        ⟨Q, ‹_›, ‹_›⟩).val)⟩
+    set Q := q.asIdeal.comap (RingHomClass.toRingHom Algebra.TensorProduct.includeRight)
     let : Algebra (Localization.AtPrime P) (Localization.AtPrime Q) :=
       Localization.AtPrime.algebraOfLiesOver P Q
     have : IsLocalHom (algebraMap (Localization.AtPrime P) (Localization.AtPrime Q)) := by

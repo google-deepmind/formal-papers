@@ -89,21 +89,21 @@ theorem coronaPairInf_ge_of_bezout_eq_one {f₁ f₂ g₁ g₂ : HInftyBanachAlg
   have hM_nonneg : 0 ≤ max ‖g₁‖ ‖g₂‖ := (norm_nonneg g₁).trans (le_max_left ‖g₁‖ ‖g₂‖)
   have hM1_pos : 0 < max ‖g₁‖ ‖g₂‖ + 1 := by linarith
   refine ⟨le_coronaPairInf_iff.mpr fun z ↦ ?_, inv_pos.mpr hM1_pos⟩
-  have h1 : (1 : ℝ) = ‖(f₁ * g₁ + f₂ * g₂).1 z‖ := by rw [hbez]; simp
-  have hle1 : ‖g₁.1 z‖ ≤ max ‖g₁‖ ‖g₂‖ + 1 :=
-    (BoundedContinuousFunction.norm_coe_le_norm g₁.1 z).trans
+  have h1 : (1 : ℝ) = ‖(f₁ * g₁ + f₂ * g₂).val z‖ := by rw [hbez]; simp
+  have hle1 : ‖g₁.val z‖ ≤ max ‖g₁‖ ‖g₂‖ + 1 :=
+    (BoundedContinuousFunction.norm_coe_le_norm g₁.val z).trans
       ((le_max_left ‖g₁‖ ‖g₂‖).trans (by linarith))
-  have hle2 : ‖g₂.1 z‖ ≤ max ‖g₁‖ ‖g₂‖ + 1 :=
-    (BoundedContinuousFunction.norm_coe_le_norm g₂.1 z).trans
+  have hle2 : ‖g₂.val z‖ ≤ max ‖g₁‖ ‖g₂‖ + 1 :=
+    (BoundedContinuousFunction.norm_coe_le_norm g₂.val z).trans
       ((le_max_right ‖g₁‖ ‖g₂‖).trans (by linarith))
-  have htri : (1 : ℝ) ≤ (‖f₁.1 z‖ + ‖f₂.1 z‖) * (max ‖g₁‖ ‖g₂‖ + 1) := by
-    calc (1 : ℝ) = ‖f₁.1 z * g₁.1 z + f₂.1 z * g₂.1 z‖ := h1
-      _ ≤ ‖f₁.1 z * g₁.1 z‖ + ‖f₂.1 z * g₂.1 z‖ := norm_add_le _ _
-      _ = ‖f₁.1 z‖ * ‖g₁.1 z‖ + ‖f₂.1 z‖ * ‖g₂.1 z‖ := by rw [norm_mul, norm_mul]
-      _ ≤ ‖f₁.1 z‖ * (max ‖g₁‖ ‖g₂‖ + 1) + ‖f₂.1 z‖ * (max ‖g₁‖ ‖g₂‖ + 1) :=
+  have htri : (1 : ℝ) ≤ (‖f₁.val z‖ + ‖f₂.val z‖) * (max ‖g₁‖ ‖g₂‖ + 1) := by
+    calc (1 : ℝ) = ‖f₁.val z * g₁.val z + f₂.val z * g₂.val z‖ := h1
+      _ ≤ ‖f₁.val z * g₁.val z‖ + ‖f₂.val z * g₂.val z‖ := norm_add_le _ _
+      _ = ‖f₁.val z‖ * ‖g₁.val z‖ + ‖f₂.val z‖ * ‖g₂.val z‖ := by rw [norm_mul, norm_mul]
+      _ ≤ ‖f₁.val z‖ * (max ‖g₁‖ ‖g₂‖ + 1) + ‖f₂.val z‖ * (max ‖g₁‖ ‖g₂‖ + 1) :=
           add_le_add (mul_le_mul_of_nonneg_left hle1 (norm_nonneg _))
             (mul_le_mul_of_nonneg_left hle2 (norm_nonneg _))
-      _ = (‖f₁.1 z‖ + ‖f₂.1 z‖) * (max ‖g₁‖ ‖g₂‖ + 1) := by ring
+      _ = (‖f₁.val z‖ + ‖f₂.val z‖) * (max ‖g₁‖ ‖g₂‖ + 1) := by ring
   exact (inv_eq_one_div _).trans_le ((div_le_iff₀ hM1_pos).mpr htri)
 
 /-- Every invertible pair $(f_1, f_2)$ in $H^\infty_b(B(0, 1))$ satisfies
@@ -154,7 +154,7 @@ theorem treilStableRankTheorem_iff_forall_le :
       ∀ δ : ℝ, 0 < δ → ∃ C : ℝ, 0 ≤ C ∧
         ∀ f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1),
           ‖f₁‖ ≤ 1 → ‖f₂‖ ≤ 1 →
-          (∀ z : ball (0 : ℂ) 1, δ ≤ ‖f₁.1 z‖ + ‖f₂.1 z‖) →
+          (∀ z : ball (0 : ℂ) 1, δ ≤ ‖f₁.val z‖ + ‖f₂.val z‖) →
           HasBoundedUnitBezoutSolution C f₁ f₂ := by
   rw [treilStableRankTheorem_iff]
   refine ⟨fun htreil δ hδ ↦ ?_, fun hle δ hδ ↦ ?_⟩
@@ -191,19 +191,19 @@ theorem wickRealStabilizationTheorem_iff_forall_le :
       ∀ δ : ℝ, 0 < δ → ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 ≤ C ∧
         ∀ f₁ f₂ : HInftyRealSubalg,
           ‖f₁‖ ≤ 1 → ‖f₂‖ ≤ 1 →
-          (∀ z : ball (0 : ℂ) 1, δ ≤ ‖f₁.1.1 z‖ + ‖f₂.1.1 z‖) →
-          HasConstantSignOnApproxRealZeros ε f₁.1 f₂.1 →
+          (∀ z : ball (0 : ℂ) 1, δ ≤ ‖f₁.val.val z‖ + ‖f₂.val.val z‖) →
+          HasConstantSignOnApproxRealZeros ε f₁.val f₂.val →
           HasBoundedUnitBezoutSolution C f₁ f₂ := by
   rw [wickRealStabilizationTheorem_iff]
   refine ⟨fun hwick δ hδ ε hε ↦ ?_, fun hle δ hδ ε hε ↦ ?_⟩
   · obtain ⟨C, hC0, hC⟩ := hwick δ hδ ((δ / 2) * ε) (by positivity)
     refine ⟨max C (2 * C / δ), le_max_of_le_left hC0, fun f₁ f₂ hf₁ hf₂ hlow hsign ↦ ?_⟩
-    let η : ℝ := coronaPairInf f₁.1 f₂.1
+    let η : ℝ := coronaPairInf f₁.val f₂.val
     have hδη : δ ≤ η := le_coronaPairInf_iff.mpr hlow
     have hη_pos : 0 < η := hδ.trans_le hδη
-    have hf₁_val : ‖f₁.1‖ ≤ 1 := hf₁
-    have hf₂_val : ‖f₂.1‖ ≤ 1 := hf₂
-    have hη_le_two : η ≤ 2 := (coronaPairInf_le_add_norm f₁.1 f₂.1).trans (by linarith)
+    have hf₁_val : ‖f₁.val‖ ≤ 1 := hf₁
+    have hf₂_val : ‖f₂.val‖ ≤ 1 := hf₂
+    have hη_le_two : η ≤ 2 := (coronaPairInf_le_add_norm f₁.val f₂.val).trans (by linarith)
     let t : ℝ := δ / η
     have ht_pos : 0 < t := div_pos hδ hη_pos
     have ht_le_one : t ≤ 1 := (div_le_one hη_pos).mpr hδη
@@ -214,12 +214,12 @@ theorem wickRealStabilizationTheorem_iff_forall_le :
     have hnorm2 : ‖t • f₂‖ ≤ 1 := by
       rw [norm_smul, Real.norm_of_nonneg ht_pos.le]
       exact (mul_le_of_le_one_left (norm_nonneg _) ht_le_one).trans hf₂
-    have hinf_eq : coronaPairInf (t • f₁).1 (t • f₂).1 = δ := by
-      change coronaPairInf (t • f₁.1) (t • f₂.1) = δ
+    have hinf_eq : coronaPairInf (t • f₁).val (t • f₂).val = δ := by
+      change coronaPairInf (t • f₁.val) (t • f₂.val) = δ
       rw [coronaPairInf_smul_of_nonneg ht_pos.le]; exact div_mul_cancel₀ δ hη_pos.ne'
     have ht_inv_le : t⁻¹ ≤ 2 / δ := by
       dsimp [t]; rw [inv_div]; exact div_le_div_of_nonneg_right hη_le_two hδ.le
-    have hsign_scaled : HasConstantSignOnApproxRealZeros ((δ / 2) * ε) (t • f₁).1 (t • f₂).1 :=
+    have hsign_scaled : HasConstantSignOnApproxRealZeros ((δ / 2) * ε) (t • f₁).val (t • f₂).val :=
       (hasConstantSignOnApproxRealZeros_smul_pos ht_pos hsign).mono
         (mul_le_mul_of_nonneg_right hδ2_le_t hε.le)
     exact hasBoundedUnitBezoutSolution_of_smul_pos ht_pos ht_le_one ht_inv_le hδ
@@ -232,7 +232,7 @@ theorem wickRealStabilizationTheorem_iff_forall_le :
 $\|f_1(z)\| + \|f_2(z)\| \ge \delta > 0$ on $B(0, 1)$ is reducible in $H^\infty_b(B(0, 1))$. -/
 theorem isReduciblePair_of_coronaPairInf_ge_of_treilStableRankTheorem
     (htreil : TreilStableRankTheorem) {f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)} {δ : ℝ}
-    (hδ : 0 < δ) (hlow : ∀ z : ball (0 : ℂ) 1, δ ≤ ‖f₁.1 z‖ + ‖f₂.1 z‖) :
+    (hδ : 0 < δ) (hlow : ∀ z : ball (0 : ℂ) 1, δ ≤ ‖f₁.val z‖ + ‖f₂.val z‖) :
     IsReduciblePair f₁ f₂ := by
   let B : ℝ := max 1 (max ‖f₁‖ ‖f₂‖)
   have hB_pos : 0 < B := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
@@ -242,9 +242,9 @@ theorem isReduciblePair_of_coronaPairInf_ge_of_treilStableRankTheorem
   have hf₂_le : ‖B⁻¹ • f₂‖ ≤ 1 := by
     rw [norm_smul, Real.norm_of_nonneg (inv_pos.mpr hB_pos).le, inv_mul_le_iff₀ hB_pos, mul_one]
     exact (le_max_right ‖f₁‖ ‖f₂‖).trans (le_max_right 1 _)
-  have hlow_scaled : ∀ z : ball (0 : ℂ) 1, δ / B ≤ ‖(B⁻¹ • f₁).1 z‖ + ‖(B⁻¹ • f₂).1 z‖ := by
+  have hlow_scaled : ∀ z : ball (0 : ℂ) 1, δ / B ≤ ‖(B⁻¹ • f₁).val z‖ + ‖(B⁻¹ • f₂).val z‖ := by
     intro z
-    change δ / B ≤ ‖B⁻¹ • f₁.1 z‖ + ‖B⁻¹ • f₂.1 z‖
+    change δ / B ≤ ‖B⁻¹ • f₁.val z‖ + ‖B⁻¹ • f₂.val z‖
     rw [norm_smul, norm_smul, Real.norm_of_nonneg (inv_pos.mpr hB_pos).le, ← mul_add,
       div_eq_inv_mul]
     exact mul_le_mul_of_nonneg_left (hlow z) (inv_pos.mpr hB_pos).le
@@ -278,25 +278,25 @@ theorem one_le_norm_hInftyCoord_sub_of_isUnit {u : HInftyBanachAlg (ball (0 : �
   have hr1 : r < 1 := by dsimp [r]; linarith
   have hsub : closedBall (0 : ℂ) r ⊆ ball (0 : ℂ) 1 := closedBall_subset_ball hr1
   have hf_an : AnalyticOnNhd ℂ (fun z : ℂ ↦ z) (closedBall (0 : ℂ) r) := fun _ _ ↦ analyticAt_id
-  have hg_an : AnalyticOnNhd ℂ (bcfZeroExtend u₀.val.1) (closedBall (0 : ℂ) r) :=
-    ((mem_HInftyBanachAlg_iff.mp u₀.val.2).analyticOnNhd isOpen_ball).mono hsub
-  have hsphere : ∀ z ∈ sphere (0 : ℂ) r, ‖z - bcfZeroExtend u₀.val.1 z‖ < ‖z‖ := by
+  have hg_an : AnalyticOnNhd ℂ (bcfZeroExtend u₀.val.val) (closedBall (0 : ℂ) r) :=
+    ((mem_HInftyBanachAlg_iff.mp u₀.val.property).analyticOnNhd isOpen_ball).mono hsub
+  have hsphere : ∀ z ∈ sphere (0 : ℂ) r, ‖z - bcfZeroExtend u₀.val.val z‖ < ‖z‖ := by
     intro z hz
     have hzb : z ∈ ball (0 : ℂ) 1 := hsub (sphere_subset_closedBall hz)
     have hnorm_z : ‖z‖ = r := by simpa only [mem_sphere_zero_iff_norm] using hz
-    have hdiff_le : ‖z - bcfZeroExtend u₀.val.1 z‖ ≤ c := by
-      have heq : z - bcfZeroExtend u₀.val.1 z = (hInftyCoord - u₀.val).1 ⟨z, hzb⟩ := by
-        rw [bcfZeroExtend_of_mem u₀.val.1 hzb]; simp
+    have hdiff_le : ‖z - bcfZeroExtend u₀.val.val z‖ ≤ c := by
+      have heq : z - bcfZeroExtend u₀.val.val z = (hInftyCoord - u₀.val).val ⟨z, hzb⟩ := by
+        rw [bcfZeroExtend_of_mem u₀.val.val hzb]; simp
       rw [heq]
-      exact BoundedContinuousFunction.norm_coe_le_norm (hInftyCoord - u₀.val).1 ⟨z, hzb⟩
+      exact BoundedContinuousFunction.norm_coe_le_norm (hInftyCoord - u₀.val).val ⟨z, hzb⟩
     linarith
   obtain ⟨z, hzr, hz0⟩ :=
     (TauCeti.rouche_exists_eq_zero_iff hf_an hg_an hsphere).mp ⟨0, mem_ball_self hr_pos, rfl⟩
   have hzb : z ∈ ball (0 : ℂ) 1 := ball_subset_ball hr1.le hzr
-  rw [bcfZeroExtend_of_mem u₀.val.1 hzb] at hz0
-  have hmul : (u₀.val * ↑u₀⁻¹).1 ⟨z, hzb⟩ = 1 := by rw [Units.mul_inv]; rfl
-  have hmul0 : (u₀.val * ↑u₀⁻¹).1 ⟨z, hzb⟩ = 0 := by
-    change u₀.val.1 ⟨z, hzb⟩ * (↑u₀⁻¹ : HInftyBanachAlg (ball (0 : ℂ) 1)).1 ⟨z, hzb⟩ = 0
+  rw [bcfZeroExtend_of_mem u₀.val.val hzb] at hz0
+  have hmul : (u₀.val * ↑u₀⁻¹).val ⟨z, hzb⟩ = 1 := by rw [Units.mul_inv]; rfl
+  have hmul0 : (u₀.val * ↑u₀⁻¹).val ⟨z, hzb⟩ = 0 := by
+    change u₀.val.val ⟨z, hzb⟩ * (↑u₀⁻¹ : HInftyBanachAlg (ball (0 : ℂ) 1)).val ⟨z, hzb⟩ = 0
     rw [hz0, zero_mul]
   exact one_ne_zero (hmul.symm.trans hmul0)
 
@@ -337,10 +337,10 @@ theorem exists_isInvertiblePair_dist_lt_of_suarezTopStableRankTheorem
 
 private lemma eq_zero_of_forall_Ioo_apply_eq_zero {g : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hg : ∀ x : ℝ, (hx : x ∈ Ioo (-1 : ℝ) 1) →
-      g.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ = 0) :
+      g.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ = 0) :
     g = 0 := by
-  have han : AnalyticOnNhd ℂ (bcfZeroExtend g.1) (ball (0 : ℂ) 1) :=
-    (mem_HInftyBanachAlg_iff.mp g.2).analyticOnNhd isOpen_ball
+  have han : AnalyticOnNhd ℂ (bcfZeroExtend g.val) (ball (0 : ℂ) 1) :=
+    (mem_HInftyBanachAlg_iff.mp g.property).analyticOnNhd isOpen_ball
   have han0 : AnalyticOnNhd ℂ (0 : ℂ → ℂ) (ball (0 : ℂ) 1) := fun _ _ ↦ analyticAt_const
   have htend_real : Tendsto (fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) + 2)) atTop (𝓝 (0 : ℝ)) :=
     (tendsto_one_div_add_atTop_nhds_zero_nat.comp (tendsto_add_atTop_nat 1)).congr fun n ↦ by
@@ -352,18 +352,18 @@ private lemma eq_zero_of_forall_Ioo_apply_eq_zero {g : HInftyBanachAlg (ball (0 
           (Complex.continuous_ofReal.tendsto 0).comp htend_real,
        Eventually.of_forall fun n ↦ by
         simp only [mem_compl_iff, mem_singleton_iff, Complex.ofReal_eq_zero]; positivity⟩
-  have hfreq : ∃ᶠ z in 𝓝[≠] (0 : ℂ), bcfZeroExtend g.1 z = 0 :=
+  have hfreq : ∃ᶠ z in 𝓝[≠] (0 : ℂ), bcfZeroExtend g.val z = 0 :=
     htend.frequently <| Frequently.of_forall fun n ↦ by
       have hx : (1 : ℝ) / ((n : ℝ) + 2) ∈ Ioo (-1 : ℝ) 1 :=
         ⟨by linarith [show (0 : ℝ) < 1 / ((n : ℝ) + 2) by positivity],
          by rw [div_lt_one (by positivity)]; linarith⟩
-      rw [bcfZeroExtend_of_mem g.1 (ofReal_mem_ball_of_mem_Ioo hx)]
+      rw [bcfZeroExtend_of_mem g.val (ofReal_mem_ball_of_mem_Ioo hx)]
       exact hg _ hx
   have heq := han.eqOn_of_preconnected_of_frequently_eq han0 (convex_ball (0 : ℂ) 1).isPreconnected
     (mem_ball_self zero_lt_one) hfreq
   apply Subtype.ext; ext z
-  have hz := heq z.2
-  rwa [bcfZeroExtend_of_mem g.1 z.2] at hz
+  have hz := heq z.property
+  rwa [bcfZeroExtend_of_mem g.val z.property] at hz
 
 /-- **Real-axis identity characterization of $H^\infty_{\mathbb{R}}(B(0, 1))$**: an element
 $f \in H^\infty_b(B(0, 1))$ is Schwarz-symmetric ($f \in H^\infty_{\mathbb{R}}(B(0, 1))$) if and
@@ -371,11 +371,11 @@ only if $\mathrm{Im}\, f(x) = 0$ for all $x \in (-1, 1)$. -/
 theorem isSchwarzSymmetric_iff_forall_Ioo_im_eq_zero {f : HInftyBanachAlg (ball (0 : ℂ) 1)} :
     IsSchwarzSymmetric f ↔
       ∀ x : ℝ, (hx : x ∈ Ioo (-1 : ℝ) 1) →
-        (f.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).im = 0 := by
+        (f.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).im = 0 := by
   refine ⟨fun hf x hx ↦ ?_, fun him ↦ ?_⟩
   · rw [isSchwarzSymmetric_iff] at hf
     have hz := congrArg (fun g : HInftyBanachAlg (ball (0 : ℂ) 1) ↦
-      g.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩) hf
+      g.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩) hf
     rw [coe_schwarzSymmHInfty_apply] at hz
     have hpt : (⟨conj (x : ℂ), conj_mem_ball_zero_one (ofReal_mem_ball_of_mem_Ioo hx)⟩ :
         ball (0 : ℂ) 1) = ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ := by ext; simp
@@ -383,8 +383,8 @@ theorem isSchwarzSymmetric_iff_forall_Ioo_im_eq_zero {f : HInftyBanachAlg (ball 
     exact Complex.conj_eq_iff_im.mp hz
   · rw [isSchwarzSymmetric_iff, ← sub_eq_zero]
     refine eq_zero_of_forall_Ioo_apply_eq_zero fun x hx ↦ ?_
-    change (schwarzSymmHInfty f).1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ -
-      f.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ = 0
+    change (schwarzSymmHInfty f).val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ -
+      f.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ = 0
     rw [coe_schwarzSymmHInfty_apply]
     have hpt : (⟨conj (x : ℂ), conj_mem_ball_zero_one (ofReal_mem_ball_of_mem_Ioo hx)⟩ :
         ball (0 : ℂ) 1) = ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ := by ext; simp
@@ -396,28 +396,28 @@ $(f_1, f_2) \in H^\infty_{\mathbb{R}}(B(0, 1))^2$ is invertible in
 $H^\infty_{\mathbb{R}}(B(0, 1))$ if and only if $(f_1, f_2)$ is invertible in
 $H^\infty_b(B(0, 1))$. -/
 theorem isInvertiblePair_hInftyRealSubalg_iff {f₁ f₂ : HInftyRealSubalg} :
-    IsInvertiblePair f₁ f₂ ↔ IsInvertiblePair f₁.1 f₂.1 := by
+    IsInvertiblePair f₁ f₂ ↔ IsInvertiblePair f₁.val f₂.val := by
   rw [isInvertiblePair_iff, isInvertiblePair_iff]
-  refine ⟨fun ⟨g₁, g₂, hbez⟩ ↦ ⟨g₁.1, g₂.1, congrArg Subtype.val hbez⟩,
+  refine ⟨fun ⟨g₁, g₂, hbez⟩ ↦ ⟨g₁.val, g₂.val, congrArg Subtype.val hbez⟩,
     fun ⟨g₁, g₂, hbez⟩ ↦ ?_⟩
   let sym : HInftyBanachAlg (ball (0 : ℂ) 1) → HInftyRealSubalg := fun g ↦
     ⟨(1 / 2 : ℝ) • (g + schwarzSymmHInfty g), by
       rw [mem_HInftyRealSubalg_iff, isSchwarzSymmetric_iff, map_smul, map_add,
         schwarzSymmHInfty_schwarzSymmHInfty, add_comm]⟩
   refine ⟨sym g₁, sym g₂, Subtype.ext ?_⟩
-  change f₁.1 * ((1 / 2 : ℝ) • (g₁ + schwarzSymmHInfty g₁)) +
-    f₂.1 * ((1 / 2 : ℝ) • (g₂ + schwarzSymmHInfty g₂)) = 1
-  have hf₁ : schwarzSymmHInfty f₁.1 = f₁.1 :=
-    isSchwarzSymmetric_iff.mp (mem_HInftyRealSubalg_iff.mp f₁.2)
-  have hf₂ : schwarzSymmHInfty f₂.1 = f₂.1 :=
-    isSchwarzSymmetric_iff.mp (mem_HInftyRealSubalg_iff.mp f₂.2)
-  have hconj : f₁.1 * schwarzSymmHInfty g₁ + f₂.1 * schwarzSymmHInfty g₂ = 1 := by
+  change f₁.val * ((1 / 2 : ℝ) • (g₁ + schwarzSymmHInfty g₁)) +
+    f₂.val * ((1 / 2 : ℝ) • (g₂ + schwarzSymmHInfty g₂)) = 1
+  have hf₁ : schwarzSymmHInfty f₁.val = f₁.val :=
+    isSchwarzSymmetric_iff.mp (mem_HInftyRealSubalg_iff.mp f₁.property)
+  have hf₂ : schwarzSymmHInfty f₂.val = f₂.val :=
+    isSchwarzSymmetric_iff.mp (mem_HInftyRealSubalg_iff.mp f₂.property)
+  have hconj : f₁.val * schwarzSymmHInfty g₁ + f₂.val * schwarzSymmHInfty g₂ = 1 := by
     have h1 := congrArg schwarzSymmHInfty hbez
     rwa [map_add, map_mul, map_mul, map_one, hf₁, hf₂] at h1
-  calc f₁.1 * ((1 / 2 : ℝ) • (g₁ + schwarzSymmHInfty g₁)) +
-        f₂.1 * ((1 / 2 : ℝ) • (g₂ + schwarzSymmHInfty g₂))
-      = (1 / 2 : ℝ) • ((f₁.1 * g₁ + f₂.1 * g₂) +
-          (f₁.1 * schwarzSymmHInfty g₁ + f₂.1 * schwarzSymmHInfty g₂)) := by
+  calc f₁.val * ((1 / 2 : ℝ) • (g₁ + schwarzSymmHInfty g₁)) +
+        f₂.val * ((1 / 2 : ℝ) • (g₂ + schwarzSymmHInfty g₂))
+      = (1 / 2 : ℝ) • ((f₁.val * g₁ + f₂.val * g₂) +
+          (f₁.val * schwarzSymmHInfty g₁ + f₂.val * schwarzSymmHInfty g₂)) := by
         rw [mul_smul_comm, mul_smul_comm, ← smul_add]; congr 1; ring
     _ = (1 / 2 : ℝ) • ((1 : HInftyBanachAlg (ball (0 : ℂ) 1)) + 1) := by rw [hbez, hconj]
     _ = 1 := by apply Subtype.ext; ext z; change (1 / 2 : ℝ) • ((1 : ℂ) + 1) = 1; norm_num
@@ -427,57 +427,59 @@ $(f_1, f_2)$ in $H^\infty_{\mathbb{R}}(B(0, 1))$ admits $\varepsilon > 0$ such t
 `HasConstantSignOnApproxRealZeros ε f₁.1 f₂.1`. -/
 theorem _root_.Ring.IsReduciblePair.exists_hasConstantSignOnApproxRealZeros
     {f₁ f₂ : HInftyRealSubalg} (hred : IsReduciblePair f₁ f₂) :
-    ∃ ε : ℝ, 0 < ε ∧ HasConstantSignOnApproxRealZeros ε f₁.1 f₂.1 := by
+    ∃ ε : ℝ, 0 < ε ∧ HasConstantSignOnApproxRealZeros ε f₁.val f₂.val := by
   rw [isReduciblePair_iff] at hred
   rcases hred with ⟨h, u₀, hu⟩
   let pt : ∀ x : ℝ, x ∈ Ioo (-1 : ℝ) 1 → ball (0 : ℂ) 1 := fun x hx ↦
     ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩
-  let ψ : ℝ → ℝ := fun x ↦ (bcfZeroExtend u₀.val.1.1 (x : ℂ)).re
-  have hψ_eq : ∀ x (hx : x ∈ Ioo (-1 : ℝ) 1), ψ x = (u₀.val.1.1 (pt x hx)).re := fun x hx ↦ by
+  let ψ : ℝ → ℝ := fun x ↦ (bcfZeroExtend u₀.val.val.val (x : ℂ)).re
+  have hψ_eq : ∀ x (hx : x ∈ Ioo (-1 : ℝ) 1), ψ x = (u₀.val.val.val (pt x hx)).re := fun x hx ↦ by
     simp [ψ, pt, bcfZeroExtend_of_mem _ (ofReal_mem_ball_of_mem_Ioo hx)]
   have hcont : ContinuousOn ψ (Ioo (-1 : ℝ) 1) :=
     Complex.continuous_re.comp_continuousOn <|
-      (mem_HInftyBanachAlg_iff.mp u₀.val.1.2).continuousOn.comp
+      (mem_HInftyBanachAlg_iff.mp u₀.val.val.property).continuousOn.comp
         Complex.continuous_ofReal.continuousOn fun _ hx ↦ ofReal_mem_ball_of_mem_Ioo hx
-  let M : ℝ := ‖(↑u₀⁻¹ : HInftyRealSubalg).1.1‖ + 1
+  let M : ℝ := ‖(↑u₀⁻¹ : HInftyRealSubalg).val.val‖ + 1
   have hM_pos : 0 < M := by positivity
   have habs : ∀ x ∈ Ioo (-1 : ℝ) 1, M⁻¹ ≤ |ψ x| := by
     intro x hx
-    have hpt : u₀.val.1.1 (pt x hx) * (↑u₀⁻¹ : HInftyRealSubalg).1.1 (pt x hx) = 1 :=
-      congrArg (fun g : HInftyRealSubalg ↦ g.1.1 (pt x hx)) (Units.mul_inv u₀)
-    have h1 : (1 : ℝ) ≤ ‖u₀.val.1.1 (pt x hx)‖ * M := by
-      calc (1 : ℝ) = ‖u₀.val.1.1 (pt x hx)‖ * ‖(↑u₀⁻¹ : HInftyRealSubalg).1.1 (pt x hx)‖ := by
+    have hpt : u₀.val.val.val (pt x hx) * (↑u₀⁻¹ : HInftyRealSubalg).val.val (pt x hx) = 1 :=
+      congrArg (fun g : HInftyRealSubalg ↦ g.val.val (pt x hx)) (Units.mul_inv u₀)
+    have h1 : (1 : ℝ) ≤ ‖u₀.val.val.val (pt x hx)‖ * M := by
+      calc (1 : ℝ) =
+          ‖u₀.val.val.val (pt x hx)‖ * ‖(↑u₀⁻¹ : HInftyRealSubalg).val.val (pt x hx)‖ := by
             rw [← norm_mul, hpt, norm_one]
-        _ ≤ ‖u₀.val.1.1 (pt x hx)‖ * M := by
+        _ ≤ ‖u₀.val.val.val (pt x hx)‖ * M := by
             gcongr; exact (BoundedContinuousFunction.norm_coe_le_norm _ _).trans (by linarith)
-    have him : (u₀.val.1.1 (pt x hx)).im = 0 :=
+    have him : (u₀.val.val.val (pt x hx)).im = 0 :=
       isSchwarzSymmetric_iff_forall_Ioo_im_eq_zero.mp
-        (mem_HInftyRealSubalg_iff.mp u₀.val.2) x hx
-    have hnorm_eq : ‖u₀.val.1.1 (pt x hx)‖ = |ψ x| := by
-      rw [show u₀.val.1.1 (pt x hx) = (ψ x : ℂ) by apply Complex.ext <;> simp [hψ_eq x hx, him],
+        (mem_HInftyRealSubalg_iff.mp u₀.val.property) x hx
+    have hnorm_eq : ‖u₀.val.val.val (pt x hx)‖ = |ψ x| := by
+      rw [show u₀.val.val.val (pt x hx) = (ψ x : ℂ) by apply Complex.ext <;> simp [hψ_eq x hx, him],
         Complex.norm_real, Real.norm_eq_abs]
     rw [hnorm_eq] at h1; exact (inv_le_iff_one_le_mul₀' hM_pos).mpr (by linarith)
   have hne : ∀ x ∈ Ioo (-1 : ℝ) 1, ψ x ≠ 0 := fun x hx h0 ↦ by
     have := habs x hx; rw [h0, abs_zero] at this; linarith [inv_pos.mpr hM_pos]
   have hpre : IsPreconnected (ψ '' Ioo (-1 : ℝ) 1) := isPreconnected_Ioo.image ψ hcont
   have h0 : (0 : ℝ) ∈ Ioo (-1 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
-  let ε : ℝ := M⁻¹ / (2 * (‖h.1.1‖ + 1))
-  have hdiff : ∀ x (hx : x ∈ Ioo (-1 : ℝ) 1), ‖f₂.1.1 (pt x hx)‖ < ε →
-      |(f₁.1.1 (pt x hx)).re - ψ x| < M⁻¹ / 2 := by
+  let ε : ℝ := M⁻¹ / (2 * (‖h.val.val‖ + 1))
+  have hdiff : ∀ x (hx : x ∈ Ioo (-1 : ℝ) 1), ‖f₂.val.val (pt x hx)‖ < ε →
+      |(f₁.val.val (pt x hx)).re - ψ x| < M⁻¹ / 2 := by
     intro x hx hf₂
-    have hpt : f₁.1.1 (pt x hx) - u₀.val.1.1 (pt x hx) =
-        -(h.1.1 (pt x hx) * f₂.1.1 (pt x hx)) := by
-      have hhu : u₀.val.1.1 (pt x hx) =
-          f₁.1.1 (pt x hx) + h.1.1 (pt x hx) * f₂.1.1 (pt x hx) :=
-        congrArg (fun g : HInftyRealSubalg ↦ g.1.1 (pt x hx)) hu
+    have hpt : f₁.val.val (pt x hx) - u₀.val.val.val (pt x hx) =
+        -(h.val.val (pt x hx) * f₂.val.val (pt x hx)) := by
+      have hhu : u₀.val.val.val (pt x hx) =
+          f₁.val.val (pt x hx) + h.val.val (pt x hx) * f₂.val.val (pt x hx) :=
+        congrArg (fun g : HInftyRealSubalg ↦ g.val.val (pt x hx)) hu
       rw [hhu]; ring
-    calc |(f₁.1.1 (pt x hx)).re - ψ x|
-        = |(f₁.1.1 (pt x hx) - u₀.val.1.1 (pt x hx)).re| := by rw [Complex.sub_re, hψ_eq x hx]
-      _ ≤ ‖f₁.1.1 (pt x hx) - u₀.val.1.1 (pt x hx)‖ := Complex.abs_re_le_norm _
-      _ = ‖h.1.1 (pt x hx)‖ * ‖f₂.1.1 (pt x hx)‖ := by rw [hpt, norm_neg, norm_mul]
-      _ ≤ (‖h.1.1‖ + 1) * ‖f₂.1.1 (pt x hx)‖ := mul_le_mul_of_nonneg_right
+    calc |(f₁.val.val (pt x hx)).re - ψ x|
+        = |(f₁.val.val (pt x hx) - u₀.val.val.val (pt x hx)).re| := by
+            rw [Complex.sub_re, hψ_eq x hx]
+      _ ≤ ‖f₁.val.val (pt x hx) - u₀.val.val.val (pt x hx)‖ := Complex.abs_re_le_norm _
+      _ = ‖h.val.val (pt x hx)‖ * ‖f₂.val.val (pt x hx)‖ := by rw [hpt, norm_neg, norm_mul]
+      _ ≤ (‖h.val.val‖ + 1) * ‖f₂.val.val (pt x hx)‖ := mul_le_mul_of_nonneg_right
           ((BoundedContinuousFunction.norm_coe_le_norm _ _).trans (by linarith)) (norm_nonneg _)
-      _ < (‖h.1.1‖ + 1) * ε := mul_lt_mul_of_pos_left hf₂ (by positivity)
+      _ < (‖h.val.val‖ + 1) * ε := mul_lt_mul_of_pos_left hf₂ (by positivity)
       _ = M⁻¹ / 2 := by dsimp [ε]; field_simp
   refine ⟨ε, by positivity, ?_⟩
   rw [hasConstantSignOnApproxRealZeros_iff]
@@ -496,7 +498,7 @@ theorem _root_.Ring.IsReduciblePair.exists_hasConstantSignOnApproxRealZeros
 /-- **Unconditional constant-sign necessity**: every reducible pair $(f_1, f_2)$ in
 $H^\infty_{\mathbb{R}}(B(0, 1))$ satisfies `HasConstantSignOnRealZeros` on $(-1, 1)$. -/
 theorem _root_.Ring.IsReduciblePair.hasConstantSignOnRealZeros {f₁ f₂ : HInftyRealSubalg}
-    (hred : IsReduciblePair f₁ f₂) : HasConstantSignOnRealZeros f₁.1 f₂.1 := by
+    (hred : IsReduciblePair f₁ f₂) : HasConstantSignOnRealZeros f₁.val f₂.val := by
   obtain ⟨ε, hε, happrox⟩ := hred.exists_hasConstantSignOnApproxRealZeros
   exact happrox.hasConstantSignOnRealZeros hε
 
@@ -511,7 +513,7 @@ lemma hInftyRealCoord_def :
 /-- Pointwise evaluation of `Complex.hInftyRealCoord` on $B(0, 1)$. -/
 @[simp, grind =]
 lemma coe_hInftyRealCoord_apply (z : ball (0 : ℂ) 1) :
-    hInftyRealCoord.1.1 z = z.1 := rfl
+    hInftyRealCoord.val.val z = z.val := rfl
 
 /-- The quadratic polynomial element $4z^2 - 1 \in H^\infty_{\mathbb{R}}(B(0, 1))$. -/
 noncomputable def hInftyRealFourSqSubOne : HInftyRealSubalg :=
@@ -524,8 +526,8 @@ lemma hInftyRealFourSqSubOne_def :
 /-- Pointwise evaluation of `Complex.hInftyRealFourSqSubOne` on $B(0, 1)$. -/
 @[simp, grind =]
 lemma coe_hInftyRealFourSqSubOne_apply (z : ball (0 : ℂ) 1) :
-    hInftyRealFourSqSubOne.1.1 z = 4 * z.1 ^ 2 - 1 := by
-  change (4 : ℝ) • (z.1 ^ 2) - 1 = 4 * z.1 ^ 2 - 1
+    hInftyRealFourSqSubOne.val.val z = 4 * z.val ^ 2 - 1 := by
+  change (4 : ℝ) • (z.val ^ 2) - 1 = 4 * z.val ^ 2 - 1
   simp [Complex.real_smul]
 
 /-- The pair $(z, 4z^2 - 1)$ is invertible in $H^\infty_{\mathbb{R}}(B(0, 1))$, since
@@ -535,21 +537,21 @@ theorem isInvertiblePair_hInftyRealCoord_fourSqSubOne :
   rw [isInvertiblePair_iff]
   refine ⟨(4 : ℝ) • hInftyRealCoord, -1, ?_⟩
   apply Subtype.ext; apply Subtype.ext; ext z
-  change z.1 * ((4 : ℝ) • z.1) + (hInftyRealFourSqSubOne.1.1 z) * (-1) = 1
+  change z.val * ((4 : ℝ) • z.val) + (hInftyRealFourSqSubOne.val.val z) * (-1) = 1
   rw [coe_hInftyRealFourSqSubOne_apply]
   simp only [Complex.real_smul, Complex.ofReal_ofNat]; ring
 
 /-- The pair $(z, 4z^2 - 1)$ fails `HasConstantSignOnRealZeros` at $x = \pm 1/2 \in (-1, 1)$. -/
 theorem not_hasConstantSignOnRealZeros_hInftyRealCoord_fourSqSubOne :
-    ¬ HasConstantSignOnRealZeros hInftyRealCoord.1 hInftyRealFourSqSubOne.1 := by
+    ¬ HasConstantSignOnRealZeros hInftyRealCoord.val hInftyRealFourSqSubOne.val := by
   rw [hasConstantSignOnRealZeros_iff]
   have hm : (-1 / 2 : ℝ) ∈ Ioo (-1 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
   have hp : (1 / 2 : ℝ) ∈ Ioo (-1 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
   have hzm :
-      hInftyRealFourSqSubOne.1.1 ⟨((-1 / 2 : ℝ) : ℂ), ofReal_mem_ball_of_mem_Ioo hm⟩ = 0 := by
+      hInftyRealFourSqSubOne.val.val ⟨((-1 / 2 : ℝ) : ℂ), ofReal_mem_ball_of_mem_Ioo hm⟩ = 0 := by
     rw [coe_hInftyRealFourSqSubOne_apply]; push_cast; ring
   have hzp :
-      hInftyRealFourSqSubOne.1.1 ⟨((1 / 2 : ℝ) : ℂ), ofReal_mem_ball_of_mem_Ioo hp⟩ = 0 := by
+      hInftyRealFourSqSubOne.val.val ⟨((1 / 2 : ℝ) : ℂ), ofReal_mem_ball_of_mem_Ioo hp⟩ = 0 := by
     rw [coe_hInftyRealFourSqSubOne_apply]; push_cast; ring
   rintro (hpos | hneg)
   · have h := hpos (-1 / 2) hm hzm
@@ -585,11 +587,11 @@ theorem isReduciblePair_hInftyRealSubalg_iff_of_wickRealStabilizationTheorem
     (hwick : WickRealStabilizationTheorem) (f₁ f₂ : HInftyRealSubalg) :
     IsReduciblePair f₁ f₂ ↔
       IsInvertiblePair f₁ f₂ ∧
-        ∃ ε : ℝ, 0 < ε ∧ HasConstantSignOnApproxRealZeros ε f₁.1 f₂.1 := by
+        ∃ ε : ℝ, 0 < ε ∧ HasConstantSignOnApproxRealZeros ε f₁.val f₂.val := by
   refine ⟨fun hred ↦ ⟨hred.isInvertiblePair, hred.exists_hasConstantSignOnApproxRealZeros⟩,
     fun ⟨hinv, ε, hε, hsign⟩ ↦ ?_⟩
-  have hinv_b : IsInvertiblePair f₁.1 f₂.1 := isInvertiblePair_hInftyRealSubalg_iff.mp hinv
-  let δ : ℝ := coronaPairInf f₁.1 f₂.1
+  have hinv_b : IsInvertiblePair f₁.val f₂.val := isInvertiblePair_hInftyRealSubalg_iff.mp hinv
+  let δ : ℝ := coronaPairInf f₁.val f₂.val
   have hδ : 0 < δ := coronaPairInf_pos_of_isInvertiblePair hinv_b
   let B : ℝ := max 1 (max ‖f₁‖ ‖f₂‖)
   have hB_pos : 0 < B := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
@@ -600,12 +602,12 @@ theorem isReduciblePair_hInftyRealSubalg_iff_of_wickRealStabilizationTheorem
     rw [norm_smul, Real.norm_of_nonneg (inv_pos.mpr hB_pos).le, inv_mul_le_iff₀ hB_pos, mul_one]
     exact (le_max_right ‖f₁‖ ‖f₂‖).trans (le_max_right 1 _)
   have hlow_scaled : ∀ z : ball (0 : ℂ) 1,
-      δ / B ≤ ‖(B⁻¹ • f₁).1.1 z‖ + ‖(B⁻¹ • f₂).1.1 z‖ := by
+      δ / B ≤ ‖(B⁻¹ • f₁).val.val z‖ + ‖(B⁻¹ • f₂).val.val z‖ := by
     intro z
-    change δ / B ≤ ‖B⁻¹ • f₁.1.1 z‖ + ‖B⁻¹ • f₂.1.1 z‖
+    change δ / B ≤ ‖B⁻¹ • f₁.val.val z‖ + ‖B⁻¹ • f₂.val.val z‖
     rw [norm_smul, norm_smul, Real.norm_of_nonneg (inv_pos.mpr hB_pos).le, ← mul_add,
       div_eq_inv_mul]
-    exact mul_le_mul_of_nonneg_left (coronaPairInf_le_apply f₁.1 f₂.1 z) (inv_pos.mpr hB_pos).le
+    exact mul_le_mul_of_nonneg_left (coronaPairInf_le_apply f₁.val f₂.val z) (inv_pos.mpr hB_pos).le
   obtain ⟨C, _, hC⟩ :=
     wickRealStabilizationTheorem_iff_forall_le.mp hwick (δ / B) (div_pos hδ hB_pos)
       (B⁻¹ * ε) (mul_pos (inv_pos.mpr hB_pos) hε)

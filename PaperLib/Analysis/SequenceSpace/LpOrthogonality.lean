@@ -37,6 +37,11 @@ supports.
   characterization of norm equality for `0 < p₁ < p₂ ≤ ∞`.
 * `lp.exists_exponent_lt_norm_lt`, `lp.exists_isBirkhoffOrthogonal_lp_and_not_symm`: nontrivial
   witnesses for strict exponent norm decay and asymmetry of Birkhoff--James orthogonality in `ℓ³`.
+
+## References
+
+* Raymond Cheng, Christopher Felder, *On the geometry of the multiplier space of $\ell_A^p$*,
+  arXiv:2111.02558 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -239,7 +244,7 @@ theorem conjPowMap_zero (hp1 : 1 < p.toReal) (hp_top : p ≠ ∞) :
 theorem conjPowMap_neg (hp1 : 1 < p.toReal) (hp_top : p ≠ ∞) (f : lp (fun _ : ι ↦ 𝕜) p) :
     conjPowMap (q := q) hp1 hp_top (-f) = -conjPowMap (q := q) hp1 hp_top f := by
   ext i
-  simp only [conjPowMap_apply, lp.coeFn_neg, Pi.neg_apply, RCLike.conjPow_neg]
+  simp only [conjPowMap_apply, FunLike.coe_neg, Pi.neg_apply, RCLike.conjPow_neg]
 
 @[simp]
 theorem conjPowMap_smul (hp1 : 1 < p.toReal) (hp_top : p ≠ ∞) (c : 𝕜)
@@ -247,7 +252,7 @@ theorem conjPowMap_smul (hp1 : 1 < p.toReal) (hp_top : p ≠ ∞) (c : 𝕜)
     conjPowMap (q := q) hp1 hp_top (c • f) =
       RCLike.conjPow (p.toReal - 1) c • conjPowMap (q := q) hp1 hp_top f := by
   ext i
-  simp only [conjPowMap_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RCLike.conjPow_mul]
+  simp only [conjPowMap_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RCLike.conjPow_mul]
 
 @[simp]
 theorem norm_conjPowMap (hp1 : 1 < p.toReal) (hp_top : p ≠ ∞) (f : lp (fun _ : ι ↦ 𝕜) p) :
@@ -319,7 +324,7 @@ theorem summable_conjPowMap_mul (hp1 : 1 < p.toReal) (_hp_top : p ≠ ∞)
   have hpq : p.toReal.HolderConjugate q.toReal := ENNReal.HolderConjugate.toReal hp1
   have hf_mem : Memℓp (fun i ↦ RCLike.conjPow (p.toReal - 1) (f i)) q := (lp.memℓp f).conjPow hp1
   have hnorm : Summable fun i : ι ↦ ‖RCLike.conjPow (p.toReal - 1) (f i) * g i‖ := by
-    simpa only [norm_mul] using
+    simpa only [norm_mul, lp.coe_mk] using
       lp.summable_mul hpq.symm ⟨_, hf_mem⟩ g
   exact hnorm.of_norm
 
@@ -501,14 +506,14 @@ theorem isBirkhoffOrthogonal_iff (hp1 : 1 < p.toReal) (hp_top : p ≠ ∞)
       have hfg_sum : Summable fun i : ι ↦ ‖f i + t • h i‖ ^ p.toReal := by
         have hmem := (lp.memℓp (f + ((t : 𝕜) * u) • g)).summable hp_pos
         refine hmem.congr fun i ↦ ?_
-        rw [lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+        rw [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
         simp [h, RCLike.real_smul_eq_coe_mul, mul_assoc]
       rw [lp.norm_rpow_eq_tsum hp_pos f, lp.norm_rpow_eq_tsum hp_pos (f + ((t : 𝕜) * u) • g)]
         at hle_norm
       have hfg_eq : ∑' i : ι, ‖(f + ((t : 𝕜) * u) • g) i‖ ^ p.toReal =
           ∑' i : ι, ‖f i + t • h i‖ ^ p.toReal := by
         refine tsum_congr fun i ↦ ?_
-        rw [lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+        rw [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
         simp [h, RCLike.real_smul_eq_coe_mul, mul_assoc]
       rw [hfg_eq] at hle_norm
       have htsum_eq : ∑' i : ι, F t i =
@@ -686,7 +691,8 @@ theorem norm_lt_norm_of_exponent_lt {p₁ p₂ : ℝ≥0∞} (hp₁ : 0 < p₁) 
       exact hg_le.trans_lt (hcoord_lt k₀)
   · have hp₂_pos : 0 < p₂.toReal := ENNReal.toReal_pos (hp₁.trans hp₁₂).ne' hp₂_top
     have hp_lt : p₁.toReal < p₂.toReal := ENNReal.toReal_strict_mono hp₂_top hp₁₂
-    have hle_norm : ‖g‖ ≤ ‖f‖ := lp.norm_le_norm_of_exponent_le hp₁.ne' hp₁₂.le hfg
+    have hle_norm : ‖g‖ ≤ ‖f‖ :=
+      lp.norm_le_norm_of_exponent_le hp₁.ne' hp₁₂.le fun i ↦ (congrArg norm (hfg i)).le
     refine lt_of_le_of_ne hle_norm ?_
     intro heq
     let a : ι → ℝ := fun k ↦ ‖f k‖ / ‖f‖
@@ -760,7 +766,7 @@ theorem norm_eq_norm_of_exponent_lt_iff {p₁ p₂ : ℝ≥0∞} (hp₁ : 0 < p�
       rw [hf_eq, hg_eq, lp.norm_single hp₁, lp.norm_single (hp₁.trans hp₁₂)]
     · push Not at hne
       have hf0 : f = 0 := by ext i; exact hne i
-      have hg0 : g = 0 := by ext i; rw [hfg i, hne i, lp.coeFn_zero, Pi.zero_apply]
+      have hg0 : g = 0 := by ext i; rw [hfg i, hne i, FunLike.coe_zero, Pi.zero_apply]
       rw [hf0, hg0, lp.norm_zero, lp.norm_zero]
 
 /-- Single-coordinate form of `lp.norm_eq_norm_of_exponent_lt_iff` for nonempty index types. -/
@@ -797,11 +803,10 @@ theorem norm_eq_norm_of_exponent_lt_iff_single [Nonempty ι] [DecidableEq ι] {p
     exact hji.trans hki.symm
 
 /-- Inclusion-map form of `lp.norm_eq_norm_of_exponent_lt_iff`. -/
-theorem norm_linearMapOfLE_eq_norm_iff {𝕜 : Type*} [NormedRing 𝕜] [∀ i, Module 𝕜 (E i)]
-    [∀ i, IsBoundedSMul 𝕜 (E i)] {p₁ p₂ : ℝ≥0∞} (hp₁ : 0 < p₁) (hp₁₂ : p₁ < p₂)
+theorem norm_inclusion_eq_norm_iff {p₁ p₂ : ℝ≥0∞} (hp₁ : 0 < p₁) (hp₁₂ : p₁ < p₂)
     (f : lp E p₁) :
-    ‖lp.linearMapOfLE 𝕜 E hp₁₂.le f‖ = ‖f‖ ↔ {i : ι | f i ≠ 0}.Subsingleton :=
-  norm_eq_norm_of_exponent_lt_iff hp₁ hp₁₂ (fun i ↦ by simp)
+    ‖lp.inclusion hp₁₂.le f‖ = ‖f‖ ↔ {i : ι | f i ≠ 0}.Subsingleton :=
+  norm_eq_norm_of_exponent_lt_iff hp₁ hp₁₂ (lp.inclusion_apply hp₁₂.le f)
 
 /-! #### Sharpness and asymmetry witnesses -/
 
@@ -814,7 +819,7 @@ theorem exists_exponent_lt_norm_lt :
   let g : lp (fun _ : ℕ ↦ ℂ) 2 := lp.single 2 0 (1 : ℂ) + lp.single 2 1 (1 : ℂ)
   have hfg : ∀ n : ℕ, g n = f n := by
     intro n
-    simp only [f, g, lp.coeFn_add, Pi.add_apply, lp.single_apply, Pi.single_apply]
+    simp only [f, g, FunLike.coe_add, Pi.add_apply, lp.single_apply, Pi.single_apply]
   have hf_norm : ‖f‖ = 2 := by
     have hp1 : (0 : ℝ) < (1 : ℝ≥0∞).toReal := by simp
     have h := lp.norm_sum_single (E := fun _ : ℕ ↦ ℂ) hp1 (fun _ : ℕ ↦ (1 : ℂ)) ({0, 1} : Finset ℕ)

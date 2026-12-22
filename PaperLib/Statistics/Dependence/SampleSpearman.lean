@@ -90,6 +90,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 * Larry Wasserman, *All of Statistics: A Concise Course in Statistical Inference*,
   Springer Texts in Statistics, Springer, New York, 2004,
   doi:10.1007/978-0-387-21736-9, ISBN 0-387-40272-1, Zbl 1053.62005.
+* Dennis N. Páez-Chala, Alfred Peris, *Frequency Structure of AMM Liquidity Pools: A
+  Multiresolution Analysis of Regime Transitions*, arXiv:2610.29485 (2026) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 

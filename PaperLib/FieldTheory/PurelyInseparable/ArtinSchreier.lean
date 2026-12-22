@@ -83,6 +83,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   New York, NY, Ch. V, §6 and Ch. VI, §6, doi:10.1007/978-1-4613-0041-0, ISBN 978-0-387-95385-4.
 * [N. Bourbaki, *Algebra. II. Chapters 4--7*][bourbaki1981] (1990), Elements of Mathematics,
   Springer-Verlag, Berlin, Ch. V, ISBN 3-540-19375-8, MR1080964.
+* Alexis Marin, *Une remarque sur l'invariant de Arf*, arXiv:2507.00890 (2025) (source licensed
+  under CC0 1.0).
 
 ## Tags
 
@@ -557,13 +559,13 @@ theorem not_surjective_mapAlg_zmod_two_ratFunc :
     ¬ Function.Surjective (mapAlg (ZMod 2) (RatFunc (ZMod 2)) 2) := by
   intro hsurj
   choose pre hpre using fun i : Fin 3 ↦
-    hsurj (artinSchreierCokerMk (RatFunc (ZMod 2)) 2 (RatFunc.X ^ (i.1 * 2 + 1)))
+    hsurj (artinSchreierCokerMk (RatFunc (ZMod 2)) 2 (RatFunc.X ^ (i.val * 2 + 1)))
   choose c hc using fun i : Fin 3 ↦ artinSchreierCokerMk_surjective (ZMod 2) 2 (pre i)
   have hcard : Fintype.card (ZMod 2) < Fintype.card (Fin 3) := by simp
   obtain ⟨i, j, hij, hcij⟩ := Fintype.exists_ne_map_eq_of_card_lt c hcard
   have hpre_eq : pre i = pre j := by rw [← hc i, ← hc j, hcij]
-  have hmk_eq : artinSchreierCokerMk (RatFunc (ZMod 2)) 2 (RatFunc.X ^ (i.1 * 2 + 1)) =
-      artinSchreierCokerMk (RatFunc (ZMod 2)) 2 (RatFunc.X ^ (j.1 * 2 + 1)) := by
+  have hmk_eq : artinSchreierCokerMk (RatFunc (ZMod 2)) 2 (RatFunc.X ^ (i.val * 2 + 1)) =
+      artinSchreierCokerMk (RatFunc (ZMod 2)) 2 (RatFunc.X ^ (j.val * 2 + 1)) := by
     rw [← hpre i, ← hpre j, hpre_eq]
   have hval := (RatFunc.linearIndependent_artinSchreierCokerMk (ZMod 2) 2).injective hmk_eq
   exact hij (Fin.ext (by omega))

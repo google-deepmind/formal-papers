@@ -58,6 +58,11 @@ primal-dual telescoping and competitive-ratio analysis over sequences `ℕ → �
   `Optimization.not_competitiveRatio_without_initDual_bound`,
   `Optimization.not_oneStep_primal_dual_of_neg_u`,
   `Optimization.not_oneStep_primal_dual_of_lt_one`.
+
+## References
+
+* Nathaniel Tucker, Mahnoosh Alizadeh, *An Online Scheduling Algorithm for a Community Energy
+  Storage System*, arXiv:2110.02396 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

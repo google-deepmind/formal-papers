@@ -7,10 +7,16 @@ public import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
-import TauCeti.Analysis.Complex.LeviForm
+import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
+import TauCeti.Analysis.Complex.LeviForm.Basic
+import TauCeti.Analysis.Complex.LeviForm.Laplacian
+import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+import TauCeti.Analysis.Complex.LeviForm.MeanValue
+import TauCeti.Analysis.Complex.LeviForm.RealTrace
 import TauCeti.Analysis.InnerProductSpace.SquaredDistance
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
 # Strict Plurisubharmonicity on Complex Manifolds
@@ -19,8 +25,8 @@ Develops Richberg-style perturbation strict plurisubharmonicity on arbitrary bou
 manifolds (`Complex.IsManifoldStrictlyPlurisubharmonicOn` and
 `Complex.IsManifoldStrictlyPlurisubharmonicNear`), proves invariance and equivalence with chartwise
 strict plurisubharmonicity and the `C²` Levi form (`TauCeti.IsManifoldStrictlyPlurisubharmonicAt`),
-constructs smooth compactly supported chart bumps, establishes finite-bump gluing without
-`SigmaCompactSpace`, and produces local `C^∞` strictly plurisubharmonic coordinate functions.
+establishes finite-partition gluing without `SigmaCompactSpace`, and produces local `C^∞` strictly
+plurisubharmonic coordinate functions.
 
 ## Main declarations
 
@@ -37,12 +43,16 @@ constructs smooth compactly supported chart bumps, establishes finite-bump gluin
   `Complex.isManifoldStrictlyPlurisubharmonicNear_coe_iff`: equivalence with Euclidean strict
   plurisubharmonicity in charts and with `TauCeti.IsStrictlyPlurisubharmonicAt` /
   `TauCeti.IsManifoldStrictlyPlurisubharmonicAt` for `C²` functions.
-* `Complex.exists_contMDiff_bump_mem_nhds`,
-  `Complex.isManifoldStrictlyPlurisubharmonicOn_of_forall_near`,
+* `Complex.isManifoldStrictlyPlurisubharmonicOn_of_forall_near`,
   `Complex.exists_isManifoldStrictlyPlurisubharmonicOn_of_forall_near`,
-  `Complex.exists_contMDiff_isStrictlyPlurisubharmonicOn_ball`: compactly supported `C^∞` chart
-  bumps, finite-bump gluing via a telescoping smooth partition of unity, and local `C^∞`
-  strictly plurisubharmonic functions bounded in `(1/2, 1)`.
+  `Complex.exists_contMDiff_isStrictlyPlurisubharmonicOn_ball`: finite-partition gluing via a
+  finite smooth partition of unity on compact supports, and local `C^∞` strictly plurisubharmonic
+  functions bounded in `(1/2, 1)`.
+
+## References
+
+* Zbigniew Slodkowski, *Compact pseudoconcave sets*, arXiv:2211.05887 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -616,82 +626,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℂ E H) [I.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
-/-- Existence of a smooth (`C^∞`) compactly supported bump function `0 ≤ θ ≤ 1` equal to `1` on an
-open neighborhood of `z` and supported inside an open set `U ∋ z`. -/
-theorem exists_contMDiff_bump_mem_nhds
-    [FiniteDimensional ℂ E] [IsManifold I ω M] [T2Space M]
-    {U : Set M} (hU : IsOpen U) {z : M} (hz : z ∈ U) :
-    ∃ (θ : M → ℝ) (W : Set M),
-      IsOpen W ∧ z ∈ W ∧ W ⊆ U ∧ ContMDiff (I.restrictScalars ℝ) 𝓘(ℝ) ∞ θ ∧
-      HasCompactSupport θ ∧ tsupport θ ⊆ U ∧
-      (∀ w, 0 ≤ θ w ∧ θ w ≤ 1) ∧ ∀ w ∈ W, θ w = 1 := by
-  have : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
-  obtain ⟨ρ, hρ_tgt, hρ_U⟩ :=
-    TauCeti.exists_contDiffBump_extChartAt_subset (I := I.restrictScalars ℝ) hU hz
-  have h_eq : extChartAt (I.restrictScalars ℝ) z = extChartAt I z :=
-    extChartAt_restrictScalars_eq I z
-  have h_pt : extChartAt (I.restrictScalars ℝ) z z = extChartAt I z z := by rw [h_eq]
-  have hρ_tgt' : closedBall (extChartAt (I.restrictScalars ℝ) z z) ρ.rOut ⊆
-      (extChartAt I z).target := by
-    rwa [← h_eq]
-  have hρ_U' : (extChartAt I z).symm ''
-      closedBall (extChartAt (I.restrictScalars ℝ) z z) ρ.rOut ⊆ U := by
-    intro w ⟨y, hy, hyw⟩
-    exact hρ_U ⟨y, hy, by rw [h_eq]; exact hyw⟩
-  obtain ⟨hθ_sm, hθ_comp, hθ_supp⟩ :=
-    liftRealChartFun_contMDiff I z (isCompact_closedBall _ _) hρ_tgt' ρ.contDiff
-      (by rw [ρ.tsupport_eq])
-  let B : Set E := ball (extChartAt (I.restrictScalars ℝ) z z) ρ.rIn
-  let W : Set M := (extChartAt I z).source ∩ extChartAt I z ⁻¹' B
-  refine ⟨liftRealChartFun I z ρ, W, isOpen_extChartAt_preimage' z isOpen_ball,
-    ⟨mem_extChartAt_source z,
-      by rw [Set.mem_preimage, ← h_pt]; exact mem_ball_self ρ.rIn_pos⟩,
-    ?_, hθ_sm, hθ_comp, hθ_supp.trans hρ_U', fun w ↦ ?_, fun w hw ↦ ?_⟩
-  · intro w hw
-    exact hρ_U' ⟨extChartAt I z w, closedBall_subset_closedBall ρ.rIn_lt_rOut.le
-      (ball_subset_closedBall hw.2), (extChartAt I z).left_inv hw.1⟩
-  · by_cases hw : w ∈ (extChartAt I z).source
-    · rw [liftRealChartFun_eq_of_mem I hw]; exact ⟨ρ.nonneg, ρ.le_one⟩
-    · rw [liftRealChartFun_eq_zero_of_notMem I hw]; exact ⟨le_rfl, zero_le_one⟩
-  · rw [liftRealChartFun_eq_of_mem I hw.1, ρ.one_of_mem_closedBall (ball_subset_closedBall hw.2)]
-
-private lemma telescoping_partition_sum {N : ℕ} (ψ : Fin N → ℝ) :
-    ∀ n : ℕ, (∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ (j : ℕ) < n),
-      ψ j * ∏ k ∈ Finset.univ.filter (fun k : Fin N ↦ (k : ℕ) < j), (1 - ψ k)) =
-      1 - ∏ k ∈ Finset.univ.filter (fun k : Fin N ↦ (k : ℕ) < n), (1 - ψ k)
-  | 0 => by simp
-  | n + 1 => by
-    have ih := telescoping_partition_sum ψ n
-    by_cases hn : n < N
-    · let j₀ : Fin N := ⟨n, hn⟩
-      have hfilt : Finset.univ.filter (fun j : Fin N ↦ (j : ℕ) < n + 1) =
-          insert j₀ (Finset.univ.filter (fun j : Fin N ↦ (j : ℕ) < n)) := by
-        ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-          Fin.ext_iff, j₀]; omega
-      have hj₀_not : j₀ ∉ Finset.univ.filter (fun j : Fin N ↦ (j : ℕ) < n) := by simp [j₀]
-      have hk_eq : Finset.univ.filter (fun k : Fin N ↦ (k : ℕ) < j₀) =
-          Finset.univ.filter (fun k : Fin N ↦ (k : ℕ) < n) := by
-        ext k; simp [j₀]
-      rw [hfilt, Finset.sum_insert hj₀_not, Finset.prod_insert hj₀_not, ih, hk_eq]
-      ring
-    · have hfilt : Finset.univ.filter (fun j : Fin N ↦ (j : ℕ) < n + 1) =
-          Finset.univ.filter (fun j : Fin N ↦ (j : ℕ) < n) := by
-        ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega
-      rw [hfilt, ih]
-
-private lemma contMDiff_finset_prod {ι : Type*} (s : Finset ι) {f : ι → M → ℝ}
-    (hf : ∀ i ∈ s, ContMDiff (I.restrictScalars ℝ) 𝓘(ℝ) ∞ (f i)) :
-    ContMDiff (I.restrictScalars ℝ) 𝓘(ℝ) ∞ (fun w ↦ ∏ i ∈ s, f i w) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using contMDiff_const
-  | @insert a s ha ih =>
-    have hmul : ContMDiff (I.restrictScalars ℝ) 𝓘(ℝ) ∞
-        (fun w ↦ f a w * ∏ i ∈ s, f i w) :=
-      (hf a (Finset.mem_insert_self _ _)).mul
-        (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-    simpa only [Finset.prod_insert ha] using hmul
-
 omit [I.Boundaryless] in
 private lemma isManifoldPlurisubharmonicOn_sum_univ
     {N : ℕ} (hN : 0 < N) {u : Fin N → M → EReal} {Ω : Set M}
@@ -723,10 +657,10 @@ private lemma fin_sum_ereal_bot {N : ℕ} (hN : 0 < N) :
       · rw [Finset.sum_insert ha, ih hs_ne, EReal.bot_add]
   exact haux Finset.univ ⟨⟨0, hN⟩, Finset.mem_univ _⟩
 
-/-- **Finite-bump gluing for manifold strict plurisubharmonicity.** If `φ` is manifold strictly
+/-- **Finite-partition gluing for manifold strict plurisubharmonicity.** If `φ` is manifold strictly
 plurisubharmonic near every point of a nonempty open set `Ω ⊆ M`, then `φ` is globally manifold
-strictly plurisubharmonic on `Ω` (via a finite telescoping smooth partition of unity on
-`tsupport θ`, requiring no compactness or `SigmaCompactSpace` assumptions on `M`). -/
+strictly plurisubharmonic on `Ω` (via a finite smooth partition of unity on `tsupport θ`, requiring
+no compactness or `SigmaCompactSpace` assumptions on `M`). -/
 theorem isManifoldStrictlyPlurisubharmonicOn_of_forall_near
     [FiniteDimensional ℂ E] [IsManifold I ω M] [T2Space M]
     {φ : M → EReal} {Ω : Set M} (hΩ : IsOpen Ω) (hne : Ω.Nonempty)
@@ -749,61 +683,31 @@ theorem isManifoldStrictlyPlurisubharmonicOn_of_forall_near
   · refine ⟨1, one_pos, fun ε _ ↦ hφ_psh.congr I fun z _ ↦ ?_⟩
     have hzK : z ∉ K := by simp [hK_empty]
     simp [image_eq_zero_of_notMem_tsupport hzK]
-  · have hcov : ∀ p : K, ∃ (U W : Set M) (ψ : M → ℝ),
-        IsOpen U ∧ IsOpen W ∧ p.1 ∈ W ∧ W ⊆ U ∧ U ⊆ Ω ∧
-        IsManifoldStrictlyPlurisubharmonicOn I φ U ∧
-        ContMDiff (I.restrictScalars ℝ) 𝓘(ℝ) ∞ ψ ∧ HasCompactSupport ψ ∧ tsupport ψ ⊆ U ∧
-        (∀ w, 0 ≤ ψ w ∧ ψ w ≤ 1) ∧ ∀ w ∈ W, ψ w = 1 := fun p ↦ by
-      obtain ⟨U, hU_open, _, hzU, hUΩ, hU_strict⟩ := hnear p.1 (hsupp p.2)
-      obtain ⟨ψ, W, hW_open, hzW, hWU, hψ_sm, hψ_comp, hψ_supp, hψ_bd, hψ_one⟩ :=
-        exists_contMDiff_bump_mem_nhds I hU_open hzU
-      exact ⟨U, W, ψ, hU_open, hW_open, hzW, hWU, hUΩ, hU_strict, hψ_sm, hψ_comp, hψ_supp,
-        hψ_bd, hψ_one⟩
-    choose U W ψ hU_open hW_open hzW hWU hUΩ hU_strict hψ_sm hψ_comp hψ_supp _ hψ_one using hcov
-    have hK_sub : K ⊆ ⋃ p : K, W p := fun z hz ↦ mem_iUnion.2 ⟨⟨z, hz⟩, hzW ⟨z, hz⟩⟩
-    obtain ⟨s, hs_cov⟩ := hK_comp.elim_finite_subcover W hW_open hK_sub
-    have hs_ne : s.Nonempty := by
-      obtain ⟨z₀, hz₀⟩ := hK_ne
-      obtain ⟨p, hps, _⟩ := mem_iUnion₂.1 (hs_cov hz₀)
-      exact ⟨p, hps⟩
-    let N : ℕ := s.card
-    have hN : 0 < N := Finset.card_pos.2 hs_ne
-    let e := s.equivFin
-    let zf : Fin N → K := fun j ↦ (e.symm j).1
+  · have : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
+    have : IsManifold I ∞ M := IsManifold.of_le (n := ω) (by simp)
+    have : IsManifold (I.restrictScalars ℝ) ∞ M :=
+      TauCeti.ComplexManifold.isManifold_restrictScalars_real
+    choose U hU_open _ hzU hUΩ hU_strict using fun p : K ↦ hnear p.val (hsupp p.property)
+    have hK_sub : K ⊆ ⋃ p : K, U p := fun z hz ↦ mem_iUnion.2 ⟨⟨z, hz⟩, hzU ⟨z, hz⟩⟩
+    obtain ⟨N, χ, zf, hχ_supp, hχ_sum⟩ :=
+      hK_comp.exists_finite_smooth_sum_eq_one_subordinate (I.restrictScalars ℝ) hU_open hK_sub
+    have hN : 0 < N := by
+      rcases Nat.eq_zero_or_pos N with rfl | hpos
+      · obtain ⟨z₀, hz₀⟩ := hK_ne
+        have h1 := hχ_sum z₀ hz₀
+        simp at h1
+      · exact hpos
     let Uf : Fin N → Set M := fun j ↦ U (zf j)
-    let Wf : Fin N → Set M := fun j ↦ W (zf j)
-    let ψf : Fin N → M → ℝ := fun j ↦ ψ (zf j)
-    let χ : Fin N → M → ℝ := fun j w ↦
-      ψf j w * ∏ k ∈ Finset.univ.filter (fun k : Fin N ↦ (k : ℕ) < j), (1 - ψf k w)
-    have hχ_sum : ∀ w ∈ K, ∑ j : Fin N, χ j w = 1 := fun w hw ↦ by
-      have h1 := telescoping_partition_sum (fun j ↦ ψf j w) N
-      have hfilt_univ : Finset.univ.filter (fun j : Fin N ↦ (j : ℕ) < N) = Finset.univ := by
-        ext j; simp
-      rw [hfilt_univ] at h1
-      obtain ⟨p, hps, hw_Wp⟩ := mem_iUnion₂.1 (hs_cov hw)
-      let j₀ : Fin N := e ⟨p, hps⟩
-      have hw_j₀ : w ∈ Wf j₀ := by simpa [Wf, zf, j₀] using hw_Wp
-      have hψ_j₀ : ψf j₀ w = 1 := hψ_one (zf j₀) w hw_j₀
-      have hprod_zero : ∏ k : Fin N, (1 - ψf k w) = 0 :=
-        Finset.prod_eq_zero (Finset.mem_univ j₀) (by simp [hψ_j₀])
-      linarith
     let θf : Fin N → M → ℝ := fun j w ↦ χ j w * θ w
     have hθ_sum : ∀ w : M, ∑ j : Fin N, θf j w = θ w := fun w ↦ by
       by_cases hwK : w ∈ K
       · simp only [θf, ← Finset.sum_mul, hχ_sum w hwK, one_mul]
       · simp [θf, image_eq_zero_of_notMem_tsupport hwK]
-    have hθf_sm : ∀ j : Fin N, ContMDiff (I.restrictScalars ℝ) 𝓘(ℝ) ∞ (θf j) := fun j ↦ by
-      have hχj_sm : ContMDiff (I.restrictScalars ℝ) 𝓘(ℝ) ∞ (χ j) := by
-        refine (hψ_sm (zf j)).mul ?_
-        exact contMDiff_finset_prod I _ fun k _ ↦ contMDiff_const.sub (hψ_sm (zf k))
-      exact hχj_sm.mul hθ
+    have hθf_sm : ∀ j : Fin N, ContMDiff (I.restrictScalars ℝ) 𝓘(ℝ) ∞ (θf j) := fun j ↦
+      (χ j).contMDiff.mul hθ
     have hθf_comp : ∀ j : Fin N, HasCompactSupport (θf j) := fun j ↦ hcomp.mul_left
-    have hθf_supp : ∀ j : Fin N, tsupport (θf j) ⊆ Uf j := fun j ↦ by
-      have hsub : Function.support (θf j) ⊆ Function.support (ψf j) := fun w hw ↦ by
-        intro h0
-        apply hw
-        simp [θf, χ, h0]
-      exact (closure_mono hsub).trans (hψ_supp (zf j))
+    have hθf_supp : ∀ j : Fin N, tsupport (θf j) ⊆ Uf j := fun j ↦
+      (tsupport_mul_subset_left (f := (χ j : M → ℝ)) (g := θ)).trans (hχ_supp j)
     have hpert_j : ∀ j : Fin N, ∃ ε_j : ℝ, 0 < ε_j ∧ ∀ ε ∈ Ioo (-ε_j) ε_j,
         IsManifoldPlurisubharmonicOn I (fun w ↦ φ w + ((ε * θf j w : ℝ) : EReal)) Ω := fun j ↦ by
       obtain ⟨ε_j, hε_j, hpert⟩ :=
@@ -907,7 +811,8 @@ theorem exists_contMDiff_isStrictlyPlurisubharmonicOn_ball
     (contDiff_norm_sq ℂ).comp
       ((L.toContinuousLinearMap.contDiff.sub contDiff_const).restrict_scalars ℝ)
   obtain ⟨ρ, hρ_tgt, hρ_V⟩ :=
-    TauCeti.exists_contDiffBump_extChartAt_subset (I := I.restrictScalars ℝ) hV hp
+    TauCeti.exists_contDiffBump_extChartAt_subset (I := I.restrictScalars ℝ)
+      BoundarylessManifold.isInteriorPoint (hV.mem_nhds hp)
   have h_eq : extChartAt (I.restrictScalars ℝ) p = extChartAt I p :=
     extChartAt_restrictScalars_eq I p
   have h_pt : extChartAt (I.restrictScalars ℝ) p p = extChartAt I p p := by rw [h_eq]

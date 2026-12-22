@@ -43,6 +43,12 @@ eigenvalues coincide with `TauCeti.PDE.neumannEigenvalue Ω k` for every `k : �
   `NeumannSpectrum.mem_weightedGenEigenspace_of_rayleigh_eq_two`: Rayleigh upper bounds and
   generalized eigenspace equality characterizations for the first and second positive Neumann
   eigenvalues.
+
+## References
+
+* Corentin Léna, Jonathan Rohleder, *Estimates for the lowest Neumann eigenvalues of
+  parallelograms and domains of constant width*, arXiv:2305.11799 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -131,9 +137,9 @@ private theorem matVecEuclid_toMatrix'_conj
       T v := by
   let e := WithLp.linearEquiv 2 ℝ (Fin n → ℝ)
   have hM : LinearMap.toMatrix' (e.conj T.toLinearMap) *ᵥ v.ofLp = (T v).ofLp := by
-    change (Matrix.toLin' (LinearMap.toMatrix' (e.conj T.toLinearMap))) v.ofLp =
+    change (LinearMap.toMatrix' (e.conj T.toLinearMap)).mulVecLin v.ofLp =
       (e.conj T.toLinearMap) v.ofLp
-    rw [Matrix.toLin'_toMatrix']
+    rw [LinearMap.mulVecLin_toMatrix']
   ext i; exact congrFun hM i
 
 private theorem matVecEuclid_transpose_toMatrix'_conj
@@ -174,13 +180,13 @@ private theorem abs_det_le_factorial_mul_pow
   let M := LinearMap.toMatrix' (e.conj T.toLinearMap)
   have hdet_eq : T.det = M.det := by
     have h1 : (e.conj T.toLinearMap).det = T.det := LinearMap.det_conj T.toLinearMap e
-    have h2 : (Matrix.toLin' M).det = M.det := LinearMap.det_toLin' M
-    rw [Matrix.toLin'_toMatrix'] at h2; exact h1.symm.trans h2
+    have h2 : M.mulVecLin.det = M.det := Matrix.det_mulVecLin M
+    rw [LinearMap.mulVecLin_toMatrix'] at h2; exact h1.symm.trans h2
   have hentry : ∀ i j : Fin n, |M i j| ≤ L := fun i j ↦ by
     let ej : Fin n → ℝ := Pi.single j 1
     have hMij : M i j = (T (WithLp.toLp 2 ej)).ofLp i := by
-      have h := congrFun (Matrix.toLin'_apply M ej) i
-      rw [Matrix.toLin'_toMatrix'] at h
+      have h := congrFun (Matrix.mulVecLin_apply M ej) i
+      rw [LinearMap.mulVecLin_toMatrix'] at h
       have hmv : (M *ᵥ ej) i = M i j := by simp [ej, Matrix.mulVec, dotProduct, Pi.single_apply]
       exact hmv.symm.trans h.symm
     have hnorm1 : ‖WithLp.toLp 2 ej‖ ≤ 1 := by
@@ -276,7 +282,8 @@ private theorem aestronglyMeasurable_pullbackMatrix {Ω Ω' : Opens (EuclideanSp
     let ej : Fin n → ℝ := Pi.single j 1
     have heval : ∀ y, M y i j = ⟪EuclideanSpace.single i (1 : ℝ),
         (fderiv ℝ Φ (Ψ y)) (WithLp.toLp 2 ej)⟫_ℝ := fun y ↦ by
-      have h := congrFun (Matrix.toLin'_apply (M y) ej) i; rw [Matrix.toLin'_toMatrix'] at h
+      have h := congrFun (Matrix.mulVecLin_apply (M y) ej) i
+      rw [LinearMap.mulVecLin_toMatrix'] at h
       have hmv : (M y *ᵥ ej) i = M y i j := by simp [ej, Matrix.mulVec, dotProduct, Pi.single_apply]
       have hinner : ⟪EuclideanSpace.single i (1 : ℝ), (fderiv ℝ Φ (Ψ y)) (WithLp.toLp 2 ej)⟫_ℝ =
           ((fderiv ℝ Φ (Ψ y)) (WithLp.toLp 2 ej)).ofLp i := by
@@ -759,7 +766,7 @@ private theorem const_one_ne_zero {Ω : Opens (EuclideanSpace ℝ (Fin n))}
   intro h0
   have hval : (W1p.value (W1p.const (1 : ℝ) : W1p volume Ω 2) :
       EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))] 0 := by
-    rw [h0, ← W1p.valueL_apply, map_zero]; exact Lp.coeFn_zero _ _ _
+    rw [h0]; exact W1p.value_zero_ae
   have h10 : ∀ᵐ x ∂volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n))), (1 : ℝ) = 0 := by
     filter_upwards [Lp.coeFn_const (2 : ℝ≥0∞)
       (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))) (1 : ℝ), hval] with x hx1 hx0

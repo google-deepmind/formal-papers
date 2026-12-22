@@ -30,7 +30,8 @@ The proof of the Bondy–Simonovits bound uses three elementary ingredients:
 
 ## Main declarations
 
-* `SimpleGraph.pathGraph_isContained_iff`, `SimpleGraph.free_pathGraph_iff_isPathGraphFree`:
+* `SimpleGraph.pathGraph_isContained_iff_exists_isPath`,
+  `SimpleGraph.free_pathGraph_iff_isPathGraphFree`:
   equivalence between `pathGraph r` containment/freeness and simple path walks of length `r - 1`.
 * `SimpleGraph.two_mul_card_edgeFinset_le_of_free_pathGraph`,
   `SimpleGraph.card_edgeFinset_le_div_two_of_free_pathGraph`,
@@ -93,7 +94,7 @@ private lemma pathGraphWalkAux_isPath (r : ℕ) :
 
 /-- For `1 ≤ r`, a graph `G` contains a copy of `pathGraph r` if and only if it contains a simple
 path walk of length `r - 1`. -/
-theorem pathGraph_isContained_iff {r : ℕ} (hr : 1 ≤ r) :
+theorem pathGraph_isContained_iff_exists_isPath {r : ℕ} (hr : 1 ≤ r) :
     pathGraph r ⊑ G ↔ ∃ (u v : V) (p : G.Walk u v), p.IsPath ∧ p.length = r - 1 := by
   refine ⟨fun ⟨f⟩ ↦ ?_, fun ⟨_, _, p, hp, hlen⟩ ↦ ?_⟩
   · let q := pathGraphWalkAux r (r - 1) (by omega)
@@ -106,7 +107,8 @@ theorem pathGraph_isContained_iff {r : ℕ} (hr : 1 ≤ r) :
 /-- For `1 ≤ r`, `(pathGraph r).Free G` is equivalent to `G.IsPathGraphFree (r - 1)`. -/
 theorem free_pathGraph_iff_isPathGraphFree {r : ℕ} (hr : 1 ≤ r) :
     (pathGraph r).Free G ↔ G.IsPathGraphFree (r - 1) := by
-  rw [Free, pathGraph_isContained_iff hr, isPathGraphFree_iff_not_exists_isPath_length_eq]
+  rw [Free, pathGraph_isContained_iff_exists_isPath hr,
+    isPathGraphFree_iff_not_exists_isPath_length_eq]
 
 /-- **Erdős–Gallai path theorem** (integer form): for `2 ≤ r`, every finite `pathGraph r`-free
 graph `G` satisfies `2 * |E(G)| ≤ (r - 2) * |V(G)|`. -/
@@ -362,8 +364,9 @@ private lemma degree_induce_eq_card_filter (G : SimpleGraph V) [DecidableRel G.A
     (G.induce (S : Set V)).degree ⟨v, hv⟩ = (S.filter (G.Adj v)).card := by
   classical
   rw [← card_neighborFinset_eq_degree]
-  exact card_bij (fun w _ ↦ w.1)
-    (fun w hw ↦ mem_filter.mpr ⟨w.2, (mem_neighborFinset (G.induce (S : Set V)) ⟨v, hv⟩ w).mp hw⟩)
+  exact card_bij (fun w _ ↦ w.val)
+    (fun w hw ↦ mem_filter.mpr ⟨w.property, (mem_neighborFinset (G.induce
+        (S : Set V)) ⟨v, hv⟩ w).mp hw⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun w hw ↦ ⟨⟨w, (mem_filter.mp hw).1⟩,
       (mem_neighborFinset (G.induce (S : Set V)) ⟨v, hv⟩ _).mpr (mem_filter.mp hw).2, rfl⟩)
@@ -375,19 +378,20 @@ private lemma card_edgeFinset_induce_union_eq_sum [DecidableEq V]
       ∑ v ∈ A, (B.filter (G.Adj v)).card := by
   classical
   let H : SimpleGraph (A ∪ B : Finset V) := G.induce ((A ∪ B : Finset V) : Set V)
-  let A' : Finset (A ∪ B : Finset V) := Finset.univ.filter fun x ↦ x.1 ∈ A
-  let B' : Finset (A ∪ B : Finset V) := Finset.univ.filter fun x ↦ x.1 ∈ B
+  let A' : Finset (A ∪ B : Finset V) := Finset.univ.filter fun x ↦ x.val ∈ A
+  let B' : Finset (A ∪ B : Finset V) := Finset.univ.filter fun x ↦ x.val ∈ B
   have hbip : H.IsBipartiteWith (A' : Set (A ∪ B : Finset V)) (B' : Set (A ∪ B : Finset V)) := by
     refine ⟨Set.disjoint_left.mpr fun x hxA hxB ↦ ?_, fun x y hadj ↦ ?_⟩
     · simp only [A', B', mem_coe, mem_filter, mem_univ, true_and] at hxA hxB
       exact Finset.disjoint_left.mp hdisj hxA hxB
-    · rcases mem_union.mp x.2 with hxA | hxB <;> rcases mem_union.mp y.2 with hyA | hyB
-      · exact False.elim (hA x.1 hxA y.1 hyA hadj)
+    · rcases mem_union.mp x.property with hxA | hxB <;> rcases mem_union.mp y.property with hyA |
+        hyB
+      · exact False.elim (hA x.val hxA y.val hyA hadj)
       · exact Or.inl ⟨by simp [A', hxA], by simp [B', hyB]⟩
       · exact Or.inr ⟨by simp [B', hxB], by simp [A', hyA]⟩
-      · exact False.elim (hB x.1 hxB y.1 hyB hadj)
+      · exact False.elim (hB x.val hxB y.val hyB hadj)
   rw [← isBipartiteWith_sum_degrees_eq_card_edges hbip]
-  refine Finset.sum_bij (fun x _ ↦ x.1)
+  refine Finset.sum_bij (fun x _ ↦ x.val)
     (fun x hx ↦ by simpa [A'] using hx)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun v hv ↦ ⟨⟨v, mem_union_left B hv⟩, by simp [A', hv], rfl⟩)
@@ -737,18 +741,18 @@ private lemma exists_connected_core_subset
       obtain ⟨_, ⟨w⟩⟩ := (mem_filter.mp hv).2
       have hlift : ∀ {a b : T} (p : GT.Walk a b),
           GT.Reachable ⟨x₀, hx₀⟩ a →
-          ∃ (ha : a.1 ∈ T₀) (hb : b.1 ∈ T₀), K₀.Reachable ⟨a.1, ha⟩ ⟨b.1, hb⟩ := by
+          ∃ (ha : a.val ∈ T₀) (hb : b.val ∈ T₀), K₀.Reachable ⟨a.val, ha⟩ ⟨b.val, hb⟩ := by
         intro a b p
         induction p with
         | @nil a' =>
           intro ha_r
-          have ha : a'.1 ∈ T₀ := mem_filter.mpr ⟨a'.2, a'.2, ha_r⟩
+          have ha : a'.val ∈ T₀ := mem_filter.mpr ⟨a'.property, a'.property, ha_r⟩
           exact ⟨ha, ha, Reachable.rfl⟩
         | @cons a' b' c' hadj q ih =>
           intro ha_r
           obtain ⟨hb, hc, hqr⟩ := ih (ha_r.trans hadj.reachable)
-          have ha : a'.1 ∈ T₀ := mem_filter.mpr ⟨a'.2, a'.2, ha_r⟩
-          have hadjK : K₀.Adj ⟨a'.1, ha⟩ ⟨b'.1, hb⟩ := hadj
+          have ha : a'.val ∈ T₀ := mem_filter.mpr ⟨a'.property, a'.property, ha_r⟩
+          have hadjK : K₀.Adj ⟨a'.val, ha⟩ ⟨b'.val, hb⟩ := hadj
           exact ⟨ha, hc, hadjK.reachable.trans hqr⟩
       obtain ⟨_, _, hr⟩ := hlift w Reachable.rfl
       exact hr
@@ -890,39 +894,39 @@ private lemma exists_cycle_two_mul_of_dense_layers [Fintype V] [DecidableEq V]
         ⟨by omega, col u₁, fun u hu ↦ (hconst u₁ hu₁ u hu).symm⟩
   obtain ⟨u₁, hu₁, u₂, hu₂, hcol12⟩ := hcol_nonconst
   -- Find `b₀ ∈ B₀` adjacent to `x, y ∈ A₀` with `col x ≠ col y`.
-  let A_sub : Finset T₀ := Finset.univ.filter fun z ↦ z.1 ∈ A₀
-  let B_sub : Finset T₀ := Finset.univ.filter fun z ↦ z.1 ∈ B₀
+  let A_sub : Finset T₀ := Finset.univ.filter fun z ↦ z.val ∈ A₀
+  let B_sub : Finset T₀ := Finset.univ.filter fun z ↦ z.val ∈ B₀
   have hstepA_sub : ∀ u ∈ A_sub, ∀ w : T₀, K₀.Adj u w → w ∈ B_sub := fun u hu w hadj ↦ by
     simp only [A_sub, B_sub, mem_filter, mem_univ, true_and] at hu ⊢
-    exact hstepA u.1 hu w.1 w.2 hadj
+    exact hstepA u.val hu w.val w.property hadj
   have hstepB_sub : ∀ b ∈ B_sub, ∀ w : T₀, K₀.Adj b w → w ∈ A_sub := fun b hb w hadj ↦ by
     simp only [A_sub, B_sub, mem_filter, mem_univ, true_and] at hb ⊢
-    exact hstepB b.1 hb w.1 w.2 hadj
+    exact hstepB b.val hb w.val w.property hadj
   have hdisj_sub : Disjoint A_sub B_sub :=
     Finset.disjoint_left.mpr fun z hzA hzB ↦ by
       simp only [A_sub, B_sub, mem_filter, mem_univ, true_and] at hzA hzB
       exact Finset.disjoint_left.mp hdisjAB hzA hzB
   obtain ⟨w_conn⟩ := hK₀_conn ⟨u₁, (hA₀_sub u₁ hu₁).1⟩ ⟨u₂, (hA₀_sub u₂ hu₂).1⟩
   obtain ⟨b₀, hb₀_sub, x, hx_sub, y, hy_sub, hxb, hyb, hcolxy⟩ :=
-    exists_bichromatic_pair_of_walk (col := fun z : T₀ ↦ col z.1) (A₀ := A_sub) (B₀ := B_sub)
+    exists_bichromatic_pair_of_walk (col := fun z : T₀ ↦ col z.val) (A₀ := A_sub) (B₀ := B_sub)
       hstepA_sub hstepB_sub
       (fun u hu v hv hadj ↦ by
-        have huA : u.1 ∈ A₀ := (mem_filter.mp hu).2
-        have hvA : v.1 ∈ A₀ := (mem_filter.mp hv).2
-        exact hnoLj u.1 (mem_inter.mp huA).2 v.1 (mem_inter.mp hvA).2 hadj)
+        have huA : u.val ∈ A₀ := (mem_filter.mp hu).2
+        have hvA : v.val ∈ A₀ := (mem_filter.mp hv).2
+        exact hnoLj u.val (mem_inter.mp huA).2 v.val (mem_inter.mp hvA).2 hadj)
       w_conn (by simp [A_sub, hu₁]) (by simp [A_sub, hu₂]) hcol12
   -- Greedily grow an alternating path of length `2 * m - 1` from `b₀` avoiding `{x, y}`.
   let m : ℕ := k - dstar
   obtain ⟨a_m, q, hq, hqlen, hqav, _, hqOdd⟩ :=
     exists_avoiding_path_of_minDegree K₀ hstepA_sub hstepB_sub hdisj_sub hK₀_deg
       hb₀_sub hx_sub hy_sub (2 * m - 1) (by omega)
-  have ham_A : a_m.1 ∈ A₀ := by
+  have ham_A : a_m.val ∈ A₀ := by
     have ham_sub : a_m ∈ A_sub := hqOdd ⟨m - 1, by omega⟩
     simpa [A_sub] using ham_sub
   -- Pick `u ∈ {x, y}` with `col u.1 ≠ col a_m.1`.
   obtain ⟨u, hu_eq, hu_sub, hub, hcol_ua⟩ :
-      ∃ u : T₀, (u = x ∨ u = y) ∧ u ∈ A_sub ∧ K₀.Adj u b₀ ∧ col u.1 ≠ col a_m.1 := by
-    by_cases h1 : col x.1 ≠ col a_m.1
+      ∃ u : T₀, (u = x ∨ u = y) ∧ u ∈ A_sub ∧ K₀.Adj u b₀ ∧ col u.val ≠ col a_m.val := by
+    by_cases h1 : col x.val ≠ col a_m.val
     · exact ⟨x, Or.inl rfl, hx_sub, hxb, h1⟩
     · push Not at h1
       exact ⟨y, Or.inr rfl, hy_sub, hyb, fun h2 ↦ hcolxy (h1.trans h2.symm)⟩
@@ -930,7 +934,7 @@ private lemma exists_cycle_two_mul_of_dense_layers [Fintype V] [DecidableEq V]
     rcases hu_eq with rfl | rfl
     · exact (hqav u hmem).1 rfl
     · exact (hqav u hmem).2 rfl
-  have hu_A : u.1 ∈ A₀ := by simpa [A_sub] using hu_sub
+  have hu_A : u.val ∈ A₀ := by simpa [A_sub] using hu_sub
   let emb : K₀ →g G := (Embedding.induce (T₀ : Set V)).toHom
   let R₀ : G.Walk (emb u) (emb a_m) := (Walk.cons hub q).map emb
   have hR₀_len : R₀.length = 2 * m := by
@@ -938,10 +942,10 @@ private lemma exists_cycle_two_mul_of_dense_layers [Fintype V] [DecidableEq V]
   have hR₀_supp : ∀ z ∈ R₀.support, z ∈ L j ∪ L (j + 1) := fun z hz ↦ by
     rw [Walk.support_map, List.mem_map] at hz
     obtain ⟨z', _, rfl⟩ := hz
-    exact hT₀U z'.2
-  have hu_emb : emb u = u.1 := rfl
-  have ha_emb : emb a_m = a_m.1 := rfl
-  let R : G.Walk u.1 a_m.1 := R₀.copy hu_emb ha_emb
+    exact hT₀U z'.property
+  have hu_emb : emb u = u.val := rfl
+  have ha_emb : emb a_m = a_m.val := rfl
+  let R : G.Walk u.val a_m.val := R₀.copy hu_emb ha_emb
   have hR_path : R.IsPath :=
     (Walk.isPath_copy _ _ _).mpr ((hq.cons hu_not_q).map Subtype.val_injective)
   have hR_len : R.length = 2 * m := by
@@ -954,7 +958,7 @@ private lemma exists_cycle_two_mul_of_dense_layers [Fintype V] [DecidableEq V]
     · exact Or.inl (mem_filter.mp h1).2
     · exact Or.inr (mem_filter.mp h2).2
   obtain ⟨c, hc, hclen⟩ := close_bfs_tree_cycle hdstar1 hdstar_le
-    (hA₀_sub u.1 hu_A).2 (hA₀_sub a_m.1 ham_A).2 (hrstar u.1 hu_A) (hrstar a_m.1 ham_A)
+    (hA₀_sub u.val hu_A).2 (hA₀_sub a_m.val ham_A).2 (hrstar u.val hu_A) (hrstar a_m.val ham_A)
     hcol_ua hR_path hR_ed
   exact ⟨rstar, c, hc, by omega⟩
 

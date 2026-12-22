@@ -42,6 +42,11 @@ standard Lean axioms:
   `RepresentationTheory.PSHAlgebra.eq_schurBasis_of_ofBasis_eq`,
   `RepresentationTheory.PSHAlgebra.isPos_schurElem`: positivity of Schur elements in the graded
   pure-$\rho$ basis.
+
+## References
+
+* Ehud Meir, *The Image of Functor Morphing*, arXiv:2603.26368 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -68,7 +73,7 @@ private lemma adj_compGen_prod_elemGen (s : P.PrimSplit ρ) {r : ℕ} (α : Fin 
     rcases k with _ | k
     · simp
     · simp only [show (0 : ℕ) ≠ k + 1 by omega, ↓reduceIte, compGen_def]
-      exact P.adj_ofBasis_unit (by dsimp; nlinarith [ρ.2.1])
+      exact P.adj_ofBasis_unit (by dsimp; nlinarith [ρ.property.1])
   | succ r ih =>
     rw [Fin.prod_univ_castSucc, adj_compGen_mul]
     have hlast : ∀ j ∈ Finset.range (k + 1),
@@ -153,7 +158,7 @@ private lemma adj_compGen_prod_elemGen (s : P.PrimSplit ρ) {r : ℕ} (α : Fin 
 
 private lemma mem_support_prod_elemGen (s : P.PrimSplit ρ) {r : ℕ} (α : Fin r → ℕ)
     {ω : Σ n, P.Ω n} (hω : ω ∈ (∏ i : Fin r, elemGen s (α i)).support) :
-    P.IsPurePrim ρ ω ∧ ω.1 = (∑ i : Fin r, α i) * ρ.1.1 := by
+    P.IsPurePrim ρ ω ∧ ω.1 = (∑ i : Fin r, α i) * ρ.val.1 := by
   induction r generalizing ω with
   | zero =>
     rw [Finset.prod_eq_one (fun i _ ↦ Fin.elim0 i), ← ofBasis_unit, support_ofBasis,
@@ -185,7 +190,7 @@ private lemma inner_prod_elemGen_one (s : P.PrimSplit ρ) {r : ℕ} (α : Fin r 
     push Not at hall; obtain ⟨i₀, _⟩ := hall
     have hsum_pos : 1 ≤ ∑ i : Fin r, α i := by
       have := Finset.single_le_sum (f := α) (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i₀); omega
-    dsimp only at hdeg; nlinarith [ρ.2.1]
+    dsimp only at hdeg; nlinarith [ρ.property.1]
 
 /-- Cauchy $0$-$1$ matrix inner product formula for products of elementary and complete generators
 of $\rho$:
@@ -222,7 +227,7 @@ theorem inner_prod_elemGen_compGen (s : P.PrimSplit ρ) {r m : ℕ}
         (∀ i, (Finset.univ.filter fun j ↦ N i j = true).card =
           if v i = true then α i - 1 else α i) ∧
         (∀ j, (Finset.univ.filter fun i ↦ N i j = true).card = β (Fin.castSucc j))}
-    have hcard_sigma : Fintype.card (Σ v : Finset.univ.filter P_v, Fib v.1) =
+    have hcard_sigma : Fintype.card (Σ v : Finset.univ.filter P_v, Fib v.val) =
         ∑ v ∈ Finset.univ.filter P_v, Fintype.card (Fib v) := by
       rw [Fintype.card_sigma, Finset.univ_eq_attach,
         Finset.sum_attach (Finset.univ.filter P_v) (fun v ↦ Fintype.card (Fib v))]
@@ -338,55 +343,55 @@ theorem schurElem_of_rowLen_le_one (s : P.PrimSplit ρ) {d : YoungDiagram} (hd :
     d.rowLen_transpose]
 
 private lemma card_filter_lt_fin {n k : ℕ} (hk : k ≤ n) :
-    (Finset.univ.filter fun i : Fin n ↦ i.1 < k).card = k := by
-  have hbi : (Finset.univ.filter fun i : Fin n ↦ i.1 < k) = (Finset.range k).attach.map
-      ⟨fun i ↦ ⟨i.1, lt_of_lt_of_le (Finset.mem_range.mp i.2) hk⟩,
+    (Finset.univ.filter fun i : Fin n ↦ i.val < k).card = k := by
+  have hbi : (Finset.univ.filter fun i : Fin n ↦ i.val < k) = (Finset.range k).attach.map
+      ⟨fun i ↦ ⟨i.val, lt_of_lt_of_le (Finset.mem_range.mp i.property) hk⟩,
        fun _ _ h ↦ Subtype.ext (congrArg Fin.val h)⟩ := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, Finset.mem_attach]
-    exact ⟨fun hi ↦ ⟨⟨i.1, Finset.mem_range.mpr hi⟩, rfl⟩,
+    exact ⟨fun hi ↦ ⟨⟨i.val, Finset.mem_range.mpr hi⟩, rfl⟩,
       fun ⟨⟨i', hi'⟩, h⟩ ↦ by cases h; exact Finset.mem_range.mp hi'⟩
   rw [hbi, Finset.card_map, Finset.card_attach, Finset.card_range]
 
 private lemma sum_rowLen_prefix_eq_sum_min (d : YoungDiagram) (k : ℕ) :
-    ∑ i ∈ Finset.range k, d.rowLen i = ∑ j : Fin (d.rowLen 0), min k (d.colLen j.1) := by
+    ∑ i ∈ Finset.range k, d.rowLen i = ∑ j : Fin (d.rowLen 0), min k (d.colLen j.val) := by
   have hrow : ∀ i : ℕ, d.rowLen i =
-      ∑ j : Fin (d.rowLen 0), if i < d.colLen j.1 then 1 else 0 := fun i ↦ by
+      ∑ j : Fin (d.rowLen 0), if i < d.colLen j.val then 1 else 0 := fun i ↦ by
     rw [← card_filter_lt_fin (d.rowLen_anti 0 i (Nat.zero_le _)), Finset.card_filter]
     exact Finset.sum_congr rfl fun j _ ↦ by
       simp only [← d.mem_iff_lt_rowLen, ← d.mem_iff_lt_colLen]
   simp_rw [hrow]; rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [← Finset.card_filter,
-    show (Finset.range k).filter (fun i ↦ i < d.colLen j.1) =
-      Finset.range (min k (d.colLen j.1)) from by
+    show (Finset.range k).filter (fun i ↦ i < d.colLen j.val) =
+      Finset.range (min k (d.colLen j.val)) from by
         ext i; simp [Finset.mem_filter, Finset.mem_range, lt_min_iff],
     Finset.card_range]
 
 private lemma sum_rowLen_eq_card (d : YoungDiagram) :
-    ∑ i : Fin (d.colLen 0), d.rowLen i.1 = d.card := by
+    ∑ i : Fin (d.colLen 0), d.rowLen i.val = d.card := by
   rw [← d.sum_rowLens_eq_card, ← List.sum_ofFn]; congr 1
   exact List.ext_get (by simp [d.length_rowLens]) fun i _ _ ↦ by simp [d.get_rowLens]
 
 private lemma prefix_rowSum_eq_sum_col {r c : ℕ} (M : Matrix (Fin r) (Fin c) Bool)
     (α : Fin r → ℕ) (hrow : ∀ i, (Finset.univ.filter fun j ↦ M i j = true).card = α i) (k : ℕ) :
-    ∑ i ∈ Finset.univ.filter (fun i : Fin r ↦ i.1 < k), α i =
-      ∑ j : Fin c, (Finset.univ.filter fun i : Fin r ↦ i.1 < k ∧ M i j = true).card := by
-  calc ∑ i ∈ Finset.univ.filter (fun i : Fin r ↦ i.1 < k), α i
-      = ∑ i ∈ Finset.univ.filter (fun i : Fin r ↦ i.1 < k),
+    ∑ i ∈ Finset.univ.filter (fun i : Fin r ↦ i.val < k), α i =
+      ∑ j : Fin c, (Finset.univ.filter fun i : Fin r ↦ i.val < k ∧ M i j = true).card := by
+  calc ∑ i ∈ Finset.univ.filter (fun i : Fin r ↦ i.val < k), α i
+      = ∑ i ∈ Finset.univ.filter (fun i : Fin r ↦ i.val < k),
           (Finset.univ.filter fun j : Fin c ↦ M i j = true).card :=
         Finset.sum_congr rfl fun i _ ↦ (hrow i).symm
-    _ = ∑ j : Fin c, (Finset.univ.filter fun i : Fin r ↦ i.1 < k ∧ M i j = true).card := by
+    _ = ∑ j : Fin c, (Finset.univ.filter fun i : Fin r ↦ i.val < k ∧ M i j = true).card := by
         simp_rw [Finset.card_filter, Finset.sum_filter]
         simp_rw [show ∀ i : Fin r,
-            (if i.1 < k then ∑ j : Fin c, if M i j = true then 1 else 0 else 0) =
-              ∑ j : Fin c, if i.1 < k ∧ M i j = true then 1 else 0 from fun i ↦ by
-          by_cases hi : i.1 < k <;> simp [hi]]
+            (if i.val < k then ∑ j : Fin c, if M i j = true then 1 else 0 else 0) =
+              ∑ j : Fin c, if i.val < k ∧ M i j = true then 1 else 0 from fun i ↦ by
+          by_cases hi : i.val < k <;> simp [hi]]
         exact Finset.sum_comm
 
 private lemma card_col_lt_le_min {r c : ℕ} (d : YoungDiagram) (M : Matrix (Fin r) (Fin c) Bool)
-    (hcol : ∀ j : Fin c, (Finset.univ.filter fun i ↦ M i j = true).card = d.colLen j.1)
+    (hcol : ∀ j : Fin c, (Finset.univ.filter fun i ↦ M i j = true).card = d.colLen j.val)
     {k : ℕ} (hk : k ≤ r) (j : Fin c) :
-    (Finset.univ.filter fun i : Fin r ↦ i.1 < k ∧ M i j = true).card ≤ min k (d.colLen j.1) :=
+    (Finset.univ.filter fun i : Fin r ↦ i.val < k ∧ M i j = true).card ≤ min k (d.colLen j.val) :=
   le_min ((Finset.card_le_card fun _ hi ↦
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2.1⟩).trans_eq
     (card_filter_lt_fin hk))
@@ -394,37 +399,37 @@ private lemma card_col_lt_le_min {r c : ℕ} (d : YoungDiagram) (M : Matrix (Fin
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2.2⟩)
 
 private lemma zeroOneMatrixCount_rowLen_colLen (d : YoungDiagram) :
-    zeroOneMatrixCount (fun i : Fin (d.colLen 0) ↦ d.rowLen i.1)
-      (fun j : Fin (d.rowLen 0) ↦ d.colLen j.1) = 1 := by
+    zeroOneMatrixCount (fun i : Fin (d.colLen 0) ↦ d.rowLen i.val)
+      (fun j : Fin (d.rowLen 0) ↦ d.colLen j.val) = 1 := by
   classical
   rw [zeroOneMatrixCount_def]
   let M₀ : Matrix (Fin (d.colLen 0)) (Fin (d.rowLen 0)) Bool :=
-    Matrix.of fun i j ↦ decide ((i.1, j.1) ∈ d)
+    Matrix.of fun i j ↦ decide ((i.val, j.val) ∈ d)
   have hM₀_row : ∀ i : Fin (d.colLen 0),
-      (Finset.univ.filter fun j : Fin (d.rowLen 0) ↦ M₀ i j = true).card = d.rowLen i.1 :=
+      (Finset.univ.filter fun j : Fin (d.rowLen 0) ↦ M₀ i j = true).card = d.rowLen i.val :=
     fun i ↦ by
       simp only [M₀, Matrix.of_apply, decide_eq_true_eq, d.mem_iff_lt_rowLen]
-      exact card_filter_lt_fin (d.rowLen_anti 0 i.1 (Nat.zero_le _))
+      exact card_filter_lt_fin (d.rowLen_anti 0 i.val (Nat.zero_le _))
   have hM₀_col : ∀ j : Fin (d.rowLen 0),
-      (Finset.univ.filter fun i : Fin (d.colLen 0) ↦ M₀ i j = true).card = d.colLen j.1 :=
+      (Finset.univ.filter fun i : Fin (d.colLen 0) ↦ M₀ i j = true).card = d.colLen j.val :=
     fun j ↦ by
       simp only [M₀, Matrix.of_apply, decide_eq_true_eq, d.mem_iff_lt_colLen]
-      exact card_filter_lt_fin (d.colLen_anti 0 j.1 (Nat.zero_le _))
+      exact card_filter_lt_fin (d.colLen_anti 0 j.val (Nat.zero_le _))
   refine Fintype.card_eq_one_iff.mpr
     ⟨⟨M₀, hM₀_row, hM₀_col⟩, fun ⟨M, hrow, hcol⟩ ↦ Subtype.ext ?_⟩
   have hpref : ∀ (k : ℕ) (_ : k ≤ d.colLen 0) (j : Fin (d.rowLen 0)),
-      (Finset.univ.filter fun i : Fin (d.colLen 0) ↦ i.1 < k ∧ M i j = true).card =
-        min k (d.colLen j.1) := by
+      (Finset.univ.filter fun i : Fin (d.colLen 0) ↦ i.val < k ∧ M i j = true).card =
+        min k (d.colLen j.val) := by
     intro k hk; have hle := card_col_lt_le_min d M hcol hk
     have hsum_eq : ∑ j : Fin (d.rowLen 0),
-        (Finset.univ.filter fun i : Fin (d.colLen 0) ↦ i.1 < k ∧ M i j = true).card =
-        ∑ j : Fin (d.rowLen 0), min k (d.colLen j.1) := by
-      have h1 : ∑ j : Fin (d.rowLen 0), min k (d.colLen j.1) ≤ ∑ j : Fin (d.rowLen 0),
-          (Finset.univ.filter fun i : Fin (d.colLen 0) ↦ i.1 < k ∧ M i j = true).card := by
+        (Finset.univ.filter fun i : Fin (d.colLen 0) ↦ i.val < k ∧ M i j = true).card =
+        ∑ j : Fin (d.rowLen 0), min k (d.colLen j.val) := by
+      have h1 : ∑ j : Fin (d.rowLen 0), min k (d.colLen j.val) ≤ ∑ j : Fin (d.rowLen 0),
+          (Finset.univ.filter fun i : Fin (d.colLen 0) ↦ i.val < k ∧ M i j = true).card := by
         rw [← sum_rowLen_prefix_eq_sum_min d k]
         have hLHS_eq : ∑ i ∈ Finset.range k, d.rowLen i =
-            ∑ i ∈ Finset.univ.filter (fun i : Fin (d.colLen 0) ↦ i.1 < k), d.rowLen i.1 :=
-          (Finset.sum_bij (fun i _ ↦ i.1)
+            ∑ i ∈ Finset.univ.filter (fun i : Fin (d.colLen 0) ↦ i.val < k), d.rowLen i.val :=
+          (Finset.sum_bij (fun i _ ↦ i.val)
             (fun i hi ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
             (fun _ _ _ _ h ↦ Fin.ext h)
             (fun i hi ↦ ⟨⟨i, lt_of_lt_of_le (Finset.mem_range.mp hi) hk⟩,
@@ -437,8 +442,8 @@ private lemma zeroOneMatrixCount_rowLen_colLen (d : YoungDiagram) :
       ⟨j, Finset.mem_univ j, lt_of_le_of_ne (hle j) hne⟩
     omega
   refine Matrix.ext fun i j ↦ ?_
-  have hdiff : (Finset.univ.filter fun i' : Fin (d.colLen 0) ↦ i'.1 < i.1 + 1 ∧ M i' j = true) =
-      (Finset.univ.filter fun i' : Fin (d.colLen 0) ↦ i'.1 < i.1 ∧ M i' j = true) ∪
+  have hdiff : (Finset.univ.filter fun i' : Fin (d.colLen 0) ↦ i'.val < i.val + 1 ∧ M i' j = true) =
+      (Finset.univ.filter fun i' : Fin (d.colLen 0) ↦ i'.val < i.val ∧ M i' j = true) ∪
         (if M i j = true then {i} else ∅) := by
     ext i'; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
     by_cases hm : M i j = true
@@ -453,81 +458,82 @@ private lemma zeroOneMatrixCount_rowLen_colLen (d : YoungDiagram) :
       · exact ⟨hlt', hmi'⟩
       · exact absurd (Fin.ext heq ▸ hmi') hm
   have hdisj :
-      Disjoint (Finset.univ.filter fun i' : Fin (d.colLen 0) ↦ i'.1 < i.1 ∧ M i' j = true)
+      Disjoint (Finset.univ.filter fun i' : Fin (d.colLen 0) ↦ i'.val < i.val ∧ M i' j = true)
         (if M i j = true then {i} else ∅) := Finset.disjoint_left.mpr fun i' h1 h2 ↦ by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h1
     by_cases hm : M i j = true
     · rw [ite_eq_left hm, Finset.mem_singleton] at h2; subst h2; omega
     · rw [ite_eq_right hm] at h2; exact Finset.notMem_empty _ h2
   have hcard := congrArg Finset.card hdiff
-  rw [Finset.card_union_of_disjoint hdisj, hpref (i.1 + 1) i.2 j, hpref i.1 i.2.le j] at hcard
+  rw [Finset.card_union_of_disjoint hdisj, hpref (i.val + 1) i.isLt j,
+    hpref i.val i.isLt.le j] at hcard
   simp only [M₀, Matrix.of_apply, d.mem_iff_lt_colLen]
   by_cases hm : M i j = true
   · rw [ite_eq_left hm, Finset.card_singleton] at hcard
-    rw [hm, decide_eq_true (by omega : i.1 < d.colLen j.1)]
+    rw [hm, decide_eq_true (by omega : i.val < d.colLen j.val)]
   · rw [ite_eq_right hm, Finset.card_empty, add_zero] at hcard
     cases hval : M i j
-    · rw [decide_eq_false (by omega : ¬ i.1 < d.colLen j.1)]
+    · rw [decide_eq_false (by omega : ¬ i.val < d.colLen j.val)]
     · exact absurd hval hm
 
 private lemma inner_jacobiTrudi_elemGen_prod_compGen_colLen (s : P.PrimSplit ρ)
     (d : YoungDiagram) :
     P.inner (jacobiTrudi (elemGen s) d)
-      (∏ j : Fin (d.rowLen 0), compGen s (d.colLen j.1)) = 1 := by
+      (∏ j : Fin (d.rowLen 0), compGen s (d.colLen j.val)) = 1 := by
   classical
   set r := d.colLen 0; set c := d.rowLen 0
   rw [jacobiTrudi_def, ← Matrix.det_transpose, Matrix.det_apply, inner_sum_left,
     Finset.sum_eq_single (1 : Equiv.Perm (Fin r))]
   · simp only [map_one, one_smul, Equiv.Perm.one_apply, Matrix.transpose_apply, Matrix.of_apply]
-    have hprod : (∏ i : Fin r, if (0 : ℤ) ≤ (d.rowLen i.1 : ℤ) - (i.1 : ℤ) + (i.1 : ℤ) then
-          elemGen s ((d.rowLen i.1 : ℤ) - (i.1 : ℤ) + (i.1 : ℤ)).toNat else 0) =
-        ∏ i : Fin r, elemGen s (d.rowLen i.1) := Finset.prod_congr rfl fun i _ ↦ by
-      rw [ite_eq_left (by omega : (0 : ℤ) ≤ (d.rowLen i.1 : ℤ) - (i.1 : ℤ) + (i.1 : ℤ)),
-        show ((d.rowLen i.1 : ℤ) - (i.1 : ℤ) + (i.1 : ℤ)).toNat = d.rowLen i.1 by omega]
+    have hprod : (∏ i : Fin r, if (0 : ℤ) ≤ (d.rowLen i.val : ℤ) - (i.val : ℤ) + (i.val : ℤ) then
+          elemGen s ((d.rowLen i.val : ℤ) - (i.val : ℤ) + (i.val : ℤ)).toNat else 0) =
+        ∏ i : Fin r, elemGen s (d.rowLen i.val) := Finset.prod_congr rfl fun i _ ↦ by
+      rw [ite_eq_left (by omega : (0 : ℤ) ≤ (d.rowLen i.val : ℤ) - (i.val : ℤ) + (i.val : ℤ)),
+        show ((d.rowLen i.val : ℤ) - (i.val : ℤ) + (i.val : ℤ)).toNat = d.rowLen i.val by omega]
     rw [hprod, inner_prod_elemGen_compGen, zeroOneMatrixCount_rowLen_colLen, Nat.cast_one]
   · intro σ _ hσ
     simp only [Units.smul_def, inner_zsmul_left, Matrix.transpose_apply, Matrix.of_apply]
     have hzero : P.inner (∏ i : Fin r,
-          if (0 : ℤ) ≤ (d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ) then
-            elemGen s ((d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ)).toNat else 0)
-        (∏ j : Fin c, compGen s (d.colLen j.1)) = 0 := by
-      by_cases hα : ∀ i : Fin r, (0 : ℤ) ≤ (d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ)
-      · let α : Fin r → ℕ := fun i ↦ ((d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ)).toNat
+          if (0 : ℤ) ≤ (d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ) then
+            elemGen s ((d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ)).toNat else 0)
+        (∏ j : Fin c, compGen s (d.colLen j.val)) = 0 := by
+      by_cases hα : ∀ i : Fin r, (0 : ℤ) ≤ (d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ)
+      · let α : Fin r → ℕ := fun i ↦ ((d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ)).toNat
         have hprod : (∏ i : Fin r,
-              if (0 : ℤ) ≤ (d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ) then
-                elemGen s ((d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ)).toNat else 0) =
+              if (0 : ℤ) ≤ (d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ) then
+                elemGen s ((d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ)).toNat else 0) =
             ∏ i : Fin r, elemGen s (α i) := Finset.prod_congr rfl fun i _ ↦ ite_eq_left (hα i)
         rw [hprod, inner_prod_elemGen_compGen, zeroOneMatrixCount_def]
         have hemp : IsEmpty {M : Matrix (Fin r) (Fin c) Bool //
             (∀ i, (Finset.univ.filter fun j ↦ M i j = true).card = α i) ∧
-            (∀ j, (Finset.univ.filter fun i ↦ M i j = true).card = d.colLen j.1)} := by
+            (∀ j, (Finset.univ.filter fun i ↦ M i j = true).card = d.colLen j.val)} := by
           refine ⟨fun ⟨M, hrow, hcol⟩ ↦ ?_⟩
           have hex_ne : ∃ i : Fin r, σ i ≠ i := by
             by_contra hall; push Not at hall; exact hσ (Equiv.ext hall)
           let S : Finset ℕ := (Finset.univ.filter fun i : Fin r ↦ σ i ≠ i).image Fin.val
           have hSne : S.Nonempty := by
             obtain ⟨i, hi⟩ := hex_ne
-            exact ⟨i.1,
+            exact ⟨i.val,
               Finset.mem_image.mpr ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩, rfl⟩⟩
           set i₀ := S.min' hSne
           obtain ⟨i₀', hi₀'_filt, hi₀'_eq⟩ := Finset.mem_image.mp (Finset.min'_mem S hSne)
           have hi₀_ne : σ i₀' ≠ i₀' := (Finset.mem_filter.mp hi₀'_filt).2
-          have hlt_fix : ∀ i : Fin r, i.1 < i₀ → σ i = i := fun i hi ↦ by
+          have hlt_fix : ∀ i : Fin r, i.val < i₀ → σ i = i := fun i hi ↦ by
             by_contra hne
-            have := Finset.min'_le S i.1
+            have := Finset.min'_le S i.val
               (Finset.mem_image.mpr ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩, rfl⟩)
             omega
-          have hσ_gt : i₀ < (σ i₀').1 := by
+          have hσ_gt : i₀ < (σ i₀').val := by
             by_contra hle; push Not at hle; rcases lt_or_eq_of_le hle with hlt | heq
             · exact hi₀_ne (σ.injective (hlt_fix (σ i₀') hlt))
             · exact hi₀_ne (Fin.ext (heq.trans hi₀'_eq.symm))
-          have hσ_i0_gt : i₀'.1 < (σ i₀').1 := hi₀'_eq ▸ hσ_gt
-          set k := i₀ + 1; have hk : k ≤ r := by have := i₀'.2; omega
+          have hσ_i0_gt : i₀'.val < (σ i₀').val := hi₀'_eq ▸ hσ_gt
+          set k := i₀ + 1; have hk : k ≤ r := by have := i₀'.isLt; omega
           have hsum_α_gt : ∑ i ∈ Finset.range k, d.rowLen i <
-              ∑ i ∈ Finset.univ.filter (fun i : Fin r ↦ i.1 < k), α i := by
+              ∑ i ∈ Finset.univ.filter (fun i : Fin r ↦ i.val < k), α i := by
             have hLHS_eq : ∑ i ∈ Finset.range k, d.rowLen i =
-                ∑ i ∈ Finset.univ.filter (fun i : Fin r ↦ i.1 < k), d.rowLen i.1 :=
-              (Finset.sum_bij (fun i _ ↦ i.1)
+                ∑ i ∈ Finset.univ.filter (fun i : Fin r ↦ i.val < k), d.rowLen i.val :=
+              (Finset.sum_bij (fun i _ ↦ i.val)
                 (fun i hi ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
                 (fun _ _ _ _ h ↦ Fin.ext h)
                 (fun i hi ↦ ⟨⟨i, lt_of_lt_of_le (Finset.mem_range.mp hi) hk⟩,
@@ -535,13 +541,13 @@ private lemma inner_jacobiTrudi_elemGen_prod_compGen_colLen (s : P.PrimSplit ρ)
                 (fun _ _ ↦ rfl)).symm
             rw [hLHS_eq]; refine Finset.sum_lt_sum (fun i hi ↦ ?_)
               ⟨i₀', Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega⟩, ?_⟩
-            · have hi' : i.1 < k := (Finset.mem_filter.mp hi).2
+            · have hi' : i.val < k := (Finset.mem_filter.mp hi).2
               rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp hi') with hlt | heq
               · simp only [α, hlt_fix i hlt]; omega
               · rw [Fin.ext (heq.trans hi₀'_eq.symm)]; simp only [α]; have := hα i₀'; omega
             · simp only [α]; have := hα i₀'; omega
-          have hsum_α_le : ∑ i ∈ Finset.univ.filter (fun i : Fin r ↦ i.1 < k), α i ≤
-              ∑ j : Fin c, min k (d.colLen j.1) := by
+          have hsum_α_le : ∑ i ∈ Finset.univ.filter (fun i : Fin r ↦ i.val < k), α i ≤
+              ∑ j : Fin c, min k (d.colLen j.val) := by
             rw [prefix_rowSum_eq_sum_col M α hrow k]
             exact Finset.sum_le_sum fun j _ ↦ card_col_lt_le_min d M hcol hk j
           have hgt_nat := lt_of_lt_of_le hsum_α_gt hsum_α_le
@@ -555,9 +561,9 @@ private lemma inner_jacobiTrudi_elemGen_prod_compGen_colLen (s : P.PrimSplit ρ)
 
 private lemma exists_purePrim_ofBasis_eq_jacobiTrudi_elemGen (s : P.PrimSplit ρ)
     (d : YoungDiagram) :
-    ∃ ω : P.Ω (d.card * ρ.1.1),
-      P.IsPurePrim ρ ⟨d.card * ρ.1.1, ω⟩ ∧
-        P.ofBasis ⟨d.card * ρ.1.1, ω⟩ = jacobiTrudi (elemGen s) d := by
+    ∃ ω : P.Ω (d.card * ρ.val.1),
+      P.IsPurePrim ρ ⟨d.card * ρ.val.1, ω⟩ ∧
+        P.ofBasis ⟨d.card * ρ.val.1, ω⟩ = jacobiTrudi (elemGen s) d := by
   classical
   have hnorm : P.inner (jacobiTrudi (elemGen s) d) (jacobiTrudi (elemGen s) d) = 1 := by
     have hdt : jacobiTrudi (elemGen s) d = schurElem s d.transpose := by
@@ -568,8 +574,9 @@ private lemma exists_purePrim_ofBasis_eq_jacobiTrudi_elemGen (s : P.PrimSplit ρ
       rw [hpos, support_ofBasis]; exact Finset.mem_singleton_self ω'
     rw [jacobiTrudi_def, ← Matrix.det_transpose, Matrix.det_apply] at hmem
     have hex_σ : ∃ σ : Equiv.Perm (Fin (d.colLen 0)), ω' ∈ (∏ i : Fin (d.colLen 0),
-          if (0 : ℤ) ≤ (d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ) then
-            elemGen s ((d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ)).toNat else 0).support := by
+          if (0 : ℤ) ≤ (d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ) then
+            elemGen s ((d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ)).toNat
+          else 0).support := by
       by_contra hnone; push Not at hnone; apply Finsupp.mem_support_iff.mp hmem
       rw [← inner_ofBasis_right, inner_sum_left]; refine Finset.sum_eq_zero fun σ _ ↦ ?_
       rw [Units.smul_def, inner_zsmul_left, inner_ofBasis_right]
@@ -578,25 +585,25 @@ private lemma exists_purePrim_ofBasis_eq_jacobiTrudi_elemGen (s : P.PrimSplit ρ
       change (Equiv.Perm.sign σ : ℤ) * _ = 0; rw [h0, mul_zero]
     obtain ⟨σ, hσ⟩ := hex_σ
     have hα : ∀ i : Fin (d.colLen 0),
-        (0 : ℤ) ≤ (d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ) := fun i ↦ by
+        (0 : ℤ) ≤ (d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ) := fun i ↦ by
       by_contra hlt; push Not at hlt
       rw [Finset.prod_eq_zero (Finset.mem_univ i) (ite_eq_right (not_le.mpr hlt))] at hσ
       exact Finsupp.notMem_support_iff.mpr rfl hσ
     let α : Fin (d.colLen 0) → ℕ :=
-      fun i ↦ ((d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ)).toNat
+      fun i ↦ ((d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ)).toNat
     have hprod : (∏ i : Fin (d.colLen 0),
-          if (0 : ℤ) ≤ (d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ) then
-            elemGen s ((d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ)).toNat else 0) =
+          if (0 : ℤ) ≤ (d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ) then
+            elemGen s ((d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ)).toNat else 0) =
         ∏ i : Fin (d.colLen 0), elemGen s (α i) :=
       Finset.prod_congr rfl fun i _ ↦ ite_eq_left (hα i)
     rw [hprod] at hσ; obtain ⟨hpure, hdeg⟩ := mem_support_prod_elemGen s α hσ
     have hsum_α : ∑ i : Fin (d.colLen 0), α i = d.card := by
       have hz : (∑ i : Fin (d.colLen 0), (α i : ℤ)) = (d.card : ℤ) := by
         simp_rw [show ∀ i : Fin (d.colLen 0),
-            (α i : ℤ) = (d.rowLen i.1 : ℤ) - (i.1 : ℤ) + ((σ i).1 : ℤ) from
+            (α i : ℤ) = (d.rowLen i.val : ℤ) - (i.val : ℤ) + ((σ i).val : ℤ) from
           fun i ↦ by simp only [α]; have := hα i; omega,
           Finset.sum_add_distrib, Finset.sum_sub_distrib]
-        rw [Equiv.sum_comp σ (fun i : Fin (d.colLen 0) ↦ (i.1 : ℤ)), sub_add_cancel]
+        rw [Equiv.sum_comp σ (fun i : Fin (d.colLen 0) ↦ (i.val : ℤ)), sub_add_cancel]
         exact_mod_cast sum_rowLen_eq_card d
       exact_mod_cast hz
     rw [hsum_α] at hdeg; have hcast := P.sigma_castΩ_eq ω' hdeg.symm
@@ -604,24 +611,24 @@ private lemma exists_purePrim_ofBasis_eq_jacobiTrudi_elemGen (s : P.PrimSplit ρ
   · exfalso; have h1 := inner_jacobiTrudi_elemGen_prod_compGen_colLen s d
     rw [hneg, map_neg, AddMonoidHom.neg_apply, inner_comm, inner_ofBasis_right] at h1
     have hge := (isPos_prod fun _ _ ↦ P.isPos_ofBasis _ :
-      IsPos (∏ j : Fin (d.rowLen 0), compGen s (d.colLen j.1))) ω'
+      IsPos (∏ j : Fin (d.rowLen 0), compGen s (d.colLen j.val))) ω'
     omega
 
 /-- Positivity of Schur elements: for every Young diagram $d$, there exists a pure-$\rho$ basis
 element $\omega \in \Omega_{|d| \deg(\rho)}$ such that $e_\omega = w_{\rho, d}$. -/
 theorem exists_isPurePrim_ofBasis_eq_schurElem (s : P.PrimSplit ρ) (d : YoungDiagram) :
-    ∃ ω : P.Ω (d.card * ρ.1.1),
-      P.IsPurePrim ρ ⟨d.card * ρ.1.1, ω⟩ ∧
-        P.ofBasis ⟨d.card * ρ.1.1, ω⟩ = schurElem s d := by
+    ∃ ω : P.Ω (d.card * ρ.val.1),
+      P.IsPurePrim ρ ⟨d.card * ρ.val.1, ω⟩ ∧
+        P.ofBasis ⟨d.card * ρ.val.1, ω⟩ = schurElem s d := by
   obtain ⟨ω', hp, heq⟩ := exists_purePrim_ofBasis_eq_jacobiTrudi_elemGen s d.transpose
-  have hdeg : d.card * ρ.1.1 = d.transpose.card * ρ.1.1 := by rw [d.card_transpose]
-  have hcast := P.sigma_castΩ_eq ⟨d.transpose.card * ρ.1.1, ω'⟩ hdeg
+  have hdeg : d.card * ρ.val.1 = d.transpose.card * ρ.val.1 := by rw [d.card_transpose]
+  have hcast := P.sigma_castΩ_eq ⟨d.transpose.card * ρ.val.1, ω'⟩ hdeg
   refine ⟨P.castΩ hdeg.symm ω', hcast.symm ▸ hp, ?_⟩
   rw [hcast, heq, ← schurElem_eq_jacobiTrudi_elemGen_transpose]
 
 /-- The unique pure-$\rho$ basis element $\omega_{\rho, d} \in \Omega_{|d| \deg(\rho)}$
 representing the Schur element $w_{\rho, d}$. -/
-noncomputable def schurBasis (s : P.PrimSplit ρ) (d : YoungDiagram) : P.Ω (d.card * ρ.1.1) :=
+noncomputable def schurBasis (s : P.PrimSplit ρ) (d : YoungDiagram) : P.Ω (d.card * ρ.val.1) :=
   (exists_isPurePrim_ofBasis_eq_schurElem s d).choose
 
 lemma schurBasis_def (s : P.PrimSplit ρ) (d : YoungDiagram) :
@@ -629,24 +636,24 @@ lemma schurBasis_def (s : P.PrimSplit ρ) (d : YoungDiagram) :
 
 /-- The Schur basis element $\omega_{\rho, d}$ is pure-$\rho$. -/
 theorem isPurePrim_schurBasis (s : P.PrimSplit ρ) (d : YoungDiagram) :
-    P.IsPurePrim ρ ⟨d.card * ρ.1.1, schurBasis s d⟩ :=
+    P.IsPurePrim ρ ⟨d.card * ρ.val.1, schurBasis s d⟩ :=
   (exists_isPurePrim_ofBasis_eq_schurElem s d).choose_spec.1
 
 /-- Embedding the Schur basis element $\omega_{\rho, d}$ into `P.Carrier` recovers
 $w_{\rho, d}$. -/
 @[simp, grind =] theorem ofBasis_schurBasis (s : P.PrimSplit ρ) (d : YoungDiagram) :
-    P.ofBasis ⟨d.card * ρ.1.1, schurBasis s d⟩ = schurElem s d :=
+    P.ofBasis ⟨d.card * ρ.val.1, schurBasis s d⟩ = schurElem s d :=
   (exists_isPurePrim_ofBasis_eq_schurElem s d).choose_spec.2
 
 /-- Uniqueness of the Schur basis element $\omega_{\rho, d}$ in $\Omega_{|d| \deg(\rho)}$. -/
 theorem eq_schurBasis_of_ofBasis_eq (s : P.PrimSplit ρ) {d : YoungDiagram}
-    {ω : P.Ω (d.card * ρ.1.1)} (h : P.ofBasis ⟨d.card * ρ.1.1, ω⟩ = schurElem s d) :
+    {ω : P.Ω (d.card * ρ.val.1)} (h : P.ofBasis ⟨d.card * ρ.val.1, ω⟩ = schurElem s d) :
     ω = schurBasis s d := by
   rw [← ofBasis_schurBasis] at h; exact eq_of_heq (Sigma.mk.inj (P.ofBasis_injective h)).2
 
 /-- On the empty Young diagram, the Schur basis element coincides with the degree-$0$ unit. -/
 @[simp, grind =] theorem sigma_schurBasis_bot (s : P.PrimSplit ρ) :
-    (⟨(⊥ : YoungDiagram).card * ρ.1.1, schurBasis s ⊥⟩ : Σ n, P.Ω n) = ⟨0, P.unit⟩ :=
+    (⟨(⊥ : YoungDiagram).card * ρ.val.1, schurBasis s ⊥⟩ : Σ n, P.Ω n) = ⟨0, P.unit⟩ :=
   P.ofBasis_injective (by rw [ofBasis_schurBasis, schurElem_bot, ofBasis_unit])
 
 /-- Every Schur element $w_{\rho, d}$ belongs to the positive cone of `P.Carrier`. -/

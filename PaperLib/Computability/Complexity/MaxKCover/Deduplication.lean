@@ -34,6 +34,11 @@ optimal coverage values and approximation ratios strictly under standard Lean ax
   `PaperLib.Computability.Complexity.MaxKCover.isApprox_liftMaxKCover`,
   `PaperLib.Computability.Complexity.MaxKCover.dupWitnessMaxKCover`,
   `PaperLib.Computability.Complexity.MaxKCover.dupWitnessMaxKCover_spec`.
+
+## References
+
+* Marina Drygala, Silvio Lattanzi, Andreas Maggiori, Miltiadis Stouras, Ola Svensson, et al.,
+  *Data-Driven Solution Portfolios*, arXiv:2412.00717 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,7 +77,7 @@ private lemma pgetD {f : α → List Bool} {g : α → ℕ} (hf : ComputableInPo
 end LocalCombinators
 
 private lemma map_finRange_eq_range {β : Type*} (n : ℕ) (f : Fin n → β) (g : ℕ → β)
-    (h : ∀ i : Fin n, f i = g i.1) :
+    (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).map f = (List.range n).map g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
@@ -83,20 +88,20 @@ first occurrence of each distinct subset `I.sets i` in index order. -/
 @[expose] def dedupMaxKCover (I : MaxKCoverInstance) : MaxKCoverInstance :=
   let firsts : List (Fin I.m) :=
     (List.finRange I.m).filter fun i ↦
-      (List.finRange I.m).all fun i₀ ↦ decide (i₀.1 < i.1 → I.sets i₀ ≠ I.sets i)
+      (List.finRange I.m).all fun i₀ ↦ decide (i₀.val < i.val → I.sets i₀ ≠ I.sets i)
   { n := I.n
     m := firsts.length
-    sets := fun u ↦ I.sets (firsts[u.1]'u.2)
+    sets := fun u ↦ I.sets (firsts[u.val]'u.isLt)
     k := I.k }
 
 lemma dedupMaxKCover_def (I : MaxKCoverInstance) :
     dedupMaxKCover I =
       (let firsts : List (Fin I.m) :=
         (List.finRange I.m).filter fun i ↦
-          (List.finRange I.m).all fun i₀ ↦ decide (i₀.1 < i.1 → I.sets i₀ ≠ I.sets i)
+          (List.finRange I.m).all fun i₀ ↦ decide (i₀.val < i.val → I.sets i₀ ≠ I.sets i)
       { n := I.n
         m := firsts.length
-        sets := fun u ↦ I.sets (firsts[u.1]'u.2)
+        sets := fun u ↦ I.sets (firsts[u.val]'u.isLt)
         k := I.k }) := by rfl
 
 @[simp, grind =]
@@ -111,17 +116,17 @@ in `I`. -/
 def liftMaxKCover (p : MaxKCoverInstance × Finset ℕ) : Finset ℕ :=
   let firsts : List (Fin p.1.m) :=
     (List.finRange p.1.m).filter fun i ↦
-      (List.finRange p.1.m).all fun i₀ ↦ decide (i₀.1 < i.1 → p.1.sets i₀ ≠ p.1.sets i)
-  (Finset.univ.filter fun u : Fin (dedupMaxKCover p.1).m ↦ u.1 ∈ p.2).image
-    fun u ↦ (firsts[u.1]'u.2).1
+      (List.finRange p.1.m).all fun i₀ ↦ decide (i₀.val < i.val → p.1.sets i₀ ≠ p.1.sets i)
+  (Finset.univ.filter fun u : Fin (dedupMaxKCover p.1).m ↦ u.val ∈ p.2).image
+    fun u ↦ (firsts[u.val]'u.isLt).val
 
 lemma liftMaxKCover_def (p : MaxKCoverInstance × Finset ℕ) :
     liftMaxKCover p =
       (let firsts : List (Fin p.1.m) :=
         (List.finRange p.1.m).filter fun i ↦
-          (List.finRange p.1.m).all fun i₀ ↦ decide (i₀.1 < i.1 → p.1.sets i₀ ≠ p.1.sets i)
-      (Finset.univ.filter fun u : Fin (dedupMaxKCover p.1).m ↦ u.1 ∈ p.2).image
-        fun u ↦ (firsts[u.1]'u.2).1) := by rfl
+          (List.finRange p.1.m).all fun i₀ ↦ decide (i₀.val < i.val → p.1.sets i₀ ≠ p.1.sets i)
+      (Finset.univ.filter fun u : Fin (dedupMaxKCover p.1).m ↦ u.val ∈ p.2).image
+        fun u ↦ (firsts[u.val]'u.isLt).val) := by rfl
 
 @[simp, grind =]
 lemma liftMaxKCover_empty (I : MaxKCoverInstance) : liftMaxKCover (I, ∅) = ∅ := by
@@ -139,7 +144,7 @@ private def firstOccurList (I : MaxKCoverInstance) : List ℕ :=
 
 private def firstOccurFinList (I : MaxKCoverInstance) : List (Fin I.m) :=
   (List.finRange I.m).filter fun i ↦
-    (List.finRange I.m).all fun i₀ ↦ decide (i₀.1 < i.1 → I.sets i₀ ≠ I.sets i)
+    (List.finRange I.m).all fun i₀ ↦ decide (i₀.val < i.val → I.sets i₀ ≠ I.sets i)
 
 private lemma eqRowBits_iff (I : MaxKCoverInstance) {i₀ i : ℕ} (hi₀ : i₀ < I.m) (hi : i < I.m) :
     eqRowBits I i₀ i = true ↔ I.sets ⟨i₀, hi₀⟩ = I.sets ⟨i, hi⟩ := by
@@ -173,7 +178,7 @@ private lemma firstOccurFinList_map_val (I : MaxKCoverInstance) :
   refine List.filter_congr fun i _ ↦ ?_
   apply Bool.eq_iff_iff.mpr
   dsimp only [Function.comp_apply]
-  rw [isFirstOccurNat_iff I i.2, List.all_eq_true]
+  rw [isFirstOccurNat_iff I i.isLt, List.all_eq_true]
   simp only [List.mem_finRange, true_implies, decide_eq_true_eq]
   exact ⟨fun h i₀ hi₀ hlt ↦ h ⟨i₀, hi₀⟩ hlt, fun h ⟨i₀, hi₀⟩ hlt ↦ h i₀ hi₀ hlt⟩
 
@@ -206,7 +211,7 @@ private lemma getElem_firstOccurList_strictMono (I : MaxKCoverInstance) {u v : �
 
 private lemma getElem_firstOccurFinList_val (I : MaxKCoverInstance)
     {u : ℕ} (hu : u < (dedupMaxKCover I).m) :
-    ((firstOccurFinList I)[u]'hu).1 =
+    ((firstOccurFinList I)[u]'hu).val =
       (firstOccurList I)[u]'(dedupMaxKCover_m_eq I ▸ hu) := by
   refine Option.some.inj ?_
   have hu1 : u < (firstOccurFinList I).length := hu
@@ -330,12 +335,12 @@ theorem computableInPolyTime_dedupMaxKCover :
   have hrow_eq : ∀ u : Fin (dedupMaxKCover I).m,
       ((List.finRange (dedupMaxKCover I).n).map
         fun j ↦ decide (j ∈ (dedupMaxKCover I).sets u)) =
-        rowBits ((firstOccurFinList I)[u.1]'u.2).1 := fun u ↦ by
+        rowBits ((firstOccurFinList I)[u.val]'u.isLt).val := fun u ↦ by
     refine map_finRange_eq_range I.n _ _ fun j ↦ ?_
-    change decide (j ∈ I.sets ((firstOccurFinList I)[u.1]'u.2)) = _
-    exact (I.getD_incidenceBits ((firstOccurFinList I)[u.1]'u.2).2 j.2).symm
+    change decide (j ∈ I.sets ((firstOccurFinList I)[u.val]'u.isLt)) = _
+    exact (I.getD_incidenceBits ((firstOccurFinList I)[u.val]'u.isLt).isLt j.isLt).symm
   have hfin_map : (List.finRange (firstOccurFinList I).length).map
-      (fun u : Fin (firstOccurFinList I).length ↦ ((firstOccurFinList I)[u.1]'u.2).1) =
+      (fun u : Fin (firstOccurFinList I).length ↦ ((firstOccurFinList I)[u.val]'u.isLt).val) =
       firstOccurList I := by
     rw [← firstOccurFinList_map_val I]
     refine List.ext_getElem (by simp) fun i hi _ ↦ by simp
@@ -410,16 +415,16 @@ theorem computableInPolyTime_liftMaxKCover :
     constructor
     · rintro ⟨u, hu, hgetu⟩
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu
-      have hval := getElem_firstOccurFinList_val I u.2
-      change ((firstOccurFinList I)[u.1]'u.2).1 = i at hgetu
+      have hval := getElem_firstOccurFinList_val I u.isLt
+      change ((firstOccurFinList I)[u.val]'u.isLt).val = i at hgetu
       rw [hval] at hgetu
       have himem : i ∈ firstOccurList I := by
-        rw [← hgetu]; exact List.getElem_mem (dedupMaxKCover_m_eq I ▸ u.2)
+        rw [← hgetu]; exact List.getElem_mem (dedupMaxKCover_m_eq I ▸ u.isLt)
       have hfirst : isFirstOccurNat I i = true := ((mem_firstOccurList_iff I i).mp himem).2
       obtain ⟨hr, hrank_eq⟩ := list_range_filter_rank (isFirstOccurNat I) hi hfirst
       change (firstOccurList I)[((List.range i).filter (isFirstOccurNat I)).length]'hr = i
         at hrank_eq
-      have hu_eq : u.1 = ((List.range i).filter (isFirstOccurNat I)).length :=
+      have hu_eq : u.val = ((List.range i).filter (isFirstOccurNat I)).length :=
         (List.Nodup.getElem_inj_iff (nodup_firstOccurList I)).mp (hgetu.trans hrank_eq.symm)
       exact ⟨hfirst, hu_eq ▸ hu⟩
     · rintro ⟨hfirst, hrankJ⟩
@@ -427,7 +432,7 @@ theorem computableInPolyTime_liftMaxKCover :
       let r := ((List.range i).filter (isFirstOccurNat I)).length
       have hr' : r < (dedupMaxKCover I).m := by rw [dedupMaxKCover_m_eq]; exact hr
       refine ⟨⟨r, hr'⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hrankJ⟩, ?_⟩
-      change ((firstOccurFinList I)[r]'hr').1 = i
+      change ((firstOccurFinList I)[r]'hr').val = i
       rw [getElem_firstOccurFinList_val I hr']
       exact hrank_eq
   · have hfalse : ((List.range I.m).map fun k ↦
@@ -439,9 +444,9 @@ theorem computableInPolyTime_liftMaxKCover :
     rw [hfalse, Bool.false_eq_true]
     refine iff_of_false ?_ (by decide)
     rintro ⟨u, _, hgetu⟩
-    change ((firstOccurFinList I)[u.1]'u.2).1 = i at hgetu
-    rw [getElem_firstOccurFinList_val I u.2] at hgetu
-    exact hi (hgetu ▸ getElem_firstOccurList_lt I (dedupMaxKCover_m_eq I ▸ u.2))
+    change ((firstOccurFinList I)[u.val]'u.isLt).val = i at hgetu
+    rw [getElem_firstOccurFinList_val I u.isLt] at hgetu
+    exact hi (hgetu ▸ getElem_firstOccurList_lt I (dedupMaxKCover_m_eq I ▸ u.isLt))
 
 /-- The deduplicated instance `dedupMaxKCover I` always has pairwise distinct sets. -/
 theorem hasDistinctSets_dedupMaxKCover (I : MaxKCoverInstance) :
@@ -449,28 +454,28 @@ theorem hasDistinctSets_dedupMaxKCover (I : MaxKCoverInstance) :
   rw [MaxKCoverInstance.hasDistinctSets_iff]
   intro u v heq
   by_contra hne
-  have huv_ne : u.1 ≠ v.1 := fun h ↦ hne (Fin.ext h)
-  have huL : u.1 < (firstOccurList I).length := dedupMaxKCover_m_eq I ▸ u.2
-  have hvL : v.1 < (firstOccurList I).length := dedupMaxKCover_m_eq I ▸ v.2
+  have huv_ne : u.val ≠ v.val := fun h ↦ hne (Fin.ext h)
+  have huL : u.val < (firstOccurList I).length := dedupMaxKCover_m_eq I ▸ u.isLt
+  have hvL : v.val < (firstOccurList I).length := dedupMaxKCover_m_eq I ▸ v.isLt
   have hsets_u : (dedupMaxKCover I).sets u =
-      I.sets ⟨(firstOccurList I)[u.1]'huL, getElem_firstOccurList_lt I huL⟩ := by
+      I.sets ⟨(firstOccurList I)[u.val]'huL, getElem_firstOccurList_lt I huL⟩ := by
     dsimp only [dedupMaxKCover]
-    congr 1; ext; exact getElem_firstOccurFinList_val I u.2
+    congr 1; ext; exact getElem_firstOccurFinList_val I u.isLt
   have hsets_v : (dedupMaxKCover I).sets v =
-      I.sets ⟨(firstOccurList I)[v.1]'hvL, getElem_firstOccurList_lt I hvL⟩ := by
+      I.sets ⟨(firstOccurList I)[v.val]'hvL, getElem_firstOccurList_lt I hvL⟩ := by
     dsimp only [dedupMaxKCover]
-    congr 1; ext; exact getElem_firstOccurFinList_val I v.2
+    congr 1; ext; exact getElem_firstOccurFinList_val I v.isLt
   rw [hsets_u, hsets_v] at heq
   rcases lt_or_gt_of_ne huv_ne with hlt | hlt
   · have hlt_idx := getElem_firstOccurList_strictMono I huL hvL hlt
     have hv_mem := ((mem_firstOccurList_iff I _).mp (List.getElem_mem hvL)).2
     have hneq := (isFirstOccurNat_iff I (getElem_firstOccurList_lt I hvL)).mp hv_mem
-      ((firstOccurList I)[u.1]'huL) (getElem_firstOccurList_lt I huL) hlt_idx
+      ((firstOccurList I)[u.val]'huL) (getElem_firstOccurList_lt I huL) hlt_idx
     exact hneq heq
   · have hlt_idx := getElem_firstOccurList_strictMono I hvL huL hlt
     have hu_mem := ((mem_firstOccurList_iff I _).mp (List.getElem_mem huL)).2
     have hneq := (isFirstOccurNat_iff I (getElem_firstOccurList_lt I huL)).mp hu_mem
-      ((firstOccurList I)[v.1]'hvL) (getElem_firstOccurList_lt I hvL) hlt_idx
+      ((firstOccurList I)[v.val]'hvL) (getElem_firstOccurList_lt I hvL) hlt_idx
     exact hneq heq.symm
 
 /-- Lifting any feasible selection `J'` for `dedupMaxKCover I` produces a feasible selection
@@ -482,10 +487,11 @@ theorem isFeasible_liftMaxKCover {I : MaxKCoverInstance} {J' : Finset ℕ}
   refine ⟨fun i hi ↦ ?_, ?_⟩
   · rw [liftMaxKCover_def, Finset.mem_image] at hi
     rcases hi with ⟨u, _, rfl⟩
-    exact ((firstOccurFinList I)[u.1]'u.2).2
+    exact ((firstOccurFinList I)[u.val]'u.isLt).isLt
   · rw [liftMaxKCover_def]
     refine Finset.card_image_le.trans ?_
-    have hle : (Finset.univ.filter fun u : Fin (dedupMaxKCover I).m ↦ u.1 ∈ J').card ≤ J'.card := by
+    have hle : (Finset.univ.filter fun u : Fin (dedupMaxKCover I).m ↦ u.val ∈ J').card ≤
+        J'.card := by
       have hinj : Function.Injective (Fin.val : Fin (dedupMaxKCover I).m → ℕ) := Fin.val_injective
       rw [← Finset.card_image_of_injective _ hinj]
       exact Finset.card_le_card fun x hx ↦ by
@@ -507,15 +513,16 @@ theorem coverCard_liftMaxKCover {I : MaxKCoverInstance} {J' : Finset ℕ}
     · rintro ⟨i, hi, hj⟩
       rw [liftMaxKCover_def, Finset.mem_image] at hi
       rcases hi with ⟨u, hu, hui⟩
-      have huJ' : u.1 ∈ J' := (Finset.mem_filter.mp hu).2
-      have hi_eq : (firstOccurFinList I)[u.1]'u.2 = i := Fin.ext hui
-      exact ⟨u, huJ', by change j ∈ I.sets ((firstOccurFinList I)[u.1]'u.2); rw [hi_eq]; exact hj⟩
+      have huJ' : u.val ∈ J' := (Finset.mem_filter.mp hu).2
+      have hi_eq : (firstOccurFinList I)[u.val]'u.isLt = i := Fin.ext hui
+      exact ⟨u, huJ', by
+        change j ∈ I.sets ((firstOccurFinList I)[u.val]'u.isLt); rw [hi_eq]; exact hj⟩
     · rintro ⟨u, huJ', hj⟩
-      have hu_lt : u.1 < (dedupMaxKCover I).m :=
-        ((dedupMaxKCover I).isFeasible_iff J').mp hJ' |>.1 u.1 huJ'
-      refine ⟨(firstOccurFinList I)[u.1]'u.2, ?_, hj⟩
+      have hu_lt : u.val < (dedupMaxKCover I).m :=
+        ((dedupMaxKCover I).isFeasible_iff J').mp hJ' |>.1 u.val huJ'
+      refine ⟨(firstOccurFinList I)[u.val]'u.isLt, ?_, hj⟩
       rw [liftMaxKCover_def, Finset.mem_image]
-      exact ⟨⟨u.1, hu_lt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, huJ'⟩, rfl⟩
+      exact ⟨⟨u.val, hu_lt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, huJ'⟩, rfl⟩
   rw [hset]
   rfl
 
@@ -531,16 +538,17 @@ theorem opt_dedupMaxKCover_eq (I : MaxKCoverInstance) : (dedupMaxKCover I).opt =
     obtain ⟨_, hJ_card⟩ := (I.isFeasible_iff J).mp hJ
     classical
     let pickU : Fin I.m → Fin (dedupMaxKCover I).m := fun i ↦
-      Classical.choose (exists_firstOccur_sets_eq I i.1 i.2)
+      Classical.choose (exists_firstOccur_sets_eq I i.val i.isLt)
     have hpickU : ∀ i : Fin I.m, (dedupMaxKCover I).sets (pickU i) = I.sets i := fun i ↦
-      Classical.choose_spec (exists_firstOccur_sets_eq I i.1 i.2)
-    let J' : Finset ℕ := (Finset.univ.filter fun i : Fin I.m ↦ i.1 ∈ J).image (fun i ↦ (pickU i).1)
+      Classical.choose_spec (exists_firstOccur_sets_eq I i.val i.isLt)
+    let J' : Finset ℕ :=
+      (Finset.univ.filter fun i : Fin I.m ↦ i.val ∈ J).image (fun i ↦ (pickU i).val)
     have hJ'_feas : (dedupMaxKCover I).IsFeasible J' := by
       rw [(dedupMaxKCover I).isFeasible_iff]
       refine ⟨fun u hu ↦ ?_, ?_⟩
-      · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hu; exact (pickU i).2
+      · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hu; exact (pickU i).isLt
       · refine Finset.card_image_le.trans ?_
-        have hle : (Finset.univ.filter fun i : Fin I.m ↦ i.1 ∈ J).card ≤ J.card := by
+        have hle : (Finset.univ.filter fun i : Fin I.m ↦ i.val ∈ J).card ≤ J.card := by
           rw [← Finset.card_image_of_injective _
             (Fin.val_injective : Function.Injective (Fin.val : Fin I.m → ℕ))]
           exact Finset.card_le_card fun x hx ↦ by

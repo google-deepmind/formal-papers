@@ -337,7 +337,7 @@ section Helpers
 private lemma exists_lacunary_interval_cover {α : Type*} {B : Finset α} {f : α → ℝ}
     (hf : ∀ y ∈ B, 0 < f y) {Λ : ℝ} (hΛ : 1 < Λ) :
     ∃ (k : ℕ) (g : Fin k → α), (∀ i, g i ∈ B) ∧
-      (∀ i : Fin (k - 1), Λ * f (g ⟨i.1, by omega⟩) ≤ f (g ⟨i.1 + 1, by omega⟩)) ∧
+      (∀ i : Fin (k - 1), Λ * f (g ⟨i.val, by omega⟩) ≤ f (g ⟨i.val + 1, by omega⟩)) ∧
       (∀ y ∈ B, ∃ i : Fin k, f (g i) ≤ f y ∧ f y < Λ * f (g i)) := by
   classical
   induction hm : B.card using Nat.strong_induction_on generalizing B with
@@ -355,10 +355,10 @@ private lemma exists_lacunary_interval_cover {α : Type*} {B : Finset α} {f : �
           ⟨Finset.filter_subset _ B, fun heq ↦ hy₀_not (heq ▸ hy₀B)⟩)
       obtain ⟨k', g', hg'mem, hg'lac, hg'cov⟩ :=
         ih B'.card hcard_lt (fun y hy ↦ hf y (Finset.mem_of_mem_filter y hy)) rfl
-      let g : Fin (k' + 1) → α := fun i ↦ if h0 : i.1 = 0 then y₀ else g' ⟨i.1 - 1, by omega⟩
+      let g : Fin (k' + 1) → α := fun i ↦ if h0 : i.val = 0 then y₀ else g' ⟨i.val - 1, by omega⟩
       refine ⟨k' + 1, g, ?_, ?_, ?_⟩
       · intro i
-        by_cases h0 : i.1 = 0
+        by_cases h0 : i.val = 0
         · simp only [g, h0, ↓reduceDIte]; exact hy₀B
         · simp only [g, h0, ↓reduceDIte]
           exact Finset.mem_of_mem_filter _ (hg'mem _)
@@ -376,7 +376,7 @@ private lemma exists_lacunary_interval_cover {α : Type*} {B : Finset α} {f : �
         · exact ⟨⟨0, Nat.succ_pos k'⟩, by simpa [g] using hy₀_min y hyB, by simpa [g] using hlt⟩
         · push Not at hlt
           obtain ⟨j, hj1, hj2⟩ := hg'cov y (Finset.mem_filter.mpr ⟨hyB, hlt⟩)
-          exact ⟨⟨j.1 + 1, by omega⟩, by simpa [g] using hj1, by simpa [g] using hj2⟩
+          exact ⟨⟨j.val + 1, by omega⟩, by simpa [g] using hj1, by simpa [g] using hj2⟩
 
 private lemma linearIndependent_map_ringHom {F₁ F₂ : Type*} [Field F₁] [Field F₂]
     (φ : F₁ →+* F₂) {ι : Type*} {n : ℕ} {v : ι → Fin n → F₁} (hv : LinearIndependent F₁ v) :
@@ -475,7 +475,7 @@ private def HasDualGap {K : Type*} [Field K] [NumberField K] {n p : ℕ} (hp1 : 
           (pullbackWeights K E (fun u l ↦ -extWeights w p u l)) (affMulH y) (ξ a)) /
           affLogH y = v a) ∧
       (∀ a : Fin (N - 1), |v a| ≤ (n : ℝ) + 1) ∧
-      (∑ k : Fin N, v ⟨min k.1 (N - 2), by omega⟩ ≤ -essSubEpsGap n) ∧
+      (∑ k : Fin N, v ⟨min k.val (N - 2), by omega⟩ ≤ -essSubEpsGap n) ∧
       essSubCLo n p * affLogH y ≤ Height.logHeight z / (Module.finrank ℚ E : ℝ)
 
 private lemma lacunary_block_count_lt {K : Type*} [Field K] [NumberField K]
@@ -488,12 +488,12 @@ private lemma lacunary_block_count_lt {K : Type*} [Field K] [NumberField K]
     (hw_l1 : ∑ᶠ v : Place K, ∑ i : Fin n, |w v i| ≤ 2 * (n : ℝ) + 1)
     {a_cube : Fin (n.choose p - 1) → ℝ}
     (ha_box : ∀ a, |a_cube a| ≤ (n : ℝ) + 1)
-    (ha_sum : ∑ k : Fin (n.choose p), a_cube ⟨min k.1 (n.choose p - 2), by
+    (ha_sum : ∑ k : Fin (n.choose p), a_cube ⟨min k.val (n.choose p - 2), by
       have := two_le_choose hp1 hpn; omega⟩ ≤ -essSubEpsGap n)
     {k : ℕ} (g : Fin k → Fin n → Kˣ)
     (hg_R1 : ∀ i, essLargeR1 n ≤ affLogH (g i))
     (hg_lac : ∀ i : Fin (k - 1),
-      (2 / essSubSigma n p) * affLogH (g ⟨i.1, by omega⟩) ≤ affLogH (g ⟨i.1 + 1, by omega⟩))
+      (2 / essSubSigma n p) * affLogH (g ⟨i.val, by omega⟩) ≤ affLogH (g ⟨i.val + 1, by omega⟩))
     (hg_data : ∀ i : Fin k, ∃ v : Fin (n.choose p - 1) → ℝ,
       HasDualGap hp1 hpn L w (g i) v ∧
       ∀ a, |v a - a_cube a| ≤ essAuxPolyDeltaCube (n.choose p) (essSubEpsGap n)) :
@@ -506,7 +506,7 @@ private lemma lacunary_block_count_lt {K : Type*} [Field K] [NumberField K]
       ((n : ℝ) + 1) (essSubEpsGap n) := essSubTotalM_def n p
   have hN : 2 ≤ N := two_le_choose hp1 hpn
   have hn0 : 0 < n := by omega
-  let idx : Fin m' → Fin k := fun h ↦ ⟨h.1, by omega⟩
+  let idx : Fin m' → Fin k := fun h ↦ ⟨h.val, by omega⟩
   choose vh hgap_h hv_cube using fun h : Fin m' ↦ hg_data (idx h)
   choose Eh hfinEh zh ξh hzh_ne hξh_li hξz hξ_mono hξ_eq _ _ hzh_ht using hgap_h
   let E_tot : IntermediateField K (AlgebraicClosure K) := ⨆ h : Fin m', Eh h
@@ -616,7 +616,7 @@ private lemma lacunary_block_count_lt {K : Type*} [Field K] [NumberField K]
   have hε_le_Kerr : ε_gap ≤ K_err := by
     have h1 := (neg_le_neg ha_sum).trans <| (neg_le_abs _).trans <|
       (Finset.abs_sum_le_sum_abs _ Finset.univ).trans <|
-      Finset.sum_le_sum fun k _ ↦ ha_box ⟨min k.1 (n.choose p - 2), by
+      Finset.sum_le_sum fun k _ ↦ ha_box ⟨min k.val (n.choose p - 2), by
         have := two_le_choose hp1 hpn; omega⟩
     simp only [neg_neg, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       nsmul_eq_mul] at h1
@@ -690,7 +690,7 @@ private lemma lacunary_block_count_lt {K : Type*} [Field K] [NumberField K]
       exact (essSubLogQ0_le_essLargeR1 hp1 hpn).trans (hg_R1 (idx h)))
     (fun h ↦ by
       rw [log_affMulH, log_affMulH]
-      exact hg_lac ⟨h.1, by omega⟩)
+      exact hg_lac ⟨h.val, by omega⟩)
     (fun h ↦ linearIndependent_map_ringHom (incl h).toRingHom (hξh_li h))
     (fun h a b hab ↦ by
       have _ := hfinEh h
@@ -761,7 +761,7 @@ private lemma cover_bucket {K : Type*} [Field K] [NumberField K]
     {B : Finset (Fin n → Kˣ)} (hBT : B ⊆ T) (hBR1 : ∀ y ∈ B, essLargeR1 n ≤ affLogH y)
     {a_cube : Fin (n.choose p - 1) → ℝ}
     (ha_box : ∀ a, |a_cube a| ≤ (n : ℝ) + 1)
-    (ha_sum : ∑ k : Fin (n.choose p), a_cube ⟨min k.1 (n.choose p - 2), by
+    (ha_sum : ∑ k : Fin (n.choose p), a_cube ⟨min k.val (n.choose p - 2), by
       have := two_le_choose hp1 hpn; omega⟩ ≤ -essSubEpsGap n)
     (hB_gap : ∀ y ∈ B, ∃ v : Fin (n.choose p - 1) → ℝ,
       HasDualGap hp1 hpn L w y v ∧
@@ -880,7 +880,7 @@ private lemma cover_fixed_p {K : Type*} [Field K] [NumberField K]
     obtain ⟨_, _, _, _, _, _, _, _, _, hbox, _, _⟩ := hvVec_gap y hy
     exact hbox a
   have hvVec_sum (y : Fin n → Kˣ) (hy : P_inr y) :
-      ∑ k : Fin N, vVec y ⟨min k.1 (N - 2), by omega⟩ ≤ -essSubEpsGap n := by
+      ∑ k : Fin N, vVec y ⟨min k.val (N - 2), by omega⟩ ≤ -essSubEpsGap n := by
     obtain ⟨_, _, _, _, _, _, _, _, _, _, hsum, _⟩ := hvVec_gap y hy
     exact hsum
   let grid (y : Fin n → Kˣ) (a : Fin (N - 1)) : Fin M_grid :=
@@ -1001,15 +1001,15 @@ theorem exists_proper_subspaces_large_cell {K : Type*} [Field K] [NumberField K]
       hS hTrank hTsum hL_cell hw_fin hw_sum hw_l1
       (Finset.filter_subset _ T) (fun y (hy : y ∈ T_good) ↦ (Finset.mem_filter.mp hy).2.1)
   choose 𝒱p hVp_card hVp_lt hVp_cov using hcover_p
-  refine ⟨(Finset.Ico 1 n).attach.biUnion fun p ↦ 𝒱p p.1 p.2, ?_, ?_, ?_⟩
-  · calc (((Finset.Ico 1 n).attach.biUnion fun p ↦ 𝒱p p.1 p.2).card : ℝ)
-        ≤ ∑ p ∈ (Finset.Ico 1 n).attach, ((𝒱p p.1 p.2).card : ℝ) := by
+  refine ⟨(Finset.Ico 1 n).attach.biUnion fun p ↦ 𝒱p p.val p.property, ?_, ?_, ?_⟩
+  · calc (((Finset.Ico 1 n).attach.biUnion fun p ↦ 𝒱p p.val p.property).card : ℝ)
+        ≤ ∑ p ∈ (Finset.Ico 1 n).attach, ((𝒱p p.val p.property).card : ℝ) := by
           exact_mod_cast Finset.card_biUnion_le
       _ ≤ ∑ p ∈ (Finset.Ico 1 n).attach,
-            ((2 : ℝ) ^ ((n + 1) * n.choose p.1) +
-              (essSubGridBins n p.1 : ℝ) ^ (n.choose p.1 - 1) * (essSubTotalM n p.1 : ℝ) *
-                (essSubShells n p.1 : ℝ) * (1 + 8 * (n : ℝ) ^ 2) ^ r) :=
-          Finset.sum_le_sum fun p _ ↦ hVp_card p.1 p.2
+            ((2 : ℝ) ^ ((n + 1) * n.choose p.val) +
+              (essSubGridBins n p.val : ℝ) ^ (n.choose p.val - 1) * (essSubTotalM n p.val : ℝ) *
+                (essSubShells n p.val : ℝ) * (1 + 8 * (n : ℝ) ^ 2) ^ r) :=
+          Finset.sum_le_sum fun p _ ↦ hVp_card p.val p.property
       _ = essLargeCellCard n r := by
           rw [essLargeCellCard_def, Finset.sum_attach (Finset.Ico 1 n) (fun p ↦
             (2 : ℝ) ^ ((n + 1) * n.choose p) +
@@ -1017,7 +1017,7 @@ theorem exists_proper_subspaces_large_cell {K : Type*} [Field K] [NumberField K]
                 (essSubShells n p : ℝ) * (1 + 8 * (n : ℝ) ^ 2) ^ r)]
   · intro V hV
     obtain ⟨p, _, hVp⟩ := Finset.mem_biUnion.mp hV
-    exact hVp_lt p.1 p.2 V hVp
+    exact hVp_lt p.val p.property V hVp
   · intro y hyT hyR1 hysmall
     have hyGood : y ∈ T_good := Finset.mem_filter.mpr ⟨hyT, hyR1, hysmall⟩
     obtain ⟨p, hp1, hpn, hor⟩ := exists_plucker_dual_gap hn hL_cell hw_fin hw_sum hw_l1

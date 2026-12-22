@@ -51,6 +51,11 @@ energy-Wronskian integral identity, positivity, and small-argument skin-effect i
   `Real.tendsto_kelvinSkinFactor_nhdsGT_zero`:
   energy-Wronskian integral identity, strict positivity on $(0, \infty)$, and the small-argument
   skin-effect factor limit `1` as `x → 0⁺`.
+
+## References
+
+* Taha El Hajji, Lars Sjöberg, *Electromagnetic Characterization of Magnetic Ring: Case of
+  Circular Cross-Section Shape*, arXiv:2606.18270 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,7 +73,7 @@ private def kelvinTheta : ℂ :=
   Complex.exp (3 * π * Complex.I / 4)
 
 private lemma kelvinTheta_sq : kelvinTheta ^ 2 = -Complex.I := by
-  rw [kelvinTheta, ← Complex.exp_nat_mul]
+  rw [kelvinTheta, ← Complex.exp_natCast_mul]
   have harg : (2 : ℕ) * (3 * (π : ℂ) * Complex.I / 4) =
       (((3 * π / 2 : ℝ) : ℂ) * Complex.I) := by
     push_cast; ring

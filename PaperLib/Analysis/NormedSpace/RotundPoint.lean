@@ -3,6 +3,8 @@ module
 public import PaperLib.Analysis.NormedSpace.FullRotundity
 public import Mathlib.Analysis.Normed.Lp.ProdLp
 
+import Mathlib.Analysis.Normed.Module.Ray
+
 /-!
 # Pointwise Rotundity, Same-Direction Triangle Equality, and $\ell^2$-Product Spheres
 

@@ -5,8 +5,8 @@ public import PaperLib.NumericalAnalysis.LinearAlgebra.ScheduledJacobi
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
-import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 
 /-!
@@ -42,6 +42,11 @@ proved under standard Lean axioms:
   `Polynomial.manteuffelWeight`, `Polynomial.manteuffelWeight_pos`,
   `Polynomial.manteuffelEllipsePoly_eq_srjAmplificationPoly`.
 - `Polynomial.manteuffel_deg_one_witness`, `Polynomial.manteuffel_deg_two_witness`.
+
+## References
+
+* Mohammad Shafaet Islam, Qiqi Wang, *Scheduled Relaxation Jacobi schemes for non-elliptic
+  partial differential equations*, arXiv:2112.06854 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -670,10 +675,10 @@ amplification polynomial of `List.ofFn (fun k : Fin M ↦ manteuffelWeight M x�
 theorem manteuffelEllipsePoly_eq_srjAmplificationPoly {M : ℕ} (hM : 1 ≤ M) {x₀ a b : ℝ}
     (hb : 0 ≤ b) (hba : b < a) (hx1 : x₀ + a < 1) :
     manteuffelEllipsePoly M x₀ a b =
-      srjAmplificationPoly (List.ofFn fun k : Fin M ↦ manteuffelWeight M x₀ a b k.1) := by
+      srjAmplificationPoly (List.ofFn fun k : Fin M ↦ manteuffelWeight M x₀ a b k.val) := by
   let f := manteuffelFocalDist a b
   let P : Polynomial ℝ := manteuffelEllipsePoly M x₀ a b
-  let ws : List ℝ := List.ofFn fun k : Fin M ↦ manteuffelWeight M x₀ a b k.1
+  let ws : List ℝ := List.ofFn fun k : Fin M ↦ manteuffelWeight M x₀ a b k.val
   let Q : Polynomial ℝ := srjAmplificationPoly ws
   have hT_pos : 0 < (Chebyshev.T ℝ M).eval ((1 - x₀) / f) :=
     lt_trans zero_lt_one (one_lt_eval_T_manteuffel_arg hM hb hba hx1)
@@ -690,39 +695,40 @@ theorem manteuffelEllipsePoly_eq_srjAmplificationPoly {M : ℕ} (hM : 1 ≤ M) {
     rw [eval_sub, manteuffelEllipsePoly_eval_one hM hb hba hx1, srjAmplificationPoly_eval_one ws,
       sub_self]
   let z : Fin M → ℝ := fun k ↦
-    x₀ + f * Real.cos ((2 * (k.1 : ℝ) + 1) * Real.pi / (2 * (M : ℝ)))
+    x₀ + f * Real.cos ((2 * (k.val : ℝ) + 1) * Real.pi / (2 * (M : ℝ)))
   have hP_root : ∀ k : Fin M, P.eval (z k) = 0 := fun k ↦ by
     dsimp [P]
     rw [manteuffelEllipsePoly_def, eval_mul, eval_C, eval_comp, eval_mul, eval_C, eval_sub, eval_X,
       eval_C]
     have harg : (manteuffelFocalDist a b)⁻¹ * (z k - x₀) =
-        Real.cos ((2 * (k.1 : ℝ) + 1) * Real.pi / (2 * (M : ℝ))) := by
+        Real.cos ((2 * (k.val : ℝ) + 1) * Real.pi / (2 * (M : ℝ))) := by
       dsimp [z, f]; rw [add_sub_cancel_left, inv_mul_cancel_left₀ hf_pos.ne']
     rw [harg, Chebyshev.T_real_cos]
     have hM_ne : (M : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    have hmul : ((M : ℤ) : ℝ) * ((2 * (k.1 : ℝ) + 1) * Real.pi / (2 * (M : ℝ))) =
-        (k.1 : ℝ) * Real.pi + Real.pi / 2 := by push_cast; field_simp [hM_ne]
+    have hmul : ((M : ℤ) : ℝ) * ((2 * (k.val : ℝ) + 1) * Real.pi / (2 * (M : ℝ))) =
+        (k.val : ℝ) * Real.pi + Real.pi / 2 := by push_cast; field_simp [hM_ne]
     rw [hmul, Real.cos_add_pi_div_two, Real.sin_nat_mul_pi, neg_zero, mul_zero]
   have hQ_root : ∀ k : Fin M, Q.eval (z k) = 0 := fun k ↦ by
     dsimp [Q]; rw [srjAmplificationPoly_eval]
-    refine List.prod_eq_zero (List.mem_map.mpr ⟨manteuffelWeight M x₀ a b k.1, ?_, ?_⟩)
+    refine List.prod_eq_zero (List.mem_map.mpr ⟨manteuffelWeight M x₀ a b k.val, ?_, ?_⟩)
     · simp only [ws, List.mem_ofFn]; exact ⟨k, rfl⟩
-    · have hw_pos : 0 < manteuffelWeight M x₀ a b k.1 :=
-        manteuffelWeight_pos M hb hba hx1 k.1
+    · have hw_pos : 0 < manteuffelWeight M x₀ a b k.val :=
+        manteuffelWeight_pos M hb hba hx1 k.val
       have hden_ne : 1 - z k ≠ 0 := fun h0 ↦ by
-        have hw0 : manteuffelWeight M x₀ a b k.1 = 0 := by change (1 - z k)⁻¹ = 0; rw [h0, inv_zero]
+        have hw0 : manteuffelWeight M x₀ a b k.val = 0 := by
+            change (1 - z k)⁻¹ = 0; rw [h0, inv_zero]
         linarith
       change (1 - (1 - z k)⁻¹) + (1 - z k)⁻¹ * z k = 0
       field_simp [hden_ne]; ring
   have hz_inj : Function.Injective z := by
     have hnodup := (Finset.range M).nodup_map_iff_injOn.mp (Chebyshev.roots_T_real_nodup M)
     intro k l hkl
-    have hcos : Real.cos ((2 * (k.1 : ℝ) + 1) * Real.pi / (2 * (M : ℝ))) =
-        Real.cos ((2 * (l.1 : ℝ) + 1) * Real.pi / (2 * (M : ℝ))) :=
+    have hcos : Real.cos ((2 * (k.val : ℝ) + 1) * Real.pi / (2 * (M : ℝ))) =
+        Real.cos ((2 * (l.val : ℝ) + 1) * Real.pi / (2 * (M : ℝ))) :=
       mul_left_cancel₀ hf_pos.ne' (by dsimp [z] at hkl; linarith)
     exact Fin.ext (hnodup (Finset.mem_range.mpr k.isLt) (Finset.mem_range.mpr l.isLt) hcos)
   have hz_lt_one : ∀ k : Fin M, z k < 1 := fun k ↦ by
-    have hw := manteuffelWeight_pos M hb hba hx1 k.1
+    have hw := manteuffelWeight_pos M hb hba hx1 k.val
     change (1 - z k)⁻¹ > 0 at hw
     linarith [inv_pos.mp hw]
   by_contra hne

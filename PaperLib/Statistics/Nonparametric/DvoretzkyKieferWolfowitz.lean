@@ -1,15 +1,14 @@
 module
 
 public import PaperLib.Statistics.Nonparametric.EmpiricalCdf
-public import Mathlib.MeasureTheory.Integral.Pi
 
+import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Deriv
 
 /-!
 # Massart's Tight Dvoretzky–Kiefer–Wolfowitz Inequality
-
 This module proves the distribution-free Dvoretzky–Kiefer–Wolfowitz–Massart inequality with
 Massart's optimal constant $2$: for any Borel probability measure $\mu$ on $\mathbb{R}$, any
 nonempty finite index set $\kappa$ of cardinality $n = |\kappa|$, any family of independent
@@ -22,7 +21,6 @@ $$
 $$
 
 ## Proof overview
-
 1. **Analytic martingale tilt**: for every $\varepsilon \in (0, 1)$, an intermediate-value root
    $s_0 \in ((1 - \varepsilon)/2, \min(1/2, 1 - \varepsilon))$ yields $c = \varepsilon /
    (1 - \varepsilon - s_0) > 0$ such that
@@ -38,10 +36,9 @@ $$
 3. **Quantile coupling and symmetry**: `MeasureTheory.Measure.measurePreserving_quantile` and
    `MeasureTheory.Measure.quantile_le_iff` transfer arbitrary probability measures $\mu$ (including
    measures with atoms) to i.i.d. $\mathrm{Unif}(0, 1)$, and the reflection $u \mapsto 1 - u$
-   doubles the one-sided bound to Massart's tight two-sided constant $2$.
+   gives both one-sided `sSup` tail bounds and doubles to Massart's tight two-sided constant $2$.
 
 ## Main declarations
-
 - `ProbabilityTheory.measureReal_sup_sub_empiricalCdf_ge_le`: one-sided uniform DKW–Massart bound
   $\mathbb{P}(\sup_{t \in [0, 1]} (t - \hat{F}_n(t)) \ge \varepsilon) \le \exp(-2 n \varepsilon^2)$.
 - `ProbabilityTheory.dvoretzkyKieferWolfowitz_massart`: Massart's tight two-sided
@@ -49,9 +46,24 @@ $$
 - `ProbabilityTheory.dkwRadius`,
   `ProbabilityTheory.measureReal_kolmogorovSmirnovDist_ge_dkwRadius_le`:
   calibrated DKW confidence radius $\sqrt{\log(2/\delta) / (2 n)}$.
--/
+- `PaperLib.ProbabilityTheory.measureReal_sSup_empiricalCdfOfFintype_sub_cdf_ge_le`,
+  `PaperLib.ProbabilityTheory.measureReal_sSup_empiricalCdfOfFintype_sub_cdf_gt_le`,
+  `PaperLib.ProbabilityTheory.measureReal_sSup_cdf_sub_empiricalCdfOfFintype_ge_le`,
+  `PaperLib.ProbabilityTheory.measureReal_sSup_cdf_sub_empiricalCdfOfFintype_gt_le`:
+  one-sided strict and non-strict `sSup` DKW–Massart bounds for arbitrary Borel probability laws.
+- `PaperLib.ProbabilityTheory.measureReal_kolmogorovSmirnovDist_ge_le`,
+  `PaperLib.ProbabilityTheory.measureReal_kolmogorovSmirnovDist_gt_le`,
+  `PaperLib.ProbabilityTheory.measureReal_pi_kolmogorovSmirnovDist_ge_le`,
+  `PaperLib.ProbabilityTheory.measureReal_pi_kolmogorovSmirnovDist_gt_le`:
+  two-sided strict/non-strict and product-measure DKW–Massart bounds.
 
-@[expose] public section
+## References
+
+* Dor Tsur, Carol Xuan Long, Claudio Mayrink Verdun, Hsiang Hsu, Chen-Fu Chen, et al.,
+  *HeavyWater and SimplexWater: Distortion-Free LLM Watermarks for Low-Entropy Next-Token
+  Predictions*, arXiv:2506.06409 (2025) (source licensed under CC BY 4.0). -/
+
+public section
 
 noncomputable section
 
@@ -197,7 +209,7 @@ private lemma bernoulli_pinsker {p q : ℝ} (hp0 : 0 < p) (hpq : p < q) (hq1 : q
 /-- Existence of the optimal martingale tilt parameter `c > 0` for Massart's DKW inequality:
 for every `ε ∈ (0, 1)`, there exists `c > 0` such that
 `2 * ε ^ 2 ≤ (s + ε) * log (1 + c / s) - log (1 + c)` for every `s ∈ (0, 1 - ε]`. -/
-private lemma exists_dkw_martingale_tilt {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε < 1) :
+private lemma exists_dkw_martingale_tilt_aux {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε < 1) :
     ∃ c : ℝ, 0 < c ∧ ∀ s : ℝ, 0 < s → s ≤ 1 - ε →
       2 * ε ^ 2 ≤ (s + ε) * Real.log (1 + c / s) - Real.log (1 + c) := by
   let h : ℝ → ℝ := fun s ↦
@@ -456,41 +468,39 @@ private lemma isProbabilityMeasure_unifMeasure : IsProbabilityMeasure unifMeasur
 
 private lemma unifMeasure_Iio {t : ℝ} (ht1 : t ≤ 1) :
     unifMeasure (Iio t) = ENNReal.ofReal t := by
-  rw [Measure.restrict_apply measurableSet_Iio]
-  have hEq : Iio t ∩ Ioo (0 : ℝ) 1 = Ioo 0 t := by
-    ext x; simp only [mem_inter_iff, mem_Iio, mem_Ioo]
-    exact ⟨fun ⟨h1, h2, _⟩ ↦ ⟨h2, h1⟩, fun ⟨h1, h2⟩ ↦ ⟨h2, h1, h2.trans_le ht1⟩⟩
-  rw [hEq, Real.volume_Ioo, sub_zero]
+  rw [Measure.restrict_apply measurableSet_Iio, show Iio t ∩ Ioo (0 : ℝ) 1 = Ioo 0 t from by
+      ext x; simp only [mem_inter_iff, mem_Iio, mem_Ioo]
+      exact ⟨fun ⟨h1, h2, _⟩ ↦ ⟨h2, h1⟩, fun ⟨h1, h2⟩ ↦ ⟨h2, h1, h2.trans_le ht1⟩⟩,
+    Real.volume_Ioo, sub_zero]
 
 private lemma unifMeasure_Ici {t : ℝ} (ht0 : 0 ≤ t) :
     unifMeasure (Ici t) = ENNReal.ofReal (1 - t) := by
   rw [Measure.restrict_apply measurableSet_Ici]
   by_cases h0 : t = 0
   · subst h0
-    have hEq0 : Ici (0 : ℝ) ∩ Ioo (0 : ℝ) 1 = Ioo 0 1 := by
-      ext x; simp only [mem_inter_iff, mem_Ici, mem_Ioo]
-      exact ⟨fun h ↦ h.2, fun h ↦ ⟨h.1.le, h⟩⟩
-    rw [hEq0, Real.volume_Ioo, sub_zero]
+    rw [show Ici (0 : ℝ) ∩ Ioo (0 : ℝ) 1 = Ioo 0 1 from by
+        ext x; simp only [mem_inter_iff, mem_Ici, mem_Ioo]; exact ⟨(·.2), fun h ↦ ⟨h.1.le, h⟩⟩,
+      Real.volume_Ioo, sub_zero]
   · have htpos : 0 < t := lt_of_le_of_ne ht0 (Ne.symm h0)
-    have hEq' : Ici t ∩ Ioo (0 : ℝ) 1 = Ico t 1 := by
-      ext x; simp only [mem_inter_iff, mem_Ici, mem_Ioo, mem_Ico]
-      exact ⟨fun ⟨h1, _, h2⟩ ↦ ⟨h1, h2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, htpos.trans_le h1, h2⟩⟩
-    rw [hEq', Real.volume_Ico]
+    rw [show Ici t ∩ Ioo (0 : ℝ) 1 = Ico t 1 from by
+        ext x; simp only [mem_inter_iff, mem_Ici, mem_Ioo, mem_Ico]
+        exact ⟨fun ⟨h1, _, h2⟩ ↦ ⟨h1, h2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, htpos.trans_le h1, h2⟩⟩,
+      Real.volume_Ico]
 
 private lemma unifMeasure_Ico {a b : ℝ} (ha : 0 ≤ a) (hb : b ≤ 1) :
     unifMeasure (Ico a b) = ENNReal.ofReal (b - a) := by
   rw [Measure.restrict_apply measurableSet_Ico]
   by_cases h0 : a = 0
   · subst h0
-    have hEq0 : Ico (0 : ℝ) b ∩ Ioo (0 : ℝ) 1 = Ioo 0 b := by
-      ext x; simp only [mem_inter_iff, mem_Ico, mem_Ioo]
-      exact ⟨fun ⟨⟨_, h1⟩, h2, _⟩ ↦ ⟨h2, h1⟩, fun ⟨h1, h2⟩ ↦ ⟨⟨h1.le, h2⟩, h1, h2.trans_le hb⟩⟩
-    rw [hEq0, Real.volume_Ioo]
+    rw [show Ico (0 : ℝ) b ∩ Ioo (0 : ℝ) 1 = Ioo 0 b from by
+        ext x; simp only [mem_inter_iff, mem_Ico, mem_Ioo]
+        exact ⟨fun ⟨⟨_, h1⟩, h2, _⟩ ↦ ⟨h2, h1⟩, fun ⟨h1, h2⟩ ↦ ⟨⟨h1.le, h2⟩, h1, h2.trans_le hb⟩⟩,
+      Real.volume_Ioo]
   · have hapos : 0 < a := lt_of_le_of_ne ha (Ne.symm h0)
-    have hEq' : Ico a b ∩ Ioo (0 : ℝ) 1 = Ico a b := by
-      ext x; simp only [mem_inter_iff, mem_Ico, mem_Ioo]
-      exact ⟨fun h ↦ h.1, fun ⟨h1, h2⟩ ↦ ⟨⟨h1, h2⟩, hapos.trans_le h1, h2.trans_le hb⟩⟩
-    rw [hEq', Real.volume_Ico]
+    rw [show Ico a b ∩ Ioo (0 : ℝ) 1 = Ico a b from by
+        ext x; simp only [mem_inter_iff, mem_Ico, mem_Ioo]
+        exact ⟨(·.1), fun ⟨h1, h2⟩ ↦ ⟨⟨h1, h2⟩, hapos.trans_le h1, h2.trans_le hb⟩⟩,
+      Real.volume_Ico]
 
 private def tiltFactor (t c x : ℝ) : ℝ :=
   if x < t then 1 else 1 + c / (1 - t)
@@ -499,8 +509,7 @@ private lemma tiltFactor_nonneg {t c : ℝ} (ht1 : t < 1) (hc : 0 ≤ c) (x : �
     0 ≤ tiltFactor t c x := by
   dsimp only [tiltFactor]; split_ifs
   · norm_num
-  · have : 0 < 1 - t := by linarith
-    positivity
+  · exact add_nonneg zero_le_one (div_nonneg hc (sub_nonneg.mpr ht1.le))
 
 private lemma measurable_tiltFactor (t c : ℝ) : Measurable (tiltFactor t c) :=
   Measurable.ite measurableSet_Iio measurable_const measurable_const
@@ -514,18 +523,14 @@ private lemma integrable_prod_tiltFactor {n : ℕ} (a c : ℝ) :
       (measurable_tiltFactor a c).comp (measurable_pi_apply r)).aestronglyMeasurable
     ((max 1 |1 + c / (1 - a)|) ^ n) (ae_of_all _ fun u ↦ ?_)
   rw [Real.norm_eq_abs, Finset.abs_prod]
-  have hle : ∏ r : Fin n, |tiltFactor a c (u r)| ≤ ∏ _r : Fin n, max 1 |1 + c / (1 - a)| :=
-    Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) (fun r _ ↦ by
-      dsimp only [tiltFactor]; split_ifs
-      · simp
-      · exact le_max_right _ _)
-  simpa using hle
+  refine (Finset.prod_le_prod₀ (g := fun _ ↦ max 1 |1 + c / (1 - a)|)
+    (fun _ _ ↦ abs_nonneg _) fun r _ ↦ ?_).trans_eq (by simp)
+  dsimp only [tiltFactor]; split_ifs <;> [simp; exact le_max_right _ _]
 
 private lemma ae_mem_Ioo_pi (n : ℕ) :
     ∀ᵐ u ∂(Measure.pi (fun _ : Fin n ↦ unifMeasure)), ∀ r : Fin n, u r ∈ Ioo (0 : ℝ) 1 := by
   have : IsProbabilityMeasure unifMeasure := isProbabilityMeasure_unifMeasure
-  rw [ae_all_iff]
-  intro r
+  rw [ae_all_iff]; intro r
   exact (MeasureTheory.measurePreserving_eval (fun _ : Fin n ↦ unifMeasure)
     r).quasiMeasurePreserving.ae (ae_restrict_mem measurableSet_Ioo)
 
@@ -537,19 +542,13 @@ private lemma integral_tiltFactor_unifMeasure {t c : ℝ} (ht0 : 0 ≤ t) (ht1 :
       (Iio t).indicator (fun _ ↦ (1 : ℝ)) x +
         (Ici t).indicator (fun _ ↦ 1 + c / (1 - t)) x := fun x ↦ by
     simp only [tiltFactor, Set.indicator, mem_Iio, mem_Ici]
-    split_ifs with h1 h2
-    · linarith
-    · ring
-    · ring
-    · linarith
+    split_ifs with h1 h2 <;> linarith
   simp_rw [hEq]
   rw [integral_add ((integrable_const _).indicator measurableSet_Iio)
       ((integrable_const _).indicator measurableSet_Ici),
-    integral_indicator_const _ measurableSet_Iio,
-    integral_indicator_const _ measurableSet_Ici,
-    smul_eq_mul, smul_eq_mul, Measure.real, Measure.real,
-    unifMeasure_Iio ht1.le, unifMeasure_Ici ht0,
-    ENNReal.toReal_ofReal ht0, ENNReal.toReal_ofReal h1t.le]
+    integral_indicator_const _ measurableSet_Iio, integral_indicator_const _ measurableSet_Ici,
+    smul_eq_mul, smul_eq_mul, Measure.real, Measure.real, unifMeasure_Iio ht1.le,
+    unifMeasure_Ici ht0, ENNReal.toReal_ofReal ht0, ENNReal.toReal_ofReal h1t.le]
   field_simp; ring
 
 private lemma setIntegral_tiltFactor_Ici {a b c : ℝ} (ha0 : 0 ≤ a) (hab : a ≤ b) (hb1 : b < 1) :
@@ -565,20 +564,18 @@ private lemma setIntegral_tiltFactor_Ici {a b c : ℝ} (ha0 : 0 ≤ a) (hab : a 
       · have : ¬ b ≤ x := not_le.mpr hxb; simp [hxa, hxb, this]
       · have hbx : b ≤ x := not_lt.mp hxb; simp [hxa, hxb, hbx]
     · have hnb : ¬ b ≤ x := fun h ↦ hxa (hab.trans h); simp [hxa, hnb]
-  rw [← integral_indicator measurableSet_Ici]
-  simp_rw [hEq]
+  rw [← integral_indicator measurableSet_Ici]; simp_rw [hEq]
   rw [integral_add ((integrable_const _).indicator measurableSet_Ico)
       ((integrable_const _).indicator measurableSet_Ici),
-    integral_indicator_const _ measurableSet_Ico,
-    integral_indicator_const _ measurableSet_Ici,
-    smul_eq_mul, smul_eq_mul, Measure.real, Measure.real,
-    unifMeasure_Ico ha0 hb1.le, unifMeasure_Ici (ha0.trans hab),
-    ENNReal.toReal_ofReal (sub_nonneg.mpr hab), ENNReal.toReal_ofReal h1b.le]
+    integral_indicator_const _ measurableSet_Ico, integral_indicator_const _ measurableSet_Ici,
+    smul_eq_mul, smul_eq_mul, Measure.real, Measure.real, unifMeasure_Ico ha0 hb1.le,
+    unifMeasure_Ici (ha0.trans hab), ENNReal.toReal_ofReal (sub_nonneg.mpr hab),
+    ENNReal.toReal_ofReal h1b.le]
   field_simp; ring
 
 private def gridCell {j : ℕ} (t : Fin (j + 1) → ℝ) (idx : Fin (j + 2)) : Set ℝ :=
-  if h0 : idx.1 = 0 then Iio (t ⟨0, Nat.succ_pos j⟩)
-  else if hj : idx.1 ≤ j then Ico (t ⟨idx.1 - 1, by omega⟩) (t ⟨idx.1, by omega⟩)
+  if h0 : idx.val = 0 then Iio (t ⟨0, Nat.succ_pos j⟩)
+  else if hj : idx.val ≤ j then Ico (t ⟨idx.val - 1, by omega⟩) (t ⟨idx.val, by omega⟩)
   else Ici (t ⟨j, Nat.lt_succ_self j⟩)
 
 private lemma measurableSet_gridCell {j : ℕ} (t : Fin (j + 1) → ℝ) (idx : Fin (j + 2)) :
@@ -590,19 +587,19 @@ private lemma measurableSet_gridCell {j : ℕ} (t : Fin (j + 1) → ℝ) (idx : 
 
 private lemma mem_gridCell_iff_lt {j : ℕ} {t : Fin (j + 1) → ℝ} (ht : StrictMono t)
     {x : ℝ} {idx : Fin (j + 2)} (hx : x ∈ gridCell t idx) (i : Fin (j + 1)) :
-    x < t i ↔ idx.1 ≤ i.1 := by
+    x < t i ↔ idx.val ≤ i.val := by
   dsimp only [gridCell] at hx
   split_ifs at hx with h0 hj
   · rw [h0]; simp only [Nat.zero_le, iff_true]
     exact hx.trans_le (ht.monotone (Fin.mk_le_mk.mpr (Nat.zero_le _)))
   · constructor
     · intro hlt; by_contra hnot
-      have hti := ht.monotone (show i ≤ ⟨idx.1 - 1, by omega⟩ from Fin.mk_le_mk.mpr (by omega))
+      have hti := ht.monotone (show i ≤ ⟨idx.val - 1, by omega⟩ from Fin.mk_le_mk.mpr (by omega))
       linarith [hx.1]
     · intro hle
       exact hx.2.trans_le (ht.monotone (Fin.mk_le_mk.mpr hle))
-  · have hidx : idx.1 = j + 1 := by omega
-    rw [hidx]; simp only [show ¬ (j + 1 ≤ i.1) by omega, iff_false, not_lt]
+  · have hidx : idx.val = j + 1 := by omega
+    rw [hidx]; simp only [show ¬ (j + 1 ≤ i.val) by omega, iff_false, not_lt]
     exact (ht.monotone (show i ≤ ⟨j, Nat.lt_succ_self j⟩ from Fin.mk_le_mk.mpr (by omega))).trans hx
 
 private lemma existsUnique_gridCell {j : ℕ} {t : Fin (j + 1) → ℝ} (ht : StrictMono t) (x : ℝ) :
@@ -613,32 +610,32 @@ private lemma existsUnique_gridCell {j : ℕ} {t : Fin (j + 1) → ℝ} (ht : St
     have hS : S.Nonempty := by
       obtain ⟨i, hi⟩ := hlt; exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
     let i₀ := S.min' hS
-    have hi₀_bound : i₀.1 < j + 1 := i₀.2
+    have hi₀_bound : i₀.val < j + 1 := i₀.isLt
     have hi₀_lt : x < t i₀ := (Finset.mem_filter.mp (Finset.min'_mem S hS)).2
     have hi₀_min : ∀ i : Fin (j + 1), i < i₀ → t i ≤ x := fun i hi ↦ by
       by_contra hnot; push Not at hnot
       exact not_lt_of_ge (Finset.min'_le S i (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hnot⟩)) hi
-    refine ⟨⟨i₀.1, by omega⟩, ?_, ?_⟩
+    refine ⟨⟨i₀.val, by omega⟩, ?_, ?_⟩
     · dsimp only [gridCell]
-      by_cases h0 : i₀.1 = 0
+      by_cases h0 : i₀.val = 0
       · simp only [h0, ↓reduceDIte, mem_Iio]
         have hi₀_eq : i₀ = ⟨0, Nat.succ_pos j⟩ := Fin.ext h0
         rwa [← hi₀_eq]
-      · have hj : i₀.1 ≤ j := by omega
+      · have hj : i₀.val ≤ j := by omega
         simp only [h0, hj, ↓reduceDIte, mem_Ico]
-        have hprev_lt : i₀.1 - 1 < i₀.1 := by omega
-        have hprev_b : i₀.1 - 1 < j + 1 := by omega
-        refine ⟨hi₀_min ⟨i₀.1 - 1, hprev_b⟩ (Fin.mk_lt_mk.mpr hprev_lt), ?_⟩
+        have hprev_lt : i₀.val - 1 < i₀.val := by omega
+        have hprev_b : i₀.val - 1 < j + 1 := by omega
+        refine ⟨hi₀_min ⟨i₀.val - 1, hprev_b⟩ (Fin.mk_lt_mk.mpr hprev_lt), ?_⟩
         simpa using hi₀_lt
     · intro idx hidx
       have hiff := mem_gridCell_iff_lt ht hidx
-      have hle : idx.1 ≤ i₀.1 := (hiff i₀).mp hi₀_lt
-      have hge : i₀.1 ≤ idx.1 := by
+      have hle : idx.val ≤ i₀.val := (hiff i₀).mp hi₀_lt
+      have hge : i₀.val ≤ idx.val := by
         by_contra hnot
-        have hidx_lt : idx.1 < i₀.1 := by omega
-        have hidx_b : idx.1 < j + 1 := by omega
-        have h1 := hi₀_min ⟨idx.1, hidx_b⟩ (Fin.mk_lt_mk.mpr hidx_lt)
-        have h2 := (hiff ⟨idx.1, hidx_b⟩).mpr le_rfl
+        have hidx_lt : idx.val < i₀.val := by omega
+        have hidx_b : idx.val < j + 1 := by omega
+        have h1 := hi₀_min ⟨idx.val, hidx_b⟩ (Fin.mk_lt_mk.mpr hidx_lt)
+        have h2 := (hiff ⟨idx.val, hidx_b⟩).mpr le_rfl
         linarith
       exact Fin.ext (le_antisymm hle hge)
   · push Not at hlt
@@ -647,10 +644,10 @@ private lemma existsUnique_gridCell {j : ℕ} {t : Fin (j + 1) → ℝ} (ht : St
       simp only [show ¬ (j + 1 = 0) by omega, show ¬ (j + 1 ≤ j) by omega, ↓reduceDIte, mem_Ici]
       exact hlt ⟨j, Nat.lt_succ_self j⟩
     · intro idx hidx
-      have hidx_bound : idx.1 < j + 2 := idx.2
+      have hidx_bound : idx.val < j + 2 := idx.isLt
       have hiff := mem_gridCell_iff_lt ht hidx ⟨j, Nat.lt_succ_self j⟩
-      have hnot : ¬ (idx.1 ≤ j) := fun h ↦ not_lt_of_ge (hlt ⟨j, Nat.lt_succ_self j⟩) (hiff.mpr h)
-      have hidx_eq : idx.1 = j + 1 := by omega
+      have hnot : ¬ (idx.val ≤ j) := fun h ↦ not_lt_of_ge (hlt ⟨j, Nat.lt_succ_self j⟩) (hiff.mpr h)
+      have hidx_eq : idx.val = j + 1 := by omega
       exact Fin.ext hidx_eq
 
 private lemma setIntegral_prod_tiltFactor_eq {n j : ℕ} {t : Fin (j + 1) → ℝ}
@@ -703,13 +700,13 @@ private lemma setIntegral_prod_tiltFactor_eq {n j : ℕ} {t : Fin (j + 1) → �
     exact Finset.prod_congr rfl fun r _ ↦ integral_indicator (measurableSet_gridCell t (w r))
   rw [hrewrite b, hrewrite (t ⟨j, Nat.lt_succ_self j⟩)]
   refine Finset.prod_congr rfl fun r _ ↦ ?_
-  by_cases hr : (w r).1 ≤ j
+  by_cases hr : (w r).val ≤ j
   · refine setIntegral_congr_fun (measurableSet_gridCell t (w r)) fun x hx ↦ ?_
     have hlt_j : x < t ⟨j, Nat.lt_succ_self j⟩ :=
       (mem_gridCell_iff_lt ht hx ⟨j, Nat.lt_succ_self j⟩).mpr hr
     simp [tiltFactor, hlt_j, hlt_j.trans_le hjb]
   · have hcell_eq : gridCell t (w r) = Ici (t ⟨j, Nat.lt_succ_self j⟩) := by
-      dsimp only [gridCell]; simp [show ¬ ((w r).1 = 0) by omega, hr]
+      dsimp only [gridCell]; simp [show ¬ ((w r).val = 0) by omega, hr]
     rw [hcell_eq, setIntegral_tiltFactor_Ici htj0 hjb hb1,
       setIntegral_tiltFactor_Ici htj0 le_rfl htj1]
 
@@ -774,7 +771,7 @@ theorem measureReal_sup_sub_empiricalCdf_ge_le {n : ℕ} [NeZero n] {ε : ℝ} (
       rw [Measure.real, measure_mono_null hsub hnull, ENNReal.toReal_zero]
     rw [hzero]; exact (Real.exp_pos _).le
   push Not at hε1
-  obtain ⟨c, hc0, hctilt⟩ := exists_dkw_martingale_tilt hε_pos hε1
+  obtain ⟨c, hc0, hctilt⟩ := exists_dkw_martingale_tilt_aux hε_pos hε1
   have h1e_pos : 0 < 1 - ε := by linarith
   have hceil_pos : 0 < Nat.ceil ((n : ℝ) * (1 - ε)) := Nat.ceil_pos.mpr (mul_pos hnR h1e_pos)
   let m : ℕ := Nat.ceil ((n : ℝ) * (1 - ε)) - 1
@@ -788,32 +785,34 @@ theorem measureReal_sup_sub_empiricalCdf_ge_le {n : ℕ} [NeZero n] {ε : ℝ} (
       have := (div_lt_iff₀ hnR).mp (by linarith : (j : ℝ) / (n : ℝ) < 1 - ε); linarith
     have : j < Nat.ceil ((n : ℝ) * (1 - ε)) := Nat.lt_ceil.mpr hjn
     omega
-  let t : Fin (m + 1) → ℝ := fun j ↦ ε + (j.1 : ℝ) / (n : ℝ)
+  let t : Fin (m + 1) → ℝ := fun j ↦ ε + (j.val : ℝ) / (n : ℝ)
   have ht_strict : StrictMono t := fun i j hij ↦ by
     dsimp only [t]; linarith [div_lt_div_of_pos_right (Nat.cast_lt.mpr hij) hnR]
   have ht_pos : ∀ j : Fin (m + 1), 0 < t j := fun j ↦ by dsimp only [t]; positivity
   have ht_lt1 : ∀ j : Fin (m + 1), t j < 1 := fun j ↦
     (ht_strict.monotone (show j ≤ ⟨m, Nat.lt_succ_self m⟩ from
-      Fin.mk_le_mk.mpr (Nat.le_of_lt_succ j.2))).trans_lt
+      Fin.mk_le_mk.mpr (Nat.le_of_lt_succ j.isLt))).trans_lt
         (show t ⟨m, Nat.lt_succ_self m⟩ < 1 from hm_lt)
   let Nlt : (Fin n → ℝ) → ℝ → ℕ := fun u x ↦ (Finset.univ.filter fun r : Fin n ↦ u r < x).card
-  let tPre : ∀ j : Fin (m + 1), Fin (j.1 + 1) → ℝ := fun j i ↦ t ⟨i.1, by omega⟩
+  let tPre : ∀ j : Fin (m + 1), Fin (j.val + 1) → ℝ := fun j i ↦ t ⟨i.val, by omega⟩
   have htPre_strict : ∀ j : Fin (m + 1), StrictMono (tPre j) := fun j a b hab ↦
     ht_strict (Fin.mk_lt_mk.mpr hab)
-  let S : ∀ j : Fin (m + 1), Finset (Fin n → Fin (j.1 + 2)) := fun j ↦
+  let S : ∀ j : Fin (m + 1), Finset (Fin n → Fin (j.val + 2)) := fun j ↦
     Finset.univ.filter fun w ↦
-      (Finset.univ.filter fun r : Fin n ↦ (w r).1 ≤ j.1).card ≤ j.1 ∧
-        ∀ i : Fin (j.1 + 1), i.1 < j.1 →
-          i.1 < (Finset.univ.filter fun r : Fin n ↦ (w r).1 ≤ i.1).card
+      (Finset.univ.filter fun r : Fin n ↦ (w r).val ≤ j.val).card ≤ j.val ∧
+        ∀ i : Fin (j.val + 1), i.val < j.val →
+          i.val < (Finset.univ.filter fun r : Fin n ↦ (w r).val ≤ i.val).card
   let E : Fin (m + 1) → Set (Fin n → ℝ) := fun j ↦
     ⋃ w ∈ S j, Set.univ.pi (fun r : Fin n ↦ gridCell (tPre j) (w r))
   have hmem_E : ∀ (j : Fin (m + 1)) (u : Fin n → ℝ),
-      u ∈ E j ↔ Nlt u (t j) ≤ j.1 ∧ ∀ i : Fin (m + 1), i < j → i.1 < Nlt u (t i) := fun j u ↦ by
-    let w₀ : Fin n → Fin (j.1 + 2) := fun r ↦ (existsUnique_gridCell (htPre_strict j) (u r)).choose
+      u ∈ E j ↔ Nlt u (t j) ≤ j.val ∧ ∀ i : Fin (m + 1), i < j → i.val < Nlt u (t i) := fun j u ↦ by
+    let w₀ : Fin n → Fin (j.val + 2) :=
+      fun r ↦ (existsUnique_gridCell (htPre_strict j) (u r)).choose
     have hw₀ : ∀ r : Fin n, u r ∈ gridCell (tPre j) (w₀ r) :=
       fun r ↦ (existsUnique_gridCell (htPre_strict j) (u r)).choose_spec.1
-    have hcount : ∀ i : Fin (j.1 + 1),
-        (Finset.univ.filter fun r : Fin n ↦ (w₀ r).1 ≤ i.1).card = Nlt u (t ⟨i.1, by omega⟩) := by
+    have hcount : ∀ i : Fin (j.val + 1),
+        (Finset.univ.filter fun r : Fin n ↦ (w₀ r).val ≤ i.val).card =
+          Nlt u (t ⟨i.val, by omega⟩) := by
       intro i; dsimp only [Nlt]; congr 1; ext r
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       exact (mem_gridCell_iff_lt (htPre_strict j) (hw₀ r) i).symm
@@ -827,13 +826,13 @@ theorem measureReal_sup_sub_empiricalCdf_ge_le {n : ℕ} [NeZero n] {ε : ℝ} (
           (huw r (mem_univ r))
       subst hw_eq
       obtain ⟨h1, h2⟩ := (Finset.mem_filter.mp hwS).2
-      refine ⟨by simpa [hcount ⟨j.1, Nat.lt_succ_self j.1⟩] using h1, fun i hij ↦ ?_⟩
-      simpa [hcount ⟨i.1, by omega⟩] using h2 ⟨i.1, by omega⟩ hij
+      refine ⟨by simpa [hcount ⟨j.val, Nat.lt_succ_self j.val⟩] using h1, fun i hij ↦ ?_⟩
+      simpa [hcount ⟨i.val, by omega⟩] using h2 ⟨i.val, by omega⟩ hij
     · rintro ⟨h1, h2⟩
       simp only [E, Set.mem_iUnion]
       refine ⟨w₀, Finset.mem_filter.mpr ⟨Finset.mem_univ w₀,
-        by simpa [hcount ⟨j.1, Nat.lt_succ_self j.1⟩] using h1, fun i hi ↦ ?_⟩, fun r _ ↦ hw₀ r⟩
-      simpa [hcount i] using h2 ⟨i.1, by omega⟩ (Fin.mk_lt_mk.mpr hi)
+        by simpa [hcount ⟨j.val, Nat.lt_succ_self j.val⟩] using h1, fun i hi ↦ ?_⟩, fun r _ ↦ hw₀ r⟩
+      simpa [hcount i] using h2 ⟨i.val, by omega⟩ (Fin.mk_lt_mk.mpr hi)
   have hE_meas : ∀ j : Fin (m + 1), MeasurableSet (E j) := fun j ↦
     (S j).measurableSet_biUnion fun w _ ↦
       MeasurableSet.univ_pi fun r ↦ measurableSet_gridCell (tPre j) (w r)
@@ -895,7 +894,7 @@ theorem measureReal_sup_sub_empiricalCdf_ge_le {n : ℕ} [NeZero n] {ε : ℝ} (
       Finset.card_le_card fun r hr ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr ⊢
         exact hr.trans_le (by dsimp only [t]; linarith)
-    let J : Finset (Fin (m + 1)) := Finset.univ.filter fun j ↦ Nlt u (t j) ≤ j.1
+    let J : Finset (Fin (m + 1)) := Finset.univ.filter fun j ↦ Nlt u (t j) ≤ j.val
     have hJ : J.Nonempty := ⟨⟨j0, Nat.lt_succ_of_le hj0_le⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, hN_j0⟩⟩
     let jMin := J.min' hJ
@@ -910,7 +909,7 @@ theorem measureReal_sup_sub_empiricalCdf_ge_le {n : ℕ} [NeZero n] {ε : ℝ} (
       (Finset.prod_nonneg fun r _ ↦ tiltFactor_nonneg (ht_lt1 j) hc0.le (u r))
   have hM_ge_exp : ∀ j : Fin (m + 1), ∀ u ∈ E j, Real.exp (2 * (n : ℝ) * ε ^ 2) ≤ M j u := by
     intro j u hu
-    have hNj : Nlt u (t j) ≤ j.1 := ((hmem_E j u).mp hu).1
+    have hNj : Nlt u (t j) ≤ j.val := ((hmem_E j u).mp hu).1
     have hprod_eq : ∏ r : Fin n, tiltFactor (t j) c (u r) =
         (1 + c / (1 - t j)) ^ (n - Nlt u (t j)) := by
       have hge_card :
@@ -926,17 +925,17 @@ theorem measureReal_sup_sub_empiricalCdf_ge_le {n : ℕ} [NeZero n] {ε : ℝ} (
     have hbase_ge1 : 1 ≤ 1 + c / (1 - t j) := by
       have : 0 < c / (1 - t j) := div_pos hc0 h1tj
       linarith
-    have hj_le_n : j.1 ≤ n := by
-      have : (j.1 : ℝ) / (n : ℝ) < 1 := by linarith [ht_lt1 j]
+    have hj_le_n : j.val ≤ n := by
+      have : (j.val : ℝ) / (n : ℝ) < 1 := by linarith [ht_lt1 j]
       exact_mod_cast ((div_lt_one hnR).mp this).le
     have hMj_ge : Real.exp ((n : ℝ) * ((1 - t j + ε) * Real.log (1 + c / (1 - t j)) -
         Real.log (1 + c))) ≤ M j u := by
       dsimp only [M]; rw [hprod_eq]
-      have h1 : (n : ℝ) * (1 - t j + ε) = ((n - j.1 : ℕ) : ℝ) := by
+      have h1 : (n : ℝ) * (1 - t j + ε) = ((n - j.val : ℕ) : ℝ) := by
         rw [Nat.cast_sub hj_le_n]; dsimp only [t]; field_simp; ring
       have hLHS : Real.exp ((n : ℝ) * ((1 - t j + ε) * Real.log (1 + c / (1 - t j)) -
-          Real.log (1 + c))) = (1 + c)⁻¹ ^ n * (1 + c / (1 - t j)) ^ (n - j.1) := by
-        rw [mul_sub, ← mul_assoc, h1, Real.exp_sub, Real.exp_nat_mul, Real.exp_nat_mul,
+          Real.log (1 + c))) = (1 + c)⁻¹ ^ n * (1 + c / (1 - t j)) ^ (n - j.val) := by
+        rw [mul_sub, ← mul_assoc, h1, Real.exp_sub, Real.exp_natCast_mul, Real.exp_natCast_mul,
           Real.exp_log (by linarith : 0 < 1 + c / (1 - t j)),
           Real.exp_log (by linarith : 0 < 1 + c), div_eq_inv_mul, inv_pow]
       rw [hLHS]
@@ -944,7 +943,7 @@ theorem measureReal_sup_sub_empiricalCdf_ge_le {n : ℕ} [NeZero n] {ε : ℝ} (
         (pow_nonneg (inv_nonneg.mpr (by linarith)) n)
     have htilt := hctilt (1 - t j) h1tj (by
       dsimp only [t]
-      have : 0 ≤ (j.1 : ℝ) / (n : ℝ) := div_nonneg (Nat.cast_nonneg _) hnR.le
+      have : 0 ≤ (j.val : ℝ) / (n : ℝ) := div_nonneg (Nat.cast_nonneg _) hnR.le
       linarith)
     exact (Real.exp_le_exp.mpr (by nlinarith)).trans hMj_ge
   let jm : Fin (m + 1) := ⟨m, Nat.lt_succ_self m⟩
@@ -957,7 +956,7 @@ theorem measureReal_sup_sub_empiricalCdf_ge_le {n : ℕ} [NeZero n] {ε : ℝ} (
   have hopt : ∀ j : Fin (m + 1), ∫ u in E j, M jm u ∂P = ∫ u in E j, M j u ∂P := fun j ↦ by
     dsimp only [M]; rw [integral_const_mul, integral_const_mul]; congr 1
     exact setIntegral_prod_tiltFactor_eq (htPre_strict j) (ht_pos ⟨0, Nat.succ_pos m⟩).le
-      (ht_strict.monotone (Fin.mk_le_mk.mpr (Nat.le_of_lt_succ j.2))) (ht_lt1 jm) (S := S j)
+      (ht_strict.monotone (Fin.mk_le_mk.mpr (Nat.le_of_lt_succ j.isLt))) (ht_lt1 jm) (S := S j)
   have hsum_le : Real.exp (2 * (n : ℝ) * ε ^ 2) * P.real (⋃ j : Fin (m + 1), E j) ≤ 1 := by
     have hunion : (⋃ j : Fin (m + 1), E j) =
         ⋃ j ∈ (Finset.univ : Finset (Fin (m + 1))), E j := by simp
@@ -1012,14 +1011,14 @@ section TwoSidedDKW
 private lemma measurePreserving_one_sub_unifMeasure :
     MeasurePreserving (fun x : ℝ ↦ 1 - x) unifMeasure unifMeasure := by
   have hmp_vol : MeasurePreserving (fun x : ℝ ↦ 1 - x) volume volume := by
-    have h := (MeasureTheory.measurePreserving_add_left (volume : Measure ℝ) (1 : ℝ)).comp
-      (Measure.measurePreserving_neg (volume : Measure ℝ))
-    simpa [Function.comp_def, sub_eq_add_neg] using h
+    simpa [Function.comp_def, sub_eq_add_neg] using
+      (MeasureTheory.measurePreserving_add_left (volume : Measure ℝ) (1 : ℝ)).comp
+        (Measure.measurePreserving_neg (volume : Measure ℝ))
   have hEq : (fun x : ℝ ↦ 1 - x) ⁻¹' Ioo (0 : ℝ) 1 = Ioo (0 : ℝ) 1 := by
-    ext x; simp only [mem_preimage, mem_Ioo]; constructor <;> intro h <;> constructor <;> linarith
+    ext x; simp only [mem_preimage, mem_Ioo]; exact ⟨fun ⟨h1, h2⟩ ↦ ⟨by linarith, by linarith⟩,
+      fun ⟨h1, h2⟩ ↦ ⟨by linarith, by linarith⟩⟩
   have hmeas : Measurable (fun x : ℝ ↦ 1 - x) := measurable_const.sub measurable_id
-  refine ⟨hmeas, ?_⟩
-  ext s hs
+  refine ⟨hmeas, ?_⟩; ext s hs
   rw [Measure.map_apply hmeas hs, Measure.restrict_apply (hmeas hs), Measure.restrict_apply hs,
     ← hEq, ← Set.preimage_inter, ← Measure.map_apply hmeas (hs.inter measurableSet_Ioo),
     hmp_vol.map_eq, hEq]
@@ -1041,10 +1040,8 @@ private lemma sup_empiricalCdf_sub_le_reflect {n : ℕ} [NeZero n] (u : Fin n �
     subst ht1
     have hF0 : empiricalCdfOfFintype v 0 = 0 := by
       rw [empiricalCdfOfFintype_apply, Fintype.card_fin]
-      have h0 : ∑ r : Fin n, (Iic (0 : ℝ)).indicator (1 : ℝ → ℝ) (v r) = 0 :=
-        Finset.sum_eq_zero fun r _ ↦ Set.indicator_of_notMem
-          (show ¬ v r ≤ 0 by dsimp only [v]; linarith [(hu r).2]) _
-      rw [h0, mul_zero]
+      rw [Finset.sum_eq_zero (fun r _ ↦ Set.indicator_of_notMem
+        (show ¬ v r ≤ 0 by dsimp only [v]; linarith [(hu r).2]) _), mul_zero]
     have h0_le := le_csSup hbdd ⟨0, ⟨le_rfl, zero_le_one⟩, rfl⟩
     linarith [empiricalCdfOfFintype_le_one u 1]
   · have hs_pos : 0 < s := lt_of_le_of_ne hs.1 (Ne.symm hs0)
@@ -1072,15 +1069,390 @@ private lemma sup_empiricalCdf_sub_le_reflect {n : ℕ} [NeZero n] (u : Fin n �
     have hs'_le_sup := le_csSup hbdd ⟨s', hs'_mem, rfl⟩
     dsimp only [s', s] at hsum_le hs'_le_sup; linarith
 
+end TwoSidedDKW
+
+end ProbabilityTheory
+
+namespace PaperLib.ProbabilityTheory
+
+open _root_.ProbabilityTheory
+
+section ConsolidatedDkw
+
+/-- Optimal martingale tilt / Cramér–Chernoff multiplier for Massart's DKW inequality:
+for every `ε ∈ (0, 1)`, there exists `c > 0` such that
+`2 * ε ^ 2 ≤ (s + ε) * log (1 + c / s) - log (1 + c)` for all `s ∈ (0, 1 - ε]`. -/
+theorem exists_dkw_martingale_tilt {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε < 1) :
+    ∃ c : ℝ, 0 < c ∧ ∀ s ∈ Set.Ioc (0 : ℝ) (1 - ε),
+      2 * ε ^ 2 ≤ (s + ε) * Real.log (1 + c / s) - Real.log (1 + c) := by
+  obtain ⟨c, hc0, hc⟩ := _root_.ProbabilityTheory.exists_dkw_martingale_tilt_aux hε0 hε1
+  exact ⟨c, hc0, fun s hs ↦ hc s hs.1 hs.2⟩
+
+private lemma bddAbove_range_cdf_sub (μ ν : Measure ℝ) :
+    BddAbove (Set.range fun t : ℝ ↦ cdf μ t - cdf ν t) :=
+  ⟨1, by rintro _ ⟨t, rfl⟩; linarith [cdf_le_one μ t, cdf_nonneg ν t]⟩
+
+/-- Countable rational supremum representation for one-sided CDF differences:
+$\sup_{t \in \mathbb{R}} (F_\mu(t) - F_\nu(t)) = \sup_{q \in \mathbb{Q}} (F_\mu(q) - F_\nu(q))$. -/
+theorem sSup_cdf_sub_eq_sSup_rat (μ ν : Measure ℝ) :
+    sSup (Set.range fun t : ℝ ↦ cdf μ t - cdf ν t) =
+      sSup (Set.range fun q : ℚ ↦ cdf μ q - cdf ν q) := by
+  have hbddQ : BddAbove (Set.range fun q : ℚ ↦ cdf μ q - cdf ν q) :=
+    ⟨1, by rintro _ ⟨q, rfl⟩; linarith [cdf_le_one μ q, cdf_nonneg ν q]⟩
+  apply le_antisymm
+  · refine csSup_le (Set.range_nonempty _) ?_
+    rintro _ ⟨t, rfl⟩
+    obtain ⟨u, _, hu_gt, hu_lim⟩ := exists_seq_strictAnti_tendsto t
+    choose q hq1 hq2 using fun k ↦ exists_rat_btwn (hu_gt k)
+    have hq_lim : Tendsto (fun k ↦ (q k : ℝ)) atTop (𝓝[≥] t) :=
+      tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
+        (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hu_lim
+          (fun k ↦ (hq1 k).le) (fun k ↦ (hq2 k).le)) (Eventually.of_forall fun k ↦ (hq1 k).le)
+    exact le_of_tendsto ((((cdf μ).right_continuous t).tendsto.comp hq_lim).sub
+        (((cdf ν).right_continuous t).tendsto.comp hq_lim))
+      (Eventually.of_forall fun k ↦ le_csSup hbddQ ⟨q k, rfl⟩)
+  · exact csSup_le (Set.range_nonempty _) fun _ ⟨q, hq⟩ ↦
+      hq ▸ le_csSup (bddAbove_range_cdf_sub μ ν) ⟨q, rfl⟩
+
+/-- Decomposition of `kolmogorovSmirnovDist` into the maximum of the upper and lower one-sided
+CDF suprema. -/
+theorem kolmogorovSmirnovDist_eq_max_sSup (μ ν : Measure ℝ) :
+    kolmogorovSmirnovDist μ ν =
+      max (sSup (Set.range fun t : ℝ ↦ cdf μ t - cdf ν t))
+        (sSup (Set.range fun t : ℝ ↦ cdf ν t - cdf μ t)) := by
+  apply le_antisymm
+  · rw [kolmogorovSmirnovDist_le_iff]; intro t; rw [abs_sub_le_iff]
+    exact ⟨(le_csSup (bddAbove_range_cdf_sub μ ν) ⟨t, rfl⟩).trans (le_max_left _ _),
+      (le_csSup (bddAbove_range_cdf_sub ν μ) ⟨t, rfl⟩).trans (le_max_right _ _)⟩
+  · refine max_le (csSup_le (Set.range_nonempty _) ?_) (csSup_le (Set.range_nonempty _) ?_)
+    · rintro _ ⟨t, rfl⟩; exact (le_abs_self _).trans (abs_cdf_sub_le_kolmogorovSmirnovDist μ ν t)
+    · rintro _ ⟨t, rfl⟩; dsimp only; rw [← neg_sub]
+      exact (neg_le_abs _).trans (abs_cdf_sub_le_kolmogorovSmirnovDist μ ν t)
+
+/-- Measurability of the upper one-sided empirical CDF supremum
+$x \mapsto \sup_{t \in \mathbb{R}} (\hat{F}_x(t) - F_\nu(t))$ on $\mathbb{R}^\kappa$. -/
+theorem measurable_sSup_empiricalCdfOfFintype_sub_cdf
+    {κ : Type*} [Fintype κ] [Nonempty κ] (ν : Measure ℝ) :
+    Measurable (fun x : κ → ℝ ↦
+      sSup (Set.range fun t : ℝ ↦ empiricalCdfOfFintype x t - cdf ν t)) := by
+  simp_rw [empiricalCdfOfFintype_def, sSup_cdf_sub_eq_sSup_rat, ← empiricalCdfOfFintype_def,
+    sSup_range]
+  exact Measurable.iSup fun q : ℚ ↦
+    (measurable_empiricalCdfOfFintype_apply (q : ℝ)).sub measurable_const
+
+/-- Measurability of the lower one-sided empirical CDF supremum
+$x \mapsto \sup_{t \in \mathbb{R}} (F_\nu(t) - \hat{F}_x(t))$ on $\mathbb{R}^\kappa$. -/
+theorem measurable_sSup_cdf_sub_empiricalCdfOfFintype
+    {κ : Type*} [Fintype κ] [Nonempty κ] (ν : Measure ℝ) :
+    Measurable (fun x : κ → ℝ ↦
+      sSup (Set.range fun t : ℝ ↦ cdf ν t - empiricalCdfOfFintype x t)) := by
+  simp_rw [empiricalCdfOfFintype_def, sSup_cdf_sub_eq_sSup_rat, ← empiricalCdfOfFintype_def,
+    sSup_range]
+  exact Measurable.iSup fun q : ℚ ↦
+    measurable_const.sub (measurable_empiricalCdfOfFintype_apply (q : ℝ))
+
+private lemma empiricalCdfOfFintype_quantile_comp {κ : Type*} [Fintype κ] [Nonempty κ]
+    (μ : Measure ℝ) {n : ℕ} [NeZero n] (e : Fin n ≃ κ) {u : Fin n → ℝ}
+    (hu : ∀ r : Fin n, u r ∈ Ioo (0 : ℝ) 1) (t : ℝ) :
+    empiricalCdfOfFintype (fun i ↦ μ.quantile (u (e.symm i))) t =
+      empiricalCdfOfFintype u (cdf μ t) := by
+  have hn : n = Fintype.card κ := (Fintype.card_fin n).symm.trans (Fintype.card_congr e)
+  rw [empiricalCdfOfFintype_apply, empiricalCdfOfFintype_apply, Fintype.card_fin, ← hn,
+    ← Equiv.sum_comp e (fun i ↦ (Iic t).indicator (1 : ℝ → ℝ) (μ.quantile (u (e.symm i))))]
+  simp only [Equiv.symm_apply_apply]; congr 1; refine Finset.sum_congr rfl fun r _ ↦ ?_
+  have hiff := Measure.quantile_le_iff μ (hu r).1 (hu r).2 (x := t)
+  by_cases h : u r ≤ cdf μ t <;> simp [Set.indicator, h, hiff]
+
+private lemma measureReal_unif_quantile_le {Ω κ : Type*} [MeasurableSpace Ω] [Fintype κ]
+    [Nonempty κ] {P : Measure Ω} [IsProbabilityMeasure P] {μ : Measure ℝ}
+    [IsProbabilityMeasure μ] {X : κ → Ω → ℝ} (hmeas : ∀ i, AEMeasurable (X i) P)
+    (hindep : iIndepFun X P) (hmap : ∀ i, P.map (X i) = μ) {Φ : (κ → ℝ) → ℝ}
+    (hΦ : Measurable Φ) {ε : ℝ} (hε : 0 ≤ ε)
+    (eRefl : (Fin (Fintype.card κ) → ℝ) ≃ᵐ (Fin (Fintype.card κ) → ℝ))
+    (he_mp : MeasurePreserving eRefl
+      (Measure.pi fun _ : Fin (Fintype.card κ) ↦ _root_.ProbabilityTheory.unifMeasure)
+      (Measure.pi fun _ : Fin (Fintype.card κ) ↦ _root_.ProbabilityTheory.unifMeasure))
+    (hsingle : ∀ (e : Fin (Fintype.card κ) ≃ κ) (u : Fin (Fintype.card κ) → ℝ),
+      (∀ r, u r ∈ Ioo (0 : ℝ) 1) → ε ≤ Φ (fun i ↦ μ.quantile (u (e.symm i))) →
+        ε ≤ sSup ((fun s : ℝ ↦ s - empiricalCdfOfFintype (eRefl u) s) '' Icc (0 : ℝ) 1)) :
+    P.real {ω | ε ≤ Φ (fun i ↦ X i ω)} ≤ Real.exp (-2 * (Fintype.card κ : ℝ) * ε ^ 2) := by
+  let n : ℕ := Fintype.card κ
+  have : NeZero n := ⟨Fintype.card_pos.ne'⟩
+  let e : Fin n ≃ κ := (Fintype.equivFin κ).symm
+  let U : Measure (Fin n → ℝ) := Measure.pi fun _ : Fin n ↦ _root_.ProbabilityTheory.unifMeasure
+  have : IsProbabilityMeasure _root_.ProbabilityTheory.unifMeasure :=
+    _root_.ProbabilityTheory.isProbabilityMeasure_unifMeasure
+  let Y : Fin n → Ω → ℝ := fun j ω ↦ X (e j) ω
+  have hY_map : P.map (fun ω j ↦ Y j ω) = Measure.pi (fun _ : Fin n ↦ μ) := by
+    rw [(iIndepFun_iff_map_fun_eq_pi_map fun j ↦ hmeas (e j)).mp (hindep.precomp e.injective)]
+    congr 1; funext j; exact hmap (e j)
+  let qMap : (Fin n → ℝ) → (Fin n → ℝ) := fun u j ↦ μ.quantile (u j)
+  have hqMap_meas : Measurable qMap :=
+    measurable_pi_iff.mpr fun j ↦ μ.measurable_quantile.comp (measurable_pi_apply j)
+  have hqMap_law : U.map qMap = Measure.pi fun _ : Fin n ↦ μ :=
+    (MeasureTheory.measurePreserving_pi _ _ fun _ ↦ μ.measurePreserving_quantile).map_eq
+  let S : Set (Fin n → ℝ) := {y | ε ≤ Φ (fun i ↦ y (e.symm i))}
+  have hS_meas : MeasurableSet S := measurableSet_le measurable_const
+    (hΦ.comp (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (e.symm i)))
+  rw [show {ω | ε ≤ Φ (fun i ↦ X i ω)} = (fun ω j ↦ Y j ω) ⁻¹' S from by ext ω; simp [S, Y],
+    measureReal_def, ← Measure.map_apply_of_aemeasurable
+      (aemeasurable_pi_iff.mpr fun j ↦ hmeas (e j)) hS_meas,
+    hY_map, ← hqMap_law, Measure.map_apply hqMap_meas hS_meas, ← measureReal_def]
+  let Dminus : (Fin n → ℝ) → ℝ := fun u ↦
+    sSup ((fun s : ℝ ↦ s - empiricalCdfOfFintype u s) '' Icc (0 : ℝ) 1)
+  have hsub : qMap ⁻¹' S ⊆ (eRefl ⁻¹' {u : Fin n → ℝ | ε ≤ Dminus u}) ∪
+      {u : Fin n → ℝ | ¬ ∀ r : Fin n, u r ∈ Ioo (0 : ℝ) 1} := fun u hu ↦
+    if hall : ∀ r : Fin n, u r ∈ Ioo (0 : ℝ) 1 then Or.inl (hsingle e u hall hu) else Or.inr hall
+  have hnull : U.real {u : Fin n → ℝ | ¬ ∀ r : Fin n, u r ∈ Ioo (0 : ℝ) 1} = 0 := by
+    rw [Measure.real, show U {u : Fin n → ℝ | ¬ ∀ r : Fin n, u r ∈ Ioo (0 : ℝ) 1} = 0 from by
+      simpa [ae_iff] using _root_.ProbabilityTheory.ae_mem_Ioo_pi n, ENNReal.toReal_zero]
+  exact (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans (by
+    rw [hnull, add_zero]
+    rw [measureReal_def, he_mp.measure_preimage_emb eRefl.measurableEmbedding _, ← measureReal_def]
+    exact _root_.ProbabilityTheory.measureReal_sup_sub_empiricalCdf_ge_le (n := n) hε))
+
+/-- **One-sided DKW–Massart inequality (lower non-strict tail)**: for any Borel probability measure
+`μ` on `ℝ`, any nonempty finite index set `κ`, any independent `μ`-distributed `AEMeasurable`
+real random variables `X : κ → Ω → ℝ`, and every `ε ≥ 0`,
+`P.real {ω | ε ≤ sSup (Set.range fun t ↦ cdf μ t - empiricalCdfOfFintype (X · ω) t)} ≤
+exp (-2 * |κ| * ε ^ 2)`. -/
+theorem measureReal_sSup_cdf_sub_empiricalCdfOfFintype_ge_le {Ω κ : Type*} [MeasurableSpace Ω]
+    [Fintype κ] [Nonempty κ] {P : Measure Ω} [IsProbabilityMeasure P]
+    {μ : Measure ℝ} [IsProbabilityMeasure μ] {X : κ → Ω → ℝ}
+    (hmeas : ∀ i, AEMeasurable (X i) P) (hindep : iIndepFun X P) (hmap : ∀ i, P.map (X i) = μ)
+    {ε : ℝ} (hε : 0 ≤ ε) :
+    P.real {ω | ε ≤ sSup (Set.range fun t : ℝ ↦
+        cdf μ t - empiricalCdfOfFintype (fun i ↦ X i ω) t)} ≤
+      Real.exp (-2 * (Fintype.card κ : ℝ) * ε ^ 2) := by
+  have : IsProbabilityMeasure _root_.ProbabilityTheory.unifMeasure :=
+    _root_.ProbabilityTheory.isProbabilityMeasure_unifMeasure
+  have : NeZero (Fintype.card κ) := ⟨Fintype.card_pos.ne'⟩
+  refine measureReal_unif_quantile_le hmeas hindep hmap
+    (measurable_sSup_cdf_sub_empiricalCdfOfFintype μ) hε (MeasurableEquiv.refl _)
+    (MeasurePreserving.id _) fun e u hall hu ↦ ?_
+  refine hu.trans (csSup_le (Set.range_nonempty _) ?_)
+  rintro _ ⟨t, rfl⟩; dsimp only
+  have hbdd : BddAbove ((fun s : ℝ ↦ s - empiricalCdfOfFintype u s) '' Icc (0 : ℝ) 1) :=
+    ⟨1, by rintro _ ⟨s, hs, rfl⟩; linarith [hs.2, empiricalCdfOfFintype_nonneg u s]⟩
+  rw [empiricalCdfOfFintype_quantile_comp μ e hall t]
+  exact le_csSup hbdd ⟨cdf μ t, ⟨cdf_nonneg μ t, cdf_le_one μ t⟩, rfl⟩
+
+/-- **One-sided DKW–Massart inequality (lower strict tail)**: for any Borel probability measure
+`μ` on `ℝ`, any nonempty finite index set `κ`, any independent `μ`-distributed `AEMeasurable`
+real random variables `X : κ → Ω → ℝ`, and every `ε ≥ 0`,
+`P.real {ω | ε < sSup (Set.range fun t ↦ cdf μ t - empiricalCdfOfFintype (X · ω) t)} ≤
+exp (-2 * |κ| * ε ^ 2)`. -/
+theorem measureReal_sSup_cdf_sub_empiricalCdfOfFintype_gt_le {Ω κ : Type*} [MeasurableSpace Ω]
+    [Fintype κ] [Nonempty κ] {P : Measure Ω} [IsProbabilityMeasure P]
+    {μ : Measure ℝ} [IsProbabilityMeasure μ] {X : κ → Ω → ℝ}
+    (hmeas : ∀ i, AEMeasurable (X i) P) (hindep : iIndepFun X P) (hmap : ∀ i, P.map (X i) = μ)
+    {ε : ℝ} (hε : 0 ≤ ε) :
+    P.real {ω | ε < sSup (Set.range fun t : ℝ ↦
+        cdf μ t - empiricalCdfOfFintype (fun i ↦ X i ω) t)} ≤
+      Real.exp (-2 * (Fintype.card κ : ℝ) * ε ^ 2) :=
+  (measureReal_mono (Set.ofPred_subset_ofPred.mpr fun _ ↦ le_of_lt)).trans
+    (measureReal_sSup_cdf_sub_empiricalCdfOfFintype_ge_le hmeas hindep hmap hε)
+
+/-- **One-sided DKW–Massart inequality (upper non-strict tail)**: for any Borel probability measure
+`μ` on `ℝ`, any nonempty finite index set `κ`, any independent `μ`-distributed `AEMeasurable`
+real random variables `X : κ → Ω → ℝ`, and every `ε ≥ 0`,
+`P.real {ω | ε ≤ sSup (Set.range fun t ↦ empiricalCdfOfFintype (X · ω) t - cdf μ t)} ≤
+exp (-2 * |κ| * ε ^ 2)`. -/
+theorem measureReal_sSup_empiricalCdfOfFintype_sub_cdf_ge_le {Ω κ : Type*} [MeasurableSpace Ω]
+    [Fintype κ] [Nonempty κ] {P : Measure Ω} [IsProbabilityMeasure P]
+    {μ : Measure ℝ} [IsProbabilityMeasure μ] {X : κ → Ω → ℝ}
+    (hmeas : ∀ i, AEMeasurable (X i) P) (hindep : iIndepFun X P) (hmap : ∀ i, P.map (X i) = μ)
+    {ε : ℝ} (hε : 0 ≤ ε) :
+    P.real {ω | ε ≤ sSup (Set.range fun t : ℝ ↦
+        empiricalCdfOfFintype (fun i ↦ X i ω) t - cdf μ t)} ≤
+      Real.exp (-2 * (Fintype.card κ : ℝ) * ε ^ 2) := by
+  have : IsProbabilityMeasure _root_.ProbabilityTheory.unifMeasure :=
+    _root_.ProbabilityTheory.isProbabilityMeasure_unifMeasure
+  have : NeZero (Fintype.card κ) := ⟨Fintype.card_pos.ne'⟩
+  refine measureReal_unif_quantile_le hmeas hindep hmap
+    (measurable_sSup_empiricalCdfOfFintype_sub_cdf μ) hε
+    (MeasurableEquiv.piCongrRight (fun _ ↦ MeasurableEquiv.subLeft (1 : ℝ)))
+    (MeasureTheory.measurePreserving_pi _ _ fun _ ↦
+      _root_.ProbabilityTheory.measurePreserving_one_sub_unifMeasure)
+    fun e u hall hu ↦ ?_
+  refine hu.trans (csSup_le (Set.range_nonempty _) ?_)
+  rintro _ ⟨t, rfl⟩; dsimp only
+  have hbdd : BddAbove ((fun s : ℝ ↦ empiricalCdfOfFintype u s - s) '' Icc (0 : ℝ) 1) :=
+    ⟨1, by rintro _ ⟨s, hs, rfl⟩; linarith [hs.1, empiricalCdfOfFintype_le_one u s]⟩
+  rw [empiricalCdfOfFintype_quantile_comp μ e hall t]
+  exact (le_csSup hbdd ⟨cdf μ t, ⟨cdf_nonneg μ t, cdf_le_one μ t⟩, rfl⟩).trans
+    (_root_.ProbabilityTheory.sup_empiricalCdf_sub_le_reflect u hall)
+
+/-- **One-sided DKW–Massart inequality (upper strict tail)**: for any Borel probability measure
+`μ` on `ℝ`, any nonempty finite index set `κ`, any independent `μ`-distributed `AEMeasurable`
+real random variables `X : κ → Ω → ℝ`, and every `ε ≥ 0`,
+`P.real {ω | ε < sSup (Set.range fun t ↦ empiricalCdfOfFintype (X · ω) t - cdf μ t)} ≤
+exp (-2 * |κ| * ε ^ 2)`. -/
+theorem measureReal_sSup_empiricalCdfOfFintype_sub_cdf_gt_le {Ω κ : Type*} [MeasurableSpace Ω]
+    [Fintype κ] [Nonempty κ] {P : Measure Ω} [IsProbabilityMeasure P]
+    {μ : Measure ℝ} [IsProbabilityMeasure μ] {X : κ → Ω → ℝ}
+    (hmeas : ∀ i, AEMeasurable (X i) P) (hindep : iIndepFun X P) (hmap : ∀ i, P.map (X i) = μ)
+    {ε : ℝ} (hε : 0 ≤ ε) :
+    P.real {ω | ε < sSup (Set.range fun t : ℝ ↦
+        empiricalCdfOfFintype (fun i ↦ X i ω) t - cdf μ t)} ≤
+      Real.exp (-2 * (Fintype.card κ : ℝ) * ε ^ 2) :=
+  (measureReal_mono (Set.ofPred_subset_ofPred.mpr fun _ ↦ le_of_lt)).trans
+    (measureReal_sSup_empiricalCdfOfFintype_sub_cdf_ge_le hmeas hindep hmap hε)
+
+/-- **Massart's tight Dvoretzky–Kiefer–Wolfowitz inequality** (non-strict tail, `AEMeasurable`
+form): `P.real {ω | ε ≤ kolmogorovSmirnovDist (empiricalMeasureOfFintype (X · ω)) μ} ≤
+2 * exp (-2 * |κ| * ε ^ 2)`. -/
+theorem measureReal_kolmogorovSmirnovDist_ge_le {Ω κ : Type*} [MeasurableSpace Ω]
+    [Fintype κ] [Nonempty κ] {P : Measure Ω} [IsProbabilityMeasure P]
+    {μ : Measure ℝ} [IsProbabilityMeasure μ] {X : κ → Ω → ℝ}
+    (hmeas : ∀ i, AEMeasurable (X i) P) (hindep : iIndepFun X P) (hmap : ∀ i, P.map (X i) = μ)
+    {ε : ℝ} (hε : 0 ≤ ε) :
+    P.real {ω | ε ≤ kolmogorovSmirnovDist
+        (TauCeti.Probability.empiricalMeasureOfFintype (fun i ↦ X i ω) : Measure ℝ) μ} ≤
+      2 * Real.exp (-2 * (Fintype.card κ : ℝ) * ε ^ 2) := by
+  have hsub : {ω | ε ≤ kolmogorovSmirnovDist
+        (TauCeti.Probability.empiricalMeasureOfFintype (fun i ↦ X i ω) : Measure ℝ) μ} ⊆
+      {ω | ε ≤ sSup (Set.range fun t : ℝ ↦
+          empiricalCdfOfFintype (fun i ↦ X i ω) t - cdf μ t)} ∪
+        {ω | ε ≤ sSup (Set.range fun t : ℝ ↦
+          cdf μ t - empiricalCdfOfFintype (fun i ↦ X i ω) t)} := by
+    intro ω hω
+    have hks := kolmogorovSmirnovDist_eq_max_sSup
+      (TauCeti.Probability.empiricalMeasureOfFintype (fun i ↦ X i ω) : Measure ℝ) μ
+    simp_rw [← empiricalCdfOfFintype_def] at hks
+    rw [Set.mem_ofPred_eq, hks] at hω; exact le_max_iff.mp hω
+  refine (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans ?_)
+  linarith [measureReal_sSup_empiricalCdfOfFintype_sub_cdf_ge_le hmeas hindep hmap hε,
+    measureReal_sSup_cdf_sub_empiricalCdfOfFintype_ge_le hmeas hindep hmap hε]
+
+/-- **Massart's tight Dvoretzky–Kiefer–Wolfowitz inequality** (strict tail):
+`P.real {ω | ε < kolmogorovSmirnovDist (empiricalMeasureOfFintype (X · ω)) μ} ≤
+2 * exp (-2 * |κ| * ε ^ 2)`. -/
+theorem measureReal_kolmogorovSmirnovDist_gt_le {Ω κ : Type*} [MeasurableSpace Ω]
+    [Fintype κ] [Nonempty κ] {P : Measure Ω} [IsProbabilityMeasure P]
+    {μ : Measure ℝ} [IsProbabilityMeasure μ] {X : κ → Ω → ℝ}
+    (hmeas : ∀ i, AEMeasurable (X i) P) (hindep : iIndepFun X P) (hmap : ∀ i, P.map (X i) = μ)
+    {ε : ℝ} (hε : 0 ≤ ε) :
+    P.real {ω | ε < kolmogorovSmirnovDist
+        (TauCeti.Probability.empiricalMeasureOfFintype (fun i ↦ X i ω) : Measure ℝ) μ} ≤
+      2 * Real.exp (-2 * (Fintype.card κ : ℝ) * ε ^ 2) :=
+  (measureReal_mono (Set.ofPred_subset_ofPred.mpr fun _ ↦ le_of_lt)).trans
+    (measureReal_kolmogorovSmirnovDist_ge_le hmeas hindep hmap hε)
+
+/-- Product-measure specialization of the one-sided upper DKW–Massart inequality on `μ^κ`. -/
+theorem measureReal_pi_sSup_empiricalCdfOfFintype_sub_cdf_ge_le
+    {κ : Type*} [Fintype κ] [Nonempty κ] (μ : Measure ℝ) [IsProbabilityMeasure μ]
+    {ε : ℝ} (hε : 0 ≤ ε) :
+    (Measure.pi fun _ : κ ↦ μ).real
+        {x : κ → ℝ | ε ≤ sSup (Set.range fun t : ℝ ↦ empiricalCdfOfFintype x t - cdf μ t)} ≤
+      Real.exp (-2 * (Fintype.card κ : ℝ) * ε ^ 2) :=
+  measureReal_sSup_empiricalCdfOfFintype_sub_cdf_ge_le
+    (fun i ↦ (measurable_pi_apply i).aemeasurable) (iIndepFun_pi fun _ ↦ aemeasurable_id)
+    (fun i ↦ (measurePreserving_eval (fun _ : κ ↦ μ) i).map_eq) hε
+
+/-- Product-measure specialization of the one-sided lower DKW–Massart inequality on `μ^κ`. -/
+theorem measureReal_pi_sSup_cdf_sub_empiricalCdfOfFintype_ge_le
+    {κ : Type*} [Fintype κ] [Nonempty κ] (μ : Measure ℝ) [IsProbabilityMeasure μ]
+    {ε : ℝ} (hε : 0 ≤ ε) :
+    (Measure.pi fun _ : κ ↦ μ).real
+        {x : κ → ℝ | ε ≤ sSup (Set.range fun t : ℝ ↦ cdf μ t - empiricalCdfOfFintype x t)} ≤
+      Real.exp (-2 * (Fintype.card κ : ℝ) * ε ^ 2) :=
+  measureReal_sSup_cdf_sub_empiricalCdfOfFintype_ge_le
+    (fun i ↦ (measurable_pi_apply i).aemeasurable) (iIndepFun_pi fun _ ↦ aemeasurable_id)
+    (fun i ↦ (measurePreserving_eval (fun _ : κ ↦ μ) i).map_eq) hε
+
+/-- Product-measure specialization of Massart's closed two-sided DKW inequality on `μ^κ`. -/
+theorem measureReal_pi_kolmogorovSmirnovDist_ge_le
+    {κ : Type*} [Fintype κ] [Nonempty κ] (μ : Measure ℝ) [IsProbabilityMeasure μ]
+    {ε : ℝ} (hε : 0 ≤ ε) :
+    (Measure.pi fun _ : κ ↦ μ).real
+        {x : κ → ℝ | ε ≤ kolmogorovSmirnovDist
+          (TauCeti.Probability.empiricalMeasureOfFintype x : Measure ℝ) μ} ≤
+      2 * Real.exp (-2 * (Fintype.card κ : ℝ) * ε ^ 2) :=
+  measureReal_kolmogorovSmirnovDist_ge_le
+    (fun i ↦ (measurable_pi_apply i).aemeasurable) (iIndepFun_pi fun _ ↦ aemeasurable_id)
+    (fun i ↦ (measurePreserving_eval (fun _ : κ ↦ μ) i).map_eq) hε
+
+/-- Product-measure specialization of Massart's strict two-sided DKW inequality on `μ^κ`. -/
+theorem measureReal_pi_kolmogorovSmirnovDist_gt_le
+    {κ : Type*} [Fintype κ] [Nonempty κ] (μ : Measure ℝ) [IsProbabilityMeasure μ]
+    {ε : ℝ} (hε : 0 ≤ ε) :
+    (Measure.pi fun _ : κ ↦ μ).real
+        {x : κ → ℝ | ε < kolmogorovSmirnovDist
+          (TauCeti.Probability.empiricalMeasureOfFintype x : Measure ℝ) μ} ≤
+      2 * Real.exp (-2 * (Fintype.card κ : ℝ) * ε ^ 2) :=
+  measureReal_kolmogorovSmirnovDist_gt_le
+    (fun i ↦ (measurable_pi_apply i).aemeasurable) (iIndepFun_pi fun _ ↦ aemeasurable_id)
+    (fun i ↦ (measurePreserving_eval (fun _ : κ ↦ μ) i).map_eq) hε
+
+end ConsolidatedDkw
+
+section Witnesses
+
+-- Non-vacuity witness: `n = 100`, `ε = 1 / 5` gives exceedance `≤ 2 * exp (-8) < 1`.
+example :
+    let U : Measure ℝ := _root_.ProbabilityTheory.unifMeasure
+    let _ : IsProbabilityMeasure U := _root_.ProbabilityTheory.isProbabilityMeasure_unifMeasure
+    (Measure.pi fun _ : Fin 100 ↦ U).real
+        {x : Fin 100 → ℝ | (1 / 5 : ℝ) ≤ kolmogorovSmirnovDist
+          (TauCeti.Probability.empiricalMeasureOfFintype x : Measure ℝ) U} ≤
+      2 * Real.exp (-8) ∧ 2 * Real.exp (-8) < 1 := by
+  let U : Measure ℝ := _root_.ProbabilityTheory.unifMeasure
+  have : IsProbabilityMeasure U := _root_.ProbabilityTheory.isProbabilityMeasure_unifMeasure
+  refine ⟨(measureReal_pi_kolmogorovSmirnovDist_ge_le (κ := Fin 100) U
+    (by positivity)).trans_eq (by simp only [Fintype.card_fin]; norm_num), ?_⟩
+  have he8 : (9 : ℝ) ≤ Real.exp 8 := by linarith [Real.add_one_le_exp (8 : ℝ)]
+  rw [show (-8 : ℝ) = -(8 : ℝ) from rfl, Real.exp_neg, inv_eq_one_div]
+  have := one_div_le_one_div_of_le (by norm_num) he8; linarith
+
+-- Sharpness witness for the exponent constant `2`: at `n = 1` and `ε = 1 / 2` under `Unif(0, 1)`,
+-- the one-sided exceedance probability is at least `1 / 2 > exp (-4 * 1 * (1 / 2)^2)`.
+example :
+    let U : Measure ℝ := _root_.ProbabilityTheory.unifMeasure
+    let _ : IsProbabilityMeasure U := _root_.ProbabilityTheory.isProbabilityMeasure_unifMeasure
+    (1 / 2 : ℝ) ≤ (Measure.pi fun _ : Fin 1 ↦ U).real
+        {x : Fin 1 → ℝ | ∃ t : ℝ, (1 / 2 : ℝ) ≤ empiricalCdfOfFintype x t - cdf U t} ∧
+      Real.exp (-4 * ((1 : ℕ) : ℝ) * (1 / 2 : ℝ) ^ 2) <
+        (Measure.pi fun _ : Fin 1 ↦ U).real
+          {x : Fin 1 → ℝ | ∃ t : ℝ, (1 / 2 : ℝ) ≤ empiricalCdfOfFintype x t - cdf U t} := by
+  let U : Measure ℝ := _root_.ProbabilityTheory.unifMeasure
+  have : IsProbabilityMeasure U := _root_.ProbabilityTheory.isProbabilityMeasure_unifMeasure
+  have hcdf_half : cdf U (1 / 2) = 1 / 2 := by
+    dsimp only [U]; rw [cdf_eq_real, measureReal_def, Measure.restrict_apply measurableSet_Iic,
+      show Set.Iic (1 / 2 : ℝ) ∩ Set.Ioo (0 : ℝ) 1 = Set.Ioc 0 (1 / 2) from by
+        ext x; simp only [Set.mem_inter_iff, Set.mem_Iic, Set.mem_Ioo, Set.mem_Ioc]
+        exact ⟨fun ⟨h1, h2, _⟩ ↦ ⟨h2, h1⟩, fun ⟨h2, h1⟩ ↦ ⟨h1, h2, by linarith⟩⟩,
+      Real.volume_Ioc, sub_zero, ENNReal.toReal_ofReal (by norm_num)]
+  have hsub : {x : Fin 1 → ℝ | x 0 ≤ 1 / 2} ⊆
+      {x : Fin 1 → ℝ | ∃ t : ℝ, (1 / 2 : ℝ) ≤ empiricalCdfOfFintype x t - cdf U t} := fun x hx ↦
+    ⟨1 / 2, by rw [empiricalCdfOfFintype_apply, Fintype.card_fin, Fin.sum_univ_one,
+      Set.indicator_of_mem (by simpa using hx : x 0 ∈ Set.Iic (1 / 2)), Pi.one_apply,
+      Nat.cast_one, inv_one, one_mul, hcdf_half]; norm_num⟩
+  have hval : (Measure.pi fun _ : Fin 1 ↦ U).real {x : Fin 1 → ℝ | x 0 ≤ 1 / 2} = 1 / 2 := by
+    change (Measure.pi fun _ : Fin 1 ↦ U).real ((fun x : Fin 1 → ℝ ↦ x 0) ⁻¹' Set.Iic (1 / 2)) =
+      1 / 2
+    rw [measureReal_def, ← Measure.map_apply (measurable_pi_apply 0) measurableSet_Iic,
+      (measurePreserving_eval (fun _ : Fin 1 ↦ U) 0).map_eq, ← measureReal_def,
+      ← cdf_eq_real, hcdf_half]
+  have hge := hval.symm.trans_le (measureReal_mono hsub)
+  have hexp : Real.exp (-4 * ((1 : ℕ) : ℝ) * (1 / 2 : ℝ) ^ 2) < 1 / 2 := by
+    rw [show (-4 * ((1 : ℕ) : ℝ) * (1 / 2 : ℝ) ^ 2) = -1 by norm_num, Real.exp_neg,
+      inv_lt_iff_one_lt_mul₀ (Real.exp_pos _)]
+    have h12 : (3 / 2 : ℝ) ≤ Real.exp (1 / 2 : ℝ) := by linarith [Real.add_one_le_exp (1 / 2 : ℝ)]
+    have h1 : (9 / 4 : ℝ) ≤ Real.exp 1 := by
+      rw [show (1 : ℝ) = 1 / 2 + 1 / 2 by norm_num, Real.exp_add]; nlinarith
+    linarith
+  exact ⟨hge, hexp.trans_le hge⟩
+
+end Witnesses
+end PaperLib.ProbabilityTheory
+
+namespace ProbabilityTheory
 /-- **Massart's tight Dvoretzky–Kiefer–Wolfowitz inequality** (Massart 1990, Theorem 1):
 for any Borel probability measure `μ` on `ℝ`, any nonempty finite index set `κ`, any independent
 `μ`-distributed measurable real random variables `X : κ → Ω → ℝ`, and every `ε ≥ 0`,
-$$
-  \mathbb{P}\!\left(
-    \varepsilon \le \mathrm{kolmogorovSmirnovDist}\!\left(\hat{P}_{X(\cdot)}, \mu\right)
-  \right)
-  \le 2 \exp\!\left(-2 |\kappa| \varepsilon^2\right).
-$$ -/
+`P.real {ω | ε ≤ kolmogorovSmirnovDist (empiricalMeasureOfFintype (X · ω)) μ} ≤
+2 * exp (-2 * |κ| * ε ^ 2)`. -/
 theorem dvoretzkyKieferWolfowitz_massart {Ω κ : Type*} [MeasurableSpace Ω]
     [Fintype κ] [Nonempty κ] {P : Measure Ω} [IsProbabilityMeasure P]
     {μ : Measure ℝ} [IsProbabilityMeasure μ] {X : κ → Ω → ℝ}
@@ -1088,117 +1460,18 @@ theorem dvoretzkyKieferWolfowitz_massart {Ω κ : Type*} [MeasurableSpace Ω]
     {ε : ℝ} (hε : 0 ≤ ε) :
     P.real {ω | ε ≤ kolmogorovSmirnovDist
         (TauCeti.Probability.empiricalMeasureOfFintype (fun i ↦ X i ω) : Measure ℝ) μ} ≤
-      2 * Real.exp (-2 * (Fintype.card κ : ℝ) * ε ^ 2) := by
-  have : IsProbabilityMeasure unifMeasure := isProbabilityMeasure_unifMeasure
-  let n : ℕ := Fintype.card κ
-  have : NeZero n := ⟨Fintype.card_pos.ne'⟩
-  let e : Fin n ≃ κ := (Fintype.equivFin κ).symm
-  let U : Measure (Fin n → ℝ) := Measure.pi (fun _ : Fin n ↦ unifMeasure)
-  let Xe : Ω → Fin n → ℝ := fun ω r ↦ X (e r) ω
-  have hXe_meas : Measurable Xe := measurable_pi_iff.mpr fun r ↦ hmeas (e r)
-  have hXe_indep : iIndepFun (fun r ω ↦ X (e r) ω) P := hindep.precomp e.injective
-  have hXe_map : P.map Xe = Measure.pi (fun _ : Fin n ↦ μ) := by
-    rw [(ProbabilityTheory.iIndepFun_iff_map_fun_eq_pi_map
-      (fun r ↦ (hmeas (e r)).aemeasurable)).mp hXe_indep]
-    exact congrArg Measure.pi (funext fun r ↦ hmap (e r))
-  let Qmap : (Fin n → ℝ) → Fin n → ℝ := fun u r ↦ μ.quantile (u r)
-  have hQ_mp : MeasurePreserving Qmap U (Measure.pi (fun _ : Fin n ↦ μ)) :=
-    MeasureTheory.measurePreserving_pi (fun _ : Fin n ↦ unifMeasure) (fun _ : Fin n ↦ μ)
-      (fun _ ↦ Measure.measurePreserving_quantile μ)
-  let KS : (Fin n → ℝ) → ℝ := fun x ↦
-    kolmogorovSmirnovDist (TauCeti.Probability.empiricalMeasureOfFintype x : Measure ℝ) μ
-  have hKS_meas : Measurable KS :=
-    measurable_kolmogorovSmirnovDist_empiricalMeasureOfFintype μ
-  have hKS_eq : ∀ ω, kolmogorovSmirnovDist
-      (TauCeti.Probability.empiricalMeasureOfFintype (fun i ↦ X i ω) : Measure ℝ) μ =
-      KS (Xe ω) := fun ω ↦ by
-    dsimp only [KS, Xe]
-    have hcomp := TauCeti.Probability.empiricalMeasureOfFintype_comp_equiv e (fun i ↦ X i ω)
-    exact congrArg (fun ν : ProbabilityMeasure ℝ ↦
-      kolmogorovSmirnovDist (ν : Measure ℝ) μ) hcomp.symm
-  have htransfer : P.real {ω | ε ≤ kolmogorovSmirnovDist
-        (TauCeti.Probability.empiricalMeasureOfFintype (fun i ↦ X i ω) : Measure ℝ) μ} =
-      U.real {u : Fin n → ℝ | ε ≤ KS (Qmap u)} := by
-    have hset : {ω | ε ≤ kolmogorovSmirnovDist
-        (TauCeti.Probability.empiricalMeasureOfFintype (fun i ↦ X i ω) : Measure ℝ) μ} =
-        Xe ⁻¹' {x : Fin n → ℝ | ε ≤ KS x} := by
-      ext ω; exact show (ε ≤ _) ↔ (ε ≤ KS (Xe ω)) by rw [hKS_eq ω]
-    have hB : MeasurableSet {x : Fin n → ℝ | ε ≤ KS x} :=
-      measurableSet_le measurable_const hKS_meas
-    rw [hset, ← map_measureReal_apply hXe_meas hB, hXe_map, ← hQ_mp.map_eq,
-      map_measureReal_apply hQ_mp.measurable hB]
-    rfl
-  rw [htransfer]
-  let Dminus : (Fin n → ℝ) → ℝ := fun u ↦
-    sSup ((fun t : ℝ ↦ t - empiricalCdfOfFintype u t) '' Icc (0 : ℝ) 1)
-  let Dplus : (Fin n → ℝ) → ℝ := fun u ↦
-    sSup ((fun t : ℝ ↦ empiricalCdfOfFintype u t - t) '' Icc (0 : ℝ) 1)
-  have hKS_le : ∀ u : Fin n → ℝ, (∀ r : Fin n, u r ∈ Ioo (0 : ℝ) 1) →
-      KS (Qmap u) ≤ max (Dminus u) (Dplus u) := fun u hu ↦ by
-    have hbdd_m : BddAbove ((fun t : ℝ ↦ t - empiricalCdfOfFintype u t) '' Icc (0 : ℝ) 1) :=
-      ⟨1, by rintro _ ⟨t, ht, rfl⟩; linarith [ht.2, empiricalCdfOfFintype_nonneg u t]⟩
-    have hbdd_p : BddAbove ((fun t : ℝ ↦ empiricalCdfOfFintype u t - t) '' Icc (0 : ℝ) 1) :=
-      ⟨1, by rintro _ ⟨t, ht, rfl⟩; linarith [ht.1, empiricalCdfOfFintype_le_one u t]⟩
-    dsimp only [KS]
-    rw [kolmogorovSmirnovDist_le_iff]
-    intro x
-    let t : ℝ := cdf μ x
-    have ht_mem : t ∈ Icc (0 : ℝ) 1 := ⟨cdf_nonneg μ x, cdf_le_one μ x⟩
-    have hF_eq : cdf (TauCeti.Probability.empiricalMeasureOfFintype (Qmap u) : Measure ℝ) x =
-        empiricalCdfOfFintype u t := by
-      change empiricalCdfOfFintype (Qmap u) x = empiricalCdfOfFintype u t
-      rw [empiricalCdfOfFintype_apply, empiricalCdfOfFintype_apply]
-      congr 1; refine Finset.sum_congr rfl fun r _ ↦ ?_
-      have hiff : μ.quantile (u r) ≤ x ↔ u r ≤ t :=
-        Measure.quantile_le_iff μ (hu r).1 (hu r).2
-      by_cases h : u r ≤ t <;> simp [Set.indicator, Qmap, h, hiff]
-    rw [hF_eq, abs_le]
-    constructor
-    · have := le_csSup hbdd_m ⟨t, ht_mem, rfl⟩; linarith [le_max_left (Dminus u) (Dplus u)]
-    · have := le_csSup hbdd_p ⟨t, ht_mem, rfl⟩; linarith [le_max_right (Dminus u) (Dplus u)]
-  let eRefl : (Fin n → ℝ) ≃ᵐ (Fin n → ℝ) :=
-    MeasurableEquiv.piCongrRight (fun _ : Fin n ↦ MeasurableEquiv.subLeft (1 : ℝ))
-  have he_mp : MeasurePreserving eRefl U U :=
-    MeasureTheory.measurePreserving_pi (fun _ : Fin n ↦ unifMeasure) (fun _ : Fin n ↦ unifMeasure)
-      (fun _ ↦ measurePreserving_one_sub_unifMeasure)
-  have hsub : {u : Fin n → ℝ | ε ≤ KS (Qmap u)} ⊆
-      {u : Fin n → ℝ | ε ≤ Dminus u} ∪ (eRefl ⁻¹' {u : Fin n → ℝ | ε ≤ Dminus u}) ∪
-      {u : Fin n → ℝ | ¬ ∀ r : Fin n, u r ∈ Ioo (0 : ℝ) 1} := by
-    intro u hu
-    by_cases hall : ∀ r : Fin n, u r ∈ Ioo (0 : ℝ) 1
-    · rcases le_max_iff.mp (hu.trans (hKS_le u hall)) with h1 | h2
-      · exact Or.inl (Or.inl h1)
-      · exact Or.inl (Or.inr (h2.trans (sup_empiricalCdf_sub_le_reflect u hall)))
-    · exact Or.inr hall
-  have hnull : U.real {u : Fin n → ℝ | ¬ ∀ r : Fin n, u r ∈ Ioo (0 : ℝ) 1} = 0 := by
-    rw [Measure.real, show U {u : Fin n → ℝ | ¬ ∀ r : Fin n, u r ∈ Ioo (0 : ℝ) 1} = 0 from by
-      simpa [ae_iff] using ae_mem_Ioo_pi n, ENNReal.toReal_zero]
-  have hrefl_eq : U.real (eRefl ⁻¹' {u : Fin n → ℝ | ε ≤ Dminus u}) =
-      U.real {u : Fin n → ℝ | ε ≤ Dminus u} := by
-    rw [Measure.real, Measure.real, he_mp.measure_preimage_emb eRefl.measurableEmbedding]
-  have h1 := measureReal_sup_sub_empiricalCdf_ge_le (n := n) hε
-  calc U.real {u : Fin n → ℝ | ε ≤ KS (Qmap u)}
-      ≤ U.real ({u : Fin n → ℝ | ε ≤ Dminus u} ∪ (eRefl ⁻¹' {u : Fin n → ℝ | ε ≤ Dminus u}) ∪
-          {u : Fin n → ℝ | ¬ ∀ r : Fin n, u r ∈ Ioo (0 : ℝ) 1}) := measureReal_mono hsub
-    _ ≤ U.real ({u : Fin n → ℝ | ε ≤ Dminus u} ∪ (eRefl ⁻¹' {u : Fin n → ℝ | ε ≤ Dminus u})) +
-          U.real {u : Fin n → ℝ | ¬ ∀ r : Fin n, u r ∈ Ioo (0 : ℝ) 1} :=
-        measureReal_union_le _ _
-    _ ≤ U.real {u : Fin n → ℝ | ε ≤ Dminus u} +
-          U.real (eRefl ⁻¹' {u : Fin n → ℝ | ε ≤ Dminus u}) := by
-        rw [hnull, add_zero]; exact measureReal_union_le _ _
-    _ = 2 * U.real {u : Fin n → ℝ | ε ≤ Dminus u} := by rw [hrefl_eq]; ring
-    _ ≤ 2 * Real.exp (-2 * (n : ℝ) * ε ^ 2) := by linarith
+      2 * Real.exp (-2 * (Fintype.card κ : ℝ) * ε ^ 2) :=
+  PaperLib.ProbabilityTheory.measureReal_kolmogorovSmirnovDist_ge_le
+    (fun i ↦ (hmeas i).aemeasurable) hindep hmap hε
 
 /-- Massart's tight Dvoretzky–Kiefer–Wolfowitz confidence radius at sample size `n` and failure
 probability `δ`: $\eta_n(\delta) = \sqrt{\log(2 / \delta) / (2 n)}$. -/
-def dkwRadius (n : ℕ) (δ : ℝ) : ℝ :=
-  Real.sqrt (Real.log (2 / δ) / (2 * (n : ℝ)))
+@[expose] def dkwRadius (n : ℕ) (δ : ℝ) : ℝ := Real.sqrt (Real.log (2 / δ) / (2 * (n : ℝ)))
 
 lemma dkwRadius_def (n : ℕ) (δ : ℝ) :
     dkwRadius n δ = Real.sqrt (Real.log (2 / δ) / (2 * (n : ℝ))) := rfl
 
-lemma dkwRadius_nonneg (n : ℕ) (δ : ℝ) : 0 ≤ dkwRadius n δ :=
-  Real.sqrt_nonneg _
+lemma dkwRadius_nonneg (n : ℕ) (δ : ℝ) : 0 ≤ dkwRadius n δ := Real.sqrt_nonneg _
 
 /-- Calibration of `dkwRadius`: for any Borel probability measure `μ` on `ℝ`, any nonempty finite
 sample of i.i.d. `μ`-distributed real random variables `(X_i)_{i ∈ κ}`, and any `δ ∈ (0, 2]`,
@@ -1215,15 +1488,9 @@ theorem measureReal_kolmogorovSmirnovDist_ge_dkwRadius_le {Ω κ : Type*} [Measu
   have hlog : 0 ≤ Real.log (2 / δ) := Real.log_nonneg ((one_le_div hδ0).mpr hδ2)
   refine (dvoretzkyKieferWolfowitz_massart hmeas hindep hmap
     (dkwRadius_nonneg (Fintype.card κ) δ)).trans_eq ?_
-  rw [dkwRadius_def, Real.sq_sqrt (by positivity)]
-  have hexp : -2 * (Fintype.card κ : ℝ) * (Real.log (2 / δ) / (2 * (Fintype.card κ : ℝ))) =
-      Real.log (δ / 2) := by
-    have h1 : -2 * (Fintype.card κ : ℝ) * (Real.log (2 / δ) / (2 * (Fintype.card κ : ℝ))) =
-        -Real.log (2 / δ) := by field_simp
-    rw [h1, ← Real.log_inv, inv_div]
-  rw [hexp, Real.exp_log (by positivity)]
+  rw [dkwRadius_def, Real.sq_sqrt (by positivity),
+    show -2 * (Fintype.card κ : ℝ) * (Real.log (2 / δ) / (2 * (Fintype.card κ : ℝ))) =
+      -Real.log (2 / δ) by field_simp, ← Real.log_inv, inv_div, Real.exp_log (by positivity)]
   ring
-
-end TwoSidedDKW
 
 end ProbabilityTheory

@@ -84,6 +84,9 @@ All results are proved unconditionally under standard Lean axioms:
   Applications*, World Scientific, 2010, doi:10.1142/7170, ISBN 978-981-283-844-5.
 * A. Ben-Israel and T. N. E. Greville, *Generalized Inverses: Theory and Applications*, 2nd ed.,
   Springer, 2003, doi:10.1007/b97366, ISBN 978-0-387-00293-4.
+* Gregor Dolinar, Dijana Ilišević, Bojan Kuzma, Janko Marovt, *Bi-monotone maps on the set of
+  all variance-covariance matrices with respect to minus partial order*, arXiv:2402.13083 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -107,10 +110,10 @@ variable {K m n : Type*} [Field K] [Fintype m] [Fintype n]
 `{1}`-inverse `G : Matrix n m K` satisfying `A * G * A = A`. -/
 theorem exists_isInnerInverse (A : Matrix m n K) : ∃ G : Matrix n m K, A.IsInnerInverse G := by
   classical
-  obtain ⟨g, hg⟩ := LinearMap.exists_comp_comp_eq_self A.toLin'
+  obtain ⟨g, hg⟩ := LinearMap.exists_comp_comp_eq_self A.mulVecLin
   refine ⟨LinearMap.toMatrix' g, isInnerInverse_iff.mpr ?_⟩
   have hmat := congrArg LinearMap.toMatrix' hg
-  rw [LinearMap.toMatrix'_comp, LinearMap.toMatrix'_comp, LinearMap.toMatrix'_toLin',
+  rw [LinearMap.toMatrix'_comp, LinearMap.toMatrix'_comp, Matrix.toMatrix'_mulVecLin,
     ← Matrix.mul_assoc] at hmat
   exact hmat
 
@@ -128,8 +131,8 @@ theorem exists_mul_eq_one_of_rank_eq_card {k : Type*} [Fintype k] [DecidableEq k
     ∃ X : Matrix k m K, X * L = 1 := by
   obtain ⟨X, hX⟩ := exists_isInnerInverse L
   have hinj : Function.Injective L.mulVec := L.rank_eq_card_iff_mulVec_injective.mp hL
-  refine ⟨X, Matrix.toLin'.injective (LinearMap.ext fun v ↦ hinj ?_)⟩
-  simp only [Matrix.toLin'_apply, one_mulVec]
+  refine ⟨X, Matrix.mulVecLin_injective (LinearMap.ext fun v ↦ hinj ?_)⟩
+  simp only [Matrix.mulVecLin_apply, one_mulVec]
   rw [mulVec_mulVec, ← Matrix.mul_assoc, hX.mul_mul_eq_self]
 
 /-- Over a field `K`, every matrix `R₀ : Matrix k n K` of full row rank `R₀.rank = Fintype.card k`
@@ -740,14 +743,6 @@ section FieldRankAux
 
 variable {K m n : Type*} [Field K] [Fintype n]
 
-private lemma eq_zero_of_rank_eq_zero {M : Matrix m n K} (hM : M.rank = 0) : M = 0 := by
-  have hbot : LinearMap.range M.mulVecLin = ⊥ := Submodule.finrank_eq_zero.mp hM
-  have hlin : M.mulVecLin = 0 := LinearMap.range_eq_bot.mp hbot
-  classical
-  ext i j
-  have hij := congrFun (LinearMap.congr_fun hlin (Pi.single j 1)) i
-  simpa [mulVec_single] using hij
-
 private lemma rank_sub_of_range_eq_sup_and_disjoint {A B : Matrix m n K}
     (h : LinearMap.range B.mulVecLin =
       LinearMap.range A.mulVecLin ⊔ LinearMap.range (B - A).mulVecLin ∧
@@ -755,10 +750,8 @@ private lemma rank_sub_of_range_eq_sup_and_disjoint {A B : Matrix m n K}
     (B - A).rank + A.rank = B.rank := by
   have hsum := Submodule.finrank_sup_add_finrank_inf_eq
     (LinearMap.range A.mulVecLin) (LinearMap.range (B - A).mulVecLin)
-  rw [← h.1, h.2.eq_bot, finrank_bot, add_zero] at hsum
-  change Module.finrank K (LinearMap.range (B - A).mulVecLin) +
-    Module.finrank K (LinearMap.range A.mulVecLin) =
-    Module.finrank K (LinearMap.range B.mulVecLin)
+  rw [← h.1, h.2.eq_bot, finrank_bot, add_zero, finrank_range_mulVecLin,
+    finrank_range_mulVecLin, finrank_range_mulVecLin] at hsum
   omega
 
 end FieldRankAux
@@ -896,7 +889,7 @@ theorem MinusLE.eq_of_rank_eq {A B : Matrix m n K} (h : MinusLE A B) (hr : A.ran
     A = B := by
   have hsub := minusLE_iff_rank_sub.mp h
   have h0 : (B - A).rank = 0 := by omega
-  exact (sub_eq_zero.mp (eq_zero_of_rank_eq_zero h0)).symm
+  exact (sub_eq_zero.mp (rank_eq_zero_iff.mp h0)).symm
 
 /-- **Antisymmetry of Hartwig's minus order over fields.** If `MinusLE A B` and `MinusLE B A`,
 then `A = B`. -/

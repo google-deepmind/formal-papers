@@ -25,6 +25,11 @@ property (`Real.HasSignChangesOnIoi ... 3 1`) of `f_1 - f_t` and `f_t - f_0` on 
   strict sign changes `(+, -, +, -)` on `(0, ∞)` for `0 < t < 1`.
 - `ProbabilityTheory.hasSignChangesOnIoi_normTwoSidedExpAbsPDFReal_sub_zero`: `f_t - f_0` has `3`
   strict sign changes `(+, -, +, -)` on `(0, ∞)` for `0 < t < 1`.
+
+## References
+
+* James Melbourne, Michael Roysdon, Colin Tang, Tomasz Tkocz, *From simplex slicing to sharp
+  reverse Hölder inequalities*, arXiv:2505.00944 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

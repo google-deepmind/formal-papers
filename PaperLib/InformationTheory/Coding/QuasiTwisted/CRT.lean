@@ -66,6 +66,12 @@ extending `PaperLib.InformationTheory.Coding.QuasiTwisted.Quotient`:
   `InformationTheory.binaryCRTCode`, `InformationTheory.binaryCRTCompSubmodule`,
   `InformationTheory.binaryCRTBadSubmodule`, `InformationTheory.isCompl_binaryCRTCode`,
   `InformationTheory.not_isCompl_binaryCRTCode_bad`.
+
+## References
+
+* Kanat Abdukhalikov, Duy Ho, San Ling, Gyanendra K. Verma, *Linear Complementary Pairs of
+  Quasi-Cyclic and Quasi-Twisted Codes*, arXiv:2504.15231 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -171,8 +177,8 @@ noncomputable def polyQuotCRTEquiv {R ι : Type*} [CommRing R] [Fintype ι]
     (hf_prod : ∏ i, f i = P) :
     (R[X] ⧸ Ideal.span ({P} : Set R[X])) ≃ₐ[R]
       ((i : ι) → (R[X] ⧸ Ideal.span ({f i} : Set R[X]))) :=
-  AlgEquiv.ofRingEquiv
-    (f := (Ideal.quotEquivOfEq (by
+  AlgEquiv.ofCommutes
+    (e := (Ideal.quotEquivOfEq (by
         rw [← hf_prod, Ideal.iInf_span_singleton fun i j hij ↦ hf_cop hij])).trans
       (Ideal.quotientInfRingEquivPiQuotient (fun i : ι ↦ Ideal.span ({f i} : Set R[X]))
         fun _ _ hij ↦ (Ideal.isCoprime_span_singleton_iff _ _).mpr (hf_cop hij)))
@@ -384,7 +390,7 @@ noncomputable def polyQuotEquivAdjoin {F E : Type*} [Field F] [Field E] [Algebra
     ⟨fun _ _ hx ↦ polyQuotEvalAlgHom_injective hp hα (congrArg Subtype.val hx), fun y ↦ by
       have halg : IsAlgebraic F α := ⟨p, hp.ne_zero, hα⟩
       have hy : (y : E) ∈ Algebra.adjoin F ({α} : Set E) := by
-        rw [← IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic halg]; exact y.2
+        rw [← IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic halg]; exact y.property
       obtain ⟨g, hg⟩ := Algebra.adjoin_singleton_eq_range_aeval F α ▸ hy
       exact ⟨Ideal.Quotient.mk _ g, Subtype.ext hg⟩⟩
 
@@ -586,7 +592,7 @@ theorem mem_map_qtCRTModLinearEquiv_iff {R ι : Type*} [CommRing R] [Fintype ι]
   choose v hvM hv_eq using fun i ↦ (mem_qtConstituent_iff_crt hf_cop hf_prod).mp (hw i)
   refine ⟨∑ i : ι, crtIdempotent hf_cop hf_prod i • v i,
     M.sum_mem fun i _ ↦ M.smul_mem _ (hvM i), funext fun i ↦ funext fun j ↦ ?_⟩
-  rw [LinearEquiv.coe_coe, map_sum, Finset.sum_apply, Finset.sum_apply,
+  rw [LinearEquiv.coe_toLinearMap, map_sum, Finset.sum_apply, Finset.sum_apply,
     Finset.sum_eq_single i (fun k _ hki ↦ ?_) (fun hi ↦ absurd (Finset.mem_univ i) hi)]
   · rw [qtCRTModLinearEquiv_smul hf_cop hf_prod, Pi.smul_apply, smul_eq_mul,
       polyQuotCRTEquiv_crtIdempotent]
@@ -742,19 +748,19 @@ noncomputable def qtSubmoduleEquivPiConstituent {R ι : Type*} [CommRing R] [Fin
     (M.restrictScalars R) ≃ₗ[R]
       ((i : ι) → (qtConstituent (dvd_of_prod_eq hf_prod i) M).restrictScalars R) where
   toFun v i := ⟨qtCRTModLinearEquiv hf_cop hf_prod ℓ (v : Fin ℓ → _) i,
-    (mem_qtConstituent_iff_crt hf_cop hf_prod).mpr ⟨v, v.2, rfl⟩⟩
-  invFun y := ⟨(qtCRTModLinearEquiv hf_cop hf_prod ℓ).symm (fun i ↦ (y i).1), by
+    (mem_qtConstituent_iff_crt hf_cop hf_prod).mpr ⟨v, v.property, rfl⟩⟩
+  invFun y := ⟨(qtCRTModLinearEquiv hf_cop hf_prod ℓ).symm (fun i ↦ (y i).val), by
     obtain ⟨v, hv, hveq⟩ := Submodule.mem_map.mp
-      ((mem_map_qtCRTModLinearEquiv_iff hf_cop hf_prod M _).mpr fun i ↦ (y i).2)
+      ((mem_map_qtCRTModLinearEquiv_iff hf_cop hf_prod M _).mpr fun i ↦ (y i).property)
     have hinv := congrArg (qtCRTModLinearEquiv hf_cop hf_prod ℓ).symm hveq
-    rw [LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] at hinv; rwa [← hinv]⟩
+    rw [LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] at hinv; rwa [← hinv]⟩
   map_add' _ _ := by ext _ _; simp
   map_smul' _ _ := by ext _ _; simp
   left_inv _ := Subtype.ext ((qtCRTModLinearEquiv hf_cop hf_prod ℓ).symm_apply_apply _)
   right_inv y := by
     ext i j
     change qtCRTModLinearEquiv hf_cop hf_prod ℓ
-      ((qtCRTModLinearEquiv hf_cop hf_prod ℓ).symm (fun k ↦ (y k).1)) i j = _
+      ((qtCRTModLinearEquiv hf_cop hf_prod ℓ).symm (fun k ↦ (y k).val)) i j = _
     rw [(qtCRTModLinearEquiv hf_cop hf_prod ℓ).apply_symm_apply]
 
 /-- Defining equation for `qtSubmoduleEquivPiConstituent`. -/
@@ -767,7 +773,7 @@ theorem qtSubmoduleEquivPiConstituent_def {R ι : Type*} [CommRing R] [Fintype �
       (M.restrictScalars R) →
         ((i : ι) → (qtConstituent (dvd_of_prod_eq hf_prod i) M).restrictScalars R)) =
       fun v i ↦ ⟨qtCRTModLinearEquiv hf_cop hf_prod ℓ v i,
-        (mem_qtConstituent_iff_crt hf_cop hf_prod).mpr ⟨v, v.2, rfl⟩⟩ := (rfl)
+        (mem_qtConstituent_iff_crt hf_cop hf_prod).mpr ⟨v, v.property, rfl⟩⟩ := (rfl)
 
 @[simp, grind =]
 theorem qtSubmoduleEquivPiConstituent_apply {R ι : Type*} [CommRing R] [Fintype ι] {ℓ : ℕ}
@@ -809,7 +815,7 @@ theorem qtCodeEquivPiConstituent_def {R ι : Type*} [CommRing R] [Fintype ι]
         ((i : ι) → (qtConstituent (dvd_of_prod_eq hf_prod i) M).restrictScalars R)) =
       fun v i ↦ ⟨qtCRTModLinearEquiv hf_cop hf_prod ℓ (qtQuotLinearEquiv R m ℓ a v) i,
         (mem_qtConstituent_iff_crt hf_cop hf_prod).mpr
-          ⟨qtQuotLinearEquiv R m ℓ a v, mem_qtCodeOfSubmodule_iff.mp v.2, rfl⟩⟩ := (rfl)
+          ⟨qtQuotLinearEquiv R m ℓ a v, mem_qtCodeOfSubmodule_iff.mp v.property, rfl⟩⟩ := (rfl)
 
 @[simp, grind =]
 theorem qtCodeEquivPiConstituent_apply {R ι : Type*} [CommRing R] [Fintype ι]
@@ -859,7 +865,7 @@ theorem finrank_restrictScalars_eq_natDegree_mul_of_irreducible {F : Type*} [Fie
   let _ : Field (F[X] ⧸ Ideal.span ({p} : Set F[X])) := Ideal.Quotient.field _
   have _ := finiteDimensional_quotient_span_of_irreducible hp
   have hlin : U ≃ₗ[F] (U.restrictScalars F) :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩, invFun := fun x ↦ ⟨x.1, x.2⟩,
+    { toFun := fun x ↦ ⟨x.val, x.property⟩, invFun := fun x ↦ ⟨x.val, x.property⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   rw [← hlin.finrank_eq, ← Module.finrank_mul_finrank F (F[X] ⧸ Ideal.span ({p} : Set F[X])) U,

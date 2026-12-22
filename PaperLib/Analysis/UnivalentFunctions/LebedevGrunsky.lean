@@ -5,6 +5,7 @@ public import PaperLib.Analysis.Prestarlike.Basic
 public import PaperLib.Analysis.UnivalentFunctions.Grunsky
 
 import PaperLib.Analysis.UnivalentFunctions.GrunskyInequality
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.RingTheory.PowerSeries.Basic
 
@@ -43,6 +44,11 @@ and $\omega_{3,3}, \omega_{3,5}$ of $h = \mathrm{oddSqrtLift}\, f$ in terms of $
   `Complex.grunsky_oddSqrtLift_rel_three_five`,
   `Complex.grunskyCoeff_three_three_oddSqrtLift`,
   `Complex.grunskyCoeff_three_five_oddSqrtLift`: Lebedev's six polynomial relations.
+
+## References
+
+* Milutin Obradović, Nikola Tuneski, *Improvements of certain results of the class $\mathcal{S}$
+  of univalent functions*, arXiv:2411.13102 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

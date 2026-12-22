@@ -326,7 +326,7 @@ noncomputable def optHopCongestion [Fintype V] (G : SimpleGraph V) (c : Sym2 V �
       {μ : PMF (G.Walk s t) // ∀ p ∈ μ.support, (p.length : ℕ∞) ≤ h}),
     hopCongestionENN G c fun e ↦
       ∑ s : V, ∑ t : V,
-        if hst : 0 < D s t then ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).1 e
+        if hst : 0 < D s t then ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).val e
         else 0
 
 lemma optHopCongestion_def [Fintype V] (G : SimpleGraph V) (c : Sym2 V → ℝ) (h : ℕ∞)
@@ -337,7 +337,7 @@ lemma optHopCongestion_def [Fintype V] (G : SimpleGraph V) (c : Sym2 V → ℝ) 
         hopCongestionENN G c fun e ↦
           ∑ s : V, ∑ t : V,
             if hst : 0 < D s t then
-              ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).1 e
+              ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).val e
             else 0 := rfl
 
 private lemma optHopCongestion_le [Fintype V] (G : SimpleGraph V) (c : Sym2 V → ℝ) (h : ℕ∞)
@@ -346,14 +346,14 @@ private lemma optHopCongestion_le [Fintype V] (G : SimpleGraph V) (c : Sym2 V �
       {μ : PMF (G.Walk s t) // ∀ p ∈ μ.support, (p.length : ℕ∞) ≤ h}) :
     optHopCongestion G c h D ≤ hopCongestionENN G c fun e ↦
       ∑ s : V, ∑ t : V,
-        if hst : 0 < D s t then ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).1 e
+        if hst : 0 < D s t then ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).val e
         else 0 := by
   rw [optHopCongestion_def]
   exact iInf_le (fun R : ∀ s t : V, 0 < D s t →
       {μ : PMF (G.Walk s t) // ∀ p ∈ μ.support, (p.length : ℕ∞) ≤ h} ↦
     hopCongestionENN G c fun e ↦
       ∑ s : V, ∑ t : V,
-        if hst : 0 < D s t then ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).1 e
+        if hst : 0 < D s t then ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).val e
         else 0) R
 
 private lemma le_optHopCongestion_iff [Fintype V] {G : SimpleGraph V} {c : Sym2 V → ℝ}
@@ -364,7 +364,7 @@ private lemma le_optHopCongestion_iff [Fintype V] {G : SimpleGraph V} {c : Sym2 
         B ≤ hopCongestionENN G c fun e ↦
           ∑ s : V, ∑ t : V,
             if hst : 0 < D s t then
-              ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).1 e
+              ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).val e
             else 0 := by
   rw [optHopCongestion_def, le_iInf_iff]
 
@@ -376,7 +376,7 @@ private lemma mul_optHopCongestion_eq_iInf [Fintype V] (G : SimpleGraph V) (c : 
         a * hopCongestionENN G c fun e ↦
           ∑ s : V, ∑ t : V,
             if hst : 0 < D s t then
-              ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).1 e
+              ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).val e
             else 0 := by
   rw [optHopCongestion_def, ENNReal.mul_iInf_of_ne ha0 hatop]
 
@@ -387,8 +387,8 @@ theorem optHopCongestion_eq_top_of_lt_edist [Fintype V] (G : SimpleGraph V) (c :
     optHopCongestion G c h D = ⊤ := by
   rw [optHopCongestion_def, iInf_eq_top]
   intro R
-  obtain ⟨p, hp⟩ := (R s t hst).1.support_nonempty
-  exact absurd (p.edist_le.trans ((R s t hst).2 p hp)) hed.not_ge
+  obtain ⟨p, hp⟩ := (R s t hst).val.support_nonempty
+  exact absurd (p.edist_le.trans ((R s t hst).property p hp)) hed.not_ge
 
 /-- Any total `HopRoutingScheme` supported on `≤ h`-hop paths on active demand pairs upper-bounds
 `optHopCongestion G c h D`. -/
@@ -432,7 +432,7 @@ theorem optHopCongestion_anti_hop [Fintype V] (G : SimpleGraph V) (c : Sym2 V �
     optHopCongestion G c h₂ D ≤ optHopCongestion G c h₁ D := by
   rw [le_optHopCongestion_iff]
   exact fun R ↦ optHopCongestion_le G c h₂ D fun s t hst ↦
-    ⟨(R s t hst).1, fun p hp ↦ ((R s t hst).2 p hp).trans hh⟩
+    ⟨(R s t hst).val, fun p hp ↦ ((R s t hst).property p hp).trans hh⟩
 
 /-- Bypassing cycles shows that `optHopCongestion` stabilizes once `h ≥ Fintype.card V`. -/
 theorem optHopCongestion_eq_min_card [Fintype V] (G : SimpleGraph V) (c : Sym2 V → ℝ)
@@ -444,11 +444,11 @@ theorem optHopCongestion_eq_min_card [Fintype V] (G : SimpleGraph V) (c : Sym2 V
   classical
   let Rb : ∀ s t : V, 0 < D s t →
       {μ : PMF (G.Walk s t) // ∀ p ∈ μ.support, (p.length : ℕ∞) ≤ min h (Fintype.card V)} :=
-    fun s t hst ↦ ⟨(R s t hst).1.map Walk.bypass, fun p hp ↦ by
+    fun s t hst ↦ ⟨(R s t hst).val.map Walk.bypass, fun p hp ↦ by
       rw [PMF.support_map] at hp
       obtain ⟨q, hq, rfl⟩ := hp
       have h1 : ((q.bypass).length : ℕ∞) ≤ h :=
-        (Nat.cast_le.mpr (Walk.length_bypass_le_length q)).trans ((R s t hst).2 q hq)
+        (Nat.cast_le.mpr (Walk.length_bypass_le_length q)).trans ((R s t hst).property q hq)
       have h2 : (q.bypass).length < Fintype.card V := q.bypass_isPath.length_lt
       exact le_min h1 (Nat.cast_le.mpr h2.le)⟩
   refine (optHopCongestion_le G c (min h (Fintype.card V)) D Rb).trans
@@ -456,7 +456,7 @@ theorem optHopCongestion_eq_min_card [Fintype V] (G : SimpleGraph V) (c : Sym2 V
   refine ENNReal.div_le_div_right (Finset.sum_le_sum fun s _ ↦ Finset.sum_le_sum fun t _ ↦ ?_) _
   split_ifs with hst
   · gcongr
-    exact walkExpectedEdgeCount_bypass_le (R s t hst).1 e
+    exact walkExpectedEdgeCount_bypass_le (R s t hst).val e
   · exact le_rfl
 
 /-- Increasing the graph `G ≤ H` and edge capacities `c_G ≤ c_H` cannot increase
@@ -470,20 +470,20 @@ theorem optHopCongestion_mono_graph [Fintype V] {G H : SimpleGraph V} (hGH : G �
   intro R
   let RH : ∀ s t : V, 0 < D s t →
       {μ : PMF (H.Walk s t) // ∀ p ∈ μ.support, (p.length : ℕ∞) ≤ h} :=
-    fun s t hst ↦ ⟨(R s t hst).1.map (Walk.mapLe hGH), fun p hp ↦ by
+    fun s t hst ↦ ⟨(R s t hst).val.map (Walk.mapLe hGH), fun p hp ↦ by
       classical
       rw [PMF.support_map] at hp
       obtain ⟨q, hq, rfl⟩ := hp
-      simpa using (R s t hst).2 q hq⟩
+      simpa using (R s t hst).property q hq⟩
   refine (optHopCongestion_le H cH h D RH).trans ?_
   rw [hopCongestionENN_le_iff hcH]
   intro e heH
   by_cases heG : e ∈ G.edgeSet
   · have hflow :
         (∑ s : V, ∑ t : V, if hst : 0 < D s t then
-          ENNReal.ofReal (D s t) * walkExpectedEdgeCount (RH s t hst).1 e else 0) =
+          ENNReal.ofReal (D s t) * walkExpectedEdgeCount (RH s t hst).val e else 0) =
         (∑ s : V, ∑ t : V, if hst : 0 < D s t then
-          ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).1 e else 0) := by
+          ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).val e else 0) := by
       refine Finset.sum_congr rfl fun s _ ↦ Finset.sum_congr rfl fun t _ ↦ ?_
       split_ifs with hst
       · congr 1
@@ -495,16 +495,16 @@ theorem optHopCongestion_mono_graph [Fintype V] {G H : SimpleGraph V} (hGH : G �
     rw [hflow]
     have hbound := (hopCongestionENN_le_iff hcG).mp
       (le_rfl : hopCongestionENN G cG (fun e ↦ ∑ s : V, ∑ t : V, if hst : 0 < D s t then
-        ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).1 e else 0) ≤ _) e heG
+        ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).val e else 0) ≤ _) e heG
     refine hbound.trans ?_
     gcongr
     exact hc_le e heG
   · have hzero :
         (∑ s : V, ∑ t : V, if hst : 0 < D s t then
-          ENNReal.ofReal (D s t) * walkExpectedEdgeCount (RH s t hst).1 e else 0) = 0 := by
+          ENNReal.ofReal (D s t) * walkExpectedEdgeCount (RH s t hst).val e else 0) = 0 := by
       refine Finset.sum_eq_zero fun s _ ↦ Finset.sum_eq_zero fun t _ ↦ ?_
       split_ifs with hst
-      · have hw0 : walkExpectedEdgeCount (RH s t hst).1 e = 0 := by
+      · have hw0 : walkExpectedEdgeCount (RH s t hst).val e = 0 := by
           rw [walkExpectedEdgeCount_map, tsum_eq_zero_iff]
           intro q
           have hq0 : (q.mapLe hGH).edgeCount e = 0 := by
@@ -555,29 +555,29 @@ theorem sum_offDiag_le_optHopCongestion [Fintype V] [DecidableEq V] {G : SimpleG
     intro R
     set B : ℝ≥0∞ := hopCongestionENN G c fun e ↦
       ∑ s : V, ∑ t : V,
-        if hst : 0 < D s t then ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).1 e
+        if hst : 0 < D s t then ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).val e
         else 0
     have hsum_edges :
         ENNReal.ofReal (∑ s : V, ∑ t ∈ (Finset.univ : Finset V).erase s, max 0 (D s t)) ≤
           ∑ e ∈ G.edgeFinset, ∑ s : V, ∑ t : V,
             if hst : 0 < D s t then
-              ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).1 e
+              ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).val e
             else 0 := by
       have hpt : ∀ s t : V, t ≠ s →
           ENNReal.ofReal (max 0 (D s t)) ≤
             if hst : 0 < D s t then
-              ENNReal.ofReal (D s t) * ∑ e ∈ G.edgeFinset, walkExpectedEdgeCount (R s t hst).1 e
+              ENNReal.ofReal (D s t) * ∑ e ∈ G.edgeFinset, walkExpectedEdgeCount (R s t hst).val e
             else 0 := by
         intro s t hts
         by_cases hst : 0 < D s t
         · simp only [hst, ↓reduceDIte, max_eq_right hst.le]
-          have hsum_ge : 1 ≤ ∑ e ∈ G.edgeFinset, walkExpectedEdgeCount (R s t hst).1 e := by
+          have hsum_ge : 1 ≤ ∑ e ∈ G.edgeFinset, walkExpectedEdgeCount (R s t hst).val e := by
             simp_rw [walkExpectedEdgeCount_def]
             rw [← Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable]
             calc
-              1 = ∑' p : G.Walk s t, (R s t hst).1 p := ((R s t hst).1.tsum_coe).symm
+              1 = ∑' p : G.Walk s t, (R s t hst).val p := ((R s t hst).val.tsum_coe).symm
               _ ≤ ∑' p : G.Walk s t,
-                    ∑ e ∈ G.edgeFinset, (R s t hst).1 p * (p.edgeCount e : ℝ≥0∞) := by
+                    ∑ e ∈ G.edgeFinset, (R s t hst).val p * (p.edgeCount e : ℝ≥0∞) := by
                 refine tsum_le_tsum fun p ↦ ?_
                 rw [← Finset.mul_sum]
                 have hlen : 1 ≤ ∑ e ∈ G.edgeFinset, p.edgeCount e := by
@@ -596,26 +596,27 @@ theorem sum_offDiag_le_optHopCongestion [Fintype V] [DecidableEq V] {G : SimpleG
               exact ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ le_max_left _ _)
         _ ≤ ∑ s : V, ∑ t ∈ (Finset.univ : Finset V).erase s,
               if hst : 0 < D s t then
-                ENNReal.ofReal (D s t) * ∑ e ∈ G.edgeFinset, walkExpectedEdgeCount (R s t hst).1 e
+                ENNReal.ofReal (D s t) * ∑ e ∈ G.edgeFinset, walkExpectedEdgeCount (R s t hst).val e
               else 0 :=
             Finset.sum_le_sum fun s _ ↦ Finset.sum_le_sum fun t ht ↦
               hpt s t (Finset.ne_of_mem_erase ht)
         _ ≤ ∑ s : V, ∑ t : V,
               if hst : 0 < D s t then
-                ENNReal.ofReal (D s t) * ∑ e ∈ G.edgeFinset, walkExpectedEdgeCount (R s t hst).1 e
+                ENNReal.ofReal (D s t) * ∑ e ∈ G.edgeFinset, walkExpectedEdgeCount (R s t hst).val e
               else 0 :=
             Finset.sum_le_sum fun s _ ↦ Finset.sum_le_sum_of_subset (Finset.erase_subset _ _)
         _ = ∑ e ∈ G.edgeFinset, ∑ s : V, ∑ t : V,
               if hst : 0 < D s t then
-                ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).1 e
+                ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).val e
               else 0 := by
             have hpush : ∀ s t : V,
                 (if hst : 0 < D s t then
-                  ENNReal.ofReal (D s t) * ∑ e ∈ G.edgeFinset, walkExpectedEdgeCount (R s t hst).1 e
+                  ENNReal.ofReal (D s t) * ∑ e ∈ G.edgeFinset, walkExpectedEdgeCount
+                      (R s t hst).val e
                 else 0) =
                 ∑ e ∈ G.edgeFinset,
                   if hst : 0 < D s t then
-                    ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).1 e
+                    ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).val e
                   else 0 := fun s t ↦ by
               split_ifs with hst
               · rw [Finset.mul_sum]
@@ -624,18 +625,18 @@ theorem sum_offDiag_le_optHopCongestion [Fintype V] [DecidableEq V] {G : SimpleG
             have hswap : ∀ s : V,
                 (∑ t : V, ∑ e ∈ G.edgeFinset,
                   if hst : 0 < D s t then
-                    ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).1 e
+                    ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).val e
                   else 0) =
                 ∑ e ∈ G.edgeFinset, ∑ t : V,
                   if hst : 0 < D s t then
-                    ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).1 e
+                    ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).val e
                   else 0 := fun s ↦ Finset.sum_comm
             simp_rw [hswap]
             exact Finset.sum_comm
     refine hsum_edges.trans ?_
     have hedge_le : ∀ e ∈ G.edgeFinset,
         (∑ s : V, ∑ t : V, if hst : 0 < D s t then
-          ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).1 e else 0) ≤
+          ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).val e else 0) ≤
         B * ENNReal.ofReal cmax := by
       intro e he
       have he' : e ∈ G.edgeSet := mem_edgeFinset.mp he
@@ -655,7 +656,7 @@ theorem sum_offDiag_le_optHopCongestion [Fintype V] [DecidableEq V] {G : SimpleG
       exact_mod_cast hcard_nat
     calc
       (∑ e ∈ G.edgeFinset, ∑ s : V, ∑ t : V,
-          if hst : 0 < D s t then ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).1 e
+          if hst : 0 < D s t then ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t hst).val e
           else 0)
           ≤ ∑ _e ∈ G.edgeFinset, B * ENNReal.ofReal cmax := Finset.sum_le_sum hedge_le
       _ = (G.edgeFinset.card : ℝ≥0∞) * (B * ENNReal.ofReal cmax) := by
@@ -1044,7 +1045,7 @@ theorem hopCongestionENN_treeBasedRouting_le_half_mul_of_d1Demand [Fintype V]
     intro P
     set B : ℝ≥0∞ := hopCongestionENN G c fun e ↦
       ∑ s : V, ∑ t : V,
-        if hst : 0 < D s t then ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).1 e
+        if hst : 0 < D s t then ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).val e
         else 0
     by_cases hBtop : B = ⊤
     · rw [hBtop, ENNReal.mul_top ha0]
@@ -1053,7 +1054,7 @@ theorem hopCongestionENN_treeBasedRouting_le_half_mul_of_d1Demand [Fintype V]
       intro e he
       have hP : ∀ f ∈ G.edgeSet,
           (∑ s : V, ∑ t : V,
-            if hst : 0 < D s t then ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).1 f
+            if hst : 0 < D s t then ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).val f
             else 0) ≤ B * ENNReal.ofReal (c f) :=
         (hopCongestionENN_le_iff hc).mp (le_rfl : B ≤ B)
       have hstep1 :
@@ -1061,14 +1062,14 @@ theorem hopCongestionENN_treeBasedRouting_le_half_mul_of_d1Demand [Fintype V]
             ∑ f ∈ G.edgeFinset,
               (∑ s : V, ∑ t : V,
                 if hst : 0 < D s t then
-                  ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).1 f
+                  ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).val f
                 else 0) *
               (∑' T : G.PartialTreeEmbedding, 𝒯 T * (T.partialWalkEdgeCount e f : ℝ≥0∞)) := by
         have hterm : ∀ s t : V,
             ENNReal.ofReal (D s t) * walkExpectedEdgeCount (R s t) e ≤
               ∑ f ∈ G.edgeFinset,
                 (if hst : 0 < D s t then
-                  ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).1 f
+                  ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).val f
                 else 0) *
                 (∑' T : G.PartialTreeEmbedding, 𝒯 T * (T.partialWalkEdgeCount e f : ℝ≥0∞)) := by
           intro s t
@@ -1078,21 +1079,21 @@ theorem hopCongestionENN_treeBasedRouting_le_half_mul_of_d1Demand [Fintype V]
             have htree : ∀ T : G.PartialTreeEmbedding,
                 𝒯 T * (T.partialWalkEdgeCount e s(s, t) : ℝ≥0∞) ≤
                   ∑ f ∈ G.edgeFinset,
-                    walkExpectedEdgeCount (P s t hst).1 f *
+                    walkExpectedEdgeCount (P s t hst).val f *
                       (𝒯 T * (T.partialWalkEdgeCount e f : ℝ≥0∞)) := by
               intro T
               by_cases hT : T ∈ 𝒯.support
               · have hT' : T.vertices = Set.univ := hcomp T hT
                 have h1 : (T.partialWalkEdgeCount e s(s, t) : ℝ≥0∞) ≤
-                    ∑' p : G.Walk s t, (P s t hst).1 p *
+                    ∑' p : G.Walk s t, (P s t hst).val p *
                       ∑ f ∈ G.edgeFinset,
                         (p.edgeCount f : ℝ≥0∞) * (T.partialWalkEdgeCount e f : ℝ≥0∞) := by
                   calc
                     (T.partialWalkEdgeCount e s(s, t) : ℝ≥0∞)
                         = ∑' p : G.Walk s t,
-                            (P s t hst).1 p * (T.partialWalkEdgeCount e s(s, t) : ℝ≥0∞) := by
-                          rw [ENNReal.tsum_mul_right, (P s t hst).1.tsum_coe, one_mul]
-                    _ ≤ ∑' p : G.Walk s t, (P s t hst).1 p *
+                            (P s t hst).val p * (T.partialWalkEdgeCount e s(s, t) : ℝ≥0∞) := by
+                          rw [ENNReal.tsum_mul_right, (P s t hst).val.tsum_coe, one_mul]
+                    _ ≤ ∑' p : G.Walk s t, (P s t hst).val p *
                           ∑ f ∈ G.edgeFinset,
                             (p.edgeCount f : ℝ≥0∞) * (T.partialWalkEdgeCount e f : ℝ≥0∞) := by
                           refine tsum_le_tsum fun p ↦ ?_
@@ -1105,17 +1106,17 @@ theorem hopCongestionENN_treeBasedRouting_le_half_mul_of_d1Demand [Fintype V]
                           exact_mod_cast hle
                 calc
                   𝒯 T * (T.partialWalkEdgeCount e s(s, t) : ℝ≥0∞)
-                      ≤ 𝒯 T * ∑' p : G.Walk s t, (P s t hst).1 p *
+                      ≤ 𝒯 T * ∑' p : G.Walk s t, (P s t hst).val p *
                           ∑ f ∈ G.edgeFinset,
                             (p.edgeCount f : ℝ≥0∞) * (T.partialWalkEdgeCount e f : ℝ≥0∞) := by
                         gcongr
                   _ = ∑' p : G.Walk s t, ∑ f ∈ G.edgeFinset,
-                        𝒯 T * ((P s t hst).1 p *
+                        𝒯 T * ((P s t hst).val p *
                           ((p.edgeCount f : ℝ≥0∞) * (T.partialWalkEdgeCount e f : ℝ≥0∞))) := by
                       rw [← ENNReal.tsum_mul_left]
                       refine tsum_congr fun p ↦ ?_
                       rw [Finset.mul_sum, Finset.mul_sum]
-                  _ = ∑ f ∈ G.edgeFinset, walkExpectedEdgeCount (P s t hst).1 f *
+                  _ = ∑ f ∈ G.edgeFinset, walkExpectedEdgeCount (P s t hst).val f *
                         (𝒯 T * (T.partialWalkEdgeCount e f : ℝ≥0∞)) := by
                       rw [Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable]
                       refine Finset.sum_congr rfl fun f _ ↦ ?_
@@ -1126,12 +1127,12 @@ theorem hopCongestionENN_treeBasedRouting_le_half_mul_of_d1Demand [Fintype V]
               ENNReal.ofReal (D s t) *
                   ∑' T : G.PartialTreeEmbedding, 𝒯 T * (T.partialWalkEdgeCount e s(s, t) : ℝ≥0∞)
                   ≤ ENNReal.ofReal (D s t) * ∑' T : G.PartialTreeEmbedding,
-                      ∑ f ∈ G.edgeFinset, walkExpectedEdgeCount (P s t hst).1 f *
+                      ∑ f ∈ G.edgeFinset, walkExpectedEdgeCount (P s t hst).val f *
                         (𝒯 T * (T.partialWalkEdgeCount e f : ℝ≥0∞)) := by
                     gcongr
                     exact htree _
               _ = ∑ f ∈ G.edgeFinset,
-                    (ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).1 f) *
+                    (ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).val f) *
                       ∑' T : G.PartialTreeEmbedding,
                         𝒯 T * (T.partialWalkEdgeCount e f : ℝ≥0∞) := by
                   rw [Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable, Finset.mul_sum]
@@ -1143,38 +1144,38 @@ theorem hopCongestionENN_treeBasedRouting_le_half_mul_of_d1Demand [Fintype V]
           hopFlowENN G D R e
               ≤ ∑ s : V, ∑ t : V, ∑ f ∈ G.edgeFinset,
                   (if hst : 0 < D s t then
-                    ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).1 f
+                    ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).val f
                   else 0) *
                   (∑' T : G.PartialTreeEmbedding, 𝒯 T * (T.partialWalkEdgeCount e f : ℝ≥0∞)) :=
                 Finset.sum_le_sum fun s _ ↦ Finset.sum_le_sum fun t _ ↦ hterm s t
           _ = ∑ f ∈ G.edgeFinset,
                 (∑ s : V, ∑ t : V, if hst : 0 < D s t then
-                  ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).1 f
+                  ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).val f
                 else 0) *
                 (∑' T : G.PartialTreeEmbedding, 𝒯 T * (T.partialWalkEdgeCount e f : ℝ≥0∞)) := by
               rw [Finset.sum_comm]
               have hswap : ∑ t : V, ∑ s : V, ∑ f ∈ G.edgeFinset,
                     (if hst : 0 < D s t then
-                      ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).1 f
+                      ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).val f
                     else 0) *
                     (∑' T : G.PartialTreeEmbedding,
                       𝒯 T * (T.partialWalkEdgeCount e f : ℝ≥0∞)) =
                   ∑ f ∈ G.edgeFinset, ∑ s : V, ∑ t : V,
                     (if hst : 0 < D s t then
-                      ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).1 f
+                      ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).val f
                     else 0) *
                     (∑' T : G.PartialTreeEmbedding,
                       𝒯 T * (T.partialWalkEdgeCount e f : ℝ≥0∞)) := by
                 have hinner : ∀ t : V,
                     ∑ s : V, ∑ f ∈ G.edgeFinset,
                       (if hst : 0 < D s t then
-                        ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).1 f
+                        ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).val f
                       else 0) *
                       (∑' T : G.PartialTreeEmbedding,
                         𝒯 T * (T.partialWalkEdgeCount e f : ℝ≥0∞)) =
                     ∑ f ∈ G.edgeFinset, ∑ s : V,
                       (if hst : 0 < D s t then
-                        ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).1 f
+                        ENNReal.ofReal (D s t) * walkExpectedEdgeCount (P s t hst).val f
                       else 0) *
                       (∑' T : G.PartialTreeEmbedding,
                         𝒯 T * (T.partialWalkEdgeCount e f : ℝ≥0∞)) := fun t ↦ Finset.sum_comm
@@ -1378,17 +1379,17 @@ theorem exists_nontrivial_hopObliviousRouting_top_fin_two :
       simp [hopFlowENN_def, Fin.sum_univ_two, h00, h01, h10, h11]
     have h01_le : ENNReal.ofReal (D 0 1) ≤
         (if h01 : 0 < D 0 1 then
-          ENNReal.ofReal (D 0 1) * walkExpectedEdgeCount (P 0 1 h01).1 s(0, 1)
+          ENNReal.ofReal (D 0 1) * walkExpectedEdgeCount (P 0 1 h01).val s(0, 1)
         else 0) := by
       by_cases h01 : 0 < D 0 1
       · simp only [h01, ↓reduceDIte]
-        have hge : 1 ≤ walkExpectedEdgeCount (P 0 1 h01).1 s(0, 1) := by
+        have hge : 1 ≤ walkExpectedEdgeCount (P 0 1 h01).val s(0, 1) := by
           rw [walkExpectedEdgeCount_def]
           calc
-            1 = ∑' p : (completeGraph (Fin 2)).Walk 0 1, (P 0 1 h01).1 p :=
-                ((P 0 1 h01).1.tsum_coe).symm
+            1 = ∑' p : (completeGraph (Fin 2)).Walk 0 1, (P 0 1 h01).val p :=
+                ((P 0 1 h01).val.tsum_coe).symm
             _ ≤ ∑' p : (completeGraph (Fin 2)).Walk 0 1,
-                  (P 0 1 h01).1 p * (p.edgeCount s(0, 1) : ℝ≥0∞) := by
+                  (P 0 1 h01).val p * (p.edgeCount s(0, 1) : ℝ≥0∞) := by
                 refine tsum_le_tsum fun p ↦ le_mul_of_one_le_right' ?_
                 exact_mod_cast one_le_edgeCount_of_mem_edges (mem_edges_top_fin2 (by decide) p)
         exact le_mul_of_one_le_right' hge
@@ -1396,17 +1397,17 @@ theorem exists_nontrivial_hopObliviousRouting_top_fin_two :
         simp [hd0]
     have h10_le : ENNReal.ofReal (D 1 0) ≤
         (if h10 : 0 < D 1 0 then
-          ENNReal.ofReal (D 1 0) * walkExpectedEdgeCount (P 1 0 h10).1 s(0, 1)
+          ENNReal.ofReal (D 1 0) * walkExpectedEdgeCount (P 1 0 h10).val s(0, 1)
         else 0) := by
       by_cases h10 : 0 < D 1 0
       · simp only [h10, ↓reduceDIte]
-        have hge : 1 ≤ walkExpectedEdgeCount (P 1 0 h10).1 s(0, 1) := by
+        have hge : 1 ≤ walkExpectedEdgeCount (P 1 0 h10).val s(0, 1) := by
           rw [walkExpectedEdgeCount_def]
           calc
-            1 = ∑' p : (completeGraph (Fin 2)).Walk 1 0, (P 1 0 h10).1 p :=
-                ((P 1 0 h10).1.tsum_coe).symm
+            1 = ∑' p : (completeGraph (Fin 2)).Walk 1 0, (P 1 0 h10).val p :=
+                ((P 1 0 h10).val.tsum_coe).symm
             _ ≤ ∑' p : (completeGraph (Fin 2)).Walk 1 0,
-                  (P 1 0 h10).1 p * (p.edgeCount s(0, 1) : ℝ≥0∞) := by
+                  (P 1 0 h10).val p * (p.edgeCount s(0, 1) : ℝ≥0∞) := by
                 refine tsum_le_tsum fun p ↦ le_mul_of_one_le_right' ?_
                 exact_mod_cast one_le_edgeCount_of_mem_edges (mem_edges_top_fin2 (by decide) p)
         exact le_mul_of_one_le_right' hge
@@ -1417,10 +1418,10 @@ theorem exists_nontrivial_hopObliviousRouting_top_fin_two :
     calc
       ENNReal.ofReal (D 0 1) + ENNReal.ofReal (D 1 0)
           ≤ (if h01 : 0 < D 0 1 then
-              ENNReal.ofReal (D 0 1) * walkExpectedEdgeCount (P 0 1 h01).1 s(0, 1)
+              ENNReal.ofReal (D 0 1) * walkExpectedEdgeCount (P 0 1 h01).val s(0, 1)
             else 0) +
             (if h10 : 0 < D 1 0 then
-              ENNReal.ofReal (D 1 0) * walkExpectedEdgeCount (P 1 0 h10).1 s(0, 1)
+              ENNReal.ofReal (D 1 0) * walkExpectedEdgeCount (P 1 0 h10).val s(0, 1)
             else 0) := add_le_add h01_le h10_le
       _ ≤ _ := add_le_add le_add_self le_self_add
 

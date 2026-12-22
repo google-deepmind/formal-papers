@@ -34,6 +34,12 @@ matching (`BSpline.derivJumpAt_eq_zero_of_add_mult_le_degree`), linear independe
   `BSpline.derivJumpAt_eq_zero_of_add_mult_le_degree`,
   `BSpline.linearIndependent_clampedBasisFun`, `BSpline.finrank_splineSpace`,
   `BSpline.splineSpaceBasis`, `BSpline.mem_splineSpace_iff_isPiecewisePolySpline`
+
+## References
+
+* Antonella Falini, Carlotta Giannelli, Tadej Kanduc, Maria Lucia Sampoli, Alessandra Sestini,
+  *An adaptive IGA-BEM with hierarchical B-splines based on quasi-interpolation quadrature
+  schemes*, arXiv:1807.03563 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -820,13 +826,13 @@ theorem mem_splineSpace_iff_isPiecewisePolySpline {Ξ : KnotVector} (h : Ξ.IsCl
       (hc : ∑ j : Fin Ξ.numBasis, c j • bTuple j = u) :
       (∀ x ∈ Ξ.paramInterval,
         (∀ x_lt : x < Ξ.lastKnot, ∀ e, x ∈ Set.Ico (Ξ.knot e.castSucc) (Ξ.knot e.succ) →
-          (u.1 e).eval x = ∑ j : Fin Ξ.numBasis, c j * clampedBasisFun Ξ j.val x) ∧
+          (u.val e).eval x = ∑ j : Fin Ξ.numBasis, c j * clampedBasisFun Ξ j.val x) ∧
         (x = Ξ.lastKnot →
-          (u.1 ⟨Ξ.numIntervals - 1, Nat.sub_lt hadm.numIntervals_pos one_pos⟩).eval Ξ.lastKnot =
+          (u.val ⟨Ξ.numIntervals - 1, Nat.sub_lt hadm.numIntervals_pos one_pos⟩).eval Ξ.lastKnot =
             ∑ j : Fin Ξ.numBasis, c j * clampedBasisFun Ξ j.val Ξ.lastKnot)) := by
     intro x _
     refine ⟨fun hx_lt e hx_e ↦ ?_, fun _ ↦ ?_⟩
-    · have he := congrArg (fun w : polyTupleSubmodule Ξ ↦ (w.1 e).eval x) hc
+    · have he := congrArg (fun w : polyTupleSubmodule Ξ ↦ (w.val e).eval x) hc
       simp only [Submodule.coe_sum, Submodule.coe_smul, Finset.sum_apply, Pi.smul_apply,
         Polynomial.eval_finsetSum, bTuple] at he
       rw [← he]; exact Finset.sum_congr rfl fun j _ ↦ by
@@ -835,7 +841,7 @@ theorem mem_splineSpace_iff_isPiecewisePolySpline {Ξ : KnotVector} (h : Ξ.IsCl
           basis_eq_eval_basisPoly_on_Ico hadm e Ξ.degree j.val hx_e]
     · let eLast : Fin Ξ.numIntervals :=
         ⟨Ξ.numIntervals - 1, Nat.sub_lt hadm.numIntervals_pos one_pos⟩
-      have he := congrArg (fun w : polyTupleSubmodule Ξ ↦ (w.1 eLast).eval Ξ.lastKnot) hc
+      have he := congrArg (fun w : polyTupleSubmodule Ξ ↦ (w.val eLast).eval Ξ.lastKnot) hc
       simp only [Submodule.coe_sum, Submodule.coe_smul, Finset.sum_apply, Pi.smul_apply,
         Polynomial.eval_finsetSum, bTuple] at he
       rw [← he]; exact Finset.sum_congr rfl fun j _ ↦ by

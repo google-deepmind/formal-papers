@@ -40,6 +40,11 @@ culminating in the Orlicz--Pettis theorem (with no completeness hypothesis on `E
 * `NormedSpace.IsWeaklyUnconditionallyCauchy.hasSum_of_isWeaklySeqComplete` /
   `.summable_of_isWeaklySeqComplete`: **Orlicz's theorem (1929)**.
 * Non-degenerate `[Nontrivial]` positive and negative witnesses on `ℓ²(ℕ, 𝕜)`, `C₀(ℕ, 𝕜)`, and `ℝ`.
+
+## References
+
+* Samir Kabbaj, Rafik Karkri, Hicham Zoubeir, *Perturbation of Schauder frames and besselian
+  Schauder frames in Banach spaces*, arXiv:2311.10758 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -260,7 +265,7 @@ theorem not_isWeaklySeqComplete_zeroAtInftyContinuousMap : ¬ IsWeaklySeqComplet
       (ZeroAtInftyContinuousMap.evalCLM 𝕜 m)
     simp only [ZeroAtInftyContinuousMap.evalCLM_apply] at hev
     have hconst : ∀ᶠ n in atTop, u n m = 1 := (eventually_gt_atTop m).mono fun n hn ↦ by
-      rw [ZeroAtInftyContinuousMap.coe_sum, Finset.sum_apply, Finset.sum_eq_single m]
+      rw [FunLike.coe_sum, Finset.sum_apply, Finset.sum_eq_single m]
       · simp [ZeroAtInftyContinuousMap.single_apply]
       · intro k _ hkm; simp [ZeroAtInftyContinuousMap.single_apply, Ne.symm hkm]
       · intro hnot; exact absurd (Finset.mem_range.2 hn) hnot
@@ -742,13 +747,13 @@ private theorem cauchy_of_isSubseriesWeaklyConvergent {x : ℕ → E}
     simpa [K, mem_closedBall, dist_zero_right] using hg_norm k
   obtain ⟨glimK, σ, hσ, hglim⟩ := SeqCompactSpace.tendsto_subseq
     (fun k ↦ (⟨StrongDual.toWeakDual (g k), hgK k⟩ : K))
-  let glim : StrongDual 𝕜 X := WeakDual.toStrongDual glimK.1
+  let glim : StrongDual 𝕜 X := WeakDual.toStrongDual glimK.val
   have hglim_norm : ‖glim‖ ≤ 1 := by
-    have hmem : glimK.1 ∈ K := glimK.2
+    have hmem : glimK.val ∈ K := glimK.property
     simpa only [K, glim, mem_preimage, mem_closedBall, dist_zero_right] using hmem
   have hglim_eval (y : X) : Tendsto (fun k ↦ g (σ k) y) atTop (𝓝 (glim y)) :=
-    (WeakDual.eval_continuous y).continuousAt.tendsto.comp
-      ((continuous_subtype_val.tendsto glimK).comp hglim)
+    (WeakDual.continuous_eval continuous_id y).continuousAt.tendsto.comp
+      ((continuous_subtypeVal.tendsto glimK).comp hglim)
   let h : ℕ → StrongDual 𝕜 X := fun k ↦ g (σ k) - glim
   have hh_norm (k : ℕ) : ‖h k‖ ≤ 2 :=
     (norm_sub_le _ _).trans (by linarith [hg_norm (σ k), hglim_norm])

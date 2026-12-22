@@ -156,14 +156,14 @@ instance adicCompletion_nonarchimedeanRing (v : HeightOneSpectrum (𝓞 K)) :
     obtain ⟨γ, hγ⟩ := hU
     refine ⟨{
       toAddSubgroup := {
-        carrier := {x : v.adicCompletion K | Valued.v.restrict x < γ.1}
+        carrier := {x : v.adicCompletion K | Valued.v.restrict x < γ.val}
         add_mem' := fun ha hb ↦ lt_of_le_of_lt (Valued.v.restrict.map_add _ _) (max_lt ha hb)
         zero_mem' := by
           simp only [Set.mem_ofPred_eq, map_zero]
           exact Units.zero_lt γ
         neg_mem' := fun ha ↦ by simpa using ha
       }
-      isOpen' := Valued.isOpen_ball (v.adicCompletion K) γ.1
+      isOpen' := Valued.isOpen_ball (v.adicCompletion K) γ.val
     }, hγ⟩
 
 private theorem isClosed_valued_le (v : HeightOneSpectrum (𝓞 K)) (m : ℤ) :
@@ -203,7 +203,7 @@ theorem tendsto_zero_of_orderGe {α : Type*} {l : Filter α} (v : HeightOneSpect
     Tendsto f l (𝓝 0) := by
   rw [(Valued.hasBasis_nhds_zero (v.adicCompletion K) ℤᵐ⁰).tendsto_right_iff]
   intro γ _
-  set g₀ : ℤᵐ⁰ := MonoidWithZeroHom.ValueGroup₀.embedding γ.1
+  set g₀ : ℤᵐ⁰ := MonoidWithZeroHom.ValueGroup₀.embedding γ.val
   have hg₀_ne : g₀ ≠ 0 := by
     intro h0
     exact γ.ne_zero ((map_eq_zero MonoidWithZeroHom.ValueGroup₀.embedding).mp h0)
@@ -213,7 +213,7 @@ theorem tendsto_zero_of_orderGe {α : Type*} {l : Filter α} (v : HeightOneSpect
     rw [hγ, WithZero.exp_lt_exp]
     omega
   filter_upwards [hg.eventually_ge_atTop (m : ℝ)] with a ha
-  change Valued.v.restrict (f a) < γ.1
+  change Valued.v.restrict (f a) < γ.val
   rw [Valuation.restrict_lt_iff_lt_embedding]
   exact lt_of_le_of_lt ((hf a).mono ha).valued_le_of_int hm_lt
 

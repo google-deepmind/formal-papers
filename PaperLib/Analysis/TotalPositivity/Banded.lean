@@ -67,6 +67,12 @@ partially and linearly ordered rings and fields:
 * `Matrix.exists_finHasPBF_and_isBandedTotallyPositive_finTwo`,
   `Matrix.exists_infHasPBF_uniformlyBounded_const`,
   `Matrix.not_isBandedTotallyPositive_one_finTwo`
+
+## References
+
+* Amílcar Branquinho, Ana Foulquié-Moreno, Manuel Mañas, *Spectral theory for Markov chains with
+  transition matrix admitting a stochastic bidiagonal factorization*, arXiv:2601.10890 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,7 +123,7 @@ def IsBandedTotallyPositive {d : ℕ} {R : Type*} [CommRing R] [PartialOrder R]
     ∀ ⦃r : ℕ⦄ ⦃rows cols : Fin r → Fin d⦄,
       StrictMono rows → StrictMono cols →
         (0 < (T.submatrix rows cols).det ↔
-          IsStructurallyAdmissible p q (fun a ↦ (rows a).1) (fun a ↦ (cols a).1))
+          IsStructurallyAdmissible p q (fun a ↦ (rows a).val) (fun a ↦ (cols a).val))
 
 /-- Definitional characterization of `Matrix.IsBandedTotallyPositive`. -/
 theorem isBandedTotallyPositive_def {d : ℕ} {R : Type*} [CommRing R] [PartialOrder R]
@@ -127,7 +133,7 @@ theorem isBandedTotallyPositive_def {d : ℕ} {R : Type*} [CommRing R] [PartialO
         ∀ ⦃r : ℕ⦄ ⦃rows cols : Fin r → Fin d⦄,
           StrictMono rows → StrictMono cols →
             (0 < (T.submatrix rows cols).det ↔
-              IsStructurallyAdmissible p q (fun a ↦ (rows a).1) (fun a ↦ (cols a).1)) :=
+              IsStructurallyAdmissible p q (fun a ↦ (rows a).val) (fun a ↦ (cols a).val)) :=
   Iff.rfl
 
 /-- A `(p, q)`-banded totally positive matrix is `(p, q)`-banded. -/
@@ -148,7 +154,7 @@ theorem IsBandedTotallyPositive.minor_pos_iff {d p q : ℕ} {R : Type*} [CommRin
     [PartialOrder R] {T : Matrix (Fin d) (Fin d) R} (hT : IsBandedTotallyPositive p q T)
     {r : ℕ} {rows cols : Fin r → Fin d} (hrows : StrictMono rows) (hcols : StrictMono cols) :
     0 < (T.submatrix rows cols).det ↔
-      IsStructurallyAdmissible p q (fun a ↦ (rows a).1) (fun a ↦ (cols a).1) :=
+      IsStructurallyAdmissible p q (fun a ↦ (rows a).val) (fun a ↦ (cols a).val) :=
   ((isBandedTotallyPositive_def p q T).mp hT).2.2 hrows hcols
 
 /-- Every finite `(p, q)`-banded totally positive square matrix has strictly positive
@@ -220,7 +226,7 @@ def FinHasPBF {d : ℕ} {R : Type*} [Semiring R] [PartialOrder R]
     (∀ j : Fin q, ∀ n : ℕ, 1 ≤ n → n < d → 0 < b j n) ∧
     (∀ n : ℕ, n < d → 0 < diag n) ∧
     T = finProd (fun i ↦ finUnitLowerBidiag d (a i)) *
-        diagonal (fun k : Fin d ↦ diag k.1) *
+        diagonal (fun k : Fin d ↦ diag k.val) *
         finRevProd (fun j ↦ finUnitUpperBidiag d (b j))
 
 /-- Definitional characterization of `Matrix.FinHasPBF`. -/
@@ -232,7 +238,7 @@ theorem finHasPBF_def {d : ℕ} {R : Type*} [Semiring R] [PartialOrder R]
         (∀ j : Fin q, ∀ n : ℕ, 1 ≤ n → n < d → 0 < b j n) ∧
         (∀ n : ℕ, n < d → 0 < diag n) ∧
         T = finProd (fun i ↦ finUnitLowerBidiag d (a i)) *
-            diagonal (fun k : Fin d ↦ diag k.1) *
+            diagonal (fun k : Fin d ↦ diag k.val) *
             finRevProd (fun j ↦ finUnitUpperBidiag d (b j)) :=
   Iff.rfl
 
@@ -348,14 +354,14 @@ theorem infHasPBF_def {R : Type*} [Semiring R] [PartialOrder R] (p q : ℕ) (T :
 def IsMetelmannLowerParams (d p : ℕ) {R : Type*} [Zero R] [PartialOrder R]
     (a : Fin p → ℕ → R) : Prop :=
   ∀ i : Fin p, ∀ n : ℕ, 1 ≤ n → n < d →
-    (n ≤ p - (i.1 + 1) → a i n = 0) ∧ (p - (i.1 + 1) < n → 0 < a i n)
+    (n ≤ p - (i.val + 1) → a i n = 0) ∧ (p - (i.val + 1) < n → 0 < a i n)
 
 /-- Definitional characterization of `Matrix.IsMetelmannLowerParams`. -/
 theorem isMetelmannLowerParams_def (d p : ℕ) {R : Type*} [Zero R] [PartialOrder R]
     (a : Fin p → ℕ → R) :
     IsMetelmannLowerParams d p a ↔
       ∀ i : Fin p, ∀ n : ℕ, 1 ≤ n → n < d →
-        (n ≤ p - (i.1 + 1) → a i n = 0) ∧ (p - (i.1 + 1) < n → 0 < a i n) :=
+        (n ≤ p - (i.val + 1) → a i n = 0) ∧ (p - (i.val + 1) < n → 0 < a i n) :=
   Iff.rfl
 
 /-- Every parameter family vacuously satisfies `Matrix.IsMetelmannLowerParams 0 p`. -/
@@ -368,14 +374,14 @@ theorem isMetelmannLowerParams_def (d p : ℕ) {R : Type*} [Zero R] [PartialOrde
 def IsInfMetelmannLowerParams (p : ℕ) {R : Type*} [Zero R] [PartialOrder R]
     (a : Fin p → ℕ → R) : Prop :=
   ∀ i : Fin p, ∀ n : ℕ, 1 ≤ n →
-    (n ≤ p - (i.1 + 1) → a i n = 0) ∧ (p - (i.1 + 1) < n → 0 < a i n)
+    (n ≤ p - (i.val + 1) → a i n = 0) ∧ (p - (i.val + 1) < n → 0 < a i n)
 
 /-- Definitional characterization of `Matrix.IsInfMetelmannLowerParams`. -/
 theorem isInfMetelmannLowerParams_def (p : ℕ) {R : Type*} [Zero R] [PartialOrder R]
     (a : Fin p → ℕ → R) :
     IsInfMetelmannLowerParams p a ↔
       ∀ i : Fin p, ∀ n : ℕ, 1 ≤ n →
-        (n ≤ p - (i.1 + 1) → a i n = 0) ∧ (p - (i.1 + 1) < n → 0 < a i n) :=
+        (n ≤ p - (i.val + 1) → a i n = 0) ∧ (p - (i.val + 1) < n → 0 < a i n) :=
   Iff.rfl
 
 /-- Finite Metelmann factorization `T = L̂_1 ⋯ L̂_p D Û_q ⋯ Û_1` with Metelmann lower and upper
@@ -386,7 +392,7 @@ def FinIsMetelmannFactorization {d : ℕ} {R : Type*} [Semiring R] [PartialOrder
     IsMetelmannLowerParams d p a ∧ IsMetelmannLowerParams d q b ∧
     (∀ n : ℕ, n < d → 0 < diag n) ∧
     T = finProd (fun i ↦ finUnitLowerBidiag d (a i)) *
-        diagonal (fun k : Fin d ↦ diag k.1) *
+        diagonal (fun k : Fin d ↦ diag k.val) *
         finRevProd (fun j ↦ finUnitUpperBidiag d (b j))
 
 /-- Definitional characterization of `Matrix.FinIsMetelmannFactorization`. -/
@@ -397,7 +403,7 @@ theorem finIsMetelmannFactorization_def {d : ℕ} {R : Type*} [Semiring R] [Part
         IsMetelmannLowerParams d p a ∧ IsMetelmannLowerParams d q b ∧
         (∀ n : ℕ, n < d → 0 < diag n) ∧
         T = finProd (fun i ↦ finUnitLowerBidiag d (a i)) *
-            diagonal (fun k : Fin d ↦ diag k.1) *
+            diagonal (fun k : Fin d ↦ diag k.val) *
             finRevProd (fun j ↦ finUnitUpperBidiag d (b j)) :=
   Iff.rfl
 
@@ -494,7 +500,7 @@ theorem InfPBFFactors.leadingPrincipal_matrix {p q : ℕ} {R : Type*} [Semiring 
     (F : InfPBFFactors p q R) (d : ℕ) :
     leadingPrincipal F.matrix d =
       finProd (fun i ↦ finUnitLowerBidiag d (F.lowerParam i)) *
-        diagonal (fun k : Fin d ↦ F.diagParam k.1) *
+        diagonal (fun k : Fin d ↦ F.diagParam k.val) *
         finRevProd (fun j ↦ finUnitUpperBidiag d (F.upperParam j)) := by
   have hL : (fun i ↦ leadingPrincipal (unitLowerBidiag (F.lowerParam i)) d) =
       fun i ↦ finUnitLowerBidiag d (F.lowerParam i) :=
@@ -537,7 +543,7 @@ private lemma exists_leadingPrincipal_submatrix_eq {R : Type*} (T : ℕ → ℕ 
     {r : ℕ} {rows cols : Fin r → ℕ} (hrows : StrictMono rows) (hcols : StrictMono cols) :
     ∃ (d : ℕ) (rows' cols' : Fin r → Fin d),
       StrictMono rows' ∧ StrictMono cols' ∧
-      (∀ a, (rows' a).1 = rows a) ∧ (∀ a, (cols' a).1 = cols a) ∧
+      (∀ a, (rows' a).val = rows a) ∧ (∀ a, (cols' a).val = cols a) ∧
       of (fun a b ↦ T (rows a) (cols b)) = (leadingPrincipal T d).submatrix rows' cols' := by
   cases r with
   | zero =>
@@ -569,17 +575,17 @@ theorem isInfBandedTotallyPositive_iff_forall_leadingPrincipal {R : Type*} [Comm
   constructor
   · intro ⟨hband, htn, hpos⟩ d
     rw [isBandedTotallyPositive_def]
-    refine ⟨fun i j hij ↦ hband i.1 j.1 (by omega), ?_, ?_⟩
+    refine ⟨fun i j hij ↦ hband i.val j.val (by omega), ?_, ?_⟩
     · intro r rows cols hrows hcols
       have hmat : (leadingPrincipal T d).submatrix rows cols =
-          of (fun a b ↦ T (rows a).1 (cols b).1) := by
+          of (fun a b ↦ T (rows a).val (cols b).val) := by
         ext a b
         simp [leadingPrincipal_apply]
       rw [hmat]
       exact htn (fun _ _ h ↦ hrows h) (fun _ _ h ↦ hcols h)
     · intro r rows cols hrows hcols
       have hmat : (leadingPrincipal T d).submatrix rows cols =
-          of (fun a b ↦ T (rows a).1 (cols b).1) := by
+          of (fun a b ↦ T (rows a).val (cols b).val) := by
         ext a b
         simp [leadingPrincipal_apply]
       rw [hmat]
@@ -628,7 +634,7 @@ theorem isInfTotallyNonneg_iff_forall_minor_nonneg {R : Type*} [CommRing R] [Par
     rw [isInfTotallyNonneg_def]
     intro d r rows cols hrows hcols
     have hmat : (leadingPrincipal T d).submatrix rows cols =
-        of (fun a b ↦ T (rows a).1 (cols b).1) := by
+        of (fun a b ↦ T (rows a).val (cols b).val) := by
       ext a b
       simp [leadingPrincipal_apply]
     rw [hmat]
@@ -642,9 +648,9 @@ theorem hasGaussBorel_of_isInfBandedTotallyPositive {K : Type*} [Field K] [Parti
   intro d
   have hpos : 0 < (leadingPrincipal T d).det := by
     have hsub := ((isInfBandedTotallyPositive_def p q T).mp hT).2.2
-      (rows := fun a : Fin d ↦ a.1) (cols := fun a : Fin d ↦ a.1)
+      (rows := fun a : Fin d ↦ a.val) (cols := fun a : Fin d ↦ a.val)
       (fun _ _ h ↦ h) (fun _ _ h ↦ h)
-    have hmat : leadingPrincipal T d = of (fun a b : Fin d ↦ T a.1 b.1) := by
+    have hmat : leadingPrincipal T d = of (fun a b : Fin d ↦ T a.val b.val) := by
       ext a b
       simp [leadingPrincipal_apply]
     rw [hmat]
@@ -654,11 +660,11 @@ theorem hasGaussBorel_of_isInfBandedTotallyPositive {K : Type*} [Field K] [Parti
 private lemma leadingPrincipal_det_of_infLDU {R : Type*} [CommRing R] {L U T : ℕ → ℕ → R}
     {d : ℕ → R} (hL : IsInfUnitLowerTriangular L) (hU : IsInfUnitUpperTriangular U)
     (hT : T = infMul L (infMul (infDiag d) U)) (N : ℕ) :
-    (leadingPrincipal T N).det = ∏ k : Fin N, d k.1 := by
+    (leadingPrincipal T N).det = ∏ k : Fin N, d k.val := by
   rw [hT, leadingPrincipal_infMul_of_lower hL.1 _ N, leadingPrincipal_infMul_of_upper _ hU.1 N,
     leadingPrincipal_infDiag, det_mul, det_mul,
-    det_of_isLowerTriangular (leadingPrincipal L N) (fun i j hij ↦ hL.1 i.1 j.1 hij),
-    det_of_isUpperTriangular (M := leadingPrincipal U N) (fun i j hji ↦ hU.1 i.1 j.1 hji),
+    det_of_isLowerTriangular (leadingPrincipal L N) (fun i j hij ↦ hL.1 i.val j.val hij),
+    det_of_isUpperTriangular (M := leadingPrincipal U N) (fun i j hji ↦ hU.1 i.val j.val hji),
     det_diagonal]
   simp [hL.2, hU.2]
 
@@ -673,22 +679,22 @@ theorem isInfNormalizedLDU_normFactor_of_isInfBandedTotallyPositive {K : Type*} 
   obtain ⟨hL, _, hU, hfac⟩ := normFactorTriple_spec hGB
   have hdetPos : ∀ N : ℕ, 0 < (leadingPrincipal T N).det := fun N ↦ by
     have hsub := ((isInfBandedTotallyPositive_def p q T).mp hT).2.2
-      (rows := fun a : Fin N ↦ a.1) (cols := fun a : Fin N ↦ a.1)
+      (rows := fun a : Fin N ↦ a.val) (cols := fun a : Fin N ↦ a.val)
       (fun _ _ h ↦ h) (fun _ _ h ↦ h)
-    have hmat : leadingPrincipal T N = of (fun a b : Fin N ↦ T a.1 b.1) := by
+    have hmat : leadingPrincipal T N = of (fun a b : Fin N ↦ T a.val b.val) := by
       ext a b
       simp [leadingPrincipal_apply]
     rw [hmat]
     exact hsub.mpr (isStructurallyAdmissible_diag p q _)
   have hdpos : ∀ n : ℕ, 0 < (normFactorTriple T).2.1 n := fun n ↦ by
-    have h1 : 0 < ∏ k : Fin (n + 1), (normFactorTriple T).2.1 k.1 := by
+    have h1 : 0 < ∏ k : Fin (n + 1), (normFactorTriple T).2.1 k.val := by
       rw [← leadingPrincipal_det_of_infLDU hL hU hfac (n + 1)]
       exact hdetPos (n + 1)
-    have h0 : 0 < ∏ k : Fin n, (normFactorTriple T).2.1 k.1 := by
+    have h0 : 0 < ∏ k : Fin n, (normFactorTriple T).2.1 k.val := by
       rw [← leadingPrincipal_det_of_infLDU hL hU hfac n]
       exact hdetPos n
-    have hsplit : ∏ k : Fin (n + 1), (normFactorTriple T).2.1 k.1 =
-        (∏ k : Fin n, (normFactorTriple T).2.1 k.1) * (normFactorTriple T).2.1 n := by
+    have hsplit : ∏ k : Fin (n + 1), (normFactorTriple T).2.1 k.val =
+        (∏ k : Fin n, (normFactorTriple T).2.1 k.val) * (normFactorTriple T).2.1 n := by
       rw [Fin.prod_univ_castSucc]
       rfl
     rw [hsplit] at h1
@@ -818,7 +824,7 @@ theorem not_isBandedTotallyPositive_one_finTwo {R : Type*} [CommRing R] [Partial
   let cols : Fin 1 → Fin 2 := fun _ ↦ 1
   have hrows : StrictMono rows := fun a b hab ↦ absurd hab (by omega)
   have hcols : StrictMono cols := fun a b hab ↦ absurd hab (by omega)
-  have hadm : IsStructurallyAdmissible 1 1 (fun a ↦ (rows a).1) (fun a ↦ (cols a).1) :=
+  have hadm : IsStructurallyAdmissible 1 1 (fun a ↦ (rows a).val) (fun a ↦ (cols a).val) :=
     (isStructurallyAdmissible_def 1 1 _ _).mpr fun _ ↦ by simp [rows, cols]
   have hpos := (hBTP.minor_pos_iff hrows hcols).mpr hadm
   rw [Matrix.det_fin_one] at hpos

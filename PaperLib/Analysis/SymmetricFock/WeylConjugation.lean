@@ -270,7 +270,7 @@ theorem weylOp_mem_numberOpSqrt_domain (f : H) {Ψ : SymFock H}
 /-- Explicit relative bound `‖N^{1/2} (W(f) Ψ)‖ ≤ ‖N^{1/2} Ψ‖ + ‖f‖ * ‖Ψ‖` on
 `numberOpSqrt.domain`. -/
 theorem norm_numberOpSqrt_weylOp_le (f : H) (Ψ : (numberOpSqrt (H := H)).domain) :
-    ‖numberOpSqrt ⟨weylOp f (Ψ : SymFock H), weylOp_mem_numberOpSqrt_domain f Ψ.2⟩‖ ≤
+    ‖numberOpSqrt ⟨weylOp f (Ψ : SymFock H), weylOp_mem_numberOpSqrt_domain f Ψ.property⟩‖ ≤
       ‖numberOpSqrt Ψ‖ + ‖f‖ * ‖(Ψ : SymFock H)‖ :=
   (weylOp_mem_numberOpSqrt_domain_and_bound f Ψ).2
 
@@ -278,7 +278,7 @@ theorem norm_numberOpSqrt_weylOp_le (f : H) (Ψ : (numberOpSqrt (H := H)).domain
 `‖(N + 1)^{1/2} (W(f) Ψ)‖ ≤ (1 + ‖f‖) * ‖(N + 1)^{1/2} Ψ‖`. -/
 theorem norm_numberOpShiftSqrt_weylOp_le (f : H) (Ψ : (numberOpSqrt (H := H)).domain) :
     ‖numberOpShiftSqrt (toShiftSqrtDomain
-      ⟨weylOp f (Ψ : SymFock H), weylOp_mem_numberOpSqrt_domain f Ψ.2⟩)‖ ≤
+      ⟨weylOp f (Ψ : SymFock H), weylOp_mem_numberOpSqrt_domain f Ψ.property⟩)‖ ≤
       (1 + ‖f‖) * ‖numberOpShiftSqrt (toShiftSqrtDomain Ψ)‖ := by
   let S := ‖numberOpShiftSqrt (toShiftSqrtDomain Ψ)‖
   have hS : 0 ≤ S := norm_nonneg _
@@ -287,7 +287,8 @@ theorem norm_numberOpShiftSqrt_weylOp_le (f : H) (Ψ : (numberOpSqrt (H := H)).d
   have h1 : ‖numberOpSqrt Ψ‖ ≤ S := norm_numberOpSqrt_le_norm_numberOpShiftSqrt Ψ
   have h2 : ‖(Ψ : SymFock H)‖ ≤ S := norm_le_norm_numberOpShiftSqrt Ψ
   have h3 : ‖weylOp f (Ψ : SymFock H)‖ = ‖(Ψ : SymFock H)‖ := (weylOp f).norm_map _
-  have hN2 : ‖numberOpSqrt ⟨weylOp f (Ψ : SymFock H), weylOp_mem_numberOpSqrt_domain f Ψ.2⟩‖ ^ 2 ≤
+  have hN2 : ‖numberOpSqrt ⟨weylOp f
+      (Ψ : SymFock H), weylOp_mem_numberOpSqrt_domain f Ψ.property⟩‖ ^ 2 ≤
       (‖numberOpSqrt Ψ‖ + ‖f‖ * ‖(Ψ : SymFock H)‖) ^ 2 :=
     pow_le_pow_left₀ (norm_nonneg _) hN 2
   have hcross : ‖numberOpSqrt Ψ‖ * ‖(Ψ : SymFock H)‖ ≤ S ^ 2 := by
@@ -300,7 +301,7 @@ theorem norm_numberOpShiftSqrt_weylOp_le (f : H) (Ψ : (numberOpSqrt (H := H)).d
 /-- Exact number-form shift identity on $\mathcal{D}(N^{1/2})$:
 `‖N^{1/2} (W(f) Ψ)‖² = ‖N^{1/2} Ψ‖² + Re ⟪Ψ, fieldOp f Ψ⟫_ℂ + ‖f‖² ‖Ψ‖²`. -/
 theorem norm_sq_numberOpSqrt_weylOp (f : H) (Ψ : (numberOpSqrt (H := H)).domain) :
-    ‖numberOpSqrt ⟨weylOp f (Ψ : SymFock H), weylOp_mem_numberOpSqrt_domain f Ψ.2⟩‖ ^ 2 =
+    ‖numberOpSqrt ⟨weylOp f (Ψ : SymFock H), weylOp_mem_numberOpSqrt_domain f Ψ.property⟩‖ ^ 2 =
       ‖numberOpSqrt Ψ‖ ^ 2 + (⟪(Ψ : SymFock H), fieldOp f Ψ⟫_ℂ).re +
         ‖f‖ ^ 2 * ‖(Ψ : SymFock H)‖ ^ 2 := by
   obtain ⟨c, htend_shift⟩ := exists_expComboSeq_shiftSqrt Ψ
@@ -309,15 +310,16 @@ theorem norm_sq_numberOpSqrt_weylOp (f : H) (Ψ : (numberOpSqrt (H := H)).domain
   have htend_field := tendsto_fieldOp_expCombo_of_shiftSqrt f htend_shift
   have htend_NW : Tendsto (fun n : ℕ ↦ numberOpSqrt (weylExpComboDom f (c n)))
       atTop (𝓝 (numberOpSqrt
-        ⟨weylOp f (Ψ : SymFock H), weylOp_mem_numberOpSqrt_domain f Ψ.2⟩)) := by
+        ⟨weylOp f (Ψ : SymFock H), weylOp_mem_numberOpSqrt_domain f Ψ.property⟩)) := by
     rw [tendsto_iff_norm_sub_tendsto_zero]
     refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
       (by simpa using htend_shift.const_mul (1 + ‖f‖))
     rw [norm_sub_rev]
-    have hdiff : numberOpSqrt ⟨weylOp f (Ψ : SymFock H), weylOp_mem_numberOpSqrt_domain f Ψ.2⟩ -
+    have hdiff : numberOpSqrt ⟨weylOp f
+        (Ψ : SymFock H), weylOp_mem_numberOpSqrt_domain f Ψ.property⟩ -
         numberOpSqrt (weylExpComboDom f (c n)) =
         numberOpSqrt ⟨weylOp f ((Ψ - expComboDom (c n) : (numberOpSqrt (H := H)).domain) :
-          SymFock H), weylOp_mem_numberOpSqrt_domain f (Ψ - expComboDom (c n)).2⟩ := by
+          SymFock H), weylOp_mem_numberOpSqrt_domain f (Ψ - expComboDom (c n)).property⟩ := by
       rw [← (numberOpSqrt (H := H)).map_sub]
       congr 1; apply Subtype.ext; exact (map_sub (weylOp f) _ _).symm
     rw [hdiff]
@@ -341,7 +343,7 @@ theorem norm_sq_numberOpSqrt_weylOp (f : H) (Ψ : (numberOpSqrt (H := H)).domain
 for every `Ψ ∈ (numberOpSqrt (H := H)).domain`. -/
 theorem weylOp_symm_annihilOp_weylOp (f g : H) (Ψ : (numberOpSqrt (H := H)).domain) :
     (weylOp f).symm (annihilOp g ⟨weylOp f (Ψ : SymFock H),
-      weylOp_mem_numberOpSqrt_domain f Ψ.2⟩) =
+      weylOp_mem_numberOpSqrt_domain f Ψ.property⟩) =
       annihilOp g Ψ + ⟪g, f⟫_ℂ • (Ψ : SymFock H) := by
   have h_combo : ∀ c : H →₀ ℂ,
       (weylOp f).symm (annihilOp g (weylExpComboDom f c)) =
@@ -373,10 +375,10 @@ theorem weylOp_symm_annihilOp_weylOp (f g : H) (Ψ : (numberOpSqrt (H := H)).dom
     refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
       (by simpa using (htend_shift.const_mul (1 + ‖f‖)).const_mul ‖g‖)
     let WΨ : (numberOpSqrt (H := H)).domain :=
-      ⟨weylOp f (Ψ : SymFock H), weylOp_mem_numberOpSqrt_domain f Ψ.2⟩
+      ⟨weylOp f (Ψ : SymFock H), weylOp_mem_numberOpSqrt_domain f Ψ.property⟩
     let Wd : (numberOpSqrt (H := H)).domain :=
       ⟨weylOp f ((Ψ - expComboDom (c n) : (numberOpSqrt (H := H)).domain) : SymFock H),
-        weylOp_mem_numberOpSqrt_domain f (Ψ - expComboDom (c n)).2⟩
+        weylOp_mem_numberOpSqrt_domain f (Ψ - expComboDom (c n)).property⟩
     have hW_eq : weylExpComboDom f (c n) - WΨ = -Wd := by
       apply Subtype.ext
       change weylOp f (expCombo (c n)) - weylOp f (Ψ : SymFock H) = -weylOp f _
@@ -407,19 +409,19 @@ theorem weylOp_symm_annihilOp_weylOp (f g : H) (Ψ : (numberOpSqrt (H := H)).dom
 for every `Ψ ∈ (numberOpSqrt (H := H)).domain`. -/
 theorem weylOp_symm_createOp_weylOp (f g : H) (Ψ : (numberOpSqrt (H := H)).domain) :
     (weylOp f).symm (createOp g ⟨weylOp f (Ψ : SymFock H),
-      weylOp_mem_numberOpSqrt_domain f Ψ.2⟩) =
+      weylOp_mem_numberOpSqrt_domain f Ψ.property⟩) =
       createOp g Ψ + ⟪f, g⟫_ℂ • (Ψ : SymFock H) := by
   refine ext_inner_right ℂ fun Ξ ↦ ?_
   have hd : Dense ((numberOpSqrt (H := H)).domain : Set (SymFock H)) := by
     rw [numberOpSqrt_def, fockWeightOp_domain]; exact dense_fockWeightDomain _
   have hpair : ∀ Φ : (numberOpSqrt (H := H)).domain,
       ⟪(weylOp f).symm (createOp g ⟨weylOp f (Ψ : SymFock H),
-        weylOp_mem_numberOpSqrt_domain f Ψ.2⟩), (Φ : SymFock H)⟫_ℂ =
+        weylOp_mem_numberOpSqrt_domain f Ψ.property⟩), (Φ : SymFock H)⟫_ℂ =
         ⟪createOp g Ψ + ⟪f, g⟫_ℂ • (Ψ : SymFock H), (Φ : SymFock H)⟫_ℂ := fun Φ ↦ by
     let WΨ : (numberOpSqrt (H := H)).domain :=
-      ⟨weylOp f (Ψ : SymFock H), weylOp_mem_numberOpSqrt_domain f Ψ.2⟩
+      ⟨weylOp f (Ψ : SymFock H), weylOp_mem_numberOpSqrt_domain f Ψ.property⟩
     let WΦ : (numberOpSqrt (H := H)).domain :=
-      ⟨weylOp f (Φ : SymFock H), weylOp_mem_numberOpSqrt_domain f Φ.2⟩
+      ⟨weylOp f (Φ : SymFock H), weylOp_mem_numberOpSqrt_domain f Φ.property⟩
     have h1 : ⟪(weylOp f).symm (createOp g WΨ), (Φ : SymFock H)⟫_ℂ =
         ⟪createOp g WΨ, (WΦ : SymFock H)⟫_ℂ := by
       rw [← (weylOp f).inner_map_map ((weylOp f).symm (createOp g WΨ)) (Φ : SymFock H),
@@ -448,15 +450,15 @@ theorem weylOp_symm_createOp_weylOp (f g : H) (Ψ : (numberOpSqrt (H := H)).doma
 `(weylOp f).symm (fieldOp g (weylOp f Ψ)) = fieldOp g Ψ + ((2 * Re ⟪g, f⟫_ℂ : ℝ) : ℂ) • Ψ`. -/
 theorem weylOp_symm_fieldOp_weylOp (f g : H) (Ψ : (numberOpSqrt (H := H)).domain) :
     (weylOp f).symm (fieldOp g ⟨weylOp f (Ψ : SymFock H),
-      weylOp_mem_numberOpSqrt_domain f Ψ.2⟩) =
+      weylOp_mem_numberOpSqrt_domain f Ψ.property⟩) =
       fieldOp g Ψ + ((2 * (⟪g, f⟫_ℂ).re : ℝ) : ℂ) • (Ψ : SymFock H) := by
   have hcr := weylOp_symm_createOp_weylOp f g Ψ
   have han := weylOp_symm_annihilOp_weylOp f g Ψ
   have hadd : ⟪f, g⟫_ℂ + ⟪g, f⟫_ℂ = ((2 * (⟪g, f⟫_ℂ).re : ℝ) : ℂ) := by
     rw [← inner_conj_symm g f, Complex.add_conj, Complex.conj_re]
   change (weylOp f).symm (createOp g ⟨weylOp f (Ψ : SymFock H),
-      weylOp_mem_numberOpSqrt_domain f Ψ.2⟩ + annihilOp g ⟨weylOp f (Ψ : SymFock H),
-      weylOp_mem_numberOpSqrt_domain f Ψ.2⟩) =
+      weylOp_mem_numberOpSqrt_domain f Ψ.property⟩ + annihilOp g ⟨weylOp f (Ψ : SymFock H),
+      weylOp_mem_numberOpSqrt_domain f Ψ.property⟩) =
     (createOp g Ψ + annihilOp g Ψ) + ((2 * (⟪g, f⟫_ℂ).re : ℝ) : ℂ) • (Ψ : SymFock H)
   rw [map_add, hcr, han, ← hadd, add_smul]; abel
 
@@ -465,7 +467,7 @@ theorem weylOp_symm_fieldOp_weylOp (f g : H) (Ψ : (numberOpSqrt (H := H)).domai
 `antiFieldOp g Ψ + (((2 * Im ⟪f, g⟫_ℂ : ℝ) : ℂ) * Complex.I) • Ψ`. -/
 theorem weylOp_symm_antiFieldOp_weylOp (f g : H) (Ψ : (numberOpSqrt (H := H)).domain) :
     (weylOp f).symm (antiFieldOp g ⟨weylOp f (Ψ : SymFock H),
-      weylOp_mem_numberOpSqrt_domain f Ψ.2⟩) =
+      weylOp_mem_numberOpSqrt_domain f Ψ.property⟩) =
       antiFieldOp g Ψ + (((2 * (⟪f, g⟫_ℂ).im : ℝ) : ℂ) * Complex.I) • (Ψ : SymFock H) := by
   have hcr := weylOp_symm_createOp_weylOp f g Ψ
   have han := weylOp_symm_annihilOp_weylOp f g Ψ
@@ -473,8 +475,8 @@ theorem weylOp_symm_antiFieldOp_weylOp (f g : H) (Ψ : (numberOpSqrt (H := H)).d
     rw [show ⟪g, f⟫_ℂ = conj ⟪f, g⟫_ℂ from (inner_conj_symm g f).symm]
     apply Complex.ext <;> simp [-inner_conj_symm]; ring
   change (weylOp f).symm (createOp g ⟨weylOp f (Ψ : SymFock H),
-      weylOp_mem_numberOpSqrt_domain f Ψ.2⟩ - annihilOp g ⟨weylOp f (Ψ : SymFock H),
-      weylOp_mem_numberOpSqrt_domain f Ψ.2⟩) =
+      weylOp_mem_numberOpSqrt_domain f Ψ.property⟩ - annihilOp g ⟨weylOp f (Ψ : SymFock H),
+      weylOp_mem_numberOpSqrt_domain f Ψ.property⟩) =
     (createOp g Ψ - annihilOp g Ψ) +
       (((2 * (⟪f, g⟫_ℂ).im : ℝ) : ℂ) * Complex.I) • (Ψ : SymFock H)
   rw [map_sub, hcr, han, ← hsub, sub_smul]; abel
@@ -624,7 +626,8 @@ private theorem inner_dGammaBounded_weylOp_expCombo {B : H →L[ℂ] H} (hB_sa :
     change dGammaSector n B (weylOp f (expCombo c) n) = _
     rw [hW_val, lp_sum_apply, map_sum, lp_sum_apply]
     refine Finset.sum_congr rfl fun g _ ↦ ?_
-    rw [lp.coeFn_smul, Pi.smul_apply, map_smul, lp.coeFn_smul, Pi.smul_apply, dGammaBounded_apply]
+    rw [FunLike.coe_smul, Pi.smul_apply, map_smul, FunLike.coe_smul, Pi.smul_apply,
+      dGammaBounded_apply]
   have hdGΦ : dGammaBounded B ⟨expCombo c,
       numberOp_domain_le_dGammaBounded_domain B (expCombo_mem_numberOp_domain c)⟩ =
       ∑ g ∈ c.support, c g • dGammaBounded B ⟨expVec g,
@@ -633,7 +636,8 @@ private theorem inner_dGammaBounded_weylOp_expCombo {B : H →L[ℂ] H} (hB_sa :
     change dGammaSector n B (expCombo c n) = _
     rw [expCombo_eq_sum, lp_sum_apply, map_sum, lp_sum_apply]
     refine Finset.sum_congr rfl fun g _ ↦ ?_
-    rw [lp.coeFn_smul, Pi.smul_apply, map_smul, lp.coeFn_smul, Pi.smul_apply, dGammaBounded_apply]
+    rw [FunLike.coe_smul, Pi.smul_apply, map_smul, FunLike.coe_smul, Pi.smul_apply,
+      dGammaBounded_apply]
   have hfield : fieldOp (B f) (expComboDom c) =
       ∑ g ∈ c.support, c g • fieldOp (B f) ⟨expVec g, expVec_mem_numberOpSqrt_domain g⟩ := by
     change (createOpLinear (B f) + annihilOpLinear (B f)) (expComboDom c) = _
@@ -870,7 +874,7 @@ private theorem norm_sq_dGamma_cut_weylOp_of_mem_numberOpSqrt {A : H →ₗ.[ℂ
         (isSelfAdjoint_dGammaSectorOp T hT_sa n)
         (isNonnegative_dGammaSectorOp hT_sa hT_nn n) (1 / 2)).domain :=
       fun n ↦ (hsec_eq n ((Φ : SymFock H) n)).1
-    have hsN := ((mem_numberOpSqrt_domain_iff _).mp Φ.2).mul_left M
+    have hsN := ((mem_numberOpSqrt_domain_iff _).mp Φ.property).mul_left M
     have hsum : Summable (fun n : ℕ ↦ ‖(dGammaSectorOp T hT_sa n).rpow
         (isSelfAdjoint_dGammaSectorOp T hT_sa n)
         (isNonnegative_dGammaSectorOp hT_sa hT_nn n) (1 / 2)
@@ -896,12 +900,12 @@ private theorem norm_sq_dGamma_cut_weylOp_of_mem_numberOpSqrt {A : H →ₗ.[ℂ
   have hRR : R.adjoint ∘L R = B := cutSqrtOp_adjoint_comp_self hA hA_nn K
   have hBf_eq : B f = R.adjoint (R f) := by rw [← ContinuousLinearMap.comp_apply, hRR]
   have han_bound_num : ∀ χ : (numberOp (H := H)).domain,
-      ‖annihilOp (B f) ⟨(χ : SymFock H), numberOp_domain_le_numberOpSqrt_domain χ.2⟩‖ ≤
+      ‖annihilOp (B f) ⟨(χ : SymFock H), numberOp_domain_le_numberOpSqrt_domain χ.property⟩‖ ≤
         ‖R f‖ * ‖D_half ⟨(χ : SymFock H),
-          (hdom_all ⟨(χ : SymFock H), numberOp_domain_le_numberOpSqrt_domain χ.2⟩).1⟩‖ := by
+          (hdom_all ⟨(χ : SymFock H), numberOp_domain_le_numberOpSqrt_domain χ.property⟩).1⟩‖ := by
     intro χ
     let χ_sq : (numberOpSqrt (H := H)).domain :=
-      ⟨(χ : SymFock H), numberOp_domain_le_numberOpSqrt_domain χ.2⟩
+      ⟨(χ : SymFock H), numberOp_domain_le_numberOpSqrt_domain χ.property⟩
     have hχ_D := (hdom_all χ_sq).1
     have hχ_lp : (χ : SymFock H) ∈ (lpDirectSum fun n ↦ (dGammaSectorOp T hT_sa n).rpow
         (isSelfAdjoint_dGammaSectorOp T hT_sa n)
@@ -951,7 +955,7 @@ private theorem norm_sq_dGamma_cut_weylOp_of_mem_numberOpSqrt {A : H →ₗ.[ℂ
             ⟨(χ : SymFock H) 0, hsec 0⟩‖]
   have hΨ_D := (hdom_all Ψ).1
   let WΨ : (numberOpSqrt (H := H)).domain :=
-    ⟨weylOp f (Ψ : SymFock H), weylOp_mem_numberOpSqrt_domain f Ψ.2⟩
+    ⟨weylOp f (Ψ : SymFock H), weylOp_mem_numberOpSqrt_domain f Ψ.property⟩
   have hWΨ_D := (hdom_all WΨ).1
   obtain ⟨c, htend_shift⟩ := exists_expComboSeq_shiftSqrt Ψ
   have htend_val := tendsto_expCombo_of_shiftSqrt htend_shift
@@ -977,7 +981,7 @@ private theorem norm_sq_dGamma_cut_weylOp_of_mem_numberOpSqrt {A : H →ₗ.[ℂ
     rw [norm_sub_rev]
     let Φn : (numberOpSqrt (H := H)).domain := Ψ - expComboDom (c n)
     let WΦn : (numberOpSqrt (H := H)).domain :=
-      ⟨weylOp f (Φn : SymFock H), weylOp_mem_numberOpSqrt_domain f Φn.2⟩
+      ⟨weylOp f (Φn : SymFock H), weylOp_mem_numberOpSqrt_domain f Φn.property⟩
     have hdiff : D_half ⟨weylOp f (Ψ : SymFock H), hWΨ_D⟩ -
         D_half ⟨weylOp f (expCombo (c n)), (hdom_all (weylExpComboDom f (c n))).1⟩ =
         D_half ⟨(WΦn : SymFock H), (hdom_all WΦn).1⟩ := by
@@ -1075,8 +1079,9 @@ private theorem re_inner_dGammaSector_cut_mono {A : H →ₗ.[ℂ] H} (hA : IsSe
       rw [← ContinuousLinearMap.mul_def, cutRpowOp_def, cutRpowOp_def,
         ← (A.spectralPVM hA).integral_indicator hSK, ← map_mul]
       congr 1; ext r
-      simp only [BoundedBorelFunction.mul_apply, BoundedBorelFunction.indicator_apply,
-        LinearPMap.borelCutSymbol_apply, one_div]
+      simp only [_root_.mul_apply, BoundedBorelFunction.indicator_apply,
+        BoundedBorelFunction.truncate_apply, Set.indicator_apply, Set.mem_ofPred_eq,
+        Complex.norm_real, Real.norm_eq_abs, one_div]
       by_cases hr : r ∈ S_K
       · have hrK : |max r 0 ^ (2⁻¹ : ℝ)| ≤ (K : ℝ) := hr
         have hrL : |max r 0 ^ (2⁻¹ : ℝ)| ≤ (L : ℝ) := hrK.trans (Nat.cast_le.mpr hKL)
@@ -1143,10 +1148,10 @@ private theorem tendsto_tsum_dGamma_cut_of_mem_rpow_half {A : H →ₗ.[ℂ] H} 
         (isNonnegative_dGamma hA hA_nn) (1 / 2) Ψ‖ ^ 2)) := by
   have hΨ_lp : (Ψ : SymFock H) ∈ (lpDirectSum fun n ↦ (dGammaSectorOp A hA n).rpow
       (isSelfAdjoint_dGammaSectorOp A hA n) (isNonnegative_dGammaSectorOp hA hA_nn n)
-      (1 / 2)).domain := by rw [← rpow_dGamma hA hA_nn (1 / 2)]; exact Ψ.2
+      (1 / 2)).domain := by rw [← rpow_dGamma hA hA_nn (1 / 2)]; exact Ψ.property
   obtain ⟨hsec, hsum⟩ := mem_lpDirectSum_domain_iff.mp hΨ_lp
   have hdG_norm := norm_sq_lpDirectSum_apply _ ⟨(Ψ : SymFock H), hΨ_lp⟩ hsec
-  rw [← linearPMap_congr_apply (rpow_dGamma hA hA_nn (1 / 2)) Ψ.2 hΨ_lp] at hdG_norm
+  rw [← linearPMap_congr_apply (rpow_dGamma hA hA_nn (1 / 2)) Ψ.property hΨ_lp] at hdG_norm
   dsimp only at hdG_norm
   rw [hdG_norm]
   refine tendsto_tsum_of_dominated_convergence (g := fun n : ℕ ↦
@@ -1179,7 +1184,7 @@ theorem weylOp_mem_dGamma_rpow_half_domain_and_le {A : H →ₗ.[ℂ] H} (hA : I
           2 * ‖A.rpow hA hA_nn (1 / 2) f‖ ^ 2 * ‖(Ψ : SymFock H)‖ ^ 2 := by
   have hΨ_lp : (Ψ : SymFock H) ∈ (lpDirectSum fun n ↦ (dGammaSectorOp A hA n).rpow
       (isSelfAdjoint_dGammaSectorOp A hA n) (isNonnegative_dGammaSectorOp hA hA_nn n)
-      (1 / 2)).domain := by rw [← rpow_dGamma hA hA_nn (1 / 2)]; exact Ψ.2
+      (1 / 2)).domain := by rw [← rpow_dGamma hA hA_nn (1 / 2)]; exact Ψ.property
   obtain ⟨hsec, hsum⟩ := mem_lpDirectSum_domain_iff.mp hΨ_lp
   let D := (dGamma A hA).rpow (isSelfAdjoint_dGamma A hA) (isNonnegative_dGamma hA hA_nn) (1 / 2)
   let bound : ℝ := 2 * ‖D Ψ‖ ^ 2 + 2 * ‖A.rpow hA hA_nn (1 / 2) f‖ ^ 2 * ‖(Ψ : SymFock H)‖ ^ 2
@@ -1217,7 +1222,7 @@ theorem weylOp_mem_dGamma_rpow_half_domain_and_le {A : H →ₗ.[ℂ] H} (hA : I
     have hn1 := norm_sq_lpDirectSum_apply _ ⟨trunc N, hN_lp⟩ hsecN
     rw [← linearPMap_congr_apply (rpow_dGamma hA hA_nn (1 / 2)) hN_D hN_lp] at hn1
     have hn2 := norm_sq_lpDirectSum_apply _ ⟨(Ψ : SymFock H), hΨ_lp⟩ hsec
-    rw [← linearPMap_congr_apply (rpow_dGamma hA hA_nn (1 / 2)) Ψ.2 hΨ_lp] at hn2
+    rw [← linearPMap_congr_apply (rpow_dGamma hA hA_nn (1 / 2)) Ψ.property hΨ_lp] at hn2
     change ‖D ⟨trunc N, hN_D⟩‖ ^ 2 ≤ ‖D Ψ‖ ^ 2
     rw [hn1, hn2]
     refine Summable.tsum_le_tsum (fun n ↦ ?_) hsumN hsum
@@ -1257,13 +1262,13 @@ theorem weylOp_mem_dGamma_rpow_half_domain_and_le {A : H →ₗ.[ℂ] H} (hA : I
       have hhead : ∑ n ∈ Finset.range (N + 1), ‖(trunc N - (Ψ : SymFock H)) n‖ ^ 2 = 0 :=
         Finset.sum_eq_zero fun n hn ↦ by
           have hle : n ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hn)
-          rw [lp.coeFn_sub, Pi.sub_apply]
+          rw [FunLike.coe_sub, Pi.sub_apply]
           change ‖(if n ≤ N then (Ψ : SymFock H) n else 0) - (Ψ : SymFock H) n‖ ^ 2 = 0
           simp [hle]
       rw [hhead, zero_add]
       refine tsum_congr fun n ↦ ?_
       have hgt : ¬ n + (N + 1) ≤ N := by omega
-      rw [lp.coeFn_sub, Pi.sub_apply]
+      rw [FunLike.coe_sub, Pi.sub_apply]
       change ‖(if n + (N + 1) ≤ N then (Ψ : SymFock H) (n + (N + 1)) else 0) -
         (Ψ : SymFock H) (n + (N + 1))‖ ^ 2 = _
       simp [hgt]
@@ -1398,7 +1403,7 @@ theorem norm_sq_dGamma_rpow_half_weylOp_le {A : H →ₗ.[ℂ] H} (hA : IsSelfAd
       (isNonnegative_dGamma hA hA_nn) (1 / 2)).domain) :
     ‖(dGamma A hA).rpow (isSelfAdjoint_dGamma A hA) (isNonnegative_dGamma hA hA_nn) (1 / 2)
       ⟨weylOp (f : H) (Ψ : SymFock H),
-        weylOp_mem_dGamma_rpow_half_domain hA hA_nn f Ψ.2⟩‖ ^ 2 ≤
+        weylOp_mem_dGamma_rpow_half_domain hA hA_nn f Ψ.property⟩‖ ^ 2 ≤
       2 * ‖(dGamma A hA).rpow (isSelfAdjoint_dGamma A hA)
         (isNonnegative_dGamma hA hA_nn) (1 / 2) Ψ‖ ^ 2 +
         2 * ‖A.rpow hA hA_nn (1 / 2) f‖ ^ 2 * ‖(Ψ : SymFock H)‖ ^ 2 :=
@@ -1411,15 +1416,16 @@ private lemma createOp_sub_vec (u v : H) (Ψ : (numberOpSqrt (H := H)).domain) :
   cases n with
   | zero => simp
   | succ m =>
-    rw [lp.coeFn_sub, Pi.sub_apply, createOp_apply_succ, createOp_apply_succ, createOp_apply_succ,
-      sub_eq_add_neg, createSector_add_vec, ← neg_one_smul ℂ v, createSector_smul_vec]
+    rw [FunLike.coe_sub, Pi.sub_apply, createOp_apply_succ, createOp_apply_succ,
+      createOp_apply_succ, sub_eq_add_neg, createSector_add_vec, ← neg_one_smul ℂ v,
+      createSector_smul_vec]
     simp [sub_eq_add_neg]
 
 omit [CompleteSpace H] in
 private lemma annihilOp_sub_vec (u v : H) (Ψ : (numberOpSqrt (H := H)).domain) :
     annihilOp (u - v) Ψ = annihilOp u Ψ - annihilOp v Ψ := by
   refine lp.ext (funext fun n ↦ ?_)
-  rw [lp.coeFn_sub, Pi.sub_apply, annihilOp_apply, annihilOp_apply, annihilOp_apply,
+  rw [FunLike.coe_sub, Pi.sub_apply, annihilOp_apply, annihilOp_apply, annihilOp_apply,
     sub_eq_add_neg, annihilSector_add_vec, ← neg_one_smul ℂ v, annihilSector_smul_vec]
   simp [sub_eq_add_neg]
 
@@ -1430,7 +1436,7 @@ theorem norm_sq_dGamma_rpow_half_weylOp {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoi
     (hA_nn : A.IsNonnegative) (f : A.domain) (Ψ : (numberOpSqrt (H := H)).domain)
     (hΨ_dG : (Ψ : SymFock H) ∈ ((dGamma A hA).rpow (isSelfAdjoint_dGamma A hA)
       (isNonnegative_dGamma hA hA_nn) (1 / 2)).domain) :
-    let hf_1 : (f : H) ∈ (A.rpow hA hA_nn 1).domain := by rw [LinearPMap.rpow_one]; exact f.2
+    let hf_1 : (f : H) ∈ (A.rpow hA hA_nn 1).domain := by rw [LinearPMap.rpow_one]; exact f.property
     let hf_12 : (f : H) ∈ (A.rpow hA hA_nn (1 / 2)).domain :=
       LinearPMap.rpow_domain_le_of_le hA hA_nn (p := 1) (q := 1 / 2)
         (by norm_num) (by norm_num) hf_1
@@ -1447,10 +1453,10 @@ theorem norm_sq_dGamma_rpow_half_weylOp {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoi
   have hrhs1 := tendsto_tsum_dGamma_cut_of_mem_rpow_half hA hA_nn ⟨(Ψ : SymFock H), hΨ_dG⟩
   have hcut_f : Tendsto (fun K : ℕ ↦ cutOp A hA (K ^ 2) (f : H)) atTop (𝓝 (A f)) := by
     have hf_bf : (f : H) ∈ (A.borelFunc hA id measurable_id).domain := by
-      rw [LinearPMap.borelFunc_id hA]; exact f.2
+      rw [LinearPMap.borelFunc_id hA]; exact f.property
     have hlim := (LinearPMap.tendsto_borelFunc_apply hA measurable_id ⟨(f : H), hf_bf⟩).comp
       (tendsto_pow_atTop two_ne_zero)
-    rwa [linearPMap_congr_apply (LinearPMap.borelFunc_id hA) hf_bf f.2] at hlim
+    rwa [linearPMap_congr_apply (LinearPMap.borelFunc_id hA) hf_bf f.property] at hlim
   have hfield_cut : Tendsto (fun K : ℕ ↦ fieldOp (cutOp A hA (K ^ 2) (f : H)) Ψ)
       atTop (𝓝 (fieldOp (A f) Ψ)) := by
     rw [Metric.tendsto_nhds]; intro ε hε

@@ -72,6 +72,12 @@ Reusable formalization (under standard Lean axioms) of Gradient Symplectic Neura
 - **Non-vacuity and sharpness witnesses**:
   `NeuralNetwork.exists_nontrivial_alternating_tanh_gSympNet`,
   `NeuralNetwork.not_isCanonicalMap_nonsymmetric_linear_shear`.
+
+## References
+
+* Tingwei Meng, Zhen Zhang, Jérôme Darbon, George Em Karniadakis, *SympOCnet: Solving Optimal
+  Control Problems with Applications to High-Dimensional Multiagent Path Planning Problems*,
+  arXiv:2201.05475 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

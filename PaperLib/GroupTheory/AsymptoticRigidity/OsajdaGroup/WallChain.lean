@@ -85,15 +85,15 @@ theorem embedVertex_mul_embedVertex (k : ℕ) (v₀ u v : CoverVert (osajdaBaseG
     osajdaPresentation.embedVertex_eq_of_walk (r := k) hp₂ h20 h2L
   have h0 : walkAppend p₁ p₂ 0 = v₀ := by
     have h0' : walkAppend p₁ p₂ 0 = p₁ 0 := by
-      change (if h : (0 : Fin (L₁ + L₂ + 1)).1 ≤ L₁ then p₁ ⟨0, by omega⟩
+      change (if h : (0 : Fin (L₁ + L₂ + 1)).val ≤ L₁ then p₁ ⟨0, by omega⟩
         else p₂ ⟨0 - L₁, by omega⟩) = p₁ 0
       simp only [Fin.val_zero, Nat.zero_le, ↓reduceDIte]
       rfl
     exact h0'.trans h10
   have hlast : walkAppend p₁ p₂ (Fin.last (L₁ + L₂)) = v := by
     have hlast' : walkAppend p₁ p₂ (Fin.last (L₁ + L₂)) = p₂ (Fin.last L₂) := by
-      change (if h : (Fin.last (L₁ + L₂)).1 ≤ L₁ then p₁ ⟨(Fin.last (L₁ + L₂)).1, by omega⟩
-        else p₂ ⟨(Fin.last (L₁ + L₂)).1 - L₁, by omega⟩) = p₂ (Fin.last L₂)
+      change (if h : (Fin.last (L₁ + L₂)).val ≤ L₁ then p₁ ⟨(Fin.last (L₁ + L₂)).val, by omega⟩
+        else p₂ ⟨(Fin.last (L₁ + L₂)).val - L₁, by omega⟩) = p₂ (Fin.last L₂)
       by_cases hL₂ : L₂ = 0
       · subst hL₂
         simp only [Nat.add_zero, Fin.val_last, le_refl, ↓reduceDIte]
@@ -215,7 +215,7 @@ theorem Same.wall_eq {R₁ R₂ : RelatorTranslate} (h : R₁.Same R₂)
   let u' := coverAct (osajdaBaseGraph k₁) τ u
   let v' := coverAct (osajdaBaseGraph k₁) τ v
   have huv' : coverAdj (osajdaBaseGraph k₁) u' v' := coverAct_adj (osajdaBaseGraph k₁) τ huv
-  have hedge' : (osajdaBaseGraph k₁).edgeOf u'.1.1 v'.1.1 huv'.1 = c := by
+  have hedge' : (osajdaBaseGraph k₁).edgeOf u'.val.1 v'.val.1 huv'.1 = c := by
     rw [← hedge, (osajdaBaseGraph k₁).edgeOf_eq_iff]
     exact Or.inl ⟨coverProj_coverAct (osajdaBaseGraph k₁) τ u,
       coverProj_coverAct (osajdaBaseGraph k₁) τ v⟩
@@ -413,22 +413,22 @@ theorem IsCayleyGeodesic.invWord {w : List (OsajdaAlpha × Bool)} (h : IsCayleyG
 theorem IsCayleyGeodesic.vertices_injective {w : List (OsajdaAlpha × Bool)}
     (h : IsCayleyGeodesic w) (x : OsajdaGroup) :
     Function.Injective (fun i : Fin (w.length + 1) ↦
-      x * osajdaPresentation.evalGroup (w.take i.1)) := by
+      x * osajdaPresentation.evalGroup (w.take i.val)) := by
   intro i j hij
-  have heq : osajdaPresentation.evalGroup (w.take i.1) =
-      osajdaPresentation.evalGroup (w.take j.1) := mul_left_cancel hij
+  have heq : osajdaPresentation.evalGroup (w.take i.val) =
+      osajdaPresentation.evalGroup (w.take j.val) := mul_left_cancel hij
   by_contra hne
-  wlog hlt : i.1 < j.1 generalizing i j
+  wlog hlt : i.val < j.val generalizing i j
   · exact this (i := j) (j := i) hij.symm heq.symm (Ne.symm hne) (by omega)
-  let w' := w.take i.1 ++ w.drop j.1
-  have hsplit : w = w.take j.1 ++ w.drop j.1 := (List.take_append_drop j.1 w).symm
+  let w' := w.take i.val ++ w.drop j.val
+  have hsplit : w = w.take j.val ++ w.drop j.val := (List.take_append_drop j.val w).symm
   have heval : osajdaPresentation.evalGroup w' = osajdaPresentation.evalGroup w := by
     conv_rhs => rw [hsplit]
     simp only [w', GraphicalPresentation.evalGroup_def, evalWord_append, map_mul]
-    rw [show osajdaPresentation.mkQuot (evalWord (w.take i.1)) =
-        osajdaPresentation.mkQuot (evalWord (w.take j.1)) from heq]
+    rw [show osajdaPresentation.mkQuot (evalWord (w.take i.val)) =
+        osajdaPresentation.mkQuot (evalWord (w.take j.val)) from heq]
   have hle := h w' heval
-  have hlen' : w'.length = i.1 + (w.length - j.1) := by
+  have hlen' : w'.length = i.val + (w.length - j.val) := by
     simp only [w', List.length_append, List.length_take, List.length_drop]
     omega
   omega
@@ -436,17 +436,17 @@ theorem IsCayleyGeodesic.vertices_injective {w : List (OsajdaAlpha × Bool)}
 /-- Oriented Cayley edge traversed at step `i` of word `w` starting at `x`. -/
 noncomputable def wordEdge (x : OsajdaGroup) (w : List (OsajdaAlpha × Bool)) (i : Fin w.length) :
     CayleyDirEdge :=
-  (x * osajdaPresentation.evalGroup (w.take i.1), w[i.1])
+  (x * osajdaPresentation.evalGroup (w.take i.val), w[i.val])
 
 /-- First projection of `wordEdge`. -/
 @[simp] theorem wordEdge_fst (x : OsajdaGroup) (w : List (OsajdaAlpha × Bool))
     (i : Fin w.length) :
-    (wordEdge x w i).1 = x * osajdaPresentation.evalGroup (w.take i.1) := rfl
+    (wordEdge x w i).1 = x * osajdaPresentation.evalGroup (w.take i.val) := rfl
 
 /-- Second projection of `wordEdge`. -/
 @[simp] theorem wordEdge_snd (x : OsajdaGroup) (w : List (OsajdaAlpha × Bool))
     (i : Fin w.length) :
-    (wordEdge x w i).2 = w[i.1] := rfl
+    (wordEdge x w i).2 = w[i.val] := rfl
 
 /-- Step `0` of `wordEdge x (a :: t)` is `(x, a)`. -/
 @[simp] theorem wordEdge_cons_zero (x : OsajdaGroup) (a : OsajdaAlpha × Bool)
@@ -457,7 +457,7 @@ noncomputable def wordEdge (x : OsajdaGroup) (w : List (OsajdaAlpha × Bool)) (i
 /-- Shifting step `i + 1` of `wordEdge x (a :: t)` to step `i` of `t`. -/
 theorem wordEdge_cons_succ (x : OsajdaGroup) (a : OsajdaAlpha × Bool)
     (t : List (OsajdaAlpha × Bool)) (i : Fin t.length) :
-    wordEdge x (a :: t) ⟨i.1 + 1, Nat.succ_lt_succ i.2⟩ =
+    wordEdge x (a :: t) ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ =
       wordEdge (x * osajdaPresentation.mkQuot (evalLetter a)) t i := by
   refine Prod.ext ?_ rfl
   simp only [wordEdge_fst, List.take_succ_cons, GraphicalPresentation.evalGroup_def,
@@ -466,9 +466,9 @@ theorem wordEdge_cons_succ (x : OsajdaGroup) (a : OsajdaAlpha × Bool)
 /-- Target endpoint of `wordEdge x w i` equals the vertex after `i + 1` steps. -/
 theorem flipDirEdge_wordEdge_fst (x : OsajdaGroup) (w : List (OsajdaAlpha × Bool))
     (i : Fin w.length) :
-    (flipDirEdge (wordEdge x w i)).1 = x * osajdaPresentation.evalGroup (w.take (i.1 + 1)) := by
+    (flipDirEdge (wordEdge x w i)).1 = x * osajdaPresentation.evalGroup (w.take (i.val + 1)) := by
   simp only [flipDirEdge_fst, wordEdge_fst, wordEdge_snd]
-  rw [List.take_succ_eq_append_getElem i.2, GraphicalPresentation.evalGroup_def,
+  rw [List.take_succ_eq_append_getElem i.isLt, GraphicalPresentation.evalGroup_def,
     GraphicalPresentation.evalGroup_def, evalWord_append, map_mul, mul_assoc]
   congr 1; simp [evalWord_def]
 
@@ -479,36 +479,36 @@ theorem IsCayleyGeodesic.not_dirEdgeMatches {w : List (OsajdaAlpha × Bool)}
   intro hmatch
   have hinj := h.vertices_injective x
   rcases hmatch with hEq | hFlip
-  · have h1 : x * osajdaPresentation.evalGroup (w.take i.1) =
-        x * osajdaPresentation.evalGroup (w.take j.1) := congrArg Prod.fst hEq
-    have hfin := hinj (a₁ := ⟨i.1, by omega⟩) (a₂ := ⟨j.1, by omega⟩) h1
+  · have h1 : x * osajdaPresentation.evalGroup (w.take i.val) =
+        x * osajdaPresentation.evalGroup (w.take j.val) := congrArg Prod.fst hEq
+    have hfin := hinj (a₁ := ⟨i.val, by omega⟩) (a₂ := ⟨j.val, by omega⟩) h1
     exact hne (Fin.ext (by simpa using congrArg Fin.val hfin))
-  · have hstep : x * osajdaPresentation.evalGroup (w.take (j.1 + 1)) =
-        x * osajdaPresentation.evalGroup (w.take j.1) *
-          osajdaPresentation.mkQuot (evalLetter w[j.1]) := by
-      rw [List.take_succ_eq_append_getElem j.2, GraphicalPresentation.evalGroup_def,
+  · have hstep : x * osajdaPresentation.evalGroup (w.take (j.val + 1)) =
+        x * osajdaPresentation.evalGroup (w.take j.val) *
+          osajdaPresentation.mkQuot (evalLetter w[j.val]) := by
+      rw [List.take_succ_eq_append_getElem j.isLt, GraphicalPresentation.evalGroup_def,
         GraphicalPresentation.evalGroup_def, evalWord_append, map_mul, mul_assoc]
       congr 1
       simp [evalWord_def]
-    have h1 : x * osajdaPresentation.evalGroup (w.take i.1) =
-        x * osajdaPresentation.evalGroup (w.take (j.1 + 1)) := by
+    have h1 : x * osajdaPresentation.evalGroup (w.take i.val) =
+        x * osajdaPresentation.evalGroup (w.take (j.val + 1)) := by
       rw [hstep]
       exact congrArg Prod.fst hFlip
-    have hfin1 := congrArg Fin.val (hinj (a₁ := ⟨i.1, by omega⟩) (a₂ := ⟨j.1 + 1, by omega⟩) h1)
-    have hstep_i : x * osajdaPresentation.evalGroup (w.take (i.1 + 1)) =
-        x * osajdaPresentation.evalGroup (w.take i.1) *
-          osajdaPresentation.mkQuot (evalLetter w[i.1]) := by
-      rw [List.take_succ_eq_append_getElem i.2, GraphicalPresentation.evalGroup_def,
+    have hfin1 := congrArg Fin.val (hinj (a₁ := ⟨i.val, by omega⟩) (a₂ := ⟨j.val + 1, by omega⟩) h1)
+    have hstep_i : x * osajdaPresentation.evalGroup (w.take (i.val + 1)) =
+        x * osajdaPresentation.evalGroup (w.take i.val) *
+          osajdaPresentation.mkQuot (evalLetter w[i.val]) := by
+      rw [List.take_succ_eq_append_getElem i.isLt, GraphicalPresentation.evalGroup_def,
         GraphicalPresentation.evalGroup_def, evalWord_append, map_mul, mul_assoc]
       congr 1
       simp [evalWord_def]
-    have h2 : x * osajdaPresentation.evalGroup (w.take (i.1 + 1)) =
-        x * osajdaPresentation.evalGroup (w.take j.1) := by
+    have h2 : x * osajdaPresentation.evalGroup (w.take (i.val + 1)) =
+        x * osajdaPresentation.evalGroup (w.take j.val) := by
       have hflip2 := congrArg flipDirEdge hFlip
       rw [flipDirEdge_flipDirEdge] at hflip2
       rw [hstep_i]
       exact congrArg Prod.fst hflip2
-    have hfin2 := congrArg Fin.val (hinj (a₁ := ⟨i.1 + 1, by omega⟩) (a₂ := ⟨j.1, by omega⟩) h2)
+    have hfin2 := congrArg Fin.val (hinj (a₁ := ⟨i.val + 1, by omega⟩) (a₂ := ⟨j.val, by omega⟩) h2)
     dsimp only at hfin1 hfin2
     omega
 
@@ -524,7 +524,7 @@ theorem finite_of_bounded_word_length (B : ℕ) :
       fun v ↦ osajdaPresentation.evalGroup (List.ofFn v)
     refine (Set.finite_range f).subset ?_
     rintro g ⟨w, rfl, hlen⟩
-    refine ⟨fun i ↦ w[i.1]'(by omega), ?_⟩
+    refine ⟨fun i ↦ w[i.val]'(by omega), ?_⟩
     dsimp only [f]
     congr 1
     exact List.ext_getElem (by simp [hlen]) (fun i hi1 hi2 ↦ by simp)
@@ -544,7 +544,7 @@ section MinimalCutLadders
 def InRelatorCut (R : RelatorTranslate) (c : BipartiteEdge (osajdaBaseGraph R.k))
     (e : CayleyDirEdge) : Prop :=
   ∃ (u v : CoverVert (osajdaBaseGraph R.k)) (huv : coverAdj (osajdaBaseGraph R.k) u v),
-    (osajdaBaseGraph R.k).edgeOf u.1.1 v.1.1 huv.1 = c ∧
+    (osajdaBaseGraph R.k).edgeOf u.val.1 v.val.1 huv.1 = c ∧
       (R.embed u, osajdaCoverLbl R.k u v) = e
 
 /-- `InRelatorCut` is closed under reversing edge orientation (`flipDirEdge`). -/
@@ -602,7 +602,7 @@ theorem osajdaWallMk_eq_iff_cutChain (e₁ e₂ : CayleyDirEdge) :
           fun i ↦ Fin.elim0 i⟩
       | cut k h v₀ u₁ v₁ u₂ v₂ h₁ h₂ he =>
         let R : RelatorTranslate := ⟨k, h, v₀⟩
-        let c := (osajdaBaseGraph k).edgeOf u₁.1.1 v₁.1.1 h₁.1
+        let c := (osajdaBaseGraph k).edgeOf u₁.val.1 v₁.val.1 h₁.1
         refine ⟨1, ![ (R.embed u₁, osajdaCoverLbl k u₁ v₁),
           (R.embed u₂, osajdaCoverLbl k u₂ v₂) ], Or.inl rfl, Or.inl rfl, fun i ↦ ?_⟩
         fin_cases i
@@ -614,10 +614,10 @@ theorem osajdaWallMk_eq_iff_cutChain (e₁ e₂ : CayleyDirEdge) :
       refine ⟨m, fun i ↦ f i.rev, by simpa [Fin.rev_zero] using hm,
         by simpa [Fin.rev_last] using h0, fun i ↦ ?_⟩
       dsimp only
-      have hstep := hsteps ⟨m - 1 - i.1, by omega⟩
-      have h1 : f i.castSucc.rev = f (⟨m - 1 - i.1, by omega⟩ : Fin m).succ := by
+      have hstep := hsteps ⟨m - 1 - i.val, by omega⟩
+      have h1 : f i.castSucc.rev = f (⟨m - 1 - i.val, by omega⟩ : Fin m).succ := by
         congr 1; exact Fin.ext (by simp [Fin.rev]; omega)
-      have h2 : f i.succ.rev = f (⟨m - 1 - i.1, by omega⟩ : Fin m).castSucc := by
+      have h2 : f i.succ.rev = f (⟨m - 1 - i.val, by omega⟩ : Fin m).castSucc := by
         congr 1; exact Fin.ext (by simp [Fin.rev]; omega)
       rw [h1, h2]
       exact cutStep_symm hstep
@@ -625,7 +625,7 @@ theorem osajdaWallMk_eq_iff_cutChain (e₁ e₂ : CayleyDirEdge) :
       rcases ih₁ with ⟨m₁, f₁, h10, h1m, hs₁⟩
       rcases ih₂ with ⟨m₂, f₂, h20, h2m, hs₂⟩
       let f : Fin (m₁ + m₂ + 1) → CayleyDirEdge :=
-        fun i ↦ if h : i.1 ≤ m₁ then f₁ ⟨i.1, by omega⟩ else f₂ ⟨i.1 - m₁, by omega⟩
+        fun i ↦ if h : i.val ≤ m₁ then f₁ ⟨i.val, by omega⟩ else f₂ ⟨i.val - m₁, by omega⟩
       have hmid : DirEdgeMatches (f₁ (Fin.last m₁)) (f₂ 0) :=
         dirEdgeMatches_trans h1m (dirEdgeMatches_symm h20)
       refine ⟨m₁ + m₂, f, by simpa [f] using h10, ?_, fun i ↦ ?_⟩
@@ -644,15 +644,15 @@ theorem osajdaWallMk_eq_iff_cutChain (e₁ e₂ : CayleyDirEdge) :
             congr 1; exact Fin.ext (by simp [Fin.last])
           rw [hlast]
           exact h2m
-      · by_cases hi : i.1 < m₁
-        · have h1 : i.1 ≤ m₁ := by omega
-          have h2 : i.1 + 1 ≤ m₁ := by omega
-          have ha : f i.castSucc = f₁ (⟨i.1, hi⟩ : Fin m₁).castSucc := by simp [f, h1]
-          have hb : f i.succ = f₁ (⟨i.1, hi⟩ : Fin m₁).succ := by simp [f, h2]
-          rw [ha, hb]; exact hs₁ ⟨i.1, hi⟩
-        · by_cases hEq : i.1 = m₁
-          · have h1 : i.1 ≤ m₁ := by omega
-            have h2 : ¬ (i.1 + 1 ≤ m₁) := by omega
+      · by_cases hi : i.val < m₁
+        · have h1 : i.val ≤ m₁ := by omega
+          have h2 : i.val + 1 ≤ m₁ := by omega
+          have ha : f i.castSucc = f₁ (⟨i.val, hi⟩ : Fin m₁).castSucc := by simp [f, h1]
+          have hb : f i.succ = f₁ (⟨i.val, hi⟩ : Fin m₁).succ := by simp [f, h2]
+          rw [ha, hb]; exact hs₁ ⟨i.val, hi⟩
+        · by_cases hEq : i.val = m₁
+          · have h1 : i.val ≤ m₁ := by omega
+            have h2 : ¬ (i.val + 1 ≤ m₁) := by omega
             have ha : f i.castSucc = f₁ (Fin.last m₁) := by
               simp only [f, Fin.val_castSucc, h1, ↓reduceDIte]
               congr 1; exact Fin.ext (by simp [Fin.last, hEq])
@@ -662,14 +662,14 @@ theorem osajdaWallMk_eq_iff_cutChain (e₁ e₂ : CayleyDirEdge) :
             rw [ha, hb]
             rcases hs₂ ⟨0, by omega⟩ with ⟨R, c, hc1, hc2⟩
             exact ⟨R, c, hc1.of_dirEdgeMatches hmid, hc2⟩
-          · have h1 : ¬ (i.1 ≤ m₁) := by omega
-            have h2 : ¬ (i.1 + 1 ≤ m₁) := by omega
-            have hlt : i.1 - m₁ < m₂ := by omega
-            have ha : f i.castSucc = f₂ (⟨i.1 - m₁, hlt⟩ : Fin m₂).castSucc := by simp [f, h1]
-            have hb : f i.succ = f₂ (⟨i.1 - m₁, hlt⟩ : Fin m₂).succ := by
+          · have h1 : ¬ (i.val ≤ m₁) := by omega
+            have h2 : ¬ (i.val + 1 ≤ m₁) := by omega
+            have hlt : i.val - m₁ < m₂ := by omega
+            have ha : f i.castSucc = f₂ (⟨i.val - m₁, hlt⟩ : Fin m₂).castSucc := by simp [f, h1]
+            have hb : f i.succ = f₂ (⟨i.val - m₁, hlt⟩ : Fin m₂).succ := by
               simp only [f, Fin.val_succ, h2, ↓reduceDIte]
               congr 1; exact Fin.ext (by simp; omega)
-            rw [ha, hb]; exact hs₂ ⟨i.1 - m₁, hlt⟩
+            rw [ha, hb]; exact hs₂ ⟨i.val - m₁, hlt⟩
   · rintro ⟨m, f, h0, hm, hsteps⟩
     have hchain : ∀ t : ℕ, (ht : t ≤ m) → osajdaWallMk (f 0) = osajdaWallMk (f ⟨t, by omega⟩) := by
       intro t
@@ -805,14 +805,14 @@ theorem exists_min_cutLadder
     intro i hmatch
     let m' := m - 1
     let f' : Fin (m' + 1) → CayleyDirEdge :=
-      fun t ↦ if h : t.1 ≤ i.1 then f ⟨t.1, by omega⟩ else f ⟨t.1 + 1, by omega⟩
+      fun t ↦ if h : t.val ≤ i.val then f ⟨t.val, by omega⟩ else f ⟨t.val + 1, by omega⟩
     have hmin := Nat.find_min hex (m := m') (by omega)
     apply hmin
     refine ⟨f', ?_, ?_, fun t ↦ ?_⟩
-    · have hle0 : 0 ≤ i.1 := Nat.zero_le _
+    · have hle0 : 0 ≤ i.val := Nat.zero_le _
       simpa [f', hle0] using h0
-    · by_cases hi_last : i.1 = m'
-      · have hle : m' ≤ i.1 := by omega
+    · by_cases hi_last : i.val = m'
+      · have hle : m' ≤ i.val := by omega
         have hf'_last : f' (Fin.last m') = f i.castSucc := by
           simp only [f', Fin.val_last, hle, ↓reduceDIte]
           congr 1; exact Fin.ext (by simp [hi_last])
@@ -820,44 +820,44 @@ theorem exists_min_cutLadder
           congr 1; exact Fin.ext (by simp [Fin.last]; omega)
         rw [hf'_last]
         exact dirEdgeMatches_trans hmatch (hsucc ▸ hm_end)
-      · have hnot : ¬ (m' ≤ i.1) := by omega
+      · have hnot : ¬ (m' ≤ i.val) := by omega
         have hf'_last : f' (Fin.last m') = f (Fin.last m) := by
           simp only [f', Fin.val_last, hnot, ↓reduceDIte]
           congr 1; exact Fin.ext (by simp [Fin.last]; omega)
         rw [hf'_last]; exact hm_end
-    · by_cases ht : t.1 < i.1
-      · have h1 : t.1 ≤ i.1 := by omega
-        have h2 : t.1 + 1 ≤ i.1 := by omega
-        have ha : f' t.castSucc = f (⟨t.1, by omega⟩ : Fin m).castSucc := by simp [f', h1]
-        have hb : f' t.succ = f (⟨t.1, by omega⟩ : Fin m).succ := by simp [f', h2]
-        rw [ha, hb]; exact hsteps ⟨t.1, by omega⟩
-      · by_cases hEq : t.1 = i.1
-        · have h1 : t.1 ≤ i.1 := by omega
-          have h2 : ¬ (t.1 + 1 ≤ i.1) := by omega
+    · by_cases ht : t.val < i.val
+      · have h1 : t.val ≤ i.val := by omega
+        have h2 : t.val + 1 ≤ i.val := by omega
+        have ha : f' t.castSucc = f (⟨t.val, by omega⟩ : Fin m).castSucc := by simp [f', h1]
+        have hb : f' t.succ = f (⟨t.val, by omega⟩ : Fin m).succ := by simp [f', h2]
+        rw [ha, hb]; exact hsteps ⟨t.val, by omega⟩
+      · by_cases hEq : t.val = i.val
+        · have h1 : t.val ≤ i.val := by omega
+          have h2 : ¬ (t.val + 1 ≤ i.val) := by omega
           have ha : f' t.castSucc = f i.castSucc := by
             simp only [f', Fin.val_castSucc, h1, ↓reduceDIte]
             congr 1; exact Fin.ext (by simp [hEq])
-          have hb : f' t.succ = f (⟨i.1 + 1, by omega⟩ : Fin m).succ := by
+          have hb : f' t.succ = f (⟨i.val + 1, by omega⟩ : Fin m).succ := by
             simp only [f', Fin.val_succ, h2, ↓reduceDIte]
             congr 1; exact Fin.ext (by simp; omega)
           rw [ha, hb]
-          rcases hsteps ⟨i.1 + 1, by omega⟩ with ⟨R', c', hc1, hc2⟩
-          have hidx_eq : f i.succ = f (⟨i.1 + 1, by omega⟩ : Fin m).castSucc := by
+          rcases hsteps ⟨i.val + 1, by omega⟩ with ⟨R', c', hc1, hc2⟩
+          have hidx_eq : f i.succ = f (⟨i.val + 1, by omega⟩ : Fin m).castSucc := by
             congr 1
           have hc1' : InRelatorCut R' c' (f i.succ) := hidx_eq.symm ▸ hc1
           exact ⟨R', c', hc1'.of_dirEdgeMatches hmatch, hc2⟩
-        · have h1 : ¬ (t.1 ≤ i.1) := by omega
-          have h2 : ¬ (t.1 + 1 ≤ i.1) := by omega
-          have ha : f' t.castSucc = f (⟨t.1 + 1, by omega⟩ : Fin m).castSucc := by simp [f', h1]
-          have hb : f' t.succ = f (⟨t.1 + 1, by omega⟩ : Fin m).succ := by
+        · have h1 : ¬ (t.val ≤ i.val) := by omega
+          have h2 : ¬ (t.val + 1 ≤ i.val) := by omega
+          have ha : f' t.castSucc = f (⟨t.val + 1, by omega⟩ : Fin m).castSucc := by simp [f', h1]
+          have hb : f' t.succ = f (⟨t.val + 1, by omega⟩ : Fin m).succ := by
             simp only [f', Fin.val_succ, h2, ↓reduceDIte]
             congr 1
-          rw [ha, hb]; exact hsteps ⟨t.1 + 1, by omega⟩
+          rw [ha, hb]; exact hsteps ⟨t.val + 1, by omega⟩
   have hadj : ∀ (i : ℕ) (hi : i + 1 < m), ¬ (R ⟨i, by omega⟩).Same (R ⟨i + 1, hi⟩) := by
     intro i hi hsame
     let m' := m - 1
     let f' : Fin (m' + 1) → CayleyDirEdge :=
-      fun t ↦ if h : t.1 ≤ i then f ⟨t.1, by omega⟩ else f ⟨t.1 + 1, by omega⟩
+      fun t ↦ if h : t.val ≤ i then f ⟨t.val, by omega⟩ else f ⟨t.val + 1, by omega⟩
     have hmin := Nat.find_min hex (m := m') (by omega)
     apply hmin
     refine ⟨f', ?_, ?_, fun t ↦ ?_⟩
@@ -868,15 +868,15 @@ theorem exists_min_cutLadder
         simp only [f', Fin.val_last, hnot, ↓reduceDIte]
         congr 1; exact Fin.ext (by simp [Fin.last]; omega)
       rw [hf'_last]; exact hm_end
-    · by_cases ht : t.1 < i
-      · have h1 : t.1 ≤ i := by omega
-        have h2 : t.1 + 1 ≤ i := by omega
-        have ha : f' t.castSucc = f (⟨t.1, by omega⟩ : Fin m).castSucc := by simp [f', h1]
-        have hb : f' t.succ = f (⟨t.1, by omega⟩ : Fin m).succ := by simp [f', h2]
-        rw [ha, hb]; exact hsteps ⟨t.1, by omega⟩
-      · by_cases hEq : t.1 = i
-        · have h1 : t.1 ≤ i := by omega
-          have h2 : ¬ (t.1 + 1 ≤ i) := by omega
+    · by_cases ht : t.val < i
+      · have h1 : t.val ≤ i := by omega
+        have h2 : t.val + 1 ≤ i := by omega
+        have ha : f' t.castSucc = f (⟨t.val, by omega⟩ : Fin m).castSucc := by simp [f', h1]
+        have hb : f' t.succ = f (⟨t.val, by omega⟩ : Fin m).succ := by simp [f', h2]
+        rw [ha, hb]; exact hsteps ⟨t.val, by omega⟩
+      · by_cases hEq : t.val = i
+        · have h1 : t.val ≤ i := by omega
+          have h2 : ¬ (t.val + 1 ≤ i) := by omega
           have ha : f' t.castSucc = f (⟨i, by omega⟩ : Fin m).castSucc := by
             simp only [f', Fin.val_castSucc, h1, ↓reduceDIte]
             congr 1; exact Fin.ext (by simp [hEq])
@@ -889,13 +889,13 @@ theorem exists_min_cutLadder
             congr 1
           exact inRelatorCut_of_same_shared_edge hinj hsame (hinR ⟨i, by omega⟩)
             (hmid_eq ▸ hinL ⟨i + 1, hi⟩) (hinR ⟨i + 1, hi⟩)
-        · have h1 : ¬ (t.1 ≤ i) := by omega
-          have h2 : ¬ (t.1 + 1 ≤ i) := by omega
-          have ha : f' t.castSucc = f (⟨t.1 + 1, by omega⟩ : Fin m).castSucc := by simp [f', h1]
-          have hb : f' t.succ = f (⟨t.1 + 1, by omega⟩ : Fin m).succ := by
+        · have h1 : ¬ (t.val ≤ i) := by omega
+          have h2 : ¬ (t.val + 1 ≤ i) := by omega
+          have ha : f' t.castSucc = f (⟨t.val + 1, by omega⟩ : Fin m).castSucc := by simp [f', h1]
+          have hb : f' t.succ = f (⟨t.val + 1, by omega⟩ : Fin m).succ := by
             simp only [f', Fin.val_succ, h2, ↓reduceDIte]
             congr 1
-          rw [ha, hb]; exact hsteps ⟨t.1 + 1, by omega⟩
+          rw [ha, hb]; exact hsteps ⟨t.val + 1, by omega⟩
   exact ⟨m, ⟨hm1, f, R, c, hinL, hinR, hstep_ne, hadj⟩, h0, hm_end⟩
 
 /-- Given a Cayley geodesic convexity hypothesis on relators, any two vertices in the intersection
@@ -910,7 +910,7 @@ theorem relator_inter_withinDist
     {R₁ R₂ : RelatorTranslate} (hnsame : ¬ R₁.Same R₂)
     {u₁ v₁ : CoverVert (osajdaBaseGraph R₁.k)} {u₂ v₂ : CoverVert (osajdaBaseGraph R₂.k)}
     (hu : R₁.embed u₁ = R₂.embed u₂) (hv : R₁.embed v₁ = R₂.embed v₂) :
-    WithinDist (osajdaBaseGraph R₁.k) u₁.1.1 v₁.1.1 (R₁.k + 2) := by
+    WithinDist (osajdaBaseGraph R₁.k) u₁.val.1 v₁.val.1 (R₁.k + 2) := by
   obtain ⟨w, hwy, hgeo⟩ := exists_cayleyGeodesic (R₁.embed u₁) (R₁.embed v₁)
   obtain ⟨p₁, hp₁, h10, h1L, hw1⟩ := hconv R₁ u₁ v₁ w hgeo hwy
   obtain ⟨p₂, hp₂, h20, h2L, hw2⟩ := hconv R₂ u₂ v₂ w hgeo (by rwa [← hu, ← hv])
@@ -930,7 +930,7 @@ theorem relator_inter_withinDist
     have hg : osajdaPresentation.girth R₁.k = 2 * (24 * (R₁.k + 2)) + 1 := rfl
     rw [hg] at hlt1
     omega
-  refine ⟨w.length, fun i ↦ (p₁ i).1.1, hle, fun i ↦ (hp₁ i).1, ?_, ?_⟩
+  refine ⟨w.length, fun i ↦ (p₁ i).val.1, hle, fun i ↦ (hp₁ i).1, ?_, ?_⟩
   · simp [h10]
   · simp [h1L]
 

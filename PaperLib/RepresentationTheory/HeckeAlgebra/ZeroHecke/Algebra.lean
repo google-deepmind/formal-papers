@@ -44,7 +44,6 @@ and `PaperLib.ZeroHeckeAlgebra.hatPi` yield the involutive complement
   `PaperLib.ZeroHeckeAlgebra.exists_mul_ne_mul_coxeterMatrixA_two_int`:
   rank-one commutativity and rank-two noncommutativity witnesses.
 * `PaperLib.ZeroHeckeAlgebra.mem_parabolic_iff`,
-  `PaperLib.CoxeterSystem.finite_setOf_bruhatLE`,
   `PaperLib.ZeroHeckeAlgebra.barPi_mul_self`, `PaperLib.ZeroHeckeAlgebra.hatPi_mul_self`,
   `PaperLib.ZeroHeckeAlgebra.pi_mul_hatPi`, `PaperLib.ZeroHeckeAlgebra.hatPi_mul_pi`,
   `PaperLib.ZeroHeckeAlgebra.prod_map_barPi_braidWord`,
@@ -60,8 +59,7 @@ and `PaperLib.ZeroHeckeAlgebra.hatPi` yield the involutive complement
   `PaperLib.ZeroHeckeAlgebra.barPiW_eq_sum_bruhatIic`,
   `PaperLib.ZeroHeckeAlgebra.hatPiW_eq_sum_bruhatIic`,
   `PaperLib.ZeroHeckeAlgebra.piW_eq_sum_bruhatIic_barPiW`:
-  parabolic support, dual generator rules, Bruhat interval finiteness, and Bruhat Möbius
-  transitions.
+  parabolic support, dual generator rules, and Bruhat Möbius transitions.
 
 ## References
 
@@ -672,11 +670,11 @@ theorem piW_mem_parabolic (cs : CoxeterSystem M W) {J : Set B} {w : W} (hw : w �
 /-- Free `R`-basis of `parabolic M R J` indexed by `cs.parabolic J`. -/
 noncomputable def parabolicBasis (cs : CoxeterSystem M W) (J : Set B) :
     Module.Basis (cs.parabolic J) R (parabolic M R J) := by
-  have hli : LinearIndependent R (fun w : cs.parabolic J ↦ piW (R := R) cs w.1) :=
+  have hli : LinearIndependent R (fun w : cs.parabolic J ↦ piW (R := R) cs w.val) :=
     (linearIndependent_piW (R := R) cs).comp Subtype.val Subtype.val_injective
-  have hsub : Submodule.span R (Set.range fun w : cs.parabolic J ↦ piW (R := R) cs w.1) =
+  have hsub : Submodule.span R (Set.range fun w : cs.parabolic J ↦ piW (R := R) cs w.val) =
       (parabolic M R J).toSubmodule := by
-    have hrange : Set.range (fun w : cs.parabolic J ↦ piW (R := R) cs w.1) =
+    have hrange : Set.range (fun w : cs.parabolic J ↦ piW (R := R) cs w.val) =
         piW (R := R) cs '' (cs.parabolic J : Set W) := by ext x; simp
     rw [hrange, toSubmodule_parabolic_eq_span_piW cs J]
   exact (Module.Basis.span hli).map (LinearEquiv.ofEq _ _ hsub)
@@ -684,11 +682,11 @@ noncomputable def parabolicBasis (cs : CoxeterSystem M W) (J : Set B) :
 /-- The `w`-th basis element of `parabolicBasis cs J` coerces to `piW cs w.1`. -/
 @[simp, grind =] theorem coe_parabolicBasis_apply (cs : CoxeterSystem M W) (J : Set B)
     (w : cs.parabolic J) :
-    ((parabolicBasis (R := R) cs J w : parabolic M R J) : ZeroHeckeAlgebra M R) = piW cs w.1 := by
+    ((parabolicBasis (R := R) cs J w : parabolic M R J) : ZeroHeckeAlgebra M R) = piW cs w.val := by
   rw [parabolicBasis, Module.Basis.map_apply, LinearEquiv.coe_ofEq_apply, Module.Basis.span_apply]
 
 private lemma map_val_alternatingWord {J : Set B} (i j : J) (m : ℕ) :
-    (alternatingWord i j m).map Subtype.val = alternatingWord i.1 j.1 m := by
+    (alternatingWord i j m).map Subtype.val = alternatingWord i.val j.val m := by
   induction m generalizing i j with
   | zero => rfl
   | succ m ih =>
@@ -700,12 +698,12 @@ private noncomputable def toParabolicAlgHom (J : Set B) :
     ZeroHeckeAlgebra (M.comap (f := (Subtype.val : J → B)) Subtype.val_injective) R →ₐ[R]
       parabolic M R J :=
   lift (M.comap (f := (Subtype.val : J → B)) Subtype.val_injective)
-    (fun j : J ↦ ⟨pi M (R := R) j.1, pi_mem_parabolic j.2⟩)
-    (fun j ↦ Subtype.ext (pi_mul_self M j.1))
+    (fun j : J ↦ ⟨pi M (R := R) j.val, pi_mem_parabolic j.property⟩)
+    (fun j ↦ Subtype.ext (pi_mul_self M j.val))
     fun i j ↦ Subtype.ext <| by
       have hcoe (ω : List J) :
           (((ω.map fun k : J ↦
-              (⟨pi M (R := R) k.1, pi_mem_parabolic k.2⟩ : parabolic M R J)).prod :
+              (⟨pi M (R := R) k.val, pi_mem_parabolic k.property⟩ : parabolic M R J)).prod :
             parabolic M R J) : ZeroHeckeAlgebra M R) =
             ((ω.map Subtype.val).map (pi M (R := R))).prod := by
         induction ω with
@@ -715,16 +713,16 @@ private noncomputable def toParabolicAlgHom (J : Set B) :
             List.map_cons, List.prod_cons]
       rw [hcoe, hcoe]
       simpa only [braidWord, CoxeterMatrix.comap_apply, map_val_alternatingWord] using
-        prod_map_pi_braidWord M (R := R) i.1 j.1
+        prod_map_pi_braidWord M (R := R) i.val j.val
 
 private lemma coe_toParabolicAlgHom_pi (J : Set B) (j : J) :
-    (toParabolicAlgHom M R J (pi _ j) : ZeroHeckeAlgebra M R) = pi M j.1 :=
+    (toParabolicAlgHom M R J (pi _ j) : ZeroHeckeAlgebra M R) = pi M j.val :=
   congrArg Subtype.val (lift_pi _ _ _ j)
 
 private lemma coe_toParabolicAlgHom_piW (cs : CoxeterSystem M W) (J : Set B)
     (w : cs.parabolic J) :
     (toParabolicAlgHom M R J (piW (cs.parabolicSystem J) w) : ZeroHeckeAlgebra M R) =
-      piW cs w.1 := by
+      piW cs w.val := by
   obtain ⟨ω, hω, rfl⟩ := (cs.parabolicSystem J).exists_isReduced w
   rw [piW_wordProd _ hω, cs.parabolicSystem_wordProd,
     piW_wordProd cs ((cs.parabolicSystem_isReduced_iff J ω).mp hω)]
@@ -754,19 +752,20 @@ noncomputable def parabolicAlgEquiv (J : Set B) :
 
 /-- `parabolicAlgEquiv M R J` sends each restricted generator `pi _ j` to `pi M j.1`. -/
 @[simp, grind =] theorem coe_parabolicAlgEquiv_pi (J : Set B) (j : J) :
-    (parabolicAlgEquiv M R J (pi _ j) : ZeroHeckeAlgebra M R) = pi M j.1 :=
+    (parabolicAlgEquiv M R J (pi _ j) : ZeroHeckeAlgebra M R) = pi M j.val :=
   coe_toParabolicAlgHom_pi J j
 
 /-- `parabolicAlgEquiv M R J` sends `piW (cs.parabolicSystem J) w` to `piW cs w.1`. -/
 @[simp, grind =] theorem coe_parabolicAlgEquiv_piW (cs : CoxeterSystem M W) (J : Set B)
     (w : cs.parabolic J) :
-    (parabolicAlgEquiv M R J (piW (cs.parabolicSystem J) w) : ZeroHeckeAlgebra M R) = piW cs w.1 :=
+    (parabolicAlgEquiv M R J (piW (cs.parabolicSystem J) w) : ZeroHeckeAlgebra M R) =
+        piW cs w.val :=
   coe_toParabolicAlgHom_piW cs J w
 
 /-- `(parabolicAlgEquiv M R J).symm` sends `piW cs w.1` back to `piW (cs.parabolicSystem J) w`. -/
 @[simp, grind =] theorem parabolicAlgEquiv_symm_piW (cs : CoxeterSystem M W) (J : Set B)
     (w : cs.parabolic J) :
-    (parabolicAlgEquiv M R J).symm ⟨piW cs w.1, piW_mem_parabolic cs w.2⟩ =
+    (parabolicAlgEquiv M R J).symm ⟨piW cs w.val, piW_mem_parabolic cs w.property⟩ =
       piW (cs.parabolicSystem J) w :=
   (parabolicAlgEquiv M R J).injective (Subtype.ext (by simp))
 end Parabolic
@@ -774,20 +773,13 @@ end ZeroHeckeAlgebra
 namespace CoxeterSystem
 section BruhatIic
 variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
-/-- Every principal lower interval `{u : W | cs.BruhatLE u w}` in Bruhat order is finite. -/
-theorem finite_setOf_bruhatLE (w : W) : {u : W | cs.BruhatLE u w}.Finite := by
-  obtain ⟨ω, -, rfl⟩ := cs.exists_isReduced w
-  refine ((ω.sublists.map cs.wordProd).finite_toSet).subset fun u hu ↦ ?_
-  obtain ⟨σ, hσ, rfl⟩ := hu.exists_sublist_wordProd_eq ω rfl
-  exact List.mem_map.mpr ⟨σ, List.mem_sublists.mpr hσ, rfl⟩
-
 /-- The finite principal lower interval `{u : W | cs.BruhatLE u w}` packaged as a `Finset W`. -/
-noncomputable def bruhatIicFinset (w : W) : Finset W := (finite_setOf_bruhatLE cs w).toFinset
+noncomputable def bruhatIicFinset (w : W) : Finset W := (cs.finite_setOf_bruhatLE w).toFinset
 
 /-- Definitional unfolding of `bruhatIicFinset cs w` as
-`(finite_setOf_bruhatLE cs w).toFinset`. -/
+`(cs.finite_setOf_bruhatLE w).toFinset`. -/
 theorem bruhatIicFinset_def (w : W) :
-    bruhatIicFinset cs w = (finite_setOf_bruhatLE cs w).toFinset := (rfl)
+    bruhatIicFinset cs w = (cs.finite_setOf_bruhatLE w).toFinset := (rfl)
 
 /-- Membership in `bruhatIicFinset cs w` is equivalent to `cs.BruhatLE u w`. -/
 @[simp, grind =] theorem mem_bruhatIicFinset {u w : W} :
@@ -882,6 +874,7 @@ private lemma prod_map_barPi_of_isReduced {M : CoxeterMatrix B} (cs : CoxeterSys
     rw [heu, heu]; simp only [map_sub, map_sum, map_smul, smul_eq_mul]
     have hrepr (x : W) : eu (piW cs x) = if x = u then 1 else 0 := by
       rw [← heu, ← congrFun (coe_basisPiW cs) x, Module.Basis.repr_self, Finsupp.single_apply]
+      exact if_congr eq_comm rfl rfl
     have hrepr_ite (v : W) :
         eu (if cs.IsLeftDescent v i then piW cs v else piW cs (cs.simple i * v)) =
           if cs.IsLeftDescent v i then (if v = u then 1 else 0)

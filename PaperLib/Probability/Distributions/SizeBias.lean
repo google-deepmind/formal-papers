@@ -107,7 +107,7 @@ size-biased transform `natSizeBias μ` is a probability measure on `ℕ`. -/
 theorem isProbabilityMeasure_natSizeBias {μ : Measure ℕ}
     (hpos : 0 < ∫⁻ k : ℕ, (k : ℝ≥0∞) ∂μ) (hfin : (∫⁻ k : ℕ, (k : ℝ≥0∞) ∂μ) ≠ ∞) :
     IsProbabilityMeasure (natSizeBias μ) :=
-  Measure.isProbabilityMeasure_weighted hpos hfin
+  Measure.isProbabilityMeasure_weighted_iff.mpr ⟨hpos, hfin⟩
 
 /-- Every count size-biased measure assigns zero mass to `{0}`. -/
 @[simp, grind =]
@@ -309,7 +309,7 @@ theorem natSizeBias_binomial_prob_zero (n : ℕ) : natSizeBias (binomial n 0) = 
 successor pushforward `(binomial n p).map Nat.succ`. -/
 theorem natSizeBias_binomial_succ (n : ℕ) {p : unitInterval} (hp : p ≠ 0) :
     natSizeBias (binomial (n + 1) p) = (binomial n p).map Nat.succ := by
-  have hp_pos : (0 : ℝ) < p := lt_of_le_of_ne p.2.1 (fun h ↦ hp (Subtype.ext h.symm))
+  have hp_pos : (0 : ℝ) < p := lt_of_le_of_ne p.property.1 (fun h ↦ hp (Subtype.ext h.symm))
   have hc_pos : 0 < ((n + 1 : ℕ) : ℝ) * (p : ℝ) := by positivity
   rw [natSizeBias_def]
   refine Measure.weighted_eq_of_withDensity_eq_smul
@@ -486,16 +486,17 @@ theorem natSizeBias_poissonBinomialMeasure {ι : Type*} [Fintype ι] [DecidableE
       have hofReal := congrArg ENNReal.ofReal hident
       rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast, measureReal_def,
         ENNReal.ofReal_toReal (measure_ne_top _ _),
-        ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ mul_nonneg (p i).2.1 measureReal_nonneg)] at hofReal
+        ENNReal.ofReal_sum_of_nonneg (fun i _ ↦
+          mul_nonneg (p i).property.1 measureReal_nonneg)] at hofReal
       rw [hofReal]
       exact Finset.sum_congr rfl fun i _ ↦ by
-        rw [ENNReal.ofReal_mul (p i).2.1, measureReal_def,
+        rw [ENNReal.ofReal_mul (p i).property.1, measureReal_def,
           ENNReal.ofReal_toReal (measure_ne_top _ _)]
   have htotal : ∫⁻ k : ℕ, (k : ℝ≥0∞) ∂TauCeti.Probability.poissonBinomialMeasure p =
       ENNReal.ofReal r := by
     rw [← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ, hwd, _root_.sum_apply]
     simp only [_root_.smul_apply, measure_univ, smul_eq_mul, mul_one]
-    rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ (p i).2.1)]
+    rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ (p i).property.1)]
   rw [natSizeBias_def, Measure.weighted_def]
   simp only [ENNReal.coe_natCast]
   rw [htotal, hwd, Finset.smul_sum]
@@ -600,13 +601,13 @@ private lemma integrable_natCast_of_sq {μ : Measure ℕ}
 /-- If a measure `μ` on `ℕ` has positive first moment and finite second moment, then
 `k ↦ (k : ℝ)` is integrable against `natSizeBias μ`. -/
 theorem integrable_natCast_natSizeBias {μ : Measure ℕ}
-    (hpos : 0 < ∫ k : ℕ, (k : ℝ) ∂μ) (h2 : Integrable (fun k : ℕ ↦ (k : ℝ) ^ 2) μ) :
+    (_hpos : 0 < ∫ k : ℕ, (k : ℝ) ∂μ) (h2 : Integrable (fun k : ℕ ↦ (k : ℝ) ^ 2) μ) :
     Integrable (fun k : ℕ ↦ (k : ℝ)) (natSizeBias μ) := by
   have h1 := integrable_natCast_of_sq h2
   have hl : (∫⁻ k : ℕ, ((k : ℝ≥0) : ℝ≥0∞) ∂μ) = ENNReal.ofReal (∫ k : ℕ, (k : ℝ) ∂μ) := by
     simpa only [ENNReal.coe_natCast] using lintegral_natCast_eq_ofReal_integral h1
   rw [natSizeBias_def, Measure.integrable_weighted_iff Measurable.of_discrete.aemeasurable
-    (hl ▸ ENNReal.ofReal_pos.mpr hpos) (hl ▸ ENNReal.ofReal_ne_top)]
+    (hl ▸ ENNReal.ofReal_ne_top)]
   simpa only [NNReal.smul_def, NNReal.coe_natCast, smul_eq_mul, sq] using h2
 
 /-- Variance-over-mean shift identity: for `[IsProbabilityMeasure μ]` with `m = ∫ k, (k : ℝ) ∂μ > 0`

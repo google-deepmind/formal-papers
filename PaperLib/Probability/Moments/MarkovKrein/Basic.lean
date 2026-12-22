@@ -83,6 +83,9 @@ Two-Anchor `\lean{...}` cross-references. Outside its domain `0 < c ∧ HasFinit
   Ann. Probab. **32** (2004), 1469--1495, doi:10.1214/009117904000000270.
 * S. Ghosal and A. van der Vaart, *Fundamentals of Nonparametric Bayesian Inference*, Cambridge
   Univ. Press, 2017, doi:10.1017/9781139029834.
+* Emanuele Dolera, Stefano Favaro, *The variance of the Pitman--Yor process:
+  Cifarelli--Regazzini-type identities and inversion formulas*, arXiv:2608.10215 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -430,11 +433,11 @@ private lemma mk_giryCylinder_ae {Ω X : Type*} [MeasurableSpace Ω] [Measurable
     {Nset : Set X} (hNm : MeasurableSet Nset) (hN_null : α Nset = 0)
     (hα_zero : ∀ ε, ¬ 0 < α.real (C ε) → α (C ε) = 0)
     (ε₀ : {ε : Fin m → Bool // 0 < α.real (C ε)})
-    (hC_disj_N : ∀ i : {ε : Fin m → Bool // 0 < α.real (C ε)}, Disjoint (C i.1) Nset) :
+    (hC_disj_N : ∀ i : {ε : Fin m → Bool // 0 < α.real (C ε)}, Disjoint (C i.val) Nset) :
     let A : {ε : Fin m → Bool // 0 < α.real (C ε)} → Set X :=
-      fun i ↦ if i = ε₀ then C i.1 ∪ Nset else C i.1
+      fun i ↦ if i = ε₀ then C i.val ∪ Nset else C i.val
     ∀ᵐ ω ∂P, ∀ r : Fin m, D ω (B r) =
-      ∑ i : {ε : Fin m → Bool // 0 < α.real (C ε)} with i.1 r = true,
+      ∑ i : {ε : Fin m → Bool // 0 < α.real (C ε)} with i.val r = true,
         ENNReal.ofReal ((D ω).real (A i)) := by
   classical
   intro A
@@ -445,8 +448,8 @@ private lemma mk_giryCylinder_ae {Ω X : Type*} [MeasurableSpace Ω] [Measurable
     with ω hprob hN0 hC0 r
   let _ := hprob
   have hDA (i : {ε : Fin m → Bool // 0 < α.real (C ε)}) :
-      D ω (C i.1) = ENNReal.ofReal ((D ω).real (A i)) := by
-    have hCA : D ω (A i) = D ω (C i.1) := by
+      D ω (C i.val) = ENNReal.ofReal ((D ω).real (A i)) := by
+    have hCA : D ω (A i) = D ω (C i.val) := by
       dsimp [A]; split_ifs; exacts [by rw [measure_union (hC_disj_N i) hNm, hN0, add_zero], rfl]
     rw [← hCA, ofReal_measureReal]
   let Er := Finset.univ.filter fun ε : Fin m → Bool ↦ ε r = true
@@ -456,7 +459,7 @@ private lemma mk_giryCylinder_ae {Ω X : Type*} [MeasurableSpace Ω] [Measurable
     Finset.sum_eq_zero (fun ε hε ↦ hC0 ε (Finset.mem_filter.mp hε).2), add_zero]
   exact (Finset.sum_nbij Subtype.val
     (fun i hi ↦ Finset.mem_filter.mpr
-      ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2⟩, i.2⟩)
+      ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2⟩, i.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun ε hε ↦ ⟨⟨ε, (Finset.mem_filter.mp hε).2⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _,
@@ -508,12 +511,12 @@ theorem IsDirichletProcess.map_eq {Ω₁ Ω₂ X : Type*} [MeasurableSpace Ω₁
   have hα_zero (ε : Fin m → Bool) (hnot : ¬ 0 < α.real (C ε)) : α (C ε) = 0 :=
     by_contra fun hne ↦ hnot (ENNReal.toReal_pos hne (measure_ne_top α (C ε)))
   have hN_null : α Nset = 0 := measure_iUnion_null fun _ ↦ measure_iUnion_null fun h0 ↦ h0
-  let A (i : Ipos) : Set X := if i = ε₀ then C i.1 ∪ Nset else C i.1
+  let A (i : Ipos) : Set X := if i = ε₀ then C i.val ∪ Nset else C i.val
   have hAm (i : Ipos) : MeasurableSet (A i) := by
-    dsimp [A]; split_ifs; exacts [(hCm i.1).union hNm, hCm i.1]
-  have hC_disj_N (i : Ipos) : Disjoint (C i.1) Nset :=
+    dsimp [A]; split_ifs; exacts [(hCm i.val).union hNm, hCm i.val]
+  have hC_disj_N (i : Ipos) : Disjoint (C i.val) Nset :=
     Set.disjoint_iUnion₂_right.mpr fun ε h0 ↦ hCd fun heq ↦
-      i.2.ne' (by rw [heq, measureReal_def, h0, ENNReal.toReal_zero])
+      i.property.ne' (by rw [heq, measureReal_def, h0, ENNReal.toReal_zero])
   have hAd : Pairwise (Disjoint on A) := fun i j hij ↦ by
     dsimp [A, Function.onFun]; split_ifs with hi hj hj
     · exact absurd (hi.trans hj.symm) hij
@@ -527,12 +530,12 @@ theorem IsDirichletProcess.map_eq {Ω₁ Ω₂ X : Type*} [MeasurableSpace Ω₁
     · exact mem_iUnion.mpr ⟨ε₀, by
         dsimp [A]; rw [ite_eq_left rfl]; exact Or.inr (mem_iUnion₂.mpr ⟨ε, hα_zero ε hpos, hxε⟩)⟩
   have hA_pos (i : Ipos) : 0 < α.real (A i) := by
-    have hmass : α.real (A i) = α.real (C i.1) := by
+    have hmass : α.real (A i) = α.real (C i.val) := by
       dsimp [A]; split_ifs
       · rw [measureReal_union (hC_disj_N i) hNm,
           show α.real Nset = 0 by simp [measureReal_def, hN_null], add_zero]
       · rfl
-    exact hmass.symm ▸ i.2
+    exact hmass.symm ▸ i.property
   exact (map_dirichletProcess_giryCylinder h₁ hB hS hAm hAd hAu hA_pos
     (mk_giryCylinder_ae h₁ hCm hCd hB_eq hNm hN_null hα_zero ε₀ hC_disj_N)).trans
     (map_dirichletProcess_giryCylinder h₂ hB hS hAm hAd hAu hA_pos
@@ -651,7 +654,7 @@ theorem ae_summable_sethuramanWeight_mul_abs {Ω : Type*} [MeasurableSpace Ω] {
       ≤ Rseq n ω * (1 + |θ n ω|) := mul_le_mul hw_le (by linarith) (abs_nonneg _) hR_nn_pt
     _ ≤ q ^ n * Real.exp (δ * n) :=
         mul_le_mul (lt_of_not_ge hnR).le hnθ.le (by positivity) (pow_nonneg hq_pos.le n)
-    _ = r ^ n := by dsimp [r]; rw [mul_pow, ← Real.exp_nat_mul, mul_comm (n : ℝ) δ]
+    _ = r ^ n := by dsimp [r]; rw [mul_pow, ← Real.exp_natCast_mul, mul_comm (n : ℝ) δ]
 
 /-- **Almost-sure integrability of the Sethuraman stick-breaking measure.** -/
 theorem ae_integrable_id_sethuramanMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}

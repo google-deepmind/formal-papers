@@ -71,6 +71,11 @@ on `PaperLib.Algebra.NonAssociative.Alternative`,
   `NonAssocRing.associator_sq_eq_zero_of_comm`,
   `NonAssocRing.rightMulPow_associator_two_eq_zero_of_comm`,
   `NonAssocRing.GoodaireRobinsonZMod3`
+
+## References
+
+* Erwin Kleinfeld, Yoav Segev, *A short characterization of the Octonions*, arXiv:2102.09800
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -334,7 +339,7 @@ elements of a non-unital alternative ring is an associative `NonUnitalRing`. -/
 instance instNonUnitalRingClosurePair (x y : A) :
     NonUnitalRing (NonUnitalSubring.closure ({x, y} : Set A)) where
   __ := (inferInstance : NonUnitalNonAssocRing (NonUnitalSubring.closure ({x, y} : Set A)))
-  mul_assoc a b c := Subtype.ext (mul_assoc_of_mem_closure_pair a.2 b.2 c.2)
+  mul_assoc a b c := Subtype.ext (mul_assoc_of_mem_closure_pair a.property b.property c.property)
 
 private lemma mul_mem_rightMulPow_addSubgroup_closure (x : A) {a b : A}
     (ha : a ∈ AddSubgroup.closure (Set.range (rightMulPow x)))
@@ -394,8 +399,9 @@ instance instNonUnitalCommRingClosureSingleton (x : A) :
   mul_assoc a b c := by
     have hsub : NonUnitalSubring.closure ({x} : Set A) ≤
         NonUnitalSubring.closure ({x, x} : Set A) := NonUnitalSubring.closure_mono (by simp)
-    exact Subtype.ext (mul_assoc_of_mem_closure_pair (hsub a.2) (hsub b.2) (hsub c.2))
-  mul_comm a b := Subtype.ext (mul_comm_of_mem_closure_singleton a.2 b.2)
+    exact Subtype.ext (mul_assoc_of_mem_closure_pair (hsub a.property) (hsub b.property)
+        (hsub c.property))
+  mul_comm a b := Subtype.ext (mul_comm_of_mem_closure_singleton a.property b.property)
 
 end ArtinNonUnital
 
@@ -469,7 +475,8 @@ alternative ring is an associative `Ring`. -/
 instance instRingSubringClosurePair (x y : A) :
     Ring (Subring.closure ({x, y} : Set A)) where
   __ := (inferInstance : NonAssocRing (Subring.closure ({x, y} : Set A)))
-  mul_assoc a b c := Subtype.ext (mul_assoc_of_mem_subring_closure_pair a.2 b.2 c.2)
+  mul_assoc a b c :=
+      Subtype.ext (mul_assoc_of_mem_subring_closure_pair a.property b.property c.property)
 
 /-- Any two elements in `Subring.closure ({x} : Set A)` of a unital alternative ring commute. -/
 theorem mul_comm_of_mem_subring_closure_singleton {x a b : A}
@@ -490,8 +497,9 @@ instance instCommRingSubringClosureSingleton (x : A) :
   mul_assoc a b c := by
     have hsub : Subring.closure ({x} : Set A) ≤ Subring.closure ({x, x} : Set A) :=
       Subring.closure_mono (by simp)
-    exact Subtype.ext (mul_assoc_of_mem_subring_closure_pair (hsub a.2) (hsub b.2) (hsub c.2))
-  mul_comm a b := Subtype.ext (mul_comm_of_mem_subring_closure_singleton a.2 b.2)
+    exact Subtype.ext (mul_assoc_of_mem_subring_closure_pair (hsub a.property) (hsub b.property)
+        (hsub c.property))
+  mul_comm a b := Subtype.ext (mul_comm_of_mem_subring_closure_singleton a.property b.property)
 
 end ArtinUnital
 
@@ -627,7 +635,7 @@ theorem coe_commCenterSubring_eq_commCenter_int :
 instance instNonUnitalNonAssocCommRingCommCenterSubring :
     NonUnitalNonAssocCommRing (commCenterSubring A) where
   __ := (inferInstance : NonUnitalNonAssocRing (commCenterSubring A))
-  mul_comm a b := Subtype.ext (mem_commCenterSubring_iff.mp a.2 b.1)
+  mul_comm a b := Subtype.ext (mem_commCenterSubring_iff.mp a.property b.val)
 
 variable (A) in
 /-- `assocCenter A` is contained in `commCenterSubring A`. -/

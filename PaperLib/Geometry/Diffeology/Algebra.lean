@@ -59,6 +59,11 @@ Algebraic structures compatible with a diffeology, built on
   `Diffeology.DiffeologicalTorus`, `Diffeology.dTopology_diffeologicalTorus_eq_top_iff`,
   `Diffeology.exists_diffeology_not_dSmoothAdd_real`,
   `Diffeology.exists_diffeology_not_dSmoothNeg_real`.
+
+## References
+
+* Enrique Macías-Virgós, Reihaneh Mehrabi, *Relative De Rham cohomology in diffeological
+  spaces*, arXiv:2306.06478 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -590,14 +595,14 @@ diffeology. -/
 instance instDSmoothMulSubmonoid {M : Type*} [MulOneClass M] [DiffeologicalSpace M] [DSmoothMul M]
     (S : Submonoid M) : DSmoothMul S where
   dSmooth_mul := ((dSmooth_subtype_val.comp dSmooth_fst).mul
-    (dSmooth_subtype_val.comp dSmooth_snd)).subtype_mk fun p ↦ S.mul_mem p.1.2 p.2.2
+    (dSmooth_subtype_val.comp dSmooth_snd)).subtype_mk fun p ↦ S.mul_mem p.1.property p.2.property
 
 /-- Additive submonoids of a `DSmoothAdd` additive monoid inherit smooth addition under the
 subspace diffeology. -/
 instance instDSmoothAddAddSubmonoid {A : Type*} [AddZeroClass A] [DiffeologicalSpace A]
     [DSmoothAdd A] (S : AddSubmonoid A) : DSmoothAdd S where
   dSmooth_add := ((dSmooth_subtype_val.comp dSmooth_fst).add_comp
-    (dSmooth_subtype_val.comp dSmooth_snd)).subtype_mk fun p ↦ S.add_mem p.1.2 p.2.2
+    (dSmooth_subtype_val.comp dSmooth_snd)).subtype_mk fun p ↦ S.add_mem p.1.property p.2.property
 
 /-- Subgroups of a `DSmoothMul` group inherit smooth multiplication. -/
 instance instDSmoothMulSubgroup {G : Type*} [Group G] [DiffeologicalSpace G] [DSmoothMul G]
@@ -607,7 +612,7 @@ instance instDSmoothMulSubgroup {G : Type*} [Group G] [DiffeologicalSpace G] [DS
 /-- Subgroups of a `DSmoothInv` group inherit smooth inversion. -/
 instance instDSmoothInvSubgroup {G : Type*} [Group G] [DiffeologicalSpace G] [DSmoothInv G]
     (H : Subgroup G) : DSmoothInv H where
-  dSmooth_inv := dSmooth_subtype_val.inv.subtype_mk fun x ↦ H.inv_mem x.2
+  dSmooth_inv := dSmooth_subtype_val.inv.subtype_mk fun x ↦ H.inv_mem x.property
 
 /-- Subgroups of a diffeological group are diffeological groups under the subspace diffeology. -/
 instance instIsDiffeologicalGroupSubgroup {G : Type*} [Group G] [DiffeologicalSpace G]
@@ -621,7 +626,7 @@ instance instDSmoothAddAddSubgroup {A : Type*} [AddGroup A] [DiffeologicalSpace 
 /-- Additive subgroups of a `DSmoothNeg` additive group inherit smooth negation. -/
 instance instDSmoothNegAddSubgroup {A : Type*} [AddGroup A] [DiffeologicalSpace A] [DSmoothNeg A]
     (H : AddSubgroup A) : DSmoothNeg H where
-  dSmooth_neg := dSmooth_subtype_val.neg_comp.subtype_mk fun x ↦ H.neg_mem x.2
+  dSmooth_neg := dSmooth_subtype_val.neg_comp.subtype_mk fun x ↦ H.neg_mem x.property
 
 /-- Additive subgroups of a diffeological additive group are diffeological additive groups under
 the subspace diffeology. -/
@@ -662,7 +667,7 @@ instance instDSmoothSMulSubmodule {R M : Type*} [Semiring R] [DiffeologicalSpace
     [AddCommMonoid M] [Module R M] [DiffeologicalSpace M] [DSmoothSMul R M]
     (W : Submodule R M) : DSmoothSMul R W where
   dSmooth_smul := (dSmooth_fst.smul_comp (dSmooth_subtype_val.comp dSmooth_snd)).subtype_mk
-    fun p ↦ W.smul_mem p.1 p.2.2
+    fun p ↦ W.smul_mem p.1 p.2.property
 
 /-- Submodules of a diffeological `R`-module are diffeological `R`-modules under the subspace
 diffeology. -/
@@ -833,7 +838,7 @@ theorem dTopology_quotient_real_eq_top_iff (Γ : AddSubgroup ℝ) :
       · exact Or.inl hne
       · refine Or.inr (eq_univ_iff_forall.mpr fun q ↦ ?_)
         obtain ⟨x, rfl⟩ := hsurj q
-        obtain ⟨w, hwW⟩ := nonempty_iff_ne_empty.mpr hne
+        obtain ⟨w, hwW⟩ := ne_empty_iff_nonempty.mp hne
         obtain ⟨y, rfl⟩ := hsurj w
         have hpre_open : IsOpen (π ⁻¹' W) := hW.preimage QuotientAddGroup.continuous_mk
         let V : Set ℝ := (fun t ↦ x - t) ⁻¹' (π ⁻¹' W)

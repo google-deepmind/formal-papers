@@ -32,6 +32,11 @@ graphs.
   `SimpleGraph.exists_isSDEdgeKColoring_iff_isDistinguishingAdmissible`,
   `SimpleGraph.vdChromaticIndex_lt_top_iff_isDistinguishingAdmissible`,
   `SimpleGraph.sdChromaticIndex_lt_top_iff_isDistinguishingAdmissible`.
+
+## References
+
+* Yuping Gao Songling Shan Guanghui Wang, *Vertex‐Distinguishing and Sum‐Distinguishing Edge
+  Coloring of Regular Graphs*, arXiv:2412.05352 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,7 +131,7 @@ theorem IsProperEdgeColoring.eq_of_get_eq {φ : G.EdgeLabeling α} (hφ : G.IsPr
 /-- Under a proper edge coloring, `φ` is injective on the edges incident to any vertex `v`. -/
 theorem IsProperEdgeColoring.injOn_incidenceSet {φ : G.EdgeLabeling α}
     (hφ : G.IsProperEdgeColoring φ) (v : V) :
-    Set.InjOn φ {e : G.edgeSet | e.1 ∈ G.incidenceSet v} := by
+    Set.InjOn φ {e : G.edgeSet | e.val ∈ G.incidenceSet v} := by
   rintro ⟨e₁, he₁⟩ hv₁ ⟨e₂, he₂⟩ hv₂ hcol
   obtain ⟨w₁, rfl⟩ := Sym2.mem_iff_exists.mp hv₁.2; obtain ⟨w₂, rfl⟩ := Sym2.mem_iff_exists.mp hv₂.2
   obtain rfl := isProperEdgeColoring_iff_forall_adj.mp hφ v w₁ w₂ he₁ he₂ hcol; rfl
@@ -147,7 +152,7 @@ private lemma inducedWeight_eq_sum_toFinset_incidentColorSet {M : Type*} [AddCom
   · intro e he
     rw [Set.Finite.mem_toFinset] at he ⊢
     obtain ⟨w, hw⟩ := Sym2.mem_iff_exists.mp he.2
-    refine EdgeLabeling.mem_incidentColorSet_iff.mpr ⟨w, G.mem_edgeSet.mp (hw ▸ e.2), ?_⟩
+    refine EdgeLabeling.mem_incidentColorSet_iff.mpr ⟨w, G.mem_edgeSet.mp (hw ▸ e.property), ?_⟩
     rw [EdgeLabeling.get_eq]
     exact congrArg φ (Subtype.ext hw.symm)
   · intro e₁ he₁ e₂ he₂ hcol
@@ -568,7 +573,7 @@ theorem exists_isSDEdgeKColoring_iff_isDistinguishingAdmissible [Finite G.edgeSe
         Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by have := (eqv e).isLt; omega)⟩⟩
   refine ⟨2 ^ m, φ, hk, fun u v hw ↦ ?_⟩
   let inc : V → Finset G.edgeSet :=
-    fun x ↦ (Set.toFinite {e : G.edgeSet | e.1 ∈ G.incidenceSet x}).toFinset
+    fun x ↦ (Set.toFinite {e : G.edgeSet | e.val ∈ G.incidenceSet x}).toFinset
   let idx : V → Finset ℕ := fun x ↦ (inc x).image fun e ↦ (eqv e).val + 1
   have hidx_sum : ∀ x : V, G.inducedWeight φ x = ∑ i ∈ idx x, 2 ^ i := fun x ↦ by
     rw [inducedWeight_def]
@@ -579,8 +584,8 @@ theorem exists_isSDEdgeKColoring_iff_isDistinguishingAdmissible [Finite G.edgeSe
   rw [hidx_sum u, hidx_sum v] at hw
   have hidx_eq : idx u = idx v :=
     finset_eq_of_sum_two_pow_eq (m + 1) (idx u) (idx v) (hidx_lt u) (hidx_lt v) hw
-  have hinc_iff : ∀ e : G.edgeSet, e.1 ∈ G.incidenceSet u ↔ e.1 ∈ G.incidenceSet v := fun e ↦ by
-    have hmem : ∀ x : V, (eqv e).val + 1 ∈ idx x ↔ e.1 ∈ G.incidenceSet x := fun x ↦ by
+  have hinc_iff : ∀ e : G.edgeSet, e.val ∈ G.incidenceSet u ↔ e.val ∈ G.incidenceSet v := fun e ↦ by
+    have hmem : ∀ x : V, (eqv e).val + 1 ∈ idx x ↔ e.val ∈ G.incidenceSet x := fun x ↦ by
       simp only [idx, inc, Finset.mem_image, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
       refine ⟨fun ⟨e', he', heq⟩ ↦ ?_, fun he ↦ ⟨e, he, rfl⟩⟩
       have he'e : e' = e := eqv.injective (Fin.ext (by omega))

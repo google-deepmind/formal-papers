@@ -3,6 +3,7 @@ module
 public import PaperLib.Algebra.Superalgebra.Exterior
 public import Mathlib.Algebra.DualNumber
 
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import PaperLib.Algebra.Superalgebra.Hom
 
 /-!
@@ -53,9 +54,9 @@ off-diagonal witness.
 
 ## Implementation notes
 
-- `\label{csg-ber:subsec:supertrace-berezinian}`: overview of supertraces, block supermatrices,
+- overview of supertraces, block supermatrices,
   and the Berezinian.
-- `\label{csg-ber:def:supertrace-berezinian}`:
+-
   - part (1): `PaperLib.Superalgebra.IsEvenSupermatrix`, `PaperLib.Superalgebra.IsOddSupermatrix`,
     `PaperLib.Superalgebra.evenSupermatrixSubalgebra`, `PaperLib.Superalgebra.oddMulOdd`,
     `PaperLib.Superalgebra.evenOddMulLeft`, `PaperLib.Superalgebra.evenOddMulRight`,
@@ -64,7 +65,7 @@ off-diagonal witness.
   - part (2): `PaperLib.Superalgebra.matrixSupertrace`,
     `PaperLib.Superalgebra.EvenSupermatrix.supertrace`.
   - part (3): `PaperLib.Superalgebra.EvenSupermatrix.berezinian`.
-- `\label{csg-ber:prop:supertrace-properties}`:
+-
   - part (1): `PaperLib.Superalgebra.IsEvenSupermatrix.add`,
     `PaperLib.Superalgebra.IsEvenSupermatrix.neg`, `PaperLib.Superalgebra.isEvenSupermatrix_one`,
     `PaperLib.Superalgebra.IsEvenSupermatrix.mul`, `PaperLib.Superalgebra.IsOddSupermatrix.mul`,
@@ -73,7 +74,7 @@ off-diagonal witness.
     `PaperLib.Superalgebra.matrixSupertrace_mul_comm`,
     `PaperLib.Superalgebra.EvenSupermatrix.supertrace_mul_comm`,
     `PaperLib.Superalgebra.matrixSupertrace_odd_mul_odd_comm`.
-- `\label{csg-ber:thm:berezinian-multiplicative}`:
+-
   - part (1): `PaperLib.Superalgebra.EvenSupermatrix.berezinian_one`,
     `PaperLib.Superalgebra.EvenSupermatrix.berezinian_of_Q_eq_zero`,
     `PaperLib.Superalgebra.EvenSupermatrix.berezinian_of_R_eq_zero`,
@@ -94,7 +95,7 @@ off-diagonal witness.
     `PaperLib.Superalgebra.isUnit_grassmannSupermatrix`,
     `PaperLib.Superalgebra.berezinian_grassmannSupermatrix`,
     `PaperLib.Superalgebra.berezinian_grassmannSupermatrix_ne_one`.
-- `\label{csg-ber:prop:dual-number-jacobi}`:
+-
   - part (1): `PaperLib.Superalgebra.det_one_add_eps_smul`.
   - part (2): `PaperLib.Superalgebra.dualNumberPerturbation`,
     `PaperLib.Superalgebra.isUnit_blocks_dualNumberPerturbation`,
@@ -290,12 +291,12 @@ variable {𝒜 : ZMod 2 → Submodule R₀ A} [SetLike.GradedMonoid 𝒜]
 @[expose]
 def oddMulOdd {l m n : Type*} [Fintype m] (Q : Matrix l m ↥(𝒜 1)) (R : Matrix m n ↥(𝒜 1)) :
     Matrix l n ↥(𝒜 0) := Matrix.of fun i k ↦ ∑ j : m,
-      ⟨(Q i j : A) * (R j k : A), odd_mul_odd_mem_zero (Q i j).2 (R j k).2⟩
+      ⟨(Q i j : A) * (R j k : A), odd_mul_odd_mem_zero (Q i j).property (R j k).property⟩
 
 /-- Definitional unfolding of `oddMulOdd Q R`. -/
 theorem oddMulOdd_def {l m n : Type*} [Fintype m] (Q : Matrix l m ↥(𝒜 1))
     (R : Matrix m n ↥(𝒜 1)) : oddMulOdd Q R = Matrix.of fun i k ↦ ∑ j : m,
-      ⟨(Q i j : A) * (R j k : A), odd_mul_odd_mem_zero (Q i j).2 (R j k).2⟩ := rfl
+      ⟨(Q i j : A) * (R j k : A), odd_mul_odd_mem_zero (Q i j).property (R j k).property⟩ := rfl
 
 /-- Ambient entry formula for `oddMulOdd Q R i k` in `A`. -/
 @[simp, grind =] theorem coe_oddMulOdd_apply {l m n : Type*} [Fintype m] (Q : Matrix l m ↥(𝒜 1))
@@ -306,12 +307,14 @@ theorem oddMulOdd_def {l m n : Type*} [Fintype m] (Q : Matrix l m ↥(𝒜 1))
 @[expose]
 def evenOddMulLeft {l m n : Type*} [Fintype m] (P : Matrix l m ↥(𝒜 0)) (Q : Matrix m n ↥(𝒜 1)) :
     Matrix l n ↥(𝒜 1) := Matrix.of fun i k ↦ ∑ j : m,
-      ⟨(P i j : A) * (Q j k : A), by simpa using SetLike.mul_mem_graded (P i j).2 (Q j k).2⟩
+      ⟨(P i j : A) * (Q j k : A),
+        by simpa using SetLike.mul_mem_graded (P i j).property (Q j k).property⟩
 
 /-- Definitional unfolding of `evenOddMulLeft P Q`. -/
 theorem evenOddMulLeft_def {l m n : Type*} [Fintype m] (P : Matrix l m ↥(𝒜 0))
     (Q : Matrix m n ↥(𝒜 1)) : evenOddMulLeft P Q = Matrix.of fun i k ↦ ∑ j : m,
-      ⟨(P i j : A) * (Q j k : A), by simpa using SetLike.mul_mem_graded (P i j).2 (Q j k).2⟩ := rfl
+      ⟨(P i j : A) * (Q j k : A),
+        by simpa using SetLike.mul_mem_graded (P i j).property (Q j k).property⟩ := rfl
 
 /-- Ambient entry formula for `evenOddMulLeft P Q i k` in `A`. -/
 @[simp, grind =] theorem coe_evenOddMulLeft_apply {l m n : Type*} [Fintype m]
@@ -322,12 +325,14 @@ theorem evenOddMulLeft_def {l m n : Type*} [Fintype m] (P : Matrix l m ↥(𝒜 
 @[expose]
 def evenOddMulRight {l m n : Type*} [Fintype m] (Q : Matrix l m ↥(𝒜 1)) (S : Matrix m n ↥(𝒜 0)) :
     Matrix l n ↥(𝒜 1) := Matrix.of fun i k ↦ ∑ j : m,
-      ⟨(Q i j : A) * (S j k : A), by simpa using SetLike.mul_mem_graded (Q i j).2 (S j k).2⟩
+      ⟨(Q i j : A) * (S j k : A),
+        by simpa using SetLike.mul_mem_graded (Q i j).property (S j k).property⟩
 
 /-- Definitional unfolding of `evenOddMulRight Q S`. -/
 theorem evenOddMulRight_def {l m n : Type*} [Fintype m] (Q : Matrix l m ↥(𝒜 1))
     (S : Matrix m n ↥(𝒜 0)) : evenOddMulRight Q S = Matrix.of fun i k ↦ ∑ j : m,
-      ⟨(Q i j : A) * (S j k : A), by simpa using SetLike.mul_mem_graded (Q i j).2 (S j k).2⟩ := rfl
+      ⟨(Q i j : A) * (S j k : A),
+        by simpa using SetLike.mul_mem_graded (Q i j).property (S j k).property⟩ := rfl
 
 /-- Ambient entry formula for `evenOddMulRight Q S i k` in `A`. -/
 @[simp, grind =] theorem coe_evenOddMulRight_apply {l m n : Type*} [Fintype m]
@@ -463,7 +468,8 @@ theorem toMatrix_injective :
 /-- Every `EvenSupermatrix` embeds into `Matrix (m ⊕ n) (m ⊕ n) A` as an even supermatrix. -/
 @[grind ←] theorem isEvenSupermatrix_toMatrix (M : EvenSupermatrix 𝒜 m n) :
     IsEvenSupermatrix 𝒜 M.toMatrix :=
-  ⟨fun i j ↦ (M.P i j).2, fun i j ↦ (M.Q i j).2, fun i j ↦ (M.R i j).2, fun i j ↦ (M.S i j).2⟩
+  ⟨fun i j ↦ (M.P i j).property, fun i j ↦ (M.Q i j).property,
+    fun i j ↦ (M.R i j).property, fun i j ↦ (M.S i j).property⟩
 
 /-- Parity-swapped `(n | m)` even supermatrix `(S, R, Q, P)`. -/
 @[expose]
@@ -656,15 +662,15 @@ instance instAlgebra [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] :
 def toSubalgebraAlgEquiv [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] :
     EvenSupermatrix 𝒜 m n ≃ₐ[R₀] evenSupermatrixSubalgebra 𝒜 m n where
   toFun M := ⟨M.toMatrix, M.isEvenSupermatrix_toMatrix⟩
-  invFun N := ⟨Matrix.of fun i j ↦ ⟨N.1 (Sum.inl i) (Sum.inl j), N.2.1 i j⟩,
-    Matrix.of fun i j ↦ ⟨N.1 (Sum.inl i) (Sum.inr j), N.2.2.1 i j⟩,
-    Matrix.of fun i j ↦ ⟨N.1 (Sum.inr i) (Sum.inl j), N.2.2.2.1 i j⟩,
-    Matrix.of fun i j ↦ ⟨N.1 (Sum.inr i) (Sum.inr j), N.2.2.2.2 i j⟩⟩
+  invFun N := ⟨Matrix.of fun i j ↦ ⟨N.val (Sum.inl i) (Sum.inl j), N.property.1 i j⟩,
+    Matrix.of fun i j ↦ ⟨N.val (Sum.inl i) (Sum.inr j), N.property.2.1 i j⟩,
+    Matrix.of fun i j ↦ ⟨N.val (Sum.inr i) (Sum.inl j), N.property.2.2.1 i j⟩,
+    Matrix.of fun i j ↦ ⟨N.val (Sum.inr i) (Sum.inr j), N.property.2.2.2 i j⟩⟩
   left_inv _ := by ext <;> rfl
   right_inv _ := Subtype.ext <| by ext (_ | _) (_ | _) : 1 <;> rfl
   map_mul' M₁ M₂ := Subtype.ext (toMatrix_mul M₁ M₂)
   map_add' M₁ M₂ := Subtype.ext (toMatrix_add M₁ M₂)
-  commutes' r := Subtype.ext (toMatrix_algebraMap r)
+  map_smul' r M := Subtype.ext (toMatrix_smul r M)
 
 /-- Coercing `toSubalgebraAlgEquiv M` to an ambient matrix yields `M.toMatrix`. -/
 @[simp, grind =] theorem coe_toSubalgebraAlgEquiv_apply [Fintype m] [DecidableEq m] [Fintype n]
@@ -804,10 +810,11 @@ end MatrixSupertrace
 section OddPairHelpers
 variable {R₀ A : Type*} [CommRing R₀] [Ring A] [Algebra R₀ A]
 variable {𝒜 : ZMod 2 → Submodule R₀ A} [GradedAlgebra 𝒜]
-private def oddPair (x y : ↥(𝒜 1)) : ↥(𝒜 0) := ⟨(x : A) * (y : A), odd_mul_odd_mem_zero x.2 y.2⟩
+private def oddPair (x y : ↥(𝒜 1)) : ↥(𝒜 0) :=
+  ⟨(x : A) * (y : A), odd_mul_odd_mem_zero x.property y.property⟩
 
 private def evenMulOdd (a : ↥(𝒜 0)) (x : ↥(𝒜 1)) : ↥(𝒜 1) :=
-  ⟨(a : A) * (x : A), by simpa using SetLike.mul_mem_graded a.2 x.2⟩
+  ⟨(a : A) * (x : A), by simpa using SetLike.mul_mem_graded a.property x.property⟩
 
 private lemma oddPair_evenMulOdd_left (a : ↥(𝒜 0)) (x y : ↥(𝒜 1)) :
     oddPair (evenMulOdd a x) y = a * oddPair x y := Subtype.ext (mul_assoc (a : A) (x : A) (y : A))
@@ -817,18 +824,19 @@ section OddPairSuperComm
 variable {R₀ A : Type*} [CommRing R₀] [Ring A] [Algebra R₀ A]
 variable {𝒜 : ZMod 2 → Submodule R₀ A} [GradedAlgebra 𝒜] [IsSuperCommutative 𝒜]
 private lemma oddPair_comm (x y : ↥(𝒜 1)) : oddPair x y = -oddPair y x :=
-  Subtype.ext (odd_mul_odd_comm x.2 y.2)
+  Subtype.ext (odd_mul_odd_comm x.property y.property)
 
 private lemma oddPair_mul_oddPair_mid (x u v y : ↥(𝒜 1)) :
     oddPair x u * oddPair v y = oddPair u v * oddPair x y := Subtype.ext <| by
   change ((x : A) * (u : A)) * ((v : A) * (y : A)) = ((u : A) * (v : A)) * ((x : A) * (y : A))
   rw [mul_assoc (x : A), ← mul_assoc (u : A) (v : A) (y : A), ← mul_assoc (x : A),
-    (commute_of_mem_zero (odd_mul_odd_mem_zero u.2 v.2) (x : A)).symm.eq, mul_assoc]
+    (commute_of_mem_zero (odd_mul_odd_mem_zero u.property v.property) (x : A)).symm.eq,
+    mul_assoc]
 
 private lemma oddPair_evenMulOdd_right (a : ↥(𝒜 0)) (x y : ↥(𝒜 1)) :
     oddPair x (evenMulOdd a y) = a * oddPair x y := Subtype.ext <| by
   change (x : A) * ((a : A) * (y : A)) = (a : A) * ((x : A) * (y : A))
-  rw [← mul_assoc, (commute_of_mem_zero a.2 (x : A)).symm.eq, mul_assoc]
+  rw [← mul_assoc, (commute_of_mem_zero a.property (x : A)).symm.eq, mul_assoc]
 
 private lemma det_fromBlocks_unit {t : Type*} [Fintype t] [DecidableEq t]
     (a b : ↥(𝒜 0)) (hab : a * b = 1) (c r : t → ↥(𝒜 0)) (D : Matrix t t ↥(𝒜 0)) :
@@ -875,7 +883,7 @@ private lemma step1_rankOne {n : Type*} [Fintype n] [DecidableEq n] (u v : n →
     have h1 : (1 + α₀) * (1 - α₀) = 1 := by
       have hsq : α₀ * α₀ = 0 := Subtype.ext <| by
         change ((u₀ : A) * (v₀ : A)) * ((u₀ : A) * (v₀ : A)) = 0
-        rw [← sq]; exact mul_odd_sq_eq_zero u₀.2 v₀.2
+        rw [← sq]; exact mul_odd_sq_eq_zero u₀.property v₀.property
       linear_combination -hsq
     have hblock : (1 - rankOneOdd v u).submatrix e e = Matrix.fromBlocks
         (Matrix.of fun _ _ ↦ 1 + α₀) (Matrix.of fun _ k ↦ -oddPair v₀ (u' k))
@@ -888,7 +896,7 @@ private lemma step1_rankOne {n : Type*} [Fintype n] [DecidableEq n] (u v : n →
       have hkill : oddPair (v' j) u₀ * α₀ = 0 := Subtype.ext <| by
         change ((v' j : A) * (u₀ : A)) * ((u₀ : A) * (v₀ : A)) = 0
         rw [mul_assoc (v' j : A) (u₀ : A), ← mul_assoc (u₀ : A) (u₀ : A) (v₀ : A),
-          mul_self_eq_zero_of_mem_one u₀.2, zero_mul, mul_zero]
+          mul_self_eq_zero_of_mem_one u₀.property, zero_mul, mul_zero]
       have hm : (-oddPair (v' j) u₀) * (1 - α₀) * (-oddPair v₀ (u' k)) =
           α₀ * oddPair (v' j) (u' k) := by
         rw [← oddPair_mul_oddPair_mid (v' j) u₀ v₀ (u' k)]
@@ -965,7 +973,7 @@ theorem det_one_sub_oddMulOdd_mul_det_one_sub_oddMulOdd
            SetLike.GradeZero.coe_mul, Finset.mul_sum]
          refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
          rw [mul_assoc (β : A), ← mul_assoc (U' i k : A) (β : A),
-           (commute_of_mem_zero β.2 (U' i k : A)).symm.eq, mul_assoc]
+           (commute_of_mem_zero β.property (U' i k : A)).symm.eq, mul_assoc]
     have hUV_schur : (1 - oddMulOdd U' V') - (Matrix.of fun i j ↦
         (-∑ k : n, oddPair (U' i k) (v k)) * β * (-∑ l : n, oddPair (u l) (V' l j))) =
         1 - oddMulOdd U' V'' := by
@@ -997,7 +1005,8 @@ private lemma map_evenToBodyQuotient_oddMulOdd {l p q : Type*} [Fintype p]
     (oddMulOdd Q R).map (evenToBodyQuotient 𝒜) = 0 := by
   ext i k : 1; change Ideal.Quotient.mk (bodyIdeal 𝒜) (oddMulOdd Q R i k : A) = 0
   rw [Ideal.Quotient.eq_zero_iff_mem, coe_oddMulOdd_apply]
-  exact sum_mem fun j _ ↦ (bodyIdeal 𝒜).mul_mem_left _ (mem_bodyIdeal_of_mem_one (R j k).2)
+  exact sum_mem fun j _ ↦
+    (bodyIdeal 𝒜).mul_mem_left _ (mem_bodyIdeal_of_mem_one (R j k).property)
 namespace EvenSupermatrix
 private lemma eq_udl_of_isUnit_S {M : EvenSupermatrix 𝒜 m n} (hS : IsUnit M.S) :
     M = upperUnipotent (evenOddMulRight M.Q M.S⁻¹) *
@@ -1118,8 +1127,8 @@ private lemma isUnit_blocks_of_isUnit_toMatrix {M : EvenSupermatrix 𝒜 m n}
         ((evenToBodyQuotient 𝒜).toRingHom.mapMatrix M.S) := by
     ext (i | i) (j | j) : 1
     · rfl
-    · exact Ideal.Quotient.eq_zero_iff_mem.mpr (mem_bodyIdeal_of_mem_one (M.Q i j).2)
-    · exact Ideal.Quotient.eq_zero_iff_mem.mpr (mem_bodyIdeal_of_mem_one (M.R i j).2)
+    · exact Ideal.Quotient.eq_zero_iff_mem.mpr (mem_bodyIdeal_of_mem_one (M.Q i j).property)
+    · exact Ideal.Quotient.eq_zero_iff_mem.mpr (mem_bodyIdeal_of_mem_one (M.R i j).property)
     · rfl
   rwa [hblocks, Matrix.isUnit_fromBlocks_zero₁₂,
     isUnit_mapMatrix_evenToBodyQuotient_iff, isUnit_mapMatrix_evenToBodyQuotient_iff] at hMb
@@ -1128,7 +1137,7 @@ private lemma isUnit_blocks_of_isUnit_toMatrix {M : EvenSupermatrix 𝒜 m n}
 and `M.S` are units over `↥(𝒜 0)`. -/
 theorem isUnit_iff {M : EvenSupermatrix 𝒜 m n} : IsUnit M ↔ IsUnit M.P ∧ IsUnit M.S :=
   ⟨fun hM ↦ isUnit_blocks_of_isUnit_toMatrix
-      (((hM.map toSubalgebraAlgEquiv.toAlgHom.toMonoidHom).map
+      (((hM.map (toSubalgebraAlgEquiv (𝒜 := 𝒜) (m := m) (n := n)).toAlgHom.toMonoidHom).map
         (evenSupermatrixSubalgebra 𝒜 m n).val.toMonoidHom)),
     fun ⟨hP, hS⟩ ↦ M.eq_udl_of_isUnit_S hS ▸ ((isUnit_upperUnipotent _).mul
       (isUnit_blockDiag_of_isUnit (M.isUnit_schurP_of_isUnit_P hP) hS)).mul
@@ -1139,7 +1148,8 @@ theorem isUnit_iff {M : EvenSupermatrix 𝒜 m n} : IsUnit M ↔ IsUnit M.P ∧ 
 theorem isUnit_toMatrix_iff {M : EvenSupermatrix 𝒜 m n} :
     IsUnit M.toMatrix ↔ IsUnit M.P ∧ IsUnit M.S :=
   ⟨isUnit_blocks_of_isUnit_toMatrix, fun h ↦
-    ((isUnit_iff.mpr h).map toSubalgebraAlgEquiv.toAlgHom.toMonoidHom).map
+    ((isUnit_iff.mpr h).map
+        (toSubalgebraAlgEquiv (𝒜 := 𝒜) (m := m) (n := n)).toAlgHom.toMonoidHom).map
       (evenSupermatrixSubalgebra 𝒜 m n).val.toMonoidHom⟩
 
 /-- If `M.P` and `M.S` are units over `↥(𝒜 0)`, then `M.berezinian` is a unit in `↥(𝒜 0)`. -/

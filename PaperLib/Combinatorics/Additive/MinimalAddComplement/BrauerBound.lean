@@ -61,6 +61,8 @@ evaluations and sharpness witnesses (`Nat.brauerPosBound_fin_two`,
 * Alfred Brauer, *On a problem of partitions*, Amer. J. Math. **64** (1942), 299–312.
 * J. J. Sylvester, *On subinvariants, i.e. semi-invariants to binary quantics of an unlimited
   order*, Amer. J. Math. **5** (1882), 79–136.
+* Min Tang, Wenjing He, *On a problem of minimal additive complements for not eventually
+  periodic $S$-difference sets*, arXiv:2607.27059 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

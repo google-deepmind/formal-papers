@@ -42,6 +42,11 @@ Mathlib's `InverseSystem` over $(\mathbb{N}, \le)$, cofiltered diagrams in `Type
 * `Topology.InverseSeq.truncate` and `Topology.InverseSeq.telescope`: index-shifted truncation and
   strictly monotone telescoping of inverse sequences, together with multi-step bonding map formulas
   and continuity preservation.
+
+## References
+
+* Szymon Głąb, Michał Pawlikowski, *An inverse Fraïssé limit for finite posets and duality for
+  posets and lattices*, arXiv:2201.10302 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

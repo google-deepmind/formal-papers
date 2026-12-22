@@ -1135,7 +1135,7 @@ theorem exists_partykaSakan_boundary_biLipschitz
       ContinuousOn F (closedBall (0 : ℂ) 1) ∧
       Set.EqOn F f (ball (0 : ℂ) 1) ∧
       (∃ e : sphere (0 : ℂ) 1 ≃ₜ sphere (0 : ℂ) 1,
-        ∀ ζ : sphere (0 : ℂ) 1, (e ζ : ℂ) = F ζ.1) ∧
+        ∀ ζ : sphere (0 : ℂ) 1, (e ζ : ℂ) = F ζ.val) ∧
       (∀ z ∈ ball (0 : ℂ) 1,
         f z = Real.circleAverage (fun ζ ↦ poissonKernel 0 z ζ • F ζ) 0 1) ∧
       AbsolutelyContinuousOnInterval (fun t : ℝ ↦ F (circleMap 0 1 t)) 0 (2 * π) ∧
@@ -1152,12 +1152,12 @@ theorem exists_partykaSakan_boundary_biLipschitz
     ⟨hFmaps, fun x hx y hy hxy ↦ by rw [← hGF x hx, ← hGF y hy, hxy],
       fun y hy ↦ ⟨G y, hGmaps hy, hFG y hy⟩⟩
   have hF_sph : Set.BijOn F (sphere (0 : ℂ) 1) (sphere (0 : ℂ) 1) := by
-    refine ⟨fun ζ hζ ↦ by rw [← he ⟨ζ, hζ⟩]; exact (e ⟨ζ, hζ⟩).2,
+    refine ⟨fun ζ hζ ↦ by rw [← he ⟨ζ, hζ⟩]; exact (e ⟨ζ, hζ⟩).property,
       fun x hx y hy hxy ↦ ?_, fun y hy ↦ ?_⟩
     · have h1 : (e ⟨x, hx⟩ : ℂ) = (e ⟨y, hy⟩ : ℂ) := by rw [he, he, hxy]
       have h2 : e ⟨x, hx⟩ = e ⟨y, hy⟩ := Subtype.ext h1
       exact congrArg Subtype.val (e.injective h2)
-    · refine ⟨(e.symm ⟨y, hy⟩).1, (e.symm ⟨y, hy⟩).2, ?_⟩
+    · refine ⟨(e.symm ⟨y, hy⟩).val, (e.symm ⟨y, hy⟩).property, ?_⟩
       rw [← he (e.symm ⟨y, hy⟩), e.apply_symm_apply]
   -- Poisson representation on `ball 0 1`.
   have hP : ∀ z ∈ ball (0 : ℂ) 1,

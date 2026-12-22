@@ -48,6 +48,11 @@ binary and indexed direct products of bounded lattices:
   `Order.birkhoff_distrib_iff_not_exists_sublattice`
 - `Prod.complementedLattice_iff`, `Pi.complementedLattice_iff`
 - `Order.birkhoff_modular_separation_witness`, `Order.birkhoff_distrib_witness_bool_prod`
+
+## References
+
+* Muneeba Mansha, Sarfraz Ahmad, *On Some Properties of LCM-Lattices of Edge Ideals of k-Uniform
+  Hypergraphs*, arXiv:2605.13617 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -69,14 +74,14 @@ private noncomputable def rangeSublatticeOrderIso {A L : Type*} [Lattice A] [Lat
     rangeSublattice f ≃o A where
   toEquiv := (Equiv.ofInjective f hf).symm
   map_rel_iff' {x y} := by
-    obtain ⟨u, hu⟩ := x.2
-    obtain ⟨v, hv⟩ := y.2
-    have hx : (Equiv.ofInjective f hf).symm ⟨x.1, x.2⟩ = u :=
+    obtain ⟨u, hu⟩ := x.property
+    obtain ⟨v, hv⟩ := y.property
+    have hx : (Equiv.ofInjective f hf).symm ⟨x.val, x.property⟩ = u :=
       (Equiv.ofInjective f hf).injective (Subtype.ext (by simp [hu]))
-    have hy : (Equiv.ofInjective f hf).symm ⟨y.1, y.2⟩ = v :=
+    have hy : (Equiv.ofInjective f hf).symm ⟨y.val, y.property⟩ = v :=
       (Equiv.ofInjective f hf).injective (Subtype.ext (by simp [hv]))
-    change (Equiv.ofInjective f hf).symm ⟨x.1, x.2⟩ ≤
-        (Equiv.ofInjective f hf).symm ⟨y.1, y.2⟩ ↔ (x : L) ≤ (y : L)
+    change (Equiv.ofInjective f hf).symm ⟨x.val, x.property⟩ ≤
+        (Equiv.ofInjective f hf).symm ⟨y.val, y.property⟩ ↔ (x : L) ≤ (y : L)
     rw [hx, hy, ← hu, ← hv]
     exact ⟨fun h ↦ OrderHomClass.mono f h, fun h ↦ by
       rw [← inf_eq_left]
@@ -86,7 +91,7 @@ private noncomputable def rangeSublatticeOrderIso {A L : Type*} [Lattice A] [Lat
 private lemma exists_latticeHom_of_sublattice_orderIso {A L : Type*} [Lattice A] [Lattice L]
     (S : Sublattice L) (e : S ≃o A) :
     ∃ f : LatticeHom A L, Function.Injective f :=
-  ⟨S.subtype.comp (e.symm : LatticeHom A S),
+  ⟨S.subtype.comp e.symm.toLatticeHom,
     Subtype.coe_injective.comp e.symm.injective⟩
 
 /-- No modular lattice admits an injective lattice homomorphism from `PentagonN5`. -/

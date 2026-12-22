@@ -36,6 +36,11 @@ encoder:
 ## Formalization notes
 
 None.
+
+## References
+
+* Omur Ozel, Aylin Yener, Sennur Ulukus, *State Amplification and Masking While Timely
+  Updating*, arXiv:2202.11682 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -678,7 +683,7 @@ private lemma exists_stronglyTypical_code_err_le {X Y : Type*} [Fintype X] [Fint
         add_nonneg (decoderErrProb_nonneg _ _ _ m) (by split_ifs <;> norm_num)).trans hsum_c₀
     nlinarith [hB_nn, (show (M : ℝ) ≤ Bad.card by exact_mod_cast hBad_gt.le)]
   obtain ⟨S, hSG, hScard⟩ := Finset.exists_subset_card_eq hG_card
-  let e := (S.equivFinOfCardEq hScard).symm; let ι : Fin M → Fin (2 * M) := fun k ↦ (e k).1
+  let e := (S.equivFinOfCardEq hScard).symm; let ι : Fin M → Fin (2 * M) := fun k ↦ (e k).val
   have hι_inj : Function.Injective ι := fun _ _ h ↦ e.injective (Subtype.ext h)
   let enc : Fin M → (Fin n → X) := fun k ↦ c₀ (ι k)
   let dec : (Fin n → Y) → Fin M := fun y ↦
@@ -686,7 +691,7 @@ private lemma exists_stronglyTypical_code_err_le {X Y : Type*} [Fintype X] [Fint
   have hgood : ∀ k : Fin M, c₀ (ι k) ∈ T ∧
       decoderErrProb (pmfBlockChannel n W) c₀ (g_c c₀) (ι k) ≤ 4 * B :=
     fun k ↦ by
-      have hmem : pen c₀ (ι k) ≤ 4 * B := (Finset.mem_filter.mp (hSG (e k).2)).2
+      have hmem : pen c₀ (ι k) ≤ 4 * B := (Finset.mem_filter.mp (hSG (e k).property)).2
       have hlt1 : pen c₀ (ι k) < 1 := hmem.trans_lt (by linarith)
       have hcT : c₀ (ι k) ∈ T := by_contra fun hnot ↦ by
         have hge1 : 1 ≤ pen c₀ (ι k) := by
@@ -1174,7 +1179,7 @@ private lemma exists_randCausalCode_of_channelCode {S U X Y : Type*}
   let pSlot : PMF (U → S → X) := PMF.pi fun u ↦ PMF.pi fun s ↦ pX u s
   let pF := PMF.pi fun _ : Fin n ↦ pSlot
   let C : CausalStateBlockCode S X Y n M K :=
-    ⟨pF.map eF, fun t m k h ↦ (eF.symm k) t (enc_U m t) (h ⟨t.1, Nat.lt_succ_self t.1⟩),
+    ⟨pF.map eF, fun t m k h ↦ (eF.symm k) t (enc_U m t) (h ⟨t.val, Nat.lt_succ_self t.val⟩),
       dec_U⟩
   let e : (Fin M × Fin K × (Fin n → S) × (Fin n → Y)) ≃
       (Fin M × (Fin n → S) × (Fin n → Y)) × Fin K :=
@@ -1250,7 +1255,7 @@ private lemma exists_detCausalCode_of_channelCode {S U X Y : Type*} [Finite S] [
   have _ : Fintype S := Fintype.ofFinite S; have _ : Fintype X := Fintype.ofFinite X
   choose φ hφ using (isDetCausalEncoder_iff pX).mp hdet
   let C : CausalStateBlockCode S X Y n M 1 :=
-    ⟨PMF.pure 0, fun t m _ h ↦ φ (enc_U m t) (h ⟨t.1, Nat.lt_succ_self t.1⟩), dec_U⟩
+    ⟨PMF.pure 0, fun t m _ h ↦ φ (enc_U m t) (h ⟨t.val, Nat.lt_succ_self t.val⟩), dec_U⟩
   let e : (Fin M × Fin 1 × (Fin n → S) × (Fin n → Y)) ≃
       (Fin M × (Fin n → S) × (Fin n → Y)) × Fin 1 :=
     ⟨fun z ↦ ((z.1, z.2.2.1, z.2.2.2), z.2.1), fun z ↦ (z.1.1, z.2, z.1.2.1, z.1.2.2),

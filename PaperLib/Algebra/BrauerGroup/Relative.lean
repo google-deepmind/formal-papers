@@ -6,6 +6,7 @@ public import TauCeti.FieldTheory.GaloisCohomology.Cyclic
 
 import TauCeti.Algebra.BrauerGroup.Real
 import TauCeti.Algebra.CrossedProduct.BaseChange.Algebra
+import TauCeti.Algebra.CrossedProduct.Cyclic
 import TauCeti.Algebra.CrossedProduct.Injectivity
 import TauCeti.Algebra.CrossedProduct.Splitting.Class
 import TauCeti.RingTheory.Norm.Complex
@@ -492,7 +493,7 @@ theorem coe_cyclicBrauerRelHom (a : Kˣ) :
 /-- Every value of `cyclicBrauerHom hg` belongs to `relativeSubgroup K L`. -/
 theorem cyclicBrauerHom_mem_relativeSubgroup (a : Kˣ) :
     cyclicBrauerHom hg a ∈ relativeSubgroup K L :=
-  (cyclicBrauerRelHom hg a).2
+  (cyclicBrauerRelHom hg a).property
 
 /-- `cyclicBrauerRelHom hg` is surjective onto `relativeSubgroup K L`. -/
 theorem cyclicBrauerRelHom_surjective :
@@ -546,17 +547,14 @@ theorem exists_carry_crossedProductClass_eq_cyclicBrauerHom (a : Kˣ) :
             if Module.finrank K L ≤ i + j then Units.map (algebraMap K L : K →* L) a else 1 := by
   have hord : _root_.orderOf g = Module.finrank K L :=
     (orderOf_eq_card_of_forall_mem_zpowers hg).trans (IsGalois.card_aut_eq_finrank K L)
-  obtain ⟨z, _, hz⟩ := exists_H2π_eq_cyclicClass hg a
-  let c : TwoCocycle K L :=
-    { toFun := fun σ τ ↦ Additive.toMul (z (σ, τ))
-      isMulCocycle₂ := isMulCocycle₂_of_mem_cocycles₂ _ z.2 }
   have hc : ∀ i j, i < Module.finrank K L → j < Module.finrank K L →
-      c.toFun (g ^ i) (g ^ j) =
+      (TwoCocycle.cyclic hg a).toFun (g ^ i) (g ^ j) =
         if Module.finrank K L ≤ i + j then Units.map (algebraMap K L : K →* L) a else 1 := by
     intro i j hi hj
     rw [← hord] at hi hj ⊢
-    exact hz i j hi hj
-  exact ⟨c, (cyclicBrauerHom_eq_crossedProductClass_of_carry hg c a hc).symm, hc⟩
+    exact TwoCocycle.cyclic_toFun_pow hg a hi hj
+  exact ⟨TwoCocycle.cyclic hg a,
+    (cyclicBrauerHom_eq_crossedProductClass_of_carry hg _ a hc).symm, hc⟩
 
 /-- **Albert's norm criterion** (relative subgroup form): `cyclicBrauerRelHom hg a = 1` if and only
 if `a ∈ normGroup K L`. -/

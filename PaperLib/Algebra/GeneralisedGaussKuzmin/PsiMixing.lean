@@ -907,7 +907,7 @@ private lemma tendsto_cheb_bad_event :
           (measurePreserving_gaussMap.iterate j).integrable_comp_of_integrable h_base
       have h_sum_bdd :
           ∀ᵐ x ∂gaussMeasure, ‖S_tail k x‖ ≤ (k : ℝ) * (2 * Real.log ((k : ℝ) + 2)) := by
-        have hae := ae_all_iff.mpr fun j : Fin k ↦ h_bdd j.1
+        have hae := ae_all_iff.mpr fun j : Fin k ↦ h_bdd j.val
         filter_upwards [hae] with x hx
         rw [Real.norm_eq_abs]
         dsimp only [S_tail]

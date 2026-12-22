@@ -63,6 +63,9 @@ over `MonoidAlgebra (ZMod 9) (Multiplicative (ZMod 2))`.
 * T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed., Graduate Texts in Mathematics,
   Springer-Verlag, New York, 2001, doi:10.1007/978-1-4419-8616-0.
 * N. Bourbaki, *Algebra I. Chapters 1–3*, Springer-Verlag, Berlin, 1998, ISBN 3-540-64243-9.
+* Fernanda D. de Melo Hernández, Cesar A. Hernández Melo, Horacio Tapia-Recillas, *About
+  quadratic residues in a class of rings*, arXiv:2207.04002 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -278,21 +281,21 @@ private lemma sum_single_coeff_eq {R : Type*} [CommSemiring R] {G : Type*}
       @ite R (g ∈ s) (Classical.propDecidable _) (φ g) 0 := by
   classical
   rw [MonoidAlgebra.coeff_sum]
-  simp only [MonoidAlgebra.coeff_single, Finsupp.coe_finsetSum, Finset.sum_apply,
-    Finsupp.single_apply, Finset.sum_ite_eq', ite_eq_ite]
+  simp only [MonoidAlgebra.coeff_single, FunLike.coe_sum, Finset.sum_apply,
+    Finsupp.single_apply, Finset.sum_ite_eq, ite_eq_ite]
 
 /-- Explicit bijection `idealExtension N G ≃ (G → N)` for a finite monoid `G`. -/
 noncomputable def idealExtensionEquivPi {R : Type*} [CommSemiring R] (N : Ideal R) (G : Type*)
     [Monoid G] [Fintype G] :
     idealExtension N G ≃ (G → N) where
-  toFun x g := ⟨x.1.coeff g, mem_idealExtension_iff.mp x.2 g⟩
+  toFun x g := ⟨x.val.coeff g, mem_idealExtension_iff.mp x.property g⟩
   invFun f :=
     ⟨∑ g : G, MonoidAlgebra.single g (f g : R), mem_idealExtension_iff.mpr fun g ↦ by
       rw [sum_single_coeff_eq Finset.univ (fun i ↦ (f i : R)) g]
       simp⟩
   left_inv x := Subtype.ext (by
     ext g
-    rw [sum_single_coeff_eq Finset.univ (fun i ↦ x.1.coeff i) g]
+    rw [sum_single_coeff_eq Finset.univ (fun i ↦ x.val.coeff i) g]
     simp)
   right_inv f := by
     ext g
@@ -304,7 +307,7 @@ noncomputable def idealExtensionEquivPi {R : Type*} [CommSemiring R] (N : Ideal 
 @[simp]
 theorem idealExtensionEquivPi_apply {R : Type*} [CommSemiring R] (N : Ideal R) (G : Type*)
     [Monoid G] [Fintype G] (x : idealExtension N G) (g : G) :
-    idealExtensionEquivPi N G x g = ⟨x.1.coeff g, mem_idealExtension_iff.mp x.2 g⟩ := by
+    idealExtensionEquivPi N G x g = ⟨x.val.coeff g, mem_idealExtension_iff.mp x.property g⟩ := by
   rfl
 
 /-- Underlying monoid-algebra element of `(MonoidAlgebra.idealExtensionEquivPi N G).symm f`. -/

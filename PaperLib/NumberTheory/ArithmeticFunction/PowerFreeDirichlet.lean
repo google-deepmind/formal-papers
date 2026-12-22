@@ -68,6 +68,8 @@ axioms.
   University Press (2006), doi:10.1017/cbo9780511618314.
 - M. J. Mossinghoff, T. Oliveira e Silva, and T. S. Trudgian, *The distribution of $k$-free
   numbers*, Math. Comp. **90** (2021), 907–929, doi:10.1090/mcom/3581.
+* Artur Kawalec, *On the series expansion of k-free Dirichlet series and its analytical
+  continuation*, arXiv:2603.22775 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

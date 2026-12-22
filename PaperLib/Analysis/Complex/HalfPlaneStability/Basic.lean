@@ -17,7 +17,8 @@ open upper half-plane `{z : ℂ | 0 < z.im}`.
 ## Main declarations
 
 * **Univariate (`Polynomial`)**: `Polynomial.IsHalfPlaneStable`, `isHalfPlaneStable_iff_forall`,
-  `isHalfPlaneStable_iff_roots_im_nonpos`, `isHalfPlaneStable_mul_iff`, `isHalfPlaneStable_pow_iff`.
+  `isHalfPlaneStable_iff_roots_im_nonpos`, `isHalfPlaneStable_mul_iff`, `isHalfPlaneStable_pow_iff`,
+  `isHalfPlaneStable_prod`, `isHalfPlaneStable_prod_iff`, `isHalfPlaneStable_list_prod`.
 * **Logarithmic derivative & Gauss--Lucas**: `Polynomial.eval_derivative_div_eval_eq_sum_roots`,
   `IsHalfPlaneStable.im_eval_derivative_div_eval_nonpos`,
   `IsHalfPlaneStable.im_eval_derivative_div_eval_neg`, `IsHalfPlaneStable.derivative`,
@@ -31,6 +32,7 @@ open upper half-plane `{z : ℂ | 0 < z.im}`.
 * **Multivariate (`MvPolynomial`)**: `MvPolynomial.IsHalfPlaneStable`,
   `isHalfPlaneStable_unique_iff`, `isHalfPlaneStable_pUnit_iff`, `isHalfPlaneStable_finOne_iff`.
 * **Elementary preservers**: `IsHalfPlaneStable.rename`, `isHalfPlaneStable_rename_equiv_iff`,
+  `IsHalfPlaneStable.aeval_polynomial`, `IsHalfPlaneStable.aeval_const_X`,
   `MvPolynomial.coordAffine`, `isHalfPlaneStable_coordAffine_iff`, `MvPolynomial.coordSpecialize`,
   `MvPolynomial.coordInvert`, `eval_coordInvert`, `IsHalfPlaneStable.coordInvert`.
 * **Slicing & Lieb--Sokal lift**: `MvPolynomial.lineSlice`,
@@ -85,30 +87,6 @@ private lemma pow_sub_mul_neg_inv_pow {z : ℂ} (hz : z ≠ 0) {k d : ℕ} (hkd 
 namespace Polynomial
 
 variable {p q : Polynomial ℂ}
-
-private lemma eval_prod_X_sub_C_ne_zero (s : Multiset ℂ) {z : ℂ} (hz : ∀ r ∈ s, z - r ≠ 0) :
-    ((s.map (X - C ·)).prod).eval z ≠ 0 := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons a s ih =>
-    rw [Multiset.map_cons, Multiset.prod_cons, eval_mul, eval_sub, eval_X, eval_C]
-    exact mul_ne_zero (hz a (Multiset.mem_cons_self a s))
-      (ih fun r hr ↦ hz r (Multiset.mem_cons_of_mem hr))
-
-private lemma eval_derivative_div_prod_X_sub_C (s : Multiset ℂ) {z : ℂ}
-    (hz : ∀ r ∈ s, z - r ≠ 0) :
-    ((s.map (X - C ·)).prod).derivative.eval z / ((s.map (X - C ·)).prod).eval z =
-      (s.map fun r ↦ (z - r)⁻¹).sum := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons a s ih =>
-    have ha : z - a ≠ 0 := hz a (Multiset.mem_cons_self a s)
-    have hs : ∀ r ∈ s, z - r ≠ 0 := fun r hr ↦ hz r (Multiset.mem_cons_of_mem hr)
-    have hprod_ne := eval_prod_X_sub_C_ne_zero s hs
-    rw [Multiset.map_cons, Multiset.prod_cons, derivative_mul, derivative_X_sub_C, one_mul,
-      eval_add, eval_mul, eval_mul, eval_sub, eval_X, eval_C, Multiset.map_cons, Multiset.sum_cons,
-      ← ih hs]
-    field_simp [ha, hprod_ne]
 
 /-! ### Univariate Half-Plane Stability -/
 
@@ -177,6 +155,35 @@ theorem isHalfPlaneStable_pow_iff {n : ℕ} (hn : n ≠ 0) :
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   exact ⟨fun h ↦ h.of_dvd (dvd_pow_self p (Nat.succ_ne_zero k)), fun hp ↦ hp.pow (k + 1)⟩
 
+/-- A finite product of half-plane stable univariate polynomials is half-plane stable. -/
+theorem isHalfPlaneStable_prod {ι : Type*} {s : Finset ι} {f : ι → Polynomial ℂ}
+    (h : ∀ i ∈ s, (f i).IsHalfPlaneStable) : (∏ i ∈ s, f i).IsHalfPlaneStable := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a t hat ih =>
+    rw [Finset.prod_insert hat]
+    exact isHalfPlaneStable_mul_iff.mpr
+      ⟨h a (Finset.mem_insert_self a t), ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi)⟩
+
+/-- A finite product `∏ i ∈ s, f i` is half-plane stable iff every factor `f i` (`i ∈ s`) is. -/
+theorem isHalfPlaneStable_prod_iff {ι : Type*} {s : Finset ι} {f : ι → Polynomial ℂ} :
+    (∏ i ∈ s, f i).IsHalfPlaneStable ↔ ∀ i ∈ s, (f i).IsHalfPlaneStable := by
+  classical
+  refine ⟨fun hprod i hi ↦ ?_, isHalfPlaneStable_prod⟩
+  rw [← Finset.mul_prod_erase s f hi, isHalfPlaneStable_mul_iff] at hprod
+  exact hprod.1
+
+/-- A list product of half-plane stable univariate polynomials is half-plane stable. -/
+theorem isHalfPlaneStable_list_prod {l : List (Polynomial ℂ)}
+    (h : ∀ p ∈ l, p.IsHalfPlaneStable) : l.prod.IsHalfPlaneStable := by
+  induction l with
+  | nil => simp
+  | cons p ps ih =>
+    rw [List.prod_cons]
+    exact isHalfPlaneStable_mul_iff.mpr
+      ⟨h p List.mem_cons_self, ih fun q hq ↦ h q (List.mem_cons_of_mem p hq)⟩
+
 theorem IsHalfPlaneStable.im_le_zero_of_mem_roots (hp : p.IsHalfPlaneStable) {r : ℂ}
     (hr : r ∈ p.roots) : r.im ≤ 0 := by
   by_contra hlt; push Not at hlt; exact hp.eval_ne_zero hlt (isRoot_of_mem_roots hr)
@@ -192,13 +199,7 @@ theorem isHalfPlaneStable_iff_roots_im_nonpos (hp : p ≠ 0) :
 /-- Partial-fraction expansion of the logarithmic derivative at any non-root `z`. -/
 theorem eval_derivative_div_eval_eq_sum_roots {z : ℂ} (hz : p.eval z ≠ 0) :
     p.derivative.eval z / p.eval z = (p.roots.map fun r ↦ (z - r)⁻¹).sum := by
-  have hp : p ≠ 0 := by rintro rfl; exact hz eval_zero
-  have hzroots : ∀ r ∈ p.roots, z - r ≠ 0 := fun r hr hzr ↦ by
-    rw [sub_eq_zero.mp hzr] at hz; exact hz (isRoot_of_mem_roots hr)
-  conv_lhs => rw [(IsAlgClosed.splits p).eq_prod_roots]
-  rw [derivative_C_mul, eval_mul, eval_mul, eval_C,
-    mul_div_mul_left _ _ (leadingCoeff_ne_zero.mpr hp)]
-  exact eval_derivative_div_prod_X_sub_C p.roots hzroots
+  simpa only [one_div] using (IsAlgClosed.splits p).eval_derivative_div_eval_of_ne_zero hz
 
 /-- Logarithmic derivative partial-fraction identity for a half-plane stable polynomial. -/
 theorem IsHalfPlaneStable.eval_derivative_div_eval_eq_sum_roots (hp : p.IsHalfPlaneStable)
@@ -548,6 +549,24 @@ theorem isHalfPlaneStable_rename_equiv_iff (e : ι ≃ κ) (f : MvPolynomial ι 
   have hback := h.rename e.symm
   rwa [rename_rename, e.symm_comp_self, rename_id] at hback
 
+/-- Univariate specialization along any tuple `φ : ι → Polynomial ℂ` mapping the open upper
+half-plane into `{z : ι → ℂ | ∀ i, 0 < (z i).im}` preserves half-plane stability. -/
+theorem IsHalfPlaneStable.aeval_polynomial (hf : f.IsHalfPlaneStable) {φ : ι → Polynomial ℂ}
+    (hφ : ∀ z : ℂ, 0 < z.im → ∀ i, 0 < ((φ i).eval z).im) :
+    (MvPolynomial.aeval φ f).IsHalfPlaneStable :=
+  Polynomial.isHalfPlaneStable_iff_forall.mpr fun z hz ↦ by
+    have hev : (MvPolynomial.aeval φ f).eval z = eval (fun i ↦ (φ i).eval z) f := by
+      rw [← Polynomial.coe_aeval_eq_eval, comp_aeval_apply φ (Polynomial.aeval z) f]
+      simp [Polynomial.coe_aeval_eq_eval, aeval_eq_eval]
+    rw [hev]
+    exact hf.eval_ne_zero (hφ z hz)
+
+/-- Diagonal univariate specialization (`X i ↦ Polynomial.X` for all `i : ι`) preserves
+half-plane stability. -/
+theorem IsHalfPlaneStable.aeval_const_X (hf : f.IsHalfPlaneStable) :
+    (MvPolynomial.aeval (fun _ : ι ↦ (Polynomial.X : Polynomial ℂ)) f).IsHalfPlaneStable :=
+  hf.aeval_polynomial fun _ hz _ ↦ by simpa using hz
+
 /-- Coordinatewise affine substitution `X i ↦ a i * X i + b i` as a `ℂ`-algebra endomorphism. -/
 noncomputable def coordAffine (a : ι → ℝ) (b : ι → ℂ) : MvPolynomial ι ℂ →ₐ[ℂ] MvPolynomial ι ℂ :=
   aeval (fun i ↦ C (a i : ℂ) * X i + C (b i))
@@ -687,14 +706,14 @@ theorem coeff_coordInvert {i : ι} {d : ℕ} (hd : f.degreeOf i ≤ d) (n : ι �
     have hm₀_i : m₀ i = d - n i := by simp [m₀]
     by_cases hmem : m₀ ∈ f.support
     · rw [Finset.sum_eq_single m₀]
-      · rw [ite_eq_left (update_sub_update n i hnd), hm₀_i]
+      · rw [ite_eq_left (update_sub_update n i hnd).symm, hm₀_i]
       · exact fun m hm hne ↦ ite_eq_right fun heq ↦
-          hne (eq_update_sub_of_update_eq (le_trans (monomial_le_degreeOf i hm) hd) heq)
+          hne (eq_update_sub_of_update_eq (le_trans (monomial_le_degreeOf i hm) hd) heq.symm)
       · exact fun hnot ↦ absurd hmem hnot
     · rw [notMem_support_iff.mp hmem, zero_mul]
       refine Finset.sum_eq_zero fun m hm ↦ ite_eq_right fun heq ↦ hmem ?_
       have hmeq : m = m₀ :=
-        eq_update_sub_of_update_eq (le_trans (monomial_le_degreeOf i hm) hd) heq
+        eq_update_sub_of_update_eq (le_trans (monomial_le_degreeOf i hm) hd) heq.symm
       rwa [← hmeq]
   · refine Finset.sum_eq_zero fun m _ ↦ ite_eq_right fun heq ↦ hnd ?_
     have hi := DFunLike.congr_fun heq i

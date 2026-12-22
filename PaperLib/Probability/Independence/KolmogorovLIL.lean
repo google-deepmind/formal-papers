@@ -35,6 +35,11 @@ bounded, independent identically distributed real random variables, under standa
 - A. N. Kolmogorov, *Über das Gesetz des iterierten Logarithmus*, Math. Ann. 101 (1929),
   126–135; V. V. Petrov, *Limit Theorems of Probability Theory*, Oxford University Press (1995),
   Chapter 7, Theorem 7.1.
+
+## References
+
+* Kazuki Okamura, *Asymptotics of the maximum likelihood estimator of the location parameter of
+  Pearson Type VII distribution*, arXiv:2511.03535 (2025) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -155,18 +160,18 @@ private lemma identDistrib_sum_Ico_range {Ω : Type*} [MeasurableSpace Ω] {P : 
     (h_indep : iIndepFun Z P) (h_ident : ∀ i, IdentDistrib (Z i) (Z 0) P P) (a m : ℕ) :
     IdentDistrib (fun ω ↦ ∑ i ∈ Finset.Ico a (a + m), Z i ω)
       (fun ω ↦ ∑ i ∈ Finset.range m, Z i ω) P P := by
-  let φ₁ : Ω → (Fin m → ℝ) := fun ω i ↦ Z (a + i.1) ω
-  let φ₂ : Ω → (Fin m → ℝ) := fun ω i ↦ Z i.1 ω
+  let φ₁ : Ω → (Fin m → ℝ) := fun ω i ↦ Z (a + i.val) ω
+  let φ₂ : Ω → (Fin m → ℝ) := fun ω i ↦ Z i.val ω
   have h_map₁ : P.map φ₁ = Measure.pi (fun _ : Fin m ↦ P.map (Z 0)) := by
-    rw [(iIndepFun_iff_map_fun_eq_pi_map fun i : Fin m ↦ (hZ (a + i.1)).aemeasurable).mp
+    rw [(iIndepFun_iff_map_fun_eq_pi_map fun i : Fin m ↦ (hZ (a + i.val)).aemeasurable).mp
       (h_indep.precomp (fun _ _ hij ↦ Fin.ext (Nat.add_left_cancel hij)))]
-    congr 1; ext i : 1; exact (h_ident (a + i.1)).map_eq
+    congr 1; ext i : 1; exact (h_ident (a + i.val)).map_eq
   have h_map₂ : P.map φ₂ = Measure.pi (fun _ : Fin m ↦ P.map (Z 0)) := by
-    rw [(iIndepFun_iff_map_fun_eq_pi_map fun i : Fin m ↦ (hZ i.1).aemeasurable).mp
+    rw [(iIndepFun_iff_map_fun_eq_pi_map fun i : Fin m ↦ (hZ i.val).aemeasurable).mp
       (h_indep.precomp Fin.val_injective)]
-    congr 1; ext i : 1; exact (h_ident i.1).map_eq
-  have h_comp := (⟨(Measurable.of_eval fun i : Fin m ↦ hZ (a + i.1)).aemeasurable,
-    (Measurable.of_eval fun i : Fin m ↦ hZ i.1).aemeasurable,
+    congr 1; ext i : 1; exact (h_ident i.val).map_eq
+  have h_comp := (⟨(Measurable.of_eval fun i : Fin m ↦ hZ (a + i.val)).aemeasurable,
+    (Measurable.of_eval fun i : Fin m ↦ hZ i.val).aemeasurable,
     h_map₁.trans h_map₂.symm⟩ : IdentDistrib φ₁ φ₂ P P).comp
       (Finset.measurable_sum Finset.univ fun i _ ↦ measurable_pi_apply i)
   change IdentDistrib (fun ω ↦ ∑ i : Fin m, φ₁ ω i) (fun ω ↦ ∑ i : Fin m, φ₂ ω i) P P at h_comp

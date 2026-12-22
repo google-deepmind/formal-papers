@@ -36,24 +36,29 @@ approximation theorems of Goh and Hatami.
 
 ## Source correspondence
 
-- Section `\label{sec:prob-littlestone-approx}`, Definition `\label{def:prob-littlestone-dim}`:
+- Section Definition:
   `ProbabilityTheory.littlestoneDim`, `ProbabilityTheory.littlestoneDim_def`.
-- Theorem `\label{thm:prob-littlestone-card}`:
+- Theorem:
   `ProbabilityTheory.two_pow_le_ncard_of_shatteredBy`,
   `ProbabilityTheory.two_pow_le_card_of_shatteredBy`,
   `ProbabilityTheory.bddAbove_hasLittlestoneDimGe_of_finite`,
   `ProbabilityTheory.le_littlestoneDim_iff`, `ProbabilityTheory.littlestoneDim_le_iff`,
   `ProbabilityTheory.littlestoneDim_mono_set`, `ProbabilityTheory.two_pow_littlestoneDim_le_ncard`,
   `ProbabilityTheory.hasLittlestoneDimGe_of_le_littlestoneDim`.
-- Proposition `\label{prop:prob-littlestone-const-approx}`:
+- Proposition:
   `ProbabilityTheory.exists_dense_subset_const_approx_of_littlestoneDim_le`.
-- Proposition `\label{prop:prob-weighted-littlestone-approx}`:
+- Proposition:
   `ProbabilityTheory.exists_dense_subset_approx_of_weightedLittlestoneDim_le`.
-- Example `\label{ex:prob-littlestone-approx-witness}`:
+- Example:
   `ProbabilityTheory.exists_nontrivial_littlestoneDim`,
   `ProbabilityTheory.exists_nontrivial_littlestoneDim_eq_zero`,
   `ProbabilityTheory.exists_nontrivial_dense_subset_approx`,
   `ProbabilityTheory.exists_nontrivial_not_dense_subset_const_approx`.
+
+## References
+
+* Marcel K. Goh, Hamed Hatami, *Block complexity and idempotent Schur multipliers*,
+  arXiv:2506.21752 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -129,7 +134,7 @@ lemma littlestoneDim_le_iff {X : Type*} {H : Set (X → Bool)} {d : ℕ}
   · have hemp : { k : ℕ | HasLittlestoneDimGe H k } = ∅ := by
       ext k; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
       intro hk; exact hne (hasLittlestoneDimGe_zero_iff.mp (hk.anti_depth (Nat.zero_le k)))
-    rw [littlestoneDim_def, hemp, csSup_empty]
+    rw [littlestoneDim_def, hemp, sSup_empty]
     exact ⟨fun _ h ↦ hne (hasLittlestoneDimGe_zero_iff.mp (h.anti_depth (Nat.zero_le _))),
       fun _ ↦ Nat.zero_le d⟩
 
@@ -145,7 +150,7 @@ lemma littlestoneDim_mono_set {X : Type*} {H₁ H₂ : Set (X → Bool)}
   · have hemp : { d : ℕ | HasLittlestoneDimGe H₁ d } = ∅ := by
       ext d; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
       intro hd; exact hne (hasLittlestoneDimGe_zero_iff.mp (hd.anti_depth (Nat.zero_le d)))
-    rw [littlestoneDim_def, hemp, csSup_empty]
+    rw [littlestoneDim_def, hemp, sSup_empty]
     exact Nat.zero_le _
 
 /-- Exponential upper bound $2^{\mathrm{Ldim}(H)} \le |H|$ for a nonempty finite concept
@@ -314,7 +319,7 @@ end BinaryApprox
 section WeightedApprox
 
 private def inBin (N : ℕ) (M α : ℝ) (j : Fin N) (t : ℝ) : Prop :=
-  if j.1 + 1 < N then t ∈ Set.Ico (-M + (j : ℝ) * α) (-M + ((j : ℝ) + 1) * α)
+  if j.val + 1 < N then t ∈ Set.Ico (-M + (j : ℝ) * α) (-M + ((j : ℝ) + 1) * α)
   else t ∈ Set.Icc (-M + (j : ℝ) * α) (-M + ((j : ℝ) + 1) * α)
 
 private noncomputable instance instDecidableInBin (N : ℕ) (M α : ℝ) (j : Fin N) (t : ℝ) :
@@ -537,7 +542,7 @@ private lemma not_both_alphaShattered_bin_pair {X Y : Type*} (f : Y → X → �
   classical
   rw [← not_and_or]
   rintro ⟨hi_dim, hj_dim⟩
-  have hcases : i.1 + 2 ≤ j.1 ∨ j.1 + 2 ≤ i.1 := by
+  have hcases : i.val + 2 ≤ j.val ∨ j.val + 2 ≤ i.val := by
     rcases abs_cases ((j : ℤ) - (i : ℤ)) with ⟨habs, _⟩ | ⟨habs, _⟩ <;> omega
   have hsep : ∃ w : ℝ,
       (f '' ((S₀.filter fun y ↦ inBin N M α i (f y x)) : Set Y) ⊆

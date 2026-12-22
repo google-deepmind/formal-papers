@@ -61,6 +61,8 @@ successor-shift operator `Nat.fibSuccShift` (`PaperLib.Data.Nat.Zeckendorf`),
   Cambridge University Press, 2003, `doi:10.1017/cbo9780511546563`.
 * G. H. Hardy and E. M. Wright, *An Introduction to the Theory of Numbers*, Oxford University
   Press, 2008, `doi:10.1093/oso/9780199219858.001.0001`.
+* Rob Burns, *Shifting Zeckendorf and Chung-Graham representations*, arXiv:2507.06162 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

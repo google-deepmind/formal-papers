@@ -267,10 +267,13 @@ theorem eq_root_of_level_zero {I : DyadicInterval} (h : I.level = 0) : I = root 
 
 /-- Decidable grid membership: `x ∈ Fin (2 ^ N)` lies in `I` (for `I.level ≤ N`). -/
 @[expose] def memGrid (I : DyadicInterval) {N : ℕ} (x : Fin (2 ^ N)) : Prop :=
-  I.level ≤ N ∧ x.1 / 2 ^ (N - I.level) = I.pos.1
+  I.level ≤ N ∧ x.val / 2 ^ (N - I.level) = I.pos.val
 
 theorem root_memGrid {N : ℕ} (x : Fin (2 ^ N)) : root.memGrid x :=
-  ⟨Nat.zero_le N, by change x.1 / 2 ^ (N - 0) = 0; rw [Nat.sub_zero]; exact Nat.div_eq_of_lt x.2⟩
+  ⟨Nat.zero_le N, by
+    change x.val / 2 ^ (N - 0) = 0
+    rw [Nat.sub_zero]
+    exact Nat.div_eq_of_lt x.isLt⟩
 
 instance instDecidableMemGrid (I : DyadicInterval) {N : ℕ} (x : Fin (2 ^ N)) :
     Decidable (I.memGrid x) :=
@@ -278,7 +281,7 @@ instance instDecidableMemGrid (I : DyadicInterval) {N : ℕ} (x : Fin (2 ^ N)) :
 
 /-- Dyadic containment: `I` contains `J` (i.e., $J \subseteq I$ as subintervals of $[0, 1)$). -/
 @[expose] def contains (I J : DyadicInterval) : Prop :=
-  I.level ≤ J.level ∧ J.pos.1 / 2 ^ (J.level - I.level) = I.pos.1
+  I.level ≤ J.level ∧ J.pos.val / 2 ^ (J.level - I.level) = I.pos.val
 
 instance instDecidableContains (I J : DyadicInterval) : Decidable (I.contains J) :=
   inferInstanceAs (Decidable (_ ∧ _))
@@ -335,12 +338,12 @@ theorem contains_or_contains_of_memGrid {I J : DyadicInterval} {N : ℕ} {x : Fi
 theorem card_filter_memGrid (I : DyadicInterval) {N : ℕ} (hN : I.level ≤ N) :
     (univ.filter fun x : Fin (2 ^ N) ↦ I.memGrid x).card = 2 ^ (N - I.level) := by
   let f : Fin (2 ^ (N - I.level)) → Fin (2 ^ N) := fun r ↦
-    ⟨I.pos.1 * 2 ^ (N - I.level) + r.1, by
-      have h1 : I.pos.1 + 1 ≤ 2 ^ I.level := I.pos.2
-      have h2 : (I.pos.1 + 1) * 2 ^ (N - I.level) ≤ 2 ^ I.level * 2 ^ (N - I.level) :=
+    ⟨I.pos.val * 2 ^ (N - I.level) + r.val, by
+      have h1 : I.pos.val + 1 ≤ 2 ^ I.level := I.pos.isLt
+      have h2 : (I.pos.val + 1) * 2 ^ (N - I.level) ≤ 2 ^ I.level * 2 ^ (N - I.level) :=
         Nat.mul_le_mul_right _ h1
       rw [← pow_add, Nat.add_sub_of_le hN] at h2
-      have := r.2; nlinarith⟩
+      have := r.isLt; nlinarith⟩
   have hfinj : Function.Injective f := fun a b hab ↦ by
     apply Fin.ext
     have hval := congrArg Fin.val hab
@@ -350,15 +353,15 @@ theorem card_filter_memGrid (I : DyadicInterval) {N : ℕ} (hN : I.level ≤ N) 
     simp only [mem_filter, mem_univ, true_and, mem_image, memGrid, hN, true_and]
     constructor
     · intro hdiv
-      refine ⟨⟨x.1 % 2 ^ (N - I.level), Nat.mod_lt _ (by positivity)⟩, ?_⟩
+      refine ⟨⟨x.val % 2 ^ (N - I.level), Nat.mod_lt _ (by positivity)⟩, ?_⟩
       apply Fin.ext
       dsimp [f]
       rw [← hdiv, mul_comm]
-      exact Nat.div_add_mod x.1 (2 ^ (N - I.level))
+      exact Nat.div_add_mod x.val (2 ^ (N - I.level))
     · rintro ⟨r, rfl⟩
       dsimp [f]
       have hpos : 0 < 2 ^ (N - I.level) := by positivity
-      rw [mul_comm, Nat.mul_add_div hpos, Nat.div_eq_of_lt r.2, add_zero]
+      rw [mul_comm, Nat.mul_add_div hpos, Nat.div_eq_of_lt r.isLt, add_zero]
   rw [heq, card_image_of_injective _ hfinj, card_univ, Fintype.card_fin]
 
 /-- Normalized grid measure of `I` equals `I.len`. -/
@@ -373,18 +376,18 @@ theorem card_filter_memGrid_real (I : DyadicInterval) {N : ℕ} (hN : I.level �
 /-- The $2^m$ dyadic subintervals of `I` at level `I.level + m`. -/
 def subIntervals (m : ℕ) (I : DyadicInterval) : Finset DyadicInterval :=
   univ.image fun r : Fin (2 ^ m) ↦
-    ⟨I.level + m, ⟨I.pos.1 * 2 ^ m + r.1, by
-      have h1 : I.pos.1 + 1 ≤ 2 ^ I.level := I.pos.2
-      have h2 : (I.pos.1 + 1) * 2 ^ m ≤ 2 ^ I.level * 2 ^ m := Nat.mul_le_mul_right _ h1
+    ⟨I.level + m, ⟨I.pos.val * 2 ^ m + r.val, by
+      have h1 : I.pos.val + 1 ≤ 2 ^ I.level := I.pos.isLt
+      have h2 : (I.pos.val + 1) * 2 ^ m ≤ 2 ^ I.level * 2 ^ m := Nat.mul_le_mul_right _ h1
       rw [← pow_add] at h2
-      have := r.2; nlinarith⟩⟩
+      have := r.isLt; nlinarith⟩⟩
 
 theorem card_subIntervals (m : ℕ) (I : DyadicInterval) : (I.subIntervals m).card = 2 ^ m := by
   rw [subIntervals, card_image_of_injective]
   · simp
   · intro a b hab
     apply Fin.ext
-    have hval := congrArg (fun J : DyadicInterval ↦ J.pos.1) hab
+    have hval := congrArg (fun J : DyadicInterval ↦ J.pos.val) hab
     dsimp at hval; omega
 
 theorem mem_subIntervals_iff {m : ℕ} {I J : DyadicInterval} :
@@ -397,11 +400,11 @@ theorem mem_subIntervals_iff {m : ℕ} {I J : DyadicInterval} :
     rw [hsub]
     have hpos : 0 < 2 ^ m := by positivity
     dsimp
-    rw [mul_comm, Nat.mul_add_div hpos, Nat.div_eq_of_lt r.2, add_zero]
+    rw [mul_comm, Nat.mul_add_div hpos, Nat.div_eq_of_lt r.isLt, add_zero]
   · rintro ⟨hl, _, hdiv⟩
     have hsub : J.level - I.level = m := by omega
     rw [hsub] at hdiv
-    refine ⟨⟨J.pos.1 % 2 ^ m, Nat.mod_lt _ (by positivity)⟩, mem_univ _, ?_⟩
+    refine ⟨⟨J.pos.val % 2 ^ m, Nat.mod_lt _ (by positivity)⟩, mem_univ _, ?_⟩
     rcases J with ⟨lJ, ⟨pJ, hpJ⟩⟩
     dsimp only at hl hdiv
     subst hl
@@ -430,15 +433,15 @@ theorem len_of_mem_subIntervals {m : ℕ} {I J : DyadicInterval} (h : J ∈ I.su
 
 /-- Parent of a dyadic interval of positive level. -/
 def parent (I : DyadicInterval) (h : 0 < I.level) : DyadicInterval :=
-  ⟨I.level - 1, ⟨I.pos.1 / 2, by
+  ⟨I.level - 1, ⟨I.pos.val / 2, by
     rw [Nat.div_lt_iff_lt_mul zero_lt_two]
     have h2 : 2 ^ (I.level - 1) * 2 = 2 ^ I.level := by
       rw [← pow_succ, Nat.sub_add_cancel h]
-    rw [h2]; exact I.pos.2⟩⟩
+    rw [h2]; exact I.pos.isLt⟩⟩
 
 theorem parent_contains (I : DyadicInterval) (h : 0 < I.level) : (I.parent h).contains I := by
   refine ⟨Nat.sub_le _ _, ?_⟩
-  change I.pos.1 / 2 ^ (I.level - (I.level - 1)) = I.pos.1 / 2
+  change I.pos.val / 2 ^ (I.level - (I.level - 1)) = I.pos.val / 2
   have h1 : I.level - (I.level - 1) = 1 := by omega
   rw [h1, pow_one]
 
@@ -457,8 +460,8 @@ theorem parent_len (I : DyadicInterval) (h : 0 < I.level) : (I.parent h).len = 2
 preserves membership in every interval of level `≤ N`. -/
 theorem memGrid_succ_iff {I : DyadicInterval} {N : ℕ} (hN : I.level ≤ N)
     (y : Fin (2 ^ (N + 1))) :
-    I.memGrid y ↔ I.memGrid (⟨y.1 / 2, by
-      rw [Nat.div_lt_iff_lt_mul zero_lt_two, ← pow_succ]; exact y.2⟩ : Fin (2 ^ N)) := by
+    I.memGrid y ↔ I.memGrid (⟨y.val / 2, by
+      rw [Nat.div_lt_iff_lt_mul zero_lt_two, ← pow_succ]; exact y.isLt⟩ : Fin (2 ^ N)) := by
   simp only [memGrid, hN, hN.trans (Nat.le_succ N), true_and]
   have hsub : 2 ^ (N + 1 - I.level) = 2 * 2 ^ (N - I.level) := by
     have : N + 1 - I.level = 1 + (N - I.level) := by omega
@@ -477,7 +480,7 @@ theorem memGrid_singletonGrid {N : ℕ} (x y : Fin (2 ^ N)) :
   exact Fin.ext_iff.symm
 
 instance instCountable : Countable DyadicInterval := by
-  have hinj : Function.Injective (fun I : DyadicInterval ↦ (I.level, I.pos.1)) := by
+  have hinj : Function.Injective (fun I : DyadicInterval ↦ (I.level, I.pos.val)) := by
     intro ⟨l₁, ⟨p₁, hp₁⟩⟩ ⟨l₂, ⟨p₂, hp₂⟩⟩ h
     simp only [Prod.mk.injEq] at h
     rcases h with ⟨rfl, rfl⟩; rfl
@@ -579,33 +582,33 @@ theorem dyadicGridAvg_const_mul {d : ℕ} (N : ℕ) (c : ℝ) (g : (Fin d → Fi
 
 /-- Grid coarsening map `Fin (2 ^ (N + 1)) → Fin (2 ^ N)` dividing each coordinate by `2`. -/
 def gridHalf {N : ℕ} (y : Fin (2 ^ (N + 1))) : Fin (2 ^ N) :=
-  ⟨y.1 / 2, by rw [Nat.div_lt_iff_lt_mul zero_lt_two, ← pow_succ]; exact y.2⟩
+  ⟨y.val / 2, by rw [Nat.div_lt_iff_lt_mul zero_lt_two, ← pow_succ]; exact y.isLt⟩
 
 /-- Grid refinement invariance: averaging `g ∘ (gridHalf ∘ ·)` at level `N + 1` equals averaging
 `g` at level `N`. -/
 theorem dyadicGridAvg_succ_comp {d : ℕ} (N : ℕ) (g : (Fin d → Fin (2 ^ N)) → ℝ) :
     dyadicGridAvg (N + 1) (fun y ↦ g (fun i ↦ gridHalf (y i))) = dyadicGridAvg N g := by
   let e : ((Fin d → Fin (2 ^ N)) × (Fin d → Fin 2)) ≃ (Fin d → Fin (2 ^ (N + 1))) :=
-    { toFun := fun p i ↦ ⟨2 * (p.1 i).1 + (p.2 i).1, by
-        have h1 := (p.1 i).2; have h2 := (p.2 i).2; rw [pow_succ]; omega⟩
+    { toFun := fun p i ↦ ⟨2 * (p.1 i).val + (p.2 i).val, by
+        have h1 := (p.1 i).isLt; have h2 := (p.2 i).isLt; rw [pow_succ]; omega⟩
       invFun := fun y ↦ (fun i ↦ gridHalf (y i),
-        fun i ↦ ⟨(y i).1 % 2, Nat.mod_lt _ zero_lt_two⟩)
+        fun i ↦ ⟨(y i).val % 2, Nat.mod_lt _ zero_lt_two⟩)
       left_inv := fun ⟨x, b⟩ ↦ by
         ext i
-        · change (2 * (x i).1 + (b i).1) / 2 = (x i).1
-          have := (b i).2; omega
-        · change (2 * (x i).1 + (b i).1) % 2 = (b i).1
-          have := (b i).2; omega
+        · change (2 * (x i).val + (b i).val) / 2 = (x i).val
+          have := (b i).isLt; omega
+        · change (2 * (x i).val + (b i).val) % 2 = (b i).val
+          have := (b i).isLt; omega
       right_inv := fun y ↦ by
         ext i
-        change 2 * ((y i).1 / 2) + (y i).1 % 2 = (y i).1
+        change 2 * ((y i).val / 2) + (y i).val % 2 = (y i).val
         omega }
   rw [dyadicGridAvg, dyadicGridAvg, ← e.sum_comp]
   have hcomp : ∀ p : (Fin d → Fin (2 ^ N)) × (Fin d → Fin 2),
       g (fun i ↦ gridHalf (e p i)) = g p.1 := fun ⟨x, b⟩ ↦ by
     congr 1; ext i
-    change (2 * (x i).1 + (b i).1) / 2 = (x i).1
-    have := (b i).2; omega
+    change (2 * (x i).val + (b i).val) / 2 = (x i).val
+    have := (b i).isLt; omega
   simp_rw [hcomp, Fintype.sum_prod_type, sum_const, card_univ, Fintype.card_fun,
     Fintype.card_fin, nsmul_eq_mul, ← mul_sum]
   rw [add_mul, one_mul, pow_add, mul_inv]

@@ -41,6 +41,11 @@ colorability and forest containment theorems for simple graphs.
   Szekeres–Wilf degeneracy colorability, dense induced-subgraph extraction for non-`d`-colorable
   graphs, greedy forest embedding into minimum-degree graphs, and forest containment in graphs of
   high chromatic number.
+
+## References
+
+* Itai Benjamini, Elad Tzalik, *On the Number of Shortest Paths in Graphs*, arXiv:2311.10014
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,21 +61,21 @@ subgraph. -/
 private lemma isAcyclic_induce_compl_singleton_cycleGraph {n : ℕ} (x : Fin n) :
     ((cycleGraph n).induce ({x}ᶜ : Set (Fin n))).IsAcyclic := by
   have : NeZero n := x.neZero
-  refine isAcyclic_of_forall_adj_le_eq (fun v : ({x}ᶜ : Set (Fin n)) ↦ (v.1 - x).val) ?_
+  refine isAcyclic_of_forall_adj_le_eq (fun v : ({x}ᶜ : Set (Fin n)) ↦ (v.val - x).val) ?_
   have key : ∀ {v u : ({x}ᶜ : Set (Fin n))},
-      (cycleGraph n).Adj v.1 u.1 → (u.1 - x).val ≤ (v.1 - x).val → v.1 = u.1 + 1 := by
+      (cycleGraph n).Adj v.val u.val → (u.val - x).val ≤ (v.val - x).val → v.val = u.val + 1 := by
     intro v u hadj hle
     rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj hadj with huv | hvu
     · exfalso
-      have hux : u.1 ≠ x := u.2
+      have hux : u.val ≠ x := u.property
       have hn2 : 2 ≤ n := by
         by_contra! hn1
         have hsub : Subsingleton (Fin n) := Fin.subsingleton_iff_le_one.mpr (by omega)
-        exact hux (hsub.elim u.1 x)
-      have hsub : u.1 - x = (v.1 - x) + 1 := by rw [huv, add_sub_right_comm]
-      have hval : (u.1 - x).val = ((v.1 - x).val + 1) % n := by
+        exact hux (hsub.elim u.val x)
+      have hsub : u.val - x = (v.val - x) + 1 := by rw [huv, add_sub_right_comm]
+      have hval : (u.val - x).val = ((v.val - x).val + 1) % n := by
         rw [hsub, Fin.val_add, Fin.val_one_of_two_le hn2]
-      have hle_n : (v.1 - x).val + 1 ≤ n := (v.1 - x).isLt
+      have hle_n : (v.val - x).val + 1 ≤ n := (v.val - x).isLt
       rcases eq_or_lt_of_le hle_n with heq | hlt'
       · rw [heq, Nat.mod_self] at hval
         exact sub_ne_zero.mpr hux (Fin.ext hval)
@@ -261,7 +266,7 @@ theorem le_egirth_induce_compl_of_forall_isCycle {V : Type*} {G : SimpleGraph V}
   obtain ⟨x, hx, hxU⟩ := hU (f u) (w.map f.toHom) hcyc (by simpa using hlt)
   rw [Walk.support_map, List.mem_map] at hx
   obtain ⟨z, -, rfl⟩ := hx
-  exact z.2 hxU
+  exact z.property hxU
 
 /-- Deleting a vertex set `U` that hits the image of every copy of `cycleGraph m` (`3 ≤ m < g`) in
 `G` yields an induced subgraph `G.induce Uᶜ` of extended girth at least `g`. -/
@@ -271,7 +276,7 @@ theorem le_egirth_induce_compl_of_forall_copy_cycleGraph {V : Type*} {G : Simple
     (g : ℕ∞) ≤ (G.induce Uᶜ).egirth := by
   refine le_egirth_iff_forall_free_cycleGraph.mpr fun m hm hmg ⟨f₀⟩ ↦ ?_
   obtain ⟨i, hi⟩ := hU m hm hmg ((Copy.induce G Uᶜ).comp f₀)
-  exact (f₀ i).2 hi
+  exact (f₀ i).property hi
 
 /-! ### Szekeres–Wilf minimum-degree colorability and forest containment -/
 
@@ -348,7 +353,7 @@ theorem IsAcyclic.isContained_of_forall_ncard_neighborSet_ge {W V : Type*} [Fini
   classical
   let l : List W := (Finset.univ : Finset W).toList
   obtain ⟨S, hperm, hel⟩ := List.exists_perm_isOneDegenerateOrder (G := T)
-    (Finset.nodup_toList _) (hT.induce {i | i ∈ l})
+    (hT.induce {i | i ∈ l})
   have hnd : S.Nodup := hperm.nodup_iff.mpr (Finset.nodup_toList _)
   have hlen : S.length ≤ d + 1 := by
     rw [hperm.length_eq, Finset.length_toList, Finset.card_univ, ← Nat.card_eq_fintype_card]

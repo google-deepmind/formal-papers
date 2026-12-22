@@ -53,6 +53,11 @@ arbitrary cardinality, simple undirected graphs, and edge-weighted undirected mu
   `SimpleGraph.EdgeLabeling.IsMajorityColoring`, `SimpleGraph.EdgeLabeling.IsMajorityColorable`,
   `SimpleGraph.EdgeLabeling.isMajorityColorable_two`, `SimpleGraph.isMajorityColorable_two`,
   `SimpleGraph.CountableMultigraphNotMajorityThreeColorableConjecture`
+
+## References
+
+* Bartłomiej Bosek, Aleksander Katan, *A Note About Majority Colorings of Countable DAGs*,
+  arXiv:2406.04189 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -168,21 +173,21 @@ theorem IsMajorityColoring.comp_injective {D : Digraph V} {φ : V → α} (hφ :
 
 private def isoSameColorEquiv {D : Digraph V} {E : Digraph W} (e : D.Iso E) (φ : W → α) (x : V) :
     D.sameColorOutNeighborSet (φ ∘ e) x ≃ E.sameColorOutNeighborSet φ (e x) where
-  toFun a := ⟨e a.1, (e.map_rel_iff).mpr a.2.1, a.2.2⟩
-  invFun b := ⟨e.symm b.1,
-    (e.map_rel_iff).mp (by simpa using b.2.1),
-    by simpa [Function.comp_apply] using b.2.2⟩
-  left_inv a := Subtype.ext (e.symm_apply_apply a.1)
-  right_inv b := Subtype.ext (e.apply_symm_apply b.1)
+  toFun a := ⟨e a.val, (e.map_rel_iff).mpr a.property.1, a.property.2⟩
+  invFun b := ⟨e.symm b.val,
+    (e.map_rel_iff).mp (by simpa using b.property.1),
+    by simpa [Function.comp_apply] using b.property.2⟩
+  left_inv a := Subtype.ext (e.symm_apply_apply a.val)
+  right_inv b := Subtype.ext (e.apply_symm_apply b.val)
 
 private def isoDiffColorEquiv {D : Digraph V} {E : Digraph W} (e : D.Iso E) (φ : W → α) (x : V) :
     D.diffColorOutNeighborSet (φ ∘ e) x ≃ E.diffColorOutNeighborSet φ (e x) where
-  toFun a := ⟨e a.1, (e.map_rel_iff).mpr a.2.1, a.2.2⟩
-  invFun b := ⟨e.symm b.1,
-    (e.map_rel_iff).mp (by simpa using b.2.1),
-    by simpa [Function.comp_apply] using b.2.2⟩
-  left_inv a := Subtype.ext (e.symm_apply_apply a.1)
-  right_inv b := Subtype.ext (e.apply_symm_apply b.1)
+  toFun a := ⟨e a.val, (e.map_rel_iff).mpr a.property.1, a.property.2⟩
+  invFun b := ⟨e.symm b.val,
+    (e.map_rel_iff).mp (by simpa using b.property.1),
+    by simpa [Function.comp_apply] using b.property.2⟩
+  left_inv a := Subtype.ext (e.symm_apply_apply a.val)
+  right_inv b := Subtype.ext (e.apply_symm_apply b.val)
 
 /-- Pullback of majority colorings along a digraph isomorphism `e : D.Iso E`. -/
 theorem Iso.isMajorityColoring_iff {D : Digraph V} {E : Digraph W} (e : D.Iso E) {φ : W → α} :
@@ -382,7 +387,7 @@ private noncomputable def greedyDagColorAux {n : ℕ} (E : Digraph (Fin n)) : �
       prev
 
 private theorem greedyDagColorAux_eq_of_lt {n : ℕ} (E : Digraph (Fin n)) (k : ℕ) (hk : k ≤ n)
-    (u : Fin n) (hu : n - k ≤ u.1) : greedyDagColorAux E k u = greedyDagColorAux E n u := by
+    (u : Fin n) (hu : n - k ≤ u.val) : greedyDagColorAux E k u = greedyDagColorAux E n u := by
   have hstep : ∀ m : ℕ, k ≤ m → greedyDagColorAux E m u = greedyDagColorAux E k u := by
     intro m hkm
     induction m, hkm using Nat.le_induction with
@@ -393,7 +398,7 @@ private theorem greedyDagColorAux_eq_of_lt {n : ℕ} (E : Digraph (Fin n)) (k : 
       · simp only [dite_eq_left hm]
         have hne : u ≠ ⟨n - 1 - m, by omega⟩ := by
           intro h
-          have hval : u.1 = n - 1 - m := congrArg Fin.val h
+          have hval : u.val = n - 1 - m := congrArg Fin.val h
           omega
         rw [Function.update_of_ne hne, ih]
       · simp only [dite_eq_right hm, ih]
@@ -405,13 +410,13 @@ private theorem isMajorityColorable_two_of_lt {n : ℕ} (E : Digraph (Fin n))
     (hlt : ∀ ⦃i j : Fin n⦄, E.Adj i j → i < j) : E.IsMajorityColorable 2 := by
   let φ := greedyDagColorAux E n
   refine ⟨φ, isMajorityColoring_of_forall_ncard_le (fun _ ↦ Set.toFinite _) fun v ↦ ?_⟩
-  let k := n - 1 - v.1
+  let k := n - 1 - v.val
   have hk : k < n := by omega
   have hv_eq : (⟨n - 1 - k, by omega⟩ : Fin n) = v := by ext; dsimp [k]; omega
   let prev := greedyDagColorAux E k
   have hprev_out : ∀ u ∈ E.outNeighborSet v, prev u = φ u := by
     intro u hu
-    have huv : v.1 < u.1 := hlt hu
+    have huv : v.val < u.val := hlt hu
     exact greedyDagColorAux_eq_of_lt E k (by omega) u (by omega)
   have hφv : φ v = greedyDagColorAux E (k + 1) v :=
     (greedyDagColorAux_eq_of_lt E (k + 1) (by omega) v (by omega)).symm
@@ -490,12 +495,12 @@ theorem exists_fin_three_not_isMajorityColorable_two_and_isMajorityColorable_thr
     have hne01 : φ 1 ≠ φ 0 := hφ.ne_of_outNeighborSet_eq_singleton h0
     have hne12 : φ 2 ≠ φ 1 := hφ.ne_of_outNeighborSet_eq_singleton h1
     have hne20 : φ 0 ≠ φ 2 := hφ.ne_of_outNeighborSet_eq_singleton h2
-    have hval0 := (φ 0).2
-    have hval1 := (φ 1).2
-    have hval2 := (φ 2).2
-    have hv01 : (φ 1).1 ≠ (φ 0).1 := fun h ↦ hne01 (Fin.ext h)
-    have hv12 : (φ 2).1 ≠ (φ 1).1 := fun h ↦ hne12 (Fin.ext h)
-    have hv20 : (φ 0).1 ≠ (φ 2).1 := fun h ↦ hne20 (Fin.ext h)
+    have hval0 := (φ 0).isLt
+    have hval1 := (φ 1).isLt
+    have hval2 := (φ 2).isLt
+    have hv01 : (φ 1).val ≠ (φ 0).val := fun h ↦ hne01 (Fin.ext h)
+    have hv12 : (φ 2).val ≠ (φ 1).val := fun h ↦ hne12 (Fin.ext h)
+    have hv20 : (φ 0).val ≠ (φ 2).val := fun h ↦ hne20 (Fin.ext h)
     omega
   · refine ⟨id, isMajorityColoring_of_forall_ncard_le (fun _ ↦ Set.toFinite _) fun v ↦ ?_⟩
     have hs : D.sameColorOutNeighborSet id v = ∅ := by

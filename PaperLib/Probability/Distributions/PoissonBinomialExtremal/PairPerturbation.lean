@@ -35,6 +35,9 @@ the structure of minimizers of the lower-tail probability
 
 * W. Hoeffding, "On the Distribution of the Number of Successes in Independent Trials",
   *The Annals of Mathematical Statistics* 27 (1956), 713–721, Theorem 1 and Theorem 2.
+* Jean-Daniel Bancal, Pavel Sekatski, *Simple Buehler-optimal confidence intervals on the
+  average success probability of independent Bernoulli trials*, arXiv:2212.12558v1 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,11 +94,11 @@ private noncomputable def remWeight {n : ℕ} (rem : Finset (Fin n)) (q : Fin n 
 private lemma remWeight_eq_poissonBinomialMeasure_real_singleton {n : ℕ}
     {i j : Fin n} (p : Fin n → unitInterval) (m : ℕ) :
     remWeight ((Finset.univ.erase i).erase j) (fun l ↦ (p l : ℝ)) m =
-      (poissonBinomialMeasure (fun x : {l : Fin n // l ≠ i ∧ l ≠ j} ↦ p x.1)).real {m} := by
+      (poissonBinomialMeasure (fun x : {l : Fin n // l ≠ i ∧ l ≠ j} ↦ p x.val)).real {m} := by
   classical
   let rem := (Finset.univ.erase i).erase j
   let q : Fin n → ℝ := fun l ↦ (p l : ℝ)
-  let pRem : {l : Fin n // l ≠ i ∧ l ≠ j} → unitInterval := fun x ↦ p x.1
+  let pRem : {l : Fin n // l ≠ i ∧ l ≠ j} → unitInterval := fun x ↦ p x.val
   change remWeight rem q (m : ℤ) = (poissonBinomialMeasure pRem).real {m}
   rw [remWeight, ite_eq_left_iff.mpr (fun h ↦ absurd (Int.natCast_nonneg m) h),
     Int.toNat_natCast, poissonBinomialMeasure_real_singleton]
@@ -108,13 +111,13 @@ private lemma remWeight_eq_poissonBinomialMeasure_real_singleton {n : ℕ}
     · intro x hx
       rcases Finset.mem_image.mp hx with ⟨l, _, rfl⟩
       simp only [rem, Finset.mem_erase, Finset.mem_univ, and_true]
-      exact ⟨l.2.2, l.2.1⟩
+      exact ⟨l.property.2, l.property.1⟩
     · rw [Finset.card_image_of_injective _ Subtype.val_injective, hs.2]
   · intro s₁ _ s₂ _ heq
     exact Finset.image_injective Subtype.val_injective heq
   · intro t ht
     rw [Finset.mem_filter, Finset.mem_powerset] at ht
-    let s : Finset {l : Fin n // l ≠ i ∧ l ≠ j} := Finset.univ.filter (fun l ↦ l.1 ∈ t)
+    let s : Finset {l : Fin n // l ≠ i ∧ l ≠ j} := Finset.univ.filter (fun l ↦ l.val ∈ t)
     have himg : s.image Subtype.val = t := by
       ext x
       simp only [s, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -717,7 +720,7 @@ theorem poissonBinomial_real_Iic_two_coord_diff {ι : Type*} [Fintype ι] [Decid
     {i j : ι} (hij : i ≠ j) {p p' : ι → unitInterval}
     (hsum : (p' i : ℝ) + (p' j : ℝ) = (p i : ℝ) + (p j : ℝ))
     (hrem : ∀ l, l ≠ i → l ≠ j → p' l = p l) :
-    let pRem : {l : ι // l ≠ i ∧ l ≠ j} → unitInterval := fun l ↦ p l.1
+    let pRem : {l : ι // l ≠ i ∧ l ≠ j} → unitInterval := fun l ↦ p l.val
     (poissonBinomialMeasure p').real (Iic k) - (poissonBinomialMeasure p).real (Iic k) =
       ((p' i : ℝ) * (p' j : ℝ) - (p i : ℝ) * (p j : ℝ)) *
         ((poissonBinomialMeasure pRem).real {k} -
@@ -746,12 +749,13 @@ theorem poissonBinomial_real_Iic_two_coord_diff {ι : Type*} [Fintype ι] [Decid
   have hp'_eq : poissonBinomialMeasure p₀' = poissonBinomialMeasure p' :=
     poissonBinomialMeasure_comp_equiv e p'
   let eRem : {x : Fin n // x ≠ i' ∧ x ≠ j'} ≃ {l : ι // l ≠ i ∧ l ≠ j} :=
-    { toFun := fun x ↦ ⟨e x.1, fun h ↦ x.2.1 (by simp [i', ← h]), fun h ↦ x.2.2 (by simp [j', ← h])⟩
-      invFun := fun l ↦ ⟨e.symm l.1, fun h ↦ l.2.1 (e.symm.injective h),
-        fun h ↦ l.2.2 (e.symm.injective h)⟩
+    { toFun := fun x ↦ ⟨e x.val, fun h ↦ x.property.1 (by simp [i', ← h]),
+      fun h ↦ x.property.2 (by simp [j', ← h])⟩
+      invFun := fun l ↦ ⟨e.symm l.val, fun h ↦ l.property.1 (e.symm.injective h),
+        fun h ↦ l.property.2 (e.symm.injective h)⟩
       left_inv := fun ⟨x, _⟩ ↦ Subtype.ext (e.symm_apply_apply x)
       right_inv := fun ⟨l, _⟩ ↦ Subtype.ext (e.apply_symm_apply l) }
-  have hpRem_eq : poissonBinomialMeasure (fun x : {x : Fin n // x ≠ i' ∧ x ≠ j'} ↦ p₀ x.1) =
+  have hpRem_eq : poissonBinomialMeasure (fun x : {x : Fin n // x ≠ i' ∧ x ≠ j'} ↦ p₀ x.val) =
       poissonBinomialMeasure pRem :=
     poissonBinomialMeasure_comp_equiv eRem pRem
   have hrem_k : remWeight ((Finset.univ.erase i').erase j') (fun l ↦ (p₀ l : ℝ)) k =
@@ -806,7 +810,7 @@ theorem exists_poissonBinomial_minimizer_interior_const {ι : Type*} [Fintype ι
       exact hp'_sum
     rw [hp_eq, ← hp'_eq, ← pbCdfPoly_eq_poissonBinomialMeasure_real_Iic k p₀,
       ← pbCdfPoly_eq_poissonBinomialMeasure_real_Iic k p₀']
-    exact hq_min (fun l ↦ (p₀' l : ℝ)) (fun l ↦ (p₀' l).2) hp₀'_sum
+    exact hq_min (fun l ↦ (p₀' l : ℝ)) (fun l ↦ (p₀' l).property) hp₀'_sum
   · intro i j hi hj
     exact Subtype.ext (hq_const (e i) (e j) hi hj)
 

@@ -28,7 +28,7 @@ weak sequential compactness for Musielak--Orlicz Banach spaces `MusielakOrliczSp
 
 1. **Duality pairing and unconditional injectivity**: the continuous bilinear pairing
    `MusielakOrliczSpace.dualityPairing` (`‖dualityPairing u v‖ ≤ 2 * ‖u‖ * ‖v‖`) and canonical map
-   `MusielakOrliczSpace.dualityCLM : L^Φ(μ; E) →L[ℝ] StrongDual ℝ (L^{\tilde{Φ}}(μ; E))`, proved
+   `MusielakOrliczSpace.dualityCLM: L^Φ(μ; E) →L[ℝ] StrongDual ℝ (L^{\tilde{Φ}}(μ; E))`, proved
    injective on any `σ`-finite measure space without scaling or finite-dimensionality assumptions
    (`MusielakOrliczSpace.dualityCLM_injective`).
 2. **Radon--Nikodym Riesz representation**: under `[FiniteDimensional ℝ E]`, `[SigmaFinite μ]`, and
@@ -43,13 +43,19 @@ weak sequential compactness for Musielak--Orlicz Banach spaces `MusielakOrliczSp
 tex` and standard
 Musielak--Orlicz duality theory (Harjulehto--Hästö, Springer LNM 2236, 2019; Musielak, Springer LNM
 1034, 1983):
-* `\label{def:ms-duality-pairing}`: `MusielakOrliczSpace.dualityPairing`,
+* `MusielakOrliczSpace.dualityPairing`,
   `MusielakOrliczSpace.dualityCLM`, `MusielakOrliczSpace.congrEquiv`.
-* `\label{thm:ms-duality-riesz}`: `MusielakOrliczSpace.norm_dualityCLM_le`,
+* `MusielakOrliczSpace.norm_dualityCLM_le`,
   `MusielakOrliczSpace.dualityCLM_injective`, `MusielakOrliczSpace.exists_dualityCLM_eq`.
-* `\label{thm:ms-duality-reflexive}`: `MusielakOrliczSpace.surjective_inclusionInDoubleDual`,
+* `MusielakOrliczSpace.surjective_inclusionInDoubleDual`,
   `MusielakOrliczSpace.exists_subseq_weak_tendsto`,
   `MusielakOrliczSpace.surjective_inclusionInDoubleDual_rpow_var`.
+
+## References
+
+* Anouar Bahrouni, Hlel Missaoui, Hichem Ounaies, *On the fractional Musielak-Sobolev spaces in
+  R d : Embedding results & applications*, arXiv:2302.09073 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -482,7 +488,7 @@ private def dualSignedMeasure (Λ : StrongDual ℝ (MusielakOrliczSpace E (genCo
         indB (f j ∩ S) ((hf j).inter hS)
           (ne_top_of_le_ne_top hμS (measure_mono inter_subset_right)) inter_subset_right),
       ae_all_iff.2 fun j : s ↦ MusielakOrliczSpace.coeFn_indicatorConstOfBdd (Φ := genComplement Φ)
-        ((hf j.1).inter hS) (ne_top_of_le_ne_top hμS (measure_mono inter_subset_right)) e
+        ((hf j.val).inter hS) (ne_top_of_le_ne_top hμS (measure_mono inter_subset_right)) e
         ⟨C_e, fun x hx ↦ hC_e x hx.2⟩,
       MusielakOrliczSpace.coeFn_sub
         (indB T hT_meas hT_fin inter_subset_right)
@@ -833,9 +839,10 @@ theorem MusielakOrliczSpace.exists_dualityCLM_eq [FiniteDimensional ℝ E] [Sigm
             (fun y ↦ indA k (hB_meas y) inter_subset_right y),
           ae_all_iff.2 fun y : F ↦
             MusielakOrliczSpace.coeFn_indicatorConstOfBdd (Φ := genComplement Φ)
-              (hB_meas y.1) (ne_top_of_le_ne_top (hA_fin k) (measure_mono inter_subset_right)) y.1
-              ⟨(hA_bd k ‖y.1‖ (norm_nonneg y.1)).choose,
-                fun x hx ↦ (hA_bd k ‖y.1‖ (norm_nonneg y.1)).choose_spec x hx.2⟩]
+              (hB_meas y.val) (ne_top_of_le_ne_top (hA_fin k)
+                  (measure_mono inter_subset_right)) y.val
+              ⟨(hA_bd k ‖y.val‖ (norm_nonneg y.val)).choose,
+                fun x hx ↦ (hA_bd k ‖y.val‖ (norm_nonneg y.val)).choose_spec x hx.2⟩]
           with x hxS hxsum hxy
         have hxy' : ∀ y ∈ F, (indA k (hB_meas y) inter_subset_right y) x =
             ((s n) ⁻¹' {y} ∩ A k).indicator (fun _ ↦ y) x := fun y hy ↦ hxy ⟨y, hy⟩
@@ -1046,8 +1053,8 @@ def MusielakOrliczSpace.congrEquiv {X E : Type*} [MeasurableSpace X] [NormedAddC
     [NormedSpace ℝ E] {Φ₁ Φ₂ : X → ℝ → ℝ} [hΦ₁ : Fact (IsGenNFunction Φ₁)]
     [hΦ₂ : Fact (IsGenNFunction Φ₂)] {μ : Measure X} (h : Φ₁ = Φ₂) :
     MusielakOrliczSpace E Φ₁ μ ≃ₗᵢ[ℝ] MusielakOrliczSpace E Φ₂ μ where
-  toFun u := ⟨u.1, by subst h; exact u.2⟩
-  invFun v := ⟨v.1, by subst h; exact v.2⟩
+  toFun u := ⟨u.val, by subst h; exact u.property⟩
+  invFun v := ⟨v.val, by subst h; exact v.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl

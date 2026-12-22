@@ -33,6 +33,11 @@ Proofs of Mozhan's Structure Lemma and Swapping Lemma for optimal and proper Moz
   `SimpleGraph.MozhanPartition.main_mozhan_lemma`.
 - `SimpleGraph.MozhanPartition.swap`, `SimpleGraph.MozhanPartition.swapping_is_optimal`,
   `SimpleGraph.MozhanPartition.swapOfPartComp`, `SimpleGraph.MozhanPartition.swapping_is_proper`.
+
+## References
+
+* Rachel Galindo, Jessica McDonald, *On graphs with chromatic number and maximum degree both
+  equal to nine*, arXiv:2408.12693 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -136,7 +141,7 @@ private lemma colorable_of_mozhan_insert_part (v : V) (part : Fin p → Set V)
   classical
   let C₀ : (G.induce (insert v (part i₀))).Coloring (Fin (t i₀)) := hcol₀.some
   let C : ∀ i, (G.induce (part i)).Coloring (Fin (t i)) := fun i ↦
-    if h : i = i₀ then h ▸ Coloring.mk (fun x ↦ C₀ ⟨x.1, Set.mem_insert_of_mem v x.2⟩)
+    if h : i = i₀ then h ▸ Coloring.mk (fun x ↦ C₀ ⟨x.val, Set.mem_insert_of_mem v x.property⟩)
       (fun hadj ↦ C₀.valid hadj)
     else (hcol i h).some
   have hC_eval : ∀ (j' : Fin p) (u : V) (hu : u ∈ part j') (h : j' = i₀),
@@ -216,8 +221,8 @@ theorem MozhanPartition.chromaticNumber_partComp (hG : G.IsVertexCritical k)
     chromaticNumber_le_iff_colorable.mp (P.chromaticNumber_part j).le
   have hupper : (P.partComp i).Colorable (t i + 1) := by
     obtain ⟨c⟩ := hcol_part i
-    refine ⟨Coloring.mk (fun x ↦ if hx : x.1 = P.special then Fin.last (t i)
-      else (c ⟨x.1, P.mem_part_of_mem_partCompSet_ne i x.2 hx⟩).castSucc) ?_⟩
+    refine ⟨Coloring.mk (fun x ↦ if hx : x.val = P.special then Fin.last (t i)
+      else (c ⟨x.val, P.mem_part_of_mem_partCompSet_ne i x.property hx⟩).castSucc) ?_⟩
     rintro ⟨a, ha⟩ ⟨b, hb⟩ hab
     by_cases hav : a = P.special <;> by_cases hbv : b = P.special
     · exact absurd (hav.trans hbv.symm) (G.ne_of_adj hab)
@@ -241,24 +246,24 @@ theorem MozhanPartition.chromaticNumber_partComp (hG : G.IsVertexCritical k)
       ⟨P.special, Set.mem_insert P.special (P.part i)⟩
     by_cases hvD : v₀ ∈ D
     · let e : H₀.induce D.supp ≃g P.partComp i :=
-        { toFun := fun x ↦ ⟨x.1.1, (P.mem_partCompSet_iff i).mpr ⟨x.1.2,
+        { toFun := fun x ↦ ⟨x.val.val, (P.mem_partCompSet_iff i).mpr ⟨x.val.property,
             ConnectedComponent.eq.mp (((ConnectedComponent.mem_supp_iff D v₀).mp hvD).trans
-              ((ConnectedComponent.mem_supp_iff D x.1).mp x.2).symm)⟩⟩
-          invFun := fun y ↦ ⟨⟨y.1, P.partCompSet_subset_insert i y.2⟩,
+              ((ConnectedComponent.mem_supp_iff D x.val).mp x.property).symm)⟩⟩
+          invFun := fun y ↦ ⟨⟨y.val, P.partCompSet_subset_insert i y.property⟩,
             (ConnectedComponent.mem_supp_iff D _).mpr <|
-              (ConnectedComponent.eq.mpr ((P.mem_partCompSet_iff i).mp y.2).2.symm).trans
+              (ConnectedComponent.eq.mpr ((P.mem_partCompSet_iff i).mp y.property).2.symm).trans
                 ((ConnectedComponent.mem_supp_iff D v₀).mp hvD)⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_rel_iff' := Iff.rfl }
       exact (colorable_congr e).mpr hlt'
-    · have hsub : ∀ x : D.supp, x.1.1 ∈ P.part i := fun x ↦ by
-        rcases Set.mem_insert_iff.mp x.1.2 with heq | hx
-        · exact absurd ((ConnectedComponent.mem_supp_iff D x.1).mp x.2 ▸
+    · have hsub : ∀ x : D.supp, x.val.val ∈ P.part i := fun x ↦ by
+        rcases Set.mem_insert_iff.mp x.val.property with heq | hx
+        · exact absurd ((ConnectedComponent.mem_supp_iff D x.val).mp x.property ▸
             (by congr 1; exact Subtype.ext heq.symm)) hvD
         · exact hx
       let f : H₀.induce D.supp →g G.induce (P.part i) :=
-        { toFun := fun x ↦ ⟨x.1.1, hsub x⟩, map_rel' := id }
+        { toFun := fun x ↦ ⟨x.val.val, hsub x⟩, map_rel' := id }
       exact (hcol_part i).of_hom f
   have hcolG : G.Colorable (k - 1) := by
     have h1 := colorable_of_mozhan_insert_part P.special P.part P.iUnion_eq i hcol_ins
@@ -285,13 +290,13 @@ theorem MozhanPartition.le_partDegree [Finite V] (hG : G.IsVertexCritical k)
   have hnbr_card : #nbrFin < t i := by
     rw [← partDegree_eq_card_filter]; exact hlt
   let used : Finset (Fin (t i)) := nbrFin.attach.image fun w ↦
-    c ⟨w.1, (Finset.mem_filter.mp w.2).2⟩
+    c ⟨w.val, (Finset.mem_filter.mp w.property).2⟩
   have hused : #used < t i := (Finset.card_image_le.trans_eq Finset.card_attach).trans_lt hnbr_card
   obtain ⟨c₀, _, hc₀⟩ := Finset.exists_mem_notMem_of_card_lt_card
     (by simpa using hused : #used < #(Finset.univ : Finset (Fin (t i))))
   have hcol : (P.partComp i).Colorable (t i) := by
-    refine ⟨Coloring.mk (fun x ↦ if hx : x.1 = P.special then c₀
-      else c ⟨x.1, P.mem_part_of_mem_partCompSet_ne i x.2 hx⟩) ?_⟩
+    refine ⟨Coloring.mk (fun x ↦ if hx : x.val = P.special then c₀
+      else c ⟨x.val, P.mem_part_of_mem_partCompSet_ne i x.property hx⟩) ?_⟩
     rintro ⟨a, ha⟩ ⟨b, hb⟩ hab
     by_cases hav : a = P.special <;> by_cases hbv : b = P.special
     · exact absurd (hav.trans hbv.symm) (G.ne_of_adj hab)
@@ -482,7 +487,7 @@ private lemma ncard_edgeSet_induce_insert [Finite V] (G : SimpleGraph V) (u : V)
     have := Set.ncard_coe_finset G_S.edgeFinset
     simpa [G_S] using this.symm
   let u₀ : U := ⟨u, Set.mem_insert u S⟩
-  let incl : S ↪ U := ⟨fun x ↦ ⟨x.1, Set.mem_insert_of_mem u x.2⟩,
+  let incl : S ↪ U := ⟨fun x ↦ ⟨x.val, Set.mem_insert_of_mem u x.property⟩,
     fun a b h ↦ Subtype.ext (by simpa using h)⟩
   have huniv_U : (Finset.univ : Finset U) = insert u₀ (Finset.univ.map incl) := by
     ext ⟨x, hx⟩
@@ -497,30 +502,30 @@ private lemma ncard_edgeSet_induce_insert [Finite V] (G : SimpleGraph V) (u : V)
     rw [Finset.mem_map]
     simp only [Finset.mem_univ, true_and, not_exists, incl, u₀]
     intro x hx
-    exact hu ((Subtype.mk.injEq _ _ _ _).mp hx ▸ x.2)
+    exact hu ((Subtype.mk.injEq _ _ _ _).mp hx ▸ x.property)
   have hdeg_u₀ : G_U.degree u₀ = G.partDegree u S := by
     rw [partDegree_def, ← Set.coe_toFinset (G.neighborSet u ∩ S), Set.ncard_coe_finset,
       ← G_U.card_neighborFinset_eq_degree u₀]
-    refine Finset.card_bij (fun (x : U) _ ↦ x.1) (fun x hx ↦ ?_)
+    refine Finset.card_bij (fun (x : U) _ ↦ x.val) (fun x hx ↦ ?_)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun w hw ↦ ?_)
-    · have hadj : G.Adj u x.1 := (mem_neighborFinset G_U u₀ x).mp hx
-      have hxS : x.1 ∈ S := (Set.mem_insert_iff.mp x.2).resolve_left hadj.ne'
+    · have hadj : G.Adj u x.val := (mem_neighborFinset G_U u₀ x).mp hx
+      have hxS : x.val ∈ S := (Set.mem_insert_iff.mp x.property).resolve_left hadj.ne'
       exact Set.mem_toFinset.mpr ⟨hadj, hxS⟩
     · obtain ⟨hadj, hwS⟩ := Set.mem_toFinset.mp hw
       exact ⟨⟨w, Set.mem_insert_of_mem u hwS⟩,
         (mem_neighborFinset G_U u₀ _).mpr hadj, rfl⟩
   have hdeg_S : ∀ x : S, G_U.degree (incl x) =
-      G_S.degree x + (if G.Adj u x.1 then 1 else 0) := by
+      G_S.degree x + (if G.Adj u x.val then 1 else 0) := by
     intro x
     rw [← G_U.card_neighborFinset_eq_degree (incl x), ← G_S.card_neighborFinset_eq_degree x]
-    by_cases hadj : G.Adj u x.1
+    by_cases hadj : G.Adj u x.val
     · have hsub : G_U.neighborFinset (incl x) =
           insert u₀ ((G_S.neighborFinset x).map incl) := by
         ext ⟨y, hy⟩
         rw [Finset.mem_insert, Finset.mem_map]
         constructor
         · intro hyN
-          have hxy : G.Adj x.1 y := (mem_neighborFinset G_U (incl x) ⟨y, hy⟩).mp hyN
+          have hxy : G.Adj x.val y := (mem_neighborFinset G_U (incl x) ⟨y, hy⟩).mp hyN
           rcases Set.mem_insert_iff.mp hy with hyu | hyS
           · exact Or.inl (Subtype.ext hyu)
           · exact Or.inr ⟨⟨y, hyS⟩, (mem_neighborFinset G_S x ⟨y, hyS⟩).mpr hxy, rfl⟩
@@ -534,15 +539,15 @@ private lemma ncard_edgeSet_induce_insert [Finite V] (G : SimpleGraph V) (u : V)
         rw [Finset.mem_map]
         simp only [mem_neighborFinset, not_exists, not_and, incl, u₀]
         intro z _ hz
-        exact hu ((Subtype.mk.injEq _ _ _ _).mp hz ▸ z.2)
-      have hite : (if G.Adj u x.1 then 1 else 0) = 1 := by simp [hadj]
+        exact hu ((Subtype.mk.injEq _ _ _ _).mp hz ▸ z.property)
+      have hite : (if G.Adj u x.val then 1 else 0) = 1 := by simp [hadj]
       rw [hsub, Finset.card_insert_of_notMem hu₀_not', Finset.card_map, hite]
     · have hsub : G_U.neighborFinset (incl x) = (G_S.neighborFinset x).map incl := by
         ext ⟨y, hy⟩
         rw [Finset.mem_map]
         constructor
         · intro hyN
-          have hxy : G.Adj x.1 y := (mem_neighborFinset G_U (incl x) ⟨y, hy⟩).mp hyN
+          have hxy : G.Adj x.val y := (mem_neighborFinset G_U (incl x) ⟨y, hy⟩).mp hyN
           have hyu : y ≠ u := fun h ↦ hadj (h ▸ hxy.symm)
           have hyS : y ∈ S := (Set.mem_insert_iff.mp hy).resolve_left hyu
           exact ⟨⟨y, hyS⟩, (mem_neighborFinset G_S x ⟨y, hyS⟩).mpr hxy, rfl⟩
@@ -550,16 +555,16 @@ private lemma ncard_edgeSet_induce_insert [Finite V] (G : SimpleGraph V) (u : V)
           have hyz' : y = z := (congrArg Subtype.val hyz).symm
           exact (mem_neighborFinset G_U (incl x) ⟨y, hy⟩).mpr
             (hyz' ▸ (mem_neighborFinset G_S x ⟨z, hzS⟩).mp hxz)
-      have hite : (if G.Adj u x.1 then 1 else 0) = 0 := by simp [hadj]
+      have hite : (if G.Adj u x.val then 1 else 0) = 0 := by simp [hadj]
       rw [hsub, Finset.card_map, hite, add_zero]
-  have hsum_adj : (∑ x : S, if G.Adj u x.1 then 1 else 0) = G.partDegree u S := by
+  have hsum_adj : (∑ x : S, if G.Adj u x.val then 1 else 0) = G.partDegree u S := by
     rw [partDegree_def, ← Set.coe_toFinset (G.neighborSet u ∩ S), Set.ncard_coe_finset]
-    have hfilter : (∑ x : S, if G.Adj u x.1 then 1 else 0) =
-        #(Finset.univ.filter fun x : S ↦ G.Adj u x.1) := by
+    have hfilter : (∑ x : S, if G.Adj u x.val then 1 else 0) =
+        #(Finset.univ.filter fun x : S ↦ G.Adj u x.val) := by
       rw [Finset.card_filter]
     rw [hfilter]
-    refine Finset.card_bij (fun (x : S) _ ↦ x.1)
-      (fun x hx ↦ Set.mem_toFinset.mpr ⟨(Finset.mem_filter.mp hx).2, x.2⟩)
+    refine Finset.card_bij (fun (x : S) _ ↦ x.val)
+      (fun x hx ↦ Set.mem_toFinset.mpr ⟨(Finset.mem_filter.mp hx).2, x.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun w hw ↦ let ⟨hadj, hwS⟩ := Set.mem_toFinset.mp hw
         ⟨⟨w, hwS⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hadj⟩, rfl⟩)
@@ -609,12 +614,12 @@ private lemma swap_adj_step [Finite V] (hG : G.IsVertexCritical k) (ht : ∀ i, 
         simp [mem_neighborFinset]
       omega
     let used : Finset (Fin (t j)) := nbrSub.attach.image fun w ↦
-      c ⟨w.1, (Finset.mem_filter.mp w.2).2.1⟩
+      c ⟨w.val, (Finset.mem_filter.mp w.property).2.1⟩
     have hused : #used < t j := (Finset.card_image_le.trans_eq Finset.card_attach).trans_lt hnbr_lt
     obtain ⟨c₀, _, hc₀⟩ := Finset.exists_mem_notMem_of_card_lt_card
       (by simpa using hused : #used < #(Finset.univ : Finset (Fin (t j))))
-    refine ⟨Coloring.mk (fun x ↦ if hx : x.1 = P.special then c₀
-      else c ⟨x.1, ((Set.mem_insert_iff.mp x.2).resolve_left hx).1⟩) ?_⟩
+    refine ⟨Coloring.mk (fun x ↦ if hx : x.val = P.special then c₀
+      else c ⟨x.val, ((Set.mem_insert_iff.mp x.property).resolve_left hx).1⟩) ?_⟩
     rintro ⟨a, ha⟩ ⟨b, hb⟩ hab
     by_cases hav : a = P.special <;> by_cases hbv : b = P.special
     · exact absurd (hav.trans hbv.symm) (G.ne_of_adj hab)
@@ -708,11 +713,11 @@ private lemma swap_adj_step [Finite V] (hG : G.IsVertexCritical k) (ht : ∀ i, 
   rw [P.mem_partCompSet_iff j, P'.mem_partCompSet_iff j]
   let fLR : G.induce (insert P'.special (P'.part j)) →g
       G.induce (insert P.special (P.part j)) :=
-    { toFun := fun x ↦ ⟨x.1, hU_eq ▸ x.2⟩
+    { toFun := fun x ↦ ⟨x.val, hU_eq ▸ x.property⟩
       map_rel' := id }
   let fRL : G.induce (insert P.special (P.part j)) →g
       G.induce (insert P'.special (P'.part j)) :=
-    { toFun := fun x ↦ ⟨x.1, hU_eq.symm ▸ x.2⟩
+    { toFun := fun x ↦ ⟨x.val, hU_eq.symm ▸ x.property⟩
       map_rel' := id }
   constructor
   · rintro ⟨hw', ⟨q'⟩⟩
@@ -732,17 +737,17 @@ private lemma swap_walk_reach [Finite V] (hG : G.IsVertexCritical k) (ht : ∀ i
     (hsum : 1 + ∑ i : Fin p, t i = k) (P : G.MozhanPartition t) (hopt : P.IsOptimal)
     (j : Fin p) (_hdeg : G.partDegree P.special (P.part j) = t j) :
     ∀ {a b : P.partCompSet j}, (P.partComp j).Walk a b →
-      (∃ Pa : G.MozhanPartition t, Pa.special = a.1 ∧
+      (∃ Pa : G.MozhanPartition t, Pa.special = a.val ∧
         (∀ i, i ≠ j → Pa.part i = P.part i) ∧
-        insert a.1 (Pa.part j) = insert P.special (P.part j) ∧
+        insert a.val (Pa.part j) = insert P.special (P.part j) ∧
         Pa.edgeWeight = P.edgeWeight ∧
-        G.partDegree a.1 (Pa.part j) = t j ∧
+        G.partDegree a.val (Pa.part j) = t j ∧
         Pa.partCompSet j = P.partCompSet j) →
-      ∃ Pb : G.MozhanPartition t, Pb.special = b.1 ∧
+      ∃ Pb : G.MozhanPartition t, Pb.special = b.val ∧
         (∀ i, i ≠ j → Pb.part i = P.part i) ∧
-        insert b.1 (Pb.part j) = insert P.special (P.part j) ∧
+        insert b.val (Pb.part j) = insert P.special (P.part j) ∧
         Pb.edgeWeight = P.edgeWeight ∧
-        G.partDegree b.1 (Pb.part j) = t j ∧
+        G.partDegree b.val (Pb.part j) = t j ∧
         Pb.partCompSet j = P.partCompSet j := by
   intro a b q
   induction q with
@@ -750,10 +755,10 @@ private lemma swap_walk_reach [Finite V] (hG : G.IsVertexCritical k) (ht : ∀ i
   | @cons a c b hac q' ih =>
     rintro ⟨Pa, ha_sp, ha_other, ha_ins, ha_wt, ha_deg, ha_comp⟩
     apply ih
-    have hac_adj : G.Adj Pa.special c.1 := ha_sp ▸ hac
-    have hc_ne : c.1 ≠ Pa.special := hac_adj.ne'
-    have hc_mem : c.1 ∈ Pa.part j := by
-      have hcU : c.1 ∈ insert P.special (P.part j) := P.partCompSet_subset_insert j c.2
+    have hac_adj : G.Adj Pa.special c.val := ha_sp ▸ hac
+    have hc_ne : c.val ≠ Pa.special := hac_adj.ne'
+    have hc_mem : c.val ∈ Pa.part j := by
+      have hcU : c.val ∈ insert P.special (P.part j) := P.partCompSet_subset_insert j c.property
       rw [← ha_ins] at hcU
       rcases Set.mem_insert_iff.mp hcU with h | h
       · exact absurd (h.trans ha_sp.symm) hc_ne
@@ -761,11 +766,11 @@ private lemma swap_walk_reach [Finite V] (hG : G.IsVertexCritical k) (ht : ∀ i
     have hPa_opt : Pa.IsOptimal := fun Q ↦ ha_wt ▸ hopt Q
     obtain ⟨hchi, hwt', hdeg', hcomp'⟩ :=
       swap_adj_step hG ht hsum Pa hPa_opt j (ha_sp ▸ ha_deg) hc_mem hac_adj
-    let Pc := Pa.swap j c.1 hc_mem hchi
-    refine ⟨Pc, rfl, fun i hij ↦ (Pa.swap_part_ne j c.1 hc_mem hchi hij).trans (ha_other i hij),
+    let Pc := Pa.swap j c.val hc_mem hchi
+    refine ⟨Pc, rfl, fun i hij ↦ (Pa.swap_part_ne j c.val hc_mem hchi hij).trans (ha_other i hij),
       ?_, hwt'.trans ha_wt, hdeg', hcomp'.trans ha_comp⟩
     ext w
-    have h1 : w ∈ insert c.1 (Pc.part j) ↔ w ∈ insert Pa.special (Pa.part j) := by
+    have h1 : w ∈ insert c.val (Pc.part j) ↔ w ∈ insert Pa.special (Pa.part j) := by
       simp only [Pc, MozhanPartition.swap_part_self, Set.mem_insert_iff, Set.mem_sdiff,
         Set.mem_singleton_iff]
       constructor
@@ -775,7 +780,7 @@ private lemma swap_walk_reach [Finite V] (hG : G.IsVertexCritical k) (ht : ∀ i
         · exact Or.inr hw
       · rintro (rfl | hw)
         · exact Or.inr (Or.inl rfl)
-        · by_cases hwc : w = c.1
+        · by_cases hwc : w = c.val
           · exact Or.inl hwc
           · exact Or.inr (Or.inr ⟨hw, hwc⟩)
     rw [h1, ha_sp, ha_ins]
@@ -1064,18 +1069,19 @@ private lemma isClique_of_connected_of_isRegular_of_not_cliqueFree [Fintype V] {
     intro u hu w huw
     have hsub : S.erase u ⊆ H.neighborFinset u := fun z hz ↦
       (mem_neighborFinset H u z).mpr
-        (hS.1 hu (Finset.mem_erase.mp hz).2 (Finset.mem_erase.mp hz).1.symm)
+        (hS.isClique hu (Finset.mem_erase.mp hz).2 (Finset.mem_erase.mp hz).1.symm)
     have heq := Finset.eq_of_subset_of_card_le hsub
-      (by rw [Finset.card_erase_of_mem hu, hS.2, H.card_neighborFinset_eq_degree u, hreg u]; omega)
+      (by rw [Finset.card_erase_of_mem hu, hS.card_eq, H.card_neighborFinset_eq_degree u, hreg u];
+          omega)
     exact Finset.mem_of_mem_erase (heq ▸ (mem_neighborFinset H u w).mpr huw)
-  obtain ⟨u₀, hu₀⟩ := Finset.card_pos.mp (by rw [hS.2]; omega : 0 < #S)
+  obtain ⟨u₀, hu₀⟩ := Finset.card_pos.mp (by rw [hS.card_eq]; omega : 0 < #S)
   have huniv : ∀ u : V, u ∈ S := fun u ↦ by
     obtain ⟨p⟩ := hconn u₀ u
     exact mem_of_walk_closed hclosed p hu₀
-  refine ⟨fun a _ b _ hab ↦ hS.1 (huniv a) (huniv b) hab, ?_⟩
+  refine ⟨fun a _ b _ hab ↦ hS.isClique (huniv a) (huniv b) hab, ?_⟩
   have hset : (Finset.univ : Finset V) = S := by
     ext u; simp only [Finset.mem_univ, true_iff]; exact huniv u
-  rw [← Finset.card_univ, hset, hS.2]
+  rw [← Finset.card_univ, hset, hS.card_eq]
 
 private lemma cycleGraph_two_mul_colorable_two (q : ℕ) (hq : 2 ≤ q) :
     (cycleGraph (2 * q)).Colorable 2 := by
@@ -1114,20 +1120,20 @@ theorem MozhanPartition.main_mozhan_lemma_three [Finite V] (hG : G.IsVertexCriti
       @swap_walk_reach V G k p t _ hG ht hsum P hopt j hdeg
         ⟨P.special, P.special_mem_partCompSet j⟩ u q
         ⟨P, rfl, fun _ _ ↦ rfl, rfl, rfl, hdeg, rfl⟩
-    have hdeg_u : (P.partComp j).degree u = G.partDegree u.1 (Pu.part j) := by
-      rw [partDegree_def, ← Set.coe_toFinset (G.neighborSet u.1 ∩ Pu.part j),
+    have hdeg_u : (P.partComp j).degree u = G.partDegree u.val (Pu.part j) := by
+      rw [partDegree_def, ← Set.coe_toFinset (G.neighborSet u.val ∩ Pu.part j),
         Set.ncard_coe_finset, ← (P.partComp j).card_neighborFinset_eq_degree u]
-      refine Finset.card_bij (fun (x : P.partCompSet j) _ ↦ x.1) (fun x hx ↦ ?_)
+      refine Finset.card_bij (fun (x : P.partCompSet j) _ ↦ x.val) (fun x hx ↦ ?_)
         (fun _ _ _ _ h ↦ Subtype.ext h) (fun w hw ↦ ?_)
-      · have hadj : G.Adj u.1 x.1 := (mem_neighborFinset (P.partComp j) u x).mp hx
-        have hx_ins : x.1 ∈ insert u.1 (Pu.part j) := by
-          rw [hu_ins]; exact P.partCompSet_subset_insert j x.2
+      · have hadj : G.Adj u.val x.val := (mem_neighborFinset (P.partComp j) u x).mp hx
+        have hx_ins : x.val ∈ insert u.val (Pu.part j) := by
+          rw [hu_ins]; exact P.partCompSet_subset_insert j x.property
         exact Set.mem_toFinset.mpr ⟨hadj, (Set.mem_insert_iff.mp hx_ins).resolve_left hadj.ne'⟩
       · obtain ⟨hadj, hw_part⟩ := Set.mem_toFinset.mp hw
         have hw_comp : w ∈ P.partCompSet j := by
           rw [← hu_comp]
-          have hu_sp_mem : u.1 ∈ Pu.partCompSet j := hu_sp ▸ Pu.special_mem_partCompSet j
-          have hw_ins : w ∈ insert u.1 (Pu.part j) := Set.mem_insert_of_mem u.1 hw_part
+          have hu_sp_mem : u.val ∈ Pu.partCompSet j := hu_sp ▸ Pu.special_mem_partCompSet j
+          have hw_ins : w ∈ insert u.val (Pu.part j) := Set.mem_insert_of_mem u.val hw_part
           rw [← hu_sp] at hu_sp_mem hw_ins hadj
           exact Pu.mem_partCompSet_of_adj j hu_sp_mem hw_ins hadj
         exact ⟨⟨w, hw_comp⟩, (mem_neighborFinset (P.partComp j) u _).mpr hadj, rfl⟩
@@ -1142,7 +1148,7 @@ theorem MozhanPartition.main_mozhan_lemma_three [Finite V] (hG : G.IsVertexCriti
       exact h (Set.mem_univ ⟨a, ha⟩) (Set.mem_univ ⟨b, hb⟩)
         (fun h' ↦ hab (congrArg Subtype.val h'))
     · intro h x _ y _ hxy
-      exact h x.2 y.2 (fun h' ↦ hxy (Subtype.ext h'))
+      exact h x.property y.property (fun h' ↦ hxy (Subtype.ext h'))
   rcases lt_trichotomy (t j) 2 with ht1 | ht2 | ht3
   · have ht1' : t j = 1 := by have := ht j; omega
     obtain ⟨hcl, hcard⟩ := isClique_of_connected_of_isRegularOfDegree_one hconn (ht1' ▸ hreg)

@@ -4,18 +4,21 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Combinatorics.SpectralGraph.DistanceMatrix.SpectralRadius
 public import PaperLib.Combinatorics.DistanceSpectrum.SignlessLaplacian
 public import PaperLib.LinearAlgebra.Matrix.EquitablePartition
 
-import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Positive
+import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
 
 /-!
 # Distance Spectral Radius, Perron Vector, and Equitable Partitions
 
-This module develops the real distance spectral radius `SimpleGraph.distanceSpecRadius` and
-the canonical strictly positive unit Perron eigenvector
-`SimpleGraph.Connected.distancePerronVec` of the distance matrix `G.distanceMatrix ℝ`
-(`PaperLib.Combinatorics.DistanceSpectrum.SignlessLaplacian`) for finite simple graphs:
+This module develops the real distance spectral radius `SimpleGraph.distanceSpecRadius` (factored
+onto the canonical `PaperLib.SimpleGraph.distSpectralRadius` from
+`PaperLib.Combinatorics.SpectralGraph.DistanceMatrix.SpectralRadius`) and the canonical strictly
+positive unit Perron eigenvector `SimpleGraph.Connected.distancePerronVec` of the distance matrix
+`G.distanceMatrix ℝ` (`PaperLib.Combinatorics.DistanceSpectrum.SignlessLaplacian`) for finite
+simple graphs under standard Lean axioms:
 
 1. **Distance spectral radius and Rayleigh bounds**: nonnegativity, empty/subsingleton vanishing,
    symmetric `maxEigenvalue` bridge, isomorphism invariance, Rayleigh upper and lower bounds, and
@@ -60,9 +63,18 @@ the canonical strictly positive unit Perron eigenvector
   `SimpleGraph.distanceSpecRadius_eq_csSup_charpoly`.
 - `SimpleGraph.distanceSpecRadius_top`, `SimpleGraph.distanceSpecRadius_bot_fin_two`.
 
-## Formalization notes
+## References
 
-None.
+* R. B. Bapat, *Graphs and Matrices*, Springer, 2010, doi:10.1007/978-1-4471-6569-9.
+* A. E. Brouwer, A. M. Cohen, and A. Neumaier, *Distance-Regular Graphs*, Springer, 1989,
+  doi:10.1007/978-3-642-74341-2.
+* M. Aouchiche and P. Hansen, *Distance spectra of graphs: a survey*, Linear Algebra Appl.
+  **458** (2014), 301–386, doi:10.1016/j.laa.2014.06.010.
+* D. M. Cardoso, C. Delorme, and P. Rama, *Laplacian eigenvectors and eigenvalues and almost
+  equitable partitions*, European J. Combin. **28** (2006), no. 3, 665–673,
+  doi:10.1016/j.ejc.2005.03.006.
+* Yuke Zhang, Huiqiu Lin, *Perfect matching and distance spectral radius in graphs and bipartite
+  graphs*, arXiv:2101.04324 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,39 +90,38 @@ section DistanceSpectralRadius
 variable {V W : Type*}
 
 /-- The **distance spectral radius** `λ₁(D(G))` of a finite simple graph `G`, defined as the real
-spectral radius of its real all-pairs distance matrix `G.distanceMatrix ℝ`. -/
+spectral radius of its real all-pairs distance matrix `G.distanceMatrix ℝ` (factored onto
+`PaperLib.SimpleGraph.distSpectralRadius`). -/
 noncomputable def distanceSpecRadius [Fintype V] (G : SimpleGraph V) : ℝ :=
-  (G.distanceMatrix ℝ).realSpectralRadius
+  PaperLib.SimpleGraph.distSpectralRadius G
 
 /-- Definitional expansion of `SimpleGraph.distanceSpecRadius`. -/
 theorem distanceSpecRadius_def [Fintype V] (G : SimpleGraph V) :
-    G.distanceSpecRadius = (G.distanceMatrix ℝ).realSpectralRadius := by rfl
+    G.distanceSpecRadius = (G.distanceMatrix ℝ).realSpectralRadius :=
+  PaperLib.SimpleGraph.distSpectralRadius_def G
 
 /-- The distance spectral radius of any finite simple graph is nonnegative. -/
 theorem distanceSpecRadius_nonneg [Fintype V] (G : SimpleGraph V) :
     0 ≤ G.distanceSpecRadius :=
-  (G.distanceMatrix ℝ).realSpectralRadius_nonneg
+  PaperLib.SimpleGraph.distSpectralRadius_nonneg G
 
 /-- On an empty vertex type, the distance spectral radius is `0`. -/
 @[simp]
 theorem distanceSpecRadius_isEmpty [Fintype V] [IsEmpty V] (G : SimpleGraph V) :
     G.distanceSpecRadius = 0 :=
-  (G.distanceMatrix ℝ).realSpectralRadius_isEmpty
+  PaperLib.SimpleGraph.distSpectralRadius_isEmpty G
 
 /-- On a subsingleton vertex type, the distance spectral radius is `0`. -/
 @[simp]
 theorem distanceSpecRadius_subsingleton [Fintype V] [Subsingleton V] (G : SimpleGraph V) :
-    G.distanceSpecRadius = 0 := by
-  have hzero : G.distanceMatrix ℝ = 0 := by
-    ext u v
-    rw [Subsingleton.elim u v, distanceMatrix_self, Matrix.zero_apply]
-  rw [distanceSpecRadius_def, hzero, Matrix.realSpectralRadius_zero]
+    G.distanceSpecRadius = 0 :=
+  PaperLib.SimpleGraph.distSpectralRadius_of_subsingleton G
 
 /-- On a nonempty finite vertex type, `G.distanceSpecRadius` equals the largest real
 eigenvalue of `G.distanceMatrix ℝ`. -/
 theorem distanceSpecRadius_eq_maxEigenvalue [Fintype V] [Nonempty V] (G : SimpleGraph V) :
     G.distanceSpecRadius = (G.isSymm_distanceMatrix ℝ).maxEigenvalue :=
-  (G.isSymm_distanceMatrix ℝ).realSpectralRadius_eq_maxEigenvalue_of_nonneg G.distanceMatrix_nonneg
+  PaperLib.SimpleGraph.distSpectralRadius_eq_maxEigenvalue G
 
 /-- Rayleigh quotient upper bound for the distance spectral radius on a nonempty finite vertex
 type. -/
@@ -136,35 +147,11 @@ theorem mulVec_eq_distanceSpecRadius_smul_of_dotProduct [Fintype V] [Nonempty V]
   rw [G.distanceSpecRadius_eq_maxEigenvalue] at hv ⊢
   exact (G.isSymm_distanceMatrix ℝ).mulVec_eq_maxEigenvalue_smul_of_dotProduct hv
 
-private theorem distanceSpecRadius_le_of_iso [Fintype V] [Fintype W]
-    {G₁ : SimpleGraph V} {G₂ : SimpleGraph W} (φ : G₁ ≃g G₂) :
-    G₁.distanceSpecRadius ≤ G₂.distanceSpecRadius := by
-  rcases isEmpty_or_nonempty V with hV | hV
-  · rw [distanceSpecRadius_isEmpty]
-    exact G₂.distanceSpecRadius_nonneg
-  · have : Nonempty W := hV.map φ
-    obtain ⟨v, hv1, hv_eig⟩ := (G₁.isSymm_distanceMatrix ℝ).exists_unit_eigenvector_maxEigenvalue
-    let w : W → ℝ := fun b ↦ v (φ.symm b)
-    have hw_norm : w ⬝ᵥ w = 1 := by
-      dsimp only [dotProduct, w]
-      exact (Fintype.sum_equiv φ.symm.toEquiv _ _ fun _ ↦ rfl).trans hv1
-    have hmul : G₂.distanceMatrix ℝ *ᵥ w = (G₁.isSymm_distanceMatrix ℝ).maxEigenvalue • w := by
-      ext b
-      have hb := congrFun hv_eig (φ.symm b)
-      dsimp only [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul, w] at hb ⊢
-      simp only [distanceMatrix_apply, ← φ.symm.dist_eq] at hb ⊢
-      exact (Fintype.sum_equiv φ.symm.toEquiv _ _ fun _ ↦ rfl).trans hb
-    have hray := G₂.le_distanceSpecRadius_of_dotProduct_mulVec hw_norm
-    have hmax_eq : (G₁.isSymm_distanceMatrix ℝ).maxEigenvalue = G₁.distanceSpecRadius :=
-      G₁.distanceSpecRadius_eq_maxEigenvalue.symm
-    rw [hmul, dotProduct_smul, hw_norm, smul_eq_mul, mul_one, hmax_eq] at hray
-    exact hray
-
 /-- Isomorphic finite simple graphs have equal distance spectral radii. -/
 theorem Iso.distanceSpecRadius_eq [Fintype V] [Fintype W] {G : SimpleGraph V}
     {H : SimpleGraph W} (e : G ≃g H) :
     G.distanceSpecRadius = H.distanceSpecRadius :=
-  le_antisymm (distanceSpecRadius_le_of_iso e) (distanceSpecRadius_le_of_iso e.symm)
+  PaperLib.SimpleGraph.Iso.distSpectralRadius_eq e
 
 end DistanceSpectralRadius
 
@@ -238,50 +225,15 @@ theorem Connected.existsUnique_pos_unit_eigenvector_distanceSpecRadius {G : Simp
       have hv₀ : y default * y default = 1 := by simpa [dotProduct] using hy1
       have hy0 : y default = 1 := by nlinarith [hy_pos default]
       ext v; rw [Subsingleton.elim v default, hy0]
-  · let A₁ : Matrix V V ℝ := G.distanceMatrix ℝ + 1
-    have hA₁_pos : ∀ u v : V, 0 < A₁ u v := fun u v ↦ by
-      dsimp only [A₁, Matrix.add_apply, distanceMatrix_apply, Matrix.one_apply]
-      by_cases huv : u = v
-      · subst huv; simp
-      · simp only [huv, ↓reduceIte, add_zero, Nat.cast_pos]
-        exact hG.pos_dist_of_ne huv
-    obtain ⟨r₁, -, w, hw_pos, hA₁w⟩ := Matrix.exists_mulVec_eq_smul_of_pos hA₁_pos
-    have hDw : G.distanceMatrix ℝ *ᵥ w = (r₁ - 1) • w := by
-      have hadd : (G.distanceMatrix ℝ + 1) *ᵥ w = G.distanceMatrix ℝ *ᵥ w + w := by
-        rw [Matrix.add_mulVec, Matrix.one_mulVec]
-      have h1 : G.distanceMatrix ℝ *ᵥ w + w = r₁ • w := hadd ▸ hA₁w
-      ext v
-      have hv := congrFun h1 v
-      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hv ⊢
-      linarith
-    have hr_eq : G.distanceSpecRadius = r₁ - 1 := by
-      rw [distanceSpecRadius_def]
-      exact Matrix.realSpectralRadius_eq_of_mulVec_eq_smul G.distanceMatrix_nonneg hw_pos hDw
-    have hw_ne : w ≠ 0 := fun h0 ↦ (hw_pos hG.nonempty.some).ne' (congrFun h0 _)
-    have hw_norm_pos : 0 < w ⬝ᵥ w := by
-      simpa only [star_trivial] using (Matrix.dotProduct_self_star_pos_iff (v := w)).mpr hw_ne
-    let s : ℝ := (Real.sqrt (w ⬝ᵥ w))⁻¹
-    have hs_pos : 0 < s := inv_pos.mpr (Real.sqrt_pos.mpr hw_norm_pos)
-    let x : V → ℝ := s • w
-    have hx_pos : ∀ v, 0 < x v := fun v ↦ mul_pos hs_pos (hw_pos v)
-    have hx1 : x ⬝ᵥ x = 1 := by
-      rw [dotProduct_smul, smul_dotProduct, smul_eq_mul, smul_eq_mul, ← mul_assoc]
-      have hsq : s * s = (w ⬝ᵥ w)⁻¹ := by
-        simp only [s, ← mul_inv, Real.mul_self_sqrt hw_norm_pos.le]
-      rw [hsq, inv_mul_cancel₀ hw_norm_pos.ne']
-    have hx_eig : G.distanceMatrix ℝ *ᵥ x = G.distanceSpecRadius • x := by
-      rw [Matrix.mulVec_smul, hDw, hr_eq, smul_comm]
-    have hx_A₁ : A₁ *ᵥ x = (G.distanceSpecRadius + 1) • x := by
-      dsimp only [A₁]
-      rw [Matrix.add_mulVec, Matrix.one_mulVec, hx_eig, add_smul, one_smul]
+  · obtain ⟨x, hx_pos, hx1, hx_eig⟩ :=
+      PaperLib.SimpleGraph.Connected.exists_pos_unit_eigenvector_distSpectralRadius hG
     refine ⟨x, ⟨hx_pos, hx1, hx_eig⟩, ?_⟩
     rintro y ⟨hy_pos, hy1, hy_eig⟩
     have hy_ne : y ≠ 0 := fun h0 ↦ (hy_pos hG.nonempty.some).ne' (congrFun h0 _)
-    have hy_A₁ : A₁ *ᵥ y = (G.distanceSpecRadius + 1) • y := by
-      dsimp only [A₁]
-      rw [Matrix.add_mulVec, Matrix.one_mulVec, hy_eig, add_smul, one_smul]
-    obtain ⟨c, hc_pos, rfl⟩ := Matrix.exists_pos_eq_smul_of_mulVec_eq_smul hA₁_pos hx_pos hx_A₁
-      (fun v ↦ (hy_pos v).le) hy_ne hy_A₁
+    have hirr := PaperLib.SimpleGraph.Connected.isIrreducible_distanceMatrix hG
+    obtain ⟨c, hc_pos, rfl⟩ :=
+      hirr.exists_pos_eq_smul_of_mulVec_eq_smul hx_pos hx_eig
+        (fun v ↦ (hy_pos v).le) hy_ne hy_eig
     have hc_sq : c * c = 1 := by
       rw [dotProduct_smul, smul_dotProduct, smul_eq_mul, smul_eq_mul, ← mul_assoc, hx1,
         mul_one] at hy1
@@ -363,17 +315,8 @@ theorem Connected.distancePerronVec_comp_aut {G : SimpleGraph V} (hG : G.Connect
 /-- For a connected finite simple graph `G` with `2 ≤ |V|`, `0 < G.distanceSpecRadius`. -/
 theorem Connected.distanceSpecRadius_pos {G : SimpleGraph V} (hG : G.Connected)
     (hcard : 2 ≤ Fintype.card V) : 0 < G.distanceSpecRadius := by
-  have : Nonempty V := hG.nonempty
-  obtain ⟨u, v, huv⟩ :=
-    Fintype.exists_pair_of_one_lt_card (Nat.lt_of_lt_of_le Nat.one_lt_two hcard)
-  have hrow := hG.distanceSpecRadius_mul_distancePerronVec u
-  have hsum_pos : 0 < ∑ w : V, (G.dist u w : ℝ) * hG.distancePerronVec w :=
-    Finset.sum_pos'
-      (fun w _ ↦ mul_nonneg (Nat.cast_nonneg _) (hG.distancePerronVec_pos w).le)
-      ⟨v, Finset.mem_univ v, mul_pos (Nat.cast_pos.mpr (hG.pos_dist_of_ne huv))
-        (hG.distancePerronVec_pos v)⟩
-  rw [← hrow] at hsum_pos
-  exact pos_of_mul_pos_left hsum_pos (hG.distancePerronVec_pos u).le
+  have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+  exact PaperLib.SimpleGraph.Connected.distSpectralRadius_pos hG
 
 /-- **Strict edge-addition monotonicity of distance spectral radius**: if `G` is connected and
 `H` is obtained from `G` by adding at least one edge (`G ≤ H`, `G ≠ H`), then
@@ -473,32 +416,13 @@ section Witnesses
 vertex type is `Fintype.card V - 1`. -/
 theorem distanceSpecRadius_top {V : Type*} [Fintype V] [Nonempty V] :
     (⊤ : SimpleGraph V).distanceSpecRadius = (Fintype.card V : ℝ) - 1 := by
-  classical
-  have hmul :
-      (⊤ : SimpleGraph V).distanceMatrix ℝ *ᵥ (fun _ : V ↦ (1 : ℝ)) =
-        ((Fintype.card V : ℝ) - 1) • (fun _ : V ↦ (1 : ℝ)) := by
-    ext u
-    simp only [Matrix.mulVec, dotProduct, distanceMatrix_apply, Pi.smul_apply, smul_eq_mul,
-      mul_one]
-    have hdist : ∀ v : V, ((⊤ : SimpleGraph V).dist u v : ℝ) = if v = u then 0 else 1 := fun v ↦ by
-      split_ifs with hvu
-      · subst hvu; simp
-      · simp [dist_top_of_ne (Ne.symm hvu)]
-    simp_rw [hdist]
-    rw [Finset.sum_ite]
-    simp [Finset.filter_ne', Finset.card_erase_of_mem (Finset.mem_univ u),
-      Nat.cast_sub Fintype.card_pos, sub_eq_add_neg]
-  rw [distanceSpecRadius_def]
-  exact Matrix.realSpectralRadius_eq_of_mulVec_eq_smul
-    (⊤ : SimpleGraph V).distanceMatrix_nonneg (fun _ ↦ zero_lt_one) hmul
+  change PaperLib.SimpleGraph.distSpectralRadius (⊤ : SimpleGraph V) = (Fintype.card V : ℝ) - 1
+  rw [PaperLib.SimpleGraph.distSpectralRadius_top, Nat.cast_sub Fintype.card_pos, Nat.cast_one]
 
 /-- The distance spectral radius of the edgeless graph on `Fin 2` is `0`. -/
 theorem distanceSpecRadius_bot_fin_two :
-    (⊥ : SimpleGraph (Fin 2)).distanceSpecRadius = 0 := by
-  have hmat : (⊥ : SimpleGraph (Fin 2)).distanceMatrix ℝ = 0 := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp
-  rw [distanceSpecRadius_def, hmat, Matrix.realSpectralRadius_zero]
+    (⊥ : SimpleGraph (Fin 2)).distanceSpecRadius = 0 :=
+  PaperLib.SimpleGraph.distSpectralRadius_bot
 
 end Witnesses
 

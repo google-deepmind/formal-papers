@@ -40,6 +40,11 @@ counterexample (`exists_pos_kaplanMeier_bias_of_dependent`), all under standard 
   `ProbabilityTheory.exists_pos_kaplanMeier_bias_of_dependent`: exact unit-sample lower bound,
   zero-censoring unbiasedness, strict negative bias witness, and positive-bias
   dependent-censoring counterexample.
+
+## References
+
+* Taiki Miyagawa, Akinori F. Ebihara, *Accurate Evaluation of Quickest Changepoint Detectors via
+  Non-parametric Survival Analysis*, arXiv:2605.18798 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

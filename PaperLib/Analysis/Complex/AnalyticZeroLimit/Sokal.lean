@@ -6,11 +6,12 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Data.Fin.VecNotation
 
 import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Analysis.Complex.BranchLogRoot
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.Conformal.Rouche
 
 /-!
@@ -39,6 +40,11 @@ maximum modulus `max_l ‖β l z‖`. All results are proved under standard Lean
   `Complex.analyticZeroLim_three_term_non_dom_proportional`: benchmark evaluations.
 - `Complex.not_sokal_without_nondeg_divergent`, `Complex.not_sokal_without_nondeg_empty`,
   `Complex.not_sokal_n_one`, `Complex.not_sokal_without_alpha_ne`: sharpness counterexamples.
+
+## References
+
+* Innocent Ndikubwayo, *Around a Conjecture of K. Tran*, arXiv:1910.00278 (2019) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

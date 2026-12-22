@@ -34,6 +34,11 @@ Lean axioms.
   `PolyhedralSet.weightedSphereSeries`, `PolyhedralSet.weightedBallSeries`, and
   `PolyhedralSet.l1GrowthSeries`, establishing
   `PolyhedralSet.IsPolyhedral.isNRational_l1GrowthSeries`.
+
+## References
+
+* Alex Evetts, Maarten Lathouwers, *Twisted conjugacy growth series of virtually abelian
+  groups*, arXiv:2410.18753 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

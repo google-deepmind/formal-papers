@@ -9,6 +9,8 @@ public import PaperLib.RingTheory.Filtration.NormalFlatness
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.Regular.RegularSequence
+public import TauCeti.Data.Finsupp.Weight
+public import TauCeti.RingTheory.Ideal.AssociatedGraded
 
 import TauCeti.RingTheory.Ideal.Cotangent.Basic
 import TauCeti.RingTheory.Regular.RegularSequence
@@ -19,16 +21,14 @@ import TauCeti.RingTheory.Regular.RegularSequence
 For a finite sequence $r = (r_1, \dots, r_n)$ in a commutative ring $R$ generating
 $I = (r_1, \dots, r_n)$ and an $R$-module $M$, this module defines weak quasi-regularity and
 quasi-regularity (`RingTheory.Sequence.IsWeaklyQuasiRegular`, `RingTheory.Sequence.IsQuasiRegular`),
-constructs the canonical $(R / I)$-algebra presentation `Ideal.AssociatedGraded.mvPolynomialEval`
-of $\mathrm{gr}_I(R)$, and establishes the zero-relation criterion, associated graded polynomial
-isomorphism, conormal freeness, and Hironaka normal flatness along $I$.
+and establishes the zero-relation criterion, associated graded polynomial isomorphism via
+`Ideal.AssociatedGraded.mvPolynomialHom`, conormal freeness, and Hironaka normal flatness along $I$.
 
 ## Main declarations
 
 - `RingTheory.Sequence.evalMonomial`, `RingTheory.Sequence.IsWeaklyQuasiRegular`,
   `RingTheory.Sequence.IsQuasiRegular`, `RingTheory.Sequence.isWeaklyQuasiRegular_iff_eq_zero`
-- `Ideal.AssociatedGraded.mvPolynomialEval`, `Ideal.AssociatedGraded.mvPolynomialEval_surjective`,
-  `RingTheory.Sequence.isWeaklyQuasiRegular_ring_iff_bijective_mvPolynomialEval`,
+- `RingTheory.Sequence.isWeaklyQuasiRegular_ring_iff_bijective_mvPolynomialHom`,
   `RingTheory.Sequence.IsWeaklyQuasiRegular.associatedGradedAlgEquiv`,
   `RingTheory.Sequence.IsWeaklyQuasiRegular.gradedPieceBasis`,
   `RingTheory.Sequence.IsWeaklyQuasiRegular.cotangentBasis`,
@@ -89,17 +89,12 @@ theorem evalMonomial_mem_pow (rs : List R) (α : Fin rs.length →₀ ℕ) :
 theorem ofList_pow_eq_span_evalMonomial (rs : List R) (d : ℕ) :
     Ideal.ofList rs ^ d =
       Ideal.span (Set.range fun α : {α : Fin rs.length →₀ ℕ // α.degree = d} ↦
-        evalMonomial rs α.1) := by
+        evalMonomial rs α.val) := by
   rw [Ideal.ofList_eq_span_range_getElem, Ideal.span, Submodule.span_pow, ← Set.image_univ,
     Finsupp.image_pow_eq_finsuppProd_image]
   congr 1; ext x
   simp only [Set.mem_image, Set.mem_ofPred_eq, Set.subset_univ, and_true, Set.mem_range,
     Subtype.exists, evalMonomial_def, exists_prop]
-
-/-- Finiteness of the subtype of multi-indices of total degree $d$ on `Fin n`. -/
-noncomputable instance instFintypeDegreeEq (n d : ℕ) :
-    Fintype {α : Fin n →₀ ℕ // α.degree = d} :=
-  (Finsupp.finite_of_degree_eq d).fintype
 
 /-- Decomposition of elements of `(Ideal.ofList rs ^ d) • N` as degree-$d$ monomial combinations
 with coefficients in `N`. -/
@@ -107,7 +102,7 @@ theorem mem_ofList_pow_smul_iff_exists_sum {M : Type v} [AddCommGroup M] [Module
     (rs : List R) (d : ℕ) (N : Submodule R M) (x : M) :
     x ∈ (Ideal.ofList rs ^ d) • N ↔
       ∃ b : {α : Fin rs.length →₀ ℕ // α.degree = d} → M,
-        (∀ α, b α ∈ N) ∧ ∑ α, evalMonomial rs α.1 • b α = x := by
+        (∀ α, b α ∈ N) ∧ ∑ α, evalMonomial rs α.val • b α = x := by
   rw [ofList_pow_eq_span_evalMonomial, ← N.span_eq, Submodule.span_smul_span, N.span_eq]
   constructor
   · intro hx
@@ -122,10 +117,10 @@ theorem mem_ofList_pow_smul_iff_exists_sum {M : Type v} [AddCommGroup M] [Module
     · rintro c _ _ ⟨b, hb, rfl⟩
       exact ⟨fun α ↦ c • b α, fun α ↦ N.smul_mem c (hb α),
         (Finset.smul_sum.trans (Finset.sum_congr rfl fun α _ ↦
-          (smul_comm (evalMonomial rs α.1) c (b α)).symm)).symm⟩
+          (smul_comm (evalMonomial rs α.val) c (b α)).symm)).symm⟩
   · rintro ⟨b, hb, rfl⟩
     exact Submodule.sum_mem _ fun α _ ↦
-      Submodule.subset_span ⟨evalMonomial rs α.1, ⟨α, rfl⟩, b α, hb α, rfl⟩
+      Submodule.subset_span ⟨evalMonomial rs α.val, ⟨α, rfl⟩, b α, hb α, rfl⟩
 
 variable (M : Type v) [AddCommGroup M] [Module R M]
 
@@ -174,7 +169,7 @@ theorem IsQuasiRegular.top_ne_smul {rs : List R} (h : IsQuasiRegular M rs) :
 theorem isWeaklyQuasiRegular_iff {rs : List R} :
     IsWeaklyQuasiRegular M rs ↔
       ∀ (d : ℕ) (m : {α : Fin rs.length →₀ ℕ // α.degree = d} → M),
-        ∑ α, evalMonomial rs α.1 • m α ∈ (Ideal.ofList rs ^ (d + 1)) • (⊤ : Submodule R M) →
+        ∑ α, evalMonomial rs α.val • m α ∈ (Ideal.ofList rs ^ (d + 1)) • (⊤ : Submodule R M) →
         ∀ α : {α : Fin rs.length →₀ ℕ // α.degree = d},
           m α ∈ Ideal.ofList rs • (⊤ : Submodule R M) := by
   classical
@@ -183,23 +178,24 @@ theorem isWeaklyQuasiRegular_iff {rs : List R} :
       Function.Embedding.subtype _
     let mf : (Fin rs.length →₀ ℕ) →₀ M := (Finsupp.equivFunOnFinite.symm m).embDomain emb
     have hsupp : ∀ β ∈ mf.support, β.degree = d := fun β hβ ↦ by
-      rw [Finsupp.support_embDomain, Finset.mem_map] at hβ; obtain ⟨γ, -, rfl⟩ := hβ; exact γ.2
-    have hsum_eq : mf.sum (fun β x ↦ evalMonomial rs β • x) = ∑ γ, evalMonomial rs γ.1 • m γ := by
+      rw [Finsupp.support_embDomain, Finset.mem_map] at hβ; obtain ⟨γ, -, rfl⟩ :=
+          hβ; exact γ.property
+    have hsum_eq : mf.sum (fun β x ↦ evalMonomial rs β • x) = ∑ γ, evalMonomial rs γ.val • m γ := by
       rw [Finsupp.sum_embDomain, Finsupp.sum_fintype _ _ (fun _ ↦ smul_zero _)]; rfl
-    have happ : mf α.1 = m α := by change mf (emb α) = m α; simp [mf]
-    exact happ ▸ h d mf hsupp (hsum_eq ▸ hsum) α.1 α.2
-  · let m : {β : Fin rs.length →₀ ℕ // β.degree = d} → M := fun β ↦ mf β.1
+    have happ : mf α.val = m α := by change mf (emb α) = m α; simp [mf]
+    exact happ ▸ h d mf hsupp (hsum_eq ▸ hsum) α.val α.property
+  · let m : {β : Fin rs.length →₀ ℕ // β.degree = d} → M := fun β ↦ mf β.val
     let f_emb : {x // x ∈ mf.support} ↪ {β : Fin rs.length →₀ ℕ // β.degree = d} :=
-      ⟨fun x ↦ ⟨x.1, hsupp x.1 x.2⟩, fun _ _ hxy ↦ Subtype.ext (Subtype.mk.inj hxy)⟩
+      ⟨fun x ↦ ⟨x.val, hsupp x.val x.property⟩, fun _ _ hxy ↦ Subtype.ext (Subtype.mk.inj hxy)⟩
     let s : Finset {β : Fin rs.length →₀ ℕ // β.degree = d} := mf.support.attach.map f_emb
-    have hsub : ∑ β ∈ s, evalMonomial rs β.1 • m β = ∑ β, evalMonomial rs β.1 • m β :=
+    have hsub : ∑ β ∈ s, evalMonomial rs β.val • m β = ∑ β, evalMonomial rs β.val • m β :=
       Finset.sum_subset (Finset.subset_univ s) fun β _ hβs ↦ by
-        have hβ0 : mf β.1 = 0 := by
+        have hβ0 : mf β.val = 0 := by
           by_contra hne
           exact hβs (Finset.mem_map.mpr
-            ⟨⟨β.1, Finsupp.mem_support_iff.mpr hne⟩, Finset.mem_attach _ _, rfl⟩)
+            ⟨⟨β.val, Finsupp.mem_support_iff.mpr hne⟩, Finset.mem_attach _ _, rfl⟩)
         simp [m, hβ0]
-    have hsum_eq : ∑ β, evalMonomial rs β.1 • m β = mf.sum (fun β x ↦ evalMonomial rs β • x) := by
+    have hsum_eq : ∑ β, evalMonomial rs β.val • m β = mf.sum (fun β x ↦ evalMonomial rs β • x) := by
       rw [Finsupp.sum, ← hsub, Finset.sum_map]
       exact Finset.sum_attach mf.support fun x ↦ evalMonomial rs x • mf x
     exact h d m (hsum_eq.symm ▸ hsum) ⟨α, hα⟩
@@ -209,16 +205,17 @@ variable (R M) in
 @[simp] theorem IsWeaklyQuasiRegular.nil : IsWeaklyQuasiRegular M ([] : List R) := by
   rw [isWeaklyQuasiRegular_iff]
   rintro (_ | d) m hsum α
-  · have hα0 : α = ⟨0, rfl⟩ := Subtype.ext ((Finsupp.degree_eq_zero_iff _).mp α.2)
+  · have hα0 : α = ⟨0, rfl⟩ := Subtype.ext ((Finsupp.degree_eq_zero_iff _).mp α.property)
     let _ : Unique {β : Fin ([] : List R).length →₀ ℕ // β.degree = 0} :=
-      { default := ⟨0, rfl⟩, uniq := fun β ↦ Subtype.ext ((Finsupp.degree_eq_zero_iff _).mp β.2) }
+      { default := ⟨0, rfl⟩, uniq :=
+          fun β ↦ Subtype.ext ((Finsupp.degree_eq_zero_iff _).mp β.property) }
     rw [Finset.univ_unique, Finset.sum_singleton] at hsum
     change evalMonomial ([] : List R) 0 • m ⟨0, rfl⟩ ∈
       (Ideal.ofList ([] : List R) ^ (0 + 1)) • (⊤ : Submodule R M) at hsum
     rw [evalMonomial_zero, one_smul, zero_add, pow_one] at hsum
     exact hα0 ▸ hsum
-  · exact False.elim (Nat.succ_ne_zero d (α.2.symm.trans
-      (Finsupp.degree_eq_sum α.1 |>.trans Finset.sum_empty)))
+  · exact False.elim (Nat.succ_ne_zero d (α.property.symm.trans
+      (Finsupp.degree_eq_sum α.val |>.trans Finset.sum_empty)))
 
 variable (R M) in
 /-- The empty sequence is $M$-quasi-regular on any nontrivial module $M$. -/
@@ -280,15 +277,15 @@ $\sum_{|\alpha| = d} r^\alpha \cdot m_\alpha = 0$ in $M$ has all coefficients in
 theorem isWeaklyQuasiRegular_iff_eq_zero {rs : List R} :
     IsWeaklyQuasiRegular M rs ↔
       ∀ (d : ℕ) (m : {α : Fin rs.length →₀ ℕ // α.degree = d} → M),
-        ∑ α, evalMonomial rs α.1 • m α = 0 →
+        ∑ α, evalMonomial rs α.val • m α = 0 →
         ∀ α : {α : Fin rs.length →₀ ℕ // α.degree = d},
           m α ∈ Ideal.ofList rs • (⊤ : Submodule R M) := by
   rw [isWeaklyQuasiRegular_iff]
   refine ⟨fun h d m h0 α ↦ h d m (h0.symm ▸ Submodule.zero_mem _) α, fun h d m hmem α ↦ ?_⟩
   obtain ⟨b, hb, hb_eq⟩ := (mem_ofList_pow_smul_iff_exists_sum rs d _ _).mp
     (by rwa [← mul_smul, ← pow_succ] :
-      ∑ β, evalMonomial rs β.1 • m β ∈ (Ideal.ofList rs ^ d) • (Ideal.ofList rs • ⊤))
-  have hdiff : ∑ β, evalMonomial rs β.1 • (m β - b β) = 0 := by
+      ∑ β, evalMonomial rs β.val • m β ∈ (Ideal.ofList rs ^ d) • (Ideal.ofList rs • ⊤))
+  have hdiff : ∑ β, evalMonomial rs β.val • (m β - b β) = 0 := by
     simp_rw [smul_sub, Finset.sum_sub_distrib, hb_eq, sub_self]
   simpa only [sub_add_cancel] using add_mem (h d (fun β ↦ m β - b β) hdiff α) (hb α)
 
@@ -309,7 +306,7 @@ noncomputable instance instModuleQuotientGradedPiece : Module (R ⧸ I) (I.Grade
   ((Module.isTorsionBySet_quotient_iff (Submodule.comap (I ^ d).subtype (I ^ (d + 1))) I).mpr
     fun x r hr ↦ by
       rw [Submodule.mem_comap, Submodule.coe_subtype, SetLike.val_smul, smul_eq_mul, pow_succ']
-      exact Ideal.mul_mem_mul hr x.2).module
+      exact Ideal.mul_mem_mul hr x.property).module
 
 /-- The `R`-module structure on `I.GradedPiece d` factors through `R ⧸ I`. -/
 instance instIsScalarTowerQuotientGradedPiece : IsScalarTower R (R ⧸ I) (I.GradedPiece d) :=
@@ -322,138 +319,11 @@ end GradedPieceModule
 
 namespace AssociatedGraded
 
-section MvPolynomialEval
-
-variable {R : Type u} [CommRing R]
-
-/-- Canonical $(R / I)$-algebra homomorphism $(R / I)[X_1, \dots, X_n] \to \mathrm{gr}_I(R)$
-sending $X_i$ to $[r_i]_1$. -/
-noncomputable def mvPolynomialEval (rs : List R) :
-    MvPolynomial (Fin rs.length) (R ⧸ Ideal.ofList rs) →ₐ[R ⧸ Ideal.ofList rs]
-      (Ideal.ofList rs).AssociatedGraded :=
-  MvPolynomial.aeval fun i ↦
-    Ideal.AssociatedGraded.mk (Ideal.ofList rs) 1
-      ⟨rs[i], by rw [pow_one]; exact Ideal.subset_span (List.getElem_mem _)⟩
-
-lemma mvPolynomialEval_def (rs : List R) :
-    mvPolynomialEval rs =
-      MvPolynomial.aeval fun i ↦
-        Ideal.AssociatedGraded.mk (Ideal.ofList rs) 1
-      ⟨rs[i], by rw [pow_one]; exact Ideal.subset_span (List.getElem_mem _)⟩ := by
-  rfl
-
-@[simp, grind =] lemma mvPolynomialEval_X (rs : List R) (i : Fin rs.length) :
-    mvPolynomialEval rs (MvPolynomial.X i) =
-      Ideal.AssociatedGraded.mk (Ideal.ofList rs) 1
-      ⟨rs[i], by rw [pow_one]; exact Ideal.subset_span (List.getElem_mem _)⟩ :=
-  MvPolynomial.aeval_X _ i
-
-@[simp, grind =] lemma mvPolynomialEval_monomial (rs : List R) (α : Fin rs.length →₀ ℕ) (a : R) :
-    mvPolynomialEval rs (MvPolynomial.monomial α (Ideal.Quotient.mk (Ideal.ofList rs) a)) =
-      Ideal.AssociatedGraded.mk (Ideal.ofList rs) α.degree
-        ⟨a * RingTheory.Sequence.evalMonomial rs α,
-          (Ideal.ofList rs ^ α.degree).mul_mem_left a
-            (RingTheory.Sequence.evalMonomial_mem_pow rs α)⟩ := by
-  have h1 : ∀ β : Fin rs.length →₀ ℕ,
-      mvPolynomialEval rs (MvPolynomial.monomial β 1) =
-        Ideal.AssociatedGraded.mk (Ideal.ofList rs) β.degree
-          ⟨RingTheory.Sequence.evalMonomial rs β,
-            RingTheory.Sequence.evalMonomial_mem_pow rs β⟩ := fun β ↦ by
-    induction β using Finsupp.induction_linear with
-    | zero =>
-      change mvPolynomialEval rs 1 = Ideal.AssociatedGraded.mk (Ideal.ofList rs) 0 ⟨1, _⟩
-      rw [map_one, ← Ideal.AssociatedGraded.mk_zero_one]
-    | add f g hf hg =>
-      have hfg : MvPolynomial.monomial (f + g) (1 : R ⧸ Ideal.ofList rs) =
-          MvPolynomial.monomial f 1 * MvPolynomial.monomial g 1 := by
-        rw [MvPolynomial.monomial_mul_monomial, one_mul]
-      rw [hfg, map_mul, hf, hg, Ideal.AssociatedGraded.mk_mul_mk,
-        Ideal.AssociatedGraded.mk_congr (map_add Finsupp.degree f g).symm]
-      exact congrArg _ (Subtype.ext (RingTheory.Sequence.evalMonomial_add rs f g).symm)
-    | single i k =>
-      rw [← MvPolynomial.X_pow_eq_monomial, map_pow, mvPolynomialEval_X,
-        Ideal.AssociatedGraded.mk_pow,
-        Ideal.AssociatedGraded.mk_congr ((Nat.mul_one k).trans (Finsupp.degree_single i k).symm)]
-      exact congrArg _ (Subtype.ext (RingTheory.Sequence.evalMonomial_single rs i k).symm)
-  have hmul : MvPolynomial.monomial α (Ideal.Quotient.mk (Ideal.ofList rs) a) =
-      MvPolynomial.C (Ideal.Quotient.mk (Ideal.ofList rs) a) * MvPolynomial.monomial α 1 := by
-    rw [MvPolynomial.C_mul_monomial, mul_one]
-  have hC : mvPolynomialEval rs (MvPolynomial.C (Ideal.Quotient.mk (Ideal.ofList rs) a)) =
-      algebraMap (R ⧸ Ideal.ofList rs) (Ideal.ofList rs).AssociatedGraded
-        (Ideal.Quotient.mk (Ideal.ofList rs) a) := by
-    rw [mvPolynomialEval_def, MvPolynomial.aeval_C]
-  rw [hmul, map_mul, hC, Ideal.AssociatedGraded.algebraMap_quotient_mk,
-    ← Ideal.AssociatedGraded.mk_zero ⟨a, (Ideal.ofList rs).mem_pow_zero a⟩, h1 α,
-    Ideal.AssociatedGraded.mk_mul_mk, Ideal.AssociatedGraded.mk_congr (Nat.zero_add α.degree)]
-
-/-- `Ideal.AssociatedGraded.mvPolynomialEval rs` maps homogeneous degree-$d$ polynomials into the
-degree-$d$ summand of `(Ideal.ofList rs).AssociatedGraded`. -/
-theorem mvPolynomialEval_mem_of_isHomogeneous {rs : List R} {d : ℕ}
-    {P : MvPolynomial (Fin rs.length) (R ⧸ Ideal.ofList rs)} (hP : P.IsHomogeneous d) :
-    ∃ y : (Ideal.ofList rs).GradedPiece d,
-      mvPolynomialEval rs P = DirectSum.of (Ideal.ofList rs).GradedPiece d y := by
-  induction hP using MvPolynomial.IsWeightedHomogeneous.induction_on with
-  | zero => exact ⟨0, by simp⟩
-  | add _ _ _ _ hp hq =>
-    rcases hp with ⟨yp, hyp⟩; rcases hq with ⟨yq, hyq⟩
-    exact ⟨yp + yq, by rw [map_add, hyp, hyq, map_add]⟩
-  | monomial α q hα =>
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective q
-    have hdeg : α.degree = d := by rwa [Finsupp.degree_eq_weight_one]
-    have hm := mvPolynomialEval_monomial rs α a
-    rw [Ideal.AssociatedGraded.mk_congr hdeg, Ideal.AssociatedGraded.mk_apply] at hm
-    exact ⟨_, hm⟩
-
-private lemma mvPolynomialEval_sum_monomial (rs : List R) (d : ℕ)
-    (a : {α : Fin rs.length →₀ ℕ // α.degree = d} → R) :
-    mvPolynomialEval rs
-        (∑ α : {α : Fin rs.length →₀ ℕ // α.degree = d},
-          MvPolynomial.monomial α.1 (Ideal.Quotient.mk (Ideal.ofList rs) (a α))) =
-      Ideal.AssociatedGraded.mk (Ideal.ofList rs) d
-        ⟨∑ α : {α : Fin rs.length →₀ ℕ // α.degree = d},
-          a α * RingTheory.Sequence.evalMonomial rs α.1,
-          Submodule.sum_mem _ fun α _ ↦ by
-            have hm := (Ideal.ofList rs ^ α.1.degree).mul_mem_left (a α)
-              (RingTheory.Sequence.evalMonomial_mem_pow rs α.1)
-            rwa [α.2] at hm⟩ := by
-  have hmem : ∀ α : {α : Fin rs.length →₀ ℕ // α.degree = d},
-      a α * RingTheory.Sequence.evalMonomial rs α.1 ∈ Ideal.ofList rs ^ d := fun α ↦ by
-    have hm := (Ideal.ofList rs ^ α.1.degree).mul_mem_left (a α)
-      (RingTheory.Sequence.evalMonomial_mem_pow rs α.1)
-    rwa [α.2] at hm
-  have hsum : mvPolynomialEval rs
-      (∑ α, MvPolynomial.monomial α.1 (Ideal.Quotient.mk (Ideal.ofList rs) (a α))) =
-      Ideal.AssociatedGraded.mk (Ideal.ofList rs) d
-        (∑ α, (⟨a α * RingTheory.Sequence.evalMonomial rs α.1, hmem α⟩ :
-          ↥(Ideal.ofList rs ^ d))) := by
-    rw [map_sum, map_sum]
-    refine Finset.sum_congr rfl fun α _ ↦ ?_
-    rw [mvPolynomialEval_monomial, Ideal.AssociatedGraded.mk_congr α.2]
-  rw [hsum]; congr 1; apply Subtype.ext
-  exact map_sum (Ideal.ofList rs ^ d).subtype _ _
-
-/-- `Ideal.AssociatedGraded.mvPolynomialEval rs` is always surjective. -/
-theorem mvPolynomialEval_surjective (rs : List R) :
-    Function.Surjective (mvPolynomialEval rs) := fun z ↦ by
-  induction z using DirectSum.induction_on with
-  | zero => exact ⟨0, map_zero _⟩
-  | of d y =>
-    induction y using Submodule.Quotient.induction_on with | _ x =>
-    rcases x with ⟨xval, hxval⟩
-    obtain ⟨c, hc⟩ := (Submodule.mem_span_range_smul_top_iff_exists_fun).mp
-      (RingTheory.Sequence.ofList_pow_eq_span_evalMonomial rs d ▸
-        (by simpa only [Ideal.smul_eq_mul, Ideal.mul_top] using hxval :
-          xval ∈ (Ideal.ofList rs ^ d) • (⊤ : Submodule R R)))
-    refine ⟨∑ α : {α : Fin rs.length →₀ ℕ // α.degree = d},
-        MvPolynomial.monomial α.1 (Ideal.Quotient.mk (Ideal.ofList rs) (c α)), ?_⟩
-    rw [mvPolynomialEval_sum_monomial, ← Ideal.AssociatedGraded.mk_apply]
-    exact congrArg _ (Subtype.ext
-      ((Finset.sum_congr rfl fun α _ ↦ mul_comm (c α) _).trans hc))
-  | add _ _ hx hy =>
-    rcases hx with ⟨px, rfl⟩; rcases hy with ⟨py, rfl⟩
-    exact ⟨px + py, map_add _ px py⟩
-
-end MvPolynomialEval
+/-- Prefer the `R ⧸ I`-algebra scalar action on `I.AssociatedGraded` over
+`DirectSum.instSMulOfModule` so `≃ₐ[R ⧸ I]` matches `instAlgebraQuotient`. -/
+noncomputable instance (priority := high) instSMulQuotient {R : Type u} [CommRing R]
+    {I : Ideal R} : SMul (R ⧸ I) I.AssociatedGraded :=
+  Ideal.AssociatedGraded.instAlgebraQuotient.toSMul
 
 end AssociatedGraded
 
@@ -469,90 +339,94 @@ lemma evalMonomial_mem_pow_of_degree_eq (rs : List R) {α : Fin rs.length →₀
     (hα : α.degree = d) : evalMonomial rs α ∈ Ideal.ofList rs ^ d :=
   hα ▸ evalMonomial_mem_pow rs α
 
-private lemma mvPolynomialEval_homogeneousComponent_eq_zero {rs : List R}
-    {P : MvPolynomial (Fin rs.length) (R ⧸ Ideal.ofList rs)}
-    (hP : Ideal.AssociatedGraded.mvPolynomialEval rs P = 0) (d : ℕ) :
-    Ideal.AssociatedGraded.mvPolynomialEval rs (MvPolynomial.homogeneousComponent d P) = 0 := by
-  classical
-  by_cases hd : P.totalDegree < d
-  · rw [MvPolynomial.homogeneousComponent_eq_zero d P hd, map_zero]
-  · choose y hy using fun i : ℕ ↦
-      Ideal.AssociatedGraded.mvPolynomialEval_mem_of_isHomogeneous
-        (MvPolynomial.homogeneousComponent_isHomogeneous i P)
-    have htot : ∑ i ∈ Finset.range (P.totalDegree + 1),
-        DirectSum.of (Ideal.ofList rs).GradedPiece i (y i) = 0 := by
-      refine (Finset.sum_congr rfl fun i _ ↦ (hy i).symm).trans ?_
-      rw [← map_sum, MvPolynomial.sum_homogeneousComponent P, hP]
-    let ev : (Ideal.ofList rs).AssociatedGraded →+ (Ideal.ofList rs).GradedPiece d :=
-      AddMonoidHom.mk' (fun z ↦ z d) (fun x y ↦ DirectSum.add_apply x y d)
-    have happ : ev (∑ i ∈ Finset.range (P.totalDegree + 1),
-        DirectSum.of (Ideal.ofList rs).GradedPiece i (y i)) = 0 := by rw [htot, map_zero]
-    rw [map_sum, Finset.sum_eq_single d
-      (fun i _ hid ↦ DirectSum.of_eq_of_ne _ _ _ hid.symm)
-      (fun hnot ↦ False.elim (hnot (Finset.mem_range.mpr (Nat.lt_succ_of_le (not_lt.mp hd)))))]
-      at happ
-    have hyd : y d = 0 := by
-      simpa only [ev, AddMonoidHom.mk'_apply, DirectSum.of_eq_same] using happ
-    rw [hy d, hyd, map_zero]
-
 /-- **Associated graded polynomial presentation criterion**: $r$ is weakly $R$-quasi-regular if and
-only if `Ideal.AssociatedGraded.mvPolynomialEval rs` is bijective. -/
-theorem isWeaklyQuasiRegular_ring_iff_bijective_mvPolynomialEval (rs : List R) :
+only if the canonical $(R / I)$-algebra homomorphism `Ideal.AssociatedGraded.mvPolynomialHom I ha`
+is bijective, where $I = (r_1, \dots, r_n)$. -/
+theorem isWeaklyQuasiRegular_ring_iff_bijective_mvPolynomialHom (rs : List R)
+    {I : Ideal R} (hI : Ideal.ofList rs = I)
+    (ha : ∀ i : Fin rs.length, rs[i] ∈ I :=
+      fun i ↦ by rw [← hI]; exact Ideal.subset_span (List.getElem_mem i.isLt)) :
     IsWeaklyQuasiRegular R rs ↔
-      Function.Bijective (Ideal.AssociatedGraded.mvPolynomialEval rs) := by
+      Function.Bijective (Ideal.AssociatedGraded.mvPolynomialHom I ha) := by
+  subst hI
   classical
-  refine ⟨fun hqr ↦ ⟨?_, Ideal.AssociatedGraded.mvPolynomialEval_surjective rs⟩, fun hbij ↦ ?_⟩
-  · rw [RingHom.injective_iff_ker_eq_bot, eq_bot_iff]
-    intro P hP; rw [Submodule.mem_bot, ← MvPolynomial.sum_homogeneousComponent P]
+  have hsurj : Function.Surjective (Ideal.AssociatedGraded.mvPolynomialHom (Ideal.ofList rs) ha) :=
+    Ideal.AssociatedGraded.mvPolynomialHom_surjective ha
+      (by rw [Ideal.ofList_eq_span_range_getElem])
+  have hhom : ∀ (d : ℕ) (a : {α : Fin rs.length →₀ ℕ // α.degree = d} → R),
+      (∑ α, MvPolynomial.monomial α.val (a α)).IsHomogeneous d := fun d a ↦
+    MvPolynomial.IsWeightedHomogeneous.sum _ _ _ fun α _ ↦
+      MvPolynomial.isHomogeneous_monomial (a α) α.property
+  have hcoeff : ∀ (d : ℕ) (a : {α : Fin rs.length →₀ ℕ // α.degree = d} → R)
+      (β : Fin rs.length →₀ ℕ),
+      (∑ α, MvPolynomial.monomial α.val (a α)).coeff β =
+        if hβ : β.degree = d then a ⟨β, hβ⟩ else 0 := fun d a β ↦ by
+    rw [MvPolynomial.coeff_sum]
+    split_ifs with hβ
+    · rw [Finset.sum_eq_single ⟨β, hβ⟩
+        (fun γ _ hγ ↦ by
+          simp [MvPolynomial.coeff_monomial, show β ≠ γ.val from fun h ↦ hγ (Subtype.ext h.symm)])
+        (fun hnot ↦ False.elim (hnot (Finset.mem_univ _)))]
+      simp [MvPolynomial.coeff_monomial]
+    · exact Finset.sum_eq_zero fun γ _ ↦ by
+        simp [MvPolynomial.coeff_monomial, show β ≠ γ.val from fun h ↦ hβ (h ▸ γ.property)]
+  have heval : ∀ (d : ℕ) (a : {α : Fin rs.length →₀ ℕ // α.degree = d} → R),
+      MvPolynomial.eval (fun i : Fin rs.length ↦ rs[i])
+          (∑ α, MvPolynomial.monomial α.val (a α)) =
+        ∑ α, evalMonomial rs α.val • a α := fun d a ↦ by
+    rw [map_sum]
+    refine Finset.sum_congr rfl fun α _ ↦ ?_
+    rw [MvPolynomial.eval_monomial, smul_eq_mul, mul_comm, evalMonomial_def]
+  refine ⟨fun hqr ↦ ⟨?_, hsurj⟩, fun hbij ↦ ?_⟩
+  · rw [injective_iff_map_eq_zero]
+    intro P hP; rw [← MvPolynomial.sum_homogeneousComponent P]
     refine Finset.sum_eq_zero fun d _ ↦ ?_
-    have hd0 := mvPolynomialEval_homogeneousComponent_eq_zero hP d
+    have hd0 : Ideal.AssociatedGraded.mvPolynomialHom (Ideal.ofList rs) ha
+        (MvPolynomial.homogeneousComponent d P) = 0 := by
+      rw [Ideal.AssociatedGraded.mvPolynomialHom_homogeneousComponent, hP]
+      simp
     set Q := MvPolynomial.homogeneousComponent d P
     have hQ : Q.IsHomogeneous d := MvPolynomial.homogeneousComponent_isHomogeneous d P
-    choose a ha using fun α : {α : Fin rs.length →₀ ℕ // α.degree = d} ↦
-      Ideal.Quotient.mk_surjective (Q.coeff α.1)
-    have hQ_eq : Q = ∑ α,
-        MvPolynomial.monomial α.1 (Ideal.Quotient.mk (Ideal.ofList rs) (a α)) := by
-      ext β; rw [MvPolynomial.coeff_sum]
-      by_cases hβ : β.degree = d
-      · rw [Finset.sum_eq_single ⟨β, hβ⟩
-          (fun γ _ hγ ↦ by
-            simp [MvPolynomial.coeff_monomial, show γ.1 ≠ β from fun h ↦ hγ (Subtype.ext h)])
-          (fun hnot ↦ False.elim (hnot (Finset.mem_univ _)))]
-        simp [ha ⟨β, hβ⟩]
-      · rw [hQ.coeff_eq_zero hβ, Finset.sum_eq_zero]
-        intro γ _; simp [MvPolynomial.coeff_monomial, show γ.1 ≠ β from fun h ↦ hβ (h ▸ γ.2)]
-    rw [hQ_eq, Ideal.AssociatedGraded.mvPolynomialEval_sum_monomial,
+    choose a ha_coeff using fun α : {α : Fin rs.length →₀ ℕ // α.degree = d} ↦
+      Ideal.Quotient.mk_surjective (Q.coeff α.val)
+    let F : MvPolynomial (Fin rs.length) R := ∑ α, MvPolynomial.monomial α.val (a α)
+    have hQ_eq : MvPolynomial.map (Ideal.Quotient.mk (Ideal.ofList rs)) F = Q := by
+      ext β
+      rw [MvPolynomial.coeff_map, hcoeff d a β]
+      split_ifs with hβ
+      · exact ha_coeff ⟨β, hβ⟩
+      · rw [map_zero, hQ.coeff_eq_zero hβ]
+    rw [← hQ_eq, Ideal.AssociatedGraded.mvPolynomialHom_map_of_isHomogeneous ha (hhom d a),
       Ideal.AssociatedGraded.mk_eq_zero_iff] at hd0
-    have hsum_mem : ∑ α : {α : Fin rs.length →₀ ℕ // α.degree = d}, evalMonomial rs α.1 • a α ∈
+    have hsum_mem : ∑ α : {α : Fin rs.length →₀ ℕ // α.degree = d}, evalMonomial rs α.val • a α ∈
         (Ideal.ofList rs ^ (d + 1)) • (⊤ : Submodule R R) := by
-      rw [Ideal.smul_eq_mul, Ideal.mul_top]; convert hd0 using 2; exact mul_comm _ _
+      rw [Ideal.smul_eq_mul, Ideal.mul_top, ← heval d a]
+      exact hd0
     have ha_mem := isWeaklyQuasiRegular_iff.mp hqr d a hsum_mem
-    rw [hQ_eq]; refine Finset.sum_eq_zero fun α _ ↦ ?_
-    have hαI : a α ∈ Ideal.ofList rs := by
-      simpa only [Ideal.smul_eq_mul, Ideal.mul_top] using ha_mem α
-    rw [Ideal.Quotient.eq_zero_iff_mem.mpr hαI, MvPolynomial.monomial_zero]
+    ext β
+    rw [← hQ_eq, MvPolynomial.coeff_map, hcoeff d a β]
+    split_ifs with hβ
+    · rw [AddMonoidAlgebra.coeff_zero, zero_apply]
+      exact Ideal.Quotient.eq_zero_iff_mem.mpr
+        (by simpa only [Ideal.smul_eq_mul, Ideal.mul_top] using ha_mem ⟨β, hβ⟩)
+    · simp
   · rw [isWeaklyQuasiRegular_iff]
     intro d a hsum α
-    have hsum' : ∑ β : {β : Fin rs.length →₀ ℕ // β.degree = d},
-        a β * evalMonomial rs β.1 ∈ Ideal.ofList rs ^ (d + 1) := by
-      have h1 : ∑ β : {β : Fin rs.length →₀ ℕ // β.degree = d}, evalMonomial rs β.1 * a β ∈
-          Ideal.ofList rs ^ (d + 1) := by
-        simpa only [smul_eq_mul, Ideal.smul_eq_mul, Ideal.mul_top] using hsum
-      convert h1 using 2; exact mul_comm _ _
-    let P : MvPolynomial (Fin rs.length) (R ⧸ Ideal.ofList rs) :=
-      ∑ β, MvPolynomial.monomial β.1 (Ideal.Quotient.mk (Ideal.ofList rs) (a β))
-    have hP0 : Ideal.AssociatedGraded.mvPolynomialEval rs P = 0 := by
-      rw [Ideal.AssociatedGraded.mvPolynomialEval_sum_monomial,
+    let F : MvPolynomial (Fin rs.length) R := ∑ β, MvPolynomial.monomial β.val (a β)
+    have hP0 : Ideal.AssociatedGraded.mvPolynomialHom (Ideal.ofList rs) ha
+        (MvPolynomial.map (Ideal.Quotient.mk (Ideal.ofList rs)) F) = 0 := by
+      rw [Ideal.AssociatedGraded.mvPolynomialHom_map_of_isHomogeneous ha (hhom d a),
         Ideal.AssociatedGraded.mk_eq_zero_iff]
-      exact hsum'
-    have hcoeff : P.coeff α.1 = 0 := by simp [hbij.1 (hP0.trans (map_zero _).symm)]
-    simp only [P, MvPolynomial.coeff_sum] at hcoeff
-    rw [Finset.sum_eq_single α
-      (fun β _ hβα ↦ by
-        simp [MvPolynomial.coeff_monomial, show β.1 ≠ α.1 from fun h ↦ hβα (Subtype.ext h)])
-      (fun hnot ↦ False.elim (hnot (Finset.mem_univ α)))] at hcoeff
-    simp only [MvPolynomial.coeff_monomial, ↓reduceIte, Ideal.Quotient.eq_zero_iff_mem] at hcoeff
-    simpa only [Ideal.smul_eq_mul, Ideal.mul_top] using hcoeff
+      dsimp only
+      rw [heval d a]
+      simpa only [Ideal.smul_eq_mul, Ideal.mul_top] using hsum
+    have hmap0 : MvPolynomial.map (Ideal.Quotient.mk (Ideal.ofList rs)) F = 0 :=
+      hbij.1 (hP0.trans (map_zero _).symm)
+    have hcoeff0 : (MvPolynomial.map (Ideal.Quotient.mk (Ideal.ofList rs)) F).coeff α.val = 0 := by
+      simp [hmap0]
+    rw [MvPolynomial.coeff_map, hcoeff d a α.val] at hcoeff0
+    simp only [α.property, ↓reduceDIte, Ideal.Quotient.eq_zero_iff_mem] at hcoeff0
+    simpa only [Ideal.smul_eq_mul, Ideal.mul_top] using hcoeff0
 
 /-- Canonical $(R / I)$-algebra isomorphism $(R / I)[X_1, \dots, X_n] \simeq_{\mathrm{alg}}
 \mathrm{gr}_I(R)$ for a weakly $R$-quasi-regular sequence $r$. -/
@@ -560,20 +434,26 @@ noncomputable def IsWeaklyQuasiRegular.associatedGradedAlgEquiv {rs : List R}
     (h : IsWeaklyQuasiRegular R rs) :
     MvPolynomial (Fin rs.length) (R ⧸ Ideal.ofList rs) ≃ₐ[R ⧸ Ideal.ofList rs]
       (Ideal.ofList rs).AssociatedGraded :=
-  AlgEquiv.ofBijective (Ideal.AssociatedGraded.mvPolynomialEval rs)
-    ((isWeaklyQuasiRegular_ring_iff_bijective_mvPolynomialEval rs).mp h)
+  AlgEquiv.ofBijective
+    (Ideal.AssociatedGraded.mvPolynomialHom (Ideal.ofList rs)
+      (a := fun i : Fin rs.length ↦ rs[i]) fun i ↦ Ideal.subset_span (List.getElem_mem i.isLt))
+    ((isWeaklyQuasiRegular_ring_iff_bijective_mvPolynomialHom rs rfl).mp h)
 
 @[simp] lemma IsWeaklyQuasiRegular.associatedGradedAlgEquiv_apply {rs : List R}
     (h : IsWeaklyQuasiRegular R rs)
     (P : MvPolynomial (Fin rs.length) (R ⧸ Ideal.ofList rs)) :
-    h.associatedGradedAlgEquiv P = Ideal.AssociatedGraded.mvPolynomialEval rs P := by rfl
+    h.associatedGradedAlgEquiv P =
+      Ideal.AssociatedGraded.mvPolynomialHom (Ideal.ofList rs)
+        (a := fun i : Fin rs.length ↦ rs[i])
+        (fun i ↦ Ideal.subset_span (List.getElem_mem i.isLt)) P := by rfl
 
 lemma IsWeaklyQuasiRegular.associatedGradedAlgEquiv_X {rs : List R}
     (h : IsWeaklyQuasiRegular R rs) (i : Fin rs.length) :
     h.associatedGradedAlgEquiv (MvPolynomial.X i) =
       Ideal.AssociatedGraded.mk (Ideal.ofList rs) 1
         ⟨rs[i], (by rw [pow_one]; exact Ideal.subset_span (List.getElem_mem _))⟩ :=
-  Ideal.AssociatedGraded.mvPolynomialEval_X rs i
+  Ideal.AssociatedGraded.mvPolynomialHom_X (Ideal.ofList rs)
+    (a := fun j : Fin rs.length ↦ rs[j]) (fun j ↦ Ideal.subset_span (List.getElem_mem j.isLt)) i
 
 /-- $(R / I)$-basis of `GradedPiece (Ideal.ofList rs) d` indexed by degree-$d$ multi-indices. -/
 noncomputable def IsWeaklyQuasiRegular.gradedPieceBasis {rs : List R}
@@ -582,17 +462,19 @@ noncomputable def IsWeaklyQuasiRegular.gradedPieceBasis {rs : List R}
       ((Ideal.ofList rs).GradedPiece d) :=
   Module.Basis.mk
     (v := fun α : {α : Fin rs.length →₀ ℕ // α.degree = d} ↦
-      (Submodule.Quotient.mk ⟨evalMonomial rs α.1, evalMonomial_mem_pow_of_degree_eq rs α.2⟩ :
+      (Submodule.Quotient.mk ⟨evalMonomial rs α.val, evalMonomial_mem_pow_of_degree_eq rs
+          α.property⟩ :
         (Ideal.ofList rs).GradedPiece d))
     (by
       let K := Submodule.comap (Ideal.ofList rs ^ d).subtype (Ideal.ofList rs ^ (d + 1))
       rw [Fintype.linearIndependent_iff]; intro g hg α
       choose a ha using fun β ↦ Ideal.Quotient.mk_surjective (g β)
       have hmem_term : ∀ β : {β : Fin rs.length →₀ ℕ // β.degree = d},
-          evalMonomial rs β.1 • a β ∈ Ideal.ofList rs ^ d := fun β ↦ by
+          evalMonomial rs β.val • a β ∈ Ideal.ofList rs ^ d := fun β ↦ by
         rw [smul_eq_mul, mul_comm]
-        exact (Ideal.ofList rs ^ d).mul_mem_left _ (evalMonomial_mem_pow_of_degree_eq rs β.2)
-      have hg' : K.mkQ (∑ β, (⟨evalMonomial rs β.1 • a β, hmem_term β⟩ : ↥(Ideal.ofList rs ^ d))) =
+        exact (Ideal.ofList rs ^ d).mul_mem_left _ (evalMonomial_mem_pow_of_degree_eq rs β.property)
+      have hg' : K.mkQ (∑ β,
+          (⟨evalMonomial rs β.val • a β, hmem_term β⟩ : ↥(Ideal.ofList rs ^ d))) =
           (0 : (Ideal.ofList rs).GradedPiece d) := by
         rw [← hg, map_sum]; refine Finset.sum_congr rfl fun β _ ↦ ?_
         rw [← ha β, Ideal.quotient_mk_smul_gradedPiece]; symm
@@ -601,8 +483,8 @@ noncomputable def IsWeaklyQuasiRegular.gradedPieceBasis {rs : List R}
       rw [Ideal.gradedPiece_mk_eq_zero_iff] at hg'
       change (Ideal.ofList rs ^ d).subtype _ ∈ Ideal.ofList rs ^ (d + 1) at hg'
       rw [map_sum] at hg'
-      change ∑ β, evalMonomial rs β.1 • a β ∈ Ideal.ofList rs ^ (d + 1) at hg'
-      have hmem : ∑ β, evalMonomial rs β.1 • a β ∈
+      change ∑ β, evalMonomial rs β.val • a β ∈ Ideal.ofList rs ^ (d + 1) at hg'
+      have hmem : ∑ β, evalMonomial rs β.val • a β ∈
           (Ideal.ofList rs ^ (d + 1)) • (⊤ : Submodule R R) := by
         simpa only [Ideal.smul_eq_mul, Ideal.mul_top] using hg'
       have haI : a α ∈ Ideal.ofList rs := by
@@ -619,22 +501,22 @@ noncomputable def IsWeaklyQuasiRegular.gradedPieceBasis {rs : List R}
           (by simpa only [Ideal.smul_eq_mul, Ideal.mul_top] using hxval :
             xval ∈ (Ideal.ofList rs ^ d) • (⊤ : Submodule R R)))
       have hmem_term : ∀ α : {α : Fin rs.length →₀ ℕ // α.degree = d},
-          evalMonomial rs α.1 • c α ∈ Ideal.ofList rs ^ d := fun α ↦ by
+          evalMonomial rs α.val • c α ∈ Ideal.ofList rs ^ d := fun α ↦ by
         rw [smul_eq_mul, mul_comm]
-        exact (Ideal.ofList rs ^ d).mul_mem_left _ (evalMonomial_mem_pow_of_degree_eq rs α.2)
+        exact (Ideal.ofList rs ^ d).mul_mem_left _ (evalMonomial_mem_pow_of_degree_eq rs α.property)
       have hy_eq : (Submodule.Quotient.mk (⟨xval, hxval⟩ : ↥(Ideal.ofList rs ^ d)) :
             (Ideal.ofList rs).GradedPiece d) =
           ∑ α : {α : Fin rs.length →₀ ℕ // α.degree = d},
             Ideal.Quotient.mk (Ideal.ofList rs) (c α) •
               (Submodule.Quotient.mk
-                ⟨evalMonomial rs α.1, evalMonomial_mem_pow_of_degree_eq rs α.2⟩ :
+                ⟨evalMonomial rs α.val, evalMonomial_mem_pow_of_degree_eq rs α.property⟩ :
                 (Ideal.ofList rs).GradedPiece d) := by
         have hterm : ∀ α : {α : Fin rs.length →₀ ℕ // α.degree = d},
             Ideal.Quotient.mk (Ideal.ofList rs) (c α) •
               (Submodule.Quotient.mk
-                ⟨evalMonomial rs α.1, evalMonomial_mem_pow_of_degree_eq rs α.2⟩ :
+                ⟨evalMonomial rs α.val, evalMonomial_mem_pow_of_degree_eq rs α.property⟩ :
                 (Ideal.ofList rs).GradedPiece d) =
-            K.mkQ ⟨evalMonomial rs α.1 • c α, hmem_term α⟩ := fun α ↦ by
+            K.mkQ ⟨evalMonomial rs α.val • c α, hmem_term α⟩ := fun α ↦ by
           rw [Ideal.quotient_mk_smul_gradedPiece]
           change c α • K.mkQ _ = K.mkQ _; rw [← map_smul]; congr 1; ext; exact mul_comm _ _
         simp_rw [hterm, ← map_sum]; change K.mkQ ⟨xval, hxval⟩ = K.mkQ _; congr 1
@@ -649,7 +531,8 @@ noncomputable def IsWeaklyQuasiRegular.gradedPieceBasis {rs : List R}
     (h : IsWeaklyQuasiRegular R rs) (d : ℕ)
     (α : {α : Fin rs.length →₀ ℕ // α.degree = d}) :
     h.gradedPieceBasis d α =
-      Submodule.Quotient.mk ⟨evalMonomial rs α.1, evalMonomial_mem_pow_of_degree_eq rs α.2⟩ := by
+      Submodule.Quotient.mk ⟨evalMonomial rs α.val, evalMonomial_mem_pow_of_degree_eq rs
+          α.property⟩ := by
   rw [IsWeaklyQuasiRegular.gradedPieceBasis, Module.Basis.mk_apply]
 
 /-- **Conormal freeness**: for weakly $R$-quasi-regular $r$, the classes of $r_1, \dots, r_n$ form

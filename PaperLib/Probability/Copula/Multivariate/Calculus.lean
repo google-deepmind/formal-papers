@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Probability.Copula.Multivariate.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 
 /-!
 # Multivariate Copula Calculus, Marginals, Permutations, Bivariate Bridge, and Bounds
@@ -329,7 +330,7 @@ theorem mono_update {d : ℕ} (C : MultivariateCopula d) (u : Fin d → unitInte
       rw [Finset.card_empty, show (insert k (∅ : Finset (Fin d))).card = 1 from rfl,
         boxVertex_empty, hv1]; simp only [b]; ring
     · intro T hT hne
-      obtain ⟨j, hjT⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨j, hjT⟩ := Finset.ne_empty_iff_nonempty.mp hne
       have hjk := Finset.ne_of_mem_erase (Finset.mem_powerset.mp hT hjT)
       rw [C.map_eq_zero_of_apply_eq_zero (i := j) (by simp [boxVertex_apply, hjT, a, hjk]),
         C.map_eq_zero_of_apply_eq_zero (i := j) (by simp [boxVertex_apply, hjT, a, hjk])]; ring
@@ -418,7 +419,7 @@ private lemma sub_update_le_update_one {d : ℕ} (C : MultivariateCopula d)
   rw [hE, Finset.sum_powerset_insert (Finset.notMem_erase j _), ← Finset.sum_add_distrib] at hvol
   have hvanish : ∀ U ∈ (E.erase j).powerset, U ≠ ∅ → ∀ S : Finset (Fin d), U ⊆ S →
       C (boxVertex a b S) = 0 := fun U hU hne S hUS ↦ by
-    obtain ⟨m, hmU⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨m, hmU⟩ := Finset.ne_empty_iff_nonempty.mp hne
     have hm_ej := Finset.mem_powerset.mp hU hmU
     exact C.map_eq_zero_of_apply_eq_zero (i := m) (by
       simp [boxVertex_apply, hUS hmU, a, Finset.ne_of_mem_erase hm_ej,

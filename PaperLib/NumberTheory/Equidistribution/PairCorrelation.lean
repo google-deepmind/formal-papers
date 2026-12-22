@@ -34,6 +34,11 @@ modulo one and the metric Poissonian property of real sequences `a : ℕ → ℝ
   pair correlation and equivalence with convergence at positive rational scales `q ∈ ℚ_{> 0}`.
 - `Real.IsMetricPoissonian`, `Real.isMetricPoissonian_of_ae_Icc`: metric Poissonian property on `ℝ`
   and compact positive-interval exhaustion criterion.
+
+## References
+
+* Bo Tan, Zhen Zhang, Qing-Long Zhou, *Metric Poissonian Pair Correlation Property Part 1: The
+  Case \(n+\log n\)*, arXiv:2610.22836 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

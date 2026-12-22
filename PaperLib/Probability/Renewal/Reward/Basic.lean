@@ -53,6 +53,11 @@ finite-horizon expectation, and long-run average theory of **renewal-reward proc
   `TauCeti.Probability.tendsto_integral_completedRenewalReward_div`,
   `TauCeti.Probability.tendsto_integral_sandwiched_renewalReward_div`: expected renewal-reward
   theorems.
+
+## References
+
+* Bahman Abolhassani, Atilla Eryilmaz, Tom Hou, *SwiftCache: Model-Based Learning for Dynamic
+  Content Caching in CDNs*, arXiv:2402.17111 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

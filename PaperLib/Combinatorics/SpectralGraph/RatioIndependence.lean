@@ -22,16 +22,16 @@ positive-minimum-degree bounds to arbitrary graphs with at least one edge:
 2. **Haemers ratio bound for arbitrary `G ≠ ⊥`**: extending `SimpleGraph.indepNum_le_haemers_bound`
    to arbitrary graphs with `G ≠ ⊥` (including `G.minDegree = 0`), together with an outward-rounding
    monotone certificate lemma.
-3. **Godsil–Newman Laplacian ratio bound**: proving `0 < G.maxLapEigenvalue` and
+3. **Godsil–Newman Laplacian ratio bound**: proving `0 < G.largestLapEigenvalue` and
    `(G.indepNum : ℝ) ≤ |V| * (λ_max(L) - δ) / λ_max(L)` for every `G ≠ ⊥`, with an outward-rounding
    monotone certificate lemma.
 4. **Harant–Richter normalized Laplacian ratio bound**: `SimpleGraph.maxNormLapEigenvalue` (guarded
    with `0` on empty vertex types), its Rayleigh upper bound, `1 ≤ G.maxNormLapEigenvalue` when
    `0 < G.minDegree`, `(G.indepNum : ℝ) ≤ (2 * |E| / δ) * ((λ_max(ℒ) - 1) / λ_max(ℒ))`, and an
    outward-rounding monotone certificate lemma.
-5. **Isolated-vertex decomposition**: `SimpleGraph.isolatedVertices` and
-   `SimpleGraph.nonisolatedSet`, proving `α(G) = |V₀| + α(G[V \ V₀])` and showing that `G ≠ ⊥`
-   forces `0 < (G.induce G.nonisolatedSet).minDegree` and `G.induce G.nonisolatedSet ≠ ⊥`.
+5. **Isolated-vertex decomposition**: `SimpleGraph.isolatedVertices` together with Mathlib's
+   `SimpleGraph.support`, proving `α(G) = |V₀| + α(G[G.support])` and showing that `G ≠ ⊥`
+   forces `0 < (G.induce G.support).minDegree` and `G.induce G.support ≠ ⊥`.
 6. **Concrete witnesses**: tight evaluations and separation witnesses on `Fin 3`.
 
 ## Main declarations
@@ -49,7 +49,8 @@ positive-minimum-degree bounds to arbitrary graphs with at least one edge:
   `SimpleGraph.indepNum_le_adjInertiaBound`.
 - `SimpleGraph.indepNum_le_haemers_bound_of_ne_bot`,
   `SimpleGraph.indepNum_le_haemers_bound_of_bounds`.
-- `SimpleGraph.indepNum_le_godsil_newman_bound`,
+- `SimpleGraph.largestLapEigenvalue_pos_of_ne_bot`,
+  `SimpleGraph.indepNum_le_godsil_newman_bound`,
   `SimpleGraph.indepNum_le_godsil_newman_bound_of_le`.
 - `SimpleGraph.maxNormLapEigenvalue`, `SimpleGraph.maxNormLapEigenvalue_def`,
   `SimpleGraph.maxNormLapEigenvalue_isEmpty`, `SimpleGraph.maxNormLapEigenvalue_nonneg`,
@@ -59,15 +60,18 @@ positive-minimum-degree bounds to arbitrary graphs with at least one edge:
   `SimpleGraph.indepNum_le_harant_richter_bound`,
   `SimpleGraph.indepNum_le_harant_richter_bound_of_le`.
 - `SimpleGraph.isolatedVertices`, `SimpleGraph.isolatedVertices_def`,
-  `SimpleGraph.mem_isolatedVertices_iff`, `SimpleGraph.nonisolatedSet`,
-  `SimpleGraph.nonisolatedSet_def`, `SimpleGraph.mem_nonisolatedSet_iff`,
-  `SimpleGraph.nonisolatedSet_eq_support`,
-  `SimpleGraph.indepNum_eq_card_isolated_add_indepNum_induce_nonisolated`,
-  `SimpleGraph.minDegree_induce_nonisolated_pos_of_ne_bot`,
-  `SimpleGraph.induce_nonisolated_ne_bot_of_ne_bot`.
+  `SimpleGraph.mem_isolatedVertices_iff`,
+  `SimpleGraph.indepNum_eq_card_isolated_add_indepNum_induce_support`,
+  `SimpleGraph.minDegree_induce_support_pos_of_ne_bot`,
+  `SimpleGraph.induce_support_ne_bot_of_ne_bot`.
 - `SimpleGraph.adjInertiaBound_top_fin_three`,
   `SimpleGraph.godsil_newman_and_harant_richter_top_fin_three`,
   `SimpleGraph.isolated_decomposition_fin_three_witness`.
+
+## References
+
+* Aida Abiad, Julian Golak, Arne Schulz, *Branch-and-Cut for Maximum $k$-Independent Sets with
+  Spectral Bounds*, arXiv:2611.20957 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -391,15 +395,15 @@ private lemma dotProduct_lapMatrix_mulVec_indepSet {V : Type*} [Fintype V] [Deci
   rw [hinner]
   ring
 
-/-- For any non-edgeless finite simple graph `G ≠ ⊥`, the maximum Laplacian eigenvalue is
-strictly positive (`0 < G.maxLapEigenvalue`). -/
-theorem maxLapEigenvalue_pos_of_ne_bot {V : Type*} [Fintype V] {G : SimpleGraph V}
-    (hG : G ≠ ⊥) : 0 < G.maxLapEigenvalue := by
-  classical
+/-- For any non-edgeless finite simple graph `G ≠ ⊥`, the largest Laplacian eigenvalue is
+strictly positive (`0 < G.largestLapEigenvalue`). -/
+theorem largestLapEigenvalue_pos_of_ne_bot {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] [Nonempty V] (hG : G ≠ ⊥) :
+    0 < G.largestLapEigenvalue := by
   obtain ⟨u, v, huv⟩ := exists_adj_of_ne_bot hG
   let y : V → ℝ := fun w ↦ if w = u then 1 else 0
   have hyy : y ⬝ᵥ y = 1 := by simp [dotProduct, y]
-  have hray := G.dotProduct_lapMatrix_mulVec_le_maxLapEigenvalue y
+  have hray := G.dotProduct_mulVec_lapMatrix_le y
   rw [hyy, mul_one] at hray
   have hquad_pos : 0 < y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y) := by
     rw [G.dotProduct_lapMatrix_mulVec_eq_half_sum]
@@ -411,16 +415,15 @@ theorem maxLapEigenvalue_pos_of_ne_bot {V : Type*} [Fintype V] {G : SimpleGraph 
   exact hquad_pos.trans_le hray
 
 /-- **Godsil–Newman Laplacian ratio bound**: for every finite simple graph `G ≠ ⊥`,
-`0 < G.maxLapEigenvalue` and `(G.indepNum : ℝ) ≤ |V| * (λ_max(L) - δ) / λ_max(L)`. -/
-theorem indepNum_le_godsil_newman_bound {V : Type*} [Fintype V]
-    {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G ≠ ⊥) :
-    0 < G.maxLapEigenvalue ∧
+`0 < G.largestLapEigenvalue` and `(G.indepNum : ℝ) ≤ |V| * (λ_max(L) - δ) / λ_max(L)`. -/
+theorem indepNum_le_godsil_newman_bound {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] [Nonempty V] (hG : G ≠ ⊥) :
+    0 < G.largestLapEigenvalue ∧
       (G.indepNum : ℝ) ≤
-        (Fintype.card V : ℝ) * (G.maxLapEigenvalue - G.minDegree) / G.maxLapEigenvalue := by
-  classical
-  have hmax_pos : 0 < G.maxLapEigenvalue := maxLapEigenvalue_pos_of_ne_bot hG
+        (Fintype.card V : ℝ) * (G.largestLapEigenvalue - G.minDegree) /
+          G.largestLapEigenvalue := by
+  have hmax_pos : 0 < G.largestLapEigenvalue := largestLapEigenvalue_pos_of_ne_bot hG
   refine ⟨hmax_pos, ?_⟩
-  have : Nonempty V := nonempty_of_ne_bot hG
   obtain ⟨S, hS⟩ := G.exists_isNIndepSet_indepNum
   let k : ℝ := S.card
   let n : ℝ := Fintype.card V
@@ -466,17 +469,17 @@ theorem indepNum_le_godsil_newman_bound {V : Type*} [Fintype V]
       exact Finset.sum_le_sum fun u _ ↦ G.minDegree_le_degree u
     dsimp [k]
     exact_mod_cast hnat
-  have hray := G.dotProduct_lapMatrix_mulVec_le_maxLapEigenvalue y
+  have hray := G.dotProduct_mulVec_lapMatrix_le y
   rw [hyy] at hray
-  have h1 : k * (G.minDegree : ℝ) ≤ G.maxLapEigenvalue * (k * (n - k) / n) :=
+  have h1 : k * (G.minDegree : ℝ) ≤ G.largestLapEigenvalue * (k * (n - k) / n) :=
     hdeg_ge.trans hray
-  have h2 : k * (n * (G.minDegree : ℝ)) ≤ k * (G.maxLapEigenvalue * (n - k)) := by
+  have h2 : k * (n * (G.minDegree : ℝ)) ≤ k * (G.largestLapEigenvalue * (n - k)) := by
     have hmul := mul_le_mul_of_nonneg_left h1 hn_pos.le
-    have hcancel : n * (G.maxLapEigenvalue * (k * (n - k) / n)) =
-        k * (G.maxLapEigenvalue * (n - k)) := by
+    have hcancel : n * (G.largestLapEigenvalue * (k * (n - k) / n)) =
+        k * (G.largestLapEigenvalue * (n - k)) := by
       field_simp [hn_pos.ne']
     linarith
-  have h3 : n * (G.minDegree : ℝ) ≤ G.maxLapEigenvalue * (n - k) :=
+  have h3 : n * (G.minDegree : ℝ) ≤ G.largestLapEigenvalue * (n - k) :=
     le_of_mul_le_mul_left h2 hk_pos
   have hk_eq : (G.indepNum : ℝ) = k := by
     dsimp [k]
@@ -485,21 +488,23 @@ theorem indepNum_le_godsil_newman_bound {V : Type*} [Fintype V]
   linarith
 
 /-- **Monotone outward-rounding certificate for Godsil–Newman's bound**: if `G ≠ ⊥` and
-`G.maxLapEigenvalue ≤ M`, then
+`G.largestLapEigenvalue ≤ M`, then
 `(G.indepNum : ℝ) ≤ |V| * (M - δ) / M`. -/
-theorem indepNum_le_godsil_newman_bound_of_le {V : Type*} [Fintype V]
-    {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G ≠ ⊥) {M : ℝ}
-    (hM : G.maxLapEigenvalue ≤ M) :
+theorem indepNum_le_godsil_newman_bound_of_le {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] [Nonempty V] (hG : G ≠ ⊥) {M : ℝ}
+    (hM : G.largestLapEigenvalue ≤ M) :
     (G.indepNum : ℝ) ≤ (Fintype.card V : ℝ) * (M - G.minDegree) / M := by
   obtain ⟨hmax_pos, hbound⟩ := G.indepNum_le_godsil_newman_bound hG
   have hM_pos : 0 < M := hmax_pos.trans_le hM
-  have hfrac : (G.maxLapEigenvalue - G.minDegree) / G.maxLapEigenvalue ≤
+  have hfrac : (G.largestLapEigenvalue - G.minDegree) / G.largestLapEigenvalue ≤
       (M - G.minDegree) / M := by
     rw [div_le_div_iff₀ hmax_pos hM_pos]
     nlinarith [show (0 : ℝ) ≤ G.minDegree from Nat.cast_nonneg _]
   calc (G.indepNum : ℝ)
-      ≤ (Fintype.card V : ℝ) * (G.maxLapEigenvalue - G.minDegree) / G.maxLapEigenvalue := hbound
-    _ = (Fintype.card V : ℝ) * ((G.maxLapEigenvalue - G.minDegree) / G.maxLapEigenvalue) := by
+      ≤ (Fintype.card V : ℝ) * (G.largestLapEigenvalue - G.minDegree) /
+          G.largestLapEigenvalue := hbound
+    _ = (Fintype.card V : ℝ) *
+          ((G.largestLapEigenvalue - G.minDegree) / G.largestLapEigenvalue) := by
         ring
     _ ≤ (Fintype.card V : ℝ) * ((M - G.minDegree) / M) :=
         mul_le_mul_of_nonneg_left hfrac (Nat.cast_nonneg _)
@@ -746,41 +751,14 @@ theorem mem_isolatedVertices_iff [Fintype V] {G : SimpleGraph V} [DecidableRel G
     v ∈ G.isolatedVertices ↔ G.degree v = 0 := by
   simp [isolatedVertices_def]
 
-/-- The set of non-isolated vertices (`G.degree v ≠ 0`) of a finite simple graph `G`. -/
-def nonisolatedSet (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj] : Set V :=
-  {v : V | G.degree v ≠ 0}
-
-/-- Definitional unfolding of `SimpleGraph.nonisolatedSet`. -/
-theorem nonisolatedSet_def (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj] :
-    G.nonisolatedSet = {v : V | G.degree v ≠ 0} :=
-  rfl
-
-/-- Membership characterization for `SimpleGraph.nonisolatedSet`. -/
-@[simp, grind =]
-theorem mem_nonisolatedSet_iff [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj] {v : V} :
-    v ∈ G.nonisolatedSet ↔ G.degree v ≠ 0 :=
-  Iff.rfl
-
-/-- Decidable membership instance for `SimpleGraph.nonisolatedSet`. -/
-instance instDecidablePredMemNonisolatedSet [Fintype V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] : DecidablePred (· ∈ G.nonisolatedSet) :=
-  fun v ↦ inferInstanceAs (Decidable (G.degree v ≠ 0))
-
-/-- `SimpleGraph.nonisolatedSet` coincides with `SimpleGraph.support`. -/
-theorem nonisolatedSet_eq_support [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.nonisolatedSet = G.support := by
-  ext v
-  rw [mem_nonisolatedSet_iff, mem_support, ne_eq, G.degree_eq_zero]
-  exact not_forall_not
-
 /-- **Isolated-vertex decomposition of `SimpleGraph.indepNum`**: every maximum independent set
 contains all isolated vertices together with a maximum independent set of the induced subgraph on
-non-isolated vertices, so
-`G.indepNum = G.isolatedVertices.card + (G.induce G.nonisolatedSet).indepNum`.
+`G.support`, so
+`G.indepNum = G.isolatedVertices.card + (G.induce G.support).indepNum`.
 -/
-theorem indepNum_eq_card_isolated_add_indepNum_induce_nonisolated [Fintype V]
+theorem indepNum_eq_card_isolated_add_indepNum_induce_support [Fintype V]
     (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.indepNum = G.isolatedVertices.card + (G.induce G.nonisolatedSet).indepNum := by
+    G.indepNum = G.isolatedVertices.card + (G.induce G.support).indepNum := by
   classical
   apply le_antisymm
   · obtain ⟨S, hS⟩ := G.exists_isNIndepSet_indepNum
@@ -792,76 +770,66 @@ theorem indepNum_eq_card_isolated_add_indepNum_induce_nonisolated [Fintype V]
       refine Finset.card_le_card fun v hv ↦ ?_
       simp only [S₁, Finset.mem_filter] at hv
       exact mem_isolatedVertices_iff.mpr hv.2
-    let T : Finset G.nonisolatedSet := S₂.subtype (· ∈ G.nonisolatedSet)
+    let T : Finset G.support := S₂.subtype (· ∈ G.support)
     have hT_card : T.card = S₂.card := by
       rw [Finset.card_subtype, Finset.filter_eq_self.mpr]
       intro v hv
       simp only [S₂, Finset.mem_filter] at hv
-      exact mem_nonisolatedSet_iff.mpr hv.2
-    have hT_ind : (G.induce G.nonisolatedSet).IsIndepSet (T : Set G.nonisolatedSet) := by
+      exact (G.degree_pos_iff_mem_support v).mp (Nat.pos_of_ne_zero hv.2)
+    have hT_ind : (G.induce G.support).IsIndepSet (T : Set G.support) := by
       intro u hu v hv huv hadj
       simp only [Finset.mem_coe, T, Finset.mem_subtype, S₂, Finset.mem_filter] at hu hv
       exact hS.isIndepSet hu.1 hv.1 (fun h ↦ huv (Subtype.ext h)) hadj
-    have hS₂ : S₂.card ≤ (G.induce G.nonisolatedSet).indepNum :=
+    have hS₂ : S₂.card ≤ (G.induce G.support).indepNum :=
       hT_card ▸ hT_ind.card_le_indepNum
     rw [← hS.card_eq, ← hpart]
     exact Nat.add_le_add hS₁ hS₂
-  · obtain ⟨T, hT⟩ := (G.induce G.nonisolatedSet).exists_isNIndepSet_indepNum
-    let T' : Finset V := T.map (Function.Embedding.subtype (· ∈ G.nonisolatedSet))
+  · obtain ⟨T, hT⟩ := (G.induce G.support).exists_isNIndepSet_indepNum
+    let T' : Finset V := T.map (Function.Embedding.subtype (· ∈ G.support))
     have hdisj : Disjoint G.isolatedVertices T' := by
       rw [Finset.disjoint_left]
       intro v hv1 hv2
       simp only [T', Finset.mem_map, Function.Embedding.subtype_apply, Subtype.exists] at hv2
       rcases hv2 with ⟨_, hmem, _, rfl⟩
-      exact hmem (mem_isolatedVertices_iff.mp hv1)
+      exact ((G.degree_pos_iff_mem_support _).mpr hmem).ne' (mem_isolatedVertices_iff.mp hv1)
     let S : Finset V := G.isolatedVertices ∪ T'
     have hS_ind : G.IsIndepSet (S : Set V) := by
       intro u hu v hv huv hadj
       simp only [Finset.coe_union, Set.mem_union, Finset.mem_coe, S] at hu hv
-      have hu_deg : G.degree u ≠ 0 := by
-        rw [← G.card_neighborFinset_eq_degree]
-        exact Finset.card_pos.mpr ⟨v, (G.mem_neighborFinset u v).mpr hadj⟩ |>.ne'
-      have hv_deg : G.degree v ≠ 0 := by
-        rw [← G.card_neighborFinset_eq_degree]
-        exact Finset.card_pos.mpr ⟨u, (G.mem_neighborFinset v u).mpr hadj.symm⟩ |>.ne'
+      have hu_deg : G.degree u ≠ 0 :=
+        ((G.degree_pos_iff_mem_support u).mpr hadj.mem_support_left).ne'
+      have hv_deg : G.degree v ≠ 0 :=
+        ((G.degree_pos_iff_mem_support v).mpr hadj.mem_support_right).ne'
       have huT : u ∈ T' := hu.resolve_left fun h ↦ hu_deg (mem_isolatedVertices_iff.mp h)
       have hvT : v ∈ T' := hv.resolve_left fun h ↦ hv_deg (mem_isolatedVertices_iff.mp h)
       simp only [T', Finset.mem_map, Function.Embedding.subtype_apply, Subtype.exists] at huT hvT
       rcases huT with ⟨u', hu_mem, huT, rfl⟩
       rcases hvT with ⟨v', hv_mem, hvT, rfl⟩
       exact hT.isIndepSet huT hvT (fun h ↦ huv (congrArg Subtype.val h)) hadj
-    have hS_card : S.card = G.isolatedVertices.card + (G.induce G.nonisolatedSet).indepNum := by
+    have hS_card : S.card = G.isolatedVertices.card + (G.induce G.support).indepNum := by
       rw [Finset.card_union_of_disjoint hdisj]
       simp [T', hT.card_eq]
     exact hS_card ▸ hS_ind.card_le_indepNum
 
-/-- If `G ≠ ⊥`, the induced subgraph `G.induce G.nonisolatedSet` on the non-isolated vertices
+/-- If `G ≠ ⊥`, the induced subgraph `G.induce G.support` on the non-isolated vertices
 has strictly positive minimum degree. -/
-theorem minDegree_induce_nonisolated_pos_of_ne_bot [Fintype V] {G : SimpleGraph V}
+theorem minDegree_induce_support_pos_of_ne_bot [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (hG : G ≠ ⊥) :
-    0 < (G.induce G.nonisolatedSet).minDegree := by
-  classical
+    0 < (G.induce G.support).minDegree := by
   obtain ⟨u, v, huv⟩ := exists_adj_of_ne_bot hG
-  have hu : u ∈ G.nonisolatedSet := by
-    rw [mem_nonisolatedSet_iff, ← G.card_neighborFinset_eq_degree]
-    exact (Finset.card_pos.mpr ⟨v, (G.mem_neighborFinset u v).mpr huv⟩).ne'
-  have : Nonempty G.nonisolatedSet := ⟨⟨u, hu⟩⟩
-  obtain ⟨w, hw⟩ := (G.induce G.nonisolatedSet).exists_minimal_degree_vertex
-  rw [hw]
-  have hdeg_eq : (G.induce G.nonisolatedSet).degree w = G.degree w.1 :=
-    G.degree_induce_of_neighborSet_subset fun x hx ↦ by
-      rw [mem_nonisolatedSet_iff, ← G.card_neighborFinset_eq_degree]
-      exact (Finset.card_pos.mpr ⟨w.1, (G.mem_neighborFinset x w.1).mpr hx.symm⟩).ne'
-  rw [hdeg_eq]
-  exact Nat.pos_of_ne_zero (mem_nonisolatedSet_iff.mp w.2)
+  have : Nonempty G.support := ⟨⟨u, huv.mem_support_left⟩⟩
+  obtain ⟨w, hw⟩ := (G.induce G.support).exists_minimal_degree_vertex
+  rw [hw, G.degree_induce_support]
+  exact (G.degree_pos_iff_mem_support w.val).mpr w.property
 
-/-- If `G ≠ ⊥`, the induced subgraph `G.induce G.nonisolatedSet` is also non-edgeless. -/
-theorem induce_nonisolated_ne_bot_of_ne_bot [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
-    (hG : G ≠ ⊥) : G.induce G.nonisolatedSet ≠ ⊥ := by
-  have hpos := minDegree_induce_nonisolated_pos_of_ne_bot hG
+/-- If `G ≠ ⊥`, the induced subgraph `G.induce G.support` is also non-edgeless. -/
+theorem induce_support_ne_bot_of_ne_bot {G : SimpleGraph V} (hG : G ≠ ⊥) :
+    G.induce G.support ≠ ⊥ := by
+  obtain ⟨u, v, huv⟩ := exists_adj_of_ne_bot hG
   intro hbot
-  have h0 : (G.induce G.nonisolatedSet).minDegree = 0 := by simp [hbot]
-  omega
+  have hadj : (G.induce G.support).Adj ⟨u, huv.mem_support_left⟩ ⟨v, huv.mem_support_right⟩ := huv
+  rw [hbot] at hadj
+  exact hadj
 
 end IsolatedDecomposition
 
@@ -930,15 +898,15 @@ theorem adjInertiaBound_top_fin_three :
   have hcard : hA.minInertiaCount = 1 := by
     rw [Matrix.IsHermitian.minInertiaCount_def]
     have hpos : #{i : Fin 3 | 0 ≤ hA.eigenvalues i} = 1 := by
-      rw [hA.card_eigenvalues_eq_card_eigenvalues₀ (fun x ↦ 0 ≤ x), Finset.card_filter,
-        ← Equiv.sum_comp (finCongr (Fintype.card_fin 3)).symm]
+      rw [← Fintype.card_subtype, hA.card_eigenvalues_eq_card_eigenvalues₀ (fun x ↦ 0 ≤ x),
+        Finset.card_filter, ← Equiv.sum_comp (finCongr (Fintype.card_fin 3)).symm]
       change ∑ i : Fin 3,
           (if 0 ≤ hA.eigenvalues₀ (Fin.cast (Fintype.card_fin 3).symm i) then 1 else 0) = 1
       simp only [he, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       norm_num
     have hneg : #{i : Fin 3 | hA.eigenvalues i ≤ 0} = 2 := by
-      rw [hA.card_eigenvalues_eq_card_eigenvalues₀ (fun x ↦ x ≤ 0), Finset.card_filter,
-        ← Equiv.sum_comp (finCongr (Fintype.card_fin 3)).symm]
+      rw [← Fintype.card_subtype, hA.card_eigenvalues_eq_card_eigenvalues₀ (fun x ↦ x ≤ 0),
+        Finset.card_filter, ← Equiv.sum_comp (finCongr (Fintype.card_fin 3)).symm]
       change ∑ i : Fin 3,
           (if hA.eigenvalues₀ (Fin.cast (Fintype.card_fin 3).symm i) ≤ 0 then 1 else 0) = 2
       simp only [he, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
@@ -992,25 +960,25 @@ private lemma charpoly_top_fin_three_normLap :
           18 * X * (2 * C (1 / 2 : ℝ)) ^ 2 := by rw [h2]; ring
     _ = 8 * ((X - 3 * C (1 / 2 : ℝ)) * (X - 3 * C (1 / 2 : ℝ)) * X) := by ring
 
-/-- On `K₃ = (⊤ : SimpleGraph (Fin 3))`, `minDegree = 2`, `maxLapEigenvalue = 3`,
+/-- On `K₃ = (⊤ : SimpleGraph (Fin 3))`, `minDegree = 2`, `largestLapEigenvalue = 3`,
 `maxNormLapEigenvalue = 3 / 2`, and both the Godsil–Newman and Harant–Richter ratio bounds evaluate
 tightly to `1 = K₃.indepNum`. -/
 theorem godsil_newman_and_harant_richter_top_fin_three :
     let G : SimpleGraph (Fin 3) := ⊤
     G.minDegree = 2 ∧
-      G.maxLapEigenvalue = 3 ∧
+      G.largestLapEigenvalue = 3 ∧
       G.maxNormLapEigenvalue = 3 / 2 ∧
-      (Fintype.card (Fin 3) : ℝ) * (G.maxLapEigenvalue - G.minDegree) / G.maxLapEigenvalue =
-        (G.indepNum : ℝ) ∧
+      (Fintype.card (Fin 3) : ℝ) * (G.largestLapEigenvalue - G.minDegree) /
+          G.largestLapEigenvalue = (G.indepNum : ℝ) ∧
       (2 * (G.edgeFinset.card : ℝ) / (G.minDegree : ℝ)) *
           ((G.maxNormLapEigenvalue - 1) / G.maxNormLapEigenvalue) = (G.indepNum : ℝ) := by
   intro G
   have hmin : G.minDegree = 2 := by simp [G, minDegree_top]
   have hind : G.indepNum = 1 := indepNum_top_fin_three
-  have hLmax : G.maxLapEigenvalue = 3 := by
+  have hLmax : G.largestLapEigenvalue = 3 := by
     have hL := eigenvalues₀_fin_three_eq (G.isHermitian_lapMatrix ℝ)
       (by norm_num) (by norm_num) charpoly_top_fin_three_lap
-    rw [G.maxLapEigenvalue_def, dite_eq_left_of_eq_true (eq_true Fintype.card_pos)]
+    rw [G.largestLapEigenvalue_def, G.lapEigenvalues_def]
     exact hL 0
   have hNmax : G.maxNormLapEigenvalue = 3 / 2 := by
     have hN := eigenvalues₀_fin_three_eq G.isHermitian_normLapMatrix
@@ -1029,13 +997,13 @@ theorem godsil_newman_and_harant_richter_top_fin_three :
 /-- Non-vacuity and sharpness witness for isolated-vertex decomposition and `G ≠ ⊥` Haemers
 extension on `Fin 3`: the single-edge graph `K₂ ⊔ K₁` has `G ≠ ⊥`, `G.minDegree = 0` (so
 positive-minimum-degree bounds do not apply directly), `G.isolatedVertices = {2}`, positive minimum
-degree `(G.induce G.nonisolatedSet).minDegree = 1`, `G.indepNum = 2`, and `G.adjInertiaBound = 2`.
+degree `(G.induce G.support).minDegree = 1`, `G.indepNum = 2`, and `G.adjInertiaBound = 2`.
 -/
 theorem isolated_decomposition_fin_three_witness :
     let G : SimpleGraph (Fin 3) :=
       SimpleGraph.fromRel (fun i j : Fin 3 ↦ (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0))
     G ≠ ⊥ ∧ G.minDegree = 0 ∧ G.isolatedVertices = {2} ∧
-      0 < (G.induce G.nonisolatedSet).minDegree ∧
+      0 < (G.induce G.support).minDegree ∧
       G.indepNum = 2 ∧ G.adjInertiaBound = 2 := by
   classical
   intro G
@@ -1076,8 +1044,8 @@ theorem isolated_decomposition_fin_three_witness :
   have hmin0 : G.minDegree = 0 := by
     rw [minDegree_eq_zero_iff]
     exact ⟨2, by rw [← G.degree_eq_zero]; exact hdeg2⟩
-  have hsub_pos : 0 < (G.induce G.nonisolatedSet).minDegree :=
-    minDegree_induce_nonisolated_pos_of_ne_bot hne_bot
+  have hsub_pos : 0 < (G.induce G.support).minDegree :=
+    minDegree_induce_support_pos_of_ne_bot hne_bot
   have hchar : (G.adjMatrix ℝ).charpoly =
       (X - C (1 : ℝ)) * (X - C (0 : ℝ)) * (X - C (-1 : ℝ)) := by
     have hA : G.adjMatrix ℝ = Matrix.of ![![(0 : ℝ), 1, 0], ![1, 0, 0], ![0, 0, 0]] := by
@@ -1092,15 +1060,15 @@ theorem isolated_decomposition_fin_three_witness :
   have hinertia : G.adjInertiaBound = 2 := by
     rw [G.adjInertiaBound_def, Matrix.IsHermitian.minInertiaCount_def]
     have hpos : #{i : Fin 3 | 0 ≤ hA.eigenvalues i} = 2 := by
-      rw [hA.card_eigenvalues_eq_card_eigenvalues₀ (fun x ↦ 0 ≤ x), Finset.card_filter,
-        ← Equiv.sum_comp (finCongr (Fintype.card_fin 3)).symm]
+      rw [← Fintype.card_subtype, hA.card_eigenvalues_eq_card_eigenvalues₀ (fun x ↦ 0 ≤ x),
+        Finset.card_filter, ← Equiv.sum_comp (finCongr (Fintype.card_fin 3)).symm]
       change ∑ i : Fin 3,
           (if 0 ≤ hA.eigenvalues₀ (Fin.cast (Fintype.card_fin 3).symm i) then 1 else 0) = 2
       simp only [he, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       norm_num
     have hneg : #{i : Fin 3 | hA.eigenvalues i ≤ 0} = 2 := by
-      rw [hA.card_eigenvalues_eq_card_eigenvalues₀ (fun x ↦ x ≤ 0), Finset.card_filter,
-        ← Equiv.sum_comp (finCongr (Fintype.card_fin 3)).symm]
+      rw [← Fintype.card_subtype, hA.card_eigenvalues_eq_card_eigenvalues₀ (fun x ↦ x ≤ 0),
+        Finset.card_filter, ← Equiv.sum_comp (finCongr (Fintype.card_fin 3)).symm]
       change ∑ i : Fin 3,
           (if hA.eigenvalues₀ (Fin.cast (Fintype.card_fin 3).symm i) ≤ 0 then 1 else 0) = 2
       simp only [he, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]

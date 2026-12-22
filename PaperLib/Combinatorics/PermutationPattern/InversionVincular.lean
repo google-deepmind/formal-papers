@@ -30,6 +30,12 @@ evaluations for their enumerative distributions.
   `countAdjEqual_add_two_succ`, `countPosAdjEqual_add_two_zero`, `countAvoidsVincular011_add_two`,
   `countPosAdjEqual_add_two_succ`, `intCast_countPosAdjEqual_add_two`: counting arrays,
   monotonicity, exact recurrences (including the unified `ℤ`-recurrence), and small evaluations.
+
+## References
+
+* Shuzhen Lv, Philip B. Zhang, *Joint equidistributions of mesh patterns 123 and 321 with
+  symmetric and minus-antipodal shadings*, arXiv:2501.00357 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -315,7 +321,7 @@ instance instDecidableAvoidsVincular011 (e : InversionSequence n) :
 /-- `e` contains `0\underline{11}` iff `posAdjEqualCount e > 0`. -/
 theorem containsVincular011_iff_posAdjEqualCount_pos (e : InversionSequence n) :
     ContainsVincular011 e ↔ 0 < posAdjEqualCount e := by
-  rw [posAdjEqualCount_def, Finset.card_pos, Finset.nonempty_iff_ne_empty, ne_eq,
+  rw [posAdjEqualCount_def, Finset.card_pos, ← Finset.ne_empty_iff_nonempty, ne_eq,
     Finset.eq_empty_iff_forall_notMem]; push Not
   refine ⟨fun ⟨i, j, hj, _, hlt, heq⟩ ↦ ⟨j, mem_posAdjEqualIndices.mpr ⟨hj, by omega, heq⟩⟩, ?_⟩
   rintro ⟨j, hj⟩; rcases mem_posAdjEqualIndices.mp hj with ⟨h, hpos, heq⟩

@@ -42,6 +42,11 @@ for a mixed graph `X : MixedGraph V` on an arbitrary vertex type `V : Type*`:
   `MixedGraph.mixedEgirth_ofOrientedDigraph`
 - `MixedGraph.mixedEgirth_directedTriangle`, `MixedGraph.mixedEgirth_mixedTriangle`,
   `MixedGraph.isMixedAcyclic_singleArcPair`
+
+## References
+
+* Geoffrey Exoo, *A Mixed Graph Achieving A Moore-like Bound*, arXiv:2206.07153 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -538,11 +543,11 @@ theorem exists_isMixedCycle_length_eq_mixedEgirth_of_ne_top {X : MixedGraph V}
     ∃ (v : V) (c : ArrowWalk X.toDigraph.AdjHom v v),
       X.IsMixedCycle c ∧ (c.length : ℕ∞) = X.mixedEgirth := by
   let S := Σ v : V, {c : ArrowWalk X.toDigraph.AdjHom v v // X.IsMixedCycle c}
-  have heg : X.mixedEgirth = ⨅ x : S, (x.2.1.length : ℕ∞) := by
+  have heg : X.mixedEgirth = ⨅ x : S, (x.2.val.length : ℕ∞) := by
     simp only [mixedEgirth_def, iInf_sigma', iInf_subtype', S]
   rw [heg] at h ⊢
   have : Nonempty S := ENat.iInf_natCast_ne_top.mp h
-  obtain ⟨⟨v, c, hc⟩, hlen⟩ := ENat.exists_eq_iInf (fun x : S ↦ (x.2.1.length : ℕ∞))
+  obtain ⟨⟨v, c, hc⟩, hlen⟩ := ENat.exists_eq_iInf (fun x : S ↦ (x.2.val.length : ℕ∞))
   exact ⟨v, c, hc, hlen⟩
 
 /-- For `n : ℕ`, `X.mixedEgirth ≤ n` holds if and only if `X` contains a mixed cycle of length at

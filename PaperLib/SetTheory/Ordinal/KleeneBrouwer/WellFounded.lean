@@ -135,20 +135,20 @@ theorem wellFounded_kleeneBrouwerRelAt_iff {α : Type u} [LT α] {T : Set (List 
   constructor
   · intro hWF
     have h_sub : ∀ u : List α, Acc (kleeneBrouwerRelAt T σ) u →
-        ∀ hu : u ∈ S, Acc (fun x y : S ↦ kleeneBrouwerLT x.1 y.1) ⟨u, hu⟩ := by
+        ∀ hu : u ∈ S, Acc (fun x y : S ↦ kleeneBrouwerLT x.val y.val) ⟨u, hu⟩ := by
       intro u hacc
       induction hacc with
       | intro u _ ih =>
-        exact fun hu ↦ Acc.intro (r := fun x y : S ↦ kleeneBrouwerLT x.1 y.1) ⟨u, hu⟩
-          (fun x hlt ↦ ih x.1 ⟨x.2, hlt⟩ x.2)
+        exact fun hu ↦ Acc.intro (r := fun x y : S ↦ kleeneBrouwerLT x.val y.val) ⟨u, hu⟩
+          (fun x hlt ↦ ih x.val ⟨x.property, hlt⟩ x.property)
     exact ⟨fun ⟨u, hu⟩ ↦ h_sub u (hWF.apply u) hu⟩
   · intro hWF
-    have h_mem : ∀ x : S, Acc (fun u v : S ↦ kleeneBrouwerLT u.1 v.1) x →
-        Acc (kleeneBrouwerRelAt T σ) x.1 := by
+    have h_mem : ∀ x : S, Acc (fun u v : S ↦ kleeneBrouwerLT u.val v.val) x →
+        Acc (kleeneBrouwerRelAt T σ) x.val := by
       intro x hacc
       induction hacc with
       | intro x _ ih =>
-        exact Acc.intro x.1 (fun u ⟨hu, hlt⟩ ↦ ih ⟨u, hu⟩ hlt)
+        exact Acc.intro x.val (fun u ⟨hu, hlt⟩ ↦ ih ⟨u, hu⟩ hlt)
     exact ⟨fun v ↦ Acc.intro v (fun u ⟨hu, _⟩ ↦ h_mem ⟨u, hu⟩ (hWF.apply ⟨u, hu⟩))⟩
 
 /-- At the root prefix $[]$, `List.kleeneBrouwerRelAt T []` is well-founded if and only if
@@ -164,7 +164,7 @@ theorem not_hasInfiniteBranch_of_wellFoundedOn_kleeneBrouwerLT {α : Type u} [Pr
     {T : Set (List α)} (hWF : T.WellFoundedOn kleeneBrouwerLT) : ¬ HasInfiniteBranch T := by
   rintro ⟨f, hf⟩
   let s : ℕ → T := fun n ↦ ⟨List.ofFn (fun i : Fin n ↦ f i), hf n⟩
-  have hs : ∀ n : ℕ, kleeneBrouwerLT (s (n + 1)).1 (s n).1 := by
+  have hs : ∀ n : ℕ, kleeneBrouwerLT (s (n + 1)).val (s n).val := by
     intro n
     dsimp only [s]
     rw [List.ofFn_succ', List.concat_eq_append]
@@ -182,13 +182,13 @@ theorem IsSeqTree.wellFoundedOn_kleeneBrouwerLT_of_not_hasInfiniteBranch {α : T
   by_contra h_not_acc
   let stepFn : {σ : List α // σ ∈ T ∧ ¬ Acc (kleeneBrouwerRelAt T σ) []} →
       {σ : List α // σ ∈ T ∧ ¬ Acc (kleeneBrouwerRelAt T σ) []} := fun s ↦
-      let h := hT.exists_append_singleton_not_acc_kleeneBrouwerRelAt s.2.2
-      ⟨s.1 ++ [Classical.choose h], (Classical.choose_spec h).1, (Classical.choose_spec h).2⟩
+      let h := hT.exists_append_singleton_not_acc_kleeneBrouwerRelAt s.property.2
+      ⟨s.val ++ [Classical.choose h], (Classical.choose_spec h).1, (Classical.choose_spec h).2⟩
   let seq : ℕ → {σ : List α // σ ∈ T ∧ ¬ Acc (kleeneBrouwerRelAt T σ) []} :=
     fun n ↦ Nat.rec ⟨[], hT.nil_mem, h_not_acc⟩ (fun _ s ↦ stepFn s) n
   let f : ℕ → α := fun n ↦
-    Classical.choose (hT.exists_append_singleton_not_acc_kleeneBrouwerRelAt (seq n).2.2)
-  have h_seq_eq : ∀ n : ℕ, (seq n).1 = List.ofFn (fun i : Fin n ↦ f i) := by
+    Classical.choose (hT.exists_append_singleton_not_acc_kleeneBrouwerRelAt (seq n).property.2)
+  have h_seq_eq : ∀ n : ℕ, (seq n).val = List.ofFn (fun i : Fin n ↦ f i) := by
     intro n
     induction n with
     | zero => rfl
@@ -197,7 +197,7 @@ theorem IsSeqTree.wellFoundedOn_kleeneBrouwerLT_of_not_hasInfiniteBranch {α : T
       exact congrArg (· ++ [f n]) ih
   refine h_no_branch ⟨f, fun n ↦ ?_⟩
   rw [← h_seq_eq n]
-  exact (seq n).2.1
+  exact (seq n).property.1
 
 /-- **Kleene–Brouwer Theorem**: over any well-ordered alphabet `α`, for any sequence tree
 $T \subseteq \mathrm{List}\;\alpha$, the restriction of the Kleene–Brouwer order
@@ -232,7 +232,7 @@ theorem exists_not_hasInfiniteBranch_and_not_wellFoundedOn_kleeneBrouwerLT
     exact List.cons_ne_nil a (List.replicate n a) hn.symm
   · intro hWF
     let s : ℕ → T := fun n ↦ ⟨List.replicate (n + 1) a, n, rfl⟩
-    have hstep (n : ℕ) : kleeneBrouwerLT (s (n + 1)).1 (s n).1 := by
+    have hstep (n : ℕ) : kleeneBrouwerLT (s (n + 1)).val (s n).val := by
       dsimp [s]
       rw [List.replicate_succ']
       exact kleeneBrouwerLT_append_singleton (List.replicate (n + 1) a) a

@@ -29,6 +29,11 @@ null and $k$-nilpotent semigroups, ideal extensions by null semigroups, and band
   `Semigroup.IsRectangularBand`, `Semigroup.LeftZeroSemigroup`, `Semigroup.RightZeroSemigroup`,
   `Semigroup.isRectangularBand_iff_isBand_and_mul_middle`,
   `Semigroup.IsBand.comm_iff_hasUniqueInverses`, `Semigroup.IsRectangularBand.mulEquivProd`.
+
+## References
+
+* Jorge Almeida, Ondřej Klíma, *Binary patterns in the Prouhet-Thue-Morse sequence*,
+  arXiv:1904.07137 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -268,7 +273,7 @@ variable {S T : Type*} [Semigroup S] [Semigroup T] {I : Set S} (hI : IsTwoSidedI
 def reesLift (f : S →ₙ* T) (hf : ∀ x ∈ I, ∀ y ∈ I, f x = f y) : ReesQuotient hI →ₙ* T :=
   ⟨fun q ↦ Con.liftOn q f fun _ _ hab ↦
     (reesCon_iff.mp hab).elim (fun e ↦ e ▸ rfl) fun ⟨a, b⟩ ↦ hf _ a _ b,
-   fun q₁ q₂ ↦ Quotient.inductionOn₂' q₁ q₂ fun x y ↦ map_mul f x y⟩
+   fun q₁ q₂ ↦ Quotient.inductionOn₂ q₁ q₂ fun x y ↦ map_mul f x y⟩
 
 @[simp, grind =] theorem reesLift_reesMk (f : S →ₙ* T) (hf : ∀ x ∈ I, ∀ y ∈ I, f x = f y)
     (x : S) : reesLift hI f hf (reesMk hI x) = f x := rfl
@@ -285,37 +290,38 @@ theorem reesLift_unique (f : S →ₙ* T) (hf : ∀ x ∈ I, ∀ y ∈ I, f x = 
 $S$ constant on $I$. -/
 def reesLiftEquiv : (ReesQuotient hI →ₙ* T) ≃ {f : S →ₙ* T // ∀ x ∈ I, ∀ y ∈ I, f x = f y} :=
   ⟨fun g ↦ ⟨g.comp (reesMk hI), fun _ hx _ hy ↦ congrArg g (reesMk_eq_of_mem hx hy)⟩,
-   fun f ↦ reesLift hI f.1 f.2, fun g ↦ (reesLift_unique hI _ _ g rfl).symm,
-   fun f ↦ Subtype.ext (reesLift_comp_reesMk hI f.1 f.2)⟩
+   fun f ↦ reesLift hI f.val f.property, fun g ↦ (reesLift_unique hI _ _ g rfl).symm,
+   fun f ↦ Subtype.ext (reesLift_comp_reesMk hI f.val f.property)⟩
 
 @[simp, grind =] theorem coe_reesLiftEquiv_apply (g : ReesQuotient hI →ₙ* T) (x : S) :
     ((reesLiftEquiv hI g : S →ₙ* T) x) = g (reesMk hI x) := rfl
 
 @[simp, grind =] theorem reesLiftEquiv_symm_apply
     (f : {f : S →ₙ* T // ∀ x ∈ I, ∀ y ∈ I, f x = f y}) :
-    (reesLiftEquiv hI).symm f = reesLift hI f.1 f.2 := rfl
+    (reesLiftEquiv hI).symm f = reesLift hI f.val f.property := rfl
 
 /-- For nonempty $I$, homomorphisms $S / I \to T$ sending $0_I \mapsto z$ correspond bijectively
 to homomorphisms $S \to T$ constant with value $z$ on $I$. -/
 def reesLiftZeroEquiv (hne : I.Nonempty) (z : T) :
     {g : ReesQuotient hI →ₙ* T // g (reesZero hI hne) = z} ≃
       {f : S →ₙ* T // ∀ x ∈ I, f x = z} :=
-  ⟨fun g ↦ ⟨g.1.comp (reesMk hI), fun _ hx ↦
-     (congrArg g.1 (reesMk_eq_reesZero_of_mem hne hx)).trans g.2⟩,
-   fun f ↦ ⟨reesLift hI f.1 fun _ hx _ hy ↦ (f.2 _ hx).trans (f.2 _ hy).symm, f.2 _ hne.some_mem⟩,
+  ⟨fun g ↦ ⟨g.val.comp (reesMk hI), fun _ hx ↦
+     (congrArg g.val (reesMk_eq_reesZero_of_mem hne hx)).trans g.property⟩,
+   fun f ↦ ⟨reesLift hI f.val fun _ hx _ hy ↦ (f.property _ hx).trans
+       (f.property _ hy).symm, f.property _ hne.some_mem⟩,
    fun g ↦ Subtype.ext (reesLift_unique hI _
-     (fun _ hx _ hy ↦ congrArg g.1 (reesMk_eq_of_mem hx hy)) g.1 rfl).symm,
-   fun f ↦ Subtype.ext (reesLift_comp_reesMk hI f.1
-     fun _ hx _ hy ↦ (f.2 _ hx).trans (f.2 _ hy).symm)⟩
+     (fun _ hx _ hy ↦ congrArg g.val (reesMk_eq_of_mem hx hy)) g.val rfl).symm,
+   fun f ↦ Subtype.ext (reesLift_comp_reesMk hI f.val
+     fun _ hx _ hy ↦ (f.property _ hx).trans (f.property _ hy).symm)⟩
 
 private noncomputable def reesQuotientEquivOption (hne : I.Nonempty) :
     Option (Iᶜ : Set S) ≃ ReesQuotient hI :=
-  Equiv.ofBijective (fun o ↦ o.elim (reesZero hI hne) fun x ↦ reesMk hI x.1)
+  Equiv.ofBijective (fun o ↦ o.elim (reesZero hI hne) fun x ↦ reesMk hI x.val)
     ⟨fun a b h ↦ match a, b with
       | none, none => rfl
-      | none, some y => (y.2 ((reesMk_eq_reesZero_iff hne).mp h.symm)).elim
-      | some x, none => (x.2 ((reesMk_eq_reesZero_iff hne).mp h)).elim
-      | some x, some _ => congrArg some (Subtype.ext ((reesMk_eq_iff_of_notMem x.2).mp h)),
+      | none, some y => (y.property ((reesMk_eq_reesZero_iff hne).mp h.symm)).elim
+      | some x, none => (x.property ((reesMk_eq_reesZero_iff hne).mp h)).elim
+      | some x, some _ => congrArg some (Subtype.ext ((reesMk_eq_iff_of_notMem x.property).mp h)),
      fun q ↦ q.inductionOn fun x ↦ (Classical.em (x ∈ I)).elim
        (fun hx ↦ ⟨none, (reesMk_eq_reesZero_of_mem hne hx).symm⟩) fun hx ↦ ⟨some ⟨x, hx⟩, rfl⟩⟩
 
@@ -473,7 +479,7 @@ theorem subsemigroupPow_le (T : Subsemigroup S) (n : ℕ+) : subsemigroupPow T n
   setMulPow_subset_subsemigroup Set.Subset.rfl n
 
 private lemma setMulPow_closure_subset (F : Set S) (n : ℕ+) :
-    setMulPow (Subsemigroup.closure F : Set S) n ⊆ ⋃ L : {L : ℕ+ // n ≤ L}, setMulPow F L.1 :=
+    setMulPow (Subsemigroup.closure F : Set S) n ⊆ ⋃ L : {L : ℕ+ // n ≤ L}, setMulPow F L.val :=
   PNat.recOn n (fun _ hx ↦ let ⟨L, hL⟩ := mem_closure_iff_exists_setMulPow.mp hx
       Set.mem_iUnion.mpr ⟨⟨L, (PNat.coe_le_coe _ _).mp L.pos⟩, hL⟩)
     fun _ ih _ hx ↦ by
@@ -673,9 +679,9 @@ theorem IsNilpotentSemigroup.finite_of_isMulFG [IsMulFG S] (hS : IsNilpotentSemi
       (setMulPow_mono (Set.subset_univ F) m hm)))
 
 private lemma val_mul_finMonogenic_one {k : ℕ+} (a b : FinMonogenic k 1) :
-    (a * b).val.1 = min (a.val.1 + b.val.1 + 1) ((k : ℕ) - 1) := by
+    (a * b).val.val = min (a.val.val + b.val.val + 1) ((k : ℕ) - 1) := by
   rw [FinMonogenic.val_mul, finMonogenicClamp_def]
-  have hmod : (a.val.1 + b.val.1 + 1 - ((k : ℕ) - 1)) % ((1 : ℕ+) : ℕ) = 0 := Nat.mod_one _
+  have hmod : (a.val.val + b.val.val + 1 - ((k : ℕ) - 1)) % ((1 : ℕ+) : ℕ) = 0 := Nat.mod_one _
   split_ifs with hlt
   · exact (min_eq_left (Nat.le_of_lt hlt)).symm
   · rw [hmod, Nat.add_zero]; exact (min_eq_right (Nat.le_of_not_lt hlt)).symm
@@ -685,15 +691,15 @@ theorem isNilpotentOfClass_finMonogenic_one (k : ℕ+) : IsNilpotentOfClass (Fin
   have := k.pos; have h1 : ((1 : ℕ+) : ℕ) = 1 := rfl
   refine ⟨⟨⟨(k : ℕ) - 1, by rw [h1]; omega⟩⟩, ?_⟩
   have hmin : ∀ n : ℕ+, ∀ y ∈ setMulPow (Set.univ : Set (FinMonogenic k 1)) n,
-      min ((n : ℕ) - 1) ((k : ℕ) - 1) ≤ y.val.1 := fun n ↦
+      min ((n : ℕ) - 1) ((k : ℕ) - 1) ≤ y.val.val := fun n ↦
     PNat.recOn n (fun _ _ ↦ Nat.zero_le _) fun m ih _ hy ↦ by
       rcases mem_setMulPow_succ_iff.mp hy with ⟨a, ha, _, _, rfl⟩
       have := ih a ha; have := m.pos; rw [val_mul_finMonogenic_one]
       have hs : ((m + 1 : ℕ+) : ℕ) - 1 = (m : ℕ) := by rw [PNat.add_coe, h1]; omega
       rw [hs]; omega
   intro x hx; have hge := hmin k x hx; rw [min_self] at hge
-  have : x.val.1 < (k : ℕ) + ((1 : ℕ+) : ℕ) - 1 := x.val.2
-  exact FinMonogenic.ext (Fin.ext (by change x.val.1 = (k : ℕ) - 1; omega))
+  have : x.val.val < (k : ℕ) + ((1 : ℕ+) : ℕ) - 1 := x.val.isLt
+  exact FinMonogenic.ext (Fin.ext (by change x.val.val = (k : ℕ) - 1; omega))
 
 /-- `Semigroup.FinMonogenic 2 1` is a null semigroup. -/
 theorem isNullSemigroup_finMonogenic_two_one : IsNullSemigroup (FinMonogenic 2 1) :=
@@ -702,7 +708,7 @@ theorem isNullSemigroup_finMonogenic_two_one : IsNullSemigroup (FinMonogenic 2 1
 /-- `Semigroup.FinMonogenic 2 1` is nontrivial. -/
 theorem nontrivial_finMonogenic_two_one : Nontrivial (FinMonogenic 2 1) :=
   ⟨⟨FinMonogenic.gen, ⟨⟨1, by decide⟩⟩, fun h ↦ by
-    have := congrArg (fun a : FinMonogenic 2 1 ↦ a.val.1) h; simp [FinMonogenic.val_gen] at this⟩⟩
+    have := congrArg (fun a : FinMonogenic 2 1 ↦ a.val.val) h; simp [FinMonogenic.val_gen] at this⟩⟩
 
 /-- For nonempty $I \subseteq S$, $S$ is an ideal extension of $I$ by a null semigroup iff $I$ is a
 two-sided ideal containing every product $x y$ ($x, y \in S$). -/
@@ -895,7 +901,7 @@ $x \mapsto (x e, e x)$ with inverse $(a, b) \mapsto a b$. -/
 def IsRectangularBand.mulEquivProd (hS : IsRectangularBand S) (e : S) :
     S ≃* leftMulSubsemigroup e × rightMulSubsemigroup e where
   toFun x := (⟨x * e, x, rfl⟩, ⟨e * x, x, rfl⟩)
-  invFun p := p.1.1 * p.2.1
+  invFun p := p.1.val * p.2.val
   left_inv x := by change (x * e) * (e * x) = x; rw [← mul_assoc, mul_assoc x, hS.isBand e, hS x e]
   right_inv := by
     rintro ⟨⟨_, x, rfl⟩, ⟨_, y, rfl⟩⟩; refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
@@ -916,7 +922,7 @@ def IsRectangularBand.mulEquivProd (hS : IsRectangularBand S) (e : S) :
 
 @[simp, grind =] theorem IsRectangularBand.mulEquivProd_symm_apply (hS : IsRectangularBand S)
     (e : S) (p : leftMulSubsemigroup e × rightMulSubsemigroup e) :
-    (hS.mulEquivProd e).symm p = p.1.1 * p.2.1 := rfl
+    (hS.mulEquivProd e).symm p = p.1.val * p.2.val := rfl
 end RectangularBandStructure
 end Bands
 
@@ -936,7 +942,7 @@ theorem exists_nontrivial_ideal_and_reesQuotient_witnesses :
   have hne : I.Nonempty := ⟨Multiplicative.ofAdd 2, show (2 : ℕ) ≤ 2 from le_rfl⟩
   let e : Bool ≃ (Iᶜ : Set (Multiplicative ℕ)) :=
     ⟨fun b ↦ ⟨Multiplicative.ofAdd (if b then 1 else 0), by cases b <;> simp [I]⟩,
-     fun x ↦ Multiplicative.toAdd x.1 == 1, fun b ↦ by cases b <;> rfl,
+     fun x ↦ Multiplicative.toAdd x.val == 1, fun b ↦ by cases b <;> rfl,
      fun ⟨x, hx⟩ ↦ Subtype.ext (Multiplicative.toAdd.injective (by
        simp only [Set.mem_compl_iff, I, Set.mem_ofPred_eq, not_le] at hx
        rcases Nat.le_one_iff_eq_zero_or_eq_one.mp (Nat.lt_succ_iff.mp hx) with h | h <;> simp [h]))⟩
@@ -967,7 +973,7 @@ theorem exists_nontrivial_nilpotent_and_band_witnesses :
         ¬ IsBand (FinMonogenic 2 1)) := by
   have hzmod : IsBand (ZMod 2) := fun x ↦ by revert x; decide
   refine ⟨⟨fun ⟨_, _, hab⟩ ↦ by
-      have hv := congrArg (fun u : FinMonogenic 2 1 ↦ u.val.1) hab
+      have hv := congrArg (fun u : FinMonogenic 2 1 ↦ u.val.val) hab
       simp only [val_mul_finMonogenic_one, FinMonogenic.val_gen, PNat.val_ofNat] at hv; omega,
       ⟨FinMonogenic.gen, FinMonogenic.gen, rfl⟩⟩,
     ⟨isNullSemigroup_finMonogenic_two_one, nontrivial_finMonogenic_two_one,
@@ -980,9 +986,9 @@ theorem exists_nontrivial_nilpotent_and_band_witnesses :
       (hR (⟨true⟩, ⟨true⟩) (⟨false⟩, ⟨false⟩))) (by decide),
     hzmod, hzmod.comm_iff_hasUniqueInverses.mp mul_comm,
     fun h ↦ by have h1 : (1 : ZMod 2) * 0 * 1 = 1 := h 1 0; revert h1; decide, fun h ↦ by
-      have hv := congrArg (fun u : FinMonogenic 2 1 ↦ u.val.1) (h FinMonogenic.gen)
+      have hv := congrArg (fun u : FinMonogenic 2 1 ↦ u.val.val) (h FinMonogenic.gen)
       simp only [val_mul_finMonogenic_one, FinMonogenic.val_gen, PNat.val_ofNat] at hv; omega⟩
-  · have hv := congrArg (fun u : FinMonogenic 3 1 ↦ u.val.1)
+  · have hv := congrArg (fun u : FinMonogenic 3 1 ↦ u.val.val)
       ((hz FinMonogenic.gen FinMonogenic.gen).trans
         (hz (FinMonogenic.gen * FinMonogenic.gen) FinMonogenic.gen).symm)
     simp only [val_mul_finMonogenic_one, FinMonogenic.val_gen, PNat.val_ofNat] at hv; omega

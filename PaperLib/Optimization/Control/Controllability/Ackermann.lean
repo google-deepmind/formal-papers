@@ -58,6 +58,11 @@ coordinates, and continuous Ackermann feedback on general parameter spaces:
 * `Matrix.ackermannFeedback_shift_fin_two_rat`,
   `Matrix.not_exists_feedback_charpoly_of_uncontrollable`,
   `Matrix.continuous_ackermannFeedback_fin_two_real_witness`.
+
+## References
+
+* Michael Schönlein, *Feedback equivalence and uniform ensemble reachability*, arXiv:2106.00658
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

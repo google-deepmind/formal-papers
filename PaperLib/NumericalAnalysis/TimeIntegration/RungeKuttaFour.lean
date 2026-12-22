@@ -48,6 +48,12 @@ scheme for ordinary differential equations on real modules and seminormed spaces
   identities.
 - `norm_rk4Increment_sub_le`, `norm_rk4Step_sub_le`, `norm_rk4Trajectory_sub_le`: sharp one-step
   and multi-step Lipschitz stability bounds on real seminormed spaces.
+
+## References
+
+* Beatrice Ghitti, Eleuterio F. Toro, Lucas O. Müller, *Nonlinear lumped-parameter models for
+  blood flow simulations in networks of vessels*, arXiv:2201.01617 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

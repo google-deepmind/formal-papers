@@ -3,7 +3,11 @@ module
 public import Mathlib.MeasureTheory.Measure.FiniteMeasurePi
 public import Mathlib.Probability.Moments.Variance
 
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Moving Block Bootstrap Laws, Edge Weights, and Conditional Moments

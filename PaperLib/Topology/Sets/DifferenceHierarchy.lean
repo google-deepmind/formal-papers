@@ -91,6 +91,8 @@ complementing `PaperLib.Topology.Sets.Constructible`:
   `ISBN 0-387-94374-9`.
 * R. Engelking, *General Topology*, 2nd ed., Heldermann Verlag, Berlin, 1989,
   `ISBN 3-88538-006-4` (Zbl 0684.54001).
+* Siddharth Namachivayam, *Topological Semantics for Common Inductive Knowledge*,
+  arXiv:2602.06927 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -596,17 +598,17 @@ theorem IsDiffClopen.preimage {n : ℕ} {s : Set Y} (hs : IsDiffClopen n s) {f :
 /-- Restriction to an arbitrary subspace preserves $n$-openness. -/
 theorem IsDiffOpen.subtype_preimage {n : ℕ} {s : Set X} (hs : IsDiffOpen n s) (E : Set X) :
     IsDiffOpen n (((↑) : E → X) ⁻¹' s) :=
-  hs.preimage continuous_subtype_val
+  hs.preimage continuous_subtypeVal
 
 /-- Restriction to an arbitrary subspace preserves $n$-closedness. -/
 theorem IsDiffClosed.subtype_preimage {n : ℕ} {s : Set X} (hs : IsDiffClosed n s) (E : Set X) :
     IsDiffClosed n (((↑) : E → X) ⁻¹' s) :=
-  hs.preimage continuous_subtype_val
+  hs.preimage continuous_subtypeVal
 
 /-- Restriction to an arbitrary subspace preserves $n$-clopenness. -/
 theorem IsDiffClopen.subtype_preimage {n : ℕ} {s : Set X} (hs : IsDiffClopen n s) (E : Set X) :
     IsDiffClopen n (((↑) : E → X) ⁻¹' s) :=
-  hs.preimage continuous_subtype_val
+  hs.preimage continuous_subtypeVal
 
 /-- Every $(n + 1)$-open set $W \subseteq X$ is locally $n$-closed around each $w \in W$: there
 exists an open neighborhood $E$ of $w$ such that $W$ restricts to an $n$-closed subset of $E$. -/
@@ -618,7 +620,7 @@ theorem IsDiffOpen.inter_open_isDiffClosed_subtype {n : ℕ} {W : Set X}
   refine ⟨O 0, hO_open 0, nestedDiff_subset_head O hw, ?_⟩
   rw [isDiffClosed_iff]
   refine ⟨fun j ↦ ((↑) : O 0 → X) ⁻¹' O j.succ,
-    fun j ↦ (hO_open j.succ).preimage continuous_subtype_val,
+    fun j ↦ (hO_open j.succ).preimage continuous_subtypeVal,
     fun _ _ hij ↦ preimage_mono ((nestedDiff_antitone_succ hO_anti) hij), ?_⟩
   rw [← preimage_nestedDiff]
   ext ⟨x, hx0⟩
@@ -630,7 +632,7 @@ theorem isDiffOpen_subtype_open_to_ambient {n : ℕ} {E : Set X} (hE : IsOpen E)
     (hU : IsDiffOpen n U) : IsDiffOpen n (((↑) : E → X) '' U) := by
   rcases hU with ⟨O, hO_open, hO_anti, rfl⟩
   refine ⟨fun j ↦ ((↑) : E → X) '' O j,
-    fun j ↦ hE.isOpenMap_subtype_val _ (hO_open j),
+    fun j ↦ hE.isOpenMap_subtypeVal _ (hO_open j),
     fun _ _ hij ↦ image_mono (hO_anti hij), ?_⟩
   exact image_nestedDiff_of_injective Subtype.coe_injective O
 
@@ -741,8 +743,8 @@ theorem exists_family_isDiffOpen_two_iff_exists_family_isDiffOpen {X : Type u}
     exact ⟨I, F, fun i ↦ (hF i).mono (Nat.succ_le_succ hn), rfl⟩
   · rintro ⟨I, F, hF, rfl⟩
     choose U hU_diff hU_eq using fun i ↦ isDiffOpen_eq_biUnion_two (hF i)
-    refine ⟨I × {k : Fin (n + 1) // Even k.val}, fun p ↦ U p.1 p.2.1,
-      fun p ↦ hU_diff p.1 p.2.1, ?_⟩
+    refine ⟨I × {k : Fin (n + 1) // Even k.val}, fun p ↦ U p.1 p.2.val,
+      fun p ↦ hU_diff p.1 p.2.val, ?_⟩
     ext x
     simp only [mem_iUnion]
     constructor

@@ -34,7 +34,7 @@ graphs (`Digraph V`) on arbitrary and finite vertex types, building on
 4. **Open quadratic lower-bound conjecture on bounded-degeneracy classes**:
    `Digraph.BoundedDegeneracyOrientedLowerBoundConjecture` (Clow and Stacho, 2026).
 
-### Boundary regimes (`\label{rem:digraph_two_dipath_boundaries}`)
+### Boundary regimes
 Any $2$-dipath coloring forces `D.IsOriented` (since a self-loop or symmetric $2$-cycle gives a
 $2$-dipath from a vertex to itself), so every non-oriented digraph has
 `twoDipathEchromaticNumber = ⊤` (with `.toNat = 0`). All `ℕ`-valued formulas are guarded by
@@ -54,6 +54,11 @@ $2$-dipath from a vertex to itself), so every non-oriented digraph has
   `Digraph.separation_twoDipathNotOrientedExample`,
   `Digraph.exists_fin_two_twoDipathColoring_boundary_witnesses`
 - `Digraph.BoundedDegeneracyOrientedLowerBoundConjecture`
+
+## References
+
+* Alexander Clow, Ladislav Stacho, *Oriented Colouring Graphs of Bounded Degree and Degeneracy*,
+  arXiv:2304.09320 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,7 +112,7 @@ theorem IsTwoDipathColoring.isAcyclicColoring {D : Digraph V} {c : V → α}
     (hc : D.IsTwoDipathColoring c) : D.IsAcyclicColoring c := by
   intro a; rw [isAcyclic_iff]; intro x hx
   obtain ⟨y, hxy, -⟩ := TransGen.head'_iff.mp hx
-  exact hc.ne_of_adj (induce_adj.mp hxy) (x.2.trans y.2.symm)
+  exact hc.ne_of_adj (induce_adj.mp hxy) (x.property.trans y.property.symm)
 
 /-- The undirected $2$-dipath graph (directed square) of a digraph `D`: distinct vertices `u ≠ v`
 are adjacent when joined by an arc or by a directed $2$-path in either direction. -/
@@ -158,7 +163,7 @@ theorem IsTwoDipathColoring.anti {D₁ D₂ : Digraph V} (hle : D₁ ≤ D₂) {
   hc.comp_hom ⟨_root_.id, fun huv ↦ hle huv⟩
 
 theorem IsTwoDipathColoring.induce {D : Digraph V} {c : V → α} (hc : D.IsTwoDipathColoring c)
-    (S : Set V) : (D.induce S).IsTwoDipathColoring (fun x : S ↦ c x.1) :=
+    (S : Set V) : (D.induce S).IsTwoDipathColoring (fun x : S ↦ c x.val) :=
   hc.comp_hom ⟨Subtype.val, fun h ↦ induce_adj.mp h⟩
 
 theorem IsTwoDipathColoring.of_copy {D₁ : Digraph U} {D₂ : Digraph V} (f : D₁.Copy D₂)
@@ -249,7 +254,7 @@ theorem TwoDipathColorable.anti {D₁ D₂ : Digraph V} (hle : D₁ ≤ D₂) {n
 
 theorem TwoDipathColorable.induce {D : Digraph V} {n : ℕ} (h : D.TwoDipathColorable n)
     (S : Set V) : (D.induce S).TwoDipathColorable n :=
-  let ⟨c, hc⟩ := h; ⟨fun x ↦ c x.1, hc.induce S⟩
+  let ⟨c, hc⟩ := h; ⟨fun x ↦ c x.val, hc.induce S⟩
 
 theorem TwoDipathColorable.of_copy {D₁ : Digraph U} {D₂ : Digraph V} (f : D₁.Copy D₂) {n : ℕ}
     (h : D₂.TwoDipathColorable n) : D₁.TwoDipathColorable n := h.of_hom f.toHom
@@ -695,7 +700,7 @@ theorem separation_twoDipathNotOrientedExample :
   have hle : (twoDipathNotOrientedExample.induce Comp.carrier).orientedChromaticNumber ≤ 3 := by
     have hcomp_or := isOriented_twoDipathNotOrientedExample.induce Comp.carrier
     rcases wcc_subset_inl_or_inr Comp with hinl | hinr
-    · have hex : ∀ x : Comp.carrier, ∃ u : Fin 3, x.1 = .inl u := fun x ↦ hinl x.1 x.2
+    · have hex : ∀ x : Comp.carrier, ∃ u : Fin 3, x.val = .inl u := fun x ↦ hinl x.val x.property
       let φ : (twoDipathNotOrientedExample.induce Comp.carrier).Hom
           (ofLinearOrder (inferInstance : LinearOrder (Fin 3))) :=
         ⟨fun x ↦ (hex x).choose, fun {x y} hxy ↦ by
@@ -705,7 +710,7 @@ theorem separation_twoDipathNotOrientedExample :
         (isTournament_ofLinearOrder _).isOriented φ).trans_eq
         (by simpa using (isTournament_ofLinearOrder
           (inferInstance : LinearOrder (Fin 3))).orientedChromaticNumber_eq_card)
-    · have hex : ∀ x : Comp.carrier, ∃ w : Fin 4, x.1 = .inr w := fun x ↦ hinr x.1 x.2
+    · have hex : ∀ x : Comp.carrier, ∃ w : Fin 4, x.val = .inr w := fun x ↦ hinr x.val x.property
       let φ : (twoDipathNotOrientedExample.induce Comp.carrier).Hom dipathFinFour :=
         ⟨fun x ↦ (hex x).choose, fun {x y} hxy ↦ by
           have hadj := induce_adj.mp hxy; rw [(hex x).choose_spec, (hex y).choose_spec] at hadj

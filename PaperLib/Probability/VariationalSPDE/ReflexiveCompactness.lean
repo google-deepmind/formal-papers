@@ -4,6 +4,8 @@ public import PaperLib.Probability.VariationalSPDE.ProgressiveMeasure
 public import TauCeti.MeasureTheory.Function.Lp.Dual
 
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ScalarTests
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Reflexive Bochner Weak Sequential Compactness
@@ -37,42 +39,43 @@ private lemma exists_diagonal_subseq {P : ℕ → (ℕ → ℕ) → Prop}
     exact ⟨ψ, hψ⟩
   let build : ℕ → { φ : ℕ → ℕ // StrictMono φ } :=
     Nat.rec ⟨id, strictMono_id⟩ fun k prev ↦
-      let next := hstep k prev.1 prev.2
-      ⟨prev.1 ∘ next.1, prev.2.comp next.2.1⟩
-  have hbuild_P : ∀ k, P k (build (k + 1)).1 := fun k ↦ (hstep k (build k).1 (build k).2).2.2
-  have hsub : ∀ a b, a ≤ b → ∃ τ : ℕ → ℕ, StrictMono τ ∧ (build b).1 = (build a).1 ∘ τ := by
+      let next := hstep k prev.val prev.property
+      ⟨prev.val ∘ next.val, prev.property.comp next.property.1⟩
+  have hbuild_P : ∀ k, P k (build (k + 1)).val :=
+      fun k ↦ (hstep k (build k).val (build k).property).property.2
+  have hsub : ∀ a b, a ≤ b → ∃ τ : ℕ → ℕ, StrictMono τ ∧ (build b).val = (build a).val ∘ τ := by
     intro a b hab
     induction hab with
     | refl => exact ⟨id, strictMono_id, rfl⟩
     | @step m _ ih =>
       obtain ⟨τ, hτ, hEq⟩ := ih
-      let next := hstep m (build m).1 (build m).2
-      refine ⟨τ ∘ next.1, hτ.comp next.2.1, ?_⟩
+      let next := hstep m (build m).val (build m).property
+      refine ⟨τ ∘ next.val, hτ.comp next.property.1, ?_⟩
       funext n
-      exact congrArg (· (next.1 n)) hEq
-  let φ : ℕ → ℕ := fun n ↦ (build (n + 1)).1 n
+      exact congrArg (· (next.val n)) hEq
+  let φ : ℕ → ℕ := fun n ↦ (build (n + 1)).val n
   have hφ_strict : StrictMono φ := by
     refine strictMono_nat_of_lt_succ fun n ↦ ?_
-    let next := hstep (n + 1) (build (n + 1)).1 (build (n + 1)).2
-    have hge : n + 1 ≤ next.1 (n + 1) := next.2.1.id_le (n + 1)
-    have hlt : n < next.1 (n + 1) := Nat.lt_of_lt_of_le (Nat.lt_succ_self n) hge
-    exact (build (n + 1)).2 hlt
+    let next := hstep (n + 1) (build (n + 1)).val (build (n + 1)).property
+    have hge : n + 1 ≤ next.val (n + 1) := next.property.1.id_le (n + 1)
+    have hlt : n < next.val (n + 1) := Nat.lt_of_lt_of_le (Nat.lt_succ_self n) hge
+    exact (build (n + 1)).property hlt
   refine ⟨φ, hφ_strict, fun k ↦ hshift k φ k ?_⟩
-  have htail_ex : ∀ n : ℕ, ∃ m : ℕ, φ (n + k) = (build (k + 1)).1 m := by
+  have htail_ex : ∀ n : ℕ, ∃ m : ℕ, φ (n + k) = (build (k + 1)).val m := by
     intro n
     obtain ⟨τ, _, hτ⟩ := hsub (k + 1) (n + k + 1) (by omega)
     exact ⟨τ (n + k), by
-      change (build (n + k + 1)).1 (n + k) = _
+      change (build (n + k + 1)).val (n + k) = _
       rw [hτ]; rfl⟩
   choose τ hτ_eq using htail_ex
   have hτ_strict : StrictMono τ := by
     intro a b hab
     have hlt : φ (a + k) < φ (b + k) := hφ_strict (Nat.add_lt_add_right hab k)
     rw [hτ_eq a, hτ_eq b] at hlt
-    exact (build (k + 1)).2.lt_iff_lt.mp hlt
-  have hfun : (fun n ↦ φ (n + k)) = (build (k + 1)).1 ∘ τ := funext hτ_eq
+    exact (build (k + 1)).property.lt_iff_lt.mp hlt
+  have hfun : (fun n ↦ φ (n + k)) = (build (k + 1)).val ∘ τ := funext hτ_eq
   rw [hfun]
-  exact hcomp k (build (k + 1)).1 τ hτ_strict (hbuild_P k)
+  exact hcomp k (build (k + 1)).val τ hτ_strict (hbuild_P k)
 
 private lemma ae_le_of_forall_setIntegral_le {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
     {f g : α → ℝ} (hf : Integrable f μ) (hg : Integrable g μ)
@@ -136,7 +139,7 @@ private lemma tendsto_integral_mul_of_tendsto_weak_lp {α : Type*} {mα : Measur
       (𝓝 (toWeakSpace ℝ (Lp ℝ p μ) x))) (v : Lp ℝ q μ) :
     Tendsto (fun n ↦ ∫ a, v a * u n a ∂μ) atTop (𝓝 (∫ a, v a * x a ∂μ)) := by
   let φ : StrongDual ℝ (Lp ℝ p μ) := MeasureTheory.Lp.toDual ℝ μ q p v
-  have h := (tendsto_toWeakSpace_iff_forall_dual.mp hlim) φ
+  have h := (TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp hlim) φ
   simpa only [φ, MeasureTheory.Lp.toDual_apply] using h
 
 private lemma holder_enorm_apply_le {α E : Type*} {mα : MeasurableSpace α} {μ : Measure α}
@@ -214,7 +217,7 @@ theorem exists_subseq_tendsto_weak_bochner {α E : Type*} {mα : MeasurableSpace
   let hconj_pq : pE.HolderConjugate qE := ennreal_holderConjugate_of_real hp rfl
   let _ : qE.HolderConjugate pE := hconj_pq.symm
   have hu_lp : ∀ n, MemLp (u n) pE μ := fun n ↦
-    memLp_iff.mpr ((hu_bd n).trans_lt ENNReal.ofReal_lt_top)
+    memLp_iff_eLpNorm_of_isFiniteMeasure.mpr ((hu_bd n).trans_lt ENNReal.ofReal_lt_top)
   have hcomp_memLp : ∀ (φ₀ : StrongDual ℝ E) (n : ℕ), MemLp (fun x ↦ φ₀ (u n x)) pE μ :=
     fun φ₀ n ↦ ((hu_lp n).norm.const_mul ‖φ₀‖).mono'
       (φ₀.continuous.comp_stronglyMeasurable (hu_sm n)).aestronglyMeasurable
@@ -603,7 +606,8 @@ theorem exists_subseq_tendsto_weak_bochner {α E : Type*} {mα : MeasurableSpace
     · exact ⟨0, fun h ↦ (hx h).elim, fun _ ↦ rfl⟩
   choose u_lim hu_lim_good hu_lim_bad using hu_lim_ex
   have hu_lim_sm : StronglyMeasurable u_lim := by
-    refine stronglyMeasurable_of_forall_dual fun ψ ↦ ?_
+    refine (TauCeti.stronglyMeasurable_iff_isSeparable_scalar_tests (𝕜 := ℝ) u_lim).mpr
+      ⟨.of_separableSpace _, fun ψ ↦ ?_⟩
     have hfun : (fun x ↦ ψ (u_lim x)) = fun x ↦ Φ_fun x ψ := by
       ext x
       by_cases hx : x ∈ Ω_good
@@ -629,7 +633,8 @@ theorem exists_subseq_tendsto_weak_bochner {α E : Type*} {mα : MeasurableSpace
       rw [← ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top hNorm_lp)]
       exact ENNReal.ofReal_le_ofReal (by rwa [← Lp.norm_def])
     exact hle.trans (hnorm_eq ▸ hlp_le)
-  have hu_lim_lp : MemLp u_lim pE μ := memLp_iff.mpr (hu_lim_bd.trans_lt ENNReal.ofReal_lt_top)
+  have hu_lim_lp : MemLp u_lim pE μ :=
+    memLp_iff_eLpNorm_of_isFiniteMeasure.mpr (hu_lim_bd.trans_lt ENNReal.ofReal_lt_top)
   have hweak_qComb : ∀ (l : List (ℚ × ℕ)) (S : Set α), MeasurableSet S →
       Tendsto (fun n ↦ ∫ x in S, qComb l (u (φ n) x) ∂μ) atTop
         (𝓝 (∫ x in S, qComb l (u_lim x) ∂μ)) := by

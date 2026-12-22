@@ -8,7 +8,7 @@ public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
 import Mathlib.NumberTheory.Harmonic.ZetaAsymp
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import Mathlib.NumberTheory.LSeries.Linearity
-import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Dirichlet Series of Ramanujan's Trigonometric Sums in Modulus and Shift Variables
@@ -102,7 +102,7 @@ theorem isMultiplicative_complexSigma (w : ℂ) : (complexSigma w).IsMultiplicat
   have hpw : pw.IsMultiplicative := by
     rw [IsMultiplicative.iff_ne_zero]
     refine ⟨by simp [pw], fun {m n} hm hn _ ↦ ?_⟩
-    simp [pw, hm, hn, mul_ne_zero hm hn, Nat.cast_mul, Complex.natCast_mul_natCast_cpow]
+    simp [pw, hm, hn, mul_ne_zero hm hn, Nat.cast_mul, Complex.natCast_mul_cpow]
   have heq : complexSigma w = (ζ : ArithmeticFunction ℂ) * pw := by
     ext m
     rw [complexSigma_apply, coe_zeta_mul_apply]

@@ -35,6 +35,11 @@ prime `p`, reflection symmetry under $x \mapsto 1 - x$, and `[2]_p`-cycle shift 
   `PaperLib.Polynomial.fpIntegral_two_X_pow_add_prime_sub_one_one_sub_pow`,
   `PaperLib.Polynomial.fpIntegral_two_X_pow_one_sub_pow_eq_zero_of_add_lt`,
   `PaperLib.Polynomial.fpIntegral_two_X_pow_one_sub_pow_eq`: `[2]_p`-cycle reductions and vanishing.
+
+## References
+
+* Alexander Varchenko, *Notes on $2D$ $\mathbb F_p$-Selberg integrals*, arXiv:2409.08442 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

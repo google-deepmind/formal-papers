@@ -36,6 +36,12 @@ exact power-weight constant evaluations and sharp two-weight Hardy inequalities 
 - `MeasureTheory.euclidean_lintegral_radialHardyOp_rpow_mul_le`
 - `MeasureTheory.euclidean_radialHardyBradleyConst_sq`
 - `MeasureTheory.euclidean_lintegral_radialHardyOp_sq_mul_le`
+
+## References
+
+* Michael Ruzhansky, Anjali Shriwastawa, Bankteshwar Tiwari, *Hardy inequalities on metric
+  measure spaces, IV: The case $p=1$*, arXiv:2212.07236 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -54,7 +60,7 @@ noncomputable def addHaarPolarDecomposition {E : Type*} [NormedAddCommGroup E] [
     (fun r (u : sphere (0 : E) 1) ↦ a + r • (u : E))
     (fun r _ ↦ ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)))
     (continuous_id.dist continuous_const).measurable (fun _ ↦ dist_nonneg)
-    (fun _ ↦ (continuous_const.add (continuous_const.smul continuous_subtype_val)).measurable)
+    (fun _ ↦ (continuous_const.add (continuous_const.smul continuous_subtypeVal)).measurable)
     (fun hr u ↦ by
       rw [dist_eq_norm, add_sub_cancel_left, norm_smul, norm_eq_of_mem_sphere u, mul_one,
         Real.norm_of_nonneg hr.le])
@@ -64,7 +70,7 @@ noncomputable def addHaarPolarDecomposition {E : Type*} [NormedAddCommGroup E] [
       have hm : Measurable (fun p : ℝ × sphere (0 : E) 1 ↦
           φ (a + p.1 • (p.2 : E)) * ENNReal.ofReal (p.1 ^ (Module.finrank ℝ E - 1))) :=
         (hφ.comp (continuous_const.add
-          (continuous_fst.smul (continuous_subtype_val.comp continuous_snd))).measurable).mul
+          (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd))).measurable).mul
           (ENNReal.measurable_ofReal.comp (measurable_fst.pow_const _))
       exact hm.lintegral_prod_right'.aemeasurable)
     (fun {φ} hφ ↦ by
@@ -79,7 +85,7 @@ noncomputable def addHaarPolarDecomposition {E : Type*} [NormedAddCommGroup E] [
             · exact lintegral_congr_ae (ae_of_all _ fun _ ↦ lintegral_congr fun _ ↦ mul_comm _ _)
             · exact ((ENNReal.measurable_ofReal.comp (measurable_snd.pow_const _)).mul
                 (hφ.comp (continuous_const.add
-                  (continuous_snd.smul (continuous_subtype_val.comp
+                  (continuous_snd.smul (continuous_subtypeVal.comp
                     continuous_fst))).measurable)).aemeasurable)
     (fun {R} hR ↦ by
       have hbd : ∫⁻ r in Ioo 0 R, ∫⁻ _, ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) ∂μ.toSphere ≤
@@ -105,7 +111,7 @@ theorem addHaarPolarDecomposition_radialWeight {E : Type*} [NormedAddCommGroup E
   have h2 (x : E) : (addHaarPolarDecomposition μ a).jacobian r x =
       ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) := rfl
   have hm : Measurable (fun u : sphere (0 : E) 1 ↦ a + r • (u : E)) :=
-    (continuous_const.add (continuous_const.smul continuous_subtype_val)).measurable
+    (continuous_const.add (continuous_const.smul continuous_subtypeVal)).measurable
   rw [RadialPolarDecomposition.radialWeight_def, h1]
   simp_rw [h2]
   rw [lintegral_const, Measure.map_apply hm MeasurableSet.univ, preimage_univ]
@@ -249,7 +255,7 @@ theorem euclidean_radialHardyEndpointConst_rpow {d : ℕ} (hd : 0 < d) {q : ℝ}
       ← ENNReal.ofReal_mul (Real.rpow_nonneg (inv_pos.mpr hR).le _),
       Real.inv_rpow hR.le, inv_mul_cancel₀ (Real.rpow_pos_of_pos hR _).ne', ENNReal.ofReal_one,
       mul_one]
-  refine le_antisymm (iSup_le fun R ↦ (hconst R.1 R.2).le) ?_
+  refine le_antisymm (iSup_le fun R ↦ (hconst R.val R.property).le) ?_
   exact le_trans (hconst 1 one_pos).ge (mul_le_radialHardyEndpointConst _ _ one_pos)
 
 /-- Sharp Euclidean endpoint (`p = 1`) power-weight Hardy inequality on
@@ -371,7 +377,7 @@ theorem euclidean_radialHardyBradleyConst_sq {d : ℕ} (hd : 0 < d) :
       ← ENNReal.ofReal_mul (mul_nonneg (Real.rpow_nonneg hR.le _) (by norm_num)),
       hmul, ← ENNReal.ofReal_rpow_of_pos (by norm_num : (0 : ℝ) < 2⁻¹), ← ENNReal.rpow_mul]
     norm_num
-  refine le_antisymm (iSup_le fun R ↦ (hconst R.1 R.2).le) ?_
+  refine le_antisymm (iSup_le fun R ↦ (hconst R.val R.property).le) ?_
   exact le_trans (hconst 1 one_pos).ge (mul_le_radialHardyBradleyConst _ _ one_pos)
 
 /-- Sharp Euclidean `p = q = 2` Bradley Hardy inequality on `EuclideanSpace ℝ (Fin d)` (`0 < d`). -/

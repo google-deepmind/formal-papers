@@ -45,6 +45,12 @@ $\mathrm{tr}(\vee^k A) = h_k(T_{0,0}, \dots, T_{n-1,n-1})$ for complex square ma
   `SymmetricPower.trace_map_fin_two_upperTriangular_witness`: Schur upper-triangular eigenvalue
   formula for traces of symmetric tensor powers of complex matrices and concrete $2 \times 2$
   non-normal verification.
+
+## References
+
+* H. A. Issa, B. Mourad, H. Abbas, *New applications to combinatorics and invariant matrix norms
+  of an integral representation of natural powers of the numerical values*, arXiv:2106.03810
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -278,7 +284,7 @@ section TraceFormulas
 private lemma sigma_path_ext {ι : Type*} {r : ℕ} {a c₁ c₂ : ι}
     {y₁ : { y : Fin (r + 1) → ι // y 0 = a ∧ y (Fin.last r) = c₁ }}
     {y₂ : { y : Fin (r + 1) → ι // y 0 = a ∧ y (Fin.last r) = c₂ }}
-    (hc : c₁ = c₂) (hy : ∀ j : Fin (r + 1), y₁.1 j = y₂.1 j) :
+    (hc : c₁ = c₂) (hy : ∀ j : Fin (r + 1), y₁.val j = y₂.val j) :
     (⟨c₁, y₁⟩ : Σ c : ι, { y : Fin (r + 1) → ι // y 0 = a ∧ y (Fin.last r) = c }) = ⟨c₂, y₂⟩ := by
   subst hc
   congr 1
@@ -288,7 +294,7 @@ private lemma sum_prod_cycle_matrix_eq_trace {K ι : Type*} [CommRing K]
     [Fintype ι] [DecidableEq ι] (M : Matrix ι ι K) :
     ∀ (r : ℕ) (a b : ι),
       (∑ x : { x : Fin (r + 1) → ι // x 0 = a ∧ x (Fin.last r) = b },
-        ∏ j : Fin r, M (x.1 j.castSucc) (x.1 j.succ)) =
+        ∏ j : Fin r, M (x.val j.castSucc) (x.val j.succ)) =
         (M ^ r) a b := by
   intro r
   induction r with
@@ -300,11 +306,11 @@ private lemma sum_prod_cycle_matrix_eq_trace {K ι : Type*} [CommRing K]
         { default := ⟨fun _ ↦ a, rfl, rfl⟩
           uniq := fun x ↦ Subtype.ext <| funext fun j ↦ by
             rw [Fin.fin_one_eq_zero j]
-            exact x.2.1 }
+            exact x.property.1 }
       rw [Fintype.sum_unique]
       simp
     · have hempty : IsEmpty { x : Fin 1 → ι // x 0 = a ∧ x (Fin.last 0) = b } :=
-        ⟨fun x ↦ hab (x.2.1.symm.trans x.2.2)⟩
+        ⟨fun x ↦ hab (x.property.1.symm.trans x.property.2)⟩
       rw [pow_zero, Matrix.one_apply_ne hab]
       exact @Fintype.sum_empty { x : Fin 1 → ι // x 0 = a ∧ x (Fin.last 0) = b } K _ _ hempty _
   | succ r ih =>
@@ -312,23 +318,23 @@ private lemma sum_prod_cycle_matrix_eq_trace {K ι : Type*} [CommRing K]
     rw [pow_succ, Matrix.mul_apply]
     let e : { x : Fin (r + 2) → ι // x 0 = a ∧ x (Fin.last (r + 1)) = b } ≃
         Σ c : ι, { y : Fin (r + 1) → ι // y 0 = a ∧ y (Fin.last r) = c } :=
-      { toFun := fun x ↦ ⟨x.1 (Fin.last r).castSucc,
-          ⟨fun j ↦ x.1 j.castSucc, by simp [x.2.1], rfl⟩⟩
-        invFun := fun ⟨c, y⟩ ↦ ⟨Fin.snoc y.1 b,
-          by simp [y.2.1], by simp⟩
+      { toFun := fun x ↦ ⟨x.val (Fin.last r).castSucc,
+          ⟨fun j ↦ x.val j.castSucc, by simp [x.property.1], rfl⟩⟩
+        invFun := fun ⟨c, y⟩ ↦ ⟨Fin.snoc y.val b,
+          by simp [y.property.1], by simp⟩
         left_inv := fun x ↦ Subtype.ext <| funext fun j ↦ by
           cases j using Fin.lastCases with
-          | last => simpa using x.2.2.symm
+          | last => simpa using x.property.2.symm
           | cast j => simp
         right_inv := fun ⟨c, y⟩ ↦
-          sigma_path_ext (by simp [y.2.2]) fun j ↦ by simp }
+          sigma_path_ext (by simp [y.property.2]) fun j ↦ by simp }
     refine (Fintype.sum_equiv e _
-      (fun p ↦ (∏ j : Fin r, M (p.2.1 j.castSucc) (p.2.1 j.succ)) * M p.1 b)
+      (fun p ↦ (∏ j : Fin r, M (p.2.val j.castSucc) (p.2.val j.succ)) * M p.1 b)
       fun x ↦ ?_).trans ?_
     · simp only [e, Equiv.coe_fn_mk, Fin.prod_univ_castSucc]
       congr 1
-      change M (x.1 (Fin.last r).castSucc) (x.1 (Fin.last (r + 1))) = _
-      rw [x.2.2]
+      change M (x.val (Fin.last r).castSucc) (x.val (Fin.last (r + 1))) = _
+      rw [x.property.2]
     · rw [Fintype.sum_sigma]
       refine Finset.sum_congr rfl fun c _ ↦ ?_
       rw [← ih a c, Finset.sum_mul]
@@ -343,7 +349,7 @@ private lemma sum_prod_cycle_eq_trace_pow {K ι : Type*} [CommRing K]
   let e : (Fin (r + 1) → ι) ≃
       Σ p : ι × ι, { x : Fin (r + 1) → ι // x 0 = p.1 ∧ x (Fin.last r) = p.2 } :=
     { toFun := fun x ↦ ⟨(x 0, x (Fin.last r)), ⟨x, rfl, rfl⟩⟩
-      invFun := fun p ↦ p.2.1
+      invFun := fun p ↦ p.2.val
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨a, b⟩, x⟩ ↦ by
         rcases x with ⟨x, hx0, hxl⟩
@@ -351,7 +357,7 @@ private lemma sum_prod_cycle_eq_trace_pow {K ι : Type*} [CommRing K]
         subst hx0 hxl
         rfl }
   refine (Fintype.sum_equiv e _
-    (fun q ↦ (∏ j : Fin r, M (q.2.1 j.castSucc) (q.2.1 j.succ)) * M q.1.2 q.1.1)
+    (fun q ↦ (∏ j : Fin r, M (q.2.val j.castSucc) (q.2.val j.succ)) * M q.1.2 q.1.1)
     fun x ↦ ?_).trans ?_
   · simp only [e, Equiv.coe_fn_mk, Fin.prod_univ_castSucc]
     have hidx : ∀ j : Fin r,
@@ -399,12 +405,12 @@ private lemma sum_prod_perm_eq_prod_trace_pow {K α ι : Type*} [CommRing K]
       (fun s : Finset Q ↦ s.val.map fun c ↦ Fintype.card { i : α // q i = c }) h2)))
   rw [hparts, Multiset.map_map, Function.comp_def, ← Finset.prod_eq_multiset_prod]
   let eW : (α → ι) ≃ (∀ c : Q, { i : α // q i = c } → ι) :=
-    { toFun := fun w c i ↦ w i.1
+    { toFun := fun w c i ↦ w i.val
       invFun := fun u i ↦ u (q i) ⟨i, rfl⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun u ↦ funext fun c ↦ funext fun ⟨i, hi⟩ ↦ by subst hi; rfl }
   let stepMap (c : Q) (i : { i : α // q i = c }) : { i : α // q i = c } :=
-    ⟨σ i.1, (hq_σ i.1).trans i.2⟩
+    ⟨σ i.val, (hq_σ i.val).trans i.property⟩
   refine (Fintype.sum_equiv eW _
     (fun u ↦ ∏ c : Q, ∏ i : { i : α // q i = c }, M (u c i) (u c (stepMap c i)))
     fun w ↦ by
@@ -509,7 +515,7 @@ theorem trace_map_fintype_eq_sum_partition {K ι : Type u} {V : Type v}
       LinearMap.comp_apply, LinearMap.smul_apply, map_smul]
     change (k.factorial : K)⁻¹ • toTensorPower K ι V (⨂ₛ[K] i, y i) = _
     rw [toTensorPower_tprod]
-    simp only [LinearMap.smul_apply, LinearMap.sum_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.smul_apply, LinearMap.sum_apply, LinearEquiv.coe_toLinearMap,
       PiTensorProduct.reindex_tprod]
     congr 1
     exact (Equiv.sum_comp (Equiv.inv (Equiv.Perm ι)) fun σ ↦ ⨂ₜ[K] i, y (σ i)).symm
@@ -545,7 +551,7 @@ theorem trace_map_fintype_eq_sum_partition {K ι : Type u} {V : Type v}
           (T ∘ₗ (PiTensorProduct.reindex K (fun _ : ι ↦ V) σ).toLinearMap)) w w =
           ∏ i : ι, Mᵀ (w i) (w (σ i)) := by
       intro w
-      rw [LinearMap.toMatrix_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      rw [LinearMap.toMatrix_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         Basis.piTensorProduct_apply, PiTensorProduct.reindex_tprod]
       have hT_tprod : T (⨂ₜ[K] i, b (w (σ.symm i))) = ⨂ₜ[K] i, f (b (w (σ.symm i))) :=
         PiTensorProduct.map_tprod (fun _ : ι ↦ f) (fun i ↦ b (w (σ.symm i)))

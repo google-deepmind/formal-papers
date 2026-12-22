@@ -8,12 +8,12 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.Topology.Algebra.UnitaryGroup
 
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.InnerProductSpace.Orthonormal
-import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Matrix.Normal
@@ -55,6 +55,8 @@ establishes smooth coordinate differentiation of one-parameter subgroups $s \map
 
 * E. S. Meckes (2019), *The Random Matrix Theory of the Classical Compact Groups*, Cambridge Tracts
   in Mathematics 218, Cambridge University Press, Chapter 5, doi:10.1017/9781108303453.
+* Shima Bab Hadiashar, Ashwin Nayak, *On the Entanglement Cost of One-Shot Compression*,
+  arXiv:1905.02110 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,6 +187,11 @@ traceless. -/
 def IsSUAlg {m : ℕ} (X : Matrix (Fin m) (Fin m) ℂ) : Prop :=
   Xᴴ = -X ∧ X.trace = 0
 
+/-- Characterization of `IsSUAlg X` as `Xᴴ = -X ∧ X.trace = 0`. -/
+theorem isSUAlg_iff {m : ℕ} {X : Matrix (Fin m) (Fin m) ℂ} :
+    IsSUAlg X ↔ Xᴴ = -X ∧ X.trace = 0 :=
+  Iff.rfl
+
 theorem isSUAlg_zero (m : ℕ) : IsSUAlg (0 : Matrix (Fin m) (Fin m) ℂ) :=
   ⟨by simp, by simp⟩
 
@@ -228,6 +235,11 @@ noncomputable def suSubmodule (m : ℕ) :
     rw [map_smul]
     exact isSUAlg_smul c hv
 
+/-- Membership characterization for `suSubmodule m`. -/
+theorem mem_suSubmodule_iff {m : ℕ} {v : EuclideanSpace ℝ (Fin m × Fin m × Bool)} :
+    v ∈ suSubmodule m ↔ IsSUAlg ((suFrobEquiv m).symm v) :=
+  Iff.rfl
+
 private noncomputable def uSubmodule (m : ℕ) :
     Submodule ℝ (EuclideanSpace ℝ (Fin m × Fin m × Bool)) where
   carrier := {v | ((suFrobEquiv m).symm v)ᴴ = -((suFrobEquiv m).symm v)}
@@ -258,7 +270,7 @@ noncomputable def suE (m : ℕ) (a : Fin (Module.finrank ℝ (suSubmodule m))) :
 
 theorem isSUAlg_suE (m : ℕ) (a : Fin (Module.finrank ℝ (suSubmodule m))) :
     IsSUAlg (suE m a) :=
-  (suBasis m a).2
+  (suBasis m a).property
 
 theorem suFrobEquiv_suE (m : ℕ) (a : Fin (Module.finrank ℝ (suSubmodule m))) :
     suFrobEquiv m (suE m a) = (suBasis m a : EuclideanSpace ℝ (Fin m × Fin m × Bool)) :=
@@ -611,10 +623,12 @@ theorem sum_frobNormSq_lieBracket_suE {m : ℕ} {Y : Matrix (Fin m) (Fin m) ℂ}
     · simp only [fullVec, Sum.inl.injEq]
       simpa [Submodule.coe_inner] using orthonormal_iff_ite.mp uB.orthonormal i j
     · simp only [fullVec, reduceCtorEq, ↓reduceIte]
-      exact (Submodule.mem_orthogonal (uSubmodule m) _).mp (hmulI_mem_perp _ (uB j).2) _ (uB i).2
+      exact (Submodule.mem_orthogonal (uSubmodule m) _).mp (hmulI_mem_perp _ (uB j).property) _
+        (uB i).property
     · simp only [fullVec, reduceCtorEq, ↓reduceIte]
       rw [real_inner_comm]
-      exact (Submodule.mem_orthogonal (uSubmodule m) _).mp (hmulI_mem_perp _ (uB i).2) _ (uB j).2
+      exact (Submodule.mem_orthogonal (uSubmodule m) _).mp (hmulI_mem_perp _ (uB i).property) _
+        (uB j).property
     · simp only [fullVec, Sum.inr.injEq, mulIMap.inner_map_map]
       simpa [Submodule.coe_inner] using orthonormal_iff_ite.mp uB.orthonormal i j
   have hfull_span : ⊤ ≤ Submodule.span ℝ (Set.range fullVec) := by
@@ -707,16 +721,16 @@ theorem sum_frobNormSq_lieBracket_suE {m : ℕ} {Y : Matrix (Fin m) (Fin m) ℂ}
   let d_su := Module.finrank ℝ (suSubmodule m)
   let uSplitVec : Option (Fin d_su) → uSubmodule m := fun
     | none => ⟨e0, he0_u⟩
-    | some a => ⟨(suBasis m a : E), hsu_le_u (suBasis m a).2⟩
+    | some a => ⟨(suBasis m a : E), hsu_le_u (suBasis m a).property⟩
   have huSplit_orth : Orthonormal ℝ uSplitVec := by
     rw [orthonormal_iff_ite]
     rintro (⟨⟩ | a) (⟨⟩ | b)
     · simp [uSplitVec, he0_norm]
     · simp only [uSplitVec, reduceCtorEq, ↓reduceIte, Submodule.coe_inner]
       rw [real_inner_comm]
-      exact he0_orth _ (suBasis m b).2
+      exact he0_orth _ (suBasis m b).property
     · simp only [uSplitVec, reduceCtorEq, ↓reduceIte, Submodule.coe_inner]
-      exact he0_orth _ (suBasis m a).2
+      exact he0_orth _ (suBasis m a).property
     · simp only [uSplitVec, Option.some.injEq, Submodule.coe_inner]
       simpa [Submodule.coe_inner] using orthonormal_iff_ite.mp (suBasis m).orthonormal a b
   have huSplit_span : ⊤ ≤ Submodule.span ℝ (Set.range uSplitVec) := by
@@ -832,6 +846,11 @@ noncomputable def suExp {m : ℕ} (X : Matrix (Fin m) (Fin m) ℂ) (hX : IsSUAlg
     Matrix.specialUnitaryGroup (Fin m) ℂ :=
   ⟨NormedSpace.exp X, exp_mem_specialUnitaryGroup_aux hX⟩
 
+@[simp]
+theorem coe_suExp {m : ℕ} (X : Matrix (Fin m) (Fin m) ℂ) (hX : IsSUAlg X) :
+    (suExp X hX : Matrix (Fin m) (Fin m) ℂ) = NormedSpace.exp X := by
+  rfl
+
 theorem suExp_zero {m : ℕ} (X : Matrix (Fin m) (Fin m) ℂ) (hX : IsSUAlg X) :
     suExp ((0 : ℝ) • X) (isSUAlg_smul 0 hX) = 1 := by
   apply Subtype.ext
@@ -850,7 +869,7 @@ theorem suExp_add {m : ℕ} {X : Matrix (Fin m) (Fin m) ℂ} (hX : IsSUAlg X) (s
 theorem exists_suExp_eq {m : ℕ} (hm : 0 < m) (U : Matrix.specialUnitaryGroup (Fin m) ℂ) :
     ∃ (X : Matrix (Fin m) (Fin m) ℂ) (hX : IsSUAlg X), suExp X hX = U := by
   have hU_unit : (U : Matrix (Fin m) (Fin m) ℂ) ∈ Matrix.unitaryGroup (Fin m) ℂ :=
-    Matrix.specialUnitaryGroup_le_unitaryGroup U.2
+    Matrix.specialUnitaryGroup_le_unitaryGroup U.property
   have _ : IsStarNormal (U : Matrix (Fin m) (Fin m) ℂ) := by
     refine ⟨?_⟩
     change star (U : Matrix (Fin m) (Fin m) ℂ) * (U : Matrix (Fin m) (Fin m) ℂ) =
@@ -882,7 +901,7 @@ theorem exists_suExp_eq {m : ℕ} (hm : 0 < m) (U : Matrix.specialUnitaryGroup (
   have hprod_d : ∏ i : Fin m, d i = 1 := by
     rw [← Matrix.det_diagonal, ← hd, Matrix.det_mul, Matrix.det_mul,
       show (U : Matrix (Fin m) (Fin m) ℂ).det = 1 from
-        (Matrix.mem_specialUnitaryGroup_iff.mp U.2).2,
+        (Matrix.mem_specialUnitaryGroup_iff.mp U.property).2,
       mul_one, ← Matrix.det_mul, hV'V, Matrix.det_one]
   let θ₀ : Fin m → ℝ := fun i ↦ Complex.arg (d i)
   have hexp_θ₀ : ∀ i : Fin m, Complex.exp ((θ₀ i : ℂ) * Complex.I) = d i := fun i ↦ by
@@ -981,7 +1000,7 @@ theorem hasDerivAt_suFrobEquiv_mul_suExp {m : ℕ} (U : Matrix (Fin m) (Fin m) �
     rw [heq, Matrix.mul_apply]
     refine HasDerivAt.fun_sum fun k _ ↦ ?_
     have h0 : HasDerivAt (fun u : ℝ ↦ NormedSpace.exp (u • X) k j) (X k j) (t - t) := by
-      simpa using Matrix.hasDerivAt_exp_smul_apply X k j
+      simpa using Matrix.hasDerivAt_exp_smul_apply X k j (0 : ℝ)
     have hcomp := HasDerivAt.scomp (h := fun s : ℝ ↦ s - t) t h0
       ((hasDerivAt_id t).sub_const t)
     simpa using hcomp.const_mul (V i k)
@@ -998,6 +1017,8 @@ theorem hasDerivAt_suFrobEquiv_mul_suExp {m : ℕ} (U : Matrix (Fin m) (Fin m) �
 
 end MatrixExpHelpers
 
+/-- Continuity of the one-parameter subgroup `s ↦ suExp (s • X)` into `SU(m)` for
+`X ∈ su(m)`. -/
 @[fun_prop]
 theorem continuous_suExp_smul {m : ℕ} {X : Matrix (Fin m) (Fin m) ℂ} (hX : IsSUAlg X) :
     Continuous (fun s : ℝ ↦ suExp (s • X) (isSUAlg_smul s hX)) := by

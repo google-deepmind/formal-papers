@@ -662,10 +662,10 @@ theorem minLinearSystematicECCRedundancy_eq_two_mul_of_le_card
     rw [reedSolomonCode_def]
     exact grsCode_ne_bot hα 1 hk hk_len
   have hMDS : IsMDS C := isMDS_reedSolomonCode hα hk hk_len
-  let s : Set (Fin (k + 2 * t)) := {i | i.1 < k}
+  let s : Set (Fin (k + 2 * t)) := {i | i.val < k}
   let e : Fin k ≃ s :=
-    { toFun := fun i ↦ ⟨Fin.castAdd (2 * t) i, i.2⟩
-      invFun := fun j ↦ ⟨j.1.1, j.2⟩
+    { toFun := fun i ↦ ⟨Fin.castAdd (2 * t) i, i.isLt⟩
+      invFun := fun j ↦ ⟨j.val.val, j.property⟩
       left_inv := fun i ↦ by ext; simp
       right_inv := fun j ↦ by ext; simp }
   have hs_ncard : s.ncard = Module.finrank F C := by
@@ -786,7 +786,7 @@ theorem optimalFCCRedundancy_lt_of_moderateFieldFCCConjecture
   let _ : Fintype F₀ := Fintype.ofFinite F₀
   let _ : DecidableEq F₀ := Classical.decEq F₀
   have hF₀_card : Fintype.card F₀ = Fintype.card F := by
-    rw [← Nat.card_eq_fintype_card, GaloisField.card p n n.2.ne', hn_card]
+    rw [← Nat.card_eq_fintype_card, GaloisField.card p n n.property.ne', hn_card]
   let eF : F ≃+* F₀ := FiniteField.ringEquivOfCardEq hF₀_card.symm
   have hrange_fin : Finite (Set.range f) := Set.finite_range f
   let eY : Set.range f ≃ Fin (Set.range f).ncard := Finite.equivFin (Set.range f)

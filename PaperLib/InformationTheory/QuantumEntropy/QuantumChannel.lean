@@ -30,6 +30,12 @@ preorder and equivalence relation, and completely depolarizing channels on `Matr
   `QuantumInformation.ChannelPreorder`, `QuantumInformation.ChannelEquiv`,
   `QuantumInformation.channelEquivClass`, `QuantumInformation.depolarizingChannel`,
   `QuantumInformation.isQuantumChannel_depolarizingChannel`.
+
+## References
+
+* Arindam Mitra, Gautam Sharma, Sibasish Ghosh, *Information leak and incompatibility of
+  physical context: A modified approach*, arXiv:2102.07732 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

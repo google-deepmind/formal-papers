@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.ODE.ZeroingControlBarrier
 public import PaperLib.Optimization.FeedbackLinearization.Basic
 public import Mathlib.Analysis.InnerProductSpace.Dual
 
@@ -13,12 +14,13 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 Foundational theory of disturbance-robust control barrier functions (CBFs) and minimum-norm
 quadratic-program (QP) safety filters on real normed and Hilbert spaces:
 
-1. **Class-$\mathcal{K}$ comparison functions (`Dynamics.IsExtendedClassK`)**:
-   strictly increasing functions $\alpha : \mathbb{R} \to \mathbb{R}$ vanishing at $0$, with
-   sign-preservation lemmas (`IsExtendedClassK.pos_of_pos`, `IsExtendedClassK.nonneg_of_nonneg`,
-   `IsExtendedClassK.neg_of_neg`, `IsExtendedClassK.nonpos_of_nonpos`) and closure under positive
-   linear scaling, composition, and addition (`IsExtendedClassK.linear`, `IsExtendedClassK.comp`,
-   `IsExtendedClassK.add`).
+1. **Extended class-$\mathcal{K}$ comparison functions (`Dynamics.IsExtendedClassK`, aliasing
+   `ODE.IsExtendedClassK`)**:
+   continuous, strictly increasing functions $\alpha : \mathbb{R} \to \mathbb{R}$ vanishing at $0$,
+   with sign-preservation lemmas (`IsExtendedClassK.pos_of_pos`,
+   `IsExtendedClassK.nonneg_of_nonneg`, `IsExtendedClassK.neg_of_neg`,
+   `IsExtendedClassK.nonpos_of_nonpos`) and closure under positive linear scaling, composition, and
+   addition (`IsExtendedClassK.linear`, `IsExtendedClassK.comp`, `IsExtendedClassK.add`).
 2. **Barrier safe sets and disturbance-robust CBF conditions (`Dynamics.safeSet`,
    `Dynamics.cbfCondition`, `Dynamics.IsCbfControl`, `Dynamics.IsBufferedCbfControl`)**:
    zero-superlevel sets $\mathcal{C}_h = \{x \mid h(x) \ge 0\}$, topological closedness, interior
@@ -73,68 +75,78 @@ quadratic-program (QP) safety filters on real normed and Hilbert spaces:
 * `Dynamics.witnessCbfBarrier`, `Dynamics.witnessCbfDrift`, `Dynamics.witnessCbfInput`,
   `Dynamics.witnessCbfFilter_isCbfControl`, `Dynamics.witnessCbfFilter_boundary_minimizer`,
   `Dynamics.witnessCbfTrajectory_in_safeSet`, `Dynamics.witnessCbfSharpness_exits_safeSet`.
+
+## References
+
+* Pio Ong, Aaron D. Ames, *Intermittent Safety Filters for Event-Triggered Safety Maneuvers with
+  Application to Satellite Orbit Transfers*, arXiv:2304.08684 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Metric Set Topology
 
 namespace Dynamics
 
-/-! ### Class-$\mathcal{K}$ Comparison Functions -/
+/-! ### Extended Class-$\mathcal{K}$ Comparison Functions -/
 
 section ClassK
 
-/-- A function `α : ℝ → ℝ` is of class $\mathcal{K}$ if `α 0 = 0` and `α` is strictly
-increasing on `ℝ`. -/
-def IsExtendedClassK (α : ℝ → ℝ) : Prop :=
-  α 0 = 0 ∧ StrictMono α
+/-- Extended class-$\mathcal{K}$ comparison functions: continuous, strictly increasing functions
+`α : ℝ → ℝ` with `α 0 = 0`, aliasing `ODE.IsExtendedClassK`. -/
+abbrev IsExtendedClassK : (ℝ → ℝ) → Prop :=
+  ODE.IsExtendedClassK
 
 /-- Definitional unfolding of `Dynamics.IsExtendedClassK`. -/
-theorem isExtendedClassK_def (α : ℝ → ℝ) : IsExtendedClassK α = (α 0 = 0 ∧ StrictMono α) := rfl
+theorem isExtendedClassK_def (α : ℝ → ℝ) :
+    IsExtendedClassK α = (Continuous α ∧ α 0 = 0 ∧ StrictMono α) :=
+  ODE.isExtendedClassK_def α
 
 /-- Characterization of `Dynamics.IsExtendedClassK`. -/
-@[simp, grind =]
-theorem isExtendedClassK_iff {α : ℝ → ℝ} : IsExtendedClassK α ↔ α 0 = 0 ∧ StrictMono α := Iff.rfl
+theorem isExtendedClassK_iff {α : ℝ → ℝ} :
+    IsExtendedClassK α ↔ Continuous α ∧ α 0 = 0 ∧ StrictMono α :=
+  ODE.isExtendedClassK_iff
 
 namespace IsExtendedClassK
 
-/-- A class-$\mathcal{K}$ function vanishes at `0`. -/
-theorem map_zero {α : ℝ → ℝ} (hα : IsExtendedClassK α) : α 0 = 0 := hα.1
+/-- An extended class-$\mathcal{K}$ function vanishes at `0`. -/
+theorem map_zero {α : ℝ → ℝ} (hα : IsExtendedClassK α) : α 0 = 0 :=
+  ODE.IsExtendedClassK.map_zero hα
 
-/-- A class-$\mathcal{K}$ function is strictly increasing on `ℝ`. -/
-theorem strictMono {α : ℝ → ℝ} (hα : IsExtendedClassK α) : StrictMono α := hα.2
+/-- An extended class-$\mathcal{K}$ function is strictly increasing on `ℝ`. -/
+theorem strictMono {α : ℝ → ℝ} (hα : IsExtendedClassK α) : StrictMono α :=
+  ODE.IsExtendedClassK.strictMono hα
 
-/-- A class-$\mathcal{K}$ function is strictly positive on strictly positive inputs. -/
+/-- An extended class-$\mathcal{K}$ function is strictly positive on strictly positive inputs. -/
 theorem pos_of_pos {α : ℝ → ℝ} (hα : IsExtendedClassK α) {r : ℝ} (hr : 0 < r) : 0 < α r :=
-  hα.map_zero ▸ hα.strictMono hr
+  ODE.IsExtendedClassK.pos_of_pos hα hr
 
-/-- A class-$\mathcal{K}$ function is nonnegative on nonnegative inputs. -/
+/-- An extended class-$\mathcal{K}$ function is nonnegative on nonnegative inputs. -/
 theorem nonneg_of_nonneg {α : ℝ → ℝ} (hα : IsExtendedClassK α) {r : ℝ} (hr : 0 ≤ r) : 0 ≤ α r :=
-  hα.map_zero ▸ hα.strictMono.monotone hr
+  ODE.IsExtendedClassK.nonneg_of_nonneg hα hr
 
-/-- A class-$\mathcal{K}$ function is strictly negative on strictly negative inputs. -/
+/-- An extended class-$\mathcal{K}$ function is strictly negative on strictly negative inputs. -/
 theorem neg_of_neg {α : ℝ → ℝ} (hα : IsExtendedClassK α) {r : ℝ} (hr : r < 0) : α r < 0 :=
-  hα.map_zero ▸ hα.strictMono hr
+  ODE.IsExtendedClassK.neg_of_neg hα hr
 
-/-- A class-$\mathcal{K}$ function is nonpositive on nonpositive inputs. -/
+/-- An extended class-$\mathcal{K}$ function is nonpositive on nonpositive inputs. -/
 theorem nonpos_of_nonpos {α : ℝ → ℝ} (hα : IsExtendedClassK α) {r : ℝ} (hr : r ≤ 0) : α r ≤ 0 :=
-  hα.map_zero ▸ hα.strictMono.monotone hr
+  ODE.IsExtendedClassK.nonpos_of_nonpos hα hr
 
-/-- Any positive linear function `r ↦ c * r` (`0 < c`) belongs to class $\mathcal{K}$. -/
+/-- Any positive linear function `r ↦ c * r` (`0 < c`) belongs to extended class $\mathcal{K}$. -/
 theorem linear {c : ℝ} (hc : 0 < c) : IsExtendedClassK (fun r ↦ c * r) :=
-  ⟨mul_zero c, fun _ _ hab ↦ mul_lt_mul_of_pos_left hab hc⟩
+  ODE.isExtendedClassK_mul_left hc
 
-/-- Class $\mathcal{K}$ is closed under function composition. -/
+/-- Extended class $\mathcal{K}$ is closed under function composition. -/
 theorem comp {α₁ α₂ : ℝ → ℝ} (h₁ : IsExtendedClassK α₁) (h₂ : IsExtendedClassK α₂) :
     IsExtendedClassK (α₁ ∘ α₂) :=
-  ⟨by simp [Function.comp_apply, h₂.map_zero, h₁.map_zero], h₁.strictMono.comp h₂.strictMono⟩
+  ODE.IsExtendedClassK.comp h₁ h₂
 
-/-- Class $\mathcal{K}$ is closed under pointwise addition. -/
+/-- Extended class $\mathcal{K}$ is closed under pointwise addition. -/
 theorem add {α₁ α₂ : ℝ → ℝ} (h₁ : IsExtendedClassK α₁) (h₂ : IsExtendedClassK α₂) :
     IsExtendedClassK (fun r ↦ α₁ r + α₂ r) :=
-  ⟨by simp [h₁.map_zero, h₂.map_zero],
-    fun _ _ hab ↦ add_lt_add (h₁.strictMono hab) (h₂.strictMono hab)⟩
+  ODE.IsExtendedClassK.add h₁ h₂
 
 end IsExtendedClassK
 
@@ -146,7 +158,7 @@ section SafeSetAndCbf
 
 /-- The safe set associated with a scalar barrier function `h : E → ℝ`, defined as the
 zero-superlevel set `{x | 0 ≤ h x}`. -/
-def safeSet {E : Type*} (h : E → ℝ) : Set E := {x | 0 ≤ h x}
+@[expose] def safeSet {E : Type*} (h : E → ℝ) : Set E := {x | 0 ≤ h x}
 
 /-- Definitional unfolding of `Dynamics.safeSet`. -/
 theorem safeSet_def {E : Type*} (h : E → ℝ) : safeSet h = {x | 0 ≤ h x} := rfl
@@ -180,7 +192,7 @@ theorem frontier_safeSet_subset {E : Type*} [TopologicalSpace E] {h : E → ℝ}
 
 /-- Disturbance-robust control barrier function (CBF) condition value
 `lieDeriv (fun y ↦ f y u) h x - ‖fderiv ℝ h x‖ * dBar + α (h x)` at state `x` and input `u`. -/
-noncomputable def cbfCondition {E U : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+@[expose] noncomputable def cbfCondition {E U : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (f : E → U → E) (h : E → ℝ) (dBar : ℝ) (α : ℝ → ℝ) (x : E) (u : U) : ℝ :=
   lieDeriv (fun y ↦ f y u) h x - ‖fderiv ℝ h x‖ * dBar + α (h x)
 
@@ -199,7 +211,7 @@ theorem cbfCondition_apply {E U : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
 
 /-- A feedback controller `k : E → U` is a CBF controller on `S : Set E` if
 `0 ≤ cbfCondition f h dBar α x (k x)` holds for every `x ∈ S`. -/
-def IsCbfControl {E U : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+@[expose] def IsCbfControl {E U : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (f : E → U → E) (h : E → ℝ) (dBar : ℝ) (α : ℝ → ℝ) (S : Set E) (k : E → U) : Prop :=
   ∀ x ∈ S, 0 ≤ cbfCondition f h dBar α x (k x)
 
@@ -216,7 +228,7 @@ theorem isCbfControl_iff {E U : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E
 
 /-- A feedback controller `k : E → U` is a `c`-buffered CBF controller on `S : Set E` if
 `c ≤ cbfCondition f h dBar α x (k x)` holds for every `x ∈ S`. -/
-def IsBufferedCbfControl {E U : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+@[expose] def IsBufferedCbfControl {E U : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (f : E → U → E) (h : E → ℝ) (dBar : ℝ) (α : ℝ → ℝ) (c : ℝ) (S : Set E) (k : E → U) :
     Prop :=
   ∀ x ∈ S, c ≤ cbfCondition f h dBar α x (k x)
@@ -425,6 +437,7 @@ section SafetyFilter
 /-- A control input `uStar : U` is a minimum-norm CBF safety-filter minimizer at state `x : E`
 relative to nominal controller `kNom : E → U` if `0 ≤ cbfCondition f h dBar α x uStar` and
 `‖uStar - kNom x‖ ^ 2 ≤ ‖u - kNom x‖ ^ 2` for every control `u` satisfying the CBF condition. -/
+@[expose]
 def IsSafetyFilterMinimizer {E U : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [SeminormedAddCommGroup U] (f : E → U → E) (h : E → ℝ) (dBar : ℝ) (α : ℝ → ℝ)
     (kNom : E → U) (x : E) (uStar : U) : Prop :=
@@ -452,6 +465,7 @@ theorem isSafetyFilterMinimizer_iff {E U : Type*} [NormedAddCommGroup E] [Normed
 
 /-- Orthogonal projection of `uNom : U` onto the closed halfspace
 `{u : U | β ≤ inner ℝ a u}` in a real inner product space `U`. -/
+@[expose]
 noncomputable def halfspaceProj {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U]
     (a : U) (β : ℝ) (uNom : U) : U :=
   if β ≤ inner ℝ a uNom then uNom else uNom + ((β - inner ℝ a uNom) / ‖a‖ ^ 2) • a
@@ -545,7 +559,7 @@ theorem eq_halfspaceProj_of_sq_le {U : Type*} [NormedAddCommGroup U] [InnerProdu
 /-- Closed-form minimum-norm QP safety filter for a control-affine system
 `f(x, u) = f₀ x + g x u` with Hilbert input space `U`: projects `kNom x` onto the halfspace
 `{u | 0 ≤ cbfCondition (fun y v ↦ f₀ y + g y v) h dBar α x u}` via the Riesz isomorphism. -/
-noncomputable def affineSafetyFilter
+@[expose] noncomputable def affineSafetyFilter
     {E U : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup U] [InnerProductSpace ℝ U] [CompleteSpace U]
     (f₀ : E → E) (g : E → U →L[ℝ] E) (h : E → ℝ) (dBar : ℝ) (α : ℝ → ℝ)
@@ -653,16 +667,16 @@ end SafetyFilter
 section PlanarWitnesses
 
 /-- Quadratic unit-disk barrier `h(x) = 1 - ‖x‖ ^ 2` on `EuclideanSpace ℝ (Fin 2)`. -/
-noncomputable def witnessCbfBarrier (x : EuclideanSpace ℝ (Fin 2)) : ℝ :=
+@[expose] noncomputable def witnessCbfBarrier (x : EuclideanSpace ℝ (Fin 2)) : ℝ :=
   1 - ‖x‖ ^ 2
 
 /-- Constant unstable outward drift `f₀(x) = (1, 0)` on `EuclideanSpace ℝ (Fin 2)`. -/
-noncomputable def witnessCbfDrift :
+@[expose] noncomputable def witnessCbfDrift :
     EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) :=
   fun _ ↦ WithLp.toLp 2 ![1, 0]
 
 /-- Identity control-input operator `g(x) = id` on `EuclideanSpace ℝ (Fin 2)`. -/
-noncomputable def witnessCbfInput :
+@[expose] noncomputable def witnessCbfInput :
     EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
   fun _ ↦ ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 2))
 

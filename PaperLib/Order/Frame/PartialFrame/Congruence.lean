@@ -1269,8 +1269,8 @@ as an `sInfHom`, right adjoint to `PaperLib.Order.SCongruence.map h`. -/
         change (h (PartialFrame.sJoin (Prod.fst '' A)),
           h (PartialFrame.sJoin (Prod.snd '' A))) ∈ φ
         rw [h.map_sJoin hfst, h.map_sJoin hsnd]
-        have h1 := S.image_mem (h : InfTopHom L M) hfst
-        have h2 := S.image_mem (h : InfTopHom L M) hsnd
+        have h1 := S.image_mem (InfTopHom.ofClass h) hfst
+        have h2 := S.image_mem (InfTopHom.ofClass h) hsnd
         simpa [fst_image_prodMap, snd_image_prodMap] using φ.sJoin_mem
           (Set.image_subset_iff.mpr hA) (fst_image_prodMap h A ▸ h1)
           (snd_image_prodMap h A ▸ h2) }

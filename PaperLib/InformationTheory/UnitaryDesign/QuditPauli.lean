@@ -24,6 +24,11 @@ phase-free `J`-qudit Pauli ensemble.
 - `Matrix.sum_quditPauliSet_conj`, `Matrix.inv_card_smul_sum_quditPauliSet_conj`,
   `Matrix.empiricalTwirl_quditPauliSet`, `Matrix.isUnitaryOneDesign_quditPauliSet`,
   `Matrix.isUnitaryDesign_one_quditPauliSet`, `Matrix.card_quditPauliSet_eq_card_sq`.
+
+## References
+
+* Keiya Ichikawa, Kenji Yasunaga, *Lower Bounds on Pauli Manipulation Detection Codes*,
+  arXiv:2504.00357 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -203,7 +208,7 @@ theorem quditHalfPhase_pow_two_mul (p : ℕ) : quditHalfPhase p ^ (2 * p) = 1 :=
   rcases eq_or_ne p 0 with rfl | hp
   · simp
   · have hpC : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hp
-    rw [quditHalfPhase_def, ← Complex.exp_nat_mul]
+    rw [quditHalfPhase_def, ← Complex.exp_natCast_mul]
     have harg : ((2 * p : ℕ) : ℂ) * (Real.pi * Complex.I / (p : ℂ)) =
         2 * Real.pi * Complex.I := by push_cast; field_simp [hpC]
     rw [harg, Complex.exp_two_pi_mul_I]
@@ -253,7 +258,7 @@ theorem quditHalfPhase_ne_one (p : ℕ) [Fact p.Prime] : quditHalfPhase p ≠ 1 
 private lemma quditHalfPhase_pow_val {p : ℕ} [NeZero p] (r : ZMod (2 * p)) :
     quditHalfPhase p ^ r.val = WeylHeisenberg.rootOfUnity r := by
   have hp : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne p)
-  rw [quditHalfPhase_def, ← Complex.exp_nat_mul, WeylHeisenberg.rootOfUnity_def]
+  rw [quditHalfPhase_def, ← Complex.exp_natCast_mul, WeylHeisenberg.rootOfUnity_def]
   congr 1; push_cast; field_simp [hp]
 
 private lemma quditHalfPhase_pow_mem_unitaryGroup {n : Type*} [Fintype n] [DecidableEq n]
@@ -664,20 +669,20 @@ theorem mem_center_quditPauliGroup_iff {J : Type*} [Fintype J] [DecidableEq J]
     {U : quditPauliGroup α β J} :
     U ∈ Subgroup.center (quditPauliGroup α β J) ↔
       ∃ r : ZMod (2 * p),
-        (U.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) = (quditHalfPhase p ^ r.val) • 1 := by
+        (U.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) = (quditHalfPhase p ^ r.val) • 1 := by
   rw [Subgroup.mem_center_iff]
   constructor
   · intro hcent
-    obtain ⟨r, a, b, hU⟩ := (mem_quditPauliGroup_iff hαβ).mp U.2
+    obtain ⟨r, a, b, hU⟩ := (mem_quditPauliGroup_iff hαβ).mp U.property
     have hsymp : ∀ a' b' : J → F,
         quditSymplecticTrace p a' b = quditSymplecticTrace p a b' := fun a' b' ↦ by
       let V : quditPauliGroup α β J :=
         ⟨⟨quditPauli α β a' b', quditPauli_mem_unitaryGroup α β a' b'⟩,
           quditPauli_unitary_mem_quditPauliGroup α β a' b'⟩
-      have hcomm : quditPauli α β a' b' * (U.1 : Matrix _ _ ℂ) =
-          (U.1 : Matrix _ _ ℂ) * quditPauli α β a' b' :=
+      have hcomm : quditPauli α β a' b' * (U.val : Matrix _ _ ℂ) =
+          (U.val : Matrix _ _ ℂ) * quditPauli α β a' b' :=
         congrArg (fun g : quditPauliGroup α β J ↦
-          (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)) (hcent V)
+          (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)) (hcent V)
       rw [hU, mul_smul_comm, smul_mul_assoc] at hcomm
       have hr : quditHalfPhase p ^ r.val ≠ 0 := by
         rw [quditHalfPhase_def]; exact pow_ne_zero _ (Complex.exp_ne_zero _)
@@ -718,8 +723,8 @@ theorem mem_center_quditPauliGroup_iff {J : Type*} [Fintype J] [DecidableEq J]
     subst ha hb; exact ⟨r, by simpa using hU⟩
   · rintro ⟨r, hr⟩ V
     apply Subtype.ext; apply Subtype.ext
-    change (V.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) * (U.1 : Matrix _ _ ℂ) =
-      (U.1 : Matrix _ _ ℂ) * (V.1 : Matrix _ _ ℂ)
+    change (V.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) * (U.val : Matrix _ _ ℂ) =
+      (U.val : Matrix _ _ ℂ) * (V.val : Matrix _ _ ℂ)
     rw [hr, mul_smul_comm, mul_one, smul_mul_assoc, one_mul]
 
 end QuditPauliBasisGroup
@@ -763,7 +768,7 @@ theorem natCard_quditPauliGroup (hαβ : FiniteField.IsTraceDualBasis p α β)
       have hmat : (quditHalfPhase p ^ r₁.val) • quditPauli α β a₁ b₁ =
           (quditHalfPhase p ^ r₂.val) • quditPauli α β a₂ b₂ :=
         congrArg (fun g : quditPauliGroup α β J ↦
-          (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)) heq
+          (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)) heq
       have htr := congrArg (fun M ↦ ((quditPauli α β a₁ b₁)ᴴ * M).trace) hmat
       simp only [mul_smul_comm, trace_smul, quditPauli_conjTranspose_mul_self, trace_one,
         card_quditIndex_eq α J, trace_conjTranspose_quditPauli_mul hαβ, smul_eq_mul] at htr

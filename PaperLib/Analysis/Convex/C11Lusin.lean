@@ -50,6 +50,11 @@ $C^2$-Lusin obstruction conjecture on Euclidean unit balls:
 * `Convex.C2LusinBallObstructionConjecture`
 * `Convex.c2LusinBallObstructionConjecture_def`
 * `Convex.c2LusinBallObstructionConjecture_iff`
+
+## References
+
+* Paweł Goldstein, Piotr Hajłasz, *$\mathbf{C^2}$-Lusin approximation of convex functions: one
+  variable case*, arXiv:2505.22975 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set

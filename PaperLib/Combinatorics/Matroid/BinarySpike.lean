@@ -23,6 +23,11 @@ for even `r ≥ 4` violates Ingleton (`Matroid.even_binarySpike_relax_not_satisf
   `binarySpike_isCircuit_iff`, `binarySpike_isCircuitHyperplane_{iff,transversal_ncard}`.
 - **Ingleton failures**: `IsCircuitHyperplane.relax_rk_{self,of_ne}`,
   `even_binarySpike_relax_not_{satisfiesIngleton,isInDualKinserClass_four}`.
+
+## References
+
+* Amanda Cameron, *Kinser inequalities and related matroids*, arXiv:1401.0500 (2014) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -37,26 +42,28 @@ section BinarySpikeConstruction
 
 /-- Canonical `ZMod 2` vector representation of the rank-`r` binary spike on `Fin r ⊕ Fin r`. -/
 def binarySpikeVec (r : ℕ) : (Fin r ⊕ Fin r) → (Fin r → ZMod 2)
-  | Sum.inl i => fun j ↦ if i.1 = 0 then (if j.1 = 0 then 0 else 1) else (if i = j then 1 else 0)
-  | Sum.inr i => fun j ↦ if i.1 = 0 then (if j.1 = 0 then 1 else 0) else (if i = j then 0 else 1)
+  | Sum.inl i => fun j ↦ if i.val = 0 then (if j.val = 0 then 0 else 1) else (if i =
+      j then 1 else 0)
+  | Sum.inr i => fun j ↦ if i.val = 0 then (if j.val = 0 then 1 else 0) else (if i =
+      j then 0 else 1)
 
 /-- Definitional evaluation of `binarySpikeVec` on `Sum.inl`. -/
 @[simp] theorem binarySpikeVec_inl (r : ℕ) (i j : Fin r) :
     binarySpikeVec r (Sum.inl i) j =
-      if i.1 = 0 then (if j.1 = 0 then 0 else 1) else (if i = j then 1 else 0) := by
+      if i.val = 0 then (if j.val = 0 then 0 else 1) else (if i = j then 1 else 0) := by
   rw [binarySpikeVec]
 
 /-- Definitional evaluation of `binarySpikeVec` on `Sum.inr`. -/
 @[simp] theorem binarySpikeVec_inr (r : ℕ) (i j : Fin r) :
     binarySpikeVec r (Sum.inr i) j =
-      if i.1 = 0 then (if j.1 = 0 then 1 else 0) else (if i = j then 0 else 1) := by
+      if i.val = 0 then (if j.val = 0 then 1 else 0) else (if i = j then 0 else 1) := by
   rw [binarySpikeVec]
 
 private def legCoord {r : ℕ} : (Fin r ⊕ Fin r) → Fin r
   | Sum.inl i => i | Sum.inr i => i
 
 private def spikeSign {r : ℕ} : (Fin r ⊕ Fin r) → ZMod 2
-  | Sum.inl i => if i.1 = 0 then 1 else 0 | Sum.inr i => if i.1 = 0 then 0 else 1
+  | Sum.inl i => if i.val = 0 then 1 else 0 | Sum.inr i => if i.val = 0 then 0 else 1
 
 private lemma zmod_two_add_self (a : ZMod 2) : a + a = 0 := by fin_cases a <;> rfl
 
@@ -71,7 +78,7 @@ private lemma binarySpikeVec_eq_single_add_sign {r : ℕ} (x : Fin r ⊕ Fin r) 
     binarySpikeVec r x j = (if legCoord x = j then 1 else 0) + spikeSign x := by
   rcases x with i | i <;>
     simp only [binarySpikeVec_inl, binarySpikeVec_inr, legCoord, spikeSign] <;>
-    by_cases hi : i.1 = 0 <;> by_cases hj : j.1 = 0 <;> by_cases hij : i = j <;>
+    by_cases hi : i.val = 0 <;> by_cases hj : j.val = 0 <;> by_cases hij : i = j <;>
     simp_all [Fin.ext_iff, zmod_two_one_add_one]
 
 /-- Every spike leg `{Sum.inl i, Sum.inr i}` sums to the all-ones vector in `Fin r → ZMod 2`. -/
@@ -80,8 +87,8 @@ theorem binarySpikeVec_inl_add_inr (r : ℕ) (i : Fin r) :
   ext j; simp only [Pi.add_apply, binarySpikeVec_inl, binarySpikeVec_inr]; split_ifs <;> rfl
 
 private lemma sum_ite_zero_eq_one {r : ℕ} (hr : 1 ≤ r) :
-    (∑ i : Fin r, if i.1 = 0 then (1 : ZMod 2) else 0) = 1 := by
-  have hc : ∀ i : Fin r, (if i.1 = 0 then (1 : ZMod 2) else 0) =
+    (∑ i : Fin r, if i.val = 0 then (1 : ZMod 2) else 0) = 1 := by
+  have hc : ∀ i : Fin r, (if i.val = 0 then (1 : ZMod 2) else 0) =
       if i = ⟨0, hr⟩ then 1 else 0 := fun i ↦ by simp [Fin.ext_iff]
   simp only [hc, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
 
@@ -98,20 +105,20 @@ theorem binarySpikeVec_sum_inl_eq_zero (r : ℕ) :
   rw [h1, sum_ite_zero_eq_one (Fin.pos j)]; rfl
 
 private def stdSpikeElem {r : ℕ} (j : Fin r) : Fin r ⊕ Fin r :=
-  if j.1 = 0 then Sum.inr j else Sum.inl j
+  if j.val = 0 then Sum.inr j else Sum.inl j
 
 private def altSpikeElem {r : ℕ} (j : Fin r) : Fin r ⊕ Fin r :=
-  if j.1 = 0 then Sum.inl j else Sum.inr j
+  if j.val = 0 then Sum.inl j else Sum.inr j
 
 private lemma binarySpikeVec_stdSpikeElem {r : ℕ} (j : Fin r) :
     binarySpikeVec r (stdSpikeElem j) = Pi.single j 1 := by
   ext k; rw [binarySpikeVec_eq_single_add_sign, Pi.single_apply]
-  by_cases hj : j.1 = 0 <;> simp [stdSpikeElem, hj, legCoord, spikeSign, eq_comm]
+  by_cases hj : j.val = 0 <;> simp [stdSpikeElem, hj, legCoord, spikeSign, eq_comm]
 
 private lemma binarySpikeVec_altSpikeElem {r : ℕ} (j : Fin r) :
     binarySpikeVec r (altSpikeElem j) = (fun _ ↦ 1) + Pi.single j 1 := by
   ext k; rw [binarySpikeVec_eq_single_add_sign, Pi.add_apply, Pi.single_apply, add_comm]
-  by_cases hj : j.1 = 0 <;> simp [altSpikeElem, hj, legCoord, spikeSign, eq_comm]
+  by_cases hj : j.val = 0 <;> simp [altSpikeElem, hj, legCoord, spikeSign, eq_comm]
 
 private lemma span_binarySpikeVec_univ (r : ℕ) :
     span (ZMod 2) (Set.range (binarySpikeVec r)) = ⊤ := by
@@ -181,13 +188,13 @@ private lemma binarySpike_indep_finset_iff {r : ℕ} (S : Finset (Fin r ⊕ Fin 
   rw [binarySpike_indep_iff, linearIndependent_zmod_two_iff]
   refine ⟨fun h T hTS ⟨x₀, hx₀⟩ ↦ ?_, fun h T' ⟨y₀, hy₀⟩ ↦ ?_⟩
   · let T' : Finset ↥(S : Set _) :=
-      T.attach.map ⟨fun x ↦ ⟨x.1, hTS x.2⟩, fun _ _ hab ↦ Subtype.ext (Subtype.mk.inj hab)⟩
+      T.attach.map ⟨fun x ↦ ⟨x.val, hTS x.property⟩, fun _ _ hab ↦ Subtype.ext (Subtype.mk.inj hab)⟩
     have hs : ∑ x ∈ T', binarySpikeVec r x = ∑ x ∈ T, binarySpikeVec r x := by
       simp only [T', Finset.sum_map]; exact Finset.sum_attach T _
     exact hs ▸ h T' ⟨⟨x₀, hTS hx₀⟩, Finset.mem_map.mpr ⟨⟨x₀, hx₀⟩, Finset.mem_attach _ _, rfl⟩⟩
   · simpa using h (T'.map ⟨Subtype.val, Subtype.val_injective⟩)
-      (fun x hx ↦ let ⟨y, _, hy⟩ := Finset.mem_map.mp hx; hy ▸ y.2)
-      ⟨y₀.1, Finset.mem_map.mpr ⟨y₀, hy₀, rfl⟩⟩
+      (fun x hx ↦ let ⟨y, _, hy⟩ := Finset.mem_map.mp hx; hy ▸ y.property)
+      ⟨y₀.val, Finset.mem_map.mpr ⟨y₀, hy₀, rfl⟩⟩
 
 private lemma binarySpike_isCircuit_finset_iff {r : ℕ} (S : Finset (Fin r ⊕ Fin r)) :
     (binarySpike r).IsCircuit (S : Set (Fin r ⊕ Fin r)) ↔
@@ -211,7 +218,7 @@ private lemma binarySpike_isCircuit_finset_iff {r : ℕ} (S : Finset (Fin r ⊕ 
 
 private lemma binarySpikeVec_ne_zero {r : ℕ} (hr : 2 ≤ r) (x : Fin r ⊕ Fin r) :
     binarySpikeVec r x ≠ 0 := fun h0 ↦ by
-  rcases x with i | i <;> by_cases hi : i.1 = 0
+  rcases x with i | i <;> by_cases hi : i.val = 0
   exacts [by have := congrFun h0 ⟨1, by omega⟩; simp [hi] at this,
     by have := congrFun h0 i; simp [hi] at this,
     by have := congrFun h0 i; simp [hi] at this,
@@ -342,15 +349,16 @@ private lemma vectorMatroid_not_isBase_compl_of_ortho {r : ℕ}
       fun x hx ↦ by simp only [c, dite_eq_right (Finset.mem_filter.mp hx).2, zero_smul]
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ Set.univ \ B), h0, add_zero,
       ← hsum]
-    exact (Finset.sum_bij (fun y _ ↦ y.1)
-      (fun y _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.2⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
+    exact (Finset.sum_bij (fun y _ ↦ y.val)
+      (fun y _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property⟩)
+          (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun x hx ↦ ⟨⟨x, (Finset.mem_filter.mp hx).2⟩, Finset.mem_univ _, rfl⟩)
-      fun y _ ↦ by simp [c, y.2.2]).symm
+      fun y _ ↦ by simp [c, y.property.2]).symm
   obtain ⟨u, hu⟩ :=
     (Submodule.eq_of_le_of_finrank_eq hT₂_le_ker (hrange_rank.trans hker_rank.symm)).symm ▸ hc_mem
   have hu_ne : u ≠ 0 := fun h0 ↦ by
-    have hval := congrFun hu x₀.1; rw [h0, map_zero, Pi.zero_apply] at hval
-    exact hx₀ne ((by simp [c, x₀.2.2] : c x₀.1 = g x₀).symm.trans hval.symm)
+    have hval := congrFun hu x₀.val; rw [h0, map_zero, Pi.zero_apply] at hval
+    exact hx₀ne ((by simp [c, x₀.property.2] : c x₀.val = g x₀).symm.trans hval.symm)
   intro hNB; have hspanB : span (ZMod 2) (w '' B) = ⊤ := by
     rw [eq_top_iff, ← hw, Submodule.span_le]; rintro _ ⟨e, rfl⟩
     have he : e ∈ (vectorMatroid (ZMod 2) w Set.univ).closure B :=
@@ -426,8 +434,8 @@ theorem binarySpike_dual_eq_mapEquiv (r : ℕ) :
     rw [mapEquiv_indep_iff, binarySpike_indep_iff, vectorMatroid_indep_iff,
       and_iff_right (subset_univ I)]
     let e : I ≃ ↑(σ.symm '' I) :=
-      { toFun := fun x ↦ ⟨σ.symm x.1, ⟨x.1, x.2, rfl⟩⟩
-        invFun := fun y ↦ ⟨σ y.1, by obtain ⟨x, hx, hxy⟩ := y.2; simpa [← hxy] using hx⟩
+      { toFun := fun x ↦ ⟨σ.symm x.val, ⟨x.val, x.property, rfl⟩⟩
+        invFun := fun y ↦ ⟨σ y.val, by obtain ⟨x, hx, hxy⟩ := y.property; simpa [← hxy] using hx⟩
         left_inv := fun _ ↦ by ext; simp, right_inv := fun _ ↦ by ext; simp }
     exact (linearIndependent_equiv e).symm
   have hspan : span (ZMod 2) (Set.range fun x ↦ binarySpikeVec r (σ x)) = ⊤ := by
@@ -524,13 +532,13 @@ theorem isSpikeTransversal_iff_exists_bool {r : ℕ} {T : Set (Fin r ⊕ Fin r)}
 /-- Canonical bijection between spike transversals and Boolean selectors `Fin r → Bool`. -/
 noncomputable def spikeTransversalEquiv (r : ℕ) :
     {T : Set (Fin r ⊕ Fin r) // IsSpikeTransversal T} ≃ (Fin r → Bool) where
-  toFun T i := @decide (Sum.inr i ∈ T.1) (Classical.propDecidable _)
+  toFun T i := @decide (Sum.inr i ∈ T.val) (Classical.propDecidable _)
   invFun f := ⟨Set.range (fun i ↦ if f i then Sum.inr i else Sum.inl i),
     isSpikeTransversal_iff_exists_bool.mpr ⟨f, rfl⟩⟩
   left_inv T := by
     classical
-    apply Subtype.ext; obtain ⟨f, hf⟩ := isSpikeTransversal_iff_exists_bool.mp T.2
-    have hfun : (fun i ↦ @decide (Sum.inr i ∈ T.1) (Classical.propDecidable _)) = f := funext
+    apply Subtype.ext; obtain ⟨f, hf⟩ := isSpikeTransversal_iff_exists_bool.mp T.property
+    have hfun : (fun i ↦ @decide (Sum.inr i ∈ T.val) (Classical.propDecidable _)) = f := funext
       fun i ↦ by rw [Bool.eq_iff_iff, @decide_eq_true_iff _ (Classical.propDecidable _), hf,
         mem_range_bool_inr]
     exact (congrArg (fun g : Fin r → Bool ↦
@@ -541,7 +549,7 @@ noncomputable def spikeTransversalEquiv (r : ℕ) :
 /-- Evaluation of `spikeTransversalEquiv`. -/
 @[simp] theorem spikeTransversalEquiv_apply {r : ℕ}
     (T : {T : Set (Fin r ⊕ Fin r) // IsSpikeTransversal T}) (i : Fin r) :
-    spikeTransversalEquiv r T i = true ↔ Sum.inr i ∈ T.1 := by
+    spikeTransversalEquiv r T i = true ↔ Sum.inr i ∈ T.val := by
   rw [spikeTransversalEquiv]; exact @decide_eq_true_iff _ (Classical.propDecidable _)
 
 /-- Every spike transversal has cardinality `r`. -/
@@ -605,9 +613,9 @@ private lemma sum_spikeSign_transversal {r : ℕ} (hr : 1 ≤ r) (T : Finset (Fi
   have hxor := isSpikeTransversal_iff_mem_xor.mp hT; rw [sum_spikeSign_eq_sum_legs]
   simp_rw [show ∀ i : Fin r, (if Sum.inl i ∈ T then spikeSign (Sum.inl i) else 0) +
       (if Sum.inr i ∈ T then spikeSign (Sum.inr i) else 0) =
-      (if i.1 = 0 then (1 : ZMod 2) else 0) + (if Sum.inr i ∈ T then 1 else 0) from fun i ↦ by
+      (if i.val = 0 then (1 : ZMod 2) else 0) + (if Sum.inr i ∈ T then 1 else 0) from fun i ↦ by
     have hi := hxor i; simp only [Finset.mem_coe] at hi
-    by_cases hi0 : i.1 = 0 <;> by_cases hinr : Sum.inr i ∈ T <;>
+    by_cases hi0 : i.val = 0 <;> by_cases hinr : Sum.inr i ∈ T <;>
       simp [spikeSign, hi0, hinr, hi.mpr, hi.not.mpr, zmod_two_one_add_one],
     Finset.sum_add_distrib, sum_ite_zero_eq_one hr, Finset.sum_boole]
   congr 2; exact card_filter_inr_eq_ncard (T : Set (Fin r ⊕ Fin r))
@@ -620,7 +628,7 @@ private lemma sum_spikeSign_fullLegs {r : ℕ} (T : Finset (Fin r ⊕ Fin r))
       (if Sum.inr i ∈ T then spikeSign (Sum.inr i) else 0) =
       if Sum.inl i ∈ T then (1 : ZMod 2) else 0 from fun i ↦ by
     by_cases h1 : Sum.inl i ∈ T
-    · by_cases hi0 : i.1 = 0 <;> simp [h1, (hleg i).mp h1, spikeSign, hi0]
+    · by_cases hi0 : i.val = 0 <;> simp [h1, (hleg i).mp h1, spikeSign, hi0]
     · simp [h1, show Sum.inr i ∉ T from fun h ↦ h1 ((hleg i).mpr h)], Finset.sum_boole]
 
 private lemma spike_sum_eq_zero_iff {r : ℕ} (hr : 1 ≤ r) (T : Finset (Fin r ⊕ Fin r)) :
@@ -756,7 +764,7 @@ private lemma span_binarySpikeVec_eq_top_of_fullLeg_of_transversal {r : ℕ}
     intro j; by_cases hstd : stdSpikeElem j ∈ X
     · rw [← binarySpikeVec_stdSpikeElem j]; exact Submodule.subset_span ⟨_, hstd, rfl⟩
     · have halt : altSpikeElem j ∈ X := by
-        by_cases hj0 : j.1 = 0 <;> simp only [altSpikeElem, hj0, ↓reduceIte]
+        by_cases hj0 : j.val = 0 <;> simp only [altSpikeElem, hj0, ↓reduceIte]
         exacts [(htrans j).resolve_right (by simpa [stdSpikeElem, hj0] using hstd),
           (htrans j).resolve_left (by simpa [stdSpikeElem, hj0] using hstd)]
       have hmem : binarySpikeVec r (altSpikeElem j) ∈ span (ZMod 2) (binarySpikeVec r '' X) :=
@@ -908,10 +916,10 @@ theorem binarySpike_isCircuitHyperplane_iff_of_five_le {r : ℕ} (hr : 5 ≤ r)
 private lemma count_spikeTransversalEquiv {r : ℕ}
     (T : {T : Set (Fin r ⊕ Fin r) // IsSpikeTransversal T}) :
     (Finset.univ.filter fun i : Fin r ↦ spikeTransversalEquiv r T i = true).card =
-      (T.1 ∩ Set.range Sum.inr).ncard := by
+      (T.val ∩ Set.range Sum.inr).ncard := by
   classical
   rw [Finset.filter_congr (fun i _ ↦ spikeTransversalEquiv_apply T i)]
-  exact card_filter_inr_eq_ncard T.1
+  exact card_filter_inr_eq_ncard T.val
 
 private noncomputable def evenTransversalTailEquiv (n : ℕ) :
     {T : Set (Fin (n + 1) ⊕ Fin (n + 1)) //
@@ -919,7 +927,7 @@ private noncomputable def evenTransversalTailEquiv (n : ℕ) :
   let count (m : ℕ) (f : Fin m → Bool) : ℕ :=
     (Finset.univ.filter fun i : Fin m ↦ f i = true).card
   let e₀ : {f : Fin (n + 1) → Bool // Even (count (n + 1) f)} ≃ (Fin n → Bool) :=
-    { toFun := fun f i ↦ f.1 i.succ
+    { toFun := fun f i ↦ f.val i.succ
       invFun := fun g ↦ ⟨Fin.cons (decide (Odd (count n g))) g, by
         rw [show count (n + 1) (Fin.cons (decide (Odd (count n g))) g) =
             (if decide (Odd (count n g)) = true then 1 else 0) + count n g by
@@ -928,9 +936,9 @@ private noncomputable def evenTransversalTailEquiv (n : ℕ) :
         · simp only [hodd, decide_true, ↓reduceIte]; obtain ⟨k, hk⟩ := hodd; exact ⟨k + 1, by omega⟩
         · simp [hodd, Nat.not_odd_iff_even.mp hodd]⟩
       left_inv := fun f ↦ Subtype.ext <| funext <| Fin.cases (by
-        have hf : Even ((if f.1 0 = true then 1 else 0) + count n (fun i ↦ f.1 i.succ)) := by
-          simpa only [count, Finset.card_filter, Fin.sum_univ_succ] using f.2
-        cases hf0 : f.1 0 <;> simp only [hf0, Bool.false_eq_true, ↓reduceIte, zero_add,
+        have hf : Even ((if f.val 0 = true then 1 else 0) + count n (fun i ↦ f.val i.succ)) := by
+          simpa only [count, Finset.card_filter, Fin.sum_univ_succ] using f.property
+        cases hf0 : f.val 0 <;> simp only [hf0, Bool.false_eq_true, ↓reduceIte, zero_add,
           Fin.cons_zero] at hf ⊢
         · exact decide_eq_false (Nat.not_odd_iff_even.mpr hf)
         · obtain ⟨k, _⟩ := hf; exact decide_eq_true ⟨k - 1, by omega⟩) (fun _ ↦ by simp)
@@ -938,15 +946,15 @@ private noncomputable def evenTransversalTailEquiv (n : ℕ) :
   let e₁ : {T : Set (Fin (n + 1) ⊕ Fin (n + 1)) //
         IsSpikeTransversal T ∧ Even (T ∩ Set.range Sum.inr).ncard} ≃
       {f : Fin (n + 1) → Bool // Even (count (n + 1) f)} :=
-    { toFun := fun T ↦ ⟨spikeTransversalEquiv (n + 1) ⟨T.1, T.2.1⟩,
-        by simpa only [count, count_spikeTransversalEquiv] using T.2.2⟩
-      invFun := fun f ↦ let T := (spikeTransversalEquiv (n + 1)).symm f.1
-        ⟨T.1, T.2, by
-          have hbij : count (n + 1) f.1 = (T.1 ∩ Set.range Sum.inr).ncard := by
+    { toFun := fun T ↦ ⟨spikeTransversalEquiv (n + 1) ⟨T.val, T.property.1⟩,
+        by simpa only [count, count_spikeTransversalEquiv] using T.property.2⟩
+      invFun := fun f ↦ let T := (spikeTransversalEquiv (n + 1)).symm f.val
+        ⟨T.val, T.property, by
+          have hbij : count (n + 1) f.val = (T.val ∩ Set.range Sum.inr).ncard := by
             dsimp only [count]; rw [← count_spikeTransversalEquiv T]; simp [T]
-          rw [← hbij]; exact f.2⟩
+          rw [← hbij]; exact f.property⟩
       left_inv := fun _ ↦ Subtype.ext (by simp)
-      right_inv := fun f ↦ Subtype.ext ((spikeTransversalEquiv (n + 1)).right_inv f.1) }
+      right_inv := fun f ↦ Subtype.ext ((spikeTransversalEquiv (n + 1)).right_inv f.val) }
   exact e₁.trans e₀
 
 /-- For `1 ≤ r`, there are exactly `2 ^ (r - 1)` even-`inr` spike transversals (as `Nat.card`). -/
@@ -1246,7 +1254,7 @@ theorem even_binarySpike_relax_not_satisfiesIngleton {r : ℕ} (hr4 : 4 ≤ r) (
         have himg : e.image H = Set.range Sum.inl := by
           rw [Iso.image_def, hH_eq, hB_univ, transversalSet_univ]; ext x; constructor
           · rintro ⟨w, ⟨y, ⟨j, hj⟩, hg⟩, rfl⟩
-            have hval : Equiv.sumComm (Fin r) (Fin r) y.1 = w.1 := congrArg Subtype.val hg
+            have hval : Equiv.sumComm (Fin r) (Fin r) y.val = w.val := congrArg Subtype.val hg
             exact ⟨j, by rw [← hval, ← hj]; rfl⟩
           · rintro ⟨i, rfl⟩
             exact ⟨⟨Sum.inl i, mem_univ _⟩, ⟨⟨Sum.inr i, mem_univ _⟩, ⟨i, rfl⟩, rfl⟩, rfl⟩

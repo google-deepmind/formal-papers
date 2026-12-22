@@ -50,6 +50,11 @@ real scalar reproducing kernel Hilbert spaces:
   `instCompleteSpaceDerivSampleSubspace`, `derivSampleProj`, `derivSampleProj_def`,
   `derivSampleProj_mem`, `fderiv_derivSampleProj`, `fderiv_derivSampleProj_apply`,
   `norm_derivSampleProj_le`, `norm_sq_sum_dirDerivKer`, `exists_isMinOn_derivSampleSubspace`.
+
+## References
+
+* Brayan M. Shali, Henk J. van Waarde, *Kernel-based identification of nonlinear
+  port-Hamiltonian systems*, arXiv:2606.12163 (2026) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -78,7 +83,7 @@ private lemma exists_isMinOn_of_finiteDimensional_proj {𝕜 H Y : Type*} [RCLik
   let J : H → ℝ := fun f ↦ L (Φ f) + r ‖f‖
   let J_U : U → ℝ := fun u ↦ J (u : H)
   have hJ_cont : Continuous J_U :=
-    (hL_cont.comp hΦ_cont).add (hr_cont.comp (continuous_norm.comp continuous_subtype_val))
+    (hL_cont.comp hΦ_cont).add (hr_cont.comp (continuous_norm.comp continuous_subtypeVal))
   obtain ⟨C, hC⟩ := hL_bdd
   have hnorm_tendsto : Tendsto (fun u : U ↦ r ‖(u : H)‖) (cocompact U) atTop :=
     hr_tendsto.comp (tendsto_norm_cocompact_atTop.congr fun _ ↦ rfl)
@@ -88,7 +93,7 @@ private lemma exists_isMinOn_of_finiteDimensional_proj {𝕜 H Y : Type*} [RCLik
     intro u
     exact add_le_add (hC (Set.mem_range_self _)) le_rfl
   obtain ⟨u₀, hu₀⟩ := hJ_cont.exists_forall_le hJ_tendsto
-  refine ⟨(u₀ : H), u₀.2, fun f _ ↦ ?_⟩
+  refine ⟨(u₀ : H), u₀.property, fun f _ ↦ ?_⟩
   have h1 : J (u₀ : H) ≤ J (U.starProjection f) :=
     hu₀ ⟨U.starProjection f, U.starProjection_apply_mem f⟩
   have h2 : J (U.starProjection f) ≤ J f := by
@@ -251,7 +256,7 @@ theorem exists_isMinOn_vecSampleSubspace {ι : Type*} [Finite ι] [FiniteDimensi
   refine exists_isMinOn_of_finiteDimensional_proj (vecSampleSubspace H x)
     (fun G i ↦ G (x i)) ?_ (fun G ↦ funext fun i ↦ vecSampleProj_apply x G i)
     hL_cont hL_bdd hr_cont hr_mono hr_tendsto
-  exact continuous_pi fun i ↦ (continuous_eval_const (x i)).comp continuous_subtype_val
+  exact continuous_pi fun i ↦ (continuous_eval_const (x i)).comp continuous_subtypeVal
 
 end VectorSampleSubspace
 
@@ -934,7 +939,7 @@ theorem exists_isMinOn_derivSampleSubspace
     funext fun u ↦ fderiv_rkhs hk (u : H) (x i)
   rw [heq]
   exact ((ContinuousLinearMap.compL ℝ E H ℝ).flip (dirDerivKerCLM H hk (x i))).continuous.comp
-    ((innerSL ℝ (E := H)).continuous.comp continuous_subtype_val)
+    ((innerSL ℝ (E := H)).continuous.comp continuous_subtypeVal)
 
 end DerivSampleSubspace
 

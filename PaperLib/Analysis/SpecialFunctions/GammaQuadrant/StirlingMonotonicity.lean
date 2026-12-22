@@ -6,6 +6,7 @@ import PaperLib.Analysis.SpecialFunctions.VerticalStirling
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Directional Monotonicity and Right Half-Plane Stirling Limits for Gamma
@@ -19,7 +20,7 @@ right half-plane Stirling bounds and asymptotic limits along vertical and horizo
 
 * `Complex.hasDerivAt_logGamma_re`, `Complex.hasDerivAt_logGamma_im`,
   `Complex.hasDerivAt_log_norm_Gamma_re`, `Complex.hasDerivAt_log_norm_Gamma_im`,
-  `Complex.hasDerivAt_im_logGamma_re`, `Complex.hasDerivAt_im_logGamma_im`,
+  `Complex.hasDerivAt_im_logGamma_re`,
   `Complex.hasDerivAt_norm_Gamma_im`, `Complex.hasDerivAt_norm_Gamma_re`:
   exact horizontal and vertical partial derivatives of `TauCeti.logGamma`, `Real.log ‖Γ‖`,
   `(TauCeti.logGamma ·).im`, and `‖Γ‖` for `x > 0`.
@@ -30,13 +31,17 @@ right half-plane Stirling bounds and asymptotic limits along vertical and horizo
   `Complex.tendsto_im_logGamma_im_atTop`:
   strict directional monotonicity of `‖Γ‖` and `(TauCeti.logGamma ·).im`, positivity of
   `(TauCeti.logGamma ·).im` on `{z | Real.gammaMinPos ≤ z.re ∧ 0 < z.im}`, and vertical divergence.
-* `Complex.abs_log_norm_Gamma_sub_stirling_le_of_re_pos`,
-  `Complex.norm_Gamma_stirling_bounds_of_re_pos`,
+* `Complex.norm_Gamma_stirling_bounds_of_re_pos`,
   `Complex.tendsto_norm_Gamma_mul_rpow_im_atTop`, `Complex.tendsto_norm_Gamma_im_atTop`,
   `Complex.tendsto_norm_Gamma_div_exp_re_atTop`, `Complex.tendsto_norm_Gamma_re_atTop`,
   `Complex.tendsto_Gamma_div_im_atTop`, `Complex.tendsto_norm_Gamma_div_re_atTop`:
   explicit Stirling bounds on `{z | 0 < z.re}`, vertical super-polynomial decay, horizontal
   super-exponential growth, and quotient limits against power-law bounded functions.
+
+## References
+
+* Sebastian Eterović, Adele Padgett, *Some equations involving the gamma function*,
+  arXiv:2310.01658 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,13 +119,6 @@ theorem hasDerivAt_im_logGamma_re {x y : ℝ} (hx : 0 < x) :
       (digamma ((x : ℂ) + (y : ℂ) * I)).im x := by
   simpa only [Function.comp_def, imCLM_apply] using
     Complex.imCLM.hasFDerivAt.comp_hasDerivAt x (hasDerivAt_logGamma_re (y := y) hx)
-
-/-- Vertical derivative of `(TauCeti.logGamma (x + t * I)).im` for `x > 0`. -/
-theorem hasDerivAt_im_logGamma_im {x y : ℝ} (hx : 0 < x) :
-    HasDerivAt (fun t : ℝ ↦ (TauCeti.logGamma ((x : ℂ) + (t : ℂ) * I)).im)
-      (digamma ((x : ℂ) + (y : ℂ) * I)).re y := by
-  simpa only [Function.comp_def, imCLM_apply, mul_I_im] using
-    Complex.imCLM.hasFDerivAt.comp_hasDerivAt y (hasDerivAt_logGamma_im (y := y) hx)
 
 /-- Vertical derivative of `‖Complex.Gamma (x + t * I)‖` for `x > 0`. -/
 theorem hasDerivAt_norm_Gamma_im {x y : ℝ} (hx : 0 < x) :
@@ -200,9 +198,10 @@ theorem strictMonoOn_im_logGamma_im {x : ℝ} (hx : Real.gammaMinPos ≤ x) :
     StrictMonoOn (fun y : ℝ ↦ (TauCeti.logGamma ((x : ℂ) + (y : ℂ) * I)).im) (Ici 0) := by
   have hxpos : 0 < x := Real.gammaMinPos_pos.trans_le hx
   refine strictMonoOn_of_deriv_pos (convex_Ici 0)
-    (fun y _ ↦ (hasDerivAt_im_logGamma_im hxpos).continuousAt.continuousWithinAt) fun y hy ↦ ?_
+    (fun y _ ↦ (TauCeti.hasDerivAt_im_logGamma_ofReal_add_mul_I
+      (add_mul_I_mem_slitPlane hxpos)).continuousAt.continuousWithinAt) fun y hy ↦ ?_
   rw [interior_Ici] at hy
-  rw [(hasDerivAt_im_logGamma_im hxpos).deriv]
+  rw [(TauCeti.hasDerivAt_im_logGamma_ofReal_add_mul_I (add_mul_I_mem_slitPlane hxpos)).deriv]
   exact digamma_re_pos_of_gammaMinPos_le hx (ne_of_gt hy)
 
 /-- For fixed `y > 0`, `x ↦ (TauCeti.logGamma (x + y * I)).im` is strictly increasing on
@@ -239,8 +238,9 @@ theorem tendsto_im_logGamma_im_atTop {x : ℝ} (hx : Real.gammaMinPos ≤ x) :
   · obtain ⟨t, ht, hslope⟩ := exists_hasDerivAt_eq_slope
       (fun u : ℝ ↦ (TauCeti.logGamma ((x : ℂ) + (u : ℂ) * I)).im)
       (fun u : ℝ ↦ (digamma ((x : ℂ) + (u : ℂ) * I)).re) hlt
-      (fun u _ ↦ (hasDerivAt_im_logGamma_im hxpos).continuousAt.continuousWithinAt)
-      (fun u _ ↦ hasDerivAt_im_logGamma_im hxpos)
+      (fun u _ ↦ (TauCeti.hasDerivAt_im_logGamma_ofReal_add_mul_I
+        (add_mul_I_mem_slitPlane hxpos)).continuousAt.continuousWithinAt)
+      (fun u _ ↦ TauCeti.hasDerivAt_im_logGamma_ofReal_add_mul_I (add_mul_I_mem_slitPlane hxpos))
     have ht_ge : x ≤ t := ht.1.le
     have hdig_nn : 0 ≤ Real.digamma x := (Real.digamma_nonneg_iff_gammaMinPos_le hxpos).mpr hx
     have hfrac : c ≤ t ^ 2 / (x * (x ^ 2 + t ^ 2)) := by
@@ -259,20 +259,6 @@ end PartialDerivativesAndMonotonicity
 
 section StirlingAndLimits
 
-/-- Explicit logarithmic Stirling bound throughout the open right half-plane `0 < z.re`:
-`|log ‖Γ(z)‖ - ((Re z - 1 / 2) log ‖z‖ - Im z · arg z - Re z + log (2π) / 2)| ≤ 2 / ‖z‖`. -/
-theorem abs_log_norm_Gamma_sub_stirling_le_of_re_pos {z : ℂ} (hz : 0 < z.re) :
-    |Real.log ‖Gamma z‖ -
-      ((z.re - 1 / 2) * Real.log ‖z‖ - z.im * z.arg - z.re + Real.log (2 * Real.pi) / 2)| ≤
-      2 / ‖z‖ := by
-  have hz0 : z ≠ 0 := fun h ↦ by simp [h] at hz
-  have harg : |z.arg| ≤ Real.pi - Real.pi / 2 := by
-    have h := Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hz)
-    linarith
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := Real.pi / 2)
-    (by positivity) (by linarith [Real.pi_pos]) harg hz0
-  simpa [Real.cos_pi_div_two] using hst
-
 /-- Explicit two-sided Stirling bounds on the right half-plane for `‖z‖ ≥ 2`:
 `√(2π) / e * ‖z‖ ^ (Re z - 1/2) * exp (-Im z * arg z - Re z) ≤ ‖Γ(z)‖ ≤
 e * √(2π) * ‖z‖ ^ (Re z - 1/2) * exp (-Im z * arg z - Re z)`. -/
@@ -283,9 +269,14 @@ theorem norm_Gamma_stirling_bounds_of_re_pos {z : ℂ} (hz : 0 < z.re) (hnorm : 
         Real.exp (-z.im * z.arg - z.re) := by
   have hgn : 0 < ‖Gamma z‖ := norm_pos_iff.mpr (Gamma_ne_zero (nonpole_of_re_pos hz))
   have hzpos : 0 < ‖z‖ := by linarith
+  have hz0 : z ≠ 0 := norm_pos_iff.mp hzpos
   have herr : |Real.log ‖Gamma z‖ -
-      ((z.re - 1 / 2) * Real.log ‖z‖ - z.im * z.arg - z.re + Real.log (2 * Real.pi) / 2)| ≤ 1 :=
-    (abs_log_norm_Gamma_sub_stirling_le_of_re_pos hz).trans ((div_le_one hzpos).mpr hnorm)
+      ((z.re - 1 / 2) * Real.log ‖z‖ - z.im * z.arg - z.re + Real.log (2 * Real.pi) / 2)| ≤ 1 := by
+    rw [← TauCeti.stirlingRemainder_re (mem_slitPlane_iff.mpr (Or.inl hz))]
+    calc |(TauCeti.stirlingRemainder z).re|
+        ≤ ‖TauCeti.stirlingRemainder z‖ := Complex.abs_re_le_norm _
+      _ ≤ 1 / (6 * ‖z‖) := (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hz.le hz0).le
+      _ ≤ 1 := by rw [div_le_one (by positivity)]; linarith
   obtain ⟨hlo, hhi⟩ := abs_le.mp herr
   have hmain : Real.exp ((z.re - 1 / 2) * Real.log ‖z‖ - z.im * z.arg - z.re +
       Real.log (2 * Real.pi) / 2) =
@@ -360,8 +351,18 @@ theorem tendsto_norm_Gamma_div_exp_re_atTop (y c : ℝ) :
   have hnorm2 : 2 ≤ ‖z‖ := hx2.trans hxz
   have hzpos : 0 < ‖z‖ := by linarith
   have hlog_ge : Real.log x ≤ Real.log ‖z‖ := Real.log_le_log hxpos hxz
-  have hst := (abs_le.mp ((abs_log_norm_Gamma_sub_stirling_le_of_re_pos hzre).trans
-    ((div_le_one hzpos).mpr hnorm2))).1
+  have hst : -1 ≤ Real.log ‖Gamma z‖ -
+      ((z.re - 1 / 2) * Real.log ‖z‖ - z.im * z.arg - z.re + Real.log (2 * Real.pi) / 2) := by
+    have herr : |Real.log ‖Gamma z‖ -
+        ((z.re - 1 / 2) * Real.log ‖z‖ - z.im * z.arg - z.re +
+          Real.log (2 * Real.pi) / 2)| ≤ 1 := by
+      rw [← TauCeti.stirlingRemainder_re (mem_slitPlane_iff.mpr (Or.inl hzre))]
+      have hz0 : z ≠ 0 := norm_pos_iff.mp hzpos
+      calc |(TauCeti.stirlingRemainder z).re|
+          ≤ ‖TauCeti.stirlingRemainder z‖ := Complex.abs_re_le_norm _
+        _ ≤ 1 / (6 * ‖z‖) := (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hzre.le hz0).le
+        _ ≤ 1 := by rw [div_le_one (by positivity)]; linarith
+    exact (abs_le.mp herr).1
   have harg : |z.arg| ≤ Real.pi / 2 := (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hzre)).le
   have hyarg : y * z.arg ≤ |y| * (Real.pi / 2) := by
     calc y * z.arg ≤ |y * z.arg| := le_abs_self _

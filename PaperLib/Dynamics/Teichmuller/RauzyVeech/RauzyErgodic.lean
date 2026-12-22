@@ -73,6 +73,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   (2006), no. 1, 7–100, `doi:10.5209/rev_rema.2006.v19.n1.16621`.
 * M. Einsiedler and T. Ward, *Ergodic Theory: with a view towards Number Theory*, Graduate Texts
   in Mathematics **259**, Springer, 2011, `doi:10.1007/978-0-85729-021-2`.
+* Przemysław Berk, Frank Trujillo, *On the ergodicity of infinite antisymmetric extensions of
+  symmetric IETs*, arXiv:2304.01868 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -523,7 +525,7 @@ theorem rvTowerMeasure_ac_rvClassSimplexMeasure {π₀ : PermPair 𝒜}
     have hsub_G : {x : 𝒜 → ℝ | k < (rvInducedWord π₀ γ₀ x).length} ∩
         (fun x ↦ rvNormStep^[k] (π₀, x)) ⁻¹' S' ⊆
         (rvGoodReturnSet π₀ γ₀)ᶜ ∪ ⋃ η : {η : List Bool // IsFirstReturnWord π₀ γ₀ η ∧
-          k < η.length}, (rvSimplexCyl π₀ (η.1 ++ γ₀) ∩
+          k < η.length}, (rvSimplexCyl π₀ (η.val ++ γ₀) ∩
             (fun x ↦ rvNormStep^[k] (π₀, x)) ⁻¹' S') := by
       rintro x ⟨hk, hxS'⟩; by_cases hxG : x ∈ rvGoodReturnSet π₀ γ₀
       · obtain ⟨hfr, hxη, -, -, -⟩ := rvNormStep_iterate_rvInducedWord hπ₀ hm hunb.1 hxG
@@ -532,18 +534,18 @@ theorem rvTowerMeasure_ac_rvClassSimplexMeasure {π₀ : PermPair 𝒜}
     refine measure_mono_null hsub_G (measure_union_null
       (rvInvMeasure_compl_rvGoodReturnSet hπ₀ hm hγ₀_pos hunb) (measure_iUnion_null fun η ↦ ?_))
     have hle_ref := rvInvMeasure_le_smul_rvRefMeasure hπ₀ hm hγ₀_pos hunb
-      (rvSimplexCyl π₀ (η.1 ++ γ₀) ∩ (fun x ↦ rvNormStep^[k] (π₀, x)) ⁻¹' S')
+      (rvSimplexCyl π₀ (η.val ++ γ₀) ∩ (fun x ↦ rvNormStep^[k] (π₀, x)) ⁻¹' S')
     refine nonpos_iff_eq_zero.mp (hle_ref.trans ?_)
     rw [smul_apply, smul_eq_mul, rvRefMeasure_def, smul_apply, smul_eq_mul,
-      Measure.restrict_apply ((measurableSet_rvSimplexCyl hπ₀ hm (η.1 ++ γ₀)).inter
+      Measure.restrict_apply ((measurableSet_rvSimplexCyl hπ₀ hm (η.val ++ γ₀)).inter
         ((measurable_rvNormStep_iterate_pair π₀ k) hS'_meas))]
-    let η₁ := η.1.take k; let π := fvPathPerm η₁ π₀
-    have hsub_img : rvSimplexCyl π₀ (η.1 ++ γ₀) ∩ (fun x ↦ rvNormStep^[k] (π₀, x)) ⁻¹' S' ⊆
+    let η₁ := η.val.take k; let π := fvPathPerm η₁ π₀
+    have hsub_img : rvSimplexCyl π₀ (η.val ++ γ₀) ∩ (fun x ↦ rvNormStep^[k] (π₀, x)) ⁻¹' S' ⊆
         rvProjAction (rvPathMatReal η₁ π₀) '' (Prod.mk π ⁻¹' S' ∩ rvSimplex 𝒜) := by
       rintro x ⟨hxη, hxS'⟩
       have hxη₁ : x ∈ rvSimplexCyl π₀ η₁ := by
         refine ⟨hxη.1, ?_⟩
-        rw [show η.1 ++ γ₀ = η₁ ++ (η.1.drop k ++ γ₀) by
+        rw [show η.val ++ γ₀ = η₁ ++ (η.val.drop k ++ γ₀) by
           simp only [η₁, ← List.append_assoc, List.take_append_drop]] at hxη
         exact rvCylinder_append_subset hπ₀ hm η₁ _ hxη.2
       obtain ⟨hxΔ, ⟨z, hzpos, hxz⟩⟩ := hxη₁
@@ -551,7 +553,7 @@ theorem rvTowerMeasure_ac_rvClassSimplexMeasure {π₀ : PermPair 𝒜}
         have hxz' : rvPathMatReal η₁ π₀ *ᵥ z = x := hxz
         rw [rvProjAction_def, hxz', rvProj_eq_self hxΔ]
       have hstep := rvNormStep_projAction hπ₀ hm η₁ hzpos
-      rw [List.length_take_of_le η.2.2.le, ← hx_eq] at hstep
+      rw [List.length_take_of_le η.property.2.le, ← hx_eq] at hstep
       have hx_eq' : x = rvProjAction (rvPathMatReal η₁ π₀) (rvProj z) := by
         rw [rvProjAction_def, rvProj_def z, Matrix.mulVec_smul,
           rvProj_smul (inv_pos.mpr (ietTotalLength_pos_of_pos hzpos)), ← rvProjAction_def, ← hx_eq]
@@ -566,7 +568,7 @@ theorem rvTowerMeasure_ac_rvClassSimplexMeasure {π₀ : PermPair 𝒜}
         (by rw [det_rvPathMatReal hπ₀ hm η₁, abs_one]) hmeas_dom Set.inter_subset_right).2,
         Measure.restrict_eq_zero.mpr (measure_mono_null Set.inter_subset_left
           (hslice_zero π ⟨η₁, rfl⟩)), lintegral_zero_measure]
-    have hmono : rvSimplexMeasure 𝒜 ((rvSimplexCyl π₀ (η.1 ++ γ₀) ∩
+    have hmono : rvSimplexMeasure 𝒜 ((rvSimplexCyl π₀ (η.val ++ γ₀) ∩
         (fun x ↦ rvNormStep^[k] (π₀, x)) ⁻¹' S') ∩ rvSimplexCyl π₀ γ₀) = 0 :=
       measure_mono_null (Set.inter_subset_left.trans hsub_img) himg_zero
     rw [hmono, mul_zero, mul_zero]

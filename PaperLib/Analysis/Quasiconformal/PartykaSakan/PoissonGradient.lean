@@ -426,7 +426,7 @@ theorem norm_fderiv_le_K_div_two_pi_integral_chord_sq {K : ℝ} {f F : ℂ → �
     obtain ⟨e, he⟩ := hf.2
     have hfw : ‖f w‖ < 1 := by
       rw [← he ⟨w, hw⟩]
-      exact mem_ball_zero_iff.mp (e ⟨w, hw⟩).2
+      exact mem_ball_zero_iff.mp (e ⟨w, hw⟩).property
     have hle : (conj u * f w).re ≤ ‖f w‖ := by
       calc (conj u * f w).re ≤ ‖conj u * f w‖ := Complex.re_le_norm _
         _ = ‖conj u‖ * ‖f w‖ := norm_mul _ _

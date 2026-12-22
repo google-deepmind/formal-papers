@@ -61,6 +61,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   **154**, Springer, Proposition 3.1, doi:10.1007/978-3-642-51633-7.
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory* (2016), 2nd ed., Graduate Texts in
   Mathematics **233**, Springer, Theorem 1.3.2, doi:10.1007/978-3-319-31557-7.
+* Ewa M. Bednarczuk, Krzysztof W. Leśniewski, Krzysztof E. Rutkowski, *Abadie condition for
+  infinite programming problems under Relaxed Constant Rank Constraint Qualification Plus*,
+  arXiv:2112.07460 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -233,11 +236,11 @@ private theorem seriesNorm_smulElem (c : ℝ) (a : SeriesCoeffSpace v) :
 /-- Under `[Fact (∀ n, v n ≠ 0)]`, `SeriesCoeffSpace v` carries the canonical `NormedAddCommGroup`
 structure with Singer's supremum partial-sum norm. -/
 instance [Fact (∀ n, v n ≠ 0)] : NormedAddCommGroup (SeriesCoeffSpace v) where
-  add a b := ⟨a + b, by exact (addElem a b).2⟩
-  zero := ⟨0, by exact zeroElem.2⟩
-  neg a := ⟨-a, by exact (negElem a).2⟩
-  sub a b := ⟨a - b, by exact (subElem a b).2⟩
-  nsmul n a := ⟨(n : ℝ) • a, by exact (smulElem (n : ℝ) a).2⟩
+  add a b := ⟨a + b, by exact (addElem a b).summable_cond⟩
+  zero := ⟨0, by exact zeroElem.summable_cond⟩
+  neg a := ⟨-a, by exact (negElem a).summable_cond⟩
+  sub a b := ⟨a - b, by exact (subElem a b).summable_cond⟩
+  nsmul n a := ⟨(n : ℝ) • a, by exact (smulElem (n : ℝ) a).summable_cond⟩
   nsmul_zero a := by
     ext k
     change ((0 : ℕ) : ℝ) * a k = 0
@@ -246,7 +249,7 @@ instance [Fact (∀ n, v n ≠ 0)] : NormedAddCommGroup (SeriesCoeffSpace v) whe
     ext k
     change (((n + 1 : ℕ) : ℝ) * a k) = (n : ℝ) * a k + a k
     push_cast; ring
-  zsmul n a := ⟨(n : ℝ) • a, by exact (smulElem (n : ℝ) a).2⟩
+  zsmul n a := ⟨(n : ℝ) • a, by exact (smulElem (n : ℝ) a).summable_cond⟩
   zsmul_zero' a := by
     ext k
     change ((0 : ℤ) : ℝ) * a k = 0
@@ -270,17 +273,18 @@ instance [Fact (∀ n, v n ≠ 0)] : NormedAddCommGroup (SeriesCoeffSpace v) whe
   add_comm a b := by ext n; exact add_comm (a n) (b n)
   sub_eq_add_neg a b := by ext n; exact sub_eq_add_neg (a n) (b n)
   norm := seriesNorm
-  dist a b := seriesNorm ⟨a - b, by exact (subElem a b).2⟩
+  dist a b := seriesNorm ⟨a - b, by exact (subElem a b).summable_cond⟩
   dist_self a := by
-    have h0 : (⟨a - a, (subElem a a).2⟩ : SeriesCoeffSpace v) = zeroElem := by
+    have h0 : (⟨a - a, (subElem a a).summable_cond⟩ : SeriesCoeffSpace v) = zeroElem := by
       ext n; exact sub_self (a n)
     rw [h0, seriesNorm_zeroElem]
   dist_comm a b := by
-    have hneg : (⟨a - b, (subElem a b).2⟩ : SeriesCoeffSpace v) = negElem (subElem b a) := by
+    have hneg : (⟨a - b, (subElem a b).summable_cond⟩ : SeriesCoeffSpace v) =
+        negElem (subElem b a) := by
       ext n; exact (neg_sub (b n) (a n)).symm
     rw [hneg, seriesNorm_negElem]; rfl
   dist_triangle a b c := by
-    have hadd : (⟨a - c, (subElem a c).2⟩ : SeriesCoeffSpace v) =
+    have hadd : (⟨a - c, (subElem a c).summable_cond⟩ : SeriesCoeffSpace v) =
         addElem (subElem a b) (subElem b c) := by
       ext n; exact (sub_add_sub_cancel (a n) (b n) (c n)).symm
     rw [hadd]
@@ -295,7 +299,7 @@ instance [Fact (∀ n, v n ≠ 0)] : NormedAddCommGroup (SeriesCoeffSpace v) whe
     · exact sub_eq_zero.mp (norm_eq_zero.mp h1)
     · exact absurd (norm_eq_zero.mp h2) (Fact.out (p := ∀ k, v k ≠ 0) n)
   dist_eq a b := by
-    have h : (⟨a - b, (subElem a b).2⟩ : SeriesCoeffSpace v) =
+    have h : (⟨a - b, (subElem a b).summable_cond⟩ : SeriesCoeffSpace v) =
         negElem (addElem (negElem a) b) := by
       ext n; change a n - b n = -(-a n + b n); ring
     rw [h, seriesNorm_negElem]
@@ -321,7 +325,7 @@ theorem norm_def [Fact (∀ n, v n ≠ 0)] (a : SeriesCoeffSpace v) :
     ‖a‖ = ⨆ N : ℕ, ‖∑ i ∈ Finset.range N, a i • v i‖ := rfl
 
 instance [Fact (∀ n, v n ≠ 0)] : NormedSpace ℝ (SeriesCoeffSpace v) where
-  smul c a := ⟨c • a, by exact (smulElem c a).2⟩
+  smul c a := ⟨c • a, by exact (smulElem c a).summable_cond⟩
   one_smul a := by ext n; exact one_smul ℝ (a n)
   mul_smul c d a := by ext n; exact mul_smul c d (a n)
   smul_zero c := by ext; exact smul_zero c
@@ -455,8 +459,8 @@ scoped instance instFactNeZeroOfSchauderBasis {b : SchauderBasis ℝ X} :
   ContinuousLinearEquiv.ofBijective (sumCLM (v := b))
     (LinearMap.ker_eq_bot.mpr fun a₁ a₂ h ↦ by
       ext n
-      have h1 := b.coord_eq_of_hasSum a₁.hasSum_sumVal n
-      have h2 := b.coord_eq_of_hasSum a₂.hasSum_sumVal n
+      have h1 := b.coord_eq_of_hasSum a₁.hasSum_sumVal n (by simp)
+      have h2 := b.coord_eq_of_hasSum a₂.hasSum_sumVal n (by simp)
       rw [← h1, ← h2]
       exact congrArg (b.coord n) h)
     (LinearMap.range_eq_top.mpr fun x ↦
@@ -473,7 +477,7 @@ scoped instance instFactNeZeroOfSchauderBasis {b : SchauderBasis ℝ X} :
   have h := ((equivOfSchauderBasis b).symm x).hasSum_sumVal
   rw [show ((equivOfSchauderBasis b).symm x).sumVal = x from
     (equivOfSchauderBasis b).apply_symm_apply x] at h
-  exact (b.coord_eq_of_hasSum h n).symm
+  exact (b.coord_eq_of_hasSum h n (by simp)).symm
 
 /-- Norm of a finite linear combination of an orthonormal family equals the Euclidean norm of its
 coefficients. -/
@@ -509,7 +513,7 @@ private theorem norm_lp_eq_of_orthonormal {H : Type*} [NormedAddCommGroup H]
   have hmem := memℓp_of_orthonormal hv a
   have hlp : ‖(⟨a.toFun, hmem⟩ : ℓ^2(ℕ, ℝ))‖ = Real.sqrt (∑' i, (a i) ^ 2) := by
     rw [lp.norm_eq_tsum_rpow (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
-    simp only [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs, one_div]
+    simp only [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs, one_div, lp.coe_mk]
     rw [Real.sqrt_eq_rpow, one_div]
   rw [hlp]
   have hsum : Summable (fun i ↦ (a i) ^ 2) := by
@@ -531,7 +535,7 @@ private theorem hasSum_of_memℓp_orthonormal {H : Type*} [NormedAddCommGroup H]
     (y : ℓ^2(ℕ, ℝ)) :
     ∃ x : H, HasSum (fun n ↦ y n • v n) x (SummationFilter.conditional ℕ) := by
   have hy_sum : Summable (fun i ↦ (y i) ^ 2) := by
-    have hm := (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp y.property
+    have hm := (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp (lp.memℓp y)
     simpa [Real.rpow_two, Real.norm_eq_abs, sq_abs] using hm
   have hcauchy : CauchySeq (fun N ↦ ∑ i ∈ Finset.range N, y i • v i) := by
     rw [Metric.cauchySeq_iff]
@@ -573,15 +577,16 @@ on coefficient sequences. -/
   LinearIsometryEquiv.ofSurjective
     { toLinearMap :=
         { toFun := fun a ↦ ⟨a.toFun, by exact memℓp_of_orthonormal hv a⟩
-          map_add' := fun _ _ ↦ by ext n; rfl
-          map_smul' := fun _ _ ↦ by ext n; rfl }
+          map_add' := fun _ _ ↦ by ext n; simp [lp.coe_mk]
+          map_smul' := fun _ _ ↦ by ext n; simp [lp.coe_mk] }
       norm_map' := fun a ↦ by exact norm_lp_eq_of_orthonormal hv a }
-    (fun y ↦ ⟨⟨y.val, by exact hasSum_of_memℓp_orthonormal hv y⟩, by ext n; rfl⟩)
+    (fun y ↦ ⟨⟨y, by exact hasSum_of_memℓp_orthonormal hv y⟩, by ext n; simp [lp.coe_mk]⟩)
 
 @[simp] theorem orthonormalEquivLpTwo_apply {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H] {v : ℕ → H} (hv : Orthonormal ℝ v)
     [Fact (∀ n, v n ≠ 0)] (a : SeriesCoeffSpace v) (n : ℕ) :
-    orthonormalEquivLpTwo hv a n = a n := rfl
+    orthonormalEquivLpTwo hv a n = a n :=
+  congrFun (lp.coe_mk a.toFun (memℓp_of_orthonormal hv a)) n
 
 end SeriesCoeffSpace
 
@@ -605,7 +610,7 @@ private theorem continuous_eval_seriesCoeffSpace {Z : Type*} [NormedAddCommGroup
   let e := NormedSpace.SeriesCoeffSpace.equivOfSchauderBasis b
   have h : (fun a : NormedSpace.SeriesCoeffSpace (b : ℕ → Z) ↦ a n) =
       fun a ↦ b.coord n (e a) :=
-    funext fun a ↦ (b.coord_eq_of_hasSum a.hasSum_sumVal n).symm
+    funext fun a ↦ (b.coord_eq_of_hasSum a.hasSum_sumVal n (by simp)).symm
   rw [h]
   exact (b.coord n).continuous.comp e.continuous
 

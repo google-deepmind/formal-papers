@@ -687,14 +687,15 @@ variable (K : Type*) [(realExpansion rexpFunctionFamily).Structure K]
 /-- Setoid on positive elements of `RexpCarrier K` identifying elements with Archimedean-unit
 ratio (`x ≈ y ↔ isArchUnit (x / y)`). -/
 def valSetoid : Setoid {x : RexpCarrier K // 0 < x} where
-  r x y := isArchUnit (x.1 / y.1)
+  r x y := isArchUnit (x.val / y.val)
   iseqv :=
-    { refl := fun x ↦ by rw [div_self x.2.ne']; exact isArchUnit_one
+    { refl := fun x ↦ by rw [div_self x.property.ne']; exact isArchUnit_one
       symm := fun {x y} h ↦ by
         rw [← inv_div]
         exact isArchUnit_inv_iff.mpr h
       trans := fun {x y z} h1 h2 ↦ by
-        have h : x.1 / z.1 = (x.1 / y.1) * (y.1 / z.1) := by field_simp [y.2.ne', z.2.ne']
+        have h : x.val / z.val = (x.val / y.val) * (y.val / z.val) := by
+            field_simp [y.property.ne', z.property.ne']
         rw [h]; exact isArchUnit_mul h1 h2 }
 
 /-- The Archimedean value group `Γ_K = K_{>0} / O_K^\times` (logarithmic magnitude scale:
@@ -726,30 +727,30 @@ variable {K : Type*} [(realExpansion rexpFunctionFamily).Structure K]
 private noncomputable def vgZero : ValGroup K := valPos 1 zero_lt_one
 
 private noncomputable def vgAdd : ValGroup K → ValGroup K → ValGroup K :=
-  Quotient.lift₂ (fun x y ↦ valPos (x.1 * y.1) (mul_pos x.2 y.2))
+  Quotient.lift₂ (fun x y ↦ valPos (x.val * y.val) (mul_pos x.property y.property))
     fun x₁ y₁ x₂ y₂ hx hy ↦ by
     apply Quotient.sound
-    change isArchUnit ((x₁.1 * y₁.1) / (x₂.1 * y₂.1))
+    change isArchUnit ((x₁.val * y₁.val) / (x₂.val * y₂.val))
     rw [mul_div_mul_comm]
     exact isArchUnit_mul hx hy
 
 private noncomputable def vgNeg : ValGroup K → ValGroup K :=
-  Quotient.lift (fun x ↦ valPos x.1⁻¹ (inv_pos.mpr x.2)) fun x₁ x₂ hx ↦ by
+  Quotient.lift (fun x ↦ valPos x.val⁻¹ (inv_pos.mpr x.property)) fun x₁ x₂ hx ↦ by
     apply Quotient.sound
-    change isArchUnit (x₁.1⁻¹ / x₂.1⁻¹)
+    change isArchUnit (x₁.val⁻¹ / x₂.val⁻¹)
     rw [inv_div_inv, ← inv_div]
     exact isArchUnit_inv_iff.mpr hx
 
 private def vgLe : ValGroup K → ValGroup K → Prop :=
-  Quotient.lift₂ (fun x y ↦ isFinite (x.1 / y.1)) fun x₁ y₁ x₂ y₂ hx hy ↦ by
+  Quotient.lift₂ (fun x y ↦ isFinite (x.val / y.val)) fun x₁ y₁ x₂ y₂ hx hy ↦ by
     apply propext
-    have h1 : x₁.1 / y₁.1 = (x₁.1 / x₂.1) * (x₂.1 / y₂.1) * (y₂.1 / y₁.1) := by
-      field_simp [x₂.2.ne', y₁.2.ne', y₂.2.ne']
-    have h2 : x₂.1 / y₂.1 = (x₂.1 / x₁.1) * (x₁.1 / y₁.1) * (y₁.1 / y₂.1) := by
-      field_simp [x₁.2.ne', y₁.2.ne', y₂.2.ne']
-    have hy' : isArchUnit (y₂.1 / y₁.1) := by
+    have h1 : x₁.val / y₁.val = (x₁.val / x₂.val) * (x₂.val / y₂.val) * (y₂.val / y₁.val) := by
+      field_simp [x₂.property.ne', y₁.property.ne', y₂.property.ne']
+    have h2 : x₂.val / y₂.val = (x₂.val / x₁.val) * (x₁.val / y₁.val) * (y₁.val / y₂.val) := by
+      field_simp [x₁.property.ne', y₁.property.ne', y₂.property.ne']
+    have hy' : isArchUnit (y₂.val / y₁.val) := by
       rw [← inv_div]; exact isArchUnit_inv_iff.mpr hy
-    have hx' : isArchUnit (x₂.1 / x₁.1) := by
+    have hx' : isArchUnit (x₂.val / x₁.val) := by
       rw [← inv_div]; exact isArchUnit_inv_iff.mpr hx
     constructor
     · intro hf; rw [h2]; exact isFinite_mul (isFinite_mul hx'.1 hf) hy.1
@@ -758,67 +759,68 @@ private def vgLe : ValGroup K → ValGroup K → Prop :=
 private def vgLt (a b : ValGroup K) : Prop := vgLe a b ∧ ¬ vgLe b a
 
 private noncomputable def vgQsmul (q : ℚ) : ValGroup K → ValGroup K :=
-  Quotient.lift (fun x ↦ valPos (nthRootK q.den (x.1 ^ q.num))
-      (nthRootK_pos q.pos (zpow_pos x.2 q.num))) fun x y hxy ↦ by
+  Quotient.lift (fun x ↦ valPos (nthRootK q.den (x.val ^ q.num))
+      (nthRootK_pos q.pos (zpow_pos x.property q.num))) fun x y hxy ↦ by
     apply Quotient.sound
-    change isArchUnit (nthRootK q.den (x.1 ^ q.num) / nthRootK q.den (y.1 ^ q.num))
-    rw [← isArchUnit_pow_iff q.pos, div_pow, nthRootK_pow q.pos (zpow_pos x.2 _),
-      nthRootK_pow q.pos (zpow_pos y.2 _), ← div_zpow]
+    change isArchUnit (nthRootK q.den (x.val ^ q.num) / nthRootK q.den (y.val ^ q.num))
+    rw [← isArchUnit_pow_iff q.pos, div_pow, nthRootK_pow q.pos (zpow_pos x.property _),
+      nthRootK_pow q.pos (zpow_pos y.property _), ← div_zpow]
     exact isArchUnit_zpow hxy q.num
 
 private lemma vg_add_assoc (a b c : ValGroup K) : vgAdd (vgAdd a b) c = vgAdd a (vgAdd b c) := by
   refine Quotient.inductionOn₃ a b c fun x y z ↦ ?_
-  change valPos (x.1 * y.1 * z.1) _ = valPos (x.1 * (y.1 * z.1)) _
+  change valPos (x.val * y.val * z.val) _ = valPos (x.val * (y.val * z.val)) _
   simp [mul_assoc]
 
 private lemma vg_zero_add (a : ValGroup K) : vgAdd vgZero a = a := by
   refine Quotient.inductionOn a fun x ↦ ?_
-  change valPos (1 * x.1) _ = valPos x.1 x.2
+  change valPos (1 * x.val) _ = valPos x.val x.property
   simp
 
 private lemma vg_add_comm (a b : ValGroup K) : vgAdd a b = vgAdd b a := by
   refine Quotient.inductionOn₂ a b fun x y ↦ ?_
-  change valPos (x.1 * y.1) _ = valPos (y.1 * x.1) _
+  change valPos (x.val * y.val) _ = valPos (y.val * x.val) _
   simp [mul_comm]
 
 private lemma vg_neg_add_cancel (a : ValGroup K) : vgAdd (vgNeg a) a = vgZero := by
   refine Quotient.inductionOn a fun x ↦ ?_
-  change valPos (x.1⁻¹ * x.1) _ = valPos 1 zero_lt_one
-  simp [inv_mul_cancel₀ x.2.ne']
+  change valPos (x.val⁻¹ * x.val) _ = valPos 1 zero_lt_one
+  simp [inv_mul_cancel₀ x.property.ne']
 
 private lemma vg_le_refl (a : ValGroup K) : vgLe a a := by
   refine Quotient.inductionOn a fun x ↦ ?_
-  change isFinite (x.1 / x.1)
-  rw [div_self x.2.ne']; exact isFinite_one
+  change isFinite (x.val / x.val)
+  rw [div_self x.property.ne']; exact isFinite_one
 
 private lemma vg_le_trans (a b c : ValGroup K) (hab : vgLe a b) (hbc : vgLe b c) :
     vgLe a c := by
   refine Quotient.inductionOn₃ a b c (fun x y z h1 h2 ↦ ?_) hab hbc
-  change isFinite (x.1 / z.1)
-  have h : x.1 / z.1 = (x.1 / y.1) * (y.1 / z.1) := by field_simp [y.2.ne', z.2.ne']
+  change isFinite (x.val / z.val)
+  have h : x.val / z.val = (x.val / y.val) * (y.val / z.val) := by
+      field_simp [y.property.ne', z.property.ne']
   rw [h]; exact isFinite_mul h1 h2
 
 private lemma vg_le_antisymm (a b : ValGroup K) (hab : vgLe a b) (hba : vgLe b a) : a = b := by
   refine Quotient.inductionOn₂ a b (fun x y h1 h2 ↦ ?_) hab hba
   apply Quotient.sound
-  change isArchUnit (x.1 / y.1)
+  change isArchUnit (x.val / y.val)
   rw [isArchUnit_iff]
-  exact ⟨div_ne_zero x.2.ne' y.2.ne', h1, by rwa [inv_div]⟩
+  exact ⟨div_ne_zero x.property.ne' y.property.ne', h1, by rwa [inv_div]⟩
 
 private lemma vg_le_total (a b : ValGroup K) : vgLe a b ∨ vgLe b a := by
   refine Quotient.inductionOn₂ a b fun x y ↦ ?_
-  change isFinite (x.1 / y.1) ∨ isFinite (y.1 / x.1)
-  by_cases h : isFinite (x.1 / y.1)
+  change isFinite (x.val / y.val) ∨ isFinite (y.val / x.val)
+  by_cases h : isFinite (x.val / y.val)
   · exact Or.inl h
   · right
     rw [← inv_div]
-    exact ((isInfinitesimal_inv_iff (div_ne_zero x.2.ne' y.2.ne')).mpr h).isFinite
+    exact ((isInfinitesimal_inv_iff (div_ne_zero x.property.ne' y.property.ne')).mpr h).isFinite
 
 private lemma vg_add_le_add_right (a b : ValGroup K) (hab : vgLe a b) (c : ValGroup K) :
     vgLe (vgAdd a c) (vgAdd b c) := by
   refine Quotient.inductionOn₃ a b c (fun x y z h ↦ ?_) hab
-  change isFinite ((x.1 * z.1) / (y.1 * z.1))
-  rwa [mul_div_mul_right _ _ z.2.ne']
+  change isFinite ((x.val * z.val) / (y.val * z.val))
+  rwa [mul_div_mul_right _ _ z.property.ne']
 
 end ValueGroupAxioms
 
@@ -949,10 +951,10 @@ lemma valGroup_nsmul_injective {K : Type*} [(realExpansion rexpFunctionFamily).S
     [K ⊨ realExpansionTheory rexpFunctionFamily]
     {n : ℕ} (hn : 0 < n) {a b : ValGroup K} (h : n • a = n • b) : a = b := by
   refine Quotient.inductionOn₂ a b (fun x y hxy ↦ ?_) h
-  change n • valPos x.1 x.2 = n • valPos y.1 y.2 at hxy
-  rw [nsmul_valPos x.2 n, nsmul_valPos y.2 n, valPos_eq_iff, ← div_pow,
+  change n • valPos x.val x.property = n • valPos y.val y.property at hxy
+  rw [nsmul_valPos x.property n, nsmul_valPos y.property n, valPos_eq_iff, ← div_pow,
     isArchUnit_pow_iff hn] at hxy
-  exact (valPos_eq_iff x.2 y.2).mpr hxy
+  exact (valPos_eq_iff x.property y.property).mpr hxy
 
 end
 
@@ -960,10 +962,10 @@ private lemma vg_den_nsmul_qsmul {K : Type*} [(realExpansion rexpFunctionFamily)
     [K ⊨ realExpansionTheory rexpFunctionFamily] (q : ℚ) (a : ValGroup K) :
     q.den • vgQsmul q a = q.num • a := by
   refine Quotient.inductionOn a fun x ↦ ?_
-  change q.den • valPos (nthRootK q.den (x.1 ^ q.num)) _ = q.num • valPos x.1 x.2
+  change q.den • valPos (nthRootK q.den (x.val ^ q.num)) _ = q.num • valPos x.val x.property
   rw [nsmul_valPos, zsmul_valPos]
   congr 1
-  exact nthRootK_pow q.pos (zpow_pos x.2 q.num)
+  exact nthRootK_pow q.pos (zpow_pos x.property q.num)
 
 private lemma vg_qsmul_one {K : Type*} [(realExpansion rexpFunctionFamily).Structure K]
     [K ⊨ realExpansionTheory rexpFunctionFamily] (a : ValGroup K) :
@@ -1303,11 +1305,11 @@ private noncomputable def valMapFun {M K : Type*}
     [(realExpansion rexpFunctionFamily).Structure K] [K ⊨ realExpansionTheory rexpFunctionFamily]
     (e : M ↪[realExpansion rexpFunctionFamily] K) : ValGroup M → ValGroup K :=
   Quotient.lift
-    (fun x ↦ valPos (rexpCarrierHom e x.1)
-      (by simpa only [map_zero] using rexpCarrierHom_strictMono e x.2))
+    (fun x ↦ valPos (rexpCarrierHom e x.val)
+      (by simpa only [map_zero] using rexpCarrierHom_strictMono e x.property))
     fun x y hxy ↦ by
       apply Quotient.sound
-      change isArchUnit (rexpCarrierHom e x.1 / rexpCarrierHom e y.1)
+      change isArchUnit (rexpCarrierHom e x.val / rexpCarrierHom e y.val)
       rw [← map_div₀, isArchUnit_rexpCarrierHom_iff]
       exact hxy
 
@@ -1321,28 +1323,28 @@ noncomputable def valMap {M K : Type*}
   toFun := valMapFun e
   map_add' a b := by
     refine Quotient.inductionOn₂ a b fun x y ↦ ?_
-    change valPos (rexpCarrierHom e (x.1 * y.1)) _ =
-      valPos (rexpCarrierHom e x.1 * rexpCarrierHom e y.1) _
+    change valPos (rexpCarrierHom e (x.val * y.val)) _ =
+      valPos (rexpCarrierHom e x.val * rexpCarrierHom e y.val) _
     simp only [map_mul]
   map_smul' q a := by
     simp only [RingHom.id_apply]
     apply valGroup_nsmul_injective q.pos
     refine Quotient.inductionOn a fun x ↦ ?_
-    have hL : q.den • valMapFun e (q • valPos x.1 x.2) =
-        valPos (rexpCarrierHom e (x.1 ^ q.num))
-          (by simpa only [map_zero] using rexpCarrierHom_strictMono e (zpow_pos x.2 q.num)) := by
+    have hpos : 0 < rexpCarrierHom e (x.val ^ q.num) := by
+      simpa only [map_zero] using rexpCarrierHom_strictMono e (zpow_pos x.property q.num)
+    have hL : q.den • valMapFun e (q • valPos x.val x.property) =
+        valPos (rexpCarrierHom e (x.val ^ q.num)) hpos := by
       rw [qsmul_valPos]
-      change q.den • valPos (rexpCarrierHom e (nthRootK q.den (x.1 ^ q.num))) _ = _
+      change q.den • valPos (rexpCarrierHom e (nthRootK q.den (x.val ^ q.num))) _ = _
       rw [nsmul_valPos]
       congr 1
-      rw [← map_pow, nthRootK_pow q.pos (zpow_pos x.2 q.num)]
-    have hR : q.den • (q • valMapFun e (valPos x.1 x.2)) =
-        valPos (rexpCarrierHom e (x.1 ^ q.num))
-          (by simpa only [map_zero] using rexpCarrierHom_strictMono e (zpow_pos x.2 q.num)) := by
-      change q.den • (q • valPos (rexpCarrierHom e x.1) _) = _
+      rw [← map_pow, nthRootK_pow q.pos (zpow_pos x.property q.num)]
+    have hR : q.den • (q • valMapFun e (valPos x.val x.property)) =
+        valPos (rexpCarrierHom e (x.val ^ q.num)) hpos := by
+      change q.den • (q • valPos (rexpCarrierHom e x.val) _) = _
       rw [den_nsmul_qsmul, zsmul_valPos]
       congr 1
-      exact (map_zpow₀ (rexpCarrierHom e) x.1 q.num).symm
+      exact (map_zpow₀ (rexpCarrierHom e) x.val q.num).symm
     exact hL.trans hR.symm
 
 /-- Action of `valMap e` on `valPos`. -/
@@ -1381,8 +1383,8 @@ noncomputable def valMap {M K : Type*}
     (e : M ↪[realExpansion rexpFunctionFamily] K) (a b : ValGroup M) :
     valMap e a ≤ valMap e b ↔ a ≤ b := by
   refine Quotient.inductionOn₂ a b fun x y ↦ ?_
-  change valMap e (valPos x.1 x.2) ≤ valMap e (valPos y.1 y.2) ↔
-    valPos x.1 x.2 ≤ valPos y.1 y.2
+  change valMap e (valPos x.val x.property) ≤ valMap e (valPos y.val y.property) ↔
+    valPos x.val x.property ≤ valPos y.val y.property
   rw [valMap_valPos, valMap_valPos, valPos_le_iff, valPos_le_iff, ← map_div₀,
     isFinite_rexpCarrierHom_iff]
 

@@ -168,7 +168,7 @@ private lemma kN_properties {R₀ R₂ : ℝ} (hR₀ : 0 < R₀) (hR₂ : R₀ <
     have hexp := Real.exp_le_exp.mpr hlog_ge
     rw [Real.exp_log (by positivity), show (2 * (k : ℝ)) * Real.log (R₂ / R₀) =
         ((2 * k : ℕ) : ℝ) * Real.log (R₂ / R₀) by push_cast; ring,
-      Real.exp_nat_mul, Real.exp_log (div_pos (hR₀.trans hR₂) hR₀), div_pow] at hexp
+      Real.exp_natCast_mul, Real.exp_log (div_pos (hR₀.trans hR₂) hR₀), div_pow] at hexp
     have hmul := mul_le_mul_of_nonneg_right hexp (pow_nonneg hR₀.le (2 * k))
     rw [div_mul_cancel₀ _ (pow_ne_zero _ hR₀.ne')] at hmul; linarith
 
@@ -1016,7 +1016,7 @@ theorem tendsto_measure_exists_mem_compact_norm_iteratedDeriv_resolventTransform
         have hspec := Matrix.resolventTransform_spectralMeasure
           (gaussianProfileMatrix (a (N + 1)) g)
           (isHermitian_gaussianProfileMatrix (a (N + 1)) g) hnotmem
-        rw [Fintype.card_fin] at hspec
+        rw [Matrix.normalizedResolventTrace_def, Fintype.card_fin] at hspec
         dsimp only
         rw [hspec]
       rwa [hev.iteratedDeriv_eq m] at hlt

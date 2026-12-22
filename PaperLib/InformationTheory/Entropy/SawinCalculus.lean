@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
 module
 
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
@@ -44,9 +49,14 @@ two-variable inequalities on $[0, 1]^2$.
 - `InformationTheory.mul_binEntropy_add_mul_binEntropy_le`,
   `InformationTheory.boppana_binEntropy_mul_ge`: Boppana's geometric-mean concavity bound and sharp
   golden-ratio product inequality on $[0, 1]^2$.
+
+## References
+
+* Joshua Brakensiek, Venkatesan Guruswami, *Redundancy Is All You Need (for CSP
+  Sparsification)*, arXiv:2411.03451 (2026) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 

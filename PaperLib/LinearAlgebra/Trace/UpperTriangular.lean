@@ -232,11 +232,13 @@ def eigenspaceOneBlockUpperTriZeroEquiv (A₁ : Module.End R V₁) (A₂ : Modul
     (blockUpperTriEnd A₁ A₂ 0).eigenspace 1 ≃ₗ[R]
       A₁.eigenspace 1 × A₂.eigenspace 1 where
   toFun x :=
-    (⟨x.1.1, by exact ((mem_eigenspace_one_blockUpperTriEnd_zero_iff A₁ A₂ x.1).mp x.2).1⟩,
-     ⟨x.1.2, by exact ((mem_eigenspace_one_blockUpperTriEnd_zero_iff A₁ A₂ x.1).mp x.2).2⟩)
-  invFun y := ⟨(y.1.1, y.2.1), by
-    exact (mem_eigenspace_one_blockUpperTriEnd_zero_iff A₁ A₂ (y.1.1, y.2.1)).mpr
-      ⟨y.1.2, y.2.2⟩⟩
+    (⟨x.val.1, by exact ((mem_eigenspace_one_blockUpperTriEnd_zero_iff A₁ A₂ x.val).mp
+        x.property).1⟩,
+     ⟨x.val.2, by exact ((mem_eigenspace_one_blockUpperTriEnd_zero_iff A₁ A₂ x.val).mp
+         x.property).2⟩)
+  invFun y := ⟨(y.1.val, y.2.val), by
+    exact (mem_eigenspace_one_blockUpperTriEnd_zero_iff A₁ A₂ (y.1.val, y.2.val)).mpr
+      ⟨y.1.property, y.2.property⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -247,7 +249,7 @@ def eigenspaceOneBlockUpperTriZeroEquiv (A₁ : Module.End R V₁) (A₂ : Modul
 @[simp, grind =]
 theorem coe_fst_eigenspaceOneBlockUpperTriZeroEquiv_apply (A₁ : Module.End R V₁)
     (A₂ : Module.End R V₂) (x : (blockUpperTriEnd A₁ A₂ 0).eigenspace 1) :
-    ((eigenspaceOneBlockUpperTriZeroEquiv A₁ A₂ x).1 : V₁) = x.1.1 :=
+    ((eigenspaceOneBlockUpperTriZeroEquiv A₁ A₂ x).1 : V₁) = x.val.1 :=
   rfl
 
 /-- Coercing the second coordinate of `LinearMap.eigenspaceOneBlockUpperTriZeroEquiv A₁ A₂ x` to
@@ -255,7 +257,7 @@ theorem coe_fst_eigenspaceOneBlockUpperTriZeroEquiv_apply (A₁ : Module.End R V
 @[simp, grind =]
 theorem coe_snd_eigenspaceOneBlockUpperTriZeroEquiv_apply (A₁ : Module.End R V₁)
     (A₂ : Module.End R V₂) (x : (blockUpperTriEnd A₁ A₂ 0).eigenspace 1) :
-    ((eigenspaceOneBlockUpperTriZeroEquiv A₁ A₂ x).2 : V₂) = x.1.2 :=
+    ((eigenspaceOneBlockUpperTriZeroEquiv A₁ A₂ x).2 : V₂) = x.val.2 :=
   rfl
 
 /-- Explicit coerced inverse evaluation formula for
@@ -263,17 +265,17 @@ theorem coe_snd_eigenspaceOneBlockUpperTriZeroEquiv_apply (A₁ : Module.End R V
 @[simp, grind =]
 theorem coe_eigenspaceOneBlockUpperTriZeroEquiv_symm_apply (A₁ : Module.End R V₁)
     (A₂ : Module.End R V₂) (y : A₁.eigenspace 1 × A₂.eigenspace 1) :
-    ((eigenspaceOneBlockUpperTriZeroEquiv A₁ A₂).symm y : V₁ × V₂) = (y.1.1, y.2.1) :=
+    ((eigenspaceOneBlockUpperTriZeroEquiv A₁ A₂).symm y : V₁ × V₂) = (y.1.val, y.2.val) :=
   rfl
 
 private lemma graph_mem_eigenspace_one_of_aut (A₁ : Module.End R V₁) (A₂ : Module.End R V₂)
     (C : V₂ →ₗ[R] V₁) (e : V₁ ≃ₗ[R] V₁) (he : e.toLinearMap = .id - A₁)
     (v₂ : A₂.eigenspace 1) :
-    (e.symm (C v₂.1), v₂.1) ∈ (blockUpperTriEnd A₁ A₂ C).eigenspace 1 := by
+    (e.symm (C v₂.val), v₂.val) ∈ (blockUpperTriEnd A₁ A₂ C).eigenspace 1 := by
   rw [mem_eigenspace_one_blockUpperTriEnd_iff]
-  have happ : e (e.symm (C v₂.1)) = e.symm (C v₂.1) - A₁ (e.symm (C v₂.1)) :=
-    DFunLike.congr_fun he (e.symm (C v₂.1))
-  exact ⟨happ.symm.trans (e.apply_symm_apply (C v₂.1)), v₂.2⟩
+  have happ : e (e.symm (C v₂.val)) = e.symm (C v₂.val) - A₁ (e.symm (C v₂.val)) :=
+    DFunLike.congr_fun he (e.symm (C v₂.val))
+  exact ⟨happ.symm.trans (e.apply_symm_apply (C v₂.val)), v₂.property⟩
 
 /-- Graph isomorphism on `1`-eigenspaces when `id - A₁` is realized by an `R`-linear
 automorphism `e : V₁ ≃ₗ[R] V₁` (`e.toLinearMap = LinearMap.id - A₁`):
@@ -282,15 +284,15 @@ automorphism `e : V₁ ≃ₗ[R] V₁` (`e.toLinearMap = LinearMap.id - A₁`):
 def eigenspaceOneBlockUpperTriEquivOfAut (A₁ : Module.End R V₁) (A₂ : Module.End R V₂)
     (C : V₂ →ₗ[R] V₁) (e : V₁ ≃ₗ[R] V₁) (he : e.toLinearMap = .id - A₁) :
     A₂.eigenspace 1 ≃ₗ[R] (blockUpperTriEnd A₁ A₂ C).eigenspace 1 where
-  toFun v₂ := ⟨(e.symm (C v₂.1), v₂.1), by
+  toFun v₂ := ⟨(e.symm (C v₂.val), v₂.val), by
     exact graph_mem_eigenspace_one_of_aut A₁ A₂ C e he v₂⟩
-  invFun x := ⟨x.1.2, by
-    exact ((mem_eigenspace_one_blockUpperTriEnd_iff A₁ A₂ C x.1).mp x.2).2⟩
+  invFun x := ⟨x.val.2, by
+    exact ((mem_eigenspace_one_blockUpperTriEnd_iff A₁ A₂ C x.val).mp x.property).2⟩
   left_inv v₂ := by ext; rfl
   right_inv x := by
-    have hx : x.1.1 - A₁ x.1.1 = C x.1.2 :=
-      ((mem_eigenspace_one_blockUpperTriEnd_iff A₁ A₂ C x.1).mp x.2).1
-    have hex : e x.1.1 = x.1.1 - A₁ x.1.1 := DFunLike.congr_fun he x.1.1
+    have hx : x.val.1 - A₁ x.val.1 = C x.val.2 :=
+      ((mem_eigenspace_one_blockUpperTriEnd_iff A₁ A₂ C x.val).mp x.property).1
+    have hex : e x.val.1 = x.val.1 - A₁ x.val.1 := DFunLike.congr_fun he x.val.1
     apply Subtype.ext
     refine Prod.ext ?_ rfl
     dsimp only
@@ -304,7 +306,7 @@ theorem coe_eigenspaceOneBlockUpperTriEquivOfAut_apply (A₁ : Module.End R V₁
     (A₂ : Module.End R V₂) (C : V₂ →ₗ[R] V₁) (e : V₁ ≃ₗ[R] V₁)
     (he : e.toLinearMap = .id - A₁) (v₂ : A₂.eigenspace 1) :
     (eigenspaceOneBlockUpperTriEquivOfAut A₁ A₂ C e he v₂ : V₁ × V₂) =
-      (e.symm (C v₂.1), v₂.1) :=
+      (e.symm (C v₂.val), v₂.val) :=
   rfl
 
 /-- Coercing the inverse of `LinearMap.eigenspaceOneBlockUpperTriEquivOfAut` at `x` to `V₂`
@@ -313,7 +315,7 @@ projects onto `x.1.2`. -/
 theorem coe_eigenspaceOneBlockUpperTriEquivOfAut_symm_apply (A₁ : Module.End R V₁)
     (A₂ : Module.End R V₂) (C : V₂ →ₗ[R] V₁) (e : V₁ ≃ₗ[R] V₁)
     (he : e.toLinearMap = .id - A₁) (x : (blockUpperTriEnd A₁ A₂ C).eigenspace 1) :
-    ((eigenspaceOneBlockUpperTriEquivOfAut A₁ A₂ C e he).symm x : V₂) = x.1.2 :=
+    ((eigenspaceOneBlockUpperTriEquivOfAut A₁ A₂ C e he).symm x : V₂) = x.val.2 :=
   rfl
 
 end EigenspaceCommRing
@@ -369,7 +371,7 @@ is `v₂.1`. -/
 theorem snd_coe_eigenspaceOneBlockUpperTriEquivOfBot_apply [FiniteDimensional K V₁]
     (A₁ : Module.End K V₁) (A₂ : Module.End K V₂) (C : V₂ →ₗ[K] V₁)
     (hA₁ : A₁.eigenspace 1 = ⊥) (v₂ : A₂.eigenspace 1) :
-    (eigenspaceOneBlockUpperTriEquivOfBot A₁ A₂ C hA₁ v₂ : V₁ × V₂).2 = v₂.1 :=
+    (eigenspaceOneBlockUpperTriEquivOfBot A₁ A₂ C hA₁ v₂ : V₁ × V₂).2 = v₂.val :=
   rfl
 
 /-- Coercing the inverse of `LinearMap.eigenspaceOneBlockUpperTriEquivOfBot` at `x` to `V₂`
@@ -378,7 +380,7 @@ projects onto `x.1.2`. -/
 theorem coe_eigenspaceOneBlockUpperTriEquivOfBot_symm_apply [FiniteDimensional K V₁]
     (A₁ : Module.End K V₁) (A₂ : Module.End K V₂) (C : V₂ →ₗ[K] V₁)
     (hA₁ : A₁.eigenspace 1 = ⊥) (x : (blockUpperTriEnd A₁ A₂ C).eigenspace 1) :
-    ((eigenspaceOneBlockUpperTriEquivOfBot A₁ A₂ C hA₁).symm x : V₂) = x.1.2 :=
+    ((eigenspaceOneBlockUpperTriEquivOfBot A₁ A₂ C hA₁).symm x : V₂) = x.val.2 :=
   rfl
 
 end EigenspaceBotField
@@ -450,7 +452,7 @@ private lemma bijective_snd_comp_subtype_of_isCompl_ker_snd {q : Submodule R (V�
     intro x hx
     have hxker : (x : V₁ × V₂) ∈ ker (snd R V₁ V₂) := mem_ker.mpr (mem_ker.mp hx)
     have hxbot : (x : V₁ × V₂) ∈ (⊥ : Submodule R (V₁ × V₂)) :=
-      hpq.inf_eq_bot ▸ ⟨hxker, x.2⟩
+      hpq.inf_eq_bot ▸ ⟨hxker, x.property⟩
     exact Subtype.ext ((Submodule.mem_bot R).mp hxbot)
   · have htop : (0, v₂) ∈ ker (snd R V₁ V₂) ⊔ q := hpq.sup_eq_top.symm ▸ trivial
     obtain ⟨u, hu, w, hw, huw⟩ := Submodule.mem_sup.mp htop
@@ -475,9 +477,9 @@ theorem exists_conj_prodMap_of_isSemisimple_blockUpperTriEnd {A₁ : Module.End 
     (Module.End.mem_invtSubmodule _).mp hq
   let eP : V₁ ≃ₗ[R] p :=
     { toFun := fun v₁ ↦ ⟨(v₁, 0), rfl⟩
-      invFun := fun x ↦ x.1.1
+      invFun := fun x ↦ x.val.1
       left_inv := fun _ ↦ rfl
-      right_inv := fun x ↦ Subtype.ext (Prod.ext rfl x.2.symm)
+      right_inv := fun x ↦ Subtype.ext (Prod.ext rfl x.property.symm)
       map_add' := fun _ _ ↦ by ext <;> simp
       map_smul' := fun _ _ ↦ by ext <;> simp }
   let eQ : q ≃ₗ[R] V₂ :=
@@ -493,7 +495,7 @@ theorem exists_conj_prodMap_of_isSemisimple_blockUpperTriEnd {A₁ : Module.End 
         (eQ.symm (A₂ v₂) : V₁ × V₂) := by
     intro v₂
     let y : q :=
-      ⟨blockUpperTriEnd A₁ A₂ C (eQ.symm v₂ : V₁ × V₂), hq_inv _ (eQ.symm v₂).2⟩
+      ⟨blockUpperTriEnd A₁ A₂ C (eQ.symm v₂ : V₁ × V₂), hq_inv _ (eQ.symm v₂).property⟩
     have hy : eQ y = A₂ v₂ := by
       change (blockUpperTriEnd A₁ A₂ C (eQ.symm v₂ : V₁ × V₂)).2 = A₂ v₂
       rw [blockUpperTriEnd_apply]

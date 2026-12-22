@@ -13,7 +13,11 @@ import PaperLib.Probability.CentralLimitTheorem.BerryEsseen.ShevtsovaAsymptotic
 import PaperLib.Probability.CentralLimitTheorem.BerryEsseen.ShevtsovaIntervalCert
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Moments
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Shevtsova's Sharp Constant in the i.i.d. Berry–Esseen Inequality
@@ -24,28 +28,28 @@ positive variance and finite third absolute moment under standard Lean axioms, d
 Kolmogorov-distance (`sSup`) and explicit standard-deviation (`σ`) corollaries, and includes
 unconditional base cases and hypothesis-sharpness counterexamples:
 
-1. **Unconditional base cases under standard Lean axioms (`\label{prop:be_sharp_base_cases}`)**:
+1. **Unconditional base cases under standard Lean axioms**:
    - Exact zero-error stability for arbitrary sample size `1 ≤ n` and variance `v ≠ 0` when the
      independent summands follow `gaussianReal 0 v`
      (`ProbabilityTheory.abs_measureReal_iid_gaussianReal_sum_le_sub_cdf_eq_zero`,
      `ProbabilityTheory.abs_measureReal_iid_gaussianReal_sum_le_sub_cdf_le_shevtsova`,
      `ProbabilityTheory.abs_measureReal_single_gaussianReal_zero_one_eq_zero`).
    - Non-Gaussian discrete Rademacher `n = 1` verification on `(Bool, uniformOn Set.univ)` proving
-     `|P.real {Y ≤ x} - Φ(x)| ≤ 4748 / 10000` for all `x : ℝ` via elementary mean-value bounds on
+     `|P.real {Y ≤ x} - Φ(x)| ≤ 4748 / 10000` for all `x: ℝ` via elementary mean-value bounds on
      the standard normal cumulative distribution function
      (`ProbabilityTheory.abs_measureReal_rademacher_one_le_sub_cdf_gaussianReal_le_shevtsova`).
 2. **Hypothesis-sharpness counterexamples under standard Lean axioms
-   (`\label{prop:be_sharp_counterexamples}`)**:
-   - Necessity of centeredness (`hmean : ∫ Y = 0`): on `(Bool, uniformOn Set.univ)` with `n = 1`
+**:
+   - Necessity of centeredness (`hmean: ∫ Y = 0`): on `(Bool, uniformOn Set.univ)` with `n = 1`
      and `Y _ b = if b then 101 else 99`, independence, identical distribution, positive second
      moment, and finite third absolute moment all hold while Shevtsova's bound fails strictly at
      `x = 0` (`ProbabilityTheory.not_abs_measureReal_le_shevtsova_of_mean_ne_zero`).
-   - Necessity of positive second moment (`hvar : 0 < ∫ Y ^ 2`): for `Y = 0` at `x = -1`,
+   - Necessity of positive second moment (`hvar: 0 < ∫ Y ^ 2`): for `Y = 0` at `x = -1`,
      centeredness, independence, identical distribution, and integrability hold while the bound
      fails strictly under totalized division
      (`ProbabilityTheory.not_abs_measureReal_le_shevtsova_of_var_eq_zero`).
 3. **Shevtsova's `0.4748` Berry–Esseen theorem and corollaries
-   (`\label{thm:be_sharp_shevtsova}`, `\label{cor:be_sharp_kolmogorov}`)**:
+**:
    - Pointwise bound
      `ProbabilityTheory.abs_measureReal_iid_sum_le_sub_cdf_gaussianReal_le_shevtsova`
      proved under standard Lean axioms by combining the large-Lyapunov Cantelli regime
@@ -79,6 +83,8 @@ unconditional base cases and hypothesis-sharpness counterexamples:
   Theory Probab. Appl. 56(4) (2012), 682–711.
 * I. G. Shevtsova, *On the absolute constants in the Berry–Esseen-type inequalities*,
   Dokl. Math. 89(3) (2014), 378–381.
+* Simone Costa, *Anticoncentration of Random Sums in $\mathbb{Z}_p$*, arXiv:2602.16595 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -6,8 +6,11 @@ public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.PDE.MaximumPrinciple.AleksandrovBakelmanPucci.Sobolev
-import TauCeti.Analysis.PDE.Regularity.Hessian.ContinuousCoefficient
+import TauCeti.Analysis.PDE.Regularity.Hessian.ContinuousCoefficient.Basic
+import TauCeti.Analysis.PDE.Regularity.Hessian.ContinuousCoefficient.Bootstrap
+import TauCeti.Analysis.PDE.Regularity.Hessian.ContinuousCoefficient.Regularity
 import TauCeti.Analysis.Sobolev.Wkp.Interpolation
 import TauCeti.Analysis.SpecificLimits.Absorption
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
@@ -47,12 +50,12 @@ public section
 
 noncomputable section
 
+open Filter InnerProductSpace MeasureTheory Metric Module Set TopologicalSpace
+open scoped ContDiff ENNReal Gradient NNReal RealInnerProductSpace Topology
+
 namespace TauCeti
 
 namespace PDE
-
-open Filter InnerProductSpace MeasureTheory Metric Module Set TopologicalSpace
-open scoped ContDiff ENNReal Gradient NNReal RealInnerProductSpace Topology
 
 /-! ### Scale-invariant interior `W^{2,p}` gradient interpolation -/
 

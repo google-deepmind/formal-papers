@@ -31,6 +31,11 @@ homogeneous-space isotropy bridges identifying $(G/H)_H \simeq W(H)$.
   `MulAction.weylGroupEquivExactIsotropyQuotient`: $G$-equivariance of maps, fixed-point and exact
   isotropy subsets, conjugation transport of exact isotropy sets, orbit-stabilizer compatibility,
   and the canonical bijection $W(H) \simeq (G/H)_H$.
+
+## References
+
+* Marius T arn auceanu, *On CLT and non-CLT groups*, arXiv:2403.05774 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -184,7 +189,7 @@ def botWeylGroupEquiv : G ≃* (⊥ : Subgroup G).WeylGroup where
         exact inv_mul_eq_one.mp (Subgroup.mem_bot.mp hab'))
   left_inv _ := rfl
   right_inv w := by
-    induction w using Quotient.inductionOn' with | h n => ?_
+    induction w using Quotient.inductionOn with | h n => ?_
     exact Quotient.sound' (QuotientGroup.leftRel_apply.mpr
       (Subgroup.mem_subgroupOf.mpr (by simp)))
   map_mul' _ _ := rfl
@@ -201,7 +206,7 @@ lemma botWeylGroupEquiv_def :
               exact inv_mul_eq_one.mp (Subgroup.mem_bot.mp hab'))
         left_inv := fun _ ↦ rfl
         right_inv := fun w ↦ by
-          induction w using Quotient.inductionOn' with | h n => ?_
+          induction w using Quotient.inductionOn with | h n => ?_
           exact Quotient.sound' (QuotientGroup.leftRel_apply.mpr
             (Subgroup.mem_subgroupOf.mpr (by simp)))
         map_mul' := fun _ _ ↦ rfl } :=
@@ -597,30 +602,32 @@ isotropy subsets whenever $g H_1 g^{-1} = H_2$. -/
 def exactIsotropySetEquivOfConj {H₁ H₂ : Subgroup G} {X : Type*} [MulAction G X] (g : G)
     (h : MulAut.conj g • H₁ = H₂) :
     exactIsotropySet H₁ X ≃ exactIsotropySet H₂ X where
-  toFun x := ⟨g • x.1, by rw [mem_exactIsotropySet_iff, stabilizer_smul_eq, x.2, h]⟩
-  invFun y := ⟨g⁻¹ • y.1, by
-    rw [mem_exactIsotropySet_iff, stabilizer_smul_eq, y.2, ← h, ← mul_smul, ← map_mul,
+  toFun x := ⟨g • x.val, by rw [mem_exactIsotropySet_iff, stabilizer_smul_eq, x.property, h]⟩
+  invFun y := ⟨g⁻¹ • y.val, by
+    rw [mem_exactIsotropySet_iff, stabilizer_smul_eq, y.property, ← h, ← mul_smul, ← map_mul,
       inv_mul_cancel, map_one, one_smul]⟩
-  left_inv x := Subtype.ext (inv_smul_smul g x.1)
-  right_inv y := Subtype.ext (smul_inv_smul g y.1)
+  left_inv x := Subtype.ext (inv_smul_smul g x.val)
+  right_inv y := Subtype.ext (smul_inv_smul g y.val)
 
 /-- Explicit structure unfolding lemma for `MulAction.exactIsotropySetEquivOfConj`. -/
 lemma exactIsotropySetEquivOfConj_def {H₁ H₂ : Subgroup G} {X : Type*} [MulAction G X] (g : G)
     (h : MulAut.conj g • H₁ = H₂) :
     exactIsotropySetEquivOfConj (X := X) g h =
-      { toFun := fun x ↦ ⟨g • x.1, by rw [mem_exactIsotropySet_iff, stabilizer_smul_eq, x.2, h]⟩
-        invFun := fun y ↦ ⟨g⁻¹ • y.1, by
-          rw [mem_exactIsotropySet_iff, stabilizer_smul_eq, y.2, ← h, ← mul_smul, ← map_mul,
+      { toFun :=
+        fun x ↦ ⟨g • x.val, by rw [mem_exactIsotropySet_iff, stabilizer_smul_eq, x.property,
+        h]⟩
+        invFun := fun y ↦ ⟨g⁻¹ • y.val, by
+          rw [mem_exactIsotropySet_iff, stabilizer_smul_eq, y.property, ← h, ← mul_smul, ← map_mul,
             inv_mul_cancel, map_one, one_smul]⟩
-        left_inv := fun x ↦ Subtype.ext (inv_smul_smul g x.1)
-        right_inv := fun y ↦ Subtype.ext (smul_inv_smul g y.1) } :=
+        left_inv := fun x ↦ Subtype.ext (inv_smul_smul g x.val)
+        right_inv := fun y ↦ Subtype.ext (smul_inv_smul g y.val) } :=
   rfl
 
 /-- Applying `MulAction.exactIsotropySetEquivOfConj` acts on the underlying element by $g$. -/
 @[simp, grind =]
 lemma coe_exactIsotropySetEquivOfConj_apply {H₁ H₂ : Subgroup G} {X : Type*} [MulAction G X]
     (g : G) (h : MulAut.conj g • H₁ = H₂) (x : exactIsotropySet H₁ X) :
-    (exactIsotropySetEquivOfConj g h x : X) = g • x.1 :=
+    (exactIsotropySetEquivOfConj g h x : X) = g • x.val :=
   rfl
 
 /-- Applying the inverse of `MulAction.exactIsotropySetEquivOfConj` acts on the underlying element
@@ -628,7 +635,7 @@ by $g^{-1}$. -/
 @[simp, grind =]
 lemma coe_exactIsotropySetEquivOfConj_symm_apply {H₁ H₂ : Subgroup G} {X : Type*} [MulAction G X]
     (g : G) (h : MulAut.conj g • H₁ = H₂) (y : exactIsotropySet H₂ X) :
-    ((exactIsotropySetEquivOfConj g h).symm y : X) = g⁻¹ • y.1 :=
+    ((exactIsotropySetEquivOfConj g h).symm y : X) = g⁻¹ • y.val :=
   rfl
 
 /-- The stabilizer of the coset $g H$ in the homogeneous space $G/H$ equals $g H g^{-1}$. -/
@@ -664,46 +671,47 @@ noncomputable def weylGroupEquivExactIsotropyQuotient (H : Subgroup G) :
     H.WeylGroup ≃ exactIsotropySet H (G ⧸ H) where
   toFun w := Quotient.liftOn' w
     (fun n : Subgroup.normalizer (H : Set G) ↦
-      ⟨((n : G) : G ⧸ H), mk_mem_exactIsotropySet_quotient_iff.mpr n.2⟩)
+      ⟨((n : G) : G ⧸ H), mk_mem_exactIsotropySet_quotient_iff.mpr n.property⟩)
     (fun a b hab ↦ Subtype.ext <| by
       have hab' : (a : G)⁻¹ * (b : G) ∈ H :=
         Subgroup.mem_subgroupOf.mp (QuotientGroup.leftRel_apply.mp hab)
       exact QuotientGroup.eq.mpr hab')
   invFun x :=
     Subgroup.WeylGroup.mk
-      ⟨Quotient.out x.1,
-        mk_mem_exactIsotropySet_quotient_iff.mp (by rw [QuotientGroup.out_eq']; exact x.2)⟩
+      ⟨Quotient.out x.val,
+        mk_mem_exactIsotropySet_quotient_iff.mp (by rw [QuotientGroup.out_eq']; exact x.property)⟩
   left_inv w := by
-    induction w using Quotient.inductionOn' with | h n => ?_
+    induction w using Quotient.inductionOn with | h n => ?_
     have hq : ((Quotient.out ((n : G) : G ⧸ H) : G) : G ⧸ H) = ((n : G) : G ⧸ H) :=
       QuotientGroup.out_eq' _
     have hmem : (Quotient.out ((n : G) : G ⧸ H))⁻¹ * (n : G) ∈ H :=
       QuotientGroup.eq.mp hq
     exact Quotient.sound' (QuotientGroup.leftRel_apply.mpr (Subgroup.mem_subgroupOf.mpr hmem))
-  right_inv x := Subtype.ext (QuotientGroup.out_eq' x.1)
+  right_inv x := Subtype.ext (QuotientGroup.out_eq' x.val)
 
 /-- Explicit structure unfolding lemma for `MulAction.weylGroupEquivExactIsotropyQuotient`. -/
 lemma weylGroupEquivExactIsotropyQuotient_def (H : Subgroup G) :
     weylGroupEquivExactIsotropyQuotient H =
       { toFun := fun w ↦ Quotient.liftOn' w
           (fun n : Subgroup.normalizer (H : Set G) ↦
-            ⟨((n : G) : G ⧸ H), mk_mem_exactIsotropySet_quotient_iff.mpr n.2⟩)
+            ⟨((n : G) : G ⧸ H), mk_mem_exactIsotropySet_quotient_iff.mpr n.property⟩)
           (fun a b hab ↦ Subtype.ext <| by
             have hab' : (a : G)⁻¹ * (b : G) ∈ H :=
               Subgroup.mem_subgroupOf.mp (QuotientGroup.leftRel_apply.mp hab)
             exact QuotientGroup.eq.mpr hab')
         invFun := fun x ↦
           Subgroup.WeylGroup.mk
-            ⟨Quotient.out x.1,
-              mk_mem_exactIsotropySet_quotient_iff.mp (by rw [QuotientGroup.out_eq']; exact x.2)⟩
+            ⟨Quotient.out x.val,
+              mk_mem_exactIsotropySet_quotient_iff.mp
+                (by rw [QuotientGroup.out_eq']; exact x.property)⟩
         left_inv := fun w ↦ by
-          induction w using Quotient.inductionOn' with | h n => ?_
+          induction w using Quotient.inductionOn with | h n => ?_
           have hq : ((Quotient.out ((n : G) : G ⧸ H) : G) : G ⧸ H) = ((n : G) : G ⧸ H) :=
             QuotientGroup.out_eq' _
           have hmem : (Quotient.out ((n : G) : G ⧸ H))⁻¹ * (n : G) ∈ H :=
             QuotientGroup.eq.mp hq
           exact Quotient.sound' (QuotientGroup.leftRel_apply.mpr (Subgroup.mem_subgroupOf.mpr hmem))
-        right_inv := fun x ↦ Subtype.ext (QuotientGroup.out_eq' x.1) } :=
+        right_inv := fun x ↦ Subtype.ext (QuotientGroup.out_eq' x.val) } :=
   rfl
 
 /-- Applying `MulAction.weylGroupEquivExactIsotropyQuotient` sends the class of $n \in N_G(H)$ to
@@ -721,8 +729,9 @@ lemma weylGroupEquivExactIsotropyQuotient_symm_apply (H : Subgroup G)
     (x : exactIsotropySet H (G ⧸ H)) :
     (weylGroupEquivExactIsotropyQuotient H).symm x =
       Subgroup.WeylGroup.mk
-        ⟨Quotient.out x.1,
-          mk_mem_exactIsotropySet_quotient_iff.mp (by rw [QuotientGroup.out_eq']; exact x.2)⟩ :=
+        ⟨Quotient.out x.val,
+          mk_mem_exactIsotropySet_quotient_iff.mp (by rw [QuotientGroup.out_eq']; exact x.property)⟩
+            :=
   rfl
 
 end IsotropyAndHomogeneousSpaces

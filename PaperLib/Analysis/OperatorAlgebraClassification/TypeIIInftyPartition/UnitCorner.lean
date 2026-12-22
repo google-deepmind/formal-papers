@@ -117,8 +117,8 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 `cornerDimension D hp x` agrees with $D(\iota_p(x))$. -/
 theorem cornerDimension_of_apply_eq_one {M : VonNeumannAlgebra H} {D : M → ℝ≥0∞}
     {p : M} (hp : IsStarProjection p) (hDp : D p = 1)
-    (x : cornerVonNeumannAlgebra M p.2 (isStarProjection_coe hp)) :
-    cornerDimension D hp x = D ⟨liftCornerOp p.1 x.1, x.2⟩ := by
+    (x : cornerVonNeumannAlgebra M p.property (isStarProjection_coe hp)) :
+    cornerDimension D hp x = D ⟨liftCornerOp p.val x.val, x.property⟩ := by
   rw [cornerDimension_def, hDp, inv_one, one_mul]
 
 /-- In a Type $\mathrm{II}_\infty$ concrete von Neumann algebra $(M, D)$, the unit projection has
@@ -138,9 +138,9 @@ theorem exists_unit_dimension_proj_of_isTypeIIInftyFactor {M : VonNeumannAlgebra
 function $D$, then the corner Hilbert space `cornerSubspace p₀.1` is nontrivial. -/
 theorem nontrivial_cornerSubspace_of_dimension_eq_one {M : VonNeumannAlgebra H} {D : M → ℝ≥0∞}
     (hD : StarProjection.IsDimensionFunction D) {p₀ : M} (hp₀ : IsStarProjection p₀)
-    (hDp₀ : D p₀ = 1) : Nontrivial (cornerSubspace p₀.1) := by
+    (hDp₀ : D p₀ = 1) : Nontrivial (cornerSubspace p₀.val) := by
   have hp₀_ne : p₀ ≠ 0 := hD.ne_zero_of_apply_ne_zero (by rw [hDp₀]; exact one_ne_zero)
-  have hp₀_val_ne : p₀.1 ≠ 0 := fun h ↦ hp₀_ne (Subtype.ext h)
+  have hp₀_val_ne : p₀.val ≠ 0 := fun h ↦ hp₀_ne (Subtype.ext h)
   exact nontrivial_cornerSubspace_of_ne_zero (isStarProjection_coe hp₀).isIdempotentElem hp₀_val_ne
 
 /-- In a Type $\mathrm{II}_\infty$ concrete von Neumann algebra $(M, D)$, every $*$-projection
@@ -173,32 +173,35 @@ theorem isTypeII1Factor_cornerVonNeumannAlgebra_of_lt_top {M : VonNeumannAlgebra
     (hT : StarProjection.IsTypeIIInftyFactor M D) {p : M} (hp : IsStarProjection p)
     (hp0 : p ≠ 0) (hDp : D p < ⊤) :
     StarProjection.IsTypeII1Factor
-      (cornerVonNeumannAlgebra M p.2 (isStarProjection_coe hp))
+      (cornerVonNeumannAlgebra M p.property (isStarProjection_coe hp))
       (cornerDimension D hp) := by
   have hT' := StarProjection.isTypeIIInftyFactor_iff.mp hT
   have hPC := hT'.1
   have hDiff := hT'.2.1
   have hD := hT'.2.2.1
   let hp' := isStarProjection_coe hp
-  let ι := cornerEmbed M p.2 hp'
-  have hι_inj : Function.Injective ι := cornerEmbed_injective M p.2 hp'
+  let ι := cornerEmbed M p.property hp'
+  have hι_inj : Function.Injective ι := cornerEmbed_injective M p.property hp'
   have hι_zero : ι 0 = 0 := ι.map_zero'
-  have hι_add (x y : cornerVonNeumannAlgebra M p.2 hp') : ι (x + y) = ι x + ι y := ι.map_add' x y
-  have hι_mul (x y : cornerVonNeumannAlgebra M p.2 hp') : ι (x * y) = ι x * ι y := ι.map_mul' x y
-  have hι_star (x : cornerVonNeumannAlgebra M p.2 hp') : ι (star x) = star (ι x) := ι.map_star' x
-  have hD_corner (x : cornerVonNeumannAlgebra M p.2 hp') :
+  have hι_add (x y : cornerVonNeumannAlgebra M p.property hp') : ι (x + y) = ι x + ι y :=
+      ι.map_add' x y
+  have hι_mul (x y : cornerVonNeumannAlgebra M p.property hp') : ι (x * y) = ι x * ι y :=
+      ι.map_mul' x y
+  have hι_star (x : cornerVonNeumannAlgebra M p.property hp') : ι (star x) = star (ι x) :=
+      ι.map_star' x
+  have hD_corner (x : cornerVonNeumannAlgebra M p.property hp') :
       cornerDimension D hp x = (D p)⁻¹ * D (ι x) :=
     cornerDimension_def D hp x
-  have hι_projLe (x : cornerVonNeumannAlgebra M p.2 hp') : StarProjection.ProjLe (ι x) p :=
-    StarProjection.projLe_iff.mpr <| Subtype.ext (mul_liftCornerOp_eq hp' x.1).2
+  have hι_projLe (x : cornerVonNeumannAlgebra M p.property hp') : StarProjection.ProjLe (ι x) p :=
+    StarProjection.projLe_iff.mpr <| Subtype.ext (mul_liftCornerOp_eq hp' x.val).2
   have hsurj {r : M} (hr : IsStarProjection r) (hrp : StarProjection.ProjLe r p) :
-      ∃ q : cornerVonNeumannAlgebra M p.2 hp', IsStarProjection q ∧ ι q = r := by
-    let q : cornerVonNeumannAlgebra M p.2 hp' :=
-      ⟨compressOp p.1 r.1, compressOp_mem_cornerVonNeumannAlgebra p.2 hp' r.2⟩
+      ∃ q : cornerVonNeumannAlgebra M p.property hp', IsStarProjection q ∧ ι q = r := by
+    let q : cornerVonNeumannAlgebra M p.property hp' :=
+      ⟨compressOp p.val r.val, compressOp_mem_cornerVonNeumannAlgebra p.property hp' r.property⟩
     have hιq : ι q = r := Subtype.ext <| by
-      have hpr : p.1 * r.1 = r.1 := congrArg Subtype.val (hrp.mul_eq_right hr hp)
-      have hrp' : r.1 * p.1 = r.1 := congrArg Subtype.val hrp.mul_eq
-      change liftCornerOp p.1 (compressOp p.1 r.1) = r.1
+      have hpr : p.val * r.val = r.val := congrArg Subtype.val (hrp.mul_eq_right hr hp)
+      have hrp' : r.val * p.val = r.val := congrArg Subtype.val hrp.mul_eq
+      change liftCornerOp p.val (compressOp p.val r.val) = r.val
       rw [liftCornerOp_compressOp hp', hpr, hrp']
     exact ⟨q, ⟨hι_inj (by rw [hι_mul, hιq, hr.isIdempotentElem.eq]),
       hι_inj (by rw [hι_star, hιq, hr.isSelfAdjoint.star_eq])⟩, hιq⟩
@@ -261,7 +264,7 @@ theorem isTypeII1Factor_cornerVonNeumannAlgebra_of_dimension_eq_one {M : VonNeum
     {D : M → ℝ≥0∞} (hT : StarProjection.IsTypeIIInftyFactor M D)
     {p₀ : M} (hp₀ : IsStarProjection p₀) (hDp₀ : D p₀ = 1) :
     StarProjection.IsTypeII1Factor
-      (cornerVonNeumannAlgebra M p₀.2 (isStarProjection_coe hp₀))
+      (cornerVonNeumannAlgebra M p₀.property (isStarProjection_coe hp₀))
       (cornerDimension D hp₀) := by
   have hD := (StarProjection.isTypeIIInftyFactor_iff.mp hT).2.2.1
   have hp₀_ne : p₀ ≠ 0 := hD.ne_zero_of_apply_ne_zero (by rw [hDp₀]; exact one_ne_zero)
@@ -275,16 +278,16 @@ theorem isInjective_and_isTypeII1Factor_corner_of_dimension_eq_one [SeparableSpa
     {M : VonNeumannAlgebra H} {D : M → ℝ≥0∞} (hM : M.IsInjective)
     (hT : StarProjection.IsTypeIIInftyFactor M D)
     {p₀ : M} (hp₀ : IsStarProjection p₀) (hDp₀ : D p₀ = 1) :
-    SeparableSpace (cornerSubspace p₀.1) ∧
-      Nontrivial (cornerSubspace p₀.1) ∧
-      (cornerVonNeumannAlgebra M p₀.2 (isStarProjection_coe hp₀)).IsInjective ∧
+    SeparableSpace (cornerSubspace p₀.val) ∧
+      Nontrivial (cornerSubspace p₀.val) ∧
+      (cornerVonNeumannAlgebra M p₀.property (isStarProjection_coe hp₀)).IsInjective ∧
       StarProjection.IsTypeII1Factor
-        (cornerVonNeumannAlgebra M p₀.2 (isStarProjection_coe hp₀))
+        (cornerVonNeumannAlgebra M p₀.property (isStarProjection_coe hp₀))
         (cornerDimension D hp₀) :=
-  ⟨separableSpace_cornerSubspace p₀.1,
+  ⟨separableSpace_cornerSubspace p₀.val,
     nontrivial_cornerSubspace_of_dimension_eq_one
       (StarProjection.isTypeIIInftyFactor_iff.mp hT).2.2.1 hp₀ hDp₀,
-    hM.cornerVonNeumannAlgebra p₀.2 (isStarProjection_coe hp₀),
+    hM.cornerVonNeumannAlgebra p₀.property (isStarProjection_coe hp₀),
     isTypeII1Factor_cornerVonNeumannAlgebra_of_dimension_eq_one hT hp₀ hDp₀⟩
 
 /-- Every injective Type $\mathrm{II}_\infty$ concrete von Neumann algebra $(M, D)$ on a separable
@@ -296,11 +299,11 @@ theorem exists_nontrivial_separable_unit_corner_of_isTypeIIInftyFactor [Separabl
     (hT : StarProjection.IsTypeIIInftyFactor M D) :
     ∃ (p₀ : M) (hp₀ : IsStarProjection p₀),
       D p₀ = 1 ∧
-      SeparableSpace (cornerSubspace p₀.1) ∧
-      Nontrivial (cornerSubspace p₀.1) ∧
-      (cornerVonNeumannAlgebra M p₀.2 (isStarProjection_coe hp₀)).IsInjective ∧
+      SeparableSpace (cornerSubspace p₀.val) ∧
+      Nontrivial (cornerSubspace p₀.val) ∧
+      (cornerVonNeumannAlgebra M p₀.property (isStarProjection_coe hp₀)).IsInjective ∧
       StarProjection.IsTypeII1Factor
-        (cornerVonNeumannAlgebra M p₀.2 (isStarProjection_coe hp₀))
+        (cornerVonNeumannAlgebra M p₀.property (isStarProjection_coe hp₀))
         (cornerDimension D hp₀) := by
   obtain ⟨p₀, hp₀, hDp₀⟩ := exists_unit_dimension_proj_of_isTypeIIInftyFactor hT
   exact ⟨p₀, hp₀, hDp₀,

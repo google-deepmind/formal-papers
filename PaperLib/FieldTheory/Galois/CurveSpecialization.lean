@@ -6,7 +6,12 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 
 import Mathlib.RingTheory.Polynomial.GaussLemma
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
-import TauCeti.Algebra.Polynomial.Bivariate
+import TauCeti.Algebra.Polynomial.Bivariate.Basic
+import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
+import TauCeti.Algebra.Polynomial.Bivariate.PowerGraphs
+import TauCeti.Algebra.Polynomial.Bivariate.SchwartzZippel
+import TauCeti.Algebra.Polynomial.Bivariate.Specialization
+import TauCeti.Algebra.Polynomial.Bivariate.Vanishing
 import TauCeti.RingTheory.Polynomial.Resultant.Basic
 
 /-!
@@ -118,7 +123,7 @@ private lemma X_pow_succ_dvd_eval_add_sub {R : Type*} [CommRing R] (F : R[X][Y])
     · simp only [eval_monomial, zero_add, pow_one, coeff_monomial_apply, ↓reduceIte]
       have h0 : g * (A + C μ * X ^ (n + 1)) - g * A - g * (C μ * X ^ (n + 1)) = 0 := by ring
       exact h0 ▸ dvd_zero _
-    · have hne : m + 2 ≠ 1 := by omega
+    · have hne : 1 ≠ m + 2 := by omega
       simp only [eval_monomial, coeff_monomial_apply, hne, ↓reduceIte, zero_mul, sub_zero]
       rw [← mul_sub]
       refine dvd_mul_of_dvd_right ?_ g
@@ -247,7 +252,7 @@ private lemma map_evalRingHom_ne_zero_of_irreducible {K : Type*} [Field K] {F₁
     rw [coeff_C_mul, finsetSum_coeff]
     simp only [coeff_monomial_apply]
     by_cases hj : j ∈ F₁.support
-    · rw [Finset.sum_eq_single j (fun b _ hbj ↦ by simp [hbj]) (fun h ↦ absurd hj h)]
+    · rw [Finset.sum_eq_single j (fun b _ hbj ↦ by simp [hbj.symm]) (fun h ↦ absurd hj h)]
       simp [hq j]
     · rw [Finset.sum_eq_zero (fun b hb ↦ by
           rw [ite_eq_right_iff]; rintro rfl; exact absurd hb hj),

@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Probability.GraphicalModel.MarkovRandomField
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import TauCeti.Data.Finset.Basic
 
 /-!
@@ -24,6 +25,11 @@ Moussouris's four-cycle counterexample without strict positivity.
 - `moussourisDist`, `isProbDist_moussourisDist`, `isGlobalMarkov_moussourisDist`,
   `not_hasNonnegCliqueFactorization_moussourisDist`,
   `exists_nontrivial_hammersleyClifford_witnesses`
+
+## References
+
+* Sagnik Bhattacharya, Prakash Narayan, *Shared Information for a Markov Chain on a Tree*,
+  arXiv:2307.15844 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

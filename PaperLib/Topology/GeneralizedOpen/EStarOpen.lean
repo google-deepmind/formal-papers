@@ -67,6 +67,11 @@ strict separation witnesses in an arbitrary topological space $X$:
 - `TopologicalSpace.isBetaOpen_rat_real`, `TopologicalSpace.not_isOpen_rat_real`,
   `TopologicalSpace.fin4ChainTopology`, `TopologicalSpace.isEStarOpen_singleton_one_fin4`,
   `TopologicalSpace.not_isBetaOpen_singleton_one_fin4`: strict separation witnesses.
+
+## References
+
+* Can Dalkiran, Murad Özkoç, *On $e^*$-topological Rings*, arXiv:2402.16813 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

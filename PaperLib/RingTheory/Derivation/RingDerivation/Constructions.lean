@@ -102,6 +102,8 @@ $M_2(\mathbb{Q})$, and $\mathbb{Q}[X]$ under standard Lean axioms:
   Mathematics, AMS, 2001, doi:10.1090/gsm/030.
 - E. C. Posner, *Derivations in prime rings*, Proc. Amer. Math. Soc. 8 (1957), 1093–1100,
   doi:10.1090/s0002-9939-1957-0095863-0.
+* Gurninder Singh Sandhu, Nadeem Ur Rehman, *On derivations and semiprime ideal of rings*,
+  arXiv:2502.17965 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

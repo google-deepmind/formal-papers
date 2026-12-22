@@ -55,6 +55,11 @@ perturbation class `ℋ`:
   `RabinowitzFloer.cotangentHamVecField_planarCoriolisHam`,
   `RabinowitzFloer.cotangentRabinowitzAction_planarCoriolis_sub_eq`: planar Coriolis Hamiltonian
   and magnetic perturbation class.
+
+## References
+
+* Jagna Wiśniewska, *Two-boost problem for the Newtonian potential at the infinity*,
+  arXiv:2512.13373 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -162,7 +167,7 @@ theorem const_apply (x : V × StrongDual ℝ V) (t : ℝ) : const x t = x := by
 
 /-- Construct a `CotangentW12Path V` from any `C¹` curve `γ : ℝ → V × StrongDual ℝ V`. -/
 def ofSmooth (γ : ℝ → V × StrongDual ℝ V) (hγ : ContDiff ℝ 1 γ) : CotangentW12Path V where
-  toContinuousMap := ⟨fun t ↦ γ t, hγ.continuous.comp continuous_subtype_val⟩
+  toContinuousMap := ⟨fun t ↦ γ t, hγ.continuous.comp continuous_subtypeVal⟩
   hasWeakDeriv := by
     let γ' : ℝ → V × StrongDual ℝ V := fun t ↦ fderiv ℝ γ t 1
     have hγ'_cont : Continuous γ' :=
@@ -289,15 +294,15 @@ theorem mem_cotangentPathSpace_add_smul {q₀ q₁ : V} {v : CotangentW12Path V}
 def cotangentRabinowitzAction (H : V × StrongDual ℝ V → ℝ) (c : ℝ) (q₀ q₁ : V)
     (x : CotangentPathSpace V q₀ q₁ × ℝ) : ℝ :=
   (∫ t in (0 : ℝ)..1,
-    TauCeti.cotangentLiouvilleForm (x.1.1 t) (fun _ ↦ x.1.1.weakDeriv t)) -
-    x.2 * ∫ t in (0 : ℝ)..1, (H (x.1.1 t) - c)
+    TauCeti.cotangentLiouvilleForm (x.1.val t) (fun _ ↦ x.1.val.weakDeriv t)) -
+    x.2 * ∫ t in (0 : ℝ)..1, (H (x.1.val t) - c)
 
 /-- Definitional expansion of `cotangentRabinowitzAction`. -/
 theorem cotangentRabinowitzAction_def (H : V × StrongDual ℝ V → ℝ) (c : ℝ) (q₀ q₁ : V)
     (x : CotangentPathSpace V q₀ q₁ × ℝ) :
     cotangentRabinowitzAction H c q₀ q₁ x =
-      (∫ t in (0 : ℝ)..1, (x.1.1 t).2 (x.1.1.weakDeriv t).1) -
-        x.2 * ∫ t in (0 : ℝ)..1, (H (x.1.1 t) - c) := by
+      (∫ t in (0 : ℝ)..1, (x.1.val t).2 (x.1.val.weakDeriv t).1) -
+        x.2 * ∫ t in (0 : ℝ)..1, (H (x.1.val t) - c) := by
   simp [cotangentRabinowitzAction]
 
 /-- A pair `(v, η) ∈ CotangentPathSpace V q₀ q₁ × ℝ` is a critical point of `𝒜^{H-c}_{q₀, q₁}`
@@ -308,8 +313,8 @@ def IsCotangentRabinowitzCrit (H : V × StrongDual ℝ V → ℝ) (c : ℝ) (q�
   ∀ (w : CotangentW12Path V) (δ : ℝ) (hw₀ : (w 0).1 = 0) (hw₁ : (w 1).1 = 0),
     HasDerivAt (fun s : ℝ ↦
       cotangentRabinowitzAction H c q₀ q₁
-        (⟨x.1.1.add (w.smul s),
-          mem_cotangentPathSpace_add_smul x.1.2 hw₀ hw₁ s⟩, x.2 + s * δ)) 0 0
+        (⟨x.1.val.add (w.smul s),
+          mem_cotangentPathSpace_add_smul x.1.property hw₀ hw₁ s⟩, x.2 + s * δ)) 0 0
 
 /-- Characterization of `IsCotangentRabinowitzCrit`. -/
 theorem isCotangentRabinowitzCrit_iff (H : V × StrongDual ℝ V → ℝ) (c : ℝ) (q₀ q₁ : V)
@@ -318,8 +323,8 @@ theorem isCotangentRabinowitzCrit_iff (H : V × StrongDual ℝ V → ℝ) (c : �
       ∀ (w : CotangentW12Path V) (δ : ℝ) (hw₀ : (w 0).1 = 0) (hw₁ : (w 1).1 = 0),
         HasDerivAt (fun s : ℝ ↦
           cotangentRabinowitzAction H c q₀ q₁
-            (⟨x.1.1.add (w.smul s),
-              mem_cotangentPathSpace_add_smul x.1.2 hw₀ hw₁ s⟩, x.2 + s * δ)) 0 0 := by
+            (⟨x.1.val.add (w.smul s),
+              mem_cotangentPathSpace_add_smul x.1.property hw₀ hw₁ s⟩, x.2 + s * δ)) 0 0 := by
   rw [IsCotangentRabinowitzCrit]
 
 /-- The set `Crit(𝒜^{H-c}_{q₀, q₁})` of critical points of `cotangentRabinowitzAction`. -/
@@ -602,12 +607,12 @@ private lemma hasDerivAt_rabinowitzAction_variation {H : V × StrongDual ℝ V �
     (w : CotangentW12Path V) (δ : ℝ) (hw₀ : (w 0).1 = 0) (hw₁ : (w 1).1 = 0) :
     HasDerivAt (fun s : ℝ ↦
       cotangentRabinowitzAction H c q₀ q₁
-        (⟨x.1.1.add (w.smul s),
-          mem_cotangentPathSpace_add_smul x.1.2 hw₀ hw₁ s⟩, x.2 + s * δ))
+        (⟨x.1.val.add (w.smul s),
+          mem_cotangentPathSpace_add_smul x.1.property hw₀ hw₁ s⟩, x.2 + s * δ))
       ((∫ t in (0 : ℝ)..1,
           TauCeti.strongDualCotangentSymplecticForm
-            (x.1.1.weakDeriv t - x.2 • cotangentHamVecField H (x.1.1 t)) (w t)) -
-        δ * ∫ t in (0 : ℝ)..1, (H (x.1.1 t) - c)) 0 := by
+            (x.1.val.weakDeriv t - x.2 • cotangentHamVecField H (x.1.val t)) (w t)) -
+        δ * ∫ t in (0 : ℝ)..1, (H (x.1.val t) - c)) 0 := by
   obtain ⟨⟨v, hv_mem⟩, η⟩ := x
   obtain ⟨hv₀, hv₁⟩ := (mem_cotangentPathSpace_iff q₀ q₁ v).mp hv_mem
   have hint_vv := intervalIntegrable_dual_apply_weakDeriv v v
@@ -701,7 +706,7 @@ private lemma hasDerivAt_rabinowitzAction_variation {H : V × StrongDual ℝ V �
       (hH.continuous_fderiv one_ne_zero).comp harg_cont
     have heval : Continuous (fun p : ℝ × ℝ ↦ fderiv ℝ H (v p.2 + p.1 • w p.2) (w p.2)) :=
       hfdH.clm_apply (w.continuous.comp continuous_snd)
-    exact ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ContinuousLinearMap.id ℝ ℝ)).continuous.comp
+    exact ((StrongDual.smulRightL ℝ ℝ ℝ (ContinuousLinearMap.id ℝ ℝ)).continuous.comp
       heval).continuousOn
   have hpot_deriv : HasDerivAt (fun s : ℝ ↦ ∫ t in (0 : ℝ)..1, (H (v t + s • w t) - c))
       (∫ t in (0 : ℝ)..1,
@@ -724,7 +729,7 @@ private lemma hasDerivAt_rabinowitzAction_variation {H : V × StrongDual ℝ V �
         rw [fderiv_eq_smul_deriv (𝕜 := ℝ), hcomp.deriv]
         simp
       rw [heq0]
-      exact ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ContinuousLinearMap.id ℝ ℝ)).continuous.comp
+      exact ((StrongDual.smulRightL ℝ ℝ ℝ (ContinuousLinearMap.id ℝ ℝ)).continuous.comp
         (((hH.continuous_fderiv one_ne_zero).comp v.continuous).clm_apply
           w.continuous)).intervalIntegrable 0 1
     have hval : ((∫ t in (0 : ℝ)..1, fderiv ℝ (fun s : ℝ ↦ H (v t + s • w t) - c) 0) 1) =
@@ -931,7 +936,7 @@ theorem hasDerivWithinAt_of_isCotangentReebChord {H : V × StrongDual ℝ V → 
 theorem isCotangentReebChord_of_isCotangentRabinowitzCrit {H : V × StrongDual ℝ V → ℝ}
     (hH : ContDiff ℝ 1 H) {c : ℝ} {q₀ q₁ : V} {x : CotangentPathSpace V q₀ q₁ × ℝ}
     (hx : IsCotangentRabinowitzCrit H c q₀ q₁ x) :
-    IsCotangentReebChord H c q₀ q₁ x.1.1 x.2 := by
+    IsCotangentReebChord H c q₀ q₁ x.1.val x.2 := by
   rcases x with ⟨⟨v, hv_mem⟩, η⟩
   obtain ⟨hv₀, hv₁⟩ := (mem_cotangentPathSpace_iff q₀ q₁ v).mp hv_mem
   let z : CotangentW12Path V := CotangentW12Path.const 0
@@ -1020,7 +1025,7 @@ theorem isCotangentRabinowitzCrit_of_isCotangentReebChord {H : V × StrongDual �
 Hamiltonian coincide with Hamiltonian Reeb chords. -/
 theorem isCotangentRabinowitzCrit_iff_isCotangentReebChord {H : V × StrongDual ℝ V → ℝ}
     (hH : ContDiff ℝ 1 H) {c : ℝ} {q₀ q₁ : V} {x : CotangentPathSpace V q₀ q₁ × ℝ} :
-    IsCotangentRabinowitzCrit H c q₀ q₁ x ↔ IsCotangentReebChord H c q₀ q₁ x.1.1 x.2 :=
+    IsCotangentRabinowitzCrit H c q₀ q₁ x ↔ IsCotangentReebChord H c q₀ q₁ x.1.val x.2 :=
   ⟨isCotangentReebChord_of_isCotangentRabinowitzCrit hH,
     fun hv ↦ isCotangentRabinowitzCrit_of_isCotangentReebChord hH hv⟩
 
@@ -1028,23 +1033,23 @@ theorem isCotangentRabinowitzCrit_iff_isCotangentReebChord {H : V × StrongDual 
 `𝒜^{H - c}(v, η) = η ∫₀¹ dH_{v(t)}(p ∂_p) dt`. -/
 theorem cotangentRabinowitzAction_eq_of_isCotangentReebChord {H : V × StrongDual ℝ V → ℝ}
     {c : ℝ} {q₀ q₁ : V} {x : CotangentPathSpace V q₀ q₁ × ℝ}
-    (hx : IsCotangentReebChord H c q₀ q₁ x.1.1 x.2) :
+    (hx : IsCotangentReebChord H c q₀ q₁ x.1.val x.2) :
     cotangentRabinowitzAction H c q₀ q₁ x =
       x.2 * ∫ t in (0 : ℝ)..1,
-        fderiv ℝ H (x.1.1 t) (TauCeti.cotangentLiouvilleField (x.1.1 t)) := by
+        fderiv ℝ H (x.1.val t) (TauCeti.cotangentLiouvilleField (x.1.val t)) := by
   rw [cotangentRabinowitzAction_def]
-  have h2 : (∫ t in (0 : ℝ)..1, (H (x.1.1 t) - c)) = 0 := by
-    have hcongr : Set.EqOn (fun t ↦ H (x.1.1 t) - c) (fun _ ↦ 0) (uIcc 0 1) := by
+  have h2 : (∫ t in (0 : ℝ)..1, (H (x.1.val t) - c)) = 0 := by
+    have hcongr : Set.EqOn (fun t ↦ H (x.1.val t) - c) (fun _ ↦ 0) (uIcc 0 1) := by
       intro t ht
       rw [uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)] at ht
       dsimp only
       rw [hx.level_eq ht, sub_self]
     rw [intervalIntegral.integral_congr hcongr]
     simp
-  have hae : (fun t ↦ (x.1.1 t).2 (x.1.1.weakDeriv t).1) =ᵐ[volume.restrict (uIoc 0 1)]
-      fun t ↦ x.2 * fderiv ℝ H (x.1.1 t) (TauCeti.cotangentLiouvilleField (x.1.1 t)) := by
+  have hae : (fun t ↦ (x.1.val t).2 (x.1.val.weakDeriv t).1) =ᵐ[volume.restrict (uIoc 0 1)]
+      fun t ↦ x.2 * fderiv ℝ H (x.1.val t) (TauCeti.cotangentLiouvilleField (x.1.val t)) := by
     rw [uIoc_of_le (zero_le_one : (0 : ℝ) ≤ 1), ← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
-    have hweak := x.1.1.hasWeakLineDerivOn_weakDeriv.ae_eq hx.hasWeakLineDerivOn
+    have hweak := x.1.val.hasWeakLineDerivOn_weakDeriv.ae_eq hx.hasWeakLineDerivOn
     filter_upwards [hweak] with t ht
     rw [ht, Prod.smul_fst, map_smul, smul_eq_mul, dual_apply_cotangentHamVecField_fst]
   rw [h2, mul_zero, sub_zero,
@@ -1351,24 +1356,24 @@ theorem mem_planarMagneticPerturbations_iff (h : T*E₂ → ℝ) :
 `𝒜^{H₀ - h}(v, η) = η ∫₀¹ (‖p(t)‖² / 2 + h(v(t)) - dh_{v(t)}(p ∂_p)) dt`. -/
 theorem cotangentRabinowitzAction_planarCoriolis_sub_eq {h : T*E₂ → ℝ} (hh : ContDiff ℝ 1 h)
     {q₀ q₁ : E₂} {x : CotangentPathSpace E₂ q₀ q₁ × ℝ}
-    (hx : IsCotangentReebChord (fun y ↦ planarCoriolisHam y - h y) 0 q₀ q₁ x.1.1 x.2) :
+    (hx : IsCotangentReebChord (fun y ↦ planarCoriolisHam y - h y) 0 q₀ q₁ x.1.val x.2) :
     cotangentRabinowitzAction (fun y ↦ planarCoriolisHam y - h y) 0 q₀ q₁ x =
       x.2 * ∫ t in (0 : ℝ)..1,
-        (1 / 2 * ‖(x.1.1 t).2‖ ^ 2 + h (x.1.1 t) -
-          fderiv ℝ h (x.1.1 t) (TauCeti.cotangentLiouvilleField (x.1.1 t))) := by
+        (1 / 2 * ‖(x.1.val t).2‖ ^ 2 + h (x.1.val t) -
+          fderiv ℝ h (x.1.val t) (TauCeti.cotangentLiouvilleField (x.1.val t))) := by
   rw [cotangentRabinowitzAction_eq_of_isCotangentReebChord hx]
   congr 1
   apply intervalIntegral.integral_congr
   intro t ht
   rw [uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)] at ht
   dsimp only
-  have hdiff0 : DifferentiableAt ℝ planarCoriolisHam (x.1.1 t) :=
+  have hdiff0 : DifferentiableAt ℝ planarCoriolisHam (x.1.val t) :=
     (contDiff_planarCoriolisHam (n := 1)).differentiable one_ne_zero _
-  have hdiffh : DifferentiableAt ℝ h (x.1.1 t) := hh.differentiable one_ne_zero _
-  have hsub_fd : fderiv ℝ (fun y ↦ planarCoriolisHam y - h y) (x.1.1 t) =
-      fderiv ℝ planarCoriolisHam (x.1.1 t) - fderiv ℝ h (x.1.1 t) :=
+  have hdiffh : DifferentiableAt ℝ h (x.1.val t) := hh.differentiable one_ne_zero _
+  have hsub_fd : fderiv ℝ (fun y ↦ planarCoriolisHam y - h y) (x.1.val t) =
+      fderiv ℝ planarCoriolisHam (x.1.val t) - fderiv ℝ h (x.1.val t) :=
     fderiv_fun_sub hdiff0 hdiffh
-  have hlev : planarCoriolisHam (x.1.1 t) = h (x.1.1 t) := by
+  have hlev : planarCoriolisHam (x.1.val t) = h (x.1.val t) := by
     have := hx.level_eq ht
     linarith
   rw [hsub_fd, sub_apply, fderiv_planarCoriolisHam_cotangentLiouvilleField, hlev]

@@ -77,6 +77,8 @@ projecting onto `PaperLib.LinearPMap.range T` along `(PaperLib.LinearPMap.range 
   Section 2.1.
 * J. Weidmann, *Linear Operators in Hilbert Spaces*, Springer (1980), Chapter 5.
 * K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Springer (2012), Chapter 1.
+* S. H. Kulkarni, G. Ramesh, *Spectral representation of absolutely minimum attaining unbounded
+  normal operators*, arXiv:2201.11556 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -187,7 +189,7 @@ variable {𝕜 H₁ H₂ : Type*} [RCLike 𝕜]
 theorem sup_ker_carrier_eq_domain {T : H₁ →ₗ.[𝕜] H₂} (hT : T.IsClosed) :
     T.ker ⊔ T.carrier = T.domain := by
   refine le_antisymm (sup_le ker_le_domain (carrier_le_domain T)) fun x hx ↦ ?_
-  have : CompleteSpace T.ker := (isClosed_ker hT).completeSpace_coe
+  have : CompleteSpace T.ker := hT.isClosed_ker.completeSpace_coe
   let u : H₁ := T.ker.starProjection x
   let v : H₁ := x - u
   have hu : u ∈ T.ker := T.ker.starProjection_apply_mem x
@@ -202,7 +204,7 @@ theorem sup_ker_carrier_eq_domain {T : H₁ →ₗ.[𝕜] H₂} (hT : T.IsClosed
 `T.carrier` equals `T.ker`. -/
 theorem orthogonal_carrier_eq_ker {T : H₁ →ₗ.[𝕜] H₂} (hcl : T.IsClosed)
     (hd : Dense (T.domain : Set H₁)) : T.carrierᗮ = T.ker := by
-  have : CompleteSpace T.ker := (isClosed_ker hcl).completeSpace_coe
+  have : CompleteSpace T.ker := hcl.isClosed_ker.completeSpace_coe
   refine le_antisymm ?_ ?_
   · intro z hz
     let u : H₁ := T.ker.starProjection z
@@ -239,26 +241,27 @@ def carrierEquivRange {T : H₁ →ₗ.[𝕜] H₂} (hT : T.IsClosed) :
     T.carrier ≃ₗ[𝕜] PaperLib.LinearPMap.range T :=
   LinearEquiv.ofBijective
     { toFun := fun (x : T.carrier) ↦
-        ⟨T ⟨(x : H₁), x.2.1⟩, PaperLib.LinearPMap.apply_mem_range T ⟨(x : H₁), x.2.1⟩⟩
+        ⟨T ⟨(x : H₁), x.property.1⟩, PaperLib.LinearPMap.apply_mem_range T ⟨(x : H₁), x.property.1⟩⟩
       map_add' := fun (x y : T.carrier) ↦
-        Subtype.ext (map_add T ⟨(x : H₁), x.2.1⟩ ⟨(y : H₁), y.2.1⟩)
-      map_smul' := fun c (x : T.carrier) ↦ Subtype.ext (map_smul T c ⟨(x : H₁), x.2.1⟩) }
+        Subtype.ext (map_add T ⟨(x : H₁), x.property.1⟩ ⟨(y : H₁), y.property.1⟩)
+      map_smul' := fun c (x : T.carrier) ↦ Subtype.ext (map_smul T c ⟨(x : H₁), x.property.1⟩) }
     ⟨fun (x y : T.carrier) hxy ↦ by
-      have hdiff0 : T ⟨(x : H₁) - (y : H₁), T.domain.sub_mem x.2.1 y.2.1⟩ = 0 := by
-        have hsub : (⟨(x : H₁) - (y : H₁), T.domain.sub_mem x.2.1 y.2.1⟩ : T.domain) =
-            ⟨(x : H₁), x.2.1⟩ - ⟨(y : H₁), y.2.1⟩ := rfl
+      have hdiff0 : T ⟨(x : H₁) - (y : H₁), T.domain.sub_mem x.property.1 y.property.1⟩ = 0 := by
+        have hsub : (⟨(x : H₁) - (y : H₁), T.domain.sub_mem x.property.1 y.property.1⟩ : T.domain) =
+            ⟨(x : H₁), x.property.1⟩ - ⟨(y : H₁), y.property.1⟩ := rfl
         rw [hsub, map_sub, sub_eq_zero]
         exact congrArg Subtype.val hxy
       have hker : (x : H₁) - (y : H₁) ∈ T.ker :=
-        mem_ker_iff.mpr ⟨⟨(x : H₁) - (y : H₁), T.domain.sub_mem x.2.1 y.2.1⟩, rfl, hdiff0⟩
-      have hcar : (x : H₁) - (y : H₁) ∈ T.carrier := T.carrier.sub_mem x.2 y.2
+        mem_ker_iff.mpr ⟨⟨(x : H₁) -
+            (y : H₁), T.domain.sub_mem x.property.1 y.property.1⟩, rfl, hdiff0⟩
+      have hcar : (x : H₁) - (y : H₁) ∈ T.carrier := T.carrier.sub_mem x.property y.property
       have h0 : (x : H₁) - (y : H₁) = 0 :=
         Submodule.disjoint_def.mp (disjoint_ker_carrier T) ((x : H₁) - (y : H₁)) hker hcar
       exact Subtype.ext (sub_eq_zero.mp h0),
      fun (y : PaperLib.LinearPMap.range T) ↦ by
-      obtain ⟨x, hx⟩ := PaperLib.LinearPMap.mem_range.mp y.2
+      obtain ⟨x, hx⟩ := PaperLib.LinearPMap.mem_range.mp y.property
       have hx_sup : (x : H₁) ∈ T.ker ⊔ T.carrier := by
-        rw [sup_ker_carrier_eq_domain hT]; exact x.2
+        rw [sup_ker_carrier_eq_domain hT]; exact x.property
       obtain ⟨u, hu, v, hv, huv⟩ := Submodule.mem_sup.mp hx_sup
       have hu0 : T ⟨u, ker_le_domain hu⟩ = 0 := coe_mem_ker_iff.mp hu
       have hx_split : x = ⟨u, ker_le_domain hu⟩ + ⟨v, hv.1⟩ := Subtype.ext huv.symm
@@ -269,14 +272,14 @@ def carrierEquivRange {T : H₁ →ₗ.[𝕜] H₂} (hT : T.IsClosed) :
 /-- Evaluation of `T.carrierEquivRange hT` agrees with `T`. -/
 @[simp, grind =]
 theorem carrierEquivRange_apply {T : H₁ →ₗ.[𝕜] H₂} (hT : T.IsClosed) (x : T.carrier) :
-    (T.carrierEquivRange hT x : H₂) = T ⟨(x : H₁), x.2.1⟩ :=
+    (T.carrierEquivRange hT x : H₂) = T ⟨(x : H₁), x.property.1⟩ :=
   rfl
 
 /-- Applying `T` to `(T.carrierEquivRange hT).symm y` recovers `(y : H₂)`. -/
 @[simp, grind =]
 theorem apply_carrierEquivRange_symm {T : H₁ →ₗ.[𝕜] H₂} (hT : T.IsClosed)
     (y : PaperLib.LinearPMap.range T) :
-    T ⟨((T.carrierEquivRange hT).symm y : H₁), ((T.carrierEquivRange hT).symm y).2.1⟩ =
+    T ⟨((T.carrierEquivRange hT).symm y : H₁), ((T.carrierEquivRange hT).symm y).property.1⟩ =
       (y : H₂) := by
   rw [← carrierEquivRange_apply hT]
   exact congrArg Subtype.val ((T.carrierEquivRange hT).apply_symm_apply y)
@@ -284,9 +287,10 @@ theorem apply_carrierEquivRange_symm {T : H₁ →ₗ.[𝕜] H₂} (hT : T.IsClo
 /-- Left-inverse property of `(T.carrierEquivRange hT).symm` on `T.carrier`. -/
 @[simp, grind =]
 theorem carrierEquivRange_symm_apply_eq {T : H₁ →ₗ.[𝕜] H₂} (hT : T.IsClosed) (x : T.carrier) :
-    (T.carrierEquivRange hT).symm ⟨T ⟨(x : H₁), x.2.1⟩, PaperLib.LinearPMap.apply_mem_range T _⟩ =
+    (T.carrierEquivRange hT).symm ⟨T ⟨(x : H₁), x.property.1⟩, PaperLib.LinearPMap.apply_mem_range
+        T _⟩ =
       x := by
-  have h : (⟨T ⟨(x : H₁), x.2.1⟩, PaperLib.LinearPMap.apply_mem_range T _⟩ :
+  have h : (⟨T ⟨(x : H₁), x.property.1⟩, PaperLib.LinearPMap.apply_mem_range T _⟩ :
       PaperLib.LinearPMap.range T) = T.carrierEquivRange hT x :=
     Subtype.ext (carrierEquivRange_apply hT x).symm
   rw [h]
@@ -338,7 +342,7 @@ def moorePenrose (T : H₁ →ₗ.[𝕜] H₂) : H₂ →ₗ.[𝕜] H₁ :=
         ((PaperLib.LinearPMap.range T).topologicalClosure.starProjection.toLinearMap.domRestrict
           (PaperLib.LinearPMap.range T ⊔ (PaperLib.LinearPMap.range T)ᗮ)).codRestrict
             (PaperLib.LinearPMap.range T)
-          fun y ↦ starProjection_topologicalClosure_range_mem_range y.2
+          fun y ↦ starProjection_topologicalClosure_range_mem_range y.property
       { domain := PaperLib.LinearPMap.range T ⊔ (PaperLib.LinearPMap.range T)ᗮ
         toFun := T.carrier.subtype ∘ₗ ((T.carrierEquivRange h.1).symm.toLinearMap ∘ₗ projRange) })
     (fun _ ↦ ⊥)
@@ -369,7 +373,7 @@ private lemma moorePenrose_apply_eq_aux {T : H₁ →ₗ.[𝕜] H₂}
       ((T.carrierEquivRange h.1).symm
         ⟨(PaperLib.LinearPMap.range T).topologicalClosure.starProjection (y : H₂),
           starProjection_topologicalClosure_range_mem_range
-            ((mem_moorePenrose_domain_iff h.1 h.2).mp y.2)⟩ : T.carrier) := by
+            ((mem_moorePenrose_domain_iff h.1 h.2).mp y.property)⟩ : T.carrier) := by
   have hgen : ∀ (S : H₂ →ₗ.[𝕜] H₁)
       (hS : S =
         { domain := PaperLib.LinearPMap.range T ⊔ (PaperLib.LinearPMap.range T)ᗮ
@@ -377,11 +381,11 @@ private lemma moorePenrose_apply_eq_aux {T : H₁ →ₗ.[𝕜] H₂}
             ((PaperLib.LinearPMap.range T).topologicalClosure.starProjection.toLinearMap.domRestrict
               (PaperLib.LinearPMap.range T ⊔ (PaperLib.LinearPMap.range T)ᗮ)).codRestrict
                 (PaperLib.LinearPMap.range T)
-              fun z ↦ starProjection_topologicalClosure_range_mem_range z.2) })
+              fun z ↦ starProjection_topologicalClosure_range_mem_range z.property) })
       (y : S.domain),
       S y = ((T.carrierEquivRange h.1).symm
         ⟨(PaperLib.LinearPMap.range T).topologicalClosure.starProjection (y : H₂),
-          starProjection_topologicalClosure_range_mem_range (hS ▸ y.2)⟩ : T.carrier) := by
+          starProjection_topologicalClosure_range_mem_range (hS ▸ y.property)⟩ : T.carrier) := by
     rintro S rfl y
     rfl
   exact hgen T.moorePenrose (by simp [moorePenrose, h]) y
@@ -404,7 +408,7 @@ theorem moorePenrose_apply_mem_carrier (T : H₁ →ₗ.[𝕜] H₂) (y : T.moor
   · have hbot : T.moorePenrose = ⊥ := moorePenrose_eq_bot_of_not h
     have hdom_bot : T.moorePenrose.domain = ⊥ := by rw [hbot]; rfl
     have hy0 : y = 0 := by
-      have hy' : (y : H₂) ∈ (⊥ : Submodule 𝕜 H₂) := by rw [← hdom_bot]; exact y.2
+      have hy' : (y : H₂) ∈ (⊥ : Submodule 𝕜 H₂) := by rw [← hdom_bot]; exact y.property
       exact Subtype.ext ((Submodule.mem_bot 𝕜).mp hy')
     rw [hy0, map_zero]
     exact T.carrier.zero_mem
@@ -469,8 +473,8 @@ theorem apply_moorePenrose_eq_starProjection {T : H₁ →ₗ.[𝕜] H₂} (hcl 
       ⟨((T.carrierEquivRange hcl).symm
         ⟨(PaperLib.LinearPMap.range T).topologicalClosure.starProjection (y : H₂),
           starProjection_topologicalClosure_range_mem_range
-            ((mem_moorePenrose_domain_iff hcl hd).mp y.2)⟩ : T.carrier),
-        ((T.carrierEquivRange hcl).symm _).2.1⟩ :=
+            ((mem_moorePenrose_domain_iff hcl hd).mp y.property)⟩ : T.carrier),
+        ((T.carrierEquivRange hcl).symm _).property.1⟩ :=
     Subtype.ext (moorePenrose_apply_eq_aux ⟨hcl, hd⟩ y)
   rw [hsub, apply_carrierEquivRange_symm hcl]
 
@@ -489,9 +493,9 @@ projection of `x` onto `T.kerᗮ`. -/
 theorem moorePenrose_apply_apply {T : H₁ →ₗ.[𝕜] H₂} (hcl : T.IsClosed)
     (hd : Dense (T.domain : Set H₁)) (x : T.domain) (hyD : T x ∈ T.moorePenrose.domain) :
     T.moorePenrose ⟨T x, hyD⟩ = T.kerᗮ.starProjection (x : H₁) := by
-  have : CompleteSpace T.ker := (isClosed_ker hcl).completeSpace_coe
+  have : CompleteSpace T.ker := hcl.isClosed_ker.completeSpace_coe
   have hx_sup : (x : H₁) ∈ T.ker ⊔ T.carrier := by
-    rw [sup_ker_carrier_eq_domain hcl]; exact x.2
+    rw [sup_ker_carrier_eq_domain hcl]; exact x.property
   obtain ⟨u, hu, v, hv, huv⟩ := Submodule.mem_sup.mp hx_sup
   have hu0 : T ⟨u, ker_le_domain hu⟩ = 0 := coe_mem_ker_iff.mp hu
   have hx_split : x = ⟨u, ker_le_domain hu⟩ + ⟨v, hv.1⟩ := Subtype.ext huv.symm
@@ -513,7 +517,7 @@ theorem moorePenrose_apply_apply_moorePenrose {T : H₁ →ₗ.[𝕜] H₂} (hcl
     (hyD : T ⟨T.moorePenrose y, T.moorePenrose_apply_mem_domain y⟩ ∈ T.moorePenrose.domain) :
     T.moorePenrose ⟨T ⟨T.moorePenrose y, T.moorePenrose_apply_mem_domain y⟩, hyD⟩ =
       T.moorePenrose y := by
-  have : CompleteSpace T.ker := (isClosed_ker hcl).completeSpace_coe
+  have : CompleteSpace T.ker := hcl.isClosed_ker.completeSpace_coe
   have hproj : (T.kerᗮ.starProjection : H₁ →L[𝕜] H₁) (T.moorePenrose y) = T.moorePenrose y :=
     Submodule.starProjection_eq_self_iff.mpr (T.moorePenrose_apply_mem_carrier y).2
   rw [moorePenrose_apply_apply hcl hd ⟨T.moorePenrose y, T.moorePenrose_apply_mem_domain y⟩ hyD,
@@ -696,7 +700,7 @@ only if `x ∈ PaperLib.LinearPMap.range T† ⊔ T.ker`. -/
 theorem mem_adjoint_moorePenrose_domain_iff {T : H₁ →ₗ.[𝕜] H₂} (hcl : T.IsClosed)
     (hd : Dense (T.domain : Set H₁)) {x : H₁} :
     x ∈ T.moorePenrose†.domain ↔ x ∈ PaperLib.LinearPMap.range T† ⊔ T.ker := by
-  have : CompleteSpace T.ker := (isClosed_ker hcl).completeSpace_coe
+  have : CompleteSpace T.ker := hcl.isClosed_ker.completeSpace_coe
   have hd_mp : Dense (T.moorePenrose.domain : Set H₂) := dense_moorePenrose_domain hcl hd
   refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
   · let z : H₂ := T.moorePenrose† ⟨x, hx⟩
@@ -767,19 +771,21 @@ theorem adjoint_moorePenrose_apply_of_mem_ker {T : H₁ →ₗ.[𝕜] H₂} (hcl
 operator `T : H₁ →ₗ.[𝕜] H₂`, `(T†)⁺ = (T⁺)†`. -/
 theorem moorePenrose_adjoint {T : H₁ →ₗ.[𝕜] H₂} (hcl : T.IsClosed)
     (hd : Dense (T.domain : Set H₁)) : T†.moorePenrose = T.moorePenrose† := by
-  have : CompleteSpace T.ker := (isClosed_ker hcl).completeSpace_coe
+  have : CompleteSpace T.ker := hcl.isClosed_ker.completeSpace_coe
   have hcl_adj : T†.IsClosed := adjoint_isClosed hd
   have hd_adj : Dense (T†.domain : Set H₂) := dense_adjoint_domain hcl.isClosable
   have hd_mp : Dense (T.moorePenrose.domain : Set H₂) := dense_moorePenrose_domain hcl hd
-  have hker_adj : (PaperLib.LinearPMap.range T†)ᗮ = T.ker :=
-    (ker_eq_orthogonal_range_adjoint hcl hd).symm
+  have hker_adj : (PaperLib.LinearPMap.range T†)ᗮ = T.ker := by
+    rw [PaperLib.LinearPMap.range_def]
+    exact orthogonal_range_adjoint_eq_ker hcl hd
   have hrng_adj_clos : (PaperLib.LinearPMap.range T†).topologicalClosure = T.kerᗮ := by
     rw [← Submodule.orthogonal_orthogonal_eq_closure, hker_adj]
   have hproj_adj_eq : (PaperLib.LinearPMap.range T†).topologicalClosure.starProjection =
       T.kerᗮ.starProjection := by
     congr 1
-  have hker_adj_orth : T†.kerᗮ = (PaperLib.LinearPMap.range T).topologicalClosure :=
-    (topologicalClosure_range_eq_orthogonal_ker_adjoint hd).symm
+  have hker_adj_orth : T†.kerᗮ = (PaperLib.LinearPMap.range T).topologicalClosure := by
+    rw [PaperLib.LinearPMap.range_def]
+    exact (topologicalClosure_range_eq_orthogonal_ker_adjoint hd).symm
   have hrng_le : PaperLib.LinearPMap.range T.moorePenrose† ≤ T†.domain := by
     intro w hw
     obtain ⟨x, rfl⟩ := PaperLib.LinearPMap.mem_range.mp hw

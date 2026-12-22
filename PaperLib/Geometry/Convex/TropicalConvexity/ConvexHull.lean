@@ -80,6 +80,11 @@ $\mathbb{T}(\iota) = \mathbb{R}^\iota / \mathbb{R}\mathbf{1}$:
   `PaperLib.Tropical.minTropSeg_subset_geodesicSeg`,
   `PaperLib.Tropical.maxTropSeg_subset_geodesicSeg`,
   `PaperLib.Tropical.minTropSeg_subset_geodesicSeg_union`.
+
+## References
+
+* Andrei Comăneci, *Tropical convexity in location problems*, arXiv:2307.04465 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

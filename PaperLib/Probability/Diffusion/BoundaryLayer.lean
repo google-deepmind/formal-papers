@@ -60,6 +60,12 @@ analysis, proved under standard Lean axioms (`propext`, `Classical.choice`, `Quo
   `PaperLib.ProbabilityTheory.tendsto_of_geometric_oscillation`,
   `PaperLib.ProbabilityTheory.existsUnique_probMeasure_of_positive_functional`: Doeblin coupling
   contraction, uniform half-cylinder convergence, and Riesz exit-measure uniqueness.
+
+## References
+
+* Mark Freidlin, Leonid Koralov, *Perturbations of Parabolic Equations and Diffusion Processes
+  with Degeneration: Boundary Problems, Metastability, and Homogenization*, arXiv:2112.14224
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,16 +99,17 @@ noncomputable def blowUpCoordEquiv {S : Type*} [TopologicalSpace S] (ε : ℝ) (
 
 /-- Radial logarithmic homeomorphism `{z : ℝ // 0 < z} ≃ₜ ℝ` sending `z` to `Real.log z`. -/
 noncomputable def logRadialEquiv : {z : ℝ // 0 < z} ≃ₜ ℝ where
-  toFun z := Real.log z.1
+  toFun z := Real.log z.val
   invFun r := ⟨Real.exp r, Real.exp_pos r⟩
-  left_inv z := Subtype.ext (Real.exp_log z.2)
+  left_inv z := Subtype.ext (Real.exp_log z.property)
   right_inv r := Real.log_exp r
-  continuous_toFun := Real.continuousOn_log.comp_continuous continuous_subtype_val (fun z ↦ z.2.ne')
+  continuous_toFun :=
+    Real.continuousOn_log.comp_continuous continuous_subtypeVal (fun z ↦ z.property.ne')
   continuous_invFun := Real.continuous_exp.subtype_mk _
 
 /-- Forward evaluation of `PaperLib.ProbabilityTheory.logRadialEquiv`. -/
 @[simp, grind =] lemma logRadialEquiv_apply (z : {z : ℝ // 0 < z}) :
-    logRadialEquiv z = Real.log z.1 := by rfl
+    logRadialEquiv z = Real.log z.val := by rfl
 
 /-- Inverse evaluation of `PaperLib.ProbabilityTheory.logRadialEquiv`. -/
 @[simp, grind =] lemma logRadialEquiv_symm_apply (r : ℝ) :

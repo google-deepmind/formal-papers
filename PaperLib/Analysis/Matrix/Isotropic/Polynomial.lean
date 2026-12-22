@@ -62,6 +62,12 @@ $\mathbb{R}^n$ and isotropic polynomial maps on real symmetric matrices:
 Developed as reusable matrix-analysis infrastructure supporting $C^1$ isotropic matrix function
 approximation via $S_n$-equivariant polynomials on spectral boxes and the fundamental theorem of
 $S_n$-equivariant polynomials.
+
+## References
+
+* Marco Valerio d'Agostino, Sebastian Holthausen, Davide Bernardini, Adam Sky, Ionel-Dumitrel
+  Ghiba, et al., *A constitutive condition for idealized isotropic Cauchy elasticity involving
+  the logarithmic strain*, arXiv:2409.01811 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -499,7 +505,7 @@ private lemma partial_deriv_mvBernsteinBox {n m : ℕ} (hm : 1 ≤ m) (a b : ℝ
     fderiv ℝ (mvBernsteinBox n m a b f) x (Pi.single j 1) i =
       ((m : ℝ) / (b - a)) *
         ∑ k' : {u : Fin n // u ≠ j} → Fin (m + 1),
-          (∏ u : {u : Fin n // u ≠ j}, bern1 m (k' u) (ζ u.1)) *
+          (∏ u : {u : Fin n // u ≠ j}, bern1 m (k' u) (ζ u.val)) *
             ∑ r : Fin m,
               (f (boxGridPt n m a b (split.symm (r.succ, k'))) i -
                f (boxGridPt n m a b (split.symm (r.castSucc, k'))) i) *
@@ -515,7 +521,7 @@ private lemma partial_deriv_mvBernsteinBox {n m : ℕ} (hm : 1 ≤ m) (a b : ℝ
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) i).hasFDerivAt.comp_hasDerivAt
       (x j) (hdiff'.comp_hasDerivAt (x j) (hasDerivAt_update_self x j (x j)))
   let P_rest (k' : {u : Fin n // u ≠ j} → Fin (m + 1)) : ℝ :=
-    ∏ u : {u : Fin n // u ≠ j}, bern1 m (k' u) (ζ u.1)
+    ∏ u : {u : Fin n // u ≠ j}, bern1 m (k' u) (ζ u.val)
   let c (k' : {u : Fin n // u ≠ j} → Fin (m + 1)) (r : Fin (m + 1)) : ℝ :=
     f (boxGridPt n m a b (split.symm (r, k'))) i
   have hrew : (fun s : ℝ ↦ mvBernsteinBox n m a b f (Function.update x j s) i) =
@@ -616,16 +622,16 @@ private lemma boxGridPt_mvt {n m : ℕ} (hm : 1 ≤ m) {a b : ℝ} (hab : a < b)
 private lemma partial_weights_var_bound {n m : ℕ} (hm : 2 ≤ m) (j : Fin n) (ζ : Fin n → ℝ)
     (hζ : ∀ u, 0 ≤ ζ u ∧ ζ u ≤ 1) {δ₀ : ℝ} (hδ₀ : 0 < δ₀) :
     let w : ({u : Fin n // u ≠ j} → Fin (m + 1)) × Fin m → ℝ :=
-      fun p ↦ (∏ u : {u : Fin n // u ≠ j}, bern1 m (p.1 u) (ζ u.1)) * bern1 (m - 1) p.2 (ζ j)
+      fun p ↦ (∏ u : {u : Fin n // u ≠ j}, bern1 m (p.1 u) (ζ u.val)) * bern1 (m - 1) p.2 (ζ j)
     let B : ({u : Fin n // u ≠ j} → Fin (m + 1)) × Fin m → ℝ := fun p ↦
-      (∑ u : {u : Fin n // u ≠ j}, ((p.1 u : ℝ) / (m : ℝ) - ζ u.1) ^ 2 / δ₀ ^ 2) +
+      (∑ u : {u : Fin n // u ≠ j}, ((p.1 u : ℝ) / (m : ℝ) - ζ u.val) ^ 2 / δ₀ ^ 2) +
         ((p.2 : ℝ) / ((m - 1 : ℕ) : ℝ) - ζ j) ^ 2 / (δ₀ / 2) ^ 2
     ∑ p, w p = 1 ∧
       ∑ p, w p * B p ≤ (n : ℝ) / (δ₀ ^ 2 * (m : ℝ)) + (4 / δ₀ ^ 2) / ((m - 1 : ℕ) : ℝ) := by
   intro w B
   have hm1 : 1 ≤ m := by omega
   have hw_sum_r : ∀ k', ∑ r : Fin m, w (k', r) =
-      ∏ u : {u : Fin n // u ≠ j}, bern1 m (k' u) (ζ u.1) := fun k' ↦ by
+      ∏ u : {u : Fin n // u ≠ j}, bern1 m (k' u) (ζ u.val) := fun k' ↦ by
     simp only [w, ← Finset.mul_sum]
     have hsm : ∑ r : Fin m, bern1 (m - 1) r (ζ j) = 1 := by
       rw [← sum_bern1 (m - 1) (ζ j)]
@@ -633,33 +639,34 @@ private lemma partial_weights_var_bound {n m : ℕ} (hm : 2 ≤ m) (j : Fin n) (
         (fun r : Fin m ↦ bern1 (m - 1) r (ζ j)) fun _ ↦ rfl).symm
     rw [hsm, mul_one]
   have hw_sum_k' : ∑ k' : {u : Fin n // u ≠ j} → Fin (m + 1),
-      (∏ u : {u : Fin n // u ≠ j}, bern1 m (k' u) (ζ u.1)) = 1 := by
-    rw [← Fintype.prod_sum (fun (u : {u : Fin n // u ≠ j}) (t : Fin (m + 1)) ↦ bern1 m t (ζ u.1))]
-    exact Finset.prod_eq_one fun u _ ↦ sum_bern1 m (ζ u.1)
+      (∏ u : {u : Fin n // u ≠ j}, bern1 m (k' u) (ζ u.val)) = 1 := by
+    rw [← Fintype.prod_sum
+      (fun (u : {u : Fin n // u ≠ j}) (t : Fin (m + 1)) ↦ bern1 m t (ζ u.val))]
+    exact Finset.prod_eq_one fun u _ ↦ sum_bern1 m (ζ u.val)
   have hw_sum : ∑ p, w p = 1 := by
     rw [Fintype.sum_prod_type]; simp_rw [hw_sum_r, hw_sum_k']
   refine ⟨hw_sum, ?_⟩
   have hsum_rest :
-      ∑ p, w p * (∑ u : {u : Fin n // u ≠ j}, ((p.1 u : ℝ) / (m : ℝ) - ζ u.1) ^ 2 / δ₀ ^ 2) ≤
+      ∑ p, w p * (∑ u : {u : Fin n // u ≠ j}, ((p.1 u : ℝ) / (m : ℝ) - ζ u.val) ^ 2 / δ₀ ^ 2) ≤
         (n : ℝ) / (δ₀ ^ 2 * (m : ℝ)) := by
     rw [Fintype.sum_prod_type]
     have h1 : ∀ k', ∑ r : Fin m, w (k', r) *
-          (∑ u : {u : Fin n // u ≠ j}, ((k' u : ℝ) / (m : ℝ) - ζ u.1) ^ 2 / δ₀ ^ 2) =
-        (∏ v : {u : Fin n // u ≠ j}, bern1 m (k' v) (ζ v.1)) *
-          (∑ u : {u : Fin n // u ≠ j}, ((k' u : ℝ) / (m : ℝ) - ζ u.1) ^ 2 / δ₀ ^ 2) :=
+          (∑ u : {u : Fin n // u ≠ j}, ((k' u : ℝ) / (m : ℝ) - ζ u.val) ^ 2 / δ₀ ^ 2) =
+        (∏ v : {u : Fin n // u ≠ j}, bern1 m (k' v) (ζ v.val)) *
+          (∑ u : {u : Fin n // u ≠ j}, ((k' u : ℝ) / (m : ℝ) - ζ u.val) ^ 2 / δ₀ ^ 2) :=
       fun k' ↦ by rw [← Finset.sum_mul, hw_sum_r]
     simp_rw [h1, Finset.mul_sum]; rw [Finset.sum_comm]
     refine (Finset.sum_le_sum (g := fun _ ↦ (1 / (m : ℝ)) / δ₀ ^ 2) fun u _ ↦ ?_).trans ?_
     · rw [show (∑ k' : {u : Fin n // u ≠ j} → Fin (m + 1),
-            (∏ v : {u : Fin n // u ≠ j}, bern1 m (k' v) (ζ v.1)) *
-              (((k' u : ℝ) / (m : ℝ) - ζ u.1) ^ 2 / δ₀ ^ 2)) =
+            (∏ v : {u : Fin n // u ≠ j}, bern1 m (k' v) (ζ v.val)) *
+              (((k' u : ℝ) / (m : ℝ) - ζ u.val) ^ 2 / δ₀ ^ 2)) =
           (∑ k' : {u : Fin n // u ≠ j} → Fin (m + 1),
-            (∏ v : {u : Fin n // u ≠ j}, bern1 m (k' v) (ζ v.1)) *
-              ((k' u : ℝ) / (m : ℝ) - ζ u.1) ^ 2) / δ₀ ^ 2 by
+            (∏ v : {u : Fin n // u ≠ j}, bern1 m (k' v) (ζ v.val)) *
+              ((k' u : ℝ) / (m : ℝ) - ζ u.val) ^ 2) / δ₀ ^ 2 by
         rw [Finset.sum_div]; exact Finset.sum_congr rfl fun k' _ ↦ by ring]
       refine div_le_div_of_nonneg_right ?_ (sq_nonneg δ₀)
-      exact prod_bern1_var_le (m := m) (by omega) (fun v : {u : Fin n // u ≠ j} ↦ ζ v.1)
-        (fun v ↦ hζ v.1) u
+      exact prod_bern1_var_le (m := m) (by omega) (fun v : {u : Fin n // u ≠ j} ↦ ζ v.val)
+        (fun v ↦ hζ v.val) u
     · simp only [Finset.sum_const, nsmul_eq_mul, div_eq_mul_inv]
       calc (Fintype.card {u : Fin n // u ≠ j} : ℝ) * ((1 * (m : ℝ)⁻¹) * (δ₀ ^ 2)⁻¹)
           ≤ (n : ℝ) * ((1 * (m : ℝ)⁻¹) * (δ₀ ^ 2)⁻¹) := by
@@ -702,7 +709,7 @@ private lemma partial_z_dist_lt {n m : ℕ} (hm : 2 ≤ m) {a b : ℝ} (hab : a 
     (hξ : ξ ∈ Set.Ioo
       (boxGridPt n m a b ((Equiv.funSplitAt j (Fin (m + 1))).symm (r.castSucc, k')) j)
       (boxGridPt n m a b ((Equiv.funSplitAt j (Fin (m + 1))).symm (r.succ, k')) j))
-    (hk' : ∀ u : {u : Fin n // u ≠ j}, |(k' u : ℝ) / (m : ℝ) - (x u.1 - a) / (b - a)| < δ₀)
+    (hk' : ∀ u : {u : Fin n // u ≠ j}, |(k' u : ℝ) / (m : ℝ) - (x u.val - a) / (b - a)| < δ₀)
     (hr : |(r : ℝ) / ((m - 1 : ℕ) : ℝ) - (x j - a) / (b - a)| < δ₀ / 2) :
     dist (Function.update
       (boxGridPt n m a b ((Equiv.funSplitAt j (Fin (m + 1))).symm (r.castSucc, k'))) j ξ)
@@ -804,12 +811,12 @@ private lemma tendstoUniformlyOn_partial_mvBernsteinBox {n : ℕ} {a b : ℝ}
     · simpa [z, Function.update_of_ne hu] using
         mem_boxIcc.mp (boxGridPt_mem_boxIcc a b hab.le (split.symm (p.2.castSucc, p.1))) u
   let w : ({u : Fin n // u ≠ j} → Fin (m + 1)) × Fin m → ℝ :=
-    fun p ↦ (∏ u : {u : Fin n // u ≠ j}, bern1 m (p.1 u) (ζ u.1)) * bern1 (m - 1) p.2 (ζ j)
+    fun p ↦ (∏ u : {u : Fin n // u ≠ j}, bern1 m (p.1 u) (ζ u.val)) * bern1 (m - 1) p.2 (ζ j)
   have hw_nonneg : ∀ p, 0 ≤ w p := fun p ↦
-    mul_nonneg (Finset.prod_nonneg fun u _ ↦ bern1_nonneg (hζ u.1).1 (hζ u.1).2)
+    mul_nonneg (Finset.prod_nonneg fun u _ ↦ bern1_nonneg (hζ u.val).1 (hζ u.val).2)
       (bern1_nonneg (hζ j).1 (hζ j).2)
   let B : ({u : Fin n // u ≠ j} → Fin (m + 1)) × Fin m → ℝ := fun p ↦
-    (∑ u : {u : Fin n // u ≠ j}, ((p.1 u : ℝ) / (m : ℝ) - ζ u.1) ^ 2 / δ₀ ^ 2) +
+    (∑ u : {u : Fin n // u ≠ j}, ((p.1 u : ℝ) / (m : ℝ) - ζ u.val) ^ 2 / δ₀ ^ 2) +
       ((p.2 : ℝ) / ((m - 1 : ℕ) : ℝ) - ζ j) ^ 2 / (δ₀ / 2) ^ 2
   have hB0 : ∀ p, 0 ≤ B p := fun p ↦
     add_nonneg (Finset.sum_nonneg fun u _ ↦ div_nonneg (sq_nonneg _) (sq_nonneg _))
@@ -820,7 +827,7 @@ private lemma tendstoUniformlyOn_partial_mvBernsteinBox {n : ℕ} {a b : ℝ}
     rw [partial_deriv_mvBernsteinBox hm1 a b f x i j, Finset.mul_sum,
       Fintype.sum_prod_type (fun p ↦ w p * (g (z p) - g x))]
     have hlhs :
-        ∑ k', ((m : ℝ) / (b - a)) * ((∏ u, bern1 m (k' u) (ζ u.1)) *
+        ∑ k', ((m : ℝ) / (b - a)) * ((∏ u, bern1 m (k' u) (ζ u.val)) *
             ∑ r : Fin m, (f (boxGridPt n m a b (split.symm (r.succ, k'))) i -
               f (boxGridPt n m a b (split.symm (r.castSucc, k'))) i) * bern1 (m - 1) r (ζ j)) =
           ∑ k', ∑ r : Fin m, w (k', r) * g (z (k', r)) := by
@@ -840,13 +847,13 @@ private lemma tendstoUniformlyOn_partial_mvBernsteinBox {n : ℕ} {a b : ℝ}
   refine hle_sum.trans_lt (bernstein_avg_sub_norm_lt hC0 hε hw_nonneg hw_sum hz_mem
     (fun y hy hdist ↦ huc x hx y hy hdist) (fun y hy ↦ hbound x hx y hy) hB0 ?_ ?_)
   · intro p
-    by_cases hp : (∀ u : {u : Fin n // u ≠ j}, |(p.1 u : ℝ) / (m : ℝ) - ζ u.1| < δ₀) ∧
+    by_cases hp : (∀ u : {u : Fin n // u ≠ j}, |(p.1 u : ℝ) / (m : ℝ) - ζ u.val| < δ₀) ∧
         |(p.2 : ℝ) / ((m - 1 : ℕ) : ℝ) - ζ j| < δ₀ / 2
     · exact Or.inl (partial_z_dist_lt hm hab x j hδ_pos rfl hm_small' p.1 p.2 (hξ_mem p.1 p.2)
         hp.1 hp.2)
     · right; rw [not_and_or] at hp
       rcases hp with hrest | hj₀
-      · exact (one_le_sum_sq_div (fun u ↦ (p.1 u : ℝ) / (m : ℝ) - ζ u.1) hδ₀ hrest).trans
+      · exact (one_le_sum_sq_div (fun u ↦ (p.1 u : ℝ) / (m : ℝ) - ζ u.val) hδ₀ hrest).trans
           (le_add_of_nonneg_right (div_nonneg (sq_nonneg _) (sq_nonneg _)))
       · rw [not_lt] at hj₀
         have h1 : 1 ≤ ((p.2 : ℝ) / ((m - 1 : ℕ) : ℝ) - ζ j) ^ 2 / (δ₀ / 2) ^ 2 := by
@@ -1263,7 +1270,7 @@ private lemma contDiff_eigenEsymm_of_entries {n : ℕ} {E : Type*}
   refine ContDiff.sum fun s _ ↦ ?_
   simp_rw [Matrix.det_apply']
   refine ContDiff.sum fun σ _ ↦ ContDiff.mul contDiff_const ?_
-  exact contDiff_prod fun j _ ↦ hA_cd (σ j).1 j.1
+  exact contDiff_prod fun j _ ↦ hA_cd (σ j).val j.val
 
 private lemma contDiff_mvPolynomial_eval_comp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {σ : Type*} (P : MvPolynomial σ ℝ) {g : E → σ → ℝ} (hg : ∀ r, ContDiff ℝ ⊤ (fun x ↦ g x r)) :
@@ -1278,7 +1285,7 @@ section L2OperatorSmooth
 open scoped Matrix.Norms.L2Operator
 
 private lemma contDiff_selfAdjoint_entry (n : ℕ) (i j : Fin n) :
-    ContDiff ℝ ⊤ (fun A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ) ↦ A.1 i j) := by
+    ContDiff ℝ ⊤ (fun A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ) ↦ A.val i j) := by
   let e : Matrix (Fin n) (Fin n) ℝ ≃L[ℝ] (Fin n → Fin n → ℝ) :=
     (matrixToPiEquiv n).toContinuousLinearEquiv
   exact (contDiff_apply_apply ℝ i j).comp
@@ -1295,27 +1302,28 @@ private def symmPartCLM (n : ℕ) :
       map_smul' := fun r X ↦ by ext i j; simp [transpose_smul]; ring }
 
 private lemma symmPartCLM_val (n : ℕ) (A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) :
-    symmPartCLM n A.1 = A := by
+    symmPartCLM n A.val = A := by
   ext i j
-  have hsym : A.1ᵀ = A.1 := isHermitian_iff_isSymm.mp (isHermitian_iff_isSelfAdjoint.mpr A.2)
+  have hsym : A.valᵀ = A.val :=
+    isHermitian_iff_isSymm.mp (isHermitian_iff_isSelfAdjoint.mpr A.property)
   simp only [symmPartCLM, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk,
     AddHom.coe_mk, hsym, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
   ring
 
 /-- **Smoothness of symmetric-matrix invariant polynomials**: for any tuple of coefficient
 polynomials `q : Fin n → MvPolynomial (Fin n) ℝ`, the matrix-valued map
-`A ↦ ∑ k : Fin n, MvPolynomial.eval (fun r ↦ eigenEsymm A.1 _ (r + 1)) (q k) • A.1 ^ k`
+`A ↦ ∑ k : Fin n, MvPolynomial.eval (fun r ↦ eigenEsymm A.val _ (r + 1)) (q k) • A.val ^ k`
 is `ContDiff ℝ ⊤` on `selfAdjoint (Matrix (Fin n) (Fin n) ℝ)` under `Matrix.Norms.L2Operator`. -/
 theorem contDiff_eval_esymm_matrixPow {n : ℕ} (q : Fin n → MvPolynomial (Fin n) ℝ) :
     ContDiff ℝ ⊤ (fun A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ) ↦
       ∑ k : Fin n,
         (MvPolynomial.eval
           (fun r : Fin n ↦
-            Matrix.eigenEsymm A.1 (isHermitian_iff_isSelfAdjoint.mpr A.2) (r + 1))
-          (q k)) • (A.1 ^ (k : ℕ))) :=
+            Matrix.eigenEsymm A.val (isHermitian_iff_isSelfAdjoint.mpr A.property) (r + 1))
+          (q k)) • (A.val ^ (k : ℕ))) :=
   ContDiff.sum fun k _ ↦
     (contDiff_mvPolynomial_eval_comp (q k)
-      (contDiff_eigenEsymm_of_entries (fun A ↦ isHermitian_iff_isSelfAdjoint.mpr A.2)
+      (contDiff_eigenEsymm_of_entries (fun A ↦ isHermitian_iff_isSelfAdjoint.mpr A.property)
         (contDiff_selfAdjoint_entry n))).smul ((selfAdjoint.contDiff_subtype_val ℝ).pow k)
 
 /-- Smoothness of the same invariant matrix polynomial valued directly in
@@ -1325,29 +1333,29 @@ theorem contDiff_eval_esymm_selfAdjointPow {n : ℕ} (q : Fin n → MvPolynomial
       ∑ k : Fin n,
         (MvPolynomial.eval
           (fun r : Fin n ↦
-            Matrix.eigenEsymm A.1 (isHermitian_iff_isSelfAdjoint.mpr A.2) (r + 1))
+            Matrix.eigenEsymm A.val (isHermitian_iff_isSelfAdjoint.mpr A.property) (r + 1))
           (q k)) • (A ^ (k : ℕ))) := by
   let F : selfAdjoint (Matrix (Fin n) (Fin n) ℝ) → selfAdjoint (Matrix (Fin n) (Fin n) ℝ) :=
     fun A ↦ ∑ k : Fin n,
       (MvPolynomial.eval
         (fun r : Fin n ↦
-          Matrix.eigenEsymm A.1 (isHermitian_iff_isSelfAdjoint.mpr A.2) (r + 1))
+          Matrix.eigenEsymm A.val (isHermitian_iff_isSelfAdjoint.mpr A.property) (r + 1))
         (q k)) • (A ^ (k : ℕ))
   change ContDiff ℝ ⊤ F
   have hfun : F = symmPartCLM n ∘ fun A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ) ↦
       ∑ k : Fin n,
         (MvPolynomial.eval
           (fun r : Fin n ↦
-            Matrix.eigenEsymm A.1 (isHermitian_iff_isSelfAdjoint.mpr A.2) (r + 1))
-          (q k)) • (A.1 ^ (k : ℕ)) := by
+            Matrix.eigenEsymm A.val (isHermitian_iff_isSelfAdjoint.mpr A.property) (r + 1))
+          (q k)) • (A.val ^ (k : ℕ)) := by
     ext A i j
-    have hcoe : (F A).1 = ∑ k : Fin n,
+    have hcoe : (F A).val = ∑ k : Fin n,
         (MvPolynomial.eval
           (fun r : Fin n ↦
-            Matrix.eigenEsymm A.1 (isHermitian_iff_isSelfAdjoint.mpr A.2) (r + 1))
-          (q k)) • (A.1 ^ (k : ℕ)) := by
+            Matrix.eigenEsymm A.val (isHermitian_iff_isSelfAdjoint.mpr A.property) (r + 1))
+          (q k)) • (A.val ^ (k : ℕ)) := by
       simp [F]
-    have hsym := congrArg (fun M : selfAdjoint (Matrix (Fin n) (Fin n) ℝ) ↦ M.1 i j)
+    have hsym := congrArg (fun M : selfAdjoint (Matrix (Fin n) (Fin n) ℝ) ↦ M.val i j)
       (symmPartCLM_val n (F A))
     rw [Function.comp_apply, ← hcoe]
     exact hsym.symm
@@ -1366,17 +1374,17 @@ theorem contDiff_eval_esymm_matrixPow_frobenius {n : ℕ} (q : Fin n → MvPolyn
       ∑ k : Fin n,
         (MvPolynomial.eval
           (fun r : Fin n ↦
-            Matrix.eigenEsymm A.1 (isHermitian_iff_isSelfAdjoint.mpr A.2) (r + 1))
-          (q k)) • (A.1 ^ (k : ℕ))) := by
+            Matrix.eigenEsymm A.val (isHermitian_iff_isSelfAdjoint.mpr A.property) (r + 1))
+          (q k)) • (A.val ^ (k : ℕ))) := by
   let e : Matrix (Fin n) (Fin n) ℝ ≃L[ℝ] (Fin n → Fin n → ℝ) :=
     (matrixToPiEquiv n).toContinuousLinearEquiv
-  have hent : ∀ i j, ContDiff ℝ ⊤ (fun A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ) ↦ A.1 i j) :=
+  have hent : ∀ i j, ContDiff ℝ ⊤ (fun A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ) ↦ A.val i j) :=
     fun i j ↦ (contDiff_apply_apply ℝ i j).comp
       (e.contDiff.comp (selfAdjoint.contDiff_subtype_val ℝ))
   exact ContDiff.sum fun k _ ↦
     (contDiff_mvPolynomial_eval_comp (q k)
-      (contDiff_eigenEsymm_of_entries (fun A ↦ isHermitian_iff_isSelfAdjoint.mpr A.2) hent)).smul
-      ((selfAdjoint.contDiff_subtype_val ℝ).pow k)
+      (contDiff_eigenEsymm_of_entries (fun A ↦ isHermitian_iff_isSelfAdjoint.mpr A.property)
+        hent)).smul ((selfAdjoint.contDiff_subtype_val ℝ).pow k)
 
 end FrobeniusSmooth
 
@@ -1409,8 +1417,8 @@ theorem fin_two_equivariant_witness :
           ∑ k : Fin 2,
             (MvPolynomial.eval
               (fun r : Fin 2 ↦
-                Matrix.eigenEsymm A.1 (isHermitian_iff_isSelfAdjoint.mpr A.2) (r + 1))
-              (q k)) • (A.1 ^ (k : ℕ)))) := by
+                Matrix.eigenEsymm A.val (isHermitian_iff_isSelfAdjoint.mpr A.property) (r + 1))
+              (q k)) • (A.val ^ (k : ℕ)))) := by
   intro p f
   have hp_eq : ∀ (σ : Equiv.Perm (Fin 2)) (i : Fin 2), MvPolynomial.rename σ (p i) = p (σ i) :=
     fun σ i ↦ by

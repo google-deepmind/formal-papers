@@ -35,6 +35,11 @@ any band `C`:
 - `Subband.subtypeBandHom`, `Subband.subtypeBandHom_reflectsNull`, `Subband.inclusion`,
   `Subband.instCompleteLattice`, `Subband.mem_bot`, `Subband.comap`, `Subband.map`,
   `Subband.instIsIdyllBot`, `Subband.isIdyll`.
+
+## References
+
+* Toshiro Hiranouchi, *Krasner Completions of Filtered Bands*, arXiv:2609.00820 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 universe u v w
@@ -267,8 +272,8 @@ instance instBand (S : Subband C) : Band S where
     rw [hmap]
     exact Band.mul_mem_nullSet (a : C) _ hm
   existsUnique_add_mem_nullSet a := by
-    refine ⟨⟨Band.addInv (a : C), S.addInv_mem a.2⟩, ?_, fun b hb ↦ ?_⟩
-    · change ({a, ⟨Band.addInv (a : C), S.addInv_mem a.2⟩} : Multiset S).map Subtype.val ∈
+    refine ⟨⟨Band.addInv (a : C), S.addInv_mem a.property⟩, ?_, fun b hb ↦ ?_⟩
+    · change ({a, ⟨Band.addInv (a : C), S.addInv_mem a.property⟩} : Multiset S).map Subtype.val ∈
         Band.nullSet
       rw [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton,
         ← Multiset.insert_eq_cons]
@@ -359,12 +364,12 @@ public theorem coe_eps (S : Subband C) : ((Band.eps S : S) : C) = Band.eps C :=
 /-- Canonical inclusion band morphism `S →ᵇ T` between nested subbands `S ≤ T`. -/
 public def inclusion {S T : Subband C} (h : S ≤ T) : S →ᵇ T where
   toMonoidWithZeroHom :=
-    { toFun := fun a ↦ ⟨a.1, h a.2⟩
+    { toFun := fun a ↦ ⟨a.val, h a.property⟩
       map_zero' := rfl
       map_one' := rfl
       map_mul' := fun _ _ ↦ rfl }
   map_nullSet' m hm := by
-    change (m.map fun a ↦ (⟨a.1, h a.2⟩ : T)).map Subtype.val ∈ Band.nullSet
+    change (m.map fun a ↦ (⟨a.val, h a.property⟩ : T)).map Subtype.val ∈ Band.nullSet
     rw [Multiset.map_map]
     exact hm
 
@@ -381,7 +386,7 @@ public theorem inclusion_reflectsNull {S T : Subband C} (h : S ≤ T) :
     (inclusion h).ReflectsNull := by
   rw [BandHom.reflectsNull_def]
   intro m hm
-  change (m.map fun a ↦ (⟨a.1, h a.2⟩ : T)).map Subtype.val ∈ Band.nullSet at hm
+  change (m.map fun a ↦ (⟨a.val, h a.property⟩ : T)).map Subtype.val ∈ Band.nullSet at hm
   rw [Multiset.map_map] at hm
   exact hm
 
@@ -592,10 +597,10 @@ public theorem isIdyll_iff [Nontrivial C] (S : Subband C) :
   rw [Band.isIdyll_iff]
   refine ⟨fun ⟨_, hu⟩ a ha ha0 ↦ ?_, fun h ↦ ⟨inferInstance, fun a ha0 ↦ ?_⟩⟩
   · obtain ⟨u, huS⟩ := hu ⟨a, ha⟩ (fun hsub ↦ ha0 (congrArg Subtype.val hsub))
-    refine ⟨(u⁻¹ : Sˣ).1, (u⁻¹ : Sˣ).1.2, ?_⟩
+    refine ⟨(u⁻¹ : Sˣ).val, (u⁻¹ : Sˣ).val.property, ?_⟩
     have hmul : (u : S) * u⁻¹ = 1 := u.mul_inv
     simpa [huS] using congrArg Subtype.val hmul
-  · obtain ⟨b, hb, hab⟩ := h a.1 a.2 (fun ha1 ↦ ha0 (Subtype.ext ha1))
+  · obtain ⟨b, hb, hab⟩ := h a.val a.property (fun ha1 ↦ ha0 (Subtype.ext ha1))
     refine ⟨⟨a, ⟨b, hb⟩, Subtype.ext ?_, Subtype.ext ?_⟩, rfl⟩
     · change (a : C) * b = 1; exact hab
     · change b * (a : C) = 1; rw [mul_comm]; exact hab

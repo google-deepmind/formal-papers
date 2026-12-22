@@ -39,6 +39,11 @@ Building on `PaperLib.Algebra.Hyperstructure.KrasnerMNHyperring.Defs` and
   `MNHyperringHom.pi`, `DiscreteMN.hadd_subsingleton`.
 - `CommKrasnerHyperring.toCommKrasnerMNHyperring`, `KrasnerHom.toMNHyperringHom`,
   `KrasnerEquiv.toMNHyperringEquiv`, `exists_multivalued_commKrasnerTwoNHyperring`.
+
+## References
+
+* Mahdi Anbarloei, *On weakly S-primary hyyperideals*, arXiv:2408.01758 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -126,7 +131,7 @@ instance instZeroSubtype (S : MNSubhyperring A) : Zero S := ⟨⟨0, S.zero_mem�
 instance instOneSubtype (S : MNSubhyperring A) : One S := ⟨⟨1, S.one_mem⟩⟩
 
 /-- Unary negation on `↥S`. -/
-instance instNegSubtype (S : MNSubhyperring A) : Neg S := ⟨fun x ↦ ⟨-x.1, S.neg_mem x.2⟩⟩
+instance instNegSubtype (S : MNSubhyperring A) : Neg S := ⟨fun x ↦ ⟨-x.val, S.neg_mem x.property⟩⟩
 
 /-- Induced `m`-ary hyperaddition on `↥S`. -/
 instance instNAryHyperAddSubtype (S : MNSubhyperring A) : NAryHyperAdd S m where
@@ -139,7 +144,7 @@ instance instNAryHyperAddSubtype (S : MNSubhyperring A) : NAryHyperAdd S m where
 @[simp] theorem coe_one (S : MNSubhyperring A) : ((1 : S) : A) = 1 := rfl
 
 /-- Coercion of `(-x : S)` to `A`. -/
-@[simp] theorem coe_neg (S : MNSubhyperring A) (x : S) : ((-x : S) : A) = -x.1 := rfl
+@[simp] theorem coe_neg (S : MNSubhyperring A) (x : S) : ((-x : S) : A) = -x.val := rfl
 
 /-- Membership characterization for `m`-ary hyperaddition on `↥S`. -/
 @[simp, grind =] theorem mem_hadd_subtype_iff {S : MNSubhyperring A} {v : Fin m → S} {z : S} :
@@ -232,7 +237,7 @@ instance instCommKrasnerMNHyperring (S : MNSubhyperring A) : CommKrasnerMNHyperr
   two_le_add := CanonicalNAryHypergroup.two_le_add A
   hadd_nonempty v :=
     let ⟨w, hw⟩ := CanonicalNAryHypergroup.hadd_nonempty (fun i ↦ (v i : A))
-    ⟨⟨w, S.hadd_mem (fun i ↦ (v i).2) hw⟩, hw⟩
+    ⟨⟨w, S.hadd_mem (fun i ↦ (v i).property) hw⟩, hw⟩
   hadd_assoc i j hij v := by
     ext z; simp only [NAry.mem_hyperopAssocSlice_iff, mem_hadd_subtype_iff]
     have hslice : ∀ idx : Fin m,
@@ -244,8 +249,8 @@ instance instCommKrasnerMNHyperring (S : MNSubhyperring A) : CommKrasnerMNHyperr
               else v ⟨k.val + m - 1, by omega⟩ : S) : A))) ↔
         (z : A) ∈ NAry.hyperopAssocSlice idx NAryHyperAdd.hadd (fun t ↦ (v t : A)) := by
       intro idx; simp only [NAry.mem_hyperopAssocSlice_iff, S.coe_ite_eq]
-      exact ⟨fun ⟨y, hy1, hy2⟩ ↦ ⟨y.1, hy1, hy2⟩, fun ⟨y, hy1, hy2⟩ ↦
-        ⟨⟨y, S.hadd_mem (fun k ↦ (v ⟨idx.val + k.val, by omega⟩).2) hy1⟩, hy1, hy2⟩⟩
+      exact ⟨fun ⟨y, hy1, hy2⟩ ↦ ⟨y.val, hy1, hy2⟩, fun ⟨y, hy1, hy2⟩ ↦
+        ⟨⟨y, S.hadd_mem (fun k ↦ (v ⟨idx.val + k.val, by omega⟩).property) hy1⟩, hy1, hy2⟩⟩
     rw [hslice i, hslice j, CanonicalNAryHypergroup.hadd_assoc i j hij (fun t ↦ (v t : A))]
   hadd_comm σ v := by
     ext z; simp only [mem_hadd_subtype_iff]
@@ -261,7 +266,7 @@ instance instCommKrasnerMNHyperring (S : MNSubhyperring A) : CommKrasnerMNHyperr
       · have hwS : w ∈ S := S.hadd_mem (fun i ↦ by
           rw [NAry.oneSlot_apply]; split_ifs
           · exact S.zero_mem
-          · exact e.2) hw
+          · exact e.property) hw
         have hmem : (⟨w, hwS⟩ : S) ∈ NAryHyperAdd.hadd (NAry.oneSlot m (0 : S) e) := by
           rw [mem_hadd_subtype_iff, S.coe_oneSlot_eq]; exact hw
         rw [h0e_S, Set.mem_singleton_iff] at hmem; exact congrArg Subtype.val hmem
@@ -285,7 +290,7 @@ instance instCommKrasnerMNHyperring (S : MNSubhyperring A) : CommKrasnerMNHyperr
       · simp [hj]
     rw [hcomp]; exact CanonicalNAryHypergroup.hadd_rev hx i
   two_le_mul := CommKrasnerMNHyperring.two_le_mul A
-  hmul v := ⟨CommKrasnerMNHyperring.hmul (fun i ↦ (v i : A)), S.hmul_mem (fun i ↦ (v i).2)⟩
+  hmul v := ⟨CommKrasnerMNHyperring.hmul (fun i ↦ (v i : A)), S.hmul_mem (fun i ↦ (v i).property)⟩
   hmul_assoc i j hij v := by
     apply Subtype.ext; simp only [NAry.opAssocSlice_def, S.coe_ite_eq]
     exact CommKrasnerMNHyperring.hmul_assoc i j hij (fun t ↦ (v t : A))
@@ -312,11 +317,11 @@ instance instCommKrasnerMNHyperring (S : MNSubhyperring A) : CommKrasnerMNHyperr
       ext k; exact (hmap (x k)).symm
     rw [hrhs] at hdist
     constructor
-    · rintro ⟨u, hu, rfl⟩; rw [← hdist, Set.mem_image]; exact ⟨u.1, hu, (hmap u).symm⟩
+    · rintro ⟨u, hu, rfl⟩; rw [← hdist, Set.mem_image]; exact ⟨u.val, hu, (hmap u).symm⟩
     · intro hw; rw [← hdist, Set.mem_image] at hw; rcases hw with ⟨u, hu, huw⟩
-      have huS : u ∈ S := S.hadd_mem (fun k ↦ (x k).2) hu
+      have huS : u ∈ S := S.hadd_mem (fun k ↦ (x k).property) hu
       refine ⟨⟨u, huS⟩, hu, Subtype.ext ?_⟩
-      change CommKrasnerMNHyperring.hmul (fun j ↦ (Function.update a i ⟨u, huS⟩ j : A)) = w.1
+      change CommKrasnerMNHyperring.hmul (fun j ↦ (Function.update a i ⟨u, huS⟩ j : A)) = w.val
       rw [hmap ⟨u, huS⟩]; exact huw
 
 /-- Coercion of `hmul` on `↥S` to `A`. -/
@@ -332,7 +337,7 @@ def subtype (S : MNSubhyperring A) : MNHyperringHom S A where
   map_hadd' v := by
     ext y; simp only [Set.mem_image, mem_hadd_subtype_iff]
     exact ⟨fun ⟨z, hz, hzy⟩ ↦ hzy ▸ hz,
-      fun hy ↦ ⟨⟨y, S.hadd_mem (fun i ↦ (v i).2) hy⟩, hy, rfl⟩⟩
+      fun hy ↦ ⟨⟨y, S.hadd_mem (fun i ↦ (v i).property) hy⟩, hy, rfl⟩⟩
   map_hmul' _ := rfl
 
 /-- Evaluation of `MNSubhyperring.subtype`. -/

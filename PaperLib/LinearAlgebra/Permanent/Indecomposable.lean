@@ -62,6 +62,11 @@ sharpness and non-vacuity witnesses.
   `Matrix.isTiePoint_fin3BidiagCycle_zero_two`:
   `Fin 1` sharpness witness for `2 ≤ Fintype.card ι` and `Fin 2` / `Fin 3` nearly decomposable and
   tie-point witnesses.
+
+## References
+
+* Yair Lavi, *A Counterexample to the Foregger–Sinkhorn Tie-Point Conjecture*, arXiv:2608.13025
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

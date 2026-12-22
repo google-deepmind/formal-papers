@@ -10,7 +10,9 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Self
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Basic
-public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal
+public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Annihilator
+public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Basic
+public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Essential
 
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 import TauCeti.Analysis.Normed.Operator.Compact.Orthonormal
@@ -330,7 +332,7 @@ noncomputable def compactSelfEquiv : B ≃⋆ₐ[ℂ] compactSubalgebra Bᵐᵒ�
     ⟨fun _ _ h ↦ (isometry_leftMulHom B).injective (congrArg Subtype.val h), fun T ↦ by
       have hT : (T : AdjointableEnd Bᵐᵒᵖ B) ∈ Set.range (leftMulHom : B → AdjointableEnd Bᵐᵒᵖ B) :=
         by rw [setRange_leftMulHom_eq_compactIdeal, SetLike.mem_coe, ← mem_compactSubalgebra_iff]
-           exact T.2
+           exact T.property
       obtain ⟨b, hb⟩ := hT
       exact ⟨b, Subtype.ext hb⟩⟩
 
@@ -388,6 +390,7 @@ end SelfModule
 /-! ### Complex Hilbert Space Isomorphism `𝓛_ℂ(H) ≃⋆ₐ[ℂ] (H →L[ℂ] H)` and `ℓ²(ℕ, ℂ)` Witnesses -/
 
 section ComplexHilbertSpace
+open scoped WithCStarModule
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
 @[simp, grind =] lemma toContinuousLinearMap_rankOne_complex (ξ η : H) :

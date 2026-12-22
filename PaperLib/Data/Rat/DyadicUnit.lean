@@ -1,13 +1,17 @@
 module
 
 public import Mathlib.Algebra.Order.Archimedean.Defs
-public import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Init
-public import TauCeti.Data.Rat.AbcTriple
+public import Mathlib.Data.Dyadic.Basic
 public import TauCeti.Data.Rat.ZMultiples
 
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Data.Nat.Prime.Basic
+import Mathlib.Tactic.Lift
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+import TauCeti.Data.Rat.AbcTriple
 
 /-!
 # Dyadic Rational Unit Intervals, Denominator Divisibility, and Sequential Evaluation
@@ -60,7 +64,7 @@ rational numbers in the open unit interval $\mathbb{Q}_2 = \{k / 2^n \mid 0 < k 
   range.
 -/
 
-@[expose] public section
+public section
 
 section DyadicUnitIntervals
 
@@ -68,7 +72,7 @@ namespace Rat
 
 /-- The set $\{k / 2^n \in \mathbb{Q} \mid k, n \in \mathbb{N},\ 0 < k < 2^n\}$ of dyadic rational
 numbers in the open unit interval $(0, 1)$. -/
-def dyadicUnitOpen : Set ℚ :=
+@[expose] def dyadicUnitOpen : Set ℚ :=
   {q : ℚ | ∃ k n : ℕ, 0 < k ∧ k < 2 ^ n ∧ q = (k : ℚ) / (2 : ℚ) ^ n}
 
 /-- Explicit set-builder definition of `Rat.dyadicUnitOpen`. -/
@@ -85,7 +89,7 @@ lemma mem_dyadicUnitOpen {q : ℚ} :
 
 /-- The set `Rat.dyadicUnitOpen` $\cup\ \{1\}$ of dyadic rational numbers in the half-open unit
 interval $(0, 1]$. -/
-def dyadicUnitIoc : Set ℚ :=
+@[expose] def dyadicUnitIoc : Set ℚ :=
   dyadicUnitOpen ∪ {1}
 
 /-- Explicit union definition of `Rat.dyadicUnitIoc`. -/
@@ -581,7 +585,7 @@ instance instNontrivialSubtypeIsDyadicSeq :
   ⟨⟨[1], inferInstance⟩,
     ⟨[1, 3], ⟨by simp, by decide, by decide⟩⟩,
     fun h ↦ by
-      have hlen := congr_arg (fun x : {s : List ℕ // IsDyadicSeq s} ↦ x.1.length) h
+      have hlen := congr_arg (fun x : {s : List ℕ // IsDyadicSeq s} ↦ x.val.length) h
       simp at hlen⟩
 
 /-- Every nonempty tail $s$ of a dyadic exponent sequence $n :: s$ satisfies `Rat.IsDyadicSeq`. -/
@@ -629,7 +633,7 @@ theorem IsDyadicSeq.map_succ {s : List ℕ} (hs : IsDyadicSeq s) :
 
 /-- Rational evaluation $\sum_{i=1}^\ell 1 / 2^{n_i} \in \mathbb{Q}$ of a finite list $s$ of
 dyadic exponents. -/
-def dyadicSeqEval : List ℕ → ℚ
+@[expose] def dyadicSeqEval : List ℕ → ℚ
   | [] => 0
   | n :: ns => (1 : ℚ) / (2 : ℚ) ^ n + dyadicSeqEval ns
 

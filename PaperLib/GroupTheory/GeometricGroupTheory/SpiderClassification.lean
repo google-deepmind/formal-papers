@@ -38,6 +38,11 @@ hypothesis-sharpness witnesses:
 ## Source notes
 
 None.
+
+## References
+
+* Roman Gorazd, *Cocompact unfolding trees*, arXiv:2507.07503 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -114,12 +119,12 @@ private noncomputable def unfoldingEquivNonRootToDU {n : ℕ} {G : Fin n → Typ
 
 private lemma multiSpider_exists_unfolding_ge {n : ℕ} {G : Fin n → Type u} [∀ i, Quiver.{v} (G i)]
     {m : Fin n → ℕ} (ρ : ∀ i : Fin n, Fin (m i) → G i)
-    (hRoot : IsRootedGraph (MultiSpiderGraph G ρ) .root)
+    (hRoot : RootedConnected (MultiSpiderGraph.root : MultiSpiderGraph G ρ))
     (hSrc : ∀ i, IsSourceFree (G i)) (N : ℕ) (a : DisjointUnionQuiver G) :
     ∃ p : UnfoldingVertex (MultiSpiderGraph.root : MultiSpiderGraph G ρ),
       N ≤ p.path.length ∧ p.target = .comp a.idx a.val := by
   obtain ⟨u₀, π_i, hlen⟩ := path_long_to_of_isSourceFree (hSrc a.idx) N a.val
-  obtain ⟨π_r⟩ := hRoot (.comp a.idx u₀)
+  obtain ⟨π_r⟩ := hRoot.nonempty_path (.comp a.idx u₀)
   refine ⟨⟨.comp a.idx a.val, π_r.comp (multiSpiderCompPathC ρ a.idx π_i)⟩, ?_, rfl⟩
   rw [Path.length_comp, multiSpiderCompPathC_length, hlen]
   omega
@@ -571,13 +576,13 @@ private lemma frontier_multiTargetGM_sum {n : ℕ} {G : Fin n → Type u} [∀ i
 private lemma frontier_equiv_compl_sources {V : Type u} [Quiver.{v} V] [Finite V]
     [∀ a b : V, Finite (a ⟶ b)] {R : V} {K : Finset (UnfoldingVertex R)}
     (hroot : unfoldingRoot R ∈ K) (p : ComplSubquiver (K : Set (UnfoldingVertex R))) :
-    p.1 ∈ frontierFinset K ↔ IsEmpty (Costar p) := by
+    p.val ∈ frontierFinset K ↔ IsEmpty (Costar p) := by
   rw [mem_frontierFinset]
   constructor
   · rintro ⟨_, k, hk, ⟨ek⟩⟩
-    refine ⟨fun ⟨a, ea⟩ ↦ a.2 (Finset.mem_coe.mpr ((unfolding_parent_unique ea ek) ▸ hk))⟩
+    refine ⟨fun ⟨a, ea⟩ ↦ a.property (Finset.mem_coe.mpr ((unfolding_parent_unique ea ek) ▸ hk))⟩
   · intro hemp
-    have hpne : p.1 ≠ unfoldingRoot R := fun h ↦ p.2 (Finset.mem_coe.mpr (h ▸ hroot))
+    have hpne : p.val ≠ unfoldingRoot R := fun h ↦ p.property (Finset.mem_coe.mpr (h ▸ hroot))
     rcases p with ⟨⟨tar, path⟩, hpMem⟩
     cases path with
     | nil => exact (hpne rfl).elim
@@ -617,8 +622,8 @@ theorem almostIsomorphicUnfoldingTrees_multiSpider_iff
     (hW₂ : ∀ j, Subsingleton (WeaklyConnectedComponent (G₂ j)))
     (hNR₁ : IsNonRedundant (DisjointUnionQuiver G₁))
     (hNR₂ : IsNonRedundant (DisjointUnionQuiver G₂))
-    (hRoot₁ : IsRootedGraph (MultiSpiderGraph G₁ ρ₁) .root)
-    (hRoot₂ : IsRootedGraph (MultiSpiderGraph G₂ ρ₂) .root) :
+    (hRoot₁ : RootedConnected (MultiSpiderGraph.root : MultiSpiderGraph G₁ ρ₁))
+    (hRoot₂ : RootedConnected (MultiSpiderGraph.root : MultiSpiderGraph G₂ ρ₂)) :
     AlmostIsomorphicUnfoldingTrees
         (MultiSpiderGraph.root : MultiSpiderGraph G₁ ρ₁)
         (MultiSpiderGraph.root : MultiSpiderGraph G₂ ρ₂) ↔
@@ -638,11 +643,11 @@ theorem almostIsomorphicUnfoldingTrees_multiSpider_iff
     let N₁ : ℕ :=
       if h : rt₂ ∈ K₂ then max N₀₁ 1
       else max (max N₀₁ 1)
-        ((φ.objEquiv.symm ⟨rt₂, Finset.mem_coe.not.mpr h⟩).1.path.length + 1)
+        ((φ.objEquiv.symm ⟨rt₂, Finset.mem_coe.not.mpr h⟩).val.path.length + 1)
     let N₂ : ℕ :=
       if h : rt₁ ∈ K₁ then max N₀₂ 1
       else max (max N₀₂ 1)
-        ((φ.objEquiv ⟨rt₁, Finset.mem_coe.not.mpr h⟩).1.path.length + 1)
+        ((φ.objEquiv ⟨rt₁, Finset.mem_coe.not.mpr h⟩).val.path.length + 1)
     have hForw : ∀ a : DisjointUnionQuiver G₁, ∃ b : DisjointUnionQuiver G₂,
         Nonempty (RootedEquiv (UnfoldingVertex a) (unfoldingRoot a)
           (UnfoldingVertex b) (unfoldingRoot b)) := fun a ↦ by
@@ -652,24 +657,24 @@ theorem almostIsomorphicUnfoldingTrees_multiSpider_iff
         have hle : N₀₁ ≤ N₁ := by dsimp [N₁]; split <;> omega
         omega
       let p' : ComplSubquiver (K₁ : Set U₁) := ⟨p, hp_nk⟩
-      have hq_nr : (φ.objEquiv p').1 ≠ rt₂ := fun h0 ↦ by
+      have hq_nr : (φ.objEquiv p').val ≠ rt₂ := fun h0 ↦ by
         by_cases h2 : rt₂ ∈ K₂
-        · exact (φ.objEquiv p').2 (Finset.mem_coe.mpr (h0 ▸ h2))
+        · exact (φ.objEquiv p').property (Finset.mem_coe.mpr (h0 ▸ h2))
         · have heq : φ.objEquiv p' = ⟨rt₂, Finset.mem_coe.not.mpr h2⟩ := Subtype.ext h0
           have heq' : p' = φ.objEquiv.symm ⟨rt₂, Finset.mem_coe.not.mpr h2⟩ :=
             φ.objEquiv.eq_symm_apply.mpr heq
-          have hlt : N₁ ≤ p'.1.path.length := hp_len
-          have hlen_eq : p'.1.path.length =
-              (φ.objEquiv.symm ⟨rt₂, Finset.mem_coe.not.mpr h2⟩).1.path.length :=
-            congrArg (fun z : ComplSubquiver (K₁ : Set U₁) ↦ z.1.path.length) heq'
+          have hlt : N₁ ≤ p'.val.path.length := hp_len
+          have hlen_eq : p'.val.path.length =
+              (φ.objEquiv.symm ⟨rt₂, Finset.mem_coe.not.mpr h2⟩).val.path.length :=
+            congrArg (fun z : ComplSubquiver (K₁ : Set U₁) ↦ z.val.path.length) heq'
           rw [hlen_eq] at hlt
           dsimp [N₁] at hlt; rw [dite_eq_right fun h ↦ absurd h h2] at hlt; omega
       have htar_ne := multiSpider_target_ne_root hq_nr
-      let b := multiSpiderNonRootToDU (φ.objEquiv p').1.target htar_ne
+      let b := multiSpiderNonRootToDU (φ.objEquiv p').val.target htar_ne
       have ep := (path_of_complSubquiver_equiv_reach hK₁ hK₂ φ p').some
       have e1 := (unfoldingEquivNonRootToDU p.target
         (by rw [hp_tar]; exact fun h ↦ by cases h)).symm
-      have e2 := unfoldingEquivNonRootToDU (φ.objEquiv p').1.target htar_ne
+      have e2 := unfoldingEquivNonRootToDU (φ.objEquiv p').val.target htar_ne
       have hca : multiSpiderNonRootToDU p.target
           (by rw [hp_tar]; exact fun h ↦ by cases h) = a := by
         rcases p with ⟨tar, path⟩
@@ -686,24 +691,24 @@ theorem almostIsomorphicUnfoldingTrees_multiSpider_iff
         have hle : N₀₂ ≤ N₂ := by dsimp [N₂]; split <;> omega
         omega
       let q' : ComplSubquiver (K₂ : Set U₂) := ⟨q, hq_nk⟩
-      have hp_nr : (φ.objEquiv.symm q').1 ≠ rt₁ := fun h0 ↦ by
+      have hp_nr : (φ.objEquiv.symm q').val ≠ rt₁ := fun h0 ↦ by
         by_cases h1 : rt₁ ∈ K₁
-        · exact (φ.objEquiv.symm q').2 (Finset.mem_coe.mpr (h0 ▸ h1))
+        · exact (φ.objEquiv.symm q').property (Finset.mem_coe.mpr (h0 ▸ h1))
         · have heq : φ.objEquiv.symm q' = ⟨rt₁, Finset.mem_coe.not.mpr h1⟩ := Subtype.ext h0
           have heq' : q' = φ.objEquiv ⟨rt₁, Finset.mem_coe.not.mpr h1⟩ :=
             φ.objEquiv.symm_apply_eq.mp heq
-          have hlt : N₂ ≤ q'.1.path.length := hq_len
-          have hlen_eq : q'.1.path.length =
-              (φ.objEquiv ⟨rt₁, Finset.mem_coe.not.mpr h1⟩).1.path.length :=
-            congrArg (fun z : ComplSubquiver (K₂ : Set U₂) ↦ z.1.path.length) heq'
+          have hlt : N₂ ≤ q'.val.path.length := hq_len
+          have hlen_eq : q'.val.path.length =
+              (φ.objEquiv ⟨rt₁, Finset.mem_coe.not.mpr h1⟩).val.path.length :=
+            congrArg (fun z : ComplSubquiver (K₂ : Set U₂) ↦ z.val.path.length) heq'
           rw [hlen_eq] at hlt
           dsimp [N₂] at hlt; rw [dite_eq_right fun h ↦ absurd h h1] at hlt; omega
       have htar_ne := multiSpider_target_ne_root hp_nr
-      let a := multiSpiderNonRootToDU (φ.objEquiv.symm q').1.target htar_ne
+      let a := multiSpiderNonRootToDU (φ.objEquiv.symm q').val.target htar_ne
       have eq' := (path_of_complSubquiver_equiv_reach hK₂ hK₁ φ.symm q').some
       have e1 := unfoldingEquivNonRootToDU q.target
         (by rw [hq_tar]; exact fun h ↦ by cases h)
-      have e2 := unfoldingEquivNonRootToDU (φ.objEquiv.symm q').1.target htar_ne
+      have e2 := unfoldingEquivNonRootToDU (φ.objEquiv.symm q').val.target htar_ne
       have hcb : multiSpiderNonRootToDU q.target
           (by rw [hq_tar]; exact fun h ↦ by cases h) = b := by
         rcases q with ⟨tar, path⟩
@@ -733,9 +738,9 @@ theorem almostIsomorphicUnfoldingTrees_multiSpider_iff
       B₁.subtype fun p ↦ p ∉ (K₁ : Set U₁)
     let S₂ : Finset (ComplSubquiver (K₂ : Set U₂)) := S₁.image φ.objEquiv
     let K₂' : Finset U₂ := K₂ ∪ S₂.image Subtype.val
-    have hS₁_mem (p : ComplSubquiver (K₁ : Set U₁)) : p ∈ S₁ ↔ p.1 ∈ K₁' := by
+    have hS₁_mem (p : ComplSubquiver (K₁ : Set U₁)) : p ∈ S₁ ↔ p.val ∈ K₁' := by
       simp only [S₁, Finset.mem_subtype, K₁', Finset.mem_union]
-      exact ⟨Or.inr, fun | Or.inl h => (p.2 (Finset.mem_coe.mpr h)).elim | Or.inr h => h⟩
+      exact ⟨Or.inr, fun | Or.inl h => (p.property (Finset.mem_coe.mpr h)).elim | Or.inr h => h⟩
     have hK₂'_mem (q : U₂) (hq : q ∉ (K₂ : Set U₂)) :
         q ∈ K₂' ↔ (φ.objEquiv.symm ⟨q, hq⟩) ∈ S₁ := by
       simp only [K₂', Finset.mem_union, Finset.mem_image, S₂]
@@ -769,38 +774,39 @@ theorem almostIsomorphicUnfoldingTrees_multiSpider_iff
     let φ' : Quiver.Equiv (ComplSubquiver (K₁' : Set U₁)) (ComplSubquiver (K₂' : Set U₂)) :=
       { objEquiv :=
           { toFun := fun p ↦
-              have hp1 : p.1 ∉ (K₁ : Set U₁) := fun h ↦
-                p.2 (Finset.mem_coe.mpr (Finset.mem_union_left _ h))
-              let q := φ.objEquiv ⟨p.1, hp1⟩
-              ⟨q.1, fun hq2' ↦ by
-                have hq_eq : φ.objEquiv.symm ⟨q.1, q.2⟩ = ⟨p.1, hp1⟩ :=
+              have hp1 : p.val ∉ (K₁ : Set U₁) := fun h ↦
+                p.property (Finset.mem_coe.mpr (Finset.mem_union_left _ h))
+              let q := φ.objEquiv ⟨p.val, hp1⟩
+              ⟨q.val, fun hq2' ↦ by
+                have hq_eq : φ.objEquiv.symm ⟨q.val, q.property⟩ = ⟨p.val, hp1⟩ :=
                   φ.objEquiv.symm_apply_apply _
-                have hpS : (⟨p.1, hp1⟩ : ComplSubquiver (K₁ : Set U₁)) ∈ S₁ :=
-                  hq_eq ▸ (hK₂'_mem q.1 q.2).mp (Finset.mem_coe.mp hq2')
-                exact p.2 (Finset.mem_coe.mpr ((hS₁_mem _).mp hpS))⟩
+                have hpS : (⟨p.val, hp1⟩ : ComplSubquiver (K₁ : Set U₁)) ∈ S₁ :=
+                  hq_eq ▸ (hK₂'_mem q.val q.property).mp (Finset.mem_coe.mp hq2')
+                exact p.property (Finset.mem_coe.mpr ((hS₁_mem _).mp hpS))⟩
             invFun := fun q ↦
-              have hq2 : q.1 ∉ (K₂ : Set U₂) := fun h ↦
-                q.2 (Finset.mem_coe.mpr (Finset.mem_union_left _ h))
-              let p := φ.objEquiv.symm ⟨q.1, hq2⟩
-              ⟨p.1, fun hp1' ↦ q.2 (Finset.mem_coe.mpr ((hK₂'_mem q.1 hq2).mpr
+              have hq2 : q.val ∉ (K₂ : Set U₂) := fun h ↦
+                q.property (Finset.mem_coe.mpr (Finset.mem_union_left _ h))
+              let p := φ.objEquiv.symm ⟨q.val, hq2⟩
+              ⟨p.val, fun hp1' ↦ q.property (Finset.mem_coe.mpr ((hK₂'_mem q.val hq2).mpr
                 ((hS₁_mem p).mpr hp1')))⟩
             left_inv := fun p ↦ Subtype.ext <| by
               dsimp
-              have h : φ.objEquiv.symm ⟨(φ.objEquiv ⟨p.1, _⟩).1, _⟩ =
-                  φ.objEquiv.symm (φ.objEquiv ⟨p.1, fun h ↦ p.2 (Finset.mem_coe.mpr
+              have h : φ.objEquiv.symm ⟨(φ.objEquiv ⟨p.val, _⟩).val, _⟩ =
+                  φ.objEquiv.symm (φ.objEquiv ⟨p.val, fun h ↦ p.property (Finset.mem_coe.mpr
                     (Finset.mem_union_left _ h))⟩) := congrArg φ.objEquiv.symm (Subtype.ext rfl)
               exact (congrArg Subtype.val h).trans
                 (congrArg Subtype.val (φ.objEquiv.symm_apply_apply _))
             right_inv := fun q ↦ Subtype.ext <| by
               dsimp
-              have h : φ.objEquiv ⟨(φ.objEquiv.symm ⟨q.1, _⟩).1, _⟩ =
-                  φ.objEquiv (φ.objEquiv.symm ⟨q.1, fun h ↦ q.2 (Finset.mem_coe.mpr
+              have h : φ.objEquiv ⟨(φ.objEquiv.symm ⟨q.val, _⟩).val, _⟩ =
+                  φ.objEquiv (φ.objEquiv.symm ⟨q.val, fun h ↦ q.property (Finset.mem_coe.mpr
                     (Finset.mem_union_left _ h))⟩) := congrArg φ.objEquiv (Subtype.ext rfl)
               exact (congrArg Subtype.val h).trans
                 (congrArg Subtype.val (φ.objEquiv.apply_symm_apply _)) }
         homEquiv := fun {a b} ↦
-          φ.homEquiv (a := ⟨a.1, fun h ↦ a.2 (Finset.mem_coe.mpr (Finset.mem_union_left _ h))⟩)
-            (b := ⟨b.1, fun h ↦ b.2 (Finset.mem_coe.mpr (Finset.mem_union_left _ h))⟩) }
+          φ.homEquiv
+            (a := ⟨a.val, fun h ↦ a.property (Finset.mem_coe.mpr (Finset.mem_union_left _ h))⟩)
+            (b := ⟨b.val, fun h ↦ b.property (Finset.mem_coe.mpr (Finset.mem_union_left _ h))⟩) }
     have hFr₁_src (p : U₁) :
         p ∈ frontierFinset K₁' ↔
           ∃ hp : p ∉ (K₁' : Set U₁), IsEmpty (Costar (⟨p, hp⟩ : ComplSubquiver (K₁' : Set U₁))) :=
@@ -809,62 +815,62 @@ theorem almostIsomorphicUnfoldingTrees_multiSpider_iff
         fun ⟨hp, hs⟩ ↦ (frontier_equiv_compl_sources hroot₁' ⟨p, hp⟩).mpr hs⟩
     let frEquiv : frontierFinset K₁' ≃ frontierFinset K₂' :=
       { toFun := fun p ↦
-          have hp := (hFr₁_src p.1).mp p.2
-          let q' := φ'.objEquiv ⟨p.1, hp.1⟩
-          ⟨q'.1, (frontier_equiv_compl_sources hroot₂' q').mpr <| by
+          have hp := (hFr₁_src p.val).mp p.property
+          let q' := φ'.objEquiv ⟨p.val, hp.1⟩
+          ⟨q'.val, (frontier_equiv_compl_sources hroot₂' q').mpr <| by
             refine ⟨fun ⟨a, ea⟩ ↦ hp.2.false ⟨φ'.objEquiv.symm a, ?_⟩⟩
             exact φ'.homEquiv.symm (homOfEq ea (φ'.objEquiv.apply_symm_apply a).symm rfl)⟩
         invFun := fun q ↦
-          have hq : q.1 ∉ (K₂' : Set U₂) := fun h ↦
-            (mem_frontierFinset.mp q.2).1 (Finset.mem_coe.mp h)
-          let hs := (frontier_equiv_compl_sources hroot₂' ⟨q.1, hq⟩).mp q.2
-          let p' := φ'.objEquiv.symm ⟨q.1, hq⟩
-          ⟨p'.1, (frontier_equiv_compl_sources hroot₁' p').mpr <| by
+          have hq : q.val ∉ (K₂' : Set U₂) := fun h ↦
+            (mem_frontierFinset.mp q.property).1 (Finset.mem_coe.mp h)
+          let hs := (frontier_equiv_compl_sources hroot₂' ⟨q.val, hq⟩).mp q.property
+          let p' := φ'.objEquiv.symm ⟨q.val, hq⟩
+          ⟨p'.val, (frontier_equiv_compl_sources hroot₁' p').mpr <| by
             refine ⟨fun ⟨a, ea⟩ ↦ hs.false ⟨φ'.objEquiv a, ?_⟩⟩
-            exact homOfEq (φ'.homEquiv ea) rfl (φ'.objEquiv.apply_symm_apply ⟨q.1, hq⟩)⟩
+            exact homOfEq (φ'.homEquiv ea) rfl (φ'.objEquiv.apply_symm_apply ⟨q.val, hq⟩)⟩
         left_inv := fun p ↦ Subtype.ext <| by
           dsimp
-          have h : φ'.objEquiv.symm ⟨(φ'.objEquiv ⟨p.1, _⟩).1, _⟩ =
-              φ'.objEquiv.symm (φ'.objEquiv ⟨p.1, (hFr₁_src p.1).mp p.2 |>.1⟩) :=
+          have h : φ'.objEquiv.symm ⟨(φ'.objEquiv ⟨p.val, _⟩).val, _⟩ =
+              φ'.objEquiv.symm (φ'.objEquiv ⟨p.val, (hFr₁_src p.val).mp p.property |>.1⟩) :=
             congrArg φ'.objEquiv.symm (Subtype.ext rfl)
           exact (congrArg Subtype.val h).trans
             (congrArg Subtype.val (φ'.objEquiv.symm_apply_apply _))
         right_inv := fun q ↦ Subtype.ext <| by
           dsimp
-          have h : φ'.objEquiv ⟨(φ'.objEquiv.symm ⟨q.1, _⟩).1, _⟩ =
-              φ'.objEquiv (φ'.objEquiv.symm ⟨q.1, fun h ↦
-                (mem_frontierFinset.mp q.2).1 (Finset.mem_coe.mp h)⟩) :=
+          have h : φ'.objEquiv ⟨(φ'.objEquiv.symm ⟨q.val, _⟩).val, _⟩ =
+              φ'.objEquiv (φ'.objEquiv.symm ⟨q.val, fun h ↦
+                (mem_frontierFinset.mp q.property).1 (Finset.mem_coe.mp h)⟩) :=
             congrArg φ'.objEquiv (Subtype.ext rfl)
           exact (congrArg Subtype.val h).trans
             (congrArg Subtype.val (φ'.objEquiv.apply_symm_apply _)) }
     have hTargetMatch (p : frontierFinset K₁') :
-        graphMonoidMapOfEquiv eD (multiTargetGM ρ₁ p.1.target) =
-          multiTargetGM ρ₂ (frEquiv p).1.target := by
-      have hp_nr : p.1 ≠ rt₁ := fun h ↦ (mem_frontierFinset.mp p.2).1 (h ▸ hroot₁')
-      have hq_nr : (frEquiv p).1 ≠ rt₂ :=
-        fun h ↦ (mem_frontierFinset.mp (frEquiv p).2).1 (h ▸ hroot₂')
+        graphMonoidMapOfEquiv eD (multiTargetGM ρ₁ p.val.target) =
+          multiTargetGM ρ₂ (frEquiv p).val.target := by
+      have hp_nr : p.val ≠ rt₁ := fun h ↦ (mem_frontierFinset.mp p.property).1 (h ▸ hroot₁')
+      have hq_nr : (frEquiv p).val ≠ rt₂ :=
+        fun h ↦ (mem_frontierFinset.mp (frEquiv p).property).1 (h ▸ hroot₂')
       have hp_tar := multiSpider_target_ne_root hp_nr
       have hq_tar := multiSpider_target_ne_root hq_nr
-      let a := multiSpiderNonRootToDU p.1.target hp_tar
-      let b := multiSpiderNonRootToDU (frEquiv p).1.target hq_tar
+      let a := multiSpiderNonRootToDU p.val.target hp_tar
+      let b := multiSpiderNonRootToDU (frEquiv p).val.target hq_tar
       have e_ab : RootedEquiv (UnfoldingVertex a) (unfoldingRoot a)
           (UnfoldingVertex b) (unfoldingRoot b) :=
-        ((unfoldingEquivNonRootToDU p.1.target hp_tar).symm.trans
+        ((unfoldingEquivNonRootToDU p.val.target hp_tar).symm.trans
           (path_of_complSubquiver_equiv_reach hK₁'_pc hK₂'_pc φ'
-            ⟨p.1, fun h ↦ (mem_frontierFinset.mp p.2).1 (Finset.mem_coe.mp h)⟩).some).trans
-          (unfoldingEquivNonRootToDU (frEquiv p).1.target hq_tar)
+            ⟨p.val, fun h ↦ (mem_frontierFinset.mp p.property).1 (Finset.mem_coe.mp h)⟩).some).trans
+          (unfoldingEquivNonRootToDU (frEquiv p).val.target hq_tar)
       have heD_ab : eD.objEquiv a = b :=
         (isNonRedundant_iff_unfolding_injective (DisjointUnionQuiver G₂)).mp hNR₂ _ _
           ⟨((hForw a).choose_spec.some.symm.trans e_ab)⟩
-      have hLHS : multiTargetGM ρ₁ p.1.target = GraphMonoid.of a := by
+      have hLHS : multiTargetGM ρ₁ p.val.target = GraphMonoid.of a := by
         dsimp [a]
-        generalize htp : p.1.target = tx at hp_tar ⊢
+        generalize htp : p.val.target = tx at hp_tar ⊢
         cases tx with
         | root => exact (hp_tar rfl).elim
         | comp _ _ => rfl
-      have hRHS : multiTargetGM ρ₂ (frEquiv p).1.target = GraphMonoid.of b := by
+      have hRHS : multiTargetGM ρ₂ (frEquiv p).val.target = GraphMonoid.of b := by
         dsimp [b]
-        generalize htq : (frEquiv p).1.target = ty at hq_tar ⊢
+        generalize htq : (frEquiv p).val.target = ty at hq_tar ⊢
         cases ty with
         | root => exact (hq_tar rfl).elim
         | comp _ _ => rfl
@@ -885,7 +891,7 @@ theorem almostIsomorphicUnfoldingTrees_multiSpider_iff
       rw [h1', ← Finset.sum_coe_sort (frontierFinset K₁'), ← h2,
         ← Finset.sum_coe_sort (frontierFinset K₂')]
       rw [← _root_.Equiv.sum_comp frEquiv
-        (fun q : frontierFinset K₂' ↦ multiTargetGM ρ₂ q.1.target)]
+        (fun q : frontierFinset K₂' ↦ multiTargetGM ρ₂ q.val.target)]
       exact Fintype.sum_congr _ _ fun p ↦ hTargetMatch p
     refine ⟨eIdx, eComp, fun i ↦ ?_⟩
     have hProj := congrArg (graphMonoidProjDisjointUnion G₂ (eIdx i)) hGlobalSum
@@ -956,8 +962,8 @@ theorem almostIsomorphicUnfoldingTrees_spiderGraph_iff
     (hW₁ : Subsingleton (WeaklyConnectedComponent V₁))
     (hW₂ : Subsingleton (WeaklyConnectedComponent V₂))
     (hNR₁ : IsNonRedundant V₁) (hNR₂ : IsNonRedundant V₂)
-    (hRoot₁ : IsRootedGraph (SpiderGraph V₁ γ₁) .root)
-    (hRoot₂ : IsRootedGraph (SpiderGraph V₂ γ₂) .root) :
+    (hRoot₁ : RootedConnected (SpiderGraph.root : SpiderGraph V₁ γ₁))
+    (hRoot₂ : RootedConnected (SpiderGraph.root : SpiderGraph V₂ γ₂)) :
     AlmostIsomorphicUnfoldingTrees
         (SpiderGraph.root : SpiderGraph V₁ γ₁) (SpiderGraph.root : SpiderGraph V₂ γ₂) ↔
       ∃ e : Quiver.Equiv V₁ V₂,
@@ -983,10 +989,14 @@ theorem almostIsomorphicUnfoldingTrees_spiderGraph_iff
     IsNonRedundant.ofEquiv duEquiv₂ hNR₂
   let e1 := MultiSpiderGraph.oneEquivSpiderGraph γ₁
   let e2 := MultiSpiderGraph.oneEquivSpiderGraph γ₂
-  have hRm₁ : IsRootedGraph (MultiSpiderGraph (fun _ : Fin 1 ↦ V₁) (fun _ ↦ γ₁)) .root :=
-    IsRootedGraph.ofRootedEquiv e1 hRoot₁
-  have hRm₂ : IsRootedGraph (MultiSpiderGraph (fun _ : Fin 1 ↦ V₂) (fun _ ↦ γ₂)) .root :=
-    IsRootedGraph.ofRootedEquiv e2 hRoot₂
+  have hRm₁ :
+      RootedConnected
+        (MultiSpiderGraph.root : MultiSpiderGraph (fun _ : Fin 1 ↦ V₁) (fun _ ↦ γ₁)) :=
+    RootedConnected.ofRootedEquiv e1 hRoot₁
+  have hRm₂ :
+      RootedConnected
+        (MultiSpiderGraph.root : MultiSpiderGraph (fun _ : Fin 1 ↦ V₂) (fun _ ↦ γ₂)) :=
+    RootedConnected.ofRootedEquiv e2 hRoot₂
   have hm := almostIsomorphicUnfoldingTrees_multiSpider_iff
     (fun _ : Fin 1 ↦ γ₁) (fun _ : Fin 1 ↦ γ₂)
     (fun _ ↦ hNE₁) (fun _ ↦ hNE₂) (fun _ ↦ hSrc₁) (fun _ ↦ hSrc₂)
@@ -1025,7 +1035,8 @@ theorem exists_spiderGraph_almostIsomorphic_nonIso_without_isSourceFree :
       Nonempty V₁ ∧ Nonempty V₂ ∧ HasNoSinks V₁ ∧ HasNoSinks V₂ ∧
       Subsingleton (WeaklyConnectedComponent V₁) ∧ Subsingleton (WeaklyConnectedComponent V₂) ∧
       IsNonRedundant V₁ ∧ IsNonRedundant V₂ ∧
-      IsRootedGraph (SpiderGraph V₁ γ₁) .root ∧ IsRootedGraph (SpiderGraph V₂ γ₂) .root ∧
+      RootedConnected (SpiderGraph.root : SpiderGraph V₁ γ₁) ∧
+      RootedConnected (SpiderGraph.root : SpiderGraph V₂ γ₂) ∧
       AlmostIsomorphicUnfoldingTrees
         (SpiderGraph.root : SpiderGraph V₁ γ₁) (SpiderGraph.root : SpiderGraph V₂ γ₂) ∧
       ¬ IsSourceFree V₁ ∧ IsEmpty (Quiver.Equiv V₁ V₂) := by
@@ -1077,14 +1088,16 @@ theorem exists_spiderGraph_almostIsomorphic_nonIso_without_isSourceFree :
   have hNR₂ : IsNonRedundant Unit := fun _ u w _ ↦ by cases u; cases w; rfl
   have e0₁ : (SpiderGraph.root : SpiderGraph Bool γ₁) ⟶ .inl false := ULift.up ⟨0, rfl⟩
   have e0₂ : (SpiderGraph.root : SpiderGraph Unit γ₂) ⟶ .inl () := ULift.up ⟨0, rfl⟩
-  have hRoot₁ : IsRootedGraph (SpiderGraph Bool γ₁) .root := fun
-    | .root => ⟨.nil⟩
-    | .inl false => ⟨e0₁.toPath⟩
-    | .inl true => ⟨e0₁.toPath.cons
-        (false : (SpiderGraph.inl false : SpiderGraph Bool γ₁) ⟶ .inl true)⟩
-  have hRoot₂ : IsRootedGraph (SpiderGraph Unit γ₂) .root := fun
-    | .root => ⟨.nil⟩
-    | .inl () => ⟨e0₂.toPath⟩
+  have hRoot₁ : RootedConnected (SpiderGraph.root : SpiderGraph Bool γ₁) :=
+    ⟨fun
+      | .root => ⟨.nil⟩
+      | .inl false => ⟨e0₁.toPath⟩
+      | .inl true => ⟨e0₁.toPath.cons
+          (false : (SpiderGraph.inl false : SpiderGraph Bool γ₁) ⟶ .inl true)⟩⟩
+  have hRoot₂ : RootedConnected (SpiderGraph.root : SpiderGraph Unit γ₂) :=
+    ⟨fun
+      | .root => ⟨.nil⟩
+      | .inl () => ⟨e0₂.toPath⟩⟩
   have hNSrc : ¬ IsSourceFree Bool := fun h ↦ by
     obtain ⟨_ | _, e⟩ := h false <;> exact PEmpty.elim e
   have hEmpty : IsEmpty (Quiver.Equiv Bool Unit) := ⟨fun e ↦ by
@@ -1140,7 +1153,8 @@ theorem exists_spiderGraph_not_isNonRedundant_with_complRoot_isNonRedundant :
       (m : ℕ) (γ : Fin m → V),
       Nonempty V ∧ IsSourceFree V ∧ HasNoSinks V ∧
       Subsingleton (WeaklyConnectedComponent V) ∧ IsNonRedundant V ∧
-      IsRootedGraph (SpiderGraph V γ) .root ∧ ¬ IsNonRedundant (SpiderGraph V γ) := by
+      RootedConnected (SpiderGraph.root : SpiderGraph V γ) ∧
+      ¬ IsNonRedundant (SpiderGraph V γ) := by
   let qOne : Quiver.{0} Unit := { Hom := fun _ _ ↦ Unit }
   let : Quiver.{0} Unit := qOne
   let γ : Fin 1 → Unit := fun _ ↦ ()
@@ -1150,9 +1164,10 @@ theorem exists_spiderGraph_not_isNonRedundant_with_complRoot_isNonRedundant :
     rcases Quotient.exists_rep x with ⟨⟨⟩, rfl⟩; rcases Quotient.exists_rep y with ⟨⟨⟩, rfl⟩; rfl⟩
   have hNR : IsNonRedundant Unit := fun _ u w _ ↦ by cases u; cases w; rfl
   have e0 : (SpiderGraph.root : SpiderGraph Unit γ) ⟶ .inl () := ULift.up ⟨0, rfl⟩
-  have hRoot : IsRootedGraph (SpiderGraph Unit γ) .root := fun
-    | .root => ⟨.nil⟩
-    | .inl () => ⟨e0.toPath⟩
+  have hRoot : RootedConnected (SpiderGraph.root : SpiderGraph Unit γ) :=
+    ⟨fun
+      | .root => ⟨.nil⟩
+      | .inl () => ⟨e0.toPath⟩⟩
   let φ : SpiderGraph Unit γ ⥤q Unit :=
     { obj := fun _ ↦ ()
       map := fun _ ↦ () }

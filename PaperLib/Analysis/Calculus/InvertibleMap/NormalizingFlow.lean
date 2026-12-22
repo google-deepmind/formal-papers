@@ -109,6 +109,12 @@ coupling networks on `Fin n → ℝ`:
   `PaperLib.Analysis.det_exampleCouplingForwardDeriv`,
   `PaperLib.Analysis.map_stdGaussianPiMeasure_exampleCoupling`: nontrivial differentiable witness on
   `Fin 2 → ℝ`.
+
+## References
+
+* Eike Cramer, Leonard Paeleke, Alexander Mitsos, Manuel Dahmen, *Normalizing Flow-based
+  Day-Ahead Wind Power Scenario Generation for Profitable and Reliable Delivery Commitments by
+  Wind Farm Operators*, arXiv:2204.02242 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -886,13 +892,13 @@ theorem hasFDerivAt_permLayerFun {n : ℕ} (σ : Equiv.Perm (Fin n)) (x : Fin n 
 theorem det_permLayerCLM {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     (permLayerCLM σ).det = ((Equiv.Perm.sign σ : ℤ) : ℝ) := by
   have hlin : (permLayerCLM σ : (Fin n → ℝ) →ₗ[ℝ] (Fin n → ℝ)) =
-      Matrix.toLin' (σ.permMatrix ℝ) := by
+      (σ.permMatrix ℝ).mulVecLin := by
     refine LinearMap.ext fun v ↦ funext fun i ↦ ?_
     change permLayerCLM σ v i = Matrix.mulVec (σ.permMatrix ℝ) v i
     rw [permLayerCLM_apply, Matrix.permMatrix_mulVec]
     rfl
   change LinearMap.det (permLayerCLM σ : (Fin n → ℝ) →ₗ[ℝ] (Fin n → ℝ)) = _
-  rw [hlin, LinearMap.det_toLin', Matrix.det_permutation]
+  rw [hlin, Matrix.det_mulVecLin, Matrix.det_permutation]
 
 /-- Every coordinate permutation layer has unit absolute Jacobian determinant. -/
 @[simp]

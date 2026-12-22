@@ -28,6 +28,11 @@ This module formalizes oriented `(1 + n)`-dimensional Galilean differential geom
    `k = ξ ⊗ ξ`.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Marián Fecko, *Galilean and Carrollian Hodge star operators*, arXiv:2206.09788 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -184,7 +189,7 @@ structure `(ξ, h, o)` at `x` if it is positively oriented (`e.orientation = o.o
     (o : Manifold.Orientation I M (Fin (n + 1))) (x : M)
     (e : Basis (Fin (n + 1)) ℝ (TangentSpace I x)) : Prop :=
   e.orientation = o.orientationAt x ∧
-    (∀ a : Fin (n + 1), xi.1 x ![e a] = if a = 0 then 1 else 0) ∧
+    (∀ a : Fin (n + 1), xi.val x ![e a] = if a = 0 then 1 else 0) ∧
     (∀ a b : Fin (n + 1),
       h x (ManifoldFrame.continuousDualBasis e a) (ManifoldFrame.continuousDualBasis e b) =
         if a = b ∧ a ≠ 0 then 1 else 0)
@@ -199,7 +204,7 @@ structure GalileanManifold (I : ModelWithCorners ℝ E H) (M : Type*)
   /-- The nowhere-vanishing clock `1`-form `ξ`. -/
   xi : SmoothForm I M ℝ 1
   /-- `ξ` vanishes nowhere on `M`. -/
-  xi_ne_zero : ∀ x : M, xi.1 x ≠ 0
+  xi_ne_zero : ∀ x : M, xi.val x ≠ 0
   /-- The spatial symmetric type-`(2, 0)` tensor field `h` on cotangent spaces. -/
   h : ∀ x : M, (TangentSpace I x →L[ℝ] ℝ) →L[ℝ] (TangentSpace I x →L[ℝ] ℝ) →L[ℝ] ℝ
   /-- Symmetry of `h`. -/
@@ -217,7 +222,7 @@ structure GalileanManifold (I : ModelWithCorners ℝ E H) (M : Type*)
   /-- Degeneracy along the clock one-form: `h(ξ, ·) = 0`. -/
   h_ker_xi : ∀ (x : M) (α : TangentSpace I x →L[ℝ] ℝ),
     h x ((ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)).symm
-      (xi.1 x)) α = 0
+      (xi.val x)) α = 0
   /-- Existence of a right-handed adapted frame at every point of `M`. -/
   exists_adaptedBasis : ∀ x : M,
     ∃ e : Basis (Fin (n + 1)) ℝ (TangentSpace I x), IsGalileanAdaptedBasisAt xi h o x e
@@ -260,8 +265,8 @@ theorem isGalileanAdaptedBasisAt_iff_changeOfBasis {n : ℕ} {xi : SmoothForm I 
     IsGalileanAdaptedBasisAt xi h o x eHat ↔ IsGalileanGroupMatrix (e.toMatrix eHat) := by
   let Amat := e.toMatrix eHat; let Bmat := eHat.toMatrix e
   have hBA : Bmat * Amat = 1 := eHat.toMatrix_mul_toMatrix_flip e
-  have hxi_eval (a : Fin (n + 1)) : xi.1 x ![eHat a] = Amat 0 a :=
-    xi_apply_eq_repr_zero (xi.1 x) e he.2.1 (eHat a)
+  have hxi_eval (a : Fin (n + 1)) : xi.val x ![eHat a] = Amat 0 a :=
+    xi_apply_eq_repr_zero (xi.val x) e he.2.1 (eHat a)
   have hh_eval (a b : Fin (n + 1)) :
       h x (ManifoldFrame.continuousDualBasis eHat a) (ManifoldFrame.continuousDualBasis eHat b) =
         ∑ k : Fin n, Bmat a k.succ * Bmat b k.succ := by
@@ -305,7 +310,7 @@ theorem isGalileanAdaptedBasisAt_iff_changeOfBasis {n : ℕ} {xi : SmoothForm I 
     have hor : eHat.orientation = o.orientationAt x := by
       rw [← he.1, Eq.comm, e.orientation_eq_iff_det_pos eHat]
       change 0 < Amat.det; rw [hdetA]; exact zero_lt_one
-    have hxi' (a : Fin (n + 1)) : xi.1 x ![eHat a] = if a = 0 then 1 else 0 := by
+    have hxi' (a : Fin (n + 1)) : xi.val x ![eHat a] = if a = 0 then 1 else 0 := by
       rw [hxi_eval]; exact Fin.cases (by simpa using h00) (fun j ↦ by simpa using h0j j) a
     have hB0k (k : Fin n) : Bmat 0 k.succ = 0 := by
       have hvec : Matrix.vecMul (fun l ↦ Bmat 0 l.succ) Rmat = 0 := by
@@ -359,8 +364,8 @@ private lemma spatial_cotangent_orthonormal {V : Type*} [AddCommGroup V] [Module
   let ev₀ : (V →L[ℝ] ℝ) →ₗ[ℝ] ℝ :=
     { toFun := fun α ↦ α e₀, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   let S : Submodule ℝ (V →L[ℝ] ℝ) := LinearMap.ker ev₀
-  have hS_pos : ∀ α : S, α ≠ 0 → 0 < B α.1 α.1 := fun α hα ↦
-    hB_pos α.1 α.2 fun h0 ↦ hα (Subtype.ext h0)
+  have hS_pos : ∀ α : S, α ≠ 0 → 0 < B α.val α.val := fun α hα ↦
+    hB_pos α.val α.property fun h0 ↦ hα (Subtype.ext h0)
   have hfinDual : Module.finrank ℝ (V →L[ℝ] ℝ) = m + 1 + 1 := by
     rw [(clmLinearEquiv V).finrank_eq, Module.finrank_linearMap_self, hfinV]
   have hfinS : Module.finrank ℝ S = m + 1 := by
@@ -373,16 +378,16 @@ private lemma spatial_cotangent_orthonormal {V : Type*} [AddCommGroup V] [Module
   let instAdd : AddCommGroup (SpatialCotangent S) := inferInstanceAs (AddCommGroup S)
   let instMod : Module ℝ (SpatialCotangent S) := inferInstanceAs (Module ℝ S)
   let core : @InnerProductSpace.Core ℝ (SpatialCotangent S) _ instAdd instMod :=
-    { inner := fun α β ↦ B α.1 β.1
-      conj_inner_symm := fun α β ↦ by simp [B_symm α.1 β.1]
+    { inner := fun α β ↦ B α.val β.val
+      conj_inner_symm := fun α β ↦ by simp [B_symm α.val β.val]
       re_inner_nonneg := fun α ↦ by
         by_cases hα : α = 0
         · subst hα; change 0 ≤ B (0 : V →L[ℝ] ℝ) 0; simp
         · exact (hS_pos α hα).le
       add_left := fun α β γ ↦ by
-        change B (α.1 + β.1) γ.1 = B α.1 γ.1 + B β.1 γ.1; rw [map_add, add_apply]
+        change B (α.val + β.val) γ.val = B α.val γ.val + B β.val γ.val; rw [map_add, add_apply]
       smul_left := fun α β r ↦ by
-        change B (r • α.1) β.1 = r * B α.1 β.1; rw [map_smul, smul_apply, smul_eq_mul]
+        change B (r • α.val) β.val = r * B α.val β.val; rw [map_smul, smul_apply, smul_eq_mul]
       definite := fun α hα ↦ by by_contra hne; exact (hS_pos α hne).ne' hα }
   let instNorm : NormedAddCommGroup (SpatialCotangent S) :=
     @InnerProductSpace.Core.toNormedAddCommGroup ℝ (SpatialCotangent S) _ instAdd instMod core
@@ -399,7 +404,7 @@ private lemma spatial_cotangent_orthonormal {V : Type*} [AddCommGroup V] [Module
   let ob : OrthonormalBasis (Fin (m + 1)) ℝ (SpatialCotangent S) :=
     (@stdOrthonormalBasis ℝ _ (SpatialCotangent S) instNorm instInner instFin).reindex
       (finCongr hfinS')
-  refine ⟨fun i ↦ (ob i : S).1, fun i ↦ (ob i : S).2, fun i j ↦ ?_⟩
+  refine ⟨fun i ↦ (ob i : S).val, fun i ↦ (ob i : S).property, fun i j ↦ ?_⟩
   exact @orthonormal_iff_ite ℝ (SpatialCotangent S) _
     instNorm.toSeminormedAddCommGroup instInner (Fin (m + 1)) _ ob |>.mp ob.orthonormal i j
 
@@ -425,7 +430,7 @@ private lemma orient_basis_or_flip {V : Type*} [AddCommGroup V] [Module ℝ V]
     have hmat_det : (eRaw.toMatrix e).det = ε := by
       have hdiag : eRaw.toMatrix e =
           Matrix.diagonal (fun a : Fin (m + 1 + 1) ↦ if a = Fin.succ 0 then ε else 1) := by
-        ext i j; rw [Basis.toMatrix_apply, he_apply j, map_smul, Finsupp.smul_apply, smul_eq_mul,
+        ext i j; rw [Basis.toMatrix_apply, he_apply j, map_smul, smul_apply, smul_eq_mul,
           Basis.repr_self, Matrix.diagonal_apply]
         by_cases hij : i = j
         · subst hij; simp
@@ -443,20 +448,20 @@ private lemma orient_basis_or_flip {V : Type*} [AddCommGroup V] [Module ℝ V]
         rw [eRaw.orientation_eq_iff_det_pos e, eRaw.det_apply, hmat_det,
           hεm1] at heq; norm_num at heq
       rcases Orientation.eq_or_eq_neg eRaw.orientation orTarget
-        (by rw [Fintype.card_fin, hfinV]) with h1 | h2
+        (by rw [Nat.card_fin, hfinV]) with h1 | h2
       · exact absurd h1 hsame
       · exact (Orientation.eq_or_eq_neg e.orientation orTarget
-          (by rw [Fintype.card_fin, hfinV])).resolve_right (fun h4 ↦ hne (h2.trans h4.symm))
+          (by rw [Nat.card_fin, hfinV])).resolve_right (fun h4 ↦ hne (h2.trans h4.symm))
   exact ⟨ε, e, hε_sq, hor, he_apply, hrepr⟩
 
 private lemma exists_adaptedBasis_ofPosSemidef {m : ℕ}
     (o : Manifold.Orientation I M (Fin (m + 1 + 1)))
-    (xi : SmoothForm I M ℝ 1) (xi_ne_zero : ∀ x : M, xi.1 x ≠ 0)
+    (xi : SmoothForm I M ℝ 1) (xi_ne_zero : ∀ x : M, xi.val x ≠ 0)
     (h : ∀ x : M, (TangentSpace I x →L[ℝ] ℝ) →L[ℝ] (TangentSpace I x →L[ℝ] ℝ) →L[ℝ] ℝ)
     (h_symm : ∀ (x : M) (α β : TangentSpace I x →L[ℝ] ℝ), h x α β = h x β α)
-    (h_ker_xi : ∀ (x : M) (α : TangentSpace I x →L[ℝ] ℝ), h x (covectorOfOneForm (xi.1 x)) α = 0)
+    (h_ker_xi : ∀ (x : M) (α : TangentSpace I x →L[ℝ] ℝ), h x (covectorOfOneForm (xi.val x)) α = 0)
     (h_pos : ∀ (x : M) (α : TangentSpace I x →L[ℝ] ℝ),
-      ¬ (∀ v : TangentSpace I x, xi.1 x ![v] = 0 → α v = 0) → 0 < h x α α) (x : M) :
+      ¬ (∀ v : TangentSpace I x, xi.val x ![v] = 0 → α v = 0) → 0 < h x α α) (x : M) :
     ∃ e : Basis (Fin (m + 1 + 1)) ℝ (TangentSpace I x), IsGalileanAdaptedBasisAt xi h o x e := by
   let V := TangentSpace I x
   have hfinV : Module.finrank ℝ V = m + 1 + 1 := by
@@ -464,25 +469,26 @@ private lemma exists_adaptedBasis_ofPosSemidef {m : ℕ}
       ((trivializationAt E (TangentSpace I) x).continuousLinearEquivAt ℝ x
         (FiberBundle.mem_baseSet_trivializationAt' x)).toLinearEquiv.finrank_eq
     exact heq.trans (o.card_eq.symm.trans (Fintype.card_fin (m + 1 + 1)))
-  have hxi_cov_ne : covectorOfOneForm (xi.1 x) ≠ 0 := fun h0 ↦ xi_ne_zero x <| by
+  have hxi_cov_ne : covectorOfOneForm (xi.val x) ≠ 0 := fun h0 ↦ xi_ne_zero x <| by
     ext w; rw [show w = ![w 0] from funext fun i ↦ by rw [Subsingleton.elim i 0]; rfl,
       ← covectorOfOneForm_apply]; exact DFunLike.congr_fun h0 (w 0)
-  obtain ⟨w₀, hw₀⟩ : ∃ w₀ : V, covectorOfOneForm (xi.1 x) w₀ ≠ 0 := by
+  obtain ⟨w₀, hw₀⟩ : ∃ w₀ : V, covectorOfOneForm (xi.val x) w₀ ≠ 0 := by
     by_contra! hall; exact hxi_cov_ne (ContinuousLinearMap.ext hall)
-  let e₀ : V := (covectorOfOneForm (xi.1 x) w₀)⁻¹ • w₀
-  have he₀ : covectorOfOneForm (xi.1 x) e₀ = 1 := by
+  let e₀ : V := (covectorOfOneForm (xi.val x) w₀)⁻¹ • w₀
+  have he₀ : covectorOfOneForm (xi.val x) e₀ = 1 := by
     rw [map_smul, smul_eq_mul, inv_mul_cancel₀ hw₀]
-  have he₀' : xi.1 x ![e₀] = 1 := by rwa [← covectorOfOneForm_apply]
+  have he₀' : xi.val x ![e₀] = 1 := by rwa [← covectorOfOneForm_apply]
   have hS_pos : ∀ α : V →L[ℝ] ℝ, α e₀ = 0 → α ≠ 0 → 0 < h x α α := fun α hαe₀ hα ↦
     h_pos x α fun hall ↦ hα (ContinuousLinearMap.ext fun v ↦ by
-      have hker : xi.1 x ![v - xi.1 x ![v] • e₀] = 0 := by
+      have hker : xi.val x ![v - xi.val x ![v] • e₀] = 0 := by
         rw [← covectorOfOneForm_apply, map_sub, map_smul, smul_eq_mul,
           covectorOfOneForm_apply, covectorOfOneForm_apply, he₀', mul_one, sub_self]
-      have h0 := hall (v - xi.1 x ![v] • e₀) hker
+      have h0 := hall (v - xi.val x ![v] • e₀) hker
       rwa [map_sub, map_smul, smul_eq_mul, hαe₀, mul_zero, sub_zero] at h0)
   obtain ⟨η, hη_ker, hη_ortho⟩ :=
-    spatial_cotangent_orthonormal hfinV (h x) (h_symm x) e₀ (covectorOfOneForm (xi.1 x)) he₀ hS_pos
-  let θ : Fin (m + 1 + 1) → (V →L[ℝ] ℝ) := Fin.cases (covectorOfOneForm (xi.1 x)) η
+    spatial_cotangent_orthonormal hfinV (h x) (h_symm x) e₀
+      (covectorOfOneForm (xi.val x)) he₀ hS_pos
+  let θ : Fin (m + 1 + 1) → (V →L[ℝ] ℝ) := Fin.cases (covectorOfOneForm (xi.val x)) η
   have hθ_li : LinearIndependent ℝ θ := by
     rw [Fintype.linearIndependent_iff]; intro c hc
     have hc0 : c 0 = 0 := by
@@ -529,7 +535,7 @@ private lemma exists_adaptedBasis_ofPosSemidef {m : ℕ}
       ← hdual_eq a, ManifoldFrame.continuousDualBasis_apply, hrepr a v]
   refine ⟨e, hor, ?_, ?_⟩
   · intro a; rw [he_apply a, ← covectorOfOneForm_apply, map_smul, smul_eq_mul,
-      show covectorOfOneForm (xi.1 x) = θB 0 from by rw [hθB]; rfl, hpair 0 a]
+      show covectorOfOneForm (xi.val x) = θB 0 from by rw [hθB]; rfl, hpair 0 a]
     by_cases ha0 : a = 0
     · subst ha0; simp
     · rcases ne_or_eq a (Fin.succ 0) with h1 | h2 <;> simp [Ne.symm ha0, *]
@@ -549,7 +555,7 @@ nowhere-vanishing smooth clock `1`-form `ξ` and a smooth symmetric type-`(2, 0)
 with `h(ξ, ·) = 0` that is positive definite on cotangent vectors not proportional to `ξ`. -/
 def GalileanManifold.ofPosSemidef {m : ℕ}
     (o : Manifold.Orientation I M (Fin (m + 1 + 1)))
-    (xi : SmoothForm I M ℝ 1) (xi_ne_zero : ∀ x : M, xi.1 x ≠ 0)
+    (xi : SmoothForm I M ℝ 1) (xi_ne_zero : ∀ x : M, xi.val x ≠ 0)
     (h : ∀ x : M, (TangentSpace I x →L[ℝ] ℝ) →L[ℝ] (TangentSpace I x →L[ℝ] ℝ) →L[ℝ] ℝ)
     (h_symm : ∀ (x : M) (α β : TangentSpace I x →L[ℝ] ℝ), h x α β = h x β α)
     (h_smooth : ∀ (x₀ : M) (b : Basis (Fin (m + 1 + 1)) ℝ E) (i j : Fin (m + 1 + 1)),
@@ -563,9 +569,9 @@ def GalileanManifold.ofPosSemidef {m : ℕ}
           (fun _ ↦ 0)) x₀)
     (h_ker_xi : ∀ (x : M) (α : TangentSpace I x →L[ℝ] ℝ),
       h x ((ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)).symm
-        (xi.1 x)) α = 0)
+        (xi.val x)) α = 0)
     (h_pos : ∀ (x : M) (α : TangentSpace I x →L[ℝ] ℝ),
-      ¬ (∀ v : TangentSpace I x, xi.1 x ![v] = 0 → α v = 0) → 0 < h x α α) :
+      ¬ (∀ v : TangentSpace I x, xi.val x ![v] = 0 → α v = 0) → 0 < h x α α) :
     GalileanManifold I M o where
   xi := xi; xi_ne_zero := xi_ne_zero; h := h; h_symm := h_symm; h_smooth := h_smooth
   h_ker_xi := h_ker_xi
@@ -632,7 +638,7 @@ private lemma volumeFormAt_adjugate_sq_eq {x₀ y : M} {b : Basis (Fin (n + 1)) 
         G.h y (ManifoldFrame.continuousDualBasis (e₀.basisAt b hy) i)
           (ManifoldFrame.continuousDualBasis (e₀.basisAt b hy) j)
     Hmat.adjugate a₀ a₀ * (G.volumeFormAt y (e₀.basisAt b hy)) ^ 2 =
-      (G.xi.1 y ![e₀.basisAt b hy a₀]) ^ 2 := by
+      (G.xi.val y ![e₀.basisAt b hy a₀]) ^ 2 := by
   intro e₀ Hmat
   let fy := e₀.basisAt b hy; let gy := (G.exists_adaptedBasis y).choose
   have hgy : IsGalileanAdaptedBasisAt G.xi G.h o y gy := (G.exists_adaptedBasis y).choose_spec
@@ -641,8 +647,8 @@ private lemma volumeFormAt_adjugate_sq_eq {x₀ y : M} {b : Basis (Fin (n + 1)) 
   have hCunit : IsUnit Cmat.det := by rw [← fy.det_apply]; exact fy.isUnit_det gy
   have hφy : G.volumeFormAt y (e₀.basisAt b hy) = Amat.det := by
     rw [G.volumeFormAt_eq_of_adapted hgy, ManifoldFrame.volumeForm_apply]
-  have huy : G.xi.1 y ![e₀.basisAt b hy a₀] = Amat 0 a₀ :=
-    xi_apply_eq_repr_zero (G.xi.1 y) gy hgy.2.1 (fy a₀)
+  have huy : G.xi.val y ![e₀.basisAt b hy a₀] = Amat 0 a₀ :=
+    xi_apply_eq_repr_zero (G.xi.val y) gy hgy.2.1 (fy a₀)
   let D : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
     Matrix.diagonal fun a : Fin (n + 1) ↦ if a = 0 then 0 else 1
   have hHmat : Hmat = Cmat * D * Cmatᵀ := by
@@ -692,13 +698,13 @@ theorem isSmoothForm_volumeFormAt : IsSmoothForm I ∞ G.volumeFormAt := by
     (contMDiffAt_const.mul hφ).congr_of_eventuallyEq heq_ev
   have hx₀ : x₀ ∈ e₀.baseSet := FiberBundle.mem_baseSet_trivializationAt' x₀
   let f₀ := e₀.basisAt b hx₀
-  obtain ⟨a₀, ha₀⟩ : ∃ a₀ : Fin (n + 1), G.xi.1 x₀ ![f₀ a₀] ≠ 0 := by
+  obtain ⟨a₀, ha₀⟩ : ∃ a₀ : Fin (n + 1), G.xi.val x₀ ![f₀ a₀] ≠ 0 := by
     by_contra! hzero; apply G.xi_ne_zero x₀; ext w
     rw [show w = ![w 0] from funext fun i ↦ by rw [Subsingleton.elim i 0]; rfl]
-    change G.xi.1 x₀ ![w 0] = 0; rw [← covectorOfOneForm_apply, ← f₀.sum_repr (w 0), map_sum]
+    change G.xi.val x₀ ![w 0] = 0; rw [← covectorOfOneForm_apply, ← f₀.sum_repr (w 0), map_sum]
     exact Finset.sum_eq_zero fun a _ ↦ by
       rw [map_smul, smul_eq_mul, covectorOfOneForm_apply, hzero a, mul_zero]
-  let u : M → ℝ := fun y ↦ if hy : y ∈ e₀.baseSet then G.xi.1 y ![e₀.basisAt b hy a₀] else 0
+  let u : M → ℝ := fun y ↦ if hy : y ∈ e₀.baseSet then G.xi.val y ![e₀.basisAt b hy a₀] else 0
   let Hmat : M → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := fun y ↦ Matrix.of fun i j ↦
     if hy : y ∈ e₀.baseSet then G.h y (ManifoldFrame.continuousDualBasis (e₀.basisAt b hy) i)
       (ManifoldFrame.continuousDualBasis (e₀.basisAt b hy) j) else 0
@@ -707,8 +713,8 @@ theorem isSmoothForm_volumeFormAt : IsSmoothForm I ∞ G.volumeFormAt := by
     refine ((isSmoothForm_iff_forall_contMDiffAt_trivializationAt_apply.mp
       G.xi.isSmoothForm) x₀ (fun _ ↦ b a₀)).congr_of_eventuallyEq ?_
     filter_upwards [e₀.open_baseSet.mem_nhds hx₀] with y hy
-    rw [show u y = G.xi.1 y ![e₀.basisAt b hy a₀] from dite_eq_left_of_eq_true (eq_true hy)]
-    exact congrArg (G.xi.1 y) (funext fun k ↦ by
+    rw [show u y = G.xi.val y ![e₀.basisAt b hy a₀] from dite_eq_left_of_eq_true (eq_true hy)]
+    exact congrArg (G.xi.val y) (funext fun k ↦ by
       fin_cases k; exact TauCeti.Manifold.basisAt_apply (e := e₀) (b := b) (hx := hy) a₀)
   have h_sq_on (y : M) (hy : y ∈ e₀.baseSet) : adjEntry y * (φ y) ^ 2 = (u y) ^ 2 := by
     have hHmat_eq : Hmat y = Matrix.of fun i j ↦
@@ -717,10 +723,10 @@ theorem isSmoothForm_volumeFormAt : IsSmoothForm I ∞ G.volumeFormAt := by
     dsimp only [adjEntry]
     rw [hHmat_eq, show φ y = G.volumeFormAt y (e₀.basisAt b hy) from
         dite_eq_left_of_eq_true (eq_true hy),
-      show u y = G.xi.1 y ![e₀.basisAt b hy a₀] from dite_eq_left_of_eq_true (eq_true hy)]
+      show u y = G.xi.val y ![e₀.basisAt b hy a₀] from dite_eq_left_of_eq_true (eq_true hy)]
     exact G.volumeFormAt_adjugate_sq_eq hy a₀
   have hu₀ : u x₀ ≠ 0 := by
-    rwa [show u x₀ = G.xi.1 x₀ ![f₀ a₀] from dite_eq_left_of_eq_true (eq_true hx₀)]
+    rwa [show u x₀ = G.xi.val x₀ ![f₀ a₀] from dite_eq_left_of_eq_true (eq_true hx₀)]
   have hadj₀ : 0 < adjEntry x₀ := by
     have hsq0 := h_sq_on x₀ hx₀
     have hφ0_ne : φ x₀ ≠ 0 :=
@@ -764,7 +770,7 @@ theorem orientation_ofTopForm_volumeForm :
     G.volumeFormAt_eq_of_adapted hgx, ManifoldFrame.volumeForm_apply_self]; exact zero_lt_one
 
 /-- The derived canonical type-`(0, 2)` tensor field `k := ξ ⊗ ξ` on a Galilean manifold. -/
-def kTensor (x : M) (v w : TangentSpace I x) : ℝ := G.xi.1 x ![v] * G.xi.1 x ![w]
+def kTensor (x : M) (v w : TangentSpace I x) : ℝ := G.xi.val x ![v] * G.xi.val x ![w]
 
 /-- In any Galilean-adapted basis `(e₀, e₁, …, eₙ)`, `k(eₐ, e_b) = diag(1, 0, …, 0)`. -/
 theorem kTensor_adapted {x : M} {e : Basis (Fin (n + 1)) ℝ (TangentSpace I x)}
@@ -782,15 +788,16 @@ theorem kTensor_smooth (x₀ : M) (b : Basis (Fin (n + 1)) ℝ E) (i j : Fin (n 
   let e₀ := trivializationAt E (TangentSpace I) x₀
   have hx₀ : x₀ ∈ e₀.baseSet := FiberBundle.mem_baseSet_trivializationAt' x₀
   have hcomp (r : Fin (n + 1)) :
-      ContMDiffAt I 𝓘(ℝ, ℝ) ∞ (fun y ↦ G.xi.1 y ![e₀.symmL ℝ y (b r)]) x₀ :=
+      ContMDiffAt I 𝓘(ℝ, ℝ) ∞ (fun y ↦ G.xi.val y ![e₀.symmL ℝ y (b r)]) x₀ :=
     ((isSmoothForm_iff_forall_contMDiffAt_trivializationAt_apply.mp
       G.xi.isSmoothForm) x₀ (fun _ ↦ b r)).congr_of_eventuallyEq
-      (Filter.Eventually.of_forall fun y ↦ congrArg (G.xi.1 y) (funext fun k ↦ by fin_cases k; rfl))
+      (Filter.Eventually.of_forall fun y ↦
+        congrArg (G.xi.val y) (funext fun k ↦ by fin_cases k; rfl))
   refine ((hcomp i).mul (hcomp j)).congr_of_eventuallyEq ?_
   filter_upwards [e₀.open_baseSet.mem_nhds hx₀] with y hy
   rw [dite_eq_left_of_eq_true (eq_true hy)]
-  change G.xi.1 y ![e₀.basisAt b hy i] * G.xi.1 y ![e₀.basisAt b hy j] =
-    G.xi.1 y ![e₀.symmL ℝ y (b i)] * G.xi.1 y ![e₀.symmL ℝ y (b j)]
+  change G.xi.val y ![e₀.basisAt b hy i] * G.xi.val y ![e₀.basisAt b hy j] =
+    G.xi.val y ![e₀.symmL ℝ y (b i)] * G.xi.val y ![e₀.symmL ℝ y (b j)]
   rw [TauCeti.Manifold.basisAt_apply (e := e₀) (b := b) (hx := hy) i,
     TauCeti.Manifold.basisAt_apply (e := e₀) (b := b) (hx := hy) j]
 

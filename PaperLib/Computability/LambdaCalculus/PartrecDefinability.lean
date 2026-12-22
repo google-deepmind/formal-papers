@@ -42,6 +42,11 @@ operational evaluation semantics `LambdaCalculus.IsScottWhnf`, Church–Scott co
   of partial recursive and computable functions on Church numerals.
 - `LambdaCalculus.exists_lambda_definable_succ`,
   `LambdaCalculus.exists_lambda_definable_none_noWhnf`: concrete positive and diverging witnesses.
+
+## References
+
+* Jonas Frey, *Realizability Toposes from Specifications*, arXiv:1504.06565 (2015) (source
+  licensed under CC BY 3.0).
 -/
 
 public section

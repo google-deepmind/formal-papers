@@ -31,6 +31,11 @@ on `V₁ ⊗[R] V₂` for any two formal vertex algebras `A₁ : FormalVertexAxi
   `VertexAlgebra.ncoeff_tensorProduct_field_tmul_vacuum_left`,
   `VertexAlgebra.isLocalOfOrder_tensorProduct_field_tmul`,
   `VertexAlgebra.tensorProduct_vacuum_ne_zero`.
+
+## References
+
+* Masahiko Miyamoto, *Rationality of holomorphic vertex operator algebras*, arXiv:2303.12268
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -51,6 +51,11 @@ mollification `Dynamics.mollifyCircleLift`, and smooth rounding
   `Dynamics.exists_smooth_circleDiffeo_notMem_paffPosCircleSubgroup`: smooth rounding of
   `Dynamics.piecewiseLinearCircleHomeomorph` agreeing with the PL map away from $\varepsilon$-nears
   of the nodes, together with a $C^\infty$ non-PL circle diffeomorphism witness.
+
+## References
+
+* Juliusz Banecki, Tomasz Szarek, *Distortion in the group of circle homeomorphisms*,
+  arXiv:2104.11973 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -229,10 +234,10 @@ noncomputable def diffeomorphOfSmoothLift (F : ℝ → ℝ) (hF : ContDiff ℝ �
     Function.Periodic.lift (f := fun x : ℝ ↦ (F x : UnitAddCircle)) fun x ↦ by
       dsimp; rw [hper, AddCircle.coe_add_period]
   let φ : UnitAddCircle ≃ₜ UnitAddCircle :=
-    AddCircle.homeomorphOfLift (T := 1) φ₀ hsm hF.continuous hper fun _ ↦ rfl
+    AddCircle.homeomorphOfLift φ₀ one_ne_zero hsm.injective hF.continuous hper fun _ ↦ rfl
   have hφ_coe : ∀ x : ℝ, φ (x : UnitAddCircle) = (F x : UnitAddCircle) := fun x ↦
-    congrFun (AddCircle.coe_homeomorphOfLift (T := 1) (φ := φ₀) hsm hF.continuous hper
-      fun _ ↦ rfl) x
+    congrFun (AddCircle.coe_homeomorphOfLift (φ := φ₀) one_ne_zero hsm.injective hF.continuous
+      hper fun _ ↦ rfl) x
   have hcont_symm : ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ φ.symm := by
     have hsurj : Surjective F := surjective_of_continuous_strictMono_add_one hF.continuous hper
     let H : ℝ ≃ₜ ℝ := (hsm.orderIsoOfSurjective F hsurj).toHomeomorph
@@ -269,7 +274,9 @@ noncomputable def diffeomorphOfSmoothLift (F : ℝ → ℝ) (hF : ContDiff ℝ �
     (hper : ∀ x : ℝ, F (x + 1) = F x + 1) (hderiv : ∀ x : ℝ, 0 < deriv F x) (u : ℝ) :
     diffeomorphOfSmoothLift F hF hper hderiv (u : UnitAddCircle) = (F u : UnitAddCircle) := by
   dsimp only [diffeomorphOfSmoothLift]
-  exact congrFun (AddCircle.coe_homeomorphOfLift (T := 1) _ hF.continuous hper fun _ ↦ rfl) u
+  exact congrFun
+    (AddCircle.coe_homeomorphOfLift one_ne_zero (strictMono_of_deriv_pos hderiv).injective
+      hF.continuous hper fun _ ↦ rfl) u
 
 /-- Every circle diffeomorphism built by `Dynamics.diffeomorphOfSmoothLift` lies in
 `Dynamics.orientationPreservingDiffSubgroup`. -/

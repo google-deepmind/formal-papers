@@ -78,6 +78,12 @@ and formal complex `1`-cycles on an arbitrary Riemann surface `X : Type u`:
   `RiemannSurface.ComplexCycle.hasDerivAt_integral_smul_inv_sub`
 * `RiemannSurface.ClosedCurve.integral_unitCircle_inv_dz`,
   `RiemannSurface.ClosedCurve.integral_unitCircle_inv_dz_ne_zero`
+
+## References
+
+* Anwar Al Ghabra, Benjamin Piché, Vasilisa Shramchenko, *Triangular isomonodromic solutions to
+  a Fuchsian system from superelliptic curves*, arXiv:2507.10692 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

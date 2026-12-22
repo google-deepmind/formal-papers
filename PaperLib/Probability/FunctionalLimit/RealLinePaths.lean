@@ -82,6 +82,11 @@ the compact-open topology:
   `ProbabilityTheory.map_prod_cond_toProbabilityMeasure_of_indepFun`.
 * `MeasureTheory.ProbabilityMeasure.exists_tendsto_gaussian_continuousMap_real`,
   `MeasureTheory.not_isTightMeasureSet_dirac_const_real`.
+
+## References
+
+* Arijit Chakrabarty, Manish Pandey, Sukrit Chakraborty, *Length of stationary Gaussian
+  excursions*, arXiv:2111.13206 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,8 +125,8 @@ theorem restrictIcc_apply (a b : ℝ) (f : C(ℝ, ℝ)) (t : Set.Icc a b) :
 the compact-open topologies. -/
 @[continuity, fun_prop]
 theorem continuous_restrictIcc (a b : ℝ) : Continuous (restrictIcc a b) := by
-  change Continuous fun f : C(ℝ, ℝ) ↦ f.comp ⟨Subtype.val, continuous_subtype_val⟩
-  exact ContinuousMap.continuous_precomp ⟨Subtype.val, continuous_subtype_val⟩
+  change Continuous fun f : C(ℝ, ℝ) ↦ f.comp ⟨Subtype.val, continuous_subtypeVal⟩
+  exact ContinuousMap.continuous_precomp ⟨Subtype.val, continuous_subtypeVal⟩
 
 /-- `ContinuousMap.restrictIcc a b : C(ℝ, ℝ) → C(Set.Icc a b, ℝ)` is Borel-measurable. -/
 @[fun_prop]
@@ -177,7 +182,7 @@ theorem isTightMeasureSet_continuousMap_real_iff_forall_restrictIcc
     have hK_equi := (hK_comp M).equicontinuous ⟨t, ht_Icc⟩
     intro U hU
     have hnhds : ∀ᶠ x : Set.Icc (-(M : ℝ)) M in 𝓝 ⟨t, ht_Icc⟩,
-        ∀ g : K M, (g.1 ⟨t, ht_Icc⟩, g.1 x) ∈ U := hK_equi U hU
+        ∀ g : K M, (g.val ⟨t, ht_Icc⟩, g.val x) ∈ U := hK_equi U hU
     rw [nhds_subtype_eq_comap, Filter.eventually_comap] at hnhds
     obtain ⟨V, hV_nhds, hV_sub⟩ := hnhds.exists_mem
     filter_upwards [Filter.inter_mem hV_nhds (isOpen_Ioo.mem_nhds ht_Ioo)] with x ⟨hxV, hxIoo⟩
@@ -235,7 +240,7 @@ private lemma holder_from_dyadic_adjacent {a b C₀ : ℝ} {θ : ℝ≥0} (hab :
     intro s hs t ht
     have hst : dist s t ≤ (2⁻¹ : ℝ) ^ (0 : ℕ) * (b - a) := by
       rw [pow_zero, one_mul, Subtype.dist_eq, Real.dist_eq, abs_le]
-      exact ⟨by linarith [s.2.1, t.2.2], by linarith [s.2.2, t.2.1]⟩
+      exact ⟨by linarith [s.property.1, t.property.2], by linarith [s.property.2, t.property.1]⟩
     exact dist_le_of_dyadicPoint_bound_short hab hC₀ hθ (n₀ := 0)
       (fun n _ k hk ↦ by simpa only [Real.dist_eq] using hadj n k hk) hs ht hst
   have hholder_on : HolderOnWith K.toNNReal θ γ (dyadicGridSet a b) :=
@@ -278,25 +283,25 @@ private lemma lintegral_dyadic_bad_event_bound {Ω : Type*} {mΩ : MeasurableSpa
             W ω (TauCeti.dyadicPoint hab.le n ⟨k, Nat.lt_succ_of_lt hk⟩)|} ⊆
       ⋃ n : ℕ, ⋃ k : Fin (2 ^ n),
         {ω | A * (2⁻¹ : ℝ) ^ ((n : ℝ) * (θ : ℝ)) ≤
-          |W ω (TauCeti.dyadicPoint hab.le n ⟨k.1 + 1, Nat.succ_lt_succ k.2⟩) -
-            W ω (TauCeti.dyadicPoint hab.le n ⟨k.1, Nat.lt_succ_of_lt k.2⟩)|} := by
+          |W ω (TauCeti.dyadicPoint hab.le n ⟨k.val + 1, Nat.succ_lt_succ k.isLt⟩) -
+            W ω (TauCeti.dyadicPoint hab.le n ⟨k.val, Nat.lt_succ_of_lt k.isLt⟩)|} := by
     rintro ω ⟨n, k, hk, hlt⟩
     exact Set.mem_iUnion.mpr ⟨n, Set.mem_iUnion.mpr ⟨⟨k, hk⟩, hlt.le⟩⟩
   refine (measure_mono hsub_outer).trans ((measure_iUnion_le _).trans ?_)
   have hlevel (n : ℕ) :
       P (⋃ k : Fin (2 ^ n),
         {ω | A * (2⁻¹ : ℝ) ^ ((n : ℝ) * (θ : ℝ)) ≤
-          |W ω (TauCeti.dyadicPoint hab.le n ⟨k.1 + 1, Nat.succ_lt_succ k.2⟩) -
-            W ω (TauCeti.dyadicPoint hab.le n ⟨k.1, Nat.lt_succ_of_lt k.2⟩)|}) ≤
+          |W ω (TauCeti.dyadicPoint hab.le n ⟨k.val + 1, Nat.succ_lt_succ k.isLt⟩) -
+            W ω (TauCeti.dyadicPoint hab.le n ⟨k.val, Nat.lt_succ_of_lt k.isLt⟩)|}) ≤
         ENNReal.ofReal (C * r ^ n) := by
     refine (measure_iUnion_fintype_le P _).trans ?_
     have hterm (k : Fin (2 ^ n)) :
         P {ω | A * (2⁻¹ : ℝ) ^ ((n : ℝ) * (θ : ℝ)) ≤
-          |W ω (TauCeti.dyadicPoint hab.le n ⟨k.1 + 1, Nat.succ_lt_succ k.2⟩) -
-            W ω (TauCeti.dyadicPoint hab.le n ⟨k.1, Nat.lt_succ_of_lt k.2⟩)|} ≤
+          |W ω (TauCeti.dyadicPoint hab.le n ⟨k.val + 1, Nat.succ_lt_succ k.isLt⟩) -
+            W ω (TauCeti.dyadicPoint hab.le n ⟨k.val, Nat.lt_succ_of_lt k.isLt⟩)|} ≤
           ENNReal.ofReal (C * ((2⁻¹ : ℝ) ^ n) * r ^ n) := by
-      set s₁ := TauCeti.dyadicPoint hab.le n ⟨k.1 + 1, Nat.succ_lt_succ k.2⟩
-      set s₀ := TauCeti.dyadicPoint hab.le n ⟨k.1, Nat.lt_succ_of_lt k.2⟩
+      set s₁ := TauCeti.dyadicPoint hab.le n ⟨k.val + 1, Nat.succ_lt_succ k.isLt⟩
+      set s₀ := TauCeti.dyadicPoint hab.le n ⟨k.val, Nat.lt_succ_of_lt k.isLt⟩
       set t : ℝ := A * (2⁻¹ : ℝ) ^ ((n : ℝ) * (θ : ℝ))
       have ht_pos : 0 < t := by positivity
       have htb_pos : 0 < t ^ β := Real.rpow_pos_of_pos ht_pos β
@@ -313,11 +318,9 @@ private lemma lintegral_dyadic_bad_event_bound {Ω : Type*} {mΩ : MeasurableSpa
       have hmarkov := meas_ge_le_lintegral_div hmeas_fn
         (ENNReal.ofReal_pos.mpr htb_pos).ne' ENNReal.ofReal_ne_top
       have hdist_s : |(s₁ : ℝ) - (s₀ : ℝ)| = (2⁻¹ : ℝ) ^ n * (b - a) := by
-        simp only [s₁, s₀, TauCeti.coe_dyadicPoint, Nat.cast_add, Nat.cast_one]
-        have heq : a + ((k : ℝ) + 1) * ((b - a) / 2 ^ n) - (a + (k : ℝ) * ((b - a) / 2 ^ n)) =
-            (2⁻¹ : ℝ) ^ n * (b - a) := by
-          rw [inv_pow]; ring
-        rw [heq, abs_of_pos (by positivity)]
+        simp only [s₁, s₀, TauCeti.coe_dyadicPoint]
+        rw [TauCeti.dyadicNode_succ, add_sub_cancel_left, abs_of_pos (by positivity), inv_pow]
+        ring
       refine (measure_mono hsub_pow).trans (hmarkov.trans ?_)
       refine (ENNReal.div_le_div_right (hmom s₁ s₀) _).trans ?_
       rw [hdist_s, ← ENNReal.ofReal_div_of_pos htb_pos]
@@ -602,13 +605,15 @@ theorem isTightMeasureSet_continuousMap_real_image_of_moment_bound
       have hM_nonneg : (0 : ℝ) ≤ M := Nat.cast_nonneg M
       exact ⟨by linarith, hM_nonneg⟩
     have htight_sub : IsTightMeasureSet
-        (Set.range fun j : S ↦ (P j.1).map (ContinuousMap.restrictIcc (-(M : ℝ)) M ∘ W j.1)) := by
+        (Set.range fun j : S ↦ (P j.val).map (ContinuousMap.restrictIcc
+            (-(M : ℝ)) M ∘ W j.val)) := by
       refine isTightMeasureSet_continuousMap_Icc_of_moment_bound_at hlt hβ hγ hK ⟨0, h0_mem⟩
-        (fun j ↦ (ContinuousMap.measurable_restrictIcc _ _).comp_aemeasurable (hW_meas j.1 j.2))
-        ?_ (fun j s t ↦ hbound j.1 j.2 s.1 s.2 t.1 t.2)
+        (fun j ↦ (ContinuousMap.measurable_restrictIcc _ _).comp_aemeasurable
+            (hW_meas j.val j.property))
+        ?_ (fun j s t ↦ hbound j.val j.property s.val s.property t.val t.property)
       refine h0_tight.subset ?_
       rintro _ ⟨j, rfl⟩
-      exact ⟨j.1, j.2, rfl⟩
+      exact ⟨j.val, j.property, rfl⟩
     refine htight_sub.subset ?_
     rintro _ ⟨_, ⟨i, hiS, rfl⟩, rfl⟩
     refine ⟨⟨i, hiS⟩, ?_⟩

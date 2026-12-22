@@ -50,6 +50,11 @@ This module develops the combinatorial Hilbert function theory for equigenerated
   `PaperLib.MvPolynomial.isGotzmannIdeal_witnessGotzmannBorelIdeal`,
   `PaperLib.MvPolynomial.witnessNotGotzmannBorelIdeal`,
   `PaperLib.MvPolynomial.not_isGotzmannIdeal_witnessNotGotzmannBorelIdeal`
+
+## References
+
+* Vittoria Bonanzinga, Shalom Eliahou, *On the Gotzmann threshold of monomials*,
+  arXiv:2403.09497 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -292,7 +297,7 @@ private lemma prefixCut_add_of_support {n d : ℕ} (hd : 1 ≤ d) {v r : Fin (n 
   have hv_ne : v ≠ 0 := fun h0 ↦ by simp [h0] at hv; omega
   have hkv_pos := apply_lastVarIdx_pos hv_ne
   ext i
-  rw [prefixCut_apply, Finsupp.add_apply]
+  rw [prefixCut_apply, add_apply]
   have hsum_r : ∑ j ∈ Iio (lastVarIdx v), r j = 0 :=
     sum_eq_zero fun j hj ↦ hzero j (mem_Iio.mp hj)
   rcases lt_trichotomy i (lastVarIdx v) with hlt | rfl | hgt
@@ -310,7 +315,7 @@ private lemma prefixCut_add_of_support {n d : ℕ} (hd : 1 ≤ d) {v r : Fin (n 
       rw [sum_insert hi1, sum_insert hi2] at hsum_le
       rw [degree_eq_sum_univ_bh]
       omega
-    simp only [Finsupp.add_apply, sum_add_distrib, hsum_r_i, hri, add_zero]
+    simp only [add_apply, sum_add_distrib, hsum_r_i, hri, add_zero]
     omega
   · have hsum_v_ge : ∑ j ∈ Iio (lastVarIdx v), v j + v (lastVarIdx v) = v.degree := by
       have hun : insert (lastVarIdx v) (Iio (lastVarIdx v)) = Iic (lastVarIdx v) := by
@@ -319,7 +324,7 @@ private lemma prefixCut_add_of_support {n d : ℕ} (hd : 1 ≤ d) {v r : Fin (n 
         refine (sum_subset (subset_univ _) fun j _ hj ↦ ?_).symm
         exact apply_eq_zero_of_lastVarIdx_lt (lt_of_not_ge (fun hle ↦ hj (mem_Iic.mpr hle)))
       rw [degree_eq_sum_univ_bh, hsum_univ, ← hun, sum_insert (by simp), add_comm]
-    simp only [Finsupp.add_apply, sum_add_distrib, hsum_r, add_zero]
+    simp only [add_apply, sum_add_distrib, hsum_r, add_zero]
     omega
   · have hsum_ge : d ≤ ∑ j ∈ Iio i, (v + r) j := by
       have hIic_sub : Iic (lastVarIdx v) ⊆ Iio i := fun j hj ↦
@@ -335,7 +340,7 @@ private lemma prefixCut_add_of_support {n d : ℕ} (hd : 1 ≤ d) {v r : Fin (n 
         _ ≤ ∑ j ∈ Iio i, v j := sum_le_sum_of_subset hIic_sub
         _ ≤ ∑ j ∈ Iio i, (v + r) j := by
           refine sum_le_sum fun j _ ↦ ?_
-          rw [Finsupp.add_apply]; exact Nat.le_add_right _ _
+          rw [add_apply]; exact Nat.le_add_right _ _
     have hvi : v i = 0 := apply_eq_zero_of_lastVarIdx_lt hgt
     rw [hvi, zero_add, Nat.sub_eq_zero_of_le hsum_ge, _root_.min_zero]
 
@@ -514,10 +519,10 @@ private lemma lexSeg_compl_closed {n d c : ℕ} (hc : c ≤ (n + d).choose d)
     refine ⟨i, fun k hk ↦ ?_, ?_⟩
     · have hki : k ≠ i := hk.ne
       have hkj : k ≠ j := (hk.trans hij).ne
-      simp only [β, ofLex_toLex, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply,
-        hkj.symm, hki.symm, ↓reduceIte, Nat.sub_zero, add_zero]
-    · simp only [β, ofLex_toLex, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply,
-        hij.ne', ↓reduceIte, Nat.sub_zero]
+      simp only [β, ofLex_toLex, add_apply, Finsupp.tsub_apply, Finsupp.single_apply,
+        hkj, hki, ↓reduceIte, Nat.sub_zero, add_zero]
+    · simp only [β, ofLex_toLex, add_apply, Finsupp.tsub_apply, Finsupp.single_apply,
+        hij.ne, ↓reduceIte, Nat.sub_zero]
       omega
   exact (lexSeg_props n d c hc).2.2 α hαM β hβL hlt.le
 
@@ -766,9 +771,9 @@ private lemma borelExpFinset_witnessGotzmann_eq :
   have hu_deg : u.degree = 2 := by
     dsimp only [u]; rw [map_add, Finsupp.degree_single, Finsupp.degree_single]
   have hu_ps0 : prefixSum u 0 = 1 := by
-    rw [prefixSum_add, Finsupp.add_apply, prefixSum_single, prefixSum_single]; decide
+    rw [prefixSum_add, add_apply, prefixSum_single, prefixSum_single]; decide
   have hu_ps1 : prefixSum u 1 = 2 := by
-    rw [prefixSum_add, Finsupp.add_apply, prefixSum_single, prefixSum_single]; decide
+    rw [prefixSum_add, add_apply, prefixSum_single, prefixSum_single]; decide
   constructor
   · rintro ⟨hv_deg, hps⟩
     have hv_sum : v 0 + v 1 + v 2 = 2 := by
@@ -794,7 +799,7 @@ private lemma borelExpFinset_witnessGotzmann_eq :
     · right; ext i; fin_cases i <;> simp [h0, h1, hv2]
   · rintro (rfl | rfl)
     · refine ⟨by rw [hu_deg, Finsupp.degree_single], fun i ↦ ?_⟩
-      rw [prefixSum_add, Finsupp.add_apply, prefixSum_single, prefixSum_single, prefixSum_single]
+      rw [prefixSum_add, add_apply, prefixSum_single, prefixSum_single, prefixSum_single]
       fin_cases i <;> decide
     · exact ⟨rfl, le_rfl⟩
 
@@ -921,7 +926,7 @@ theorem not_isGotzmannIdeal_witnessNotGotzmannBorelIdeal :
         rw [prefixSum_single, prefixSum_single]
         fin_cases i <;> decide
       · refine ⟨by rw [hu_deg, map_add, Finsupp.degree_single, Finsupp.degree_single], fun i ↦ ?_⟩
-        rw [prefixSum_add, Finsupp.add_apply, prefixSum_single, prefixSum_single, prefixSum_single]
+        rw [prefixSum_add, add_apply, prefixSum_single, prefixSum_single, prefixSum_single]
         fin_cases i <;> decide
       · exact ⟨rfl, le_rfl⟩
   have hB_card : #B = 3 := by

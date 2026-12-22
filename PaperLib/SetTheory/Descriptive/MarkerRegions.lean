@@ -37,6 +37,11 @@ $F(2^{\mathbb{Z}^n})$ of the $\mathbb{Z}^n$-Bernoulli shift under standard Lean 
   for $n = 2, d = 2$.
 - `Descriptive.not_exists_isOpen_prod_rect_equivalence_bool_intVec`: formal disproof of product
   openness for bounded-rectangle orbit equivalence relations when $n \ge 1, d \ge 1$.
+
+## References
+
+* Su Gao, Tianhao Wang, *Strong marker sets and applications*, arXiv:2502.00598 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -374,10 +379,10 @@ private lemma coordIntervalsFrom_spec {d : ℕ} (hd : 1 ≤ d) {u v : ℤ} (huv 
     (hsep : ∀ a ∈ insert u (insert (v + 1) Craw),
       ∀ b ∈ insert u (insert (v + 1) Craw), a ≠ b → (d ^ 2 : ℤ) ≤ |a - b|) :
     let P := coordIntervalsFrom d u v Craw
-    (∀ p ∈ P, (p.1.2 - p.1.1 + 1).toNat = d ∨ (p.1.2 - p.1.1 + 1).toNat = d + 1) ∧
-    (P : Set {p : ℤ × ℤ // p.1 ≤ p.2}).PairwiseDisjoint (fun p ↦ Set.Icc p.1.1 p.1.2) ∧
-    (⋃ p ∈ P, Set.Icc p.1.1 p.1.2) = Set.Icc u v ∧
-    (∀ p ∈ P, ∀ c ∈ Craw, c ≤ p.1.1 ∨ p.1.2 + 1 ≤ c) := by
+    (∀ p ∈ P, (p.val.2 - p.val.1 + 1).toNat = d ∨ (p.val.2 - p.val.1 + 1).toNat = d + 1) ∧
+    (P : Set {p : ℤ × ℤ // p.1 ≤ p.2}).PairwiseDisjoint (fun p ↦ Set.Icc p.val.1 p.val.2) ∧
+    (⋃ p ∈ P, Set.Icc p.val.1 p.val.2) = Set.Icc u v ∧
+    (∀ p ∈ P, ∀ c ∈ Craw, c ≤ p.val.1 ∨ p.val.2 + 1 ≤ c) := by
   let cutSet : Finset ℤ := insert u (insert (v + 1) (Craw.filter fun c ↦ u < c ∧ c < v + 1))
   have hcut_sub : cutSet ⊆ insert u (insert (v + 1) Craw) := by
     intro x hx
@@ -418,19 +423,19 @@ private lemma coordIntervalsFrom_spec {d : ℕ} (hd : 1 ≤ d) {u v : ℤ} (huv 
   have hvv : v + 1 - 1 = v := by omega
   rw [hvv] at hs_union
   have hmem_iff : ∀ p : {p : ℤ × ℤ // p.1 ≤ p.2},
-      p ∈ coordIntervalsFrom d u v Craw ↔ p.1 ∈ splitByCuts d cs := by
+      p ∈ coordIntervalsFrom d u v Craw ↔ p.val ∈ splitByCuts d cs := by
     intro p
     simp only [coordIntervalsFrom, List.mem_toFinset, List.mem_filterMap]
-    refine ⟨?_, fun hp ↦ ⟨p.1, hp, by simp [p.2]⟩⟩
+    refine ⟨?_, fun hp ↦ ⟨p.val, hp, by simp [p.property]⟩⟩
     rintro ⟨q, hq, hsome⟩
     split_ifs at hsome with hqle
     · simp only [Option.some.injEq] at hsome; subst hsome; exact hq
-  refine ⟨fun p hp ↦ (hs_prop p.1 ((hmem_iff p).mp hp)).2.1, ?_, ?_, ?_⟩
+  refine ⟨fun p hp ↦ (hs_prop p.val ((hmem_iff p).mp hp)).2.1, ?_, ?_, ?_⟩
   · intro p₁ hp₁ p₂ hp₂ hne12
     have hpw := List.pairwise_iff_get.mp hs_pw
     obtain ⟨i₁, hi₁⟩ := List.mem_iff_get.mp ((hmem_iff p₁).mp hp₁)
     obtain ⟨i₂, hi₂⟩ := List.mem_iff_get.mp ((hmem_iff p₂).mp hp₂)
-    change Disjoint (Set.Icc p₁.1.1 p₁.1.2) (Set.Icc p₂.1.1 p₂.1.2)
+    change Disjoint (Set.Icc p₁.val.1 p₁.val.2) (Set.Icc p₂.val.1 p₂.val.2)
     rw [Set.disjoint_left]
     intro x hx₁ hx₂
     rw [Set.mem_Icc] at hx₁ hx₂
@@ -439,13 +444,13 @@ private lemma coordIntervalsFrom_spec {d : ℕ} (hd : 1 ≤ d) {u v : ℤ} (huv 
     · exact hne12 (Subtype.ext (hi₁.symm.trans ((congrArg _ heq).trans hi₂)))
     · have hlt' := hpw i₂ i₁ hgt; rw [hi₁, hi₂] at hlt'; omega
   · rw [← hs_union]; ext x; simp only [Set.mem_iUnion, exists_prop]
-    refine ⟨fun ⟨p, hp, hxp⟩ ↦ ⟨p.1, (hmem_iff p).mp hp, hxp⟩, fun ⟨q, hq, hxq⟩ ↦ ?_⟩
+    refine ⟨fun ⟨p, hp, hxp⟩ ↦ ⟨p.val, (hmem_iff p).mp hp, hxp⟩, fun ⟨q, hq, hxq⟩ ↦ ?_⟩
     exact ⟨⟨q, (hs_prop q hq).1⟩, (hmem_iff _).mpr hq, hxq⟩
   · intro p hp c hc
     have hp' := (hmem_iff p).mp hp
-    obtain ⟨_, _, hlo, hhi⟩ := hs_prop p.1 hp'
+    obtain ⟨_, _, hlo, hhi⟩ := hs_prop p.val hp'
     by_cases hmid : u < c ∧ c < v + 1
-    · exact hs_cuts p.1 hp' c ((Finset.mem_sort _).mpr (Finset.mem_insert_of_mem
+    · exact hs_cuts p.val hp' c ((Finset.mem_sort _).mpr (Finset.mem_insert_of_mem
         (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨hc, hmid⟩))))
     · rcases (by omega : c ≤ u ∨ v + 1 ≤ c) with hcu | hvc
       · exact Or.inl (hcu.trans hlo)
@@ -458,7 +463,7 @@ private noncomputable def rectGridFrom {n : ℕ} (d : ℕ)
   (Fintype.piFinset fun i : Fin n ↦
     coordIntervalsFrom d (B.lower i) (B.upper i)
       (S.biUnion fun Q ↦ {Q.lower i, Q.upper i + 1})).image
-    fun f ↦ ⟨fun i ↦ (f i).1.1, fun i ↦ (f i).1.2, fun i ↦ (f i).2⟩
+    fun f ↦ ⟨fun i ↦ (f i).val.1, fun i ↦ (f i).val.2, fun i ↦ (f i).property⟩
 
 private noncomputable def rectPartitionFrom {n : ℕ} (d : ℕ)
     (B : Combinatorics.Grid.GenIntRect n)
@@ -484,7 +489,7 @@ private lemma rectPartitionFrom_spec {n d : ℕ} (hd : 1 ≤ d)
     fun i ↦ coordIntervalsFrom d (B.lower i) (B.upper i) (Ci i)
   have hPi := fun i ↦ coordIntervalsFrom_spec hd (B.le i) (hsep i)
   let toRect : (∀ i : Fin n, {p : ℤ × ℤ // p.1 ≤ p.2}) → Combinatorics.Grid.GenIntRect n :=
-    fun f ↦ ⟨fun i ↦ (f i).1.1, fun i ↦ (f i).1.2, fun i ↦ (f i).2⟩
+    fun f ↦ ⟨fun i ↦ (f i).val.1, fun i ↦ (f i).val.2, fun i ↦ (f i).property⟩
   have hgrid_union : (⋃ R ∈ rectGridFrom d B S, R.toSet) = B.toSet := by
     ext x
     simp only [Set.mem_iUnion, exists_prop, rectGridFrom, Finset.mem_image, Fintype.mem_piFinset]
@@ -492,7 +497,7 @@ private lemma rectPartitionFrom_spec {n d : ℕ} (hd : 1 ≤ d)
     · rintro ⟨R, ⟨f, hf, hRf⟩, hxR⟩ i
       subst hRf
       exact Set.mem_Icc.mp ((hPi i).2.2.1 ▸ Set.mem_iUnion₂.mpr ⟨f i, hf i, hxR i⟩)
-    · have hex : ∀ i : Fin n, ∃ p ∈ Pi i, x i ∈ Set.Icc p.1.1 p.1.2 := fun i ↦ by
+    · have hex : ∀ i : Fin n, ∃ p ∈ Pi i, x i ∈ Set.Icc p.val.1 p.val.2 := fun i ↦ by
         obtain ⟨p, hp, hxp⟩ := Set.mem_iUnion₂.mp ((hPi i).2.2.1.symm ▸ Set.mem_Icc.mpr (hxB i))
         exact ⟨p, hp, hxp⟩
       exact ⟨toRect fun i ↦ (hex i).choose,
@@ -503,7 +508,7 @@ private lemma rectPartitionFrom_spec {n d : ℕ} (hd : 1 ≤ d)
     intro R hR Q hQ
     simp only [rectGridFrom, Finset.mem_image, Fintype.mem_piFinset] at hR
     obtain ⟨f, hf, rfl⟩ := hR
-    by_cases hall : ∀ i : Fin n, Q.lower i ≤ (f i).1.1 ∧ (f i).1.2 ≤ Q.upper i
+    by_cases hall : ∀ i : Fin n, Q.lower i ≤ (f i).val.1 ∧ (f i).val.2 ≤ Q.upper i
     · exact Or.inl fun x hx i ↦ ⟨(hall i).1.trans (hx i).1, (hx i).2.trans (hall i).2⟩
     · right; push Not at hall; obtain ⟨i, _⟩ := hall
       have h1 := (hPi i).2.2.2 (f i) (hf i) (Q.lower i)
@@ -551,9 +556,9 @@ private noncomputable def boxCuts {n H : ℕ} (Rsep : ℕ)
     (x : addFreePart Bool (Fin n → ℤ)) (i : Fin n) : Finset ℤ :=
   (supBallFinset n (8 * Rsep)).biUnion fun g ↦
     (Finset.univ : Finset (Fin H)).biUnion fun j ↦
-      if hj : j.1 < h ∧ freeShift g x ∈ X j then
-        {g i + (boxFn j.1 hj.1 (freeShift g x)).lower i,
-         g i + (boxFn j.1 hj.1 (freeShift g x)).upper i + 1}
+      if hj : j.val < h ∧ freeShift g x ∈ X j then
+        {g i + (boxFn j.val hj.1 (freeShift g x)).lower i,
+         g i + (boxFn j.val hj.1 (freeShift g x)).upper i + 1}
       else ∅
 
 private noncomputable def boxRec {n H : ℕ} (Rsep D : ℕ)
@@ -581,18 +586,19 @@ private lemma boxRec_spec {n H d : ℕ} (hd : 1 ≤ d)
     let B := boxRec (markerSep n d) (d ^ 2) X decX h x
     (-(2 * (markerSep n d : ℤ)) ≤ B.lower i ∧ B.lower i ≤ -(markerSep n d : ℤ)) ∧
     ((markerSep n d : ℤ) ≤ B.upper i ∧ B.upper i ≤ 2 * (markerSep n d : ℤ)) ∧
-    ∀ g ∈ supBallFinset n (8 * markerSep n d), ∀ j : Fin H, j.1 < h → freeShift g x ∈ X j →
+    ∀ g ∈ supBallFinset n (8 * markerSep n d), ∀ j : Fin H, j.val < h → freeShift g x ∈ X j →
       ((d ^ 2 : ℕ) : ℤ) ≤
-        |B.lower i - (g i + (boxRec (markerSep n d) (d ^ 2) X decX j.1 (freeShift g x)).lower i)| ∧
+        |B.lower i - (g i +
+            (boxRec (markerSep n d) (d ^ 2) X decX j.val (freeShift g x)).lower i)| ∧
       ((d ^ 2 : ℕ) : ℤ) ≤
         |B.lower i -
-          (g i + (boxRec (markerSep n d) (d ^ 2) X decX j.1 (freeShift g x)).upper i + 1)| ∧
+          (g i + (boxRec (markerSep n d) (d ^ 2) X decX j.val (freeShift g x)).upper i + 1)| ∧
       ((d ^ 2 : ℕ) : ℤ) ≤
         |(B.upper i + 1) -
-          (g i + (boxRec (markerSep n d) (d ^ 2) X decX j.1 (freeShift g x)).lower i)| ∧
+          (g i + (boxRec (markerSep n d) (d ^ 2) X decX j.val (freeShift g x)).lower i)| ∧
       ((d ^ 2 : ℕ) : ℤ) ≤
         |(B.upper i + 1) -
-          (g i + (boxRec (markerSep n d) (d ^ 2) X decX j.1 (freeShift g x)).upper i + 1)| := by
+          (g i + (boxRec (markerSep n d) (d ^ 2) X decX j.val (freeShift g x)).upper i + 1)| := by
   classical
   have hD : 1 ≤ d ^ 2 := Nat.one_le_pow 2 d hd
   have hR : 1 ≤ markerSep n d := Nat.succ_le_succ (Nat.zero_le _)
@@ -601,16 +607,16 @@ private lemma boxRec_spec {n H d : ℕ} (hd : 1 ≤ d)
   let cuts := boxCuts (markerSep n d) X decX h
     (fun j _ y ↦ boxRec (markerSep n d) (d ^ 2) X decX j y) x i
   have hcuts_sub : cuts ⊆ nearM.biUnion fun g ↦
-      if hex : ∃ j : Fin H, j.1 < h ∧ freeShift g x ∈ X j then
+      if hex : ∃ j : Fin H, j.val < h ∧ freeShift g x ∈ X j then
         let j := Classical.choose hex
-        {g i + (boxRec (markerSep n d) (d ^ 2) X decX j.1 (freeShift g x)).lower i,
-         g i + (boxRec (markerSep n d) (d ^ 2) X decX j.1 (freeShift g x)).upper i + 1}
+        {g i + (boxRec (markerSep n d) (d ^ 2) X decX j.val (freeShift g x)).lower i,
+         g i + (boxRec (markerSep n d) (d ^ 2) X decX j.val (freeShift g x)).upper i + 1}
       else ∅ := by
     intro c hc
     simp only [cuts, boxCuts, Finset.mem_biUnion, Finset.mem_univ, true_and] at hc
     obtain ⟨g, hgB, j, hj⟩ := hc
     split_ifs at hj with hjcond
-    · have hex : ∃ j' : Fin H, j'.1 < h ∧ freeShift g x ∈ X j' := ⟨j, hjcond⟩
+    · have hex : ∃ j' : Fin H, j'.val < h ∧ freeShift g x ∈ X j' := ⟨j, hjcond⟩
       have hj_eq : Classical.choose hex = j := by
         by_contra hne
         exact Set.disjoint_left.mp (hX_disj hne) (Classical.choose_spec hex).2 hjcond.2
@@ -620,10 +626,10 @@ private lemma boxRec_spec {n H d : ℕ} (hd : 1 ≤ d)
   have hcuts_card : cuts.card ≤ 2 * 17 ^ n := by
     calc cuts.card
         ≤ (nearM.biUnion fun g ↦
-            if hex : ∃ j : Fin H, j.1 < h ∧ freeShift g x ∈ X j then
+            if hex : ∃ j : Fin H, j.val < h ∧ freeShift g x ∈ X j then
               let j := Classical.choose hex
-              {g i + (boxRec (markerSep n d) (d ^ 2) X decX j.1 (freeShift g x)).lower i,
-               g i + (boxRec (markerSep n d) (d ^ 2) X decX j.1 (freeShift g x)).upper i + 1}
+              {g i + (boxRec (markerSep n d) (d ^ 2) X decX j.val (freeShift g x)).lower i,
+               g i + (boxRec (markerSep n d) (d ^ 2) X decX j.val (freeShift g x)).upper i + 1}
             else ∅).card := Finset.card_le_card hcuts_sub
       _ ≤ ∑ _g ∈ nearM, 2 := Finset.card_biUnion_le.trans (Finset.sum_le_sum fun g _ ↦ by
           split_ifs
@@ -653,8 +659,8 @@ private lemma boxRec_spec {n H d : ℕ} (hd : 1 ≤ d)
     rw [boxRec.eq_1]
   refine ⟨hB_lo ▸ hlo_mem, by rw [hB_hi]; exact ⟨by omega, by omega⟩, fun g hgB j hjh hgx ↦ ?_⟩
   have hmem_cuts : ∀ z ∈ ({g i +
-      (boxRec (markerSep n d) (d ^ 2) X decX j.1 (freeShift g x)).lower i,
-      g i + (boxRec (markerSep n d) (d ^ 2) X decX j.1 (freeShift g x)).upper i + 1} : Finset ℤ),
+      (boxRec (markerSep n d) (d ^ 2) X decX j.val (freeShift g x)).lower i,
+      g i + (boxRec (markerSep n d) (d ^ 2) X decX j.val (freeShift g x)).upper i + 1} : Finset ℤ),
       z ∈ cuts := fun z hz ↦ Finset.mem_biUnion.mpr ⟨g, hgB, Finset.mem_biUnion.mpr
         ⟨j, Finset.mem_univ _, by rw [dite_eq_left ⟨hjh, hgx⟩]; exact hz⟩⟩
   refine ⟨hB_lo ▸ hlo_dist _ (hmem_cuts _ (Finset.mem_insert_self _ _)),
@@ -680,16 +686,16 @@ private lemma isLocallyConstant_decide_mem_freeShift {n : ℕ}
 private lemma exists_open_agree_pairs {n H : ℕ}
     {X : Fin H → Set (addFreePart Bool (Fin n → ℤ))} (hX : ∀ j, IsClopen (X j))
     {f : ℕ → addFreePart Bool (Fin n → ℤ) → Combinatorics.Grid.GenIntRect n}
-    (S : Finset ((Fin n → ℤ) × Fin H)) (hf : ∀ p ∈ S, IsLocallyConstant (f p.2.1))
+    (S : Finset ((Fin n → ℤ) × Fin H)) (hf : ∀ p ∈ S, IsLocallyConstant (f p.2.val))
     (z₀ : addFreePart Bool (Fin n → ℤ)) :
     ∃ U : Set (addFreePart Bool (Fin n → ℤ)), IsOpen U ∧ z₀ ∈ U ∧
       ∀ z ∈ U, ∀ p ∈ S,
         (freeShift p.1 z ∈ X p.2 ↔ freeShift p.1 z₀ ∈ X p.2) ∧
-        f p.2.1 (freeShift p.1 z) = f p.2.1 (freeShift p.1 z₀) := by
+        f p.2.val (freeShift p.1 z) = f p.2.val (freeShift p.1 z₀) := by
   classical
   have hloc : ∀ p ∈ S, ∃ U : Set (addFreePart Bool (Fin n → ℤ)), IsOpen U ∧ z₀ ∈ U ∧
       ∀ z ∈ U, (freeShift p.1 z ∈ X p.2 ↔ freeShift p.1 z₀ ∈ X p.2) ∧
-        f p.2.1 (freeShift p.1 z) = f p.2.1 (freeShift p.1 z₀) := by
+        f p.2.val (freeShift p.1 z) = f p.2.val (freeShift p.1 z₀) := by
     intro p hp
     rcases (isLocallyConstant_decide_mem_freeShift (hX p.2) p.1).exists_open z₀ with
       ⟨U₁, hU₁o, hz₁, hU₁⟩
@@ -718,16 +724,16 @@ private lemma isLocallyConstant_boxRec {n H : ℕ} (Rsep D : ℕ)
     rw [IsLocallyConstant.iff_exists_open]
     intro x₀
     let pairs := (supBallFinset n (8 * Rsep)) ×ˢ
-      ((Finset.univ : Finset (Fin H)).filter fun j ↦ j.1 < h)
+      ((Finset.univ : Finset (Fin H)).filter fun j ↦ j.val < h)
     obtain ⟨U, hUo, hx₀U, hU⟩ := exists_open_agree_pairs hX (f := boxRec Rsep D X decX) pairs
-      (fun p hp ↦ ih p.2.1 (Finset.mem_filter.mp (Finset.mem_product.mp hp).2).2) x₀
+      (fun p hp ↦ ih p.2.val (Finset.mem_filter.mp (Finset.mem_product.mp hp).2).2) x₀
     refine ⟨U, hUo, hx₀U, fun x hx ↦ ?_⟩
     have hcuts : ∀ i : Fin n,
         boxCuts Rsep X decX h (fun j _ y ↦ boxRec Rsep D X decX j y) x i =
         boxCuts Rsep X decX h (fun j _ y ↦ boxRec Rsep D X decX j y) x₀ i := by
       intro i
       refine Finset.biUnion_congr rfl fun g hg ↦ Finset.biUnion_congr rfl fun j _ ↦ ?_
-      by_cases hjh : j.1 < h
+      by_cases hjh : j.val < h
       · have hsp := hU x hx (g, j) (Finset.mem_product.mpr ⟨hg, Finset.mem_filter.mpr
           ⟨Finset.mem_univ _, hjh⟩⟩)
         by_cases hgx : freeShift g x ∈ X j
@@ -746,8 +752,8 @@ private noncomputable def shiftedBoxes {n H : ℕ} (Rsep D : ℕ)
     Finset (Combinatorics.Grid.GenIntRect n) :=
   (supBallFinset n (4 * Rsep)).biUnion fun g ↦
     (Finset.univ : Finset (Fin H)).biUnion fun j ↦
-      if j.1 < h.1 ∧ freeShift g x ∈ X j then
-        let B := boxRec Rsep D X decX j.1 (freeShift g x)
+      if j.val < h.val ∧ freeShift g x ∈ X j then
+        let B := boxRec Rsep D X decX j.val (freeShift g x)
         {⟨fun i ↦ g i + B.lower i, fun i ↦ g i + B.upper i, fun i ↦ by have := B.le i; omega⟩}
       else ∅
 
@@ -760,7 +766,7 @@ private lemma shiftedBoxes_pts_sep {n H d : ℕ} (hd : 1 ≤ d)
     (hX_disj : Pairwise fun j₁ j₂ ↦ Disjoint (X j₁) (X j₂))
     (hX_sep : ∀ j, IsOrbitSeparated (9 * markerSep n d) (X j))
     (h : Fin H) (x : addFreePart Bool (Fin n → ℤ)) (i : Fin n) :
-    let B := boxRec (markerSep n d) (d ^ 2) X decX h.1 x
+    let B := boxRec (markerSep n d) (d ^ 2) X decX h.val x
     let S := shiftedBoxes (markerSep n d) (d ^ 2) X decX h x
     let pts := insert (B.lower i) (insert (B.upper i + 1)
       (S.biUnion fun Q ↦ {Q.lower i, Q.upper i + 1}))
@@ -769,13 +775,13 @@ private lemma shiftedBoxes_pts_sep {n H d : ℕ} (hd : 1 ≤ d)
   have hDR : d ^ 2 ≤ 2 * markerSep n d := by
     have hK : 1 ≤ 17 ^ n := Nat.one_le_pow n 17 (by decide)
     change d ^ 2 ≤ 2 * (2 * 17 ^ n * (2 * d ^ 2 + 1) + 1); nlinarith
-  let B := boxRec (markerSep n d) (d ^ 2) X decX h.1 x
+  let B := boxRec (markerSep n d) (d ^ 2) X decX h.val x
   let S := shiftedBoxes (markerSep n d) (d ^ 2) X decX h x
-  have hB := boxRec_spec hd decX hM_sep hX_sub hX_disj h.1 x i
+  have hB := boxRec_spec hd decX hM_sep hX_sub hX_disj h.val x i
   have hfromS : ∀ c ∈ S.biUnion fun Q ↦ {Q.lower i, Q.upper i + 1},
-      ∃ g ∈ supBallFinset n (4 * markerSep n d), ∃ j : Fin H, j.1 < h.1 ∧ freeShift g x ∈ X j ∧
-        (c = g i + (boxRec (markerSep n d) (d ^ 2) X decX j.1 (freeShift g x)).lower i ∨
-         c = g i + (boxRec (markerSep n d) (d ^ 2) X decX j.1 (freeShift g x)).upper i + 1) := by
+      ∃ g ∈ supBallFinset n (4 * markerSep n d), ∃ j : Fin H, j.val < h.val ∧ freeShift g x ∈ X j ∧
+        (c = g i + (boxRec (markerSep n d) (d ^ 2) X decX j.val (freeShift g x)).lower i ∨
+         c = g i + (boxRec (markerSep n d) (d ^ 2) X decX j.val (freeShift g x)).upper i + 1) := by
     intro c hc
     obtain ⟨Q, hQS, hcQ⟩ := Finset.mem_biUnion.mp hc
     simp only [S, shiftedBoxes, Finset.mem_biUnion, Finset.mem_univ, true_and] at hQS
@@ -789,9 +795,9 @@ private lemma shiftedBoxes_pts_sep {n H d : ℕ} (hd : 1 ≤ d)
     · simp at hj
   have hB_vs_gj : ∀ (bB : ℤ) (g : Fin n → ℤ) (j : Fin H),
       (bB = B.lower i ∨ bB = B.upper i + 1) → g ∈ supBallFinset n (4 * markerSep n d) →
-      j.1 < h.1 → freeShift g x ∈ X j → ∀ c : ℤ,
-      (c = g i + (boxRec (markerSep n d) (d ^ 2) X decX j.1 (freeShift g x)).lower i ∨
-       c = g i + (boxRec (markerSep n d) (d ^ 2) X decX j.1 (freeShift g x)).upper i + 1) →
+      j.val < h.val → freeShift g x ∈ X j → ∀ c : ℤ,
+      (c = g i + (boxRec (markerSep n d) (d ^ 2) X decX j.val (freeShift g x)).lower i ∨
+       c = g i + (boxRec (markerSep n d) (d ^ 2) X decX j.val (freeShift g x)).upper i + 1) →
       ((d ^ 2 : ℕ) : ℤ) ≤ |bB - c| := by
     intro bB g j hbB hgB hjh hgx c hc
     have havoid := hB.2.2 g
@@ -804,10 +810,10 @@ private lemma shiftedBoxes_pts_sep {n H d : ℕ} (hd : 1 ≤ d)
   have hgj_vs_gj : ∀ g₁ ∈ supBallFinset n (4 * markerSep n d), ∀ j₁ : Fin H,
       freeShift g₁ x ∈ X j₁ → ∀ g₂ ∈ supBallFinset n (4 * markerSep n d), ∀ j₂ : Fin H,
       freeShift g₂ x ∈ X j₂ → ∀ c₁ c₂ : ℤ,
-      (c₁ = g₁ i + (boxRec (markerSep n d) (d ^ 2) X decX j₁.1 (freeShift g₁ x)).lower i ∨
-       c₁ = g₁ i + (boxRec (markerSep n d) (d ^ 2) X decX j₁.1 (freeShift g₁ x)).upper i + 1) →
-      (c₂ = g₂ i + (boxRec (markerSep n d) (d ^ 2) X decX j₂.1 (freeShift g₂ x)).lower i ∨
-       c₂ = g₂ i + (boxRec (markerSep n d) (d ^ 2) X decX j₂.1 (freeShift g₂ x)).upper i + 1) →
+      (c₁ = g₁ i + (boxRec (markerSep n d) (d ^ 2) X decX j₁.val (freeShift g₁ x)).lower i ∨
+       c₁ = g₁ i + (boxRec (markerSep n d) (d ^ 2) X decX j₁.val (freeShift g₁ x)).upper i + 1) →
+      (c₂ = g₂ i + (boxRec (markerSep n d) (d ^ 2) X decX j₂.val (freeShift g₂ x)).lower i ∨
+       c₂ = g₂ i + (boxRec (markerSep n d) (d ^ 2) X decX j₂.val (freeShift g₂ x)).upper i + 1) →
       c₁ ≠ c₂ → ((d ^ 2 : ℕ) : ℤ) ≤ |c₁ - c₂| := by
     intro g₁ hg₁ j₁ hgx₁ g₂ hg₂ j₂ hgx₂ c₁ c₂ hc₁ hc₂ hne
     by_cases heq_j : j₁ = j₂
@@ -827,7 +833,7 @@ private lemma shiftedBoxes_pts_sep {n H d : ℕ} (hd : 1 ≤ d)
           (fun hxy ↦ hneg (freeShift_eq_iff_eq.mp hxy))
           ⟨g₂ - g₁, by rw [← freeShift_add, sub_add_cancel]⟩)
       subst heq_g
-      have hspec := boxRec_spec hd decX hM_sep hX_sub hX_disj j₁.1 (freeShift g₁ x) i
+      have hspec := boxRec_spec hd decX hM_sep hX_sub hX_disj j₁.val (freeShift g₁ x) i
       rcases hc₁ with rfl | rfl <;> rcases hc₂ with rfl | rfl
       · exact (hne rfl).elim
       · have := hspec.1.2; have := hspec.2.1.1; rw [abs_of_neg (by omega)]; omega
@@ -835,11 +841,13 @@ private lemma shiftedBoxes_pts_sep {n H d : ℕ} (hd : 1 ≤ d)
       · exact (hne rfl).elim
     · have haux : ∀ (ga gb : Fin n → ℤ) (ja jb : Fin H),
           ga ∈ supBallFinset n (4 * markerSep n d) → gb ∈ supBallFinset n (4 * markerSep n d) →
-          ja.1 < jb.1 → freeShift ga x ∈ X ja → freeShift gb x ∈ X jb → ∀ ca cb : ℤ,
-          (ca = ga i + (boxRec (markerSep n d) (d ^ 2) X decX ja.1 (freeShift ga x)).lower i ∨
-           ca = ga i + (boxRec (markerSep n d) (d ^ 2) X decX ja.1 (freeShift ga x)).upper i + 1) →
-          (cb = gb i + (boxRec (markerSep n d) (d ^ 2) X decX jb.1 (freeShift gb x)).lower i ∨
-           cb = gb i + (boxRec (markerSep n d) (d ^ 2) X decX jb.1 (freeShift gb x)).upper i + 1) →
+          ja.val < jb.val → freeShift ga x ∈ X ja → freeShift gb x ∈ X jb → ∀ ca cb : ℤ,
+          (ca = ga i + (boxRec (markerSep n d) (d ^ 2) X decX ja.val (freeShift ga x)).lower i ∨
+           ca = ga i + (boxRec (markerSep n d) (d ^ 2) X decX ja.val (freeShift ga x)).upper i +
+               1) →
+          (cb = gb i + (boxRec (markerSep n d) (d ^ 2) X decX jb.val (freeShift gb x)).lower i ∨
+           cb = gb i + (boxRec (markerSep n d) (d ^ 2) X decX jb.val (freeShift gb x)).upper i +
+               1) →
           ((d ^ 2 : ℕ) : ℤ) ≤ |cb - ca| := by
         intro ga gb ja jb hga hgb hjab hgax hgbx ca cb hca hcb
         have hdiff_B : ga - gb ∈ supBallFinset n (8 * markerSep n d) := by
@@ -848,13 +856,13 @@ private lemma shiftedBoxes_pts_sep {n H d : ℕ} (hd : 1 ≤ d)
           exact (intVecSupNorm_add_le ga (-gb)).trans (by rw [intVecSupNorm_neg]; omega)
         have hshift : freeShift (ga - gb) (freeShift gb x) = freeShift ga x := by
           rw [← freeShift_add, sub_add_cancel]
-        have havoid := (boxRec_spec hd decX hM_sep hX_sub hX_disj jb.1 (freeShift gb x) i).2.2
+        have havoid := (boxRec_spec hd decX hM_sep hX_sub hX_disj jb.val (freeShift gb x) i).2.2
           (ga - gb) hdiff_B ja hjab (hshift.symm ▸ hgax)
-        have heq_box : boxRec (markerSep n d) (d ^ 2) X decX ja.1
+        have heq_box : boxRec (markerSep n d) (d ^ 2) X decX ja.val
             (freeShift (ga - gb) (freeShift gb x)) =
-            boxRec (markerSep n d) (d ^ 2) X decX ja.1 (freeShift ga x) := by rw [hshift]
-        let Ba := boxRec (markerSep n d) (d ^ 2) X decX ja.1 (freeShift ga x)
-        let Bb := boxRec (markerSep n d) (d ^ 2) X decX jb.1 (freeShift gb x)
+            boxRec (markerSep n d) (d ^ 2) X decX ja.val (freeShift ga x) := by rw [hshift]
+        let Ba := boxRec (markerSep n d) (d ^ 2) X decX ja.val (freeShift ga x)
+        let Bb := boxRec (markerSep n d) (d ^ 2) X decX jb.val (freeShift gb x)
         rcases hcb with rfl | rfl <;> rcases hca with rfl | rfl
         · have h1 := havoid.1; rw [heq_box] at h1
           rwa [show gb i + Bb.lower i - (ga i + Ba.lower i) =
@@ -896,9 +904,9 @@ private def HasCanonicalOwner {n H : ℕ} (Rsep D : ℕ)
     (decX : ∀ j : Fin H, DecidablePred (· ∈ X j))
     (z : addFreePart Bool (Fin n → ℤ)) (h : Fin H) (g : Fin n → ℤ) : Prop :=
   g ∈ supBallFinset n (2 * Rsep) ∧ freeShift g z ∈ X h ∧
-  (-g) ∈ (boxRec Rsep D X decX h.1 (freeShift g z)).toSet ∧
-  ∀ j : Fin H, j.1 < h.1 → ∀ g' ∈ supBallFinset n (2 * Rsep),
-    freeShift g' z ∈ X j → (-g') ∉ (boxRec Rsep D X decX j.1 (freeShift g' z)).toSet
+  (-g) ∈ (boxRec Rsep D X decX h.val (freeShift g z)).toSet ∧
+  ∀ j : Fin H, j.val < h.val → ∀ g' ∈ supBallFinset n (2 * Rsep),
+    freeShift g' z ∈ X j → (-g') ∉ (boxRec Rsep D X decX j.val (freeShift g' z)).toSet
 
 private lemma exists_hasCanonicalOwner {n H d : ℕ} (hd : 1 ≤ d)
     {M : Set (addFreePart Bool (Fin n → ℤ))}
@@ -918,13 +926,13 @@ private lemma exists_hasCanonicalOwner {n H d : ℕ} (hd : 1 ≤ d)
       (-g) ∈ (boxRec (markerSep n d) (d ^ 2) X decX k (freeShift g z)).toSet := by
     rcases isOrbitCovering_iff_forall_exists_freeShift.mp hM_cov z with ⟨g₀, hg₀R, hg₀M⟩
     obtain ⟨j₀, hj₀⟩ := Set.mem_iUnion.mp (hX_union.symm ▸ hg₀M)
-    refine ⟨j₀.1, j₀.2, g₀, mem_supBallFinset_iff.mpr (by omega), hj₀, fun i ↦ ?_⟩
-    have hspec := boxRec_spec hd decX hM_sep hX_sub hX_disj j₀.1 (freeShift g₀ z) i
+    refine ⟨j₀.val, j₀.isLt, g₀, mem_supBallFinset_iff.mpr (by omega), hj₀, fun i ↦ ?_⟩
+    have hspec := boxRec_spec hd decX hM_sep hX_sub hX_disj j₀.val (freeShift g₀ z) i
     have hgi : (g₀ i).natAbs ≤ markerSep n d := (natAbs_le_intVecSupNorm g₀ i).trans (by omega)
     have := hspec.1.2; have := hspec.2.1.1; dsimp only [Pi.neg_apply]; omega
   obtain ⟨hk₀, g, hgB, hgx, hbox⟩ := Nat.find_spec hex
   exact ⟨⟨Nat.find hex, hk₀⟩, g, hgB, hgx, hbox,
-    fun j hjlt g' hg'B hg'x hg'box ↦ Nat.find_min hex hjlt ⟨j.2, g', hg'B, hg'x, hg'box⟩⟩
+    fun j hjlt g' hg'B hg'x hg'box ↦ Nat.find_min hex hjlt ⟨j.isLt, g', hg'B, hg'x, hg'box⟩⟩
 
 private lemma hasCanonicalOwner_unique {n H : ℕ} {Rsep : ℕ} (hR : 1 ≤ Rsep) (D : ℕ)
     {X : Fin H → Set (addFreePart Bool (Fin n → ℤ))}
@@ -934,7 +942,7 @@ private lemma hasCanonicalOwner_unique {n H : ℕ} {Rsep : ℕ} (hR : 1 ≤ Rsep
     (ho₁ : HasCanonicalOwner Rsep D X decX z h₁ g₁)
     (ho₂ : HasCanonicalOwner Rsep D X decX z h₂ g₂) : h₁ = h₂ ∧ g₁ = g₂ := by
   have heq_h : h₁ = h₂ := by
-    rcases lt_trichotomy h₁.1 h₂.1 with hlt | heq | hgt
+    rcases lt_trichotomy h₁.val h₂.val with hlt | heq | hgt
     · exact (ho₂.2.2.2 h₁ hlt g₁ ho₁.1 ho₁.2.1 ho₁.2.2.1).elim
     · exact Fin.ext heq
     · exact (ho₁.2.2.2 h₂ hgt g₂ ho₂.1 ho₂.2.1 ho₂.2.2.1).elim
@@ -962,7 +970,7 @@ private lemma hasCanonicalOwner_iff_mem_rectPartition {n H d : ℕ} (hd : 1 ≤ 
     (z : addFreePart Bool (Fin n → ℤ)) (h : Fin H) (g : Fin n → ℤ) :
     HasCanonicalOwner (markerSep n d) (d ^ 2) X decX z h g ↔
       g ∈ supBallFinset n (2 * markerSep n d) ∧ freeShift g z ∈ X h ∧
-      (-g) ∈ ⋃ R ∈ rectPartitionFrom d (boxRec (markerSep n d) (d ^ 2) X decX h.1 (freeShift g z))
+      (-g) ∈ ⋃ R ∈ rectPartitionFrom d (boxRec (markerSep n d) (d ^ 2) X decX h.val (freeShift g z))
         (shiftedBoxes (markerSep n d) (d ^ 2) X decX h (freeShift g z)), R.toSet := by
   rw [(rectPartitionFrom_spec hd (shiftedBoxes_pts_sep hd decX hM_sep hX_sub hX_disj hX_sep
     h (freeShift g z))).2.2]
@@ -974,13 +982,14 @@ private lemma hasCanonicalOwner_iff_mem_rectPartition {n H d : ℕ} (hd : 1 ≤ 
     split_ifs at hj with hjcond
     · rw [Finset.mem_singleton] at hj; subst hj
       have hng_mem : -(g₀ + g) ∈
-          (boxRec (markerSep n d) (d ^ 2) X decX j.1 (freeShift g₀ (freeShift g z))).toSet :=
+          (boxRec (markerSep n d) (d ^ 2) X decX j.val (freeShift g₀ (freeShift g z))).toSet :=
         fun i ↦ by
           have hqi := hngQ i; dsimp only [Pi.neg_apply, Pi.add_apply] at hqi ⊢; omega
       have hsum_B : g₀ + g ∈ supBallFinset n (2 * markerSep n d) := by
         rw [mem_supBallFinset_iff, intVecSupNorm_le_iff]; intro i
         have hbi := hng_mem i
-        have hspec := boxRec_spec hd decX hM_sep hX_sub hX_disj j.1 (freeShift g₀ (freeShift g z)) i
+        have hspec := boxRec_spec hd decX hM_sep hX_sub hX_disj j.val (freeShift g₀
+            (freeShift g z)) i
         have := hspec.1.1; have := hspec.2.1.2
         dsimp only [Pi.neg_apply, Pi.add_apply] at hbi ⊢; omega
       exact ho.2.2.2 j hjcond.1 (g₀ + g) hsum_B (by rw [freeShift_add]; exact hjcond.2)
@@ -994,7 +1003,7 @@ private lemma hasCanonicalOwner_iff_mem_rectPartition {n H d : ℕ} (hd : 1 ≤ 
       exact (intVecSupNorm_add_le g' (-g)).trans (by rw [intVecSupNorm_neg]; omega)
     have hshift : freeShift g₀ (freeShift g z) = freeShift g' z := by
       rw [← freeShift_add, sub_add_cancel]
-    let B := boxRec (markerSep n d) (d ^ 2) X decX j.1 (freeShift g₀ (freeShift g z))
+    let B := boxRec (markerSep n d) (d ^ 2) X decX j.val (freeShift g₀ (freeShift g z))
     refine Set.mem_iUnion₂.mpr ⟨⟨fun i ↦ g₀ i + B.lower i, fun i ↦ g₀ i + B.upper i,
       fun i ↦ by have := B.le i; omega⟩, ?_, fun i ↦ ?_⟩
     · simp only [shiftedBoxes, Finset.mem_biUnion, Finset.mem_univ, true_and]
@@ -1011,7 +1020,7 @@ private noncomputable def canonicalRect {n H : ℕ} (Rsep d : ℕ)
   exact if hex : ∃ (h : Fin H) (g : Fin n → ℤ), HasCanonicalOwner Rsep D X decX z h g then
     let h := Classical.choose hex
     let g := Classical.choose (Classical.choose_spec hex)
-    let P := rectPartitionFrom d (boxRec Rsep D X decX h.1 (freeShift g z))
+    let P := rectPartitionFrom d (boxRec Rsep D X decX h.val (freeShift g z))
       (shiftedBoxes Rsep D X decX h (freeShift g z))
     if hR : ∃ R₀ ∈ P, (-g) ∈ R₀.toSet then
       let R₀ := Classical.choose hR
@@ -1031,7 +1040,7 @@ private lemma canonicalRect_eq_of_mem {n H d : ℕ} (hd : 1 ≤ d)
     {R₀ : Combinatorics.Grid.GenIntRect n}
     (ho : HasCanonicalOwner (markerSep n d) (d ^ 2) X decX z h g)
     (hR₀_mem : R₀ ∈ rectPartitionFrom d
-      (boxRec (markerSep n d) (d ^ 2) X decX h.1 (freeShift g z))
+      (boxRec (markerSep n d) (d ^ 2) X decX h.val (freeShift g z))
       (shiftedBoxes (markerSep n d) (d ^ 2) X decX h (freeShift g z)))
     (hg_mem : (-g) ∈ R₀.toSet) :
     canonicalRect (markerSep n d) d X decX z =
@@ -1043,12 +1052,12 @@ private lemma canonicalRect_eq_of_mem {n H d : ℕ} (hd : 1 ≤ d)
     decX hX_sep (Classical.choose_spec (Classical.choose_spec hex)) ho
   set h' := Classical.choose hex
   set g' := Classical.choose (Classical.choose_spec hex)
-  have hP_eq : rectPartitionFrom d (boxRec (markerSep n d) (d ^ 2) X decX h'.1 (freeShift g' z))
+  have hP_eq : rectPartitionFrom d (boxRec (markerSep n d) (d ^ 2) X decX h'.val (freeShift g' z))
       (shiftedBoxes (markerSep n d) (d ^ 2) X decX h' (freeShift g' z)) =
-      rectPartitionFrom d (boxRec (markerSep n d) (d ^ 2) X decX h.1 (freeShift g z))
+      rectPartitionFrom d (boxRec (markerSep n d) (d ^ 2) X decX h.val (freeShift g z))
       (shiftedBoxes (markerSep n d) (d ^ 2) X decX h (freeShift g z)) := by rw [hh_eq, hg_eq]
   have hR_ex : ∃ R₁ ∈ rectPartitionFrom d
-      (boxRec (markerSep n d) (d ^ 2) X decX h'.1 (freeShift g' z))
+      (boxRec (markerSep n d) (d ^ 2) X decX h'.val (freeShift g' z))
       (shiftedBoxes (markerSep n d) (d ^ 2) X decX h' (freeShift g' z)), (-g') ∈ R₁.toSet := by
     rw [hP_eq, hg_eq]; exact ⟨R₀, hR₀_mem, hg_mem⟩
   have hR₁_spec := Classical.choose_spec hR_ex
@@ -1075,7 +1084,7 @@ private lemma exists_canonicalOwner_rect_of {n H d : ℕ} (hd : 1 ≤ d)
     (z : addFreePart Bool (Fin n → ℤ)) :
     ∃ (h : Fin H) (g : Fin n → ℤ) (R₀ : Combinatorics.Grid.GenIntRect n),
       HasCanonicalOwner (markerSep n d) (d ^ 2) X decX z h g ∧
-      R₀ ∈ rectPartitionFrom d (boxRec (markerSep n d) (d ^ 2) X decX h.1 (freeShift g z))
+      R₀ ∈ rectPartitionFrom d (boxRec (markerSep n d) (d ^ 2) X decX h.val (freeShift g z))
         (shiftedBoxes (markerSep n d) (d ^ 2) X decX h (freeShift g z)) ∧
       (-g) ∈ R₀.toSet ∧
       canonicalRect (markerSep n d) d X decX z =
@@ -1107,7 +1116,7 @@ private lemma isLocallyConstant_canonicalRect {n H d : ℕ} (hd : 1 ≤ d)
   let pairs₁ := (supBallFinset n (2 * markerSep n d)) ×ˢ (Finset.univ : Finset (Fin H))
   let pairs₂ := (supBallFinset n (4 * markerSep n d)) ×ˢ (Finset.univ : Finset (Fin H))
   have hbox_lc : ∀ (S : Finset ((Fin n → ℤ) × Fin H)), ∀ p ∈ S,
-      IsLocallyConstant (boxRec (markerSep n d) (d ^ 2) X decX p.2.1) :=
+      IsLocallyConstant (boxRec (markerSep n d) (d ^ 2) X decX p.2.val) :=
     fun _ _ _ ↦ isLocallyConstant_boxRec (markerSep n d) (d ^ 2) decX hX_clop _
   obtain ⟨U₁, hU₁o, hz₀₁, hU₁⟩ := exists_open_agree_pairs hX_clop pairs₁ (hbox_lc pairs₁) z₀
   obtain ⟨U₂, hU₂o, hz₀₂, hU₂⟩ :=
@@ -1116,8 +1125,8 @@ private lemma isLocallyConstant_canonicalRect {n H d : ℕ} (hd : 1 ≤ d)
     ⟨hz₀₁, hz₀₂⟩, fun z hz ↦ ?_⟩
   have hagree₁ : ∀ (g' : Fin n → ℤ) (j : Fin H), g' ∈ supBallFinset n (2 * markerSep n d) →
       (freeShift g' z ∈ X j ↔ freeShift g' z₀ ∈ X j) ∧
-      boxRec (markerSep n d) (d ^ 2) X decX j.1 (freeShift g' z) =
-        boxRec (markerSep n d) (d ^ 2) X decX j.1 (freeShift g' z₀) :=
+      boxRec (markerSep n d) (d ^ 2) X decX j.val (freeShift g' z) =
+        boxRec (markerSep n d) (d ^ 2) X decX j.val (freeShift g' z₀) :=
     fun g' j hg' ↦ hU₁ z hz.1 (g', j) (Finset.mem_product.mpr ⟨hg', Finset.mem_univ _⟩)
   have hoz : HasCanonicalOwner (markerSep n d) (d ^ 2) X decX z h g := by
     have hg_ag := hagree₁ g h ho₀.1
@@ -1131,7 +1140,7 @@ private lemma isLocallyConstant_canonicalRect {n H d : ℕ} (hd : 1 ≤ d)
     have hsp := hU₂ (freeShift g z) hz.2 (g₀, j) (Finset.mem_product.mpr ⟨hg₀, Finset.mem_univ _⟩)
     simp only [hsp.1, hsp.2]
   have hR₀_memz : R₀ ∈ rectPartitionFrom d
-      (boxRec (markerSep n d) (d ^ 2) X decX h.1 (freeShift g z))
+      (boxRec (markerSep n d) (d ^ 2) X decX h.val (freeShift g z))
       (shiftedBoxes (markerSep n d) (d ^ 2) X decX h (freeShift g z)) := by
     rw [(hagree₁ g h ho₀.1).2, hshift_eq]; exact hR₀_mem₀
   exact (canonicalRect_eq_of_mem hd decX hM_sep hX_sub hX_disj hX_sep hoz hR₀_memz hg_mem₀).trans
@@ -1251,7 +1260,7 @@ theorem exists_clopen_rect_region_map_bool_intVec (n d : ℕ) (hd : 1 ≤ d) :
     have hshift_eq : freeShift g' (freeShift m x) = freeShift g x := by
       rw [← freeShift_add, sub_add_cancel]
     have hbox_sub :
-        R₀.toSet ⊆ (boxRec (markerSep n d) (d ^ 2) X decX h.1 (freeShift g x)).toSet :=
+        R₀.toSet ⊆ (boxRec (markerSep n d) (d ^ 2) X decX h.val (freeShift g x)).toSet :=
       fun k hk ↦ by
         have hrect := rectPartitionFrom_spec hd (shiftedBoxes_pts_sep hd decX hM_sep hX_sub
           hX_disj hX_sep' h (freeShift g x))
@@ -1259,11 +1268,11 @@ theorem exists_clopen_rect_region_map_bool_intVec (n d : ℕ) (hd : 1 ≤ d) :
     have hg'_B : g' ∈ supBallFinset n (2 * markerSep n d) := by
       rw [mem_supBallFinset_iff, intVecSupNorm_le_iff]; intro i
       have hmi := hbox_sub hm_R₀ i
-      have hspec := boxRec_spec hd decX hM_sep hX_sub hX_disj h.1 (freeShift g x) i
+      have hspec := boxRec_spec hd decX hM_sep hX_sub hX_disj h.val (freeShift g x) i
       have := hspec.1.1; have := hspec.2.1.2
       dsimp only [g', Pi.sub_apply] at hmi ⊢; omega
     have hng'_mem : -g' ∈ ⋃ R ∈ rectPartitionFrom d
-        (boxRec (markerSep n d) (d ^ 2) X decX h.1 (freeShift g' (freeShift m x)))
+        (boxRec (markerSep n d) (d ^ 2) X decX h.val (freeShift g' (freeShift m x)))
         (shiftedBoxes (markerSep n d) (d ^ 2) X decX h (freeShift g' (freeShift m x))),
         R.toSet := by
       rw [hshift_eq]; exact Set.mem_iUnion₂.mpr ⟨R₀, hR₀_mem, by simpa [g'] using hm_R₀⟩
@@ -1441,12 +1450,12 @@ theorem not_exists_isOpen_prod_rect_equivalence_bool_intVec (n d : ℕ) (hn : 1 
     · have hk := congr_fun hg' k₀; simp only [Pi.sub_apply, hg_k₀, hm_k₀] at hk; omega
     · exact hh (sub_eq_self.mp hm')
   let y : addFreePart Bool (Fin n → ℤ) := ⟨y₀, hy₀_mem⟩
-  have hy_cyl : y ∈ freeCylinder (supBallFinset n N) x₀.1 := fun v hv ↦ by
+  have hy_cyl : y ∈ freeCylinder (supBallFinset n N) x₀.val := fun v hv ↦ by
     have hvN := (natAbs_le_intVecSupNorm v k₀).trans (mem_supBallFinset_iff.mp hv)
     have hvg : v ≠ g := fun heq ↦ by have := congr_fun heq k₀; rw [hg_k₀] at this; omega
     have hvm : v ≠ m := fun heq ↦ by have := congr_fun heq k₀; rw [hm_k₀] at this; omega
     simp [y, y₀, x₀, hvg, hvm]
-  have hgy_cyl : freeShift g y ∈ freeCylinder (supBallFinset n N) x₀.1 := fun w hw ↦ by
+  have hgy_cyl : freeShift g y ∈ freeCylinder (supBallFinset n N) x₀.val := fun w hw ↦ by
     have hwN := (natAbs_le_intVecSupNorm w k₀).trans (mem_supBallFinset_iff.mp hw)
     have hgw0 : g + w ≠ 0 := fun heq ↦ by
       have := congr_fun heq k₀; simp only [Pi.add_apply, Pi.zero_apply, hg_k₀] at this; omega

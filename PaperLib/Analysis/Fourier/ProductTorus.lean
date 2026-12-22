@@ -39,7 +39,13 @@ the anisotropic $2 \times 3$ product torus (`M := ![2, 3]`).
   multilevel circulant operators and Fourier diagonalization.
 * `ZMod.twoThreeMod`, `ZMod.evenWitnessTwoThree`, `ZMod.nonEvenWitnessTwoThree`,
   `Matrix.multiCirculant_twoThree_witness`, `Matrix.multiCirculant_twoThree_witness_eval`: $2 \times
-  3$ torus witnesses. -/
+  3$ torus witnesses.
+
+## References
+
+* Nils Wildt, Wolfgang Nowak, *Fast Karhunen-Loève Expansions via FFT-Accelerated Toeplitz
+  Operators*, arXiv:2609.26459 (2026) (source licensed under CC BY 4.0).
+-/
 
 public section
 

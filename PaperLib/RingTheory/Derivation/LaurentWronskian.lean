@@ -78,6 +78,9 @@ Laurent polynomial tuples with nonzero constant Wronskian over fields of charact
   doi:10.1007/978-3-642-55750-7.
 * A. Garcia and J. F. Voloch, *Wronskians and linear independence in fields of prime
   characteristic*, Manuscripta Mathematica (1987), doi:10.1007/bf01170848.
+* Carlos Hermoso, Juan Gerardo Alcázar, *Nonzero Constant Wronskians of Polynomials and Laurent
+  Polynomials, and Geometric Consequences*, arXiv:2410.18867 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -141,8 +144,8 @@ theorem le_minDegree_iterate_derivative' (k : ℕ) (f : K[T;T⁻¹]) :
     exact ih.trans (add_le_add (le_minDegree_derivative_add_one _) le_rfl)
 
 private theorem sum_fin_val_eq_choose_two_int (n : ℕ) :
-    (∑ i : Fin n, (i.1 : ℤ)) = (n.choose 2 : ℤ) := by
-  have hnat : (∑ i : Fin n, i.1) = n.choose 2 := by
+    (∑ i : Fin n, (i.val : ℤ)) = (n.choose 2 : ℤ) := by
+  have hnat : (∑ i : Fin n, i.val) = n.choose 2 := by
     rw [Fin.sum_univ_eq_sum_range (fun k : ℕ ↦ k) n, Finset.sum_range_id, Nat.choose_two_right]
   exact_mod_cast hnat
 
@@ -178,8 +181,8 @@ theorem degree_wronskian_add_choose_le {n : ℕ} (f : Fin n → K[T;T⁻¹]) :
       refine (degree_mul_le _ _).trans ?_
       simpa using add_le_add (degree_C_le ((Equiv.Perm.sign σ : ℤ) : K)) le_rfl
     have hchoose :
-        ((n.choose 2 : ℤ) : WithBot ℤ) = ∑ i : Fin n, (((σ i).1 : ℤ) : WithBot ℤ) := by
-      rw [← sum_fin_val_eq_choose_two_int n, ← Equiv.sum_comp σ (fun k : Fin n ↦ (k.1 : ℤ)),
+        ((n.choose 2 : ℤ) : WithBot ℤ) = ∑ i : Fin n, (((σ i).val : ℤ) : WithBot ℤ) := by
+      rw [← sum_fin_val_eq_choose_two_int n, ← Equiv.sum_comp σ (fun k : Fin n ↦ (k.val : ℤ)),
         withBot_coe_sum]
     calc
       (Equiv.Perm.sign σ • ∏ i : Fin n, W (σ i) i).degree +
@@ -187,13 +190,13 @@ theorem degree_wronskian_add_choose_le {n : ℕ} (f : Fin n → K[T;T⁻¹]) :
         ≤ (∏ i : Fin n, W (σ i) i).degree +
             ((n.choose 2 : ℤ) : WithBot ℤ) := add_le_add hsign le_rfl
       _ ≤ (∑ i : Fin n, (W (σ i) i).degree) +
-            ∑ i : Fin n, (((σ i).1 : ℤ) : WithBot ℤ) :=
+            ∑ i : Fin n, (((σ i).val : ℤ) : WithBot ℤ) :=
           add_le_add (degree_prod_le _ _) hchoose.le
-      _ = ∑ i : Fin n, (((derivative' K : K[T;T⁻¹] → K[T;T⁻¹])^[(σ i).1] (f i)).degree +
-            (((σ i).1 : ℤ) : WithBot ℤ)) := by
+      _ = ∑ i : Fin n, (((derivative' K : K[T;T⁻¹] → K[T;T⁻¹])^[(σ i).val] (f i)).degree +
+            (((σ i).val : ℤ) : WithBot ℤ)) := by
           rw [← Finset.sum_add_distrib]; simp [W, Derivation.wronskianMatrix_apply]
       _ ≤ ∑ i : Fin n, (f i).degree :=
-          Finset.sum_le_sum fun i _ ↦ degree_iterate_derivative'_le (σ i).1 (f i)
+          Finset.sum_le_sum fun i _ ↦ degree_iterate_derivative'_le (σ i).val (f i)
   obtain ⟨σ, _, hσ⟩ := Finset.exists_mem_eq_sup
     (Finset.univ : Finset (Equiv.Perm (Fin n))) Finset.univ_nonempty
     (fun σ ↦ (Equiv.Perm.sign σ • ∏ i : Fin n, W (σ i) i).degree)
@@ -218,16 +221,16 @@ theorem le_minDegree_wronskian_add_choose {n : ℕ} (f : Fin n → K[T;T⁻¹]) 
       refine le_trans ?_ (le_minDegree_mul _ _)
       simpa using add_le_add (zero_le_minDegree_C ((Equiv.Perm.sign σ : ℤ) : K)) le_rfl
     have hchoose :
-        ((n.choose 2 : ℤ) : WithTop ℤ) = ∑ i : Fin n, (((σ i).1 : ℤ) : WithTop ℤ) := by
-      rw [← sum_fin_val_eq_choose_two_int n, ← Equiv.sum_comp σ (fun k : Fin n ↦ (k.1 : ℤ)),
+        ((n.choose 2 : ℤ) : WithTop ℤ) = ∑ i : Fin n, (((σ i).val : ℤ) : WithTop ℤ) := by
+      rw [← sum_fin_val_eq_choose_two_int n, ← Equiv.sum_comp σ (fun k : Fin n ↦ (k.val : ℤ)),
         withTop_coe_sum]
     calc
       ∑ i : Fin n, (f i).minDegree
-        ≤ ∑ i : Fin n, (((derivative' K : K[T;T⁻¹] → K[T;T⁻¹])^[(σ i).1] (f i)).minDegree +
-            (((σ i).1 : ℤ) : WithTop ℤ)) :=
-          Finset.sum_le_sum fun i _ ↦ le_minDegree_iterate_derivative' (σ i).1 (f i)
+        ≤ ∑ i : Fin n, (((derivative' K : K[T;T⁻¹] → K[T;T⁻¹])^[(σ i).val] (f i)).minDegree +
+            (((σ i).val : ℤ) : WithTop ℤ)) :=
+          Finset.sum_le_sum fun i _ ↦ le_minDegree_iterate_derivative' (σ i).val (f i)
       _ = (∑ i : Fin n, (W (σ i) i).minDegree) +
-            ∑ i : Fin n, (((σ i).1 : ℤ) : WithTop ℤ) := by
+            ∑ i : Fin n, (((σ i).val : ℤ) : WithTop ℤ) := by
           rw [← Finset.sum_add_distrib]; simp [W, Derivation.wronskianMatrix_apply]
       _ ≤ (∏ i : Fin n, W (σ i) i).minDegree +
             ((n.choose 2 : ℤ) : WithTop ℤ) := add_le_add (le_minDegree_prod _ _) hchoose.ge
@@ -249,14 +252,14 @@ private theorem wronskian_update_add {R A : Type*} [CommRing R] [CommRing A] [Al
     ← Matrix.det_transpose (wronskianMatrix D (Function.update f k v))]
   have hrow : (PaperLib.Derivation.wronskianMatrix D (Function.update f k (u + v)))ᵀ =
       (PaperLib.Derivation.wronskianMatrix D (Function.update f k u))ᵀ.updateRow k
-        ((fun i : Fin n ↦ (D : A → A)^[i.1] u) + (fun i : Fin n ↦ (D : A → A)^[i.1] v)) := by
+        ((fun i : Fin n ↦ (D : A → A)^[i.val] u) + (fun i : Fin n ↦ (D : A → A)^[i.val] v)) := by
     ext j i; by_cases hj : j = k <;> simp [hj, Matrix.updateRow_ne]
   have hrowu : (PaperLib.Derivation.wronskianMatrix D (Function.update f k u))ᵀ.updateRow k
-      (fun i : Fin n ↦ (D : A → A)^[i.1] u) =
+      (fun i : Fin n ↦ (D : A → A)^[i.val] u) =
       (PaperLib.Derivation.wronskianMatrix D (Function.update f k u))ᵀ := by
     ext j i; by_cases hj : j = k <;> simp [hj, Matrix.updateRow_ne]
   have hrowv : (PaperLib.Derivation.wronskianMatrix D (Function.update f k u))ᵀ.updateRow k
-      (fun i : Fin n ↦ (D : A → A)^[i.1] v) =
+      (fun i : Fin n ↦ (D : A → A)^[i.val] v) =
       (PaperLib.Derivation.wronskianMatrix D (Function.update f k v))ᵀ := by
     ext j i; by_cases hj : j = k <;> simp [hj, Matrix.updateRow_ne]
   rw [hrow, Matrix.det_updateRow_add, hrowu, hrowv]
@@ -270,7 +273,7 @@ private theorem wronskian_diagonal_smul {R A : Type*} [CommRing R] [CommRing A] 
   rw [hmat, D.wronskian_sum_smul, Matrix.det_diagonal]
 
 private def mixTuple {α : Type*} {n : ℕ} (q base : Fin n → α) (k : ℕ) (j : Fin n) : α :=
-  if j.1 < k then q j else base j
+  if j.val < k then q j else base j
 
 private theorem wronskian_mixTuple_succ_sub {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
     (D : Derivation R A A) {n : ℕ} (q base : Fin n → A) {k : ℕ} (hk : k + 1 ≤ n) :
@@ -283,8 +286,8 @@ private theorem wronskian_mixTuple_succ_sub {R A : Type*} [CommRing R] [CommRing
     ext j
     by_cases hj : j = kFin
     · subst hj; simp [mixTuple, kFin]
-    · have hj1 : j.1 ≠ k := fun h ↦ hj (Fin.ext h)
-      simp [mixTuple, Function.update_of_ne hj, show j.1 < k + 1 ↔ j.1 < k by omega]
+    · have hj1 : j.val ≠ k := fun h ↦ hj (Fin.ext h)
+      simp [mixTuple, Function.update_of_ne hj, show j.val < k + 1 ↔ j.val < k by omega]
   have hmix_k :
       mixTuple q base k = Function.update (mixTuple q base k) kFin (base kFin) := by
     ext j; by_cases hj : j = kFin <;> simp [mixTuple, kFin, hj]
@@ -976,10 +979,10 @@ theorem exists_C_ne_zero_wronskian_iff {n : ℕ}
         intro j
         have hcoeff := congrArg (fun f : K[T;T⁻¹] ↦ f.coeff (r j)) ha
         have hsum : (∑ k : Fin n, a k • (T (r k) : K[T;T⁻¹])).coeff (r j) = a j := by
-          rw [AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+          rw [AddMonoidAlgebra.coeff_sum, sum_apply]
           refine (Finset.sum_eq_single j (fun k _ hkj ↦ ?_)
             (fun hj_mem ↦ absurd (Finset.mem_univ j) hj_mem)).trans ?_
-          · rw [smul_eq_C_mul, coeff_C_mul, T_apply, ite_eq_right (hr_inj.ne hkj), mul_zero]
+          · rw [smul_eq_C_mul, coeff_C_mul, T_apply, ite_eq_right (hr_inj.ne hkj.symm), mul_zero]
           · rw [smul_eq_C_mul, coeff_C_mul, T_apply, ite_eq_left rfl, mul_one]
         exact hsum.symm.trans hcoeff
       rw [← ha]; exact Finset.sum_congr rfl fun j _ ↦ by rw [ha_eq j, smul_eq_C_mul]
@@ -1103,8 +1106,8 @@ theorem exists_char_two_laurent_constant_wronskian_not_span :
     have h2 := congrArg (fun f : (ZMod 2)[T;T⁻¹] ↦ f.coeff 2) hc
     have h0 := congrArg (fun f : (ZMod 2)[T;T⁻¹] ↦ f.coeff 0) hc
     simp only [p, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_fin_one, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, smul_eq_C_mul,
-      coeff_C_mul, T_apply, coeff_one, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero,
+      Matrix.cons_val_fin_one, AddMonoidAlgebra.coeff_add, add_apply, smul_eq_C_mul,
+      coeff_C_mul, T_apply, coeff_one, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero,
       Pi.zero_apply] at h2 h0
     fin_cases i
     · simpa using h2
@@ -1126,12 +1129,12 @@ theorem exists_char_two_laurent_constant_wronskian_not_span :
       hspan ▸ Submodule.subset_span ⟨1, rfl⟩
     obtain ⟨a, ha⟩ := (Submodule.mem_span_range_iff_exists_fun (ZMod 2)).mp h1_mem
     have ha0 := congrArg (fun f : (ZMod 2)[T;T⁻¹] ↦ f.coeff 0) ha
-    simp only [Fin.sum_univ_two, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, smul_eq_C_mul,
+    simp only [Fin.sum_univ_two, AddMonoidAlgebra.coeff_add, add_apply, smul_eq_C_mul,
       coeff_C_mul, T_apply, coeff_one, ↓reduceIte] at ha0
     have hr0_or : r 0 = 0 ∨ r 1 = 0 := by
       by_contra! hne
       rcases hne with ⟨hr0, hr1⟩
-      rw [ite_eq_right hr0, ite_eq_right hr1, mul_zero, mul_zero, add_zero] at ha0
+      rw [ite_eq_right hr0.symm, ite_eq_right hr1.symm, mul_zero, mul_zero, add_zero] at ha0
       exact zero_ne_one ha0
     have hr_ne_two : r 0 ≠ 2 ∧ r 1 ≠ 2 := by
       simp only [Fin.sum_univ_two] at hr_sum
@@ -1143,8 +1146,8 @@ theorem exists_char_two_laurent_constant_wronskian_not_span :
     obtain ⟨b, hb⟩ := (Submodule.mem_span_range_iff_exists_fun (ZMod 2)).mp hp0_mem
     have hb2 := congrArg (fun f : (ZMod 2)[T;T⁻¹] ↦ f.coeff 2) hb
     simp only [p, Matrix.cons_val_zero, Fin.sum_univ_two, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, smul_eq_C_mul, coeff_C_mul, T_apply,
-      ite_eq_right hr_ne_two.1, ite_eq_right hr_ne_two.2, mul_zero, add_zero] at hb2
+      add_apply, smul_eq_C_mul, coeff_C_mul, T_apply,
+      ite_eq_right hr_ne_two.1.symm, ite_eq_right hr_ne_two.2.symm, mul_zero, add_zero] at hb2
     norm_num at hb2
 
 end LaurentPolynomial

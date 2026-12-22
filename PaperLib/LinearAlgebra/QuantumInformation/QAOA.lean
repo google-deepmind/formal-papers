@@ -48,6 +48,12 @@ of the Quantum Approximate Optimization Algorithm (QAOA) on `QubitSpace n`.
   `QuantumInformation.qaoaEnergy`, `QuantumInformation.le_qaoaEnergy`,
   `QuantumInformation.exists_ground_ket_le_qaoaEnergy`:
   general depth-$p$ QAOA circuits, state preparation, energy expectation, and Rayleigh–Ritz bounds.
+
+## References
+
+* Ching-Yi Lai, Pei-Hao Liou, Yingkai Ouyang, *Fault-Tolerant Quantum Error Correction for
+  Constant-Excitation Stabilizer Codes under Coherent Noise*, arXiv:2507.10395 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

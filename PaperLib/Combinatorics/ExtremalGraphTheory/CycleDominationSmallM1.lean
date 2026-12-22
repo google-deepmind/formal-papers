@@ -116,17 +116,17 @@ theorem card_low_deg_le_one_of_M_le_one [Fintype V] [DecidableEq V]
     have huK' : u ∈ ((K : Set V)ᶜ : Set V) := fun h ↦ huK h
     obtain ⟨p⟩ := hconn ⟨w, hwK⟩ ⟨u, huK'⟩
     have hstay : ∀ (a b : ((K : Set V)ᶜ : Set V)) (q : (B.induce ((K : Set V)ᶜ : Set V)).Walk a b),
-        a.1 ∈ WD \ R → b.1 ∈ WD \ R := by
+        a.val ∈ WD \ R → b.val ∈ WD \ R := by
       intro a b q
       induction q with
       | nil => exact id
       | @cons v1 v2 v3 hadj rest ih =>
         intro hv1
-        have hv2_in : v2.1 ∈ WD \ R := by
-          have hv2notK : v2.1 ∉ K := v2.2
-          have hv2UD : v2.1 ∉ UD := fun h ↦ hv2notK (Finset.mem_union_left _ h)
-          have hv2R : v2.1 ∉ R := fun h ↦ hv2notK (Finset.mem_union_right _ h)
-          rcases hWD_nbr_sub v1.1 hv1 v2.1 hadj with hv2D | hv2R'
+        have hv2_in : v2.val ∈ WD \ R := by
+          have hv2notK : v2.val ∉ K := v2.property
+          have hv2UD : v2.val ∉ UD := fun h ↦ hv2notK (Finset.mem_union_left _ h)
+          have hv2R : v2.val ∉ R := fun h ↦ hv2notK (Finset.mem_union_right _ h)
+          rcases hWD_nbr_sub v1.val hv1 v2.val hadj with hv2D | hv2R'
           · exact Finset.mem_sdiff.mpr ⟨Finset.mem_sdiff.mpr ⟨hv2D, hv2UD⟩, hv2R⟩
           · exact (hv2R (Finset.mem_sdiff.mp hv2R').1).elim
         exact ih hv2_in
@@ -243,8 +243,8 @@ private lemma exists_hamiltonian_path_of_add_edge [Fintype V]
     intro u' v' hu' hv' hsum'
     let n := Fintype.card V
     have hn2 : 2 ≤ n := by omega
-    let A : Finset (Fin (n - 1)) := Finset.univ.filter fun j ↦ H.Adj u' (l[j.1]'(by omega))
-    let B : Finset (Fin (n - 1)) := Finset.univ.filter fun j ↦ H.Adj v' (l[j.1 + 1]'(by omega))
+    let A : Finset (Fin (n - 1)) := Finset.univ.filter fun j ↦ H.Adj u' (l[j.val]'(by omega))
+    let B : Finset (Fin (n - 1)) := Finset.univ.filter fun j ↦ H.Adj v' (l[j.val + 1]'(by omega))
     have hidx_fin : idx < n - 1 := by omega
     have hidxA : (⟨idx, hidx_fin⟩ : Fin (n - 1)) ∉ A := fun h ↦ by
       have hadj := (Finset.mem_filter.mp h).2; dsimp only at hadj
@@ -605,7 +605,7 @@ theorem exists_hamiltonian_path_of_clique_closure [Fintype V]
       (∃ u ∈ Y, ∃ v ∈ Y, u ≠ v ∧ e = s(u, v)) ∧ e ∉ H.edgeSet
     by_cases hemp : miss = ∅
     · exact ih H (by change miss.card ≤ m; rw [hemp]; simp) hdeg hP
-    · obtain ⟨e, he⟩ := Finset.nonempty_iff_ne_empty.mpr hemp
+    · obtain ⟨e, he⟩ := Finset.ne_empty_iff_nonempty.mp hemp
       obtain ⟨⟨u, huY, v, hvY, huv, rfl⟩, hnuv⟩ := (Finset.mem_filter.mp he).2
       let H' : SimpleGraph V := H ⊔ SimpleGraph.fromEdgeSet {s(u, v)}
       have hmiss' : (Finset.univ.filter fun e : Sym2 V ↦

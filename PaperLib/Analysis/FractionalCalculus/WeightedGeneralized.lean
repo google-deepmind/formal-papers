@@ -33,6 +33,12 @@ integration by parts, and explicit benchmark and sharpness witnesses.
   `MeasureTheory.rightWeightedGenFracDeriv_rightWeightedGenFracIntegral`,
   `MeasureTheory.integral_mul_leftWeightedGenFracDeriv`,
   `MeasureTheory.integral_mul_rightWeightedGenFracDeriv`.
+
+## References
+
+* Houssine Zine, El Mehdi Lotfi, Delfim F. M. Torres, Noura Yousfi, *A Necessary Optimality
+  Condition for Extended Weighted Generalized Fractional Optimal Control Problems*,
+  arXiv:2312.10086 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -150,14 +156,14 @@ $u \in W^{1, 2}(a, b)$. -/
 theorem memIntervalH1_iff_w1p {a b : ℝ} (hab : a < b) {y : ℝ → ℝ} :
     MemIntervalH1 a b y ↔ ContinuousOn y (Icc a b) ∧
       ∃ u : TauCeti.W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2,
-        ∀ t : Icc a b, TauCeti.W1p.intervalRepresentativeL hab u t = y t.1 := by
+        ∀ t : Icc a b, TauCeti.W1p.intervalRepresentativeL hab u t = y t.val := by
   constructor
   · rintro ⟨hyc, y', hylp, hy'lp, hwd⟩
     refine ⟨hyc, ?_⟩
     let D : ℝ → ℝ →L[ℝ] ℝ := fun t ↦ ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (y' t)
     have hD_lp : MemLp D 2 (volume.restrict (Ioo a b)) := by
       have hm : AEStronglyMeasurable D (volume.restrict (Ioo a b)) :=
-        (ContinuousLinearMap.smulRightL ℝ ℝ ℝ 1).continuous.comp_aestronglyMeasurable
+        (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ 1).continuous.comp_aestronglyMeasurable
           hy'lp.aestronglyMeasurable
       rw [memLp_two_iff_integrable_sq_norm hm]
       exact ((memLp_two_iff_integrable_sq_norm hy'lp.aestronglyMeasurable).1 hy'lp).congr
@@ -170,7 +176,7 @@ theorem memIntervalH1_iff_w1p {a b : ℝ} (hab : a < b) {y : ℝ → ℝ} :
       simpa only [D, ContinuousLinearMap.smulRight_apply, one_apply_eq_self, smul_eq_mul,
         mul_comm v] using hs
     obtain ⟨u, hu, -⟩ := TauCeti.W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn hylp hD_lp hwf
-    let w : C(Icc a b, ℝ) := ⟨fun s ↦ y s.1, hyc.domRestrict⟩
+    let w : C(Icc a b, ℝ) := ⟨fun s ↦ y s.val, hyc.domRestrict⟩
     have heq : TauCeti.W1p.intervalRepresentativeL hab u = w :=
       (TauCeti.W1p.intervalRepresentativeL_eq_iff hab u w).2 <| by
         filter_upwards [hu, ae_restrict_mem measurableSet_Ioo] with s hs hm

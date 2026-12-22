@@ -476,8 +476,8 @@ theorem AssocRel.appRep {hRCA : ModelsRCA0 M₀ 𝒮} {σ τ : SimpleType}
 /-- Partial equivalence relation setoid on self-related associates at type $\sigma$. -/
 @[expose] def ecfSetoid (hRCA : ModelsRCA0 M₀ 𝒮) (σ : SimpleType) :
     Setoid {x : ObjRep M₀ σ // AssocRel hRCA σ x x} where
-  r x y := AssocRel hRCA σ x.1 y.1
-  iseqv := ⟨fun x ↦ x.2, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
+  r x y := AssocRel hRCA σ x.val y.val
+  iseqv := ⟨fun x ↦ x.property, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
 
 /-- Kohlenbach's continuous associate model $\mathsf{ECF}(\mathcal{S})$ as a `TypeStructure`. -/
 @[expose] noncomputable def ecf (hRCA : ModelsRCA0 M₀ 𝒮) : TypeStructure where
@@ -485,12 +485,12 @@ theorem AssocRel.appRep {hRCA : ModelsRCA0 M₀ 𝒮} {σ τ : SimpleType}
   expArith := inferInstance
   carrier σ := Quotient (ecfSetoid hRCA σ)
   natEquiv :=
-    { toFun := Quotient.lift (fun x ↦ x.1) (fun _ _ h ↦ h)
+    { toFun := Quotient.lift (fun x ↦ x.val) (fun _ _ h ↦ h)
       invFun := fun a ↦ ⟦⟨a, rfl⟩⟧
       left_inv := fun x ↦ by induction x using Quotient.ind; rfl
       right_inv := fun _ ↦ rfl }
   app {σ τ} := Quotient.lift₂
-    (fun α x ↦ ⟦⟨appRep α.1 x.1, α.2.appRep x.2⟩⟧)
+    (fun α x ↦ ⟦⟨appRep α.val x.val, α.property.appRep x.property⟩⟧)
     (fun _ _ _ _ hα hx ↦ Quotient.sound (AssocRel.appRep hα hx))
   app_injective {σ τ} f₁ f₂ happ := by
     induction f₁ using Quotient.ind with
@@ -499,24 +499,25 @@ theorem AssocRel.appRep {hRCA : ModelsRCA0 M₀ 𝒮} {σ τ : SimpleType}
       | _ α₂ =>
         apply Quotient.sound
         have hpt : ∀ x : ObjRep M₀ σ, AssocRel hRCA σ x x →
-            AssocRel hRCA τ (appRep α₁.1 x) (appRep α₂.1 x) := fun x hx ↦
+            AssocRel hRCA τ (appRep α₁.val x) (appRep α₂.val x) := fun x hx ↦
           Quotient.exact (congrFun happ ⟦⟨x, hx⟩⟧)
         cases τ with
         | base =>
-          refine ⟨α₁.2.isCodedFun.1, α₂.2.isCodedFun.1, fun x₁ x₂ hx ↦ ?_⟩
+          refine ⟨α₁.property.isCodedFun.1, α₂.property.isCodedFun.1, fun x₁ x₂ hx ↦ ?_⟩
           have hx₁ : AssocRel hRCA σ x₁ x₁ := hx.trans hx.symm
           have hx₂ : AssocRel hRCA σ x₂ x₂ := hx.symm.trans hx
-          obtain ⟨u₁, _, _⟩ := α₁.2.2.2 x₁ x₁ hx₁
-          obtain ⟨u₂, _, _⟩ := α₂.2.2.2 x₂ x₂ hx₂
-          have heq1 : evalAssocBase α₁.1 (streamRep x₁) = evalAssocBase α₂.1 (streamRep x₁) := by
+          obtain ⟨u₁, _, _⟩ := α₁.property.2.2 x₁ x₁ hx₁
+          obtain ⟨u₂, _, _⟩ := α₂.property.2.2 x₂ x₂ hx₂
+          have heq1 : evalAssocBase α₁.val (streamRep x₁) =
+              evalAssocBase α₂.val (streamRep x₁) := by
             have h := hpt x₁ hx₁; dsimp only [appRep] at h; exact h
-          have heq2 : evalAssocBase α₂.1 (streamRep x₁) = evalAssocBase α₂.1 (streamRep x₂) :=
-            (α₂.2.2.2 x₁ x₂ hx).2.2
+          have heq2 : evalAssocBase α₂.val (streamRep x₁) = evalAssocBase α₂.val (streamRep x₂) :=
+            (α₂.property.2.2 x₁ x₂ hx).2.2
           exact ⟨u₁, u₂, heq1.trans heq2⟩
         | arrow τ₁ τ₂ =>
-          refine ⟨α₁.2.isCodedFun.1, α₂.2.isCodedFun.1, fun x₁ x₂ hx ↦ ?_⟩
+          refine ⟨α₁.property.isCodedFun.1, α₂.property.isCodedFun.1, fun x₁ x₂ hx ↦ ?_⟩
           have hx₁ : AssocRel hRCA σ x₁ x₁ := hx.trans hx.symm
-          exact (hpt x₁ hx₁).trans (α₂.2.appRep hx)
+          exact (hpt x₁ hx₁).trans (α₂.property.appRep hx)
 
 @[simp, grind =] theorem ecf_natCarrier (hRCA : ModelsRCA0 M₀ 𝒮) :
     (ecf hRCA).natCarrier = M₀ := rfl
@@ -681,7 +682,7 @@ theorem ecf_ext_appArgs (hRCA : ModelsRCA0 M₀ 𝒮) :
   | _ ⇒ _, _, _, h => (ecf hRCA).ext_app fun x ↦ by
       induction x using Quotient.ind with
       | _ x₀ =>
-        exact ecf_ext_appArgs hRCA fun xs hxs ↦ h (x₀.1, xs) ⟨x₀.2, hxs⟩
+        exact ecf_ext_appArgs hRCA fun xs hxs ↦ h (x₀.val, xs) ⟨x₀.property, hxs⟩
 
 end IteratedApplication
 

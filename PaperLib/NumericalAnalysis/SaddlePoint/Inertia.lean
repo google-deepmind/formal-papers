@@ -91,6 +91,12 @@ singular-value full-row-rank bridges for symmetric saddle-point systems:
   `Matrix.exists_degenerate_on_ker_not_isUnit_fin_two`,
   `Matrix.exists_ic_regularization_rank_deficient_fin_two`,
   `Matrix.exists_singularValues_bridge_fin_two_one`.
+
+## References
+
+* Ming Xu, Stephen Gould, Iman Shames, *Line-Search Filter Differential Dynamic Programming for
+  Optimal Control with Nonlinear Equality Constraints*, arXiv:2504.08278 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -931,7 +937,7 @@ theorem forall_lt_card_le_singularValues_iff_norm_le (A : Matrix n m ℝ) (σ₀
             {i : Fin (Module.finrank ℝ (EuclideanSpace ℝ m)) | (i : ℕ) ≤ k₀} = Set.univ := by
           ext i
           simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
-          have hi : (i : ℕ) < Fintype.card m := hfin ▸ i.2
+          have hi : (i : ℕ) < Fintype.card m := hfin ▸ i.isLt
           omega
         rw [huniv, OrthonormalBasis.spanIndices_eq_span, Set.image_univ,
           ← OrthonormalBasis.coe_toBasis, T.rightSingularBasis.toBasis.span_eq]

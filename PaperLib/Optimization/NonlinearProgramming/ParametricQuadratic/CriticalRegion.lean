@@ -87,6 +87,9 @@ $$\min_{z \in \mathbb{R}^{\iota_z}} \; \tfrac{1}{2} z^\top P z + (F x + c)^\top 
   DOI `10.1016/S0005-1098(02)00250-9`.
 - F. Borrelli, A. Bemporad, M. Morari, *Predictive Control for Linear and Hybrid Systems*,
   Cambridge University Press, 2017, DOI `10.1017/9781139061759`.
+* Marsalis Gibson, Yiling You, Alexandre Bayen, *Parallel Network Flow Allocation in Repeated
+  Routing Games via LQR Optimal Control*, arXiv:2112.14888 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -110,7 +113,7 @@ theorem exists_linearIndependent_sub_nonneg_sum_eq {ιq E : Type*} [Fintype ιq]
     [AddCommGroup E] [Module ℝ E] {v : ιq → E} {lam : ιq → ℝ} {w : E}
     (hlam : ∀ i, 0 ≤ lam i) (hsum : ∑ i, lam i • v i = w) :
     ∃ (A : Finset ιq) (μ : ιq → ℝ),
-      LinearIndependent ℝ (fun i : A ↦ v i.1) ∧
+      LinearIndependent ℝ (fun i : A ↦ v i.val) ∧
       (∀ i, 0 ≤ μ i) ∧
       (∀ i, i ∉ A → μ i = 0) ∧
       (∀ i ∈ A, 0 < lam i) ∧
@@ -123,13 +126,13 @@ theorem exists_linearIndependent_sub_nonneg_sum_eq {ιq E : Type*} [Fintype ιq]
     have hS_iff : ∀ i, i ∈ S ↔ 0 < lam i := fun i ↦ by simp [S]
     have hlam_zero : ∀ i, i ∉ S → lam i = 0 := fun i hi ↦
       le_antisymm (not_lt.mp fun hlt ↦ hi ((hS_iff i).mpr hlt)) (hlam i)
-    by_cases hli : LinearIndependent ℝ (fun i : S ↦ v i.1)
+    by_cases hli : LinearIndependent ℝ (fun i : S ↦ v i.val)
     · refine ⟨S, lam, hli, hlam, hlam_zero, fun i hi ↦ (hS_iff i).mp hi, ?_⟩
       rw [← hsum]
       exact Finset.sum_subset (Finset.subset_univ S) fun i _ hi ↦ by rw [hlam_zero i hi, zero_smul]
     · rw [Fintype.not_linearIndependent_iff] at hli
       obtain ⟨α, hαsum, i₀, hi₀⟩ := hli
-      have hα_pos : ∃ β : S → ℝ, ∑ i : S, β i • v i.1 = 0 ∧ ∃ i : S, 0 < β i := by
+      have hα_pos : ∃ β : S → ℝ, ∑ i : S, β i • v i.val = 0 ∧ ∃ i : S, 0 < β i := by
         rcases lt_or_gt_of_ne hi₀ with hlt | hgt
         · exact ⟨-α, by simp only [Pi.neg_apply, neg_smul, Finset.sum_neg_distrib, hαsum, neg_zero],
             i₀, neg_pos.mpr hlt⟩
@@ -145,7 +148,8 @@ theorem exists_linearIndependent_sub_nonneg_sum_eq {ιq E : Type*} [Fintype ιq]
         rw [h1, ← Finset.sum_coe_sort S fun i ↦ k i • v i]
         simpa [k] using hβsum
       obtain ⟨t, _ht, hlam', hss⟩ := TauCeti.exists_pos_sub_smul_nonneg_support_ssubset
-        (c := lam) (k := k) hlam (Set.toFinite _) hk_supp ⟨i₁.1, by simpa [k, i₁.2] using hi₁⟩
+        (c := lam) (k :=
+            k) hlam (Set.toFinite _) hk_supp ⟨i₁.val, by simpa [k, i₁.property] using hi₁⟩
       let lam' : ιq → ℝ := lam - t • k
       have hlam'_sum : ∑ i, lam' i • v i = w := by
         have h1 : ∑ i, lam' i • v i = (∑ i, lam i • v i) - t • ∑ i, k i • v i := by
@@ -186,40 +190,40 @@ lemma activeRows_def (G : Matrix ιq ιz ℝ) (A : Finset ιq) :
 
 @[simp, grind =]
 lemma activeRows_apply (G : Matrix ιq ιz ℝ) (A : Finset ιq) (i : A) (j : ιz) :
-    activeRows G A i j = G i.1 j := by rfl
+    activeRows G A i j = G i.val j := by rfl
 
 /-- Subvector of `v : ιq → ℝ` obtained by restricting to the coordinates indexed by `A : Finset ιq`.
 -/
 def activeVec (v : ιq → ℝ) (A : Finset ιq) : A → ℝ :=
-  fun i ↦ v i.1
+  fun i ↦ v i.val
 
 /-- Definitional unfolding of `PaperLib.Optimization.activeVec`. -/
 lemma activeVec_def (v : ιq → ℝ) (A : Finset ιq) :
-    activeVec v A = fun i ↦ v i.1 := by rfl
+    activeVec v A = fun i ↦ v i.val := by rfl
 
 @[simp, grind =]
 lemma activeVec_apply (v : ιq → ℝ) (A : Finset ιq) (i : A) :
-    activeVec v A i = v i.1 := by rfl
+    activeVec v A i = v i.val := by rfl
 
 /-- Linear independence of the constraint rows of `G` indexed by `A : Finset ιq` in `ιz → ℝ`. -/
 def IsLinearIndepActiveSet (G : Matrix ιq ιz ℝ) (A : Finset ιq) : Prop :=
-  LinearIndependent ℝ (fun i : A ↦ G i.1)
+  LinearIndependent ℝ (fun i : A ↦ G i.val)
 
 /-- Definitional unfolding of `PaperLib.Optimization.IsLinearIndepActiveSet`. -/
 lemma isLinearIndepActiveSet_def (G : Matrix ιq ιz ℝ) (A : Finset ιq) :
-    IsLinearIndepActiveSet G A = LinearIndependent ℝ (fun i : A ↦ G i.1) := by rfl
+    IsLinearIndepActiveSet G A = LinearIndependent ℝ (fun i : A ↦ G i.val) := by rfl
 
 @[simp, grind =]
 lemma isLinearIndepActiveSet_iff {G : Matrix ιq ιz ℝ} {A : Finset ιq} :
-    IsLinearIndepActiveSet G A ↔ LinearIndependent ℝ (fun i : A ↦ G i.1) := by exact Iff.rfl
+    IsLinearIndepActiveSet G A ↔ LinearIndependent ℝ (fun i : A ↦ G i.val) := by exact Iff.rfl
 
 private lemma activeRows_mulVec_apply [Fintype ιz] (G : Matrix ιq ιz ℝ) (A : Finset ιq)
     (z : ιz → ℝ) (i : A) :
-    (activeRows G A *ᵥ z) i = (G *ᵥ z) i.1 := rfl
+    (activeRows G A *ᵥ z) i = (G *ᵥ z) i.val := rfl
 
 private lemma transpose_activeRows_mulVec_eq_sum (G : Matrix ιq ιz ℝ) (A : Finset ιq)
     (u : A → ℝ) :
-    (activeRows G A)ᵀ *ᵥ u = ∑ i : A, u i • G i.1 := by
+    (activeRows G A)ᵀ *ᵥ u = ∑ i : A, u i • G i.val := by
   ext j
   simp only [mulVec, dotProduct, transpose_apply, activeRows_apply, Finset.sum_apply,
     Pi.smul_apply, smul_eq_mul]
@@ -594,7 +598,7 @@ theorem activePrimal_eq_of_mem_criticalRegion [Finite ιq] {P : Matrix ιz ιz �
     have hsub : ∑ i : ιq, lamHat i • G i = ∑ i ∈ A, lamHat i • G i :=
       (Finset.sum_subset (Finset.subset_univ A) fun i _ hi ↦ by simp [lamHat, hi]).symm
     rw [hsub, ← Finset.sum_coe_sort A fun i ↦ lamHat i • G i]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [lamHat, i.2]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp [lamHat, i.property]
   have hPdet : IsUnit P.det := P.isUnit_iff_isUnit_det.mp hP.isUnit
   have hstat : (F *ᵥ x + c) + P *ᵥ zA + Gᵀ *ᵥ lamHat = 0 := by
     rw [hG_lam]
@@ -647,7 +651,7 @@ theorem exists_mem_criticalRegion_of_mem_mpqpFeasibleParams [Finite ιq]
     exists_linearIndependent_sub_nonneg_sum_eq hkkt.lam_nonneg hsum
   have hGA_μ : (activeRows G A)ᵀ *ᵥ activeVec μ A = Gᵀ *ᵥ lam := by
     rw [transpose_activeRows_mulVec_eq_sum]
-    have hcoe : (∑ i : A, activeVec μ A i • G i.1) = ∑ i ∈ A, μ i • G i :=
+    have hcoe : (∑ i : A, activeVec μ A i • G i.val) = ∑ i ∈ A, μ i • G i :=
       Finset.sum_coe_sort A fun i ↦ μ i • G i
     rw [hcoe, hμ_sum]
   have hPdet : IsUnit P.det := P.isUnit_iff_isUnit_det.mp hP.isUnit
@@ -659,11 +663,11 @@ theorem exists_mem_criticalRegion_of_mem_mpqpFeasibleParams [Finite ιq]
     rwa [mulVec_mulVec, Matrix.nonsing_inv_mul P hPdet, one_mulVec, mulVec_neg] at hmul
   have hGA_z : activeRows G A *ᵥ z = activeVec W A + activeRows S A *ᵥ x := by
     ext i
-    have hcomp := hkkt.comp_slack i.1
-    have hpos : 0 < lam i.1 := hA_lam_pos i.1 i.2
-    have hzero : (G *ᵥ z) i.1 - (W + S *ᵥ x) i.1 = 0 :=
+    have hcomp := hkkt.comp_slack i.val
+    have hpos : 0 < lam i.val := hA_lam_pos i.val i.property
+    have hzero : (G *ᵥ z) i.val - (W + S *ᵥ x) i.val = 0 :=
       (mul_eq_zero.mp hcomp).resolve_left hpos.ne'
-    have h1 : (G *ᵥ z) i.1 = W i.1 + (S *ᵥ x) i.1 := sub_eq_zero.mp hzero
+    have h1 : (G *ᵥ z) i.val = W i.val + (S *ᵥ x) i.val := sub_eq_zero.mp hzero
     simpa [activeRows_mulVec_apply, activeVec_apply] using h1
   have hH : (activeSchur P G A).PosDef := posDef_activeSchur hP hAli
   have hHdet : IsUnit (activeSchur P G A).det :=
@@ -696,7 +700,7 @@ theorem exists_mem_criticalRegion_of_mem_mpqpFeasibleParams [Finite ιq]
     rw [activePrimal_def, ← hμA_eq, ← hz_eq]
   refine ⟨A, hAli, mem_criticalRegion_iff.mpr ⟨?_, fun i ↦ ?_⟩⟩
   · rw [hz_active, isMPQPFeasible_def]; exact hkkt.feasible
-  · rw [← hμA_eq]; exact hμ_nn i.1
+  · rw [← hμA_eq]; exact hμ_nn i.val
 
 /-- **Bemporad–Morari–Dua–Pistikopoulos finite polyhedral cover**: under `P.PosDef` (without LICQ
 or nondegeneracy), the feasible parameter set `mpqpFeasibleParams G W S` is the exact finite union
@@ -705,10 +709,10 @@ theorem mpqpFeasibleParams_eq_iUnion_criticalRegion [Finite ιq]
     {P : Matrix ιz ιz ℝ} (hP : P.PosDef)
     (F : Matrix ιz ιx ℝ) (c : ιz → ℝ) (G : Matrix ιq ιz ℝ) (W : ιq → ℝ) (S : Matrix ιq ιx ℝ) :
     mpqpFeasibleParams G W S =
-      ⋃ A : {A : Finset ιq // IsLinearIndepActiveSet G A}, criticalRegion P F c G W S A.1 := by
+      ⋃ A : {A : Finset ιq // IsLinearIndepActiveSet G A}, criticalRegion P F c G W S A.val := by
   ext x
   rw [Set.mem_iUnion]
-  refine ⟨fun hx ↦ ?_, fun ⟨A, hA⟩ ↦ criticalRegion_subset_mpqpFeasibleParams P F c G W S A.1 hA⟩
+  refine ⟨fun hx ↦ ?_, fun ⟨A, hA⟩ ↦ criticalRegion_subset_mpqpFeasibleParams P F c G W S A.val hA⟩
   obtain ⟨A, hAli, hmem⟩ := exists_mem_criticalRegion_of_mem_mpqpFeasibleParams hP F c G W S hx
   exact ⟨⟨A, hAli⟩, hmem⟩
 
@@ -768,13 +772,13 @@ theorem isPiecewiseAffineOn_mpqpOptSol [Finite ιq] {P : Matrix ιz ιz ℝ} (hP
   let _ := Fintype.ofFinite ιq
   refine TauCeti.isPiecewiseAffineOn_of_finite
     (ι := {A : Finset ιq // IsLinearIndepActiveSet G A})
-    (C := fun A ↦ criticalRegion P F c G W S A.1)
-    (A := fun A ↦ activePrimalAffineMap P F c G W S A.1)
-    (fun A ↦ isConvexPolyhedron_criticalRegion P F c G W S A.1)
+    (C := fun A ↦ criticalRegion P F c G W S A.val)
+    (A := fun A ↦ activePrimalAffineMap P F c G W S A.val)
+    (fun A ↦ isConvexPolyhedron_criticalRegion P F c G W S A.val)
     (by rw [mpqpFeasibleParams_eq_iUnion_criticalRegion hP F c G W S])
     (fun A x hx ↦ ?_)
   rw [activePrimalAffineMap_apply]
-  exact mpqpOptSol_eq_activePrimal_of_mem_criticalRegion hP A.2 hx.2
+  exact mpqpOptSol_eq_activePrimal_of_mem_criticalRegion hP A.property hx.2
 
 /-- **Continuity of the mpQP optimizer**: under `P.PosDef` (without LICQ or nondegeneracy),
 `mpqpOptSol P F c G W S` is continuous on `mpqpFeasibleParams G W S`. -/
@@ -796,16 +800,16 @@ theorem isPiecewiseQuadraticOn_mpqpVal [Finite ιq] {P : Matrix ιz ιz ℝ} (hP
   let d (A : Finset ιq) := activePrimalOffset P c G W A
   refine isPiecewiseQuadraticOn_of_finite
     (α := {A : Finset ιq // IsLinearIndepActiveSet G A})
-    (C := fun A ↦ criticalRegion P F c G W S A.1)
-    (H := fun A ↦ (M A.1)ᵀ * P * M A.1 + (M A.1)ᵀ * F + Fᵀ * M A.1 + Y)
-    (q := fun A ↦ (M A.1)ᵀ *ᵥ (P *ᵥ d A.1) + (M A.1)ᵀ *ᵥ c + Fᵀ *ᵥ d A.1)
-    (d := fun A ↦ (1 / 2 : ℝ) * (d A.1 ⬝ᵥ (P *ᵥ d A.1)) + c ⬝ᵥ d A.1)
-    (fun A ↦ isConvexPolyhedron_criticalRegion P F c G W S A.1)
+    (C := fun A ↦ criticalRegion P F c G W S A.val)
+    (H := fun A ↦ (M A.val)ᵀ * P * M A.val + (M A.val)ᵀ * F + Fᵀ * M A.val + Y)
+    (q := fun A ↦ (M A.val)ᵀ *ᵥ (P *ᵥ d A.val) + (M A.val)ᵀ *ᵥ c + Fᵀ *ᵥ d A.val)
+    (d := fun A ↦ (1 / 2 : ℝ) * (d A.val ⬝ᵥ (P *ᵥ d A.val)) + c ⬝ᵥ d A.val)
+    (fun A ↦ isConvexPolyhedron_criticalRegion P F c G W S A.val)
     (by rw [mpqpFeasibleParams_eq_iUnion_criticalRegion hP F c G W S])
     (fun A x hx ↦ ?_)
-  rw [mpqpVal_def, mpqpOptSol_eq_activePrimal_of_mem_criticalRegion hP A.2 hx.2,
+  rw [mpqpVal_def, mpqpOptSol_eq_activePrimal_of_mem_criticalRegion hP A.property hx.2,
     activePrimal_eq_affine]
-  exact mpqpObj_affine_eq_quadFormFun (isSymm_of_posDef_crit hP) F c Y (M A.1) (d A.1) x
+  exact mpqpObj_affine_eq_quadFormFun (isSymm_of_posDef_crit hP) F c Y (M A.val) (d A.val) x
 
 /-- **Continuity of the mpQP value function**: under `P.PosDef` (without LICQ or nondegeneracy),
 `mpqpVal P F c Y G W S` is continuous on `mpqpFeasibleParams G W S`. -/
@@ -915,7 +919,7 @@ private theorem criticalRegions_box1D_witness :
     have hprimal : activePrimal P F c G W S ∅ x = x := by
       ext j; fin_cases j; simp [activePrimal_def, P, F, c, mulVec, dotProduct]
     rw [hprimal, isMPQPFeasible_box1D_iff]
-    exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, fun i ↦ (Finset.notMem_empty i.1 i.2).elim⟩⟩
+    exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, fun i ↦ (Finset.notMem_empty i.val i.property).elim⟩⟩
   · ext x
     rw [mem_criticalRegion_iff]
     have hschur : activeSchur P G {0} = 1 := by
@@ -983,7 +987,7 @@ private theorem mpqpOptSol_nonLICQ_duplicate_witness :
   intro P F c G W S
   have hnotLI : ¬ IsLinearIndepActiveSet G Finset.univ := by
     rw [isLinearIndepActiveSet_iff, Fintype.not_linearIndependent_iff]
-    refine ⟨fun i ↦ if i.1 = 0 then (1 : ℝ) else -1, ?_, ⟨0, Finset.mem_univ 0⟩, by norm_num⟩
+    refine ⟨fun i ↦ if i.val = 0 then (1 : ℝ) else -1, ?_, ⟨0, Finset.mem_univ 0⟩, by norm_num⟩
     ext j; fin_cases j; simp [Fin.sum_univ_two, G]
   have hfeas : mpqpFeasibleParams G W S = Set.univ := by
     ext x; simp only [mem_mpqpFeasibleParams_iff, isMPQPFeasible_iff, Set.mem_univ, iff_true]

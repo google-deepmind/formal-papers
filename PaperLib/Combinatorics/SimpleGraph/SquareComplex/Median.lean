@@ -919,8 +919,8 @@ theorem not_isMedianGraph_cornerCubeThree :
   let v010 : { x : Fin 3 → Bool // x ≠ fun _ ↦ true } :=
     ⟨fun i ↦ decide (i = 1), fun h ↦ Bool.false_ne_true (congrFun h 0)⟩
   have mkAdj : ∀ (a b : { x : Fin 3 → Bool // x ≠ fun _ ↦ true }) (k : Fin 3),
-      flipBit a.1 k = b.1 → cornerCubeThree.oneSkeleton.Adj a b := fun a b k hk ↦
-    ⟨⟨a.1, k, a.2, hk.symm ▸ b.2⟩, rfl, Subtype.ext hk⟩
+      flipBit a.val k = b.val → cornerCubeThree.oneSkeleton.Adj a b := fun a b k hk ↦
+    ⟨⟨a.val, k, a.property, hk.symm ▸ b.property⟩, rfl, Subtype.ext hk⟩
   have dist2 : ∀ (a b c : { x : Fin 3 → Bool // x ≠ fun _ ↦ true }),
       cornerCubeThree.oneSkeleton.Adj a c → cornerCubeThree.oneSkeleton.Adj c b →
       a ≠ b → ¬ cornerCubeThree.oneSkeleton.Adj a b →
@@ -937,10 +937,10 @@ theorem not_isMedianGraph_cornerCubeThree :
       hna (_root_.SimpleGraph.dist_eq_one_iff_adj.mp h1)
     omega
   have noAdj : ∀ (a b : { x : Fin 3 → Bool // x ≠ fun _ ↦ true }) (i j : Fin 3),
-      i ≠ j → a.1 i ≠ b.1 i → a.1 j ≠ b.1 j → ¬ cornerCubeThree.oneSkeleton.Adj a b := by
+      i ≠ j → a.val i ≠ b.val i → a.val j ≠ b.val j → ¬ cornerCubeThree.oneSkeleton.Adj a b := by
     rintro a b i j hij hi hj ⟨⟨x, k, _, _⟩, hs, ht⟩
-    have hx : x = a.1 := congrArg Subtype.val hs
-    have hfb : flipBit a.1 k = b.1 := hx ▸ congrArg Subtype.val ht
+    have hx : x = a.val := congrArg Subtype.val hs
+    have hfb : flipBit a.val k = b.val := hx ▸ congrArg Subtype.val ht
     by_cases hki : k = i
     · subst hki; exact hj (by rw [← hfb]; exact (Function.update_of_ne hij.symm _ _).symm)
     · exact hi (by rw [← hfb]; exact (Function.update_of_ne (Ne.symm hki) _ _).symm)
@@ -969,10 +969,10 @@ theorem not_isMedianGraph_cornerCubeThree :
     (show cornerCubeThree.oneSkeleton.dist v101 m = 1 by omega)
   obtain ⟨⟨x₃, k₃, _, _⟩, hs₃, ht₃⟩ := _root_.SimpleGraph.dist_eq_one_iff_adj.mp
     (show cornerCubeThree.oneSkeleton.dist v110 m = 1 by omega)
-  have hm₁ : flipBit v011.1 k₁ = m.1 := (congrArg Subtype.val hs₁) ▸ (congrArg Subtype.val ht₁)
-  have hm₂ : flipBit v101.1 k₂ = m.1 := (congrArg Subtype.val hs₂) ▸ (congrArg Subtype.val ht₂)
-  have hm₃ : flipBit v110.1 k₃ = m.1 := (congrArg Subtype.val hs₃) ▸ (congrArg Subtype.val ht₃)
-  have hm_all : m.1 = fun _ ↦ true := by
+  have hm₁ : flipBit v011.val k₁ = m.val := (congrArg Subtype.val hs₁) ▸ (congrArg Subtype.val ht₁)
+  have hm₂ : flipBit v101.val k₂ = m.val := (congrArg Subtype.val hs₂) ▸ (congrArg Subtype.val ht₂)
+  have hm₃ : flipBit v110.val k₃ = m.val := (congrArg Subtype.val hs₃) ▸ (congrArg Subtype.val ht₃)
+  have hm_all : m.val = fun _ ↦ true := by
     have h0 := congrFun (hm₁.trans hm₂.symm)
     have h1 := congrFun (hm₁.trans hm₃.symm)
     have hk₁ : k₁ = 0 := by
@@ -990,7 +990,7 @@ theorem not_isMedianGraph_cornerCubeThree :
         · exact absurd (h0 0) (by decide)
     subst hk₁
     ext i; rw [← hm₁]; fin_cases i <;> decide
-  exact m.2 hm_all
+  exact m.property hm_all
 
 end Witnesses
 end SquareComplex

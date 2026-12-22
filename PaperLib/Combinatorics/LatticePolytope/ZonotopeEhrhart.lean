@@ -45,6 +45,11 @@ multiplicativity, and concrete planar and segment benchmark witnesses under stan
   `LatticePolytope.ehrCount_zonotope_blockDiag`, `LatticePolytope.unitSegment`,
   `LatticePolytope.ehrCount_unitSegment`, `LatticePolytope.shearParallelogram`,
   `LatticePolytope.shearParallelogram_minorGcd`, `LatticePolytope.ehrCount_shearParallelogram`.
+
+## References
+
+* Eleon Bach, Matthias Beck, Sophie Rehberg, *Acyclotopes and Tocyclotopes*, arXiv:2409.15227
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -203,7 +208,7 @@ private lemma minorGcd_empty_rows {α γ : Type*} [Fintype α] [DecidableEq α] 
 @[simp]
 theorem submatrixMinorGcd_empty {n m : ℕ} (A : Matrix (Fin n) (Fin m) ℤ) :
     A.submatrixMinorGcd ∅ = 1 :=
-  minorGcd_empty_rows ⟨fun x ↦ Finset.notMem_empty x.1 x.2⟩ _
+  minorGcd_empty_rows ⟨fun x ↦ Finset.notMem_empty x.val x.property⟩ _
 
 /-- For a singleton column subset `{j}`, `A.submatrixMinorGcd {j}` equals the greatest common
 divisor of the absolute values of the entries in column `j`. -/
@@ -217,7 +222,8 @@ theorem submatrixMinorGcd_singleton {n m : ℕ} (A : Matrix (Fin n) (Fin m) ℤ)
     refine Finset.dvd_gcd fun i _ ↦ ?_
     let e : ({j} : Finset (Fin m)) ↪ Fin n :=
       ⟨fun _ ↦ i, fun a b _ ↦
-        Subtype.ext ((Finset.mem_singleton.mp a.2).trans (Finset.mem_singleton.mp b.2).symm)⟩
+        Subtype.ext ((Finset.mem_singleton.mp a.property).trans
+            (Finset.mem_singleton.mp b.property).symm)⟩
     have he0 : e default = i := rfl
     simpa [M, Matrix.det_unique, he0] using Int.natAbs_dvd_natAbs.mpr (Matrix.minorGcd_dvd M e)
   have hdvd2 : g ∣ M.minorGcd.natAbs := by
@@ -244,7 +250,7 @@ theorem submatrixMinorGcd_unit_mul {n m : ℕ} (U : GL (Fin n) ℤ)
 `A.submatrixMinorGcd F` is strictly positive. -/
 theorem submatrixMinorGcd_pos_of_linearIndependent {n m : ℕ}
     (A : Matrix (Fin n) (Fin m) ℤ) {F : Finset (Fin m)}
-    (hF : LinearIndependent ℝ (fun j : F ↦ (fun i ↦ (A i j.1 : ℝ)))) :
+    (hF : LinearIndependent ℝ (fun j : F ↦ (fun i ↦ (A i j.val : ℝ)))) :
     0 < A.submatrixMinorGcd F := by
   rw [submatrixMinorGcd_def]
   let M : Matrix F (Fin n) ℤ := (A.submatrix id (Subtype.val : F → Fin m))ᵀ
@@ -257,16 +263,16 @@ submatrix on columns in $F$ listed in increasing order. -/
 theorem submatrixMinorGcd_eq_natAbs_det {n m : ℕ}
     (A : Matrix (Fin n) (Fin m) ℤ) {F : Finset (Fin m)} (hcard : F.card = n) :
     A.submatrixMinorGcd F =
-      (A.submatrix id (fun k : Fin n ↦ (F.orderIsoOfFin hcard k).1)).det.natAbs := by
+      (A.submatrix id (fun k : Fin n ↦ (F.orderIsoOfFin hcard k).val)).det.natAbs := by
   rw [submatrixMinorGcd_def]
   let M : Matrix F (Fin n) ℤ := (A.submatrix id (Subtype.val : F → Fin m))ᵀ
   let B : Matrix (Fin n) (Fin n) ℤ :=
-    A.submatrix id (fun k : Fin n ↦ (F.orderIsoOfFin hcard k).1)
+    A.submatrix id (fun k : Fin n ↦ (F.orderIsoOfFin hcard k).val)
   let e₀ : F ≃ Fin n := (F.orderIsoOfFin hcard).symm.toEquiv
   have hM : M = Bᵀ.submatrix e₀ id := by
     ext j i
     have h1 : (F.orderIsoOfFin hcard) (e₀ j) = j := (F.orderIsoOfFin hcard).apply_symm_apply j
-    change A i j.1 = A i ((F.orderIsoOfFin hcard) (e₀ j)).1; rw [h1]
+    change A i j.val = A i ((F.orderIsoOfFin hcard) (e₀ j)).val; rw [h1]
   have hdvd1 : M.minorGcd ∣ B.det := by
     have h0 := Matrix.minorGcd_dvd M e₀.toEmbedding
     have hsub : M.submatrix id e₀.toEmbedding = Bᵀ.submatrix e₀ e₀ := by rw [hM]; rfl
@@ -281,8 +287,8 @@ theorem submatrixMinorGcd_eq_natAbs_det {n m : ℕ}
       have h1 : (F.orderIsoOfFin hcard) (e₀ j₁) = j₁ :=
         (F.orderIsoOfFin hcard).apply_symm_apply j₁
       have h2 : σ (e₀ j₂) = e j₂ := by simp [σ, e₀, e']
-      change A (e j₂) j₁.1 = B (σ (e₀ j₂)) (e₀ j₁); rw [h2]
-      change A (e j₂) j₁.1 = A (e j₂) ((F.orderIsoOfFin hcard) (e₀ j₁)).1; rw [h1]
+      change A (e j₂) j₁.val = B (σ (e₀ j₂)) (e₀ j₁); rw [h2]
+      change A (e j₂) j₁.val = A (e j₂) ((F.orderIsoOfFin hcard) (e₀ j₁)).val; rw [h1]
     rw [hsub, Matrix.det_submatrix_equiv_self, Matrix.det_permute', Matrix.det_transpose]
     exact ⟨(σ.sign : ℤ), mul_comm _ _⟩
   exact Nat.dvd_antisymm (Int.natAbs_dvd_natAbs.mpr hdvd1) (Int.natAbs_dvd_natAbs.mpr hdvd2)
@@ -293,14 +299,14 @@ noncomputable def indepColSubsets {n m : ℕ} (A : Matrix (Fin n) (Fin m) ℤ) :
     Finset (Finset (Fin m)) := by
   classical
   exact Finset.univ.filter fun F : Finset (Fin m) ↦
-    LinearIndependent ℝ (fun j : F ↦ (fun i : Fin n ↦ (A i j.1 : ℝ)))
+    LinearIndependent ℝ (fun j : F ↦ (fun i : Fin n ↦ (A i j.val : ℝ)))
 
 /-- Definitional characterization of `Matrix.indepColSubsets`. -/
 theorem indepColSubsets_def {n m : ℕ} (A : Matrix (Fin n) (Fin m) ℤ) :
     A.indepColSubsets =
       @Finset.filter (Finset (Fin m))
         (fun F : Finset (Fin m) ↦
-          LinearIndependent ℝ (fun j : F ↦ (fun i : Fin n ↦ (A i j.1 : ℝ))))
+          LinearIndependent ℝ (fun j : F ↦ (fun i : Fin n ↦ (A i j.val : ℝ))))
         (fun _ ↦ Classical.propDecidable _) Finset.univ := rfl
 
 /-- Membership criterion for `Matrix.indepColSubsets`: `F ∈ A.indepColSubsets` if and only if
@@ -308,7 +314,7 @@ the columns of $A$ indexed by $F$ are linearly independent over $\mathbb{R}$. -/
 @[simp, grind =]
 theorem mem_indepColSubsets_iff {n m : ℕ} (A : Matrix (Fin n) (Fin m) ℤ) (F : Finset (Fin m)) :
     F ∈ A.indepColSubsets ↔
-      LinearIndependent ℝ (fun j : F ↦ (fun i : Fin n ↦ (A i j.1 : ℝ))) := by
+      LinearIndependent ℝ (fun j : F ↦ (fun i : Fin n ↦ (A i j.val : ℝ))) := by
   classical simp [indepColSubsets]
 
 /-- The empty column subset always belongs to `A.indepColSubsets`. -/
@@ -326,16 +332,16 @@ theorem card_le_of_mem_indepColSubsets {n m : ℕ} {A : Matrix (Fin n) (Fin m) �
 /-- The greatest common divisor (as a natural number) of all $|S| \times |S|$ minors of the matrix
 whose columns are the vectors of a finite subset $S \subseteq \mathbb{Z}^n$. -/
 noncomputable def colSetMinorGcd {n : ℕ} (S : Finset (Fin n → ℤ)) : ℕ :=
-  (Matrix.of (fun (v : S) (i : Fin n) ↦ v.1 i)).minorGcd.natAbs
+  (Matrix.of (fun (v : S) (i : Fin n) ↦ v.val i)).minorGcd.natAbs
 
 /-- Definitional characterization of `Matrix.colSetMinorGcd`. -/
 theorem colSetMinorGcd_def {n : ℕ} (S : Finset (Fin n → ℤ)) :
-    colSetMinorGcd S = (Matrix.of (fun (v : S) (i : Fin n) ↦ v.1 i)).minorGcd.natAbs := rfl
+    colSetMinorGcd S = (Matrix.of (fun (v : S) (i : Fin n) ↦ v.val i)).minorGcd.natAbs := rfl
 
 /-- The empty vector set has `colSetMinorGcd` equal to `1`. -/
 @[simp]
 theorem colSetMinorGcd_empty {n : ℕ} : colSetMinorGcd (∅ : Finset (Fin n → ℤ)) = 1 :=
-  minorGcd_empty_rows ⟨fun x ↦ Finset.notMem_empty x.1 x.2⟩ _
+  minorGcd_empty_rows ⟨fun x ↦ Finset.notMem_empty x.val x.property⟩ _
 
 /-- The Ehrhart polynomial of the integer matrix zonotope $Z(A)$:
 $P_{Z(A)}(X) = \sum_{F \in \mathcal{I}(A)} \gcd(A_F)\, X^{|F|}$. -/
@@ -393,7 +399,7 @@ private lemma det_option_of_row_none {α : Type*} [Fintype α] [DecidableEq α]
   have he_succ : ∀ i : Fin r, e i.succ = some (e₀ i) := fun _ ↦ rfl
   rw [← Matrix.det_submatrix_equiv_self e Q, Matrix.det_succ_row (Q.submatrix e e) 0,
     Fin.sum_univ_succ]
-  have hzero : (∑ i : Fin r, (-1 : R) ^ ((0 : Fin (r + 1)).1 + (i.succ : ℕ)) *
+  have hzero : (∑ i : Fin r, (-1 : R) ^ ((0 : Fin (r + 1)).val + (i.succ : ℕ)) *
       (Q.submatrix e e) 0 i.succ *
       ((Q.submatrix e e).submatrix (Fin.succAbove 0) i.succ.succAbove).det) = 0 := by
     refine Finset.sum_eq_zero fun i _ ↦ ?_
@@ -408,39 +414,39 @@ private lemma det_option_of_row_none {α : Type*} [Fintype α] [DecidableEq α]
       Q (some (e₀ i)) (some (e₀ j))
     rw [Fin.succAbove_zero, he_succ, he_succ]
   rw [hsub, Matrix.det_submatrix_equiv_self]
-  change (-1 : R) ^ ((0 : Fin (r + 1)).1 + (0 : Fin (r + 1)).1) * Q (e 0) (e 0) *
+  change (-1 : R) ^ ((0 : Fin (r + 1)).val + (0 : Fin (r + 1)).val) * Q (e 0) (e 0) *
       (Q.submatrix some some).det = Q none none * (Q.submatrix some some).det
   rw [he0]; simp
 
 private def insertLastEquiv {m : ℕ} (F' : Finset (Fin m)) :
     Option F' ≃ (insert (Fin.last m) (F'.map Fin.castSuccEmb) : Finset (Fin (m + 1))) where
   toFun := Option.elim' ⟨Fin.last m, Finset.mem_insert_self _ _⟩
-    (fun j ↦ ⟨j.1.castSucc, Finset.mem_insert_of_mem (Finset.mem_map_of_mem _ j.2)⟩)
+    (fun j ↦ ⟨j.val.castSucc, Finset.mem_insert_of_mem (Finset.mem_map_of_mem _ j.property)⟩)
   invFun := fun x ↦
-    if hx : x.1 = Fin.last m then none
+    if hx : x.val = Fin.last m then none
     else
-      have hx' : x.1 ∈ F'.map Fin.castSuccEmb := (Finset.mem_insert.mp x.2).resolve_left hx
-      have hlt : (x.1 : ℕ) < m :=
-        lt_of_le_of_ne (Nat.lt_succ_iff.mp x.1.isLt) (Fin.val_ne_of_ne hx)
-      have hj : (⟨x.1, hlt⟩ : Fin m) ∈ F' := by
+      have hx' : x.val ∈ F'.map Fin.castSuccEmb := (Finset.mem_insert.mp x.property).resolve_left hx
+      have hlt : (x.val : ℕ) < m :=
+        lt_of_le_of_ne (Nat.lt_succ_iff.mp x.val.isLt) (Fin.val_ne_of_ne hx)
+      have hj : (⟨x.val, hlt⟩ : Fin m) ∈ F' := by
         rcases Finset.mem_map.mp hx' with ⟨j, hjF, hj_eq⟩
-        exact (Fin.ext (Fin.val_castSucc j ▸ congrArg Fin.val hj_eq) : j = ⟨x.1, hlt⟩) ▸ hjF
-      some ⟨⟨x.1, hlt⟩, hj⟩
+        exact (Fin.ext (Fin.val_castSucc j ▸ congrArg Fin.val hj_eq) : j = ⟨x.val, hlt⟩) ▸ hjF
+      some ⟨⟨x.val, hlt⟩, hj⟩
   left_inv := fun o ↦ by
-    cases o with | none => simp | some j => simp [Fin.castSucc_ne_last j.1]
+    cases o with | none => simp | some j => simp [Fin.castSucc_ne_last j.val]
   right_inv := fun x ↦ by
-    by_cases hx : x.1 = Fin.last m <;> simp [hx, Subtype.ext_iff]
+    by_cases hx : x.val = Fin.last m <;> simp [hx, Subtype.ext_iff]
 
 private def mapCastSuccEquiv {m : ℕ} (F' : Finset (Fin m)) :
     F' ≃ (F'.map Fin.castSuccEmb : Finset (Fin (m + 1))) where
-  toFun j := ⟨j.1.castSucc, Finset.mem_map_of_mem _ j.2⟩
+  toFun j := ⟨j.val.castSucc, Finset.mem_map_of_mem _ j.property⟩
   invFun x :=
-    have hlt : (x.1 : ℕ) < m := by
-      rcases Finset.mem_map.mp x.2 with ⟨j, _, hj_eq⟩; rw [← hj_eq]; exact j.isLt
-    have hj : (⟨x.1, hlt⟩ : Fin m) ∈ F' := by
-      rcases Finset.mem_map.mp x.2 with ⟨j, hjF, hj_eq⟩
-      exact (Fin.ext (Fin.val_castSucc j ▸ congrArg Fin.val hj_eq) : j = ⟨x.1, hlt⟩) ▸ hjF
-    ⟨⟨x.1, hlt⟩, hj⟩
+    have hlt : (x.val : ℕ) < m := by
+      rcases Finset.mem_map.mp x.property with ⟨j, _, hj_eq⟩; rw [← hj_eq]; exact j.isLt
+    have hj : (⟨x.val, hlt⟩ : Fin m) ∈ F' := by
+      rcases Finset.mem_map.mp x.property with ⟨j, hjF, hj_eq⟩
+      exact (Fin.ext (Fin.val_castSucc j ▸ congrArg Fin.val hj_eq) : j = ⟨x.val, hlt⟩) ▸ hjF
+    ⟨⟨x.val, hlt⟩, hj⟩
   left_inv _ := Subtype.ext (Fin.ext rfl)
   right_inv _ := Subtype.ext (Fin.ext rfl)
 
@@ -461,8 +467,8 @@ private lemma filter_not_mem_last_eq_map_castSucc {m : ℕ}
   · rintro ⟨hF, hnot⟩
     let F' : Finset (Fin m) :=
       F.attach.image fun x ↦
-        ⟨x.1, lt_of_le_of_ne (Nat.lt_succ_iff.mp x.1.isLt)
-          (Fin.val_ne_of_ne (fun h ↦ hnot (Eq.subst h x.2)))⟩
+        ⟨x.val, lt_of_le_of_ne (Nat.lt_succ_iff.mp x.val.isLt)
+          (Fin.val_ne_of_ne (fun h ↦ hnot (Eq.subst h x.property)))⟩
     have hF'_eq : F'.map Fin.castSuccEmb = F := by
       ext x
       simp only [Finset.mem_map, Finset.mem_image, Finset.mem_attach, true_and,
@@ -471,7 +477,7 @@ private lemma filter_not_mem_last_eq_map_castSucc {m : ℕ}
         fun hx ↦ ?_⟩
       have hne : x ≠ Fin.last m := fun h ↦ hnot (Eq.subst h hx)
       have hlt : (x : ℕ) < m := lt_of_le_of_ne (Nat.lt_succ_iff.mp x.isLt) (Fin.val_ne_of_ne hne)
-      exact ⟨⟨x.1, hlt⟩, ⟨x, hx, rfl⟩, Fin.ext rfl⟩
+      exact ⟨⟨x.val, hlt⟩, ⟨x, hx, rfl⟩, Fin.ext rfl⟩
     exact ⟨F', (hiff F').mp (hF'_eq ▸ hF), hF'_eq⟩
   · rintro ⟨F', hF', rfl⟩
     exact ⟨(hiff F').mpr hF', notMem_map_castSucc_last F'⟩
@@ -635,14 +641,14 @@ private lemma mem_indepColSubsets_insert_last {k m : ℕ}
     simp only [Matrix.col_apply, Pi.smul_apply, smul_eq_mul,
       Pi.single_eq_of_ne (Fin.succ_ne_zero i), mul_zero] at hi
     exact_mod_cast hi
-  have hnone_val : (insertLastEquiv F' none).1 = Fin.last m := rfl
-  have hsome_val : ∀ j : F', (insertLastEquiv F' (some j)).1 = j.1.castSucc := fun _ ↦ rfl
+  have hnone_val : (insertLastEquiv F' none).val = Fin.last m := rfl
+  have hsome_val : ∀ j : F', (insertLastEquiv F' (some j)).val = j.val.castSucc := fun _ ↦ rfl
   constructor
   · intro hL c hc
-    let c₀ : ℝ := -(∑ j : F', c j * (A 0 j.1.castSucc : ℝ)) / (d₀ : ℝ)
+    let c₀ : ℝ := -(∑ j : F', c j * (A 0 j.val.castSucc : ℝ)) / (d₀ : ℝ)
     let c' : Option F' → ℝ := Option.elim' c₀ c
     have hsum : ∑ o : Option F', c' o •
-        (fun i : Fin (k + 1) ↦ (A i (insertLastEquiv F' o).1 : ℝ)) = 0 := by
+        (fun i : Fin (k + 1) ↦ (A i (insertLastEquiv F' o).val : ℝ)) = 0 := by
       rw [Fintype.sum_option]
       ext i
       induction i using Fin.cases with
@@ -661,7 +667,7 @@ private lemma mem_indepColSubsets_insert_last {k m : ℕ}
     intro j
     exact hL c' hsum (some j)
   · intro hR c' hsum
-    have hc : ∑ j : F', c' (some j) • (fun i : Fin k ↦ (A'' i j.1 : ℝ)) = 0 := by
+    have hc : ∑ j : F', c' (some j) • (fun i : Fin k ↦ (A'' i j.val : ℝ)) = 0 := by
       ext i
       have hi := congrFun hsum i.succ
       rw [Fintype.sum_option] at hi
@@ -833,17 +839,18 @@ private lemma ncard_int_Icc_add_nat {α β : ℝ} (hαβ : α ≤ β) (K : ℕ) 
 
 private lemma ncard_sigma_fiber {k : ℕ} {P : Set (Fin (k + 1) → ℤ)} {Q : Set (Fin k → ℤ)}
     (hP : P.Finite) (hPQ : ∀ z ∈ P, Fin.tail z ∈ Q) [Fintype Q] :
-    P.ncard = ∑ y : Q, ({z₀ : ℤ | Fin.cons z₀ y.1 ∈ P} : Set ℤ).ncard := by
-  have heq : P ≃ Σ y : Q, ({z₀ : ℤ | Fin.cons z₀ y.1 ∈ P} : Set ℤ) :=
-    { toFun := fun z ↦ ⟨⟨Fin.tail z.1, hPQ z.1 z.2⟩, ⟨z.1 0, by simp [Fin.cons_self_tail]⟩⟩
-      invFun := fun p ↦ ⟨Fin.cons p.2.1 p.1.1, p.2.2⟩
-      left_inv := fun z ↦ Subtype.ext (Fin.cons_self_tail z.1)
+    P.ncard = ∑ y : Q, ({z₀ : ℤ | Fin.cons z₀ y.val ∈ P} : Set ℤ).ncard := by
+  have heq : P ≃ Σ y : Q, ({z₀ : ℤ | Fin.cons z₀ y.val ∈ P} : Set ℤ) :=
+    { toFun := fun z ↦ ⟨⟨Fin.tail z.val, hPQ z.val z.property⟩, ⟨z.val 0, by simp
+        [Fin.cons_self_tail]⟩⟩
+      invFun := fun p ↦ ⟨Fin.cons p.2.val p.1.val, p.2.property⟩
+      left_inv := fun z ↦ Subtype.ext (Fin.cons_self_tail z.val)
       right_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ ↦ rfl }
   have hfinP : Finite P := hP.to_subtype
-  have hfinS : Finite (Σ y : Q, ({z₀ : ℤ | Fin.cons z₀ y.1 ∈ P} : Set ℤ)) :=
+  have hfinS : Finite (Σ y : Q, ({z₀ : ℤ | Fin.cons z₀ y.val ∈ P} : Set ℤ)) :=
     Finite.of_equiv P heq
-  have hfinF : ∀ y : Q, Finite ({z₀ : ℤ | Fin.cons z₀ y.1 ∈ P} : Set ℤ) := fun y ↦
-    Finite.of_injective (fun z₀ ↦ (⟨y, z₀⟩ : Σ y : Q, {z₀ : ℤ | Fin.cons z₀ y.1 ∈ P}))
+  have hfinF : ∀ y : Q, Finite ({z₀ : ℤ | Fin.cons z₀ y.val ∈ P} : Set ℤ) := fun y ↦
+    Finite.of_injective (fun z₀ ↦ (⟨y, z₀⟩ : Σ y : Q, {z₀ : ℤ | Fin.cons z₀ y.val ∈ P}))
       (fun _ _ h ↦ by simpa using h)
   rw [← Nat.card_coe_set_eq P, Nat.card_congr heq, Nat.card_sigma]
   exact Finset.sum_congr rfl fun y _ ↦ Nat.card_coe_set_eq _
@@ -985,29 +992,29 @@ private lemma ehrCount_zonotope_snoc_col_last {k m : ℕ}
   change P₁.ncard = P₂.ncard + (t * N) * Q.ncard
   rw [ncard_sigma_fiber hP₁_fin hPQ₁, ncard_sigma_fiber hP₂_fin hPQ₂]
   have hfiber_eq : ∀ y : Q,
-      ({z₀ : ℤ | Fin.cons z₀ y.1 ∈ P₁} : Set ℤ).ncard =
-        ({z₀ : ℤ | Fin.cons z₀ y.1 ∈ P₂} : Set ℤ).ncard + t * N := fun y ↦ by
+      ({z₀ : ℤ | Fin.cons z₀ y.val ∈ P₁} : Set ℤ).ncard =
+        ({z₀ : ℤ | Fin.cons z₀ y.val ∈ P₂} : Set ℤ).ncard + t * N := fun y ↦ by
     obtain ⟨α, β, hαβ, hSy⟩ := fiber_zonotope_eq_Icc ((t : ℝ) • Z')
       ((Matrix.isCompact_zonotope (A'.map Int.cast)).smul (t : ℝ))
       ((Matrix.convex_zonotope (A'.map Int.cast)).smul (t : ℝ))
-      (intCast y.1) ((hS_ne_iff (intCast y.1)).mpr y.2)
+      (intCast y.val) ((hS_ne_iff (intCast y.val)).mpr y.property)
     have hcons_eq : ∀ z₀ : ℤ,
-        intCast (Fin.cons z₀ y.1) = (Fin.cons (z₀ : ℝ) (intCast y.1) : Fin (k + 1) → ℝ) :=
+        intCast (Fin.cons z₀ y.val) = (Fin.cons (z₀ : ℝ) (intCast y.val) : Fin (k + 1) → ℝ) :=
       fun z₀ ↦ (Fin.cons_self_tail _).symm
-    have hset₁ : ({z₀ : ℤ | Fin.cons z₀ y.1 ∈ P₁} : Set ℤ) =
+    have hset₁ : ({z₀ : ℤ | Fin.cons z₀ y.val ∈ P₁} : Set ℤ) =
         {z₀ : ℤ | α ≤ (z₀ : ℝ) ∧ (z₀ : ℝ) ≤ β + ((t * N : ℕ) : ℝ)} := by
-      ext z₀; change Fin.cons z₀ y.1 ∈ latticeSet Z t ↔ _
-      rw [mem_latticeSet]; change intCast (Fin.cons z₀ y.1) ∈ (t : ℝ) • Z ↔ _
+      ext z₀; change Fin.cons z₀ y.val ∈ latticeSet Z t ↔ _
+      rw [mem_latticeSet]; change intCast (Fin.cons z₀ y.val) ∈ (t : ℝ) • Z ↔ _
       rw [hcons_eq z₀, hZ_cons]
-      change (∃ x₀ ∈ ({x₀ : ℝ | (Fin.cons x₀ (intCast y.1) : Fin (k + 1) → ℝ) ∈ (t : ℝ) • Z'} :
+      change (∃ x₀ ∈ ({x₀ : ℝ | (Fin.cons x₀ (intCast y.val) : Fin (k + 1) → ℝ) ∈ (t : ℝ) • Z'} :
         Set ℝ), ∃ r ∈ Set.Icc (0 : ℝ) ((t * N : ℕ) : ℝ), (z₀ : ℝ) = x₀ + r) ↔ _
       rw [hSy]; exact mem_Icc_add_zero_right_iff hαβ (Nat.cast_nonneg (t * N))
-    have hset₂ : ({z₀ : ℤ | Fin.cons z₀ y.1 ∈ P₂} : Set ℤ) =
+    have hset₂ : ({z₀ : ℤ | Fin.cons z₀ y.val ∈ P₂} : Set ℤ) =
         {z₀ : ℤ | α ≤ (z₀ : ℝ) ∧ (z₀ : ℝ) ≤ β} := by
-      ext z₀; change Fin.cons z₀ y.1 ∈ latticeSet Z' t ↔ _
-      rw [mem_latticeSet]; change intCast (Fin.cons z₀ y.1) ∈ (t : ℝ) • Z' ↔ _
+      ext z₀; change Fin.cons z₀ y.val ∈ latticeSet Z' t ↔ _
+      rw [mem_latticeSet]; change intCast (Fin.cons z₀ y.val) ∈ (t : ℝ) • Z' ↔ _
       rw [hcons_eq z₀]
-      change (z₀ : ℝ) ∈ ({x₀ : ℝ | (Fin.cons x₀ (intCast y.1) : Fin (k + 1) → ℝ) ∈ (t : ℝ) • Z'} :
+      change (z₀ : ℝ) ∈ ({x₀ : ℝ | (Fin.cons x₀ (intCast y.val) : Fin (k + 1) → ℝ) ∈ (t : ℝ) • Z'} :
         Set ℝ) ↔ _
       rw [hSy]; rfl
     rw [hset₁, hset₂]
@@ -1020,12 +1027,13 @@ private lemma ehrCount_zonotope_snoc_col_last {k m : ℕ}
 private noncomputable def imageColEquiv {n m : ℕ} (A : Matrix (Fin n) (Fin m) ℤ)
     (hcol : Function.Injective A.col) (F : Finset (Fin m)) :
     F ≃ (F.image A.col : Finset (Fin n → ℤ)) where
-  toFun j := ⟨A.col j.1, Finset.mem_image_of_mem A.col j.2⟩
-  invFun v := ⟨(Finset.mem_image.mp v.2).choose, (Finset.mem_image.mp v.2).choose_spec.1⟩
+  toFun j := ⟨A.col j.val, Finset.mem_image_of_mem A.col j.property⟩
+  invFun v := ⟨(Finset.mem_image.mp v.property).choose,
+      (Finset.mem_image.mp v.property).choose_spec.1⟩
   left_inv j := by
-    have hspec := (Finset.mem_image.mp (Finset.mem_image_of_mem A.col j.2)).choose_spec
+    have hspec := (Finset.mem_image.mp (Finset.mem_image_of_mem A.col j.property)).choose_spec
     exact Subtype.ext (hcol hspec.2)
-  right_inv v := Subtype.ext (Finset.mem_image.mp v.2).choose_spec.2
+  right_inv v := Subtype.ext (Finset.mem_image.mp v.property).choose_spec.2
 
 private lemma indepColSubsets_eq_univ_of_det_ne_zero {n : ℕ} (A : Matrix (Fin n) (Fin n) ℤ)
     (hdet : A.det ≠ 0) : A.indepColSubsets = Finset.univ := by
@@ -1043,7 +1051,7 @@ private lemma submatrixMinorGcd_univ {n : ℕ} (A : Matrix (Fin n) (Fin n) ℤ) 
     A.submatrixMinorGcd Finset.univ = A.det.natAbs := by
   rw [Matrix.submatrixMinorGcd_def]
   let e : (Finset.univ : Finset (Fin n)) ≃ Fin n :=
-    ⟨fun x ↦ x.1, fun i ↦ ⟨i, Finset.mem_univ i⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun x ↦ x.val, fun i ↦ ⟨i, Finset.mem_univ i⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   have hM : (A.submatrix id (Subtype.val : Finset.univ → Fin n))ᵀ = Aᵀ.submatrix e id := rfl
   change (A.submatrix id (Subtype.val : Finset.univ → Fin n))ᵀ.minorGcd.natAbs = A.det.natAbs
   rw [hM, minorGcd_submatrix_equiv_left]
@@ -1145,8 +1153,8 @@ theorem ehrCount_zonotope_eq_sum {n m : ℕ} (A : Matrix (Fin n) (Fin m) ℤ) (t
           let eU : (Fin (k + 1) → ℝ) ≃ₗ[ℝ] (Fin (k + 1) → ℝ) :=
             (Matrix.GeneralLinearGroup.toLin
               (Matrix.GeneralLinearGroup.map (Int.castRingHom ℝ) U)).toLinearEquiv
-          have hcomp : (fun j : F ↦ (fun i ↦ (B i j.1 : ℝ))) =
-              eU ∘ (fun j : F ↦ (fun i ↦ (A i j.1 : ℝ))) := by
+          have hcomp : (fun j : F ↦ (fun i ↦ (B i j.val : ℝ))) =
+              eU ∘ (fun j : F ↦ (fun i ↦ (A i j.val : ℝ))) := by
             ext j i
             simp [eU, B, Matrix.mulVec, dotProduct, Matrix.mul_apply, mul_comm]
           rw [hcomp]
@@ -1197,7 +1205,7 @@ theorem ehrCount_zonotope_eq_sum_image {n m : ℕ} (A : Matrix (Fin n) (Fin m) �
     ehrCount (Matrix.zonotope (A.map Int.cast)) t =
       ∑ T ∈ @Finset.filter (Finset (Fin n → ℤ))
         (fun T : Finset (Fin n → ℤ) ↦
-          LinearIndependent ℝ (fun v : T ↦ (fun i : Fin n ↦ (v.1 i : ℝ))))
+          LinearIndependent ℝ (fun v : T ↦ (fun i : Fin n ↦ (v.val i : ℝ))))
         (fun _ ↦ Classical.propDecidable _) (Finset.univ.image A.col).powerset,
         Matrix.colSetMinorGcd T * t ^ T.card := by
   classical
@@ -1207,8 +1215,8 @@ theorem ehrCount_zonotope_eq_sum_image {n m : ℕ} (A : Matrix (Fin n) (Fin m) �
     rw [Matrix.mem_indepColSubsets_iff] at hF
     rw [Finset.mem_filter, Finset.mem_powerset]
     refine ⟨Finset.image_subset_image (Finset.subset_univ F), ?_⟩
-    have hcomp : (fun j : F ↦ (fun i : Fin n ↦ (A i j.1 : ℝ))) =
-        (fun v : (F.image A.col : Finset (Fin n → ℤ)) ↦ (fun i : Fin n ↦ (v.1 i : ℝ))) ∘
+    have hcomp : (fun j : F ↦ (fun i : Fin n ↦ (A i j.val : ℝ))) =
+        (fun v : (F.image A.col : Finset (Fin n → ℤ)) ↦ (fun i : Fin n ↦ (v.val i : ℝ))) ∘
           imageColEquiv A hcol F := by ext j i; rfl
     rw [hcomp] at hF
     exact (linearIndependent_equiv (imageColEquiv A hcol F)).mp hF
@@ -1226,21 +1234,23 @@ theorem ehrCount_zonotope_eq_sum_image {n m : ℕ} (A : Matrix (Fin n) (Fin m) �
     refine ⟨F, ?_, hFimg⟩
     rw [Matrix.mem_indepColSubsets_iff]
     let e : F ≃ T :=
-      { toFun := fun j ↦ ⟨A.col j.1, (Finset.mem_filter.mp j.2).2⟩
+      { toFun := fun j ↦ ⟨A.col j.val, (Finset.mem_filter.mp j.property).2⟩
         invFun := fun v ↦
-          ⟨(Finset.mem_image.mp (hTsub v.2)).choose, Finset.mem_filter.mpr
-            ⟨Finset.mem_univ _, (Finset.mem_image.mp (hTsub v.2)).choose_spec.2.symm ▸ v.2⟩⟩
+          ⟨(Finset.mem_image.mp (hTsub v.property)).choose, Finset.mem_filter.mpr
+            ⟨Finset.mem_univ _, (Finset.mem_image.mp
+                (hTsub v.property)).choose_spec.2.symm ▸ v.property⟩⟩
         left_inv := fun j ↦ by
-          have hspec := (Finset.mem_image.mp (hTsub (Finset.mem_filter.mp j.2).2)).choose_spec
+          have hspec := (Finset.mem_image.mp (hTsub
+              (Finset.mem_filter.mp j.property).2)).choose_spec
           exact Subtype.ext (hcol hspec.2)
-        right_inv := fun v ↦ Subtype.ext (Finset.mem_image.mp (hTsub v.2)).choose_spec.2 }
+        right_inv := fun v ↦ Subtype.ext (Finset.mem_image.mp (hTsub v.property)).choose_spec.2 }
     exact (linearIndependent_equiv e).mpr hTlin
   · intro F _
     rw [Finset.card_image_of_injective F hcol]
     congr 1
     rw [Matrix.submatrixMinorGcd_def, Matrix.colSetMinorGcd_def]
     have hM : (A.submatrix id (Subtype.val : F → Fin m))ᵀ =
-        (Matrix.of (fun (v : (F.image A.col : Finset (Fin n → ℤ))) (i : Fin n) ↦ v.1 i)).submatrix
+        (Matrix.of (fun (v : (F.image A.col : Finset (Fin n → ℤ))) (i : Fin n) ↦ v.val i)).submatrix
           (imageColEquiv A hcol F) id := rfl
     rw [hM, minorGcd_submatrix_equiv_left]
 
@@ -1252,27 +1262,27 @@ theorem ehrCount_finset_zonotope_eq_sum {n : ℕ} (S : Finset (Fin n → ℤ)) (
     ehrCount (Convex.zonotope S (fun v : Fin n → ℤ ↦ (fun i : Fin n ↦ (v i : ℝ)))) t =
       ∑ T ∈ @Finset.filter (Finset (Fin n → ℤ))
         (fun T : Finset (Fin n → ℤ) ↦
-          LinearIndependent ℝ (fun v : T ↦ (fun i : Fin n ↦ (v.1 i : ℝ))))
+          LinearIndependent ℝ (fun v : T ↦ (fun i : Fin n ↦ (v.val i : ℝ))))
         (fun _ ↦ Classical.propDecidable _) S.powerset,
         Matrix.colSetMinorGcd T * t ^ T.card := by
   classical
   let e : Fin S.card ≃ S := S.equivFin.symm
-  let A : Matrix (Fin n) (Fin S.card) ℤ := Matrix.of fun i j ↦ (e j).1 i
+  let A : Matrix (Fin n) (Fin S.card) ℤ := Matrix.of fun i j ↦ (e j).val i
   have hcol : Function.Injective A.col := fun j₁ j₂ h ↦
     e.injective (Subtype.ext (funext fun i ↦ congrFun h i))
   have himg : Finset.univ.image A.col = S := by
     ext v
     simp only [Finset.mem_image, Finset.mem_univ, true_and]
-    refine ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).2, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by ext i; simp [A]⟩⟩
+    refine ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).property, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by ext i; simp [A]⟩⟩
   have hZ : Convex.zonotope S (fun v : Fin n → ℤ ↦ (fun i : Fin n ↦ (v i : ℝ))) =
       Matrix.zonotope (A.map Int.cast) := by
     rw [Matrix.zonotope_def]
     let fEmb : Fin S.card ↪ (Fin n → ℤ) :=
-      ⟨fun j : Fin S.card ↦ (e j).1, Subtype.val_injective.comp e.injective⟩
+      ⟨fun j : Fin S.card ↦ (e j).val, Subtype.val_injective.comp e.injective⟩
     have hSmap : Finset.univ.map fEmb = S := by
       ext v
       simp only [Finset.mem_map, Finset.mem_univ, fEmb, Function.Embedding.coeFn_mk, true_and]
-      exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).2, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩
+      exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).property, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩
     have hmap := Convex.zonotope_map fEmb Finset.univ
       (fun v : Fin n → ℤ ↦ (fun i : Fin n ↦ (v i : ℝ)))
     rw [hSmap] at hmap
@@ -1310,12 +1320,12 @@ private lemma natDegree_zonotopeEhrPoly_le {n m : ℕ} (A : Matrix (Fin n) (Fin 
   refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun F hF ↦ ?_
   refine (Polynomial.natDegree_smul_le _ _).trans ((Polynomial.natDegree_X_pow_le F.card).trans ?_)
   rw [Matrix.mem_indepColSubsets_iff] at hF
-  have hmem : ∀ j : F, (fun i : Fin n ↦ (A i j.1 : ℝ)) ∈
+  have hmem : ∀ j : F, (fun i : Fin n ↦ (A i j.val : ℝ)) ∈
       vectorSpan ℝ (Matrix.zonotope (A.map Int.cast)) := fun j ↦ by
-    have hj_mem : ((A.map (Int.cast : ℤ → ℝ)).col j.1) ∈
+    have hj_mem : ((A.map (Int.cast : ℤ → ℝ)).col j.val) ∈
         Matrix.zonotope (A.map Int.cast) := by
       rw [Matrix.zonotope_def]
-      exact Convex.apply_mem_zonotope (Finset.mem_univ j.1)
+      exact Convex.apply_mem_zonotope (Finset.mem_univ j.val)
     have hsub := vsub_mem_vectorSpan ℝ hj_mem (Matrix.zero_mem_zonotope (A.map Int.cast))
     rw [vsub_eq_sub, sub_zero] at hsub
     exact hsub

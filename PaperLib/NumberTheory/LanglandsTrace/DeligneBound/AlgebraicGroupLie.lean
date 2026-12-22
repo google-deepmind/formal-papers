@@ -3,10 +3,10 @@ module
 public import PaperLib.NumberTheory.LanglandsTrace.DeligneBound.HopfLieAlgebra
 public import PaperLib.NumberTheory.LanglandsTrace.DeligneBound.WeylSemisimple
 public import Mathlib.Algebra.Lie.TensorProduct
+public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.Dual.Defs
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.LinearAlgebra.Dual.Basis
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import Mathlib.RingTheory.TensorProduct.Maps
 
@@ -75,7 +75,7 @@ lemma actLin_mul (rep : AlgGroupRep hg V) (g₁ g₂ : AffineGroupPt hg) (v : V)
       | tmul h₁ h₂ =>
         simp only [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.lmul'_apply_tmul,
           TensorProduct.assoc_symm_tmul, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply,
-          TensorProduct.rid_tmul, map_smul, ev, LinearMap.comp_apply, LinearEquiv.coe_coe,
+          TensorProduct.rid_tmul, map_smul, ev, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           mul_smul]
         rw [smul_comm]
       | add x y hx hy =>
@@ -149,7 +149,7 @@ lemma lieAct_comp (rep : AlgGroupRep hg V) (δ₁ δ₂ : PointDeriv hg) (v : V)
       induction u using TensorProduct.inductionOn with
       | tmul h₁ h₂ =>
         simp only [LinearMap.lTensor_tmul, TensorProduct.rid_tmul, TensorProduct.assoc_symm_tmul,
-          map_smul, ev, LinearMap.comp_apply, LinearEquiv.coe_coe, smul_eq_mul,
+          map_smul, ev, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, smul_eq_mul,
           mul_comm (δ₂.toLinearMap h₂), mul_smul]
         rw [smul_comm]
       | add x y hx hy =>
@@ -279,13 +279,13 @@ noncomputable def restrictIdComp [IsAlgClosed K] [Algebra.FiniteType K H]
 
 lemma restrictIdComp_toGroupHom [IsAlgClosed K] [Algebra.FiniteType K H]
     (rep : AlgGroupRep hg V) (g : AffineGroupPt hg.idCompHopf) (v : V) :
-    rep.restrictIdComp.toGroupHom g v = rep.toGroupHom (hg.idCompPtEquiv g).1 v := by
+    rep.restrictIdComp.toGroupHom g v = rep.toGroupHom (hg.idCompPtEquiv g).val v := by
   have h1 : ∀ t : V ⊗[K] H,
       TensorProduct.rid K V
         (LinearMap.lTensor V g.toAlgHom.toLinearMap
           (LinearMap.lTensor V (Ideal.Quotient.mkₐ K hg.idCompIdeal).toLinearMap t)) =
       TensorProduct.rid K V
-        (LinearMap.lTensor V (hg.idCompPtEquiv g).1.toAlgHom.toLinearMap t) := fun t => by
+        (LinearMap.lTensor V (hg.idCompPtEquiv g).val.toAlgHom.toLinearMap t) := fun t => by
     induction t using TensorProduct.inductionOn with
     | tmul w h => rfl
     | add x y hx hy => simp only [map_add, hx, hy]
@@ -519,12 +519,12 @@ noncomputable def dual [Module.Finite K V] (rep : AlgGroupRep hg V) :
       have ht : ∀ r : ι, TensorProduct.lid K (H ⊗[K] H)
           (LinearMap.rTensor (H ⊗[K] H) (b.coord i)
             (LinearMap.lTensor V hg.comul.toLinearMap (b r ⊗ₜ[K] c r j))) =
-          if r = i then hg.comul (c r j) else 0 := fun r => by
+          if i = r then hg.comul (c r j) else 0 := fun r => by
         simp only [LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, LinearMap.rTensor_tmul,
           TensorProduct.lid_tmul, Module.Basis.coord_apply, b.repr_self, Finsupp.single_apply]
         split_ifs <;> simp
       rw [Finset.sum_congr rfl fun r _ => ht r, Finset.sum_eq_single i
-        (fun r _ hri => by simp [hri]) (fun h => absurd (Finset.mem_univ i) h)]
+        (fun r _ hri => by simp [hri.symm]) (fun h => absurd (Finset.mem_univ i) h)]
       simp
     have hR : TensorProduct.lid K (H ⊗[K] H)
         (LinearMap.rTensor (H ⊗[K] H) (b.coord i)
@@ -536,12 +536,12 @@ noncomputable def dual [Module.Finite K V] (rep : AlgGroupRep hg V) :
       have ht : ∀ r : ι, TensorProduct.lid K (H ⊗[K] H)
           (LinearMap.rTensor (H ⊗[K] H) (b.coord i)
             (TensorProduct.assoc K V H H ((b r ⊗ₜ[K] c r k) ⊗ₜ[K] c k j))) =
-          if r = i then c r k ⊗ₜ[K] c k j else 0 := fun r => by
+          if i = r then c r k ⊗ₜ[K] c k j else 0 := fun r => by
         simp only [TensorProduct.assoc_tmul, LinearMap.rTensor_tmul, TensorProduct.lid_tmul,
           Module.Basis.coord_apply, b.repr_self, Finsupp.single_apply]
         split_ifs <;> simp
       rw [Finset.sum_congr rfl fun r _ => ht r, Finset.sum_eq_single i
-        (fun r _ hri => by simp [hri]) (fun h => absurd (Finset.mem_univ i) h)]
+        (fun r _ hri => by simp [hri.symm]) (fun h => absurd (Finset.mem_univ i) h)]
       simp
     rw [← hL, h1, hR]
   let coactD : Module.Dual K V →ₗ[K] Module.Dual K V ⊗[K] H :=
@@ -570,10 +570,10 @@ noncomputable def dual [Module.Finite K V] (rep : AlgGroupRep hg V) :
     rw [Finset.sum_congr rfl fun r _ => ht r, Finset.sum_eq_single j
       (fun r _ hrj => by simp [hrj.symm]) (fun h => absurd (Finset.mem_univ j) h)]
     simp only [↓reduceIte]
-    have hεc : ∀ i : ι, hg.counit (c i j) = if j = i then 1 else 0 := fun i => by
+    have hεc : ∀ i : ι, hg.counit (c i j) = if i = j then 1 else 0 := fun i => by
       rw [rep.counit_matCoeff, Module.Basis.coord_apply, b.repr_self, Finsupp.single_apply]
     simp_rw [hεc]
-    rw [Finset.sum_eq_single j (fun i _ hij => by simp [hij.symm])
+    rw [Finset.sum_eq_single j (fun i _ hij => by simp [hij])
       (fun h => absurd (Finset.mem_univ j) h)]
     simp
   · change (LinearMap.lTensor (Module.Dual K V) hg.comul.toLinearMap) (coactD φ) =

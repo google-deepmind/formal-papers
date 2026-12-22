@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.MeasureTheory.Capacity.SetCapacity
 public import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.MeasureTheory.Integral.Layercake
@@ -17,9 +18,12 @@ compact real intervals.
 ## Main declarations
 
 - `MeasureTheory.IsMonotoneCapacity`, `MeasureTheory.IsSubmodularCapacity`: monotone and
-  submodular set capacities on measurable sets, with `_def`/`_iff` characterizations, restriction
-  stability (`IsMonotoneCapacity.restrict`, `IsSubmodularCapacity.restrict`), and concave
-  distortions of finite measures (`isSubmodularCapacity_comp_measureReal`).
+  submodular set capacities on measurable sets, with `_def`/`_iff` characterizations, equivalences
+  with `MeasureTheory.SetCapacity` (`toSetCapacity`,
+  `SetCapacity.isMonotone_iff_isMonotoneCapacity`,
+  `SetCapacity.isSubmodular_iff_isSubmodularCapacity`), restriction stability
+  (`IsMonotoneCapacity.restrict`, `IsSubmodularCapacity.restrict`), and concave distortions of
+  finite measures (`concaveOn_submodular_on`, `isSubmodularCapacity_comp_measureReal`).
 - `MeasureTheory.sqrtMeasureCapacity`, `isSubmodularCapacity_sqrtMeasureCapacity`,
   `isSubmodularCapacity_sqrtMeasureCapacity_restrict`: the concave distortion `A ↦ √(μ.real A)`.
 - `MeasureTheory.choquetIntegral`, `MeasureTheory.choquetSetIntegral`: the Choquet integral and
@@ -45,9 +49,14 @@ compact real intervals.
 - `MeasureTheory.choquetSetIntegral_sqrtVolume_id`,
   `choquetSetIntegral_sqrtVolume_neg_id`, `choquetSetIntegral_sqrtVolume_sq_bounds`: explicit
   formulas and bounds for the square-root Lebesgue capacity on `[a, b]`.
+
+## References
+
+* Sorin G. Gal, Constantin P. Niculescu, *Korovkin type theorems for weakly nonlinear and
+  monotone operators*, arXiv:2206.14102 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 
@@ -57,7 +66,7 @@ namespace MeasureTheory
 
 /-- A real-valued set function `ν` on a measurable space is a *monotone capacity* if it vanishes
 on `∅` and is order-preserving on measurable sets. -/
-def IsMonotoneCapacity {α : Type*} [MeasurableSpace α] (ν : Set α → ℝ) : Prop :=
+@[expose] def IsMonotoneCapacity {α : Type*} [MeasurableSpace α] (ν : Set α → ℝ) : Prop :=
   ν ∅ = 0 ∧ ∀ ⦃A B : Set α⦄, MeasurableSet A → MeasurableSet B → A ⊆ B → ν A ≤ ν B
 
 /-- Definitional unfolding of `MeasureTheory.IsMonotoneCapacity`. -/
@@ -75,7 +84,7 @@ theorem isMonotoneCapacity_iff {α : Type*} [MeasurableSpace α] {ν : Set α �
 
 /-- A real-valued set function `ν` on a measurable space is a *submodular capacity* if it is a
 monotone capacity satisfying `ν (A ∪ B) + ν (A ∩ B) ≤ ν A + ν B` for all measurable `A, B`. -/
-def IsSubmodularCapacity {α : Type*} [MeasurableSpace α] (ν : Set α → ℝ) : Prop :=
+@[expose] def IsSubmodularCapacity {α : Type*} [MeasurableSpace α] (ν : Set α → ℝ) : Prop :=
   IsMonotoneCapacity ν ∧
     ∀ ⦃A B : Set α⦄, MeasurableSet A → MeasurableSet B → ν (A ∪ B) + ν (A ∩ B) ≤ ν A + ν B
 
@@ -93,6 +102,43 @@ theorem isSubmodularCapacity_iff {α : Type*} [MeasurableSpace α] {ν : Set α 
       IsMonotoneCapacity ν ∧
         ∀ ⦃A B : Set α⦄, MeasurableSet A → MeasurableSet B → ν (A ∪ B) + ν (A ∩ B) ≤ ν A + ν B :=
   Iff.rfl
+
+/-- View `IsMonotoneCapacity ν` as `SetCapacity.IsMonotone ν`. -/
+theorem IsMonotoneCapacity.toSetCapacity {α : Type*} [MeasurableSpace α] {ν : Set α → ℝ}
+    (hν : IsMonotoneCapacity ν) : SetCapacity.IsMonotone ν :=
+  ⟨⟨fun _ hA ↦ by
+      simpa only [hν.1] using hν.2 MeasurableSet.empty hA (empty_subset _), hν.1⟩, hν.2⟩
+
+/-- View `IsSubmodularCapacity ν` as `SetCapacity.IsSubmodular ν`. -/
+theorem IsSubmodularCapacity.toSetCapacity {α : Type*} [MeasurableSpace α] {ν : Set α → ℝ}
+    (hν : IsSubmodularCapacity ν) : SetCapacity.IsSubmodular ν :=
+  fun _ _ hA hB ↦ hν.2 hA hB
+
+namespace SetCapacity
+
+variable {Ω : Type*} [MeasurableSpace Ω] {ν : Set Ω → ℝ}
+
+/-- Every `SetCapacity.IsMonotone ν` satisfies `IsMonotoneCapacity ν`. -/
+theorem IsMonotone.isMonotoneCapacity (hν : IsMonotone ν) : IsMonotoneCapacity ν :=
+  ⟨hν.empty, fun _ _ hA hB hAB ↦ hν.mono hA hB hAB⟩
+
+/-- Equivalence between `SetCapacity.IsMonotone` and `MeasureTheory.IsMonotoneCapacity`. -/
+theorem isMonotone_iff_isMonotoneCapacity : IsMonotone ν ↔ IsMonotoneCapacity ν :=
+  ⟨IsMonotone.isMonotoneCapacity, IsMonotoneCapacity.toSetCapacity⟩
+
+/-- Combined `SetCapacity.IsMonotone ν` and `SetCapacity.IsSubmodular ν` yield
+`IsSubmodularCapacity ν`. -/
+theorem IsSubmodular.isSubmodularCapacity (hsub : IsSubmodular ν) (hν : IsMonotone ν) :
+    IsSubmodularCapacity ν :=
+  ⟨hν.isMonotoneCapacity, fun _ _ hA hB ↦ hsub hA hB⟩
+
+/-- Joint monotonicity and submodularity in `SetCapacity` coincide with `IsSubmodularCapacity`. -/
+theorem isSubmodular_iff_isSubmodularCapacity :
+    (IsMonotone ν ∧ IsSubmodular ν) ↔ IsSubmodularCapacity ν :=
+  ⟨fun ⟨hν, hsub⟩ ↦ hsub.isSubmodularCapacity hν, fun h ↦
+    ⟨h.1.toSetCapacity, fun _ _ hA hB ↦ h.2 hA hB⟩⟩
+
+end SetCapacity
 
 section CapacityAPI
 
@@ -138,11 +184,13 @@ theorem IsSubmodularCapacity.restrict (hν : IsSubmodularCapacity ν) {S : Set �
 /-- A finite measure viewed as a real-valued set function `μ.real` is a submodular capacity. -/
 theorem isSubmodularCapacity_measureReal (μ : Measure α) [IsFiniteMeasure μ] :
     IsSubmodularCapacity μ.real :=
-  ⟨⟨measureReal_empty, fun _ _ _ _ hAB ↦ measureReal_mono hAB⟩,
-    fun _ _ _ hB ↦ le_of_eq (measureReal_union_add_inter hB)⟩
+  (SetCapacity.isSubmodular_measureReal μ).isSubmodularCapacity
+    (SetCapacity.isMonotone_measureReal μ)
 
-private lemma concave_submodular_real {φ : ℝ → ℝ} (hconc : ConcaveOn ℝ (Ici 0) φ)
-    {x y z w : ℝ} (hz : 0 ≤ z) (hxz : z ≤ x) (hyz : z ≤ y) (hsum : w + z = x + y) :
+/-- A concave function `φ` on `s : Set ℝ` satisfies `φ w + φ z ≤ φ x + φ y` whenever
+`z, w ∈ s`, `z ≤ x`, `z ≤ y`, and `w + z = x + y`. -/
+theorem concaveOn_submodular_on {s : Set ℝ} {φ : ℝ → ℝ} (hconc : ConcaveOn ℝ s φ)
+    {x y z w : ℝ} (hz : z ∈ s) (hw : w ∈ s) (hxz : z ≤ x) (hyz : z ≤ y) (hsum : w + z = x + y) :
     φ w + φ z ≤ φ x + φ y := by
   have hzw : z ≤ w := by linarith
   by_cases hEq : z = w
@@ -152,21 +200,22 @@ private lemma concave_submodular_real {φ : ℝ → ℝ} (hconc : ConcaveOn ℝ 
   · have hpos : 0 < w - z := sub_pos.mpr (lt_of_le_of_ne hzw hEq)
     have hne : w - z ≠ 0 := hpos.ne'
     let t := (x - z) / (w - z)
-    let s := (y - z) / (w - z)
+    let u := (y - z) / (w - z)
     have ht0 : 0 ≤ t := div_nonneg (sub_nonneg.mpr hxz) hpos.le
-    have hs0 : 0 ≤ s := div_nonneg (sub_nonneg.mpr hyz) hpos.le
-    have hts : t + s = 1 := by simp only [t, s]; field_simp [hne]; linarith
-    have hw0 : 0 ≤ w := le_trans hz hzw
-    have h1 := hconc.2 hw0 hz ht0 hs0 hts
-    have h2 := hconc.2 hw0 hz hs0 ht0 (by rw [add_comm]; exact hts)
-    have hx_comb : t * w + s * z = x := by simp only [t, s]; field_simp [hne]; nlinarith
-    have hy_comb : s * w + t * z = y := by simp only [t, s]; field_simp [hne]; nlinarith
+    have hu0 : 0 ≤ u := div_nonneg (sub_nonneg.mpr hyz) hpos.le
+    have htu : t + u = 1 := by simp only [t, u]; field_simp [hne]; linarith
+    have h1 := hconc.2 hw hz ht0 hu0 htu
+    have h2 := hconc.2 hw hz hu0 ht0 (by rw [add_comm]; exact htu)
+    have hy_eq : y = w + z - x := by linarith
+    have hx_comb : t * w + u * z = x := by
+      simp only [t, u]; field_simp [hne]; rw [hy_eq]; ring
+    have hy_comb : u * w + t * z = y := by
+      simp only [t, u]; field_simp [hne]; rw [hy_eq]; ring
     simp only [smul_eq_mul] at h1 h2
-    rw [hx_comb] at h1
-    rw [hy_comb] at h2
+    rw [hx_comb] at h1; rw [hy_comb] at h2
     have hadd := add_le_add h1 h2
-    have hcoef : t * φ w + s * φ z + (s * φ w + t * φ z) = (t + s) * (φ w + φ z) := by ring
-    rw [hcoef, hts, one_mul] at hadd
+    have hcoef : t * φ w + u * φ z + (u * φ w + t * φ z) = (t + u) * (φ w + φ z) := by ring
+    rw [hcoef, htu, one_mul] at hadd
     exact hadd
 
 /-- A monotone concave distortion vanishing at `0` of a finite measure yields a submodular
@@ -176,12 +225,12 @@ theorem isSubmodularCapacity_comp_measureReal (μ : Measure α) [IsFiniteMeasure
     IsSubmodularCapacity (fun A ↦ φ (μ.real A)) :=
   ⟨⟨by simp [hφ0], fun _ _ _ _ hAB ↦
       hmono measureReal_nonneg measureReal_nonneg (measureReal_mono hAB)⟩,
-    fun _ _ _ hB ↦ concave_submodular_real hconc measureReal_nonneg
+    fun _ _ _ hB ↦ concaveOn_submodular_on hconc measureReal_nonneg measureReal_nonneg
       (measureReal_mono inter_subset_left) (measureReal_mono inter_subset_right)
       (measureReal_union_add_inter hB)⟩
 
 /-- The square-root distortion `A ↦ √(μ.real A)` of a measure `μ`. -/
-noncomputable def sqrtMeasureCapacity (μ : Measure α) (A : Set α) : ℝ :=
+@[expose] noncomputable def sqrtMeasureCapacity (μ : Measure α) (A : Set α) : ℝ :=
   Real.sqrt (μ.real A)
 
 /-- Definitional unfolding of `MeasureTheory.sqrtMeasureCapacity`. -/
@@ -213,7 +262,7 @@ end CapacityAPI
 
 /-- The Choquet integral of `f : α → ℝ` with respect to a set function `ν : Set α → ℝ`:
 `(∫ t in (0, ∞), ν {x | t ≤ f x}) + ∫ t in (-∞, 0], (ν {x | t ≤ f x} - ν Set.univ)`. -/
-noncomputable def choquetIntegral {α : Type*} (ν : Set α → ℝ) (f : α → ℝ) : ℝ :=
+@[expose] noncomputable def choquetIntegral {α : Type*} (ν : Set α → ℝ) (f : α → ℝ) : ℝ :=
   (∫ t in Ioi (0 : ℝ), ν {x | t ≤ f x}) +
     ∫ t in Iic (0 : ℝ), (ν {x | t ≤ f x} - ν univ)
 
@@ -225,7 +274,8 @@ theorem choquetIntegral_def {α : Type*} (ν : Set α → ℝ) (f : α → ℝ) 
 
 /-- The Choquet integral of `f : α → ℝ` over a subset `S : Set α` with respect to `ν`, defined
 using the restricted set function `A ↦ ν (A ∩ S)`. -/
-noncomputable def choquetSetIntegral {α : Type*} (ν : Set α → ℝ) (S : Set α) (f : α → ℝ) : ℝ :=
+@[expose] noncomputable def choquetSetIntegral {α : Type*} (ν : Set α → ℝ) (S : Set α)
+    (f : α → ℝ) : ℝ :=
   choquetIntegral (fun A ↦ ν (A ∩ S)) f
 
 /-- Definitional unfolding of `MeasureTheory.choquetSetIntegral`. -/
@@ -483,10 +533,10 @@ variable {α : Type*}
 
 private def insertChain {m : ℕ} (A : Fin m → Set α) (B : Set α) : Fin (m + 1) → Set α :=
   fun k ↦
-    if h0 : k.1 = 0 then
+    if h0 : k.val = 0 then
       if hm : 0 < m then A ⟨0, hm⟩ ∪ B else B
-    else if hm : k.1 < m then
-      A ⟨k.1, hm⟩ ∪ (A ⟨k.1 - 1, by omega⟩ ∩ B)
+    else if hm : k.val < m then
+      A ⟨k.val, hm⟩ ∪ (A ⟨k.val - 1, by omega⟩ ∩ B)
     else
       A ⟨m - 1, by omega⟩ ∩ B
 
@@ -528,8 +578,9 @@ private lemma insertChain_antitone {m : ℕ} {A : Fin m → Set α} {B : Set α}
     | succ d ih =>
       intro k hk
       exact (hstep (k + d) (by simpa [Nat.add_assoc] using hk)).trans (ih k (by omega))
-  have hsub := hind (j.1 - i.1) i.1 (by omega)
-  rwa [show (⟨i.1 + (j.1 - i.1), by omega⟩ : Fin (m + 1)) = j from Fin.ext (Nat.add_sub_of_le hij)]
+  have hsub := hind (j.val - i.val) i.val (by omega)
+  rwa [show (⟨i.val + (j.val - i.val), by omega⟩ : Fin (m + 1)) =
+    j from Fin.ext (Nat.add_sub_of_le hij)]
     at hsub
 
 private lemma insertChain_indicator_sum {m : ℕ} {A : Fin m → Set α} {B : Set α}
@@ -554,9 +605,9 @@ private lemma insertChain_indicator_sum {m : ℕ} {A : Fin m → Set α} {B : Se
         simp only [Fin.val_succ, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceDIte,
           Nat.add_sub_cancel]
         split_ifs with hkm
-        · exact ⟨fun h ↦ h.elim (fun h1 ↦ hAanti (Nat.le_succ k.1) h1) (fun h0 ↦ h0.1),
+        · exact ⟨fun h ↦ h.elim (fun h1 ↦ hAanti (Nat.le_succ k.val) h1) (fun h0 ↦ h0.1),
             fun hk ↦ Or.inr ⟨hk, hxB⟩⟩
-        · have hkm_eq : m - 1 = k.1 := by omega
+        · have hkm_eq : m - 1 = k.val := by omega
           exact ⟨fun h ↦ by simpa only [hkm_eq] using h.1,
             fun hk ↦ ⟨by simpa only [hkm_eq] using hk, hxB⟩⟩
       by_cases hxk : x ∈ A k
@@ -579,7 +630,7 @@ private lemma insertChain_indicator_sum {m : ℕ} {A : Fin m → Set α} {B : Se
       have hmem : x ∈ insertChain A B k.castSucc ↔ x ∈ A k := by
         unfold insertChain
         simp only [Fin.val_castSucc]
-        by_cases hk0 : k.1 = 0
+        by_cases hk0 : k.val = 0
         · have hm : 0 < m := by omega
           simp only [hk0, ↓reduceDIte, hm]
           rw [show (⟨0, hm⟩ : Fin m) = k from Fin.ext hk0.symm]
@@ -642,15 +693,15 @@ private lemma choquetIntegral_chain_sum (hν : IsMonotoneCapacity ν) {m : ℕ}
   rw [← hsum_adj, ← Fin.sum_univ_eq_sum_range]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   have hconst : EqOn (fun t : ℝ ↦ ν {x | t ≤ g x}) (fun _ ↦ ν (A k))
-      (Ioo (k.1 : ℝ) ((k.1 + 1 : ℕ) : ℝ)) := by
+      (Ioo (k.val : ℝ) ((k.val + 1 : ℕ) : ℝ)) := by
     intro t ht
-    have ht_hi : t < (k.1 : ℝ) + 1 := by simpa only [Nat.cast_add, Nat.cast_one] using ht.2
+    have ht_hi : t < (k.val : ℝ) + 1 := by simpa only [Nat.cast_add, Nat.cast_one] using ht.2
     dsimp only
     congr 1; ext x; simp only [mem_ofPred_eq]
     constructor
     · intro htx
       by_contra hxk
-      have hsum_le : g x ≤ (k.1 : ℝ) := by
+      have hsum_le : g x ≤ (k.val : ℝ) := by
         have hsplit : g x = ∑ j ∈ Finset.Iio k, (A j).indicator (fun _ ↦ (1 : ℝ)) x := by
           symm
           refine Finset.sum_subset (Finset.subset_univ _) fun j _ hj ↦ ?_
@@ -660,11 +711,11 @@ private lemma choquetIntegral_chain_sum (hν : IsMonotoneCapacity ν) {m : ℕ}
         calc ∑ j ∈ Finset.Iio k, (A j).indicator (fun _ ↦ (1 : ℝ)) x
             ≤ ∑ _j ∈ Finset.Iio k, (1 : ℝ) :=
               Finset.sum_le_sum fun j _ ↦ Set.indicator_le_self' (fun _ _ ↦ zero_le_one) x
-          _ = (k.1 : ℝ) := by simp [Fin.card_Iio]
+          _ = (k.val : ℝ) := by simp [Fin.card_Iio]
       linarith [ht.1]
     · intro hxk
-      have hsum_ge : (k.1 : ℝ) + 1 ≤ g x := by
-        calc (k.1 : ℝ) + 1 = ((Finset.Iic k).card : ℝ) := by rw [Fin.card_Iic]; push_cast; rfl
+      have hsum_ge : (k.val : ℝ) + 1 ≤ g x := by
+        calc (k.val : ℝ) + 1 = ((Finset.Iic k).card : ℝ) := by rw [Fin.card_Iic]; push_cast; rfl
           _ = ∑ _j ∈ Finset.Iic k, (1 : ℝ) := by simp
           _ = ∑ j ∈ Finset.Iic k, (A j).indicator (fun _ ↦ (1 : ℝ)) x :=
               Finset.sum_congr rfl fun j hj ↦
@@ -673,7 +724,8 @@ private lemma choquetIntegral_chain_sum (hν : IsMonotoneCapacity ν) {m : ℕ}
           _ ≤ g x := Finset.sum_le_univ_sum_of_nonneg fun j ↦
               Set.indicator_nonneg (fun _ _ ↦ zero_le_one) x
       linarith
-  rw [intervalIntegral.integral_of_le (by push_cast; linarith : (k.1 : ℝ) ≤ ((k.1 + 1 : ℕ) : ℝ)),
+  rw [intervalIntegral.integral_of_le (by push_cast; linarith : (k.val : ℝ) ≤
+    ((k.val + 1 : ℕ) : ℝ)),
     setIntegral_congr_set Ioo_ae_eq_Ioc.symm, setIntegral_congr_fun measurableSet_Ioo hconst,
     setIntegral_const, smul_eq_mul, Real.volume_real_Ioo_of_le (by push_cast; linarith)]
   push_cast; ring
@@ -686,23 +738,23 @@ private lemma insertChain_sum_le (hν : IsSubmodularCapacity ν) {m : ℕ}
   | zero => simp [insertChain]
   | succ m =>
     let D : Fin (m + 1) → Set α := fun k ↦
-      if hk : k.1 = 0 then B else A ⟨k.1 - 1, by omega⟩ ∩ B
+      if hk : k.val = 0 then B else A ⟨k.val - 1, by omega⟩ ∩ B
     have hD0 : D 0 = B := by simp [D]
     have hstep : ∀ k : Fin (m + 1),
         ν (insertChain A B k.castSucc) + ν (A k ∩ B) ≤ ν (A k) + ν (D k) := fun k ↦ by
-      by_cases hk0 : k.1 = 0
+      by_cases hk0 : k.val = 0
       · have hkeq : k = 0 := Fin.ext hk0
         subst hkeq
         have hC : insertChain A B (0 : Fin (m + 1)).castSucc = A 0 ∪ B := by
           unfold insertChain; simp
         rw [hC, hD0]
         exact hν.submodular (hAmeas 0) hBmeas
-      · have hC : insertChain A B k.castSucc = A k ∪ (A ⟨k.1 - 1, by omega⟩ ∩ B) := by
+      · have hC : insertChain A B k.castSucc = A k ∪ (A ⟨k.val - 1, by omega⟩ ∩ B) := by
           unfold insertChain; simp [hk0, k.isLt]
-        have hD : D k = A ⟨k.1 - 1, by omega⟩ ∩ B := dite_eq_right_iff.mpr fun h ↦ absurd h hk0
-        have hsub : A k ⊆ A ⟨k.1 - 1, by omega⟩ :=
-          hAanti (show (⟨k.1 - 1, by omega⟩ : Fin (m + 1)) ≤ k from Nat.sub_le k.1 1)
-        have hinter : A k ∩ (A ⟨k.1 - 1, by omega⟩ ∩ B) = A k ∩ B := by
+        have hD : D k = A ⟨k.val - 1, by omega⟩ ∩ B := dite_eq_right_iff.mpr fun h ↦ absurd h hk0
+        have hsub : A k ⊆ A ⟨k.val - 1, by omega⟩ :=
+          hAanti (show (⟨k.val - 1, by omega⟩ : Fin (m + 1)) ≤ k from Nat.sub_le k.val 1)
+        have hinter : A k ∩ (A ⟨k.val - 1, by omega⟩ ∩ B) = A k ∩ B := by
           ext x; exact ⟨fun ⟨hxk, _, hxB⟩ ↦ ⟨hxk, hxB⟩, fun ⟨hxk, hxB⟩ ↦ ⟨hxk, hsub hxk, hxB⟩⟩
         rw [hC, hD, ← hinter]
         exact hν.submodular (hAmeas k) ((hAmeas _).inter hBmeas)
@@ -729,11 +781,11 @@ private lemma insertChain_sum_eq_of_comparable {m : ℕ}
   | zero => simp [insertChain]
   | succ m =>
     let D : Fin (m + 1) → Set α := fun k ↦
-      if hk : k.1 = 0 then B else A ⟨k.1 - 1, by omega⟩ ∩ B
+      if hk : k.val = 0 then B else A ⟨k.val - 1, by omega⟩ ∩ B
     have hD0 : D 0 = B := by simp [D]
     have hstep : ∀ k : Fin (m + 1),
         ν (insertChain A B k.castSucc) + ν (A k ∩ B) = ν (A k) + ν (D k) := fun k ↦ by
-      by_cases hk0 : k.1 = 0
+      by_cases hk0 : k.val = 0
       · have hkeq : k = 0 := Fin.ext hk0
         subst hkeq
         have hC : insertChain A B (0 : Fin (m + 1)).castSucc = A 0 ∪ B := by
@@ -742,18 +794,18 @@ private lemma insertChain_sum_eq_of_comparable {m : ℕ}
         rcases hcomp 0 with hAB | hBA
         · rw [union_eq_right.mpr hAB, inter_eq_left.mpr hAB, add_comm]
         · rw [union_eq_left.mpr hBA, inter_eq_right.mpr hBA]
-      · have hC : insertChain A B k.castSucc = A k ∪ (A ⟨k.1 - 1, by omega⟩ ∩ B) := by
+      · have hC : insertChain A B k.castSucc = A k ∪ (A ⟨k.val - 1, by omega⟩ ∩ B) := by
           unfold insertChain; simp [hk0, k.isLt]
-        have hD : D k = A ⟨k.1 - 1, by omega⟩ ∩ B := dite_eq_right_iff.mpr fun h ↦ absurd h hk0
-        have hsub : A k ⊆ A ⟨k.1 - 1, by omega⟩ :=
-          hAanti (show (⟨k.1 - 1, by omega⟩ : Fin (m + 1)) ≤ k from Nat.sub_le k.1 1)
-        have hinter : A k ∩ (A ⟨k.1 - 1, by omega⟩ ∩ B) = A k ∩ B := by
+        have hD : D k = A ⟨k.val - 1, by omega⟩ ∩ B := dite_eq_right_iff.mpr fun h ↦ absurd h hk0
+        have hsub : A k ⊆ A ⟨k.val - 1, by omega⟩ :=
+          hAanti (show (⟨k.val - 1, by omega⟩ : Fin (m + 1)) ≤ k from Nat.sub_le k.val 1)
+        have hinter : A k ∩ (A ⟨k.val - 1, by omega⟩ ∩ B) = A k ∩ B := by
           ext x; exact ⟨fun ⟨hxk, _, hxB⟩ ↦ ⟨hxk, hxB⟩, fun ⟨hxk, hxB⟩ ↦ ⟨hxk, hsub hxk, hxB⟩⟩
         rw [hC, hD, ← hinter]
         rcases hcomp k with hAB | hBA
-        · have hsub' : A k ⊆ A ⟨k.1 - 1, by omega⟩ ∩ B := subset_inter hsub hAB
+        · have hsub' : A k ⊆ A ⟨k.val - 1, by omega⟩ ∩ B := subset_inter hsub hAB
           rw [union_eq_right.mpr hsub', inter_eq_left.mpr hsub', add_comm]
-        · have hsub' : A ⟨k.1 - 1, by omega⟩ ∩ B ⊆ A k := inter_subset_right.trans hBA
+        · have hsub' : A ⟨k.val - 1, by omega⟩ ∩ B ⊆ A k := inter_subset_right.trans hBA
           rw [union_eq_left.mpr hsub', inter_eq_right.mpr hsub']
     have hsum : ∑ k : Fin (m + 1), (ν (insertChain A B k.castSucc) + ν (A k ∩ B)) =
         ∑ k : Fin (m + 1), (ν (A k) + ν (D k)) :=
@@ -831,8 +883,8 @@ private lemma choquetIntegral_chain_add_eq_of_comparable (hν : IsMonotoneCapaci
         · exact Or.inr (hBsub.trans subset_union_right)
         · exact Or.inr (h2.trans subset_union_left)
       · exact Or.inr hBsub
-      · rcases hcomp ⟨i.1, hm2⟩ j.succ with h1 | h2
-        · rcases hcomp ⟨i.1 - 1, by omega⟩ j.succ with h3 | h4
+      · rcases hcomp ⟨i.val, hm2⟩ j.succ with h1 | h2
+        · rcases hcomp ⟨i.val - 1, by omega⟩ j.succ with h3 | h4
           · exact Or.inl (union_subset h1 (inter_subset_left.trans h3))
           · exact Or.inr ((subset_inter h4 hBsub).trans subset_union_right)
         · exact Or.inr (h2.trans subset_union_left)
@@ -857,7 +909,7 @@ private lemma choquetIntegral_chain_add_eq_of_comparable (hν : IsMonotoneCapaci
 private lemma chain_approx_props {f : α → ℝ} (hf : Measurable f)
     {M : ℕ} (hf0 : ∀ x, 0 ≤ f x) (hfM : ∀ x, f x ≤ M) {n : ℕ} (hn : 0 < n) :
     let m := n * M + 1
-    let A : Fin m → Set α := fun k ↦ {x | ((k.1 + 1 : ℕ) : ℝ) / (n : ℝ) ≤ f x}
+    let A : Fin m → Set α := fun k ↦ {x | ((k.val + 1 : ℕ) : ℝ) / (n : ℝ) ≤ f x}
     let sf : α → ℝ := fun x ↦ ∑ k : Fin m, (A k).indicator (fun _ ↦ (1 : ℝ)) x
     (∀ k, MeasurableSet (A k)) ∧
     (∀ ⦃i j : Fin m⦄, i ≤ j → A j ⊆ A i) ∧
@@ -869,8 +921,8 @@ private lemma chain_approx_props {f : α → ℝ} (hf : Measurable f)
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
   have hAm : ∀ k, MeasurableSet (A k) := fun k ↦ measurableSet_superlevel hf _
   have hAa : ∀ ⦃i j : Fin m⦄, i ≤ j → A j ⊆ A i := fun i j hij x hx ↦ by
-    change ((i.1 + 1 : ℕ) : ℝ) / (n : ℝ) ≤ f x
-    have hij' : i.1 ≤ j.1 := hij
+    change ((i.val + 1 : ℕ) : ℝ) / (n : ℝ) ≤ f x
+    have hij' : i.val ≤ j.val := hij
     exact le_trans (by gcongr) hx
   have hcard : ∀ x, sf x = (Nat.floor ((n : ℝ) * f x) : ℝ) := fun x ↦ by
     let q : ℕ := Nat.floor ((n : ℝ) * f x)
@@ -879,11 +931,11 @@ private lemma chain_approx_props {f : α → ℝ} (hf : Measurable f)
         have := mul_le_mul_of_nonneg_left (hfM x) hn_pos.le
         simpa [Nat.cast_mul] using this)
       omega
-    have hmem : ∀ k : Fin m, x ∈ A k ↔ k.1 < q := fun k ↦ by
+    have hmem : ∀ k : Fin m, x ∈ A k ↔ k.val < q := fun k ↦ by
       simp only [A, mem_ofPred_eq, div_le_iff₀ hn_pos]
       rw [mul_comm (f x) (n : ℝ)]
       exact ⟨fun hk ↦ Nat.lt_of_succ_le (Nat.le_floor (by exact_mod_cast hk)),
-        fun hk ↦ le_trans (by exact_mod_cast hk : ((k.1 + 1 : ℕ) : ℝ) ≤ (q : ℝ))
+        fun hk ↦ le_trans (by exact_mod_cast hk : ((k.val + 1 : ℕ) : ℝ) ≤ (q : ℝ))
           (Nat.floor_le (mul_nonneg hn_pos.le (hf0 x)))⟩
     have hsum : sf x = ∑ _k ∈ Finset.Iio (⟨q, hq_lt⟩ : Fin m), (1 : ℝ) := by
       change ∑ k : Fin m, (A k).indicator (fun _ ↦ (1 : ℝ)) x = _
@@ -956,8 +1008,8 @@ private lemma choquetIntegral_add_le_of_nonneg (hν : IsSubmodularCapacity ν) {
   refine le_of_le_add_inv_mul (ν univ) fun n hn ↦ ?_
   have hc0 : (0 : ℝ) ≤ 1 / (n : ℝ) := by positivity
   let m := n * M + 1
-  let A : Fin m → Set α := fun k ↦ {x | ((k.1 + 1 : ℕ) : ℝ) / (n : ℝ) ≤ f x}
-  let B : Fin m → Set α := fun k ↦ {x | ((k.1 + 1 : ℕ) : ℝ) / (n : ℝ) ≤ g x}
+  let A : Fin m → Set α := fun k ↦ {x | ((k.val + 1 : ℕ) : ℝ) / (n : ℝ) ≤ f x}
+  let B : Fin m → Set α := fun k ↦ {x | ((k.val + 1 : ℕ) : ℝ) / (n : ℝ) ≤ g x}
   let sf : α → ℝ := fun x ↦ ∑ k : Fin m, (A k).indicator (fun _ ↦ (1 : ℝ)) x
   let sg : α → ℝ := fun x ↦ ∑ k : Fin m, (B k).indicator (fun _ ↦ (1 : ℝ)) x
   rcases chain_approx_props hf hf0 hfM hn with ⟨hAm, hAa, hsf_m, hsf_b, hAle, hAge⟩
@@ -1037,8 +1089,8 @@ private lemma choquetIntegral_add_of_comonotone_of_nonneg (hν : IsMonotoneCapac
         (2 / (n : ℝ)) * ν univ := fun n hn ↦ by
     have hc0 : (0 : ℝ) ≤ 1 / (n : ℝ) := by positivity
     let m := n * M + 1
-    let A : Fin m → Set α := fun k ↦ {x | ((k.1 + 1 : ℕ) : ℝ) / (n : ℝ) ≤ f x}
-    let B : Fin m → Set α := fun k ↦ {x | ((k.1 + 1 : ℕ) : ℝ) / (n : ℝ) ≤ g x}
+    let A : Fin m → Set α := fun k ↦ {x | ((k.val + 1 : ℕ) : ℝ) / (n : ℝ) ≤ f x}
+    let B : Fin m → Set α := fun k ↦ {x | ((k.val + 1 : ℕ) : ℝ) / (n : ℝ) ≤ g x}
     let sf : α → ℝ := fun x ↦ ∑ k : Fin m, (A k).indicator (fun _ ↦ (1 : ℝ)) x
     let sg : α → ℝ := fun x ↦ ∑ k : Fin m, (B k).indicator (fun _ ↦ (1 : ℝ)) x
     rcases chain_approx_props hf hf0 hfM hn with ⟨hAm, hAa, hsf_m, hsf_b, hAle, hAge⟩

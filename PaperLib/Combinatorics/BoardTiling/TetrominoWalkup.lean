@@ -21,6 +21,11 @@ Walkup's theorem characterizing T-tetromino-tileable rectangular boards
 - `Combinatorics.Grid.isTileableByTetromino_rectBoard_eight_twelve`,
   `Combinatorics.Grid.not_isTileableByTetromino_rectBoard_six_six`:
   concrete positive (`8 × 12`) and negative (`6 × 6`) rectangular board witnesses.
+
+## References
+
+* Emily Feller, Robert Hochberg, *T-Tetrominos in Arithmetic Progression*, arXiv:2207.00533
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

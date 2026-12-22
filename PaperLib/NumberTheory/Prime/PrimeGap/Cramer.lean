@@ -53,6 +53,11 @@ Every declaration in this module uses only standard Lean axioms (zero `megatheor
   `PaperLib.Nat.not_hasRHPrimeGapBound_of_nonpos`, `PaperLib.Nat.not_hasRHPrimeGapBound_zero`:
   constant monotonicity, `Filter.atTop` `IsBigO` equivalences, conditional implication, and
   boundary sharpness at `C ≤ 0`.
+
+## References
+
+* John M. Campbell, *The prime-counting Copeland-Erdős constant*, arXiv:2309.13520 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

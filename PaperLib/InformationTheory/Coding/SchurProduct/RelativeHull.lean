@@ -38,6 +38,9 @@ binary Schur square properties for linear codes modeled on `Submodule R (ι → 
 * E. Camps-Moreno, H. H. López, G. L. Matthews, D. Ruano, R. San-José, and I. Soprunov,
   "An algebraic characterization of binary CSS-T codes and cyclic CSS-T codes for quantum fault
   tolerance", *Quantum Inf. Process.* 23(6), 2024.
+* Eduardo Camps-Moreno, Hiram H. López, Gretchen L. Matthews, Diego Ruano, Rodrigo San-José, et
+  al., *Binary Triorthogonal and CSS-T Codes for Quantum Error Correction*, arXiv:2408.02916
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

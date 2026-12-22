@@ -53,6 +53,11 @@ Lewis 1967):
   `ODE.periodic_lewisErmakovInvariant_coeffs`, `ODE.periodic_lewisErmakovInvariant`.
 * `ODE.const_isErmakovPinneySol`, `ODE.harmonic_nonaut_lewisErmakov_witness`,
   `ODE.not_isErmakovPinneySol_const_one_two`.
+
+## References
+
+* Johannes Hagel, *Tube Integrability in a Time-Dependent Nonlinear Oscillator*,
+  arXiv:2511.13740 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

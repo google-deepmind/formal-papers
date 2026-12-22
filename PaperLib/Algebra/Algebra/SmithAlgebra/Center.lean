@@ -78,6 +78,9 @@ specialization at `g = Polynomial.X` and the solvable Lie algebra specialization
   DOI:10.1090/gsm/011.
 * J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*, Graduate Texts in
   Mathematics 9, Springer (1972), DOI:10.1007/978-1-4612-6398-2.
+* Vyacheslav Futorny, Samuel A. Lopes, Eduardo M. Mendonça, *Representations of Smith algebras
+  which are free over the Cartan subalgebra*, arXiv:2308.07881 (2023) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 
@@ -580,7 +583,7 @@ private lemma pbwBasis_repr_casimir_pow_mul_cartanHom_eq_zero_of_ne (hu : delta 
     (m : ℕ) (p : R[X]) {i j l : ℕ} (hij : i ≠ j) :
     (pbwBasis R g).repr (casimir R g u ^ m * cartanHom R g p) (i, j, l) = 0 := by
   obtain ⟨b, hb⟩ := exists_casimir_pow_eq_y_pow_mul_x_pow_add hu m
-  rw [hb, add_mul, Finset.sum_mul, map_add, Finsupp.add_apply, map_sum, Finset.sum_apply',
+  rw [hb, add_mul, Finset.sum_mul, map_add, add_apply, map_sum, sum_apply,
     pbwBasis_repr_y_pow_mul_x_pow_mul_cartanHom,
     ite_eq_right (fun h0 ↦ hij (h0.1.trans h0.2.symm)), zero_add]
   refine Finset.sum_eq_zero fun r _ ↦ ?_
@@ -591,7 +594,7 @@ private lemma pbwBasis_repr_casimir_pow_mul_cartanHom_of_lt (hu : delta R u = g)
     {m M : ℕ} (hmM : m < M) (p : R[X]) (l : ℕ) :
     (pbwBasis R g).repr (casimir R g u ^ m * cartanHom R g p) (M, M, l) = 0 := by
   obtain ⟨b, hb⟩ := exists_casimir_pow_eq_y_pow_mul_x_pow_add hu m
-  rw [hb, add_mul, Finset.sum_mul, map_add, Finsupp.add_apply, map_sum, Finset.sum_apply',
+  rw [hb, add_mul, Finset.sum_mul, map_add, add_apply, map_sum, sum_apply,
     pbwBasis_repr_y_pow_mul_x_pow_mul_cartanHom,
     ite_eq_right (fun h0 ↦ hmM.ne h0.1.symm), zero_add]
   refine Finset.sum_eq_zero fun r _ ↦ ?_
@@ -603,7 +606,7 @@ private lemma pbwBasis_repr_casimir_pow_mul_cartanHom_self (hu : delta R u = g)
     (m : ℕ) (p : R[X]) (l : ℕ) :
     (pbwBasis R g).repr (casimir R g u ^ m * cartanHom R g p) (m, m, l) = p.coeff l := by
   obtain ⟨b, hb⟩ := exists_casimir_pow_eq_y_pow_mul_x_pow_add hu m
-  rw [hb, add_mul, Finset.sum_mul, map_add, Finsupp.add_apply, map_sum, Finset.sum_apply',
+  rw [hb, add_mul, Finset.sum_mul, map_add, add_apply, map_sum, sum_apply,
     pbwBasis_repr_y_pow_mul_x_pow_mul_cartanHom, ite_eq_left ⟨rfl, rfl⟩]
   have htail : (∑ r : Fin m,
       (pbwBasis R g).repr (y R g ^ (r : ℕ) * x R g ^ (r : ℕ) * cartanHom R g (b r) *
@@ -637,8 +640,8 @@ theorem sum_casimir_pow_mul_cartanHom_eq_zero (hu : delta R u = g)
         ext l
         have hcoord : ((pbwBasis R g).repr
             (∑ k ∈ s, casimir R g u ^ k * cartanHom R g (r k))) (M, M, l) = 0 := by
-          rw [hsum, map_zero, Finsupp.zero_apply]
-        rw [map_sum, Finset.sum_apply', ← Finset.add_sum_erase s _ hM] at hcoord
+          rw [hsum, map_zero, zero_apply]
+        rw [map_sum, sum_apply, ← Finset.add_sum_erase s _ hM] at hcoord
         have hrest : ∑ k ∈ s.erase M,
             (pbwBasis R g).repr (casimir R g u ^ k * cartanHom R g (r k)) (M, M, l) = 0 := by
           refine Finset.sum_eq_zero fun k hk ↦ ?_
@@ -843,16 +846,16 @@ theorem pbwBasis_repr_eq_zero_of_mem_center_of_ne {z : SmithAlgebra k g}
       (∑ ijk ∈ ((pbwBasis k g).repr z).support,
         (((pbwBasis k g).repr z ijk * ((ijk.1 : ℤ) - ijk.2.1 : k)) • pbwBasis k g ijk)))
       (i, j, l) = 0 := by
-    rw [hsum, map_zero, Finsupp.zero_apply]
-  rw [map_sum, Finset.sum_apply'] at hrepr
+    rw [hsum, map_zero, zero_apply]
+  rw [map_sum, sum_apply] at hrepr
   have hsingle : (pbwBasis k g).repr z (i, j, l) * ((i : ℤ) - j : k) = 0 := by
     by_cases hmem : (i, j, l) ∈ ((pbwBasis k g).repr z).support
     · rw [Finset.sum_eq_single (i, j, l)] at hrepr
-      · simpa only [map_smul, Finsupp.smul_apply, Module.Basis.repr_self, Finsupp.single_eq_same,
+      · simpa only [map_smul, smul_apply, Module.Basis.repr_self, Finsupp.single_eq_same,
           smul_eq_mul, mul_one] using hrepr
       · intro ijk _ hne
-        simp only [map_smul, Finsupp.smul_apply, Module.Basis.repr_self, Finsupp.single_apply,
-          ite_eq_right hne, smul_eq_mul, mul_zero]
+        simp only [map_smul, smul_apply, Module.Basis.repr_self, Finsupp.single_apply,
+          ite_eq_right hne.symm, smul_eq_mul, mul_zero]
       · intro hm; exact (hm hmem).elim
     · rw [Finsupp.notMem_support_iff.mp hmem, zero_mul]
   have hdiff : ((i : ℤ) - j : k) ≠ 0 := by
@@ -1053,9 +1056,9 @@ theorem x_sq_notMem_range_aeval_casimir_zmod2 {g u : (ZMod 2)[X]} (hu : delta (Z
     rw [hx2, Module.Basis.repr_self, Finsupp.single_eq_same]
   have hlhs : (pbwBasis (ZMod 2) g).repr (Polynomial.aeval (casimir (ZMod 2) g u) p) (0, 2, 0) =
       0 := by
-    rw [Polynomial.aeval_eq_sum_range, map_sum, Finset.sum_apply']
+    rw [Polynomial.aeval_eq_sum_range, map_sum, sum_apply]
     refine Finset.sum_eq_zero fun m _ ↦ ?_
-    rw [map_smul, Finsupp.smul_apply, pbwBasis_repr_casimir_pow_eq_zero_of_ne hu m (by decide),
+    rw [map_smul, smul_apply, pbwBasis_repr_casimir_pow_eq_zero_of_ne hu m (by decide),
       smul_zero]
   rw [hlhs, hrhs] at hcoord
   exact absurd hcoord (by decide)

@@ -54,6 +54,11 @@ $\sum_{i \in \iota} r_i = 1$ (equivalently `Dynamics.similarityDim r = 1`):
   `Dynamics.interior_attractor_overlapFin2IFS`,
   `Dynamics.nonempty_interior_attractor_overlapFin2IFS`,
   `Dynamics.volume_attractor_cantorBoolIFS`, `Dynamics.interior_attractor_cantorBoolIFS`.
+
+## References
+
+* Dmytro Karvatskyi, *Topological, metric and fractal properties of one family of self-similar
+  sets*, arXiv:2603.07575 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -595,9 +600,9 @@ private lemma exists_rescaled_subseq_params [Fintype ι] [Nonempty ι] {r : ι �
   have hu_ioc : ∀ n : ℕ, ρ n / D ∈ Ioc (0 : ℝ) 1 := fun n ↦
     ⟨div_pos (hρ_ioo n).1 hD_pos, (div_le_one hD_pos).mpr (hρ_ioo n).2.le⟩
   choose active hact_sw hact_ne hact_card hact_cov hact_ball2 using fun n ↦ hact_ex (ρ n) (hρ_ioo n)
-  let w_fn : ℕ → Fin M → Word ι := fun n m ↦ ((active n).toList)[m.1]?.getD (hact_ne n).choose
+  let w_fn : ℕ → Fin M → Word ι := fun n m ↦ ((active n).toList)[m.val]?.getD (hact_ne n).choose
   have hw_mem : ∀ n m, w_fn n m ∈ active n := fun n m ↦ by
-    dsimp only [w_fn]; cases hget : ((active n).toList)[m.1]? with
+    dsimp only [w_fn]; cases hget : ((active n).toList)[m.val]? with
     | none => exact (hact_ne n).choose_spec
     | some w => exact Finset.mem_toList.mp (List.mem_of_getElem? hget)
   have hw_surj : ∀ n, ∀ w ∈ active n, ∃ m : Fin M, w_fn n m = w := fun n w hw ↦ by

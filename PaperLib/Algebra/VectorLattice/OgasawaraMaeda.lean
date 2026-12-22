@@ -61,6 +61,11 @@ real vector lattices via the Stonean spectrum of their complete Boolean algebra 
   `VectorLattice.bandLattice_real_eq_bot_or_top`, `VectorLattice.nonempty_ogasawaraSpace_real`,
   `VectorLattice.subsingleton_ogasawaraSpace_real`, `VectorLattice.ogasawaraDomain_real`,
   `VectorLattice.nontrivial_ogasawaraSpace_real_prod`
+
+## References
+
+* Anthony W. Wickstead, *Tensor Products of Archimedean Riesz Spaces: a Representational
+  Approach*, arXiv:2402.04934 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -580,7 +585,7 @@ theorem dense_iUnion_basicSet_maximalDisjointFamily :
   rw [dense_iff_closure_eq]
   have hrewrite :
       (⋃ e ∈ maximalDisjointFamily E, StoneSpectrum.basicSet (principalBandElem e)) =
-        ⋃ e : maximalDisjointFamily E, StoneSpectrum.basicSet (principalBandElem e.1) := by
+        ⋃ e : maximalDisjointFamily E, StoneSpectrum.basicSet (principalBandElem e.val) := by
     ext σ; simp
   rw [hrewrite, StoneSpectrum.closure_iUnion_basicSet,
     iSup_subtype'' (maximalDisjointFamily E) principalBandElem,
@@ -1197,7 +1202,7 @@ private lemma false_of_posBand_inf_ne_bot {e y : E} (he : e ∈ maximalDisjointF
     (hne : posBand e y ε ⊓ principalBandElem e ≠ ⊥) : False := by
   set B : BandLattice E := posBand e y ε ⊓ principalBandElem e
   obtain ⟨σ₀, hσ₀⟩ : (StoneSpectrum.basicSet B).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]; intro hemp
+    rw [← Set.ne_empty_iff_nonempty]; intro hemp
     exact hne (StoneSpectrum.basicSet_injective (hemp.trans StoneSpectrum.basicSet_bot.symm))
   have hσ₀_cl : σ₀ ∈ closure (localDomain e y) := by
     rw [closure_localDomain (maximalDisjointFamily_pos he).le y]
@@ -1338,10 +1343,10 @@ theorem nontrivial_ogasawaraSpace_real_prod : Nontrivial (OgasawaraSpace (ℝ ×
     rw [disjoint_iff]
     exact Prod.ext (by change min |(1 : ℝ)| |0| = 0; simp) (by change min |(0 : ℝ)| |1| = 0; simp)
   have hne₁ : (StoneSpectrum.basicSet B₁).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]; intro hemp
+    rw [← Set.ne_empty_iff_nonempty]; intro hemp
     exact hB₁ (StoneSpectrum.basicSet_injective (hemp.trans StoneSpectrum.basicSet_bot.symm))
   have hne₂ : (StoneSpectrum.basicSet B₂).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]; intro hemp
+    rw [← Set.ne_empty_iff_nonempty]; intro hemp
     exact hB₂ (StoneSpectrum.basicSet_injective (hemp.trans StoneSpectrum.basicSet_bot.symm))
   obtain ⟨σ₁, hσ₁⟩ := hne₁; obtain ⟨σ₂, hσ₂⟩ := hne₂
   refine ⟨σ₁, σ₂, fun h ↦ ?_⟩

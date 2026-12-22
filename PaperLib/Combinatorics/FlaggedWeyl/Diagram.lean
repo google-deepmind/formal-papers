@@ -268,10 +268,10 @@ theorem basisGenPoly_lowerSchubertMatroid {n : ℕ} (R : Type*) [CommSemiring R]
     (fun _ _ _ _ h ↦ Finset.coe_injective (congrArg Subtype.val h))
     (fun B _ ↦ ?_)
     (fun C _ ↦ ?_)
-  · let Cf : Finset (Fin n) := (Set.toFinite B.1).toFinset
-    have hCf : (Cf : Set (Fin n)) = B.1 := Set.Finite.coe_toFinset _
+  · let Cf : Finset (Fin n) := (Set.toFinite B.val).toFinset
+    have hCf : (Cf : Set (Fin n)) = B.val := Set.Finite.coe_toFinset _
     exact ⟨Cf, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-      (lowerSchubertMatroid_isBase_coe_iff D Cf).mp (hCf ▸ B.2)⟩, Subtype.ext hCf⟩
+      (lowerSchubertMatroid_isBase_coe_iff D Cf).mp (hCf ▸ B.property)⟩, Subtype.ext hCf⟩
   · rw [finprod_mem_eq_finite_toFinset_prod _ (Finset.finite_toSet C)]
     congr 1; ext x; simp
 
@@ -668,8 +668,8 @@ theorem not_coeffLe_finTwo_witness :
     ¬ (X (0 : Fin 2) : MvPolynomial (Fin 2) ℤ).CoeffLe (X 1) := fun h ↦ by
   have h0 := h (Finsupp.single 0 1)
   rw [coeff_X, coeff_X] at h0
-  have hne : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single 0 1 := fun heq ↦ by
-    have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) heq; simp at this
+  have hne : Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single 1 1 := fun heq ↦ by
+    have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq; simp at this
   simp [hne] at h0
 
 end MvPolynomial
@@ -701,16 +701,16 @@ theorem diagramRowWeight_eq_sum_single (D : GridDiagram n) :
   rw [diagramRowWeight_apply]
   have hsum : (∑ j : Fin n, ∑ i ∈ D j, Finsupp.single i (1 : ℕ)) k =
       ∑ j : Fin n, (∑ i ∈ D j, Finsupp.single i (1 : ℕ)) k :=
-    map_sum (Finsupp.lapply k : (Fin n →₀ ℕ) →ₗ[ℕ] ℕ) _ Finset.univ
+    map_sum (FunLike.evalLinearMap ℕ (Fin n →₀ ℕ) k) _ Finset.univ
   rw [hsum]
   have hcol : ∀ j : Fin n,
       (∑ i ∈ D j, Finsupp.single i (1 : ℕ)) k = if k ∈ D j then 1 else 0 := fun j ↦ by
     have hs : (∑ i ∈ D j, Finsupp.single i (1 : ℕ)) k =
         ∑ i ∈ D j, Finsupp.single i (1 : ℕ) k :=
-      map_sum (Finsupp.lapply k : (Fin n →₀ ℕ) →ₗ[ℕ] ℕ) _ (D j)
+      map_sum (FunLike.evalLinearMap ℕ (Fin n →₀ ℕ) k) _ (D j)
     rw [hs]
     simp_rw [Finsupp.single_apply]
-    exact Finset.sum_ite_eq' (D j) k (fun _ ↦ (1 : ℕ))
+    exact Finset.sum_ite_eq (D j) k (fun _ ↦ (1 : ℕ))
   simp_rw [hcol]
   rw [Finset.sum_boole]
   rfl
@@ -819,7 +819,7 @@ theorem coeff_minPoly (D : GridDiagram n) (m : Fin n →₀ ℕ) :
   classical
   rw [minPoly_def, MvPolynomial.coeff_sum]
   simp_rw [MvPolynomial.coeff_monomial]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   simp only [Finset.mem_image, mem_galeSubdiagrams_iff]
 
 /-- Every monomial in the support of `minPoly D` has coefficient `1`. -/
@@ -838,7 +838,8 @@ theorem coeff_maxPoly (D : GridDiagram n) (m : Fin n →₀ ℕ) :
       (((galeSubdiagrams D).filter fun C ↦ diagramRowWeight C = m).card : ℤ) := by
   classical
   rw [maxPoly_def, MvPolynomial.coeff_sum]
-  simp_rw [diagramMonomial_eq_monomial_diagramRowWeight, MvPolynomial.coeff_monomial]
+  simp_rw [diagramMonomial_eq_monomial_diagramRowWeight, MvPolynomial.coeff_monomial,
+    eq_comm (a := m)]
   rw [Finset.sum_boole]
 
 /-- Coefficientwise inequality $\mathrm{Min}_D(x) \le_{\mathrm{coeff}} \mathrm{Max}_D(x)$. -/

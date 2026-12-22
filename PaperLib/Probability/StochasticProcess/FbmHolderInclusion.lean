@@ -51,6 +51,11 @@ full Hölder embedding criterion:
   `ProbabilityTheory.FbmSobolevSpace.exists_inner_indicator_eq_id`:
   concrete non-degenerate specializations to `t ↦ t ^ α` (`H + 1 / 2 < α ≤ 1`) and `t ↦ t`,
   witnessing positive norm in `FbmSobolevSpace H hH0 hH1`.
+
+## References
+
+* Horatio Boedihardjo, Xi Geng, *On the lack of Gaussian tail for rough line integrals along
+  fractional Brownian paths*, arXiv:2206.12161 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -778,7 +783,7 @@ theorem exists_inner_indicator_eq_of_holder {H α L : ℝ} (hH0 : 0 < H) (hH1 : 
         (fun ξ : ℝ ↦ ((2 * Real.pi * |ξ|) ^ (H + 1 / 2) : ℝ) • F ξ) volume :=
       ((continuous_const.mul continuous_abs).rpow_const
         (fun _ ↦ Or.inr hs0.le)).aestronglyMeasurable.smul hF_mem2.aestronglyMeasurable
-    rw [memLp_iff,
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
       eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hmeas]
     simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
     have hcongr :

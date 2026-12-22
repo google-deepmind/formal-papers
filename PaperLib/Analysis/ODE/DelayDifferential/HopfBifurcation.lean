@@ -51,6 +51,11 @@ and $\sup_t \|x_\varepsilon(t)\| = O(\varepsilon)$.
 * `ODE.sharpness_no_periodic_orbit_when_transversality_fails`: sharpness counterexample via the
   damped planar harmonic oscillator ($\partial_\tau \det \Delta = 0$), admitting no non-constant
   periodic orbits.
+
+## References
+
+* Ruqaya Hussein, Sergey Kryzhevich, Khosro Tajbakhsh, *Residual fertility and delay in sterile
+  insect population dynamics*, arXiv:2509.17519 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1046,9 +1051,9 @@ private theorem hopf_contraction_fixedPoint {d : ℕ}
   have hΦ_contr : ContractingWith (1 / 2 : ℝ≥0) (hΦ_maps.restrict Φ S_ball S_ball) :=
     ⟨by norm_num, fun x y ↦ by
       rw [edist_dist, edist_dist, ← ENNReal.ofReal_coe_nnreal]
-      have hle : dist (Φ x.1) (Φ y.1) ≤ ((1 / 2 : ℝ≥0) : ℝ) * dist x.1 y.1 := by
+      have hle : dist (Φ x.val) (Φ y.val) ≤ ((1 / 2 : ℝ≥0) : ℝ) * dist x.val y.val := by
         simpa only [dist_eq_norm, NNReal.coe_div, NNReal.coe_one, NNReal.coe_ofNat] using
-          hΦ_lip x.1 x.2 y.1 y.2
+          hΦ_lip x.val x.property y.val y.property
       exact (ENNReal.ofReal_le_ofReal hle).trans (by rw [ENNReal.ofReal_mul (by norm_num)]; rfl)⟩
   obtain ⟨p_ε, hp_mem, hp_fix, -⟩ :=
     hΦ_contr.exists_fixedPoint' hS_closed.isComplete hΦ_maps h0_mem (edist_ne_top _ _)

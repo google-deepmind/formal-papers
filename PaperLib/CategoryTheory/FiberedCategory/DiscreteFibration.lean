@@ -508,7 +508,7 @@ def functorEquiv :
     (𝒲 ⥤ PullbackCat p F) ≃ { GH : (𝒲 ⥤ 𝒳) × (𝒲 ⥤ 𝒯) // GH.1 ⋙ p = GH.2 ⋙ F } where
   toFun L := ⟨(L ⋙ fstFunctor p F, L ⋙ sndFunctor p F), by
     rw [Functor.assoc, fstFunctor_comp_eq_sndFunctor_comp, ← Functor.assoc]⟩
-  invFun GH := lift GH.2
+  invFun GH := lift GH.property
   left_inv L := functor_ext rfl rfl
   right_inv GH := Subtype.ext (Prod.ext rfl rfl)
 
@@ -518,7 +518,7 @@ lemma functorEquiv_def :
     functorEquiv 𝒲 p F =
       { toFun := fun L ↦ ⟨(L ⋙ fstFunctor p F, L ⋙ sndFunctor p F), by
           rw [Functor.assoc, fstFunctor_comp_eq_sndFunctor_comp, ← Functor.assoc]⟩
-        invFun := fun GH ↦ lift GH.2
+        invFun := fun GH ↦ lift GH.property
         left_inv := fun _ ↦ functor_ext rfl rfl
         right_inv := fun _ ↦ Subtype.ext (Prod.ext rfl rfl) } := rfl
 

@@ -33,6 +33,12 @@ nonlinearities, and the Li–Zhou finite-time blow-up theorem for
 * `ODE.isTwoPowerGrowth_cube_div_one_add`, `ODE.isTwoPowerGrowth_sq`,
   `ODE.exists_secondOrder_secondDeriv_pos_witness`, `ODE.exists_liZhou_blowup_witness`,
   `ODE.exists_secondOrder_comparison_neg_counterexample`: active and sharpness witnesses.
+
+## References
+
+* Ning-An Lai, Nico Michele Schiavone, *Lifespan estimates for the compressible Euler equations
+  with damping via Orlicz spaces techniques*, arXiv:2211.11377 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

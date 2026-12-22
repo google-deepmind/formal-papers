@@ -66,6 +66,8 @@ of the log-partition function, and Shannon entropy dissipation along the inverse
   (ISBN `978-0-521-83378-3`, DOI `10.1017/cbo9780511804441`).
 * S. Amari, *Information Geometry and Its Applications*, Springer, Tokyo, 2016
   (DOI `10.1007/978-4-431-55978-8`).
+* Pierre-Alexandre Mattei, Bruno Loureiro, *The Well-Tempered Classifier: Some Elementary
+  Properties of Temperature Scaling*, arXiv:2602.14862 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

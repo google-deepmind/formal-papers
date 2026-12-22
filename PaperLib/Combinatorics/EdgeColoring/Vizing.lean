@@ -102,7 +102,7 @@ theorem isProperEdgeColoring_iff_forall_adj {G : SimpleGraph V} {c : G.EdgeLabel
 theorem isProperEdgeColoring_bot (c : (⊥ : SimpleGraph V).EdgeLabeling α) :
     (⊥ : SimpleGraph V).IsProperEdgeColoring c := by
   intro e₁ _ _
-  exact False.elim (by simpa using e₁.2)
+  exact False.elim (by simpa using e₁.property)
 
 /-- Post-composing a proper edge coloring with an injective map on colors yields a proper edge
 coloring. -/
@@ -130,7 +130,7 @@ theorem IsProperEdgeColoring.mono {G H : SimpleGraph V} (h : H ≤ G) {c : G.Edg
 colorings of the line graph `G.lineGraph` with palette `α`. -/
 def equivLineGraphColoring (G : SimpleGraph V) (α : Type*) :
     {c : G.EdgeLabeling α // G.IsProperEdgeColoring c} ≃ G.lineGraph.Coloring α where
-  toFun c := Coloring.mk c.1 fun h ↦ c.2 h
+  toFun c := Coloring.mk c.val fun h ↦ c.property h
   invFun C := ⟨(fun e ↦ C e : G.EdgeLabeling α), fun _ _ h ↦ C.valid h⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -138,13 +138,13 @@ def equivLineGraphColoring (G : SimpleGraph V) (α : Type*) :
 @[simp]
 theorem equivLineGraphColoring_apply (G : SimpleGraph V) (α : Type*)
     (c : {c : G.EdgeLabeling α // G.IsProperEdgeColoring c}) (e : G.edgeSet) :
-    G.equivLineGraphColoring α c e = c.1 e :=
+    G.equivLineGraphColoring α c e = c.val e :=
   rfl
 
 @[simp]
 theorem equivLineGraphColoring_symm_apply (G : SimpleGraph V) (α : Type*)
     (C : G.lineGraph.Coloring α) (e : G.edgeSet) :
-    ((G.equivLineGraphColoring α).symm C).1 e = C e :=
+    ((G.equivLineGraphColoring α).symm C).val e = C e :=
   rfl
 
 /-- The line graph `G.lineGraph` is `k`-colorable if and only if `G` admits a proper edge coloring
@@ -153,8 +153,8 @@ theorem colorable_lineGraph_iff_exists_isProperEdgeColoring {G : SimpleGraph V} 
     G.lineGraph.Colorable k ↔ ∃ c : G.EdgeLabeling (Fin k), G.IsProperEdgeColoring c := by
   constructor
   · rintro ⟨C⟩
-    exact ⟨((G.equivLineGraphColoring (Fin k)).symm C).1,
-      ((G.equivLineGraphColoring (Fin k)).symm C).2⟩
+    exact ⟨((G.equivLineGraphColoring (Fin k)).symm C).val,
+      ((G.equivLineGraphColoring (Fin k)).symm C).property⟩
   · rintro ⟨c, hc⟩
     exact ⟨G.equivLineGraphColoring (Fin k) ⟨c, hc⟩⟩
 
@@ -170,10 +170,10 @@ variable {V : Type*}
 vertex `v`. -/
 theorem degree_le_chromaticNumber_lineGraph (G : SimpleGraph V) (v : V)
     [Fintype (G.neighborSet v)] : (G.degree v : ℕ∞) ≤ G.lineGraph.chromaticNumber := by
-  let f : G.incidenceSet v → G.edgeSet := fun e ↦ ⟨e.1, G.incidenceSet_subset v e.2⟩
+  let f : G.incidenceSet v → G.edgeSet := fun e ↦ ⟨e.val, G.incidenceSet_subset v e.property⟩
   have hf : Pairwise fun e₁ e₂ : G.incidenceSet v ↦ G.lineGraph.Adj (f e₁) (f e₂) := by
     intro e₁ e₂ hne
-    refine lineGraph_adj_iff_exists.2 ⟨?_, v, e₁.2.2, e₂.2.2⟩
+    refine lineGraph_adj_iff_exists.2 ⟨?_, v, e₁.property.2, e₂.property.2⟩
     intro heq
     exact hne (Subtype.ext (congrArg (Subtype.val : G.edgeSet → Sym2 V) heq))
   refine le_chromaticNumber_of_pairwise_adj ?_ f hf
@@ -839,7 +839,7 @@ theorem colorable_lineGraph_add_one_of_forall_degree_le [Finite V] (G : SimpleGr
   obtain ⟨c, hc, htot⟩ := exists_total_partial_coloring hdeg'
     (G.edgeFinset.filter fun _ ↦ (none : Option (Fin (M + 1))).isNone).card
     (fun _ ↦ none) (isValidPartial_none G) rfl
-  let lab : G.EdgeLabeling (Fin (M + 1)) := fun e ↦ (c e.1).get (htot e.1 e.2)
+  let lab : G.EdgeLabeling (Fin (M + 1)) := fun e ↦ (c e.val).get (htot e.val e.property)
   rw [colorable_lineGraph_iff_exists_isProperEdgeColoring]
   refine ⟨lab, ?_⟩
   rw [isProperEdgeColoring_iff_forall_adj]

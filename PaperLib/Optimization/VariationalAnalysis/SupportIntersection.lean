@@ -49,6 +49,12 @@ sharpness when Rockafellar's relative-interior qualification fails:
 `Optimization.forall_mem_iInter_add_inner_le_of_exists`,
 `Optimization.forall_mem_iInter_add_inner_le_iff`, `Optimization.tangentUpperDisk`,
 `Optimization.lowerHalfPlane`, `Optimization.not_exists_supportFun_inter_attainment_tangentDisk`.
+
+## References
+
+* Baichuan Mo, Haris N. Koutsopoulos, Max Zuo-Jun Shen, Jinhua Zhao, *Robust Path
+  Recommendations During Public Transit Disruptions Under Demand Uncertainty*, arXiv:2201.01437
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -208,8 +214,8 @@ private lemma exists_inner_nonpos_of_convex_notMem_zero {F : Type*} [NormedAddCo
       obtain ⟨hp_span, hp_ev⟩ := TauCeti.mem_intrinsicInterior_iff_eventually.1 hp
       let pL : L := ⟨p, (hmemL p).1 hp_span⟩
       refine ⟨pL, mem_interior_iff_mem_nhds.2 ?_⟩
-      filter_upwards [(continuous_subtype_val.tendsto pL).eventually hp_ev] with q hq
-        using hq ((hmemL (q : F)).2 q.2)
+      filter_upwards [(continuous_subtypeVal.tendsto pL).eventually hp_ev] with q hq
+        using hq ((hmemL (q : F)).2 q.property)
     obtain ⟨f, hf_ne, hfA⟩ :=
       geometric_hahn_banach_of_nonempty_interior_point (hK.linear_preimage L.subtype)
         h0_notMem hA_int
@@ -318,7 +324,7 @@ private lemma exists_dual_shift_of_forall_mem_inter_inner_le {Z₁ Z₂ : Set E}
       inner_eq_zero_of_mem_direction_of_intrinsicInterior hz₀₂ fun z₂ hz₂ ↦ by
         have h := hsep z₀ hz₀.1 z₂ hz₂ (M' + 1) (lt_add_one M')
         rw [inner_neg_left, ← inner_neg_right, neg_sub]; simpa [hlam0] using h
-    obtain ⟨v₁, hv₁, v₂, hv₂, hη_sum⟩ := Submodule.mem_sup.1 η.2
+    obtain ⟨v₁, hv₁, v₂, hv₂, hη_sum⟩ := Submodule.mem_sup.1 η.property
     have hv₂' : ⟪(η : E), v₂⟫_ℝ = 0 := by
       have := hη₂ v₂ hv₂; rw [inner_neg_left] at this; linarith
     have hnorm0 : ⟪(η : E), (η : E)⟫_ℝ = 0 := by

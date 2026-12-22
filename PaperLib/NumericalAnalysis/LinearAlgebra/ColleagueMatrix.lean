@@ -8,6 +8,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hessenberg.Defs
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 
 import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import Mathlib.GroupTheory.Perm.Fin
 import TauCeti.RingTheory.Polynomial.Chebyshev.Basis
 
@@ -27,7 +28,6 @@ Practice*, SIAM, 2013, Chapter 18).
   `Matrix.isLowerHessenberg_conjTranspose`.
 - **Chebyshev expansions**: `Polynomial.Chebyshev.chebyshevCombo`,
   `Polynomial.Chebyshev.monicChebyshevCombo`, `Polynomial.Chebyshev.eval_T_half_add_inv`,
-  `Polynomial.Chebyshev.one_lt_abs_eval_T_of_one_lt_abs`,
   `Polynomial.Chebyshev.abs_le_one_of_eval_T_eq_zero`,
   `Polynomial.Chebyshev.existsUnique_monicChebyshevCombo`.
 - **Colleague linearization**: `Matrix.colleagueJacobi`, `Matrix.colleagueVec`,
@@ -35,6 +35,12 @@ Practice*, SIAM, 2013, Chapter 18).
   `Matrix.sub_colleagueMatrix_mulVec_colleagueChebyshevVec`, `Matrix.det_sub_colleagueMatrix`,
   `Matrix.charpoly_colleagueMatrix`, `Matrix.adjugate_sub_colleagueJacobi_mulVec_last`,
   `Matrix.abs_eigenvalues_colleagueJacobi_le_one`.
+
+## References
+
+* Kirill Serkh, Vladimir Rokhlin, *A Provably Componentwise Backward Stable $O(n^2)$ QR
+  Algorithm for the Diagonalization of Colleague Matrices*, arXiv:2102.12186 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,36 +148,11 @@ theorem eval_T_half_add_inv {K : Type*} [Field K] [NeZero (2 : K)] {w : K} (hw :
       _ = (w ^ (m + 2) + (w⁻¹) ^ (m + 2)) / 2 := by
             congr 1; simp only [pow_succ']; linear_combination (w⁻¹) ^ m * hw1 + w ^ m * hw2
 
-private lemma eval_T_ge_one_and_strict_mono_of_one_lt {x : ℝ} (hx : 1 < x) :
-    ∀ k : ℕ, 1 ≤ (T ℝ k).eval x ∧ (T ℝ k).eval x < (T ℝ (k + 1 : ℕ)).eval x
-  | 0 => by simp [hx]
-  | k + 1 => by
-    obtain ⟨_, hlt⟩ := eval_T_ge_one_and_strict_mono_of_one_lt hx k
-    refine ⟨by linarith, ?_⟩
-    rw [show ((k + 1 + 1 : ℕ) : ℤ) = (k : ℤ) + 2 by omega, T_add_two]
-    simp only [Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_ofNat, Polynomial.eval_X]
-    rw [show ((k : ℤ) + 1) = ((k + 1 : ℕ) : ℤ) by omega]; nlinarith
-
-/-- For `1 < x` in `ℝ` and `1 ≤ k`, `1 < (T ℝ k).eval x`. -/
-theorem one_lt_eval_T_of_one_lt {x : ℝ} (hx : 1 < x) {k : ℕ} (hk : 1 ≤ k) :
-    1 < (T ℝ k).eval x := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  have ⟨_, h1⟩ := eval_T_ge_one_and_strict_mono_of_one_lt hx m; linarith
-
-/-- For any real `x` with `1 < |x|` and `1 ≤ k`, `1 < |(T ℝ k).eval x|`. -/
-theorem one_lt_abs_eval_T_of_one_lt_abs {x : ℝ} (hx : 1 < |x|) {k : ℕ} (hk : 1 ≤ k) :
-    1 < |(T ℝ k).eval x| := by
-  rcases lt_abs.mp hx with hx_pos | hx_neg
-  · exact (one_lt_eval_T_of_one_lt hx_pos hk).trans_le (le_abs_self _)
-  · have habs : |(T ℝ k).eval (-x)| = |(T ℝ k).eval x| := by
-      rw [T_eval_neg, abs_mul, abs_unit_intCast, one_mul]
-    exact (one_lt_eval_T_of_one_lt hx_neg hk).trans_le ((le_abs_self _).trans_eq habs)
-
 /-- Every real root of `T ℝ k` for `1 ≤ k` lies in `[-1, 1]`. -/
 theorem abs_le_one_of_eval_T_eq_zero {x : ℝ} {k : ℕ} (hk : 1 ≤ k) (h0 : (T ℝ k).eval x = 0) :
-    |x| ≤ 1 := by
-  by_contra! hx
-  have hgt := one_lt_abs_eval_T_of_one_lt_abs hx hk; rw [h0, abs_zero] at hgt; linarith
+    |x| ≤ 1 :=
+  (abs_eval_T_real_le_one_iff (n := (k : ℤ)) (by omega) x).mpr
+    (by rw [h0, abs_zero]; exact zero_le_one)
 
 private lemma chebyshevTBasis_repr_of_sum {K : Type*} [Field K] [CharZero K] {m : ℕ}
     (c : Fin m → K) (j : Fin m) :
@@ -181,9 +162,9 @@ private lemma chebyshevTBasis_repr_of_sum {K : Type*} [Field K] [CharZero K] {m 
   have hb : ∀ k : ℕ, b k = T K k := @chebyshevTBasis_apply K _ _ (invertibleOfNonzero two_ne_zero)
   have hsum : (∑ i : Fin m, Polynomial.C (c i) * T K i) = ∑ i : Fin m, c i • b i :=
     Finset.sum_congr rfl fun i _ ↦ by rw [hb, Polynomial.smul_eq_C_mul]
-  change Finsupp.lapply (R := K) (j : ℕ) (b.repr _) = c j
+  change FunLike.evalLinearMap K (ℕ →₀ K) (j : ℕ) (b.repr _) = c j
   rw [hsum, map_sum, map_sum]
-  simp only [Finsupp.lapply_apply, map_smul, b.repr_self, smul_eq_mul, Finsupp.single_apply,
+  simp only [FunLike.evalLinearMap_apply, map_smul, b.repr_self, smul_eq_mul, Finsupp.single_apply,
     Fin.val_eq_val]
   simp
 
@@ -710,7 +691,7 @@ theorem adjugate_sub_colleagueJacobi_mulVec_last {n : ℕ} (hn : 2 ≤ n) (z : �
     rw [show ((m + 2 : ℕ) : 𝕜) = w by push_cast [w, r]; rfl]
     have hm0 : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
     have hTr_pos : 1 < (Polynomial.Chebyshev.T ℝ n).eval r :=
-      Polynomial.Chebyshev.one_lt_eval_T_of_one_lt (by dsimp [r]; linarith) (by omega)
+      Polynomial.Chebyshev.one_lt_eval_T_real (by omega) (by dsimp [r]; linarith)
     have hTw_ne : (Polynomial.Chebyshev.T 𝕜 n).eval w ≠ 0 := by
       rw [← Polynomial.Chebyshev.algebraMap_eval_T r n]
       exact RCLike.ofReal_ne_zero.mpr (by linarith)

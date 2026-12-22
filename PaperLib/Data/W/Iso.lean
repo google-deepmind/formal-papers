@@ -48,6 +48,11 @@ the theory of hereditarily extensional (`Set`-like) `W`-trees at full universe g
   `WType.IsExtensional.subsingleton_iso`, `WType.isChildEmbedding_iff_forall_iso_imp_eq`,
   `WType.IsExtensional.isoEquivForallChildOcc`: hereditarily extensional `W`-trees and collapse of
   naturality.
+
+## References
+
+* Håkon Robbestad Gylterud, *From Multisets to Sets in Homotopy Type Theory*, arXiv:1612.05468
+  (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -574,7 +579,7 @@ def isoOfNatural {x y : WType β}
 def isoEquivNaturalChildOcc (x y : WType β) :
     Iso x y ≃ { F : ∀ z : WType β, ChildOcc z x ≃ ChildOcc z y // IsIsoNatural F } where
   toFun p := ⟨p.childOccEquiv, p.isIsoNatural_childOccEquiv⟩
-  invFun F := isoOfNatural F.1 F.2
+  invFun F := isoOfNatural F.val F.property
   left_inv p := by
     cases x with
     | mk a f =>
@@ -611,21 +616,21 @@ def isoEquivNaturalChildOcc (x y : WType β) :
 
 @[simp, grind =]
 lemma isoEquivNaturalChildOcc_apply_coe {x y : WType β} (p : Iso x y) (z : WType β) :
-    (isoEquivNaturalChildOcc x y p).1 z = p.childOccEquiv z :=
+    (isoEquivNaturalChildOcc x y p).val z = p.childOccEquiv z :=
   rfl
 
 @[simp, grind =]
 lemma indexEquiv_isoEquivNaturalChildOcc_symm_apply {x y : WType β}
     (F : { F : ∀ z : WType β, ChildOcc z x ≃ ChildOcc z y // IsIsoNatural F }) (i : β x.head) :
     ((isoEquivNaturalChildOcc x y).symm F).indexEquiv i =
-      (F.1 (x.child i) (ChildOcc.mkOcc i (Iso.refl (x.child i)))).index := by
+      (F.val (x.child i) (ChildOcc.mkOcc i (Iso.refl (x.child i)))).index := by
   cases x; cases y; rfl
 
 @[simp, grind =]
 lemma indexEquiv_symm_isoEquivNaturalChildOcc_symm_apply {x y : WType β}
     (F : { F : ∀ z : WType β, ChildOcc z x ≃ ChildOcc z y // IsIsoNatural F }) (j : β y.head) :
     ((isoEquivNaturalChildOcc x y).symm F).indexEquiv.symm j =
-      ((F.1 (y.child j)).symm (ChildOcc.mkOcc j (Iso.refl (y.child j)))).index := by
+      ((F.val (y.child j)).symm (ChildOcc.mkOcc j (Iso.refl (y.child j)))).index := by
   cases x; cases y; rfl
 
 end Yoneda

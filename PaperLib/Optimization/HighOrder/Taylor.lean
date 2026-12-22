@@ -39,6 +39,12 @@ high-order Taylor remainder bounds, and regularized tensor-step optimality.
   `hasLipschitzIteratedFDeriv_iff_of_contDiff`, quadratic stability (`add_quad`)
 - `regularizedTaylorModel`, `IsRegularizedTensorStep`, Nesterov Theorem 1 & Lemma 1 bounds
 - Nontrivial positive and negative witnesses (`exists_*_witness`)
+
+## References
+
+* M. Marques Alves, *Variants of the A-HPE and large-step A-HPE algorithms for strongly convex
+  problems with applications to accelerated high-order tensor methods*, arXiv:2102.02045 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -477,7 +483,7 @@ private lemma cos_mul_add_eq_sum (p : ℕ) (θ α : ℝ) :
   have hEuler : Complex.exp ((((p : ℝ) * θ + α : ℝ) : ℂ) * Complex.I) =
       Complex.exp (Complex.I * α) * (Complex.cos θ + Complex.I * Complex.sin θ) ^ p := by
     rw [show Complex.cos θ + Complex.I * Complex.sin θ = Complex.exp ((θ : ℂ) * Complex.I) from by
-      rw [Complex.exp_mul_I]; ring, ← Complex.exp_nat_mul, ← Complex.exp_add]
+      rw [Complex.exp_mul_I]; ring, ← Complex.exp_natCast_mul, ← Complex.exp_add]
     congr 1; push_cast; ring
   rw [← Complex.exp_ofReal_mul_I_re, hEuler, add_pow, Finset.mul_sum, Complex.re_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_

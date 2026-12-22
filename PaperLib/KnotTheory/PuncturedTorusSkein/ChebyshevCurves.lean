@@ -26,6 +26,11 @@ for parallel ($p s - r q = 0$) and once-intersecting ($|p s - r q| = 1$) pairs.
   zero-discrepancy multiplication for $|p s - r q| \in \{0, 1\}$.
 * `KnotTheory.PuncturedTorusSkein.torusCurvePrime`:
   modified Chebyshev curve $\binom{p}{q}_{T'}$ normalized to $1$ at $(0, 0)$.
+
+## References
+
+* Siki Wang, Helen Wong, *Fast Algorithm for Multiplication on the Skein Algebra of One-hole
+  Torus*, arXiv:2405.20159 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Lie.Subgroup.ChartedSpace
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Manifold.Gluing.Basic
 
-import TauCeti.Geometry.Lie.Exponential.ProductChart
+import TauCeti.Geometry.Lie.Exponential.Product.Chart
 import TauCeti.Geometry.Lie.Subgroup.LocalSeparation
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Topology.Algebra.Group.Connected
@@ -23,6 +23,11 @@ import TauCeti.Topology.Algebra.Group.Connected
 
 Closed complex Lie subgroups and quotient complex Lie groups for finite-dimensional complex
 analytic Lie groups `[LieGroup 𝓘(ℂ, E) ω G]` under standard Lean axioms.
+
+## References
+
+* Oleg Aristov, *The structure of the linearizer of a connected complex Lie group*,
+  arXiv:2203.04145 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,7 +93,8 @@ private lemma lieMap_realDeriv
     rwa [← hφ_coe]
   exact hcast.trans ((congrArg (fun v : E ↦ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') (f : G → G') 1 v : E'))
     (eval_realDeriv X)).trans ((congrArg (fun v : TangentSpace 𝓘(ℝ, E') (f 1) ↦ (v : E'))
-      (DFunLike.congr_fun ((hf 1).mfderiv_restrictScalars ℝ) X)).trans (eval_realDeriv _).symm))
+      ((hf 1).mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ X)).trans
+        (eval_realDeriv _).symm))
 
 /-- Holomorphic group homomorphisms intertwine `complexLieExp` via `mfderiv` at `1`. -/
 theorem map_complexLieExp
@@ -345,7 +351,7 @@ private lemma contMDiff_expModel : ContMDiff 𝓘(ℂ, E) 𝓘(ℂ, E) ω (expMo
 
 private def prodExp {H : Subgroup G} (hH : IsComplexLieSubgroup E H)
     (F' : Submodule ℂ E) (p : hH.modelSubmodule × F') : G :=
-  expModel (G := G) p.1.1 * expModel (G := G) p.2.1
+  expModel (G := G) p.1.val * expModel (G := G) p.2.val
 
 private lemma contMDiff_prodExp {H : Subgroup G} (hH : IsComplexLieSubgroup E H)
     (F' : Submodule ℂ E) : ContMDiff 𝓘(ℂ, hH.modelSubmodule × F') 𝓘(ℂ, E) ω (prodExp hH F') :=
@@ -374,7 +380,7 @@ private theorem exists_sliceChart {H : Subgroup G} (hH : IsComplexLieSubgroup E 
   have hcomplR : IsCompl pR qR := by
     refine ⟨Submodule.disjoint_def.mpr ?_, codisjoint_iff_le_sup.mpr fun D _ ↦ ?_⟩
     · rintro _ ⟨u, hu, rfl⟩ ⟨v, hv, huv⟩
-      simp [Submodule.disjoint_def.mp hcompl.1 u hu (L0.injective huv.symm ▸ hv)]
+      simp [Submodule.disjoint_def.mp hcompl.disjoint u hu (L0.injective huv.symm ▸ hv)]
     · obtain ⟨u, hu, v, hv, huv⟩ := Submodule.mem_sup.mp
         (show L0.symm D ∈ hH.modelSubmodule ⊔ F' by rw [hcompl.sup_eq_top]; trivial)
       exact Submodule.mem_sup.mpr ⟨L0 u, ⟨u, hu, rfl⟩, L0 v, ⟨v, hv, rfl⟩,
@@ -391,9 +397,10 @@ private theorem exists_sliceChart {H : Subgroup G} (hH : IsComplexLieSubgroup E 
     ((eProd.toDiffeomorph.isLocalDiffeomorph 0).comp_iff_right).mpr
       (by simpa using hdR0)
   have hcdiff := contMDiff_prodExp hH F'
-  have hres := ((hcdiff.mdifferentiable (by simp)) 0).mfderiv_restrictScalars ℝ
+  have hres :=
+    ((hcdiff.mdifferentiable (by simp)) 0).mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ
   have hbijC : Function.Bijective (mfderiv 𝓘(ℂ, W) 𝓘(ℂ, E) (prodExp hH F') 0) :=
-    (funext fun z ↦ (DFunLike.congr_fun hres z).symm :
+    (funext fun z ↦ (hres z).symm :
       (mfderiv 𝓘(ℂ, W) 𝓘(ℂ, E) (prodExp hH F') 0 : TangentSpace 𝓘(ℂ, W) (0 : W) → _) =
       (mfderiv 𝓘(ℝ, W) 𝓘(ℝ, E) (prodExp hH F') 0 : _ → E)) ▸
       (hdR.mfderivToContinuousLinearEquiv (by simp)).bijective
@@ -416,19 +423,19 @@ private theorem exists_sliceChart {H : Subgroup G} (hH : IsComplexLieSubgroup E 
     have hvF : v ∈ hH.modelSubmodule := by
       rw [IsComplexLieSubgroup.mem_modelSubmodule_iff, mem_complexLieSubalgebra_iff_real hH]
       exact (mem_realLieSubalgebra_iff E hH.1 _).mp hmem
-    simp [Submodule.disjoint_def.mp hcompl.symm.1 v hvF' hvF]
+    simp [Submodule.disjoint_def.mp hcompl.symm.disjoint v hvF' hvF]
   obtain ⟨ε₀, hε₀, hsepR⟩ :=
     exists_pos_forall_norm_lt_lieExp_mem_iff_eq_zero_of_disjoint (I := 𝓘(ℝ, E)) hH.1 qR hdisj
   let L0_clm : E →L[ℝ] LeftInvariantDerivation 𝓘(ℝ, E) G := L0.toLinearMap.toContinuousLinearMap
   obtain ⟨ε, hε, hε_sub⟩ := Metric.mem_nhds_iff.mp
     ((L0_clm.continuous.continuousAt (x := 0)).preimage_mem_nhds
       (by rw [map_zero]; exact Metric.ball_mem_nhds 0 hε₀))
-  have hsep (v : F') (hv : ‖v‖ < ε) : expModel (G := G) v.1 ∈ H ↔ v = 0 := by
-    have hnormL : ‖L0 v.1‖ < ε₀ := by
+  have hsep (v : F') (hv : ‖v‖ < ε) : expModel (G := G) v.val ∈ H ↔ v = 0 := by
+    have hnormL : ‖L0 v.val‖ < ε₀ := by
       simpa [Metric.mem_ball, dist_zero_right, L0_clm] using
         hε_sub (by simpa [Metric.mem_ball, dist_zero_right] using hv)
-    rw [expModel, complexLieExp_def]; change lieExp (I := 𝓘(ℝ, E)) (L0 v.1) ∈ H ↔ v = 0
-    rw [hsepR (L0 v.1) ⟨v.1, v.2, rfl⟩ hnormL]
+    rw [expModel, complexLieExp_def]; change lieExp (I := 𝓘(ℝ, E)) (L0 v.val) ∈ H ↔ v = 0
+    rw [hsepR (L0 v.val) ⟨v.val, v.property, rfl⟩ hnormL]
     exact ⟨fun h0 ↦ Subtype.ext (L0.injective (h0.trans (map_zero L0).symm)),
       fun h0 ↦ by simp [h0]⟩
   let Φ₀ := hf.localInverse.toOpenPartialHomeomorph
@@ -451,7 +458,7 @@ private theorem exists_sliceChart {H : Subgroup G} (hH : IsComplexLieSubgroup E 
   simp only [Set.mem_prod, Set.mem_univ, true_and, Set.mem_singleton_iff, SetLike.mem_coe]
   have hw := Φ.map_source hx
   have hright : prodExp hH F' (Φ x) = x := (hΦ₀_symm (Φ x) hw.1).symm.trans (e.right_inv hx)
-  have huH : expModel (G := G) (Φ x).1.1 ∈ H := by simpa [expModel] using (Φ x).1.2 (1 : ℂ)
+  have huH : expModel (G := G) (Φ x).1.val ∈ H := by simpa [expModel] using (Φ x).1.property (1 : ℂ)
   refine ⟨fun hxH ↦ (hsep (Φ x).2 (by simpa [Metric.mem_ball, dist_zero_right] using hw.2.2.2)).mp
     (eq_inv_mul_iff_mul_eq.2 hright ▸ H.mul_mem (H.inv_mem huH) hxH),
     fun hv0 ↦ by rw [← hright, prodExp, hv0]; simpa using huH⟩
@@ -656,7 +663,7 @@ theorem connectedComponentOfOne {H : Subgroup G} (hH : IsComplexLieSubgroup E H)
   refine ⟨Subgroup.coe_map H.subtype _ ▸
     hH.isClosedEmbedding_subtypeVal.isClosedMap _ isClosed_connectedComponent,
     fun X hX z ↦ mem_connComp_exp (hH.2 X fun t ↦ ?_) z⟩
-  rcases Subgroup.mem_map.mp (hX t) with ⟨y, _, hy⟩; exact hy ▸ y.2
+  rcases Subgroup.mem_map.mp (hX t) with ⟨y, _, hy⟩; exact hy ▸ y.property
 
 /-- The identity component of `H` is an open subgroup inside `H`. -/
 theorem isOpen_connectedComponentOfOne {H : Subgroup G} (hH : IsComplexLieSubgroup E H) :
@@ -674,7 +681,7 @@ theorem complexLieSubalgebra_connectedComponentOfOne {H : Subgroup G}
       hH.connectedComponentOfOne = complexLieSubalgebra E H hH := by
   let _ := topologicalGroup_of_lieGroup 𝓘(ℂ, E) ω (G := G)
   dsimp only; ext X; refine ⟨fun hX z ↦ ?_, mem_connComp_exp⟩
-  rcases Subgroup.mem_map.mp (hX z) with ⟨y, _, hy⟩; exact hy ▸ y.2
+  rcases Subgroup.mem_map.mp (hX z) with ⟨y, _, hy⟩; exact hy ▸ y.property
 
 /-- If `H` is normal in `G`, then `(Subgroup.connectedComponentOfOne H).map H.subtype` is normal. -/
 theorem normal_connectedComponentOfOne {H : Subgroup G} [hN : H.Normal]
@@ -683,9 +690,9 @@ theorem normal_connectedComponentOfOne {H : Subgroup G} [hN : H.Normal]
     ((Subgroup.connectedComponentOfOne H).map H.subtype).Normal := by
   let _ := topologicalGroup_of_lieGroup 𝓘(ℂ, E) ω (G := G)
   refine ⟨fun n hn g ↦ ?_⟩; rcases Subgroup.mem_map.mp hn with ⟨k, hk, rfl⟩
-  let cg : H → H := fun y ↦ ⟨g * y.1 * g⁻¹, hN.conj_mem y.1 y.2 g⟩
+  let cg : H → H := fun y ↦ ⟨g * y.val * g⁻¹, hN.conj_mem y.val y.property g⟩
   have hc : Continuous cg :=
-    (((continuous_const.mul continuous_subtype_val).mul continuous_const)).subtype_mk _
+    (((continuous_const.mul continuous_subtypeVal).mul continuous_const)).subtype_mk _
   have h1 : cg 1 = 1 := Subtype.ext (by simp [cg])
   have hm : cg k ∈ connectedComponent (1 : H) := by
     rw [← h1]; exact hc.mapsTo_connectedComponent 1 hk
@@ -701,8 +708,8 @@ private theorem exists_qBall {H : Subgroup G} (hH : IsComplexLieSubgroup E H) :
     ∃ δ > 0, (∀ v ∈ Metric.ball (0 : hH.sliceCompl) δ,
         ((0 : hH.modelSubmodule), v) ∈ hH.sliceChart.target) ∧
       (∀ v₁ ∈ Metric.ball (0 : hH.sliceCompl) δ, ∀ v₂ ∈ Metric.ball (0 : hH.sliceCompl) δ,
-        expModel (G := G) v₂.1 * (expModel (G := G) v₁.1)⁻¹ ∈ hH.sliceChart.source ∧
-        ((hH.sliceChart (expModel (G := G) v₂.1 * (expModel (G := G) v₁.1)⁻¹)).1, v₁) ∈
+        expModel (G := G) v₂.val * (expModel (G := G) v₁.val)⁻¹ ∈ hH.sliceChart.source ∧
+        ((hH.sliceChart (expModel (G := G) v₂.val * (expModel (G := G) v₁.val)⁻¹)).1, v₁) ∈
           hH.sliceChart.target) := by
   let _ := topologicalGroup_of_lieGroup 𝓘(ℂ, E) ω (G := G)
   obtain ⟨h1, h0, _, _, _, _⟩ := hH.sliceChart_spec
@@ -712,7 +719,7 @@ private theorem exists_qBall {H : Subgroup G} (hH : IsComplexLieSubgroup E H) :
       𝓝 0 := (continuous_const.prodMk continuous_id).continuousAt.preimage_mem_nhds
         (hH.sliceChart.open_target.mem_nhds h0t)
   let dExp : hH.sliceCompl × hH.sliceCompl → G :=
-    fun p ↦ expModel (G := G) p.2.1 * (expModel (G := G) p.1.1)⁻¹
+    fun p ↦ expModel (G := G) p.2.val * (expModel (G := G) p.1.val)⁻¹
   have hdc : Continuous dExp :=
     (contMDiff_expModel.continuous.comp
       (hH.sliceCompl.subtypeL.continuous.comp continuous_snd)).mul
@@ -748,13 +755,13 @@ private lemma zero_mem_qDom {H : Subgroup G} (hH : IsComplexLieSubgroup E H) :
   rw [map_zero]; exact Metric.mem_ball_self (exists_qBall hH).choose_spec.1
 
 private def liftDom {H : Subgroup G} (hH : IsComplexLieSubgroup E H) (g : G) (q : hH.qDom) : G :=
-  g * expModel (G := G) (hH.qSecEquiv q.1).1
+  g * expModel (G := G) (hH.qSecEquiv q.val).val
 
 private lemma contMDiff_liftDom {H : Subgroup G} (hH : IsComplexLieSubgroup E H) (g : G) :
     ContMDiff 𝓘(ℂ, E ⧸ hH.modelSubmodule) 𝓘(ℂ, E) ω (hH.liftDom g) :=
   contMDiff_mul_left.comp (contMDiff_expModel.comp
     ((hH.sliceCompl.subtypeL.contDiff.comp hH.qSecEquiv.contDiff).contMDiff.comp
-      contMDiff_subtype_val))
+      _root_.contMDiff_subtypeVal))
 
 private def qPiece {H : Subgroup G} [H.Normal] (hH : IsComplexLieSubgroup E H) (g : G)
     (q : hH.qDom) : G ⧸ H := QuotientGroup.mk' H (hH.liftDom g q)
@@ -771,28 +778,28 @@ private lemma isOpenEmb_qPiece {H : Subgroup G} [H.Normal] (hH : IsComplexLieSub
     exact heq ▸ (Homeomorph.mulLeft (QuotientGroup.mk' H g)).isOpenEmbedding.comp hs0
   have hinj : Function.Injective s0 := by
     intro q₁ q₂ hq
-    set v₁ := hH.qSecEquiv q₁.1; set v₂ := hH.qSecEquiv q₂.1
-    set e₁ := expModel (G := G) v₁.1; set e₂ := expModel (G := G) v₂.1
+    set v₁ := hH.qSecEquiv q₁.val; set v₂ := hH.qSecEquiv q₂.val
+    set e₁ := expModel (G := G) v₁.val; set e₂ := expModel (G := G) v₂.val
     have hmk : QuotientGroup.mk' H e₁ = QuotientGroup.mk' H e₂ := by
       simpa [s0, qPiece, liftDom, v₁, v₂, e₁, e₂] using hq
     have hrel : e₂ * e₁⁻¹ ∈ H := by
       rw [← QuotientGroup.eq_one_iff, ← QuotientGroup.mk'_apply, map_mul, map_inv, ← hmk,
         mul_inv_cancel]
-    obtain ⟨hsrc, htgt⟩ := hb2 v₁ q₁.2 v₂ q₂.2
+    obtain ⟨hsrc, htgt⟩ := hb2 v₁ q₁.property v₂ q₂.property
     have hsm := ((TauCeti.isSliceChart_iff.mp hslice) _ hsrc).mp hrel
     simp only [Set.mem_prod, Set.mem_univ, true_and, Set.mem_singleton_iff] at hsm
     set u := (hH.sliceChart (e₂ * e₁⁻¹)).1
     have hu0 : (u, (0 : hH.sliceCompl)) ∈ hH.sliceChart.target :=
       (Prod.ext rfl hsm : hH.sliceChart (e₂ * e₁⁻¹) = (u, 0)) ▸ hH.sliceChart.map_source hsrc
-    have he21 : e₂ * e₁⁻¹ = expModel (G := G) u.1 := by
+    have he21 : e₂ * e₁⁻¹ = expModel (G := G) u.val := by
       have hs := hH.sliceChart.left_inv hsrc
       rw [show hH.sliceChart (e₂ * e₁⁻¹) = (u, 0) from Prod.ext rfl hsm,
         hsymm (u, 0) hu0, prodExp] at hs; simpa using hs.symm
     have heqs : hH.sliceChart.symm (u, v₁) = hH.sliceChart.symm (0, v₂) := by
-      rw [hsymm (u, v₁) htgt, hsymm (0, v₂) (hb0 v₂ q₂.2), prodExp, prodExp, ← he21]
+      rw [hsymm (u, v₁) htgt, hsymm (0, v₂) (hb0 v₂ q₂.property), prodExp, prodExp, ← he21]
       simp [e₁, e₂]
     have hp := (hH.sliceChart.right_inv htgt).symm.trans
-      ((congrArg hH.sliceChart heqs).trans (hH.sliceChart.right_inv (hb0 v₂ q₂.2)))
+      ((congrArg hH.sliceChart heqs).trans (hH.sliceChart.right_inv (hb0 v₂ q₂.property)))
     exact Subtype.ext (hH.qSecEquiv.injective (congrArg Prod.snd hp))
   refine Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
     (QuotientGroup.continuous_mk.comp (hH.contMDiff_liftDom 1).continuous) hinj fun O hO ↦ ?_
@@ -805,15 +812,15 @@ private lemma isOpenEmb_qPiece {H : Subgroup G} [H.Normal] (hH : IsComplexLieSub
   have himg : s0 '' O = QuotientGroup.mk' H '' (hH.sliceChart.symm '' W_O) := by
     ext y; simp only [Set.mem_image]; constructor
     · rintro ⟨q, hqO, rfl⟩
-      refine ⟨hH.sliceChart.symm (0, hH.qSecEquiv q.1),
-        ⟨(0, hH.qSecEquiv q.1), ⟨hb0 _ q.2, trivial, by simp [O', hqO]⟩, rfl⟩, ?_⟩
-      rw [hsymm _ (hb0 _ q.2), prodExp]; simp [s0, qPiece, liftDom]
+      refine ⟨hH.sliceChart.symm (0, hH.qSecEquiv q.val),
+        ⟨(0, hH.qSecEquiv q.val), ⟨hb0 _ q.property, trivial, by simp [O', hqO]⟩, rfl⟩, ?_⟩
+      rw [hsymm _ (hb0 _ q.property), prodExp]; simp [s0, qPiece, liftDom]
     · rintro ⟨_, ⟨⟨u, v⟩, ⟨huv, _, q, hqO, hveq⟩, rfl⟩, rfl⟩
       refine ⟨q, hqO, ?_⟩
-      rw [hsymm (u, v) huv, prodExp, map_mul, show v = hH.qSecEquiv q.1 by
+      rw [hsymm (u, v) huv, prodExp, map_mul, show v = hH.qSecEquiv q.val by
         simpa using congrArg hH.qSecEquiv hveq.symm]
-      have hmu : QuotientGroup.mk' H (expModel (G := G) u.1) = 1 :=
-        (QuotientGroup.eq_one_iff _).mpr (by simpa [expModel] using u.2 (1 : ℂ))
+      have hmu : QuotientGroup.mk' H (expModel (G := G) u.val) = 1 :=
+        (QuotientGroup.eq_one_iff _).mpr (by simpa [expModel] using u.property (1 : ℂ))
       simp [s0, qPiece, liftDom, hmu]
   rw [himg]; exact QuotientGroup.isOpenMap_coe _ hopen
 
@@ -840,7 +847,7 @@ private lemma exists_lift_qDom {H : Subgroup G} [H.Normal] (hH : IsComplexLieSub
   have hmem := Filter.inter_mem
     (hraw.continuousAt.preimage_mem_nhds (hH.qDom.isOpen.mem_nhds hdom))
     (hα.continuousAt.preimage_mem_nhds (hH.sliceChart.open_source.mem_nhds hsrc))
-  have hTx {x : M} (hx : rawT x ∈ (hH.qDom : Set _)) : (T x).1 = rawT x := by
+  have hTx {x : M} (hx : rawT x ∈ (hH.qDom : Set _)) : (T x).val = rawT x := by
     dsimp only [T]; split_ifs; rfl
   refine ⟨T, ?_, ?_⟩
   · rw [← TauCeti.ContMDiffAt.subtypeVal_comp_iff hH.qDom]
@@ -849,9 +856,9 @@ private lemma exists_lift_qDom {H : Subgroup G} [H.Normal] (hH : IsComplexLieSub
     simp only [qPiece, liftDom, hTx hxd, rawT, ContinuousLinearEquiv.apply_symm_apply]
     have hsx := hH.sliceChart.left_inv hxs
     rw [hsymm _ (hH.sliceChart.map_source hxs), prodExp] at hsx
-    have hmu : QuotientGroup.mk' H (expModel (G := G) (hH.sliceChart (α x)).1.1) = 1 :=
+    have hmu : QuotientGroup.mk' H (expModel (G := G) (hH.sliceChart (α x)).1.val) = 1 :=
       (QuotientGroup.eq_one_iff _).mpr
-        (by simpa [expModel] using (hH.sliceChart (α x)).1.2 (1 : ℂ))
+        (by simpa [expModel] using (hH.sliceChart (α x)).1.property (1 : ℂ))
     have hmod := congrArg (QuotientGroup.mk' H) hsx
     simp only [map_mul, hmu, one_mul] at hmod
     simpa [← map_mul, ← mul_assoc] using congrArg (fun z : G ⧸ H ↦ QuotientGroup.mk' H g * z) hmod
@@ -874,12 +881,12 @@ private lemma qPiece_deck {H : Subgroup G} [H.Normal] (hH : IsComplexLieSubgroup
   have hαs : ContMDiff 𝓘(ℂ, E ⧸ hH.modelSubmodule) 𝓘(ℂ, E) ω α :=
     contMDiff_mul_left.comp (contMDiff_mul_left.comp
       (contMDiff_mul_left.comp (hH.contMDiff_liftDom 1)))
-  have hα1 : α q₁ = hH.sliceChart.symm (0, hH.qSecEquiv q₂.1) := by
-    rw [hsymm _ (hb0 _ q₂.2), prodExp]; simp [α, h₀, e_of, liftDom, mul_assoc]
+  have hα1 : α q₁ = hH.sliceChart.symm (0, hH.qSecEquiv q₂.val) := by
+    rw [hsymm _ (hb0 _ q₂.property), prodExp]; simp [α, h₀, e_of, liftDom, mul_assoc]
   have hdom : hH.qSecEquiv.symm (hH.sliceChart (α q₁)).2 ∈ hH.qDom := by
-    simp [hα1, hH.sliceChart.right_inv (hb0 _ q₂.2), q₂.2]
+    simp [hα1, hH.sliceChart.right_inv (hb0 _ q₂.property), q₂.property]
   obtain ⟨T, hT, heq⟩ := hH.exists_lift_qDom (hαs q₁)
-    (hα1 ▸ hH.sliceChart.map_target (hb0 _ q₂.2)) hdom g₂
+    (hα1 ▸ hH.sliceChart.map_target (hb0 _ q₂.property)) hdom g₂
   refine ⟨T, hT, heq.mono fun q hq ↦ hq.trans ?_⟩
   have hm0 : QuotientGroup.mk' H h₀⁻¹ = 1 := (QuotientGroup.eq_one_iff _).mpr (H.inv_mem hh₀H)
   simp [α, e_of, qPiece, liftDom, map_mul, hm0]

@@ -47,6 +47,11 @@ $\mu(n)/n$, $(\mu(n)/n)\log(x/n)$, $\Lambda(n)/n$ (Mertens' first theorem), $\La
 - `ArithmeticFunction.sum_Ioc_vonMangoldt_add_selbergTheta_sub_isBigO`: the consequence
   $\sum_{n \le x} (\Lambda(n) + \vartheta(n)) = 2 x + \mathcal{O}(x / \log x)$ via Abel
   summation.
+
+## References
+
+* Junda Pan, *An Elementary Proof of the Prime Number Theorem based on M\"obius Function*,
+  arXiv:2302.12218 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -11,7 +11,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Vect
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -55,6 +58,8 @@ hierarchy.
   Riemann curvature tensor*, J. Math. Phys. 10 (1969), 617–648.
 - K. L. Duggal, *Curvature inheritance symmetry in Riemannian spaces with applications to fluid
   space times*, J. Math. Phys. 33 (1992), 2989–2997.
+* Absos Ali Shaikh, Faizuddin Ahmed, Biswa Ranjan Datta, *Geometrical Properties of a Point-like
+  Global Monopole Spacetime*, arXiv:2301.04897 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

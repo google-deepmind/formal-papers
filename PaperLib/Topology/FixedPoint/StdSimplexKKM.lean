@@ -39,6 +39,11 @@ constructions.
 - `Convexity.StdSimplex.openPosWeightCover`, `Convexity.StdSimplex.closedBarycentricCover`,
   `Convexity.StdSimplex.openStrictMajorityFamily`, `Convexity.StdSimplex.colorfulSharpnessFamily`:
   canonical positive, singleton-intersection, non-KKM, and single-color sharpness witnesses.
+
+## References
+
+* Shira Zerbib, *Bounds on piercing and line-piercing numbers in families of convex sets in the
+  plane*, arXiv:2303.16240 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -399,9 +404,9 @@ private noncomputable def stdSimplexHomeomorphKkmSimplex (ι : Type*) [Fintype �
     StdSimplex ℝ ι ≃ₜ kkmSimplex ι where
   toFun x := ⟨⇑x.weights, mem_kkmSimplex_iff.mpr ⟨x.weights_nonneg, x.total_of_fintype⟩⟩
   invFun y :=
-    { weights := Finsupp.equivFunOnFinite.symm y.1
-      nonneg := fun i ↦ by simpa using (mem_kkmSimplex_iff.mp y.2).1 i
-      total := by simpa [Finsupp.sum_fintype] using (mem_kkmSimplex_iff.mp y.2).2 }
+    { weights := Finsupp.equivFunOnFinite.symm y.val
+      nonneg := fun i ↦ by simpa using (mem_kkmSimplex_iff.mp y.property).1 i
+      total := by simpa [Finsupp.sum_fintype] using (mem_kkmSimplex_iff.mp y.property).2 }
   left_inv x := by ext i; simp
   right_inv y := by ext i; simp
   continuous_toFun := (isEmbedding_toFun_comp_weights ℝ ι).continuous.subtype_mk _
@@ -409,17 +414,17 @@ private noncomputable def stdSimplexHomeomorphKkmSimplex (ι : Type*) [Fintype �
     rw [(isEmbedding_toFun_comp_weights ℝ ι).continuous_iff]
     have heq :
         ((fun t : StdSimplex ℝ ι ↦ ⇑t.weights) ∘ fun y : kkmSimplex ι ↦
-          ({ weights := Finsupp.equivFunOnFinite.symm y.1
-             nonneg := fun i ↦ by simpa using (mem_kkmSimplex_iff.mp y.2).1 i
+          ({ weights := Finsupp.equivFunOnFinite.symm y.val
+             nonneg := fun i ↦ by simpa using (mem_kkmSimplex_iff.mp y.property).1 i
              total := by
-               simpa [Finsupp.sum_fintype] using (mem_kkmSimplex_iff.mp y.2).2 } :
+               simpa [Finsupp.sum_fintype] using (mem_kkmSimplex_iff.mp y.property).2 } :
             StdSimplex ℝ ι)) = Subtype.val := by ext y i; simp
     rw [heq]
-    exact continuous_subtype_val
+    exact continuous_subtypeVal
 
 private lemma weights_stdSimplexHomeomorphKkmSimplex_symm_apply {ι : Type*} [Fintype ι]
     (y : kkmSimplex ι) (i : ι) :
-    ((stdSimplexHomeomorphKkmSimplex ι).symm y).weights i = y.1 i := by
+    ((stdSimplexHomeomorphKkmSimplex ι).symm y).weights i = y.val i := by
   simp [stdSimplexHomeomorphKkmSimplex]
 
 private lemma kkmSimplex_face_subset_preimage {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -428,7 +433,7 @@ private lemma kkmSimplex_face_subset_preimage {ι : Type*} [Fintype ι] [Decidab
     ((↑) : kkmSimplex ι → ι → ℝ) ⁻¹' simplicialFace ι I ⊆
       ⋃ j ∈ I, (stdSimplexHomeomorphKkmSimplex ι).symm ⁻¹' B j := by
   intro y hy
-  have hy_supp : ∀ j ∉ I, y.1 j = 0 := (mem_simplicialFace_iff.mp hy).2.2
+  have hy_supp : ∀ j ∉ I, y.val j = 0 := (mem_simplicialFace_iff.mp hy).2.2
   obtain ⟨j, hj_pos, hj_mem⟩ := hpos ((stdSimplexHomeomorphKkmSimplex ι).symm y)
   rw [weights_stdSimplexHomeomorphKkmSimplex_symm_apply] at hj_pos
   exact Set.mem_iUnion₂.mpr ⟨j, by_contra fun hjI ↦ hj_pos.ne' (hy_supp j hjI), hj_mem⟩
@@ -617,12 +622,11 @@ theorem not_isOpenKKMCover_openStrictMajorityFamily (k : ℕ) :
   obtain ⟨i, -, hwi⟩ := (isOpenKKMCover_iff_exists_pos.mp hA).2 w
   rw [mem_openStrictMajorityFamily_iff] at hwi
   have hle : w.weights i ≤ 1 / 2 := by
-    have h01 : (0 : Fin (k + 2)) ≠ 1 := fun h ↦ by simpa using congrArg Fin.val h
-    simp only [w, weights_duple, Finsupp.add_apply, Finsupp.single_apply]
-    by_cases hi0 : 0 = i
-    · subst hi0; simp [h01.symm]
-    · by_cases hi1 : 1 = i
-      · subst hi1; simp [hi0]
+    simp only [w, weights_duple, add_apply, Finsupp.single_apply]
+    by_cases hi0 : i = 0
+    · subst hi0; simp
+    · by_cases hi1 : i = 1
+      · subst hi1; simp
       · simp [hi0, hi1]
   linarith
 

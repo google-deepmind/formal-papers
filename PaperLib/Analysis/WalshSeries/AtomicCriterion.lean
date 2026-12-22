@@ -26,6 +26,11 @@ countably $p$-subadditive operators on `MeasureTheory.DyadicMartingale`:
   `MeasureTheory.DyadicMartingale.integral_abs_fejerMean_rpow_le_of_atomic`,
   `MeasureTheory.DyadicMartingale.exists_uniform_eLpNorm_le_hardyENNorm_of_atomic_subadditive`,
   `MeasureTheory.DyadicMartingale.exists_eLpNorm_le_hardyENNorm_of_atomic_subadditive`.
+
+## References
+
+* George Tephnadze, *Strong convergence theorems of Walsh-Fej\'er means*, arXiv:1410.7636 (2014)
+  (source licensed under CC-PDDC).
 -/
 
 public section

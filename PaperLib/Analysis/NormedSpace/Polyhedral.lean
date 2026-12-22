@@ -8,6 +8,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 
 import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Polyhedral Normed Spaces

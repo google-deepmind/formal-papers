@@ -40,6 +40,11 @@ similarity pressure function and dimension root, and standard $m$-ary hypercube 
   `Dynamics.satisfiesAffineOSC_standardCubeDigitSet`,
   `Dynamics.dimH_selfAffineAttractor_standardCubeDigitSet`: standard $m$-ary hypercube tiles and
   dimension formula.
+
+## References
+
+* Takashi Maruyama, Tatsuki Seto, *A combinatorial integration on the Cantor dust*,
+  arXiv:2209.03537 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -276,8 +281,8 @@ for $(f_{T, a})_{a \in A}$. -/
 theorem satisfiesAffineOSC_iff_satisfiesOSC (T : Matrix (Fin n) (Fin n) ℝ) (A : Set (Fin n → ℝ)) :
     SatisfiesAffineOSC T A ↔ SatisfiesOSC (fun a : A ↦ affineIFSMap T (a : Fin n → ℝ)) := by
   rw [satisfiesAffineOSC_iff, satisfiesOSC_iff]
-  exact ⟨fun ⟨U, h1, h2, h3, h4, h5⟩ ↦ ⟨U, h1, h2, h3, fun a ↦ h4 a.1 a.2,
-      fun a b hab ↦ h5 a.2 b.2 (Subtype.coe_ne_coe.mpr hab)⟩,
+  exact ⟨fun ⟨U, h1, h2, h3, h4, h5⟩ ↦ ⟨U, h1, h2, h3, fun a ↦ h4 a.val a.property,
+      fun a b hab ↦ h5 a.property b.property (Subtype.coe_ne_coe.mpr hab)⟩,
     fun ⟨U, h1, h2, h3, h4, h5⟩ ↦ ⟨U, h1, h2, h3, fun a ha ↦ h4 ⟨a, ha⟩,
       fun a ha b hb hab ↦ @h5 ⟨a, ha⟩ ⟨b, hb⟩ (fun h ↦ hab (congr_arg Subtype.val h))⟩⟩
 
@@ -382,7 +387,7 @@ private lemma standardCubeDigitSet_eq_range (n m : ℕ) :
     standardCubeDigitSet n m =
       range (fun f : Fin n → Fin m ↦ fun i : Fin n ↦ ((f i : ℕ) : ℝ)) := by
   ext d; simp only [mem_standardCubeDigitSet_iff, mem_range]
-  refine ⟨fun hd ↦ ?_, fun ⟨f, hf⟩ i ↦ hf ▸ ⟨(f i : ℕ), (f i).2, rfl⟩⟩
+  refine ⟨fun hd ↦ ?_, fun ⟨f, hf⟩ i ↦ hf ▸ ⟨(f i : ℕ), (f i).isLt, rfl⟩⟩
   choose k hk_lt hk_eq using hd
   exact ⟨fun i ↦ ⟨k i, hk_lt i⟩, funext fun i ↦ (hk_eq i).symm⟩
 

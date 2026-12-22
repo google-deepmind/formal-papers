@@ -4,7 +4,7 @@ public import PaperLib.Analysis.CoronaCauchyBeltrami.CauchyContinuum
 public import PaperLib.Analysis.CoronaCauchyBeltrami.CauchyKernel
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
 import TauCeti.MeasureTheory.Covering.Vitali
-import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Basic
+import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
 import TauCeti.MeasureTheory.Integral.DistRpow
 
 /-!
@@ -160,12 +160,12 @@ theorem measurable_maximalFunction_curve {F : Type*} [ENorm F] (μ : Measure ℂ
       exact ht_lt.trans_le (le_iSup (fun q : {q : ℚ // (0 : ℚ) < q} ↦
         ν (Metric.ball x (q : ℝ)) / μ (Metric.ball x (q : ℝ))) ⟨q n, hq_pos n⟩)
     · refine iSup_le fun q ↦ ?_
-      have hq : (0 : ℝ) < (q.1 : ℝ) := by exact_mod_cast q.2
+      have hq : (0 : ℝ) < (q.val : ℝ) := by exact_mod_cast q.property
       rw [← havg_eq]
       exact TauCeti.setLAverage_le_maximalFunction μ f x hq
   rw [hrat]
   refine Measurable.iSup fun q ↦ ?_
-  have hq : (0 : ℝ) < (q.1 : ℝ) := by exact_mod_cast q.2
+  have hq : (0 : ℝ) < (q.val : ℝ) := by exact_mod_cast q.property
   exact (lowerSemicontinuous_measure_ball ν hq).measurable.div
     (lowerSemicontinuous_measure_ball μ hq).measurable
 
@@ -357,12 +357,12 @@ theorem lowerSemicontinuous_smoothCauchyMaxOp {Γ : Set ℂ} {ε₀ : ℝ} (hε�
     (hf : Integrable f (curveArcLengthMeasure Γ)) :
     LowerSemicontinuous (smoothCauchyMaxOp Γ ε₀ f) := by
   have heq : smoothCauchyMaxOp Γ ε₀ f =
-      fun ζ ↦ ⨆ ε : {ε : ℝ // ε₀ ≤ ε}, ‖smoothCauchyOp Γ ε.1 f ζ‖ₑ := by
+      fun ζ ↦ ⨆ ε : {ε : ℝ // ε₀ ≤ ε}, ‖smoothCauchyOp Γ ε.val f ζ‖ₑ := by
     ext ζ; simp [smoothCauchyMaxOp_def, iSup_subtype']
   rw [heq]
   refine lowerSemicontinuous_iSup fun ε ↦ ?_
   exact (continuous_eNorm.comp
-    (continuous_smoothCauchyOp (hε₀.trans_le ε.2) hf)).lowerSemicontinuous
+    (continuous_smoothCauchyOp (hε₀.trans_le ε.property) hf)).lowerSemicontinuous
 
 theorem measurable_smoothCauchyMaxOp {Γ : Set ℂ} {ε₀ : ℝ} (hε₀ : 0 < ε₀) {f : ℂ → ℂ}
     (hf : Integrable f (curveArcLengthMeasure Γ)) :
@@ -568,8 +568,7 @@ theorem enorm_sharpCauchy_sub_smoothCauchyOp_le {D : ℝ} {Γ : Set ℂ}
           lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     _ ≤ ENNReal.ofReal (2 * ε⁻¹) *
           (μ (Metric.ball ζ (2 * ε)) * TauCeti.maximalFunction μ f ζ) :=
-        mul_le_mul_right (TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction
-          (by positivity) hball_lt_top) _
+        mul_le_mul_right (TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction hball_lt_top) _
     _ ≤ ENNReal.ofReal (2 * ε⁻¹) *
           (ENNReal.ofReal (64 * D * (2 * ε)) * TauCeti.maximalFunction μ f ζ) :=
         mul_le_mul_right (mul_le_mul_left (curveArcLengthMeasure_ball_le hΓ ζ (by positivity)) _) _

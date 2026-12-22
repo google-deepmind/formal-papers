@@ -9,6 +9,8 @@ import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import Mathlib.Topology.Baire.CompleteMetrizable
+import TauCeti.Analysis.Normed.Lp.Basic
 
 /-!
 # Godefroy--Shapiro Criterion and Herzog--Schmoeger Exponential Hypercyclicity
@@ -24,25 +26,39 @@ complex sequence spaces $\ell^1(\mathbb{N}, \mathbb{C})$ and $\ell^\infty(\mathb
   `Dynamics.not_isHypercyclic_of_not_separableSpace`,
   `Dynamics.not_isHypercyclic_of_tendsto_zero`: separability and zero-orbit obstructions to
   hypercyclicity.
-- `Dynamics.isTopologicallyMixing_of_dense_span_eigenvectors`,
+- `Dynamics.isTopologicallyMixing_of_dense_span_eigenspaces`,
+  `Dynamics.isHypercyclic_of_dense_span_eigenspaces`,
+  `Dynamics.span_iUnion_ker_eq_span_eigenvectors`,
+  `Dynamics.isTopologicallyMixing_of_dense_span_ker`,
+  `Dynamics.isHypercyclic_of_dense_span_ker`,
+  `Dynamics.isTopologicallyMixing_of_dense_span_eigenvectors`,
   `Dynamics.isHypercyclic_of_dense_span_eigenvectors`: the Godefroy--Shapiro eigenvector-span
-  criteria for topological mixing and hypercyclicity.
+  and kernel-span criteria for topological mixing and hypercyclicity.
 - `Dynamics.dense_span_eigenvectors_of_surjective_dense_iUnion_ker_pow`,
   `Dynamics.exp_smul_apply_of_eigenvec`,
   `Dynamics.isTopologicallyMixing_exp_of_surjective_dense_iUnion_ker_pow`,
   `Dynamics.isHypercyclic_exp_of_surjective_dense_iUnion_ker_pow`: the Herzog--Schmoeger
   eigenvector density theorem and hypercyclicity/mixing of operator exponentials
   $\exp(t A)$ ($t \ne 0$).
-- `Dynamics.lpOneBackwardShift`, `Dynamics.surjective_lpOneBackwardShift`,
+- `Dynamics.lpBackwardShift`, `Dynamics.lpBackwardShift_def`, `Dynamics.lpBackwardShift_apply`,
+  `Dynamics.lpBackwardShift_pow_apply`, `Dynamics.norm_lpBackwardShift`,
+  `Dynamics.lpOneBackwardShift`, `Dynamics.surjective_lpOneBackwardShift`,
   `Dynamics.dense_iUnion_ker_pow_lpOneBackwardShift`, `Dynamics.separableSpace_lpOne`,
   `Dynamics.not_isHypercyclic_lpOneBackwardShift`,
   `Dynamics.isTopologicallyMixing_exp_lpOneBackwardShift`,
   `Dynamics.isHypercyclic_exp_lpOneBackwardShift`, `Dynamics.not_separableSpace_lpTop`,
   `Dynamics.not_isHypercyclic_lpTop`: nontrivial concrete realizations on
-  $\ell^1(\mathbb{N}, \mathbb{C})$ and $\ell^\infty(\mathbb{N}, \mathbb{C})$.
+  $\ell^p(\mathbb{N}, \mathbb{K})$, $\ell^1(\mathbb{N}, \mathbb{C})$, and
+  $\ell^\infty(\mathbb{N}, \mathbb{C})$.
+
+## References
+
+* Joel M. Cohen, Mauro Pagliacci, Massimo A Picardello, *Universal properties of the isotropic
+  Laplace operator on homogeneous trees*, arXiv:2202.07772 (2022) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped NNReal ENNReal
 
@@ -115,7 +131,7 @@ end HypercyclicityObstructions
 
 section GodefroyShapiroCriterion
 
-private lemma clm_pow_smul_of_eigenvec {𝕜 X : Type*} [CommSemiring 𝕜] [AddCommMonoid X]
+private lemma clm_pow_smul_of_eigenvec {𝕜 X : Type*} [Semiring 𝕜] [AddCommMonoid X]
     [Module 𝕜 X] [TopologicalSpace X] {T : X →L[𝕜] X} {v : X} {μ : 𝕜}
     (hv : T v = μ • v) (k : ℕ) :
     (T ^ k) v = μ ^ k • v := by
@@ -125,6 +141,106 @@ private lemma clm_pow_smul_of_eigenvec {𝕜 X : Type*} [CommSemiring 𝕜] [Add
     rw [clm_pow_apply_eq_iterate, Function.iterate_succ_apply', ← clm_pow_apply_eq_iterate, ih,
       map_smul, hv, smul_smul, ← pow_succ]
 
+/-- The span of the union of eigenspaces $\ker(T - \mu I)$ over scalars satisfying a predicate $P$
+equals the span of the corresponding eigenvector set. -/
+theorem span_iUnion_ker_eq_span_eigenvectors {𝕜 X : Type*} [CommRing 𝕜] [AddCommGroup X]
+    [Module 𝕜 X] [TopologicalSpace X] (T : X →L[𝕜] X) (P : 𝕜 → Prop) :
+    Submodule.span 𝕜 (⋃ (μ : 𝕜) (_ : P μ),
+        (LinearMap.ker (T.toLinearMap - μ • LinearMap.id) : Set X)) =
+      Submodule.span 𝕜 {x : X | ∃ μ : 𝕜, P μ ∧ T x = μ • x} := by
+  congr 1; ext x
+  simp only [Set.mem_iUnion, SetLike.mem_coe, LinearMap.mem_ker, LinearMap.sub_apply,
+    ContinuousLinearMap.coe_coe, LinearMap.smul_apply, LinearMap.id_coe, id_eq, sub_eq_zero,
+    Set.mem_ofPred_eq, exists_prop]
+
+/-- **Godefroy--Shapiro Topological Mixing Criterion**: on a topological vector space $X$ over a
+normed field $\mathbb{K}$, if both the eigenvectors of $T$ with eigenvalues of norm $< 1$ and the
+eigenvectors of $T$ with eigenvalues of norm $> 1$ span dense subspaces of $X$, then $T$ is
+topologically mixing. -/
+theorem isTopologicallyMixing_of_dense_span_eigenspaces {𝕜 X : Type*} [NormedField 𝕜]
+    [AddCommGroup X] [Module 𝕜 X] [TopologicalSpace X] [ContinuousAdd X] [ContinuousSMul 𝕜 X]
+    {T : X →L[𝕜] X}
+    (hlt : Dense (Submodule.span 𝕜 {x : X | ∃ μ : 𝕜, ‖μ‖ < 1 ∧ T x = μ • x} : Set X))
+    (hgt : Dense (Submodule.span 𝕜 {x : X | ∃ μ : 𝕜, 1 < ‖μ‖ ∧ T x = μ • x} : Set X)) :
+    IsTopologicallyMixing (⇑T) := by
+  classical
+  have hT0 : ∀ x ∈ (Submodule.span 𝕜 {x : X | ∃ μ : 𝕜, ‖μ‖ < 1 ∧ T x = μ • x} : Set X),
+      Filter.Tendsto (fun k : ℕ ↦ (T ^ k) x) Filter.atTop (nhds 0) := fun x hx ↦ by
+    induction hx using Submodule.span_induction with
+    | mem y hy =>
+      obtain ⟨μ, hμ, hTy⟩ := hy
+      simpa only [zero_smul] using ((tendsto_pow_atTop_nhds_zero_of_norm_lt_one hμ).smul
+        (tendsto_const_nhds (x := y))).congr fun k ↦ (clm_pow_smul_of_eigenvec hTy k).symm
+    | zero => exact tendsto_const_nhds.congr fun k ↦ (map_zero (T ^ k)).symm
+    | add y z _ _ hy hz =>
+      simpa only [add_zero] using (hy.add hz).congr fun k ↦ (map_add (T ^ k) y z).symm
+    | smul c y _ hy =>
+      simpa only [smul_zero] using
+        ((tendsto_const_nhds (x := c)).smul hy).congr fun k ↦ (map_smul (T ^ k) c y).symm
+  have hex : ∀ y ∈ (Submodule.span 𝕜 {x : X | ∃ μ : 𝕜, 1 < ‖μ‖ ∧ T x = μ • x} : Set X),
+      ∃ u : ℕ → X, Filter.Tendsto u Filter.atTop (nhds 0) ∧ ∀ k : ℕ, (T ^ k) (u k) = y :=
+    fun y hy ↦ by
+      induction hy using Submodule.span_induction with
+      | mem z hz =>
+        obtain ⟨μ, hμ, hTz⟩ := hz
+        have hinv : ‖μ⁻¹‖ < 1 := by rw [norm_inv]; exact inv_lt_one_of_one_lt₀ hμ
+        exact ⟨fun k ↦ (μ⁻¹) ^ k • z,
+          by simpa only [zero_smul] using
+            (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hinv).smul (tendsto_const_nhds (x := z)),
+          fun k ↦ by rw [map_smul, clm_pow_smul_of_eigenvec hTz, smul_smul, ← mul_pow,
+            inv_mul_cancel₀ (norm_pos_iff.mp (zero_lt_one.trans hμ)), one_pow, one_smul]⟩
+      | zero => exact ⟨fun _ ↦ 0, tendsto_const_nhds, fun k ↦ map_zero (T ^ k)⟩
+      | add y₁ y₂ _ _ hy₁ hy₂ =>
+        obtain ⟨u₁, hu₁0, hu₁T⟩ := hy₁; obtain ⟨u₂, hu₂0, hu₂T⟩ := hy₂
+        exact ⟨fun k ↦ u₁ k + u₂ k, by simpa only [add_zero] using hu₁0.add hu₂0,
+          fun k ↦ by rw [map_add, hu₁T k, hu₂T k]⟩
+      | smul c z _ hz =>
+        obtain ⟨u, hu0, huT⟩ := hz
+        exact ⟨fun k ↦ c • u k,
+          by simpa only [smul_zero] using (tendsto_const_nhds (x := c)).smul hu0,
+          fun k ↦ by rw [map_smul, huT k]⟩
+  let D₂ : Set X := (Submodule.span 𝕜 {x : X | ∃ μ : 𝕜, 1 < ‖μ‖ ∧ T x = μ • x} : Set X)
+  let S : ℕ → X → X := fun k y ↦ if hy : y ∈ D₂ then Classical.choose (hex y hy) k else 0
+  exact isTopologicallyMixing_clm_of_dense_tendsto_zero (S := S) hlt hgt hT0
+    (fun y hy ↦ (Classical.choose_spec (hex y hy)).1.congr fun k ↦ by
+      dsimp only [S]; rw [dite_eq_left hy])
+    (fun y hy ↦ tendsto_const_nhds.congr fun k ↦ by
+      dsimp only [S]; rw [dite_eq_left hy, (Classical.choose_spec (hex y hy)).2 k])
+
+/-- **Godefroy--Shapiro Hypercyclicity Criterion**: on a second-countable Baire topological vector
+space $X$ over a normed field $\mathbb{K}$, if both the eigenvectors of $T$ with eigenvalues of
+norm $< 1$ and the eigenvectors of $T$ with eigenvalues of norm $> 1$ span dense subspaces of $X$,
+then $T$ is hypercyclic. -/
+theorem isHypercyclic_of_dense_span_eigenspaces {𝕜 X : Type*} [NormedField 𝕜]
+    [AddCommGroup X] [Module 𝕜 X] [TopologicalSpace X] [ContinuousAdd X] [ContinuousSMul 𝕜 X]
+    [SecondCountableTopology X] [BaireSpace X] {T : X →L[𝕜] X}
+    (hlt : Dense (Submodule.span 𝕜 {x : X | ∃ μ : 𝕜, ‖μ‖ < 1 ∧ T x = μ • x} : Set X))
+    (hgt : Dense (Submodule.span 𝕜 {x : X | ∃ μ : 𝕜, 1 < ‖μ‖ ∧ T x = μ • x} : Set X)) :
+    IsHypercyclic T :=
+  (isTopologicallyMixing_of_dense_span_eigenspaces hlt hgt).isTopologicallyTransitive.isHypercyclic
+
+/-- Kernel-form Godefroy--Shapiro Topological Mixing Criterion. -/
+theorem isTopologicallyMixing_of_dense_span_ker {𝕜 X : Type*} [NormedField 𝕜] [AddCommGroup X]
+    [Module 𝕜 X] [TopologicalSpace X] [ContinuousAdd X] [ContinuousSMul 𝕜 X] {T : X →L[𝕜] X}
+    (hlt : Dense (Submodule.span 𝕜 (⋃ (μ : 𝕜) (_ : ‖μ‖ < 1),
+      (LinearMap.ker (T.toLinearMap - μ • LinearMap.id) : Set X)) : Set X))
+    (hgt : Dense (Submodule.span 𝕜 (⋃ (μ : 𝕜) (_ : 1 < ‖μ‖),
+      (LinearMap.ker (T.toLinearMap - μ • LinearMap.id) : Set X)) : Set X)) :
+    IsTopologicallyMixing (⇑T) := by
+  rw [span_iUnion_ker_eq_span_eigenvectors] at hlt hgt
+  exact isTopologicallyMixing_of_dense_span_eigenspaces hlt hgt
+
+/-- Kernel-form Godefroy--Shapiro Hypercyclicity Criterion. -/
+theorem isHypercyclic_of_dense_span_ker {𝕜 X : Type*} [NormedField 𝕜] [AddCommGroup X]
+    [Module 𝕜 X] [TopologicalSpace X] [ContinuousAdd X] [ContinuousSMul 𝕜 X]
+    [SecondCountableTopology X] [BaireSpace X] {T : X →L[𝕜] X}
+    (hlt : Dense (Submodule.span 𝕜 (⋃ (μ : 𝕜) (_ : ‖μ‖ < 1),
+      (LinearMap.ker (T.toLinearMap - μ • LinearMap.id) : Set X)) : Set X))
+    (hgt : Dense (Submodule.span 𝕜 (⋃ (μ : 𝕜) (_ : 1 < ‖μ‖),
+      (LinearMap.ker (T.toLinearMap - μ • LinearMap.id) : Set X)) : Set X)) :
+    IsHypercyclic T :=
+  (isTopologicallyMixing_of_dense_span_ker hlt hgt).isTopologicallyTransitive.isHypercyclic
+
 /-- **Godefroy--Shapiro topological mixing criterion**: if a continuous linear operator
 `T : X →L[𝕜] X` on a normed space over a nontrivially normed field $\mathbb{K}$ has dense linear
 spans of eigenvectors for eigenvalues of norm $< 1$ and of norm $> 1$, then $T$ is topologically
@@ -133,67 +249,8 @@ theorem isTopologicallyMixing_of_dense_span_eigenvectors {𝕜 X : Type*}
     [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X] {T : X →L[𝕜] X}
     (h_lt : Dense (Submodule.span 𝕜 {v : X | ∃ μ : 𝕜, ‖μ‖ < 1 ∧ T v = μ • v} : Set X))
     (h_gt : Dense (Submodule.span 𝕜 {v : X | ∃ μ : 𝕜, 1 < ‖μ‖ ∧ T v = μ • v} : Set X)) :
-    IsTopologicallyMixing (⇑T) := by
-  classical
-  let E₁ : Set X := {v : X | ∃ μ : 𝕜, ‖μ‖ < 1 ∧ T v = μ • v}
-  let E₂ : Set X := {v : X | ∃ μ : 𝕜, 1 < ‖μ‖ ∧ T v = μ • v}
-  have hμ₁ : ∀ v ∈ E₁, ∃ μ : 𝕜, ‖μ‖ < 1 ∧ T v = μ • v := fun _ hv ↦ hv
-  have hμ₂ : ∀ v ∈ E₂, ∃ μ : 𝕜, 1 < ‖μ‖ ∧ T v = μ • v := fun _ hv ↦ hv
-  let invPow (v : X) (k : ℕ) : 𝕜 :=
-    if hv : v ∈ E₂ then (Classical.choose (hμ₂ v hv))⁻¹ ^ k else 0
-  let fOf (y : X) (hy : y ∈ (Submodule.span 𝕜 E₂ : Set X)) : X →₀ 𝕜 :=
-    Classical.choose (Submodule.mem_span_set.mp hy)
-  let S : ℕ → X → X := fun k y ↦
-    if hy : y ∈ (Submodule.span 𝕜 E₂ : Set X) then
-      ∑ v ∈ (fOf y hy).support, (fOf y hy v * invPow v k) • v
-    else 0
-  refine isTopologicallyMixing_clm_of_dense_tendsto_zero (S := S) h_lt h_gt ?_ ?_ ?_
-  · intro x hx
-    obtain ⟨f, hfE, rfl⟩ := Submodule.mem_span_set.mp hx
-    simp only [Finsupp.sum, map_sum, map_smul]
-    rw [← Finset.sum_const_zero (s := f.support)]
-    refine tendsto_finsetSum f.support fun v hv ↦ ?_
-    obtain ⟨μ, hμ_lt, hTv⟩ := hμ₁ v (hfE hv)
-    have hterm : Filter.Tendsto (fun k : ℕ ↦ f v • (μ ^ k • v)) Filter.atTop (nhds 0) := by
-      simpa only [zero_smul, smul_zero] using
-        ((tendsto_pow_atTop_nhds_zero_of_norm_lt_one hμ_lt).smul_const v).const_smul (f v)
-    exact hterm.congr fun k ↦ by rw [← clm_pow_smul_of_eigenvec hTv k]
-  · intro y hy
-    have hf_spec := Classical.choose_spec (Submodule.mem_span_set.mp hy)
-    have hsum_lim : Filter.Tendsto
-        (fun k : ℕ ↦ ∑ v ∈ (fOf y hy).support, (fOf y hy v * invPow v k) • v)
-        Filter.atTop (nhds 0) := by
-      rw [← Finset.sum_const_zero (s := (fOf y hy).support)]
-      refine tendsto_finsetSum (fOf y hy).support fun v hv ↦ ?_
-      have hvE : v ∈ E₂ := hf_spec.1 hv
-      have hnorm : ‖(Classical.choose (hμ₂ v hvE))⁻¹‖ < 1 := by
-        rw [norm_inv]; exact inv_lt_one_of_one_lt₀ (Classical.choose_spec (hμ₂ v hvE)).1
-      have hterm : Filter.Tendsto
-          (fun k : ℕ ↦ (fOf y hy v * (Classical.choose (hμ₂ v hvE))⁻¹ ^ k) • v)
-          Filter.atTop (nhds 0) := by
-        simpa only [mul_zero, zero_smul] using
-          ((tendsto_const_nhds.mul (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hnorm))).smul_const v
-      exact hterm.congr fun k ↦ by
-        rw [show invPow v k = (Classical.choose (hμ₂ v hvE))⁻¹ ^ k from dite_eq_left hvE]
-    exact hsum_lim.congr fun k ↦ by
-      dsimp only [S]; rw [dite_eq_left (show y ∈ (Submodule.span 𝕜 E₂ : Set X) from hy)]
-  · intro y hy
-    have hf_spec := Classical.choose_spec (Submodule.mem_span_set.mp hy)
-    refine tendsto_const_nhds.congr fun k ↦ Eq.symm ?_
-    have hSy : S k y = ∑ v ∈ (fOf y hy).support, (fOf y hy v * invPow v k) • v := by
-      dsimp only [S]; exact dite_eq_left (show y ∈ (Submodule.span 𝕜 E₂ : Set X) from hy)
-    rw [hSy, map_sum]
-    have hsum : (∑ v ∈ (fOf y hy).support, (T ^ k) ((fOf y hy v * invPow v k) • v)) =
-        ∑ v ∈ (fOf y hy).support, fOf y hy v • v := by
-      refine Finset.sum_congr rfl fun v hv ↦ ?_
-      have hvE : v ∈ E₂ := hf_spec.1 hv
-      have hμ_spec := Classical.choose_spec (hμ₂ v hvE)
-      have hμ_ne : Classical.choose (hμ₂ v hvE) ≠ 0 :=
-        norm_pos_iff.mp (zero_lt_one.trans hμ_spec.1)
-      rw [map_smul, show invPow v k = (Classical.choose (hμ₂ v hvE))⁻¹ ^ k from dite_eq_left hvE,
-        clm_pow_smul_of_eigenvec hμ_spec.2 k, smul_smul, mul_assoc, ← mul_pow,
-        inv_mul_cancel₀ hμ_ne, one_pow, mul_one]
-    exact hsum.trans (by simpa [Finsupp.sum, fOf] using hf_spec.2)
+    IsTopologicallyMixing (⇑T) :=
+  isTopologicallyMixing_of_dense_span_eigenspaces h_lt h_gt
 
 /-- **Godefroy--Shapiro hypercyclicity criterion**: on a separable Banach space over a nontrivially
 normed field $\mathbb{K}$, if both eigenvector spans for eigenvalues of norm $< 1$ and norm $> 1$
@@ -477,36 +534,78 @@ end HerzogSchmoeger
 
 section SequenceSpaceWitnesses
 
-private lemma lp_nontrivial (p : ℝ≥0∞) : Nontrivial (lp (fun _ : ℕ ↦ ℂ) p) :=
-  ⟨⟨lp.single p 0 1, 0, fun h ↦ by
-    simpa using congrArg (fun x : lp (fun _ : ℕ ↦ ℂ) p ↦ x 0) h⟩⟩
-
 private noncomputable abbrev lp1Single (i : ℕ) (c : ℂ) : lp (fun _ : ℕ ↦ ℂ) 1 :=
   lp.single (E := fun _ : ℕ ↦ ℂ) 1 i c
 
+/-- The unweighted backward shift $B((x_n)_{n \in \mathbb{N}}) = (x_{n+1})_{n \in \mathbb{N}}$ on
+$\ell^p(\mathbb{N}, \mathbb{K})$ for $1 \le p \le \infty$. -/
+@[expose] noncomputable def lpBackwardShift (𝕜 : Type*) [NontriviallyNormedField 𝕜] (p : ℝ≥0∞)
+    [Fact (1 ≤ p)] : lp (fun _ : ℕ ↦ 𝕜) p →L[𝕜] lp (fun _ : ℕ ↦ 𝕜) p :=
+  LinearMap.mkContinuous
+    { toFun := fun x ↦ ⟨fun n ↦ x (n + 1), by
+        have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+        rcases eq_or_ne p ⊤ with rfl | hp_top
+        · exact memℓp_infty ⟨‖x‖, by rintro _ ⟨n, rfl⟩; exact lp.norm_apply_le_norm hp0 x (n + 1)⟩
+        · have hpr : 0 < p.toReal := ENNReal.toReal_pos hp0 hp_top
+          refine memℓp_gen' (C := ‖x‖ ^ p.toReal) fun s ↦ ?_
+          let emb : ℕ ↪ ℕ := ⟨(· + 1), add_left_injective 1⟩
+          simpa [Finset.sum_map, emb] using lp.sum_rpow_le_norm_rpow hpr x (s.map emb)⟩
+      map_add' := fun _ _ ↦ by ext; rfl
+      map_smul' := fun _ _ ↦ by ext; rfl }
+    1 (fun x ↦ by
+      rw [one_mul]
+      have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+      rcases eq_or_ne p ⊤ with rfl | hp_top
+      · exact lp.norm_le_of_forall_le (norm_nonneg x) fun n ↦ lp.norm_apply_le_norm hp0 x (n + 1)
+      · have hpr : 0 < p.toReal := ENNReal.toReal_pos hp0 hp_top
+        refine lp.norm_le_of_forall_sum_le hpr (norm_nonneg x) fun s ↦ ?_
+        let emb : ℕ ↪ ℕ := ⟨(· + 1), add_left_injective 1⟩
+        simpa [Finset.sum_map, emb] using lp.sum_rpow_le_norm_rpow hpr x (s.map emb))
+
+/-- Definitional equality for `Dynamics.lpBackwardShift`. -/
+lemma lpBackwardShift_def (𝕜 : Type*) [NontriviallyNormedField 𝕜] (p : ℝ≥0∞) [Fact (1 ≤ p)]
+    (x : lp (fun _ : ℕ ↦ 𝕜) p) : ⇑(lpBackwardShift 𝕜 p x) = fun n ↦ x (n + 1) := rfl
+
+/-- Coordinatewise evaluation of `Dynamics.lpBackwardShift`. -/
+@[simp, grind =]
+lemma lpBackwardShift_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (x : lp (fun _ : ℕ ↦ 𝕜) p) (n : ℕ) : lpBackwardShift 𝕜 p x n = x (n + 1) := rfl
+
+/-- Coordinate evaluation of iterates of `Dynamics.lpBackwardShift`. -/
+lemma lpBackwardShift_pow_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (k : ℕ) (x : lp (fun _ : ℕ ↦ 𝕜) p) (n : ℕ) :
+    ((lpBackwardShift 𝕜 p ^ k) x) n = x (n + k) := by
+  induction k generalizing x n with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ', mul_apply_eq_comp, lpBackwardShift_apply, ih, Nat.add_right_comm, Nat.add_assoc]
+
+/-- The unweighted backward shift on $\ell^p(\mathbb{N}, \mathbb{K})$ has operator norm $1$. -/
+@[simp]
+theorem norm_lpBackwardShift (𝕜 : Type*) [NontriviallyNormedField 𝕜] (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    ‖lpBackwardShift 𝕜 p‖ = 1 := by
+  have hpp : 0 < p := zero_lt_one.trans_le Fact.out
+  refine le_antisymm (LinearMap.mkContinuous_norm_le _ zero_le_one _) ?_
+  let v : lp (fun _ : ℕ ↦ 𝕜) p := lp.single p 1 (1 : 𝕜)
+  have hv_norm : ‖v‖ = 1 := by
+    dsimp only [v]; rw [lp.norm_single (E := fun _ : ℕ ↦ 𝕜) hpp 1 (1 : 𝕜), norm_one]
+  have hBv : lpBackwardShift 𝕜 p v = lp.single p 0 (1 : 𝕜) := by
+    ext n; rw [lpBackwardShift_apply]
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp [v]
+    · rw [lp.single_apply_ne (E := fun _ : ℕ ↦ 𝕜) p 0 (1 : 𝕜) hn]
+      exact lp.single_apply_ne (E := fun _ : ℕ ↦ 𝕜) p 1 (1 : 𝕜) (by omega)
+  have hBv_norm : ‖lpBackwardShift 𝕜 p v‖ = 1 := by
+    rw [hBv, lp.norm_single (E := fun _ : ℕ ↦ 𝕜) hpp 0 (1 : 𝕜), norm_one]
+  calc (1 : ℝ) = ‖lpBackwardShift 𝕜 p v‖ := hBv_norm.symm
+    _ ≤ ‖lpBackwardShift 𝕜 p‖ * ‖v‖ := (lpBackwardShift 𝕜 p).le_opNorm v
+    _ = ‖lpBackwardShift 𝕜 p‖ := by rw [hv_norm, mul_one]
+
 /-- The continuous $\mathbb{C}$-linear unweighted backward shift on $\ell^1(\mathbb{N}, \mathbb{C})$
 sending $(x_n)_{n \in \mathbb{N}}$ to $(x_{n+1})_{n \in \mathbb{N}}$. -/
-noncomputable def lpOneBackwardShift :
+@[expose] noncomputable def lpOneBackwardShift :
     lp (fun _ : ℕ ↦ ℂ) 1 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 1 :=
-  LinearMap.mkContinuous
-    { toFun := fun x ↦ ⟨show PreLp (fun _ : ℕ ↦ ℂ) from fun n ↦ x (n + 1), by
-        change Memℓp (fun n : ℕ ↦ x (n + 1)) 1
-        rw [memℓp_gen_iff (by norm_num)]
-        have hx : Summable fun n : ℕ ↦ ‖x n‖ := by
-          simpa using (memℓp_gen_iff (by norm_num)).mp x.2
-        simpa using (summable_nat_add_iff 1).mpr hx⟩
-      map_add' := fun _ _ ↦ by ext n; rfl
-      map_smul' := fun _ _ ↦ by ext n; rfl }
-    1
-    fun x ↦ by
-      rw [one_mul, lp.norm_eq_tsum_rpow (by norm_num), lp.norm_eq_tsum_rpow (by norm_num)]
-      simp only [ENNReal.toReal_one, Real.rpow_one, one_div, inv_one, LinearMap.coe_mk,
-        AddHom.coe_mk]
-      have hx : Summable fun n : ℕ ↦ ‖x n‖ := by
-        simpa using (memℓp_gen_iff (by norm_num)).mp x.2
-      change (∑' n : ℕ, ‖x (n + 1)‖) ≤ ∑' n : ℕ, ‖x n‖
-      rw [← hx.sum_add_tsum_nat_add 1, Finset.sum_range_one]
-      exact le_add_of_nonneg_left (norm_nonneg _)
+  lpBackwardShift ℂ 1
 
 /-- Definitional equality for `Dynamics.lpOneBackwardShift`. -/
 lemma lpOneBackwardShift_def (x : lp (fun _ : ℕ ↦ ℂ) 1) :
@@ -517,22 +616,13 @@ lemma lpOneBackwardShift_def (x : lp (fun _ : ℕ ↦ ℂ) 1) :
 lemma lpOneBackwardShift_apply (x : lp (fun _ : ℕ ↦ ℂ) 1) (n : ℕ) :
     lpOneBackwardShift x n = x (n + 1) := rfl
 
-private lemma lpOneBackwardShift_pow_apply (k : ℕ) (x : lp (fun _ : ℕ ↦ ℂ) 1) (n : ℕ) :
-    (lpOneBackwardShift ^ k) x n = x (n + k) := by
-  induction k generalizing x n with
-  | zero => simp
-  | succ k ih =>
-    rw [clm_pow_apply_eq_iterate, Function.iterate_succ_apply', ← clm_pow_apply_eq_iterate,
-      lpOneBackwardShift_apply, ih, Nat.add_right_comm, Nat.add_assoc]
-
 /-- `Dynamics.lpOneBackwardShift` is surjective on $\ell^1(\mathbb{N}, \mathbb{C})$. -/
 theorem surjective_lpOneBackwardShift : Function.Surjective lpOneBackwardShift := fun y ↦ by
   have hy : Summable fun n : ℕ ↦ ‖y n‖ := by
-    simpa using (memℓp_gen_iff (by norm_num)).mp y.2
-  have hmem : Memℓp (show PreLp (fun _ : ℕ ↦ ℂ) from fun n ↦ if n = 0 then 0 else y (n - 1)) 1 :=
-    by rw [memℓp_gen_iff (by norm_num), ← summable_nat_add_iff 1]; simpa using hy
-  exact ⟨⟨show PreLp (fun _ : ℕ ↦ ℂ) from fun n ↦ if n = 0 then 0 else y (n - 1), hmem⟩,
-    by ext n; simp⟩
+    simpa using (memℓp_gen_iff (by norm_num)).mp y.memℓp
+  have hmem : Memℓp (fun n : ℕ ↦ if n = 0 then (0 : ℂ) else y (n - 1)) 1 := by
+    rw [memℓp_gen_iff (by norm_num), ← summable_nat_add_iff 1]; simpa using hy
+  exact ⟨⟨fun n : ℕ ↦ if n = 0 then 0 else y (n - 1), hmem⟩, by ext n; simp⟩
 
 /-- The generalized kernel $\bigcup_{n \in \mathbb{N}} \ker(\mathrm{lpOneBackwardShift}^n)$ is
 dense in $\ell^1(\mathbb{N}, \mathbb{C})$. -/
@@ -546,7 +636,8 @@ theorem dense_iUnion_ker_pow_lpOneBackwardShift :
   refine Set.mem_iUnion.mpr ⟨N, LinearMap.mem_ker.mpr ?_⟩
   have hpow : (lpOneBackwardShift ^ N) (∑ i ∈ Finset.range N, lp1Single i (x i)) = 0 := by
     ext j
-    rw [lpOneBackwardShift_pow_apply, lp.coeFn_zero, Pi.zero_apply, lp.coeFn_sum,
+    change ((lpBackwardShift ℂ 1 ^ N) (∑ i ∈ Finset.range N, lp1Single i (x i))) j = _
+    rw [lpBackwardShift_pow_apply, FunLike.coe_zero, Pi.zero_apply, FunLike.coe_sum,
       Finset.sum_apply]
     exact Finset.sum_eq_zero fun i hi ↦ lp.single_apply_ne (E := fun _ : ℕ ↦ ℂ) 1 i (x i)
       (by have := Finset.mem_range.mp hi; omega)
@@ -554,60 +645,24 @@ theorem dense_iUnion_ker_pow_lpOneBackwardShift :
 
 /-- The sequence space $\ell^1(\mathbb{N}, \mathbb{C})$ is separable. -/
 theorem separableSpace_lpOne :
-    TopologicalSpace.SeparableSpace (lp (fun _ : ℕ ↦ ℂ) 1) := by
-  obtain ⟨D₀, hD₀_count, hD₀_dense⟩ := TopologicalSpace.exists_countable_dense ℂ
-  let D : Set ℂ := insert 0 D₀
-  have hD_count : Countable D := (hD₀_count.insert 0).to_subtype
-  let enum : (Σ N : ℕ, Fin N → D) → lp (fun _ : ℕ ↦ ℂ) 1 :=
-    fun ⟨N, g⟩ ↦ ∑ i : Fin N, lp1Single (i : ℕ) (g i).1
-  refine ⟨⟨Set.range enum, Set.countable_range enum, ?_⟩⟩
-  rw [Metric.dense_iff]
-  intro x ε hε
-  obtain ⟨N, hN⟩ := (Metric.tendsto_nhds.mp
-    ((lp.hasSum_single ENNReal.one_ne_top x).tendsto_sum_nat) (ε / 2) (half_pos hε)).exists
-  have hchoose : ∀ i : Fin N, ∃ d : D, dist (d : ℂ) (x i) < ε / (2 * (N + 1 : ℝ)) := fun i ↦ by
-    obtain ⟨d, hd_ball, hd₀⟩ := (hD₀_dense.mono (Set.subset_insert 0 D₀)).inter_open_nonempty
-      (Metric.ball (x i) (ε / (2 * (N + 1 : ℝ)))) Metric.isOpen_ball
-      ⟨x i, Metric.mem_ball_self (by positivity)⟩
-    exact ⟨⟨d, hd₀⟩, hd_ball⟩
-  choose g hg using hchoose
-  refine ⟨enum ⟨N, g⟩, ?_, ⟨N, g⟩, rfl⟩
-  rw [Metric.mem_ball, dist_comm]
-  let Sx : lp (fun _ : ℕ ↦ ℂ) 1 := ∑ i : Fin N, lp1Single (i : ℕ) (x i)
-  have hsub_eq : Sx - enum ⟨N, g⟩ = ∑ i : Fin N, lp1Single (i : ℕ) (x i - (g i).1) := by
-    dsimp only [Sx, enum]; rw [← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun i _ ↦
-      (lp.single_sub (E := fun _ : ℕ ↦ ℂ) 1 (i : ℕ) (x i) (g i).1).symm
-  have hdiff : dist Sx (enum ⟨N, g⟩) < ε / 2 := by
-    rw [dist_eq_norm, hsub_eq]
-    calc
-      ‖∑ i : Fin N, lp1Single (i : ℕ) (x i - (g i).1)‖
-          ≤ ∑ i : Fin N, ‖lp1Single (i : ℕ) (x i - (g i).1)‖ := norm_sum_le _ _
-      _ = ∑ i : Fin N, dist (g i : ℂ) (x i) := Finset.sum_congr rfl fun i _ ↦ by
-            rw [lp.norm_single zero_lt_one, dist_comm, dist_eq_norm]
-      _ ≤ ∑ _i : Fin N, ε / (2 * (N + 1 : ℝ)) := Finset.sum_le_sum fun i _ ↦ (hg i).le
-      _ < ε / 2 := by
-            simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-            rw [← mul_div_assoc, div_lt_iff₀ (by positivity : (0 : ℝ) < 2 * (N + 1 : ℝ))]
-            nlinarith [Nat.cast_nonneg (α := ℝ) N]
-  have h1 : dist x Sx < ε / 2 := by
-    simpa only [Sx, ← Fin.sum_univ_eq_sum_range, dist_comm] using hN
-  exact (dist_triangle x Sx (enum ⟨N, g⟩)).trans_lt (by linarith)
+    TopologicalSpace.SeparableSpace (lp (fun _ : ℕ ↦ ℂ) 1) :=
+  lp.separableSpace ENNReal.one_ne_top
 
 /-- `Dynamics.lpOneBackwardShift` is not hypercyclic on $\ell^1(\mathbb{N}, \mathbb{C})$ because
 every orbit converges to $0$ in norm. -/
 theorem not_isHypercyclic_lpOneBackwardShift :
     ¬ IsHypercyclic lpOneBackwardShift := by
-  have := lp_nontrivial 1
   refine not_isHypercyclic_of_tendsto_zero (𝕜 := ℂ) fun x ↦ ?_
   rw [tendsto_zero_iff_norm_tendsto_zero]
   have hx : Summable fun j : ℕ ↦ ‖x j‖ := by
-    simpa using (memℓp_gen_iff (by norm_num)).mp x.2
+    simpa using (memℓp_gen_iff (by norm_num)).mp x.memℓp
   have hnorm : ∀ n : ℕ,
       ‖(lpOneBackwardShift ^ n) x‖ = (∑' j : ℕ, ‖x j‖) - ∑ j ∈ Finset.range n, ‖x j‖ :=
     fun n ↦ by
       rw [lp.norm_eq_tsum_rpow (by norm_num)]
-      simp only [ENNReal.toReal_one, Real.rpow_one, one_div, inv_one, lpOneBackwardShift_pow_apply]
+      simp only [ENNReal.toReal_one, Real.rpow_one, one_div, inv_one]
+      change (∑' j : ℕ, ‖((lpBackwardShift ℂ 1 ^ n) x) j‖) = _
+      rw [tsum_congr fun j ↦ by rw [lpBackwardShift_pow_apply]]
       exact eq_sub_of_add_eq' (hx.sum_add_tsum_nat_add n)
   have hlim : Filter.Tendsto (fun n : ℕ ↦ (∑' j : ℕ, ‖x j‖) - ∑ j ∈ Finset.range n, ‖x j‖)
       Filter.atTop (nhds 0) := by
@@ -628,7 +683,8 @@ $\exp(t \cdot \mathrm{lpOneBackwardShift})$ is hypercyclic on
 $\ell^1(\mathbb{N}, \mathbb{C})$. -/
 theorem isHypercyclic_exp_lpOneBackwardShift {t : ℂ} (ht : t ≠ 0) :
     IsHypercyclic (NormedSpace.exp (t • lpOneBackwardShift)) :=
-  have : TopologicalSpace.SeparableSpace (lp (fun _ : ℕ ↦ ℂ) 1) := separableSpace_lpOne
+  have : TopologicalSpace.SeparableSpace (lp (fun _ : ℕ ↦ ℂ) 1) :=
+    lp.separableSpace ENNReal.one_ne_top
   isHypercyclic_exp_of_surjective_dense_iUnion_ker_pow
     surjective_lpOneBackwardShift dense_iUnion_ker_pow_lpOneBackwardShift ht
 
@@ -639,15 +695,15 @@ theorem not_separableSpace_lpTop :
   intro hsep
   obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense (lp (fun _ : ℕ ↦ ℂ) ⊤)
   let e : Set ℕ → lp (fun _ : ℕ ↦ ℂ) ⊤ := fun S ↦
-    ⟨show PreLp (fun _ : ℕ ↦ ℂ) from fun n : ℕ ↦ if n ∈ S then 1 else 0, memℓp_infty ⟨1, by
+    ⟨fun n : ℕ ↦ if n ∈ S then 1 else 0, memℓp_infty ⟨1, by
       rintro _ ⟨n, rfl⟩; dsimp only; split_ifs <;> norm_num⟩⟩
   have he_dist : ∀ {S T : Set ℕ}, S ≠ T → 1 ≤ dist (e S) (e T) := fun {S T} hST ↦ by
     obtain ⟨n, hn⟩ : ∃ n : ℕ, (n ∈ S) ≠ (n ∈ T) := by
       by_contra! h; exact hST (Set.ext fun n ↦ eq_iff_iff.mp (h n))
     calc
       (1 : ℝ) = ‖(e S - e T) n‖ := by
-        rw [lp.coeFn_sub, Pi.sub_apply]
-        dsimp only [e]; split_ifs <;> simp_all
+        rw [FunLike.coe_sub, Pi.sub_apply]
+        dsimp only [e]; rw [lp.coe_mk, lp.coe_mk]; split_ifs <;> simp_all
       _ ≤ ‖e S - e T‖ := lp.norm_apply_le_norm ENNReal.top_ne_zero (e S - e T) n
       _ = dist (e S) (e T) := (dist_eq_norm (e S) (e T)).symm
   have hpick : ∀ S : Set ℕ, ∃ d : D, dist (d : lp (fun _ : ℕ ↦ ℂ) ⊤) (e S) < 1 / 2 := fun S ↦ by
@@ -684,9 +740,9 @@ theorem exists_nontrivial_not_isHypercyclic_exp_isHypercyclic :
         ∀ t : ℂ, t ≠ 0 →
           IsHypercyclic (NormedSpace.exp (t • A)) ∧
             IsTopologicallyMixing (⇑(NormedSpace.exp (t • A))) :=
-  ⟨lp (fun _ : ℕ ↦ ℂ) 1, lp_nontrivial 1,
-    inferInstance, inferInstance, inferInstance, separableSpace_lpOne, lpOneBackwardShift,
-    surjective_lpOneBackwardShift, not_isHypercyclic_lpOneBackwardShift,
+  ⟨lp (fun _ : ℕ ↦ ℂ) 1, inferInstance,
+    inferInstance, inferInstance, inferInstance, lp.separableSpace ENNReal.one_ne_top,
+    lpOneBackwardShift, surjective_lpOneBackwardShift, not_isHypercyclic_lpOneBackwardShift,
     fun _ ht ↦ ⟨isHypercyclic_exp_lpOneBackwardShift ht,
       isTopologicallyMixing_exp_lpOneBackwardShift ht⟩⟩
 
@@ -696,7 +752,7 @@ theorem exists_nontrivial_not_separableSpace_not_isHypercyclic :
     ∃ (Y : Type) (_ : Nontrivial Y) (_ : NormedAddCommGroup Y) (_ : NormedSpace ℂ Y)
       (_ : CompleteSpace Y),
       ¬ TopologicalSpace.SeparableSpace Y ∧ ∀ T : Y →L[ℂ] Y, ¬ IsHypercyclic T :=
-  ⟨lp (fun _ : ℕ ↦ ℂ) ⊤, lp_nontrivial ⊤,
+  ⟨lp (fun _ : ℕ ↦ ℂ) ⊤, inferInstance,
     inferInstance, inferInstance, inferInstance, not_separableSpace_lpTop, not_isHypercyclic_lpTop⟩
 
 end SequenceSpaceWitnesses

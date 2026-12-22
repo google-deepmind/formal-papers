@@ -37,6 +37,11 @@ superlevel bounds for weighted $\ell^p$ norms.
   `WeightedGraph.summable_finsuppDirichletEnergy_dyadicTrunc`,
   `WeightedGraph.tsum_finsuppDirichletEnergy_comp_dyadicTrunc_le`,
   `WeightedGraph.summable_dyadic_vertexMeasure`, `WeightedGraph.sum_rpow_weightedDegree_le_dyadic`.
+
+## References
+
+* Stefano Nardulli, Francesco G. Russo, *Two bounds on the noncommuting graph*, arXiv:1502.01287
+  (2015) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

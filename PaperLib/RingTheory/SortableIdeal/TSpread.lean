@@ -29,6 +29,11 @@ tuples, exponent vectors, tuple monomials, `t`-spread monomials, `t`-spread idea
   `MvPolynomial.IsTSpreadStronglyStable`,
   `MvPolynomial.IsTSpreadStronglyStable.monomial_sub_single_add_mem`: `t`-spread and strongly stable
   ideals and the Borel exchange upgrade from minimal generators to all members.
+
+## References
+
+* Guangjun Zhu, Yakun Zhao, Yijun Cui, *Freiman $t$-spread principal Borel ideals*,
+  arXiv:2107.05435 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -129,10 +134,7 @@ lemma tupleToExp_def {d n : ℕ} (idx : Fin d → Fin n) :
 @[simp, grind =] theorem tupleToExp_apply {d n : ℕ} (idx : Fin d → Fin n) (i : Fin n) :
     tupleToExp idx i = (Finset.univ.filter (fun j : Fin d ↦ idx j = i)).card := by
   classical
-  have hsum : (∑ j : Fin d, Finsupp.single (idx j) 1) i =
-      ∑ j : Fin d, (Finsupp.single (idx j) 1 : Fin n →₀ ℕ) i :=
-    map_sum (Finsupp.lapply i : (Fin n →₀ ℕ) →ₗ[ℕ] ℕ) _ Finset.univ
-  rw [tupleToExp_def, hsum, Finset.card_filter]; refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [tupleToExp_def, sum_apply, Finset.card_filter]; refine Finset.sum_congr rfl fun j _ ↦ ?_
   by_cases hji : idx j = i
   · subst hji; simp
   · rw [Finsupp.single_eq_of_ne (Ne.symm hji), ite_eq_right hji]
@@ -402,11 +404,8 @@ lemma tupleMonomial_def (R : Type*) [CommSemiring R] (idx : Fin d → Fin n) :
 /-- Over `[Nontrivial R]`, monic monomials `monomial α 1` and `monomial β 1` are equal iff
 `α = β`. -/
 lemma monomial_one_eq_iff {σ R : Type*} [CommSemiring R] [Nontrivial R] {α β : σ →₀ ℕ} :
-    monomial α (1 : R) = monomial β (1 : R) ↔ α = β := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩; classical
-  have hc := congrArg (fun p : MvPolynomial σ R ↦ p.coeff α) h
-  rw [coeff_monomial, ite_eq_left rfl, coeff_monomial] at hc
-  by_contra hne; rw [ite_eq_right (Ne.symm hne)] at hc; exact one_ne_zero hc
+    monomial α (1 : R) = monomial β (1 : R) ↔ α = β :=
+  (monomial_left_injective one_ne_zero).eq_iff
 
 /-- **Injectivity of `tupleMonomial` on monotone tuples.** Over `[Nontrivial R]`, monotone tuples
 `idx₁, idx₂ : Fin d → Fin n` yield equal monomials iff `idx₁ = idx₂`. -/
@@ -584,7 +583,7 @@ theorem IsTSpreadStronglyStable.monomial_sub_single_add_mem {t : ℕ}
     exact monomial_one_mem_of_le hle (hI.2 γ hγ_min i j hij hjγ (hβ.of_le hle))
   · have hγj : γ j = 0 := Finsupp.notMem_support_iff.mp hjγ
     have hle : γ ≤ α - Finsupp.single j 1 + Finsupp.single i 1 := fun x ↦ by
-      simp only [Finsupp.add_apply, Finsupp.tsub_apply]
+      simp only [add_apply, Finsupp.tsub_apply]
       by_cases hxj : x = j
       · subst hxj; omega
       · rw [Finsupp.single_eq_of_ne hxj]; exact le_trans (hγα x) (Nat.le_add_right _ _)

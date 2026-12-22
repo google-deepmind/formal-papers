@@ -36,6 +36,12 @@ Minkowski subadditivity criteria, and records base-case bounds and counterexampl
   `Convex.giniMean_two_zero_le_add`, `Convex.giniMean_two_zero_le_add_fin2`,
   `Convex.not_global_giniMean_minkowski_of_neg_param`,
   `Convex.not_global_giniMean_holder_of_zero_max`.
+
+## References
+
+* Richárd Grünwald, Zsolt Páles, *Local and global H\"older- and Minkowski-type inequalities for
+  nonsymmetric generalized Bajraktarevi\'c means*, arXiv:2412.05648 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

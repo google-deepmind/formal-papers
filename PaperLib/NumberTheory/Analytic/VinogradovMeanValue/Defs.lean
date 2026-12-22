@@ -48,6 +48,11 @@ $[a, b] \cap \mathbb{Z}$:
   `CircleMethod.vinogradovCount_three_two_le`, `CircleMethod.vinogradovCount_deg_two_le`:
   diagonal lower bound, subcritical sharpness counterexamples, and degree-$1$ and degree-$2$ upper
   bounds under standard Lean axioms.
+
+## References
+
+* Ataleshvara Bhargava, *Mean Value Estimates for a Real-Exponent Analogue of Waring's Problem*,
+  arXiv:2608.18356 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -528,8 +533,8 @@ bijection between homogeneous Vinogradov solution finsets on `[a, b]` and `[a + 
 def vinogradovSolFinsetShiftEquiv (s k : ℕ) (a b c : ℤ) :
     vinogradovSolFinset s k a b 0 ≃ vinogradovSolFinset s k (a + c) (b + c) 0 where
   toFun p :=
-    ⟨(fun i ↦ p.1.1 i + c, fun i ↦ p.1.2 i + c), by
-      have hp := mem_vinogradovSolFinset.mp p.2
+    ⟨(fun i ↦ p.val.1 i + c, fun i ↦ p.val.2 i + c), by
+      have hp := mem_vinogradovSolFinset.mp p.property
       rw [mem_vinogradovSolFinset]
       refine ⟨fun i ↦ ?_, fun i ↦ ?_, fun j ↦ ?_⟩
       · have hi := Finset.mem_Icc.mp (hp.1 i)
@@ -539,8 +544,8 @@ def vinogradovSolFinsetShiftEquiv (s k : ℕ) (a b c : ℤ) :
       · simpa only [Pi.zero_apply, add_zero] using
           sum_add_const_pow_eq_of_powerSums_eq c (by simpa using hp.2.2) j⟩
   invFun q :=
-    ⟨(fun i ↦ q.1.1 i - c, fun i ↦ q.1.2 i - c), by
-      have hq := mem_vinogradovSolFinset.mp q.2
+    ⟨(fun i ↦ q.val.1 i - c, fun i ↦ q.val.2 i - c), by
+      have hq := mem_vinogradovSolFinset.mp q.property
       rw [mem_vinogradovSolFinset]
       refine ⟨fun i ↦ ?_, fun i ↦ ?_, fun j ↦ ?_⟩
       · have hi := Finset.mem_Icc.mp (hq.1 i)
@@ -560,7 +565,7 @@ def vinogradovSolFinsetShiftEquiv (s k : ℕ) (a b c : ℤ) :
 theorem vinogradovSolFinsetShiftEquiv_apply (s k : ℕ) (a b c : ℤ)
     (p : vinogradovSolFinset s k a b 0) :
     ((vinogradovSolFinsetShiftEquiv s k a b c p : (Fin s → ℤ) × (Fin s → ℤ))) =
-      (fun i ↦ p.1.1 i + c, fun i ↦ p.1.2 i + c) :=
+      (fun i ↦ p.val.1 i + c, fun i ↦ p.val.2 i + c) :=
   rfl
 
 /-- Inverse evaluation formula for `CircleMethod.vinogradovSolFinsetShiftEquiv`. -/
@@ -568,7 +573,7 @@ theorem vinogradovSolFinsetShiftEquiv_apply (s k : ℕ) (a b c : ℤ)
 theorem vinogradovSolFinsetShiftEquiv_symm_apply (s k : ℕ) (a b c : ℤ)
     (q : vinogradovSolFinset s k (a + c) (b + c) 0) :
     (((vinogradovSolFinsetShiftEquiv s k a b c).symm q : (Fin s → ℤ) × (Fin s → ℤ))) =
-      (fun i ↦ q.1.1 i - c, fun i ↦ q.1.2 i - c) :=
+      (fun i ↦ q.val.1 i - c, fun i ↦ q.val.2 i - c) :=
   rfl
 
 /-- Translation invariance of solution counts:
@@ -691,7 +696,7 @@ theorem vinogradovCount_deg_one_le {s : ℕ} (hs : 1 ≤ s) {X : ℝ} (hX : 1 �
   let cod : Finset ((Fin s → ℤ) × ({i : Fin s // i ≠ i₀} → ℤ)) :=
     (Fintype.piFinset fun _ : Fin s ↦ I) ×ˢ (Fintype.piFinset fun _ : {i : Fin s // i ≠ i₀} ↦ I)
   let proj : (Fin s → ℤ) × (Fin s → ℤ) → (Fin s → ℤ) × ({i : Fin s // i ≠ i₀} → ℤ) :=
-    fun p ↦ (p.1, fun i ↦ p.2 i.1)
+    fun p ↦ (p.1, fun i ↦ p.2 i.val)
   have hcount_le : vinogradovCount s 1 X ≤ N ^ (2 * s - 1) := by
     rw [vinogradovCount_eq_card]
     calc (vinogradovSolFinset s 1 1 (N : ℤ) 0).card
@@ -700,7 +705,7 @@ theorem vinogradovCount_deg_one_le {s : ℕ} (hs : 1 ≤ s) {X : ℝ} (hX : 1 �
           · intro p hp
             rw [Finset.mem_coe, mem_vinogradovSolFinset] at hp
             simp only [Finset.mem_coe, Finset.mem_product, Fintype.mem_piFinset, proj, cod]
-            exact ⟨hp.1, fun i ↦ hp.2.1 i.1⟩
+            exact ⟨hp.1, fun i ↦ hp.2.1 i.val⟩
           · intro p hp q hq hpq
             rw [Finset.mem_coe, mem_vinogradovSolFinset] at hp hq
             have h1 : p.1 = q.1 := by simpa [proj] using congr_arg Prod.fst hpq

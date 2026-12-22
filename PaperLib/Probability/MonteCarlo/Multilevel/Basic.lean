@@ -39,6 +39,12 @@ decompositions:
   `ProbabilityTheory.integral_sum_mlmcLevelDiff_eq`,
   `ProbabilityTheory.variance_randomMLMCEstimator_eq`,
   `ProbabilityTheory.meanSquaredError_randomMLMCEstimator_eq`
+
+## References
+
+* S. Ashwin Renganathan, Jeffrey Larson, Stefan Wild, *Recursive Two-Step Lookahead Expected
+  Payoff for Time-Dependent Bayesian Optimization*, arXiv:2006.08037 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

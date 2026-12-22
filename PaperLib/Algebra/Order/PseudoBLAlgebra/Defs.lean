@@ -53,6 +53,9 @@ homomorphisms (`PaperLib.PseudoBLHom`) and isomorphisms (`PaperLib.PseudoBLEquiv
   Amsterdam, 2007, DOI `10.1016/s0049-237x(07)x8002-9`.
 - A. Dvurečenskij and S. Pulmannová, *New Trends in Quantum Structures*, Mathematics and Its
   Applications 516, Kluwer Academic Publishers, Dordrecht, 2000, DOI `10.1007/978-94-017-2422-7`.
+* Surdive Atamewoue Tsafack, Arnaud Fobasso Tchinda, Yuming Feng, Selestin Ndjeya, *A non
+  commutative generalization BL-rings*, arXiv:2104.08907 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

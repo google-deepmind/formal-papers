@@ -41,6 +41,11 @@ single wasteful coloring step on `TauCeti.UniformHypergraph`:
   `TauCeti.UniformHypergraph.abs_measureReal_forall_edgeRetains_same_color_sub_le`,
   `TauCeti.UniformHypergraph.measureReal_edgeRetains_and_forall_same_color`,
   `TauCeti.UniformHypergraph.card_not_pairwiseDisjoint_piFinset_le`.
+
+## References
+
+* Anish Gupta, *A rate for the average vacancy of uniformly random matchings in linear
+  hypergraphs*, arXiv:2609.26133 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -566,18 +571,18 @@ theorem measureReal_forall_edgeRetains_same_color [Fintype V] {H : UniformHyperg
     have hne_u : u₁ ≠ u₂ := fun hEq ↦ hne_g (congrArg g hEq)
     exact hnd (hg_disj u₂ hu₂ u₁ hu₁ hne_u.symm)
   let C_ret : Finset (NibbleCoord H L) :=
-    S.attach.image fun u ↦ Sum.inr (Sum.inl (⟨g u.1, (hg_mem u.1 u.2).1⟩, ⟨γ, hγP⟩))
+    S.attach.image fun u ↦ Sum.inr (Sum.inl (⟨g u.val, (hg_mem u.val u.property).1⟩, ⟨γ, hγP⟩))
   let C_self : Finset (NibbleCoord H L) :=
-    S.attach.image fun u ↦ Sum.inl ⟨g u.1, (hg_mem u.1 u.2).1⟩
+    S.attach.image fun u ↦ Sum.inl ⟨g u.val, (hg_mem u.val u.property).1⟩
   let C_ext : Finset (NibbleCoord H L) :=
-    (H.edges.attach.filter fun h ↦ h.1 ∈ U_ext).map ⟨Sum.inl, Sum.inl_injective⟩
+    (H.edges.attach.filter fun h ↦ h.val ∈ U_ext).map ⟨Sum.inl, Sum.inl_injective⟩
   have hdisj_cs_ce : Disjoint C_self C_ext := by
     rw [Finset.disjoint_left]
     intro c hc₁ hc₂
     rcases mem_image.mp hc₁ with ⟨u, _, rfl⟩
     rcases mem_map.mp hc₂ with ⟨h, hh_f, hEq⟩
-    have hh_eq : h.1 = g u.1 := congrArg Subtype.val (Sum.inl.inj hEq)
-    exact Finset.disjoint_left.mp hdisj_self_ext (mem_image_of_mem g u.2)
+    have hh_eq : h.val = g u.val := congrArg Subtype.val (Sum.inl.inj hEq)
+    exact Finset.disjoint_left.mp hdisj_self_ext (mem_image_of_mem g u.property)
       (hh_eq ▸ (mem_filter.mp hh_f).2)
   have hdisj_cr_rest : Disjoint C_ret (C_self ∪ C_ext) := by
     rw [Finset.disjoint_left]
@@ -604,8 +609,8 @@ theorem measureReal_forall_edgeRetains_same_color [Fintype V] {H : UniformHyperg
           dsimp only [s]
           rw [ite_eq_left_iff.mpr fun h ↦ (h hc_r).elim]]
         rcases mem_image.mp hc_r with ⟨u, _, rfl⟩
-        have hret := (hall u.1 u.2).2.2.2.1
-        simpa [retCoin_of_mem ω (hg_mem u.1 u.2).1 hγP] using hret
+        have hret := (hall u.val u.property).2.2.2.1
+        simpa [retCoin_of_mem ω (hg_mem u.val u.property).1 hγP] using hret
       · have hnc_r : c ∉ C_ret := Finset.disjoint_right.mp hdisj_cr_rest hc_se
         rcases mem_union.mp hc_se with hc_s | hc_e
         · rw [show s c = {z | nibbleDecodeColor z = some γ} by
@@ -613,8 +618,8 @@ theorem measureReal_forall_edgeRetains_same_color [Fintype V] {H : UniformHyperg
             rw [ite_eq_right_iff.mpr fun h ↦ (hnc_r h).elim,
               ite_eq_left_iff.mpr fun h ↦ (h hc_s).elim]]
           rcases mem_image.mp hc_s with ⟨u, _, rfl⟩
-          have htent := (hall u.1 u.2).2.2.1
-          simpa [tentativeChoice_of_mem ω (hg_mem u.1 u.2).1] using htent
+          have htent := (hall u.val u.property).2.2.1
+          simpa [tentativeChoice_of_mem ω (hg_mem u.val u.property).1] using htent
         · have hnc_s : c ∉ C_self := Finset.disjoint_right.mp hdisj_cs_ce hc_e
           rw [show s c = {z | nibbleDecodeColor z ≠ some γ} by
             dsimp only [s]
@@ -622,8 +627,8 @@ theorem measureReal_forall_edgeRetains_same_color [Fintype V] {H : UniformHyperg
               ite_eq_right_iff.mpr fun h ↦ (hnc_s h).elim]]
           rcases mem_map.mp hc_e with ⟨h, hh_f, rfl⟩
           rcases mem_biUnion.mp (mem_filter.mp hh_f).2 with ⟨u, huS, hnbr⟩
-          have hne_tent := (hall u huS).2.2.2.2 h.1 hnbr
-          simpa [tentativeChoice_of_mem ω h.2] using hne_tent
+          have hne_tent := (hall u huS).2.2.2.2 h.val hnbr
+          simpa [tentativeChoice_of_mem ω h.property] using hne_tent
     · intro hall u huS
       refine ⟨(hg_mem u huS).1, (hg_mem u huS).2, ?_, ?_, ?_⟩
       · let c₀ : NibbleCoord H L := Sum.inl ⟨g u, (hg_mem u huS).1⟩
@@ -665,45 +670,48 @@ theorem measureReal_forall_edgeRetains_same_color [Fintype V] {H : UniformHyperg
       ∏ u ∈ S, (1 - θ / (ℓ : ℝ)) ^ (k * D - #(H.colorConflictNeighbors L (g u) γ)) := by
     have hinj_r : Set.InjOn
         (fun u : ↥S ↦
-          (Sum.inr (Sum.inl (⟨g u.1, (hg_mem u.1 u.2).1⟩, ⟨γ, hγP⟩)) : NibbleCoord H L))
+          (Sum.inr (Sum.inl (⟨g u.val, (hg_mem u.val u.property).1⟩, ⟨γ, hγP⟩)) : NibbleCoord H L))
         (S.attach : Set ↥S) := by
       intro u₁ _ u₂ _ hEq
-      have hge : g u₁.1 = g u₂.1 :=
+      have hge : g u₁.val = g u₂.val :=
         congrArg Subtype.val (Prod.mk.inj (Sum.inl.inj (Sum.inr.inj hEq))).1
-      exact Subtype.ext (hg_inj (mem_coe.mpr u₁.2) (mem_coe.mpr u₂.2) hge)
+      exact Subtype.ext (hg_inj (mem_coe.mpr u₁.property) (mem_coe.mpr u₂.property) hge)
     dsimp only [C_ret]
     rw [Finset.prod_image hinj_r, ← Finset.prod_attach S]
     refine Finset.prod_congr rfl fun u _ ↦ ?_
-    have hc_mem : (Sum.inr (Sum.inl (⟨g u.1, (hg_mem u.1 u.2).1⟩, ⟨γ, hγP⟩)) :
+    have hc_mem : (Sum.inr (Sum.inl (⟨g u.val, (hg_mem u.val u.property).1⟩, ⟨γ, hγP⟩)) :
         NibbleCoord H L) ∈ C_ret := mem_image_of_mem _ (mem_attach _ u)
-    rw [show s (Sum.inr (Sum.inl (⟨g u.1, (hg_mem u.1 u.2).1⟩, ⟨γ, hγP⟩))) = {nibbleValTrue} by
+    rw [show s (Sum.inr (Sum.inl (⟨g u.val, (hg_mem u.val u.property).1⟩, ⟨γ, hγP⟩))) =
+        {nibbleValTrue} by
       dsimp only [s]
       rw [ite_eq_left_iff.mpr fun h ↦ (h hc_mem).elim]]
-    exact nibbleCoordMeasure_real_ret_true hℓ hθ0 hθ1 (⟨g u.1, (hg_mem u.1 u.2).1⟩, ⟨γ, hγP⟩)
+    exact nibbleCoordMeasure_real_ret_true hℓ hθ0 hθ1 (⟨g u.val,
+        (hg_mem u.val u.property).1⟩, ⟨γ, hγP⟩)
   have hp_self : ∏ c ∈ C_self, (nibbleCoordMeasure H L ℓ D θ c).real (s c) =
       (θ / (ℓ : ℝ)) ^ #S := by
     have hinj_s : Set.InjOn
-        (fun u : ↥S ↦ (Sum.inl ⟨g u.1, (hg_mem u.1 u.2).1⟩ : NibbleCoord H L))
+        (fun u : ↥S ↦ (Sum.inl ⟨g u.val, (hg_mem u.val u.property).1⟩ : NibbleCoord H L))
         (S.attach : Set ↥S) := by
       intro u₁ _ u₂ _ hEq
-      have hge : g u₁.1 = g u₂.1 := congrArg Subtype.val (Sum.inl.inj hEq)
-      exact Subtype.ext (hg_inj (mem_coe.mpr u₁.2) (mem_coe.mpr u₂.2) hge)
+      have hge : g u₁.val = g u₂.val := congrArg Subtype.val (Sum.inl.inj hEq)
+      exact Subtype.ext (hg_inj (mem_coe.mpr u₁.property) (mem_coe.mpr u₂.property) hge)
     dsimp only [C_self]
     rw [Finset.prod_image hinj_s]
     have heach : ∀ u ∈ S.attach,
-        (nibbleCoordMeasure H L ℓ D θ (Sum.inl ⟨g u.1, (hg_mem u.1 u.2).1⟩)).real
-          (s (Sum.inl ⟨g u.1, (hg_mem u.1 u.2).1⟩)) = θ / (ℓ : ℝ) := by
+        (nibbleCoordMeasure H L ℓ D θ (Sum.inl ⟨g u.val, (hg_mem u.val u.property).1⟩)).real
+          (s (Sum.inl ⟨g u.val, (hg_mem u.val u.property).1⟩)) = θ / (ℓ : ℝ) := by
       intro u _
-      have hc_s : (Sum.inl ⟨g u.1, (hg_mem u.1 u.2).1⟩ : NibbleCoord H L) ∈ C_self :=
+      have hc_s : (Sum.inl ⟨g u.val, (hg_mem u.val u.property).1⟩ : NibbleCoord H L) ∈ C_self :=
         mem_image_of_mem _ (mem_attach _ u)
-      have hnc_r : (Sum.inl ⟨g u.1, (hg_mem u.1 u.2).1⟩ : NibbleCoord H L) ∉ C_ret :=
+      have hnc_r : (Sum.inl ⟨g u.val, (hg_mem u.val u.property).1⟩ : NibbleCoord H L) ∉ C_ret :=
         Finset.disjoint_right.mp hdisj_cr_rest (mem_union_left _ hc_s)
-      rw [show s (Sum.inl ⟨g u.1, (hg_mem u.1 u.2).1⟩) = {z | nibbleDecodeColor z = some γ} by
+      rw [show s (Sum.inl ⟨g u.val, (hg_mem u.val u.property).1⟩) = {z | nibbleDecodeColor z =
+          some γ} by
         dsimp only [s]
         rw [ite_eq_right_iff.mpr fun h ↦ (hnc_r h).elim,
           ite_eq_left_iff.mpr fun h ↦ (h hc_s).elim]]
       exact nibbleCoordMeasure_real_choice_some hℓ hθ0 hθ1
-        (hL (g u.1) (hg_mem u.1 u.2).1) (hg_mem u.1 u.2).2
+        (hL (g u.val) (hg_mem u.val u.property).1) (hg_mem u.val u.property).2
     rw [Finset.prod_congr rfl heach, Finset.prod_const, card_attach]
   have hp_ext : ∏ c ∈ C_ext, (nibbleCoordMeasure H L ℓ D θ c).real (s c) =
       (1 - θ / (ℓ : ℝ)) ^ #U_ext := by
@@ -719,13 +727,13 @@ theorem measureReal_forall_edgeRetains_same_color [Fintype V] {H : UniformHyperg
         dsimp only [s]
         rw [ite_eq_right_iff.mpr fun h' ↦ (hnc_r h').elim,
           ite_eq_right_iff.mpr fun h' ↦ (hnc_s h').elim]]
-      exact nibbleCoordMeasure_real_choice_ne hℓ hθ0 hθ1 (hL h.1 h.2)
+      exact nibbleCoordMeasure_real_choice_ne hℓ hθ0 hθ1 (hL h.val h.property)
         (mem_colorConflictNeighbors_iff.mp hnbr).2.2.2
     rw [Finset.prod_congr rfl heach, Finset.prod_const]
     dsimp only [C_ext]
     rw [card_map]
-    have hcard_U : #(H.edges.attach.filter fun h ↦ h.1 ∈ U_ext) = #U_ext := by
-      refine card_bij (fun h _ ↦ h.1) (fun h hh ↦ (mem_filter.mp hh).2)
+    have hcard_U : #(H.edges.attach.filter fun h ↦ h.val ∈ U_ext) = #U_ext := by
+      refine card_bij (fun h _ ↦ h.val) (fun h hh ↦ (mem_filter.mp hh).2)
         (fun _ _ _ _ h ↦ Subtype.ext h) fun h hh ↦ ?_
       rcases mem_biUnion.mp hh with ⟨u, _, hnbr⟩
       exact ⟨⟨h, (mem_colorConflictNeighbors_iff.mp hnbr).1⟩,
@@ -869,23 +877,23 @@ theorem measureReal_edgeRetains_and_forall_same_color [Fintype V] {H : UniformHy
     exact hnd (hg_disj w₂ hw₂ w₁ hw₁ hne_w.symm)
   let cr_f : NibbleCoord H L := Sum.inr (Sum.inl (⟨f, hf⟩, ⟨δ, hδP⟩))
   let C_ret_g : Finset (NibbleCoord H L) :=
-    S.attach.image fun w ↦ Sum.inr (Sum.inl (⟨g w.1, (hg_mem w.1 w.2).1⟩, ⟨γ, hγP⟩))
+    S.attach.image fun w ↦ Sum.inr (Sum.inl (⟨g w.val, (hg_mem w.val w.property).1⟩, ⟨γ, hγP⟩))
   have hcrf_not_g : cr_f ∉ C_ret_g := by
     intro hmem
     rcases mem_image.mp hmem with ⟨w, _, hEq⟩
-    exact (hg_mem w.1 w.2).2.1
+    exact (hg_mem w.val w.property).2.1
       (congrArg Subtype.val (Prod.mk.inj (Sum.inl.inj (Sum.inr.inj hEq))).1)
   let C_ret : Finset (NibbleCoord H L) := insert cr_f C_ret_g
   let cs_f : NibbleCoord H L := Sum.inl ⟨f, hf⟩
   let C_self_g : Finset (NibbleCoord H L) :=
-    S.attach.image fun w ↦ Sum.inl ⟨g w.1, (hg_mem w.1 w.2).1⟩
+    S.attach.image fun w ↦ Sum.inl ⟨g w.val, (hg_mem w.val w.property).1⟩
   have hcsf_not_g : cs_f ∉ C_self_g := by
     intro hmem
     rcases mem_image.mp hmem with ⟨w, _, hEq⟩
-    exact (hg_mem w.1 w.2).2.1 (congrArg Subtype.val (Sum.inl.inj hEq))
+    exact (hg_mem w.val w.property).2.1 (congrArg Subtype.val (Sum.inl.inj hEq))
   let C_self : Finset (NibbleCoord H L) := insert cs_f C_self_g
   let toInl : Finset (Finset V) → Finset (NibbleCoord H L) := fun A ↦
-    (H.edges.attach.filter fun h ↦ h.1 ∈ A).map ⟨Sum.inl, Sum.inl_injective⟩
+    (H.edges.attach.filter fun h ↦ h.val ∈ A).map ⟨Sum.inl, Sum.inl_injective⟩
   let C_only_δ : Finset (NibbleCoord H L) := toInl (N_f \ U_γ)
   let C_only_γ : Finset (NibbleCoord H L) := toInl (U_γ \ N_f)
   let C_both : Finset (NibbleCoord H L) := toInl (N_f ∩ U_γ)
@@ -907,7 +915,7 @@ theorem measureReal_edgeRetains_and_forall_same_color [Fintype V] {H : UniformHy
   have hdisj_self_ext : Disjoint C_self C_ext := by
     rw [Finset.disjoint_left]
     intro c hc_s hc_e
-    have hex_edge : ∃ h : ↥H.edges, c = Sum.inl h ∧ h.1 ∈ N_f ∪ U_γ := by
+    have hex_edge : ∃ h : ↥H.edges, c = Sum.inl h ∧ h.val ∈ N_f ∪ U_γ := by
       rcases mem_union.mp hc_e with hc₁ | hc₂₃
       · rcases mem_map.mp hc₁ with ⟨h, hh, rfl⟩
         exact ⟨h, rfl, mem_union_left _ (mem_sdiff.mp (mem_filter.mp hh).2).1⟩
@@ -918,13 +926,13 @@ theorem measureReal_edgeRetains_and_forall_same_color [Fintype V] {H : UniformHy
           exact ⟨h, rfl, mem_union_left _ (mem_inter.mp (mem_filter.mp hh).2).1⟩
     rcases hex_edge with ⟨h, rfl, hh_nu⟩
     rcases mem_insert.mp hc_s with hEq_f | hc_sg
-    · have hhf : h.1 = f := congrArg Subtype.val (Sum.inl.inj hEq_f)
+    · have hhf : h.val = f := congrArg Subtype.val (Sum.inl.inj hEq_f)
       rcases mem_union.mp hh_nu with hhN | hhU
       · exact hf_not_Nf (hhf ▸ hhN)
       · exact (mem_erase.mp (hhf ▸ hhU)).1 rfl
     · rcases mem_image.mp hc_sg with ⟨w, _, hEq_g⟩
-      have hhg : h.1 = g w.1 := (congrArg Subtype.val (Sum.inl.inj hEq_g)).symm
-      have hhEg : h.1 ∈ E_g := hhg ▸ mem_image_of_mem g w.2
+      have hhg : h.val = g w.val := (congrArg Subtype.val (Sum.inl.inj hEq_g)).symm
+      have hhEg : h.val ∈ E_g := hhg ▸ mem_image_of_mem g w.property
       rcases mem_union.mp hh_nu with hhN | hhU
       · exact (mem_sdiff.mp hhN).2 hhEg
       · exact Finset.disjoint_left.mp hdisj_Eg_Uγ hhEg hhU
@@ -1026,33 +1034,36 @@ theorem measureReal_edgeRetains_and_forall_same_color [Fintype V] {H : UniformHy
         rcases mem_insert.mp hc_r with rfl | hc_rg
         · simpa [cr_f, retCoin_of_mem ω hf hδP] using hf_ret.2.2.2.1
         · rcases mem_image.mp hc_rg with ⟨w, _, rfl⟩
-          simpa [retCoin_of_mem ω (hg_mem w.1 w.2).1 hγP] using (hall_g w.1 w.2).2.2.2.1
+          simpa [retCoin_of_mem ω (hg_mem w.val w.property).1 hγP] using
+              (hall_g w.val w.property).2.2.2.1
       · rcases mem_union.mp hc_se with hc_s | hc_e
         · rcases mem_insert.mp hc_s with rfl | hc_sg
           · rw [hs_eval.2.1]
             simpa [cs_f, tentativeChoice_of_mem ω hf] using hf_ret.2.2.1
           · rw [hs_eval.2.2.1 c hc_sg]
             rcases mem_image.mp hc_sg with ⟨w, _, rfl⟩
-            simpa [tentativeChoice_of_mem ω (hg_mem w.1 w.2).1] using (hall_g w.1 w.2).2.2.1
+            simpa [tentativeChoice_of_mem ω (hg_mem w.val w.property).1] using
+                (hall_g w.val w.property).2.2.1
         · rcases mem_union.mp hc_e with hc₁ | hc₂₃
           · rw [hs_eval.2.2.2.1 c hc₁]
             rcases mem_map.mp hc₁ with ⟨h, hh, rfl⟩
-            have hhN : h.1 ∈ H.colorConflictNeighbors L f δ :=
+            have hhN : h.val ∈ H.colorConflictNeighbors L f δ :=
               (mem_sdiff.mp (mem_sdiff.mp (mem_filter.mp hh).2).1).1
-            simpa [tentativeChoice_of_mem ω h.2] using hf_ret.2.2.2.2 h.1 hhN
+            simpa [tentativeChoice_of_mem ω h.property] using hf_ret.2.2.2.2 h.val hhN
           · rcases mem_union.mp hc₂₃ with hc₂ | hc₃
             · rw [hs_eval.2.2.2.2.1 c hc₂]
               rcases mem_map.mp hc₂ with ⟨h, hh, rfl⟩
               rcases mem_biUnion.mp
                 (mem_erase.mp (mem_sdiff.mp (mem_filter.mp hh).2).1).2 with ⟨w, hw, hnbr⟩
-              simpa [tentativeChoice_of_mem ω h.2] using (hall_g w hw).2.2.2.2 h.1 hnbr
+              simpa [tentativeChoice_of_mem ω h.property] using (hall_g w hw).2.2.2.2 h.val hnbr
             · rw [hs_eval.2.2.2.2.2 c hc₃]
               rcases mem_map.mp hc₃ with ⟨h, hh, rfl⟩
               rcases mem_inter.mp (mem_filter.mp hh).2 with ⟨hhN_sdiff, hhU⟩
-              have hhN : h.1 ∈ H.colorConflictNeighbors L f δ := (mem_sdiff.mp hhN_sdiff).1
+              have hhN : h.val ∈ H.colorConflictNeighbors L f δ := (mem_sdiff.mp hhN_sdiff).1
               rcases mem_biUnion.mp (mem_erase.mp hhU).2 with ⟨w, hw, hnbr⟩
-              exact ⟨by simpa [tentativeChoice_of_mem ω h.2] using hf_ret.2.2.2.2 h.1 hhN,
-                by simpa [tentativeChoice_of_mem ω h.2] using (hall_g w hw).2.2.2.2 h.1 hnbr⟩
+              exact ⟨by simpa [tentativeChoice_of_mem ω h.property] using hf_ret.2.2.2.2 h.val hhN,
+                by simpa [tentativeChoice_of_mem ω h.property] using
+                    (hall_g w hw).2.2.2.2 h.val hnbr⟩
     · intro hall
       have hf_tent : tentativeChoice ω f = some δ := by
         have hs₀ := hall cs_f (mem_union_right _ (mem_union_left _ (mem_insert_self _ _)))
@@ -1135,47 +1146,48 @@ theorem measureReal_edgeRetains_and_forall_same_color [Fintype V] {H : UniformHy
     congr 1
     have hinj_r : Set.InjOn
         (fun w : ↥S ↦
-          (Sum.inr (Sum.inl (⟨g w.1, (hg_mem w.1 w.2).1⟩, ⟨γ, hγP⟩)) : NibbleCoord H L))
+          (Sum.inr (Sum.inl (⟨g w.val, (hg_mem w.val w.property).1⟩, ⟨γ, hγP⟩)) : NibbleCoord H L))
         (S.attach : Set ↥S) := by
       intro w₁ _ w₂ _ hEq
-      have hge : g w₁.1 = g w₂.1 :=
+      have hge : g w₁.val = g w₂.val :=
         congrArg Subtype.val (Prod.mk.inj (Sum.inl.inj (Sum.inr.inj hEq))).1
-      exact Subtype.ext (hg_inj (mem_coe.mpr w₁.2) (mem_coe.mpr w₂.2) hge)
+      exact Subtype.ext (hg_inj (mem_coe.mpr w₁.property) (mem_coe.mpr w₂.property) hge)
     dsimp only [C_ret_g]
     rw [Finset.prod_image hinj_r, ← Finset.prod_attach S]
     refine Finset.prod_congr rfl fun w _ ↦ ?_
-    have hcw : (Sum.inr (Sum.inl (⟨g w.1, (hg_mem w.1 w.2).1⟩, ⟨γ, hγP⟩)) :
+    have hcw : (Sum.inr (Sum.inl (⟨g w.val, (hg_mem w.val w.property).1⟩, ⟨γ, hγP⟩)) :
         NibbleCoord H L) ∈ C_ret :=
       mem_insert_of_mem (mem_image_of_mem _ (mem_attach _ w))
     rw [hs_eval.1 _ hcw]
-    exact nibbleCoordMeasure_real_ret_true hℓ hθ0 hθ1 (⟨g w.1, (hg_mem w.1 w.2).1⟩, ⟨γ, hγP⟩)
+    exact nibbleCoordMeasure_real_ret_true hℓ hθ0 hθ1 (⟨g w.val,
+        (hg_mem w.val w.property).1⟩, ⟨γ, hγP⟩)
   have hp_self : ∏ c ∈ C_self, (nibbleCoordMeasure H L ℓ D θ c).real (s c) =
       (θ / (ℓ : ℝ)) ^ (#S + 1) := by
     dsimp only [C_self]
     rw [Finset.prod_insert hcsf_not_g, hs_eval.2.1,
       nibbleCoordMeasure_real_choice_some hℓ hθ0 hθ1 (hL f hf) hδ]
     have hinj_s : Set.InjOn
-        (fun w : ↥S ↦ (Sum.inl ⟨g w.1, (hg_mem w.1 w.2).1⟩ : NibbleCoord H L))
+        (fun w : ↥S ↦ (Sum.inl ⟨g w.val, (hg_mem w.val w.property).1⟩ : NibbleCoord H L))
         (S.attach : Set ↥S) := by
       intro w₁ _ w₂ _ hEq
-      have hge : g w₁.1 = g w₂.1 := congrArg Subtype.val (Sum.inl.inj hEq)
-      exact Subtype.ext (hg_inj (mem_coe.mpr w₁.2) (mem_coe.mpr w₂.2) hge)
+      have hge : g w₁.val = g w₂.val := congrArg Subtype.val (Sum.inl.inj hEq)
+      exact Subtype.ext (hg_inj (mem_coe.mpr w₁.property) (mem_coe.mpr w₂.property) hge)
     dsimp only [C_self_g]
     rw [Finset.prod_image hinj_s]
     have heach : ∀ w ∈ S.attach,
-        (nibbleCoordMeasure H L ℓ D θ (Sum.inl ⟨g w.1, (hg_mem w.1 w.2).1⟩)).real
-          (s (Sum.inl ⟨g w.1, (hg_mem w.1 w.2).1⟩)) = θ / (ℓ : ℝ) := by
+        (nibbleCoordMeasure H L ℓ D θ (Sum.inl ⟨g w.val, (hg_mem w.val w.property).1⟩)).real
+          (s (Sum.inl ⟨g w.val, (hg_mem w.val w.property).1⟩)) = θ / (ℓ : ℝ) := by
       intro w _
       rw [hs_eval.2.2.1 _ (mem_image_of_mem _ (mem_attach _ w))]
       exact nibbleCoordMeasure_real_choice_some hℓ hθ0 hθ1
-        (hL (g w.1) (hg_mem w.1 w.2).1) (hg_mem w.1 w.2).2.2
+        (hL (g w.val) (hg_mem w.val w.property).1) (hg_mem w.val w.property).2.2
     rw [Finset.prod_congr rfl heach, Finset.prod_const, card_attach, pow_succ]
     ring
   have hcard_toInl : ∀ {A : Finset (Finset V)}, A ⊆ H.edges → #(toInl A) = #A := by
     intro A hA
     dsimp only [toInl]
     rw [card_map]
-    exact card_bij (fun h _ ↦ h.1) (fun h hh ↦ (mem_filter.mp hh).2)
+    exact card_bij (fun h _ ↦ h.val) (fun h hh ↦ (mem_filter.mp hh).2)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun h hh ↦ ⟨⟨h, hA hh⟩, mem_filter.mpr ⟨mem_attach _ _, hh⟩, rfl⟩)
   have hNf_sub : N_f ⊆ H.edges := fun h hh ↦
@@ -1191,9 +1203,9 @@ theorem measureReal_edgeRetains_and_forall_same_color [Fintype V] {H : UniformHy
       intro c hc
       rw [hs_eval.2.2.2.1 c hc]
       rcases mem_map.mp hc with ⟨h, hh, rfl⟩
-      have hhN : h.1 ∈ H.colorConflictNeighbors L f δ :=
+      have hhN : h.val ∈ H.colorConflictNeighbors L f δ :=
         (mem_sdiff.mp (mem_sdiff.mp (mem_filter.mp hh).2).1).1
-      exact nibbleCoordMeasure_real_choice_ne hℓ hθ0 hθ1 (hL h.1 h.2)
+      exact nibbleCoordMeasure_real_choice_ne hℓ hθ0 hθ1 (hL h.val h.property)
         (mem_colorConflictNeighbors_iff.mp hhN).2.2.2
     rw [Finset.prod_congr rfl heach, Finset.prod_const,
       hcard_toInl (sdiff_subset.trans hNf_sub)]
@@ -1206,7 +1218,7 @@ theorem measureReal_edgeRetains_and_forall_same_color [Fintype V] {H : UniformHy
       rcases mem_map.mp hc with ⟨h, hh, rfl⟩
       rcases mem_biUnion.mp
         (mem_erase.mp (mem_sdiff.mp (mem_filter.mp hh).2).1).2 with ⟨w, _, hnbr⟩
-      exact nibbleCoordMeasure_real_choice_ne hℓ hθ0 hθ1 (hL h.1 h.2)
+      exact nibbleCoordMeasure_real_choice_ne hℓ hθ0 hθ1 (hL h.val h.property)
         (mem_colorConflictNeighbors_iff.mp hnbr).2.2.2
     rw [Finset.prod_congr rfl heach, Finset.prod_const,
       hcard_toInl (sdiff_subset.trans hUγ_sub)]
@@ -1218,9 +1230,9 @@ theorem measureReal_edgeRetains_and_forall_same_color [Fintype V] {H : UniformHy
       rw [hs_eval.2.2.2.2.2 c hc]
       rcases mem_map.mp hc with ⟨h, hh, rfl⟩
       rcases mem_inter.mp (mem_filter.mp hh).2 with ⟨hhNf, hhU⟩
-      have hhN : h.1 ∈ H.colorConflictNeighbors L f δ := (mem_sdiff.mp hhNf).1
+      have hhN : h.val ∈ H.colorConflictNeighbors L f δ := (mem_sdiff.mp hhNf).1
       rcases mem_biUnion.mp (mem_erase.mp hhU).2 with ⟨w, _, hnbr⟩
-      exact nibbleCoordMeasure_real_choice_ne_two hℓ hθ0 hθ1 (hL h.1 h.2)
+      exact nibbleCoordMeasure_real_choice_ne_two hℓ hθ0 hθ1 (hL h.val h.property)
         (mem_colorConflictNeighbors_iff.mp hhN).2.2.2
         (mem_colorConflictNeighbors_iff.mp hnbr).2.2.2 hne_col
     rw [Finset.prod_congr rfl heach, Finset.prod_const,
@@ -1235,12 +1247,12 @@ theorem card_not_pairwiseDisjoint_piFinset_le {H : UniformHypergraph k V}
     (hlin : H.IsLinear) {L : Finset V → Finset ℕ} {D : ℕ}
     (hD : ∀ v : V, ∀ η : ℕ, H.colorDegree L v η ≤ D)
     {e : Finset V} (he : e ∈ H.edges) {S : Finset V} (hSe : S ⊆ e) (hS2 : 2 ≤ #S) (γ : ℕ) :
-    #((Fintype.piFinset fun u : ↥S ↦ (H.colorIncEdges L u.1 γ).erase e).filter fun g ↦
+    #((Fintype.piFinset fun u : ↥S ↦ (H.colorIncEdges L u.val γ).erase e).filter fun g ↦
         ¬ ∀ u₁ u₂ : ↥S, u₁ ≠ u₂ → Disjoint (g u₁) (g u₂)) ≤
       #S ^ 2 * k * D ^ (#S - 1) := by
-  let F' : ↥S → Finset (Finset V) := fun u ↦ (H.colorIncEdges L u.1 γ).erase e
+  let F' : ↥S → Finset (Finset V) := fun u ↦ (H.colorIncEdges L u.val γ).erase e
   have hF'_le : ∀ u : ↥S, #(F' u) ≤ D := fun u ↦
-    (card_erase_le).trans (hD u.1 γ)
+    (card_erase_le).trans (hD u.val γ)
   let Pairs : Finset (↥S × ↥S) := (univ ×ˢ univ).filter fun p ↦ p.1 ≠ p.2
   have hPairs_le : #Pairs ≤ #S ^ 2 := by
     calc #Pairs ≤ #(univ ×ˢ univ : Finset (↥S × ↥S)) := card_filter_le _ _
@@ -1258,10 +1270,10 @@ theorem card_not_pairwiseDisjoint_piFinset_le {H : UniformHypergraph k V}
   have hpair_card : ∀ p ∈ Pairs, #(BadPair p) ≤ k * D ^ (#S - 1) := by
     intro ⟨u₁, u₂⟩ hp
     have hne : u₁ ≠ u₂ := (mem_filter.mp hp).2
-    have hne_val : u₁.1 ≠ u₂.1 := fun hEq ↦ hne (Subtype.ext hEq)
+    have hne_val : u₁.val ≠ u₂.val := fun hEq ↦ hne (Subtype.ext hEq)
     let Rest := {x : ↥S // x ≠ u₁ ∧ x ≠ u₂}
     let proj : (∀ u : ↥S, Finset V) → (Finset V × Finset V) × (Rest → Finset V) :=
-      fun g ↦ ((g u₁, g u₂), fun x ↦ g x.1)
+      fun g ↦ ((g u₁, g u₂), fun x ↦ g x.val)
     have hinj : Set.InjOn proj (BadPair (u₁, u₂) : Set (∀ u : ↥S, Finset V)) := by
       intro g₁ _ g₂ _ hEq
       have h12 := (Prod.mk.inj hEq).1
@@ -1278,13 +1290,13 @@ theorem card_not_pairwiseDisjoint_piFinset_le {H : UniformHypergraph k V}
       (F' u₁).biUnion fun g₁ ↦
         ((F' u₂).filter fun g₂ ↦ ¬ Disjoint g₁ g₂).map
           ⟨fun g₂ ↦ (g₁, g₂), fun _ _ h ↦ (Prod.mk.inj h).2⟩
-    let RestTarget : Finset (Rest → Finset V) := Fintype.piFinset fun x : Rest ↦ F' x.1
+    let RestTarget : Finset (Rest → Finset V) := Fintype.piFinset fun x : Rest ↦ F' x.val
     have himg_sub : (BadPair (u₁, u₂)).image proj ⊆ PairTarget ×ˢ RestTarget := by
       intro y hy
       rcases mem_image.mp hy with ⟨g, hg_bad, rfl⟩
       rcases mem_filter.mp hg_bad with ⟨hg_pi, hnd⟩
       have hg_all := Fintype.mem_piFinset.mp hg_pi
-      refine mem_product.mpr ⟨?_, Fintype.mem_piFinset.mpr fun x ↦ hg_all x.1⟩
+      refine mem_product.mpr ⟨?_, Fintype.mem_piFinset.mpr fun x ↦ hg_all x.val⟩
       exact mem_biUnion.mpr ⟨g u₁, hg_all u₁,
         mem_map.mpr ⟨g u₂, mem_filter.mpr ⟨hg_all u₂, hnd⟩, rfl⟩⟩
     have hPT_le : #PairTarget ≤ D * k := by
@@ -1296,24 +1308,24 @@ theorem card_not_pairwiseDisjoint_piFinset_le {H : UniformHypergraph k V}
             rw [card_map]
             rcases mem_erase.mp hg₁ with ⟨hg₁_ne, hg₁_inc⟩
             rcases mem_colorIncEdges_iff.mp hg₁_inc with ⟨hg₁H, hu₁g₁, _⟩
-            have hu₂_not : u₂.1 ∉ g₁ := by
+            have hu₂_not : u₂.val ∉ g₁ := by
               intro hu₂g₁
-              have hboth : #(H.edges.filter fun h ↦ u₁.1 ∈ h ∧ u₂.1 ∈ h) ≤ 1 :=
+              have hboth : #(H.edges.filter fun h ↦ u₁.val ∈ h ∧ u₂.val ∈ h) ≤ 1 :=
                 hlin.card_filter_both_mem_le_one hne_val
-              have he_in : e ∈ H.edges.filter (fun h ↦ u₁.1 ∈ h ∧ u₂.1 ∈ h) :=
-                mem_filter.mpr ⟨he, hSe u₁.2, hSe u₂.2⟩
-              have hg₁_in : g₁ ∈ H.edges.filter (fun h ↦ u₁.1 ∈ h ∧ u₂.1 ∈ h) :=
+              have he_in : e ∈ H.edges.filter (fun h ↦ u₁.val ∈ h ∧ u₂.val ∈ h) :=
+                mem_filter.mpr ⟨he, hSe u₁.property, hSe u₂.property⟩
+              have hg₁_in : g₁ ∈ H.edges.filter (fun h ↦ u₁.val ∈ h ∧ u₂.val ∈ h) :=
                 mem_filter.mpr ⟨hg₁H, hu₁g₁, hu₂g₁⟩
               exact hg₁_ne (Finset.card_le_one.mp hboth g₁ hg₁_in e he_in)
             have hsub_inc : ((F' u₂).filter fun g₂ ↦ ¬ Disjoint g₁ g₂) ⊆
-                (H.incEdges u₂.1).filter fun g₂ ↦ ¬ Disjoint g₂ g₁ := by
+                (H.incEdges u₂.val).filter fun g₂ ↦ ¬ Disjoint g₂ g₁ := by
               intro g₂ hg₂
               rcases mem_filter.mp hg₂ with ⟨hg₂F, hnd'⟩
-              have hg₂_inc : g₂ ∈ H.incEdges u₂.1 :=
-                colorIncEdges_subset_incEdges H L u₂.1 γ (mem_erase.mp hg₂F).2
+              have hg₂_inc : g₂ ∈ H.incEdges u₂.val :=
+                colorIncEdges_subset_incEdges H L u₂.val γ (mem_erase.mp hg₂F).2
               exact mem_filter.mpr ⟨hg₂_inc, fun hd ↦ hnd' hd.symm⟩
             calc #((F' u₂).filter fun g₂ ↦ ¬ Disjoint g₁ g₂)
-                ≤ #((H.incEdges u₂.1).filter fun g₂ ↦ ¬ Disjoint g₂ g₁) := card_le_card hsub_inc
+                ≤ #((H.incEdges u₂.val).filter fun g₂ ↦ ¬ Disjoint g₂ g₁) := card_le_card hsub_inc
               _ ≤ #g₁ := hlin.card_filter_incEdges_not_disjoint_of_notMem_le hu₂_not
               _ = k := H.edge_card g₁ hg₁H
         _ = #(F' u₁) * k := by rw [sum_const, smul_eq_mul]
@@ -1321,9 +1333,10 @@ theorem card_not_pairwiseDisjoint_piFinset_le {H : UniformHypergraph k V}
     have hRest_card : Fintype.card Rest = #S - 2 := by
       have h1 : Fintype.card Rest = #((univ.erase u₁).erase u₂) := by
         rw [← Fintype.card_coe]
-        refine Fintype.card_congr ⟨fun x ↦ ⟨x.1, mem_erase.mpr ⟨x.2.2,
-          mem_erase.mpr ⟨x.2.1, mem_univ _⟩⟩⟩,
-          fun y ↦ ⟨y.1, (mem_erase.mp (mem_erase.mp y.2).2).1, (mem_erase.mp y.2).1⟩,
+        refine Fintype.card_congr ⟨fun x ↦ ⟨x.val, mem_erase.mpr ⟨x.property.2,
+          mem_erase.mpr ⟨x.property.1, mem_univ _⟩⟩⟩,
+          fun y ↦ ⟨y.val, (mem_erase.mp (mem_erase.mp y.property).2).1,
+              (mem_erase.mp y.property).1⟩,
           fun _ ↦ rfl, fun _ ↦ rfl⟩
       rw [h1, card_erase_of_mem (mem_erase.mpr ⟨hne.symm, mem_univ u₂⟩),
         card_erase_of_mem (mem_univ u₁), card_univ, Fintype.card_coe]
@@ -1331,8 +1344,8 @@ theorem card_not_pairwiseDisjoint_piFinset_le {H : UniformHypergraph k V}
     have hRT_le : #RestTarget ≤ D ^ (#S - 2) := by
       dsimp only [RestTarget]
       rw [Fintype.card_piFinset]
-      calc ∏ x : Rest, #(F' x.1)
-          ≤ ∏ _x : Rest, D := prod_le_prod fun x _ ↦ hF'_le x.1
+      calc ∏ x : Rest, #(F' x.val)
+          ≤ ∏ _x : Rest, D := prod_le_prod fun x _ ↦ hF'_le x.val
         _ = D ^ Fintype.card Rest := by rw [prod_const, card_univ]
         _ = D ^ (#S - 2) := by rw [hRest_card]
     calc #(BadPair (u₁, u₂))

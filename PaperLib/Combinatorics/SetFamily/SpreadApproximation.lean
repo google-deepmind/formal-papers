@@ -8,7 +8,6 @@ import PaperLib.Combinatorics.BooleanFunction.ParkPham
 
 /-!
 # Spread Approximations, Katona's $c$-Shadow Bound, and Nontrivial Intersecting Cores
-
 This module develops Kupavskii's spread approximation machinery for $t$-intersecting set families,
 together with its supporting infrastructure:
 
@@ -36,7 +35,6 @@ together with its supporting infrastructure:
    $0 \le \varepsilon \le 1$.
 
 ## Main declarations
-
 - `Finset.starAt`, `Finset.linkAt`, `Finset.starUnion`, `Finset.maxDegreeAt`
 - `Finset.IsRSpread`, `Finset.isRSpread_iff_isSpreadFamily`, `Finset.IsRSpread.of_le`,
   `Finset.IsRSpread.half_subfamily`, `Finset.IsWeaklySpread`,
@@ -45,9 +43,11 @@ together with its supporting infrastructure:
 - `Finset.kupavskii_spread_approximation`
 - `Finset.card_le_choose_sub_of_sized_isTIntersecting_all`
 - `Finset.kupavskii_nontrivial_cores`
--/
+## References
+* Pitchayut Saengrungkongka, *Extremal $t$-intersecting Families of Permutations for Large $t$*,
+  arXiv:2605.26051 (2026) (CC BY 4.0). -/
 
-@[expose] public section
+public section
 
 namespace Finset
 
@@ -57,7 +57,8 @@ section StarLinkUnion
 variable {α : Type*} [DecidableEq α]
 
 /-- The *star* of a set family `𝒜` at `X`, consisting of all members of `𝒜` containing `X`. -/
-def starAt (𝒜 : Finset (Finset α)) (X : Finset α) : Finset (Finset α) := 𝒜.filter (X ⊆ ·)
+@[expose] def starAt (𝒜 : Finset (Finset α)) (X : Finset α) : Finset (Finset α) :=
+  𝒜.filter (X ⊆ ·)
 
 /-- Definitional unfolding of `Finset.starAt`. -/
 theorem starAt_def (𝒜 : Finset (Finset α)) (X : Finset α) : 𝒜.starAt X = 𝒜.filter (X ⊆ ·) := rfl
@@ -84,7 +85,7 @@ theorem card_starAt_le_card (𝒜 : Finset (Finset α)) (X : Finset α) : #(𝒜
   card_le_card (starAt_subset 𝒜 X)
 
 /-- The *link* of `𝒜` at `X`, obtained by deleting `X` from every member of `𝒜.starAt X`. -/
-def linkAt (𝒜 : Finset (Finset α)) (X : Finset α) : Finset (Finset α) :=
+@[expose] def linkAt (𝒜 : Finset (Finset α)) (X : Finset α) : Finset (Finset α) :=
   (𝒜.starAt X).image (· \ X)
 
 /-- Definitional unfolding of `Finset.linkAt`. -/
@@ -103,6 +104,8 @@ theorem card_linkAt (𝒜 : Finset (Finset α)) (X : Finset α) : #(𝒜.linkAt 
   rw [linkAt_def]; refine card_image_of_injOn fun A hA B hB hEq ↦ ?_
   rw [← sdiff_union_of_subset (mem_starAt.mp (mem_coe.mp hA)).2,
     ← sdiff_union_of_subset (mem_starAt.mp (mem_coe.mp hB)).2, hEq]
+
+@[simp] theorem linkAt_empty (𝒜 : Finset (Finset α)) : 𝒜.linkAt ∅ = 𝒜 := by ext P; simp
 
 theorem disjoint_of_mem_linkAt {𝒜 : Finset (Finset α)} {X P : Finset α}
     (hP : P ∈ 𝒜.linkAt X) : Disjoint P X := (mem_linkAt.mp hP).1
@@ -124,7 +127,8 @@ theorem card_starAt_linkAt_of_disjoint (𝒜 : Finset (Finset α)) {X Y : Finset
     exact sdiff_union_of_subset (subset_union_left.trans (mem_starAt.mp (mem_coe.mp hA)).2)
 
 /-- The *star-union* `𝒜[𝒮]` of `𝒜` along a core family `𝒮`: `⋃_{S ∈ 𝒮} 𝒜.starAt S`. -/
-def starUnion (𝒜 𝒮 : Finset (Finset α)) : Finset (Finset α) := 𝒮.biUnion (𝒜.starAt ·)
+@[expose] def starUnion (𝒜 𝒮 : Finset (Finset α)) : Finset (Finset α) :=
+  𝒮.biUnion (𝒜.starAt ·)
 
 /-- Definitional unfolding of `Finset.starUnion`. -/
 theorem starUnion_def (𝒜 𝒮 : Finset (Finset α)) : 𝒜.starUnion 𝒮 = 𝒮.biUnion (𝒜.starAt ·) := rfl
@@ -142,28 +146,24 @@ theorem starUnion_subset (𝒜 𝒮 : Finset (Finset α)) : 𝒜.starUnion 𝒮 
 theorem starUnion_mono_left {𝒜₁ 𝒜₂ : Finset (Finset α)} (h : 𝒜₁ ⊆ 𝒜₂) (𝒮 : Finset (Finset α)) :
     𝒜₁.starUnion 𝒮 ⊆ 𝒜₂.starUnion 𝒮 :=
   fun _A hA ↦ mem_starUnion.mpr ⟨h (mem_starUnion.mp hA).1, (mem_starUnion.mp hA).2⟩
-
 theorem starUnion_mono_right (𝒜 : Finset (Finset α)) {𝒮₁ 𝒮₂ : Finset (Finset α)}
     (h : 𝒮₁ ⊆ 𝒮₂) : 𝒜.starUnion 𝒮₁ ⊆ 𝒜.starUnion 𝒮₂ := fun _A hA ↦
   let ⟨hA𝒜, S, hS, hSA⟩ := mem_starUnion.mp hA; mem_starUnion.mpr ⟨hA𝒜, S, h hS, hSA⟩
-
 /-- If `𝒜` is `k`-uniform and `ℱ ⊆ 𝒜`, then `𝒜.starUnion ℱ = ℱ`. -/
 theorem starUnion_self_of_sized {k : ℕ} {𝒜 ℱ : Finset (Finset α)}
     (hsz : (𝒜 : Set (Finset α)).Sized k) (hℱ : ℱ ⊆ 𝒜) : 𝒜.starUnion ℱ = ℱ := by
   ext A; simp only [mem_starUnion]
   exact ⟨fun ⟨hA, S, hS, hSA⟩ ↦ (eq_of_subset_of_card_le hSA (by rw [hsz hA, hsz (hℱ hS)])) ▸ hS,
     fun hA ↦ ⟨hℱ hA, A, hA, Subset.rfl⟩⟩
-
 theorem card_starUnion_le_sum (𝒜 𝒮 : Finset (Finset α)) :
     #(𝒜.starUnion 𝒮) ≤ ∑ S ∈ 𝒮, #(𝒜.starAt S) := by rw [starUnion_def]; exact card_biUnion_le
-
 end StarLinkUnion
 
 section MaxDegree
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
 /-- The maximum `t`-degree `Δ_t(𝒜) = max_{|X| = t} |𝒜[X]|` of `𝒜` on a finite ground type. -/
-def maxDegreeAt (𝒜 : Finset (Finset α)) (t : ℕ) : ℕ :=
+@[expose] def maxDegreeAt (𝒜 : Finset (Finset α)) (t : ℕ) : ℕ :=
   ((Finset.univ : Finset α).powersetCard t).sup (fun X ↦ #(𝒜.starAt X))
 
 /-- Definitional unfolding of `Finset.maxDegreeAt`. -/
@@ -201,7 +201,7 @@ variable {α : Type*} [DecidableEq α]
 
 /-- A nonempty finite set family `𝒜` is *`R`-spread* (`R > 0`) if
 `|𝒜[X]| ≤ R⁻¹ ^ |X| * |𝒜|` for every finite subset `X`. -/
-def IsRSpread (R : ℝ) (𝒜 : Finset (Finset α)) : Prop :=
+@[expose] def IsRSpread (R : ℝ) (𝒜 : Finset (Finset α)) : Prop :=
   0 < R ∧ 𝒜.Nonempty ∧ ∀ X : Finset α, (#(𝒜.starAt X) : ℝ) ≤ R⁻¹ ^ #X * (#𝒜 : ℝ)
 
 /-- Definitional unfolding of `Finset.IsRSpread`. -/
@@ -233,7 +233,7 @@ theorem IsRSpread.half_subfamily {R : ℝ} {𝒜 ℬ : Finset (Finset α)}
   by_cases hX : X = ∅
   · subst hX; simp
   · have hXpos : 1 ≤ #X :=
-      Nat.one_le_iff_ne_zero.mpr (card_ne_zero.mpr (nonempty_iff_ne_empty.mpr hX))
+      Nat.one_le_iff_ne_zero.mpr (card_ne_zero.mpr (ne_empty_iff_nonempty.mp hX))
     have h2le : (2 : ℝ) ≤ 2 ^ #X := by simpa using pow_le_pow_right₀ (one_le_two (α := ℝ)) hXpos
     have hinv_eq : (R / 2)⁻¹ ^ #X = 2 ^ #X * R⁻¹ ^ #X := by
       rw [div_eq_mul_inv, mul_inv, inv_inv, mul_comm, mul_pow]
@@ -250,7 +250,7 @@ theorem IsRSpread.half_subfamily {R : ℝ} {𝒜 ℬ : Finset (Finset α)}
 
 /-- A family `𝒜` on a finite ground type is *weakly `(R, t)`-spread* (`R > 0`) if
 `|𝒜[U]| ≤ R⁻¹ ^ (|U| - t) * Δ_t(𝒜)` for every subset `U` with `|U| ≥ t`. -/
-def IsWeaklySpread [Fintype α] (R : ℝ) (t : ℕ) (𝒜 : Finset (Finset α)) : Prop :=
+@[expose] def IsWeaklySpread [Fintype α] (R : ℝ) (t : ℕ) (𝒜 : Finset (Finset α)) : Prop :=
   0 < R ∧ ∀ U : Finset α, t ≤ #U → (#(𝒜.starAt U) : ℝ) ≤ R⁻¹ ^ (#U - t) * (𝒜.maxDegreeAt t : ℝ)
 
 /-- Definitional unfolding of `Finset.IsWeaklySpread`. -/
@@ -440,7 +440,9 @@ end ParkPhamDisjoint
 
 section SpreadApproximation
 
-private lemma exists_max_heavy_core {α : Type*} [DecidableEq α]
+/-- Maximal `r`-heavy core extraction: every nonempty `ℱ` has a core `B` with
+`r⁻¹ ^ #B * #ℱ ≤ #(ℱ.starAt B)` and `r`-spread link `ℱ.linkAt B`. -/
+theorem exists_max_heavy_core {α : Type*} [DecidableEq α]
     {r : ℝ} (hr : 0 < r) {ℱ : Finset (Finset α)} (hℱ : ℱ.Nonempty) :
     ∃ B : Finset α,
       r⁻¹ ^ #B * (#ℱ : ℝ) ≤ (#(ℱ.starAt B) : ℝ) ∧
@@ -454,7 +456,7 @@ private lemma exists_max_heavy_core {α : Type*} [DecidableEq α]
   have hBheavy : r⁻¹ ^ #B * (#ℱ : ℝ) ≤ (#(ℱ.starAt B) : ℝ) := (mem_filter.mp hBmem).2
   have hℱpos : (0 : ℝ) < (#ℱ : ℝ) := by exact_mod_cast hℱ.card_pos
   have hBstar_ne : (ℱ.starAt B).Nonempty := by
-    rw [nonempty_iff_ne_empty]; intro hemp
+    rw [← ne_empty_iff_nonempty]; intro hemp
     have h0 : r⁻¹ ^ #B * (#ℱ : ℝ) ≤ 0 := by simpa [hemp] using hBheavy
     have hpos : 0 < r⁻¹ ^ #B * (#ℱ : ℝ) := mul_pos (pow_pos (inv_pos.mpr hr) #B) hℱpos
     linarith
@@ -465,7 +467,7 @@ private lemma exists_max_heavy_core {α : Type*} [DecidableEq α]
   · by_cases hdisj : Disjoint B Y
     · have hlt : #B < #(B ∪ Y) := by
         rw [card_union_of_disjoint hdisj]
-        exact Nat.lt_add_of_pos_right (nonempty_iff_ne_empty.mpr hY).card_pos
+        exact Nat.lt_add_of_pos_right (ne_empty_iff_nonempty.mp hY).card_pos
       have hle_BY : (#(ℱ.starAt (B ∪ Y)) : ℝ) ≤ r⁻¹ ^ #(B ∪ Y) * (#ℱ : ℝ) := by
         by_cases hsubU : B ∪ Y ⊆ U
         · have hnot : B ∪ Y ∉ 𝒞 := fun hm ↦ not_lt_of_ge (hBmax (B ∪ Y) hm) hlt
@@ -506,7 +508,7 @@ private lemma spread_approx_iter {α : Type*} [DecidableEq α]
       simp only [card_empty, Nat.cast_zero]
       exact mul_nonneg (pow_nonneg (div_nonneg hr_pos.le h𝒜_sp.1.le) _) (Nat.cast_nonneg _)
     · obtain ⟨B, hBheavy, hBstar_ne, hBlink_sp⟩ :=
-        exists_max_heavy_core hr_pos (nonempty_iff_ne_empty.mpr hemp)
+        exists_max_heavy_core hr_pos (ne_empty_iff_nonempty.mp hemp)
       by_cases hBq : q + 1 ≤ #B
       · refine ⟨𝒮, ℱc, h𝒮_le, hwit, hℱc_sub, hcov, ?_⟩
         have hstep1 : r⁻¹ ^ #B * (#ℱc : ℝ) ≤ R⁻¹ ^ #B * (#𝒜 : ℝ) := hBheavy.trans
@@ -1243,7 +1245,7 @@ private lemma card_layer_ge_two_le {α : Type*} [DecidableEq α]
   set 𝒮j := 𝒮.filter (fun B ↦ #B = t + l)
   by_cases hemp : 𝒮j = ∅
   · rw [hemp, card_empty, Nat.cast_zero]; positivity
-  obtain ⟨B₀, hB₀⟩ := nonempty_iff_ne_empty.mpr hemp
+  obtain ⟨B₀, hB₀⟩ := ne_empty_iff_nonempty.mp hemp
   have hB₀_card : #B₀ = t + l := (mem_filter.mp hB₀).2
   have hB₀_mem : B₀ ∈ 𝒮 := (mem_filter.mp hB₀).1
   let ℋ : Finset α → Finset (Finset α) := fun D ↦ 𝒮j.filter (fun B ↦ B₀ \ B = D)
@@ -1330,7 +1332,7 @@ theorem kupavskii_nontrivial_cores {α : Type*} [Fintype α] [DecidableEq α]
   by_cases hemp : 𝒮 = ∅
   · subst hemp; simp only [starUnion_empty, card_empty, Nat.cast_zero]
     exact mul_nonneg hε_nonneg (Nat.cast_nonneg _)
-  have h𝒮_ne : 𝒮.Nonempty := nonempty_iff_ne_empty.mpr hemp
+  have h𝒮_ne : 𝒮.Nonempty := ne_empty_iff_nonempty.mp hemp
   have ⟨S₀, hS₀⟩ := h𝒮_ne; have ht : 1 ≤ t := by have := h𝒮_nontriv.2; omega
   have htq : t + 1 ≤ q :=
     (card_gt_t_of_isNontriviallyTIntersecting h𝒮_nontriv hS₀).trans (h𝒮_le S₀ hS₀)
@@ -1487,10 +1489,10 @@ theorem exists_sized_isTIntersecting_card_eq_choose_sub_fin_four :
       #𝒜 = (Fintype.card (Fin 4)).choose (3 - 2) := by
   let 𝒜 : Finset (Finset (Fin 4)) := (Finset.univ : Finset (Fin 4)).powersetCard 3
   refine ⟨𝒜, fun A hA ↦ (mem_powersetCard.mp hA).2, fun A hA B hB ↦ ?_, by decide⟩
-  have hA' : #A = 3 := (mem_powersetCard.mp hA).2; have hB' : #B = 3 := (mem_powersetCard.mp hB).2
+  have hA' : #A = 3 := (mem_powersetCard.mp hA).2
+  have hB' : #B = 3 := (mem_powersetCard.mp hB).2
   have hU : #(A ∪ B) ≤ 4 := by simpa using card_le_univ (A ∪ B)
   have hadd := card_union_add_card_inter A B; omega
 
 end Witnesses
-
 end Finset

@@ -50,6 +50,11 @@ exponential and Holhoș type on real intervals:
   `PositiveLinearMap.bernsteinExpTypeOp_polyCentralMomentFun_one`,
   `PositiveLinearMap.hasDerivAt_stancuExpTypeOp_evalOn`,
   `PositiveLinearMap.hasDerivAt_bernsteinExpTypeOp_evalOn`.
+
+## References
+
+* Ulrich Abel, *Simultaneous approximation by operators of exponential type*, arXiv:2309.09099
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -346,7 +351,7 @@ noncomputable def ofPolyGrowthOn {I : Set ℝ} {s : ℕ} {f : ℝ → ℝ}
     polyGrowthSubalgebra I :=
   ⟨⟨I.domRestrict f, hf_cont.domRestrict⟩, by
     obtain ⟨M, hM0, hM⟩ := Real.isPolyGrowthOn_iff_exists_bound.mp hf_growth
-    exact ⟨s, M, hM0, fun t ↦ hM t.1 t.2⟩⟩
+    exact ⟨s, M, hM0, fun t ↦ hM t.val t.property⟩⟩
 
 /-- Definitional underlying continuous map of `ContinuousMap.ofPolyGrowthOn`. -/
 lemma ofPolyGrowthOn_def {I : Set ℝ} {s : ℕ} {f : ℝ → ℝ}
@@ -571,7 +576,7 @@ theorem polyCentralMomentFun_one_eq (h1 : L 1 = 1) {x : ℝ} (hx : x ∈ I) :
 theorem polyCentralMomentFun_even_nonneg {s : ℕ} (hs : Even s) (x : ℝ) :
     0 ≤ L.polyCentralMomentFun s x :=
   L.evalOn_nonneg (fun t ↦ by
-    simp only [Subalgebra.coe_pow, ContinuousMap.coe_pow, Pi.pow_apply]
+    simp only [Subalgebra.coe_pow, FunLike.coe_pow, Pi.pow_apply]
     exact hs.pow_nonneg _) x
 
 /-- Binomial expansion of `L.polyCentralMomentFun s x` in terms of raw monomial evaluations. -/
@@ -656,22 +661,22 @@ noncomputable def stancuExpTypeOp (a b : ℝ) (ha : 0 ≤ a) (hab : a ≤ b) (n 
   PositiveLinearMap.mk₀
     { toFun := fun f ↦
         ⟨fun x ↦ ∑ k ∈ (Finset.range (n + 1)).attach,
-          (bernsteinPolynomial ℝ n k.1).eval (x : ℝ) *
+          (bernsteinPolynomial ℝ n k.val).eval (x : ℝ) *
             (f : C(closure (Set.Ioo (0 : ℝ) 1), ℝ))
-              (stancuNode a b ha hab n k.1 (Finset.mem_range_succ_iff.mp k.2)),
+              (stancuNode a b ha hab n k.val (Finset.mem_range_succ_iff.mp k.property)),
           by
             exact continuous_sum_aux _ _ fun k _ ↦
-              ((bernsteinPolynomial ℝ n k.1).continuous.comp continuous_subtype_val).mul
+              ((bernsteinPolynomial ℝ n k.val).continuous.comp continuous_subtypeVal).mul
                 continuous_const⟩
       map_add' := fun f g ↦ by ext x; simp [mul_add, Finset.sum_add_distrib]
       map_smul' := fun c f ↦ by ext x; simp [Finset.mul_sum, mul_left_comm] }
     fun f hf ↦ ContinuousMap.le_def.mpr fun x ↦ by
       change 0 ≤ ∑ k ∈ (Finset.range (n + 1)).attach,
-        (bernsteinPolynomial ℝ n k.1).eval (x : ℝ) *
+        (bernsteinPolynomial ℝ n k.val).eval (x : ℝ) *
           (f : C(closure (Set.Ioo (0 : ℝ) 1), ℝ))
-            (stancuNode a b ha hab n k.1 (Finset.mem_range_succ_iff.mp k.2))
+            (stancuNode a b ha hab n k.val (Finset.mem_range_succ_iff.mp k.property))
       refine Finset.sum_nonneg fun k _ ↦ mul_nonneg
-        (bernsteinPolynomial_eval_nonneg n k.1 x.2.1.le x.2.2.le) ?_
+        (bernsteinPolynomial_eval_nonneg n k.val x.property.1.le x.property.2.le) ?_
       have hf' : (0 : C(closure (Set.Ioo (0 : ℝ) 1), ℝ)) ≤ f := hf
       exact hf' _
 
@@ -681,9 +686,9 @@ lemma stancuExpTypeOp_def (a b : ℝ) (ha : 0 ≤ a) (hab : a ≤ b) (n : ℕ)
     (x : Set.Ioo (0 : ℝ) 1) :
     stancuExpTypeOp a b ha hab n f x =
       ∑ k ∈ (Finset.range (n + 1)).attach,
-        (bernsteinPolynomial ℝ n k.1).eval (x : ℝ) *
+        (bernsteinPolynomial ℝ n k.val).eval (x : ℝ) *
           (f : C(closure (Set.Ioo (0 : ℝ) 1), ℝ))
-            (stancuNode a b ha hab n k.1 (Finset.mem_range_succ_iff.mp k.2)) := rfl
+            (stancuNode a b ha hab n k.val (Finset.mem_range_succ_iff.mp k.property)) := rfl
 
 @[simp, grind =]
 theorem stancuExpTypeOp_apply (a b : ℝ) (ha : 0 ≤ a) (hab : a ≤ b) (n : ℕ)
@@ -691,9 +696,9 @@ theorem stancuExpTypeOp_apply (a b : ℝ) (ha : 0 ≤ a) (hab : a ≤ b) (n : �
     (x : Set.Ioo (0 : ℝ) 1) :
     stancuExpTypeOp a b ha hab n f x =
       ∑ k ∈ (Finset.range (n + 1)).attach,
-        (bernsteinPolynomial ℝ n k.1).eval (x : ℝ) *
+        (bernsteinPolynomial ℝ n k.val).eval (x : ℝ) *
           (f : C(closure (Set.Ioo (0 : ℝ) 1), ℝ))
-            (stancuNode a b ha hab n k.1 (Finset.mem_range_succ_iff.mp k.2)) := rfl
+            (stancuNode a b ha hab n k.val (Finset.mem_range_succ_iff.mp k.property)) := rfl
 
 private lemma sum_bernsteinPolynomial_eval (n : ℕ) (x : ℝ) :
     (∑ k ∈ Finset.range (n + 1), (bernsteinPolynomial ℝ n k).eval x) = 1 := by
@@ -707,13 +712,13 @@ private lemma sum_mul_bernsteinPolynomial_eval (n : ℕ) (x : ℝ) :
 @[simp, grind =]
 theorem stancuExpTypeOp_one (a b : ℝ) (ha : 0 ≤ a) (hab : a ≤ b) (n : ℕ) :
     stancuExpTypeOp a b ha hab n 1 = 1 := by
-  ext x; rw [stancuExpTypeOp_apply, ContinuousMap.one_apply]
+  ext x; rw [stancuExpTypeOp_apply, one_apply]
   have h1 : (∑ k ∈ (Finset.range (n + 1)).attach,
-      (bernsteinPolynomial ℝ n k.1).eval (x : ℝ) *
+      (bernsteinPolynomial ℝ n k.val).eval (x : ℝ) *
         ((1 : ContinuousMap.polyGrowthSubalgebra (closure (Set.Ioo (0 : ℝ) 1))) :
           C(closure (Set.Ioo (0 : ℝ) 1), ℝ))
-          (stancuNode a b ha hab n k.1 (Finset.mem_range_succ_iff.mp k.2))) =
-      ∑ k ∈ (Finset.range (n + 1)).attach, (bernsteinPolynomial ℝ n k.1).eval (x : ℝ) :=
+          (stancuNode a b ha hab n k.val (Finset.mem_range_succ_iff.mp k.property))) =
+      ∑ k ∈ (Finset.range (n + 1)).attach, (bernsteinPolynomial ℝ n k.val).eval (x : ℝ) :=
     Finset.sum_congr rfl fun k _ ↦ mul_one _
   rw [h1, Finset.sum_attach (Finset.range (n + 1))
     (fun k ↦ (bernsteinPolynomial ℝ n k).eval (x : ℝ))]
@@ -725,9 +730,9 @@ theorem stancuExpTypeOp_evalOn_of_mem (a b : ℝ) (ha : 0 ≤ a) (hab : a ≤ b)
     {x : ℝ} (hx : x ∈ Set.Ioo (0 : ℝ) 1) :
     (stancuExpTypeOp a b ha hab n).evalOn f x =
       ∑ k ∈ (Finset.range (n + 1)).attach,
-        (bernsteinPolynomial ℝ n k.1).eval x *
+        (bernsteinPolynomial ℝ n k.val).eval x *
           (f : C(closure (Set.Ioo (0 : ℝ) 1), ℝ))
-            (stancuNode a b ha hab n k.1 (Finset.mem_range_succ_iff.mp k.2)) := by
+            (stancuNode a b ha hab n k.val (Finset.mem_range_succ_iff.mp k.property)) := by
   rw [evalOn_of_mem _ _ hx, stancuExpTypeOp_apply]
 
 /-- The `n`-th classical Bernstein operator on `Set.Ioo (0 : ℝ) 1`, realized as the `a = b = 0`
@@ -752,9 +757,9 @@ theorem bernsteinExpTypeOp_evalOn_of_mem (n : ℕ)
     {x : ℝ} (hx : x ∈ Set.Ioo (0 : ℝ) 1) :
     (bernsteinExpTypeOp n).evalOn f x =
       ∑ k ∈ (Finset.range (n + 1)).attach,
-        (bernsteinPolynomial ℝ n k.1).eval x *
+        (bernsteinPolynomial ℝ n k.val).eval x *
           (f : C(closure (Set.Ioo (0 : ℝ) 1), ℝ))
-            (stancuNode 0 0 le_rfl le_rfl n k.1 (Finset.mem_range_succ_iff.mp k.2)) :=
+            (stancuNode 0 0 le_rfl le_rfl n k.val (Finset.mem_range_succ_iff.mp k.property)) :=
   stancuExpTypeOp_evalOn_of_mem 0 0 le_rfl le_rfl n f hx
 
 /-- Evaluation of `stancuExpTypeOp a b ha hab n` on the first monomial `e_1(t) = t` for `1 ≤ n`
@@ -770,10 +775,10 @@ theorem stancuExpTypeOp_evalOn_monomial_one (a b : ℝ) (ha : 0 ≤ a) (hab : a 
   rw [stancuExpTypeOp_evalOn_of_mem a b ha hab n _ hx]
   have hsum :
       (∑ k ∈ (Finset.range (n + 1)).attach,
-          (bernsteinPolynomial ℝ n k.1).eval x *
+          (bernsteinPolynomial ℝ n k.val).eval x *
             ((ContinuousMap.polyGrowthMonomial (closure (Set.Ioo (0 : ℝ) 1)) 1 :
               C(closure (Set.Ioo (0 : ℝ) 1), ℝ))
-              (stancuNode a b ha hab n k.1 (Finset.mem_range_succ_iff.mp k.2)))) =
+              (stancuNode a b ha hab n k.val (Finset.mem_range_succ_iff.mp k.property)))) =
         ∑ k ∈ Finset.range (n + 1),
           (bernsteinPolynomial ℝ n k).eval x * (((k : ℝ) + a) / ((n : ℝ) + b)) := by
     rw [← Finset.sum_attach (Finset.range (n + 1))]
@@ -851,9 +856,9 @@ theorem hasDerivAt_stancuExpTypeOp_evalOn (a b : ℝ) (ha : 0 ≤ a) (hab : a �
           (stancuExpTypeOp a b ha hab n).polyCentralMomentFun 1 x *
             (stancuExpTypeOp a b ha hab n).evalOn f x)) x := by
   let P : ℝ[X] := ∑ k ∈ (Finset.range (n + 1)).attach,
-    bernsteinPolynomial ℝ n k.1 *
+    bernsteinPolynomial ℝ n k.val *
       Polynomial.C ((f : C(closure (Set.Ioo (0 : ℝ) 1), ℝ))
-        (stancuNode a b ha hab n k.1 (Finset.mem_range_succ_iff.mp k.2)))
+        (stancuNode a b ha hab n k.val (Finset.mem_range_succ_iff.mp k.property)))
   have hev : (fun y ↦ P.eval y) =ᶠ[𝓝 x] (stancuExpTypeOp a b ha hab n).evalOn f := by
     refine Filter.eventually_of_mem (isOpen_Ioo.mem_nhds hx) fun y hy ↦ ?_
     simp [P, eval_finset_sum_eq, stancuExpTypeOp_evalOn_of_mem a b ha hab n f hy]
@@ -869,30 +874,30 @@ theorem hasDerivAt_stancuExpTypeOp_evalOn (a b : ℝ) (ha : 0 ≤ a) (hab : a �
   have hderiv_mul :
       x * (1 - x) * (Polynomial.derivative P).eval x =
         ∑ k ∈ (Finset.range (n + 1)).attach,
-          ((k.1 : ℝ) - (n : ℝ) * x) * (bernsteinPolynomial ℝ n k.1).eval x *
+          ((k.val : ℝ) - (n : ℝ) * x) * (bernsteinPolynomial ℝ n k.val).eval x *
             (f : C(closure (Set.Ioo (0 : ℝ) 1), ℝ))
-              (stancuNode a b ha hab n k.1 (Finset.mem_range_succ_iff.mp k.2)) := by
+              (stancuNode a b ha hab n k.val (Finset.mem_range_succ_iff.mp k.property)) := by
     rw [show Polynomial.derivative P = ∑ k ∈ (Finset.range (n + 1)).attach,
-        Polynomial.derivative (bernsteinPolynomial ℝ n k.1) *
+        Polynomial.derivative (bernsteinPolynomial ℝ n k.val) *
           Polynomial.C ((f : C(closure (Set.Ioo (0 : ℝ) 1), ℝ))
-            (stancuNode a b ha hab n k.1 (Finset.mem_range_succ_iff.mp k.2))) by
+            (stancuNode a b ha hab n k.val (Finset.mem_range_succ_iff.mp k.property))) by
       simp [P, map_sum], eval_finset_sum_eq, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     have hbern := congr_arg (Polynomial.eval x)
-      (mul_one_sub_X_derivative_bernsteinPolynomial n k.1)
+      (mul_one_sub_X_derivative_bernsteinPolynomial n k.val)
     simp only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_one, Polynomial.eval_X,
       Polynomial.eval_natCast] at hbern
     rw [Polynomial.eval_mul, Polynomial.eval_C]
     calc
-      x * (1 - x) * ((Polynomial.derivative (bernsteinPolynomial ℝ n k.1)).eval x *
+      x * (1 - x) * ((Polynomial.derivative (bernsteinPolynomial ℝ n k.val)).eval x *
           (f : C(closure (Set.Ioo (0 : ℝ) 1), ℝ))
-            (stancuNode a b ha hab n k.1 (Finset.mem_range_succ_iff.mp k.2)))
-        = (x * (1 - x) * (Polynomial.derivative (bernsteinPolynomial ℝ n k.1)).eval x) *
+            (stancuNode a b ha hab n k.val (Finset.mem_range_succ_iff.mp k.property)))
+        = (x * (1 - x) * (Polynomial.derivative (bernsteinPolynomial ℝ n k.val)).eval x) *
             (f : C(closure (Set.Ioo (0 : ℝ) 1), ℝ))
-              (stancuNode a b ha hab n k.1 (Finset.mem_range_succ_iff.mp k.2)) := by ring
-      _ = ((k.1 : ℝ) - (n : ℝ) * x) * (bernsteinPolynomial ℝ n k.1).eval x *
+              (stancuNode a b ha hab n k.val (Finset.mem_range_succ_iff.mp k.property)) := by ring
+      _ = ((k.val : ℝ) - (n : ℝ) * x) * (bernsteinPolynomial ℝ n k.val).eval x *
             (f : C(closure (Set.Ioo (0 : ℝ) 1), ℝ))
-              (stancuNode a b ha hab n k.1 (Finset.mem_range_succ_iff.mp k.2)) := by
+              (stancuNode a b ha hab n k.val (Finset.mem_range_succ_iff.mp k.property)) := by
           rw [hbern, mul_assoc]
   have hrhs :
       (stancuExpTypeOp a b ha hab n).evalOn
@@ -900,9 +905,9 @@ theorem hasDerivAt_stancuExpTypeOp_evalOn (a b : ℝ) (ha : 0 ≤ a) (hab : a �
         (stancuExpTypeOp a b ha hab n).polyCentralMomentFun 1 x *
           (stancuExpTypeOp a b ha hab n).evalOn f x =
         (∑ k ∈ (Finset.range (n + 1)).attach,
-          ((k.1 : ℝ) - (n : ℝ) * x) * (bernsteinPolynomial ℝ n k.1).eval x *
+          ((k.val : ℝ) - (n : ℝ) * x) * (bernsteinPolynomial ℝ n k.val).eval x *
             (f : C(closure (Set.Ioo (0 : ℝ) 1), ℝ))
-              (stancuNode a b ha hab n k.1 (Finset.mem_range_succ_iff.mp k.2))) /
+              (stancuNode a b ha hab n k.val (Finset.mem_range_succ_iff.mp k.property))) /
           ((n : ℝ) + b) := by
     rw [stancuExpTypeOp_polyCentralMomentFun_one a b ha hab hn hx,
       stancuExpTypeOp_evalOn_of_mem a b ha hab n _ hx,
@@ -910,7 +915,7 @@ theorem hasDerivAt_stancuExpTypeOp_evalOn (a b : ℝ) (ha : 0 ≤ a) (hab : a �
       Finset.mul_sum, ← Finset.sum_sub_distrib,
       div_eq_mul_inv (a := ∑ k ∈ (Finset.range (n + 1)).attach, _), Finset.sum_mul]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp only [MulMemClass.coe_mul, ContinuousMap.mul_apply,
+    simp only [MulMemClass.coe_mul, mul_apply,
       ContinuousMap.coe_polyGrowthCenterShift_apply, coe_stancuNode hn, ← div_eq_mul_inv]
     field_simp
     ring

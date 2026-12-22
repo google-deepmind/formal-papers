@@ -64,6 +64,9 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   Russian Math. Surveys, 1970, doi:10.1070/rm1970v025n01abeh001254.
 - Detlef Dürr and Alexander Bach, *The Onsager-Machlup function as Lagrangian for the most
   probable path of a diffusion process*, Comm. Math. Phys., 1978, doi:10.1007/bf01609446.
+* Reyk Börner, Ryan Deeley, Raphael Römer, Tobias Grafke, Valerio Lucarini, et al., *Saddle
+  avoidance of noise-induced transitions in multiscale systems*, arXiv:2311.10231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1091,17 +1094,18 @@ theorem fwQuasipotential_eq_iInf_c1 (hb : Continuous b) (hQ : Continuous Q)
     (hQpos : ∀ x, (Q x).PosDef) (xR xF : Euc(d)) : fwQuasipotential b Q xR xF =
       ⨅ p : {p : ℝ × (ℝ → Euc(d)) //
           0 < p.1 ∧ ContDiffOn ℝ 1 p.2 (Icc 0 p.1) ∧ p.2 0 = xR ∧ p.2 p.1 = xF},
-        fwActionC1 p.1.1 b Q p.1.2 := by
+        fwActionC1 p.val.1 b Q p.val.2 := by
   let P := {p : ℝ × (ℝ → Euc(d)) //
     0 < p.1 ∧ ContDiffOn ℝ 1 p.2 (Icc 0 p.1) ∧ p.2 0 = xR ∧ p.2 p.1 = xF}
   have : Nonempty P := ⟨⟨(1, fun t ↦ xR + t • (xF - xR)), one_pos,
     contDiffOn_affine_segment xR xF, by simp, by simp⟩⟩
-  have hbdd : BddBelow (range fun p : P ↦ fwActionC1 p.1.1 b Q p.1.2) :=
-    ⟨0, by rintro _ ⟨p, rfl⟩; exact fwActionC1_nonneg b p.1.2 p.2.1.le hQpos⟩
+  have hbdd : BddBelow (range fun p : P ↦ fwActionC1 p.val.1 b Q p.val.2) :=
+    ⟨0, by rintro _ ⟨p, rfl⟩; exact fwActionC1_nonneg b p.val.2 p.property.1.le hQpos⟩
   refine le_antisymm (le_ciInf fun p ↦
-    fwQuasipotential_le_fwActionC1 b p.2.1 p.2.2.1 p.2.2.2.1 p.2.2.2.2 hb hQ hQpos) ?_
+    fwQuasipotential_le_fwActionC1 b p.property.1 p.property.2.1
+      p.property.2.2.1 p.property.2.2.2 hb hQ hQpos) ?_
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-  suffices hle_enn : ENNReal.ofReal (⨅ p : P, fwActionC1 p.1.1 b Q p.1.2) ≤
+  suffices hle_enn : ENNReal.ofReal (⨅ p : P, fwActionC1 p.val.1 b Q p.val.2) ≤
       ENNReal.ofReal (fwQuasipotential b Q xR xF + ε) from
     (ENNReal.ofReal_le_ofReal_iff (add_nonneg (fwQuasipotential_nonneg b Q xR xF) hε.le)).mp hle_enn
   rw [ENNReal.ofReal_add (fwQuasipotential_nonneg b Q xR xF) hε.le,
@@ -1118,8 +1122,9 @@ private lemma le_fwQuasipotential_iff_forall_c1 (hb : Continuous b) (hQ : Contin
     ⟨⟨(1, fun t ↦ xR + t • (xF - xR)), one_pos, contDiffOn_affine_segment xR xF, by simp, by simp⟩⟩
   rw [fwQuasipotential_eq_iInf_c1 hb hQ hQpos xR xF, le_ciInf_iff]
   · exact ⟨fun h T hT ψ hψ h0 hTf ↦ h ⟨(T, ψ), hT, hψ, h0, hTf⟩,
-      fun h p ↦ h p.1.1 p.2.1 p.1.2 p.2.2.1 p.2.2.2.1 p.2.2.2.2⟩
-  · exact ⟨0, by rintro _ ⟨p, rfl⟩; exact fwActionC1_nonneg b p.1.2 p.2.1.le hQpos⟩
+      fun h p ↦ h p.val.1 p.property.1 p.val.2 p.property.2.1
+        p.property.2.2.1 p.property.2.2.2⟩
+  · exact ⟨0, by rintro _ ⟨p, rfl⟩; exact fwActionC1_nonneg b p.val.2 p.property.1.le hQpos⟩
 
 /-- **Triangle inequality** for the Freidlin–Wentzell quasipotential:
 `V_{x₁}(x₃) ≤ V_{x₁}(x₂) + V_{x₂}(x₃)`. -/

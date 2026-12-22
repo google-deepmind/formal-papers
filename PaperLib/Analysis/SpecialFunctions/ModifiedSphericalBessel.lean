@@ -52,6 +52,11 @@ Legendre expansion on $[-1, 1]$.
   `Polynomial.not_iterate_derivative_legendre_eval_one_pos_of_lt`,
   `Complex.sphericalBesselI_zero_ne_sinh_div_zero`, `Complex.sphericalBesselI_one_at_one`,
   `Complex.sphericalBesselI_one_at_one_ne_zero`, `Complex.exp_legendre_boundary_sum_one_zero_ne`.
+
+## References
+
+* Mathias Dufresne-Piché, Siva Nadarajah, *On the Superconvergence of ESFR Schemes*,
+  arXiv:2510.24111 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

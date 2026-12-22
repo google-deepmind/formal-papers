@@ -11,21 +11,21 @@ operators on two-block (`Fin N ⊕ Fin N`) and general $K$-block (`Fin K × Fin 
 under standard Lean axioms:
 
 1. **Endpoint outer-product decomposition and two-block periodic SAT**
-   (`\label{def:sbp-two-block-sat}`, `\label{thm:sbp-two-block-periodic}`):
+:
    left/right endpoint indicator vectors `eFirst` and `eLast`, rank-two boundary identity
    `sbpBoundaryOp_eq_vecMulVec_sub`, two-block coupling and jump-dissipation matrices
    `twoBlockInterfaceMat`, `twoBlockInterfaceDissMat`, `twoBlockPeriodicMat`,
    `twoBlockPeriodicDissMat`, penalized operator `twoBlockPenalizedOp`, exact jump quadratic forms,
    and periodic DP-SBP preservation `isPeriodicDPSBPOperator_twoBlockPenalized`.
-2. **General $K$-block periodic SAT penalization** (`\label{def:sbp-k-block-sat}`,
-   `\label{thm:sbp-k-block-periodic}`):
+2. **General $K$-block periodic SAT penalization** (
+ ):
    cyclic block shifts `nextBlock` and `prevBlock`, replicated weights `kBlockWeights`,
    block-diagonal lifting `kBlockDiagOp`, periodic SAT coupling `kBlockPeriodicCouplingMat`,
    interface jump-dissipation matrix `kBlockInterfaceDissMat` with exact sum-of-squares quadratic
    form `dotProduct_kBlockInterfaceDissMat_mulVec`, penalized operator `kBlockPenalizedOp`, and
    periodic DP-SBP preservation `isPeriodicDPSBPOperator_kBlockPenalized`.
 3. **Periodic multi-block non-vacuity and strict dissipation witnesses**
-   (`\label{prop:sbp-periodic-sat-witness}`):
+:
    `isPeriodicDPSBPOperator_twoBlock_upwind3`, `dotProduct_twoBlockInterfaceDissMat_neg_witness`,
    `isPeriodicDPSBPOperator_kBlock_upwind3`, and `dotProduct_kBlockInterfaceDissMat_neg_witness`.
 
@@ -48,6 +48,12 @@ under standard Lean axioms:
   `isPeriodicDPSBPOperator_twoBlock_upwind3`,
   `dotProduct_twoBlockInterfaceDissMat_neg_witness`,
   `isPeriodicDPSBPOperator_kBlock_upwind3`, `dotProduct_kBlockInterfaceDissMat_neg_witness`.
+
+## References
+
+* Dougal Stewart, Kenneth Duru, *Local linear stability of dual-pairing summation-by-parts
+  methods for nonlinear conservation laws*, arXiv:2603.21457 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -109,13 +115,13 @@ theorem sbpBoundaryOp_eq_vecMulVec_sub {N : ℕ} (hN : 0 < N) :
     boundaryMatrix_zero_zero, boundaryMatrix_zero_one, boundaryMatrix_one_zero,
     boundaryMatrix_one_one, boundaryRestriction_apply, Fin.isValue, eFirst_apply, eLast_apply,
     ↓reduceIte, one_ne_zero]
-  have hi0 : i = ⟨0, hN⟩ ↔ i.1 = 0 := ⟨fun h ↦ by simp [h], fun h ↦ Fin.ext h⟩
-  have hj0 : j = ⟨0, hN⟩ ↔ j.1 = 0 := ⟨fun h ↦ by simp [h], fun h ↦ Fin.ext h⟩
-  have hiN : i = ⟨N - 1, by omega⟩ ↔ i.1 = N - 1 := ⟨fun h ↦ by simp [h], fun h ↦ Fin.ext h⟩
-  have hjN : j = ⟨N - 1, by omega⟩ ↔ j.1 = N - 1 := ⟨fun h ↦ by simp [h], fun h ↦ Fin.ext h⟩
+  have hi0 : i = ⟨0, hN⟩ ↔ i.val = 0 := ⟨fun h ↦ by simp [h], fun h ↦ Fin.ext h⟩
+  have hj0 : j = ⟨0, hN⟩ ↔ j.val = 0 := ⟨fun h ↦ by simp [h], fun h ↦ Fin.ext h⟩
+  have hiN : i = ⟨N - 1, by omega⟩ ↔ i.val = N - 1 := ⟨fun h ↦ by simp [h], fun h ↦ Fin.ext h⟩
+  have hjN : j = ⟨N - 1, by omega⟩ ↔ j.val = N - 1 := ⟨fun h ↦ by simp [h], fun h ↦ Fin.ext h⟩
   simp only [hi0, hj0, hiN, hjN]
-  by_cases h1 : i.1 = 0 <;> by_cases h2 : j.1 = 0 <;>
-    by_cases h3 : i.1 = N - 1 <;> by_cases h4 : j.1 = N - 1 <;>
+  by_cases h1 : i.val = 0 <;> by_cases h2 : j.val = 0 <;>
+    by_cases h3 : i.val = N - 1 <;> by_cases h4 : j.val = N - 1 <;>
     simp only [h1, h2, h3, h4, ↓reduceIte] <;> ring
 
 private theorem vecMulVec_mulVec_eq {ι : Type*} [Fintype ι] (a b u : ι → ℝ) :
@@ -449,28 +455,28 @@ end TwoBlockSAT
 section KBlockSAT
 
 /-- Cyclic successor block index $(k + 1) \bmod K$ on `Fin K` for $K > 0$. -/
-def nextBlock {K : ℕ} (hK : 0 < K) (k : Fin K) : Fin K := ⟨(k.1 + 1) % K, Nat.mod_lt _ hK⟩
+def nextBlock {K : ℕ} (hK : 0 < K) (k : Fin K) : Fin K := ⟨(k.val + 1) % K, Nat.mod_lt _ hK⟩
 
 /-- Cyclic predecessor block index $(k + K - 1) \bmod K$ on `Fin K` for $K > 0$. -/
-def prevBlock {K : ℕ} (hK : 0 < K) (k : Fin K) : Fin K := ⟨(k.1 + (K - 1)) % K, Nat.mod_lt _ hK⟩
+def prevBlock {K : ℕ} (hK : 0 < K) (k : Fin K) : Fin K := ⟨(k.val + (K - 1)) % K, Nat.mod_lt _ hK⟩
 
 theorem nextBlock_def {K : ℕ} (hK : 0 < K) (k : Fin K) :
-    nextBlock hK k = ⟨(k.1 + 1) % K, Nat.mod_lt _ hK⟩ := by rfl
+    nextBlock hK k = ⟨(k.val + 1) % K, Nat.mod_lt _ hK⟩ := by rfl
 
 theorem prevBlock_def {K : ℕ} (hK : 0 < K) (k : Fin K) :
-    prevBlock hK k = ⟨(k.1 + (K - 1)) % K, Nat.mod_lt _ hK⟩ := by rfl
+    prevBlock hK k = ⟨(k.val + (K - 1)) % K, Nat.mod_lt _ hK⟩ := by rfl
 
 @[simp, grind =]
 theorem prevBlock_nextBlock {K : ℕ} (hK : 0 < K) (k : Fin K) :
     prevBlock hK (nextBlock hK k) = k := by
-  apply Fin.ext; change ((k.1 + 1) % K + (K - 1)) % K = k.1
-  rw [Nat.mod_add_mod, add_assoc, Nat.add_sub_of_le hK, Nat.add_mod_right, Nat.mod_eq_of_lt k.2]
+  apply Fin.ext; change ((k.val + 1) % K + (K - 1)) % K = k.val
+  rw [Nat.mod_add_mod, add_assoc, Nat.add_sub_of_le hK, Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt]
 
 @[simp, grind =]
 theorem nextBlock_prevBlock {K : ℕ} (hK : 0 < K) (k : Fin K) :
     nextBlock hK (prevBlock hK k) = k := by
-  apply Fin.ext; change ((k.1 + (K - 1)) % K + 1) % K = k.1
-  rw [Nat.mod_add_mod, add_assoc, Nat.sub_add_cancel hK, Nat.add_mod_right, Nat.mod_eq_of_lt k.2]
+  apply Fin.ext; change ((k.val + (K - 1)) % K + 1) % K = k.val
+  rw [Nat.mod_add_mod, add_assoc, Nat.sub_add_cancel hK, Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt]
 
 /-- Equivalence between `nextBlock hK k = l` and `k = prevBlock hK l`. -/
 theorem nextBlock_eq_iff {K : ℕ} (hK : 0 < K) (k l : Fin K) :

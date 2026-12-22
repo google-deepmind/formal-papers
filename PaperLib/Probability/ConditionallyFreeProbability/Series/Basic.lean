@@ -219,7 +219,7 @@ theorem jointCFreeCumulantSeries_congr [Monoid B] {φ₁ ψ₁ : A → R} {φ₂
     refine sum_congr rfl fun π _ ↦ ?_
     rw [partitionCFreeCumulant_def]
     refine congrArg (_ * ·) (prod_congr rfl fun C hC ↦ ?_)
-    have hCne := π.1.nonempty_of_mem_parts (π.1.innerBlocks_subset_parts hC)
+    have hCne := π.val.nonempty_of_mem_parts (π.val.innerBlocks_subset_parts hC)
     rw [freeCumulant_eq_freeCumulant_comp_orderEmbOfFin ψ₁ _ C,
       freeCumulant_eq_freeCumulant_comp_orderEmbOfFin ψ₂ _ C]
     have hrc := congrArg (WordSeries.coeff
@@ -259,8 +259,10 @@ theorem jointMomentSeries_eq_of_jointCFreeCumulantSeries_eq [Monoid B] {φ₁ ψ
     refine sum_congr rfl fun π _ ↦ ?_
     rw [partitionCFreeCumulant_def, partitionCFreeCumulant_def]
     exact congrArg₂ (· * ·)
-      (prod_congr rfl fun C hC ↦ hcf (π.1.nonempty_of_mem_parts (π.1.outerBlocks_subset_parts hC)))
-      (prod_congr rfl fun C hC ↦ hfr (π.1.nonempty_of_mem_parts (π.1.innerBlocks_subset_parts hC)))
+      (prod_congr rfl fun C hC ↦ hcf (π.val.nonempty_of_mem_parts
+          (π.val.outerBlocks_subset_parts hC)))
+      (prod_congr rfl fun C hC ↦ hfr (π.val.nonempty_of_mem_parts
+          (π.val.innerBlocks_subset_parts hC)))
 
 end MultivariateDefs
 
@@ -329,7 +331,7 @@ private lemma isIntervalPartition_extend_initial {α : Type*} [LinearOrder α] {
 private lemma sigma_interval_ext {n : ℕ} {j₁ j₂ : Fin n} (hj : j₁ = j₂)
     {σ₁ : {σ : Finpartition ((univ : Finset (Fin n)).filter (j₁ < ·)) // σ.IsIntervalPartition}}
     {σ₂ : {σ : Finpartition ((univ : Finset (Fin n)).filter (j₂ < ·)) // σ.IsIntervalPartition}}
-    (hσ : σ₁.1.parts = σ₂.1.parts) :
+    (hσ : σ₁.val.parts = σ₂.val.parts) :
     (⟨j₁, σ₁⟩ : Σ j : Fin n, {σ : Finpartition ((univ : Finset (Fin n)).filter (j < ·)) //
       σ.IsIntervalPartition}) = ⟨j₂, σ₂⟩ := by
   subst hj; congr 1; exact Subtype.ext (Finpartition.ext (by rw [hσ]))
@@ -337,10 +339,10 @@ private lemma sigma_interval_ext {n : ℕ} {j₁ j₂ : Fin n} (hj : j₁ = j₂
 private lemma sum_interval_first_block {n : ℕ} (hn : n ≠ 0) {M : Type*} [CommSemiring M]
     (F : Finset (Fin n) → M) :
     ∑ π : {π : Finpartition (univ : Finset (Fin n)) // π.IsIntervalPartition},
-        ∏ B ∈ π.1.parts, F B =
+        ∏ B ∈ π.val.parts, F B =
       ∑ j : Fin n, F ((univ : Finset (Fin n)).filter (· ≤ j)) *
         ∑ σ : {σ : Finpartition ((univ : Finset (Fin n)).filter (j < ·)) //
-            σ.IsIntervalPartition}, ∏ B ∈ σ.1.parts, F B := by
+            σ.IsIntervalPartition}, ∏ B ∈ σ.val.parts, F B := by
   let z : Fin n := ⟨0, Nat.pos_of_ne_zero hn⟩
   have hz_min : ∀ x : Fin n, z ≤ x := fun x ↦ Nat.zero_le x.val
   have hdisj : ∀ j : Fin n, Disjoint ((univ : Finset (Fin n)).filter (j < ·))
@@ -353,30 +355,32 @@ private lemma sum_interval_first_block {n : ℕ} (hn : n ≠ 0) {M : Type*} [Com
       Σ j : Fin n, {σ : Finpartition ((univ : Finset (Fin n)).filter (j < ·)) //
         σ.IsIntervalPartition} :=
     { toFun := fun π ↦
-        let B₀ := π.1.part z
-        let hB₀ : B₀.Nonempty := ⟨z, π.1.mem_part (mem_univ z)⟩
-        ⟨B₀.max' hB₀, ⟨π.1.restrict (subset_univ _), isIntervalPartition_restrict_of_le π.2 _⟩⟩
+        let B₀ := π.val.part z
+        let hB₀ : B₀.Nonempty := ⟨z, π.val.mem_part (mem_univ z)⟩
+        ⟨B₀.max' hB₀, ⟨π.val.restrict
+            (subset_univ _), isIntervalPartition_restrict_of_le π.property _⟩⟩
       invFun := fun p ↦
         let hL : ((univ : Finset (Fin n)).filter (· ≤ p.1)).Nonempty :=
           ⟨z, mem_filter.2 ⟨mem_univ z, hz_min p.1⟩⟩
-        ⟨p.2.1.extend hL.ne_empty (hdisj p.1) (hsup p.1),
-          isIntervalPartition_extend_initial p.1 p.2.2 hL⟩
+        ⟨p.2.val.extend hL.ne_empty (hdisj p.1) (hsup p.1),
+          isIntervalPartition_extend_initial p.1 p.2.property hL⟩
       left_inv := fun π ↦ by
         apply Subtype.ext; ext B
-        set B₀ := π.1.part z
-        have hB₀ : B₀.Nonempty := ⟨z, π.1.mem_part (mem_univ z)⟩
+        set B₀ := π.val.part z
+        have hB₀ : B₀.Nonempty := ⟨z, π.val.mem_part (mem_univ z)⟩
         set j := B₀.max' hB₀
         have hB₀_eq : B₀ = (univ : Finset (Fin n)).filter (· ≤ j) := by
           ext x; simp only [mem_filter, mem_univ, true_and]
           exact ⟨fun hx ↦ B₀.le_max' x hx, fun hxj ↦
-            (Finpartition.isIntervalPartition_iff π.1).1 π.2 B₀ (π.1.part_mem.2 (mem_univ z))
+            (Finpartition.isIntervalPartition_iff π.val).1 π.property B₀ (π.val.part_mem.2
+                (mem_univ z))
               z (mem_univ z) x (mem_univ x) j (mem_univ j) (hz_min x) hxj
-              (π.1.mem_part (mem_univ z)) (B₀.max'_mem hB₀)⟩
+              (π.val.mem_part (mem_univ z)) (B₀.max'_mem hB₀)⟩
         rw [Finpartition.extend_parts, mem_insert, Finpartition.parts_restrict, mem_erase,
           mem_image]
         constructor
         · rintro (rfl | ⟨hBne, C, hC, rfl⟩)
-          · exact hB₀_eq ▸ π.1.part_mem.2 (mem_univ z)
+          · exact hB₀_eq ▸ π.val.part_mem.2 (mem_univ z)
           · have hCne : C ≠ B₀ := fun hEq ↦ hBne <| by
               rw [hEq, hB₀_eq]; ext x
               simp only [mem_inter, mem_filter, mem_univ, true_and, bot_eq_empty, notMem_empty,
@@ -384,22 +388,22 @@ private lemma sum_interval_first_block {n : ℕ} (hn : n ≠ 0) {M : Type*} [Com
               exact fun hle hgt ↦ not_lt_of_ge hle hgt
             rwa [inter_eq_left.2 fun x hxC ↦ mem_filter.2 ⟨mem_univ x, by
               by_contra hle; push Not at hle
-              exact hCne (π.1.eq_of_mem_parts hC (π.1.part_mem.2 (mem_univ z)) hxC
+              exact hCne (π.val.eq_of_mem_parts hC (π.val.part_mem.2 (mem_univ z)) hxC
                 (hB₀_eq.symm ▸ mem_filter.2 ⟨mem_univ x, hle⟩))⟩]
         · intro hB; by_cases hBB₀ : B = B₀
           · exact Or.inl (hBB₀.trans hB₀_eq)
-          · refine Or.inr ⟨(π.1.nonempty_of_mem_parts hB).ne_empty, B, hB,
+          · refine Or.inr ⟨(π.val.nonempty_of_mem_parts hB).ne_empty, B, hB,
               inter_eq_left.2 fun x hxB ↦ mem_filter.2 ⟨mem_univ x, by
                 by_contra hle; push Not at hle
-                exact hBB₀ (π.1.eq_of_mem_parts hB (π.1.part_mem.2 (mem_univ z)) hxB
+                exact hBB₀ (π.val.eq_of_mem_parts hB (π.val.part_mem.2 (mem_univ z)) hxB
                   (hB₀_eq.symm ▸ mem_filter.2 ⟨mem_univ x, hle⟩))⟩⟩
       right_inv := fun ⟨j, σ⟩ ↦ by
         dsimp only
         have hL : ((univ : Finset (Fin n)).filter (· ≤ j)).Nonempty :=
           ⟨z, mem_filter.2 ⟨mem_univ z, hz_min j⟩⟩
-        set P := σ.1.extend hL.ne_empty (hdisj j) (hsup j)
+        set P := σ.val.extend hL.ne_empty (hdisj j) (hsup j)
         have hLmem : (univ : Finset (Fin n)).filter (· ≤ j) ∈ P.parts := by
-          rw [show P.parts = insert ((univ : Finset (Fin n)).filter (· ≤ j)) σ.1.parts from
+          rw [show P.parts = insert ((univ : Finset (Fin n)).filter (· ≤ j)) σ.val.parts from
             Finpartition.extend_parts _ _ _ _]
           exact mem_insert_self _ _
         have hpartz : P.part z = (univ : Finset (Fin n)).filter (· ≤ j) :=
@@ -422,22 +426,22 @@ private lemma sum_interval_first_block {n : ℕ} (hn : n ≠ 0) {M : Type*} [Com
               iff_false, not_and]
             exact fun hle hgt ↦ not_lt_of_ge hle (hmax ▸ hgt)
           · rwa [inter_eq_left.2 fun x hx ↦ mem_filter.2 ⟨mem_univ x,
-              hmax ▸ (mem_filter.1 (σ.1.le hC hx)).2⟩]
+              hmax ▸ (mem_filter.1 (σ.val.le hC hx)).2⟩]
         · intro hB
-          refine ⟨(σ.1.nonempty_of_mem_parts hB).ne_empty, B,
+          refine ⟨(σ.val.nonempty_of_mem_parts hB).ne_empty, B,
             by rw [Finpartition.extend_parts]; exact mem_insert_of_mem hB,
             inter_eq_left.2 fun x hx ↦ mem_filter.2 ⟨mem_univ x,
-              hmax ▸ (mem_filter.1 (σ.1.le hB hx)).2⟩⟩ }
+              hmax ▸ (mem_filter.1 (σ.val.le hB hx)).2⟩⟩ }
   rw [← Fintype.sum_equiv e.symm _ _ (fun _ ↦ rfl), Fintype.sum_sigma]
   refine sum_congr rfl fun j _ ↦ ?_
   rw [mul_sum]
   refine sum_congr rfl fun σ _ ↦ ?_
-  have hparts : (e.symm ⟨j, σ⟩).1.parts =
-      insert ((univ : Finset (Fin n)).filter (· ≤ j)) σ.1.parts := by
+  have hparts : (e.symm ⟨j, σ⟩).val.parts =
+      insert ((univ : Finset (Fin n)).filter (· ≤ j)) σ.val.parts := by
     simp only [e, Equiv.coe_fn_symm_mk, Finpartition.extend_parts]
   rw [hparts, prod_insert]
   intro hmem
-  have h0 := σ.1.le hmem (mem_filter.2 ⟨mem_univ z, hz_min j⟩)
+  have h0 := σ.val.le hmem (mem_filter.2 ⟨mem_univ z, hz_min j⟩)
   exact not_lt_of_ge (hz_min j) (mem_filter.1 h0).2
 
 /-- *Boolean moment–cumulant series recurrence*: for normalized `φ`,

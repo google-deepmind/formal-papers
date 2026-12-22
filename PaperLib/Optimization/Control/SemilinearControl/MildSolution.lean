@@ -49,6 +49,12 @@ $L : X \to H$.
   and `PaperLib.SemilinearControl.exists_partiallyExactlyControllable_not_exactlyControllable`:
   partial and full exact controllability predicates, linear equivalence, and a separation witness
   on `WithLp 2 (ℝ × ℝ)`.
+
+## References
+
+* Javad A. Asadzade, Nazim I. Mahmudov, *Approximate controllability of impulsive semilinear
+  evolution equations in Hilbert spaces*, arXiv:2411.02766 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -547,8 +553,8 @@ private def bieleckiOp (S : StronglyContinuousSemigroup X) (B : U →L[ℝ] X)
     (hf : IsCaratheodoryLipschitzBounded f T K c) (x₀ : X) {u : ℝ → U}
     (hu : MemLp u 2 (volume.restrict (Ioc 0 T))) {G : ℝ → ℝ} (hG_cont : Continuous G) (β : ℝ)
     (y : C(Icc (0 : ℝ) T, X)) : C(Icc (0 : ℝ) T, X) :=
-  ⟨fun t ↦ Real.exp (-β * G t.1) • (S.realOperator t.1 x₀ + ∫ s in (0 : ℝ)..t.1,
-      S.realOperator (t.1 - s) (B (u s) + f s (Real.exp (β * G s) • y (clampIcc hT s)) (u s))),
+  ⟨fun t ↦ Real.exp (-β * G t.val) • (S.realOperator t.val x₀ + ∫ s in (0 : ℝ)..t.val,
+      S.realOperator (t.val - s) (B (u s) + f s (Real.exp (β * G s) • y (clampIcc hT s)) (u s))),
     by
       have : IsFiniteMeasure (volume.restrict (Ioc 0 T)) := ⟨by simp⟩
       have hstate : Continuous (fun s ↦ Real.exp (β * G s) • y (clampIcc hT s)) :=
@@ -559,7 +565,7 @@ private def bieleckiOp (S : StronglyContinuousSemigroup X) (B : U →L[ℝ] X)
       exact ((Real.continuous_exp.comp (continuous_const.mul hG_cont)).continuousOn.smul
         ((S.continuous_realOperator_apply x₀).continuousOn.add
           (continuousOn_duhamelIntegral S hforcing))).comp_continuous
-        continuous_subtype_val fun t ↦ t.2⟩
+        continuous_subtypeVal fun t ↦ t.property⟩
 
 private lemma bieleckiOp_apply (S : StronglyContinuousSemigroup X) (B : U →L[ℝ] X)
     {f : ℝ → X → U → X} {T : ℝ} {K : ℝ → ℝ} {c : ℝ} (hT : 0 ≤ T)
@@ -567,8 +573,8 @@ private lemma bieleckiOp_apply (S : StronglyContinuousSemigroup X) (B : U →L[�
     (hu : MemLp u 2 (volume.restrict (Ioc 0 T))) {G : ℝ → ℝ} (hG_cont : Continuous G) (β : ℝ)
     (y : C(Icc (0 : ℝ) T, X)) (t : Icc (0 : ℝ) T) :
     bieleckiOp S B hT hf x₀ hu hG_cont β y t =
-      Real.exp (-β * G t.1) • (S.realOperator t.1 x₀ + ∫ s in (0 : ℝ)..t.1,
-        S.realOperator (t.1 - s)
+      Real.exp (-β * G t.val) • (S.realOperator t.val x₀ + ∫ s in (0 : ℝ)..t.val,
+        S.realOperator (t.val - s)
           (B (u s) + f s (Real.exp (β * G s) • y (clampIcc hT s)) (u s))) := by rfl
 
 private lemma contractingWith_bieleckiOp (S : StronglyContinuousSemigroup X) (B : U →L[ℝ] X)
@@ -676,9 +682,9 @@ theorem exists_unique_isSemilinearMildSolution (S : StronglyContinuousSemigroup 
     dsimp only [toState]
     rw [clampIcc_of_mem hT ht, hfp_t, bieleckiOp_apply, smul_smul, ← Real.exp_add, neg_mul,
       add_neg_cancel, Real.exp_zero, one_smul]
-  · let w : C(Icc (0 : ℝ) T, X) := ⟨fun t ↦ Real.exp (-β * G t.1) • y t.1,
+  · let w : C(Icc (0 : ℝ) T, X) := ⟨fun t ↦ Real.exp (-β * G t.val) • y t.val,
       ((Real.continuous_exp.comp (continuous_const.mul hG_cont)).continuousOn.smul
-        hy.continuousOn).comp_continuous continuous_subtype_val fun t ↦ t.2⟩
+        hy.continuousOn).comp_continuous continuous_subtypeVal fun t ↦ t.property⟩
     have hw_eval : ∀ s (hs : s ∈ Icc 0 T), Real.exp (β * G s) • w (clampIcc hT s) = y s := by
       intro s hs; rw [clampIcc_of_mem hT hs]
       change Real.exp (β * G s) • (Real.exp (-β * G s) • y s) = y s
@@ -822,7 +828,8 @@ theorem memLp_concat {T τ : ℝ} (hτ : 0 ≤ τ) (hτT : τ ≤ T) {u₁ u₂ 
     (hu₂ : MemLp u₂ 2 (volume.restrict (Ioc 0 (T - τ)))) :
     MemLp (fun t ↦ if t ≤ τ then u₁ t else u₂ (t - τ)) 2 (volume.restrict (Ioc 0 T)) := by
   have h1 : MemLp ((Ioc 0 τ).indicator u₁) 2 (volume.restrict (Ioc 0 T)) := by
-    rw [memLp_iff, eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_Ioc.nullMeasurableSet,
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+      eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_Ioc.nullMeasurableSet,
       Measure.restrict_restrict measurableSet_Ioc, inter_eq_left.mpr (Ioc_subset_Ioc_right hτT)]
     exact hu₁.eLpNorm_lt_top
   have hpre : (fun t : ℝ ↦ t - τ) ⁻¹' Ioc 0 (T - τ) = Ioc τ T := by
@@ -834,7 +841,8 @@ theorem memLp_concat {T τ : ℝ} (hτ : 0 ≤ τ) (hτT : τ ≤ T) {u₁ u₂ 
         (measurePreserving_sub_right volume τ).restrict_preimage (s := Ioc 0 (T - τ))
           measurableSet_Ioc)
   have h2 : MemLp ((Ioc τ T).indicator (fun t ↦ u₂ (t - τ))) 2 (volume.restrict (Ioc 0 T)) := by
-    rw [memLp_iff, eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_Ioc.nullMeasurableSet,
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+      eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_Ioc.nullMeasurableSet,
       Measure.restrict_restrict measurableSet_Ioc, inter_eq_left.mpr (Ioc_subset_Ioc_left hτ)]
     exact hu₂_shift.eLpNorm_lt_top
   refine (h1.add h2).ae_eq (ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦ ?_)

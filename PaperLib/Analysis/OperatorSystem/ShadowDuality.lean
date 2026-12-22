@@ -28,6 +28,11 @@ This module establishes the duality theory of coordinate free spectrahedral shad
   characterization of free spectrahedral shadows under `OperatorSystemOrder.freeDual`.
 - `OperatorSystemOrder.isFreeSpectrahedralShadow_freeNumericalRange`: every coordinate free
   numerical range is a free spectrahedral shadow.
+
+## References
+
+* Martin Berger, Tom Drescher, Tim Netzer, *Classifying linear matrix inequalities via abstract
+  operator systems*, arXiv:2301.11054 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -330,13 +335,13 @@ private lemma isRegular_shadowDualTuple {d r' : ℕ}
     (Zstar : Matrix.HermFrobenius (Fin r')) (hZstar_mem : Zstar ∈ Htilde)
     (hZstar_pd : Zstar.toMatrix.PosDef) :
     let MN' : Fin (d + e') → Matrix (Fin r') (Fin r') ℂ :=
-      Fin.addCases (fun i ↦ (Rvec i).1.toMatrix) (fun β ↦ (bK β).1.1.toMatrix)
+      Fin.addCases (fun i ↦ (Rvec i).val.toMatrix) (fun β ↦ (bK β).val.val.toMatrix)
     let hMN' : ∀ k, (MN' k).IsHermitian := fun k ↦ by
       obtain ⟨i | β, rfl⟩ := finSumFinEquiv.surjective k
       · simpa [finSumFinEquiv_apply_left, MN', Fin.addCases_left] using
-          (Rvec i).1.isHermitian_toMatrix
+          (Rvec i).val.isHermitian_toMatrix
       · simpa [finSumFinEquiv_apply_right, MN', Fin.addCases_right] using
-          (bK β).1.1.isHermitian_toMatrix
+          (bK β).val.val.isHermitian_toMatrix
     (ProperCone.spectrahedralCone MN' hMN').IsRegular := by
   intro MN' hMN'
   have hTtilde_sum_Rvec (a_v : EuclideanSpace ℝ (Fin d)) :
@@ -355,15 +360,15 @@ private lemma isRegular_shadowDualTuple {d r' : ℕ}
   have hlmi_mem (x : EuclideanSpace ℝ (Fin (d + e'))) :
       Matrix.lmiHermCLM MN' hMN' x ∈ Htilde := by
     have hexp : Matrix.lmiHermCLM MN' hMN' x =
-        ∑ i : Fin d, x.ofLp (Fin.castAdd e' i) • (Rvec i).1 +
-        ∑ β : Fin e', x.ofLp (Fin.natAdd d β) • (bK β).1.1 := by
+        ∑ i : Fin d, x.ofLp (Fin.castAdd e' i) • (Rvec i).val +
+        ∑ β : Fin e', x.ofLp (Fin.natAdd d β) • (bK β).val.val := by
       ext a₁ b₁
       rw [Matrix.toMatrix_lmiHermCLM, Fin.sum_univ_add]
       simp [MN']
     rw [hexp]
     exact Htilde.add_mem
-      (Submodule.sum_mem Htilde fun i _ ↦ Htilde.smul_mem _ (Rvec i).2)
-      (Submodule.sum_mem Htilde fun β _ ↦ Htilde.smul_mem _ (bK β).1.2)
+      (Submodule.sum_mem Htilde fun i _ ↦ Htilde.smul_mem _ (Rvec i).property)
+      (Submodule.sum_mem Htilde fun β _ ↦ Htilde.smul_mem _ (bK β).val.property)
   refine ⟨?_, ?_⟩
   · refine (ProperCone.isSalient_hermPsdCone (Fin r')).comap_of_injective fun x₁ x₂ hx ↦ ?_
     let dx := x₁ - x₂
@@ -372,15 +377,15 @@ private lemma isRegular_shadowDualTuple {d r' : ℕ}
         WithLp.toLp 2 fun i : Fin d ↦ dx.ofLp (Fin.castAdd e' i) := by
       have hsub_eq : (⟨Matrix.lmiHermCLM MN' hMN' dx, hlmi_mem dx⟩ : Htilde) =
           ∑ i : Fin d, dx.ofLp (Fin.castAdd e' i) • Rvec i +
-          ∑ β : Fin e', dx.ofLp (Fin.natAdd d β) • (bK β).1 := by
+          ∑ β : Fin e', dx.ofLp (Fin.natAdd d β) • (bK β).val := by
         ext a₁ b₁
         change (Matrix.lmiHermCLM MN' hMN' dx).toMatrix a₁ b₁ = _
         rw [Matrix.toMatrix_lmiHermCLM, Fin.sum_univ_add]
         simp [MN']
       rw [hsub_eq, map_add]
-      have hK0 : TtildeM (∑ β : Fin e', dx.ofLp (Fin.natAdd d β) • (bK β).1) = 0 := by
+      have hK0 : TtildeM (∑ β : Fin e', dx.ofLp (Fin.natAdd d β) • (bK β).val) = 0 := by
         rw [map_sum]
-        exact Finset.sum_eq_zero fun β _ ↦ by rw [map_smul, (bK β).2, smul_zero]
+        exact Finset.sum_eq_zero fun β _ ↦ by rw [map_smul, (bK β).property, smul_zero]
       rw [hK0, add_zero]
       exact hTtilde_sum_Rvec (WithLp.toLp 2 fun i : Fin d ↦ dx.ofLp (Fin.castAdd e' i))
     have hproj0 : WithLp.toLp 2 (fun i : Fin d ↦ dx.ofLp (Fin.castAdd e' i)) = 0 := by
@@ -412,7 +417,7 @@ private lemma isRegular_shadowDualTuple {d r' : ℕ}
       WithLp.toLp 2 (Fin.addCases a_s.ofLp fun β ↦ b_s β)
     have hx_s_eq : Matrix.lmiHermCLM MN' hMN' x_s = Zstar := by
       have hbK_sum : ∑ β : Fin e', b_s β • bK β = ⟨Z_rem, hZ_rem_ker⟩ := bK.sum_repr _
-      have hval := congrArg (fun u : LinearMap.ker TtildeM ↦ u.1.1) hbK_sum
+      have hval := congrArg (fun u : LinearMap.ker TtildeM ↦ u.val.val) hbK_sum
       simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower] at hval
       ext a₁ b₁
       rw [Matrix.toMatrix_lmiHermCLM, Fin.sum_univ_add]
@@ -421,9 +426,9 @@ private lemma isRegular_shadowDualTuple {d r' : ℕ}
         Submodule.coe_smul_of_tower, map_sub, map_sum, map_smul, Matrix.sub_apply] at hval'
       simp only [Matrix.add_apply, Matrix.sum_apply, x_s, Fin.addCases_left, Fin.addCases_right,
         MN', Matrix.smul_apply, smul_eq_mul]
-      have hval'' : (∑ β : Fin e', (b_s β : ℂ) * (bK β).1.1.toMatrix a₁ b₁) =
+      have hval'' : (∑ β : Fin e', (b_s β : ℂ) * (bK β).val.val.toMatrix a₁ b₁) =
           Zstar.toMatrix a₁ b₁ -
-            ∑ i : Fin d, (a_s.ofLp i : ℂ) * (Rvec i).1.toMatrix a₁ b₁ := by
+            ∑ i : Fin d, (a_s.ofLp i : ℂ) * (Rvec i).val.toMatrix a₁ b₁ := by
         simpa only [Matrix.sum_apply, Matrix.smul_apply, Complex.real_smul] using hval'
       rw [hval'', add_sub_cancel]
     refine ⟨x_s, mem_interior.mpr
@@ -570,13 +575,13 @@ private lemma exists_lift_of_psd_block {d e r s : ℕ}
               (hermLiftLin (orthCompBasisMatrix K₀)))).subtype))) (Rvec i) =
         EuclideanSpace.single i 1)
     (hMN'_inj : Function.Injective (Matrix.lmiHermCLM
-      (Fin.addCases (fun i ↦ (Rvec i).1.toMatrix) (fun β ↦ (bK β).1.1.toMatrix))
+      (Fin.addCases (fun i ↦ (Rvec i).val.toMatrix) (fun β ↦ (bK β).val.val.toMatrix))
       (fun k ↦ by
         obtain ⟨i | β, rfl⟩ := finSumFinEquiv.surjective k
         · simpa [finSumFinEquiv_apply_left, Fin.addCases_left] using
-            (Rvec i).1.isHermitian_toMatrix
+            (Rvec i).val.isHermitian_toMatrix
         · simpa [finSumFinEquiv_apply_right, Fin.addCases_right] using
-            (bK β).1.1.isHermitian_toMatrix)))
+            (bK β).val.val.isHermitian_toMatrix)))
     (A : selfAdjoint (Matrix (Fin s) (Fin s) (EuclideanSpace ℂ (Fin d))))
     (Q : Matrix (Fin s × Fin r) (Fin s × Fin r) ℂ) (hQ_psd : Q.PosSemidef)
     (hQM : ∀ (i : Fin d) (p q : Fin s),
@@ -585,7 +590,7 @@ private lemma exists_lift_of_psd_block {d e r s : ℕ}
     (hQN : ∀ (α : Fin e) (p q : Fin s),
       ∑ a : Fin r, ∑ b : Fin r, Q (p, a) (q, b) * MN (Fin.natAdd d α) a b = 0) :
     let MN' : Fin (d + e') → Matrix (Fin (Module.finrank ℂ K₀ᗮ)) (Fin (Module.finrank ℂ K₀ᗮ)) ℂ :=
-      Fin.addCases (fun i ↦ (Rvec i).1.toMatrix) (fun β ↦ (bK β).1.1.toMatrix)
+      Fin.addCases (fun i ↦ (Rvec i).val.toMatrix) (fun β ↦ (bK β).val.val.toMatrix)
     A ∈ Matrix.freeSpectrahedralShadowSet MN' s := by
   classical
   let r' := Module.finrank ℂ K₀ᗮ
@@ -598,13 +603,13 @@ private lemma exists_lift_of_psd_block {d e r s : ℕ}
     (WithLp.linearEquiv 2 ℝ (Fin d → ℝ)).symm.toLinearMap.comp
       ((hermPairingLin M).comp ((hermLiftLin V₀).comp Htilde.subtype))
   let MN' : Fin (d + e') → Matrix (Fin r') (Fin r') ℂ :=
-    Fin.addCases (fun i ↦ (Rvec i).1.toMatrix) (fun β ↦ (bK β).1.1.toMatrix)
+    Fin.addCases (fun i ↦ (Rvec i).val.toMatrix) (fun β ↦ (bK β).val.val.toMatrix)
   have hMN' : ∀ k, (MN' k).IsHermitian := fun k ↦ by
     obtain ⟨i | β, rfl⟩ := finSumFinEquiv.surjective k
     · simpa [finSumFinEquiv_apply_left, MN', Fin.addCases_left] using
-        (Rvec i).1.isHermitian_toMatrix
+        (Rvec i).val.isHermitian_toMatrix
     · simpa [finSumFinEquiv_apply_right, MN', Fin.addCases_right] using
-        (bK β).1.1.isHermitian_toMatrix
+        (bK β).val.val.isHermitian_toMatrix
   let IV : Matrix (Fin s × Fin r) (Fin s × Fin r') ℂ :=
     (1 : Matrix (Fin s) (Fin s) ℂ) ⊗ₖ V₀
   let Qtilde : Matrix (Fin s × Fin r') (Fin s × Fin r') ℂ := IVᴴ * Q * IV
@@ -693,7 +698,7 @@ private lemma exists_lift_of_psd_block {d e r s : ℕ}
       rw [map_sub, hTtilde_sum_Rvec, sub_self]
     Fin.addCases aZ.ofLp fun β ↦ bK.repr ⟨Zrem, hZrem⟩ β
   have hcoordsH_sum (Z : Htilde) :
-      ∑ k : Fin (d + e'), (coordsH Z k : ℂ) • MN' k = Z.1.toMatrix := by
+      ∑ k : Fin (d + e'), (coordsH Z k : ℂ) • MN' k = Z.val.toMatrix := by
     let aZ := TtildeM Z
     let Zrem : Htilde := Z - ∑ i : Fin d, aZ.ofLp i • Rvec i
     have hZrem : Zrem ∈ LinearMap.ker TtildeM := by
@@ -701,7 +706,7 @@ private lemma exists_lift_of_psd_block {d e r s : ℕ}
       rw [map_sub, hTtilde_sum_Rvec, sub_self]
     have hbK_sum : ∑ β : Fin e', bK.repr ⟨Zrem, hZrem⟩ β • bK β = ⟨Zrem, hZrem⟩ :=
       bK.sum_repr _
-    have hval := congrArg (fun u : LinearMap.ker TtildeM ↦ u.1.1.toMatrix) hbK_sum
+    have hval := congrArg (fun u : LinearMap.ker TtildeM ↦ u.val.val.toMatrix) hbK_sum
     ext j₁ j₂
     rw [Fin.sum_univ_add]
     simp only [Matrix.add_apply, Matrix.sum_apply, coordsH, Fin.addCases_left,
@@ -808,7 +813,7 @@ private lemma exists_psd_block_of_lift {d e r s : ℕ}
         EuclideanSpace.single i 1)
     (A : selfAdjoint (Matrix (Fin s) (Fin s) (EuclideanSpace ℂ (Fin d))))
     (hAsh : A ∈ Matrix.freeSpectrahedralShadowSet
-      (Fin.addCases (fun i ↦ (Rvec i).1.toMatrix) (fun β ↦ (bK β).1.1.toMatrix)) s) :
+      (Fin.addCases (fun i ↦ (Rvec i).val.toMatrix) (fun β ↦ (bK β).val.val.toMatrix)) s) :
     ∃ Q : Matrix (Fin s × Fin r) (Fin s × Fin r) ℂ,
       Q.PosSemidef ∧
       (∀ (i : Fin d) (p q : Fin s),
@@ -827,7 +832,7 @@ private lemma exists_psd_block_of_lift {d e r s : ℕ}
     (WithLp.linearEquiv 2 ℝ (Fin d → ℝ)).symm.toLinearMap.comp
       ((hermPairingLin M).comp ((hermLiftLin V₀).comp Htilde.subtype))
   let MN' : Fin (d + e') → Matrix (Fin r') (Fin r') ℂ :=
-    Fin.addCases (fun i ↦ (Rvec i).1.toMatrix) (fun β ↦ (bK β).1.1.toMatrix)
+    Fin.addCases (fun i ↦ (Rvec i).val.toMatrix) (fun β ↦ (bK β).val.val.toMatrix)
   rw [Matrix.mem_freeSpectrahedralShadowSet_iff] at hAsh
   obtain ⟨AB, hAB, hAB_eq⟩ := hAsh
   rw [Matrix.mem_freeSpectrahedralSet_iff] at hAB
@@ -858,34 +863,36 @@ private lemma exists_psd_block_of_lift {d e r s : ℕ}
       rw [← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul, Matrix.one_mul, Matrix.mul_one]
     rw [hmul]; simp [Matrix.sum_apply, Matrix.kroneckerMap_apply]
   have hpair_Rvec (i i' : Fin d) :
-      ∑ a : Fin r, ∑ c : Fin r, (V₀ * (Rvec i).1.toMatrix * V₀ᴴ) a c * M i' a c =
+      ∑ a : Fin r, ∑ c : Fin r, (V₀ * (Rvec i).val.toMatrix * V₀ᴴ) a c * M i' a c =
         if i = i' then 1 else 0 := by
-    have hre : (∑ a : Fin r, ∑ c : Fin r, (V₀ * (Rvec i).1.toMatrix * V₀ᴴ) a c * M i' a c).re =
+    have hre : (∑ a : Fin r, ∑ c : Fin r, (V₀ * (Rvec i).val.toMatrix * V₀ᴴ) a c * M i' a c).re =
         (TtildeM (Rvec i)).ofLp i' := rfl
-    have hL : V₀ * (Rvec i).1.toMatrix * V₀ᴴ = (hermLiftLin V₀ (Rvec i).1).toMatrix := rfl
+    have hL : V₀ * (Rvec i).val.toMatrix * V₀ᴴ = (hermLiftLin V₀ (Rvec i).val).toMatrix := rfl
     have hRvec_i : TtildeM (Rvec i) = EuclideanSpace.single i 1 := hRvec i
-    rw [hL, ← ofReal_re_sum_mul_hermitian (hermLiftLin V₀ (Rvec i).1).isHermitian_toMatrix (hM i'),
+    rw [hL, ← ofReal_re_sum_mul_hermitian (hermLiftLin V₀ (Rvec i).val).isHermitian_toMatrix
+        (hM i'),
       ← hL, hre, hRvec_i]
     by_cases hii : i = i'
     · subst hii; simp [EuclideanSpace.single]
     · simp [EuclideanSpace.single, hii, Ne.symm hii]
   have hpair_bK (β : Fin e') (i' : Fin d) :
-      ∑ a : Fin r, ∑ c : Fin r, (V₀ * (bK β).1.1.toMatrix * V₀ᴴ) a c * M i' a c = 0 := by
+      ∑ a : Fin r, ∑ c : Fin r, (V₀ * (bK β).val.val.toMatrix * V₀ᴴ) a c * M i' a c = 0 := by
     have hre : (∑ a : Fin r, ∑ c : Fin r,
-        (V₀ * (bK β).1.1.toMatrix * V₀ᴴ) a c * M i' a c).re =
-        (TtildeM (bK β).1).ofLp i' := rfl
-    have hL : V₀ * (bK β).1.1.toMatrix * V₀ᴴ = (hermLiftLin V₀ (bK β).1.1).toMatrix := rfl
-    have hbK_ker : TtildeM (bK β).1 = 0 := (bK β).2
-    rw [hL, ← ofReal_re_sum_mul_hermitian (hermLiftLin V₀ (bK β).1.1).isHermitian_toMatrix (hM i'),
+        (V₀ * (bK β).val.val.toMatrix * V₀ᴴ) a c * M i' a c).re =
+        (TtildeM (bK β).val).ofLp i' := rfl
+    have hL : V₀ * (bK β).val.val.toMatrix * V₀ᴴ = (hermLiftLin V₀ (bK β).val.val).toMatrix := rfl
+    have hbK_ker : TtildeM (bK β).val = 0 := (bK β).property
+    rw [hL, ← ofReal_re_sum_mul_hermitian (hermLiftLin V₀ (bK β).val.val).isHermitian_toMatrix
+        (hM i'),
       ← hL, hre, hbK_ker]
     simp
   have hpair_N (Z : Htilde) (α : Fin e) :
-      ∑ a : Fin r, ∑ c : Fin r, (V₀ * Z.1.toMatrix * V₀ᴴ) a c * N α a c = 0 := by
-    have hre : (∑ a : Fin r, ∑ c : Fin r, (V₀ * Z.1.toMatrix * V₀ᴴ) a c * N α a c).re =
-        hermPairingLin N (hermLiftLin V₀ Z.1) α := rfl
-    have hL : V₀ * Z.1.toMatrix * V₀ᴴ = (hermLiftLin V₀ Z.1).toMatrix := rfl
-    have hZ2 : hermPairingLin N (hermLiftLin V₀ Z.1) = 0 := Z.2
-    rw [hL, ← ofReal_re_sum_mul_hermitian (hermLiftLin V₀ Z.1).isHermitian_toMatrix (hN α),
+      ∑ a : Fin r, ∑ c : Fin r, (V₀ * Z.val.toMatrix * V₀ᴴ) a c * N α a c = 0 := by
+    have hre : (∑ a : Fin r, ∑ c : Fin r, (V₀ * Z.val.toMatrix * V₀ᴴ) a c * N α a c).re =
+        hermPairingLin N (hermLiftLin V₀ Z.val) α := rfl
+    have hL : V₀ * Z.val.toMatrix * V₀ᴴ = (hermLiftLin V₀ Z.val).toMatrix := rfl
+    have hZ2 : hermPairingLin N (hermLiftLin V₀ Z.val) = 0 := Z.property
+    rw [hL, ← ofReal_re_sum_mul_hermitian (hermLiftLin V₀ Z.val).isHermitian_toMatrix (hN α),
       ← hL, hre, hZ2]
     simp
   refine ⟨Q, hQ_psd, fun i' p q ↦ ?_, fun α p q ↦ ?_⟩
@@ -945,7 +952,7 @@ private lemma exists_psd_block_of_lift {d e r s : ℕ}
     refine Finset.sum_eq_zero fun k _ ↦ ?_
     obtain ⟨i | β, rfl⟩ := finSumFinEquiv.surjective k
     · simp [finSumFinEquiv_apply_left, MN', hpair_N (Rvec i) α]
-    · simp [finSumFinEquiv_apply_right, MN', hpair_N (bK β).1 α]
+    · simp [finSumFinEquiv_apply_right, MN', hpair_N (bK β).val α]
 
 /-- **Dual-shadow representation theorem**: whenever the closed level-one shadow
 `ProperCone.closedShadowCone MN hMN` is salient, `freeDualShadow MN hMN hRegMN hSal` is itself a
@@ -986,13 +993,13 @@ theorem isFreeSpectrahedralShadow_freeDualShadow {d e r : ℕ}
   let e' : ℕ := Module.finrank ℝ KT
   let bK : Module.Basis (Fin e') ℝ KT := Module.finBasis ℝ KT
   let MN' : Fin (d + e') → Matrix (Fin r') (Fin r') ℂ :=
-    Fin.addCases (fun i ↦ (Rvec i).1.toMatrix) (fun β ↦ (bK β).1.1.toMatrix)
+    Fin.addCases (fun i ↦ (Rvec i).val.toMatrix) (fun β ↦ (bK β).val.val.toMatrix)
   have hMN' : ∀ k, (MN' k).IsHermitian := fun k ↦ by
     obtain ⟨i | β, rfl⟩ := finSumFinEquiv.surjective k
     · simpa [finSumFinEquiv_apply_left, MN', Fin.addCases_left] using
-        (Rvec i).1.isHermitian_toMatrix
+        (Rvec i).val.isHermitian_toMatrix
     · simpa [finSumFinEquiv_apply_right, MN', Fin.addCases_right] using
-        (bK β).1.1.isHermitian_toMatrix
+        (bK β).val.val.isHermitian_toMatrix
   have hRegMN' := isRegular_shadowDualTuple Htilde TtildeM Rvec hRvec bK Zstar hZstar_mem hZstar_pd
   have hMN'_inj : Function.Injective (Matrix.lmiHermCLM MN' hMN') := fun y₁ y₂ hy ↦ by
     have hpos : y₁ - y₂ ∈ ProperCone.spectrahedralCone MN' hMN' := by

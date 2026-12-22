@@ -215,8 +215,8 @@ theorem addIrreducible_coe_iff (x : F) : AddIrreducible (x : M) ↔ AddIrreducib
   simp only [addIrreducible_iff, hF.isAddUnit_coe_iff]
   refine and_congr_right fun _ ↦ ⟨fun h a b hab ↦ ?_, fun h a b hab ↦ ?_⟩
   · simpa only [hF.isAddUnit_coe_iff] using h (congrArg Subtype.val hab)
-  · have haF : a ∈ F := (hF (hab ▸ x.2)).1
-    have hbF : b ∈ F := (hF (hab ▸ x.2)).2
+  · have haF : a ∈ F := (hF (hab ▸ x.property)).1
+    have hbF : b ∈ F := (hF (hab ▸ x.property)).2
     simpa only [← hF.isAddUnit_coe_iff] using h (a := ⟨a, haF⟩) (b := ⟨b, hbF⟩) (Subtype.ext hab)
 
 include hF in
@@ -297,7 +297,7 @@ theorem map_subtype_hilbertBasis [Subsingleton (AddUnits M)] [AddMonoid.FG M]
   rw [Finset.mem_map, Finset.mem_filter]
   constructor
   · rintro ⟨x, hx, rfl⟩
-    exact ⟨(hF.mem_hilbertBasis_iff).mp hx, x.2⟩
+    exact ⟨(hF.mem_hilbertBasis_iff).mp hx, x.property⟩
   · rintro ⟨hpM, hpF⟩
     exact ⟨⟨p, hpF⟩, (hF.mem_hilbertBasis_iff).mpr hpM, rfl⟩
 
@@ -659,7 +659,7 @@ theorem dim_lt_of_lt {F G : AddSubmonoid M} (hF : F.AddSaturated) (hlt : F < G) 
       rw [hq, mul_comm]
     have hbi : coeffs i • bTop i ∈ N := by
       rw [← Submodule.smithNormalFormBotBasis_def bG hN_rank i]
-      exact (bBot i).2
+      exact (bBot i).property
     rw [smul_comm, hK_eq, mul_smul]
     exact N.smul_mem (bTop.repr z i) (N.smul_mem q hbi)
   let k : ℕ := K.natAbs
@@ -682,7 +682,7 @@ theorem dim_lt_of_lt {F G : AddSubmonoid M} (hF : F.AddSaturated) (hlt : F < G) 
     apply GrothendieckAddGroup.of_injective
     rw [map_add, ← hu, sub_add_cancel]
   have h_eqM : k • g + (b : M) = (a : M) := congrArg Subtype.val h_eqG
-  have hkgF : k • g ∈ F := (hF (h_eqM.symm ▸ a.2)).1
+  have hkgF : k • g ∈ F := (hF (h_eqM.symm ▸ a.property)).1
   have hk_split : g + (k - 1) • g = k • g := by
     rw [← succ_nsmul', Nat.sub_add_cancel hk_pos]
   exact (hF (hk_split.symm ▸ hkgF)).1
@@ -865,7 +865,7 @@ theorem nodup_natProdFaces :
 theorem dim_natProdBotFace : AffineAddMonoid.dim natProdBotFace = 0 := by
   rw [AffineAddMonoid.dim_eq_zero_iff_subsingleton]
   exact ⟨fun x y ↦ Subtype.ext <|
-    (mem_natProdBotFace_iff.mp x.2).trans (mem_natProdBotFace_iff.mp y.2).symm⟩
+    (mem_natProdBotFace_iff.mp x.property).trans (mem_natProdBotFace_iff.mp y.property).symm⟩
 
 /-- The top face `natProdTopFace` of `ℕ × ℕ` has Grothendieck dimension `2`. -/
 theorem dim_natProdTopFace : AffineAddMonoid.dim natProdTopFace = 2 := by
@@ -935,10 +935,10 @@ theorem dim_closure_two_nat :
     { toFun := fun n ↦ ⟨2 * n, by
         rw [mem_closure_singleton]
         exact ⟨n, by rw [smul_eq_mul, mul_comm]⟩⟩
-      invFun := fun x ↦ x.1 / 2
+      invFun := fun x ↦ x.val / 2
       left_inv := fun n ↦ Nat.mul_div_right n (by decide)
       right_inv := fun x ↦ Subtype.ext <| by
-        obtain ⟨n, hn⟩ := mem_closure_singleton.mp x.2
+        obtain ⟨n, hn⟩ := mem_closure_singleton.mp x.property
         dsimp only
         rw [← hn, smul_eq_mul]
         omega

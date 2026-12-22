@@ -32,6 +32,12 @@ and negative ($\mathrm{id}_{\ell_1}$) membership witnesses.
   $(\mathcal{R}, \|\cdot\|)$.
 * `ContinuousLinearMap.rosenthalIdeal_id_complex_mem`,
   `ContinuousLinearMap.rosenthalIdeal_id_lp_one_notMem`: positive and negative witnesses.
+
+## References
+
+* M. G. Cabrera-Padilla, A. Jiménez-Vargas, D. Ruiz-Casternado, *On composition ideals and dual
+  ideals of bounded holomorphic mappings*, arXiv:2209.02956 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

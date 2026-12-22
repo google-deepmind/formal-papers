@@ -488,15 +488,15 @@ theorem coe_sdiff_dense {X : C} (S T : (dense (C := C)).ClosedSieve X) :
 Boolean algebra `Heyting.Regular (Sieve X)` of double-negation-invariant sieves `{S // Sᶜᶜ = S}`. -/
 def denseOrderIsoRegular (X : C) :
     (dense (C := C)).ClosedSieve X ≃o Heyting.Regular (Sieve X) where
-  toFun S := ⟨S.1, dense_isClosed_iff.1 S.2⟩
-  invFun R := ⟨R.1, dense_isClosed_iff.2 R.2.eq⟩
+  toFun S := ⟨S.val, dense_isClosed_iff.1 S.property⟩
+  invFun R := ⟨R.val, dense_isClosed_iff.2 R.property.eq⟩
   left_inv _ := ext rfl
   right_inv _ := Heyting.Regular.coe_injective rfl
   map_rel_iff' := Iff.rfl
 
 /-- Definitional expansion of `ClosedSieve.denseOrderIsoRegular`. -/
 theorem denseOrderIsoRegular_def (X : C) :
-    ⇑(denseOrderIsoRegular (C := C) X) = fun S ↦ ⟨S.1, dense_isClosed_iff.1 S.2⟩ := rfl
+    ⇑(denseOrderIsoRegular (C := C) X) = fun S ↦ ⟨S.val, dense_isClosed_iff.1 S.property⟩ := rfl
 
 /-- Underlying sieve of `ClosedSieve.denseOrderIsoRegular X S`. -/
 @[simp, grind =]

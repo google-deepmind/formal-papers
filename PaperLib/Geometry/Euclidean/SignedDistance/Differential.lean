@@ -51,6 +51,12 @@ Tangential differential calculus on level sets of signed-distance functions in
   `EuclideanGeometry.sphereGeodesicDist_planarPolarPoint_one_eq_circle_geodesicDist`,
   `EuclideanGeometry.sphereGeodesicDist_planarPolarPoint_wrap_around_ne`: spherical and circular
   intrinsic geodesic distance formulas and wrap-around witness.
+
+## References
+
+* Wenbin Li, Kangzhi Wang, Tingting Fan, *A stochastic gradient descent approach with
+  partitioned-truncated singular value decomposition for large-scale inverse problems of
+  magnetic modulus data*, arXiv:2201.03964 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

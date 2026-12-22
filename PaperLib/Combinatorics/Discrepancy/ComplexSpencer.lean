@@ -57,6 +57,12 @@ Parseval lower bounds for complex Hadamard matrices (`Matrix.IsHadamard`).
 - `Discrepancy.sum_norm_sq_eq_hadamard_complex`,
   `Discrepancy.hadamard_complex_discrepancy_ge_sqrt`: Parseval identity and $\sqrt{n}$ Hadamard
   discrepancy lower bound.
+
+## References
+
+* Tomasz Kobos, Marin Varivoda, *A Complex Analogue of Spencer's Six Standard Deviations Theorem
+  and the Complex Banach-Mazur Distance*, arXiv:2602.12868 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

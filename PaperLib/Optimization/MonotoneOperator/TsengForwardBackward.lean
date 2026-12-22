@@ -25,6 +25,12 @@ for relative-error stopping criteria.
   `tseng_relative_error_of_log_le`, `tseng_relative_error_ceil`.
 - Witnesses: `exists_nontrivial_tseng_contraction_and_relative_error`,
   `tseng_not_terminate_of_sigmaHat_zero`.
+
+## References
+
+* M. Marques Alves, João M. Pereira, Benar F. Svaiter, *A search-free $O(1/k^{3/2})$ homotopy
+  inexact proximal-Newton extragradient algorithm for monotone variational inequalities*,
+  arXiv:2308.05887 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

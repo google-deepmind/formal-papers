@@ -37,6 +37,12 @@ Ayaseh–Ranjbari (*Bornological locally convex cones*, 2014).
   `ConvexCone.UcConeSpace.completeSpace`:
   the Banach space wrapper induced by the uc-cone gauge on a separated, sequentially symmetrically
   complete real vector-space uc-cone.
+
+## References
+
+* Jafar Mohammadpour, Abbas Najati, Iz-iddine EL-Fassi, *Hyers-Ulam Type Stability of the
+  Pexiderized Cauchy Functional Equation in Locally Convex Cones*, arXiv:2504.07546 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 public section

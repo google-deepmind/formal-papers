@@ -100,7 +100,7 @@ variable {K L : Type*} [Field K] [Field L]
 
 /-- Coercion of a valuation place `ValuationPlace K L` to a function `K → WithTop L`. -/
 instance instCoeFun : CoeFun (ValuationPlace K L) (fun _ ↦ K → WithTop L) where
-  coe φ := φ.1
+  coe φ := φ.val
 
 /-- Constructs a bundled `ValuationPlace K L` from a map `φ : K → WithTop L` and a proof of
 `IsValuationPlace φ`. -/
@@ -132,22 +132,22 @@ theorem ext {φ₁ φ₂ : ValuationPlace K L} (h : ∀ x : K, φ₁ x = φ₂ x
 
 /-- Every bundled `φ : ValuationPlace K L` satisfies `IsValuationPlace`. -/
 theorem isValuationPlace (φ : ValuationPlace K L) : IsValuationPlace (φ : K → WithTop L) :=
-  φ.2
+  φ.property
 
 /-- Every valuation place sends $1$ to $1$. -/
 @[simp, grind =]
 theorem map_one (φ : ValuationPlace K L) : φ 1 = 1 :=
-  φ.2.1
+  φ.property.1
 
 /-- Additivity of a valuation place on elements with finite values `(a : L)` and `(b : L)`. -/
 theorem map_add_of_eq_coe (φ : ValuationPlace K L) {x y : K} {a b : L}
     (hx : φ x = a) (hy : φ y = b) : φ (x + y) = (a + b : L) :=
-  (φ.2.2.1 x y a b hx hy).1
+  (φ.property.2.1 x y a b hx hy).1
 
 /-- Multiplicativity of a valuation place on elements with finite values `(a : L)` and `(b : L)`. -/
 theorem map_mul_of_eq_coe (φ : ValuationPlace K L) {x y : K} {a b : L}
     (hx : φ x = a) (hy : φ y = b) : φ (x * y) = (a * b : L) :=
-  (φ.2.2.1 x y a b hx hy).2
+  (φ.property.2.1 x y a b hx hy).2
 
 /-- Additivity $\varphi(x + y) = \varphi(x) + \varphi(y)$ whenever $\varphi(x) \ne \infty$ and
 $\varphi(y) \ne \infty$. -/
@@ -168,11 +168,11 @@ theorem map_mul_of_ne_top (φ : ValuationPlace K L) {x y : K}
 
 /-- Any element sent to $\infty$ by a valuation place is nonzero. -/
 theorem ne_zero_of_eq_top (φ : ValuationPlace K L) {x : K} (hx : φ x = ⊤) : x ≠ 0 :=
-  (φ.2.2.2 x hx).1
+  (φ.property.2.2 x hx).1
 
 /-- Any element sent to $\infty$ by a valuation place has inverse mapped to $0$. -/
 theorem map_inv_of_eq_top (φ : ValuationPlace K L) {x : K} (hx : φ x = ⊤) : φ x⁻¹ = 0 :=
-  (φ.2.2.2 x hx).2
+  (φ.property.2.2 x hx).2
 
 /-- Every valuation place sends $0$ to $0$. -/
 @[simp, grind =]
@@ -532,9 +532,9 @@ theorem valuationSubring_ofLocalHom (A : ValuationSubring K) (f : A →+* L) [Is
 theorem ringHom_ofLocalHom_apply (A : ValuationSubring K) (f : A →+* L) [IsLocalHom f]
     (x : (ofLocalHom A f).valuationSubring) :
     (ofLocalHom A f).ringHom x =
-      f ⟨x.1, (SetLike.ext_iff.mp (valuationSubring_ofLocalHom A f) x.1).mp x.2⟩ := by
+      f ⟨x.val, (SetLike.ext_iff.mp (valuationSubring_ofLocalHom A f) x.val).mp x.property⟩ := by
   apply WithTop.coe_injective
-  have hx : x.1 ∈ A := (SetLike.ext_iff.mp (valuationSubring_ofLocalHom A f) x.1).mp x.2
+  have hx : x.val ∈ A := (SetLike.ext_iff.mp (valuationSubring_ofLocalHom A f) x.val).mp x.property
   rw [coe_ringHom_apply, ofLocalHom_apply_of_mem A f hx]
 
 /-- Reconstructing a valuation place from its valuation subring and restriction recovers
@@ -551,7 +551,7 @@ theorem ofLocalHom_ringHom (φ : ValuationPlace K L) :
 
 private lemma sigma_ofLocalHom_right_inv {A B : ValuationSubring K}
     (hB : B = A) (g : B →+* L) (hg : IsLocalHom g) (f : A →+* L) (hf : IsLocalHom f)
-    (hfg : ∀ x : B, g x = f ⟨x.1, hB ▸ x.2⟩) :
+    (hfg : ∀ x : B, g x = f ⟨x.val, hB ▸ x.property⟩) :
     (⟨B, ⟨g, hg⟩⟩ : Σ C : ValuationSubring K, { h : C →+* L // IsLocalHom h }) =
       ⟨A, ⟨f, hf⟩⟩ := by
   subst hB
@@ -566,8 +566,8 @@ noncomputable def equivSigmaLocalHom :
     ValuationPlace K L ≃ Σ A : ValuationSubring K, { f : A →+* L // IsLocalHom f } where
   toFun φ := ⟨φ.valuationSubring, ⟨φ.ringHom, inferInstance⟩⟩
   invFun p :=
-    let _ : IsLocalHom p.2.1 := p.2.2
-    ofLocalHom p.1 p.2.1
+    let _ : IsLocalHom p.2.val := p.2.property
+    ofLocalHom p.1 p.2.val
   left_inv φ := ofLocalHom_ringHom φ
   right_inv := by
     rintro ⟨A, ⟨f, hf⟩⟩
@@ -682,7 +682,7 @@ theorem isEquiv_residuePlace (φ : ValuationPlace K L) :
 $\varphi : K \to L \cup \{\infty\}$ and $\psi : L \to M \cup \{\infty\}$, sending $x \in K$ to
 $\infty$ if $\varphi(x) = \infty$ and to $\psi(y)$ if $\varphi(x) = y \in L$. -/
 def comp (ψ : ValuationPlace L M) (φ : ValuationPlace K L) : ValuationPlace K M :=
-  mk (fun x ↦ WithTop.recTopCoe (C := fun _ ↦ WithTop M) ⊤ ψ (φ x))
+  mk (fun x ↦ WithTop.recTopCoe (motive := fun _ ↦ WithTop M) ⊤ ψ (φ x))
     ⟨by
       dsimp only
       rw [φ.map_one, ← WithTop.coe_one, WithTop.recTopCoe_coe, ψ.map_one],
@@ -722,7 +722,7 @@ def comp (ψ : ValuationPlace L M) (φ : ValuationPlace K L) : ValuationPlace K 
 /-- Definitional piecewise formula for `ValuationPlace.comp`. -/
 theorem comp_def (ψ : ValuationPlace L M) (φ : ValuationPlace K L) (x : K) :
     ψ.comp φ x = match φ x with | ⊤ => ⊤ | (y : L) => ψ y := by
-  change WithTop.recTopCoe (C := fun _ ↦ WithTop M) ⊤ ψ (φ x) = _
+  change WithTop.recTopCoe (motive := fun _ ↦ WithTop M) ⊤ ψ (φ x) = _
   cases φ x using WithTop.recTopCoe <;> rfl
 
 /-- Agreement of `ValuationPlace.comp` with `Option.bind (φ x) ψ`. -/

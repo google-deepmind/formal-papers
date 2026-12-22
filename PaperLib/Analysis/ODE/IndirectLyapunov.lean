@@ -65,6 +65,12 @@ the Horváth–Smith nonnegative-orthant positive invariance theorem for autonom
 * `ODE.indirectLyapunov_hurwitz_inward_witness`,
   `ODE.indirectLyapunov_unstable_witnesses`,
   `ODE.not_isPositivelyInvariant_nonnegOrthant_witness`.
+
+## References
+
+* Manh Tuan Hoang, *A generalized nonstandard finite difference method for a class of autonomous
+  dynamical systems and its applications*, arXiv:2311.15641 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

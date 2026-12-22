@@ -74,6 +74,11 @@ reindexing, followed by Brewbaker's bijective Stirling-number enumeration formul
   `Matrix.lonesumCount_zero_left`, `Matrix.lonesumCount_zero_right`,
   `Matrix.lonesumCount_one_left`, `Matrix.lonesumCount_two_two`,
   `Matrix.lonesumCount_three_three`
+
+## References
+
+* Peter J. Cameron, C. A. Glass, Kamilla Rekvényi, R. U. Schumacher, *Acyclic orientations and
+  poly-Bernoulli numbers*, arXiv:1412.3685 (2014) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -296,41 +301,41 @@ theorem isLonesum_reindex_iff [Fintype α] [Fintype β] [Fintype α'] [Fintype �
 @[expose]
 def lonesumTransposeEquiv [Fintype α] [Fintype β] :
     {A : Matrix α β ℕ // A.IsLonesum} ≃ {A : Matrix β α ℕ // A.IsLonesum} where
-  toFun A := ⟨A.1ᵀ, A.2.transpose⟩
-  invFun A := ⟨A.1ᵀ, A.2.transpose⟩
-  left_inv A := Subtype.ext (transpose_transpose A.1)
-  right_inv A := Subtype.ext (transpose_transpose A.1)
+  toFun A := ⟨A.valᵀ, A.property.transpose⟩
+  invFun A := ⟨A.valᵀ, A.property.transpose⟩
+  left_inv A := Subtype.ext (transpose_transpose A.val)
+  right_inv A := Subtype.ext (transpose_transpose A.val)
 
 @[simp, grind =]
 lemma coe_lonesumTransposeEquiv [Fintype α] [Fintype β]
     (A : {A : Matrix α β ℕ // A.IsLonesum}) :
-    (lonesumTransposeEquiv A : Matrix β α ℕ) = A.1ᵀ := rfl
+    (lonesumTransposeEquiv A : Matrix β α ℕ) = A.valᵀ := rfl
 
 @[simp, grind =]
 lemma coe_lonesumTransposeEquiv_symm [Fintype α] [Fintype β]
     (A : {A : Matrix β α ℕ // A.IsLonesum}) :
-    (lonesumTransposeEquiv.symm A : Matrix α β ℕ) = A.1ᵀ := rfl
+    (lonesumTransposeEquiv.symm A : Matrix α β ℕ) = A.valᵀ := rfl
 
 /-- Canonical bijection on subtypes of lonesum matrices induced by row and column equivalences. -/
 @[expose]
 def lonesumSubmatrixEquiv [Fintype α] [Fintype β] [Fintype α'] [Fintype β']
     (e₁ : α' ≃ α) (e₂ : β' ≃ β) :
     {A : Matrix α β ℕ // A.IsLonesum} ≃ {A : Matrix α' β' ℕ // A.IsLonesum} where
-  toFun A := ⟨A.1.submatrix e₁ e₂, (isLonesum_submatrix_equiv_iff e₁ e₂).mpr A.2⟩
-  invFun A := ⟨A.1.submatrix e₁.symm e₂.symm,
-    (isLonesum_submatrix_equiv_iff e₁.symm e₂.symm).mpr A.2⟩
+  toFun A := ⟨A.val.submatrix e₁ e₂, (isLonesum_submatrix_equiv_iff e₁ e₂).mpr A.property⟩
+  invFun A := ⟨A.val.submatrix e₁.symm e₂.symm,
+    (isLonesum_submatrix_equiv_iff e₁.symm e₂.symm).mpr A.property⟩
   left_inv A := by ext i j; simp
   right_inv A := by ext i j; simp
 
 @[simp, grind =]
 lemma coe_lonesumSubmatrixEquiv [Fintype α] [Fintype β] [Fintype α'] [Fintype β']
     (e₁ : α' ≃ α) (e₂ : β' ≃ β) (A : {A : Matrix α β ℕ // A.IsLonesum}) :
-    (lonesumSubmatrixEquiv e₁ e₂ A : Matrix α' β' ℕ) = A.1.submatrix e₁ e₂ := rfl
+    (lonesumSubmatrixEquiv e₁ e₂ A : Matrix α' β' ℕ) = A.val.submatrix e₁ e₂ := rfl
 
 @[simp, grind =]
 lemma coe_lonesumSubmatrixEquiv_symm [Fintype α] [Fintype β] [Fintype α'] [Fintype β']
     (e₁ : α' ≃ α) (e₂ : β' ≃ β) (A : {A : Matrix α' β' ℕ // A.IsLonesum}) :
-    ((lonesumSubmatrixEquiv e₁ e₂).symm A : Matrix α β ℕ) = A.1.submatrix e₁.symm e₂.symm := rfl
+    ((lonesumSubmatrixEquiv e₁ e₂).symm A : Matrix α β ℕ) = A.val.submatrix e₁.symm e₂.symm := rfl
 
 /-- No Ferrers matrix contains an alternating `2 × 2` submatrix. -/
 theorem not_hasAlternatingTwoByTwo_ferrersMatrix (m : ℕ) {n : ℕ} (c : Fin n → ℕ) :
@@ -400,11 +405,11 @@ theorem IsLonesum.not_hasAlternatingTwoByTwo {α β : Type*} [Fintype α] [Finty
   simp [B, h11] at hcontra
 
 private lemma card_filter_fin_lt_of_le {m k : ℕ} (hk : k ≤ m) :
-    (univ.filter fun i : Fin m ↦ i.1 < k).card = k := by
-  have hbij : (univ.filter fun i : Fin m ↦ i.1 < k) = univ.map (Fin.castLEEmb hk) := by
+    (univ.filter fun i : Fin m ↦ i.val < k).card = k := by
+  have hbij : (univ.filter fun i : Fin m ↦ i.val < k) = univ.map (Fin.castLEEmb hk) := by
     ext i
     simp only [mem_filter, mem_univ, true_and, mem_map, Fin.castLEEmb_apply]
-    exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+    exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
   rw [hbij, card_map, card_fin]
 
 /-- **Ferrers normal form for alternating-free `{0, 1}`-matrices**: if
@@ -429,17 +434,17 @@ theorem eq_ferrersMatrix_of_antitone_rowSum_not_hasAlternatingTwoByTwo {m n : �
   ext i j; rw [ferrersMatrix_apply]
   rcases hA i j with hij0 | hij1
   · rw [hij0]; symm; rw [ite_eq_right_iff]; intro hlt
-    have hle : A.colSum j ≤ i.1 := (sum_le_sum (s := univ) (g := fun t : Fin m ↦
-      if t.1 < i.1 then 1 else 0) fun t _ ↦ by
+    have hle : A.colSum j ≤ i.val := (sum_le_sum (s := univ) (g := fun t : Fin m ↦
+      if t.val < i.val then 1 else 0) fun t _ ↦ by
         split_ifs with hti
         · exact (isZeroOneValued_nat_iff_le_one A).mp hA t j
         · have h0 : A t j ≤ A i j := hcol_anti j (Fin.le_def.mpr (Nat.le_of_not_lt hti)); omega
-      ).trans_eq ((sum_boole (s := univ) (p := fun t : Fin m ↦ t.1 < i.1)).trans
-        (card_filter_fin_lt_of_le (Nat.le_of_lt i.2)))
+      ).trans_eq ((sum_boole (s := univ) (p := fun t : Fin m ↦ t.val < i.val)).trans
+        (card_filter_fin_lt_of_le (Nat.le_of_lt i.isLt)))
     omega
   · rw [hij1]; symm; rw [ite_eq_left_iff]; intro hge
-    have hgt : i.1 + 1 ≤ A.colSum j := ((card_filter_fin_lt_of_le i.2).symm.trans
-      (sum_boole (s := univ) (p := fun t : Fin m ↦ t.1 < i.1 + 1)).symm).trans_le
+    have hgt : i.val + 1 ≤ A.colSum j := ((card_filter_fin_lt_of_le i.isLt).symm.trans
+      (sum_boole (s := univ) (p := fun t : Fin m ↦ t.val < i.val + 1)).symm).trans_le
       (sum_le_sum fun t _ ↦ by
         split_ifs with hti
         · have h1 : A i j ≤ A t j := hcol_anti j (Fin.le_def.mpr (Nat.le_of_lt_succ hti)); omega
@@ -531,19 +536,19 @@ instance decidableIsLonesum [Fintype α] [Fintype β] (A : Matrix α β ℕ) :
 /-- Canonical bijection between `{0, 1}`-valued `ℕ`-matrices and `Bool`-valued matrices. -/
 @[expose]
 def zeroOneMatrixEquivBool : {A : Matrix α β ℕ // A.IsZeroOneValued} ≃ Matrix α β Bool where
-  toFun A := Matrix.of fun i j ↦ decide (A.1 i j = 1)
+  toFun A := Matrix.of fun i j ↦ decide (A.val i j = 1)
   invFun B := ⟨Matrix.of fun i j ↦ if B i j then 1 else 0,
     fun i j ↦ by simp only [of_apply]; by_cases h : B i j <;> simp [h]⟩
   left_inv A := by
     ext i j
-    rcases A.2 i j with h | h <;> simp [h]
+    rcases A.property i j with h | h <;> simp [h]
   right_inv B := by
     ext i j
     by_cases h : B i j <;> simp [h]
 
 @[simp, grind =]
 lemma zeroOneMatrixEquivBool_apply (A : {A : Matrix α β ℕ // A.IsZeroOneValued}) (i : α) (j : β) :
-    zeroOneMatrixEquivBool A i j = decide (A.1 i j = 1) := rfl
+    zeroOneMatrixEquivBool A i j = decide (A.val i j = 1) := rfl
 
 @[simp, grind =]
 lemma coe_zeroOneMatrixEquivBool_symm (B : Matrix α β Bool) (i : α) (j : β) :
@@ -573,33 +578,33 @@ theorem card_isZeroOneValued [Fintype α] [Fintype β] :
 @[expose]
 def lonesumToZeroOneEmb [Fintype α] [Fintype β] :
     {A : Matrix α β ℕ // A.IsLonesum} ↪ {A : Matrix α β ℕ // A.IsZeroOneValued} where
-  toFun A := ⟨A.1, A.2.isZeroOneValued⟩
+  toFun A := ⟨A.val, A.property.isZeroOneValued⟩
   inj' _ _ h := Subtype.ext (by simpa using congrArg Subtype.val h)
 
 @[simp, grind =]
 lemma coe_lonesumToZeroOneEmb [Fintype α] [Fintype β]
     (A : {A : Matrix α β ℕ // A.IsLonesum}) :
-    (lonesumToZeroOneEmb A : Matrix α β ℕ) = A.1 := rfl
+    (lonesumToZeroOneEmb A : Matrix α β ℕ) = A.val := rfl
 
 /-- Canonical bijection between lonesum matrices and alternating-free `{0, 1}`-valued matrices. -/
 @[expose]
 def lonesumEquivZeroOneSubtype [Fintype α] [Fintype β] :
     {A : Matrix α β ℕ // A.IsLonesum} ≃
-      {A : {A : Matrix α β ℕ // A.IsZeroOneValued} // ¬ A.1.HasAlternatingTwoByTwo} where
-  toFun A := ⟨⟨A.1, A.2.isZeroOneValued⟩, A.2.not_hasAlternatingTwoByTwo⟩
-  invFun A := ⟨A.1.1, A.1.2.isLonesum_iff.mpr A.2⟩
+      {A : {A : Matrix α β ℕ // A.IsZeroOneValued} // ¬ A.val.HasAlternatingTwoByTwo} where
+  toFun A := ⟨⟨A.val, A.property.isZeroOneValued⟩, A.property.not_hasAlternatingTwoByTwo⟩
+  invFun A := ⟨A.val.val, A.val.property.isLonesum_iff.mpr A.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp, grind =]
 lemma coe_lonesumEquivZeroOneSubtype [Fintype α] [Fintype β]
     (A : {A : Matrix α β ℕ // A.IsLonesum}) :
-    ((lonesumEquivZeroOneSubtype A).1 : Matrix α β ℕ) = A.1 := rfl
+    ((lonesumEquivZeroOneSubtype A).val : Matrix α β ℕ) = A.val := rfl
 
 @[simp, grind =]
 lemma coe_lonesumEquivZeroOneSubtype_symm [Fintype α] [Fintype β]
-    (A : {A : {A : Matrix α β ℕ // A.IsZeroOneValued} // ¬ A.1.HasAlternatingTwoByTwo}) :
-    (lonesumEquivZeroOneSubtype.symm A : Matrix α β ℕ) = A.1.1 := rfl
+    (A : {A : {A : Matrix α β ℕ // A.IsZeroOneValued} // ¬ A.val.HasAlternatingTwoByTwo}) :
+    (lonesumEquivZeroOneSubtype.symm A : Matrix α β ℕ) = A.val.val := rfl
 
 /-- Noncomputable `Fintype` structure on the subtype of lonesum matrices over `[Fintype α]` and
 `[Fintype β]`. -/
@@ -607,7 +612,7 @@ noncomputable instance instFintypeSubtypeIsLonesum [Fintype α] [Fintype β] :
     Fintype {A : Matrix α β ℕ // A.IsLonesum} := by
   classical
   exact Fintype.ofEquiv
-    {A : {A : Matrix α β ℕ // A.IsZeroOneValued} // ¬ A.1.HasAlternatingTwoByTwo}
+    {A : {A : Matrix α β ℕ // A.IsZeroOneValued} // ¬ A.val.HasAlternatingTwoByTwo}
     lonesumEquivZeroOneSubtype.symm
 
 /-- The subtype of lonesum matrices on finite index types is finite. -/
@@ -691,10 +696,12 @@ theorem card_isLonesum_fin2 :
     simpa [u₁, u₂] using congr_fun (congr_fun (congrArg Subtype.val h) 0) 0
   have heq : {A : Matrix (Fin 2) (Fin 2) ℕ // A.IsLonesum} ≃
       {u : {A : Matrix (Fin 2) (Fin 2) ℕ // A.IsZeroOneValued} // u ≠ u₁ ∧ u ≠ u₂} :=
-    ⟨fun A ↦ ⟨⟨A.1, A.2.1⟩, fun h ↦ (isLonesum_fin2_iff.mp A.2).2.1 (congrArg Subtype.val h),
-        fun h ↦ (isLonesum_fin2_iff.mp A.2).2.2 (congrArg Subtype.val h)⟩,
-      fun u ↦ ⟨u.1.1, isLonesum_fin2_iff.mpr ⟨u.1.2, fun h ↦ u.2.1 (Subtype.ext h),
-        fun h ↦ u.2.2 (Subtype.ext h)⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun A ↦ ⟨⟨A.val, A.property.1⟩, fun h ↦ (isLonesum_fin2_iff.mp A.property).2.1
+        (congrArg Subtype.val h),
+        fun h ↦ (isLonesum_fin2_iff.mp A.property).2.2 (congrArg Subtype.val h)⟩,
+      fun u ↦ ⟨u.val.val, isLonesum_fin2_iff.mpr ⟨u.val.property, fun h ↦ u.property.1
+          (Subtype.ext h),
+        fun h ↦ u.property.2 (Subtype.ext h)⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [Fintype.card_congr heq, Fintype.card_subtype,
     show (univ.filter fun u : {A : Matrix (Fin 2) (Fin 2) ℕ // A.IsZeroOneValued} ↦
       u ≠ u₁ ∧ u ≠ u₂) = univ \ {u₁, u₂} by ext; simp [not_or],
@@ -713,11 +720,11 @@ private abbrev PointedSurj (γ : Type*) (j : ℕ) : Type _ :=
 
 private def pointedSurjEquiv (γ : Type*) (j : ℕ) :
     Fin (j + 1) × PointedSurj γ j ≃ {h : Option γ → Fin (j + 1) // Function.Surjective h} where
-  toFun p := ⟨Equiv.swap 0 p.1 ∘ p.2.1, (Equiv.swap 0 p.1).surjective.comp p.2.2.1⟩
-  invFun h := ⟨h.1 none, ⟨Equiv.swap 0 (h.1 none) ∘ h.1,
-    (Equiv.swap 0 (h.1 none)).surjective.comp h.2, by simp⟩⟩
+  toFun p := ⟨Equiv.swap 0 p.1 ∘ p.2.val, (Equiv.swap 0 p.1).surjective.comp p.2.property.1⟩
+  invFun h := ⟨h.val none, ⟨Equiv.swap 0 (h.val none) ∘ h.val,
+    (Equiv.swap 0 (h.val none)).surjective.comp h.property, by simp⟩⟩
   left_inv p := by
-    have hc : Equiv.swap 0 p.1 (p.2.1 none) = p.1 := by simp [p.2.2.2]
+    have hc : Equiv.swap 0 p.1 (p.2.val none) = p.1 := by simp [p.2.property.2]
     exact Prod.ext hc (Subtype.ext (funext fun x ↦ by simp [Function.comp_apply, hc]))
   right_inv h := Subtype.ext (funext fun x ↦ by simp)
 
@@ -732,7 +739,7 @@ private lemma card_pointedSurj (γ : Type*) [Fintype γ] (j : ℕ) [Fintype (Poi
 
 private def staircaseMatrix {α β : Type*} (j : ℕ)
     (f : Option α → Fin (j + 1)) (g : Option β → Fin (j + 1)) : Matrix α β ℕ :=
-  Matrix.of fun a b ↦ if j + 1 ≤ (f (some a)).1 + (g (some b)).1 then 1 else 0
+  Matrix.of fun a b ↦ if j + 1 ≤ (f (some a)).val + (g (some b)).val then 1 else 0
 
 private lemma isLonesum_staircaseMatrix {α β : Type*} [Fintype α] [Fintype β] (j : ℕ)
     (f : Option α → Fin (j + 1)) (g : Option β → Fin (j + 1)) :
@@ -749,19 +756,19 @@ private lemma staircase_le_iff {α β : Type*} {j : ℕ} {f : Option α → Fin 
     f x₁ ≤ f x₂ ↔ ∀ b : β,
       x₁.elim 0 (staircaseMatrix j f g · b) ≤ x₂.elim 0 (staircaseMatrix j f g · b) := by
   have hext (x : Option α) (b : β) : x.elim 0 (staircaseMatrix j f g · b) =
-      if j + 1 ≤ (f x).1 + (g (some b)).1 then 1 else 0 := by
-    cases x with | none => have := (g (some b)).2; simp [hf0]; omega | some a => rfl
+      if j + 1 ≤ (f x).val + (g (some b)).val then 1 else 0 := by
+    cases x with | none => have := (g (some b)).isLt; simp [hf0]; omega | some a => rfl
   simp_rw [hext, Fin.le_def]; refine ⟨fun h b ↦ by split_ifs <;> omega, fun h ↦ ?_⟩
-  by_contra hlt; obtain ⟨y, hy⟩ := hg ⟨j + 1 - (f x₁).1, by have := (f x₂).2; omega⟩
-  have hyval : (g y).1 = j + 1 - (f x₁).1 := congrArg Fin.val hy
-  have hx1 := (f x₁).2
+  by_contra hlt; obtain ⟨y, hy⟩ := hg ⟨j + 1 - (f x₁).val, by have := (f x₂).isLt; omega⟩
+  have hyval : (g y).val = j + 1 - (f x₁).val := congrArg Fin.val hy
+  have hx1 := (f x₁).isLt
   cases y with
   | none => simp [hg0] at hyval; omega
   | some b => have hspec := h b; split_ifs at hspec <;> omega
 
 private lemma eq_of_surjective_fin_le_iff {X : Type*} {m₁ m₂ : ℕ} {f₁ : X → Fin m₁}
     {f₂ : X → Fin m₂} (hf₁ : Function.Surjective f₁) (hf₂ : Function.Surjective f₂)
-    (hle : ∀ x y, f₁ x ≤ f₁ y ↔ f₂ x ≤ f₂ y) : m₁ = m₂ ∧ ∀ x, (f₁ x).1 = (f₂ x).1 := by
+    (hle : ∀ x y, f₁ x ≤ f₁ y ↔ f₂ x ≤ f₂ y) : m₁ = m₂ ∧ ∀ x, (f₁ x).val = (f₂ x).val := by
   let s₁ := Function.surjInv hf₁; let s₂ := Function.surjInv hf₂
   have hs₁ (u : Fin m₁) : f₁ (s₁ u) = u := Function.surjInv_eq hf₁ u
   have hs₂ (v : Fin m₂) : f₂ (s₂ v) = v := Function.surjInv_eq hf₂ v
@@ -780,11 +787,11 @@ private lemma eq_of_surjective_fin_le_iff {X : Type*} {m₁ m₂ : ℕ} {f₁ : 
 private lemma exists_staircase_of_isLonesum {α β : Type*} [Fintype α] [Fintype β]
     (A : {A : Matrix α β ℕ // A.IsLonesum}) :
     ∃ p : Σ j : Fin (min (Fintype.card α) (Fintype.card β) + 1),
-        PointedSurj α j.1 × PointedSurj β j.1,
-      staircaseMatrix p.1.1 p.2.1.1 p.2.2.1 = A.1 := by
+        PointedSurj α j.val × PointedSurj β j.val,
+      staircaseMatrix p.1.val p.2.1.val p.2.2.val = A.val := by
   classical
-  obtain ⟨hA01, hno⟩ := isLonesum_iff_not_hasAlternatingTwoByTwo.mp A.2
-  let rowOpt : Option α → Finset β := fun x ↦ x.elim ∅ fun a ↦ univ.filter fun b ↦ A.1 a b = 1
+  obtain ⟨hA01, hno⟩ := isLonesum_iff_not_hasAlternatingTwoByTwo.mp A.property
+  let rowOpt : Option α → Finset β := fun x ↦ x.elim ∅ fun a ↦ univ.filter fun b ↦ A.val a b = 1
   let R₀ : Finset (Finset β) := univ.image rowOpt
   have hmem (x : Option α) : rowOpt x ∈ R₀ := mem_image_of_mem _ (mem_univ x)
   have hchain {S₁ S₂ : Finset β} (h₁ : S₁ ∈ R₀) (h₂ : S₂ ∈ R₀) : S₁ ⊆ S₂ ∨ S₂ ⊆ S₁ := by
@@ -834,7 +841,7 @@ private lemma exists_staircase_of_isLonesum {α β : Type*} [Fintype α] [Fintyp
   have hf0 : f none = 0 :=
     Fin.ext (card_eq_zero.mpr (filter_eq_empty_iff.mpr fun _ _ ↦ not_ssubset_empty _))
   have hf : Function.Surjective f := fun w ↦ by
-    obtain ⟨S, hS, hSw⟩ := mem_image.mp (hrk_img ▸ mem_range.mpr w.2)
+    obtain ⟨S, hS, hSw⟩ := mem_image.mp (hrk_img ▸ mem_range.mpr w.isLt)
     obtain ⟨x, -, rfl⟩ := mem_image.mp hS; exact ⟨x, Fin.ext hSw⟩
   have hv_lt (b : β) : #(R₀.filter fun T ↦ b ∈ T) < j₀ + 1 := by
     have h1 := card_le_card (s := R₀.filter fun T ↦ b ∈ T) (t := R₀.erase (rowOpt none))
@@ -846,11 +853,11 @@ private lemma exists_staircase_of_isLonesum {α β : Type*} [Fintype α] [Fintyp
   have hg : Function.Surjective g := fun w ↦ by
     rcases eq_or_ne w 0 with rfl | hw
     · exact ⟨none, rfl⟩
-    · have hw1 : 1 ≤ w.1 := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hw)
+    · have hw1 : 1 ≤ w.val := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hw)
       obtain ⟨Sk, hSk, hrk_k⟩ := mem_image.mp
-        (hrk_img ▸ mem_range.mpr (by omega : j₀ + 1 - w.1 < j₀ + 1))
+        (hrk_img ▸ mem_range.mpr (by omega : j₀ + 1 - w.val < j₀ + 1))
       obtain ⟨S', hS', hrk'⟩ := mem_image.mp
-        (hrk_img ▸ mem_range.mpr (by omega : j₀ - w.1 < j₀ + 1))
+        (hrk_img ▸ mem_range.mpr (by omega : j₀ - w.val < j₀ + 1))
       obtain ⟨b, hbk, hbk'⟩ := not_subset.mp fun h ↦ by have := (hrk_le hSk hS').mp h; omega
       have hfilt : R₀.filter (fun T ↦ b ∈ T) = R₀.filter (fun T ↦ Sk ⊆ T) := by
         ext T; simp only [mem_filter]
@@ -858,14 +865,14 @@ private lemma exists_staircase_of_isLonesum {α β : Type*} [Fintype α] [Fintyp
           by_contra hlt; exact hbk' (((hrk_le hT hS').mpr (by omega)) hbT))⟩,
           fun ⟨hT, hsub⟩ ↦ ⟨hT, hsub hbk⟩⟩
       refine ⟨some b, Fin.ext ?_⟩
-      simp only [g, Option.elim_some, hfilt]; have := hrk_add hSk; have := w.2; omega
+      simp only [g, Option.elim_some, hfilt]; have := hrk_add hSk; have := w.isLt; omega
   have hj₀ : j₀ < min (Fintype.card α) (Fintype.card β) + 1 := by
     have hα := Fintype.card_le_of_surjective f hf; have hβ := Fintype.card_le_of_surjective g hg
     simp only [Fintype.card_fin, Fintype.card_option] at hα hβ; omega
   have hg0 : g none = 0 := rfl
   refine ⟨⟨⟨j₀, hj₀⟩, ⟨f, hf, hf0⟩, ⟨g, hg, hg0⟩⟩, ?_⟩
   ext a b
-  change (if j₀ + 1 ≤ rk (rowOpt (some a)) + #(R₀.filter fun T ↦ b ∈ T) then 1 else 0) = A.1 a b
+  change (if j₀ + 1 ≤ rk (rowOpt (some a)) + #(R₀.filter fun T ↦ b ∈ T) then 1 else 0) = A.val a b
   have hSa : rowOpt (some a) ∈ R₀ := hmem (some a)
   have hadd := hrk_add hSa
   rcases hA01 a b with hab0 | hab1
@@ -896,19 +903,21 @@ theorem card_isLonesum {α β : Type*} [Fintype α] [Fintype β] :
           (Fintype.card β + 1).stirlingSecond (j + 1) := by
   classical
   let Φ : (Σ j : Fin (min (Fintype.card α) (Fintype.card β) + 1),
-      PointedSurj α j.1 × PointedSurj β j.1) → {A : Matrix α β ℕ // A.IsLonesum} :=
-    fun ⟨j, f, g⟩ ↦ ⟨staircaseMatrix j.1 f.1 g.1, isLonesum_staircaseMatrix j.1 f.1 g.1⟩
+      PointedSurj α j.val × PointedSurj β j.val) → {A : Matrix α β ℕ // A.IsLonesum} :=
+    fun ⟨j, f, g⟩ ↦ ⟨staircaseMatrix j.val f.val g.val, isLonesum_staircaseMatrix j.val f.val g.val⟩
   have hinj : Function.Injective Φ := by
     rintro ⟨j₁, f₁, g₁⟩ ⟨j₂, f₂, g₂⟩ hEq
-    have hM : staircaseMatrix j₁.1 f₁.1 g₁.1 = staircaseMatrix j₂.1 f₂.1 g₂.1 :=
+    have hM : staircaseMatrix j₁.val f₁.val g₁.val = staircaseMatrix j₂.val f₂.val g₂.val :=
       congrArg Subtype.val hEq
-    have hMT : staircaseMatrix j₁.1 g₁.1 f₁.1 = staircaseMatrix j₂.1 g₂.1 f₂.1 := by
+    have hMT : staircaseMatrix j₁.val g₁.val f₁.val = staircaseMatrix j₂.val g₂.val f₂.val := by
       ext b a; simpa [staircaseMatrix, add_comm] using congr_fun (congr_fun hM a) b
-    obtain ⟨hm, hf_eq⟩ := eq_of_surjective_fin_le_iff f₁.2.1 f₂.2.1 fun x y ↦ by
-      rw [staircase_le_iff f₁.2.2 g₁.2.1 g₁.2.2, staircase_le_iff f₂.2.2 g₂.2.1 g₂.2.2, hM]
-    obtain ⟨_, hg_eq⟩ := eq_of_surjective_fin_le_iff g₁.2.1 g₂.2.1 fun x y ↦ by
-      rw [staircase_le_iff g₁.2.2 f₁.2.1 f₁.2.2, staircase_le_iff g₂.2.2 f₂.2.1 f₂.2.2, hMT]
-    cases Fin.ext (by omega : j₁.1 = j₂.1)
+    obtain ⟨hm, hf_eq⟩ := eq_of_surjective_fin_le_iff f₁.property.1 f₂.property.1 fun x y ↦ by
+      rw [staircase_le_iff f₁.property.2 g₁.property.1 g₁.property.2, staircase_le_iff
+          f₂.property.2 g₂.property.1 g₂.property.2, hM]
+    obtain ⟨_, hg_eq⟩ := eq_of_surjective_fin_le_iff g₁.property.1 g₂.property.1 fun x y ↦ by
+      rw [staircase_le_iff g₁.property.2 f₁.property.1 f₁.property.2, staircase_le_iff
+          g₂.property.2 f₂.property.1 f₂.property.2, hMT]
+    cases Fin.ext (by omega : j₁.val = j₂.val)
     exact congrArg (Sigma.mk j₁) (Prod.ext (Subtype.ext (funext fun x ↦ Fin.ext (hf_eq x)))
       (Subtype.ext (funext fun y ↦ Fin.ext (hg_eq y))))
   have hsurj : Function.Surjective Φ := fun A ↦
@@ -956,7 +965,8 @@ theorem lonesumCount_zero_right (k : ℕ) : lonesumCount k 0 = 1 := by
 theorem lonesumCount_one_left (n : ℕ) : lonesumCount 1 n = 2 ^ n := by
   have heq : {A : Matrix (Fin 1) (Fin n) ℕ // A.IsLonesum} ≃
       {A : Matrix (Fin 1) (Fin n) ℕ // A.IsZeroOneValued} :=
-    ⟨fun A ↦ ⟨A.1, A.2.1⟩, fun A ↦ ⟨A.1, A.2.isLonesum_iff.mpr fun ⟨i₁, i₂, _, _, hi, _⟩ ↦
+    ⟨fun A ↦ ⟨A.val, A.property.1⟩, fun A ↦ ⟨A.val, A.property.isLonesum_iff.mpr fun ⟨i₁, i₂, _,
+        _, hi, _⟩ ↦
       hi (Subsingleton.elim i₁ i₂)⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   simpa [lonesumCount_def, card_isZeroOneValued] using Fintype.card_congr heq
 

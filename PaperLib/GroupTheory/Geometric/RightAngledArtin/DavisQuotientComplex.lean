@@ -8,7 +8,8 @@ public import
   PaperLib.RepresentationTheory.Homological.RelativeProjectivity.CohomologicalDimension
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 
-import TauCeti.GroupTheory.Coxeter.Parabolic
+import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
+import TauCeti.GroupTheory.Coxeter.Parabolic.Product
 
 /-!
 # Abstract Cube Complex Structure on `D_Γ / Λ`
@@ -45,6 +46,12 @@ positive witness on `cycleGraph 5`.
   `SimpleGraph.hasCohomDimLE_davisQuotientCubeComplex_of_hasCohomologicalDimensionLE`,
   `SimpleGraph.hasVirtualCohomologicalDimensionLE_racg_of_hasCohomologicalDimensionLE`.
 - **Witness**: `SimpleGraph.witness_davisQuotientCubeComplex_cycleGraph_five`.
+
+## References
+
+* Jean-Francois Lafont, Barry Minemyer, Gangotryi Sorcar, Matthew Stover, Joseph Wells, *High
+  dimensional hyperbolic Coxeter groups that virtually fiber*, arXiv:2502.12906 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,16 +99,16 @@ of Coxeter length `≤ 2 * Nat.card V`. -/
     obtain ⟨d, eσ, heσ⟩ := Γ.davisCubeComplex.hypercube_faces hσ
     have hinj := Γ.injOn_davisQuotientProj_davisCube htf hσ
     let e_proj : σ ≃ σ.image (Γ.davisQuotientProj Λ) :=
-      { toFun := fun x ↦ ⟨Γ.davisQuotientProj Λ x.1, Finset.mem_image_of_mem _ x.2⟩
+      { toFun := fun x ↦ ⟨Γ.davisQuotientProj Λ x.val, Finset.mem_image_of_mem _ x.property⟩
         invFun := fun q ↦
-          ⟨(Finset.mem_image.mp q.2).choose, (Finset.mem_image.mp q.2).choose_spec.1⟩
+          ⟨(Finset.mem_image.mp q.property).choose, (Finset.mem_image.mp q.property).choose_spec.1⟩
         left_inv := fun x ↦ Subtype.ext <| hinj
           (Finset.mem_image.mp (Finset.mem_image_of_mem
-            (Γ.davisQuotientProj Λ) x.2)).choose_spec.1
-          x.2
+            (Γ.davisQuotientProj Λ) x.property)).choose_spec.1
+          x.property
           (Finset.mem_image.mp (Finset.mem_image_of_mem
-            (Γ.davisQuotientProj Λ) x.2)).choose_spec.2
-        right_inv := fun q ↦ Subtype.ext (Finset.mem_image.mp q.2).choose_spec.2 }
+            (Γ.davisQuotientProj Λ) x.property)).choose_spec.2
+        right_inv := fun q ↦ Subtype.ext (Finset.mem_image.mp q.property).choose_spec.2 }
     let eτ : ↥(σ.image (Γ.davisQuotientProj Λ)) ≃ (Fin d → Bool) := e_proj.symm.trans eσ
     refine ⟨d, eτ, fun τ' hτ' ↦ ?_⟩
     let σ' : Finset Γ.RightAngledCoxeterGroup :=
@@ -133,17 +140,17 @@ of Coxeter length `≤ 2 * Nat.card V`. -/
     · refine ⟨fun hq ↦ ?_, fun ⟨hq', hfq⟩ ↦ ?_⟩
       · have hq' : q ∈ σ.image (Γ.davisQuotientProj Λ) := hτ' hq
         let x0 := e_proj.symm ⟨q, hq'⟩
-        have hx0_proj : Γ.davisQuotientProj Λ x0.1 = q :=
+        have hx0_proj : Γ.davisQuotientProj Λ x0.val = q :=
           congrArg Subtype.val (e_proj.apply_symm_apply ⟨q, hq'⟩)
-        have hx0_mem : x0.1 ∈ (σ' : Set Γ.RightAngledCoxeterGroup) :=
-          Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨x0.2, hx0_proj.symm ▸ hq⟩)
+        have hx0_mem : x0.val ∈ (σ' : Set Γ.RightAngledCoxeterGroup) :=
+          Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨x0.property, hx0_proj.symm ▸ hq⟩)
         rw [hset] at hx0_mem
         exact ⟨hq', fun i b hb ↦ by simpa [eτ, x0] using hx0_mem.choose_spec i b hb⟩
       · let x0 := e_proj.symm ⟨q, hq'⟩
-        have hx0_proj : Γ.davisQuotientProj Λ x0.1 = q :=
+        have hx0_proj : Γ.davisQuotientProj Λ x0.val = q :=
           congrArg Subtype.val (e_proj.apply_symm_apply ⟨q, hq'⟩)
-        have hx0_mem : x0.1 ∈ (σ' : Set Γ.RightAngledCoxeterGroup) := by
-          rw [hset]; exact ⟨x0.2, fun i b hb ↦ by simpa [eτ, x0] using hfq i b hb⟩
+        have hx0_mem : x0.val ∈ (σ' : Set Γ.RightAngledCoxeterGroup) := by
+          rw [hset]; exact ⟨x0.property, fun i b hb ↦ by simpa [eτ, x0] using hfq i b hb⟩
         exact hx0_proj ▸ (Finset.mem_filter.mp (Finset.mem_coe.mp hx0_mem)).2
     · refine ⟨fun hx ↦ ?_, fun ⟨hxσ, hfx⟩ ↦ ?_⟩
       · have hxσ : x ∈ σ := hσ'σ hx
@@ -568,12 +575,12 @@ def davisQuotientCubeComplexCubicalBallTwoOrderIso [Finite V]
       { q : Γ.DavisQuotientVertex Λ //
         Q.cubicalAdjGraph.Reachable q₀ q ∧ Q.cubicalDist q₀ q ≤ 2 } :=
     Equiv.ofBijective
-      (fun u ↦ ⟨Γ.davisQuotientProj Λ u.1,
+      (fun u ↦ ⟨Γ.davisQuotientProj Λ u.val,
         Γ.connected_cubicalAdjGraph_davisQuotientCubeComplex hnorm htf hr q₀ _,
-        hproj_dist u.2.2⟩)
+        hproj_dist u.property.2⟩)
       ⟨fun u₁ u₂ heq ↦ Subtype.ext (hsep
-          ((Γ.length_inv_mul_le_two_card_of_cubicalDist_le_two u₁.2.2).trans (by omega))
-          u₂.2.2 (congrArg Subtype.val heq)),
+          ((Γ.length_inv_mul_le_two_card_of_cubicalDist_le_two u₁.property.2).trans (by omega))
+          u₂.property.2 (congrArg Subtype.val heq)),
         fun ⟨q, hq⟩ ↦
           let ⟨u, hu, huq⟩ := hball_lift hq.2
           ⟨⟨u, Γ.connected_cubicalAdjGraph_davisCubeComplex w₀ u, hu⟩, Subtype.ext huq⟩⟩
@@ -586,7 +593,7 @@ def davisQuotientCubeComplexCubicalBallTwoOrderIso [Finite V]
     obtain ⟨ρ₀, hρ₀, himg_ρ₀⟩ := hτ
     obtain ⟨q_a, hq_a⟩ := Γ.nonempty_of_mem_davisQuotientCubes ⟨ρ₀, hρ₀, rfl⟩
     obtain ⟨q_pt, -, hq_pt_val⟩ := Finset.mem_image.mp (himg_ρ₀ ▸ hq_a)
-    obtain ⟨w_a, hw_a_dist, hw_a_proj⟩ := hball_lift q_pt.2.2
+    obtain ⟨w_a, hw_a_dist, hw_a_proj⟩ := hball_lift q_pt.property.2
     have hw_a_sub : ({w_a} : Finset _).image (Γ.davisQuotientProj Λ) ⊆
         ρ₀.image (Γ.davisQuotientProj Λ) := by
       rw [Finset.image_singleton, hw_a_proj, hq_pt_val]; exact Finset.singleton_subset_iff.mpr hq_a
@@ -600,7 +607,7 @@ def davisQuotientCubeComplexCubicalBallTwoOrderIso [Finite V]
       (Γ.image_proj_image_mul' (Subgroup.inv_mem _ hg₀) ρ₀).trans himg_ρ₀.symm
     have hρ_dist : ∀ x ∈ ρ, X.cubicalDist w₀ x ≤ 2 := fun x hx ↦ by
       obtain ⟨qx, -, hqx_val⟩ := Finset.mem_image.mp (hρ_img ▸ Finset.mem_image_of_mem _ hx)
-      obtain ⟨x', hx'_dist, hx'_proj⟩ := hball_lift qx.2.2
+      obtain ⟨x', hx'_dist, hx'_proj⟩ := hball_lift qx.property.2
       have h1 := Γ.length_inv_mul_le_two_card_of_cubicalDist_le_two hw_a_dist
       have h2 := Γ.length_inv_mul_le_card_of_mem_davisCube hρ hw_a_ρ hx
       have hlen_x : Γ.rightAngledCoxeterSystem.length (w₀⁻¹ * x) ≤ 3 * Nat.card V := by
@@ -624,21 +631,21 @@ def davisQuotientCubeComplexCubicalBallTwoOrderIso [Finite V]
         exact ⟨eqvVert.symm q, ⟨q, hqτ, rfl⟩, congrArg Subtype.val this⟩
     rw [AbstractCubeComplex.mem_cubicalBall_iff, mem_davisCubeComplex_iff, hmap_eq]; exact hρ
   exact
-    { toFun := fun σ ↦ ⟨σ.1.map eqvVert.toEmbedding, by
-        have hσ := (AbstractCubeComplex.mem_cubicalBall_iff.mp σ.2)
+    { toFun := fun σ ↦ ⟨σ.val.map eqvVert.toEmbedding, by
+        have hσ := (AbstractCubeComplex.mem_cubicalBall_iff.mp σ.property)
         rw [AbstractCubeComplex.mem_cubicalBall_iff, mem_davisQuotientCubeComplex_iff]
-        have heq : (σ.1.map eqvVert.toEmbedding).image Subtype.val =
-            (σ.1.image Subtype.val).image (Γ.davisQuotientProj Λ) := by
+        have heq : (σ.val.map eqvVert.toEmbedding).image Subtype.val =
+            (σ.val.image Subtype.val).image (Γ.davisQuotientProj Λ) := by
           ext q; simp only [Finset.mem_image, Finset.mem_map, Equiv.coe_toEmbedding]
-          exact ⟨fun ⟨_, ⟨u, hu, rfl⟩, hqu⟩ ↦ ⟨u.1, ⟨u, hu, rfl⟩, hqu⟩,
+          exact ⟨fun ⟨_, ⟨u, hu, rfl⟩, hqu⟩ ↦ ⟨u.val, ⟨u, hu, rfl⟩, hqu⟩,
             fun ⟨_, ⟨u, hu, rfl⟩, hqu⟩ ↦ ⟨eqvVert u, ⟨u, hu, rfl⟩, hqu⟩⟩
-        rw [heq]; exact ⟨σ.1.image Subtype.val, hσ, rfl⟩⟩
-      invFun := fun τ ↦ ⟨τ.1.map eqvVert.symm.toEmbedding, heqv_lift τ.1 τ.2⟩
+        rw [heq]; exact ⟨σ.val.image Subtype.val, hσ, rfl⟩⟩
+      invFun := fun τ ↦ ⟨τ.val.map eqvVert.symm.toEmbedding, heqv_lift τ.val τ.property⟩
       left_inv := fun σ ↦ Subtype.ext (by ext u; simp)
       right_inv := fun τ ↦ Subtype.ext (by ext q; simp)
       map_rel_iff' := fun {σ₁ σ₂} ↦ by
-        change σ₁.1.map eqvVert.toEmbedding ⊆
-          σ₂.1.map eqvVert.toEmbedding ↔ σ₁.1 ⊆ σ₂.1
+        change σ₁.val.map eqvVert.toEmbedding ⊆
+          σ₂.val.map eqvVert.toEmbedding ↔ σ₁.val ⊆ σ₂.val
         exact Finset.map_subset_map }
 
 /-- For finite `V`, if `Λ` is normal, torsion-free, and avoids nontrivial elements of length
@@ -727,9 +734,9 @@ theorem davisQuotientCubeComplex_noDisconnectingCubes [Finite V]
     have : Nonempty { q : Γ.DavisQuotientVertex Λ | q ∉ τ } := ⟨⟨q₁, hq₁⟩⟩
     refine ⟨fun a b ↦ ?_⟩
     obtain ⟨γ, hγ⟩ :=
-      Γ.no_disconnecting_cubes_davisQuotientCubes hnorm htf hr4 hconn hτ' a.2 b.2
+      Γ.no_disconnecting_cubes_davisQuotientCubes hnorm htf hr4 hconn hτ' a.property b.property
     rw [oneSkeleton_davisQuotientCubeComplex]
-    exact exists_walk_induce_of_support γ a.2 b.2 hγ
+    exact exists_walk_induce_of_support γ a.property b.property hγ
 
 end SeparationProperties
 

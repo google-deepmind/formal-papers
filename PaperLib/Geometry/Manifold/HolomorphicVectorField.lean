@@ -55,6 +55,8 @@ holomorphic Lie bracket with $J_M$. All results are proved under standard Lean a
   1973, Chapter I.
 - M. Abate and G. Patrizio, *Finsler Metrics — A Global Approach*, Lecture Notes in Mathematics
   1591, Springer, 1994, Chapter 2.
+* Xiyun Xu, Ming Xu, *Left invariant complex Finsler metrics on a complex Lie group*,
+  arXiv:2512.19353 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -174,7 +176,7 @@ def holomorphicTangentSpaceEquiv (x : M) :
     ext1
     have hw : (w : ℂ ⊗[ℝ] TangentSpace 𝓘(ℝ, E) x) ∈
         Module.End.eigenspace (((TauCeti.SmoothAlmostComplexStructure.ofComplexManifold
-          E M).almostComplexStructureAt x).toLinearMap.baseChange ℂ) Complex.I := w.2
+          E M).almostComplexStructureAt x).toLinearMap.baseChange ℂ) Complex.I := w.property
     rw [← TauCeti.one_tmul_realPart_add_I_tmul_imaginaryPart
         (TangentSpace 𝓘(ℝ, E) x) (w : ℂ ⊗[ℝ] TangentSpace 𝓘(ℝ, E) x),
       TauCeti.AlmostComplexStructure.one_tmul_add_I_tmul_mem_eigenspace_baseChange_I_iff] at hw
@@ -252,10 +254,13 @@ private lemma mpullback_realVectorField_eventuallyEq
   have hR := VectorField.mpullback_extChartAt_symm_apply_eq_mfderiv V hyC (by simp)
   have heC_m : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) (extChartAt 𝓘(ℂ, E) x₀) y :=
     mdifferentiableAt_extChartAt (by simpa using hyC)
-  have hmf : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀) y =
-      (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) (extChartAt 𝓘(ℂ, E) x₀) y).restrictScalars ℝ := by
-    convert heC_m.mfderiv_restrictScalars ℝ using 1
-    rfl
+  have hmf : (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀) y (realVectorField V y) : E) =
+      (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) (extChartAt 𝓘(ℂ, E) x₀) y (V y) : E) := by
+    have h := (heC_m.mfderiv_restrictScalarsSelf_apply ℝ
+      ((RestrictScalars.addEquiv ℝ ℂ _).symm (V y))).symm
+    simp only [TauCeti.tangentSpaceRestrictScalarsSelfLinearEquiv_apply,
+      AddEquiv.apply_symm_apply] at h
+    exact h
   change @Eq E
     (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm (realVectorField V)
       (extChartAt 𝓘(ℝ, E) x₀ y))
@@ -270,7 +275,6 @@ private lemma mpullback_realVectorField_eventuallyEq
         (extChartAt 𝓘(ℂ, E) x₀ y))
       (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) (extChartAt 𝓘(ℂ, E) x₀) y (V y)) := hR
   rw [hL', hR', hmf]
-  rfl
 
 /-- Realification preserves `ContMDiff` regularity (from $\mathbb{C}$-smoothness to
 $\mathbb{R}$-smoothness). -/

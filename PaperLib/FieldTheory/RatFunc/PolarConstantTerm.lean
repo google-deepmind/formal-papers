@@ -29,7 +29,7 @@ and the universal three-factor algebraic partial-fraction identity.
   partial-fraction existence, uniqueness, and constant-term extraction at nonzero poles.
 - `RatFunc.invXAlgEquiv`, `RatFunc.polarConstTerm_invX`, `RatFunc.polarConstTerm_invX_one`:
   characteristic-free inversion antisymmetry under $X \mapsto X^{-1}$.
-- `RatFunc.scaleAlgHom`, `RatFunc.evalAt`, `RatFunc.polarConstTerm_div_one_sub_pow_eq_deriv`,
+- `RatFunc.rescale_algebraMap`, `RatFunc.evalAt`, `RatFunc.polarConstTerm_div_one_sub_pow_eq_deriv`,
   `RatFunc.pfd_num_eq_sum_iteratedDeriv`: regular-point evaluation and characteristic-zero
   iterated-derivative formulas for higher-order polar constant terms and PFD numerators.
 - `RatFunc.mvRatFuncEquivRatFunc`, `RatFunc.pfdThreeLeft`, `RatFunc.pfdThreeRight`,
@@ -38,6 +38,11 @@ and the universal three-factor algebraic partial-fraction identity.
 - `RatFunc.polarConstTerm_one_inv_one_sub_X_rat`, `RatFunc.polarConstTerm_one_one_rat`,
   `RatFunc.polarConstTerm_two_inv_one_sub_half_X_rat`, `RatFunc.polarConstTerm_invX_witness_rat`,
   `RatFunc.not_exists_adjoin_three_factor_pfd_zero_zero_one_rat`: concrete witnesses over `ℚ`.
+
+## References
+
+* Guoce Xin, Chen Zhang, Yue Zhou, Yueming Zhong, *The constant term algebra of type $A$: the
+  Structure*, arXiv:2209.15495 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -607,28 +612,28 @@ private lemma derivative_single_one {K : Type*} [Field K] :
 variable (K : Type*) [Field K]
 
 /-- The $K$-algebra involution $K(X) \simeq_K K(X)$ sending $X \mapsto X^{-1}$, realized as
-`RatFunc.branchPointAut K (Equiv.swap 0 2)`. -/
+`TauCeti.RatFunc.branchPointAut K (Equiv.swap 0 2)`. -/
 noncomputable def invXAlgEquiv : RatFunc K ≃ₐ[K] RatFunc K :=
-  branchPointAut K (Equiv.swap 0 2)
+  TauCeti.RatFunc.branchPointAut K (Equiv.swap 0 2)
 
 /-- Definitional unfolding of `RatFunc.invXAlgEquiv`. -/
-theorem invXAlgEquiv_def : invXAlgEquiv K = branchPointAut K (Equiv.swap 0 2) := rfl
+theorem invXAlgEquiv_def :
+    invXAlgEquiv K = TauCeti.RatFunc.branchPointAut K (Equiv.swap 0 2) := rfl
 
 variable {K}
 
 @[simp, grind =] theorem invXAlgEquiv_X : invXAlgEquiv K (X : RatFunc K) = X⁻¹ :=
-  branchPointAut_swap_zero_two_X (K := K)
+  TauCeti.RatFunc.branchPointAut_swap_zero_two_X (K := K)
 
 @[simp, grind =] theorem invXAlgEquiv_C (c : K) : invXAlgEquiv K (C c) = C c :=
   (invXAlgEquiv K).commutes c
 
 @[simp, grind =] theorem invXAlgEquiv_invXAlgEquiv (f : RatFunc K) :
     invXAlgEquiv K (invXAlgEquiv K f) = f :=
-  DFunLike.congr_fun (algEquiv_ext (by simp) :
-    (invXAlgEquiv K).trans (invXAlgEquiv K) = AlgEquiv.refl) f
+  TauCeti.RatFunc.branchPointAut_swap_zero_two_apply_apply (K := K)
 
 @[simp, grind =] theorem invXAlgEquiv_symm : (invXAlgEquiv K).symm = invXAlgEquiv K :=
-  algEquiv_ext <| (invXAlgEquiv K).symm_apply_eq.mpr (by simp)
+  TauCeti.RatFunc.branchPointAut_swap_zero_two_symm (K := K)
 
 /-- **Inversion antisymmetry of `polarConstTerm`**: over any field $K$, for $a \in K^\times$ and
 $f \in K(X)$, $\mathrm{polarConstTerm}_{a^{-1}}(f(X^{-1})) = -\mathrm{polarConstTerm}_a(f(X))$. -/
@@ -711,28 +716,15 @@ section ScaleAndEval
 
 variable {K : Type*} [Field K]
 
-/-- The $K$-algebra endomorphism $K(X) \to_K K(X)$ sending $X \mapsto a X$ for $a \in K^\times$. -/
-noncomputable def scaleAlgHom (a : K) (ha : a ≠ 0) : RatFunc K →ₐ[K] RatFunc K :=
-  (mobiusAutOf (a := a) (b := 0) (c := 0) (d := 1) (by simpa using ha)).toAlgHom
-
-/-- Definitional unfolding of `RatFunc.scaleAlgHom`. -/
-theorem scaleAlgHom_def (a : K) (ha : a ≠ 0) :
-    scaleAlgHom a ha =
-      (mobiusAutOf (a := a) (b := 0) (c := 0) (d := 1) (by simpa using ha)).toAlgHom := rfl
-
-@[simp, grind =] theorem scaleAlgHom_X (a : K) (ha : a ≠ 0) : scaleAlgHom a ha X = C a * X := by
-  rw [scaleAlgHom_def, AlgEquiv.coe_toAlgHom, mobiusAutOf_X, mobiusOf_def]; simp
-
-@[simp, grind =] theorem scaleAlgHom_C (a : K) (ha : a ≠ 0) (c : K) :
-    scaleAlgHom a ha (C c) = C c := (scaleAlgHom a ha).commutes c
-
-@[simp, grind =] theorem scaleAlgHom_algebraMap (a : K) (ha : a ≠ 0) (p : K[X]) :
-    scaleAlgHom a ha (algebraMap K[X] (RatFunc K) p) =
-      algebraMap K[X] (RatFunc K) (p.comp (Polynomial.C a * Polynomial.X)) := by
-  have h : (scaleAlgHom a ha).toRingHom.comp (algebraMap K[X] (RatFunc K)) =
+/-- Action of `TauCeti.RatFunc.rescale q` on polynomial images in `RatFunc K`. -/
+@[simp, grind =] theorem rescale_algebraMap (q : Kˣ) (p : K[X]) :
+    TauCeti.RatFunc.rescale q (algebraMap K[X] (RatFunc K) p) =
+      algebraMap K[X] (RatFunc K) (p.comp (Polynomial.C (q : K) * Polynomial.X)) := by
+  have h : (TauCeti.RatFunc.rescale q).toRingHom.comp (algebraMap K[X] (RatFunc K)) =
       (algebraMap K[X] (RatFunc K)).comp
-        (Polynomial.eval₂RingHom Polynomial.C (Polynomial.C a * Polynomial.X)) :=
-    Polynomial.ringHom_ext (fun c ↦ by simp [algebraMap_C]) (by simp [algebraMap_X, algebraMap_C])
+        (Polynomial.eval₂RingHom Polynomial.C (Polynomial.C (q : K) * Polynomial.X)) :=
+    Polynomial.ringHom_ext (fun c ↦ by simp [algebraMap_C, TauCeti.RatFunc.rescale_C])
+      (by simp [algebraMap_X, algebraMap_C, TauCeti.RatFunc.rescale_X])
   exact DFunLike.congr_fun h p
 
 /-- Reduced-fraction evaluation of $f \in K(X)$ at $c \in K$, defined by
@@ -802,20 +794,23 @@ theorem evalAt_mul {c : K} {f g : RatFunc K} (hf : f.denom.eval c ≠ 0) (hg : g
       rw [evalAt_def, hd, div_zero, evalAt_def, hf, div_zero, mul_zero]
   · rw [smul_eq_C_mul, evalAt_mul (by simp) hf, evalAt_C]
 
-private lemma poleLaurentHom_one_scaleAlgHom (a : K) (ha : a ≠ 0) (f : RatFunc K) :
-    poleLaurentHom (1 : K) one_ne_zero (scaleAlgHom a ha f) = poleLaurentHom a ha f := by
-  have h : (poleLaurentHom (1 : K) one_ne_zero).comp (scaleAlgHom a ha).toRingHom =
-      poleLaurentHom a ha :=
+private lemma poleLaurentHom_one_rescale (a : K) (ha : a ≠ 0) (f : RatFunc K) :
+    poleLaurentHom (1 : K) one_ne_zero (TauCeti.RatFunc.rescale (Units.mk0 a ha) f) =
+      poleLaurentHom a ha f := by
+  have h : (poleLaurentHom (1 : K) one_ne_zero).comp
+      (TauCeti.RatFunc.rescale (Units.mk0 a ha)).toRingHom = poleLaurentHom a ha :=
     IsLocalization.ringHom_ext K[X]⁰ <| Polynomial.ringHom_ext
       (fun c ↦ by
-        change poleLaurentHom (1 : K) one_ne_zero (scaleAlgHom a ha (algebraMap K[X] _ _)) =
+        change poleLaurentHom (1 : K) one_ne_zero
+            (TauCeti.RatFunc.rescale (Units.mk0 a ha) (algebraMap K[X] _ _)) =
           poleLaurentHom a ha (algebraMap K[X] _ _)
-        rw [algebraMap_C, scaleAlgHom_C, poleLaurentHom_C, poleLaurentHom_C])
+        rw [algebraMap_C, TauCeti.RatFunc.rescale_C, poleLaurentHom_C, poleLaurentHom_C])
       (by
-        change poleLaurentHom (1 : K) one_ne_zero (scaleAlgHom a ha (algebraMap K[X] _ _)) =
+        change poleLaurentHom (1 : K) one_ne_zero
+            (TauCeti.RatFunc.rescale (Units.mk0 a ha) (algebraMap K[X] _ _)) =
           poleLaurentHom a ha (algebraMap K[X] _ _)
-        rw [algebraMap_X, scaleAlgHom_X, map_mul, poleLaurentHom_C, poleLaurentHom_X,
-          poleLaurentHom_X, one_smul, HahnSeries.C_mul_eq_smul])
+        rw [algebraMap_X, TauCeti.RatFunc.rescale_X, Units.val_mk0, map_mul, poleLaurentHom_C,
+          poleLaurentHom_X, poleLaurentHom_X, one_smul, HahnSeries.C_mul_eq_smul])
   exact DFunLike.congr_fun h f
 
 private lemma poleLaurentHom_one_deriv (f : RatFunc K) :
@@ -938,8 +933,8 @@ theorem polarConstTerm_div_one_sub_pow_eq_deriv {a : K} (ha : a ≠ 0) {g : RatF
     (hh : h.eval a ≠ 0) {q : ℕ} (hq : 1 ≤ q) :
     polarConstTerm a ha (g / (1 - C a⁻¹ * X) ^ q) =
       ((-1 : K) ^ (q - 1) / (Nat.factorial (q - 1) : K)) *
-        evalAt 1 (((derivation K)^[q - 1]) (scaleAlgHom a ha g / X)) := by
-  let F : RatFunc K := scaleAlgHom a ha g / X
+        evalAt 1 (((derivation K)^[q - 1]) (TauCeti.RatFunc.rescale (Units.mk0 a ha) g / X)) := by
+  let F : RatFunc K := TauCeti.RatFunc.rescale (Units.mk0 a ha) g / X
   have hF_reg : F.denom.eval 1 ≠ 0 := by
     rw [show F = algebraMap K[X] (RatFunc K) (p.comp (Polynomial.C a * Polynomial.X)) /
       algebraMap K[X] (RatFunc K) (h.comp (Polynomial.C a * Polynomial.X) * Polynomial.X) by
@@ -947,8 +942,8 @@ theorem polarConstTerm_div_one_sub_pow_eq_deriv {a : K} (ha : a ≠ 0) {g : RatF
     exact eval_denom_div_ne_zero _ (by rw [Polynomial.eval_mul, Polynomial.eval_comp]; simpa)
   have hL : poleLaurentHom (1 : K) one_ne_zero F =
       poleLaurentHom a ha g * (1 - HahnSeries.single (1 : ℤ) (1 : K))⁻¹ := by
-    rw [show F = scaleAlgHom a ha g / X from rfl, map_div₀, poleLaurentHom_one_scaleAlgHom,
-      poleLaurentHom_X, one_smul, div_eq_mul_inv]
+    rw [show F = TauCeti.RatFunc.rescale (Units.mk0 a ha) g / X from rfl, map_div₀,
+      poleLaurentHom_one_rescale, poleLaurentHom_X, one_smul, div_eq_mul_inv]
   rw [polarConstTerm_def, map_div₀, map_pow, poleLaurentHom_one_sub_inv_mul_X,
     div_eq_mul_inv (poleLaurentHom a ha g), ← zpow_natCast, ← zpow_neg, ← single_zpow,
     mul_comm (poleLaurentHom a ha g), mul_assoc, ← hL, HahnSeries.coeff_single_mul,
@@ -969,11 +964,11 @@ theorem pfd_num_eq_sum_iteratedDeriv {a : K} (ha : a ≠ 0) {g : RatFunc K} {p h
     A = ∑ k ∈ Finset.range q,
       Polynomial.C
         (((-1 : K) ^ k / (Nat.factorial k : K)) *
-          evalAt 1 (((derivation K)^[k]) (scaleAlgHom a ha g))) *
+          evalAt 1 (((derivation K)^[k]) (TauCeti.RatFunc.rescale (Units.mk0 a ha) g))) *
         (1 - Polynomial.C a⁻¹ * Polynomial.X) ^ k := by
   obtain ⟨s, hs⟩ := hreg
-  have hG_reg : (scaleAlgHom a ha g).denom.eval 1 ≠ 0 := by
-    rw [hg, map_div₀, scaleAlgHom_algebraMap, scaleAlgHom_algebraMap]
+  have hG_reg : (TauCeti.RatFunc.rescale (Units.mk0 a ha) g).denom.eval 1 ≠ 0 := by
+    rw [hg, map_div₀, rescale_algebraMap, rescale_algebraMap]
     exact eval_denom_div_ne_zero _ (by rw [Polynomial.eval_comp]; simpa using hh)
   let B : K[X] := A.comp (Polynomial.C a * (1 - Polynomial.X))
   have hB_sum : B = ∑ k ∈ Finset.range q, Polynomial.C (B.coeff k) * Polynomial.X ^ k := by
@@ -991,7 +986,8 @@ theorem pfd_num_eq_sum_iteratedDeriv {a : K} (ha : a ≠ 0) {g : RatFunc K} {p h
     exact ((eq_div_iff hTq_ne).mp hs').symm.trans (mul_comm _ _)
   have hcoeff_B : ∀ k ∈ Finset.range q, B.coeff k =
       ((-1 : K) ^ k / (Nat.factorial k : K)) *
-        evalAt 1 (((derivation K)^[k]) (scaleAlgHom a ha g)) := fun k hk ↦ by
+        evalAt 1 (((derivation K)^[k]) (TauCeti.RatFunc.rescale (Units.mk0 a ha) g)) := by
+    intro k hk
     have hkq : (k : ℤ) - (q : ℤ) < 0 := by have := Finset.mem_range.mp hk; omega
     have h0 : (HahnSeries.single (q : ℤ) (1 : K) * (s : LaurentSeries K)).coeff (k : ℤ) = 0 := by
       rw [HahnSeries.coeff_single_mul, one_mul, HahnSeries.ofPowerSeries_apply,
@@ -1001,7 +997,7 @@ theorem pfd_num_eq_sum_iteratedDeriv {a : K} (ha : a ≠ 0) {g : RatFunc K} {p h
     have hsub := congrArg (fun L : LaurentSeries K ↦ L.coeff (k : ℤ)) hdiff_eq
     rw [HahnSeries.coeff_sub, h0, LaurentSeries.coeff_coe_powerSeries, Polynomial.coeff_coe,
       sub_eq_zero] at hsub
-    rw [← hsub, ← poleLaurentHom_one_scaleAlgHom a ha g,
+    rw [← hsub, ← poleLaurentHom_one_rescale a ha g,
       coeff_poleLaurentHom_one_eq_iteratedDeriv hG_reg k]
   conv_lhs => rw [← comp_pole_inv ha A, show A.comp _ = B from rfl, hB_sum]
   rw [Polynomial.sum_comp]
@@ -1049,7 +1045,7 @@ variable [DecidableEq σ]
 
 private def splitOptionEquiv : σ ≃ Option {k : σ // k ≠ i} where
   toFun s := if h : s = i then none else some ⟨s, h⟩
-  invFun | none => i | some k => k.1
+  invFun | none => i | some k => k.val
   left_inv s := by by_cases h : s = i <;> simp [h]
   right_inv | none => by simp | some ⟨k, hk⟩ => by simp [hk]
 
@@ -1107,7 +1103,7 @@ private lemma mvSplitFwd_comp_bwdPoly :
         (algebraMap (MvPolynomial {s : σ // s ≠ i} K)
           (FractionRing (MvPolynomial {s : σ // s ≠ i} K)) (MvPolynomial.X k))
     rw [mvSplitBwdCoeff, liftAlgHom_algebraMap]
-    simp [-ne_eq, mvSplitBwdCoeffPoly, fwd, liftAlgHom_algebraMap, mvSplitFwdPoly, k.2,
+    simp [-ne_eq, mvSplitBwdCoeffPoly, fwd, liftAlgHom_algebraMap, mvSplitFwdPoly, k.property,
       algebraMap_eq_C]
   refine AlgHom.toRingHom_injective (Polynomial.ringHom_ext (fun c ↦ ?_) ?_)
   · change fwd (mvSplitBwdPoly K i (Polynomial.C c)) =
@@ -1222,9 +1218,9 @@ sending $X_i \mapsto X$ and $X_k \mapsto C(X_k)$ for $k \ne i$. -/
         (RatFunc.C
           (algebraMap (MvPolynomial {s : σ // s ≠ i} K)
             (FractionRing (MvPolynomial {s : σ // s ≠ i} K)) (MvPolynomial.X k))) =
-      algebraMap (MvPolynomial σ K) (FractionRing (MvPolynomial σ K)) (MvPolynomial.X k.1) :=
+      algebraMap (MvPolynomial σ K) (FractionRing (MvPolynomial σ K)) (MvPolynomial.X k.val) :=
   (mvRatFuncEquivRatFunc K i).symm_apply_eq.mpr
-    (mvRatFuncEquivRatFunc_algebraMap_X_ne K i k.2).symm
+    (mvRatFuncEquivRatFunc_algebraMap_X_ne K i k.property).symm
 
 @[simp, grind =] theorem mvRatFuncEquivRatFunc_symm_C_algebraMap_C (c : K) :
     (mvRatFuncEquivRatFunc K i).symm

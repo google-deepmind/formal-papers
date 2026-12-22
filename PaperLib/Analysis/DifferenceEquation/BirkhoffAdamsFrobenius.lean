@@ -49,6 +49,11 @@ $a_0 = -2 r$, $b_0 = r^2$ ($r \neq 0$), and $a_1 r + b_1 = 0$:
 * `DifferenceEquation.exists_frob_equal_harmonic_witness`,
   `DifferenceEquation.exists_frob_nonres_half_witness`,
   `DifferenceEquation.exists_frob_log_res_witness`
+
+## References
+
+* Davide Batic, Marek Nowakowski, *The mathematical foundations of the asymptotic iteration
+  method*, arXiv:2303.03262 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,7 +131,7 @@ private lemma frobScale_succ_div_tendsto {r : ℂ} (hr : r ≠ 0) (α : ℂ) :
   refine hlim.congr' ((eventually_ge_atTop 1).mono fun n hn ↦ ?_)
   dsimp only
   have hn0 : (0 : ℝ) < (n : ℝ) := nat_pos_real hn
-  have hcp := Complex.mul_cpow_ofReal_nonneg hn0.le (by positivity : (0 : ℝ) ≤ 1 + (n : ℝ)⁻¹) α
+  have hcp := Complex.ofReal_mul_cpow hn0.le ((1 + (n : ℝ)⁻¹ : ℝ) : ℂ) α
   have hsucc : ((n + 1 : ℕ) : ℂ) ^ α = (n : ℂ) ^ α * (1 + (n : ℂ)⁻¹) ^ α := by
     rw [← Complex.ofReal_mul, ← show ((n + 1 : ℕ) : ℝ) = (n : ℝ) * (1 + (n : ℝ)⁻¹) by
       push_cast; field_simp [hn0.ne']] at hcp

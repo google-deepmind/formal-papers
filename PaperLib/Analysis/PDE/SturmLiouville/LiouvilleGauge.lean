@@ -94,6 +94,12 @@ concrete positive and sharpness witnesses under standard Lean axioms:
   `SturmLiouville.exists_smul_eq_of_advDiffOp1D_eq_zero`.
 * `SturmLiouville.liouvilleGauge_damped_sine_witness`,
   `SturmLiouville.not_eq_zero_of_advDiffOp1D_nonzero_ic`.
+
+## References
+
+* Yurij Salmaniw, Alexander P Browning, *Structural identifiability of linear-in-parameter
+  parabolic PDEs through auxiliary elliptic operators*, arXiv:2411.17553 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

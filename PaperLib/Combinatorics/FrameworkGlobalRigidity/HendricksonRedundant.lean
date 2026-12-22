@@ -44,20 +44,20 @@ independence. -/
 private lemma exists_padded_family {a b : V} (hab : a ≠ b) (hV : 4 ≤ Fintype.card V)
     (p : V → EuclideanSpace ℝ (Fin 2)) (B : Finset (Sym2 V))
     (hB_le : B.card ≤ 2 * Fintype.card V - 5)
-    (hli : LinearIndependent ℝ (jacMat p a b (fun e : B ↦ planarEdgePoly e.1)
+    (hli : LinearIndependent ℝ (jacMat p a b (fun e : B ↦ planarEdgePoly e.val)
       (unpinCfg p a b)).row) :
     ∃ (S : Finset (PinCoord a b)), B.card + S.card = 2 * Fintype.card V - 5 ∧
       LinearIndependent ℝ (jacMat p a b
-        (Sum.elim (fun e : B ↦ planarEdgePoly e.1)
-          (fun j : S ↦ MvPolynomial.X (j.1.1.1, j.1.2)))
+        (Sum.elim (fun e : B ↦ planarEdgePoly e.val)
+          (fun j : S ↦ MvPolynomial.X (j.val.1.val, j.val.2)))
         (unpinCfg p a b)).row := by
   have hcc := card_pinCoord hab
   -- Induct on the deficit `k = (2 * Fintype.card V - 5) - B.card`.
   suffices h : ∀ k : ℕ, B.card + k ≤ 2 * Fintype.card V - 5 →
       ∃ S : Finset (PinCoord a b), S.card = k ∧
         LinearIndependent ℝ (jacMat p a b
-          (Sum.elim (fun e : B ↦ planarEdgePoly e.1)
-            (fun j : S ↦ MvPolynomial.X (j.1.1.1, j.1.2)))
+          (Sum.elim (fun e : B ↦ planarEdgePoly e.val)
+            (fun j : S ↦ MvPolynomial.X (j.val.1.val, j.val.2)))
           (unpinCfg p a b)).row by
     obtain ⟨S, hSc, hSli⟩ := h (2 * Fintype.card V - 5 - B.card) (by omega)
     exact ⟨S, by omega, hSli⟩
@@ -78,8 +78,8 @@ private lemma exists_padded_family {a b : V} (hab : a ≠ b) (hV : 4 ≤ Fintype
     intro hk
     obtain ⟨S, hSc, hSli⟩ := ih (by omega)
     let rowS : B ⊕ S → (PinCoord a b → ℝ) := (jacMat p a b
-      (Sum.elim (fun e : B ↦ planarEdgePoly e.1)
-        (fun j : S ↦ MvPolynomial.X (j.1.1.1, j.1.2)))
+      (Sum.elim (fun e : B ↦ planarEdgePoly e.val)
+        (fun j : S ↦ MvPolynomial.X (j.val.1.val, j.val.2)))
       (unpinCfg p a b)).row
     have hspan_ne : Submodule.span ℝ (Set.range rowS) ≠ ⊤ := by
       intro htop
@@ -110,15 +110,15 @@ private lemma exists_padded_family {a b : V} (hab : a ≠ b) (hV : 4 ≤ Fintype
         MvPolynomial.pderiv_X, Pi.single_apply]
       by_cases h : x = j₀
       · subst h; simp
-      · have hne : (j₀.1.1, j₀.2) ≠ (x.1.1, x.2) := fun heq ↦
+      · have hne : (j₀.1.val, j₀.2) ≠ (x.1.val, x.2) := fun heq ↦
           h (Prod.ext (Subtype.ext (congrArg Prod.fst heq).symm) (congrArg Prod.snd heq).symm)
         simp [h, hne]
     refine ⟨insert j₀ S, by rw [Finset.card_insert_of_notMem hj₀_notMem, hSc], ?_⟩
     rw [Fintype.linearIndependent_iff]
     intro c hc
     have hrow_j₀ : (jacMat p a b
-        (Sum.elim (fun e : B ↦ planarEdgePoly e.1)
-          (fun j : ↥(insert j₀ S) ↦ MvPolynomial.X (j.1.1.1, j.1.2)))
+        (Sum.elim (fun e : B ↦ planarEdgePoly e.val)
+          (fun j : ↥(insert j₀ S) ↦ MvPolynomial.X (j.val.1.val, j.val.2)))
         (unpinCfg p a b)).row (Sum.inr ⟨j₀, Finset.mem_insert_self j₀ S⟩) =
         Pi.single j₀ (1 : ℝ) := by
       ext x
@@ -126,26 +126,26 @@ private lemma exists_padded_family {a b : V} (hab : a ≠ b) (hV : 4 ≤ Fintype
         Pi.single_apply]
       by_cases h : x = j₀
       · subst h; simp
-      · have hne : (j₀.1.1, j₀.2) ≠ (x.1.1, x.2) := fun heq ↦
+      · have hne : (j₀.1.val, j₀.2) ≠ (x.1.val, x.2) := fun heq ↦
           h (Prod.ext (Subtype.ext (congrArg Prod.fst heq).symm) (congrArg Prod.snd heq).symm)
         simp [h, hne]
     let cRest : B ⊕ S → ℝ := Sum.elim (fun e ↦ c (Sum.inl e))
-      (fun j ↦ c (Sum.inr ⟨j.1, Finset.mem_insert_of_mem j.2⟩))
+      (fun j ↦ c (Sum.inr ⟨j.val, Finset.mem_insert_of_mem j.property⟩))
     let eIns : ↥(insert j₀ S) ≃ Option S :=
       { toFun := fun j ↦
-          if h : j.1 = j₀ then none
-          else some ⟨j.1, (Finset.mem_insert.mp j.2).resolve_left h⟩
+          if h : j.val = j₀ then none
+          else some ⟨j.val, (Finset.mem_insert.mp j.property).resolve_left h⟩
         invFun := Option.elim' ⟨j₀, Finset.mem_insert_self j₀ S⟩
-          (fun j ↦ ⟨j.1, Finset.mem_insert_of_mem j.2⟩)
+          (fun j ↦ ⟨j.val, Finset.mem_insert_of_mem j.property⟩)
         left_inv := fun j ↦ by
-          by_cases h : j.1 = j₀
+          by_cases h : j.val = j₀
           · simp [h, Subtype.ext_iff]
           · simp [h]
         right_inv := fun o ↦ by
           cases o with
           | none => simp
           | some j =>
-            have hj : j.1 ≠ j₀ := fun h ↦ hj₀_notMem (h ▸ j.2)
+            have hj : j.val ≠ j₀ := fun h ↦ hj₀_notMem (h ▸ j.property)
             simp [hj] }
     have hsplit : ∑ r : B ⊕ S, cRest r • rowS r +
         c (Sum.inr ⟨j₀, Finset.mem_insert_self j₀ S⟩) • (Pi.single j₀ (1 : ℝ) : PinCoord a b → ℝ) =
@@ -153,18 +153,18 @@ private lemma exists_padded_family {a b : V} (hab : a ≠ b) (hV : 4 ≤ Fintype
       rw [← hc, Fintype.sum_sum_type, Fintype.sum_sum_type]
       have hS_sum : ∑ j : ↥(insert j₀ S),
           c (Sum.inr j) • (jacMat p a b
-            (Sum.elim (fun e : B ↦ planarEdgePoly e.1)
-              (fun j : ↥(insert j₀ S) ↦ MvPolynomial.X (j.1.1.1, j.1.2)))
+            (Sum.elim (fun e : B ↦ planarEdgePoly e.val)
+              (fun j : ↥(insert j₀ S) ↦ MvPolynomial.X (j.val.1.val, j.val.2)))
             (unpinCfg p a b)).row (Sum.inr j) =
           c (Sum.inr ⟨j₀, Finset.mem_insert_self j₀ S⟩) • (Pi.single j₀ (1 : ℝ)) +
-          ∑ j : S, c (Sum.inr ⟨j.1, Finset.mem_insert_of_mem j.2⟩) • rowS (Sum.inr j) := by
+          ∑ j : S, c (Sum.inr ⟨j.val, Finset.mem_insert_of_mem j.property⟩) • rowS (Sum.inr j) := by
         rw [← eIns.symm.sum_comp, Fintype.sum_option]
         refine congrArg₂ (· + ·) ?_ (Finset.sum_congr rfl fun j _ ↦ ?_)
         · simpa [eIns] using congrArg (c (Sum.inr ⟨j₀, Finset.mem_insert_self j₀ S⟩) • ·) hrow_j₀
         · rfl
       have hinl : ∀ e : B, (jacMat p a b
-          (Sum.elim (fun e : B ↦ planarEdgePoly e.1)
-            (fun j : ↥(insert j₀ S) ↦ MvPolynomial.X (j.1.1.1, j.1.2)))
+          (Sum.elim (fun e : B ↦ planarEdgePoly e.val)
+            (fun j : ↥(insert j₀ S) ↦ MvPolynomial.X (j.val.1.val, j.val.2)))
           (unpinCfg p a b)).row (Sum.inl e) = rowS (Sum.inl e) := fun _ ↦ rfl
       rw [hS_sum]
       simp only [cRest, Sum.elim_inl, Sum.elim_inr, hinl]
@@ -196,11 +196,11 @@ private lemma exists_padded_family {a b : V} (hab : a ≠ b) (hV : 4 ≤ Fintype
     intro r
     rcases r with e | j
     · exact hcRest0 (Sum.inl e)
-    · by_cases hj : j.1 = j₀
+    · by_cases hj : j.val = j₀
       · have heq : j = ⟨j₀, Finset.mem_insert_self j₀ S⟩ := Subtype.ext hj
         rw [heq]; exact hc_j₀
-      · have hjS : j.1 ∈ S := (Finset.mem_insert.mp j.2).resolve_left hj
-        exact hcRest0 (Sum.inr ⟨j.1, hjS⟩)
+      · have hjS : j.val ∈ S := (Finset.mem_insert.mp j.property).resolve_left hj
+        exact hcRest0 (Sum.inr ⟨j.val, hjS⟩)
 
 omit [Fintype V] [DecidableEq V] in
 /-- Every edge in a graph `H` has its full `V × Fin 2` gradient at generic `p` in the row span of
@@ -215,7 +215,7 @@ private lemma gradFull_mem_span_pinned_of_isBase [Finite V] {H : SimpleGraph V}
         (MvPolynomial.aeval (flatConfig p) (MvPolynomial.pderiv x (planarEdgePoly e)) : ℝ)) ∈
       Submodule.span ℝ (Set.range (Matrix.of fun (i : (Bool × Fin 2) ⊕ B) (x : V × Fin 2) ↦
         (MvPolynomial.aeval (flatConfig p)
-          (MvPolynomial.pderiv x (pinnedFamily a b (fun f : B ↦ planarEdgePoly f.1) i)) : ℝ)).row)
+          (MvPolynomial.pderiv x (pinnedFamily a b (fun f : B ↦ planarEdgePoly f.val) i)) : ℝ)).row)
     := by
   classical
   let _ : Fintype V := Fintype.ofFinite V
@@ -241,7 +241,7 @@ private lemma gradFull_mem_span_pinned_of_isBase [Finite V] {H : SimpleGraph V}
       exact hnotli (linearIndepOn_insert hmem |>.mpr ⟨hliB, hnotmem⟩)
   -- Express `undirectedRigidityRow p e` as a finite linear combination over `insert s(a, b) B`
   have himg_eq : undirectedRigidityRow p '' insert s(a, b) (B : Set (Sym2 V)) =
-      Set.range (fun f : ↥(insert s(a, b) B) ↦ undirectedRigidityRow p f.1) := by
+      Set.range (fun f : ↥(insert s(a, b) B) ↦ undirectedRigidityRow p f.val) := by
     ext v
     simp only [Set.mem_image, Set.mem_range, Subtype.exists, Finset.mem_insert,
       Finset.mem_coe, Set.mem_insert_iff, exists_prop]
@@ -251,7 +251,8 @@ private lemma gradFull_mem_span_pinned_of_isBase [Finite V] {H : SimpleGraph V}
   have hgrad_eq : (fun x : V × Fin 2 ↦
       (MvPolynomial.aeval (flatConfig p) (MvPolynomial.pderiv x (planarEdgePoly e)) : ℝ)) =
       ∑ f : ↥(insert s(a, b) B), c f • (fun x : V × Fin 2 ↦
-        (MvPolynomial.aeval (flatConfig p) (MvPolynomial.pderiv x (planarEdgePoly f.1)) : ℝ)) := by
+        (MvPolynomial.aeval (flatConfig p) (MvPolynomial.pderiv x
+            (planarEdgePoly f.val)) : ℝ)) := by
     ext x
     rcases x with ⟨v, k⟩
     let u : V → EuclideanSpace ℝ (Fin 2) := fun w ↦
@@ -275,7 +276,7 @@ private lemma gradFull_mem_span_pinned_of_isBase [Finite V] {H : SimpleGraph V}
     refine Finset.sum_congr rfl fun f _ ↦ by ring
   rw [hgrad_eq]
   refine Submodule.sum_mem _ fun f _ ↦ Submodule.smul_mem _ _ ?_
-  by_cases hf : f.1 = s(a, b)
+  by_cases hf : f.val = s(a, b)
   · rw [hf]
     -- The gradient of `planarEdgePoly s(a, b)` is supported on `{a, b} × Fin 2`.
     have hsup : (fun x : V × Fin 2 ↦
@@ -286,7 +287,7 @@ private lemma gradFull_mem_span_pinned_of_isBase [Finite V] {H : SimpleGraph V}
           (Matrix.of fun (i : (Bool × Fin 2) ⊕ B) (x : V × Fin 2) ↦
             (MvPolynomial.aeval (flatConfig p)
               (MvPolynomial.pderiv x
-                (pinnedFamily a b (fun g : B ↦ planarEdgePoly g.1) i)) : ℝ)).row
+                (pinnedFamily a b (fun g : B ↦ planarEdgePoly g.val) i)) : ℝ)).row
             (Sum.inl bk) := by
       ext x
       rcases x with ⟨v, k⟩
@@ -341,8 +342,8 @@ private lemma gradFull_mem_span_pinned_of_isBase [Finite V] {H : SimpleGraph V}
     rw [hsup]
     exact Submodule.sum_mem _ fun bk _ ↦ Submodule.smul_mem _ _
       (Submodule.subset_span ⟨Sum.inl bk, rfl⟩)
-  · have hfB : f.1 ∈ B := (Finset.mem_insert.mp f.2).resolve_left hf
-    exact Submodule.subset_span ⟨Sum.inr ⟨f.1, hfB⟩, by ext x; simp [pinnedFamily_inr]⟩
+  · have hfB : f.val ∈ B := (Finset.mem_insert.mp f.property).resolve_left hf
+    exact Submodule.subset_span ⟨Sum.inr ⟨f.val, hfB⟩, by ext x; simp [pinnedFamily_inr]⟩
 
 omit [Fintype V] [DecidableEq V] in
 /-- Helper: extract a basis of `H.rigidityMatroid 2` containing a given edge `s(a, b) ∈ H.edgeSet`,
@@ -418,12 +419,12 @@ theorem isInfinitesimallyRigid_of_isGloballyRigid_planar
   have hliB_full := pinning_jacobian_linearIndependent p hpab (B : Set (Sym2 V)) habB
     ((rigidityMatroid_indep_iff_of_isGenericConfig G hp).mp hB₀.indep).2
   have hliB_pin : LinearIndependent ℝ
-      (jacMat p a b (fun e : B ↦ planarEdgePoly e.1) (unpinCfg p a b)).row := by
+      (jacMat p a b (fun e : B ↦ planarEdgePoly e.val) (unpinCfg p a b)).row := by
     rw [linearIndependent_jacMat_iff_pinned p hab, flatPin_unpinCfg]
     exact hliB_full
   obtain ⟨S, hBS_card, hliBS⟩ := exists_padded_family hab hV p B hB_le hliB_pin
   let Q : B ⊕ S → MvPolynomial (V × Fin 2) ℚ :=
-    Sum.elim (fun e : B ↦ planarEdgePoly e.1) (fun j : S ↦ MvPolynomial.X (j.1.1.1, j.1.2))
+    Sum.elim (fun e : B ↦ planarEdgePoly e.val) (fun j : S ↦ MvPolynomial.X (j.val.1.val, j.val.2))
   have hcard_eq : Fintype.card (PinCoord a b) = Fintype.card (Option (B ⊕ S)) := by
     have hcc := card_pinCoord hab
     simp only [Fintype.card_option, Fintype.card_sum, Fintype.card_coe]
@@ -541,14 +542,14 @@ private lemma connected_deleteEdges_singleton_of_isVertexConnected_three
         refine ⟨hcd, ?_⟩
         intro hmem
         rw [Set.mem_singleton_iff] at hmem
-        have hc : c.1 ≠ w := c.2
-        have hd : d.1 ≠ w := d.2
+        have hc : c.val ≠ w := c.property
+        have hd : d.val ≠ w := d.property
         rcases hw with rfl | rfl
-        · have hwm : w ∈ s(c.1, d.1) := by rw [hmem]; exact Sym2.mem_mk_left w v
+        · have hwm : w ∈ s(c.val, d.val) := by rw [hmem]; exact Sym2.mem_mk_left w v
           rcases Sym2.mem_iff.mp hwm with heq | heq
           · exact hc heq.symm
           · exact hd heq.symm
-        · have hwm : w ∈ s(c.1, d.1) := by rw [hmem]; exact Sym2.mem_mk_right u w
+        · have hwm : w ∈ s(c.val, d.val) := by rw [hmem]; exact Sym2.mem_mk_right u w
           rcases Sym2.mem_iff.mp hwm with heq | heq
           · exact hc heq.symm
           · exact hd heq.symm
@@ -651,7 +652,7 @@ private lemma flowbox_of_fiber {H : SimpleGraph V} (p : V → EuclideanSpace ℝ
     {a b : V} (hab : a ≠ b) {B : Finset (Sym2 V)}
     (hBsub : (B : Set (Sym2 V)) ⊆ H.edgeSet) (κ : PinCoord a b ≃ Option B)
     (X : (PinCoord a b → ℝ) → (PinCoord a b → ℝ))
-    (hX_def : X = fun z ↦ crossVec κ (jacMat p a b (fun e : B ↦ planarEdgePoly e.1) z))
+    (hX_def : X = fun z ↦ crossVec κ (jacMat p a b (fun e : B ↦ planarEdgePoly e.val) z))
     (hX_smooth : ContDiff ℝ (⊤ : ℕ∞) X)
     (M : Set (PinCoord a b → ℝ))
     (hM_def : M = {z | ∀ e ∈ H.edgeSet,
@@ -669,31 +670,31 @@ private lemma flowbox_of_fiber {H : SimpleGraph V} (p : V → EuclideanSpace ℝ
     exact hXw (funext hall)
   -- Define the chart `Φ(z) = ((f_e(z))_{e ∈ B}, z j₀)` whose derivative at `w` is invertible.
   let Φ : (PinCoord a b → ℝ) → (B → ℝ) × ℝ := fun z ↦
-    (fun e : B ↦ MvPolynomial.aeval (flatPin p a b z) (planarEdgePoly e.1), z j₀)
+    (fun e : B ↦ MvPolynomial.aeval (flatPin p a b z) (planarEdgePoly e.val), z j₀)
   let L₁ : (PinCoord a b → ℝ) →L[ℝ] (B → ℝ) :=
     ContinuousLinearMap.pi fun e : B ↦
       ∑ j : PinCoord a b,
-        (MvPolynomial.aeval (flatPin p a b w) (MvPolynomial.pderiv (j.1.1, j.2)
-          (planarEdgePoly e.1)) : ℝ) •
+        (MvPolynomial.aeval (flatPin p a b w) (MvPolynomial.pderiv (j.1.val, j.2)
+          (planarEdgePoly e.val)) : ℝ) •
         ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : PinCoord a b ↦ ℝ) j
   let L₂ : (PinCoord a b → ℝ) →L[ℝ] ℝ :=
     ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : PinCoord a b ↦ ℝ) j₀
   let L : (PinCoord a b → ℝ) →L[ℝ] (B → ℝ) × ℝ := L₁.prod L₂
   have hΦ_deriv : HasStrictFDerivAt Φ L w :=
     (hasStrictFDerivAt_pi.mpr fun e : B ↦
-      hasStrictFDerivAt_aeval_flatPin p hab (planarEdgePoly e.1) w).prodMk
+      hasStrictFDerivAt_aeval_flatPin p hab (planarEdgePoly e.val) w).prodMk
       L₂.hasStrictFDerivAt
   have hL_inj : Function.Injective L := by
     change Function.Injective L.toLinearMap
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     intro h hh
-    have hker_mat : augMat κ (jacMat p a b (fun e : B ↦ planarEdgePoly e.1) w)
+    have hker_mat : augMat κ (jacMat p a b (fun e : B ↦ planarEdgePoly e.val) w)
         (Pi.single j₀ (1 : ℝ)) *ᵥ (fun c ↦ h (κ.symm c)) = 0 := by
       ext r
-      change ∑ c : Option B, augMat κ (jacMat p a b (fun e : B ↦ planarEdgePoly e.1) w)
+      change ∑ c : Option B, augMat κ (jacMat p a b (fun e : B ↦ planarEdgePoly e.val) w)
         (Pi.single j₀ (1 : ℝ)) r c * h (κ.symm c) = 0
       rw [← Fintype.sum_equiv κ
-        (fun j ↦ augMat κ (jacMat p a b (fun e : B ↦ planarEdgePoly e.1) w)
+        (fun j ↦ augMat κ (jacMat p a b (fun e : B ↦ planarEdgePoly e.val) w)
           (Pi.single j₀ (1 : ℝ)) r (κ j) * h j) _ (fun j ↦ by simp)]
       cases r with
       | some e =>
@@ -706,7 +707,7 @@ private lemma flowbox_of_fiber {H : SimpleGraph V} (p : V → EuclideanSpace ℝ
         · simpa [L, L₂] using hj
         · intro j _ hne; simp [hne]
         · intro hmem; exact (hmem (Finset.mem_univ _)).elim
-    have hdet : (augMat κ (jacMat p a b (fun e : B ↦ planarEdgePoly e.1) w)
+    have hdet : (augMat κ (jacMat p a b (fun e : B ↦ planarEdgePoly e.val) w)
         (Pi.single j₀ (1 : ℝ))).det ≠ 0 := by
       simpa [hX_def, crossVec_apply] using hj₀
     have hzero := Matrix.eq_zero_of_mulVec_eq_zero hdet hker_mat
@@ -794,8 +795,8 @@ private lemma flowbox_of_fiber {H : SimpleGraph V} (p : V → EuclideanSpace ℝ
   have hΦ_eq : Φ (φ t) = Φ z := by
     apply Prod.ext
     · ext e
-      have h1 := (by rw [hM_def] at hφM; exact hφM t htIoo e.1 (hBsub e.2))
-      have h2 := (by rw [hM_def] at hzM; exact hzM e.1 (hBsub e.2))
+      have h1 := (by rw [hM_def] at hφM; exact hφM t htIoo e.val (hBsub e.property))
+      have h2 := (by rw [hM_def] at hzM; exact hzM e.val (hBsub e.property))
       exact h1.trans h2.symm
     · exact hφtj₀
   refine ⟨t, htIoo, ?_⟩
@@ -906,7 +907,7 @@ theorem isRedundantlyRigidGraph_of_isGloballyRigid_planar
     simp only [Fintype.card_option, Fintype.card_coe]
     omega
   let κ : PinCoord a b ≃ Option B := Fintype.equivOfCardEq hcard_eq
-  let Q : B → MvPolynomial (V × Fin 2) ℚ := fun e ↦ planarEdgePoly e.1
+  let Q : B → MvPolynomial (V × Fin 2) ℚ := fun e ↦ planarEdgePoly e.val
   let X : (PinCoord a b → ℝ) → (PinCoord a b → ℝ) := fun z ↦ crossVec κ (jacMat p a b Q z)
   have hX_smooth : ContDiff ℝ (⊤ : ℕ∞) X := contDiff_crossVec_jacMat p a b κ Q
   let M : Set (PinCoord a b → ℝ) := {z | ∀ e ∈ H.edgeSet,
@@ -927,13 +928,13 @@ theorem isRedundantlyRigidGraph_of_isGloballyRigid_planar
       · cases flag
         · simp [pinnedFamily_inl, flatPin_def, flatConfig_apply, pinCfg_a]
         · simp [pinnedFamily_inl, flatPin_def, flatConfig_apply, pinCfg_b p hab]
-      · exact hz e.1 (hBsub e.2)
+      · exact hz e.val (hBsub e.property)
     exact generic_jacobian_linearIndependent_rows (pinnedFamily a b Q)
       ((flatConfig_isGenericConfig_iff p).mp hp) hli_at_p_full hFp
   have hX_ne : ∀ z ∈ M, X z ≠ 0 := fun z hz ↦
     crossVec_ne_zero_of_linearIndependent κ (hM_reg z hz)
   have hno_fix : ∀ z ∈ M, reflectPin p a b z ≠ z := fun z hz ↦
-    reflectPin_ne_self_of_linearIndependent p hV hab hpab (fun e : B ↦ e.1)
+    reflectPin_ne_self_of_linearIndependent p hV hab hpab (fun e : B ↦ e.val)
       (by simpa [Fintype.card_coe] using hBcard_eq) (hM_reg z hz)
   -- Tangency of `X` to every edge of `H` identically on `PinCoord a b → ℝ`.
   have horth_H : ∀ e ∈ H.edgeSet, ∀ z : PinCoord a b → ℝ,
@@ -981,18 +982,19 @@ theorem isRedundantlyRigidGraph_of_isGloballyRigid_planar
     -- Reindex rows via `eSum` and columns via `eCol`.
     let eRow : Option B ≃ ↥(insert eStar (B : Set (Sym2 V))) :=
       { toFun := Option.elim' ⟨eStar, Set.mem_insert _ _⟩
-          (fun e ↦ ⟨e.1, Set.mem_insert_of_mem _ e.2⟩)
+          (fun e ↦ ⟨e.val, Set.mem_insert_of_mem _ e.property⟩)
         invFun := fun e ↦
-          if h : e.1 = eStar then none
-          else some ⟨e.1, (Set.mem_insert_iff.mp e.2).resolve_left h⟩
+          if h : e.val = eStar then none
+          else some ⟨e.val, (Set.mem_insert_iff.mp e.property).resolve_left h⟩
         left_inv := fun o ↦ by
           cases o with
           | none => simp
           | some e =>
-            have hne : e.1 ≠ eStar := fun h ↦ heStar_not_B₀ (Set.mem_insert_of_mem _ (h ▸ e.2))
+            have hne : e.val ≠ eStar :=
+                fun h ↦ heStar_not_B₀ (Set.mem_insert_of_mem _ (h ▸ e.property))
             simp [hne]
         right_inv := fun e ↦ by
-          by_cases h : e.1 = eStar
+          by_cases h : e.val = eStar
           · simp [h, Subtype.ext_iff]
           · simp [h] }
     let eSum : (Bool × Fin 2) ⊕ Option B ≃ (Bool × Fin 2) ⊕ ↥(insert eStar (B : Set (Sym2 V))) :=
@@ -1008,7 +1010,7 @@ theorem isRedundantlyRigidGraph_of_isGloballyRigid_planar
             (MvPolynomial.aeval (flatConfig p)
               (MvPolynomial.pderiv j (Sum.elim (fun bk : Bool × Fin 2 ↦
                 MvPolynomial.X (if bk.1 then b else a, bk.2))
-                (fun e : ↥(insert eStar (B : Set (Sym2 V))) ↦ planarEdgePoly e.1) i)) : ℝ)).row i
+                (fun e : ↥(insert eStar (B : Set (Sym2 V))) ↦ planarEdgePoly e.val) i)) : ℝ)).row i
         = 0 := by
       ext x
       have hx := congr_fun hc (eCol.symm x)
@@ -1049,7 +1051,7 @@ theorem isRedundantlyRigidGraph_of_isGloballyRigid_planar
       have hs0 : s = 0 := le_antisymm (not_lt.mp h0) hsIco.1
       rw [hs0, hγ0] at hγs
       exact reflectPin_unpinCfg_ne hp.inGeneralPosition (by omega) hab hγs.symm
-    obtain ⟨σ, hσ, hX_ref⟩ := exists_sign_crossVec_reflectPin p hab hpab κ (fun e : B ↦ e.1)
+    obtain ⟨σ, hσ, hX_ref⟩ := exists_sign_crossVec_reflectPin p hab hpab κ (fun e : B ↦ e.val)
     -- Reflected curve `η(t) = reflectPin (γ (σ * t))` solves `η' = X(η)` in `M` with `η 0 = γ s`.
     let η : ℝ → PinCoord a b → ℝ := fun t ↦ reflectPin p a b (γ (σ * t))
     have hη_sol : ∀ t : ℝ, HasDerivAt η (X (η t)) t ∧ η t ∈ M := fun t ↦ by

@@ -22,6 +22,11 @@ distributions and lower bounds on their Price of Correlation (Agrawal, Ding, Sab
   (`Optimization.exists_submodularMin_gap`, `Optimization.tendsto_submodularMin_gap`).
 
 All results in this module rely only on standard Lean axioms.
+
+## References
+
+* Chris Cameron, Jason Hartford, Taylor Lundy, Kevin Leyton-Brown, *The Perils of Learning
+  Before Optimizing*, arXiv:2106.10349 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

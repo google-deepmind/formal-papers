@@ -106,6 +106,9 @@ invariant sets:
   `doi:10.1016/j.automatica.2005.08.023`.
 - F. Borrelli, A. Bemporad, and M. Morari, *Predictive Control for Linear and Hybrid Systems*,
   Cambridge University Press, 2017, `doi:10.1017/9781139061759`.
+* Kunal Garg, Ryan K. Cosner, Ugo Rosolia, Aaron D. Ames, Dimitra Panagou, *Multi-rate Control
+  Design under Input Constraints via Fixed-Time Barrier Functions*, arXiv:2103.03695 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

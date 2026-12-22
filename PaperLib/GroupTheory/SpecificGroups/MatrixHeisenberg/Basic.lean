@@ -50,6 +50,11 @@ recovers `Multiplicative R`, while at $n = 1$ it is canonically isomorphic to
 - `Group.MatrixHeisenbergGroup.exists_nontrivial_zero_rat_isMulCommutative`,
   `Group.MatrixHeisenbergGroup.exists_nontrivial_one_rat_not_isMulCommutative`,
   `Group.MatrixHeisenbergGroup.exists_nontrivial_two_zmod_two`: concrete `[Nontrivial]` witnesses.
+
+## References
+
+* Filipp D. Denissov, *Finite normal subgroups of strongly verbally closed groups*,
+  arXiv:2301.02752 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

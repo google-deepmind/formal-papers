@@ -526,7 +526,7 @@ theorem not_isJoinInfiniteDistrib_boolProdWithTopNatExc :
     ¬ IsJoinInfiniteDistrib BoolProdWithTopNatExc := by
   intro hJ
   let S : Set BoolProdWithTopNatExc :=
-    {p | ∃ n : ℕ, p.1 = (false, (n : WithTop ℕ))}
+    {p | ∃ n : ℕ, p.val = (false, (n : WithTop ℕ))}
   let topEl : BoolProdWithTopNatExc := ⟨(true, ⊤), by simp⟩
   let probe : BoolProdWithTopNatExc := ⟨(true, (0 : ℕ)), by simp⟩
   have hlub : IsLUB S topEl := by

@@ -78,6 +78,11 @@ and dual $\max \{b^\top y : A^\top y = c,\; y \ge 0\}$ ($y \in K^m$):
   `LinearProgramming.exists_forall_le_not_exists_isUnrestrictedIneqDualFeasible_fin2`,
   `LinearProgramming.exists_forall_le_not_exists_isUnrestrictedIneqDualFeasible_fin2_rat`,
   `LinearProgramming.exists_forall_le_not_exists_isUnrestrictedIneqDualFeasible_fin2_real`.
+
+## References
+
+* Marius Roland, Alexandre Forel, Thibaut Vidal, *Adaptive Partitioning for Chance-Constrained
+  Problems with Finite Support*, arXiv:2312.13180 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -11,6 +11,8 @@ import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.FiniteStability
 import Mathlib.RingTheory.Spectrum.Prime.Chevalley
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
+import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.Algebra.HopfAlgebra.Basic
 import TauCeti.Algebra.TensorProduct.Ideal
@@ -234,9 +236,8 @@ theorem baseChangeHopfIdeal_commonKernelHopfIdeal_rat
         Ideal.leftTensorIdeal (R := ℤ) (B := H) J0 ⊔
           Ideal.rightTensorIdeal (R := ℤ) (A := H) J0 := by
     intro x hx
-    have hqker : RingHom.ker q = J0 := by
-      rw [← RingHom.ker_coe_toRingHom]
-      exact Ideal.Quotient.mkₐ_ker ℤ J0
+    have hqker : RingHom.ker (RingHomClass.toRingHom q) = J0 :=
+      Ideal.Quotient.mkₐ_ker ℤ J0
     rw [← hqker, ← AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal q q
       (Ideal.Quotient.mkₐ_surjective ℤ J0) (Ideal.Quotient.mkₐ_surjective ℤ J0),
       RingHom.mem_ker]
@@ -305,9 +306,8 @@ theorem baseChangeHopfIdeal_commonKernelHopfIdeal_rat
         Ideal.leftTensorIdeal (R := ℚ) (B := ℚ ⊗[ℤ] H) I_Q.toIdeal ⊔
           Ideal.rightTensorIdeal (R := ℚ) (A := ℚ ⊗[ℤ] H) I_Q.toIdeal :=
       I_Q.comul_mem hx
-    have hkerQ : RingHom.ker (Ideal.Quotient.mkₐ ℚ I_Q.toIdeal) = I_Q.toIdeal := by
-      rw [← RingHom.ker_coe_toRingHom]
-      exact Ideal.Quotient.mkₐ_ker ℚ I_Q.toIdeal
+    have hkerQ : RingHom.ker (RingHomClass.toRingHom (Ideal.Quotient.mkₐ ℚ I_Q.toIdeal)) =
+        I_Q.toIdeal := Ideal.Quotient.mkₐ_ker ℚ I_Q.toIdeal
     rw [← hkerQ, ← AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal
       (Ideal.Quotient.mkₐ ℚ I_Q.toIdeal) (Ideal.Quotient.mkₐ ℚ I_Q.toIdeal)
       (Ideal.Quotient.mkₐ_surjective ℚ I_Q.toIdeal)
@@ -538,7 +538,7 @@ private theorem wordHopfAppendEquiv_comp_wordMulHom {k : Type u} [Field k]
       ext x
       have h := LinearMap.congr_fun (Coalgebra.coassoc (R := k) (A := Q)) x
       have h' := congrArg (TensorProduct.assoc k Q Q Q).symm h
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearEquiv.symm_apply_apply] at h'
       exact h'.symm
     have hstep_gen : ∀ (i : ι) (ψ : Q →ₐ[k] N i),
@@ -652,7 +652,7 @@ private theorem wordMulHom_counit {k : Type u} [Field k]
       have hl := LinearMap.congr_fun (Coalgebra.rTensor_counit_comp_comul (R := k) (A := Q)) x
       simp only [LinearMap.comp_apply, TensorProduct.mk_apply] at hl
       exact hval.trans (by
-        simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, hl, LinearEquiv.coe_coe,
+        simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, hl, LinearEquiv.coe_toLinearMap,
           TensorProduct.lid_tmul, one_smul])
     cases s with
     | inl i =>
@@ -695,7 +695,7 @@ private theorem ker_wordMulHom_append_le_left {k : Type u} [Field k]
     have hr := LinearMap.congr_fun (Coalgebra.lTensor_counit_comp_comul (R := k) (A := Q)) a
     simp only [LinearMap.comp_apply, LinearMap.flip_apply, TensorProduct.mk_apply] at hr
     exact hval.trans (by
-      simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, hr, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, hr, LinearEquiv.coe_toLinearMap,
         TensorProduct.rid_tmul, one_smul])
   have hrecx := AlgHom.congr_fun hrec x
   simp only [AlgHom.comp_apply] at hrecx
@@ -735,7 +735,7 @@ private theorem ker_wordMulHom_append_le_right {k : Type u} [Field k]
     have hl := LinearMap.congr_fun (Coalgebra.rTensor_counit_comp_comul (R := k) (A := Q)) a
     simp only [LinearMap.comp_apply, TensorProduct.mk_apply] at hl
     exact hval.trans (by
-      simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, hl, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, hl, LinearEquiv.coe_toLinearMap,
         TensorProduct.lid_tmul, one_smul])
   have hrecx := AlgHom.congr_fun hrec x
   simp only [AlgHom.comp_apply] at hrecx
@@ -822,7 +822,7 @@ private theorem wordHopfRevEquiv_comp_wordMulHom {k : Type u} [Field k]
       have hval := LinearMap.congr_fun hlin (Coalgebra.comul (R := k) x)
       simp only [LinearMap.comp_apply, LinearMap.flip_apply, TensorProduct.mk_apply] at hr
       exact hval.trans (by
-        simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, hr, LinearEquiv.coe_coe,
+        simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, hr, LinearEquiv.coe_toLinearMap,
           TensorProduct.rid_tmul, one_smul])
     have hswapS :
         (Algebra.TensorProduct.map (_root_.HopfAlgebra.antipodeAlgHom k Q)
@@ -835,15 +835,6 @@ private theorem wordHopfRevEquiv_comp_wordMulHom {k : Type u} [Field k]
     cases s with
     | inl i =>
       let r : wordHopf N [Sum.inr i] ≃ₐ[k] N i := Algebra.TensorProduct.rid k k (N i)
-      have hlhs :
-          (wordHopfRevEquiv N (Sum.inl i :: ws)).toAlgHom.comp
-            (wordMulHom g (wordRev (Sum.inl i :: ws))) =
-          ((Algebra.TensorProduct.congr r (wordHopfRevEquiv N ws)).toAlgHom.comp
-            (Algebra.TensorProduct.comm k (wordHopf N (wordRev ws))
-              (wordHopf N [Sum.inr i])).toAlgHom).comp
-            ((wordHopfAppendEquiv N (wordRev ws) [Sum.inr i]).toAlgHom.comp
-              (wordMulHom g (wordRev ws ++ [Sum.inr i]))) := rfl
-      rw [hlhs, wordHopfAppendEquiv_comp_wordMulHom]
       have hcomm :
           (Algebra.TensorProduct.comm k (wordHopf N (wordRev ws))
               (wordHopf N [Sum.inr i])).toAlgHom.comp
@@ -853,8 +844,6 @@ private theorem wordHopfRevEquiv_comp_wordMulHom {k : Type u} [Field k]
             (wordMulHom g (wordRev ws))).comp
             (Algebra.TensorProduct.comm k Q Q).toAlgHom := by
         ext a <;> simp
-      rw [AlgHom.comp_assoc, ← AlgHom.comp_assoc _ (Algebra.TensorProduct.map _ _), hcomm,
-        AlgHom.comp_assoc, ← AlgHom.comp_assoc (Algebra.TensorProduct.congr _ _).toAlgHom]
       have hcongr :
           (Algebra.TensorProduct.congr r (wordHopfRevEquiv N ws)).toAlgHom.comp
             (Algebra.TensorProduct.map (wordMulHom g [Sum.inr i])
@@ -868,21 +857,21 @@ private theorem wordHopfRevEquiv_comp_wordMulHom {k : Type u} [Field k]
         ext a
         · simp [← AlgHom.comp_apply, hsingle, hg_ant]
         · simp [← AlgHom.comp_apply, ih]
-      rw [hcongr, AlgHom.comp_assoc,
+      change ((Algebra.TensorProduct.congr r (wordHopfRevEquiv N ws)).toAlgHom.comp
+          (Algebra.TensorProduct.comm k (wordHopf N (wordRev ws))
+            (wordHopf N [Sum.inr i])).toAlgHom).comp
+          ((wordHopfAppendEquiv N (wordRev ws) [Sum.inr i]).toAlgHom.comp
+            (wordMulHom g (wordRev ws ++ [Sum.inr i]))) =
+        ((Algebra.TensorProduct.map (g i).hom.toAlgHom (wordMulHom g ws)).comp
+          (Bialgebra.comulAlgHom k Q)).comp (_root_.HopfAlgebra.antipodeAlgHom k Q)
+      rw [wordHopfAppendEquiv_comp_wordMulHom, AlgHom.comp_assoc,
+        ← AlgHom.comp_assoc _ (Algebra.TensorProduct.map _ _), hcomm, AlgHom.comp_assoc,
+        ← AlgHom.comp_assoc (Algebra.TensorProduct.congr r (wordHopfRevEquiv N ws)).toAlgHom,
+        hcongr, AlgHom.comp_assoc,
         ← AlgHom.comp_assoc _ (Algebra.TensorProduct.comm k Q Q).toAlgHom,
         hswapS, AlgHom.comp_assoc, ← hant_comul, ← AlgHom.comp_assoc]
-      rfl
     | inr i =>
       let r : wordHopf N [Sum.inl i] ≃ₐ[k] N i := Algebra.TensorProduct.rid k k (N i)
-      have hlhs :
-          (wordHopfRevEquiv N (Sum.inr i :: ws)).toAlgHom.comp
-            (wordMulHom g (wordRev (Sum.inr i :: ws))) =
-          ((Algebra.TensorProduct.congr r (wordHopfRevEquiv N ws)).toAlgHom.comp
-            (Algebra.TensorProduct.comm k (wordHopf N (wordRev ws))
-              (wordHopf N [Sum.inl i])).toAlgHom).comp
-            ((wordHopfAppendEquiv N (wordRev ws) [Sum.inl i]).toAlgHom.comp
-              (wordMulHom g (wordRev ws ++ [Sum.inl i]))) := rfl
-      rw [hlhs, wordHopfAppendEquiv_comp_wordMulHom]
       have hcomm :
           (Algebra.TensorProduct.comm k (wordHopf N (wordRev ws))
               (wordHopf N [Sum.inl i])).toAlgHom.comp
@@ -892,8 +881,6 @@ private theorem wordHopfRevEquiv_comp_wordMulHom {k : Type u} [Field k]
             (wordMulHom g (wordRev ws))).comp
             (Algebra.TensorProduct.comm k Q Q).toAlgHom := by
         ext a <;> simp
-      rw [AlgHom.comp_assoc, ← AlgHom.comp_assoc _ (Algebra.TensorProduct.map _ _), hcomm,
-        AlgHom.comp_assoc, ← AlgHom.comp_assoc (Algebra.TensorProduct.congr _ _).toAlgHom]
       have hcongr :
           (Algebra.TensorProduct.congr r (wordHopfRevEquiv N ws)).toAlgHom.comp
             (Algebra.TensorProduct.map (wordMulHom g [Sum.inl i])
@@ -916,10 +903,21 @@ private theorem wordHopfRevEquiv_comp_wordMulHom {k : Type u} [Field k]
           rw [map_one, h1, h2]
           simp [_root_.HopfAlgebra.antipodeAlgHom_apply, TauCeti.HopfAlgebra.antipode_antipode]
         · simp [← AlgHom.comp_apply, ih]
-      rw [hcongr, AlgHom.comp_assoc,
+      change ((Algebra.TensorProduct.congr r (wordHopfRevEquiv N ws)).toAlgHom.comp
+          (Algebra.TensorProduct.comm k (wordHopf N (wordRev ws))
+            (wordHopf N [Sum.inl i])).toAlgHom).comp
+          ((wordHopfAppendEquiv N (wordRev ws) [Sum.inl i]).toAlgHom.comp
+            (wordMulHom g (wordRev ws ++ [Sum.inl i]))) =
+        ((Algebra.TensorProduct.map
+            ((_root_.HopfAlgebra.antipodeAlgHom k (N i)).comp (g i).hom.toAlgHom)
+            (wordMulHom g ws)).comp
+          (Bialgebra.comulAlgHom k Q)).comp (_root_.HopfAlgebra.antipodeAlgHom k Q)
+      rw [wordHopfAppendEquiv_comp_wordMulHom, AlgHom.comp_assoc,
+        ← AlgHom.comp_assoc _ (Algebra.TensorProduct.map _ _), hcomm, AlgHom.comp_assoc,
+        ← AlgHom.comp_assoc (Algebra.TensorProduct.congr r (wordHopfRevEquiv N ws)).toAlgHom,
+        hcongr, AlgHom.comp_assoc,
         ← AlgHom.comp_assoc _ (Algebra.TensorProduct.comm k Q Q).toAlgHom,
         hswapS, AlgHom.comp_assoc, ← hant_comul, ← AlgHom.comp_assoc]
-      rfl
 
 /-- Evaluating a `k`-point of `wordHopf N w` along `wordMulHom g w` lands in the subgroup of
 `Q(k)` generated by the images of the `g i`. -/
@@ -1036,7 +1034,7 @@ private theorem wordMulHom_single_rid {k : Type u} [Field k]
   have hval := LinearMap.congr_fun hlin (Coalgebra.comul (R := k) x)
   simp only [LinearMap.comp_apply, LinearMap.flip_apply, TensorProduct.mk_apply] at hr
   exact hval.trans (by
-    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, hr, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, hr, LinearEquiv.coe_toLinearMap,
       TensorProduct.rid_tmul, one_smul]
     rfl)
 
@@ -1130,9 +1128,8 @@ private theorem exists_wordMulHom_injective
         Ideal.leftTensorIdeal (R := k) (B := Q) P0 ⊔
           Ideal.rightTensorIdeal (R := k) (A := Q) P0 := by
     intro x hx
-    have hqker : RingHom.ker q0 = P0 := by
-      rw [← RingHom.ker_coe_toRingHom]
-      exact Ideal.Quotient.mkₐ_ker k P0
+    have hqker : RingHom.ker (RingHomClass.toRingHom q0) = P0 :=
+      Ideal.Quotient.mkₐ_ker k P0
     rw [← hqker, ← AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal q0 q0
       (Ideal.Quotient.mkₐ_surjective k P0) (Ideal.Quotient.mkₐ_surjective k P0), RingHom.mem_ker]
     let emb0 : Q ⧸ P0 →ₐ[k] wordHopf N w₀ :=

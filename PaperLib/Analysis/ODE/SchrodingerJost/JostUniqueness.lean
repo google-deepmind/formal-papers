@@ -26,6 +26,11 @@ step-potential witnesses and boundary-condition sharpness under standard Lean ax
 - `ODE.eq_jostRight_of_isSchrodingerSol`, `ODE.eq_jostLeft_of_isSchrodingerSol`.
 - Witnesses & sharpness: `ODE.isFaddeevPotential_indicator_Icc`,
   `ODE.levinKernelRight_indicator_unit_zero`, `ODE.isSchrodingerSol_free_twoWave_not_tendsto`.
+
+## References
+
+* Vladislav V. Kravchenko, *Spectral parameter power series for Zakharov-Shabat direct and
+  inverse scattering problems*, arXiv:2505.02169 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,7 +107,7 @@ theorem eq_jostRight_of_isSchrodingerSol {Q : ℝ → ℂ} (hQ : IsFaddeevPotent
       rw [uIcc_of_le hh] at hu
       have hfnz := hf_ne (x + u) (by linarith [hu.1])
       have hexnz := Complex.exp_ne_zero (-Complex.I * ρ * ((x + u : ℝ) : ℂ))
-      dsimp [F, g]; rw [mul_pow, ← Complex.exp_nat_mul, Nat.cast_ofNat]
+      dsimp [F, g]; rw [mul_pow, ← Complex.exp_natCast_mul, Nat.cast_ofNat]
       have hex_prod : Complex.exp (-2 * Complex.I * ρ * (u : ℂ)) =
           Complex.exp (2 * Complex.I * ρ * (x : ℂ)) *
             Complex.exp (2 * (-Complex.I * ρ * ((x + u : ℝ) : ℂ))) := by

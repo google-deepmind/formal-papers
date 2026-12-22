@@ -29,6 +29,11 @@ realization of every `REPred P` on `ℕ` as the zero-register halting set of a r
 - `REPred.exists_registerMachine_haltsAtZero`: every recursively enumerable predicate on `ℕ` is
   the zero-register halting set of a deterministic register machine.
 - `RegisterMachine.evenProg`, `evenProg_haltsAtZero_iff`: 1-register witness accepting `Even`.
+
+## References
+
+* Igor Dolinka, Robert D. Gray, *Prefix monoids of groups and right units of special inverse
+  monoids*, arXiv:2304.08084 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -479,7 +484,7 @@ private theorem run_clearAll_reg {r : ℕ} (i : Fin r) (reg : Fin r → ℕ) :
       ext k; by_cases hki : k = i <;> simp [hki]] at hrec
 
 private theorem exists_run_clearAll_from {r : ℕ} :
-    ∀ (d : ℕ) (hd : d ≤ r) (reg : Fin r → ℕ), (∀ j : Fin r, j.1 < r - d → reg j = 0) →
+    ∀ (d : ℕ) (hd : d ≤ r) (reg : Fin r → ℕ), (∀ j : Fin r, j.val < r - d → reg j = 0) →
       ∃ k : ℕ, (clearAll r).run k (⟨r - d, by omega⟩, reg) = (Fin.last r, fun _ ↦ 0)
   | 0, _, reg, hzero => ⟨0, Prod.ext (Fin.ext (by simp)) (funext fun j ↦ hzero j (by omega))⟩
   | d + 1, hd, reg, hzero => by
@@ -488,7 +493,8 @@ private theorem exists_run_clearAll_from {r : ℕ} :
       by_cases hji : j = i
       · subst hji; simp
       · rw [Function.update_of_ne hji]
-        have : j.1 ≠ i.1 := Fin.val_ne_of_ne hji; exact hzero j (by simp only [i] at this; omega))
+        have : j.val ≠ i.val :=
+          Fin.val_ne_of_ne hji; exact hzero j (by simp only [i] at this; omega))
     refine ⟨reg i + 1 + k, ?_⟩
     rw [run_add, show (⟨r - (d + 1), by omega⟩ : Fin (r + 1)) = i.castSucc from Fin.ext rfl,
       run_clearAll_reg i reg, show i.succ = ⟨r - d, by omega⟩ from Fin.ext (by simp [i]; omega), hk]
@@ -603,7 +609,7 @@ end Program
 /-- Canonical input register state placing `v : List.Vector ℕ n` in registers `0, ..., n - 1`
 and `0` in output register `n` and all `s` scratch registers `n + 1, ..., n + s`. -/
 def inputConfig {n : ℕ} (s : ℕ) (v : List.Vector ℕ n) : Fin (n + s + 1) → ℕ :=
-  fun i ↦ if h : i.1 < n then v.get ⟨i.1, h⟩ else 0
+  fun i ↦ if h : i.val < n then v.get ⟨i.val, h⟩ else 0
 
 /-- Canonical output register state placing `v` in `0, ..., n - 1`, `y` in `n`, and `0` in all
 `s` scratch registers. -/
@@ -611,21 +617,21 @@ def outputConfig {n : ℕ} (s : ℕ) (v : List.Vector ℕ n) (y : ℕ) : Fin (n 
   Function.update (inputConfig s v) ⟨n, by omega⟩ y
 
 @[simp, grind =] theorem inputConfig_lt {n s : ℕ} (v : List.Vector ℕ n) (i : Fin (n + s + 1))
-    (hi : i.1 < n) : inputConfig s v i = v.get ⟨i.1, hi⟩ := by simp [inputConfig, hi]
+    (hi : i.val < n) : inputConfig s v i = v.get ⟨i.val, hi⟩ := by simp [inputConfig, hi]
 
 @[simp, grind =] theorem inputConfig_ge {n s : ℕ} (v : List.Vector ℕ n) (i : Fin (n + s + 1))
-    (hi : n ≤ i.1) : inputConfig s v i = 0 := by simp [inputConfig, Nat.not_lt.2 hi]
+    (hi : n ≤ i.val) : inputConfig s v i = 0 := by simp [inputConfig, Nat.not_lt.2 hi]
 
 @[simp, grind =] theorem outputConfig_out {n s : ℕ} (v : List.Vector ℕ n) (y : ℕ) :
     outputConfig s v y ⟨n, by omega⟩ = y := by simp [outputConfig]
 
 @[simp] theorem outputConfig_lt {n s : ℕ} (v : List.Vector ℕ n) (y : ℕ) (i : Fin (n + s + 1))
-    (hi : i.1 < n) : outputConfig s v y i = v.get ⟨i.1, hi⟩ := by
-  simp [outputConfig, Fin.ne_of_val_ne (j := ⟨n, by omega⟩) (show i.1 ≠ n by omega), hi]
+    (hi : i.val < n) : outputConfig s v y i = v.get ⟨i.val, hi⟩ := by
+  simp [outputConfig, Fin.ne_of_val_ne (j := ⟨n, by omega⟩) (show i.val ≠ n by omega), hi]
 
 @[simp] theorem outputConfig_gt {n s : ℕ} (v : List.Vector ℕ n) (y : ℕ) (i : Fin (n + s + 1))
-    (hi : n < i.1) : outputConfig s v y i = 0 := by
-  simp [outputConfig, Fin.ne_of_val_ne (j := ⟨n, by omega⟩) (show i.1 ≠ n by omega),
+    (hi : n < i.val) : outputConfig s v y i = 0 := by
+  simp [outputConfig, Fin.ne_of_val_ne (j := ⟨n, by omega⟩) (show i.val ≠ n by omega),
     inputConfig_ge v i (Nat.le_of_lt hi)]
 
 /-- A register machine `M : Program m (n + s + 1)` computes `f : List.Vector ℕ n → ℕ` if it
@@ -645,12 +651,12 @@ theorem Program.Computes.terminates_mapRegs {m n s R : ℕ} {M : Program m (n + 
     {f : List.Vector ℕ n → ℕ} (hM : M.Computes f)
     {ρ : Fin (n + s + 1) → Fin R} (hρ : Function.Injective ρ)
     {v : List.Vector ℕ n} {reg : Fin R → ℕ}
-    (hin : ∀ i : Fin n, reg (ρ ⟨i.1, by omega⟩) = v.get i)
-    (hzero : ∀ i : Fin (n + s + 1), n ≤ i.1 → reg (ρ i) = 0) :
+    (hin : ∀ i : Fin n, reg (ρ ⟨i.val, by omega⟩) = v.get i)
+    (hzero : ∀ i : Fin (n + s + 1), n ≤ i.val → reg (ρ i) = 0) :
     (M.mapRegs ρ).Terminates reg (Function.update reg (ρ ⟨n, by omega⟩) (f v)) := by
   have hcomp : reg ∘ ρ = inputConfig s v := by
-    ext i; by_cases h : i.1 < n
-    · simpa [inputConfig, h] using hin ⟨i.1, h⟩
+    ext i; by_cases h : i.val < n
+    · simpa [inputConfig, h] using hin ⟨i.val, h⟩
     · simpa [inputConfig, h] using hzero i (Nat.not_lt.1 h)
   refine Program.terminates_mapRegs hρ (by rw [hcomp]; exact hM v) (fun i ↦ ?_) (fun j hj ↦ ?_)
   · by_cases hi : i = ⟨n, by omega⟩
@@ -669,23 +675,23 @@ private theorem exists_bound_fin {b : ℕ} (s : Fin b → ℕ) : ∃ S : ℕ, �
 
 private def compRegMapG {a b sgi S : ℕ} (i : Fin b) (hsg : sgi ≤ S) :
     Fin (a + sgi + 1) → Fin (a + (b + S) + 1) := fun j ↦
-  ⟨if j.1 < a then j.1 else if j.1 = a then a + 1 + i.1 else a + 1 + b + (j.1 - (a + 1)),
-    by have := j.2; have := i.2; split_ifs <;> omega⟩
+  ⟨if j.val < a then j.val else if j.val = a then a + 1 + i.val else a + 1 + b + (j.val - (a + 1)),
+    by have := j.isLt; have := i.isLt; split_ifs <;> omega⟩
 
 private theorem compRegMapG_injective {a b sgi S : ℕ} (i : Fin b) (hsg : sgi ≤ S) :
     Function.Injective (compRegMapG (a := a) i hsg) := by
   intro j₁ j₂ h; have hv := congrArg Fin.val h; dsimp only [compRegMapG] at hv
-  apply Fin.ext; have := j₁.2; have := j₂.2; have := i.2; split_ifs at hv <;> omega
+  apply Fin.ext; have := j₁.isLt; have := j₂.isLt; have := i.isLt; split_ifs at hv <;> omega
 
 private def compRegMapF {a b sf S : ℕ} (hsf : sf ≤ S) :
     Fin (b + sf + 1) → Fin (a + (b + S) + 1) := fun j ↦
-  ⟨if j.1 < b then a + 1 + j.1 else if j.1 = b then a else a + 1 + b + (j.1 - (b + 1)),
-    by have := j.2; split_ifs <;> omega⟩
+  ⟨if j.val < b then a + 1 + j.val else if j.val = b then a else a + 1 + b + (j.val - (b + 1)),
+    by have := j.isLt; split_ifs <;> omega⟩
 
 private theorem compRegMapF_injective {a b sf S : ℕ} (hsf : sf ≤ S) :
     Function.Injective (compRegMapF (a := a) (b := b) hsf) := by
   intro j₁ j₂ h; have hv := congrArg Fin.val h; dsimp only [compRegMapF] at hv
-  apply Fin.ext; have := j₁.2; have := j₂.2; split_ifs at hv <;> omega
+  apply Fin.ext; have := j₁.isLt; have := j₂.isLt; split_ifs at hv <;> omega
 
 private theorem exists_computes_comp {a b : ℕ} {f : List.Vector ℕ b → ℕ}
     {g : Fin b → List.Vector ℕ a → ℕ}
@@ -698,21 +704,21 @@ private theorem exists_computes_comp {a b : ℕ} {f : List.Vector ℕ b → ℕ}
   obtain ⟨Sg, hSg⟩ := exists_bound_fin sg
   let S := max Sg sf; let s := b + S; let R := a + s + 1
   let midCfg (k : ℕ) (v : List.Vector ℕ a) : Fin R → ℕ := fun j ↦
-    if h₁ : j.1 < a then v.get ⟨j.1, h₁⟩
-    else if a + 1 ≤ j.1 ∧ j.1 < a + 1 + k then
-      if h₃ : j.1 - (a + 1) < b then g ⟨j.1 - (a + 1), h₃⟩ v else 0
+    if h₁ : j.val < a then v.get ⟨j.val, h₁⟩
+    else if a + 1 ≤ j.val ∧ j.val < a + 1 + k then
+      if h₃ : j.val - (a + 1) < b then g ⟨j.val - (a + 1), h₃⟩ v else 0
     else 0
-  have hmid_zero (k : ℕ) (v : List.Vector ℕ a) (j : Fin R) (h1 : a ≤ j.1)
-      (h2 : j.1 = a ∨ a + 1 + k ≤ j.1) : midCfg k v j = 0 := by
+  have hmid_zero (k : ℕ) (v : List.Vector ℕ a) (j : Fin R) (h1 : a ≤ j.val)
+      (h2 : j.val = a ∨ a + 1 + k ≤ j.val) : midCfg k v j = 0 := by
     simp only [midCfg, Nat.not_lt.2 h1, ↓reduceDIte,
-      show ¬ (a + 1 ≤ j.1 ∧ j.1 < a + 1 + k) by omega, ↓reduceIte]
+      show ¬ (a + 1 ≤ j.val ∧ j.val < a + 1 + k) by omega, ↓reduceIte]
   have hprefix : ∀ k (hk : k ≤ b), ∃ (mk : ℕ) (Mk : Program mk R),
       ∀ v : List.Vector ℕ a, Mk.Terminates (inputConfig s v) (midCfg k v) := by
     intro k; induction k with
     | zero =>
       intro _; refine ⟨0, Program.empty R, fun v ↦ ?_⟩
       rw [show midCfg 0 v = inputConfig s v by
-        ext j; by_cases hj : j.1 < a <;> simp [midCfg, inputConfig, hj]]
+        ext j; by_cases hj : j.val < a <;> simp [midCfg, inputConfig, hj]]
       exact Program.terminates_empty R (inputConfig s v)
     | succ k ih =>
       intro hk; obtain ⟨mk, Mk, hMk⟩ := ih (Nat.le_of_succ_le hk)
@@ -720,27 +726,27 @@ private theorem exists_computes_comp {a b : ℕ} {f : List.Vector ℕ b → ℕ}
       let hle : sg idx ≤ S := (hSg idx).trans (Nat.le_max_left _ _)
       refine ⟨mk + mg idx, Mk.seq ((Mg idx).mapRegs (compRegMapG idx hle)), fun v ↦ ?_⟩
       have hstep := (hMg idx).terminates_mapRegs (compRegMapG_injective idx hle)
-        (reg := midCfg k v) (v := v) (fun i ↦ by simp [compRegMapG, midCfg, i.2])
+        (reg := midCfg k v) (v := v) (fun i ↦ by simp [compRegMapG, midCfg, i.isLt])
         (fun j hj ↦ hmid_zero k v _ (by dsimp only [compRegMapG]; split_ifs <;> omega)
           (by dsimp only [compRegMapG]; split_ifs <;> right <;> simp [idx] <;> omega))
       rw [show Function.update (midCfg k v) (compRegMapG idx hle ⟨a, by omega⟩) (g idx v) =
           midCfg (k + 1) v by
         ext j; rw [show compRegMapG idx hle ⟨a, by omega⟩ = ⟨a + 1 + k, by omega⟩ from
           Fin.ext (by simp [compRegMapG, idx])]
-        by_cases hj : j.1 = a + 1 + k
+        by_cases hj : j.val = a + 1 + k
         · rw [show j = ⟨a + 1 + k, by omega⟩ from Fin.ext hj]
           simp [midCfg, idx, show ¬ (a + 1 + k < a) by omega, show k < b by omega]
         · rw [Function.update_of_ne (fun h ↦ hj (congrArg Fin.val h))]
-          by_cases h1 : j.1 < a
+          by_cases h1 : j.val < a
           · simp [midCfg, h1]
-          · by_cases h2 : a + 1 ≤ j.1 ∧ j.1 < a + 1 + k
-            · simp [midCfg, h1, h2, show a + 1 ≤ j.1 ∧ j.1 < a + 1 + (k + 1) by omega]
-            · simp [midCfg, h1, h2, show ¬ (a + 1 ≤ j.1 ∧ j.1 < a + 1 + (k + 1)) by omega]]
+          · by_cases h2 : a + 1 ≤ j.val ∧ j.val < a + 1 + k
+            · simp [midCfg, h1, h2, show a + 1 ≤ j.val ∧ j.val < a + 1 + (k + 1) by omega]
+            · simp [midCfg, h1, h2, show ¬ (a + 1 ≤ j.val ∧ j.val < a + 1 + (k + 1)) by omega]]
         at hstep
       exact Program.terminates_seq (hMk v) hstep
   obtain ⟨m1, M1, hM1⟩ := hprefix b le_rfl
   let hsf : sf ≤ S := Nat.le_max_right _ _
-  let ρclr : Fin b → Fin R := fun j ↦ ⟨a + 1 + j.1, by omega⟩
+  let ρclr : Fin b → Fin R := fun j ↦ ⟨a + 1 + j.val, by omega⟩
   have hρclr : Function.Injective ρclr := fun j₁ j₂ h ↦
     Fin.ext (by have := congrArg Fin.val h; simp only [ρclr] at this; omega)
   refine ⟨m1 + mf + b, s,
@@ -748,7 +754,7 @@ private theorem exists_computes_comp {a b : ℕ} {f : List.Vector ℕ b → ℕ}
   let gv : List.Vector ℕ b := List.Vector.ofFn fun i ↦ g i v
   have hphase2 := hMf.terminates_mapRegs (compRegMapF_injective (a := a) hsf)
     (reg := midCfg b v) (v := gv)
-    (fun i ↦ by simp [compRegMapF, i.2, midCfg, gv, show ¬ (a + 1 + i.1 < a) by omega])
+    (fun i ↦ by simp [compRegMapF, i.isLt, midCfg, gv, show ¬ (a + 1 + i.val < a) by omega])
     (fun j hj ↦ hmid_zero b v _ (by dsimp only [compRegMapF]; split_ifs <;> omega)
       (by dsimp only [compRegMapF]; split_ifs <;> omega))
   rw [show compRegMapF (a := a) hsf ⟨b, by omega⟩ = ⟨a, by omega⟩ from
@@ -758,39 +764,39 @@ private theorem exists_computes_comp {a b : ℕ} {f : List.Vector ℕ b → ℕ}
       ((Program.clearAll b).mapRegs ρclr).Terminates afterF (outputConfig s v (f gv)) := by
     refine Program.terminates_mapRegs hρclr (Program.terminates_clearAll b (afterF ∘ ρclr))
       (fun j ↦ outputConfig_gt v (f gv) (ρclr j) (by simp [ρclr]; omega)) (fun j hj ↦ ?_)
-    by_cases hlt : j.1 < a
-    · simp [afterF, Fin.ne_of_val_ne (j := ⟨a, by omega⟩) (show j.1 ≠ a by omega), midCfg, hlt]
-    · by_cases heq : j.1 = a
+    by_cases hlt : j.val < a
+    · simp [afterF, Fin.ne_of_val_ne (j := ⟨a, by omega⟩) (show j.val ≠ a by omega), midCfg, hlt]
+    · by_cases heq : j.val = a
       · rw [show j = ⟨a, by omega⟩ from Fin.ext heq]; simp [afterF]
-      · have hge_b : a + 1 + b ≤ j.1 := by
+      · have hge_b : a + 1 + b ≤ j.val := by
           by_contra hltb
-          exact hj ⟨⟨j.1 - (a + 1), by omega⟩, Fin.ext (by simp only [ρclr]; omega)⟩
+          exact hj ⟨⟨j.val - (a + 1), by omega⟩, Fin.ext (by simp only [ρclr]; omega)⟩
         rw [outputConfig_gt v (f gv) j (by omega)]
         simp only [afterF,
-          Function.update_of_ne (Fin.ne_of_val_ne (j := ⟨a, by omega⟩) (show j.1 ≠ a by omega))]
+          Function.update_of_ne (Fin.ne_of_val_ne (j := ⟨a, by omega⟩) (show j.val ≠ a by omega))]
         exact (hmid_zero b v j (by omega) (Or.inr hge_b)).symm
   exact Program.terminates_seq (Program.terminates_seq (hM1 v) hphase2) hphase3
 
 private def precRegMapF {n sf S : ℕ} (hsf : sf ≤ S) :
     Fin (n + sf + 1) → Fin (n + 1 + (3 + S) + 1) := fun j ↦
-  ⟨if j.1 < n then j.1 + 1 else if j.1 = n then n + 1 else n + 5 + (j.1 - (n + 1)),
-    by have := j.2; split_ifs <;> omega⟩
+  ⟨if j.val < n then j.val + 1 else if j.val = n then n + 1 else n + 5 + (j.val - (n + 1)),
+    by have := j.isLt; split_ifs <;> omega⟩
 
 private theorem precRegMapF_injective {n sf S : ℕ} (hsf : sf ≤ S) :
     Function.Injective (precRegMapF (n := n) hsf) := by
   intro j₁ j₂ h; have hv := congrArg Fin.val h; dsimp only [precRegMapF] at hv
-  apply Fin.ext; have := j₁.2; have := j₂.2; split_ifs at hv <;> omega
+  apply Fin.ext; have := j₁.isLt; have := j₂.isLt; split_ifs at hv <;> omega
 
 private def precRegMapG {n sg S : ℕ} (hsg : sg ≤ S) :
     Fin (n + 2 + sg + 1) → Fin (n + 1 + (3 + S) + 1) := fun j ↦
-  ⟨if j.1 = 0 then n + 3 else if j.1 = 1 then n + 1 else if j.1 < n + 2 then j.1 - 1
-    else if j.1 = n + 2 then n + 4 else n + 5 + (j.1 - (n + 3)),
-    by have := j.2; split_ifs <;> omega⟩
+  ⟨if j.val = 0 then n + 3 else if j.val = 1 then n + 1 else if j.val < n + 2 then j.val - 1
+    else if j.val = n + 2 then n + 4 else n + 5 + (j.val - (n + 3)),
+    by have := j.isLt; split_ifs <;> omega⟩
 
 private theorem precRegMapG_injective {n sg S : ℕ} (hsg : sg ≤ S) :
     Function.Injective (precRegMapG (n := n) hsg) := by
   intro j₁ j₂ h; have hv := congrArg Fin.val h; dsimp only [precRegMapG] at hv
-  apply Fin.ext; have := j₁.2; have := j₂.2; split_ifs at hv <;> omega
+  apply Fin.ext; have := j₁.isLt; have := j₂.isLt; split_ifs at hv <;> omega
 
 private theorem exists_computes_prec {n : ℕ} {f : List.Vector ℕ n → ℕ}
     {g : List.Vector ℕ (n + 2) → ℕ}
@@ -812,33 +818,33 @@ private theorem exists_computes_prec {n : ℕ} {f : List.Vector ℕ n → ℕ}
   refine ⟨_, s, prog, fun v ↦ ?_⟩
   let recVal : ℕ → ℕ := fun y ↦ y.rec (f v.tail) fun k ih ↦ g (k ::ᵥ ih ::ᵥ v.tail)
   let st (ih rem y tmp : ℕ) : Fin R → ℕ := fun j ↦
-    if h : j.1 < n + 1 then v.get ⟨j.1, h⟩ else if j.1 = n + 1 then ih
-    else if j.1 = n + 2 then rem else if j.1 = n + 3 then y
-    else if j.1 = n + 4 then tmp else 0
-  have hst_ge (ih rem y tmp : ℕ) (k : Fin R) (hk : n + 5 ≤ k.1) : st ih rem y tmp k = 0 := by
+    if h : j.val < n + 1 then v.get ⟨j.val, h⟩ else if j.val = n + 1 then ih
+    else if j.val = n + 2 then rem else if j.val = n + 3 then y
+    else if j.val = n + 4 then tmp else 0
+  have hst_ge (ih rem y tmp : ℕ) (k : Fin R) (hk : n + 5 ≤ k.val) : st ih rem y tmp k = 0 := by
     simp only [st]; split_ifs <;> first | rfl | omega
   have hst_ih (ih ih' rem y tmp : ℕ) :
       Function.update (st ih rem y tmp) rIH ih' = st ih' rem y tmp := by
-    ext j; by_cases h : j.1 = n + 1
+    ext j; by_cases h : j.val = n + 1
     · rw [show j = rIH from Fin.ext h]; simp [st, rIH]
     · rw [Function.update_of_ne (Fin.ne_of_val_ne h)]; simp [st, h]
   have hst_rem (ih rem rem' y tmp : ℕ) :
       Function.update (st ih rem y tmp) rRem rem' = st ih rem' y tmp := by
-    ext j; by_cases h : j.1 = n + 2
+    ext j; by_cases h : j.val = n + 2
     · rw [show j = rRem from Fin.ext h]; simp [st, rRem]
     · rw [Function.update_of_ne (Fin.ne_of_val_ne h)]; simp [st, h]
   have hst_y (ih rem y y' tmp : ℕ) :
       Function.update (st ih rem y tmp) rY y' = st ih rem y' tmp := by
-    ext j; by_cases h : j.1 = n + 3
+    ext j; by_cases h : j.val = n + 3
     · rw [show j = rY from Fin.ext h]; simp [st, rY]
     · rw [Function.update_of_ne (Fin.ne_of_val_ne h)]; simp [st, h]
   have hst_tmp (ih rem y tmp tmp' : ℕ) :
       Function.update (st ih rem y tmp) rTmp tmp' = st ih rem y tmp' := by
-    ext j; by_cases h : j.1 = n + 4
+    ext j; by_cases h : j.val = n + 4
     · rw [show j = rTmp from Fin.ext h]; simp [st, rTmp]
     · rw [Function.update_of_ne (Fin.ne_of_val_ne h)]; simp [st, h]
   have hst0 : st 0 0 0 0 = inputConfig s v := by
-    ext j; by_cases h : j.1 < n + 1 <;> simp [st, inputConfig, h]
+    ext j; by_cases h : j.val < n + 1 <;> simp [st, inputConfig, h]
   have h1 : (Program.copyReg r0 rRem rTmp).Terminates (inputConfig s v) (st 0 v.head 0 0) := by
     rw [← hst0]
     have hcopy := Program.terminates_copyReg (src := r0) (dst := rRem) (tmp := rTmp)
@@ -851,13 +857,14 @@ private theorem exists_computes_prec {n : ℕ} {f : List.Vector ℕ n → ℕ}
     have hstep := hMf.terminates_mapRegs (precRegMapF_injective (n := n) hsf)
       (reg := st 0 v.head 0 0) (v := v.tail)
       (fun i ↦ by
-        have hlt : (precRegMapF (n := n) hsf ⟨i.1, by omega⟩).1 < n + 1 := by
-          dsimp only [precRegMapF]; simp [i.2]
+        have hlt : (precRegMapF (n := n) hsf ⟨i.val, by omega⟩).val < n + 1 := by
+          dsimp only [precRegMapF]; simp [i.isLt]
         simp only [st, hlt, ↓reduceDIte]
-        rw [show (⟨(precRegMapF (n := n) hsf ⟨i.1, by omega⟩).1, hlt⟩ : Fin (n + 1)) = i.succ from
-          Fin.ext (by simp [precRegMapF, i.2])]; exact (List.Vector.get_tail_succ v i).symm)
+        rw [show (⟨(precRegMapF (n :=
+          n) hsf ⟨i.val, by omega⟩).val, hlt⟩ : Fin (n + 1)) = i.succ from
+          Fin.ext (by simp [precRegMapF, i.isLt])]; exact (List.Vector.get_tail_succ v i).symm)
       (fun j hj ↦ by
-        by_cases hjn : j.1 = n
+        by_cases hjn : j.val = n
         · simp [precRegMapF, hjn, st]
         · exact hst_ge _ _ _ _ _ (by dsimp only [precRegMapF]; split_ifs <;> omega))
     rwa [show precRegMapF (n := n) hsf ⟨n, by omega⟩ = rIH from
@@ -875,24 +882,24 @@ private theorem exists_computes_prec {n : ℕ} {f : List.Vector ℕ n → ℕ}
           have hstep := hMg.terminates_mapRegs (precRegMapG_injective (n := n) hsg)
             (reg := st (recVal y) d y 0) (v := argVec)
             (fun i ↦ by
-              by_cases h0 : i.1 = 0
+              by_cases h0 : i.val = 0
               · rw [show i = 0 from Fin.ext h0]; simp [precRegMapG, st, argVec]
-              · by_cases h1 : i.1 = 1
+              · by_cases h1 : i.val = 1
                 · rw [show i = Fin.succ (0 : Fin (n + 1)) from Fin.ext h1]
                   simp [precRegMapG, st, argVec]; rfl
-                · have hk : i.1 - 2 < n := by omega
-                  have hlt : (precRegMapG (n := n) hsg ⟨i.1, by omega⟩).1 < n + 1 := by
-                    dsimp only [precRegMapG]; simp [h0, h1, i.2]; omega
+                · have hk : i.val - 2 < n := by omega
+                  have hlt : (precRegMapG (n := n) hsg ⟨i.val, by omega⟩).val < n + 1 := by
+                    dsimp only [precRegMapG]; simp [h0, h1, i.isLt]; omega
                   simp only [st, hlt, ↓reduceDIte]
-                  rw [show (⟨(precRegMapG (n := n) hsg ⟨i.1, by omega⟩).1, hlt⟩ : Fin (n + 1)) =
-                      Fin.succ ⟨i.1 - 2, hk⟩ from
-                        Fin.ext (by simp [precRegMapG, h0, h1, i.2]; omega),
-                    show argVec.get i = argVec.get (Fin.succ (Fin.succ ⟨i.1 - 2, hk⟩)) from
+                  rw [show (⟨(precRegMapG (n := n) hsg ⟨i.val, by omega⟩).val, hlt⟩ : Fin (n + 1)) =
+                      Fin.succ ⟨i.val - 2, hk⟩ from
+                        Fin.ext (by simp [precRegMapG, h0, h1, i.isLt]; omega),
+                    show argVec.get i = argVec.get (Fin.succ (Fin.succ ⟨i.val - 2, hk⟩)) from
                       congrArg argVec.get (Fin.ext (by simp; omega))]
                   simp only [argVec, List.Vector.get_cons_succ]
-                  exact (List.Vector.get_tail_succ v ⟨i.1 - 2, hk⟩).symm)
+                  exact (List.Vector.get_tail_succ v ⟨i.val - 2, hk⟩).symm)
             (fun j hj ↦ by
-              by_cases hj2 : j.1 = n + 2
+              by_cases hj2 : j.val = n + 2
               · simp [precRegMapG, hj2, st, show n + 2 ≠ 1 by omega]
               · exact hst_ge _ _ _ _ _ (by dsimp only [precRegMapG]; split_ifs <;> omega))
           rwa [show precRegMapG (n := n) hsg ⟨n + 2, by omega⟩ = rTmp from
@@ -936,7 +943,7 @@ theorem exists_computes_of_primrec' {n : ℕ} {f : List.Vector ℕ n → ℕ} (h
       ext j; fin_cases j <;> simp [c, outputConfig, inputConfig, List.Vector.get_zero]] at h2
     exact Program.terminates_seq h1 h2
   | @get n i =>
-    let rSrc : Fin (n + 1 + 1) := ⟨i.1, by omega⟩; let rOut : Fin (n + 1 + 1) := ⟨n, by omega⟩
+    let rSrc : Fin (n + 1 + 1) := ⟨i.val, by omega⟩; let rOut : Fin (n + 1 + 1) := ⟨n, by omega⟩
     let rTmp : Fin (n + 1 + 1) := ⟨n + 1, by omega⟩
     refine ⟨7, 1, Program.copyReg rSrc rOut rTmp, fun v ↦ ?_⟩
     have hcopy := Program.terminates_copyReg (src := rSrc) (dst := rOut) (tmp := rTmp)
@@ -1061,7 +1068,7 @@ private theorem searchStep_pos_advances {mf sf : ℕ} {f : ℕ → ℕ → ℕ}
       · subst hj1; simp [inputConfig, v]; rfl
       · by_cases hj0 : j = ⟨0, by omega⟩
         · subst hj0; simp [inputConfig, v]
-        · have h0 : j.1 ≠ 0 := Fin.val_ne_of_ne hj0; have h1 : j.1 ≠ 1 := Fin.val_ne_of_ne hj1
+        · have h0 : j.val ≠ 0 := Fin.val_ne_of_ne hj0; have h1 : j.val ≠ 1 := Fin.val_ne_of_ne hj1
           simp [hj1, inputConfig_ge _ j (by omega)]] at h
     rw [show (⟨mf + 2, by omega⟩ : Fin (mf + 3 + 1)) = (Fin.natAdd mf ⟨2, by omega⟩).castSucc from
       Fin.ext rfl, run_succ, stepOrStay_of_step h, run_zero]
@@ -1097,8 +1104,8 @@ theorem REPred.exists_registerMachine_haltsAtZero {P : ℕ → Prop} (hP : REPre
   have hcfg0 : Fin.cons n (fun _ : Fin (2 + sf) ↦ 0) = cfg 0 := by
     ext j; refine Fin.cases (by simp [cfg, inputConfig]) (fun i ↦ ?_) j
     simp only [Fin.cons_succ, cfg, inputConfig]; split_ifs with hlt
-    · have hi : i.1 = 0 := by simp at hlt; omega
-      rw [show (⟨i.succ.1, hlt⟩ : Fin 2) = 1 from Fin.ext (by simp [hi])]; rfl
+    · have hi : i.val = 0 := by simp at hlt; omega
+      rw [show (⟨i.succ.val, hlt⟩ : Fin 2) = 1 from Fin.ext (by simp [hi])]; rfl
     · rfl
   rw [hcfg0, hrP n]
   have hf_iff : ∀ w : ℕ, r n w = true ↔ f n w = 0 := fun w ↦ by simp only [f]; cases r n w <;> simp

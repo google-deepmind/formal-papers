@@ -40,6 +40,10 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
   point in every open piece of a cut-point separation.
 * `TopologicalSpace.exists_two_isConnected_compl`: Moore's theorem guaranteeing at least two
   distinct non-cut points in any nontrivial compact connected T₁ space.
+* `TopologicalSpace.IsContinuum.exists_not_isCutPoint_of_sdiff_singleton_eq_union`,
+  `TopologicalSpace.IsContinuum.exists_ne_and_not_isCutPoint`,
+  `TopologicalSpace.IsContinuum.exists_two_not_isCutPoint`: Nadler Theorems 6.6 and 6.17 for
+  subcontinua `K ⊆ X` in `T₁` spaces.
 * `TopologicalSpace.isTopologicalArc_of_orderTopology`: any nontrivial compact connected
   second-countable linear order with the order topology is a topological arc.
 * `TopologicalSpace.isTopologicalArc_of_forall_ne_not_isConnected_compl`,
@@ -60,6 +64,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
 * R. H. Bing, *Some Characterizations of Arcs and Simple Closed Curves*, Amer. J. Math. **70**
   (1948), 497–506, `doi:10.2307/2372193`.
 * S. B. Nadler, Jr., *Continuum Theory: An Introduction*, Marcel Dekker, New York, 1992.
+* Mauricio Chacón-Tirado, César Piceno, *Connectivity degrees of complements of closed sets in
+  continua*, arXiv:2403.15595 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -224,7 +230,7 @@ theorem exists_not_isCutPoint_mem_of_separation [CompactSpace X] [ConnectedSpace
   -- Step 1: Set up the poset `S` of open cut-point pieces `W ⊆ U ∖ {y}` with `W ∪ {y}` closed.
   let S := { p : X × Set X //
     IsOpen p.2 ∧ p.2.Nonempty ∧ p.2 ⊆ U ∧ p.2 ⊆ {p.1}ᶜ ∧ IsClosed (p.2 ∪ {p.1}) }
-  let r : S → S → Prop := fun p q ↦ p = q ∨ q.1.2 ∪ {q.1.1} ⊆ p.1.2
+  let r : S → S → Prop := fun p q ↦ p = q ∨ q.val.2 ∪ {q.val.1} ⊆ p.val.2
   have hr_trans : ∀ {a b c : S}, r a b → r b c → r a c := by
     intro a b c hab hbc
     rcases hab with rfl | hab
@@ -234,19 +240,19 @@ theorem exists_not_isCutPoint_mem_of_separation [CompactSpace X] [ConnectedSpace
       · exact Or.inr (hbc.trans (subset_union_left.trans hab))
   -- Any `z` belonging to a piece `a₀ : S` generates a smaller piece `(z, B) : S` lying inside
   -- every piece `a : S` that contains `z`.
-  have hstep : ∀ z : X, ∀ a₀ : S, z ∈ a₀.1.2 →
-      ∃ s' : S, s'.1.1 = z ∧ ∀ a : S, z ∈ a.1.2 → s'.1.2 ∪ {s'.1.1} ⊆ a.1.2 := by
+  have hstep : ∀ z : X, ∀ a₀ : S, z ∈ a₀.val.2 →
+      ∃ s' : S, s'.val.1 = z ∧ ∀ a : S, z ∈ a.val.2 → s'.val.2 ∪ {s'.val.1} ⊆ a.val.2 := by
     intro z a₀ hza₀
-    have hzU : z ∈ U := a₀.2.2.2.1 hza₀
+    have hzU : z ∈ U := a₀.property.2.2.1 hza₀
     have hv₀_ne : v₀ ≠ z := fun h ↦ disjoint_left.mp hdisj hzU (h ▸ hv₀V)
     obtain ⟨A, B, hA, hB, _, hBne, hdisjAB, hunivAB, hv₀A⟩ :=
       exists_open_separation_of_not_isConnected isClosed_singleton.isOpen_compl hv₀_ne
         (hcut z hzU)
-    have hsub_piece : ∀ a : S, z ∈ a.1.2 → B ∪ {z} ⊆ a.1.2 := fun a hza ↦
-      union_singleton_subset_of_separation_mem hv₀V hdisj a.2.2.2.1
-        (isConnected_compl_of_open_closed_union a.2.1 a.2.2.2.2.1 a.2.2.2.2.2)
+    have hsub_piece : ∀ a : S, z ∈ a.val.2 → B ∪ {z} ⊆ a.val.2 := fun a hza ↦
+      union_singleton_subset_of_separation_mem hv₀V hdisj a.property.2.2.1
+        (isConnected_compl_of_open_closed_union a.property.1 a.property.2.2.2.1 a.property.2.2.2.2)
         hza hA hB hdisjAB hunivAB hv₀A
-    have hBU : B ⊆ U := subset_union_left.trans ((hsub_piece a₀ hza₀).trans a₀.2.2.2.1)
+    have hBU : B ⊆ U := subset_union_left.trans ((hsub_piece a₀ hza₀).trans a₀.property.2.2.1)
     have hBzc : B ⊆ ({z}ᶜ : Set X) := hunivAB ▸ subset_union_right
     have hBz_cl : IsClosed (B ∪ {z}) :=
       isClosed_union_singleton_of_separation hA hdisjAB.symm (union_comm B A ▸ hunivAB)
@@ -260,7 +266,7 @@ theorem exists_not_isCutPoint_mem_of_separation [CompactSpace X] [ConnectedSpace
     intro c hc hc_ne
     by_cases hmax : ∃ m ∈ c, ∀ a ∈ c, r a m
     · obtain ⟨m, _, hm⟩ := hmax; exact ⟨m, hm⟩
-    have hnot_max : ∀ a ∈ c, ∃ b ∈ c, b.1.2 ∪ {b.1.1} ⊆ a.1.2 := by
+    have hnot_max : ∀ a ∈ c, ∃ b ∈ c, b.val.2 ∪ {b.val.1} ⊆ a.val.2 := by
       intro a ha
       have hna : ¬ ∀ b ∈ c, r b a := fun h ↦ hmax ⟨a, ha, h⟩
       push Not at hna
@@ -269,11 +275,11 @@ theorem exists_not_isCutPoint_mem_of_separation [CompactSpace X] [ConnectedSpace
       have hab : r a b := (hc ha hb hne).resolve_right hba
       exact ⟨b, hb, hab.resolve_left hne⟩
     have hc_subtype_ne : Nonempty c := hc_ne.to_subtype
-    have hdir : Directed (· ⊇ ·) (fun p : c ↦ p.1.1.2 ∪ {p.1.1.1}) := by
+    have hdir : Directed (· ⊇ ·) (fun p : c ↦ p.val.val.2 ∪ {p.val.val.1}) := by
       intro a b
       by_cases hab : a = b
       · subst hab; exact ⟨a, Subset.rfl, Subset.rfl⟩
-      · rcases hc a.2 b.2 (Subtype.coe_injective.ne hab) with h | h
+      · rcases hc a.property b.property (Subtype.coe_injective.ne hab) with h | h
         · obtain heq | hsub := h
           · exact absurd (Subtype.ext heq) hab
           · exact ⟨b, hsub.trans subset_union_left, Subset.rfl⟩
@@ -281,9 +287,9 @@ theorem exists_not_isCutPoint_mem_of_separation [CompactSpace X] [ConnectedSpace
           · exact absurd (Subtype.ext heq).symm hab
           · exact ⟨a, Subset.rfl, hsub.trans subset_union_left⟩
     obtain ⟨z, hz_inter⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-      (fun p : c ↦ p.1.1.2 ∪ {p.1.1.1}) hdir (fun p ↦ ⟨p.1.1.1, Or.inr rfl⟩)
-      (fun p ↦ p.1.2.2.2.2.2.isCompact) (fun p ↦ p.1.2.2.2.2.2)
-    have hz_mem : ∀ a ∈ c, z ∈ a.1.2 := fun a ha ↦ by
+      (fun p : c ↦ p.val.val.2 ∪ {p.val.val.1}) hdir (fun p ↦ ⟨p.val.val.1, Or.inr rfl⟩)
+      (fun p ↦ p.val.property.2.2.2.2.isCompact) (fun p ↦ p.val.property.2.2.2.2)
+    have hz_mem : ∀ a ∈ c, z ∈ a.val.2 := fun a ha ↦ by
       obtain ⟨b, hb, hba⟩ := hnot_max a ha
       exact hba (mem_iInter.mp hz_inter ⟨b, hb⟩)
     obtain ⟨a₀, ha₀⟩ := hc_ne
@@ -291,13 +297,13 @@ theorem exists_not_isCutPoint_mem_of_separation [CompactSpace X] [ConnectedSpace
     exact ⟨ub, fun a ha ↦ Or.inr (hub_sub a (hz_mem a ha))⟩
   -- Step 3: Apply Zorn's lemma to obtain a maximal element `m`, and split at any `z ∈ m.1.2`.
   obtain ⟨m, hm_max⟩ := exists_maximal_of_nonempty_chains_bounded hchains hr_trans
-  obtain ⟨z, hzm⟩ := m.2.2.1
+  obtain ⟨z, hzm⟩ := m.property.2.1
   obtain ⟨m', hm'_z, hm'_sub⟩ := hstep z m hzm
   rcases hm_max m' (Or.inr (hm'_sub m hzm)) with heq | hm_sub
-  · have hzy : z = m.1.1 := hm'_z.symm.trans (congrArg (fun s : S ↦ s.1.1) heq)
-    exact m.2.2.2.2.1 (hzy ▸ hzm) rfl
-  · have hm_in_m : m.1.1 ∈ m.1.2 := hm'_sub m hzm (subset_union_left (hm_sub (Or.inr rfl)))
-    exact m.2.2.2.2.1 hm_in_m rfl
+  · have hzy : z = m.val.1 := hm'_z.symm.trans (congrArg (fun s : S ↦ s.val.1) heq)
+    exact m.property.2.2.2.1 (hzy ▸ hzm) rfl
+  · have hm_in_m : m.val.1 ∈ m.val.2 := hm'_sub m hzm (subset_union_left (hm_sub (Or.inr rfl)))
+    exact m.property.2.2.2.1 hm_in_m rfl
 
 /-- **Moore's Non-Cut-Point Theorem (1923)**: every nontrivial compact connected T₁ space contains
 at least two distinct non-cut points `p ≠ q` with connected complements `{p}ᶜ` and `{q}ᶜ`. -/
@@ -316,6 +322,109 @@ theorem exists_two_isConnected_compl [CompactSpace X] [ConnectedSpace X] [T1Spac
     obtain ⟨q, hqV, hq⟩ := exists_not_isCutPoint_mem_of_separation hV hU hVne hUne hdisj.symm
       (union_comm V U ▸ huniv)
     exact ⟨p, q, fun heq ↦ disjoint_left.mp hdisj hpU (heq ▸ hqV), hp, hq⟩
+
+private lemma not_isCutPoint_of_isConnected_compl_subtype {K : Set X}
+    {x : K} (hx_conn : IsConnected ({x}ᶜ : Set K)) : ¬ K.IsCutPoint x.val := by
+  intro hcut
+  have himg : (Subtype.val : K → X) '' ({x}ᶜ : Set K) = K \ {x.val} := by
+    ext y
+    simp only [mem_image, mem_compl_iff, mem_singleton_iff, mem_sdiff, Subtype.exists]
+    exact ⟨fun ⟨z, hzK, hzx, hzy⟩ ↦ ⟨hzy ▸ hzK, fun h ↦ hzx (Subtype.ext (hzy.trans h))⟩,
+      fun ⟨hyK, hyx⟩ ↦ ⟨y, hyK, fun h ↦ hyx (congrArg Subtype.val h), rfl⟩⟩
+  have hpre : IsPreconnected (K \ {x.val}) :=
+    himg ▸ (hx_conn.image Subtype.val continuous_subtypeVal.continuousOn).isPreconnected
+  exact hcut.2.2 hpre
+
+/-- **Nadler Theorem 6.6**: if `K` is a continuum in a `T₁` space, `p ∈ K`, and
+`K \ {p} = A ∪ B` where `A` is nonempty and `A, B` are separated (`Disjoint (closure A) B` and
+`Disjoint A (closure B)`), then `A` contains a non-cut point of `K`. -/
+theorem IsContinuum.exists_not_isCutPoint_of_sdiff_singleton_eq_union [T1Space X]
+    {K A B : Set X} {p : X} (hK : IsContinuum K) (hpK : p ∈ K)
+    (hsdiff : K \ {p} = A ∪ B) (hA_ne : A.Nonempty)
+    (hAB : Disjoint (closure A) B) (hBA : Disjoint A (closure B)) :
+    ∃ x ∈ A, ¬ K.IsCutPoint x := by
+  have : CompactSpace K := isCompact_iff_compactSpace.mp hK.isCompact
+  have : ConnectedSpace K := isConnected_iff_connectedSpace.mp hK.isConnected
+  by_cases hB_ne : B.Nonempty
+  · let U : Set K := Subtype.val ⁻¹' ((closure B ∪ {p})ᶜ)
+    let V : Set K := Subtype.val ⁻¹' ((closure A ∪ {p})ᶜ)
+    have hU : IsOpen U :=
+      (isClosed_closure.union isClosed_singleton).isOpen_compl.preimage continuous_subtypeVal
+    have hV : IsOpen V :=
+      (isClosed_closure.union isClosed_singleton).isOpen_compl.preimage continuous_subtypeVal
+    have hU_eq : U = Subtype.val ⁻¹' A := by
+      ext y
+      simp only [U, mem_preimage, mem_compl_iff, mem_union, mem_singleton_iff, not_or]
+      constructor
+      · rintro ⟨hnB, hyp⟩
+        rcases (hsdiff ▸ ⟨y.property, hyp⟩ : y.val ∈ A ∪ B) with hyA | hyB
+        · exact hyA
+        · exact absurd (subset_closure hyB) hnB
+      · intro hyA
+        exact ⟨fun hclB ↦ disjoint_left.mp hBA hyA hclB,
+          (hsdiff ▸ Or.inl hyA : y.val ∈ K \ {p}).2⟩
+    have hV_eq : V = Subtype.val ⁻¹' B := by
+      ext y
+      simp only [V, mem_preimage, mem_compl_iff, mem_union, mem_singleton_iff, not_or]
+      constructor
+      · rintro ⟨hnA, hyp⟩
+        rcases (hsdiff ▸ ⟨y.property, hyp⟩ : y.val ∈ A ∪ B) with hyA | hyB
+        · exact absurd (subset_closure hyA) hnA
+        · exact hyB
+      · intro hyB
+        exact ⟨fun hclA ↦ disjoint_left.mp hAB hclA hyB,
+          (hsdiff ▸ Or.inr hyB : y.val ∈ K \ {p}).2⟩
+    obtain ⟨a, haA⟩ := hA_ne
+    obtain ⟨b, hbB⟩ := hB_ne
+    have hUne : U.Nonempty :=
+      ⟨⟨a, (hsdiff ▸ Or.inl haA : a ∈ K \ {p}).1⟩, hU_eq.symm ▸ haA⟩
+    have hVne : V.Nonempty :=
+      ⟨⟨b, (hsdiff ▸ Or.inr hbB : b ∈ K \ {p}).1⟩, hV_eq.symm ▸ hbB⟩
+    have hdisj_AB : Disjoint A B := hAB.mono_left subset_closure
+    have hdisj : Disjoint U V := by
+      rw [hU_eq, hV_eq]
+      exact disjoint_left.mpr fun y hyA hyB ↦ disjoint_left.mp hdisj_AB hyA hyB
+    have huniv : U ∪ V = ({(⟨p, hpK⟩ : K)}ᶜ : Set K) := by
+      rw [hU_eq, hV_eq]
+      ext y
+      simp only [mem_union, mem_preimage, mem_compl_iff, mem_singleton_iff, Subtype.ext_iff]
+      exact (Set.ext_iff.mp hsdiff y.val).symm.trans ⟨fun h ↦ h.2, fun h ↦ ⟨y.property, h⟩⟩
+    obtain ⟨x, hxU, hx_conn⟩ := exists_not_isCutPoint_mem_of_separation hU hV hUne hVne hdisj huniv
+    exact ⟨x.val, (Set.ext_iff.mp hU_eq x).mp hxU,
+      not_isCutPoint_of_isConnected_compl_subtype hx_conn⟩
+  · rw [not_nonempty_iff_eq_empty] at hB_ne
+    subst hB_ne
+    rw [union_empty] at hsdiff
+    obtain ⟨a, haA⟩ := hA_ne
+    have haKp : a ∈ K \ {p} := hsdiff ▸ haA
+    have : Nontrivial K := ⟨⟨⟨a, haKp.1⟩, ⟨p, hpK⟩, fun h ↦ haKp.2 (congrArg Subtype.val h)⟩⟩
+    obtain ⟨x, y, hxy, hx_conn, hy_conn⟩ := exists_two_isConnected_compl (X := K)
+    by_cases hxp : x.val = p
+    · have hyp : y.val ≠ p := fun h ↦ hxy (Subtype.ext (hxp.trans h.symm))
+      exact ⟨y.val, hsdiff ▸ ⟨y.property, hyp⟩, not_isCutPoint_of_isConnected_compl_subtype hy_conn⟩
+    · exact ⟨x.val, hsdiff ▸ ⟨x.property, hxp⟩, not_isCutPoint_of_isConnected_compl_subtype hx_conn⟩
+
+/-- **Nadler Theorem 6.17 (two non-cut points)**: every nondegenerate continuum in a `T₁` space
+contains at least two distinct non-cut points. -/
+theorem IsContinuum.exists_two_not_isCutPoint [T1Space X] {K : Set X} (hK : IsContinuum K)
+    (hnt : K.Nontrivial) :
+    ∃ x y : X, x ∈ K ∧ y ∈ K ∧ x ≠ y ∧ ¬ K.IsCutPoint x ∧ ¬ K.IsCutPoint y := by
+  have : CompactSpace K := isCompact_iff_compactSpace.mp hK.isCompact
+  have : ConnectedSpace K := isConnected_iff_connectedSpace.mp hK.isConnected
+  have : Nontrivial K := nontrivial_coe_sort.mpr hnt
+  obtain ⟨x, y, hxy, hx_conn, hy_conn⟩ := exists_two_isConnected_compl (X := K)
+  exact ⟨x.val, y.val, x.property, y.property, Subtype.coe_injective.ne hxy,
+    not_isCutPoint_of_isConnected_compl_subtype hx_conn,
+    not_isCutPoint_of_isConnected_compl_subtype hy_conn⟩
+
+/-- **Nadler Theorem 6.17 (distinct non-cut point)**: in a `T₁` space, for any nondegenerate
+continuum `K` and any point `p : X`, there exists a non-cut point `x ∈ K` with `x ≠ p`. -/
+theorem IsContinuum.exists_ne_and_not_isCutPoint [T1Space X] {K : Set X} (hK : IsContinuum K)
+    (hnt : K.Nontrivial) (p : X) : ∃ x ∈ K, x ≠ p ∧ ¬ K.IsCutPoint x := by
+  obtain ⟨x, y, hxK, hyK, hxy, hx_not, hy_not⟩ := hK.exists_two_not_isCutPoint hnt
+  by_cases hxp : x = p
+  · exact ⟨y, hyK, fun hyp ↦ hxy (hxp.trans hyp.symm), hy_not⟩
+  · exact ⟨x, hxK, hxp, hx_not⟩
 
 end CutPointSeparations
 
@@ -354,7 +463,7 @@ private lemma nonempty_orderIso_unitInterval_of_dense_iso [LinearOrder X] [Dense
   have hUb : ∀ x : X, 1 ∈ upperBounds (S_below x) := by
     rintro x r (rfl | ⟨d, -, rfl⟩)
     · exact zero_le_one
-    · exact (Rat.cast_le.mpr (e d).2.2.le).trans_eq Rat.cast_one
+    · exact (Rat.cast_le.mpr (e d).property.2.le).trans_eq Rat.cast_one
   have hBdd : ∀ x : X, BddAbove (S_below x) := fun x ↦ ⟨1, hUb x⟩
   have hf0 : ∀ x : X, 0 ≤ f x := fun x ↦ le_csSup (hBdd x) (mem_insert 0 _)
   have hf1 : ∀ x : X, f x ≤ 1 := fun x ↦ csSup_le (hSne x) (hUb x)
@@ -368,7 +477,7 @@ private lemma nonempty_orderIso_unitInterval_of_dense_iso [LinearOrder X] [Dense
     have hfx_le : f x ≤ ((e ⟨d₁, hd₁D⟩ : ℚ) : ℝ) := by
       refine csSup_le (hSne x) ?_
       rintro r (rfl | ⟨d, hd_le, rfl⟩)
-      · exact Rat.cast_nonneg.mpr (e ⟨d₁, hd₁D⟩).2.1.le
+      · exact Rat.cast_nonneg.mpr (e ⟨d₁, hd₁D⟩).property.1.le
       · exact Rat.cast_le.mpr
           (e.strictMono (Subtype.mk_lt_mk.mpr (lt_of_le_of_lt hd_le hd₁I.1))).le
     have hd₁_lt_d₂ : ((e ⟨d₁, hd₁D⟩ : ℚ) : ℝ) < ((e ⟨d₂, hd₂D⟩ : ℚ) : ℝ) :=
@@ -385,7 +494,7 @@ private lemma nonempty_orderIso_unitInterval_of_dense_iso [LinearOrder X] [Dense
         refine Subset.antisymm ?_ (singleton_subset_iff.mpr (mem_insert 0 _))
         rintro r (rfl | ⟨d, hd_le, rfl⟩)
         · exact mem_singleton 0
-        · exact absurd ((le_antisymm hd_le (hbot d.1)) ▸ d.2) hD_bot
+        · exact absurd ((le_antisymm hd_le (hbot d.val)) ▸ d.property) hD_bot
       simp only [F, f, hS_bot, csSup_singleton, ht0]
     by_cases ht1 : (t : ℝ) = 1
     · refine ⟨top, Subtype.ext ?_⟩
@@ -396,14 +505,14 @@ private lemma nonempty_orderIso_unitInterval_of_dense_iso [LinearOrder X] [Dense
       obtain ⟨d, hmd, _⟩ := exists_mem_dense_rat_btwn e
         (le_max_left 0 (f top)) le_rfl (max_lt zero_lt_one hlt)
       have hq_le : ((e d : ℚ) : ℝ) ≤ f top :=
-        le_csSup (hBdd top) (Or.inr ⟨d, htop d.1, rfl⟩)
+        le_csSup (hBdd top) (Or.inr ⟨d, htop d.val, rfl⟩)
       exact hmd.not_ge (hq_le.trans (le_max_right 0 (f top)))
-    have ht_pos : 0 < (t : ℝ) := lt_of_le_of_ne t.2.1 (Ne.symm ht0)
-    have ht_lt1 : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 ht1
+    have ht_pos : 0 < (t : ℝ) := lt_of_le_of_ne t.property.1 (Ne.symm ht0)
+    have ht_lt1 : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 ht1
     let SA : Set X := { a : X | ∃ d : D, (d : X) = a ∧ ((e d : ℚ) : ℝ) < (t : ℝ) }
     have hSA_ne : SA.Nonempty := by
       obtain ⟨d, _, hdt⟩ := exists_mem_dense_rat_btwn e le_rfl ht_lt1.le ht_pos
-      exact ⟨d.1, d, rfl, hdt⟩
+      exact ⟨d.val, d, rfl, hdt⟩
     obtain ⟨x₀, hx₀_lub⟩ := exists_isLUB_of_compact_orderTopology hSA_ne
     refine ⟨x₀, Subtype.ext (le_antisymm ?_ ?_)⟩
     · by_contra! hgt
@@ -411,7 +520,7 @@ private lemma nonempty_orderIso_unitInterval_of_dense_iso [LinearOrder X] [Dense
       rcases hr_mem with rfl | ⟨d, hd_le, rfl⟩
       · exact htr.not_ge ht_pos.le
       · obtain ⟨d', htd', hd'd⟩ := exists_mem_dense_rat_btwn e
-          ht_pos.le ((Rat.cast_le.mpr (e d).2.2.le).trans_eq Rat.cast_one) htr
+          ht_pos.le ((Rat.cast_le.mpr (e d).property.2.le).trans_eq Rat.cast_one) htr
         have hd'_lt_d : d' < d := e.strictMono.lt_iff_lt.mp (by exact_mod_cast hd'd)
         have hd'_lt_x₀ : (d' : X) < x₀ := lt_of_lt_of_le hd'_lt_d hd_le
         have hnot_ub : ¬ ((d' : X) ∈ upperBounds SA) :=

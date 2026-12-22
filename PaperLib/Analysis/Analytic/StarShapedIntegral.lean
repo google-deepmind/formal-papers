@@ -33,6 +33,12 @@ a concrete witness on `(-3, 1)` beyond the origin disk of convergence.
 
 * K. Deimling, *Nonlinear Functional Analysis*, Springer, Berlin, 1985, Section 15.
 * B. J. Pettis, *On integration in vector spaces*, Trans. Amer. Math. Soc. 44 (1938), 277–304.
+
+## References
+
+* Riccardo Molinarolo, *Existence of solutions for a singularly perturbed nonlinear
+  non-autonomous transmission problem*, arXiv:2211.12533 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -180,7 +186,7 @@ theorem exists_uniform_iteratedFDeriv_bound_of_isCompact
   classical
   by_cases hKne : K.Nonempty
   · choose r hr_pos M hM_pos hspec using fun z : K ↦
-      exists_ball_iteratedFDeriv_bound_of_analyticAt (hA z.1 z.2)
+      exists_ball_iteratedFDeriv_bound_of_analyticAt (hA z.val z.property)
     obtain ⟨t, ht_cover⟩ := hK.elim_nhds_subcover' (fun z hz ↦ Metric.ball z (r ⟨z, hz⟩))
       fun x hx ↦ Metric.ball_mem_nhds x (hr_pos ⟨x, hx⟩)
     have ht_ne : t.Nonempty :=

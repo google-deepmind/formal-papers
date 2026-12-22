@@ -90,6 +90,12 @@ invariant theory and operator-graph perturbation theory:
   `exists_orthogonalGroup_smul_graph_one_neg_one`,
   `not_exists_orthogonalGroup_smul_graph_zero_one_orthogonal`,
   `not_exists_lt_one_gapDist_graph_le_mul_norm_sub`.
+
+## References
+
+* Alberto Padoan, Jeremy Coulson, Henk J. van Waarde, John Lygeros, Florian Dörfler, *Behavioral
+  uncertainty quantification for data-driven control*, arXiv:2204.02671 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -199,7 +205,7 @@ theorem principalCosines_map_linearIsometry (L : E →ₗᵢ[𝕜] F) (U V : Sub
   rw [← hrange, (V.map L.toLinearMap).principalCosines_range_eq_singularValues
       (L.isometry.comp U.subtypeₗᵢ.isometry), h2]
   refine LinearMap.singularValues_eq_of_norm_apply_eq fun u ↦ ?_
-  change ‖(V.map L.toLinearMap).starProjection (L u.1)‖ = ‖V.starProjection u.1‖
+  change ‖(V.map L.toLinearMap).starProjection (L u.val)‖ = ‖V.starProjection u.val‖
   rw [← L.map_starProjection, L.norm_map]
 
 /-- Every linear isometry `L : E →ₗᵢ[𝕜] F` preserves `Submodule.principalSines`. -/
@@ -368,10 +374,10 @@ private theorem exists_halmosJordan_orthonormal {U W : Submodule 𝕜 E} {r : �
         simpa [hsub] using orthonormal_iff_ite.1 hw₀ ⟨i, hi⟩ ⟨j, hj⟩
       · simp only [hi, hj, ↓reduceDIte]
         have hmem : w₀ ⟨i, hi⟩ ∈ W₀ := Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩
-        exact inner_right_of_mem_orthogonal hmem (bW₁ ⟨j, hj⟩).2
+        exact inner_right_of_mem_orthogonal hmem (bW₁ ⟨j, hj⟩).property
       · simp only [hi, hj, ↓reduceDIte]
         have hmem : w₀ ⟨j, hj⟩ ∈ W₀ := Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩
-        exact inner_left_of_mem_orthogonal hmem (bW₁ ⟨i, hi⟩).2
+        exact inner_left_of_mem_orthogonal hmem (bW₁ ⟨i, hi⟩).property
       · simp only [hi, hj, ↓reduceDIte]
         have hsub : (⟨i, hi⟩ : {k : Fin r // ¬ σ k < 1}) ≠ ⟨j, hj⟩ :=
           fun h ↦ hne (congrArg Subtype.val h)
@@ -380,12 +386,13 @@ private theorem exists_halmosJordan_orthonormal {U W : Submodule 𝕜 E} {r : �
   let w : Fin r → E := fun i ↦ (wW i : E)
   have hw : Orthonormal 𝕜 w := hwW.comp_linearIsometry W.subtypeₗᵢ
   have hw_span : Submodule.span 𝕜 (Set.range w) = W :=
-    Submodule.eq_of_le_of_finrank_eq (Submodule.span_le.2 <| by rintro _ ⟨i, rfl⟩; exact (wW i).2)
+    Submodule.eq_of_le_of_finrank_eq (Submodule.span_le.2 <| by rintro _ ⟨i, rfl⟩; exact
+        (wW i).property)
       (by rw [finrank_span_eq_card hw.linearIndependent, Fintype.card_fin, hW])
   -- Orthonormal family `u` in `Wᗮ` for `{i : Fin r // 0 < σ i}`.
   let u : {i : Fin r // 0 < σ i} → E := fun ⟨i, _⟩ ↦ S.leftSingularVector (e i)
   have hu_mem (k : {i : Fin r // 0 < σ i}) : u k ∈ Wᗮ := by
-    dsimp only [u]; rw [S.leftSingularVector_def, ← hv_proj k.1]
+    dsimp only [u]; rw [S.leftSingularVector_def, ← hv_proj k.val]
     exact Wᗮ.smul_mem _ (Wᗮ.starProjection_apply_mem _)
   have hu : Orthonormal 𝕜 u := by
     rw [orthonormal_iff_ite]; rintro ⟨i, hi⟩ ⟨j, hj⟩; dsimp only [u]
@@ -396,9 +403,9 @@ private theorem exists_halmosJordan_orthonormal {U W : Submodule 𝕜 E} {r : �
     rintro (i | k) (j | l)
     · simpa using orthonormal_iff_ite.1 hw i j
     · simp only [Sum.elim_inl, Sum.elim_inr, reduceCtorEq, ↓reduceIte]
-      exact inner_right_of_mem_orthogonal (wW i).2 (hu_mem l)
+      exact inner_right_of_mem_orthogonal (wW i).property (hu_mem l)
     · simp only [Sum.elim_inr, Sum.elim_inl, reduceCtorEq, ↓reduceIte]
-      exact inner_left_of_mem_orthogonal (wW j).2 (hu_mem k)
+      exact inner_left_of_mem_orthogonal (wW j).property (hu_mem k)
     · simpa using orthonormal_iff_ite.1 hu k l
   -- Every `v i` equals the uniform combination of `w i` and `u`.
   have hv_eq (i : Fin r) :
@@ -479,18 +486,18 @@ variable {𝕜 : Type*} [RCLike 𝕜] {r N M : ℕ}
 `r`-planes `V, W : finiteGrassmannian 𝕜 r N`, defined by reversing the first `r` entries of
 `V.toEuclidean.principalAngles W.toEuclidean`. -/
 def ascendingPrincipalAngles (V W : finiteGrassmannian 𝕜 r N) (i : Fin r) : ℝ :=
-  V.toEuclidean.principalAngles W.toEuclidean (r - 1 - i.1)
+  V.toEuclidean.principalAngles W.toEuclidean (r - 1 - i.val)
 
 /-- Definitional formula for the function `ascendingPrincipalAngles V W`. -/
 theorem ascendingPrincipalAngles_def (V W : finiteGrassmannian 𝕜 r N) :
     ascendingPrincipalAngles V W =
-      fun i : Fin r ↦ V.toEuclidean.principalAngles W.toEuclidean (r - 1 - i.1) := (rfl)
+      fun i : Fin r ↦ V.toEuclidean.principalAngles W.toEuclidean (r - 1 - i.val) := (rfl)
 
 /-- Pointwise evaluation of `ascendingPrincipalAngles V W i`. -/
 @[simp, grind =] theorem ascendingPrincipalAngles_apply (V W : finiteGrassmannian 𝕜 r N)
     (i : Fin r) :
     ascendingPrincipalAngles V W i =
-      V.toEuclidean.principalAngles W.toEuclidean (r - 1 - i.1) := (rfl)
+      V.toEuclidean.principalAngles W.toEuclidean (r - 1 - i.val) := (rfl)
 
 /-- `ascendingPrincipalAngles V W` is `Monotone` (nondecreasing) on `Fin r`. -/
 theorem ascendingPrincipalAngles_monotone (V W : finiteGrassmannian 𝕜 r N) :
@@ -590,9 +597,9 @@ theorem ascendingPrincipalAngles_ambientStabilization (V W : finiteGrassmannian 
 `V.toEuclidean.principalCosines W.toEuclidean i.1`. -/
 theorem cos_ascendingPrincipalAngles (V W : finiteGrassmannian 𝕜 r N) (i : Fin r) :
     Real.cos (ascendingPrincipalAngles V W i) =
-      V.toEuclidean.principalCosines W.toEuclidean i.1 := by
+      V.toEuclidean.principalCosines W.toEuclidean i.val := by
   have hfin : finrank 𝕜 V.toEuclidean = r := finrank_toEuclidean V
-  have hi : (i : ℕ) < finrank 𝕜 V.toEuclidean := by rw [hfin]; exact i.2
+  have hi : (i : ℕ) < finrank 𝕜 V.toEuclidean := by rw [hfin]; exact i.isLt
   simpa only [ascendingPrincipalAngles_apply, hfin] using
     V.toEuclidean.cos_principalAngles_sub W.toEuclidean hi
 
@@ -601,9 +608,9 @@ theorem cos_ascendingPrincipalAngles (V W : finiteGrassmannian 𝕜 r N) (i : Fi
 theorem ascendingPrincipalAngles_eq_arccos_principalCosines (V W : finiteGrassmannian 𝕜 r N)
     (i : Fin r) :
     ascendingPrincipalAngles V W i =
-      Real.arccos (V.toEuclidean.principalCosines W.toEuclidean i.1) := by
+      Real.arccos (V.toEuclidean.principalCosines W.toEuclidean i.val) := by
   have hfin : finrank 𝕜 V.toEuclidean = r := finrank_toEuclidean V
-  have hi : (i : ℕ) < finrank 𝕜 V.toEuclidean := by rw [hfin]; exact i.2
+  have hi : (i : ℕ) < finrank 𝕜 V.toEuclidean := by rw [hfin]; exact i.isLt
   simpa only [ascendingPrincipalAngles_apply, hfin] using
     V.toEuclidean.principalAngles_sub_eq_arccos_principalCosines W.toEuclidean hi
 
@@ -669,7 +676,7 @@ theorem exists_unitaryGroup_smul_eq_iff_principalAngles_eq
   · rintro ⟨Q, rfl, rfl⟩
     exact ⟨Matrix.UnitaryGroup.toLinearIsometryEquiv Q, (hmap Q V).symm, (hmap Q W).symm⟩
   · rintro ⟨L, hV, hW⟩
-    obtain ⟨Q, rfl⟩ := Matrix.UnitaryGroup.toLinearIsometryEquiv_surjective L
+    obtain ⟨Q, rfl⟩ := Matrix.UnitaryGroup.toLinearIsometryEquiv.surjective L
     exact ⟨Q, toEuclidean_injective ((hmap Q V).trans hV),
       toEuclidean_injective ((hmap Q W).trans hW)⟩
 

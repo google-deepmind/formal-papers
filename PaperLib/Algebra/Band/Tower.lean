@@ -22,6 +22,11 @@ $\varprojlim_\Lambda B_\lambda \cong \{0\} \sqcup \varprojlim_\Lambda B_\lambda^
   `BandTower.idyllLimitMulEquivWithZero`, `BandTower.bijective_lift_iff_bijective_liftUnits`,
   `BandTower.bijective_lift_iff`, `BandTower.const`, `BandTower.exists_directed_idyll_tower_equiv`,
   `BandTower.subsingleton_limit_pempty`, `BandTower.exists_ne_zero_not_isUnit_of_not_isDirected`
+
+## References
+
+* Toshiro Hiranouchi, *Krasner Completions of Filtered Bands*, arXiv:2609.00820 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 open CategoryTheory Limits Opposite
@@ -70,17 +75,18 @@ public instance instCoeFunLimit : CoeFun S.Limit (fun _ ↦ ∀ i : Λ, S.obj i)
     (h : ∀ i : Λ, x i = y i) : x = y := Subtype.ext (funext h)
 
 @[simp, grind =] public lemma Limit.map_eq {S : BandTower.{u, v} Λ} (x : S.Limit) {i j : Λ}
-    (h : i ≤ j) : S.map h (x j) = x i := x.2 h
+    (h : i ≤ j) : S.map h (x j) = x i := x.property h
 
 public instance instZeroLimit : Zero S.Limit := ⟨⟨0, fun _ _ h ↦ map_zero (S.map h)⟩⟩
 
 public instance instOneLimit : One S.Limit := ⟨⟨1, fun _ _ h ↦ map_one (S.map h)⟩⟩
 
 public instance instMulLimit : Mul S.Limit :=
-  ⟨fun x y ↦ ⟨x.1 * y.1, fun _ _ h ↦ by rw [Pi.mul_apply, Pi.mul_apply, map_mul, x.2 h, y.2 h]⟩⟩
+  ⟨fun x y ↦ ⟨x.val * y.val, fun _ _ h ↦ by rw [Pi.mul_apply, Pi.mul_apply, map_mul, x.property h,
+      y.property h]⟩⟩
 
 public instance instPowNatLimit : Pow S.Limit ℕ :=
-  ⟨fun x n ↦ ⟨x.1 ^ n, fun _ _ h ↦ by rw [Pi.pow_apply, Pi.pow_apply, map_pow, x.2 h]⟩⟩
+  ⟨fun x n ↦ ⟨x.val ^ n, fun _ _ h ↦ by rw [Pi.pow_apply, Pi.pow_apply, map_pow, x.property h]⟩⟩
 
 /-- Componentwise `CommMonoidWithZero` structure on `S.Limit`. -/
 public noncomputable instance instCommMonoidWithZeroLimit : CommMonoidWithZero S.Limit :=
@@ -118,7 +124,7 @@ public noncomputable instance instBandLimit : Band S.Limit where
     rw [hmap]; exact Band.mul_mem_nullSet (a i) _ (hs i)
   existsUnique_add_mem_nullSet x := by
     let cand : S.Limit :=
-      ⟨fun i ↦ Band.addInv (x i), fun _ _ h ↦ by rw [(S.map h).map_addInv, x.2 h]⟩
+      ⟨fun i ↦ Band.addInv (x i), fun _ _ h ↦ by rw [(S.map h).map_addInv, x.property h]⟩
     refine ⟨cand, fun i ↦ ?_, fun y hy ↦ Limit.ext fun i ↦ ?_⟩
     · rw [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton,
         ← Multiset.insert_eq_cons]; exact Band.add_addInv_mem_nullSet (x i)
@@ -204,16 +210,16 @@ public noncomputable def coneEquiv (C : Type w) [Band C] :
     (C →ᵇ S.Limit) ≃
       {f : ∀ i : Λ, C →ᵇ S.obj i // ∀ ⦃i j : Λ⦄ (h : i ≤ j), (S.map h).comp (f j) = f i} where
   toFun g := ⟨fun i ↦ (S.proj i).comp g, fun _ _ h ↦ by rw [← BandHom.comp_assoc, S.map_comp_proj]⟩
-  invFun f := S.lift f.1 f.2
+  invFun f := S.lift f.val f.property
   left_inv g := S.hom_ext fun i ↦ S.proj_comp_lift _ _ i
   right_inv f := Subtype.ext <| funext fun i ↦ S.proj_comp_lift _ _ i
 
 @[simp, grind =] public lemma coneEquiv_apply_coe {C : Type w} [Band C] (g : C →ᵇ S.Limit)
-    (i : Λ) : (S.coneEquiv C g).1 i = (S.proj i).comp g := by rfl
+    (i : Λ) : (S.coneEquiv C g).val i = (S.proj i).comp g := by rfl
 
 @[simp, grind =] public lemma coneEquiv_symm_apply {C : Type w} [Band C]
     (f : {f : ∀ i : Λ, C →ᵇ S.obj i // ∀ ⦃i j : Λ⦄ (h : i ≤ j), (S.map h).comp (f j) = f i}) :
-    (S.coneEquiv C).symm f = S.lift f.1 f.2 := by rfl
+    (S.coneEquiv C).symm f = S.lift f.val f.property := by rfl
 
 end Basic
 
@@ -243,13 +249,13 @@ private noncomputable def sectionsProjObj (S : BandTower.{u, v} Λ) (i : Λ) :
 
 private lemma diagramProj_compat (S : BandTower.{u, v} Λ) {j k : Λᵒᵖ} (u : j ⟶ k) :
     (S.diagram.map u).hom.comp (diagramProj S j) = diagramProj S k :=
-  BandHom.ext fun x ↦ by change S.map (leOfHom u.unop) (x j.unop) = x k.unop; exact x.2 _
+  BandHom.ext fun x ↦ by change S.map (leOfHom u.unop) (x j.unop) = x k.unop; exact x.property _
 
 private lemma sectionsProjObj_compat (S : BandTower.{u, v} Λ) ⦃i j : Λ⦄ (h : i ≤ j) :
     (S.map h).comp (sectionsProjObj S j) = sectionsProjObj S i :=
   BandHom.ext fun y ↦ by
     change S.map h (BandCat.sectionsProj S.diagram (op j) y) = BandCat.sectionsProj _ (op i) y
-    rw [BandCat.sectionsProj_apply, BandCat.sectionsProj_apply]; exact y.2 (homOfLE h).op
+    rw [BandCat.sectionsProj_apply, BandCat.sectionsProj_apply]; exact y.property (homOfLE h).op
 
 /-- Canonical band equivalence `S.Limit ≃ᵇ BandCat.Sections S.diagram`. -/
 public noncomputable def limitBandEquivSections (S : BandTower.{u, v} Λ) :
@@ -281,7 +287,7 @@ public noncomputable def limitBandEquivSections (S : BandTower.{u, v} Λ) :
   π := { app X := BandCat.ofHom (S.proj X.unop)
          naturality _ _ f := BandCat.hom_ext <| BandHom.ext fun x ↦ by
            change S.proj _ x = S.map (leOfHom f.unop) (S.proj _ x)
-           rw [proj_apply, proj_apply]; exact (x.2 (leOfHom f.unop)).symm }
+           rw [proj_apply, proj_apply]; exact (x.property (leOfHom f.unop)).symm }
 
 @[simp, grind =] public lemma cone_π_app (S : BandTower.{u, max u v} Λ) (X : Λᵒᵖ) :
     S.cone.π.app X = BandCat.ofHom (S.proj X.unop) := by rfl
@@ -411,16 +417,16 @@ public noncomputable def reindexCofinalEquiv [IsDirected Λ' (· ≤ ·)] (g : �
       fun i j hij ↦ BandHom.ext fun x ↦ by
         obtain ⟨m, him, hjm⟩ := exists_ge_ge (hcof i).choose (hcof j).choose
         let xm : S.obj (g m) := x m
-        have hx1 : S.map (g.monotone hjm) xm = x _ := x.2 hjm
-        have hx2 : S.map (g.monotone him) xm = x _ := x.2 him
+        have hx1 : S.map (g.monotone hjm) xm = x _ := x.property hjm
+        have hx2 : S.map (g.monotone him) xm = x _ := x.property him
         change S.map hij (S.map _ (x _)) = S.map _ (x _)
         rw [← hx1, ← hx2, S.map_comp_apply, S.map_comp_apply, S.map_comp_apply]
   BandEquiv.ofBandHom liftCof (S.reindexOrderHomProj g)
     (BandHom.ext fun x ↦ Limit.ext fun k ↦ by
       obtain ⟨m, hkm, hcm⟩ := exists_ge_ge k (hcof (g k)).choose
       let xm : S.obj (g m) := x m
-      have h1 : S.map (g.monotone hcm) xm = x _ := x.2 hcm
-      have h2 : S.map (g.monotone hkm) xm = x k := x.2 hkm
+      have h1 : S.map (g.monotone hcm) xm = x _ := x.property hcm
+      have h2 : S.map (g.monotone hkm) xm = x k := x.property hkm
       change S.map (hcof (g k)).choose_spec (x _) = x k; rw [← h1, ← h2, S.map_comp_apply])
     (BandHom.ext fun y ↦ Limit.ext fun i ↦ Limit.map_eq y (hcof i).choose_spec)
 
@@ -457,14 +463,14 @@ public noncomputable def reindexOrderIsoLimitEquiv (e : Λ' ≃o Λ) :
       fun i j hij ↦ BandHom.ext fun x ↦ by
         let xj : S.obj (e (e.symm j)) := x (e.symm j)
         have hx : S.map (e.monotone (e.symm.monotone hij)) xj = x (e.symm i) :=
-          x.2 (e.symm.monotone hij)
+          x.property (e.symm.monotone hij)
         change S.map hij (S.map _ xj) = S.map _ (x (e.symm i))
         rw [← hx, S.map_comp_apply, S.map_comp_apply]
   let bwd : S.Limit →ᵇ (S.reindexOrderIso e).Limit :=
     (S.reindexOrderIso e).lift (fun k ↦ S.proj (e k)) fun _ _ h ↦ S.map_comp_proj (e.monotone h)
   BandEquiv.ofBandHom fwd bwd
-    (BandHom.ext fun x ↦ Limit.ext fun k ↦ x.2 (le_of_eq (e.symm_apply_apply k).symm))
-    (BandHom.ext fun y ↦ Limit.ext fun i ↦ y.2 (le_of_eq (e.apply_symm_apply i).symm))
+    (BandHom.ext fun x ↦ Limit.ext fun k ↦ x.property (le_of_eq (e.symm_apply_apply k).symm))
+    (BandHom.ext fun y ↦ Limit.ext fun i ↦ y.property (le_of_eq (e.apply_symm_apply i).symm))
 
 public lemma reindexOrderIsoLimitEquiv_apply (e : Λ' ≃o Λ) (x : (S.reindexOrderIso e).Limit)
     (i : Λ) : S.reindexOrderIsoLimitEquiv e x i =
@@ -473,7 +479,7 @@ public lemma reindexOrderIsoLimitEquiv_apply (e : Λ' ≃o Λ) (x : (S.reindexOr
 @[simp, grind =] public lemma reindexOrderIsoLimitEquiv_apply_orderIso (e : Λ' ≃o Λ)
     (x : (S.reindexOrderIso e).Limit) (k : Λ') :
     S.reindexOrderIsoLimitEquiv e x (e k) = x k := by
-  rw [reindexOrderIsoLimitEquiv_apply]; exact x.2 (le_of_eq (e.symm_apply_apply k).symm)
+  rw [reindexOrderIsoLimitEquiv_apply]; exact x.property (le_of_eq (e.symm_apply_apply k).symm)
 
 @[simp, grind =] public lemma reindexOrderIsoLimitEquiv_symm_apply (e : Λ' ≃o Λ) (y : S.Limit)
     (k : Λ') : (S.reindexOrderIsoLimitEquiv e).symm y k = y (e k) := by rfl
@@ -482,16 +488,16 @@ end Reindexing
 
 /-- Canonical order isomorphism `{n : ℕ // 1 ≤ n} ≃o ℕ` (`n ↦ n - 1`, `m ↦ ⟨m + 1, ...⟩`). -/
 public def natPnatOrderIso : {n : ℕ // 1 ≤ n} ≃o ℕ where
-  toFun n := n.1 - 1
+  toFun n := n.val - 1
   invFun m := ⟨m + 1, Nat.le_add_left 1 m⟩
   left_inv := fun ⟨_, hn⟩ ↦ Subtype.ext (Nat.sub_add_cancel hn)
   right_inv m := Nat.add_sub_cancel m 1
   map_rel_iff' {a b} := ⟨fun h ↦ by
-    change a.1 ≤ b.1; rw [← Nat.sub_add_cancel a.2, ← Nat.sub_add_cancel b.2]
+    change a.val ≤ b.val; rw [← Nat.sub_add_cancel a.property, ← Nat.sub_add_cancel b.property]
     exact Nat.add_le_add_right h 1, fun h ↦ Nat.sub_le_sub_right h 1⟩
 
 @[simp, grind =] public lemma natPnatOrderIso_apply (n : {n : ℕ // 1 ≤ n}) :
-    natPnatOrderIso n = n.1 - 1 := by rfl
+    natPnatOrderIso n = n.val - 1 := by rfl
 
 @[simp, grind =] public lemma natPnatOrderIso_symm_apply (m : ℕ) :
     natPnatOrderIso.symm m = ⟨m + 1, Nat.le_add_left 1 m⟩ := by rfl
@@ -512,27 +518,27 @@ public instance instCoeFunUnitLimit : CoeFun S.UnitLimit (fun _ ↦ ∀ i : Λ, 
     (h : ∀ i : Λ, u₁ i = u₂ i) : u₁ = u₂ := Subtype.ext (funext h)
 
 @[simp, grind =] public lemma UnitLimit.map_eq {S : BandTower.{u, v} Λ} (u : S.UnitLimit)
-    {i j : Λ} (h : i ≤ j) : (S.map h).unitsMap (u j) = u i := u.2 h
+    {i j : Λ} (h : i ≤ j) : (S.map h).unitsMap (u j) = u i := u.property h
 
 public instance instOneUnitLimit : One S.UnitLimit := ⟨⟨1, fun _ _ _ ↦ map_one _⟩⟩
 
 public instance instMulUnitLimit : Mul S.UnitLimit :=
-  ⟨fun u₁ u₂ ↦ ⟨u₁.1 * u₂.1, fun _ _ h ↦ by
-    rw [Pi.mul_apply, Pi.mul_apply, map_mul, u₁.2 h, u₂.2 h]⟩⟩
+  ⟨fun u₁ u₂ ↦ ⟨u₁.val * u₂.val, fun _ _ h ↦ by
+    rw [Pi.mul_apply, Pi.mul_apply, map_mul, u₁.property h, u₂.property h]⟩⟩
 
 public instance instInvUnitLimit : Inv S.UnitLimit :=
-  ⟨fun u ↦ ⟨u.1⁻¹, fun _ _ h ↦ by rw [Pi.inv_apply, Pi.inv_apply, map_inv, u.2 h]⟩⟩
+  ⟨fun u ↦ ⟨u.val⁻¹, fun _ _ h ↦ by rw [Pi.inv_apply, Pi.inv_apply, map_inv, u.property h]⟩⟩
 
 public instance instDivUnitLimit : Div S.UnitLimit :=
-  ⟨fun u₁ u₂ ↦ ⟨u₁.1 / u₂.1, fun _ _ h ↦ by
-    rw [Pi.div_apply, Pi.div_apply, map_div, u₁.2 h, u₂.2 h]⟩⟩
+  ⟨fun u₁ u₂ ↦ ⟨u₁.val / u₂.val, fun _ _ h ↦ by
+    rw [Pi.div_apply, Pi.div_apply, map_div, u₁.property h, u₂.property h]⟩⟩
 
 public instance instPowNatUnitLimit : Pow S.UnitLimit ℕ :=
-  ⟨fun u n ↦ ⟨u.1 ^ n, fun _ _ h ↦ by rw [Pi.pow_apply, Pi.pow_apply, map_pow, u.2 h]⟩⟩
+  ⟨fun u n ↦ ⟨u.val ^ n, fun _ _ h ↦ by rw [Pi.pow_apply, Pi.pow_apply, map_pow, u.property h]⟩⟩
 
 public instance instPowIntUnitLimit : Pow S.UnitLimit ℤ :=
-  ⟨fun u z ↦ ⟨u.1 ^ z, fun _ _ h ↦ by
-    change (S.map h).unitsMap (u _ ^ z) = u _ ^ z; rw [map_zpow, u.2 h]⟩⟩
+  ⟨fun u z ↦ ⟨u.val ^ z, fun _ _ h ↦ by
+    change (S.map h).unitsMap (u _ ^ z) = u _ ^ z; rw [map_zpow, u.property h]⟩⟩
 
 /-- Abelian group structure (`CommGroup`, hence `Group`) on `S.UnitLimit`. -/
 public noncomputable instance instCommGroupUnitLimit : CommGroup S.UnitLimit :=
@@ -557,9 +563,10 @@ public noncomputable def unitsEquiv : (S.Limit)ˣ ≃* S.UnitLimit where
   toFun u := ⟨fun i ↦ (S.proj i).unitsMap u, fun _ _ h ↦ by
     rw [BandHom.unitsMap_comp_apply, S.map_comp_proj]⟩
   invFun u :=
-    { val := ⟨fun i ↦ (u i : S.obj i), fun _ _ h ↦ congrArg Units.val (u.2 h)⟩
+    { val := ⟨fun i ↦ (u i : S.obj i), fun _ _ h ↦ congrArg Units.val (u.property h)⟩
       inv := ⟨fun i ↦ ((u i)⁻¹ : (S.obj i)ˣ), fun _ _ h ↦
-        congrArg Units.val ((map_inv (S.map h).unitsMap (u _)).trans (congrArg Inv.inv (u.2 h)))⟩
+        congrArg Units.val ((map_inv (S.map h).unitsMap (u _)).trans (congrArg Inv.inv
+            (u.property h)))⟩
       val_inv := Limit.ext fun i ↦ (u i).val_inv, inv_val := Limit.ext fun i ↦ (u i).inv_val }
   left_inv _ := Units.ext <| Limit.ext fun _ ↦ rfl
   right_inv _ := UnitLimit.ext fun _ ↦ Units.ext rfl
@@ -615,8 +622,8 @@ public theorem eq_zero_or_forall_ne_zero [IsDirected Λ (· ≤ ·)] (x : S.Limi
   · obtain ⟨i₀, hi₀⟩ := h0; refine Or.inl (Limit.ext fun j ↦ ?_)
     obtain ⟨k, hik, hjk⟩ := exists_ge_ge i₀ j
     have : Nontrivial (S.obj i₀) := Band.IsIdyll.nontrivial (S.obj i₀)
-    have hxk : x k = 0 := (BandHom.map_eq_zero_iff (S.map hik)).mp ((x.2 hik).trans hi₀)
-    simpa [hxk] using (x.2 hjk).symm
+    have hxk : x k = 0 := (BandHom.map_eq_zero_iff (S.map hik)).mp ((x.property hik).trans hi₀)
+    simpa [hxk] using (x.property hjk).symm
   · push Not at h0; exact Or.inr h0
 
 /-- The inverse limit `S.Limit` of a tower of idylls over a nonempty directed preorder is an
@@ -765,7 +772,9 @@ public theorem exists_directed_idyll_tower_equiv :
     { toFun x := x 0, map_zero' := rfl, map_one' := rfl, map_mul' _ _ := rfl,
       map_nullSet' _ hm := hm 0 }
   let e : S.Limit ≃ᵇ KrasnerBand := BandEquiv.ofBandHom proj0 diag
-    (BandHom.ext fun x ↦ Limit.ext fun n ↦ (x.2 (Nat.zero_le n)).symm) (BandHom.ext fun _ ↦ rfl)
+    (BandHom.ext fun x ↦ Limit.ext fun n ↦ (x.property (Nat.zero_le n)).symm)
+        (BandHom.ext fun _ ↦ rfl)
+  have : Nonempty {n : ℕ // 1 ≤ n} := ⟨⟨1, le_rfl⟩⟩
   exact ⟨⟨inferInstance⟩, ⟨inferInstance⟩, ⟨e⟩,
     ⟨(S.reindexOrderIsoLimitEquiv natPnatOrderIso).trans e⟩⟩
 

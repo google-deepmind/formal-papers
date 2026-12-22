@@ -77,6 +77,11 @@ and $\{0, 1\}^{\omega_1}$.
   `Topology.not_isKCoveringMap_discreteToReal`,
   `TopologicalSpace.compactWeight_discrete_real_lt_engelkingWeight`: concrete witnesses and
   sharpness counterexamples.
+
+## References
+
+* Rafael Dahmen, Gábor Lukács, *Long colimits of topological groups IV: Spaces with socks*,
+  arXiv:2109.02092 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -238,14 +243,14 @@ theorem lift_compactWeight_le_of_isEmbedding {X : Type u} {Y : Type v}
     Cardinal.lift.{v, u} (compactWeight X) ≤ Cardinal.lift.{u, v} (compactWeight Y) := by
   rw [compactWeight_def, Cardinal.lift_iSup (bddAbove_range_engelkingWeight_compacts X)]
   refine ciSup_le' fun K ↦ ?_
-  let g : ↥K → ↥(f '' K.1) := fun x ↦ ⟨f x.1, mem_image_of_mem f x.2⟩
-  have hg_cont : Continuous g := (hf.continuous.comp continuous_subtype_val).subtype_mk _
+  let g : ↥K → ↥(f '' K.carrier) := fun x ↦ ⟨f x.val, mem_image_of_mem f x.property⟩
+  have hg_cont : Continuous g := (hf.continuous.comp continuous_subtypeVal).subtype_mk _
   have hg_emb : IsEmbedding g := by
-    refine IsEmbedding.of_comp hg_cont continuous_subtype_val ?_
+    refine IsEmbedding.of_comp hg_cont continuous_subtypeVal ?_
     simpa [Function.comp_def, g] using hf.comp IsEmbedding.subtypeVal
   calc
     Cardinal.lift.{v, u} (engelkingWeight ↥K)
-        ≤ Cardinal.lift.{u, v} (engelkingWeight ↥(f '' K.1)) :=
+        ≤ Cardinal.lift.{u, v} (engelkingWeight ↥(f '' K.carrier)) :=
       lift_engelkingWeight_le_of_isEmbedding hg_emb
     _ ≤ Cardinal.lift.{u, v} (compactWeight Y) :=
       Cardinal.lift_le.mpr (engelkingWeight_le_compactWeight_of_isCompact
@@ -329,11 +334,11 @@ theorem exists_basis_uniformity_card_le_engelkingWeight (K : Type u) [Topologica
       (@uniformity K uniformSpaceOfCompactR1).HasBasis (· ∈ 𝒰) id ∧
         #𝒰 ≤ engelkingWeight K := by
   obtain ⟨ℬ, hℬbasis, hℬcard⟩ := exists_isTopologicalBasis_card_eq_topologicalWeight K
-  let Covers : Set (Finset ↥ℬ) := {ℱ | (⋃ B ∈ ℱ, B.1) = Set.univ}
-  let uOf : Finset ↥ℬ → Set (K × K) := fun ℱ ↦ ⋃ B ∈ ℱ, B.1 ×ˢ B.1
+  let Covers : Set (Finset ↥ℬ) := {ℱ | (⋃ B ∈ ℱ, B.val) = Set.univ}
+  let uOf : Finset ↥ℬ → Set (K × K) := fun ℱ ↦ ⋃ B ∈ ℱ, B.val ×ˢ B.val
   let 𝒰 : Set (Set (K × K)) := uOf '' Covers
   refine ⟨𝒰, Filter.hasBasis_iff.mpr fun W ↦ ⟨fun hW ↦ ?_, ?_⟩, ?_⟩
-  · have hpt : ∀ x : K, ∃ B : ↥ℬ, x ∈ B.1 ∧ B.1 ×ˢ B.1 ⊆ W := by
+  · have hpt : ∀ x : K, ∃ B : ↥ℬ, x ∈ B.val ∧ B.val ×ˢ B.val ⊆ W := by
       intro x
       have hWnhds : W ∈ 𝓝 (x, x) :=
         mem_nhdsSet_iff_forall.mp hW (x, x) (Set.mem_diagonal x)
@@ -345,8 +350,8 @@ theorem exists_basis_uniformity_card_le_engelkingWeight (K : Type u) [Topologica
         (Set.prod_mono (hBV.trans inter_subset_left) (hBV.trans inter_subset_right)).trans
           (hV₁₂.trans hUsub)⟩
     choose B hxB hBW using hpt
-    obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x : K ↦ (B x).1)
-      (fun x ↦ hℬbasis.isOpen (B x).2) (fun x _ ↦ mem_iUnion.mpr ⟨x, hxB x⟩)
+    obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x : K ↦ (B x).val)
+      (fun x ↦ hℬbasis.isOpen (B x).property) (fun x _ ↦ mem_iUnion.mpr ⟨x, hxB x⟩)
     classical
     let ℱ : Finset ↥ℬ := t.image B
     have hℱcov : ℱ ∈ Covers := by
@@ -359,11 +364,11 @@ theorem exists_basis_uniformity_card_le_engelkingWeight (K : Type u) [Topologica
     exact hBW x
   · rintro ⟨U, ⟨ℱ, hℱcov, rfl⟩, hUW⟩
     have hopen : IsOpen (uOf ℱ) :=
-      isOpen_biUnion fun C _ ↦ (hℬbasis.isOpen C.2).prod (hℬbasis.isOpen C.2)
+      isOpen_biUnion fun C _ ↦ (hℬbasis.isOpen C.property).prod (hℬbasis.isOpen C.property)
     have hmem : uOf ℱ ∈ (@uniformity K uniformSpaceOfCompactR1) := by
       refine hopen.mem_nhdsSet.mpr ?_
       rintro ⟨x, y⟩ (rfl : x = y)
-      have hxU : x ∈ ⋃ C ∈ ℱ, C.1 := hℱcov.symm ▸ mem_univ x
+      have hxU : x ∈ ⋃ C ∈ ℱ, C.val := hℱcov.symm ▸ mem_univ x
       obtain ⟨C, hCℱ, hxC⟩ := mem_iUnion₂.mp hxU
       exact mem_iUnion₂.mpr ⟨C, hCℱ, hxC, hxC⟩
     exact (@uniformity K uniformSpaceOfCompactR1).sets_of_superset hmem hUW
@@ -383,11 +388,11 @@ theorem spaceCharacter_le_of_hasBasis_uniformity {Y : Type w} [UniformSpace Y]
   rw [spaceCharacter_def, Cardinal.lift_iSup (bddAbove_range_pointCharacter Y)]
   refine ciSup_le' fun y ↦ ?_
   let ℱ : Set (Set Y) :=
-    Set.range fun i : {i : ι // p i} ↦ interior (SetRel.ball (V i.1 : SetRel Y Y) y)
+    Set.range fun i : {i : ι // p i} ↦ interior (SetRel.ball (V i.val : SetRel Y Y) y)
   have hsub : ℱ ⊆ openNhds y := by
     rintro _ ⟨i, rfl⟩
     refine ⟨isOpen_interior, mem_interior_iff_mem_nhds.mpr ?_⟩
-    exact SetRel.ball_mem_nhds y (h.mem_of_mem i.2)
+    exact SetRel.ball_mem_nhds y (h.mem_of_mem i.property)
   have hbase : ∀ U ∈ openNhds y, ∃ B ∈ ℱ, B ⊆ U := by
     intro U ⟨hUo, hyU⟩
     obtain ⟨i, hpi, hiU⟩ := (nhds_basis_uniformity h).mem_iff.mp (hUo.mem_nhds hyU)
@@ -609,10 +614,10 @@ theorem compactWeight_le_of_isKCoveringMap {X : Type u} {Y : Type v} [Topologica
   obtain ⟨K, hKc, hKeq⟩ := (hf_cov.isCompactCoveringMap hf_cont) C.isCompact
   let : CompactSpace ↥K := isCompact_iff_compactSpace.mp hKc
   let g : ↥K → ↥C := fun x ↦
-    ⟨f x.1, show f x.1 ∈ (C : Set Y) by rw [← hKeq]; exact mem_image_of_mem f x.2⟩
-  have hg_cont : Continuous g := (hf_cont.comp continuous_subtype_val).subtype_mk _
+    ⟨f x.val, show f x.val ∈ (C : Set Y) by rw [← hKeq]; exact mem_image_of_mem f x.property⟩
+  have hg_cont : Continuous g := (hf_cont.comp continuous_subtypeVal).subtype_mk _
   have hg_surj : Function.Surjective g := fun y ↦ by
-    have hyim : y.1 ∈ f '' K := hKeq.symm ▸ y.2
+    have hyim : y.val ∈ f '' K := hKeq.symm ▸ y.property
     obtain ⟨x, hxK, hxy⟩ := hyim
     exact ⟨⟨x, hxK⟩, Subtype.ext hxy⟩
   calc
@@ -665,41 +670,41 @@ theorem compactWeight_sigma {J : Type w} [Nonempty J] (X : J → Type u)
     exists_isTopologicalBasis_card_eq_topologicalWeight ↥((Sigma.mk j) ⁻¹' K)
   let mkOpen : ∀ j : J, Set ↥((Sigma.mk j) ⁻¹' K) → Set ↥K := fun j U ↦
     Subtype.val ⁻¹' (Sigma.mk j '' (Subtype.val '' U))
-  let ℬK : Set (Set ↥K) := ⋃ j : ↥F, (mkOpen j.1) '' (ℬ j.1)
+  let ℬK : Set (Set ↥K) := ⋃ j : ↥F, (mkOpen j.val) '' (ℬ j.val)
   have hℬK_basis : IsTopologicalBasis ℬK := by
     refine isTopologicalBasis_of_isOpen_of_nhds ?_ ?_
     · rintro _ hU
       obtain ⟨j, U₀, hU₀ℬ, rfl⟩ := mem_iUnion.mp hU
-      obtain ⟨W, hWo, hUW⟩ := isOpen_induced_iff.mp ((hℬbasis j.1).isOpen hU₀ℬ)
-      have heq : mkOpen j.1 U₀ = Subtype.val ⁻¹' (Sigma.mk j.1 '' W) := by
+      obtain ⟨W, hWo, hUW⟩ := isOpen_induced_iff.mp ((hℬbasis j.val).isOpen hU₀ℬ)
+      have heq : mkOpen j.val U₀ = Subtype.val ⁻¹' (Sigma.mk j.val '' W) := by
         ext ⟨⟨k, x⟩, hxK⟩
         constructor
         · rintro ⟨w, ⟨⟨y, hyK⟩, hyU, rfl⟩, hwk⟩
-          have hj_eq : j.1 = k := (Sigma.mk.inj hwk).1
+          have hj_eq : j.val = k := (Sigma.mk.inj hwk).1
           subst hj_eq
           have hyx : y = x := eq_of_heq (Sigma.mk.inj hwk).2
           subst hyx
-          have hmem : (⟨y, hyK⟩ : ↥((Sigma.mk j.1) ⁻¹' K)) ∈ Subtype.val ⁻¹' W := hUW ▸ hyU
+          have hmem : (⟨y, hyK⟩ : ↥((Sigma.mk j.val) ⁻¹' K)) ∈ Subtype.val ⁻¹' W := hUW ▸ hyU
           exact ⟨y, hmem, rfl⟩
         · rintro ⟨w, hwW, hwk⟩
-          have hj_eq : j.1 = k := (Sigma.mk.inj hwk).1
+          have hj_eq : j.val = k := (Sigma.mk.inj hwk).1
           subst hj_eq
           have hwx : w = x := eq_of_heq (Sigma.mk.inj hwk).2
           subst hwx
-          have hwK : w ∈ (Sigma.mk j.1) ⁻¹' K := hxK
-          have hwU : (⟨w, hwK⟩ : ↥((Sigma.mk j.1) ⁻¹' K)) ∈ U₀ := hUW ▸ hwW
+          have hwK : w ∈ (Sigma.mk j.val) ⁻¹' K := hxK
+          have hwU : (⟨w, hwK⟩ : ↥((Sigma.mk j.val) ⁻¹' K)) ∈ U₀ := hUW ▸ hwW
           exact ⟨w, ⟨⟨w, hwK⟩, hwU, rfl⟩, rfl⟩
       rw [heq]
-      exact (isOpenMap_sigmaMk W hWo).preimage continuous_subtype_val
+      exact (isOpenMap_sigmaMk W hWo).preimage continuous_subtypeVal
     · rintro ⟨⟨j, x⟩, hxK⟩ V hxV hVopen
       obtain ⟨k, hkF, w, hwK, hwk⟩ := mem_iUnion₂.mp (hKsub hxK)
       have hkj : k = j := (Sigma.mk.inj hwk).1
       subst hkj
       have hwx : w = x := eq_of_heq (Sigma.mk.inj hwk).2
       subst hwx
-      let incl : ↥((Sigma.mk k) ⁻¹' K) → ↥K := fun z ↦ ⟨⟨k, z.1⟩, z.2⟩
+      let incl : ↥((Sigma.mk k) ⁻¹' K) → ↥K := fun z ↦ ⟨⟨k, z.val⟩, z.property⟩
       have hincl_cont : Continuous incl :=
-        (continuous_sigmaMk.comp continuous_subtype_val).subtype_mk _
+        (continuous_sigmaMk.comp continuous_subtypeVal).subtype_mk _
       have hxpre : (⟨w, hwK⟩ : ↥((Sigma.mk k) ⁻¹' K)) ∈ incl ⁻¹' V := hxV
       obtain ⟨U₀, hU₀ℬ, hwU₀, hU₀V⟩ :=
         (hℬbasis k).exists_subset_of_mem_open hxpre (hVopen.preimage hincl_cont)
@@ -717,19 +722,19 @@ theorem compactWeight_sigma {J : Type w} [Nonempty J] (X : J → Type u)
     (Cardinal.aleph0_le_lift.mpr (aleph0_le_compactWeight (X j₀))).trans
       (le_ciSup Cardinal.bddAbove_of_small j₀)
   have hℬK_card : #ℬK ≤ M := by
-    have hbranch : ∀ j : ↥F, #((mkOpen j.1) '' (ℬ j.1)) ≤ M := fun j ↦ by
-      have h1 : Cardinal.lift.{u, max w u} #((mkOpen j.1) '' (ℬ j.1)) ≤
-          Cardinal.lift.{max w u, u} #↥(ℬ j.1) := Cardinal.mk_image_le_lift
+    have hbranch : ∀ j : ↥F, #((mkOpen j.val) '' (ℬ j.val)) ≤ M := fun j ↦ by
+      have h1 : Cardinal.lift.{u, max w u} #((mkOpen j.val) '' (ℬ j.val)) ≤
+          Cardinal.lift.{max w u, u} #↥(ℬ j.val) := Cardinal.mk_image_le_lift
       rw [Cardinal.lift_id', Cardinal.lift_umax] at h1
-      have h2 : Cardinal.lift.{w, u} #↥(ℬ j.1) ≤ M := by
-        rw [hℬcard j.1]
+      have h2 : Cardinal.lift.{w, u} #↥(ℬ j.val) ≤ M := by
+        rw [hℬcard j.val]
         exact (Cardinal.lift_le.mpr ((topologicalWeight_le_engelkingWeight _).trans
-          (engelkingWeight_le_compactWeight_of_isCompact (hKj_comp j.1)))).trans
-          (le_ciSup Cardinal.bddAbove_of_small j.1)
+          (engelkingWeight_le_compactWeight_of_isCompact (hKj_comp j.val)))).trans
+          (le_ciSup Cardinal.bddAbove_of_small j.val)
       exact h1.trans h2
     calc
       #ℬK = Cardinal.lift.{w, max w u} #ℬK := (Cardinal.lift_id'.{w, u} _).symm
-      _ ≤ Cardinal.sum (fun j : ↥F ↦ #((mkOpen j.1) '' (ℬ j.1))) :=
+      _ ≤ Cardinal.sum (fun j : ↥F ↦ #((mkOpen j.val) '' (ℬ j.val))) :=
         Cardinal.mk_iUnion_le_sum_mk_lift
       _ ≤ Cardinal.sum (fun _ : ↥F ↦ M) := Cardinal.sum_le_sum _ _ hbranch
       _ = Cardinal.lift.{max w u, w} #↥F * Cardinal.lift.{w, max w u} M :=
@@ -762,7 +767,7 @@ theorem topologicalWeight_pi_le {J : Type w} (Y : J → Type u)
   choose ℬ hℬbasis hℬcard using fun j : J ↦
     exists_isTopologicalBasis_card_eq_topologicalWeight (Y j)
   let cyl : List (Σ j : J, ↥(ℬ j)) → Set (∀ j : J, Y j) := fun l ↦
-    {y : ∀ j, Y j | ∀ p ∈ l, y p.1 ∈ p.2.1}
+    {y : ∀ j, Y j | ∀ p ∈ l, y p.1 ∈ p.2.val}
   have hcyl_open : ∀ l : List (Σ j : J, ↥(ℬ j)), IsOpen (cyl l) := by
     intro l
     induction l with
@@ -771,10 +776,10 @@ theorem topologicalWeight_pi_le {J : Type w} (Y : J → Type u)
       rw [heq]
       exact isOpen_univ
     | cons p l ih =>
-      have heq : cyl (p :: l) = ((fun y : ∀ j, Y j ↦ y p.1) ⁻¹' p.2.1) ∩ cyl l := by
+      have heq : cyl (p :: l) = ((fun y : ∀ j, Y j ↦ y p.1) ⁻¹' p.2.val) ∩ cyl l := by
         ext y; simp [cyl, List.mem_cons, forall_eq_or_imp]
       rw [heq]
-      exact (((hℬbasis p.1).isOpen p.2.2).preimage (continuous_apply p.1)).inter ih
+      exact (((hℬbasis p.1).isOpen p.2.property).preimage (continuous_apply p.1)).inter ih
   have hcyl_basis : IsTopologicalBasis (Set.range cyl) := by
     refine isTopologicalBasis_of_isOpen_of_nhds ?_ ?_
     · rintro _ ⟨l, rfl⟩
@@ -782,8 +787,8 @@ theorem topologicalWeight_pi_le {J : Type w} (Y : J → Type u)
     · intro y₀ W hy₀W hWopen
       obtain ⟨I, U, hU, hsub⟩ := isOpen_pi_iff.mp hWopen y₀ hy₀W
       choose b hbℬ hyb hbsub using fun j : I ↦
-        (hℬbasis j.1).exists_subset_of_mem_open (hU j.1 j.2).2 (hU j.1 j.2).1
-      let l : List (Σ j : J, ↥(ℬ j)) := I.attach.toList.map fun j ↦ ⟨j.1, ⟨b j, hbℬ j⟩⟩
+        (hℬbasis j.val).exists_subset_of_mem_open (hU j.val j.property).2 (hU j.val j.property).1
+      let l : List (Σ j : J, ↥(ℬ j)) := I.attach.toList.map fun j ↦ ⟨j.val, ⟨b j, hbℬ j⟩⟩
       refine ⟨cyl l, mem_range_self l, ?_, ?_⟩
       · intro p hp
         rcases List.mem_map.mp hp with ⟨j, -, rfl⟩
@@ -865,17 +870,18 @@ theorem compactWeight_pi_le {J : Type w} [Nonempty J] (X : J → Type u)
   intro K hK
   let Kproj : ∀ j : J, Set (X j) := fun j ↦ (Function.eval j) '' K
   have hKproj : ∀ j : J, IsCompact (Kproj j) := fun j ↦ hK.image (continuous_apply j)
-  let ι : ↥K → ∀ j : J, ↥(Kproj j) := fun y j ↦ ⟨y.1 j, mem_image_of_mem (Function.eval j) y.2⟩
+  let ι : ↥K → ∀ j : J, ↥(Kproj j) :=
+      fun y j ↦ ⟨y.val j, mem_image_of_mem (Function.eval j) y.property⟩
   have hι_emb : IsEmbedding ι := by
     let e : (∀ j : J, ↥(Kproj j)) ≃ₜ ↥(Set.univ.pi Kproj) :=
-      { toFun := fun z ↦ ⟨fun j ↦ (z j).1, fun j _ ↦ (z j).2⟩
-        invFun := fun z j ↦ ⟨z.1 j, z.2 j trivial⟩
+      { toFun := fun z ↦ ⟨fun j ↦ (z j).val, fun j _ ↦ (z j).property⟩
+        invFun := fun z j ↦ ⟨z.val j, z.property j trivial⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
-        continuous_toFun := (continuous_pi fun j ↦ continuous_subtype_val.comp
+        continuous_toFun := (continuous_pi fun j ↦ continuous_subtypeVal.comp
           (continuous_apply j)).subtype_mk _
         continuous_invFun := continuous_pi fun j ↦
-          ((continuous_apply j).comp continuous_subtype_val).subtype_mk _ }
+          ((continuous_apply j).comp continuous_subtypeVal).subtype_mk _ }
     have heι : e ∘ ι =
         Set.inclusion (show K ⊆ Set.univ.pi Kproj from
           fun y hy j _ ↦ mem_image_of_mem (Function.eval j) hy) := rfl
@@ -923,19 +929,20 @@ theorem compactWeight_prod_le (X : Type u) (Y : Type v) [TopologicalSpace X]
   have hK₁ : IsCompact K₁ := hK.image continuous_fst
   have hK₂ : IsCompact K₂ := hK.image continuous_snd
   let ι : ↥K → ↥K₁ × ↥K₂ := fun p ↦
-    (⟨p.1.1, mem_image_of_mem Prod.fst p.2⟩, ⟨p.1.2, mem_image_of_mem Prod.snd p.2⟩)
+    (⟨p.val.1, mem_image_of_mem Prod.fst p.property⟩, ⟨p.val.2, mem_image_of_mem Prod.snd
+        p.property⟩)
   have hι_emb : IsEmbedding ι := by
     let e : ↥K₁ × ↥K₂ ≃ₜ ↥(K₁ ×ˢ K₂) :=
-      { toFun := fun q ↦ ⟨(q.1.1, q.2.1), q.1.2, q.2.2⟩
-        invFun := fun q ↦ (⟨q.1.1, q.2.1⟩, ⟨q.1.2, q.2.2⟩)
+      { toFun := fun q ↦ ⟨(q.1.val, q.2.val), q.1.property, q.2.property⟩
+        invFun := fun q ↦ (⟨q.val.1, q.property.1⟩, ⟨q.val.2, q.property.2⟩)
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         continuous_toFun :=
-          ((continuous_subtype_val.comp continuous_fst).prodMk
-            (continuous_subtype_val.comp continuous_snd)).subtype_mk _
+          ((continuous_subtypeVal.comp continuous_fst).prodMk
+            (continuous_subtypeVal.comp continuous_snd)).subtype_mk _
         continuous_invFun :=
-          ((continuous_fst.comp continuous_subtype_val).subtype_mk _).prodMk
-            ((continuous_snd.comp continuous_subtype_val).subtype_mk _) }
+          ((continuous_fst.comp continuous_subtypeVal).subtype_mk _).prodMk
+            ((continuous_snd.comp continuous_subtypeVal).subtype_mk _) }
     have heι : e ∘ ι =
         Set.inclusion (show K ⊆ K₁ ×ˢ K₂ from
           fun _ hp ↦ ⟨mem_image_of_mem Prod.fst hp, mem_image_of_mem Prod.snd hp⟩) :=
@@ -959,12 +966,12 @@ theorem compactWeight_prod_le (X : Type u) (Y : Type v) [TopologicalSpace X]
       (engelkingWeight_le_compactWeight_of_isCompact hK₂))).trans (le_max_right _ _)
   have himg_le : #(Set.image2 (· ×ˢ ·) ℬ₁ ℬ₂) ≤ M := by
     have heq : Set.image2 (· ×ˢ ·) ℬ₁ ℬ₂ =
-        Set.range (fun p : ↥ℬ₁ × ↥ℬ₂ ↦ p.1.1 ×ˢ p.2.1) := by
+        Set.range (fun p : ↥ℬ₁ × ↥ℬ₂ ↦ p.1.val ×ˢ p.2.val) := by
       ext s
       simp [Set.mem_image2]
     rw [heq]
     calc
-      #(Set.range (fun p : ↥ℬ₁ × ↥ℬ₂ ↦ p.1.1 ×ˢ p.2.1)) ≤ #(↥ℬ₁ × ↥ℬ₂) := Cardinal.mk_range_le
+      #(Set.range (fun p : ↥ℬ₁ × ↥ℬ₂ ↦ p.1.val ×ˢ p.2.val)) ≤ #(↥ℬ₁ × ↥ℬ₂) := Cardinal.mk_range_le
       _ = Cardinal.lift.{v, u} #↥ℬ₁ * Cardinal.lift.{u, v} #↥ℬ₂ := by rw [Cardinal.mk_prod]
       _ ≤ M * M := mul_le_mul' hB₁_le hB₂_le
       _ = M := Cardinal.mul_eq_self hM_inf
@@ -1045,18 +1052,18 @@ theorem lift_mk_le_engelkingWeight_pi {J : Type w} (X : J → Type u)
     · exact ⟨x₁, x₀, U, hUo, hx₁, hx₀⟩
   choose a b U hUo haU hbU using hpt
   obtain ⟨ℬ, hℬbasis, hℬcard⟩ := exists_isTopologicalBasis_card_eq_topologicalWeight (∀ j : J, X j)
-  have hfin : ∀ B : {B : ↥ℬ // a ∈ B.1}, ∃ F : Finset J,
-      ∀ y : ∀ j : J, X j, (∀ k ∈ F, y k = a k) → y ∈ B.1.1 := by
+  have hfin : ∀ B : {B : ↥ℬ // a ∈ B.val}, ∃ F : Finset J,
+      ∀ y : ∀ j : J, X j, (∀ k ∈ F, y k = a k) → y ∈ B.val.val := by
     intro B
-    obtain ⟨F, V, hV, hsub⟩ := isOpen_pi_iff.mp (hℬbasis.isOpen B.1.2) a B.2
+    obtain ⟨F, V, hV, hsub⟩ := isOpen_pi_iff.mp (hℬbasis.isOpen B.val.property) a B.property
     exact ⟨F, fun y hy ↦ hsub fun k hk ↦ (hy k (Finset.mem_coe.mp hk)).symm ▸ (hV k hk).2⟩
   choose F hF using hfin
-  have hcov : ∀ j : J, ∃ B : {B : ↥ℬ // a ∈ B.1}, j ∈ F B := by
+  have hcov : ∀ j : J, ∃ B : {B : ↥ℬ // a ∈ B.val}, j ∈ F B := by
     intro j
     let W : Set (∀ k : J, X k) := (fun y ↦ y j) ⁻¹' U j
     obtain ⟨B, hBℬ, haB, hBW⟩ :=
       hℬbasis.exists_subset_of_mem_open (haU j) ((hUo j).preimage (continuous_apply j))
-    let B' : {B : ↥ℬ // a ∈ B.1} := ⟨⟨B, hBℬ⟩, haB⟩
+    let B' : {B : ↥ℬ // a ∈ B.val} := ⟨⟨B, hBℬ⟩, haB⟩
     refine ⟨B', ?_⟩
     by_contra hjF
     have hyB : Function.update a j (b j) ∈ B :=
@@ -1065,27 +1072,27 @@ theorem lift_mk_le_engelkingWeight_pi {J : Type w} (X : J → Type u)
     have hyW : Function.update a j (b j) ∈ W := hBW hyB
     simp only [W, mem_preimage, Function.update_self] at hyW
     exact hbU j hyW
-  let σ : (Σ B : {B : ↥ℬ // a ∈ B.1}, ↥(F B : Set J)) → J := fun p ↦ p.2.1
+  let σ : (Σ B : {B : ↥ℬ // a ∈ B.val}, ↥(F B : Set J)) → J := fun p ↦ p.2.val
   have hσ_surj : Function.Surjective σ := fun j ↦
     let ⟨B, hjB⟩ := hcov j
     ⟨⟨B, ⟨j, hjB⟩⟩, rfl⟩
   have hle₁ : Cardinal.lift.{max w u, w} #J ≤
-      Cardinal.lift.{w, max w u} #(Σ B : {B : ↥ℬ // a ∈ B.1}, ↥(F B : Set J)) :=
+      Cardinal.lift.{w, max w u} #(Σ B : {B : ↥ℬ // a ∈ B.val}, ↥(F B : Set J)) :=
     Cardinal.lift_mk_le_lift_mk_of_injective (Function.injective_surjInv hσ_surj)
   rw [Cardinal.lift_umax.{w, u}, Cardinal.lift_id'.{w, u}] at hle₁
-  have hle₂ : #(Σ B : {B : ↥ℬ // a ∈ B.1}, ↥(F B : Set J)) ≤
+  have hle₂ : #(Σ B : {B : ↥ℬ // a ∈ B.val}, ↥(F B : Set J)) ≤
       engelkingWeight (∀ j : J, X j) := by
     rw [Cardinal.mk_sigma]
-    have hfin_le : ∀ B : {B : ↥ℬ // a ∈ B.1}, #↥(F B : Set J) ≤ Cardinal.aleph0 := fun B ↦
+    have hfin_le : ∀ B : {B : ↥ℬ // a ∈ B.val}, #↥(F B : Set J) ≤ Cardinal.aleph0 := fun B ↦
       (Cardinal.mk_lt_aleph0_iff.mpr (F B).finite_toSet).le
     calc
-      Cardinal.sum (fun B : {B : ↥ℬ // a ∈ B.1} ↦ #↥(F B : Set J))
-          ≤ Cardinal.sum (fun _ : {B : ↥ℬ // a ∈ B.1} ↦ Cardinal.aleph0.{w}) :=
+      Cardinal.sum (fun B : {B : ↥ℬ // a ∈ B.val} ↦ #↥(F B : Set J))
+          ≤ Cardinal.sum (fun _ : {B : ↥ℬ // a ∈ B.val} ↦ Cardinal.aleph0.{w}) :=
         Cardinal.sum_le_sum _ _ hfin_le
-      _ = Cardinal.lift.{w, max w u} #{B : ↥ℬ // a ∈ B.1} *
+      _ = Cardinal.lift.{w, max w u} #{B : ↥ℬ // a ∈ B.val} *
             Cardinal.lift.{max w u, w} Cardinal.aleph0.{w} :=
         Cardinal.sum_const _ _
-      _ = #{B : ↥ℬ // a ∈ B.1} * Cardinal.aleph0 := by
+      _ = #{B : ↥ℬ // a ∈ B.val} * Cardinal.aleph0 := by
         rw [Cardinal.lift_id'.{w, u}, Cardinal.lift_aleph0]
       _ ≤ #↥ℬ * Cardinal.aleph0 :=
         mul_le_mul' (Cardinal.mk_subtype_le _) le_rfl
@@ -1108,14 +1115,14 @@ theorem lift_mk_le_compactWeight_pi {J : Type w} (X : J → Type u)
     ((Set.finite_singleton (b j)).insert (a j)).isCompact
   have hK_comp : IsCompact K := isCompact_univ_pi hKpair_comp
   let e : ↥K ≃ₜ ∀ j : J, ↥(Kpair j) :=
-    { toFun := fun y j ↦ ⟨y.1 j, y.2 j trivial⟩
-      invFun := fun z ↦ ⟨fun j ↦ (z j).1, fun j _ ↦ (z j).2⟩
+    { toFun := fun y j ↦ ⟨y.val j, y.property j trivial⟩
+      invFun := fun z ↦ ⟨fun j ↦ (z j).val, fun j _ ↦ (z j).property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun := continuous_pi fun j ↦
-        ((continuous_apply j).comp continuous_subtype_val).subtype_mk _
+        ((continuous_apply j).comp continuous_subtypeVal).subtype_mk _
       continuous_invFun := (continuous_pi fun j ↦
-        continuous_subtype_val.comp (continuous_apply j)).subtype_mk _ }
+        continuous_subtypeVal.comp (continuous_apply j)).subtype_mk _ }
   have : ∀ j : J, Nontrivial ↥(Kpair j) := fun j ↦
     ⟨⟨⟨a j, mem_insert _ _⟩, ⟨b j, mem_insert_of_mem _ rfl⟩,
       fun h ↦ hne j (congrArg Subtype.val h)⟩⟩

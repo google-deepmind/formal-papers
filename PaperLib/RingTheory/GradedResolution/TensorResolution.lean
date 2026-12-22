@@ -74,7 +74,7 @@ private theorem exists_contracting_homotopy {V : Type u}
   let _ (n : ℕ) := r.moduleBase n; let _ (n : ℕ) := r.isScalarTower n
   have hsec : ∀ {A B C : Type u} [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
       [Module k A] [Module k B] [Module k C] (f : A →ₗ[k] B) (g : B →ₗ[k] C),
-      Function.Exact f g → ∃ s : LinearMap.ker g →ₗ[k] A, ∀ z, f (s z) = z.1 := by
+      Function.Exact f g → ∃ s : LinearMap.ker g →ₗ[k] A, ∀ z, f (s z) = z.val := by
     intro _ _ _ _ _ _ _ _ _ f g hex
     obtain ⟨s, hs⟩ := LinearMap.exists_rightInverse_of_surjective
       (LinearMap.codRestrict (LinearMap.ker g) f fun x ↦
@@ -101,20 +101,20 @@ private theorem exists_contracting_homotopy {V : Type u}
   let step (m : ℕ) (prev : Q m) : Q (m + 1) :=
     let f : r.X (m + 1) →ₗ[k] r.X (m + 2) := (s m).comp <|
       LinearMap.codRestrict (LinearMap.ker (dk m))
-        (LinearMap.id - prev.1.comp (dk m)) fun x ↦ by
+        (LinearMap.id - prev.val.comp (dk m)) fun x ↦ by
           rw [LinearMap.mem_ker]
-          change r.d m (x - prev.1 (r.d m x)) = 0
-          rw [map_sub, prev.2 x, sub_self]
+          change r.d m (x - prev.val (r.d m x)) = 0
+          rw [map_sub, prev.property x, sub_self]
     ⟨f, fun x ↦ by
       have h1 : r.d (m + 1) (f (r.d (m + 1) x)) =
-          r.d (m + 1) x - prev.1 (r.d m (r.d (m + 1) x)) := hs m _
+          r.d (m + 1) x - prev.val (r.d m (r.d (m + 1) x)) := hs m _
       rw [h1, (r.exact_d_d m).apply_apply_eq_zero, map_zero, sub_zero]⟩
   let buildQ : (n : ℕ) → Q n := Nat.rec
     ⟨h0, fun x ↦ by
       have h1 := hh0 (r.d 0 x); rwa [r.exact_d_π.apply_apply_eq_zero, map_zero, add_zero] at h1⟩
     step
-  refine ⟨h₀, fun n ↦ (buildQ n).1, hπh₀, hh0, fun n x ↦ ?_⟩
-  have h1 : r.d (n + 1) ((buildQ (n + 1)).1 x) = x - (buildQ n).1 (r.d n x) := hs n _
+  refine ⟨h₀, fun n ↦ (buildQ n).val, hπh₀, hh0, fun n x ↦ ?_⟩
+  have h1 : r.d (n + 1) ((buildQ (n + 1)).val x) = x - (buildQ n).val (r.d n x) := hs n _
   rw [h1, sub_add_cancel]
 
 section TensorModule
@@ -591,23 +591,23 @@ private theorem polyBettiSeries_eq_mul_of_free_card [Finite V₁] [Finite V₂]
     (h1 : ∀ n j, polyBetti M₁ n j = (Finset.univ.filter fun i₁ : J₁ n ↦ d₁ n i₁ = j).card)
     (h2 : ∀ n j, polyBetti M₂ n j = (Finset.univ.filter fun i₂ : J₂ n ↦ d₂ n i₂ = j).card)
     (hM : ∀ n j, polyBetti M n j = ∑ p : Fin (n + 1),
-      ((Finset.univ : Finset (J₁ p.1 × J₂ (n - p.1))).filter
-        fun q ↦ d₁ p.1 q.1 + d₂ (n - p.1) q.2 = j).card) :
+      ((Finset.univ : Finset (J₁ p.val × J₂ (n - p.val))).filter
+        fun q ↦ d₁ p.val q.1 + d₂ (n - p.val) q.2 = j).card) :
     polyBettiSeries M = polyBettiSeries M₁ * polyBettiSeries M₂ := by
   classical
   ext ⟨m, j⟩; rw [AddMonoidAlgebra.coeff_mul, coeff_polyBettiSeries]
   split_ifs with hm
   · lift m to ℕ using hm; rw [Int.toNat_natCast, hM m j]
     have hpair : ∀ p : Fin (m + 1),
-        ((Finset.univ : Finset (J₁ p.1 × J₂ (m - p.1))).filter
-          fun q ↦ d₁ p.1 q.1 + d₂ (m - p.1) q.2 = j).card =
-        ∑ j₁ ∈ Finset.univ.image (d₁ p.1),
-          polyBetti M₁ p.1 j₁ * polyBetti M₂ (m - p.1) (j - j₁) := fun p ↦ by
-      simp_rw [h1 p.1, h2 (m - p.1), ← Finset.card_product]; rw [← Finset.card_biUnion]
+        ((Finset.univ : Finset (J₁ p.val × J₂ (m - p.val))).filter
+          fun q ↦ d₁ p.val q.1 + d₂ (m - p.val) q.2 = j).card =
+        ∑ j₁ ∈ Finset.univ.image (d₁ p.val),
+          polyBetti M₁ p.val j₁ * polyBetti M₂ (m - p.val) (j - j₁) := fun p ↦ by
+      simp_rw [h1 p.val, h2 (m - p.val), ← Finset.card_product]; rw [← Finset.card_biUnion]
       · congr 1; ext ⟨i₁, i₂⟩
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion,
           Finset.mem_image, Finset.mem_product]
-        exact ⟨fun h ↦ ⟨d₁ p.1 i₁, ⟨i₁, rfl⟩, rfl, by omega⟩, fun ⟨_, _, rfl, h2'⟩ ↦ by omega⟩
+        exact ⟨fun h ↦ ⟨d₁ p.val i₁, ⟨i₁, rfl⟩, rfl, by omega⟩, fun ⟨_, _, rfl, h2'⟩ ↦ by omega⟩
       · intro a _ b _ hab; change Disjoint _ _; rw [Finset.disjoint_left]; intro ⟨i₁, i₂⟩ ha hb
         simp only [Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and] at ha hb
         exact hab (ha.1.symm.trans hb.1)
@@ -627,7 +627,7 @@ private theorem polyBettiSeries_eq_mul_of_free_card [Finite V₁] [Finite V₂]
           ite_eq_right_iff.mpr fun heq ↦ absurd ((eq_sub_of_add_eq' heq) ▸ ha₂) hmem
     rw [Finsupp.sum, Finset.sum_congr rfl hcoeff_prod]
     let Tset : Finset (ℤ × ℤ) := Finset.univ.biUnion fun p : Fin (m + 1) ↦
-      (Finset.univ.image (d₁ p.1)).image fun j₁ ↦ ((p.1 : ℤ), j₁)
+      (Finset.univ.image (d₁ p.val)).image fun j₁ ↦ ((p.val : ℤ), j₁)
     let fterm : ℤ × ℤ → ℕ := fun a₁ ↦
       (polyBettiSeries M₁).coeff a₁ * (polyBettiSeries M₂).coeff (((m : ℤ), j) - a₁)
     have hsum_eq1 : ∑ a₁ ∈ (polyBettiSeries M₁).coeff.support, fterm a₁ =
@@ -654,9 +654,9 @@ private theorem polyBettiSeries_eq_mul_of_free_card [Finite V₁] [Finite V₂]
       refine Finset.sum_congr rfl fun j₁ _ ↦ ?_
       dsimp only [fterm]
       rw [coeff_polyBettiSeries, coeff_polyBettiSeries]
-      have h2' : (0 : ℤ) ≤ (m : ℤ) - (p.1 : ℤ) := by omega
+      have h2' : (0 : ℤ) ≤ (m : ℤ) - (p.val : ℤ) := by omega
       simp only [Nat.cast_nonneg, ↓reduceIte, Int.toNat_natCast, Prod.fst_sub, Prod.snd_sub, h2']
-      rw [show ((m : ℤ) - (p.1 : ℤ)).toNat = m - p.1 by omega]
+      rw [show ((m : ℤ) - (p.val : ℤ)).toNat = m - p.val by omega]
     · intro p _ q _ hpq; change Disjoint _ _; rw [Finset.disjoint_left]; intro x hx1 hx2
       obtain ⟨_, _, rfl⟩ := Finset.mem_image.mp hx1; obtain ⟨_, _, heq⟩ := Finset.mem_image.mp hx2
       exact hpq (Fin.ext (Int.ofNat.inj (Prod.ext_iff.mp heq).1.symm))
@@ -681,7 +681,7 @@ variable {M₁ : GradedModuleCat.{u} (mvPolynomialGrade V₁ k)}
 
 private noncomputable abbrev tensorResFam (n : ℕ) (p : Fin (n + 1)) :
     GradedModuleCat.{u} (mvPolynomialGrade (V₁ ⊕ V₂) k) :=
-  tensorGradedObj (r₁.termObj p.1) (r₂.termObj (n - p.1))
+  tensorGradedObj (r₁.termObj p.val) (r₂.termObj (n - p.val))
 
 private noncomputable abbrev tensorResX (n : ℕ) :
     GradedModuleCat.{u} (mvPolynomialGrade (V₁ ⊕ V₂) k) :=
@@ -736,24 +736,24 @@ private theorem tensorResInj_add_right {n p q : ℕ} (hpq : p + q = n) (x : r₁
 
 private noncomputable def tensorResCompD (n : ℕ) (p : Fin (n + 2)) :
     tensorResFam r₁ r₂ (n + 1) p ⟶ tensorResX r₁ r₂ n :=
-  (if hp : 0 < p.1 then
-      let p' : Fin (n + 1) := ⟨p.1 - 1, by omega⟩
-      have h1 : p.1 = p'.1 + 1 := by simp [p']; omega
-      have h2 : n + 1 - p.1 = n - p'.1 := by simp [p']; omega
+  (if hp : 0 < p.val then
+      let p' : Fin (n + 1) := ⟨p.val - 1, by omega⟩
+      have h1 : p.val = p'.val + 1 := by simp [p']; omega
+      have h2 : n + 1 - p.val = n - p'.val := by simp [p']; omega
       (eqToIso (show tensorResFam r₁ r₂ (n + 1) p =
-          tensorGradedObj (r₁.termObj (p'.1 + 1)) (r₂.termObj (n - p'.1)) by
+          tensorGradedObj (r₁.termObj (p'.val + 1)) (r₂.termObj (n - p'.val)) by
         rw [tensorResFam, h2, h1])).hom ≫
-        tensorGradedHom (r₁.differential p'.1) (𝟙 (r₂.termObj (n - p'.1))) ≫
+        tensorGradedHom (r₁.differential p'.val) (𝟙 (r₂.termObj (n - p'.val))) ≫
         tensorResIncl r₁ r₂ n p'
     else 0) +
-  (if hq : p.1 < n + 1 then
-      let p' : Fin (n + 1) := ⟨p.1, hq⟩
-      have h2 : n + 1 - p.1 = (n - p'.1) + 1 := by simp [p']; omega
-      ((-1 : ℤ) ^ p.1) •
+  (if hq : p.val < n + 1 then
+      let p' : Fin (n + 1) := ⟨p.val, hq⟩
+      have h2 : n + 1 - p.val = (n - p'.val) + 1 := by simp [p']; omega
+      ((-1 : ℤ) ^ p.val) •
         ((eqToIso (show tensorResFam r₁ r₂ (n + 1) p =
-            tensorGradedObj (r₁.termObj p'.1) (r₂.termObj ((n - p'.1) + 1)) by
+            tensorGradedObj (r₁.termObj p'.val) (r₂.termObj ((n - p'.val) + 1)) by
           rw [tensorResFam, h2])).hom ≫
-          tensorGradedHom (𝟙 (r₁.termObj p'.1)) (r₂.differential (n - p'.1)) ≫
+          tensorGradedHom (𝟙 (r₁.termObj p'.val)) (r₂.differential (n - p'.val)) ≫
           tensorResIncl r₁ r₂ n p')
     else 0)
 
@@ -838,10 +838,10 @@ private theorem tensorResCompD_left {n p q : ℕ} (hpq : (p + 1) + q = n + 1)
     (x : r₁.X (p + 1)) (y : r₂.X q)
     (heqF : tensorGradedObj (r₁.termObj (p + 1)) (r₂.termObj q) =
       tensorResFam r₁ r₂ (n + 1) ⟨p + 1, by omega⟩)
-    (p' : Fin (n + 1)) (hp' : p'.1 = p)
+    (p' : Fin (n + 1)) (hp' : p'.val = p)
     (hF : tensorResFam r₁ r₂ (n + 1) ⟨p + 1, by omega⟩ =
-      tensorGradedObj (r₁.termObj (p'.1 + 1)) (r₂.termObj (n - p'.1))) :
-    ((eqToIso hF).hom ≫ tensorGradedHom (r₁.differential p'.1) (𝟙 (r₂.termObj (n - p'.1))) ≫
+      tensorGradedObj (r₁.termObj (p'.val + 1)) (r₂.termObj (n - p'.val))) :
+    ((eqToIso hF).hom ≫ tensorGradedHom (r₁.differential p'.val) (𝟙 (r₂.termObj (n - p'.val))) ≫
       tensorResIncl r₁ r₂ n p').hom ((eqToIso heqF).hom.hom
         (let _ := r₁.addCommGroup (p + 1); let _ := r₁.moduleBase (p + 1)
          let _ := r₂.addCommGroup q; let _ := r₂.moduleBase q; x ⊗ₜ[k] y)) =
@@ -1019,13 +1019,13 @@ private theorem tensorResExact :
   let compH (n : ℕ) (p : Fin (n + 1)) :
       (tensorResFam r₁ r₂ n p).carrier →ₗ[k] (tensorResX r₁ r₂ (n + 1)).carrier :=
     let t1 : (tensorResFam r₁ r₂ n p).carrier →ₗ[k] (tensorResX r₁ r₂ (n + 1)).carrier :=
-      ((tensorResIncl r₁ r₂ (n + 1) ⟨p.1 + 1, by omega⟩).hom.restrictScalars k).comp
-        (((eqToIso (show tensorGradedObj (r₁.termObj (p.1 + 1)) (r₂.termObj (n - p.1)) =
-            tensorResFam r₁ r₂ (n + 1) ⟨p.1 + 1, by omega⟩ by
+      ((tensorResIncl r₁ r₂ (n + 1) ⟨p.val + 1, by omega⟩).hom.restrictScalars k).comp
+        (((eqToIso (show tensorGradedObj (r₁.termObj (p.val + 1)) (r₂.termObj (n - p.val)) =
+            tensorResFam r₁ r₂ (n + 1) ⟨p.val + 1, by omega⟩ by
           simp only [tensorResFam,
-            show n + 1 - (p.1 + 1) = n - p.1 by omega])).hom.hom.restrictScalars k).comp
-          (TensorProduct.map (h₁ p.1) LinearMap.id))
-    if hp0 : p.1 = 0 then
+            show n + 1 - (p.val + 1) = n - p.val by omega])).hom.hom.restrictScalars k).comp
+          (TensorProduct.map (h₁ p.val) LinearMap.id))
+    if hp0 : p.val = 0 then
       t1 + ((tensorResIncl r₁ r₂ (n + 1) ⟨0, by omega⟩).hom.restrictScalars k).comp
         ((TensorProduct.map (h₁₀.comp (r₁.π.restrictScalars k)) (h₂ n)).comp
           ((eqToIso (show tensorResFam r₁ r₂ n p =
@@ -1186,13 +1186,13 @@ public theorem polyBettiSeries_tensorGradedObj [Finite V₁] [Finite V₂]
   obtain ⟨J₁, hJ₁, d₁, r₁, hr₁, hiso₁⟩ := exists_minimal_free_resolution M₁
   obtain ⟨J₂, hJ₂, d₂, r₂, hr₂, hiso₂⟩ := exists_minimal_free_resolution M₂
   obtain ⟨hsurj, hex0, hexS⟩ := tensorResExact r₁ r₂
-  let J (n : ℕ) : Type u := Σ p : Fin (n + 1), J₁ p.1 × J₂ (n - p.1)
-  let d (n : ℕ) : J n → ℤ := fun ⟨p, i₁, i₂⟩ ↦ d₁ p.1 i₁ + d₂ (n - p.1) i₂
+  let J (n : ℕ) : Type u := Σ p : Fin (n + 1), J₁ p.val × J₂ (n - p.val)
+  let d (n : ℕ) : J n → ℤ := fun ⟨p, i₁, i₂⟩ ↦ d₁ p.val i₁ + d₂ (n - p.val) i₂
   have hisoX (n : ℕ) : Nonempty (tensorResX r₁ r₂ n ≅
       GradedModuleCat.free (mvPolynomialGrade (V₁ ⊕ V₂) k) (d n)) :=
     ⟨directSum_free_iso_sigma fun p : Fin (n + 1) ↦
-      tensorGradedIso (hiso₁ p.1).some (hiso₂ (n - p.1)).some ≪≫
-        tensorFreeIso (d₁ p.1) (d₂ (n - p.1))⟩
+      tensorGradedIso (hiso₁ p.val).some (hiso₂ (n - p.val)).some ≪≫
+        tensorFreeIso (d₁ p.val) (d₂ (n - p.val))⟩
   let r : GradedProjectiveResolution.{u, u, u, u} (mvPolynomialGrade (V₁ ⊕ V₂) k)
       (tensorGradedObj M₁ M₂).grading :=
     { X := fun n ↦ (tensorResX r₁ r₂ n).carrier

@@ -732,7 +732,7 @@ private lemma inInvRegion_fwdCoord {e : Fin 3} {x : ℝ} (hx : inInvRegion e x) 
       have hlt : (-x)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (by linarith)
       rw [inv_neg] at hlt
       linarith
-    · rw [hfwd]; exact inv_neg''.mpr (by linarith)
+    · rw [hfwd]; exact inv_neg_iff.mpr (by linarith)
     · simp [invCoord, hfwd, inv_inv]
 
 private lemma inCubeInvRegion_props {e : Fin 3} {u : ℝ} (hu : inCubeInvRegion e u) :
@@ -941,10 +941,10 @@ theorem exists_cubeAnalyticProj_cover_of_isQFDefinableIn_anDiv {n m : ℕ}
   cases nonempty_fintype AdmType
   let eB : Fin (Fintype.card AdmType) ≃ AdmType := (Fintype.equivFin AdmType).symm
   let B : ℕ := Fintype.card AdmType
-  let bOf : Fin B → UnnestedBranch N := fun β ↦ branchesN[(eB β).1.1]
-  let εOf : Fin B → Fin N → Fin 3 := fun β ↦ (eB β).1.2
+  let bOf : Fin B → UnnestedBranch N := fun β ↦ branchesN[(eB β).val.1]
+  let εOf : Fin B → Fin N → Fin 3 := fun β ↦ (eB β).val.2
   have hε_adm : ∀ β c, c ∈ (bOf β).eqs → ∀ j, εOf β (c.inp j) = 0 :=
-    fun β c hc j ↦ (eB β).2 c hc j
+    fun β c hc j ↦ (eB β).property c hc j
   -- Extract polynomial sign-condition normal form for each branch's semialgebraic part.
   choose Msemi Psemi Φsemi hsemi_eq using fun β : Fin B ↦
     (bOf β).isSemi.exists_eq_setOf_sign_eval
@@ -1211,13 +1211,13 @@ theorem exists_cubeAnalyticProj_cover_of_isQFDefinableIn_anDiv {n m : ℕ}
       let w : Fin p → ℝ := fun j ↦
         invCoord (εOf β (Fin.natAdd n (Fin.natAdd m j))) (u (Fin.natAdd m j))
       refine ⟨y, (hbr (Fin.append x y)).mpr ⟨w, ?_⟩⟩
-      let bIdx := (eB β).1.1
-      have hbIdx_lt : bIdx.1 < branches.length := by simpa [branchesN] using bIdx.2
-      refine ⟨branches[bIdx.1]'hbIdx_lt, List.getElem_mem hbIdx_lt, ?_⟩
-      have hbh' : (branches[bIdx.1]'hbIdx_lt).Holds
+      let bIdx := (eB β).val.1
+      have hbIdx_lt : bIdx.val < branches.length := by simpa [branchesN] using bIdx.isLt
+      refine ⟨branches[bIdx.val]'hbIdx_lt, List.getElem_mem hbIdx_lt, ?_⟩
+      have hbh' : (branches[bIdx.val]'hbIdx_lt).Holds
           ((fun r ↦ invCoord (εOf β r)
             (Fin.append (fun i ↦ T β i x) u r)) ∘ eAssoc) := by
-        have h1 : (branchesN[bIdx.1]'bIdx.2).Holds
+        have h1 : (branchesN[bIdx.val]'bIdx.isLt).Holds
             (fun r ↦ invCoord (εOf β r) (Fin.append (fun i ↦ T β i x) u r)) := hbh
         simpa only [branchesN, List.getElem_map, UnnestedBranch.holds_pullback] using h1
       convert hbh' using 1
@@ -1243,13 +1243,13 @@ theorem exists_cubeAnalyticProj_cover_of_isQFDefinableIn_anDiv {n m : ℕ}
       let w : Fin p → ℝ := fun j ↦
         invCoord (εOf β (Fin.natAdd n (Fin.natAdd m j))) (u (Fin.natAdd m j))
       refine (hbr (Fin.append x y)).mpr ⟨w, ?_⟩
-      let bIdx := (eB β).1.1
-      have hbIdx_lt : bIdx.1 < branches.length := by simpa [branchesN] using bIdx.2
-      refine ⟨branches[bIdx.1]'hbIdx_lt, List.getElem_mem hbIdx_lt, ?_⟩
-      have hbh' : (branches[bIdx.1]'hbIdx_lt).Holds
+      let bIdx := (eB β).val.1
+      have hbIdx_lt : bIdx.val < branches.length := by simpa [branchesN] using bIdx.isLt
+      refine ⟨branches[bIdx.val]'hbIdx_lt, List.getElem_mem hbIdx_lt, ?_⟩
+      have hbh' : (branches[bIdx.val]'hbIdx_lt).Holds
           ((fun r ↦ invCoord (εOf β r)
             (Fin.append (fun i ↦ T β i x) u r)) ∘ eAssoc) := by
-        have h1 : (branchesN[bIdx.1]'bIdx.2).Holds
+        have h1 : (branchesN[bIdx.val]'bIdx.isLt).Holds
             (fun r ↦ invCoord (εOf β r) (Fin.append (fun i ↦ T β i x) u r)) := hbh
         simpa only [branchesN, List.getElem_map, UnnestedBranch.holds_pullback] using h1
       convert hbh' using 1

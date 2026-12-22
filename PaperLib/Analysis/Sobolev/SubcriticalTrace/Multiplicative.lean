@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.EndpointEstimates
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -38,6 +39,12 @@ $1 < p < \infty$, and deduces compactness of `TauCeti.W1p.frontierTrace` by $L^p
   inequality on a bounded Lipschitz domain for $1 < p < \infty$.
 * `TauCeti.W1p.isCompactOperator_frontierTrace_of_one_lt`: compactness of
   `TauCeti.W1p.frontierTrace` ($1 < p < \infty$).
+
+## References
+
+* Emer Lopera, Nsoki Mavinga, Diana Sanchez, *Nonresonance for problems involving
+  $(p,q)$-Laplacian equations with nonlinear perturbations*, arXiv:2507.08229 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,7 +101,8 @@ private lemma abs_rpow_le_integral_Ioi_young {g : ℝ → ℝ} (hg : ContDiff �
       have hd := (((hasDerivAt_id t).sub_const a).const_mul ε).const_add a
       simpa [τ] using hd
     rw [((hg.differentiable one_ne_zero _).hasDerivAt.comp t hτd).deriv, mul_comm]
-  have key := TauCeti.abs_rpow_le_integral_Ioi hh_cd hh_supp a hr
+  have key : |h a| ^ r ≤ ∫ t in Ioi a, (r - 1) * |h t| ^ r + |deriv h t| ^ r := by
+    simpa only [Real.norm_eq_abs] using hh_cd.norm_rpow_le_integral_Ioi hh_supp a hr
   have ha0 : h a = g a := by simp [h, τ]
   rw [ha0] at key
   have hr0 : 0 ≤ r := zero_le_one.trans hr
@@ -277,12 +285,12 @@ theorem norm_halfSpaceTrace_rpow_le_young (_hp1 : 1 < p) (hp : p ≠ (∞ : ℝ�
   let R := restrictL (mu := volume) (p := p) (le_top : normalHalfSpace (E := E) a ≤ ⊤)
   have hc1 : Continuous fun w ↦ ε⁻¹ * (p.toReal - 1) * ‖value (R w)‖ ^ p.toReal :=
     continuous_const.mul <|
-      by simpa only [ContinuousLinearMap.comp_apply, valueL_apply] using
-        ((valueL.comp R).continuous.norm).rpow_const fun _ ↦ Or.inr hr0
+      by simpa only [ContinuousLinearMap.comp_apply] using
+        ((value.comp R).continuous.norm).rpow_const fun _ ↦ Or.inr hr0
   have hc2 : Continuous fun w ↦ ε ^ (p.toReal - 1) * ‖gradient (R w)‖ ^ p.toReal :=
     continuous_const.mul <|
-      by simpa only [ContinuousLinearMap.comp_apply, gradientL_apply] using
-        ((gradientL.comp R).continuous.norm).rpow_const fun _ ↦ Or.inr hr0
+      by simpa only [ContinuousLinearMap.comp_apply] using
+        ((gradient.comp R).continuous.norm).rpow_const fun _ ↦ Or.inr hr0
   have hwhole : ∀ w : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p,
       ‖hyperplaneTrace hp a w‖ ^ p.toReal ≤
         ε⁻¹ * (p.toReal - 1) * ‖value (R w)‖ ^ p.toReal +
@@ -313,7 +321,7 @@ theorem norm_halfSpaceTrace_le_mul_rpow_of_one_lt (hp1 : 1 < p) (hp : p ≠ (∞
   · have hv0 : value u = 0 := norm_le_zero_iff.mp hA.symm.le
     have hu0 : u = 0 := by
       apply ext_value
-      rw [hv0, ← valueL_apply, map_zero]
+      rw [hv0, map_zero]
     have htr0 : ‖halfSpaceTrace hp a u‖ = 0 := by rw [hu0, map_zero, norm_zero]
     have hv0' : ‖value u‖ = 0 := by rw [hv0, norm_zero]
     dsimp [A]
@@ -619,11 +627,11 @@ theorem isCompactOperator_frontierTrace_of_one_lt (hp1 : 1 < p) (hp : p ≠ (∞
     IsCompactOperator (frontierTrace hp hΩ hb) := by
   obtain ⟨C, _, hC⟩ := exists_norm_frontierTrace_le_mul_rpow_of_one_lt hp1 hp hΩ hb
   have hr1 : 1 < p.toReal := by simpa using ENNReal.toReal_strict_mono hp hp1
-  exact (isCompactOperator_valueL_of_isLipschitzDomainWith
+  exact (isCompactOperator_value_of_isLipschitzDomainWith
     (p := p) hΩ hb).of_norm_le_mul_rpow_mul_rpow
     (ContinuousLinearMap.id ℝ (W1p volume Ω p)) (T := (frontierTrace hp hΩ hb).toLinearMap)
     (C := C) (θ := p.toReal⁻¹) (by positivity) (inv_lt_one_of_one_lt₀ hr1) fun u ↦ by
-      simpa only [ContinuousLinearMap.coe_coe, valueL_apply, ContinuousLinearMap.id_apply] using
+      simpa only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.id_apply] using
         hC u
 
 end MultiplicativeTrace

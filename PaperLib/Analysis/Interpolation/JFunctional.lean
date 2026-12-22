@@ -1,6 +1,19 @@
 module
 
-public import TauCeti.Analysis.Normed.Interpolation.RealMethod
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Contraction
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Density
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Lebesgue
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Bochner
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.ExponentialPartition
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.FiniteSum
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.KMethod
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Map
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Matrix
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.PiLp
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Swap
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SimpleCore
 
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
@@ -195,7 +208,7 @@ theorem jFunctional_map_le {Y₀ Y₁ W : Type*} [NormedAddCommGroup Y₀] [Norm
 /-- For `(X, X)`, `J(t, x; X, X) = max 1 t * ‖x‖`. -/
 theorem jFunctional_refl {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] (t : ℝ)
     (x : (refl 𝕜 X).inter) : (refl 𝕜 X).jFunctional t x = max 1 t * ‖(refl 𝕜 X).interFst x‖ := by
-  have h : (x : X × X).1 = (x : X × X).2 := by simpa using (refl 𝕜 X).mem_inter_iff.1 x.2
+  have h : (x : X × X).1 = (x : X × X).2 := by simpa using (refl 𝕜 X).mem_inter_iff.1 x.property
   rw [jFunctional_def, interFst_apply, interSnd_apply, ← h, max_mul_of_nonneg _ _ (norm_nonneg _),
     one_mul]
 end JFunctional

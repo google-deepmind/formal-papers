@@ -36,6 +36,11 @@ and $\mathbb{Q}$/$\mathbb{C}$ witnesses.
   `Dynamics.RatMap.isWeaklyRepellingFixedPt_finite_iff`,
   `Dynamics.RatMap.eventuallyEq_reciprocalChartMap_nhds_zero`,
   `Dynamics.RatMap.hasDerivAt_reciprocalChartMap_zero`.
+
+## References
+
+* Mohd Vaseem, *Real non-attractive fixed point conjecture for complex harmonic functions*,
+  arXiv:2507.18414 (2025) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 open Filter Topology
@@ -256,7 +261,7 @@ variable {K : Type*} [Field K] {d : ℕ}
 /-- Predicate stating that $f = [p : q]_d \in \mathrm{Rat}_d(K)$ is not the identity map, defined
 by algebraic non-vanishing $H_{p, q}(X) = X q(X) - p(X) \neq 0$. -/
 def IsNotIdentity (f : RatMap d K) : Prop :=
-  Quotient.liftOn f (fun pq ↦ fixedPtPoly pq.1.1 pq.1.2 ≠ 0) fun pq₁ _ ⟨u, hp, hq⟩ ↦
+  Quotient.liftOn f (fun pq ↦ fixedPtPoly pq.val.1 pq.val.2 ≠ 0) fun pq₁ _ ⟨u, hp, hq⟩ ↦
     propext (by simp [hp, hq, fixedPtPoly_C_mul, u.ne_zero])
 
 /-- Definitional unfolding of `Dynamics.RatMap.IsNotIdentity` on `mkPair p q h`. -/
@@ -352,8 +357,8 @@ private lemma rootMultiplicity_C_mul {c : K} (hc : c ≠ 0) (H : K[X]) (x : K) :
 noncomputable def fixedPtMultiplicity (f : RatMap d K) (z : P1 K) : ℕ :=
   Quotient.liftOn f
     (fun pq ↦ match z with
-      | P1.finite x => (fixedPtPoly pq.1.1 pq.1.2).rootMultiplicity x
-      | P1.infty => (fixedPtPoly (reflect d pq.1.2) (reflect d pq.1.1)).rootMultiplicity 0)
+      | P1.finite x => (fixedPtPoly pq.val.1 pq.val.2).rootMultiplicity x
+      | P1.infty => (fixedPtPoly (reflect d pq.val.2) (reflect d pq.val.1)).rootMultiplicity 0)
     fun pq₁ _ ⟨u, hp, hq⟩ ↦ by
       cases z with
       | finite x => dsimp only; rw [hp, hq, fixedPtPoly_C_mul, rootMultiplicity_C_mul u.ne_zero]

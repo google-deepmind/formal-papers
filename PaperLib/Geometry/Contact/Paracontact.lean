@@ -744,8 +744,8 @@ private theorem extDeriv_contactFormFun_apply
 private theorem extDeriv_contactFormModel_apply
     (x : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) × ℝ)
     (a b : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) × ℝ) x) :
-    mextDeriv (contactFormModel n).1 x ![a, b] = -2 * (⟪a.1, b.2.1⟫_ℝ - ⟪a.2.1, b.1⟫_ℝ) :=
-  (congrArg (fun A ↦ A ![a, b]) (mextDeriv_eq_extDeriv (contactFormModel n).1 x)).trans
+    mextDeriv (contactFormModel n).val x ![a, b] = -2 * (⟪a.1, b.2.1⟫_ℝ - ⟪a.2.1, b.1⟫_ℝ) :=
+  (congrArg (fun A ↦ A ![a, b]) (mextDeriv_eq_extDeriv (contactFormModel n).val x)).trans
     (extDeriv_contactFormFun_apply n x a b)
 
 /-- The canonical left-invariant contact one-form `-dt - (⟪u, dv⟫_ℝ - ⟪v, du⟫_ℝ)` on
@@ -768,7 +768,7 @@ private theorem mfderiv_toProdDiffeomorph (x : HyperbolicHeisenbergGroup n) :
 @[simp]
 theorem contactForm_apply (x : HyperbolicHeisenbergGroup n)
     (w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) × ℝ) x) :
-    (contactForm n).1 x ![w] = -w.2.2 - (⟪x.u, w.2.1⟫_ℝ - ⟪x.v, w.1⟫_ℝ) := by
+    (contactForm n).val x ![w] = -w.2.2 - (⟪x.u, w.2.1⟫_ℝ - ⟪x.v, w.1⟫_ℝ) := by
   rw [contactForm, SmoothForm.coe_mpullback, mpullback_apply, mfderiv_toProdDiffeomorph]; rfl
 
 /-- Evaluating `contactForm n` on a left-invariant vector field `mulInvariantVectorField a` yields
@@ -777,7 +777,7 @@ theorem contactForm_mulInvariantVectorField (x : HyperbolicHeisenbergGroup n)
     (a : GroupLieAlgebra
       𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) × ℝ)
       (HyperbolicHeisenbergGroup n)) :
-    (contactForm n).1 x ![mulInvariantVectorField a x] = -a.2.2 := by
+    (contactForm n).val x ![mulInvariantVectorField a x] = -a.2.2 := by
   rw [contactForm_apply, mulInvariantVectorField_apply]; dsimp only; ring
 
 /-- The contact one-form `contactForm n` is left-invariant. -/
@@ -807,7 +807,7 @@ theorem mpullback_mul_left_contactForm (g : HyperbolicHeisenbergGroup n) :
 theorem mextDeriv_contactForm_apply (x : HyperbolicHeisenbergGroup n)
     (a b : TangentSpace
       𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) × ℝ) x) :
-    mextDeriv (contactForm n).1 x ![a, b] = -2 * (⟪a.1, b.2.1⟫_ℝ - ⟪a.2.1, b.1⟫_ℝ) := by
+    mextDeriv (contactForm n).val x ![a, b] = -2 * (⟪a.1, b.2.1⟫_ℝ - ⟪a.2.1, b.1⟫_ℝ) := by
   let la : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) × ℝ)
       ((toProdDiffeomorph n) x) :=
     (NormedSpace.fromTangentSpace (𝕜 := ℝ) ((toProdDiffeomorph n) x)).symm (tangentToModel x a)
@@ -1149,7 +1149,7 @@ theorem hyperbolicMetric_eq_associatedMetric (n : ℕ) (x : HyperbolicHeisenberg
 theorem mextDeriv_contactForm_eq_two_mul_hyperbolicMetric (n : ℕ)
     (x : HyperbolicHeisenbergGroup n)
     (v w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) × ℝ) x) :
-    mextDeriv (contactForm n).1 x ![v, w] =
+    mextDeriv (contactForm n).val x ![v, w] =
       2 * hyperbolicMetric n x ((paracontactStructureAt n x).φ v) w := by
   have h := (compatible_paracontactStructureAt n x).two_mul_associatedMetric_φ_left (-1) v w
   rw [← hyperbolicMetric_eq_associatedMetric n x, ContinuousLinearMap.toBilinForm_apply,
@@ -1160,7 +1160,7 @@ theorem mextDeriv_contactForm_eq_two_mul_hyperbolicMetric (n : ℕ)
 theorem hyperbolicMetric_φ_φ (n : ℕ) (x : HyperbolicHeisenbergGroup n)
     (v w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) × ℝ) x) :
     hyperbolicMetric n x ((paracontactStructureAt n x).φ v) ((paracontactStructureAt n x).φ w) =
-      -hyperbolicMetric n x v w - (contactForm n).1 x ![v] * (contactForm n).1 x ![w] := by
+      -hyperbolicMetric n x v w - (contactForm n).val x ![v] * (contactForm n).val x ![w] := by
   have h := (compatible_paracontactStructureAt n x).associatedMetric_φ_φ (-1) v w
   rw [← hyperbolicMetric_eq_associatedMetric n x, ContinuousLinearMap.toBilinForm_apply,
     ContinuousLinearMap.toBilinForm_apply, paracontactStructureAt_η_apply,

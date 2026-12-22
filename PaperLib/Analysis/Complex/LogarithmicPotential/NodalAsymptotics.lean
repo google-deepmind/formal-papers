@@ -38,6 +38,11 @@ compactly rooted polynomials on `[-1, 1]`.
   `MeasureTheory.exists_isMinOn_extLogPotential_Icc`,
   `MeasureTheory.tendsto_inv_mul_log_sSup_norm_eval`,
   `MeasureTheory.tendsto_inv_mul_log_sSup_abs_eval_of_real`
+
+## References
+
+* Arno B. J. Kuijlaars, *Extremal polynomials on the $n$-grid*, arXiv:2301.01591 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -195,7 +200,7 @@ theorem logPotential_equilibriumArcsineMeasure_eq_max_roots {z w₁ w₂ : ℂ}
   rw [logPotential_equilibriumArcsineMeasure_eq, Complex.joukowskyOuterRadius_eq_max_root_norm hfac]
 
 /-- Global continuity of $U^{\mu_{\mathrm{arcsine}}}$ on `ℂ`
-(`\label{thm:arcsine-potential-continuity-rescaled}(i)`). -/
+(`(i)`). -/
 @[fun_prop]
 theorem continuous_logPotential_equilibriumArcsineMeasure :
     Continuous (logPotential equilibriumArcsineMeasure) := by
@@ -257,7 +262,8 @@ theorem integrable_neg_log_norm_sub_equilibriumArcsineMeasure (z : ℂ) :
     field_simp [hw_ne]
     linear_combination -hexp
   have hint_pos : IntervalIntegrable (fun θ : ℝ ↦ Real.log ‖circleMap 0 1 θ - w‖)
-      volume 0 (2 * Real.pi) := circleIntegrable_log_norm_sub_const 1
+      volume 0 (2 * Real.pi) :=
+    show CircleIntegrable (fun x : ℂ ↦ Real.log ‖x - w‖) 0 1 by fun_prop
   have hint_neg : IntervalIntegrable (fun θ : ℝ ↦ Real.log ‖circleMap 0 1 (-θ) - w‖)
       volume 0 (2 * Real.pi) := by
     have hcomp := hint_pos.comp_sub_left (2 * Real.pi)
@@ -395,7 +401,7 @@ theorem integrable_neg_log_norm_sub_rescaledArcsineMeasure (c : ℝ) {δ : ℝ} 
 
 /-- Affine scaling identity for `logPotential (rescaledArcsineMeasure c δ)` (`0 < δ`):
 $U^{\omega_{c,\delta}}(z) = -\log\delta + U^{\mu_{\mathrm{arcsine}}}((z - c) / \delta)$
-(`\label{thm:arcsine-potential-continuity-rescaled}(ii)`). -/
+(`(ii)`). -/
 theorem logPotential_rescaledArcsineMeasure (c : ℝ) {δ : ℝ} (hδ : 0 < δ) (z : ℂ) :
     logPotential (rescaledArcsineMeasure c δ) z =
       -Real.log δ + logPotential equilibriumArcsineMeasure ((z - (c : ℂ)) / (δ : ℂ)) := by
@@ -429,7 +435,7 @@ theorem continuous_logPotential_rescaledArcsineMeasure (c : ℝ) {δ : ℝ} (hδ
 
 /-- Uniform logarithmic upper envelope
 $U^{\omega_{c,\delta}}(z) \le \log 4 - \log \|z - x_0\|$ whenever `0 < δ`, `|c - x₀| ≤ δ`, and
-`z ≠ x₀` (`\label{thm:arcsine-potential-continuity-rescaled}(ii)`). -/
+`z ≠ x₀` (`(ii)`). -/
 theorem logPotential_rescaledArcsineMeasure_le {c δ x₀ : ℝ} (hδ : 0 < δ)
     (hc : |c - x₀| ≤ δ) {z : ℂ} (hz : z ≠ (x₀ : ℂ)) :
     logPotential (rescaledArcsineMeasure c δ) z ≤ Real.log 4 - Real.log ‖z - (x₀ : ℂ)‖ := by
@@ -467,7 +473,7 @@ theorem logPotential_rescaledArcsineMeasure_le {c δ x₀ : ℝ} (hδ : 0 < δ)
 
 /-- Pointwise limit $\lim_{\delta \to 0^+} U^{\omega_{c(\delta),\delta}}(z) = -\log\|z - x_0\|$
 whenever $c(\delta) \to x_0$ and $z \neq x_0$
-(`\label{thm:arcsine-potential-continuity-rescaled}(ii)`). -/
+(`(ii)`). -/
 theorem tendsto_logPotential_rescaledArcsineMeasure {c : ℝ → ℝ} {x₀ : ℝ} {z : ℂ}
     (hz : z ≠ (x₀ : ℂ)) (hc : Tendsto c (𝓝[>] 0) (𝓝 x₀)) :
     Tendsto (fun δ : ℝ ↦ logPotential (rescaledArcsineMeasure (c δ) δ) z) (𝓝[>] 0)
@@ -533,7 +539,7 @@ theorem tendsto_logPotential_rescaledArcsineMeasure {c : ℝ → ℝ} {x₀ : �
   exact hlog_lim.congr' hcongr.symm
 
 /-- Uniform lower bound $U^{\omega_{c,\delta}}(z) \ge -\log\max(1, R + 2)$ for `‖z‖ ≤ R`,
-`|c| ≤ 1`, `0 < δ ≤ 1` (`\label{thm:arcsine-potential-continuity-rescaled}(ii)`). -/
+`|c| ≤ 1`, `0 < δ ≤ 1` (`(ii)`). -/
 theorem neg_log_max_le_logPotential_rescaledArcsineMeasure {R c δ : ℝ} {z : ℂ}
     (hz : ‖z‖ ≤ R) (hc : |c| ≤ 1) (hδ0 : 0 < δ) (hδ1 : δ ≤ 1) :
     -Real.log (max 1 (R + 2)) ≤ logPotential (rescaledArcsineMeasure c δ) z := by
@@ -662,7 +668,7 @@ theorem setLIntegral_extLogPosKernel_Icc_le_two (w : ℂ) :
 
 /-- Finiteness and attainment of the minimum $m_0 = \inf_{x \in [-1, 1]} U_*^\mu(x)$ for any
 compactly supported finite Borel measure $\mu$ on `ℂ`
-(`\label{thm:general-nodal-nth-root-asymptotics}`). -/
+. -/
 theorem exists_isMinOn_extLogPotentialℂ_Icc {μ : Measure ℂ} [IsFiniteMeasure μ]
     {K : Set ℂ} (hK : IsCompact K) (hμ : μ Kᶜ = 0) :
     ∃ (x₀ m₀ : ℝ), x₀ ∈ Set.Icc (-1 : ℝ) 1 ∧
@@ -1045,7 +1051,7 @@ private lemma eventually_inv_mul_log_sSup_norm_eval_lt {ι : Type*} {l : Filter 
   linarith
 
 /-- **General weak-`*` $n$-th root asymptotics on `[-1, 1]`** with an explicit minimizer
-`(x₀, m₀)` (`\label{thm:general-nodal-nth-root-asymptotics}`). -/
+`(x₀, m₀)`. -/
 theorem tendsto_inv_mul_log_sSup_norm_eval_of_isMinOn {ι : Type*} {l : Filter ι} [l.NeBot]
     {P : ι → ℂ[X]} {s : ι → ℝ} {μ : Measure ℂ} [IsFiniteMeasure μ]
     {K : Set ℂ} (hK : IsCompact K)
@@ -1166,7 +1172,7 @@ theorem tendsto_inv_mul_log_sSup_norm_eval_of_isMinOn {ι : Type*} {l : Filter �
   exact ⟨by linarith, by linarith⟩
 
 /-- **General weak-`*` $n$-th root asymptotics on `[-1, 1]`**
-(`\label{thm:general-nodal-nth-root-asymptotics}`):
+:
 $\inf_{x \in [-1, 1]} U_*^\mu(x)$ is finite, attained at some $x_0 \in [-1, 1]$, and
 $s_i^{-1} \log \|P_i\|_{[-1, 1]} \to -\inf_{[-1, 1]} U_*^\mu$. -/
 theorem tendsto_inv_mul_log_sSup_norm_eval {ι : Type*} {l : Filter ι} [l.NeBot]

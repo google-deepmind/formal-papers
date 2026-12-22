@@ -8,7 +8,8 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.LocallyCompact
 
 /-!
@@ -33,6 +34,11 @@ All theorems are proved under standard Lean axioms.
 * `MeasureTheory.exists_contDiff_tsupport_Ioo_ne_zero`: for any nonzero vector `v : F` and any
   `a < b`, there exists a `C^∞` function supported inside `(a, b)` with strictly positive
   `L¹((a, b))` norm.
+
+## References
+
+* Edoardo Mainini, Danilo Percivale, *Newton's second law as limit of variational problems*,
+  arXiv:2304.15007 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

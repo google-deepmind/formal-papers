@@ -91,7 +91,7 @@ theorem ModuleCat.subsingleton_ext_quotient_prime_of_ne_maximalIdeal
     (hp_ne : p ≠ maximalIdeal R) :
     Subsingleton (Ext (ModuleCat.of R (R ⧸ p)) (ModuleCat.of R E) n) := by
   obtain ⟨y, hxm, hyp⟩ :=
-    IsConcreteLE.exists_of_lt (lt_of_le_of_ne (le_maximalIdeal hp.ne_top) hp_ne)
+    exists_mem_notMem_of_lt (lt_of_le_of_ne (le_maximalIdeal hp.ne_top) hp_ne)
   have hreg : IsSMulRegular (R ⧸ p) y := fun a b hab ↦ by
     obtain ⟨ra, rfl⟩ := Submodule.Quotient.mk_surjective p a
     obtain ⟨rb, rfl⟩ := Submodule.Quotient.mk_surjective p b

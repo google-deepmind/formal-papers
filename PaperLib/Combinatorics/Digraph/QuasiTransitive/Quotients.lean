@@ -37,6 +37,11 @@ via condensation and the non-adjacency complement quotient:
   `Digraph.IsQuasiTransitive.not_connected_compl_of_isStronglyConnected`,
   `Digraph.IsQuasiTransitive.nonAdjQuotient_decomposition_of_isStronglyConnected`,
   `Digraph.IsQuasiTransitive.exists_subst_of_isStronglyConnected`
+
+## References
+
+* Jing Huang, Ying Ying Ye, *Chordality of locally semicomplete and weakly quasi-transitive
+  digraphs*, arXiv:2008.03568 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,7 +147,7 @@ of its strongly connected component subdigraphs `D.induce C.carrier` into `D.con
     (hD : D.IsQuasiTransitive) :
     D.Iso (D.condensation.subst (fun C : D.SCC ↦ D.induce C.carrier)) where
   toFun v := ⟨D.toSCC v, ⟨v, rfl⟩⟩
-  invFun p := p.2.1
+  invFun p := p.2.val
   left_inv _ := rfl
   right_inv := by rintro ⟨C, ⟨v, hv⟩⟩; have hv' : _ = C := hv; subst hv'; rfl
   map_rel_iff' := by
@@ -150,7 +155,7 @@ of its strongly connected component subdigraphs `D.induce C.carrier` into `D.con
     by_cases hcc : D.toSCC u = D.toSCC v
     · have h : ∀ {C₁ C₂ : D.SCC} (heq : C₁ = C₂) (a : C₁.carrier) (b : C₂.carrier),
           (D.condensation.subst fun C : D.SCC ↦ D.induce C.carrier).Adj
-            ⟨C₁, a⟩ ⟨C₂, b⟩ ↔ D.Adj a.1 b.1 := by
+            ⟨C₁, a⟩ ⟨C₂, b⟩ ↔ D.Adj a.val b.val := by
         rintro C₁ _ rfl a b; simp
       exact h hcc ⟨u, rfl⟩ ⟨v, rfl⟩
     · change (D.condensation.subst fun C : D.SCC ↦ D.induce C.carrier).Adj
@@ -165,7 +170,7 @@ of its strongly connected component subdigraphs `D.induce C.carrier` into `D.con
 
 @[simp] theorem IsQuasiTransitive.condensationSubstIso_symm_apply {D : Digraph V}
     (hD : D.IsQuasiTransitive) (p : Σ C : D.SCC, C.carrier) :
-    hD.condensationSubstIso.symm p = p.2.1 := rfl
+    hD.condensationSubstIso.symm p = p.2.val := rfl
 
 /-- Every non-strong quasi-transitive digraph decomposes canonically as a nontrivial substitution
 of strongly connected quasi-transitive digraphs into its transitive oriented condensation. -/
@@ -185,8 +190,8 @@ theorem IsQuasiTransitive.condensation_decomposition {D : Digraph V} (hD : D.IsQ
 
 private def induceIsoOfEq {V : Type*} (D : Digraph V) {S T : Set V} (h : S = T) :
     (D.induce S).Iso (D.induce T) where
-  toFun x := ⟨x.1, h ▸ x.2⟩
-  invFun x := ⟨x.1, h.symm ▸ x.2⟩
+  toFun x := ⟨x.val, h ▸ x.property⟩
+  invFun x := ⟨x.val, h.symm ▸ x.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
   map_rel_iff' := by subst h; intro _ _; rfl
@@ -346,7 +351,7 @@ of the component subdigraphs `D.induce K.supp` into `D.nonAdjQuotient`. -/
     D.Iso (D.nonAdjQuotient.subst
       (fun K : D.toSimpleGraphInclusiveᶜ.ConnectedComponent ↦ D.induce K.supp)) where
   toFun v := ⟨D.toSimpleGraphInclusiveᶜ.connectedComponentMk v, ⟨v, rfl⟩⟩
-  invFun p := p.2.1
+  invFun p := p.2.val
   left_inv _ := rfl
   right_inv := by rintro ⟨K, ⟨v, hv⟩⟩; have hv' : _ = K := hv; subst hv'; rfl
   map_rel_iff' := by
@@ -357,7 +362,7 @@ of the component subdigraphs `D.induce K.supp` into `D.nonAdjQuotient`. -/
           (a : K₁.supp) (b : K₂.supp),
           (D.nonAdjQuotient.subst
             (fun K : D.toSimpleGraphInclusiveᶜ.ConnectedComponent ↦ D.induce K.supp)).Adj
-              ⟨K₁, a⟩ ⟨K₂, b⟩ ↔ D.Adj a.1 b.1 := by
+              ⟨K₁, a⟩ ⟨K₂, b⟩ ↔ D.Adj a.val b.val := by
         rintro K₁ _ rfl a b; simp
       exact h hkk ⟨u, rfl⟩ ⟨v, rfl⟩
     · change (D.nonAdjQuotient.subst
@@ -376,7 +381,7 @@ of the component subdigraphs `D.induce K.supp` into `D.nonAdjQuotient`. -/
 @[simp] theorem IsQuasiTransitive.nonAdjQuotientSubstIso_symm_apply {D : Digraph V}
     (hD : D.IsQuasiTransitive)
     (p : Σ K : D.toSimpleGraphInclusiveᶜ.ConnectedComponent, K.supp) :
-    hD.nonAdjQuotientSubstIso.symm p = p.2.1 := rfl
+    hD.nonAdjQuotientSubstIso.symm p = p.2.val := rfl
 
 /-- In a quasi-transitive digraph `D`, if `K₁ ≠ K₂` are joined by a symmetric arc in
 `D.nonAdjQuotient`, then `K₁.supp` has at most one vertex. -/
@@ -418,23 +423,23 @@ private theorem connected_induce_compl_of_max_dist {W : Type*} [Finite W] [Nontr
   refine ⟨v, hv_ne_r, { preconnected := ?_, nonempty := ⟨⟨r, hv_ne_r.symm⟩⟩ }⟩
   have hr_reach :
       ∀ u : ({v}ᶜ : Set W), (G.induce ({v}ᶜ : Set W)).Reachable ⟨r, hv_ne_r.symm⟩ u := by
-    intro u; obtain ⟨p, _⟩ := hGconn.exists_walk_length_eq_dist r u.1
+    intro u; obtain ⟨p, _⟩ := hGconn.exists_walk_length_eq_dist r u.val
     have hv_not : v ∉ p.support := fun hv_mem ↦ by
-      have hlt := p.length_takeUntil_lt_length hv_mem (Ne.symm u.2)
+      have hlt := p.length_takeUntil_lt_length hv_mem (Ne.symm u.property)
       have hdist := G.dist_le (p.takeUntil v hv_mem)
-      have hle := hv_max u.1 (Finset.mem_univ u.1); omega
+      have hle := hv_max u.val (Finset.mem_univ u.val); omega
     exact ⟨p.induce ({v}ᶜ : Set W) fun x hx heq ↦ hv_not (heq ▸ hx)⟩
   exact fun a b ↦ (hr_reach a).symm.trans (hr_reach b)
 
 private theorem exists_adj_of_isSource_condensation_induce {W : Type*} {E : Digraph W}
     (hESC : E.IsStronglyConnected) (v : W) {S₀ : (E.induce ({v}ᶜ : Set W)).SCC}
     (hS₀ : (E.induce ({v}ᶜ : Set W)).condensation.IsSource S₀) :
-    ∃ s₀ : ({v}ᶜ : Set W), s₀ ∈ SCC.carrier S₀ ∧ E.Adj v s₀.1 := by
+    ∃ s₀ : ({v}ᶜ : Set W), s₀ ∈ SCC.carrier S₀ ∧ E.Adj v s₀.val := by
   obtain ⟨w, hw⟩ := SCC.carrier_nonempty S₀
-  obtain ⟨p⟩ := nonempty_arrowWalk_iff_reflTransGen.mpr (hESC v w.1)
+  obtain ⟨p⟩ := nonempty_arrowWalk_iff_reflTransGen.mpr (hESC v w.val)
   suffices hwalk : ∀ b, TauCeti.ArrowWalk E.AdjHom v b → ∀ (hb : b ∈ ({v}ᶜ : Set W)),
-      ⟨b, hb⟩ ∈ SCC.carrier S₀ → ∃ s₀ : ({v}ᶜ : Set W), s₀ ∈ SCC.carrier S₀ ∧ E.Adj v s₀.1 from
-    hwalk w.1 p w.2 hw
+      ⟨b, hb⟩ ∈ SCC.carrier S₀ → ∃ s₀ : ({v}ᶜ : Set W), s₀ ∈ SCC.carrier S₀ ∧ E.Adj v s₀.val from
+    hwalk w.val p w.property hw
   intro b p; induction p with
   | nil => intro hb _; exact (hb rfl).elim
   | @cons y b q e ih_p =>
@@ -447,13 +452,13 @@ private theorem exists_adj_of_isSource_condensation_induce {W : Type*} {E : Digr
 private theorem exists_adj_of_isSink_condensation_induce {W : Type*} {E : Digraph W}
     (hESC : E.IsStronglyConnected) (v : W) {S₁ : (E.induce ({v}ᶜ : Set W)).SCC}
     (hS₁ : (E.induce ({v}ᶜ : Set W)).condensation.IsSink S₁) :
-    ∃ s₁ : ({v}ᶜ : Set W), s₁ ∈ SCC.carrier S₁ ∧ E.Adj s₁.1 v := by
+    ∃ s₁ : ({v}ᶜ : Set W), s₁ ∈ SCC.carrier S₁ ∧ E.Adj s₁.val v := by
   obtain ⟨w, hw⟩ := SCC.carrier_nonempty S₁
   obtain ⟨p⟩ :=
-    nonempty_arrowWalk_iff_reflTransGen.mpr (reflTransGen_reverse_iff.mpr (hESC w.1 v))
+    nonempty_arrowWalk_iff_reflTransGen.mpr (reflTransGen_reverse_iff.mpr (hESC w.val v))
   suffices hwalk : ∀ b, TauCeti.ArrowWalk E.reverse.AdjHom v b → ∀ (hb : b ∈ ({v}ᶜ : Set W)),
-      ⟨b, hb⟩ ∈ SCC.carrier S₁ → ∃ s₁ : ({v}ᶜ : Set W), s₁ ∈ SCC.carrier S₁ ∧ E.Adj s₁.1 v from
-    hwalk w.1 p w.2 hw
+      ⟨b, hb⟩ ∈ SCC.carrier S₁ → ∃ s₁ : ({v}ᶜ : Set W), s₁ ∈ SCC.carrier S₁ ∧ E.Adj s₁.val v from
+    hwalk w.val p w.property hw
   intro b p; induction p with
   | nil => intro hb _; exact (hb rfl).elim
   | @cons y b q e ih_p =>
@@ -508,7 +513,7 @@ private theorem not_isSource_and_isSink_condensation_induce {W : Type*} [Finite 
     exact hCs Z hZS
   obtain ⟨s₀, hs₀, hvs₀⟩ := exists_adj_of_isSource_condensation_induce hESC v hCs
   obtain ⟨s₁, hs₁, hs₁v⟩ := exists_adj_of_isSink_condensation_induce hESC v hS₁
-  have hs_ne : s₁.1 ≠ s₀.1 := fun heq ↦ hne_S₁C (hs₁.symm.trans (Subtype.ext heq ▸ hs₀))
+  have hs_ne : s₁.val ≠ s₀.val := fun heq ↦ hne_S₁C (hs₁.symm.trans (Subtype.ext heq ▸ hs₀))
   rcases hE hs₁v hvs₀ hs_ne with h10 | h01
   · exact hCs S₁ ((condensation_adj E' S₁ C).mpr ⟨hne_S₁C, s₁, s₀, hs₁, hs₀, induce_adj.mpr h10⟩)
   · exact hCk S₁
@@ -517,11 +522,11 @@ private theorem not_isSource_and_isSink_condensation_induce {W : Type*} [Finite 
 private theorem adj_toSimpleGraphInclusive_compl_singleton_of_non_strong {W : Type*} [Finite W]
     {E : Digraph W} (hE : E.IsQuasiTransitive) (hESC : E.IsStronglyConnected) (v : W)
     (hns : ¬ (E.induce ({v}ᶜ : Set W)).IsStronglyConnected) (y : ({v}ᶜ : Set W)) :
-    E.toSimpleGraphInclusive.Adj v y.1 := by
+    E.toSimpleGraphInclusive.Adj v y.val := by
   let E' := E.induce ({v}ᶜ : Set W); let T' := E'.condensation
   obtain ⟨hnt_scc, hT', _, _⟩ := (hE.induce ({v}ᶜ : Set W)).condensation_decomposition hns
   let C := E'.toSCC y
-  have hy_ne : v ≠ y.1 := fun heq ↦ y.2 (heq ▸ Set.mem_singleton v)
+  have hy_ne : v ≠ y.val := fun heq ↦ y.property (heq ▸ Set.mem_singleton v)
   by_cases hCs : T'.IsSource C
   · have hnot_sink : ¬ T'.IsSink C :=
       fun hCk ↦ not_isSource_and_isSink_condensation_induce hE hESC v hnt_scc C ⟨hCs, hCk⟩

@@ -13,7 +13,9 @@ import PaperLib.Probability.CentralLimitTheorem.LindebergFeller
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Cramér Local Central Limit Theorem and Chernoff Density Bounds for Smooth Sakhanenko Sums
@@ -51,6 +53,11 @@ mean `μh = deriv (cgf id (finsetSumLaw μ)) h`.
   `ProbabilityTheory.sakhanenko_charFunDensity_pos_of_local_clt`:
   uniform Cramér local central limit theorem at `deriv (cgf id (finsetSumLaw μ)) h` and strict
   positivity / saddlepoint lower bound for `(finsetSumLaw μ).charFunDensity`.
+
+## References
+
+* Ion Grama, Michael Nussbaum, *A functional Hungarian construction for sums of independent
+  random variables*, arXiv:2412.15043 (2002) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -75,7 +82,7 @@ theorem IsSmoothSakhanenkoSum.integrable_charFunDensity_tilted
     hs.1.integrable_exp_mul_finsetSumLaw hh.le
   have _ : IsProbabilityMeasure ((finsetSumLaw μ).tilted (h * ·)) :=
     isProbabilityMeasure_tilted hint_exp
-  exact TauCeti.Probability.integrable_of_eq_withDensity
+  exact TauCeti.MeasureTheory.integrable_of_eq_withDensity
     (Measure.eq_withDensity_charFunDensity (hs.integrable_charFun_tilted hh))
     Measure.continuous_charFunDensity.aemeasurable
     (ae_of_all _ Measure.charFunDensity_nonneg)
@@ -87,7 +94,7 @@ theorem IsSmoothSakhanenkoSum.integrable_charFunDensity_finsetSumLaw
     (hs : IsSmoothSakhanenkoSum μ lam mu) :
     Integrable ((finsetSumLaw μ).charFunDensity) volume := by
   have _ : IsProbabilityMeasure (finsetSumLaw μ) := hs.1.isProbabilityMeasure_sum
-  exact TauCeti.Probability.integrable_of_eq_withDensity
+  exact TauCeti.MeasureTheory.integrable_of_eq_withDensity
     hs.eq_withDensity_charFunDensity_finsetSumLaw
     Measure.continuous_charFunDensity.aemeasurable
     (ae_of_all _ Measure.charFunDensity_nonneg)

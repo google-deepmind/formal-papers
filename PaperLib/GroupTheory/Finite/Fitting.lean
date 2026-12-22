@@ -3,20 +3,23 @@ module
 public import PaperLib.GroupTheory.Subgroup.ChiefSeries
 public import Mathlib.GroupTheory.Frattini
 public import Mathlib.GroupTheory.IsSubnormal
+public import TauCeti.GroupTheory.Solvable.Radical
 
 import PaperLib.GroupTheory.QuotientGroup.CentralQuotient
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Composition.Length
+import TauCeti.GroupTheory.Solvable.Composition.Series
+import TauCeti.GroupTheory.Solvable.DerivedLength
 
 /-!
 # Fitting's Theorem, the Fitting Subgroup, Prime Cores, and the Solvable Radical
 
 This module develops Fitting's normal-join nilpotency theorem, the Fitting subgroup $F(G)$, the
-prime $p$-cores $O_p(G)$, the solvable radical $R(G)$, the Baer–Wielandt subnormal characterization
-of $F(G)$, the Sylow normal-core decomposition of $F(G)$, the elementary abelian structure of
-minimal normal subgroups of finite solvable groups, Fitting's self-centralizer theorem
-$C_G(F(G)) \le F(G)$, and domain-authentic `[Nontrivial]` separation witnesses on $\mathrm{Sym}(3)$,
-$A_5$, and $\mathrm{Multiplicative}(\mathbb{Z}/4\mathbb{Z})$.
+prime $p$-cores $O_p(G)$, companion results for TauCeti's solvable radical $R(G)$, the
+Baer–Wielandt subnormal characterization of $F(G)$, the Sylow normal-core decomposition of $F(G)$,
+the elementary abelian structure of minimal normal subgroups of finite solvable groups, Fitting's
+self-centralizer theorem $C_G(F(G)) \le F(G)$, and domain-authentic `[Nontrivial]` separation
+witnesses on $\mathrm{Sym}(3)$, $A_5$, and $\mathrm{Multiplicative}(\mathbb{Z}/4\mathbb{Z})$.
 
 ## Main declarations
 
@@ -24,10 +27,9 @@ $A_5$, and $\mathrm{Multiplicative}(\mathbb{Z}/4\mathbb{Z})$.
   `Subgroup.isNilpotent_biSup_of_normal`: Fitting's theorem that $M \sqcup N$ is nilpotent of class
   at most $c(M) + c(N)$ for normal nilpotent subgroups $M, N \trianglelefteq G$, plus finite-join
   closure.
-- `Subgroup.fittingSubgroup`, `Subgroup.pCore`, `Subgroup.solvableRadical`,
-  `MulEquiv.map_fittingSubgroup`, `MulEquiv.map_pCore`, `MulEquiv.map_solvableRadical`:
-  radicals and cores at arbitrary `[Group G]` generality, characteristic/normal instances, and
-  isomorphism invariance.
+- `Subgroup.fittingSubgroup`, `Subgroup.pCore`, `MulEquiv.map_fittingSubgroup`,
+  `MulEquiv.map_pCore`: Fitting subgroup and prime $p$-core at arbitrary `[Group G]` generality,
+  characteristic/normal instances, and isomorphism invariance.
 - `Subgroup.instIsNilpotentFittingSubgroup`, `Subgroup.le_fittingSubgroup_iff_of_normal`,
   `Subgroup.fittingSubgroup_eq_top_iff`, `Subgroup.frattini_le_fittingSubgroup`,
   `Subgroup.le_fittingSubgroup_iff_isSubnormal_and_isNilpotent`: nilpotency of $F(G)$ in finite
@@ -36,11 +38,9 @@ $A_5$, and $\mathrm{Multiplicative}(\mathbb{Z}/4\mathbb{Z})$.
   `Subgroup.pCore_eq_iInf_sylow`, `Subgroup.pCore_le_fittingSubgroup`,
   `Subgroup.fittingSubgroup_eq_iSup_pCore`: $p$-group structure and Sylow normal-core/intersection
   formulas for $O_p(G)$, and prime-core decomposition of $F(G)$.
-- `Subgroup.isSolvable_sup_of_normal`, `Subgroup.isSolvable_biSup_of_normal`,
-  `Subgroup.instIsSolvableSolvableRadical`, `Subgroup.le_solvableRadical_iff_of_normal`,
-  `Subgroup.solvableRadical_eq_top_iff`, `Subgroup.fittingSubgroup_le_solvableRadical`,
-  `Subgroup.solvableRadical_quotient_solvableRadical_eq_bot`: solvability of normal solvable joins,
-  solvability of $R(G)$ in finite groups, $F(G) \le R(G)$, and $R(G / R(G)) = \bot$.
+- `Subgroup.isSolvable_biSup_of_normal`, `Subgroup.fittingSubgroup_le_solvableRadical`,
+  `Subgroup.solvableRadical_bot_of_subsingleton`: finite-join solvability and $F(G) \le R(G)$
+  over TauCeti's `Subgroup.solvableRadical`.
 - `PaperLib.Subgroup.IsMinimalNormal.exists_prime_isPGroup_exponent_of_isSolvable`,
   `PaperLib.Subgroup.IsMinimalNormal.le_fittingSubgroup_of_isSolvable`,
   `Subgroup.fittingSubgroup_ne_bot_of_isSolvable`,
@@ -225,16 +225,6 @@ theorem Subgroup.pCore_def (p : ℕ) (G : Type*) [Group G] :
     Subgroup.pCore p G = sSup {N : Subgroup G | N.Normal ∧ IsPGroup p N} :=
   rfl
 
-/-- The *solvable radical* $R(G)$ of a group $G$, defined as the supremum of all normal solvable
-subgroups of $G$. -/
-def Subgroup.solvableRadical (G : Type*) [Group G] : Subgroup G :=
-  sSup {N : Subgroup G | N.Normal ∧ Group.IsSolvable N}
-
-/-- Definitional expansion of `Subgroup.solvableRadical`. -/
-theorem Subgroup.solvableRadical_def (G : Type*) [Group G] :
-    Subgroup.solvableRadical G = sSup {N : Subgroup G | N.Normal ∧ Group.IsSolvable N} :=
-  rfl
-
 variable {G G' : Type*} [Group G] [Group G']
 
 /-- Every normal nilpotent subgroup of $G$ lies in `Subgroup.fittingSubgroup G`. -/
@@ -327,50 +317,11 @@ instance instNormalPCore (p : ℕ) :
 
 end Subgroup
 
-/-- Every normal solvable subgroup of $G$ lies in `Subgroup.solvableRadical G`. -/
-theorem Subgroup.le_solvableRadical_of_normal_of_isSolvable {N : Subgroup G}
-    [N.Normal] [Group.IsSolvable N] :
-    N ≤ Subgroup.solvableRadical G :=
-  le_sSup ⟨‹_›, ‹_›⟩
-
 /-- In a trivial group, the solvable radical is $\bot$. -/
 @[simp, grind =]
 theorem Subgroup.solvableRadical_bot_of_subsingleton [Subsingleton G] :
     Subgroup.solvableRadical G = ⊥ :=
   Subsingleton.elim _ _
-
-/-- Group isomorphisms preserve the solvable radical $R(G)$. -/
-@[simp, grind =]
-theorem MulEquiv.map_solvableRadical (e : G ≃* G') :
-    (Subgroup.solvableRadical G).map (e : G →* G') = Subgroup.solvableRadical G' := by
-  apply le_antisymm
-  · rw [Subgroup.map_le_iff_le_comap, Subgroup.solvableRadical_def, sSup_le_iff]
-    rintro N ⟨hN, hNS⟩
-    have : (N.map (e : G →* G')).Normal := e.normal_map_iff.mpr hN
-    have : Group.IsSolvable ↥(N.map (e : G →* G')) := (e.subgroupMap N).isSolvable_congr.mp hNS
-    exact Subgroup.map_le_iff_le_comap.mp Subgroup.le_solvableRadical_of_normal_of_isSolvable
-  · rw [Subgroup.solvableRadical_def, sSup_le_iff]
-    rintro N' ⟨hN', hNS'⟩
-    have : (N'.map (e.symm : G' →* G)).Normal := e.symm.normal_map_iff.mpr hN'
-    have : Group.IsSolvable ↥(N'.map (e.symm : G' →* G)) :=
-      (e.symm.subgroupMap N').isSolvable_congr.mp hNS'
-    calc N' = (N'.map (e.symm : G' →* G)).map (e : G →* G') := by simp [Subgroup.map_map]
-      _ ≤ (Subgroup.solvableRadical G).map (e : G →* G') :=
-        Subgroup.map_mono Subgroup.le_solvableRadical_of_normal_of_isSolvable
-
-namespace Subgroup
-
-/-- The solvable radical $R(G)$ is a characteristic subgroup of $G$. -/
-instance instCharacteristicSolvableRadical :
-    (solvableRadical G).Characteristic :=
-  characteristic_iff_map_eq.mpr fun ϕ ↦ ϕ.map_solvableRadical
-
-/-- The solvable radical $R(G)$ is a normal subgroup of $G$. -/
-instance instNormalSolvableRadical :
-    (solvableRadical G).Normal :=
-  normal_of_characteristic _
-
-end Subgroup
 
 end RadicalsAndCoresDefs
 
@@ -608,18 +559,6 @@ section SolvableRadical
 
 variable {G : Type*} [Group G]
 
-/-- In any group $G$, the join $M \sqcup N$ of a solvable subgroup $M$ and a normal solvable
-subgroup $N$ is solvable. -/
-theorem Subgroup.isSolvable_sup_of_normal (M N : Subgroup G) [N.Normal]
-    [Group.IsSolvable M] [Group.IsSolvable N] :
-    Group.IsSolvable ↥(M ⊔ N) := by
-  have : (N.subgroupOf (M ⊔ N)).Normal := Subgroup.normal_subgroupOf
-  have hMN : Group.IsSolvable ↥(N.subgroupOf (M ⊔ N)) :=
-    (Subgroup.subgroupOfEquivOfLe le_sup_right).isSolvable_congr.mpr ‹_›
-  have hQ : Group.IsSolvable (↥(M ⊔ N) ⧸ N.subgroupOf (M ⊔ N)) :=
-    (QuotientGroup.quotientInfEquivProdNormalQuotient M N).isSolvable_congr.mp inferInstance
-  exact (Group.isSolvable_iff_subgroup_quotient (N.subgroupOf (M ⊔ N))).mpr ⟨hMN, hQ⟩
-
 /-- Any finite supremum of normal solvable subgroups of a group $G$ is solvable. -/
 theorem Subgroup.isSolvable_biSup_of_normal {ι : Type*} (s : Finset ι) (f : ι → Subgroup G)
     (hnorm : ∀ i ∈ s, (f i).Normal) (hsolv : ∀ i ∈ s, Group.IsSolvable (f i)) :
@@ -631,94 +570,21 @@ theorem Subgroup.isSolvable_biSup_of_normal {ι : Type*} (s : Finset ι) (f : ι
     infer_instance
   | insert a s _ ih =>
     rw [Finset.iSup_insert]
-    have : Group.IsSolvable (f a) := hsolv a (Finset.mem_insert_self a s)
-    have : (⨆ i ∈ s, f i).Normal :=
+    have ha_norm : (f a).Normal := hnorm a (Finset.mem_insert_self a s)
+    have ha_solv : Group.IsSolvable (f a) := hsolv a (Finset.mem_insert_self a s)
+    have hs_norm : (⨆ i ∈ s, f i).Normal :=
       Subgroup.biSup_normal _ _ fun i hi ↦ hnorm i (Finset.mem_insert_of_mem hi)
-    have : Group.IsSolvable ↥(⨆ i ∈ s, f i) :=
+    have hs_solv : Group.IsSolvable ↥(⨆ i ∈ s, f i) :=
       ih (fun i hi ↦ hnorm i (Finset.mem_insert_of_mem hi))
         (fun i hi ↦ hsolv i (Finset.mem_insert_of_mem hi))
-    exact Subgroup.isSolvable_sup_of_normal _ _
+    exact (Subgroup.supClosed_normal_isSolvable ⟨ha_norm, ha_solv⟩ ⟨hs_norm, hs_solv⟩).2
 
 /-- In any group $G$, the Fitting subgroup $F(G)$ is contained in the solvable radical $R(G)$. -/
 theorem Subgroup.fittingSubgroup_le_solvableRadical :
     Subgroup.fittingSubgroup G ≤ Subgroup.solvableRadical G := by
   rw [Subgroup.fittingSubgroup_def, sSup_le_iff]
   rintro N ⟨hN, hNil⟩
-  exact Subgroup.le_solvableRadical_of_normal_of_isSolvable
-
-section Finite
-
-variable [Finite G]
-
-namespace Subgroup
-
-/-- In a finite group $G$, the solvable radical $R(G)$ is solvable (hence the unique largest normal
-solvable subgroup of $G$). -/
-instance instIsSolvableSolvableRadical :
-    Group.IsSolvable (solvableRadical G) := by
-  classical
-  let S : Set (Subgroup G) := {N : Subgroup G | N.Normal ∧ Group.IsSolvable N}
-  have hfin : S.Finite := Set.toFinite S
-  have heq : solvableRadical G = ⨆ N ∈ hfin.toFinset, N := by
-    change sSup S = ⨆ N ∈ hfin.toFinset, N
-    rw [sSup_eq_iSup]
-    simp only [Set.Finite.mem_toFinset]
-  rw [heq]
-  exact isSolvable_biSup_of_normal hfin.toFinset id
-    (fun N hN ↦ (hfin.mem_toFinset.mp hN).1)
-    (fun N hN ↦ (hfin.mem_toFinset.mp hN).2)
-
-end Subgroup
-
-/-- For a normal subgroup $N$ of a finite group $G$, $N \le R(G)$ if and only if $N$ is
-solvable. -/
-@[simp, grind =]
-theorem Subgroup.le_solvableRadical_iff_of_normal {N : Subgroup G} [N.Normal] :
-    N ≤ Subgroup.solvableRadical G ↔ Group.IsSolvable N := by
-  refine ⟨fun h ↦ ?_, fun _ ↦ Subgroup.le_solvableRadical_of_normal_of_isSolvable⟩
-  exact (Subgroup.subgroupOfEquivOfLe h).isSolvable_congr.mp inferInstance
-
-/-- For a finite group $G$, $R(G) = \top$ if and only if $G$ is solvable. -/
-@[simp, grind =]
-theorem Subgroup.solvableRadical_eq_top_iff :
-    Subgroup.solvableRadical G = ⊤ ↔ Group.IsSolvable G := by
-  rw [← top_le_iff, Subgroup.le_solvableRadical_iff_of_normal]
-  exact Subgroup.topEquiv.isSolvable_congr
-
-/-- Quotienting a finite group $G$ by its solvable radical $R(G)$ kills all normal solvable
-subgroups: $R(G / R(G)) = \bot$. -/
-@[simp]
-theorem Subgroup.solvableRadical_quotient_solvableRadical_eq_bot :
-    Subgroup.solvableRadical (G ⧸ Subgroup.solvableRadical G) = ⊥ := by
-  let R := Subgroup.solvableRadical G
-  rw [← le_bot_iff, Subgroup.solvableRadical_def (G ⧸ R), sSup_le_iff]
-  rintro Q ⟨hQnorm, hQsolv⟩
-  let K : Subgroup G := Q.comap (QuotientGroup.mk' R)
-  have hKnorm : K.Normal := hQnorm.comap _
-  have hRK : R ≤ K := (QuotientGroup.ker_mk' R).symm.le.trans (MonoidHom.ker_le_comap _ _)
-  have hRsub : (R.subgroupOf K).Normal := Subgroup.normal_subgroupOf
-  have hRsolv : Group.IsSolvable ↥(R.subgroupOf K) :=
-    (Subgroup.subgroupOfEquivOfLe hRK).isSolvable_congr.mpr inferInstance
-  let φ : K →* Q := ((QuotientGroup.mk' R).comp K.subtype).codRestrict Q fun x ↦ x.2
-  have hφ_surj : Function.Surjective φ := by
-    rintro ⟨q, hq⟩
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective R q
-    exact ⟨⟨g, hq⟩, rfl⟩
-  have hφ_ker : φ.ker = R.subgroupOf K := by
-    ext x
-    rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, Subtype.ext_iff]
-    exact QuotientGroup.eq_one_iff (x : G)
-  have hKQ_solv : Group.IsSolvable (K ⧸ R.subgroupOf K) :=
-    ((QuotientGroup.quotientMulEquivOfEq hφ_ker.symm).trans
-      (QuotientGroup.quotientKerEquivOfSurjective φ hφ_surj)).isSolvable_congr.mpr hQsolv
-  have hKsolv : Group.IsSolvable K :=
-    (Group.isSolvable_iff_subgroup_quotient (R.subgroupOf K)).mpr ⟨hRsolv, hKQ_solv⟩
-  have hKR : K ≤ R := Subgroup.le_solvableRadical_of_normal_of_isSolvable
-  rw [← Subgroup.map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective R) Q,
-    le_bot_iff, Subgroup.map_eq_bot_iff, QuotientGroup.ker_mk']
-  exact hKR
-
-end Finite
+  exact Subgroup.le_solvableRadical N
 
 end SolvableRadical
 
@@ -766,7 +632,7 @@ theorem PaperLib.Subgroup.IsMinimalNormal.exists_prime_isPGroup_exponent_of_isSo
     obtain ⟨y, hyE, rfl⟩ := Subgroup.mem_map.mp (hEeq.symm ▸ hx)
     exact congrArg Subtype.val (MonoidHom.mem_ker.mp hyE)
   have hNP : IsPGroup p N := fun x ↦
-    ⟨1, Subtype.ext (by simpa [pow_one] using hexp x.1 x.2)⟩
+    ⟨1, Subtype.ext (by simpa [pow_one] using hexp x.val x.property)⟩
   exact ⟨hcomm, p, hp, hNP, hexp⟩
 
 /-- Every minimal normal subgroup of a finite solvable group $G$ lies in the Fitting subgroup
@@ -863,7 +729,8 @@ theorem Subgroup.centralizer_fittingSubgroup_eq_map_center_of_isSolvable :
         (Subgroup.fittingSubgroup G) = Subgroup.center (Subgroup.fittingSubgroup G) := by
     ext x
     rw [Subgroup.mem_subgroupOf, Subgroup.mem_centralizer_iff, Subgroup.mem_center_iff]
-    exact ⟨fun hx y ↦ Subtype.ext (hx y.1 y.2), fun hx y hy ↦ congrArg Subtype.val (hx ⟨y, hy⟩)⟩
+    exact ⟨fun hx y ↦ Subtype.ext (hx y.val y.property), fun hx y hy ↦ congrArg Subtype.val
+        (hx ⟨y, hy⟩)⟩
   rw [← hsub,
     Subgroup.map_subgroupOf_eq_of_le Subgroup.centralizer_fittingSubgroup_le_of_isSolvable]
 
@@ -883,7 +750,7 @@ theorem Group.IsSolvable.natCard_dvd_center_mul_mulAut_fittingSubgroup :
     hker_le_C.trans Subgroup.centralizer_fittingSubgroup_le_of_isSolvable
   have hker_sub_Z : φ.ker.subgroupOf F ≤ Subgroup.center F := fun ⟨_, _⟩ hgK ↦
     Subgroup.mem_center_iff.mpr fun x ↦
-      Subtype.ext ((Subgroup.mem_centralizer_iff.mp (hker_le_C hgK)) x.1 x.2)
+      Subtype.ext ((Subgroup.mem_centralizer_iff.mp (hker_le_C hgK)) x.val x.property)
   have hdvd_Z : Nat.card φ.ker ∣ Nat.card (Subgroup.center F) := by
     rw [Nat.card_congr (Subgroup.subgroupOfEquivOfLe hker_le_F).toEquiv.symm]
     exact Subgroup.card_dvd_of_le hker_sub_Z
@@ -959,8 +826,8 @@ theorem alternatingGroup.not_isSolvable_fin_five :
 theorem Subgroup.solvableRadical_alternatingGroup_fin_five :
     Subgroup.solvableRadical (alternatingGroup (Fin 5)) = ⊥ := by
   have : IsSimpleGroup (alternatingGroup (Fin 5)) := alternatingGroup.isSimpleGroup (by simp)
-  rcases (Subgroup.instNormalSolvableRadical (G := alternatingGroup (Fin 5))).eq_bot_or_eq_top
-    with hbot | htop
+  have hnorm : (Subgroup.solvableRadical (alternatingGroup (Fin 5))).Normal := inferInstance
+  rcases hnorm.eq_bot_or_eq_top with hbot | htop
   · exact hbot
   · exact (alternatingGroup.not_isSolvable_fin_five
       (Subgroup.solvableRadical_eq_top_iff.mp htop)).elim

@@ -38,6 +38,11 @@ Turnbull and Aitken (1948):
 * `Matrix.upperJordanBlock_zero_mul_eq_mul_iff_isTAMatrix`.
 * `Matrix.jordanBlockExtract`, `Matrix.jordanBlockExtract_def`, `Matrix.jordanBlockExtract_apply`,
   `Matrix.commute_jordanNormalMatrix_zero_iff`.
+
+## References
+
+* Jiuzhao Hua, *Canonical forms for a class of pairs of commuting nilpotent matrices under
+  simultaneous similarity*, arXiv:2305.00176 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -197,7 +202,7 @@ private theorem mul_upperJordanBlock_zero_apply [Semiring R] (M : Matrix (Fin m)
   split_ifs with hj
   · have hj' : (j : ℕ) - 1 < n := by have := j.isLt; omega
     rw [Finset.sum_eq_single ⟨(j : ℕ) - 1, hj'⟩]
-    · have hsup : (j : ℕ) = (⟨(j : ℕ) - 1, hj'⟩ : Fin n).1 + 1 := by
+    · have hsup : (j : ℕ) = (⟨(j : ℕ) - 1, hj'⟩ : Fin n).val + 1 := by
         simp only
         omega
       rw [upperJordanBlock_apply_superdiag n (0 : R) hsup, mul_one]

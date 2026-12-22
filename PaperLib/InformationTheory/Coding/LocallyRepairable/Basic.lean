@@ -59,6 +59,11 @@ attainment for weighted Tamo–Barg evaluation codes, and concrete `ZMod 7` witn
   `InformationTheory.isOptimalLinearLRC_tamoBargCode_zmod_seven`,
   `InformationTheory.not_hasLocality_singleParityCheckCode_fin_four`: MDS optimality, Tamo–Barg
   optimal LRC attainment, and concrete positive and negative / sharpness witnesses.
+
+## References
+
+* Xiangliang Kong, *Locally repairable convertible codes with optimal access costs*,
+  arXiv:2308.06802 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,17 +100,18 @@ and the existence of a recovery function `φ : (I → α) → α` reconstructing
 theorem isRecoveringSet_iff_exists_recoveryFun {ι α : Type*} [Nonempty α]
     {C : Set (ι → α)} {r : ℕ} {i : ι} {I : Finset ι} :
     IsRecoveringSet C r i I ↔
-      i ∉ I ∧ I.card ≤ r ∧ ∃ φ : (I → α) → α, ∀ c ∈ C, c i = φ (fun j ↦ c j.1) := by
+      i ∉ I ∧ I.card ≤ r ∧ ∃ φ : (I → α) → α, ∀ c ∈ C, c i = φ (fun j ↦ c j.val) := by
   classical
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ⟨fun hdet ↦ ?_, ?_⟩
   · let a₀ : α := Classical.arbitrary α
-    refine ⟨fun u ↦ if h : ∃ c ∈ C, (fun j : I ↦ c j.1) = u then h.choose i else a₀, fun c hc ↦ ?_⟩
-    have hex : ∃ c' ∈ C, (fun j : I ↦ c' j.1) = fun j : I ↦ c j.1 := ⟨c, hc, rfl⟩
+    refine ⟨fun u ↦ if h : ∃ c ∈ C, (fun j : I ↦ c j.val) =
+        u then h.choose i else a₀, fun c hc ↦ ?_⟩
+    have hex : ∃ c' ∈ C, (fun j : I ↦ c' j.val) = fun j : I ↦ c j.val := ⟨c, hc, rfl⟩
     simp only [hex, ↓reduceDIte]
     obtain ⟨hc', heq⟩ := hex.choose_spec
     exact hdet c hc hex.choose hc' fun j hj ↦ (congrFun heq ⟨j, hj⟩).symm
   · rintro ⟨φ, hφ⟩ c₁ hc₁ c₂ hc₂ heq
-    rw [hφ c₁ hc₁, hφ c₂ hc₂]; exact congrArg φ (funext fun j ↦ heq j.1 j.2)
+    rw [hφ c₁ hc₁, hφ c₂ hc₂]; exact congrArg φ (funext fun j ↦ heq j.val j.property)
 
 namespace IsRecoveringSet
 
@@ -306,9 +312,9 @@ theorem hammingDist_restrict_compl_recoverableClosure {ι α : Type*} [Fintype �
   classical
   let N := recoverableClosure C S₀
   rw [hammingDist, hammingDist]
-  refine Finset.card_bij (fun j _ ↦ j.1) (fun j hj ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+  refine Finset.card_bij (fun j _ ↦ j.val) (fun j hj ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun i hi ↦ ?_)
-  · exact Finset.mem_filter.mpr ⟨Finset.mem_univ j.1, (Finset.mem_filter.mp hj).2⟩
+  · exact Finset.mem_filter.mpr ⟨Finset.mem_univ j.val, (Finset.mem_filter.mp hj).2⟩
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
     have hiN : i ∈ Nᶜ := fun hmem ↦ hi (eq_on_recoverableClosure_of_eq_on hconst hc₁ hc₂ hmem)
     exact ⟨⟨i, hiN⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩, rfl⟩
@@ -331,7 +337,7 @@ theorem HasLocality.image_restrict_compl_recoverableClosure {ι α : Type*} {C :
     HasLocality ((recoverableClosure C S₀)ᶜ.domRestrict '' C) r := by
   classical
   let N := recoverableClosure C S₀
-  intro i; obtain ⟨I, hI⟩ := hloc i.1
+  intro i; obtain ⟨I, hI⟩ := hloc i.val
   have hcard_sub : (I.subtype (· ∈ Nᶜ)).card ≤ I.card :=
     Finset.card_le_card_of_injOn Subtype.val (fun _ hx ↦ Finset.mem_subtype.mp hx)
       (fun _ _ _ _ h ↦ Subtype.ext h)
@@ -602,8 +608,8 @@ private lemma full_repairShell_card_ge_nonlinear {ι α : Type*} [Fintype ι] [F
     [Nontrivial α] {C : Set (ι → α)} {k : ℕ} (hcard : Nat.card C = (Fintype.card α) ^ k)
     {Uf : Finset ι} {L : ℕ} (hshell : IsRepairShell C Finset.univ Uf L) : k ≤ Uf.card := by
   classical
-  have hinj : Function.Injective (fun c : C ↦ fun u : ↥Uf ↦ c.1 u.1) := fun c₁ c₂ heq ↦
-    Subtype.ext <| funext fun i ↦ hshell.eq_on_of_eq_on c₁.1 c₁.2 c₂.1 c₂.2
+  have hinj : Function.Injective (fun c : C ↦ fun u : ↥Uf ↦ c.val u.val) := fun c₁ c₂ heq ↦
+    Subtype.ext <| funext fun i ↦ hshell.eq_on_of_eq_on c₁.val c₁.property c₂.val c₂.property
       (fun u hu ↦ congrFun heq ⟨u, hu⟩) i (Finset.mem_univ i)
   have hle : Nat.card C ≤ Nat.card (↥Uf → α) := Nat.card_le_card_of_injective _ hinj
   rw [hcard, Nat.card_eq_fintype_card, Fintype.card_fun, Fintype.card_coe] at hle
@@ -631,20 +637,21 @@ private lemma hammingMinDist_le_sub_of_repairShell_nonlinear {ι α : Type*} [Fi
     rw [Fintype.card_fun, Fintype.card_coe, hUpad_eq, ← Nat.card_eq_fintype_card (α := C), hcard]
     exact Nat.pow_lt_pow_right Fintype.one_lt_card (by omega)
   obtain ⟨c₁, c₂, hne, heq⟩ :=
-    Fintype.exists_ne_map_eq_of_card_lt (fun c : C ↦ fun u : ↥(Um ∪ P) ↦ c.1 u.1) hlt_card
+    Fintype.exists_ne_map_eq_of_card_lt (fun c : C ↦ fun u : ↥(Um ∪ P) ↦ c.val u.val) hlt_card
   rw [← hSpad_eq]
-  exact hammingMinDist_le_sub_of_exists_ne_eq_on c₁.2 c₂.2 (fun h ↦ hne (Subtype.ext h))
-    (hpad.eq_on_of_eq_on c₁.1 c₁.2 c₂.1 c₂.2 fun u hu ↦ congrFun heq ⟨u, hu⟩)
+  exact hammingMinDist_le_sub_of_exists_ne_eq_on c₁.property c₂.property (fun h ↦ hne
+      (Subtype.ext h))
+    (hpad.eq_on_of_eq_on c₁.val c₁.property c₂.val c₂.property fun u hu ↦ congrFun heq ⟨u, hu⟩)
 
 private lemma full_repairShell_card_ge_linear {F ι : Type*} [Field F] [Fintype ι]
     {C : LinearCode F ι} {k : ℕ} (hdim : Module.finrank F C = k)
     {Uf : Finset ι} {L : ℕ} (hshell : IsRepairShell (C : Set (ι → F)) Finset.univ Uf L) :
     k ≤ Uf.card := by
   let proj : C →ₗ[F] (↥Uf → F) :=
-    { toFun := fun c u ↦ c.1 u.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun c u ↦ c.val u.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have hinj : Function.Injective proj := by
     rw [injective_iff_map_eq_zero]; intro c hc0
-    exact Subtype.ext <| funext fun i ↦ hshell.eq_on_of_eq_on c.1 c.2 0 C.zero_mem
+    exact Subtype.ext <| funext fun i ↦ hshell.eq_on_of_eq_on c.val c.property 0 C.zero_mem
       (fun u hu ↦ congrFun hc0 ⟨u, hu⟩) i (Finset.mem_univ i)
   have hle := LinearMap.finrank_le_finrank_of_injective hinj
   rwa [hdim, Module.finrank_fintype_fun_eq_card, Fintype.card_coe] at hle
@@ -666,7 +673,7 @@ private lemma hammingMinDist_le_sub_of_repairShell_linear {F ι : Type*} [Field 
   have hUpad_eq : (Um ∪ P).card = k - 1 := by omega
   have hSpad_eq : (Sm ∪ P).card = k - 1 + m := by rw [hpad.card_eq, hUpad_eq]
   let proj : C →ₗ[F] (↥(Um ∪ P) → F) :=
-    { toFun := fun c u ↦ c.1 u.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun c u ↦ c.val u.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have hrn := LinearMap.finrank_range_add_finrank_ker proj
   have hrange_le : Module.finrank F (LinearMap.range proj) ≤ k - 1 := by
     have hle := Submodule.finrank_le (LinearMap.range proj)
@@ -675,8 +682,8 @@ private lemma hammingMinDist_le_sub_of_repairShell_linear {F ι : Type*} [Field 
     rw [hbot, finrank_bot] at hrn; omega
   obtain ⟨c, hc_ker, hc0⟩ := (LinearMap.ker proj).exists_mem_ne_zero_of_ne_bot hker_ne
   rw [← hSpad_eq]
-  exact hammingMinDist_le_sub_of_exists_ne_eq_on c.2 C.zero_mem (fun h ↦ hc0 (Subtype.ext h))
-    (hpad.eq_on_of_eq_on c.1 c.2 0 C.zero_mem fun u hu ↦
+  exact hammingMinDist_le_sub_of_exists_ne_eq_on c.property C.zero_mem (fun h ↦ hc0 (Subtype.ext h))
+    (hpad.eq_on_of_eq_on c.val c.property 0 C.zero_mem fun u hu ↦
       congrFun (LinearMap.mem_ker.mp hc_ker) ⟨u, hu⟩)
 
 private lemma ceil_div_le_of_le_mul {k L r : ℕ} (hr : 1 ≤ r) (hle : k ≤ L * r) :
@@ -864,24 +871,24 @@ private lemma exists_subset_disjoint_recoveringSet_of_symmetric_cover {ι α : T
   obtain ⟨T, hT_mem, hT_min⟩ := Finset.exists_min_image Scov Finset.card ⟨A, hA_cov⟩
   obtain ⟨hT_pow, hT_cov⟩ := Finset.mem_filter.mp hT_mem
   have hT_sub : T ⊆ A := Finset.mem_powerset.mp hT_pow
-  have hex_priv : ∀ t : T, ∃ p ∈ A, p ∉ (T.erase t.1).biUnion R := fun t ↦ by
+  have hex_priv : ∀ t : T, ∃ p ∈ A, p ∉ (T.erase t.val).biUnion R := fun t ↦ by
     refine Finset.not_subset.mp fun hsub_er ↦ ?_
-    have her_mem : T.erase t.1 ∈ Scov := Finset.mem_filter.mpr
-      ⟨Finset.mem_powerset.mpr ((Finset.erase_subset t.1 T).trans hT_sub), hsub_er⟩
-    exact not_lt_of_ge (hT_min _ her_mem) (Finset.card_erase_lt_of_mem t.2)
+    have her_mem : T.erase t.val ∈ Scov := Finset.mem_filter.mpr
+      ⟨Finset.mem_powerset.mpr ((Finset.erase_subset t.val T).trans hT_sub), hsub_er⟩
+    exact not_lt_of_ge (hT_min _ her_mem) (Finset.card_erase_lt_of_mem t.property)
   let priv : T → ι := fun t ↦ (hex_priv t).choose
   have hpriv_A : ∀ t : T, priv t ∈ A := fun t ↦ (hex_priv t).choose_spec.1
-  have hpriv_not : ∀ t : T, ∀ t' ∈ T.erase t.1, priv t ∉ R t' := fun t t' ht' hmem ↦
+  have hpriv_not : ∀ t : T, ∀ t' ∈ T.erase t.val, priv t ∉ R t' := fun t t' ht' hmem ↦
     (hex_priv t).choose_spec.2 (Finset.mem_biUnion.mpr ⟨t', ht', hmem⟩)
-  have hpriv_R : ∀ t : T, priv t ∈ R t.1 := fun t ↦ by
+  have hpriv_R : ∀ t : T, priv t ∈ R t.val := fun t ↦ by
     obtain ⟨t', ht', hpR⟩ := Finset.mem_biUnion.mp (hT_cov (hpriv_A t))
-    by_cases heq : t' = t.1
+    by_cases heq : t' = t.val
     · rwa [← heq]
     · exact absurd hpR (hpriv_not t t' (Finset.mem_erase.mpr ⟨heq, ht'⟩))
   have hpriv_inj : Function.Injective priv := fun t₁ t₂ heq ↦ by
     by_contra hne
-    exact hpriv_not t₂ t₁.1
-      (Finset.mem_erase.mpr ⟨fun h ↦ hne (Subtype.ext h), t₁.2⟩) (heq ▸ hpriv_R t₁)
+    exact hpriv_not t₂ t₁.val
+      (Finset.mem_erase.mpr ⟨fun h ↦ hne (Subtype.ext h), t₁.property⟩) (heq ▸ hpriv_R t₁)
   let Amax : Finset ι := Finset.univ.image priv
   have hAmax_card : Amax.card = T.card := by
     rw [Finset.card_image_of_injective _ hpriv_inj, Finset.card_univ, Fintype.card_coe]
@@ -897,13 +904,13 @@ private lemma exists_subset_disjoint_recoveringSet_of_symmetric_cover {ι α : T
   obtain ⟨A', hA'_sub, hA'_card⟩ := Finset.exists_subset_card_eq hceil_le
   refine ⟨A', hA'_sub.trans hAmax_sub, hA'_card, fun i hi ↦ ?_⟩
   obtain ⟨t, -, rfl⟩ := Finset.mem_image.mp (hA'_sub hi)
-  obtain ⟨I, hI_sub, hI_not, hI_rec⟩ := hR_rec t.1 (hT_sub t.2) (priv t) (hpriv_R t)
+  obtain ⟨I, hI_sub, hI_not, hI_rec⟩ := hR_rec t.val (hT_sub t.property) (priv t) (hpriv_R t)
   refine ⟨I, hI_rec, Finset.disjoint_left.mpr fun z hzI hzA' ↦ ?_⟩
   obtain ⟨t', -, rfl⟩ := Finset.mem_image.mp (hA'_sub hzA')
   by_cases hteq : t' = t
   · exact hI_not (hteq ▸ hzI)
-  · exact hpriv_not t' t.1
-      (Finset.mem_erase.mpr ⟨fun h ↦ hteq (Subtype.ext h.symm), t.2⟩) (hI_sub hzI)
+  · exact hpriv_not t' t.val
+      (Finset.mem_erase.mpr ⟨fun h ↦ hteq (Subtype.ext h.symm), t.property⟩) (hI_sub hzI)
 
 private lemma exists_linear_symmetric_block {F ι : Type*} [Field F] [DecidableEq ι]
     {C : LinearCode F ι} {r : ℕ} {i : ι} {I : Finset ι}
@@ -914,26 +921,26 @@ private lemma exists_linear_symmetric_block {F ι : Type*} [Field F] [DecidableE
       ∀ x ∈ R, IsRecoveringSet (C : Set (ι → F)) r x (R.erase x) := by
   classical
   let ρ : C →ₗ[F] (↥I → F) :=
-    { toFun := fun c j ↦ c.1 j.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun c j ↦ c.val j.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   let π : C →ₗ[F] F :=
-    { toFun := fun c ↦ c.1 i, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun c ↦ c.val i, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have hker : LinearMap.ker ρ ≤ LinearMap.ker π := fun c hc ↦ LinearMap.mem_ker.mpr <|
-    hI.eq_of_eq_on c.2 C.zero_mem fun j hj ↦ congrFun (LinearMap.mem_ker.mp hc) ⟨j, hj⟩
+    hI.eq_of_eq_on c.property C.zero_mem fun j hj ↦ congrFun (LinearMap.mem_ker.mp hc) ⟨j, hj⟩
   let φ₀ : LinearMap.range ρ →ₗ[F] F :=
     ((LinearMap.ker ρ).liftQ π hker).comp ρ.quotKerEquivRange.symm.toLinearMap
   obtain ⟨Q, hQ⟩ := Submodule.exists_isCompl (LinearMap.range ρ)
   let φ : (↥I → F) →ₗ[F] F := φ₀.comp (Submodule.projectionOnto (LinearMap.range ρ) Q hQ)
-  have hφ_apply : ∀ c : C, φ (ρ c) = c.1 i := fun c ↦ by
+  have hφ_apply : ∀ c : C, φ (ρ c) = c.val i := fun c ↦ by
     have hproj : Submodule.projectionOnto (LinearMap.range ρ) Q hQ (ρ c) = ρ.rangeRestrict c :=
       Submodule.projectionOnto_apply_left hQ (ρ.rangeRestrict c)
     have hsymm : ρ.quotKerEquivRange.symm (ρ.rangeRestrict c) = Submodule.Quotient.mk c := by
       apply ρ.quotKerEquivRange.injective
       rw [LinearEquiv.apply_symm_apply]
       exact Subtype.ext (ρ.quotKerEquivRange_apply_mk c).symm
-    simp only [φ, φ₀, LinearMap.comp_apply, LinearEquiv.coe_coe, hproj, hsymm,
+    simp only [φ, φ₀, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hproj, hsymm,
       Submodule.liftQ_apply, π, LinearMap.coe_mk, AddHom.coe_mk]
-  have hsum_I : ∀ c : C, c.1 i = ∑ j : ↥I, c.1 j.1 * φ (Pi.single j 1) := fun c ↦ by
-    have hdec : ρ c = ∑ j : ↥I, c.1 j.1 • Pi.single j (1 : F) := by
+  have hsum_I : ∀ c : C, c.val i = ∑ j : ↥I, c.val j.val * φ (Pi.single j 1) := fun c ↦ by
+    have hdec : ρ c = ∑ j : ↥I, c.val j.val • Pi.single j (1 : F) := by
       ext k; simp [ρ, Finset.sum_apply, Pi.single_apply]
     rw [← hφ_apply c, hdec, map_sum]
     exact Finset.sum_congr rfl fun j _ ↦ by rw [map_smul, smul_eq_mul]
@@ -949,8 +956,8 @@ private lemma exists_linear_symmetric_block {F ι : Type*} [Field F] [DecidableE
     have hI_term : (∑ u ∈ I, c u * h u) = c i := by
       rw [← Finset.sum_attach I]
       refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans (hsum_I ⟨c, hc⟩).symm
-      have hji : j.1 ≠ i := fun heq ↦ hI.notMem (heq ▸ j.2)
-      simp [h, hji, j.2]
+      have hji : j.val ≠ i := fun heq ↦ hI.notMem (heq ▸ j.property)
+      simp [h, hji, j.property]
     rw [hi_term, hI_term, neg_add_cancel]
   let R : Finset ι := (insert i I).filter fun u ↦ h u ≠ 0
   have hR_iff : ∀ u, u ∈ R ↔ h u ≠ 0 := fun u ↦ by
@@ -1215,7 +1222,8 @@ private lemma hasLocality_of_hammingMinDist_eq_mds {ι α : Type*} [Fintype ι] 
     have hsum := Set.ncard_add_ncard_compl (I : Set ι)
     rw [Nat.card_eq_fintype_card, Set.ncard_coe_finset, hI_card] at hsum; omega
   have hc_eq : (⟨c₁, hc₁⟩ : C) = ⟨c₂, hc₂⟩ :=
-    Set.injective_restrict_of_ncard_compl_lt_hammingMinDist hcompl_lt (funext fun j ↦ heq j.1 j.2)
+    Set.injective_restrict_of_ncard_compl_lt_hammingMinDist hcompl_lt
+        (funext fun j ↦ heq j.val j.property)
   exact congrFun (congrArg Subtype.val hc_eq) i
 
 /-- Every nonlinear code `C : Set (ι → α)` over a finite alphabet with `1 ≤ k < #ι`,
@@ -1399,7 +1407,7 @@ theorem hasLocality_three_and_not_two_singleParityCheckCode_zmod_seven :
 `Fin 5` is an optimal `(5, 1 * 3, 3)`-LRC (`M = 1`, `r = 3`), yet `4` does not divide `5`. -/
 theorem exists_isOptimalLRC_one_mul_and_not_add_one_dvd_card :
     ∃ C : Set (Fin 5 → ZMod 7), IsOptimalLRC C (1 * 3) 3 ∧ ¬ (3 + 1) ∣ Fintype.card (Fin 5) := by
-  let α : Fin 5 → ZMod 7 := fun i ↦ (i.1 : ZMod 7)
+  let α : Fin 5 → ZMod 7 := fun i ↦ (i.val : ZMod 7)
   have hα : Function.Injective α := by decide
   have hmds : IsMDS (reedSolomonCode α 3) := isMDS_reedSolomonCode hα (by simp) (by simp)
   have hdim : Module.finrank (ZMod 7) (reedSolomonCode α 3) = 3 :=

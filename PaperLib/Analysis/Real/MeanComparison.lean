@@ -37,6 +37,11 @@ all `k ≥ 2`. Substituting `s = log (b / a) / 2 > 0` for `0 < a < b` yields str
   `Real.mul_exp_neg_eq_imp_quadratic_lt_witness`,
   `Real.geomMean_sq_mul_arithMean_zero_boundary_witness`: concrete separation, equality,
   level-set, and boundary witnesses.
+
+## References
+
+* Alvan Arulandu, *Resolving the Edge of a Quantum Pyramid*, arXiv:2606.14698 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +79,7 @@ private lemma four_mul_triple_add_three_lt_three_pow (m : ℕ) :
 private lemma sinh_three_mul_sub_eq {s : ℝ} :
     sinh (3 * s) - 3 * sinh s = 4 * sinh s ^ 3 := by
   rw [sinh_eq, sinh_eq, show (3 : ℝ) * s = ↑(3 : ℕ) * s by norm_num,
-    show -(↑(3 : ℕ) * s) = ↑(3 : ℕ) * (-s) by ring, exp_nat_mul, exp_nat_mul, exp_neg]
+    show -(↑(3 : ℕ) * s) = ↑(3 : ℕ) * (-s) by ring, exp_natCast_mul, exp_natCast_mul, exp_neg]
   have hexp : exp s ≠ 0 := exp_ne_zero s
   field_simp [hexp]
   ring
@@ -160,10 +165,10 @@ theorem geomMean_sq_mul_arithMean_lt_logarithmicMean_cube {a b : ℝ} (ha : 0 < 
   have hexp2 : exp (2 * s) = b / a := by
     rw [show 2 * s = log (b / a) by dsimp [s]; ring, exp_log (div_pos hb ha)]
   have hexp_sq : exp s ^ 2 = b / a := by
-    rw [← exp_nat_mul]
+    rw [← exp_natCast_mul]
     simpa using hexp2
   have hexp_cube : exp s ^ 3 = exp (3 * s) := by
-    rw [← exp_nat_mul]
+    rw [← exp_natCast_mul]
     ring_nf
   have hlhs : a * b * ((a + b) / 2) = a ^ 3 * exp (3 * s) * cosh s := by
     rw [cosh_eq, show (3 : ℝ) * s = s + 2 * s by ring, exp_add, exp_neg, hexp2]

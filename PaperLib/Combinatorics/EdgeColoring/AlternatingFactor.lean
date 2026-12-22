@@ -18,6 +18,12 @@ and the closed-alternating condition on `Graph α β`:
   finiteness / single-cycle bridges.
 - `Graph.Walk.IsClosedAlternatingThreePath`, `Graph.IsClosedAlternating`: closed-alternating
   3-paths and closed-alternating 2-edge-colored multigraphs.
+
+## References
+
+* Alejandro Contreras-Balbuena, Hortensia Galeana-Sánchez, Ilan A. Goldfeder, *Alternating
+  Hamiltonian cycles in $2$-edge-colored multigraphs*, arXiv:1810.04372 (2018) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

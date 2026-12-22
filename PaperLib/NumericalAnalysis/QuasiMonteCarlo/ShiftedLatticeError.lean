@@ -38,6 +38,12 @@ product weights `γ ν = ∏ j ∈ ν, γ₁ j`.
   `QMC.shiftAvgWorstCaseErrorSq_rankOne_productWeights`: unshifted product-kernel RKHS error
   expansion, integrability, and exact shift-averaged squared worst-case error formulas for
   general and rank-one lattice point sets.
+
+## References
+
+* Huicong Zhong, Xiaobing Feng, *An efficient implementation algorithm for quasi-Monte Carlo
+  approximations of high-dimensional integrals*, arXiv:2404.08867 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -1195,7 +1201,7 @@ theorem shiftAvgWorstCaseErrorSq_weightedUnanchored {n d : ℕ} (hn : 0 < n)
       γ ν * ((n : ℝ)⁻¹ ^ 2 * ∑ i : Fin n, ∑ l : Fin n,
           ∏ j ∈ ν, bernoulliFun 2 (Int.fract (P i j - P l j))) := fun ν hν ↦ by
     have hne : ν.card ≠ 0 :=
-      Finset.card_ne_zero.2 (Finset.nonempty_iff_ne_empty.2 (Finset.mem_erase.1 hν).1)
+      Finset.card_ne_zero.2 (Finset.ne_empty_iff_nonempty.1 (Finset.mem_erase.1 hν).1)
     rw [zero_pow hne, sub_zero]
   exact hres.trans (Finset.sum_congr rfl hclean)
 
@@ -1207,35 +1213,36 @@ section RankOneLatticeWCE
 
 private lemma fract_rankOneNode_sub {n d : ℕ} (hn : 0 < n) (z : Fin d → ℤ) (i l : Fin n)
     (j : Fin d) :
-    let k : Fin n := ⟨(i.1 + n - l.1) % n, Nat.mod_lt _ hn⟩
-    Int.fract (rankOneNode n z i.1 j - rankOneNode n z l.1 j) =
-      Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ)) := by
+    let k : Fin n := ⟨(i.val + n - l.val) % n, Nat.mod_lt _ hn⟩
+    Int.fract (rankOneNode n z i.val j - rankOneNode n z l.val j) =
+      Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ)) := by
   intro k
   rw [rankOneNode_apply, rankOneNode_apply]
   have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
-  have hfrac : Int.fract ((i.1 : ℝ) * (z j : ℝ) / (n : ℝ)) -
-      Int.fract ((l.1 : ℝ) * (z j : ℝ) / (n : ℝ)) =
-      ((i.1 : ℝ) - (l.1 : ℝ)) * (z j : ℝ) / (n : ℝ) +
-        ((⌊(l.1 : ℝ) * (z j : ℝ) / (n : ℝ)⌋ - ⌊(i.1 : ℝ) * (z j : ℝ) / (n : ℝ)⌋ : ℤ) : ℝ) := by
+  have hfrac : Int.fract ((i.val : ℝ) * (z j : ℝ) / (n : ℝ)) -
+      Int.fract ((l.val : ℝ) * (z j : ℝ) / (n : ℝ)) =
+      ((i.val : ℝ) - (l.val : ℝ)) * (z j : ℝ) / (n : ℝ) +
+        ((⌊(l.val : ℝ) * (z j : ℝ) / (n : ℝ)⌋ -
+          ⌊(i.val : ℝ) * (z j : ℝ) / (n : ℝ)⌋ : ℤ) : ℝ) := by
     rw [Int.fract, Int.fract]
     push_cast
     ring
   rw [hfrac, Int.fract_add_intCast]
-  by_cases hli : l.1 ≤ i.1
-  · have hk : k.1 = i.1 - l.1 := by
+  by_cases hli : l.val ≤ i.val
+  · have hk : k.val = i.val - l.val := by
       dsimp only [k]
-      rw [show i.1 + n - l.1 = (i.1 - l.1) + n by omega, Nat.add_mod_right,
+      rw [show i.val + n - l.val = (i.val - l.val) + n by omega, Nat.add_mod_right,
         Nat.mod_eq_of_lt (by omega)]
     rw [hk, Nat.cast_sub hli]
-  · have hil : i.1 < l.1 := lt_of_not_ge hli
-    have hk : k.1 = i.1 + n - l.1 := by
+  · have hil : i.val < l.val := lt_of_not_ge hli
+    have hk : k.val = i.val + n - l.val := by
       dsimp only [k]
       exact Nat.mod_eq_of_lt (by omega)
-    have hid : ((i.1 : ℝ) - (l.1 : ℝ)) * (z j : ℝ) / (n : ℝ) =
-        (k.1 : ℝ) * (z j : ℝ) / (n : ℝ) + ((-z j : ℤ) : ℝ) := by
-      have hsub : (k.1 : ℝ) = (i.1 : ℝ) + (n : ℝ) - (l.1 : ℝ) := by
+    have hid : ((i.val : ℝ) - (l.val : ℝ)) * (z j : ℝ) / (n : ℝ) =
+        (k.val : ℝ) * (z j : ℝ) / (n : ℝ) + ((-z j : ℤ) : ℝ) := by
+      have hsub : (k.val : ℝ) = (i.val : ℝ) + (n : ℝ) - (l.val : ℝ) := by
         rw [hk]
-        have : l.1 ≤ i.1 + n := by omega
+        have : l.val ≤ i.val + n := by omega
         rw [Nat.cast_sub this, Nat.cast_add]
       rw [hsub]
       push_cast
@@ -1246,57 +1253,58 @@ private lemma fract_rankOneNode_sub {n d : ℕ} (hn : 0 < n) (z : Fin d → ℤ)
 private lemma sum_fin_sub_rankOne_eq {n d : ℕ} (hn : 0 < n) (z : Fin d → ℤ)
     (ν : Finset (Fin d)) (g : Fin d → ℝ → ℝ) :
     (n : ℝ)⁻¹ ^ 2 * ∑ i : Fin n, ∑ l : Fin n,
-        ∏ j ∈ ν, g j (Int.fract (rankOneNode n z i.1 j - rankOneNode n z l.1 j)) =
+        ∏ j ∈ ν, g j (Int.fract (rankOneNode n z i.val j - rankOneNode n z l.val j)) =
       (n : ℝ)⁻¹ * ∑ k : Fin n,
-        ∏ j ∈ ν, g j (Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ))) := by
+        ∏ j ∈ ν, g j (Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ))) := by
   have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
   rw [Finset.sum_comm]
   have hinner : ∀ l : Fin n,
-      (∑ i : Fin n, ∏ j ∈ ν, g j (Int.fract (rankOneNode n z i.1 j - rankOneNode n z l.1 j))) =
-      ∑ k : Fin n, ∏ j ∈ ν, g j (Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ))) := fun l ↦ by
-    refine Finset.sum_bij (fun i _ ↦ ⟨(i.1 + n - l.1) % n, Nat.mod_lt _ hn⟩)
+      (∑ i : Fin n,
+        ∏ j ∈ ν, g j (Int.fract (rankOneNode n z i.val j - rankOneNode n z l.val j))) =
+      ∑ k : Fin n, ∏ j ∈ ν, g j (Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ))) := fun l ↦ by
+    refine Finset.sum_bij (fun i _ ↦ ⟨(i.val + n - l.val) % n, Nat.mod_lt _ hn⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun i₁ _ i₂ _ h ↦ ?_)
       (fun k _ ↦ ?_)
       (fun i _ ↦ ?_)
-    · have hv : (i₁.1 + n - l.1) % n = (i₂.1 + n - l.1) % n := Fin.ext_iff.1 h
+    · have hv : (i₁.val + n - l.val) % n = (i₂.val + n - l.val) % n := Fin.ext_iff.1 h
       ext
       have h1 := i₁.isLt
       have h2 := i₂.isLt
       have hl := l.isLt
-      by_cases hi1 : l.1 ≤ i₁.1 <;> by_cases hi2 : l.1 ≤ i₂.1
-      · rw [show i₁.1 + n - l.1 = (i₁.1 - l.1) + n by omega, Nat.add_mod_right,
-          Nat.mod_eq_of_lt (by omega), show i₂.1 + n - l.1 = (i₂.1 - l.1) + n by omega,
+      by_cases hi1 : l.val ≤ i₁.val <;> by_cases hi2 : l.val ≤ i₂.val
+      · rw [show i₁.val + n - l.val = (i₁.val - l.val) + n by omega, Nat.add_mod_right,
+          Nat.mod_eq_of_lt (by omega), show i₂.val + n - l.val = (i₂.val - l.val) + n by omega,
           Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)] at hv
         omega
-      · rw [show i₁.1 + n - l.1 = (i₁.1 - l.1) + n by omega, Nat.add_mod_right,
+      · rw [show i₁.val + n - l.val = (i₁.val - l.val) + n by omega, Nat.add_mod_right,
           Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hv
         omega
-      · rw [Nat.mod_eq_of_lt (by omega), show i₂.1 + n - l.1 = (i₂.1 - l.1) + n by omega,
+      · rw [Nat.mod_eq_of_lt (by omega), show i₂.val + n - l.val = (i₂.val - l.val) + n by omega,
           Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)] at hv
         omega
       · rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hv
         omega
-    · refine ⟨⟨(k.1 + l.1) % n, Nat.mod_lt _ hn⟩, Finset.mem_univ _, Fin.ext ?_⟩
+    · refine ⟨⟨(k.val + l.val) % n, Nat.mod_lt _ hn⟩, Finset.mem_univ _, Fin.ext ?_⟩
       dsimp only
       have hk := k.isLt
       have hl := l.isLt
-      by_cases hkl : k.1 + l.1 < n
-      · rw [Nat.mod_eq_of_lt hkl, show k.1 + l.1 + n - l.1 = k.1 + n by omega,
+      by_cases hkl : k.val + l.val < n
+      · rw [Nat.mod_eq_of_lt hkl, show k.val + l.val + n - l.val = k.val + n by omega,
           Nat.add_mod_right, Nat.mod_eq_of_lt hk]
-      · have hm : (k.1 + l.1 - n) % n = k.1 + l.1 - n := Nat.mod_eq_of_lt (by omega)
-        rw [show k.1 + l.1 = (k.1 + l.1 - n) + n by omega, Nat.add_mod_right, hm,
-          show k.1 + l.1 - n + n - l.1 = k.1 by omega, Nat.mod_eq_of_lt hk]
+      · have hm : (k.val + l.val - n) % n = k.val + l.val - n := Nat.mod_eq_of_lt (by omega)
+        rw [show k.val + l.val = (k.val + l.val - n) + n by omega, Nat.add_mod_right, hm,
+          show k.val + l.val - n + n - l.val = k.val by omega, Nat.mod_eq_of_lt hk]
     · refine Finset.prod_congr rfl fun j _ ↦ ?_
       rw [fract_rankOneNode_sub hn z i l j]
   simp_rw [hinner, Finset.sum_const, Finset.card_fin, nsmul_eq_mul]
   calc
     (n : ℝ)⁻¹ ^ 2 * ((n : ℝ) * ∑ k : Fin n,
-        ∏ j ∈ ν, g j (Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ)))) =
+        ∏ j ∈ ν, g j (Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ)))) =
         ((n : ℝ)⁻¹ * ((n : ℝ)⁻¹ * (n : ℝ))) * ∑ k : Fin n,
-          ∏ j ∈ ν, g j (Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ))) := by ring
+          ∏ j ∈ ν, g j (Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ))) := by ring
     _ = (n : ℝ)⁻¹ * ∑ k : Fin n,
-          ∏ j ∈ ν, g j (Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ))) := by
+          ∏ j ∈ ν, g j (Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ))) := by
         rw [inv_mul_cancel₀ hn0, mul_one]
 
 /-- Shift-averaged squared worst-case error formula for a randomly shifted rank-one lattice rule in
@@ -1307,11 +1315,11 @@ theorem shiftAvgWorstCaseErrorSq_rankOne_weightedAnchored {n d : ℕ} (hn : 0 < 
     let hk := posSemidef_weightedAnchoredKernel hγ c
     let : RKHS ℝ hk.KolmogorovSpace (Fin d → ℝ) ℝ := hk.rkhs
     let hμ := hk.kernelMeanEmbedding (volume.restrict (unitCube d))
-    let P : Fin n → Fin d → ℝ := fun i ↦ rankOneNode n z i.1
+    let P : Fin n → Fin d → ℝ := fun i ↦ rankOneNode n z i.val
     shiftAvgWorstCaseErrorSq hμ P =
       ∑ ν ∈ Finset.univ.erase (∅ : Finset (Fin d)),
         γ ν * ((n : ℝ)⁻¹ * ∑ k : Fin n,
-          ∏ j ∈ ν, (bernoulliFun 2 (Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ))) +
+          ∏ j ∈ ν, (bernoulliFun 2 (Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ))) +
             anchoredWceConst c) -
           anchoredWceConst c ^ ν.card) := by
   intro hk _ hμ P
@@ -1327,11 +1335,11 @@ theorem shiftAvgWorstCaseErrorSq_rankOne_weightedUnanchored {n d : ℕ} (hn : 0 
     let hk := posSemidef_weightedUnanchoredKernel hγ
     let : RKHS ℝ hk.KolmogorovSpace (Fin d → ℝ) ℝ := hk.rkhs
     let hμ := hk.kernelMeanEmbedding (volume.restrict (unitCube d))
-    let P : Fin n → Fin d → ℝ := fun i ↦ rankOneNode n z i.1
+    let P : Fin n → Fin d → ℝ := fun i ↦ rankOneNode n z i.val
     shiftAvgWorstCaseErrorSq hμ P =
       ∑ ν ∈ Finset.univ.erase (∅ : Finset (Fin d)),
         γ ν * ((n : ℝ)⁻¹ * ∑ k : Fin n,
-          ∏ j ∈ ν, bernoulliFun 2 (Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ)))) := by
+          ∏ j ∈ ν, bernoulliFun 2 (Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ)))) := by
   intro hk _ hμ P
   rw [shiftAvgWorstCaseErrorSq_weightedUnanchored hn hγ P]
   refine Finset.sum_congr rfl fun ν _ ↦ ?_
@@ -1353,18 +1361,18 @@ theorem shiftAvgWorstCaseErrorSq_rankOne_productWeights {n d : ℕ} (hn : 0 < n)
     let _ : RKHS ℝ hk_unanch.KolmogorovSpace (Fin d → ℝ) ℝ := hk_unanch.rkhs
     let hμ_anch := hk_anch.kernelMeanEmbedding (volume.restrict (unitCube d))
     let hμ_unanch := hk_unanch.kernelMeanEmbedding (volume.restrict (unitCube d))
-    let P : Fin n → Fin d → ℝ := fun i ↦ rankOneNode n z i.1
+    let P : Fin n → Fin d → ℝ := fun i ↦ rankOneNode n z i.val
     shiftAvgWorstCaseErrorSq hμ_anch P =
         -(∏ j : Fin d, (1 + γ₁ j * anchoredWceConst c)) +
           (n : ℝ)⁻¹ * ∑ k : Fin n,
             ∏ j : Fin d, (1 + γ₁ j *
-              (bernoulliFun 2 (Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ))) +
+              (bernoulliFun 2 (Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ))) +
                 anchoredWceConst c)) ∧
       shiftAvgWorstCaseErrorSq hμ_unanch P =
         -(1 : ℝ) +
           (n : ℝ)⁻¹ * ∑ k : Fin n,
             ∏ j : Fin d, (1 + γ₁ j *
-              bernoulliFun 2 (Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ)))) := by
+              bernoulliFun 2 (Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ)))) := by
   intro γ hk_anch hk_unanch _ _ hμ_anch hμ_unanch P
   have hγ : ∀ ν, 0 ≤ γ ν := fun ν ↦ Finset.prod_nonneg fun j _ ↦ hγ₁ j
   have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
@@ -1373,7 +1381,7 @@ theorem shiftAvgWorstCaseErrorSq_rankOne_productWeights {n d : ℕ} (hn : 0 < n)
   constructor
   · rw [shiftAvgWorstCaseErrorSq_rankOne_weightedAnchored hn hγ hc z]
     let g : Finset (Fin d) → ℝ := fun ν ↦ γ ν * ((n : ℝ)⁻¹ * ∑ k : Fin n,
-      ∏ j ∈ ν, (bernoulliFun 2 (Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ))) +
+      ∏ j ∈ ν, (bernoulliFun 2 (Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ))) +
         anchoredWceConst c) -
       anchoredWceConst c ^ ν.card)
     change ∑ ν ∈ Finset.univ.erase (∅ : Finset (Fin d)), g ν = _
@@ -1386,7 +1394,7 @@ theorem shiftAvgWorstCaseErrorSq_rankOne_productWeights {n d : ℕ} (hn : 0 < n)
     have hterm : ∀ ν : Finset (Fin d),
         g ν =
           (n : ℝ)⁻¹ * ∑ k : Fin n, ∏ j ∈ ν, (γ₁ j *
-              (bernoulliFun 2 (Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ))) +
+              (bernoulliFun 2 (Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ))) +
                 anchoredWceConst c)) -
             ∏ j ∈ ν, (γ₁ j * anchoredWceConst c) := fun ν ↦ by
       dsimp only [g, γ]
@@ -1399,11 +1407,11 @@ theorem shiftAvgWorstCaseErrorSq_rankOne_productWeights {n d : ℕ} (hn : 0 < n)
       rw [Finset.prod_one_add, hpow]
     have hprod2 : ∑ ν : Finset (Fin d), (n : ℝ)⁻¹ * ∑ k : Fin n,
           ∏ j ∈ ν, (γ₁ j *
-            (bernoulliFun 2 (Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ))) +
+            (bernoulliFun 2 (Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ))) +
               anchoredWceConst c)) =
         (n : ℝ)⁻¹ * ∑ k : Fin n,
           ∏ j : Fin d, (1 + γ₁ j *
-            (bernoulliFun 2 (Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ))) +
+            (bernoulliFun 2 (Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ))) +
               anchoredWceConst c)) := by
       rw [← Finset.mul_sum, Finset.sum_comm]
       congr 1
@@ -1412,7 +1420,7 @@ theorem shiftAvgWorstCaseErrorSq_rankOne_productWeights {n d : ℕ} (hn : 0 < n)
     rw [hprod1, hprod2]; ring
   · rw [shiftAvgWorstCaseErrorSq_rankOne_weightedUnanchored hn hγ z]
     let g : Finset (Fin d) → ℝ := fun ν ↦ γ ν * ((n : ℝ)⁻¹ * ∑ k : Fin n,
-      ∏ j ∈ ν, bernoulliFun 2 (Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ))))
+      ∏ j ∈ ν, bernoulliFun 2 (Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ))))
     change ∑ ν ∈ Finset.univ.erase (∅ : Finset (Fin d)), g ν = _
     have hempty : g ∅ = 1 := by simp [g, γ, hinv_n]
     have hsplit : ∑ ν ∈ Finset.univ.erase (∅ : Finset (Fin d)), g ν =
@@ -1423,16 +1431,16 @@ theorem shiftAvgWorstCaseErrorSq_rankOne_productWeights {n d : ℕ} (hn : 0 < n)
     have hterm : ∀ ν : Finset (Fin d),
         g ν =
           (n : ℝ)⁻¹ * ∑ k : Fin n, ∏ j ∈ ν, (γ₁ j *
-              bernoulliFun 2 (Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ)))) := fun ν ↦ by
+              bernoulliFun 2 (Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ)))) := fun ν ↦ by
       dsimp only [g, γ]
       rw [mul_left_comm (∏ j ∈ ν, γ₁ j) (n : ℝ)⁻¹ _, Finset.mul_sum]
       simp_rw [← Finset.prod_mul_distrib]
     simp_rw [hterm]
     rw [← Finset.mul_sum, Finset.sum_comm]
     have hprod : ∑ k : Fin n, ∑ ν : Finset (Fin d),
-          ∏ j ∈ ν, (γ₁ j * bernoulliFun 2 (Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ)))) =
+          ∏ j ∈ ν, (γ₁ j * bernoulliFun 2 (Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ)))) =
         ∑ k : Fin n, ∏ j : Fin d, (1 + γ₁ j *
-          bernoulliFun 2 (Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ)))) :=
+          bernoulliFun 2 (Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ)))) :=
       Finset.sum_congr rfl fun k _ ↦ by rw [Finset.prod_one_add, hpow]
     rw [hprod]
 

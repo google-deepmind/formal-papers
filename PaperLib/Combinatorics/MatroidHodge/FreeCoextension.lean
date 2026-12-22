@@ -112,26 +112,26 @@ def realizedMatroidIsoOfCoordEquiv (L : Submodule K (E₁ → K)) (e : E₁ ≃ 
   refine Matroid.Iso.ofForallIndep f fun I ↦ ?_
   rw [realizedMatroid_indep_iff, realizedMatroid_indep_iff]
   let g : (Subtype.val '' I : Set E₁) ≃ (Subtype.val '' (f '' I) : Set E₂) :=
-    { toFun := fun x ↦ ⟨e x.1, by
-        rcases x.2 with ⟨w, hw, hwx⟩; exact ⟨f w, ⟨w, hw, rfl⟩, hwx ▸ rfl⟩⟩
-      invFun := fun y ↦ ⟨e.symm y.1, by
-        rcases y.2 with ⟨_, ⟨w, hw, rfl⟩, hwy⟩
-        exact ⟨w, hw, by rw [← hwy]; exact (e.symm_apply_apply w.1).symm⟩⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+    { toFun := fun x ↦ ⟨e x.val, by
+        rcases x.property with ⟨w, hw, hwx⟩; exact ⟨f w, ⟨w, hw, rfl⟩, hwx ▸ rfl⟩⟩
+      invFun := fun y ↦ ⟨e.symm y.val, by
+        rcases y.property with ⟨_, ⟨w, hw, rfl⟩, hwy⟩
+        exact ⟨w, hw, by rw [← hwy]; exact (e.symm_apply_apply w.val).symm⟩⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   have hcomp :
       (fun x : (Subtype.val '' I : Set E₁) ↦ (LinearMap.proj (R := K) (x : E₁)).comp L.subtype) =
         ψdual.toLinearMap ∘
           (fun y : (Subtype.val '' (f '' I) : Set E₂) ↦
             (LinearMap.proj (R := K) (y : E₂)).comp L'.subtype) ∘ g :=
-    funext fun x ↦ LinearMap.ext fun u ↦ by change u.1 x.1 = φ u.1 (e x.1); simp [φ]
+    funext fun x ↦ LinearMap.ext fun u ↦ by change u.val x.val = φ u.val (e x.val); simp [φ]
   rw [hcomp, LinearMap.linearIndependent_iff ψdual.toLinearMap
     (LinearMap.ker_eq_bot.mpr ψdual.injective), linearIndependent_equiv g]
 
 /-- Evaluation of `realizedMatroidIsoOfCoordEquiv` on ground elements. -/
 theorem realizedMatroidIsoOfCoordEquiv_apply (L : Submodule K (E₁ → K)) (e : E₁ ≃ E₂)
     (x : L.realizedMatroid.E) :
-    ((realizedMatroidIsoOfCoordEquiv L e).toEquiv x : E₂) = e x.1 := rfl
+    ((realizedMatroidIsoOfCoordEquiv L e).toEquiv x : E₂) = e x.val := rfl
 end Submodule
 
 namespace Matroid
@@ -148,21 +148,21 @@ theorem isRepresentableOver_iff_exists_isIso_realizedMatroid {K : Type*} [Field 
     let E : Set α := M.E; have hMv' : M = vectorMatroid K v E := hMv
     let _ : _root_.Finite E := M.ground_finite; let n : ℕ := E.ncard
     let eqv : Fin n ≃ E := (Finite.equivFinOfCardEq (Nat.card_coe_set_eq E)).symm
-    let row : E → (Fin n → K) := fun x i ↦ v (eqv i).1 x
+    let row : E → (Fin n → K) := fun x i ↦ v (eqv i).val x
     let L : Submodule K (Fin n → K) := Submodule.span K (Set.range row)
     let f : M.E ≃ L.realizedMatroid.E := eqv.symm.trans (Equiv.Set.univ (Fin n)).symm
     refine ⟨n, L, ⟨Iso.ofForallIndep f fun I ↦ ?_⟩⟩
-    have hIE : (Subtype.val '' I : Set α) ⊆ E := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2
+    have hIE : (Subtype.val '' I : Set α) ⊆ E := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property
     have hM_ind : M.Indep (Subtype.val '' I) = (vectorMatroid K v E).Indep (Subtype.val '' I) :=
       congrArg (fun N : Matroid α ↦ N.Indep (Subtype.val '' I)) hMv'
     rw [Submodule.realizedMatroid_indep_iff, hM_ind, vectorMatroid_indep_iff, and_iff_right hIE]
     let g : (Subtype.val '' (f '' I) : Set (Fin n)) ≃ (Subtype.val '' I : Set α) :=
-      { toFun := fun i ↦ ⟨(eqv i.1).1, by
-          rcases i.2 with ⟨_, ⟨x, hxI, rfl⟩, hi⟩
-          have hfx : eqv i.1 = x := by rw [← hi]; exact eqv.apply_symm_apply x
+      { toFun := fun i ↦ ⟨(eqv i.val).val, by
+          rcases i.property with ⟨_, ⟨x, hxI, rfl⟩, hi⟩
+          have hfx : eqv i.val = x := by rw [← hi]; exact eqv.apply_symm_apply x
           exact ⟨x, hxI, congrArg Subtype.val hfx.symm⟩⟩
-        invFun := fun a ↦ ⟨eqv.symm ⟨a.1, hIE a.2⟩, by
-          rcases a.2 with ⟨x, hxI, hx⟩
+        invFun := fun a ↦ ⟨eqv.symm ⟨a.val, hIE a.property⟩, by
+          rcases a.property with ⟨x, hxI, hx⟩
           exact ⟨f x, ⟨x, hxI, rfl⟩, congrArg (fun u : E ↦ eqv.symm u) (Subtype.ext hx)⟩⟩
         left_inv := fun i ↦ Subtype.ext (by simp)
         right_inv := fun a ↦ Subtype.ext (by simp) }
@@ -173,8 +173,8 @@ theorem isRepresentableOver_iff_exists_isIso_realizedMatroid {K : Type*} [Field 
         hsum
       simp only [LinearMap.coe_sum, Finset.sum_apply, LinearMap.smul_apply, LinearMap.comp_apply,
         Submodule.coe_subtype, LinearMap.proj_apply, LinearMap.zero_apply, smul_eq_mul, row] at hx
-      change (Finsupp.lapply (R := K) x) (∑ j ∈ s, c j • v (g j).1) = 0
-      rw [map_sum]; simp only [map_smul, Finsupp.lapply_apply, smul_eq_mul]; exact hx
+      change (FunLike.evalLinearMap K _ x) (∑ j ∈ s, c j • v (g j).val) = 0
+      rw [map_sum]; simp only [map_smul, FunLike.evalLinearMap_apply, smul_eq_mul]; exact hx
     · refine LinearMap.ext fun ⟨y, hy⟩ ↦ ?_
       simp only [LinearMap.coe_sum, Finset.sum_apply, LinearMap.smul_apply, LinearMap.comp_apply,
         Submodule.coe_subtype, LinearMap.proj_apply, LinearMap.zero_apply, smul_eq_mul]
@@ -186,9 +186,9 @@ theorem isRepresentableOver_iff_exists_isIso_realizedMatroid {K : Type*} [Field 
             rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun j _ ↦ by ring
           simp only [Pi.smul_apply, smul_eq_mul, this, hu, mul_zero]) hy
       rintro _ ⟨x, rfl⟩
-      have hx := congrArg (Finsupp.lapply (R := K) x) hsum
+      have hx := congrArg (FunLike.evalLinearMap K _ x) hsum
       rw [map_sum, map_zero] at hx
-      simp only [map_smul, Finsupp.lapply_apply, smul_eq_mul] at hx; exact hx
+      simp only [map_smul, FunLike.evalLinearMap_apply, smul_eq_mul] at hx; exact hx
   · rintro ⟨_, L, ⟨e⟩⟩
     exact e.isRepresentableOver_iff.mpr L.realizedMatroid_isRepresentableOver
 
@@ -203,21 +203,22 @@ theorem IsRepresentableOver.complex_of_real (hM : M.IsRepresentableOver ℝ) :
   simp only [linearIndependent_iff']
   refine ⟨fun h s c hsum i hi ↦ ?_, fun h s c hsum i hi ↦ ?_⟩
   · have hproj (φ : ℂ →+ ℝ) (hφ : ∀ (z : ℂ) (r : ℝ), φ (z * (r : ℂ)) = φ z * r) :
-        ∑ j ∈ s, φ (c j) • v j.1 = 0 := by
+        ∑ j ∈ s, φ (c j) • v j.val = 0 := by
       ext x
-      have hx := congrArg (fun f : M.E →₀ ℂ ↦ φ (Finsupp.lapply (R := ℂ) x f)) hsum
+      have hx := congrArg (fun f : M.E →₀ ℂ ↦ φ (FunLike.evalLinearMap ℂ _ x f)) hsum
       rw [map_sum, map_sum, map_zero, map_zero] at hx
-      change (Finsupp.lapply (R := ℝ) x) (∑ j ∈ s, φ (c j) • v j.1) = 0; rw [map_sum]
-      simpa [vC, map_smul, Finsupp.lapply_apply, smul_eq_mul, hφ] using hx
+      change (FunLike.evalLinearMap ℝ _ x) (∑ j ∈ s, φ (c j) • v j.val) = 0; rw [map_sum]
+      simpa [vC, map_smul, FunLike.evalLinearMap_apply, smul_eq_mul, hφ] using hx
     exact Complex.ext
       (h s (fun j ↦ (c j).re) (hproj Complex.reAddGroupHom fun z r ↦ by simp) i hi)
       (h s (fun j ↦ (c j).im) (hproj Complex.imAddGroupHom fun z r ↦ by simp) i hi)
-  · have hsumC : ∑ j ∈ s, (c j : ℂ) • vC j.1 = 0 := by
+  · have hsumC : ∑ j ∈ s, (c j : ℂ) • vC j.val = 0 := by
       ext x
-      have hx := congrArg (fun f : M.E →₀ ℝ ↦ Complex.ofRealHom (Finsupp.lapply (R := ℝ) x f)) hsum
+      have hx :=
+        congrArg (fun f : M.E →₀ ℝ ↦ Complex.ofRealHom (FunLike.evalLinearMap ℝ _ x f)) hsum
       rw [map_sum, map_sum, map_zero, map_zero] at hx
-      change (Finsupp.lapply (R := ℂ) x) (∑ j ∈ s, (c j : ℂ) • vC j.1) = 0; rw [map_sum]
-      simpa [vC, map_smul, Finsupp.lapply_apply, smul_eq_mul] using hx
+      change (FunLike.evalLinearMap ℂ _ x) (∑ j ∈ s, (c j : ℂ) • vC j.val) = 0; rw [map_sum]
+      simpa [vC, map_smul, FunLike.evalLinearMap_apply, smul_eq_mul] using hx
     exact Complex.ofReal_eq_zero.mp (h s (fun j ↦ (c j : ℂ)) hsumC i hi)
 end ScalarExtension
 
@@ -336,12 +337,13 @@ private lemma coeff_one_aeval_X_zero (p : MvPolynomial (Fin 2) ℤ) :
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, eq_intCast]
     by_cases hd1 : d 1 = 0
     · rw [hd1, pow_zero, mul_one, ← C_eq_intCast, coeff_C_mul_X_pow]
-      have hiff : d = Finsupp.single 0 1 ↔ 1 = d 0 :=
-        ⟨fun h ↦ by simp [h], fun h0 ↦ by ext i; fin_cases i <;> simp [← h0, hd1]⟩
+      have hiff : Finsupp.single 0 1 = d ↔ 1 = d 0 :=
+        ⟨fun h ↦ by simp [← h], fun h0 ↦ by ext i; fin_cases i <;> simp [← h0, hd1]⟩
       by_cases h0 : 1 = d 0
       · rw [ite_eq_left h0, ite_eq_left (hiff.mpr h0)]; simp
       · rw [ite_eq_right h0, ite_eq_right (fun h ↦ h0 (hiff.mp h))]
-    · rw [zero_pow hd1, mul_zero, mul_zero, coeff_zero, ite_eq_right (fun h ↦ hd1 (by simp [h]))]
+    · rw [zero_pow hd1, mul_zero, mul_zero, coeff_zero,
+        ite_eq_right (fun h ↦ hd1 (by simp [← h]))]
   | add p q hp hq => simp [map_add, hp, hq]
 
 /-- For every finite matroid `M` with `1 ≤ M.rank`, `M.reducedWhitneyCount (M.rank - 1)` equals
@@ -654,10 +656,10 @@ theorem reducedCharCoeff_nonneg (M : Matroid α) [M.Finite] {k : ℕ} (hk : k < 
 
 /-- Absence of internal zeros in `(μ^0(M), …, μ^{r(M)-1}(M))` for every finite matroid `M`. -/
 theorem hasNoInternalZerosFin_reducedCharCoeff (M : Matroid α) [M.Finite] :
-    HasNoInternalZerosFin (fun i : Fin M.rank ↦ M.reducedCharCoeff i.1) := by
+    HasNoInternalZerosFin (fun i : Fin M.rank ↦ M.reducedCharCoeff i.val) := by
   by_cases hL : M.Loopless
   · exact hasNoInternalZerosFin_of_pos fun i ↦
-      reducedCharCoeff_pos M (d := M.rank - 1) (by have := i.2; omega) (by have := i.2; omega)
+      reducedCharCoeff_pos M (d := M.rank - 1) (by have := i.isLt; omega) (by have := i.isLt; omega)
   · intro i _ _ _ _ hi _; dsimp only at hi
     rw [reducedCharCoeff_eq_zero_of_not_loopless hL] at hi; exact absurd hi (lt_irrefl 0)
 end CombinatorialInvariants
@@ -1002,13 +1004,14 @@ theorem IsRepresentableOver.freeExtend {K : Type*} [Field K] [Infinite K] [M.Fin
     if ha : a ∈ E then ⟨v a, Submodule.subset_span (mem_image_of_mem v ha)⟩ else 0
   have hw_li : ∀ {J : Set α}, J ⊆ E → (LinearIndepOn K w J ↔ M.Indep J) := fun {J} hJE ↦ by
     rw [hMv', vectorMatroid_indep_iff_linearIndepOn, and_iff_right hJE]
-    change LinearIndependent K (fun x : J ↦ w x.1) ↔ LinearIndependent K (fun x : J ↦ v x.1)
-    rw [show (fun x : J ↦ v x.1) = W.subtype ∘ fun x : J ↦ w x.1 from
-      funext fun x ↦ by simp [w, hJE x.2], LinearMap.linearIndependent_iff W.subtype W.ker_subtype]
+    change LinearIndependent K (fun x : J ↦ w x.val) ↔ LinearIndependent K (fun x : J ↦ v x.val)
+    rw [show (fun x : J ↦ v x.val) = W.subtype ∘ fun x : J ↦ w x.val from
+      funext fun x ↦ by simp [w, hJE x.property], LinearMap.linearIndependent_iff W.subtype
+          W.ker_subtype]
   have hw_finrank : ∀ {J : Set α}, J ⊆ E → LinearIndepOn K w J →
       Module.finrank K ↥(Submodule.span K (w '' J)) = J.ncard := fun {J} hJE hli ↦ by
     let _ : Fintype J := (M.set_finite J hJE).fintype
-    rw [show w '' J = Set.range (fun x : J ↦ w x.1) by ext; simp, finrank_span_eq_card hli,
+    rw [show w '' J = Set.range (fun x : J ↦ w x.val) by ext; simp, finrank_span_eq_card hli,
       ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
   let idx : Finset (Finset α) :=
     M.ground_finite.toFinset.powerset.filter fun S ↦ Submodule.span K (w '' (S : Set α)) < ⊤

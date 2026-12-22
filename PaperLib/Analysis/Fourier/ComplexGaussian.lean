@@ -32,6 +32,11 @@ the determinant square-root branch `MeasureTheory.complexDetSqrt` from
   specialization $A = i A_0$ with $A_0 \succ 0$ real symmetric.
 * `MeasureTheory.fourierInv_cexp_neg_four_pi_sq_I_mul_quadratic_mul_fourier`: explicit inverse
   Fourier oscillatory Gaussian convolution for Schwartz functions.
+
+## References
+
+* Nicola Garofalo, Alessandra Lunardi, *Schrödinger semigroups and the Hörmander hypoellipticity
+  condition*, arXiv:2406.04441 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,13 +106,13 @@ private noncomputable def mulVecMeasEquiv {m : ℕ} (W : Matrix (Fin m) (Fin m) 
 private lemma integral_comp_matrix_mulVec {m : ℕ} {W : Matrix (Fin m) (Fin m) ℝ}
     (hW : W.det ≠ 0) (f : (Fin m → ℝ) → ℂ) :
     ∫ y : Fin m → ℝ, f (W.mulVec y) = (|W.det|⁻¹ : ℝ) • ∫ x : Fin m → ℝ, f x := by
-  let L : (Fin m → ℝ) →ₗ[ℝ] (Fin m → ℝ) := Matrix.toLin' W
-  have hdet : LinearMap.det L = W.det := LinearMap.det_toLin' W
+  let L : (Fin m → ℝ) →ₗ[ℝ] (Fin m → ℝ) := Matrix.mulVecLin W
+  have hdet : LinearMap.det L = W.det := Matrix.det_mulVecLin W
   have hLdet : LinearMap.det L ≠ 0 := hdet ▸ hW
   have hmap : Measure.map (mulVecMeasEquiv W hW) (volume : Measure (Fin m → ℝ)) =
       ENNReal.ofReal |W.det⁻¹| • volume := by
     have hfun : (mulVecMeasEquiv W hW : (Fin m → ℝ) → (Fin m → ℝ)) = L := by
-      ext y i; simp [mulVecMeasEquiv, L, Matrix.toLin'_apply]
+      ext y i; simp [mulVecMeasEquiv, L]
     rw [hfun, Measure.map_linearMap_addHaar_pi_eq_smul_addHaar hLdet, hdet]
   have heq : ∫ x : Fin m → ℝ, f (mulVecMeasEquiv W hW x) =
       ∫ y : Fin m → ℝ, f y ∂Measure.map (mulVecMeasEquiv W hW) volume :=

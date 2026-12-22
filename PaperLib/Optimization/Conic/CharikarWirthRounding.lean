@@ -38,6 +38,8 @@ standard Lean axioms.
   doi:10.1109/FOCS.2004.39.
 * E. Räty, B. Sudakov, and I. Tomon, *Positive discrepancy, MaxCut, and eigenvalues of graphs*,
   Trans. Amer. Math. Soc. 379 (2026), 2111–2140.
+* Leyou Xu, Bo Zhou, *Positive discrepancy of graphs far from Turán graphs*, arXiv:2610.02681
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,59 +139,72 @@ private lemma integral_sq_gaussianReal_zero_one :
     simp [ProbabilityTheory.integral_id_gaussianReal]
   rw [ProbabilityTheory.variance_id_gaussianReal, hm] at hvar; simp at hvar; exact hvar.symm
 
-private lemma aemeasurable_dotProduct_stdGaussianPi {κ : Type*} [Fintype κ] (u : κ → ℝ) :
-    AEMeasurable (fun r : κ → ℝ ↦ dotProduct u r) (stdGaussianPi κ) :=
+private lemma continuous_dotProduct_ofLp {κ : Type*} [Fintype κ] (u : κ → ℝ) :
+    Continuous (fun r : EuclideanSpace ℝ κ ↦ dotProduct u r.ofLp) :=
   (show Continuous fun r : κ → ℝ ↦ dotProduct u r by
-    simp only [dotProduct]; fun_prop).measurable.aemeasurable
+    simp only [dotProduct]; fun_prop).comp (PiLp.continuous_ofLp 2 _)
 
-private lemma integrable_sq_dotProduct_stdGaussianPi {κ : Type*} [Fintype κ] {u : κ → ℝ}
+private lemma aemeasurable_dotProduct_stdGaussian {κ : Type*} [Fintype κ] (u : κ → ℝ) :
+    AEMeasurable (fun r : EuclideanSpace ℝ κ ↦ dotProduct u r.ofLp)
+      (stdGaussian (EuclideanSpace ℝ κ)) :=
+  (continuous_dotProduct_ofLp u).measurable.aemeasurable
+
+private lemma integrable_sq_dotProduct_stdGaussian {κ : Type*} [Fintype κ] {u : κ → ℝ}
     (hu : dotProduct u u = 1) :
-    Integrable (fun r : κ → ℝ ↦ (dotProduct u r) ^ 2) (stdGaussianPi κ) := by
+    Integrable (fun r : EuclideanSpace ℝ κ ↦ (dotProduct u r.ofLp) ^ 2)
+      (stdGaussian (EuclideanSpace ℝ κ)) := by
   have hint := (ProbabilityTheory.memLp_id_gaussianReal (μ := 0) (v := 1) 2).integrable_sq
-  rw [← stdGaussianPi_map_dotProduct hu] at hint
-  exact (integrable_map_measure (by fun_prop) (aemeasurable_dotProduct_stdGaussianPi u)).mp hint
+  rw [← stdGaussian_map_dotProduct hu] at hint
+  exact (integrable_map_measure (by fun_prop) (aemeasurable_dotProduct_stdGaussian u)).mp hint
 
-private lemma integral_sq_dotProduct_stdGaussianPi {κ : Type*} [Fintype κ] {u : κ → ℝ}
+private lemma integral_sq_dotProduct_stdGaussian {κ : Type*} [Fintype κ] {u : κ → ℝ}
     (hu : dotProduct u u = 1) :
-    ∫ r : κ → ℝ, (dotProduct u r) ^ 2 ∂(stdGaussianPi κ) = 1 := by
-  have hint := integral_map (aemeasurable_dotProduct_stdGaussianPi u) (by fun_prop)
+    ∫ r : EuclideanSpace ℝ κ, (dotProduct u r.ofLp) ^ 2
+      ∂(stdGaussian (EuclideanSpace ℝ κ)) = 1 := by
+  have hint := integral_map (aemeasurable_dotProduct_stdGaussian u) (by fun_prop)
     (f := fun x : ℝ ↦ x ^ 2)
-  rw [stdGaussianPi_map_dotProduct hu, integral_sq_gaussianReal_zero_one] at hint; exact hint.symm
+  rw [stdGaussian_map_dotProduct hu, integral_sq_gaussianReal_zero_one] at hint; exact hint.symm
 
-private lemma integrable_dotProduct_mul_stdGaussianPi {κ : Type*} [Fintype κ]
+private lemma integrable_dotProduct_mul_stdGaussian {κ : Type*} [Fintype κ]
     {u v : κ → ℝ} (hu : dotProduct u u = 1) (hv : dotProduct v v = 1) :
-    Integrable (fun r : κ → ℝ ↦ dotProduct u r * dotProduct v r) (stdGaussianPi κ) := by
-  refine ((integrable_sq_dotProduct_stdGaussianPi hu).add
-    (integrable_sq_dotProduct_stdGaussianPi hv)).mono'
-    (show Continuous fun r : κ → ℝ ↦ dotProduct u r * dotProduct v r by
-      simp only [dotProduct]; fun_prop).aestronglyMeasurable (ae_of_all _ fun r ↦ ?_)
-  change ‖dotProduct u r * dotProduct v r‖ ≤ (dotProduct u r) ^ 2 + (dotProduct v r) ^ 2
+    Integrable (fun r : EuclideanSpace ℝ κ ↦ dotProduct u r.ofLp * dotProduct v r.ofLp)
+      (stdGaussian (EuclideanSpace ℝ κ)) := by
+  refine ((integrable_sq_dotProduct_stdGaussian hu).add
+    (integrable_sq_dotProduct_stdGaussian hv)).mono'
+    ((continuous_dotProduct_ofLp u).mul (continuous_dotProduct_ofLp v)).aestronglyMeasurable
+    (ae_of_all _ fun r ↦ ?_)
+  change ‖dotProduct u r.ofLp * dotProduct v r.ofLp‖ ≤
+    (dotProduct u r.ofLp) ^ 2 + (dotProduct v r.ofLp) ^ 2
   rw [Real.norm_eq_abs, abs_mul]
-  nlinarith [sq_nonneg (|dotProduct u r| - |dotProduct v r|), sq_abs (dotProduct u r),
-    sq_abs (dotProduct v r)]
+  nlinarith [sq_nonneg (|dotProduct u r.ofLp| - |dotProduct v r.ofLp|),
+    sq_abs (dotProduct u r.ofLp), sq_abs (dotProduct v r.ofLp)]
 
-private lemma integral_dotProduct_mul_stdGaussianPi {κ : Type*} [Fintype κ]
+private lemma integral_dotProduct_mul_stdGaussian {κ : Type*} [Fintype κ]
     {u v : κ → ℝ} (hu : dotProduct u u = 1) (hv : dotProduct v v = 1) :
-    ∫ r : κ → ℝ, dotProduct u r * dotProduct v r ∂(stdGaussianPi κ) = dotProduct u v := by
+    ∫ r : EuclideanSpace ℝ κ, dotProduct u r.ofLp * dotProduct v r.ofLp
+      ∂(stdGaussian (EuclideanSpace ℝ κ)) = dotProduct u v := by
   set c : ℝ := dotProduct u v; let w : κ → ℝ := fun k ↦ v k - c * u k
   have horth_w : dotProduct u w = 0 := by
     simp only [dotProduct, w, mul_sub, Finset.sum_sub_distrib]
     rw [show ∑ k : κ, u k * (c * u k) = c * dotProduct u u by
       simp only [dotProduct, Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring,
       hu, mul_one]; exact sub_self c
-  have hdecomp : ∀ r : κ → ℝ, dotProduct u r * dotProduct v r =
-      c * (dotProduct u r) ^ 2 + dotProduct u r * dotProduct w r := fun r ↦ by
-    have hv_eq : dotProduct v r = c * dotProduct u r + dotProduct w r := by
+  have hdecomp : ∀ r : EuclideanSpace ℝ κ, dotProduct u r.ofLp * dotProduct v r.ofLp =
+      c * (dotProduct u r.ofLp) ^ 2 + dotProduct u r.ofLp * dotProduct w r.ofLp := fun r ↦ by
+    have hv_eq : dotProduct v r.ofLp = c * dotProduct u r.ofLp + dotProduct w r.ofLp := by
       simp only [dotProduct, w, sub_mul, Finset.sum_sub_distrib, Finset.mul_sum]
-      rw [Finset.sum_congr rfl fun k _ ↦ show c * (u k * r k) = c * u k * r k by ring]; ring
+      rw [Finset.sum_congr rfl fun k _ ↦ show c * (u k * r.ofLp k) = c * u k * r.ofLp k by ring]
+      ring
     rw [hv_eq]; ring
-  simp_rw [hdecomp]; have h1 := (integrable_sq_dotProduct_stdGaussianPi hu).const_mul c
-  have hcross_eq : ∫ r : κ → ℝ, dotProduct u r * dotProduct w r ∂(stdGaussianPi κ) = 0 := by
+  simp_rw [hdecomp]; have h1 := (integrable_sq_dotProduct_stdGaussian hu).const_mul c
+  have hcross_eq : ∫ r : EuclideanSpace ℝ κ, dotProduct u r.ofLp * dotProduct w r.ofLp
+      ∂(stdGaussian (EuclideanSpace ℝ κ)) = 0 := by
     by_cases hw0 : dotProduct w w = 0
     · have hw_zero : ∀ k : κ, w k = 0 := fun k ↦ sq_eq_zero_iff.mp (le_antisymm
         ((Finset.single_le_sum (fun i _ ↦ sq_nonneg (w i)) (Finset.mem_univ k)).trans_eq
           (by simpa [dotProduct, sq] using hw0)) (sq_nonneg (w k)))
-      simp [show ∀ r : κ → ℝ, dotProduct w r = 0 from fun r ↦ by simp [dotProduct, hw_zero]]
+      simp [show ∀ r : EuclideanSpace ℝ κ, dotProduct w r.ofLp = 0 from
+        fun r ↦ by simp [dotProduct, hw_zero]]
     · have hw_pos : 0 < dotProduct w w := lt_of_le_of_ne
         (by simpa [dotProduct, sq] using Finset.sum_nonneg fun k _ ↦ sq_nonneg (w k)) (Ne.symm hw0)
       let s : ℝ := √(dotProduct w w); have hs_pos : 0 < s := Real.sqrt_pos.mpr hw_pos
@@ -202,29 +217,33 @@ private lemma integral_dotProduct_mul_stdGaussianPi {κ : Type*} [Fintype κ]
         rw [show dotProduct u e₂ = s⁻¹ * dotProduct u w by
           simp only [dotProduct, e₂, Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring,
           horth_w, mul_zero]
-      have hint_pair : ∫ r : κ → ℝ, dotProduct u r * dotProduct e₂ r ∂(stdGaussianPi κ) = 0 := by
-        have hprod := integral_map ((aemeasurable_dotProduct_stdGaussianPi u).prodMk
-          (aemeasurable_dotProduct_stdGaussianPi e₂)) (f := fun p : ℝ × ℝ ↦ p.1 * p.2)
+      have hint_pair : ∫ r : EuclideanSpace ℝ κ, dotProduct u r.ofLp * dotProduct e₂ r.ofLp
+          ∂(stdGaussian (EuclideanSpace ℝ κ)) = 0 := by
+        have hprod := integral_map ((aemeasurable_dotProduct_stdGaussian u).prodMk
+          (aemeasurable_dotProduct_stdGaussian e₂)) (f := fun p : ℝ × ℝ ↦ p.1 * p.2)
           (continuous_fst.mul continuous_snd).aestronglyMeasurable
-        rw [stdGaussianPi_map_dotProduct_pair hu he₂ horth] at hprod
+        rw [stdGaussian_map_dotProduct_pair hu he₂ horth] at hprod
         have hsep := MeasureTheory.integral_prod_mul (μ := gaussianReal 0 1)
           (ν := gaussianReal 0 1) (fun x : ℝ ↦ x) (fun y : ℝ ↦ y)
         simp only [ProbabilityTheory.integral_id_gaussianReal, mul_zero] at hsep
         exact hprod.symm.trans hsep
-      have hw_scale : ∀ r : κ → ℝ,
-          dotProduct u r * dotProduct w r = s * (dotProduct u r * dotProduct e₂ r) := fun r ↦ by
-        have hw_e2 : dotProduct w r = s * dotProduct e₂ r := by
+      have hw_scale : ∀ r : EuclideanSpace ℝ κ,
+          dotProduct u r.ofLp * dotProduct w r.ofLp =
+            s * (dotProduct u r.ofLp * dotProduct e₂ r.ofLp) := fun r ↦ by
+        have hw_e2 : dotProduct w r.ofLp = s * dotProduct e₂ r.ofLp := by
           simp only [dotProduct, e₂, Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ ↦ ?_
-          calc w k * r k = (s * s⁻¹) * (w k * r k) := by rw [mul_inv_cancel₀ hs_pos.ne', one_mul]
-            _ = s * (s⁻¹ * w k * r k) := by ring
+          calc w k * r.ofLp k = (s * s⁻¹) * (w k * r.ofLp k) := by
+                rw [mul_inv_cancel₀ hs_pos.ne', one_mul]
+            _ = s * (s⁻¹ * w k * r.ofLp k) := by ring
         rw [hw_e2]; ring
       simp_rw [hw_scale, integral_const_mul, hint_pair, mul_zero]
-  have h2 : Integrable (fun r : κ → ℝ ↦ dotProduct u r * dotProduct w r) (stdGaussianPi κ) := by
-    rw [show (fun r : κ → ℝ ↦ dotProduct u r * dotProduct w r) =
-      fun r ↦ dotProduct u r * dotProduct v r -
-        c * (dotProduct u r) ^ 2 by ext r; linarith [hdecomp r]]
-    exact (integrable_dotProduct_mul_stdGaussianPi hu hv).sub h1
-  rw [integral_add h1 h2, integral_const_mul, integral_sq_dotProduct_stdGaussianPi hu, hcross_eq]
+  have h2 : Integrable (fun r : EuclideanSpace ℝ κ ↦ dotProduct u r.ofLp * dotProduct w r.ofLp)
+      (stdGaussian (EuclideanSpace ℝ κ)) := by
+    rw [show (fun r : EuclideanSpace ℝ κ ↦ dotProduct u r.ofLp * dotProduct w r.ofLp) =
+      fun r ↦ dotProduct u r.ofLp * dotProduct v r.ofLp -
+        c * (dotProduct u r.ofLp) ^ 2 by ext r; linarith [hdecomp r]]
+    exact (integrable_dotProduct_mul_stdGaussian hu hv).sub h1
+  rw [integral_add h1 h2, integral_const_mul, integral_sq_dotProduct_stdGaussian hu, hcross_eq]
   ring
 
 private def clampUnit (t : ℝ) : ℝ := max (-1) (min 1 t)
@@ -235,16 +254,19 @@ private lemma clampUnit_mem_Icc (t : ℝ) : clampUnit t ∈ Set.Icc (-1 : ℝ) 1
 private lemma abs_clampUnit_le_one (t : ℝ) : |clampUnit t| ≤ 1 := abs_le.mpr (clampUnit_mem_Icc t)
 
 private lemma integrable_clampUnit_mul {κ : Type*} [Fintype κ] (u v : κ → ℝ) (T : ℝ) :
-    Integrable (fun r : κ → ℝ ↦
-      clampUnit (dotProduct u r / T) * clampUnit (dotProduct v r / T)) (stdGaussianPi κ) := by
-  have hm : ∀ w : κ → ℝ, Measurable (fun r : κ → ℝ ↦ clampUnit (dotProduct w r / T)) := fun w ↦
-    (continuous_const.max (continuous_const.min ((show Continuous fun r : κ → ℝ ↦
-      dotProduct w r by simp only [dotProduct]; fun_prop).div_const T))).measurable
+    Integrable (fun r : EuclideanSpace ℝ κ ↦
+      clampUnit (dotProduct u r.ofLp / T) * clampUnit (dotProduct v r.ofLp / T))
+      (stdGaussian (EuclideanSpace ℝ κ)) := by
+  have hm : ∀ w : κ → ℝ,
+      Measurable (fun r : EuclideanSpace ℝ κ ↦ clampUnit (dotProduct w r.ofLp / T)) := fun w ↦
+    (continuous_const.max (continuous_const.min
+      ((continuous_dotProduct_ofLp w).div_const T))).measurable
   refine Integrable.of_bound ((hm u).mul (hm v)).aestronglyMeasurable 1 (ae_of_all _ fun r ↦ ?_)
   rw [Real.norm_eq_abs, abs_mul]
-  nlinarith [abs_nonneg (clampUnit (dotProduct u r / T)),
-    abs_nonneg (clampUnit (dotProduct v r / T)),
-    abs_clampUnit_le_one (dotProduct u r / T), abs_clampUnit_le_one (dotProduct v r / T)]
+  nlinarith [abs_nonneg (clampUnit (dotProduct u r.ofLp / T)),
+    abs_nonneg (clampUnit (dotProduct v r.ofLp / T)),
+    abs_clampUnit_le_one (dotProduct u r.ofLp / T),
+    abs_clampUnit_le_one (dotProduct v r.ofLp / T)]
 
 private lemma clampUnit_sub_sq_le {T x : ℝ} (hT : 1 ≤ T) :
     (clampUnit (x / T) - x / T) ^ 2 ≤ if T < |x| then x ^ 2 else 0 := by
@@ -273,12 +295,14 @@ private lemma clampUnit_sub_sq_le {T x : ℝ} (hT : 1 ≤ T) :
       simp only [clampUnit, min_eq_right hhi, max_eq_right hlo]
     simp [hcl]
 
-private lemma integrable_tail_sq_dotProduct_stdGaussianPi {κ : Type*} [Fintype κ] {u : κ → ℝ}
+private lemma integrable_tail_sq_dotProduct_stdGaussian {κ : Type*} [Fintype κ] {u : κ → ℝ}
     (hu : dotProduct u u = 1) (T : ℝ) :
-    Integrable (fun r : κ → ℝ ↦ if T < |dotProduct u r| then (dotProduct u r) ^ 2 else 0)
-      (stdGaussianPi κ) := by
-  refine (integrable_sq_dotProduct_stdGaussianPi hu).mono' ?_ (ae_of_all _ fun r ↦ ?_)
-  · have hcont : Continuous (fun r : κ → ℝ ↦ dotProduct u r) := by simp only [dotProduct]; fun_prop
+    Integrable
+      (fun r : EuclideanSpace ℝ κ ↦
+        if T < |dotProduct u r.ofLp| then (dotProduct u r.ofLp) ^ 2 else 0)
+      (stdGaussian (EuclideanSpace ℝ κ)) := by
+  refine (integrable_sq_dotProduct_stdGaussian hu).mono' ?_ (ae_of_all _ fun r ↦ ?_)
+  · have hcont := continuous_dotProduct_ofLp u
     exact (Measurable.ite (measurableSet_lt measurable_const
       (continuous_abs.measurable.comp hcont.measurable))
       (hcont.measurable.pow_const 2) measurable_const).aestronglyMeasurable
@@ -288,13 +312,14 @@ private lemma integrable_tail_sq_dotProduct_stdGaussianPi {κ : Type*} [Fintype 
 
 private lemma integral_tail_sq_dotProduct_le {κ : Type*} [Fintype κ] {u : κ → ℝ}
     (hu : dotProduct u u = 1) {T : ℝ} (hT : 1 ≤ T) :
-    ∫ r : κ → ℝ, (if T < |dotProduct u r| then (dotProduct u r) ^ 2 else 0) ∂(stdGaussianPi κ) ≤
+    ∫ r : EuclideanSpace ℝ κ, (if T < |dotProduct u r.ofLp| then (dotProduct u r.ofLp) ^ 2 else 0)
+      ∂(stdGaussian (EuclideanSpace ℝ κ)) ≤
       (T ^ 2 + 2 * T + 2) * Real.exp (-T ^ 2 / 2) := by
   have hf_meas : Measurable (fun x : ℝ ↦ if T < |x| then x ^ 2 else 0) :=
     Measurable.ite (measurableSet_lt measurable_const continuous_abs.measurable)
       (measurable_id.pow_const 2) measurable_const
-  have hint := integral_map (aemeasurable_dotProduct_stdGaussianPi u) hf_meas.aestronglyMeasurable
-  rw [stdGaussianPi_map_dotProduct hu] at hint
+  have hint := integral_map (aemeasurable_dotProduct_stdGaussian u) hf_meas.aestronglyMeasurable
+  rw [stdGaussian_map_dotProduct hu] at hint
   exact hint.symm.le.trans (gaussianReal_tail_sq_le hT)
 
 private lemma abs_mul_le_weighted_sq {c : ℝ} (hc : 0 < c) (a b : ℝ) :
@@ -322,53 +347,61 @@ private lemma log_tail_poly_le {n : ℝ} (hn : 2 ≤ n) :
     have h85 : 85 * n ≤ n ^ 8 := (mul_le_mul_of_nonneg_right hn7 hn_pos.le).trans_eq (by ring)
     linarith
   have harg : -T ^ 2 / 2 = -(((14 : ℕ) : ℝ) * Real.log n) := by rw [hT_sq]; norm_num; ring
-  rw [harg, Real.exp_neg, Real.exp_nat_mul, Real.exp_log hn_pos]
+  rw [harg, Real.exp_neg, Real.exp_natCast_mul, Real.exp_log hn_pos]
   exact ⟨hT, (mul_le_mul_of_nonneg_right hpoly (by positivity)).trans_eq (by field_simp)⟩
 
 private lemma abs_integral_clampUnit_mul_sub_le {κ : Type*} [Fintype κ] {u v : κ → ℝ}
     (hu : dotProduct u u = 1) (hv : dotProduct v v = 1) {n : ℝ} (hn : 2 ≤ n) :
     let T := √(28 * Real.log n)
-    |∫ r : κ → ℝ, clampUnit (dotProduct u r / T) * clampUnit (dotProduct v r / T)
-      ∂(stdGaussianPi κ) - dotProduct u v / T ^ 2| ≤ 2 * (n ^ 3)⁻¹ := by
+    |∫ r : EuclideanSpace ℝ κ, clampUnit (dotProduct u r.ofLp / T) *
+      clampUnit (dotProduct v r.ofLp / T) ∂(stdGaussian (EuclideanSpace ℝ κ)) -
+      dotProduct u v / T ^ 2| ≤ 2 * (n ^ 3)⁻¹ := by
   intro T; have hn_pos : 0 < n := by positivity
   obtain ⟨hT, htail_n⟩ := log_tail_poly_le hn
-  let a : (κ → ℝ) → ℝ := fun r ↦ clampUnit (dotProduct u r / T)
-  let b : (κ → ℝ) → ℝ := fun r ↦ clampUnit (dotProduct v r / T)
-  let a₀ : (κ → ℝ) → ℝ := fun r ↦ dotProduct u r / T
-  let b₀ : (κ → ℝ) → ℝ := fun r ↦ dotProduct v r / T
+  let a : EuclideanSpace ℝ κ → ℝ := fun r ↦ clampUnit (dotProduct u r.ofLp / T)
+  let b : EuclideanSpace ℝ κ → ℝ := fun r ↦ clampUnit (dotProduct v r.ofLp / T)
+  let a₀ : EuclideanSpace ℝ κ → ℝ := fun r ↦ dotProduct u r.ofLp / T
+  let b₀ : EuclideanSpace ℝ κ → ℝ := fun r ↦ dotProduct v r.ofLp / T
   have hab_int := integrable_clampUnit_mul u v T
-  have ha0b0_pt : (fun r : κ → ℝ ↦ a₀ r * b₀ r) =
-      fun r ↦ (T ^ 2)⁻¹ * (dotProduct u r * dotProduct v r) := by ext r; simp only [a₀, b₀]; ring
-  have ha0b0_int : Integrable (fun r : κ → ℝ ↦ a₀ r * b₀ r) (stdGaussianPi κ) := by
-    rw [ha0b0_pt]; exact (integrable_dotProduct_mul_stdGaussianPi hu hv).const_mul _
-  have ha0b0_exp : ∫ r : κ → ℝ, a₀ r * b₀ r ∂(stdGaussianPi κ) = dotProduct u v / T ^ 2 := by
-    rw [ha0b0_pt, integral_const_mul, integral_dotProduct_mul_stdGaussianPi hu hv]; ring
+  have ha0b0_pt : (fun r : EuclideanSpace ℝ κ ↦ a₀ r * b₀ r) =
+      fun r ↦ (T ^ 2)⁻¹ * (dotProduct u r.ofLp * dotProduct v r.ofLp) := by
+    ext r; simp only [a₀, b₀]; ring
+  have ha0b0_int : Integrable (fun r : EuclideanSpace ℝ κ ↦ a₀ r * b₀ r)
+      (stdGaussian (EuclideanSpace ℝ κ)) := by
+    rw [ha0b0_pt]; exact (integrable_dotProduct_mul_stdGaussian hu hv).const_mul _
+  have ha0b0_exp : ∫ r : EuclideanSpace ℝ κ, a₀ r * b₀ r ∂(stdGaussian (EuclideanSpace ℝ κ)) =
+      dotProduct u v / T ^ 2 := by
+    rw [ha0b0_pt, integral_const_mul, integral_dotProduct_mul_stdGaussian hu hv]; ring
   rw [← ha0b0_exp, ← integral_sub hab_int ha0b0_int]
-  let tailU : (κ → ℝ) → ℝ := fun r ↦ if T < |dotProduct u r| then (dotProduct u r) ^ 2 else 0
-  let tailV : (κ → ℝ) → ℝ := fun r ↦ if T < |dotProduct v r| then (dotProduct v r) ^ 2 else 0
-  let bound : (κ → ℝ) → ℝ := fun r ↦
+  let tailU : EuclideanSpace ℝ κ → ℝ :=
+    fun r ↦ if T < |dotProduct u r.ofLp| then (dotProduct u r.ofLp) ^ 2 else 0
+  let tailV : EuclideanSpace ℝ κ → ℝ :=
+    fun r ↦ if T < |dotProduct v r.ofLp| then (dotProduct v r.ofLp) ^ 2 else 0
+  let bound : EuclideanSpace ℝ κ → ℝ := fun r ↦
     ((n ^ 3 / 2) * tailU r + (2 * n ^ 3)⁻¹) + ((n ^ 3 / 2) * tailV r + (2 * n ^ 3)⁻¹ * (a₀ r) ^ 2)
-  have htu_int := integrable_tail_sq_dotProduct_stdGaussianPi hu T
-  have htv_int := integrable_tail_sq_dotProduct_stdGaussianPi hv T
-  have ha0_sq_pt : (fun r : κ → ℝ ↦ (a₀ r) ^ 2) = fun r ↦ (T ^ 2)⁻¹ * (dotProduct u r) ^ 2 := by
+  have htu_int := integrable_tail_sq_dotProduct_stdGaussian hu T
+  have htv_int := integrable_tail_sq_dotProduct_stdGaussian hv T
+  have ha0_sq_pt : (fun r : EuclideanSpace ℝ κ ↦ (a₀ r) ^ 2) =
+      fun r ↦ (T ^ 2)⁻¹ * (dotProduct u r.ofLp) ^ 2 := by
     ext r; simp only [a₀]; ring
-  have ha0_sq_int : Integrable (fun r : κ → ℝ ↦ (a₀ r) ^ 2) (stdGaussianPi κ) := by
-    rw [ha0_sq_pt]; exact (integrable_sq_dotProduct_stdGaussianPi hu).const_mul _
-  have hbound_int : Integrable bound (stdGaussianPi κ) :=
+  have ha0_sq_int : Integrable (fun r : EuclideanSpace ℝ κ ↦ (a₀ r) ^ 2)
+      (stdGaussian (EuclideanSpace ℝ κ)) := by
+    rw [ha0_sq_pt]; exact (integrable_sq_dotProduct_stdGaussian hu).const_mul _
+  have hbound_int : Integrable bound (stdGaussian (EuclideanSpace ℝ κ)) :=
     ((htu_int.const_mul _).add (integrable_const _)).add
       ((htv_int.const_mul _).add (ha0_sq_int.const_mul _))
-  have hpt_le : ∀ r : κ → ℝ, |a r * b r - a₀ r * b₀ r| ≤ bound r := fun r ↦ by
+  have hpt_le : ∀ r : EuclideanSpace ℝ κ, |a r * b r - a₀ r * b₀ r| ≤ bound r := fun r ↦ by
     have hn3 : 0 < n ^ 3 := by positivity
     have h1 := abs_mul_le_weighted_sq hn3 (a r - a₀ r) (b r)
     have h2 : |a₀ r * (b r - b₀ r)| ≤
         (n ^ 3 / 2) * (b r - b₀ r) ^ 2 + (2 * n ^ 3)⁻¹ * (a₀ r) ^ 2 := by
       rw [mul_comm]; exact abs_mul_le_weighted_sq hn3 _ _
     have hsplit : a r * b r - a₀ r * b₀ r = (a r - a₀ r) * b r + a₀ r * (b r - b₀ r) := by ring
-    have hb1 : |b r| ≤ 1 := abs_clampUnit_le_one (dotProduct v r / T)
+    have hb1 : |b r| ≤ 1 := abs_clampUnit_le_one (dotProduct v r.ofLp / T)
     have hbsq : (b r) ^ 2 ≤ 1 := by nlinarith [abs_nonneg (b r), sq_abs (b r)]
-    have h1w := mul_le_mul_of_nonneg_left (clampUnit_sub_sq_le hT (x := dotProduct u r))
+    have h1w := mul_le_mul_of_nonneg_left (clampUnit_sub_sq_le hT (x := dotProduct u r.ofLp))
       (by positivity : 0 ≤ n ^ 3 / 2)
-    have h2w := mul_le_mul_of_nonneg_left (clampUnit_sub_sq_le hT (x := dotProduct v r))
+    have h2w := mul_le_mul_of_nonneg_left (clampUnit_sub_sq_le hT (x := dotProduct v r.ofLp))
       (by positivity : 0 ≤ n ^ 3 / 2)
     have hbw : (2 * n ^ 3)⁻¹ * (b r) ^ 2 ≤ (2 * n ^ 3)⁻¹ := by
       simpa using mul_le_mul_of_nonneg_left hbsq (by positivity : 0 ≤ (2 * n ^ 3)⁻¹)
@@ -377,23 +410,30 @@ private lemma abs_integral_clampUnit_mul_sub_le {κ : Type*} [Fintype κ] {u v :
       _ ≤ ((n ^ 3 / 2) * (a r - a₀ r) ^ 2 + (2 * n ^ 3)⁻¹ * (b r) ^ 2) +
           ((n ^ 3 / 2) * (b r - b₀ r) ^ 2 + (2 * n ^ 3)⁻¹ * (a₀ r) ^ 2) := add_le_add h1 h2
       _ ≤ bound r := by dsimp only [bound]; linarith
-  have ha0_sq_val : ∫ r : κ → ℝ, (a₀ r) ^ 2 ∂(stdGaussianPi κ) ≤ 1 := by
-    rw [ha0_sq_pt, integral_const_mul, integral_sq_dotProduct_stdGaussianPi hu, mul_one]
+  have ha0_sq_val :
+      ∫ r : EuclideanSpace ℝ κ, (a₀ r) ^ 2 ∂(stdGaussian (EuclideanSpace ℝ κ)) ≤ 1 := by
+    rw [ha0_sq_pt, integral_const_mul, integral_sq_dotProduct_stdGaussian hu, mul_one]
     exact inv_le_one_of_one_le₀ (by nlinarith)
   have hint_le := integral_mono (hab_int.sub ha0b0_int).abs hbound_int hpt_le
-  have hlhs : ∫ r : κ → ℝ, (n ^ 3 / 2) * tailU r + (2 * n ^ 3)⁻¹ ∂(stdGaussianPi κ) =
-      (n ^ 3 / 2) * ∫ r : κ → ℝ, tailU r ∂(stdGaussianPi κ) + (2 * n ^ 3)⁻¹ := by
+  have hlhs : ∫ r : EuclideanSpace ℝ κ, (n ^ 3 / 2) * tailU r + (2 * n ^ 3)⁻¹
+      ∂(stdGaussian (EuclideanSpace ℝ κ)) =
+      (n ^ 3 / 2) * ∫ r : EuclideanSpace ℝ κ, tailU r ∂(stdGaussian (EuclideanSpace ℝ κ)) +
+        (2 * n ^ 3)⁻¹ := by
     rw [integral_add (htu_int.const_mul _) (integrable_const _), integral_const_mul,
       integral_const, probReal_univ, one_smul]
-  have hrhs : ∫ r : κ → ℝ, (n ^ 3 / 2) * tailV r + (2 * n ^ 3)⁻¹ * (a₀ r) ^ 2
-      ∂(stdGaussianPi κ) = (n ^ 3 / 2) * ∫ r : κ → ℝ, tailV r ∂(stdGaussianPi κ) +
-      (2 * n ^ 3)⁻¹ * ∫ r : κ → ℝ, (a₀ r) ^ 2 ∂(stdGaussianPi κ) := by
+  have hrhs : ∫ r : EuclideanSpace ℝ κ, (n ^ 3 / 2) * tailV r + (2 * n ^ 3)⁻¹ * (a₀ r) ^ 2
+      ∂(stdGaussian (EuclideanSpace ℝ κ)) =
+      (n ^ 3 / 2) * ∫ r : EuclideanSpace ℝ κ, tailV r ∂(stdGaussian (EuclideanSpace ℝ κ)) +
+      (2 * n ^ 3)⁻¹ * ∫ r : EuclideanSpace ℝ κ, (a₀ r) ^ 2
+        ∂(stdGaussian (EuclideanSpace ℝ κ)) := by
     rw [integral_add (htv_int.const_mul _) (ha0_sq_int.const_mul _), integral_const_mul,
       integral_const_mul]
-  have hlin : ∫ r : κ → ℝ, bound r ∂(stdGaussianPi κ) =
-      ((n ^ 3 / 2) * ∫ r : κ → ℝ, tailU r ∂(stdGaussianPi κ) + (2 * n ^ 3)⁻¹) +
-        ((n ^ 3 / 2) * ∫ r : κ → ℝ, tailV r ∂(stdGaussianPi κ) +
-          (2 * n ^ 3)⁻¹ * ∫ r : κ → ℝ, (a₀ r) ^ 2 ∂(stdGaussianPi κ)) :=
+  have hlin : ∫ r : EuclideanSpace ℝ κ, bound r ∂(stdGaussian (EuclideanSpace ℝ κ)) =
+      ((n ^ 3 / 2) * ∫ r : EuclideanSpace ℝ κ, tailU r ∂(stdGaussian (EuclideanSpace ℝ κ)) +
+          (2 * n ^ 3)⁻¹) +
+        ((n ^ 3 / 2) * ∫ r : EuclideanSpace ℝ κ, tailV r ∂(stdGaussian (EuclideanSpace ℝ κ)) +
+          (2 * n ^ 3)⁻¹ * ∫ r : EuclideanSpace ℝ κ, (a₀ r) ^ 2
+            ∂(stdGaussian (EuclideanSpace ℝ κ))) :=
     (integral_add (f := fun r ↦ (n ^ 3 / 2) * tailU r + (2 * n ^ 3)⁻¹)
       (g := fun r ↦ (n ^ 3 / 2) * tailV r + (2 * n ^ 3)⁻¹ * (a₀ r) ^ 2)
       ((htu_int.const_mul _).add (integrable_const _))
@@ -503,44 +543,47 @@ theorem trace_mul_le_of_posSemidef_diag_eq_one {ι : Type*} [Fintype ι]
   have hu_dot : ∀ i j : ι, dotProduct (u i) (u j) = X i j := fun i j ↦ by
     rw [hA_tr]; simp [u, Matrix.mul_apply, dotProduct]
   have hu_unit : ∀ i : ι, dotProduct (u i) (u i) = 1 := fun i ↦ (hu_dot i i).trans (hdiagX i)
-  let y : (ι → ℝ) → (ι → ℝ) := fun r i ↦ clampUnit (dotProduct (u i) r / T)
+  let μ := stdGaussian (EuclideanSpace ℝ ι)
+  let y : EuclideanSpace ℝ ι → (ι → ℝ) := fun r i ↦ clampUnit (dotProduct (u i) r.ofLp / T)
   have hy_pair_int : ∀ i j : ι,
-      Integrable (fun r : ι → ℝ ↦ y r i * y r j) (stdGaussianPi ι) :=
+      Integrable (fun r : EuclideanSpace ℝ ι ↦ y r i * y r j) μ :=
     fun i j ↦ integrable_clampUnit_mul (u i) (u j) T
-  have hquad_pt : (fun r : ι → ℝ ↦ y r ⬝ᵥ (W *ᵥ y r)) =
-      fun r ↦ ∑ i : ι, ∑ j : ι, W i j * (y r i * y r j) := funext fun r ↦ quad_dotProduct_eq_sum W _
-  have hquad_int : Integrable (fun r : ι → ℝ ↦ y r ⬝ᵥ (W *ᵥ y r)) (stdGaussianPi ι) := by
+  have hquad_pt : (fun r : EuclideanSpace ℝ ι ↦ y r ⬝ᵥ (W *ᵥ y r)) =
+      fun r ↦ ∑ i : ι, ∑ j : ι, W i j * (y r i * y r j) :=
+    funext fun r ↦ quad_dotProduct_eq_sum W _
+  have hquad_int : Integrable (fun r : EuclideanSpace ℝ ι ↦ y r ⬝ᵥ (W *ᵥ y r)) μ := by
     rw [hquad_pt]; exact integrable_finsetSum _ fun i _ ↦
       integrable_finsetSum _ fun j _ ↦ (hy_pair_int i j).const_mul (W i j)
-  have hquad_exp : ∫ r : ι → ℝ, y r ⬝ᵥ (W *ᵥ y r) ∂(stdGaussianPi ι) =
-      ∑ i : ι, ∑ j : ι, W i j * ∫ r : ι → ℝ, y r i * y r j ∂(stdGaussianPi ι) := by
+  have hquad_exp : ∫ r : EuclideanSpace ℝ ι, y r ⬝ᵥ (W *ᵥ y r) ∂μ =
+      ∑ i : ι, ∑ j : ι, W i j * ∫ r : EuclideanSpace ℝ ι, y r i * y r j ∂μ := by
     rw [hquad_pt, integral_finsetSum _ fun i _ ↦
       integrable_finsetSum _ fun j _ ↦ (hy_pair_int i j).const_mul (W i j)]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [integral_finsetSum _ fun j _ ↦ (hy_pair_int i j).const_mul (W i j)]
     exact Finset.sum_congr rfl fun j _ ↦ integral_const_mul (W i j) _
-  have hquad_le_B : ∫ r : ι → ℝ, y r ⬝ᵥ (W *ᵥ y r) ∂(stdGaussianPi ι) ≤ B :=
+  have hquad_le_B : ∫ r : EuclideanSpace ℝ ι, y r ⬝ᵥ (W *ᵥ y r) ∂μ ≤ B :=
     (integral_mono hquad_int (integrable_const B) fun r ↦
       dotProduct_mulVec_le_of_mem_Icc_zeroDiag hdiagW hcut fun i ↦ clampUnit_mem_Icc _).trans_eq
-      (by simp)
+      (by simp [μ])
   have htrace_eq : (Wᵀ * X).trace / T ^ 2 = ∑ i : ι, ∑ j : ι, W i j * (X i j / T ^ 2) := by
     rw [show (Wᵀ * X).trace = ∑ i : ι, ∑ j : ι, W i j * X i j by
       simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.transpose_apply]
       rw [Finset.sum_comm], Finset.sum_div]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Finset.sum_div]; exact Finset.sum_congr rfl fun j _ ↦ by ring
-  have hgap : |(Wᵀ * X).trace / T ^ 2 - ∫ r : ι → ℝ, y r ⬝ᵥ (W *ᵥ y r) ∂(stdGaussianPi ι)| ≤ 2 := by
+  have hgap : |(Wᵀ * X).trace / T ^ 2 - ∫ r : EuclideanSpace ℝ ι, y r ⬝ᵥ (W *ᵥ y r) ∂μ| ≤ 2 := by
     rw [htrace_eq, hquad_exp, show (∑ i : ι, ∑ j : ι, W i j * (X i j / T ^ 2)) -
-        ∑ i : ι, ∑ j : ι, W i j * ∫ r : ι → ℝ, y r i * y r j ∂(stdGaussianPi ι) =
-        ∑ i : ι, ∑ j : ι, W i j * (X i j / T ^ 2 - ∫ r : ι → ℝ, y r i * y r j ∂(stdGaussianPi ι)) by
+        ∑ i : ι, ∑ j : ι, W i j * ∫ r : EuclideanSpace ℝ ι, y r i * y r j ∂μ =
+        ∑ i : ι, ∑ j : ι,
+          W i j * (X i j / T ^ 2 - ∫ r : EuclideanSpace ℝ ι, y r i * y r j ∂μ) by
       rw [← Finset.sum_sub_distrib]; refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [← Finset.sum_sub_distrib]; exact Finset.sum_congr rfl fun j _ ↦ by ring]
-    calc |∑ i : ι, ∑ j : ι, W i j * (X i j / T ^ 2 - ∫ r : ι → ℝ, y r i * y r j ∂(stdGaussianPi ι))|
-      _ ≤ ∑ i : ι, |∑ j : ι, W i j * (X i j / T ^ 2 - ∫ r : ι →
-        ℝ, y r i * y r j ∂(stdGaussianPi ι))| :=
+    calc |∑ i : ι, ∑ j : ι, W i j * (X i j / T ^ 2 - ∫ r : EuclideanSpace ℝ ι, y r i * y r j ∂μ)|
+      _ ≤ ∑ i : ι, |∑ j : ι,
+            W i j * (X i j / T ^ 2 - ∫ r : EuclideanSpace ℝ ι, y r i * y r j ∂μ)| :=
           Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ i : ι, ∑ j : ι, |W i j * (X i j / T ^ 2 - ∫ r : ι →
-        ℝ, y r i * y r j ∂(stdGaussianPi ι))| :=
+      _ ≤ ∑ i : ι, ∑ j : ι,
+            |W i j * (X i j / T ^ 2 - ∫ r : EuclideanSpace ℝ ι, y r i * y r j ∂μ)| :=
           Finset.sum_le_sum fun i _ ↦ Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ i : ι, ∑ j : ι, 1 * (2 * (n ^ 3)⁻¹) := by
           refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ ?_

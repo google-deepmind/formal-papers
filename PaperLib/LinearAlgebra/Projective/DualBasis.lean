@@ -1,6 +1,11 @@
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Idempotent
+public import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
+public import TauCeti.LinearAlgebra.Matrix.Idempotent.Conjugacy
+public import TauCeti.LinearAlgebra.Matrix.Idempotent.Elementary
+public import TauCeti.LinearAlgebra.Matrix.Idempotent.Equivalence
+public import TauCeti.LinearAlgebra.Matrix.Idempotent.Monoid
+public import TauCeti.LinearAlgebra.Matrix.Idempotent.RightRange
 
 /-!
 # Projective Dual Bases and Idempotent Gram Matrices
@@ -30,8 +35,7 @@ to `G = 1` precisely when `vec` is left `R`-linearly independent.
 * `Module.ProjectiveDualBasis.isIdempotentElem_gramMatrix`,
   `Module.ProjectiveDualBasis.gramMatrix_eq_one_iff_linearIndependent`,
   `Module.ProjectiveDualBasis.basisOfGramMatrixEqOne`,
-  `Module.ProjectiveDualBasis.ofIdempotentMatrix`,
-  `IsIdempotentElem.projective_range_vecMulLinear`, `IsIdempotentElem.finite_range_vecMulLinear`,
+  `Module.ProjectiveDualBasis.ofIdempotentMatrix`, `IsIdempotentElem.finite_range_vecMulLinear`,
   `Module.ProjectiveDualBasis.equivRangeGramMatrix`: idempotent Gram matrix calculus and row-space
   correspondence on `LinearMap.range E.vecMulLinear`.
 * `IsIdempotentElem.not_free_span_singleton`,
@@ -92,10 +96,11 @@ theorem finsum_repr_smul (p : P) : ∑ᶠ i, b.repr p i • b.vec i = p := by
 
 /-- The `i`-th coordinate functional `f_i : P →ₗ[R] R` of a projective dual basis, defined by
 `b.coord i p = b.repr p i`. -/
-noncomputable def coord (i : ι) : P →ₗ[R] R := Finsupp.lapply i ∘ₗ b.repr
+noncomputable def coord (i : ι) : P →ₗ[R] R := FunLike.evalLinearMap R (ι →₀ R) i ∘ₗ b.repr
 
 /-- Definitional unfolding of `b.coord i`. -/
-theorem coord_def (i : ι) : b.coord i = Finsupp.lapply i ∘ₗ b.repr := by rw [coord]
+theorem coord_def (i : ι) :
+    b.coord i = FunLike.evalLinearMap R (ι →₀ R) i ∘ₗ b.repr := by rw [coord]
 
 /-- Pointwise evaluation of `b.coord i` at `p : P` gives `b.repr p i`. -/
 @[simp, grind =]
@@ -241,10 +246,10 @@ noncomputable def ofCoord (vec : ι → P) (coord : ι → (P →ₗ[R] R))
   repr :=
     { toFun := fun p ↦ Finsupp.ofSupportFinite (fun i ↦ coord i p) (hfin p)
       map_add' := fun p q ↦ Finsupp.ext fun i ↦ by
-        rw [Finsupp.add_apply, congrFun Finsupp.ofSupportFinite_coe i,
+        rw [add_apply, congrFun Finsupp.ofSupportFinite_coe i,
           congrFun Finsupp.ofSupportFinite_coe i, congrFun Finsupp.ofSupportFinite_coe i, map_add]
       map_smul' := fun r p ↦ Finsupp.ext fun i ↦ by
-        rw [RingHom.id_apply, Finsupp.smul_apply, congrFun Finsupp.ofSupportFinite_coe i,
+        rw [RingHom.id_apply, smul_apply, congrFun Finsupp.ofSupportFinite_coe i,
           congrFun Finsupp.ofSupportFinite_coe i, map_smul] }
   sum_repr p := by
     change (Finsupp.ofSupportFinite (fun i ↦ coord i p) (hfin p)).sum (fun i r ↦ r • vec i) = p
@@ -573,7 +578,8 @@ theorem ofBasis_idempotent (b : Module.Basis ι R P) : (ofBasis b).idempotent = 
 /-- The Gram matrix of `ofBasis b` is the identity matrix `1`. -/
 @[simp, grind =]
 theorem ofBasis_gramMatrix [DecidableEq ι] (b : Module.Basis ι R P) :
-    (ofBasis b).gramMatrix = 1 := by ext i j; simp [Matrix.one_apply, Finsupp.single_apply]
+    (ofBasis b).gramMatrix = 1 := by
+  ext i j; simp [Matrix.one_apply, Finsupp.single_apply, eq_comm]
 
 end Operations
 
@@ -752,7 +758,7 @@ private lemma repr_retraction_eq_self_of_gramMatrix_eq_one [DecidableEq ι]
     (b : ProjectiveDualBasis ι R P) (hG : b.gramMatrix = 1) (c : ι →₀ R) :
     b.repr (b.retraction c) = c := by
   have hsingle : ∀ i, b.repr (b.vec i) = Finsupp.single i 1 := fun i ↦ Finsupp.ext fun j ↦ by
-    simpa [Matrix.one_apply, Finsupp.single_apply] using congrFun (congrFun hG i) j
+    simpa [Matrix.one_apply, Finsupp.single_apply, eq_comm] using congrFun (congrFun hG i) j
   induction c using Finsupp.induction_linear with
   | zero => simp
   | add f g hf hg => rw [map_add, map_add, hf, hg]
@@ -768,7 +774,7 @@ theorem gramMatrix_eq_one_iff_linearIndependent [DecidableEq ι] (b : Projective
       repr_retraction_eq_self_of_gramMatrix_eq_one b hG c₂]
   · ext i j
     have hvec : b.retraction (b.repr (b.vec i)) = b.retraction (Finsupp.single i 1) := by simp
-    simpa [Matrix.one_apply, Finsupp.single_apply] using DFunLike.congr_fun (hinj hvec) j
+    simpa [Matrix.one_apply, Finsupp.single_apply, eq_comm] using DFunLike.congr_fun (hinj hvec) j
 
 /-- When `b.gramMatrix = 1`, the generating family `b.vec` forms a free `R`-basis of `P` with
 coordinate representation `b.repr`. -/
@@ -828,12 +834,6 @@ theorem gramMatrix_ofIdempotentMatrix [Fintype ι] (E : Matrix ι ι R) (hE : Is
     (ofIdempotentMatrix E hE).gramMatrix = E := by ext i j; simp
 
 /-- The row-space image `LinearMap.range E.vecMulLinear` of an idempotent matrix `E` over a
-`Fintype` index set `ι` is a projective left `R`-module. -/
-theorem _root_.IsIdempotentElem.projective_range_vecMulLinear [Fintype ι] {E : Matrix ι ι R}
-    (hE : IsIdempotentElem E) : Module.Projective R (LinearMap.range E.vecMulLinear) :=
-  (ofIdempotentMatrix E hE).projective
-
-/-- The row-space image `LinearMap.range E.vecMulLinear` of an idempotent matrix `E` over a
 `Fintype` index set `ι` is a finitely generated left `R`-module. -/
 theorem _root_.IsIdempotentElem.finite_range_vecMulLinear [Fintype ι] {E : Matrix ι ι R}
     (hE : IsIdempotentElem E) : Module.Finite R (LinearMap.range E.vecMulLinear) :=
@@ -860,7 +860,7 @@ noncomputable def equivRangeGramMatrix [Fintype ι] (b : ProjectiveDualBasis ι 
   right_inv v := by
     ext j
     change b.coord j (∑ i, (v : ι → R) i • b.vec i) = (v : ι → R) j
-    rw [b.coord_sum_smul, b.isIdempotentElem_gramMatrix.mem_range_vecMulLinear_iff.mp v.2]
+    rw [b.coord_sum_smul, b.isIdempotentElem_gramMatrix.mem_range_vecMulLinear_iff.mp v.property]
 
 /-- Coercing `b.equivRangeGramMatrix p` to `ι → R` returns `fun j ↦ b.coord j p`. -/
 @[simp, grind =]
@@ -888,7 +888,7 @@ theorem map_equivRangeGramMatrix [Fintype ι] (b : ProjectiveDualBasis ι R P) :
       ofIdempotentMatrix b.gramMatrix b.isIdempotentElem_gramMatrix := by
   ext i j
   · simp
-  · have hv := b.isIdempotentElem_gramMatrix.mem_range_vecMulLinear_iff.mp i.2
+  · have hv := b.isIdempotentElem_gramMatrix.mem_range_vecMulLinear_iff.mp i.property
     have hcoord := b.coord_sum_smul (i : ι → R) j
     rw [hv] at hcoord
     rw [map_repr, equivRangeGramMatrix_symm_apply, ← b.coord_apply, hcoord,

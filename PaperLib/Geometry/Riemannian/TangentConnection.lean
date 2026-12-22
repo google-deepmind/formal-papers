@@ -57,6 +57,11 @@ All public declarations live in `Manifold`:
 - `horizontalLift_model_space_apply`, `fromTangentSpace_horizontalGradient_model_space`,
   `fromTangentSpace_verticalGradient_model_space`: flat Euclidean horizontal lift and
   slice-gradient formulas.
+
+## References
+
+* Weiyang Li, Fanheng Xu, *Interior gradient estimates for mean curvature equations on
+  Riemannian manifolds*, arXiv:2610.24745 (2026) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -76,16 +81,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The **slit tangent bundle** `TM \ 0_M` of a manifold `M`, consisting of all tangent bundle
 elements with nonzero fibre vector. -/
-def slitTangentBundle : Set (TangentBundle I M) := {v : TangentBundle I M | v.2 ≠ 0}
+def slitTangentBundle : Set (TangentBundle I M) := {v : TangentBundle I M | v.snd ≠ 0}
 
-theorem slitTangentBundle_def : slitTangentBundle I M = {v : TangentBundle I M | v.2 ≠ 0} := by
+theorem slitTangentBundle_def : slitTangentBundle I M = {v : TangentBundle I M | v.snd ≠ 0} := by
   rw [slitTangentBundle]
 
 variable {I M}
 
 @[simp, grind =]
 theorem mem_slitTangentBundle_iff {v : TangentBundle I M} :
-    v ∈ slitTangentBundle I M ↔ v.2 ≠ 0 := by
+    v ∈ slitTangentBundle I M ↔ v.snd ≠ 0 := by
   rw [slitTangentBundle_def, Set.mem_ofPred_eq]
 
 theorem mk_mem_slitTangentBundle_iff {x : M} {ξ : TangentSpace I x} :
@@ -96,15 +101,15 @@ variable (I) in
 /-- The **slit tangent bundle over a base subset** `s ⊆ M`, consisting of all nonzero tangent
 vectors based at points of `s`. -/
 def slitTangentOver (s : Set M) : Set (TangentBundle I M) :=
-  {v : TangentBundle I M | v.proj ∈ s ∧ v.2 ≠ 0}
+  {v : TangentBundle I M | v.proj ∈ s ∧ v.snd ≠ 0}
 
 theorem slitTangentOver_def (s : Set M) :
-    slitTangentOver I s = {v : TangentBundle I M | v.proj ∈ s ∧ v.2 ≠ 0} := by
+    slitTangentOver I s = {v : TangentBundle I M | v.proj ∈ s ∧ v.snd ≠ 0} := by
   rw [slitTangentOver]
 
 @[simp, grind =]
 theorem mem_slitTangentOver_iff {s : Set M} {v : TangentBundle I M} :
-    v ∈ slitTangentOver I s ↔ v.proj ∈ s ∧ v.2 ≠ 0 := by
+    v ∈ slitTangentOver I s ↔ v.proj ∈ s ∧ v.snd ≠ 0 := by
   rw [slitTangentOver_def, Set.mem_ofPred_eq]
 
 theorem mk_mem_slitTangentOver_iff {s : Set M} {x : M} {ξ : TangentSpace I x} :
@@ -179,42 +184,43 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- The fibre norm `(x, ξ) ↦ ‖ξ‖` is continuous on the entire tangent bundle. -/
 theorem continuous_fiberNorm
     [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)] :
-    Continuous (fun v : TangentBundle I M ↦ ‖v.2‖) := by
-  have hsq : ContMDiff I.tangent 𝓘(ℝ) 0 (fun v : TangentBundle I M ↦ ‖v.2‖ ^ 2) := by
+    Continuous (fun v : TangentBundle I M ↦ ‖v.snd‖) := by
+  have hsq : ContMDiff I.tangent 𝓘(ℝ) 0 (fun v : TangentBundle I M ↦ ‖v.snd‖ ^ 2) := by
     simpa only [real_inner_self_eq_norm_sq] using
       (contMDiff_id (I := I.tangent) (n := 0)).inner_bundle contMDiff_id
-  exact hsq.continuous.sqrt.congr fun v ↦ Real.sqrt_sq (norm_nonneg v.2)
+  exact hsq.continuous.sqrt.congr fun v ↦ Real.sqrt_sq (norm_nonneg v.snd)
 
 /-- The fibre norm `(x, ξ) ↦ ‖ξ‖` is `C^n` on the slit tangent bundle `TM \ 0_M`. -/
 theorem contMDiffOn_fiberNorm {n : ℕ∞ω}
     [IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x)] :
-    ContMDiffOn I.tangent 𝓘(ℝ) n (fun v : TangentBundle I M ↦ ‖v.2‖) (slitTangentBundle I M) := by
-  have hsq : ContMDiff I.tangent 𝓘(ℝ) n (fun v : TangentBundle I M ↦ ‖v.2‖ ^ 2) := by
+    ContMDiffOn I.tangent 𝓘(ℝ) n (fun v : TangentBundle I M ↦ ‖v.snd‖) (slitTangentBundle I M) := by
+  have hsq : ContMDiff I.tangent 𝓘(ℝ) n (fun v : TangentBundle I M ↦ ‖v.snd‖ ^ 2) := by
     simpa only [real_inner_self_eq_norm_sq] using
       (contMDiff_id (I := I.tangent) (n := n)).inner_bundle contMDiff_id
   have hsqrt : ContMDiffOn I.tangent 𝓘(ℝ) n
-      (fun v : TangentBundle I M ↦ Real.sqrt (‖v.2‖ ^ 2)) (slitTangentBundle I M) := fun v hv ↦ by
-    have hpos : 0 < ‖v.2‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr (mem_slitTangentBundle_iff.mp hv))
+      (fun v : TangentBundle I M ↦ Real.sqrt (‖v.snd‖ ^ 2)) (slitTangentBundle I M) := fun v hv ↦ by
+    have hpos : 0 < ‖v.snd‖ ^ 2 :=
+      sq_pos_of_pos (norm_pos_iff.mpr (mem_slitTangentBundle_iff.mp hv))
     exact (Real.contDiffAt_sqrt hpos.ne').comp_contMDiffWithinAt
-      (f := fun q : TangentBundle I M ↦ ‖q.2‖ ^ 2) hsq.contMDiffAt.contMDiffWithinAt
-  exact hsqrt.congr fun v _ ↦ (Real.sqrt_sq (norm_nonneg v.2)).symm
+      (f := fun q : TangentBundle I M ↦ ‖q.snd‖ ^ 2) hsq.contMDiffAt.contMDiffWithinAt
+  exact hsqrt.congr fun v _ ↦ (Real.sqrt_sq (norm_nonneg v.snd)).symm
 
 /-- If `Φ : ℝ → ℝ` is continuous on `[0, ∞)`, then `(x, ξ) ↦ Φ ‖ξ‖` is continuous on `TM`. -/
 theorem continuous_comp_fiberNorm
     [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)]
     {Φ : ℝ → ℝ} (hΦ : ContinuousOn Φ (Ici 0)) :
-    Continuous (fun v : TangentBundle I M ↦ Φ ‖v.2‖) :=
-  hΦ.comp_continuous continuous_fiberNorm fun v ↦ norm_nonneg v.2
+    Continuous (fun v : TangentBundle I M ↦ Φ ‖v.snd‖) :=
+  hΦ.comp_continuous continuous_fiberNorm fun v ↦ norm_nonneg v.snd
 
 /-- If `Φ : ℝ → ℝ` is `C^n` on `(0, ∞)`, then `(x, ξ) ↦ Φ ‖ξ‖` is `C^n` on `TM \ 0_M`. -/
 theorem contMDiffOn_comp_fiberNorm {n : ℕ∞ω}
     [IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x)]
     {Φ : ℝ → ℝ} (hΦ : ContDiffOn ℝ n Φ (Ioi 0)) :
-    ContMDiffOn I.tangent 𝓘(ℝ) n (fun v : TangentBundle I M ↦ Φ ‖v.2‖)
+    ContMDiffOn I.tangent 𝓘(ℝ) n (fun v : TangentBundle I M ↦ Φ ‖v.snd‖)
       (slitTangentBundle I M) := fun v hv ↦
   (hΦ.contDiffAt (isOpen_Ioi.mem_nhds
     (norm_pos_iff.mpr (mem_slitTangentBundle_iff.mp hv)))).comp_contMDiffWithinAt
-    (f := fun q : TangentBundle I M ↦ ‖q.2‖) (contMDiffOn_fiberNorm (n := n) v hv)
+    (f := fun q : TangentBundle I M ↦ ‖q.snd‖) (contMDiffOn_fiberNorm (n := n) v hv)
 
 end FiberNorm
 
@@ -709,7 +715,8 @@ theorem mfderiv_section_eq_horizontalLift_add_verticalLift
       horizontalLift I x (Y x) X +
         verticalLift I x (Y x) (leviCivitaConnection I M Y x X) := by
   obtain ⟨γ, hγ0, hγ_smooth, hγ'⟩ :=
-    exists_contMDiffAt_curveVelocity_eq (I := I) (n := ∞) (by simp) x X (0 : ℝ)
+    exists_contMDiffAt_curveVelocity_eq (I := I) (n := ∞) x
+      (BoundarylessManifold.isInteriorPoint) X (0 : ℝ)
   subst hγ0
   have hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ 0 := hγ_smooth.mdifferentiableAt (by simp)
   have hd₁ := hasMFDerivAt_totalSpace_sectionAlongCurve
@@ -851,7 +858,9 @@ theorem mvfderiv_comp_mgradient_eq_horizontalGradient_add_hessian
       inner ℝ (horizontalGradient I f x (mgradient I u x)) X +
         hessian I u x X (verticalGradient I f x (mgradient I u x)) := by
   rw [mvfderiv_comp_mgradient_eq_horizontalGradient_add_verticalGradient hf hU hu hx hux X,
-    hessian_def, real_inner_comm (leviCivitaConnection I M (mgradient I u) x X)]
+    ← ModelWithCorners.hessianForm_apply, ModelWithCorners.hessianForm_def,
+    ContinuousLinearMap.comp_apply, innerSL_apply_apply,
+    real_inner_comm (leviCivitaConnection I M (mgradient I u) x X)]
 
 /-- **Explicit Riemannian gradient of `y ↦ f(y, ∇u(y))`:**
 `∇[y ↦ f(y, ∇u y)](x) = ∇^h f(x, ∇u x) + ∇_{∇^v f(x, ∇u x)} ∇u(x)`. -/
@@ -868,7 +877,8 @@ theorem mgradient_comp_mgradient_eq
   symm; rw [eq_mgradient_iff]; intro X
   rw [mvfderiv_comp_mgradient_eq_horizontalGradient_add_hessian hf hU hu hx hux X,
     hessian_symm x hux_smooth X (verticalGradient I f x (mgradient I u x)),
-    hessian_def, inner_add_left]
+    ← ModelWithCorners.hessianForm_apply, ModelWithCorners.hessianForm_def,
+    ContinuousLinearMap.comp_apply, innerSL_apply_apply, inner_add_left]
 
 end SasakiChainRule
 
@@ -926,9 +936,9 @@ theorem horizontalGradient_comp_proj_of_contMDiff {H : M → ℝ}
 differentiable at `‖ξ‖`, then `horizontalGradient I (fun v ↦ Φ ‖v.2‖) x ξ = 0`. -/
 theorem horizontalGradient_comp_fiberNorm_eq_zero {Φ : ℝ → ℝ} {x : M} {ξ : TangentSpace I x}
     (hξ : ξ ≠ 0) (hΦ : DifferentiableAt ℝ Φ ‖ξ‖) :
-    horizontalGradient I (fun v : TangentBundle I M ↦ Φ ‖v.2‖) x ξ = 0 := by
+    horizontalGradient I (fun v : TangentBundle I M ↦ Φ ‖v.snd‖) x ξ = 0 := by
   have hmem : TotalSpace.mk' E x ξ ∈ slitTangentBundle I M := mk_mem_slitTangentBundle_iff.mpr hξ
-  have hnorm_mdiff : MDifferentiableAt I.tangent 𝓘(ℝ) (fun v : TangentBundle I M ↦ ‖v.2‖)
+  have hnorm_mdiff : MDifferentiableAt I.tangent 𝓘(ℝ) (fun v : TangentBundle I M ↦ ‖v.snd‖)
       (TotalSpace.mk' E x ξ) :=
     ((contMDiffOn_fiberNorm (I := I) (n := 1) (TotalSpace.mk' E x ξ) hmem).contMDiffAt
       (isOpen_slitTangentBundle.mem_nhds hmem)).mdifferentiableAt one_ne_zero
@@ -940,7 +950,7 @@ theorem horizontalGradient_comp_fiberNorm_eq_zero {Φ : ℝ → ℝ} {x : M} {ξ
     filter_upwards [isOpen_Ioo.mem_nhds (show (0 : ℝ) ∈ Ioo (-ε) ε from ⟨by linarith, hε⟩)]
       with t ht
     rw [hVnorm t ht]
-  exact (hderiv (fun v : TangentBundle I M ↦ Φ ‖v.2‖) hf_mdiff).unique
+  exact (hderiv (fun v : TangentBundle I M ↦ Φ ‖v.snd‖) hf_mdiff).unique
     ((hasDerivAt_const (0 : ℝ) (Φ ‖ξ‖)).congr_of_eventuallyEq hev)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
@@ -963,7 +973,7 @@ omit [I.Boundaryless] [T2Space M]
 `‖ξ‖`, then `∇^v [Φ(‖·‖)](x, ξ) = (Φ'(‖ξ‖) / ‖ξ‖) • ξ`. -/
 theorem verticalGradient_comp_fiberNorm {Φ : ℝ → ℝ} {x : M} {ξ : TangentSpace I x}
     (hξ : ξ ≠ 0) (hΦ : DifferentiableAt ℝ Φ ‖ξ‖) :
-    verticalGradient I (fun v : TangentBundle I M ↦ Φ ‖v.2‖) x ξ =
+    verticalGradient I (fun v : TangentBundle I M ↦ Φ ‖v.snd‖) x ξ =
       (deriv Φ ‖ξ‖ / ‖ξ‖) • ξ := by
   have hfderiv : HasFDerivAt (fun η : TangentSpace I x ↦ Φ ‖η‖)
       (deriv Φ ‖ξ‖ • ((1 / ‖ξ‖) • innerSL ℝ ξ)) ξ :=
@@ -979,7 +989,7 @@ omit [I.Boundaryless] [T2Space M]
 `‖∇^v [Φ(‖·‖)](x, ξ)‖ = |Φ'(‖ξ‖)|` for `ξ ≠ 0`. -/
 theorem norm_verticalGradient_comp_fiberNorm {Φ : ℝ → ℝ} {x : M} {ξ : TangentSpace I x}
     (hξ : ξ ≠ 0) (hΦ : DifferentiableAt ℝ Φ ‖ξ‖) :
-    ‖verticalGradient I (fun v : TangentBundle I M ↦ Φ ‖v.2‖) x ξ‖ = |deriv Φ ‖ξ‖| := by
+    ‖verticalGradient I (fun v : TangentBundle I M ↦ Φ ‖v.snd‖) x ξ‖ = |deriv Φ ‖ξ‖| := by
   have hpos : 0 < ‖ξ‖ := norm_pos_iff.mpr hξ
   rw [verticalGradient_comp_fiberNorm hξ hΦ, norm_smul, Real.norm_eq_abs, abs_div,
     abs_of_pos hpos, div_mul_cancel₀ _ hpos.ne']
@@ -1012,7 +1022,7 @@ theorem horizontalGradient_eq_zero_of_abs_eq_comp_fiberNorm
     {f : TangentBundle I M → ℝ}
     (hf : ContMDiffOn I.tangent 𝓘(ℝ) 1 f (slitTangentBundle I M))
     {U : Set M} (hU : IsOpen U) {g_mod : ℝ → ℝ}
-    (hmod : ∀ v ∈ slitTangentOver I U, |f v| = g_mod ‖v.2‖)
+    (hmod : ∀ v ∈ slitTangentOver I U, |f v| = g_mod ‖v.snd‖)
     {x : M} (hx : x ∈ U) {ξ : TangentSpace I x} (hξ : ξ ≠ 0)
     (hg_pos : 0 < g_mod ‖ξ‖) :
     horizontalGradient I f x ξ = 0 := by
@@ -1064,7 +1074,7 @@ omit [I.Boundaryless] [T2Space M]
 `∇^v f(x, ξ) = ((if 0 < f(x, ξ) then 1 else -1) * g_mod'(‖ξ‖) / ‖ξ‖) • ξ`. -/
 theorem verticalGradient_eq_smul_of_abs_eq_comp_fiberNorm {f : TangentBundle I M → ℝ}
     (hf : ContMDiffOn I.tangent 𝓘(ℝ) 1 f (slitTangentBundle I M)) {U : Set M} {g_mod : ℝ → ℝ}
-    (hmod : ∀ v ∈ slitTangentOver I U, |f v| = g_mod ‖v.2‖) (hg_pos : ∀ r > 0, 0 < g_mod r)
+    (hmod : ∀ v ∈ slitTangentOver I U, |f v| = g_mod ‖v.snd‖) (hg_pos : ∀ r > 0, 0 < g_mod r)
     {x : M} (hx : x ∈ U) {ξ : TangentSpace I x} (hξ : ξ ≠ 0)
     (hg_diff : DifferentiableAt ℝ g_mod ‖ξ‖) :
     verticalGradient I f x ξ =
@@ -1114,7 +1124,7 @@ omit [I.Boundaryless] [T2Space M]
 `∇^v f(x, ξ) = (f(x, ξ) / g_mod ‖ξ‖ * g_mod'(‖ξ‖) / ‖ξ‖) • ξ`. -/
 theorem verticalGradient_eq_div_smul_of_abs_eq_comp_fiberNorm {f : TangentBundle I M → ℝ}
     (hf : ContMDiffOn I.tangent 𝓘(ℝ) 1 f (slitTangentBundle I M)) {U : Set M} {g_mod : ℝ → ℝ}
-    (hmod : ∀ v ∈ slitTangentOver I U, |f v| = g_mod ‖v.2‖) (hg_pos : ∀ r > 0, 0 < g_mod r)
+    (hmod : ∀ v ∈ slitTangentOver I U, |f v| = g_mod ‖v.snd‖) (hg_pos : ∀ r > 0, 0 < g_mod r)
     {x : M} (hx : x ∈ U) {ξ : TangentSpace I x} (hξ : ξ ≠ 0)
     (hg_diff : DifferentiableAt ℝ g_mod ‖ξ‖) :
     verticalGradient I f x ξ =
@@ -1138,7 +1148,7 @@ omit [I.Boundaryless] [T2Space M]
 `‖∇^v f(x, ξ)‖ = |g_mod'(‖ξ‖)|` for `x ∈ U` and `ξ ≠ 0`. -/
 theorem norm_verticalGradient_of_abs_eq_comp_fiberNorm {f : TangentBundle I M → ℝ}
     (hf : ContMDiffOn I.tangent 𝓘(ℝ) 1 f (slitTangentBundle I M)) {U : Set M} {g_mod : ℝ → ℝ}
-    (hmod : ∀ v ∈ slitTangentOver I U, |f v| = g_mod ‖v.2‖) (hg_pos : ∀ r > 0, 0 < g_mod r)
+    (hmod : ∀ v ∈ slitTangentOver I U, |f v| = g_mod ‖v.snd‖) (hg_pos : ∀ r > 0, 0 < g_mod r)
     {x : M} (hx : x ∈ U) {ξ : TangentSpace I x} (hξ : ξ ≠ 0)
     (hg_diff : DifferentiableAt ℝ g_mod ‖ξ‖) :
     ‖verticalGradient I f x ξ‖ = |deriv g_mod ‖ξ‖| := by

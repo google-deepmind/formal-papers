@@ -6,7 +6,7 @@ public import Mathlib.Analysis.Fourier.AddCircleMulti
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.MeasureTheory.Function.AEEqOfIntegralContinuous
+import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -30,6 +30,12 @@ approximation over `ℂ` and `ℝ`.
   `MeasureTheory.HasRealFourierCoeffs`, `MeasureTheory.boxFreqSet`,
   `MeasureTheory.IsTrigPolyDeg`, `MeasureTheory.ae_eq_of_forall_torusFourierCoeff_eq`, and
   `MeasureTheory.exists_trigPoly_realCoeffs_tendsto_L1`.
+
+## References
+
+* Paola Ferrari, Isabella Furci, Stefano Serra-Capizzano, *Multilevel symmetrized Toeplitz
+  structures and spectral distribution results for the related matrix-sequences*,
+  arXiv:2011.10835 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -251,8 +257,8 @@ private lemma integrableOn_piIocBox_comp_boxToUnitAddTorus_iff {E : Type*} [Norm
   have hS_meas : MeasurableSet S := MeasurableSet.univ_pi' fun _ ↦ measurableSet_Ioc
   have h2 : Integrable h (volume.restrict S) ↔
       Integrable (h ∘ Subtype.val) (Measure.comap (Subtype.val : S → Fin k → ℝ) volume) := by
-    rw [← (MeasurableEmbedding.subtype_coe hS_meas).integrable_map_iff,
-      _root_.map_comap_subtype_coe hS_meas]
+    rw [← (MeasurableEmbedding.subtypeVal hS_meas).integrable_map_iff,
+      map_comap_subtypeVal hS_meas]
   have hmp' : MeasurePreserving (UnitAddTorus.measurableEquivPiIoc (fun _ ↦ a)).symm
       (Measure.comap Subtype.val volume) (volume : Measure (UnitAddTorus (Fin k))) := by
     rw [TauCeti.UnitAddTorus.volume_eq_pi_haarAddCircle]
@@ -380,7 +386,7 @@ private lemma mFourier_boxToUnitAddTorus {k : ℕ} (j : Fin k → ℤ) (θ : Fin
       Complex.exp (Complex.I * ∑ i : Fin k, (j i : ℂ) * θ i) := by
   rw [UnitAddTorus.mFourier, ContinuousMap.coe_mk, Finset.mul_sum, Complex.exp_sum]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [boxToUnitAddTorus_apply, fourier_coe_apply]; congr 1
+  rw [boxToUnitAddTorus_apply, AddCircle.fourier_coe_apply]; congr 1
   have h2pi : (2 * (Real.pi : ℂ)) ≠ 0 := by simp [Real.pi_ne_zero]
   push_cast; field_simp
 
@@ -661,15 +667,16 @@ private lemma torusFourierCoeff_trigMonomial {k : ℕ} (m j : Fin k → ℤ) :
     TauCeti.UnitAddTorus.volume_eq_pi_haarAddCircle]
   have hprod : (fun z : UnitAddTorus (Fin k) ↦
       UnitAddTorus.mFourier (-j) z • UnitAddTorus.mFourier m z) =
-      fun z ↦ ∏ i : Fin k, (fourier (-j i) (z i) * fourier (m i) (z i)) := by
+      fun z ↦ ∏ i : Fin k, (AddCircle.fourier (-j i) (z i) * AddCircle.fourier (m i) (z i)) := by
     ext z; simp [UnitAddTorus.mFourier, Finset.prod_mul_distrib]
   rw [hprod, integral_fintype_prod_eq_prod (E := fun _ ↦ UnitAddCircle)
-    (fun i t ↦ (fourier (-j i) t : ℂ) * fourier (m i) t)]
+    (fun i t ↦ (AddCircle.fourier (-j i) t : ℂ) * AddCircle.fourier (m i) t)]
   have h1d (i : Fin k) :
-      ∫ t : UnitAddCircle, (fourier (-j i) t : ℂ) * fourier (m i) t ∂AddCircle.haarAddCircle =
+      ∫ t : UnitAddCircle, (AddCircle.fourier (-j i) t : ℂ) * AddCircle.fourier
+          (m i) t ∂AddCircle.haarAddCircle =
         if m i = j i then 1 else 0 := by
-    change fourierCoeff (fourier (m i)) (j i) = _
-    rw [fourierCoeff_fourier, Pi.single_apply]
+    change AddCircle.fourierCoeff (AddCircle.fourier (m i)) (j i) = _
+    rw [AddCircle.fourierCoeff_fourier, Pi.single_apply]
     split_ifs <;> simp_all [eq_comm]
   simp_rw [h1d]
   by_cases h : m = j
@@ -758,9 +765,9 @@ private lemma ae_eq_zero_of_forall_mFourierCoeff_eq_zero {k : ℕ}
   let L : C(UnitAddTorus (Fin k), ℂ) →ₗ[ℂ] ℂ :=
     { toFun := fun φ ↦ ∫ z, φ z • H z
       map_add' := fun φ ψ ↦ by
-        simp only [ContinuousMap.add_apply, add_smul]; exact integral_add (hint φ) (hint ψ)
+        simp only [add_apply, add_smul]; exact integral_add (hint φ) (hint ψ)
       map_smul' := fun c φ ↦ by
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, RingHom.id_apply, mul_assoc]
+        simp only [smul_apply, smul_eq_mul, RingHom.id_apply, mul_assoc]
         exact integral_const_mul c _ }
   let Lc := L.mkContinuous (∫ z, ‖H z‖) fun φ ↦ by
     refine (norm_integral_le_of_norm_le (hH.norm.const_mul ‖φ‖) (ae_of_all _ fun z ↦ ?_)).trans_eq
@@ -842,7 +849,7 @@ private lemma ae_eq_star_comp_neg_of_real_mFourierCoeff {k : ℕ} {H : UnitAddTo
     have hmf : starRingEnd ℂ (UnitAddTorus.mFourier (-j) (-z)) =
         UnitAddTorus.mFourier (-j) z := by
       simp only [UnitAddTorus.mFourier, ContinuousMap.coe_mk, map_prod, Pi.neg_apply,
-        fourier_apply, smul_neg, neg_smul, fourier_neg']
+        AddCircle.fourier_apply, smul_neg, neg_smul, AddCircle.fourier_neg']
       simp
     simp only [smul_eq_mul, map_mul, hmf]; rfl
   have hdiff : H - Hsym =ᵐ[volume] 0 :=
@@ -850,7 +857,8 @@ private lemma ae_eq_star_comp_neg_of_real_mFourierCoeff {k : ℕ} {H : UnitAddTo
       have hint (u : UnitAddTorus (Fin k) → ℂ) (hu : Integrable u volume) :
           Integrable (fun z ↦ UnitAddTorus.mFourier (-j) z • u z) volume :=
         hu.bdd_smul 1 (UnitAddTorus.mFourier (-j)).continuous.aestronglyMeasurable
-          (ae_of_all _ fun z ↦ by simp [UnitAddTorus.mFourier, fourier_apply, Circle.norm_coe])
+          (ae_of_all _ fun z ↦ by simp [UnitAddTorus.mFourier, AddCircle.fourier_apply,
+              Circle.norm_coe])
       rw [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume]
       simp only [Pi.sub_apply, smul_sub]
       rw [integral_sub (hint H hH_int) (hint Hsym hHsym_int),
@@ -912,7 +920,7 @@ private lemma exists_mFourier_L1_approx {k : ℕ} {H : UnitAddTorus (Fin k) → 
   refine ⟨g.support, fun j ↦ g j, ?_⟩
   have hq_pt (z : UnitAddTorus (Fin k)) :
       ∑ j ∈ g.support, (fun j ↦ g j) j * UnitAddTorus.mFourier j z = q z := by
-    simp [q, Finsupp.sum, ContinuousMap.coe_sum]
+    simp [q, Finsupp.sum]
   simp_rw [hq_pt]; linarith
 
 private lemma integral_symmetrize_mFourier_le {k : ℕ} {H : UnitAddTorus (Fin k) → ℂ}
@@ -930,7 +938,7 @@ private lemma integral_symmetrize_mFourier_le {k : ℕ} {H : UnitAddTorus (Fin k
     have hstar (j : Fin k → ℤ) : star (UnitAddTorus.mFourier j (-z)) =
         UnitAddTorus.mFourier j z := by
       simp only [UnitAddTorus.mFourier, ContinuousMap.coe_mk, Pi.neg_apply,
-        fourier_apply, smul_neg, fourier_neg']
+        AddCircle.fourier_apply, smul_neg, AddCircle.fourier_neg']
       simp
     simp_rw [hstar, ← Finset.sum_add_distrib, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_

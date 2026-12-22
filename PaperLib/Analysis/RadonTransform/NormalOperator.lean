@@ -47,6 +47,12 @@ $R^* R f = 4\pi (-\Delta)^{-1/2} f$ on $\mathbb{R}^2$, verified on a radial Gaus
   `MeasureTheory.realDualRadonTransform_realRadonTransform_ae_eq_four_pi_mul_invSqrtLaplacian`,
   `MeasureTheory.realDualRadonTransform_realRadonTransform_eq_four_pi_mul_invSqrtLaplacian`,
   `MeasureTheory.exists_gaussian_radon_normal_operator_witness`.
+
+## References
+
+* Chelsea Drum, Lucas Onisk, Ariana N. Brown, James G. Nagy, *Optical Fourier Transform-Based
+  Preconditioning for Large-Scale Inverse Problems*, arXiv:2610.17275 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -289,16 +295,16 @@ private noncomputable def sphereEquiv
     (U : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2)) :
     Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ≃ᵐ
       Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 where
-  toFun u := ⟨U u.1, by simp⟩
-  invFun u := ⟨U.symm u.1, by simp⟩
-  left_inv u := Subtype.ext (U.symm_apply_apply u.1)
-  right_inv u := Subtype.ext (U.apply_symm_apply u.1)
-  measurable_toFun := (U.continuous.comp continuous_subtype_val).measurable.subtype_mk
-  measurable_invFun := (U.symm.continuous.comp continuous_subtype_val).measurable.subtype_mk
+  toFun u := ⟨U u.val, by simp⟩
+  invFun u := ⟨U.symm u.val, by simp⟩
+  left_inv u := Subtype.ext (U.symm_apply_apply u.val)
+  right_inv u := Subtype.ext (U.apply_symm_apply u.val)
+  measurable_toFun := (U.continuous.comp continuous_subtypeVal).measurable.subtype_mk
+  measurable_invFun := (U.symm.continuous.comp continuous_subtypeVal).measurable.subtype_mk
 
 private lemma norm_smul_add_smul_perpUnit2_sq
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) (s t : ℝ) :
-    ‖s • u.1 + t • perpUnit2 u.1‖ ^ 2 = s ^ 2 + t ^ 2 := by
+    ‖s • u.val + t • perpUnit2 u.val‖ ^ 2 = s ^ 2 + t ^ 2 := by
   rw [norm_add_sq_real, inner_smul_left, inner_smul_right, inner_perpUnit2_right, norm_smul,
     norm_smul, norm_perpUnit2, norm_eq_of_mem_sphere, RCLike.conj_to_real, Real.norm_eq_abs,
     Real.norm_eq_abs, mul_one, mul_one, sq_abs, sq_abs]
@@ -306,22 +312,22 @@ private lemma norm_smul_add_smul_perpUnit2_sq
 
 private lemma inner_planarFrameEquiv
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) (q : ℝ × ℝ) :
-    ⟪planarFrameEquiv u q, u.1⟫_ℝ = q.1 := by
-  change ⟪q.1 • u.1 + q.2 • perpUnit2 u.1, u.1⟫_ℝ = q.1
+    ⟪planarFrameEquiv u q, u.val⟫_ℝ = q.1 := by
+  change ⟪q.1 • u.val + q.2 • perpUnit2 u.val, u.val⟫_ℝ = q.1
   rw [inner_add_left, inner_smul_left, inner_smul_left, RCLike.conj_to_real,
     RCLike.conj_to_real, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere, one_pow, mul_one,
     inner_perpUnit2_left, mul_zero, add_zero]
 
 private lemma inner_smul_add_inner_perpUnit2 (x : EuclideanSpace ℝ (Fin 2))
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :
-    ⟪x, u.1⟫_ℝ • u.1 + ⟪x, perpUnit2 u.1⟫_ℝ • perpUnit2 u.1 = x := by
-  have hu : u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2 = 1 := by
-    have h1 : ‖u.1‖ ^ 2 = 1 := by simp
+    ⟪x, u.val⟫_ℝ • u.val + ⟪x, perpUnit2 u.val⟫_ℝ • perpUnit2 u.val = x := by
+  have hu : u.val.ofLp 0 ^ 2 + u.val.ofLp 1 ^ 2 = 1 := by
+    have h1 : ‖u.val‖ ^ 2 = 1 := by simp
     rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two] at h1
     simpa [Real.norm_eq_abs, sq_abs] using h1
-  have hi0 : ⟪x, u.1⟫_ℝ = x.ofLp 0 * u.1.ofLp 0 + x.ofLp 1 * u.1.ofLp 1 := by
+  have hi0 : ⟪x, u.val⟫_ℝ = x.ofLp 0 * u.val.ofLp 0 + x.ofLp 1 * u.val.ofLp 1 := by
     rw [PiLp.inner_apply, Fin.sum_univ_two]; simp [mul_comm]
-  have hi1 : ⟪x, perpUnit2 u.1⟫_ℝ = x.ofLp 0 * (-u.1.ofLp 1) + x.ofLp 1 * u.1.ofLp 0 := by
+  have hi1 : ⟪x, perpUnit2 u.val⟫_ℝ = x.ofLp 0 * (-u.val.ofLp 1) + x.ofLp 1 * u.val.ofLp 0 := by
     rw [PiLp.inner_apply, Fin.sum_univ_two]
     simp [perpUnit2_ofLp_zero, perpUnit2_ofLp_one, mul_comm]
   ext i
@@ -354,7 +360,7 @@ private lemma integral_toSphere_linearIsometryEquiv {E : Type*} [NormedAddCommGr
     [NormedSpace ℝ E] (U : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2))
     (F : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → E) :
     (∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-      F ⟨U u.1, by simp⟩ ∂Measure.toSphere volume) =
+      F ⟨U u.val, by simp⟩ ∂Measure.toSphere volume) =
       ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, F u ∂Measure.toSphere volume :=
   (measurePreserving_toSphere_linearIsometryEquiv U).integral_comp
     (sphereEquiv U).measurableEmbedding F
@@ -363,7 +369,7 @@ private lemma integrable_toSphere_linearIsometryEquiv {E : Type*} [NormedAddComm
     (U : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2))
     {F : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → E}
     (hF : Integrable F (Measure.toSphere volume)) :
-    Integrable (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ F ⟨U u.1, by simp⟩)
+    Integrable (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ F ⟨U u.val, by simp⟩)
       (Measure.toSphere volume) :=
   ((measurePreserving_toSphere_linearIsometryEquiv U).integrable_comp_emb
     (sphereEquiv U).measurableEmbedding).mpr hF
@@ -371,25 +377,25 @@ private lemma integrable_toSphere_linearIsometryEquiv {E : Type*} [NormedAddComm
 private lemma integrableOn_Ioi_of_prod_volumeIoiPow {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (H F : EuclideanSpace ℝ (Fin 2) → E)
     (hprod : Integrable (fun p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ×
-        Set.Ioi (0 : ℝ) ↦ H (p.2.1 • p.1.1))
+        Set.Ioi (0 : ℝ) ↦ H (p.2.val • p.1.val))
       ((Measure.toSphere volume).prod
         (Measure.volumeIoiPow (Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) - 1))))
     (h_eq : ∀ (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) (r : ℝ),
-      0 < r → r • H (r • u.1) = F (r • u.1)) :
+      0 < r → r • H (r • u.val) = F (r • u.val)) :
     ∀ᵐ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ∂Measure.toSphere volume,
-      IntegrableOn (fun r : ℝ ↦ F (r • u.1)) (Set.Ioi 0) volume := by
+      IntegrableOn (fun r : ℝ ↦ F (r • u.val)) (Set.Ioi 0) volume := by
   have hdim : Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) - 1 = 1 := by
     rw [finrank_euclideanSpace, Fintype.card_fin]
   have hvol : Measure.volumeIoiPow (Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) - 1) =
       (Measure.comap Subtype.val volume).withDensity (ENNReal.ofReal ∘ fun r : Set.Ioi (0 : ℝ) ↦
-        r.1 ^ (Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) - 1)) := rfl
+        r.val ^ (Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) - 1)) := rfl
   filter_upwards [hprod.prod_right_ae] with u hu
   rw [hvol, integrable_withDensity_iff_integrable_smul'
-    (ENNReal.measurable_ofReal.comp (measurable_subtype_coe.pow_const _))
+    (ENNReal.measurable_ofReal.comp (measurable_subtypeVal.pow_const _))
     (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)] at hu
   have hu' : IntegrableOn (fun r : ℝ ↦
       (ENNReal.ofReal (r ^ (Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) - 1))).toReal •
-        H (r • u.1)) (Set.Ioi 0) volume :=
+        H (r • u.val)) (Set.Ioi 0) volume :=
     (integrableOn_iff_comap_subtypeVal measurableSet_Ioi).mpr hu
   refine hu'.congr_fun (fun r hr ↦ ?_) measurableSet_Ioi
   dsimp only
@@ -400,7 +406,7 @@ private lemma integral_sphere_line_eq_two_mul_integral_inv_norm
     {h : EuclideanSpace ℝ (Fin 2) → ℝ} (hh_meas : AEStronglyMeasurable h volume)
     (hh_int : Integrable (fun z : EuclideanSpace ℝ (Fin 2) ↦ ‖z‖⁻¹ * |h z|) volume) :
     (∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-        (∫ t : ℝ, h (t • u.1)) ∂Measure.toSphere volume) =
+        (∫ t : ℝ, h (t • u.val)) ∂Measure.toSphere volume) =
       2 * ∫ z : EuclideanSpace ℝ (Fin 2), ‖z‖⁻¹ * h z := by
   let g : EuclideanSpace ℝ (Fin 2) → ℝ := fun z ↦ ‖z‖⁻¹ * h z
   have hg_meas : AEStronglyMeasurable g volume :=
@@ -412,18 +418,18 @@ private lemma integral_sphere_line_eq_two_mul_integral_inv_norm
   have hdim : Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) - 1 = 1 := by
     rw [finrank_euclideanSpace, Fintype.card_fin]
   have h_cancel : ∀ (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) (r : ℝ),
-      0 < r → r • g (r • u.1) = h (r • u.1) := fun u r hr ↦ by
+      0 < r → r • g (r • u.val) = h (r • u.val) := fun u r hr ↦ by
     rw [smul_eq_mul]
     dsimp only [g]
     rw [norm_smul, norm_eq_of_mem_sphere u, mul_one, Real.norm_of_nonneg hr.le,
       ← mul_assoc, mul_inv_cancel₀ hr.ne', one_mul]
   let H : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → ℝ := fun u ↦
-    ∫ r in Set.Ioi (0 : ℝ), h (r • u.1)
+    ∫ r in Set.Ioi (0 : ℝ), h (r • u.val)
   have hH_int : Integrable H (Measure.toSphere volume) := by
     refine hg_prod.integral_prod_left.congr (.of_forall fun u ↦ ?_)
     dsimp only
     rw [TauCeti.integral_volumeIoiPow (Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) - 1)
-      (fun r ↦ g (r • u.1))]
+      (fun r ↦ g (r • u.val))]
     refine setIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
     rw [hdim, pow_one]
     exact h_cancel u r hr
@@ -434,24 +440,24 @@ private lemma integral_sphere_line_eq_two_mul_integral_inv_norm
     rw [hdim, pow_one]
     exact h_cancel u r hr
   have h_ae_Ioi : ∀ᵐ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ∂Measure.toSphere volume,
-      IntegrableOn (fun r : ℝ ↦ h (r • u.1)) (Set.Ioi 0) volume :=
+      IntegrableOn (fun r : ℝ ↦ h (r • u.val)) (Set.Ioi 0) volume :=
     integrableOn_Ioi_of_prod_volumeIoiPow g h hg_prod h_cancel
   let Oneg := LinearIsometryEquiv.neg ℝ (E := EuclideanSpace ℝ (Fin 2))
   have hneg_mp := measurePreserving_toSphere_linearIsometryEquiv Oneg
   have hH_neg_int : Integrable (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
-      H ⟨-u.1, by simp⟩) (Measure.toSphere volume) :=
+      H ⟨-u.val, by simp⟩) (Measure.toSphere volume) :=
     integrable_toSphere_linearIsometryEquiv Oneg hH_int
   have hH_neg_eq : (∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-      H ⟨-u.1, by simp⟩ ∂Measure.toSphere volume) =
+      H ⟨-u.val, by simp⟩ ∂Measure.toSphere volume) =
       ∫ u, H u ∂Measure.toSphere volume :=
     integral_toSphere_linearIsometryEquiv Oneg H
   have h_ae_neg_Ioi :
       ∀ᵐ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ∂Measure.toSphere volume,
-        IntegrableOn (fun r : ℝ ↦ h (r • (-u.1))) (Set.Ioi 0) volume :=
+        IntegrableOn (fun r : ℝ ↦ h (r • (-u.val))) (Set.Ioi 0) volume :=
     hneg_mp.quasiMeasurePreserving.ae h_ae_Ioi
   have h_line_split :
       ∀ᵐ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ∂Measure.toSphere volume,
-        (∫ t : ℝ, h (t • u.1)) = H u + H ⟨-u.1, by simp⟩ := by
+        (∫ t : ℝ, h (t • u.val)) = H u + H ⟨-u.val, by simp⟩ := by
     filter_upwards [h_ae_Ioi, h_ae_neg_Ioi] with u hpos hneg
     simpa only [H, neg_smul, smul_neg] using integral_eq_add_Ioi_neg hpos
       (hneg.congr_fun (fun r _ ↦ by simp [neg_smul, smul_neg]) measurableSet_Ioi)
@@ -489,24 +495,24 @@ theorem realDualRadonTransform_realRadonTransform_eq_two_mul_riesz_integral
   have h_sph := integral_sphere_line_eq_two_mul_integral_inv_norm hh_meas hh_abs_int
   have h_rot :
       (∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-        (∫ t : ℝ, h (t • perpUnit2 u.1)) ∂Measure.toSphere volume) =
+        (∫ t : ℝ, h (t • perpUnit2 u.val)) ∂Measure.toSphere volume) =
         ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-          (∫ t : ℝ, h (t • u.1)) ∂Measure.toSphere volume :=
-    integral_toSphere_linearIsometryEquiv perpUnit2Isometry (fun u ↦ ∫ t : ℝ, h (t • u.1))
+          (∫ t : ℝ, h (t • u.val)) ∂Measure.toSphere volume :=
+    integral_toSphere_linearIsometryEquiv perpUnit2Isometry (fun u ↦ ∫ t : ℝ, h (t • u.val))
   have h_shift : ∀ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-      (∫ t : ℝ, h (t • perpUnit2 u.1)) = realRadonTransform f u ⟪x, u.1⟫_ℝ := fun u ↦ by
+      (∫ t : ℝ, h (t • perpUnit2 u.val)) = realRadonTransform f u ⟪x, u.val⟫_ℝ := fun u ↦ by
     rw [realRadonTransform_apply]
-    let t₀ : ℝ := ⟪x, perpUnit2 u.1⟫_ℝ
-    have heq : (fun t : ℝ ↦ h (t • perpUnit2 u.1)) =
-        fun t : ℝ ↦ f (⟪x, u.1⟫_ℝ • u.1 + (t₀ + t) • perpUnit2 u.1) := by
+    let t₀ : ℝ := ⟪x, perpUnit2 u.val⟫_ℝ
+    have heq : (fun t : ℝ ↦ h (t • perpUnit2 u.val)) =
+        fun t : ℝ ↦ f (⟪x, u.val⟫_ℝ • u.val + (t₀ + t) • perpUnit2 u.val) := by
       ext t
       dsimp only [h]
       conv_lhs => rw [← inner_smul_add_inner_perpUnit2 x u, add_assoc, ← add_smul]
     rw [heq, integral_add_left_eq_self
-      (fun r : ℝ ↦ f (⟪x, u.1⟫_ℝ • u.1 + r • perpUnit2 u.1)) t₀]
+      (fun r : ℝ ↦ f (⟪x, u.val⟫_ℝ • u.val + r • perpUnit2 u.val)) t₀]
   have h_dual_eq : realDualRadonTransform (realRadonTransform f) x =
       ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-        (∫ t : ℝ, h (t • perpUnit2 u.1)) ∂Measure.toSphere volume := by
+        (∫ t : ℝ, h (t • perpUnit2 u.val)) ∂Measure.toSphere volume := by
     rw [realDualRadonTransform_apply]
     exact integral_congr_ae (.of_forall fun u ↦ (h_shift u).symm)
   rw [h_dual_eq, h_rot, h_sph, hh_eq_riesz]
@@ -518,12 +524,12 @@ $x \in \mathbb{R}^2$. -/
 theorem continuous_realDualRadonTransform
     {g : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → ℝ → ℝ}
     (hg_meas : ∀ x : EuclideanSpace ℝ (Fin 2),
-      AEStronglyMeasurable (fun u ↦ g u ⟪x, u.1⟫_ℝ) (Measure.toSphere volume))
+      AEStronglyMeasurable (fun u ↦ g u ⟪x, u.val⟫_ℝ) (Measure.toSphere volume))
     (hg_cont : ∀ u, Continuous (g u)) {M : ℝ} (hg_bdd : ∀ u s, |g u s| ≤ M) :
     Continuous (realDualRadonTransform g) := by
   rw [realDualRadonTransform_def g]
   refine continuous_of_dominated (bound := fun _ ↦ M) hg_meas
-    (fun x ↦ .of_forall fun u ↦ by simpa [Real.norm_eq_abs] using hg_bdd u ⟪x, u.1⟫_ℝ)
+    (fun x ↦ .of_forall fun u ↦ by simpa [Real.norm_eq_abs] using hg_bdd u ⟪x, u.val⟫_ℝ)
     (integrable_const M) (.of_forall fun u ↦ ?_)
   exact (hg_cont u).comp (continuous_id.inner continuous_const)
 
@@ -531,18 +537,18 @@ private lemma ae_comp_inner_of_ae_radonMeasure2
     {u v : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 × ℝ → ℝ}
     (huv : u =ᵐ[radonMeasure2] v) :
     (fun p : EuclideanSpace ℝ (Fin 2) × Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
-        u (p.2, ⟪p.1, p.2.1⟫_ℝ)) =ᵐ[volume.prod (Measure.toSphere volume)]
+        u (p.2, ⟪p.1, p.2.val⟫_ℝ)) =ᵐ[volume.prod (Measure.toSphere volume)]
       (fun p : EuclideanSpace ℝ (Fin 2) × Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
-        v (p.2, ⟪p.1, p.2.1⟫_ℝ)) := by
+        v (p.2, ⟪p.1, p.2.val⟫_ℝ)) := by
   obtain ⟨N, hN_sub, hN_meas, hN_zero⟩ := exists_measurable_superset_of_null huv
   let indN : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 × ℝ → ℝ≥0∞ := N.indicator 1
   have hindN : Measurable indN := measurable_const.indicator hN_meas
   have h_ind_meas : Measurable
       (fun p : EuclideanSpace ℝ (Fin 2) × Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
-        indN (p.2, ⟪p.1, p.2.1⟫_ℝ)) :=
+        indN (p.2, ⟪p.1, p.2.val⟫_ℝ)) :=
     hindN.comp (measurable_snd.prodMk (Continuous.measurable (by fun_prop)))
   have h_zero : ∫⁻ p : EuclideanSpace ℝ (Fin 2) × Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-      indN (p.2, ⟪p.1, p.2.1⟫_ℝ) ∂(volume.prod (Measure.toSphere volume)) = 0 := by
+      indN (p.2, ⟪p.1, p.2.val⟫_ℝ) ∂(volume.prod (Measure.toSphere volume)) = 0 := by
     rw [lintegral_prod_symm _ h_ind_meas.aemeasurable]
     have hN_slices : ∀ᵐ dir : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1
         ∂Measure.toSphere volume, ∫⁻ s : ℝ, indN (dir, s) = 0 :=
@@ -551,9 +557,9 @@ private lemma ae_comp_inner_of_ae_radonMeasure2
           lintegral_indicator_one hN_meas, hN_zero]
     refine (lintegral_eq_zero_iff (h_ind_meas.comp measurable_swap).lintegral_prod_right').mpr
       (hN_slices.mono fun dir hdir ↦ ?_)
-    change ∫⁻ x : EuclideanSpace ℝ (Fin 2), indN (dir, ⟪x, dir.1⟫_ℝ) = 0
+    change ∫⁻ x : EuclideanSpace ℝ (Fin 2), indN (dir, ⟪x, dir.val⟫_ℝ) = 0
     rw [← (measurePreserving_planarFrameEquiv dir).lintegral_comp_emb
-      (planarFrameEquiv dir).measurableEmbedding (fun x ↦ indN (dir, ⟪x, dir.1⟫_ℝ))]
+      (planarFrameEquiv dir).measurableEmbedding (fun x ↦ indN (dir, ⟪x, dir.val⟫_ℝ))]
     simp_rw [inner_planarFrameEquiv]
     have h_pm : Measurable (fun a : ℝ × ℝ ↦ indN (dir, a.1)) :=
       hindN.comp (measurable_const.prodMk measurable_fst)
@@ -562,7 +568,7 @@ private lemma ae_comp_inner_of_ae_radonMeasure2
       (((lintegral_eq_zero_iff (hindN.comp (measurable_const.prodMk measurable_id))).mp hdir).mono
         fun s hs ↦ by simpa using hs)
   refine ((lintegral_eq_zero_iff h_ind_meas).mp h_zero).mono fun p hp ↦ by_contra fun hne ↦ by
-    have hmem : (p.2, ⟪p.1, p.2.1⟫_ℝ) ∈ N := hN_sub hne
+    have hmem : (p.2, ⟪p.1, p.2.val⟫_ℝ) ∈ N := hN_sub hne
     simp [indN, Set.indicator_of_mem hmem] at hp
 
 private lemma lintegral_ball_comp_inner_lt_top
@@ -575,18 +581,18 @@ private lemma lintegral_ball_comp_inner_lt_top
         (fun _ ↦ ENNReal.ofReal M) x) :
     (∫⁻ dir : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
         (∫⁻ x : EuclideanSpace ℝ (Fin 2),
-          w x * ‖hRf.mk (Function.uncurry (realRadonTransform f)) (dir, ⟪x, dir.1⟫_ℝ)‖ₑ)
+          w x * ‖hRf.mk (Function.uncurry (realRadonTransform f)) (dir, ⟪x, dir.val⟫_ℝ)‖ₑ)
         ∂Measure.toSphere volume) < ⊤ := by
   let g₀ := hRf.mk (Function.uncurry (realRadonTransform f))
   have hg₀_meas : StronglyMeasurable g₀ := hRf.stronglyMeasurable_mk
   have h_slice : ∀ dir : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-      (∫⁻ x : EuclideanSpace ℝ (Fin 2), w x * ‖g₀ (dir, ⟪x, dir.1⟫_ℝ)‖ₑ) ≤
+      (∫⁻ x : EuclideanSpace ℝ (Fin 2), w x * ‖g₀ (dir, ⟪x, dir.val⟫_ℝ)‖ₑ) ≤
         ENNReal.ofReal (2 * R * M) * ∫⁻ s : ℝ, ‖g₀ (dir, s)‖ₑ := fun dir ↦ by
     rw [← (measurePreserving_planarFrameEquiv dir).lintegral_comp_emb
       (planarFrameEquiv dir).measurableEmbedding
-      (fun x ↦ w x * ‖g₀ (dir, ⟪x, dir.1⟫_ℝ)‖ₑ)]
+      (fun x ↦ w x * ‖g₀ (dir, ⟪x, dir.val⟫_ℝ)‖ₑ)]
     have h_le_box : ∀ q : ℝ × ℝ,
-        w (planarFrameEquiv dir q) * ‖g₀ (dir, ⟪planarFrameEquiv dir q, dir.1⟫_ℝ)‖ₑ ≤
+        w (planarFrameEquiv dir q) * ‖g₀ (dir, ⟪planarFrameEquiv dir q, dir.val⟫_ℝ)‖ₑ ≤
           (Set.Icc (-R) R).indicator (fun _ ↦ ENNReal.ofReal M) q.2 * ‖g₀ (dir, q.1)‖ₑ := by
       intro q
       rw [inner_planarFrameEquiv]
@@ -632,7 +638,7 @@ private lemma lintegral_ball_comp_inner_lt_top
       (∫⁻ s : ℝ, ‖Function.uncurry (realRadonTransform f) (dir, s)‖ₑ)
         ∂Measure.toSphere volume) =
       ∫⁻ dir : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-        (∫⁻ s : ℝ, ‖radonTransform (fun y ↦ (f y : ℂ)) dir.1 s‖ₑ) ∂Measure.toSphere volume := by
+        (∫⁻ s : ℝ, ‖radonTransform (fun y ↦ (f y : ℂ)) dir.val s‖ₑ) ∂Measure.toSphere volume := by
     refine lintegral_congr fun dir ↦ lintegral_congr fun s ↦ ?_
     dsimp only [Function.uncurry_apply_pair]
     rw [radonTransform_ofReal_eq_realRadonTransform, ← ofReal_norm, ← ofReal_norm,
@@ -668,13 +674,13 @@ theorem locallyIntegrable_realDualRadonTransform_realRadonTransform
   rw [HasFiniteIntegral, h_norm_le]
   have hg₀_meas : StronglyMeasurable g₀ := hRf.stronglyMeasurable_mk
   have h_comp_meas : Measurable (fun p : EuclideanSpace ℝ (Fin 2) ×
-      Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ ‖g₀ (p.2, ⟪p.1, p.2.1⟫_ℝ)‖ₑ) :=
+      Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ ‖g₀ (p.2, ⟪p.1, p.2.val⟫_ℝ)‖ₑ) :=
     (hg₀_meas.measurable.comp (measurable_snd.prodMk
       (Continuous.measurable (by fun_prop)))).eNorm
   have h_pt : ∀ x : EuclideanSpace ℝ (Fin 2),
       ‖realDualRadonTransform (Function.curry g₀) x‖ₑ ≤
         ∫⁻ dir : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-          ‖g₀ (dir, ⟪x, dir.1⟫_ℝ)‖ₑ ∂Measure.toSphere volume := fun x ↦ by
+          ‖g₀ (dir, ⟪x, dir.val⟫_ℝ)‖ₑ ∂Measure.toSphere volume := fun x ↦ by
     rw [realDualRadonTransform_apply]
     exact eNorm_integral_le_lintegral_eNorm _
   refine (setLIntegral_mono' measurableSet_closedBall fun x _ ↦ h_pt x).trans_lt ?_
@@ -684,17 +690,17 @@ theorem locallyIntegrable_realDualRadonTransform_realRadonTransform
   have h_swap :
       (∫⁻ x in Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) R,
           ∫⁻ dir : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-            ‖g₀ (dir, ⟪x, dir.1⟫_ℝ)‖ₑ ∂Measure.toSphere volume) =
+            ‖g₀ (dir, ⟪x, dir.val⟫_ℝ)‖ₑ ∂Measure.toSphere volume) =
         ∫⁻ dir : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-          (∫⁻ x : EuclideanSpace ℝ (Fin 2), χ x * ‖g₀ (dir, ⟪x, dir.1⟫_ℝ)‖ₑ)
+          (∫⁻ x : EuclideanSpace ℝ (Fin 2), χ x * ‖g₀ (dir, ⟪x, dir.val⟫_ℝ)‖ₑ)
           ∂Measure.toSphere volume := by
     rw [← lintegral_indicator measurableSet_closedBall]
     have hl : (∫⁻ x : EuclideanSpace ℝ (Fin 2),
         (Metric.closedBall 0 R).indicator
-          (fun x ↦ ∫⁻ dir, ‖g₀ (dir, ⟪x, dir.1⟫_ℝ)‖ₑ ∂Measure.toSphere volume) x) =
+          (fun x ↦ ∫⁻ dir, ‖g₀ (dir, ⟪x, dir.val⟫_ℝ)‖ₑ ∂Measure.toSphere volume) x) =
         ∫⁻ x : EuclideanSpace ℝ (Fin 2),
           ∫⁻ dir : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-            χ x * ‖g₀ (dir, ⟪x, dir.1⟫_ℝ)‖ₑ ∂Measure.toSphere volume := by
+            χ x * ‖g₀ (dir, ⟪x, dir.val⟫_ℝ)‖ₑ ∂Measure.toSphere volume := by
       refine lintegral_congr fun x ↦ ?_
       by_cases hx : x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) R
       · simp [χ, Set.indicator_of_mem hx]
@@ -743,7 +749,7 @@ theorem ae_memLp_two_realRadonTransform_of_memLp_four_thirds
     (hC f hf.aestronglyMeasurable).trans_lt
       (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top)
   have hRf_mem : MemLp (Function.uncurry (realRadonTransform f)) 2 radonMeasure2 :=
-    memLp_iff.mpr h_norm_lt
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr h_norm_lt
   have hsq_int : Integrable (fun p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 × ℝ ↦
       realRadonTransform f p.1 p.2 ^ 2) ((Measure.toSphere volume).prod volume) := by
     rw [← radonMeasure2_def]
@@ -765,16 +771,16 @@ theorem ae_memLp_two_realRadonTransform_of_memLp_four_thirds
 private lemma ray_scaling_invSqrtSymbol_mul
     (P : EuclideanSpace ℝ (Fin 2) → ℂ)
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) {σ : ℝ} (hσ : 0 < σ) :
-    σ • ((TauCeti.PDE.fractionalLaplacianSymbol (-1 / 2 : ℝ) (σ • u.1) : ℂ) * P (σ • u.1)) =
-      (((2 * Real.pi)⁻¹ : ℝ) : ℂ) * P (σ • u.1) := by
+    σ • ((TauCeti.PDE.fractionalLaplacianSymbol (-1 / 2 : ℝ) (σ • u.val) : ℂ) * P (σ • u.val)) =
+      (((2 * Real.pi)⁻¹ : ℝ) : ℂ) * P (σ • u.val) := by
   rw [Complex.real_smul, fractionalLaplacianSymbol_neg_one_half, norm_smul,
     norm_eq_of_mem_sphere u, mul_one, Real.norm_of_nonneg hσ.le, mul_inv_rev,
     Complex.ofReal_mul, Complex.ofReal_inv]
   have hσc : (σ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hσ.ne'
   calc
-    (σ : ℂ) * (((σ : ℂ)⁻¹ * (((2 * Real.pi : ℝ)⁻¹ : ℝ) : ℂ)) * P (σ • u.1))
-      = ((σ : ℂ) * (σ : ℂ)⁻¹) * (((2 * Real.pi : ℝ)⁻¹ : ℝ) : ℂ) * P (σ • u.1) := by ring
-    _ = (((2 * Real.pi)⁻¹ : ℝ) : ℂ) * P (σ • u.1) := by
+    (σ : ℂ) * (((σ : ℂ)⁻¹ * (((2 * Real.pi : ℝ)⁻¹ : ℝ) : ℂ)) * P (σ • u.val))
+      = ((σ : ℂ) * (σ : ℂ)⁻¹) * (((2 * Real.pi : ℝ)⁻¹ : ℝ) : ℂ) * P (σ • u.val) := by ring
+    _ = (((2 * Real.pi)⁻¹ : ℝ) : ℂ) * P (σ • u.val) := by
         rw [mul_inv_cancel₀ hσc, one_mul]
 
 private lemma realRadonTransform_slice_mul_eq_add_ray
@@ -785,25 +791,25 @@ private lemma realRadonTransform_slice_mul_eq_add_ray
     (hf2 : MemLp (realRadonTransform f u) 2 volume)
     (hg2 : MemLp (realRadonTransform g u) 2 volume)
     (hpos : IntegrableOn (fun σ : ℝ ↦
-      (𝓕 (fun x ↦ (f x : ℂ)) (σ • u.1) *
-        starRingEnd ℂ (𝓕 (fun x ↦ (g x : ℂ)) (σ • u.1)))) (Set.Ioi 0) volume)
+      (𝓕 (fun x ↦ (f x : ℂ)) (σ • u.val) *
+        starRingEnd ℂ (𝓕 (fun x ↦ (g x : ℂ)) (σ • u.val)))) (Set.Ioi 0) volume)
     (hneg : IntegrableOn (fun σ : ℝ ↦
-      (𝓕 (fun x ↦ (f x : ℂ)) (σ • (-u.1)) *
-        starRingEnd ℂ (𝓕 (fun x ↦ (g x : ℂ)) (σ • (-u.1))))) (Set.Ioi 0) volume) :
+      (𝓕 (fun x ↦ (f x : ℂ)) (σ • (-u.val)) *
+        starRingEnd ℂ (𝓕 (fun x ↦ (g x : ℂ)) (σ • (-u.val))))) (Set.Ioi 0) volume) :
     ((∫ s : ℝ, realRadonTransform f u s * realRadonTransform g u s : ℝ) : ℂ) =
-      (∫ σ in Set.Ioi (0 : ℝ), 𝓕 (fun x ↦ (f x : ℂ)) (σ • u.1) *
-        starRingEnd ℂ (𝓕 (fun x ↦ (g x : ℂ)) (σ • u.1))) +
-        ∫ σ in Set.Ioi (0 : ℝ), 𝓕 (fun x ↦ (f x : ℂ)) (σ • (-u.1)) *
-          starRingEnd ℂ (𝓕 (fun x ↦ (g x : ℂ)) (σ • (-u.1))) := by
+      (∫ σ in Set.Ioi (0 : ℝ), 𝓕 (fun x ↦ (f x : ℂ)) (σ • u.val) *
+        starRingEnd ℂ (𝓕 (fun x ↦ (g x : ℂ)) (σ • u.val))) +
+        ∫ σ in Set.Ioi (0 : ℝ), 𝓕 (fun x ↦ (f x : ℂ)) (σ • (-u.val)) *
+          starRingEnd ℂ (𝓕 (fun x ↦ (g x : ℂ)) (σ • (-u.val))) := by
   let fC : EuclideanSpace ℝ (Fin 2) → ℂ := fun x ↦ (f x : ℂ)
   let gC : EuclideanSpace ℝ (Fin 2) → ℂ := fun x ↦ (g x : ℂ)
   let u₁ : ℝ → ℂ := fun s ↦ (realRadonTransform f u s : ℂ)
   let v₁ : ℝ → ℂ := fun s ↦ (realRadonTransform g u s : ℂ)
   have hu₁ : Integrable u₁ volume :=
-    (integrable_radonTransform u.1 (by simp) hfC₁).congr
+    (integrable_radonTransform u.val (by simp) hfC₁).congr
       (.of_forall fun s ↦ radonTransform_ofReal_eq_realRadonTransform f u s)
   have hv₁ : Integrable v₁ volume :=
-    (integrable_radonTransform u.1 (by simp) hgC₁).congr
+    (integrable_radonTransform u.val (by simp) hgC₁).congr
       (.of_forall fun s ↦ radonTransform_ofReal_eq_realRadonTransform g u s)
   have h1d := integral_mul_conj_eq_integral_fourier hu₁ (Complex.ofRealCLM.comp_memLp' hf2)
     hv₁ (Complex.ofRealCLM.comp_memLp' hg2)
@@ -816,15 +822,15 @@ private lemma realRadonTransform_slice_mul_eq_add_ray
       _ = ∫ s : ℝ, u₁ s * starRingEnd ℂ (v₁ s) :=
             integral_congr_ae (.of_forall fun s ↦ by simp [u₁, v₁])
   have h_fourier_eq : (∫ σ : ℝ, 𝓕 u₁ σ * starRingEnd ℂ (𝓕 v₁ σ)) =
-      ∫ σ : ℝ, 𝓕 fC (σ • u.1) * starRingEnd ℂ (𝓕 gC (σ • u.1)) := by
+      ∫ σ : ℝ, 𝓕 fC (σ • u.val) * starRingEnd ℂ (𝓕 gC (σ • u.val)) := by
     refine integral_congr_ae (.of_forall fun σ ↦ ?_)
-    have hu_eq : u₁ = radonTransform fC u.1 :=
+    have hu_eq : u₁ = radonTransform fC u.val :=
       funext fun s ↦ (radonTransform_ofReal_eq_realRadonTransform f u s).symm
-    have hv_eq : v₁ = radonTransform gC u.1 :=
+    have hv_eq : v₁ = radonTransform gC u.val :=
       funext fun s ↦ (radonTransform_ofReal_eq_realRadonTransform g u s).symm
     dsimp only
-    rw [hu_eq, hv_eq, fourier_radonTransform u.1 (by simp) hfC₁ σ,
-      fourier_radonTransform u.1 (by simp) hgC₁ σ]
+    rw [hu_eq, hv_eq, fourier_radonTransform u.val (by simp) hfC₁ σ,
+      fourier_radonTransform u.val (by simp) hgC₁ σ]
   have hsplit := integral_eq_add_Ioi_neg hpos
     (hneg.congr_fun (fun σ _ ↦ by simp [neg_smul, smul_neg]) measurableSet_Ioi)
   rw [h_real_eq, h1d, h_fourier_eq, hsplit]
@@ -875,10 +881,10 @@ theorem integral_realRadonTransform_mul_eq_four_pi_mul_integral_fourier
   have h2pi_cancel : (2 * Real.pi : ℂ) * (((2 * Real.pi)⁻¹ : ℝ) : ℂ) = 1 := by
     push_cast; exact mul_inv_cancel₀ h2pi
   let Ray : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → ℂ := fun u ↦
-    ∫ σ in Set.Ioi (0 : ℝ), P (σ • u.1)
+    ∫ σ in Set.Ioi (0 : ℝ), P (σ • u.val)
   have hRay_int : Integrable Ray (Measure.toSphere volume) := by
     have h_prod_left : Integrable (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
-        ∫ r : Set.Ioi (0 : ℝ), H (r.1 • u.1) ∂Measure.volumeIoiPow 1)
+        ∫ r : Set.Ioi (0 : ℝ), H (r.val • u.val) ∂Measure.volumeIoiPow 1)
         (Measure.toSphere volume) := by
       rw [← hdim]
       exact hH_prod.integral_prod_left
@@ -886,16 +892,16 @@ theorem integral_realRadonTransform_mul_eq_four_pi_mul_integral_fourier
         (((2 * Real.pi)⁻¹ : ℝ) : ℂ) * Ray u) (Measure.toSphere volume) := by
       refine h_prod_left.congr (.of_forall fun u ↦ ?_)
       dsimp only
-      rw [TauCeti.integral_volumeIoiPow 1 (fun σ ↦ H (σ • u.1))]
-      have h_inner : (∫ σ in Set.Ioi (0 : ℝ), σ ^ 1 • H (σ • u.1)) =
-          ∫ σ in Set.Ioi (0 : ℝ), (((2 * Real.pi)⁻¹ : ℝ) : ℂ) * P (σ • u.1) := by
+      rw [TauCeti.integral_volumeIoiPow 1 (fun σ ↦ H (σ • u.val))]
+      have h_inner : (∫ σ in Set.Ioi (0 : ℝ), σ ^ 1 • H (σ • u.val)) =
+          ∫ σ in Set.Ioi (0 : ℝ), (((2 * Real.pi)⁻¹ : ℝ) : ℂ) * P (σ • u.val) := by
         refine setIntegral_congr_fun measurableSet_Ioi fun σ hσ ↦ ?_
         simpa only [pow_one] using ray_scaling_invSqrtSymbol_mul P u hσ
       rw [h_inner, integral_const_mul]
     refine (h_scaled.const_mul (2 * Real.pi : ℂ)).congr (.of_forall fun u ↦ ?_)
     dsimp only; rw [← mul_assoc, h2pi_cancel, one_mul]
   have h_ae_Ioi : ∀ᵐ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ∂Measure.toSphere volume,
-      IntegrableOn (fun σ : ℝ ↦ P (σ • u.1)) (Set.Ioi 0) volume := by
+      IntegrableOn (fun σ : ℝ ↦ P (σ • u.val)) (Set.Ioi 0) volume := by
     have h_scaled := integrableOn_Ioi_of_prod_volumeIoiPow H
       (fun ξ ↦ (((2 * Real.pi)⁻¹ : ℝ) : ℂ) * P ξ) hH_prod fun u σ hσ ↦ by
         simpa only [H] using ray_scaling_invSqrtSymbol_mul P u hσ
@@ -906,20 +912,20 @@ theorem integral_realRadonTransform_mul_eq_four_pi_mul_integral_fourier
   let Oneg := LinearIsometryEquiv.neg ℝ (E := EuclideanSpace ℝ (Fin 2))
   have hneg_mp := measurePreserving_toSphere_linearIsometryEquiv Oneg
   have hRay_neg_int : Integrable (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
-      Ray ⟨-u.1, by simp⟩) (Measure.toSphere volume) :=
+      Ray ⟨-u.val, by simp⟩) (Measure.toSphere volume) :=
     integrable_toSphere_linearIsometryEquiv Oneg hRay_int
   have hRay_neg_eq : (∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-      Ray ⟨-u.1, by simp⟩ ∂Measure.toSphere volume) =
+      Ray ⟨-u.val, by simp⟩ ∂Measure.toSphere volume) =
       ∫ u, Ray u ∂Measure.toSphere volume :=
     integral_toSphere_linearIsometryEquiv Oneg Ray
   have h_ae_neg_Ioi :
       ∀ᵐ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ∂Measure.toSphere volume,
-        IntegrableOn (fun σ : ℝ ↦ P (σ • (-u.1))) (Set.Ioi 0) volume :=
+        IntegrableOn (fun σ : ℝ ↦ P (σ • (-u.val))) (Set.Ioi 0) volume :=
     hneg_mp.quasiMeasurePreserving.ae h_ae_Ioi
   have h_slice_C :
       ∀ᵐ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ∂Measure.toSphere volume,
         ((∫ s : ℝ, realRadonTransform f u s * realRadonTransform g u s : ℝ) : ℂ) =
-          Ray u + Ray ⟨-u.1, by simp⟩ := by
+          Ray u + Ray ⟨-u.val, by simp⟩ := by
     filter_upwards [hfR₂, hgR₂, h_ae_Ioi, h_ae_neg_Ioi] with u hf2 hg2 hpos hneg
     exact realRadonTransform_slice_mul_eq_add_ray hfC₁ hgC₁ hf2 hg2 hpos hneg
   have h_polar_Ray : (∫ ξ : EuclideanSpace ℝ (Fin 2), H ξ) =
@@ -927,7 +933,7 @@ theorem integral_realRadonTransform_mul_eq_four_pi_mul_integral_fourier
     rw [TauCeti.integral_eq_integral_toSphere_integral_Ioi H hH_int]
     have h_in : ∀ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
         (∫ σ in Set.Ioi (0 : ℝ),
-          σ ^ (Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) - 1) • H (σ • u.1)) =
+          σ ^ (Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) - 1) • H (σ • u.val)) =
           (((2 * Real.pi)⁻¹ : ℝ) : ℂ) * Ray u := fun u ↦ by
       rw [← integral_const_mul]
       refine setIntegral_congr_fun measurableSet_Ioi fun σ hσ ↦ ?_
@@ -947,7 +953,7 @@ theorem integral_realRadonTransform_mul_eq_four_pi_mul_integral_fourier
             ((∫ s : ℝ, realRadonTransform f u s * realRadonTransform g u s : ℝ) : ℂ)
               ∂Measure.toSphere volume := (integral_ofReal (𝕜 := ℂ)).symm
       _ = ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-            (Ray u + Ray ⟨-u.1, by simp⟩) ∂Measure.toSphere volume :=
+            (Ray u + Ray ⟨-u.val, by simp⟩) ∂Measure.toSphere volume :=
             integral_congr_ae h_slice_C
       _ = 2 * ∫ u, Ray u ∂Measure.toSphere volume := by
             rw [integral_add hRay_int hRay_neg_int, hRay_neg_eq, ← two_mul]
@@ -994,7 +1000,7 @@ private lemma realRadonTransform_hasCompactSupport_of_hasCompactSupport
     · rw [image_eq_zero_of_notMem_tsupport hx, abs_zero]
       exact le_max_right M₀ 0
   have h_eq_ivl : ∀ (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) (s : ℝ),
-      realRadonTransform φ u s = ∫ t in -R..R, φ (s • u.1 + t • perpUnit2 u.1) := fun u s ↦ by
+      realRadonTransform φ u s = ∫ t in -R..R, φ (s • u.val + t • perpUnit2 u.val) := fun u s ↦ by
     rw [realRadonTransform_apply, intervalIntegral.integral_of_le (by linarith),
       ← integral_indicator measurableSet_Ioc]
     refine integral_congr_ae (.of_forall fun t ↦ ?_)
@@ -1006,8 +1012,8 @@ private lemma realRadonTransform_hasCompactSupport_of_hasCompactSupport
         rcases ht with h1 | h2
         · exact lt_abs.mpr (Or.inr (by linarith))
         · exact lt_abs.mpr (Or.inl (by linarith))
-      have hnorm : R - 1 < ‖s • u.1 + t • perpUnit2 u.1‖ := by
-        have hsq : (R - 1) ^ 2 < ‖s • u.1 + t • perpUnit2 u.1‖ ^ 2 := by
+      have hnorm : R - 1 < ‖s • u.val + t • perpUnit2 u.val‖ := by
+        have hsq : (R - 1) ^ 2 < ‖s • u.val + t • perpUnit2 u.val‖ ^ 2 := by
           rw [norm_smul_add_smul_perpUnit2_sq]
           have ht2 : (R - 1) ^ 2 < |t| ^ 2 := sq_lt_sq' (by linarith [le_max_right R₀ 0]) hgt
           rw [sq_abs] at ht2
@@ -1016,20 +1022,20 @@ private lemma realRadonTransform_hasCompactSupport_of_hasCompactSupport
       exact hφ_zero _ hnorm
   have hR_zero : ∀ u s, R < |s| → realRadonTransform φ u s = 0 := fun u s hs ↦ by
     rw [realRadonTransform_apply]
-    have hzero : ∀ t : ℝ, φ (s • u.1 + t • perpUnit2 u.1) = 0 := fun t ↦ by
+    have hzero : ∀ t : ℝ, φ (s • u.val + t • perpUnit2 u.val) = 0 := fun t ↦ by
       have hs2 : R ^ 2 < |s| ^ 2 := sq_lt_sq' (by linarith) hs
       rw [sq_abs] at hs2
-      have hnorm : R < ‖s • u.1 + t • perpUnit2 u.1‖ := by
-        have hsq : R ^ 2 < ‖s • u.1 + t • perpUnit2 u.1‖ ^ 2 := by
+      have hnorm : R < ‖s • u.val + t • perpUnit2 u.val‖ := by
+        have hsq : R ^ 2 < ‖s • u.val + t • perpUnit2 u.val‖ ^ 2 := by
           rw [norm_smul_add_smul_perpUnit2_sq]; linarith [sq_nonneg t]
         exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) hsq
       exact hφ_zero_R _ hnorm
-    have hzero' : (fun t : ℝ ↦ φ (s • u.1 + t • perpUnit2 u.1)) = fun _ ↦ 0 := funext hzero
+    have hzero' : (fun t : ℝ ↦ φ (s • u.val + t • perpUnit2 u.val)) = fun _ ↦ 0 := funext hzero
     rw [hzero', integral_zero]
   have hR_cont : ∀ u, Continuous (realRadonTransform φ u) := fun u ↦ by
     rw [funext (h_eq_ivl u)]
     exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-      (f := fun s t ↦ φ (s • u.1 + t • perpUnit2 u.1))
+      (f := fun s t ↦ φ (s • u.val + t • perpUnit2 u.val))
       (hφ_cont.comp ((continuous_fst.smul continuous_const).add
         (continuous_snd.smul continuous_const))) (-R) R
   have hR_memLp : ∀ u, MemLp (realRadonTransform φ u) 2 volume := fun u ↦ by
@@ -1052,7 +1058,7 @@ private lemma integrable_mul_realRadonTransform_inner
     (hφ_zero : ∀ x, R < ‖x‖ → φ x = 0) (hφ_bdd : ∀ x, |φ x| ≤ M) :
     Integrable
       (fun p : EuclideanSpace ℝ (Fin 2) × Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
-        φ p.1 * realRadonTransform f p.2 ⟪p.1, p.2.1⟫_ℝ)
+        φ p.1 * realRadonTransform f p.2 ⟪p.1, p.2.val⟫_ℝ)
       (volume.prod (Measure.toSphere volume)) := by
   have hRf := aestronglyMeasurable_realRadonTransform hf₁.aestronglyMeasurable
   let g₀ := hRf.mk (Function.uncurry (realRadonTransform f))
@@ -1060,29 +1066,29 @@ private lemma integrable_mul_realRadonTransform_inner
   have hg₀_meas : StronglyMeasurable g₀ := hRf.stronglyMeasurable_mk
   have h_prod_meas : AEStronglyMeasurable
       (fun p : EuclideanSpace ℝ (Fin 2) × Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
-        φ p.1 * g₀ (p.2, ⟪p.1, p.2.1⟫_ℝ))
+        φ p.1 * g₀ (p.2, ⟪p.1, p.2.val⟫_ℝ))
       (volume.prod (Measure.toSphere volume)) :=
     (hφ_cont.measurable.comp measurable_fst).aestronglyMeasurable.mul
       ((hg₀_meas.measurable.comp (measurable_snd.prodMk
         (Continuous.measurable (by fun_prop)))).aestronglyMeasurable)
   have hm_enorm : Measurable
       (fun p : EuclideanSpace ℝ (Fin 2) × Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
-        ‖φ p.1‖ₑ * ‖g₀ (p.2, ⟪p.1, p.2.1⟫_ℝ)‖ₑ) :=
+        ‖φ p.1‖ₑ * ‖g₀ (p.2, ⟪p.1, p.2.val⟫_ℝ)‖ₑ) :=
     (hφ_cont.measurable.comp measurable_fst).eNorm.mul
       ((hg₀_meas.measurable.comp (measurable_snd.prodMk
         (Continuous.measurable (by fun_prop)))).eNorm)
   have h_lint : (∫⁻ p : EuclideanSpace ℝ (Fin 2) ×
       Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-        ‖φ p.1 * g₀ (p.2, ⟪p.1, p.2.1⟫_ℝ)‖ₑ
+        ‖φ p.1 * g₀ (p.2, ⟪p.1, p.2.val⟫_ℝ)‖ₑ
           ∂(volume.prod (Measure.toSphere volume))) < ⊤ := by
     simp_rw [eNorm_mul]
     have hm_enorm' : Measurable
         (fun p : EuclideanSpace ℝ (Fin 2) × Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
-          ‖φ p.1‖ₑ * ‖g₀ (p.2, ⟪p.1, p.2.1⟫_ℝ)‖ₑ) := hm_enorm
+          ‖φ p.1‖ₑ * ‖g₀ (p.2, ⟪p.1, p.2.val⟫_ℝ)‖ₑ) := hm_enorm
     rw [lintegral_prod_symm _ hm_enorm'.aemeasurable]
     change (∫⁻ (dir : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1),
         ∫⁻ (x : EuclideanSpace ℝ (Fin 2)),
-          ‖φ x‖ₑ * ‖g₀ (dir, ⟪x, dir.1⟫_ℝ)‖ₑ ∂volume ∂Measure.toSphere volume) < ⊤
+          ‖φ x‖ₑ * ‖g₀ (dir, ⟪x, dir.val⟫_ℝ)‖ₑ ∂volume ∂Measure.toSphere volume) < ⊤
     refine lintegral_ball_comp_inner_lt_top hf₁ hRf hR.le hM fun x ↦ ?_
     by_cases hx : x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) R
     · rw [Set.indicator_of_mem hx, Real.eNorm_eq_ofReal_abs]
@@ -1092,7 +1098,7 @@ private lemma integrable_mul_realRadonTransform_inner
       rw [hφ_zero x hgt, eNorm_zero]
   have hg₀_int : Integrable
       (fun p : EuclideanSpace ℝ (Fin 2) × Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
-        φ p.1 * g₀ (p.2, ⟪p.1, p.2.1⟫_ℝ))
+        φ p.1 * g₀ (p.2, ⟪p.1, p.2.val⟫_ℝ))
       (volume.prod (Measure.toSphere volume)) := ⟨h_prod_meas, h_lint⟩
   refine hg₀_int.congr (h_ae_comp.symm.mono fun p hp ↦ ?_)
   dsimp only [g₀, Function.uncurry_apply_pair] at hp ⊢
@@ -1247,9 +1253,9 @@ theorem realRadonTransform_gaussian_eq
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) (s : ℝ) :
     realRadonTransform (fun x : EuclideanSpace ℝ (Fin 2) ↦ Real.exp (-‖x‖ ^ 2)) u s =
       Real.sqrt Real.pi * Real.exp (-s ^ 2) := by
-  let z : ℂ := (u.1.ofLp 0 : ℂ) + (u.1.ofLp 1 : ℂ) * Complex.I
+  let z : ℂ := (u.val.ofLp 0 : ℂ) + (u.val.ofLp 1 : ℂ) * Complex.I
   have hz_norm_sq : Complex.normSq z = 1 := by
-    have h1 : ‖u.1‖ ^ 2 = 1 := by simp
+    have h1 : ‖u.val‖ ^ 2 = 1 := by simp
     rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two] at h1
     simp only [Real.norm_eq_abs, sq_abs] at h1
     simp only [z, Complex.normSq_add_mul_I]
@@ -1257,15 +1263,15 @@ theorem realRadonTransform_gaussian_eq
   have hz_norm : ‖z‖ = 1 := by rw [Complex.norm_def, hz_norm_sq, Real.sqrt_one]
   have hz_ne : z ≠ 0 := norm_ne_zero_iff.mp (by rw [hz_norm]; exact one_ne_zero)
   let θ : ℝ := Complex.arg z
-  have hu_eq : u.1 = planarEuclideanEquiv (planarUnitNormal θ) := by
+  have hu_eq : u.val = planarEuclideanEquiv (planarUnitNormal θ) := by
     ext i
     fin_cases i
-    · change u.1.ofLp 0 = (planarEuclideanEquiv (planarUnitNormal θ)).ofLp 0
-      have hcos : Real.cos θ = u.1.ofLp 0 := by
+    · change u.val.ofLp 0 = (planarEuclideanEquiv (planarUnitNormal θ)).ofLp 0
+      have hcos : Real.cos θ = u.val.ofLp 0 := by
         simpa [θ, z, hz_norm] using Complex.cos_arg hz_ne
       rw [planarEuclideanEquiv_ofLp_zero, planarUnitNormal_fst, hcos]
-    · change u.1.ofLp 1 = (planarEuclideanEquiv (planarUnitNormal θ)).ofLp 1
-      have hsin : Real.sin θ = u.1.ofLp 1 := by
+    · change u.val.ofLp 1 = (planarEuclideanEquiv (planarUnitNormal θ)).ofLp 1
+      have hsin : Real.sin θ = u.val.ofLp 1 := by
         simpa [θ, z, hz_norm] using Complex.sin_arg z
       rw [planarEuclideanEquiv_ofLp_one, planarUnitNormal_snd, hsin]
   have hf_eq : (fun x : EuclideanSpace ℝ (Fin 2) ↦ (Real.exp (-‖x‖ ^ 2) : ℂ)) =
@@ -1368,7 +1374,7 @@ theorem exists_gaussian_radon_normal_operator_witness :
       (.of_forall fun s ↦ ?_)
     dsimp only
     symm
-    rw [mul_pow, Real.sq_sqrt Real.pi_pos.le, ← Real.exp_nat_mul]
+    rw [mul_pow, Real.sq_sqrt Real.pi_pos.le, ← exp_natCast_mul]
     congr 2; ring
   have hf_fourier : ∀ ξ : EuclideanSpace ℝ (Fin 2),
       𝓕 (fun x ↦ (f x : ℂ)) ξ = ((Real.pi * Real.exp (-Real.pi ^ 2 * ‖ξ‖ ^ 2) : ℝ) : ℂ) := by
@@ -1403,8 +1409,8 @@ theorem exists_gaussian_radon_normal_operator_witness :
     refine continuous_realDualRadonTransform ?_ ?_ (M := Real.sqrt Real.pi) ?_
     · intro x
       have heq : (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
-          realRadonTransform f u ⟪x, u.1⟫_ℝ) =
-          fun u ↦ Real.sqrt Real.pi * Real.exp (-⟪x, u.1⟫_ℝ ^ 2) :=
+          realRadonTransform f u ⟪x, u.val⟫_ℝ) =
+          fun u ↦ Real.sqrt Real.pi * Real.exp (-⟪x, u.val⟫_ℝ ^ 2) :=
         funext fun u ↦ realRadonTransform_gaussian_eq u _
       rw [heq]
       exact Continuous.aestronglyMeasurable (by fun_prop)
@@ -1420,7 +1426,7 @@ theorem exists_gaussian_radon_normal_operator_witness :
       2 * Real.pi * Real.sqrt Real.pi := by
     rw [realDualRadonTransform_apply]
     have h_const : (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
-        realRadonTransform f u ⟪(0 : EuclideanSpace ℝ (Fin 2)), u.1⟫_ℝ) =
+        realRadonTransform f u ⟪(0 : EuclideanSpace ℝ (Fin 2)), u.val⟫_ℝ) =
         fun _ ↦ Real.sqrt Real.pi := by
       ext u
       rw [inner_zero_left, realRadonTransform_gaussian_eq]

@@ -47,6 +47,9 @@ stopping identity.
 - F. Spitzer, "A combinatorial lemma and its application to probability theory,"
   *Trans. Amer. Math. Soc.* 82, 323–339, 1956. DOI: `10.1090/s0002-9947-1956-0079851-x`.
 - F. Spitzer, *Principles of Random Walk*, Springer, 1964. DOI: `10.1007/978-1-4684-6257-9`.
+* Pieter Allaart, Taylor Jones, *Box-counting dimension and differentiability of box-like
+  statistically self-affine functions*, arXiv:2208.00035 (2022) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

@@ -36,6 +36,11 @@ and quantitative sawtooth separation in `W^{1,∞}((a, b))` (re-exporting
 - `TauCeti.sawtoothW1pTop`, `TauCeti.value_sawtoothW1pTop_ae`,
   `TauCeti.gradient_sawtoothW1pTop_ae`, `TauCeti.norm_sub_sawtoothW1pTop_ge_one`:
   sawtooth family and quantitative separation in `W^{1,∞}((a, b))`.
+
+## References
+
+* Jian Wang, Hao Yang, Jianliang Zhai, Tusheng Zhang, *Accessibility of SPDEs driven by pure
+  jump noise and its applications*, arXiv:2209.04875 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,22 +70,8 @@ theorem W1p0.inner_eq_setIntegral (u v : W1p0 mu Omega 2) :
       (∫ x in Omega, W1p.value (u : W1p mu Omega 2) x * W1p.value (v : W1p mu Omega 2) x ∂mu) +
         ∫ x in Omega, ⟪W1p.gradient (u : W1p mu Omega 2) x,
           W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu := by
-  rw [Submodule.coe_inner, Submodule.coe_inner, L2.inner_def]
-  have hint₁ : Integrable
-      (fun x ↦ W1p.value (u : W1p mu Omega 2) x * W1p.value (v : W1p mu Omega 2) x)
-      (mu.restrict Omega) :=
-    (Lp.memLp (W1p.value (u : W1p mu Omega 2))).integrable_mul
-      (Lp.memLp (W1p.value (v : W1p mu Omega 2)))
-  have hint₂ : Integrable
-      (fun x ↦ ⟪W1p.gradient (u : W1p mu Omega 2) x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ)
-      (mu.restrict Omega) :=
-    L2.integrable_inner (W1p.gradient (u : W1p mu Omega 2)) (W1p.gradient (v : W1p mu Omega 2))
-  rw [← integral_add hint₁ hint₂]
-  refine integral_congr_ae ?_
-  filter_upwards [W1p.coe_ae_eq_toLp_value_gradient (u : W1p mu Omega 2),
-    W1p.coe_ae_eq_toLp_value_gradient (v : W1p mu Omega 2)] with x hu hv
-  rw [hu, hv, WithLp.prod_inner_apply]
-  simp [RCLike.inner_apply, mul_comm]
+  rw [Submodule.coe_inner, W1p.inner_eq_inner_value_add_inner_gradient,
+    W1p.inner_value_eq_setIntegral, L2.inner_def]
 
 /-- **Helmholtz Riesz isometric isomorphism** `ℒ_1 : H^1_0(Ω, μ) ≃ₗᵢ[ℝ] H^{-1}(Ω, μ)` representing
 `-Δ + Id` via `⟨ℒ_1 u, v⟩ = ∫_Ω u v dμ + ∫_Ω ⟪∇u, ∇v⟫ dμ`. -/
@@ -186,7 +177,7 @@ theorem W1p0.mul_norm_sq_le_dirichletForm_self_of_subset_slab {i : Fin (d + 1)} 
     exact W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq (u : W1p volume Omega 2)
   have hpoinc : ‖W1p.value (u : W1p volume Omega 2)‖ ≤
       max (b - a) 0 * ‖W1p.gradient (u : W1p volume Omega 2)‖ :=
-    (W1p.norm_value_le_mul_norm_gradient_of_subset_slab hOmega u.2).trans
+    (W1p.norm_value_le_mul_norm_gradient_of_subset_slab hOmega u.property).trans
       (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
   rw [W1p0.dirichletForm_apply_self, hnorm_sq]
   exact real_slab_sq_le (norm_nonneg _) (le_max_right _ _) hpoinc (norm_nonneg _)
@@ -272,7 +263,7 @@ theorem W1p0.nontrivial_of_nonempty {p : ℝ≥0∞} [Fact (1 ≤ p)] (hOmega : 
     Nontrivial (W1p0 mu Omega p) := by
   obtain ⟨w, hw⟩ := W1p0.exists_value_ne_zero (mu := mu) (Omega := Omega) (p := p) hOmega
   refine ⟨⟨w, 0, fun h ↦ hw ?_⟩⟩
-  rw [h, Submodule.coe_zero, ← W1p.valueL_apply, map_zero]
+  rw [h, Submodule.coe_zero, map_zero]
 
 /-- On any nonempty open set `Ω ⊆ E`, the negative-order dual `StrongDual ℝ (W^{1,p}_0(Ω, μ))`
 contains a nonzero continuous linear functional `T ≠ 0`. -/
@@ -371,7 +362,7 @@ theorem W1p0.divergencePairing_lineDeriv_testFunction_eq_zero (p q : ℝ≥0∞)
     exact (memLp_testFunction (mu := mu) q psi).integrable_mul hcand
   rw [← integral_add h1 h2]
   exact (mem_w1pSubmodule_iff ((v : W1p mu Omega p) : Sobolev1JetLp mu Omega p)).mp
-    (v : W1p mu Omega p).2 psi e
+    (v : W1p mu Omega p).property psi e
 
 /-- **Non-uniqueness of divergence representations.** Whenever `Ω ⊆ E` is nonempty and
 `dim_ℝ E ≥ 1` (`[Nontrivial E]`), there exists a nonzero pair `(f₀, F)` in the kernel of
@@ -499,7 +490,7 @@ theorem norm_sub_sawtoothW1pTop_ge_one {a b s t : ℝ}
     (hs : s ∈ Ioo a b) (ht : t ∈ Ioo a b) (hne : s ≠ t) :
     1 ≤ ‖sawtoothW1pTop a b s - sawtoothW1pTop a b t‖ := by
   refine le_trans ?_ (W1p.norm_gradient_le (sawtoothW1pTop a b s - sawtoothW1pTop a b t))
-  rw [W1p.gradient_sub, Lp.norm_def]
+  rw [map_sub, Lp.norm_def]
   have hpos : ∃ U : Set ℝ, MeasurableSet U ∧ U ⊆ Ioo a b ∧ 0 < volume U ∧
       ∀ x ∈ U, 1 ≤ ‖(Ioi s).indicator (1 : ℝ → ℝ) x - (Ioi t).indicator (1 : ℝ → ℝ) x‖ := by
     rcases lt_or_gt_of_ne hne with hst | hts

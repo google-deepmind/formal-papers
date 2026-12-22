@@ -1,12 +1,15 @@
 module
 
 public import PaperLib.Analysis.SeveralComplexVariables.Biholomorphism
-public import TauCeti.Analysis.Complex.LeviForm
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+public import TauCeti.Analysis.Complex.LeviForm.Laplacian
+public import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+public import TauCeti.Analysis.Complex.LeviForm.MeanValue
+public import TauCeti.Analysis.Complex.LeviForm.RealTrace
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Complex.NegLogOneSubNormSq
-import TauCeti.Analysis.Complex.QuadraticLeviForm
 
 /-!
 # Complex Hilbert Unit Ball Bounded Symmetric Domain Model
@@ -132,39 +135,16 @@ theorem isCompact_unitBall_sublevel [FiniteDimensional ℂ E] {ε : ℝ} (hε : 
 
 /-- `unitBallPotential` is `C^∞` on `Metric.ball (0 : E) 1`. -/
 theorem contDiffOn_unitBallPotential : ContDiffOn ℝ ⊤ unitBallPotential (Metric.ball (0 : E) 1) :=
-    by
-  let _ : InnerProductSpace ℝ E := InnerProductSpace.complexToReal
-  exact fun _ hz ↦ (TauCeti.contDiffAt_neg_log_one_sub_norm_sq (g := id) contDiffAt_id
+  fun _ hz ↦ (TauCeti.contDiffAt_neg_log_one_sub_norm_sq ℂ (g := id) contDiffAt_id
     (mem_ball_zero_iff.mp hz)).contDiffWithinAt
-
-private lemma ext_fd_nsq (z w : E) : StrongDual.extendRCLike (𝕜 := ℂ) (fderiv ℝ (fun y : E ↦ ‖y‖ ^
-    2) z) w = 2 * inner ℂ z w := by
-  let _ : InnerProductSpace ℝ E := InnerProductSpace.complexToReal
-  have hfd (y : E) : fderiv ℝ (fun x : E ↦ ‖x‖ ^ 2) z y = 2 * (inner ℂ z y).re := by
-    rw [fderiv_norm_sq_apply]; simp [real_inner_eq_re_inner]
-  rw [StrongDual.extendRCLike_apply, hfd w, hfd ((RCLike.I : ℂ) • w)]
-  apply Complex.ext <;> simp [inner_smul_right]
 
 /-- Explicit Bergman–Levi form of `unitBallPotential` on `Metric.ball (0 : E) 1`. -/
 theorem leviForm_unitBallPotential {z : E} (hz : z ∈ Metric.ball (0 : E) 1) (u v : E) :
     TauCeti.leviForm unitBallPotential z u v = ((1 - ‖z‖ ^ 2 : ℝ) : ℂ)⁻¹ * inner ℂ u v + (((1 - ‖z‖
     ^ 2) ^ 2 : ℝ) : ℂ)⁻¹ * (inner ℂ u z * inner ℂ z v) := by
-  rw [mem_ball_zero_iff] at hz; set t := ‖z‖ ^ 2
-  have ht : 0 < 1 - t := (by nlinarith [norm_nonneg z]); set φ : ℝ → ℝ := fun s ↦ -Real.log (1 - s)
-  have hderiv {s : ℝ} (hs : s < 1) : HasDerivAt φ (1 - s)⁻¹ s := by
-    simpa [φ, Pi.neg_def, div_eq_inv_mul] using (((hasDerivAt_id s).const_sub 1).log (sub_pos.2
-      hs).ne').neg
-  have hderiv₂ : HasDerivAt (deriv φ) (((1 - t) ^ 2)⁻¹) t := HasDerivAt.congr_of_eventuallyEq
-      (by simpa [Pi.inv_def] using ((hasDerivAt_id t).const_sub 1).inv ht.ne')
-      ((eventually_lt_nhds (sub_pos.1 ht)).mono fun s hs ↦ (hderiv hs).deriv)
-  have hφ : ContDiffAt ℝ 2 φ t := ((contDiffAt_const.sub contDiffAt_id).log ht.ne').neg
-  have hcomp : φ1 = φ ∘ fun y : E ↦ ‖y‖ ^ 2 := rfl
-  rw [hcomp, TauCeti.leviForm_scalar_comp_apply (f := fun y : E ↦ ‖y‖ ^ 2) hφ (contDiff_norm_sq
-    ℂ).contDiffAt u v,
-    (hderiv (sub_pos.1 ht)).deriv, iteratedDeriv_succ, iteratedDeriv_one, hderiv₂.deriv,
-      TauCeti.leviForm_norm_sq,
-    ext_fd_nsq, ext_fd_nsq]
-  simp only [innerₛₗ_apply_apply, map_mul, map_ofNat, inner_conj_symm, ofReal_inv, ofReal_pow]; ring
+  rw [show unitBallPotential = fun y : E ↦ -Real.log (1 - ‖y‖ ^ 2) from rfl,
+    TauCeti.leviForm_neg_log_one_sub_norm_sq_apply (mem_ball_zero_iff.mp hz)]
+  push_cast; ring
 
 /-- At `0 : E`, the Levi form of `unitBallPotential` is `⟪u, v⟫_ℂ`. -/
 @[simp] theorem leviForm_unitBallPotential_zero (u v : E) : TauCeti.leviForm unitBallPotential (0 :

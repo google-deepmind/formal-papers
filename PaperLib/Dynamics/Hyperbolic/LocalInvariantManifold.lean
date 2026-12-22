@@ -41,6 +41,11 @@ graph transform of `PaperLib.Dynamics.Hyperbolic.ConeField`:
 - `Dynamics.exists_localStableGraph_at`
 - `Dynamics.exists_nontrivial_localInvariantGraphs`
 - `Dynamics.exists_const_orbit_not_tendsto_id`
+
+## References
+
+* Jorge Buescu, Emma D'Aniello, Henrique M. Oliveira, *Huygens Synchronization of Three Aligned
+  Clocks*, arXiv:2405.06585 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -328,7 +333,7 @@ private lemma localUnstableGraph_hasFDerivAt_zero
     fun η' hη'0 _ ↦ ?_
   let ηnn : ℝ≥0 := ⟨η', hη'0.le⟩
   obtain ⟨ρ₁, hρ₁, hN_ρ⟩ :=
-    approximates_zero_on_closedBall (η := ηnn) hND (Subtype.mk_lt_mk.mpr hη'0)
+    approximates_zero_on_closedBall (η := ηnn) hND (NNReal.coe_pos.mp hη'0)
   refine ⟨min r ρ₁, lt_min hr hρ₁, fun y hy ↦ ?_⟩
   obtain ⟨_, yseq, hy0, hy_bound, hF_eq⟩ := horbit y (hy.trans (min_le_left _ _))
   have hN_est : ∀ m : ℕ, ‖N (σ (yseq (m + 1)), yseq (m + 1))‖ ≤ η' * ‖yseq (m + 1)‖ := fun m ↦ by
@@ -434,7 +439,8 @@ theorem exists_localUnstableGraph_of_hasSplitHyperbolic
     have h2 : η₀_real * (2 * (1 + (γ : ℝ))) ≤ (γ : ℝ) * (β - α) :=
       (mul_le_mul_of_nonneg_right h1 (by positivity)).trans_eq (div_mul_cancel₀ _ (by positivity))
     change α * (γ : ℝ) + 2 * η₀_real ≤ (γ : ℝ) * (β - 2 * η₀_real); linarith
-  obtain ⟨r, hr, hN_lip⟩ := approximates_zero_on_closedBall hND (Subtype.mk_lt_mk.mpr hη₀_pos)
+  obtain ⟨r, hr, hN_lip⟩ :=
+    approximates_zero_on_closedBall (η := η₀) hND (NNReal.coe_pos.mp hη₀_pos)
   let Nb := radialCutoffBcf N r hr.le hN0 hN_lip
   have hNb_lip : LipschitzWith ε₀ ⇑Nb := lipschitzWith_radialCutoffBcf N r hr.le hN0 hN_lip
   have hNb0 : Nb (0, 0) = (0, 0) := radialCutoffBcf_zero N r hr.le hN0 hN_lip

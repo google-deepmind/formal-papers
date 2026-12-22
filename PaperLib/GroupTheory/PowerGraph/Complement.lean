@@ -66,6 +66,11 @@ non-isolated complement structure of generalized quaternion groups `QuaternionGr
   `QuaternionGroup.orderOf_xa_two_pow`,
   `QuaternionGroup.isNonIsolatedInPowerGraphCompl_two_pow_iff`,
   `QuaternionGroup.exists_orderOf_eq_four_notMem_of_isCyclic`.
+
+## References
+
+* Xuanlong Ma, Alireza Doostabadi, Kaishun Wang, *Notes on the diameter of the complement of the
+  power graph of a finite group*, arXiv:2112.13499 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -332,21 +337,22 @@ variable (G) in
 `{g : G // IsNonIsolatedInPowerGraphCompl g}` where `x` and `y` are adjacent iff `x.1 ≠ y.1`,
 `x.1 ∉ Subgroup.zpowers y.1`, and `y.1 ∉ Subgroup.zpowers x.1`. -/
 def nonIsolatedPowerGraphCompl : SimpleGraph {g : G // IsNonIsolatedInPowerGraphCompl g} where
-  Adj x y := x.1 ≠ y.1 ∧ x.1 ∉ Subgroup.zpowers y.1 ∧ y.1 ∉ Subgroup.zpowers x.1
+  Adj x y := x.val ≠ y.val ∧ x.val ∉ Subgroup.zpowers y.val ∧ y.val ∉ Subgroup.zpowers x.val
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.2, h.2.1⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 variable (G) in
 lemma nonIsolatedPowerGraphCompl_def :
     nonIsolatedPowerGraphCompl G =
-      { Adj := fun x y ↦ x.1 ≠ y.1 ∧ x.1 ∉ Subgroup.zpowers y.1 ∧ y.1 ∉ Subgroup.zpowers x.1
+      { Adj := fun x y ↦ x.val ≠ y.val ∧ x.val ∉ Subgroup.zpowers y.val ∧
+          y.val ∉ Subgroup.zpowers x.val
         symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.2, h.2.1⟩⟩
         loopless := ⟨fun _ h ↦ h.1 rfl⟩ } := rfl
 
 @[simp, grind =] theorem nonIsolatedPowerGraphCompl_adj
     {x y : {g : G // IsNonIsolatedInPowerGraphCompl g}} :
     (nonIsolatedPowerGraphCompl G).Adj x y ↔
-      x.1 ≠ y.1 ∧ x.1 ∉ Subgroup.zpowers y.1 ∧ y.1 ∉ Subgroup.zpowers x.1 := Iff.rfl
+      x.val ≠ y.val ∧ x.val ∉ Subgroup.zpowers y.val ∧ y.val ∉ Subgroup.zpowers x.val := Iff.rfl
 
 variable (G) in
 /-- Canonical graph isomorphism identifying `Group.nonIsolatedPowerGraphCompl G` with the induced
@@ -354,13 +360,13 @@ subgraph of `(Group.powerGraph G)ᶜ` on `{g : G | IsNonIsolatedInPowerGraphComp
 def nonIsolatedPowerGraphComplInduceIso :
     nonIsolatedPowerGraphCompl G ≃g
       ((powerGraph G)ᶜ).induce {g : G | IsNonIsolatedInPowerGraphCompl g} where
-  toFun x := ⟨x.1, x.2⟩
-  invFun y := ⟨y.1, y.2⟩
+  toFun x := ⟨x.val, x.property⟩
+  invFun y := ⟨y.val, y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := by
     intro x y
-    change ((powerGraph G)ᶜ).Adj x.1 y.1 ↔ (nonIsolatedPowerGraphCompl G).Adj x y
+    change ((powerGraph G)ᶜ).Adj x.val y.val ↔ (nonIsolatedPowerGraphCompl G).Adj x y
     simp only [SimpleGraph.compl_adj, powerGraph_adj, nonIsolatedPowerGraphCompl_adj,
       not_and, not_or]
     exact ⟨fun ⟨hne, himp⟩ ↦ ⟨hne, himp hne⟩, fun ⟨hne, h1, h2⟩ ↦ ⟨hne, fun _ ↦ ⟨h1, h2⟩⟩⟩
@@ -368,11 +374,11 @@ def nonIsolatedPowerGraphComplInduceIso :
 @[simp, grind =] theorem nonIsolatedPowerGraphComplInduceIso_apply_val
     (x : {g : G // IsNonIsolatedInPowerGraphCompl g}) :
     ((nonIsolatedPowerGraphComplInduceIso G x :
-      {g : G | IsNonIsolatedInPowerGraphCompl g}) : G) = x.1 := rfl
+      {g : G | IsNonIsolatedInPowerGraphCompl g}) : G) = x.val := rfl
 
 @[simp, grind =] theorem nonIsolatedPowerGraphComplInduceIso_symm_apply_val
     (y : {g : G | IsNonIsolatedInPowerGraphCompl g}) :
-    ((nonIsolatedPowerGraphComplInduceIso G).symm y : G) = y.1 := rfl
+    ((nonIsolatedPowerGraphComplInduceIso G).symm y : G) = y.val := rfl
 
 end NonIsolatedPowerGraphCompl
 end Group
@@ -402,25 +408,25 @@ theorem isNonIsolatedInPowerGraphCompl_map_iff (e : G ≃* H) {g : G} :
 `Group.nonIsolatedPowerGraphCompl G` and `Group.nonIsolatedPowerGraphCompl H`. -/
 def nonIsolatedPowerGraphComplIso (e : G ≃* H) :
     Group.nonIsolatedPowerGraphCompl G ≃g Group.nonIsolatedPowerGraphCompl H where
-  toFun x := ⟨e x.1, e.isNonIsolatedInPowerGraphCompl_map_iff.mpr x.2⟩
-  invFun y := ⟨e.symm y.1, e.symm.isNonIsolatedInPowerGraphCompl_map_iff.mpr y.2⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, e.isNonIsolatedInPowerGraphCompl_map_iff.mpr x.property⟩
+  invFun y := ⟨e.symm y.val, e.symm.isNonIsolatedInPowerGraphCompl_map_iff.mpr y.property⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := by
     intro x y
     simp [Group.nonIsolatedPowerGraphCompl_adj, e.injective.eq_iff, mem_zpowers_map_iff']
 
 lemma nonIsolatedPowerGraphComplIso_def (e : G ≃* H)
     (x : {g : G // Group.IsNonIsolatedInPowerGraphCompl g}) :
-    (e.nonIsolatedPowerGraphComplIso x : H) = e x.1 := rfl
+    (e.nonIsolatedPowerGraphComplIso x : H) = e x.val := rfl
 
 @[simp, grind =] theorem nonIsolatedPowerGraphComplIso_apply_val (e : G ≃* H)
     (x : {g : G // Group.IsNonIsolatedInPowerGraphCompl g}) :
-    (e.nonIsolatedPowerGraphComplIso x : H) = e x.1 := rfl
+    (e.nonIsolatedPowerGraphComplIso x : H) = e x.val := rfl
 
 @[simp, grind =] theorem nonIsolatedPowerGraphComplIso_symm_apply_val (e : G ≃* H)
     (y : {h : H // Group.IsNonIsolatedInPowerGraphCompl h}) :
-    (e.nonIsolatedPowerGraphComplIso.symm y : G) = e.symm y.1 := rfl
+    (e.nonIsolatedPowerGraphComplIso.symm y : G) = e.symm y.val := rfl
 
 @[simp] theorem nonIsolatedPowerGraphComplIso_refl :
     (MulEquiv.refl G).nonIsolatedPowerGraphComplIso = SimpleGraph.Iso.refl := rfl
@@ -564,7 +570,7 @@ variable (G) in
 `x.1 ≠ y.1` and no cyclic subgroup `Subgroup.zpowers z` contains both `x.1` and `y.1`. -/
 def nonIsolatedEnhancedPowerGraphCompl :
     SimpleGraph {g : G // IsNonIsolatedInEnhancedPowerGraphCompl g} where
-  Adj x y := x.1 ≠ y.1 ∧ ¬ ∃ z : G, x.1 ∈ Subgroup.zpowers z ∧ y.1 ∈ Subgroup.zpowers z
+  Adj x y := x.val ≠ y.val ∧ ¬ ∃ z : G, x.val ∈ Subgroup.zpowers z ∧ y.val ∈ Subgroup.zpowers z
   symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm, fun ⟨z, hy, hx⟩ ↦ h ⟨z, hx, hy⟩⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
@@ -572,30 +578,30 @@ variable (G) in
 lemma nonIsolatedEnhancedPowerGraphCompl_def :
     nonIsolatedEnhancedPowerGraphCompl G =
       { Adj := fun x y ↦
-          x.1 ≠ y.1 ∧ ¬ ∃ z : G, x.1 ∈ Subgroup.zpowers z ∧ y.1 ∈ Subgroup.zpowers z
+          x.val ≠ y.val ∧ ¬ ∃ z : G, x.val ∈ Subgroup.zpowers z ∧ y.val ∈ Subgroup.zpowers z
         symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm, fun ⟨z, hy, hx⟩ ↦ h ⟨z, hx, hy⟩⟩⟩
         loopless := ⟨fun _ h ↦ h.1 rfl⟩ } := rfl
 
 @[simp, grind =] theorem nonIsolatedEnhancedPowerGraphCompl_adj
     {x y : {g : G // IsNonIsolatedInEnhancedPowerGraphCompl g}} :
     (nonIsolatedEnhancedPowerGraphCompl G).Adj x y ↔
-      x.1 ≠ y.1 ∧ ¬ ∃ z : G, x.1 ∈ Subgroup.zpowers z ∧ y.1 ∈ Subgroup.zpowers z := Iff.rfl
+      x.val ≠ y.val ∧ ¬ ∃ z : G, x.val ∈ Subgroup.zpowers z ∧ y.val ∈ Subgroup.zpowers z := Iff.rfl
 
 /-- Two vertices `x, y` of `Group.nonIsolatedEnhancedPowerGraphCompl G` are adjacent if and only
 if `Subgroup.closure ({x.1, y.1} : Set G)` is not cyclic. -/
 theorem nonIsolatedEnhancedPowerGraphCompl_adj_iff_not_isCyclic_closure
     {x y : {g : G // IsNonIsolatedInEnhancedPowerGraphCompl g}} :
     (nonIsolatedEnhancedPowerGraphCompl G).Adj x y ↔
-      ¬ IsCyclic (Subgroup.closure ({x.1, y.1} : Set G)) := by
+      ¬ IsCyclic (Subgroup.closure ({x.val, y.val} : Set G)) := by
   have hcompl : (nonIsolatedEnhancedPowerGraphCompl G).Adj x y ↔
-      ((enhancedPowerGraph G)ᶜ).Adj x.1 y.1 := by
+      ((enhancedPowerGraph G)ᶜ).Adj x.val y.val := by
     simp only [nonIsolatedEnhancedPowerGraphCompl_adj, SimpleGraph.compl_adj,
       enhancedPowerGraph_adj, not_and]
     exact ⟨fun ⟨hne, h⟩ ↦ ⟨hne, fun _ ↦ h⟩, fun ⟨hne, h⟩ ↦ ⟨hne, h hne⟩⟩
   rw [hcompl, SimpleGraph.compl_adj, enhancedPowerGraph_adj_iff_isCyclic_closure, not_and]
   refine ⟨fun ⟨hne, h⟩ ↦ h hne, fun hnc ↦ ⟨fun heq ↦ hnc ?_, fun _ ↦ hnc⟩⟩
   rw [heq, Set.pair_eq_singleton, ← Subgroup.zpowers_eq_closure]
-  exact Subgroup.isCyclic_zpowers y.1
+  exact Subgroup.isCyclic_zpowers y.val
 
 variable (G) in
 /-- Canonical graph isomorphism identifying `Group.nonIsolatedEnhancedPowerGraphCompl G` with the
@@ -604,13 +610,14 @@ induced subgraph of `(Group.enhancedPowerGraph G)ᶜ` on
 def nonIsolatedEnhancedPowerGraphComplInduceIso :
     nonIsolatedEnhancedPowerGraphCompl G ≃g
       ((enhancedPowerGraph G)ᶜ).induce {g : G | IsNonIsolatedInEnhancedPowerGraphCompl g} where
-  toFun x := ⟨x.1, x.2⟩
-  invFun y := ⟨y.1, y.2⟩
+  toFun x := ⟨x.val, x.property⟩
+  invFun y := ⟨y.val, y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := by
     intro x y
-    change ((enhancedPowerGraph G)ᶜ).Adj x.1 y.1 ↔ (nonIsolatedEnhancedPowerGraphCompl G).Adj x y
+    change ((enhancedPowerGraph G)ᶜ).Adj x.val y.val ↔
+        (nonIsolatedEnhancedPowerGraphCompl G).Adj x y
     simp only [SimpleGraph.compl_adj, enhancedPowerGraph_adj,
       nonIsolatedEnhancedPowerGraphCompl_adj, not_and]
     exact ⟨fun ⟨hne, h⟩ ↦ ⟨hne, h hne⟩, fun ⟨hne, h⟩ ↦ ⟨hne, fun _ ↦ h⟩⟩
@@ -618,35 +625,36 @@ def nonIsolatedEnhancedPowerGraphComplInduceIso :
 @[simp, grind =] theorem nonIsolatedEnhancedPowerGraphComplInduceIso_apply_val
     (x : {g : G // IsNonIsolatedInEnhancedPowerGraphCompl g}) :
     ((nonIsolatedEnhancedPowerGraphComplInduceIso G x :
-      {g : G | IsNonIsolatedInEnhancedPowerGraphCompl g}) : G) = x.1 := rfl
+      {g : G | IsNonIsolatedInEnhancedPowerGraphCompl g}) : G) = x.val := rfl
 
 @[simp, grind =] theorem nonIsolatedEnhancedPowerGraphComplInduceIso_symm_apply_val
     (y : {g : G | IsNonIsolatedInEnhancedPowerGraphCompl g}) :
-    ((nonIsolatedEnhancedPowerGraphComplInduceIso G).symm y : G) = y.1 := rfl
+    ((nonIsolatedEnhancedPowerGraphComplInduceIso G).symm y : G) = y.val := rfl
 
 variable (G) in
 /-- Canonical graph isomorphism identifying `Group.nonIsolatedEnhancedPowerGraphCompl G` with the
 induced subgraph of `(Group.enhancedPowerGraph G)ᶜ` on `(Group.cyc G)ᶜ`. -/
 def nonIsolatedEnhancedPowerGraphComplCycComplIso :
     nonIsolatedEnhancedPowerGraphCompl G ≃g ((enhancedPowerGraph G)ᶜ).induce (cyc G)ᶜ where
-  toFun x := ⟨x.1, isNonIsolatedInEnhancedPowerGraphCompl_iff_notMem_cyc.mp x.2⟩
-  invFun y := ⟨y.1, isNonIsolatedInEnhancedPowerGraphCompl_iff_notMem_cyc.mpr y.2⟩
+  toFun x := ⟨x.val, isNonIsolatedInEnhancedPowerGraphCompl_iff_notMem_cyc.mp x.property⟩
+  invFun y := ⟨y.val, isNonIsolatedInEnhancedPowerGraphCompl_iff_notMem_cyc.mpr y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := by
     intro x y
-    change ((enhancedPowerGraph G)ᶜ).Adj x.1 y.1 ↔ (nonIsolatedEnhancedPowerGraphCompl G).Adj x y
+    change ((enhancedPowerGraph G)ᶜ).Adj x.val y.val ↔
+        (nonIsolatedEnhancedPowerGraphCompl G).Adj x y
     simp only [SimpleGraph.compl_adj, enhancedPowerGraph_adj,
       nonIsolatedEnhancedPowerGraphCompl_adj, not_and]
     exact ⟨fun ⟨hne, h⟩ ↦ ⟨hne, h hne⟩, fun ⟨hne, h⟩ ↦ ⟨hne, fun _ ↦ h⟩⟩
 
 @[simp, grind =] theorem nonIsolatedEnhancedPowerGraphComplCycComplIso_apply_val
     (x : {g : G // IsNonIsolatedInEnhancedPowerGraphCompl g}) :
-    ((nonIsolatedEnhancedPowerGraphComplCycComplIso G x : ↑(cyc G)ᶜ) : G) = x.1 := rfl
+    ((nonIsolatedEnhancedPowerGraphComplCycComplIso G x : ↑(cyc G)ᶜ) : G) = x.val := rfl
 
 @[simp, grind =] theorem nonIsolatedEnhancedPowerGraphComplCycComplIso_symm_apply_val
     (y : ↑(cyc G)ᶜ) :
-    ((nonIsolatedEnhancedPowerGraphComplCycComplIso G).symm y : G) = y.1 := rfl
+    ((nonIsolatedEnhancedPowerGraphComplCycComplIso G).symm y : G) = y.val := rfl
 
 end NonIsolatedEnhancedPowerGraphCompl
 end Group
@@ -666,27 +674,27 @@ theorem isNonIsolatedInEnhancedPowerGraphCompl_map_iff (e : G ≃* H) {g : G} :
 `Group.nonIsolatedEnhancedPowerGraphCompl G` and `Group.nonIsolatedEnhancedPowerGraphCompl H`. -/
 def nonIsolatedEnhancedPowerGraphComplIso (e : G ≃* H) :
     Group.nonIsolatedEnhancedPowerGraphCompl G ≃g Group.nonIsolatedEnhancedPowerGraphCompl H where
-  toFun x := ⟨e x.1, e.isNonIsolatedInEnhancedPowerGraphCompl_map_iff.mpr x.2⟩
-  invFun y := ⟨e.symm y.1, e.symm.isNonIsolatedInEnhancedPowerGraphCompl_map_iff.mpr y.2⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, e.isNonIsolatedInEnhancedPowerGraphCompl_map_iff.mpr x.property⟩
+  invFun y := ⟨e.symm y.val, e.symm.isNonIsolatedInEnhancedPowerGraphCompl_map_iff.mpr y.property⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := by
     intro x y
     rw [Group.nonIsolatedEnhancedPowerGraphCompl_adj_iff_not_isCyclic_closure,
       Group.nonIsolatedEnhancedPowerGraphCompl_adj_iff_not_isCyclic_closure]
-    exact not_congr (isCyclic_closure_pair_map_iff e x.1 y.1)
+    exact not_congr (isCyclic_closure_pair_map_iff e x.val y.val)
 
 lemma nonIsolatedEnhancedPowerGraphComplIso_def (e : G ≃* H)
     (x : {g : G // Group.IsNonIsolatedInEnhancedPowerGraphCompl g}) :
-    (e.nonIsolatedEnhancedPowerGraphComplIso x : H) = e x.1 := rfl
+    (e.nonIsolatedEnhancedPowerGraphComplIso x : H) = e x.val := rfl
 
 @[simp, grind =] theorem nonIsolatedEnhancedPowerGraphComplIso_apply_val (e : G ≃* H)
     (x : {g : G // Group.IsNonIsolatedInEnhancedPowerGraphCompl g}) :
-    (e.nonIsolatedEnhancedPowerGraphComplIso x : H) = e x.1 := rfl
+    (e.nonIsolatedEnhancedPowerGraphComplIso x : H) = e x.val := rfl
 
 @[simp, grind =] theorem nonIsolatedEnhancedPowerGraphComplIso_symm_apply_val (e : G ≃* H)
     (y : {h : H // Group.IsNonIsolatedInEnhancedPowerGraphCompl h}) :
-    (e.nonIsolatedEnhancedPowerGraphComplIso.symm y : G) = e.symm y.1 := rfl
+    (e.nonIsolatedEnhancedPowerGraphComplIso.symm y : G) = e.symm y.val := rfl
 
 @[simp] theorem nonIsolatedEnhancedPowerGraphComplIso_refl :
     (MulEquiv.refl G).nonIsolatedEnhancedPowerGraphComplIso = SimpleGraph.Iso.refl := rfl
@@ -791,21 +799,21 @@ theorem isNonIsolatedInEnhancedPowerGraphCompl_iff_of_isPGroup (hp : p.Prime) (h
 `p`-group `G` (`p` prime). -/
 def nonIsolatedEnhancedPowerGraphComplIsoOfIsPGroup (hp : p.Prime) (hG : IsPGroup p G) :
     nonIsolatedEnhancedPowerGraphCompl G ≃g nonIsolatedPowerGraphCompl G where
-  toFun x := ⟨x.1, (isNonIsolatedInEnhancedPowerGraphCompl_iff_of_isPGroup hp hG).mp x.2⟩
-  invFun y := ⟨y.1, (isNonIsolatedInEnhancedPowerGraphCompl_iff_of_isPGroup hp hG).mpr y.2⟩
+  toFun x := ⟨x.val, (isNonIsolatedInEnhancedPowerGraphCompl_iff_of_isPGroup hp hG).mp x.property⟩
+  invFun y := ⟨y.val, (isNonIsolatedInEnhancedPowerGraphCompl_iff_of_isPGroup hp hG).mpr y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := by
     intro x y
     have h1 : (nonIsolatedEnhancedPowerGraphCompl G).Adj x y ↔
-        ((enhancedPowerGraph G)ᶜ).Adj x.1 y.1 := by
+        ((enhancedPowerGraph G)ᶜ).Adj x.val y.val := by
       simp only [nonIsolatedEnhancedPowerGraphCompl_adj, SimpleGraph.compl_adj,
         enhancedPowerGraph_adj, not_and]
       exact ⟨fun ⟨hne, h⟩ ↦ ⟨hne, fun _ ↦ h⟩, fun ⟨hne, h⟩ ↦ ⟨hne, h hne⟩⟩
     have h2 : (nonIsolatedPowerGraphCompl G).Adj
-        ⟨x.1, (isNonIsolatedInEnhancedPowerGraphCompl_iff_of_isPGroup hp hG).mp x.2⟩
-        ⟨y.1, (isNonIsolatedInEnhancedPowerGraphCompl_iff_of_isPGroup hp hG).mp y.2⟩ ↔
-        ((powerGraph G)ᶜ).Adj x.1 y.1 := by
+        ⟨x.val, (isNonIsolatedInEnhancedPowerGraphCompl_iff_of_isPGroup hp hG).mp x.property⟩
+        ⟨y.val, (isNonIsolatedInEnhancedPowerGraphCompl_iff_of_isPGroup hp hG).mp y.property⟩ ↔
+        ((powerGraph G)ᶜ).Adj x.val y.val := by
       simp only [nonIsolatedPowerGraphCompl_adj, SimpleGraph.compl_adj, powerGraph_adj,
         not_and, not_or]
       exact ⟨fun ⟨hne, h1', h2'⟩ ↦ ⟨hne, fun _ ↦ ⟨h1', h2'⟩⟩, fun ⟨hne, h⟩ ↦ ⟨hne, h hne⟩⟩
@@ -813,15 +821,15 @@ def nonIsolatedEnhancedPowerGraphComplIsoOfIsPGroup (hp : p.Prime) (hG : IsPGrou
 
 lemma nonIsolatedEnhancedPowerGraphComplIsoOfIsPGroup_def (hp : p.Prime) (hG : IsPGroup p G)
     (x : {g : G // IsNonIsolatedInEnhancedPowerGraphCompl g}) :
-    (nonIsolatedEnhancedPowerGraphComplIsoOfIsPGroup hp hG x : G) = x.1 := rfl
+    (nonIsolatedEnhancedPowerGraphComplIsoOfIsPGroup hp hG x : G) = x.val := rfl
 
 @[simp, grind =] theorem nonIsolatedEnhancedPowerGraphComplIsoOfIsPGroup_apply_val (hp : p.Prime)
     (hG : IsPGroup p G) (x : {g : G // IsNonIsolatedInEnhancedPowerGraphCompl g}) :
-    (nonIsolatedEnhancedPowerGraphComplIsoOfIsPGroup hp hG x : G) = x.1 := rfl
+    (nonIsolatedEnhancedPowerGraphComplIsoOfIsPGroup hp hG x : G) = x.val := rfl
 
 @[simp, grind =] theorem nonIsolatedEnhancedPowerGraphComplIsoOfIsPGroup_symm_apply_val
     (hp : p.Prime) (hG : IsPGroup p G) (y : {g : G // IsNonIsolatedInPowerGraphCompl g}) :
-    ((nonIsolatedEnhancedPowerGraphComplIsoOfIsPGroup hp hG).symm y : G) = y.1 := rfl
+    ((nonIsolatedEnhancedPowerGraphComplIsoOfIsPGroup hp hG).symm y : G) = y.val := rfl
 
 /-- In any `p`-group `G` (`p` prime), `nonIsolatedEnhancedPowerGraphCompl G` and
 `nonIsolatedPowerGraphCompl G` have equal extended diameter. -/
@@ -935,7 +943,7 @@ theorem exists_orderOf_eq_four_notMem_of_isCyclic {G : Type*} [Group G] {P C : S
   by_cases hx₀C : (x₀ : G) ∈ C
   · by_cases hx₁C : (x₁ : G) ∈ C
     · exfalso
-      let c₀ : C := ⟨x₀.1, hx₀C⟩; let c₁ : C := ⟨x₁.1, hx₁C⟩
+      let c₀ : C := ⟨x₀.val, hx₀C⟩; let c₁ : C := ⟨x₁.val, hx₁C⟩
       have hc₀_card : Nat.card (Subgroup.zpowers c₀) = 4 := by
         rw [Nat.card_zpowers, ← Subgroup.orderOf_coe c₀]; exact hord₀
       have hc₁_card : Nat.card (Subgroup.zpowers c₁) = 4 := by
@@ -956,8 +964,8 @@ theorem exists_orderOf_eq_four_notMem_of_isCyclic {G : Type*} [Group G] {P C : S
           (fun t ↦ t - ((2 ^ k : ℕ) : ZMod (2 * 2 ^ k)) + 1) (a.inj heq)
         simpa [sub_eq_add_neg, add_assoc, one_add_one_eq_two] using hsub
       exact two_ne_zero_zmod_two_mul_two_pow hk h2
-    · exact ⟨x₁.1, x₁.2, hord₁, hx₁C⟩
-  · exact ⟨x₀.1, x₀.2, hord₀, hx₀C⟩
+    · exact ⟨x₁.val, x₁.property, hord₁, hx₁C⟩
+  · exact ⟨x₀.val, x₀.property, hord₀, hx₀C⟩
 
 end GeneralizedQuaternion
 end QuaternionGroup

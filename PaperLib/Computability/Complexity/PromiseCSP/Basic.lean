@@ -31,6 +31,12 @@ relaxation for both decision and search PCSPs.
   `Computability.decodeFinColoring_encodeFinColoring`, `Computability.PCSPSearchInP`,
   `Computability.promiseInP_of_pcspSearchInP`, `Computability.polyTimePromiseReducible_of_hom`,
   `Computability.promiseInP_of_hom`, `Computability.pcspSearchInP_of_hom`.
+
+## References
+
+* Tamio-Vesa Nakajima, Zephyr Verwimp, Marcin Wrochna, Stanislav Živný, *Complexity of
+  approximate conflict-free, linearly-ordered, and nonmonochromatic hypergraph colourings*,
+  arXiv:2501.12062 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -46,13 +52,13 @@ def embedBoolListToFinRel (r : ℕ) (w : List Bool) : FinRelInstance r where
 
 /-- Canonical retraction `FinRelInstance r → List Bool` reading coordinate `0` of each tuple. -/
 def retractFinRelToBoolList {r : ℕ} (hr : 1 ≤ r) (I : FinRelInstance r) : List Bool :=
-  I.tuples.map fun t ↦ decide ((t ⟨0, hr⟩).1 = 1)
+  I.tuples.map fun t ↦ decide ((t ⟨0, hr⟩).val = 1)
 
 @[simp, grind =]
 theorem retractFinRelToBoolList_embedBoolListToFinRel {r : ℕ} (hr : 1 ≤ r) (w : List Bool) :
     retractFinRelToBoolList hr (embedBoolListToFinRel r w) = w := by
   simp only [retractFinRelToBoolList, embedBoolListToFinRel, List.map_map]
-  have hfn : ((fun t : Fin r → Fin 2 ↦ decide ((t ⟨0, hr⟩).1 = 1)) ∘
+  have hfn : ((fun t : Fin r → Fin 2 ↦ decide ((t ⟨0, hr⟩).val = 1)) ∘
       (fun b : Bool ↦ fun _ : Fin r ↦ if b then (⟨1, by decide⟩ : Fin 2) else ⟨0, by decide⟩)) =
       id := by
     funext b; cases b <;> rfl
@@ -160,8 +166,8 @@ private lemma decodeThreeSATFromBoolList_encodeThreeSAT (Φ : ThreeSATInstance) 
     decodeThreeSATFromBoolList (encodeThreeSAT Φ) = Φ := by
   have hflat : encodeThreeSAT Φ =
       (Φ.numVars :: Φ.clauses.flatMap (fun c ↦
-        [c.1.1.1, cond c.1.2 1 0, c.2.1.1.1, cond c.2.1.2 1 0,
-         c.2.2.1.1, cond c.2.2.2 1 0])).flatMap encodeUnaryNat := by
+        [c.1.1.val, cond c.1.2 1 0, c.2.1.1.val, cond c.2.1.2 1 0,
+         c.2.2.1.val, cond c.2.2.2 1 0])).flatMap encodeUnaryNat := by
     rw [encodeThreeSAT_def, List.flatMap_cons, List.flatMap_assoc]
     congr 1
     refine List.flatMap_congr fun c _ ↦ ?_
@@ -173,8 +179,8 @@ private lemma decodeThreeSATFromBoolList_encodeThreeSAT (Φ : ThreeSATInstance) 
     rw [hflat, falseBefore_flatMap_encodeUnaryNat, List.length_cons]
     have hlen6 : ∀ cs : List (ThreeSATClause Φ.numVars),
         (cs.flatMap fun c ↦
-          [c.1.1.1, cond c.1.2 1 0, c.2.1.1.1, cond c.2.1.2 1 0,
-           c.2.2.1.1, cond c.2.2.2 1 0]).length = 6 * cs.length := by
+          [c.1.1.val, cond c.1.2 1 0, c.2.1.1.val, cond c.2.1.2 1 0,
+           c.2.2.1.val, cond c.2.2.2 1 0]).length = 6 * cs.length := by
       intro cs
       induction cs with
       | nil => simp
@@ -211,10 +217,10 @@ private lemma decodeThreeSATFromBoolList_encodeThreeSAT (Φ : ThreeSATInstance) 
     have htok6 : ∀ (cs : List (ThreeSATClause Φ.numVars)) (k r : ℕ), r < 6 →
         (hk : k < cs.length) →
         (cs.flatMap fun c ↦
-          [c.1.1.1, cond c.1.2 1 0, c.2.1.1.1, cond c.2.1.2 1 0,
-           c.2.2.1.1, cond c.2.2.2 1 0]).getD (6 * k + r) 0 =
-        ([cs[k].1.1.1, cond cs[k].1.2 1 0, cs[k].2.1.1.1, cond cs[k].2.1.2 1 0,
-          cs[k].2.2.1.1, cond cs[k].2.2.2 1 0]).getD r 0 := by
+          [c.1.1.val, cond c.1.2 1 0, c.2.1.1.val, cond c.2.1.2 1 0,
+           c.2.2.1.val, cond c.2.2.2 1 0]).getD (6 * k + r) 0 =
+        ([cs[k].1.1.val, cond cs[k].1.2 1 0, cs[k].2.1.1.val, cond cs[k].2.1.2 1 0,
+          cs[k].2.2.1.val, cond cs[k].2.2.2 1 0]).getD r 0 := by
       intro cs
       induction cs with
       | nil => intro _ _ _ hk; simp at hk
@@ -234,9 +240,9 @@ private lemma decodeThreeSATFromBoolList_encodeThreeSAT (Φ : ThreeSATInstance) 
           exact ih k' r hr (by omega)
     have hget : ∀ (r : ℕ), r < 6 →
         nthUnaryToken bs (6 * j + (r + 1)) =
-        ([Φ.clauses[j].1.1.1, cond Φ.clauses[j].1.2 1 0,
-          Φ.clauses[j].2.1.1.1, cond Φ.clauses[j].2.1.2 1 0,
-          Φ.clauses[j].2.2.1.1, cond Φ.clauses[j].2.2.2 1 0]).getD r 0 := by
+        ([Φ.clauses[j].1.1.val, cond Φ.clauses[j].1.2 1 0,
+          Φ.clauses[j].2.1.1.val, cond Φ.clauses[j].2.1.2 1 0,
+          Φ.clauses[j].2.2.1.val, cond Φ.clauses[j].2.2.2 1 0]).getD r 0 := by
       intro r hr
       dsimp only [bs]
       rw [hflat, nthUnaryToken_flatMap_encodeUnaryNat,
@@ -251,11 +257,11 @@ private lemma decodeThreeSATFromBoolList_encodeThreeSAT (Φ : ThreeSATInstance) 
     have h6 := hget 5 (by decide); simp only [List.getD_cons_succ, List.getD_cons_zero] at h6
     refine Prod.ext (Prod.ext (Fin.ext ?_) ?_)
       (Prod.ext (Prod.ext (Fin.ext ?_) ?_) (Prod.ext (Fin.ext ?_) ?_))
-    · dsimp only; rw [h1]; exact Nat.min_eq_left (by have := Φ.clauses[j].1.1.2; omega)
+    · dsimp only; rw [h1]; exact Nat.min_eq_left (by have := Φ.clauses[j].1.1.isLt; omega)
     · dsimp only; rw [h2, hpol]
-    · dsimp only; rw [h3]; exact Nat.min_eq_left (by have := Φ.clauses[j].2.1.1.2; omega)
+    · dsimp only; rw [h3]; exact Nat.min_eq_left (by have := Φ.clauses[j].2.1.1.isLt; omega)
     · dsimp only; rw [h4, hpol]
-    · dsimp only; rw [h5]; exact Nat.min_eq_left (by have := Φ.clauses[j].2.2.1.2; omega)
+    · dsimp only; rw [h5]; exact Nat.min_eq_left (by have := Φ.clauses[j].2.2.1.isLt; omega)
     · dsimp only; rw [h6, hpol]
   · have h0 : Φ.numVars = 0 := by omega
     have hpos' : ¬ 0 < nthUnaryToken bs 0 := by dsimp only [bs]; rw [hV]; omega
@@ -421,28 +427,28 @@ theorem disjoint_pcspYes_pcspNo {A B : Type*} {r : ℕ} {𝒜 : RelStruct A r} {
 
 /-- Canonical unary bit-string encoding of a finite colouring `c : Fin n → Fin l`. -/
 def encodeFinColoring {n l : ℕ} (c : Fin n → Fin l) : List Bool :=
-  (List.finRange n).flatMap fun v ↦ encodeUnaryNat (c v).1
+  (List.finRange n).flatMap fun v ↦ encodeUnaryNat (c v).val
 
 lemma encodeFinColoring_def {n l : ℕ} (c : Fin n → Fin l) :
-    encodeFinColoring c = (List.finRange n).flatMap fun v ↦ encodeUnaryNat (c v).1 := by rfl
+    encodeFinColoring c = (List.finRange n).flatMap fun v ↦ encodeUnaryNat (c v).val := by rfl
 
 /-- Canonical total decoder reconstructing `Option (Fin n → Fin l)` from a unary token stream `w`.
 Returns `some Fin.elim0` when `n = 0`, `some (fun v ↦ ⟨min (nthUnaryToken w v.1) (l - 1), _⟩)`
 when `n > 0` and `l > 0`, and `none` when `n > 0` and `l = 0`. -/
 def decodeFinColoring (l n : ℕ) (w : List Bool) : Option (Fin n → Fin l) :=
   if hn : n = 0 then
-    some fun v ↦ (Nat.not_lt_zero v.1 (hn ▸ v.2)).elim
+    some fun v ↦ (Nat.not_lt_zero v.val (hn ▸ v.isLt)).elim
   else if hl : 0 < l then
-    some fun v ↦ ⟨min (nthUnaryToken w v.1) (l - 1), by omega⟩
+    some fun v ↦ ⟨min (nthUnaryToken w v.val) (l - 1), by omega⟩
   else
     none
 
 lemma decodeFinColoring_def (l n : ℕ) (w : List Bool) :
     decodeFinColoring l n w =
       if hn : n = 0 then
-        some fun v ↦ (Nat.not_lt_zero v.1 (hn ▸ v.2)).elim
+        some fun v ↦ (Nat.not_lt_zero v.val (hn ▸ v.isLt)).elim
       else if hl : 0 < l then
-        some fun v ↦ ⟨min (nthUnaryToken w v.1) (l - 1), by omega⟩
+        some fun v ↦ ⟨min (nthUnaryToken w v.val) (l - 1), by omega⟩
       else
         none := by rfl
 
@@ -458,21 +464,21 @@ theorem decodeFinColoring_encodeFinColoring {n l : ℕ} (c : Fin n → Fin l) :
     exact Fin.elim0 v
   · have hl : 0 < l := by
       have hv0 : Fin n := ⟨0, by omega⟩
-      exact Nat.zero_le (c hv0).1 |>.trans_lt (c hv0).2
+      exact Nat.zero_le (c hv0).val |>.trans_lt (c hv0).isLt
     simp only [hn, hl, ↓reduceDIte, Option.some.injEq]
     funext v
     apply Fin.ext
     dsimp only
     have hflat : encodeFinColoring c =
-        ((List.finRange n).map fun u ↦ (c u).1).flatMap encodeUnaryNat := by
+        ((List.finRange n).map fun u ↦ (c u).val).flatMap encodeUnaryNat := by
       rw [encodeFinColoring_def, List.flatMap_map]
     rw [hflat, nthUnaryToken_flatMap_encodeUnaryNat]
-    have hget : ((List.finRange n).map fun u ↦ (c u).1).getD v.1 0 = (c v).1 := by
+    have hget : ((List.finRange n).map fun u ↦ (c u).val).getD v.val 0 = (c v).val := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_map,
-        List.getElem?_eq_getElem (by rw [List.length_finRange]; exact v.2)]
+        List.getElem?_eq_getElem (by rw [List.length_finRange]; exact v.isLt)]
       simp
     rw [hget]
-    exact Nat.min_eq_left (by have := (c v).2; omega)
+    exact Nat.min_eq_left (by have := (c v).isLt; omega)
 
 /-- Search-version polynomial-time solvability of $\mathrm{PCSP}(\mathcal{A}, \mathcal{B})$:
 there exists a polynomial-time algorithm `solve` outputting an encoded `l`-colouring that decodes
@@ -526,40 +532,40 @@ theorem promiseInP_of_pcspSearchInP {k l r : ℕ} (hr : 1 ≤ r)
     have hsW := hsP.comp hpW
     have hcolAt : ∀ i : Fin r, ComputableInPolyTime stepEnc unaryUnit
         (fun z ↦ min (nthUnaryToken z.1.2
-          ((z.1.1.tuples[z.2]?.map fun t ↦ (t i).1).getD 0)) (l - 1)) := fun i ↦ by
+          ((z.1.1.tuples[z.2]?.map fun t ↦ (t i).val).getD 0)) (l - 1)) := fun i ↦ by
       have hvi := (hsI.prodMk hsM).comp (computableInPolyTime_tupleCoord i)
       have htok := (hsW.prodMk hvi).comp computableInPolyTime_nthUnaryToken
       have hl1 := computableInPolyTime_const stepEnc unaryUnit (l - 1)
       exact (ComputableInPolyTime.ite ((htok.prodMk hl1).comp computableInPolyTime_le_unary)
         htok hl1).of_eq fun z ↦ by
         dsimp only [Function.comp_apply]
-        by_cases h : nthUnaryToken z.1.2 ((z.1.1.tuples[z.2]?.map fun t ↦ (t i).1).getD 0) ≤
+        by_cases h : nthUnaryToken z.1.2 ((z.1.1.tuples[z.2]?.map fun t ↦ (t i).val).getD 0) ≤
             l - 1 <;> simp [h, Nat.min_def]
     have hmatchTuple : ∀ x : Fin r → Fin l, ComputableInPolyTime stepEnc encodeBool
         (fun z ↦ (List.finRange r).all fun i ↦
           decide (min (nthUnaryToken z.1.2
-            ((z.1.1.tuples[z.2]?.map fun t ↦ (t i).1).getD 0)) (l - 1) = (x i).1)) := fun x ↦ by
+            ((z.1.1.tuples[z.2]?.map fun t ↦ (t i).val).getD 0)) (l - 1) = (x i).val)) := fun x ↦ by
       have hrec : ∀ is : List (Fin r), ComputableInPolyTime stepEnc encodeBool
           (fun z ↦ is.all fun i ↦
             decide (min (nthUnaryToken z.1.2
-              ((z.1.1.tuples[z.2]?.map fun t ↦ (t i).1).getD 0)) (l - 1) = (x i).1)) := by
+              ((z.1.1.tuples[z.2]?.map fun t ↦ (t i).val).getD 0)) (l - 1) = (x i).val)) := by
         intro is
         induction is with
         | nil => exact computableInPolyTime_const stepEnc encodeBool true
         | cons i is' ih =>
           have heqi := ((hcolAt i).prodMk
-            (computableInPolyTime_const stepEnc unaryUnit (x i).1)).comp
+            (computableInPolyTime_const stepEnc unaryUnit (x i).val)).comp
             computableInPolyTime_eq_unary
           exact (heqi.and ih).of_eq fun _ ↦ rfl
       exact hrec (List.finRange r)
     have hmemValid : ComputableInPolyTime stepEnc encodeBool
         (fun z ↦ validTuples.any fun x ↦ (List.finRange r).all fun i ↦
           decide (min (nthUnaryToken z.1.2
-            ((z.1.1.tuples[z.2]?.map fun t ↦ (t i).1).getD 0)) (l - 1) = (x i).1)) := by
+            ((z.1.1.tuples[z.2]?.map fun t ↦ (t i).val).getD 0)) (l - 1) = (x i).val)) := by
       have hrec : ∀ xs : List (Fin r → Fin l), ComputableInPolyTime stepEnc encodeBool
           (fun z ↦ xs.any fun x ↦ (List.finRange r).all fun i ↦
             decide (min (nthUnaryToken z.1.2
-              ((z.1.1.tuples[z.2]?.map fun t ↦ (t i).1).getD 0)) (l - 1) = (x i).1)) := by
+              ((z.1.1.tuples[z.2]?.map fun t ↦ (t i).val).getD 0)) (l - 1) = (x i).val)) := by
         intro xs
         induction xs with
         | nil => exact computableInPolyTime_const stepEnc encodeBool false
@@ -569,18 +575,18 @@ theorem promiseInP_of_pcspSearchInP {k l r : ℕ} (hr : 1 ≤ r)
         (fun p ↦ (List.range p.1.tuples.length).all fun m ↦
           validTuples.any fun x ↦ (List.finRange r).all fun i ↦
             decide (min (nthUnaryToken p.2
-              ((p.1.tuples[m]?.map fun t ↦ (t i).1).getD 0)) (l - 1) = (x i).1)) :=
+              ((p.1.tuples[m]?.map fun t ↦ (t i).val).getD 0)) (l - 1) = (x i).val)) :=
       (hE.forall_lt hmemValid).of_eq fun _ ↦ rfl
     let decFn : FinRelInstance r → Bool := fun I ↦
       (List.range I.tuples.length).all fun m ↦
         validTuples.any fun x ↦ (List.finRange r).all fun i ↦
           decide (min (nthUnaryToken (solve I)
-            ((I.tuples[m]?.map fun t ↦ (t i).1).getD 0)) (l - 1) = (x i).1)
+            ((I.tuples[m]?.map fun t ↦ (t i).val).getD 0)) (l - 1) = (x i).val)
     have hdec_poly : ComputableInPolyTime (encodeFinRelInstance r) encodeBool decFn :=
       ((computableInPolyTime_id (encodeFinRelInstance r)).prodMk hsolve).comp hchk
     have hdec_iff : ∀ I : FinRelInstance r, decFn I = true ↔
         IsRelHom I.toRelStruct ℬ
-          (fun v ↦ ⟨min (nthUnaryToken (solve I) v.1) (l - 1), by omega⟩) := by
+          (fun v ↦ ⟨min (nthUnaryToken (solve I) v.val) (l - 1), by omega⟩) := by
       intro I
       simp only [decFn, List.all_eq_true, List.mem_range, List.any_eq_true, List.mem_finRange,
         decide_eq_true_eq, isRelHom_iff, FinRelInstance.mem_toRelStruct_iff]
@@ -590,7 +596,8 @@ theorem promiseInP_of_pcspSearchInP {k l r : ℕ} (hr : 1 ≤ r)
         obtain ⟨x, hx_mem, hx_eq⟩ := hall m hm
         have hx_rel : x ∈ ℬ.rel := (Finset.mem_filter.mp (Finset.mem_toList.mp hx_mem)).2
         have hfun_eq : (fun i : Fin r ↦
-            (⟨min (nthUnaryToken (solve I) (I.tuples[m] i).1) (l - 1), by omega⟩ : Fin l)) = x := by
+            (⟨min (nthUnaryToken (solve I) (I.tuples[m] i).val) (l - 1), by omega⟩ : Fin l)) =
+                x := by
           ext i
           have hi := hx_eq i trivial
           rw [List.getElem?_eq_getElem hm] at hi
@@ -598,7 +605,7 @@ theorem promiseInP_of_pcspSearchInP {k l r : ℕ} (hr : 1 ≤ r)
         rwa [hfun_eq]
       · intro hhom m hm
         let x : Fin r → Fin l := fun i ↦
-          ⟨min (nthUnaryToken (solve I) (I.tuples[m] i).1) (l - 1), by omega⟩
+          ⟨min (nthUnaryToken (solve I) (I.tuples[m] i).val) (l - 1), by omega⟩
         have hx_rel : x ∈ ℬ.rel := hhom (I.tuples[m]) (List.getElem_mem hm)
         refine ⟨x, Finset.mem_toList.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ x, hx_rel⟩),
           fun i _ ↦ ?_⟩
@@ -611,7 +618,7 @@ theorem promiseInP_of_pcspSearchInP {k l r : ℕ} (hr : 1 ≤ r)
       by_cases hn0 : I.numVerts = 0
       · rw [isRelHom_iff]
         intro t _
-        have := (t ⟨0, hr⟩).2
+        have := (t ⟨0, hr⟩).isLt
         omega
       · dsimp only [decodeFinColoring] at hdec_c
         simp only [hn0, hl, ↓reduceDIte, Option.some.injEq] at hdec_c
@@ -636,10 +643,10 @@ theorem promiseInP_of_pcspSearchInP {k l r : ℕ} (hr : 1 ≤ r)
       by_cases hn0 : I.numVerts = 0
       · exfalso
         apply mem_pcspNo_iff.mp hI
-        refine hasRelHom_iff.mpr ⟨fun v ↦ by have := v.2; omega, ?_⟩
+        refine hasRelHom_iff.mpr ⟨fun v ↦ by have := v.isLt; omega, ?_⟩
         rw [isRelHom_iff]
         intro t _
-        have := (t ⟨0, hr⟩).2
+        have := (t ⟨0, hr⟩).isLt
         omega
       · exact decide_eq_false hn0
 
@@ -694,11 +701,11 @@ theorem pcspSearchInP_of_hom {k l k' l' r : ℕ}
   rcases pcspSearchInP_iff.mp hS with ⟨solve', hsolve', hspec'⟩
   by_cases hl' : 0 < l'
   · let gNat : ℕ → ℕ := fun raw ↦
-      if h : raw < l' then (g ⟨raw, h⟩).1 else (g ⟨l' - 1, by omega⟩).1
+      if h : raw < l' then (g ⟨raw, h⟩).val else (g ⟨l' - 1, by omega⟩).val
     have hgNat_poly : ComputableInPolyTime unaryUnit unaryUnit gNat :=
       (computableInPolyTime_boundedNatLookup l'
-        (fun raw ↦ if h : raw < l' then (g ⟨raw, h⟩).1 else 0)
-        (g ⟨l' - 1, by omega⟩).1).of_eq fun raw ↦ by
+        (fun raw ↦ if h : raw < l' then (g ⟨raw, h⟩).val else 0)
+        (g ⟨l' - 1, by omega⟩).val).of_eq fun raw ↦ by
         dsimp only [gNat]
         by_cases h : raw < l' <;> simp [h]
     have hp1 := computableInPolyTime_fst (encodeFinRelInstance r) unaryUnit
@@ -718,7 +725,7 @@ theorem pcspSearchInP_of_hom {k l k' l' r : ℕ}
     · dsimp only [decodeFinColoring]
       simp only [hn0, ↓reduceDIte, Option.some.injEq]
       funext v
-      exact (Nat.not_lt_zero v.1 (hn0 ▸ v.2)).elim
+      exact (Nat.not_lt_zero v.val (hn0 ▸ v.isLt)).elim
     · dsimp only [decodeFinColoring] at hdec'
       simp only [hn0, hl', ↓reduceDIte, Option.some.injEq] at hdec'
       have hsolve_eq : solve I = encodeFinColoring (g ∘ c') := by
@@ -729,20 +736,20 @@ theorem pcspSearchInP_of_hom {k l k' l' r : ℕ}
           simp
         rw [hfr, List.flatMap_map]
         refine List.flatMap_congr fun v _ ↦ ?_
-        have hc'_v : c' v = ⟨min (nthUnaryToken (solve' I) v.1) (l' - 1), by omega⟩ := by
+        have hc'_v : c' v = ⟨min (nthUnaryToken (solve' I) v.val) (l' - 1), by omega⟩ := by
           rw [← hdec']
         dsimp only [Function.comp_apply, gNat]
         congr 1
-        by_cases hlt : nthUnaryToken (solve' I) v.1 < l'
+        by_cases hlt : nthUnaryToken (solve' I) v.val < l'
         · simp only [hlt, ↓reduceDIte]
-          have hmin : min (nthUnaryToken (solve' I) v.1) (l' - 1) =
-              nthUnaryToken (solve' I) v.1 :=
+          have hmin : min (nthUnaryToken (solve' I) v.val) (l' - 1) =
+              nthUnaryToken (solve' I) v.val :=
             Nat.min_eq_left (by omega)
           rw [hc'_v]
           congr 2
           exact Fin.ext hmin.symm
         · simp only [hlt, ↓reduceDIte]
-          have hmin : min (nthUnaryToken (solve' I) v.1) (l' - 1) = l' - 1 :=
+          have hmin : min (nthUnaryToken (solve' I) v.val) (l' - 1) = l' - 1 :=
             Nat.min_eq_right (by omega)
           rw [hc'_v]
           congr 2
@@ -754,12 +761,12 @@ theorem pcspSearchInP_of_hom {k l k' l' r : ℕ}
     have hn0 : I.numVerts = 0 := by
       by_contra hne
       have hv0 : Fin I.numVerts := ⟨0, by omega⟩
-      have := (c' hv0).2
+      have := (c' hv0).isLt
       omega
     refine ⟨g ∘ c', ?_, hg.comp hhom'⟩
     dsimp only [decodeFinColoring]
     simp only [hn0, ↓reduceDIte, Option.some.injEq]
     funext v
-    exact (Nat.not_lt_zero v.1 (hn0 ▸ v.2)).elim
+    exact (Nat.not_lt_zero v.val (hn0 ▸ v.isLt)).elim
 
 end Computability

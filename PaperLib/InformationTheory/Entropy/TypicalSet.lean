@@ -57,6 +57,8 @@ conditional typical slice cardinality bounds, all proved unconditionally under s
   Hoboken, NJ, 2006, `doi:10.1002/047174882x`, ISBN 978-0-471-24195-9.
 - I. Csiszár and J. Körner, *Information Theory: Coding Theorems for Discrete Memoryless Systems*,
   2nd ed., Cambridge University Press, 2011, ISBN 978-0-521-19681-9.
+* Yixin Wang, Xiao Ma, *Coding Theorems for Repetition and Superposition Codes over Binary-Input
+  Output-Symmetric Channels*, arXiv:2402.13603 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -362,7 +364,7 @@ private lemma sum_pi_tail_le_exp [Fintype X] (p : PMF X) {f : X → ℝ}
       _ ≤ (Real.exp (t ^ 2 * M ^ 2)) ^ n :=
           pow_le_pow_left₀ (Finset.sum_nonneg fun _ _ ↦
             mul_nonneg ENNReal.toReal_nonneg (Real.exp_pos _).le) hmgf n
-      _ = Real.exp ((n : ℝ) * (t ^ 2 * M ^ 2)) := by rw [← Real.exp_nat_mul]
+      _ = Real.exp ((n : ℝ) * (t ^ 2 * M ^ 2)) := by rw [← Real.exp_natCast_mul]
   calc ∑ x ∈ S, (PMF.pi (fun _ : Fin n ↦ p) x).toReal
       ≤ Real.exp ((n : ℝ) * (t ^ 2 * M ^ 2)) / Real.exp (t * ((n : ℝ) * δ)) :=
         (le_div_iff₀' (Real.exp_pos _)).mpr hmarkov

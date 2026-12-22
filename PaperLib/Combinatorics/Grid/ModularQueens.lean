@@ -57,6 +57,9 @@ and only if $\gcd(n, 6) = 1$, all under standard Lean axioms.
   (1994), 629–639, doi:10.2307/2974691.
 * J. Bell and B. Stevens, *A survey of known results and research areas for $n$-queens*,
   Discrete Math. 309 (2009), 1–31, doi:10.1016/j.disc.2007.12.043.
+* Natalia G. Berloff, *Complex matter field universal models with optimal scaling for solving
+  combinatorial optimization problems*, arXiv:2201.10595 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -34,6 +34,12 @@ single-pair and $n$-pair Bell-basis projective measurements (POVMs) over standar
   `QuantumInformation.not_posSemidef_pauliPerturbedState_two`,
   `QuantumInformation.not_isDensityMatrix_pauliPerturbedState_two`: positive and negative
   single-qubit density-matrix witnesses.
+
+## References
+
+* Indrajit Ghosh, Sumit Kumar, *Kadison-Kastler Distance and Interior Angle for Masas:
+  Connections with Entropy and Probabilistic Index*, arXiv:2609.38206 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -75,7 +81,6 @@ theorem pauliString_isHermitian {n : ℕ} (x z : Fin n → Bool) :
   rw [Matrix.IsHermitian, pauliString_def, pauliNMat_conjTranspose, neg_zero]
 
 /-- Every unphased $n$-qubit Pauli string squares to the identity matrix. -/
-@[simp]
 theorem pauliString_mul_self {n : ℕ} (x z : Fin n → Bool) :
     pauliString x z * pauliString x z = 1 := by
   rw [pauliString_def, pauliNMat_mul]

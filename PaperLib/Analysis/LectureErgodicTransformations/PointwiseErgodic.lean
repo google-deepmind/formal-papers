@@ -69,9 +69,9 @@ inequalities for Birkhoff time averages, and Birkhoff's pointwise ergodic theore
 
 ## Source correspondence
 
-- `\label{sec:pointwise_ergodic}`: module overview of maximal inequalities and pointwise ergodic
+- module overview of maximal inequalities and pointwise ergodic
   convergence.
-- `\label{subsec:garsia_maximal}`, `\label{def:maximal_birkhoff_sum}`:
+-:
   `MeasureTheory.maximalBirkhoffSumPos`, `MeasureTheory.maximalBirkhoffSumPos_def`,
   `MeasureTheory.maximalBirkhoffSumPos_zero`, `MeasureTheory.maximalBirkhoffSumPos_nonneg`,
   `MeasureTheory.birkhoffSum_le_maximalBirkhoffSumPos`,
@@ -80,19 +80,19 @@ inequalities for Birkhoff time averages, and Birkhoff's pointwise ergodic theore
   `MeasureTheory.Integrable.maximalBirkhoffSumPos`, `MeasureTheory.maximalExceedanceSet`,
   `MeasureTheory.maximalExceedanceSet_def`, `MeasureTheory.mem_maximalExceedanceSet_iff`,
   `MeasureTheory.iUnion_maximalBirkhoffSumPos_pos_eq_maximalExceedanceSet`.
-- `\label{lem:garsia_maximal_inequality}`:
+-
   `MeasureTheory.birkhoffSum_le_add_maximalBirkhoffSumPos_comp`,
   `MeasureTheory.maximalBirkhoffSumPos_sub_comp_le_of_pos`.
-- `\label{subsec:hopf_and_birkhoff}`, `\label{thm:hopf_maximal_ergodic}`:
+-:
   `MeasureTheory.MeasurePreserving.setIntegral_maximalBirkhoffSumPos_pos_nonneg`,
   `MeasureTheory.MeasurePreserving.setIntegral_maximalExceedanceSet_nonneg`,
   `MeasureTheory.MeasurePreserving.mul_measureReal_birkhoffAverage_gt_le_setIntegral`,
   `MeasureTheory.MeasurePreserving.mul_measureReal_abs_birkhoffAverage_gt_le_integral_abs`.
-- `\label{thm:birkhoff_pointwise_ergodic}`:
+-
   `MeasureTheory.MeasurePreserving.ae_tendsto_birkhoffAverage_condExp`,
   `Ergodic.ae_tendsto_birkhoffAverage_average`, `Ergodic.ae_tendsto_birkhoffAverage_integral`,
   `Ergodic.ae_tendsto_birkhoffAverage_indicator_prob`.
-- `\label{prop:pointwise_ergodic_witnesses}`:
+-
   `MeasureTheory.swapExceedanceMap`, `MeasureTheory.swapExceedanceMap_def`,
   `MeasureTheory.swapExceedanceMap_apply_left`, `MeasureTheory.swapExceedanceMap_apply_right`,
   `MeasureTheory.swapExceedanceMap_apply_of_ne`, `MeasureTheory.swapExceedanceObs`,

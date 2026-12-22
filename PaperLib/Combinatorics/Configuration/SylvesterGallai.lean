@@ -85,6 +85,8 @@ characteristic-zero hypothesis cannot be omitted for either theorem.
   110 (2013), no. 48, pp. 1625–1629, doi:10.1073/pnas.1208009110.
 * Z. Dvir, S. Saraf, and A. Wigderson, *Improved rank bounds for design matrices and a new proof
   of Kelly's theorem*, *Forum of Mathematics, Sigma* 2 (2014), e4, doi:10.1017/fms.2014.4.
+* Abhibhav Garg, Rafael Oliveira, Akash Kumar Sengupta, *Robust Radical Sylvester-Gallai Theorem
+  for Quadratics*, arXiv:2203.05532 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -545,9 +547,9 @@ theorem exists_isDeltaLCCConfig_zmod_three (d : ℕ) :
   classical
   let S : Finset (Fin d → ZMod 3) := Finset.univ.erase 0
   let e : Fin S.card ≃ {v // v ∈ S} := S.equivFin.symm
-  let x : Fin S.card → (Fin d → ZMod 3) := fun i ↦ (e i).1
+  let x : Fin S.card → (Fin d → ZMod 3) := fun i ↦ (e i).val
   have hx_inj : Function.Injective x := fun i j hij ↦ e.injective (Subtype.ext hij)
-  have hx_ne : ∀ i : Fin S.card, x i ≠ 0 := fun i ↦ (Finset.mem_erase.mp (e i).2).1
+  have hx_ne : ∀ i : Fin S.card, x i ≠ 0 := fun i ↦ (Finset.mem_erase.mp (e i).property).1
   refine ⟨S.card, x, ⟨hx_ne, ?_⟩, ?_⟩
   · intro i Γ hΓ
     by_contra! hno
@@ -576,10 +578,10 @@ theorem exists_isDeltaLCCConfig_zmod_three (d : ℕ) :
         exact ⟨k, Finset.mem_erase.mpr ⟨hki, hkΓ⟩⟩
     have hg_inj : Function.Injective g := by
       rintro ⟨j₁, hj₁⟩ ⟨j₂, hj₂⟩ hgeq
-      have hk_eq : (g ⟨j₁, hj₁⟩).1 = (g ⟨j₂, hj₂⟩).1 := congr_arg Subtype.val hgeq
+      have hk_eq : (g ⟨j₁, hj₁⟩).val = (g ⟨j₂, hj₂⟩).val := congr_arg Subtype.val hgeq
       have hsub_eq : x i - x j₁ = x i - x j₂ := by
-        have h1 : x (g ⟨j₁, hj₁⟩).1 = x i - x j₁ := by simp [g, x]
-        have h2 : x (g ⟨j₂, hj₂⟩).1 = x i - x j₂ := by simp [g, x]
+        have h1 : x (g ⟨j₁, hj₁⟩).val = x i - x j₁ := by simp [g, x]
+        have h2 : x (g ⟨j₂, hj₂⟩).val = x i - x j₂ := by simp [g, x]
         rw [← h1, ← h2, hk_eq]
       exact Subtype.ext (hx_inj (sub_right_inj.mp hsub_eq))
     have hcard_le := Fintype.card_le_of_injective g hg_inj
@@ -599,7 +601,7 @@ theorem exists_isDeltaLCCConfig_zmod_three (d : ℕ) :
       simp only [Set.mem_range, Finset.mem_coe, x]
       constructor
       · rintro ⟨i, rfl⟩
-        exact (e i).2
+        exact (e i).property
       · intro hv
         exact ⟨e.symm ⟨v, hv⟩, by simp⟩
     have htop : Submodule.span (ZMod 3) (Set.range x) = ⊤ := by

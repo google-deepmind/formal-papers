@@ -51,6 +51,12 @@ low-rank Grassmann and supermatrix witnesses.
   element over any nontrivial commutative ring `R`.
 - `Superalgebra.exists_gradedAlgebra_not_isSuperCommutative`: packaged existential witness of a
   `ZMod 2`-graded `R`-superalgebra on `(R × R) →ₗ[R] (R × R)` that is not supercommutative.
+
+## References
+
+* Christian Ferko, Alessandro Sfondrini, Liam Smith, Gabriele Tartaglino-Mazzucchelli, *Root-$T
+  \overline{T}$ Deformations in Two-Dimensional Quantum Field Theories*, arXiv:2206.10515 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -141,7 +147,7 @@ theorem isSuperderivation_contractLeft (φ : Module.Dual R M) :
     IsSuperderivation (CliffordAlgebra.evenOdd (0 : QuadraticForm R M)) 1
       (CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R M)) φ) := by
   rw [isSuperderivation_iff]
-  refine ⟨TauCeti.LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦
+  refine ⟨LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦
     CliffordAlgebra.contractLeft_mem_evenOdd φ hx, fun i a ha b ↦ ?_⟩
   rw [CliffordAlgebra.contractLeft_mul, CliffordAlgebra.involute_eq_uzpow_smul_of_mem_evenOdd ha,
     koszulSign_def, one_mul]
@@ -210,10 +216,10 @@ theorem contractLeft_mul_self (φ : Module.Dual R M) :
 /-- Left exterior multiplication by `ExteriorAlgebra.ι R m` is an odd (degree-`1`) homogeneous
 `R`-linear endomorphism of `ExteriorAlgebra R M`. -/
 theorem isHomogeneous_one_mulLeft_ι (m : M) :
-    TauCeti.LinearMap.IsHomogeneous (LinearMap.mulLeft R (ExteriorAlgebra.ι R m))
+    LinearMap.IsHomogeneous (LinearMap.mulLeft R (ExteriorAlgebra.ι R m))
       (CliffordAlgebra.evenOdd (0 : QuadraticForm R M))
       (CliffordAlgebra.evenOdd (0 : QuadraticForm R M)) 1 :=
-  TauCeti.LinearMap.isHomogeneous_def.mpr fun i _ hx ↦ by
+  LinearMap.isHomogeneous_def.mpr fun i _ hx ↦ by
     rw [LinearMap.mulLeft_apply, add_comm i 1]
     exact SetLike.mul_mem_graded (CliffordAlgebra.ι_mem_evenOdd_one _ m) hx
 
@@ -675,7 +681,7 @@ admits an `R`-superalgebra grading (`GradedAlgebra`) that is not supercommutativ
 theorem exists_gradedAlgebra_not_isSuperCommutative (R : Type*) [CommRing R] [Nontrivial R] :
     ∃ (𝒜 : ZMod 2 → Submodule R ((R × R) →ₗ[R] (R × R))),
       Nonempty (GradedAlgebra 𝒜) ∧ ¬ IsSuperCommutative 𝒜 :=
-  ⟨TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R)
+  ⟨LinearMap.homogeneousSubmodule (R := R) (S := R)
       (prodGrading R R R) (prodGrading R R R),
     ⟨inferInstance⟩,
     not_isSuperCommutative_end_prodGrading R⟩

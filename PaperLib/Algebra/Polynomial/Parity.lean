@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 
+import TauCeti.Algebra.Polynomial.CompNegX
 import TauCeti.Algebra.Polynomial.EvenComp
 import Mathlib.Algebra.Polynomial.Basic
 import Mathlib.Algebra.Polynomial.Coeff
@@ -642,22 +643,13 @@ theorem eval_neg_eq_neg_one_pow_mul {p : R[X]} {n : ℕ}
 /-- Over any ring `R`, `(p.comp (-X)).coeff k = (-1) ^ k * p.coeff k` for every `p : R[X]` and
 `k : ℕ`. -/
 @[simp] theorem comp_neg_X_coeff (p : R[X]) (k : ℕ) :
-    (p.comp (-X)).coeff k = (-1) ^ k * p.coeff k := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => rw [add_comp, coeff_add, hp, hq, coeff_add, mul_add]
-  | monomial n r =>
-    have hcomm : Commute (-1 : R[X]) X := Commute.neg_one_left X
-    rw [monomial_comp, neg_eq_neg_one_mul, hcomm.mul_pow, ← C_1, ← C_neg, ← C_pow, ← mul_assoc,
-      ← C_mul, C_mul_X_pow_eq_monomial, coeff_monomial, coeff_monomial, Finsupp.single_apply,
-      Finsupp.single_apply]
-    split_ifs with h
-    · subst h; exact ((Commute.neg_one_right r).pow_right n).eq
-    · simp
+    (p.comp (-X)).coeff k = (-1) ^ k * p.coeff k :=
+  coeff_comp_neg_X p k
 
 /-- Over any ring `R` (including in characteristic `2`), every even polynomial `p : R[X]`
 satisfies `p.comp (-X) = p`. -/
 theorem IsEven.comp_neg_X {p : R[X]} (hp : p.IsEven) : p.comp (-X) = p := by
-  ext k; rw [comp_neg_X_coeff]
+  ext k; rw [coeff_comp_neg_X]
   rcases Nat.even_or_odd k with hk | hk
   · rw [hk.neg_one_pow, one_mul]
   · rw [hp k hk, mul_zero]
@@ -665,7 +657,7 @@ theorem IsEven.comp_neg_X {p : R[X]} (hp : p.IsEven) : p.comp (-X) = p := by
 /-- Over any ring `R` (including in characteristic `2`), every odd polynomial `p : R[X]`
 satisfies `p.comp (-X) = -p`. -/
 theorem IsOdd.comp_neg_X {p : R[X]} (hp : p.IsOdd) : p.comp (-X) = -p := by
-  ext k; rw [comp_neg_X_coeff, coeff_neg]
+  ext k; rw [coeff_comp_neg_X, coeff_neg]
   rcases Nat.even_or_odd k with hk | hk
   · rw [hp k hk, mul_zero, neg_zero]
   · rw [hk.neg_one_pow, neg_one_mul]
@@ -715,7 +707,7 @@ theorem isEven_of_comp_neg_X [NoZeroSMulDivisors ℕ R] {p : R[X]} (h : p.comp (
     p.IsEven := by
   rw [isEven_iff]; intro k hk
   have hc : (p.comp (-X)).coeff k = p.coeff k := congr_arg (fun q ↦ q.coeff k) h
-  rw [comp_neg_X_coeff, hk.neg_one_pow, neg_one_mul] at hc
+  rw [coeff_comp_neg_X, hk.neg_one_pow, neg_one_mul] at hc
   have h2 : (2 : ℕ) • p.coeff k = 0 := by rw [two_nsmul, ← neg_eq_iff_add_eq_zero.mp hc]
   exact (smul_eq_zero.mp h2).resolve_left (by decide)
 
@@ -730,7 +722,7 @@ theorem isOdd_of_comp_neg_X [NoZeroSMulDivisors ℕ R] {p : R[X]} (h : p.comp (-
     p.IsOdd := by
   rw [isOdd_iff]; intro k hk
   have hc : (p.comp (-X)).coeff k = (-p).coeff k := congr_arg (fun q ↦ q.coeff k) h
-  rw [comp_neg_X_coeff, hk.neg_one_pow, one_mul, coeff_neg] at hc
+  rw [coeff_comp_neg_X, hk.neg_one_pow, one_mul, coeff_neg] at hc
   have h2 : (2 : ℕ) • p.coeff k = 0 := by rw [two_nsmul]; exact eq_neg_iff_add_eq_zero.mp hc
   exact (smul_eq_zero.mp h2).resolve_left (by decide)
 

@@ -44,7 +44,7 @@ section ForestExpansion
 /-- A symmetric irreflexive graph `(V, adj)` has no simple cycle of length in `[3, M]`. -/
 def HasNoShortSimpleCycle {V : Type*} (adj : V → V → Prop) (M : ℕ) : Prop :=
   ∀ (k : ℕ) (c : Fin k → V) (hk : 3 ≤ k), k ≤ M → Function.Injective c →
-    (∀ i : Fin k, adj (c i) (c ⟨(i.1 + 1) % k, Nat.mod_lt _ (by omega)⟩)) → False
+    (∀ i : Fin k, adj (c i) (c ⟨(i.val + 1) % k, Nat.mod_lt _ (by omega)⟩)) → False
 
 private lemma exists_deg_le_one_of_noShortSimpleCycle {V : Type*}
     (adj : V → V → Prop) [DecidableRel adj]
@@ -56,17 +56,18 @@ private lemma exists_deg_le_one_of_noShortSimpleCycle {V : Type*}
   push Not at hall
   have hge2 : ∀ u ∈ T, 2 ≤ (T.filter (fun v ↦ adj u v)).card := fun u hu ↦ hall u hu
   let v₀ : {x : V // x ∈ T} := ⟨hTne.choose, hTne.choose_spec⟩
-  have hpick1 : ∀ u : {x : V // x ∈ T}, ∃ w : {x : V // x ∈ T}, adj u.1 w.1 := by
+  have hpick1 : ∀ u : {x : V // x ∈ T}, ∃ w : {x : V // x ∈ T}, adj u.val w.val := by
     intro u
-    have hpos : 0 < (T.filter (fun v ↦ adj u.1 v)).card := by have := hge2 u.1 u.2; omega
+    have hpos : 0 < (T.filter (fun v ↦ adj u.val v)).card := by have := hge2 u.val u.property; omega
     obtain ⟨w, hw⟩ := Finset.card_pos.mp hpos
     exact ⟨⟨w, (Finset.mem_filter.mp hw).1⟩, (Finset.mem_filter.mp hw).2⟩
   have hpick2 : ∀ u prev : {x : V // x ∈ T},
-      ∃ w : {x : V // x ∈ T}, adj u.1 w.1 ∧ w ≠ prev := by
+      ∃ w : {x : V // x ∈ T}, adj u.val w.val ∧ w ≠ prev := by
     intro u prev
-    have hcard : 2 ≤ (T.filter (fun v ↦ adj u.1 v)).card := hge2 u.1 u.2
-    have herase : 0 < ((T.filter (fun v ↦ adj u.1 v)).erase prev.1).card := by
-      have hle := Finset.pred_card_le_card_erase (s := T.filter (fun v ↦ adj u.1 v)) (a := prev.1)
+    have hcard : 2 ≤ (T.filter (fun v ↦ adj u.val v)).card := hge2 u.val u.property
+    have herase : 0 < ((T.filter (fun v ↦ adj u.val v)).erase prev.val).card := by
+      have hle := Finset.pred_card_le_card_erase (s := T.filter (fun v ↦ adj u.val v)) (a :=
+        prev.val)
       omega
     obtain ⟨w, hw⟩ := Finset.card_pos.mp herase
     rcases Finset.mem_erase.mp hw with ⟨hne, hmem⟩
@@ -78,7 +79,7 @@ private lemma exists_deg_le_one_of_noShortSimpleCycle {V : Type*}
   let seq : ℕ → {x : V // x ∈ T} × {x : V // x ∈ T} := fun n ↦ Nat.rec p₀ (fun _ p ↦ step p) n
   let w : ℕ → {x : V // x ∈ T} := fun n ↦ (seq n).1
   have hw_snd : ∀ n : ℕ, (seq n).2 = w (n + 1) := fun _ ↦ rfl
-  have hw_adj : ∀ n : ℕ, adj (w n).1 (w (n + 1)).1 := by
+  have hw_adj : ∀ n : ℕ, adj (w n).val (w (n + 1)).val := by
     intro n
     rw [← hw_snd n]
     cases n with
@@ -88,14 +89,14 @@ private lemma exists_deg_le_one_of_noShortSimpleCycle {V : Type*}
     intro n
     exact (hpick2 (seq n).2 (seq n).1).choose_spec.2
   have hrep : ∃ d : ℕ, 0 < d ∧ d ≤ T.card ∧ ∃ i : ℕ, i + d ≤ T.card ∧ w i = w (i + d) := by
-    let f : Fin (T.card + 1) → {x : V // x ∈ T} := fun i ↦ w i.1
+    let f : Fin (T.card + 1) → {x : V // x ∈ T} := fun i ↦ w i.val
     have hlt : Fintype.card {x : V // x ∈ T} < Fintype.card (Fin (T.card + 1)) := by
       simp [Fintype.card_coe]
     obtain ⟨a, b, hab, hfeq⟩ := Fintype.exists_ne_map_eq_of_card_lt f hlt
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hab) with hlt' | hgt'
-    · refine ⟨b.1 - a.1, by omega, by omega, a.1, by omega, ?_⟩
+    · refine ⟨b.val - a.val, by omega, by omega, a.val, by omega, ?_⟩
       simpa [f, Nat.add_sub_cancel' (le_of_lt hlt')] using hfeq
-    · refine ⟨a.1 - b.1, by omega, by omega, b.1, by omega, ?_⟩
+    · refine ⟨a.val - b.val, by omega, by omega, b.val, by omega, ?_⟩
       simpa [f, Nat.add_sub_cancel' (le_of_lt hgt')] using hfeq.symm
   let d : ℕ := Nat.find hrep
   obtain ⟨hd_pos, hd_le_T, i₀, _, hwi⟩ :
@@ -112,32 +113,32 @@ private lemma exists_deg_le_one_of_noShortSimpleCycle {V : Type*}
       exact hirr _ hadj
     · rw [h2] at hwi
       exact hw_noback i₀ hwi.symm
-  let c : Fin d → V := fun t ↦ (w (i₀ + t.1)).1
+  let c : Fin d → V := fun t ↦ (w (i₀ + t.val)).val
   have hcinj : Function.Injective c := by
     intro a b hab
     by_contra hne
-    have hweq : w (i₀ + a.1) = w (i₀ + b.1) := Subtype.ext hab
+    have hweq : w (i₀ + a.val) = w (i₀ + b.val) := Subtype.ext hab
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt' | hgt'
-    · refine hd_min (b.1 - a.1) (by omega) ⟨by omega, by omega, i₀ + a.1, by omega, ?_⟩
-      have heq : i₀ + a.1 + (b.1 - a.1) = i₀ + b.1 := by omega
+    · refine hd_min (b.val - a.val) (by omega) ⟨by omega, by omega, i₀ + a.val, by omega, ?_⟩
+      have heq : i₀ + a.val + (b.val - a.val) = i₀ + b.val := by omega
       rw [heq]; exact hweq
-    · refine hd_min (a.1 - b.1) (by omega) ⟨by omega, by omega, i₀ + b.1, by omega, ?_⟩
-      have heq : i₀ + b.1 + (a.1 - b.1) = i₀ + a.1 := by omega
+    · refine hd_min (a.val - b.val) (by omega) ⟨by omega, by omega, i₀ + b.val, by omega, ?_⟩
+      have heq : i₀ + b.val + (a.val - b.val) = i₀ + a.val := by omega
       rw [heq]; exact hweq.symm
-  have hcadj : ∀ t : Fin d, adj (c t) (c ⟨(t.1 + 1) % d, Nat.mod_lt _ (by omega)⟩) := by
+  have hcadj : ∀ t : Fin d, adj (c t) (c ⟨(t.val + 1) % d, Nat.mod_lt _ (by omega)⟩) := by
     intro t
-    by_cases hlast : t.1 + 1 = d
-    · have hmod : (t.1 + 1) % d = 0 := by rw [hlast, Nat.mod_self]
+    by_cases hlast : t.val + 1 = d
+    · have hmod : (t.val + 1) % d = 0 := by rw [hlast, Nat.mod_self]
       dsimp [c]
       simp only [hmod, add_zero]
-      have h1 := hw_adj (i₀ + t.1)
-      have heq : i₀ + t.1 + 1 = i₀ + d := by omega
+      have h1 := hw_adj (i₀ + t.val)
+      have heq : i₀ + t.val + 1 = i₀ + d := by omega
       rw [heq, ← hwi] at h1
       exact h1
-    · have hmod : (t.1 + 1) % d = t.1 + 1 := Nat.mod_eq_of_lt (by omega)
+    · have hmod : (t.val + 1) % d = t.val + 1 := Nat.mod_eq_of_lt (by omega)
       dsimp [c]
       simp only [hmod]
-      have h1 := hw_adj (i₀ + t.1)
+      have h1 := hw_adj (i₀ + t.val)
       simpa [Nat.add_assoc] using h1
   exact hgirth d c hd_ge3 (hd_le_T.trans hTcard) hcinj hcadj
 

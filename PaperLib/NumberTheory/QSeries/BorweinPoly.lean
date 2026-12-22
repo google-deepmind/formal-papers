@@ -47,6 +47,11 @@ standard Lean axioms.
   `QSeries.signedMultisect_three_borweinPoly_two`,
   `QSeries.not_isReciprocalAt_borweinPoly_one_two`: concrete polynomial, signed-trisection, and
   non-palindromic sharpness witnesses over `ℤ[X]`.
+
+## References
+
+* Alexander Berkovich, Aritram Dhar, *New Borwein-type conjectures*, arXiv:2407.13788 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -177,8 +182,7 @@ theorem map_borweinPoly {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) 
     (borweinPoly R n k).map f = borweinPoly S n k := by
   simp only [borweinPoly_def, Polynomial.map_prod]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
-  simpa using TauCeti.map_qPochhammer (Polynomial.mapRingHom f)
-    (Polynomial.X ^ j : R[X]) (Polynomial.X ^ k : R[X]) n
+  simp
 
 /-- Evaluating `QSeries.borweinPoly` at `q : R` gives `∏ j ∈ Finset.Ico 1 k, (q ^ j; q ^ k)_n`. -/
 @[simp, grind =]
@@ -187,8 +191,7 @@ theorem eval_borweinPoly {R : Type*} [CommRing R] (q : R) (n k : ℕ) :
       ∏ j ∈ Finset.Ico 1 k, TauCeti.qPochhammer (q ^ j) (q ^ k) n := by
   simp only [borweinPoly_def, Polynomial.eval_prod]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
-  simpa using TauCeti.map_qPochhammer (Polynomial.evalRingHom q)
-    (Polynomial.X ^ j : R[X]) (Polynomial.X ^ k : R[X]) n
+  simp
 
 /-- Algebra evaluation of `QSeries.borweinPoly` at `q : A` gives
 `∏ j ∈ Finset.Ico 1 k, (q ^ j; q ^ k)_n`. -/
@@ -199,8 +202,7 @@ theorem aeval_borweinPoly {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
       ∏ j ∈ Finset.Ico 1 k, TauCeti.qPochhammer (q ^ j) (q ^ k) n := by
   simp only [borweinPoly_def, map_prod]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
-  simpa using TauCeti.map_qPochhammer (Polynomial.aeval q).toRingHom
-    (Polynomial.X ^ j : R[X]) (Polynomial.X ^ k : R[X]) n
+  simp
 
 end BorweinPoly
 

@@ -29,6 +29,11 @@ sextic three-Bessel products $J_k(t)^2 J_m(t)^2 J_n(t)^2$.
 * `Real.integral_Ioi_besselJ_sextic_eq_tsum_besselJNatZero_one`: exact identity expressing
   $\int_0^\infty J_k(t)^2 J_m(t)^2 J_n(t)^2\,t\,\mathrm{d}t$ as $\frac{2}{9}$ times the cardinal
   Bessel series over the zeros $j_{1,r}$ of $J_1$.
+
+## References
+
+* Felipe Gonçalves, João Paulo Ferreira, *On a Sharp Fourier Extension Inequality on the Circle
+  with Lacunary Spectrum*, arXiv:2510.20934 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -267,7 +272,7 @@ private lemma besselJ_sextic_sampling_aux (k m n : ℕ) :
             (by positivity) (by positivity)
       _ = Real.exp |z.im| ^ (6 : ℕ) := by ring
       _ = Real.exp (2 * (3 : ℝ) * |z.im|) := by
-          rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+          rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
   have hF_ofReal : ∀ t : ℝ, F (t : ℂ) =
       ((besselJ (k : ℝ) t ^ 2 * besselJ (m : ℝ) t ^ 2 * besselJ (n : ℝ) t ^ 2 : ℝ) : ℂ) := by
     intro t

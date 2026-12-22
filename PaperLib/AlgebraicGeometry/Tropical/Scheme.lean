@@ -166,7 +166,7 @@ namespace RingCon.Quotient
 /-- Any quotient of an additively idempotent semiring by `c : RingCon B` inherits `a + a = a`. -/
 instance instIsAddIdempotentSemiring {B : Type*} [Semiring B]
     [IsAddIdempotentSemiring B] (c : RingCon B) : IsAddIdempotentSemiring c.Quotient where
-  add_idem := Quotient.ind' fun b ↦ congrArg c.mk' (IsAddIdempotentSemiring.add_idem b)
+  add_idem := Quotient.ind fun b ↦ congrArg c.mk' (IsAddIdempotentSemiring.add_idem b)
 
 end RingCon.Quotient
 
@@ -463,11 +463,12 @@ theorem mem_bendLocus_iff_forall_eraseTerm {ℱ : Set (AddMonoidAlgebra O S)}
 noncomputable def bendQuotientHomEquiv (ℱ : Set (AddMonoidAlgebra O S)) :
     (BendQuotient ℱ →ₐ[O] T) ≃ bendLocus ℱ T :=
   ((bendCon ℱ).liftₐEquiv (R := O) (P := T)).symm.trans
-    { toFun := fun f ↦ ⟨(AddMonoidAlgebra.lift O T S).symm f.1, fun g₁ g₂ hg ↦ by
-        rw [tropEval_def, Equiv.apply_symm_apply]; exact f.2 hg⟩
-      invFun := fun ξ ↦ ⟨tropEval ξ.1, fun g₁ g₂ hg ↦ mem_bendLocus_iff_bendCon.mp ξ.2 g₁ g₂ hg⟩
-      left_inv := fun f ↦ Subtype.ext ((AddMonoidAlgebra.lift O T S).apply_symm_apply f.1)
-      right_inv := fun ξ ↦ Subtype.ext ((AddMonoidAlgebra.lift O T S).symm_apply_apply ξ.1) }
+    { toFun := fun f ↦ ⟨(AddMonoidAlgebra.lift O T S).symm f.val, fun g₁ g₂ hg ↦ by
+        rw [tropEval_def, Equiv.apply_symm_apply]; exact f.property hg⟩
+      invFun := fun ξ ↦ ⟨tropEval ξ.val, fun g₁ g₂ hg ↦ mem_bendLocus_iff_bendCon.mp ξ.property g₁
+          g₂ hg⟩
+      left_inv := fun f ↦ Subtype.ext ((AddMonoidAlgebra.lift O T S).apply_symm_apply f.val)
+      right_inv := fun ξ ↦ Subtype.ext ((AddMonoidAlgebra.lift O T S).symm_apply_apply ξ.val) }
 
 /-- Forward action of `bendQuotientHomEquiv ℱ` evaluated at `s : Multiplicative S`. -/
 @[simp, grind =]
@@ -480,7 +481,7 @@ theorem bendQuotientHomEquiv_apply_coe (ℱ : Set (AddMonoidAlgebra O S))
 @[simp, grind =]
 theorem bendQuotientHomEquiv_symm_apply_mk (ℱ : Set (AddMonoidAlgebra O S))
     (ξ : bendLocus ℱ T) (f : AddMonoidAlgebra O S) :
-    (bendQuotientHomEquiv ℱ).symm ξ (bendQuotientMk ℱ f) = tropEval ξ.1 f := rfl
+    (bendQuotientHomEquiv ℱ).symm ξ (bendQuotientMk ℱ f) = tropEval ξ.val f := rfl
 
 /-- The `T`-valued bend locus of `∅` is `Set.univ`. -/
 @[simp]

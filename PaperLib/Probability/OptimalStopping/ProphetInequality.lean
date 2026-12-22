@@ -32,6 +32,11 @@ following Correa, Foncea, Hoeksma, Oosterwijk, and Vredeveld (2017) and Kertz (1
   `firstOptimalStoppingTime X (iidNaturalFiltration X) P (n - 1) 0`.
 * `ProbabilityTheory.exists_iid_prophet_witness_fin_one`,
   `ProbabilityTheory.exists_iid_prophet_witness_fin_two`: explicit Bernoulli product witnesses.
+
+## References
+
+* Aristomenis Tsopelakos, Olgica Milenkovic, *Multiple sequences Prophet Inequality Under
+  Observation Constraints*, arXiv:2402.02059 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -188,26 +193,27 @@ private lemma integral_stoppedValue_firstExceedanceTime_eq {Ω : Type*} [Measura
   refine Finset.sum_congr rfl fun k hk ↦ ?_
   have hkn := Finset.mem_range.mp hk
   let g : Fin (k + 1) → ℝ → ℝ := fun i x ↦
-    if i.1 < k then (Set.Iio (t i.1)).indicator (fun _ ↦ (1 : ℝ)) x
+    if i.val < k then (Set.Iio (t i.val)).indicator (fun _ ↦ (1 : ℝ)) x
     else if k < n - 1 then (Set.Ici (t k)).indicator id x else x
-  have hrew : thresholdStepTerm X n t k = fun ω ↦ ∏ i : Fin (k + 1), g i (X i.1 ω) := by
+  have hrew : thresholdStepTerm X n t k = fun ω ↦ ∏ i : Fin (k + 1), g i (X i.val ω) := by
     ext ω; rw [Fin.prod_univ_castSucc]
     simp only [Fin.val_castSucc, Fin.val_last, lt_irrefl, ↓reduceIte, thresholdStepTerm, g]
-    rw [← Fin.prod_univ_eq_prod_range]; congr 1; exact Finset.prod_congr rfl fun i _ ↦ by simp [i.2]
+    rw [← Fin.prod_univ_eq_prod_range]; congr 1; exact Finset.prod_congr rfl fun i _ ↦ by simp
+        [i.isLt]
   have hg_meas : ∀ i : Fin (k + 1), Measurable (g i) := fun i ↦ by
     dsimp only [g]; split_ifs
     · exact measurable_const.indicator measurableSet_Iio
     · exact measurable_id.indicator measurableSet_Ici
     · exact measurable_id
   rw [hrew, (hX_indep.precomp Fin.val_injective).integral_fun_prod_comp
-    (fun i ↦ (hX_meas i.1 (by omega)).aemeasurable)
+    (fun i ↦ (hX_meas i.val (by omega)).aemeasurable)
     (fun i ↦ (hg_meas i).aestronglyMeasurable), Fin.prod_univ_castSucc]
   simp only [Fin.val_castSucc, Fin.val_last, lt_irrefl, ↓reduceIte, g]; congr 1
   · rw [← Fin.prod_univ_eq_prod_range]; refine Finset.prod_congr rfl fun i _ ↦ ?_
-    simp only [i.2, ↓reduceIte]
-    rw [← integral_map (hX_meas i.1 (i.2.trans hkn)).aemeasurable
+    simp only [i.isLt, ↓reduceIte]
+    rw [← integral_map (hX_meas i.val (i.isLt.trans hkn)).aemeasurable
         (measurable_const.indicator measurableSet_Iio).aestronglyMeasurable,
-      (hX_id i.1 (i.2.trans hkn)).map_eq, integral_indicator measurableSet_Iio,
+      (hX_id i.val (i.isLt.trans hkn)).map_eq, integral_indicator measurableSet_Iio,
       setIntegral_const, smul_eq_mul, mul_one]
   · have hmap : P.map (X k) = μ := (hX_id k hkn).map_eq
     split_ifs
@@ -618,10 +624,10 @@ private lemma iIndepFun_coinReward (m : ℕ) : iIndepFun (coinReward m) (finFair
     rw [hlhs, hrhs]
   · push Not at h0
     let emb : {x // x ∈ S.filter (· < m)} ↪ Fin m :=
-      ⟨fun j ↦ ⟨j.1, (Finset.mem_filter.mp j.2).2⟩, fun _ _ h ↦ Subtype.ext (Fin.mk.inj h)⟩
+      ⟨fun j ↦ ⟨j.val, (Finset.mem_filter.mp j.property).2⟩, fun _ _ h ↦ Subtype.ext (Fin.mk.inj h)⟩
     let S' : Finset (Fin m) := (S.filter (· < m)).attach.map emb
     have hInter_eq : (⋂ j ∈ S, coinReward m j ⁻¹' sets j) =
-        ⋂ i ∈ S', (fun ω : Fin m → Bool ↦ boolReward (ω i)) ⁻¹' sets i.1 := by
+        ⋂ i ∈ S', (fun ω : Fin m → Bool ↦ boolReward (ω i)) ⁻¹' sets i.val := by
       ext ω; simp only [Set.mem_iInter, Set.mem_preimage, S', Finset.mem_map, Finset.mem_attach,
         true_and, Subtype.exists, Finset.mem_filter]
       refine ⟨fun h i ⟨j, ⟨hjS, hjm⟩, hi⟩ ↦ ?_, fun h j hjS ↦ ?_⟩
@@ -632,7 +638,7 @@ private lemma iIndepFun_coinReward (m : ℕ) : iIndepFun (coinReward m) (finFair
         · simpa [coinReward, hjm] using h0 j hjS (not_lt.mp hjm)
     have hProd_eq : (∏ j ∈ S, finFairCoinMeasure m (coinReward m j ⁻¹' sets j)) =
         ∏ i ∈ S', finFairCoinMeasure m
-          ((fun ω : Fin m → Bool ↦ boolReward (ω i)) ⁻¹' sets i.1) := by
+          ((fun ω : Fin m → Bool ↦ boolReward (ω i)) ⁻¹' sets i.val) := by
       rw [← Finset.prod_filter_mul_prod_filter_not S (· < m)]
       have hge_one : (∏ j ∈ S.filter (fun j ↦ ¬ j < m),
           finFairCoinMeasure m (coinReward m j ⁻¹' sets j)) = 1 :=
@@ -643,10 +649,11 @@ private lemma iIndepFun_coinReward (m : ℕ) : iIndepFun (coinReward m) (finFair
           rw [huniv, measure_univ]
       rw [hge_one, mul_one, Finset.prod_map, ← Finset.prod_attach]
       refine Finset.prod_congr rfl fun j _ ↦ congrArg (finFairCoinMeasure m) ?_
-      have hjm : j.1 < m := (Finset.mem_filter.mp j.2).2
-      have h1 : emb j = ⟨j.1, hjm⟩ := rfl; rw [h1]; ext ω; simp [coinReward, hjm]
+      have hjm : j.val < m := (Finset.mem_filter.mp j.property).2
+      have h1 : emb j = ⟨j.val, hjm⟩ := rfl; rw [h1]; ext ω; simp [coinReward, hjm]
     rw [hInter_eq, hProd_eq, (iIndepFun_iff_measure_inter_preimage_eq_mul.mp hpi) S' fun i hi ↦ by
-      obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hi; exact hsets j.1 (Finset.mem_filter.mp j.2).1]
+      obtain ⟨j, _, rfl⟩ :=
+          Finset.mem_map.mp hi; exact hsets j.val (Finset.mem_filter.mp j.property).1]
 
 private lemma identDistrib_coinReward {m j : ℕ} (hj : j < m) :
     IdentDistrib (coinReward m j) (coinReward m 0)

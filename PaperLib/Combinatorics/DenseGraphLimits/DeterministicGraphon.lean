@@ -56,6 +56,11 @@ for an irreflexive, symmetric, measurable relation `E`.
   - L. Lovász, *Large Networks and Graph Limits*, AMS Colloquium Publications 60 (2012), §§7, 10.
   - S. Janson, *Graphons, cut norm and distance, couplings and rearrangements*, NYJM Monographs 4
     (2013), §§6--7.
+
+## References
+
+* F. V. Petrov, A. M. Vershik, *Uncountable Graphs and Invariant Measures on the Set of
+  Universal Countable Graphs*, arXiv:0804.3386 (2008) (source licensed under CC BY 3.0).
 -/
 
 public section

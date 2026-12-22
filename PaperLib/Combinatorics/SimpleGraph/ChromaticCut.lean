@@ -72,6 +72,12 @@ graphs:
   `SimpleGraph.hasSmallChromaticCut_two_of_card_edgeFinset_lt`,
   `SimpleGraph.card_edgeFinset_cliqueJoinIndep_two`,
   `SimpleGraph.not_hasSmallChromaticCut_two_cliqueJoinIndep`
+
+## References
+
+* Guillaume Aubian, Marthe Bonamy, Romain Bourneuf, Oscar Fontaine, Lucas Picasarri-Arrieta, *On
+  cuts of small chromatic number in sparse graphs*, arXiv:2510.01791 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -114,20 +120,20 @@ theorem isSeparator_iff_exists_not_reachable {X : Set V} :
 
 private def isoInduceSet (e : G ≃g G') (X : Set V) :
     G.induce X ≃g G'.induce (e '' X) where
-  toFun x := ⟨e x.1, x.1, x.2, rfl⟩
-  invFun y := ⟨e.symm y.1, by
-    obtain ⟨x, hx, hxy⟩ := y.2
+  toFun x := ⟨e x.val, x.val, x.property, rfl⟩
+  invFun y := ⟨e.symm y.val, by
+    obtain ⟨x, hx, hxy⟩ := y.property
     simpa [← hxy] using hx⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := e.map_adj_iff
 
 private def isoInduceCompl (e : G ≃g G') (X : Set V) :
     G.induce Xᶜ ≃g G'.induce (e '' X)ᶜ where
-  toFun x := ⟨e x.1, fun ⟨_, hu, hux⟩ ↦ x.2 (e.injective hux ▸ hu)⟩
-  invFun y := ⟨e.symm y.1, fun h ↦ y.2 ⟨e.symm y.1, h, e.apply_symm_apply y.1⟩⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, fun ⟨_, hu, hux⟩ ↦ x.property (e.injective hux ▸ hu)⟩
+  invFun y := ⟨e.symm y.val, fun h ↦ y.property ⟨e.symm y.val, h, e.apply_symm_apply y.val⟩⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := e.map_adj_iff
 
 /-- Graph isomorphisms preserve and reflect vertex separators. -/
@@ -170,7 +176,7 @@ theorem isSeparator_neighborSet {X : Set V} {v : V}
   rintro ⟨p⟩
   cases p with
   | nil => exact hwv.symm rfl
-  | @cons _ u _ hadj _ => exact u.2 (hsub hadj)
+  | @cons _ u _ hadj _ => exact u.property (hsub hadj)
 
 end Separator
 
@@ -248,7 +254,7 @@ private lemma induce_eq_bot_iff_isIndepSet {X : Set V} :
   · have hadj' : (G.induce X).Adj ⟨u, hu⟩ ⟨v, hv⟩ := hadj
     rw [h] at hadj'
     exact hadj'
-  · exact h u.2 v.2 (Subtype.coe_ne_coe.mpr hadj.ne) hadj
+  · exact h u.property v.property (Subtype.coe_ne_coe.mpr hadj.ne) hadj
 
 /-- Characterization at `k = 2`: `G` admits a cut of chromatic number `< 2` if and only if `G`
 admits a **stable cut** (a separator that is an independent set). -/
@@ -563,7 +569,7 @@ section ChenYu
 `x = r` and `H.Adj v y`, or `y = r` and `H.Adj x v`. -/
 private def contractEdgeInto {W : Type*} (H : SimpleGraph W) (r v : W) :
     SimpleGraph ({v}ᶜ : Set W) where
-  Adj x y := x ≠ y ∧ (H.Adj x.1 y.1 ∨ (x.1 = r ∧ H.Adj v y.1) ∨ (y.1 = r ∧ H.Adj x.1 v))
+  Adj x y := x ≠ y ∧ (H.Adj x.val y.val ∨ (x.val = r ∧ H.Adj v y.val) ∨ (y.val = r ∧ H.Adj x.val v))
   symm := ⟨by
     rintro x y ⟨hne, hadj | ⟨hxr, hvy⟩ | ⟨hyr, hxv⟩⟩
     · exact ⟨hne.symm, Or.inl hadj.symm⟩
@@ -590,35 +596,35 @@ private lemma contractEdgeInto_lifts {W : Type*} {H : SimpleGraph W} {r v : W}
     intro hprec
     apply hsep_r
     intro a b
-    have ha_rv : a.1.1 ∉ ({r, v} : Set W) := by
+    have ha_rv : a.val.val ∉ ({r, v} : Set W) := by
       rintro (har | hav)
-      · exact a.2 (Set.mem_singleton_iff.mpr (Subtype.ext har))
-      · exact a.1.2 hav
-    have hb_rv : b.1.1 ∉ ({r, v} : Set W) := by
+      · exact a.property (Set.mem_singleton_iff.mpr (Subtype.ext har))
+      · exact a.val.property hav
+    have hb_rv : b.val.val ∉ ({r, v} : Set W) := by
       rintro (hbr | hbv)
-      · exact b.2 (Set.mem_singleton_iff.mpr (Subtype.ext hbr))
-      · exact b.1.2 hbv
-    obtain ⟨p⟩ := hprec ⟨a.1.1, ha_rv⟩ ⟨b.1.1, hb_rv⟩
+      · exact b.property (Set.mem_singleton_iff.mpr (Subtype.ext hbr))
+      · exact b.val.property hbv
+    obtain ⟨p⟩ := hprec ⟨a.val.val, ha_rv⟩ ⟨b.val.val, hb_rv⟩
     have walk_to_contract : ∀ {z₁ z₂ : (({r, v} : Set W)ᶜ : Set W)}
         (q : (H.induce ({r, v} : Set W)ᶜ).Walk z₁ z₂),
         ((contractEdgeInto H r v).induce ({r'} : Set ({v}ᶜ : Set W))ᶜ).Reachable
-          ⟨⟨z₁.1, fun h ↦ z₁.2 (Or.inr h)⟩,
-            fun h ↦ z₁.2 (Or.inl (congrArg Subtype.val (Set.mem_singleton_iff.mp h)))⟩
-          ⟨⟨z₂.1, fun h ↦ z₂.2 (Or.inr h)⟩,
-            fun h ↦ z₂.2 (Or.inl (congrArg Subtype.val (Set.mem_singleton_iff.mp h)))⟩ := by
+          ⟨⟨z₁.val, fun h ↦ z₁.property (Or.inr h)⟩,
+            fun h ↦ z₁.property (Or.inl (congrArg Subtype.val (Set.mem_singleton_iff.mp h)))⟩
+          ⟨⟨z₂.val, fun h ↦ z₂.property (Or.inr h)⟩,
+            fun h ↦ z₂.property (Or.inl (congrArg Subtype.val (Set.mem_singleton_iff.mp h)))⟩ := by
       intro z₁ z₂ q
       induction q with
       | nil => exact Reachable.refl _
       | @cons x₁ x₂ _ h12 _ ihq =>
-        have h12_val : H.Adj x₁.1 x₂.1 := h12
-        have hne : (⟨x₁.1, fun h ↦ x₁.2 (Or.inr h)⟩ : ({v}ᶜ : Set W)) ≠
-            ⟨x₂.1, fun h ↦ x₂.2 (Or.inr h)⟩ := fun h ↦
+        have h12_val : H.Adj x₁.val x₂.val := h12
+        have hne : (⟨x₁.val, fun h ↦ x₁.property (Or.inr h)⟩ : ({v}ᶜ : Set W)) ≠
+            ⟨x₂.val, fun h ↦ x₂.property (Or.inr h)⟩ := fun h ↦
           h12_val.ne (congrArg (Subtype.val : ({v}ᶜ : Set W) → W) h)
         have hadj : ((contractEdgeInto H r v).induce ({r'} : Set ({v}ᶜ : Set W))ᶜ).Adj
-            ⟨⟨x₁.1, fun h ↦ x₁.2 (Or.inr h)⟩,
-              fun h ↦ x₁.2 (Or.inl (congrArg Subtype.val (Set.mem_singleton_iff.mp h)))⟩
-            ⟨⟨x₂.1, fun h ↦ x₂.2 (Or.inr h)⟩,
-              fun h ↦ x₂.2 (Or.inl (congrArg Subtype.val (Set.mem_singleton_iff.mp h)))⟩ :=
+            ⟨⟨x₁.val, fun h ↦ x₁.property (Or.inr h)⟩,
+              fun h ↦ x₁.property (Or.inl (congrArg Subtype.val (Set.mem_singleton_iff.mp h)))⟩
+            ⟨⟨x₂.val, fun h ↦ x₂.property (Or.inr h)⟩,
+              fun h ↦ x₂.property (Or.inl (congrArg Subtype.val (Set.mem_singleton_iff.mp h)))⟩ :=
           ⟨hne, Or.inl h12_val⟩
         exact hadj.reachable.trans ihq
     simpa using walk_to_contract p
@@ -660,31 +666,31 @@ private lemma contractEdgeInto_lifts {W : Type*} {H : SimpleGraph W} {r v : W}
           · subst hyv; rw [hπ_of_ne hxv, hπ_v]; exact Or.inr (Or.inr ⟨rfl, hxy⟩)
           · rw [hπ_of_ne hxv, hπ_of_ne hyv]; exact Or.inl hxy
       intro a b
-      have ha_img : a.1.1 ∉ Subtype.val '' Y := fun ⟨y, hy, hya⟩ ↦
-        a.2 ((Subtype.ext hya : y = a.1) ▸ hy)
-      have hb_img : b.1.1 ∉ Subtype.val '' Y := fun ⟨y, hy, hyb⟩ ↦
-        b.2 ((Subtype.ext hyb : y = b.1) ▸ hy)
-      obtain ⟨p⟩ := hprec ⟨a.1.1, ha_img⟩ ⟨b.1.1, hb_img⟩
+      have ha_img : a.val.val ∉ Subtype.val '' Y := fun ⟨y, hy, hya⟩ ↦
+        a.property ((Subtype.ext hya : y = a.val) ▸ hy)
+      have hb_img : b.val.val ∉ Subtype.val '' Y := fun ⟨y, hy, hyb⟩ ↦
+        b.property ((Subtype.ext hyb : y = b.val) ▸ hy)
+      obtain ⟨p⟩ := hprec ⟨a.val.val, ha_img⟩ ⟨b.val.val, hb_img⟩
       have walk_map : ∀ {z₁ z₂ : ((Subtype.val '' Y)ᶜ : Set W)}
           (q : (H.induce (Subtype.val '' Y)ᶜ).Walk z₁ z₂),
           ((contractEdgeInto H r v).induce Yᶜ).Reachable
-            ⟨π z₁.1, hπ_not_Y z₁.2⟩ ⟨π z₂.1, hπ_not_Y z₂.2⟩ := by
+            ⟨π z₁.val, hπ_not_Y z₁.property⟩ ⟨π z₂.val, hπ_not_Y z₂.property⟩ := by
         intro z₁ z₂ q
         induction q with
         | nil => exact Reachable.refl _
         | @cons x₁ x₂ _ h12 _ ihq =>
           rcases hπ_step h12 with hEq | hadj
-          · have hsub : (⟨π x₁.1, hπ_not_Y x₁.2⟩ : (Yᶜ : Set ({v}ᶜ : Set W))) =
-                ⟨π x₂.1, hπ_not_Y x₂.2⟩ := Subtype.ext hEq
+          · have hsub : (⟨π x₁.val, hπ_not_Y x₁.property⟩ : (Yᶜ : Set ({v}ᶜ : Set W))) =
+                ⟨π x₂.val, hπ_not_Y x₂.property⟩ := Subtype.ext hEq
             exact hsub ▸ ihq
           · have hadj' : ((contractEdgeInto H r v).induce Yᶜ).Adj
-                ⟨π x₁.1, hπ_not_Y x₁.2⟩ ⟨π x₂.1, hπ_not_Y x₂.2⟩ := hadj
+                ⟨π x₁.val, hπ_not_Y x₁.property⟩ ⟨π x₂.val, hπ_not_Y x₂.property⟩ := hadj
             exact hadj'.reachable.trans ihq
       have hreach := walk_map p
-      have ha_eq : (⟨π a.1.1, hπ_not_Y ha_img⟩ : (Yᶜ : Set ({v}ᶜ : Set W))) = a :=
-        Subtype.ext (hπ_of_ne a.1.2)
-      have hb_eq : (⟨π b.1.1, hπ_not_Y hb_img⟩ : (Yᶜ : Set ({v}ᶜ : Set W))) = b :=
-        Subtype.ext (hπ_of_ne b.1.2)
+      have ha_eq : (⟨π a.val.val, hπ_not_Y ha_img⟩ : (Yᶜ : Set ({v}ᶜ : Set W))) = a :=
+        Subtype.ext (hπ_of_ne a.val.property)
+      have hb_eq : (⟨π b.val.val, hπ_not_Y hb_img⟩ : (Yᶜ : Set ({v}ᶜ : Set W))) = b :=
+        Subtype.ext (hπ_of_ne b.val.property)
       rwa [ha_eq, hb_eq] at hreach
     · rintro x ⟨x', hx', rfl⟩ y ⟨y', hy', rfl⟩ hxy hadj
       have hne' : x' ≠ y' := Subtype.coe_ne_coe.mp hxy
@@ -713,21 +719,21 @@ private lemma card_edgeFinset_contractEdgeInto_add_two_le {W : Type*} [Fintype W
     · exact mem_edgeFinset.mpr hvw
   let S : Finset (Sym2 W) := H.edgeFinset \ D
   let ψ_pair : ({v}ᶜ : Set W) → ({v}ᶜ : Set W) → Sym2 W := fun x y ↦
-    if H.Adj x.1 y.1 then s(x.1, y.1)
-    else if x.1 = r then s(v, y.1)
-    else if y.1 = r then s(x.1, v)
-    else s(x.1, y.1)
+    if H.Adj x.val y.val then s(x.val, y.val)
+    else if x.val = r then s(v, y.val)
+    else if y.val = r then s(x.val, v)
+    else s(x.val, y.val)
   have hψ_symm : ∀ x y, ψ_pair x y = ψ_pair y x := by
     intro x y
     dsimp only [ψ_pair]
-    by_cases hxy : H.Adj x.1 y.1
-    · have hyx : H.Adj y.1 x.1 := hxy.symm
+    by_cases hxy : H.Adj x.val y.val
+    · have hyx : H.Adj y.val x.val := hxy.symm
       rw [ite_eq_left_iff.mpr fun h ↦ (h hxy).elim,
         ite_eq_left_iff.mpr fun h ↦ (h hyx).elim, Sym2.eq_swap]
-    · have hyx : ¬ H.Adj y.1 x.1 := fun h ↦ hxy h.symm
+    · have hyx : ¬ H.Adj y.val x.val := fun h ↦ hxy h.symm
       rw [ite_eq_right_iff.mpr fun h ↦ (hxy h).elim,
         ite_eq_right_iff.mpr fun h ↦ (hyx h).elim]
-      by_cases hxr : x.1 = r <;> by_cases hyr : y.1 = r
+      by_cases hxr : x.val = r <;> by_cases hyr : y.val = r
       · simp [hxr, hyr]
       · simp [hxr, hyr, Sym2.eq_swap]
       · simp [hxr, hyr, Sym2.eq_swap]
@@ -736,11 +742,11 @@ private lemma card_edgeFinset_contractEdgeInto_add_two_le {W : Type*} [Fintype W
   have hψ_mem : ∀ e ∈ (contractEdgeInto H r v).edgeFinset, ψ e ∈ S := by
     rintro ⟨x, y⟩ he
     have hadj : (contractEdgeInto H r v).Adj x y := mem_edgeFinset.mp he
-    have hx_ne_v : x.1 ≠ v := x.2
-    have hy_ne_v : y.1 ≠ v := y.2
+    have hx_ne_v : x.val ≠ v := x.property
+    have hy_ne_v : y.val ≠ v := y.property
     change ψ_pair x y ∈ S
     dsimp only [ψ_pair]
-    by_cases hxy : H.Adj x.1 y.1
+    by_cases hxy : H.Adj x.val y.val
     · rw [ite_eq_left_iff.mpr fun h ↦ (h hxy).elim]
       refine Finset.mem_sdiff.mpr ⟨mem_edgeFinset.mpr hxy, ?_⟩
       intro hmemD
@@ -754,8 +760,8 @@ private lemma card_edgeFinset_contractEdgeInto_add_two_le {W : Type*} [Fintype W
       rcases hadj.2 with h | ⟨hxr, hvy⟩ | ⟨hyr, hxv⟩
       · exact (hxy h).elim
       · rw [ite_eq_left_iff.mpr fun h ↦ (h hxr).elim]
-        have hy_ne_w : y.1 ≠ w := fun hyw ↦ hxy (hxr ▸ hyw ▸ hrw)
-        have hy_ne_r : y.1 ≠ r := fun hyr ↦ hadj.1 (Subtype.ext (hxr.trans hyr.symm))
+        have hy_ne_w : y.val ≠ w := fun hyw ↦ hxy (hxr ▸ hyw ▸ hrw)
+        have hy_ne_r : y.val ≠ r := fun hyr ↦ hadj.1 (Subtype.ext (hxr.trans hyr.symm))
         refine Finset.mem_sdiff.mpr ⟨mem_edgeFinset.mpr hvy, ?_⟩
         intro hmemD
         rcases Finset.mem_insert.mp hmemD with h1 | h2
@@ -767,10 +773,10 @@ private lemma card_edgeFinset_contractEdgeInto_add_two_le {W : Type*} [Fintype W
           rcases h2 with ⟨_, hyw⟩ | ⟨_, hy_eq_v⟩
           · exact hy_ne_w hyw
           · exact hy_ne_v hy_eq_v
-      · have hxr : x.1 ≠ r := fun hxr ↦ hadj.1 (Subtype.ext (hxr.trans hyr.symm))
+      · have hxr : x.val ≠ r := fun hxr ↦ hadj.1 (Subtype.ext (hxr.trans hyr.symm))
         rw [ite_eq_right_iff.mpr fun h ↦ (hxr h).elim,
           ite_eq_left_iff.mpr fun h ↦ (h hyr).elim]
-        have hx_ne_w : x.1 ≠ w := fun hxw ↦ hxy (hyr ▸ hxw ▸ hrw.symm)
+        have hx_ne_w : x.val ≠ w := fun hxw ↦ hxy (hyr ▸ hxw ▸ hrw.symm)
         refine Finset.mem_sdiff.mpr ⟨mem_edgeFinset.mpr hxv, ?_⟩
         intro hmemD
         simp only [D, Finset.mem_insert, Finset.mem_singleton, Sym2.eq_iff] at hmemD
@@ -787,29 +793,29 @@ private lemma card_edgeFinset_contractEdgeInto_add_two_le {W : Type*} [Fintype W
     have hadj₁ : (contractEdgeInto H r v).Adj x₁ y₁ := mem_edgeFinset.mp h₁
     have hadj₂ : (contractEdgeInto H r v).Adj x₂ y₂ := mem_edgeFinset.mp h₂
     have key : ∀ a b (hab : (contractEdgeInto H r v).Adj a b),
-        (H.Adj a.1 b.1 ∧ ψ_pair a b = s(a.1, b.1) ∧ v ∉ ψ_pair a b) ∨
-        (∃ z : ({v}ᶜ : Set W), s(a, b) = s(⟨r, hrv.ne⟩, z) ∧ ψ_pair a b = s(v, z.1) ∧
+        (H.Adj a.val b.val ∧ ψ_pair a b = s(a.val, b.val) ∧ v ∉ ψ_pair a b) ∨
+        (∃ z : ({v}ᶜ : Set W), s(a, b) = s(⟨r, hrv.ne⟩, z) ∧ ψ_pair a b = s(v, z.val) ∧
           v ∈ ψ_pair a b) := by
       intro a b hab
-      have ha_ne_v : a.1 ≠ v := a.2
-      have hb_ne_v : b.1 ≠ v := b.2
-      by_cases hH : H.Adj a.1 b.1
+      have ha_ne_v : a.val ≠ v := a.property
+      have hb_ne_v : b.val ≠ v := b.property
+      by_cases hH : H.Adj a.val b.val
       · left
-        have hψab : ψ_pair a b = s(a.1, b.1) := ite_eq_left_iff.mpr fun h ↦ (h hH).elim
+        have hψab : ψ_pair a b = s(a.val, b.val) := ite_eq_left_iff.mpr fun h ↦ (h hH).elim
         refine ⟨hH, hψab, ?_⟩
         rw [hψab, Sym2.mem_iff, not_or]
         exact ⟨ha_ne_v.symm, hb_ne_v.symm⟩
       · right
         rcases hab.2 with h | ⟨har, _⟩ | ⟨hbr, _⟩
         · exact (hH h).elim
-        · have hψab : ψ_pair a b = s(v, b.1) := by
+        · have hψab : ψ_pair a b = s(v, b.val) := by
             dsimp only [ψ_pair]
             rw [ite_eq_right_iff.mpr fun h ↦ (hH h).elim,
               ite_eq_left_iff.mpr fun h ↦ (h har).elim]
           refine ⟨b, ?_, hψab, by rw [hψab]; simp⟩
           rw [Sym2.eq_iff]; left; exact ⟨Subtype.ext har, rfl⟩
-        · have har : a.1 ≠ r := fun har ↦ hab.1 (Subtype.ext (har.trans hbr.symm))
-          have hψab : ψ_pair a b = s(v, a.1) := by
+        · have har : a.val ≠ r := fun har ↦ hab.1 (Subtype.ext (har.trans hbr.symm))
+          have hψab : ψ_pair a b = s(v, a.val) := by
             dsimp only [ψ_pair]
             rw [ite_eq_right_iff.mpr fun h ↦ (hH h).elim,
               ite_eq_right_iff.mpr fun h ↦ (har h).elim,
@@ -827,7 +833,7 @@ private lemma card_edgeFinset_contractEdgeInto_add_two_le {W : Type*} [Fintype W
         apply Subtype.ext
         rcases hval with ⟨_, hz⟩ | ⟨hvz, _⟩
         · exact hz
-        · have hz₂_ne_v : z₂.1 ≠ v := z₂.2
+        · have hz₂_ne_v : z₂.val ≠ v := z₂.property
           exact (hz₂_ne_v hvz.symm).elim
       change s(x₁, y₁) = s(x₂, y₂)
       rw [he₁, he₂, hz_eq]
@@ -900,10 +906,10 @@ private lemma two_clique_separator_reduction {W : Type*} {H : SimpleGraph W} {u 
       intro hprecH
       apply hYsep
       intro a b
-      have ha_img : a.1.1 ∉ Subtype.val '' Y := fun ⟨y, hy, hya⟩ ↦
-        a.2 ((Subtype.ext hya : y = a.1) ▸ hy)
-      have hb_img : b.1.1 ∉ Subtype.val '' Y := fun ⟨y, hy, hyb⟩ ↦
-        b.2 ((Subtype.ext hyb : y = b.1) ▸ hy)
+      have ha_img : a.val.val ∉ Subtype.val '' Y := fun ⟨y, hy, hya⟩ ↦
+        a.property ((Subtype.ext hya : y = a.val) ▸ hy)
+      have hb_img : b.val.val ∉ Subtype.val '' Y := fun ⟨y, hy, hyb⟩ ↦
+        b.property ((Subtype.ext hyb : y = b.val) ▸ hy)
       have huv_out : ⟨u, huVi⟩ ∉ Y ∨ ⟨v, hvVi⟩ ∉ Y := by
         by_contra! hboth
         exact hYind hboth.1 hboth.2 (Subtype.coe_ne_coe.mp huv.ne) huv
@@ -914,17 +920,17 @@ private lemma two_clique_separator_reduction {W : Type*} {H : SimpleGraph W} {u 
         · exact ⟨u, Or.inl rfl, huVi, fun _ ↦ huY⟩
         · exact ⟨v, Or.inr rfl, hvVi, fun _ ↦ hvY⟩
       let ρ : ((Subtype.val '' Y)ᶜ : Set W) → (Yᶜ : Set Vi) := fun z ↦
-        if hzVi : z.1 ∈ Vi then
-          ⟨⟨z.1, hzVi⟩, fun hY ↦ z.2 ⟨⟨z.1, hzVi⟩, hY, rfl⟩⟩
+        if hzVi : z.val ∈ Vi then
+          ⟨⟨z.val, hzVi⟩, fun hY ↦ z.property ⟨⟨z.val, hzVi⟩, hY, rfl⟩⟩
         else
           ⟨⟨b₀, hb₀_Vi⟩, hb₀_notY hb₀_Vi⟩
-      have hρ_of_mem : ∀ (z : ((Subtype.val '' Y)ᶜ : Set W)) (hzVi : z.1 ∈ Vi),
-          ρ z = ⟨⟨z.1, hzVi⟩, fun hY ↦ z.2 ⟨⟨z.1, hzVi⟩, hY, rfl⟩⟩ := by
+      have hρ_of_mem : ∀ (z : ((Subtype.val '' Y)ᶜ : Set W)) (hzVi : z.val ∈ Vi),
+          ρ z = ⟨⟨z.val, hzVi⟩, fun hY ↦ z.property ⟨⟨z.val, hzVi⟩, hY, rfl⟩⟩ := by
         intro z hzVi
         dsimp only [ρ]
         split_ifs
         rfl
-      have hρ_of_notMem : ∀ (z : ((Subtype.val '' Y)ᶜ : Set W)), z.1 ∉ Vi →
+      have hρ_of_notMem : ∀ (z : ((Subtype.val '' Y)ᶜ : Set W)), z.val ∉ Vi →
           ρ z = ⟨⟨b₀, hb₀_Vi⟩, hb₀_notY hb₀_Vi⟩ := by
         intro z hzVi
         dsimp only [ρ]
@@ -934,21 +940,22 @@ private lemma two_clique_separator_reduction {W : Type*} {H : SimpleGraph W} {u 
           (H.induce (Subtype.val '' Y)ᶜ).Adj x y →
           ((H.induce Vi).induce Yᶜ).Reachable (ρ x) (ρ y) := by
         intro x y hxy
-        by_cases hxVi : x.1 ∈ Vi <;> by_cases hyVi : y.1 ∈ Vi
+        by_cases hxVi : x.val ∈ Vi <;> by_cases hyVi : y.val ∈ Vi
         · rw [hρ_of_mem x hxVi, hρ_of_mem y hyVi]
           exact Adj.reachable hxy
         · rw [hρ_of_mem x hxVi, hρ_of_notMem y hyVi]
-          have hyVo : y.1 ∈ Vo := (hUV ▸ Set.mem_univ y.1).resolve_left hyVi
-          have hy_not_uv : y.1 ∉ ({u, v} : Set W) := fun hy_uv ↦
+          have hyVo : y.val ∈ Vo := (hUV ▸ Set.mem_univ y.val).resolve_left hyVi
+          have hy_not_uv : y.val ∉ ({u, v} : Set W) := fun hy_uv ↦
             hyVi (by rcases hy_uv with rfl | rfl; exacts [huVi, hvVi])
-          have hx_uv : x.1 ∈ ({u, v} : Set W) := by
+          have hx_uv : x.val ∈ ({u, v} : Set W) := by
             by_contra hx_not_uv
-            exact hno_cross x.1 hxVi y.1 hyVo hx_not_uv hy_not_uv hxy
-          by_cases hxb₀ : x.1 = b₀
-          · have hsub : (⟨⟨x.1, hxVi⟩, fun hY ↦ x.2 ⟨⟨x.1, hxVi⟩, hY, rfl⟩⟩ : (Yᶜ : Set Vi)) =
+            exact hno_cross x.val hxVi y.val hyVo hx_not_uv hy_not_uv hxy
+          by_cases hxb₀ : x.val = b₀
+          · have hsub : (⟨⟨x.val, hxVi⟩, fun hY ↦ x.property ⟨⟨x.val, hxVi⟩, hY, rfl⟩⟩ :
+              (Yᶜ : Set Vi)) =
                 ⟨⟨b₀, hb₀_Vi⟩, hb₀_notY hb₀_Vi⟩ := by ext; exact hxb₀
             rw [hsub]
-          · have hadj_b₀ : H.Adj x.1 b₀ := by
+          · have hadj_b₀ : H.Adj x.val b₀ := by
               rcases hx_uv with rfl | rfl <;> rcases hb₀_uv with rfl | rfl
               · exact (hxb₀ rfl).elim
               · exact huv
@@ -956,17 +963,18 @@ private lemma two_clique_separator_reduction {W : Type*} {H : SimpleGraph W} {u 
               · exact (hxb₀ rfl).elim
             exact Adj.reachable hadj_b₀
         · rw [hρ_of_notMem x hxVi, hρ_of_mem y hyVi]
-          have hxVo : x.1 ∈ Vo := (hUV ▸ Set.mem_univ x.1).resolve_left hxVi
-          have hx_not_uv : x.1 ∉ ({u, v} : Set W) := fun hx_uv ↦
+          have hxVo : x.val ∈ Vo := (hUV ▸ Set.mem_univ x.val).resolve_left hxVi
+          have hx_not_uv : x.val ∉ ({u, v} : Set W) := fun hx_uv ↦
             hxVi (by rcases hx_uv with rfl | rfl; exacts [huVi, hvVi])
-          have hy_uv : y.1 ∈ ({u, v} : Set W) := by
+          have hy_uv : y.val ∈ ({u, v} : Set W) := by
             by_contra hy_not_uv
-            exact hno_cross y.1 hyVi x.1 hxVo hy_not_uv hx_not_uv hxy.symm
-          by_cases hyb₀ : y.1 = b₀
+            exact hno_cross y.val hyVi x.val hxVo hy_not_uv hx_not_uv hxy.symm
+          by_cases hyb₀ : y.val = b₀
           · have hsub : (⟨⟨b₀, hb₀_Vi⟩, hb₀_notY hb₀_Vi⟩ : (Yᶜ : Set Vi)) =
-                ⟨⟨y.1, hyVi⟩, fun hY ↦ y.2 ⟨⟨y.1, hyVi⟩, hY, rfl⟩⟩ := by ext; exact hyb₀.symm
+                ⟨⟨y.val, hyVi⟩, fun hY ↦ y.property ⟨⟨y.val, hyVi⟩, hY, rfl⟩⟩ := by
+                    ext; exact hyb₀.symm
             rw [hsub]
-          · have hadj_b₀ : H.Adj b₀ y.1 := by
+          · have hadj_b₀ : H.Adj b₀ y.val := by
               rcases hb₀_uv with rfl | rfl <;> rcases hy_uv with rfl | rfl
               · exact (hyb₀ rfl).elim
               · exact huv
@@ -974,7 +982,7 @@ private lemma two_clique_separator_reduction {W : Type*} {H : SimpleGraph W} {u 
               · exact (hyb₀ rfl).elim
             exact Adj.reachable hadj_b₀
         · rw [hρ_of_notMem x hxVi, hρ_of_notMem y hyVi]
-      obtain ⟨p⟩ := hprecH ⟨a.1.1, ha_img⟩ ⟨b.1.1, hb_img⟩
+      obtain ⟨p⟩ := hprecH ⟨a.val.val, ha_img⟩ ⟨b.val.val, hb_img⟩
       have walk_proj : ∀ {z₁ z₂ : ((Subtype.val '' Y)ᶜ : Set W)}
           (q : (H.induce (Subtype.val '' Y)ᶜ).Walk z₁ z₂),
           ((H.induce Vi).induce Yᶜ).Reachable (ρ z₁) (ρ z₂) := by
@@ -983,17 +991,17 @@ private lemma two_clique_separator_reduction {W : Type*} {H : SimpleGraph W} {u 
         | nil => exact Reachable.refl _
         | @cons x₁ x₂ _ h12 _ ihq => exact (hρ_step h12).trans ihq
       have hreach := walk_proj p
-      have ha_eq : ρ ⟨a.1.1, ha_img⟩ = a := by
-        rw [hρ_of_mem ⟨a.1.1, ha_img⟩ a.1.2]
-      have hb_eq : ρ ⟨b.1.1, hb_img⟩ = b := by
-        rw [hρ_of_mem ⟨b.1.1, hb_img⟩ b.1.2]
+      have ha_eq : ρ ⟨a.val.val, ha_img⟩ = a := by
+        rw [hρ_of_mem ⟨a.val.val, ha_img⟩ a.val.property]
+      have hb_eq : ρ ⟨b.val.val, hb_img⟩ = b := by
+        rw [hρ_of_mem ⟨b.val.val, hb_img⟩ b.val.property]
       rwa [ha_eq, hb_eq] at hreach
     · rintro x ⟨x', hx', rfl⟩ y ⟨y', hy', rfl⟩ hxy hadj
       exact hYind hx' hy' (Subtype.coe_ne_coe.mp hxy) hadj
   refine ⟨V₁, V₂, Or.inr (Or.inl rfl), Or.inr (Or.inr rfl), Or.inr (Or.inl rfl),
     Or.inr (Or.inr rfl), hunion, hinter,
-    ⟨c₁.1, Or.inl ⟨c₁, hc₁C₀, rfl⟩, c₁.2⟩,
-    ⟨c₂.1, Or.inl ⟨c₂, hc₂C₀, rfl⟩, c₂.2⟩, hcross, ?_⟩
+    ⟨c₁.val, Or.inl ⟨c₁, hc₁C₀, rfl⟩, c₁.property⟩,
+    ⟨c₂.val, Or.inl ⟨c₂, hc₂C₀, rfl⟩, c₂.property⟩, hcross, ?_⟩
   intro Vi hVi Y hYsep hYind
   rcases hVi with rfl | rfl
   · exact lift_from_side V₁ V₂ (Or.inr (Or.inl rfl)) (Or.inr (Or.inr rfl)) hunion hcross
@@ -1100,10 +1108,10 @@ private theorem isSeparator_singleton_or_exists_isIndepSet_separator_notMem.{u}
       cases p with
       | nil => exact hab_ne rfl
       | @cons _ z _ hadj _ =>
-        have hadj_val : H.Adj a z.1 := hadj
-        have hzb : z.1 = b := by
-          have hz : z.1 ∈ ({c} : Finset W)ᶜ :=
-            Finset.mem_compl.mpr (Finset.notMem_singleton.mpr z.2)
+        have hadj_val : H.Adj a z.val := hadj
+        have hzb : z.val = b := by
+          have hz : z.val ∈ ({c} : Finset W)ᶜ :=
+            Finset.mem_compl.mpr (Finset.notMem_singleton.mpr z.property)
           rw [hab_eq, Finset.mem_insert, Finset.mem_singleton] at hz
           exact hz.resolve_left hadj_val.ne'
         exact hnot_ab (hzb ▸ hadj_val)
@@ -1147,33 +1155,33 @@ private theorem isSeparator_singleton_or_exists_isIndepSet_separator_notMem.{u}
         intro e he
         rcases Finset.mem_union.mp he with he1 | he2
         · obtain ⟨⟨a, b⟩, hab, rfl⟩ := Finset.mem_image.mp he1
-          have hadj : H.Adj a.1 b.1 := mem_edgeFinset.mp hab
+          have hadj : H.Adj a.val b.val := mem_edgeFinset.mp hab
           exact mem_edgeFinset.mpr hadj
         · obtain ⟨⟨a, b⟩, hab, rfl⟩ := Finset.mem_image.mp he2
-          have hadj : H.Adj a.1 b.1 := mem_edgeFinset.mp hab
+          have hadj : H.Adj a.val b.val := mem_edgeFinset.mp hab
           exact mem_edgeFinset.mpr hadj
       have hE_inter : E₁ ∩ E₂ ⊆ {s(u, v)} := by
         intro e he
         obtain ⟨he1, he2⟩ := Finset.mem_inter.mp he
         obtain ⟨⟨a₁, b₁⟩, hab₁, heq₁⟩ := Finset.mem_image.mp he1
         obtain ⟨⟨a₂, b₂⟩, _, heq₂⟩ := Finset.mem_image.mp he2
-        have hadj₁ : H.Adj a₁.1 b₁.1 := mem_edgeFinset.mp hab₁
-        have hpair : (s(a₁.1, b₁.1) : Sym2 W) = s(a₂.1, b₂.1) := heq₁.trans heq₂.symm
-        have ha₁_iv : a₁.1 ∈ V₁ ∩ V₂ := by
-          refine ⟨a₁.2, ?_⟩
+        have hadj₁ : H.Adj a₁.val b₁.val := mem_edgeFinset.mp hab₁
+        have hpair : (s(a₁.val, b₁.val) : Sym2 W) = s(a₂.val, b₂.val) := heq₁.trans heq₂.symm
+        have ha₁_iv : a₁.val ∈ V₁ ∩ V₂ := by
+          refine ⟨a₁.property, ?_⟩
           rw [Sym2.eq_iff] at hpair
           rcases hpair with ⟨ha, _⟩ | ⟨ha, _⟩
-          · exact ha ▸ a₂.2
-          · exact ha ▸ b₂.2
-        have hb₁_iv : b₁.1 ∈ V₁ ∩ V₂ := by
-          refine ⟨b₁.2, ?_⟩
+          · exact ha ▸ a₂.property
+          · exact ha ▸ b₂.property
+        have hb₁_iv : b₁.val ∈ V₁ ∩ V₂ := by
+          refine ⟨b₁.property, ?_⟩
           rw [Sym2.eq_iff] at hpair
           rcases hpair with ⟨_, hb⟩ | ⟨_, hb⟩
-          · exact hb ▸ b₂.2
-          · exact hb ▸ a₂.2
+          · exact hb ▸ b₂.property
+          · exact hb ▸ a₂.property
         rw [hIV] at ha₁_iv hb₁_iv
         rw [← heq₁, Finset.mem_singleton]
-        change s(a₁.1, b₁.1) = s(u, v)
+        change s(a₁.val, b₁.val) = s(u, v)
         rcases ha₁_iv with ha | ha <;> rcases hb₁_iv with hb | hb
         · exact (hadj₁.ne (ha.trans hb.symm)).elim
         · rw [ha, hb]
@@ -1210,7 +1218,7 @@ private theorem isSeparator_singleton_or_exists_isIndepSet_separator_notMem.{u}
           have himg : Subtype.val '' ({(⟨u, huVi⟩ : Vi)} : Set Vi) = {u} := Set.image_singleton
           exact hno_cut_vert u (himg ▸ hl.1)
         · have hl := hlift Vi hVi_or hYsep hYind
-          have hr_not_img : r ∉ Subtype.val '' Y := fun ⟨y, _, hyr⟩ ↦ hrVi (hyr ▸ y.2)
+          have hr_not_img : r ∉ Subtype.val '' Y := fun ⟨y, _, hyr⟩ ↦ hrVi (hyr ▸ y.property)
           exact hnot_avoid (Subtype.val '' Y) hl.1 hl.2 hr_not_img
     -- Step 5: Inspect `H.neighborSet r`.
     by_cases hNr_ind : H.IsIndepSet (H.neighborSet r)
@@ -1235,8 +1243,8 @@ private theorem isSeparator_singleton_or_exists_isIndepSet_separator_notMem.{u}
         cases p with
         | nil => exact hab_ne rfl
         | @cons _ z _ hadj _ =>
-          have hadj_val : H.Adj a z.1 := hadj
-          exact hNr_ind (hall_nb a har) (hall_nb z.1 z.2) hadj_val.ne hadj_val
+          have hadj_val : H.Adj a z.val := hadj
+          exact hNr_ind (hall_nb a har) (hall_nb z.val z.property) hadj_val.ne hadj_val
     · have hex_vw : ∃ v ∈ H.neighborSet r, ∃ w ∈ H.neighborSet r, H.Adj v w := by
         by_contra! hall
         exact hNr_ind fun v hv w hw _ ↦ hall v hv w hw

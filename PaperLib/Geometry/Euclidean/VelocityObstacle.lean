@@ -53,6 +53,11 @@ entry time are developed in `PaperLib.Geometry.Euclidean.ConflictEntryTime`.
   line coefficients, conflict cones, and disjunctive half-plane equivalence.
 * `EuclideanGeometry.witnessLateralBypass`,
   `EuclideanGeometry.witnessDivergingSeparated`: non-vacuity and hypothesis-sharpness witnesses.
+
+## References
+
+* Fernando H. C. Dias, David Rey, *Aircraft Conflict Resolution with Trajectory Recovery Using
+  Mixed-Integer Programming*, arXiv:2203.11990 (2022) (source licensed under CC0 1.0).
 -/
 
 public section

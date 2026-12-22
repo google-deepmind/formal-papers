@@ -59,6 +59,11 @@ disc for the full range $0 < p < \infty$:
   `Complex.HarmonicHardySpace.exists_norm_le_const_mul_norm`,
   `Complex.HarmonicHardySpace.tendstoLocallyUniformlyOn_of_tendsto`,
   `Complex.HarmonicHardySpace.instCompleteSpace`
+
+## References
+
+* C. Pandis, *Some results of topological genericity*, arXiv:2309.15042 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -354,25 +359,25 @@ theorem smul_apply (c : ℝ) (u : HarmonicHardySpace p) (z : ℂ) : (c • u) z 
 the supremum of radial $L^p$ means on `[0, 1)`. -/
 noncomputable instance instNorm : Norm (HarmonicHardySpace p) where
   norm u :=
-    (⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, harmonicRadialMean p u r.1) ^ (1 / p)
+    (⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, harmonicRadialMean p u r.val) ^ (1 / p)
 
 /-- Definitional expansion of `‖u‖` on `HarmonicHardySpace p`. -/
 theorem norm_def (u : HarmonicHardySpace p) :
-    ‖u‖ = (⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, harmonicRadialMean p u r.1) ^ (1 / p) := rfl
+    ‖u‖ = (⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, harmonicRadialMean p u r.val) ^ (1 / p) := rfl
 
 private lemma nonempty_radii : Nonempty {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} :=
   ⟨⟨0, ⟨le_rfl, zero_lt_one⟩⟩⟩
 
 private lemma bddAbove_harmonicRadialMean (u : HarmonicHardySpace p) :
     BddAbove (Set.range fun r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} ↦
-      harmonicRadialMean p u r.1) := by
+      harmonicRadialMean p u r.val) := by
   rcases u.hardyBound with ⟨M, hM⟩
-  exact ⟨M, by rintro _ ⟨r, rfl⟩; exact hM r.1 r.2⟩
+  exact ⟨M, by rintro _ ⟨r, rfl⟩; exact hM r.val r.property⟩
 
 private lemma iSup_harmonicRadialMean_nonneg (u : HarmonicHardySpace p) :
-    0 ≤ ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, harmonicRadialMean p u r.1 := by
+    0 ≤ ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, harmonicRadialMean p u r.val := by
   let r₀ : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} := ⟨0, ⟨le_rfl, zero_lt_one⟩⟩
-  exact (harmonicRadialMean_nonneg p u r₀.1).trans
+  exact (harmonicRadialMean_nonneg p u r₀.val).trans
     (le_ciSup (bddAbove_harmonicRadialMean u) r₀)
 
 /-- Nonnegativity of the `HarmonicHardySpace p` quasi-norm. -/
@@ -384,7 +389,7 @@ theorem norm_nonneg (u : HarmonicHardySpace p) : 0 ≤ ‖u‖ :=
 theorem norm_neg (u : HarmonicHardySpace p) : ‖-u‖ = ‖u‖ := by
   simp only [norm_def]
   congr 1; congr 1; funext r
-  exact harmonicRadialMean_neg p u r.1
+  exact harmonicRadialMean_neg p u r.val
 
 end Core
 
@@ -452,7 +457,7 @@ instance instModule : Module ℝ (HarmonicHardySpace p) where
 
 /-- The `p`-th power of `‖u‖` equals the `iSup` of `harmonicRadialMean p u r` over `[0, 1)`. -/
 theorem norm_rpow_eq_iSup (u : HarmonicHardySpace p) :
-    ‖u‖ ^ p = ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, harmonicRadialMean p u r.1 := by
+    ‖u‖ ^ p = ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, harmonicRadialMean p u r.val := by
   rw [norm_def, ← Real.rpow_mul (iSup_harmonicRadialMean_nonneg u),
     one_div_mul_cancel hp_pos.ne', Real.rpow_one]
 
@@ -471,7 +476,7 @@ theorem norm_le_of_forall_harmonicRadialMean_le (u : HarmonicHardySpace p) {M : 
   have hrpow : ‖u‖ ^ p ≤ M ^ p := by
     rw [norm_rpow_eq_iSup]
     have hne_rad : Nonempty {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} := nonempty_radii
-    exact ciSup_le fun r ↦ hM r.1 r.2
+    exact ciSup_le fun r ↦ hM r.val r.property
   calc
     ‖u‖ = (‖u‖ ^ p) ^ (1 / p) := by
       rw [← Real.rpow_mul (norm_nonneg u), mul_one_div_cancel hp0.ne', Real.rpow_one]
@@ -540,7 +545,7 @@ theorem norm_smul (c : ℝ) (u : HarmonicHardySpace p) : ‖c • u‖ = |c| * �
   have hrpow : ‖c • u‖ ^ p = (|c| * ‖u‖) ^ p := by
     rw [norm_rpow_eq_iSup, Real.mul_rpow (abs_nonneg c) (norm_nonneg u), norm_rpow_eq_iSup,
       Real.mul_iSup_of_nonneg (Real.rpow_nonneg (abs_nonneg c) p)]
-    exact iSup_congr fun r ↦ harmonicRadialMean_smul p c u r.1
+    exact iSup_congr fun r ↦ harmonicRadialMean_smul p c u r.val
   calc
     ‖c • u‖ = (‖c • u‖ ^ p) ^ (1 / p) := by
       rw [← Real.rpow_mul (norm_nonneg _), mul_one_div_cancel hp0.ne', Real.rpow_one]
@@ -555,9 +560,10 @@ theorem norm_add_rpow_le (hp1 : p ≤ 1) (u v : HarmonicHardySpace p) :
   rw [norm_rpow_eq_iSup]
   have hne_rad : Nonempty {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} := nonempty_radii
   refine ciSup_le fun r ↦ ?_
-  exact (harmonicRadialMean_add_le_of_le_one hp_pos hp1 u.continuousOn v.continuousOn r.2).trans
-    (add_le_add (harmonicRadialMean_le_norm_rpow u r.2)
-      (harmonicRadialMean_le_norm_rpow v r.2))
+  exact (harmonicRadialMean_add_le_of_le_one hp_pos hp1 u.continuousOn v.continuousOn
+      r.property).trans
+    (add_le_add (harmonicRadialMean_le_norm_rpow u r.property)
+      (harmonicRadialMean_le_norm_rpow v r.property))
 
 /-- Sharp quasi-triangle inequality `‖u + v‖ ≤ 2 ^ (1 / p - 1) * (‖u‖ + ‖v‖)` for `0 < p ≤ 1`. -/
 theorem norm_add_le_of_le_one (hp1 : p ≤ 1) (u v : HarmonicHardySpace p) :
@@ -897,7 +903,7 @@ private lemma integral_toSphere_abs_rpow_eq {p : ℝ} (hp : 0 < p) {u : ℂ → 
   have hcont_F : Continuous F :=
     ((hu.comp_continuous ((continuous_const (y := s)).smul
       ((PolydiscHardyCore.continuous_circleChar.comp continuous_fst).mul
-        (continuous_subtype_val.comp continuous_snd))) hmem_F).norm).rpow_const fun _ ↦ Or.inr hp.le
+        (continuous_subtypeVal.comp continuous_snd))) hmem_F).norm).rpow_const fun _ ↦ Or.inr hp.le
   have hint_F : Integrable F (μ.prod σ) :=
     hcont_F.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hrot : ∀ t : AddCircle (1 : ℝ),
@@ -915,7 +921,7 @@ private lemma integral_toSphere_abs_rpow_eq {p : ℝ} (hp : 0 < p) {u : ℂ → 
         (fun ψ : Metric.sphere (0 : ℂ) 1 ↦ |u (s • (ψ : ℂ))| ^ p) (σ.map gₜ) := by
       rw [hmap_sph]
       exact (((hu.comp_continuous
-        ((continuous_const (y := s)).smul continuous_subtype_val) fun ψ ↦ by
+        ((continuous_const (y := s)).smul continuous_subtypeVal) fun ψ ↦ by
           change s • (ψ : ℂ) ∈ Metric.ball (0 : ℂ) 1
           rw [mem_ball_zero_iff, _root_.norm_smul, norm_eq_of_mem_sphere ψ, mul_one,
             Real.norm_of_nonneg hs.1]

@@ -37,6 +37,11 @@ sound interval operations (`add`, `neg`, `sub`, `smul`, `mul`, `sq`, `inv?`, `di
   `NumericalAnalysis.RealInterval.sqrtOfNonneg`, `NumericalAnalysis.RealInterval.sqrt?`,
   `NumericalAnalysis.RealInterval.intersect?`, `NumericalAnalysis.RealInterval.hull`,
   `NumericalAnalysis.RealInterval.abs`.
+
+## References
+
+* Jared L. Aurentz, Behnam Hashemi, *The Laurent-Horner method for validated evaluation of
+  Chebyshev expansions*, arXiv:2409.14952 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -14,8 +14,8 @@ public import TauCeti.InformationTheory.Coding.Basic
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Basic
 public import TauCeti.InformationTheory.Coding.Puncture.Basic
 
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.Tactic.Positivity
 
@@ -52,9 +52,9 @@ product domains, and normalized Hamming-distance robustness for tensor-product t
    (`PaperLib.InformationTheory.TensorCode.map_puncture_tensorProduct` and
    `PaperLib.InformationTheory.TensorCode.exists_mem_tensorProduct_restrict_eq`).
 4. **Hadamard product of linear codes**: defines
-   `PaperLib.InformationTheory.TensorCode.hadamardProduct` as the `R`-linear span of coordinatewise
-   products `f * g`, identifies it with submodule multiplication `C₁ * C₂`
-   (`PaperLib.InformationTheory.TensorCode.hadamardProduct_eq_mul`), and proves commutativity,
+   `PaperLib.InformationTheory.TensorCode.hadamardProduct` as submodule multiplication `C₁ * C₂` in
+   `ι → R`, identifies it with the `R`-linear span of coordinatewise products `f * g`
+   (`PaperLib.InformationTheory.TensorCode.hadamardProduct_def`), and proves commutativity,
    associativity, monotonicity, and compatibility with tensor products.
 5. **Normalized Hamming distance and tensor-product robustness**: defines
    `PaperLib.InformationTheory.TensorCode.relHammingDist` and
@@ -150,6 +150,9 @@ product domains, and normalized Hamming-distance robustness for tensor-product t
   2003, ISBN `978-0-521-78280-7`.
 * E. Ben-Sasson and M. Sudan, *Robust locally testable codes and products of codes*, Random
   Structures & Algorithms 28 (2004), 387–402, `doi:10.1002/rsa.20120`.
+* Paolo Santini, Giulia Rafaiani, Massimo Battaglioni, Franco Chiaraluce, Marco Baldi,
+  *Optimization of a Reed-Solomon code-based protocol against blockchain data availability
+  attacks*, arXiv:2201.08261 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -433,11 +436,10 @@ private lemma exists_finset_sum_mul_eq_single {F ι α : Type*} [Field F] [Decid
   classical
   by_cases ha₀ : a₀ ∈ s
   · let M : Submodule F (↥s → F) :=
-      Submodule.span F (Set.range fun x : ι ↦ (fun a : ↥s ↦ v a.1 x))
+      Submodule.span F (Set.range fun x : ι ↦ (fun a : ↥s ↦ v a.val x))
     have hM : M = ⊤ := by
-      rw [← Submodule.dualAnnihilator_eq_bot_iff, eq_bot_iff]
-      intro φ hφ
-      rw [Submodule.mem_dualAnnihilator] at hφ
+      by_contra hne
+      obtain ⟨φ, hφ0, hMker⟩ := Submodule.exists_le_ker_of_lt_top M (lt_top_iff_ne_top.mpr hne)
       have hdecomp : ∀ g : ↥s → F, g = ∑ a : ↥s, g a • Pi.single a (1 : F) := by
         intro g
         ext b
@@ -446,16 +448,17 @@ private lemma exists_finset_sum_mul_eq_single {F ι α : Type*} [Field F] [Decid
         intro g
         conv_lhs => rw [hdecomp g]
         simp [map_sum, map_smul, smul_eq_mul]
-      have hsum_zero : ∑ a : ↥s, φ (Pi.single a 1) • v a.1 = 0 := by
+      have hsum_zero : ∑ a : ↥s, φ (Pi.single a 1) • v a.val = 0 := by
         ext x
-        have hxmem : (fun a : ↥s ↦ v a.1 x) ∈ M := Submodule.subset_span ⟨x, rfl⟩
-        have h0 := hφ (fun a : ↥s ↦ v a.1 x) hxmem
+        have hxmem : (fun a : ↥s ↦ v a.val x) ∈ M := Submodule.subset_span ⟨x, rfl⟩
+        have h0 := LinearMap.mem_ker.mp (hMker hxmem)
         rw [hφ_eval] at h0
         simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_comm] using h0
-      have hv_sub : LinearIndependent F (fun a : ↥s ↦ v a.1) :=
+      have hv_sub : LinearIndependent F (fun a : ↥s ↦ v a.val) :=
         hv.comp Subtype.val Subtype.val_injective
       have hcoeff : ∀ a : ↥s, φ (Pi.single a 1) = 0 :=
         Fintype.linearIndependent_iff.mp hv_sub _ hsum_zero
+      apply hφ0
       refine LinearMap.ext fun g ↦ ?_
       rw [hφ_eval]
       simp [hcoeff]
@@ -485,7 +488,7 @@ theorem mem_tensorProduct_iff {F ι κ : Type*} [Field F] [Finite ι] [Finite κ
   have hWC₁ : W ≤ C₁ := Submodule.span_le.mpr (by rintro _ ⟨y, rfl⟩; exact hrow y)
   let r := Module.finrank F W
   let b : Module.Basis (Fin r) F W := Module.finBasis F W
-  let v : Fin r → (ι → F) := fun i ↦ (b i).1
+  let v : Fin r → (ι → F) := fun i ↦ (b i).val
   have hv : LinearIndependent F v := b.linearIndependent.map' W.subtype W.ker_subtype
   let c : Fin r → (κ → F) := fun i y ↦
     b.repr ⟨rowSlice A y, Submodule.subset_span ⟨y, rfl⟩⟩ i
@@ -529,7 +532,7 @@ theorem mem_tensorProduct_iff {F ι κ : Type*} [Field F] [Finite ι] [Finite κ
     exact hceq ▸ hg
   rw [hA_eq]
   exact (tensorProduct C₁ C₂).sum_mem fun i _ ↦
-    outerProduct_mem_tensorProduct (hWC₁ (b i).2) (hc_mem i)
+    outerProduct_mem_tensorProduct (hWC₁ (b i).property) (hc_mem i)
 
 /-- Tensoring two full ambient spaces on finite coordinate types yields the full ambient space. -/
 @[simp]
@@ -554,7 +557,7 @@ theorem tensorProduct_eq_inf {F ι κ : Type*} [Field F] [Finite ι] [Finite κ]
     (C₁ ⊗[R] C₂) →ₗ[R] (ι × κ → R) :=
   TensorProduct.lift
     { toFun := fun f ↦
-        { toFun := fun g ↦ outerProduct f.1 g.1
+        { toFun := fun g ↦ outerProduct f.val g.val
           map_add' := fun _ _ ↦ by simp
           map_smul' := fun _ _ ↦ by simp }
       map_add' := fun _ _ ↦ by ext g p; simp
@@ -566,7 +569,7 @@ theorem tensorProductLift_def {R ι κ : Type*} [CommSemiring R]
     tensorProductLift C₁ C₂ =
       TensorProduct.lift
         { toFun := fun f ↦
-            { toFun := fun g ↦ outerProduct f.1 g.1
+            { toFun := fun g ↦ outerProduct f.val g.val
               map_add' := fun _ _ ↦ by simp
               map_smul' := fun _ _ ↦ by simp }
           map_add' := fun _ _ ↦ by ext g p; simp
@@ -577,7 +580,7 @@ theorem tensorProductLift_def {R ι κ : Type*} [CommSemiring R]
 @[simp]
 theorem tensorProductLift_tmul {R ι κ : Type*} [CommSemiring R]
     (C₁ : LinearCode R ι) (C₂ : LinearCode R κ) (f : C₁) (g : C₂) :
-    tensorProductLift C₁ C₂ (f ⊗ₜ[R] g) = outerProduct f.1 g.1 := rfl
+    tensorProductLift C₁ C₂ (f ⊗ₜ[R] g) = outerProduct f.val g.val := rfl
 
 /-- The range of `PaperLib.InformationTheory.TensorCode.tensorProductLift` is
 `tensorProduct C₁ C₂`. -/
@@ -587,7 +590,7 @@ theorem range_tensorProductLift {R ι κ : Type*} [CommSemiring R]
   apply le_antisymm
   · rintro _ ⟨z, rfl⟩
     induction z using TensorProduct.inductionOn with
-    | tmul f g => exact outerProduct_mem_tensorProduct f.2 g.2
+    | tmul f g => exact outerProduct_mem_tensorProduct f.property g.property
     | add z₁ z₂ h₁ h₂ =>
       rw [map_add]
       exact add_mem h₁ h₂
@@ -607,10 +610,10 @@ theorem injective_tensorProductLift {F ι κ : Type*} [Field F]
   let b : Module.Basis (α × β) F (C₁ ⊗[F] C₂) := b₁.tensorProduct b₂
   apply b.repr.injective
   ext ⟨a₀, b₀⟩
-  simp only [map_zero, Finsupp.zero_apply]
+  simp only [map_zero, zero_apply]
   let s := (b.repr z).support
-  let v : α → (ι → F) := fun a ↦ (b₁ a).1
-  let w : β → (κ → F) := fun b ↦ (b₂ b).1
+  let v : α → (ι → F) := fun a ↦ (b₁ a).val
+  let w : β → (κ → F) := fun b ↦ (b₂ b).val
   have hv : LinearIndependent F v := b₁.linearIndependent.map' C₁.subtype C₁.ker_subtype
   have hw : LinearIndependent F w := b₂.linearIndependent.map' C₂.subtype C₂.ker_subtype
   obtain ⟨t₁, u₁, htu₁⟩ := exists_finset_sum_mul_eq_single hv (s.image Prod.fst) a₀
@@ -693,7 +696,7 @@ linear codes over a field `F` with `tensorProduct C₁ C₂`. -/
 @[simp]
 theorem tensorProductEquiv_tmul {F ι κ : Type*} [Field F]
     (C₁ : LinearCode F ι) (C₂ : LinearCode F κ) (f : C₁) (g : C₂) :
-    ((tensorProductEquiv C₁ C₂) (f ⊗ₜ[F] g) : ι × κ → F) = outerProduct f.1 g.1 := rfl
+    ((tensorProductEquiv C₁ C₂) (f ⊗ₜ[F] g) : ι × κ → F) = outerProduct f.val g.val := rfl
 
 /-- The dimension of `tensorProduct C₁ C₂` is the product of the dimensions of `C₁` and `C₂`. -/
 theorem finrank_tensorProduct {F ι κ : Type*} [Field F]
@@ -779,29 +782,30 @@ section PunctureSubtype
 `↥(A ×ˢ B)` of the product set. -/
 @[expose] def prodSubtypeEquiv {ι κ : Type*} (A : Set ι) (B : Set κ) :
     (↥A × ↥B) ≃ ↥(A ×ˢ B) where
-  toFun p := ⟨(p.1.1, p.2.1), Set.mk_mem_prod p.1.2 p.2.2⟩
-  invFun p := (⟨p.1.1, (Set.mem_prod.mp p.2).1⟩, ⟨p.1.2, (Set.mem_prod.mp p.2).2⟩)
+  toFun p := ⟨(p.1.val, p.2.val), Set.mk_mem_prod p.1.property p.2.property⟩
+  invFun p := (⟨p.val.1, (Set.mem_prod.mp p.property).1⟩, ⟨p.val.2, (Set.mem_prod.mp p.property).2⟩)
   left_inv _ := rfl
   right_inv _ := rfl
 
 /-- Defining equation for `PaperLib.InformationTheory.TensorCode.prodSubtypeEquiv`. -/
 theorem prodSubtypeEquiv_def {ι κ : Type*} (A : Set ι) (B : Set κ) :
     prodSubtypeEquiv A B =
-      { toFun := fun p ↦ ⟨(p.1.1, p.2.1), Set.mk_mem_prod p.1.2 p.2.2⟩
-        invFun := fun p ↦ (⟨p.1.1, (Set.mem_prod.mp p.2).1⟩, ⟨p.1.2, (Set.mem_prod.mp p.2).2⟩)
+      { toFun := fun p ↦ ⟨(p.1.val, p.2.val), Set.mk_mem_prod p.1.property p.2.property⟩
+        invFun := fun p ↦ (⟨p.val.1, (Set.mem_prod.mp p.property).1⟩, ⟨p.val.2,
+            (Set.mem_prod.mp p.property).2⟩)
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl } := rfl
 
 /-- Forward evaluation of `PaperLib.InformationTheory.TensorCode.prodSubtypeEquiv`. -/
 @[simp]
 theorem prodSubtypeEquiv_apply {ι κ : Type*} (A : Set ι) (B : Set κ) (p : ↥A × ↥B) :
-    prodSubtypeEquiv A B p = ⟨(p.1.1, p.2.1), Set.mk_mem_prod p.1.2 p.2.2⟩ := rfl
+    prodSubtypeEquiv A B p = ⟨(p.1.val, p.2.val), Set.mk_mem_prod p.1.property p.2.property⟩ := rfl
 
 /-- Inverse evaluation of `PaperLib.InformationTheory.TensorCode.prodSubtypeEquiv`. -/
 @[simp]
 theorem prodSubtypeEquiv_symm_apply {ι κ : Type*} (A : Set ι) (B : Set κ) (p : ↥(A ×ˢ B)) :
     (prodSubtypeEquiv A B).symm p =
-      (⟨p.1.1, (Set.mem_prod.mp p.2).1⟩, ⟨p.1.2, (Set.mem_prod.mp p.2).2⟩) := rfl
+      (⟨p.val.1, (Set.mem_prod.mp p.property).1⟩, ⟨p.val.2, (Set.mem_prod.mp p.property).2⟩) := rfl
 
 end PunctureSubtype
 
@@ -822,13 +826,13 @@ theorem map_puncture_tensorProduct {F ι κ : Type*} [Field F]
     obtain ⟨g, hg, hgg'⟩ := mem_puncture.mp hg'
     rw [SetLike.mem_coe, Submodule.mem_comap, mem_puncture]
     refine ⟨outerProduct f g, outerProduct_mem_tensorProduct hf hg, fun p ↦ ?_⟩
-    change f p.1.1 * g p.1.2 =
-      f' ⟨p.1.1, (Set.mem_prod.mp p.2).1⟩ * g' ⟨p.1.2, (Set.mem_prod.mp p.2).2⟩
+    change f p.val.1 * g p.val.2 =
+      f' ⟨p.val.1, (Set.mem_prod.mp p.property).1⟩ * g' ⟨p.val.2, (Set.mem_prod.mp p.property).2⟩
     rw [← hff', ← hgg']
   · rw [puncture_def, Submodule.map_le_iff_le_comap, tensorProduct_def, Submodule.span_le]
     rintro w ⟨f, hf, g, hg, rfl⟩
-    let f' : ↥A → F := fun x ↦ f x.1
-    let g' : ↥B → F := fun y ↦ g y.1
+    let f' : ↥A → F := fun x ↦ f x.val
+    let g' : ↥B → F := fun y ↦ g y.val
     have hf' : f' ∈ puncture C₁ A := mem_puncture.mpr ⟨f, hf, fun _ ↦ rfl⟩
     have hg' : g' ∈ puncture C₂ B := mem_puncture.mpr ⟨g, hg, fun _ ↦ rfl⟩
     rw [SetLike.mem_coe, Submodule.mem_comap]
@@ -842,7 +846,7 @@ theorem exists_mem_tensorProduct_restrict_eq {F ι κ : Type*} [Field F]
     {C₁ : LinearCode F ι} {C₂ : LinearCode F κ} {A : Set ι} {B : Set κ}
     {M : ↥A × ↥B → F}
     (hM : M ∈ tensorProduct (puncture C₁ A) (puncture C₂ B)) :
-    ∃ N ∈ tensorProduct C₁ C₂, ∀ (x : ↥A) (y : ↥B), N (x.1, y.1) = M (x, y) := by
+    ∃ N ∈ tensorProduct C₁ C₂, ∀ (x : ↥A) (y : ↥B), N (x.val, y.val) = M (x, y) := by
   let φ := (LinearEquiv.funCongrLeft F F (prodSubtypeEquiv A B).symm).toLinearMap
   have hmap : φ M ∈ puncture (tensorProduct C₁ C₂) (A ×ˢ B) := by
     rw [← map_puncture_tensorProduct C₁ C₂ A B]
@@ -858,74 +862,72 @@ end PunctureTensorProduct
 
 section HadamardProduct
 
+open scoped Pointwise
+
 /-- The Hadamard (coordinatewise) product `hadamardProduct C₁ C₂` of two linear codes
-`C₁ C₂ : LinearCode R ι`, defined as the `R`-linear span of all coordinatewise products `f * g`
-with `f ∈ C₁` and `g ∈ C₂`. -/
+`C₁ C₂ : LinearCode R ι`, defined as submodule multiplication `C₁ * C₂` in `ι → R`. -/
 @[expose] def hadamardProduct {R ι : Type*} [CommSemiring R]
     (C₁ C₂ : LinearCode R ι) : LinearCode R ι :=
-  Submodule.span R {w | ∃ f ∈ C₁, ∃ g ∈ C₂, f * g = w}
+  C₁ * C₂
 
-/-- Defining equation for `PaperLib.InformationTheory.TensorCode.hadamardProduct`. -/
+/-- Defining span presentation for `PaperLib.InformationTheory.TensorCode.hadamardProduct`. -/
 theorem hadamardProduct_def {R ι : Type*} [CommSemiring R]
     (C₁ C₂ : LinearCode R ι) :
-    hadamardProduct C₁ C₂ = Submodule.span R {w | ∃ f ∈ C₁, ∃ g ∈ C₂, f * g = w} := rfl
+    hadamardProduct C₁ C₂ = Submodule.span R {w | ∃ f ∈ C₁, ∃ g ∈ C₂, f * g = w} := by
+  rw [hadamardProduct, Submodule.mul_eq_span_mul_set]
+  congr 1
 
 /-- The Hadamard product of two linear codes coincides with their submodule product in the
 function algebra `ι → R`. -/
 theorem hadamardProduct_eq_mul {R ι : Type*} [CommSemiring R]
     (C₁ C₂ : LinearCode R ι) :
-    hadamardProduct C₁ C₂ = C₁ * C₂ := by
-  rw [hadamardProduct_def, Submodule.mul_eq_span_mul_set]
-  congr 1
+    hadamardProduct C₁ C₂ = C₁ * C₂ := rfl
 
 /-- The coordinatewise product `f * g` of codewords `f ∈ C₁` and `g ∈ C₂` belongs to
 `hadamardProduct C₁ C₂`. -/
 theorem mul_mem_hadamardProduct {R ι : Type*} [CommSemiring R]
     {C₁ C₂ : LinearCode R ι} {f g : ι → R} (hf : f ∈ C₁) (hg : g ∈ C₂) :
     f * g ∈ hadamardProduct C₁ C₂ :=
-  Submodule.subset_span ⟨f, hf, g, hg, rfl⟩
+  Submodule.mul_mem_mul hf hg
 
 /-- The Hadamard product of linear codes is commutative. -/
 theorem hadamardProduct_comm {R ι : Type*} [CommSemiring R]
     (C₁ C₂ : LinearCode R ι) :
-    hadamardProduct C₁ C₂ = hadamardProduct C₂ C₁ := by
-  rw [hadamardProduct_eq_mul, hadamardProduct_eq_mul, mul_comm]
+    hadamardProduct C₁ C₂ = hadamardProduct C₂ C₁ :=
+  mul_comm C₁ C₂
 
 /-- The Hadamard product of linear codes is associative. -/
 theorem hadamardProduct_assoc {R ι : Type*} [CommSemiring R]
     (C₁ C₂ C₃ : LinearCode R ι) :
     hadamardProduct (hadamardProduct C₁ C₂) C₃ =
-      hadamardProduct C₁ (hadamardProduct C₂ C₃) := by
-  simp only [hadamardProduct_eq_mul, mul_assoc]
+      hadamardProduct C₁ (hadamardProduct C₂ C₃) :=
+  mul_assoc C₁ C₂ C₃
 
 /-- The Hadamard product of linear codes is monotone in both arguments. -/
 @[gcongr]
 theorem hadamardProduct_mono {R ι : Type*} [CommSemiring R]
     {C₁ C₁' C₂ C₂' : LinearCode R ι} (h₁ : C₁ ≤ C₁') (h₂ : C₂ ≤ C₂') :
-    hadamardProduct C₁ C₂ ≤ hadamardProduct C₁' C₂' := by
-  refine Submodule.span_mono ?_
-  rintro w ⟨f, hf, g, hg, rfl⟩
-  exact ⟨f, h₁ hf, g, h₂ hg, rfl⟩
+    hadamardProduct C₁ C₂ ≤ hadamardProduct C₁' C₂' :=
+  mul_le_mul' h₁ h₂
 
 /-- Hadamard product on the left with the zero code yields the zero code. -/
 @[simp]
 theorem hadamardProduct_bot_left {R ι : Type*} [CommSemiring R]
     (C₂ : LinearCode R ι) :
-    hadamardProduct (⊥ : LinearCode R ι) C₂ = ⊥ := by
-  rw [hadamardProduct_eq_mul, Submodule.bot_mul]
+    hadamardProduct (⊥ : LinearCode R ι) C₂ = ⊥ :=
+  Submodule.bot_mul C₂
 
 /-- Hadamard product on the right with the zero code yields the zero code. -/
 @[simp]
 theorem hadamardProduct_bot_right {R ι : Type*} [CommSemiring R]
     (C₁ : LinearCode R ι) :
-    hadamardProduct C₁ (⊥ : LinearCode R ι) = ⊥ := by
-  rw [hadamardProduct_eq_mul, Submodule.mul_bot]
+    hadamardProduct C₁ (⊥ : LinearCode R ι) = ⊥ :=
+  Submodule.mul_bot C₁
 
 /-- Every code is contained in its Hadamard product with the ambient word space. -/
 theorem le_hadamardProduct_top_right {R ι : Type*} [CommSemiring R]
     (C : LinearCode R ι) :
-    C ≤ hadamardProduct C (⊤ : LinearCode R ι) := by
-  intro f hf
+    C ≤ hadamardProduct C (⊤ : LinearCode R ι) := fun f hf ↦ by
   simpa using mul_mem_hadamardProduct hf (Submodule.mem_top (x := (1 : ι → R)))
 
 /-- The Hadamard product commutes with the tensor product of linear codes. -/
@@ -939,8 +941,8 @@ theorem hadamardProduct_tensorProduct {R ι κ : Type*} [CommSemiring R]
     ext ⟨x, y⟩
     simp [mul_mul_mul_comm]
   apply le_antisymm
-  · rw [hadamardProduct_def, Submodule.span_le]
-    rintro w ⟨A, hA, B, hB, rfl⟩
+  · rw [hadamardProduct_eq_mul, Submodule.mul_le]
+    intro A hA B hB
     induction hA using Submodule.span_induction with
     | mem _ h =>
       obtain ⟨f₁, hf₁, g₁, hg₁, rfl⟩ := h
@@ -966,6 +968,7 @@ theorem hadamardProduct_tensorProduct {R ι κ : Type*} [CommSemiring R]
       exact Submodule.smul_mem _ r hx
   · rw [tensorProduct_def, Submodule.span_le]
     rintro w ⟨f, hf, g, hg, rfl⟩
+    rw [hadamardProduct_def] at hf hg
     induction hf using Submodule.span_induction with
     | mem _ h =>
       obtain ⟨f₁, hf₁, f₂, hf₂, rfl⟩ := h

@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.ImplicitContDiff
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.Matrix.ToLin
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 
 /-!
 # Parametric Karush–Kuhn–Tucker Conditions and Explicit Block Jacobians
@@ -50,6 +50,11 @@ and its explicit Karush–Kuhn–Tucker residual calculus (Fiacco 1976; Dontchev
   `Optimization.ParametricNLP.exists_isOpen_contDiffOn_kktResidualMap`,
   `Optimization.ParametricNLP.hasFDerivAt_kktResidualMap_z`,
   `Optimization.ParametricNLP.hasFDerivAt_kktResidualMap_param`.
+
+## References
+
+* Lucas Fuentes Valenzuela, Robin Brown, Marco Pavone, *Decentralized Implicit Differentiation*,
+  arXiv:2403.01260 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -322,17 +327,17 @@ equality and active inequality primal Fréchet derivatives. -/
 def HasLICQ [SeminormedAddCommGroup E] [NormedSpace ℝ E] (Q : ParametricNLP E P ιEq ιIneq)
     (x : E) (θ : P) : Prop :=
   LinearIndependent ℝ (Sum.elim (fun j : ιEq ↦ fderiv ℝ (fun y ↦ Q.eqCon j y θ) x)
-    (fun i : Q.activeSet x θ ↦ fderiv ℝ (fun y ↦ Q.ineqCon i.1 y θ) x))
+    (fun i : Q.activeSet x θ ↦ fderiv ℝ (fun y ↦ Q.ineqCon i.val y θ) x))
 
 theorem hasLICQ_def [SeminormedAddCommGroup E] [NormedSpace ℝ E] (Q : ParametricNLP E P ιEq ιIneq)
     (x : E) (θ : P) :
     Q.HasLICQ x θ = LinearIndependent ℝ (Sum.elim (fun j : ιEq ↦ fderiv ℝ (fun y ↦ Q.eqCon j y θ) x)
-      (fun i : Q.activeSet x θ ↦ fderiv ℝ (fun y ↦ Q.ineqCon i.1 y θ) x)) := rfl
+      (fun i : Q.activeSet x θ ↦ fderiv ℝ (fun y ↦ Q.ineqCon i.val y θ) x)) := rfl
 
 @[simp, grind =] theorem hasLICQ_iff [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     (Q : ParametricNLP E P ιEq ιIneq) (x : E) (θ : P) :
     Q.HasLICQ x θ ↔ LinearIndependent ℝ (Sum.elim (fun j : ιEq ↦ fderiv ℝ (fun y ↦ Q.eqCon j y θ) x)
-      (fun i : Q.activeSet x θ ↦ fderiv ℝ (fun y ↦ Q.ineqCon i.1 y θ) x)) := Iff.rfl
+      (fun i : Q.activeSet x θ ↦ fderiv ℝ (fun y ↦ Q.ineqCon i.val y θ) x)) := Iff.rfl
 
 private lemma linearIndependent_sum_elim_neg_right {κ₁ κ₂ V : Type*} [AddCommGroup V] [Module ℝ V]
     (f : κ₁ → V) (g : κ₂ → V) :
@@ -350,18 +355,19 @@ theorem hasLICQ_iff_toNonlinearProgram [NormedAddCommGroup E] [NormedSpace ℝ E
     (Q : ParametricNLP E P ιEq ιIneq) (x : E) (θ : P) :
     Q.HasLICQ x θ ↔ (Q.toNonlinearProgram θ).HasLICQ x := by
   let eIdx : Q.activeSet x θ ≃ {i : ιIneq // (Q.toNonlinearProgram θ).ineqCon i x = 0} :=
-    ⟨fun i ↦ ⟨i.1, neg_eq_zero.2 i.2⟩, fun i ↦ ⟨i.1, neg_eq_zero.1 i.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun i ↦ ⟨i.val, neg_eq_zero.2 i.property⟩, fun i ↦ ⟨i.val, neg_eq_zero.1 i.property⟩, fun _ ↦
+        rfl, fun _ ↦ rfl⟩
   rw [hasLICQ_iff, linearIndependent_sum_elim_neg_right, NonlinearProgram.hasLICQ_iff,
     ← linearIndependent_equiv (Equiv.sumCongr (Equiv.refl ιEq) eIdx)]
   have heq : (Sum.elim (fun i ↦ fderiv ℝ ((Q.toNonlinearProgram θ).eqCon i) x)
       (fun j : {i // (Q.toNonlinearProgram θ).ineqCon i x = 0} ↦
-        fderiv ℝ ((Q.toNonlinearProgram θ).ineqCon j.1) x) ∘
+        fderiv ℝ ((Q.toNonlinearProgram θ).ineqCon j.val) x) ∘
       Equiv.sumCongr (Equiv.refl ιEq) eIdx) =
       Sum.elim (fun j : ιEq ↦ fderiv ℝ (fun y ↦ Q.eqCon j y θ) x)
-        (-(fun i : Q.activeSet x θ ↦ fderiv ℝ (fun y ↦ Q.ineqCon i.1 y θ) x)) := by
+        (-(fun i : Q.activeSet x θ ↦ fderiv ℝ (fun y ↦ Q.ineqCon i.val y θ) x)) := by
     funext m; rcases m with j | i
     · rfl
-    · change fderiv ℝ (fun y ↦ -Q.ineqCon i.1 y θ) x = -fderiv ℝ (fun y ↦ Q.ineqCon i.1 y θ) x
+    · change fderiv ℝ (fun y ↦ -Q.ineqCon i.val y θ) x = -fderiv ℝ (fun y ↦ Q.ineqCon i.val y θ) x
       exact fderiv_fun_neg
   rw [heq]
 

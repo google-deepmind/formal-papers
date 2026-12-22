@@ -95,6 +95,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * Ross Street, *Fibrations and Yoneda's lemma in a 2-category*, in *Category Seminar*, Lecture
   Notes in Mathematics **420**, Springer-Verlag, Berlin, 1974, pp. 104–133,
   `doi:10.1007/bfb0063102`.
+* Axel Osmond, *On coslices and commas of locally finitely presentable categories*,
+  arXiv:2104.06537 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -36,6 +36,15 @@ between Beth and Kripke valuations on trees versus general partially ordered fra
   `10.1016/s0049-237x(09)x7019-9`.
 - D. van Dalen, *Logic and Structure*, Universitext, Springer, 1980, DOI
   `10.1007/978-1-4471-4558-5`.
+* Victor Barroso-Nascimento, Joaquim T. Waddington, and Elaine Pimentel (2026), Connecting
+  Base-Extension Semantics, Beth Semantics, and Ecumenical Logic, arXiv:2610.38871 (CC-BY-4.0) —
+  originating paper introducing the consistent-BeS + Flag/Beth-bar synthesis and bridge
+  theorems.
+* Tor Sandqvist (2015), Base-extension semantics for intuitionistic logic (cited as
+  Sandqvist2015-SANBSF in Ecumenical_Pts.tex) — foundational base-extension semantics reference
+  omitted from Defs.lean.
+* Pimentel et al. (2025) (cited as Pimentel2025-PIMAEV in Ecumenical_Pts.tex) — prior
+  formulation of consistent BeS with bot as a basic sentence in bases.
 -/
 
 public section
@@ -118,11 +127,11 @@ theorem bethClosure.mono {P : W → Prop} (hP : Monotone P) {v w : W} (hvw : v �
 /-- Relativization of Beth closure from ambient maximal chains (`Flag W`) to maximal chains in
 the principal upper set `Flag (Set.Ici w)` for monotone predicates. -/
 theorem bethClosure_iff_flag_Ici {P : W → Prop} (hP : Monotone P) (w : W) :
-    bethClosure P w ↔ ∀ β : Flag (Set.Ici w), ∃ x ∈ β, P x.1 := by
+    bethClosure P w ↔ ∀ β : Flag (Set.Ici w), ∃ x ∈ β, P x.val := by
   let botIci : Set.Ici w := ⟨w, le_rfl⟩
   have hbot_mem : ∀ β : Flag (Set.Ici w), botIci ∈ β := by
     intro β
-    exact flag_mem_of_forall_comparable β (fun y _ ↦ Or.inl y.2)
+    exact flag_mem_of_forall_comparable β (fun y _ ↦ Or.inl y.property)
   constructor
   · intro h wβ
     have hchain : IsChain (· ≤ ·) (Subtype.val '' (wβ : Set (Set.Ici w))) := by
@@ -139,15 +148,15 @@ theorem bethClosure_iff_flag_Ici {P : W → Prop} (hP : Monotone P) (w : W) :
       exact α.le_or_le hzα (hsub ⟨y, hy, rfl⟩)
     · exact ⟨botIci, hbot_mem wβ, hP hzw hPz⟩
   · intro h α hwα
-    let β₀ : Set (Set.Ici w) := {x | x.1 ∈ α}
+    let β₀ : Set (Set.Ici w) := {x | x.val ∈ α}
     have hchain : IsChain (· ≤ ·) β₀ := by
       intro x hx y hy _
       exact α.le_or_le hx hy
     obtain ⟨β, hβsub⟩ := hchain.exists_subset_flag
     obtain ⟨x, hxβ, hPx⟩ := h β
-    refine ⟨x.1, flag_mem_of_forall_comparable α (fun y hyα ↦ ?_), hPx⟩
+    refine ⟨x.val, flag_mem_of_forall_comparable α (fun y hyα ↦ ?_), hPx⟩
     rcases α.le_or_le hyα hwα with hyw | hwy
-    · exact Or.inr (hyw.trans x.2)
+    · exact Or.inr (hyw.trans x.property)
     · exact β.le_or_le hxβ (hβsub (show (⟨y, hwy⟩ : Set.Ici w) ∈ β₀ from hyα))
 
 end FlagExtension

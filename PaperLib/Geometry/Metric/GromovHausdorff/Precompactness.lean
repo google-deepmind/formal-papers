@@ -44,7 +44,7 @@ theorem IsCompact.image_eq_self_of_isometry_mapsTo {Y : Type*} [MetricSpace Y]
     {K : Set Y} (hK : IsCompact K) {T : Y → Y} (hT : Isometry T) (hmaps : MapsTo T K K) :
     T '' K = K := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  have hTK : Isometry (hmaps.restrict T K K) := fun x y ↦ hT x.1 y.1
+  have hTK : Isometry (hmaps.restrict T K K) := fun x y ↦ hT x.val y.val
   refine hmaps.image_subset.antisymm fun w hw ↦ ?_
   obtain ⟨⟨z, hz⟩, hzw⟩ := hTK.surjective_of_compactSpace ⟨w, hw⟩
   exact ⟨z, hz, congrArg Subtype.val hzw⟩
@@ -194,8 +194,8 @@ private lemma exists_padded_net {Z : Type*} [PseudoMetricSpace Z] (p₀ : Z) {R 
   classical
   let e := S.equivFin
   let v : Fin (max 1 N) → Z := fun i ↦
-    if hi : i.1 < S.card then
-      if hne : (closedBall p₀ R ∩ ball (e.symm ⟨i.1, hi⟩).1 δ).Nonempty then hne.choose else p₀
+    if hi : i.val < S.card then
+      if hne : (closedBall p₀ R ∩ ball (e.symm ⟨i.val, hi⟩).val δ).Nonempty then hne.choose else p₀
     else p₀
   refine ⟨v, fun i ↦ ?_, fun x hx ↦ ?_⟩
   · dsimp only [v]
@@ -205,13 +205,13 @@ private lemma exists_padded_net {Z : Type*} [PseudoMetricSpace Z] (p₀ : Z) {R 
     · exact mem_closedBall_self hR
   · obtain ⟨s, hsS, hxs⟩ := mem_iUnion₂.1 (hcov hx)
     let j := e ⟨s, hsS⟩
-    have hj_lt : j.1 < max 1 N := j.2.trans_le (hS.trans (le_max_right 1 N))
-    have hsymm : e.symm ⟨j.1, j.2⟩ = ⟨s, hsS⟩ := e.symm_apply_apply ⟨s, hsS⟩
-    have hne' : (closedBall p₀ R ∩ ball (e.symm ⟨j.1, j.2⟩).1 δ).Nonempty :=
+    have hj_lt : j.val < max 1 N := j.isLt.trans_le (hS.trans (le_max_right 1 N))
+    have hsymm : e.symm ⟨j.val, j.isLt⟩ = ⟨s, hsS⟩ := e.symm_apply_apply ⟨s, hsS⟩
+    have hne' : (closedBall p₀ R ∩ ball (e.symm ⟨j.val, j.isLt⟩).val δ).Nonempty :=
       hsymm.symm ▸ ⟨x, hx, hxs⟩
-    refine mem_iUnion.2 ⟨⟨j.1, hj_lt⟩, ?_⟩
-    have hv_eq : v ⟨j.1, hj_lt⟩ = hne'.choose := by
-      dsimp only [v]; rw [dite_eq_left j.2, dite_eq_left hne']
+    refine mem_iUnion.2 ⟨⟨j.val, hj_lt⟩, ?_⟩
+    have hv_eq : v ⟨j.val, hj_lt⟩ = hne'.choose := by
+      dsimp only [v]; rw [dite_eq_left j.isLt, dite_eq_left hne']
     rw [hv_eq, mem_ball]
     have hch : dist hne'.choose s < δ := by simpa only [hsymm, mem_ball] using hne'.choose_spec.2
     linarith [mem_ball.1 hxs, dist_triangle_right x hne'.choose s]

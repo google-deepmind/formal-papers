@@ -44,6 +44,11 @@ witnesses for Krylov's parabolic Hölder predicates `ParabolicHolder.IsParabolic
 * `ParabolicHolder.isParabolicHolderOn_half_abs_rpow_half` and
   `ParabolicHolder.not_isParabolicHolderOn_one_abs_rpow_half`: sharpness witnesses for
   `p ↦ |p.2| ^ (1 / 2 : ℝ)`.
+
+## References
+
+* Wenxiong Chen, Lingwei Ma, *Gibbons' conjecture for entire solutions of master equations*,
+  arXiv:2304.07888 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

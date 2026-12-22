@@ -37,9 +37,14 @@ annulus $\overline{A_r}$, exponential quadrature error bounds, and non-membershi
    functions holomorphic on `openAnnulus r r⁻¹` failing the Hardy radial $L^2$ bound
    (`(z - r)⁻¹`), bounded functions failing holomorphy (`star`), and interior pole obstructions
    (`(z - w)⁻¹` for `w ∈ openAnnulus r r⁻¹`).
+
+## References
+
+* Oscar F. Bandtlow, Wolfram Just, Julia Slipantschuk, *EDMD for expanding circle maps and their
+  complex perturbations*, arXiv:2308.01467 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -111,7 +116,7 @@ theorem reproKernel_def {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (z : ℂ)
     (hz : z ∈ openAnnulus r r⁻¹) :
     reproKernel hr0 hr1 z hz =
       mkOfLaurentCoeff hr0 hr1 (fun k ↦ (annulusWeight r k : ℂ)⁻¹ * star (z ^ k))
-        (summable_reproKernel_coeff hr0 hr1 hz) := rfl
+        (summable_reproKernel_coeff hr0 hr1 hz) := by rfl
 
 @[simp]
 theorem laurentCoeff_reproKernel {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (z : ℂ)
@@ -153,7 +158,7 @@ def evalCLM {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (z : ℂ) (hz : z ∈ openAnnu
 
 /-- Definitional formula for `AnnulusHardySpace.evalCLM`. -/
 theorem evalCLM_def {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (z : ℂ) (hz : z ∈ openAnnulus r r⁻¹) :
-    evalCLM hr0 hr1 z hz = innerSL ℂ (reproKernel hr0 hr1 z hz) := rfl
+    evalCLM hr0 hr1 z hz = innerSL ℂ (reproKernel hr0 hr1 z hz) := by rfl
 
 @[simp]
 theorem evalCLM_apply {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (z : ℂ)
@@ -502,14 +507,14 @@ theorem mkOfAnalyticOnClosedAnnulus_def {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (f
     (hf : AnalyticOnNhd ℂ f (closedAnnulus r r⁻¹)) :
     mkOfAnalyticOnClosedAnnulus hr0 hr1 f hf =
       mkOfContinuousOn hr0 hr1 f hf.continuousOn
-        (hf.differentiableOn.mono (openAnnulus_symm_subset_closedAnnulus r)) := rfl
+        (hf.differentiableOn.mono (openAnnulus_symm_subset_closedAnnulus r)) := by rfl
 
 /-- Identification of `mkOfAnalyticOnClosedAnnulus` with `mkOfContinuousOn`. -/
 theorem mkOfAnalyticOnClosedAnnulus_eq_mkOfContinuousOn {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
     (f : ℂ → ℂ) (hf : AnalyticOnNhd ℂ f (closedAnnulus r r⁻¹)) :
     mkOfAnalyticOnClosedAnnulus hr0 hr1 f hf =
       mkOfContinuousOn hr0 hr1 f hf.continuousOn
-        (hf.differentiableOn.mono (openAnnulus_symm_subset_closedAnnulus r)) := rfl
+        (hf.differentiableOn.mono (openAnnulus_symm_subset_closedAnnulus r)) := by rfl
 
 @[simp, grind =]
 theorem mkOfAnalyticOnClosedAnnulus_apply_of_mem {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (f : ℂ → ℂ)
@@ -559,7 +564,7 @@ def unitCircleMeanCLM {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
 
 /-- Definitional formula for `AnnulusHardySpace.unitCircleMeanCLM`. -/
 theorem unitCircleMeanCLM_def {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
-    unitCircleMeanCLM hr0 hr1 = ((Real.sqrt 2 : ℂ)⁻¹) • innerSL ℂ (onb hr0 hr1 0) := rfl
+    unitCircleMeanCLM hr0 hr1 = ((Real.sqrt 2 : ℂ)⁻¹) • innerSL ℂ (onb hr0 hr1 0) := by rfl
 
 /-- `unitCircleMeanCLM` extracts the zeroth Laurent coefficient `f.laurentCoeff 0`. -/
 @[simp]
@@ -573,7 +578,7 @@ theorem unitCircleMeanCLM_eq_laurentCoeff_zero {r : ℝ} (hr0 : 0 < r) (hr1 : r 
 /-- `unitCircleMeanCLM hr0 hr1 f = (Real.sqrt 2)⁻¹ * ⟪onb hr0 hr1 0, f⟫_ℂ`. -/
 theorem unitCircleMeanCLM_eq_inner_onb_zero {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
     (f : AnnulusHardySpace r) :
-    unitCircleMeanCLM hr0 hr1 f = ((Real.sqrt 2 : ℂ)⁻¹) * ⟪onb hr0 hr1 0, f⟫_ℂ := rfl
+    unitCircleMeanCLM hr0 hr1 f = ((Real.sqrt 2 : ℂ)⁻¹) * ⟪onb hr0 hr1 0, f⟫_ℂ := by rfl
 
 /-- Integral representation of `unitCircleMeanCLM`:
 `unitCircleMeanCLM hr0 hr1 f = (2 * π)⁻¹ * ∫ θ in 0..2π, f (exp (θ * I))`. -/
@@ -603,7 +608,7 @@ theorem norm_unitCircleMeanCLM {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
     mul_one, norm_inv, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
 
 /-- Quadrature node `exp ((2 * π * l / m + α) * I)` on the unit circle. -/
-def quadNode (m : ℕ) (α : ℝ) (l : ℕ) : ℂ :=
+@[expose] def quadNode (m : ℕ) (α : ℝ) (l : ℕ) : ℂ :=
   Complex.exp (((2 * Real.pi * (l : ℝ) / (m : ℝ) + α : ℝ) : ℂ) * Complex.I)
 
 /-- Every quadrature node `quadNode m α l` lies in `openAnnulus r r⁻¹` when `0 < r < 1`. -/
@@ -625,7 +630,7 @@ theorem quadratureFunctionalCLM_def {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (m : �
     quadratureFunctionalCLM hr0 hr1 m hm α =
       ((m : ℂ)⁻¹) • ∑ l ∈ Finset.range m,
         evalCLM hr0 hr1 (Complex.exp (((2 * Real.pi * (l : ℝ) / (m : ℝ) + α : ℝ) : ℂ) *
-          Complex.I)) (quadNode_mem_openAnnulus hr0 hr1 m α l) := rfl
+          Complex.I)) (quadNode_mem_openAnnulus hr0 hr1 m α l) := by rfl
 
 @[simp]
 theorem quadratureFunctionalCLM_apply {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (m : ℕ) (hm : 0 < m)
@@ -643,7 +648,7 @@ private lemma quadNode_zpow (m : ℕ) (α : ℝ) (l : ℕ) (k : ℤ) :
     (quadNode m α l) ^ k =
       Complex.exp (((k : ℤ) : ℂ) * (α : ℂ) * Complex.I) *
         (Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) / (m : ℂ))) ^ l := by
-  rw [quadNode, ← Complex.exp_int_mul, ← Complex.exp_nat_mul, ← Complex.exp_add]
+  rw [quadNode, ← exp_intCast_mul, ← exp_natCast_mul, ← Complex.exp_add]
   congr 1
   push_cast
   ring
@@ -681,7 +686,7 @@ private lemma quadNode_ortho_sum {m : ℕ} (hm : 0 < m) (α : ℝ) (k : ℤ) :
       exact hdiv ⟨q, by rw [hkqZ, mul_comm]⟩
     have hwm : w ^ m = 1 := by
       dsimp only [w]
-      rw [← Complex.exp_nat_mul]
+      rw [← exp_natCast_mul]
       have harg : (m : ℂ) * (2 * Real.pi * Complex.I * (k : ℂ) / (m : ℂ)) =
           (k : ℂ) * (2 * Real.pi * Complex.I) := by
         field_simp [hmC]
@@ -903,7 +908,7 @@ theorem not_bdd_radialMean_sub_inv {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
     refine ⟨hr0.le, (ENNReal.ofReal_lt_ofReal_iff (inv_pos.mpr hr0)).mpr
       (lt_trans hr1 ((one_lt_inv₀ hr0).mpr hr1)), fun {w} hw ↦ ?_⟩
     rw [← openAnnulus_symm_eq_eball_diff_closedBall hr0, mem_openAnnulus] at hw
-    have hw_ne : w ≠ 0 := ne_zero_of_mem_openAnnulus hr0.le hw
+    have hw_ne : w ≠ 0 := ne_zero_of_mem_openAnnulus hr0.le (mem_openAnnulus.mpr hw)
     have hlt : ‖(r : ℂ) / w‖ < 1 := by
       rw [norm_div, Complex.norm_real, Real.norm_of_nonneg hr0.le, div_lt_one (hr0.trans hw.1)]
       exact hw.1

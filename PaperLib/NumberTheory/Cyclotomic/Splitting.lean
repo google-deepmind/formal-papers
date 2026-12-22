@@ -307,7 +307,7 @@ theorem cyclotomicSplittingAlgHom_bijective (hn : IsUnit (e : R)) {α : R}
     apply b.ext
     intro k
     ext i
-    rw [LinearMap.comp_apply, LinearEquiv.coe_coe, Module.Basis.equivFun_apply, b.repr_self,
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Module.Basis.equivFun_apply, b.repr_self,
       AlgHom.toLinearMap_apply, hb_apply, map_pow, Pi.pow_apply, cyclotomicSplittingAlgHom_root,
       Matrix.mulVecLin_apply, Matrix.mulVec_apply, dotProduct, Finset.sum_eq_single k]
     · simp [V]
@@ -857,8 +857,8 @@ variable {m n : ℕ} [NeZero m] [NeZero n]
 noncomputable def coprimeTensorEquiv (hmn : m.Coprime n) :
     (Cyclotomic m ⊗[ℤ] Cyclotomic n) ≃+* Cyclotomic (m * n) :=
   ((Algebra.TensorProduct.congr
-      (AlgEquiv.ofRingEquiv (f := equivAdjoinRoot (e := m)) (fun z ↦ map_intCast _ z))
-      (AlgEquiv.ofRingEquiv (f := equivAdjoinRoot (e := n)) (fun z ↦ map_intCast _ z))).trans
+      (AlgEquiv.ofCommutes (equivAdjoinRoot (e := m)) (fun z ↦ map_intCast _ z))
+      (AlgEquiv.ofCommutes (equivAdjoinRoot (e := n)) (fun z ↦ map_intCast _ z))).trans
     (PaperLib.AdjoinRoot.cyclotomicCoprimeTensorAlgEquiv ℤ hmn)).toRingEquiv.trans
     (equivAdjoinRoot (e := m * n)).symm
 
@@ -867,8 +867,8 @@ noncomputable def coprimeTensorEquiv (hmn : m.Coprime n) :
 theorem coprimeTensorEquiv_def (hmn : m.Coprime n) :
     coprimeTensorEquiv hmn =
       ((Algebra.TensorProduct.congr
-          (AlgEquiv.ofRingEquiv (f := equivAdjoinRoot (e := m)) (fun z ↦ map_intCast _ z))
-          (AlgEquiv.ofRingEquiv (f := equivAdjoinRoot (e := n)) (fun z ↦ map_intCast _ z))).trans
+          (AlgEquiv.ofCommutes (equivAdjoinRoot (e := m)) (fun z ↦ map_intCast _ z))
+          (AlgEquiv.ofCommutes (equivAdjoinRoot (e := n)) (fun z ↦ map_intCast _ z))).trans
         (PaperLib.AdjoinRoot.cyclotomicCoprimeTensorAlgEquiv ℤ hmn)).toRingEquiv.trans
         (equivAdjoinRoot (e := m * n)).symm := by
   rfl

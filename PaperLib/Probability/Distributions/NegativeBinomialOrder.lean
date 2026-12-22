@@ -72,6 +72,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   Series in Probability and Statistics, John Wiley & Sons, Inc., 2005, Ch. 5 & Ch. 6.
 * M. Shaked and J. G. Shanthikumar, *Stochastic Orders*, Springer Series in Statistics, Springer,
   New York, 2007, Ch. 1.
+* Collin Drent, Melvin Drent, Geert-Jan van Houtum, *Optimal data pooling for shared learning in
+  maintenance operations*, arXiv:2308.12670 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -38,6 +38,11 @@ for connected finite graphs on at least `2` vertices.
   `isConditionallyNegDef_distanceMatrix_iff_qec_le_zero`, `isOfQEClass_iff_qec_le_zero`.
 - **Invariance, monotonicity & edge bound (`SimpleGraph`)**: `Iso.qec_eq`, `Iso.isOfQEClass_iff`,
   `qec_le_of_dist_eq`, `Connected.neg_one_le_qec`.
+
+## References
+
+* Ferdi, Edy Tri Baskoro, Nobuaki Obata, Aditya Purwa Santika, *Quadratic Embedding Constants of
+  Corona Graphs*, arXiv:2512.17258 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

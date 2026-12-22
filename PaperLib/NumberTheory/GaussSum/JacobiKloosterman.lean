@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.NumberTheory.GaussSum.Basic
-public import PaperLib.NumberTheory.GaussSum.DedekindSum
+public import TauCeti.NumberTheory.DedekindSum
 
 import PaperLib.NumberTheory.LegendreSymbol.KroneckerReciprocity
 
@@ -64,12 +64,12 @@ theorem shiftedGaussDiff_def (c : ℕ) (a r : ℤ) :
 /-- Index-$2$ Dedekind-Kronecker phase $g_0(c, a, d, r)$. -/
 noncomputable def dedekindPhaseTerm (c : ℕ) (a d r : ℤ) : ℂ :=
   I * (TauCeti.kroneckerSym (-4) r : ℂ) * modAddExp (8 * (c : ℤ)) (d * (1 - r ^ 2)) *
-    exp (-3 * π * I * (dedekindSum a (c : ℤ) : ℂ))
+    exp (-3 * π * I * (TauCeti.dedekindSum a (c : ℤ) : ℂ))
 
 /-- Defining formula for `GaussSum.dedekindPhaseTerm`. -/
 theorem dedekindPhaseTerm_def (c : ℕ) (a d r : ℤ) : dedekindPhaseTerm c a d r =
     I * (TauCeti.kroneckerSym (-4) r : ℂ) * modAddExp (8 * (c : ℤ)) (d * (1 - r ^ 2)) *
-      exp (-3 * π * I * (dedekindSum a (c : ℤ) : ℂ)) := rfl
+      exp (-3 * π * I * (TauCeti.dedekindSum a (c : ℤ) : ℂ)) := rfl
 
 /-- Modulo-$4$ evaluation of $\left(\frac{-4}{r}\right)$ ($0$ for even $r$, $\pm 1$ for odd $r$). -/
 theorem kroneckerSym_neg_four_left (r : ℤ) :
@@ -151,13 +151,14 @@ theorem indexTwoJacobiKloostermanSum_def (c : ℕ) (n r n' r' : ℤ) (ψ : ℤ �
 
 /-- Dedekind-$\eta^{-3}$ twisted Kloosterman sum $S_{\eta^{-3}}(k, c; \psi)$. -/
 noncomputable def etaInvCubeKloostermanSum (k : ℤ) (c : ℕ) (ψ : ℤ → ℂ) : ℂ :=
-  ∑ d ∈ (range c).filter (·.Coprime c), exp (-3 * π * I * (dedekindSum (d : ℤ) (c : ℤ) : ℂ)) *
-    ψ (d : ℤ) * modAddExp (c : ℤ) (k * (d : ℤ))
+  ∑ d ∈ (range c).filter (·.Coprime c),
+    exp (-3 * π * I * (TauCeti.dedekindSum (d : ℤ) (c : ℤ) : ℂ)) *
+      ψ (d : ℤ) * modAddExp (c : ℤ) (k * (d : ℤ))
 
 /-- Defining formula for `GaussSum.etaInvCubeKloostermanSum`. -/
 theorem etaInvCubeKloostermanSum_def (k : ℤ) (c : ℕ) (ψ : ℤ → ℂ) :
     etaInvCubeKloostermanSum k c ψ = ∑ d ∈ (range c).filter (·.Coprime c),
-      exp (-3 * π * I * (dedekindSum (d : ℤ) (c : ℤ) : ℂ)) * ψ (d : ℤ) *
+      exp (-3 * π * I * (TauCeti.dedekindSum (d : ℤ) (c : ℤ) : ℂ)) * ψ (d : ℤ) *
         modAddExp (c : ℤ) (k * (d : ℤ)) := rfl
 
 /-- At modulus $c = 0$, $S_{\eta^{-3}}(k, 0; \psi) = 0$. -/
@@ -268,7 +269,8 @@ theorem shiftedGaussDiff_one_left_eq_kroneckerSym (a r : ℤ) :
 theorem shiftedGaussDiff_one_left (a d r : ℤ) :
     shiftedGaussDiff 1 a r = -2 * dedekindPhaseTerm 1 a d r := by
   rw [shiftedGaussDiff_one_left_eq_kroneckerSym, dedekindPhaseTerm]
-  simp only [Nat.cast_one, dedekindSum_one_right, Rat.cast_zero, mul_zero, exp_zero, mul_one]
+  simp only [Nat.cast_one, TauCeti.dedekindSum_one_right, Rat.cast_zero,
+    mul_zero, exp_zero, mul_one]
   by_cases hr2 : 2 ∣ r
   · rw [kroneckerSym_neg_four_left, ite_eq_left hr2]; simp
   · have hodd : Odd r := Int.not_even_iff_odd.mp (even_iff_two_dvd.not.mpr hr2)
@@ -294,16 +296,9 @@ theorem mul_modEq_one_add_mul {c : ℕ} {a d : ℤ} (q : ℤ) (had : a * d ≡ 1
   (Int.modEq_iff_dvd.mpr ⟨-q * d, by ring⟩).trans had
 
 /-- Cusp translation invariance of `GaussSum.dedekindPhaseTerm` for $c > 0$. -/
-theorem dedekindPhaseTerm_add_mul {c : ℕ} (hc : 0 < c) (a d q r : ℤ) :
+theorem dedekindPhaseTerm_add_mul {c : ℕ} (_hc : 0 < c) (a d q r : ℤ) :
     dedekindPhaseTerm c (a + q * (c : ℤ)) d r = dedekindPhaseTerm c a d r := by
-  have hcQ : (c : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hc.ne'
-  have hsum : dedekindSum (a + q * (c : ℤ)) (c : ℤ) = dedekindSum a (c : ℤ) := by
-    rw [dedekindSum_def, dedekindSum_def, Int.natAbs_natCast]
-    refine sum_congr rfl fun k _ ↦ congrArg (Rat.periodicBernoulli 1 ((k : ℚ) / (c : ℚ)) * ·) ?_
-    rw [show ((a + q * (c : ℤ) : ℤ) : ℚ) * (k : ℚ) / (c : ℚ) =
-      (a : ℚ) * (k : ℚ) / (c : ℚ) + ((q * (k : ℤ) : ℤ) : ℚ) by push_cast; field_simp,
-      Rat.periodicBernoulli_add_intCast]
-  rw [dedekindPhaseTerm, dedekindPhaseTerm, hsum]
+  rw [dedekindPhaseTerm, dedekindPhaseTerm, TauCeti.dedekindSum_add_mul_self]
 
 /-- Modular-inverse congruence invariance of `GaussSum.dedekindPhaseTerm` for $c > 0$. -/
 theorem dedekindPhaseTerm_congr_inv {c : ℕ} (hc : 0 < c) (a : ℤ) {d₁ d₂ : ℤ}
@@ -348,17 +343,19 @@ theorem dedekindPhaseTerm_reciprocity {a c : ℕ} (ha : 0 < a) (hc : 0 < c)
             rw [modAddExp_def, modAddExp_def]; congr 1; push_cast; field_simp, ← modAddExp_add]
       exact modAddExp_congr (by positivity) (Int.modEq_iff_dvd.mpr ⟨t * m, by
         linear_combination -(1 - r ^ 2) * hadc + t * (a : ℤ) * (c : ℤ) * hm⟩)
-    have hrec := dedekindSum_reciprocity ha hc hcop
-    have hrecC : (dedekindSum (a : ℤ) (c : ℤ) : ℂ) = (dedekindSum (-(c : ℤ)) (a : ℤ) : ℂ) - 1 / 4 +
-        ((a : ℂ) ^ 2 + (c : ℂ) ^ 2 + 1) / (12 * (a : ℂ) * (c : ℂ)) := by
-      simpa using congrArg (Rat.cast : ℚ → ℂ) (show dedekindSum (a : ℤ) (c : ℤ) =
-        dedekindSum (-(c : ℤ)) (a : ℤ) - 1 / 4 +
+    have hrec := TauCeti.dedekindSum_add_dedekindSum (Nat.cast_pos.mpr ha) (Nat.cast_pos.mpr hc)
+      (Nat.Coprime.isCoprime hcop)
+    have hrecC : (TauCeti.dedekindSum (a : ℤ) (c : ℤ) : ℂ) =
+        (TauCeti.dedekindSum (-(c : ℤ)) (a : ℤ) : ℂ) - 1 / 4 +
+          ((a : ℂ) ^ 2 + (c : ℂ) ^ 2 + 1) / (12 * (a : ℂ) * (c : ℂ)) := by
+      simpa using congrArg (Rat.cast : ℚ → ℂ) (show TauCeti.dedekindSum (a : ℤ) (c : ℤ) =
+        TauCeti.dedekindSum (-(c : ℤ)) (a : ℤ) - 1 / 4 +
           ((a : ℚ) ^ 2 + (c : ℚ) ^ 2 + 1) / (12 * (a : ℚ) * (c : ℚ)) by
-        rw [dedekindSum_neg_left]; linarith)
+        rw [TauCeti.dedekindSum_neg]; push_cast at hrec; linarith)
     have hexp_s : modAddExp (8 * (a : ℤ) * (c : ℤ)) (1 - r ^ 2) *
-        exp (-3 * π * I * (dedekindSum (a : ℤ) (c : ℤ) : ℂ)) =
+        exp (-3 * π * I * (TauCeti.dedekindSum (a : ℤ) (c : ℤ) : ℂ)) =
         modAddExp 8 3 * modAddExp (8 * (a : ℤ) * (c : ℤ)) (-((a : ℤ) ^ 2) - (c : ℤ) ^ 2 - r ^ 2) *
-          exp (-3 * π * I * (dedekindSum (-(c : ℤ)) (a : ℤ) : ℂ)) := by
+          exp (-3 * π * I * (TauCeti.dedekindSum (-(c : ℤ)) (a : ℤ) : ℂ)) := by
       rw [hrecC, modAddExp_def, modAddExp_def, modAddExp_def, ← exp_add, ← exp_add, ← exp_add]
       congr 1; push_cast; field_simp; ring
     rw [dedekindPhaseTerm, dedekindPhaseTerm, hexp_d]

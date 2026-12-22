@@ -4,6 +4,7 @@ public import PaperLib.NumberTheory.ArithmeticFunction.CompletelyMultiplicative
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.Data.Nat.MaxPrimeFac
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
+public import TauCeti.NumberTheory.ArithmeticFunction.Misc
 
 import Mathlib.Data.Nat.Factorization.PrimePow
 import Mathlib.Tactic.IntervalCases
@@ -19,7 +20,7 @@ together with the prime-part integer partition counting function $\kappa(m)$:
    `ArithmeticFunction.sumDistinctPrimeFactors` ($\beta$), complete additivity of $B$ and
    additivity of $\beta$, size bounds $B(n) \le n$, fixed-point characterization
    $B(n) = n \iff n \text{ prime or } n = 4$, composite upper bound $2 B(n) \le n + 4$, and
-   prime-multiplicity bounds $B(n) \le \Omega(n) P^+(n)$ and $2^{\Omega(n)} \le n$.
+   prime-multiplicity bound $B(n) \le \Omega(n) P^+(n)$.
 2. **Prime-part partitions and recurrence**: `ArithmeticFunction.primePartitionCount` ($\kappa(m)$),
    the canonical equivalence `ArithmeticFunction.equivPrimePartition` between
    $\{n \ge 1 : B(n) = m\}$ and partitions of $m$ into prime parts, and the exact recurrence
@@ -40,11 +41,15 @@ together with the prime-part integer partition counting function $\kappa(m)$:
 * `ArithmeticFunction.sumPrimeFactors_le_self`, `ArithmeticFunction.sumPrimeFactors_eq_self_iff`,
   `ArithmeticFunction.sumPrimeFactors_lt_self_of_composite`,
   `ArithmeticFunction.two_mul_sumPrimeFactors_le_add_four`,
-  `ArithmeticFunction.sumPrimeFactors_le_cardFactors_mul_maxPrimeFac`,
-  `ArithmeticFunction.two_pow_cardFactors_le`.
+  `ArithmeticFunction.sumPrimeFactors_le_cardFactors_mul_maxPrimeFac`.
 * `ArithmeticFunction.primePartitionCount`, `ArithmeticFunction.equivPrimePartition`,
   `ArithmeticFunction.card_filter_sumPrimeFactors_eq_primePartitionCount`,
   `ArithmeticFunction.mul_primePartitionCount_eq_sum`.
+
+## References
+
+* Snehal Shekatkar, Tian An Wong, *Shifts of the prime divisor function of Alladi and
+  Erd\H{o}s*, arXiv:1710.10875 (2017) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -322,20 +327,6 @@ theorem sumPrimeFactors_le_cardFactors_mul_maxPrimeFac (n : ℕ) :
     _ = Ω n * n.maxPrimeFac := by
       rw [cardFactors_eq_sum_factorization, Finsupp.sum, Nat.support_factorization]
 
-private lemma two_pow_length_le_prod : ∀ {l : List ℕ}, (∀ p ∈ l, 2 ≤ p) → 2 ^ l.length ≤ l.prod
-  | [], _ => by simp
-  | p :: l, hl => by
-    rw [List.length_cons, _root_.pow_succ', List.prod_cons]
-    exact Nat.mul_le_mul (hl p List.mem_cons_self)
-      (two_pow_length_le_prod fun q hq ↦ hl q (List.mem_cons_of_mem p hq))
-
-/-- Exponential multiplicity bound `2 ^ Ω(n) ≤ n` for every positive integer `n ≥ 1`. -/
-theorem two_pow_cardFactors_le {n : ℕ} (hn : 1 ≤ n) : 2 ^ Ω n ≤ n := by
-  have hn0 : n ≠ 0 := by omega
-  rw [cardFactors_apply]
-  conv_rhs => rw [← Nat.prod_primeFactorsList hn0]
-  exact two_pow_length_le_prod fun p hp ↦ (Nat.prime_of_mem_primeFactorsList hp).two_le
-
 end Unshifted
 
 /-! ### Prime-Part Integer Partitions and Recurrence -/
@@ -405,20 +396,20 @@ $m$ into prime parts. -/
 def equivPrimePartition (m : ℕ) :
     {n : ℕ // 1 ≤ n ∧ sumPrimeFactors n = m} ≃ {P : Nat.Partition m // ∀ p ∈ P.parts, p.Prime} where
   toFun x :=
-    ⟨{ parts := (x.1.primeFactorsList : Multiset ℕ)
+    ⟨{ parts := (x.val.primeFactorsList : Multiset ℕ)
        parts_pos := fun {p} hp ↦
          (Nat.prime_of_mem_primeFactorsList (Multiset.mem_coe.mp hp)).pos
        parts_sum := by
-         rw [Multiset.sum_coe, ← sumPrimeFactors_eq_sum_primeFactorsList, x.2.2] },
+         rw [Multiset.sum_coe, ← sumPrimeFactors_eq_sum_primeFactorsList, x.property.2] },
      fun p hp ↦ Nat.prime_of_mem_primeFactorsList (Multiset.mem_coe.mp hp)⟩
   invFun P :=
-    ⟨P.1.parts.prod, multiset_prod_pos_of_prime P.2,
-     (sumPrimeFactors_multiset_prod P.2).trans P.1.parts_sum⟩
+    ⟨P.val.parts.prod, multiset_prod_pos_of_prime P.property,
+     (sumPrimeFactors_multiset_prod P.property).trans P.val.parts_sum⟩
   left_inv x := Subtype.ext <| by
     dsimp only
     rw [Multiset.prod_coe]
-    exact Nat.prod_primeFactorsList (by have := x.2.1; omega)
-  right_inv P := Subtype.ext <| Nat.Partition.ext <| primeFactorsList_multiset_prod P.2
+    exact Nat.prod_primeFactorsList (by have := x.property.1; omega)
+  right_inv P := Subtype.ext <| Nat.Partition.ext <| primeFactorsList_multiset_prod P.property
 
 private lemma prod_le_two_pow_sum : ∀ l : List ℕ, l.prod ≤ 2 ^ l.sum
   | [] => by simp
@@ -441,10 +432,10 @@ theorem card_filter_sumPrimeFactors_eq_primePartitionCount (m : ℕ) :
       primePartitionCount m := by
   rw [primePartitionCount_def]
   refine Finset.card_bij (fun n hn ↦ (equivPrimePartition m ⟨n,
-    (Finset.mem_Icc.mp (Finset.mem_filter.mp hn).1).1, (Finset.mem_filter.mp hn).2⟩).1)
+    (Finset.mem_Icc.mp (Finset.mem_filter.mp hn).1).1, (Finset.mem_filter.mp hn).2⟩).val)
     (fun n hn ↦ ?_) (fun n₁ hn₁ n₂ hn₂ heq ↦ ?_) (fun P hP ↦ ?_)
   · simp only [Nat.Partition.restricted, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact (equivPrimePartition m _).2
+    exact (equivPrimePartition m _).property
   · have hsub : (equivPrimePartition m ⟨n₁, (Finset.mem_Icc.mp (Finset.mem_filter.mp hn₁).1).1,
         (Finset.mem_filter.mp hn₁).2⟩) =
         (equivPrimePartition m ⟨n₂, (Finset.mem_Icc.mp (Finset.mem_filter.mp hn₂).1).1,
@@ -452,10 +443,11 @@ theorem card_filter_sumPrimeFactors_eq_primePartitionCount (m : ℕ) :
     exact congrArg Subtype.val ((equivPrimePartition m).injective hsub)
   · simp only [Nat.Partition.restricted, Finset.mem_filter, Finset.mem_univ, true_and] at hP
     let x := (equivPrimePartition m).symm ⟨P, hP⟩
-    have hx_le : x.1 ≤ 2 ^ m := by
-      have := sumPrimeFactors_le_two_pow_bound x.2.1
-      rwa [x.2.2] at this
-    refine ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨x.2.1, hx_le⟩, x.2.2⟩, ?_⟩
+    have hx_le : x.val ≤ 2 ^ m := by
+      have := sumPrimeFactors_le_two_pow_bound x.property.1
+      rwa [x.property.2] at this
+    refine ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨x.property.1, hx_le⟩, x.property.2⟩,
+        ?_⟩
     exact congrArg Subtype.val ((equivPrimePartition m).apply_symm_apply ⟨P, hP⟩)
 
 private lemma multiset_sum_le_of_le {s t : Multiset ℕ} (h : s ≤ t) : s.sum ≤ t.sum := by

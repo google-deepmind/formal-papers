@@ -445,7 +445,7 @@ private lemma gramForm_add_left_any (c : ℕ → ℕ → ℂ) (f₁ f₂ g : ℕ
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun n _ ↦ ?_
-  simp [Finsupp.add_apply, star_add, add_mul]
+  simp [add_apply, star_add, add_mul]
 
 private lemma gramForm_sub_left_any (c : ℕ → ℕ → ℂ) (f₁ f₂ g : ℕ →₀ ℂ) :
     gramForm c (f₁ - f₂) g = gramForm c f₁ g - gramForm c f₂ g := by
@@ -464,7 +464,7 @@ private lemma gramForm_smul_left_any (c : ℕ → ℕ → ℂ) (r : ℂ) (f g : 
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun n _ ↦ ?_
-  simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, star_mul']
+  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, star_mul']
   ring
 
 private lemma gramForm_cs_of_cond1' {sk : CountableSkeleton H N} {x : CantorSpace}
@@ -543,7 +543,7 @@ private lemma norm_fiberCentralDual_le' {sk : CountableSkeleton H N} {x : Cantor
         ‖fiberSpanVec sk x f‖ * ‖v‖ ≤ 0 := fun v ↦ by
     refine DenseRange.induction_on (denseRange_fiberDenseSubmodule_subtype sk x) v
       (isClosed_le hcont continuous_const) fun u ↦ ?_
-    obtain ⟨g, hg⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.2
+    obtain ⟨g, hg⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.property
     have hu_eq : (fiberDenseSubmodule sk x).subtypeL u = fiberSpanVec sk x g := by
       ext1; exact hg.symm
     rw [hu_eq, fiberCentralDual_apply_spanVec' hgood h1 f g]
@@ -573,7 +573,7 @@ noncomputable def fiberMatrixOpPre {sk : CountableSkeleton H N} {x : CantorSpace
           (isClosed_eq (fiberCentralDual hgood h1 _).continuous
             ((fiberCentralDual hgood h1 _).continuous.add
               (fiberCentralDual hgood h1 _).continuous)) fun v ↦ ?_
-        obtain ⟨g, hg⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x v.2
+        obtain ⟨g, hg⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x v.property
         have hv_eq : (fiberDenseSubmodule sk x).subtypeL v = fiberSpanVec sk x g := by
           ext1; exact hg.symm
         change (fiberCentralDual hgood h1 _) _ =
@@ -610,7 +610,7 @@ noncomputable def fiberMatrixOpPre {sk : CountableSkeleton H N} {x : CantorSpace
         refine DenseRange.induction_on (denseRange_fiberDenseSubmodule_subtype sk x) w
           (isClosed_eq (fiberCentralDual hgood h1 _).continuous
             (continuous_const.mul (fiberCentralDual hgood h1 _).continuous)) fun v ↦ ?_
-        obtain ⟨g, hg⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x v.2
+        obtain ⟨g, hg⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x v.property
         have hv_eq : (fiberDenseSubmodule sk x).subtypeL v = fiberSpanVec sk x g := by
           ext1; exact hg.symm
         change (fiberCentralDual hgood h1 _) _ = star r * (fiberCentralDual hgood h1 _) _
@@ -893,7 +893,7 @@ lemma denseRange_ratFiberSpanVec (sk : CountableSkeleton H N) (x : CantorSpace) 
     (by linarith)
   obtain ⟨u₀, hu₀⟩ := hu_mem_range
   have hu_mem : (u : lp (fun _ : ℕ ↦ ℂ) 2) ∈ fiberFinSpan sk x := by
-    rw [← hu₀]; exact u₀.2
+    rw [← hu₀]; exact u₀.property
   obtain ⟨f, hf⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x hu_mem
   have hu_eq : u = fiberSpanVec sk x f := by
     ext1; exact hf.symm
@@ -949,7 +949,7 @@ lemma denseRange_ratFiberSpanVec (sk : CountableSkeleton H N) (x : CantorSpace) 
         < (ε / (2 * n * M)) * M := by
           gcongr; linarith [norm_nonneg (fiberSpanVec sk x (Finsupp.single i 1))]
       _ = ε / (2 * n) := by field_simp
-  choose qf hqf using fun i : f.support ↦ hex_i i.1 i.2
+  choose qf hqf using fun i : f.support ↦ hex_i i.val i.property
   classical
   let q : ℕ →₀ ℚ × ℚ := Finsupp.onFinset f.support
     (fun i ↦ if hi : i ∈ f.support then qf ⟨i, hi⟩ else 0) (fun _ h ↦ by
@@ -1348,7 +1348,8 @@ lemma disintOp_norm_le_ae (sk : CountableSkeleton H N) (T : H →L[ℂ] H)
           simp [skSpanVec_def, Finsupp.linearCombination_apply, Finsupp.sum]
         rw [hrg]
         exact fiberDensity_finset_sum_right sk rg.support rg (T (sk.v₀ i))
-      filter_upwards [hleft, ae_all_iff.mpr fun i : rf.support ↦ hr i.1 i.2] with x hxL hxR
+      filter_upwards [hleft, ae_all_iff.mpr fun i : rf.support ↦ hr i.val i.property] with
+        x hxL hxR
       rw [← hxL]
       refine Finset.sum_congr rfl fun i hi ↦ ?_
       rw [← hxR ⟨i, hi⟩, Finset.mul_sum]

@@ -258,13 +258,13 @@ instance instIsUnimodularHeisenberg (R : Type*) [CommRing R] :
     have hZ1 : b.repr (heisenbergZ R) 1 = 0 := by
       rw [← heisenbergBasis_two (R := R), b.repr_self]; simp
     have h0 : b.repr ⁅A, b 0⁆ 0 = 0 := by
-      rw [heisenbergBasis_zero, lie_eq_smul_heisenbergZ, map_smul, Finsupp.smul_apply, hZ0,
+      rw [heisenbergBasis_zero, lie_eq_smul_heisenbergZ, map_smul, smul_apply, hZ0,
         smul_zero]
     have h1 : b.repr ⁅A, b 1⁆ 1 = 0 := by
-      rw [heisenbergBasis_one, lie_eq_smul_heisenbergZ, map_smul, Finsupp.smul_apply, hZ1,
+      rw [heisenbergBasis_one, lie_eq_smul_heisenbergZ, map_smul, smul_apply, hZ1,
         smul_zero]
     have h2 : b.repr ⁅A, b 2⁆ 2 = 0 := by
-      rw [heisenbergBasis_two, lie_heisenbergZ, map_zero, Finsupp.zero_apply]
+      rw [heisenbergBasis_two, lie_heisenbergZ, map_zero, zero_apply]
     simp only [Matrix.diag_apply, LinearMap.toMatrix_apply, LieAlgebra.ad_apply, h0, h1, h2,
       add_zero]
 

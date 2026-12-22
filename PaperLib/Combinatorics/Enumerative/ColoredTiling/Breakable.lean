@@ -40,6 +40,8 @@ infinite-sum (`HasSum` / `tsum`) forms.
 - Arthur T. Benjamin and Jennifer J. Quinn, *Proofs that Really Count*, Dolciani Mathematical
   Expositions, American Mathematical Society (2003), doi:`10.5948/9781614442080`.
 - Louis Comtet, *Advanced Combinatorics*, Springer (1974), doi:`10.1007/978-94-010-2196-8`.
+* Tomislav Došlić, Luka Podrug, *Identities for full-history Horadam sequences*,
+  arXiv:2212.06734 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -601,24 +603,24 @@ theorem coloredTilingCount_add_eq_finite (a : ℕ → ℕ) (n k : ℕ) :
 theorem support_coloredTilingCount_convolution_subset (a : ℕ → ℕ) (n k : ℕ) :
     Function.support
         (fun i : ↥({i : ℕ | 1 ≤ i ∧ 0 < a i} \ {1}) ↦
-          a i.1 * ∑ j ∈ Finset.Icc 1 (i.1 - 1),
+          a i.val * ∑ j ∈ Finset.Icc 1 (i.val - 1),
             coloredTilingCount a ((n : ℤ) - j) *
-              coloredTilingCount a ((k : ℤ) - i.1 + j)) ⊆
-      {i | i.1 ∈ Finset.Icc 2 (n + k)} := by
+              coloredTilingCount a ((k : ℤ) - i.val + j)) ⊆
+      {i | i.val ∈ Finset.Icc 2 (n + k)} := by
   intro i hi
   rw [Function.mem_support] at hi
-  have hi1 : 1 ≤ i.1 := i.2.1.1
-  have hine : i.1 ≠ 1 := i.2.2
-  have hi2 : 2 ≤ i.1 := by omega
-  have hik : i.1 ≤ n + k := by
+  have hi1 : 1 ≤ i.val := i.property.1.1
+  have hine : i.val ≠ 1 := i.property.2
+  have hi2 : 2 ≤ i.val := by omega
+  have hik : i.val ≤ n + k := by
     by_contra hgt
     have hzero :
-        ∑ j ∈ Finset.Icc 1 (i.1 - 1),
+        ∑ j ∈ Finset.Icc 1 (i.val - 1),
             coloredTilingCount a ((n : ℤ) - j) *
-              coloredTilingCount a ((k : ℤ) - i.1 + j) = 0 := by
+              coloredTilingCount a ((k : ℤ) - i.val + j) = 0 := by
       refine Finset.sum_eq_zero fun j _ ↦ ?_
       rcases le_or_gt j n with hjn | hnj
-      · have hlt : (k : ℤ) - (i.1 : ℤ) + (j : ℤ) < 0 := by omega
+      · have hlt : (k : ℤ) - (i.val : ℤ) + (j : ℤ) < 0 := by omega
         rw [coloredTilingCount_of_neg a hlt, mul_zero]
       · have hlt : (n : ℤ) - (j : ℤ) < 0 := by omega
         rw [coloredTilingCount_of_neg a hlt, zero_mul]
@@ -631,9 +633,9 @@ theorem support_coloredTilingCount_convolution_subset (a : ℕ → ℕ) (n k : �
 theorem hasSum_coloredTilingCount_convolution (a : ℕ → ℕ) (n k : ℕ) :
     HasSum
       (fun i : ↥({i : ℕ | 1 ≤ i ∧ 0 < a i} \ {1}) ↦
-        a i.1 * ∑ j ∈ Finset.Icc 1 (i.1 - 1),
+        a i.val * ∑ j ∈ Finset.Icc 1 (i.val - 1),
           coloredTilingCount a ((n : ℤ) - j) *
-            coloredTilingCount a ((k : ℤ) - i.1 + j))
+            coloredTilingCount a ((k : ℤ) - i.val + j))
       (∑ i ∈ (Finset.Icc 2 (n + k)).filter (fun i ↦ 0 < a i),
         a i * ∑ j ∈ Finset.Icc 1 (i - 1),
           coloredTilingCount a ((n : ℤ) - j) * coloredTilingCount a ((k : ℤ) - i + j)) := by
@@ -641,25 +643,25 @@ theorem hasSum_coloredTilingCount_convolution (a : ℕ → ℕ) (n k : ℕ) :
     (Finset.Icc 2 (n + k)).subtype (· ∈ {i : ℕ | 1 ≤ i ∧ 0 < a i} \ {1})
   have hzero :
       ∀ i : ↥({i : ℕ | 1 ≤ i ∧ 0 < a i} \ {1}), i ∉ s →
-        a i.1 * ∑ j ∈ Finset.Icc 1 (i.1 - 1),
+        a i.val * ∑ j ∈ Finset.Icc 1 (i.val - 1),
             coloredTilingCount a ((n : ℤ) - j) *
-              coloredTilingCount a ((k : ℤ) - i.1 + j) = 0 := by
+              coloredTilingCount a ((k : ℤ) - i.val + j) = 0 := by
     intro i hi
     by_contra hne
     have hmem := support_coloredTilingCount_convolution_subset a n k hne
     exact hi (Finset.mem_subtype.mpr hmem)
   have hsum :
       ∑ i ∈ s,
-          a i.1 * ∑ j ∈ Finset.Icc 1 (i.1 - 1),
+          a i.val * ∑ j ∈ Finset.Icc 1 (i.val - 1),
             coloredTilingCount a ((n : ℤ) - j) *
-              coloredTilingCount a ((k : ℤ) - i.1 + j) =
+              coloredTilingCount a ((k : ℤ) - i.val + j) =
         ∑ i ∈ (Finset.Icc 2 (n + k)).filter (fun i ↦ 0 < a i),
           a i * ∑ j ∈ Finset.Icc 1 (i - 1),
             coloredTilingCount a ((n : ℤ) - j) *
               coloredTilingCount a ((k : ℤ) - i + j) := by
-    refine Finset.sum_bij (fun i _ ↦ i.1) ?_ ?_ ?_ ?_
+    refine Finset.sum_bij (fun i _ ↦ i.val) ?_ ?_ ?_ ?_
     · intro i hi
-      exact Finset.mem_filter.mpr ⟨Finset.mem_subtype.mp hi, i.2.1.2⟩
+      exact Finset.mem_filter.mpr ⟨Finset.mem_subtype.mp hi, i.property.1.2⟩
     · intro _ _ _ _ hEq
       exact Subtype.ext hEq
     · intro i hi
@@ -679,9 +681,9 @@ theorem coloredTilingCount_add_eq_tsum (a : ℕ → ℕ) (n k : ℕ) :
     coloredTilingCount a (n + k) =
       coloredTilingCount a n * coloredTilingCount a k +
         ∑' i : ↥({i : ℕ | 1 ≤ i ∧ 0 < a i} \ {1}),
-          a i.1 * ∑ j ∈ Finset.Icc 1 (i.1 - 1),
+          a i.val * ∑ j ∈ Finset.Icc 1 (i.val - 1),
             coloredTilingCount a ((n : ℤ) - j) *
-              coloredTilingCount a ((k : ℤ) - i.1 + j) := by
+              coloredTilingCount a ((k : ℤ) - i.val + j) := by
   rw [(hasSum_coloredTilingCount_convolution a n k).tsum_eq]
   exact coloredTilingCount_add_eq_finite a n k
 

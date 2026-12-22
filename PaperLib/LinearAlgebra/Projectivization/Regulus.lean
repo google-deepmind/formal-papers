@@ -46,6 +46,11 @@ $\mathrm{PG}(2t - 1, F)$ (modeled directly on `Submodule F V` over a field `F` w
   `Projectivization.isRegulus_regulusOfThree`, `Projectivization.eq_regulusOfThree_of_isRegulus`,
   `Projectivization.existsUnique_isRegulus_of_three`,
   `Projectivization.exists_three_mem_of_isRegulus`.
+
+## References
+
+* Jeremy M. Dover, *Nests and nest accessories*, arXiv:2610.05514 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -211,7 +216,7 @@ lemma eq_of_add_eq_of_disjoint {U₁ U₂ : Submodule F V} (h₁₂ : Disjoint U
   have hdiff : ((u₁ - u₁' : U₁) : V) = ((u₂' - u₂ : U₂) : V) := by
     simp only [Submodule.coe_sub]; rw [sub_eq_sub_iff_add_eq_add]; simpa [add_comm] using h
   have h1 : u₁ = u₁' := sub_eq_zero.mp (Subtype.ext (Submodule.disjoint_def.mp h₁₂ _
-    (u₁ - u₁').2 (hdiff ▸ Submodule.coe_mem _)))
+    (u₁ - u₁').property (hdiff ▸ Submodule.coe_mem _)))
   have h2 : u₂ = u₂' := (sub_eq_zero.mp (Subtype.ext (by
     rw [← hdiff, h1, sub_self, Submodule.coe_zero, Submodule.coe_zero]))).symm
   exact ⟨h1, h2⟩
@@ -234,8 +239,8 @@ private noncomputable def directSumEquiv {t : ℕ} {U₁ U₂ : Submodule F V}
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     rintro ⟨u₁, u₂⟩ hu
     have hsum : (u₁ : V) + (u₂ : V) = 0 := hu
-    have hu₁0 : (u₁ : V) = 0 := Submodule.disjoint_def.mp h₁₂ _ u₁.2
-      (eq_neg_of_add_eq_zero_left hsum ▸ U₂.neg_mem u₂.2)
+    have hu₁0 : (u₁ : V) = 0 := Submodule.disjoint_def.mp h₁₂ _ u₁.property
+      (eq_neg_of_add_eq_zero_left hsum ▸ U₂.neg_mem u₂.property)
     exact Prod.ext (Subtype.ext hu₁0) (Subtype.ext (by simpa [hu₁0] using hsum))
   have hsurj : Function.Surjective f := by
     rw [← LinearMap.range_eq_top]
@@ -266,7 +271,7 @@ private noncomputable def projU₃Equiv {t : ℕ} {U₁ U₂ U₃ : Submodule F 
     rintro ⟨v, hv₃⟩ hv0
     have hs := directSumEquiv_symm_add hV h₁ h₂ h₁₂ v
     rw [show (e.symm v).1 = 0 from hv0, Submodule.coe_zero, zero_add] at hs
-    exact Subtype.ext (Submodule.disjoint_def.mp h₂₃ v (hs ▸ (e.symm v).2.2) hv₃)
+    exact Subtype.ext (Submodule.disjoint_def.mp h₂₃ v (hs ▸ (e.symm v).2.property) hv₃)
   LinearEquiv.ofBijective q₁ ⟨hq₁_inj, by
     rw [← LinearMap.range_eq_top]
     exact Submodule.eq_top_of_finrank_eq (by rw [LinearMap.finrank_range_of_inj hq₁_inj, h₃, h₁])⟩
@@ -287,7 +292,8 @@ noncomputable def regulusTransferEquiv {t : ℕ} {U₁ U₂ U₃ : Submodule F V
     have hs := directSumEquiv_symm_add hV h₁ h₂ h₁₂ ((e₃₁.symm u₁ : U₃) : V)
     rw [show (e.symm ((e₃₁.symm u₁ : U₃) : V)).1 = u₁ from e₃₁.apply_symm_apply u₁,
       show (e.symm ((e₃₁.symm u₁ : U₃) : V)).2 = 0 from hu₁, Submodule.coe_zero, add_zero] at hs
-    exact Subtype.ext (Submodule.disjoint_def.mp h₁₃ (u₁ : V) u₁.2 (hs ▸ (e₃₁.symm u₁).2))
+    exact Subtype.ext (Submodule.disjoint_def.mp h₁₃ (u₁ : V) u₁.property (hs ▸
+        (e₃₁.symm u₁).property))
   LinearEquiv.ofBijective g ⟨hg_inj, by
     rw [← LinearMap.range_eq_top]
     exact Submodule.eq_top_of_finrank_eq (by rw [LinearMap.finrank_range_of_inj hg_inj, h₁, h₂])⟩
@@ -304,7 +310,7 @@ lemma add_regulusTransferEquiv_mem {t : ℕ} {U₁ U₂ U₃ : Submodule F V}
   rw [show (e.symm ((e₃₁.symm u₁ : U₃) : V)).1 = u₁ from e₃₁.apply_symm_apply u₁,
     show (e.symm ((e₃₁.symm u₁ : U₃) : V)).2 =
       regulusTransferEquiv hV h₁ h₂ h₃ h₁₂ h₁₃ h₂₃ u₁ from rfl] at hs
-  exact hs ▸ (e₃₁.symm u₁).2
+  exact hs ▸ (e₃₁.symm u₁).property
 
 private lemma eq_regulusTransferEquiv_of_add_mem {t : ℕ} {U₁ U₂ U₃ : Submodule F V}
     (hV : Module.finrank F V = 2 * t) (h₁ : Module.finrank F U₁ = t)
@@ -315,7 +321,7 @@ private lemma eq_regulusTransferEquiv_of_add_mem {t : ℕ} {U₁ U₂ U₃ : Sub
   have hdiff_U₃ : (u₂ : V) - (regulusTransferEquiv hV h₁ h₂ h₃ h₁₂ h₁₃ h₂₃ u₁ : V) ∈ U₃ := by
     convert U₃.sub_mem hmem (add_regulusTransferEquiv_mem hV h₁ h₂ h₃ h₁₂ h₁₃ h₂₃ u₁) using 1; abel
   exact Subtype.ext (sub_eq_zero.mp (Submodule.disjoint_def.mp h₂₃ _
-    (U₂.sub_mem u₂.2 (regulusTransferEquiv hV h₁ h₂ h₃ h₁₂ h₁₃ h₂₃ u₁).2) hdiff_U₃))
+    (U₂.sub_mem u₂.property (regulusTransferEquiv hV h₁ h₂ h₃ h₁₂ h₁₃ h₂₃ u₁).property) hdiff_U₃))
 
 /-- Linear embedding `U₁ →ₗ[F] V` parametrizing `regulusMember U₁ U₂ U₃ c`. -/
 @[expose] noncomputable def regulusLinearMap {t : ℕ} {U₁ U₂ U₃ : Submodule F V}
@@ -344,8 +350,8 @@ private lemma regulusLinearMap_injective {t : ℕ} {U₁ U₂ U₃ : Submodule F
   rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
   intro u₁ hu₁
   have hsum : (u₁ : V) + c • (regulusTransferEquiv hV h₁ h₂ h₃ h₁₂ h₁₃ h₂₃ u₁ : V) = 0 := hu₁
-  exact Subtype.ext (Submodule.disjoint_def.mp h₁₂ _ u₁.2 (eq_neg_of_add_eq_zero_left hsum ▸
-    U₂.neg_mem (U₂.smul_mem c (regulusTransferEquiv hV h₁ h₂ h₃ h₁₂ h₁₃ h₂₃ u₁).2)))
+  exact Subtype.ext (Submodule.disjoint_def.mp h₁₂ _ u₁.property (eq_neg_of_add_eq_zero_left hsum ▸
+    U₂.neg_mem (U₂.smul_mem c (regulusTransferEquiv hV h₁ h₂ h₃ h₁₂ h₁₃ h₂₃ u₁).property)))
 
 /-- `regulusMember U₁ U₂ U₃ c` coincides with the range of `Projectivization.regulusLinearMap`. -/
 theorem regulusMember_eq_range {t : ℕ} {U₁ U₂ U₃ : Submodule F V}
@@ -361,7 +367,7 @@ theorem regulusMember_eq_range {t : ℕ} {U₁ U₂ U₃ : Submodule F V}
       (u₂ := ⟨u₂, hu₂⟩) hu₃
     exact ⟨⟨u₁, hu₁⟩, by simp [regulusLinearMap_apply, ← hEq]⟩
   · rintro ⟨u₁, rfl⟩
-    exact ⟨u₁.1, u₁.2, _, (regulusTransferEquiv hV h₁ h₂ h₃ h₁₂ h₁₃ h₂₃ u₁).2, rfl,
+    exact ⟨u₁.val, u₁.property, _, (regulusTransferEquiv hV h₁ h₂ h₃ h₁₂ h₁₃ h₂₃ u₁).property, rfl,
       add_regulusTransferEquiv_mem hV h₁ h₂ h₃ h₁₂ h₁₃ h₂₃ u₁⟩
 
 private lemma disjoint_regulusMember_mid {t : ℕ} {U₁ U₂ U₃ : Submodule F V}
@@ -375,8 +381,8 @@ private lemma disjoint_regulusMember_mid {t : ℕ} {U₁ U₂ U₃ : Submodule F
   obtain ⟨u₁, rfl⟩ := hv1
   have hu₁_U₂ : (u₁ : V) ∈ U₂ := by
     simpa [regulusLinearMap_apply] using
-      U₂.sub_mem hv2 (U₂.smul_mem c (regulusTransferEquiv hV h₁ h₂ h₃ h₁₂ h₁₃ h₂₃ u₁).2)
-  have hu₁_sub : u₁ = 0 := Subtype.ext (Submodule.disjoint_def.mp h₁₂ _ u₁.2 hu₁_U₂)
+      U₂.sub_mem hv2 (U₂.smul_mem c (regulusTransferEquiv hV h₁ h₂ h₃ h₁₂ h₁₃ h₂₃ u₁).property)
+  have hu₁_sub : u₁ = 0 := Subtype.ext (Submodule.disjoint_def.mp h₁₂ _ u₁.property hu₁_U₂)
   simp [hu₁_sub]
 
 private lemma disjoint_regulusMember_of_ne {t : ℕ} {U₁ U₂ U₃ : Submodule F V}
@@ -457,7 +463,8 @@ lemma finrank_span_regulusTransfer {t : ℕ} {U₁ U₂ U₃ : Submodule F V}
   let φ := regulusTransferEquiv hV h₁ h₂ h₃ h₁₂ h₁₃ h₂₃
   have hnot : (φ u₁ : V) ∉ F ∙ (u₁ : V) := fun hmem ↦ by
     obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hmem
-    have h0 : (φ u₁ : V) = 0 := Submodule.disjoint_def.mp h₁₂ _ (hc ▸ U₁.smul_mem c u₁.2) (φ u₁).2
+    have h0 : (φ u₁ : V) = 0 :=
+        Submodule.disjoint_def.mp h₁₂ _ (hc ▸ U₁.smul_mem c u₁.property) (φ u₁).property
     exact hu₁ (φ.injective (Subtype.ext h0 |>.trans (map_zero φ).symm))
   rw [Submodule.finrank_sup_span_singleton hnot,
     finrank_span_singleton (fun h ↦ hu₁ (Subtype.ext h))]
@@ -606,7 +613,7 @@ lemma not_disjoint_transversalLine_regulusOfThree {t : ℕ} {U₁ U₂ U₃ : Su
   rcases (mem_regulusOfThree_iff U₁ U₂ U₃ W).mp hW with rfl | ⟨c, rfl⟩
   · intro hdisj
     have h0 := Submodule.disjoint_def.mp hdisj (φ u₁ : V)
-      (Submodule.mem_sup_right (Submodule.subset_span rfl)) (φ u₁).2
+      (Submodule.mem_sup_right (Submodule.subset_span rfl)) (φ u₁).property
     exact hu₁ (φ.injective (Subtype.ext h0 |>.trans (map_zero φ).symm))
   · intro hdisj
     have hmemL : (u₁ : V) + c • (φ u₁ : V) ∈ F ∙ (u₁ : V) ⊔ F ∙ (φ u₁ : V) :=
@@ -615,8 +622,8 @@ lemma not_disjoint_transversalLine_regulusOfThree {t : ℕ} {U₁ U₂ U₃ : Su
     have hmemR : (u₁ : V) + c • (φ u₁ : V) ∈ regulusMember U₁ U₂ U₃ c :=
       (regulusMember_eq_range hV h₁ h₂ h₃ h₁₂ h₁₃ h₂₃ c) ▸ LinearMap.mem_range_self _ u₁
     have h0 := Submodule.disjoint_def.mp hdisj _ hmemL hmemR
-    exact hu₁ (Subtype.ext (Submodule.disjoint_def.mp h₁₂ _ u₁.2
-      (eq_neg_of_add_eq_zero_left h0 ▸ U₂.neg_mem (U₂.smul_mem c (φ u₁).2))))
+    exact hu₁ (Subtype.ext (Submodule.disjoint_def.mp h₁₂ _ u₁.property
+      (eq_neg_of_add_eq_zero_left h0 ▸ U₂.neg_mem (U₂.smul_mem c (φ u₁).property))))
 
 /-- **Regulus transversal incidence**: any $2$-subspace meeting three distinct members of
 `regulusOfThree U₁ U₂ U₃` meets every member of `regulusOfThree U₁ U₂ U₃`. -/
@@ -686,7 +693,7 @@ theorem mem_regulusOfThree_of_forall_transversal {t : ℕ} {U₁ U₂ U₃ W : S
     by_cases hu₁ : u₁ = 0
     · subst hu₁; exact Or.inl A.zero_mem
     · obtain ⟨w, hwW, hw0, a, b, hsum⟩ := mem_span_pair_coeffs
-        (htrans u₁.1 u₁.2 (fun h ↦ hu₁ (Subtype.ext h)) (φ u₁).1 (φ u₁).2
+        (htrans u₁.val u₁.property (fun h ↦ hu₁ (Subtype.ext h)) (φ u₁).val (φ u₁).property
           (add_regulusTransferEquiv_mem hV h₁ h₂ h₃ h₁₂ h₁₃ h₂₃ u₁))
       by_cases ha : a = 0
       · subst ha
@@ -727,7 +734,7 @@ theorem mem_regulusOfThree_of_forall_transversal {t : ℕ} {U₁ U₂ U₃ W : S
       rw [h1, h2] at hs; exact hs.symm
     have hT_col : ∀ u₁ : U₁, u₁ ≠ 0 → ∃ c : F, T u₁ = c • u₁ := fun u₁ hu₁ ↦ by
       obtain ⟨w, hwW, hw0, a, b, hsum⟩ := mem_span_pair_coeffs
-        (htrans u₁.1 u₁.2 (fun h ↦ hu₁ (Subtype.ext h)) (φ u₁).1 (φ u₁).2
+        (htrans u₁.val u₁.property (fun h ↦ hu₁ (Subtype.ext h)) (φ u₁).val (φ u₁).property
           (add_regulusTransferEquiv_mem hV h₁ h₂ h₃ h₁₂ h₁₃ h₂₃ u₁))
       have hw_g : (g ⟨w, hwW⟩ : V) + (φ (T (g ⟨w, hwW⟩)) : V) = w :=
         (hW_graph ⟨w, hwW⟩).symm

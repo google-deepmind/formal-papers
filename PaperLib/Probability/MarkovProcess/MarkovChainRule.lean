@@ -37,6 +37,11 @@ divergence chain rules `ProbabilityTheory.klDiv_fullHorizonMeasure_eq_add_sum` a
   `klDiv (fullHorizonMeasure μ₀' κ' N) (fullHorizonMeasure μ₀ κ N)` into the initial-law KL
   divergence plus the sum of expected one-step kernel KL divergences over `Finset.range (N + 1)`,
   together with the shared-initial-law corollary.
+
+## References
+
+* Shenglun Yi, Mattia Zorzi, *Robust fixed-lag smoothing under model perturbations*,
+  arXiv:2210.16802 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

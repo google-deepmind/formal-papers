@@ -40,6 +40,12 @@ matrix product $l(s) = \pi^\top M(s_0) \cdots M(s_{r-1}) \mathbf{1}$.
 - `ProbabilityTheory.hmmFragmentLikelihood_swapBool_one`,
   `ProbabilityTheory.expectedFragmentLikelihood_swapBool_one`: non-vacuity witness evaluations on
   `Bool`.
+
+## References
+
+* Carlos M. Hernandez-Suarez, Osval A. Montesinos-López, *Statistical comparison of Hidden
+  Markov Models via Fragment Analysis*, arXiv:2504.21046 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

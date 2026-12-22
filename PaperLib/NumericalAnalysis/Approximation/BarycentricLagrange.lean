@@ -37,6 +37,11 @@ $s_i = \cos(i\pi / r)$ ($0 \le i \le r$, $r \ge 1$).
 * `Polynomial.Chebyshev.barycentricBasis_clenshawCurtisNode_eq_eval_basis`,
   `Polynomial.Chebyshev.barycentricInterpolate_clenshawCurtisNode_eq_eval_interpolate`:
   exactness of the second barycentric formula with Salzer weights on Chebyshev–Lobatto nodes.
+
+## References
+
+* Robert Hu, Siu Lun Chau, Dino Sejdinovic, Joan Alexis Glaunès, *Giga-scale Kernel Matrix
+  Vector Multiplication on GPU*, arXiv:2202.01085 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,39 +57,38 @@ section NodalPoly
 variable {R : Type*} [CommRing R] {ι : Type*}
 
 /-- The monic nodal polynomial $\ell(X) = \prod_{j \in s} (X - v_j)$ associated with a finite
-index set `s` and node family `v`. -/
+index set `s` and node family `v`, factored directly onto Mathlib's `Lagrange.nodal`. -/
+@[expose]
 noncomputable def nodalPoly (s : Finset ι) (v : ι → R) : R[X] :=
-  ∏ j ∈ s, (Polynomial.X - Polynomial.C (v j))
+  Lagrange.nodal s v
 
 /-- Definitional unfolding of `Lagrange.nodalPoly`. -/
 theorem nodalPoly_def (s : Finset ι) (v : ι → R) :
-    nodalPoly s v = ∏ j ∈ s, (Polynomial.X - Polynomial.C (v j)) := by
-  rfl
+    nodalPoly s v = ∏ j ∈ s, (Polynomial.X - Polynomial.C (v j)) :=
+  Lagrange.nodal_eq s v
 
 /-- Evaluation of `Lagrange.nodalPoly s v` at `t` equals $\prod_{j \in s} (t - v_j)$. -/
 @[simp, grind =]
 theorem eval_nodalPoly (s : Finset ι) (v : ι → R) (t : R) :
-    (nodalPoly s v).eval t = ∏ j ∈ s, (t - v j) := by
-  simp [nodalPoly_def, Polynomial.eval_prod]
+    (nodalPoly s v).eval t = ∏ j ∈ s, (t - v j) :=
+  Lagrange.eval_nodal
 
 /-- The nodal polynomial `Lagrange.nodalPoly s v` is monic. -/
 theorem monic_nodalPoly (s : Finset ι) (v : ι → R) : (nodalPoly s v).Monic :=
-  Polynomial.monic_prod_of_monic s (fun j ↦ Polynomial.X - Polynomial.C (v j))
-    fun j _ ↦ Polynomial.monic_X_sub_C (v j)
+  Lagrange.nodal_monic
 
 /-- Over a nontrivial commutative ring, `Lagrange.nodalPoly s v` has natural degree `s.card`. -/
 @[simp, grind =]
 theorem natDegree_nodalPoly [Nontrivial R] (s : Finset ι) (v : ι → R) :
-    (nodalPoly s v).natDegree = s.card := by
-  simp [nodalPoly_def]
+    (nodalPoly s v).natDegree = s.card :=
+  Lagrange.natDegree_nodal
 
 /-- Over a nontrivial ring without zero divisors, `Lagrange.nodalPoly s v` does not vanish at
 any point `t` distinct from all nodes `v j` (`j ∈ s`). -/
 theorem eval_nodalPoly_ne_zero_of_forall_ne [Nontrivial R] [NoZeroDivisors R]
     {s : Finset ι} {v : ι → R} {t : R} (ht : ∀ j ∈ s, t ≠ v j) :
-    (nodalPoly s v).eval t ≠ 0 := by
-  rw [eval_nodalPoly, Finset.prod_ne_zero_iff]
-  exact fun j hj ↦ sub_ne_zero.mpr (ht j hj)
+    (nodalPoly s v).eval t ≠ 0 :=
+  Lagrange.eval_nodal_not_at_node ht
 
 end NodalPoly
 
@@ -188,23 +192,22 @@ section BarycentricWeights
 
 variable {F : Type*} [Field F] {ι : Type*} [DecidableEq ι]
 
-/-- The true barycentric weight $w_i = \bigl(\prod_{j \in s \setminus \{i\}} (v_i - v_j)\bigr)^{-1}$
-at node index `i` for node set `s` and node values `v`. -/
+/-- The true barycentric weight
+$w_i = \bigl(\prod_{j \in s \setminus \{i\}} (v_i - v_j)\bigr)^{-1}$ at node index `i` for node
+set `s` and node values `v`, factored directly onto Mathlib's `Lagrange.nodalWeight`. -/
+@[expose]
 noncomputable def barycentricWeight (s : Finset ι) (v : ι → F) (i : ι) : F :=
-  (∏ j ∈ s.erase i, (v i - v j))⁻¹
+  Lagrange.nodalWeight s v i
 
 /-- Definitional unfolding of `Lagrange.barycentricWeight`. -/
 theorem barycentricWeight_def (s : Finset ι) (v : ι → F) (i : ι) :
     barycentricWeight s v i = (∏ j ∈ s.erase i, (v i - v j))⁻¹ := by
-  rfl
+  rw [barycentricWeight, Lagrange.nodalWeight, Finset.prod_inv_distrib]
 
 /-- If `v` is injective on `s` and `i ∈ s`, then `Lagrange.barycentricWeight s v i` is nonzero. -/
 theorem barycentricWeight_ne_zero_of_injOn {s : Finset ι} {v : ι → F} {i : ι}
-    (hv : Set.InjOn v s) (hi : i ∈ s) : barycentricWeight s v i ≠ 0 := by
-  rw [barycentricWeight_def]
-  refine inv_ne_zero (Finset.prod_ne_zero_iff.mpr fun j hj ↦ ?_)
-  rcases Finset.mem_erase.mp hj with ⟨hji, hjs⟩
-  exact sub_ne_zero.mpr fun h ↦ hji (hv hjs hi h.symm)
+    (hv : Set.InjOn v s) (hi : i ∈ s) : barycentricWeight s v i ≠ 0 :=
+  Lagrange.nodalWeight_ne_zero hv hi
 
 /-- **First barycentric formula (polynomial form)**: for any node family `v` on `s` and `i ∈ s`,
 `(t - v i) * (Lagrange.basis s v i).eval t = barycentricWeight s v i * (nodalPoly s v).eval t`
@@ -213,11 +216,7 @@ theorem mul_eval_basis_eq_barycentricWeight_mul_nodalPoly {s : Finset ι} {v : �
     (hi : i ∈ s) (t : F) :
     (t - v i) * (Lagrange.basis s v i).eval t =
       barycentricWeight s v i * (nodalPoly s v).eval t := by
-  have hbw : barycentricWeight s v i = Lagrange.nodalWeight s v i := by
-    rw [barycentricWeight_def, Lagrange.nodalWeight, Finset.prod_inv_distrib]
-  have hnodal : nodalPoly s v = Lagrange.nodal s v := by
-    rw [nodalPoly_def, Lagrange.nodal_eq]
-  rw [hbw, hnodal]
+  rw [barycentricWeight, nodalPoly]
   by_cases hti : t = v i
   · subst hti
     rw [sub_self, zero_mul, Lagrange.eval_nodal_at_node hi, mul_zero]
@@ -303,10 +302,10 @@ theorem clenshawCurtisBarycentricWeight_def (r : ℕ) (i : Fin (r + 1)) :
       (-1 : ℝ) ^ (i : ℕ) * (if (i : ℕ) = 0 ∨ (i : ℕ) = r then (1 / 2 : ℝ) else 1) := by
   rfl
 
-private lemma one_sub_X_sq_mul_U_eq_nodalPoly {r : ℕ} (hr : 1 ≤ r) :
+private lemma one_sub_X_sq_mul_U_eq_nodal {r : ℕ} (hr : 1 ≤ r) :
     (1 - Polynomial.X ^ 2) * U ℝ ((r : ℤ) - 1) =
       Polynomial.C (-((2 : ℝ) ^ (r - 1))) *
-        Lagrange.nodalPoly Finset.univ (clenshawCurtisNode r) := by
+        Lagrange.nodal Finset.univ (clenshawCurtisNode r) := by
   have hr0 : r ≠ 0 := Nat.pos_iff_ne_zero.mp hr
   have hrR : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hr0
   have hcast : ((r : ℤ) - 1) = ((r - 1 : ℕ) : ℤ) := by omega
@@ -327,15 +326,15 @@ private lemma one_sub_X_sq_mul_U_eq_nodalPoly {r : ℕ} (hr : 1 ≤ r) :
     rw [Polynomial.degree_mul, hdeg_lhs_fac, hdeg_U]
     norm_cast
     omega
-  have hnodal_monic : (Lagrange.nodalPoly Finset.univ (clenshawCurtisNode r)).Monic :=
-    Lagrange.monic_nodalPoly Finset.univ (clenshawCurtisNode r)
-  have hnodal_deg : (Lagrange.nodalPoly Finset.univ (clenshawCurtisNode r)).degree =
+  have hnodal_monic : (Lagrange.nodal Finset.univ (clenshawCurtisNode r)).Monic :=
+    Lagrange.nodal_monic
+  have hnodal_deg : (Lagrange.nodal Finset.univ (clenshawCurtisNode r)).degree =
       ((r + 1 : ℕ) : WithBot ℕ) := by
-    rw [Polynomial.degree_eq_natDegree hnodal_monic.ne_zero, Lagrange.natDegree_nodalPoly,
+    rw [Polynomial.degree_eq_natDegree hnodal_monic.ne_zero, Lagrange.natDegree_nodal,
       Finset.card_univ, Fintype.card_fin]
   have hc_ne : (-((2 : ℝ) ^ (r - 1))) ≠ 0 := neg_ne_zero.mpr (by positivity)
   have hdeg_rhs : (Polynomial.C (-((2 : ℝ) ^ (r - 1))) *
-      Lagrange.nodalPoly Finset.univ (clenshawCurtisNode r)).degree =
+      Lagrange.nodal Finset.univ (clenshawCurtisNode r)).degree =
       ((r + 1 : ℕ) : WithBot ℕ) := by
     rw [Polynomial.degree_C_mul hc_ne, hnodal_deg]
   have hlc_lhs : ((1 - Polynomial.X ^ 2) * U ℝ ((r : ℤ) - 1)).leadingCoeff =
@@ -343,22 +342,21 @@ private lemma one_sub_X_sq_mul_U_eq_nodalPoly {r : ℕ} (hr : 1 ≤ r) :
     rw [Polynomial.leadingCoeff_mul, hlc_lhs_fac, hlc_U]
     ring
   have hlc_rhs : (Polynomial.C (-((2 : ℝ) ^ (r - 1))) *
-      Lagrange.nodalPoly Finset.univ (clenshawCurtisNode r)).leadingCoeff =
+      Lagrange.nodal Finset.univ (clenshawCurtisNode r)).leadingCoeff =
       -((2 : ℝ) ^ (r - 1)) := by
     rw [Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C, hnodal_monic.leadingCoeff, mul_one]
   refine Polynomial.eq_of_degree_le_of_eval_index_eq Finset.univ
     (injective_clenshawCurtisNode r).injOn ?_ (hdeg_lhs.trans hdeg_rhs.symm)
     (hlc_lhs.trans hlc_rhs.symm) fun j _ ↦ ?_
   · rw [hdeg_lhs, Finset.card_univ, Fintype.card_fin]
-  · have hnodal_zero : (Lagrange.nodalPoly Finset.univ (clenshawCurtisNode r)).eval
-        (clenshawCurtisNode r j) = 0 := by
-      rw [Lagrange.eval_nodalPoly]
-      exact Finset.prod_eq_zero (Finset.mem_univ j) (sub_self _)
+  · have hnodal_zero : (Lagrange.nodal Finset.univ (clenshawCurtisNode r)).eval
+        (clenshawCurtisNode r j) = 0 :=
+      Lagrange.eval_nodal_at_node (Finset.mem_univ j)
     rw [Polynomial.eval_mul, Polynomial.eval_mul, Polynomial.eval_C, hnodal_zero, mul_zero,
       clenshawCurtisNode_eq_cos]
     have hU := U_real_cos (θ := (j : ℝ) * Real.pi / (r : ℝ)) (n := (r : ℤ) - 1)
     rw [show (((r : ℤ) - 1 : ℤ) + 1 : ℝ) * ((j : ℝ) * Real.pi / (r : ℝ)) =
-        ((j.1 : ℤ) : ℝ) * Real.pi by push_cast; field_simp [hrR]; ring,
+        ((j.val : ℤ) : ℝ) * Real.pi by push_cast; field_simp [hrR]; ring,
       Real.sin_int_mul_pi] at hU
     simp only [Polynomial.eval_sub, Polynomial.eval_one, Polynomial.eval_pow,
       Polynomial.eval_X,
@@ -395,24 +393,29 @@ theorem barycentricWeight_clenshawCurtisNode {r : ℕ} (hr : 1 ≤ r) (i : Fin (
         linear_combination -(Real.sin_sq_add_cos_sq θ)]
     linear_combination Real.sin θ * hU
   have hnodal_eval : -((2 : ℝ) ^ (r - 1)) *
-      (Lagrange.nodalPoly Finset.univ (clenshawCurtisNode r)).eval (Real.cos θ) =
+      (Lagrange.nodal Finset.univ (clenshawCurtisNode r)).eval (Real.cos θ) =
       Real.sin θ := by
-    have hpoly := congr_arg (Polynomial.eval (Real.cos θ)) (one_sub_X_sq_mul_U_eq_nodalPoly hr)
+    have hpoly := congr_arg (Polynomial.eval (Real.cos θ)) (one_sub_X_sq_mul_U_eq_nodal hr)
     simp only [Polynomial.eval_mul, Polynomial.eval_C, hP_eval, hsin_rθ, one_mul] at hpoly
     exact hpoly.symm
   have hnodal_ne :
-      (Lagrange.nodalPoly Finset.univ (clenshawCurtisNode r)).eval (Real.cos θ) ≠ 0 := by
+      (Lagrange.nodal Finset.univ (clenshawCurtisNode r)).eval (Real.cos θ) ≠ 0 := by
     intro hzero
     rw [hzero, mul_zero] at hnodal_eval
     exact hsin_θ_ne hnodal_eval.symm
-  have h1 := Lagrange.mul_eval_basis_eq_barycentricWeight_mul_nodalPoly
-    (v := clenshawCurtisNode r) (Finset.mem_univ i) (Real.cos θ)
+  have h1 : (Real.cos θ - clenshawCurtisNode r i) *
+        (Lagrange.basis Finset.univ (clenshawCurtisNode r) i).eval (Real.cos θ) =
+      Lagrange.barycentricWeight Finset.univ (clenshawCurtisNode r) i *
+        (Lagrange.nodal Finset.univ (clenshawCurtisNode r)).eval (Real.cos θ) := by
+    simpa [Lagrange.nodalPoly] using
+      Lagrange.mul_eval_basis_eq_barycentricWeight_mul_nodalPoly
+        (v := clenshawCurtisNode r) (Finset.mem_univ i) (Real.cos θ)
   have h2 := mul_eval_basis_clenshawCurtisNode_cos hr i θ
   rw [hsin_rθ, mul_one] at h2
   have hcomb : Lagrange.barycentricWeight Finset.univ (clenshawCurtisNode r) i *
-      (Lagrange.nodalPoly Finset.univ (clenshawCurtisNode r)).eval (Real.cos θ) =
+      (Lagrange.nodal Finset.univ (clenshawCurtisNode r)).eval (Real.cos θ) =
       (((2 : ℝ) ^ (r - 1) / (r : ℝ)) * clenshawCurtisBarycentricWeight r i) *
-        (Lagrange.nodalPoly Finset.univ (clenshawCurtisNode r)).eval (Real.cos θ) := by
+        (Lagrange.nodal Finset.univ (clenshawCurtisNode r)).eval (Real.cos θ) := by
     rw [← h1, h2, ← hnodal_eval, clenshawCurtisBarycentricWeight_def]
     ring
   exact mul_right_cancel₀ hnodal_ne hcomb

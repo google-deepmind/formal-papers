@@ -50,9 +50,16 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   `FourAlgebra.isNilpThree_heisenbergAlg`, `FourAlgebra.isMetabelianAlg_heisenbergAlg`,
   `FourAlgebra.isFourAlgebra_heisenbergAlg`, `FourAlgebra.finrank_heisenbergAlg`,
   `FourAlgebra.exists_mul_ne_zero_heisenbergAlg_rat`.
+
+## References
+
+* G. Militaru, *Crossed products of 4-algebras. Applications*, arXiv:2204.09474 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
+
+open scoped NonUnitalAlgEquiv
 
 namespace FourAlgebra
 

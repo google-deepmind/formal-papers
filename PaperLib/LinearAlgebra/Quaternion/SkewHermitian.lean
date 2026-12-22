@@ -55,6 +55,12 @@ unitary normal form $U^* A U = H + \mathrm{diag}(s\,\mathbf{i})$ with $H$ Hermit
 * `Matrix.exists_skewHermitian_nondiag_quat_fin_two`,
   `Matrix.exists_not_skewHermitian_quat_fin_two`: concrete non-vacuity and sharpness witnesses on
   `Fin 2`.
+
+## References
+
+* Nassim Athmouni, Nejib Brahmia, Tarek Fajraoui, Fehmi Mabrouk, *Operator-Norm Transfer and
+  Cohomological Rigidity for Quaternionic Quasi-Lie Structures with Application to Sliding Mode
+  $β$-Exponential Stability*, arXiv:2605.28385 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -201,16 +207,16 @@ end QuadraticForms
 /-! ### Private unitary and block-lifting helpers -/
 
 private theorem conjTranspose_mul_self_of_unitary {n : Type*} [Fintype n] [DecidableEq n]
-    (U : unitary (Matrix n n ℍ[ℝ])) : U.1ᴴ * U.1 = 1 := by
-  simpa [Matrix.star_eq_conjTranspose] using U.2.1
+    (U : unitary (Matrix n n ℍ[ℝ])) : U.valᴴ * U.val = 1 := by
+  simpa [Matrix.star_eq_conjTranspose] using U.property.1
 
 private theorem mul_conjTranspose_self_of_unitary {n : Type*} [Fintype n] [DecidableEq n]
-    (U : unitary (Matrix n n ℍ[ℝ])) : U.1 * U.1ᴴ = 1 := by
-  simpa [Matrix.star_eq_conjTranspose] using U.2.2
+    (U : unitary (Matrix n n ℍ[ℝ])) : U.val * U.valᴴ = 1 := by
+  simpa [Matrix.star_eq_conjTranspose] using U.property.2
 
 private theorem exists_quatUnitary_mulVec_single {n : Type*} [Fintype n] [DecidableEq n]
     (i : n) {v : n → ℍ[ℝ]} (hv : star v ⬝ᵥ v = 1) :
-    ∃ U : unitary (Matrix n n ℍ[ℝ]), U.1 *ᵥ Pi.single i 1 = v := by
+    ∃ U : unitary (Matrix n n ℍ[ℝ]), U.val *ᵥ Pi.single i 1 = v := by
   let x : PiLp 2 (fun _ : n ↦ ℍ[ℝ]) := WithLp.toLp 2 v
   have hxsq : ‖x‖ ^ 2 = 1 := by
     have h := TauCeti.star_dotProduct_self_ofLp x
@@ -364,15 +370,15 @@ theorem exists_nonneg_imI_eigenpair_of_conjTranspose_eq_neg {n : Type*} [Fintype
 private theorem exists_quatUnitary_conjTranspose_mul_mul_eq_diagImI_fin :
     ∀ {k : ℕ} {S : Matrix (Fin k) (Fin k) ℍ[ℝ]}, Sᴴ = -S →
       ∃ (U : unitary (Matrix (Fin k) (Fin k) ℍ[ℝ])) (s : Fin k → ℝ),
-        (∀ i, 0 ≤ s i) ∧ U.1ᴴ * S * U.1 = diagImI s
+        (∀ i, 0 ≤ s i) ∧ U.valᴴ * S * U.val = diagImI s
   | 0, _, _ => by
       refine ⟨1, Fin.elim0, fun i ↦ Fin.elim0 i, Matrix.ext fun i _ ↦ Fin.elim0 i⟩
   | k + 1, S, hS => by
       obtain ⟨s₀, v, hs₀, hv, hSv⟩ := exists_nonneg_imI_eigenpair_of_conjTranspose_eq_neg hS
       obtain ⟨U₁, hU₁⟩ := exists_quatUnitary_mulVec_single (0 : Fin (k + 1)) hv
       let e₀ : Fin (k + 1) → ℍ[ℝ] := Pi.single 0 1
-      let S₁ : Matrix (Fin (k + 1)) (Fin (k + 1)) ℍ[ℝ] := U₁.1ᴴ * S * U₁.1
-      have hS₁ : S₁ᴴ = -S₁ := conjTranspose_mul_mul_eq_neg_of_conjTranspose_eq_neg hS U₁.1
+      let S₁ : Matrix (Fin (k + 1)) (Fin (k + 1)) ℍ[ℝ] := U₁.valᴴ * S * U₁.val
+      have hS₁ : S₁ᴴ = -S₁ := conjTranspose_mul_mul_eq_neg_of_conjTranspose_eq_neg hS U₁.val
       have hS₁0 : S₁ *ᵥ e₀ = fun i ↦ e₀ i * (⟨0, s₀, 0, 0⟩ : ℍ[ℝ]) := by
         have hmul_r : ∀ (A : Matrix (Fin (k + 1)) (Fin (k + 1)) ℍ[ℝ])
             (x : Fin (k + 1) → ℍ[ℝ]) (q : ℍ[ℝ]),
@@ -380,11 +386,11 @@ private theorem exists_quatUnitary_conjTranspose_mul_mul_eq_diagImI_fin :
           funext i
           simp only [Matrix.mulVec, dotProduct, Finset.sum_mul, mul_assoc]
         calc
-          S₁ *ᵥ e₀ = U₁.1ᴴ *ᵥ (S *ᵥ (U₁.1 *ᵥ e₀)) := by
+          S₁ *ᵥ e₀ = U₁.valᴴ *ᵥ (S *ᵥ (U₁.val *ᵥ e₀)) := by
             simp only [S₁, Matrix.mul_assoc, Matrix.mulVec_mulVec]
-          _ = U₁.1ᴴ *ᵥ (fun i ↦ v i * (⟨0, s₀, 0, 0⟩ : ℍ[ℝ])) := by rw [hU₁, hSv]
-          _ = fun i ↦ (U₁.1ᴴ *ᵥ v) i * (⟨0, s₀, 0, 0⟩ : ℍ[ℝ]) := hmul_r _ _ _
-          _ = fun i ↦ (U₁.1ᴴ *ᵥ (U₁.1 *ᵥ e₀)) i * (⟨0, s₀, 0, 0⟩ : ℍ[ℝ]) := by
+          _ = U₁.valᴴ *ᵥ (fun i ↦ v i * (⟨0, s₀, 0, 0⟩ : ℍ[ℝ])) := by rw [hU₁, hSv]
+          _ = fun i ↦ (U₁.valᴴ *ᵥ v) i * (⟨0, s₀, 0, 0⟩ : ℍ[ℝ]) := hmul_r _ _ _
+          _ = fun i ↦ (U₁.valᴴ *ᵥ (U₁.val *ᵥ e₀)) i * (⟨0, s₀, 0, 0⟩ : ℍ[ℝ]) := by
             rw [← hU₁]
           _ = fun i ↦ e₀ i * (⟨0, s₀, 0, 0⟩ : ℍ[ℝ]) := by
             rw [Matrix.mulVec_mulVec, conjTranspose_mul_self_of_unitary U₁, Matrix.one_mulVec]
@@ -415,11 +421,11 @@ private theorem exists_quatUnitary_conjTranspose_mul_mul_eq_diagImI_fin :
       obtain ⟨U', s', hs', hU'⟩ :=
         exists_quatUnitary_conjTranspose_mul_mul_eq_diagImI_fin hS'
       let L : unitary (Matrix (Fin (k + 1)) (Fin (k + 1)) ℍ[ℝ]) :=
-        ⟨liftFinSucc U'.1, liftFinSucc_mem_unitary U'.2⟩
+        ⟨liftFinSucc U'.val, liftFinSucc_mem_unitary U'.property⟩
       refine ⟨U₁ * L, Fin.cons s₀ s', ?_, ?_⟩
       · intro i
         exact Fin.cases hs₀ hs' i
-      · have hconj : (U₁ * L).1ᴴ * S * (U₁ * L).1 = L.1ᴴ * S₁ * L.1 := by
+      · have hconj : (U₁ * L).valᴴ * S * (U₁ * L).val = L.valᴴ * S₁ * L.val := by
           simp only [Submonoid.coe_mul, Matrix.conjTranspose_mul, S₁, Matrix.mul_assoc]
         rw [hconj]
         refine Matrix.ext fun i j ↦ ?_
@@ -442,7 +448,7 @@ such that $U^* S U = \mathrm{diag}(s\,\mathbf{i})$. -/
 theorem exists_quatUnitary_conjTranspose_mul_mul_eq_diagImI {n : Type*} [Fintype n] [DecidableEq n]
     {S : Matrix n n ℍ[ℝ]} (hS : Sᴴ = -S) :
     ∃ (U : unitary (Matrix n n ℍ[ℝ])) (s : n → ℝ),
-      (∀ i, 0 ≤ s i) ∧ U.1ᴴ * S * U.1 = diagImI s := by
+      (∀ i, 0 ≤ s i) ∧ U.valᴴ * S * U.val = diagImI s := by
   let e : n ≃ Fin (Fintype.card n) := Fintype.equivFin n
   let Sfin : Matrix (Fin (Fintype.card n)) (Fin (Fintype.card n)) ℍ[ℝ] := Matrix.reindex e e S
   have hSfin : Sfinᴴ = -Sfin := by
@@ -451,15 +457,16 @@ theorem exists_quatUnitary_conjTranspose_mul_mul_eq_diagImI {n : Type*} [Fintype
     rfl
   obtain ⟨Ufin, sfin, hsfin, hdiag⟩ :=
     exists_quatUnitary_conjTranspose_mul_mul_eq_diagImI_fin hSfin
-  refine ⟨⟨Matrix.reindex e.symm e.symm Ufin.1, reindex_mem_unitary e.symm Ufin.2⟩, sfin ∘ e,
+  refine ⟨⟨Matrix.reindex e.symm e.symm Ufin.val, reindex_mem_unitary e.symm Ufin.property⟩, sfin
+      ∘ e,
     fun i ↦ hsfin (e i), ?_⟩
-  have hmul : (Matrix.reindex e.symm e.symm Ufin.1)ᴴ * S * Matrix.reindex e.symm e.symm Ufin.1 =
-      Matrix.reindex e.symm e.symm (Ufin.1ᴴ * Sfin * Ufin.1) := by
+  have hmul : (Matrix.reindex e.symm e.symm Ufin.val)ᴴ * S * Matrix.reindex e.symm e.symm Ufin.val =
+      Matrix.reindex e.symm e.symm (Ufin.valᴴ * Sfin * Ufin.val) := by
     rw [Matrix.reindex_apply, Matrix.conjTranspose_submatrix, Matrix.reindex_apply]
     have hS' : S = Sfin.submatrix e e := Matrix.ext fun i j ↦ by simp [Sfin]
     conv_lhs => rw [hS']
-    change (Ufin.1ᴴ.submatrix e e * Sfin.submatrix e e) * Ufin.1.submatrix e e =
-      (Ufin.1ᴴ * Sfin * Ufin.1).submatrix e e
+    change (Ufin.valᴴ.submatrix e e * Sfin.submatrix e e) * Ufin.val.submatrix e e =
+      (Ufin.valᴴ * Sfin * Ufin.val).submatrix e e
     rw [Matrix.submatrix_mul_equiv _ _ _ e, Matrix.submatrix_mul_equiv _ _ _ e]
   rw [hmul, hdiag, Matrix.reindex_apply]
   refine Matrix.ext fun i j ↦ ?_
@@ -476,14 +483,14 @@ such that $S = U\,\mathrm{diag}(s\,\mathbf{i})\,U^*$. -/
 theorem exists_quatUnitary_mul_diagImI_mul_conjTranspose {n : Type*} [Fintype n] [DecidableEq n]
     {S : Matrix n n ℍ[ℝ]} (hS : Sᴴ = -S) :
     ∃ (U : unitary (Matrix n n ℍ[ℝ])) (s : n → ℝ),
-      (∀ i, 0 ≤ s i) ∧ S = U.1 * diagImI s * U.1ᴴ := by
+      (∀ i, 0 ≤ s i) ∧ S = U.val * diagImI s * U.valᴴ := by
   obtain ⟨U, s, hs, hU⟩ := exists_quatUnitary_conjTranspose_mul_mul_eq_diagImI hS
   refine ⟨U, s, hs, ?_⟩
   calc
-    S = (U.1 * U.1ᴴ) * S * (U.1 * U.1ᴴ) := by
+    S = (U.val * U.valᴴ) * S * (U.val * U.valᴴ) := by
       rw [mul_conjTranspose_self_of_unitary U, Matrix.one_mul, Matrix.mul_one]
-    _ = U.1 * (U.1ᴴ * S * U.1) * U.1ᴴ := by simp only [Matrix.mul_assoc]
-    _ = U.1 * diagImI s * U.1ᴴ := by rw [hU]
+    _ = U.val * (U.valᴴ * S * U.val) * U.valᴴ := by simp only [Matrix.mul_assoc]
+    _ = U.val * diagImI s * U.valᴴ := by rw [hU]
 
 end SkewHermitianSpectral
 
@@ -499,7 +506,7 @@ $U^* A U = H + \mathrm{diag}(s\,\mathbf{i})$. -/
 theorem exists_quatUnitary_hermitian_add_diagImI {n : Type*} [Fintype n] [DecidableEq n]
     (A : Matrix n n ℍ[ℝ]) :
     ∃ (U : unitary (Matrix n n ℍ[ℝ])) (H : Matrix n n ℍ[ℝ]) (s : n → ℝ),
-      H.IsHermitian ∧ (∀ i, 0 ≤ s i) ∧ U.1ᴴ * A * U.1 = H + diagImI s := by
+      H.IsHermitian ∧ (∀ i, 0 ≤ s i) ∧ U.valᴴ * A * U.val = H + diagImI s := by
   let H₀ : Matrix n n ℍ[ℝ] := ((2 : ℝ)⁻¹ : ℝ) • (A + Aᴴ)
   let S₀ : Matrix n n ℍ[ℝ] := ((2 : ℝ)⁻¹ : ℝ) • (A - Aᴴ)
   have hH₀ : H₀.IsHermitian := by
@@ -512,7 +519,7 @@ theorem exists_quatUnitary_hermitian_add_diagImI {n : Type*} [Fintype n] [Decida
     refine Matrix.ext fun i j ↦ ?_
     ext <;> simp [H₀, S₀, Matrix.conjTranspose_apply] <;> ring
   obtain ⟨U, s, hs, hU⟩ := exists_quatUnitary_conjTranspose_mul_mul_eq_diagImI hS₀
-  refine ⟨U, U.1ᴴ * H₀ * U.1, s, isHermitian_conjTranspose_mul_mul U.1 hH₀, hs, ?_⟩
+  refine ⟨U, U.valᴴ * H₀ * U.val, s, isHermitian_conjTranspose_mul_mul U.val hH₀, hs, ?_⟩
   rw [hsplit, Matrix.mul_add, Matrix.add_mul, hU]
 
 end CartesianNormalForm
@@ -526,7 +533,7 @@ skew-Hermitian matrix admitting a quaternionic unitary diagonalization into `Mat
 theorem exists_skewHermitian_nondiag_quat_fin_two :
     ∃ (S : Matrix (Fin 2) (Fin 2) ℍ[ℝ])
       (U : unitary (Matrix (Fin 2) (Fin 2) ℍ[ℝ])) (s : Fin 2 → ℝ),
-      Sᴴ = -S ∧ S 0 1 ≠ 0 ∧ (∀ i, 0 ≤ s i) ∧ S = U.1 * diagImI s * U.1ᴴ := by
+      Sᴴ = -S ∧ S 0 1 ≠ 0 ∧ (∀ i, 0 ≤ s i) ∧ S = U.val * diagImI s * U.valᴴ := by
   let iQ : ℍ[ℝ] := ⟨0, 1, 0, 0⟩
   let jQ : ℍ[ℝ] := ⟨0, 0, 1, 0⟩
   let S : Matrix (Fin 2) (Fin 2) ℍ[ℝ] := Matrix.of fun a b ↦
@@ -547,7 +554,7 @@ theorem exists_not_skewHermitian_quat_fin_two :
     ∃ A : Matrix (Fin 2) (Fin 2) ℍ[ℝ],
       Aᴴ ≠ -A ∧
       ∀ (U : unitary (Matrix (Fin 2) (Fin 2) ℍ[ℝ])) (s : Fin 2 → ℝ),
-        A ≠ U.1 * diagImI s * U.1ᴴ := by
+        A ≠ U.val * diagImI s * U.valᴴ := by
   let A : Matrix (Fin 2) (Fin 2) ℍ[ℝ] := 1
   have hnotS : Aᴴ ≠ -A := by
     intro hS
@@ -556,7 +563,7 @@ theorem exists_not_skewHermitian_quat_fin_two :
     linarith
   refine ⟨A, hnotS, fun U s hEq ↦ hnotS ?_⟩
   rw [hEq]
-  have hskew : (U.1 * diagImI s * U.1ᴴ)ᴴ = -(U.1 * diagImI s * U.1ᴴ) := by
+  have hskew : (U.val * diagImI s * U.valᴴ)ᴴ = -(U.val * diagImI s * U.valᴴ) := by
     simp only [Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose, conjTranspose_diagImI,
       Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc]
   exact hskew

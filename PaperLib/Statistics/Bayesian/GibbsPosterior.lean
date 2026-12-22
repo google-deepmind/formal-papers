@@ -588,7 +588,7 @@ theorem densityHellingerSq_weightedGibbsDensity_eq {ψ₀ : Measure Θ} {A Φ Φ
   have hc_nn : 0 ≤ √(Zhat / Z) * Real.exp ((Φhat θ - Φ θ) / 2) := by positivity
   have h_ratio : weightedGibbsDensity ψ₀ A Φ θ =
       (√(Zhat / Z) * Real.exp ((Φhat θ - Φ θ) / 2)) ^ 2 * weightedGibbsDensity ψ₀ A Φhat θ := by
-    rw [mul_pow, Real.sq_sqrt (div_nonneg hZhat.le hZ.le), ← Real.exp_nat_mul,
+    rw [mul_pow, Real.sq_sqrt (div_nonneg hZhat.le hZ.le), ← Real.exp_natCast_mul,
       show (2 : ℕ) * ((Φhat θ - Φ θ) / 2) = Φhat θ - Φ θ by ring,
       weightedGibbsDensity_apply, weightedGibbsDensity_apply,
       weightedGibbsLikelihood_apply, weightedGibbsLikelihood_apply]
@@ -664,7 +664,7 @@ theorem abs_densityHellingerSq_sub_gibbsLinearizedHellingerSq_le
     have hsq := pow_le_pow_left₀ (abs_nonneg _) h_abs 2
     rw [sq_abs] at hsq; refine hsq.trans_eq ?_
     have hexp2 : Real.exp (|Φhat θ - Φ θ| / 2) ^ 2 = Real.exp |Φhat θ - Φ θ| := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     calc ((c / 8) * (Φhat θ - Φ θ) ^ 2 * Real.exp (|Φhat θ - Φ θ| / 2) * w θ) ^ 2
         = (c ^ 2 / 64) * (Φhat θ - Φ θ) ^ 4 * Real.exp (|Φhat θ - Φ θ| / 2) ^ 2 * w θ ^ 2 := by ring
       _ = (c ^ 2 / 64) * ((Φhat θ - Φ θ) ^ 4 * Real.exp |Φhat θ - Φ θ| * fhat θ) := by
@@ -814,7 +814,7 @@ theorem sqrt_densityHellingerSq_weightedGibbsDensity_le
       fun θ ↦ (1 / √Z - 1 / √Zhat) ^ 2 * weightedGibbsLikelihood A Φhat θ := by
     filter_upwards [hA_nn] with θ (hAθ : 0 ≤ A θ)
     dsimp [T₂]
-    rw [weightedGibbsLikelihood_apply, mul_pow, mul_pow, Real.sq_sqrt hAθ, ← Real.exp_nat_mul,
+    rw [weightedGibbsLikelihood_apply, mul_pow, mul_pow, Real.sq_sqrt hAθ, ← Real.exp_natCast_mul,
       show (2 : ℕ) * (-Φhat θ / 2) = -Φhat θ by ring, mul_assoc]
   have hT₂_int : Integrable (fun θ ↦ T₂ θ ^ 2) ψ₀ := (hLhat.const_mul _).congr hT₂_eq.symm
   have hT₂_sqrt : √(∫ θ, T₂ θ ^ 2 ∂ψ₀) ≤
@@ -845,7 +845,7 @@ theorem sqrt_densityHellingerSq_weightedGibbsDensity_le
         √(weightedGibbsDensity ψ₀ A Φhat θ)) ^ 2) =ᵐ[ψ₀] fun θ ↦ (T₁ θ + T₂ θ) ^ 2 := by
     filter_upwards [hA_nn] with θ (hAθ : 0 ≤ A θ)
     have hexp_half : ∀ x : ℝ, √(Real.exp (-x)) = Real.exp (-x / 2) := fun x ↦ by
-      rw [← Real.sqrt_sq (Real.exp_nonneg (-x / 2)), ← Real.exp_nat_mul]; congr 2; ring
+      rw [← Real.sqrt_sq (Real.exp_nonneg (-x / 2)), ← Real.exp_natCast_mul]; congr 2; ring
     have hf1 : √(weightedGibbsDensity ψ₀ A Φ θ) =
         (1 / √Z) * √(A θ) * Real.exp (-Φ θ / 2) := by
       rw [weightedGibbsDensity_apply, weightedGibbsLikelihood_apply,

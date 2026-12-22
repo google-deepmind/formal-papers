@@ -74,6 +74,11 @@ $$\partial_t^2 u(t, x) - \mathrm{div}\bigl(K(x)\,\nabla u(t, x)\bigr) = F(t, x).
 - `VariableWave.waveEnergy_add_forcing_eq`, `VariableWave.waveEnergy_eq_initial`
 - `VariableWave.timeAntideriv`, `VariableWave.isClassicalWaveSolution_timeAntideriv`,
   `VariableWave.waveEnergy_timeAntideriv_eq`
+
+## References
+
+* Ryo Ikehata, *Local energy decay for 2-D wave equations with variable coefficients*,
+  arXiv:2509.13640 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

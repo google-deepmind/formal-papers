@@ -52,6 +52,12 @@ $(\iota \to \mathrm{Bool}) \to \mathbb{C}$.
   `BooleanFunction.hasCubeImaginaryPowerBound_two_of_one_lt`,
   `BooleanFunction.hasCubeImaginaryPowerBound_two`,
   `BooleanFunction.not_hasCubeImaginaryPowerBound_of_le_one`.
+
+## References
+
+* Komla Domelevo, Polona Durcik, Valentia Fragkiadaki, Ohad Klein, Diogo Oliveira e Silva, et
+  al., *Dimension-free estimates for low degree functions on the Hamming cube*, arXiv:2401.07699
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -563,7 +569,7 @@ lemma cubeHeatOpC_def (t : ℝ) (f : Ω[ι] → ℂ) :
 /-- Spectral multiplier formula $\widehat{e^{-t\Delta} f}(S) = e^{-t|S|}\,\widehat{f}(S)$. -/
 @[simp, grind =] theorem fourierCoeffC_cubeHeatOpC (t : ℝ) (f : Ω[ι] → ℂ) (S : Finset ι) :
     fourierCoeffC (cubeHeatOpC t f) S = (Real.exp (-t * (S.card : ℝ)) : ℂ) * fourierCoeffC f S := by
-  rw [cubeHeatOpC_def, fourierCoeffC_complexNoiseOp, ← Complex.ofReal_pow, ← Real.exp_nat_mul]
+  rw [cubeHeatOpC_def, fourierCoeffC_complexNoiseOp, ← Complex.ofReal_pow, ← Real.exp_natCast_mul]
   ring_nf
 
 @[simp, grind =] lemma cubeHeatOpC_zero (f : Ω[ι] → ℂ) : cubeHeatOpC 0 f = f := by
@@ -622,7 +628,8 @@ private lemma hasSum_cubeHeatOpC_neg_aux (t : ℝ) (f : Ω[ι] → ℂ) (x : Ω[
         cubeHeatOpC (-t) f x := by
     rw [cubeHeatOpC_def, neg_neg, complexNoiseOp_def]
     refine Finset.sum_congr rfl fun S _ ↦ ?_
-    rw [← Complex.ofReal_pow, ← Real.exp_nat_mul, show (S.card : ℝ) * t = t * (S.card : ℝ) by ring,
+    rw [← Complex.ofReal_pow, ← Real.exp_natCast_mul, show (S.card : ℝ) * t =
+        t * (S.card : ℝ) by ring,
       Complex.ofReal_exp, Complex.ofReal_mul, Complex.ofReal_natCast]; ring
   exact hval ▸ hasSum_sum hsum_S
 

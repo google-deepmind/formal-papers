@@ -46,6 +46,12 @@ $(M_{*,\mathrm{sa}})^* \cong M_{\mathrm{sa}}$.
   `VonNeumannAlgebra.existsUnique_isSelfAdjoint_eq_re_apply_of_strongDual_selfAdjointPredual`:
   Sakai's predual-dual isometric isomorphism $(M_*)^* \simeq_{\mathbb{C}} M$ and its real
   self-adjoint counterpart $(M_{*,\mathrm{sa}})^* \cong M_{\mathrm{sa}}$.
+
+## References
+
+* Eduard Emelyanov, Nazife Erkursun-Ozcan, Svetlana Gorokhova, *Collective order boundedness of
+  sets of operators between ordered vector spaces*, arXiv:2410.17030 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -88,25 +94,30 @@ theorem toStrongDual_injective :
 noncomputable instance instZero : Zero (Predual M) := ⟨⟨0, M.predualSubmodule.zero_mem⟩⟩
 
 noncomputable instance instAdd : Add (Predual M) :=
-  ⟨fun f g ↦ ⟨f.toStrongDual + g.toStrongDual, M.predualSubmodule.add_mem f.2 g.2⟩⟩
+  ⟨fun f g ↦ ⟨f.toStrongDual +
+      g.toStrongDual, M.predualSubmodule.add_mem f.isUltraweakContinuous g.isUltraweakContinuous⟩⟩
 
 noncomputable instance instNeg : Neg (Predual M) :=
-  ⟨fun f ↦ ⟨-f.toStrongDual, M.predualSubmodule.neg_mem f.2⟩⟩
+  ⟨fun f ↦ ⟨-f.toStrongDual, M.predualSubmodule.neg_mem f.isUltraweakContinuous⟩⟩
 
 noncomputable instance instSub : Sub (Predual M) :=
-  ⟨fun f g ↦ ⟨f.toStrongDual - g.toStrongDual, M.predualSubmodule.sub_mem f.2 g.2⟩⟩
+  ⟨fun f g ↦ ⟨f.toStrongDual -
+      g.toStrongDual, M.predualSubmodule.sub_mem f.isUltraweakContinuous g.isUltraweakContinuous⟩⟩
 
 noncomputable instance instSMulNat : SMul ℕ (Predual M) :=
-  ⟨fun n f ↦ ⟨(n : ℂ) • f.toStrongDual, M.predualSubmodule.smul_mem (n : ℂ) f.2⟩⟩
+  ⟨fun n f ↦ ⟨(n : ℂ) • f.toStrongDual, M.predualSubmodule.smul_mem
+      (n : ℂ) f.isUltraweakContinuous⟩⟩
 
 noncomputable instance instSMulInt : SMul ℤ (Predual M) :=
-  ⟨fun z f ↦ ⟨(z : ℂ) • f.toStrongDual, M.predualSubmodule.smul_mem (z : ℂ) f.2⟩⟩
+  ⟨fun z f ↦ ⟨(z : ℂ) • f.toStrongDual, M.predualSubmodule.smul_mem
+      (z : ℂ) f.isUltraweakContinuous⟩⟩
 
 noncomputable instance instSMulReal : SMul ℝ (Predual M) :=
-  ⟨fun r f ↦ ⟨(r : ℂ) • f.toStrongDual, M.predualSubmodule.smul_mem (r : ℂ) f.2⟩⟩
+  ⟨fun r f ↦ ⟨(r : ℂ) • f.toStrongDual, M.predualSubmodule.smul_mem
+      (r : ℂ) f.isUltraweakContinuous⟩⟩
 
 noncomputable instance instSMulComplex : SMul ℂ (Predual M) :=
-  ⟨fun c f ↦ ⟨c • f.toStrongDual, M.predualSubmodule.smul_mem c f.2⟩⟩
+  ⟨fun c f ↦ ⟨c • f.toStrongDual, M.predualSubmodule.smul_mem c f.isUltraweakContinuous⟩⟩
 
 @[simp] theorem toStrongDual_zero : (0 : Predual M).toStrongDual = 0 := rfl
 
@@ -182,7 +193,7 @@ noncomputable instance instNormedSpaceReal : NormedSpace ℝ (Predual M) where
 @[expose] noncomputable def toPredualSubmoduleEquiv (M : VonNeumannAlgebra H) :
     Predual M ≃ₗᵢ[ℂ] M.predualSubmodule where
   toFun f := ⟨f.toStrongDual, f.isUltraweakContinuous⟩
-  invFun g := ⟨g.1, g.2⟩
+  invFun g := ⟨g.val, g.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -195,7 +206,7 @@ theorem toPredualSubmoduleEquiv_apply (M : VonNeumannAlgebra H) (f : Predual M) 
 
 @[simp]
 theorem toPredualSubmoduleEquiv_symm_apply (M : VonNeumannAlgebra H) (g : M.predualSubmodule) :
-    ((toPredualSubmoduleEquiv M).symm g).toStrongDual = g.1 := rfl
+    ((toPredualSubmoduleEquiv M).symm g).toStrongDual = g.val := rfl
 
 end Predual
 
@@ -206,7 +217,8 @@ instance instCompleteSpacePredual (M : VonNeumannAlgebra H) : CompleteSpace (Pre
     Metric.cauchySeq_iff.mpr fun ε hε ↦ Metric.cauchySeq_iff.mp hf ε hε
   obtain ⟨g, hg⟩ := CompleteSpace.complete hcf
   have hg_mem : g ∈ (M.predualSubmodule : Set (StrongDual ℂ M)) :=
-    (isClosed_predualSubmodule M).mem_of_tendsto hg (Filter.Eventually.of_forall fun n ↦ (f n).2)
+    (isClosed_predualSubmodule M).mem_of_tendsto hg (Filter.Eventually.of_forall fun n ↦
+        (f n).isUltraweakContinuous)
   exact ⟨⟨g, hg_mem⟩, Metric.tendsto_atTop.mpr fun ε hε ↦ Metric.tendsto_atTop.mp hg ε hε⟩
 
 namespace Predual
@@ -245,7 +257,7 @@ theorem norm_vector_le (M : VonNeumannAlgebra H) (ξ η : H) :
 theorem exists_vectorSeries_eq {M : VonNeumannAlgebra H} (f : Predual M) :
     ∃ ξ η : lp (fun _ : ℕ ↦ H) 2, ∀ x : M,
       f.toStrongDual x = ∑' n : ℕ, ⟪η n, (x : H →L[ℂ] H) (ξ n)⟫_ℂ :=
-  exists_vectorSeries_of_mem_predualSubmodule f.2
+  exists_vectorSeries_of_mem_predualSubmodule f.isUltraweakContinuous
 
 /-- The Hermitian adjoint functional `f*` defined by `f* x = star (f (star x))`. -/
 @[expose] noncomputable def adjoint {M : VonNeumannAlgebra H} (f : Predual M) : Predual M :=
@@ -260,7 +272,7 @@ theorem exists_vectorSeries_eq {M : VonNeumannAlgebra H} (f : Predual M) :
         calc ‖star (f.toStrongDual (star x))‖ = ‖f.toStrongDual (star x)‖ := norm_star _
           _ ≤ ‖f.toStrongDual‖ * ‖star x‖ := f.toStrongDual.le_opNorm _
           _ = ‖f‖ * ‖x‖ := by rw [norm_star]; rfl,
-    continuous_star.comp (f.2.comp continuous_star)⟩
+    continuous_star.comp (f.isUltraweakContinuous.comp continuous_star)⟩
 
 @[simp] theorem adjoint_apply {M : VonNeumannAlgebra H} (f : Predual M) (x : M) :
     (adjoint f).toStrongDual x = star (f.toStrongDual (star x)) := rfl
@@ -344,36 +356,36 @@ noncomputable instance instZero {M : VonNeumannAlgebra H} :
 
 noncomputable instance instAdd {M : VonNeumannAlgebra H} :
     Add (SelfAdjointPredual M) :=
-  ⟨fun f g ↦ ⟨f.toPredual + g.toPredual, fun x ↦ by simp [f.2 x, g.2 x]⟩⟩
+  ⟨fun f g ↦ ⟨f.toPredual + g.toPredual, fun x ↦ by simp [f.map_star' x, g.map_star' x]⟩⟩
 
 noncomputable instance instNeg {M : VonNeumannAlgebra H} :
     Neg (SelfAdjointPredual M) :=
-  ⟨fun f ↦ ⟨-f.toPredual, fun x ↦ by simp [f.2 x]⟩⟩
+  ⟨fun f ↦ ⟨-f.toPredual, fun x ↦ by simp [f.map_star' x]⟩⟩
 
 noncomputable instance instSub {M : VonNeumannAlgebra H} :
     Sub (SelfAdjointPredual M) :=
-  ⟨fun f g ↦ ⟨f.toPredual - g.toPredual, fun x ↦ by simp [f.2 x, g.2 x]⟩⟩
+  ⟨fun f g ↦ ⟨f.toPredual - g.toPredual, fun x ↦ by simp [f.map_star' x, g.map_star' x]⟩⟩
 
 noncomputable instance instSMulNat {M : VonNeumannAlgebra H} :
     SMul ℕ (SelfAdjointPredual M) :=
   ⟨fun n f ↦ ⟨n • f.toPredual, fun x ↦ by
     change ((n : ℂ) • f.toPredual.toStrongDual) (star x) =
       star (((n : ℂ) • f.toPredual.toStrongDual) x)
-    simp [f.2 x]⟩⟩
+    simp [f.map_star' x]⟩⟩
 
 noncomputable instance instSMulInt {M : VonNeumannAlgebra H} :
     SMul ℤ (SelfAdjointPredual M) :=
   ⟨fun z f ↦ ⟨z • f.toPredual, fun x ↦ by
     change ((z : ℂ) • f.toPredual.toStrongDual) (star x) =
       star (((z : ℂ) • f.toPredual.toStrongDual) x)
-    simp [f.2 x]⟩⟩
+    simp [f.map_star' x]⟩⟩
 
 noncomputable instance instSMulReal {M : VonNeumannAlgebra H} :
     SMul ℝ (SelfAdjointPredual M) :=
   ⟨fun r f ↦ ⟨r • f.toPredual, fun x ↦ by
     change ((r : ℂ) • f.toPredual.toStrongDual) (star x) =
       star (((r : ℂ) • f.toPredual.toStrongDual) x)
-    simp [f.2 x, Complex.conj_ofReal]⟩⟩
+    simp [f.map_star' x, Complex.conj_ofReal]⟩⟩
 
 @[simp] theorem toPredual_zero {M : VonNeumannAlgebra H} :
     (0 : SelfAdjointPredual M).toPredual = 0 := rfl
@@ -457,7 +469,7 @@ instance instCompleteSpaceSelfAdjointPredual (M : VonNeumannAlgebra H) :
   obtain ⟨g, hg⟩ := CompleteSpace.complete hcf
   have hg_mem : g ∈ (M.selfAdjointPredualSubmodule : Set (Predual M)) :=
     (isClosed_selfAdjointPredualSubmodule M).mem_of_tendsto hg
-      (Filter.Eventually.of_forall fun n ↦ (f n).2)
+      (Filter.Eventually.of_forall fun n ↦ (f n).map_star')
   exact ⟨⟨g, hg_mem⟩, Metric.tendsto_atTop.mpr fun ε hε ↦ Metric.tendsto_atTop.mp hg ε hε⟩
 
 /-- Real part `rePart f = (1/2)(f + f*)` in `SelfAdjointPredual M`. -/
@@ -556,7 +568,7 @@ noncomputable def predualDualEquiv (M : VonNeumannAlgebra H) :
 theorem predualDualEquiv_apply (M : VonNeumannAlgebra H)
     (Φ : StrongDual ℂ (Predual M)) (f : Predual M) :
     f.toStrongDual (predualDualEquiv M Φ) = Φ f := by
-  change (Predual.toPredualSubmoduleEquiv M f).1 (predualSubmoduleDualEquiv M
+  change (Predual.toPredualSubmoduleEquiv M f).val (predualSubmoduleDualEquiv M
     (Φ.comp (ofPredualSubCLM M))) = Φ f
   rw [predualSubmoduleDualEquiv_apply]
   rfl
@@ -642,14 +654,14 @@ theorem Predual.imPart_ofReal_smul {M : VonNeumannAlgebra H} (r : ℝ) (f : Pred
     Predual.rePart (f : Predual M) = f :=
   selfAdjointPredual_ext_eval fun x ↦ by
     simp only [Predual.rePart, Predual.toStrongDual_smul, Predual.toStrongDual_add, smul_apply,
-      add_apply, Predual.adjoint_apply, f.2 x, star_star, smul_eq_mul]; ring
+      add_apply, Predual.adjoint_apply, f.map_star' x, star_star, smul_eq_mul]; ring
 
 @[simp] theorem Predual.imPart_coe {M : VonNeumannAlgebra H} (f : SelfAdjointPredual M) :
     Predual.imPart (f : Predual M) = 0 :=
   selfAdjointPredual_ext_eval fun x ↦ by
     simp only [Predual.imPart, SelfAdjointPredual.toPredual_zero, Predual.toStrongDual_zero,
       Predual.toStrongDual_smul, Predual.toStrongDual_sub, zero_apply, smul_apply, sub_apply,
-      Predual.adjoint_apply, f.2 x, star_star, smul_eq_mul]; ring
+      Predual.adjoint_apply, f.map_star' x, star_star, smul_eq_mul]; ring
 
 private noncomputable def complexifySelfAdjointDualLin (M : VonNeumannAlgebra H)
     (Φ : StrongDual ℝ (SelfAdjointPredual M)) : Predual M →ₗ[ℂ] ℂ where

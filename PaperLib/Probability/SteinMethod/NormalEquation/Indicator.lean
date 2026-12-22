@@ -74,6 +74,11 @@ Malliavin–Stein Berry–Esseen estimates across Gaussian, Poisson, and Rademac
   `ProbabilityTheory.integral_abs_steinIndicatorDeriv_mul_le_of_nonneg_of_tail_le`,
   `ProbabilityTheory.integral_abs_steinIndicatorFactor_mul_le_of_nonneg_of_tail_le`,
   `ProbabilityTheory.exists_steinIndicator_gaussianReal_witness`.
+
+## References
+
+* Marius Butzek, Peter Eichelsbacher, *Non-uniform Berry--Esseen bounds for Gaussian, Poisson
+  and Rademacher processes*, arXiv:2409.09439 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -864,7 +869,7 @@ private lemma sq_le_quarter_exp_of_le {a z : ℝ} (ha0 : 0 ≤ a)
     (ha : a ≤ (1 / 2) * exp (-z ^ 2 / 2)) : a ^ 2 ≤ (1 / 4) * exp (-z ^ 2 / 2) := by
   have hexp_sq : exp (-z ^ 2) ≤ exp (-z ^ 2 / 2) := exp_le_exp.mpr (by nlinarith [sq_nonneg z])
   calc a ^ 2 ≤ ((1 / 2) * exp (-z ^ 2 / 2)) ^ 2 := pow_le_pow_left₀ ha0 ha 2
-    _ = (1 / 4) * exp (-z ^ 2) := by rw [mul_pow, ← exp_nat_mul]; norm_num; ring
+    _ = (1 / 4) * exp (-z ^ 2) := by rw [mul_pow, ← exp_natCast_mul]; norm_num; ring
     _ ≤ (1 / 4) * exp (-z ^ 2 / 2) := by linarith
 
 /-- One-sided `L²` bound on `F * steinIndicatorSol z ∘ F` for `z ≥ 0` in terms of

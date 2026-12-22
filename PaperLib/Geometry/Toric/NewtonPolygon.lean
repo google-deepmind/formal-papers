@@ -40,6 +40,11 @@ Built directly on Mathlib's `AddMonoidAlgebra R (Fin 2 → ℤ)`, `convexHull �
   `chartIntersectionDegOverlap`, `toricDivisorInterDeg`, `toricDivisorInterDeg_eq_edgeDist`,
   `toricAnticanonicalDeg`, `toricAnticanonicalDeg_eq_sum_edgeDist`,
   `sum_edgeDist_zsmul_rays_eq_zero`, `pos_toricAnticanonicalDeg_of_nontrivial_support`.
+
+## References
+
+* Alessio Cela, Carl Lian, *A Brill-Noether Theorem for (toric) surfaces*, arXiv:2503.18905
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -945,7 +950,7 @@ theorem pos_toricAnticanonicalDeg_of_nontrivial_support {r : Fin c → (Fin 2 �
           ext; simp only [cyclicPrev_val, show n + 1 + c - 1 = n + c by omega, Nat.add_mod_right,
             Nat.mod_eq_of_lt (by omega : n < c)]
         rw [← hall_eq ⟨n + 1, hn⟩, hprev, ih (by omega)]
-    exact fun i ↦ hby_val i.1 i.2
+    exact fun i ↦ hby_val i.val i.isLt
   have hconst_dot : ∀ m ∈ S, ∀ i : Fin c, planarDot m (r i) = toricSupportMin S hS (r i) := by
     intro m hm i; set μ := cyclicCircumscribingVertex r S hS i0
     have hge_all : ∀ j : Fin c, 0 ≤ planarDot (m - μ) (r j) := fun j ↦ by

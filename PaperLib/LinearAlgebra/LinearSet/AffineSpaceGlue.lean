@@ -22,9 +22,14 @@ import Mathlib.Tactic.Ring
 `PaperLib` coset counting, exponent divisibility, Storme-Sziklai Section 3 multivariate Redei
 polynomials, Bose-Burton secant-pencil bounds, unconditional secant `p`-divisibility, and ground
 `sharpness_*` witnesses.
+
+## References
+
+* Olga Polverino, Paolo Santonastaso, John Sheekey, Ferdinando Zullo, *Divisible linear rank
+  metric codes*, arXiv:2211.08180 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped LinearAlgebra.Projectivization
 
@@ -33,22 +38,22 @@ namespace LinearAlgebra.LinearSet.AffineSpaceGlue
 private theorem injOn_mkQ_of_notMem_affineDirectionSet
     {F V : Type*} [Field F] [AddCommGroup V] [Module F V]
     {S : Set V} {P : ℙ F V} (hP : P ∉ Projectivization.affineDirectionSet F S) :
-    Function.Injective (fun x : S ↦ P.submodule.mkQ x.1) := by
+    Function.Injective (fun x : S ↦ P.submodule.mkQ x.val) := by
   induction P using Projectivization.ind with | h d hd =>
   intro x₁ x₂ hq
   apply Subtype.ext
   by_contra hne
   apply hP
   rw [Projectivization.mem_affineDirectionSet_iff]
-  have hker : x₁.1 - x₂.1 ∈ (Projectivization.mk F d hd).submodule := by
+  have hker : x₁.val - x₂.val ∈ (Projectivization.mk F d hd).submodule := by
     rw [← Submodule.ker_mkQ (Projectivization.mk F d hd).submodule, LinearMap.mem_ker, map_sub]
     exact sub_eq_zero.mpr hq
   rw [Projectivization.submodule_mk, Submodule.mem_span_singleton] at hker
   obtain ⟨c, hc⟩ := hker
-  have hsub_ne : x₁.1 - x₂.1 ≠ 0 := sub_ne_zero.mpr hne
+  have hsub_ne : x₁.val - x₂.val ≠ 0 := sub_ne_zero.mpr hne
   have hc0 : c ≠ 0 := fun h0 ↦ hsub_ne (by rw [← hc, h0, zero_smul])
-  refine ⟨x₁.1, x₁.2, x₂.1, x₂.2, hsub_ne, ?_⟩
-  refine (Projectivization.mk_eq_mk_iff F (x₁.1 - x₂.1) d hsub_ne hd).mpr ⟨Units.mk0 c hc0, ?_⟩
+  refine ⟨x₁.val, x₁.property, x₂.val, x₂.property, hsub_ne, ?_⟩
+  refine (Projectivization.mk_eq_mk_iff F (x₁.val - x₂.val) d hsub_ne hd).mpr ⟨Units.mk0 c hc0, ?_⟩
   simpa [Units.smul_def] using hc
 
 private theorem finrank_quotient_point_submodule_add_one
@@ -59,50 +64,9 @@ private theorem finrank_quotient_point_submodule_add_one
     Submodule.ker_mkQ, P.finrank_submodule] at hrn
   exact hrn
 
-/-- Along any projective direction `P ∉ Projectivization.affineDirectionSet F S`, if
-`S.ncard = Nat.card F ^ (Module.finrank F V - 1)` (`1 ≤ Module.finrank F V`), every affine line
-coset `{w : V | w - v ∈ P.submodule}` intersects `S` in `1` point. -/
-theorem ncard_inter_coset_eq_one_of_notMem
-    {F V : Type*} [Field F] [Finite F] [AddCommGroup V] [Module F V] [FiniteDimensional F V]
-    (hn : 1 ≤ Module.finrank F V) {S : Set V}
-    (hS : S.ncard = Nat.card F ^ (Module.finrank F V - 1))
-    {P : ℙ F V} (hP : P ∉ Projectivization.affineDirectionSet F S) (v : V) :
-    (S ∩ {w : V | w - v ∈ P.submodule}).ncard = 1 := by
-  classical
-  have : Finite V := Module.finite_of_finite F
-  have : Finite (V ⧸ P.submodule) :=
-    Finite.of_surjective P.submodule.mkQ (Submodule.mkQ_surjective P.submodule)
-  let : Fintype S := Fintype.ofFinite S
-  let : Fintype (V ⧸ P.submodule) := Fintype.ofFinite (V ⧸ P.submodule)
-  let f : S → V ⧸ P.submodule := fun x ↦ P.submodule.mkQ x.1
-  have hfinj : Function.Injective f := injOn_mkQ_of_notMem_affineDirectionSet hP
-  have hdimQ : Module.finrank F (V ⧸ P.submodule) = Module.finrank F V - 1 :=
-    ((Nat.sub_eq_iff_eq_add hn).mpr (finrank_quotient_point_submodule_add_one P).symm).symm
-  have hcardS : Fintype.card S = Nat.card F ^ (Module.finrank F V - 1) := by
-    rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, hS]
-  have hcardQ : Fintype.card (V ⧸ P.submodule) = Nat.card F ^ (Module.finrank F V - 1) := by
-    rw [← Nat.card_eq_fintype_card, Module.natCard_eq_pow_finrank (K := F), hdimQ]
-  have hf_bij : Function.Bijective f :=
-    (Fintype.bijective_iff_injective_and_card f).mpr ⟨hfinj, hcardS.trans hcardQ.symm⟩
-  obtain ⟨w₀, hw₀⟩ := hf_bij.2 (P.submodule.mkQ v)
-  have hset : S ∩ {w : V | w - v ∈ P.submodule} = {w₀.1} := by
-    ext w
-    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_singleton_iff]
-    refine ⟨fun ⟨hwS, hwv⟩ ↦ ?_, fun h ↦ ?_⟩
-    · have hker : w - v ∈ LinearMap.ker P.submodule.mkQ := by rwa [Submodule.ker_mkQ]
-      have hmk : P.submodule.mkQ w = P.submodule.mkQ v :=
-        sub_eq_zero.mp (by rwa [LinearMap.mem_ker, map_sub] at hker)
-      exact congrArg Subtype.val (@hfinj ⟨w, hwS⟩ w₀ (hmk.trans hw₀.symm))
-    · rw [h]
-      refine ⟨w₀.2, ?_⟩
-      rw [← Submodule.ker_mkQ P.submodule, LinearMap.mem_ker, map_sub]
-      exact sub_eq_zero.mpr hw₀
-  rw [hset, Set.ncard_singleton]
-
 private theorem ncard_inter_subspace_coset_of_notMem
     {F V : Type*} [Field F] [Finite F] [AddCommGroup V] [Module F V] [FiniteDimensional F V]
-    (hn : 1 ≤ Module.finrank F V) {S : Set V}
-    (hS : S.ncard = Nat.card F ^ (Module.finrank F V - 1))
+    {S : Set V} (hS : S.ncard = Nat.card F ^ (Module.finrank F V - 1))
     {U : Submodule F V} {P : ℙ F V} (hPU : P.submodule ≤ U)
     (hP : P ∉ Projectivization.affineDirectionSet F S) (v : V) :
     (S ∩ {w : V | w - v ∈ U}).ncard = Nat.card F ^ (Module.finrank F U - 1) := by
@@ -122,31 +86,32 @@ private theorem ncard_inter_subspace_coset_of_notMem
     omega
   have : Finite (U ⧸ P₀) := Finite.of_surjective P₀.mkQ (Submodule.mkQ_surjective P₀)
   set T : Set V := S ∩ {w : V | w - v ∈ U}
-  let g : T → U ⧸ P₀ := fun x ↦ P₀.mkQ ⟨x.1 - v, x.2.2⟩
+  let g : T → U ⧸ P₀ := fun x ↦ P₀.mkQ ⟨x.val - v, x.property.2⟩
   have hg_inj : Function.Injective g := fun x₁ x₂ hgx ↦ by
-    have hsub : (⟨x₁.1 - v, x₁.2.2⟩ : U) - ⟨x₂.1 - v, x₂.2.2⟩ ∈ P₀ := by
+    have hsub : (⟨x₁.val - v, x₁.property.2⟩ : U) - ⟨x₂.val - v, x₂.property.2⟩ ∈ P₀ := by
       rw [← Submodule.ker_mkQ P₀, LinearMap.mem_ker, map_sub]
       exact sub_eq_zero.mpr hgx
-    have hmemP : x₁.1 - x₂.1 ∈ P.submodule := by
-      change (x₁.1 - v) - (x₂.1 - v) ∈ P.submodule at hsub
+    have hmemP : x₁.val - x₂.val ∈ P.submodule := by
+      change (x₁.val - v) - (x₂.val - v) ∈ P.submodule at hsub
       rwa [sub_sub_sub_cancel_right] at hsub
-    have h0 : P.submodule.mkQ (x₁.1 - x₂.1) = 0 := by rwa [← LinearMap.mem_ker, Submodule.ker_mkQ]
-    have hmkQ : P.submodule.mkQ x₁.1 = P.submodule.mkQ x₂.1 :=
+    have h0 : P.submodule.mkQ (x₁.val - x₂.val) = 0 := by
+        rwa [← LinearMap.mem_ker, Submodule.ker_mkQ]
+    have hmkQ : P.submodule.mkQ x₁.val = P.submodule.mkQ x₂.val :=
       sub_eq_zero.mp (by rwa [map_sub] at h0)
-    have heqS : (⟨x₁.1, x₁.2.1⟩ : S) = ⟨x₂.1, x₂.2.1⟩ :=
+    have heqS : (⟨x₁.val, x₁.property.1⟩ : S) = ⟨x₂.val, x₂.property.1⟩ :=
       injOn_mkQ_of_notMem_affineDirectionSet hP hmkQ
     exact Subtype.ext (congrArg (Subtype.val : S → V) heqS)
   have hg_surj : Function.Surjective g := fun z ↦ by
     obtain ⟨u, rfl⟩ := Submodule.mkQ_surjective P₀ z
-    have hc1 := ncard_inter_coset_eq_one_of_notMem hn hS hP (v + u.1)
-    have hpos_c1 : 0 < (S ∩ {w : V | w - (v + u.1) ∈ P.submodule}).ncard := by omega
+    have hc1 := Projectivization.ncard_inter_affineLine_eq_one_of_notMem hS hP (v + u.val)
+    have hpos_c1 : 0 < (S ∩ Projectivization.affineLine F (v + u.val) P).ncard := by omega
     obtain ⟨w, hwS, hwP⟩ := (Set.ncard_pos (Set.toFinite _)).mp hpos_c1
     have hwU : w - v ∈ U := by
-      rw [show w - v = (w - (v + u.1)) + u.1 by abel]
-      exact U.add_mem (hPU hwP) u.2
+      rw [show w - v = (w - (v + u.val)) + u.val by abel]
+      exact U.add_mem (hPU hwP) u.property
     refine ⟨⟨w, hwS, hwU⟩, ?_⟩
-    have hdiff : (⟨w - v, hwU⟩ : U) - u = ⟨w - (v + u.1), hPU hwP⟩ :=
-      Subtype.ext (show (w - v) - u.1 = w - (v + u.1) by abel)
+    have hdiff : (⟨w - v, hwU⟩ : U) - u = ⟨w - (v + u.val), hPU hwP⟩ :=
+      Subtype.ext (show (w - v) - u.val = w - (v + u.val) by abel)
     have hker : (⟨w - v, hwU⟩ : U) - u ∈ LinearMap.ker P₀.mkQ := by
       rw [Submodule.ker_mkQ, hdiff]
       exact hwP
@@ -194,40 +159,41 @@ theorem affineDirectionSet_nonempty_and_not_univ
     nlinarith [Nat.card_pos (α := F)]
 
 /-- Whenever `(Projectivization.affineDirectionSet F S).Nonempty` and `ringChar F` divides every
-secant-direction coset intersection count, there exists a maximal exponent `e ≥ 1`. -/
+secant-direction affine-line intersection count, there exists a maximal exponent `e ≥ 1`. -/
 theorem existsUnique_maxPrimePow_of_ringChar_dvd
     {F V : Type*} [Field F] [Finite F] [AddCommGroup V] [Module F V] [FiniteDimensional F V]
     {S : Set V} (hD : (Projectivization.affineDirectionSet F S).Nonempty)
     (hp_dvd : ∀ P ∈ Projectivization.affineDirectionSet F S,
-      ∀ v : V, ringChar F ∣ (S ∩ {w : V | w - v ∈ P.submodule}).ncard) :
+      ∀ v : V, ringChar F ∣ (S ∩ Projectivization.affineLine F v P).ncard) :
     ∃ e : ℕ, 1 ≤ e ∧
       (∀ P ∈ Projectivization.affineDirectionSet F S,
-        ∀ v : V, ringChar F ^ e ∣ (S ∩ {w : V | w - v ∈ P.submodule}).ncard) ∧
+        ∀ v : V, ringChar F ^ e ∣ (S ∩ Projectivization.affineLine F v P).ncard) ∧
       ∀ e' : ℕ,
         (∀ P ∈ Projectivization.affineDirectionSet F S,
-          ∀ v : V, ringChar F ^ e' ∣ (S ∩ {w : V | w - v ∈ P.submodule}).ncard) → e' ≤ e := by
+          ∀ v : V, ringChar F ^ e' ∣ (S ∩ Projectivization.affineLine F v P).ncard) →
+        e' ≤ e := by
   classical
   have : Finite V := Module.finite_of_finite F
   have hp : (ringChar F).Prime := CharP.char_is_prime F (ringChar F)
   obtain ⟨P₀, hP₀⟩ := hD
   obtain ⟨u₁, hu₁, _, _, _, _⟩ := Projectivization.mem_affineDirectionSet_iff.mp hP₀
-  have hu₁_mem : u₁ ∈ S ∩ {w : V | w - u₁ ∈ P₀.submodule} :=
-    ⟨hu₁, show u₁ - u₁ ∈ P₀.submodule from (sub_self u₁).symm ▸ P₀.submodule.zero_mem⟩
-  have hpos : 0 < (S ∩ {w : V | w - u₁ ∈ P₀.submodule}).ncard :=
+  have hu₁_mem : u₁ ∈ S ∩ Projectivization.affineLine F u₁ P₀ :=
+    ⟨hu₁, Projectivization.self_mem_affineLine F u₁ P₀⟩
+  have hpos : 0 < (S ∩ Projectivization.affineLine F u₁ P₀).ncard :=
     (Set.ncard_pos (Set.toFinite _)).mpr ⟨u₁, hu₁_mem⟩
   have hbdd : ∀ e' : ℕ,
       (∀ P ∈ Projectivization.affineDirectionSet F S,
-        ∀ v : V, ringChar F ^ e' ∣ (S ∩ {w : V | w - v ∈ P.submodule}).ncard) →
+        ∀ v : V, ringChar F ^ e' ∣ (S ∩ Projectivization.affineLine F v P).ncard) →
       e' ≤ Nat.card V := fun e' he' ↦ by
-    have hle : ringChar F ^ e' ≤ (S ∩ {w : V | w - u₁ ∈ P₀.submodule}).ncard :=
+    have hle : ringChar F ^ e' ≤ (S ∩ Projectivization.affineLine F u₁ P₀).ncard :=
       Nat.le_of_dvd hpos (he' P₀ hP₀ u₁)
-    have hsub : (S ∩ {w : V | w - u₁ ∈ P₀.submodule}).ncard ≤ Nat.card V :=
+    have hsub : (S ∩ Projectivization.affineLine F u₁ P₀).ncard ≤ Nat.card V :=
       Set.ncard_univ V ▸ Set.ncard_le_ncard (Set.subset_univ _) (Set.toFinite _)
     have hlt : e' < ringChar F ^ e' := Nat.lt_pow_self hp.one_lt
     omega
   let A : Finset ℕ := (Finset.range (Nat.card V + 1)).filter fun e' ↦
     ∀ P ∈ Projectivization.affineDirectionSet F S,
-      ∀ v : V, ringChar F ^ e' ∣ (S ∩ {w : V | w - v ∈ P.submodule}).ncard
+      ∀ v : V, ringChar F ^ e' ∣ (S ∩ Projectivization.affineLine F v P).ncard
   have hcardV_pos : 1 ≤ Nat.card V := Nat.card_pos
   have h1A : 1 ∈ A := by
     simp only [A, Finset.mem_filter, Finset.mem_range, pow_one]
@@ -275,6 +241,7 @@ structure AffineGraphSlice (F : Type*) (k : ℕ) where
 
 /-- The affine graph point set `{(p, G.profile p) | p : F × (Fin k → F)}` in
 `(F × (Fin k → F)) × F`. -/
+@[expose]
 def slicePointSet {F : Type*} {k : ℕ} (G : AffineGraphSlice F k) :
     Set ((F × (Fin k → F)) × F) :=
   {v : (F × (Fin k → F)) × F | v.2 = G.profile v.1}
@@ -287,6 +254,7 @@ theorem mem_slicePointSet_iff {F : Type*} {k : ℕ} (G : AffineGraphSlice F k)
 
 /-- The projective hyperplane at infinity in `ℙ F ((F × (Fin k → F)) × F)` defined by
 `w = p.1 * y + ∑ j, p.2 j * G.covector j`. -/
+@[expose]
 def sliceHyperplaneDirSet {F : Type*} [Field F] {k : ℕ}
     (G : AffineGraphSlice F k) (y : F) : Set (ℙ F ((F × (Fin k → F)) × F)) :=
   {P | ∃ p : F × (Fin k → F),
@@ -295,6 +263,7 @@ def sliceHyperplaneDirSet {F : Type*} [Field F] {k : ℕ}
 
 /-- Storme-Sziklai Section 3 multivariate Redei polynomial specialization
 `∏ p : F × (Fin k → F), (X - C (G.profile p - p.1 * y - ∑ j, p.2 j * G.covector j))`. -/
+@[expose]
 noncomputable def multivarRedeiPoly {F : Type*} [Field F] [Finite F] {k : ℕ}
     (G : AffineGraphSlice F k) (y : F) : Polynomial F := by
   let : Fintype F := Fintype.ofFinite F
@@ -319,7 +288,7 @@ private theorem sub_pow_ringChar_pow {F : Type*} [Field F] [Finite F]
   set p := ringChar F
   have hp : p.Prime := CharP.char_is_prime F p
   have : Fact p.Prime := ⟨hp⟩
-  have : CharP (Polynomial F) p := Polynomial.charP
+  have : CharP (Polynomial F) p := Polynomial.instCharP
   rw [sub_eq_add_neg, add_pow_char_pow (R := Polynomial F) A (-B) p m]
   by_cases hp2 : p = 2
   · have hneg : ∀ P : Polynomial F, -P = P := fun P ↦ by
@@ -459,7 +428,7 @@ theorem two_mul_ncard_hyperplane_subset_lt_of_bound {F : Type*} [Field F] [Finit
   classical
   let : Fintype F := Fintype.ofFinite F
   have : Finite (ℙ F ((F × (Fin k → F)) × F)) := Finite.of_surjective
-    (fun u : {v : (F × (Fin k → F)) × F // v ≠ 0} ↦ Projectivization.mk F u.1 u.2)
+    (fun u : {v : (F × (Fin k → F)) × F // v ≠ 0} ↦ Projectivization.mk F u.val u.property)
     fun P ↦ ⟨⟨P.rep, P.rep_ne_zero⟩, P.mk_rep⟩
   set D := Projectivization.affineDirectionSet F (slicePointSet G)
   set Yset : Set F := {y : F | sliceHyperplaneDirSet G y ⊆ D}
@@ -593,21 +562,21 @@ private theorem finrank_comap_mkQ_eq_succ {F V : Type*} [Field F] [AddCommGroup 
     rw [h0]
     exact N.zero_mem
   let f : U →ₗ[F] N :=
-    { toFun := fun u ↦ ⟨R.submodule.mkQ u.1, u.2⟩
+    { toFun := fun u ↦ ⟨R.submodule.mkQ u.val, u.property⟩
       map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul _ _ _) }
   have hf_surj : Function.Surjective f := fun ⟨q, hq⟩ ↦ by
     obtain ⟨v, rfl⟩ := Submodule.mkQ_surjective R.submodule q
     exact ⟨⟨v, hq⟩, rfl⟩
   let inc : R.submodule →ₗ[F] LinearMap.ker f :=
-    { toFun := fun r ↦ ⟨⟨r.1, hR_le r.2⟩, Subtype.ext (by
-        change R.submodule.mkQ r.1 = 0
+    { toFun := fun r ↦ ⟨⟨r.val, hR_le r.property⟩, Subtype.ext (by
+        change R.submodule.mkQ r.val = 0
         rw [← LinearMap.mem_ker, Submodule.ker_mkQ]
-        exact r.2)⟩
+        exact r.property)⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hinc_bij : Function.Bijective inc := by
-    refine ⟨fun _ _ h ↦ Subtype.ext (congrArg (fun z : LinearMap.ker f ↦ z.1.1) h), ?_⟩
+    refine ⟨fun _ _ h ↦ Subtype.ext (congrArg (fun z : LinearMap.ker f ↦ z.val.val) h), ?_⟩
     rintro ⟨⟨v, _⟩, hvker⟩
     have h0 : R.submodule.mkQ v = 0 := congrArg Subtype.val hvker
     have hvR : v ∈ R.submodule := by rwa [← Submodule.ker_mkQ R.submodule, LinearMap.mem_ker]
@@ -703,7 +672,7 @@ theorem qSum_le_ncard_full_lines_in_linePencil
         M.submodule x₀).mp (by simpa [Projectivization.Subspace.submodule.symm_apply_apply]
           using hx₀M)) hv
     have hW_coset : ∀ v : V, (S ∩ {w : V | w - v ∈ W}).ncard = Nat.card F ^ 2 := fun v ↦ by
-      rw [ncard_inter_subspace_coset_of_notMem (by omega) hS hP₀_le_W hP₀D v, hWdim]
+      rw [ncard_inter_subspace_coset_of_notMem hS hP₀_le_W hP₀D v, hWdim]
     have hL_coset : ∀ x ∈ M, ∀ v : V,
         (S ∩ {w : V | w - v ∈ (liftQuotientPoint R x).submodule}).ncard = Nat.card F :=
       fun x hxM v ↦ by
@@ -711,7 +680,7 @@ theorem qSum_le_ncard_full_lines_in_linePencil
       have hPx_le : Px.submodule ≤ (liftQuotientPoint R x).submodule :=
         (Submodule.mem_projectivization_iff_submodule_le _ Px).mp
           (by simpa [Projectivization.Subspace.submodule.symm_apply_apply] using hPxL)
-      have hc := ncard_inter_subspace_coset_of_notMem (by omega) hS hPx_le hPxD v
+      have hc := ncard_inter_subspace_coset_of_notMem hS hPx_le hPxD v
       rw [(liftQuotientPoint_mem_linePencil R x).2] at hc
       simpa using hc
     obtain ⟨u₁, hu₁S, u₂, hu₂S, hu_ne, hmkR⟩ := Projectivization.mem_affineDirectionSet_iff.mp hR
@@ -721,7 +690,7 @@ theorem qSum_le_ncard_full_lines_in_linePencil
     set S₁ : Set V := S ∩ {w : V | w - u₁ ∈ W}
     let : Fintype S₁ := Fintype.ofFinite S₁
     let : Fintype M.submodule := Fintype.ofFinite M.submodule
-    let projM : S₁ → M.submodule := fun w ↦ ⟨R.submodule.mkQ (w.1 - u₁), w.2.2⟩
+    let projM : S₁ → M.submodule := fun w ↦ ⟨R.submodule.mkQ (w.val - u₁), w.property.2⟩
     have hproj_not_inj : ¬ Function.Injective projM := fun hinj ↦ by
       have hu₁_in : u₁ ∈ S₁ := ⟨hu₁S, by simp [W.zero_mem]⟩
       have hu₂_in : u₂ ∈ S₁ := ⟨hu₂S, by
@@ -751,11 +720,11 @@ theorem qSum_le_ncard_full_lines_in_linePencil
       by_contra hall
       push Not at hall
       exact hproj_not_surj fun m ↦ hall m
-    obtain ⟨z₀, hz₀⟩ := Submodule.mkQ_surjective R.submodule m₀.1
+    obtain ⟨z₀, hz₀⟩ := Submodule.mkQ_surjective R.submodule m₀.val
     let w₀ : V := u₁ + z₀
     have hz₀_W : z₀ ∈ W := by
       rw [Submodule.mem_comap, hz₀]
-      exact m₀.2
+      exact m₀.property
     have hcoset_W_eq : {w : V | w - w₀ ∈ W} = {w : V | w - u₁ ∈ W} := by
       ext w
       simp only [Set.mem_ofPred_eq, w₀]
@@ -764,9 +733,10 @@ theorem qSum_le_ncard_full_lines_in_linePencil
         exact W.add_mem hw hz₀_W
       · rw [show w - (u₁ + z₀) = (w - u₁) - z₀ by abel]
         exact W.sub_mem hw hz₀_W
-    have hempty_R : S ∩ {w : V | w - w₀ ∈ R.submodule} = ∅ := by
+    have hempty_R : S ∩ Projectivization.affineLine F w₀ R = ∅ := by
       ext w
-      simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and]
+      simp only [Set.mem_inter_iff, Projectivization.mem_affineLine_iff,
+        Set.mem_empty_iff_false, iff_false, not_and]
       intro hwS hwR
       apply hm₀
       have hwW : w - u₁ ∈ W := by
@@ -774,7 +744,7 @@ theorem qSum_le_ncard_full_lines_in_linePencil
         rw [← hcoset_W_eq]
         exact hR_le_W hwR
       refine ⟨⟨w, hwS, hwW⟩, Subtype.ext ?_⟩
-      change R.submodule.mkQ (w - u₁) = m₀.1
+      change R.submodule.mkQ (w - u₁) = m₀.val
       have hdecomp : w - u₁ = (w - w₀) + z₀ := by
         dsimp only [w₀]
         abel
@@ -795,7 +765,7 @@ theorem qSum_le_ncard_full_lines_in_linePencil
       by_cases hq0 : R.submodule.mkQ (w - w₀) = 0
       · have hwR : w - w₀ ∈ R.submodule := by
           rwa [← Submodule.ker_mkQ R.submodule, LinearMap.mem_ker]
-        have hmem_emp : w ∈ S ∩ {v : V | v - w₀ ∈ R.submodule} := ⟨hwS, hwR⟩
+        have hmem_emp : w ∈ S ∩ Projectivization.affineLine F w₀ R := ⟨hwS, hwR⟩
         rw [hempty_R] at hmem_emp
         exact hmem_emp
       · have hx1_eq : Projectivization.mk F (R.submodule.mkQ (w - w₀)) hq0 = x₁ := by
@@ -819,7 +789,7 @@ theorem qSum_le_ncard_full_lines_in_linePencil
       · have hq_ne : R.submodule.mkQ (w - w₀) ≠ 0 := fun h0 ↦ by
           have hwR : w - w₀ ∈ R.submodule := by
             rwa [← Submodule.ker_mkQ R.submodule, LinearMap.mem_ker]
-          have hmem_emp : w ∈ S ∩ {v : V | v - w₀ ∈ R.submodule} := ⟨hwS, hwR⟩
+          have hmem_emp : w ∈ S ∩ Projectivization.affineLine F w₀ R := ⟨hwS, hwR⟩
           rw [hempty_R] at hmem_emp
           exact hmem_emp
         refine ⟨Projectivization.mk F (R.submodule.mkQ (w - w₀)) hq_ne,
@@ -848,8 +818,8 @@ theorem ringChar_dvd_ncard_inter_coset_of_two_le
       (Nat.card F + 3) * Nat.card F ^ (Module.finrank F V - 2) +
         2 * Projectivization.qSum (Nat.card F) (Module.finrank F V - 2))
     {R : ℙ F V} (hR : R ∈ Projectivization.affineDirectionSet F S) {v : V}
-    (hsec : 2 ≤ (S ∩ {w : V | w - v ∈ R.submodule}).ncard) :
-    ringChar F ∣ (S ∩ {w : V | w - v ∈ R.submodule}).ncard := by
+    (hsec : 2 ≤ (S ∩ Projectivization.affineLine F v R).ncard) :
+    ringChar F ∣ (S ∩ Projectivization.affineLine F v R).ncard := by
   classical
   have : Finite V := Module.finite_of_finite F
   have : Finite (Projectivization.Subspace F V) :=
@@ -970,12 +940,12 @@ theorem ringChar_dvd_ncard_inter_coset_of_two_le
   have he₂L₀ : e₂ ∈ L₀.submodule :=
     (Projectivization.Subspace.mem_submodule_iff L₀ he₂).mpr hP₀L₀
   have hex_y : ∀ x : F, ∃ y : F, v + x • e₁ + y • e₂ ∈ S := fun x ↦ by
-    set C_x := S ∩ {w : V | w - (v + x • e₁) ∈ (Projectivization.mk F e₂ he₂).submodule}
+    set C_x := S ∩ Projectivization.affineLine F (v + x • e₁) (Projectivization.mk F e₂ he₂)
     have hc1 : C_x.ncard = 1 :=
-      ncard_inter_coset_eq_one_of_notMem (by omega) hS hP₀_notD (v + x • e₁)
+      Projectivization.ncard_inter_affineLine_eq_one_of_notMem hS hP₀_notD (v + x • e₁)
     obtain ⟨w, hwS, hwP₀⟩ := (Set.ncard_pos (Set.toFinite C_x)).mp (by omega)
-    change w - (v + x • e₁) ∈ (Projectivization.mk F e₂ he₂).submodule at hwP₀
-    rw [Projectivization.submodule_mk, Submodule.mem_span_singleton] at hwP₀
+    rw [Projectivization.mem_affineLine_iff, Projectivization.submodule_mk,
+      Submodule.mem_span_singleton] at hwP₀
     obtain ⟨y, hy⟩ := hwP₀
     exact ⟨y, (by rw [hy, add_sub_cancel] : v + x • e₁ + y • e₂ = w) ▸ hwS⟩
   choose f hf using hex_y
@@ -992,7 +962,7 @@ theorem ringChar_dvd_ncard_inter_coset_of_two_le
     exact ⟨v + x • e₁ + y • e₂, hmem, v + x • e₁ + f x • e₂, hf x, hvec_ne,
       (Projectivization.mk_eq_mk_iff F _ e₂ hvec_ne he₂).mpr
         ⟨Units.mk0 (y - f x) hysub, by simpa [Units.smul_def] using hdiff.symm⟩⟩
-  have hcount_eq : (S ∩ {w : V | w - v ∈ (Projectivization.mk F e₁ he₁).submodule}).ncard =
+  have hcount_eq : (S ∩ Projectivization.affineLine F v (Projectivization.mk F e₁ he₁)).ncard =
       FiniteField.lineIntersectionCount f 0 0 := by
     symm
     rw [FiniteField.lineIntersectionCount_def]
@@ -1084,18 +1054,21 @@ theorem ringChar_dvd_ncard_inter_coset_of_two_le
 
 /-- Closed ground producer over `ZMod 3`: parabolic cylinder `g(t, u) = t ^ 2` in `AG(3, 3)` with
 zero covector. -/
+@[expose]
 def parabolicSliceZMod3 : AffineGraphSlice (ZMod 3) 1 where
   profile p := p.1 ^ 2
   covector _ := 0
 
 /-- Closed ground producer over `ZMod 3`: linear hyperplane `g(t, u) = t + u 0` in `AG(3, 3)` with
 unit covector. -/
+@[expose]
 def linearSliceZMod3 : AffineGraphSlice (ZMod 3) 1 where
   profile p := p.1 + p.2 0
   covector _ := 1
 
 /-- Closed ground producer over `ZMod 2`: hyperbolic quadric `g(t, u) = t * u 0` in `AG(3, 2)` with
 zero covector. -/
+@[expose]
 def bilinearSliceZMod2 : AffineGraphSlice (ZMod 2) 1 where
   profile p := p.1 * p.2 0
   covector _ := 0
@@ -1184,14 +1157,14 @@ theorem sharpness_parabolicSliceZMod3 :
         20 ∧
       ∃ R ∈ Projectivization.affineDirectionSet (ZMod 3) (slicePointSet parabolicSliceZMod3),
         (slicePointSet parabolicSliceZMod3 ∩
-          {w | w - ((0, 0), 1) ∈ R.submodule}).ncard = 2 := by
+          Projectivization.affineLine (ZMod 3) ((0, 0), 1) R).ncard = 2 := by
   have hcard9 : (slicePointSet parabolicSliceZMod3).ncard = 9 := by
     rw [ncard_slicePointSet parabolicSliceZMod3, ZMod.card 3]
     norm_num
   have hsec_ex : ∃ R ∈ Projectivization.affineDirectionSet (ZMod 3)
         (slicePointSet parabolicSliceZMod3),
       (slicePointSet parabolicSliceZMod3 ∩
-        {w | w - ((0, 0), 1) ∈ R.submodule}).ncard = 2 := by
+        Projectivization.affineLine (ZMod 3) ((0, 0), 1) R).ncard = 2 := by
     have hr_ne : (((1 : ZMod 3), (0 : Fin 1 → ZMod 3)), (0 : ZMod 3)) ≠ 0 :=
       fun h ↦ one_ne_zero (congrArg Prod.fst (congrArg Prod.fst h))
     let R := Projectivization.mk (ZMod 3) ((1, 0), 0) hr_ne
@@ -1219,10 +1192,11 @@ theorem sharpness_parabolicSliceZMod3 :
             exact hq_diff.symm⟩⟩
     refine ⟨R, hR_mem, ?_⟩
     have hinter_eq : slicePointSet parabolicSliceZMod3 ∩
-        {w | w - ((0, 0), 1) ∈ R.submodule} = {q₁, q₂} := by
+        Projectivization.affineLine (ZMod 3) ((0, 0), 1) R = {q₁, q₂} := by
       ext w
-      simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, R, Projectivization.submodule_mk,
-        Submodule.mem_span_singleton, Set.mem_insert_iff, Set.mem_singleton_iff]
+      simp only [Set.mem_inter_iff, Projectivization.mem_affineLine_iff, R,
+        Projectivization.submodule_mk, Submodule.mem_span_singleton, Set.mem_insert_iff,
+        Set.mem_singleton_iff]
       constructor
       · rintro ⟨hwS, c, hc⟩
         change w.2 = w.1.1 ^ 2 at hwS
@@ -1302,7 +1276,7 @@ theorem sharpness_parabolicSliceZMod3 :
   have : Finite (ℙ (ZMod 3) ((ZMod 3 × (Fin 1 → ZMod 3)) × ZMod 3)) :=
     Finite.of_surjective
       (fun u : {v : (ZMod 3 × (Fin 1 → ZMod 3)) × ZMod 3 // v ≠ 0} ↦
-        Projectivization.mk (ZMod 3) u.1 u.2)
+        Projectivization.mk (ZMod 3) u.val u.property)
       fun P ↦ ⟨⟨P.rep, P.rep_ne_zero⟩, P.mk_rep⟩
   have hD_le : D.ncard ≤ 10 := by
     have h1 := (Set.ncard_le_ncard hD_sub (Set.toFinite _)).trans (Set.ncard_insert_le _ _)
@@ -1376,14 +1350,15 @@ theorem sharpness_bilinearSliceZMod2 :
       bilinearSliceZMod2.profile (((p1 - p0) + (p2 - p0)) + p0).1 at hsumS
     simp [bilinearSliceZMod2, p0, p1, p2] at hsumS
 
-/-- **Sharpness 4 (`ncard_inter_coset_eq_one_of_notMem`)**: when the cardinality hypothesis
-`S.ncard = Nat.card F ^ (Module.finrank F V - 1)` is dropped (`S = {(0, 0)}` of size `1 < 3` in
-`ZMod 3 × ZMod 3`), a non-determined direction can have empty coset intersection (`ncard = 0`). -/
+/-- **Sharpness 4 (`Projectivization.ncard_inter_affineLine_eq_one_of_notMem`)**: when the
+cardinality hypothesis `S.ncard = Nat.card F ^ (Module.finrank F V - 1)` is dropped
+(`S = {(0, 0)}` of size `1 < 3` in `ZMod 3 × ZMod 3`), a non-determined direction can have empty
+affine-line intersection (`ncard = 0`). -/
 theorem sharpness_card_hypothesis_nonMem_coset :
     ∃ (S : Set (ZMod 3 × ZMod 3)) (P : ℙ (ZMod 3) (ZMod 3 × ZMod 3)) (v : ZMod 3 × ZMod 3),
       S.ncard < Nat.card (ZMod 3) ^ (Module.finrank (ZMod 3) (ZMod 3 × ZMod 3) - 1) ∧
       P ∉ Projectivization.affineDirectionSet (ZMod 3) S ∧
-      (S ∩ {w : ZMod 3 × ZMod 3 | w - v ∈ P.submodule}).ncard = 0 := by
+      (S ∩ Projectivization.affineLine (ZMod 3) v P).ncard = 0 := by
   have he_ne : ((0 : ZMod 3), (1 : ZMod 3)) ≠ 0 := fun h ↦ one_ne_zero (congrArg Prod.snd h)
   refine ⟨{(0, 0)}, Projectivization.mk (ZMod 3) (0, 1) he_ne, (1, 0), ?_, ?_, ?_⟩
   · have hdim : Module.finrank (ZMod 3) (ZMod 3 × ZMod 3) = 2 := by
@@ -1395,10 +1370,10 @@ theorem sharpness_card_hypothesis_nonMem_coset :
     rw [hu, hw, sub_self] at hne
     exact hne rfl
   · have hemp : ({((0 : ZMod 3), (0 : ZMod 3))} ∩
-        {w : ZMod 3 × ZMod 3 |
-          w - (1, 0) ∈ (Projectivization.mk (ZMod 3) (0, 1) he_ne).submodule}) = ∅ := by
+        Projectivization.affineLine (ZMod 3) (1, 0) (Projectivization.mk (ZMod 3) (0, 1) he_ne)) =
+        ∅ := by
       ext w
-      simp only [Set.mem_inter_iff, Set.mem_singleton_iff, Set.mem_ofPred_eq,
+      simp only [Set.mem_inter_iff, Set.mem_singleton_iff, Projectivization.mem_affineLine_iff,
         Projectivization.submodule_mk, Submodule.mem_span_singleton, Set.mem_empty_iff_false,
         iff_false, not_and]
       rintro rfl ⟨c, hc⟩

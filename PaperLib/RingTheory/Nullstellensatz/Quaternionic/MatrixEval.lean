@@ -50,6 +50,11 @@ and strong quaternionic Nullstellensätze over `AddMonoidAlgebra ℍ[ℝ] (σ �
   `Quaternion.finrank_leftIdeal_eq_two_of_ne_bot`, `Quaternion.isMaximal_of_isCompletelyPrimeLeft`,
   `Quaternion.normSq_smul_add_smul_eq_zero_of_add`: reduced-norm isotropy, dimension bounds, and
   maximality of completely prime left ideals in `ℍ[K]`.
+
+## References
+
+* Masood Aryapoor, *Hilbert's Nullstellensatz over quaternions*, arXiv:2312.10799 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -79,9 +84,9 @@ noncomputable def complexQuaternionEquivMatrix : ℍ[ℂ] ≃ₐ[ℂ] Matrix (Fi
   map_add' p q := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp <;> ring
-  commutes' z := by
+  map_smul' z q := by
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [Algebra.algebraMap_eq_smul_one]
+    fin_cases i <;> fin_cases j <;> simp [mul_add, mul_sub, mul_assoc]
   left_inv q := by
     ext <;> simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one] <;>
       ring_nf <;> simp only [Complex.I_sq] <;> ring
@@ -700,7 +705,7 @@ theorem exists_commPointSet_commEval_eq_zero_iff_mulVec_eq_zero {σ : Type*} (z 
       have hsup : (Finsupp.single s n + m).support = insert s m.support := by
         rw [Finsupp.support_add_eq hdisj, Finsupp.support_single s hns]
         rfl
-      rw [hsup, Finset.prod_insert hs, Finsupp.add_apply, Finsupp.single_eq_same,
+      rw [hsup, Finset.prod_insert hs, add_apply, Finsupp.single_eq_same,
         Finsupp.notMem_support_iff.mp hs, add_zero, mul_comm (z s ^ n)]
       refine congrArg (· * z s ^ n) (Finset.prod_congr rfl fun t ht ↦ ?_)
       have hts : t ≠ s := fun h ↦ hs (h ▸ ht)
@@ -815,7 +820,7 @@ private lemma finrank_isotropic_le_two {K : Type*} [Field K] (h2 : (2 : K) ≠ 0
     intro x hx
     rw [LinearMap.mem_ker]
     ext y
-    exact hdot x hx y.1 y.2
+    exact hdot x hx y.val y.property
   have hbij : Function.Bijective (dot4Bilin K) :=
     ⟨dot4Bilin_injective, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (by rw [Subspace.dual_finrank_eq])).mp dot4Bilin_injective⟩
@@ -825,9 +830,9 @@ private lemma finrank_isotropic_le_two {K : Type*} [Field K] (h2 : (2 : K) ≠ 0
     obtain ⟨x, hx⟩ := hbij.2 (g.comp (W.projectionOnto U hWU))
     refine ⟨x, ?_⟩
     ext w
-    change dot4Bilin K x w.1 = g w
+    change dot4Bilin K x w.val = g w
     rw [hx]
-    change g (W.projectionOnto U hWU w.1) = g w
+    change g (W.projectionOnto U hWU w.val) = g w
     rw [Submodule.projectionOnto_apply_left hWU w]
   have hrk : Module.finrank K (LinearMap.range Φ) = Module.finrank K W := by
     rw [LinearMap.range_eq_top.mpr hsurj, finrank_top, Subspace.dual_finrank_eq]

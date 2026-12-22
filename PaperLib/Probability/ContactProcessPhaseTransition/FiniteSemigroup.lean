@@ -293,7 +293,7 @@ private theorem hasDerivAt_exp_const_mul (c s : ℝ) :
 private theorem sum_eq_sum_blocks {α ι : Type*} [Fintype α] [Fintype ι]
     (A : ι → Set α) [∀ i, Fintype (A i)] (hdisj : Pairwise fun i j ↦ Disjoint (A i) (A j))
     (Φ : α → ℝ) (h0 : ∀ x : α, (∀ i, x ∉ A i) → Φ x = 0) :
-    ∑ x : α, Φ x = ∑ i : ι, ∑ y : A i, Φ y.1 := by
+    ∑ x : α, Φ x = ∑ i : ι, ∑ y : A i, Φ y.val := by
   classical
   let S (i : ι) : Finset α := Finset.univ.map (Function.Embedding.subtype (· ∈ A i))
   have hp : Set.PairwiseDisjoint (↑(Finset.univ : Finset ι)) S := fun i _ j _ hij ↦
@@ -845,15 +845,15 @@ end ContactOperators
 section ProductAndInduce
 /-- Restriction $\eta \cap S$ of $\eta \in \mathrm{Finset}\,V$ to $S \subseteq V$ in `Finset S`. -/
 def restrictFinset {V : Type*} (S : Set V) [Fintype S] (η : Finset V) : Finset S := by
-  classical exact Finset.univ.filter fun x : S ↦ x.1 ∈ η
+  classical exact Finset.univ.filter fun x : S ↦ x.val ∈ η
 
 /-- Membership characterization for `restrictFinset S η`. -/
 @[simp, grind =] theorem mem_restrictFinset {V : Type*} {S : Set V} [Fintype S] {η : Finset V}
-    {x : S} : x ∈ restrictFinset S η ↔ x.1 ∈ η := by classical simp [restrictFinset]
+    {x : S} : x ∈ restrictFinset S η ↔ x.val ∈ η := by classical simp [restrictFinset]
 
 /-- Definitional expansion of `restrictFinset S η` via `Finset.filter`. -/
 theorem restrictFinset_def {V : Type*} (S : Set V) [Fintype S] [DecidableEq V] (η : Finset V) :
-    restrictFinset S η = Finset.univ.filter fun x : S ↦ x.1 ∈ η := by ext x; simp
+    restrictFinset S η = Finset.univ.filter fun x : S ↦ x.val ∈ η := by ext x; simp
 
 /-- Restricting the empty finite set to `S` yields `∅`. -/
 @[simp] theorem restrictFinset_empty {V : Type*} (S : Set V) [Fintype S] :
@@ -871,7 +871,7 @@ private theorem restrictFinset_contactRecoveryJump_of_notMem {V : Type*} {S : Se
     {u : V} (hu : u ∉ S) (η : Finset V) :
     restrictFinset S (contactRecoveryJump u η) = restrictFinset S η := by
   ext x; simp only [mem_restrictFinset, mem_contactRecoveryJump, and_iff_left_iff_imp]
-  rintro _ hxu; exact hu (hxu ▸ x.2)
+  rintro _ hxu; exact hu (hxu ▸ x.property)
 
 private theorem restrictFinset_contactArrowJump_of_mem {V : Type*} (G : SimpleGraph V)
     {S : Set V} [Fintype S] {u v : V} (hu : u ∈ S) (hv : v ∈ S) (η : Finset V) :
@@ -883,7 +883,7 @@ private theorem restrictFinset_contactArrowJump_of_right_notMem {V : Type*} (G :
     {S : Set V} [Fintype S] (u : V) {v : V} (hv : v ∉ S) (η : Finset V) :
     restrictFinset S (contactArrowJump G u v η) = restrictFinset S η := by
   ext x; simp only [mem_restrictFinset, mem_contactArrowJump, or_iff_left_iff_imp]
-  rintro ⟨hxv, -⟩; exact (hv (hxv ▸ x.2)).elim
+  rintro ⟨hxv, -⟩; exact (hv (hxv ▸ x.property)).elim
 section FiniteGraphFactorization
 variable {V : Type*} [Fintype V]
 private theorem prod_sub_prod_of_eq_erase {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -922,12 +922,12 @@ theorem contactSemigroup_prod_blocks {ι : Type*} [Fintype ι] (G : SimpleGraph 
       rw [sum_eq_sum_blocks B hdisj _ fun u hu ↦ sub_eq_zero.mpr <| Finset.prod_congr rfl fun i _ ↦
         by rw [restrictFinset_contactRecoveryJump_of_notMem (hu i)]]
       refine Finset.sum_congr rfl fun i _ ↦ ?_; rw [Finset.mul_sum]; refine Finset.sum_congr rfl
-        fun u _ ↦ ?_; change (∏ j : ι, g j s (restrictFinset (B j) (contactRecoveryJump u.1 η))) -
+        fun u _ ↦ ?_; change (∏ j : ι, g j s (restrictFinset (B j) (contactRecoveryJump u.val η))) -
         (∏ j : ι, g j s (restrictFinset (B j) η)) = _
-      rw [← restrictFinset_contactRecoveryJump_of_mem u.2]
+      rw [← restrictFinset_contactRecoveryJump_of_mem u.property]
       exact prod_sub_prod_of_eq_erase _ _ i fun j hj ↦ by
         rw [restrictFinset_contactRecoveryJump_of_notMem
-          (Set.disjoint_left.mp (hdisj (Finset.ne_of_mem_erase hj).symm) u.2)]
+          (Set.disjoint_left.mp (hdisj (Finset.ne_of_mem_erase hj).symm) u.property)]
     have hdisj2 : Pairwise fun i j ↦ Disjoint (B i ×ˢ B i) (B j ×ˢ B j) := fun _ _ hij ↦
       Set.disjoint_left.mpr fun p hp₁ hp₂ ↦ Set.disjoint_left.mp (hdisj hij) hp₁.1 hp₂.1
     have harr : ∑ u : V, ∑ v : V, (U s (contactArrowJump G u v η) - U s η) =
@@ -939,16 +939,17 @@ theorem contactSemigroup_prod_blocks {ι : Type*} [Fintype ι] (G : SimpleGraph 
           rw [contactArrowJump_of_not_adj (fun ha ↦ let ⟨i, h₁, h₂⟩ := hedge ha; hp i ⟨h₁, h₂⟩),
             sub_self]]; refine Finset.sum_congr rfl fun i _ ↦ ?_
       let eB : B i × B i ≃ ↑(B i ×ˢ B i) :=
-        ⟨fun q ↦ ⟨(q.1.1, q.2.1), ⟨q.1.2, q.2.2⟩⟩, fun q ↦ (⟨q.1.1, q.2.1⟩, ⟨q.1.2, q.2.2⟩),
+        ⟨fun q ↦ ⟨(q.1.val, q.2.val), ⟨q.1.property, q.2.property⟩⟩, fun q ↦ (⟨q.val.1,
+          q.property.1⟩, ⟨q.val.2, q.property.2⟩),
           fun _ ↦ rfl, fun _ ↦ rfl⟩
       rw [← eB.sum_comp, Fintype.sum_prod_type, Finset.mul_sum]; refine Finset.sum_congr rfl
         fun u _ ↦ ?_; rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun v _ ↦ ?_
-      change (∏ j : ι, g j s (restrictFinset (B j) (contactArrowJump G u.1 v.1 η))) -
+      change (∏ j : ι, g j s (restrictFinset (B j) (contactArrowJump G u.val v.val η))) -
         (∏ j : ι, g j s (restrictFinset (B j) η)) = _
-      rw [← restrictFinset_contactArrowJump_of_mem G u.2 v.2]
+      rw [← restrictFinset_contactArrowJump_of_mem G u.property v.property]
       exact prod_sub_prod_of_eq_erase _ _ i fun j hj ↦ by
-        rw [restrictFinset_contactArrowJump_of_right_notMem G u.1
-          (Set.disjoint_left.mp (hdisj (Finset.ne_of_mem_erase hj).symm) v.2)]
+        rw [restrictFinset_contactArrowJump_of_right_notMem G u.val
+          (Set.disjoint_left.mp (hdisj (Finset.ne_of_mem_erase hj).symm) v.property)]
     rw [hrec, harr, Finset.mul_sum, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [contactGenerator_eq_sum]; ring
 
@@ -960,7 +961,7 @@ theorem contactSemigroup_spanningCoe_induce (G : SimpleGraph V) (rate : ℝ) (U 
       contactSemigroup (G.induce U) rate t f (restrictFinset U ξ) := by
   simpa [SimpleGraph.induce_spanningCoe] using contactSemigroup_prod_blocks (G.induce U).spanningCoe
     rate (fun _ : Unit ↦ U) (fun i j hij ↦ (hij (Subsingleton.elim i j)).elim)
-    (fun _ _ ⟨_, x, y, _, hr₁, hr₂⟩ ↦ ⟨(), hr₁ ▸ x.2, hr₂ ▸ y.2⟩) (fun _ ↦ f) t ξ
+    (fun _ _ ⟨_, x, y, _, hr₁, hr₂⟩ ↦ ⟨(), hr₁ ▸ x.property, hr₂ ▸ y.property⟩) (fun _ ↦ f) t ξ
 
 /-- **Induced-subgraph survival monotonicity**: for $t \ge 0$, `contactSemigroup` survival on
 `G.induce U` from `restrictFinset U ξ` is bounded above by survival on `G` from `ξ`. -/
@@ -972,7 +973,7 @@ theorem contactSemigroup_induce_contactSurvObs_le (G : SimpleGraph V) (rate : �
   have hobs (η : Finset V) : contactSurvObs (restrictFinset U η) ≤ contactSurvObs η := by
     by_cases h : (restrictFinset U η).Nonempty
     · obtain ⟨x, hx⟩ := h; rw [contactSurvObs_of_nonempty ⟨x, hx⟩,
-        contactSurvObs_of_nonempty ⟨x.1, mem_restrictFinset.mp hx⟩]
+        contactSurvObs_of_nonempty ⟨x.val, mem_restrictFinset.mp hx⟩]
     · rw [Finset.not_nonempty_iff_eq_empty.mp h, contactSurvObs_empty]
       exact contactSurvObs_nonneg η
   exact (contactSemigroup_mono_fun (G.induce U).spanningCoe rate ht hobs ξ).trans

@@ -53,6 +53,11 @@ upper bound `d_{rk}(G) ≤ δ(G) + k` for nonempty `G` and `k ≥ 1`, the univer
   `SimpleGraph.rainbowDomNumber_bot_fin_two_three`,
   `SimpleGraph.rainbowDomaticNumber_top_fin_two_two`,
   `SimpleGraph.not_isRainbowDomFun_bot_fin_two_empty`.
+
+## References
+
+* Kijung Kim, *On $k$-rainbow domination in middle graphs*, arXiv:2011.08635 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,7 +93,7 @@ theorem isRainbowDomFun_zero (G : SimpleGraph V) (f : V → Finset (Fin 0)) :
 /-- A constant singleton assignment `fun _ ↦ {c}` is always a `k`-rainbow dominating function. -/
 theorem isRainbowDomFun_const_singleton (G : SimpleGraph V) {k : ℕ} (c : Fin k) :
     G.IsRainbowDomFun k (fun _ ↦ {c}) := fun _ h ↦
-  absurd h (Finset.singleton_ne_empty c)
+  absurd h (Finset.singleton_nonempty c).ne_empty
 
 /-- The constant `Finset.univ` assignment is a `k`-rainbow dominating function on every graph. -/
 theorem isRainbowDomFun_const_univ (G : SimpleGraph V) (k : ℕ) :
@@ -136,7 +141,7 @@ theorem isRainbowDomFun_one_iff_isDominatingSet (G : SimpleGraph V) (f : V → F
     exact ⟨u, Finset.ne_empty_of_mem hc, hadj⟩
   · have hnot : v ∉ {w : V | f w ≠ ∅} := by simp [hv]
     obtain ⟨u, hu, hadj⟩ := (hdom v).resolve_left hnot
-    obtain ⟨d, hd⟩ := Finset.nonempty_iff_ne_empty.mpr hu
+    obtain ⟨d, hd⟩ := Finset.ne_empty_iff_nonempty.mp hu
     have hcd : c = d := Subsingleton.elim c d
     exact ⟨u, hadj, hcd ▸ hd⟩
 
@@ -296,7 +301,7 @@ theorem rainbowDomNumber_bot (V : Type*) [Fintype V] (k : ℕ) :
     calc
       Fintype.card V = ∑ _v : V, 1 := by simp
       _ ≤ ∑ v : V, (f v).card :=
-          Finset.sum_le_sum fun v _ ↦ Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr (hne v))
+          Finset.sum_le_sum fun v _ ↦ Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp (hne v))
 
 /-- The `1`-rainbow domination number equals the ordinary domination number:
 `G.rainbowDomNumber 1 = G.dominationNumber`. -/
@@ -331,7 +336,7 @@ theorem rainbowDomNumber_one_eq_dominationNumber [Fintype V] (G : SimpleGraph V)
       rw [rainbowDomWeight_def, Finset.card_filter]
       refine Finset.sum_le_sum fun v _ ↦ ?_
       by_cases hv : f v ≠ ∅
-      · simpa [hv] using Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hv)
+      · simpa [hv] using Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hv)
       · simp [hv]
     exact (G.dominationNumber_le_of_isDominatingSet hdom).trans (hle.trans_eq hw)
 
@@ -539,7 +544,7 @@ theorem rainbowDomaticNumber_le_minDegree_add [Fintype V] [Nonempty V] (G : Simp
     calc
       F₁.card = ∑ _f ∈ F₁, 1 := by simp
       _ ≤ ∑ f ∈ F₁, (f v).card := Finset.sum_le_sum fun f hf ↦
-          Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr (Finset.mem_filter.mp hf).2)
+          Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp (Finset.mem_filter.mp hf).2)
       _ ≤ ∑ f ∈ F, (f v).card :=
           Finset.sum_le_sum_of_subset (Finset.filter_subset _ F)
       _ ≤ k := hF.2 v

@@ -63,6 +63,9 @@ in `PaperLib.QuantumInformation` and are proved unconditionally under standard L
   045036, doi:10.1088/2058-9565/ac9013.
 - E. Farhi, J. Goldstone, and S. Gutmann, *A Quantum Approximate Optimization Algorithm*,
   arXiv:1411.4028 (2014), doi:10.48550/arXiv.1411.4028.
+* Moises Ponce, Rebekah Herrman, Phillip C. Lotshaw, Sarah Powers, George Siopsis, et al.,
+  *Graph decomposition techniques for solving combinatorial optimization problems with
+  variational quantum algorithms*, arXiv:2306.00494 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

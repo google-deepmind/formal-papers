@@ -27,6 +27,11 @@ linearly ordered alphabet `X`:
 - `FreeMonoid.IsALSW`, `FreeMonoid.isALSW_iff_list_isLyndon`, `FreeMonoid.IsALSW.isBifixFree`,
   `FreeMonoid.IsALSW.isPrimitive`, `FreeMonoid.IsALSW.lt_self_of_suffix`,
   `FreeMonoid.isALSW_iff_lt_suffix`, `FreeMonoid.isALSW_mul_of_lt`, `FreeMonoid.isALSW_overlap`.
+
+## References
+
+* Yuqun Chen, Yu Li, Qingyan Tang, *Gröbner-Shirshov bases for some Lie algebras*,
+  arXiv:1305.4546 (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

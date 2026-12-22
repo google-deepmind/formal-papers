@@ -194,12 +194,12 @@ private lemma conjBy_toOrderIsoSet_apply (c : ClosureOperator (Set α)) (f : α 
     c.conjBy f.toOrderIsoSet S = f '' c (f.symm '' S) := rfl
 
 private lemma orderIso_singleton (e : Set α ≃o Set β) (x : α) : ∃ y : β, e {x} = {y} := by
-  have hne : (e {x}).Nonempty := nonempty_iff_ne_empty.mpr fun hemp ↦
-    singleton_ne_empty x (e.injective (hemp.trans (map_bot e).symm))
+  have hne : (e {x}).Nonempty := ne_empty_iff_nonempty.mp fun hemp ↦
+    (singleton_nonempty x).ne_empty (e.injective (hemp.trans (map_bot e).symm))
   obtain ⟨y, hy⟩ := hne
   have hsub : e.symm {y} ⊆ {x} := e.symm_apply_le.mpr (singleton_subset_iff.mpr hy)
-  have hne' : (e.symm {y}).Nonempty := nonempty_iff_ne_empty.mpr fun hemp ↦
-    singleton_ne_empty y (e.symm.injective (hemp.trans (map_bot e.symm).symm))
+  have hne' : (e.symm {y}).Nonempty := ne_empty_iff_nonempty.mp fun hemp ↦
+    (singleton_nonempty y).ne_empty (e.symm.injective (hemp.trans (map_bot e.symm).symm))
   exact ⟨y, e.eq_symm_apply.mp ((subset_singleton_iff_eq.mp hsub).resolve_left hne'.ne_empty).symm⟩
 
 private noncomputable def equivOfOrderIsoSet (e : Set α ≃o Set β) : α ≃ β where
@@ -294,7 +294,8 @@ theorem isIndependentOver_conjBy_iff (c : ClosureOperator (Set α)) (e : Set α 
 theorem isBasisOver_conjBy_iff (c : ClosureOperator (Set α)) (e : Set α ≃o Set β) {B X I : Set α} :
     (c.conjBy e).IsBasisOver (e B) (e X) (e I) ↔ c.IsBasisOver B X I := by
   have hcl : (c.conjBy e) (e B ∪ e I) = e (c (B ∪ I)) := by
-    rw [show e B ∪ e I = e (B ∪ I) from (map_sup e B I).symm]; simp [ClosureOperator.conjBy_apply]
+    rw [show e B ∪ e I = e (B ∪ I) from (map_sup e B I).symm]
+    simp [ClosureOperator.conjBy_apply]; rfl
   simp only [isBasisOver_iff, c.isIndependentOver_conjBy_iff e, hcl, map_le_map_iff]
 
 /-- Invariance of relative independence along `e : α ≃ β` via `e.toOrderIsoSet` (`e.setCongr`). -/
@@ -313,21 +314,21 @@ theorem isBasisOver_conjBy_toOrderIsoSet_iff (c : ClosureOperator (Set α)) (e :
 def pregeometryCongr (e : α ≃ β) :
     {c : ClosureOperator (Set α) // c.IsPregeometry} ≃
       {c : ClosureOperator (Set β) // c.IsPregeometry} where
-  toFun c := ⟨c.1.conjBy e.toOrderIsoSet, c.2.conjBy e.toOrderIsoSet⟩
-  invFun c := ⟨c.1.conjBy e.symm.toOrderIsoSet, c.2.conjBy e.symm.toOrderIsoSet⟩
-  left_inv c := Subtype.ext ((OrderIso.equivClosureOperator e.toOrderIsoSet).left_inv c.1)
-  right_inv c := Subtype.ext ((OrderIso.equivClosureOperator e.toOrderIsoSet).right_inv c.1)
+  toFun c := ⟨c.val.conjBy e.toOrderIsoSet, c.property.conjBy e.toOrderIsoSet⟩
+  invFun c := ⟨c.val.conjBy e.symm.toOrderIsoSet, c.property.conjBy e.symm.toOrderIsoSet⟩
+  left_inv c := Subtype.ext ((OrderIso.equivClosureOperator e.toOrderIsoSet).left_inv c.val)
+  right_inv c := Subtype.ext ((OrderIso.equivClosureOperator e.toOrderIsoSet).right_inv c.val)
 
 /-- Action of `pregeometryCongr e` on a pregeometry on `α`. -/
 @[simp] theorem pregeometryCongr_apply (e : α ≃ β)
     (c : {c : ClosureOperator (Set α) // c.IsPregeometry}) :
-    pregeometryCongr e c = ⟨c.1.conjBy e.toOrderIsoSet, c.2.conjBy e.toOrderIsoSet⟩ := rfl
+    pregeometryCongr e c = ⟨c.val.conjBy e.toOrderIsoSet, c.property.conjBy e.toOrderIsoSet⟩ := rfl
 
 /-- Action of `(pregeometryCongr e).symm` on a pregeometry on `β`. -/
 @[simp] theorem pregeometryCongr_symm_apply (e : α ≃ β)
     (c : {c : ClosureOperator (Set β) // c.IsPregeometry}) :
     (pregeometryCongr e).symm c =
-      ⟨c.1.conjBy e.symm.toOrderIsoSet, c.2.conjBy e.symm.toOrderIsoSet⟩ := rfl
+      ⟨c.val.conjBy e.symm.toOrderIsoSet, c.property.conjBy e.symm.toOrderIsoSet⟩ := rfl
 
 end CoreDefs
 
@@ -562,7 +563,7 @@ private lemma card_le_card_of_sdiff_card_le [DecidableEq α]
   | n + 1, I, hn, hI, hIS => by
     by_cases hempty : (I \ S) = ∅
     · exact Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hempty)
-    · obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr hempty
+    · obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.mp hempty
       have hxI : x ∈ I := (Finset.mem_sdiff.mp hx).1
       obtain ⟨s, hsS, hs_not_cl⟩ : ∃ s ∈ S, s ∉ c (B ∪ (I.erase x : Set α)) := by
         simpa only [Finset.mem_coe, Finset.coe_erase] using
@@ -802,10 +803,10 @@ set `Set.univ`, sending `⟨c, hc⟩` to `hc.matroid` and `⟨M, hE, hfin⟩` to
 noncomputable def pregeometryEquivFinitaryMatroid :
     {c : ClosureOperator (Set α) // c.IsPregeometry} ≃
       {M : Matroid α // M.E = Set.univ ∧ M.Finitary} where
-  toFun c := ⟨c.2.matroid, c.2.matroid_ground, c.2.instFinitaryMatroid⟩
-  invFun M := ⟨M.1.toClosureOperator M.2.1,
-    @Matroid.isPregeometry_toClosureOperator α M.1 M.2.2 M.2.1⟩
-  left_inv c := Subtype.ext c.2.toClosureOperator_matroid
+  toFun c := ⟨c.property.matroid, c.property.matroid_ground, c.property.instFinitaryMatroid⟩
+  invFun M := ⟨M.val.toClosureOperator M.property.1,
+    @Matroid.isPregeometry_toClosureOperator α M.val M.property.2 M.property.1⟩
+  left_inv c := Subtype.ext c.property.toClosureOperator_matroid
   right_inv := fun ⟨M, hE, hfin⟩ ↦
     Subtype.ext (@Matroid.matroid_isPregeometry_toClosureOperator α M hfin hE)
 
@@ -813,14 +814,14 @@ noncomputable def pregeometryEquivFinitaryMatroid :
 @[simp] theorem pregeometryEquivFinitaryMatroid_apply
     (c : {c : ClosureOperator (Set α) // c.IsPregeometry}) :
     pregeometryEquivFinitaryMatroid c =
-      ⟨c.2.matroid, c.2.matroid_ground, c.2.instFinitaryMatroid⟩ := rfl
+      ⟨c.property.matroid, c.property.matroid_ground, c.property.instFinitaryMatroid⟩ := rfl
 
 /-- Action of `pregeometryEquivFinitaryMatroid.symm` on a finitary matroid on `Set.univ`. -/
 @[simp] theorem pregeometryEquivFinitaryMatroid_symm_apply
     (M : {M : Matroid α // M.E = Set.univ ∧ M.Finitary}) :
     pregeometryEquivFinitaryMatroid.symm M =
-      ⟨M.1.toClosureOperator M.2.1,
-        @Matroid.isPregeometry_toClosureOperator α M.1 M.2.2 M.2.1⟩ := rfl
+      ⟨M.val.toClosureOperator M.property.1,
+        @Matroid.isPregeometry_toClosureOperator α M.val M.property.2 M.property.1⟩ := rfl
 
 /-! ### Axiom separation and nontriviality witnesses -/
 

@@ -84,6 +84,11 @@ multisets, and eigenvalue multiplicities:
   `SimpleGraph.not_conjInvariant_singleton_swap_perm_fin_three`,
   `SimpleGraph.normalCayleySetEigenvalue_singleton_swap_standard`,
   `SimpleGraph.eigenvalueMultiplicity_mulCayley_singleton_swap_zero`.
+
+## References
+
+* Jiaqi Liao, Guiying Yan, *An Erdős-Ko-Rado result for some principal series representations*,
+  arXiv:2604.01953 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -454,7 +459,7 @@ private lemma coeff_mul_single_one {k G : Type*} [Semiring k] [Group G]
     rw [MonoidAlgebra.of_apply, MonoidAlgebra.single_mul_single, mul_one,
       MonoidAlgebra.coeff_single, MonoidAlgebra.coeff_single, Finsupp.single_apply,
       Finsupp.single_apply]
-    exact if_congr ⟨eq_mul_inv_of_mul_eq, fun h ↦ by rw [h, inv_mul_cancel_right]⟩ rfl rfl
+    exact if_congr mul_inv_eq_iff_eq_mul.symm rfl rfl
   | add x y hx hy => simp [add_mul, hx, hy]
   | smul r x hx => simp [smul_mul_assoc, hx]
 
@@ -623,7 +628,7 @@ theorem charpoly_cayleyWeightMatrix_complex (ρ : ∀ i : ι, Representation ℂ
       smul_eq_mul, mul_one, Finsupp.single_apply, Matrix.diagonal_apply]
     by_cases hpq : p = q
     · subst hpq; simp
-    · simp [hpq, Ne.symm hpq]
+    · simp [hpq]
   rw [hchar_L, ← LinearMap.charpoly_toMatrix L B, hmat, Matrix.charpoly_diagonal,
     Fintype.prod_sigma]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
@@ -953,6 +958,7 @@ private lemma char_ofMulAction_perm_fin_three_swap {i j : Fin 3} (hij : i ≠ j)
     rw [LinearMap.toMatrix_apply, MonoidAlgebra.basis_apply, Representation.ofMulAction_single,
       Equiv.Perm.smul_def, MonoidAlgebra.basis_repr, MonoidAlgebra.coeff_single,
       Finsupp.single_apply]
+    exact if_congr eq_comm rfl rfl
   simp_rw [hdiag]
   rw [Finset.sum_boole]
   have hcard : (Finset.univ.filter fun k : Fin 3 ↦ Equiv.swap i j k = k).card = 1 := by

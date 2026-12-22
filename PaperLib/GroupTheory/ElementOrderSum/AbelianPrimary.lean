@@ -50,6 +50,11 @@ $p^{k + 2}$.
   congruences modulo $p^{k + 1}$ and $p^{k + 2}$.
 * `Monoid.elementOrderSum_zmod_two_prod_zmod_four`, `Monoid.elementOrderSum_fin_two_zmod_three`:
   concrete `[Nontrivial]` evaluations $\psi(C_2 \times C_4) = 23$ and $\psi(C_3 \times C_3) = 25$.
+
+## References
+
+* Marius Tărnăuceanu, *Isolated subgroups of finite abelian groups*, arXiv:2102.04598 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -151,10 +156,10 @@ theorem Nat.abelianPGroupOrderWeight_eq_of_mem_Icc (p : ℕ) {k : ℕ} {α : Fin
       (Finset.univ.filter (fun i : Fin k ↦ (i : ℕ) ≤ (j : ℕ))).card = (j : ℕ) + 1 := by
     have himg :
         Finset.univ.filter (fun i : Fin k ↦ (i : ℕ) ≤ (j : ℕ)) =
-          Finset.univ.image (fun r : Fin ((j : ℕ) + 1) ↦ (⟨r.1, by omega⟩ : Fin k)) := by
+          Finset.univ.image (fun r : Fin ((j : ℕ) + 1) ↦ (⟨r.val, by omega⟩ : Fin k)) := by
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-      exact ⟨fun h ↦ ⟨⟨i.1, by omega⟩, rfl⟩, by rintro ⟨r, rfl⟩; exact Nat.lt_succ_iff.mp r.2⟩
+      exact ⟨fun h ↦ ⟨⟨i.val, by omega⟩, rfl⟩, by rintro ⟨r, rfl⟩; exact Nat.lt_succ_iff.mp r.isLt⟩
     rw [himg, Finset.card_image_of_injective _ (fun a b hab ↦ Fin.ext (Fin.mk.inj hab)),
       Finset.card_fin]
   have hcard_gt :
@@ -243,10 +248,10 @@ theorem Nat.card_pow_eq_one_pi_zmod_prime_pow {p : ℕ} (hp : p.Prime) {k : ℕ}
   let e : {x : ∀ i : Fin k, Multiplicative (ZMod (p ^ α i)) // x ^ (p ^ m) = 1} ≃
       ∀ i : Fin k, ↥((powMonoidHom (p ^ m) :
         Multiplicative (ZMod (p ^ α i)) →* Multiplicative (ZMod (p ^ α i))).ker) :=
-    { toFun := fun x i ↦ ⟨x.1 i, by
+    { toFun := fun x i ↦ ⟨x.val i, by
         simpa only [MonoidHom.mem_ker, powMonoidHom_apply, Pi.pow_apply, Pi.one_apply] using
-          congr_fun x.2 i⟩
-      invFun := fun f ↦ ⟨fun i ↦ (f i).1, funext fun i ↦ (f i).2⟩
+          congr_fun x.property i⟩
+      invFun := fun f ↦ ⟨fun i ↦ (f i).val, funext fun i ↦ (f i).property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr e, Nat.card_pi, ← Finset.prod_pow_eq_pow_sum]

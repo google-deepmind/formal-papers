@@ -48,6 +48,11 @@ partitions (of arbitrary size `m`) having perimeter `k`:
   `Composition.toComposition_toPartition`, `Composition.perimeterEquiv`,
   `Composition.perimeterEquiv_apply`, `Composition.perimeterEquiv_symm_apply`: round-trip
   identities and canonical equivalence between `Composition k` and fixed-perimeter partitions.
+
+## References
+
+* Hunter Waldron, *A combinatorial proof of a partition perimeter inequality*, arXiv:2302.00645
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -703,7 +708,7 @@ theorem toComposition_toPartition {k : ℕ} (c : Composition k) :
 def perimeterEquiv (k : ℕ) :
     Composition k ≃ { p : Σ m : ℕ, Nat.Partition m // p.2.perimeter = k } where
   toFun c := ⟨c.toSigmaPartition, c.perimeter_toSigmaPartition⟩
-  invFun p := p.1.2.toComposition.cast p.2
+  invFun p := p.val.2.toComposition.cast p.property
   left_inv c := c.toComposition_toSigmaPartition
   right_inv := by
     rintro ⟨⟨m, p⟩, hp⟩
@@ -721,7 +726,7 @@ theorem perimeterEquiv_apply (k : ℕ) (c : Composition k) :
 @[simp]
 theorem perimeterEquiv_symm_apply (k : ℕ)
     (p : { p : Σ m : ℕ, Nat.Partition m // p.2.perimeter = k }) :
-    (perimeterEquiv k).symm p = p.1.2.toComposition.cast p.2 := by
+    (perimeterEquiv k).symm p = p.val.2.toComposition.cast p.property := by
   rfl
 
 end Composition

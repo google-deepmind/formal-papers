@@ -690,22 +690,22 @@ theorem card_le_two_mul_of_disjoint_triangles {ι : Type*} [Fintype ι]
   have hfiber : ∀ v ∈ ω, ∑ ik ∈ Finset.univ.filter (fun ik : ι × Fin 3 ↦ vert ik = v),
       angle (leftN ik) (vert ik) (rightN ik) ≤ 2 * π := fun v _ ↦ by
     let F := Finset.univ.filter (fun ik : ι × Fin 3 ↦ vert ik = v)
-    rw [← Finset.sum_coe_sort F, show ∑ ik : F, angle (leftN ik.1) (vert ik.1) (rightN ik.1) =
-        ∑ ik : F, angle (leftN ik.1) v (rightN ik.1) from
-      Finset.sum_congr rfl fun ik _ ↦ by rw [(Finset.mem_filter.mp ik.2).2]]
+    rw [← Finset.sum_coe_sort F, show ∑ ik : F, angle (leftN ik.val) (vert ik.val) (rightN ik.val) =
+        ∑ ik : F, angle (leftN ik.val) v (rightN ik.val) from
+      Finset.sum_congr rfl fun ik _ ↦ by rw [(Finset.mem_filter.mp ik.property).2]]
     refine sum_angle_le_two_pi_of_disjoint_triangles v
-      (fun ik : F ↦ leftN ik.1) (fun ik : F ↦ rightN ik.1)
-      (fun ik ↦ (Finset.mem_filter.mp ik.2).2 ▸ hind_k ik.1) fun x y hxy ↦ ?_
-    have hvx : vert x.1 = v := (Finset.mem_filter.mp x.2).2
-    have hvy : vert y.1 = v := (Finset.mem_filter.mp y.2).2
-    have hfst : x.1.1 ≠ y.1.1 := fun hsame ↦ hxy (Subtype.ext (Prod.ext hsame (by
-      apply (hind x.1.1).injective
+      (fun ik : F ↦ leftN ik.val) (fun ik : F ↦ rightN ik.val)
+      (fun ik ↦ (Finset.mem_filter.mp ik.property).2 ▸ hind_k ik.val) fun x y hxy ↦ ?_
+    have hvx : vert x.val = v := (Finset.mem_filter.mp x.property).2
+    have hvy : vert y.val = v := (Finset.mem_filter.mp y.property).2
+    have hfst : x.val.1 ≠ y.val.1 := fun hsame ↦ hxy (Subtype.ext (Prod.ext hsame (by
+      apply (hind x.val.1).injective
       have heq := hvx.trans hvy.symm; dsimp only [vert] at heq; simpa [hsame] using heq)))
     dsimp only
-    rw [show ({v, leftN x.1, rightN x.1} : Set R2) = {a x.1.1, b x.1.1, c x.1.1} by
-          rw [← hvx, hset_eq x.1],
-        show ({v, leftN y.1, rightN y.1} : Set R2) = {a y.1.1, b y.1.1, c y.1.1} by
-          rw [← hvy, hset_eq y.1]]
+    rw [show ({v, leftN x.val, rightN x.val} : Set R2) = {a x.val.1, b x.val.1, c x.val.1} by
+          rw [← hvx, hset_eq x.val],
+        show ({v, leftN y.val, rightN y.val} : Set R2) = {a y.val.1, b y.val.1, c y.val.1} by
+          rw [← hvy, hset_eq y.val]]
     exact hdisj hfst
   have hmaps : ∀ ik ∈ (Finset.univ : Finset (ι × Fin 3)), vert ik ∈ ω := by
     rintro ⟨i, k⟩ _; fin_cases k <;> [exact ha i; exact hb i; exact hc i]
@@ -979,15 +979,16 @@ section MainBounds
 private lemma card_finset_holes_le {r : ℝ} (hr : 0 < r) (ω : Finset R2)
     {F : Finset (Set R2)} (hF : (F : Set (Set R2)) ⊆ holeSet (diskUnion r ω)) :
     F.card ≤ 2 * ω.card := by
-  choose z hzU R _ hempty hzint using fun U : F ↦ exists_emptyCircle_of_mem_holeSet hr (hF U.2)
+  choose z hzU R _ hempty hzint using fun U : F ↦
+    exists_emptyCircle_of_mem_holeSet hr (hF U.property)
   choose a ha b hb c hc hind hsub using
     fun U : F ↦ exists_triangle_subset_of_nonempty_interior_convexHull ⟨z U, hzint U⟩
   have hdisj_tri : Pairwise fun U₁ U₂ : F ↦ Disjoint
       (interior (convexHull ℝ ({a U₁, b U₁, c U₁} : Set R2)))
       (interior (convexHull ℝ ({a U₂, b U₂, c U₂} : Set R2))) := fun U₁ U₂ hne ↦ by
     have hU := disjoint_of_mem_connectedComponentSet_ne
-      (holeSet_subset_connectedComponentSet _ (hF U₁.2))
-      (holeSet_subset_connectedComponentSet _ (hF U₂.2)) (fun h ↦ hne (Subtype.ext h))
+      (holeSet_subset_connectedComponentSet _ (hF U₁.property))
+      (holeSet_subset_connectedComponentSet _ (hF U₂.property)) (fun h ↦ hne (Subtype.ext h))
     have hz_ne : z U₁ ≠ z U₂ := fun h ↦ Set.disjoint_left.mp hU (hzU U₁) (h ▸ hzU U₂)
     exact (disjoint_interior_convexHull_contactSites hz_ne (hempty U₁) (hempty U₂)).mono
       (hsub U₁) (hsub U₂)
@@ -1101,14 +1102,14 @@ theorem holeSet_closedBall_eq_empty (c : EuclideanSpace ℝ (Fin 2)) (r : ℝ) :
     rcases exists_angle_of_unit (norm_inv_smul_eq_one hxc_pos) with ⟨α, -, -, hα⟩
     exact ⟨α, Set.mem_univ _, by dsimp only; rw [hα, smul_smul, div_eq_mul_inv]⟩
   rw [show (Metric.closedBall c r)ᶜ = ⋃ x : {y : R2 // y ∈ (Metric.closedBall c r)ᶜ},
-      (circle ∪ segment ℝ x.1 (c + (R / ‖x.1 - c‖) • (x.1 - c))) by
+      (circle ∪ segment ℝ x.val (c + (R / ‖x.val - c‖) • (x.val - c))) by
     ext y; refine ⟨fun hy ↦ Set.mem_iUnion.mpr ⟨⟨y, hy⟩, Or.inr (left_mem_segment ℝ y _)⟩,
       fun hy ↦ let ⟨x, hx⟩ := Set.mem_iUnion.mp hy
-        hx.elim (fun h ↦ hcircle_sub h) (fun h ↦ hray_sub x.1 x.2 h)⟩]
+        hx.elim (fun h ↦ hcircle_sub h) (fun h ↦ hray_sub x.val x.property h)⟩]
   exact isPreconnected_iUnion
     ⟨c + R • unitDir 0, Set.mem_iInter.mpr fun _ ↦ Or.inl ⟨0, trivial, rfl⟩⟩
-    fun x ↦ hcircle_conn.union (c + (R / ‖x.1 - c‖) • (x.1 - c)) (hend x.1 x.2)
-      (right_mem_segment ℝ x.1 _) (convex_segment x.1 _).isPreconnected
+    fun x ↦ hcircle_conn.union (c + (R / ‖x.val - c‖) • (x.val - c)) (hend x.val x.property)
+      (right_mem_segment ℝ x.val _) (convex_segment x.val _).isPreconnected
 
 /-- Singleton component count witness: for `0 ≤ r`, `diskUnion r {c}` has `1` component. -/
 theorem numComponents_diskUnion_singleton {r : ℝ} (hr : 0 ≤ r) (c : EuclideanSpace ℝ (Fin 2)) :

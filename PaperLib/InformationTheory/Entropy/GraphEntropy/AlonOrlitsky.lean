@@ -23,6 +23,11 @@ together with the uniform $n$-type upper bound across arbitrary finite probabili
   upper bound $H_\chi(\bigvee_i G_i^{\vee k_i}, \prod_i p_i^{\otimes k_i}) \le
   \sum_i k_i H_\kappa(G_i, p_i) + n \varepsilon$ for all sufficiently large $n$ and all
   compositions $\sum_i k_i = n$.
+
+## References
+
+* Nicolas Charpenay, Maël le Treust, Aline Roumy, *Optimal Zero-Error Coding for Computing under
+  Pairwise Shared Side Information*, arXiv:2211.03649 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -434,13 +439,13 @@ theorem tendsto_chromaticEntropy_orPow_div_eq_kornerEntropy [Fintype V] (G : Sim
             have hcast : (Gₙ.card : ℝ) ≤ (Fintype.card V : ℝ) ^ n := by
               simpa [Fintype.card_fun, Fintype.card_fin] using (Nat.cast_le (α := ℝ)).mpr hle
             have hexp : (Fintype.card V : ℝ) ^ n = Real.exp ((n : ℝ) * logV) := by
-              dsimp [logV]; rw [Real.exp_nat_mul, Real.exp_log (Nat.cast_pos.mpr hV_pos)]
+              dsimp [logV]; rw [Real.exp_natCast_mul, Real.exp_log (Nat.cast_pos.mpr hV_pos)]
             exact hcast.trans_eq hexp
           have h1sub : (1 - α₀) ^ m ≤ Real.exp (-Lval) := by
             have hle_exp : 1 - α₀ ≤ Real.exp (-α₀) := by linarith [Real.add_one_le_exp (-α₀)]
             have hpow := pow_le_pow_left₀ (sub_nonneg.mpr hα₀_le) hle_exp m
             have hexp_m : (Real.exp (-α₀)) ^ m = Real.exp (-((m : ℝ) * α₀)) := by
-              rw [← Real.exp_nat_mul]; ring_nf
+              rw [← Real.exp_natCast_mul]; ring_nf
             have hm_ge : Lval ≤ (m : ℝ) * α₀ := by
               have hm1 : Lval / α₀ ≤ (m : ℝ) :=
                 (Nat.le_ceil _).trans (by exact_mod_cast Nat.le_succ _)

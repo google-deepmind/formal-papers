@@ -53,6 +53,12 @@ continuous curves in arbitrary real normed spaces:
 * `ODE.ne_zero_linear_singular_rate_witness`, `ODE.peanoExtinction`,
   `ODE.hasDerivAt_peanoExtinction`, `ODE.absolutelyContinuousOnInterval_peanoExtinction`,
   `ODE.exists_extinction_of_sqrt_modulus`, `ODE.exists_extinction_of_nonzero_at_zero`.
+
+## References
+
+* G. Díaz, J. I. Díaz, *Nonlinear evolution equations with a non-Lipschitz perturbation:
+  convergence of successive approximations and uniqueness of solutions*, arXiv:2604.28086 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -703,7 +709,7 @@ theorem half_sq_norm_ge_mul_exp_neg_two_integral {x : ℝ → E} {ℓ : ℝ → 
     pow_le_pow_left₀ (mul_nonneg (norm_nonneg _) (Real.exp_pos _).le)
       (norm_ge_mul_exp_neg_integral_of_linear_growth hab hx hpos hℓ hderiv) 2
   have hexp : (Real.exp (-∫ τ in a..b, ℓ τ)) ^ 2 = Real.exp (-2 * ∫ τ in a..b, ℓ τ) := by
-    rw [← Real.exp_nat_mul]; congr 1; ring
+    rw [← Real.exp_natCast_mul]; congr 1; ring
   rw [mul_pow, hexp] at hsq; linarith
 
 /-- **Local linear-growth equilibrium non-reachability.**

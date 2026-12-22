@@ -20,7 +20,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import Mathlib.MeasureTheory.Measure.Sub
 import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.Tactic.Linarith
-import TauCeti.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Krein Moment-Indeterminacy Criteria on the Real Line and Positive Half-Line
@@ -49,6 +49,11 @@ moment problems using the real and even moment-annihilating perturbations constr
 * `ProbabilityTheory.isMomentDeterminate_dirac_one_witness`:
   sharpness witness `Measure.dirac (1 : ℝ)` showing strict positivity on an unbounded half-line
   cannot be omitted.
+
+## References
+
+* Martin Minchev, *On a moment determinacy conjecture of Bertoin and Yor*, arXiv:2607.00132
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -895,7 +900,7 @@ theorem exists_ne_probabilityMeasure_same_moments_of_krein
       rwa [← hμ_decomp, integrable_add_measure] at hk
     have hh_k_int : Integrable (fun x : ℝ ↦ h x * x ^ k) volume := by
       simpa only [smul_eq_mul] using
-        (TauCeti.Probability.integrable_withDensity_ofReal_iff hm.aemeasurable
+        (TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hm.aemeasurable
           (Filter.Eventually.of_forall hnn)).mp hdecomp_k.2
     have hhg_k_int : Integrable (fun x : ℝ ↦ (h x + g x) * x ^ k) volume := by
       have heq : (fun x : ℝ ↦ (h x + g x) * x ^ k) =
@@ -903,7 +908,7 @@ theorem exists_ne_probabilityMeasure_same_moments_of_krein
       rw [heq]
       exact hh_k_int.add (hg_mom k).1
     have hν₁_k_int : Integrable (fun x : ℝ ↦ x ^ k) ν₁ := by
-      refine (TauCeti.Probability.integrable_withDensity_ofReal_iff hm_hg.aemeasurable
+      refine (TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hm_hg.aemeasurable
         (Filter.Eventually.of_forall hg_nn)).mpr ?_
       change Integrable (fun x : ℝ ↦ (h x + g x) • x ^ k) volume
       simpa only [smul_eq_mul] using hhg_k_int
@@ -911,9 +916,9 @@ theorem exists_ne_probabilityMeasure_same_moments_of_krein
     have hν₁_k_eq : ∫ x : ℝ, x ^ k ∂ν₁ = ∫ x : ℝ, x ^ k ∂ν₀ := by
       change ∫ x : ℝ, x ^ k ∂(volume.withDensity fun x ↦ ENNReal.ofReal (h x + g x)) =
         ∫ x : ℝ, x ^ k ∂(volume.withDensity fun x ↦ ENNReal.ofReal (h x))
-      rw [TauCeti.Probability.integral_withDensity_ofReal hm_hg.aemeasurable
+      rw [TauCeti.MeasureTheory.integral_withDensity_ofReal hm_hg.aemeasurable
           (Filter.Eventually.of_forall hg_nn),
-        TauCeti.Probability.integral_withDensity_ofReal hm.aemeasurable
+        TauCeti.MeasureTheory.integral_withDensity_ofReal hm.aemeasurable
           (Filter.Eventually.of_forall hnn)]
       simp only [smul_eq_mul]
       have heq : (fun x : ℝ ↦ (h x + g x) * x ^ k) =
@@ -1043,7 +1048,7 @@ theorem exists_ne_probabilityMeasure_same_moments_of_krein_halfLine
     have hhk_int : IntegrableOn (fun u : ℝ ↦ h u * u ^ k) (Set.Ioi (0 : ℝ)) volume := by
       change Integrable (fun u : ℝ ↦ h u * u ^ k) (volume.restrict (Set.Ioi (0 : ℝ)))
       simpa only [smul_eq_mul] using
-        (TauCeti.Probability.integrable_withDensity_ofReal_iff hm.aemeasurable.restrict
+        (TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hm.aemeasurable.restrict
           (Filter.Eventually.of_forall hnn)).mp hμ_k
     have hΔk_int : IntegrableOn (fun u : ℝ ↦ u ^ k * Δ u) (Set.Ioi (0 : ℝ)) volume := by
       refine hhk_int.mono' ((by fun_prop : Measurable fun u : ℝ ↦ u ^ k).mul
@@ -1237,7 +1242,7 @@ theorem exists_ne_probabilityMeasure_same_moments_of_krein_halfLine
     have hh_k_int : IntegrableOn (fun u : ℝ ↦ h u * u ^ k) (Set.Ioi (0 : ℝ)) volume := by
       change Integrable (fun u : ℝ ↦ h u * u ^ k) (volume.restrict (Set.Ioi (0 : ℝ)))
       simpa only [smul_eq_mul] using
-        (TauCeti.Probability.integrable_withDensity_ofReal_iff hm.aemeasurable.restrict
+        (TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hm.aemeasurable.restrict
           (Filter.Eventually.of_forall hnn)).mp hdecomp_k.2
     have hhg_k_int : IntegrableOn (fun u : ℝ ↦ (h u + Δ u) * u ^ k) (Set.Ioi (0 : ℝ)) volume := by
       have heq : (fun u : ℝ ↦ (h u + Δ u) * u ^ k) =
@@ -1246,7 +1251,7 @@ theorem exists_ne_probabilityMeasure_same_moments_of_krein_halfLine
       exact hh_k_int.add (hΔ_mom k).1
     have hm_hΔ : Measurable (fun u : ℝ ↦ h u + Δ u) := hm.add hΔ_meas
     have hν₁_k_int : Integrable (fun u : ℝ ↦ u ^ k) ν₁ := by
-      refine (TauCeti.Probability.integrable_withDensity_ofReal_iff hm_hΔ.aemeasurable.restrict
+      refine (TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hm_hΔ.aemeasurable.restrict
         (Filter.Eventually.of_forall hΔ_nn)).mpr ?_
       change Integrable (fun u : ℝ ↦ (h u + Δ u) * u ^ k) (volume.restrict (Set.Ioi (0 : ℝ)))
       exact hhg_k_int
@@ -1256,9 +1261,9 @@ theorem exists_ne_probabilityMeasure_same_moments_of_krein_halfLine
           (fun u ↦ ENNReal.ofReal (h u + Δ u))) =
         ∫ u : ℝ, u ^ k ∂((volume.restrict (Set.Ioi (0 : ℝ))).withDensity
           (fun u ↦ ENNReal.ofReal (h u)))
-      rw [TauCeti.Probability.integral_withDensity_ofReal
+      rw [TauCeti.MeasureTheory.integral_withDensity_ofReal
           hm_hΔ.aemeasurable.restrict (Filter.Eventually.of_forall hΔ_nn),
-        TauCeti.Probability.integral_withDensity_ofReal
+        TauCeti.MeasureTheory.integral_withDensity_ofReal
           hm.aemeasurable.restrict (Filter.Eventually.of_forall hnn)]
       simp only [smul_eq_mul]
       have heq : (fun u : ℝ ↦ (h u + Δ u) * u ^ k) =
@@ -1326,7 +1331,7 @@ theorem not_isMomentDeterminate_exp_neg_sqrt :
   let μ : ProbabilityMeasure ℝ := ⟨μ_meas, hμ_prob⟩
   refine ⟨μ, rfl, not_isMomentDeterminate_of_krein μ hm hnn le_rfl ?_ hpos ?_⟩
   · intro k
-    refine (TauCeti.Probability.integrable_withDensity_ofReal_iff hm.aemeasurable
+    refine (TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hm.aemeasurable
       (Filter.Eventually.of_forall hnn)).mpr ?_
     have hk_int : Integrable (fun x : ℝ ↦ |x| ^ k * Real.exp (-Real.sqrt |x|)) volume := by
       simpa only [neg_one_mul] using integrable_abs_pow_mul_exp_neg_sqrt one_pos k

@@ -78,6 +78,11 @@ limit theorem for sample mean Kendall's $\tau$ distances:
 - `ProbabilityTheory.tendstoInDistribution_sampleMean_kendallTauDist_mallowsMeasure`,
   `ProbabilityTheory.tendstoInDistribution_std_sampleMean_kendallTauDist_mallowsMeasure`:
   Fligner--Verducci central limit theorems.
+
+## References
+
+* Michael Pearce, Elena A. Erosheva, *On the validity of bootstrap uncertainty estimates in the
+  Mallows-Binomial model*, arXiv:2206.12365 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -373,10 +378,10 @@ theorem mallowsPsi_eq_prod_sum (J : ℕ) (θ : ℝ) :
       (fun σ : Equiv.Perm (Fin J) ↦ Real.exp (-θ * (PaperLib.Equiv.Perm.invCount σ : ℝ))) =
         fun σ : Equiv.Perm (Fin J) ↦ (Real.exp (-θ)) ^ PaperLib.Equiv.Perm.invCount σ := by
     ext σ
-    rw [mul_comm, ← Real.exp_nat_mul]
+    rw [mul_comm, ← exp_natCast_mul]
   rw [mallowsPsi_def, hpow, PaperLib.Equiv.Perm.sum_pow_invCount]
   refine Finset.prod_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [← Real.exp_nat_mul, mul_comm]
+  rw [← exp_natCast_mul, mul_comm]
 
 /-- **Fligner--Verducci closed quotient product** for `θ ≠ 0`:
 $\psi_J(\theta) = \prod_{j=1}^J \frac{1 - e^{-j\theta}}{1 - e^{-\theta}}$. -/
@@ -391,9 +396,9 @@ theorem mallowsPsi_eq_prod_div (J : ℕ) {θ : ℝ} (hθ : θ ≠ 0) :
       1 - Real.exp (-(j : ℝ) * θ) := by
     have hpow : ∑ k ∈ Finset.range j, Real.exp (-θ * (k : ℝ)) =
         ∑ k ∈ Finset.range j, (Real.exp (-θ)) ^ k :=
-      Finset.sum_congr rfl fun k _ ↦ by rw [← Real.exp_nat_mul, mul_comm]
+      Finset.sum_congr rfl fun k _ ↦ by rw [← exp_natCast_mul, mul_comm]
     rw [hpow, ← neg_sub (Real.exp (-θ)) 1, mul_neg, geom_sum_mul (Real.exp (-θ)) j,
-      ← Real.exp_nat_mul, neg_sub]
+      ← exp_natCast_mul, neg_sub]
     ring_nf
   exact eq_div_of_mul_eq hne hgeom
 
@@ -616,7 +621,7 @@ theorem map_mulLeft_inv_mallowsMeasure (J : ℕ) (π₀ : Equiv.Perm (Fin J)) (�
 private lemma revPerm_mul_revPerm_eq_one (J : ℕ) :
     (Fin.revPerm : Equiv.Perm (Fin J)) * Fin.revPerm = 1 := by
   ext i
-  simp [Equiv.Perm.mul_apply]
+  simp
 
 /-- Right order reversal `· * Fin.revPerm` flips the dispersion parameter `θ` to `-θ`. -/
 theorem map_mulRight_revPerm_mallowsMeasure (J : ℕ) (π₀ : Equiv.Perm (Fin J)) (θ : ℝ)

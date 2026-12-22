@@ -42,6 +42,11 @@ $3 \times 3$ rectangular board.
 - **Non-vacuity and isolation witnesses**:
   `Combinatorics.Chessboard.knightGraph_rectBoard_three_adj_witness` and
   `Combinatorics.Chessboard.knightGraph_rectBoard_three_center_isolated`.
+
+## References
+
+* Sergey Kitaev, Artem Pyatkin, *On the representation number of chessboard graphs*,
+  arXiv:2609.22311 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,7 +134,7 @@ private lemma knightAdj_parity_cases {u v : ℤ × ℤ} (h : knightAdj u v) :
 $(x + y) \bmod 2 \in \{0, 1\}$. -/
 theorem knightGraph_isBipartiteWith (B : Set (ℤ × ℤ)) :
     (knightGraph B).IsBipartiteWith
-      {u : B | (u.1.1 + u.1.2) % 2 = 0} {u : B | (u.1.1 + u.1.2) % 2 = 1} where
+      {u : B | (u.val.1 + u.val.2) % 2 = 0} {u : B | (u.val.1 + u.val.2) % 2 = 1} where
   disjoint := Set.disjoint_left.mpr fun _ (h0 : _ = 0) (h1 : _ = 1) ↦ by omega
   mem_of_adj := fun _ _ huv ↦ knightAdj_parity_cases (knightGraph_adj.mp huv)
 
@@ -168,10 +173,10 @@ section GraphIsomorphisms
 def knightGraphTranslateIso (B : Set (ℤ × ℤ)) (a b : ℤ) :
     knightGraph B ≃g knightGraph ((a, b) +ᵥ B) where
   toEquiv :=
-    { toFun := fun w ↦ ⟨(a, b) +ᵥ w.1, Set.vadd_mem_vadd_set w.2⟩
+    { toFun := fun w ↦ ⟨(a, b) +ᵥ w.val, Set.vadd_mem_vadd_set w.property⟩
       invFun := fun z ↦
-        ⟨(z.1.1 - a, z.1.2 - b), by
-          obtain ⟨w, hw, hzw⟩ := Set.mem_vadd_set.mp z.2
+        ⟨(z.val.1 - a, z.val.2 - b), by
+          obtain ⟨w, hw, hzw⟩ := Set.mem_vadd_set.mp z.property
           have h1 := congr_arg Prod.fst hzw
           have h2 := congr_arg Prod.snd hzw
           dsimp [vadd_eq_add] at h1 h2
@@ -183,12 +188,12 @@ def knightGraphTranslateIso (B : Set (ℤ × ℤ)) (a b : ℤ) :
     simp only [knightGraph_adj, Equiv.coe_fn_mk, knightAdj_vadd]
 
 @[simp, grind =] lemma knightGraphTranslateIso_apply (B : Set (ℤ × ℤ)) (a b : ℤ) (w : B) :
-    (knightGraphTranslateIso B a b w : ℤ × ℤ) = (a + w.1.1, b + w.1.2) := by
+    (knightGraphTranslateIso B a b w : ℤ × ℤ) = (a + w.val.1, b + w.val.2) := by
   exact Eq.symm rfl
 
 @[simp, grind =] lemma knightGraphTranslateIso_symm_apply (B : Set (ℤ × ℤ)) (a b : ℤ)
     (z : ↑((a, b) +ᵥ B)) :
-    ((knightGraphTranslateIso B a b).symm z : ℤ × ℤ) = (z.1.1 - a, z.1.2 - b) := by
+    ((knightGraphTranslateIso B a b).symm z : ℤ × ℤ) = (z.val.1 - a, z.val.2 - b) := by
   exact Eq.symm rfl
 
 /-- Coordinate transposition `Prod.swap` induces a canonical graph isomorphism
@@ -196,20 +201,20 @@ def knightGraphTranslateIso (B : Set (ℤ × ℤ)) (a b : ℤ) :
 def knightGraphSwapIso (B : Set (ℤ × ℤ)) :
     knightGraph B ≃g knightGraph (Prod.swap '' B) where
   toEquiv :=
-    { toFun := fun w ↦ ⟨Prod.swap w.1, Set.mem_image_of_mem Prod.swap w.2⟩
+    { toFun := fun w ↦ ⟨Prod.swap w.val, Set.mem_image_of_mem Prod.swap w.property⟩
       invFun := fun z ↦
-        ⟨Prod.swap z.1, by obtain ⟨w, hw, hzw⟩ := z.2; rwa [← hzw, Prod.swap_swap]⟩
-      left_inv := fun w ↦ Subtype.ext (Prod.swap_swap w.1)
-      right_inv := fun z ↦ Subtype.ext (Prod.swap_swap z.1) }
+        ⟨Prod.swap z.val, by obtain ⟨w, hw, hzw⟩ := z.property; rwa [← hzw, Prod.swap_swap]⟩
+      left_inv := fun w ↦ Subtype.ext (Prod.swap_swap w.val)
+      right_inv := fun z ↦ Subtype.ext (Prod.swap_swap z.val) }
   map_rel_iff' {w₁ w₂} := by
     simp only [knightGraph_adj, Equiv.coe_fn_mk, knightAdj_swap]
 
 @[simp, grind =] lemma knightGraphSwapIso_apply (B : Set (ℤ × ℤ)) (w : B) :
-    (knightGraphSwapIso B w : ℤ × ℤ) = Prod.swap w.1 := by
+    (knightGraphSwapIso B w : ℤ × ℤ) = Prod.swap w.val := by
   exact Eq.symm rfl
 
 @[simp, grind =] lemma knightGraphSwapIso_symm_apply (B : Set (ℤ × ℤ)) (z : ↑(Prod.swap '' B)) :
-    ((knightGraphSwapIso B).symm z : ℤ × ℤ) = Prod.swap z.1 := by
+    ((knightGraphSwapIso B).symm z : ℤ × ℤ) = Prod.swap z.val := by
   exact Eq.symm rfl
 
 /-- Central inversion `-` induces a canonical graph isomorphism
@@ -217,19 +222,19 @@ def knightGraphSwapIso (B : Set (ℤ × ℤ)) :
 def knightGraphNegIso (B : Set (ℤ × ℤ)) :
     knightGraph B ≃g knightGraph (-B) where
   toEquiv :=
-    { toFun := fun w ↦ ⟨-w.1, Set.neg_mem_neg.mpr w.2⟩
-      invFun := fun z ↦ ⟨-z.1, Set.mem_neg.mp z.2⟩
-      left_inv := fun w ↦ Subtype.ext (neg_neg w.1)
-      right_inv := fun z ↦ Subtype.ext (neg_neg z.1) }
+    { toFun := fun w ↦ ⟨-w.val, Set.neg_mem_neg.mpr w.property⟩
+      invFun := fun z ↦ ⟨-z.val, Set.mem_neg.mp z.property⟩
+      left_inv := fun w ↦ Subtype.ext (neg_neg w.val)
+      right_inv := fun z ↦ Subtype.ext (neg_neg z.val) }
   map_rel_iff' {w₁ w₂} := by
     simp only [knightGraph_adj, Equiv.coe_fn_mk, knightAdj_neg]
 
 @[simp, grind =] lemma knightGraphNegIso_apply (B : Set (ℤ × ℤ)) (w : B) :
-    (knightGraphNegIso B w : ℤ × ℤ) = -w.1 := by
+    (knightGraphNegIso B w : ℤ × ℤ) = -w.val := by
   exact Eq.symm rfl
 
 @[simp, grind =] lemma knightGraphNegIso_symm_apply (B : Set (ℤ × ℤ)) (z : ↑(-B)) :
-    ((knightGraphNegIso B).symm z : ℤ × ℤ) = -z.1 := by
+    ((knightGraphNegIso B).symm z : ℤ × ℤ) = -z.val := by
   exact Eq.symm rfl
 
 /-- Coordinate transposition induces a canonical graph isomorphism between the Knight graphs on
@@ -238,26 +243,26 @@ def knightGraphRectBoardSwapIso (m n : ℕ) :
     knightGraph (rectBoard m n) ≃g knightGraph (rectBoard n m) where
   toEquiv :=
     { toFun := fun w ↦
-        ⟨Prod.swap w.1, by
-          have hw := mem_rectBoard_iff.mp w.2
+        ⟨Prod.swap w.val, by
+          have hw := mem_rectBoard_iff.mp w.property
           rw [mem_rectBoard_iff]
           exact ⟨hw.2.2.1, hw.2.2.2, hw.1, hw.2.1⟩⟩
       invFun := fun z ↦
-        ⟨Prod.swap z.1, by
-          have hz := mem_rectBoard_iff.mp z.2
+        ⟨Prod.swap z.val, by
+          have hz := mem_rectBoard_iff.mp z.property
           rw [mem_rectBoard_iff]
           exact ⟨hz.2.2.1, hz.2.2.2, hz.1, hz.2.1⟩⟩
-      left_inv := fun w ↦ Subtype.ext (Prod.swap_swap w.1)
-      right_inv := fun z ↦ Subtype.ext (Prod.swap_swap z.1) }
+      left_inv := fun w ↦ Subtype.ext (Prod.swap_swap w.val)
+      right_inv := fun z ↦ Subtype.ext (Prod.swap_swap z.val) }
   map_rel_iff' {w₁ w₂} := by
     simp only [knightGraph_adj, Equiv.coe_fn_mk, knightAdj_swap]
 
 @[simp, grind =] lemma knightGraphRectBoardSwapIso_apply (m n : ℕ) (w : rectBoard m n) :
-    (knightGraphRectBoardSwapIso m n w : ℤ × ℤ) = Prod.swap w.1 := by
+    (knightGraphRectBoardSwapIso m n w : ℤ × ℤ) = Prod.swap w.val := by
   exact Eq.symm rfl
 
 @[simp, grind =] lemma knightGraphRectBoardSwapIso_symm_apply (m n : ℕ) (z : rectBoard n m) :
-    ((knightGraphRectBoardSwapIso m n).symm z : ℤ × ℤ) = Prod.swap z.1 := by
+    ((knightGraphRectBoardSwapIso m n).symm z : ℤ × ℤ) = Prod.swap z.val := by
   exact Eq.symm rfl
 
 end GraphIsomorphisms
@@ -284,7 +289,7 @@ theorem knightGraph_rectBoard_three_center_isolated :
       ¬ (knightGraph (rectBoard 3 3)).Adj
         ⟨(2, 2), by rw [mem_rectBoard_iff]; omega⟩ v := by
   intro v hv
-  have hvmem := mem_rectBoard_iff.mp v.2
+  have hvmem := mem_rectBoard_iff.mp v.property
   rw [knightGraph_adj, knightAdj_iff] at hv
   dsimp only at hv
   rcases hv with ⟨_, h2⟩ | ⟨h1, _⟩

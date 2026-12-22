@@ -64,6 +64,11 @@ foundations for empirical and population quantile processes on `(0, 1)`:
   `lipschitzWith_quantileExt_comp_cdf_iff`, together with
   `PaperLib.ProbabilityTheory.hasBoundedAwayIntervalDensity_uniform_Icc` and
   `PaperLib.ProbabilityTheory.hasBoundedAwayIntervalDensity_uniform_zero_one`.
+
+## References
+
+* YoonHaeng Hur, Tengyuan Liang, *Detecting Weak Distribution Shifts via Displacement
+  Interpolation*, arXiv:2305.15609 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,35 +183,35 @@ theorem measurableSet_measurableBoundedIoo01 : MeasurableSet measurableBoundedIo
 /-- Packages a real function `f : ℝ → ℝ` whose restriction to `(0, 1)` is bounded in absolute value
 into an element of $\ell^\infty(0, 1)$. -/
 noncomputable def mkBoundedIoo01 (f : ℝ → ℝ)
-    (hf : BddAbove (Set.range fun u : Set.Ioo (0 : ℝ) 1 ↦ |f u.1|)) :
+    (hf : BddAbove (Set.range fun u : Set.Ioo (0 : ℝ) 1 ↦ |f u.val|)) :
     lp (fun _ : Set.Ioo (0 : ℝ) 1 ↦ ℝ) ∞ :=
-  ⟨fun u ↦ f u.1, memℓp_infty (by simpa only [Real.norm_eq_abs] using hf)⟩
+  ⟨fun u ↦ f u.val, memℓp_infty (by simpa only [Real.norm_eq_abs] using hf)⟩
 
 /-- Definitional unfolding of `PaperLib.ProbabilityTheory.mkBoundedIoo01`. -/
 theorem mkBoundedIoo01_def (f : ℝ → ℝ)
-    (hf : BddAbove (Set.range fun u : Set.Ioo (0 : ℝ) 1 ↦ |f u.1|)) :
+    (hf : BddAbove (Set.range fun u : Set.Ioo (0 : ℝ) 1 ↦ |f u.val|)) :
     mkBoundedIoo01 f hf =
-      ⟨fun u ↦ f u.1, memℓp_infty (by simpa only [Real.norm_eq_abs] using hf)⟩ :=
+      ⟨fun u ↦ f u.val, memℓp_infty (by simpa only [Real.norm_eq_abs] using hf)⟩ :=
   (rfl)
 
 @[simp, grind =]
 theorem mkBoundedIoo01_apply (f : ℝ → ℝ)
-    (hf : BddAbove (Set.range fun u : Set.Ioo (0 : ℝ) 1 ↦ |f u.1|))
+    (hf : BddAbove (Set.range fun u : Set.Ioo (0 : ℝ) 1 ↦ |f u.val|))
     (u : Set.Ioo (0 : ℝ) 1) :
-    mkBoundedIoo01 f hf u = f u.1 :=
+    mkBoundedIoo01 f hf u = f u.val :=
   (rfl)
 
 /-- Supremum-norm bound on `mkBoundedIoo01 f hf` from a pointwise bound on `Set.Ioo 0 1`. -/
 theorem norm_mkBoundedIoo01_le {f : ℝ → ℝ}
-    (hf : BddAbove (Set.range fun u : Set.Ioo (0 : ℝ) 1 ↦ |f u.1|)) {C : ℝ}
+    (hf : BddAbove (Set.range fun u : Set.Ioo (0 : ℝ) 1 ↦ |f u.val|)) {C : ℝ}
     (hC : ∀ u ∈ Set.Ioo (0 : ℝ) 1, |f u| ≤ C) :
     ‖mkBoundedIoo01 f hf‖ ≤ C :=
-  norm_le_of_forall_abs_le fun u ↦ hC u.1 u.2
+  norm_le_of_forall_abs_le fun u ↦ hC u.val u.property
 
 /-- If `(Set.Ioo 0 1).domRestrict f` is Borel measurable, then `mkBoundedIoo01 f hf` belongs to
 `measurableBoundedIoo01`. -/
 theorem mkBoundedIoo01_mem_measurableBoundedIoo01_of_restrict {f : ℝ → ℝ}
-    (hf : BddAbove (Set.range fun u : Set.Ioo (0 : ℝ) 1 ↦ |f u.1|))
+    (hf : BddAbove (Set.range fun u : Set.Ioo (0 : ℝ) 1 ↦ |f u.val|))
     (hm : Measurable ((Set.Ioo (0 : ℝ) 1).domRestrict f)) :
     mkBoundedIoo01 f hf ∈ measurableBoundedIoo01 :=
   hm
@@ -214,50 +219,53 @@ theorem mkBoundedIoo01_mem_measurableBoundedIoo01_of_restrict {f : ℝ → ℝ}
 /-- If `f : ℝ → ℝ` is Borel measurable, then `mkBoundedIoo01 f hf` belongs to
 `measurableBoundedIoo01`. -/
 theorem mkBoundedIoo01_mem_measurableBoundedIoo01 {f : ℝ → ℝ}
-    (hf : BddAbove (Set.range fun u : Set.Ioo (0 : ℝ) 1 ↦ |f u.1|)) (hm : Measurable f) :
+    (hf : BddAbove (Set.range fun u : Set.Ioo (0 : ℝ) 1 ↦ |f u.val|)) (hm : Measurable f) :
     mkBoundedIoo01 f hf ∈ measurableBoundedIoo01 :=
-  hm.comp measurable_subtype_coe
+  hm.comp measurable_subtypeVal
 
 /-- Canonical linear isometry restricting continuous functions `γ : C(unitInterval, ℝ)` to
 `(0, 1)` inside $\ell^\infty(0, 1)$. -/
 noncomputable def continuousToBoundedIoo01LI :
     C(unitInterval, ℝ) →ₗᵢ[ℝ] lp (fun _ : Set.Ioo (0 : ℝ) 1 ↦ ℝ) ∞ where
   toFun γ :=
-    ⟨fun u ↦ γ ⟨u.1, u.2.1.le, u.2.2.le⟩,
+    ⟨fun u ↦ γ ⟨u.val, u.property.1.le, u.property.2.le⟩,
       memℓp_infty ⟨‖γ‖, by
         rintro _ ⟨u, rfl⟩
-        exact ContinuousMap.norm_coe_le_norm γ ⟨u.1, u.2.1.le, u.2.2.le⟩⟩⟩
+        exact ContinuousMap.norm_coe_le_norm γ ⟨u.val, u.property.1.le, u.property.2.le⟩⟩⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   norm_map' γ := by
     let g : lp (fun _ : Set.Ioo (0 : ℝ) 1 ↦ ℝ) ∞ :=
-      ⟨fun u ↦ γ ⟨u.1, u.2.1.le, u.2.2.le⟩,
+      ⟨fun u ↦ γ ⟨u.val, u.property.1.le, u.property.2.le⟩,
         memℓp_infty ⟨‖γ‖, by
           rintro _ ⟨u, rfl⟩
-          exact ContinuousMap.norm_coe_le_norm γ ⟨u.1, u.2.1.le, u.2.2.le⟩⟩⟩
+          exact ContinuousMap.norm_coe_le_norm γ ⟨u.val, u.property.1.le, u.property.2.le⟩⟩⟩
+    have hg (u : Set.Ioo (0 : ℝ) 1) :
+        g u = γ ⟨u.val, u.property.1.le, u.property.2.le⟩ := rfl
     change ‖g‖ = ‖γ‖
     refine le_antisymm ?_ ?_
     · exact norm_le_of_forall_abs_le fun u ↦ by
-        simpa only [Real.norm_eq_abs] using
-          ContinuousMap.norm_coe_le_norm γ ⟨u.1, u.2.1.le, u.2.2.le⟩
+        simpa only [Real.norm_eq_abs, hg] using
+          ContinuousMap.norm_coe_le_norm γ ⟨u.val, u.property.1.le, u.property.2.le⟩
     · refine ContinuousMap.norm_le _ (norm_nonneg g) |>.mpr fun x ↦ ?_
       have ht_Ioo (k : ℕ) :
-          (1 - 1 / ((k : ℝ) + 2)) * x.1 + (1 / ((k : ℝ) + 2)) * ((0 + 1) / 2) ∈ Set.Ioo (0 : ℝ) 1 :=
-        convexMid_mem_Ioo zero_lt_one x.2 k
+          (1 - 1 / ((k : ℝ) + 2)) * x.val + (1 / ((k : ℝ) + 2)) * ((0 +
+            1) / 2) ∈ Set.Ioo (0 : ℝ) 1 :=
+        convexMid_mem_Ioo zero_lt_one x.property k
       have hsub : Tendsto (fun k : ℕ ↦
-          (⟨(1 - 1 / ((k : ℝ) + 2)) * x.1 + (1 / ((k : ℝ) + 2)) * ((0 + 1) / 2),
+          (⟨(1 - 1 / ((k : ℝ) + 2)) * x.val + (1 / ((k : ℝ) + 2)) * ((0 + 1) / 2),
             (ht_Ioo k).1.le, (ht_Ioo k).2.le⟩ : unitInterval)) atTop (𝓝 x) :=
-        tendsto_subtype_rng.mpr (tendsto_convexMid (a := 0) (b := 1) (x := x.1))
+        tendsto_subtype_rng.mpr (tendsto_convexMid (a := 0) (b := 1) (x := x.val))
       have hnorm : Tendsto (fun k : ℕ ↦
-          ‖γ ⟨(1 - 1 / ((k : ℝ) + 2)) * x.1 + (1 / ((k : ℝ) + 2)) * ((0 + 1) / 2),
+          ‖γ ⟨(1 - 1 / ((k : ℝ) + 2)) * x.val + (1 / ((k : ℝ) + 2)) * ((0 + 1) / 2),
             (ht_Ioo k).1.le, (ht_Ioo k).2.le⟩‖) atTop (𝓝 ‖γ x‖) :=
         ((γ.continuous.tendsto x).comp hsub).norm
       refine le_of_tendsto hnorm (Eventually.of_forall fun k ↦ ?_)
-      simpa only [Real.norm_eq_abs] using abs_apply_le_norm g ⟨_, ht_Ioo k⟩
+      simpa only [Real.norm_eq_abs, hg] using abs_apply_le_norm g ⟨_, ht_Ioo k⟩
 
 @[simp, grind =]
 theorem continuousToBoundedIoo01LI_apply (γ : C(unitInterval, ℝ)) (u : Set.Ioo (0 : ℝ) 1) :
-    continuousToBoundedIoo01LI γ u = γ ⟨u.1, u.2.1.le, u.2.2.le⟩ :=
+    continuousToBoundedIoo01LI γ u = γ ⟨u.val, u.property.1.le, u.property.2.le⟩ :=
   (rfl)
 
 /-- Every image `continuousToBoundedIoo01LI γ` lies in the measurable subspace
@@ -265,8 +273,9 @@ theorem continuousToBoundedIoo01LI_apply (γ : C(unitInterval, ℝ)) (u : Set.Io
 theorem continuousToBoundedIoo01LI_mem_measurableBoundedIoo01 (γ : C(unitInterval, ℝ)) :
     continuousToBoundedIoo01LI γ ∈ measurableBoundedIoo01 := by
   have hcont : Continuous (fun u : Set.Ioo (0 : ℝ) 1 ↦
-      γ ⟨u.1, u.2.1.le, u.2.2.le⟩) :=
-    γ.continuous.comp (Continuous.subtype_mk continuous_subtype_val fun u ↦ ⟨u.2.1.le, u.2.2.le⟩)
+      γ ⟨u.val, u.property.1.le, u.property.2.le⟩) :=
+    γ.continuous.comp (Continuous.subtype_mk continuous_subtypeVal fun u ↦ ⟨u.property.1.le,
+      u.property.2.le⟩)
   exact hcont.measurable
 
 /-- For any Borel probability measure `μ` on the Polish space `C(unitInterval, ℝ)`, its pushforward
@@ -384,15 +393,15 @@ theorem empiricalFiniteMeasure_map_quantile_of_monotoneOn {n : ℕ} [NeZero n] (
 /-- Uniform boundedness of the empirical quantile function of `x : Fin n → ℝ` on `(0, 1)`. -/
 theorem bddAbove_empiricalFiniteMeasure_quantile (n : ℕ) (x : Fin n → ℝ) :
     BddAbove (Set.range fun u : Set.Ioo (0 : ℝ) 1 ↦
-      |(TauCeti.Probability.empiricalFiniteMeasure x : Measure ℝ).quantile u.1|) := by
+      |(TauCeti.Probability.empiricalFiniteMeasure x : Measure ℝ).quantile u.val|) := by
   refine ⟨‖x‖, ?_⟩
   rintro _ ⟨u, rfl⟩
   dsimp only
   rcases eq_or_ne n 0 with rfl | hn
   · simp [norm_nonneg]
   · have : NeZero n := ⟨hn⟩
-    obtain ⟨k, hk_lt, hu_le⟩ := exists_fin_mem_step_interval (n := n) u.2
-    rw [empiricalFiniteMeasure_quantile_eq_sortTuple x hk_lt hu_le u.2.2, sortTuple_apply,
+    obtain ⟨k, hk_lt, hu_le⟩ := exists_fin_mem_step_interval (n := n) u.property
+    rw [empiricalFiniteMeasure_quantile_eq_sortTuple x hk_lt hu_le u.property.2, sortTuple_apply,
       TauCeti.orderStatistic_def, ← Real.norm_eq_abs]
     exact norm_le_pi_norm x (Tuple.sort x k)
 
@@ -414,7 +423,7 @@ theorem empiricalQuantileBounded_def (n : ℕ) (x : Fin n → ℝ) :
 @[simp, grind =]
 theorem empiricalQuantileBounded_apply (n : ℕ) (x : Fin n → ℝ) (u : Set.Ioo (0 : ℝ) 1) :
     empiricalQuantileBounded n x u =
-      (TauCeti.Probability.empiricalFiniteMeasure x : Measure ℝ).quantile u.1 :=
+      (TauCeti.Probability.empiricalFiniteMeasure x : Measure ℝ).quantile u.val :=
   (rfl)
 
 /-- For an empty sample (`n = 0`), `empiricalQuantileBounded 0 x` is the zero element of
@@ -459,10 +468,10 @@ theorem lipschitzWith_empiricalQuantileBounded (n : ℕ) :
   rcases eq_or_ne n 0 with rfl | hn
   · simp [norm_nonneg]
   · have : NeZero n := ⟨hn⟩
-    obtain ⟨k, hk_lt, hu_le⟩ := exists_fin_mem_step_interval (n := n) u.2
+    obtain ⟨k, hk_lt, hu_le⟩ := exists_fin_mem_step_interval (n := n) u.property
     rw [empiricalQuantileBounded_apply, empiricalQuantileBounded_apply,
-      empiricalFiniteMeasure_quantile_eq_sortTuple x hk_lt hu_le u.2.2,
-      empiricalFiniteMeasure_quantile_eq_sortTuple y hk_lt hu_le u.2.2]
+      empiricalFiniteMeasure_quantile_eq_sortTuple x hk_lt hu_le u.property.2,
+      empiricalFiniteMeasure_quantile_eq_sortTuple y hk_lt hu_le u.property.2]
     exact abs_sortTuple_sub_le_norm n x y k
 
 /-- Continuity of `empiricalQuantileBounded n` from `Fin n → ℝ` into $\ell^\infty(0, 1)$. -/
@@ -1296,7 +1305,7 @@ theorem lipschitzWith_quantileExt_comp_cdf_iff {Q : Measure ℝ}
         have heq_sub : z x k - z y k = (1 - 1 / ((k : ℝ) + 2)) * (x - y) := by dsimp [z]; ring
         rw [heq_sub, abs_mul, abs_of_nonneg h1]
         exact (mul_le_mul_of_nonneg_right h2 (abs_nonneg _)).trans_eq (one_mul _)
-      exact hk_step.trans (mul_le_mul_of_nonneg_left hz_diff K.2)
+      exact hk_step.trans (mul_le_mul_of_nonneg_left hz_diff K.val_nonneg)
     let cl : ℝ → ℝ := fun t ↦ min b (max a t)
     have hcl_Icc (t : ℝ) : cl t ∈ Set.Icc a b :=
       ⟨le_min hab.le (le_max_left a t), min_le_left b _⟩
@@ -1316,7 +1325,7 @@ theorem lipschitzWith_quantileExt_comp_cdf_iff {Q : Measure ℝ}
     refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
     rw [Real.dist_eq, Real.dist_eq, hG_cl x, hG_cl y]
     refine (hlip_Icc (cl x) (hcl_Icc x) (cl y) (hcl_Icc y)).trans
-      (mul_le_mul_of_nonneg_left ?_ K.2)
+      (mul_le_mul_of_nonneg_left ?_ K.val_nonneg)
     simpa only [Real.dist_eq, NNReal.coe_one, one_mul] using hcl_lip.dist_le_mul x y
 
 /-- Existential Lipschitz equivalence for `quantileExt Q ∘ cdf P` on `ℝ` and `Q.quantile ∘ cdf P`
@@ -1336,10 +1345,10 @@ section QuantileBoundedAndWitnesses
 /-- Uniform boundedness of `P.quantile` on `(0, 1)` under `HasBoundedAwayIntervalDensity`. -/
 theorem HasBoundedAwayIntervalDensity.bddAbove_range_abs_quantile {P : Measure ℝ} {f : ℝ → ℝ}
     {a b : ℝ} (hP : HasBoundedAwayIntervalDensity P f a b) :
-    BddAbove (Set.range fun u : Set.Ioo (0 : ℝ) 1 ↦ |P.quantile u.1|) := by
+    BddAbove (Set.range fun u : Set.Ioo (0 : ℝ) 1 ↦ |P.quantile u.val|) := by
   refine ⟨max |a| |b|, ?_⟩
   rintro _ ⟨u, rfl⟩
-  have hq := hP.quantile_mem_Ioo u.2
+  have hq := hP.quantile_mem_Ioo u.property
   rw [abs_le]
   exact ⟨by linarith [neg_abs_le a, le_max_left |a| |b|, hq.1],
     hq.2.le.trans ((le_abs_self b).trans (le_max_right |a| |b|))⟩
@@ -1360,7 +1369,7 @@ theorem quantileBounded_def (P : Measure ℝ) {f : ℝ → ℝ} {a b : ℝ}
 @[simp, grind =]
 theorem quantileBounded_apply (P : Measure ℝ) {f : ℝ → ℝ} {a b : ℝ}
     (hP : HasBoundedAwayIntervalDensity P f a b) (u : Set.Ioo (0 : ℝ) 1) :
-    quantileBounded P hP u = P.quantile u.1 :=
+    quantileBounded P hP u = P.quantile u.val :=
   (rfl)
 
 /-- `quantileBounded P hP` belongs to the Borel-measurable subspace `measurableBoundedIoo01`. -/

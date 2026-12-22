@@ -186,10 +186,10 @@ theorem isRudimentaryClosed_relConstructibleClass (A : ZFClass.{u}) :
                ⟨⟨⟨⟨ha, hb⟩, ?_⟩, rfl⟩, hpair⟩⟩
              ext w; simp
            · rintro ⟨a, b, s, p, ⟨⟨⟨⟨ha, hb⟩, hs⟩, hp⟩, hz⟩⟩
-             have hs' : s.1 = ({a.1} : ZFSet.{u}) := by
+             have hs' : s.val = ({a.val} : ZFSet.{u}) := by
                rw [hs]; ext w; simp
              rw [hz, hs', hp]
-             exact mem_prod.mpr ⟨a.1, ha, b.1, hb, rfl⟩
+             exact mem_prod.mpr ⟨a.val, ha, b.val, hb, rfl⟩
          simpa only [relConstructibleStage_add_one] using hsub3 hdef⟩⟩
 
 /-- **Relativized Comprehension in $L[A]$**: `relConstructibleClass A` satisfies
@@ -345,7 +345,7 @@ lemma elemToSet_mem_iff {x : ℕ → ℕ}
       Language.setWithPred.ElementaryEmbedding
         (relConstructibleReal.{u} x) (relConstructibleReal.{u} x))
     (u v : relConstructibleReal.{u} x) :
-    (j u).1 ∈ (j v).1 ↔ u.1 ∈ v.1 := by
+    (j u).val ∈ (j v).val ↔ u.val ∈ v.val := by
   let φ : Language.set.Formula (Fin 2) :=
     (Term.var (Sum.inl (0 : Fin 2))).bdMem (Term.var (Sum.inl (1 : Fin 2)))
   have h := (elemToSet j).map_formula φ ![u, v]
@@ -357,16 +357,16 @@ lemma elemToSet_subset_iff {x : ℕ → ℕ}
       Language.setWithPred.ElementaryEmbedding
         (relConstructibleReal.{u} x) (relConstructibleReal.{u} x))
     (u v : relConstructibleReal.{u} x) :
-    (j u).1 ⊆ (j v).1 ↔ u.1 ⊆ v.1 := by
+    (j u).val ⊆ (j v).val ↔ u.val ⊆ v.val := by
   have htrans := isTransitiveClass_relConstructibleClass (baireRealToZFSet.{u} x : ZFClass.{u})
   let φ : Language.set.Formula (Fin 2) :=
     (((&0).bdMem (Term.var (Sum.inl (0 : Fin 2)))).imp
       ((&0).bdMem (Term.var (Sum.inl (1 : Fin 2))))).all
-  have hreal (a b : relConstructibleReal.{u} x) : φ.Realize ![a, b] ↔ a.1 ⊆ b.1 := by
+  have hreal (a b : relConstructibleReal.{u} x) : φ.Realize ![a, b] ↔ a.val ⊆ b.val := by
     simp only [φ, Formula.Realize, BoundedFormula.realize_all, BoundedFormula.realize_imp,
       Term.realize_bdMem, Term.realize_var, Sum.elim_inl, ZFClass.relMap_memSymb,
       Matrix.cons_val_zero, Matrix.cons_val_one]
-    exact ⟨fun h z hz ↦ h ⟨z, htrans a.2 hz⟩ hz, fun h z hz ↦ h hz⟩
+    exact ⟨fun h z hz ↦ h ⟨z, htrans a.property hz⟩ hz, fun h z hz ↦ h hz⟩
   have h := (elemToSet j).map_formula φ ![u, v]
   have hcomp : elemToSet j ∘ ![u, v] = ![j u, j v] := by
     ext i; fin_cases i <;> rfl
@@ -378,7 +378,7 @@ lemma elemToSet_isOrdinal_iff {x : ℕ → ℕ}
       Language.setWithPred.ElementaryEmbedding
         (relConstructibleReal.{u} x) (relConstructibleReal.{u} x))
     (u : relConstructibleReal.{u} x) :
-    (j u).1.IsOrdinal ↔ u.1.IsOrdinal := by
+    (j u).val.IsOrdinal ↔ u.val.IsOrdinal := by
   have htrans := isTransitiveClass_relConstructibleClass (baireRealToZFSet.{u} x : ZFClass.{u})
   have h := (elemToSet j).map_boundedFormula ZFSet.thetaOrd Empty.elim ![u]
   have hcomp1 : elemToSet j ∘ Empty.elim = Empty.elim := funext fun e ↦ e.elim
@@ -398,15 +398,15 @@ noncomputable def jOrd {x : ℕ → ℕ}
       Language.setWithPred.ElementaryEmbedding
         (relConstructibleReal.{u} x) (relConstructibleReal.{u} x))
     (α : Ordinal.{u}) : Ordinal.{u} :=
-  (j (ordElem x α)).1.rank
+  (j (ordElem x α)).val.rank
 
 lemma toZFSet_jOrd {x : ℕ → ℕ}
     (j : let _ := relConstructibleRealStructure.{u} x
       Language.setWithPred.ElementaryEmbedding
         (relConstructibleReal.{u} x) (relConstructibleReal.{u} x))
     (α : Ordinal.{u}) :
-    (jOrd j α).toZFSet = (j (ordElem x α)).1 := by
-  have hord : (j (ordElem x α)).1.IsOrdinal :=
+    (jOrd j α).toZFSet = (j (ordElem x α)).val := by
+  have hord : (j (ordElem x α)).val.IsOrdinal :=
     (elemToSet_isOrdinal_iff j (ordElem x α)).mpr (ZFSet.isOrdinal_toZFSet α)
   exact hord.toZFSet_rank_eq
 
@@ -445,17 +445,17 @@ lemma jOrd_zero {x : ℕ → ℕ}
   have htrans := isTransitiveClass_relConstructibleClass (baireRealToZFSet.{u} x : ZFClass.{u})
   let φ : Language.set.Formula (Fin 1) :=
     ((&0).bdMem (Term.var (Sum.inl (0 : Fin 1)))).not.all
-  have hreal (u : relConstructibleReal.{u} x) : φ.Realize ![u] ↔ u.1 = ∅ := by
+  have hreal (u : relConstructibleReal.{u} x) : φ.Realize ![u] ↔ u.val = ∅ := by
     simp only [φ, Formula.Realize, BoundedFormula.realize_all, BoundedFormula.realize_not,
       Term.realize_bdMem, Term.realize_var, Sum.elim_inl, ZFClass.relMap_memSymb,
       Matrix.cons_val_zero, Matrix.cons_val_one]
-    exact ⟨fun h ↦ ZFSet.ext fun z ↦ ⟨fun hz ↦ (h ⟨z, htrans u.2 hz⟩ hz).elim,
-      fun hz ↦ (ZFSet.notMem_empty z hz).elim⟩, fun hu z hz ↦ ZFSet.notMem_empty z.1 (hu ▸ hz)⟩
+    exact ⟨fun h ↦ ZFSet.ext fun z ↦ ⟨fun hz ↦ (h ⟨z, htrans u.property hz⟩ hz).elim,
+      fun hz ↦ (ZFSet.notMem_empty z hz).elim⟩, fun hu z hz ↦ ZFSet.notMem_empty z.val (hu ▸ hz)⟩
   have h := (elemToSet j).map_formula φ ![ordElem x 0]
   have hcomp : elemToSet j ∘ ![ordElem x 0] = ![j (ordElem x 0)] :=
     funext (Fin.forall_fin_one.mpr rfl)
   rw [hcomp, hreal, hreal] at h
-  have h0 : (j (ordElem x 0)).1 = ∅ := h.mpr Ordinal.toZFSet_zero
+  have h0 : (j (ordElem x 0)).val = ∅ := h.mpr Ordinal.toZFSet_zero
   rw [jOrd, h0, ZFSet.rank_empty]
 
 lemma jOrd_add_one {x : ℕ → ℕ}
@@ -469,7 +469,8 @@ lemma jOrd_add_one {x : ℕ → ℕ}
     (((&0).bdMem (Term.var (Sum.inl (1 : Fin 2)))).iff
       (((&0).bdMem (Term.var (Sum.inl (0 : Fin 2)))) ⊔
         ((&0).bdEqual (Term.var (Sum.inl (0 : Fin 2)))))).all
-  have hreal (a b : relConstructibleReal.{u} x) : φ.Realize ![a, b] ↔ b.1 = insert a.1 a.1 := by
+  have hreal (a b : relConstructibleReal.{u} x) : φ.Realize ![a, b] ↔
+      b.val = insert a.val a.val := by
     simp only [φ, Formula.Realize, BoundedFormula.realize_all, BoundedFormula.realize_iff,
       BoundedFormula.realize_sup, Term.realize_bdMem, BoundedFormula.realize_bdEqual,
       Term.realize_var, Sum.elim_inl, ZFClass.relMap_memSymb,
@@ -477,16 +478,16 @@ lemma jOrd_add_one {x : ℕ → ℕ}
     refine ⟨fun h ↦ ZFSet.ext fun z ↦ ?_, fun h z ↦ by
       rw [h, ZFSet.mem_insert_iff, or_comm]⟩
     rw [ZFSet.mem_insert_iff]
-    refine ⟨fun hzb ↦ (h ⟨z, htrans b.2 hzb⟩).mp hzb |>.symm, ?_⟩
+    refine ⟨fun hzb ↦ (h ⟨z, htrans b.property hzb⟩).mp hzb |>.symm, ?_⟩
     rintro (rfl | hza)
     · exact (h a).mpr (Or.inr rfl)
-    · exact (h ⟨z, htrans a.2 hza⟩).mpr (Or.inl hza)
+    · exact (h ⟨z, htrans a.property hza⟩).mpr (Or.inl hza)
   have h := (elemToSet j).map_formula φ ![ordElem x α, ordElem x (α + 1)]
   have hcomp : elemToSet j ∘ ![ordElem x α, ordElem x (α + 1)] =
       ![j (ordElem x α), j (ordElem x (α + 1))] := by
     ext i; fin_cases i <;> rfl
   rw [hcomp, hreal, hreal] at h
-  have h1 : (j (ordElem x (α + 1))).1 = insert (j (ordElem x α)).1 (j (ordElem x α)).1 :=
+  have h1 : (j (ordElem x (α + 1))).val = insert (j (ordElem x α)).val (j (ordElem x α)).val :=
     h.mpr (Ordinal.toZFSet_add_one α)
   apply Ordinal.toZFSet_injective
   rw [toZFSet_jOrd, Ordinal.toZFSet_add_one, toZFSet_jOrd, h1]
@@ -507,7 +508,7 @@ lemma omega0_lt_crit {x : ℕ → ℕ}
       Language.setWithPred.ElementaryEmbedding
         (relConstructibleReal.{u} x) (relConstructibleReal.{u} x)}
     {κ : Ordinal.{u}}
-    (hcrit : κ.toZFSet ∈ (j (ordElem x κ)).1) :
+    (hcrit : κ.toZFSet ∈ (j (ordElem x κ)).val) :
     Ordinal.omega0 < κ := by
   have hjκ : κ < jOrd j κ := by
     rwa [← Ordinal.toZFSet_mem_toZFSet_iff, toZFSet_jOrd]
@@ -527,7 +528,7 @@ lemma omega0_lt_crit {x : ℕ → ℕ}
         (((&2).bdMem (&0)).iff (((&2).bdMem (&1)) ⊔ ((&2).bdEqual (&1)))).all).ex)).all
   have hreal (u : relConstructibleReal.{u} x) :
       φ.Realize ![u] ↔
-        ∀ z ∈ u.1, z = ∅ ∨ ∃ w ∈ z, z = insert w w := by
+        ∀ z ∈ u.val, z = ∅ ∨ ∃ w ∈ z, z = insert w w := by
     simp only [φ, Formula.Realize, BoundedFormula.realize_all, BoundedFormula.realize_imp,
       BoundedFormula.realize_sup, BoundedFormula.realize_ex, BoundedFormula.realize_inf,
       BoundedFormula.realize_not, BoundedFormula.realize_iff, Term.realize_bdMem,
@@ -536,20 +537,21 @@ lemma omega0_lt_crit {x : ℕ → ℕ}
       Subtype.ext_iff]
     constructor
     · intro h z hz
-      rcases h ⟨z, htrans u.2 hz⟩ hz with h0 | ⟨w, hwz, hins⟩
-      · exact Or.inl (ZFSet.ext fun t ↦ ⟨fun ht ↦ (h0 ⟨t, htrans (htrans u.2 hz) ht⟩ ht).elim,
+      rcases h ⟨z, htrans u.property hz⟩ hz with h0 | ⟨w, hwz, hins⟩
+      · exact Or.inl (ZFSet.ext fun t ↦ ⟨fun ht ↦ (h0 ⟨t, htrans
+          (htrans u.property hz) ht⟩ ht).elim,
           fun ht ↦ (ZFSet.notMem_empty t ht).elim⟩)
-      · refine Or.inr ⟨w.1, hwz, ZFSet.ext fun t ↦ ?_⟩
+      · refine Or.inr ⟨w.val, hwz, ZFSet.ext fun t ↦ ?_⟩
         rw [ZFSet.mem_insert_iff]
-        refine ⟨fun ht ↦ ((hins ⟨t, htrans (htrans u.2 hz) ht⟩).mp ht).symm, ?_⟩
+        refine ⟨fun ht ↦ ((hins ⟨t, htrans (htrans u.property hz) ht⟩).mp ht).symm, ?_⟩
         rintro (rfl | htw)
         · exact (hins w).mpr (Or.inr rfl)
-        · exact (hins ⟨t, htrans w.2 htw⟩).mpr (Or.inl htw)
+        · exact (hins ⟨t, htrans w.property htw⟩).mpr (Or.inl htw)
     · intro h z hz
-      rcases h z.1 hz with hz0 | ⟨w, hwz, hzw⟩
-      · exact Or.inl fun t ht ↦ ZFSet.notMem_empty t.1 (hz0 ▸ ht)
-      · refine Or.inr ⟨⟨w, htrans z.2 hwz⟩, hwz, fun t ↦ ?_⟩
-        change t.1 ∈ z.1 ↔ t.1 ∈ w ∨ t.1 = w
+      rcases h z.val hz with hz0 | ⟨w, hwz, hzw⟩
+      · exact Or.inl fun t ht ↦ ZFSet.notMem_empty t.val (hz0 ▸ ht)
+      · refine Or.inr ⟨⟨w, htrans z.property hwz⟩, hwz, fun t ↦ ?_⟩
+        change t.val ∈ z.val ↔ t.val ∈ w ∨ t.val = w
         rw [hzw, ZFSet.mem_insert_iff, or_comm]
   have h := (elemToSet j).map_formula φ ![ordElem x Ordinal.omega0]
   have hcomp : elemToSet j ∘ ![ordElem x Ordinal.omega0] = ![j (ordElem x Ordinal.omega0)] :=
@@ -585,7 +587,7 @@ def derivedFilter {x : ℕ → ℕ}
         (relConstructibleReal.{u} x) (relConstructibleReal.{u} x))
     (κ : Ordinal.{u}) : Set ZFSet.{u} :=
   {X : ZFSet.{u} | ∃ hX : X ∈ relConstructibleReal.{u} x,
-    X ⊆ κ.toZFSet ∧ κ.toZFSet ∈ (j ⟨X, hX⟩).1}
+    X ⊆ κ.toZFSet ∧ κ.toZFSet ∈ (j ⟨X, hX⟩).val}
 
 end SharpEmbeddingAPI
 

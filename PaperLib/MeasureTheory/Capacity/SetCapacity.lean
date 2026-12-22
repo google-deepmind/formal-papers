@@ -78,9 +78,14 @@ Beyond basic closure properties under nonnegative linear combinations, we establ
   `MeasureTheory.SetCapacity.unanimityBoolCapacity`,
   `MeasureTheory.SetCapacity.cofiniteIndicatorCapacity`: concrete non-additive and discontinuous
   capacity witnesses on `ℕ` and `Bool`.
+
+## References
+
+* Youcef Askoura, *The Dunford-Choquet integral*, arXiv:2606.15170 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped Topology symmDiff
@@ -95,7 +100,8 @@ variable {Ω : Type*} {𝒮 𝒯 : Set (Set Ω)} {ν ν₁ ν₂ : Set Ω → �
 
 /-- A real-valued set function `ν` is a *capacity* on `𝒮` if it is nonnegative on `𝒮` and assigns
 `0` to `∅`. -/
-def IsCapacityOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop := (∀ A ∈ 𝒮, 0 ≤ ν A) ∧ ν ∅ = 0
+@[expose] def IsCapacityOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
+  (∀ A ∈ 𝒮, 0 ≤ ν A) ∧ ν ∅ = 0
 
 theorem isCapacityOn_def (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) :
     IsCapacityOn 𝒮 ν ↔ (∀ A ∈ 𝒮, 0 ≤ ν A) ∧ ν ∅ = 0 := Iff.rfl
@@ -120,7 +126,7 @@ theorem IsCapacityOn.smul (hc : 0 ≤ c) (h : IsCapacityOn 𝒮 ν) : IsCapacity
 
 /-- A set function `ν` is a *monotone capacity* on `𝒮` if it is a capacity on `𝒮` and preserves
 inclusion among members of `𝒮`. -/
-def IsMonotoneOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
+@[expose] def IsMonotoneOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
   IsCapacityOn 𝒮 ν ∧ ∀ ⦃A B⦄, A ∈ 𝒮 → B ∈ 𝒮 → A ⊆ B → ν A ≤ ν B
 
 theorem isMonotoneOn_def (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) :
@@ -152,7 +158,7 @@ theorem IsMonotoneOn.smul (hc : 0 ≤ c) (h : IsMonotoneOn 𝒮 ν) : IsMonotone
 
 /-- A set function `ν` is *subadditive* on `𝒮` if `ν (A ∪ B) ≤ ν A + ν B` for disjoint
 `A, B ∈ 𝒮`. -/
-def IsSubadditiveOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
+@[expose] def IsSubadditiveOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
   ∀ ⦃A B⦄, A ∈ 𝒮 → B ∈ 𝒮 → Disjoint A B → ν (A ∪ B) ≤ ν A + ν B
 
 theorem isSubadditiveOn_def (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) :
@@ -170,7 +176,7 @@ theorem IsSubadditiveOn.smul (hc : 0 ≤ c) (h : IsSubadditiveOn 𝒮 ν) : IsSu
 
 /-- A set function `ν` is *submodular* (strongly subadditive) on `𝒮` if
 `ν (A ∪ B) + ν (A ∩ B) ≤ ν A + ν B` for all `A, B ∈ 𝒮`. -/
-def IsSubmodularOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
+@[expose] def IsSubmodularOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
   ∀ ⦃A B⦄, A ∈ 𝒮 → B ∈ 𝒮 → ν (A ∪ B) + ν (A ∩ B) ≤ ν A + ν B
 
 theorem isSubmodularOn_def (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) :
@@ -188,7 +194,7 @@ theorem IsSubmodularOn.smul (hc : 0 ≤ c) (h : IsSubmodularOn 𝒮 ν) : IsSubm
 
 /-- A set function `ν` is *superadditive* on `𝒮` if `ν A + ν B ≤ ν (A ∪ B)` for disjoint
 `A, B ∈ 𝒮`. -/
-def IsSuperadditiveOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
+@[expose] def IsSuperadditiveOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
   ∀ ⦃A B⦄, A ∈ 𝒮 → B ∈ 𝒮 → Disjoint A B → ν A + ν B ≤ ν (A ∪ B)
 
 theorem isSuperadditiveOn_def (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) :
@@ -206,7 +212,7 @@ theorem IsSuperadditiveOn.smul (hc : 0 ≤ c) (h : IsSuperadditiveOn 𝒮 ν) :
 
 /-- A set function `ν` is *supermodular* (2-monotone) on `𝒮` if
 `ν A + ν B ≤ ν (A ∪ B) + ν (A ∩ B)` for all `A, B ∈ 𝒮`. -/
-def IsSupermodularOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
+@[expose] def IsSupermodularOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
   ∀ ⦃A B⦄, A ∈ 𝒮 → B ∈ 𝒮 → ν A + ν B ≤ ν (A ∪ B) + ν (A ∩ B)
 
 theorem isSupermodularOn_def (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) :
@@ -224,7 +230,7 @@ theorem IsSupermodularOn.smul (hc : 0 ≤ c) (h : IsSupermodularOn 𝒮 ν) :
 
 /-- A set function `ν` is *finitely additive* on `𝒮` if `ν (A ∪ B) = ν A + ν B` for disjoint
 `A, B ∈ 𝒮`. -/
-def IsAdditiveOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
+@[expose] def IsAdditiveOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
   ∀ ⦃A B⦄, A ∈ 𝒮 → B ∈ 𝒮 → Disjoint A B → ν (A ∪ B) = ν A + ν B
 
 theorem isAdditiveOn_def (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) :
@@ -239,7 +245,7 @@ theorem isAdditiveOn_iff_isSubadditiveOn_and_isSuperadditiveOn :
 
 /-- A set function `ν` is *continuous from below* on `𝒮` if `ν (A n) → ν (⋃ n, A n)` along every
 increasing sequence in `𝒮` whose union belongs to `𝒮`. -/
-def IsContinuousFromBelowOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
+@[expose] def IsContinuousFromBelowOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
   ∀ A : ℕ → Set Ω, (∀ n, A n ∈ 𝒮) → Monotone A → (⋃ n, A n) ∈ 𝒮 →
     Tendsto (fun n ↦ ν (A n)) atTop (𝓝 (ν (⋃ n, A n)))
 
@@ -259,7 +265,7 @@ theorem IsContinuousFromBelowOn.smul (c : ℝ) (h : IsContinuousFromBelowOn 𝒮
 
 /-- A set function `ν` is *continuous from above* on `𝒮` if `ν (A n) → ν (⋂ n, A n)` along every
 decreasing sequence in `𝒮` whose intersection belongs to `𝒮`. -/
-def IsContinuousFromAboveOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
+@[expose] def IsContinuousFromAboveOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
   ∀ A : ℕ → Set Ω, (∀ n, A n ∈ 𝒮) → Antitone A → (⋂ n, A n) ∈ 𝒮 →
     Tendsto (fun n ↦ ν (A n)) atTop (𝓝 (ν (⋂ n, A n)))
 
@@ -279,7 +285,7 @@ theorem IsContinuousFromAboveOn.smul (c : ℝ) (h : IsContinuousFromAboveOn 𝒮
 
 /-- A set function `ν` is *order-continuous* on `𝒮` if it is continuous both from below and from
 above on `𝒮`. -/
-def IsContinuousOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
+@[expose] def IsContinuousOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
   IsContinuousFromBelowOn 𝒮 ν ∧ IsContinuousFromAboveOn 𝒮 ν
 
 theorem isContinuousOn_def (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) :
@@ -298,7 +304,7 @@ theorem IsContinuousOn.smul (c : ℝ) (h : IsContinuousOn 𝒮 ν) : IsContinuou
   ⟨h.1.smul c, h.2.smul c⟩
 
 /-- A set `E` is *hereditarily `ν`-null* on `𝒮` if `E ∈ 𝒮` and `ν (Z ∩ E) = 0` for all `Z ∈ 𝒮`. -/
-def IsNullOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) (E : Set Ω) : Prop :=
+@[expose] def IsNullOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) (E : Set Ω) : Prop :=
   E ∈ 𝒮 ∧ ∀ Z ∈ 𝒮, ν (Z ∩ E) = 0
 
 theorem isNullOn_def (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) (E : Set Ω) :
@@ -321,7 +327,7 @@ theorem IsMonotoneOn.isNullOn_iff_apply_eq_zero (hν : IsMonotoneOn 𝒮 ν) (hi
 
 /-- A set function `ν` is *null-additive* on `𝒮` if adjoining a hereditarily null set `Z` leaves
 `ν E` unchanged for every `E ∈ 𝒮`. -/
-def IsNullAdditiveOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
+@[expose] def IsNullAdditiveOn (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) : Prop :=
   ∀ ⦃E Z⦄, E ∈ 𝒮 → IsNullOn 𝒮 ν Z → ν (E ∪ Z) = ν E
 
 theorem isNullAdditiveOn_def (𝒮 : Set (Set Ω)) (ν : Set Ω → ℝ) :
@@ -334,7 +340,7 @@ end SetFamily
 /-! ### Measurable-Space Specializations -/
 
 /-- The family of measurable subsets of a measurable space `Ω`. -/
-def measurableSets (Ω : Type*) [MeasurableSpace Ω] : Set (Set Ω) := {s | MeasurableSet s}
+@[expose] def measurableSets (Ω : Type*) [MeasurableSpace Ω] : Set (Set Ω) := {s | MeasurableSet s}
 
 theorem measurableSets_def (Ω : Type*) [MeasurableSpace Ω] :
     measurableSets Ω = {s | MeasurableSet s} := rfl
@@ -356,7 +362,7 @@ theorem infClosed_measurableSets : InfClosed (measurableSets Ω) := fun _ hA _ h
 
 /-- A real-valued set function `ν` is a *capacity* on a measurable space `Ω` if it is nonnegative
 on measurable sets and satisfies `ν ∅ = 0`. -/
-def IsCapacity (ν : Set Ω → ℝ) : Prop := IsCapacityOn (measurableSets Ω) ν
+@[expose] def IsCapacity (ν : Set Ω → ℝ) : Prop := IsCapacityOn (measurableSets Ω) ν
 
 theorem isCapacity_def (ν : Set Ω → ℝ) : IsCapacity ν ↔ IsCapacityOn (measurableSets Ω) ν := Iff.rfl
 @[simp, grind =] theorem isCapacity_iff :
@@ -374,7 +380,7 @@ theorem IsCapacity.smul (hc : 0 ≤ c) (h : IsCapacity ν) : IsCapacity (c • �
 
 /-- A set function `ν` is a *monotone capacity* on `Ω` if it is a capacity and preserves inclusion
 among measurable sets. -/
-def IsMonotone (ν : Set Ω → ℝ) : Prop := IsMonotoneOn (measurableSets Ω) ν
+@[expose] def IsMonotone (ν : Set Ω → ℝ) : Prop := IsMonotoneOn (measurableSets Ω) ν
 
 theorem isMonotone_def (ν : Set Ω → ℝ) : IsMonotone ν ↔ IsMonotoneOn (measurableSets Ω) ν := Iff.rfl
 @[simp, grind =] theorem isMonotone_iff :
@@ -389,6 +395,9 @@ theorem IsMonotone.empty (h : IsMonotone ν) : ν ∅ = 0 := h.1.empty
 /-- Inclusion monotonicity of `ν` across measurable sets. -/
 theorem IsMonotone.mono (h : IsMonotone ν) (hA : MeasurableSet A) (hB : MeasurableSet B)
     (hAB : A ⊆ B) : ν A ≤ ν B := h.2 hA hB hAB
+/-- Every measurable set has capacity bounded above by `ν Set.univ`. -/
+theorem IsMonotone.le_univ (h : IsMonotone ν) (hA : MeasurableSet A) : ν A ≤ ν Set.univ :=
+  h.mono hA MeasurableSet.univ (subset_univ A)
 /-- The zero set function is a monotone capacity. -/
 theorem isMonotone_zero : IsMonotone (0 : Set Ω → ℝ) := isMonotoneOn_zero _
 /-- Pointwise sum of two monotone capacities. -/
@@ -400,7 +409,7 @@ theorem IsMonotone.smul (hc : 0 ≤ c) (h : IsMonotone ν) : IsMonotone (c • �
 
 /-- A set function `ν` is *subadditive* on measurable sets if `ν (A ∪ B) ≤ ν A + ν B` for disjoint
 measurable `A, B`. -/
-def IsSubadditive (ν : Set Ω → ℝ) : Prop := IsSubadditiveOn (measurableSets Ω) ν
+@[expose] def IsSubadditive (ν : Set Ω → ℝ) : Prop := IsSubadditiveOn (measurableSets Ω) ν
 
 theorem isSubadditive_def (ν : Set Ω → ℝ) :
     IsSubadditive ν ↔ IsSubadditiveOn (measurableSets Ω) ν := Iff.rfl
@@ -415,7 +424,7 @@ theorem IsSubadditive.smul (hc : 0 ≤ c) (h : IsSubadditive ν) : IsSubadditive
 
 /-- A set function `ν` is *submodular* on measurable sets if `ν (A ∪ B) + ν (A ∩ B) ≤ ν A + ν B`
 for all measurable `A, B`. -/
-def IsSubmodular (ν : Set Ω → ℝ) : Prop := IsSubmodularOn (measurableSets Ω) ν
+@[expose] def IsSubmodular (ν : Set Ω → ℝ) : Prop := IsSubmodularOn (measurableSets Ω) ν
 
 theorem isSubmodular_def (ν : Set Ω → ℝ) : IsSubmodular ν ↔ IsSubmodularOn (measurableSets Ω) ν :=
   Iff.rfl
@@ -430,7 +439,7 @@ theorem IsSubmodular.smul (hc : 0 ≤ c) (h : IsSubmodular ν) : IsSubmodular (c
 
 /-- A set function `ν` is *superadditive* on measurable sets if `ν A + ν B ≤ ν (A ∪ B)` for
 disjoint measurable `A, B`. -/
-def IsSuperadditive (ν : Set Ω → ℝ) : Prop := IsSuperadditiveOn (measurableSets Ω) ν
+@[expose] def IsSuperadditive (ν : Set Ω → ℝ) : Prop := IsSuperadditiveOn (measurableSets Ω) ν
 
 theorem isSuperadditive_def (ν : Set Ω → ℝ) :
     IsSuperadditive ν ↔ IsSuperadditiveOn (measurableSets Ω) ν := Iff.rfl
@@ -445,7 +454,7 @@ theorem IsSuperadditive.smul (hc : 0 ≤ c) (h : IsSuperadditive ν) : IsSuperad
 
 /-- A set function `ν` is *supermodular* on measurable sets if `ν A + ν B ≤ ν (A ∪ B) + ν (A ∩ B)`
 for all measurable `A, B`. -/
-def IsSupermodular (ν : Set Ω → ℝ) : Prop := IsSupermodularOn (measurableSets Ω) ν
+@[expose] def IsSupermodular (ν : Set Ω → ℝ) : Prop := IsSupermodularOn (measurableSets Ω) ν
 
 theorem isSupermodular_def (ν : Set Ω → ℝ) :
     IsSupermodular ν ↔ IsSupermodularOn (measurableSets Ω) ν := Iff.rfl
@@ -460,7 +469,7 @@ theorem IsSupermodular.smul (hc : 0 ≤ c) (h : IsSupermodular ν) : IsSupermodu
 
 /-- A set function `ν` is *finitely additive* on measurable sets if `ν (A ∪ B) = ν A + ν B` for
 disjoint measurable `A, B`. -/
-def IsAdditive (ν : Set Ω → ℝ) : Prop := IsAdditiveOn (measurableSets Ω) ν
+@[expose] def IsAdditive (ν : Set Ω → ℝ) : Prop := IsAdditiveOn (measurableSets Ω) ν
 
 theorem isAdditive_def (ν : Set Ω → ℝ) : IsAdditive ν ↔ IsAdditiveOn (measurableSets Ω) ν := Iff.rfl
 @[simp, grind =] theorem isAdditive_iff : IsAdditive ν ↔
@@ -478,7 +487,8 @@ theorem IsAdditive.isSuperadditive (h : IsAdditive ν) : IsSuperadditive ν :=
 
 /-- A set function `ν` is *continuous from below* on measurable sets if `ν (A n) → ν (⋃ n, A n)`
 along every increasing sequence of measurable sets. -/
-def IsContinuousFromBelow (ν : Set Ω → ℝ) : Prop := IsContinuousFromBelowOn (measurableSets Ω) ν
+@[expose] def IsContinuousFromBelow (ν : Set Ω → ℝ) : Prop :=
+  IsContinuousFromBelowOn (measurableSets Ω) ν
 
 theorem isContinuousFromBelow_def (ν : Set Ω → ℝ) :
     IsContinuousFromBelow ν ↔ IsContinuousFromBelowOn (measurableSets Ω) ν := Iff.rfl
@@ -494,7 +504,8 @@ theorem IsContinuousFromBelow.tendsto (h : IsContinuousFromBelow ν) {A : ℕ �
 
 /-- A set function `ν` is *continuous from above* on measurable sets if `ν (A n) → ν (⋂ n, A n)`
 along every decreasing sequence of measurable sets. -/
-def IsContinuousFromAbove (ν : Set Ω → ℝ) : Prop := IsContinuousFromAboveOn (measurableSets Ω) ν
+@[expose] def IsContinuousFromAbove (ν : Set Ω → ℝ) : Prop :=
+  IsContinuousFromAboveOn (measurableSets Ω) ν
 
 theorem isContinuousFromAbove_def (ν : Set Ω → ℝ) :
     IsContinuousFromAbove ν ↔ IsContinuousFromAboveOn (measurableSets Ω) ν := Iff.rfl
@@ -510,7 +521,7 @@ theorem IsContinuousFromAbove.tendsto (h : IsContinuousFromAbove ν) {A : ℕ �
 
 /-- A set function `ν` is *order-continuous* on measurable sets if it is continuous both from below
 and from above. -/
-def IsContinuous (ν : Set Ω → ℝ) : Prop := IsContinuousOn (measurableSets Ω) ν
+@[expose] def IsContinuous (ν : Set Ω → ℝ) : Prop := IsContinuousOn (measurableSets Ω) ν
 
 theorem isContinuous_def (ν : Set Ω → ℝ) : IsContinuous ν ↔ IsContinuousOn (measurableSets Ω) ν :=
   Iff.rfl
@@ -529,7 +540,7 @@ theorem IsContinuous.smul (c : ℝ) (h : IsContinuous ν) : IsContinuous (c • 
 
 /-- A set `E` is *hereditarily `ν`-null* if `E` is measurable and `ν (Z ∩ E) = 0` for every
 measurable set `Z`. -/
-def IsNull (ν : Set Ω → ℝ) (E : Set Ω) : Prop := IsNullOn (measurableSets Ω) ν E
+@[expose] def IsNull (ν : Set Ω → ℝ) (E : Set Ω) : Prop := IsNullOn (measurableSets Ω) ν E
 
 theorem isNull_def (ν : Set Ω → ℝ) (E : Set Ω) : IsNull ν E ↔ IsNullOn (measurableSets Ω) ν E :=
   Iff.rfl
@@ -551,7 +562,7 @@ theorem isNull_iff_apply_eq_zero (hν : IsMonotone ν) : IsNull ν E ↔ Measura
 
 /-- A set function `ν` is *null-additive* on measurable sets if `ν (E ∪ Z) = ν E` for every
 measurable `E` and hereditarily null `Z`. -/
-def IsNullAdditive (ν : Set Ω → ℝ) : Prop := IsNullAdditiveOn (measurableSets Ω) ν
+@[expose] def IsNullAdditive (ν : Set Ω → ℝ) : Prop := IsNullAdditiveOn (measurableSets Ω) ν
 
 theorem isNullAdditive_def (ν : Set Ω → ℝ) :
     IsNullAdditive ν ↔ IsNullAdditiveOn (measurableSets Ω) ν := Iff.rfl
@@ -707,7 +718,7 @@ variable {Ω : Type*}
 
 /-- The *conjugate* (or dual) set function of `ν`, defined by
 `conjugate ν A = ν Set.univ - ν Aᶜ`. -/
-def conjugate (ν : Set Ω → ℝ) (A : Set Ω) : ℝ := ν Set.univ - ν Aᶜ
+@[expose] def conjugate (ν : Set Ω → ℝ) (A : Set Ω) : ℝ := ν Set.univ - ν Aᶜ
 
 theorem conjugate_def (ν : Set Ω → ℝ) : conjugate ν = fun A ↦ ν Set.univ - ν Aᶜ := rfl
 @[simp, grind =] theorem conjugate_apply (ν : Set Ω → ℝ) (A : Set Ω) :
@@ -745,6 +756,10 @@ theorem IsMonotoneOn.conjugate {𝒮 : Set (Set Ω)} {ν : Set Ω → ℝ} (h�
 theorem IsMonotone.conjugate [MeasurableSpace Ω] {ν : Set Ω → ℝ} (hν : IsMonotone ν) :
     IsMonotone (SetCapacity.conjugate ν) :=
   IsMonotoneOn.conjugate isSetAlgebra_measurableSets hν
+/-- For `ν ∅ = 0`, monotonicity of `conjugate ν` is equivalent to monotonicity of `ν`. -/
+theorem isMonotone_conjugate_iff [MeasurableSpace Ω] {ν : Set Ω → ℝ} (h0 : ν ∅ = 0) :
+    IsMonotone (SetCapacity.conjugate ν) ↔ IsMonotone ν :=
+  ⟨fun h ↦ SetCapacity.conjugate_conjugate h0 ▸ h.conjugate, fun h ↦ h.conjugate⟩
 
 /-- On a complement-closed family `𝒮`, the conjugate of a submodular set function is supermodular
 on `𝒮`. -/
@@ -769,6 +784,22 @@ theorem IsSupermodularOn.conjugate {𝒮 : Set (Set Ω)} {ν : Set Ω → ℝ}
 theorem IsSupermodular.conjugate [MeasurableSpace Ω] {ν : Set Ω → ℝ} (hsup : IsSupermodular ν) :
     IsSubmodular (SetCapacity.conjugate ν) :=
   IsSupermodularOn.conjugate (fun _ hA ↦ hA.compl) hsup
+/-- Submodularity of `conjugate ν` is equivalent to supermodularity of `ν`. -/
+theorem isSubmodular_conjugate_iff [MeasurableSpace Ω] {ν : Set Ω → ℝ} :
+    IsSubmodular (SetCapacity.conjugate ν) ↔ IsSupermodular ν :=
+  ⟨fun h A B hA hB ↦ by
+    have hc := h.conjugate hA hB
+    simp only [conjugate_conjugate_apply] at hc
+    linarith,
+  fun h ↦ h.conjugate⟩
+/-- Supermodularity of `conjugate ν` is equivalent to submodularity of `ν`. -/
+theorem isSupermodular_conjugate_iff [MeasurableSpace Ω] {ν : Set Ω → ℝ} :
+    IsSupermodular (SetCapacity.conjugate ν) ↔ IsSubmodular ν :=
+  ⟨fun h A B hA hB ↦ by
+    have hc := h.conjugate hA hB
+    simp only [conjugate_conjugate_apply] at hc
+    linarith,
+  fun h ↦ h.conjugate⟩
 
 /-- On a complement-closed family `𝒮`, continuity from above of `ν` transfers to continuity from
 below of `conjugate ν`. -/
@@ -810,7 +841,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {ν : Set Ω → ℝ}
 
 /-- Outer capacity extension of `ν` from measurable subsets of `Ω` to arbitrary subsets `S ⊆ Ω`,
 defined as the infimum of `ν A` over measurable supersets `A ⊇ S`. -/
-noncomputable def outerExtension (ν : Set Ω → ℝ) (S : Set Ω) : ℝ :=
+@[expose] noncomputable def outerExtension (ν : Set Ω → ℝ) (S : Set Ω) : ℝ :=
   sInf (ν '' {A : Set Ω | MeasurableSet A ∧ S ⊆ A})
 
 theorem outerExtension_def (ν : Set Ω → ℝ) (S : Set Ω) :
@@ -977,7 +1008,7 @@ end MeasureReal
 section SupWeightCapacity
 
 /-- Supremal weight capacity on `ℕ`: `sSup (w '' A)` on nonempty sets and `0` on `∅`. -/
-noncomputable def supWeightCapacity (w : ℕ → ℝ) (A : Set ℕ) : ℝ := by
+@[expose] noncomputable def supWeightCapacity (w : ℕ → ℝ) (A : Set ℕ) : ℝ := by
   classical exact if A.Nonempty then sSup (w '' A) else 0
 
 theorem supWeightCapacity_def (w : ℕ → ℝ) (A : Set ℕ) :
@@ -1147,7 +1178,7 @@ end SupWeightCapacity
 section UnanimityBoolCapacity
 
 /-- Unanimity capacity on `Bool`: assigns `1` to `Set.univ` and `0` to every proper subset. -/
-noncomputable def unanimityBoolCapacity (A : Set Bool) : ℝ := by
+@[expose] noncomputable def unanimityBoolCapacity (A : Set Bool) : ℝ := by
   classical exact if A = Set.univ then 1 else 0
 
 theorem unanimityBoolCapacity_def (A : Set Bool) :
@@ -1263,7 +1294,7 @@ section CofiniteIndicatorCapacity
 
 /-- Three-valued capacity on `ℕ`: `0` if `A.Finite`, `1` if `A.Infinite ∧ Aᶜ.Infinite`, and `2` if
 `Aᶜ.Finite`. -/
-noncomputable def cofiniteIndicatorCapacity (A : Set ℕ) : ℝ := by
+@[expose] noncomputable def cofiniteIndicatorCapacity (A : Set ℕ) : ℝ := by
   classical exact if A.Finite then 0 else if Aᶜ.Finite then 2 else 1
 
 theorem cofiniteIndicatorCapacity_def (A : Set ℕ) :

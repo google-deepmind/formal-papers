@@ -75,6 +75,11 @@ conjecture for eventown families:
 * `Finset.ONeillEventownConjectureAt`, `Finset.ONeillEventownConjecture`,
   `Finset.oNeillEventownConjectureAt_of_le_two`: O'Neill's (2023) eventown supersaturation
   conjecture and boundary verification for $n \le 2$.
+
+## References
+
+* Zicheng Han, Xiande Zhang, Yuhao Zhao, *Supersaturation for Eventown via Generator Switching*,
+  arXiv:2608.16321 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -476,47 +481,48 @@ section OddtownBound
 independent over `ZMod 2`. -/
 theorem IsOddtown.linearIndependent_zmodTwoIndicator {α : Type*} [DecidableEq α]
     {ℱ : Finset (Finset α)} (hℱ : ℱ.IsOddtown) :
-    LinearIndependent (ZMod 2) (fun A : ℱ ↦ zmodTwoIndicator A.1) := by
+    LinearIndependent (ZMod 2) (fun A : ℱ ↦ zmodTwoIndicator A.val) := by
   rw [Fintype.linearIndependent_iff]
   intro g hg B
   let U : Finset α := ℱ.biUnion id
   have hsum_zero :
-      ∑ i ∈ U, (∑ A : ℱ, g A • zmodTwoIndicator A.1) i * zmodTwoIndicator B.1 i = 0 := by
+      ∑ i ∈ U, (∑ A : ℱ, g A • zmodTwoIndicator A.val) i * zmodTwoIndicator B.val i = 0 := by
     rw [hg]
     simp
   have hswap :
-      (∑ i ∈ U, (∑ A : ℱ, g A • zmodTwoIndicator A.1) i * zmodTwoIndicator B.1 i) =
-        ∑ A : ℱ, g A * ∑ i ∈ U, zmodTwoIndicator A.1 i * zmodTwoIndicator B.1 i := by
+      (∑ i ∈ U, (∑ A : ℱ, g A • zmodTwoIndicator A.val) i * zmodTwoIndicator B.val i) =
+        ∑ A : ℱ, g A * ∑ i ∈ U, zmodTwoIndicator A.val i * zmodTwoIndicator B.val i := by
     simp_rw [Fintype.sum_apply, Pi.smul_apply, smul_eq_mul, sum_mul]
     rw [sum_comm]
     exact sum_congr rfl fun A _ ↦ by rw [mul_sum]; exact sum_congr rfl fun _ _ ↦ mul_assoc _ _ _
   have hinterU : ∀ A : ℱ,
-      (∑ i ∈ U, zmodTwoIndicator A.1 i * zmodTwoIndicator B.1 i) = (#(A.1 ∩ B.1) : ZMod 2) := by
+      (∑ i ∈ U, zmodTwoIndicator A.val i * zmodTwoIndicator B.val i) =
+        (#(A.val ∩ B.val) : ZMod 2) := by
     intro A
-    have hsub : A.1 ∩ B.1 ⊆ U :=
-      inter_subset_left.trans (subset_biUnion_of_mem id A.2)
+    have hsub : A.val ∩ B.val ⊆ U :=
+      inter_subset_left.trans (subset_biUnion_of_mem id A.property)
     have hboole :
-        (∑ i ∈ U, zmodTwoIndicator A.1 i * zmodTwoIndicator B.1 i) =
-          ∑ i ∈ U, if i ∈ A.1 ∩ B.1 then (1 : ZMod 2) else 0 := by
+        (∑ i ∈ U, zmodTwoIndicator A.val i * zmodTwoIndicator B.val i) =
+          ∑ i ∈ U, if i ∈ A.val ∩ B.val then (1 : ZMod 2) else 0 := by
       refine sum_congr rfl fun i _ ↦ ?_
       simp only [zmodTwoIndicator_apply, mem_inter]
-      by_cases hAi : i ∈ A.1 <;> by_cases hBi : i ∈ B.1 <;> simp [hAi, hBi]
+      by_cases hAi : i ∈ A.val <;> by_cases hBi : i ∈ B.val <;> simp [hAi, hBi]
     rw [hboole, sum_boole, filter_mem_eq_inter, inter_eq_right.mpr hsub]
   rw [hswap] at hsum_zero
   have hterm : ∀ A : ℱ,
-      g A * (∑ i ∈ U, zmodTwoIndicator A.1 i * zmodTwoIndicator B.1 i) =
+      g A * (∑ i ∈ U, zmodTwoIndicator A.val i * zmodTwoIndicator B.val i) =
         if A = B then g B else 0 := by
     intro A
     rw [hinterU]
     by_cases hAB : A = B
     · subst hAB
-      have hodd : ¬ Even #A.1 := Nat.not_even_iff_odd.mpr (hℱ.odd_card A.2)
-      have hne0 : (#A.1 : ZMod 2) ≠ 0 := fun h0 ↦ hodd (ZMod.natCast_eq_zero_iff_even.mp h0)
-      have h1 : (#A.1 : ZMod 2) = 1 := (zmod2_eq_zero_or_one _).resolve_left hne0
+      have hodd : ¬ Even #A.val := Nat.not_even_iff_odd.mpr (hℱ.odd_card A.property)
+      have hne0 : (#A.val : ZMod 2) ≠ 0 := fun h0 ↦ hodd (ZMod.natCast_eq_zero_iff_even.mp h0)
+      have h1 : (#A.val : ZMod 2) = 1 := (zmod2_eq_zero_or_one _).resolve_left hne0
       simp [h1]
-    · have hev : (#(A.1 ∩ B.1) : ZMod 2) = 0 :=
+    · have hev : (#(A.val ∩ B.val) : ZMod 2) = 0 :=
         ZMod.natCast_eq_zero_iff_even.mpr
-          (hℱ.even_card_inter A.2 B.2 fun hval ↦ hAB (Subtype.ext hval))
+          (hℱ.even_card_inter A.property B.property fun hval ↦ hAB (Subtype.ext hval))
       simp [hAB, hev]
   simp_rw [hterm] at hsum_zero
   simpa using hsum_zero
@@ -568,13 +574,13 @@ section PairedEventown
 /-- The `j`-th disjoint $2$-element block `{2 * j, 2 * j + 1}` inside `Fin n` for
 `j : Fin (n / 2)`. -/
 def pairedEventownBlock {n : ℕ} (j : Fin (n / 2)) : Finset (Fin n) :=
-  {⟨2 * j.1, by omega⟩, ⟨2 * j.1 + 1, by omega⟩}
+  {⟨2 * j.val, by omega⟩, ⟨2 * j.val + 1, by omega⟩}
 
 private lemma card_pairedEventownBlock {n : ℕ} (j : Fin (n / 2)) :
     #(pairedEventownBlock j) = 2 := by
   refine card_pair ?_
   intro h
-  have hv : 2 * j.1 = 2 * j.1 + 1 := congrArg Fin.val h
+  have hv : 2 * j.val = 2 * j.val + 1 := congrArg Fin.val h
   omega
 
 private lemma disjoint_pairedEventownBlock {n : ℕ} {j₁ j₂ : Fin (n / 2)} (hne : j₁ ≠ j₂) :
@@ -582,9 +588,9 @@ private lemma disjoint_pairedEventownBlock {n : ℕ} {j₁ j₂ : Fin (n / 2)} (
   rw [disjoint_left]
   intro x hx₁ hx₂
   simp only [pairedEventownBlock, mem_insert, mem_singleton] at hx₁ hx₂
-  have h1 : x.1 = 2 * j₁.1 ∨ x.1 = 2 * j₁.1 + 1 := by
+  have h1 : x.val = 2 * j₁.val ∨ x.val = 2 * j₁.val + 1 := by
     rcases hx₁ with rfl | rfl <;> simp
-  have h2 : x.1 = 2 * j₂.1 ∨ x.1 = 2 * j₂.1 + 1 := by
+  have h2 : x.val = 2 * j₂.val ∨ x.val = 2 * j₂.val + 1 := by
     rcases hx₂ with rfl | rfl <;> simp
   exact hne (Fin.ext (by omega))
 
@@ -633,7 +639,7 @@ theorem card_pairedEventownFamily (n : ℕ) : #(pairedEventownFamily n) = 2 ^ (n
     dsimp only at h
     ext j
     have hmem : ∀ J : Finset (Fin (n / 2)),
-        (⟨2 * j.1, by omega⟩ : Fin n) ∈ J.biUnion pairedEventownBlock ↔ j ∈ J := by
+        (⟨2 * j.val, by omega⟩ : Fin n) ∈ J.biUnion pairedEventownBlock ↔ j ∈ J := by
       intro J
       rw [mem_biUnion]
       refine ⟨fun ⟨j', hj', hxj'⟩ ↦ ?_, fun hj ↦ ⟨j, hj, by simp [pairedEventownBlock]⟩⟩

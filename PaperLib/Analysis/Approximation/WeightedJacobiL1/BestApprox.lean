@@ -49,6 +49,8 @@ includes a non-degenerate benchmark evaluation for $f(t) = t$ at degree $0$ in $
 * R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Springer, 1993.
 * G. Mastroianni and G. V. Milovanović, *Interpolation Processes: Basic Theory and Applications*,
   Springer, 2008.
+* Concetta Laurita, *An error estimate for the Gauss-Jacobi-Lobatto quadrature rule*,
+  arXiv:2201.08454 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

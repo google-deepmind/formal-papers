@@ -46,6 +46,11 @@ rate power family (`propRevHazardMeasure`) for real Borel measures on `ℝ`.
   with CDF $F_\mu(x)^\tau$, preservation of nonnegativity, right endpoints, atomlessness, and
   DRHR aging, explicit Lebesgue density $\tau F_\mu(x)^{\tau - 1} f(x)$, $\le_{\mathrm{rh}}$
   monotonicity in $\tau$, and i.i.d. sample-maximum order-statistic identification.
+
+## References
+
+* Suchandan Kayal, *Failure extropy, dynamic failure extropy and their weighted versions*,
+  arXiv:2104.13705 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1313,7 +1318,7 @@ theorem map_max_pi_eq_propRevHazardMeasure {μ : Measure ℝ} [IsProbabilityMeas
     have hmax_cdf := TauCeti.Probability.cdf_max_iid hi
       (fun i ↦ (measurePreserving_eval (fun _ : Fin (m + 1) ↦ μ) i).hasLaw) t
     rw [cdf_propRevHazardMeasure hn_pos, Real.rpow_natCast]
-    simpa using hmax_cdf
+    simp
 
 end PropRevHazardMeasure
 

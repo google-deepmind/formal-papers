@@ -37,6 +37,12 @@ concrete 2D divergence-free vs. non-divergence-free sharpness witnesses on `Unit
   skew-symmetry and integration by parts.
 * `UnitAddTorus.exists_divFree_and_nonDivFree_skew_witness`: concrete 2D divergence-free vs.
   non-divergence-free sharpness witness.
+
+## References
+
+* Shengbo Ma, Luhao Xue, Zhiwen Zhang, *Parametric Sensitivity of POD Reduced-Order Models for
+  Semilinear Evolution Equations with Applications to G-Equations*, arXiv:2607.23212 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -826,7 +832,8 @@ private theorem nonDivFree_skew_witness (L : ℝ) [hL : Fact (0 < L)]
       have hz0 : (mFourier k2 z0).im ^ 2 ≠ 0 := by
         have hm : mFourier k2 z0 = Complex.I := by
           simp only [mFourier, ContinuousMap.coe_mk, Fin.prod_univ_two, z0, k2, ↓reduceIte,
-            show (1 : Fin 2) ≠ 0 by decide, fourier_zero, mul_one, fourier_coe_apply]
+            show (1 : Fin 2) ≠ 0 by decide, AddCircle.fourier_zero, mul_one,
+                AddCircle.fourier_coe_apply]
           have harg : (2 * ↑Real.pi * I * ↑(2 : ℤ) * ↑(1 / 8 : ℝ) / ↑(1 : ℝ)) =
               ↑Real.pi / 2 * I := by push_cast; ring
           rw [harg, Complex.exp_pi_div_two_mul_I]

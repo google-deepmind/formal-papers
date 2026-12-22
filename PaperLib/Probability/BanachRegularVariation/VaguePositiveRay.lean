@@ -42,6 +42,11 @@ on the unbounded interval `[1, ∞]`.
   `LocallyFiniteMeasure.exists_tendsto_vague_paretoRay_tendsto_atTop_setIntegral_sq_Ici_one`:
   escaping-point-mass counterexamples showing that vague convergence to `paretoRayLFMeasure 3`
   fails to preserve either `lintegral` or Bochner second moments over `[1, ∞]`.
+
+## References
+
+* Mihyun Kim, Piotr Kokoszka, *Extremal correlation coefficient for functional data*,
+  arXiv:2405.17318 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -236,28 +241,28 @@ section SecondMoment
 
 private lemma integrableOn_sq_Icc_of_locallyFinite
     (μ : LocallyFiniteMeasure (Set.Ioi (0 : ℝ≥0∞))) {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
-    IntegrableOn (fun x : Set.Ioi (0 : ℝ≥0∞) ↦ x.1.toReal ^ 2)
-      {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b}
+    IntegrableOn (fun x : Set.Ioi (0 : ℝ≥0∞) ↦ x.val.toReal ^ 2)
+      {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b}
       (μ : Measure (Set.Ioi (0 : ℝ≥0∞))) := by
   let S : Set (Set.Ioi (0 : ℝ≥0∞)) :=
-    {x | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b}
+    {x | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b}
   have hS_comp : IsCompact S := isCompact_Icc_real_to_Ioi_ennreal ha b
   have hS_meas : MeasurableSet S := hS_comp.isClosed.measurableSet
-  have hmeas : Measurable (fun x : Set.Ioi (0 : ℝ≥0∞) ↦ x.1.toReal ^ 2) := by fun_prop
+  have hmeas : Measurable (fun x : Set.Ioi (0 : ℝ≥0∞) ↦ x.val.toReal ^ 2) := by fun_prop
   refine ⟨hmeas.aestronglyMeasurable.restrict, ?_⟩
   rw [HasFiniteIntegral]
-  have hle : (∫⁻ x in S, ‖x.1.toReal ^ 2‖ₑ ∂(μ : Measure (Set.Ioi (0 : ℝ≥0∞)))) ≤
+  have hle : (∫⁻ x in S, ‖x.val.toReal ^ 2‖ₑ ∂(μ : Measure (Set.Ioi (0 : ℝ≥0∞)))) ≤
       ENNReal.ofReal (b ^ 2) * (μ : Measure (Set.Ioi (0 : ℝ≥0∞))) S := by
-    calc ∫⁻ x in S, ‖x.1.toReal ^ 2‖ₑ ∂(μ : Measure (Set.Ioi (0 : ℝ≥0∞)))
-        = ∫⁻ x in S, ENNReal.ofReal (x.1.toReal ^ 2) ∂(μ : Measure (Set.Ioi (0 : ℝ≥0∞))) := by
+    calc ∫⁻ x in S, ‖x.val.toReal ^ 2‖ₑ ∂(μ : Measure (Set.Ioi (0 : ℝ≥0∞)))
+        = ∫⁻ x in S, ENNReal.ofReal (x.val.toReal ^ 2) ∂(μ : Measure (Set.Ioi (0 : ℝ≥0∞))) := by
           refine setLIntegral_congr_fun hS_meas fun x _ ↦ ?_
           rw [← ofReal_norm, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
       _ ≤ ∫⁻ _ in S, ENNReal.ofReal (b ^ 2) ∂(μ : Measure (Set.Ioi (0 : ℝ≥0∞))) := by
           refine setLIntegral_mono_ae' hS_meas (ae_of_all _ fun x hx ↦ ENNReal.ofReal_le_ofReal ?_)
-          have hxb : x.1.toReal ≤ b := by
+          have hxb : x.val.toReal ≤ b := by
             rw [← ENNReal.toReal_ofReal (ha.trans_le hab).le]
             exact ENNReal.toReal_mono ENNReal.ofReal_ne_top hx.2
-          exact sq_le_sq' (by linarith [ENNReal.toReal_nonneg (a := x.1)]) hxb
+          exact sq_le_sq' (by linarith [ENNReal.toReal_nonneg (a := x.val)]) hxb
       _ = ENNReal.ofReal (b ^ 2) * (μ : Measure (Set.Ioi (0 : ℝ≥0∞))) S := setLIntegral_const _ _
   exact hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hS_comp.measure_lt_top)
 
@@ -266,20 +271,20 @@ private lemma eventually_setIntegral_sq_Icc_lt_of_vague {ι : Type*} {l : Filter
     {γ : LocallyFiniteMeasure (Set.Ioi (0 : ℝ≥0∞))} (h : Tendsto γs l (𝓝 γ))
     {a b δ : ℝ} (ha : 0 < a) (hab : a ≤ b) (hδ : 0 < δ) :
     ∀ᶠ i in l,
-      ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b},
-          r.1.toReal ^ 2 ∂(γs i : Measure (Set.Ioi (0 : ℝ≥0∞))) <
-        (∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b},
-          r.1.toReal ^ 2 ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞)))) + δ := by
+      ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b},
+          r.val.toReal ^ 2 ∂(γs i : Measure (Set.Ioi (0 : ℝ≥0∞))) <
+        (∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b},
+          r.val.toReal ^ 2 ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞)))) + δ := by
   let S : Set (Set.Ioi (0 : ℝ≥0∞)) :=
-    {x | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b}
+    {x | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b}
   have hS_meas : MeasurableSet S := (isCompact_Icc_real_to_Ioi_ennreal ha b).isClosed.measurableSet
-  let I : ℝ := ∫ r in S, r.1.toReal ^ 2 ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞)))
+  let I : ℝ := ∫ r in S, r.val.toReal ^ 2 ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞)))
   let ε : ℕ → ℝ := fun n ↦ a / 2 / ((n : ℝ) + 1)
   have hε_pos (n : ℕ) : 0 < ε n := by positivity
   have hε_le (n : ℕ) : ε n ≤ a / 2 :=
     div_le_self (by positivity) (by linarith [Nat.cast_nonneg (α := ℝ) n])
   let S_n : ℕ → Set (Set.Ioi (0 : ℝ≥0∞)) := fun n ↦
-    {x | ENNReal.ofReal (a - ε n) ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal (b + ε n)}
+    {x | ENNReal.ofReal (a - ε n) ≤ x.val ∧ x.val ≤ ENNReal.ofReal (b + ε n)}
   let D : ℕ → Set (Set.Ioi (0 : ℝ≥0∞)) := fun n ↦ S_n n \ S
   have hD_meas (n : ℕ) : MeasurableSet (D n) :=
     ((isCompact_Icc_real_to_Ioi_ennreal (by linarith [hε_le n])
@@ -297,33 +302,33 @@ private lemma eventually_setIntegral_sq_Icc_lt_of_vague {ι : Type*} {l : Filter
     rw [eq_empty_iff_forall_notMem]
     intro x hx
     rw [mem_iInter] at hx
-    have hx_ne : x.1 ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hx 0).1.2
+    have hx_ne : x.val ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hx 0).1.2
     rcases not_and_or.mp (hx 0).2 with hlt | hgt
-    · have hx_lt : x.1.toReal < a := by
+    · have hx_lt : x.val.toReal < a := by
         rw [← ENNReal.toReal_ofReal ha.le]
         exact ENNReal.toReal_strict_mono ENNReal.ofReal_ne_top (not_le.mp hlt)
-      obtain ⟨n, hn⟩ := exists_nat_one_div_lt (show 0 < (a - x.1.toReal) / (a / 2) by
-        have : 0 < a - x.1.toReal := by linarith
+      obtain ⟨n, hn⟩ := exists_nat_one_div_lt (show 0 < (a - x.val.toReal) / (a / 2) by
+        have : 0 < a - x.val.toReal := by linarith
         positivity)
-      have hε_lt : ε n < a - x.1.toReal := by
+      have hε_lt : ε n < a - x.val.toReal := by
         calc ε n = (a / 2) * (1 / ((n : ℝ) + 1)) := by dsimp only [ε]; ring
-          _ < (a / 2) * ((a - x.1.toReal) / (a / 2)) := by gcongr
-          _ = a - x.1.toReal := by field_simp
-      have hle' : a - ε n ≤ x.1.toReal := by
+          _ < (a / 2) * ((a - x.val.toReal) / (a / 2)) := by gcongr
+          _ = a - x.val.toReal := by field_simp
+      have hle' : a - ε n ≤ x.val.toReal := by
         have h1 := ENNReal.toReal_mono hx_ne (hx n).1.1
         rwa [ENNReal.toReal_ofReal (by linarith [hε_le n])] at h1
       linarith
-    · have hx_gt : b < x.1.toReal := by
+    · have hx_gt : b < x.val.toReal := by
         rw [← ENNReal.toReal_ofReal (ha.trans_le hab).le]
         exact ENNReal.toReal_strict_mono hx_ne (not_le.mp hgt)
-      obtain ⟨n, hn⟩ := exists_nat_one_div_lt (show 0 < (x.1.toReal - b) / (a / 2) by
-        have : 0 < x.1.toReal - b := by linarith
+      obtain ⟨n, hn⟩ := exists_nat_one_div_lt (show 0 < (x.val.toReal - b) / (a / 2) by
+        have : 0 < x.val.toReal - b := by linarith
         positivity)
-      have hε_lt : ε n < x.1.toReal - b := by
+      have hε_lt : ε n < x.val.toReal - b := by
         calc ε n = (a / 2) * (1 / ((n : ℝ) + 1)) := by dsimp only [ε]; ring
-          _ < (a / 2) * ((x.1.toReal - b) / (a / 2)) := by gcongr
-          _ = x.1.toReal - b := by field_simp
-      have hle' : x.1.toReal ≤ b + ε n := by
+          _ < (a / 2) * ((x.val.toReal - b) / (a / 2)) := by gcongr
+          _ = x.val.toReal - b := by field_simp
+      have hle' : x.val.toReal ≤ b + ε n := by
         have h1 := ENNReal.toReal_mono ENNReal.ofReal_ne_top (hx n).1.2
         rwa [ENNReal.toReal_ofReal (by linarith [hε_pos n])] at h1
       linarith
@@ -342,7 +347,7 @@ private lemma eventually_setIntegral_sq_Icc_lt_of_vague {ι : Type*} {l : Filter
     (by linarith [hε_pos n]) hab (by linarith [hε_pos n])
   let f := raySqMul χ (tsupport_rayTrapezoid_subset _ _ _ _)
   have hf_ge_ind (μ : LocallyFiniteMeasure (Set.Ioi (0 : ℝ≥0∞))) :
-      ∫ r in S, r.1.toReal ^ 2 ∂(μ : Measure (Set.Ioi (0 : ℝ≥0∞))) ≤
+      ∫ r in S, r.val.toReal ^ 2 ∂(μ : Measure (Set.Ioi (0 : ℝ≥0∞))) ≤
         ∫ r, f r ∂(μ : Measure (Set.Ioi (0 : ℝ≥0∞))) := by
     rw [← integral_indicator hS_meas]
     refine integral_mono ((integrableOn_sq_Icc_of_locallyFinite μ ha hab).integrable_indicator
@@ -354,14 +359,14 @@ private lemma eventually_setIntegral_sq_Icc_lt_of_vague {ι : Type*} {l : Filter
   have hf_close : ∫ r, f r ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞))) < I + δ / 2 := by
     have hdiff : ∫ r, f r ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞))) - I =
         ∫ r in D n, f r ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞))) := by
-      have hind : I = ∫ r, S.indicator (fun x ↦ x.1.toReal ^ 2) r
+      have hind : I = ∫ r, S.indicator (fun x ↦ x.val.toReal ^ 2) r
           ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞))) :=
         (integral_indicator hS_meas).symm
       rw [hind, ← integral_sub f.integrable
         ((integrableOn_sq_Icc_of_locallyFinite γ ha hab).integrable_indicator hS_meas),
         ← integral_indicator (hD_meas n)]
       refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-      change f x - S.indicator (fun x ↦ x.1.toReal ^ 2) x = (D n).indicator f x
+      change f x - S.indicator (fun x ↦ x.val.toReal ^ 2) x = (D n).indicator f x
       by_cases hxS : x ∈ S
       · have hxD : x ∉ D n := fun hd ↦ hd.2 hxS
         rw [indicator_of_mem hxS, indicator_of_notMem hxD, raySqMul_apply,
@@ -381,12 +386,12 @@ private lemma eventually_setIntegral_sq_Icc_lt_of_vague {ι : Type*} {l : Filter
           ∫ _ in D n, (b + a / 2) ^ 2 ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞))) := by
         refine setIntegral_mono_on f.integrable.integrableOn
           (integrableOn_const (hs := hDn_fin.ne)) (hD_meas n) fun x hx ↦ ?_
-        have hxb : x.1.toReal ≤ b + a / 2 := by
+        have hxb : x.val.toReal ≤ b + a / 2 := by
           rw [← ENNReal.toReal_ofReal (by linarith : 0 ≤ b + a / 2)]
           exact ENNReal.toReal_mono ENNReal.ofReal_ne_top
             (hx.1.2.trans (ENNReal.ofReal_le_ofReal (by linarith [hε_le n])))
-        have hsq : x.1.toReal ^ 2 ≤ (b + a / 2) ^ 2 :=
-          sq_le_sq' (by linarith [ENNReal.toReal_nonneg (a := x.1)]) hxb
+        have hsq : x.val.toReal ^ 2 ≤ (b + a / 2) ^ 2 :=
+          sq_le_sq' (by linarith [ENNReal.toReal_nonneg (a := x.val)]) hxb
         rw [raySqMul_apply]
         exact (mul_le_of_le_one_right (sq_nonneg _) (rayTrapezoid_le_one _ _ _ _ x)).trans hsq
       rwa [setIntegral_const, smul_eq_mul, mul_comm] at hind_bd
@@ -405,15 +410,15 @@ private lemma eventually_lt_setIntegral_sq_Icc_of_vague {ι : Type*} {l : Filter
     (hγb : (γ : Measure (Set.Ioi (0 : ℝ≥0∞)))
         {⟨ENNReal.ofReal b, ENNReal.ofReal_pos.mpr (ha.trans_le hab)⟩} = 0) :
     ∀ᶠ i in l,
-      (∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b},
-          r.1.toReal ^ 2 ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞)))) - δ <
-        ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b},
-          r.1.toReal ^ 2 ∂(γs i : Measure (Set.Ioi (0 : ℝ≥0∞))) := by
+      (∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b},
+          r.val.toReal ^ 2 ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞)))) - δ <
+        ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b},
+          r.val.toReal ^ 2 ∂(γs i : Measure (Set.Ioi (0 : ℝ≥0∞))) := by
   let S : Set (Set.Ioi (0 : ℝ≥0∞)) :=
-    {x | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b}
+    {x | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b}
   have hS_comp : IsCompact S := isCompact_Icc_real_to_Ioi_ennreal ha b
   have hS_meas : MeasurableSet S := hS_comp.isClosed.measurableSet
-  let I : ℝ := ∫ r in S, r.1.toReal ^ 2 ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞)))
+  let I : ℝ := ∫ r in S, r.val.toReal ^ 2 ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞)))
   rcases eq_or_lt_of_le hab with rfl | hab_lt
   · have hS_eq : S = {⟨ENNReal.ofReal a, ENNReal.ofReal_pos.mpr ha⟩} := by
       ext x
@@ -424,7 +429,7 @@ private lemma eventually_lt_setIntegral_sq_Icc_of_vague {ι : Type*} {l : Filter
       rw [hS_eq]
       exact setIntegral_measure_zero _ hγa
     filter_upwards with i
-    have hnn : 0 ≤ ∫ r in S, r.1.toReal ^ 2 ∂(γs i : Measure (Set.Ioi (0 : ℝ≥0∞))) :=
+    have hnn : 0 ≤ ∫ r in S, r.val.toReal ^ 2 ∂(γs i : Measure (Set.Ioi (0 : ℝ≥0∞))) :=
       setIntegral_nonneg hS_meas fun _ _ ↦ sq_nonneg _
     linarith
   · let pt_a : Set.Ioi (0 : ℝ≥0∞) := ⟨ENNReal.ofReal a, ENNReal.ofReal_pos.mpr ha⟩
@@ -435,7 +440,7 @@ private lemma eventually_lt_setIntegral_sq_Icc_of_vague {ι : Type*} {l : Filter
     have hη_le (n : ℕ) : η n ≤ (b - a) / 3 :=
       div_le_self (by positivity) (by linarith [Nat.cast_nonneg (α := ℝ) n])
     let T_n : ℕ → Set (Set.Ioi (0 : ℝ≥0∞)) := fun n ↦
-      {x | ENNReal.ofReal (a + η n) ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal (b - η n)}
+      {x | ENNReal.ofReal (a + η n) ≤ x.val ∧ x.val ≤ ENNReal.ofReal (b - η n)}
     let E : ℕ → Set (Set.Ioi (0 : ℝ≥0∞)) := fun n ↦ S \ T_n n
     have hE_meas (n : ℕ) : MeasurableSet (E n) :=
       hS_meas.diff ((isCompact_Icc_real_to_Ioi_ennreal (by linarith [hη_pos n])
@@ -451,21 +456,21 @@ private lemma eventually_lt_setIntegral_sq_Icc_of_vague {ι : Type*} {l : Filter
     have hE_inter_sub : (⋂ n : ℕ, E n) ⊆ {pt_a} ∪ {pt_b} := by
       intro x hx
       have hxS : x ∈ S := (mem_iInter.mp hx 0).1
-      have hx_ne : x.1 ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hxS.2
-      have ha_le : a ≤ x.1.toReal := by
+      have hx_ne : x.val ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hxS.2
+      have ha_le : a ≤ x.val.toReal := by
         rw [← ENNReal.toReal_ofReal ha.le]
         exact ENNReal.toReal_mono hx_ne hxS.1
-      have hb_ge : x.1.toReal ≤ b := by
+      have hb_ge : x.val.toReal ≤ b := by
         rw [← ENNReal.toReal_ofReal (ha.trans hab_lt).le]
         exact ENNReal.toReal_mono ENNReal.ofReal_ne_top hxS.2
       simp only [mem_union, mem_singleton_iff, Subtype.ext_iff, pt_a, pt_b]
       by_contra hnot
       push Not at hnot
-      have hx_a : a < x.1.toReal := lt_of_le_of_ne ha_le fun heq ↦
+      have hx_a : a < x.val.toReal := lt_of_le_of_ne ha_le fun heq ↦
         hnot.1 (by rw [heq, ENNReal.ofReal_toReal hx_ne])
-      have hx_b : x.1.toReal < b := lt_of_le_of_ne hb_ge fun heq ↦
+      have hx_b : x.val.toReal < b := lt_of_le_of_ne hb_ge fun heq ↦
         hnot.2 (by rw [← heq, ENNReal.ofReal_toReal hx_ne])
-      let d : ℝ := min (x.1.toReal - a) (b - x.1.toReal)
+      let d : ℝ := min (x.val.toReal - a) (b - x.val.toReal)
       have hd_pos : 0 < d := lt_min (by linarith) (by linarith)
       obtain ⟨n, hn⟩ := exists_nat_one_div_lt (show 0 < d / ((b - a) / 3) by positivity)
       have hη_lt : η n < d := by
@@ -495,7 +500,7 @@ private lemma eventually_lt_setIntegral_sq_Icc_of_vague {ι : Type*} {l : Filter
     let f := raySqMul χ (tsupport_rayTrapezoid_subset _ _ _ _)
     have hf_le_ind (μ : LocallyFiniteMeasure (Set.Ioi (0 : ℝ≥0∞))) :
         ∫ r, f r ∂(μ : Measure (Set.Ioi (0 : ℝ≥0∞))) ≤
-          ∫ r in S, r.1.toReal ^ 2 ∂(μ : Measure (Set.Ioi (0 : ℝ≥0∞))) := by
+          ∫ r in S, r.val.toReal ^ 2 ∂(μ : Measure (Set.Ioi (0 : ℝ≥0∞))) := by
       rw [← integral_indicator hS_meas]
       refine integral_mono f.integrable
         ((integrableOn_sq_Icc_of_locallyFinite μ ha hab).integrable_indicator hS_meas) fun x ↦ ?_
@@ -508,16 +513,16 @@ private lemma eventually_lt_setIntegral_sq_Icc_of_vague {ι : Type*} {l : Filter
           image_eq_zero_of_notMem_tsupport hx_not_supp, mul_zero]
     have hf_close : I - δ / 2 < ∫ r, f r ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞))) := by
       have hdiff : I - ∫ r, f r ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞))) =
-          ∫ r in E n, (r.1.toReal ^ 2 - f r) ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞))) := by
-        have hind : I = ∫ r, S.indicator (fun x ↦ x.1.toReal ^ 2) r
+          ∫ r in E n, (r.val.toReal ^ 2 - f r) ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞))) := by
+        have hind : I = ∫ r, S.indicator (fun x ↦ x.val.toReal ^ 2) r
             ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞))) :=
           (integral_indicator hS_meas).symm
         rw [hind, ← integral_sub
           ((integrableOn_sq_Icc_of_locallyFinite γ ha hab).integrable_indicator hS_meas)
           f.integrable, ← integral_indicator (hE_meas n)]
         refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-        change S.indicator (fun x ↦ x.1.toReal ^ 2) x - f x =
-          (E n).indicator (fun r ↦ r.1.toReal ^ 2 - f r) x
+        change S.indicator (fun x ↦ x.val.toReal ^ 2) x - f x =
+          (E n).indicator (fun r ↦ r.val.toReal ^ 2 - f r) x
         by_cases hxS : x ∈ S
         · by_cases hxT : x ∈ T_n n
           · have hxE : x ∉ E n := fun he ↦ he.2 hxT
@@ -529,22 +534,22 @@ private lemma eventually_lt_setIntegral_sq_Icc_of_vague {ι : Type*} {l : Filter
           have hxE : x ∉ E n := fun he ↦ hxS he.1
           rw [indicator_of_notMem hxS, indicator_of_notMem hxE, raySqMul_apply,
             image_eq_zero_of_notMem_tsupport hx_not_supp, mul_zero, sub_zero]
-      have hbound_En : ∫ r in E n, (r.1.toReal ^ 2 - f r) ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞))) ≤
+      have hbound_En : ∫ r in E n, (r.val.toReal ^ 2 - f r) ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞))) ≤
           b ^ 2 * (γ : Measure (Set.Ioi (0 : ℝ≥0∞))).real (E n) := by
         have hEn_fin : (γ : Measure (Set.Ioi (0 : ℝ≥0∞))) (E n) < ∞ :=
           (measure_mono (fun _ hx ↦ hE_anti (Nat.zero_le n) hx)).trans_lt hE_fin.lt_top
         have hind_bd :
-            ∫ r in E n, (r.1.toReal ^ 2 - f r) ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞))) ≤
+            ∫ r in E n, (r.val.toReal ^ 2 - f r) ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞))) ≤
               ∫ _ in E n, b ^ 2 ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞))) := by
           refine setIntegral_mono_on
             (((integrableOn_sq_Icc_of_locallyFinite γ ha hab).mono_set Set.sdiff_subset).sub
               f.integrable.integrableOn)
             (integrableOn_const (hs := hEn_fin.ne)) (hE_meas n) fun x hx ↦ ?_
-          have hxb : x.1.toReal ≤ b := by
+          have hxb : x.val.toReal ≤ b := by
             rw [← ENNReal.toReal_ofReal (ha.trans hab_lt).le]
             exact ENNReal.toReal_mono ENNReal.ofReal_ne_top hx.1.2
-          have hsq : x.1.toReal ^ 2 ≤ b ^ 2 :=
-            sq_le_sq' (by linarith [ENNReal.toReal_nonneg (a := x.1)]) hxb
+          have hsq : x.val.toReal ^ 2 ≤ b ^ 2 :=
+            sq_le_sq' (by linarith [ENNReal.toReal_nonneg (a := x.val)]) hxb
           have hf_nn : 0 ≤ f x := by
             rw [raySqMul_apply]
             exact mul_nonneg (sq_nonneg _) (rayTrapezoid_nonneg _ _ _ _ x)
@@ -567,10 +572,11 @@ theorem tendsto_setIntegral_sq_Icc_of_vague {ι : Type*} {l : Filter ι}
     (hγb : (γ : Measure (Set.Ioi (0 : ℝ≥0∞)))
         {⟨ENNReal.ofReal b, ENNReal.ofReal_pos.mpr (ha.trans_le hab)⟩} = 0) :
     Tendsto
-      (fun i ↦ ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b},
-          r.1.toReal ^ 2 ∂(γs i : Measure (Set.Ioi (0 : ℝ≥0∞)))) l
-      (𝓝 (∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b},
-          r.1.toReal ^ 2 ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞))))) := by
+      (fun i ↦
+        ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b},
+          r.val.toReal ^ 2 ∂(γs i : Measure (Set.Ioi (0 : ℝ≥0∞)))) l
+      (𝓝 (∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b},
+          r.val.toReal ^ 2 ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞))))) := by
   rw [Metric.tendsto_nhds]
   intro δ hδ
   filter_upwards [eventually_setIntegral_sq_Icc_lt_of_vague h ha hab hδ,
@@ -588,17 +594,18 @@ theorem tendsto_setLIntegral_sq_Icc_of_vague {ι : Type*} {l : Filter ι}
     (hγb : (γ : Measure (Set.Ioi (0 : ℝ≥0∞)))
         {⟨ENNReal.ofReal b, ENNReal.ofReal_pos.mpr (ha.trans_le hab)⟩} = 0) :
     Tendsto
-      (fun i ↦ ∫⁻ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b},
-          ENNReal.ofReal (r.1.toReal ^ 2) ∂(γs i : Measure (Set.Ioi (0 : ℝ≥0∞)))) l
-      (𝓝 (∫⁻ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b},
-          ENNReal.ofReal (r.1.toReal ^ 2) ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞))))) := by
+      (fun i ↦
+        ∫⁻ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b},
+          ENNReal.ofReal (r.val.toReal ^ 2) ∂(γs i : Measure (Set.Ioi (0 : ℝ≥0∞)))) l
+      (𝓝 (∫⁻ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b},
+          ENNReal.ofReal (r.val.toReal ^ 2) ∂(γ : Measure (Set.Ioi (0 : ℝ≥0∞))))) := by
   have hcont := ENNReal.tendsto_ofReal (tendsto_setIntegral_sq_Icc_of_vague h ha hab hγa hγb)
   have h_eq (μ : LocallyFiniteMeasure (Set.Ioi (0 : ℝ≥0∞))) :
       ENNReal.ofReal
-          (∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b},
-            r.1.toReal ^ 2 ∂(μ : Measure (Set.Ioi (0 : ℝ≥0∞)))) =
-        ∫⁻ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b},
-          ENNReal.ofReal (r.1.toReal ^ 2) ∂(μ : Measure (Set.Ioi (0 : ℝ≥0∞))) :=
+          (∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b},
+            r.val.toReal ^ 2 ∂(μ : Measure (Set.Ioi (0 : ℝ≥0∞)))) =
+        ∫⁻ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b},
+          ENNReal.ofReal (r.val.toReal ^ 2) ∂(μ : Measure (Set.Ioi (0 : ℝ≥0∞))) :=
     ofReal_integral_eq_lintegral_ofReal (integrableOn_sq_Icc_of_locallyFinite μ ha hab)
       (ae_of_all _ fun _ ↦ sq_nonneg _)
   simpa only [h_eq] using hcont
@@ -609,10 +616,11 @@ theorem tendsto_setIntegral_sq_Icc_paretoRay_of_vague {ι : Type*} {l : Filter �
     {α : ℝ} (hα : 0 < α) (h : Tendsto γs l (𝓝 (paretoRayLFMeasure α hα)))
     {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     Tendsto
-      (fun i ↦ ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b},
-          r.1.toReal ^ 2 ∂(γs i : Measure (Set.Ioi (0 : ℝ≥0∞)))) l
-      (𝓝 (∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b},
-          r.1.toReal ^ 2 ∂paretoRayMeasure α)) := by
+      (fun i ↦
+        ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b},
+          r.val.toReal ^ 2 ∂(γs i : Measure (Set.Ioi (0 : ℝ≥0∞)))) l
+      (𝓝 (∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b},
+          r.val.toReal ^ 2 ∂paretoRayMeasure α)) := by
   rw [← paretoRayLFMeasure_toMeasure α hα]
   exact tendsto_setIntegral_sq_Icc_of_vague h ha hab (by simp [paretoRayMeasure_singleton])
     (by simp [paretoRayMeasure_singleton])
@@ -623,10 +631,11 @@ theorem tendsto_setLIntegral_sq_Icc_paretoRay_of_vague {ι : Type*} {l : Filter 
     {α : ℝ} (hα : 0 < α) (h : Tendsto γs l (𝓝 (paretoRayLFMeasure α hα)))
     {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     Tendsto
-      (fun i ↦ ∫⁻ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b},
-          ENNReal.ofReal (r.1.toReal ^ 2) ∂(γs i : Measure (Set.Ioi (0 : ℝ≥0∞)))) l
-      (𝓝 (∫⁻ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b},
-          ENNReal.ofReal (r.1.toReal ^ 2) ∂paretoRayMeasure α)) := by
+      (fun i ↦
+        ∫⁻ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b},
+          ENNReal.ofReal (r.val.toReal ^ 2) ∂(γs i : Measure (Set.Ioi (0 : ℝ≥0∞)))) l
+      (𝓝 (∫⁻ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b},
+          ENNReal.ofReal (r.val.toReal ^ 2) ∂paretoRayMeasure α)) := by
   rw [← paretoRayLFMeasure_toMeasure α hα]
   exact tendsto_setLIntegral_sq_Icc_of_vague h ha hab (by simp [paretoRayMeasure_singleton])
     (by simp [paretoRayMeasure_singleton])
@@ -640,8 +649,8 @@ theorem continuousAt_setIntegral_sq_Icc_of_null_endpoints
         {⟨ENNReal.ofReal b, ENNReal.ofReal_pos.mpr (ha.trans_le hab)⟩} = 0) :
     ContinuousAt
       (fun ν : LocallyFiniteMeasure (Set.Ioi (0 : ℝ≥0∞)) ↦
-        ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b},
-          r.1.toReal ^ 2 ∂(ν : Measure (Set.Ioi (0 : ℝ≥0∞))))
+        ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b},
+          r.val.toReal ^ 2 ∂(ν : Measure (Set.Ioi (0 : ℝ≥0∞))))
       γ :=
   tendsto_setIntegral_sq_Icc_of_vague tendsto_id ha hab hγa hγb
 
@@ -651,8 +660,8 @@ theorem continuousAt_setIntegral_sq_Icc_paretoRay {α a b : ℝ} (hα : 0 < α) 
     (hab : a ≤ b) :
     ContinuousAt
       (fun ν : LocallyFiniteMeasure (Set.Ioi (0 : ℝ≥0∞)) ↦
-        ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b},
-          r.1.toReal ^ 2 ∂(ν : Measure (Set.Ioi (0 : ℝ≥0∞))))
+        ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b},
+          r.val.toReal ^ 2 ∂(ν : Measure (Set.Ioi (0 : ℝ≥0∞))))
       (paretoRayLFMeasure α hα) :=
   continuousAt_setIntegral_sq_Icc_of_null_endpoints (paretoRayLFMeasure α hα) ha hab
     (by simp [paretoRayMeasure_singleton]) (by simp [paretoRayMeasure_singleton])
@@ -694,14 +703,14 @@ private lemma tendsto_paretoRay_add_dirac_of_weight_tendsto_zero {c : ℕ → �
   simpa using tendsto_const_nhds.add hrem
 
 private lemma integrableOn_paretoRay_add_dirac_Ici (c : ℝ≥0) (x : Set.Ioi (0 : ℝ≥0∞)) :
-    IntegrableOn (fun r : Set.Ioi (0 : ℝ≥0∞) ↦ r.1.toReal ^ 2) {y | (1 : ℝ≥0∞) ≤ y.1}
+    IntegrableOn (fun r : Set.Ioi (0 : ℝ≥0∞) ↦ r.val.toReal ^ 2) {y | (1 : ℝ≥0∞) ≤ y.val}
       ((paretoRayLFMeasure 3 (by norm_num) + c • dirac x :
           LocallyFiniteMeasure (Set.Ioi (0 : ℝ≥0∞))) : Measure (Set.Ioi (0 : ℝ≥0∞))) := by
-  let S₁ : Set (Set.Ioi (0 : ℝ≥0∞)) := {y | (1 : ℝ≥0∞) ≤ y.1}
-  have hint_p : IntegrableOn (fun r : Set.Ioi (0 : ℝ≥0∞) ↦ r.1.toReal ^ 2) S₁
+  let S₁ : Set (Set.Ioi (0 : ℝ≥0∞)) := {y | (1 : ℝ≥0∞) ≤ y.val}
+  have hint_p : IntegrableOn (fun r : Set.Ioi (0 : ℝ≥0∞) ↦ r.val.toReal ^ 2) S₁
       (paretoRayMeasure 3) := by
     simpa [S₁] using integrableOn_sq_paretoRayMeasure_Ici (α := 3) (a := 1) (by norm_num) one_pos
-  have hint_d : IntegrableOn (fun r : Set.Ioi (0 : ℝ≥0∞) ↦ r.1.toReal ^ 2) S₁
+  have hint_d : IntegrableOn (fun r : Set.Ioi (0 : ℝ≥0∞) ↦ r.val.toReal ^ 2) S₁
       (c • Measure.dirac x) := by
     rw [IntegrableOn, Measure.restrict_smul]
     exact ((integrable_dirac (by simp)).mono_measure Measure.restrict_le_self).smul_measure
@@ -710,25 +719,25 @@ private lemma integrableOn_paretoRay_add_dirac_Ici (c : ℝ≥0) (x : Set.Ioi (0
   exact hint_p.add_measure hint_d
 
 private lemma setIntegral_paretoRay_add_dirac_Ici (c : ℝ≥0) (r₀ : ℝ) (hr₀ : 1 ≤ r₀) :
-    ∫ r in {y : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ y.1}, r.1.toReal ^ 2
+    ∫ r in {y : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ y.val}, r.val.toReal ^ 2
       ∂((paretoRayLFMeasure 3 (by norm_num) +
           c • dirac (realToIoiENNReal r₀) :
           LocallyFiniteMeasure (Set.Ioi (0 : ℝ≥0∞))) : Measure (Set.Ioi (0 : ℝ≥0∞))) =
       3 + (c : ℝ) * r₀ ^ 2 := by
-  let S₁ : Set (Set.Ioi (0 : ℝ≥0∞)) := {y | (1 : ℝ≥0∞) ≤ y.1}
+  let S₁ : Set (Set.Ioi (0 : ℝ≥0∞)) := {y | (1 : ℝ≥0∞) ≤ y.val}
   have hS₁_meas : MeasurableSet S₁ :=
-    (isClosed_le continuous_const continuous_subtype_val).measurableSet
-  have hmeas_sq : Measurable (fun r : Set.Ioi (0 : ℝ≥0∞) ↦ r.1.toReal ^ 2) := by fun_prop
+    (isClosed_le continuous_const continuous_subtypeVal).measurableSet
+  have hmeas_sq : Measurable (fun r : Set.Ioi (0 : ℝ≥0∞) ↦ r.val.toReal ^ 2) := by fun_prop
   have hr₀_pos : 0 < r₀ := zero_lt_one.trans_le hr₀
   have hx_mem : realToIoiENNReal r₀ ∈ S₁ := by
     dsimp only [S₁, mem_ofPred_eq]
     rw [realToIoiENNReal_of_pos hr₀_pos]
     simpa using ENNReal.ofReal_le_ofReal hr₀
-  have hint_p : Integrable (fun r : Set.Ioi (0 : ℝ≥0∞) ↦ r.1.toReal ^ 2)
+  have hint_p : Integrable (fun r : Set.Ioi (0 : ℝ≥0∞) ↦ r.val.toReal ^ 2)
       ((paretoRayMeasure 3).restrict S₁) := by
     simpa [IntegrableOn, S₁] using
       integrableOn_sq_paretoRayMeasure_Ici (α := 3) (a := 1) (by norm_num) one_pos
-  have hint_d : Integrable (fun r : Set.Ioi (0 : ℝ≥0∞) ↦ r.1.toReal ^ 2)
+  have hint_d : Integrable (fun r : Set.Ioi (0 : ℝ≥0∞) ↦ r.val.toReal ^ 2)
       ((c • Measure.dirac (realToIoiENNReal r₀)).restrict S₁) := by
     rw [Measure.restrict_smul]
     exact ((integrable_dirac (by simp)).mono_measure Measure.restrict_le_self).smul_measure
@@ -743,16 +752,17 @@ private lemma setIntegral_paretoRay_add_dirac_Ici (c : ℝ≥0) (r₀ : ℝ) (hr
 
 /-- **Unbounded-interval `lintegral` counterexample on `[1, ∞]`**: there exists a sequence of
 locally finite measures `γ_n` converging vaguely to `paretoRayLFMeasure 3` whose second-moment
-`lintegral` over `{x | 1 ≤ x.1}` equals `4` for every `n`, while the limit measure has second-moment
-`lintegral` `3`. -/
+`lintegral` over `{x | 1 ≤ x.val}` equals `4` for every `n`, while the limit measure has
+second-moment `lintegral` `3`. -/
 theorem exists_tendsto_vague_paretoRay_not_tendsto_setLint_sq_Ici_one :
     ∃ γs : ℕ → LocallyFiniteMeasure (Set.Ioi (0 : ℝ≥0∞)),
       Tendsto γs atTop (𝓝 (paretoRayLFMeasure 3 (by norm_num))) ∧
-      (∀ n : ℕ, ∫⁻ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.1},
-        ENNReal.ofReal (r.1.toReal ^ 2) ∂(γs n : Measure (Set.Ioi (0 : ℝ≥0∞))) = 4) ∧
-      ¬ Tendsto (fun n ↦ ∫⁻ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.1},
-          ENNReal.ofReal (r.1.toReal ^ 2) ∂(γs n : Measure (Set.Ioi (0 : ℝ≥0∞)))) atTop
-          (𝓝 (∫⁻ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.1}, ENNReal.ofReal (r.1.toReal ^ 2)
+      (∀ n : ℕ, ∫⁻ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.val},
+        ENNReal.ofReal (r.val.toReal ^ 2) ∂(γs n : Measure (Set.Ioi (0 : ℝ≥0∞))) = 4) ∧
+      ¬ Tendsto (fun n ↦ ∫⁻ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.val},
+          ENNReal.ofReal (r.val.toReal ^ 2) ∂(γs n : Measure (Set.Ioi (0 : ℝ≥0∞)))) atTop
+          (𝓝 (∫⁻ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.val},
+            ENNReal.ofReal (r.val.toReal ^ 2)
             ∂(paretoRayLFMeasure 3 (by norm_num) : Measure (Set.Ioi (0 : ℝ≥0∞))))) := by
   let c : ℕ → ℝ≥0 := fun n ↦ (1 / ((n : ℝ) + 1) ^ 2).toNNReal
   let γs : ℕ → LocallyFiniteMeasure (Set.Ioi (0 : ℝ≥0∞)) :=
@@ -767,8 +777,8 @@ theorem exists_tendsto_vague_paretoRay_not_tendsto_setLint_sq_Ici_one :
   have hvague : Tendsto γs atTop (𝓝 (paretoRayLFMeasure 3 (by norm_num))) :=
     tendsto_paretoRay_add_dirac_of_weight_tendsto_zero hc_lim _
   have hval (n : ℕ) :
-      ∫⁻ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.1},
-        ENNReal.ofReal (r.1.toReal ^ 2) ∂(γs n : Measure (Set.Ioi (0 : ℝ≥0∞))) = 4 := by
+      ∫⁻ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.val},
+        ENNReal.ofReal (r.val.toReal ^ 2) ∂(γs n : Measure (Set.Ioi (0 : ℝ≥0∞))) = 4 := by
     have hint_n := integrableOn_paretoRay_add_dirac_Ici (c n) (realToIoiENNReal ((n : ℝ) + 1))
     have h1 := ofReal_integral_eq_lintegral_ofReal hint_n (ae_of_all _ fun _ ↦ sq_nonneg _)
     rw [setIntegral_paretoRay_add_dirac_Ici (c n) ((n : ℝ) + 1) (by linarith)] at h1
@@ -784,18 +794,18 @@ theorem exists_tendsto_vague_paretoRay_not_tendsto_setLint_sq_Ici_one :
   norm_num at h34
 
 /-- **Unbounded-interval finite-Bochner counterexample on `[1, ∞]`**: the same vaguely convergent
-sequence `γ_n` has finite second moment (`IntegrableOn`) on `{x | 1 ≤ x.1}` for every `n`, with
+sequence `γ_n` has finite second moment (`IntegrableOn`) on `{x | 1 ≤ x.val}` for every `n`, with
 constant Bochner integral `4 ≠ 3`. -/
 theorem exists_tendsto_vague_paretoRay_not_tendsto_setIntegral_sq_Ici_one :
     ∃ γs : ℕ → LocallyFiniteMeasure (Set.Ioi (0 : ℝ≥0∞)),
       Tendsto γs atTop (𝓝 (paretoRayLFMeasure 3 (by norm_num))) ∧
-      (∀ n : ℕ, IntegrableOn (fun r : Set.Ioi (0 : ℝ≥0∞) ↦ r.1.toReal ^ 2)
-        {x | (1 : ℝ≥0∞) ≤ x.1} (γs n : Measure (Set.Ioi (0 : ℝ≥0∞)))) ∧
-      (∀ n : ℕ, ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.1}, r.1.toReal ^ 2
+      (∀ n : ℕ, IntegrableOn (fun r : Set.Ioi (0 : ℝ≥0∞) ↦ r.val.toReal ^ 2)
+        {x | (1 : ℝ≥0∞) ≤ x.val} (γs n : Measure (Set.Ioi (0 : ℝ≥0∞)))) ∧
+      (∀ n : ℕ, ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.val}, r.val.toReal ^ 2
         ∂(γs n : Measure (Set.Ioi (0 : ℝ≥0∞))) = 4) ∧
-      ¬ Tendsto (fun n ↦ ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.1}, r.1.toReal ^ 2
+      ¬ Tendsto (fun n ↦ ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.val}, r.val.toReal ^ 2
           ∂(γs n : Measure (Set.Ioi (0 : ℝ≥0∞)))) atTop
-          (𝓝 (∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.1}, r.1.toReal ^ 2
+          (𝓝 (∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.val}, r.val.toReal ^ 2
             ∂(paretoRayLFMeasure 3 (by norm_num) : Measure (Set.Ioi (0 : ℝ≥0∞))))) := by
   let c : ℕ → ℝ≥0 := fun n ↦ (1 / ((n : ℝ) + 1) ^ 2).toNNReal
   let γs : ℕ → LocallyFiniteMeasure (Set.Ioi (0 : ℝ≥0∞)) :=
@@ -807,7 +817,7 @@ theorem exists_tendsto_vague_paretoRay_not_tendsto_setIntegral_sq_Ici_one :
     have h1 : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹) atTop (𝓝 0) := by
       simpa [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
     simpa using h1.pow 2
-  have hval (n : ℕ) : ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.1}, r.1.toReal ^ 2
+  have hval (n : ℕ) : ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.val}, r.val.toReal ^ 2
       ∂(γs n : Measure (Set.Ioi (0 : ℝ≥0∞))) = 4 := by
     rw [setIntegral_paretoRay_add_dirac_Ici (c n) ((n : ℝ) + 1) (by linarith)]
     dsimp only [c]; rw [Real.coe_toNNReal _ (by positivity)]
@@ -823,16 +833,16 @@ theorem exists_tendsto_vague_paretoRay_not_tendsto_setIntegral_sq_Ici_one :
 
 /-- **Unbounded-interval blow-up counterexample on `[1, ∞]`**: weighting the escaping point mass
 at `n + 1` by `(n + 1)⁻¹` preserves vague convergence to `paretoRayLFMeasure 3` and finite
-second moment at every index `n`, while the second moment over `{x | 1 ≤ x.1}` equals `3 + (n + 1)`
-and diverges to `+∞`. -/
+second moment at every index `n`, while the second moment over `{x | 1 ≤ x.val}` equals
+`3 + (n + 1)` and diverges to `+∞`. -/
 theorem exists_tendsto_vague_paretoRay_tendsto_atTop_setIntegral_sq_Ici_one :
     ∃ γs : ℕ → LocallyFiniteMeasure (Set.Ioi (0 : ℝ≥0∞)),
       Tendsto γs atTop (𝓝 (paretoRayLFMeasure 3 (by norm_num))) ∧
-      (∀ n : ℕ, IntegrableOn (fun r : Set.Ioi (0 : ℝ≥0∞) ↦ r.1.toReal ^ 2)
-        {x | (1 : ℝ≥0∞) ≤ x.1} (γs n : Measure (Set.Ioi (0 : ℝ≥0∞)))) ∧
-      (∀ n : ℕ, ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.1}, r.1.toReal ^ 2
+      (∀ n : ℕ, IntegrableOn (fun r : Set.Ioi (0 : ℝ≥0∞) ↦ r.val.toReal ^ 2)
+        {x | (1 : ℝ≥0∞) ≤ x.val} (γs n : Measure (Set.Ioi (0 : ℝ≥0∞)))) ∧
+      (∀ n : ℕ, ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.val}, r.val.toReal ^ 2
         ∂(γs n : Measure (Set.Ioi (0 : ℝ≥0∞))) = 3 + ((n : ℝ) + 1)) ∧
-      Tendsto (fun n ↦ ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.1}, r.1.toReal ^ 2
+      Tendsto (fun n ↦ ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.val}, r.val.toReal ^ 2
         ∂(γs n : Measure (Set.Ioi (0 : ℝ≥0∞)))) atTop atTop := by
   let c : ℕ → ℝ≥0 := fun n ↦ (1 / ((n : ℝ) + 1)).toNNReal
   let γs : ℕ → LocallyFiniteMeasure (Set.Ioi (0 : ℝ≥0∞)) :=
@@ -841,7 +851,7 @@ theorem exists_tendsto_vague_paretoRay_tendsto_atTop_setIntegral_sq_Ici_one :
     have heq : (fun n : ℕ ↦ (c n : ℝ)) = fun n : ℕ ↦ 1 / ((n : ℝ) + 1) := by
       ext n; dsimp only [c]; rw [Real.coe_toNNReal _ (by positivity)]
     exact heq ▸ tendsto_one_div_add_atTop_nhds_zero_nat
-  have hval (n : ℕ) : ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.1}, r.1.toReal ^ 2
+  have hval (n : ℕ) : ∫ r in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.val}, r.val.toReal ^ 2
       ∂(γs n : Measure (Set.Ioi (0 : ℝ≥0∞))) = 3 + ((n : ℝ) + 1) := by
     rw [setIntegral_paretoRay_add_dirac_Ici (c n) ((n : ℝ) + 1) (by linarith)]
     dsimp only [c]; rw [Real.coe_toNNReal _ (by positivity)]

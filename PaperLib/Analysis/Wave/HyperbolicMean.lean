@@ -94,7 +94,7 @@ private lemma riemannianExp_hypOrigin_smul_unit (r : ℝ) (θ : HypSphere m) :
     riemannianExp (𝓡 (m + 1)) (HypSpace m) (hypOrigin m) (r • hypOriginIso m ↑θ) =
       toWithMetric (hypMetric m) (Real.sinh r • (θ : HypVec m)) := by
   rw [riemannianExp_hypOrigin]; congr 1
-  have hθ : ‖(θ : HypVec m)‖ = 1 := mem_sphere_zero_iff_norm.mp θ.2
+  have hθ : ‖(θ : HypVec m)‖ = 1 := mem_sphere_zero_iff_norm.mp θ.property
   have hθne : (θ : HypVec m) ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hθ; norm_num at hθ
   rw [map_smul, hypOriginIso_apply, ContinuousLinearEquiv.apply_symm_apply]
   by_cases hr : r = 0
@@ -133,7 +133,7 @@ private lemma riemannianExp_frame_eq (p : HypSpace m)
         toWithMetric (hypMetric m) (Real.sinh r • (Φ.trans (hypOriginFrame p).symm) ↑θ) := by
   let U := Φ.trans (hypOriginFrame p).symm
   let θU : HypSphere m := ⟨U ↑θ, by
-    rw [mem_sphere_zero_iff_norm, U.norm_map]; exact mem_sphere_zero_iff_norm.mp θ.2⟩
+    rw [mem_sphere_zero_iff_norm, U.norm_map]; exact mem_sphere_zero_iff_norm.mp θ.property⟩
   rw [show Φ ↑θ = hypOriginFrame p θU by simp [θU, U], riemannianExp_hypOriginFrame]
 
 end Frame
@@ -224,8 +224,10 @@ theorem hypRadialDerivMean_eq_mfderiv_exp {f : HypSpace m → F}
   rw [curveVelocity_apply]
   change deriv (f ∘ γ) r =
     mfderiv (𝓡 (m + 1)) 𝓘(ℝ, F) f (γ r) (mfderiv 𝓘(ℝ, ℝ) (𝓡 (m + 1)) γ r e1)
-  rw [← mfderiv_comp_apply r (hf (γ r)) hγ e1, ← mvfderiv_apply_eq_mfderiv_apply,
-    mvfderiv_eq_fderiv_apply, hdiff.hasDerivAt.hasFDerivAt.fderiv]
+  rw [← mfderiv_comp_apply r (hf (γ r)) hγ e1,
+    mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply, mvfderiv_eq_fderiv_apply,
+    hdiff.hasDerivAt.hasFDerivAt.fderiv]
   simp [e1, NormedSpace.fromTangentSpace_symm_apply]
 
 @[simp] theorem hypSphericalMean_zero (r : ℝ) (p : HypSpace m) :
@@ -328,7 +330,8 @@ theorem hypSphericalMean_neg_radius (f : HypSpace m → F) (r : ℝ) (p : HypSpa
 
 private lemma hypTime_sinh_smul (r : ℝ) (θ : HypSphere m) :
     hypTime (Real.sinh r • (θ : HypVec m)) = Real.cosh r := by
-  rw [hypTime_def, norm_smul, mem_sphere_zero_iff_norm.mp θ.2, mul_one, Real.norm_eq_abs, sq_abs,
+  rw [hypTime_def, norm_smul, mem_sphere_zero_iff_norm.mp θ.property, mul_one, Real.norm_eq_abs,
+      sq_abs,
     show 1 + Real.sinh r ^ 2 = Real.cosh r ^ 2 by linarith [Real.cosh_sq_sub_sinh_sq r],
     Real.sqrt_sq (Real.cosh_pos r).le]
 
@@ -356,7 +359,7 @@ private lemma contDiff_average_sphere {E' : Type*} [NormedAddCommGroup E'] [Norm
     {k : ℕ∞} {G : E' × HypVec m → F} (hG : ContDiff ℝ k G) :
     ContDiff ℝ k (fun x ↦ ⨍ θ : HypSphere m, G (x, ↑θ) ∂hypSphMeas m) := by
   have hint := contDiffOn_integral_smul_of_contDiffOn (n := k) (μ := hypSphMeas m)
-    (g := fun _ ↦ (1 : ℝ)) (ι := Subtype.val) (integrable_const 1) continuous_subtype_val
+    (g := fun _ ↦ (1 : ℝ)) (ι := Subtype.val) (integrable_const 1) continuous_subtypeVal
     isOpen_univ hG.contDiffOn (U := univ) (fun _ _ _ ↦ mem_univ _)
   convert (contDiff_const (c := ((hypSphMeas m).real univ)⁻¹)).smul (contDiffOn_univ.mp hint)
     using 1; funext x; simp [average_eq]
@@ -366,7 +369,7 @@ private lemma hasDerivAt_average_sphere {G : ℝ × HypVec m → F}
     HasDerivAt (fun s ↦ ⨍ θ : HypSphere m, G (s, ↑θ) ∂hypSphMeas m)
       (⨍ θ : HypSphere m, deriv (fun s ↦ G (s, ↑θ)) r ∂hypSphMeas m) r := by
   have hfd := hasFDerivAt_integral_smul_of_contDiffOn (μ := hypSphMeas m)
-    (g := fun _ ↦ (1 : ℝ)) (ι := Subtype.val) (integrable_const 1) continuous_subtype_val
+    (g := fun _ ↦ (1 : ℝ)) (ι := Subtype.val) (integrable_const 1) continuous_subtypeVal
     isOpen_univ hG.contDiffOn (x₀ := r) (fun _ ↦ mem_univ _)
   have hderiv : HasDerivAt (fun s ↦ ⨍ θ : HypSphere m, G (s, ↑θ) ∂hypSphMeas m)
       ((((hypSphMeas m).real univ)⁻¹ • ∫ θ : HypSphere m, (1 : ℝ) •
@@ -377,7 +380,7 @@ private lemma hasDerivAt_average_sphere {G : ℝ × HypVec m → F}
   have hint : Integrable (fun θ : HypSphere m ↦ fderiv ℝ (fun s ↦ G (s, ↑θ)) r)
       (hypSphMeas m) := by
     simpa only [one_smul] using integrable_smul_of_continuousOn (μ := hypSphMeas m)
-      (g := fun _ ↦ (1 : ℝ)) (ι := Subtype.val) (integrable_const 1) continuous_subtype_val
+      (g := fun _ ↦ (1 : ℝ)) (ι := Subtype.val) (integrable_const 1) continuous_subtypeVal
       (ContDiffOn.fderiv_partial_of_isOpen (m := 0) (by simpa using hG.contDiffOn)
         isOpen_univ).continuousOn (x := r) (fun _ ↦ mem_univ _)
   rw [ContinuousLinearMap.integral_apply hint (1 : ℝ)]
@@ -480,7 +483,7 @@ private lemma laplacian_average_sphere {G : HypVec m × HypVec m → ℝ}
     Δ (fun v ↦ ⨍ θ : HypSphere m, G (v, ↑θ) ∂hypSphMeas m) x =
       ⨍ θ : HypSphere m, Δ (fun v ↦ G (v, ↑θ)) x ∂hypSphMeas m := by
   have hint := (contDiffOn_integral_smul_of_contDiffOn (n := 2) (μ := hypSphMeas m)
-    (g := fun _ ↦ (1 : ℝ)) (ι := Subtype.val) (integrable_const 1) continuous_subtype_val
+    (g := fun _ ↦ (1 : ℝ)) (ι := Subtype.val) (integrable_const 1) continuous_subtypeVal
     isOpen_univ hG.contDiffOn (U := univ) (fun _ _ _ ↦ mem_univ _)).contDiffAt
     (isOpen_univ.mem_nhds (mem_univ x))
   have heq : (fun v ↦ ⨍ θ : HypSphere m, G (v, ↑θ) ∂hypSphMeas m) =
@@ -488,7 +491,7 @@ private lemma laplacian_average_sphere {G : HypVec m × HypVec m → ℝ}
         fun v ↦ ∫ θ : HypSphere m, (1 : ℝ) • G (v, ↑θ) ∂hypSphMeas m :=
     funext fun v ↦ by simp [average_eq]
   rw [heq, laplacian_smul _ hint, laplacian_integral_smul_of_contDiffOn (μ := hypSphMeas m)
-    (g := fun _ ↦ (1 : ℝ)) (ι := Subtype.val) (integrable_const 1) continuous_subtype_val
+    (g := fun _ ↦ (1 : ℝ)) (ι := Subtype.val) (integrable_const 1) continuous_subtypeVal
     isOpen_univ hG.contDiffOn (fun _ ↦ mem_univ _)]
   simp [average_eq]
 
@@ -546,10 +549,10 @@ private lemma hypSphericalMean_laplaceBeltrami_hypOrigin {f : HypSpace m → ℝ
   have ⟨hfd1, hfd2⟩ := contDiff_fderiv_of_two hg
   have hs : Continuous fun θ : HypSphere m ↦ s • (θ : HypVec m) := by fun_prop
   have hi1 := integrable_sphere_of_continuous (hg.continuous_laplacian.comp hs)
-  have hi2 := (integrable_sphere_of_continuous (((hfd2.comp hs).clm_apply continuous_subtype_val)
-    |>.clm_apply continuous_subtype_val)).const_mul (s ^ 2)
+  have hi2 := (integrable_sphere_of_continuous (((hfd2.comp hs).clm_apply continuous_subtypeVal)
+    |>.clm_apply continuous_subtypeVal)).const_mul (s ^ 2)
   have hi3 := (integrable_sphere_of_continuous ((hfd1.continuous.comp hs).clm_apply
-    continuous_subtype_val)).const_mul (((m + 1 : ℕ) : ℝ) * s)
+    continuous_subtypeVal)).const_mul (((m + 1 : ℕ) : ℝ) * s)
   dsimp only [Function.comp_def] at hi1 hi2 hi3
   have hi12 := hi1.add hi2
   rw [Pi.add_def] at hi12
@@ -631,7 +634,8 @@ private lemma laplacian_comp_boostOrbCoord_zero {g : HypVec m → ℝ}
           |>.const_add (s • u)))).congr_deriv (by simp)
     rw [h1]; change deriv (deriv α * fun t ↦ fderiv ℝ g (s • u + α t • h) h) 0 = _
     rw [(hα''.mul hdg).deriv, (hα' 0).deriv, hα0, zero_smul, add_zero]; ring
-  rw [laplacian_eq_traceL, traceL_apply, laplacian_eq_traceL, traceL_apply]
+  rw [laplacian_eq_traceL, ContinuousLinearMap.traceL_apply, laplacian_eq_traceL,
+    ContinuousLinearMap.traceL_apply]
   simp_rw [hdir, Finset.sum_add_distrib, ← Finset.mul_sum]; congr 1
   have hsum : ∑ i, ⟪b i, s • u⟫_ℝ * fderiv ℝ g (s • u) (b i) =
       fderiv ℝ g (s • u) (∑ i, ⟪b i, s • u⟫_ℝ • b i) := by
@@ -678,7 +682,7 @@ theorem laplaceBeltrami_hypSphericalMean {f : HypSpace m → ℝ}
   have hi1 := (integrable_sphere_of_continuous (hg.continuous_laplacian.comp hs)).const_mul
     (Real.cosh r ^ 2)
   have hi2 := (integrable_sphere_of_continuous (((contDiff_fderiv_of_two hg).1.continuous.comp hs)
-    |>.clm_apply continuous_subtype_val)).const_mul (Real.sinh r)
+    |>.clm_apply continuous_subtypeVal)).const_mul (Real.sinh r)
   dsimp only [Function.comp_def] at hi1 hi2
   rw [average_fun_add hi1 hi2, average_const_mul, average_const_mul,
     hypSphericalMean_laplaceBeltrami_hypOrigin hf₀ r,

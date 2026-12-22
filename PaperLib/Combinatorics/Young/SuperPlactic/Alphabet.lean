@@ -44,6 +44,11 @@ totally ordered alphabets $(\Sigma, \varepsilon)$:
 - `SuperPlactic.signedProdLT`, `SuperPlactic.signedProdParity`, `SuperPlactic.signedProdRowRel`,
   `SuperPlactic.IsSignedTwoRowed`, `SuperPlactic.sortSignedPairs`,
   `SuperPlactic.signedTwoRowInv`: signed two-rowed arrays and their inversion involution.
+
+## References
+
+* Nohra Hage, *A super Robinson-Schensted-Knuth correspondence with symmetry and the super
+  Littlewood-Richardson rule*, arXiv:2206.15451 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -419,8 +424,8 @@ theorem getElem_stdWord (ε : α → ZMod 2) (w : List α) {i : ℕ} (hi : i < (
 theorem nodup_stdWord (ε : α → ZMod 2) (w : List α) : (stdWord ε w).Nodup := by
   rw [List.nodup_iff_injective_get]
   intro i j h
-  have h1 := getElem_stdWord ε w i.2
-  have h2 := getElem_stdWord ε w j.2
+  have h1 := getElem_stdWord ε w i.isLt
+  have h2 := getElem_stdWord ε w j.isLt
   simp only [List.get_eq_getElem] at h
   rw [h1, h2, stdTag_eq_iff] at h
   exact Fin.ext (Int.ofNat.inj h.2)

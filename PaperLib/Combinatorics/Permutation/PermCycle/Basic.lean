@@ -5,6 +5,7 @@ public import PaperLib.Combinatorics.SetFamily.ErdosMatching
 public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 
 import PaperLib.Combinatorics.Enumerative.Twelvefold
+import Mathlib.GroupTheory.Perm.Support.NoncommProd
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -58,6 +59,9 @@ set-matching transfer.
   Combinatorics (2003), DOI `10.1016/s0195-6698(03)00078-7`.
 - D. Ellis, E. Friedgut, and H. Pilpel, *Intersecting families of permutations*, Journal of the
   American Mathematical Society (2011), DOI `10.1090/s0894-0347-2011-00690-5`.
+* Cheng Yeaw Ku, Kok Bin Wong, *An analogue of the Erd{\H o}s Matching Conjecture for
+  permutations with fixed number of cycles*, arXiv:2508.17683 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -85,7 +89,7 @@ variable {α : Type*}
 /-- Canonical equivalence between `ConcreteCycle α` and `α ⊕ {c : Equiv.Perm α // c.IsCycle}`. -/
 def equivSum (α : Type*) : ConcreteCycle α ≃ α ⊕ {c : Equiv.Perm α // c.IsCycle} where
   toFun | .singleton x => Sum.inl x | .ofIsCycle c hc => Sum.inr ⟨c, hc⟩
-  invFun | Sum.inl x => .singleton x | Sum.inr c => .ofIsCycle c.1 c.2
+  invFun | Sum.inl x => .singleton x | Sum.inr c => .ofIsCycle c.val c.property
   left_inv | .singleton _ => rfl | .ofIsCycle _ _ => rfl
   right_inv | Sum.inl _ => rfl | Sum.inr ⟨_, _⟩ => rfl
 
@@ -99,7 +103,7 @@ def equivSum (α : Type*) : ConcreteCycle α ≃ α ⊕ {c : Equiv.Perm α // c.
     (equivSum α).symm (Sum.inl x) = .singleton x := by rfl
 
 @[simp, grind =] theorem equivSum_symm_inr (c : {c : Equiv.Perm α // c.IsCycle}) :
-    (equivSum α).symm (Sum.inr c) = .ofIsCycle c.1 c.2 := by rfl
+    (equivSum α).symm (Sum.inr c) = .ofIsCycle c.val c.property := by rfl
 
 /-- Decidable equality on `ConcreteCycle α` induced via `ConcreteCycle.equivSum`. -/
 instance instDecidableEq [DecidableEq α] [DecidableEq (Equiv.Perm α)] :
@@ -127,21 +131,21 @@ variable {α : Type*} [Fintype α] [DecidableEq α]
 /-- The support $N(b)$ of a concrete cycle `b`: `{x}` for `singleton x` and `c.support` for
 `ofIsCycle c hc`. -/
 def support (b : ConcreteCycle α) : Finset α :=
-  match b with | .singleton x => {x} | .ofIsCycle c _ => c.support
+  match b with | .singleton x => {x} | .ofIsCycle c _ => c.supportFinset
 
 theorem support_def (b : ConcreteCycle α) :
-    b.support = match b with | .singleton x => {x} | .ofIsCycle c _ => c.support := by rfl
+    b.support = match b with | .singleton x => {x} | .ofIsCycle c _ => c.supportFinset := by rfl
 
 @[simp, grind =] theorem support_singleton (x : α) : (singleton x).support = {x} := by rfl
 
 @[simp, grind =] theorem support_ofIsCycle (c : Equiv.Perm α) (hc : c.IsCycle) :
-    (ofIsCycle c hc).support = c.support := by rfl
+    (ofIsCycle c hc).support = c.supportFinset := by rfl
 
 /-- Every concrete cycle has nonempty support. -/
 @[simp] theorem support_nonempty (b : ConcreteCycle α) : b.support.Nonempty := by
   cases b with
   | singleton x => exact Finset.singleton_nonempty x
-  | ofIsCycle _ hc => exact hc.nonempty_support
+  | ofIsCycle _ hc => exact hc.nonempty_supportFinset
 
 /-- Every concrete cycle has support of cardinality at least `1`. -/
 theorem one_le_card_support (b : ConcreteCycle α) : 1 ≤ #b.support :=
@@ -153,7 +157,7 @@ theorem card_support_eq_one_iff {b : ConcreteCycle α} :
   cases b with
   | singleton x => simp
   | ofIsCycle c hc =>
-    have h2 : 2 ≤ #c.support := hc.two_le_card_support
+    have h2 : 2 ≤ #c.supportFinset := hc.two_le_card_supportFinset
     simp only [support_ofIsCycle, reduceCtorEq, exists_false, iff_false]; omega
 
 /-- A concrete cycle has support of cardinality at least `2` if and only if it is `ofIsCycle`. -/
@@ -161,20 +165,21 @@ theorem two_le_card_support_iff {b : ConcreteCycle α} :
     2 ≤ #b.support ↔ ∃ c hc, b = ofIsCycle c hc := by
   cases b with
   | singleton x => simp
-  | ofIsCycle c hc => exact ⟨fun _ ↦ ⟨c, hc, rfl⟩, fun _ ↦ hc.two_le_card_support⟩
+  | ofIsCycle c hc => exact ⟨fun _ ↦ ⟨c, hc, rfl⟩, fun _ ↦ hc.two_le_card_supportFinset⟩
 
 /-- `b.toPerm` preserves `b.support` (`b.toPerm x ∈ b.support ↔ x ∈ b.support`). -/
 @[simp] theorem toPerm_apply_mem_support {b : ConcreteCycle α} {x : α} :
     b.toPerm x ∈ b.support ↔ x ∈ b.support := by
-  cases b with | singleton _ => simp | ofIsCycle c _ => exact c.apply_mem_support
+  cases b with | singleton _ => simp | ofIsCycle c _ => exact c.apply_mem_supportFinset
 
 /-- Outside `b.support`, `b.toPerm` fixes every point of `α`. -/
 theorem toPerm_eq_self_of_notMem_support {b : ConcreteCycle α} {x : α} (hx : x ∉ b.support) :
     b.toPerm x = x := by
-  cases b with | singleton _ => rfl | ofIsCycle _ _ => exact notMem_support.mp hx
+  cases b with | singleton _ => rfl | ofIsCycle _ _ => exact notMem_supportFinset_iff.mp hx
 
-private lemma support_toPerm_subset (b : ConcreteCycle α) : b.toPerm.support ⊆ b.support :=
-  fun _ hx ↦ by_contra fun hnot ↦ mem_support.mp hx (b.toPerm_eq_self_of_notMem_support hnot)
+private lemma support_toPerm_subset (b : ConcreteCycle α) : b.toPerm.supportFinset ⊆ b.support :=
+  fun _ hx ↦ by_contra fun hnot ↦ mem_supportFinset_iff.mp hx
+      (b.toPerm_eq_self_of_notMem_support hnot)
 
 end Support
 end ConcreteCycle
@@ -189,7 +194,7 @@ variable {α : Type*} [Fintype α] [DecidableEq α]
 nontrivial cycle factors and its singleton fixed-point cycles. -/
 def concreteCycles (π : Equiv.Perm α) : Finset (ConcreteCycle α) :=
   (π.cycleFactorsFinset.attach.map
-    ⟨fun c ↦ ConcreteCycle.ofIsCycle c.1 (mem_cycleFactorsFinset_iff.mp c.2).1,
+    ⟨fun c ↦ ConcreteCycle.ofIsCycle c.val (mem_cycleFactorsFinset_iff.mp c.property).1,
       fun _ _ h ↦ Subtype.ext (ConcreteCycle.ofIsCycle.inj h)⟩).disjUnion
     ((Finset.univ.filter (fun x ↦ π x = x)).map
       ⟨ConcreteCycle.singleton, fun _ _ h ↦ ConcreteCycle.singleton.inj h⟩)
@@ -200,7 +205,7 @@ def concreteCycles (π : Equiv.Perm α) : Finset (ConcreteCycle α) :=
 theorem concreteCycles_def (π : Equiv.Perm α) :
     concreteCycles π =
       (π.cycleFactorsFinset.attach.map
-        ⟨fun c ↦ ConcreteCycle.ofIsCycle c.1 (mem_cycleFactorsFinset_iff.mp c.2).1,
+        ⟨fun c ↦ ConcreteCycle.ofIsCycle c.val (mem_cycleFactorsFinset_iff.mp c.property).1,
           fun _ _ h ↦ Subtype.ext (ConcreteCycle.ofIsCycle.inj h)⟩).disjUnion
         ((Finset.univ.filter (fun x ↦ π x = x)).map
           ⟨ConcreteCycle.singleton, fun _ _ h ↦ ConcreteCycle.singleton.inj h⟩)
@@ -236,8 +241,8 @@ theorem mem_concreteCycles_iff {π : Equiv.Perm α} {b : ConcreteCycle α} :
 /-- The number of concrete cycles of `π` equals `TauCeti.orbitCount π`. -/
 @[simp] theorem card_concreteCycles (π : Equiv.Perm α) :
     #(concreteCycles π) = TauCeti.orbitCount π := by
-  have hfix : #(Finset.univ.filter (fun x : α ↦ π x = x)) = Fintype.card α - #π.support := by
-    rw [← Finset.card_compl]; congr 1; ext x; simp [mem_support]
+  have hfix : #(Finset.univ.filter (fun x : α ↦ π x = x)) = Fintype.card α - #π.supportFinset := by
+    rw [← Finset.card_compl]; congr 1; ext x; simp [mem_supportFinset_iff]
   have hcyc : #π.cycleFactorsFinset = Multiset.card π.cycleType := by
     rw [cycleType_def, Multiset.card_map, Finset.card_def]
   rw [concreteCycles_def, Finset.card_disjUnion, Finset.card_map, Finset.card_map,
@@ -257,13 +262,13 @@ theorem pairwiseDisjoint_support_concreteCycles (π : Equiv.Perm α) :
   · rw [Finset.mem_coe, singleton_mem_concreteCycles_iff] at hb₁
     rw [Finset.mem_coe, ofIsCycle_mem_concreteCycles_iff] at hb₂
     exact Finset.disjoint_singleton_left.mpr fun hx ↦
-      notMem_support.mpr hb₁ (mem_cycleFactorsFinset_support_le hb₂ hx)
+      notMem_supportFinset_iff.mpr hb₁ (mem_cycleFactorsFinset_supportFinset_le hb₂ hx)
   · rw [Finset.mem_coe, ofIsCycle_mem_concreteCycles_iff] at hb₁
     rw [Finset.mem_coe, singleton_mem_concreteCycles_iff] at hb₂
     exact Finset.disjoint_singleton_right.mpr fun hx ↦
-      notMem_support.mpr hb₂ (mem_cycleFactorsFinset_support_le hb₁ hx)
+      notMem_supportFinset_iff.mpr hb₂ (mem_cycleFactorsFinset_supportFinset_le hb₁ hx)
   · rw [Finset.mem_coe, ofIsCycle_mem_concreteCycles_iff] at hb₁ hb₂
-    exact disjoint_iff_disjoint_support.mp
+    exact disjoint_iff_disjoint_supportFinset.mp
       (π.cycleFactorsFinset_pairwise_disjoint hb₁ hb₂ (fun h ↦ by subst h; exact hne rfl))
 
 /-- The supports of the concrete cycles in `concreteCycles π` cover `Finset.univ`. -/
@@ -274,7 +279,8 @@ theorem biUnion_support_concreteCycles (π : Equiv.Perm α) :
   · exact ⟨ConcreteCycle.singleton x, singleton_mem_concreteCycles_iff.mpr hx,
       Finset.mem_singleton_self x⟩
   · obtain ⟨c, hc, hxc⟩ :=
-      mem_support_iff_mem_support_of_mem_cycleFactorsFinset.mp (mem_support.mpr hx)
+      mem_supportFinset_iff_mem_supportFinset_of_mem_cycleFactorsFinset.mp
+          (mem_supportFinset_iff.mpr hx)
     exact ⟨ConcreteCycle.ofIsCycle c (mem_cycleFactorsFinset_iff.mp hc).1,
       ofIsCycle_mem_concreteCycles_iff.mpr hc, hxc⟩
 
@@ -359,7 +365,7 @@ private lemma stirlingFirst_mono_left {m n r : ℕ} (hmn : m ≤ n) (hr : 1 ≤ 
 private def liftSubtypeCycle {p : α → Prop} [DecidablePred p] :
     ConcreteCycle (Subtype p) ↪ ConcreteCycle α where
   toFun
-    | .singleton y => .singleton y.1
+    | .singleton y => .singleton y.val
     | .ofIsCycle c hc => .ofIsCycle (ofSubtype c)
         (card_cycleType_eq_one.mp (by rw [cycleType_ofSubtype]; exact card_cycleType_eq_one.mpr hc))
   inj' := by
@@ -372,11 +378,11 @@ private def liftSubtypeCycle {p : α → Prop} [DecidablePred p] :
 private lemma support_liftSubtypeCycle {p : α → Prop} [DecidablePred p]
     (d : ConcreteCycle (Subtype p)) :
     (liftSubtypeCycle d).support = d.support.map (Function.Embedding.subtype p) := by
-  cases d with | singleton _ => rfl | ofIsCycle c _ => exact support_ofSubtype c
+  cases d with | singleton _ => rfl | ofIsCycle c _ => exact supportFinset_ofSubtype c
 
 private lemma toPerm_liftSubtypeCycle_of_mem {p : α → Prop} [DecidablePred p]
     (d : ConcreteCycle (Subtype p)) {x : α} (hx : p x) :
-    (liftSubtypeCycle d).toPerm x = (d.toPerm ⟨x, hx⟩).1 := by
+    (liftSubtypeCycle d).toPerm x = (d.toPerm ⟨x, hx⟩).val := by
   cases d with | singleton _ => rfl | ofIsCycle c _ => exact ofSubtype_apply_of_mem c hx
 
 private lemma noncommProd_toPerm_apply_of_mem {B : Finset (ConcreteCycle α)}
@@ -387,7 +393,8 @@ private lemma noncommProd_toPerm_apply_of_mem {B : Finset (ConcreteCycle α)}
   have herase_fix : (B.erase b).noncommProd ConcreteCycle.toPerm
       (comm.mono (Finset.erase_subset b B)) x = x := by
     by_contra hne
-    obtain ⟨b', hb', hxb'⟩ := mem_support_of_mem_noncommProd_support (mem_support.mpr hne)
+    obtain ⟨b', hb', hxb'⟩ :=
+      mem_supportFinset_of_mem_noncommProd_supportFinset (mem_supportFinset_iff.mpr hne)
     obtain ⟨hb'ne, hb'B⟩ := Finset.mem_erase.mp hb'
     exact Finset.disjoint_left.mp (hB hb hb'B hb'ne.symm) hx (b'.support_toPerm_subset hxb')
   have comm_ins : (↑(insert b (B.erase b)) : Set (ConcreteCycle α)).Pairwise
@@ -398,14 +405,15 @@ private lemma noncommProd_toPerm_apply_of_mem {B : Finset (ConcreteCycle α)}
     (Finset.noncommProd_congr (Finset.insert_erase hb) (fun _ _ ↦ rfl) comm_ins).symm.trans
       (Finset.noncommProd_insert_of_notMem (B.erase b) b ConcreteCycle.toPerm comm_ins
         (Finset.notMem_erase b B))
-  rw [hprod, mul_apply, herase_fix]
+  rw [hprod, _root_.Equiv.Perm.mul_apply, herase_fix]
 
 private lemma noncommProd_toPerm_apply_of_notMem {B : Finset (ConcreteCycle α)}
     (comm : (B : Set (ConcreteCycle α)).Pairwise (fun b₁ b₂ ↦ Commute b₁.toPerm b₂.toPerm))
     {x : α} (hx : x ∉ B.biUnion ConcreteCycle.support) :
     B.noncommProd ConcreteCycle.toPerm comm x = x := by
   by_contra hne
-  obtain ⟨b, hbB, hxb⟩ := mem_support_of_mem_noncommProd_support (mem_support.mpr hne)
+  obtain ⟨b, hbB, hxb⟩ :=
+    mem_supportFinset_of_mem_noncommProd_supportFinset (mem_supportFinset_iff.mpr hne)
   exact hx (Finset.mem_biUnion.mpr ⟨b, hbB, b.support_toPerm_subset hxb⟩)
 
 /-- If the concrete cycles in `B` do not have pairwise disjoint supports, no permutation in
@@ -437,7 +445,7 @@ theorem card_permsWithCycles_superset_of_pairwiseDisjoint {B : Finset (ConcreteC
     rw [← Finset.card_biUnion hB, ← Finset.card_compl,
       Fintype.card_of_subtype Uᶜ (fun _ ↦ Finset.mem_compl)]
   have commB : (B : Set (ConcreteCycle α)).Pairwise (fun b₁ b₂ ↦ Commute b₁.toPerm b₂.toPerm) :=
-    fun b₁ hb₁ b₂ hb₂ hne ↦ Disjoint.commute <| disjoint_iff_disjoint_support.mpr <|
+    fun b₁ hb₁ b₂ hb₂ hne ↦ Disjoint.commute <| disjoint_iff_disjoint_supportFinset.mpr <|
       (hB hb₁ hb₂ hne).mono b₁.support_toPerm_subset b₂.support_toPerm_subset
   let πB : Equiv.Perm α := B.noncommProd ConcreteCycle.toPerm commB
   let extPerm : Equiv.Perm Y → Equiv.Perm α := fun σ ↦ πB * ofSubtype σ
@@ -447,10 +455,10 @@ theorem card_permsWithCycles_superset_of_pairwiseDisjoint {B : Finset (ConcreteC
     change πB (ofSubtype σ x) = b.toPerm x
     rw [ofSubtype_apply_of_not_mem σ hnot]
     exact noncommProd_toPerm_apply_of_mem commB hB hb hx
-  have hext_notMem_U (σ : Equiv.Perm Y) {x : α} (hx : x ∉ U) : extPerm σ x = (σ ⟨x, hx⟩).1 := by
-    change πB (ofSubtype σ x) = (σ ⟨x, hx⟩).1
+  have hext_notMem_U (σ : Equiv.Perm Y) {x : α} (hx : x ∉ U) : extPerm σ x = (σ ⟨x, hx⟩).val := by
+    change πB (ofSubtype σ x) = (σ ⟨x, hx⟩).val
     rw [ofSubtype_apply_of_mem σ hx]
-    exact noncommProd_toPerm_apply_of_notMem commB (σ ⟨x, hx⟩).2
+    exact noncommProd_toPerm_apply_of_notMem commB (σ ⟨x, hx⟩).property
   have hcycles_ext (σ : Equiv.Perm Y) :
       concreteCycles (extPerm σ) = B ∪ (concreteCycles σ).map liftSubtypeCycle := by
     have hsub : B ∪ (concreteCycles σ).map liftSubtypeCycle ⊆ concreteCycles (extPerm σ) := by
@@ -460,7 +468,7 @@ theorem card_permsWithCycles_superset_of_pairwiseDisjoint {B : Finset (ConcreteC
       refine mem_concreteCycles_iff.mpr fun x hx ↦ ?_
       rw [support_liftSubtypeCycle, Finset.mem_map] at hx; obtain ⟨y, hy, rfl⟩ := hx
       simp only [Function.Embedding.coe_subtype]
-      rw [hext_notMem_U σ y.2, toPerm_liftSubtypeCycle_of_mem d y.2,
+      rw [hext_notMem_U σ y.property, toPerm_liftSubtypeCycle_of_mem d y.property,
         mem_concreteCycles_iff.mp hd y hy]
     refine Finset.Subset.antisymm (fun e he ↦ ?_) hsub
     obtain ⟨x, hx⟩ := e.support_nonempty
@@ -487,7 +495,7 @@ theorem card_permsWithCycles_superset_of_pairwiseDisjoint {B : Finset (ConcreteC
     obtain ⟨x, hx⟩ := (liftSubtypeCycle d).support_nonempty
     have hxB : x ∈ U := Finset.mem_biUnion.mpr ⟨liftSubtypeCycle d, hb, hx⟩
     rw [support_liftSubtypeCycle, Finset.mem_map] at hx; obtain ⟨y, _, rfl⟩ := hx
-    exact y.2 hxB
+    exact y.property hxB
   rw [← hY_card, ← card_permsWithCycles Y (k - #B)]; symm
   refine Finset.card_bij (fun σ _ ↦ extPerm σ) ?_
     (fun _ _ _ _ hEq ↦ ofSubtype_injective (mul_left_cancel hEq)) ?_
@@ -797,12 +805,13 @@ private lemma concreteCycles_permCongr {α β : Type*} [Fintype α] [DecidableEq
     simp only [ofIsCycle_mem_concreteCycles_iff, mem_cycleFactorsFinset_iff, hc,
       isCycle_permCongr e hc, true_and]
     refine ⟨fun h a ha ↦ ?_, fun h y hy ↦ ?_⟩
-    · have hea : e a ∈ (e.permCongr c).support := mem_support.mpr fun hfix ↦
-        mem_support.mp ha (e.injective (by simpa [Equiv.permCongr_apply] using hfix))
+    · have hea : e a ∈ (e.permCongr c).supportFinset := mem_supportFinset_iff.mpr fun hfix ↦
+        mem_supportFinset_iff.mp ha (e.injective (by simpa [Equiv.permCongr_apply] using hfix))
       have heq := h (e a) hea
       simp only [Equiv.permCongr_apply, e.symm_apply_apply] at heq; exact e.injective heq
-    · have hay : e.symm y ∈ c.support :=
-        mem_support.mpr fun hfix ↦ mem_support.mp hy (by simp [Equiv.permCongr_apply, hfix])
+    · have hay : e.symm y ∈ c.supportFinset :=
+        mem_supportFinset_iff.mpr fun hfix ↦ mem_supportFinset_iff.mp hy
+            (by simp [Equiv.permCongr_apply, hfix])
       simp [Equiv.permCongr_apply, h (e.symm y) hay]
 
 private lemma permMatchingNum_map_permCongr {α β : Type*} [Fintype α] [DecidableEq α]
@@ -961,6 +970,6 @@ private theorem concreteCycle_fin_four_witnesses :
   · rw [card_permsWithCycles, Fintype.card_fin]; decide
   · rw [card_permsWithCycles, Fintype.card_fin]; decide
   · rw [card_permsWithCycles_mem (by decide), ConcreteCycle.support_ofIsCycle,
-      card_support_swap h01, Fintype.card_fin]; decide
+      card_supportFinset_swap h01, Fintype.card_fin]; decide
 
 end PaperLib.Equiv.Perm

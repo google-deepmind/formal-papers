@@ -4,6 +4,7 @@ public import PaperLib.Analysis.Matrix.Perturbation
 public import PaperLib.NumericalAnalysis.LinearAlgebra.Krylov.Basic
 
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
+import TauCeti.LinearAlgebra.Matrix.Polynomial
 
 /-!
 # GMRES Minimal Residual Optimality, Bauer--Fike Bounds, and Elman Contraction
@@ -204,7 +205,10 @@ theorem norm_sub_gmresIterate_le_l2CondNumber_mul_sSup [Nonempty I] {A V : Matri
     (l2_opNorm_diagonal (fun i : I ↦ p.eval (d i))).trans_le
       ((pi_norm_le_iff_of_nonneg hM0).mpr fun i ↦ le_csSup hfin.bddAbove ⟨i, rfl⟩)
   have hpA_norm : ‖aeval A p‖ ≤ V.l2CondNumber * sSup S_range := by
-    rw [aeval_conj_diagonal hV d hAdiag p, l2CondNumber_def]
+    have hAeval : aeval A p = V * diagonal (fun i ↦ p.eval (d i)) * V⁻¹ := by
+      rcases hV with ⟨u, rfl⟩
+      rw [hAdiag, ← coe_units_inv u, aeval_conj_diagonal u p, coe_units_inv u]
+    rw [hAeval, l2CondNumber_def]
     calc
       ‖V * diagonal (fun i ↦ p.eval (d i)) * V⁻¹‖
           ≤ ‖V‖ * ‖diagonal (fun i ↦ p.eval (d i))‖ * ‖V⁻¹‖ :=

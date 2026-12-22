@@ -19,13 +19,14 @@ results on incomplete (exponential partial) Bell polynomials `Combinatorics.inco
    $$B_{n, k}\!\left(\frac{1}{2}, \frac{1}{3}, \dots\right)
      = \frac{n!}{(n + k)!} \sum_{l = 0}^{k} (-1)^{k - l} \binom{n + k}{k - l}
        \genfrac{\{}{\}}{0pt}{}{n + l}{l}$$
-   over arbitrary commutative $\mathbb{Q}$-algebras $R$.
+   over arbitrary commutative rings $R$ (for double homogeneity) and commutative
+   $\mathbb{Q}$-algebras $R$ (for the reciprocal-shifted evaluation).
 2. **Univariate Faà di Bruno formula**: the derivative identity
    $\frac{\mathrm{d}}{\mathrm{d}t} B_{n, k}(g'(t), g''(t), \dots)
      = B_{n + 1, k}(g'(t), \dots) - g'(t) B_{n, k - 1}(g'(t), \dots)$
    and the $n$-th derivative of a composition
    $$(f \circ g)^{(n)}(v) = \sum_{k = 0}^{n} f^{(k)}(g(v))\, B_{n, k}(g'(v), g''(v), \dots)$$
-   over any nontrivially normed $\mathbb{Q}$-algebra field $\mathbb{k}$ and over $\mathbb{R}$.
+   over any nontrivially normed field $\mathbb{k}$ and over $\mathbb{R}$.
 3. **Explicit Bernoulli--Stirling identities**: the closed-form expressions
    $$B_n = \sum_{i = 0}^{n} (-1)^i \frac{\binom{n + 1}{i + 1}}{\binom{n + i}{i}}
      \genfrac{\{}{\}}{0pt}{}{n + i}{i}$$
@@ -42,16 +43,23 @@ results on incomplete (exponential partial) Bell polynomials `Combinatorics.inco
 - `Combinatorics.hasDerivAt_incompleteBellPoly_iteratedDeriv`,
   `Combinatorics.iteratedDeriv_comp_eq_sum_incompleteBellPoly_of_normedField`,
   `Combinatorics.iteratedDeriv_comp_eq_sum_incompleteBellPoly`: derivative identity along iterated
-  derivatives and the univariate Faà di Bruno formula over normed $\mathbb{Q}$-algebra fields and
+  derivatives and the univariate Faà di Bruno formula over nontrivially normed fields and
   $\mathbb{R}$.
 - `Combinatorics.bernoulli_eq_sum_stirlingSecond`,
   `Combinatorics.bernoulli_succ_eq_factorial_mul_sum_stirlingSecond`: explicit Bernoulli--Stirling
   formulas.
-- `Combinatorics.exists_faaDiBruno_witness`: non-vacuity and sanity witness over $\mathbb{Q}$ and
-  $\mathbb{R}$.
+
+## References
+
+- L. Comtet, *Advanced Combinatorics*, Springer, 1974.
+- R. P. Stanley, *Enumerative Combinatorics*, Vol. 2, Cambridge Univ. Press, 1999.
+- W. P. Johnson, *The curious history of Faà di Bruno's formula*, Amer. Math. Monthly **109**
+  (2002), 217–234.
+- A. D. D. Craik, *Prehistory of Faà di Bruno's formula*, Amer. Math. Monthly **112** (2005),
+  119–130.
 -/
 
-@[expose] public section
+public section
 
 open Finset
 open scoped Topology ContDiff
@@ -64,6 +72,7 @@ section ReciprocalShifted
 
 variable {R : Type*} [CommRing R] [Algebra ℚ R]
 
+omit [Algebra ℚ R] in
 /-- Double homogeneity of incomplete exponential Bell polynomials:
 $B_{n, k}(a b^m x_m) = a^k b^n B_{n, k}(x)$. -/
 theorem incompleteBellPoly_mul_pow_mul (n k : ℕ) (a b : R) (x : ℕ → R) :
@@ -237,7 +246,7 @@ $$\frac{\mathrm{d}}{\mathrm{d}t}\Big|_{t=v} B_{n, k}(g'(t), g''(t), \dots)
   = B_{n + 1, k}(g'(v), g''(v), \dots) - g'(v) B_{n, k - 1}(g'(v), g''(v), \dots)$$
 (with the second term omitted when $k = 0$). -/
 theorem hasDerivAt_incompleteBellPoly_iteratedDeriv {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    [Algebra ℚ 𝕜] {g : 𝕜 → 𝕜} {v : 𝕜} (n k : ℕ) (hg : ContDiffAt 𝕜 (n + 1 : ℕ) g v) :
+    {g : 𝕜 → 𝕜} {v : 𝕜} (n k : ℕ) (hg : ContDiffAt 𝕜 (n + 1 : ℕ) g v) :
     HasDerivAt (fun t ↦ incompleteBellPoly n k (fun m ↦ iteratedDeriv m g t))
       (incompleteBellPoly (n + 1) k (fun m ↦ iteratedDeriv m g v) -
         if k = 0 then 0
@@ -355,11 +364,11 @@ theorem hasDerivAt_incompleteBellPoly_iteratedDeriv {𝕜 : Type*} [Nontrivially
       rw [hsplit1, hpascal, htail]
       simp only [Nat.add_sub_cancel, a]
 
-/-- Univariate Faà di Bruno formula over any normed commutative $\mathbb{Q}$-algebra field
+/-- Univariate Faà di Bruno formula over any nontrivially normed commutative field
 $\mathbb{k}$: if $f$ is $C^n$ at $g(v)$ and $g$ is $C^n$ at $v$, then
 $$(f \circ g)^{(n)}(v) = \sum_{k=0}^{n} f^{(k)}(g(v))\, B_{n, k}(g'(v), g''(v), \dots).$$ -/
 theorem iteratedDeriv_comp_eq_sum_incompleteBellPoly_of_normedField
-    {𝕜 : Type*} [NontriviallyNormedField 𝕜] [Algebra ℚ 𝕜]
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {f g : 𝕜 → 𝕜} {v : 𝕜} {n : ℕ}
     (hf : ContDiffAt 𝕜 n f (g v)) (hg : ContDiffAt 𝕜 n g v) :
     iteratedDeriv n (f ∘ g) v =
@@ -707,9 +716,9 @@ theorem bernoulli_succ_eq_factorial_mul_sum_stirlingSecond (j : ℕ) :
     _ = ((j + q + 1).choose q : ℚ) * (Nat.stirlingSecond (j + q + 1) q : ℚ) *
           ((j + 1).factorial : ℚ) * ((j + 2).factorial : ℚ) := by rw [h1]; ring
 
-/-- Non-vacuity and sanity witness over $\mathbb{Q}$ verifying `incompleteBellPoly_mul_pow_mul`,
-`incompleteBellPoly_inv_add_one` at $(2, 1)$, and `bernoulli_eq_sum_stirlingSecond 4 = -1 / 30`. -/
-theorem exists_faaDiBruno_witness :
+-- Non-vacuity and sanity witness over $\mathbb{Q}$ verifying `incompleteBellPoly_mul_pow_mul`,
+-- `incompleteBellPoly_inv_add_one` at $(2, 1)$, and `bernoulli_eq_sum_stirlingSecond 4 = -1 / 30`.
+example :
     incompleteBellPoly (R := ℚ) 3 2 (fun m ↦ 2 * (3 : ℚ) ^ m * (m : ℚ)) = 648 ∧
       incompleteBellPoly (R := ℚ) 2 1 (fun m ↦ 1 / ((m : ℚ) + 1)) = 1 / 3 ∧
       bernoulli 4 = -1 / 30 ∧

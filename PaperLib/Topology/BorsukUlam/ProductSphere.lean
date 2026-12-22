@@ -44,6 +44,11 @@ single-factor base case and a dimension-sharpness counterexample.
 - `AntipodalSphere.exists_zero_prod_sphere_one`: single-factor (`S = 1`) specialization.
 - `AntipodalSphere.not_exists_zero_prod_sphere_lower_dim`: sharpness counterexample showing that
   lowering a sphere dimension from $S^1$ to $S^0$ invalidates the common zero property.
+
+## References
+
+* Conrad Crowley, Marco Vitturi, *A conditional bound on sphere tangencies in all dimensions*,
+  arXiv:2301.06414 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,13 +83,13 @@ theorem zmod2Sign_boolToZMod2 (b : Bool) :
 
 section InternalHelpers
 
-private abbrev FlatIdx (S : ℕ) : Type := Σ j : Fin S, Fin (2 ^ j.1 + 1)
+private abbrev FlatIdx (S : ℕ) : Type := Σ j : Fin S, Fin (2 ^ j.val + 1)
 
 private abbrev FlatVec (S : ℕ) : Type := FlatIdx S → ℝ
 
-private abbrev EqIdx (S : ℕ) : Type := Σ j : Fin S, Fin (2 ^ j.1)
+private abbrev EqIdx (S : ℕ) : Type := Σ j : Fin S, Fin (2 ^ j.val)
 
-private abbrev BlockChoice (S : ℕ) : Type := ∀ j : Fin S, Fin (2 ^ j.1 + 1)
+private abbrev BlockChoice (S : ℕ) : Type := ∀ j : Fin S, Fin (2 ^ j.val + 1)
 
 private abbrev ParamIdx (S : ℕ) : Type := Fin S ⊕ (EqIdx S × BlockChoice S)
 
@@ -93,27 +98,27 @@ private abbrev ParamSpace (S : ℕ) : Type := ParamIdx S → ℝ
 private noncomputable def finTwoPowEquivBool (n : ℕ) : Fin (2 ^ n) ≃ (Fin n → Bool) :=
   (Fintype.equivFinOfCardEq (by simp)).symm
 
-private def subsetOfBool {S : ℕ} (j : Fin S) (b : Fin j.1 → Bool) : Finset (Fin S) :=
-  insert j (Finset.univ.filter fun i : Fin S ↦ ∃ hi : i.1 < j.1, b ⟨i.1, hi⟩ = true)
+private def subsetOfBool {S : ℕ} (j : Fin S) (b : Fin j.val → Bool) : Finset (Fin S) :=
+  insert j (Finset.univ.filter fun i : Fin S ↦ ∃ hi : i.val < j.val, b ⟨i.val, hi⟩ = true)
 
-private lemma mem_subsetOfBool_self {S : ℕ} (j : Fin S) (b : Fin j.1 → Bool) :
+private lemma mem_subsetOfBool_self {S : ℕ} (j : Fin S) (b : Fin j.val → Bool) :
     j ∈ subsetOfBool j b := Finset.mem_insert_self j _
 
-private lemma subsetOfBool_nonempty {S : ℕ} (j : Fin S) (b : Fin j.1 → Bool) :
+private lemma subsetOfBool_nonempty {S : ℕ} (j : Fin S) (b : Fin j.val → Bool) :
     (subsetOfBool j b).Nonempty := ⟨j, mem_subsetOfBool_self j b⟩
 
-private lemma le_of_mem_subsetOfBool {S : ℕ} {j i : Fin S} {b : Fin j.1 → Bool}
+private lemma le_of_mem_subsetOfBool {S : ℕ} {j i : Fin S} {b : Fin j.val → Bool}
     (hi : i ∈ subsetOfBool j b) : i ≤ j := by
   rcases Finset.mem_insert.mp hi with rfl | hmem
   · exact le_rfl
   · exact Fin.le_iff_val_le_val.mpr (Finset.mem_filter.mp hmem).2.1.le
 
-private lemma lt_of_mem_erase_subsetOfBool {S : ℕ} {j i : Fin S} {b : Fin j.1 → Bool}
+private lemma lt_of_mem_erase_subsetOfBool {S : ℕ} {j i : Fin S} {b : Fin j.val → Bool}
     (hi : i ∈ (subsetOfBool j b).erase j) : i < j :=
   lt_of_le_of_ne (le_of_mem_subsetOfBool (Finset.mem_of_mem_erase hi)) (Finset.ne_of_mem_erase hi)
 
-private def boolOfSubset {S : ℕ} (A : Finset (Fin S)) (j : Fin S) : Fin j.1 → Bool :=
-  fun k ↦ decide (⟨k.1, k.2.trans j.2⟩ ∈ A)
+private def boolOfSubset {S : ℕ} (A : Finset (Fin S)) (j : Fin S) : Fin j.val → Bool :=
+  fun k ↦ decide (⟨k.val, k.isLt.trans j.isLt⟩ ∈ A)
 
 private lemma subsetOfBool_boolOfSubset {S : ℕ} {A : Finset (Fin S)} (hA : A.Nonempty) :
     subsetOfBool (A.max' hA) (boolOfSubset A (A.max' hA)) = A := by
@@ -125,14 +130,14 @@ private lemma subsetOfBool_boolOfSubset {S : ℕ} {A : Finset (Fin S)} (hA : A.N
   · exact (eq_or_lt_of_le (Finset.le_max' A i hi)).imp id fun hlt ↦ ⟨hlt, hi⟩
 
 private noncomputable def subsetAt {S : ℕ} (p : EqIdx S) : Finset (Fin S) :=
-  subsetOfBool p.1 (finTwoPowEquivBool p.1.1 p.2)
+  subsetOfBool p.1 (finTwoPowEquivBool p.1.val p.2)
 
 private lemma subsetAt_nonempty {S : ℕ} (p : EqIdx S) : (subsetAt p).Nonempty :=
   subsetOfBool_nonempty _ _
 
 private lemma exists_eqIdx_subsetAt_eq {S : ℕ} {A : Finset (Fin S)} (hA : A.Nonempty) :
     ∃ p : EqIdx S, subsetAt p = A :=
-  ⟨⟨A.max' hA, (finTwoPowEquivBool (A.max' hA).1).symm (boolOfSubset A (A.max' hA))⟩,
+  ⟨⟨A.max' hA, (finTwoPowEquivBool (A.max' hA).val).symm (boolOfSubset A (A.max' hA))⟩,
     by simp [subsetAt, subsetOfBool_boolOfSubset hA]⟩
 
 private def smulFlat {S : ℕ} (ε : Fin S → Multiplicative (ZMod 2)) (v : FlatVec S) : FlatVec S :=
@@ -171,7 +176,7 @@ private lemma continuous_sum_finset {α ι : Type*} [TopologicalSpace α] (s : F
       (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
 
 private def sphereProdSet (S : ℕ) : Set (FlatVec S) :=
-  {v | ∀ j : Fin S, ∑ c : Fin (2 ^ j.1 + 1), (v ⟨j, c⟩) ^ 2 = 1}
+  {v | ∀ j : Fin S, ∑ c : Fin (2 ^ j.val + 1), (v ⟨j, c⟩) ^ 2 = 1}
 
 private lemma isCompact_sphereProdSet (S : ℕ) : IsCompact (sphereProdSet S) := by
   have hclosed : IsClosed (sphereProdSet S) := by
@@ -180,13 +185,13 @@ private lemma isCompact_sphereProdSet (S : ℕ) : IsCompact (sphereProdSet S) :=
   have hsub : sphereProdSet S ⊆ Set.univ.pi fun _ : FlatIdx S ↦ Set.Icc (-1 : ℝ) 1 := by
     rintro v hv ⟨j, c₀⟩ _
     have hsq : (v ⟨j, c₀⟩) ^ 2 ≤ 1 :=
-      (Finset.single_le_sum (f := fun c : Fin (2 ^ j.1 + 1) ↦ (v ⟨j, c⟩) ^ 2)
+      (Finset.single_le_sum (f := fun c : Fin (2 ^ j.val + 1) ↦ (v ⟨j, c⟩) ^ 2)
         (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ c₀)).trans_eq (hv j)
     exact abs_le.mp (by simpa using Real.sqrt_le_sqrt hsq)
   exact (isCompact_univ_pi fun _ ↦ isCompact_Icc).of_isClosed_subset hclosed hsub
 
 private noncomputable def toProdSphere {S : ℕ} (v : FlatVec S) (hv : v ∈ sphereProdSet S) :
-    ∀ j : Fin S, AntipodalSphere (2 ^ j.1 + 1) :=
+    ∀ j : Fin S, AntipodalSphere (2 ^ j.val + 1) :=
   fun j ↦ ⟨WithLp.toLp 2 (fun c ↦ v ⟨j, c⟩),
     (AntipodalSphere.mem_sphere_iff_sum_sq _).mpr (hv j)⟩
 
@@ -194,7 +199,7 @@ private lemma smulFlat_mem_sphereProdSet {S : ℕ} (ε : Fin S → Multiplicativ
     {v : FlatVec S} (hv : v ∈ sphereProdSet S) :
     smulFlat ε v ∈ sphereProdSet S := by
   intro j
-  have hterm : ∀ c : Fin (2 ^ j.1 + 1), (smulFlat ε v ⟨j, c⟩) ^ 2 = (v ⟨j, c⟩) ^ 2 := fun c ↦ by
+  have hterm : ∀ c : Fin (2 ^ j.val + 1), (smulFlat ε v ⟨j, c⟩) ^ 2 = (v ⟨j, c⟩) ^ 2 := fun c ↦ by
     dsimp [smulFlat]; rw [mul_pow, zmod2Sign_sq, one_mul]
   simp_rw [hterm]; exact hv j
 
@@ -205,10 +210,10 @@ private lemma toProdSphere_smulFlat {S : ℕ} (ε : Fin S → Multiplicative (ZM
   rw [AntipodalSphere.val_smul_apply]; simp [toProdSphere, smulFlat]
 
 private lemma continuous_toProdSphere {S : ℕ} :
-    Continuous (fun v : sphereProdSet S ↦ toProdSphere v.1 v.2) := by
+    Continuous (fun v : sphereProdSet S ↦ toProdSphere v.val v.property) := by
   refine continuous_pi fun j ↦ Continuous.subtype_mk ?_ _
   exact (PiLp.continuous_toLp 2 _).comp
-    (continuous_pi fun c ↦ (continuous_apply (⟨j, c⟩ : FlatIdx S)).comp continuous_subtype_val)
+    (continuous_pi fun c ↦ (continuous_apply (⟨j, c⟩ : FlatIdx S)).comp continuous_subtypeVal)
 
 /-! ### 2. Equivariant Stone–Weierstrass Polynomial Approximation -/
 
@@ -228,17 +233,17 @@ private lemma contDiff_eval_mvPolynomial {σ : Type*} [Fintype σ] (p : MvPolyno
 private lemma exists_equivariant_mvPolynomial_near {S : ℕ} (A : Finset (Fin S))
     (g : sphereProdSet S → ℝ) (hg_cont : Continuous g)
     (hg_equiv : ∀ (ε : Fin S → Multiplicative (ZMod 2)) (v : sphereProdSet S),
-      g ⟨smulFlat ε v.1, smulFlat_mem_sphereProdSet ε v.2⟩ =
+      g ⟨smulFlat ε v.val, smulFlat_mem_sphereProdSet ε v.property⟩ =
         (∏ j ∈ A, zmod2Sign (ε j)) * g v)
     {δ : ℝ} (hδ : 0 < δ) :
     ∃ p : MvPolynomial (FlatIdx S) ℝ,
       (∀ (ε : Fin S → Multiplicative (ZMod 2)) (v : FlatVec S),
         eval (smulFlat ε v) p = (∏ j ∈ A, zmod2Sign (ε j)) * eval v p) ∧
-      (∀ v : sphereProdSet S, |eval v.1 p - g v| < δ) := by
+      (∀ v : sphereProdSet S, |eval v.val p - g v| < δ) := by
   classical
   let φ : MvPolynomial (FlatIdx S) ℝ →ₐ[ℝ] C(sphereProdSet S, ℝ) :=
     { toFun := fun p ↦
-        ⟨fun v ↦ eval v.1 p, (MvPolynomial.continuous_eval p).comp continuous_subtype_val⟩
+        ⟨fun v ↦ eval v.val p, (MvPolynomial.continuous_eval p).comp continuous_subtypeVal⟩
       map_one' := by ext; simp
       map_mul' := fun p q ↦ by ext; simp
       map_zero' := by ext; simp
@@ -252,7 +257,7 @@ private lemma exists_equivariant_mvPolynomial_near {S : ℕ} (A : Finset (Fin S)
   obtain ⟨f_sub, hnear⟩ :=
     ContinuousMap.exists_mem_subalgebra_near_continuous_of_separatesPoints φ.range hsep g hg_cont
       δ hδ
-  obtain ⟨p₀, hp₀⟩ := f_sub.2
+  obtain ⟨p₀, hp₀⟩ := f_sub.property
   let actPoly (ε : Fin S → Multiplicative (ZMod 2)) :
       MvPolynomial (FlatIdx S) ℝ →ₐ[ℝ] MvPolynomial (FlatIdx S) ℝ :=
     aeval fun idx : FlatIdx S ↦ C (zmod2Sign (ε idx.1)) * X idx
@@ -293,35 +298,38 @@ private lemma exists_equivariant_mvPolynomial_near {S : ℕ} (A : Finset (Fin S)
       simp [hc]
     have hpos : (0 : ℝ) < (2 : ℝ) ^ S := by positivity
     have hg_avg : g v = ((2 : ℝ) ^ S)⁻¹ * ∑ ε : Fin S → Multiplicative (ZMod 2),
-        (∏ j ∈ A, zmod2Sign (ε j)) * g ⟨smulFlat ε v.1, smulFlat_mem_sphereProdSet ε v.2⟩ := by
+        (∏ j ∈ A, zmod2Sign (ε j)) *
+          g ⟨smulFlat ε v.val, smulFlat_mem_sphereProdSet ε v.property⟩ := by
       have hterm : ∀ ε : Fin S → Multiplicative (ZMod 2),
           (∏ j ∈ A, zmod2Sign (ε j)) *
-            g ⟨smulFlat ε v.1, smulFlat_mem_sphereProdSet ε v.2⟩ = g v := fun ε ↦ by
+            g ⟨smulFlat ε v.val, smulFlat_mem_sphereProdSet ε v.property⟩ = g v := fun ε ↦ by
         rw [hg_equiv ε v, ← mul_assoc, ← Finset.prod_mul_distrib]
         have h1 : (∏ j ∈ A, zmod2Sign (ε j) * zmod2Sign (ε j)) = 1 :=
           Finset.prod_eq_one fun j _ ↦ by simpa [sq] using zmod2Sign_sq (ε j)
         rw [h1, one_mul]
       simp_rw [hterm, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcard]
       rw [inv_mul_cancel_left₀ hpos.ne']
-    have heval_p : eval v.1 p = ((2 : ℝ) ^ S)⁻¹ * ∑ ε : Fin S → Multiplicative (ZMod 2),
-        (∏ j ∈ A, zmod2Sign (ε j)) * eval (smulFlat ε v.1) p₀ := by simp [p, heval_act]
+    have heval_p : eval v.val p = ((2 : ℝ) ^ S)⁻¹ * ∑ ε : Fin S → Multiplicative (ZMod 2),
+        (∏ j ∈ A, zmod2Sign (ε j)) * eval (smulFlat ε v.val) p₀ := by simp [p, heval_act]
     rw [heval_p, hg_avg, ← mul_sub, abs_mul, abs_of_pos (inv_pos.mpr hpos),
       ← Finset.sum_sub_distrib]
     have hle_each : ∀ ε : Fin S → Multiplicative (ZMod 2),
-        |(∏ j ∈ A, zmod2Sign (ε j)) * eval (smulFlat ε v.1) p₀ -
+        |(∏ j ∈ A, zmod2Sign (ε j)) * eval (smulFlat ε v.val) p₀ -
          (∏ j ∈ A, zmod2Sign (ε j)) *
-           g ⟨smulFlat ε v.1, smulFlat_mem_sphereProdSet ε v.2⟩| < δ := fun ε ↦ by
+           g ⟨smulFlat ε v.val, smulFlat_mem_sphereProdSet ε v.property⟩| < δ := fun ε ↦ by
       rw [← mul_sub, abs_mul, Finset.abs_prod,
         Finset.prod_eq_one fun j _ ↦ abs_zmod2Sign (ε j), one_mul]
-      have hp₀_ap : eval (smulFlat ε v.1) p₀ =
-          (f_sub : C(sphereProdSet S, ℝ)) ⟨smulFlat ε v.1, smulFlat_mem_sphereProdSet ε v.2⟩ := by
+      have hp₀_ap : eval (smulFlat ε v.val) p₀ =
+          (f_sub : C(sphereProdSet S, ℝ)) ⟨smulFlat ε v.val, smulFlat_mem_sphereProdSet ε
+              v.property⟩ := by
         rw [← hp₀]; rfl
       rw [hp₀_ap]
-      simpa [Real.norm_eq_abs] using hnear ⟨smulFlat ε v.1, smulFlat_mem_sphereProdSet ε v.2⟩
+      simpa [Real.norm_eq_abs] using hnear ⟨smulFlat ε v.val, smulFlat_mem_sphereProdSet ε
+          v.property⟩
     have hsum_lt : |∑ ε : Fin S → Multiplicative (ZMod 2),
-        ((∏ j ∈ A, zmod2Sign (ε j)) * eval (smulFlat ε v.1) p₀ -
+        ((∏ j ∈ A, zmod2Sign (ε j)) * eval (smulFlat ε v.val) p₀ -
          (∏ j ∈ A, zmod2Sign (ε j)) *
-           g ⟨smulFlat ε v.1, smulFlat_mem_sphereProdSet ε v.2⟩)| < (2 : ℝ) ^ S * δ :=
+           g ⟨smulFlat ε v.val, smulFlat_mem_sphereProdSet ε v.property⟩)| < (2 : ℝ) ^ S * δ :=
       (Finset.abs_sum_le_sum_abs _ _).trans_lt <|
         (Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun ε _ ↦ hle_each ε).trans_eq
           (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcard])
@@ -354,23 +362,23 @@ private lemma modelEq_smulFlat {S : ℕ} (ε : Fin S → Multiplicative (ZMod 2)
 private lemma eq_smulFlat_baseFlat_of_modelEq_zero {S : ℕ} {v : FlatVec S}
     (hv : v ∈ sphereProdSet S) (hz : ∀ p : EqIdx S, modelEq v p = 0) :
     ∃ ε : Fin S → Multiplicative (ZMod 2), v = smulFlat ε (baseFlat S) := by
-  have hall : ∀ n : ℕ, ∀ j : Fin S, j.1 = n →
-      (∀ c : Fin (2 ^ j.1), v ⟨j, c.succ⟩ = 0) ∧ (v ⟨j, 0⟩) ^ 2 = 1 := by
+  have hall : ∀ n : ℕ, ∀ j : Fin S, j.val = n →
+      (∀ c : Fin (2 ^ j.val), v ⟨j, c.succ⟩ = 0) ∧ (v ⟨j, 0⟩) ^ 2 = 1 := by
     intro n
     induction n using Nat.strong_induction_on with
     | _ n ih =>
       intro j hjn
-      have hsucc : ∀ c : Fin (2 ^ j.1), v ⟨j, c.succ⟩ = 0 := fun c ↦ by
+      have hsucc : ∀ c : Fin (2 ^ j.val), v ⟨j, c.succ⟩ = 0 := fun c ↦ by
         have hprod_ne : (∏ i ∈ (subsetAt ⟨j, c⟩).erase j, v ⟨i, 0⟩) ≠ 0 :=
           Finset.prod_ne_zero_iff.mpr fun i hi ↦ by
-            have hsq1 := (ih i.1 (hjn ▸ lt_of_mem_erase_subsetOfBool hi) i rfl).2
+            have hsq1 := (ih i.val (hjn ▸ lt_of_mem_erase_subsetOfBool hi) i rfl).2
             intro h0; rw [h0] at hsq1; norm_num at hsq1
         exact (mul_eq_zero.mp (hz ⟨j, c⟩)).resolve_left hprod_ne
       have hs := hv j; rw [Fin.sum_univ_succ] at hs
       exact ⟨hsucc, by simpa [hsucc] using hs⟩
   refine ⟨fun j ↦ realSignToZMod2 (v ⟨j, 0⟩), ?_⟩
   ext ⟨j, c⟩
-  obtain ⟨hsucc, hsq⟩ := hall j.1 j rfl
+  obtain ⟨hsucc, hsq⟩ := hall j.val j rfl
   refine Fin.cases ?_ (fun c' ↦ ?_) c
   · simp only [smulFlat, baseFlat, ↓reduceIte, mul_one]
     rcases sq_eq_one_iff.mp hsq with h1 | h1
@@ -381,7 +389,7 @@ private lemma eq_smulFlat_baseFlat_of_modelEq_zero {S : ℕ} {v : FlatVec S}
 private noncomputable def homotopySys {S : ℕ} (q : EqIdx S → MvPolynomial (FlatIdx S) ℝ)
     (param : ParamSpace S) (tv : ℝ × FlatVec S) : FlatIdx S → ℝ :=
   fun idx ↦ Fin.cases
-    (((∑ c : Fin (2 ^ idx.1.1 + 1), (tv.2 ⟨idx.1, c⟩) ^ 2) - 1) / 2 -
+    (((∑ c : Fin (2 ^ idx.1.val + 1), (tv.2 ⟨idx.1, c⟩) ^ 2) - 1) / 2 -
       tv.1 * (1 - tv.1) * param (Sum.inl idx.1))
     (fun c ↦
       (1 - tv.1) * modelEq tv.2 ⟨idx.1, c⟩ + tv.1 * eval tv.2 (q ⟨idx.1, c⟩) +
@@ -442,7 +450,7 @@ private lemma homotopySys_smulFlat {S : ℕ} {q : EqIdx S → MvPolynomial (Flat
     refine Fin.cases ?_ (fun c ↦ ?_) c₀
     · have hw_idx := congrFun hw ⟨j, 0⟩
       simp only [homotopySys, Fin.cases_zero, Pi.zero_apply] at hw_idx ⊢
-      have hsq : ∀ c : Fin (2 ^ j.1 + 1), (smulFlat η w ⟨j, c⟩) ^ 2 = (w ⟨j, c⟩) ^ 2 := fun c ↦ by
+      have hsq : ∀ c : Fin (2 ^ j.val + 1), (smulFlat η w ⟨j, c⟩) ^ 2 = (w ⟨j, c⟩) ^ 2 := fun c ↦ by
         dsimp [smulFlat]; rw [mul_pow, zmod2Sign_sq, one_mul]
       simp_rw [hsq]; exact hw_idx
     · have hw_idx := congrFun hw ⟨j, c.succ⟩
@@ -468,12 +476,12 @@ private lemma fderiv_snd_homotopySys_zero_baseFlat {S : ℕ}
       (ContinuousLinearMap.pi proj) (baseFlat S) := by
     refine hasFDerivAt_pi.mpr fun ⟨j, c₀⟩ ↦ Fin.cases ?_ (fun c ↦ ?_) c₀
     · have heq : (fun v : FlatVec S ↦ homotopySys q param (0, v) ⟨j, 0⟩) =
-          fun v ↦ (1 / 2 : ℝ) * ((∑ c' : Fin (2 ^ j.1 + 1), v ⟨j, c'⟩ * v ⟨j, c'⟩) - 1) := by
+          fun v ↦ (1 / 2 : ℝ) * ((∑ c' : Fin (2 ^ j.val + 1), v ⟨j, c'⟩ * v ⟨j, c'⟩) - 1) := by
         ext v; simp [homotopySys, sq]; ring
       rw [heq]
       have h1 : HasFDerivAt
-          (fun v : FlatVec S ↦ ∑ c' : Fin (2 ^ j.1 + 1), v ⟨j, c'⟩ * v ⟨j, c'⟩)
-          (∑ c' : Fin (2 ^ j.1 + 1), (baseFlat S ⟨j, c'⟩ • proj ⟨j, c'⟩ +
+          (fun v : FlatVec S ↦ ∑ c' : Fin (2 ^ j.val + 1), v ⟨j, c'⟩ * v ⟨j, c'⟩)
+          (∑ c' : Fin (2 ^ j.val + 1), (baseFlat S ⟨j, c'⟩ • proj ⟨j, c'⟩ +
             baseFlat S ⟨j, c'⟩ • proj ⟨j, c'⟩)) (baseFlat S) :=
         (HasFDerivAt.sum fun c' _ ↦
           ((proj ⟨j, c'⟩).hasFDerivAt (x := baseFlat S)).mul
@@ -513,12 +521,12 @@ private lemma exists_regular_param {S : ℕ} (q : EqIdx S → MvPolynomial (Flat
   let W (γ₀ : BlockChoice S) : Set (Dom γ₀) :=
     {x | x.1.1 * (1 - x.1.1) ≠ 0 ∧ ∀ j : Fin S, x.1.2 ⟨j, γ₀ j⟩ ≠ 0}
   let solveR (tv : ℝ × FlatVec S) (j : Fin S) : ℝ :=
-    (((∑ c : Fin (2 ^ j.1 + 1), (tv.2 ⟨j, c⟩) ^ 2) - 1) / 2) / (tv.1 * (1 - tv.1))
+    (((∑ c : Fin (2 ^ j.val + 1), (tv.2 ⟨j, c⟩) ^ 2) - 1) / 2) / (tv.1 * (1 - tv.1))
   let solveLam (γ₀ : BlockChoice S) (tv : ℝ × FlatVec S) (rest : RestSpace γ₀)
       (p : EqIdx S) : ℝ :=
     -((1 - tv.1) * modelEq tv.2 p + tv.1 * eval tv.2 (q p) +
         tv.1 * (1 - tv.1) * ∑ γ' : {γ : BlockChoice S // γ ≠ γ₀},
-          rest ⟨(p, γ'.1), γ'.2⟩ * ∏ i ∈ subsetAt p, tv.2 ⟨i, γ'.1 i⟩) /
+          rest ⟨(p, γ'.val), γ'.property⟩ * ∏ i ∈ subsetAt p, tv.2 ⟨i, γ'.val i⟩) /
       (tv.1 * (1 - tv.1) * ∏ i ∈ subsetAt p, tv.2 ⟨i, γ₀ i⟩)
   let solveMap (γ₀ : BlockChoice S) (x : Dom γ₀) : ParamSpace S := fun idx ↦
     match idx with
@@ -548,12 +556,12 @@ private lemma exists_regular_param {S : ℕ} (q : EqIdx S → MvPolynomial (Flat
         have hnum_cd : ContDiff ℝ ∞ (fun y : Dom γ₀ ↦
             -((1 - y.1.1) * modelEq y.1.2 pγ.1 + y.1.1 * eval y.1.2 (q pγ.1) +
               y.1.1 * (1 - y.1.1) * ∑ γ' : {γ : BlockChoice S // γ ≠ γ₀},
-                y.2 ⟨(pγ.1, γ'.1), γ'.2⟩ * ∏ i ∈ subsetAt pγ.1, y.1.2 ⟨i, γ'.1 i⟩)) :=
+                y.2 ⟨(pγ.1, γ'.val), γ'.property⟩ * ∏ i ∈ subsetAt pγ.1, y.1.2 ⟨i, γ'.val i⟩)) :=
           (((contDiff_const.sub ht_cd).mul hmod_cd).add (ht_cd.mul hq_cd) |>.add
             ((ht_cd.mul (contDiff_const.sub ht_cd)).mul (ContDiff.sum fun γ' _ ↦
               ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : RestIdx γ₀ ↦ ℝ)
-                ⟨(pγ.1, γ'.1), γ'.2⟩).contDiff.comp contDiff_snd).mul
-                (contDiff_finset_prod _ fun i _ ↦ hv_cd ⟨i, γ'.1 i⟩)))).neg
+                ⟨(pγ.1, γ'.val), γ'.property⟩).contDiff.comp contDiff_snd).mul
+                (contDiff_finset_prod _ fun i _ ↦ hv_cd ⟨i, γ'.val i⟩)))).neg
         have hden_cd : ContDiff ℝ ∞ (fun y : Dom γ₀ ↦
             y.1.1 * (1 - y.1.1) * ∏ i ∈ subsetAt pγ.1, y.1.2 ⟨i, γ₀ i⟩) :=
           (ht_cd.mul (contDiff_const.sub ht_cd)).mul
@@ -589,7 +597,7 @@ private lemma exists_regular_param {S : ℕ} (q : EqIdx S → MvPolynomial (Flat
   refine ⟨param, hr_lt, ?_⟩
   intro t v ht0 ht1 hzero
   have ht_ne : t * (1 - t) ≠ 0 := mul_ne_zero ht0.ne' (sub_pos.mpr ht1).ne'
-  have hex_c : ∀ j : Fin S, ∃ c : Fin (2 ^ j.1 + 1), v ⟨j, c⟩ ≠ 0 := fun j ↦ by
+  have hex_c : ∀ j : Fin S, ∃ c : Fin (2 ^ j.val + 1), v ⟨j, c⟩ ≠ 0 := fun j ↦ by
     by_contra hall0; push Not at hall0
     have h0 := congrFun hzero ⟨j, 0⟩
     simp only [homotopySys, Fin.cases_zero, hall0, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
@@ -599,18 +607,18 @@ private lemma exists_regular_param {S : ℕ} (q : EqIdx S → MvPolynomial (Flat
     have hprod_pos : 0 < t * (1 - t) := mul_pos ht0 (sub_pos.mpr ht1)
     nlinarith
   choose γ₀ hγ₀ using hex_c
-  let rest₀ : RestSpace γ₀ := fun idx ↦ param (Sum.inr idx.1)
+  let rest₀ : RestSpace γ₀ := fun idx ↦ param (Sum.inr idx.val)
   let x₀ : Dom γ₀ := ((t, v), rest₀)
   have hx₀_W : x₀ ∈ W γ₀ := ⟨ht_ne, hγ₀⟩
   have hsplit_sum : ∀ (p : EqIdx S) (w : FlatVec S),
       (∑ γ : BlockChoice S, param (Sum.inr (p, γ)) * ∏ i ∈ subsetAt p, w ⟨i, γ i⟩) =
         param (Sum.inr (p, γ₀)) * (∏ i ∈ subsetAt p, w ⟨i, γ₀ i⟩) +
         ∑ γ' : {γ : BlockChoice S // γ ≠ γ₀},
-          param (Sum.inr (p, γ'.1)) * ∏ i ∈ subsetAt p, w ⟨i, γ'.1 i⟩ := fun p w ↦ by
+          param (Sum.inr (p, γ'.val)) * ∏ i ∈ subsetAt p, w ⟨i, γ'.val i⟩ := fun p w ↦ by
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ γ₀)]
     congr 1
-    exact (Finset.sum_bij (fun (γ' : {γ : BlockChoice S // γ ≠ γ₀}) _ ↦ γ'.1)
-      (fun γ' _ ↦ Finset.mem_erase.mpr ⟨γ'.2, Finset.mem_univ _⟩)
+    exact (Finset.sum_bij (fun (γ' : {γ : BlockChoice S // γ ≠ γ₀}) _ ↦ γ'.val)
+      (fun γ' _ ↦ Finset.mem_erase.mpr ⟨γ'.property, Finset.mem_univ _⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun γ hmem ↦ ⟨⟨γ, (Finset.mem_erase.mp hmem).1⟩, Finset.mem_univ _, rfl⟩)
       (fun _ _ ↦ rfl)).symm
@@ -734,7 +742,7 @@ private lemma exists_regular_param {S : ℕ} (q : EqIdx S → MvPolynomial (Flat
       have hcancel := mul_div_cancel₀
         (-((1 - tv.1) * modelEq tv.2 ⟨j, c⟩ + tv.1 * eval tv.2 (q ⟨j, c⟩) +
             tv.1 * (1 - tv.1) * ∑ γ' : {γ : BlockChoice S // γ ≠ γ₀},
-              param (Sum.inr (⟨j, c⟩, γ'.1)) * ∏ i ∈ subsetAt ⟨j, c⟩, tv.2 ⟨i, γ'.1 i⟩)) hden'
+              param (Sum.inr (⟨j, c⟩, γ'.val)) * ∏ i ∈ subsetAt ⟨j, c⟩, tv.2 ⟨i, γ'.val i⟩)) hden'
       linear_combination hcancel
     have hd_coord2 := (hdiff_pre.hasFDerivAt.mul hd_sub).congr_of_eventuallyEq hloc
     have hsub_zero : slice (t, v) (Sum.inr (p, γ₀)) - param (Sum.inr (p, γ₀)) = 0 := by
@@ -772,7 +780,7 @@ private lemma exists_boundary_chart_at_baseFlat {S : ℕ}
     homotopySys q param (0, baseFlat S) = 0 →
     ∃ W_open : Set (ℝ × FlatVec S), IsOpen W_open ∧ W_open ⊆ W_pre ∧ (0, baseFlat S) ∈ W_open ∧
       ∃ (ε : ℝ) (hε : 0 < ε) (e : Set.Ico (0 : ℝ) ε ≃ₜ ↥(M ∩ W_open)),
-        (e ⟨0, Set.left_mem_Ico.mpr hε⟩).1 = (0, baseFlat S) := by
+        (e ⟨0, Set.left_mem_Ico.mpr hε⟩).val = (0, baseFlat S) := by
   intro M hF0
   let F := homotopySys q param
   let Ψ : ℝ × FlatVec S → ℝ × FlatVec S := fun tv ↦ (tv.1, F tv)
@@ -822,29 +830,29 @@ private lemma exists_boundary_chart_at_baseFlat {S : ℕ}
   let W_open : Set (ℝ × FlatVec S) := (oph.source ∩ W_pre) ∩ {tv | tv.1 < ε}
   have hW_open : IsOpen W_open :=
     (oph.open_source.inter hW_pre).inter (isOpen_lt continuous_fst continuous_const)
-  have hs_T : ∀ s : Set.Ico (0 : ℝ) ε, s.1 ∈ T_good := fun s ↦ by
-    apply hr_sub; rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_nonneg s.2.1]
-    exact lt_trans s.2.2 (lt_of_le_of_lt (min_le_left _ _) (half_lt_self hr_pos))
-  have hs_mem : ∀ s : Set.Ico (0 : ℝ) ε, oph.symm (s.1, 0) ∈ M ∩ W_open := fun s ↦ by
+  have hs_T : ∀ s : Set.Ico (0 : ℝ) ε, s.val ∈ T_good := fun s ↦ by
+    apply hr_sub; rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_nonneg s.property.1]
+    exact lt_trans s.property.2 (lt_of_le_of_lt (min_le_left _ _) (half_lt_self hr_pos))
+  have hs_mem : ∀ s : Set.Ico (0 : ℝ) ε, oph.symm (s.val, 0) ∈ M ∩ W_open := fun s ↦ by
     have hT := hs_T s
-    have hright : Ψ (oph.symm (s.1, 0)) = (s.1, 0) := hcoe ▸ oph.right_inv hT.1
-    have hfst : (oph.symm (s.1, 0)).1 = s.1 := congrArg Prod.fst hright
-    have hltε : (oph.symm (s.1, 0)).1 < ε := by rw [hfst]; exact s.2.2
-    exact ⟨⟨⟨by rw [hfst]; exact s.2.1,
-      by rw [hfst]; exact s.2.2.le.trans ((min_le_right _ _).trans (by norm_num))⟩,
+    have hright : Ψ (oph.symm (s.val, 0)) = (s.val, 0) := hcoe ▸ oph.right_inv hT.1
+    have hfst : (oph.symm (s.val, 0)).1 = s.val := congrArg Prod.fst hright
+    have hltε : (oph.symm (s.val, 0)).1 < ε := by rw [hfst]; exact s.property.2
+    exact ⟨⟨⟨by rw [hfst]; exact s.property.1,
+      by rw [hfst]; exact s.property.2.le.trans ((min_le_right _ _).trans (by norm_num))⟩,
       congrArg Prod.snd hright⟩, ⟨oph.map_target hT.1, hT.2⟩, hltε⟩
   let e : Set.Ico (0 : ℝ) ε ≃ₜ ↥(M ∩ W_open) :=
-    { toFun := fun s ↦ ⟨oph.symm (s.1, 0), hs_mem s⟩
-      invFun := fun y ↦ ⟨y.1.1, ⟨y.2.1.1.1, y.2.2.2⟩⟩
+    { toFun := fun s ↦ ⟨oph.symm (s.val, 0), hs_mem s⟩
+      invFun := fun y ↦ ⟨y.val.1, ⟨y.property.1.1.1, y.property.2.2⟩⟩
       left_inv := fun s ↦ Subtype.ext (congrArg Prod.fst (hcoe ▸ oph.right_inv (hs_T s).1))
       right_inv := fun y ↦ Subtype.ext <| by
-        have hΨy : oph y.1 = (y.1.1, 0) := by rw [hcoe]; simp [Ψ, F, y.2.1.2]
-        change oph.symm (y.1.1, 0) = y.1
-        rw [← hΨy]; exact oph.left_inv y.2.2.1.1
+        have hΨy : oph y.val = (y.val.1, 0) := by rw [hcoe]; simp [Ψ, F, y.property.1.2]
+        change oph.symm (y.val.1, 0) = y.val
+        rw [← hΨy]; exact oph.left_inv y.property.2.1.1
       continuous_toFun := Continuous.subtype_mk
         (oph.continuousOn_symm.comp_continuous
-          (continuous_subtype_val.prodMk continuous_const) fun s ↦ (hs_T s).1) _
-      continuous_invFun := Continuous.subtype_mk (continuous_fst.comp continuous_subtype_val) _ }
+          (continuous_subtypeVal.prodMk continuous_const) fun s ↦ (hs_T s).1) _
+      continuous_invFun := Continuous.subtype_mk (continuous_fst.comp continuous_subtypeVal) _ }
   refine ⟨W_open, hW_open, fun _ hy ↦ hy.1.2, ⟨⟨hmem_src, hz_pre⟩, hε⟩, ε, hε, e, ?_⟩
   change oph.symm (0, 0) = (0, baseFlat S)
   rw [← hΨ0, ← hcoe]; exact oph.left_inv hmem_src
@@ -923,29 +931,29 @@ private lemma exists_interior_chart_of_surjective {S : ℕ}
     ContinuousOn.isOpen_inter_preimage
       (oph.continuousOn_symm.comp hf_line_cont.continuousOn fun _ hs ↦ hs)
       (oph.open_target.preimage hf_line_cont) hW_open
-  have hs_mem : ∀ s : V, oph.symm (s.1, 0) ∈ M ∩ W_open := fun s ↦ by
-    have hright : Ψ (oph.symm (s.1, 0)) = (s.1, 0) := hcoe ▸ oph.right_inv s.2.1
-    exact ⟨⟨⟨s.2.2.2.1.le, s.2.2.2.2.le⟩, congrArg Prod.snd hright⟩, s.2.2⟩
-  have hy_mem : ∀ y : ↥(M ∩ W_open), ℓ (y.1 - p₀) ∈ V := fun y ↦ by
-    have hΨy : oph y.1 = (ℓ (y.1 - p₀), 0) := by rw [hcoe]; simp [Ψ, F, y.2.1.2]
-    have htgt : (ℓ (y.1 - p₀), (0 : FlatVec S)) ∈ oph.target := by
-      rw [← hΨy]; exact oph.map_source y.2.2.1.1
+  have hs_mem : ∀ s : V, oph.symm (s.val, 0) ∈ M ∩ W_open := fun s ↦ by
+    have hright : Ψ (oph.symm (s.val, 0)) = (s.val, 0) := hcoe ▸ oph.right_inv s.property.1
+    exact ⟨⟨⟨s.property.2.2.1.le, s.property.2.2.2.le⟩, congrArg Prod.snd hright⟩, s.property.2⟩
+  have hy_mem : ∀ y : ↥(M ∩ W_open), ℓ (y.val - p₀) ∈ V := fun y ↦ by
+    have hΨy : oph y.val = (ℓ (y.val - p₀), 0) := by rw [hcoe]; simp [Ψ, F, y.property.1.2]
+    have htgt : (ℓ (y.val - p₀), (0 : FlatVec S)) ∈ oph.target := by
+      rw [← hΨy]; exact oph.map_source y.property.2.1.1
     refine ⟨htgt, ?_⟩
-    change oph.symm (ℓ (y.1 - p₀), 0) ∈ W_open
-    rw [← hΨy, oph.left_inv y.2.2.1.1]; exact y.2.2
+    change oph.symm (ℓ (y.val - p₀), 0) ∈ W_open
+    rw [← hΨy, oph.left_inv y.property.2.1.1]; exact y.property.2
   let e : V ≃ₜ ↥(M ∩ W_open) :=
-    { toFun := fun s ↦ ⟨oph.symm (s.1, 0), hs_mem s⟩
-      invFun := fun y ↦ ⟨ℓ (y.1 - p₀), hy_mem y⟩
-      left_inv := fun s ↦ Subtype.ext (congrArg Prod.fst (hcoe ▸ oph.right_inv s.2.1))
+    { toFun := fun s ↦ ⟨oph.symm (s.val, 0), hs_mem s⟩
+      invFun := fun y ↦ ⟨ℓ (y.val - p₀), hy_mem y⟩
+      left_inv := fun s ↦ Subtype.ext (congrArg Prod.fst (hcoe ▸ oph.right_inv s.property.1))
       right_inv := fun y ↦ Subtype.ext <| by
-        have hΨy : oph y.1 = (ℓ (y.1 - p₀), 0) := by rw [hcoe]; simp [Ψ, F, y.2.1.2]
-        change oph.symm (ℓ (y.1 - p₀), 0) = y.1
-        rw [← hΨy]; exact oph.left_inv y.2.2.1.1
+        have hΨy : oph y.val = (ℓ (y.val - p₀), 0) := by rw [hcoe]; simp [Ψ, F, y.property.1.2]
+        change oph.symm (ℓ (y.val - p₀), 0) = y.val
+        rw [← hΨy]; exact oph.left_inv y.property.2.1.1
       continuous_toFun := Continuous.subtype_mk
         (oph.continuousOn_symm.comp_continuous
-          (continuous_subtype_val.prodMk continuous_const) fun s ↦ s.2.1) _
+          (continuous_subtypeVal.prodMk continuous_const) fun s ↦ s.property.1) _
       continuous_invFun := Continuous.subtype_mk
-        (by fun_prop : Continuous fun y : ↥(M ∩ W_open) ↦ ℓ (y.1 - p₀)) hy_mem }
+        (by fun_prop : Continuous fun y : ↥(M ∩ W_open) ↦ ℓ (y.val - p₀)) hy_mem }
   exact ⟨W_open, hW_open, fun _ hy ↦ hy.1.2, ⟨⟨hmem_src, hp_pre⟩, ht0, ht1⟩, V, hV_open, ⟨e⟩⟩
 
 private lemma free_finite_quotient_t2_and_injOn {G α : Type*} [Group G] [Finite G]
@@ -1027,31 +1035,31 @@ is open and injective on `{x : M | x.1 ∈ W_open}`. -/
 private noncomputable def chartToQuotient {E I : Type*} [TopologicalSpace E] [TopologicalSpace I]
     {M W_open : Set E} (hW_open : IsOpen W_open) {sRel : Setoid M}
     (hπ_open : IsOpenMap (Quotient.mk sRel))
-    (hinj : Set.InjOn (Quotient.mk sRel) {x : M | x.1 ∈ W_open})
+    (hinj : Set.InjOn (Quotient.mk sRel) {x : M | x.val ∈ W_open})
     (e_M : I ≃ₜ ↥(M ∩ W_open)) :
-    I ≃ₜ ↥(Quotient.mk sRel '' {x : M | x.1 ∈ W_open}) := by
-  let S_M : Set M := {x : M | x.1 ∈ W_open}
-  have hSM_open : IsOpen S_M := hW_open.preimage continuous_subtype_val
+    I ≃ₜ ↥(Quotient.mk sRel '' {x : M | x.val ∈ W_open}) := by
+  let S_M : Set M := {x : M | x.val ∈ W_open}
+  have hSM_open : IsOpen S_M := hW_open.preimage continuous_subtypeVal
   let hsub_homeo : ↥(M ∩ W_open) ≃ₜ S_M :=
-    { toFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, y.2.2⟩
-      invFun := fun x ↦ ⟨x.1.1, x.1.2, x.2⟩
+    { toFun := fun y ↦ ⟨⟨y.val, y.property.1⟩, y.property.2⟩
+      invFun := fun x ↦ ⟨x.val.val, x.val.property, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun := Continuous.subtype_mk
-        (Continuous.subtype_mk continuous_subtype_val _) _
+        (Continuous.subtype_mk continuous_subtypeVal _) _
       continuous_invFun := Continuous.subtype_mk
-        (continuous_subtype_val.comp continuous_subtype_val) _ }
-  let g : I → M := fun i ↦ (hsub_homeo (e_M i)).1
-  have hg_mem : ∀ i : I, g i ∈ S_M := fun i ↦ (hsub_homeo (e_M i)).2
+        (continuous_subtypeVal.comp continuous_subtypeVal) _ }
+  let g : I → M := fun i ↦ (hsub_homeo (e_M i)).val
+  have hg_mem : ∀ i : I, g i ∈ S_M := fun i ↦ (hsub_homeo (e_M i)).property
   let f : I → ↥(Quotient.mk sRel '' S_M) := fun i ↦ ⟨Quotient.mk sRel (g i), g i, hg_mem i, rfl⟩
   have hf_bij : Function.Bijective f := by
     refine ⟨fun i₁ i₂ hEq ↦ ?_, fun ⟨_, x, hxS, rfl⟩ ↦ ?_⟩
     · have hg_eq : g i₁ = g i₂ := hinj (hg_mem i₁) (hg_mem i₂) (congrArg Subtype.val hEq)
-      have hval : (e_M i₁).1 = (e_M i₂).1 := congrArg (Subtype.val : M → E) hg_eq
+      have hval : (e_M i₁).val = (e_M i₂).val := congrArg (Subtype.val : M → E) hg_eq
       exact e_M.injective (Subtype.ext hval)
-    · let i := e_M.symm ⟨x.1, x.2, hxS⟩
-      have hval : (e_M i).1 = x.1 :=
-        congrArg (Subtype.val : ↥(M ∩ W_open) → E) (e_M.apply_symm_apply ⟨x.1, x.2, hxS⟩)
+    · let i := e_M.symm ⟨x.val, x.property, hxS⟩
+      have hval : (e_M i).val = x.val :=
+        congrArg (Subtype.val : ↥(M ∩ W_open) → E) (e_M.apply_symm_apply ⟨x.val, x.property, hxS⟩)
       have hgx : g i = x := Subtype.ext hval
       exact ⟨i, Subtype.ext (congrArg (Quotient.mk sRel) hgx)⟩
   let e_eq : I ≃ ↥(Quotient.mk sRel '' S_M) := Equiv.ofBijective f hf_bij
@@ -1059,7 +1067,7 @@ private noncomputable def chartToQuotient {E I : Type*} [TopologicalSpace E] [To
     rw [isOpen_induced_iff]
     let V_M : Set M := Subtype.val '' (hsub_homeo '' (e_M '' V))
     have hVM_open : IsOpen V_M :=
-      hSM_open.isOpenMap_subtype_val _ (hsub_homeo.isOpenMap _ (e_M.isOpenMap V hV))
+      hSM_open.isOpenMap_subtypeVal _ (hsub_homeo.isOpenMap _ (e_M.isOpenMap V hV))
     refine ⟨Quotient.mk sRel '' V_M, hπ_open V_M hVM_open, ?_⟩
     ext ⟨_, x, hxS, rfl⟩
     simp only [Set.mem_preimage, Set.mem_image, V_M]
@@ -1074,7 +1082,7 @@ private noncomputable def chartToQuotient {E I : Type*} [TopologicalSpace E] [To
   exact
     { toEquiv := e_eq
       continuous_toFun := Continuous.subtype_mk
-        (continuous_quot_mk.comp (continuous_subtype_val.comp
+        (continuous_quot_mk.comp (continuous_subtypeVal.comp
           (hsub_homeo.continuous.comp e_M.continuous))) _
       continuous_invFun := continuous_def.mpr fun V hV ↦ by
         change IsOpen (e_eq.symm ⁻¹' V)
@@ -1084,6 +1092,85 @@ private noncomputable def chartToQuotient {E I : Type*} [TopologicalSpace E] [To
             fun ⟨z, hz, hzy⟩ ↦ by
               rw [← hzy]; change e_eq.symm (e_eq z) ∈ V; rwa [e_eq.symm_apply_apply]⟩
         rw [heq]; exact hf_open V hV }
+
+private lemma exists_chart_of_open_homeomorph {X : Type*} [TopologicalSpace X]
+    {U : Set X} {W : Set (EuclideanHalfSpace 1)} (hU : IsOpen U) (hW : IsOpen W)
+    (e : U ≃ₜ W) (x₀ : U) : ∃ c : OpenPartialHomeomorph X (EuclideanHalfSpace 1),
+      x₀.val ∈ c.source ∧ c x₀.val = (e x₀).val := by
+  let _ : Nonempty U := ⟨x₀⟩; let _ : Nonempty W := ⟨e x₀⟩
+  let iU := hU.isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph Subtype.val
+  let iW := hW.isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph Subtype.val
+  have hl : iU.symm x₀.val = x₀ := by simpa [iU] using iU.left_inv (Set.mem_univ x₀)
+  exact ⟨(iU.symm.trans e.toOpenPartialHomeomorph).trans iW, by simp [iU, iW], by simp [iU, iW, hl]⟩
+
+private lemma even_ncard_of_open_halfLine_charts {X : Type*} [TopologicalSpace X]
+    [CompactSpace X] [T2Space X] {B : Set X}
+    (hB : ∀ x ∈ B, ∃ N : Set X, IsOpen N ∧ x ∈ N ∧ ∃ (ε : ℝ) (hε : 0 < ε)
+      (e : Set.Ico (0 : ℝ) ε ≃ₜ N), (e ⟨0, Set.left_mem_Ico.mpr hε⟩ : X) = x)
+    (hX : ∀ x ∉ B, ∃ N : Set X, IsOpen N ∧ x ∈ N ∧ ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N)) :
+    Even B.ncard := by
+  have htoE : Continuous (fun t : ℝ ↦ (WithLp.toLp 2 (fun _ : Fin 1 ↦ t))) :=
+    (PiLp.continuous_toLp 2 _).comp (continuous_pi fun _ ↦ continuous_id)
+  have hproj : Continuous (fun y : EuclideanHalfSpace 1 ↦ y.val 0) :=
+    (EuclideanSpace.proj 0).continuous.comp continuous_subtypeVal
+  have hc : ∀ x : X, ∃ c : OpenPartialHomeomorph X (EuclideanHalfSpace 1),
+      x ∈ c.source ∧ ((c x).val 0 = 0 ↔ x ∈ B) := fun x ↦ by
+    by_cases hxB : x ∈ B
+    · obtain ⟨N, hN, hxN, ε, hε, eN, he0⟩ := hB x hxB
+      let W : Set (EuclideanHalfSpace 1) := { y | y.val 0 < ε }
+      let eIco : Set.Ico (0 : ℝ) ε ≃ₜ W :=
+        ⟨⟨fun t ↦ ⟨⟨WithLp.toLp 2 (fun _ ↦ t.val), t.property.1⟩, t.property.2⟩,
+          fun y ↦ ⟨y.val.val 0, y.val.property, y.property⟩, fun _ ↦ rfl,
+          fun y ↦ Subtype.ext (Subtype.ext (PiLp.ext fun i ↦ by fin_cases i; rfl))⟩,
+          ((htoE.comp continuous_subtypeVal).subtype_mk _).subtype_mk _,
+          (hproj.comp continuous_subtypeVal).subtype_mk _⟩
+      obtain ⟨c, hxc, hcval⟩ := exists_chart_of_open_homeomorph hN
+        (isOpen_lt hproj continuous_const) (eN.symm.trans eIco) ⟨x, hxN⟩
+      have hsymm : eN.symm ⟨x, hxN⟩ = ⟨0, Set.left_mem_Ico.mpr hε⟩ :=
+        eN.injective (by simpa [Subtype.ext_iff] using he0.symm)
+      refine ⟨c, hxc, iff_of_true ?_ hxB⟩
+      rw [hcval]; change (eIco (eN.symm ⟨x, hxN⟩)).val.val 0 = 0; rw [hsymm]; rfl
+    · obtain ⟨N, hN, hxN, V, hV, ⟨eN⟩⟩ := hX x hxB
+      let t₀ : ℝ := (eN.symm ⟨x, hxN⟩).val
+      obtain ⟨r, hr_pos, hr_sub⟩ := Metric.isOpen_iff.mp hV t₀ (eN.symm ⟨x, hxN⟩).property
+      have hIoo : Set.Ioo (t₀ - r) (t₀ + r) ⊆ V := by simpa [Real.ball_eq_Ioo] using hr_sub
+      let S : Set N := { u : N | (eN.symm u).val ∈ Set.Ioo (t₀ - r) (t₀ + r) }
+      let U : Set X := Subtype.val '' S
+      have hU : IsOpen U := hN.isOpenMap_subtypeVal S
+        (isOpen_Ioo.preimage (continuous_subtypeVal.comp eN.symm.continuous))
+      have hxU : x ∈ U := ⟨⟨x, hxN⟩, ⟨by linarith, by linarith⟩, rfl⟩
+      let W : Set (EuclideanHalfSpace 1) := { y | 0 < y.val 0 ∧ y.val 0 < 2 * r }
+      have hs : ∀ u : U, u.val ∈ N := fun ⟨_, y, _, hy⟩ ↦ hy ▸ y.property
+      have hm : ∀ u : U, (eN.symm ⟨u.val, hs u⟩).val ∈ Set.Ioo (t₀ - r) (t₀ + r) :=
+        fun ⟨_, y, hyS, hy⟩ ↦ by rwa [show (⟨_, _⟩ : N) = y from Subtype.ext hy.symm]
+      let eUW : U ≃ₜ W :=
+        ⟨⟨fun u ↦ ⟨⟨WithLp.toLp 2 (fun _ ↦ (eN.symm ⟨u.val, hs u⟩).val - (t₀ - r)),
+            by linarith [(hm u).1]⟩, ⟨by linarith [(hm u).1], by linarith [(hm u).2]⟩⟩,
+          fun y ↦ let v : V := ⟨y.val.val 0 + (t₀ - r),
+              hIoo ⟨by linarith [y.property.1], by linarith [y.property.2]⟩⟩
+            ⟨(eN v).val, ⟨eN v, by
+              simp only [S, Set.mem_ofPred_eq, Homeomorph.symm_apply_apply]
+              exact ⟨by linarith [y.property.1], by linarith [y.property.2]⟩, rfl⟩⟩,
+          fun u ↦ Subtype.ext <| by
+            have harg : (⟨(eN.symm ⟨u.val, hs u⟩).val - (t₀ - r) + (t₀ - r),
+                hIoo ⟨by linarith [(hm u).1], by linarith [(hm u).2]⟩⟩ : V) =
+                eN.symm ⟨u.val, hs u⟩ := Subtype.ext (by ring)
+            change (eN _).val = u.val; rw [harg, Homeomorph.apply_symm_apply],
+          fun y ↦ Subtype.ext <| Subtype.ext <| PiLp.ext fun i ↦ by
+            fin_cases i; change (eN.symm (eN ⟨y.val.val 0 + (t₀ - r), _⟩)).val - (t₀ - r) = _
+            rw [Homeomorph.symm_apply_apply]; simp [Fin.zero_eta]⟩,
+          ((htoE.comp ((continuous_subtypeVal.comp (eN.symm.continuous.comp
+            (continuous_subtypeVal.subtype_mk hs))).sub continuous_const)).subtype_mk
+            (fun u ↦ sub_nonneg.mpr (hm u).1.le)).subtype_mk _,
+          (continuous_subtypeVal.comp (eN.continuous.comp (((hproj.comp
+            continuous_subtypeVal).add continuous_const).subtype_mk _))).subtype_mk _⟩
+      obtain ⟨c, hxc, hcval⟩ := exists_chart_of_open_homeomorph hU
+        ((isOpen_lt continuous_const hproj).inter (isOpen_lt hproj continuous_const)) eUW ⟨x, hxU⟩
+      exact ⟨c, hxc, iff_of_false (by rw [hcval]; change t₀ - (t₀ - r) ≠ 0; linarith) hxB⟩
+  choose c hxc hcB using hc
+  let _ : ChartedSpace (EuclideanHalfSpace 1) X := ⟨Set.range c, c, hxc, Set.mem_range_self⟩
+  exact (Set.ext fun x ↦ (TauCeti.ModelWithCorners.mem_boundary_euclideanHalfSpace_one_iff
+    (hxc x)).trans (hcB x)) ▸ TauCeti.ModelWithCorners.even_ncard_boundary_euclideanHalfSpace_one
 
 end InternalHelpers
 
@@ -1096,13 +1183,13 @@ for any $S \in \mathbb{N}$ and any family of continuous real-valued maps
 `ε : Fin S → Multiplicative (ZMod 2)` and every nonempty `A : Finset (Fin S)`, there exists
 `x : ∀ j : Fin S, AntipodalSphere (2 ^ j.1 + 1)` such that `G x A = 0` for all nonempty `A`. -/
 theorem exists_zero_of_zmod2_equivariant_prod_sphere {S : ℕ}
-    (G : (∀ j : Fin S, AntipodalSphere (2 ^ j.1 + 1)) → Finset (Fin S) → ℝ)
+    (G : (∀ j : Fin S, AntipodalSphere (2 ^ j.val + 1)) → Finset (Fin S) → ℝ)
     (hcont : ∀ A : Finset (Fin S), A.Nonempty → Continuous (fun x ↦ G x A))
     (hequiv : ∀ (ε : Fin S → Multiplicative (ZMod 2))
-      (x : ∀ j : Fin S, AntipodalSphere (2 ^ j.1 + 1)) (A : Finset (Fin S)),
+      (x : ∀ j : Fin S, AntipodalSphere (2 ^ j.val + 1)) (A : Finset (Fin S)),
       A.Nonempty →
         G (fun j ↦ ε j • x j) A = (∏ j ∈ A, zmod2Sign (ε j)) * G x A) :
-    ∃ x : ∀ j : Fin S, AntipodalSphere (2 ^ j.1 + 1),
+    ∃ x : ∀ j : Fin S, AntipodalSphere (2 ^ j.val + 1),
       ∀ A : Finset (Fin S), A.Nonempty → G x A = 0 := by
   classical
   rcases Nat.eq_zero_or_pos S with rfl | hS_pos
@@ -1110,15 +1197,16 @@ theorem exists_zero_of_zmod2_equivariant_prod_sphere {S : ℕ}
   by_contra hno_zero; push Not at hno_zero
   let _ : Nonempty (EqIdx S) := ⟨⟨⟨0, hS_pos⟩, ⟨0, by positivity⟩⟩⟩
   let normSum : sphereProdSet S → ℝ := fun v ↦
-    ∑ p : EqIdx S, |G (toProdSphere v.1 v.2) (subsetAt p)|
+    ∑ p : EqIdx S, |G (toProdSphere v.val v.property) (subsetAt p)|
   have hnorm_cont : Continuous normSum :=
     continuous_sum_finset Finset.univ fun p _ ↦
       ((hcont (subsetAt p) (subsetAt_nonempty p)).comp continuous_toProdSphere).abs
   have hnorm_pos : ∀ v : sphereProdSet S, 0 < normSum v := fun v ↦ by
-    obtain ⟨A, hA_ne, hGA⟩ := hno_zero (toProdSphere v.1 v.2)
+    obtain ⟨A, hA_ne, hGA⟩ := hno_zero (toProdSphere v.val v.property)
     obtain ⟨p, rfl⟩ := exists_eqIdx_subsetAt_eq hA_ne
     exact lt_of_lt_of_le (abs_pos.mpr hGA)
-      (Finset.single_le_sum (f := fun p' : EqIdx S ↦ |G (toProdSphere v.1 v.2) (subsetAt p')|)
+      (Finset.single_le_sum (f :=
+          fun p' : EqIdx S ↦ |G (toProdSphere v.val v.property) (subsetAt p')|)
         (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ p))
   have _ : CompactSpace (sphereProdSet S) :=
     isCompact_iff_compactSpace.mp (isCompact_sphereProdSet S)
@@ -1131,14 +1219,15 @@ theorem exists_zero_of_zmod2_equivariant_prod_sphere {S : ℕ}
   have hex_poly : ∀ p : EqIdx S, ∃ qp : MvPolynomial (FlatIdx S) ℝ,
       (∀ (ε : Fin S → Multiplicative (ZMod 2)) (v : FlatVec S),
         eval (smulFlat ε v) qp = (∏ j ∈ subsetAt p, zmod2Sign (ε j)) * eval v qp) ∧
-      (∀ v : sphereProdSet S, |eval v.1 qp - G (toProdSphere v.1 v.2) (subsetAt p)| < δ) :=
+      (∀ v : sphereProdSet S, |eval v.val qp -
+          G (toProdSphere v.val v.property) (subsetAt p)| < δ) :=
     fun p ↦ exists_equivariant_mvPolynomial_near (subsetAt p)
-      (fun v ↦ G (toProdSphere v.1 v.2) (subsetAt p))
+      (fun v ↦ G (toProdSphere v.val v.property) (subsetAt p))
       ((hcont (subsetAt p) (subsetAt_nonempty p)).comp continuous_toProdSphere)
       (fun ε v ↦ by
-        change G (toProdSphere (smulFlat ε v.1) _) (subsetAt p) = _
-        rw [toProdSphere_smulFlat ε v.2]
-        exact hequiv ε (toProdSphere v.1 v.2) (subsetAt p) (subsetAt_nonempty p))
+        change G (toProdSphere (smulFlat ε v.val) _) (subsetAt p) = _
+        rw [toProdSphere_smulFlat ε v.property]
+        exact hequiv ε (toProdSphere v.val v.property) (subsetAt p) (subsetAt_nonempty p))
       (by positivity)
   choose q hq_equiv hq_near using hex_poly
   have hq_no_zero : ∀ v ∈ sphereProdSet S, ¬ (∀ p : EqIdx S, eval v (q p) = 0) := by
@@ -1169,7 +1258,7 @@ theorem exists_zero_of_zmod2_equivariant_prod_sphere {S : ℕ}
       have ht_prod : 0 ≤ t * (1 - t) ∧ t * (1 - t) ≤ 1 / 4 :=
         ⟨mul_nonneg ht.1 (sub_nonneg.mpr ht.2), by nlinarith [sq_nonneg (t - 1 / 2)]⟩
       have hsq_le : (v ⟨j, c⟩) ^ 2 ≤ 4 :=
-        (Finset.single_le_sum (f := fun c' : Fin (2 ^ j.1 + 1) ↦ (v ⟨j, c'⟩) ^ 2)
+        (Finset.single_le_sum (f := fun c' : Fin (2 ^ j.val + 1) ↦ (v ⟨j, c'⟩) ^ 2)
           (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ c)).trans (by nlinarith)
       exact abs_le.mp (by nlinarith [abs_nonneg (v ⟨j, c⟩), sq_abs (v ⟨j, c⟩)])
     exact (isCompact_Icc.prod (isCompact_univ_pi fun _ ↦ isCompact_Icc)).of_isClosed_subset
@@ -1194,19 +1283,19 @@ theorem exists_zero_of_zmod2_equivariant_prod_sphere {S : ℕ}
      fun ⟨ε, hEq⟩ ↦ hEq ▸ ⟨⟨le_rfl, zero_le_one⟩,
        (homotopySys_smulFlat hq_equiv param ε 0 (baseFlat S)).mpr hF0_base⟩⟩
   let instActM : MulAction (Fin S → Multiplicative (ZMod 2)) M :=
-    { smul := fun ε x ↦ ⟨(x.1.1, smulFlat ε x.1.2),
-        ⟨x.2.1, (homotopySys_smulFlat hq_equiv param ε x.1.1 x.1.2).mpr x.2.2⟩⟩
-      one_smul := fun x ↦ Subtype.ext (Prod.ext rfl (smulFlat_one x.1.2))
-      mul_smul := fun ε₁ ε₂ x ↦ Subtype.ext (Prod.ext rfl (smulFlat_mul ε₁ ε₂ x.1.2)) }
+    { smul := fun ε x ↦ ⟨(x.val.1, smulFlat ε x.val.2),
+        ⟨x.property.1, (homotopySys_smulFlat hq_equiv param ε x.val.1 x.val.2).mpr x.property.2⟩⟩
+      one_smul := fun x ↦ Subtype.ext (Prod.ext rfl (smulFlat_one x.val.2))
+      mul_smul := fun ε₁ ε₂ x ↦ Subtype.ext (Prod.ext rfl (smulFlat_mul ε₁ ε₂ x.val.2)) }
   let _ := instActM
   have _ : ContinuousConstSMul (Fin S → Multiplicative (ZMod 2)) M :=
-    ⟨fun ε ↦ Continuous.subtype_mk ((continuous_fst.comp continuous_subtype_val).prodMk
-      ((continuous_smulFlat ε).comp (continuous_snd.comp continuous_subtype_val))) _⟩
+    ⟨fun ε ↦ Continuous.subtype_mk ((continuous_fst.comp continuous_subtypeVal).prodMk
+      ((continuous_smulFlat ε).comp (continuous_snd.comp continuous_subtypeVal))) _⟩
   have hfreeM : ∀ (ε : Fin S → Multiplicative (ZMod 2)) (x : M), ε • x = x → ε = 1 := by
     intro ε ⟨⟨t, v⟩, ht, hF⟩ hEq
     have hv_eq : smulFlat ε v = v := congrArg Prod.snd (congrArg Subtype.val hEq)
     ext j
-    have hsum_pos : 0 < ∑ c : Fin (2 ^ j.1 + 1), (v ⟨j, c⟩) ^ 2 := by
+    have hsum_pos : 0 < ∑ c : Fin (2 ^ j.val + 1), (v ⟨j, c⟩) ^ 2 := by
       have h0 := congrFun hF ⟨j, 0⟩
       simp only [homotopySys, Fin.cases_zero, Pi.zero_apply] at h0
       have habs := abs_lt.mp (hparam_r j)
@@ -1227,8 +1316,9 @@ theorem exists_zero_of_zmod2_equivariant_prod_sphere {S : ℕ}
   let z₀ : M := ⟨(0, baseFlat S), ⟨⟨le_rfl, zero_le_one⟩, hF0_base⟩⟩
   let q₀ : Q := Quotient.mk sRel z₀
   let B : Set Q := {q₀}
-  have hB_chart : ∀ q_pt ∈ B, ∃ N ∈ 𝓝 q_pt, ∃ (ε : ℝ) (hε : 0 < ε) (e : Set.Ico (0 : ℝ) ε ≃ₜ N),
-      (e ⟨0, Set.left_mem_Ico.mpr hε⟩ : Q) = q_pt := by
+  have hB_chart : ∀ q_pt ∈ B, ∃ N : Set Q, IsOpen N ∧ q_pt ∈ N ∧
+      ∃ (ε : ℝ) (hε : 0 < ε) (e : Set.Ico (0 : ℝ) ε ≃ₜ N),
+        (e ⟨0, Set.left_mem_Ico.mpr hε⟩ : Q) = q_pt := by
     intro q_pt hq_pt; rw [Set.mem_singleton_iff] at hq_pt; subst hq_pt
     obtain ⟨U_q, hU_q_open, hz₀_Uq, hinj_Uq⟩ := hinjQ z₀
     obtain ⟨W_pre, hW_pre, hW_pre_eq⟩ := isOpen_induced_iff.mp hU_q_open
@@ -1236,42 +1326,43 @@ theorem exists_zero_of_zmod2_equivariant_prod_sphere {S : ℕ}
       change z₀ ∈ Subtype.val ⁻¹' W_pre; rwa [hW_pre_eq]
     obtain ⟨W_open, hW_open, hW_sub, hz₀_W, ε, hε, e_M, he_M0⟩ :=
       exists_boundary_chart_at_baseFlat q param hW_pre hz₀_pre hF0_base
-    have hinj_W : Set.InjOn (Quotient.mk sRel) {x : M | x.1 ∈ W_open} :=
+    have hinj_W : Set.InjOn (Quotient.mk sRel) {x : M | x.val ∈ W_open} :=
       hinj_Uq.mono fun x hx ↦ by
         have : x ∈ Subtype.val ⁻¹' W_pre := hW_sub hx; rwa [← hW_pre_eq]
-    let N : Set Q := Quotient.mk sRel '' {x : M | x.1 ∈ W_open}
-    have hN_open : IsOpen N := hπ_open _ (hW_open.preimage continuous_subtype_val)
+    let N : Set Q := Quotient.mk sRel '' {x : M | x.val ∈ W_open}
+    have hN_open : IsOpen N := hπ_open _ (hW_open.preimage continuous_subtypeVal)
     let e_N : Set.Ico (0 : ℝ) ε ≃ₜ N := chartToQuotient hW_open hπ_open hinj_W e_M
     have he0_eq : (e_N ⟨0, Set.left_mem_Ico.mpr hε⟩ : Q) = q₀ := by
-      change Quotient.mk sRel ⟨(e_M ⟨0, Set.left_mem_Ico.mpr hε⟩).1, _⟩ = Quotient.mk sRel z₀
+      change Quotient.mk sRel ⟨(e_M ⟨0, Set.left_mem_Ico.mpr hε⟩).val, _⟩ = Quotient.mk sRel z₀
       exact congrArg (Quotient.mk sRel) (Subtype.ext he_M0)
-    exact ⟨N, hN_open.mem_nhds ⟨z₀, hz₀_W, rfl⟩, ε, hε, e_N, he0_eq⟩
-  have hQ_int_chart : ∀ q_pt ∉ B, ∃ N ∈ 𝓝 q_pt, ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
+    exact ⟨N, hN_open, ⟨z₀, hz₀_W, rfl⟩, ε, hε, e_N, he0_eq⟩
+  have hQ_int_chart : ∀ q_pt ∉ B, ∃ N : Set Q, IsOpen N ∧ q_pt ∈ N ∧
+      ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
     intro q_pt hq_notB
     obtain ⟨x_pt, rfl⟩ := Quotient.exists_rep q_pt
-    have ht0 : 0 < x_pt.1.1 := by
-      rcases eq_or_lt_of_le x_pt.2.1.1 with ht_eq | ht_pos
+    have ht0 : 0 < x_pt.val.1 := by
+      rcases eq_or_lt_of_le x_pt.property.1.1 with ht_eq | ht_pos
       · exfalso; apply hq_notB; rw [Set.mem_singleton_iff]
-        have hx_eq0 : x_pt.1 = (0, x_pt.1.2) := Prod.ext ht_eq.symm rfl
-        obtain ⟨ε, hε_eq⟩ := (hM_zero_iff x_pt.1.2).mp (hx_eq0 ▸ x_pt.2)
+        have hx_eq0 : x_pt.val = (0, x_pt.val.2) := Prod.ext ht_eq.symm rfl
+        obtain ⟨ε, hε_eq⟩ := (hM_zero_iff x_pt.val.2).mp (hx_eq0 ▸ x_pt.property)
         exact Quotient.sound ⟨ε, Subtype.ext (Prod.ext ht_eq hε_eq.symm)⟩
       · exact ht_pos
-    have ht1 : x_pt.1.1 < 1 := lt_of_le_of_ne x_pt.2.1.2 (hM_not_one x_pt.1 x_pt.2)
+    have ht1 : x_pt.val.1 < 1 :=
+        lt_of_le_of_ne x_pt.property.1.2 (hM_not_one x_pt.val x_pt.property)
     obtain ⟨U_q, hU_q_open, hx_Uq, hinj_Uq⟩ := hinjQ x_pt
     obtain ⟨W_pre, hW_pre, hW_pre_eq⟩ := isOpen_induced_iff.mp hU_q_open
-    have hx_pre : x_pt.1 ∈ W_pre := by change x_pt ∈ Subtype.val ⁻¹' W_pre; rwa [hW_pre_eq]
+    have hx_pre : x_pt.val ∈ W_pre := by change x_pt ∈ Subtype.val ⁻¹' W_pre; rwa [hW_pre_eq]
     obtain ⟨W_open, hW_open, hW_sub, hx_W, V, hV_open, ⟨e_M⟩⟩ :=
-      exists_interior_chart_of_surjective q param hW_pre hx_pre x_pt.2 ht0 ht1
-        (hparam_reg x_pt.1.1 x_pt.1.2 ht0 ht1 x_pt.2.2)
-    have hinj_W : Set.InjOn (Quotient.mk sRel) {x : M | x.1 ∈ W_open} :=
+      exists_interior_chart_of_surjective q param hW_pre hx_pre x_pt.property ht0 ht1
+        (hparam_reg x_pt.val.1 x_pt.val.2 ht0 ht1 x_pt.property.2)
+    have hinj_W : Set.InjOn (Quotient.mk sRel) {x : M | x.val ∈ W_open} :=
       hinj_Uq.mono fun x hx ↦ by
         have : x ∈ Subtype.val ⁻¹' W_pre := hW_sub hx; rwa [← hW_pre_eq]
-    let N : Set Q := Quotient.mk sRel '' {x : M | x.1 ∈ W_open}
-    have hN_open : IsOpen N := hπ_open _ (hW_open.preimage continuous_subtype_val)
-    exact ⟨N, hN_open.mem_nhds ⟨x_pt, hx_W, rfl⟩, V, hV_open,
+    let N : Set Q := Quotient.mk sRel '' {x : M | x.val ∈ W_open}
+    have hN_open : IsOpen N := hπ_open _ (hW_open.preimage continuous_subtypeVal)
+    exact ⟨N, hN_open, ⟨x_pt, hx_W, rfl⟩, V, hV_open,
       ⟨chartToQuotient hW_open hπ_open hinj_W e_M⟩⟩
-  have heven : Even B.ncard :=
-    TauCeti.even_ncard_of_forall_exists_homeomorph_Ico (Module.finrank_self ℝ) hB_chart hQ_int_chart
+  have heven : Even B.ncard := even_ncard_of_open_halfLine_charts hB_chart hQ_int_chart
   rw [Set.ncard_singleton] at heven
   exact Nat.not_even_one heven
 
@@ -1295,7 +1386,7 @@ private lemma eq_avg_of_forall_nonempty_walsh_eq_zero {S : ℕ} (f : (Fin S → 
     have hrest : (∑ A ∈ Finset.univ.erase (∅ : Finset (Fin S)),
         (∏ j ∈ A, sgn (σ₀ j)) * ∑ σ : Fin S → Bool, (∏ j ∈ A, sgn (σ j)) * f σ) = 0 :=
       Finset.sum_eq_zero fun A hA ↦ by
-        rw [hzero A (Finset.nonempty_iff_ne_empty.mpr (Finset.mem_erase.mp hA).1), mul_zero]
+        rw [hzero A (Finset.ne_empty_iff_nonempty.mp (Finset.mem_erase.mp hA).1), mul_zero]
     simp [hrest]
   have hrhs : (∑ A : Finset (Fin S),
       (∏ j ∈ A, sgn (σ₀ j)) * ∑ σ : Fin S → Bool, (∏ j ∈ A, sgn (σ j)) * f σ) =
@@ -1328,18 +1419,18 @@ private lemma eq_avg_of_forall_nonempty_walsh_eq_zero {S : ℕ} (f : (Fin S → 
 every `σ` and intertwines factorwise antipodal negation with coordinatewise Boolean `bne`, then
 there exists `x` at which `w x σ` equals `(∑ τ, w x τ) / 2 ^ S` simultaneously for all `σ`. -/
 theorem exists_walsh_balanced_prod_sphere {S : ℕ}
-    (w : (∀ j : Fin S, AntipodalSphere (2 ^ j.1 + 1)) → (Fin S → Bool) → ℝ)
+    (w : (∀ j : Fin S, AntipodalSphere (2 ^ j.val + 1)) → (Fin S → Bool) → ℝ)
     (hw_cont : ∀ σ : Fin S → Bool, Continuous (fun x ↦ w x σ))
-    (hw_symm : ∀ (η σ : Fin S → Bool) (x : ∀ j : Fin S, AntipodalSphere (2 ^ j.1 + 1)),
+    (hw_symm : ∀ (η σ : Fin S → Bool) (x : ∀ j : Fin S, AntipodalSphere (2 ^ j.val + 1)),
       w (fun j ↦ boolToZMod2 (η j) • x j) σ = w x (fun j ↦ bne (η j) (σ j))) :
-    ∃ x : ∀ j : Fin S, AntipodalSphere (2 ^ j.1 + 1),
+    ∃ x : ∀ j : Fin S, AntipodalSphere (2 ^ j.val + 1),
       ∀ σ₀ : Fin S → Bool, w x σ₀ = (∑ σ : Fin S → Bool, w x σ) / (2 : ℝ) ^ S := by
-  let G : (∀ j : Fin S, AntipodalSphere (2 ^ j.1 + 1)) → Finset (Fin S) → ℝ :=
+  let G : (∀ j : Fin S, AntipodalSphere (2 ^ j.val + 1)) → Finset (Fin S) → ℝ :=
     fun x A ↦ ∑ σ : Fin S → Bool, (∏ j ∈ A, if σ j then (-1 : ℝ) else 1) * w x σ
   have hG_cont : ∀ A : Finset (Fin S), A.Nonempty → Continuous (fun x ↦ G x A) := fun A _ ↦
     continuous_sum_finset Finset.univ fun σ _ ↦ continuous_const.mul (hw_cont σ)
   have hG_equiv : ∀ (ε : Fin S → Multiplicative (ZMod 2))
-      (x : ∀ j : Fin S, AntipodalSphere (2 ^ j.1 + 1)) (A : Finset (Fin S)),
+      (x : ∀ j : Fin S, AntipodalSphere (2 ^ j.val + 1)) (A : Finset (Fin S)),
       A.Nonempty →
         G (fun j ↦ ε j • x j) A = (∏ j ∈ A, zmod2Sign (ε j)) * G x A := by
     intro ε x A _
@@ -1376,14 +1467,14 @@ theorem exists_zero_prod_sphere_one
     (hg_odd : ∀ (ε : Multiplicative (ZMod 2)) (u : AntipodalSphere 2),
       g (ε • u) = zmod2Sign ε * g u) :
     ∃ u : AntipodalSphere 2, g u = 0 := by
-  let G : (∀ j : Fin 1, AntipodalSphere (2 ^ j.1 + 1)) → Finset (Fin 1) → ℝ :=
+  let G : (∀ j : Fin 1, AntipodalSphere (2 ^ j.val + 1)) → Finset (Fin 1) → ℝ :=
     fun x A ↦ if (0 : Fin 1) ∈ A then g (x 0) else 0
   have hcont : ∀ A : Finset (Fin 1), A.Nonempty → Continuous (fun x ↦ G x A) := fun A _ ↦ by
     dsimp [G]; split_ifs
     · exact hg_cont.comp (continuous_apply (0 : Fin 1))
     · exact continuous_const
   have hequiv : ∀ (ε : Fin 1 → Multiplicative (ZMod 2))
-      (x : ∀ j : Fin 1, AntipodalSphere (2 ^ j.1 + 1)) (A : Finset (Fin 1)),
+      (x : ∀ j : Fin 1, AntipodalSphere (2 ^ j.val + 1)) (A : Finset (Fin 1)),
       A.Nonempty → G (fun j ↦ ε j • x j) A = (∏ j ∈ A, zmod2Sign (ε j)) * G x A := by
     intro ε x A ⟨j, hj⟩
     have hj0 : j = 0 := Fin.eq_zero j; subst hj0
@@ -1400,7 +1491,7 @@ theorem not_exists_zero_prod_sphere_lower_dim :
       (∀ (ε : Multiplicative (ZMod 2)) (u : AntipodalSphere 1),
         g (ε • u) = zmod2Sign ε * g u) ∧
       ∀ u : AntipodalSphere 1, g u ≠ 0 :=
-  ⟨fun u ↦ u.1 0, (PiLp.continuous_apply 2 _ 0).comp AntipodalSphere.continuous_val,
+  ⟨fun u ↦ u.val 0, (PiLp.continuous_apply 2 _ 0).comp AntipodalSphere.continuous_val,
     fun ε u ↦ AntipodalSphere.val_smul_apply ε u 0,
     fun u ↦ AntipodalSphere.head_sphere_one_ne_zero u⟩
 

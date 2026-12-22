@@ -44,6 +44,11 @@ weakly locally compact.
 - Examples: `unitsEquivReal`, `invAut`, `discreteTopology_multiplicative_int`,
   `conj_injective_dihedralThree`, `not_continuousMul_multiplicative_nat_pi_real`,
   `not_t2Space_indiscrete_zmod_three`, `WangWuGroup`.
+
+## References
+
+* A. R. Mirotin, *On the regularity of generic Hausdorff-type transformations*, arXiv:2508.01452
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -502,20 +507,20 @@ lemma continuousMap_mapsTo_mul_inv_mem_nhds_id {C W : Set G} (hC : IsCompact C)
     rintro _ ⟨a, ha, b, hb, rfl⟩; exact hV₀_mul (mul_mem_mul ha.1 (by simpa using hb.2))
   choose F hF_nhds hF_closed hF_sub using fun x (_ : x ∈ C) ↦
     exists_mem_nhds_isClosed_subset (mul_singleton_mem_nhds_of_nhds_one x hV_nhds)
-  obtain ⟨t, ht⟩ := hC.elim_finite_subcover (fun x : {x // x ∈ C} ↦ interior (F x.1 x.2))
+  obtain ⟨t, ht⟩ := hC.elim_finite_subcover (fun x : {x // x ∈ C} ↦ interior (F x.val x.property))
     (fun _ ↦ isOpen_interior) fun x hx ↦
       mem_iUnion.mpr ⟨⟨x, hx⟩, mem_interior_iff_mem_nhds.mpr (hF_nhds x hx)⟩
-  have hnhds : (⋂ x ∈ t, {f : C(G, G) | MapsTo f (C ∩ F x.1 x.2) (V * {x.1})}) ∈
+  have hnhds : (⋂ x ∈ t, {f : C(G, G) | MapsTo f (C ∩ F x.val x.property) (V * {x.val})}) ∈
       𝓝 (ContinuousMap.id G) := (biInter_mem t.finite_toSet).mpr fun x _ ↦
-    (ContinuousMap.isOpen_setOfPred_mapsTo (hC.inter_right (hF_closed x.1 x.2))
-      hV_open.mul_right).mem_nhds fun y hy ↦ hF_sub x.1 x.2 hy.2
+    (ContinuousMap.isOpen_setOfPred_mapsTo (hC.inter_right (hF_closed x.val x.property))
+      hV_open.mul_right).mem_nhds fun y hy ↦ hF_sub x.val x.property hy.2
   refine mem_of_superset hnhds fun f hf y hy ↦ ?_
   obtain ⟨x, hxt, hy_int⟩ := mem_iUnion₂.mp (ht hy)
-  rcases hF_sub x.1 x.2 (interior_subset hy_int) with ⟨v₁, hv₁, z₁, hz₁, rfl⟩
+  rcases hF_sub x.val x.property (interior_subset hy_int) with ⟨v₁, hv₁, z₁, hz₁, rfl⟩
   rcases (mem_iInter₂.mp hf x hxt) ⟨hy, interior_subset hy_int⟩ with ⟨v₂, hv₂, z₂, hz₂, hfy_eq⟩
   rw [mem_singleton_iff] at hz₁ hz₂; subst hz₁ hz₂
-  rw [show f (v₁ * x.1) * (v₁ * x.1)⁻¹ = v₂ * v₁⁻¹ by
-    rw [← hfy_eq, mul_inv_rev, mul_assoc, ← mul_assoc x.1, mul_inv_cancel, one_mul]]
+  rw [show f (v₁ * x.val) * (v₁ * x.val)⁻¹ = v₂ * v₁⁻¹ by
+    rw [← hfy_eq, mul_inv_rev, mul_assoc, ← mul_assoc x.val, mul_inv_cancel, one_mul]]
   exact hV_mul (mul_mem_mul hv₂ (Set.inv_mem_inv.mpr hv₁))
 
 theorem braconnierNbhd_mem_nhds_one {C W : Set G} (hC : IsCompact C) (hW : W ∈ 𝓝 (1 : G)) :
@@ -850,11 +855,11 @@ theorem braconnierTopology_eq_forwardCompactOpen_of_discrete {G : Type*} [Group 
         {A : BraconnierAut G | MapsTo A {(f y : G)} {(y : G)}} by
       ext A; simp only [mem_ofPred_eq, MapsTo, mem_iUnion, mem_iInter, mem_univ, forall_true_left,
         mem_singleton_iff]
-      refine ⟨fun hA ↦ ⟨fun y ↦ ⟨A⁻¹ y.1, hA y.2⟩, fun y _ hx ↦ by subst hx; simp⟩, ?_⟩
+      refine ⟨fun hA ↦ ⟨fun y ↦ ⟨A⁻¹ y.val, hA y.property⟩, fun y _ hx ↦ by subst hx; simp⟩, ?_⟩
       rintro ⟨f, hf⟩ y hy
       have hinv : A⁻¹ y = (f ⟨y, hy⟩ : G) :=
         EquivLike.injective A (by simpa using (hf ⟨y, hy⟩ rfl).symm)
-      exact hinv ▸ (f ⟨y, hy⟩).2]
+      exact hinv ▸ (f ⟨y, hy⟩).property]
     let _ : TopologicalSpace (BraconnierAut G) := forwardCompactOpen; have : Finite L :=
       hL.finite_of_discrete
     exact isOpen_iUnion fun f ↦ Set.finite_univ.isOpen_biInter fun y _ ↦
@@ -1269,20 +1274,18 @@ theorem wangWuShiftInv_discrete_eval (N : ℕ) (x : WangWuGroup) (k : ℕ) :
     (wangWuShiftInvFun N x).discretePart k = if k < N then x.discretePart k
       else if k = N then x.compactPart N else x.discretePart (k - 1) := by
   change (Finsupp.single N (x.compactPart N) + x.discretePart.mapDomain (shiftIdx N)) k = _
-  rw [Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply]
+  rw [FunLike.coe_add, Pi.add_apply, Finsupp.single_apply]
   by_cases hk : k < N
   · have hshift : shiftIdx N k = k := by simp [shiftIdx, hk]
-    have hne : N ≠ k := by omega
     conv_lhs => arg 2; rw [← hshift]
-    simp [hk, hne, Finsupp.mapDomain_apply_of_injective (shiftIdx_injective N)]
+    simp [hk, hk.ne, Finsupp.mapDomain_apply_of_injective (shiftIdx_injective N)]
   · by_cases hkeq : k = N
     · subst hkeq; have hnotin : k ∉ Set.range (shiftIdx k) := by
         rintro ⟨m, hm⟩; dsimp [shiftIdx] at hm; split_ifs at hm <;> omega
       simp [Finsupp.mapDomain_of_notMem_range _ _ hnotin]
     · have hshift : shiftIdx N (k - 1) = k := by dsimp [shiftIdx]; split_ifs <;> omega
-      have hne : N ≠ k := by omega
       conv_lhs => arg 2; rw [← hshift]
-      simp [hk, hkeq, hne, Finsupp.mapDomain_apply_of_injective (shiftIdx_injective N)]
+      simp [hk, hkeq, Finsupp.mapDomain_apply_of_injective (shiftIdx_injective N)]
 theorem wangWuShift_leftInv (N : ℕ) (x : WangWuGroup) :
     wangWuShiftInvFun N (wangWuShiftFun N x) = x := by
   ext k

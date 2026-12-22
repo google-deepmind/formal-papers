@@ -628,28 +628,30 @@ variable {G : Type*} [AddCommGroup G] [Lattice G] [IsOrderedAddMonoid G]
 
 namespace MVAlgebra
 /-- Every element `u : {g : G // 0 ≤ g}` of the positive cone carries `Fact (0 ≤ u.1)`. -/
-instance instFactNonnegSubtype (u : {g : G // 0 ≤ g}) : Fact (0 ≤ u.1) := ⟨u.2⟩
+instance instFactNonnegSubtype (u : {g : G // 0 ≤ g}) : Fact (0 ≤ u.val) := ⟨u.property⟩
 
 /-- Mundici's unit-interval MV-algebra `Γ(G, u)` on `Set.Icc (0 : G) u`. -/
 instance instMVAlgebraIcc (u : G) [Fact (0 ≤ u)] : MVAlgebra (Set.Icc (0 : G) u) where
-  mvAdd x y := ⟨((x : G) + y) ⊓ u, le_inf (add_nonneg x.2.1 y.2.1) Fact.out, inf_le_right⟩
-  mvNeg x := ⟨u - x, sub_nonneg.mpr x.2.2, sub_le_self u x.2.1⟩
+  mvAdd x y := ⟨((x : G) +
+      y) ⊓ u, le_inf (add_nonneg x.property.1 y.property.1) Fact.out, inf_le_right⟩
+  mvNeg x := ⟨u - x, sub_nonneg.mpr x.property.2, sub_le_self u x.property.1⟩
   mvZero := ⟨0, le_rfl, Fact.out⟩
   mvAdd_assoc x y z := Subtype.ext <| by
     dsimp only
-    rw [inf_add, inf_assoc, inf_eq_right.mpr (le_add_of_nonneg_right z.2.1),
-      add_inf, inf_assoc, inf_eq_right.mpr (le_add_of_nonneg_left x.2.1), add_assoc]
+    rw [inf_add, inf_assoc, inf_eq_right.mpr (le_add_of_nonneg_right z.property.1),
+      add_inf, inf_assoc, inf_eq_right.mpr (le_add_of_nonneg_left x.property.1), add_assoc]
   mvAdd_comm x y := Subtype.ext (by dsimp only; rw [add_comm])
-  mvAdd_zero x := Subtype.ext (by dsimp only; rw [add_zero]; exact inf_eq_left.mpr x.2.2)
+  mvAdd_zero x := Subtype.ext (by dsimp only; rw [add_zero]; exact inf_eq_left.mpr x.property.2)
   mvNeg_neg x := Subtype.ext (sub_sub_cancel u x)
   mvAdd_neg_zero x := Subtype.ext <| by
-    dsimp only; rw [sub_zero]; exact inf_eq_right.mpr (le_add_of_nonneg_left x.2.1)
+    dsimp only; rw [sub_zero]; exact inf_eq_right.mpr (le_add_of_nonneg_left x.property.1)
   lukasiewicz x y := by
     have hjoin (a b : Set.Icc (0 : G) u) :
         (u - ((u - (a : G) + b) ⊓ u) + b) ⊓ u = (a : G) ⊔ b := by
       have h1 : u - ((u - (a : G) + b) ⊓ u) = ((a : G) - b) ⊔ 0 := by
         rw [sub_inf, sub_self]; congr 1; abel
-      rw [h1, sup_add, sub_add_cancel, zero_add]; exact inf_eq_left.mpr (sup_le a.2.2 b.2.2)
+      rw [h1, sup_add, sub_add_cancel, zero_add]; exact inf_eq_left.mpr
+          (sup_le a.property.2 b.property.2)
     ext; dsimp only; rw [hjoin x y, hjoin y x, sup_comm]
 end MVAlgebra
 
@@ -685,7 +687,8 @@ variable {u : G} [Fact (0 ≤ u)]
   rw [MVAlgebra.mvSup_def, coe_mvAdd_icc, coe_mvNeg_icc, coe_mvAdd_icc, coe_mvNeg_icc,
     sub_inf, sub_self]
   have hsub : u - (u - (x : G) + y) = (x : G) - y := by abel
-  rw [hsub, sup_add, sub_add_cancel, zero_add]; exact inf_eq_left.mpr (sup_le x.2.2 y.2.2)
+  rw [hsub, sup_add, sub_add_cancel, zero_add]; exact inf_eq_left.mpr
+      (sup_le x.property.2 y.property.2)
 
 /-- On `Set.Icc (0 : G) u`, the derived MV-meet coincides with `(x : G) ⊓ y`. -/
 @[simp, grind =] theorem coe_mvInf_icc (x y : Set.Icc (0 : G) u) :
@@ -814,51 +817,51 @@ variable {G H : Type*} [AddCommGroup G] [Lattice G] [IsOrderedAddMonoid G]
   [AddCommGroup H] [Lattice H] [IsOrderedAddMonoid H]
 /-- Mundici's restriction `Γ(φ)` from `UnitalLGroupHom G H u.1 v.1` to unit-interval MV-homs. -/
 def mundiciGammaHom (u : {g : G // 0 ≤ g}) (v : {h : H // 0 ≤ h})
-    (φ : UnitalLGroupHom G H u.1 v.1) : MVHom (Set.Icc (0 : G) u.1) (Set.Icc (0 : H) v.1) :=
-  ⟨fun x ↦ ⟨φ x.1, by simpa using OrderHomClass.mono φ x.2.1,
-    by simpa using OrderHomClass.mono φ x.2.2⟩,
+    (φ : UnitalLGroupHom G H u.val v.val) : MVHom (Set.Icc (0 : G) u.val) (Set.Icc (0 : H) v.val) :=
+  ⟨fun x ↦ ⟨φ x.val, by simpa using OrderHomClass.mono φ x.property.1,
+    by simpa using OrderHomClass.mono φ x.property.2⟩,
     by ext; simp, fun _ ↦ by ext; simp, fun _ _ ↦ by ext; simp⟩
 
 /-- Pointwise definition of `mundiciGammaHom u v φ`. -/
 theorem mundiciGammaHom_def (u : {g : G // 0 ≤ g}) (v : {h : H // 0 ≤ h})
-    (φ : UnitalLGroupHom G H u.1 v.1) (x : Set.Icc (0 : G) u.1) :
+    (φ : UnitalLGroupHom G H u.val v.val) (x : Set.Icc (0 : G) u.val) :
     mundiciGammaHom u v φ x =
-      ⟨φ x.1, by simpa using OrderHomClass.mono φ x.2.1,
-        by simpa using OrderHomClass.mono φ x.2.2⟩ := rfl
+      ⟨φ x.val, by simpa using OrderHomClass.mono φ x.property.1,
+        by simpa using OrderHomClass.mono φ x.property.2⟩ := rfl
 
 /-- Underlying value of `mundiciGammaHom u v φ x` in `H` is `φ x.1`. -/
 @[simp, grind =] theorem coe_mundiciGammaHom_apply (u : {g : G // 0 ≤ g}) (v : {h : H // 0 ≤ h})
-    (φ : UnitalLGroupHom G H u.1 v.1) (x : Set.Icc (0 : G) u.1) :
-    ((mundiciGammaHom u v φ x : Set.Icc (0 : H) v.1) : H) = φ x.1 := rfl
+    (φ : UnitalLGroupHom G H u.val v.val) (x : Set.Icc (0 : G) u.val) :
+    ((mundiciGammaHom u v φ x : Set.Icc (0 : H) v.val) : H) = φ x.val := rfl
 
 /-- `mundiciGammaHom` sends the identity homomorphism to the identity MV-homomorphism. -/
 @[simp, grind =] theorem mundiciGammaHom_id (u : {g : G // 0 ≤ g}) :
-    mundiciGammaHom u u (UnitalLGroupHom.id G u.1) = MVHom.id (Set.Icc (0 : G) u.1) := rfl
+    mundiciGammaHom u u (UnitalLGroupHom.id G u.val) = MVHom.id (Set.Icc (0 : G) u.val) := rfl
 
 /-- `mundiciGammaHom` preserves composition of homomorphisms. -/
 @[simp, grind =] theorem mundiciGammaHom_comp {K : Type*} [AddCommGroup K] [Lattice K]
     [IsOrderedAddMonoid K] (u : {g : G // 0 ≤ g}) (v : {h : H // 0 ≤ h}) (w : {k : K // 0 ≤ k})
-    (ψ : UnitalLGroupHom H K v.1 w.1) (φ : UnitalLGroupHom G H u.1 v.1) :
+    (ψ : UnitalLGroupHom H K v.val w.val) (φ : UnitalLGroupHom G H u.val v.val) :
     mundiciGammaHom u w (ψ.comp φ) = (mundiciGammaHom v w ψ).comp (mundiciGammaHom u v φ) := rfl
 
-private def mundiciSlice (u : {g : G // 0 ≤ g}) (g : G) (k : ℕ) : Set.Icc (0 : G) u.1 :=
-  ⟨((g - k • u.1) ⊔ 0) ⊓ u.1, le_inf le_sup_right u.2, inf_le_right⟩
+private def mundiciSlice (u : {g : G // 0 ≤ g}) (g : G) (k : ℕ) : Set.Icc (0 : G) u.val :=
+  ⟨((g - k • u.val) ⊔ 0) ⊓ u.val, le_inf le_sup_right u.property, inf_le_right⟩
 
 private lemma mundiciSlice_step (u : {g : G // 0 ≤ g}) (g : G) (k : ℕ) :
-    ((g - k • u.1) ⊔ 0) - (mundiciSlice u g k : G) = (g - (k + 1) • u.1) ⊔ 0 := by
+    ((g - k • u.val) ⊔ 0) - (mundiciSlice u g k : G) = (g - (k + 1) • u.val) ⊔ 0 := by
   dsimp [mundiciSlice]
   rw [sub_inf, sub_self, sup_sub, zero_sub, sup_comm 0 _, sup_assoc,
-    sup_eq_right.mpr (neg_nonpos.mpr u.2), succ_nsmul]; congr 1; abel
+    sup_eq_right.mpr (neg_nonpos.mpr u.property), succ_nsmul]; congr 1; abel
 
 private lemma sum_mundiciSlice {u : {g : G // 0 ≤ g}} {g : G} (hg : 0 ≤ g) {n : ℕ}
-    (hgn : g ≤ n • u.1) : ∑ k : Fin n, (mundiciSlice u g k : G) = g := by
+    (hgn : g ≤ n • u.val) : ∑ k : Fin n, (mundiciSlice u g k : G) = g := by
   have htele (m : ℕ) : ∑ k ∈ Finset.range m, (mundiciSlice u g k : G) =
-      ((g - (0 : ℕ) • u.1) ⊔ 0) - ((g - m • u.1) ⊔ 0) := by
+      ((g - (0 : ℕ) • u.val) ⊔ 0) - ((g - m • u.val) ⊔ 0) := by
     induction m with
     | zero => simp
     | succ m ih =>
       rw [Finset.sum_range_succ, ih, show (mundiciSlice u g m : G) =
-        ((g - m • u.1) ⊔ 0) - ((g - (m + 1) • u.1) ⊔ 0) by rw [← mundiciSlice_step]; abel]; abel
+        ((g - m • u.val) ⊔ 0) - ((g - (m + 1) • u.val) ⊔ 0) by rw [← mundiciSlice_step]; abel]; abel
   rw [Fin.sum_univ_eq_sum_range (fun k ↦ (mundiciSlice u g k : G)), htele n, zero_nsmul, sub_zero,
     sup_eq_left.mpr hg, sup_eq_right.mpr (sub_nonpos.mpr hgn), sub_zero]
 
@@ -866,7 +869,7 @@ private lemma pos_sub_neg_part (g : G) : (g ⊔ 0) - ((-g) ⊔ 0) = g := by
   rw [sub_eq_add_neg, neg_sup, neg_neg, neg_zero, add_comm, inf_add_sup, add_zero]
 
 /-- Faithfulness of Mundici's `Γ` when `u` is a strong order unit of `G`. -/
-theorem mundiciGammaHom_injective (u : {g : G // 0 ≤ g}) (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.1)
+theorem mundiciGammaHom_injective (u : {g : G // 0 ≤ g}) (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.val)
     (v : {h : H // 0 ≤ h}) : Function.Injective (mundiciGammaHom u v) := by
   intro φ ψ hEq
   have hpos : ∀ g : G, 0 ≤ g → φ g = ψ g := fun g hg ↦ by
@@ -879,79 +882,82 @@ theorem mundiciGammaHom_injective (u : {g : G // 0 ≤ g}) (hu : ∀ g : G, ∃ 
     hpos ((-g) ⊔ 0) le_sup_right]
 
 private lemma mvHom_icc_map_add {u : {g : G // 0 ≤ g}} {v : {h : H // 0 ≤ h}}
-    (f : MVHom (Set.Icc (0 : G) u.1) (Set.Icc (0 : H) v.1)) {a b : G}
-    (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b ≤ u.1) :
+    (f : MVHom (Set.Icc (0 : G) u.val) (Set.Icc (0 : H) v.val)) {a b : G}
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b ≤ u.val) :
     (f ⟨a + b, add_nonneg ha hb, hab⟩ : H) =
       (f ⟨a, ha, (le_add_of_nonneg_right hb).trans hab⟩ : H) +
         (f ⟨b, hb, (le_add_of_nonneg_left ha).trans hab⟩ : H) := by
-  let xa : Set.Icc (0 : G) u.1 := ⟨a, ha, (le_add_of_nonneg_right hb).trans hab⟩
-  let xb : Set.Icc (0 : G) u.1 := ⟨b, hb, (le_add_of_nonneg_left ha).trans hab⟩
+  let xa : Set.Icc (0 : G) u.val := ⟨a, ha, (le_add_of_nonneg_right hb).trans hab⟩
+  let xb : Set.Icc (0 : G) u.val := ⟨b, hb, (le_add_of_nonneg_left ha).trans hab⟩
   have hmul : MVAlgebra.mvMul xa xb = MVAlgebra.mvZero := by
     ext; rw [coe_mvMul_icc, coe_mvZero_icc]; exact sup_eq_right.mpr (sub_nonpos.mpr hab)
   have hadd : MVAlgebra.mvAdd xa xb = ⟨a + b, add_nonneg ha hb, hab⟩ :=
     Subtype.ext (inf_eq_left.mpr hab)
-  have hfmul : ((f (MVAlgebra.mvMul xa xb) : Set.Icc (0 : H) v.1) : H) = 0 := by
+  have hfmul : ((f (MVAlgebra.mvMul xa xb) : Set.Icc (0 : H) v.val) : H) = 0 := by
     rw [hmul, f.map_mvZero, coe_mvZero_icc]
   rw [f.map_mvMul, coe_mvMul_icc] at hfmul
   have hfadd := congrArg Subtype.val (f.map_mvAdd xa xb)
   rwa [hadd, coe_mvAdd_icc, inf_eq_left.mpr (sub_nonpos.mp (sup_eq_right.mp hfmul))] at hfadd
 
 private lemma mvHom_icc_map_sum {u : {g : G // 0 ≤ g}} {v : {h : H // 0 ≤ h}}
-    (f : MVHom (Set.Icc (0 : G) u.1) (Set.Icc (0 : H) v.1)) :
-    ∀ {m : ℕ} (w : Fin m → G) (hw : ∀ t, 0 ≤ w t) (hsum : ∑ t, w t ≤ u.1),
+    (f : MVHom (Set.Icc (0 : G) u.val) (Set.Icc (0 : H) v.val)) :
+    ∀ {m : ℕ} (w : Fin m → G) (hw : ∀ t, 0 ≤ w t) (hsum : ∑ t, w t ≤ u.val),
       (f ⟨∑ t, w t, Finset.sum_nonneg fun t _ ↦ hw t, hsum⟩ : H) =
         ∑ t, (f ⟨w t, hw t,
           (Finset.single_le_sum (fun k _ ↦ hw k) (Finset.mem_univ t)).trans hsum⟩ : H)
   | 0, _, _, _ => by simp only [Fin.sum_univ_zero]; exact congrArg Subtype.val f.map_mvZero
   | m + 1, w, hw, hsum => by
-    have hsum' : w 0 + ∑ t : Fin m, w t.succ ≤ u.1 := by simpa only [Fin.sum_univ_succ] using hsum
+    have hsum' : w 0 + ∑ t : Fin m, w t.succ ≤ u.val := by simpa only [Fin.sum_univ_succ] using hsum
     have hW : 0 ≤ ∑ t : Fin m, w t.succ := Finset.sum_nonneg fun t _ ↦ hw t.succ
-    rw [show (⟨∑ t, w t, Finset.sum_nonneg fun t _ ↦ hw t, hsum⟩ : Set.Icc (0 : G) u.1) =
+    rw [show (⟨∑ t, w t, Finset.sum_nonneg fun t _ ↦ hw t, hsum⟩ : Set.Icc (0 : G) u.val) =
         ⟨w 0 + ∑ t : Fin m, w t.succ, add_nonneg (hw 0) hW, hsum'⟩ from
         Subtype.ext (Fin.sum_univ_succ w),
       mvHom_icc_map_add f (hw 0) hW hsum', mvHom_icc_map_sum f (fun t ↦ w t.succ)
         (fun t ↦ hw t.succ) ((le_add_of_nonneg_left (hw 0)).trans hsum'), Fin.sum_univ_succ]
 
 private lemma mvHom_icc_sum_congr {u : {g : G // 0 ≤ g}} {v : {h : H // 0 ≤ h}}
-    (f : MVHom (Set.Icc (0 : G) u.1) (Set.Icc (0 : H) v.1))
-    {r s : ℕ} {x : Fin r → Set.Icc (0 : G) u.1} {y : Fin s → Set.Icc (0 : G) u.1}
+    (f : MVHom (Set.Icc (0 : G) u.val) (Set.Icc (0 : H) v.val))
+    {r s : ℕ} {x : Fin r → Set.Icc (0 : G) u.val} {y : Fin s → Set.Icc (0 : G) u.val}
     (hsum : ∑ i, (x i : G) = ∑ j, (y j : G)) : ∑ i, (f (x i) : H) = ∑ j, (f (y j) : H) := by
-  obtain ⟨z, hz0, hzx, hzy⟩ := exists_riesz_matrix (fun i ↦ (x i).2.1) (fun j ↦ (y j).2.1) hsum
-  have hzu : ∀ i j, z i j ≤ u.1 := fun i j ↦
+  obtain ⟨z, hz0, hzx, hzy⟩ :=
+      exists_riesz_matrix (fun i ↦ (x i).property.1) (fun j ↦ (y j).property.1) hsum
+  have hzu : ∀ i j, z i j ≤ u.val := fun i j ↦
     ((Finset.single_le_sum (fun k _ ↦ hz0 i k) (Finset.mem_univ j)).trans_eq (hzx i)).trans
-      (x i).2.2
+      (x i).property.2
   have hrow (i : Fin r) : (f (x i) : H) = ∑ j, (f ⟨z i j, hz0 i j, hzu i j⟩ : H) := by
     conv_lhs => rw [show x i = ⟨∑ j, z i j, Finset.sum_nonneg fun j _ ↦ hz0 i j,
-      (hzx i).symm ▸ (x i).2.2⟩ from Subtype.ext (hzx i).symm]
-    exact mvHom_icc_map_sum f (fun j ↦ z i j) (fun j ↦ hz0 i j) ((hzx i).symm ▸ (x i).2.2)
+      (hzx i).symm ▸ (x i).property.2⟩ from Subtype.ext (hzx i).symm]
+    exact mvHom_icc_map_sum f (fun j ↦ z i j) (fun j ↦ hz0 i j) ((hzx i).symm ▸ (x i).property.2)
   have hcol (j : Fin s) : (f (y j) : H) = ∑ i, (f ⟨z i j, hz0 i j, hzu i j⟩ : H) := by
     conv_lhs => rw [show y j = ⟨∑ i, z i j, Finset.sum_nonneg fun i _ ↦ hz0 i j,
-      (hzy j).symm ▸ (y j).2.2⟩ from Subtype.ext (hzy j).symm]
-    exact mvHom_icc_map_sum f (fun i ↦ z i j) (fun i ↦ hz0 i j) ((hzy j).symm ▸ (y j).2.2)
+      (hzy j).symm ▸ (y j).property.2⟩ from Subtype.ext (hzy j).symm]
+    exact mvHom_icc_map_sum f (fun i ↦ z i j) (fun i ↦ hz0 i j) ((hzy j).symm ▸ (y j).property.2)
   simp_rw [hrow, hcol]; exact Finset.sum_comm
 
-private noncomputable def mundiciLiftPos (u : {g : G // 0 ≤ g}) (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.1)
-    (v : {h : H // 0 ≤ h}) (f : MVHom (Set.Icc (0 : G) u.1) (Set.Icc (0 : H) v.1)) (g : G) : H :=
+private noncomputable def mundiciLiftPos (u : {g : G // 0 ≤ g}) (hu : ∀ g : G, ∃ n : ℕ, g ≤
+    n • u.val)
+    (v : {h : H // 0 ≤
+        h}) (f : MVHom (Set.Icc (0 : G) u.val) (Set.Icc (0 : H) v.val)) (g : G) : H :=
   ∑ k : Fin (hu g).choose, (f (mundiciSlice u g k) : H)
 
-private lemma mundiciLiftPos_eq_sum {u : {g : G // 0 ≤ g}} {hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.1}
-    {v : {h : H // 0 ≤ h}} (f : MVHom (Set.Icc (0 : G) u.1) (Set.Icc (0 : H) v.1))
-    {g : G} (hg : 0 ≤ g) {r : ℕ} (x : Fin r → Set.Icc (0 : G) u.1) (hx : ∑ i, (x i : G) = g) :
+private lemma mundiciLiftPos_eq_sum {u : {g : G // 0 ≤ g}} {hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.val}
+    {v : {h : H // 0 ≤ h}} (f : MVHom (Set.Icc (0 : G) u.val) (Set.Icc (0 : H) v.val))
+    {g : G} (hg : 0 ≤ g) {r : ℕ} (x : Fin r → Set.Icc (0 : G) u.val) (hx : ∑ i, (x i : G) = g) :
     mundiciLiftPos u hu v f g = ∑ i, (f (x i) : H) :=
   mvHom_icc_sum_congr f ((sum_mundiciSlice (u := u) hg (hu g).choose_spec).trans hx.symm)
 
-private lemma mundiciLiftPos_icc {u : {g : G // 0 ≤ g}} {hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.1}
-    {v : {h : H // 0 ≤ h}} (f : MVHom (Set.Icc (0 : G) u.1) (Set.Icc (0 : H) v.1))
-    (x : Set.Icc (0 : G) u.1) : mundiciLiftPos u hu v f x.1 = (f x : H) := by
+private lemma mundiciLiftPos_icc {u : {g : G // 0 ≤ g}} {hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.val}
+    {v : {h : H // 0 ≤ h}} (f : MVHom (Set.Icc (0 : G) u.val) (Set.Icc (0 : H) v.val))
+    (x : Set.Icc (0 : G) u.val) : mundiciLiftPos u hu v f x.val = (f x : H) := by
   simpa [one_nsmul] using
-    mundiciLiftPos_eq_sum (hu := hu) f x.2.1 (fun _ : Fin 1 ↦ x) (Fin.sum_univ_one _)
+    mundiciLiftPos_eq_sum (hu := hu) f x.property.1 (fun _ : Fin 1 ↦ x) (Fin.sum_univ_one _)
 
-private lemma mundiciLiftPos_add {u : {g : G // 0 ≤ g}} {hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.1}
-    {v : {h : H // 0 ≤ h}} (f : MVHom (Set.Icc (0 : G) u.1) (Set.Icc (0 : H) v.1))
+private lemma mundiciLiftPos_add {u : {g : G // 0 ≤ g}} {hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.val}
+    {v : {h : H // 0 ≤ h}} (f : MVHom (Set.Icc (0 : G) u.val) (Set.Icc (0 : H) v.val))
     {g₁ g₂ : G} (hg₁ : 0 ≤ g₁) (hg₂ : 0 ≤ g₂) :
     mundiciLiftPos u hu v f (g₁ + g₂) =
       mundiciLiftPos u hu v f g₁ + mundiciLiftPos u hu v f g₂ := by
-  let s : Fin ((hu g₁).choose + (hu g₂).choose) → Set.Icc (0 : G) u.1 :=
+  let s : Fin ((hu g₁).choose + (hu g₂).choose) → Set.Icc (0 : G) u.val :=
     Fin.append (fun k ↦ mundiciSlice u g₁ k) (fun k ↦ mundiciSlice u g₂ k)
   have hs : ∑ k, (s k : G) = g₁ + g₂ := by
     rw [Fin.sum_univ_add]; simp only [s, Fin.append_left, Fin.append_right]
@@ -979,20 +985,22 @@ private lemma sum_inf_sum_eq_zero {K : Type*} [AddCommGroup K] [Lattice K] [IsOr
   exact le_antisymm ((sum_inf_le_sum hS hx).trans_eq (by simp [h2]))
     (le_inf (Finset.sum_nonneg fun i _ ↦ hx i) hS)
 
-private lemma mundiciLiftPos_disjoint {u : {g : G // 0 ≤ g}} {hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.1}
-    {v : {h : H // 0 ≤ h}} (f : MVHom (Set.Icc (0 : G) u.1) (Set.Icc (0 : H) v.1))
+private lemma mundiciLiftPos_disjoint {u : {g : G // 0 ≤ g}} {hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.val}
+    {v : {h : H // 0 ≤ h}} (f : MVHom (Set.Icc (0 : G) u.val) (Set.Icc (0 : H) v.val))
     {g₁ g₂ : G} (hg₁ : 0 ≤ g₁) (hg₂ : 0 ≤ g₂) (hdisj : g₁ ⊓ g₂ = 0) :
     mundiciLiftPos u hu v f g₁ ⊓ mundiciLiftPos u hu v f g₂ = 0 := by
-  let x : Fin (hu g₁).choose → Set.Icc (0 : G) u.1 := fun k ↦ mundiciSlice u g₁ k
-  let y : Fin (hu g₂).choose → Set.Icc (0 : G) u.1 := fun k ↦ mundiciSlice u g₂ k
-  refine sum_inf_sum_eq_zero (fun i ↦ (f (x i)).2.1) (fun j ↦ (f (y j)).2.1) fun i j ↦ ?_
-  have hxi : (x i : G) ≤ g₁ := (Finset.single_le_sum (fun k _ ↦ (x k).2.1)
+  let x : Fin (hu g₁).choose → Set.Icc (0 : G) u.val := fun k ↦ mundiciSlice u g₁ k
+  let y : Fin (hu g₂).choose → Set.Icc (0 : G) u.val := fun k ↦ mundiciSlice u g₂ k
+  refine sum_inf_sum_eq_zero (fun i ↦ (f (x i)).property.1) (fun j ↦ (f
+      (y j)).property.1) fun i j ↦ ?_
+  have hxi : (x i : G) ≤ g₁ := (Finset.single_le_sum (fun k _ ↦ (x k).property.1)
     (Finset.mem_univ i)).trans_eq (sum_mundiciSlice hg₁ (hu g₁).choose_spec)
-  have hyj : (y j : G) ≤ g₂ := (Finset.single_le_sum (fun k _ ↦ (y k).2.1)
+  have hyj : (y j : G) ≤ g₂ := (Finset.single_le_sum (fun k _ ↦ (y k).property.1)
     (Finset.mem_univ j)).trans_eq (sum_mundiciSlice hg₂ (hu g₂).choose_spec)
   have hxy0 : MVAlgebra.mvInf (x i) (y j) = MVAlgebra.mvZero := Subtype.ext <| by
     rw [coe_mvInf_icc, coe_mvZero_icc]
-    exact le_antisymm ((inf_le_inf hxi hyj).trans_eq hdisj) (le_inf (x i).2.1 (y j).2.1)
+    exact le_antisymm ((inf_le_inf hxi hyj).trans_eq hdisj) (le_inf (x i).property.1
+        (y j).property.1)
   have hfxy := congrArg Subtype.val (f.map_mvInf (x i) (y j))
   rw [hxy0, f.map_mvZero, coe_mvZero_icc, coe_mvInf_icc] at hfxy; exact hfxy.symm
 
@@ -1001,12 +1009,14 @@ private lemma sup_eq_add_sub_inf {K : Type*} [AddCommGroup K] [Lattice K] [IsOrd
   calc x ⊔ y = (x ⊓ y) + (x ⊔ y) - (x ⊓ y) := by abel
     _ = x + y - (x ⊓ y) := by rw [inf_add_sup]
 
-private noncomputable def mundiciLiftFun (u : {g : G // 0 ≤ g}) (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.1)
-    (v : {h : H // 0 ≤ h}) (f : MVHom (Set.Icc (0 : G) u.1) (Set.Icc (0 : H) v.1)) (g : G) : H :=
+private noncomputable def mundiciLiftFun (u : {g : G // 0 ≤ g}) (hu : ∀ g : G, ∃ n : ℕ, g ≤
+    n • u.val)
+    (v : {h : H // 0 ≤
+        h}) (f : MVHom (Set.Icc (0 : G) u.val) (Set.Icc (0 : H) v.val)) (g : G) : H :=
   mundiciLiftPos u hu v f (g ⊔ 0) - mundiciLiftPos u hu v f ((-g) ⊔ 0)
 
-private lemma mundiciLiftFun_sub {u : {g : G // 0 ≤ g}} {hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.1}
-    {v : {h : H // 0 ≤ h}} (f : MVHom (Set.Icc (0 : G) u.1) (Set.Icc (0 : H) v.1))
+private lemma mundiciLiftFun_sub {u : {g : G // 0 ≤ g}} {hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.val}
+    {v : {h : H // 0 ≤ h}} (f : MVHom (Set.Icc (0 : G) u.val) (Set.Icc (0 : H) v.val))
     {g₁ g₂ : G} (hg₁ : 0 ≤ g₁) (hg₂ : 0 ≤ g₂) :
     mundiciLiftFun u hu v f (g₁ - g₂) =
       mundiciLiftPos u hu v f g₁ - mundiciLiftPos u hu v f g₂ := by
@@ -1025,16 +1035,16 @@ private lemma mundiciLiftFun_sub {u : {g : G // 0 ≤ g}} {hu : ∀ g : G, ∃ n
     (mundiciLiftPos u hu v f g₂ + mundiciLiftPos u hu v f (-(g₁ - g₂) ⊔ 0))).trans
     (hsub.trans (by abel))
 
-private lemma mundiciLiftFun_pos {u : {g : G // 0 ≤ g}} {hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.1}
-    {v : {h : H // 0 ≤ h}} (f : MVHom (Set.Icc (0 : G) u.1) (Set.Icc (0 : H) v.1))
+private lemma mundiciLiftFun_pos {u : {g : G // 0 ≤ g}} {hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.val}
+    {v : {h : H // 0 ≤ h}} (f : MVHom (Set.Icc (0 : G) u.val) (Set.Icc (0 : H) v.val))
     {g : G} (hg : 0 ≤ g) : mundiciLiftFun u hu v f g = mundiciLiftPos u hu v f g := by
   have h0 : mundiciLiftPos u hu v f 0 = 0 := by
     simpa using mundiciLiftPos_icc (hu := hu) f MVAlgebra.mvZero
   simpa [h0] using mundiciLiftFun_sub (hu := hu) f hg (le_rfl : (0 : G) ≤ 0)
 
-private lemma exists_mundiciLiftHom (u : {g : G // 0 ≤ g}) (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.1)
-    (v : {h : H // 0 ≤ h}) (f : MVHom (Set.Icc (0 : G) u.1) (Set.Icc (0 : H) v.1)) :
-    ∃ φ : UnitalLGroupHom G H u.1 v.1, mundiciGammaHom u v φ = f := by
+private lemma exists_mundiciLiftHom (u : {g : G // 0 ≤ g}) (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.val)
+    (v : {h : H // 0 ≤ h}) (f : MVHom (Set.Icc (0 : G) u.val) (Set.Icc (0 : H) v.val)) :
+    ∃ φ : UnitalLGroupHom G H u.val v.val, mundiciGammaHom u v φ = f := by
   let F : G → H := mundiciLiftFun u hu v f
   have hF_add : ∀ a b : G, F (a + b) = F a + F b := fun a b ↦ by
     have hab : a + b = ((a ⊔ 0) + (b ⊔ 0)) - (((-a) ⊔ 0) + ((-b) ⊔ 0)) := by
@@ -1056,59 +1066,60 @@ private lemma exists_mundiciLiftHom (u : {g : G // 0 ≤ g}) (hu : ∀ g : G, �
     rw [hF_sub_all, hF_sub_all, ← inf_sub, sub_eq_zero] at h0; exact h0.symm
   have hF_sup : ∀ a b : G, F (a ⊔ b) = F a ⊔ F b := fun a b ↦ by
     rw [sup_eq_add_sub_inf a b, hF_sub_all, hF_add, hF_inf, ← sup_eq_add_sub_inf (F a) (F b)]
-  have hF_unit : F u.1 = v.1 := by
-    change mundiciLiftFun u hu v f u.1 = v.1
-    rw [mundiciLiftFun_pos (hu := hu) f u.2, (coe_mvOne_icc (u := u.1)).symm,
+  have hF_unit : F u.val = v.val := by
+    change mundiciLiftFun u hu v f u.val = v.val
+    rw [mundiciLiftFun_pos (hu := hu) f u.property, (coe_mvOne_icc (u := u.val)).symm,
       mundiciLiftPos_icc (hu := hu) f MVAlgebra.mvOne, f.map_mvOne, coe_mvOne_icc]
   refine ⟨⟨⟨⟨F, by simp [F, mundiciLiftFun]⟩, hF_add⟩, hF_sup, hF_inf, hF_unit⟩, ?_⟩
-  ext x; change mundiciLiftFun u hu v f x.1 = (f x : H)
-  rw [mundiciLiftFun_pos (hu := hu) f x.2.1, mundiciLiftPos_icc (hu := hu) f x]
+  ext x; change mundiciLiftFun u hu v f x.val = (f x : H)
+  rw [mundiciLiftFun_pos (hu := hu) f x.property.1, mundiciLiftPos_icc (hu := hu) f x]
 
 /-- Fullness of Mundici's `Γ` when `u` is a strong order unit of `G`. -/
-theorem mundiciGammaHom_surjective (u : {g : G // 0 ≤ g}) (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.1)
+theorem mundiciGammaHom_surjective (u : {g : G // 0 ≤ g}) (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.val)
     (v : {h : H // 0 ≤ h}) : Function.Surjective (mundiciGammaHom u v) :=
   exists_mundiciLiftHom u hu v
 
 /-- Lifting of an MV-homomorphism `Γ(G, u) → Γ(H, v)` to `UnitalLGroupHom G H u.1 v.1`. -/
-noncomputable def mundiciLiftHom (u : {g : G // 0 ≤ g}) (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.1)
-    (v : {h : H // 0 ≤ h}) (f : MVHom (Set.Icc (0 : G) u.1) (Set.Icc (0 : H) v.1)) :
-    UnitalLGroupHom G H u.1 v.1 := (mundiciGammaHom_surjective u hu v f).choose
+noncomputable def mundiciLiftHom (u : {g : G // 0 ≤ g}) (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.val)
+    (v : {h : H // 0 ≤ h}) (f : MVHom (Set.Icc (0 : G) u.val) (Set.Icc (0 : H) v.val)) :
+    UnitalLGroupHom G H u.val v.val := (mundiciGammaHom_surjective u hu v f).choose
 
 /-- Restricting a lifted homomorphism `mundiciLiftHom u hu v f` recovers `f`. -/
 @[simp, grind =] theorem mundiciGammaHom_mundiciLiftHom (u : {g : G // 0 ≤ g})
-    (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.1) (v : {h : H // 0 ≤ h})
-    (f : MVHom (Set.Icc (0 : G) u.1) (Set.Icc (0 : H) v.1)) :
+    (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.val) (v : {h : H // 0 ≤ h})
+    (f : MVHom (Set.Icc (0 : G) u.val) (Set.Icc (0 : H) v.val)) :
     mundiciGammaHom u v (mundiciLiftHom u hu v f) = f :=
   (mundiciGammaHom_surjective u hu v f).choose_spec
 
 /-- Lifting the restriction `mundiciGammaHom u v φ` recovers `φ`. -/
 @[simp, grind =] theorem mundiciLiftHom_mundiciGammaHom (u : {g : G // 0 ≤ g})
-    (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.1) (v : {h : H // 0 ≤ h})
-    (φ : UnitalLGroupHom G H u.1 v.1) : mundiciLiftHom u hu v (mundiciGammaHom u v φ) = φ :=
+    (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.val) (v : {h : H // 0 ≤ h})
+    (φ : UnitalLGroupHom G H u.val v.val) : mundiciLiftHom u hu v (mundiciGammaHom u v φ) = φ :=
   mundiciGammaHom_injective u hu v (mundiciGammaHom_mundiciLiftHom u hu v _)
 
 /-- Mundici's full and faithful `Γ`-equivalence on hom-sets when `u` is a strong order unit. -/
-noncomputable def mundiciGammaEquiv (u : {g : G // 0 ≤ g}) (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.1)
+noncomputable def mundiciGammaEquiv (u : {g : G // 0 ≤ g}) (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.val)
     (v : {h : H // 0 ≤ h}) :
-    UnitalLGroupHom G H u.1 v.1 ≃ MVHom (Set.Icc (0 : G) u.1) (Set.Icc (0 : H) v.1) :=
+    UnitalLGroupHom G H u.val v.val ≃ MVHom (Set.Icc (0 : G) u.val) (Set.Icc (0 : H) v.val) :=
   ⟨mundiciGammaHom u v, mundiciLiftHom u hu v,
     mundiciLiftHom_mundiciGammaHom u hu v, mundiciGammaHom_mundiciLiftHom u hu v⟩
 
 /-- Forward application of `mundiciGammaEquiv` is `mundiciGammaHom`. -/
 @[simp, grind =] theorem mundiciGammaEquiv_apply (u : {g : G // 0 ≤ g})
-    (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.1) (v : {h : H // 0 ≤ h})
-    (φ : UnitalLGroupHom G H u.1 v.1) : mundiciGammaEquiv u hu v φ = mundiciGammaHom u v φ := rfl
+    (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.val) (v : {h : H // 0 ≤ h})
+    (φ : UnitalLGroupHom G H u.val v.val) : mundiciGammaEquiv u hu v φ =
+        mundiciGammaHom u v φ := rfl
 
 /-- Inverse application of `mundiciGammaEquiv` is `mundiciLiftHom`. -/
 @[simp, grind =] theorem mundiciGammaEquiv_symm_apply (u : {g : G // 0 ≤ g})
-    (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.1) (v : {h : H // 0 ≤ h})
-    (f : MVHom (Set.Icc (0 : G) u.1) (Set.Icc (0 : H) v.1)) :
+    (hu : ∀ g : G, ∃ n : ℕ, g ≤ n • u.val) (v : {h : H // 0 ≤ h})
+    (f : MVHom (Set.Icc (0 : G) u.val) (Set.Icc (0 : H) v.val)) :
     (mundiciGammaEquiv u hu v).symm f = mundiciLiftHom u hu v f := rfl
 
 /-- Fullness and faithfulness of Mundici's `Γ` stated directly for a canonical strong order
 unit `Order.IsStrongOrderUnit u.1` (from `PaperLib.Algebra.Order.LatticeGroup`). -/
 theorem mundiciGammaHom_bijective (u : {g : G // 0 ≤ g})
-    (hu : Order.IsStrongOrderUnit u.1) (v : {h : H // 0 ≤ h}) :
+    (hu : Order.IsStrongOrderUnit u.val) (v : {h : H // 0 ≤ h}) :
     Function.Bijective (mundiciGammaHom u v) :=
   let hu' := (Order.isStrongOrderUnit_iff_exists_le.mp hu).2
   ⟨mundiciGammaHom_injective u hu' v, mundiciGammaHom_surjective u hu' v⟩
@@ -1128,7 +1139,7 @@ scoped instance instFactNonnegTwoInt : Fact ((0 : ℤ) ≤ 2) := ⟨by decide⟩
 
 /-- The 3-element Łukasiewicz MV-algebra `Set.Icc (0 : ℤ) 2` (`Γ(ℤ, 2)`) is nontrivial. -/
 scoped instance instNontrivialIccTwoInt :
-    Nontrivial (Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).1) :=
+    Nontrivial (Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).val) :=
   ⟨⟨0, by decide, by decide⟩, ⟨1, by decide, by decide⟩, by decide⟩
 
 /-- The 2-element Boolean MV-algebra `Set.Icc (0 : ℤ) 1` (`Γ(ℤ, 1)`) is nontrivial. -/
@@ -1140,19 +1151,19 @@ open scoped MVAlgebra
 
 /-- In `Set.Icc (0 : ℤ) 2`, `mvAdd` is not idempotent (`1 ⊕ 1 = 2 ≠ 1`). -/
 theorem mvAdd_self_ne_icc_two_int :
-    ∃ x : Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).1, MVAlgebra.mvAdd x x ≠ x :=
+    ∃ x : Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).val, MVAlgebra.mvAdd x x ≠ x :=
   ⟨⟨1, by decide, by decide⟩, fun h ↦ by
     have h' : ((1 : ℤ) + 1) ⊓ 2 = 1 := congrArg Subtype.val h; omega⟩
 
 /-- In `Set.Icc (0 : ℤ) 2`, Boolean non-contradiction `x ∧ ¬x = 0` fails at `x = 1`. -/
 theorem mvInf_mvNeg_ne_mvZero_icc_two_int :
-    ∃ x : Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).1,
+    ∃ x : Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).val,
       MVAlgebra.mvInf x (MVAlgebra.mvNeg x) ≠ MVAlgebra.mvZero :=
   ⟨⟨1, by decide, by decide⟩, fun h ↦ by
     have h' : ((1 : ℤ) ⊓ (2 - 1)) = 0 := congrArg Subtype.val h; omega⟩
 
 /-- In the Boolean MV-algebra `Set.Icc (0 : ℤ) 1`, `mvAdd` is idempotent (`x ⊕ x = x`). -/
 theorem mvAdd_idem_icc_one_int (x : Set.Icc (0 : ℤ) 1) : MVAlgebra.mvAdd x x = x := by
-  ext; rw [coe_mvAdd_icc]; have hx0 := x.2.1; have hx1 := x.2.2; omega
+  ext; rw [coe_mvAdd_icc]; have hx0 := x.property.1; have hx1 := x.property.2; omega
 
 end Witnesses

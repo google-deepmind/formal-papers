@@ -182,13 +182,13 @@ theorem IsMetricGeometry.existsUnique_mem_metricRay_dist_eq (hM : IsMetricGeomet
     rcases lt_or_gt_of_ne hfab with hlt | hgt
     · exact Or.inl ⟨hlt, by simp only [hx, t, hlt, ite_true]; linarith⟩
     · exact Or.inr ⟨hgt, by simp only [hx, t, not_lt_of_gt hgt, ite_false]; linarith⟩
-  have hxdist : d a x.1 = r := by
+  have hxdist : d a x.val = r := by
     rw [← hf.abs_sub_eq ⟨a, ha⟩ x, hx]; rcases lt_or_gt_of_ne hfab with hlt | hgt
     · simp only [t, hlt, ite_true, show f ⟨a, ha⟩ - (f ⟨a, ha⟩ + r) = -r by ring, abs_neg,
         abs_of_nonneg hr]
     · simp only [t, not_lt_of_gt hgt, ite_false, show f ⟨a, ha⟩ - (f ⟨a, ha⟩ - r) = r by ring,
         abs_of_nonneg hr]
-  refine ⟨x.1, ⟨hxray, hxdist⟩, fun p ⟨hpray, hpdist⟩ ↦ ?_⟩
+  refine ⟨x.val, ⟨hxray, hxdist⟩, fun p ⟨hpray, hpdist⟩ ↦ ?_⟩
   have hpl := metricRay_subset_of_mem hL hl ha hb hab hpray
   have hmem := (mem_metricRay_subtype_iff_ruler hl ha hb hab hf ⟨p, hpl⟩).mp hpray
   have habs := (hf.abs_sub_eq ⟨a, ha⟩ ⟨p, hpl⟩).trans hpdist

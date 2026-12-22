@@ -70,6 +70,8 @@ under standard Lean axioms.
   and Exposition in Mathematics **26**, Heldermann Verlag, Lemgo, 2003.
 - S. Burris and H. P. Sankappanavar, *A Course in Universal Algebra*, Graduate Texts in
   Mathematics **78**, Springer, 1981, `doi:10.1007/978-1-4613-8130-3`.
+* Ivan Chajda, Helmut Länger, *Join-semilattices whose principal filters are pseudocomplemented
+  lattices*, arXiv:2105.07276 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -702,13 +704,13 @@ theorem IsEquationalVariety.isWeaklyRegularClassAt_iff {L : Language.{u, v}} [L.
   obtain ⟨F₀, hF₀R, hF₀_gen⟩ :=
     _root_.FirstOrder.Language.Congruence.mem_conGenSet_iff_exists_finset.mp hg₀₁
   let m : ℕ := F₀.card; let e₀ : Fin m ≃ F₀ := F₀.equivFin.symm
-  let u : Fin (m + 1) → F2 := Fin.cases cF (fun j ↦ (e₀ j).1.1)
+  let u : Fin (m + 1) → F2 := Fin.cases cF (fun j ↦ (e₀ j).val.1)
   have hu_θ : ∀ i : Fin (m + 1), θ (u i) cF := Fin.cases (θ.refl cF) fun j ↦ by
-    obtain ⟨w, hw, hw_eq⟩ := hF₀R (e₀ j).2; simp only [u, Fin.cases_succ, ← hw_eq]; exact hw
+    obtain ⟨w, hw, hw_eq⟩ := hF₀R (e₀ j).property; simp only [u, Fin.cases_succ, ← hw_eq]; exact hw
   have hF₀_sub : (↑F₀ : Set (F2 × F2)) ⊆ Set.range (fun i : Fin (m + 1) ↦ (u i, cF)) :=
     fun p hp ↦ by
       let j : Fin m := e₀.symm ⟨p, hp⟩
-      have hej : (e₀ j).1 = p := congrArg Subtype.val (e₀.apply_symm_apply ⟨p, hp⟩)
+      have hej : (e₀ j).val = p := congrArg Subtype.val (e₀.apply_symm_apply ⟨p, hp⟩)
       obtain ⟨w, _, hw_eq⟩ := hF₀R hp
       exact ⟨j.succ, by simp only [u, Fin.cases_succ, hej]; rw [← hw_eq]⟩
   have hG_eq_θ :

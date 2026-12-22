@@ -1,12 +1,14 @@
 module
 
-public import PaperLib.Analysis.BoundedDeformation.LebesgueDecomposition
 public import PaperLib.Analysis.Sobolev.LipschitzGaussGreen.Divergence
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
+public import TauCeti.Analysis.Sobolev.GraphStep.Iterated
+public import TauCeti.Analysis.Sobolev.GraphStep.Local
+public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -26,42 +28,56 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
 import TauCeti.Analysis.Calculus.FDeriv.Adjugate
 import TauCeti.Analysis.Sobolev.Mollification.Interior
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.LaplacianLeibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Linear
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Real
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
-import TauCeti.Analysis.Sobolev.WeakDeriv.Translation
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.DifferenceQuotient
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.IntervalIndicator
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Invariant
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.RadonNikodym
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.Topology.Sets.Opens
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Vector-Valued Sobolev Calculus, Classical Adjugate Operators, and Piola Divergence Identities
 
-This module develops vector-valued first-order Sobolev calculus for `W^{1,p}(Ω; F)` and
-`TauCeti.MemW1pLoc` (`W^{1,p}_loc(Ω; F)`) on open subsets `Ω` of finite-dimensional real inner
-product spaces, the basis-independent classical adjugate operator `ContinuousLinearMap.adjugate`,
-and the Piola divergence-free identity together with its smooth and ball Gauss–Green cofactor
-pullback consequences.
+This module develops vector-valued first-order Sobolev calculus for `TauCeti.MemWkp 1`
+(`W^{1,p}(Ω; F)`) and `TauCeti.MemW1pLoc` (`W^{1,p}_loc(Ω; F)`) on open subsets `Ω` of
+finite-dimensional real inner product spaces, the basis-independent classical adjugate operator
+`ContinuousLinearMap.adjugate`, and the Piola divergence-free identity together with its smooth
+and ball Gauss–Green cofactor pullback consequences.
 
 ## Main declarations
 
-* `Sobolev.MemW1p`, `Sobolev.weakFDeriv`: vector-valued global first-order Sobolev predicate and
-  canonical weak Fréchet derivative selector, together with `TauCeti.MemW1pLoc` calculus
-  (`Sobolev.memW1pLoc_memLp_on_compact`, `Sobolev.memW1pLoc_hasWeakFDerivOn_weakFDeriv`,
-  `Sobolev.memW1pLoc_memLp_weakFDeriv_on_compact`, `Sobolev.memW1pLoc_memW1p_of_closure_subset`,
-  `Sobolev.memW1pLoc_mono_open`, `Sobolev.memW1pLoc_congr_ae`, `Sobolev.memW1pLoc_add`,
-  `Sobolev.memW1pLoc_neg`, `Sobolev.memW1pLoc_sub`, `Sobolev.memW1pLoc_smul`,
-  `Sobolev.memW1pLoc_clm_comp`, `Sobolev.memW1pLoc_comp_affine`,
-  `Sobolev.memW1pLoc_comp_linearIsometryEquiv`), local Lipschitz membership
-  (`LocallyLipschitzOn.memW1pLoc`), strong `L^p` limit closure
-  (`Sobolev.memW1p_of_tendsto_lintegral`,
-  `Sobolev.memW1pLoc_of_tendsto_lintegral`), and open-cover gluing
-  (`Sobolev.memW1pLoc_iff_locally`).
+* `Sobolev.weakFDeriv`: canonical weak Fréchet derivative selector, together with supplementary
+  calculus for `TauCeti.MemWkp 1` and `TauCeti.MemW1pLoc`
+  (`Sobolev.memWkp_one_hasWeakFDerivOn_weakFDeriv`, `Sobolev.memWkp_one_memLp_weakFDeriv`,
+  `Sobolev.memW1pLoc_hasWeakFDerivOn_weakFDeriv`, `Sobolev.memW1pLoc_memLp_weakFDeriv_on_compact`,
+  `Sobolev.memWkp_one_mono_exponent`, `Sobolev.memWkp_one_zero`, `Sobolev.memWkp_one_add`,
+  `Sobolev.memWkp_one_neg`, `Sobolev.memWkp_one_sub`, `Sobolev.memWkp_one_smul`,
+  `Sobolev.memWkp_one_comp_affine`, `Sobolev.memW1pLoc_comp_affine`,
+  `Sobolev.memWkp_one_comp_linearIsometryEquiv`, `Sobolev.memW1pLoc_comp_linearIsometryEquiv`),
+  local Lipschitz weak-derivative identification (`LocallyLipschitzOn.weakFDeriv_ae_eq_fderiv`),
+  and strong `L^p` limit closure (`Sobolev.memWkp_one_of_tendsto_lintegral`,
+  `Sobolev.memW1pLoc_of_tendsto_lintegral`).
 * `ContinuousLinearMap.adjugate`: the basis-independent classical adjugate operator on a
   finite-dimensional real inner product space, with basis invariance
   (`ContinuousLinearMap.adjugate_eq_toLin_matrix_adjugate`), algebraic identities
@@ -76,6 +92,11 @@ pullback consequences.
   `div(adj(Df) (g ∘ f)) = ((div g) ∘ f) * det(Df)`.
 * `Sobolev.setIntegral_sphere_adjugate_eq_ball_det`: ball boundary Gauss–Green cofactor pullback
   formula for `C¹` maps on an open neighborhood of `closedBall c R`.
+
+## References
+
+* Stanislav Hencl, Yi Ru-Ya Zhang, *Bounded continuous weak quasiregular mappings that fail to
+  be quasiregular*, arXiv:2605.01535 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,30 +107,18 @@ open Filter MeasureTheory Metric Module Set TauCeti TopologicalSpace
 open scoped Convolution Distributions ENNReal Gradient InnerProductSpace NNReal
   RealInnerProductSpace Topology
 
-/-! ### 1. Vector-Valued Sobolev Spaces (`MemW1p`, `TauCeti.MemW1pLoc`, `weakFDeriv`) -/
+/-! ### 1. Vector-Valued Sobolev Spaces (`TauCeti.MemWkp 1`, `TauCeti.MemW1pLoc`, `weakFDeriv`) -/
 
 namespace Sobolev
 
 section VectorSobolevDefs
 
-variable {E F G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [NormedAddCommGroup G] [NormedSpace ℝ G]
-
-/-- A vector-valued map `f : E → F` belongs to `W^{1,p}(Ω; F)` if `f ∈ L^p(Ω; F)` and `f`
-admits a weak Fréchet derivative `D : E → E →L[ℝ] F` on `Ω` belonging to `L^p(Ω; E →L[ℝ] F)`. -/
-def MemW1p (p : ℝ≥0∞) (Ω : Opens E) (f : E → F) : Prop :=
-  MemLp f p (volume.restrict (Ω : Set E)) ∧
-    ∃ D : E → E →L[ℝ] F, HasWeakFDerivOn volume Ω f D ∧ MemLp D p (volume.restrict (Ω : Set E))
 
 /-- Canonical choice of a weak Fréchet derivative of `f` on `Ω`, defaulting to `0`. -/
 def weakFDeriv (Ω : Opens E) (f : E → F) : E → E →L[ℝ] F := by
   classical exact if h : ∃ D : E → E →L[ℝ] F, HasWeakFDerivOn volume Ω f D then h.choose else 0
-
-theorem memW1p_def {p : ℝ≥0∞} {Ω : Opens E} {f : E → F} :
-    MemW1p p Ω f ↔ MemLp f p (volume.restrict (Ω : Set E)) ∧
-      ∃ D : E → E →L[ℝ] F, HasWeakFDerivOn volume Ω f D ∧ MemLp D p (volume.restrict (Ω : Set E)) :=
-  Iff.rfl
 
 theorem hasWeakFDerivOn_weakFDeriv {Ω : Opens E} {f : E → F}
     (h : ∃ D : E → E →L[ℝ] F, HasWeakFDerivOn volume Ω f D) :
@@ -120,219 +129,76 @@ theorem ae_eq_weakFDeriv_of_hasWeakFDerivOn {Ω : Opens E} {f : E → F} {D : E 
     (h : HasWeakFDerivOn volume Ω f D) : D =ᵐ[volume.restrict (Ω : Set E)] weakFDeriv Ω f :=
   h.ae_eq (hasWeakFDerivOn_weakFDeriv ⟨D, h⟩)
 
-theorem MemW1p.memLp {p : ℝ≥0∞} {Ω : Opens E} {f : E → F} (hf : MemW1p p Ω f) :
-    MemLp f p (volume.restrict (Ω : Set E)) := hf.1
+theorem memWkp_one_hasWeakFDerivOn_weakFDeriv {p : ℝ≥0∞} {Ω : Opens E} {f : E → F}
+    (hf : TauCeti.MemWkp 1 p Ω f volume) : HasWeakFDerivOn volume Ω f (weakFDeriv Ω f) :=
+  let ⟨D, _, hD⟩ := hf.exists_memLp_hasWeakFDerivOn
+  Sobolev.hasWeakFDerivOn_weakFDeriv ⟨D, hD⟩
 
-theorem MemW1p.hasWeakFDerivOn_weakFDeriv {p : ℝ≥0∞} {Ω : Opens E} {f : E → F}
-    (hf : MemW1p p Ω f) : HasWeakFDerivOn volume Ω f (weakFDeriv Ω f) :=
-  let ⟨D, hD, _⟩ := hf.2; Sobolev.hasWeakFDerivOn_weakFDeriv ⟨D, hD⟩
-
-theorem MemW1p.memLp_weakFDeriv {p : ℝ≥0∞} {Ω : Opens E} {f : E → F} (hf : MemW1p p Ω f) :
+theorem memWkp_one_memLp_weakFDeriv {p : ℝ≥0∞} {Ω : Opens E} {f : E → F}
+    (hf : TauCeti.MemWkp 1 p Ω f volume) :
     MemLp (weakFDeriv Ω f) p (volume.restrict (Ω : Set E)) :=
-  let ⟨_, hD, hDp⟩ := hf.2; hDp.ae_eq (ae_eq_weakFDeriv_of_hasWeakFDerivOn hD)
-
-theorem MemW1p.memW1pLoc {p : ℝ≥0∞} {Ω : Opens E} {f : E → F} (hf : MemW1p p Ω f) :
-    TauCeti.MemW1pLoc volume Ω p f :=
-  let ⟨hfLp, D, hD, hDLp⟩ := hf
-  (TauCeti.memW1pLoc_iff _ _ _ _).2 ⟨D, hD, fun _ _ hK ↦
-    ⟨hfLp.mono_measure (Measure.restrict_mono hK le_rfl),
-      hDLp.mono_measure (Measure.restrict_mono hK le_rfl)⟩⟩
-
-theorem memW1pLoc_memLp_on_compact {p : ℝ≥0∞} {Ω : Opens E} {f : E → F}
-    (hf : TauCeti.MemW1pLoc volume Ω p f)
-    {K : Set E} (hKΩ : K ⊆ (Ω : Set E)) (hK : IsCompact K) :
-    MemLp f p (volume.restrict K) :=
-  let ⟨_, _, hLp⟩ := (TauCeti.memW1pLoc_iff _ _ _ _).1 hf; (hLp K hK hKΩ).1
+  let ⟨_, hDp, hD⟩ := hf.exists_memLp_hasWeakFDerivOn
+  hDp.ae_eq (ae_eq_weakFDeriv_of_hasWeakFDerivOn hD)
 
 theorem memW1pLoc_hasWeakFDerivOn_weakFDeriv {p : ℝ≥0∞} {Ω : Opens E} {f : E → F}
-    (hf : TauCeti.MemW1pLoc volume Ω p f) : HasWeakFDerivOn volume Ω f (weakFDeriv Ω f) :=
-  let ⟨D, hD, _⟩ := (TauCeti.memW1pLoc_iff _ _ _ _).1 hf
+    (hf : TauCeti.MemW1pLoc p Ω f volume) : HasWeakFDerivOn volume Ω f (weakFDeriv Ω f) :=
+  let ⟨D, hD, _⟩ := hf.exists_hasWeakFDerivOn
   Sobolev.hasWeakFDerivOn_weakFDeriv ⟨D, hD⟩
 
 theorem memW1pLoc_memLp_weakFDeriv_on_compact {p : ℝ≥0∞} {Ω : Opens E} {f : E → F}
-    (hf : TauCeti.MemW1pLoc volume Ω p f)
+    (hf : TauCeti.MemW1pLoc p Ω f volume)
     {K : Set E} (hKΩ : K ⊆ (Ω : Set E)) (hK : IsCompact K) :
     MemLp (weakFDeriv Ω f) p (volume.restrict K) :=
-  let ⟨_, hD, hDLp⟩ := (TauCeti.memW1pLoc_iff _ _ _ _).1 hf
-  (hDLp K hK hKΩ).2.ae_eq
-    (ae_mono (Measure.restrict_mono hKΩ le_rfl) (ae_eq_weakFDeriv_of_hasWeakFDerivOn hD))
+  TauCeti.memLpLoc_iff.1
+    (hf.memLpLoc_of_hasWeakFDerivOn (memW1pLoc_hasWeakFDerivOn_weakFDeriv hf)) K hKΩ hK
 
-theorem memW1pLoc_memW1p_of_closure_subset {p : ℝ≥0∞} {Ω W : Opens E} {f : E → F}
-    (hf : TauCeti.MemW1pLoc volume Ω p f) (hWc : IsCompact (closure (W : Set E)))
-    (hWΩ : closure (W : Set E) ⊆ (Ω : Set E)) : MemW1p p W f :=
-  have hmono : volume.restrict (W : Set E) ≤ volume.restrict (closure (W : Set E)) :=
-    Measure.restrict_mono subset_closure le_rfl
-  ⟨(memW1pLoc_memLp_on_compact hf hWΩ hWc).mono_measure hmono, weakFDeriv Ω f,
-    (memW1pLoc_hasWeakFDerivOn_weakFDeriv hf).mono (subset_closure.trans hWΩ),
-    (memW1pLoc_memLp_weakFDeriv_on_compact hf hWΩ hWc).mono_measure hmono⟩
-
-/-- Local `W^{1,p}` membership on an open set `Ω` is equivalent to global `W^{1,p}` membership on
-every relatively compact open subset `W ⋐ Ω`. -/
-theorem memW1pLoc_iff_forall_memW1p [CompleteSpace F] {p : ℝ≥0∞} {Ω : Opens E} {f : E → F} :
-    TauCeti.MemW1pLoc volume Ω p f ↔
-      ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ (Ω : Set E) →
-        MemW1p p W f := by
-  refine ⟨fun hf W hWc hWΩ ↦ memW1pLoc_memW1p_of_closure_subset hf hWc hWΩ, fun h ↦ ?_⟩
-  have hcov : ∀ K : Set E, K ⊆ (Ω : Set E) → IsCompact K →
-      ∃ W : Opens E, K ⊆ (W : Set E) ∧ W ≤ Ω ∧ MemW1p p W f := fun K hKΩ hK ↦ by
-    obtain ⟨W, hKW, hWΩ, hWc⟩ := Opens.exists_between_and_isCompact_closure hK hKΩ
-    exact ⟨W, hKW, SetLike.coe_subset_coe.1 (subset_closure.trans hWΩ), h W hWc hWΩ⟩
-  obtain ⟨D, hD⟩ : ∃ D : E → E →L[ℝ] F, HasWeakFDerivOn volume Ω f D :=
-    exists_hasWeakFDerivOn_iff_locally.2 fun x hx ↦ by
-      obtain ⟨W, hxW, -, hW⟩ := hcov {x} (singleton_subset_iff.2 hx) isCompact_singleton
-      exact ⟨W, hxW rfl, weakFDeriv W f, hW.hasWeakFDerivOn_weakFDeriv⟩
-  refine (TauCeti.memW1pLoc_iff _ _ _ _).2 ⟨D, hD, fun K hK hKΩ ↦ ?_⟩
-  obtain ⟨W, hKW, hWΩ, hW⟩ := hcov K hKΩ hK
-  exact ⟨hW.memLp.mono_measure (Measure.restrict_mono hKW le_rfl),
-    (hW.memLp_weakFDeriv.ae_eq (hW.hasWeakFDerivOn_weakFDeriv.ae_eq
-      (hD.mono hWΩ))).mono_measure (Measure.restrict_mono hKW le_rfl)⟩
-
-theorem MemW1p.mono_exponent {p q : ℝ≥0∞} {Ω : Opens E} {f : E → F}
-    [IsFiniteMeasure (volume.restrict (Ω : Set E))] (hf : MemW1p p Ω f) (hqp : q ≤ p) :
-    MemW1p q Ω f :=
-  ⟨hf.memLp.mono_exponent hqp, weakFDeriv Ω f, hf.hasWeakFDerivOn_weakFDeriv,
-    hf.memLp_weakFDeriv.mono_exponent hqp⟩
-
-theorem MemW1p.mono_open {p : ℝ≥0∞} {Ω Ω' : Opens E} {f : E → F}
-    (hf : MemW1p p Ω f) (hΩ : Ω' ≤ Ω) : MemW1p p Ω' f :=
-  ⟨hf.memLp.mono_measure (Measure.restrict_mono hΩ le_rfl), weakFDeriv Ω f,
-    hf.hasWeakFDerivOn_weakFDeriv.mono hΩ,
-    hf.memLp_weakFDeriv.mono_measure (Measure.restrict_mono hΩ le_rfl)⟩
-
-theorem memW1pLoc_mono_open {p : ℝ≥0∞} {Ω Ω' : Opens E} {f : E → F}
-    (hf : TauCeti.MemW1pLoc volume Ω p f) (hΩ : Ω' ≤ Ω) : TauCeti.MemW1pLoc volume Ω' p f :=
-  (TauCeti.memW1pLoc_iff _ _ _ _).2 ⟨weakFDeriv Ω f,
-    (memW1pLoc_hasWeakFDerivOn_weakFDeriv hf).mono hΩ,
-    fun _ hKc hK ↦
-      ⟨memW1pLoc_memLp_on_compact hf (hK.trans hΩ) hKc,
-        memW1pLoc_memLp_weakFDeriv_on_compact hf (hK.trans hΩ) hKc⟩⟩
-
-theorem MemW1p.congr_ae {p : ℝ≥0∞} {Ω : Opens E} {f g : E → F}
-    (hf : MemW1p p Ω f) (hfg : f =ᵐ[volume.restrict (Ω : Set E)] g) : MemW1p p Ω g :=
-  ⟨hf.memLp.ae_eq hfg, weakFDeriv Ω f, hf.hasWeakFDerivOn_weakFDeriv.congr_ae hfg,
-    hf.memLp_weakFDeriv⟩
-
-theorem memW1pLoc_congr_ae {p : ℝ≥0∞} {Ω : Opens E} {f g : E → F}
-    (hf : TauCeti.MemW1pLoc volume Ω p f) (hfg : f =ᵐ[volume.restrict (Ω : Set E)] g) :
-    TauCeti.MemW1pLoc volume Ω p g :=
-  (TauCeti.memW1pLoc_iff _ _ _ _).2 ⟨weakFDeriv Ω f,
-    (memW1pLoc_hasWeakFDerivOn_weakFDeriv hf).congr_ae hfg, fun _ hKc hKΩ ↦
-      ⟨(memW1pLoc_memLp_on_compact hf hKΩ hKc).ae_eq
-          (ae_mono (Measure.restrict_mono hKΩ le_rfl) hfg),
-        memW1pLoc_memLp_weakFDeriv_on_compact hf hKΩ hKc⟩⟩
+theorem memWkp_one_mono_exponent {p q : ℝ≥0∞} {Ω : Opens E} {f : E → F}
+    [IsFiniteMeasure (volume.restrict (Ω : Set E))] (hf : TauCeti.MemWkp 1 p Ω f volume)
+    (hqp : q ≤ p) : TauCeti.MemWkp 1 q Ω f volume :=
+  (memWkp_one_hasWeakFDerivOn_weakFDeriv hf).memWkp_one
+    (hf.memLp.mono_exponent hqp) ((memWkp_one_memLp_weakFDeriv hf).mono_exponent hqp)
 
 @[simp]
-theorem memW1p_zero [CompleteSpace F] {p : ℝ≥0∞} {Ω : Opens E} : MemW1p p Ω (0 : E → F) :=
-  ⟨MemLp.zero, 0, hasWeakFDerivOn_zero, MemLp.zero⟩
+theorem memWkp_one_zero [CompleteSpace F] {p : ℝ≥0∞} {Ω : Opens E} :
+    TauCeti.MemWkp 1 p Ω (0 : E → F) volume :=
+  hasWeakFDerivOn_zero.memWkp_one MemLp.zero MemLp.zero
 
-theorem memW1pLoc_zero [CompleteSpace F] {p : ℝ≥0∞} {Ω : Opens E} :
-    TauCeti.MemW1pLoc volume Ω p (0 : E → F) :=
-  memW1p_zero.memW1pLoc
+theorem memWkp_one_add {p : ℝ≥0∞} {Ω : Opens E} {f g : E → F}
+    (hf : TauCeti.MemWkp 1 p Ω f volume) (hg : TauCeti.MemWkp 1 p Ω g volume) :
+    TauCeti.MemWkp 1 p Ω (f + g) volume :=
+  ((memWkp_one_hasWeakFDerivOn_weakFDeriv hf).add
+    (memWkp_one_hasWeakFDerivOn_weakFDeriv hg)).memWkp_one
+    (hf.memLp.add hg.memLp)
+    ((memWkp_one_memLp_weakFDeriv hf).add (memWkp_one_memLp_weakFDeriv hg))
 
-theorem memW1p_const [CompleteSpace F] {p : ℝ≥0∞} {Ω : Opens E}
-    [IsFiniteMeasure (volume.restrict (Ω : Set E))] (c : F) : MemW1p p Ω (fun _ ↦ c) :=
-  ⟨memLp_const c, 0, hasWeakFDerivOn_iff.2 fun _ ↦ hasWeakLineDerivOn_const c, MemLp.zero⟩
+theorem memWkp_one_neg {p : ℝ≥0∞} {Ω : Opens E} {f : E → F}
+    (hf : TauCeti.MemWkp 1 p Ω f volume) : TauCeti.MemWkp 1 p Ω (-f) volume :=
+  (memWkp_one_hasWeakFDerivOn_weakFDeriv hf).neg.memWkp_one
+    hf.memLp.neg (memWkp_one_memLp_weakFDeriv hf).neg
 
-theorem memW1pLoc_const [CompleteSpace F] {p : ℝ≥0∞} {Ω : Opens E} (c : F) :
-    TauCeti.MemW1pLoc volume Ω p (fun _ ↦ c) :=
-  (TauCeti.memW1pLoc_iff _ _ _ _).2
-    ⟨0, hasWeakFDerivOn_iff.2 fun _ ↦ hasWeakLineDerivOn_const c, fun _ hK _ ↦
-      have : IsFiniteMeasure (volume.restrict _) := ⟨by simpa using hK.measure_lt_top⟩
-      ⟨memLp_const c, MemLp.zero⟩⟩
+theorem memWkp_one_sub {p : ℝ≥0∞} {Ω : Opens E} {f g : E → F}
+    (hf : TauCeti.MemWkp 1 p Ω f volume) (hg : TauCeti.MemWkp 1 p Ω g volume) :
+    TauCeti.MemWkp 1 p Ω (f - g) volume :=
+  ((memWkp_one_hasWeakFDerivOn_weakFDeriv hf).sub
+    (memWkp_one_hasWeakFDerivOn_weakFDeriv hg)).memWkp_one
+    (hf.memLp.sub hg.memLp)
+    ((memWkp_one_memLp_weakFDeriv hf).sub (memWkp_one_memLp_weakFDeriv hg))
 
-theorem MemW1p.add {p : ℝ≥0∞} {Ω : Opens E} {f g : E → F}
-    (hf : MemW1p p Ω f) (hg : MemW1p p Ω g) : MemW1p p Ω (f + g) :=
-  ⟨hf.memLp.add hg.memLp, weakFDeriv Ω f + weakFDeriv Ω g,
-    hf.hasWeakFDerivOn_weakFDeriv.add hg.hasWeakFDerivOn_weakFDeriv,
-    hf.memLp_weakFDeriv.add hg.memLp_weakFDeriv⟩
-
-theorem memW1pLoc_add {p : ℝ≥0∞} {Ω : Opens E} {f g : E → F}
-    (hf : TauCeti.MemW1pLoc volume Ω p f) (hg : TauCeti.MemW1pLoc volume Ω p g) :
-    TauCeti.MemW1pLoc volume Ω p (f + g) :=
-  (TauCeti.memW1pLoc_iff _ _ _ _).2 ⟨weakFDeriv Ω f + weakFDeriv Ω g,
-    (memW1pLoc_hasWeakFDerivOn_weakFDeriv hf).add (memW1pLoc_hasWeakFDerivOn_weakFDeriv hg),
-    fun _ hK hKΩ ↦
-      ⟨(memW1pLoc_memLp_on_compact hf hKΩ hK).add (memW1pLoc_memLp_on_compact hg hKΩ hK),
-        (memW1pLoc_memLp_weakFDeriv_on_compact hf hKΩ hK).add
-          (memW1pLoc_memLp_weakFDeriv_on_compact hg hKΩ hK)⟩⟩
-
-theorem MemW1p.neg {p : ℝ≥0∞} {Ω : Opens E} {f : E → F} (hf : MemW1p p Ω f) : MemW1p p Ω (-f) :=
-  ⟨hf.memLp.neg, -weakFDeriv Ω f, hf.hasWeakFDerivOn_weakFDeriv.neg, hf.memLp_weakFDeriv.neg⟩
-
-theorem memW1pLoc_neg {p : ℝ≥0∞} {Ω : Opens E} {f : E → F} (hf : TauCeti.MemW1pLoc volume Ω p f) :
-    TauCeti.MemW1pLoc volume Ω p (-f) :=
-  (TauCeti.memW1pLoc_iff _ _ _ _).2
-    ⟨-weakFDeriv Ω f, (memW1pLoc_hasWeakFDerivOn_weakFDeriv hf).neg, fun _ hK hKΩ ↦
-      ⟨(memW1pLoc_memLp_on_compact hf hKΩ hK).neg,
-        (memW1pLoc_memLp_weakFDeriv_on_compact hf hKΩ hK).neg⟩⟩
-
-theorem MemW1p.sub {p : ℝ≥0∞} {Ω : Opens E} {f g : E → F}
-    (hf : MemW1p p Ω f) (hg : MemW1p p Ω g) : MemW1p p Ω (f - g) :=
-  ⟨hf.memLp.sub hg.memLp, weakFDeriv Ω f - weakFDeriv Ω g,
-    hf.hasWeakFDerivOn_weakFDeriv.sub hg.hasWeakFDerivOn_weakFDeriv,
-    hf.memLp_weakFDeriv.sub hg.memLp_weakFDeriv⟩
-
-theorem memW1pLoc_sub {p : ℝ≥0∞} {Ω : Opens E} {f g : E → F}
-    (hf : TauCeti.MemW1pLoc volume Ω p f) (hg : TauCeti.MemW1pLoc volume Ω p g) :
-    TauCeti.MemW1pLoc volume Ω p (f - g) :=
-  (TauCeti.memW1pLoc_iff _ _ _ _).2 ⟨weakFDeriv Ω f - weakFDeriv Ω g,
-    (memW1pLoc_hasWeakFDerivOn_weakFDeriv hf).sub (memW1pLoc_hasWeakFDerivOn_weakFDeriv hg),
-    fun _ hK hKΩ ↦
-      ⟨(memW1pLoc_memLp_on_compact hf hKΩ hK).sub (memW1pLoc_memLp_on_compact hg hKΩ hK),
-        (memW1pLoc_memLp_weakFDeriv_on_compact hf hKΩ hK).sub
-          (memW1pLoc_memLp_weakFDeriv_on_compact hg hKΩ hK)⟩⟩
-
-theorem MemW1p.smul {p : ℝ≥0∞} {Ω : Opens E} {f : E → F} (hf : MemW1p p Ω f) (c : ℝ) :
-    MemW1p p Ω (c • f) :=
-  ⟨hf.memLp.const_smul c, c • weakFDeriv Ω f, hf.hasWeakFDerivOn_weakFDeriv.const_smul c,
-    hf.memLp_weakFDeriv.const_smul c⟩
-
-theorem memW1pLoc_smul {p : ℝ≥0∞} {Ω : Opens E} {f : E → F}
-    (hf : TauCeti.MemW1pLoc volume Ω p f) (c : ℝ) :
-    TauCeti.MemW1pLoc volume Ω p (c • f) :=
-  (TauCeti.memW1pLoc_iff _ _ _ _).2 ⟨c • weakFDeriv Ω f,
-    (memW1pLoc_hasWeakFDerivOn_weakFDeriv hf).const_smul c, fun _ hK hKΩ ↦
-      ⟨(memW1pLoc_memLp_on_compact hf hKΩ hK).const_smul c,
-        (memW1pLoc_memLp_weakFDeriv_on_compact hf hKΩ hK).const_smul c⟩⟩
-
-theorem MemW1p.clm_comp [CompleteSpace G] {p : ℝ≥0∞} {Ω : Opens E} {f : E → F}
-    (hf : MemW1p p Ω f) (L : F →L[ℝ] G) : MemW1p p Ω (fun x ↦ L (f x)) :=
-  ⟨L.comp_memLp' hf.memLp, fun x ↦ L.comp (weakFDeriv Ω f x),
-    hf.hasWeakFDerivOn_weakFDeriv.clm_comp L,
-    (ContinuousLinearMap.compL ℝ E F G L).comp_memLp' hf.memLp_weakFDeriv⟩
-
-theorem memW1pLoc_clm_comp [CompleteSpace G] {p : ℝ≥0∞} {Ω : Opens E} {f : E → F}
-    (hf : TauCeti.MemW1pLoc volume Ω p f) (L : F →L[ℝ] G) :
-    TauCeti.MemW1pLoc volume Ω p (fun x ↦ L (f x)) :=
-  (TauCeti.memW1pLoc_iff _ _ _ _).2 ⟨fun x ↦ L.comp (weakFDeriv Ω f x),
-    (memW1pLoc_hasWeakFDerivOn_weakFDeriv hf).clm_comp L,
-    fun _ hK hKΩ ↦ ⟨L.comp_memLp' (memW1pLoc_memLp_on_compact hf hKΩ hK),
-      (ContinuousLinearMap.compL ℝ E F G L).comp_memLp'
-        (memW1pLoc_memLp_weakFDeriv_on_compact hf hKΩ hK)⟩⟩
+theorem memWkp_one_smul {p : ℝ≥0∞} {Ω : Opens E} {f : E → F}
+    (hf : TauCeti.MemWkp 1 p Ω f volume) (c : ℝ) : TauCeti.MemWkp 1 p Ω (c • f) volume :=
+  ((memWkp_one_hasWeakFDerivOn_weakFDeriv hf).const_smul c).memWkp_one
+    (hf.memLp.const_smul c) ((memWkp_one_memLp_weakFDeriv hf).const_smul c)
 
 /-- Helper: weak Fréchet derivative under nonzero scalar dilation `x ↦ r • x`. -/
 private theorem hasWeakFDerivOn_comp_smul {Ω V : Opens E} {f : E → F} {D : E → E →L[ℝ] F}
     {r : ℝ} (hr : r ≠ 0) (hf : HasWeakFDerivOn volume Ω f D)
     (hVΩ : MapsTo (fun x : E ↦ r • x) V Ω) :
     HasWeakFDerivOn volume V (fun x ↦ f (r • x)) (fun x ↦ r • D (r • x)) := by
-  have := hf.completeSpace
   let e : E ≃L[ℝ] E := ContinuousLinearEquiv.smulLeft (Units.mk0 r hr)
-  set a : ℝ≥0∞ := ENNReal.ofReal |(r ^ finrank ℝ E)⁻¹|
-  have : (a • (volume : Measure E)).IsAddHaarMeasure :=
-    Measure.IsAddHaarMeasure.smul _ (by simp [a, hr]) ENNReal.ofReal_ne_top
-  have hfa : HasWeakFDerivOn (a • volume) Ω f D := hasWeakFDerivOn_iff.2 fun v ↦ by
-    obtain ⟨hcs, hfi, hDi, hint⟩ := hasWeakLineDerivOn_iff_testFunction.1 (hf.hasWeakLineDerivOn v)
-    refine hasWeakLineDerivOn_iff_testFunction.2 ⟨hcs, hfi.smul_measure ENNReal.ofReal_ne_top,
-      hDi.smul_measure ENNReal.ofReal_ne_top, fun φ ↦ ?_⟩
-    rw [integral_smul_measure, integral_smul_measure, hint φ, smul_neg]
-  have hmp : MeasurePreserving e volume (a • volume) := ⟨e.continuous.measurable, by
-    have hcoe : (e : E → E) = fun x : E ↦ r • x := by ext x; rfl
-    rw [hcoe]
-    simpa [a, abs_inv, abs_pow] using Measure.map_addHaar_smul (volume : Measure E) hr⟩
   have hfn : (fun x : E ↦ f (r • x)) = f ∘ e := rfl
   have hder : (fun x ↦ r • D (r • x)) = fun x ↦ (D (e x)).comp (e : E →L[ℝ] E) := by
     funext x; exact ContinuousLinearMap.ext fun v ↦ by simp [e, ContinuousLinearEquiv.smulLeft]
-  simpa only [hfn, hder] using hfa.comp_continuousLinearEquiv e hmp hVΩ
+  simpa only [hfn, hder] using hf.comp_continuousLinearEquiv_of_isAddHaarMeasure e hVΩ
 
 /-- Helper: `MemLp` under affine map `x ↦ x₀ + r • x` for `r ≠ 0`. -/
 private lemma memLp_comp_affine_restrict {H : Type*} [NormedAddCommGroup H] {p : ℝ≥0∞}
@@ -344,35 +210,31 @@ private lemma memLp_comp_affine_restrict {H : Type*} [NormedAddCommGroup H] {p :
     have hemb := measurableEmbedding_addLeft x₀
     exact hu.comp_measurePreserving ⟨hemb.measurable, by
       rw [← hemb.restrict_map, (measurePreserving_add_left (volume : Measure E) x₀).map_eq]⟩
-  have hsc : MemLp (fun x ↦ u (x₀ + r • x)) p (volume.restrict (e ⁻¹' ((x₀ + ·) ⁻¹' t))) := by
-    refine memLp_iff.2 ?_
-    have heLp := Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage (volume : Measure E)
-      (fun y ↦ u (x₀ + y)) e p (s := (x₀ + ·) ⁻¹' t)
-    rw [show (fun x : E ↦ u (x₀ + r • x)) = (fun y ↦ u (x₀ + y)) ∘ e from rfl, heLp]
-    exact ENNReal.mul_lt_top
-      (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg ENNReal.ofReal_ne_top) htr.eLpNorm_lt_top
-  exact hsc.mono_measure (Measure.restrict_mono (fun x hx ↦ hst hx) le_rfl)
+  exact (htr.comp_continuousLinearEquiv_restrict_preimage e).mono_measure
+    (Measure.restrict_mono (fun x hx ↦ hst hx) le_rfl)
 
 /-- **Affine rescaling of `W^{1,p}`.** -/
-theorem MemW1p.comp_affine {p : ℝ≥0∞} {Ω V : Opens E} {f : E → F} (hf : MemW1p p Ω f)
-    (x₀ : E) {r : ℝ} (hr : r ≠ 0) (hVΩ : MapsTo (fun x : E ↦ x₀ + r • x) V Ω) :
-    MemW1p p V (fun x ↦ f (x₀ + r • x)) ∧
+theorem memWkp_one_comp_affine {p : ℝ≥0∞} {Ω V : Opens E} {f : E → F}
+    (hf : TauCeti.MemWkp 1 p Ω f volume) (x₀ : E) {r : ℝ} (hr : r ≠ 0)
+    (hVΩ : MapsTo (fun x : E ↦ x₀ + r • x) V Ω) :
+    TauCeti.MemWkp 1 p V (fun x ↦ f (x₀ + r • x)) volume ∧
       weakFDeriv V (fun x ↦ f (x₀ + r • x)) =ᵐ[volume.restrict (V : Set E)]
         fun x ↦ r • weakFDeriv Ω f (x₀ + r • x) := by
   let Ω₁ : Opens E := ⟨(x₀ + ·) ⁻¹' (Ω : Set E), Ω.isOpen.preimage (continuous_const_add x₀)⟩
   have htr : HasWeakFDerivOn volume Ω₁ (fun y ↦ f (x₀ + y)) (fun y ↦ weakFDeriv Ω f (x₀ + y)) := by
-    simpa [add_comm] using hf.hasWeakFDerivOn_weakFDeriv.comp_add_right (V := Ω₁) (h := x₀)
+    simpa [add_comm] using
+      (memWkp_one_hasWeakFDerivOn_weakFDeriv hf).comp_add_right (V := Ω₁) (h := x₀)
       fun y hy ↦ by simpa [Ω₁, add_comm] using hy
   have hsc := hasWeakFDerivOn_comp_smul hr htr fun x hx ↦ hVΩ hx
-  exact ⟨⟨memLp_comp_affine_restrict hr hf.memLp hVΩ, _, hsc,
-    (memLp_comp_affine_restrict hr hf.memLp_weakFDeriv hVΩ).const_smul r⟩,
+  exact ⟨hsc.memWkp_one (memLp_comp_affine_restrict hr hf.memLp hVΩ)
+    ((memLp_comp_affine_restrict hr (memWkp_one_memLp_weakFDeriv hf) hVΩ).const_smul r),
     (ae_eq_weakFDeriv_of_hasWeakFDerivOn hsc).symm⟩
 
 /-- **Affine rescaling of `W^{1,p}_loc`.** -/
 theorem memW1pLoc_comp_affine {p : ℝ≥0∞} {Ω V : Opens E} {f : E → F}
-    (hf : TauCeti.MemW1pLoc volume Ω p f)
+    (hf : TauCeti.MemW1pLoc p Ω f volume)
     (x₀ : E) {r : ℝ} (hr : r ≠ 0) (hVΩ : MapsTo (fun x : E ↦ x₀ + r • x) V Ω) :
-    TauCeti.MemW1pLoc volume V p (fun x ↦ f (x₀ + r • x)) ∧
+    TauCeti.MemW1pLoc p V (fun x ↦ f (x₀ + r • x)) volume ∧
       weakFDeriv V (fun x ↦ f (x₀ + r • x)) =ᵐ[volume.restrict (V : Set E)]
         fun x ↦ r • weakFDeriv Ω f (x₀ + r • x) := by
   let Ω₁ : Opens E := ⟨(x₀ + ·) ⁻¹' (Ω : Set E), Ω.isOpen.preimage (continuous_const_add x₀)⟩
@@ -383,58 +245,47 @@ theorem memW1pLoc_comp_affine {p : ℝ≥0∞} {Ω V : Opens E} {f : E → F}
   have hsc := hasWeakFDerivOn_comp_smul hr htr fun x hx ↦ hVΩ hx
   have hcont : Continuous (fun x : E ↦ x₀ + r • x) :=
     continuous_const.add (continuous_const.smul continuous_id)
-  refine ⟨(TauCeti.memW1pLoc_iff _ _ _ _).2 ⟨_, hsc, fun K hK hKV ↦
-      ⟨memLp_comp_affine_restrict hr
-        (memW1pLoc_memLp_on_compact hf (image_subset_iff.2 fun x hx ↦ hVΩ (hKV hx))
-          (hK.image hcont)) (mapsTo_image _ K),
-      (memLp_comp_affine_restrict hr (memW1pLoc_memLp_weakFDeriv_on_compact hf
-        (image_subset_iff.2 fun x hx ↦ hVΩ (hKV hx)) (hK.image hcont))
-        (mapsTo_image _ K)).const_smul r⟩⟩,
+  refine ⟨TauCeti.memW1pLoc_iff.2 ⟨TauCeti.memLpLoc_iff.2 fun K hKV hK ↦
+      memLp_comp_affine_restrict hr
+        (TauCeti.memLpLoc_iff.1 hf.memLpLoc _
+          (image_subset_iff.2 fun x hx ↦ hVΩ (hKV hx)) (hK.image hcont))
+        (mapsTo_image _ K),
+      _, hsc, TauCeti.memLpLoc_iff.2 fun K hKV hK ↦
+        (memLp_comp_affine_restrict hr (memW1pLoc_memLp_weakFDeriv_on_compact hf
+          (image_subset_iff.2 fun x hx ↦ hVΩ (hKV hx)) (hK.image hcont))
+          (mapsTo_image _ K)).const_smul r⟩,
     (ae_eq_weakFDeriv_of_hasWeakFDerivOn hsc).symm⟩
 
 /-- **Linear isometry pullback of `W^{1,p}`.** -/
-theorem MemW1p.comp_linearIsometryEquiv {p : ℝ≥0∞} {Ω V : Opens E} {f : E → F}
-    (hf : MemW1p p Ω f) (e : E ≃ₗᵢ[ℝ] E) (hVΩ : MapsTo e V Ω) :
-    MemW1p p V (f ∘ e) ∧
+theorem memWkp_one_comp_linearIsometryEquiv {p : ℝ≥0∞} {Ω V : Opens E} {f : E → F}
+    (hf : TauCeti.MemWkp 1 p Ω f volume) (e : E ≃ₗᵢ[ℝ] E) (hVΩ : MapsTo e V Ω) :
+    TauCeti.MemWkp 1 p V (f ∘ e) volume ∧
       weakFDeriv V (f ∘ e) =ᵐ[volume.restrict (V : Set E)]
         fun x ↦ (weakFDeriv Ω f (e x)).comp (e : E →L[ℝ] E) := by
-  have hwd := hf.hasWeakFDerivOn_weakFDeriv.comp_continuousLinearEquiv
+  have hwd := (memWkp_one_hasWeakFDerivOn_weakFDeriv hf).comp_continuousLinearEquiv
     e.toContinuousLinearEquiv e.measurePreserving hVΩ
   have hemb : MeasurableEmbedding (e : E → E) := e.toHomeomorph.measurableEmbedding
   have hmp_r : MeasurePreserving e (volume.restrict (e ⁻¹' (Ω : Set E)))
       (volume.restrict (Ω : Set E)) :=
     ⟨hemb.measurable, by rw [← hemb.restrict_map, e.measurePreserving.map_eq]⟩
-  exact ⟨⟨(hf.memLp.comp_measurePreserving hmp_r).mono_measure
-      (Measure.restrict_mono (fun x hx ↦ hVΩ hx) le_rfl), _, hwd,
-    ((ContinuousLinearMap.compL ℝ E E F).flip (e : E →L[ℝ] E)).comp_memLp'
-      ((hf.memLp_weakFDeriv.comp_measurePreserving hmp_r).mono_measure
-        (Measure.restrict_mono (fun x hx ↦ hVΩ hx) le_rfl))⟩,
+  exact ⟨hwd.memWkp_one
+    ((hf.memLp.comp_measurePreserving hmp_r).mono_measure
+      (Measure.restrict_mono (fun x hx ↦ hVΩ hx) le_rfl))
+    (((ContinuousLinearMap.compL ℝ E E F).flip (e : E →L[ℝ] E)).comp_memLp'
+      (((memWkp_one_memLp_weakFDeriv hf).comp_measurePreserving hmp_r).mono_measure
+        (Measure.restrict_mono (fun x hx ↦ hVΩ hx) le_rfl))),
     (ae_eq_weakFDeriv_of_hasWeakFDerivOn hwd).symm⟩
-
-/-- Helper: `MemLp` pullback under a linear isometry equivalence. -/
-private lemma memLp_comp_linearIsometryEquiv {H : Type*} [NormedAddCommGroup H] {p : ℝ≥0∞}
-    (e : E ≃ₗᵢ[ℝ] E) {u : E → H} {K : Set E} (hu : MemLp u p (volume.restrict (e '' K))) :
-    MemLp (u ∘ e) p (volume.restrict K) := by
-  have hemb : MeasurableEmbedding (e : E → E) := e.toHomeomorph.measurableEmbedding
-  exact (hu.comp_measurePreserving ⟨hemb.measurable, by
-    rw [← hemb.restrict_map, e.measurePreserving.map_eq]⟩).mono_measure
-    (Measure.restrict_mono (subset_preimage_image e K) le_rfl)
 
 /-- **Linear isometry pullback of `W^{1,p}_loc`.** -/
 theorem memW1pLoc_comp_linearIsometryEquiv {p : ℝ≥0∞} {Ω V : Opens E} {f : E → F}
-    (hf : TauCeti.MemW1pLoc volume Ω p f) (e : E ≃ₗᵢ[ℝ] E) (hVΩ : MapsTo e V Ω) :
-    TauCeti.MemW1pLoc volume V p (f ∘ e) ∧
+    (hf : TauCeti.MemW1pLoc p Ω f volume) (e : E ≃ₗᵢ[ℝ] E) (hVΩ : MapsTo e V Ω) :
+    TauCeti.MemW1pLoc p V (f ∘ e) volume ∧
       weakFDeriv V (f ∘ e) =ᵐ[volume.restrict (V : Set E)]
-        fun x ↦ (weakFDeriv Ω f (e x)).comp (e : E →L[ℝ] E) := by
-  have hwd := (memW1pLoc_hasWeakFDerivOn_weakFDeriv hf).comp_continuousLinearEquiv
-    e.toContinuousLinearEquiv e.measurePreserving hVΩ
-  refine ⟨(TauCeti.memW1pLoc_iff _ _ _ _).2 ⟨_, hwd, fun _ hK hKV ↦
-    ⟨memLp_comp_linearIsometryEquiv e (memW1pLoc_memLp_on_compact hf
-        (image_subset_iff.2 fun x hx ↦ hVΩ (hKV hx)) (hK.image e.continuous)),
-      ((ContinuousLinearMap.compL ℝ E E F).flip (e : E →L[ℝ] E)).comp_memLp'
-        (memLp_comp_linearIsometryEquiv e (memW1pLoc_memLp_weakFDeriv_on_compact hf
-          (image_subset_iff.2 fun x hx ↦ hVΩ (hKV hx)) (hK.image e.continuous)))⟩⟩,
-    (ae_eq_weakFDeriv_of_hasWeakFDerivOn hwd).symm⟩
+        fun x ↦ (weakFDeriv Ω f (e x)).comp (e : E →L[ℝ] E) :=
+  ⟨hf.comp_continuousLinearEquiv e.toContinuousLinearEquiv hVΩ,
+    (ae_eq_weakFDeriv_of_hasWeakFDerivOn
+      ((memW1pLoc_hasWeakFDerivOn_weakFDeriv hf).comp_continuousLinearEquiv
+        e.toContinuousLinearEquiv e.measurePreserving hVΩ)).symm⟩
 
 end VectorSobolevDefs
 
@@ -447,23 +298,12 @@ open Sobolev
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- **Locally Lipschitz maps lie in `W^{1,q}_loc` for all `q ∈ [0, ∞]`.** -/
-theorem memW1pLoc [FiniteDimensional ℝ F] {q : ℝ≥0∞} {Ω : Opens E}
+/-- **Weak derivative of a locally Lipschitz map:** the canonical weak Fréchet derivative
+`Sobolev.weakFDeriv Ω f` agrees almost everywhere on `Ω` with `fderiv ℝ f`. -/
+theorem weakFDeriv_ae_eq_fderiv [FiniteDimensional ℝ F] {Ω : Opens E}
     {f : E → F} (hf : LocallyLipschitzOn (Ω : Set E) f) :
-    TauCeti.MemW1pLoc volume Ω q f ∧ weakFDeriv Ω f =ᵐ[volume.restrict (Ω : Set E)] fderiv ℝ f := by
-  have hwd : HasWeakFDerivOn volume Ω f (fderiv ℝ f) := hf.hasWeakFDerivOn_fderiv
-  refine ⟨(TauCeti.memW1pLoc_iff _ _ _ _).2 ⟨fderiv ℝ f, hwd, fun K hK hKΩ ↦
-      ⟨(hf.continuousOn.mono hKΩ).memLp_restrict_of_subset_isCompact hK
-          hK.measurableSet subset_rfl q, ?_⟩⟩,
-    (ae_eq_weakFDeriv_of_hasWeakFDerivOn hwd).symm⟩
-  obtain ⟨W, hKW, hWΩ, hWc⟩ := Opens.exists_between_and_isCompact_closure hK hKΩ
-  obtain ⟨C, hC⟩ := (hf.mono hWΩ).exists_lipschitzOnWith_of_compact hWc
-  have hmem_inf : MemLp (fderiv ℝ f) ∞ (volume.restrict K) :=
-    memLp_top_of_bound (measurable_fderiv ℝ f).aestronglyMeasurable C
-      ((ae_restrict_mem hK.measurableSet).mono fun x hx ↦
-        norm_fderiv_le_of_lipschitzOn ℝ (W.isOpen.mem_nhds (hKW hx)) (hC.mono subset_closure))
-  have : IsFiniteMeasure (volume.restrict K) := ⟨by simpa using hK.measure_lt_top⟩
-  exact hmem_inf.mono_exponent le_top
+    weakFDeriv Ω f =ᵐ[volume.restrict (Ω : Set E)] fderiv ℝ f :=
+  (ae_eq_weakFDeriv_of_hasWeakFDerivOn hf.hasWeakFDerivOn_fderiv).symm
 
 end LocallyLipschitzOn
 
@@ -471,9 +311,8 @@ namespace Sobolev
 
 section VectorSobolevLimits
 
-variable {E F G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [NormedAddCommGroup G] [NormedSpace ℝ G]
 
 /-- Helper: `L^p` convergence on `Ω` implies `L^1` convergence on finite-measure `s ⊆ Ω`. -/
 private lemma tendsto_setLIntegral_enorm_of_tendsto_rpow {H : Type*} [NormedAddCommGroup H]
@@ -507,14 +346,14 @@ private lemma tendsto_setLIntegral_enorm_of_tendsto_rpow {H : Type*} [NormedAddC
     (by simpa using ENNReal.Tendsto.mul_const hrpow (Or.inr hfin)) (fun _ ↦ bot_le) hmono
 
 /-- **Strong `W^{1,p}` limit closure (`1 ≤ p < ∞`).** -/
-theorem memW1p_of_tendsto_lintegral {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hptop : p ≠ ∞)
+theorem memWkp_one_of_tendsto_lintegral {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hptop : p ≠ ∞)
     {Ω : Opens E} {f : ℕ → E → F} {w : E → F} {G : E → E →L[ℝ] F}
-    (hf : ∀ k, MemW1p p Ω (f k)) (hw : MemLp w p (volume.restrict (Ω : Set E)))
+    (hf : ∀ k, TauCeti.MemWkp 1 p Ω (f k) volume) (hw : MemLp w p (volume.restrict (Ω : Set E)))
     (hG : MemLp G p (volume.restrict (Ω : Set E)))
     (hf_lim : Tendsto (fun k ↦ ∫⁻ x in (Ω : Set E), ‖f k x - w x‖ₑ ^ p.toReal) atTop (𝓝 0))
     (hG_lim : Tendsto (fun k ↦ ∫⁻ x in (Ω : Set E),
       ‖weakFDeriv Ω (f k) x - G x‖ₑ ^ p.toReal) atTop (𝓝 0)) :
-    MemW1p p Ω w ∧ weakFDeriv Ω w =ᵐ[volume.restrict (Ω : Set E)] G := by
+    TauCeti.MemWkp 1 p Ω w volume ∧ weakFDeriv Ω w =ᵐ[volume.restrict (Ω : Set E)] G := by
   have hwd : HasWeakFDerivOn volume Ω w G := by
     rw [hasWeakFDerivOn_iff_forall_isCompact_closure]
     intro W hWc hWΩ
@@ -530,18 +369,18 @@ theorem memW1p_of_tendsto_lintegral {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hptop : p 
       (fun v ↦ IntegrableOn.locallyIntegrableOn (memLp_one_iff_integrable.1
         (((ContinuousLinearMap.apply ℝ F v).comp_memLp' (hG.mono_measure hmono)).mono_exponent
           hp1)))
-      (fun k ↦ (hf k).hasWeakFDerivOn_weakFDeriv.mono hW_sub)
+      (fun k ↦ (memWkp_one_hasWeakFDerivOn_weakFDeriv (hf k)).mono hW_sub)
       (tendsto_setLIntegral_enorm_of_tendsto_rpow hp1 hptop hW_sub hW_fin (fun k ↦
         ((hf k).memLp.aestronglyMeasurable.sub hw.aestronglyMeasurable).mono_measure hmono) hf_lim)
       (tendsto_setLIntegral_enorm_of_tendsto_rpow hp1 hptop hW_sub hW_fin (fun k ↦
-        ((hf k).memLp_weakFDeriv.aestronglyMeasurable.sub hG.aestronglyMeasurable).mono_measure
-          hmono) hG_lim)
-  exact ⟨⟨hw, G, hwd, hG⟩, (ae_eq_weakFDeriv_of_hasWeakFDerivOn hwd).symm⟩
+        ((memWkp_one_memLp_weakFDeriv (hf k)).aestronglyMeasurable.sub
+          hG.aestronglyMeasurable).mono_measure hmono) hG_lim)
+  exact ⟨hwd.memWkp_one hw hG, (ae_eq_weakFDeriv_of_hasWeakFDerivOn hwd).symm⟩
 
 /-- **Local strong `W^{1,p}_loc` limit closure (`1 ≤ p < ∞`).** -/
 theorem memW1pLoc_of_tendsto_lintegral {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hptop : p ≠ ∞)
     {Ω : Opens E} {f : ℕ → E → F} {w : E → F} {G : E → E →L[ℝ] F}
-    (hf : ∀ k, TauCeti.MemW1pLoc volume Ω p (f k))
+    (hf : ∀ k, TauCeti.MemW1pLoc p Ω (f k) volume)
     (hw : ∀ K : Set E, K ⊆ (Ω : Set E) → IsCompact K → MemLp w p (volume.restrict K))
     (hG : ∀ K : Set E, K ⊆ (Ω : Set E) → IsCompact K → MemLp G p (volume.restrict K))
     (hf_lim : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ (Ω : Set E) →
@@ -549,7 +388,7 @@ theorem memW1pLoc_of_tendsto_lintegral {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hptop :
     (hG_lim : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ (Ω : Set E) →
       Tendsto (fun k ↦ ∫⁻ x in (W : Set E),
         ‖weakFDeriv Ω (f k) x - G x‖ₑ ^ p.toReal) atTop (𝓝 0)) :
-    TauCeti.MemW1pLoc volume Ω p w ∧ weakFDeriv Ω w =ᵐ[volume.restrict (Ω : Set E)] G := by
+    TauCeti.MemW1pLoc p Ω w volume ∧ weakFDeriv Ω w =ᵐ[volume.restrict (Ω : Set E)] G := by
   have hwd : HasWeakFDerivOn volume Ω w G := by
     rw [hasWeakFDerivOn_iff_forall_isCompact_closure]
     intro W hWc hWΩ
@@ -566,50 +405,13 @@ theorem memW1pLoc_of_tendsto_lintegral {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hptop :
         (((ContinuousLinearMap.apply ℝ F v).comp_memLp' hGW_Lp).mono_exponent hp1)))
       (fun k ↦ (memW1pLoc_hasWeakFDerivOn_weakFDeriv (hf k)).mono (subset_closure.trans hWΩ))
       (tendsto_setLIntegral_enorm_of_tendsto_rpow hp1 hptop subset_rfl hW_fin (fun k ↦
-        ((memW1pLoc_memLp_on_compact (hf k) hWΩ hWc).mono_measure hmono).aestronglyMeasurable.sub
-          hwW_Lp.aestronglyMeasurable) (hf_lim W hWc hWΩ))
+        ((TauCeti.memLpLoc_iff.1 (hf k).memLpLoc _ hWΩ hWc).mono_measure
+          hmono).aestronglyMeasurable.sub hwW_Lp.aestronglyMeasurable) (hf_lim W hWc hWΩ))
       (tendsto_setLIntegral_enorm_of_tendsto_rpow hp1 hptop subset_rfl hW_fin (fun k ↦
         ((memW1pLoc_memLp_weakFDeriv_on_compact (hf k) hWΩ hWc).mono_measure
           hmono).aestronglyMeasurable.sub hGW_Lp.aestronglyMeasurable) (hG_lim W hWc hWΩ))
-  exact ⟨(TauCeti.memW1pLoc_iff _ _ _ _).2 ⟨G, hwd, fun K hK hKΩ ↦ ⟨hw K hKΩ hK, hG K hKΩ hK⟩⟩,
+  exact ⟨TauCeti.memW1pLoc_iff.2 ⟨TauCeti.memLpLoc_iff.2 hw, G, hwd, TauCeti.memLpLoc_iff.2 hG⟩,
     (ae_eq_weakFDeriv_of_hasWeakFDerivOn hwd).symm⟩
-
-/-- Helper: compact-set `MemLp` is a local property on open sets. -/
-private lemma memLp_on_compact_of_locally {H : Type*} [NormedAddCommGroup H] {p : ℝ≥0∞}
-    {Ω : Opens E} {u : E → H}
-    (hu : ∀ x ∈ (Ω : Set E), ∃ V : Opens E, x ∈ (V : Set E) ∧
-      ∀ K : Set E, K ⊆ (V : Set E) → IsCompact K → MemLp u p (volume.restrict K))
-    {K : Set E} (hKΩ : K ⊆ (Ω : Set E)) (hK : IsCompact K) :
-    MemLp u p (volume.restrict K) := by
-  refine hK.induction_on (p := fun s ↦ MemLp u p (volume.restrict s)) (by simp)
-    (fun s t hst ht ↦ ht.mono_measure (Measure.restrict_mono hst le_rfl))
-    (fun s t hs ht ↦ (hs.add_measure ht).mono_measure (Measure.restrict_union_le s t))
-    fun x hx ↦ ?_
-  obtain ⟨V, hxV, hV⟩ := hu x (hKΩ hx)
-  obtain ⟨r, hr, hrV⟩ := nhds_basis_closedBall.mem_iff.1 (V.isOpen.mem_nhds hxV)
-  exact ⟨K ∩ closedBall x r, inter_mem_nhdsWithin K (closedBall_mem_nhds x hr),
-    hV _ (inter_subset_right.trans hrV) (hK.inter_right isClosed_closedBall)⟩
-
-/-- **Local-to-global gluing for `W^{1,p}_loc`.** -/
-theorem memW1pLoc_iff_locally [CompleteSpace F] {p : ℝ≥0∞} {Ω : Opens E} {f : E → F} :
-    TauCeti.MemW1pLoc volume Ω p f ↔
-      ∀ x ∈ (Ω : Set E), ∃ V : Opens E, x ∈ (V : Set E) ∧ V ≤ Ω ∧
-        TauCeti.MemW1pLoc volume V p f := by
-  refine ⟨fun hf x hx ↦ ⟨Ω, hx, le_rfl, hf⟩, fun h ↦ ?_⟩
-  obtain ⟨D, hD⟩ : ∃ D : E → E →L[ℝ] F, HasWeakFDerivOn volume Ω f D :=
-    exists_hasWeakFDerivOn_iff_locally.2 fun x hx ↦ by
-      obtain ⟨V, hxV, -, hV⟩ := h x hx
-      exact ⟨V, hxV, weakFDeriv V f, memW1pLoc_hasWeakFDerivOn_weakFDeriv hV⟩
-  refine (TauCeti.memW1pLoc_iff _ _ _ _).2 ⟨D, hD, fun _ hKc hKΩ ↦
-    ⟨memLp_on_compact_of_locally (fun x hx ↦ by
-        obtain ⟨V, hxV, -, hV⟩ := h x hx
-        exact ⟨V, hxV, fun _ hK' hKc' ↦ memW1pLoc_memLp_on_compact hV hK' hKc'⟩) hKΩ hKc,
-      memLp_on_compact_of_locally (fun x hx ↦ by
-        obtain ⟨V, hxV, hVΩ, hV⟩ := h x hx
-        exact ⟨V, hxV, fun _ hK' hKc' ↦
-          (memW1pLoc_memLp_weakFDeriv_on_compact hV hK' hKc').ae_eq
-            (ae_mono (Measure.restrict_mono hK' le_rfl)
-              ((memW1pLoc_hasWeakFDerivOn_weakFDeriv hV).ae_eq (hD.mono hVΩ)))⟩) hKΩ hKc⟩⟩
 
 end VectorSobolevLimits
 
@@ -1036,7 +838,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 if `f ∈ W^{1,p}_loc(Ω; E)` with `(finrank ℝ E - 1 : ℝ≥0∞) ≤ p`, then
 `x ↦ (weakFDeriv Ω f x).adjugate` belongs to `L^{p / (n - 1)}_loc(Ω)` and hence to `L^1_loc(Ω)`. -/
 theorem memW1pLoc_adjugate_weakFDeriv_memLpLoc {p : ℝ≥0∞} {Ω : Opens E} {f : E → E}
-    (hf : TauCeti.MemW1pLoc volume Ω p f) (hp : ((finrank ℝ E - 1 : ℕ) : ℝ≥0∞) ≤ p)
+    (hf : TauCeti.MemW1pLoc p Ω f volume) (hp : ((finrank ℝ E - 1 : ℕ) : ℝ≥0∞) ≤ p)
     {K : Set E} (hKΩ : K ⊆ (Ω : Set E)) (hK : IsCompact K) :
     MemLp (fun x ↦ (weakFDeriv Ω f x).adjugate) (p / ((finrank ℝ E - 1 : ℕ) : ℝ≥0∞))
         (volume.restrict K) ∧
@@ -1055,7 +857,8 @@ theorem memW1pLoc_adjugate_weakFDeriv_memLpLoc {p : ℝ≥0∞} {Ω : Opens E} {
       have hdom : MemLp (fun x ↦ (finrank ℝ E : ℝ) * ‖weakFDeriv Ω f x‖ ^ (m : ℝ))
           (p / (m : ℝ≥0∞)) (volume.restrict K) := by
         simpa [ENNReal.toReal_natCast] using
-          (hD.norm_rpow_div (m : ℝ≥0∞)).const_mul (finrank ℝ E : ℝ)
+          (hD.norm_rpow_div (q := (m : ℝ≥0∞)) (Or.inr (Nat.cast_ne_zero.2 hn))
+            (ENNReal.natCast_ne_top m)).const_mul (finrank ℝ E : ℝ)
       exact hdom.mono' hmeas (Eventually.of_forall fun x ↦ by
         simpa [m, Real.rpow_natCast] using
           ContinuousLinearMap.opNorm_adjugate_le (weakFDeriv Ω f x))

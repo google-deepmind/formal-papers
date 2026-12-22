@@ -73,6 +73,12 @@ reachability for adapted finite-state chains, and concrete nontrivial `Bool` wit
 * `ProbabilityTheory.exists_nontrivial_qLearning_bool_mdp`,
   `ProbabilityTheory.exists_nontrivial_qLearning_visitCount_ae_bool`: nontrivial `Bool` MDP and
   stochastic $Q$-learning convergence witnesses.
+
+## References
+
+* Jalal Arabneydi, Aditya Mahajan, *Reinforcement Learning in Decentralized Stochastic Control
+  Systems with Partial History Sharing*, arXiv:2012.02051 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

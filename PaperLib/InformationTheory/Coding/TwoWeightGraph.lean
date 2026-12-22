@@ -49,6 +49,11 @@ fields and strongly regular Cayley-type difference graphs on the message space:
   `Matrix.codeGraph_adjMatrix_sub_mul_sub_int`, `Matrix.codeGraph_adjMatrix_sub_mul_sub`,
   `Matrix.isSRGWith_codeGraph`, `Matrix.exists_isSRGWith_codeGraph`,
   `Matrix.connected_codeGraph_of_isSRGWith`, `Matrix.connected_codeGraph_of_twoWeight`.
+
+## References
+
+* Ziling Heng, Dexiang Li, Jiao Du, Fuling Chen, *A family of projective two-weight linear
+  codes*, arXiv:2103.13633 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -206,7 +211,7 @@ theorem ncard_projectiveColCone_of_cols {F ι κ : Type*} [Field F] [Fintype F] 
     (hind : ∀ i j : ι, i ≠ j → ¬ ∃ a : F, G.col i = a • G.col j) :
     G.projectiveColCone.ncard = Fintype.card ι * (Fintype.card F - 1) := by
   classical
-  let f : ι × {a : F // a ≠ 0} → κ → F := fun p ↦ p.2.1 • G.col p.1
+  let f : ι × {a : F // a ≠ 0} → κ → F := fun p ↦ p.2.val • G.col p.1
   have hfinj : Function.Injective f := by
     rintro ⟨i₁, ⟨a₁, ha₁⟩⟩ ⟨i₂, ⟨a₂, ha₂⟩⟩ hEq
     dsimp [f] at hEq

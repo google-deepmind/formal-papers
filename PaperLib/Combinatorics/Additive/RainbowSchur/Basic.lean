@@ -75,6 +75,12 @@ $[m] = \{1, \dots, m\}$ under standard Lean axioms:
   `Nat.rainbowSchurNumber_Icc_eq_floor_logb_add_two`, `Nat.rainbowSchurNumber_Icc_one`,
   `Nat.rainbowSchurNumber_Icc_two`, `Nat.rainbowSchurNumber_Icc_three`,
   `Nat.rainbowSchurNumber_Icc_four`: exact rainbow Schur numbers of $[m]$.
+
+## References
+
+* Kean Fallon, Ethan Manhart, Joe Miller, Hunter Rehm, Nathan Warnberg, et al., *Rainbow numbers
+  of $[m] \times [n]$ for $x_1 + x_2 = x_3$*, arXiv:2301.10349 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -332,8 +338,8 @@ theorem rainbowSchurNumber_eq_card_add_one_of_no_add {α : Type*} [Add α] {S : 
         rw [dite_eq_left_of_eq_true (eq_true hx)]
         exact ⟨Nat.le_add_left 1 _, (e ⟨x, hx⟩).isLt⟩
       · rintro ⟨hk1, hkc⟩
-        have hmem := (e.symm ⟨k - 1, by omega⟩).2
-        refine ⟨(e.symm ⟨k - 1, by omega⟩).1, hmem, ?_⟩
+        have hmem := (e.symm ⟨k - 1, by omega⟩).property
+        refine ⟨(e.symm ⟨k - 1, by omega⟩).val, hmem, ?_⟩
         rw [dite_eq_left_of_eq_true (eq_true hmem), Subtype.coe_eta, e.apply_symm_apply,
           Fin.val_mk]
         omega

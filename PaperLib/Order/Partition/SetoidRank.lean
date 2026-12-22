@@ -38,6 +38,11 @@ witnesses on `Fin 3` and `Fin 4`.
   `Setoid.exists_sylvester_eq_fin_three`, `Setoid.exists_sylvester_strict_fin_four`:
   non-vacuity, active decrement witness, equality case, and strict-inequality case on `Fin 3`
   and `Fin 4`.
+
+## References
+
+* James East, Robert D. Gray, P. A. Azeef Muhammed, Nik Ruškuc, *Twisted products of monoids*,
+  arXiv:2507.04486 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -267,7 +272,7 @@ theorem numClasses_sup_pairSetoid_add_one [Finite X] {ε : Setoid X} {x y : X} (
   let qy : Quotient ε := Quotient.mk ε y
   have hxy_ne : Quotient.mk ε x ≠ qy := fun heq ↦ h (Quotient.exact heq)
   let f : { q : Quotient ε // q ≠ qy } → Quotient η :=
-    fun q ↦ map_of_le (le_sup_left : ε ≤ η) q.1
+    fun q ↦ map_of_le (le_sup_left : ε ≤ η) q.val
   have hf_bij : Function.Bijective f := by
     refine ⟨?_, ?_⟩
     · rintro ⟨q₁, hq₁⟩ ⟨q₂, hq₂⟩ heq

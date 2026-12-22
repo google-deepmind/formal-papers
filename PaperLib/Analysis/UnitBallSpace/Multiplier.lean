@@ -31,6 +31,11 @@ kernel Hilbert space `H` over a set `X`, built on Mathlib's `RKHS ℂ H X ℂ` i
 - `RKHS.kerFun_ne_zero_of_exists_ne_zero`, `RKHS.adjoint_multiplierOp_kerFun`,
   `RKHS.norm_le_opNorm_multiplierOp`, `RKHS.norm_le_opNorm_multiplierOp_of_exists_ne_zero`,
   `RKHS.bddAbove_range_norm_of_isMultiplier`, `RKHS.sSup_range_norm_le_opNorm_multiplierOp`.
+
+## References
+
+* Jingbo Xia, Congquan Yan, Danjun Zhao, Jingming Zhu, *Roots and Logarithms of Multipliers*,
+  arXiv:2405.14401 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

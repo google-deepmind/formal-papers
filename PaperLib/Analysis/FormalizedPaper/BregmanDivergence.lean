@@ -2,7 +2,8 @@ module
 
 public import PaperLib.Analysis.FormalizedPaper.FirmlyNonexpansive
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -60,6 +61,11 @@ of convex `L`-smooth potentials via `(1 / L)`-cocoercivity.
   `exists_bregmanDivergence_neg_half_norm_sq_neg`, `bregmanDivergence_nontrivial_witnesses`:
   nontrivial positive and negative separation witnesses on any `[Nontrivial H]` real inner product
   space.
+
+## References
+
+* Petr Taborsky, Lars Kai Hansen, *Generalization by design: Shortcuts to Generalization in Deep
+  Learning*, arXiv:2107.02253 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

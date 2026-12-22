@@ -39,6 +39,11 @@ connecting `PaperLib.ModularForm.poincarePhase`, `PaperLib.ModularForm.poincareA
   `PaperLib.ModularForm.poincareArcH_eq_two_mul_cos_add_poincareArcT`: low-norm coprime
   classification and exact cosine decomposition
   $H_{k,m}(\theta) = 2\cos b_{k,m}(\theta) + T_{k,m}(\theta)$.
+
+## References
+
+* Divyanshu Kala, *On the monomials of Poincaré Series of negative index*, arXiv:2609.28350
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,21 +169,21 @@ theorem poincareArcHComplex_def (k m : ℤ) (θ : ℝ) :
 `5 ≤ v.1 0 ^ 2 + v.1 1 ^ 2`. -/
 noncomputable def poincareArcRComplex (k m : ℤ) (θ : ℝ) : ℂ :=
   (2 : ℂ)⁻¹ * ∑' v : EisensteinSeries.gammaSet 1 1 0,
-    if 5 ≤ v.1 0 ^ 2 + v.1 1 ^ 2 then
+    if 5 ≤ v.val 0 ^ 2 + v.val 1 ^ 2 then
       Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) *
           ((liftBottomRowSL v • unitCircleUHP θ : ℍ) : ℂ)) /
-        ((v.1 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
-          (v.1 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)) ^ k
+        ((v.val 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
+          (v.val 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)) ^ k
     else 0
 
 theorem poincareArcRComplex_def (k m : ℤ) (θ : ℝ) :
     poincareArcRComplex k m θ =
       (2 : ℂ)⁻¹ * ∑' v : EisensteinSeries.gammaSet 1 1 0,
-        if 5 ≤ v.1 0 ^ 2 + v.1 1 ^ 2 then
+        if 5 ≤ v.val 0 ^ 2 + v.val 1 ^ 2 then
           Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) *
               ((liftBottomRowSL v • unitCircleUHP θ : ℍ) : ℂ)) /
-            ((v.1 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
-              (v.1 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)) ^ k
+            ((v.val 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
+              (v.val 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)) ^ k
         else 0 := by rfl
 
 /-- Real higher-norm tail `R_{k,m}(θ) = Re(poincareArcRComplex k m θ)`. -/
@@ -205,12 +210,12 @@ theorem poincareArcH_def (k m : ℤ) (θ : ℝ) :
 
 private def swapGammaSetOne :
     EisensteinSeries.gammaSet 1 1 0 ≃ EisensteinSeries.gammaSet 1 1 0 where
-  toFun v := ⟨![v.1 1, v.1 0], by
+  toFun v := ⟨![v.val 1, v.val 0], by
     rw [EisensteinSeries.mem_gammaSet_one]
-    simpa using ((EisensteinSeries.mem_gammaSet_one v.1).mp v.2).symm⟩
-  invFun v := ⟨![v.1 1, v.1 0], by
+    simpa using ((EisensteinSeries.mem_gammaSet_one v.val).mp v.property).symm⟩
+  invFun v := ⟨![v.val 1, v.val 0], by
     rw [EisensteinSeries.mem_gammaSet_one]
-    simpa using ((EisensteinSeries.mem_gammaSet_one v.1).mp v.2).symm⟩
+    simpa using ((EisensteinSeries.mem_gammaSet_one v.val).mp v.property).symm⟩
   left_inv v := by ext i; fin_cases i <;> rfl
   right_inv v := by ext i; fin_cases i <;> rfl
 
@@ -272,8 +277,8 @@ private noncomputable def arcWeightedSummand (k m : ℤ)
     (v : EisensteinSeries.gammaSet 1 1 0) (θ : ℝ) : ℂ :=
   Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) *
       ((liftBottomRowSL v • unitCircleUHP θ : ℍ) : ℂ)) /
-    ((v.1 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
-      (v.1 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)) ^ k
+    ((v.val 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
+      (v.val 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)) ^ k
 
 private lemma half_angle_denom_eq (c d : ℤ) {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 Real.pi) :
     (c : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
@@ -293,7 +298,7 @@ private lemma arcWeightedSummand_eq_exp_mul_poincareSummand {k : ℤ} (heven : E
   obtain ⟨r, rfl⟩ := heven
   have hexp_pow : (Complex.exp (-Complex.I * (θ : ℂ) / 2)) ^ (r + r) =
       Complex.exp (-Complex.I * ((r + r : ℤ) : ℂ) * (θ : ℂ) / 2) := by
-    rw [← Complex.exp_int_mul]; congr 1; push_cast; ring
+    rw [← exp_intCast_mul]; congr 1; push_cast; ring
   have hexp_inv : (Complex.exp (-Complex.I * ((r + r : ℤ) : ℂ) * (θ : ℂ) / 2))⁻¹ =
       Complex.exp (Complex.I * ((r + r : ℤ) : ℂ) * (θ : ℂ) / 2) := by
     rw [← Complex.exp_neg]; congr 1; ring
@@ -316,8 +321,8 @@ private lemma arcWeightedSummand_swap_eq_conj (k m : ℤ) (v : EisensteinSeries.
     arcWeightedSummand k m (swapGammaSetOne v) θ =
       starRingEnd ℂ (arcWeightedSummand k m v θ) := by
   dsimp only [arcWeightedSummand]
-  have hv0 : (swapGammaSetOne v).1 0 = v.1 1 := rfl
-  have hv1 : (swapGammaSetOne v).1 1 = v.1 0 := rfl
+  have hv0 : (swapGammaSetOne v).val 0 = v.val 1 := rfl
+  have hv1 : (swapGammaSetOne v).val 1 = v.val 0 := rfl
   rw [exp_two_pi_I_mul_swap_eq_conj m v hθ, hv0, hv1, map_div₀, map_zpow₀]
   congr 2
   simp only [map_add, map_mul, map_intCast, ← Complex.exp_conj, map_div₀, map_neg,
@@ -330,11 +335,11 @@ theorem im_poincareArcRComplex (k m : ℤ) {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 Re
   refine Complex.conj_eq_iff_im.mp ?_
   rw [poincareArcRComplex_def]
   change starRingEnd ℂ ((2 : ℂ)⁻¹ * ∑' v : EisensteinSeries.gammaSet 1 1 0,
-      if 5 ≤ v.1 0 ^ 2 + v.1 1 ^ 2 then arcWeightedSummand k m v θ else 0) = _
+      if 5 ≤ v.val 0 ^ 2 + v.val 1 ^ 2 then arcWeightedSummand k m v θ else 0) = _
   rw [map_mul, map_inv₀, map_ofNat, Complex.conj_tsum]
   congr 1; rw [← swapGammaSetOne.tsum_eq]; refine tsum_congr fun v ↦ ?_
-  rw [show (swapGammaSetOne v).1 0 ^ 2 + (swapGammaSetOne v).1 1 ^ 2 =
-    v.1 0 ^ 2 + v.1 1 ^ 2 by change v.1 1 ^ 2 + v.1 0 ^ 2 = _; ring]
+  rw [show (swapGammaSetOne v).val 0 ^ 2 + (swapGammaSetOne v).val 1 ^ 2 =
+    v.val 0 ^ 2 + v.val 1 ^ 2 by change v.val 1 ^ 2 + v.val 0 ^ 2 = _; ring]
   split_ifs
   · rw [arcWeightedSummand_swap_eq_conj k m v hθ, Complex.conj_conj]; rfl
   · exact map_zero _
@@ -432,7 +437,7 @@ private def mkGammaSetPair (c d : ℤ) (h : IsCoprime c d) : EisensteinSeries.ga
   ⟨![c, d], (EisensteinSeries.mem_gammaSet_one _).mpr h⟩
 
 private lemma mkGammaSetPair_ext {v : EisensteinSeries.gammaSet 1 1 0} {c d : ℤ}
-    {h : IsCoprime c d} (hc : v.1 0 = c) (hd : v.1 1 = d) : v = mkGammaSetPair c d h := by
+    {h : IsCoprime c d} (hc : v.val 0 = c) (hd : v.val 1 = d) : v = mkGammaSetPair c d h := by
   ext i; fin_cases i <;> simp [mkGammaSetPair, hc, hd]
 
 private def v01 := mkGammaSetPair 0 1 (isCoprime_zero_left.mpr isUnit_one)
@@ -455,25 +460,25 @@ private def lowNormFinset : Finset (EisensteinSeries.gammaSet 1 1 0) :=
   {v01, v0m1, v10, vm10, v11, vm1m1, v1m1, vm11}
 
 private lemma mem_lowNormFinset_iff (v : EisensteinSeries.gammaSet 1 1 0) :
-    v ∈ lowNormFinset ↔ v.1 0 ^ 2 + v.1 1 ^ 2 < 5 := by
+    v ∈ lowNormFinset ↔ v.val 0 ^ 2 + v.val 1 ^ 2 < 5 := by
   constructor
   · intro hv
     simp only [lowNormFinset, Finset.mem_insert, Finset.mem_singleton] at hv
     rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       norm_num [v01, v0m1, v10, vm10, v11, vm1m1, v1m1, vm11, mkGammaSetPair]
   · intro hlt
-    have hcop := (EisensteinSeries.mem_gammaSet_one v.1).mp v.2
-    have hmax1 : max (v.1 0).natAbs (v.1 1).natAbs ≤ 1 := by
+    have hcop := (EisensteinSeries.mem_gammaSet_one v.val).mp v.property
+    have hmax1 : max (v.val 0).natAbs (v.val 1).natAbs ≤ 1 := by
       by_contra hgt; push Not at hgt
       have h5 := (five_le_sq_add_sq_iff_two_le_max_natAbs hcop).mpr hgt; omega
-    have hc_le : (v.1 0).natAbs ≤ 1 := (le_max_left _ _).trans hmax1
-    have hd_le : (v.1 1).natAbs ≤ 1 := (le_max_right _ _).trans hmax1
-    have hnot00 : ¬ (v.1 0 = 0 ∧ v.1 1 = 0) := by
+    have hc_le : (v.val 0).natAbs ≤ 1 := (le_max_left _ _).trans hmax1
+    have hd_le : (v.val 1).natAbs ≤ 1 := (le_max_right _ _).trans hmax1
+    have hnot00 : ¬ (v.val 0 = 0 ∧ v.val 1 = 0) := by
       rintro ⟨hc0, hd0⟩; rw [hc0, hd0, isCoprime_zero_left] at hcop; exact not_isUnit_zero hcop
-    have hcases : (v.1 0 = 0 ∧ v.1 1 = 1) ∨ (v.1 0 = 0 ∧ v.1 1 = -1) ∨
-        (v.1 0 = 1 ∧ v.1 1 = 0) ∨ (v.1 0 = -1 ∧ v.1 1 = 0) ∨
-        (v.1 0 = 1 ∧ v.1 1 = 1) ∨ (v.1 0 = -1 ∧ v.1 1 = -1) ∨
-        (v.1 0 = 1 ∧ v.1 1 = -1) ∨ (v.1 0 = -1 ∧ v.1 1 = 1) := by omega
+    have hcases : (v.val 0 = 0 ∧ v.val 1 = 1) ∨ (v.val 0 = 0 ∧ v.val 1 = -1) ∨
+        (v.val 0 = 1 ∧ v.val 1 = 0) ∨ (v.val 0 = -1 ∧ v.val 1 = 0) ∨
+        (v.val 0 = 1 ∧ v.val 1 = 1) ∨ (v.val 0 = -1 ∧ v.val 1 = -1) ∨
+        (v.val 0 = 1 ∧ v.val 1 = -1) ∨ (v.val 0 = -1 ∧ v.val 1 = 1) := by omega
     rcases hcases with ⟨hc, hd⟩ | ⟨hc, hd⟩ | ⟨hc, hd⟩ | ⟨hc, hd⟩ |
         ⟨hc, hd⟩ | ⟨hc, hd⟩ | ⟨hc, hd⟩ | ⟨hc, hd⟩ <;>
       simp [lowNormFinset, v01, v0m1, v10, vm10, v11, vm1m1, v1m1, vm11, mkGammaSetPair,
@@ -483,7 +488,7 @@ private lemma sum_lowNormFinset_eq {f : EisensteinSeries.gammaSet 1 1 0 → ℂ}
     ∑ v ∈ lowNormFinset, f v =
       f v01 + f v0m1 + f v10 + f vm10 + f v11 + f vm1m1 + f v1m1 + f vm11 := by
   have hnodup : ([v01, v0m1, v10, vm10, v11, vm1m1, v1m1, vm11] : List _).Nodup :=
-    List.Nodup.of_map (fun v : EisensteinSeries.gammaSet 1 1 0 ↦ (v.1 0, v.1 1)) (by
+    List.Nodup.of_map (fun v : EisensteinSeries.gammaSet 1 1 0 ↦ (v.val 0, v.val 1)) (by
       change [(0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)].Nodup
       decide)
   rw [show lowNormFinset = ([v01, v0m1, v10, vm10, v11, vm1m1, v1m1, vm11] : List _).toFinset
@@ -493,7 +498,8 @@ private lemma sum_lowNormFinset_eq {f : EisensteinSeries.gammaSet 1 1 0 → ℂ}
 
 private lemma arcWeightedSummand_neg {k : ℤ} (heven : Even k) (m : ℤ)
     (v : EisensteinSeries.gammaSet 1 1 0) {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 Real.pi) :
-    arcWeightedSummand k m ⟨-v.1, neg_mem_gammaSet_one v.2⟩ θ = arcWeightedSummand k m v θ := by
+    arcWeightedSummand k m ⟨-v.val, neg_mem_gammaSet_one v.property⟩ θ =
+        arcWeightedSummand k m v θ := by
   rw [arcWeightedSummand_eq_exp_mul_poincareSummand heven m _ hθ,
     arcWeightedSummand_eq_exp_mul_poincareSummand heven m v hθ,
     poincareSummand_neg heven m v (unitCircleUHP θ)]
@@ -504,9 +510,9 @@ private lemma eval_lowNorm_01_10 {k : ℤ} (heven : Even k) (m : ℤ)
         ((2 : ℂ)⁻¹ * (arcWeightedSummand k m v01 θ + arcWeightedSummand k m v0m1 θ +
           arcWeightedSummand k m v10 θ + arcWeightedSummand k m vm10 θ)) =
       (2 * Real.cos (poincarePhase k m θ) : ℂ) := by
-  have hv0m1 : v0m1 = ⟨-v01.1, neg_mem_gammaSet_one v01.2⟩ := by
+  have hv0m1 : v0m1 = ⟨-v01.val, neg_mem_gammaSet_one v01.property⟩ := by
     ext i; fin_cases i <;> simp [v01, v0m1, mkGammaSetPair]
-  have hvm10 : vm10 = ⟨-v10.1, neg_mem_gammaSet_one v10.2⟩ := by
+  have hvm10 : vm10 = ⟨-v10.val, neg_mem_gammaSet_one v10.property⟩ := by
     ext i; fin_cases i <;> simp [v10, vm10, mkGammaSetPair]
   have hv10_swap : v10 = swapGammaSetOne v01 := by ext i; fin_cases i <;> rfl
   rw [hv0m1, arcWeightedSummand_neg heven m v01 hθ, hvm10, arcWeightedSummand_neg heven m v10 hθ]
@@ -519,7 +525,7 @@ private lemma eval_lowNorm_01_10 {k : ℤ} (heven : Even k) (m : ℤ)
     rw [arcWeightedSummand_eq_exp_mul_poincareSummand heven m v01 hθ,
       poincareSummand_eq_of_bottom_row (γ := 1)
         (by simp [v01, mkGammaSetPair]) (by simp [v01, mkGammaSetPair]) (unitCircleUHP θ),
-      show EisensteinSeries.eisSummand k v01.1 (unitCircleUHP θ) = 1 by
+      show EisensteinSeries.eisSummand k v01.val (unitCircleUHP θ) = 1 by
         simp [EisensteinSeries.eisSummand, v01, mkGammaSetPair],
       one_mul, one_smul, coe_unitCircleUHP hθ, Complex.exp_mul_I, Complex.ofReal_exp,
       ← mul_assoc, ← Complex.exp_add, ← Complex.exp_add]
@@ -619,14 +625,14 @@ private lemma exp_two_pi_I_half_add_I_half (m : ℤ) (x : ℝ) :
       (m : ℂ) * ((Real.pi : ℂ) * Complex.I) + ((-(m : ℝ) * Real.pi * x : ℝ) : ℂ) := by
     simp only [Complex.ofReal_mul, Complex.ofReal_neg, Complex.ofReal_intCast]
     linear_combination ((m : ℂ) * Real.pi * (x : ℂ)) * Complex.I_sq
-  rw [harg, Complex.exp_add, Complex.exp_int_mul, Complex.exp_pi_mul_I, ← Complex.ofReal_exp]
+  rw [harg, Complex.exp_add, exp_intCast_mul, Complex.exp_pi_mul_I, ← Complex.ofReal_exp]
 
 private lemma eval_lowNorm_11 {k : ℤ} (heven : Even k) (m : ℤ)
     {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 Real.pi) :
     Real.exp (2 * Real.pi * (m : ℝ) * Real.sin θ) *
         ((2 : ℂ)⁻¹ * (arcWeightedSummand k m v11 θ + arcWeightedSummand k m vm1m1 θ)) =
       ((-1 : ℝ) ^ m * poincareArcP k m θ : ℝ) := by
-  have hvm1m1 : vm1m1 = ⟨-v11.1, neg_mem_gammaSet_one v11.2⟩ := by
+  have hvm1m1 : vm1m1 = ⟨-v11.val, neg_mem_gammaSet_one v11.property⟩ := by
     ext i; fin_cases i <;> simp [v11, vm1m1, mkGammaSetPair]
   rw [hvm1m1, arcWeightedSummand_neg heven m v11 hθ,
     show (2 : ℂ)⁻¹ * (arcWeightedSummand k m v11 θ + arcWeightedSummand k m v11 θ) =
@@ -635,10 +641,10 @@ private lemma eval_lowNorm_11 {k : ℤ} (heven : Even k) (m : ℤ)
   rw [exp_two_pi_I_int_mul_smul_eq_of_bottom_row (γ₂ := mat11)
       (by simp [v11, mkGammaSetPair, mat11]) (by simp [v11, mkGammaSetPair, mat11]),
     coe_mat11_smul_unitCircleUHP hθ, exp_two_pi_I_half_add_I_half]
-  have hden : (v11.1 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
-        (v11.1 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2) =
+  have hden : (v11.val 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
+        (v11.val 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2) =
       ((2 * Real.cos (θ / 2) : ℝ) : ℂ) := by
-    rw [show v11.1 0 = 1 from rfl, show v11.1 1 = 1 from rfl, Int.cast_one, one_mul, one_mul,
+    rw [show v11.val 0 = 1 from rfl, show v11.val 1 = 1 from rfl, Int.cast_one, one_mul, one_mul,
       exp_half_add_exp_neg_half]; push_cast; rfl
   rw [hden, poincareArcP_def]
   have hexp : Real.exp ((m : ℝ) * Real.pi * (2 * Real.sin θ - Real.tan (θ / 2))) =
@@ -652,7 +658,7 @@ private lemma eval_lowNorm_1m1 {k : ℤ} (heven : Even k) (m : ℤ)
     Real.exp (2 * Real.pi * (m : ℝ) * Real.sin θ) *
         ((2 : ℂ)⁻¹ * (arcWeightedSummand k m v1m1 θ + arcWeightedSummand k m vm11 θ)) =
       ((-1 : ℝ) ^ m * poincareArcQ k m θ : ℝ) := by
-  have hvm11 : vm11 = ⟨-v1m1.1, neg_mem_gammaSet_one v1m1.2⟩ := by
+  have hvm11 : vm11 = ⟨-v1m1.val, neg_mem_gammaSet_one v1m1.property⟩ := by
     ext i; fin_cases i <;> simp [v1m1, vm11, mkGammaSetPair]
   rw [hvm11, arcWeightedSummand_neg heven m v1m1 hθ,
     show (2 : ℂ)⁻¹ * (arcWeightedSummand k m v1m1 θ + arcWeightedSummand k m v1m1 θ) =
@@ -661,10 +667,10 @@ private lemma eval_lowNorm_1m1 {k : ℤ} (heven : Even k) (m : ℤ)
   rw [exp_two_pi_I_int_mul_smul_eq_of_bottom_row (γ₂ := mat1m1)
       (by simp [v1m1, mkGammaSetPair, mat1m1]) (by simp [v1m1, mkGammaSetPair, mat1m1]),
     coe_mat1m1_smul_unitCircleUHP hθ, ← Complex.ofReal_inv, exp_two_pi_I_half_add_I_half]
-  have hden : (v1m1.1 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
-        (v1m1.1 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2) =
+  have hden : (v1m1.val 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
+        (v1m1.val 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2) =
       Complex.I * ((2 * Real.sin (θ / 2) : ℝ) : ℂ) := by
-    rw [show v1m1.1 0 = 1 from rfl, show v1m1.1 1 = -1 from rfl, Int.cast_one, Int.cast_neg,
+    rw [show v1m1.val 0 = 1 from rfl, show v1m1.val 1 = -1 from rfl, Int.cast_one, Int.cast_neg,
       Int.cast_one, one_mul, neg_one_mul, ← sub_eq_add_neg, exp_half_sub_exp_neg_half]
     push_cast; ring
   obtain ⟨r, rfl⟩ := heven
@@ -699,7 +705,7 @@ theorem poincareArcH_eq_two_mul_cos_add_poincareArcT {k : ℤ} (hk : 3 ≤ k) (h
       poincareArcRComplex k m θ := by
     rw [poincareArcRComplex_def]
     refine congrArg _ (tsum_congr fun v ↦ ?_)
-    by_cases h5 : 5 ≤ v.1 0 ^ 2 + v.1 1 ^ 2
+    by_cases h5 : 5 ≤ v.val 0 ^ 2 + v.val 1 ^ 2
     · have hnot : v ∉ lowNormFinset := by rw [mem_lowNormFinset_iff]; omega
       simp only [hnot, ↓reduceIte, h5]; rfl
     · have hmem : v ∈ lowNormFinset := by rw [mem_lowNormFinset_iff]; omega

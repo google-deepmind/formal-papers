@@ -79,6 +79,8 @@ optimization, proved unconditionally under standard Lean axioms (`propext`, `Cla
   2009, doi:10.1515/9781400831050.
 * S. Boyd and L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004,
   ISBN 978-0-521-83378-3, doi:10.1017/cbo9780511804441.
+* Giorgio Costa, Garud N. Iyengar, *Distributionally Robust End-to-End Portfolio Construction*,
+  arXiv:2206.05134 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

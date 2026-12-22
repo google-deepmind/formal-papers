@@ -6,8 +6,9 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import TauCeti.RingTheory.PowerSeries.EvalAt
 public import TauCeti.RingTheory.PowerSeries.Radius
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.RemovableSingularity
-import TauCeti.Analysis.Complex.SectorBounds
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
@@ -1068,7 +1069,7 @@ theorem IsOneSummable.zero : IsOneSummable 0 :=
   isOneSummable_of_finite_exceptions ∅ fun u _ ↦
     ⟨Complex.arg (u : ℂ), by
       have := Complex.norm_mul_exp_arg_mul_I (u : ℂ)
-      simpa [mem_sphere_zero_iff_norm.mp u.2] using this, IsOneSummableInDir.zero _⟩
+      simpa [mem_sphere_zero_iff_norm.mp u.property] using this, IsOneSummableInDir.zero _⟩
 
 /-- Pointwise addition preserves $1$-summability. -/
 theorem IsOneSummable.add {c₁ c₂ : ℕ → ℂ} (h₁ : IsOneSummable c₁) (h₂ : IsOneSummable c₂) :
@@ -1232,7 +1233,7 @@ theorem isOneSummableInDir_eulerCoeff {θ : ℝ}
       linarith
     have hbound : c * (1 + t) ≤ ‖s + (t : ℂ)‖ := by
       have hs_ineq : (2 * c - 1) * ‖s‖ ≤ s.re := by rw [hs_norm, hs_re, mul_one]; exact hcosα
-      simpa [hs_norm] using Complex.mul_norm_add_le_norm_add_ofReal hc_pos.le hc_le ht hs_ineq
+      simpa [hs_norm] using Complex.mul_norm_add_le_norm_add_ofReal hc_pos.le hc_le hs_ineq
     have huα0 : uα ≠ 0 := Complex.exp_ne_zero _
     have hprod : (1 : ℂ) + (t : ℂ) * uα = uα * (s + (t : ℂ)) := by
       dsimp [s]; rw [mul_add, mul_inv_cancel₀ huα0, mul_comm uα]
@@ -1265,7 +1266,7 @@ theorem isOneSummable_eulerCoeff : IsOneSummable eulerCoeff := by
     ?_
   have hu_ne : (u : ℂ) ≠ -1 := fun heq ↦ hu (by simpa using Subtype.ext heq)
   have hexp_u : Complex.exp (((Complex.arg (u : ℂ)) : ℂ) * Complex.I) = u := by
-    simpa [mem_sphere_zero_iff_norm.mp u.2] using Complex.norm_mul_exp_arg_mul_I (u : ℂ)
+    simpa [mem_sphere_zero_iff_norm.mp u.property] using Complex.norm_mul_exp_arg_mul_I (u : ℂ)
   exact ⟨Complex.arg (u : ℂ), hexp_u, isOneSummableInDir_eulerCoeff (hexp_u.symm ▸ hu_ne)⟩
 
 /-- Euler's alternating factorial series fails to be $1$-summable in the negative-real direction
@@ -1303,7 +1304,7 @@ theorem not_isOneSummableInDir_eulerCoeff_pi : ¬ IsOneSummableInDir eulerCoeff 
         exact htdist
       exact hball hdist_c (by simpa [Complex.ofReal_inj] using hteq) htW.self_of_nhds
   have hclopen : IsClopen ((Subtype.val : Ico (0 : ℝ) 1 → ℝ) ⁻¹' W) :=
-    ⟨by simpa using hWc_open.isClosed_compl, hW_open.preimage continuous_subtype_val⟩
+    ⟨by simpa using hWc_open.isClosed_compl, hW_open.preimage continuous_subtypeVal⟩
   have h0_mem : (⟨0, ⟨le_rfl, zero_lt_one⟩⟩ : Ico (0 : ℝ) 1) ∈
       (Subtype.val : Ico (0 : ℝ) 1 → ℝ) ⁻¹' W := by
     simp only [Set.mem_preimage, W, S, Set.mem_ofPred_eq, Complex.ofReal_zero, neg_zero]

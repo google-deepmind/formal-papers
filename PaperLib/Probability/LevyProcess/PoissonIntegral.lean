@@ -44,6 +44,11 @@ the compensated Poisson stochastic integral `ProbabilityTheory.poissonIntegral` 
 * `ProbabilityTheory.exists_isPoissonIntegrable_dirac_real`,
   `ProbabilityTheory.exists_isPoissonIntegrable_not_integrable_real`,
   `ProbabilityTheory.not_isPoissonIntegrable_const_one_volume_real`: Borel `ℝ` witnesses.
+
+## References
+
+* Evgeny Spodarev, *A Fubini-type limit theorem for the integrated hyperuniform infinitely
+  divisible moving averages*, arXiv:2407.06806 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -514,9 +519,9 @@ private lemma integrable_sq_truncSetIntegral_univ_sub (μ : Measure L) [IsFinite
         H (Φ (n, x)) = (∑ i ∈ Finset.range n, g (x i) - (r : ℝ) * m) ^ 2 := by
       simp [H, Φ, truncSetIntegral_univ_sum_dirac hg n x, hm_μ]
     have h1_int : Integrable (fun n : ℕ ↦ (n : ℝ)) (poissonMeasure r) := by
-      simpa using integrable_natCast_rpow_poissonMeasure r (p := 1) (by norm_num)
+      simpa using integrable_natCast_rpow_poissonMeasure r 1
     have h2_int : Integrable (fun n : ℕ ↦ (n : ℝ) ^ 2) (poissonMeasure r) := by
-      simpa [Real.rpow_two] using integrable_natCast_rpow_poissonMeasure r (p := 2) (by norm_num)
+      simpa [Real.rpow_two] using integrable_natCast_rpow_poissonMeasure r 2
     have hHP_int : Integrable (fun p ↦ H (Φ p)) ((poissonMeasure r).prod PQ) := by
       refine (((h2_int.const_mul (2 * C ^ 2)).add (integrable_const
           (2 * ((r : ℝ) * m) ^ 2))).comp_fst PQ).mono'
@@ -729,9 +734,9 @@ private lemma exists_smallJumpIntegral (ℓ : Measure L) [SigmaFinite ℓ] {f : 
       Tendsto (fun n ↦ eLpNorm (compTruncInt ℓ (smallSet f n) f - g) 2 ℓ.poissonLaw)
         atTop (𝓝 0) := by
   obtain ⟨B, hB, hcau⟩ := smallJump_cauchy ℓ hf
-  obtain ⟨g, hg_sm, hlim⟩ := TauCeti.exists_tendsto_eLpNorm_of_tendsto_eLpNorm_bound
-    (p := 2) (by norm_num) (fun n ↦ (measurable_compTruncInt ℓ
-      (measurableSet_smallSet hf.measurable n) hf.measurable).aestronglyMeasurable) hB hcau
+  obtain ⟨g, hg_sm, _, hlim⟩ := TauCeti.exists_tendsto_eLpNorm_of_tendsto_eLpNorm_bound
+    (p := 2) (Filter.Eventually.frequently (.of_forall fun n ↦ (measurable_compTruncInt ℓ
+      (measurableSet_smallSet hf.measurable n) hf.measurable).aestronglyMeasurable)) hB hcau
   exact ⟨g, hg_sm.measurable, hlim⟩
 
 private def smallJumpIntegral (ℓ : Measure L) [SigmaFinite ℓ] (f : L → ℝ) : Measure L → ℝ :=
@@ -1020,7 +1025,7 @@ private lemma memLp_two_smallJumpIntegral (ℓ : Measure L) [SigmaFinite ℓ] {f
   have hsn := memLp_two_compTruncInt ℓ (measurableSet_smallSet hf.measurable N)
     (smallSet_lt_top hf N) hf.measurable (fun _ hx ↦ hx.2)
   have hdiff : MemLp (compTruncInt ℓ (smallSet f N) f - smallJumpIntegral ℓ f) 2 ℓ.poissonLaw :=
-    (hN N le_rfl).trans ENNReal.one_lt_top
+    (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).mpr ((hN N le_rfl).trans ENNReal.one_lt_top)
   simpa using hsn.sub hdiff
 
 /-- **Multivariate Lévy–Khintchine formula** for the Poisson stochastic integral $I_\ell(f)$:

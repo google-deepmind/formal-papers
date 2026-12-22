@@ -11,7 +11,10 @@ public import PaperLib.Geometry.Manifold.LieAlgebroid.Connection
 public import TauCeti.Geometry.Manifold.VectorField.Derivation
 
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -40,11 +43,9 @@ axioms.
 
 ## Main results
 
-* `PaperLib.Manifold.lieAlgebroid_bracket_eq_of_eventuallyEq_right`,
-  `PaperLib.Manifold.lieAlgebroid_bracket_eq_of_eventuallyEq`,
-  `PaperLib.Manifold.lieAlgebroid_exists_anchorDeriv_ne_zero`,
-  `PaperLib.Manifold.lieAlgebroid_bracket_smul_smul_self`: Lie algebroid bracket locality,
-  anchor-derivation existence, and Wronskian identity.
+* `PaperLib.Manifold.lieAlgebroid_exists_anchorDeriv_ne_zero`,
+  `PaperLib.Manifold.lieAlgebroid_bracket_smul_smul_self`: Lie algebroid anchor-derivation
+  existence and Wronskian identity.
 * `PaperLib.Manifold.FAlgebroid.IsTransposed.mul_eq_rankOneForm_smul`,
   `PaperLib.Manifold.FAlgebroid.IsTransposed.bundleMul_eq_rankOneForm_smul`,
   `PaperLib.Manifold.FAlgebroid.IsTransposed.anchor_eq_rankOneForm_smul`,
@@ -120,9 +121,9 @@ private def smulRightBundleHom [∀ x, IsTopologicalAddGroup (V x)] [∀ x, Cont
     rw [contMDiffAt_hom_bundle]; refine ⟨contMDiffAt_id, ?_⟩; let e := trivializationAt F V x₀
     have hc := (Bundle.contMDiffAt_section_iff (IB := I) (F := F) (E := V) x₀).1 (s.contMDiff x₀)
     have hL : ContMDiffAt 𝓘(ℝ, F) 𝓘(ℝ, ℝ →L[ℝ] F) ∞
-        (ContinuousLinearMap.smulRightL ℝ ℝ F (ContinuousLinearMap.id ℝ ℝ))
+        (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ F (ContinuousLinearMap.id ℝ ℝ))
         (e (TotalSpace.mk' F x₀ (s x₀))).2 :=
-      (ContinuousLinearMap.smulRightL ℝ ℝ F (ContinuousLinearMap.id ℝ ℝ)).contMDiff.contMDiffAt
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ F (ContinuousLinearMap.id ℝ ℝ)).contMDiff.contMDiffAt
     refine (hL.comp x₀ hc).congr_of_eventuallyEq ?_
     filter_upwards [e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V x₀)] with y hy
     have hyb : y ∈ (trivializationAt ℝ (Bundle.Trivial M ℝ) x₀).baseSet := by
@@ -141,34 +142,6 @@ private def smulRightBundleHom [∀ x, IsTopologicalAddGroup (V x)] [∀ x, Cont
 
 section LieAlgebroidLocality
 variable [IsManifold I ∞ M]
-/-- Right locality of a Lie algebroid bracket: sections agreeing near `p` have equal brackets. -/
-theorem lieAlgebroid_bracket_eq_of_eventuallyEq_right [FiniteDimensional ℝ E] [T2Space M]
-    (L : LieAlgebroid I F V) {p : M} (X : Cₛ^∞⟮I; F, V⟯) {Y Y' : Cₛ^∞⟮I; F, V⟯}
-    (hY : ∀ᶠ q in 𝓝 p, Y q = Y' q) : L.bracket X Y p = L.bracket X Y' p := by
-  obtain ⟨χ, -, hχ⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := I) p).mem_iff.1 hY
-  let χMap : C^∞⟮I, M; ℝ⟯ := ⟨χ, χ.contMDiff⟩
-  have hχ_eq : χMap • Y = χMap • Y' := by
-    ext q; simp only [ContMDiffSection.smul_apply]
-    by_cases hq : q ∈ tsupport (χ : M → ℝ)
-    · rw [hχ hq]
-    · simp [χMap, image_eq_zero_of_notMem_tsupport hq]
-  have hmvf : mvfderiv I (χMap : M → ℝ) p = 0 := by
-    rw [show (χMap : M → ℝ) = χ from rfl, χ.eventuallyEq_one.mvfderiv_eq]
-    exact mvfderiv_const (I := I) (c := (1 : ℝ)) (x := p)
-  have h1 := L.bracket_smul_apply X Y χMap p; have h2 := L.bracket_smul_apply X Y' χMap p
-  have hχp : χMap p = 1 := χ.eventuallyEq_one.eq_of_nhds
-  rw [hχp, one_smul, hmvf, zero_apply, zero_smul, add_zero] at h1 h2
-  rw [← h1, hχ_eq, h2]
-
-/-- Two-sided locality of a Lie algebroid bracket at `p`. -/
-theorem lieAlgebroid_bracket_eq_of_eventuallyEq [FiniteDimensional ℝ E] [T2Space M]
-    (L : LieAlgebroid I F V) {p : M} {X X' Y Y' : Cₛ^∞⟮I; F, V⟯}
-    (hX : ∀ᶠ q in 𝓝 p, X q = X' q) (hY : ∀ᶠ q in 𝓝 p, Y q = Y' q) :
-    L.bracket X Y p = L.bracket X' Y' p := by
-  calc L.bracket X Y p = L.bracket X Y' p := lieAlgebroid_bracket_eq_of_eventuallyEq_right L X hY
-    _ = -(L.bracket Y' X p) := by rw [L.bracket_swap X Y']; rfl
-    _ = -(L.bracket Y' X' p) := by rw [lieAlgebroid_bracket_eq_of_eventuallyEq_right L Y' hX]
-    _ = L.bracket X' Y' p := by rw [L.bracket_swap Y' X']; simp
 
 /-- If `L.anchor p ≠ 0`, there exist `X₀` and `f₀` with `L.anchorDeriv X₀ f₀ p ≠ 0`. -/
 theorem lieAlgebroid_exists_anchorDeriv_ne_zero [FiniteDimensional ℝ E] [T2Space M]
@@ -311,7 +284,7 @@ theorem IsTransposed.exists_local_rankOne_factorization [FiniteDimensional ℝ E
       let sec := LieAlgebroid.trivialLineEquiv (I := I) (N := M) (g * A.anchorDeriv ⟨s, hs⟩ f₀)
       have hfun : (fun x ↦ TotalSpace.mk' ℝ (E := Bundle.Trivial M ℝ) x (φMap x (s x))) =
           fun x ↦ TotalSpace.mk' ℝ (E := Bundle.Trivial M ℝ) x (sec x) := funext fun x ↦
-        congrArg (TotalSpace.mk' ℝ x) (by simp [φMap, sec, LieAlgebroid.anchorDeriv_apply]; rfl)
+        congrArg (TotalSpace.mk' ℝ x) (by simp [φMap, sec, LieAlgebroid.anchorDeriv_apply])
       rw [hfun]; exact sec.contMDiff⟩
   let U : Set M := interior {x : M | x ∈ U₀ ∧ χ x = 1}
   have hpU : p ∈ U := mem_interior_iff_mem_nhds.2 <| by
@@ -383,7 +356,8 @@ private theorem IsTransposed.rankOne_collinear_at {A : FAlgebroid I F V} (hA : A
         smul_smul, hψp]
     have hbr2 : A.bracket X₀ (A.mul X₀ S) p =
         -(ψ S p • A.bracket u X₀ p) + vectorFieldDerivation W (ψ S) p • u p := by
-      rw [lieAlgebroid_bracket_eq_of_eventuallyEq_right A.toLieAlgebroid X₀ (hmul_ev S),
+      rw [A.toLieAlgebroid.bracket_apply_eq_of_eventuallyEq
+          (Eventually.of_forall fun _ ↦ rfl) (hmul_ev S),
         A.bracket_smul_apply, A.bracket_swap X₀ u]
       simp only [ContMDiffSection.coe_neg, Pi.neg_apply, smul_neg,
         ContMDiffSection.vectorFieldDerivation_apply_apply, LieAlgebroid.anchorField_apply, W]
@@ -526,12 +500,12 @@ private def trivialLineLieAlgebroid (W : Cₛ^∞⟮I; E, (TangentSpace I : M �
                  map_smul' := fun _ _ ↦ by ext Y; simp }
     bracket_self := fun _ ↦ by simp [hJ.apply_self]
     bracket_bracket := fun X Y Z ↦ eR.symm.injective <| by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         eR.symm_apply_apply, map_add]
       exact sub_eq_iff_eq_add.1 (hJ.commutator_apply (eR.symm X) (eR.symm Y) (eR.symm Z))
     bracket_smul_apply := fun X Y f x ↦ by
       have hsm : eR.symm (f • Y) = f * eR.symm Y := by ext y; simp [eR]
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         hsm, J, LinearMap.jacobiOfBiderivationReeb_apply, LinearMap.zero_apply, zero_add,
         Derivation.leibniz, eR, LinearEquiv.restrictScalars_apply,
         LinearEquiv.restrictScalars_symm_apply, LieAlgebroid.trivialLineEquiv_apply,
@@ -551,7 +525,8 @@ private theorem lineBundleModel_hertling (W : Cₛ^∞⟮I; E, (TangentSpace I :
     rw [LinearMapClass.map_smul_of_tower
       (LieAlgebroid.trivialLineEquiv (I := I) (N := M)).symm (2 : ℝ)]
     simp only [trivialLineCommAssoc, trivialLineLieAlgebroid, LinearMap.mk₂_apply, LinearMap.coe_mk,
-      AddHom.coe_mk, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.restrictScalars_apply,
+      AddHom.coe_mk, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          LinearEquiv.restrictScalars_apply,
       LinearEquiv.restrictScalars_symm_apply, map_add, LinearEquiv.symm_apply_apply,
       LinearMap.jacobiOfBiderivationReeb_apply, LinearMap.zero_apply, zero_add, Derivation.leibniz,
       smul_eq_mul, two_smul]; ring

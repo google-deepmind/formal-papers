@@ -37,6 +37,11 @@ symplectic isoclinism of same-order finite extraspecial $p$-groups, and concrete
 * `DihedralGroup.isIsoclinic_four_quaternionGroup_two`,
   `QuaternionGroup.isIsoclinic_two_prod_int`,
   `Equiv.Perm.not_isIsoclinic_fin_three_zmod_six`: concrete positive and negative witnesses.
+
+## References
+
+* Sekhar Jyoti Baishya, *On groups with same number of centralizers*, arXiv:2305.17621 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -241,7 +246,7 @@ theorem isIsoclinic_quotient_of_disjoint_commutator {G : Type u} [Group G] {N : 
     map_commutator_of_surjective (QuotientGroup.mk'_surjective N)
   let ψ : _root_.commutator G →* _root_.commutator (G ⧸ N) :=
     (π.comp (_root_.commutator G).subtype).codRestrict _ fun c ↦
-      hcomm_map ▸ Subgroup.mem_map_of_mem π c.2
+      hcomm_map ▸ Subgroup.mem_map_of_mem π c.property
   have hψ_bij : Function.Bijective ψ := by
     refine ⟨(injective_iff_map_eq_one ψ).mpr fun ⟨c, hc⟩ h1 ↦ Subtype.ext (Subgroup.mem_bot.mp
       (hN ▸ ⟨(QuotientGroup.eq_one_iff c).mp (congrArg Subtype.val h1), hc⟩)), fun ⟨y, hy⟩ ↦ ?_⟩
@@ -315,10 +320,10 @@ private lemma exists_split_subgroup_of_injective_finsupp {α : Type u}
     ∃ M : Subgroup S₀, I_RC ≤ M ∧ M ⊓ I_SC = I_RC ∧ I_SC ⊔ M = ⊤ := by
   let A := S₀ ⧸ I_RC; let B := S₀ ⧸ I_SC
   let _ : CommGroup A :=
-    { mul_comm := fun x y ↦ Quotient.inductionOn₂' x y fun a b ↦
+    { mul_comm := fun x y ↦ Quotient.inductionOn₂ x y fun a b ↦
         congrArg QuotientGroup.mk (mul_comm' a b) }
   let _ : CommGroup B :=
-    { mul_comm := fun x y ↦ Quotient.inductionOn₂' x y fun a b ↦
+    { mul_comm := fun x y ↦ Quotient.inductionOn₂ x y fun a b ↦
         congrArg QuotientGroup.mk (mul_comm' a b) }
   let p : A →* B := QuotientGroup.lift I_RC (QuotientGroup.mk' I_SC) fun x hx ↦
     (QuotientGroup.eq_one_iff x).mpr (hI hx)
@@ -380,7 +385,7 @@ private lemma hall_exists_splitting_subgroup {G : Type u} [Group G]
   have hR₀_le_S₀ : R₀ ≤ S₀ := fun x hx ↦ by
     change π₀ x ∈ Subgroup.center G; rw [MonoidHom.mem_ker.mp hx]; exact one_mem _
   have hcommS₀ : IsMulCommutative S₀ :=
-    ⟨⟨fun a b ↦ Subtype.ext (Subgroup.mem_center_iff.mp (hS₀_le_center b.2) a)⟩⟩
+    ⟨⟨fun a b ↦ Subtype.ext (Subgroup.mem_center_iff.mp (hS₀_le_center b.property) a)⟩⟩
   let I_RC : Subgroup S₀ := (R₀ ⊓ C₀).subgroupOf S₀
   let I_SC : Subgroup S₀ := (S₀ ⊓ C₀).subgroupOf S₀
   have hI_le : I_RC ≤ I_SC := fun _ hx ↦ ⟨hR₀_le_S₀ hx.1, hx.2⟩
@@ -467,12 +472,12 @@ private lemma isIsoclinic_hall_quotient {G K₀ H : Type u} [Group G] [Group K�
   have hC_G : C₀.map π₀ = _root_.commutator G := map_commutator_of_surjective hπ₀
   have hC_H : C₀.map q = _root_.commutator H := map_commutator_of_surjective hq
   let resG : C₀ →* _root_.commutator G :=
-    (π₀.comp C₀.subtype).codRestrict _ fun c ↦ hC_G ▸ Subgroup.mem_map_of_mem π₀ c.2
+    (π₀.comp C₀.subtype).codRestrict _ fun c ↦ hC_G ▸ Subgroup.mem_map_of_mem π₀ c.property
   have hresG_surj : Function.Surjective resG := by
     rintro ⟨g, hg⟩; rw [← hC_G, Subgroup.mem_map] at hg
     obtain ⟨c, hc, rfl⟩ := hg; exact ⟨⟨c, hc⟩, Subtype.ext rfl⟩
   let resH : C₀ →* _root_.commutator H :=
-    (q.comp C₀.subtype).codRestrict _ fun c ↦ hC_H ▸ Subgroup.mem_map_of_mem q c.2
+    (q.comp C₀.subtype).codRestrict _ fun c ↦ hC_H ▸ Subgroup.mem_map_of_mem q c.property
   have hresH_surj : Function.Surjective resH := by
     rintro ⟨h, hh⟩; rw [← hC_H, Subgroup.mem_map] at hh
     obtain ⟨c, hc, rfl⟩ := hh; exact ⟨⟨c, hc⟩, Subtype.ext rfl⟩
@@ -587,8 +592,8 @@ private lemma exists_center_mulEquiv_apply {p : ℕ} [Fact p.Prime]
   have hfin₂ := hE₂.finite_center
   obtain ⟨hP₁, hΦ₁, hZ₁, hcard₁⟩ := isExtraspecialPGroup_iff.mp hE₁
   obtain ⟨hP₂, hΦ₂, hZ₂, hcard₂⟩ := isExtraspecialPGroup_iff.mp hE₂
-  have hpow₁ : z₁ ^ p = 1 := Subtype.ext (hP₁.pow_prime_eq_one_of_mem_center hΦ₁ hZ₁ z₁.2)
-  have hpow₂ : z₂ ^ p = 1 := Subtype.ext (hP₂.pow_prime_eq_one_of_mem_center hΦ₂ hZ₂ z₂.2)
+  have hpow₁ : z₁ ^ p = 1 := Subtype.ext (hP₁.pow_prime_eq_one_of_mem_center hΦ₁ hZ₁ z₁.property)
+  have hpow₂ : z₂ ^ p = 1 := Subtype.ext (hP₂.pow_prime_eq_one_of_mem_center hΦ₂ hZ₂ z₂.property)
   have hord₁ : orderOf z₁ = p := orderOf_eq_prime hpow₁ (fun h ↦ hz₁ (congrArg Subtype.val h))
   have hord₂ : orderOf z₂ = p := orderOf_eq_prime hpow₂ (fun h ↦ hz₂ (congrArg Subtype.val h))
   have hgen₁ : ∀ w : Subgroup.center E₁, w ∈ Subgroup.zpowers z₁ := fun w ↦
@@ -674,20 +679,20 @@ private lemma exists_extraspecial_quotCenterEquiv {p : ℕ} [Fact p.Prime]
       ∀ x₁ x₂ y₁ y₂,
         e (x₁ : E₁ ⧸ Subgroup.center E₁) = (y₁ : E₂ ⧸ Subgroup.center E₂) →
         e (x₂ : E₁ ⧸ Subgroup.center E₁) = (y₂ : E₂ ⧸ Subgroup.center E₂) →
-        hE₂.commutatorForm z₂.2 hz₂ (Additive.ofMul (y₁ : E₂ ⧸ Subgroup.center E₂))
+        hE₂.commutatorForm z₂.property hz₂ (Additive.ofMul (y₁ : E₂ ⧸ Subgroup.center E₂))
           (Additive.ofMul (y₂ : E₂ ⧸ Subgroup.center E₂)) =
-        hE₁.commutatorForm z₁.2 hz₁ (Additive.ofMul (x₁ : E₁ ⧸ Subgroup.center E₁))
+        hE₁.commutatorForm z₁.property hz₁ (Additive.ofMul (x₁ : E₁ ⧸ Subgroup.center E₁))
           (Additive.ofMul (x₂ : E₁ ⧸ Subgroup.center E₁)) := by
   have hp : p.Prime := Fact.out
   obtain ⟨_, _, _, hcard₁⟩ := isExtraspecialPGroup_iff.mp hE₁
   obtain ⟨_, _, _, hcard₂⟩ := isExtraspecialPGroup_iff.mp hE₂
   let _ := hE₁.commGroupQuotientCenter; let _ := hE₁.moduleZModAdditiveQuotientCenter
   let _ := hE₂.commGroupQuotientCenter; let _ := hE₂.moduleZModAdditiveQuotientCenter
-  let B₁ := hE₁.commutatorForm z₁.2 hz₁; let B₂ := hE₂.commutatorForm z₂.2 hz₂
-  obtain ⟨m₁, b₁, hb₁⟩ := (hE₁.isAlt_commutatorForm z₁.2 hz₁).exists_basis_toMatrix_eq_J
-    (hE₁.nondegenerate_commutatorForm z₁.2 hz₁)
-  obtain ⟨m₂, b₂, hb₂⟩ := (hE₂.isAlt_commutatorForm z₂.2 hz₂).exists_basis_toMatrix_eq_J
-    (hE₂.nondegenerate_commutatorForm z₂.2 hz₂)
+  let B₁ := hE₁.commutatorForm z₁.property hz₁; let B₂ := hE₂.commutatorForm z₂.property hz₂
+  obtain ⟨m₁, b₁, hb₁⟩ := (hE₁.isAlt_commutatorForm z₁.property hz₁).exists_basis_toMatrix_eq_J
+    (hE₁.nondegenerate_commutatorForm z₁.property hz₁)
+  obtain ⟨m₂, b₂, hb₂⟩ := (hE₂.isAlt_commutatorForm z₂.property hz₂).exists_basis_toMatrix_eq_J
+    (hE₂.nondegenerate_commutatorForm z₂.property hz₂)
   have hm_eq : m₁ = m₂ := by
     have hq₁ : Nat.card (E₁ ⧸ Subgroup.center E₁) = p ^ (2 * m₁) := by
       rw [← Nat.card_congr Additive.toMul, Module.natCard_eq_pow_finrank (K := ZMod p),
@@ -707,7 +712,7 @@ private lemma exists_extraspecial_quotCenterEquiv {p : ℕ} [Fact p.Prime]
   have hB_mat : (B₂.comp L.toLinearMap L.toLinearMap).toMatrix b₁ = B₁.toMatrix b₁ := by
     ext i j
     simp only [LinearMap.BilinForm.toMatrix_apply, LinearMap.BilinForm.comp_apply,
-      LinearEquiv.coe_coe, L, Module.Basis.equiv_apply, Equiv.refl_apply]
+      LinearEquiv.coe_toLinearMap, L, Module.Basis.equiv_apply, Equiv.refl_apply]
     rw [← LinearMap.BilinForm.toMatrix_apply b₂ B₂ i j, hb₂, ← hb₁,
       LinearMap.BilinForm.toMatrix_apply]
   have hB_eq : ∀ u v, B₂ (L u) (L v) = B₁ u v := fun u v ↦
@@ -730,12 +735,12 @@ private lemma exists_extraspecial_quotCenterEquiv {p : ℕ} [Fact p.Prime]
           Additive.ofMul (y₂ : E₂ ⧸ Subgroup.center E₂) := by rw [hx₂, hy₂, ofMul_toMul]
       have hgoal : L (Additive.ofMul ((x₁ * x₂ : E₁) : E₁ ⧸ Subgroup.center E₁)) =
           Additive.ofMul ((y₁ * y₂ : E₂) : E₂ ⧸ Subgroup.center E₂) := by
-        have hmul₁ := map_ofMul_mul_quotCenter hE₁ z₁.2 hz₁ L.toLinearMap x₁ x₂
-        have hmul₂ := map_ofMul_mul_quotCenter hE₂ z₂.2 hz₂
+        have hmul₁ := map_ofMul_mul_quotCenter hE₁ z₁.property hz₁ L.toLinearMap x₁ x₂
+        have hmul₂ := map_ofMul_mul_quotCenter hE₂ z₂.property hz₂
           (LinearMap.id : Additive (E₂ ⧸ Subgroup.center E₂) →ₗ[ZMod p] _) y₁ y₂
         change L.toLinearMap (Additive.ofMul ((x₁ * x₂ : E₁) : E₁ ⧸ Subgroup.center E₁)) = _
         simp only [LinearMap.id_apply] at hmul₂
-        rw [hmul₁, hmul₂]; simp only [LinearEquiv.coe_coe]; rw [hL₁, hL₂]
+        rw [hmul₁, hmul₂]; simp only [LinearEquiv.coe_toLinearMap]; rw [hL₁, hL₂]
       exact congrArg Additive.toMul hgoal },
     fun x₁ x₂ y₁ y₂ hq₁ hq₂ ↦ ?_⟩
   have hL₁ : L (Additive.ofMul (x₁ : E₁ ⧸ Subgroup.center E₁)) =
@@ -768,18 +773,19 @@ theorem isIsoclinic_of_natCard_eq {p : ℕ} [Fact p.Prime] {E₁ E₂ : Type*} [
     (MulEquiv.subgroupCongr hZ₁).trans (centerEquiv.trans (MulEquiv.subgroupCongr hZ₂.symm))
   refine (Group.isIsoclinic_iff _ _).mpr ⟨Group.Isoclinism.ofCommSpec quotCenterEquiv
     commutatorEquiv fun x₁ x₂ y₁ y₂ hq₁ hq₂ ↦ ?_⟩
-  let c : ZMod p := hE₁.commutatorForm z₁.2 hz₁ (Additive.ofMul (x₁ : E₁ ⧸ Subgroup.center E₁))
+  let c : ZMod p :=
+      hE₁.commutatorForm z₁.property hz₁ (Additive.ofMul (x₁ : E₁ ⧸ Subgroup.center E₁))
     (Additive.ofMul (x₂ : E₁ ⧸ Subgroup.center E₁))
-  have hc₁ : ⁅x₁, x₂⁆ = (z₁ : E₁) ^ c.val := (hE₁.pow_commutatorForm_val z₁.2 hz₁ x₁ x₂).symm
+  have hc₁ : ⁅x₁, x₂⁆ = (z₁ : E₁) ^ c.val := (hE₁.pow_commutatorForm_val z₁.property hz₁ x₁ x₂).symm
   have hc₂ : ⁅y₁, y₂⁆ = (z₂ : E₂) ^ c.val := by
     dsimp [c]; rw [← hB_eq x₁ x₂ y₁ y₂ hq₁ hq₂]
-    exact (hE₂.pow_commutatorForm_val z₂.2 hz₂ y₁ y₂).symm
+    exact (hE₂.pow_commutatorForm_val z₂.property hz₂ y₁ y₂).symm
   have hsub₁ : (⟨⁅x₁, x₂⁆, hZ₁.le (Subgroup.commutator_mem_commutator
       (Subgroup.mem_top x₁) (Subgroup.mem_top x₂))⟩ : Subgroup.center E₁) = z₁ ^ c.val :=
     Subtype.ext hc₁
   have hcomm_eq : commutatorEquiv ⟨⁅x₁, x₂⁆,
       Subgroup.commutator_mem_commutator (Subgroup.mem_top x₁) (Subgroup.mem_top x₂)⟩ =
-      ⟨(z₂ : E₂) ^ c.val, hZ₂.ge ((Subgroup.center E₂).pow_mem z₂.2 c.val)⟩ := by
+      ⟨(z₂ : E₂) ^ c.val, hZ₂.ge ((Subgroup.center E₂).pow_mem z₂.property c.val)⟩ := by
     apply Subtype.ext
     change ((centerEquiv ⟨⁅x₁, x₂⁆, _⟩ : Subgroup.center E₂) : E₂) = (z₂ : E₂) ^ c.val
     rw [show (⟨⁅x₁, x₂⁆, _⟩ : Subgroup.center E₁) = z₁ ^ c.val from hsub₁, map_pow, hcenter_z]

@@ -8,13 +8,15 @@ import PaperLib.LinearAlgebra.TensorProduct.TuckerOperator
 import PaperLib.NumericalAnalysis.LinearAlgebra.LeastSquares
 
 /-!
-# Truncated HOSVD, Top Singular Projector Residuals, and Orthonormal Sandwich SVD
+# Truncated HOSVD, Sequentially Truncated HOSVD, and Orthonormal Sandwich SVD
 
 Exact Frobenius projector residual formulas and Eckart–Young projector optimality for top-`r` left
 singular bases (`Matrix.IsTopLeftSingularBasis`), orthonormal sandwich lifting of compact and
-ordered thin SVDs (`Matrix.CompactSVD.liftOrthonormal`), and the truncated Higher-Order Singular
-Value Decomposition (`Matrix.hosvd`) with De Lathauwer–De Moor–Vandewalle modewise tail bounds,
-`√d`-quasi-optimality, and Stiefel compactness existence of global best Tucker approximations.
+ordered thin SVDs (`Matrix.CompactSVD.liftOrthonormal`), exact orthogonal Tucker characterization
+of `Matrix.multilinearRank`, and both truncated HOSVD (`Matrix.hosvd`) and Sequentially Truncated
+HOSVD (`Matrix.seqTruncatedHOSVD`) with De Lathauwer–De Moor–Vandewalle /
+Vannieuwenhoven–Vandebril–Meerbergen modewise tail bounds, `√d`-quasi-optimality, and Stiefel
+compactness existence of global best Tucker approximations.
 
 ## Main declarations
 
@@ -29,6 +31,11 @@ Value Decomposition (`Matrix.hosvd`) with De Lathauwer–De Moor–Vandewalle mo
   `Matrix.CompactSVD.IsOrderedThinSVD.liftOrthonormal`,
   `Matrix.singularValue_orthonormal_mul_mul_transpose`,
   `Matrix.IsTopLeftSingularBasis.orthonormal_mul`: orthonormal sandwich SVD lifting.
+* `Matrix.modeUnfold_modeEndo`, `Matrix.multilinearRank_multilinearContract_le`,
+  `Matrix.multilinearRank_tuckerDecomp_eval_le`,
+  `Matrix.exists_orthogonal_tuckerDecomp_multilinearRank`,
+  `Matrix.multilinearRank_le_iff_exists_orthogonal_tuckerDecomp`: mode-endomorphism unfolding law,
+  multilinear rank contraction bounds, and exact orthogonal Tucker characterization.
 * `Matrix.hosvdFactor`, `Matrix.hosvd`, `Matrix.hosvdModeTailSq`,
   `Matrix.sq_frobeniusNorm_sub_hosvd_eval_le_sum`,
   `Matrix.frobeniusNorm_sub_hosvd_eval_le_sqrt_sum`,
@@ -38,11 +45,33 @@ Value Decomposition (`Matrix.hosvd`) with De Lathauwer–De Moor–Vandewalle mo
   `Matrix.frobeniusNorm_sub_hosvd_eval_le_sqrt_mul_of_tucker`,
   `Matrix.exists_best_tuckerDecomp`: truncated HOSVD, modewise tail bounds, `√d`-quasi-optimality,
   and existence of a global best Tucker approximation.
-* `Matrix.exists_three_mode_hosvd_last_mode_pos`: concrete `d = 3` sharpness witness for the final
-  mode tail term.
+* `Matrix.seqHosvdFactor`, `Matrix.seqTruncatedHOSVD`,
+  `Matrix.seqTruncatedHOSVD_factors`, `Matrix.isOrthogonal_seqTruncatedHOSVD`,
+  `Matrix.sq_frobeniusNorm_sub_seqTruncatedHOSVD_eval_le_sum`,
+  `Matrix.frobeniusNorm_sub_seqTruncatedHOSVD_eval_le_sqrt_sum`,
+  `Matrix.sq_frobeniusNorm_sub_seqTruncatedHOSVD_eval_le_mul_of_rank_le`,
+  `Matrix.frobeniusNorm_sub_seqTruncatedHOSVD_eval_le_sqrt_mul_of_rank_le`,
+  `Matrix.frobeniusNorm_sub_seqTruncatedHOSVD_eval_le_sqrt_mul_of_tucker`: Sequentially Truncated
+  HOSVD (ST-HOSVD) with modewise tail bounds and `√d`-quasi-optimality.
+* `Matrix.exists_three_mode_hosvd_last_mode_pos`,
+  `Matrix.frobeniusNorm_sub_seqTruncatedHOSVD_idTensorFinTwo`: concrete `d = 3` and `2 × 2`
+  truncation witnesses.
+
+## References
+
+* L. De Lathauwer, B. De Moor, and J. Vandewalle, "A multilinear singular value decomposition",
+  *SIAM J. Matrix Anal. Appl.* 21 (2000), no. 4, 1253–1278.
+* T. G. Kolda and B. W. Bader, "Tensor decompositions and applications", *SIAM Rev.* 51 (2009),
+  no. 3, 455–500.
+* N. Vannieuwenhoven, R. Vandebril, and K. Meerbergen, "A new truncation strategy for the
+  higher-order singular value decomposition", *SIAM J. Sci. Comput.* 34 (2012), no. 2,
+  A1027–A1052.
+* G. H. Golub and C. F. Van Loan, *Matrix Computations*, 4th ed., Johns Hopkins University Press,
+  2012.
+* W. Hackbusch, *Tensor Spaces and Numerical Tensor Calculus*, Springer, 2012.
 -/
 
-@[expose] public section
+public section
 
 open scoped InnerProductSpace Matrix
 
@@ -223,10 +252,10 @@ private lemma compl_gram_trace_eq_sum_Ico_singularValue_sq
   let b₁ := hT₁.eigenvectorBasis hr_dim; let b₂ := hT₂.eigenvectorBasis hs_dim
   let lam₁ := hT₁.eigenvalues hr_dim; let lam₂ := hT₂.eigenvalues hs_dim
   let v : Fin (Fintype.card m) → EuclideanSpace ℝ m := fun i ↦
-    if hi : (i : ℕ) < r then Z.toEuclideanLin (b₁ ⟨i.1, hi⟩)
-    else Z_perp.toEuclideanLin (b₂ ⟨i.1 - r, by have := i.2; omega⟩)
+    if hi : (i : ℕ) < r then Z.toEuclideanLin (b₁ ⟨i.val, hi⟩)
+    else Z_perp.toEuclideanLin (b₂ ⟨i.val - r, by have := i.isLt; omega⟩)
   let μ : Fin (Fintype.card m) → ℝ := fun i ↦
-    if hi : (i : ℕ) < r then lam₁ ⟨i.1, hi⟩ else lam₂ ⟨i.1 - r, by have := i.2; omega⟩
+    if hi : (i : ℕ) < r then lam₁ ⟨i.val, hi⟩ else lam₂ ⟨i.val - r, by have := i.isLt; omega⟩
   have hv_ortho : Orthonormal ℝ v := by
     rw [orthonormal_iff_ite]; intro i j
     by_cases hi : (i : ℕ) < r <;> by_cases hj : (j : ℕ) < r <;> simp only [v, hi, hj, ↓reduceDIte]
@@ -242,8 +271,9 @@ private lemma compl_gram_trace_eq_sum_Ico_singularValue_sq
     · rw [inner_toEuclideanLin_right, ← mul_toEuclideanLin_apply,
         isOrthonormalCols_iff.mp hZp_orth, one_toEuclideanLin_eq,
         orthonormal_iff_ite.mp b₂.orthonormal]
-      have hiff : (⟨i.1 - r, by have := i.2; omega⟩ : Fin s) = ⟨j.1 - r, by have := j.2; omega⟩ ↔
-          i = j := by simp only [Fin.ext_iff]; omega
+      have hiff : (⟨i.val - r, by have := i.isLt; omega⟩ : Fin s) =
+          ⟨j.val - r, by have := j.isLt; omega⟩ ↔ i = j := by
+        simp only [Fin.ext_iff]; omega
       simp [hiff]
   have hm_dim : Module.finrank ℝ (EuclideanSpace ℝ m) = Fintype.card (Fin (Fintype.card m)) := by
     rw [finrank_euclideanSpace, Fintype.card_fin]
@@ -261,9 +291,9 @@ private lemma compl_gram_trace_eq_sum_Ico_singularValue_sq
     intro i; rw [hgram_eq, show b i = v i by simp [b, b0]]; dsimp only [v, μ]
     split_ifs with hi
     · rw [← mul_toEuclideanLin_apply, hmat₁, mul_toEuclideanLin_apply,
-        hT₁.apply_eigenvectorBasis hr_dim ⟨i.1, hi⟩, RCLike.ofReal_real_eq_id, id_eq, map_smul]
+        hT₁.apply_eigenvectorBasis hr_dim ⟨i.val, hi⟩, RCLike.ofReal_real_eq_id, id_eq, map_smul]
     · rw [← mul_toEuclideanLin_apply, hmat₂, mul_toEuclideanLin_apply,
-        hT₂.apply_eigenvectorBasis hs_dim ⟨i.1 - r, by have := i.2; omega⟩,
+        hT₂.apply_eigenvectorBasis hs_dim ⟨i.val - r, by have := i.isLt; omega⟩,
         RCLike.ofReal_real_eq_id, id_eq, map_smul]
   have hlam₁_ge : ∀ t : Fin r, A.singularValue (r - 1) ^ 2 ≤ lam₁ t := fun t ↦ by
     have hr0 : r ≠ 0 := Nat.ne_zero_of_lt t.isLt
@@ -284,26 +314,27 @@ private lemma compl_gram_trace_eq_sum_Ico_singularValue_sq
     exact pow_le_pow_left₀ (norm_nonneg _) hup 2
   have hμ_anti : Antitone μ := fun i j hij ↦ by
     by_cases hj : (j : ℕ) < r <;> by_cases hi : (i : ℕ) < r <;> simp only [μ, hi, hj, ↓reduceDIte]
-    · exact hT₁.eigenvalues_antitone hr_dim (show (⟨i.1, hi⟩ : Fin r) ≤ ⟨j.1, hj⟩ from hij)
+    · exact hT₁.eigenvalues_antitone hr_dim (show (⟨i.val, hi⟩ : Fin r) ≤ ⟨j.val, hj⟩ from hij)
     · exact absurd (lt_of_le_of_lt (Fin.le_iff_val_le_val.mp hij) hj) hi
     · exact (hlam₂_le _).trans ((pow_le_pow_left₀ (A.singularValue_nonneg r)
         (A.singularValue_antitone (by omega)) 2).trans (hlam₁_ge _))
     · exact hT₂.eigenvalues_antitone hs_dim
-        (show (⟨i.1 - r, by have := i.2; omega⟩ : Fin s) ≤ ⟨j.1 - r, by have := j.2; omega⟩ by
+        (show (⟨i.val - r, by have := i.isLt; omega⟩ : Fin s) ≤
+            ⟨j.val - r, by have := j.isLt; omega⟩ by
           simp only [Fin.le_iff_val_le_val]; omega)
   have hμ_eq : ∀ i : Fin (Fintype.card m), A.singularValue i ^ 2 = μ i := fun i ↦ by
     rw [← A.singularValue_transpose i, singularValue_def]
     exact Aᵀ.toEuclideanLin.sq_singularValues_eq_of_adjoint_comp_self_eigenbasis b hμ_anti heig i
   rw [trace_eq_sum_eigenvalues hS₂_symm]
-  refine Finset.sum_bij (fun (t : Fin s) _ ↦ r + t.1)
-    (fun t _ ↦ Finset.mem_Ico.mpr ⟨Nat.le_add_right r t.1, by have := t.2; omega⟩)
+  refine Finset.sum_bij (fun (t : Fin s) _ ↦ r + t.val)
+    (fun t _ ↦ Finset.mem_Ico.mpr ⟨Nat.le_add_right r t.val, by have := t.isLt; omega⟩)
     (fun _ _ _ _ h ↦ Fin.ext (by omega))
     (fun j hj ↦ ⟨⟨j - r, by
         have := (Finset.mem_Ico.mp hj).1; have := (Finset.mem_Ico.mp hj).2; omega⟩,
       Finset.mem_univ _, Nat.add_sub_of_le (Finset.mem_Ico.mp hj).1⟩)
     fun t _ ↦ ?_
-  have hspec := hμ_eq ⟨r + t.1, by have := t.2; omega⟩
-  have hnotlt : ¬ (r + t.1 < r) := by omega
+  have hspec := hμ_eq ⟨r + t.val, by have := t.isLt; omega⟩
+  have hnotlt : ¬ (r + t.val < r) := by omega
   simp only [μ, hnotlt, ↓reduceDIte, Nat.add_sub_cancel_left, Fin.eta] at hspec
   exact hspec.symm
 
@@ -352,8 +383,8 @@ private lemma sum_Ico_singularValue_sq_le_frobenius_norm_sub_sq_of_rank_le
     (fun j hj ↦ ⟨j, lt_of_lt_of_le (Finset.mem_Ico.mp hj).2 (Nat.min_comm _ _).le⟩)
     (fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_Ico.mp hj).1⟩)
     (fun _ _ _ _ h ↦ congrArg Fin.val h)
-    (fun j hj ↦ ⟨j.1, Finset.mem_Ico.mpr ⟨(Finset.mem_filter.mp hj).2,
-      lt_of_lt_of_le j.2 (Nat.min_comm _ _).le⟩, Fin.ext rfl⟩)
+    (fun j hj ↦ ⟨j.val, Finset.mem_Ico.mpr ⟨(Finset.mem_filter.mp hj).2,
+      lt_of_lt_of_le j.isLt (Nat.min_comm _ _).le⟩, Fin.ext rfl⟩)
     fun _ _ ↦ by rw [singularValue_def]
 
 open scoped Matrix.Norms.Frobenius in
@@ -437,7 +468,7 @@ theorem CompactSVD.IsOrderedThinSVD.isTopLeftSingularBasis_submatrix
         (pow_le_pow_left₀ (A.singularValue_nonneg _) hsv_le 2) (sq_nonneg _)
   · intro y hy
     have hy_zero : ∀ k : Fin (min M N), (k : ℕ) < n → (D.Uᵀ.toEuclideanLin y).ofLp k = 0 := by
-      intro k hk; let j : Fin n := ⟨k.1, hk⟩
+      intro k hk; let j : Fin n := ⟨k.val, hk⟩
       have h0 : ⟪Z.toEuclideanLin (EuclideanSpace.single j 1), y⟫_ℝ = 0 :=
         Submodule.inner_right_of_mem_orthogonal
           (⟨EuclideanSpace.single j 1, rfl⟩ : _ ∈ LinearMap.range Z.toEuclideanLin) hy
@@ -483,8 +514,9 @@ variable {M N r₁ r₂ k : ℕ}
 /-- Lift a compact SVD `D : CompactSVD r₁ r₂ k` along left and right factor matrices
 `U : Matrix (Fin M) (Fin r₁) ℝ` and `V : Matrix (Fin N) (Fin r₂) ℝ` to form
 `⟨U * D.U, D.s, V * D.V⟩ : CompactSVD M N k`. -/
-def CompactSVD.liftOrthonormal (U : Matrix (Fin M) (Fin r₁) ℝ) (V : Matrix (Fin N) (Fin r₂) ℝ)
-    (D : CompactSVD r₁ r₂ k) : CompactSVD M N k := ⟨U * D.U, D.s, V * D.V⟩
+@[expose] def CompactSVD.liftOrthonormal (U : Matrix (Fin M) (Fin r₁) ℝ)
+    (V : Matrix (Fin N) (Fin r₂) ℝ) (D : CompactSVD r₁ r₂ k) : CompactSVD M N k :=
+  ⟨U * D.U, D.s, V * D.V⟩
 
 /-- Definitional expansion of `Matrix.CompactSVD.liftOrthonormal`. -/
 theorem CompactSVD.liftOrthonormal_def (U : Matrix (Fin M) (Fin r₁) ℝ)
@@ -596,7 +628,142 @@ theorem IsTopLeftSingularBasis.orthonormal_mul
 
 end SandwichSVDLifting
 
-/-! ### 3. Truncated HOSVD, Quasi-Optimality, and Best Tucker Approximation -/
+/-! ### 3. Mode-`k` endomorphism unfolding and exact orthogonal Tucker characterization -/
+
+section ModeUnfoldAndMultilinearRank
+
+/-- Mode-`k` unfolding converts single-mode action `modeEndo k P` into left multiplication
+by `P`. -/
+theorem modeUnfold_modeEndo {R : Type*} [CommSemiring R] {d : ℕ} {n : Fin d → ℕ} (k : Fin d)
+    (P : Matrix (Fin (n k)) (Fin (n k)) R) (X : ((j : Fin d) → Fin (n j)) → R) :
+    modeUnfold k (modeEndo k P X) = P * modeUnfold k X := by
+  rw [modeEndo_def, modeUnfold_multilinearContract, singleModeEndo_same,
+    show (fun j : {j : Fin d // j ≠ k} ↦
+      singleModeEndo (Θ := fun d' ↦ Fin (n d')) k P j.val) = fun _ ↦ 1 from
+        funext fun j ↦ singleModeEndo_ne (Θ := fun d' ↦ Fin (n d')) k P j.property,
+    modeKronOp_one, transpose_one, Matrix.mul_one]
+
+/-- Mode-`k` multilinear rank of `multilinearContract U G` is bounded by `(U k).rank`. -/
+theorem multilinearRank_multilinearContract_le_left {d : ℕ} {m r : Fin d → ℕ} {K : Type*}
+    [CommSemiring K] [StrongRankCondition K]
+    (U : (j : Fin d) → Matrix (Fin (m j)) (Fin (r j)) K)
+    (G : ((j : Fin d) → Fin (r j)) → K) (k : Fin d) :
+    multilinearRank (multilinearContract U G) k ≤ (U k).rank := by
+  rw [multilinearRank_apply, modeUnfold_multilinearContract]
+  exact (rank_mul_le_left _ _).trans (rank_mul_le_left _ _)
+
+/-- Mode-`k` multilinear rank of `multilinearContract U G` is bounded by `multilinearRank G k`. -/
+theorem multilinearRank_multilinearContract_le_right {d : ℕ} {m r : Fin d → ℕ} {K : Type*}
+    [CommSemiring K] [StrongRankCondition K]
+    (U : (j : Fin d) → Matrix (Fin (m j)) (Fin (r j)) K)
+    (G : ((j : Fin d) → Fin (r j)) → K) (k : Fin d) :
+    multilinearRank (multilinearContract U G) k ≤ multilinearRank G k := by
+  rw [multilinearRank_apply, multilinearRank_apply, modeUnfold_multilinearContract]
+  exact (rank_mul_le_left _ _).trans (rank_mul_le_right _ _)
+
+/-- All-mode multilinear contraction bounds mode-`k` multilinear rank by both the `k`-th factor
+rank `(U k).rank` and the core multilinear rank `multilinearRank G k`. -/
+theorem multilinearRank_multilinearContract_le {d : ℕ} {m r : Fin d → ℕ} {K : Type*}
+    [CommSemiring K] [StrongRankCondition K]
+    (U : (j : Fin d) → Matrix (Fin (m j)) (Fin (r j)) K)
+    (G : ((j : Fin d) → Fin (r j)) → K) :
+    (∀ k, multilinearRank (multilinearContract U G) k ≤ (U k).rank) ∧
+      (∀ k, multilinearRank (multilinearContract U G) k ≤ multilinearRank G k) :=
+  ⟨multilinearRank_multilinearContract_le_left U G,
+    multilinearRank_multilinearContract_le_right U G⟩
+
+/-- The evaluation of a Tucker decomposition of core shape `r` has mode-`k` multilinear rank at
+most `r k` in every mode `k`. -/
+theorem multilinearRank_tuckerDecomp_eval_le {d : ℕ} {n r : Fin d → ℕ} {K : Type*}
+    [CommSemiring K] [StrongRankCondition K] (T : TuckerDecomp d n r K) (k : Fin d) :
+    multilinearRank T.eval k ≤ r k := by
+  rw [TuckerDecomp.eval_def]
+  exact (multilinearRank_multilinearContract_le_left T.factors T.core k).trans
+    (T.factors k).rank_le_width
+
+/-- Extending the prefix projector length from `s` to `s + 1` applies `U ⟨s, hs⟩ * (U ⟨s, hs⟩)ᵀ`
+on mode `⟨s, hs⟩`. -/
+theorem multilinearContract_prefixProjMatrix_succ {d : ℕ} {n r : Fin d → ℕ}
+    (U : (k : Fin d) → Matrix (Fin (n k)) (Fin (r k)) ℝ) {s : ℕ} (hs : s < d)
+    (X : ((k : Fin d) → Fin (n k)) → ℝ) :
+    multilinearContract (prefixProjMatrix U (s + 1)) X =
+      modeEndo ⟨s, hs⟩ (U ⟨s, hs⟩ * (U ⟨s, hs⟩)ᵀ)
+        (multilinearContract (prefixProjMatrix U s) X) := by
+  rw [modeEndo_def, multilinearContract_multilinearContract]; congr 1; funext k
+  by_cases hk : k = ⟨s, hs⟩
+  · subst hk; simp
+  · rw [singleModeEndo_ne _ _ hk, Matrix.one_mul]
+    by_cases hlt : k.val < s
+    · rw [prefixProjMatrix_of_lt U hlt, prefixProjMatrix_of_lt U (Nat.lt_succ_of_lt hlt)]
+    · rw [prefixProjMatrix_of_le U (Nat.le_of_not_lt hlt), prefixProjMatrix_of_le U
+        (Nat.succ_le_of_lt (lt_of_le_of_ne (Nat.le_of_not_lt hlt)
+          (fun h ↦ hk (Fin.ext h.symm))))]
+
+/-- Prefix projector matrix of length `0` is the all-ones identity family across all modes. -/
+theorem prefixProjMatrix_zero {d : ℕ} {n r : Fin d → ℕ}
+    (U : (k : Fin d) → Matrix (Fin (n k)) (Fin (r k)) ℝ) : prefixProjMatrix U 0 = fun _ ↦ 1 :=
+  funext fun k ↦ prefixProjMatrix_of_le U (Nat.zero_le k.val)
+
+/-- Every real `d`-way tensor `A` admits an exact orthogonal Tucker decomposition whose core shape
+equals `multilinearRank A`. -/
+theorem exists_orthogonal_tuckerDecomp_multilinearRank {d : ℕ} {n : Fin d → ℕ}
+    (A : ((k : Fin d) → Fin (n k)) → ℝ) :
+    ∃ T : TuckerDecomp d n (multilinearRank A) ℝ, T.IsOrthogonal ∧ T.eval = A := by
+  have hmode : ∀ k : Fin d, ∃ Qk : Matrix (Fin (n k)) (Fin (multilinearRank A k)) ℝ,
+      Qk.IsOrthonormalCols ∧ modeEndo k (Qk * Qkᵀ) A = A := fun k ↦ by
+    let e := Fintype.equivFin ((j : {j : Fin d // j ≠ k}) → Fin (n j))
+    let M := (modeUnfold k A).submatrix (Equiv.refl (Fin (n k))) e.symm
+    have hrk : M.rank = multilinearRank A k := by
+      simpa [M, multilinearRank_apply] using
+        Matrix.rank_submatrix (modeUnfold k A) (Equiv.refl (Fin (n k))) e.symm
+    obtain ⟨Q₀, R₀, hQ₀, hM⟩ := exists_real_colSpace_factor M
+    let Qk := Q₀.submatrix id (Fin.cast hrk.symm)
+    have hQk : Qk.IsOrthonormalCols :=
+      isOrthonormalCols_submatrix hQ₀ fun _ _ h ↦
+        Fin.ext (by simpa only [Fin.ext_iff, Fin.val_cast] using h)
+    have hunf : modeUnfold k A = Qk * R₀.submatrix (Fin.cast hrk.symm) e := by
+      ext i rest
+      have h1 : modeUnfold k A i rest = M i (e rest) := by simp [M]
+      rw [h1, congrFun (congrFun hM i) (e rest), Matrix.mul_apply, Matrix.mul_apply]
+      exact Fintype.sum_equiv (finCongr hrk) _ _ fun l ↦ by
+        simp only [Qk, Matrix.submatrix_apply, id_eq]
+        have hl : Fin.cast hrk.symm (finCongr hrk l) = l := Fin.ext rfl
+        rw [hl]
+    refine ⟨Qk, hQk, modeUnfold_injective k ?_⟩
+    rw [modeUnfold_modeEndo, hunf, Matrix.mul_assoc, ← Matrix.mul_assoc Qkᵀ Qk,
+      isOrthonormalCols_iff.mp hQk, Matrix.one_mul]
+  choose Q hQ hproj using hmode
+  have hall : ∀ (s : ℕ), s ≤ d → multilinearContract (prefixProjMatrix Q s) A = A := by
+    intro s hs; induction s with
+    | zero => rw [prefixProjMatrix_zero, multilinearContract_one]
+    | succ s ih =>
+      have hlt : s < d := Nat.lt_of_succ_le hs
+      rw [multilinearContract_prefixProjMatrix_succ Q hlt A, ih hlt.le, hproj ⟨s, hlt⟩]
+  refine ⟨⟨multilinearContract (fun k ↦ (Q k)ᵀ) A, Q⟩, TuckerDecomp.isOrthogonal_iff.mpr hQ, ?_⟩
+  rw [TuckerDecomp.eval_def, multilinearContract_multilinearContract,
+    show (fun k ↦ Q k * (Q k)ᵀ) = prefixProjMatrix Q d from
+      funext fun k ↦ (prefixProjMatrix_of_lt Q k.isLt).symm]
+  exact hall d le_rfl
+
+/-- For any target tuple `r` with `r k ≤ n k`, a real tensor `A` satisfies `multilinearRank A ≤ r`
+if and only if `A` admits an exact orthogonal Tucker decomposition of core shape `r`. -/
+theorem multilinearRank_le_iff_exists_orthogonal_tuckerDecomp {d : ℕ} {n r : Fin d → ℕ}
+    (hr : ∀ k, r k ≤ n k) (A : ((k : Fin d) → Fin (n k)) → ℝ) :
+    multilinearRank A ≤ r ↔ ∃ T : TuckerDecomp d n r ℝ, T.IsOrthogonal ∧ T.eval = A := by
+  refine ⟨fun hle ↦ ?_, fun ⟨T, _, hT⟩ k ↦ hT ▸ multilinearRank_tuckerDecomp_eval_le T k⟩
+  obtain ⟨T₀, hT₀_orth, hT₀_eval⟩ := exists_orthogonal_tuckerDecomp_multilinearRank A
+  have hext : ∀ k : Fin d, ∃ (Qk : Matrix (Fin (n k)) (Fin (r k)) ℝ)
+      (Ek : Matrix (Fin (r k)) (Fin (multilinearRank A k)) ℝ),
+      Qk.IsOrthonormalCols ∧ Ek.IsOrthonormalCols ∧ T₀.factors k = Qk * Ek :=
+    fun k ↦ exists_orthonormalCols_extension (hle k) (hr k)
+      (TuckerDecomp.isOrthogonal_iff.mp hT₀_orth k)
+  choose Q E hQ _ hfac using hext
+  exact ⟨T₀.recompress Q E, T₀.isOrthogonal_recompress Q E hQ,
+    (T₀.eval_recompress Q E hfac).trans hT₀_eval⟩
+
+end ModeUnfoldAndMultilinearRank
+
+/-! ### 4. Truncated HOSVD, Sequentially Truncated HOSVD, and Best Tucker Approximation -/
 
 section HOSVD
 
@@ -605,8 +772,8 @@ variable {d : ℕ} {n : Fin d → ℕ}
 
 /-- Mode-`k` factor matrix of the truncated HOSVD of `A` at target multilinear rank profile `r`,
 selected as a canonical top-`min (r k) (n k)` left singular basis of `modeUnfold k A`. -/
-noncomputable def hosvdFactor (A : ((k : Fin d) → Fin (n k)) → ℝ) (r : Fin d → ℕ) (k : Fin d) :
-    Matrix (Fin (n k)) (Fin (min (r k) (n k))) ℝ :=
+@[expose] noncomputable def hosvdFactor (A : ((k : Fin d) → Fin (n k)) → ℝ) (r : Fin d → ℕ)
+    (k : Fin d) : Matrix (Fin (n k)) (Fin (min (r k) (n k))) ℝ :=
   (exists_isTopLeftSingularBasis (modeUnfold k A)
     (by simpa only [Fintype.card_fin] using Nat.min_le_right (r k) (n k))).choose
 
@@ -626,7 +793,7 @@ theorem isOrthonormalCols_hosvdFactor (A : ((k : Fin d) → Fin (n k)) → ℝ)
 /-- **Truncated Higher-Order Singular Value Decomposition (HOSVD)** of a real order-`d` tensor `A`
 at target multilinear rank profile `r`, returning an orthogonal Tucker decomposition of core shape
 `fun k ↦ min (r k) (n k)`. -/
-noncomputable def hosvd (A : ((k : Fin d) → Fin (n k)) → ℝ) (r : Fin d → ℕ) :
+@[expose] noncomputable def hosvd (A : ((k : Fin d) → Fin (n k)) → ℝ) (r : Fin d → ℕ) :
     TuckerDecomp d n (fun k ↦ min (r k) (n k)) ℝ :=
   ⟨multilinearContract (fun k ↦ (hosvdFactor A r k)ᵀ) A, hosvdFactor A r⟩
 
@@ -654,7 +821,7 @@ theorem hosvd_eval_eq_multilinearContract (A : ((k : Fin d) → Fin (n k)) → �
 
 /-- Mode-`k` squared singular-value tail `∑ j ∈ Finset.Ico (r k) (n k), σ_j(modeUnfold k A) ^ 2`
 governing the mode-`k` truncation error of `Matrix.hosvd`. -/
-noncomputable def hosvdModeTailSq (A : ((k : Fin d) → Fin (n k)) → ℝ)
+@[expose] noncomputable def hosvdModeTailSq (A : ((k : Fin d) → Fin (n k)) → ℝ)
     (r : Fin d → ℕ) (k : Fin d) : ℝ :=
   ∑ j ∈ Finset.Ico (r k) (n k), (modeUnfold k A).singularValue j ^ 2
 
@@ -667,35 +834,65 @@ theorem hosvdModeTailSq_def (A : ((k : Fin d) → Fin (n k)) → ℝ) (r : Fin d
 theorem hosvdModeTailSq_nonneg (A : ((k : Fin d) → Fin (n k)) → ℝ) (r : Fin d → ℕ) (k : Fin d) :
     0 ≤ hosvdModeTailSq A r k := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
 
-open scoped Matrix.Norms.Frobenius in
-private lemma frobenius_norm_modeUnfold_sq (k : Fin d) (X : ((j : Fin d) → Fin (n j)) → ℝ) :
-    ‖modeUnfold k X‖ ^ 2 = frobeniusNorm X ^ 2 := by
-  rw [frobenius_norm_sq_eq_sum_sq, sq_frobeniusNorm, frobeniusInner_def,
-    ← Fintype.sum_prod_type (f := fun p ↦ modeUnfold k X p.1 p.2 ^ 2)]
-  let e := Equiv.piSplitAt k (fun j ↦ Fin (n j))
-  refine (Fintype.sum_equiv e _ _ fun θ ↦ ?_).symm
-  have hθ : (fun j ↦ if h : j = k then h ▸ (e θ).1 else (e θ).2 ⟨j, h⟩) = θ := funext fun j ↦ by
-    by_cases hj : j = k <;> [ (subst hj; simp [e]); simp [e, hj] ]
-  rw [modeUnfold_apply, hθ, sq]
-
-private lemma modeUnfold_sub (k : Fin d) (X Y : ((j : Fin d) → Fin (n j)) → ℝ) :
-    modeUnfold k (X - Y) = modeUnfold k X - modeUnfold k Y := by ext i rest; simp [modeUnfold_apply]
-
-private lemma modeUnfold_modeEndo_same (k : Fin d) (P : Matrix (Fin (n k)) (Fin (n k)) ℝ)
-    (X : ((j : Fin d) → Fin (n j)) → ℝ) :
-    modeUnfold k (modeEndo k P X) = P * modeUnfold k X := by
-  rw [modeEndo_def, modeUnfold_multilinearContract, singleModeEndo_same]
-  have hrest : (fun j : {j : Fin d // j ≠ k} ↦
-        singleModeEndo (Θ := fun a ↦ Fin (n a)) k P j.1) =
-      fun j : {j : Fin d // j ≠ k} ↦ (1 : Matrix (Fin (n j.1)) (Fin (n j.1)) ℝ) :=
-    funext fun j ↦ singleModeEndo_ne (Θ := fun a ↦ Fin (n a)) k P j.2
-  rw [hrest, modeKronOp_one, Matrix.transpose_one, Matrix.mul_one]
-
 private lemma spectralNorm_le_one_of_symm_idempotent {α : Type*} [Fintype α] [DecidableEq α]
     {P : Matrix α α ℝ} (hsymm : Pᵀ = P) (hidem : P * P = P) : spectralNorm P ≤ 1 := by
   have hsq : spectralNorm P ^ 2 = spectralNorm P := by
     rw [← spectralNorm_transpose_mul_self, hsymm, hidem]
   nlinarith [spectralNorm_nonneg P]
+
+private lemma spectralNorm_prefixProjMatrix_kron_le_one {r : Fin d → ℕ}
+    {U : (k : Fin d) → Matrix (Fin (n k)) (Fin (r k)) ℝ} (hU : ∀ k, (U k).IsOrthonormalCols)
+    (k : Fin d) :
+    spectralNorm
+      (modeKronOp (fun j : {j : Fin d // j ≠ k} ↦ prefixProjMatrix U k.val j.val))ᵀ ≤ 1 := by
+  set K := modeKronOp (fun j : {j : Fin d // j ≠ k} ↦ prefixProjMatrix U k.val j.val)
+  have hK_symm : Kᵀ = K := by
+    dsimp only [K]; rw [modeKronOp_transpose]
+    refine congrArg modeKronOp (funext fun j ↦ ?_)
+    by_cases hj : j.val.val < k.val
+    · simp [prefixProjMatrix_of_lt U hj, Matrix.transpose_mul]
+    · simp [prefixProjMatrix_of_le U (not_lt.mp hj)]
+  have hK_idem : K * K = K := by
+    dsimp only [K]; rw [modeKronOp_mul]
+    refine congrArg modeKronOp (funext fun j ↦ ?_)
+    by_cases hj : j.val.val < k.val
+    · rw [prefixProjMatrix_of_lt U hj, Matrix.mul_assoc,
+        ← Matrix.mul_assoc (U j.val)ᵀ (U j.val) (U j.val)ᵀ, isOrthonormalCols_iff.mp (hU j.val),
+        Matrix.one_mul]
+    · simp [prefixProjMatrix_of_le U (not_lt.mp hj)]
+  exact hK_symm ▸ spectralNorm_le_one_of_symm_idempotent hK_symm hK_idem
+
+open scoped Matrix.Norms.Frobenius in
+private lemma sq_frobeniusNorm_proj_prefixProjMatrix_le {r : Fin d → ℕ}
+    (A : ((k : Fin d) → Fin (n k)) → ℝ)
+    {U : (k : Fin d) → Matrix (Fin (n k)) (Fin (r k)) ℝ} (hU : ∀ k, (U k).IsOrthonormalCols)
+    {s : Fin d → ℕ} (Q : (k : Fin d) → Matrix (Fin (n k)) (Fin (s k)) ℝ) (k : Fin d) :
+    ‖(1 - Q k * (Q k)ᵀ) * modeUnfold k (multilinearContract (prefixProjMatrix U k.val) A)‖ ^ 2 ≤
+      ‖(1 - Q k * (Q k)ᵀ) * modeUnfold k A‖ ^ 2 := by
+  set K := modeKronOp (fun j : {j : Fin d // j ≠ k} ↦ prefixProjMatrix U k.val j.val)
+  have hunf_Y : modeUnfold k (multilinearContract (prefixProjMatrix U k.val) A) =
+      modeUnfold k A * Kᵀ := by
+    dsimp only [K]; rw [modeUnfold_multilinearContract, prefixProjMatrix_of_le U le_rfl,
+      Matrix.one_mul]
+  refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
+  rw [hunf_Y, ← Matrix.mul_assoc]
+  calc ‖((1 - Q k * (Q k)ᵀ) * modeUnfold k A) * Kᵀ‖
+      ≤ ‖(1 - Q k * (Q k)ᵀ) * modeUnfold k A‖ * spectralNorm Kᵀ :=
+        frobenius_norm_mul_le_mul_spectralNorm _ _
+    _ ≤ ‖(1 - Q k * (Q k)ᵀ) * modeUnfold k A‖ * 1 :=
+        mul_le_mul_of_nonneg_left (spectralNorm_prefixProjMatrix_kron_le_one hU k) (norm_nonneg _)
+    _ = ‖(1 - Q k * (Q k)ᵀ) * modeUnfold k A‖ := mul_one _
+
+open scoped Matrix.Norms.Frobenius in
+private lemma hosvdFactor_residual_sq (A : ((k : Fin d) → Fin (n k)) → ℝ)
+    (r : Fin d → ℕ) (k : Fin d) :
+    ‖(1 - hosvdFactor A r k * (hosvdFactor A r k)ᵀ) * modeUnfold k A‖ ^ 2 =
+      hosvdModeTailSq A r k := by
+  rw [(isTopLeftSingularBasis_hosvdFactor A r k).frobenius_norm_one_sub_mul_transpose_mul_sq,
+    ← sum_Ico_singularValue_sq_eq_of_min_le (modeUnfold k A) (min (r k) (n k)) (n k)
+      (by simpa only [Fintype.card_fin] using min_le_left _ _),
+    hosvdModeTailSq_def]
+  congr 1; ext j; simp only [Finset.mem_Ico]; omega
 
 /-- **Truncated HOSVD squared Frobenius error bound**:
 `frobeniusNorm (A - (hosvd A r).eval) ^ 2 ≤ ∑ k : Fin d, hosvdModeTailSq A r k`. -/
@@ -707,46 +904,12 @@ theorem sq_frobeniusNorm_sub_hosvd_eval_le_sum (A : ((k : Fin d) → Fin (n k)) 
   have hU : ∀ k : Fin d, (U k).IsOrthonormalCols := isOrthonormalCols_hosvdFactor A r
   rw [hosvd_eval_eq_multilinearContract, sq_frobeniusNorm_sub_multilinearContract_proj_eq_sum hU A]
   refine Finset.sum_le_sum fun k _ ↦ ?_
-  set Y := multilinearContract (prefixProjMatrix U k.1) A
-  rw [← frobenius_norm_modeUnfold_sq k (Y - modeEndo k (U k * (U k)ᵀ) Y)]
-  have hunf_diff : modeUnfold k (Y - modeEndo k (U k * (U k)ᵀ) Y) =
-      (1 - U k * (U k)ᵀ) * modeUnfold k Y := by
-    rw [modeUnfold_sub, modeUnfold_modeEndo_same, Matrix.sub_mul, Matrix.one_mul]
-  set K := modeKronOp (fun j : {j : Fin d // j ≠ k} ↦ prefixProjMatrix U k.1 j.1)
-  have hunf_Y : modeUnfold k Y = modeUnfold k A * Kᵀ := by
-    dsimp only [Y, K]; rw [modeUnfold_multilinearContract, prefixProjMatrix_of_le U le_rfl,
-      Matrix.one_mul]
-  have hK_symm : Kᵀ = K := by
-    dsimp only [K]; rw [modeKronOp_transpose]
-    refine congrArg modeKronOp (funext fun j ↦ ?_)
-    by_cases hj : j.1.1 < k.1
-    · simp [prefixProjMatrix_of_lt U hj, Matrix.transpose_mul]
-    · simp [prefixProjMatrix_of_le U (not_lt.mp hj)]
-  have hK_idem : K * K = K := by
-    dsimp only [K]; rw [modeKronOp_mul]
-    refine congrArg modeKronOp (funext fun j ↦ ?_)
-    by_cases hj : j.1.1 < k.1
-    · rw [prefixProjMatrix_of_lt U hj, Matrix.mul_assoc,
-        ← Matrix.mul_assoc (U j.1)ᵀ (U j.1) (U j.1)ᵀ, isOrthonormalCols_iff.mp (hU j.1),
-        Matrix.one_mul]
-    · simp [prefixProjMatrix_of_le U (not_lt.mp hj)]
-  have hK_norm : spectralNorm Kᵀ ≤ 1 :=
-    hK_symm ▸ spectralNorm_le_one_of_symm_idempotent hK_symm hK_idem
-  have hle_norm : ‖modeUnfold k (Y - modeEndo k (U k * (U k)ᵀ) Y)‖ ≤
-      ‖(1 - U k * (U k)ᵀ) * modeUnfold k A‖ := by
-    rw [hunf_diff, hunf_Y, ← Matrix.mul_assoc]
-    calc ‖((1 - U k * (U k)ᵀ) * modeUnfold k A) * Kᵀ‖
-        ≤ ‖(1 - U k * (U k)ᵀ) * modeUnfold k A‖ * spectralNorm Kᵀ :=
-          frobenius_norm_mul_le_mul_spectralNorm _ _
-      _ ≤ ‖(1 - U k * (U k)ᵀ) * modeUnfold k A‖ * 1 :=
-          mul_le_mul_of_nonneg_left hK_norm (norm_nonneg _)
-      _ = ‖(1 - U k * (U k)ᵀ) * modeUnfold k A‖ := mul_one _
-  refine (pow_le_pow_left₀ (norm_nonneg _) hle_norm 2).trans_eq ?_
-  rw [(isTopLeftSingularBasis_hosvdFactor A r k).frobenius_norm_one_sub_mul_transpose_mul_sq,
-    ← sum_Ico_singularValue_sq_eq_of_min_le (modeUnfold k A) (min (r k) (n k)) (n k)
-      (by simpa only [Fintype.card_fin] using min_le_left _ _),
-    hosvdModeTailSq_def]
-  congr 1; ext j; simp only [Finset.mem_Ico]; omega
+  set Y := multilinearContract (prefixProjMatrix U k.val) A
+  rw [← frobeniusNorm_modeUnfold_sq k (Y - modeEndo k (U k * (U k)ᵀ) Y),
+    show modeUnfold k (Y - modeEndo k (U k * (U k)ᵀ) Y) = (1 - U k * (U k)ᵀ) * modeUnfold k Y by
+      rw [modeUnfold_sub, modeUnfold_modeEndo, Matrix.sub_mul, Matrix.one_mul]]
+  exact (sq_frobeniusNorm_proj_prefixProjMatrix_le A hU U k).trans_eq
+    (hosvdFactor_residual_sq A r k)
 
 /-- **Truncated HOSVD Frobenius error bound**:
 `frobeniusNorm (A - (hosvd A r).eval) ≤ √(∑ k : Fin d, hosvdModeTailSq A r k)`. -/
@@ -755,24 +918,29 @@ theorem frobeniusNorm_sub_hosvd_eval_le_sqrt_sum (A : ((k : Fin d) → Fin (n k)
     frobeniusNorm (A - (hosvd A r).eval) ≤ Real.sqrt (∑ k : Fin d, hosvdModeTailSq A r k) :=
   Real.le_sqrt_of_sq_le (sq_frobeniusNorm_sub_hosvd_eval_le_sum A r)
 
+private lemma sum_hosvdModeTailSq_le_mul_of_rank_le (A : ((k : Fin d) → Fin (n k)) → ℝ)
+    {r : Fin d → ℕ} {B : ((k : Fin d) → Fin (n k)) → ℝ}
+    (hB : ∀ k : Fin d, (modeUnfold k B).rank ≤ r k) :
+    ∑ k : Fin d, hosvdModeTailSq A r k ≤ (d : ℝ) * frobeniusNorm (A - B) ^ 2 := by
+  open scoped Matrix.Norms.Frobenius in
+  have hmode : ∀ k : Fin d, hosvdModeTailSq A r k ≤ frobeniusNorm (A - B) ^ 2 := fun k ↦ by
+    rw [hosvdModeTailSq_def,
+      sum_Ico_singularValue_sq_eq_of_min_le (modeUnfold k A) (r k) (n k)
+        (by simpa only [Fintype.card_fin] using min_le_left _ _),
+      ← frobeniusNorm_modeUnfold_sq k (A - B), modeUnfold_sub]
+    exact sum_Ico_singularValue_sq_le_frobenius_norm_sub_sq_of_rank_le (modeUnfold k A) (hB k)
+  calc ∑ k : Fin d, hosvdModeTailSq A r k
+      ≤ ∑ _k : Fin d, frobeniusNorm (A - B) ^ 2 := Finset.sum_le_sum fun k _ ↦ hmode k
+    _ = (d : ℝ) * frobeniusNorm (A - B) ^ 2 := by simp
+
 /-- **De Lathauwer–De Moor–Vandewalle squared quasi-optimality**: for every tensor `B` satisfying
 `(modeUnfold k B).rank ≤ r k` for all `k : Fin d`,
 `frobeniusNorm (A - (hosvd A r).eval) ^ 2 ≤ d * frobeniusNorm (A - B) ^ 2`. -/
 theorem sq_frobeniusNorm_sub_hosvd_eval_le_mul_of_rank_le
     (A : ((k : Fin d) → Fin (n k)) → ℝ) {r : Fin d → ℕ} {B : ((k : Fin d) → Fin (n k)) → ℝ}
     (hB : ∀ k : Fin d, (modeUnfold k B).rank ≤ r k) :
-    frobeniusNorm (A - (hosvd A r).eval) ^ 2 ≤ (d : ℝ) * frobeniusNorm (A - B) ^ 2 := by
-  open scoped Matrix.Norms.Frobenius in
-  refine (sq_frobeniusNorm_sub_hosvd_eval_le_sum A r).trans ?_
-  have hmode : ∀ k : Fin d, hosvdModeTailSq A r k ≤ frobeniusNorm (A - B) ^ 2 := fun k ↦ by
-    rw [hosvdModeTailSq_def,
-      sum_Ico_singularValue_sq_eq_of_min_le (modeUnfold k A) (r k) (n k)
-        (by simpa only [Fintype.card_fin] using min_le_left _ _),
-      ← frobenius_norm_modeUnfold_sq k (A - B), modeUnfold_sub]
-    exact sum_Ico_singularValue_sq_le_frobenius_norm_sub_sq_of_rank_le (modeUnfold k A) (hB k)
-  calc ∑ k : Fin d, hosvdModeTailSq A r k
-      ≤ ∑ _k : Fin d, frobeniusNorm (A - B) ^ 2 := Finset.sum_le_sum fun k _ ↦ hmode k
-    _ = (d : ℝ) * frobeniusNorm (A - B) ^ 2 := by simp
+    frobeniusNorm (A - (hosvd A r).eval) ^ 2 ≤ (d : ℝ) * frobeniusNorm (A - B) ^ 2 :=
+  (sq_frobeniusNorm_sub_hosvd_eval_le_sum A r).trans (sum_hosvdModeTailSq_le_mul_of_rank_le A hB)
 
 /-- **De Lathauwer–De Moor–Vandewalle `√d`-quasi-optimality** against any tensor `B` with mode
 unfolding ranks bounded by `r`:
@@ -804,6 +972,159 @@ theorem frobeniusNorm_sub_hosvd_eval_le_sqrt_mul_of_tucker
   frobeniusNorm_sub_hosvd_eval_le_sqrt_mul_of_rank_le A T.rank_modeUnfold_eval_le
 
 end DefsAndQuasiOptimality
+
+section SequentiallyTruncatedHOSVD
+variable {d : ℕ} {n : Fin d → ℕ}
+
+private noncomputable def seqHosvdStage (A : ((k : Fin d) → Fin (n k)) → ℝ) (r : Fin d → ℕ) :
+    ℕ → ((k : Fin d) → Fin (n k)) → ℝ
+  | 0 => A
+  | s + 1 =>
+    if hs : s < d then
+      let Us := hosvdFactor (seqHosvdStage A r s) r ⟨s, hs⟩
+      modeEndo ⟨s, hs⟩ (Us * Usᵀ) (seqHosvdStage A r s)
+    else seqHosvdStage A r s
+
+/-- Mode-`k` factor matrix of the Sequentially Truncated HOSVD (ST-HOSVD) of `A` at target
+multilinear rank profile `r`, extracted as a canonical top-`min (r k) (n k)` left singular basis
+of `modeUnfold k` of the tensor already projected on modes `j < k`. -/
+noncomputable def seqHosvdFactor (A : ((k : Fin d) → Fin (n k)) → ℝ)
+    (r : Fin d → ℕ) (k : Fin d) : Matrix (Fin (n k)) (Fin (min (r k) (n k))) ℝ :=
+  hosvdFactor (seqHosvdStage A r k.val) r k
+
+private lemma seqHosvdStage_eq_prefixProjMatrix (A : ((k : Fin d) → Fin (n k)) → ℝ)
+    (r : Fin d → ℕ) {s : ℕ} (hs : s ≤ d) :
+    seqHosvdStage A r s = multilinearContract (prefixProjMatrix (seqHosvdFactor A r) s) A := by
+  induction s with
+  | zero => rw [prefixProjMatrix_zero, multilinearContract_one]; rfl
+  | succ s ih =>
+    have hlt : s < d := Nat.lt_of_succ_le hs
+    rw [multilinearContract_prefixProjMatrix_succ (seqHosvdFactor A r) hlt A, ← ih hlt.le]
+    simp [seqHosvdStage, hlt, seqHosvdFactor]
+
+/-- **Sequentially Truncated Higher-Order Singular Value Decomposition (ST-HOSVD)** of a real
+order-`d` tensor `A` at target multilinear rank profile `r`, extracting each mode-`k` factor from
+the mode-`k` unfolding of the tensor already projected on modes `j < k`. -/
+@[expose] noncomputable def seqTruncatedHOSVD (A : ((k : Fin d) → Fin (n k)) → ℝ)
+    (r : Fin d → ℕ) : TuckerDecomp d n (fun k ↦ min (r k) (n k)) ℝ :=
+  ⟨multilinearContract (fun k ↦ (seqHosvdFactor A r k)ᵀ) A, seqHosvdFactor A r⟩
+
+/-- Definitional expansion of `Matrix.seqTruncatedHOSVD`. -/
+theorem seqTruncatedHOSVD_def (A : ((k : Fin d) → Fin (n k)) → ℝ) (r : Fin d → ℕ) :
+    seqTruncatedHOSVD A r =
+      ⟨multilinearContract (fun k ↦ (seqHosvdFactor A r k)ᵀ) A, seqHosvdFactor A r⟩ := rfl
+
+@[simp, grind =] theorem seqTruncatedHOSVD_core (A : ((k : Fin d) → Fin (n k)) → ℝ)
+    (r : Fin d → ℕ) :
+    (seqTruncatedHOSVD A r).core =
+      multilinearContract (fun k ↦ ((seqTruncatedHOSVD A r).factors k)ᵀ) A := rfl
+
+@[simp, grind =] theorem seqTruncatedHOSVD_factors_eq (A : ((k : Fin d) → Fin (n k)) → ℝ)
+    (r : Fin d → ℕ) : (seqTruncatedHOSVD A r).factors = seqHosvdFactor A r := rfl
+
+/-- Recursive characterization of `Matrix.seqHosvdFactor A r k` in terms of `hosvdFactor` applied
+to the prefix-projected tensor at stage `k`. -/
+theorem seqHosvdFactor_eq (A : ((k : Fin d) → Fin (n k)) → ℝ) (r : Fin d → ℕ) (k : Fin d) :
+    seqHosvdFactor A r k =
+      hosvdFactor (multilinearContract (prefixProjMatrix (seqHosvdFactor A r) k.val) A) r k := by
+  dsimp [seqHosvdFactor]; rw [seqHosvdStage_eq_prefixProjMatrix A r k.isLt.le]
+
+/-- Recursive mode-by-mode characterization of the factors of `Matrix.seqTruncatedHOSVD`. -/
+theorem seqTruncatedHOSVD_factors (A : ((k : Fin d) → Fin (n k)) → ℝ) (r : Fin d → ℕ)
+    (k : Fin d) :
+    (seqTruncatedHOSVD A r).factors k =
+      hosvdFactor (multilinearContract (prefixProjMatrix (seqTruncatedHOSVD A r).factors k.val) A)
+        r k :=
+  seqHosvdFactor_eq A r k
+
+/-- `Matrix.seqHosvdFactor A r k` is a top-`min (r k) (n k)` left singular basis of `modeUnfold k`
+of the prefix-projected tensor at stage `k`. -/
+theorem isTopLeftSingularBasis_seqHosvdFactor (A : ((k : Fin d) → Fin (n k)) → ℝ)
+    (r : Fin d → ℕ) (k : Fin d) :
+    (modeUnfold k (multilinearContract
+      (prefixProjMatrix (seqHosvdFactor A r) k.val) A)).IsTopLeftSingularBasis
+      (min (r k) (n k)) (seqHosvdFactor A r k) := by
+  rw [← seqHosvdStage_eq_prefixProjMatrix A r k.isLt.le]
+  exact isTopLeftSingularBasis_hosvdFactor (seqHosvdStage A r k.val) r k
+
+/-- Every mode factor `Matrix.seqHosvdFactor A r k` has orthonormal columns. -/
+theorem isOrthonormalCols_seqHosvdFactor (A : ((k : Fin d) → Fin (n k)) → ℝ)
+    (r : Fin d → ℕ) (k : Fin d) : (seqHosvdFactor A r k).IsOrthonormalCols :=
+  ((isTopLeftSingularBasis_def _ _ _).mp (isTopLeftSingularBasis_seqHosvdFactor A r k)).1
+
+/-- The ST-HOSVD Tucker decomposition `seqTruncatedHOSVD A r` is orthogonal. -/
+theorem isOrthogonal_seqTruncatedHOSVD (A : ((k : Fin d) → Fin (n k)) → ℝ) (r : Fin d → ℕ) :
+    (seqTruncatedHOSVD A r).IsOrthogonal := by
+  rw [TuckerDecomp.isOrthogonal_iff, seqTruncatedHOSVD_factors_eq]
+  exact isOrthonormalCols_seqHosvdFactor A r
+
+/-- Evaluating `seqTruncatedHOSVD A r` coincides with applying the simultaneous orthogonal mode
+projectors `seqHosvdFactor A r k * (seqHosvdFactor A r k)ᵀ` across all modes `k : Fin d`. -/
+theorem seqTruncatedHOSVD_eval_eq_multilinearContract (A : ((k : Fin d) → Fin (n k)) → ℝ)
+    (r : Fin d → ℕ) :
+    (seqTruncatedHOSVD A r).eval =
+      multilinearContract (fun k ↦ seqHosvdFactor A r k * (seqHosvdFactor A r k)ᵀ) A := by
+  rw [TuckerDecomp.eval_def, seqTruncatedHOSVD_core, seqTruncatedHOSVD_factors_eq,
+    multilinearContract_multilinearContract]
+
+/-- **ST-HOSVD squared Frobenius error bound** (Vannieuwenhoven–Vandebril–Meerbergen):
+`frobeniusNorm (A - (seqTruncatedHOSVD A r).eval) ^ 2 ≤ ∑ k : Fin d, hosvdModeTailSq A r k`. -/
+theorem sq_frobeniusNorm_sub_seqTruncatedHOSVD_eval_le_sum (A : ((k : Fin d) → Fin (n k)) → ℝ)
+    (r : Fin d → ℕ) :
+    frobeniusNorm (A - (seqTruncatedHOSVD A r).eval) ^ 2 ≤ ∑ k : Fin d, hosvdModeTailSq A r k := by
+  open scoped Matrix.Norms.Frobenius in
+  set U := seqHosvdFactor A r
+  have hU : ∀ k : Fin d, (U k).IsOrthonormalCols := isOrthonormalCols_seqHosvdFactor A r
+  rw [seqTruncatedHOSVD_eval_eq_multilinearContract,
+    sq_frobeniusNorm_sub_multilinearContract_proj_eq_sum hU A]
+  refine Finset.sum_le_sum fun k _ ↦ ?_
+  set Y := multilinearContract (prefixProjMatrix U k.val) A
+  rw [← frobeniusNorm_modeUnfold_sq k (Y - modeEndo k (U k * (U k)ᵀ) Y),
+    show modeUnfold k (Y - modeEndo k (U k * (U k)ᵀ) Y) = (1 - U k * (U k)ᵀ) * modeUnfold k Y by
+      rw [modeUnfold_sub, modeUnfold_modeEndo, Matrix.sub_mul, Matrix.one_mul]]
+  exact ((isTopLeftSingularBasis_seqHosvdFactor A r k).le_frobenius_norm_one_sub_proj_mul_sq
+    (isOrthonormalCols_hosvdFactor A r k)).trans
+    ((sq_frobeniusNorm_proj_prefixProjMatrix_le A hU (hosvdFactor A r) k).trans_eq
+      (hosvdFactor_residual_sq A r k))
+
+/-- **ST-HOSVD Frobenius error bound**:
+`frobeniusNorm (A - (seqTruncatedHOSVD A r).eval) ≤ √(∑ k : Fin d, hosvdModeTailSq A r k)`. -/
+theorem frobeniusNorm_sub_seqTruncatedHOSVD_eval_le_sqrt_sum (A : ((k : Fin d) → Fin (n k)) → ℝ)
+    (r : Fin d → ℕ) :
+    frobeniusNorm (A - (seqTruncatedHOSVD A r).eval) ≤
+      Real.sqrt (∑ k : Fin d, hosvdModeTailSq A r k) :=
+  Real.le_sqrt_of_sq_le (sq_frobeniusNorm_sub_seqTruncatedHOSVD_eval_le_sum A r)
+
+/-- **ST-HOSVD squared `d`-quasi-optimality**: for every tensor `B` satisfying
+`(modeUnfold k B).rank ≤ r k` for all `k : Fin d`,
+`frobeniusNorm (A - (seqTruncatedHOSVD A r).eval) ^ 2 ≤ d * frobeniusNorm (A - B) ^ 2`. -/
+theorem sq_frobeniusNorm_sub_seqTruncatedHOSVD_eval_le_mul_of_rank_le
+    (A : ((k : Fin d) → Fin (n k)) → ℝ) {r : Fin d → ℕ} {B : ((k : Fin d) → Fin (n k)) → ℝ}
+    (hB : ∀ k : Fin d, (modeUnfold k B).rank ≤ r k) :
+    frobeniusNorm (A - (seqTruncatedHOSVD A r).eval) ^ 2 ≤ (d : ℝ) * frobeniusNorm (A - B) ^ 2 :=
+  (sq_frobeniusNorm_sub_seqTruncatedHOSVD_eval_le_sum A r).trans
+    (sum_hosvdModeTailSq_le_mul_of_rank_le A hB)
+
+/-- **ST-HOSVD `√d`-quasi-optimality** against any tensor `B` with mode unfolding ranks bounded
+by `r`: `frobeniusNorm (A - (seqTruncatedHOSVD A r).eval) ≤ √d * frobeniusNorm (A - B)`. -/
+theorem frobeniusNorm_sub_seqTruncatedHOSVD_eval_le_sqrt_mul_of_rank_le
+    (A : ((k : Fin d) → Fin (n k)) → ℝ) {r : Fin d → ℕ} {B : ((k : Fin d) → Fin (n k)) → ℝ}
+    (hB : ∀ k : Fin d, (modeUnfold k B).rank ≤ r k) :
+    frobeniusNorm (A - (seqTruncatedHOSVD A r).eval) ≤ Real.sqrt d * frobeniusNorm (A - B) := by
+  refine (sq_le_sq₀ (frobeniusNorm_nonneg _)
+    (mul_nonneg (Real.sqrt_nonneg _) (frobeniusNorm_nonneg _))).mp ?_
+  rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg d)]
+  exact sq_frobeniusNorm_sub_seqTruncatedHOSVD_eval_le_mul_of_rank_le A hB
+
+/-- **ST-HOSVD `√d`-quasi-optimality for Tucker decompositions**: for every
+`T : TuckerDecomp d n r ℝ`,
+`frobeniusNorm (A - (seqTruncatedHOSVD A r).eval) ≤ √d * frobeniusNorm (A - T.eval)`. -/
+theorem frobeniusNorm_sub_seqTruncatedHOSVD_eval_le_sqrt_mul_of_tucker
+    (A : ((k : Fin d) → Fin (n k)) → ℝ) {r : Fin d → ℕ} (T : TuckerDecomp d n r ℝ) :
+    frobeniusNorm (A - (seqTruncatedHOSVD A r).eval) ≤ Real.sqrt d * frobeniusNorm (A - T.eval) :=
+  frobeniusNorm_sub_seqTruncatedHOSVD_eval_le_sqrt_mul_of_rank_le A T.rank_modeUnfold_eval_le
+
+end SequentiallyTruncatedHOSVD
 
 section BestTuckerExistence
 variable {d : ℕ} {n : Fin d → ℕ}
@@ -840,26 +1161,26 @@ private lemma exists_padded_orthonormalCols {m s t : ℕ} (hst : s ≤ t) (htm :
   refine ⟨W, ?_, fun i j ↦ concatCols_apply_lt Q Q_ext i j.isLt⟩
   rw [isOrthonormalCols_iff]; ext a b
   simp only [W, Matrix.mul_apply, Matrix.transpose_apply, submatrix_apply, id_eq, Matrix.one_apply]
-  by_cases ha : a.1 < s <;> by_cases hb : b.1 < s
-  · have h1 := congrFun (congrFun (isOrthonormalCols_iff.mp hQ) ⟨a.1, ha⟩) ⟨b.1, hb⟩
+  by_cases ha : a.val < s <;> by_cases hb : b.val < s
+  · have h1 := congrFun (congrFun (isOrthonormalCols_iff.mp hQ) ⟨a.val, ha⟩) ⟨b.val, hb⟩
     simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply, Fin.ext_iff] at h1 ⊢
     exact (Finset.sum_congr rfl fun i _ ↦ by
       rw [concatCols_apply_lt _ _ _ ha, concatCols_apply_lt _ _ _ hb]; rfl).trans h1
-  · have h0 := congrFun (congrFun hQQp ⟨a.1, ha⟩) ⟨b.1 - s, by have := b.2; omega⟩
+  · have h0 := congrFun (congrFun hQQp ⟨a.val, ha⟩) ⟨b.val - s, by have := b.isLt; omega⟩
     simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.zero_apply] at h0
     rw [ite_eq_right_iff.mpr fun h ↦ by subst h; exact absurd ha hb]
     exact (Finset.sum_congr rfl fun i _ ↦ by
       rw [concatCols_apply_lt _ _ _ ha, concatCols_apply_ge _ _ _ (not_lt.mp hb)]; rfl).trans h0
-  · have h0 := congrFun (congrFun hQQp ⟨b.1, hb⟩) ⟨a.1 - s, by have := a.2; omega⟩
+  · have h0 := congrFun (congrFun hQQp ⟨b.val, hb⟩) ⟨a.val - s, by have := a.isLt; omega⟩
     simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.zero_apply] at h0
     rw [ite_eq_right_iff.mpr fun h ↦ by subst h; exact absurd hb ha]
     exact (Finset.sum_congr rfl fun i _ ↦ by
       rw [concatCols_apply_ge _ _ _ (not_lt.mp ha), concatCols_apply_lt _ _ _ hb]
       exact mul_comm _ _).trans h0
   · have h1 := congrFun (congrFun (isOrthonormalCols_iff.mp hQp)
-        ⟨a.1 - s, by have := a.2; omega⟩) ⟨b.1 - s, by have := b.2; omega⟩
+        ⟨a.val - s, by have := a.isLt; omega⟩) ⟨b.val - s, by have := b.isLt; omega⟩
     simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply, Fin.ext_iff] at h1 ⊢
-    have hiff : a.1 - s = b.1 - s ↔ a.1 = b.1 := by
+    have hiff : a.val - s = b.val - s ↔ a.val = b.val := by
       have := not_lt.mp ha; have := not_lt.mp hb; omega
     simp only [← hiff]
     exact (Finset.sum_congr rfl fun i _ ↦ by
@@ -942,7 +1263,7 @@ theorem exists_best_tuckerDecomp (A : ((k : Fin d) → Fin (n k)) → ℝ) (r : 
     exists_padded_orthonormalCols (hs_le k) (Nat.min_le_right (r k) (n k))
       (TuckerDecomp.isOrthogonal_iff.mp hT₁_orth k)
   let G_pad : ((k : Fin d) → Fin (r' k)) → ℝ := fun idx ↦
-    if h : ∀ k : Fin d, (idx k).1 < (T.factors k).rank then T₁.core (fun k ↦ ⟨(idx k).1, h k⟩)
+    if h : ∀ k : Fin d, (idx k).val < (T.factors k).rank then T₁.core (fun k ↦ ⟨(idx k).val, h k⟩)
     else 0
   have hpad_eval : multilinearContract W G_pad = T₁.eval := by
     ext i; rw [multilinearContract_apply, TuckerDecomp.eval_apply]
@@ -956,9 +1277,9 @@ theorem exists_best_tuckerDecomp (A : ((k : Fin d) → Fin (n k)) → ℝ) (r : 
       have hG : G_pad (emb idx) = T₁.core idx := by simp [G_pad, emb]
       rw [hG]; congr 1; exact Finset.prod_congr rfl fun k _ ↦ hW_pad k (i k) (idx k)
     · intro idx _ hnot
-      have hnotlt : ¬ ∀ k : Fin d, (idx k).1 < (T.factors k).rank := fun hlt ↦
+      have hnotlt : ¬ ∀ k : Fin d, (idx k).val < (T.factors k).rank := fun hlt ↦
         hnot (Finset.mem_image.mpr
-          ⟨fun k ↦ ⟨(idx k).1, hlt k⟩, Finset.mem_univ _, funext fun k ↦ Fin.ext rfl⟩)
+          ⟨fun k ↦ ⟨(idx k).val, hlt k⟩, Finset.mem_univ _, funext fun k ↦ Fin.ext rfl⟩)
       have hG0 : G_pad idx = 0 := by simp [G_pad, hnotlt]
       rw [hG0, mul_zero]
   rw [hT_opt_eval, ← hT₁_eval, ← hpad_eval]
@@ -966,7 +1287,7 @@ theorem exists_best_tuckerDecomp (A : ((k : Fin d) → Fin (n k)) → ℝ) (r : 
 
 end BestTuckerExistence
 
-/-! ### 4. Concrete `d = 3` Sharpness Witness for the Last-Mode Tail Term -/
+/-! ### 5. Concrete `d = 3` and `2 × 2` Truncation Witnesses -/
 
 section Witnesses
 
@@ -1006,7 +1327,7 @@ theorem exists_three_mode_hosvd_last_mode_pos :
       heq ▸ (hosvd A r).rank_modeUnfold_eval_le 2
     let col : Fin (n 2) → (j : {j : Fin 3 // j ≠ 2}) → Fin (n j)
       | _, ⟨⟨0, _⟩, _⟩ => ⟨0, by simp [n]⟩
-      | c, ⟨⟨1, _⟩, _⟩ => ⟨c.1, c.2⟩
+      | c, ⟨⟨1, _⟩, _⟩ => ⟨c.val, c.isLt⟩
       | _, ⟨⟨2, _⟩, hj⟩ => absurd rfl hj
     let E : Matrix ((j : {j : Fin 3 // j ≠ 2}) → Fin (n j)) (Fin (n 2)) ℝ :=
       Matrix.of fun rest c ↦ if rest = col c then 1 else 0
@@ -1019,7 +1340,7 @@ theorem exists_three_mode_hosvd_last_mode_pos :
       simp only [E, modeUnfold_apply, Matrix.of_apply, ↓reduceIte, mul_one, A, h02, h12,
         ↓reduceDIte]
       have hc0 : (col c ⟨0, h02⟩ : ℕ) = 0 := rfl
-      have hc1 : (col c ⟨1, h12⟩ : ℕ) = c.1 := rfl
+      have hc1 : (col c ⟨1, h12⟩ : ℕ) = c.val := rfl
       rw [hc0, hc1]; simp [Matrix.one_apply, Fin.ext_iff, eq_comm]
     have hrank_two : 2 ≤ (modeUnfold (2 : Fin 3) A).rank := by
       calc 2 = Fintype.card (Fin (n 2)) := (Fintype.card_fin (n 2)).symm
@@ -1027,6 +1348,113 @@ theorem exists_three_mode_hosvd_last_mode_pos :
         _ = (modeUnfold (2 : Fin 3) A * E).rank := by rw [hmul]
         _ ≤ (modeUnfold (2 : Fin 3) A).rank := Matrix.rank_mul_le_left _ _
     omega
+
+/-- Sequentially truncated HOSVD of `idTensorFinTwo` at rank `![1, 1]` achieves exact Frobenius
+approximation error `1`. -/
+theorem frobeniusNorm_sub_seqTruncatedHOSVD_idTensorFinTwo :
+    frobeniusNorm (idTensorFinTwo - (seqTruncatedHOSVD idTensorFinTwo ![1, 1]).eval) = 1 := by
+  let U := seqHosvdFactor idTensorFinTwo ![1, 1]
+  have hU : ∀ k : Fin 2, (U k).IsOrthonormalCols :=
+    isOrthonormalCols_seqHosvdFactor idTensorFinTwo ![1, 1]
+  refine (sq_eq_sq₀ (frobeniusNorm_nonneg _) zero_le_one).mp ?_
+  rw [seqTruncatedHOSVD_eval_eq_multilinearContract,
+    sq_frobeniusNorm_sub_multilinearContract_proj_eq_sum hU idTensorFinTwo, Fin.sum_univ_two]
+  let U0 : Matrix (Fin 2) (Fin 1) ℝ := U 0
+  let w : (k : Fin 2) → Fin (![2, 2] k) → ℝ :=
+    fun k a ↦ U0 ⟨a.val, by fin_cases k <;> exact a.isLt⟩ 0
+  have hmode0 : modeEndo (0 : Fin 2) (U 0 * (U 0)ᵀ) idTensorFinTwo = outerProd w := by
+    ext x
+    rw [modeEndo_apply, outerProd_apply, Fin.prod_univ_two]
+    have hx0 : (x 0).val < 2 := (x 0).isLt
+    have hx1 : (x 1).val < 2 := (x 1).isLt
+    let a : Fin 2 := ⟨(x 0).val, hx0⟩
+    let b : Fin 2 := ⟨(x 1).val, hx1⟩
+    let c : Fin (![2, 2] 0) := ⟨b.val, hx1⟩
+    have hc : Function.update x (0 : Fin 2) c 0 = c := Function.update_self (0 : Fin 2) c x
+    have hc1 : Function.update x (0 : Fin 2) c 1 = x 1 :=
+      Function.update_of_ne (by decide : (1 : Fin 2) ≠ 0) c x
+    have hsum : ∑ s : Fin (![2, 2] 0),
+        (U 0 * (U 0)ᵀ) (x 0) s * idTensorFinTwo (Function.update x 0 s) =
+        (U 0 * (U 0)ᵀ) (x 0) c * idTensorFinTwo (Function.update x 0 c) := by
+      refine Finset.sum_eq_single c (fun s _ hne ↦ ?_) (fun h ↦ absurd (Finset.mem_univ _) h)
+      have hs0 : Function.update x (0 : Fin 2) s 0 = s := Function.update_self (0 : Fin 2) s x
+      have hs1 : Function.update x (0 : Fin 2) s 1 = x 1 :=
+        Function.update_of_ne (by decide : (1 : Fin 2) ≠ 0) s x
+      have hne' :
+          (Function.update x (0 : Fin 2) s 0 : ℕ) ≠ (Function.update x (0 : Fin 2) s 1 : ℕ) := by
+        rw [hs0, hs1]; exact fun h ↦ hne (Fin.ext h)
+      rw [idTensorFinTwo_apply]; split_ifs with heq
+      · exact absurd heq hne'
+      · exact mul_zero _
+    rw [hsum, idTensorFinTwo_apply]; split_ifs with heq
+    · rw [mul_one]
+      change (U0 * U0ᵀ) a b = U0 a 0 * U0 b 0
+      rw [Matrix.mul_apply, Fin.sum_univ_one, Matrix.transpose_apply]
+    · exact absurd (by rw [hc, hc1]) heq
+  have hterm0 :
+      frobeniusNorm (multilinearContract (prefixProjMatrix U (0 : Fin 2).val) idTensorFinTwo -
+        modeEndo 0 (U 0 * (U 0)ᵀ)
+          (multilinearContract (prefixProjMatrix U (0 : Fin 2).val) idTensorFinTwo)) ^ 2 = 1 := by
+    change frobeniusNorm (multilinearContract (prefixProjMatrix U 0) idTensorFinTwo -
+      modeEndo 0 (U 0 * (U 0)ᵀ)
+        (multilinearContract (prefixProjMatrix U 0) idTensorFinTwo)) ^ 2 = 1
+    rw [prefixProjMatrix_zero, multilinearContract_one, hmode0, sq_frobeniusNorm,
+      frobeniusInner_def]
+    let e : ((k : Fin 2) → Fin (![2, 2] k)) ≃ Fin 2 × Fin 2 :=
+      { toFun := fun i ↦ (i 0, i 1)
+        invFun := fun p k ↦ match k with | 0 => p.1 | 1 => p.2
+        left_inv := fun i ↦ by funext k; fin_cases k <;> rfl
+        right_inv := fun _ ↦ rfl }
+    rw [← e.symm.sum_comp]
+    have heval : ∀ a b : Fin 2, (idTensorFinTwo - outerProd w) (e.symm (a, b)) =
+        (if (a : ℕ) = (b : ℕ) then (1 : ℝ) else 0) - U0 a 0 * U0 b 0 := fun a b ↦ by
+      have he0 : (e.symm (a, b) 0 : ℕ) = (a : ℕ) := rfl
+      have he1 : (e.symm (a, b) 1 : ℕ) = (b : ℕ) := rfl
+      have hw0 : w 0 (e.symm (a, b) 0) = U0 a 0 := congrArg (fun x ↦ U0 x 0) (Fin.ext rfl)
+      have hw1 : w 1 (e.symm (a, b) 1) = U0 b 0 := congrArg (fun x ↦ U0 x 0) (Fin.ext rfl)
+      rw [Pi.sub_apply, idTensorFinTwo_apply, outerProd_apply, Fin.prod_univ_two, he0, he1,
+        hw0, hw1]
+    have hcol : U0 0 0 * U0 0 0 + U0 1 0 * U0 1 0 = 1 := by
+      have h00 : (U0ᵀ * U0) 0 0 = (1 : Matrix (Fin 1) (Fin 1) ℝ) 0 0 :=
+        congrFun (congrFun (isOrthonormalCols_iff.mp (hU 0)) (0 : Fin 1)) (0 : Fin 1)
+      simpa only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply, ↓reduceIte,
+        Fin.sum_univ_two] using h00
+    have hsum :
+        (∑ a : Fin 2, ∑ b : Fin 2,
+          (idTensorFinTwo - outerProd w) (e.symm (a, b)) *
+            (idTensorFinTwo - outerProd w) (e.symm (a, b))) =
+          2 - 2 * (U0 0 0 * U0 0 0 + U0 1 0 * U0 1 0) +
+            (U0 0 0 * U0 0 0 + U0 1 0 * U0 1 0) ^ 2 := by
+      simp only [Fin.sum_univ_two, heval, Fin.val_zero, Fin.val_one]
+      norm_num; ring
+    rw [Fintype.sum_prod_type, hsum, hcol]; norm_num
+  have hY1 : multilinearContract (prefixProjMatrix U (1 : Fin 2).val) idTensorFinTwo =
+      outerProd w := by
+    change multilinearContract (prefixProjMatrix U 1) idTensorFinTwo = outerProd w
+    rw [multilinearContract_prefixProjMatrix_succ U (by decide : 0 < 2) idTensorFinTwo,
+      prefixProjMatrix_zero, multilinearContract_one]
+    exact hmode0
+  have hterm1 :
+      frobeniusNorm (multilinearContract (prefixProjMatrix U (1 : Fin 2).val) idTensorFinTwo -
+        modeEndo 1 (U 1 * (U 1)ᵀ)
+          (multilinearContract (prefixProjMatrix U (1 : Fin 2).val) idTensorFinTwo)) ^ 2 = 0 := by
+    open scoped Matrix.Norms.Frobenius in
+    rw [← frobeniusNorm_modeUnfold_sq 1, modeUnfold_sub, modeUnfold_modeEndo, hY1,
+      show modeUnfold (1 : Fin 2) (outerProd w) -
+          U 1 * (U 1)ᵀ * modeUnfold (1 : Fin 2) (outerProd w) =
+        (1 - U 1 * (U 1)ᵀ) * modeUnfold (1 : Fin 2) (outerProd w) by
+        rw [Matrix.sub_mul, Matrix.one_mul]]
+    have hbas := isTopLeftSingularBasis_seqHosvdFactor idTensorFinTwo ![1, 1] 1
+    rw [show multilinearContract (prefixProjMatrix U (1 : Fin 2).val) idTensorFinTwo =
+      outerProd w from hY1] at hbas
+    rw [hbas.frobenius_norm_one_sub_mul_transpose_mul_sq]
+    refine Finset.sum_eq_zero fun j hj ↦ ?_
+    have hle : (modeUnfold (1 : Fin 2) (outerProd w)).rank ≤ j := by
+      have hrk : (modeUnfold (1 : Fin 2) (outerProd w)).rank ≤ 1 := by
+        rw [modeUnfold_outerProd]; exact Matrix.rank_vecMulVec_le _ _
+      exact hrk.trans (Finset.mem_Ico.mp hj).1
+    rw [singularValue_eq_zero_of_rank_le hle, zero_pow two_ne_zero]
+  rw [hterm0, hterm1, one_pow, add_zero]
 
 end Witnesses
 

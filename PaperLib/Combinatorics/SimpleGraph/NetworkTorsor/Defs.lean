@@ -69,6 +69,8 @@ All public declarations live in `namespace PaperLib` and are proved under standa
   doi:10.1007/978-4-431-54177-6.
 * G. E. Bredon, *Sheaf Theory*, 2nd ed., Springer, New York, 1997,
   doi:10.1007/978-1-4612-0647-7.
+* Daiyuan Li, Shreya Arya, Robert Ghrist, *Learning from Frustration: Torsor CNNs on Graphs*,
+  arXiv:2510.23288 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

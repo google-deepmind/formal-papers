@@ -3,7 +3,10 @@ module
 public import PaperLib.Geometry.Convex.Polar
 public import PaperLib.Geometry.Convex.ProjectionBody
 public import PaperLib.Geometry.Convex.Tomography.CauchySurfaceArea
-public import TauCeti.Analysis.BoundedVariation.ReducedBoundary
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Ball
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Support
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Tangent
 
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.MeanInequalitiesPow
@@ -200,9 +203,9 @@ theorem map_inv_smul_variationMeasure_smul [Nontrivial E] (K : ConvexBody E) {r 
       left_inv := fun x ↦ by ext; simp [smul_inv_smul₀ hr.ne']
       right_inv := fun x ↦ by ext; simp [inv_smul_smul₀ hr.ne']
       continuous_toFun :=
-        Continuous.subtype_mk ((continuous_const_smul r⁻¹).comp continuous_subtype_val) _
+        Continuous.subtype_mk ((continuous_const_smul r⁻¹).comp continuous_subtypeVal) _
       continuous_invFun :=
-        Continuous.subtype_mk ((continuous_const_smul r).comp continuous_subtype_val) _ }
+        Continuous.subtype_mk ((continuous_const_smul r).comp continuous_subtypeVal) _ }
   change (TauCeti.variationMeasure volume (⊤ : Opens E)
     (((r • K : ConvexBody E) : Set E).indicator 1)).map φ = _
   obtain ⟨hlocK, hfinK⟩ := locallyIntegrableOn_and_finite_variation K
@@ -215,11 +218,11 @@ theorem map_inv_smul_variationMeasure_smul [Nontrivial E] (K : ConvexBody E) {r 
     (ENNReal.ofReal_ne_top (r := r ^ (finrank ℝ E - 1)))
   refine Measure.OuterRegular.ext_isOpen fun W hW ↦ ?_
   let U : Opens E := ⟨((↑) : (⊤ : Opens E) → E) '' W,
-    (⊤ : Opens E).isOpen.isOpenMap_subtype_val W hW⟩
+    (⊤ : Opens E).isOpen.isOpenMap_subtypeVal W hW⟩
   have hW_eq : W = ((↑) : (⊤ : Opens E) → E) ⁻¹' (U : Set E) := by
     ext x; exact ⟨fun hx ↦ ⟨x, hx, rfl⟩, fun ⟨y, hy, hyx⟩ ↦ Subtype.ext hyx ▸ hy⟩
   rw [hW_eq, Measure.map_apply φ.continuous.measurable
-      (U.isOpen.measurableSet.preimage measurable_subtype_coe),
+      (U.isOpen.measurableSet.preimage measurable_subtypeVal),
     smul_apply, smul_eq_mul, TauCeti.variationMeasure_preimage_coe hlocK hfinK le_top]
   let V : Opens E := ⟨(fun x : E ↦ r⁻¹ • x) ⁻¹' (U : Set E),
     U.isOpen.preimage (continuous_const_smul r⁻¹)⟩

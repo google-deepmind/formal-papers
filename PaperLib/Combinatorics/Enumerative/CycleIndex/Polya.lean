@@ -58,6 +58,11 @@ the generating polynomial for isomorphism classes of finite `r`-uniform hypergra
 - `MulAction.cycleIndexSubst_perm_fin_three_powersetCard_two`,
   `natCard_uniformHypergraph_isIso_two_fin_three`,
   `exists_non_orbitInvariant_coloring_weight_perm_fin_two`
+
+## References
+
+* Arjun Maniyar, *Enumeration of $n$-plexes*, arXiv:2601.04258 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -128,7 +133,8 @@ and functions on the cycle quotient `Quotient (Equiv.Perm.SameCycle.setoid (toPe
 def fixedFunEquivSameCycleQuotient {G α C : Type*} [Group G] [MulAction G α] (g : G) :
     {φ : α → C // DomMulAct.mk g • φ = φ} ≃
       (Quotient (Equiv.Perm.SameCycle.setoid (toPerm g : Equiv.Perm α)) → C) where
-  toFun φ := Quotient.lift φ.1 fun _ _ h ↦ (smul_eq_self_iff_sameCycle g φ.1).mp φ.2 _ _ h
+  toFun φ := Quotient.lift φ.val fun _ _ h ↦
+      (smul_eq_self_iff_sameCycle g φ.val).mp φ.property _ _ h
   invFun ψ :=
     ⟨fun x ↦ ψ (Quotient.mk _ x),
       (smul_eq_self_iff_sameCycle g _).mpr fun _ _ h ↦ congrArg ψ (Quotient.sound h)⟩
@@ -141,14 +147,14 @@ def fixedFunEquivSameCycleQuotient {G α C : Type*} [Group G] [MulAction G α] (
 theorem fixedFunEquivSameCycleQuotient_apply {G α C : Type*} [Group G] [MulAction G α]
     (g : G) (φ : {φ : α → C // DomMulAct.mk g • φ = φ}) (x : α) :
     fixedFunEquivSameCycleQuotient g φ
-      (Quotient.mk (Equiv.Perm.SameCycle.setoid (toPerm g : Equiv.Perm α)) x) = φ.1 x := by rfl
+      (Quotient.mk (Equiv.Perm.SameCycle.setoid (toPerm g : Equiv.Perm α)) x) = φ.val x := by rfl
 
 /-- Evaluating `(fixedFunEquivSameCycleQuotient g).symm ψ` at `x : α` yields
 `ψ (Quotient.mk _ x)`. -/
 @[simp]
 theorem fixedFunEquivSameCycleQuotient_symm_apply {G α C : Type*} [Group G] [MulAction G α]
     (g : G) (ψ : Quotient (Equiv.Perm.SameCycle.setoid (toPerm g : Equiv.Perm α)) → C) (x : α) :
-    ((fixedFunEquivSameCycleQuotient g).symm ψ).1 x =
+    ((fixedFunEquivSameCycleQuotient g).symm ψ).val x =
       ψ (Quotient.mk (Equiv.Perm.SameCycle.setoid (toPerm g : Equiv.Perm α)) x) := by rfl
 
 /-- Equivalence between `fixedBy (α → C) (DomMulAct.mk g)` and functions on the cycle quotient
@@ -164,7 +170,7 @@ def fixedByDomMulActEquivSameCycleQuotient {G α C : Type*} [Group G] [MulAction
 theorem fixedByDomMulActEquivSameCycleQuotient_apply {G α C : Type*} [Group G] [MulAction G α]
     (g : G) (φ : fixedBy (α → C) (DomMulAct.mk g)) (x : α) :
     fixedByDomMulActEquivSameCycleQuotient g φ
-      (Quotient.mk (Equiv.Perm.SameCycle.setoid (toPerm g : Equiv.Perm α)) x) = φ.1 x := by rfl
+      (Quotient.mk (Equiv.Perm.SameCycle.setoid (toPerm g : Equiv.Perm α)) x) = φ.val x := by rfl
 
 /-- Evaluating `(fixedByDomMulActEquivSameCycleQuotient g).symm ψ` at `x : α` yields
 `ψ (Quotient.mk _ x)`. -/
@@ -172,7 +178,7 @@ theorem fixedByDomMulActEquivSameCycleQuotient_apply {G α C : Type*} [Group G] 
 theorem fixedByDomMulActEquivSameCycleQuotient_symm_apply {G α C : Type*} [Group G]
     [MulAction G α] (g : G)
     (ψ : Quotient (Equiv.Perm.SameCycle.setoid (toPerm g : Equiv.Perm α)) → C) (x : α) :
-    ((fixedByDomMulActEquivSameCycleQuotient g).symm ψ).1 x =
+    ((fixedByDomMulActEquivSameCycleQuotient g).symm ψ).val x =
       ψ (Quotient.mk (Equiv.Perm.SameCycle.setoid (toPerm g : Equiv.Perm α)) x) := by rfl
 
 end FixedColorings
@@ -187,7 +193,7 @@ section FixedWeightSum
 theorem sum_fixedBy_domMulAct_coloringWeight {G α C S : Type*} [Group G] [MulAction G α]
     [Fintype α] [DecidableEq α] [Fintype C] [CommSemiring S] (w : C → S) (g : G)
     [Fintype (fixedBy (α → C) (DomMulAct.mk g))] :
-    ∑ φ : fixedBy (α → C) (DomMulAct.mk g), coloringWeight w φ.1 =
+    ∑ φ : fixedBy (α → C) (DomMulAct.mk g), coloringWeight w φ.val =
       MvPolynomial.eval₂ (Nat.castRingHom S) (fun k : ℕ+ ↦ ∑ c : C, w c ^ (k : ℕ))
         (Equiv.Perm.cycleMonomial ℕ (toPerm g : Equiv.Perm α)) := by
   classical
@@ -198,14 +204,14 @@ theorem sum_fixedBy_domMulAct_coloringWeight {G α C S : Type*} [Group G] [MulAc
   let e : fixedBy (α → C) (DomMulAct.mk g) ≃ (O → C) :=
     (fixedByDomMulActEquivSameCycleQuotient g).trans (Equiv.arrowCongr eO.symm (Equiv.refl C))
   have he_apply :
-      ∀ (φ : fixedBy (α → C) (DomMulAct.mk g)) (x : α), (e φ) (Quotient.mk'' x) = φ.1 x := by
+      ∀ (φ : fixedBy (α → C) (DomMulAct.mk g)) (x : α), (e φ) (Quotient.mk'' x) = φ.val x := by
     intro φ x
-    change (fixedByDomMulActEquivSameCycleQuotient g φ) (eO (Quotient.mk'' x)) = φ.1 x
+    change (fixedByDomMulActEquivSameCycleQuotient g φ) (eO (Quotient.mk'' x)) = φ.val x
     have hq : eO (Quotient.mk'' x) =
         Quotient.mk (Equiv.Perm.SameCycle.setoid (toPerm g : Equiv.Perm α)) x := rfl
     rw [hq, fixedByDomMulActEquivSameCycleQuotient_apply]
   have hlhs_equiv :
-      ∑ φ : fixedBy (α → C) (DomMulAct.mk g), coloringWeight w φ.1 =
+      ∑ φ : fixedBy (α → C) (DomMulAct.mk g), coloringWeight w φ.val =
         ∑ ψ : O → C, coloringWeight w (fun x ↦ ψ (Quotient.mk'' x)) := by
     refine Fintype.sum_equiv e _ _ fun φ ↦ ?_
     simp only [coloringWeight_apply]
@@ -224,7 +230,7 @@ theorem sum_fixedBy_domMulAct_coloringWeight {G α C S : Type*} [Group G] [MulAc
           ∏ x : α, w (ψ (Quotient.mk'' x)) :=
       Fintype.prod_equiv (Equiv.sigmaFiberEquiv (Quotient.mk'' : α → O))
         (fun p ↦ w (ψ p.1)) (fun x ↦ w (ψ (Quotient.mk'' x))) fun p ↦ by
-          simp [Equiv.sigmaFiberEquiv, p.2.2]
+          simp [Equiv.sigmaFiberEquiv, p.2.property]
     rw [← hfib, Fintype.prod_sigma]
     refine Fintype.prod_congr _ _ fun ω ↦ ?_
     dsimp only
@@ -234,7 +240,7 @@ theorem sum_fixedBy_domMulAct_coloringWeight {G α C S : Type*} [Group G] [MulAc
         ∑ ψ : O → C, ∏ ω : O, w (ψ ω) ^ Nat.card ω.orbit :=
     Fintype.prod_sum (ι := O) (κ := fun _ ↦ C) (fun ω c ↦ w c ^ Nat.card ω.orbit)
   have hlhs :
-      ∑ φ : fixedBy (α → C) (DomMulAct.mk g), coloringWeight w φ.1 =
+      ∑ φ : fixedBy (α → C) (DomMulAct.mk g), coloringWeight w φ.val =
         ∏ ω : O, ∑ c : C, w c ^ Nat.card ω.orbit := by
     rw [hlhs_equiv]; simp_rw [hterm]; exact hprod.symm
   have hrhs :
@@ -273,7 +279,7 @@ theorem sum_filter_domMulAct_coloringWeight {G α C S : Type*} [Group G] [MulAct
 `Fintype (fixedBy ...)` instance. -/
 theorem finsum_fixedBy_domMulAct_coloringWeight {G α C S : Type*} [Group G] [MulAction G α]
     [Fintype α] [DecidableEq α] [Fintype C] [CommSemiring S] (w : C → S) (g : G) :
-    ∑ᶠ φ : fixedBy (α → C) (DomMulAct.mk g), coloringWeight w φ.1 =
+    ∑ᶠ φ : fixedBy (α → C) (DomMulAct.mk g), coloringWeight w φ.val =
       MvPolynomial.eval₂ (Nat.castRingHom S) (fun k : ℕ+ ↦ ∑ c : C, w c ^ (k : ℕ))
         (Equiv.Perm.cycleMonomial ℕ (toPerm g : Equiv.Perm α)) := by
   classical
@@ -309,11 +315,11 @@ theorem card_nsmul_sum_orbitWeight_coloringWeight {G α C S : Type*} [Group G] [
   have hcard : Fintype.card G = Fintype.card Gᵈᵐᵃ := Fintype.card_congr DomMulAct.mk
   rw [hcard, hburn]
   have hreindex :
-      ∑ g : G, ∑ φ : fixedBy (α → C) (DomMulAct.mk g), coloringWeight w φ.1 =
-        ∑ c : Gᵈᵐᵃ, ∑ φ : fixedBy (α → C) c, coloringWeight w φ.1 :=
+      ∑ g : G, ∑ φ : fixedBy (α → C) (DomMulAct.mk g), coloringWeight w φ.val =
+        ∑ c : Gᵈᵐᵃ, ∑ φ : fixedBy (α → C) c, coloringWeight w φ.val :=
     Fintype.sum_equiv DomMulAct.mk
-      (fun g : G ↦ ∑ φ : fixedBy (α → C) (DomMulAct.mk g), coloringWeight w φ.1)
-      (fun c : Gᵈᵐᵃ ↦ ∑ φ : fixedBy (α → C) c, coloringWeight w φ.1)
+      (fun g : G ↦ ∑ φ : fixedBy (α → C) (DomMulAct.mk g), coloringWeight w φ.val)
+      (fun c : Gᵈᵐᵃ ↦ ∑ φ : fixedBy (α → C) c, coloringWeight w φ.val)
       fun _ ↦ rfl
   rw [← hreindex]
   simp_rw [sum_fixedBy_domMulAct_coloringWeight]
@@ -371,7 +377,7 @@ theorem card_quotient_domMulAct_fun_eq_eval_cycleIndex (G α C : Type*) [Group G
   have horb : ∀ ω : orbitRel.Quotient Gᵈᵐᵃ (α → C),
       orbitWeight (coloringWeight (α := α) fun _ : C ↦ (1 : ℚ))
         (coloringWeight_smul fun _ : C ↦ (1 : ℚ)) ω = 1 :=
-    fun ω ↦ Quotient.inductionOn' ω fun φ ↦ coloringWeight_one φ
+    fun ω ↦ Quotient.inductionOn ω fun φ ↦ coloringWeight_one φ
   simpa [horb] using h
 
 /-- **Unweighted Pólya–Burnside coloring count (`ℕ` form)**. -/
@@ -384,7 +390,7 @@ theorem card_quotient_domMulAct_fun_mul_card_eq_eval_unnormalizedCycleIndex (G �
   have horb : ∀ ω : orbitRel.Quotient Gᵈᵐᵃ (α → C),
       orbitWeight (coloringWeight (α := α) fun _ : C ↦ 1)
         (coloringWeight_smul fun _ : C ↦ 1) ω = 1 :=
-    fun ω ↦ Quotient.inductionOn' ω fun φ ↦ coloringWeight_one φ
+    fun ω ↦ Quotient.inductionOn ω fun φ ↦ coloringWeight_one φ
   simpa [horb, mul_comm] using h
 
 /-- Expressing `cycleIndexSubst G α f` as `MvPolynomial.aeval` of `cycleIndex G α`. -/
@@ -407,16 +413,16 @@ private theorem card_fiber_toPermHom_rangeRestrict {G α : Type*} [Group G] [Mul
     [Fintype {g : G // (toPermHom G α).rangeRestrict g = σ}] :
     Fintype.card {g : G // (toPermHom G α).rangeRestrict g = σ} =
       Fintype.card (toPermHom G α).ker := by
-  obtain ⟨g₀, hg₀⟩ := σ.2
+  obtain ⟨g₀, hg₀⟩ := σ.property
   refine Fintype.card_congr ?_
   refine
-    { toFun := fun g ↦ ⟨g₀⁻¹ * g.1, ?_⟩
-      invFun := fun k ↦ ⟨g₀ * k.1, ?_⟩
-      left_inv := fun g ↦ Subtype.ext (mul_inv_cancel_left g₀ g.1)
-      right_inv := fun k ↦ Subtype.ext (inv_mul_cancel_left g₀ k.1) }
-  · have hg : (toPermHom G α) g.1 = σ.1 := congrArg Subtype.val g.2
+    { toFun := fun g ↦ ⟨g₀⁻¹ * g.val, ?_⟩
+      invFun := fun k ↦ ⟨g₀ * k.val, ?_⟩
+      left_inv := fun g ↦ Subtype.ext (mul_inv_cancel_left g₀ g.val)
+      right_inv := fun k ↦ Subtype.ext (inv_mul_cancel_left g₀ k.val) }
+  · have hg : (toPermHom G α) g.val = σ.val := congrArg Subtype.val g.property
     rw [MonoidHom.mem_ker, map_mul, map_inv, hg, hg₀, inv_mul_cancel]
-  · rw [Subtype.ext_iff, MonoidHom.coe_rangeRestrict, map_mul, MonoidHom.mem_ker.mp k.2,
+  · rw [Subtype.ext_iff, MonoidHom.coe_rangeRestrict, map_mul, MonoidHom.mem_ker.mp k.property,
       mul_one, hg₀]
 
 private theorem card_eq_card_ker_mul_card_range_toPermHom (G α : Type*) [Group G] [MulAction G α]
@@ -445,11 +451,11 @@ theorem unnormalizedCycleIndex_eq_card_ker_nsmul_range (G α : Type*) [Group G] 
   rw [unnormalizedCycleIndex_def, unnormalizedCycleIndex_def]
   have hfib :=
     Fintype.sum_equiv (Equiv.sigmaFiberEquiv (toPermHom G α).rangeRestrict)
-      (fun p ↦ Equiv.Perm.cycleMonomial ℕ (toPerm p.1.1 : Equiv.Perm α))
+      (fun p ↦ Equiv.Perm.cycleMonomial ℕ (toPerm p.1.val : Equiv.Perm α))
       (fun g ↦ Equiv.Perm.cycleMonomial ℕ (toPerm g : Equiv.Perm α)) fun p ↦ by
         congr 1
         ext a
-        exact congrArg (fun σ : Equiv.Perm α ↦ σ a) (congrArg Subtype.val p.2.2).symm
+        exact congrArg (fun σ : Equiv.Perm α ↦ σ a) (congrArg Subtype.val p.2.property).symm
   rw [← hfib, Fintype.sum_sigma]
   simp_rw [Finset.sum_const, Finset.card_univ, card_fiber_toPermHom_rangeRestrict]
   rw [← Finset.smul_sum]
@@ -500,7 +506,7 @@ theorem unnormalizedCycleIndex_eq_range_of_faithfulSMul (G α : Type*) [Group G]
   have hcard : Fintype.card (toPermHom G α).ker = 1 :=
     Fintype.card_eq_one_iff.mpr
       ⟨⟨1, OneMemClass.one_mem _⟩, fun x ↦
-        Subtype.ext ((Subgroup.eq_bot_iff_forall _).mp hker x.1 x.2)⟩
+        Subtype.ext ((Subgroup.eq_bot_iff_forall _).mp hker x.val x.property)⟩
   conv_rhs => rw [unnormalizedCycleIndex_eq_card_ker_nsmul_range, hcard, one_nsmul]
 
 end RangeInvariance
@@ -513,13 +519,13 @@ section UniformHypergraphEnumeration
 `r`-element subsets `Set.powersetCard α r`. -/
 def uniformHypergraphEquivFunBool (r : ℕ) (α : Type*) [Fintype α] [DecidableEq α] :
     TauCeti.UniformHypergraph r α ≃ (Set.powersetCard α r → Bool) where
-  toFun H s := decide (s.1 ∈ H.edges)
+  toFun H s := decide (s.val ∈ H.edges)
   invFun f :=
     { edges := (Finset.univ.filter fun s : Set.powersetCard α r ↦ f s = true).map
         ⟨Subtype.val, Subtype.val_injective⟩
       edge_card := fun _ he ↦ by
         rcases Finset.mem_map.mp he with ⟨s, _, rfl⟩
-        exact s.2 }
+        exact s.property }
   left_inv H := by
     ext e
     simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -537,17 +543,17 @@ def uniformHypergraphEquivFunBool (r : ℕ) (α : Type*) [Fintype α] [Decidable
 @[simp]
 theorem uniformHypergraphEquivFunBool_apply (r : ℕ) (α : Type*) [Fintype α] [DecidableEq α]
     (H : TauCeti.UniformHypergraph r α) (s : Set.powersetCard α r) :
-    uniformHypergraphEquivFunBool r α H s = decide (s.1 ∈ H.edges) := by rfl
+    uniformHypergraphEquivFunBool r α H s = decide (s.val ∈ H.edges) := by rfl
 
 /-- Membership of `s.1` in the edges of `(uniformHypergraphEquivFunBool r α).symm f` is
 equivalent to `f s = true`. -/
 @[simp]
 theorem mem_edges_uniformHypergraphEquivFunBool_symm {r : ℕ} {α : Type*} [Fintype α]
     [DecidableEq α] (f : Set.powersetCard α r → Bool) (s : Set.powersetCard α r) :
-    s.1 ∈ ((uniformHypergraphEquivFunBool r α).symm f).edges ↔ f s = true := by
+    s.val ∈ ((uniformHypergraphEquivFunBool r α).symm f).edges ↔ f s = true := by
   have h := congrFun ((uniformHypergraphEquivFunBool r α).apply_symm_apply f) s
   rw [uniformHypergraphEquivFunBool_apply] at h
-  rw [← decide_eq_true_eq (p := s.1 ∈ ((uniformHypergraphEquivFunBool r α).symm f).edges), h]
+  rw [← decide_eq_true_eq (p := s.val ∈ ((uniformHypergraphEquivFunBool r α).symm f).edges), h]
 
 /-- The edge count of `H` equals the number of `r`-subsets mapped to `true` by
 `uniformHypergraphEquivFunBool r α H`. -/
@@ -564,7 +570,7 @@ theorem card_edges_uniformHypergraphEquivFunBool {r : ℕ} {α : Type*} [Fintype
   · intro s hs
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, uniformHypergraphEquivFunBool_apply,
       decide_eq_true_eq] at hs
-    exact ⟨s.1, hs, Subtype.ext rfl⟩
+    exact ⟨s.val, hs, Subtype.ext rfl⟩
 
 /-- Pushing `H` forward along a permutation `σ : Equiv.Perm α` corresponds under
 `uniformHypergraphEquivFunBool` to acting by `(DomMulAct.mk σ)⁻¹` on
@@ -577,7 +583,7 @@ theorem uniformHypergraphEquivFunBool_mapEquiv {r : ℕ} {α : Type*} [Fintype �
   rw [uniformHypergraphEquivFunBool_apply, ← DomMulAct.mk_inv, DomMulAct.smul_apply,
     Equiv.symm_apply_apply, uniformHypergraphEquivFunBool_apply, decide_eq_decide,
     TauCeti.UniformHypergraph.mem_mapEquiv_edges_iff]
-  have hmap : s.1.map σ.symm.toEmbedding = ((σ⁻¹ • s : Set.powersetCard α r) : Finset α) := by
+  have hmap : s.val.map σ.symm.toEmbedding = ((σ⁻¹ • s : Set.powersetCard α r) : Finset α) := by
     ext a
     simp [Set.powersetCard.coe_smul, Finset.mem_smul_finset, Equiv.Perm.smul_def,
       Equiv.symm_apply_eq]
@@ -634,7 +640,7 @@ def uniformHypergraphIsoQuotientEquiv (r : ℕ) (α : Type*) [Fintype α] [Decid
       rw [uniformHypergraph_isIso_iff_orbitRel]
       simpa using h
   left_inv q := Quotient.inductionOn q fun _ ↦ by simp
-  right_inv q := Quotient.inductionOn' q fun _ ↦ by simp
+  right_inv q := Quotient.inductionOn q fun _ ↦ by simp
 
 /-- Evaluating `uniformHypergraphIsoQuotientEquiv r α` on an isomorphism class `Quotient.mk _ H`.
 -/
@@ -840,8 +846,8 @@ theorem unnormalizedCycleIndex_perm_fin_three :
       ({finRotate 3, (finRotate 3)⁻¹} : Finset (Equiv.Perm (Fin 3))) := by decide
   have h5 : (finRotate 3 : Equiv.Perm (Fin 3)) ≠ (finRotate 3)⁻¹ := by decide
   have hcyc : (finRotate 3 : Equiv.Perm (Fin 3)).IsCycle := isCycle_finRotate_of_le (by decide)
-  have hsupp : (finRotate 3 : Equiv.Perm (Fin 3)).support.card = 3 := by
-    rw [support_finRotate_of_le (by decide), Finset.card_univ, Fintype.card_fin]
+  have hsupp : (finRotate 3 : Equiv.Perm (Fin 3)).supportFinset.card = 3 := by
+    rw [supportFinset_finRotate_of_le (by decide), Finset.card_univ, Fintype.card_fin]
   have hm_rot : Equiv.Perm.cycleMonomial ℕ (finRotate 3 : Equiv.Perm (Fin 3)) =
       MvPolynomial.X 3 := by
     rw [Equiv.Perm.cycleMonomial_of_isCycle ℕ hcyc]

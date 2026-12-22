@@ -38,6 +38,11 @@ together with:
   `TopologicalSpace.not_isStablyCompactSpace_real`,
   `TopologicalSpace.isK1HausdorffSpace_cocountableSetNat`,
   `TopologicalSpace.not_isK1HausdorffSpace_cofinite_nat`: nontrivial separating witnesses.
+
+## References
+
+* Wei Ji, Xiaoquan Xu, *Compact localization and co-sobriety of Smyth power spaces*,
+  arXiv:2610.14446 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,14 +101,14 @@ private lemma exists_isCompactSaturated_open_superset_of_isCompact
     obtain ⟨V, hVN, hVo, hxV⟩ := mem_nhds_iff.mp hN_mem
     exact ⟨V, N, hVo, hxV, hNc, hVN, hNW⟩
   choose V N hVo hxV hNc hVN hNW using hex
-  have hQcov : Q ⊆ ⋃ x : Q, V x.1 x.2 := fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, hxV x hx⟩
-  obtain ⟨s, hs⟩ := hQ.elim_finite_subcover (fun x : Q ↦ V x.1 x.2)
-    (fun x ↦ hVo x.1 x.2) hQcov
-  refine ⟨nhdsKer (⋃ x ∈ s, N x.1 x.2), ⋃ x ∈ s, V x.1 x.2, ?_, ?_, hs, ?_, ?_⟩
-  · exact (s.isCompact_biUnion fun x _ ↦ hNc x.1 x.2).isCompactSaturated_nhdsKer
-  · exact isOpen_biUnion fun x _ ↦ hVo x.1 x.2
-  · exact (iUnion₂_mono fun (x : Q) _ ↦ hVN x.1 x.2).trans subset_nhdsKer
-  · exact hW.nhdsKer_subset.mpr (iUnion₂_subset fun (x : Q) _ ↦ hNW x.1 x.2)
+  have hQcov : Q ⊆ ⋃ x : Q, V x.val x.property := fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, hxV x hx⟩
+  obtain ⟨s, hs⟩ := hQ.elim_finite_subcover (fun x : Q ↦ V x.val x.property)
+    (fun x ↦ hVo x.val x.property) hQcov
+  refine ⟨nhdsKer (⋃ x ∈ s, N x.val x.property), ⋃ x ∈ s, V x.val x.property, ?_, ?_, hs, ?_, ?_⟩
+  · exact (s.isCompact_biUnion fun x _ ↦ hNc x.val x.property).isCompactSaturated_nhdsKer
+  · exact isOpen_biUnion fun x _ ↦ hVo x.val x.property
+  · exact (iUnion₂_mono fun (x : Q) _ ↦ hVN x.val x.property).trans subset_nhdsKer
+  · exact hW.nhdsKer_subset.mpr (iUnion₂_subset fun (x : Q) _ ↦ hNW x.val x.property)
 
 private lemma isCompactSaturated_subset_compl_closure_singleton
     {Q : Set X} (hQ : IsCompactSaturated Q) {x : X} (hxQ : x ∉ Q) :
@@ -209,26 +214,26 @@ theorem CoSoberSpace.of_locallyCompactSpace_isCoherentSpace
   by_contra hno
   push Not at hno
   have hhex : ∀ x : G, ∃ K V : Set X,
-      IsCompactSaturated K ∧ IsOpen V ∧ x.1 ∈ V ∧ V ⊆ K ∧ ∃ y ∈ G, y ∉ K := by
+      IsCompactSaturated K ∧ IsOpen V ∧ x.val ∈ V ∧ V ⊆ K ∧ ∃ y ∈ G, y ∉ K := by
     intro x
-    have hneq : G ≠ nhdsKer ({x.1} : Set X) := hno x.1
-    have hsub_ker : nhdsKer ({x.1} : Set X) ⊆ G :=
+    have hneq : G ≠ nhdsKer ({x.val} : Set X) := hno x.val
+    have hsub_ker : nhdsKer ({x.val} : Set X) ⊆ G :=
       PaperLib.TopologicalSpace.StableUnderGeneralization.nhdsKer_singleton_subset
-        hG.isCompactSaturated.stableUnderGeneralization x.2
-    obtain ⟨y, hyG, hy_not_ker⟩ : ∃ y ∈ G, y ∉ nhdsKer ({x.1} : Set X) := by
+        hG.isCompactSaturated.stableUnderGeneralization x.property
+    obtain ⟨y, hyG, hy_not_ker⟩ : ∃ y ∈ G, y ∉ nhdsKer ({x.val} : Set X) := by
       by_contra hall
       push Not at hall
       exact hneq (Subset.antisymm hall hsub_ker)
-    have hsub_compl : nhdsKer ({x.1} : Set X) ⊆ (closure ({y} : Set X))ᶜ := by
+    have hsub_compl : nhdsKer ({x.val} : Set X) ⊆ (closure ({y} : Set X))ᶜ := by
       intro z hz hzcl
       have hyz : y ⤳ z := specializes_iff_mem_closure.mpr hzcl
       exact hy_not_ker (mem_nhdsKer_iff_specializes.mpr
-        ⟨x.1, mem_singleton x.1, hyz.trans (mem_nhdsKer_singleton.mp hz)⟩)
+        ⟨x.val, mem_singleton x.val, hyz.trans (mem_nhdsKer_singleton.mp hz)⟩)
     obtain ⟨K, V, hK, hV, hkerV, hVK, hK_compl⟩ :=
       exists_isCompactSaturated_open_superset_of_isCompact
-        (isCompactSaturated_nhdsKer_singleton x.1).isCompact
+        (isCompactSaturated_nhdsKer_singleton x.val).isCompact
         isClosed_closure.isOpen_compl hsub_compl
-    have hxV : x.1 ∈ V := hkerV (subset_nhdsKer (mem_singleton x.1))
+    have hxV : x.val ∈ V := hkerV (subset_nhdsKer (mem_singleton x.val))
     have hy_not_K : y ∉ K := fun hyK ↦ hK_compl hyK (subset_closure (mem_singleton y))
     exact ⟨K, V, hK, hV, hxV, hVK, y, hyG, hy_not_K⟩
   choose K V hK hV hxV hVK y hyG hy_not_K using hhex
@@ -240,7 +245,7 @@ theorem CoSoberSpace.of_locallyCompactSpace_isCoherentSpace
     exact mem_biUnion hxs ⟨hz, hVK x hzV⟩
   have hmem : ∀ x ∈ s, (G ∩ K x) ∈ nonemptyCompactSaturateds X := by
     intro x _
-    exact ⟨⟨x.1, x.2, hVK x (hxV x)⟩, hG.isCompactSaturated.inter (hK x)⟩
+    exact ⟨⟨x.val, x.property, hVK x (hxV x)⟩, hG.isCompactSaturated.inter (hK x)⟩
   obtain ⟨x, _, hGx⟩ := eq_or_mem_of_isKIrreducible_biUnion_finset hG hmem hGeq
   have hy_in : y x ∈ G ∩ K x := hGx ▸ hyG x
   exact hy_not_K x hy_in.2
@@ -312,13 +317,14 @@ theorem _root_.Homeomorph.isK1HausdorffSpace [IsK1HausdorffSpace X] (e : X ≃�
     have hpre : IsCompact (e ⁻¹' K) := e.isCompact_preimage.mpr hK
     have ht2 : T2Space (e ⁻¹' K : Set X) := IsK1HausdorffSpace.t2Space_of_isCompact hpre
     let eK : (e ⁻¹' K : Set X) ≃ₜ K :=
-      { toFun := fun x ↦ ⟨e x.1, x.2⟩
-        invFun := fun y ↦ ⟨e.symm y.1, by simp⟩
-        left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
-        continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk (fun x ↦ x.2)
+      { toFun := fun x ↦ ⟨e x.val, x.property⟩
+        invFun := fun y ↦ ⟨e.symm y.val, by simp⟩
+        left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
+        continuous_toFun :=
+            (e.continuous.comp continuous_subtypeVal).subtype_mk (fun x ↦ x.property)
         continuous_invFun :=
-          (e.symm.continuous.comp continuous_subtype_val).subtype_mk (fun y ↦ by simp) }
+          (e.symm.continuous.comp continuous_subtypeVal).subtype_mk (fun y ↦ by simp) }
     exact @Homeomorph.t2Space _ _ _ _ ht2 eK
 
 /-- Homeomorphic spaces simultaneously satisfy or fail `TopologicalSpace.IsK1HausdorffSpace`. -/

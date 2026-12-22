@@ -33,6 +33,11 @@ for stationary `k`-varifolds on open domains `Ω` of a finite-dimensional real i
 - `MeasureTheory.IsStationaryVarifoldOn.integral_sq_mul_hilbertSchmidtNormSq_le`,
   `MeasureTheory.IsStationaryVarifoldOn.varifoldTiltExcess_half_le_varifoldHeightExcess`
 - `MeasureTheory.planarHorizontalLine`, `MeasureTheory.planarHorizontalLine_caccioppoli_witness`
+
+## References
+
+* Otis Chodosh, Kyeongsu Choi, Christos Mantoulidis, Felix Schulze, *Mean curvature flow with
+  generic low-entropy initial data*, arXiv:2102.11978 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,7 +79,7 @@ theorem isStationaryVarifoldOn_flatPlaneVarifold {k : ℕ} (W : Submodule ℝ E)
       ((stdOrthonormalBasis ℝ W).reindex (finCongr hW)).repr.symm
     let Φ : EuclideanSpace ℝ (Fin (m + 1)) →ₗᵢ[ℝ] E := W.subtypeₗᵢ.comp eW.toLinearIsometry
     have hrange : range Φ = (W : Set E) := Set.ext fun x ↦
-      ⟨by rintro ⟨u, rfl⟩; exact (eW u).2, fun hx ↦ ⟨eW.symm ⟨x, hx⟩, by simp [Φ]⟩⟩
+      ⟨by rintro ⟨u, rfl⟩; exact (eW u).property, fun hx ↦ ⟨eW.symm ⟨x, hx⟩, by simp [Φ]⟩⟩
     have hmeas_W : μHE[m + 1].restrict (W : Set E) =
         Measure.map Φ (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))) := by
       rw [← hrange, ← Φ.isometry.map_euclideanHausdorffMeasure,

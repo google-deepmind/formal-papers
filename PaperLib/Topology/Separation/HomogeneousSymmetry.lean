@@ -34,6 +34,11 @@ Motorov's theorem (1984/85) that every homogeneous compact space is $R_0$.
   homogeneous compact space is an $R_0$ space.
 - `TopologicalSpace.isHomogeneous_real`, `TopologicalSpace.not_isHomogeneous_sierpinski`:
   nontrivial positive and negative witnesses.
+
+## References
+
+* Evgenii Reznichenko, *Almost paratopological groups*, arXiv:2306.06241 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -88,12 +93,12 @@ theorem IsHomogeneous.r0Space {X : Type*} [TopologicalSpace X] (hHom : IsHomogen
         rcases s.eq_empty_or_nonempty with rfl | hsne
         · exact ⟨x₀, subset_closure (Set.mem_singleton x₀), by simp⟩
         · obtain ⟨Fₘ, hFₘs, hFₘmin⟩ := s.exists_minimal hsne
-          obtain ⟨z, hzC, hFₘeq⟩ := hℒsub Fₘ.2
+          obtain ⟨z, hzC, hFₘeq⟩ := hℒsub Fₘ.property
           refine ⟨z, hzC, Set.mem_iInter.2 fun G ↦ Set.mem_iInter.2 fun hGs ↦ ?_⟩
           have hzFₘ : z ∈ (Fₘ : Set X) := by
             rw [hFₘeq]
             exact subset_closure (Set.mem_singleton z)
-          rcases hℒchain.total Fₘ.2 G.2 with hsub | hsub
+          rcases hℒchain.total Fₘ.property G.property with hsub | hsub
           · exact hsub hzFₘ
           · exact hFₘmin hGs hsub hzFₘ
       obtain ⟨z, hzC, hzInter⟩ := hne

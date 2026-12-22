@@ -56,6 +56,12 @@ coprime order graph) `PaperLib.Group.primeCoprimeGraph G` of a group `G`, togeth
   `PaperLib.Group.primeCoprimeGraph_zmod_four_ne_top`,
   `PaperLib.Group.mem_primeIdentitySet_zmod_six`,
   `PaperLib.Group.not_mem_primeIdentitySet_zmod_four`.
+
+## References
+
+* Ravi Ranjan, Shubh Narayan Singh, Surbhi Kumari, Shidra Jamil, *On the Independence Number of
+  the Prime-Coprime Graph of a Finite Group*, arXiv:2604.18475 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

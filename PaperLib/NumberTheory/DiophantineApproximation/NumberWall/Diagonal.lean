@@ -48,6 +48,8 @@ bridging `PaperLib.NumberWall.entry` with Hankel determinants and proving Lunnon
   Linear Algebra and its Applications (2005), DOI: `10.1016/j.laa.2005.06.042`.
 * W. B. Gragg, *The Padé Table and Its Relation to Certain Algorithms of Numerical Analysis*,
   SIAM Review (1972), DOI: `10.1137/1014001`.
+* Erez Nesharim, Uri Shapira, Noy Soffer Aranov, *Escape of mass of the Thue-Morse sequence*,
+  arXiv:2503.18749 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

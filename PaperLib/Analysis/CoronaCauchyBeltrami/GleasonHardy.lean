@@ -269,31 +269,33 @@ theorem norm_sub_le_one_add_pseudoHyperbolicExpr {a b : ℂ} (ha : ‖a‖ < 1) 
 $\rho_G(\delta_z, \delta_w) \le 1 + \rho_{\mathrm{ph}}(z, w)$. -/
 theorem gleasonDist_evalCharacter_le (z w : ball (0 : ℂ) 1) :
     gleasonDist (evalCharacter z) (evalCharacter w) ≤
-      1 + TauCeti.pseudoHyperbolicExpr z.1 w.1 := by
+      1 + TauCeti.pseudoHyperbolicExpr z.val w.val := by
   refine csSup_le (nonempty_gleasonDist_set _ _) ?_
   rintro _ ⟨f, hf, rfl⟩
   simp only [evalCharacter_apply]
   have hpoint : ∀ t ∈ Ioo (0 : ℝ) 1,
-      ‖(t : ℂ) * f.1 z - (t : ℂ) * f.1 w‖ ≤ 1 + TauCeti.pseudoHyperbolicExpr z.1 w.1 := by
+      ‖(t : ℂ) * f.val z - (t : ℂ) * f.val w‖ ≤ 1 + TauCeti.pseudoHyperbolicExpr z.val w.val := by
     intro t ht
-    let g : ℂ → ℂ := fun u ↦ (t : ℂ) * bcfZeroExtend f.1 u
-    have hg_diff : DifferentiableOn ℂ g (ball (0 : ℂ) 1) := (differentiableOn_const (t : ℂ)).mul f.2
+    let g : ℂ → ℂ := fun u ↦ (t : ℂ) * bcfZeroExtend f.val u
+    have hg_diff : DifferentiableOn ℂ g (ball (0 : ℂ) 1) :=
+        (differentiableOn_const (t : ℂ)).mul f.property
     have hg_maps : MapsTo g (ball (0 : ℂ) 1) (ball (0 : ℂ) 1) := fun u _ ↦ by
       rw [mem_ball_zero_iff]
       dsimp [g]
       rw [norm_mul, Complex.norm_of_nonneg ht.1.le]
-      calc t * ‖bcfZeroExtend f.1 u‖ ≤ t * ‖f‖ :=
+      calc t * ‖bcfZeroExtend f.val u‖ ≤ t * ‖f‖ :=
             mul_le_mul_of_nonneg_left (norm_bcfZeroExtend_le_norm f u) ht.1.le
         _ ≤ t * 1 := mul_le_mul_of_nonneg_left hf ht.1.le
         _ < 1 := by linarith [ht.2]
-    have hgz : ‖g z.1‖ < 1 := mem_ball_zero_iff.mp (hg_maps z.2)
-    have hgw : ‖g w.1‖ < 1 := mem_ball_zero_iff.mp (hg_maps w.2)
-    have hsp := TauCeti.pseudoHyperbolicExpr_map_le hg_diff hg_maps z.2 w.2
-    have hle : ‖g z.1 - g w.1‖ ≤ 1 + TauCeti.pseudoHyperbolicExpr z.1 w.1 :=
+    have hgz : ‖g z.val‖ < 1 := mem_ball_zero_iff.mp (hg_maps z.property)
+    have hgw : ‖g w.val‖ < 1 := mem_ball_zero_iff.mp (hg_maps w.property)
+    have hsp := TauCeti.pseudoHyperbolicExpr_map_le hg_diff hg_maps z.property w.property
+    have hle : ‖g z.val - g w.val‖ ≤ 1 + TauCeti.pseudoHyperbolicExpr z.val w.val :=
       (norm_sub_le_one_add_pseudoHyperbolicExpr hgz hgw).trans (add_le_add_right hsp 1)
-    simpa [g, bcfZeroExtend_of_mem f.1 z.2, bcfZeroExtend_of_mem f.1 w.2] using hle
-  have hlim : Tendsto (fun t : ℝ ↦ ‖(t : ℂ) * f.1 z - (t : ℂ) * f.1 w‖)
-      (𝓝[<] (1 : ℝ)) (𝓝 ‖(1 : ℂ) * f.1 z - (1 : ℂ) * f.1 w‖) :=
+    simpa [g, bcfZeroExtend_of_mem f.val z.property, bcfZeroExtend_of_mem f.val w.property] using
+        hle
+  have hlim : Tendsto (fun t : ℝ ↦ ‖(t : ℂ) * f.val z - (t : ℂ) * f.val w‖)
+      (𝓝[<] (1 : ℝ)) (𝓝 ‖(1 : ℂ) * f.val z - (1 : ℂ) * f.val w‖) :=
     (Continuous.tendsto' (by fun_prop) 1 _ rfl).mono_left nhdsWithin_le_nhds
   rw [one_mul, one_mul] at hlim
   exact le_of_tendsto hlim (Filter.mem_of_superset (Ioo_mem_nhdsLT zero_lt_one) hpoint)
@@ -301,7 +303,7 @@ theorem gleasonDist_evalCharacter_le (z w : ball (0 : ℂ) 1) :
 /-- Strict Gleason bound $\rho_G(\delta_z, \delta_w) < 2$ for all $z, w \in B(0, 1)$. -/
 theorem gleasonDist_evalCharacter_lt_two (z w : ball (0 : ℂ) 1) :
     gleasonDist (evalCharacter z) (evalCharacter w) < 2 := by
-  have hph := TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball z.2 w.2
+  have hph := TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball z.property w.property
   exact (gleasonDist_evalCharacter_le z w).trans_lt (by linarith)
 
 /-- Every pair of interior point-evaluation characters $\delta_z, \delta_w$ ($z, w \in B(0, 1)$)
@@ -344,20 +346,20 @@ theorem not_isUnit_hInftyCoord_sub_of_norm_eq_one {c : ℂ} (hc : ‖c‖ = 1) :
     rw [mem_ball_zero_iff, norm_mul, hc, mul_one, Complex.norm_of_nonneg hr_pos.le]
     exact hr_lt
   let z : ball (0 : ℂ) 1 := ⟨(r : ℂ) * c, hz_mem⟩
-  have hmul : (u : B).1 z * v.1 z = 1 := congrArg (fun f : B ↦ f.1 z) (Units.mul_inv u)
-  have hval : (u : B).1 z = (r : ℂ) * c - c := by
-    simpa [z, Algebra.algebraMap_eq_smul_one] using congrArg (fun f : B ↦ f.1 z) hu
-  have hnorm_eq : ‖(r : ℂ) * c - c‖ * ‖v.1 z‖ = 1 := by
+  have hmul : (u : B).val z * v.val z = 1 := congrArg (fun f : B ↦ f.val z) (Units.mul_inv u)
+  have hval : (u : B).val z = (r : ℂ) * c - c := by
+    simpa [z, Algebra.algebraMap_eq_smul_one] using congrArg (fun f : B ↦ f.val z) hu
+  have hnorm_eq : ‖(r : ℂ) * c - c‖ * ‖v.val z‖ = 1 := by
     rw [← norm_mul, ← hval, hmul, norm_one]
   have hdiff : ‖(r : ℂ) * c - c‖ = (2 * (‖v‖ + 1))⁻¹ := by
     have hrc : (r : ℂ) * c - c = -(((2 * (‖v‖ + 1))⁻¹ : ℝ) : ℂ) * c := by
       dsimp [r]; push_cast; ring
     rw [hrc, norm_mul, hc, mul_one, norm_neg, Complex.norm_of_nonneg (by positivity)]
-  have hlt_one : ‖(r : ℂ) * c - c‖ * ‖v.1 z‖ < 1 := by
+  have hlt_one : ‖(r : ℂ) * c - c‖ * ‖v.val z‖ < 1 := by
     rw [hdiff]
-    calc (2 * (‖v‖ + 1))⁻¹ * ‖v.1 z‖
+    calc (2 * (‖v‖ + 1))⁻¹ * ‖v.val z‖
         ≤ (2 * (‖v‖ + 1))⁻¹ * ‖v‖ :=
-          mul_le_mul_of_nonneg_left (BoundedContinuousFunction.norm_coe_le_norm v.1 z)
+          mul_le_mul_of_nonneg_left (BoundedContinuousFunction.norm_coe_le_norm v.val z)
             (by positivity)
       _ < (2 * (‖v‖ + 1))⁻¹ * (2 * (‖v‖ + 1)) :=
           mul_lt_mul_of_pos_left (by linarith) (by positivity)
@@ -415,14 +417,14 @@ $t \in \mathbb{T} = \mathbb{R}/\mathbb{Z}$ (`UnitAddCircle`) if $f(r e^{2\pi i t
 $r \to 1^-$. -/
 def HasRadialBoundaryLimitAt
     (f : HInftyBanachAlg (ball (0 : ℂ) 1)) (t : UnitAddCircle) (L : ℂ) : Prop :=
-  Tendsto (fun r : ℝ ↦ bcfZeroExtend f.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ)))
+  Tendsto (fun r : ℝ ↦ bcfZeroExtend f.val ((r : ℂ) * (AddCircle.toCircle t : ℂ)))
     (𝓝[<] (1 : ℝ)) (𝓝 L)
 
 /-- Explicit propositional formula for `Complex.HasRadialBoundaryLimitAt`. -/
 theorem hasRadialBoundaryLimitAt_def
     (f : HInftyBanachAlg (ball (0 : ℂ) 1)) (t : UnitAddCircle) (L : ℂ) :
     HasRadialBoundaryLimitAt f t L =
-      Tendsto (fun r : ℝ ↦ bcfZeroExtend f.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ)))
+      Tendsto (fun r : ℝ ↦ bcfZeroExtend f.val ((r : ℂ) * (AddCircle.toCircle t : ℂ)))
         (𝓝[<] (1 : ℝ)) (𝓝 L) := rfl
 
 /-- Definitional characterization of `Complex.HasRadialBoundaryLimitAt`. -/
@@ -430,7 +432,7 @@ theorem hasRadialBoundaryLimitAt_def
 theorem hasRadialBoundaryLimitAt_iff
     {f : HInftyBanachAlg (ball (0 : ℂ) 1)} {t : UnitAddCircle} {L : ℂ} :
     HasRadialBoundaryLimitAt f t L ↔
-      Tendsto (fun r : ℝ ↦ bcfZeroExtend f.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ)))
+      Tendsto (fun r : ℝ ↦ bcfZeroExtend f.val ((r : ℂ) * (AddCircle.toCircle t : ℂ)))
         (𝓝[<] (1 : ℝ)) (𝓝 L) := Iff.rfl
 
 /-- Canonical radial boundary value $f^*(t) := \lim_{r \to 1^-} f(r e^{2\pi i t})$ of
@@ -663,14 +665,14 @@ theorem finiteBlaschkeHInfty_def (u : Circle) {A : Multiset ℂ} (hA : ∀ a ∈
 @[simp, grind =]
 theorem coe_finiteBlaschkeHInfty_apply (u : Circle) {A : Multiset ℂ}
     (hA : ∀ a ∈ A, ‖a‖ < 1) (z : ball (0 : ℂ) 1) :
-    (finiteBlaschkeHInfty u hA).1 z = blaschkeProduct u A z.1 := rfl
+    (finiteBlaschkeHInfty u hA).val z = blaschkeProduct u A z.val := rfl
 
 /-- Every bundled finite Blaschke product in $H^\infty_b(B(0, 1))$ is an inner element. -/
 theorem isInnerElement_finiteBlaschkeHInfty (u : Circle) {A : Multiset ℂ}
     (hA : ∀ a ∈ A, ‖a‖ < 1) : IsInnerElement (finiteBlaschkeHInfty u hA) := by
   have hA' : IsUnitDiscBlaschkeZeros A := isUnitDiscBlaschkeZeros_iff.mpr hA
   refine ⟨(BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦
-    norm_blaschkeProduct_le_one u hA' z.2, Eventually.of_forall fun t ↦ ?_⟩
+    norm_blaschkeProduct_le_one u hA' z.property, Eventually.of_forall fun t ↦ ?_⟩
   have hmem : (AddCircle.toCircle t : ℂ) ∈ closedBall (0 : ℂ) 1 := by
     rw [mem_closedBall_zero_iff, Circle.norm_coe]
   have hsph : (AddCircle.toCircle t : ℂ) ∈ sphere (0 : ℂ) 1 := by
@@ -688,37 +690,37 @@ respect to normalized Haar probability measure `volume` on $\mathbb{T}$, and Jen
 mean-value identity $\log \|v(0)\| = \int_{\mathbb{T}} \log \|v^*(t)\|\, d\mu_{\mathbb{T}}(t)$
 holds. -/
 def IsOuterElement (v : HInftyBanachAlg (ball (0 : ℂ) 1)) : Prop :=
-  (∀ z : ball (0 : ℂ) 1, v.1 z ≠ 0) ∧
+  (∀ z : ball (0 : ℂ) 1, v.val z ≠ 0) ∧
     (∀ᵐ t : UnitAddCircle ∂volume, ∃ L : ℂ, HasRadialBoundaryLimitAt v t L) ∧
     (∀ᵐ t : UnitAddCircle ∂volume, radialBoundaryValue v t ≠ 0) ∧
     Integrable (fun t : UnitAddCircle ↦ Real.log ‖radialBoundaryValue v t‖) volume ∧
-    Real.log ‖v.1 ⟨0, mem_ball_self zero_lt_one⟩‖ =
+    Real.log ‖v.val ⟨0, mem_ball_self zero_lt_one⟩‖ =
       ∫ t : UnitAddCircle, Real.log ‖radialBoundaryValue v t‖ ∂volume
 
 /-- Explicit propositional formula for `Complex.IsOuterElement`. -/
 theorem isOuterElement_def (v : HInftyBanachAlg (ball (0 : ℂ) 1)) :
     IsOuterElement v =
-      ((∀ z : ball (0 : ℂ) 1, v.1 z ≠ 0) ∧
+      ((∀ z : ball (0 : ℂ) 1, v.val z ≠ 0) ∧
         (∀ᵐ t : UnitAddCircle ∂volume, ∃ L : ℂ, HasRadialBoundaryLimitAt v t L) ∧
         (∀ᵐ t : UnitAddCircle ∂volume, radialBoundaryValue v t ≠ 0) ∧
         Integrable (fun t : UnitAddCircle ↦ Real.log ‖radialBoundaryValue v t‖) volume ∧
-        Real.log ‖v.1 ⟨0, mem_ball_self zero_lt_one⟩‖ =
+        Real.log ‖v.val ⟨0, mem_ball_self zero_lt_one⟩‖ =
           ∫ t : UnitAddCircle, Real.log ‖radialBoundaryValue v t‖ ∂volume) := rfl
 
 /-- Definitional characterization of `Complex.IsOuterElement`. -/
 @[simp, grind =]
 theorem isOuterElement_iff {v : HInftyBanachAlg (ball (0 : ℂ) 1)} :
     IsOuterElement v ↔
-      (∀ z : ball (0 : ℂ) 1, v.1 z ≠ 0) ∧
+      (∀ z : ball (0 : ℂ) 1, v.val z ≠ 0) ∧
         (∀ᵐ t : UnitAddCircle ∂volume, ∃ L : ℂ, HasRadialBoundaryLimitAt v t L) ∧
         (∀ᵐ t : UnitAddCircle ∂volume, radialBoundaryValue v t ≠ 0) ∧
         Integrable (fun t : UnitAddCircle ↦ Real.log ‖radialBoundaryValue v t‖) volume ∧
-        Real.log ‖v.1 ⟨0, mem_ball_self zero_lt_one⟩‖ =
+        Real.log ‖v.val ⟨0, mem_ball_self zero_lt_one⟩‖ =
           ∫ t : UnitAddCircle, Real.log ‖radialBoundaryValue v t‖ ∂volume := Iff.rfl
 
 /-- Every outer element is nowhere vanishing on the open unit disc $B(0, 1)$. -/
 theorem IsOuterElement.apply_ne_zero {v : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hv : IsOuterElement v) (z : ball (0 : ℂ) 1) : v.1 z ≠ 0 := hv.1 z
+    (hv : IsOuterElement v) (z : ball (0 : ℂ) 1) : v.val z ≠ 0 := hv.1 z
 
 /-- Negative non-tautology witness: the zero element `0` is not outer in $H^\infty_b(B(0, 1))$. -/
 theorem not_isOuterElement_zero : ¬ IsOuterElement (0 : HInftyBanachAlg (ball (0 : ℂ) 1)) :=
@@ -800,15 +802,15 @@ theorem isOuterElement_one_add_half_coord :
     funext fun t ↦ by dsimp [h]; rw [hrad_val]
   refine ⟨fun z ↦ ?_, Eventually.of_forall fun t ↦ ⟨_, hrad t⟩,
     Eventually.of_forall fun t ↦ ?_, ?_, ?_⟩
-  · have hvz : v.1 z = g z.1 := by simp [v, g]
+  · have hvz : v.val z = g z.val := by simp [v, g]
     rw [hvz]
-    exact hg_ne z.1 (by rw [abs_one]; exact ball_subset_closedBall z.2)
+    exact hg_ne z.val (by rw [abs_one]; exact ball_subset_closedBall z.property)
   · rw [hrad_val]
     exact hg_ne _ (by rw [abs_one, mem_closedBall_zero_iff, Circle.norm_coe])
   · rw [hfun_eq]
     exact hcont_h.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace h)
   · rw [hfun_eq]
-    have hv0 : v.1 ⟨0, mem_ball_self zero_lt_one⟩ = 1 := by simp [v]
+    have hv0 : v.val ⟨0, mem_ball_self zero_lt_one⟩ = 1 := by simp [v]
     rw [hv0, norm_one, Real.log_one]
     exact (hint_eq.trans havg).symm
 
@@ -818,12 +820,6 @@ end RadialBoundaryInnerAndOuter
 
 section BoundaryUltrafilters
 
-/-- Equivalence form of Fatou's a.e. radial boundary limit statement on $H^\infty_b(B(0, 1))$. -/
-theorem fatouRadialLimitProperty_iff :
-    (∀ f : HInftyBanachAlg (ball (0 : ℂ) 1),
-      ∀ᵐ t : UnitAddCircle ∂volume, ∃ L : ℂ, HasRadialBoundaryLimitAt f t L) ↔
-    (∀ f : HInftyBanachAlg (ball (0 : ℂ) 1),
-      ∀ᵐ t : UnitAddCircle ∂volume, ∃ L : ℂ, HasRadialBoundaryLimitAt f t L) := Iff.rfl
 
 /-- Unconditional existence of an ultrafilter $\mathcal{U}$ on $\mathbb{T}$ (`UnitAddCircle`)
 refining the co-null (`ae volume`) filter of normalized Haar probability measure. -/

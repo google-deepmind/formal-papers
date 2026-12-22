@@ -19,7 +19,7 @@ Soc.* (3) 130 (2025), e70010): every properly edge-colored robust sublinear expa
 Iterating the step-by-2 truncated expectation recurrence
 (`SimpleGraph.IsRobustSublinearExpander.le_rainbowReachable_step_by_two`) across `M = L / 4` odd
 offsets yields the step-by-`L` probability decay `≤ (1 / 4) ^ k` (ABSZZ Lemma 5.3). Telescoping over
-`k = 1, ..., K = ⌈log (log n)⌉₊` shows that a uniform random color subset `A₀` reaches at least
+`k = 1,..., K = ⌈log (log n)⌉₊` shows that a uniform random color subset `A₀` reaches at least
 `n / √e` vertices with probability at least `2 / 3`; by uniform complement symmetry between `A₀`
 and `A₀ᶜ`, some palette `A` satisfies `#U(A) + #U(Aᶜ) > n + 1`, producing a non-base vertex in
 `U(A) ∩ U(Aᶜ)` and hence a rainbow cycle.
@@ -31,7 +31,7 @@ and `A₀ᶜ`, some palette `A` satisfies `#U(A) + #U(Aᶜ) > n + 1`, producing 
 
 ## Source correspondence
 
-* `\label{thm:sg_erc_expander_rainbow_cycle}`:
+*
   `SimpleGraph.IsRobustSublinearExpander.hasRainbowCycle_of_avgDegree_ge` and
   `SimpleGraph.exists_nontrivial_expander_rainbowCycle_witness`
   (Alon–Bucić–Sauermann–Zakharov–Zamir, *Proc. London Math. Soc.* (3) 130 (2025), e70010,
@@ -122,7 +122,7 @@ private lemma sixty_mul_four_pow_le_exp :
   | 1, _ => by
     have h2 : (2 : ℝ) ^ 25 ≤ (Real.exp 1) ^ 25 :=
       pow_le_pow_left₀ zero_le_two two_lt_exp_one.le 25
-    rw [← Real.exp_nat_mul] at h2
+    rw [← Real.exp_natCast_mul] at h2
     norm_num at h2 ⊢
     linarith
   | k + 2, _ => by
@@ -145,7 +145,7 @@ private lemma two_mul_four_pow_le_exp :
   | 1, _ => by
     have h2 : (2 : ℝ) ^ 5 ≤ (Real.exp 1) ^ 5 :=
       pow_le_pow_left₀ zero_le_two two_lt_exp_one.le 5
-    rw [← Real.exp_nat_mul] at h2
+    rw [← Real.exp_natCast_mul] at h2
     have hle : Real.exp 5 ≤ Real.exp ((13 / 24 : ℝ) * (10 : ℝ) ^ 1) :=
       Real.exp_le_exp.mpr (by norm_num)
     norm_num at h2 ⊢
@@ -178,29 +178,29 @@ private lemma distProb_compl_zero_nestedChainWeight {α : Type*} [Fintype α] [D
     {T : ℕ} (hT2 : 2 ≤ T) (Q : Set α → Prop) :
     let p := 1 - 1 / (T : ℝ)
     let w0 : α → Fin (T + 2) → ℝ := fun _ ↦ nestedChainWeight T (1 / 2) p
-    distProb (piWeight w0) (fun ω ↦ Q {a : α | 0 < (ω a).1}ᶜ) =
-      distProb (piWeight w0) (fun ω ↦ Q {a : α | 0 < (ω a).1}) := by
+    distProb (piWeight w0) (fun ω ↦ Q {a : α | 0 < (ω a).val}ᶜ) =
+      distProb (piWeight w0) (fun ω ↦ Q {a : α | 0 < (ω a).val}) := by
   intro p w0
   have ⟨hT_pos, hp_pos, hp_lt⟩ : (0 : ℝ) < (T : ℝ) ∧ 0 < p ∧ p < 1 := stepRetention_bounds hT2
   have hw0 : ∀ a, IsProbDist (w0 a) :=
     fun _ ↦ isProbDist_nestedChainWeight (by norm_num) (by norm_num) hp_pos.le hp_lt.le
   have hcoord_half : ∀ b : Bool,
-      distProb (nestedChainWeight T (1 / 2) p) (fun r ↦ decide (0 < r.1) = b) = 1 / 2 := by
+      distProb (nestedChainWeight T (1 / 2) p) (fun r ↦ decide (0 < r.val) = b) = 1 / 2 := by
     intro b
     rw [distProb_nestedChainWeight_decide T (1 / 2) p (Nat.zero_le T) b]
     cases b <;> simp; norm_num
   have hfiber_half : ∀ B : α → Bool,
-      distProb (piWeight w0) (fun ω ↦ ∀ a, decide (0 < (ω a).1) = B a) =
+      distProb (piWeight w0) (fun ω ↦ ∀ a, decide (0 < (ω a).val) = B a) =
         (1 / 2 : ℝ) ^ Fintype.card α := by
     intro B
     let ind : α → Fin (T + 2) → ℝ :=
-      fun a r ↦ @ite ℝ (decide (0 < r.1) = B a) (Classical.propDecidable _) 1 0
+      fun a r ↦ @ite ℝ (decide (0 < r.val) = B a) (Classical.propDecidable _) 1 0
     have hprod := distExpect_prod_piWeight hw0 Finset.univ ind
     have hlhs : distExpect (piWeight w0) (fun ω ↦ ∏ a ∈ Finset.univ, ind a (ω a)) =
-        distProb (piWeight w0) (fun ω ↦ ∀ a, decide (0 < (ω a).1) = B a) := by
+        distProb (piWeight w0) (fun ω ↦ ∀ a, decide (0 < (ω a).val) = B a) := by
       rw [distExpect_def, distProb_def]
       refine Finset.sum_congr rfl fun ω _ ↦ ?_
-      by_cases hall : ∀ a, decide (0 < (ω a).1) = B a
+      by_cases hall : ∀ a, decide (0 < (ω a).val) = B a
       · rw [ite_eq_left hall]
         have hp1 : (∏ a ∈ Finset.univ, ind a (ω a)) = 1 :=
           Finset.prod_eq_one fun a _ ↦ ite_eq_left (hall a)
@@ -218,53 +218,53 @@ private lemma distProb_compl_zero_nestedChainWeight {α : Type*} [Fintype α] [D
       rw [← hcoord_half (B a), distProb_def]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       dsimp [w0, ind]
-      by_cases hr : decide (0 < r.1) = B a
+      by_cases hr : decide (0 < r.val) = B a
       · rw [ite_eq_left hr, ite_eq_left hr, mul_one]
       · rw [ite_eq_right hr, ite_eq_right hr, mul_zero]
     rw [hrhs, Finset.prod_const, Finset.card_univ]
   let setB : (α → Bool) → Set α := fun B ↦ {a | B a = true}
   have hexpand : ∀ R : Set α → Prop,
-      distProb (piWeight w0) (fun ω ↦ R {a : α | 0 < (ω a).1}) =
+      distProb (piWeight w0) (fun ω ↦ R {a : α | 0 < (ω a).val}) =
         ∑ B : α → Bool,
           @ite ℝ (R (setB B)) (Classical.propDecidable _)
             ((1 / 2 : ℝ) ^ Fintype.card α) 0 := by
     intro R
     have h1 : (∑ B : α → Bool,
           @ite ℝ (R (setB B)) (Classical.propDecidable _)
-            (distProb (piWeight w0) (fun ω ↦ ∀ a, decide (0 < (ω a).1) = B a)) 0) =
-        distProb (piWeight w0) (fun ω ↦ R {a : α | 0 < (ω a).1}) := by
+            (distProb (piWeight w0) (fun ω ↦ ∀ a, decide (0 < (ω a).val) = B a)) 0) =
+        distProb (piWeight w0) (fun ω ↦ R {a : α | 0 < (ω a).val}) := by
       simp only [distProb_def]
       have hsum_in : ∀ B : α → Bool,
           (@ite ℝ (R (setB B)) (Classical.propDecidable _)
             (∑ ω : α → Fin (T + 2),
-              @ite ℝ (∀ a, decide (0 < (ω a).1) = B a) (Classical.propDecidable _)
+              @ite ℝ (∀ a, decide (0 < (ω a).val) = B a) (Classical.propDecidable _)
                 (piWeight w0 ω) 0) 0) =
             ∑ ω : α → Fin (T + 2),
-              if B = (fun a ↦ decide (0 < (ω a).1)) then
+              if B = (fun a ↦ decide (0 < (ω a).val)) then
                 @ite ℝ (R (setB B)) (Classical.propDecidable _) (piWeight w0 ω) 0
               else 0 := by
         intro B
         by_cases hRB : R (setB B)
         · rw [ite_eq_left hRB]
           refine Finset.sum_congr rfl fun ω _ ↦ ?_
-          by_cases hB : B = fun a ↦ decide (0 < (ω a).1)
-          · have hall : ∀ a, decide (0 < (ω a).1) = B a := fun a ↦ (congrFun hB a).symm
+          by_cases hB : B = fun a ↦ decide (0 < (ω a).val)
+          · have hall : ∀ a, decide (0 < (ω a).val) = B a := fun a ↦ (congrFun hB a).symm
             rw [ite_eq_left hall, ite_eq_left hB, ite_eq_left hRB]
-          · have hnall : ¬ ∀ a, decide (0 < (ω a).1) = B a :=
+          · have hnall : ¬ ∀ a, decide (0 < (ω a).val) = B a :=
               fun h ↦ hB (funext fun a ↦ (h a).symm)
             rw [ite_eq_right hnall, ite_eq_right hB]
         · rw [ite_eq_right hRB]
           symm
           refine Finset.sum_eq_zero fun ω _ ↦ ?_
-          by_cases hB : B = fun a ↦ decide (0 < (ω a).1)
+          by_cases hB : B = fun a ↦ decide (0 < (ω a).val)
           · rw [ite_eq_left hB, ite_eq_right hRB]
           · rw [ite_eq_right hB]
       simp_rw [hsum_in]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun ω _ ↦ ?_
-      rw [Finset.sum_ite_eq' Finset.univ (fun a ↦ decide (0 < (ω a).1))]
+      rw [Finset.sum_ite_eq' Finset.univ (fun a ↦ decide (0 < (ω a).val))]
       simp only [Finset.mem_univ, ↓reduceIte]
-      have hset_eq : setB (fun a ↦ decide (0 < (ω a).1)) = {a : α | 0 < (ω a).1} := by
+      have hset_eq : setB (fun a ↦ decide (0 < (ω a).val)) = {a : α | 0 < (ω a).val} := by
         ext a
         simp [setB]
       rw [hset_eq]
@@ -298,8 +298,8 @@ private lemma step_by_L_rainbowReachable {V α : Type*} [Fintype V] [DecidableEq
     let T := K * L
     let s : ℕ → ℝ := fun r ↦ (Fintype.card V : ℝ) * Real.exp (-(1 / 2 : ℝ) * (10 : ℝ) ^ r)
     distProb (piWeight fun _ : α ↦ nestedChainWeight T (1 / 2) (1 - 1 / (T : ℝ))) (fun ω ↦
-      (#(G.rainbowReachable c x {a | (k - 1) * L < (ω a).1}) : ℝ) < s (k - 1) ∧
-        s k ≤ (#(G.rainbowReachable c x {a | k * L < (ω a).1}) : ℝ)) ≤
+      (#(G.rainbowReachable c x {a | (k - 1) * L < (ω a).val}) : ℝ) < s (k - 1) ∧
+        s k ≤ (#(G.rainbowReachable c x {a | k * L < (ω a).val}) : ℝ)) ≤
       (1 / 4 : ℝ) ^ k := by
   intro L T s
   let n : ℕ := Fintype.card V
@@ -329,27 +329,27 @@ private lemma step_by_L_rainbowReachable {V α : Type*} [Fintype V] [DecidableEq
   have hW : IsProbDist (piWeight w0) := isProbDist_piWeight hw0
   let i₀ : ℕ := (k - 1) * L
   let Ev : (α → Fin (T + 2)) → Prop := fun ω ↦
-    (#(G.rainbowReachable c x {a | i₀ < (ω a).1}) : ℝ) < s (k - 1)
+    (#(G.rainbowReachable c x {a | i₀ < (ω a).val}) : ℝ) < s (k - 1)
   let Z : ℕ → ℝ := fun m ↦
     distExpect (piWeight w0) (fun ω ↦
       @ite ℝ (Ev ω) (Classical.propDecidable _)
-        (#(G.rainbowReachable c x {a | m < (ω a).1}) : ℝ) 0)
+        (#(G.rainbowReachable c x {a | m < (ω a).val}) : ℝ) 0)
   have hsk_pos : 0 < s k := by dsimp [s]; positivity
   by_cases hZ_small : Z (k * L) ≤ s k * (1 / 4 : ℝ) ^ k
   · have hmono : distProb (piWeight w0) (fun ω ↦
-        Ev ω ∧ s k ≤ (#(G.rainbowReachable c x {a | k * L < (ω a).1}) : ℝ)) ≤
+        Ev ω ∧ s k ≤ (#(G.rainbowReachable c x {a | k * L < (ω a).val}) : ℝ)) ≤
         distProb (piWeight w0) (fun ω ↦ s k ≤
           @ite ℝ (Ev ω) (Classical.propDecidable _)
-            (#(G.rainbowReachable c x {a | k * L < (ω a).1}) : ℝ) 0) := by
+            (#(G.rainbowReachable c x {a | k * L < (ω a).val}) : ℝ) 0) := by
       refine IsProbDist.distProb_mono hW fun ω ⟨hEv, hge⟩ ↦ ?_
       rw [ite_eq_left hEv]
       exact hge
     have hmark := IsProbDist.distProb_ge_le_div hW
       (X := fun ω ↦ @ite ℝ (Ev ω) (Classical.propDecidable _)
-        (#(G.rainbowReachable c x {a | k * L < (ω a).1}) : ℝ) 0)
+        (#(G.rainbowReachable c x {a | k * L < (ω a).val}) : ℝ) 0)
       (fun ω ↦ by by_cases h : Ev ω <;> simp [h]) hsk_pos
     calc distProb (piWeight w0) (fun ω ↦
-          Ev ω ∧ s k ≤ (#(G.rainbowReachable c x {a | k * L < (ω a).1}) : ℝ))
+          Ev ω ∧ s k ≤ (#(G.rainbowReachable c x {a | k * L < (ω a).val}) : ℝ))
         ≤ Z (k * L) / s k := hmono.trans hmark
       _ ≤ (s k * (1 / 4 : ℝ) ^ k) / s k :=
           div_le_div_of_nonneg_right hZ_small hsk_pos.le
@@ -367,7 +367,7 @@ private lemma step_by_L_rainbowReachable {V α : Type*} [Fintype V] [DecidableEq
       linarith
     obtain ⟨ω₀, hEv₀⟩ := hex_Ev
     have h1_lt_skm1 : 1 < s (k - 1) := by
-      have hc_pos : (1 : ℝ) ≤ (#(G.rainbowReachable c x {a | i₀ < (ω₀ a).1}) : ℝ) := by
+      have hc_pos : (1 : ℝ) ≤ (#(G.rainbowReachable c x {a | i₀ < (ω₀ a).val}) : ℝ) := by
         exact_mod_cast G.card_rainbowReachable_pos c x _
       exact lt_of_le_of_lt hc_pos hEv₀
     let ε : ℝ := (10 : ℝ) ^ (k - 1) / (2 * Real.log (n : ℝ))
@@ -400,7 +400,7 @@ private lemma step_by_L_rainbowReachable {V α : Type*} [Fintype V] [DecidableEq
       refine distExpect_le_of_pointwise hW fun ω ↦ ?_
       by_cases hE : Ev ω
       · rw [ite_eq_left hE, ite_eq_left hE]
-        have hsub : {a : α | m₂ < (ω a).1} ⊆ {a : α | m₁ < (ω a).1} :=
+        have hsub : {a : α | m₂ < (ω a).val} ⊆ {a : α | m₁ < (ω a).val} :=
           fun _ ha ↦ lt_of_le_of_lt hm ha
         exact_mod_cast Finset.card_le_card (rainbowReachable_mono (G := G) (c := c) (x := x) hsub)
       · rw [ite_eq_right hE, ite_eq_right hE]
@@ -429,20 +429,20 @@ private lemma step_by_L_rainbowReachable {V α : Type*} [Fintype V] [DecidableEq
       have hrec_raw := hG.le_rainbowReachable_step_by_two hc x hε_pos.le hε_lt1.le hT2 hL1 hLD
         hi₀_lt_m hm_lt_T hgap_lb hgap_ub hspan h12T hD_ub hd_pos
       have hite_eq : ∀ q : ℕ, (fun ω : α → Fin (T + 2) ↦
-          @ite ℝ ((#(G.rainbowReachable c x {a | i₀ < (ω a).1}) : ℝ) <
+          @ite ℝ ((#(G.rainbowReachable c x {a | i₀ < (ω a).val}) : ℝ) <
             (Fintype.card V : ℝ) ^ (1 - ε)) (Classical.propDecidable _)
-            (#(G.rainbowReachable c x {a | q < (ω a).1}) : ℝ) 0) =
+            (#(G.rainbowReachable c x {a | q < (ω a).val}) : ℝ) 0) =
           (fun ω ↦ @ite ℝ (Ev ω) (Classical.propDecidable _)
-            (#(G.rainbowReachable c x {a | q < (ω a).1}) : ℝ) 0) := by
+            (#(G.rainbowReachable c x {a | q < (ω a).val}) : ℝ) 0) := by
         intro q
         funext ω
         by_cases hE : Ev ω
-        · have hE' : (#(G.rainbowReachable c x {a | i₀ < (ω a).1}) : ℝ) <
+        · have hE' : (#(G.rainbowReachable c x {a | i₀ < (ω a).val}) : ℝ) <
               (Fintype.card V : ℝ) ^ (1 - ε) := by
             dsimp [Ev, n] at hskm1_rpow hE
             rwa [← hskm1_rpow]
           rw [ite_eq_left hE', ite_eq_left hE]
-        · have hE' : ¬ (#(G.rainbowReachable c x {a | i₀ < (ω a).1}) : ℝ) <
+        · have hE' : ¬ (#(G.rainbowReachable c x {a | i₀ < (ω a).val}) : ℝ) <
               (Fintype.card V : ℝ) ^ (1 - ε) := by
             dsimp [Ev, n] at hskm1_rpow hE
             rwa [← hskm1_rpow]
@@ -540,7 +540,7 @@ private lemma step_by_L_rainbowReachable {V α : Type*} [Fintype V] [DecidableEq
       have hpow_exp : Real.exp ((M : ℝ) * (ε / 1200)) ≤ (1 + ε / 600) ^ M := by
         have h1 : (Real.exp ((ε / 600) / 2)) ^ M ≤ (1 + ε / 600) ^ M :=
           pow_le_pow_left₀ (Real.exp_pos _).le hexp_1 M
-        rw [← Real.exp_nat_mul] at h1
+        rw [← Real.exp_natCast_mul] at h1
         have heq : (M : ℝ) * ((ε / 600) / 2) = (M : ℝ) * (ε / 1200) := by ring
         rwa [heq] at h1
       have harg_lb : (1 / 2 : ℝ) * (10 : ℝ) ^ k + (13 / 24 : ℝ) * (10 : ℝ) ^ k ≤
@@ -637,7 +637,7 @@ theorem IsRobustSublinearExpander.hasRainbowCycle_of_avgDegree_ge
     rw [Real.exp_log (by dsimp [n] at hlogn_gt1; linarith)] at hexp_le
     have h2_10 : (2 : ℝ) ^ 10 < (Real.exp 1) ^ 10 :=
       pow_lt_pow_left₀ two_lt_exp_one zero_le_two (by decide)
-    rw [← Real.exp_nat_mul] at h2_10
+    rw [← Real.exp_natCast_mul] at h2_10
     norm_num at h2_10
     dsimp [n]
     linarith
@@ -707,7 +707,7 @@ theorem IsRobustSublinearExpander.hasRainbowCycle_of_avgDegree_ge
     have h10K : (Real.log (n : ℝ)) ^ 2 ≤ (10 : ℝ) ^ K := by
       have h1 : (Real.exp 2) ^ K ≤ (10 : ℝ) ^ K :=
         pow_le_pow_left₀ (Real.exp_pos 2).le hexp2_lt10.le K
-      rw [← Real.exp_nat_mul] at h1
+      rw [← Real.exp_natCast_mul] at h1
       have h2 : Real.exp (2 * Real.log (Real.log (n : ℝ))) ≤ Real.exp ((K : ℝ) * 2) :=
         Real.exp_le_exp.mpr (by linarith [Nat.le_ceil (Real.log (Real.log (n : ℝ)))])
       have h3 : Real.exp (2 * Real.log (Real.log (n : ℝ))) = (Real.log (n : ℝ)) ^ 2 := by
@@ -719,28 +719,28 @@ theorem IsRobustSublinearExpander.hasRainbowCycle_of_avgDegree_ge
           rw [Real.exp_add, Real.exp_log hn_pos]
       _ ≤ 1 := Real.exp_le_one_iff.mpr h4
   have hprob_A0_lt : distProb (piWeight w0)
-      (fun ω ↦ (#(G.rainbowReachable c' x {a | 0 < (ω a).1}) : ℝ) < s 0) ≤ 1 / 3 := by
+      (fun ω ↦ (#(G.rainbowReachable c' x {a | 0 < (ω a).val}) : ℝ) < s 0) ≤ 1 / 3 := by
     have himp : distProb (piWeight w0)
-        (fun ω ↦ (#(G.rainbowReachable c' x {a | 0 < (ω a).1}) : ℝ) < s 0) ≤
+        (fun ω ↦ (#(G.rainbowReachable c' x {a | 0 < (ω a).val}) : ℝ) < s 0) ≤
         distProb (piWeight w0) (fun ω ↦ ∃ k ∈ Finset.Icc 1 K,
-          (#(G.rainbowReachable c' x {a | (k - 1) * L < (ω a).1}) : ℝ) < s (k - 1) ∧
-            s k ≤ (#(G.rainbowReachable c' x {a | k * L < (ω a).1}) : ℝ)) := by
+          (#(G.rainbowReachable c' x {a | (k - 1) * L < (ω a).val}) : ℝ) < s (k - 1) ∧
+            s k ≤ (#(G.rainbowReachable c' x {a | k * L < (ω a).val}) : ℝ)) := by
       refine IsProbDist.distProb_mono hW fun ω h0 ↦ ?_
-      have hnK : ¬ (#(G.rainbowReachable c' x {a | K * L < (ω a).1}) : ℝ) < s K := by
+      have hnK : ¬ (#(G.rainbowReachable c' x {a | K * L < (ω a).val}) : ℝ) < s K := by
         push Not
-        have hc1 : (1 : ℝ) ≤ (#(G.rainbowReachable c' x {a | K * L < (ω a).1}) : ℝ) := by
+        have hc1 : (1 : ℝ) ≤ (#(G.rainbowReachable c' x {a | K * L < (ω a).val}) : ℝ) := by
           exact_mod_cast G.card_rainbowReachable_pos c' x _
         exact hsK_le1.trans hc1
       obtain ⟨k, hk, h1, h2⟩ := exists_step_transition
-        (P := fun k ↦ (#(G.rainbowReachable c' x {a | k * L < (ω a).1}) : ℝ) < s k) K
+        (P := fun k ↦ (#(G.rainbowReachable c' x {a | k * L < (ω a).val}) : ℝ) < s k) K
         (by simpa using h0) hnK
       exact ⟨k, hk, h1, not_lt.mp h2⟩
     have hunion := distProb_exists_mem_le_sum hW (Finset.Icc 1 K) (fun k ω ↦
-      (#(G.rainbowReachable c' x {a | (k - 1) * L < (ω a).1}) : ℝ) < s (k - 1) ∧
-        s k ≤ (#(G.rainbowReachable c' x {a | k * L < (ω a).1}) : ℝ))
+      (#(G.rainbowReachable c' x {a | (k - 1) * L < (ω a).val}) : ℝ) < s (k - 1) ∧
+        s k ≤ (#(G.rainbowReachable c' x {a | k * L < (ω a).val}) : ℝ))
     have hsum_le : (∑ k ∈ Finset.Icc 1 K, distProb (piWeight w0) (fun ω ↦
-        (#(G.rainbowReachable c' x {a | (k - 1) * L < (ω a).1}) : ℝ) < s (k - 1) ∧
-          s k ≤ (#(G.rainbowReachable c' x {a | k * L < (ω a).1}) : ℝ))) ≤
+        (#(G.rainbowReachable c' x {a | (k - 1) * L < (ω a).val}) : ℝ) < s (k - 1) ∧
+          s k ≤ (#(G.rainbowReachable c' x {a | k * L < (ω a).val}) : ℝ))) ≤
         ∑ k ∈ Finset.Icc 1 K, (1 / 4 : ℝ) ^ k :=
       Finset.sum_le_sum fun k hk ↦
         step_by_L_rainbowReachable hG hc' x (by dsimp [n] at hlogn_gt1; linarith) hd_pos
@@ -748,44 +748,45 @@ theorem IsRobustSublinearExpander.hasRainbowCycle_of_avgDegree_ge
           (Finset.mem_Icc.mp hk).1 (Finset.mem_Icc.mp hk).2
     exact himp.trans (hunion.trans (hsum_le.trans (sum_quarter_pow_le_third K)))
   have hprob_A0_ge : (2 / 3 : ℝ) ≤ distProb (piWeight w0)
-      (fun ω ↦ s 0 ≤ (#(G.rainbowReachable c' x {a | 0 < (ω a).1}) : ℝ)) := by
+      (fun ω ↦ s 0 ≤ (#(G.rainbowReachable c' x {a | 0 < (ω a).val}) : ℝ)) := by
     have hnot := IsProbDist.distProb_not hW
-      (fun ω ↦ (#(G.rainbowReachable c' x {a | 0 < (ω a).1}) : ℝ) < s 0)
+      (fun ω ↦ (#(G.rainbowReachable c' x {a | 0 < (ω a).val}) : ℝ) < s 0)
     have heq : distProb (piWeight w0)
-        (fun ω ↦ ¬ (#(G.rainbowReachable c' x {a | 0 < (ω a).1}) : ℝ) < s 0) =
+        (fun ω ↦ ¬ (#(G.rainbowReachable c' x {a | 0 < (ω a).val}) : ℝ) < s 0) =
         distProb (piWeight w0)
-          (fun ω ↦ s 0 ≤ (#(G.rainbowReachable c' x {a | 0 < (ω a).1}) : ℝ)) := by
+          (fun ω ↦ s 0 ≤ (#(G.rainbowReachable c' x {a | 0 < (ω a).val}) : ℝ)) := by
       simp only [distProb_def, not_lt]
     linarith
   have hprob_compl_ge : (2 / 3 : ℝ) ≤ distProb (piWeight w0)
-      (fun ω ↦ s 0 ≤ (#(G.rainbowReachable c' x {a : palette | 0 < (ω a).1}ᶜ) : ℝ)) := by
+      (fun ω ↦ s 0 ≤ (#(G.rainbowReachable c' x {a : palette | 0 < (ω a).val}ᶜ) : ℝ)) := by
     rwa [distProb_compl_zero_nestedChainWeight hT2
       (fun A ↦ s 0 ≤ (#(G.rainbowReachable c' x A) : ℝ))]
   have hboth := IsProbDist.distProb_and_ge hW
-    (fun ω ↦ s 0 ≤ (#(G.rainbowReachable c' x {a | 0 < (ω a).1}) : ℝ))
-    (fun ω ↦ s 0 ≤ (#(G.rainbowReachable c' x {a : palette | 0 < (ω a).1}ᶜ) : ℝ))
+    (fun ω ↦ s 0 ≤ (#(G.rainbowReachable c' x {a | 0 < (ω a).val}) : ℝ))
+    (fun ω ↦ s 0 ≤ (#(G.rainbowReachable c' x {a : palette | 0 < (ω a).val}ᶜ) : ℝ))
   have hboth_pos : 0 < distProb (piWeight w0) (fun ω ↦
-      s 0 ≤ (#(G.rainbowReachable c' x {a | 0 < (ω a).1}) : ℝ) ∧
-        s 0 ≤ (#(G.rainbowReachable c' x {a : palette | 0 < (ω a).1}ᶜ) : ℝ)) := by
+      s 0 ≤ (#(G.rainbowReachable c' x {a | 0 < (ω a).val}) : ℝ) ∧
+        s 0 ≤ (#(G.rainbowReachable c' x {a : palette | 0 < (ω a).val}ᶜ) : ℝ)) := by
     have hsum43 : (4 / 3 : ℝ) ≤
-        distProb (piWeight w0) (fun ω ↦ s 0 ≤ (#(G.rainbowReachable c' x {a | 0 < (ω a).1}) : ℝ)) +
+        distProb (piWeight w0) (fun ω ↦ s 0 ≤
+            (#(G.rainbowReachable c' x {a | 0 < (ω a).val}) : ℝ)) +
         distProb (piWeight w0)
-          (fun ω ↦ s 0 ≤ (#(G.rainbowReachable c' x {a : palette | 0 < (ω a).1}ᶜ) : ℝ)) :=
+          (fun ω ↦ s 0 ≤ (#(G.rainbowReachable c' x {a : palette | 0 < (ω a).val}ᶜ) : ℝ)) :=
       add_le_add hprob_A0_ge hprob_compl_ge |> fun h ↦ by norm_num at h; exact h
     linarith [hboth, hsum43]
   have hex_good : ∃ ω : palette → Fin (T + 2),
-      s 0 ≤ (#(G.rainbowReachable c' x {a | 0 < (ω a).1}) : ℝ) ∧
-        s 0 ≤ (#(G.rainbowReachable c' x {a : palette | 0 < (ω a).1}ᶜ) : ℝ) := by
+      s 0 ≤ (#(G.rainbowReachable c' x {a | 0 < (ω a).val}) : ℝ) ∧
+        s 0 ≤ (#(G.rainbowReachable c' x {a : palette | 0 < (ω a).val}ᶜ) : ℝ) := by
     by_contra hno
     have hzero : distProb (piWeight w0) (fun ω ↦
-        s 0 ≤ (#(G.rainbowReachable c' x {a | 0 < (ω a).1}) : ℝ) ∧
-          s 0 ≤ (#(G.rainbowReachable c' x {a : palette | 0 < (ω a).1}ᶜ) : ℝ)) = 0 := by
+        s 0 ≤ (#(G.rainbowReachable c' x {a | 0 < (ω a).val}) : ℝ) ∧
+          s 0 ≤ (#(G.rainbowReachable c' x {a : palette | 0 < (ω a).val}ᶜ) : ℝ)) = 0 := by
       rw [distProb_def]
       exact Finset.sum_eq_zero fun ω _ ↦ ite_eq_right fun h ↦ hno ⟨ω, h⟩
     linarith [hboth_pos, hzero]
   obtain ⟨ω, hU₁, hU₂⟩ := hex_good
-  let U₁ := G.rainbowReachable c' x {a | 0 < (ω a).1}
-  let U₂ := G.rainbowReachable c' x {a : palette | 0 < (ω a).1}ᶜ
+  let U₁ := G.rainbowReachable c' x {a | 0 < (ω a).val}
+  let U₂ := G.rainbowReachable c' x {a : palette | 0 < (ω a).val}ᶜ
   have hexp_mhalf_lb : (5 / 9 : ℝ) < Real.exp (-(1 / 2 : ℝ)) := by
     have hexp_half_ub : Real.exp (1 / 2 : ℝ) < 9 / 5 := by
       by_contra hge

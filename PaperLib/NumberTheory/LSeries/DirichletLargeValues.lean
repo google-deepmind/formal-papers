@@ -27,6 +27,11 @@ This module establishes, under standard Lean axioms:
    (`PaperLib.DirichletCharacter.halasz_duality_dirGaussKernel`).
 3. The convexity-absorption Halász–Montgomery large-values estimate
    (`PaperLib.DirichletCharacter.exists_large_values_convexity_le`).
+
+## References
+
+* Carl Pomerance, *A note on Carmichael numbers in residue classes*, arXiv:2101.09906 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -663,7 +668,7 @@ theorem sum_sep_exp_neg_div_le {c : ℝ} (hc : 4 ≤ c) (hc8 : c ≤ 8) {S : Fin
     ∑ t₂ ∈ S, Real.exp (-((t₁ - t₂) ^ 2 / c)) ≤ 10 := by
   by_cases hS : S = ∅
   · subst hS; norm_num
-  have hne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr hS
+  have hne : S.Nonempty := Finset.ne_empty_iff_nonempty.mp hS
   set A : ℝ := S.min' hne - 1
   set B : ℝ := S.max' hne + 1
   have hAB : A ≤ B := by

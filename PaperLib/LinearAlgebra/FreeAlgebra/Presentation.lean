@@ -82,6 +82,11 @@ pillars for free associative algebras `FreeAlgebra R X` and associative finite p
   `FreeAlgebra.rightLetterCoord_mul_ι`, `FreeAlgebra.sum_rightLetterCoord_mul_ι`,
   `FreeAlgebra.rightLetterCoord_sum_mul_ι`.
 - `FreeAlgebra.weightedGrade_rat_fin2_witness`, `FreeAlgebra.rightLetterCoord_rat_fin2_witness`.
+
+## References
+
+* Be'eri Greenfeld, *Affine Noetherian algebras, filtrations and presentations*,
+  arXiv:2211.00935 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -677,10 +682,10 @@ theorem coeff_decompose_weightedGrade (w : X → ℕ) (n : ℕ) (u : FreeMonoid 
     by_cases hn : n ∈ (DirectSum.decompose (weightedGrade R w) x).support
     · rw [Finset.sum_eq_single n]
       · exact (weightedProj_of_mem_weightedGrade
-          (DirectSum.decompose (weightedGrade R w) x n).2).symm
+          (DirectSum.decompose (weightedGrade R w) x n).property).symm
       · intro k _ hkn
         exact weightedProj_of_mem_weightedGrade_ne
-          (DirectSum.decompose (weightedGrade R w) x k).2 hkn
+          (DirectSum.decompose (weightedGrade R w) x k).property hkn
       · intro hnot; exact False.elim (hnot hn)
     · have hzero : DirectSum.decompose (weightedGrade R w) x n = 0 :=
         DFinsupp.notMem_support_iff.mp hn
@@ -689,7 +694,7 @@ theorem coeff_decompose_weightedGrade (w : X → ℕ) (n : ℕ) (u : FreeMonoid 
       refine Finset.sum_eq_zero fun k hk ↦ ?_
       have hkn : k ≠ n := fun h ↦ hn (h ▸ hk)
       exact weightedProj_of_mem_weightedGrade_ne
-        (DirectSum.decompose (weightedGrade R w) x k).2 hkn
+        (DirectSum.decompose (weightedGrade R w) x k).property hkn
   rw [hproj, coeff_weightedProj]
 
 /-- When all generator weights are strictly positive, the degree-`0` weighted homogeneous component
@@ -955,7 +960,7 @@ private noncomputable def weightedAssociatedGradedFromLin (w : X → ℕ) :
 private theorem weightedAssociatedGradedFromLin_symbol (w : X → ℕ) (n : ℕ)
     (x : weightedFiltration R w n) :
     weightedAssociatedGradedFromLin R w
-      (Algebra.Filtration.symbol (weightedFiltration R w) n x) = weightedProj R w n x.1 := by
+      (Algebra.Filtration.symbol (weightedFiltration R w) n x) = weightedProj R w n x.val := by
   change (DirectSum.toModule R ℕ (FreeAlgebra R X) (weightedAssociatedGradedFromPiece R w))
     (DirectSum.lof R ℕ _ n (Algebra.Filtration.principalSymbol (weightedFiltration R w) n x)) = _
   rw [DirectSum.toModule_lof, weightedAssociatedGradedFromPiece]
@@ -987,7 +992,7 @@ private noncomputable def weightedAssociatedGradedFrom (w : X → ℕ) :
       rw [hx, hy, Algebra.Filtration.symbol_mul_symbol,
         weightedAssociatedGradedFromLin_symbol, weightedAssociatedGradedFromLin_symbol,
         weightedAssociatedGradedFromLin_symbol]
-      exact weightedProj_mul_of_mem_weightedFiltration x.2 y.2)
+      exact weightedProj_mul_of_mem_weightedFiltration x.property y.property)
 
 variable (R) in
 /-- Canonical $R$-algebra isomorphism identifying `FreeAlgebra R X` with the associated graded
@@ -1004,7 +1009,7 @@ noncomputable def weightedAssociatedGradedEquiv (w : X → ℕ) :
           (Algebra.Filtration.symbol (weightedFiltration R w) n x)) =
         Algebra.Filtration.symbol (weightedFiltration R w) n x
       rw [weightedAssociatedGradedFromLin_symbol,
-        weightedAssociatedGradedTo_of_mem_weightedGrade (weightedProj_mem_weightedGrade w n x.1),
+        weightedAssociatedGradedTo_of_mem_weightedGrade (weightedProj_mem_weightedGrade w n x.val),
         ← sub_eq_zero, ← map_sub, Algebra.Filtration.symbol_eq_zero_iff]
       cases n with
       | zero =>
@@ -1013,7 +1018,7 @@ noncomputable def weightedAssociatedGradedEquiv (w : X → ℕ) :
         rw [coeff_weightedProj]
         split_ifs with hu
         · rfl
-        · exact (x.2 u (Nat.pos_of_ne_zero hu)).symm
+        · exact (x.property u (Nat.pos_of_ne_zero hu)).symm
       | succ k =>
         rw [Algebra.Filtration.prev_succ]
         intro u hu
@@ -1021,7 +1026,7 @@ noncomputable def weightedAssociatedGradedEquiv (w : X → ℕ) :
         split_ifs with hlen
         · exact sub_self _
         · rw [zero_sub, neg_eq_zero]
-          exact x.2 u (by omega))
+          exact x.property u (by omega))
     (by
       refine FreeAlgebra.hom_ext (funext fun i ↦ ?_)
       simp only [Function.comp_apply, AlgHom.comp_apply, AlgHom.id_apply,
@@ -1057,7 +1062,7 @@ theorem weightedAssociatedGradedEquiv_ι (w : X → ℕ) (i : X) :
 theorem weightedAssociatedGradedEquiv_symm_symbol (w : X → ℕ) {n : ℕ}
     (x : weightedFiltration R w n) :
     (weightedAssociatedGradedEquiv R w).symm
-      (Algebra.Filtration.symbol (weightedFiltration R w) n x) = weightedProj R w n x.1 :=
+      (Algebra.Filtration.symbol (weightedFiltration R w) n x) = weightedProj R w n x.val :=
   weightedAssociatedGradedFromLin_symbol w n x
 
 end WeightedFiltration

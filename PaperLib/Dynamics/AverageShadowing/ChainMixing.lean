@@ -50,6 +50,8 @@ axioms.
 - C.-E. Pfister and W. G. Sullivan, *Large deviations estimates for dynamical systems without the
   specification property. Application to the β-shifts*, Nonlinearity (2005),
   DOI:10.1088/0951-7715/18/1/013.
+* Zhengyu Yin, *Finite type as fundamental objects even non-single-valued and non-continuous*,
+  arXiv:2412.11675 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -231,7 +233,7 @@ def HasAlmostSpecification (T : X → X) : Prop :=
       (∀ j, 0 < εv j) → ∀ (n : Fin k → ℕ), (∀ j, N (εv j) ≤ n j) →
       ∃ y : X, ∀ j : Fin k,
         {r : ℕ | r < n j ∧
-          εv j ≤ dist (T^[r] (T^[∑ i : Fin j.1, n ⟨i.1, by omega⟩] y))
+          εv j ≤ dist (T^[r] (T^[∑ i : Fin j.val, n ⟨i.val, by omega⟩] y))
             (T^[r] (x j))}.ncard ≤ g (εv j) (n j)
 
 lemma hasAlmostSpecification_iff {T : X → X} :
@@ -241,7 +243,7 @@ lemma hasAlmostSpecification_iff {T : X → X} :
           (∀ j, 0 < εv j) → ∀ (n : Fin k → ℕ), (∀ j, N (εv j) ≤ n j) →
           ∃ y : X, ∀ j : Fin k,
             {r : ℕ | r < n j ∧
-              εv j ≤ dist (T^[r] (T^[∑ i : Fin j.1, n ⟨i.1, by omega⟩] y))
+              εv j ≤ dist (T^[r] (T^[∑ i : Fin j.val, n ⟨i.val, by omega⟩] y))
                 (T^[r] (x j))}.ncard ≤ g (εv j) (n j) :=
   Iff.rfl
 

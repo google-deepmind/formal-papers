@@ -1,34 +1,28 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
 module
 
-/- Source paper attribution (adapted work):
-   Adapted (AI-generated Lean 4 formalization) from: Gessica Alecci, Ihsane Hadeg, Franziska
-   Jahnke, Margarete Ketelsen, Isabella Negrini, "Definability via the tilting correspondence",
-   arXiv:2605.23466, https://arxiv.org/abs/2605.23466. Original paper copyright (c) 2026 the
-   author(s), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), provided
-   without warranties (see https://creativecommons.org/licenses/by/4.0/legalcode).
-   Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
-   endorsement by the original authors is implied.
--/
-
+public import Mathlib.Algebra.CharP.Algebra
+public import Mathlib.Analysis.Normed.Field.Basic
+public import Mathlib.Data.Nat.Factorization.Basic
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+public import Mathlib.FieldTheory.Separable
+public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.NumberTheory.Padics.Complex
+public import Mathlib.NumberTheory.Padics.PadicIntegers
+public import Mathlib.NumberTheory.Padics.RingHoms
+public import Mathlib.RingTheory.Adjoin.PowerBasis
+public import Mathlib.RingTheory.Henselian
+public import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
+public import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-
-import PaperLib.RingTheory.Perfectoid.TiltField
-import Mathlib.Algebra.CharP.Algebra
-import Mathlib.Analysis.Normed.Field.Basic
-import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.FieldTheory.Separable
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.NumberTheory.Padics.PadicIntegers
-import Mathlib.NumberTheory.Padics.RingHoms
-import Mathlib.RingTheory.Adjoin.PowerBasis
-import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
-import TauCeti.Analysis.Normed.Field.RootsOfUnity
-import TauCeti.Analysis.Normed.Ring.Ultra
-import TauCeti.RingTheory.Henselian.Factorization
+public import Mathlib.Topology.Algebra.Valued.NormedValued
+public import TauCeti.Analysis.Normed.Field.RootsOfUnity
+public import TauCeti.Analysis.Normed.Ring.Ultra
+public import TauCeti.RingTheory.Henselian.Factorization
 
 /-!
 # Finite Cyclotomic Towers over `ℚ_[p]` inside `PadicAlgCl p`
@@ -60,6 +54,21 @@ All results are proved under standard Lean axioms.
 * `PerfectoidField.PadicCyclotomicAlg`: the subfield `ℚ_[p](μ_∞)` of `PadicAlgCl p`.
 * `PerfectoidField.exists_tower_of_mem_padicCyclotomicAlg`: every element of `PadicCyclotomicAlg p`
   belongs to `ℚ_[p](ζ_m, ζ_{p^(k+1)})` for some `1 ≤ m` (`¬ p ∣ m`) and `k : ℕ`.
+
+## References
+
+* P. Scholze, *Perfectoid Spaces*, Publ. Math. Inst. Hautes Études Sci. **116** (2012), 245–313,
+  `doi:10.1007/s10240-012-0042-x`.
+* J. Neukirch, *Algebraic Number Theory*, Grundlehren der mathematischen Wissenschaften **322**,
+  Springer-Verlag, Berlin, 1999, `doi:10.1007/978-3-662-03983-0`, ISBN 3-540-65399-6.
+* J.-P. Serre, *Corps locaux*, 2nd ed., Publications de l'Université de Nancago **VIII**, Hermann,
+  Paris, 1968.
+* Gessica Alecci, Ihsane Hadeg, Franziska Jahnke, Margarete Ketelsen, Isabella Negrini,
+  *Definability via the tilting correspondence*, arXiv:2605.23466 (2026) (source licensed under
+  CC BY 4.0).
+## Tags
+
+p-adic numbers, cyclotomic extension, perfectoid field, unramified extension, value group
 -/
 
 noncomputable section
@@ -187,18 +196,32 @@ public theorem unramified_cyclotomic_step {p : ℕ} [Fact p.Prime] {m : ℕ}
         refine ⟨algebraMap ℚ_[p] F ((p : ℚ_[p])⁻¹), ?_⟩
         rw [hnorm_algMap, norm_inv, Padic.norm_p, inv_inv]
         exact_mod_cast (Fact.out : p.Prime).one_lt }
-  let OF : ValuationSubring F := valuationSubring F
+  let OF : ValuationSubring F := (NormedField.valuation (K := F)).valuationSubring
+  have hmem_OF : ∀ {x : F}, x ∈ OF ↔ ‖x‖ ≤ 1 := fun {x} ↦ by
+    change x ∈ (NormedField.valuation (K := F)).valuationSubring ↔ ‖x‖ ≤ 1
+    rw [Valuation.mem_valuationSubring_iff, NormedField.valuation_apply]
+    exact NNReal.coe_le_coe.symm
+  have hisUnit_OF : ∀ {x : OF}, IsUnit x → ‖(x : F)‖ = 1 := by
+    rintro x ⟨u, rfl⟩
+    have h1 : ‖((u : OF) : F)‖ ≤ 1 := hmem_OF.mp u.val.property
+    have h2 : ‖(((u⁻¹ : OFˣ) : OF) : F)‖ ≤ 1 := hmem_OF.mp u⁻¹.val.property
+    have hmul : ‖((u : OF) : F)‖ * ‖(((u⁻¹ : OFˣ) : OF) : F)‖ = 1 := by
+      rw [← norm_mul]
+      have : ((u : OF) : F) * (((u⁻¹ : OFˣ) : OF) : F) = 1 := by
+        exact_mod_cast congrArg Subtype.val u.mul_inv
+      rw [this, norm_one]
+    nlinarith [norm_nonneg ((u : OF) : F), norm_nonneg (((u⁻¹ : OFˣ) : OF) : F)]
   let ιZ : ℤ_[p] →+* OF :=
-    { toFun := fun z ↦ ⟨algebraMap ℚ_[p] F (z : ℚ_[p]), mem_valuationSubring_iff.mpr (by
+    { toFun := fun z ↦ ⟨algebraMap ℚ_[p] F (z : ℚ_[p]), hmem_OF.mpr (by
         rw [hnorm_algMap]
-        exact z.2)⟩
+        exact z.property)⟩
       map_one' := by ext; simp
       map_mul' := fun _ _ ↦ by ext; simp
       map_zero' := by ext; simp
       map_add' := fun _ _ ↦ by ext; simp }
   have _ : IsLocalHom ιZ :=
     { map_nonunit := fun z hz ↦ by
-        have hnorm1 : ‖(ιZ z : F)‖ = 1 := isUnit_valuationSubring_iff.mp hz
+        have hnorm1 : ‖(ιZ z : F)‖ = 1 := hisUnit_OF hz
         have hnormz : ‖(z : ℚ_[p])‖ = 1 := by
           change ‖algebraMap ℚ_[p] F (z : ℚ_[p])‖ = 1 at hnorm1
           rwa [hnorm_algMap] at hnorm1
@@ -212,7 +235,7 @@ public theorem unramified_cyclotomic_step {p : ℕ} [Fact p.Prime] {m : ℕ}
       (PadicInt.residueField (p := p)).injective p
   let ζF_elt : F := ⟨ζ, IntermediateField.mem_adjoin_simple_self ℚ_[p] ζ⟩
   have hζ_norm1 : ‖ζ‖ = 1 := (hζ.isOfFinOrder (by omega)).norm_eq_one
-  let ζF : OF := ⟨ζF_elt, mem_valuationSubring_iff.mpr hζ_norm1.le⟩
+  let ζF : OF := ⟨ζF_elt, hmem_OF.mpr hζ_norm1.le⟩
   have hζF_pow : ζF ^ m = 1 := by
     ext
     change ζ ^ m = 1
@@ -288,7 +311,7 @@ public theorem unramified_cyclotomic_step {p : ℕ} [Fact p.Prime] {m : ℕ}
     have heqF : (ℚ_[p]⟮ζF_elt⟯ : IntermediateField ℚ_[p] F) = ⊤ := by
       ext y
       simp only [IntermediateField.mem_top, iff_true]
-      have hy : (y : PadicAlgCl p) ∈ F := y.2
+      have hy : (y : PadicAlgCl p) ∈ F := y.property
       rw [IntermediateField.mem_adjoin_simple_iff] at hy ⊢
       obtain ⟨f, g, hfg⟩ := hy
       refine ⟨f, g, Subtype.ext ?_⟩
@@ -347,7 +370,7 @@ public theorem unramified_cyclotomic_step {p : ℕ} [Fact p.Prime] {m : ℕ}
         rw [hfZi₀, map_one] at hi₀_zero
         exact one_ne_zero hi₀_zero
       have hu_norm1 : ‖(u : F)‖ = 1 :=
-        isUnit_valuationSubring_iff.mp ((IsLocalRing.residue_ne_zero_iff_isUnit u).mp hres_ne)
+        hisUnit_OF ((IsLocalRing.residue_ne_zero_iff_isUnit u).mp hres_ne)
       rw [hsum_u, norm_mul, hu_norm1, mul_one, hnorm_algMap, hi₀_sup]
   have hli_Q : LinearIndependent ℚ_[p] (fun i : Fin d ↦ ζF_elt ^ (i : ℕ)) := by
     rw [Fintype.linearIndependent_iff]
@@ -482,7 +505,7 @@ public theorem full_cyclotomic_tower_step {p : ℕ} [Fact p.Prime] {m : ℕ} (hm
             have hle : F ≤ E := IntermediateField.adjoin_le_iff.mpr
               (Set.singleton_subset_iff.mpr
                 (IntermediateField.subset_adjoin ℚ_[p] ({ζm, ζp} : Set _) (Or.inl rfl)))
-            exact hle y.2 }
+            exact hle y.property }
       have hle : EF ≤ E_over_F := by
         rw [IntermediateField.adjoin_le_iff]
         intro u hu
@@ -529,7 +552,7 @@ public theorem full_cyclotomic_tower_step {p : ℕ} [Fact p.Prime] {m : ℕ} (hm
     have heqEF : (F⟮ζp_EF⟯ : IntermediateField F EF) = ⊤ := by
       ext y
       simp only [IntermediateField.mem_top, iff_true]
-      have hy : (y : PadicAlgCl p) ∈ EF := y.2
+      have hy : (y : PadicAlgCl p) ∈ EF := y.property
       rw [IntermediateField.mem_adjoin_simple_iff] at hy ⊢
       obtain ⟨f, g, hfg⟩ := hy
       refine ⟨f, g, Subtype.ext ?_⟩
@@ -573,8 +596,8 @@ public theorem full_cyclotomic_tower_step {p : ℕ} [Fact p.Prime] {m : ℕ} (hm
         rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℤ) ≤ e₀)]
         exact le_mul_of_one_le_left (by positivity) (Int.one_le_abs hne_r)
       rw [← hdiff] at habs
-      have hi_lt : (i : ℕ) < e₀ := i.2
-      have hj_lt : (j : ℕ) < e₀ := j.2
+      have hi_lt : (i : ℕ) < e₀ := i.isLt
+      have hj_lt : (j : ℕ) < e₀ := j.isLt
       have habs_lt : |(j : ℤ) - (i : ℤ)| < (e₀ : ℤ) :=
         abs_sub_lt_iff.mpr ⟨by omega, by omega⟩
       exact habs_lt.not_ge habs
@@ -607,7 +630,7 @@ public theorem full_cyclotomic_tower_step {p : ℕ} [Fact p.Prime] {m : ℕ} (hm
   have hbEF_apply : ∀ i : Fin e₀, bEF i = π_EF ^ (i : ℕ) := fun i ↦ by
     simp [bEF, coe_basisOfLinearIndependentOfCardEqFinrank]
   refine ⟨fun z hz ↦ ?_, fun z hz1 ↦ ?_⟩
-  · let zEF : EF := ⟨(z : PadicAlgCl p), (hE_eq_EF z.1).mp z.2⟩
+  · let zEF : EF := ⟨(z : PadicAlgCl p), (hE_eq_EF z.val).mp z.property⟩
     let c : Fin e₀ → F := bEF.repr zEF
     have hz_val : (z : PadicAlgCl p) = ∑ i : Fin e₀, (c i : PadicAlgCl p) * π ^ (i : ℕ) := by
       have h1 := congrArg (EF.toSubring.subtype) (bEF.sum_repr zEF).symm
@@ -629,7 +652,7 @@ public theorem full_cyclotomic_tower_step {p : ℕ} [Fact p.Prime] {m : ℕ} (hm
     rw [hnorm_z, mul_pow, hr₀, ← zpow_natCast ((p : ℝ) ^ r₀) e₀, ← zpow_mul, ← pow_mul,
       mul_comm (i₀ : ℕ) e₀, pow_mul, hπ_pow, inv_pow, ← zpow_natCast (p : ℝ) (i₀ : ℕ),
       ← zpow_neg, ← zpow_add₀ (by positivity : (p : ℝ) ≠ 0), sub_eq_add_neg]
-  · let zEF : EF := ⟨(z : PadicAlgCl p), (hE_eq_EF z.1).mp z.2⟩
+  · let zEF : EF := ⟨(z : PadicAlgCl p), (hE_eq_EF z.val).mp z.property⟩
     let c : Fin e₀ → F := bEF.repr zEF
     have hz_val : (z : PadicAlgCl p) = ∑ i : Fin e₀, (c i : PadicAlgCl p) * π ^ (i : ℕ) := by
       have h1 := congrArg (EF.toSubring.subtype) (bEF.sum_repr zEF).symm
@@ -649,7 +672,7 @@ public theorem full_cyclotomic_tower_step {p : ℕ} [Fact p.Prime] {m : ℕ} (hm
           exact hle.trans hz1
         have hπ_gt : (p : ℝ)⁻¹ < ‖π‖ ^ (i : ℕ) := by
           rw [← hπ_pow]
-          exact pow_lt_pow_right_of_lt_one₀ hπ_pos hπ_lt1 i.2
+          exact pow_lt_pow_right_of_lt_one₀ hπ_pos hπ_lt1 i.isLt
         have hci_pos : 0 < ‖(c i : PadicAlgCl p)‖ :=
           norm_pos_iff.mpr (fun h0 ↦ hci (Subtype.ext h0))
         have hci_lt_p : (p : ℝ) ^ ri < (p : ℝ) ^ (1 : ℤ) := by
@@ -869,7 +892,7 @@ public theorem exists_tower_of_mem_padicCyclotomicAlg {p : ℕ} [Fact p.Prime]
     exact mul_mem
       (pow_mem (IntermediateField.subset_adjoin _ _ (Or.inr rfl)) j₂)
       (pow_mem (IntermediateField.subset_adjoin _ _ (Or.inl rfl)) j₁)
-  exact hle x.2
+  exact hle x.property
 
 end AlgebraicCyclotomic
 

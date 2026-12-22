@@ -40,6 +40,11 @@ Rudenko's cross-ratio invariance between `exp (I * Ω_m)` and opposite face peri
   `Affine.Simplex.vertexEdgeSum_eq_iff_vertexDihedralSum_eq`.
 - `Affine.Simplex.crossRatio_exp_I_mul_solidAngle_eq_crossRatio_facePerimeter`,
   `Affine.Simplex.crossRatio_exp_I_mul_solidAngle_one_eq_crossRatio_facePerimeter_zero`.
+
+## References
+
+* Daniil Rudenko, *Joseph Wolstenholme and the Trigonometry of Tetrahedra*, arXiv:2401.13188
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

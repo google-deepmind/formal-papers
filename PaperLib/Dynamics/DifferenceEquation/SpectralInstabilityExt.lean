@@ -14,7 +14,12 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Matrix.MulVec.Chain
+import TauCeti.LinearAlgebra.Matrix.MulVec.EigenvectorRowNorm
+import TauCeti.LinearAlgebra.Matrix.MulVec.IntegralRecovery
+import TauCeti.LinearAlgebra.Matrix.MulVec.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.MulVec.Solution
 
 /-!
 # Sylvester Spectral Invariance, Lyapunov First-Method Instability, and Hyperbolic Dichotomy
@@ -66,6 +71,12 @@ real normed spaces:
   `Dynamics.isDiscreteLocallyAsymptoticallyStable_iff_isDiscreteAttracting_of_hyperbolic`,
   `Dynamics.not_isDiscreteLyapunovStable_iff_exists_one_lt_norm_of_hyperbolic`.
 - `Dynamics.not_isDiscreteLyapunovStable_saddleDiag_finTwo`.
+
+## References
+
+* Luis Sanz, Rafael Bravo de la Parra, Marcos Marvá, Eva Sánchez, *Non-linear population
+  discrete models with two time scales: re-scaling of part of the slow process*,
+  arXiv:2402.04803 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -240,7 +251,7 @@ theorem exists_unit_norm_gt_one_of_exists_one_lt_norm
   let A : Matrix (Fin d) (Fin d) ℝ :=
     LinearMap.toMatrix' (e.toLinearEquiv.conj L.toLinearMap)
   have hspec_eq : complexifiedSpectrum (Matrix.toLin' A) = complexifiedSpectrum L.toLinearMap := by
-    rw [Matrix.toLin'_toMatrix']
+    rw [Matrix.toLin'_apply', LinearMap.mulVecLin_toMatrix']
     exact complexifiedSpectrum_conj_eq e.toLinearEquiv L.toLinearMap
   obtain ⟨μ, hμ_mem, hμ_gt⟩ := hμ
   rw [← hspec_eq, mem_complexifiedSpectrum_toLin'_iff_mem_spectrum_map] at hμ_mem
@@ -967,7 +978,7 @@ private lemma exists_affine_conjugacy_fin {E : Type*} [NormedAddCommGroup E] [No
   have hg0 : g 0 = 0 := by
     dsimp only [g]; rw [hφ_symm, map_zero, zero_add, hfix, hφ_xstar]
   have hspec : complexifiedSpectrum (Matrix.toLin' A) = complexifiedSpectrum L.toLinearMap := by
-    rw [Matrix.toLin'_toMatrix']
+    rw [Matrix.toLin'_apply', LinearMap.mulVecLin_toMatrix']
     exact complexifiedSpectrum_conj_eq e.toLinearEquiv L.toLinearMap
   have hA_clm : (Matrix.mulVecLin A).toContinuousLinearMap =
       e.toContinuousLinearMap.comp (L.comp e.symm.toContinuousLinearMap) := by

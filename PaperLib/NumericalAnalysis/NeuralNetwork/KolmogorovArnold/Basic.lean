@@ -89,6 +89,9 @@ finite-dimensional real coordinate spaces `Fin d → ℝ` and Euclidean spaces
   `doi:10.1007/978-1-4612-6333-3`.
 * A. Pinkus, *Approximation theory of the MLP model in neural networks*, Acta Numerica (1999),
   `doi:10.1017/s0962492900002919`.
+* Yanpeng Gong, Yida He, Yue Mei, Xiaoying Zhuang, Fei Qin, et al., *Physics-Informed
+  Kolmogorov-Arnold Networks for multi-material elasticity problems in electronic packaging*,
+  arXiv:2508.16999 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

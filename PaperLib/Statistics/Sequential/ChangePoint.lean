@@ -39,6 +39,11 @@ nontrivial infinite-horizon Bernoulli witness on `ℕ → Bool`.
   `ProbabilityTheory.lintegral_cusumStoppingTime_le_ofReal_div`,
   `ProbabilityTheory.integral_untopA_cusumStoppingTime_le`,
   `ProbabilityTheory.exists_nontrivial_cusum_arl_and_delay`.
+
+## References
+
+* Yanhong Wu, David Siegmund, *Sequential Detection of Transient Signals in High Dimensional
+  Data Stream*, arXiv:2206.11731 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -142,9 +147,10 @@ theorem stronglyAdapted_mulCusumProcess {m0 : MeasurableSpace Ω} {ℱ : Filtrat
       (hL n)) (sm_const (ℱ (n + 1)) 1)
 
 private lemma sInf_image_coe_ge_eq_hittingAfter (u : ℕ → Ω → ℝ) (B : ℝ) (ω : Ω) :
-    sInf ((Nat.cast : ℕ → WithTop ℕ) '' {n : ℕ | B ≤ u n ω}) = hittingAfter u (Set.Ici B) 0 ω := by
+    sInf ((Nat.cast : ℕ → WithTop ℕ) '' {n : ℕ | B ≤ u n ω}) =
+      Function.hittingAfter (u · ω) (Set.Ici B) 0 := by
   classical
-  rw [hittingAfter_def]; simp only [Nat.zero_le, true_and, mem_Ici]
+  rw [Function.hittingAfter_def]; simp only [Nat.zero_le, true_and, mem_Ici]
   split_ifs with h
   · refine le_antisymm (natCast_eq_some _ ▸
       sInf_le (Set.mem_image_of_mem (Nat.cast : ℕ → WithTop ℕ) (Nat.sInf_mem h))) (le_sInf ?_)
@@ -155,7 +161,7 @@ private lemma sInf_image_coe_ge_eq_hittingAfter (u : ℕ → Ω → ℝ) (B : �
 private lemma sInf_image_coe_ge_le_iff {u : ℕ → Ω → ℝ} {B : ℝ} {n : ℕ} {ω : Ω} :
     sInf ((Nat.cast : ℕ → WithTop ℕ) '' {k : ℕ | B ≤ u k ω}) ≤ (n : WithTop ℕ) ↔
       ∃ k ≤ n, B ≤ u k ω := by
-  rw [sInf_image_coe_ge_eq_hittingAfter, natCast_eq_some, hittingAfter_le_iff]; simp
+  rw [sInf_image_coe_ge_eq_hittingAfter, natCast_eq_some, Function.hittingAfter_le_iff]; simp
 
 /-- Page's CUSUM stopping time `τ_CUSUM(h)(ω) = inf {n ∈ ℕ | h ≤ W_n(ω)}` in `WithTop ℕ`. -/
 noncomputable def cusumStoppingTime (Z : ℕ → Ω → ℝ) (h : ℝ) (ω : Ω) : WithTop ℕ :=
@@ -165,9 +171,10 @@ noncomputable def cusumStoppingTime (Z : ℕ → Ω → ℝ) (h : ℝ) (ω : Ω)
 theorem cusumStoppingTime_def (Z : ℕ → Ω → ℝ) (h : ℝ) (ω : Ω) : cusumStoppingTime Z h ω =
       sInf ((Nat.cast : ℕ → WithTop ℕ) '' {n : ℕ | h ≤ cusumProcess Z n ω}) := rfl
 
-/-- `cusumStoppingTime Z h` equals `MeasureTheory.hittingAfter (cusumProcess Z) (Set.Ici h) 0`. -/
+/-- `cusumStoppingTime Z h` equals
+`fun ω ↦ Function.hittingAfter (cusumProcess Z · ω) (Set.Ici h) 0`. -/
 theorem cusumStoppingTime_eq_hittingAfter (Z : ℕ → Ω → ℝ) (h : ℝ) :
-    cusumStoppingTime Z h = hittingAfter (cusumProcess Z) (Set.Ici h) 0 :=
+    cusumStoppingTime Z h = fun ω ↦ Function.hittingAfter (cusumProcess Z · ω) (Set.Ici h) 0 :=
   funext (sInf_image_coe_ge_eq_hittingAfter (cusumProcess Z) h)
 
 /-- `cusumStoppingTime Z h ω ≤ n` iff `cusumProcess Z` reaches threshold `h` by time `n`. -/
@@ -178,7 +185,7 @@ theorem cusumStoppingTime_le_iff {Z : ℕ → Ω → ℝ} {h : ℝ} {n : ℕ} {�
 /-- `cusumStoppingTime Z h ω = ⊤` iff `cusumProcess Z n ω < h` for all `n : ℕ`. -/
 theorem cusumStoppingTime_eq_top_iff {Z : ℕ → Ω → ℝ} {h : ℝ} {ω : Ω} :
     cusumStoppingTime Z h ω = ⊤ ↔ ∀ n, cusumProcess Z n ω < h := by
-  rw [cusumStoppingTime_eq_hittingAfter, hittingAfter_eq_top_iff]; simp
+  rw [cusumStoppingTime_eq_hittingAfter, Function.hittingAfter_eq_top_iff]; simp
 
 /-- `cusumStoppingTime Z h` is an `ℱ`-stopping time when `Z n` is `ℱ (n + 1)`-measurable. -/
 theorem isStoppingTime_cusumStoppingTime {m0 : MeasurableSpace Ω} {ℱ : Filtration ℕ m0}
@@ -202,13 +209,14 @@ theorem one_le_cusumStoppingTime {Z : ℕ → Ω → ℝ} {h : ℝ} (hh : 0 < h)
 theorem stoppedValue_cusumProcess_ge_of_ne_top {Z : ℕ → Ω → ℝ} {h : ℝ} {ω : Ω}
     (hne : cusumStoppingTime Z h ω ≠ ⊤) :
     h ≤ stoppedValue (cusumProcess Z) (cusumStoppingTime Z h) ω := by
-  rw [cusumStoppingTime_eq_hittingAfter] at hne ⊢; exact hittingAfter_mem_set_of_ne_top hne
+  rw [cusumStoppingTime_eq_hittingAfter] at hne ⊢
+  exact Function.hittingAfter_mem_of_ne_top hne
 
 /-- Before `cusumStoppingTime Z h ω`, `cusumProcess Z k ω < h`. -/
 theorem cusumProcess_lt_of_lt_cusumStoppingTime {Z : ℕ → Ω → ℝ} {h : ℝ} {k : ℕ} {ω : Ω}
     (hk : (k : WithTop ℕ) < cusumStoppingTime Z h ω) : cusumProcess Z k ω < h := by
   rw [cusumStoppingTime_eq_hittingAfter, natCast_eq_some] at hk
-  exact not_le.mp (notMem_of_lt_hittingAfter hk (Nat.zero_le k))
+  exact not_le.mp (Function.notMem_of_lt_hittingAfter (Nat.zero_le k) hk)
 
 /-- Shiryaev–Roberts process `R_0(r)(ω) = r`, `R_{n + 1}(r)(ω) = (1 + R_n(r)(ω)) * L_n(ω)`. -/
 noncomputable def shiryaevRobertsProcess (L : ℕ → Ω → ℝ) (r : ℝ) : ℕ → Ω → ℝ
@@ -254,9 +262,10 @@ theorem shiryaevRobertsStoppingTime_def (L : ℕ → Ω → ℝ) (r B : ℝ) (ω
       sInf ((Nat.cast : ℕ → WithTop ℕ) '' {n : ℕ | B ≤ shiryaevRobertsProcess L r n ω}) := rfl
 
 /-- `shiryaevRobertsStoppingTime L r B` equals
-`MeasureTheory.hittingAfter (shiryaevRobertsProcess L r) (Set.Ici B) 0`. -/
+`fun ω ↦ Function.hittingAfter (shiryaevRobertsProcess L r · ω) (Set.Ici B) 0`. -/
 theorem shiryaevRobertsStoppingTime_eq_hittingAfter (L : ℕ → Ω → ℝ) (r B : ℝ) :
-    shiryaevRobertsStoppingTime L r B = hittingAfter (shiryaevRobertsProcess L r) (Set.Ici B) 0 :=
+    shiryaevRobertsStoppingTime L r B =
+      fun ω ↦ Function.hittingAfter (shiryaevRobertsProcess L r · ω) (Set.Ici B) 0 :=
   funext (sInf_image_coe_ge_eq_hittingAfter (shiryaevRobertsProcess L r) B)
 
 /-- `shiryaevRobertsStoppingTime L r B ω ≤ n` iff `shiryaevRobertsProcess L r` reaches `B` by
@@ -269,7 +278,7 @@ theorem shiryaevRobertsStoppingTime_le_iff {L : ℕ → Ω → ℝ} {r B : ℝ} 
 `n : ℕ`. -/
 theorem shiryaevRobertsStoppingTime_eq_top_iff {L : ℕ → Ω → ℝ} {r B : ℝ} {ω : Ω} :
     shiryaevRobertsStoppingTime L r B ω = ⊤ ↔ ∀ n, shiryaevRobertsProcess L r n ω < B := by
-  rw [shiryaevRobertsStoppingTime_eq_hittingAfter, hittingAfter_eq_top_iff]; simp
+  rw [shiryaevRobertsStoppingTime_eq_hittingAfter, Function.hittingAfter_eq_top_iff]; simp
 
 /-- `shiryaevRobertsStoppingTime L r B` is an `ℱ`-stopping time when `L n` is
 `ℱ (n + 1)`-measurable. -/
@@ -285,14 +294,14 @@ theorem stoppedValue_shiryaevRobertsProcess_ge_of_ne_top {L : ℕ → Ω → ℝ
     (hne : shiryaevRobertsStoppingTime L r B ω ≠ ⊤) :
     B ≤ stoppedValue (shiryaevRobertsProcess L r) (shiryaevRobertsStoppingTime L r B) ω := by
   rw [shiryaevRobertsStoppingTime_eq_hittingAfter] at hne ⊢
-  exact hittingAfter_mem_set_of_ne_top hne
+  exact Function.hittingAfter_mem_of_ne_top hne
 
 /-- Before `shiryaevRobertsStoppingTime L r B ω`, `shiryaevRobertsProcess L r k ω < B`. -/
 theorem shiryaevRobertsProcess_lt_of_lt_shiryaevRobertsStoppingTime {L : ℕ → Ω → ℝ} {r B : ℝ}
     {k : ℕ} {ω : Ω} (hk : (k : WithTop ℕ) < shiryaevRobertsStoppingTime L r B ω) :
     shiryaevRobertsProcess L r k ω < B := by
   rw [shiryaevRobertsStoppingTime_eq_hittingAfter, natCast_eq_some] at hk
-  exact not_le.mp (notMem_of_lt_hittingAfter hk (Nat.zero_le k))
+  exact not_le.mp (Function.notMem_of_lt_hittingAfter (Nat.zero_le k) hk)
 end Definitions
 
 /-! ### Pathwise suffix representations and stopping-time dominance -/

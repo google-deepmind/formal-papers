@@ -12,7 +12,8 @@ public import Mathlib.LinearAlgebra.Basis.Defs
 import PaperLib.Geometry.Euclidean.CayleyTransform
 import Mathlib.LinearAlgebra.Pi
 import Mathlib.Tactic.Abel
-import TauCeti.LinearAlgebra.Matrix.Alternating
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
+import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
 
 /-!
 # Standard Basis and Lie Bracket Relations on `se(n)`
@@ -64,6 +65,8 @@ with the ordered standard basis $\mathcal{BS} = \{\tilde{\Omega}_{ij} \mid i < j
   Mathematics (Berlin), xviii+450, Chapter I, §§1--2, ISBN 3-540-64242-0, MR1728312.
 * [J. Lee, *Introduction to Smooth Manifolds*][lee2012] (2012), Springer New York, Chapters 8 and
   20, doi:10.1007/978-1-4419-9982-5.
+* A. Sanand Amita Dilip, Chirayu D. Athalye, *Structural Controllability of Bilinear Systems on
+  $\mathbb{SE(n)}$*, arXiv:2310.00589 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -121,7 +124,7 @@ theorem seRotGen_mem_so (i j : Fin n) :
 
 /-- Strict-upper evaluation of `seRotGen p.1.1 p.1.2` at `q`. -/
 theorem seRotGen_apply_of_lt (p q : {p : Fin n × Fin n // p.1 < p.2}) :
-    seRotGen p.1.1 p.1.2 q.1.1 q.1.2 = if p = q then 1 else 0 :=
+    seRotGen p.val.1 p.val.2 q.val.1 q.val.2 = if p = q then 1 else 0 :=
   single_sub_single_apply_of_lt p q (1 : ℝ)
 
 /-- The infinitesimal rotation generator $\tilde{\Omega}_{ij} =
@@ -414,7 +417,7 @@ variable {n : ℕ}
 /-- Rotation coordinate extracted by `seCoordEquiv n` on `Sum.inl p`. -/
 @[simp]
 theorem seCoordEquiv_inl (X : se n) (p : {p : Fin n × Fin n // p.1 < p.2}) :
-    seCoordEquiv n X (Sum.inl p) = X.1 p.1.1.castSucc p.1.2.castSucc := by
+    seCoordEquiv n X (Sum.inl p) = X.val p.val.1.castSucc p.val.2.castSucc := by
   simp only [seCoordEquiv, LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply,
     LinearEquiv.refl_apply, seLinearEquiv_apply,
     LinearEquiv.sumArrowLequivProdArrow_symm_apply_inl,
@@ -423,7 +426,7 @@ theorem seCoordEquiv_inl (X : se n) (p : {p : Fin n × Fin n // p.1 < p.2}) :
 /-- Translation coordinate extracted by `seCoordEquiv n` on `Sum.inr k`. -/
 @[simp]
 theorem seCoordEquiv_inr (X : se n) (k : Fin n) :
-    seCoordEquiv n X (Sum.inr k) = X.1 k.castSucc (Fin.last n) := by
+    seCoordEquiv n X (Sum.inr k) = X.val k.castSucc (Fin.last n) := by
   simp only [seCoordEquiv, LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply,
     LinearEquiv.refl_apply, seLinearEquiv_apply,
     LinearEquiv.sumArrowLequivProdArrow_symm_apply_inr, seTransVec_apply]
@@ -437,7 +440,7 @@ variable (n) in
 /-- Evaluating `seBasis n` at a rotation index `Sum.inl p` gives `seRotGenLie p.1.1 p.1.2`. -/
 @[simp]
 theorem seBasis_inl (p : {p : Fin n × Fin n // p.1 < p.2}) :
-    seBasis n (Sum.inl p) = seRotGenLie p.1.1 p.1.2 := by
+    seBasis n (Sum.inl p) = seRotGenLie p.val.1 p.val.2 := by
   rw [seBasis, Module.Basis.coe_ofEquivFun]
   apply (seCoordEquiv n).injective
   rw [LinearEquiv.apply_symm_apply]
@@ -467,13 +470,13 @@ theorem seBasis_inr (k : Fin n) :
 /-- Rotation coordinate of `X ∈ se n` with respect to `seBasis n`. -/
 @[simp]
 theorem seBasis_repr_inl (X : se n) (p : {p : Fin n × Fin n // p.1 < p.2}) :
-    (seBasis n).repr X (Sum.inl p) = X.1 p.1.1.castSucc p.1.2.castSucc := by
+    (seBasis n).repr X (Sum.inl p) = X.val p.val.1.castSucc p.val.2.castSucc := by
   simp [seBasis]
 
 /-- Translation coordinate of `X ∈ se n` with respect to `seBasis n`. -/
 @[simp]
 theorem seBasis_repr_inr (X : se n) (k : Fin n) :
-    (seBasis n).repr X (Sum.inr k) = X.1 k.castSucc (Fin.last n) := by
+    (seBasis n).repr X (Sum.inr k) = X.val k.castSucc (Fin.last n) := by
   simp [seBasis]
 
 /-- Expansion of any element `X ∈ se n` in the standard generator family
@@ -481,8 +484,8 @@ theorem seBasis_repr_inr (X : se n) (k : Fin n) :
 theorem se_eq_sum_generators (X : se n) :
     X =
       (∑ p : {p : Fin n × Fin n // p.1 < p.2},
-          X.1 p.1.1.castSucc p.1.2.castSucc • seRotGenLie p.1.1 p.1.2) +
-        ∑ k : Fin n, X.1 k.castSucc (Fin.last n) • seTransGenLie k := by
+          X.val p.val.1.castSucc p.val.2.castSucc • seRotGenLie p.val.1 p.val.2) +
+        ∑ k : Fin n, X.val k.castSucc (Fin.last n) • seTransGenLie k := by
   have hsum := (seBasis n).sum_repr X
   rw [Fintype.sum_sum_type] at hsum
   simpa only [seBasis_repr_inl, seBasis_repr_inr, seBasis_inl, seBasis_inr] using hsum.symm
@@ -492,8 +495,8 @@ theorem se_eq_sum_generators (X : se n) :
 theorem coe_se_eq_sum_generators (X : se n) :
     (X : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
       (∑ p : {p : Fin n × Fin n // p.1 < p.2},
-          X.1 p.1.1.castSucc p.1.2.castSucc • seRotGenMat p.1.1 p.1.2) +
-        ∑ k : Fin n, X.1 k.castSucc (Fin.last n) • seTransGenMat k := by
+          X.val p.val.1.castSucc p.val.2.castSucc • seRotGenMat p.val.1 p.val.2) +
+        ∑ k : Fin n, X.val k.castSucc (Fin.last n) • seTransGenMat k := by
   let coeHom : se n →+ Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
     ⟨⟨Subtype.val, rfl⟩, fun _ _ ↦ rfl⟩
   have hcoe (Y : se n) : coeHom Y = (Y : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) := rfl

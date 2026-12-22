@@ -51,6 +51,11 @@ block-boundary invariant subspace flags, partial real Schur intertwining, and co
   `Matrix.not_isQuasiUpperTriangular_zero_singleTwo`,
   `Matrix.not_isQuasiUpperTriangular_single_replicateOne`,
   `Matrix.exists_quasiUpperTriangular_fin_three_witness`: `Fin 2` and `Fin 3` witnesses.
+
+## References
+
+* Zlatko Drmač, Igor Mezić, *A Data Driven Koopman–Schur Decomposition for Computational
+  Analysis of Nonlinear Dynamics*, arXiv:2312.15837 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -282,26 +287,26 @@ private lemma listBlockIndex_append_right : ∀ (L₁ L₂ : List ℕ) (x : ℕ)
 
 /-- Assigns each index `i : Fin n` to the unique block `b < spec.sizes.length` containing `i`. -/
 def blockIndex {n : ℕ} (spec : SchurBlockPartition n) (i : Fin n) : ℕ :=
-  listBlockIndex spec.sizes i.1
+  listBlockIndex spec.sizes i.val
 
 /-- The block index of any `i : Fin n` is strictly less than `spec.sizes.length`. -/
 theorem blockIndex_lt_length {n : ℕ} (spec : SchurBlockPartition n) (i : Fin n) :
     spec.blockIndex i < spec.sizes.length :=
-  (listBlockIndex_spec spec.sizes i.1).1 (spec.sizes_sum.symm ▸ i.2)
+  (listBlockIndex_spec spec.sizes i.val).1 (spec.sizes_sum.symm ▸ i.isLt)
 
 /-- Lower boundary inequality `spec.prefixSum (spec.blockIndex i) ≤ i.1`. -/
 theorem prefixSum_blockIndex_le {n : ℕ} (spec : SchurBlockPartition n) (i : Fin n) :
-    spec.prefixSum (spec.blockIndex i) ≤ i.1 := (listBlockIndex_spec spec.sizes i.1).2.1
+    spec.prefixSum (spec.blockIndex i) ≤ i.val := (listBlockIndex_spec spec.sizes i.val).2.1
 
 /-- Upper boundary inequality `i.1 < spec.prefixSum (spec.blockIndex i + 1)`. -/
 theorem lt_prefixSum_blockIndex_succ {n : ℕ} (spec : SchurBlockPartition n) (i : Fin n) :
-    i.1 < spec.prefixSum (spec.blockIndex i + 1) :=
-  (listBlockIndex_spec spec.sizes i.1).2.2 (spec.sizes_sum.symm ▸ i.2)
+    i.val < spec.prefixSum (spec.blockIndex i + 1) :=
+  (listBlockIndex_spec spec.sizes i.val).2.2 (spec.sizes_sum.symm ▸ i.isLt)
 
 /-- `spec.blockIndex i = b` iff `i.1` lies in `[spec.prefixSum b, spec.prefixSum (b + 1))`. -/
 theorem blockIndex_eq_iff {n : ℕ} (spec : SchurBlockPartition n) {i : Fin n} {b : ℕ}
     (_hb : b < spec.sizes.length) :
-    spec.blockIndex i = b ↔ spec.prefixSum b ≤ i.1 ∧ i.1 < spec.prefixSum (b + 1) := by
+    spec.blockIndex i = b ↔ spec.prefixSum b ≤ i.val ∧ i.val < spec.prefixSum (b + 1) := by
   refine ⟨fun h ↦ h ▸ ⟨spec.prefixSum_blockIndex_le i, spec.lt_prefixSum_blockIndex_succ i⟩,
     fun ⟨hlo, hhi⟩ ↦ ?_⟩
   by_contra hne; rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -316,7 +321,7 @@ theorem blockIndex_mono {n : ℕ} (spec : SchurBlockPartition n) : Monotone spec
 
 /-- `spec.blockIndex i < k` iff `i.1 < spec.prefixSum k`. -/
 theorem blockIndex_lt_iff_prefixSum {n : ℕ} (spec : SchurBlockPartition n) (i : Fin n) (k : ℕ) :
-    spec.blockIndex i < k ↔ i.1 < spec.prefixSum k := by
+    spec.blockIndex i < k ↔ i.val < spec.prefixSum k := by
   refine ⟨fun hik ↦ lt_of_lt_of_le (spec.lt_prefixSum_blockIndex_succ i) (spec.prefixSum_mono hik),
     fun hik ↦ ?_⟩
   by_contra hge
@@ -325,11 +330,11 @@ theorem blockIndex_lt_iff_prefixSum {n : ℕ} (spec : SchurBlockPartition n) (i 
 
 /-- `k ≤ spec.blockIndex i` iff `spec.prefixSum k ≤ i.1`. -/
 theorem le_blockIndex_iff_prefixSum {n : ℕ} (spec : SchurBlockPartition n) (i : Fin n) (k : ℕ) :
-    k ≤ spec.blockIndex i ↔ spec.prefixSum k ≤ i.1 := by
+    k ≤ spec.blockIndex i ↔ spec.prefixSum k ≤ i.val := by
   rw [← not_lt, spec.blockIndex_lt_iff_prefixSum, not_lt]
 
 @[simp, grind =] theorem blockIndex_replicateOne {n : ℕ} (i : Fin n) :
-    (replicateOne n).blockIndex i = i.1 := listBlockIndex_replicate_one n i.1 i.2
+    (replicateOne n).blockIndex i = i.val := listBlockIndex_replicate_one n i.val i.isLt
 
 @[simp, grind =] theorem blockIndex_singleTwo (i : Fin 2) : singleTwo.blockIndex i = 0 := by
   fin_cases i <;> rfl
@@ -341,46 +346,48 @@ theorem le_blockIndex_iff_prefixSum {n : ℕ} (spec : SchurBlockPartition n) (i 
     (i : Fin (spec.prefixSum k)) :
     (spec.take k).blockIndex i = spec.blockIndex (Fin.castLE (spec.prefixSum_le k) i) := by
   by_cases hk : k ≤ spec.sizes.length
-  · change listBlockIndex (spec.sizes.take k) i.1 = listBlockIndex spec.sizes i.1
+  · change listBlockIndex (spec.sizes.take k) i.val = listBlockIndex spec.sizes i.val
     conv_rhs => rw [← List.take_append_drop k spec.sizes]
-    exact (listBlockIndex_append_left (spec.sizes.take k) (spec.sizes.drop k) i.1 i.2).symm
-  · change listBlockIndex (spec.sizes.take k) i.1 = listBlockIndex spec.sizes i.1
+    exact (listBlockIndex_append_left (spec.sizes.take k) (spec.sizes.drop k) i.val i.isLt).symm
+  · change listBlockIndex (spec.sizes.take k) i.val = listBlockIndex spec.sizes i.val
     rw [List.take_of_length_le (by omega)]
 
 /-- Block index of a left-summand index in `spec₁.append spec₂ h`. -/
 theorem blockIndex_append_left {k r n : ℕ} (spec₁ : SchurBlockPartition k)
     (spec₂ : SchurBlockPartition r)
     (h : k + r = n) (i : Fin k) :
-    (spec₁.append spec₂ h).blockIndex ⟨i.1, lt_of_lt_of_le i.2 (by omega)⟩ = spec₁.blockIndex i :=
-  listBlockIndex_append_left spec₁.sizes spec₂.sizes i.1 (spec₁.sizes_sum.symm ▸ i.2)
+    (spec₁.append spec₂ h).blockIndex ⟨i.val, lt_of_lt_of_le i.isLt (by omega)⟩ =
+        spec₁.blockIndex i :=
+  listBlockIndex_append_left spec₁.sizes spec₂.sizes i.val (spec₁.sizes_sum.symm ▸ i.isLt)
 
 /-- Block index of a right-summand index in `spec₁.append spec₂ h`. -/
 theorem blockIndex_append_right {k r n : ℕ} (spec₁ : SchurBlockPartition k)
     (spec₂ : SchurBlockPartition r)
     (h : k + r = n) (j : Fin r) :
-    (spec₁.append spec₂ h).blockIndex ⟨k + j.1, by omega⟩ =
+    (spec₁.append spec₂ h).blockIndex ⟨k + j.val, by omega⟩ =
       spec₁.sizes.length + spec₂.blockIndex j := by
-  change listBlockIndex (spec₁.sizes ++ spec₂.sizes) (k + j.1) =
-    spec₁.sizes.length + listBlockIndex spec₂.sizes j.1
-  rw [listBlockIndex_append_right spec₁.sizes spec₂.sizes (k + j.1)
-    (spec₁.sizes_sum.symm ▸ Nat.le_add_right k j.1), spec₁.sizes_sum, Nat.add_sub_cancel_left]
+  change listBlockIndex (spec₁.sizes ++ spec₂.sizes) (k + j.val) =
+    spec₁.sizes.length + listBlockIndex spec₂.sizes j.val
+  rw [listBlockIndex_append_right spec₁.sizes spec₂.sizes (k + j.val)
+    (spec₁.sizes_sum.symm ▸ Nat.le_add_right k j.val), spec₁.sizes_sum, Nat.add_sub_cancel_left]
 
 /-- Principal diagonal block submatrix of `T` corresponding to block `b`. -/
 def blockSubmatrix {n : ℕ} (spec : SchurBlockPartition n) (T : Matrix (Fin n) (Fin n) ℝ)
-    (b : Fin spec.sizes.length) : Matrix (Fin spec.sizes[b.1]) (Fin spec.sizes[b.1]) ℝ :=
+    (b : Fin spec.sizes.length) : Matrix (Fin spec.sizes[b.val]) (Fin spec.sizes[b.val]) ℝ :=
   T.submatrix
-    (fun j : Fin spec.sizes[b.1] ↦ ⟨spec.prefixSum b.1 + j.1,
-      lt_of_lt_of_le (Nat.add_lt_add_left j.2 _) (spec.prefixSum_add_getElem_le b.2)⟩)
-    (fun j : Fin spec.sizes[b.1] ↦ ⟨spec.prefixSum b.1 + j.1,
-      lt_of_lt_of_le (Nat.add_lt_add_left j.2 _) (spec.prefixSum_add_getElem_le b.2)⟩)
+    (fun j : Fin spec.sizes[b.val] ↦ ⟨spec.prefixSum b.val + j.val,
+      lt_of_lt_of_le (Nat.add_lt_add_left j.isLt _) (spec.prefixSum_add_getElem_le b.isLt)⟩)
+    (fun j : Fin spec.sizes[b.val] ↦ ⟨spec.prefixSum b.val + j.val,
+      lt_of_lt_of_le (Nat.add_lt_add_left j.isLt _) (spec.prefixSum_add_getElem_le b.isLt)⟩)
 
 @[simp, grind =] theorem blockSubmatrix_apply {n : ℕ} (spec : SchurBlockPartition n)
-    (T : Matrix (Fin n) (Fin n) ℝ) (b : Fin spec.sizes.length) (i j : Fin spec.sizes[b.1]) :
+    (T : Matrix (Fin n) (Fin n) ℝ) (b : Fin spec.sizes.length) (i j : Fin spec.sizes[b.val]) :
     spec.blockSubmatrix T b i j =
-      T ⟨spec.prefixSum b.1 + i.1,
-          lt_of_lt_of_le (Nat.add_lt_add_left i.2 _) (spec.prefixSum_add_getElem_le b.2)⟩
-        ⟨spec.prefixSum b.1 + j.1,
-          lt_of_lt_of_le (Nat.add_lt_add_left j.2 _) (spec.prefixSum_add_getElem_le b.2)⟩ := by
+      T ⟨spec.prefixSum b.val + i.val,
+          lt_of_lt_of_le (Nat.add_lt_add_left i.isLt _) (spec.prefixSum_add_getElem_le b.isLt)⟩
+        ⟨spec.prefixSum b.val + j.val,
+          lt_of_lt_of_le (Nat.add_lt_add_left j.isLt _)
+              (spec.prefixSum_add_getElem_le b.isLt)⟩ := by
   rfl
 
 end SchurBlockPartition
@@ -433,7 +440,7 @@ theorem IsQuasiUpperTriangular.blockTriangular {n : ℕ} {T : Matrix (Fin n) (Fi
 theorem IsQuasiUpperTriangular.block_discr_neg {n : ℕ} {T : Matrix (Fin n) (Fin n) ℝ}
     {spec : SchurBlockPartition n} (hT : T.IsQuasiUpperTriangular spec) {b : ℕ}
     (hb : b < spec.sizes.length) (hs : spec.sizes[b] = 2) {p₀ p₁ : Fin n}
-    (hp₀ : p₀.1 = spec.prefixSum b) (hp₁ : p₁.1 = spec.prefixSum b + 1) :
+    (hp₀ : p₀.val = spec.prefixSum b) (hp₁ : p₁.val = spec.prefixSum b + 1) :
     (T p₀ p₀ - T p₁ p₁) ^ 2 + 4 * T p₀ p₁ * T p₁ p₀ < 0 := by
   have hp : spec.prefixSum b + 2 ≤ n := hs ▸ spec.prefixSum_add_getElem_le hb
   rw [show p₀ = ⟨spec.prefixSum b, Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (by norm_num)) hp⟩
@@ -445,7 +452,7 @@ theorem IsQuasiUpperTriangular.block_discr_neg {n : ℕ} {T : Matrix (Fin n) (Fi
 /-- Every entry strictly below a block boundary `p = spec.prefixSum k` vanishes. -/
 theorem IsQuasiUpperTriangular.eq_zero_of_lt_prefixSum {n : ℕ} {T : Matrix (Fin n) (Fin n) ℝ}
     {spec : SchurBlockPartition n} (hT : T.IsQuasiUpperTriangular spec) {k : ℕ} {i j : Fin n}
-    (hj : j.1 < spec.prefixSum k) (hi : spec.prefixSum k ≤ i.1) : T i j = 0 :=
+    (hj : j.val < spec.prefixSum k) (hi : spec.prefixSum k ≤ i.val) : T i j = 0 :=
   hT.blockTriangular (lt_of_lt_of_le ((spec.blockIndex_lt_iff_prefixSum j k).mpr hj)
     ((spec.le_blockIndex_iff_prefixSum i k).mpr hi))
 
@@ -465,7 +472,7 @@ theorem isQuasiUpperTriangular_replicateOne_iff {n : ℕ} (T : Matrix (Fin n) (F
 /-- The zero matrix is quasi-upper-triangular for `SchurBlockPartition.replicateOne n`. -/
 theorem isQuasiUpperTriangular_zero (n : ℕ) :
     (0 : Matrix (Fin n) (Fin n) ℝ).IsQuasiUpperTriangular (SchurBlockPartition.replicateOne n) := by
-  rw [isQuasiUpperTriangular_replicateOne_iff]; exact blockTriangular_zero
+  rw [isQuasiUpperTriangular_replicateOne_iff]; exact BlockTriangular.zero
 
 /-- The identity matrix is quasi-upper-triangular for `SchurBlockPartition.replicateOne n`. -/
 theorem isQuasiUpperTriangular_one (n : ℕ) :
@@ -521,22 +528,22 @@ theorem IsQuasiUpperTriangular.take {n : ℕ} {T : Matrix (Fin n) (Fin n) ℝ}
 /-- Block upper-triangular assembly for `spec₁.append spec₂ h`. -/
 theorem IsQuasiUpperTriangular.append {k r n : ℕ} (h : k + r = n)
     {A : Matrix (Fin n) (Fin n) ℝ} {spec₁ : SchurBlockPartition k} {spec₂ : SchurBlockPartition r}
-    (h21 : ∀ (i : Fin r) (j : Fin k), A ⟨k + i.1, by omega⟩ ⟨j.1, by omega⟩ = 0)
-    (h11 : (A.submatrix (fun i : Fin k ↦ ⟨i.1, by omega⟩)
-      (fun j : Fin k ↦ ⟨j.1, by omega⟩)).IsQuasiUpperTriangular spec₁)
-    (h22 : (A.submatrix (fun i : Fin r ↦ ⟨k + i.1, by omega⟩)
-      (fun j : Fin r ↦ ⟨k + j.1, by omega⟩)).IsQuasiUpperTriangular spec₂) :
+    (h21 : ∀ (i : Fin r) (j : Fin k), A ⟨k + i.val, by omega⟩ ⟨j.val, by omega⟩ = 0)
+    (h11 : (A.submatrix (fun i : Fin k ↦ ⟨i.val, by omega⟩)
+      (fun j : Fin k ↦ ⟨j.val, by omega⟩)).IsQuasiUpperTriangular spec₁)
+    (h22 : (A.submatrix (fun i : Fin r ↦ ⟨k + i.val, by omega⟩)
+      (fun j : Fin r ↦ ⟨k + j.val, by omega⟩)).IsQuasiUpperTriangular spec₂) :
     A.IsQuasiUpperTriangular (spec₁.append spec₂ h) := by
-  have h_right (x : Fin n) (hx : k ≤ x.1) : (spec₁.append spec₂ h).blockIndex x =
-      spec₁.sizes.length + spec₂.blockIndex ⟨x.1 - k, by omega⟩ := by
-    convert spec₁.blockIndex_append_right spec₂ h ⟨x.1 - k, by omega⟩ using 2; ext; simp; omega
+  have h_right (x : Fin n) (hx : k ≤ x.val) : (spec₁.append spec₂ h).blockIndex x =
+      spec₁.sizes.length + spec₂.blockIndex ⟨x.val - k, by omega⟩ := by
+    convert spec₁.blockIndex_append_right spec₂ h ⟨x.val - k, by omega⟩ using 2; ext; simp; omega
   refine ⟨fun i j hij ↦ ?_, fun b hb hs ↦ ?_⟩
-  · by_cases hi : i.1 < k <;> by_cases hj : j.1 < k
-    · rw [spec₁.blockIndex_append_left spec₂ h ⟨i.1, hi⟩,
-        spec₁.blockIndex_append_left spec₂ h ⟨j.1, hj⟩] at hij; exact h11.blockTriangular hij
-    · rw [spec₁.blockIndex_append_left spec₂ h ⟨i.1, hi⟩, h_right j (Nat.le_of_not_lt hj)] at hij
-      have := spec₁.blockIndex_lt_length ⟨i.1, hi⟩; omega
-    · convert h21 ⟨i.1 - k, by omega⟩ ⟨j.1, hj⟩ using 2; ext; simp; omega
+  · by_cases hi : i.val < k <;> by_cases hj : j.val < k
+    · rw [spec₁.blockIndex_append_left spec₂ h ⟨i.val, hi⟩,
+        spec₁.blockIndex_append_left spec₂ h ⟨j.val, hj⟩] at hij; exact h11.blockTriangular hij
+    · rw [spec₁.blockIndex_append_left spec₂ h ⟨i.val, hi⟩, h_right j (Nat.le_of_not_lt hj)] at hij
+      have := spec₁.blockIndex_lt_length ⟨i.val, hi⟩; omega
+    · convert h21 ⟨i.val - k, by omega⟩ ⟨j.val, hj⟩ using 2; ext; simp; omega
     · rw [h_right i (Nat.le_of_not_lt hi), h_right j (Nat.le_of_not_lt hj)] at hij
       simpa [submatrix_apply, Nat.add_sub_of_le (Nat.le_of_not_lt hi),
         Nat.add_sub_of_le (Nat.le_of_not_lt hj)] using
@@ -561,9 +568,9 @@ theorem IsQuasiUpperTriangular.append {k r n : ℕ} (h : k + r = n)
 
 /-- Prepending a `1 × 1` block preserves quasi-upper-triangularity. -/
 theorem IsQuasiUpperTriangular.consOne {d : ℕ} {A : Matrix (Fin (1 + d)) (Fin (1 + d)) ℝ}
-    {spec : SchurBlockPartition d} (h21 : ∀ i : Fin d, A ⟨1 + i.1, by omega⟩ 0 = 0)
-    (h22 : (A.submatrix (fun i : Fin d ↦ ⟨1 + i.1, by omega⟩)
-      (fun j : Fin d ↦ ⟨1 + j.1, by omega⟩)).IsQuasiUpperTriangular spec) :
+    {spec : SchurBlockPartition d} (h21 : ∀ i : Fin d, A ⟨1 + i.val, by omega⟩ 0 = 0)
+    (h22 : (A.submatrix (fun i : Fin d ↦ ⟨1 + i.val, by omega⟩)
+      (fun j : Fin d ↦ ⟨1 + j.val, by omega⟩)).IsQuasiUpperTriangular spec) :
     A.IsQuasiUpperTriangular spec.consOne := by
   rw [show spec.consOne = (SchurBlockPartition.replicateOne 1).append spec rfl from by
     ext : 1; simp]
@@ -573,11 +580,11 @@ theorem IsQuasiUpperTriangular.consOne {d : ℕ} {A : Matrix (Fin (1 + d)) (Fin 
 /-- Prepending a `2 × 2` negative-discriminant block preserves quasi-upper-triangularity. -/
 theorem IsQuasiUpperTriangular.consTwo {d : ℕ} {A : Matrix (Fin (2 + d)) (Fin (2 + d)) ℝ}
     {spec : SchurBlockPartition d}
-    (h21 : ∀ (i : Fin d) (j : Fin 2), A ⟨2 + i.1, by omega⟩ ⟨j.1, by omega⟩ = 0)
+    (h21 : ∀ (i : Fin d) (j : Fin 2), A ⟨2 + i.val, by omega⟩ ⟨j.val, by omega⟩ = 0)
     (hdiscr : (A ⟨0, by omega⟩ ⟨0, by omega⟩ - A ⟨1, by omega⟩ ⟨1, by omega⟩) ^ 2 +
       4 * A ⟨0, by omega⟩ ⟨1, by omega⟩ * A ⟨1, by omega⟩ ⟨0, by omega⟩ < 0)
-    (h22 : (A.submatrix (fun i : Fin d ↦ ⟨2 + i.1, by omega⟩)
-      (fun j : Fin d ↦ ⟨2 + j.1, by omega⟩)).IsQuasiUpperTriangular spec) :
+    (h22 : (A.submatrix (fun i : Fin d ↦ ⟨2 + i.val, by omega⟩)
+      (fun j : Fin d ↦ ⟨2 + j.val, by omega⟩)).IsQuasiUpperTriangular spec) :
     A.IsQuasiUpperTriangular spec.consTwo := by
   rw [show spec.consTwo = SchurBlockPartition.singleTwo.append spec rfl from by ext : 1; simp]
   exact IsQuasiUpperTriangular.append rfl h21
@@ -617,10 +624,10 @@ theorem mul_submatrix_castLE_eq_of_isQuasiUpperTriangular {n : ℕ}
   have hvanish : ∀ l ∈ (Finset.univ : Finset (Fin n)),
       l ∉ Finset.univ.image (Fin.castLE hpn) → Q i l * T l (Fin.castLE hpn j) = 0 := by
     intro l _ hl
-    have hlp : p ≤ l.1 := by
+    have hlp : p ≤ l.val := by
       by_contra hlt
-      exact hl (Finset.mem_image.mpr ⟨⟨l.1, not_le.mp hlt⟩, Finset.mem_univ _, by ext; rfl⟩)
-    rw [hT.eq_zero_of_lt_prefixSum j.2 hlp, mul_zero]
+      exact hl (Finset.mem_image.mpr ⟨⟨l.val, not_le.mp hlt⟩, Finset.mem_univ _, by ext; rfl⟩)
+    rw [hT.eq_zero_of_lt_prefixSum j.isLt hlp, mul_zero]
   rw [← Finset.sum_subset (Finset.subset_univ _) hvanish,
     Finset.sum_image fun _ _ _ _ heq ↦ Fin.castLE_injective hpn heq]; simp
 
@@ -649,13 +656,13 @@ theorem IsQuasiUpperTriangular.charpoly_submatrix_take_dvd {n : ℕ} {T : Matrix
     finSumFinEquiv.trans (finCongr (Nat.add_sub_cancel' hpn))
   have he_inl (i : Fin p) : e (Sum.inl i) = Fin.castLE hpn i := by
     ext; simp [e, finSumFinEquiv_apply_left]
-  have he_inr (j : Fin (n - p)) : e (Sum.inr j) = ⟨p + j.1, Nat.add_lt_of_lt_sub' j.2⟩ := by
+  have he_inr (j : Fin (n - p)) : e (Sum.inr j) = ⟨p + j.val, Nat.add_lt_of_lt_sub' j.isLt⟩ := by
     ext; simp [e, finSumFinEquiv_apply_right]
   let B := reindex e.symm e.symm T
   have h21 : B.toBlocks₂₁ = 0 := by
     ext i j; simp only [B, toBlocks₂₁, reindex_apply, Equiv.symm_symm, submatrix_apply, of_apply,
       Matrix.zero_apply, he_inl, he_inr]
-    exact hT.eq_zero_of_lt_prefixSum j.2 (Nat.le_add_right p i.1)
+    exact hT.eq_zero_of_lt_prefixSum j.isLt (Nat.le_add_right p i.val)
   have h11 : B.toBlocks₁₁ = T.submatrix (Fin.castLE hpn) (Fin.castLE hpn) := by
     ext i j; simp [B, toBlocks₁₁, he_inl]
   have hB_char : B.charpoly = B.toBlocks₁₁.charpoly * B.toBlocks₂₂.charpoly := by
@@ -693,13 +700,13 @@ theorem irreducible_charpoly_fin_two_of_discr_neg (B : Matrix (Fin 2) (Fin 2) �
 /-- Explicit formula for the characteristic polynomial of a size-`1` diagonal block. -/
 theorem IsQuasiUpperTriangular.charpoly_blockSubmatrix_of_eq_one {n : ℕ}
     {T : Matrix (Fin n) (Fin n) ℝ} {spec : SchurBlockPartition n}
-    (b : Fin spec.sizes.length) (hs : spec.sizes[b.1] = 1) :
+    (b : Fin spec.sizes.length) (hs : spec.sizes[b.val] = 1) :
     (spec.blockSubmatrix T b).charpoly =
-      X - C (T ⟨spec.prefixSum b.1,
-        lt_of_lt_of_le (by omega) (spec.prefixSum_add_getElem_le b.2)⟩
-        ⟨spec.prefixSum b.1,
-          lt_of_lt_of_le (by omega) (spec.prefixSum_add_getElem_le b.2)⟩) := by
-  let e : Fin spec.sizes[b.1] ≃ Fin 1 := finCongr hs
+      X - C (T ⟨spec.prefixSum b.val,
+        lt_of_lt_of_le (by omega) (spec.prefixSum_add_getElem_le b.isLt)⟩
+        ⟨spec.prefixSum b.val,
+          lt_of_lt_of_le (by omega) (spec.prefixSum_add_getElem_le b.isLt)⟩) := by
+  let e : Fin spec.sizes[b.val] ≃ Fin 1 := finCongr hs
   have hB : (reindex e e (spec.blockSubmatrix T b)).IsUpperTriangular := fun i j hij ↦ by
     obtain rfl : i = 0 := Fin.eq_zero i; obtain rfl : j = 0 := Fin.eq_zero j
     exact absurd hij (lt_irrefl _)
@@ -709,13 +716,13 @@ theorem IsQuasiUpperTriangular.charpoly_blockSubmatrix_of_eq_one {n : ℕ}
 /-- Explicit formula for the characteristic polynomial of a size-`2` diagonal block. -/
 theorem IsQuasiUpperTriangular.charpoly_blockSubmatrix_of_eq_two {n : ℕ}
     {T : Matrix (Fin n) (Fin n) ℝ} {spec : SchurBlockPartition n}
-    (b : Fin spec.sizes.length) (hs : spec.sizes[b.1] = 2) :
-    have hp : spec.prefixSum b.1 + 2 ≤ n := hs ▸ spec.prefixSum_add_getElem_le b.2
-    let p₀ : Fin n := ⟨spec.prefixSum b.1, by omega⟩
-    let p₁ : Fin n := ⟨spec.prefixSum b.1 + 1, by omega⟩
+    (b : Fin spec.sizes.length) (hs : spec.sizes[b.val] = 2) :
+    have hp : spec.prefixSum b.val + 2 ≤ n := hs ▸ spec.prefixSum_add_getElem_le b.isLt
+    let p₀ : Fin n := ⟨spec.prefixSum b.val, by omega⟩
+    let p₁ : Fin n := ⟨spec.prefixSum b.val + 1, by omega⟩
     (spec.blockSubmatrix T b).charpoly =
       X ^ 2 - C (T p₀ p₀ + T p₁ p₁) * X + C (T p₀ p₀ * T p₁ p₁ - T p₀ p₁ * T p₁ p₀) := by
-  let e : Fin spec.sizes[b.1] ≃ Fin 2 := finCongr hs
+  let e : Fin spec.sizes[b.val] ≃ Fin 2 := finCongr hs
   rw [← charpoly_reindex e (spec.blockSubmatrix T b), charpoly_fin_two, trace_fin_two, det_fin_two]
   simp [e, reindex_apply]
 
@@ -724,15 +731,15 @@ theorem IsQuasiUpperTriangular.irreducible_charpoly_blockSubmatrix {n : ℕ}
     {T : Matrix (Fin n) (Fin n) ℝ} {spec : SchurBlockPartition n}
     (hT : T.IsQuasiUpperTriangular spec) (b : Fin spec.sizes.length) :
     Irreducible (spec.blockSubmatrix T b).charpoly := by
-  rcases spec.sizes_valid spec.sizes[b.1] (List.getElem_mem b.2) with hs | hs
+  rcases spec.sizes_valid spec.sizes[b.val] (List.getElem_mem b.isLt) with hs | hs
   · rw [IsQuasiUpperTriangular.charpoly_blockSubmatrix_of_eq_one b hs]
     exact Polynomial.irreducible_X_sub_C _
-  · let e : Fin spec.sizes[b.1] ≃ Fin 2 := finCongr hs
+  · let e : Fin spec.sizes[b.val] ≃ Fin 2 := finCongr hs
     rw [← charpoly_reindex e (spec.blockSubmatrix T b)]
     refine irreducible_charpoly_fin_two_of_discr_neg _ ?_
-    have hp : spec.prefixSum b.1 + 2 ≤ n := hs ▸ spec.prefixSum_add_getElem_le b.2
-    simpa [e, reindex_apply] using hT.block_discr_neg b.2 hs
-      (p₀ := ⟨spec.prefixSum b.1, by omega⟩) (p₁ := ⟨spec.prefixSum b.1 + 1, by omega⟩) rfl rfl
+    have hp : spec.prefixSum b.val + 2 ≤ n := hs ▸ spec.prefixSum_add_getElem_le b.isLt
+    simpa [e, reindex_apply] using hT.block_discr_neg b.isLt hs
+      (p₀ := ⟨spec.prefixSum b.val, by omega⟩) (p₁ := ⟨spec.prefixSum b.val + 1, by omega⟩) rfl rfl
 
 private lemma charpoly_eq_prod_blockSubmatrix_aux :
     ∀ (m n : ℕ) (spec : SchurBlockPartition n) (T : Matrix (Fin n) (Fin n) ℝ),
@@ -752,9 +759,9 @@ private lemma charpoly_eq_prod_blockSubmatrix_aux :
     have hsr : s + rest_list.sum = n := by rw [← spec.sizes_sum, hcons, List.sum_cons]
     have hspec_eq : spec = spec_s.append spec_r hsr := by ext : 1; simp [spec_s, spec_r, hcons]
     let e : Fin s ⊕ Fin rest_list.sum ≃ Fin n := finSumFinEquiv.trans (finCongr hsr)
-    have he_inl (i : Fin s) : e (Sum.inl i) = ⟨i.1, by omega⟩ := by
+    have he_inl (i : Fin s) : e (Sum.inl i) = ⟨i.val, by omega⟩ := by
       ext; simp [e, finSumFinEquiv_apply_left]
-    have he_inr (j : Fin rest_list.sum) : e (Sum.inr j) = ⟨s + j.1, by omega⟩ := by
+    have he_inr (j : Fin rest_list.sum) : e (Sum.inr j) = ⟨s + j.val, by omega⟩ := by
       ext; simp [e, finSumFinEquiv_apply_right]
     let B := reindex e.symm e.symm T
     have h21 : B.toBlocks₂₁ = 0 := by
@@ -776,23 +783,23 @@ private lemma charpoly_eq_prod_blockSubmatrix_aux :
     rw [← charpoly_reindex e.symm T, hB_char, ih]
     let eFin : Fin (spec_r.sizes.length + 1) ≃ Fin spec.sizes.length := finCongr (by rw [hm_r, hm])
     rw [← eFin.prod_comp, Fin.prod_univ_succ]; congr 1
-    · have h0 : (eFin 0).1 = 0 := rfl
-      have hs0 : s = spec.sizes[(eFin 0).1] := by
-        have hopt : (spec.sizes)[(eFin 0).1]? = some s := by rw [h0, hcons]; rfl
-        rw [List.getElem?_eq_getElem (eFin 0).2] at hopt; exact (Option.some.inj hopt).symm
+    · have h0 : (eFin 0).val = 0 := rfl
+      have hs0 : s = spec.sizes[(eFin 0).val] := by
+        have hopt : (spec.sizes)[(eFin 0).val]? = some s := by rw [h0, hcons]; rfl
+        rw [List.getElem?_eq_getElem (eFin 0).isLt] at hopt; exact (Option.some.inj hopt).symm
       rw [← charpoly_reindex (finCongr hs0) B.toBlocks₁₁]; congr 1; ext i j
       simp only [B, toBlocks₁₁, reindex_apply, Equiv.symm_symm, submatrix_apply, of_apply, he_inl,
         SchurBlockPartition.blockSubmatrix_apply, h0, SchurBlockPartition.prefixSum_zero, zero_add]
       exact congrArg₂ T (Fin.ext rfl) (Fin.ext rfl)
     · refine Finset.prod_congr rfl fun b _ ↦ ?_
-      have hb_eq : (eFin b.succ).1 = b.1 + 1 := by simp [eFin]
-      have hpref : spec.prefixSum (eFin b.succ).1 = s + spec_r.prefixSum b.1 := by
-        rw [hb_eq, Nat.add_comm b.1 1, hspec_eq, show (1 : ℕ) = spec_s.sizes.length from rfl,
-          spec_s.prefixSum_append_right spec_r hsr b.1]
-      have hs_eq : spec.sizes[(eFin b.succ).1] = spec_r.sizes[b.1] := by
-        have hopt : (spec.sizes)[(eFin b.succ).1]? = (spec_r.sizes)[b.1]? := by
+      have hb_eq : (eFin b.succ).val = b.val + 1 := by simp [eFin]
+      have hpref : spec.prefixSum (eFin b.succ).val = s + spec_r.prefixSum b.val := by
+        rw [hb_eq, Nat.add_comm b.val 1, hspec_eq, show (1 : ℕ) = spec_s.sizes.length from rfl,
+          spec_s.prefixSum_append_right spec_r hsr b.val]
+      have hs_eq : spec.sizes[(eFin b.succ).val] = spec_r.sizes[b.val] := by
+        have hopt : (spec.sizes)[(eFin b.succ).val]? = (spec_r.sizes)[b.val]? := by
           rw [hb_eq, hcons]; rfl
-        rw [List.getElem?_eq_getElem (eFin b.succ).2, List.getElem?_eq_getElem b.2] at hopt
+        rw [List.getElem?_eq_getElem (eFin b.succ).isLt, List.getElem?_eq_getElem b.isLt] at hopt
         exact Option.some.inj hopt
       rw [← charpoly_reindex (finCongr hs_eq.symm) (spec_r.blockSubmatrix B.toBlocks₂₂ b)]
       congr 1; ext i j
@@ -956,7 +963,7 @@ private lemma exists_orthogonal_peel_two {r : ℕ} (M : Matrix (Fin (2 + r)) (Fi
     (hMu : M *ᵥ u = α • u - β • v) (hMv : M *ᵥ v = β • u + α • v) :
     ∃ Q₁ ∈ orthogonalGroup (Fin (2 + r)) ℝ,
       let B := Q₁ᵀ * M * Q₁
-      (∀ (i : Fin r) (j : Fin 2), B ⟨2 + i.1, by omega⟩ ⟨j.1, by omega⟩ = 0) ∧
+      (∀ (i : Fin r) (j : Fin 2), B ⟨2 + i.val, by omega⟩ ⟨j.val, by omega⟩ = 0) ∧
       (B ⟨0, by omega⟩ ⟨0, by omega⟩ - B ⟨1, by omega⟩ ⟨1, by omega⟩) ^ 2 +
         4 * B ⟨0, by omega⟩ ⟨1, by omega⟩ * B ⟨1, by omega⟩ ⟨0, by omega⟩ < 0 := by
   let eu : EuclideanSpace ℝ (Fin (2 + r)) := WithLp.toLp 2 u
@@ -1019,7 +1026,7 @@ private lemma exists_orthogonal_peel_two {r : ℕ} (M : Matrix (Fin (2 + r)) (Fi
     conv_lhs => rw [h, heu_span, hev_span]
     module
   refine ⟨orthBasisMatrix b, hQ₁, fun i j ↦ ?_, ?_⟩
-  · let rowIdx : Fin (2 + r) := ⟨2 + i.1, by omega⟩
+  · let rowIdx : Fin (2 + r) := ⟨2 + i.val, by omega⟩
     have hx0 : ⟪b rowIdx, b idx0⟫_ℝ = 0 := b.orthonormal.2 (by simp [rowIdx, idx0, Fin.ext_iff])
     have hx1 : ⟪b rowIdx, b idx1⟫_ℝ = 0 :=
       b.orthonormal.2 (by simp [rowIdx, idx1, Fin.ext_iff]; omega)
@@ -1040,14 +1047,14 @@ private lemma exists_orthogonal_peel_two {r : ℕ} (M : Matrix (Fin (2 + r)) (Fi
         real_inner_smul_right, hxv, hxq0]; ring
   · let B₁₁ : Matrix (Fin 2) (Fin 2) ℝ :=
       ((orthBasisMatrix b)ᵀ * M * orthBasisMatrix b).submatrix
-        (fun j : Fin 2 ↦ ⟨j.1, by omega⟩) (fun j : Fin 2 ↦ ⟨j.1, by omega⟩)
+        (fun j : Fin 2 ↦ ⟨j.val, by omega⟩) (fun j : Fin 2 ↦ ⟨j.val, by omega⟩)
     have h00 : ⟪b idx0, b idx0⟫_ℝ = 1 := by simp
     have h11 : ⟪b idx1, b idx1⟫_ℝ = 1 := by simp
     have hcoord (y : EuclideanSpace ℝ (Fin (2 + r))) (x : Fin 2 → ℝ)
         (hy : y = x 0 • b idx0 + x 1 • b idx1) (a c : ℝ)
         (hMy : M.toEuclideanLin y = a • b idx0 + c • b idx1) :
         (B₁₁ *ᵥ x) 0 = a ∧ (B₁₁ *ᵥ x) 1 = c := by
-      have hm (k' : Fin (2 + r)) (k : Fin 2) (hk : k' = ⟨k.1, by omega⟩) :
+      have hm (k' : Fin (2 + r)) (k : Fin 2) (hk : k' = ⟨k.val, by omega⟩) :
           (B₁₁ *ᵥ x) k = ⟪b k', M.toEuclideanLin y⟫_ℝ := by
         have h0 : B₁₁ k 0 = ⟪b k', M.toEuclideanLin (b idx0)⟫_ℝ := by
           simpa [B₁₁, hk, idx0] using hB_inner k' idx0
@@ -1099,12 +1106,13 @@ private lemma peel_step {k r n : ℕ} (hkr : k + r = n) {M : Matrix (Fin n) (Fin
     {Q₂ : Matrix (Fin r) (Fin r) ℝ} (hQ₂ : Q₂ ∈ orthogonalGroup (Fin r) ℝ)
     (h21 : ∀ (i : Fin r) (j : Fin k),
       (Q₁'ᵀ * reindex (finCongr hkr).symm (finCongr hkr).symm M * Q₁')
-        ⟨k + i.1, by omega⟩ ⟨j.1, by omega⟩ = 0)
+        ⟨k + i.val, by omega⟩ ⟨j.val, by omega⟩ = 0)
     (h11 : ((Q₁'ᵀ * reindex (finCongr hkr).symm (finCongr hkr).symm M * Q₁').submatrix
-      (fun i : Fin k ↦ ⟨i.1, by omega⟩) (fun j : Fin k ↦ ⟨j.1, by omega⟩)).IsQuasiUpperTriangular
+      (fun i : Fin k ↦ ⟨i.val, by omega⟩)
+          (fun j : Fin k ↦ ⟨j.val, by omega⟩)).IsQuasiUpperTriangular
       spec₁)
     (h22 : (Q₂ᵀ * (Q₁'ᵀ * reindex (finCongr hkr).symm (finCongr hkr).symm M * Q₁').submatrix
-      (fun i : Fin r ↦ ⟨k + i.1, by omega⟩) (fun j : Fin r ↦ ⟨k + j.1, by omega⟩) *
+      (fun i : Fin r ↦ ⟨k + i.val, by omega⟩) (fun j : Fin r ↦ ⟨k + j.val, by omega⟩) *
       Q₂).IsQuasiUpperTriangular spec₂) :
     ∃ (Q : Matrix (Fin n) (Fin n) ℝ) (spec : SchurBlockPartition n),
       Q ∈ orthogonalGroup (Fin n) ℝ ∧ (Qᵀ * M * Q).IsQuasiUpperTriangular spec ∧
@@ -1112,9 +1120,9 @@ private lemma peel_step {k r n : ℕ} (hkr : k + r = n) {M : Matrix (Fin n) (Fin
   let e : Fin (k + r) ≃ Fin n := finCongr hkr
   let M' := reindex e.symm e.symm M; let B' := Q₁'ᵀ * M' * Q₁'
   let f : Fin k ⊕ Fin r ≃ Fin (k + r) := finSumFinEquiv
-  have hf_inl (i : Fin k) : f (Sum.inl i) = ⟨i.1, by omega⟩ := by
+  have hf_inl (i : Fin k) : f (Sum.inl i) = ⟨i.val, by omega⟩ := by
     ext; simp [f, finSumFinEquiv_apply_left]
-  have hf_inr (j : Fin r) : f (Sum.inr j) = ⟨k + j.1, by omega⟩ := by
+  have hf_inr (j : Fin r) : f (Sum.inr j) = ⟨k + j.val, by omega⟩ := by
     ext; simp [f, finSumFinEquiv_apply_right]
   have hQt : (blockDiagLift k Q₂)ᵀ =
       reindex f f (fromBlocks (1 : Matrix (Fin k) (Fin k) ℝ) 0 0 Q₂ᵀ) := by
@@ -1151,21 +1159,21 @@ private lemma peel_step {k r n : ℕ} (hkr : k + r = n) {M : Matrix (Fin n) (Fin
         simp only [Q', B', transpose_mul, Matrix.mul_assoc],
       hsub_mul, hsub_mul, hQt_s, hQ_s, hB_sub, fromBlocks_multiply, fromBlocks_multiply]
     simp [Matrix.mul_assoc]
-  have hf_inl_fn : f ∘ Sum.inl = fun i : Fin k ↦ ⟨i.1, by omega⟩ := _root_.funext hf_inl
-  have hf_inr_fn : f ∘ Sum.inr = fun j : Fin r ↦ ⟨k + j.1, by omega⟩ := _root_.funext hf_inr
+  have hf_inl_fn : f ∘ Sum.inl = fun i : Fin k ↦ ⟨i.val, by omega⟩ := _root_.funext hf_inl
+  have hf_inr_fn : f ∘ Sum.inr = fun j : Fin r ↦ ⟨k + j.val, by omega⟩ := _root_.funext hf_inr
   have htri' : (Q'ᵀ * M' * Q').IsQuasiUpperTriangular (spec₁.append spec₂ rfl) := by
     refine IsQuasiUpperTriangular.append rfl (fun i j ↦ ?_) ?_ ?_
     · simpa [hf_inl, hf_inr] using congrFun (congrFun hA_sub (Sum.inr i)) (Sum.inl j)
-    · have h11_eq : (Q'ᵀ * M' * Q').submatrix (fun i : Fin k ↦ ⟨i.1, by omega⟩)
-          (fun j : Fin k ↦ ⟨j.1, by omega⟩) =
-          B'.submatrix (fun i : Fin k ↦ ⟨i.1, by omega⟩) (fun j : Fin k ↦ ⟨j.1, by omega⟩) := by
+    · have h11_eq : (Q'ᵀ * M' * Q').submatrix (fun i : Fin k ↦ ⟨i.val, by omega⟩)
+          (fun j : Fin k ↦ ⟨j.val, by omega⟩) =
+          B'.submatrix (fun i : Fin k ↦ ⟨i.val, by omega⟩) (fun j : Fin k ↦ ⟨j.val, by omega⟩) := by
         rw [← hf_inl_fn]; ext i j
         simpa [hf_inl] using congrFun (congrFun hA_sub (Sum.inl i)) (Sum.inl j)
       rw [h11_eq]; exact h11
-    · have h22_eq : (Q'ᵀ * M' * Q').submatrix (fun i : Fin r ↦ ⟨k + i.1, by omega⟩)
-          (fun j : Fin r ↦ ⟨k + j.1, by omega⟩) =
-          Q₂ᵀ * B'.submatrix (fun i : Fin r ↦ ⟨k + i.1, by omega⟩)
-            (fun j : Fin r ↦ ⟨k + j.1, by omega⟩) * Q₂ := by
+    · have h22_eq : (Q'ᵀ * M' * Q').submatrix (fun i : Fin r ↦ ⟨k + i.val, by omega⟩)
+          (fun j : Fin r ↦ ⟨k + j.val, by omega⟩) =
+          Q₂ᵀ * B'.submatrix (fun i : Fin r ↦ ⟨k + i.val, by omega⟩)
+            (fun j : Fin r ↦ ⟨k + j.val, by omega⟩) * Q₂ := by
         rw [← hf_inr_fn]; ext i j
         simpa [hf_inr] using congrFun (congrFun hA_sub (Sum.inr i)) (Sum.inr j)
       rw [h22_eq]; exact h22
@@ -1218,19 +1226,19 @@ theorem exists_mem_orthogonalGroup_isQuasiUpperTriangular {n : ℕ} (M : Matrix 
             (Matrix.reindexRingEquiv ℝ e1.symm) Q₁ = _
           rw [← map_mul, ← map_mul]; rfl
         have h21' : ∀ (i : Fin d) (j : Fin 1),
-            (Q₁'ᵀ * reindex e1.symm e1.symm M * Q₁') ⟨1 + i.1, by omega⟩ ⟨j.1, by omega⟩ = 0 :=
+            (Q₁'ᵀ * reindex e1.symm e1.symm M * Q₁') ⟨1 + i.val, by omega⟩ ⟨j.val, by omega⟩ = 0 :=
           fun i j ↦ Fin.eq_zero j ▸ by
-            have h1 : e1 ⟨1 + i.1, by omega⟩ = i.succ := by ext; simp [e1]; omega
+            have h1 : e1 ⟨1 + i.val, by omega⟩ = i.succ := by ext; simp [e1]; omega
             have h0 : e1 0 = 0 := by ext; simp [e1]
             rw [hB']; simpa [reindex_apply, h1, h0] using hB_col0 i
         have h11' : ((Q₁'ᵀ * reindex e1.symm e1.symm M * Q₁').submatrix
-            (fun i : Fin 1 ↦ ⟨i.1, by omega⟩)
-            (fun j : Fin 1 ↦ ⟨j.1, by omega⟩)).IsQuasiUpperTriangular
+            (fun i : Fin 1 ↦ ⟨i.val, by omega⟩)
+            (fun j : Fin 1 ↦ ⟨j.val, by omega⟩)).IsQuasiUpperTriangular
             (SchurBlockPartition.replicateOne 1) := by
           rw [isQuasiUpperTriangular_replicateOne_iff]; exact fun _ _ hij ↦ absurd hij (by omega)
         obtain ⟨Q₂, spec₂, hQ₂, hT₂, _⟩ := ih d (Nat.lt_succ_self d)
           ((Q₁'ᵀ * reindex e1.symm e1.symm M * Q₁').submatrix
-            (fun i : Fin d ↦ ⟨1 + i.1, by omega⟩) (fun j : Fin d ↦ ⟨1 + j.1, by omega⟩))
+            (fun i : Fin d ↦ ⟨1 + i.val, by omega⟩) (fun j : Fin d ↦ ⟨1 + j.val, by omega⟩))
         exact peel_step (Nat.add_comm 1 d) (reindex_mem_orthogonalGroup e1.symm hQ₁)
           hQ₂ h21' h11' hT₂
       · have hli := linearIndependent_re_im_of_im_ne_zero hβ hw_ne hw_eig
@@ -1253,13 +1261,13 @@ theorem exists_mem_orthogonalGroup_isQuasiUpperTriangular {n : ℕ} (M : Matrix 
             simpa [Fin.sum_univ_two, u', v'] using
               congrArg (fun x : EuclideanSpace ℝ (Fin (2 + r)) ↦ x.ofLp (e2.symm l)) hc)
         obtain ⟨Q₁', hQ₁', h21', hdiscr'⟩ := exists_orthogonal_peel_two M' hβ hli' hMu' hMv'
-        have h11' : ((Q₁'ᵀ * M' * Q₁').submatrix (fun i : Fin 2 ↦ ⟨i.1, by omega⟩)
-            (fun j : Fin 2 ↦ ⟨j.1, by omega⟩)).IsQuasiUpperTriangular
+        have h11' : ((Q₁'ᵀ * M' * Q₁').submatrix (fun i : Fin 2 ↦ ⟨i.val, by omega⟩)
+            (fun j : Fin 2 ↦ ⟨j.val, by omega⟩)).IsQuasiUpperTriangular
               SchurBlockPartition.singleTwo := by
           rw [isQuasiUpperTriangular_singleTwo_iff]; simpa [submatrix_apply] using hdiscr'
         obtain ⟨Q₂, spec₂, hQ₂, hT₂, _⟩ := ih r (by omega)
-          ((Q₁'ᵀ * M' * Q₁').submatrix (fun i : Fin r ↦ ⟨2 + i.1, by omega⟩)
-            (fun j : Fin r ↦ ⟨2 + j.1, by omega⟩))
+          ((Q₁'ᵀ * M' * Q₁').submatrix (fun i : Fin r ↦ ⟨2 + i.val, by omega⟩)
+            (fun j : Fin r ↦ ⟨2 + j.val, by omega⟩))
         exact peel_step hr_eq hQ₁' hQ₂ h21' h11' hT₂
 
 end RealQuasiSchur

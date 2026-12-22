@@ -253,7 +253,7 @@ private lemma exists_orthonormal_pairwise_apply {T : H →L[𝕜] H} {η : ℝ} 
       simp only [hu0, map_zero, norm_zero, mul_zero, lt_self_iff_false] at hu_lt
     have hunorm_pos : 0 < ‖(u : H)‖ := norm_pos_iff.mpr hu_ne
     let v : H := ((‖(u : H)‖⁻¹ : ℝ) : 𝕜) • (u : H)
-    have hvU : v ∈ Uᗮ := Uᗮ.smul_mem _ u.2
+    have hvU : v ∈ Uᗮ := Uᗮ.smul_mem _ u.property
     refine ⟨v, ?_, ?_, fun j ↦ (Submodule.mem_orthogonal U v).mp hvU (f j)
       (Submodule.subset_span ⟨Sum.inl j, rfl⟩), fun j ↦ ?_⟩
     · rw [norm_smul, RCLike.norm_ofReal, abs_inv, abs_norm, inv_mul_cancel₀ hunorm_pos.ne']

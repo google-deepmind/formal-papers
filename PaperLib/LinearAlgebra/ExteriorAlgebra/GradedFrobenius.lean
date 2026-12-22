@@ -63,7 +63,7 @@ theorem isFrobeniusFunctional_topIntegral : b.topIntegral.IsFrobeniusFunctional 
   classical
   rw [LinearMap.isFrobeniusFunctional_iff]
   refine ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩ <;>
-    (apply b.ExteriorAlgebra.repr.injective; ext S; rw [map_zero, Finsupp.zero_apply]
+    (apply b.ExteriorAlgebra.repr.injective; ext S; rw [map_zero, zero_apply]
      have h0 := ha (b.ExteriorAlgebra (Sᶜ)))
   · rw [← b.ExteriorAlgebra.sum_repr a, Finset.sum_mul, map_sum,
       Finset.sum_eq_single S (fun T _ hTS ↦ by
@@ -211,7 +211,7 @@ theorem augIdeal_pow_succ_eq_iSup_exteriorPower :
       have hr : LinearMap.range (ι R : M →ₗ[R] ExteriorAlgebra R M) ≤ augIdeal R M :=
         fun _ ⟨v, hv⟩ ↦ hv ▸ ι_mem_augIdeal v
       exact Submodule.mul_le.mpr fun a ha b hb ↦ Submodule.mul_mem_mul
-        (exteriorPower_succ_le_augIdeal p ha) (pow_le_pow_left' hr (k + 1) hb)
+        (exteriorPower_succ_le_augIdeal p ha) (pow_le_pow_left hr (k + 1) hb)
 
 /-- **Top-degree vanishing of exterior powers** for a finite basis. -/
 theorem exteriorPower_eq_bot_of_card_lt {κ : Type*} [Fintype κ] (b : Module.Basis κ R M)
@@ -219,7 +219,7 @@ theorem exteriorPower_eq_bot_of_card_lt {κ : Type*} [Fintype κ] (b : Module.Ba
   classical
   let : LinearOrder κ := LinearOrder.lift' _ (Fintype.equivFin κ).injective
   have : IsEmpty (Set.powersetCard κ d) :=
-    ⟨fun s ↦ (not_le_of_gt hd) (s.2 ▸ Finset.card_le_univ s.1)⟩
+    ⟨fun s ↦ (not_le_of_gt hd) (s.property ▸ Finset.card_le_univ s.val)⟩
   rw [eq_bot_iff]; intro x hx
   have hmem : (⟨x, hx⟩ : ⋀[R]^d M) ∈ Submodule.span R (Set.range (b.exteriorPower d)) := by
     rw [(b.exteriorPower d).span_eq]; trivial
@@ -317,7 +317,7 @@ theorem forall_ι_basis_mul_eq_zero_iff (x : _root_.ExteriorAlgebra R M) :
     · rwa [Units.val_neg, Units.val_one, neg_smul, one_zsmul, mul_neg, mul_one, neg_eq_zero] at h0
   have hrepr : x = b.ExteriorAlgebra.repr x Finset.univ • b.ExteriorAlgebra Finset.univ := by
     apply b.ExteriorAlgebra.repr.injective; ext T
-    rw [map_smul, Module.Basis.repr_self, Finsupp.smul_apply, smul_eq_mul]
+    rw [map_smul, Module.Basis.repr_self, smul_apply, smul_eq_mul]
     by_cases hT : T = Finset.univ; · subst hT; simp
     · rw [hcoord T hT, Finsupp.single_eq_of_ne hT, mul_zero]
   rw [hrepr]; exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton _))
@@ -406,7 +406,7 @@ private lemma moduleFree_compHom_of_ringEquiv {A N : Type*} [Ring A] [AddCommGro
   have hadd (x y : N) : reprFun (x + y) = reprFun x + reprFun y := by
     ext k; simp [reprFun, map_add]
   have hsmul (r : A) (x : N) : reprFun (φ r • x) = r • reprFun x := by
-    ext k; simp [reprFun, Finsupp.smul_apply, smul_eq_mul, map_mul, φ.symm_apply_apply]
+    ext k; simp [reprFun, smul_apply, smul_eq_mul, map_mul, φ.symm_apply_apply]
   let invFun (f : κ →₀ A) : N := b.repr.symm (f.mapRange φ (map_zero φ))
   have hleft (x : N) : invFun (reprFun x) = x := by
     have h1 : (reprFun x).mapRange φ (map_zero φ) = b.repr x := by ext k; simp [reprFun]
@@ -730,7 +730,7 @@ theorem degree_bound_of_nonzero_graded_hom [Module.Free R V] [Module.Finite R V]
   have hcoeff_top : ∀ a : α, e.repr y a ∈ ⋀[R]^(Module.finrank R V) V := fun a ↦ by
     have hsoc_a : ∀ v : V, ι R v * e.repr y a = 0 := fun v ↦ by
       have h0 := congrArg (fun z ↦ e.repr z a) (hy_soc v)
-      simpa only [map_smul, Finsupp.smul_apply, smul_eq_mul, map_zero, Finsupp.zero_apply] using h0
+      simpa only [map_smul, smul_apply, smul_eq_mul, map_zero, zero_apply] using h0
     obtain ⟨c, hc⟩ := (b.forall_ι_mul_eq_zero_iff_exists_smul (e.repr y a)).mp hsoc_a
     rw [hc]; refine Submodule.smul_mem _ c ?_
     rw [← hrank, ← Finset.card_univ, basis_apply]; exact ιMulti_range R _ ⟨_, rfl⟩
@@ -977,9 +977,9 @@ noncomputable def gradedDualBasis {κ α : Type*} [Fintype κ] [LinearOrder κ] 
       gradedDualEval (R := R) (∑ a' ∈ s, g a' • eDual a') (y • e a) =
         b.topIntegral (reverse (Q := (0 : QuadraticForm R V)) (g a) * y) := fun s g a ha y ↦ by
     rw [map_sum, LinearMap.sum_apply, Finset.sum_eq_single a (fun a' _ ha' ↦ by
-        rw [heDual_smul_eval, map_smul, Finsupp.smul_apply, Module.Basis.repr_self,
+        rw [heDual_smul_eval, map_smul, smul_apply, Module.Basis.repr_self,
           Finsupp.single_eq_of_ne ha', smul_zero, mul_zero, map_zero]) (fun h ↦ (h ha).elim),
-      heDual_smul_eval, map_smul, Finsupp.smul_apply, Module.Basis.repr_self,
+      heDual_smul_eval, map_smul, smul_apply, Module.Basis.repr_self,
       Finsupp.single_eq_same, smul_eq_mul, mul_one]
   refine Module.Basis.mk (v := eDual)
     (linearIndependent_iff'.mpr fun s g hg a ha ↦ ?_) fun ψ _ ↦ ?_
@@ -1262,11 +1262,11 @@ theorem forall_map_inl_smul_iff (f : (⨁ i : ℤ, U i) →ₗ[R] (⨁ i : ℤ, 
     ExteriorAlgebra R B →ₐ[R] Module.End R (⨁ d : ℤ, gradedALinearHom R A B U W d) :=
   let step (ξ : B) (d : ℤ) :
       gradedALinearHom R A B U W d →ₗ[R] gradedALinearHom R A B U W (d - 1) :=
-    { toFun f := ⟨koszulHomAction A ξ f.1,
-        koszulHomAction_map_ι_inl A hU ξ f.2.1,
-        koszulHomAction_isHomogeneousDegreeShift A hU hW ξ f.2.2⟩
-      map_add' f₁ f₂ := Subtype.ext (map_add (koszulHomAction A ξ) f₁.1 f₂.1)
-      map_smul' r f := Subtype.ext (map_smul (koszulHomAction A ξ) r f.1) }
+    { toFun f := ⟨koszulHomAction A ξ f.val,
+        koszulHomAction_map_ι_inl A hU ξ f.property.1,
+        koszulHomAction_isHomogeneousDegreeShift A hU hW ξ f.property.2⟩
+      map_add' f₁ f₂ := Subtype.ext (map_add (koszulHomAction A ξ) f₁.val f₂.val)
+      map_smul' r f := Subtype.ext (map_smul (koszulHomAction A ξ) r f.val) }
   let gen : B →ₗ[R] Module.End R (⨁ d : ℤ, gradedALinearHom R A B U W d) :=
     { toFun ξ := DirectSum.toModule R ℤ _ fun d ↦
         (DirectSum.lof R ℤ (fun k ↦ gradedALinearHom R A B U W k) (d - 1)).comp (step ξ d)
@@ -1282,7 +1282,7 @@ theorem forall_map_inl_smul_iff (f : (⨁ i : ℤ, U i) →ₗ[R] (⨁ i : ℤ, 
       LinearMap.coe_mk, AddHom.coe_mk, DirectSum.toModule_lof]
     refine Eq.trans ?_
       (map_zero (DirectSum.lof R ℤ (fun k ↦ gradedALinearHom R A B U W k) (d - 1 - 1)))
-    congr 1; exact Subtype.ext (koszulHomAction_self A hU ξ f.1)⟩
+    congr 1; exact Subtype.ext (koszulHomAction_self A hU ξ f.val)⟩
 
 /-- Evaluation of `ExteriorAlgebra.koszulGradedHomAlgHom` on `ι R ξ` and a degree-`d` map `f`. -/
 @[simp, grind =] theorem koszulGradedHomAlgHom_ι_of
@@ -1292,9 +1292,9 @@ theorem forall_map_inl_smul_iff (f : (⨁ i : ℤ, U i) →ₗ[R] (⨁ i : ℤ, 
     koszulGradedHomAlgHom A hU hW (ι R ξ)
       (DirectSum.of (fun k ↦ gradedALinearHom R A B U W k) d f) =
       DirectSum.of (fun k ↦ gradedALinearHom R A B U W k) (d - 1)
-        ⟨koszulHomAction A ξ f.1,
-          koszulHomAction_map_ι_inl A hU ξ f.2.1,
-          koszulHomAction_isHomogeneousDegreeShift A hU hW ξ f.2.2⟩ := by
+        ⟨koszulHomAction A ξ f.val,
+          koszulHomAction_map_ι_inl A hU ξ f.property.1,
+          koszulHomAction_isHomogeneousDegreeShift A hU hW ξ f.property.2⟩ := by
   rw [← DirectSum.lof_eq_of R, koszulGradedHomAlgHom, lift_ι_apply]
   simp only [LinearMap.coe_mk, AddHom.coe_mk, DirectSum.toModule_lof, LinearMap.comp_apply]
   rw [DirectSum.lof_eq_of]
@@ -1406,9 +1406,9 @@ theorem exists_sharp_degree_bound_witness_rat_fin_two :
   have : IsScalarTower ℚ (ExteriorAlgebra ℚ (Fin 2 → ℚ)) (⨁ i : ℤ, W i) :=
     ⟨fun r a w ↦ by
       change eW ((r • a) * eW.symm w) = r • eW (a * eW.symm w); rw [smul_mul_assoc, map_smul]⟩
-  have heW_of : ∀ (i : ℤ) (w : W i), eW.symm (DirectSum.of W i w) = w.1 := fun i w ↦ by
+  have heW_of : ∀ (i : ℤ) (w : W i), eW.symm (DirectSum.of W i w) = w.val := fun i w ↦ by
     change (DirectSum.decomposeLinearEquiv G).symm
-      ((DirectSum.lequivCongrLeft ℚ (Equiv.neg ℤ)).symm (DirectSum.lof ℚ ℤ W i w)) = w.1
+      ((DirectSum.lequivCongrLeft ℚ (Equiv.neg ℤ)).symm (DirectSum.lof ℚ ℤ W i w)) = w.val
     rw [DirectSum.lequivCongrLeft_symm_lof (R := ℚ) (h := Equiv.neg ℤ)
       (M := fun p ↦ ↥(G p)), DirectSum.decomposeLinearEquiv_symm_lof]
   have heW_apply_of : ∀ (i : ℤ) (x : ExteriorAlgebra ℚ (Fin 2 → ℚ))
@@ -1420,7 +1420,7 @@ theorem exists_sharp_degree_bound_witness_rat_fin_two :
     exact isInDegree_zero _
   have hW_act : IsNegOneGradedAction (R := ℚ) (V := Fin 2 → ℚ) W := fun v i w ↦ by
     change IsInDegree (i - 1) (eW (ι ℚ v * eW.symm (DirectSum.of W i w))); rw [heW_of]
-    have hmem := TauCeti.ExteriorAlgebra.ι_mul_mem_integerGrading v w.2
+    have hmem := TauCeti.ExteriorAlgebra.ι_mul_mem_integerGrading v w.property
     rw [show (Equiv.neg ℤ).symm i + 1 = (Equiv.neg ℤ).symm (i - 1) by simp [Equiv.neg]; ring]
       at hmem
     rw [heW_apply_of (i - 1) _ hmem]; exact isInDegree_of _ _

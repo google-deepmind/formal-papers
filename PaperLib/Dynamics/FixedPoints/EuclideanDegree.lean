@@ -19,6 +19,11 @@ the canonical `Dynamics.BrouwerDegreeTheory (EuclideanSpace ℝ (Fin d))` instan
 - `Dynamics.piFixedPointIndex`, `Dynamics.euclideanFixedPointIndex`,
   `Dynamics.IsTopologicalDegree.isBrouwerDegree`,
   `Dynamics.instBrouwerDegreeTheoryEuclideanSpace`.
+
+## References
+
+* Grzegorz Gabor, Krzysztof Rykaczewski, *Fixed Points of Cone Mapping with the Application to
+  Neural Networks*, arXiv:2207.09947 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

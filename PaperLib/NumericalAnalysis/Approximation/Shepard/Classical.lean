@@ -562,7 +562,7 @@ private lemma prod_sub_norm_rpow_even_mem {s : ℕ} {β : Type*}
       RadialBasis.euclideanPolySubspace s (2 * p) := fun m ↦ by
     simpa [sub_eq_add_neg] using RadialBasis.comp_linearMap_add_mem_euclideanPolySubspace
       (norm_rpow_even_mem_euclideanPolySubspace s p) LinearMap.id (-pts m)
-  rw [show 2 * p * A.card = ∑ _ ∈ A, (2 * p) by simp [Finset.sum_const, smul_eq_mul, mul_comm]]
+  rw [show 2 * p * A.card = ∑ _ ∈ A, (2 * p) by simp [Finset.sum_const, mul_comm]]
   exact finset_prod_mem_euclideanPolySubspace A fun m _ ↦ hfac m
 
 /-! ### 2. Classical Shepard Weights and Operator -/

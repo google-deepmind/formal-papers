@@ -188,10 +188,10 @@ theorem theorem_10_4_proof (G : Hypergraph α β) :
   have hcard : Fintype.card hfin.toFinset = n := by
     rw [Fintype.card_coe, ← Set.ncard_eq_toFinset_card (maximalTangles G) hfin]
   let e : Fin n ≃ hfin.toFinset := (Fintype.equivFinOfCardEq hcard).symm
-  let 𝒯 : Fin n → Set (Hypergraph α β × Hypergraph α β) := fun i ↦ (e i).1
+  let 𝒯 : Fin n → Set (Hypergraph α β × Hypergraph α β) := fun i ↦ (e i).val
   have hmax : ∀ i : Fin n, IsMaximalTangle G (𝒯 i) := by
     intro i
-    exact (hfin.mem_toFinset).1 (e i).2
+    exact (hfin.mem_toFinset).1 (e i).property
   choose θ h𝒯 using fun i ↦ (hmax i).1
   have hdist : ∀ i j : Fin n, i ≠ j → AreDistinguishable (𝒯 i) (𝒯 j) := by
     intro i j hij

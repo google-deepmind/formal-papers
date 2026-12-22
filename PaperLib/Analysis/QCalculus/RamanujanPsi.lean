@@ -43,6 +43,12 @@ under standard Lean axioms.
 * Non-vacuity and sharpness witnesses:
   `QCalculus.psi11_ramanujan_witness`, `QCalculus.not_summable_psi11_at_q_zero`,
   `QCalculus.not_summable_psi11_at_inner_boundary`.
+
+## References
+
+* Shruthi C. Bhat, B. R. Srivatsa Kumar, *On a new modular equation of degree five and
+  Eisenstein series identities of associated levels*, arXiv:2604.22267 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -118,7 +124,7 @@ private lemma qPochhammer_mul_inv_pow_eq_prod_sub {q : K} (hq : q ≠ 0) (b : K)
   induction m with
   | zero => simp
   | succ n ih =>
-    rw [TauCeti.qPochhammer_succ_left, Finset.prod_range_succ]
+    rw [TauCeti.qPochhammer_succ', Finset.prod_range_succ]
     have hshift : b * (q ^ (n + 1))⁻¹ * q = b * (q ^ n)⁻¹ := by
       rw [pow_succ, mul_inv, mul_assoc, mul_assoc, inv_mul_cancel₀ hq, mul_one]
     have hfirst : 1 - b * (q ^ (n + 1))⁻¹ = (-1 : K) * (q ^ (n + 1))⁻¹ * (b - q ^ (n + 1)) := by
@@ -244,7 +250,7 @@ theorem qPochhammerZ_div_mul_self {a q : K} (hq : q ≠ 0) (ha : ∀ k : ℤ, a 
     rw [heq, qPochhammerZ_natCast, qPochhammerZ_natCast, zpow_natCast]
     have hrel : TauCeti.qPochhammer a q m * (1 - a * q ^ m) =
         (1 - a) * TauCeti.qPochhammer (a * q) q m := by
-      rw [← TauCeti.qPochhammer_succ, TauCeti.qPochhammer_succ_left]
+      rw [← TauCeti.qPochhammer_succ, TauCeti.qPochhammer_succ']
     have hden1 : TauCeti.qPochhammer (a * q) q m ≠ 0 := by
       rw [TauCeti.qPochhammer_ne_zero_iff]
       intro j _
@@ -263,7 +269,7 @@ theorem qPochhammerZ_div_mul_self {a q : K} (hq : q ≠ 0) (ha : ∀ k : ℤ, a 
       rw [mul_assoc, ← zpow_natCast q M, ← zpow_add₀ hq, neg_add_cancel, zpow_zero, mul_one]
     have hrel : TauCeti.qPochhammer u q M * (1 - a) =
         (1 - u) * TauCeti.qPochhammer (u * q) q M := by
-      rw [← huM, ← TauCeti.qPochhammer_succ, TauCeti.qPochhammer_succ_left]
+      rw [← huM, ← TauCeti.qPochhammer_succ, TauCeti.qPochhammer_succ']
     have hu_ne : TauCeti.qPochhammer u q M ≠ 0 := by
       rw [TauCeti.qPochhammer_ne_zero_iff]
       intro j _

@@ -1118,10 +1118,10 @@ lemma polar_factor_basic {H : Type*} [NormedAddCommGroup H] [InnerProductSpace �
     [CompleteSpace H] {M : VonNeumannAlgebra H} (X : M) :
     ∃ W B : M,
       0 ≤ B ∧ IsSelfAdjoint B ∧ B * B = star X * X ∧
-      (B : H →L[ℂ] H) = X.1.modulus ∧ (W : H →L[ℂ] H) = X.1.polarFactor ∧
+      (B : H →L[ℂ] H) = X.val.modulus ∧ (W : H →L[ℂ] H) = X.val.polarFactor ∧
       W * B = X ∧ IsStarProjection (star W * W) ∧ IsStarProjection (W * star W) ∧
       (star W * W) * B = B ∧ W * (star W * W) = W ∧ star W * (W * star W) = star W := by
-  let T : H →L[ℂ] H := X.1; let W : M := ⟨T.polarFactor, M.polarFactor_mem X.2⟩
+  let T : H →L[ℂ] H := X.val; let W : M := ⟨T.polarFactor, M.polarFactor_mem X.property⟩
   let B : M := CFC.sqrt (star X * X); have hB_nn : 0 ≤ B := CFC.sqrt_nonneg (star X * X)
   have hB_sa : IsSelfAdjoint B := hB_nn.isSelfAdjoint
   have hB_sq : B * B = star X * X := CFC.sqrt_mul_sqrt_self (star X * X) (star_mul_self_nonneg X)
@@ -1135,10 +1135,10 @@ lemma polar_factor_basic {H : Type*} [NormedAddCommGroup H] [InnerProductSpace �
     rw [hB_eq]; exact T.polarFactor_comp_modulus
   have hW_src : IsStarProjection (star W * W) :=
     let hpi := T.isPartialIsometry_polarFactor.isStarProjection_adjoint_comp_self
-    ⟨Subtype.ext hpi.1, Subtype.ext hpi.2⟩
+    ⟨Subtype.ext hpi.isIdempotentElem, Subtype.ext hpi.isSelfAdjoint⟩
   have hW_rng : IsStarProjection (W * star W) :=
     let hpi := T.isPartialIsometry_polarFactor.isStarProjection_comp_adjoint
-    ⟨Subtype.ext hpi.1, Subtype.ext hpi.2⟩
+    ⟨Subtype.ext hpi.isIdempotentElem, Subtype.ext hpi.isSelfAdjoint⟩
   have hW_src_B : (star W * W) * B = B := by
     have hB_src : B * (star W * W) = B := by
       apply Subtype.ext; ext ξ
@@ -1175,25 +1175,25 @@ theorem exists_polar_isometry_on_proj {D : M → ℝ≥0∞}
       D (V * star V) = D Q ∧
       ‖τ.toGNS (V - X)‖ ≤ ‖τ.toGNS (star X * X - Q)‖ := by
   have hD := hT.2.2.1
-  let T : H →L[ℂ] H := X.1
+  let T : H →L[ℂ] H := X.val
   obtain ⟨W, B, hB_nn, hB_sa, hB_sq, hB_eq, hW_eq, hWB, hW_src, hW_rng, hW_src_B, hW_pi,
     hstarW_rng⟩ := PaperLib.VonNeumannAlgebra.polar_factor_basic X
-  have hker_sub : ∀ ξ : H, (1 - Q.1) ξ ∈ T.ker := fun ξ ↦ by
+  have hker_sub : ∀ ξ : H, (1 - Q.val) ξ ∈ T.ker := fun ξ ↦ by
     rw [LinearMap.mem_ker]
     have h0 : X * (1 - Q) = 0 := by rw [mul_sub, mul_one, hXQ, sub_self]
     exact DFunLike.congr_fun (congrArg Subtype.val h0) ξ
   have hWQ : W * Q = W := by
     have h0 : W * (1 - Q) = 0 := by
       apply Subtype.ext; ext ξ
-      change (W : H →L[ℂ] H) ((1 - Q.1) ξ) = 0
+      change (W : H →L[ℂ] H) ((1 - Q.val) ξ) = 0
       rw [hW_eq]; exact T.polarFactor_apply_of_mem_ker (hker_sub ξ)
     rw [mul_sub, mul_one, sub_eq_zero] at h0; exact h0.symm
   have hBQ : B * Q = B := by
     have h0 : B * (1 - Q) = 0 := by
       apply Subtype.ext; ext ξ
-      change (B : H →L[ℂ] H) ((1 - Q.1) ξ) = 0
+      change (B : H →L[ℂ] H) ((1 - Q.val) ξ) = 0
       rw [hB_eq]
-      have hmem : (1 - Q.1) ξ ∈ T.modulus.ker := T.ker_modulus.symm ▸ hker_sub ξ
+      have hmem : (1 - Q.val) ξ ∈ T.modulus.ker := T.ker_modulus.symm ▸ hker_sub ξ
       exact hmem
     rw [mul_sub, mul_one, sub_eq_zero] at h0; exact h0.symm
   have hQB : Q * B = B := by
@@ -1293,7 +1293,7 @@ theorem exists_unitary_polar_completion {D : M → ℝ≥0∞}
   have hB_le1 : B ≤ 1 := by
     have hnormB : ‖B‖ ≤ 1 := by
       have h1 : ‖B‖ = ‖(B : H →L[ℂ] H)‖ := rfl
-      rw [h1, hB_eq, X.1.norm_modulus]; exact hX
+      rw [h1, hB_eq, X.val.norm_modulus]; exact hX
     calc B ≤ ((‖B‖ : ℝ) : ℂ) • (1 : M) := le_norm_smul_one_of_nonneg hB_nn
       _ ≤ ((1 : ℝ) : ℂ) • (1 : M) :=
           smul_le_smul_of_nonneg hnormB (isStarProjection_nonneg isStarProjection_one_mem)

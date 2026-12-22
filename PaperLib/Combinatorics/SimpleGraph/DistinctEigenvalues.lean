@@ -189,7 +189,7 @@ theorem spectrum_mulVecLin_fromBlocks_zero {V W K : Type*} [Fintype V] [Fintype 
       spectrum K A.mulVecLin ∪ spectrum K B.mulVecLin := by
   classical
   ext μ
-  simp [spectrum_mulVecLin_eq, Matrix.mem_spectrum_iff_isRoot_charpoly, Polynomial.IsRoot.def]
+  simp [Matrix.mem_spectrum_iff_isRoot_charpoly, Polynomial.IsRoot.def]
 
 /-- An indexed block-diagonal matrix `Matrix.blockDiagonal' M` is symmetric if and only if each
 diagonal block `M i` is symmetric. -/
@@ -219,8 +219,8 @@ theorem spectrum_mulVecLin_blockDiagonal' {ι K : Type*} {W : ι → Type*}
     spectrum K (Matrix.blockDiagonal' M).mulVecLin = ⋃ i : ι, spectrum K (M i).mulVecLin := by
   let _ : ∀ i, DecidableEq (W i) := fun _ ↦ Classical.decEq _
   ext μ
-  simp [spectrum_mulVecLin_eq, Matrix.mem_spectrum_iff_isRoot_charpoly, Polynomial.IsRoot.def,
-    Polynomial.eval_prod, Finset.prod_eq_zero_iff]
+  simp [Matrix.mem_spectrum_iff_isRoot_charpoly, Polynomial.IsRoot.def, Polynomial.eval_prod,
+    Finset.prod_eq_zero_iff]
 
 end Matrix
 

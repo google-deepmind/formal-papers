@@ -33,6 +33,11 @@ and dyadic Lorentz summation (`1 < r₂ ≤ r₁ < 2`, `s₂ = 0 < s₁`).
 
 * `MeasureTheory.exists_pitt_inequality_schwartz`: Pitt's weighted Fourier inequality for all
   `1 < r₂ ≤ r₁ < ∞` and `s₁, s₂ ≥ 0` on Schwartz space `𝓢(E, ℂ)`.
+
+## References
+
+* Khaldi Said, *Pitt inequality for the linear structurally damped $\sigma$-evolution
+  equations*, arXiv:2106.12342 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -401,7 +406,7 @@ private lemma exists_pitt_inequality_zero_s₂_lt_two (hd : 1 ≤ Module.finrank
       have hrearr_fourier : ∀ t : ℝ, 0 < t →
           volume.decreasingRearrangement (fun ξ ↦ ‖𝓕 f ξ‖ₑ ^ r₁) t =
             volume.decreasingRearrangement (fun ξ ↦ ‖𝓕 f ξ‖ₑ) t ^ r₁ := fun t _ ↦
-        decreasingRearrangement_rpow_const (fun ξ ↦ ‖𝓕 f ξ‖ₑ) hr₁_pos t
+        volume.decreasingRearrangement_rpow (fun ξ ↦ ‖𝓕 f ξ‖ₑ) hr₁_pos t
       calc ∫⁻ ξ : E, ‖‖ξ‖ ^ (-s₁) • 𝓕 f ξ‖ₑ ^ r₁
           ≤ ∫⁻ ξ : E, ENNReal.ofReal (ω₀ ^ (r₁ * s₁ / d)) *
               (volume (Metric.ball (0 : E) ‖ξ‖) ^ (-(r₁ * s₁ / d)) * ‖𝓕 f ξ‖ₑ ^ r₁) :=
@@ -702,7 +707,8 @@ theorem exists_pitt_inequality_schwartz (hd : 1 ≤ Module.finrank ℝ E)
       have hg_meas : Measurable g :=
         (measurable_norm.pow_const (-s₁)).smul (by rw [hF_coe]; exact hF.continuous.measurable)
       have hg_mem : MemLp g (ENNReal.ofReal r₁) volume := by
-        rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hr₁_pos).ne'
+        rw [memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hr₁_pos),
+          eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hr₁_pos).ne'
           ENNReal.ofReal_ne_top hg_meas.aestronglyMeasurable, ENNReal.toReal_ofReal hr₁_pos.le]
         refine ENNReal.rpow_lt_top_of_nonneg (one_div_nonneg.mpr hr₁_pos.le) ?_
         have hsplit_int : ∫⁻ ξ : E, ‖g ξ‖ₑ ^ r₁ =
@@ -747,7 +753,7 @@ theorem exists_pitt_inequality_schwartz (hd : 1 ≤ Module.finrank ℝ E)
           rw [← Real.rpow_mul hξpos.le,
             show (-s₁) * r₁ = -r₁ * s₁ by ring, mul_comm]
         · have hF_lp : MemLp (hF : E → ℂ) (ENNReal.ofReal r₁) volume :=
-            hF.memLp (ENNReal.ofReal r₁) volume
+            hF.memLp (ENNReal.ofReal r₁) (ENNReal.ofReal_pos.mpr hr₁_pos).ne' volume
           have hF_fin : ∫⁻ ξ : E, ‖(hF : E → ℂ) ξ‖ₑ ^ r₁ < ⊤ := by
             have := hF_lp.eLpNorm_lt_top
             rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hr₁_pos).ne'
@@ -850,7 +856,8 @@ theorem exists_pitt_inequality_schwartz (hd : 1 ≤ Module.finrank ℝ E)
               _ = C₀ ^ (r₁ - 1) * ‖ξ‖ ^ (-r₁ * s₁) := by
                   rw [← Real.rpow_add hξpos, neg_add_cancel, Real.rpow_zero, one_mul]
           · have hF_lp : MemLp (hF : E → ℂ) (ENNReal.ofReal (r₁ - 1)) volume :=
-              hF.memLp (ENNReal.ofReal (r₁ - 1)) volume
+              hF.memLp (ENNReal.ofReal (r₁ - 1))
+                (ENNReal.ofReal_pos.mpr (sub_pos.mpr hr₁_gt)).ne' volume
             have hF_rpow_int : Integrable (fun ξ : E ↦ ‖(hF : E → ℂ) ξ‖ ^ (r₁ - 1)) volume := by
               have hlt := hF_lp.eLpNorm_lt_top
               rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal

@@ -52,6 +52,12 @@ proved under standard Lean axioms.
   Chapter I, Section 1.
 * V. Girault and P.-A. Raviart, *Finite Element Methods for Navier-Stokes Equations*,
   Springer-Verlag, 1986, Chapter I, Section 2.
+
+## References
+
+* Linwan Feng, David Shirokoff, Wooyoung Choi, *Preconditioning and Linearly Implicit Time
+  Integration for the Serre-Green-Naghdi Equations*, arXiv:2506.16045 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -347,20 +353,23 @@ $\int_{\mathbb{T}^d_L} (\langle u(z), \nabla_{\mathrm{per}}\varphi(z)\rangle + g
 def greenFunctional {d : ℕ} {L : Fin d → ℝ} [∀ i, Fact (0 < L i)]
     (φ : {φ : RectTorus d L → ℝ // IsSmoothPeriodic L φ}) : JetLp d L →L[ℝ] ℝ :=
   innerSL ℝ (WithLp.toLp 2
-    ((φ.2.periodicGrad.memLp 2).toLp (periodicGrad L φ.1), (φ.2.memLp 2).toLp φ.1))
+    ((φ.property.periodicGrad.memLp 2).toLp (periodicGrad L φ.val),
+      (φ.property.memLp 2).toLp φ.val))
 
 /-- Unapplied formula for `PeriodicHDiv.greenFunctional` as an ambient $L^2$ jet inner product. -/
 theorem greenFunctional_def {d : ℕ} {L : Fin d → ℝ} [∀ i, Fact (0 < L i)]
     (φ : {φ : RectTorus d L → ℝ // IsSmoothPeriodic L φ}) :
     greenFunctional φ = innerSL ℝ (WithLp.toLp 2
-      ((φ.2.periodicGrad.memLp 2).toLp (periodicGrad L φ.1), (φ.2.memLp 2).toLp φ.1)) := by rfl
+      ((φ.property.periodicGrad.memLp 2).toLp (periodicGrad L φ.val),
+        (φ.property.memLp 2).toLp φ.val)) := by rfl
 
 @[simp] theorem greenFunctional_apply {d : ℕ} {L : Fin d → ℝ} [∀ i, Fact (0 < L i)]
     (φ : {φ : RectTorus d L → ℝ // IsSmoothPeriodic L φ}) (J : JetLp d L) :
     greenFunctional φ J = ∫ z : RectTorus d L,
-      (⟪(WithLp.fst J) z, periodicGrad L φ.1 z⟫_ℝ + (WithLp.snd J) z * φ.1 z) := by
+      (⟪(WithLp.fst J) z, periodicGrad L φ.val z⟫_ℝ + (WithLp.snd J) z * φ.val z) := by
   rw [greenFunctional_def, innerSL_apply_apply, real_inner_comm, WithLp.prod_inner_apply]
-  obtain ⟨h1_ae, h2_ae, hint1, hint2⟩ := integrable_green_terms (WithLp.fst J) (WithLp.snd J) φ.2
+  obtain ⟨h1_ae, h2_ae, hint1, hint2⟩ :=
+    integrable_green_terms (WithLp.fst J) (WithLp.snd J) φ.property
   change ⟪WithLp.fst J, _⟫_ℝ + ⟪WithLp.snd J, _⟫_ℝ = _
   rw [L2.inner_def, L2.inner_def, integral_congr_ae h1_ae, integral_congr_ae h2_ae,
     ← integral_add hint1 hint2]
@@ -482,7 +491,7 @@ def mk (u : Lp (EuclideanSpace ℝ (Fin d)) 2 (volume : Measure (RectTorus d L))
       ∫ z : RectTorus d L, (⟪u z, periodicGrad L φ z⟫_ℝ + g z * φ z) = 0) : Space d L :=
   ⟨WithLp.toLp 2 (u, g), by
     change WithLp.toLp 2 (u, g) ∈ closedSubmodule d L
-    rw [mem_closedSubmodule_iff]; intro φ; rw [greenFunctional_apply]; exact h φ.1 φ.2⟩
+    rw [mem_closedSubmodule_iff]; intro φ; rw [greenFunctional_apply]; exact h φ.val φ.property⟩
 
 /-- Coercing `PeriodicHDiv.mk u g h` to the ambient jet space recovers `WithLp.toLp 2 (u, g)`. -/
 theorem coe_mk (u : Lp (EuclideanSpace ℝ (Fin d)) 2 (volume : Measure (RectTorus d L)))
@@ -545,7 +554,7 @@ theorem norm_div_le (u : Space d L) : ‖div u‖ ≤ ‖u‖ := by
 theorem integral_inner_periodicGrad_add_div_mul_eq_zero (u : Space d L)
     {φ : RectTorus d L → ℝ} (hφ : IsSmoothPeriodic L φ) :
     ∫ z : RectTorus d L, (⟪value u z, periodicGrad L φ z⟫_ℝ + div u z * φ z) = 0 := by
-  have hu : (u : JetLp d L) ∈ closedSubmodule d L := u.2
+  have hu : (u : JetLp d L) ∈ closedSubmodule d L := u.property
   rw [mem_closedSubmodule_iff] at hu
   simpa only [greenFunctional_apply, value_coe, div_coe] using hu ⟨φ, hφ⟩
 

@@ -8,6 +8,8 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Topology.Order.ProjIcc
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # Lax $x$-Transport and Unified 1-Step Ray Volterra Contraction
@@ -50,38 +52,30 @@ section LaxTransport
 
 private abbrev SegSpace : Type := (Icc (0 : ℝ) 1) →ᵇ (ℂ × ℂ)
 
-private def segClamp (s : ℝ) : Icc (0 : ℝ) 1 :=
-  ⟨max 0 (min 1 s), ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩⟩
-
-private lemma segClamp_continuous : Continuous segClamp :=
-  Continuous.subtype_mk (continuous_const.max (continuous_const.min continuous_id)) _
-
-private lemma segClamp_coe_of_mem {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
-    (segClamp s : ℝ) = s := by
-  dsimp [segClamp]
-  rw [min_eq_right hs.2, max_eq_right hs.1]
-
 private noncomputable def segVolterraOp (L : ℝ) (hL : 0 < L)
     (Afn : ℝ → ℂ × ℂ → ℂ × ℂ) (C : ℝ) (hC : 0 ≤ C)
     (hadd : ∀ s u v, Afn s (u + v) = Afn s u + Afn s v)
     (hsmul : ∀ s (c : ℂ) v, Afn s (c • v) = c • Afn s v)
     (hbd : ∀ s ∈ Icc (0 : ℝ) 1, ∀ v, ‖Afn s v‖ ≤ C * ‖v‖)
     (hcont : ∀ g : SegSpace,
-      ContinuousOn (fun s : ℝ ↦ Real.exp (L * s) • Afn s (g (segClamp s))) (Icc (0 : ℝ) 1)) :
+      ContinuousOn (fun s : ℝ ↦ Real.exp (L * s) • Afn s (g (projIcc (0 : ℝ) 1 zero_le_one s)))
+        (Icc (0 : ℝ) 1)) :
     SegSpace →L[ℂ] SegSpace := by
   let funT : SegSpace → Icc (0 : ℝ) 1 → ℂ × ℂ := fun g t ↦
-    Real.exp (-L * (t : ℝ)) • ∫ s in (0 : ℝ)..(t : ℝ), Real.exp (L * s) • Afn s (g (segClamp s))
+    Real.exp (-L * (t : ℝ)) •
+      ∫ s in (0 : ℝ)..(t : ℝ), Real.exp (L * s) • Afn s (g (projIcc (0 : ℝ) 1 zero_le_one s))
   have hnormT : ∀ (g : SegSpace) (t : Icc (0 : ℝ) 1), ‖funT g t‖ ≤ (C / L) * ‖g‖ := by
     intro g t
     dsimp [funT]
     rw [norm_smul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-    have hint_le : ‖∫ s in (0 : ℝ)..(t : ℝ), Real.exp (L * s) • Afn s (g (segClamp s))‖ ≤
+    have hint_le : ‖∫ s in (0 : ℝ)..(t : ℝ),
+          Real.exp (L * s) • Afn s (g (projIcc (0 : ℝ) 1 zero_le_one s))‖ ≤
         ∫ s in (0 : ℝ)..(t : ℝ), Real.exp (L * s) * (C * ‖g‖) := by
-      refine intervalIntegral.norm_integral_le_of_norm_le t.2.1 ?_
+      refine intervalIntegral.norm_integral_le_of_norm_le t.property.1 ?_
         (((Real.continuous_exp.comp (continuous_const.mul continuous_id)).mul
           continuous_const).continuousOn.intervalIntegrable)
       filter_upwards with s hs
-      have hs_mem : s ∈ Icc (0 : ℝ) 1 := ⟨hs.1.le, hs.2.trans t.2.2⟩
+      have hs_mem : s ∈ Icc (0 : ℝ) 1 := ⟨hs.1.le, hs.2.trans t.property.2⟩
       rw [norm_smul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
       exact mul_le_mul_of_nonneg_left
         ((hbd s hs_mem _).trans (mul_le_mul_of_nonneg_left (g.norm_coe_le_norm _) hC))
@@ -100,7 +94,8 @@ private noncomputable def segVolterraOp (L : ℝ) (hL : 0 < L)
     have hexp_c : Real.exp (-L * (t : ℝ)) * Real.exp (L * (t : ℝ)) = 1 := by
       rw [← Real.exp_add]; simp
     calc Real.exp (-L * (t : ℝ)) *
-          ‖∫ s in (0 : ℝ)..(t : ℝ), Real.exp (L * s) • Afn s (g (segClamp s))‖
+          ‖∫ s in (0 : ℝ)..(t : ℝ),
+            Real.exp (L * s) • Afn s (g (projIcc (0 : ℝ) 1 zero_le_one s))‖
       _ ≤ Real.exp (-L * (t : ℝ)) * ((Real.exp (L * (t : ℝ)) - 1) / L * (C * ‖g‖)) := by
         rw [← heval]; exact mul_le_mul_of_nonneg_left hint_le (Real.exp_pos _).le
       _ = (1 - Real.exp (-L * (t : ℝ))) * ((C / L) * ‖g‖) := by
@@ -114,29 +109,30 @@ private noncomputable def segVolterraOp (L : ℝ) (hL : 0 < L)
   have hcontT : ∀ g : SegSpace, Continuous (funT g) := by
     intro g
     have hint_cont : ContinuousOn
-        (fun t : ℝ ↦ ∫ s in (0 : ℝ)..t, Real.exp (L * s) • Afn s (g (segClamp s)))
+        (fun t : ℝ ↦ ∫ s in (0 : ℝ)..t,
+          Real.exp (L * s) • Afn s (g (projIcc (0 : ℝ) 1 zero_le_one s)))
         (Icc (0 : ℝ) 1) := by
-      have hint01 : IntegrableOn (fun s : ℝ ↦ Real.exp (L * s) • Afn s (g (segClamp s)))
+      have hint01 : IntegrableOn
+          (fun s : ℝ ↦ Real.exp (L * s) • Afn s (g (projIcc (0 : ℝ) 1 zero_le_one s)))
           (uIcc (0 : ℝ) 1) volume := by
         rw [uIcc_of_le zero_le_one]
         exact (hcont g).integrableOn_Icc
       have hprim := intervalIntegral.continuousOn_primitive_interval hint01
       simpa [uIcc_of_le zero_le_one] using hprim
     have h1 : Continuous (fun t : Icc (0 : ℝ) 1 ↦ Real.exp (-L * (t : ℝ))) :=
-      Real.continuous_exp.comp (continuous_const.mul continuous_subtype_val)
-    exact h1.smul (hint_cont.comp_continuous continuous_subtype_val fun t ↦ t.2)
+      Real.continuous_exp.comp (continuous_const.mul continuous_subtypeVal)
+    exact h1.smul (hint_cont.comp_continuous continuous_subtypeVal fun t ↦ t.property)
   let bcfT : SegSpace → SegSpace := fun g ↦ BoundedContinuousFunction.ofNormedAddCommGroup
     (funT g) (hcontT g) ((C / L) * ‖g‖) (hnormT g)
   let linT : SegSpace →ₗ[ℂ] SegSpace :=
     { toFun := bcfT
       map_add' := fun g₁ g₂ ↦ by
         have heq : ∀ t, funT (g₁ + g₂) t = funT g₁ t + funT g₂ t := fun t ↦ by
-          have h1 := ((hcont g₁).mono
-            (by rw [uIcc_of_le t.2.1]; exact Icc_subset_Icc le_rfl t.2.2)).intervalIntegrable
-            (μ := volume)
-          have h2 := ((hcont g₂).mono
-            (by rw [uIcc_of_le t.2.1]; exact Icc_subset_Icc le_rfl t.2.2)).intervalIntegrable
-            (μ := volume)
+          have ht_sub : uIcc (0 : ℝ) (t : ℝ) ⊆ Icc (0 : ℝ) 1 := by
+            rw [uIcc_of_le t.property.1]
+            exact Icc_subset_Icc le_rfl t.property.2
+          have h1 := ((hcont g₁).mono ht_sub).intervalIntegrable (μ := volume)
+          have h2 := ((hcont g₂).mono ht_sub).intervalIntegrable (μ := volume)
           dsimp [funT]
           rw [← smul_add, ← intervalIntegral.integral_add h1 h2]
           congr 2; funext s; rw [FunLike.coe_add, Pi.add_apply, hadd, smul_add]
@@ -146,8 +142,8 @@ private noncomputable def segVolterraOp (L : ℝ) (hL : 0 < L)
       map_smul' := fun c g ↦ by
         have heq : ∀ t, funT (c • g) t = c • funT g t := fun t ↦ by
           dsimp [funT]
-          have hsm : ∀ s, Real.exp (L * s) • Afn s ((c • g) (segClamp s)) =
-              c • (Real.exp (L * s) • Afn s (g (segClamp s))) := fun s ↦ by
+          have hsm : ∀ s, Real.exp (L * s) • Afn s ((c • g) (projIcc (0 : ℝ) 1 zero_le_one s)) =
+              c • (Real.exp (L * s) • Afn s (g (projIcc (0 : ℝ) 1 zero_le_one s))) := fun s ↦ by
             rw [FunLike.coe_smul, Pi.smul_apply, hsmul, smul_comm]
           simp_rw [hsm]
           rw [intervalIntegral.integral_smul, smul_comm]
@@ -163,7 +159,8 @@ private lemma segVolterraOp_norm_le {L : ℝ} {hL : 0 < L}
     {hsmul : ∀ s (c : ℂ) v, Afn s (c • v) = c • Afn s v}
     {hbd : ∀ s ∈ Icc (0 : ℝ) 1, ∀ v, ‖Afn s v‖ ≤ C * ‖v‖}
     {hcont : ∀ g : SegSpace,
-      ContinuousOn (fun s : ℝ ↦ Real.exp (L * s) • Afn s (g (segClamp s))) (Icc (0 : ℝ) 1)} :
+      ContinuousOn (fun s : ℝ ↦ Real.exp (L * s) • Afn s (g (projIcc (0 : ℝ) 1 zero_le_one s)))
+        (Icc (0 : ℝ) 1)} :
     ‖segVolterraOp L hL Afn C hC hadd hsmul hbd hcont‖ ≤ C / L := by
   dsimp [segVolterraOp]
   exact LinearMap.mkContinuous_norm_le _ (by positivity) _
@@ -174,28 +171,33 @@ private lemma segVolterraOp_apply {L : ℝ} {hL : 0 < L}
     {hsmul : ∀ s (c : ℂ) v, Afn s (c • v) = c • Afn s v}
     {hbd : ∀ s ∈ Icc (0 : ℝ) 1, ∀ v, ‖Afn s v‖ ≤ C * ‖v‖}
     {hcont : ∀ g : SegSpace,
-      ContinuousOn (fun s : ℝ ↦ Real.exp (L * s) • Afn s (g (segClamp s))) (Icc (0 : ℝ) 1)}
+      ContinuousOn (fun s : ℝ ↦ Real.exp (L * s) • Afn s (g (projIcc (0 : ℝ) 1 zero_le_one s)))
+        (Icc (0 : ℝ) 1)}
     (g : SegSpace) (t : Icc (0 : ℝ) 1) :
     segVolterraOp L hL Afn C hC hadd hsmul hbd hcont g t =
       Real.exp (-L * (t : ℝ)) •
-        ∫ s in (0 : ℝ)..(t : ℝ), Real.exp (L * s) • Afn s (g (segClamp s)) := by
+        ∫ s in (0 : ℝ)..(t : ℝ), Real.exp (L * s) • Afn s (g (projIcc (0 : ℝ) 1 zero_le_one s)) :=
   rfl
 
 private lemma continuousOn_seg_laxA (L : ℝ) (ζ₀ δ x yv ypv : ℂ) (g : SegSpace) :
     ContinuousOn
       (fun s : ℝ ↦ Real.exp (L * s) •
-        (δ • laxA x yv ypv (ζ₀ + (s : ℂ) * δ) (g (segClamp s))))
+        (δ • laxA x yv ypv (ζ₀ + (s : ℂ) * δ) (g (projIcc (0 : ℝ) 1 zero_le_one s))))
       (Icc (0 : ℝ) 1) := by
-  have hg : Continuous (fun s : ℝ ↦ g (segClamp s)) := g.continuous.comp segClamp_continuous
+  have hg : Continuous (fun s : ℝ ↦ g (projIcc (0 : ℝ) 1 zero_le_one s)) :=
+    g.continuous.comp continuous_projIcc
   have hγc : Continuous (fun s : ℝ ↦ ζ₀ + (s : ℂ) * δ) :=
     continuous_const.add (Complex.continuous_ofReal.mul continuous_const)
-  have hA : Continuous (fun s : ℝ ↦ laxA x yv ypv (ζ₀ + (s : ℂ) * δ) (g (segClamp s))) := by
-    have heq : (fun s : ℝ ↦ laxA x yv ypv (ζ₀ + (s : ℂ) * δ) (g (segClamp s))) =
-        fun s ↦ (ypv * (g (segClamp s)).1 +
+  have hA : Continuous (fun s : ℝ ↦
+      laxA x yv ypv (ζ₀ + (s : ℂ) * δ) (g (projIcc (0 : ℝ) 1 zero_le_one s))) := by
+    have heq : (fun s : ℝ ↦
+          laxA x yv ypv (ζ₀ + (s : ℂ) * δ) (g (projIcc (0 : ℝ) 1 zero_le_one s))) =
+        fun s ↦ (ypv * (g (projIcc (0 : ℝ) 1 zero_le_one s)).1 +
           (2 * (ζ₀ + (s : ℂ) * δ) ^ 2 + 2 * yv * (ζ₀ + (s : ℂ) * δ) + 2 * yv ^ 2 - x) *
-            (g (segClamp s)).2,
-          2 * ((ζ₀ + (s : ℂ) * δ) - yv) * (g (segClamp s)).1 - ypv * (g (segClamp s)).2) := by
-      funext s; exact laxA_def x yv ypv (ζ₀ + (s : ℂ) * δ) (g (segClamp s))
+            (g (projIcc (0 : ℝ) 1 zero_le_one s)).2,
+          2 * ((ζ₀ + (s : ℂ) * δ) - yv) * (g (projIcc (0 : ℝ) 1 zero_le_one s)).1 -
+            ypv * (g (projIcc (0 : ℝ) 1 zero_le_one s)).2) := by
+      funext s; exact laxA_def x yv ypv (ζ₀ + (s : ℂ) * δ) (g (projIcc (0 : ℝ) 1 zero_le_one s))
     rw [heq]
     exact Continuous.prodMk
       ((continuous_const.mul (continuous_fst.comp hg)).add
@@ -209,17 +211,23 @@ private lemma continuousOn_seg_laxA (L : ℝ) (ζ₀ δ x yv ypv : ℂ) (g : Seg
 private lemma continuousOn_seg_laxDAx (L : ℝ) (ζ₀ δ yv ypv yppv : ℂ) (g : SegSpace) :
     ContinuousOn
       (fun s : ℝ ↦ Real.exp (L * s) •
-        (δ • laxDAx yv ypv yppv (ζ₀ + (s : ℂ) * δ) (g (segClamp s))))
+        (δ • laxDAx yv ypv yppv (ζ₀ + (s : ℂ) * δ) (g (projIcc (0 : ℝ) 1 zero_le_one s))))
       (Icc (0 : ℝ) 1) := by
-  have hg : Continuous (fun s : ℝ ↦ g (segClamp s)) := g.continuous.comp segClamp_continuous
+  have hg : Continuous (fun s : ℝ ↦ g (projIcc (0 : ℝ) 1 zero_le_one s)) :=
+    g.continuous.comp continuous_projIcc
   have hγc : Continuous (fun s : ℝ ↦ ζ₀ + (s : ℂ) * δ) :=
     continuous_const.add (Complex.continuous_ofReal.mul continuous_const)
-  have hD : Continuous (fun s : ℝ ↦ laxDAx yv ypv yppv (ζ₀ + (s : ℂ) * δ) (g (segClamp s))) := by
-    have heq : (fun s : ℝ ↦ laxDAx yv ypv yppv (ζ₀ + (s : ℂ) * δ) (g (segClamp s))) =
-        fun s ↦ (yppv * (g (segClamp s)).1 +
-          (2 * ypv * (ζ₀ + (s : ℂ) * δ) + 4 * yv * ypv - 1) * (g (segClamp s)).2,
-          -2 * ypv * (g (segClamp s)).1 - yppv * (g (segClamp s)).2) := by
-      funext s; exact laxDAx_def yv ypv yppv (ζ₀ + (s : ℂ) * δ) (g (segClamp s))
+  have hD : Continuous (fun s : ℝ ↦
+      laxDAx yv ypv yppv (ζ₀ + (s : ℂ) * δ) (g (projIcc (0 : ℝ) 1 zero_le_one s))) := by
+    have heq : (fun s : ℝ ↦
+          laxDAx yv ypv yppv (ζ₀ + (s : ℂ) * δ) (g (projIcc (0 : ℝ) 1 zero_le_one s))) =
+        fun s ↦ (yppv * (g (projIcc (0 : ℝ) 1 zero_le_one s)).1 +
+          (2 * ypv * (ζ₀ + (s : ℂ) * δ) + 4 * yv * ypv - 1) *
+            (g (projIcc (0 : ℝ) 1 zero_le_one s)).2,
+          -2 * ypv * (g (projIcc (0 : ℝ) 1 zero_le_one s)).1 -
+            yppv * (g (projIcc (0 : ℝ) 1 zero_le_one s)).2) := by
+      funext s
+      exact laxDAx_def yv ypv yppv (ζ₀ + (s : ℂ) * δ) (g (projIcc (0 : ℝ) 1 zero_le_one s))
     rw [heq]
     exact Continuous.prodMk
       ((continuous_const.mul (continuous_fst.comp hg)).add
@@ -292,7 +300,7 @@ theorem hasDerivAt_x_lax_defect {y : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
   have hP_apply : ∀ (x : ℂ) (g : SegSpace) (t : Icc (0 : ℝ) 1),
       P x g t = Real.exp (-L * (t : ℝ)) •
         ∫ s in (0 : ℝ)..(t : ℝ), Real.exp (L * s) •
-          (δ • laxA x (y x) (deriv y x) (γ s) (g (segClamp s))) :=
+          (δ • laxA x (y x) (deriv y x) (γ s) (g (projIcc (0 : ℝ) 1 zero_le_one s))) :=
     fun x g t ↦ segVolterraOp_apply g t
   let ypp₀ : ℂ := 6 * (y x₀) ^ 2 - x₀
   let C' : ℝ := ‖δ‖ * (‖ypp₀‖ + 2 * ‖deriv y x₀‖ * R + 4 * ‖y x₀‖ * ‖deriv y x₀‖ + 1 +
@@ -344,7 +352,7 @@ theorem hasDerivAt_x_lax_defect {y : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
   have hP'_apply : ∀ (g : SegSpace) (t : Icc (0 : ℝ) 1),
       P' g t = Real.exp (-L * (t : ℝ)) •
         ∫ s in (0 : ℝ)..(t : ℝ), Real.exp (L * s) •
-          (δ • laxDAx (y x₀) (deriv y x₀) ypp₀ (γ s) (g (segClamp s))) :=
+          (δ • laxDAx (y x₀) (deriv y x₀) ypp₀ (γ s) (g (projIcc (0 : ℝ) 1 zero_le_one s))) :=
     fun g t ↦ segVolterraOp_apply g t
   have hP_deriv : HasDerivAt P P' x₀ := by
     rw [hasDerivAt_iff_isLittleO_nhds_zero, Asymptotics.isLittleO_iff]
@@ -365,21 +373,24 @@ theorem hasDerivAt_x_lax_defect {y : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
     have hdiff_pt : (P (x₀ + h) - P x₀ - h • P') g t =
         Real.exp (-L * (t : ℝ)) •
           ∫ s in (0 : ℝ)..(t : ℝ), Real.exp (L * s) •
-            (δ • (laxA (x₀ + h) (y (x₀ + h)) (deriv y (x₀ + h)) (γ s) (g (segClamp s)) -
-                  laxA x₀ (y x₀) (deriv y x₀) (γ s) (g (segClamp s)) -
-                  h • laxDAx (y x₀) (deriv y x₀) ypp₀ (γ s) (g (segClamp s)))) := by
+            (δ • (laxA (x₀ + h) (y (x₀ + h)) (deriv y (x₀ + h)) (γ s)
+                    (g (projIcc (0 : ℝ) 1 zero_le_one s)) -
+                  laxA x₀ (y x₀) (deriv y x₀) (γ s) (g (projIcc (0 : ℝ) 1 zero_le_one s)) -
+                  h • laxDAx (y x₀) (deriv y x₀) ypp₀ (γ s)
+                    (g (projIcc (0 : ℝ) 1 zero_le_one s)))) := by
       simp only [sub_apply, smul_apply, hP_apply, hP'_apply]
+      have ht_sub : uIcc (0 : ℝ) (t : ℝ) ⊆ Icc (0 : ℝ) 1 := by
+        rw [uIcc_of_le t.property.1]
+        exact Icc_subset_Icc le_rfl t.property.2
       have h1 := ((continuousOn_seg_laxA L ζ₀ δ (x₀ + h) (y (x₀ + h)) (deriv y (x₀ + h)) g).mono
-        (by rw [uIcc_of_le t.2.1]; exact Icc_subset_Icc le_rfl t.2.2)).intervalIntegrable
-        (μ := volume)
+        ht_sub).intervalIntegrable (μ := volume)
       have h2 := ((continuousOn_seg_laxA L ζ₀ δ x₀ (y x₀) (deriv y x₀) g).mono
-        (by rw [uIcc_of_le t.2.1]; exact Icc_subset_Icc le_rfl t.2.2)).intervalIntegrable
-        (μ := volume)
+        ht_sub).intervalIntegrable (μ := volume)
       have h3 := ((continuousOn_seg_laxDAx L ζ₀ δ (y x₀) (deriv y x₀) ypp₀ g).mono
-        (by rw [uIcc_of_le t.2.1]; exact Icc_subset_Icc le_rfl t.2.2)).intervalIntegrable
-        (μ := volume)
+        ht_sub).intervalIntegrable (μ := volume)
       have h3' : IntervalIntegrable (fun s : ℝ ↦
-          h • Real.exp (L * s) • δ • laxDAx (y x₀) (deriv y x₀) ypp₀ (γ s) (g (segClamp s)))
+          h • Real.exp (L * s) • δ • laxDAx (y x₀) (deriv y x₀) ypp₀ (γ s)
+            (g (projIcc (0 : ℝ) 1 zero_le_one s)))
           volume 0 (t : ℝ) := h3.smul h
       rw [smul_comm h (Real.exp (-L * (t : ℝ))), ← smul_sub, ← smul_sub,
         ← intervalIntegral.integral_smul h, ← intervalIntegral.integral_sub h1 h2,
@@ -449,15 +460,17 @@ theorem hasDerivAt_x_lax_defect {y : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
             _ ≤ (c * L) * (‖h‖ * ‖v‖) := mul_le_mul_of_nonneg_right hcoef (by positivity)
             _ = (c * L * ‖h‖) * ‖v‖ := by ring
     have hint_le : ‖∫ s in (0 : ℝ)..(t : ℝ), Real.exp (L * s) •
-          (δ • (laxA (x₀ + h) (y (x₀ + h)) (deriv y (x₀ + h)) (γ s) (g (segClamp s)) -
-                laxA x₀ (y x₀) (deriv y x₀) (γ s) (g (segClamp s)) -
-                h • laxDAx (y x₀) (deriv y x₀) ypp₀ (γ s) (g (segClamp s))))‖ ≤
+          (δ • (laxA (x₀ + h) (y (x₀ + h)) (deriv y (x₀ + h)) (γ s)
+                  (g (projIcc (0 : ℝ) 1 zero_le_one s)) -
+                laxA x₀ (y x₀) (deriv y x₀) (γ s) (g (projIcc (0 : ℝ) 1 zero_le_one s)) -
+                h • laxDAx (y x₀) (deriv y x₀) ypp₀ (γ s)
+                  (g (projIcc (0 : ℝ) 1 zero_le_one s))))‖ ≤
         ∫ s in (0 : ℝ)..(t : ℝ), Real.exp (L * s) * (c * L * ‖h‖ * ‖g‖) := by
-      refine intervalIntegral.norm_integral_le_of_norm_le t.2.1 ?_
+      refine intervalIntegral.norm_integral_le_of_norm_le t.property.1 ?_
         (((Real.continuous_exp.comp (continuous_const.mul continuous_id)).mul
           continuous_const).continuousOn.intervalIntegrable)
       filter_upwards with s hs
-      have hs_mem : s ∈ Icc (0 : ℝ) 1 := ⟨hs.1.le, hs.2.trans t.2.2⟩
+      have hs_mem : s ∈ Icc (0 : ℝ) 1 := ⟨hs.1.le, hs.2.trans t.property.2⟩
       rw [norm_smul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
       exact mul_le_mul_of_nonneg_left
         ((hpt_bd s hs_mem _).trans
@@ -507,11 +520,12 @@ theorem hasDerivAt_x_lax_defect {y : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
     LinearMap.mkContinuous
       { toFun := fun v ↦ BoundedContinuousFunction.ofNormedAddCommGroup
           (fun t : Icc (0 : ℝ) 1 ↦ Real.exp (-L * (t : ℝ)) • v)
-          ((Real.continuous_exp.comp (continuous_const.mul continuous_subtype_val)).smul
+          ((Real.continuous_exp.comp (continuous_const.mul continuous_subtypeVal)).smul
             continuous_const)
           ‖v‖ (fun t ↦ by
             rw [norm_smul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-            have h1 : Real.exp (-L * (t : ℝ)) ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith [t.2.1])
+            have h1 : Real.exp (-L * (t : ℝ)) ≤ 1 :=
+                Real.exp_le_one_iff.mpr (by nlinarith [t.property.1])
             exact mul_le_of_le_one_left (norm_nonneg v) h1)
         map_add' := fun u v ↦ by
           ext t
@@ -526,7 +540,8 @@ theorem hasDerivAt_x_lax_defect {y : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
         exact (BoundedContinuousFunction.norm_le (norm_nonneg v)).mpr fun t ↦ by
           dsimp
           rw [norm_smul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-          have h1 : Real.exp (-L * (t : ℝ)) ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith [t.2.1])
+          have h1 : Real.exp (-L * (t : ℝ)) ≤ 1 :=
+              Real.exp_le_one_iff.mpr (by nlinarith [t.property.1])
           exact mul_le_of_le_one_left (norm_nonneg v) h1)
   let g₀ : ℂ → SegSpace := fun x ↦ mkConst (ψ ζ₀ x)
   have hg₀_d : HasDerivAt g₀ (mkConst v₀) x₀ :=
@@ -546,12 +561,14 @@ theorem hasDerivAt_x_lax_defect {y : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
     obtain ⟨B, hB⟩ := isCompact_Icc.exists_bound_of_continuousOn hψ_cont.continuousOn
     let gψ : SegSpace := BoundedContinuousFunction.ofNormedAddCommGroup
       (fun t : Icc (0 : ℝ) 1 ↦ Real.exp (-L * (t : ℝ)) • ψ (γ (t : ℝ)) x)
-      ((Real.continuous_exp.comp (continuous_const.mul continuous_subtype_val)).smul
-        (hψ_cont.comp continuous_subtype_val))
+      ((Real.continuous_exp.comp (continuous_const.mul continuous_subtypeVal)).smul
+        (hψ_cont.comp continuous_subtypeVal))
       (max B 0) (fun t ↦ by
         rw [norm_smul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-        have h1 : Real.exp (-L * (t : ℝ)) ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith [t.2.1])
-        exact (mul_le_of_le_one_left (norm_nonneg _) h1).trans ((hB t t.2).trans (le_max_left _ _)))
+        have h1 : Real.exp (-L * (t : ℝ)) ≤ 1 :=
+            Real.exp_le_one_iff.mpr (by nlinarith [t.property.1])
+        exact (mul_le_of_le_one_left (norm_nonneg _) h1).trans ((hB t t.property).trans
+            (le_max_left _ _)))
     have hgψ_fix : gψ = g₀ x + P x gψ := by
       have hpt : ∀ t : Icc (0 : ℝ) 1, gψ t = (g₀ x + P x gψ) t := by
         intro t
@@ -559,7 +576,8 @@ theorem hasDerivAt_x_lax_defect {y : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
         change Real.exp (-L * (t : ℝ)) • ψ (γ (t : ℝ)) x =
           Real.exp (-L * (t : ℝ)) • ψ ζ₀ x +
             Real.exp (-L * (t : ℝ)) • ∫ s in (0 : ℝ)..(t : ℝ),
-              Real.exp (L * s) • (δ • laxA x (y x) (deriv y x) (γ s) (gψ (segClamp s)))
+              Real.exp (L * s) •
+                (δ • laxA x (y x) (deriv y x) (γ s) (gψ (projIcc (0 : ℝ) 1 zero_le_one s)))
         rw [← smul_add]
         congr 1
         have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
@@ -573,25 +591,31 @@ theorem hasDerivAt_x_lax_defect {y : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
             have hcomp := ((hode (γ s)).hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt s hγd
             simpa [Function.comp_def, smul_eq_mul] using hcomp)
           (((continuousOn_seg_laxA L ζ₀ δ x (y x) (deriv y x) gψ).congr fun s hs ↦ by
-            have hcl := segClamp_coe_of_mem hs
+            have hcl : (projIcc (0 : ℝ) 1 zero_le_one s : ℝ) = s :=
+              congrArg Subtype.val (projIcc_of_mem zero_le_one hs)
             symm
             change Real.exp (L * s) • (δ • laxA x (y x) (deriv y x) (γ s)
-              (Real.exp (-L * (segClamp s : ℝ)) • ψ (γ (segClamp s : ℝ)) x)) = _
+              (Real.exp (-L * (projIcc (0 : ℝ) 1 zero_le_one s : ℝ)) •
+                ψ (γ (projIcc (0 : ℝ) 1 zero_le_one s : ℝ)) x)) = _
             rw [hcl, ← Complex.coe_smul (Real.exp (-L * s)), laxA_smul, smul_comm δ,
               Complex.coe_smul, smul_smul, ← Real.exp_add]
             have : L * s + -L * s = 0 := by ring
-            rw [this, Real.exp_zero, one_smul]).mono
-            (by rw [uIcc_of_le t.2.1]; exact Icc_subset_Icc le_rfl t.2.2)).intervalIntegrable
+            rw [this, Real.exp_zero, one_smul]).mono (by
+              rw [uIcc_of_le t.property.1]
+              exact Icc_subset_Icc le_rfl t.property.2)).intervalIntegrable
         have hγ0 : γ 0 = ζ₀ := by simp [γ]
         rw [hγ0] at hftc
         have hint_eq : ∫ s in (0 : ℝ)..(t : ℝ),
-              Real.exp (L * s) • (δ • laxA x (y x) (deriv y x) (γ s) (gψ (segClamp s))) =
+              Real.exp (L * s) •
+                (δ • laxA x (y x) (deriv y x) (γ s) (gψ (projIcc (0 : ℝ) 1 zero_le_one s))) =
             ∫ s in (0 : ℝ)..(t : ℝ), δ • laxA x (y x) (deriv y x) (γ s) (ψ (γ s) x) := by
           refine intervalIntegral.integral_congr fun s hs ↦ ?_
-          rw [uIcc_of_le t.2.1] at hs
-          have hcl := segClamp_coe_of_mem ⟨hs.1, hs.2.trans t.2.2⟩
+          rw [uIcc_of_le t.property.1] at hs
+          have hcl : (projIcc (0 : ℝ) 1 zero_le_one s : ℝ) = s :=
+            congrArg Subtype.val (projIcc_of_mem zero_le_one ⟨hs.1, hs.2.trans t.property.2⟩)
           change Real.exp (L * s) • (δ • laxA x (y x) (deriv y x) (γ s)
-            (Real.exp (-L * (segClamp s : ℝ)) • ψ (γ (segClamp s : ℝ)) x)) = _
+            (Real.exp (-L * (projIcc (0 : ℝ) 1 zero_le_one s : ℝ)) •
+              ψ (γ (projIcc (0 : ℝ) 1 zero_le_one s : ℝ)) x)) = _
           rw [hcl, ← Complex.coe_smul (Real.exp (-L * s)), laxA_smul, smul_comm δ,
             Complex.coe_smul, smul_smul, ← Real.exp_add]
           have : L * s + -L * s = 0 := by ring
@@ -610,7 +634,7 @@ theorem hasDerivAt_x_lax_defect {y : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
   let v : SegSpace := linResolvent (P x₀) hP_half.self_of_nhds (mkConst v₀ + P' (g x₀))
   have hv_fix : v = mkConst v₀ + P' (g x₀) + P x₀ v :=
     linResolvent_eq (P x₀) hP_half.self_of_nhds _
-  let u : ℝ → ℂ × ℂ := fun t ↦ Real.exp (L * t) • v (segClamp t)
+  let u : ℝ → ℂ × ℂ := fun t ↦ Real.exp (L * t) • v (projIcc (0 : ℝ) 1 zero_le_one t)
   let d₀ : ℂ × ℂ := v₀ - laxB (y x₀) ζ₀ (ψ ζ₀ x₀)
   let b : ℝ → ℂ × ℂ := fun t ↦
     laxB (y x₀) (γ t) (ψ (γ t) x₀) + laxFlow x₀ (y x₀) (deriv y x₀) ζ₀ d₀ (γ t)
@@ -620,22 +644,21 @@ theorem hasDerivAt_x_lax_defect {y : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
       (δ • laxDAx (y x₀) (deriv y x₀) ypp₀ (γ s) (ψ (γ s) x₀) +
        δ • laxA x₀ (y x₀) (deriv y x₀) (γ s) (u s)) := by
     intro t ht
-    have hcl_t := segClamp_coe_of_mem ht
     let t' : Icc (0 : ℝ) 1 := ⟨t, ht⟩
     have hv_t := congrFun (congrArg DFunLike.coe hv_fix) t'
     rw [FunLike.coe_add, Pi.add_apply, FunLike.coe_add, Pi.add_apply, hP'_apply, hP_apply] at hv_t
     have hu_t : u t = Real.exp (L * t) • v t' := by
       dsimp [u, t']
-      have hst : segClamp t = ⟨t, ht⟩ := Subtype.ext hcl_t
-      rw [hst]
+      rw [projIcc_of_mem zero_le_one ht]
     rw [hu_t, hv_t]
     have hmk_t : mkConst v₀ t' = Real.exp (-L * t) • v₀ := rfl
     rw [hmk_t]
     change Real.exp (L * t) • ((Real.exp (-L * t) • v₀ +
         Real.exp (-L * t) • ∫ s in (0 : ℝ)..t, Real.exp (L * s) •
-          (δ • laxDAx (y x₀) (deriv y x₀) ypp₀ (γ s) (g x₀ (segClamp s)))) +
+          (δ • laxDAx (y x₀) (deriv y x₀) ypp₀ (γ s)
+            (g x₀ (projIcc (0 : ℝ) 1 zero_le_one s)))) +
         Real.exp (-L * t) • ∫ s in (0 : ℝ)..t, Real.exp (L * s) •
-          (δ • laxA x₀ (y x₀) (deriv y x₀) (γ s) (v (segClamp s)))) = _
+          (δ • laxA x₀ (y x₀) (deriv y x₀) (γ s) (v (projIcc (0 : ℝ) 1 zero_le_one s)))) = _
     rw [smul_add, smul_add, smul_smul, smul_smul, smul_smul, ← Real.exp_add]
     have hexp0 : L * t + -L * t = 0 := by ring
     rw [hexp0, Real.exp_zero, one_smul, one_smul, one_smul, add_assoc]
@@ -652,9 +675,8 @@ theorem hasDerivAt_x_lax_defect {y : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
     refine intervalIntegral.integral_congr fun s hs ↦ ?_
     rw [uIcc_of_le ht.1] at hs
     have hs_mem : s ∈ Icc (0 : ℝ) 1 := ⟨hs.1, hs.2.trans ht.2⟩
-    have hst : segClamp s = ⟨s, hs_mem⟩ := Subtype.ext (segClamp_coe_of_mem hs_mem)
-    have hg_s : g x₀ (segClamp s) = Real.exp (-L * s) • ψ (γ s) x₀ := by
-      rw [hst]; exact hg_x₀ ⟨s, hs_mem⟩
+    have hg_s : g x₀ (projIcc (0 : ℝ) 1 zero_le_one s) = Real.exp (-L * s) • ψ (γ s) x₀ := by
+      rw [projIcc_of_mem zero_le_one hs_mem]; exact hg_x₀ ⟨s, hs_mem⟩
     rw [hg_s]
     have hlaxDAx_smul : ∀ (r : ℝ) (w : ℂ × ℂ),
         laxDAx (y x₀) (deriv y x₀) ypp₀ (γ s) (r • w) =
@@ -670,7 +692,7 @@ theorem hasDerivAt_x_lax_defect {y : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
       laxA_smul, smul_comm]
   have hu_cont : ContinuousOn u (Icc (0 : ℝ) 1) :=
     ((Real.continuous_exp.comp (continuous_const.mul continuous_id)).smul
-      (v.continuous.comp segClamp_continuous)).continuousOn
+      (v.continuous.comp continuous_projIcc)).continuousOn
   have hγc : Continuous γ := continuous_const.add (Complex.continuous_ofReal.mul continuous_const)
   have hψ_cont₀ : Continuous (fun s : ℝ ↦ ψ (γ s) x₀) :=
     (continuous_iff_continuousAt.mpr fun w ↦ (hode_x₀ w).continuousAt).comp hγc
@@ -705,7 +727,7 @@ theorem hasDerivAt_x_lax_defect {y : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
          δ • laxA x₀ (y x₀) (deriv y x₀) (γ t) (u t)) (Icc (0 : ℝ) 1) t := by
       have hu_c : Continuous u :=
         (Real.continuous_exp.comp (continuous_const.mul continuous_id)).smul
-          (v.continuous.comp segClamp_continuous)
+          (v.continuous.comp continuous_projIcc)
       have hint_c : Continuous (fun s : ℝ ↦
           δ • laxDAx (y x₀) (deriv y x₀) ypp₀ (γ s) (ψ (γ s) x₀) +
           δ • laxA x₀ (y x₀) (deriv y x₀) (γ s) (u s)) := by
@@ -842,8 +864,8 @@ theorem hasDerivAt_x_lax_defect {y : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
       laxFlow x₀ (y x₀) (deriv y x₀) ζ₀ d₀ ζ₁ := by
     have hsub := sub_eq_zero.mp (hzero_seg 1 (right_mem_Icc.mpr zero_le_one))
     have hγ1 : γ 1 = ζ₁ := by simp [γ]
-    have hst1 : segClamp 1 = ⟨1, right_mem_Icc.mpr zero_le_one⟩ :=
-      Subtype.ext (segClamp_coe_of_mem (right_mem_Icc.mpr zero_le_one))
+    have hst1 : projIcc (0 : ℝ) 1 zero_le_one 1 = ⟨1, right_mem_Icc.mpr zero_le_one⟩ :=
+      projIcc_right zero_le_one
     change Real.exp L • v ⟨1, right_mem_Icc.mpr zero_le_one⟩ = _
     dsimp [u, b] at hsub
     rw [hst1, mul_one, hγ1] at hsub
@@ -901,77 +923,10 @@ lemma clampNonneg_coe_of_nonneg {s : ℝ} (hs : 0 ≤ s) : (clampNonneg s : ℝ)
 @[fun_prop] lemma continuous_clampNonneg : Continuous clampNonneg :=
   Continuous.subtype_mk (continuous_const.max continuous_id) _
 
-/-- Tail integral $\int_r^\infty f = \int_0^\infty f - \int_0^r f$ for $f \in L^1(0, \infty)$. -/
-lemma integral_Ioi_eq_sub_intervalIntegral {f : ℝ → ℂ} (hf : IntegrableOn f (Ioi (0 : ℝ)))
-    {r : ℝ} (hr : 0 ≤ r) :
-    ∫ s in Ioi r, f s = (∫ s in Ioi (0 : ℝ), f s) - ∫ s in (0 : ℝ)..r, f s := by
-  have hunion : Ioi (0 : ℝ) = Ioc 0 r ∪ Ioi r := (Ioc_union_Ioi_eq_Ioi hr).symm
-  have hdisj : Disjoint (Ioc (0 : ℝ) r) (Ioi r) := Set.Ioc_disjoint_Ioi le_rfl
-  have hf1 : IntegrableOn f (Ioc 0 r) := hf.mono_set (Ioc_subset_Ioi_self)
-  have hf2 : IntegrableOn f (Ioi r) := hf.mono_set (Ioi_subset_Ioi hr)
-  have hadd : ∫ s in Ioi (0 : ℝ), f s = (∫ s in Ioc 0 r, f s) + ∫ s in Ioi r, f s := by
-    rw [hunion, setIntegral_union hdisj measurableSet_Ioi hf1 hf2]
-  rw [intervalIntegral.integral_of_le hr]
-  exact eq_sub_of_add_eq' hadd.symm
-
-/-- Continuity of the tail integral $r \mapsto \int_r^\infty f(s)\,ds$ on $[0, \infty)$. -/
-lemma continuousOn_integral_Ioi {f : ℝ → ℂ} (hfc : ContinuousOn f (Ici (0 : ℝ)))
-    (hf : IntegrableOn f (Ioi (0 : ℝ))) :
-    ContinuousOn (fun r : ℝ ↦ ∫ s in Ioi r, f s) (Ici (0 : ℝ)) := by
-  intro r hr
-  have hr0 : (0 : ℝ) ≤ r := hr
-  have hsub : ContinuousOn (fun t : ℝ ↦ (∫ s in Ioi (0 : ℝ), f s) - ∫ s in (0 : ℝ)..t, f s)
-      (Icc 0 (r + 1)) := by
-    refine continuousOn_const.sub ?_
-    have hint : IntegrableOn f (uIcc (0 : ℝ) (r + 1)) volume := by
-      rw [uIcc_of_le (by linarith)]
-      exact (hfc.mono Icc_subset_Ici_self).integrableOn_Icc
-    have hprim := intervalIntegral.continuousOn_primitive_interval hint
-    simpa [uIcc_of_le (show (0 : ℝ) ≤ r + 1 by linarith)] using hprim
-  have hnhd : Icc (0 : ℝ) (r + 1) ∈ 𝓝[Ici (0 : ℝ)] r := by
-    rw [mem_nhdsWithin_iff_exists_mem_nhds_inter]
-    refine ⟨Iio (r + 1), Iio_mem_nhds (by linarith), ?_⟩
-    intro t ⟨ht1, ht2⟩
-    exact ⟨ht2, ht1.le⟩
-  have hcw : ContinuousWithinAt
-      (fun t : ℝ ↦ (∫ s in Ioi (0 : ℝ), f s) - ∫ s in (0 : ℝ)..t, f s) (Ici 0) r :=
-    (hsub r ⟨hr0, by linarith⟩).mono_of_mem_nhdsWithin hnhd
-  refine hcw.congr_of_eventuallyEq ?_ (integral_Ioi_eq_sub_intervalIntegral hf hr0)
-  filter_upwards [self_mem_nhdsWithin] with t ht
-  exact integral_Ioi_eq_sub_intervalIntegral hf ht
-
-/-- Derivative of the tail integral $t \mapsto \int_t^\infty f(s)\,ds$ at any $r > 0$. -/
-lemma hasDerivAt_integral_Ioi {f : ℝ → ℂ} (hfc : ContinuousOn f (Ici (0 : ℝ)))
-    (hf : IntegrableOn f (Ioi (0 : ℝ))) {r : ℝ} (hr : 0 < r) :
-    HasDerivAt (fun t : ℝ ↦ ∫ s in Ioi t, f s) (-f r) r := by
-  have hprim : HasDerivAt (fun t : ℝ ↦ ∫ s in (0 : ℝ)..t, f s) (f r) r := by
-    refine intervalIntegral.integral_hasDerivAt_right ?_ ?_ ?_
-    · exact (hfc.mono (by rw [uIcc_of_le hr.le]; exact Icc_subset_Ici_self)).intervalIntegrable
-    · rw [← nhdsWithin_eq_nhds.mpr (Ioi_mem_nhds hr)]
-      exact (hfc.mono Ioi_subset_Ici_self).stronglyMeasurableAtFilter_nhdsWithin
-        measurableSet_Ioi r
-    · exact hfc.continuousAt (Ici_mem_nhds hr)
-  have hsub : HasDerivAt (fun t : ℝ ↦ (∫ s in Ioi (0 : ℝ), f s) - ∫ s in (0 : ℝ)..t, f s)
-      (-f r) r := by
-    have h := (hasDerivAt_const r (∫ s in Ioi (0 : ℝ), f s)).sub hprim
-    rwa [zero_sub] at h
-  refine hsub.congr_of_eventuallyEq ?_
-  filter_upwards [Ioi_mem_nhds hr] with t ht
-  exact integral_Ioi_eq_sub_intervalIntegral hf ht.le
-
 /-- Tail integral $\int_r^\infty f(s)\,ds \to 0$ as $r \to \infty$ for $f \in L^1(0, \infty)$. -/
-lemma tendsto_integral_Ioi_atTop_zero {f : ℝ → ℂ} (hf : IntegrableOn f (Ioi (0 : ℝ))) :
-    Tendsto (fun r : ℝ ↦ ∫ s in Ioi r, f s) atTop (𝓝 0) := by
-  have hlim : Tendsto (fun r : ℝ ↦ ∫ s in (0 : ℝ)..r, f s) atTop
-      (𝓝 (∫ s in Ioi (0 : ℝ), f s)) :=
-    intervalIntegral_tendsto_integral_Ioi 0 hf tendsto_id
-  have hsub : Tendsto (fun r : ℝ ↦ (∫ s in Ioi (0 : ℝ), f s) - ∫ s in (0 : ℝ)..r, f s) atTop
-      (𝓝 0) := by
-    have h := (tendsto_const_nhds (x := ∫ s in Ioi (0 : ℝ), f s)).sub hlim
-    rwa [sub_self] at h
-  refine hsub.congr' ?_
-  filter_upwards [eventually_ge_atTop (0 : ℝ)] with r hr
-  exact (integral_Ioi_eq_sub_intervalIntegral hf hr).symm
+lemma tendsto_integral_Ioi_atTop_zero {f : ℝ → ℂ} (_hf : IntegrableOn f (Ioi (0 : ℝ))) :
+    Tendsto (fun r : ℝ ↦ ∫ s in Ioi r, f s) atTop (𝓝 0) :=
+  MeasureTheory.tendsto_integral_Ioi_zero tendsto_id
 
 /-- General 2-term separated ray integral operator on `RaySpace`:
 $$(T g)_1(r) = -\int_r^\infty (a_1(r) f_1(s) + a_2(r) f_2(s)) g_2(s)\,ds, \qquad
@@ -1033,32 +988,33 @@ noncomputable def mkRayOp2
     intro g r
     rw [Prod.norm_def]
     refine max_le ?_ ?_
-    · rw [hraw_eq1 g r r.2, norm_neg]
+    · rw [hraw_eq1 g r r.property, norm_neg]
       have hint_ker : IntegrableOn (fun s : ℝ ↦ ‖a₁ r * f₁ s + a₂ r * f₂ s‖) (Ioi (r : ℝ)) := by
-        have hi1 := (hf₁.mono_set (Ioi_subset_Ioi r.2)).const_mul (a₁ r)
-        have hi2 := (hf₂.mono_set (Ioi_subset_Ioi r.2)).const_mul (a₂ r)
+        have hi1 := (hf₁.mono_set (Ioi_subset_Ioi r.property)).const_mul (a₁ r)
+        have hi2 := (hf₂.mono_set (Ioi_subset_Ioi r.property)).const_mul (a₂ r)
         exact (hi1.add hi2).norm
       calc ‖∫ s in Ioi (r : ℝ), (a₁ r * f₁ s + a₂ r * f₂ s) * (g (clampNonneg s)).2‖
         _ ≤ ∫ s in Ioi (r : ℝ), ‖(a₁ r * f₁ s + a₂ r * f₂ s) * (g (clampNonneg s)).2‖ :=
           norm_integral_le_integral_norm _
         _ ≤ ∫ s in Ioi (r : ℝ), ‖a₁ r * f₁ s + a₂ r * f₂ s‖ * ‖g‖ := by
           refine setIntegral_mono_on ?_ (hint_ker.mul_const ‖g‖) measurableSet_Ioi fun s _ ↦ ?_
-          · have hi1 := ((h1_int g).mono_set (Ioi_subset_Ioi r.2)).const_mul (a₁ r)
-            have hi2 := ((h2_int g).mono_set (Ioi_subset_Ioi r.2)).const_mul (a₂ r)
+          · have hi1 := ((h1_int g).mono_set (Ioi_subset_Ioi r.property)).const_mul (a₁ r)
+            have hi2 := ((h2_int g).mono_set (Ioi_subset_Ioi r.property)).const_mul (a₂ r)
             exact (IntegrableOn.congr_fun (hi1.add hi2)
               (fun s _ ↦ by dsimp only [Pi.add_apply]; ring) measurableSet_Ioi).norm
           · rw [norm_mul]
             exact mul_le_mul_of_nonneg_left ((norm_snd_le _).trans (hg_bd g s)) (norm_nonneg _)
         _ = (∫ s in Ioi (r : ℝ), ‖a₁ r * f₁ s + a₂ r * f₂ s‖) * ‖g‖ := integral_mul_const _ _
-        _ ≤ C₁ * ‖g‖ := mul_le_mul_of_nonneg_right (hC₁ r r.2) (norm_nonneg _)
+        _ ≤ C₁ * ‖g‖ := mul_le_mul_of_nonneg_right (hC₁ r r.property) (norm_nonneg _)
         _ ≤ max C₁ C₂ * ‖g‖ := mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)
     · rw [norm_neg]
       calc ‖∫ s in Ioi (r : ℝ), h s * (g (clampNonneg s)).1‖
         _ ≤ ∫ s in Ioi (r : ℝ), ‖h s * (g (clampNonneg s)).1‖ :=
           norm_integral_le_integral_norm _
         _ ≤ ∫ s in Ioi (r : ℝ), ‖h s‖ * ‖g‖ := by
-          refine setIntegral_mono_on ((hh_int g).mono_set (Ioi_subset_Ioi r.2)).norm
-            ((hh.mono_set (Ioi_subset_Ioi r.2)).norm.mul_const ‖g‖) measurableSet_Ioi fun s _ ↦ ?_
+          refine setIntegral_mono_on ((hh_int g).mono_set (Ioi_subset_Ioi r.property)).norm
+            ((hh.mono_set (Ioi_subset_Ioi r.property)).norm.mul_const ‖g‖)
+            measurableSet_Ioi fun s _ ↦ ?_
           rw [norm_mul]
           exact mul_le_mul_of_nonneg_left ((norm_fst_le _).trans (hg_bd g s)) (norm_nonneg _)
         _ = (∫ s in Ioi (r : ℝ), ‖h s‖) * ‖g‖ := integral_mul_const _ _
@@ -1066,7 +1022,7 @@ noncomputable def mkRayOp2
           refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
           exact setIntegral_mono_set hh.norm
             (Eventually.of_forall fun _ ↦ norm_nonneg _)
-            (ae_of_all _ fun _ hx ↦ Ioi_subset_Ioi r.2 hx)
+            (ae_of_all _ fun _ hx ↦ Ioi_subset_Ioi r.property hx)
         _ ≤ C₂ * ‖g‖ := mul_le_mul_of_nonneg_right hC₂ (norm_nonneg _)
         _ ≤ max C₁ C₂ * ‖g‖ := mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _)
   let toBCF : RaySpace → RaySpace := fun g ↦
@@ -1078,23 +1034,20 @@ noncomputable def mkRayOp2
         by
           have hc1 : Continuous (fun r : Ici (0 : ℝ) ↦
               ∫ s in Ioi (r : ℝ), f₁ s * (g (clampNonneg s)).2) :=
-            (continuousOn_integral_Ioi
-              (hf₁c.mul (continuous_snd.comp (hg_cont g)).continuousOn)
-              (h1_int g)).comp_continuous continuous_subtype_val fun r ↦ r.2
+            (h1_int g).continuousOn_Ici_primitive_Ioi.comp_continuous
+              continuous_subtypeVal fun r ↦ r.property
           have hc2 : Continuous (fun r : Ici (0 : ℝ) ↦
               ∫ s in Ioi (r : ℝ), f₂ s * (g (clampNonneg s)).2) :=
-            (continuousOn_integral_Ioi
-              (hf₂c.mul (continuous_snd.comp (hg_cont g)).continuousOn)
-              (h2_int g)).comp_continuous continuous_subtype_val fun r ↦ r.2
+            (h2_int g).continuousOn_Ici_primitive_Ioi.comp_continuous
+              continuous_subtypeVal fun r ↦ r.property
           have hch : Continuous (fun r : Ici (0 : ℝ) ↦
               ∫ s in Ioi (r : ℝ), h s * (g (clampNonneg s)).1) :=
-            (continuousOn_integral_Ioi
-              (hhc.mul (continuous_fst.comp (hg_cont g)).continuousOn)
-              (hh_int g)).comp_continuous continuous_subtype_val fun r ↦ r.2
+            (hh_int g).continuousOn_Ici_primitive_Ioi.comp_continuous
+              continuous_subtypeVal fun r ↦ r.property
           have ha1' : Continuous (fun r : Ici (0 : ℝ) ↦ a₁ r) :=
-            ha₁.comp_continuous continuous_subtype_val fun r ↦ r.2
+            ha₁.comp_continuous continuous_subtypeVal fun r ↦ r.property
           have ha2' : Continuous (fun r : Ici (0 : ℝ) ↦ a₂ r) :=
-            ha₂.comp_continuous continuous_subtype_val fun r ↦ r.2
+            ha₂.comp_continuous continuous_subtypeVal fun r ↦ r.property
           exact ((ha1'.mul hc1).add (ha2'.mul hc2)).neg.prodMk hch.neg⟩
       (2 * max C₁ C₂ * ‖g‖)
       (fun r₁ r₂ ↦ by
@@ -1115,15 +1068,15 @@ noncomputable def mkRayOp2
           have hs1 : ∫ s in Ioi (r : ℝ), f₁ s * ((g₁ + g₂) (clampNonneg s)).2 =
               (∫ s in Ioi (r : ℝ), f₁ s * (g₁ (clampNonneg s)).2) +
               (∫ s in Ioi (r : ℝ), f₁ s * (g₂ (clampNonneg s)).2) := by
-            rw [← integral_add ((h1_int g₁).mono_set (Ioi_subset_Ioi r.2))
-              ((h1_int g₂).mono_set (Ioi_subset_Ioi r.2))]
+            rw [← integral_add ((h1_int g₁).mono_set (Ioi_subset_Ioi r.property))
+              ((h1_int g₂).mono_set (Ioi_subset_Ioi r.property))]
             refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
             simp [mul_add]
           have hs2 : ∫ s in Ioi (r : ℝ), f₂ s * ((g₁ + g₂) (clampNonneg s)).2 =
               (∫ s in Ioi (r : ℝ), f₂ s * (g₁ (clampNonneg s)).2) +
               (∫ s in Ioi (r : ℝ), f₂ s * (g₂ (clampNonneg s)).2) := by
-            rw [← integral_add ((h2_int g₁).mono_set (Ioi_subset_Ioi r.2))
-              ((h2_int g₂).mono_set (Ioi_subset_Ioi r.2))]
+            rw [← integral_add ((h2_int g₁).mono_set (Ioi_subset_Ioi r.property))
+              ((h2_int g₂).mono_set (Ioi_subset_Ioi r.property))]
             refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
             simp [mul_add]
           rw [hs1, hs2]; ring
@@ -1133,8 +1086,8 @@ noncomputable def mkRayOp2
           have hsh : ∫ s in Ioi (r : ℝ), h s * ((g₁ + g₂) (clampNonneg s)).1 =
               (∫ s in Ioi (r : ℝ), h s * (g₁ (clampNonneg s)).1) +
               (∫ s in Ioi (r : ℝ), h s * (g₂ (clampNonneg s)).1) := by
-            rw [← integral_add ((hh_int g₁).mono_set (Ioi_subset_Ioi r.2))
-              ((hh_int g₂).mono_set (Ioi_subset_Ioi r.2))]
+            rw [← integral_add ((hh_int g₁).mono_set (Ioi_subset_Ioi r.property))
+              ((hh_int g₂).mono_set (Ioi_subset_Ioi r.property))]
             refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
             simp [mul_add]
           rw [hsh]; ring
@@ -1360,7 +1313,7 @@ lemma rayVolterra_hasDerivAt_fst
       _ = -(((w t : ℂ)⁻¹ * (w t : ℂ)) * (Complex.exp (2 * φ t) * ∫ s in Ioi t, F s)) := by ring
       _ = -(Complex.exp (2 * φ t) * ∫ s in Ioi t, F s) := by rw [hinv, one_mul]
   have hd_int : HasDerivAt (fun t ↦ ∫ s in Ioi t, F s) (-F r) r :=
-    hasDerivAt_integral_Ioi hFc hF_int hr
+    hF_int.hasDerivAt_integral_Ioi (hFc.continuousAt (Ici_mem_nhds hr)) hr
   have hd_exp : HasDerivAt (fun t ↦ Complex.exp (2 * φ t)) (Complex.exp (2 * φ r) * (2 * φ')) r :=
     (hφ'.const_mul 2).cexp
   have hd_prod : HasDerivAt (fun t ↦ -(Complex.exp (2 * φ t) * ∫ s in Ioi t, F s))
@@ -1415,7 +1368,8 @@ lemma rayVolterra_hasDerivAt_snd
     rw [rayVolterraOp_apply_snd, hcl] at hgt
     dsimp [m₂]; rw [hgt]; ring
   have hd : HasDerivAt (fun t ↦ 1 - ∫ s in Ioi t, H s) (q₂ r * m₁ r) r := by
-    have h1 := (hasDerivAt_const r (1 : ℂ)).sub (hasDerivAt_integral_Ioi hHc hH_int hr)
+    have h1 := (hasDerivAt_const r (1 : ℂ)).sub
+      (hH_int.hasDerivAt_integral_Ioi (hHc.continuousAt (Ici_mem_nhds hr)) hr)
     refine h1.congr_deriv ?_
     dsimp [H, m₁]; ring
   refine hd.congr_of_eventuallyEq ?_
@@ -1451,18 +1405,9 @@ lemma rayVolterra_tendsto_snd
       hf₁ hh C₁ C₂ hC₁_nn hC₂_nn hC₁ hC₂ g) :
     Tendsto (fun r : ℝ ↦ (g (clampNonneg r)).2) atTop (𝓝 1) := by
   let H : ℝ → ℂ := fun s ↦ (w s : ℂ)⁻¹ * q₂ s * (g (clampNonneg s)).1
-  have hHc : ContinuousOn H (Ici 0) :=
-    (((Complex.continuous_ofReal.comp_continuousOn hw_cont).inv₀
-      fun s hs ↦ by dsimp; exact_mod_cast (hw_pos s hs).ne').mul hq₂_cont).mul
-      (continuous_fst.comp (g.continuous.comp continuous_clampNonneg)).continuousOn
-  have hH_int : IntegrableOn H (Ioi 0) := by
-    refine (hh.norm.mul_const ‖g‖).mono'
-      ((hHc.mono Ioi_subset_Ici_self).aestronglyMeasurable measurableSet_Ioi) ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with s _
-    rw [norm_mul]
-    exact mul_le_mul_of_nonneg_left ((norm_fst_le _).trans (g.norm_coe_le_norm _)) (norm_nonneg _)
   have hlim : Tendsto (fun r : ℝ ↦ (1 : ℂ) - ∫ s in Ioi r, H s) atTop (𝓝 1) := by
-    simpa using (tendsto_const_nhds (x := (1 : ℂ))).sub (tendsto_integral_Ioi_atTop_zero hH_int)
+    simpa using (tendsto_const_nhds (x := (1 : ℂ))).sub
+      (MeasureTheory.tendsto_integral_Ioi_zero tendsto_id)
   refine hlim.congr' ?_
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
   have hgt := congrArg (fun f : RaySpace ↦ (f (clampNonneg t)).2) hg

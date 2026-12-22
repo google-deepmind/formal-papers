@@ -45,6 +45,12 @@ the adjoint placement via the three-dimensional diagonal counterexample on
   `VonNeumannAlgebra.exists_commuting_tensor_embedding_diagThreeStarSubalgebra`: the abelian
   three-dimensional diagonal `⋆`-subalgebra, disproof of the reversed-conjugation embedding
   `W ∘L f ∘L W.adjoint = mapL f' 1`, and positive contrast witness.
+
+## References
+
+* Laurens T. Ligthart, David Gross, *The inflation hierarchy and the polarization hierarchy are
+  complete for the quantum bilocal scenario*, arXiv:2212.11299 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -89,19 +95,19 @@ private noncomputable def orthoFamilyMatrixStarAlgHom {H : Type*}
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
     {S : StarSubalgebra ℂ (H →L[ℂ] H)} {N : ℕ} (w : Fin N → H)
     (hw_orth : ∀ a b, ⟪w a, w b⟫_ℂ = if a = b then 1 else 0)
-    (hw_exp : ∀ (s : S) (b : Fin N), s.1 (w b) = ∑ a, ⟪w a, s.1 (w b)⟫_ℂ • w a) :
+    (hw_exp : ∀ (s : S) (b : Fin N), s.val (w b) = ∑ a, ⟪w a, s.val (w b)⟫_ℂ • w a) :
     S →⋆ₐ[ℂ] Matrix (Fin N) (Fin N) ℂ where
-  toFun s := Matrix.of fun a b ↦ ⟪w a, s.1 (w b)⟫_ℂ
+  toFun s := Matrix.of fun a b ↦ ⟪w a, s.val (w b)⟫_ℂ
   map_one' := by ext a b; simp [hw_orth, Matrix.one_apply]
   map_mul' s₁ s₂ := by
     ext a c; simp only [Matrix.of_apply, Matrix.mul_apply]
-    change ⟪w a, s₁.1 (s₂.1 (w c))⟫_ℂ = ∑ b, ⟪w a, s₁.1 (w b)⟫_ℂ * ⟪w b, s₂.1 (w c)⟫_ℂ
+    change ⟪w a, s₁.val (s₂.val (w c))⟫_ℂ = ∑ b, ⟪w a, s₁.val (w b)⟫_ℂ * ⟪w b, s₂.val (w c)⟫_ℂ
     conv_lhs => rw [hw_exp s₂ c]
     rw [map_sum, inner_sum]
     exact Finset.sum_congr rfl fun b _ ↦ by rw [map_smul, inner_smul_right, mul_comm]
   map_zero' := by ext a b; simp
   map_add' s₁ s₂ := by
-    ext a b; change ⟪w a, (s₁.1 + s₂.1) (w b)⟫_ℂ = ⟪w a, s₁.1 (w b)⟫_ℂ + ⟪w a, s₂.1 (w b)⟫_ℂ
+    ext a b; change ⟪w a, (s₁.val + s₂.val) (w b)⟫_ℂ = ⟪w a, s₁.val (w b)⟫_ℂ + ⟪w a, s₂.val (w b)⟫_ℂ
     rw [add_apply, inner_add_right]
   commutes' c := by
     ext a b
@@ -110,7 +116,7 @@ private noncomputable def orthoFamilyMatrixStarAlgHom {H : Type*}
     simp [Algebra.algebraMap_eq_smul_one, inner_smul_right, hw_orth, Matrix.one_apply]
   map_star' s := by
     ext a b; simp only [Matrix.of_apply, Matrix.star_apply, RCLike.star_def]
-    rw [show (star s : S).1 = s.1.adjoint from ContinuousLinearMap.star_eq_adjoint s.1,
+    rw [show (star s : S).val = s.val.adjoint from ContinuousLinearMap.star_eq_adjoint s.val,
       ContinuousLinearMap.adjoint_inner_right, inner_conj_symm]
 
 private noncomputable def blockMatrixRankOneFun {A : Type*}
@@ -242,8 +248,8 @@ private lemma exists_commuting_orthonormal_frame {H : Type*}
         if (⟨k, i⟩ : Σ k, Fin (n k)) = ⟨l, j⟩ ∧ (⟨k, α⟩ : Σ k, Fin (m k)) = ⟨l, β⟩
         then 1 else 0) ∧
       (∀ ξ : H, ξ = ∑ k, ∑ i, ∑ α, ⟪ψ k i α, ξ⟫_ℂ • ψ k i α) ∧
-      (∀ k (f : F) i α, f.1 (ψ k i α) = ∑ a, (ΦF k f a i) • ψ k a α) ∧
-      (∀ k (g : G) i β, g.1 (ψ k i β) = ∑ α, (ΦG k g α β) • ψ k i α) := by
+      (∀ k (f : F) i α, f.val (ψ k i α) = ∑ a, (ΦF k f a i) • ψ k a α) ∧
+      (∀ k (g : G) i β, g.val (ψ k i β) = ∑ α, (ΦG k g α β) • ψ k i α) := by
   classical
   have : FiniteDimensional ℂ F := finiteDimensional_starSubalgebra_clm F
   let M : VonNeumannAlgebra H := F.toVonNeumannAlgebraOfFiniteDimensional
@@ -282,7 +288,7 @@ private lemma exists_commuting_orthonormal_frame {H : Type*}
   let b : ∀ k, OrthonormalBasis (Fin (m k)) ℂ (K₀ k) := fun k ↦ stdOrthonormalBasis ℂ (K₀ k)
   let u : ∀ k, Fin (m k) → H := fun k α ↦ (b k α : H)
   have hu_e₀ : ∀ k α, e₀ k (u k α) = u k α := fun k α ↦ by
-    obtain ⟨y, hy⟩ := (b k α).2; change e₀ k y = u k α at hy
+    obtain ⟨y, hy⟩ := (b k α).property; change e₀ k y = u k α at hy
     rw [← hy, ← mul_apply_eq_comp, (he₀_proj k).isIdempotentElem.eq, hy]
   have hu_orth : ∀ k α β, ⟪u k α, u k β⟫_ℂ = if α = β then 1 else 0 := fun k α β ↦ by
     change ⟪(b k α : H), (b k β : H)⟫_ℂ = _
@@ -312,13 +318,13 @@ private lemma exists_commuting_orthonormal_frame {H : Type*}
     exact Finset.sum_congr rfl fun α _ ↦ by
       rw [map_smul, ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
   have hF_act : ∀ (k : Fin r) (f : F) (i : Fin (n k)) (α : Fin (m k)),
-      f.1 (ψ k i α) =
-        ∑ a, ⟪ψ k a ⟨0, hm_pos k⟩, f.1 (ψ k i ⟨0, hm_pos k⟩)⟫_ℂ • ψ k a α := fun k f i α ↦ by
-    obtain ⟨C, hC, -⟩ := hv_exp k f.1 f.2
-    have hfz : f.1 * z k = z k * f.1 := (mul_comm_of_mem_center (hz_min k).1 f.2).symm
-    have hexp_all : ∀ β, f.1 (ψ k i β) = ∑ a, C a i • ψ k a β := fun β ↦ by
-      calc f.1 (ψ k i β) = (f.1 * (z k * v k i)) (u k β) := by rw [hzv k i]; rfl
-        _ = ((z k * f.1) * v k i) (u k β) := by rw [← mul_assoc, hfz]
+      f.val (ψ k i α) =
+        ∑ a, ⟪ψ k a ⟨0, hm_pos k⟩, f.val (ψ k i ⟨0, hm_pos k⟩)⟫_ℂ • ψ k a α := fun k f i α ↦ by
+    obtain ⟨C, hC, -⟩ := hv_exp k f.val f.property
+    have hfz : f.val * z k = z k * f.val := (mul_comm_of_mem_center (hz_min k).1 f.property).symm
+    have hexp_all : ∀ β, f.val (ψ k i β) = ∑ a, C a i • ψ k a β := fun β ↦ by
+      calc f.val (ψ k i β) = (f.val * (z k * v k i)) (u k β) := by rw [hzv k i]; rfl
+        _ = ((z k * f.val) * v k i) (u k β) := by rw [← mul_assoc, hfz]
         _ = ∑ a, C a i • ψ k a β := by
             rw [hC, Finset.sum_mul, sum_apply]; refine Finset.sum_congr rfl fun a _ ↦ ?_
             rw [Finset.sum_mul, sum_apply, Finset.sum_eq_single i]
@@ -328,7 +334,7 @@ private lemma exists_commuting_orthonormal_frame {H : Type*}
               rw [← mul_apply_eq_comp (star (v k d)), hv_orth k d i hdi]; simp
             · exact fun h ↦ (h (Finset.mem_univ i)).elim
     rw [hexp_all α]; refine Finset.sum_congr rfl fun a _ ↦ ?_
-    have hcoeff : ⟪ψ k a ⟨0, hm_pos k⟩, f.1 (ψ k i ⟨0, hm_pos k⟩)⟫_ℂ = C a i := by
+    have hcoeff : ⟪ψ k a ⟨0, hm_pos k⟩, f.val (ψ k i ⟨0, hm_pos k⟩)⟫_ℂ = C a i := by
       rw [hexp_all ⟨0, hm_pos k⟩, inner_sum, Finset.sum_eq_single a]
       · rw [inner_smul_right, hψ_orth]; simp
       · intro c _ hca
@@ -336,10 +342,10 @@ private lemma exists_commuting_orthonormal_frame {H : Type*}
         rw [inner_smul_right, hψ_orth]; simp [hne]
       · exact fun h ↦ (h (Finset.mem_univ a)).elim
     rw [hcoeff]
-  have hge₀ : ∀ k (g : G) β, e₀ k (g.1 (u k β)) = g.1 (u k β) := fun k g β ↦ by
-    calc e₀ k (g.1 (u k β)) = (e₀ k * g.1) (u k β) := rfl
-      _ = (g.1 * e₀ k) (u k β) := by rw [hG_comm g.1 g.2 (e₀ k) (he₀_min k).1]
-      _ = g.1 (u k β) := by rw [mul_apply_eq_comp, hu_e₀ k β]
+  have hge₀ : ∀ k (g : G) β, e₀ k (g.val (u k β)) = g.val (u k β) := fun k g β ↦ by
+    calc e₀ k (g.val (u k β)) = (e₀ k * g.val) (u k β) := rfl
+      _ = (g.val * e₀ k) (u k β) := by rw [hG_comm g.val g.property (e₀ k) (he₀_min k).1]
+      _ = g.val (u k β) := by rw [mul_apply_eq_comp, hu_e₀ k β]
   let ΦF : ∀ k : Fin r, F →⋆ₐ[ℂ] Matrix (Fin (n k)) (Fin (n k)) ℂ := fun k ↦
     orthoFamilyMatrixStarAlgHom (fun a ↦ ψ k a ⟨0, hm_pos k⟩)
       (fun a c ↦ by rw [hψ_orth]; by_cases hac : a = c <;> simp [hac])
@@ -347,9 +353,9 @@ private lemma exists_commuting_orthonormal_frame {H : Type*}
   let ΦG : ∀ k : Fin r, G →⋆ₐ[ℂ] Matrix (Fin (m k)) (Fin (m k)) ℂ := fun k ↦
     orthoFamilyMatrixStarAlgHom (u k) (hu_orth k) (fun g β ↦ hu_exp k _ (hge₀ k g β))
   refine ⟨r, n, m, ψ, ΦF, ΦG, hψ_orth, hψ_span, hF_act, fun k g i β ↦ ?_⟩
-  have hgv : g.1 (ψ k i β) = v k i (g.1 (u k β)) := by
-    change (g.1 * v k i) (u k β) = (v k i * g.1) (u k β)
-    rw [hG_comm g.1 g.2 (v k i) (hvM k i)]
+  have hgv : g.val (ψ k i β) = v k i (g.val (u k β)) := by
+    change (g.val * v k i) (u k β) = (v k i * g.val) (u k β)
+    rw [hG_comm g.val g.property (v k i) (hvM k i)]
   rw [hgv, hu_exp k _ (hge₀ k g β), map_sum]
   exact Finset.sum_congr rfl fun α _ ↦ map_smul (v k i) _ _
 
@@ -373,12 +379,12 @@ theorem exists_commuting_starSubalgebra_tensor_embedding
       (πF : F →⋆ₐ[ℂ] (EuclideanSpace ℂ (Fin dF) →L[ℂ] EuclideanSpace ℂ (Fin dF)))
       (πG : G →⋆ₐ[ℂ] (EuclideanSpace ℂ (Fin dG) →L[ℂ] EuclideanSpace ℂ (Fin dG))),
       Function.Injective πF ∧ Function.Injective πG ∧
-      (∀ (f : F) (ξ : H), W (f.1 ξ) = HilbertTensor.mapL (πF f) 1 (W ξ)) ∧
-      (∀ (g : G) (ξ : H), W (g.1 ξ) = HilbertTensor.mapL 1 (πG g) (W ξ)) ∧
+      (∀ (f : F) (ξ : H), W (f.val ξ) = HilbertTensor.mapL (πF f) 1 (W ξ)) ∧
+      (∀ (g : G) (ξ : H), W (g.val ξ) = HilbertTensor.mapL 1 (πG g) (W ξ)) ∧
       (∀ f : F, W.toContinuousLinearMap.adjoint ∘L
-        HilbertTensor.mapL (πF f) 1 ∘L W.toContinuousLinearMap = f.1) ∧
+        HilbertTensor.mapL (πF f) 1 ∘L W.toContinuousLinearMap = f.val) ∧
       (∀ g : G, W.toContinuousLinearMap.adjoint ∘L
-        HilbertTensor.mapL 1 (πG g) ∘L W.toContinuousLinearMap = g.1) ∧
+        HilbertTensor.mapL 1 (πG g) ∘L W.toContinuousLinearMap = g.val) ∧
       (Nontrivial H → 0 < dF ∧ 0 < dG) := by
   classical
   obtain ⟨r, n, m, ψ, ΦF, ΦG, hψ_orth, hψ_span, hF_act, hG_act⟩ :=
@@ -436,7 +442,7 @@ theorem exists_commuting_starSubalgebra_tensor_embedding
       have hne : (⟨l, j⟩ : Σ k, Fin (n k)) ≠ ⟨k, i⟩ := fun h ↦ by cases h; exact hlk rfl
       rw [hψ_orth]; simp [hne]
     · exact fun h ↦ (h (Finset.mem_univ k)).elim
-  have hW_F : ∀ (f : F) (ξ : H), W (f.1 ξ) = HilbertTensor.mapL (πF f) 1 (W ξ) := fun f ξ ↦ by
+  have hW_F : ∀ (f : F) (ξ : H), W (f.val ξ) = HilbertTensor.mapL (πF f) 1 (W ξ) := fun f ξ ↦ by
     conv_lhs => rw [hψ_span ξ]
     conv_rhs => rw [hψ_span ξ]
     simp only [map_sum, map_smul, hW_ψ, HilbertTensor.mapL_tmul, one_apply_eq_self]
@@ -447,7 +453,7 @@ theorem exists_commuting_starSubalgebra_tensor_embedding
     rw [hF_act k f i α, map_sum, hε_eq, ← HilbertTensor.tmulLeft_apply (η k α), map_sum]
     exact Finset.sum_congr rfl fun a _ ↦ by
       rw [map_smul, hW_ψ, HilbertTensor.tmulLeft_apply, HilbertTensor.smul_tmul']
-  have hW_G : ∀ (g : G) (ξ : H), W (g.1 ξ) = HilbertTensor.mapL 1 (πG g) (W ξ) := fun g ξ ↦ by
+  have hW_G : ∀ (g : G) (ξ : H), W (g.val ξ) = HilbertTensor.mapL 1 (πG g) (W ξ) := fun g ξ ↦ by
     conv_lhs => rw [hψ_span ξ]
     conv_rhs => rw [hψ_span ξ]
     simp only [map_sum, map_smul, hW_ψ, HilbertTensor.mapL_tmul, one_apply_eq_self]
@@ -459,10 +465,10 @@ theorem exists_commuting_starSubalgebra_tensor_embedding
     exact Finset.sum_congr rfl fun α _ ↦ by
       rw [map_smul, hW_ψ, HilbertTensor.tmulRight_apply, HilbertTensor.tmul_smul]
   have hadj_F : ∀ f : F, W.toContinuousLinearMap.adjoint ∘L
-      HilbertTensor.mapL (πF f) 1 ∘L W.toContinuousLinearMap = f.1 := fun f ↦ by
+      HilbertTensor.mapL (πF f) 1 ∘L W.toContinuousLinearMap = f.val := fun f ↦ by
     ext ξ; simp [← hW_F f ξ, adjoint_apply_of_linearIsometry]
   have hadj_G : ∀ g : G, W.toContinuousLinearMap.adjoint ∘L
-      HilbertTensor.mapL 1 (πG g) ∘L W.toContinuousLinearMap = g.1 := fun g ↦ by
+      HilbertTensor.mapL 1 (πG g) ∘L W.toContinuousLinearMap = g.val := fun g ↦ by
     ext ξ; simp [← hW_G g ξ, adjoint_apply_of_linearIsometry]
   have hinj_F : Function.Injective πF := fun f₁ f₂ h12 ↦
     Subtype.ext (by rw [← hadj_F f₁, ← hadj_F f₂, h12])
@@ -496,12 +502,12 @@ theorem exists_commuting_vonNeumannAlgebra_tensor_embedding
       (πM : M →⋆ₐ[ℂ] (EuclideanSpace ℂ (Fin dF) →L[ℂ] EuclideanSpace ℂ (Fin dF)))
       (πN : N →⋆ₐ[ℂ] (EuclideanSpace ℂ (Fin dG) →L[ℂ] EuclideanSpace ℂ (Fin dG))),
       Function.Injective πM ∧ Function.Injective πN ∧
-      (∀ (f : M) (ξ : H), W (f.1 ξ) = HilbertTensor.mapL (πM f) 1 (W ξ)) ∧
-      (∀ (g : N) (ξ : H), W (g.1 ξ) = HilbertTensor.mapL 1 (πN g) (W ξ)) ∧
+      (∀ (f : M) (ξ : H), W (f.val ξ) = HilbertTensor.mapL (πM f) 1 (W ξ)) ∧
+      (∀ (g : N) (ξ : H), W (g.val ξ) = HilbertTensor.mapL 1 (πN g) (W ξ)) ∧
       (∀ f : M, W.toContinuousLinearMap.adjoint ∘L
-        HilbertTensor.mapL (πM f) 1 ∘L W.toContinuousLinearMap = f.1) ∧
+        HilbertTensor.mapL (πM f) 1 ∘L W.toContinuousLinearMap = f.val) ∧
       (∀ g : N, W.toContinuousLinearMap.adjoint ∘L
-        HilbertTensor.mapL 1 (πN g) ∘L W.toContinuousLinearMap = g.1) ∧
+        HilbertTensor.mapL 1 (πN g) ∘L W.toContinuousLinearMap = g.val) ∧
       (Nontrivial H → 0 < dF ∧ 0 < dG) :=
   exists_commuting_starSubalgebra_tensor_embedding M.toStarSubalgebra N.toStarSubalgebra hcomm
 
@@ -688,23 +694,23 @@ private lemma comp_adjoin_eq_of_star_closed {E X : Type*}
       V ∘L g = ρ ⟨g, StarAlgebra.subset_adjoin ℂ G hg⟩ ∘L V ∧
       V ∘L star g = ρ (star ⟨g, StarAlgebra.subset_adjoin ℂ G hg⟩) ∘L V)
     (T : StarAlgebra.adjoin ℂ G) :
-    V ∘L T.1 = ρ T ∘L V := by
-  suffices hboth : V ∘L T.1 = ρ T ∘L V ∧ V ∘L (star T).1 = ρ (star T) ∘L V from hboth.1
+    V ∘L T.val = ρ T ∘L V := by
+  suffices hboth : V ∘L T.val = ρ T ∘L V ∧ V ∘L (star T).val = ρ (star T) ∘L V from hboth.1
   exact StarAlgebra.adjoin_induction_subtype
-    (p := fun T ↦ V ∘L T.1 = ρ T ∘L V ∧ V ∘L (star T).1 = ρ (star T) ∘L V) T
+    (p := fun T ↦ V ∘L T.val = ρ T ∘L V ∧ V ∘L (star T).val = ρ (star T) ∘L V) T
     (fun g hg ↦ hG g hg)
     (fun c ↦ ⟨by ext ξ; simp [Algebra.algebraMap_eq_smul_one],
               by ext ξ; simp [Algebra.algebraMap_eq_smul_one]⟩)
     (fun x y hx hy ↦
-      ⟨by change V ∘L (x.1 + y.1) = ρ (x + y) ∘L V
+      ⟨by change V ∘L (x.val + y.val) = ρ (x + y) ∘L V
           rw [ContinuousLinearMap.comp_add, hx.1, hy.1, map_add, ContinuousLinearMap.add_comp],
-       by rw [star_add]; change V ∘L ((star x).1 + (star y).1) = ρ (star x + star y) ∘L V
+       by rw [star_add]; change V ∘L ((star x).val + (star y).val) = ρ (star x + star y) ∘L V
           rw [ContinuousLinearMap.comp_add, hx.2, hy.2, map_add, ContinuousLinearMap.add_comp]⟩)
     (fun x y hx hy ↦
-      ⟨by change V ∘L (x.1 ∘L y.1) = ρ (x * y) ∘L V
+      ⟨by change V ∘L (x.val ∘L y.val) = ρ (x * y) ∘L V
           rw [← ContinuousLinearMap.comp_assoc, hx.1, ContinuousLinearMap.comp_assoc, hy.1,
             ← ContinuousLinearMap.comp_assoc, map_mul]; rfl,
-       by rw [star_mul]; change V ∘L ((star y).1 ∘L (star x).1) = ρ (star y * star x) ∘L V
+       by rw [star_mul]; change V ∘L ((star y).val ∘L (star x).val) = ρ (star y * star x) ∘L V
           rw [← ContinuousLinearMap.comp_assoc, hy.2, ContinuousLinearMap.comp_assoc, hx.2,
             ← ContinuousLinearMap.comp_assoc, map_mul]; rfl⟩)
     (fun x hx ↦ ⟨hx.2, by simpa using hx.1⟩)
@@ -761,7 +767,7 @@ theorem comp_adjoin_mapL_eq_of_forall_mapL {B₁ : StarSubalgebra ℂ (H₁ →L
       V ∘L HilbertTensor.mapL b₁ b₂ =
         ρ ⟨HilbertTensor.mapL b₁ b₂, mem_adjoin_mapL hb₁ hb₂⟩ ∘L V)
     (T : StarAlgebra.adjoin ℂ {HilbertTensor.mapL b₁ b₂ | (b₁ ∈ B₁) (b₂ ∈ B₂)}) :
-    V ∘L T.1 = ρ T ∘L V := by
+    V ∘L T.val = ρ T ∘L V := by
   refine comp_adjoin_eq_of_star_closed V ρ (fun g ⟨b₁, hb₁, b₂, hb₂, hg⟩ ↦ ?_) T
   subst hg
   refine ⟨hgen b₁ hb₁ b₂ hb₂, ?_⟩
@@ -957,7 +963,7 @@ private lemma exists_spatialTensor_starAlgHom_aux {E₁ E₂ Y₁ Y₂ : Type*}
       Algebra.algebraMap_eq_smul_one])
     (StarAlgebra.adjoin ℂ {HilbertTensor.mapL b₁ b₂ | (b₁ ∈ B₁) (b₂ ∈ B₂)}) rfl
     (fun p : Idx ↦ HilbertTensor.mapL (B₁.subtype (e₁ p.1)) (B₂.subtype (e₂ p.2)))
-    (fun p : Idx ↦ ⟨(e₁ p.1).1, (e₁ p.1).2, (e₂ p.2).1, (e₂ p.2).2, rfl⟩)
+    (fun p : Idx ↦ ⟨(e₁ p.1).val, (e₁ p.1).property, (e₂ p.2).val, (e₂ p.2).property, rfl⟩)
     (fun c hc p₀ ↦ eq_zero_of_sum_mapL_eq_zero
       (fun i ↦ B₁.subtype (e₁ i)) (fun j ↦ B₂.subtype (e₂ j))
       (eq_zero_of_sum_starAlgHom_basis_eq_zero e₁ B₁.subtype Subtype.val_injective)
@@ -1091,7 +1097,7 @@ theorem spatialTensorStarAlgHom_nonneg {B₁ : StarSubalgebra ℂ (H₁ →L[ℂ
     {B₂ : StarSubalgebra ℂ (H₂ →L[ℂ] H₂)}
     (π₁ : B₁ →⋆ₐ[ℂ] (K₁ →L[ℂ] K₁)) (π₂ : B₂ →⋆ₐ[ℂ] (K₂ →L[ℂ] K₂))
     {T : StarAlgebra.adjoin ℂ {HilbertTensor.mapL b₁ b₂ | (b₁ ∈ B₁) (b₂ ∈ B₂)}}
-    (hT : 0 ≤ T.1) :
+    (hT : 0 ≤ T.val) :
     0 ≤ spatialTensorStarAlgHom π₁ π₂ T :=
   starSubalgebra_starAlgHom_nonneg (exists_spatialTensor_starAlgHom π₁ π₂).choose_spec.2.2
     (spatialTensorStarAlgHom π₁ π₂) hT
@@ -1101,7 +1107,7 @@ theorem spatialTensorStarAlgHom_nonneg {B₁ : StarSubalgebra ℂ (H₁ →L[ℂ
     {π₁ : B₁ →⋆ₐ[ℂ] (K₁ →L[ℂ] K₁)} {π₂ : B₂ →⋆ₐ[ℂ] (K₂ →L[ℂ] K₂)}
     (hπ₁ : Function.Injective π₁) (hπ₂ : Function.Injective π₂)
     (T : StarAlgebra.adjoin ℂ {HilbertTensor.mapL b₁ b₂ | (b₁ ∈ B₁) (b₂ ∈ B₂)}) :
-    0 ≤ spatialTensorStarAlgHom π₁ π₂ T ↔ 0 ≤ T.1 :=
+    0 ≤ spatialTensorStarAlgHom π₁ π₂ T ↔ 0 ≤ T.val :=
   starSubalgebra_starAlgHom_nonneg_iff (exists_spatialTensor_starAlgHom π₁ π₂).choose_spec.2.2
     (spatialTensorStarAlgHom_injective hπ₁ hπ₂) T
 
@@ -1266,9 +1272,9 @@ theorem exists_commuting_tensor_embedding_diagThreeStarSubalgebra :
         (EuclideanSpace ℂ (Fin dG) →L[ℂ] EuclideanSpace ℂ (Fin dG))),
       0 < dF ∧ 0 < dG ∧ Function.Injective πF ∧ Function.Injective πG ∧
       (∀ f : diagThreeStarSubalgebra, W.toContinuousLinearMap.adjoint ∘L
-        HilbertTensor.mapL (πF f) 1 ∘L W.toContinuousLinearMap = f.1) ∧
+        HilbertTensor.mapL (πF f) 1 ∘L W.toContinuousLinearMap = f.val) ∧
       (∀ g : diagThreeStarSubalgebra, W.toContinuousLinearMap.adjoint ∘L
-        HilbertTensor.mapL 1 (πG g) ∘L W.toContinuousLinearMap = g.1) := by
+        HilbertTensor.mapL 1 (πG g) ∘L W.toContinuousLinearMap = g.val) := by
   obtain ⟨dF, dG, W, πF, πG, hinjF, hinjG, -, -, hadjF, hadjG, hpos⟩ :=
     exists_commuting_starSubalgebra_tensor_embedding
       diagThreeStarSubalgebra diagThreeStarSubalgebra

@@ -28,6 +28,11 @@ derivative to the slow slope $m_1$.
 
 - `ODE.tendsto_slope_of_planarNode_invariantCurve_Ioi`,
   `ODE.tendsto_slope_of_planarNode_invariantCurve_Iio`.
+
+## References
+
+* Juhi Jang, Jiaqi Liu, Nader Masmoudi, *Waiting Time Solutions in gas dynamics*,
+  arXiv:2501.07831 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -82,7 +87,7 @@ private lemma exists_bound_sub_fderiv_of_contDiffAt_two {E : Type*} [NormedAddCo
   obtain ⟨K, s, hs, hLip⟩ := (hH.fderiv_right (m := 1) (by norm_num)).exists_lipschitzOnWith
   obtain ⟨r₁, hr₁, hball₁⟩ := Metric.mem_nhds_iff.mp hs
   obtain ⟨r₂, hr₂, hball₂⟩ := Metric.eventually_nhds_iff_ball.mp (hH.eventually (by norm_num))
-  refine ⟨min r₁ r₂, lt_min hr₁ hr₂, K, K.2, fun p hp q hq ↦ ?_⟩
+  refine ⟨min r₁ r₂, lt_min hr₁ hr₂, K, K.val_nonneg, fun p hp q hq ↦ ?_⟩
   let ρ : ℝ := max ‖p - p₀‖ ‖q - p₀‖
   have hS : closedBall p₀ ρ ⊆ ball p₀ (min r₁ r₂) := fun z hz ↦ (mem_closedBall.mp hz).trans_lt
     (max_lt (by simpa [mem_ball, dist_eq_norm] using hp)
@@ -96,7 +101,7 @@ private lemma exists_bound_sub_fderiv_of_contDiffAt_two {E : Type*} [NormedAddCo
         p₀ (hball₁ (mem_ball_self hr₁))
       rw [dist_eq_norm, dist_eq_norm, hdH.fderiv] at hd
       exact hd.trans (mul_le_mul_of_nonneg_left
-        (by simpa [mem_closedBall, dist_eq_norm] using hz) K.2))
+        (by simpa [mem_closedBall, dist_eq_norm] using hz) K.val_nonneg))
     (by rw [mem_closedBall, dist_eq_norm]; exact le_max_right _ _)
     (by rw [mem_closedBall, dist_eq_norm]; exact le_max_left _ _)
   simpa [Real.norm_eq_abs, map_sub, sub_sub_sub_comm] using hmv

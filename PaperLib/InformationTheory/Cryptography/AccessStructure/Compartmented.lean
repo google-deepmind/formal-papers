@@ -57,6 +57,9 @@ uniform privacy, and perfect idealness predicates for `PaperLib.SecretSharing.Se
 - Q. Chen, C. Tang, and Z. Lin, "Efficient explicit constructions of compartmented secret sharing
   schemes", *Designs, Codes and Cryptography* **87** (2019), 2553–2573,
   doi:10.1007/s10623-019-00657-2.
+* Jian Ding, Zhiyuan Guo, Hongju Li, Yuying Man, *Cryptanalysis of a Class of Ideal Secret
+  Sharing Schemes Based on the CRT for Polynomial Rings*, arXiv:2610.06312 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -275,12 +278,12 @@ end CompartmentedAccessStructure
 /-- Cumulative compartment size `N_j = ∑_{i < j} n_i` for a sequence of compartment sizes
 `sizes : Fin q → ℕ`. -/
 @[expose] def cumulativeSize {q : ℕ} (sizes : Fin q → ℕ) (j : ℕ) : ℕ :=
-  ∑ i ∈ univ.filter (fun i : Fin q ↦ i.1 < j), sizes i
+  ∑ i ∈ univ.filter (fun i : Fin q ↦ i.val < j), sizes i
 
 /-- Definitional unfolding of `PaperLib.SecretSharing.cumulativeSize`. -/
 theorem cumulativeSize_def {q : ℕ} (sizes : Fin q → ℕ) (j : ℕ) :
     cumulativeSize sizes j =
-      ∑ i ∈ univ.filter (fun i : Fin q ↦ i.1 < j), sizes i :=
+      ∑ i ∈ univ.filter (fun i : Fin q ↦ i.val < j), sizes i :=
   rfl
 
 /-- At `j = 0`, the cumulative compartment size is `0`. -/
@@ -294,20 +297,20 @@ theorem cumulativeSize_zero {q : ℕ} (sizes : Fin q → ℕ) :
 @[simp]
 theorem cumulativeSize_q {q : ℕ} (sizes : Fin q → ℕ) :
     cumulativeSize sizes q = ∑ i : Fin q, sizes i := by
-  have hfilter : univ.filter (fun i : Fin q ↦ i.1 < q) = univ :=
-    filter_true_of_mem fun i _ ↦ i.2
+  have hfilter : univ.filter (fun i : Fin q ↦ i.val < q) = univ :=
+    filter_true_of_mem fun i _ ↦ i.isLt
   rw [cumulativeSize_def, hfilter]
 
 /-- Stepping `cumulativeSize` from `u.1` to `u.1 + 1` adds `sizes u`. -/
 theorem cumulativeSize_succ {q : ℕ} (sizes : Fin q → ℕ) (u : Fin q) :
-    cumulativeSize sizes (u.1 + 1) = cumulativeSize sizes u.1 + sizes u := by
-  have hdisj : Disjoint (univ.filter (fun i : Fin q ↦ i.1 < u.1)) {u} := by
+    cumulativeSize sizes (u.val + 1) = cumulativeSize sizes u.val + sizes u := by
+  have hdisj : Disjoint (univ.filter (fun i : Fin q ↦ i.val < u.val)) {u} := by
     rw [disjoint_singleton_right, mem_filter]
     intro h
-    exact Nat.lt_irrefl u.1 h.2
+    exact Nat.lt_irrefl u.val h.2
   have hunion :
-      univ.filter (fun i : Fin q ↦ i.1 < u.1 + 1) =
-        univ.filter (fun i : Fin q ↦ i.1 < u.1) ∪ {u} := by
+      univ.filter (fun i : Fin q ↦ i.val < u.val + 1) =
+        univ.filter (fun i : Fin q ↦ i.val < u.val) ∪ {u} := by
     ext i
     simp only [mem_filter, mem_univ, true_and, mem_union, mem_singleton]
     constructor
@@ -330,21 +333,21 @@ theorem cumulativeSize_mono {q : ℕ} (sizes : Fin q → ℕ) {j₁ j₂ : ℕ} 
 
 /-- The cumulative compartment bound `N_u + n_u ≤ ∑ i, n_i`. -/
 theorem cumulativeSize_add_le_total {q : ℕ} (sizes : Fin q → ℕ) (u : Fin q) :
-    cumulativeSize sizes u.1 + sizes u ≤ ∑ i : Fin q, sizes i := by
+    cumulativeSize sizes u.val + sizes u ≤ ∑ i : Fin q, sizes i := by
   rw [← cumulativeSize_succ, ← cumulativeSize_q]
-  exact cumulativeSize_mono sizes u.2
+  exact cumulativeSize_mono sizes u.isLt
 
 /-- The global participant index `P_{u, v} = P_{N_u + v}` for the `v`-th participant of
 compartment `u` under contiguous compartment sizes `sizes : Fin q → ℕ`. -/
 @[expose] def indexedParticipant {q : ℕ} (sizes : Fin q → ℕ) (u : Fin q) (v : Fin (sizes u)) :
     Fin (∑ i : Fin q, sizes i) :=
-  ⟨cumulativeSize sizes u.1 + v.1,
-    (Nat.add_lt_add_left v.2 _).trans_le (cumulativeSize_add_le_total sizes u)⟩
+  ⟨cumulativeSize sizes u.val + v.val,
+    (Nat.add_lt_add_left v.isLt _).trans_le (cumulativeSize_add_le_total sizes u)⟩
 
 /-- Coordinate formula for `indexedParticipant`: its underlying index is `N_u + v`. -/
 @[simp, grind =]
 theorem indexedParticipant_val {q : ℕ} (sizes : Fin q → ℕ) (u : Fin q) (v : Fin (sizes u)) :
-    (indexedParticipant sizes u v).1 = cumulativeSize sizes u.1 + v.1 :=
+    (indexedParticipant sizes u v).val = cumulativeSize sizes u.val + v.val :=
   rfl
 
 /-- `indexedParticipant` is injective in `(u, v)`. -/
@@ -352,49 +355,49 @@ theorem indexedParticipant_injective {q : ℕ} (sizes : Fin q → ℕ) :
     Function.Injective (fun p : (u : Fin q) × Fin (sizes u) ↦
       indexedParticipant sizes p.1 p.2) := by
   rintro ⟨u₁, v₁⟩ ⟨u₂, v₂⟩ heq
-  have hval : cumulativeSize sizes u₁.1 + v₁.1 = cumulativeSize sizes u₂.1 + v₂.1 :=
+  have hval : cumulativeSize sizes u₁.val + v₁.val = cumulativeSize sizes u₂.val + v₂.val :=
     congrArg Fin.val heq
   rcases lt_trichotomy u₁ u₂ with hlt | rfl | hgt
-  · have hstep : u₁.1 + 1 ≤ u₂.1 := Nat.succ_le_of_lt hlt
+  · have hstep : u₁.val + 1 ≤ u₂.val := Nat.succ_le_of_lt hlt
     have hle :
-        cumulativeSize sizes u₁.1 + sizes u₁ ≤ cumulativeSize sizes u₂.1 := by
+        cumulativeSize sizes u₁.val + sizes u₁ ≤ cumulativeSize sizes u₂.val := by
       rw [← cumulativeSize_succ]
       exact cumulativeSize_mono sizes hstep
-    have := v₁.2
+    have := v₁.isLt
     omega
   · have hv : v₁ = v₂ := Fin.ext (by omega)
     subst hv
     rfl
-  · have hstep : u₂.1 + 1 ≤ u₁.1 := Nat.succ_le_of_lt hgt
+  · have hstep : u₂.val + 1 ≤ u₁.val := Nat.succ_le_of_lt hgt
     have hle :
-        cumulativeSize sizes u₂.1 + sizes u₂ ≤ cumulativeSize sizes u₁.1 := by
+        cumulativeSize sizes u₂.val + sizes u₂ ≤ cumulativeSize sizes u₁.val := by
       rw [← cumulativeSize_succ]
       exact cumulativeSize_mono sizes hstep
-    have := v₂.2
+    have := v₂.isLt
     omega
 
 namespace CompartmentedAccessStructure
 
 private theorem card_contiguousCompartment {q : ℕ} (sizes : Fin q → ℕ) (u : Fin q) :
     (univ.filter fun θ : Fin (∑ i : Fin q, sizes i) ↦
-      cumulativeSize sizes u.1 ≤ θ.1 ∧
-        θ.1 < cumulativeSize sizes u.1 + sizes u).card = sizes u := by
+      cumulativeSize sizes u.val ≤ θ.val ∧
+        θ.val < cumulativeSize sizes u.val + sizes u).card = sizes u := by
   have hbij :
       (univ.filter fun θ : Fin (∑ i : Fin q, sizes i) ↦
-        cumulativeSize sizes u.1 ≤ θ.1 ∧
-          θ.1 < cumulativeSize sizes u.1 + sizes u).card =
+        cumulativeSize sizes u.val ≤ θ.val ∧
+          θ.val < cumulativeSize sizes u.val + sizes u).card =
         (univ : Finset (Fin (sizes u))).card := by
     symm
     refine card_bij (fun v _ ↦ indexedParticipant sizes u v) ?_ ?_ ?_
     · intro v _
       rw [mem_filter]
-      exact ⟨mem_univ _, Nat.le_add_right _ _, Nat.add_lt_add_left v.2 _⟩
+      exact ⟨mem_univ _, Nat.le_add_right _ _, Nat.add_lt_add_left v.isLt _⟩
     · intro v₁ _ v₂ _ heq
       have h := @indexedParticipant_injective _ sizes ⟨u, v₁⟩ ⟨u, v₂⟩ heq
       exact eq_of_heq (Sigma.ext_iff.mp h).2
     · intro θ hθ
       rcases (mem_filter.mp hθ).2 with ⟨hle, hlt⟩
-      refine ⟨⟨θ.1 - cumulativeSize sizes u.1, by omega⟩, mem_univ _, ?_⟩
+      refine ⟨⟨θ.val - cumulativeSize sizes u.val, by omega⟩, mem_univ _, ?_⟩
       apply Fin.ext
       dsimp [indexedParticipant]
       omega
@@ -411,7 +414,7 @@ compartment thresholds `t_u = thresh u`, and global threshold `t`. -/
     CompartmentedAccessStructure (Fin (∑ i : Fin q, sizes i)) (Fin q) where
   compartment u :=
     univ.filter fun θ : Fin (∑ i : Fin q, sizes i) ↦
-      cumulativeSize sizes u.1 ≤ θ.1 ∧ θ.1 < cumulativeSize sizes u.1 + sizes u
+      cumulativeSize sizes u.val ≤ θ.val ∧ θ.val < cumulativeSize sizes u.val + sizes u
   compartmentThreshold := thresh
   globalThreshold := t
   pairwise_disjoint := by
@@ -429,7 +432,7 @@ compartment thresholds `t_u = thresh u`, and global threshold `t`. -/
     ext θ
     simp only [mem_biUnion, mem_univ, true_and, mem_filter, iff_true]
     have hex_nat :
-        ∃ k : ℕ, ∃ _ : k < q, θ.1 < cumulativeSize sizes (k + 1) := by
+        ∃ k : ℕ, ∃ _ : k < q, θ.val < cumulativeSize sizes (k + 1) := by
       by_contra hnone
       push Not at hnone
       rcases eq_or_ne q 0 with rfl | hq
@@ -438,21 +441,21 @@ compartment thresholds `t_u = thresh u`, and global threshold `t`. -/
         have hlt_q : q - 1 < q := Nat.sub_lt hq_pos Nat.one_pos
         have h1 := hnone (q - 1) hlt_q
         rw [Nat.sub_add_cancel hq_pos, cumulativeSize_q] at h1
-        exact not_lt_of_ge h1 θ.2
+        exact not_lt_of_ge h1 θ.isLt
     classical
     let umin : ℕ := Nat.find hex_nat
     obtain ⟨humin_lt, humin_upper⟩ := Nat.find_spec hex_nat
     let u : Fin q := ⟨umin, humin_lt⟩
     refine ⟨u, ?_, ?_⟩
     · rcases Nat.eq_zero_or_pos umin with hu0 | hu_pos
-      · have : u.1 = 0 := hu0
+      · have : u.val = 0 := hu0
         rw [this, cumulativeSize_zero]
         exact Nat.zero_le _
       · have hprev : umin - 1 < umin := Nat.sub_lt hu_pos Nat.one_pos
         have hqm1 : umin - 1 < q := hprev.trans humin_lt
         by_contra hlt_θ
-        have hlt_cum : θ.1 < cumulativeSize sizes ((umin - 1) + 1) := by
-          have heq : umin - 1 + 1 = u.1 := Nat.sub_add_cancel hu_pos
+        have hlt_cum : θ.val < cumulativeSize sizes ((umin - 1) + 1) := by
+          have heq : umin - 1 + 1 = u.val := Nat.sub_add_cancel hu_pos
           rw [heq]
           exact not_le.mp hlt_θ
         exact Nat.find_min hex_nat hprev ⟨hqm1, hlt_cum⟩
@@ -475,7 +478,7 @@ theorem mem_ofSizes_compartment_iff {q : ℕ} {sizes thresh : Fin q → ℕ} {t 
     {ht_total : t ≤ ∑ i : Fin q, sizes i}
     (u : Fin q) (θ : Fin (∑ i : Fin q, sizes i)) :
     θ ∈ (ofSizes sizes thresh t ht_pos ht_le hsum_le ht_total).compartment u ↔
-      cumulativeSize sizes u.1 ≤ θ.1 ∧ θ.1 < cumulativeSize sizes u.1 + sizes u := by
+      cumulativeSize sizes u.val ≤ θ.val ∧ θ.val < cumulativeSize sizes u.val + sizes u := by
   simp [ofSizes]
 
 /-- The cardinality of compartment `u` in `ofSizes sizes thresh t ...` equals `sizes u`. -/
@@ -493,13 +496,13 @@ theorem card_ofSizes_compartment {q : ℕ} {sizes thresh : Fin q → ℕ} {t : �
     refine card_bij (fun v _ ↦ indexedParticipant sizes u v) ?_ ?_ ?_
     · intro v _
       rw [mem_ofSizes_compartment_iff]
-      exact ⟨Nat.le_add_right _ _, Nat.add_lt_add_left v.2 _⟩
+      exact ⟨Nat.le_add_right _ _, Nat.add_lt_add_left v.isLt _⟩
     · intro v₁ _ v₂ _ heq
       have h := @indexedParticipant_injective _ sizes ⟨u, v₁⟩ ⟨u, v₂⟩ heq
       exact eq_of_heq (Sigma.ext_iff.mp h).2
     · intro θ hθ
       rw [mem_ofSizes_compartment_iff] at hθ
-      refine ⟨⟨θ.1 - cumulativeSize sizes u.1, by omega⟩, mem_univ _, ?_⟩
+      refine ⟨⟨θ.val - cumulativeSize sizes u.val, by omega⟩, mem_univ _, ?_⟩
       apply Fin.ext
       dsimp [indexedParticipant]
       omega
@@ -523,7 +526,7 @@ theorem indexedParticipant_mem_ofSizes_compartment {q : ℕ} {sizes thresh : Fin
     indexedParticipant sizes u v ∈
       (ofSizes sizes thresh t ht_pos ht_le hsum_le ht_total).compartment u := by
   rw [mem_ofSizes_compartment_iff]
-  exact ⟨Nat.le_add_right _ _, Nat.add_lt_add_left v.2 _⟩
+  exact ⟨Nat.le_add_right _ _, Nat.add_lt_add_left v.isLt _⟩
 
 end CompartmentedAccessStructure
 
@@ -537,29 +540,29 @@ variable {P S Rand : Type*} {Share : P → Type*}
 reconstruction function `reco : ((i : A) → Share i.1) → S` recovering every admissible secret
 `s ∈ ℛ.secrets` across all randomness values `r : Rand`. -/
 @[expose] def CanReconstruct (ℛ : SecretSharingScheme P S Rand Share) (A : Finset P) : Prop :=
-  ∃ reco : ((i : A) → Share i.1) → S,
-    ∀ s ∈ ℛ.secrets, ∀ r : Rand, reco (fun i ↦ ℛ.share s r i.1) = s
+  ∃ reco : ((i : A) → Share i.val) → S,
+    ∀ s ∈ ℛ.secrets, ∀ r : Rand, reco (fun i ↦ ℛ.share s r i.val) = s
 
 /-- Definitional unfolding of `SecretSharingScheme.CanReconstruct`. -/
 theorem canReconstruct_def (ℛ : SecretSharingScheme P S Rand Share) (A : Finset P) :
     ℛ.CanReconstruct A =
-      (∃ reco : ((i : A) → Share i.1) → S,
-        ∀ s ∈ ℛ.secrets, ∀ r : Rand, reco (fun i ↦ ℛ.share s r i.1) = s) :=
+      (∃ reco : ((i : A) → Share i.val) → S,
+        ∀ s ∈ ℛ.secrets, ∀ r : Rand, reco (fun i ↦ ℛ.share s r i.val) = s) :=
   rfl
 
 /-- Equivalence characterization of `SecretSharingScheme.CanReconstruct`. -/
 @[grind =]
 theorem canReconstruct_iff {ℛ : SecretSharingScheme P S Rand Share} {A : Finset P} :
     ℛ.CanReconstruct A ↔
-      ∃ reco : ((i : A) → Share i.1) → S,
-        ∀ s ∈ ℛ.secrets, ∀ r : Rand, reco (fun i ↦ ℛ.share s r i.1) = s :=
+      ∃ reco : ((i : A) → Share i.val) → S,
+        ∀ s ∈ ℛ.secrets, ∀ r : Rand, reco (fun i ↦ ℛ.share s r i.val) = s :=
   Iff.rfl
 
 /-- Reconstructibility is monotone with respect to coalition inclusion `A ⊆ B`. -/
 theorem CanReconstruct.mono {ℛ : SecretSharingScheme P S Rand Share} {A B : Finset P}
     (hAB : A ⊆ B) (hA : ℛ.CanReconstruct A) : ℛ.CanReconstruct B := by
   obtain ⟨reco, hreco⟩ := hA
-  exact ⟨fun sh ↦ reco (fun i ↦ sh ⟨i.1, hAB i.2⟩), fun s hs r ↦ hreco s hs r⟩
+  exact ⟨fun sh ↦ reco (fun i ↦ sh ⟨i.val, hAB i.property⟩), fun s hs r ↦ hreco s hs r⟩
 
 /-- A coalition `A` can reconstruct the secret in `ℛ` if and only if the restricted shares on `A`
 uniquely determine every admissible secret `s ∈ ℛ.secrets`. -/
@@ -570,21 +573,21 @@ theorem canReconstruct_iff_recover_unique (ℛ : SecretSharingScheme P S Rand Sh
         (∀ i ∈ A, ℛ.share s₁ r₁ i = ℛ.share s₂ r₂ i) → s₁ = s₂ := by
   constructor
   · rintro ⟨reco, hreco⟩ s₁ hs₁ s₂ hs₂ r₁ r₂ hsh
-    have hfun : (fun i : A ↦ ℛ.share s₁ r₁ i.1) = (fun i : A ↦ ℛ.share s₂ r₂ i.1) := by
+    have hfun : (fun i : A ↦ ℛ.share s₁ r₁ i.val) = (fun i : A ↦ ℛ.share s₂ r₂ i.val) := by
       ext i
-      exact hsh i.1 i.2
+      exact hsh i.val i.property
     rw [← hreco s₁ hs₁ r₁, ← hreco s₂ hs₂ r₂, hfun]
   · intro huniq
     classical
     obtain ⟨s₀, _⟩ := ℛ.secrets_nonempty
     have : Nonempty S := ⟨s₀⟩
-    let reco : ((i : A) → Share i.1) → S := fun y ↦
+    let reco : ((i : A) → Share i.val) → S := fun y ↦
       Classical.epsilon fun s' ↦
-        s' ∈ ℛ.secrets ∧ ∃ r : Rand, (fun i : A ↦ ℛ.share s' r i.1) = y
+        s' ∈ ℛ.secrets ∧ ∃ r : Rand, (fun i : A ↦ ℛ.share s' r i.val) = y
     refine ⟨reco, fun s hs r ↦ ?_⟩
     have hex : ∃ s' : S,
         s' ∈ ℛ.secrets ∧ ∃ r' : Rand,
-          (fun i : A ↦ ℛ.share s' r' i.1) = (fun i : A ↦ ℛ.share s r i.1) :=
+          (fun i : A ↦ ℛ.share s' r' i.val) = (fun i : A ↦ ℛ.share s r i.val) :=
       ⟨s, hs, r, rfl⟩
     obtain ⟨hs', r', hsh⟩ := Classical.epsilon_spec hex
     exact huniq _ hs' s hs r' r fun i hi ↦ congrFun hsh ⟨i, hi⟩
@@ -640,19 +643,19 @@ coalition `B ∉ ℛ.access`, every view `v : (i : B) → Share i.1` occurs with
 over `r : Rand` under all pairs of admissible secrets `s₁, s₂ ∈ ℛ.secrets`. -/
 @[expose] def HasUniformPrivacy (ℛ : SecretSharingScheme P S Rand Share)
     [Fintype Rand] [∀ i, DecidableEq (Share i)] : Prop :=
-  ∀ B ∉ ℛ.access, ∀ (v : (i : B) → Share i.1),
+  ∀ B ∉ ℛ.access, ∀ (v : (i : B) → Share i.val),
     ∀ s₁ ∈ ℛ.secrets, ∀ s₂ ∈ ℛ.secrets,
-      ((univ : Finset Rand).filter fun r ↦ (fun i : B ↦ ℛ.share s₁ r i.1) = v).card =
-        ((univ : Finset Rand).filter fun r ↦ (fun i : B ↦ ℛ.share s₂ r i.1) = v).card
+      ((univ : Finset Rand).filter fun r ↦ (fun i : B ↦ ℛ.share s₁ r i.val) = v).card =
+        ((univ : Finset Rand).filter fun r ↦ (fun i : B ↦ ℛ.share s₂ r i.val) = v).card
 
 /-- Definitional unfolding of `HasUniformPrivacy`. -/
 theorem hasUniformPrivacy_def (ℛ : SecretSharingScheme P S Rand Share)
     [Fintype Rand] [∀ i, DecidableEq (Share i)] :
     ℛ.HasUniformPrivacy =
-      (∀ B ∉ ℛ.access, ∀ (v : (i : B) → Share i.1),
+      (∀ B ∉ ℛ.access, ∀ (v : (i : B) → Share i.val),
         ∀ s₁ ∈ ℛ.secrets, ∀ s₂ ∈ ℛ.secrets,
-          ((univ : Finset Rand).filter fun r ↦ (fun i : B ↦ ℛ.share s₁ r i.1) = v).card =
-            ((univ : Finset Rand).filter fun r ↦ (fun i : B ↦ ℛ.share s₂ r i.1) = v).card) :=
+          ((univ : Finset Rand).filter fun r ↦ (fun i : B ↦ ℛ.share s₁ r i.val) = v).card =
+            ((univ : Finset Rand).filter fun r ↦ (fun i : B ↦ ℛ.share s₂ r i.val) = v).card) :=
   rfl
 
 /-- Equivalence characterization of `HasUniformPrivacy`. -/
@@ -660,10 +663,10 @@ theorem hasUniformPrivacy_def (ℛ : SecretSharingScheme P S Rand Share)
 theorem hasUniformPrivacy_iff {ℛ : SecretSharingScheme P S Rand Share}
     [Fintype Rand] [∀ i, DecidableEq (Share i)] :
     ℛ.HasUniformPrivacy ↔
-      ∀ B ∉ ℛ.access, ∀ (v : (i : B) → Share i.1),
+      ∀ B ∉ ℛ.access, ∀ (v : (i : B) → Share i.val),
         ∀ s₁ ∈ ℛ.secrets, ∀ s₂ ∈ ℛ.secrets,
-          ((univ : Finset Rand).filter fun r ↦ (fun i : B ↦ ℛ.share s₁ r i.1) = v).card =
-            ((univ : Finset Rand).filter fun r ↦ (fun i : B ↦ ℛ.share s₂ r i.1) = v).card :=
+          ((univ : Finset Rand).filter fun r ↦ (fun i : B ↦ ℛ.share s₁ r i.val) = v).card =
+            ((univ : Finset Rand).filter fun r ↦ (fun i : B ↦ ℛ.share s₂ r i.val) = v).card :=
   Iff.rfl
 
 /-- Uniform perfect privacy implies the combinatorial no-discarding condition. -/
@@ -672,15 +675,15 @@ theorem HasUniformPrivacy.isNoDiscarding
     (hpriv : ℛ.HasUniformPrivacy) :
     ℛ.IsNoDiscarding := by
   intro B hB s₀ hs₀ r₀ s' hs'
-  let v : (i : B) → Share i.1 := fun i ↦ ℛ.share s₀ r₀ i.1
-  have hr₀_mem : r₀ ∈ (univ : Finset Rand).filter fun r ↦ (fun i : B ↦ ℛ.share s₀ r i.1) = v :=
+  let v : (i : B) → Share i.val := fun i ↦ ℛ.share s₀ r₀ i.val
+  have hr₀_mem : r₀ ∈ (univ : Finset Rand).filter fun r ↦ (fun i : B ↦ ℛ.share s₀ r i.val) = v :=
     mem_filter.mpr ⟨mem_univ r₀, rfl⟩
   have hpos :
-      0 < ((univ : Finset Rand).filter fun r ↦ (fun i : B ↦ ℛ.share s' r i.1) = v).card := by
+      0 < ((univ : Finset Rand).filter fun r ↦ (fun i : B ↦ ℛ.share s' r i.val) = v).card := by
     rw [← hpriv B hB v s₀ hs₀ s' hs']
     exact card_pos.mpr ⟨r₀, hr₀_mem⟩
   obtain ⟨r', hr'⟩ := card_pos.mp hpos
-  have hr'_eq : (fun i : B ↦ ℛ.share s' r' i.1) = v := (mem_filter.mp hr').2
+  have hr'_eq : (fun i : B ↦ ℛ.share s' r' i.val) = v := (mem_filter.mp hr').2
   exact ⟨r', fun j hj ↦ congrFun hr'_eq ⟨j, hj⟩⟩
 
 /-- Uniform perfect privacy implies unauthorized reconstruction is impossible whenever
@@ -787,32 +790,32 @@ theorem additiveTwoPartyScheme_hasUniformPrivacy
       omega
     have hEq :
         ((univ : Finset G).filter fun r ↦
-          (fun i : B ↦ (additiveTwoPartyScheme G).share s₁ r i.1) = v) =
+          (fun i : B ↦ (additiveTwoPartyScheme G).share s₁ r i.val) = v) =
         ((univ : Finset G).filter fun r ↦
-          (fun i : B ↦ (additiveTwoPartyScheme G).share s₂ r i.1) = v) := by
+          (fun i : B ↦ (additiveTwoPartyScheme G).share s₂ r i.val) = v) := by
       ext r
       simp only [mem_filter, mem_univ, true_and]
       refine ⟨fun hr ↦ ?_, fun hr ↦ ?_⟩ <;> ext i <;>
-        by_cases hi : i.1 = 0
+        by_cases hi : i.val = 0
       · have := congrFun hr i
         simpa [additiveTwoPartyScheme_share, hi] using this
-      · have hi1 : i.1 = 1 := Fin.ext (by omega)
-        exact False.elim (h1 (hi1 ▸ i.2))
+      · have hi1 : i.val = 1 := Fin.ext (by omega)
+        exact False.elim (h1 (hi1 ▸ i.property))
       · have := congrFun hr i
         simpa [additiveTwoPartyScheme_share, hi] using this
-      · have hi1 : i.1 = 1 := Fin.ext (by omega)
-        exact False.elim (h1 (hi1 ▸ i.2))
+      · have hi1 : i.val = 1 := Fin.ext (by omega)
+        exact False.elim (h1 (hi1 ▸ i.property))
     rw [hEq]
   · refine card_bij (fun r _ ↦ s₂ - (s₁ - r)) ?_ ?_ ?_
     · intro r hr
       simp only [mem_filter, mem_univ, true_and] at hr ⊢
       ext i
-      have hi1 : i.1 = 1 := by
+      have hi1 : i.val = 1 := by
         by_contra hne
-        have hi0 : i.1 = 0 := Fin.ext (by omega)
-        exact h0 (hi0 ▸ i.2)
+        have hi0 : i.val = 0 := Fin.ext (by omega)
+        exact h0 (hi0 ▸ i.property)
       have := congrFun hr i
-      have hne0 : i.1 ≠ 0 := by omega
+      have hne0 : i.val ≠ 0 := by omega
       simpa [additiveTwoPartyScheme_share, hne0] using this
     · intro r₁ _ r₂ _ hEq
       have : s₁ - r₁ = s₁ - r₂ := by
@@ -825,12 +828,12 @@ theorem additiveTwoPartyScheme_hasUniformPrivacy
       simp only [mem_filter, mem_univ, true_and] at hr' ⊢
       refine ⟨s₁ - (s₂ - r'), ?_, by abel⟩
       ext i
-      have hi1 : i.1 = 1 := by
+      have hi1 : i.val = 1 := by
         by_contra hne
-        have hi0 : i.1 = 0 := Fin.ext (by omega)
-        exact h0 (hi0 ▸ i.2)
+        have hi0 : i.val = 0 := Fin.ext (by omega)
+        exact h0 (hi0 ▸ i.property)
       have := congrFun hr' i
-      have hne0 : i.1 ≠ 0 := by omega
+      have hne0 : i.val ≠ 0 := by omega
       simpa [additiveTwoPartyScheme_share, hne0, sub_sub_cancel] using this
 
 /-- Every participant's share set in `additiveTwoPartyScheme G` equals `univ` when `G` is

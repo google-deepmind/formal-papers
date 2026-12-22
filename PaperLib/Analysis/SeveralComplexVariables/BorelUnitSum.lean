@@ -45,6 +45,12 @@ corollaries.
   `MvPolynomial.isShiftInvariant_X_one_sq_add_X_two`,
   `MvPolynomial.not_exists_linear_eval_X_one_sq_add_X_two`,
   `MvPolynomial.not_exists_linear_aeval_X_one_sq_add_X_two`: sharpness witnesses.
+
+## References
+
+* Molla Basir Ahamed, Sanju Mandal, *Characterization of solutions of refined Fermat-type
+  functional equations in $ \mathbb{C}^n $*, arXiv:2307.05549 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

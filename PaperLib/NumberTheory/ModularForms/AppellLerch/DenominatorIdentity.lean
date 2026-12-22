@@ -37,6 +37,12 @@ $\widehat{\mathrm{sl}}(2|1)$ and $\widehat{\mathrm{osp}}(3|2)$.
   $z_1, z_2, (z_1 + z_2)/2 \notin \Lambda_\tau$ as
   $i\,\eta(\tau)^3\,\theta_{11}(\tau, z_1 + z_2)\,\theta_{11}(\tau, (z_1 - z_2)/2) /
   (\theta_{11}(\tau, z_1)\,\theta_{11}(\tau, z_2)\,\theta_{11}(\tau, (z_1 + z_2)/2))$.
+
+## References
+
+* Minoru Wakimoto, *A note on Appell's functions related to the denominators of affine Lie
+  superalgebras $\widehat{sl}(2|1)$ and $\widehat{osp}(3|2)$*, arXiv:2305.08618 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -77,7 +83,7 @@ theorem kacWakimotoAltTheta_eq_jacobiThetaChar (k : ℝ) {m : ℝ} (hm : 0 < m) 
     (((hasSum_jacobiThetaChar (k / (2 * m)) (1 / 2) (scalePos (2 * m) (mul_pos two_pos hm) τ)
       (m * z)).mul_left _).congr_fun fun j ↦ ?_)
   have hsign : (-1 : ℂ) ^ j = cexp ((j : ℂ) * (π * Complex.I)) := by
-    rw [Complex.exp_int_mul, Complex.exp_pi_mul_I]
+    rw [exp_intCast_mul, Complex.exp_pi_mul_I]
   rw [coe_scalePos, hsign, ← Complex.exp_add, ← Complex.exp_add]
   congr 1; push_cast; field_simp [hmC]; ring
 

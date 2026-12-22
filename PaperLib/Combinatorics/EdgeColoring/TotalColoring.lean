@@ -129,9 +129,9 @@ theorem totalGraph_adj_inr_inr_iff_lineGraph {G : SimpleGraph V} {e₁ e₂ : G.
 theorem totalGraph_bot : (⊥ : SimpleGraph V).totalGraph = ⊥ := by
   ext (u | e₁) (v | e₂)
   · simp
-  · exact (by simpa using e₂.2 : False).elim
-  · exact (by simpa using e₁.2 : False).elim
-  · exact (by simpa using e₁.2 : False).elim
+  · exact (by simpa using e₂.property : False).elim
+  · exact (by simpa using e₁.property : False).elim
+  · exact (by simpa using e₁.property : False).elim
 
 /-- The canonical induced embedding of `G` into `G.totalGraph` via `Sum.inl`. -/
 def totalGraphInlEmb (G : SimpleGraph V) : G ↪g G.totalGraph where
@@ -157,7 +157,7 @@ theorem totalGraphInrEmb_apply (G : SimpleGraph V) (e : G.edgeSet) :
 def totalGraphHomOfLE {G H : SimpleGraph V} (h : H ≤ G) : H.totalGraph →g G.totalGraph where
   toFun
     | Sum.inl v => Sum.inl v
-    | Sum.inr e => Sum.inr ⟨e.1, edgeSet_mono h e.2⟩
+    | Sum.inr e => Sum.inr ⟨e.val, edgeSet_mono h e.property⟩
   map_rel' := by
     rintro (u | e₁) (v | e₂) hadj
     · exact h hadj
@@ -172,7 +172,7 @@ theorem totalGraphHomOfLE_apply_inl {G H : SimpleGraph V} (h : H ≤ G) (v : V) 
 
 @[simp, grind =]
 theorem totalGraphHomOfLE_apply_inr {G H : SimpleGraph V} (h : H ≤ G) (e : H.edgeSet) :
-    totalGraphHomOfLE h (Sum.inr e) = Sum.inr ⟨e.1, edgeSet_mono h e.2⟩ := rfl
+    totalGraphHomOfLE h (Sum.inr e) = Sum.inr ⟨e.val, edgeSet_mono h e.property⟩ := rfl
 
 /-- Lift a graph isomorphism `G ≃g G'` to an isomorphism between total graphs. -/
 def Iso.totalGraph {G : SimpleGraph V} {G' : SimpleGraph W} (f : G ≃g G') :
@@ -181,9 +181,9 @@ def Iso.totalGraph {G : SimpleGraph V} {G' : SimpleGraph W} (f : G ≃g G') :
   map_rel_iff' := by
     rintro (u | e₁) (v | e₂)
     · exact f.map_rel_iff
-    · change f u ∈ (e₂.1.map f : Sym2 W) ↔ u ∈ (e₂ : Sym2 V)
+    · change f u ∈ (e₂.val.map f : Sym2 W) ↔ u ∈ (e₂ : Sym2 V)
       simp [Sym2.mem_map, f.injective.eq_iff]
-    · change f v ∈ (e₁.1.map f : Sym2 W) ↔ v ∈ (e₁ : Sym2 V)
+    · change f v ∈ (e₁.val.map f : Sym2 W) ↔ v ∈ (e₁ : Sym2 V)
       simp [Sym2.mem_map, f.injective.eq_iff]
     · simp only [Equiv.sumCongr_apply, Sum.map_inr, totalGraph_adj_inr_inr_iff_lineGraph]
       exact f.lineGraph.map_rel_iff
@@ -453,10 +453,10 @@ private def starCliqueEquiv (G : SimpleGraph V) (v : V) :
     Option (G.incidenceSet v) ≃ G.totalGraphStarClique v where
   toFun
     | none => ⟨Sum.inl v, by simp⟩
-    | some e => ⟨Sum.inr ⟨e.1, G.incidenceSet_subset v e.2⟩, by simp [e.2.2]⟩
+    | some e => ⟨Sum.inr ⟨e.val, G.incidenceSet_subset v e.property⟩, by simp [e.property.2]⟩
   invFun
     | ⟨Sum.inl _, _⟩ => none
-    | ⟨Sum.inr e, he⟩ => some ⟨e.1, e.2, mem_totalGraphStarClique_inr.1 he⟩
+    | ⟨Sum.inr e, he⟩ => some ⟨e.val, e.property, mem_totalGraphStarClique_inr.1 he⟩
   left_inv := by rintro (_ | ⟨e, he⟩) <;> rfl
   right_inv := by
     rintro ⟨u | e, h⟩
@@ -474,10 +474,11 @@ vertex `v`. -/
 theorem degree_add_one_le_of_totalGraph_coloring (G : SimpleGraph V) (v : V)
     [Fintype (G.neighborSet v)] {k : ℕ} (c : G.totalGraph.Coloring (Fin k)) :
     G.degree v + 1 ≤ k := by
-  let f : Option (G.incidenceSet v) → V ⊕ G.edgeSet := fun x ↦ (starCliqueEquiv G v x).1
+  let f : Option (G.incidenceSet v) → V ⊕ G.edgeSet := fun x ↦ (starCliqueEquiv G v x).val
   have hf : Pairwise fun x y : Option (G.incidenceSet v) ↦ G.totalGraph.Adj (f x) (f y) := by
     intro x y hne
-    exact G.isClique_totalGraphStarClique v (starCliqueEquiv G v x).2 (starCliqueEquiv G v y).2
+    exact G.isClique_totalGraphStarClique v (starCliqueEquiv G v x).property
+        (starCliqueEquiv G v y).property
       (fun heq ↦ hne ((starCliqueEquiv G v).injective (Subtype.ext heq)))
   have hle := Colorable.card_le_of_pairwise_adj ⟨c⟩ f hf
   rwa [Nat.card_eq_fintype_card, Fintype.card_option, card_incidenceSet_eq_degree] at hle
@@ -525,10 +526,11 @@ universe u
 
 private lemma degree_induce_le {V : Type u} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (s : Set V) [Fintype s] [DecidableRel (G.induce s).Adj] (x : s) :
-    (G.induce s).degree x ≤ G.degree x.1 := by
+    (G.induce s).degree x ≤ G.degree x.val := by
   rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
-  refine Fintype.card_le_of_injective (fun y : (G.induce s).neighborSet x ↦ ⟨y.1.1, y.2⟩) ?_
-  exact fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (Subtype.val : G.neighborSet x.1 → V) h))
+  refine Fintype.card_le_of_injective (fun y :
+      (G.induce s).neighborSet x ↦ ⟨y.val.val, y.property⟩) ?_
+  exact fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (Subtype.val : G.neighborSet x.val → V) h))
 
 private lemma degree_induce_compl_lt_of_adj {V : Type u} [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] {u w : V} (hadj : G.Adj u w) [Fintype ({u}ᶜ : Set V)]
@@ -541,11 +543,11 @@ private lemma degree_induce_compl_lt_of_adj {V : Type u} [Fintype V] (G : Simple
     ⟨Subtype.val, Subtype.val_injective⟩
   have hsub : img ⊆ G.neighborFinset w := fun z hz ↦ by
     obtain ⟨y, hy, rfl⟩ := Finset.mem_map.1 hz
-    exact (mem_neighborFinset G w y.1).2 ((mem_neighborFinset _ w' y).1 hy)
+    exact (mem_neighborFinset G w y.val).2 ((mem_neighborFinset _ w' y).1 hy)
   have hu_mem : u ∈ G.neighborFinset w := (mem_neighborFinset G w u).2 hadj.symm
   have hu_not : u ∉ img := fun h ↦ by
     obtain ⟨y, _, hyu⟩ := Finset.mem_map.1 h
-    exact y.2 (Set.mem_singleton_iff.2 hyu)
+    exact y.property (Set.mem_singleton_iff.2 hyu)
   have hss : img ⊂ G.neighborFinset w :=
     Finset.ssubset_iff_subset_ne.2 ⟨hsub, fun heq ↦ hu_not (heq ▸ hu_mem)⟩
   simpa [img, SimpleGraph.card_neighborFinset_eq_degree] using Finset.card_lt_card hss
@@ -573,13 +575,13 @@ private theorem tree_colorable_lineGraph_aux (M : ℕ) :
           Fintype.card_of_subtype (Finset.univ.erase u) (fun x ↦ by simp [s])
         simpa [heq] using Finset.card_erase_lt_of_mem (Finset.mem_univ u)
       obtain ⟨C'⟩ := ih (Fintype.card s) hcard' G' rfl hT'
-        (fun x ↦ (degree_induce_le G s x).trans (hdeg x.1))
+        (fun x ↦ (degree_induce_le G s x).trans (hdeg x.val))
       set w' : s := ⟨w, Set.mem_compl_singleton_iff.2 hadj_uw.ne.symm⟩
       have hdeg_w' : G'.degree w' < M :=
         lt_of_lt_of_le (degree_induce_compl_lt_of_adj G hadj_uw) (hdeg w)
       let used : Finset (Fin M) :=
         (G'.neighborFinset w').attach.image fun y ↦
-          C' ⟨s(w', y.1), G'.mem_edgeSet.2 ((mem_neighborFinset G' w' y.1).1 y.2)⟩
+          C' ⟨s(w', y.val), G'.mem_edgeSet.2 ((mem_neighborFinset G' w' y.val).1 y.property)⟩
       have hused_card : used.card < (Finset.univ : Finset (Fin M)).card := by
         calc
           used.card ≤ (G'.neighborFinset w').attach.card := Finset.card_image_le
@@ -616,7 +618,7 @@ private theorem tree_colorable_lineGraph_aux (M : ℕ) :
             subst hvw; exact (hcol_free ⟨x₁, hx₁⟩ h₁ hcol).elim
           · simp only [f, hv, hx₁, hx₂, ↓reduceDIte] at hcol
             have hC' := isProperEdgeColoring_iff_forall_adj.1
-              ((G'.equivLineGraphColoring (Fin M)).symm C').2
+              ((G'.equivLineGraphColoring (Fin M)).symm C').property
             exact congrArg (Subtype.val : s → V)
               (hC' ⟨v, hv⟩ ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩ h₁ h₂ hcol)
     · rw [not_nontrivial_iff_subsingleton] at hnt
@@ -702,7 +704,7 @@ end TreeColoring
 section Witnesses
 
 private lemma sym2_max_ne_zero {n : ℕ} (e : (starGraph (0 : Fin (n + 1))).edgeSet) :
-    Sym2.lift ⟨max, max_comm⟩ e.1 ≠ 0 := by
+    Sym2.lift ⟨max, max_comm⟩ e.val ≠ 0 := by
   rcases e with ⟨e, he⟩
   induction e using Sym2.ind with | _ a b =>
   simp only [mem_edgeSet, starGraph_adj] at he
@@ -712,7 +714,7 @@ private lemma sym2_max_ne_zero {n : ℕ} (e : (starGraph (0 : Fin (n + 1))).edge
 
 private lemma sym2_max_eq_of_mem {n : ℕ} (e : (starGraph (0 : Fin (n + 1))).edgeSet)
     {v : Fin (n + 1)} (hv : v ≠ 0) (hmem : v ∈ (e : Sym2 (Fin (n + 1)))) :
-    Sym2.lift ⟨max, max_comm⟩ e.1 = v := by
+    Sym2.lift ⟨max, max_comm⟩ e.val = v := by
   rcases e with ⟨e, he⟩
   induction e using Sym2.ind with | _ a b =>
   simp only [mem_edgeSet, starGraph_adj] at he
@@ -724,7 +726,7 @@ private lemma sym2_max_eq_of_mem {n : ℕ} (e : (starGraph (0 : Fin (n + 1))).ed
   · exact (hv rfl).elim
 
 private lemma sym2_max_inj {n : ℕ} {e₁ e₂ : (starGraph (0 : Fin (n + 1))).edgeSet}
-    (heq : Sym2.lift ⟨max, max_comm⟩ e₁.1 = Sym2.lift ⟨max, max_comm⟩ e₂.1) :
+    (heq : Sym2.lift ⟨max, max_comm⟩ e₁.val = Sym2.lift ⟨max, max_comm⟩ e₂.val) :
     e₁ = e₂ := by
   rcases e₁ with ⟨e₁, h₁⟩
   rcases e₂ with ⟨e₂, h₂⟩
@@ -759,7 +761,7 @@ def starGraphTotalColoring (n : ℕ) (hn : 2 ≤ n) :
       | Sum.inl v =>
         if v = 0 then 0
         else ⟨v.val % n + 1, Nat.succ_lt_succ (Nat.mod_lt _ (by omega))⟩
-      | Sum.inr e => Sym2.lift ⟨max, max_comm⟩ e.1)
+      | Sum.inr e => Sym2.lift ⟨max, max_comm⟩ e.val)
     (by
       rintro (u | e₁) (v | e₂) hadj hcol
       · simp only [totalGraph_adj_inl_inl, starGraph_adj] at hadj
@@ -788,7 +790,7 @@ theorem starGraphTotalColoring_inl (n : ℕ) (hn : 2 ≤ n) (v : Fin (n + 1)) :
 @[simp, grind =]
 theorem starGraphTotalColoring_inr (n : ℕ) (hn : 2 ≤ n)
     (e : (starGraph (0 : Fin (n + 1))).edgeSet) :
-    starGraphTotalColoring n hn (Sum.inr e) = Sym2.lift ⟨max, max_comm⟩ e.1 := rfl
+    starGraphTotalColoring n hn (Sum.inr e) = Sym2.lift ⟨max, max_comm⟩ e.val := rfl
 
 /-- For every `n ≥ 2`, `K_{1, n}` has exact total chromatic number `n + 1 = Δ(K_{1, n}) + 1`. -/
 theorem chromaticNumber_totalGraph_starGraph (n : ℕ) (hn : 2 ≤ n) :
@@ -839,7 +841,7 @@ theorem chromaticNumber_totalGraph_starGraph_finSix :
 
 private lemma path_sym2_min_cases {n : ℕ} (e : (pathGraph n).edgeSet) {v : Fin n}
     (hv : v ∈ (e : Sym2 (Fin n))) :
-    let m := Sym2.lift ⟨fun a b : Fin n ↦ min a.val b.val, fun _ _ ↦ min_comm _ _⟩ e.1
+    let m := Sym2.lift ⟨fun a b : Fin n ↦ min a.val b.val, fun _ _ ↦ min_comm _ _⟩ e.val
     v.val = m ∨ v.val = m + 1 := by
   rcases e with ⟨e, he⟩; dsimp only at hv ⊢
   induction e using Sym2.ind with | _ a b =>
@@ -850,8 +852,8 @@ private lemma path_sym2_min_cases {n : ℕ} (e : (pathGraph n).edgeSet) {v : Fin
 
 private lemma path_sym2_min_inj {n : ℕ} {e₁ e₂ : (pathGraph n).edgeSet}
     (hmin :
-      Sym2.lift ⟨fun a b : Fin n ↦ min a.val b.val, fun _ _ ↦ min_comm _ _⟩ e₁.1 =
-      Sym2.lift ⟨fun a b : Fin n ↦ min a.val b.val, fun _ _ ↦ min_comm _ _⟩ e₂.1) :
+      Sym2.lift ⟨fun a b : Fin n ↦ min a.val b.val, fun _ _ ↦ min_comm _ _⟩ e₁.val =
+      Sym2.lift ⟨fun a b : Fin n ↦ min a.val b.val, fun _ _ ↦ min_comm _ _⟩ e₂.val) :
     e₁ = e₂ := by
   rcases e₁ with ⟨e₁, h₁⟩
   rcases e₂ with ⟨e₂, h₂⟩
@@ -876,7 +878,7 @@ def pathGraphTotalColoring (n : ℕ) : (pathGraph n).totalGraph.Coloring (Fin 3)
     (fun
       | Sum.inl v => ⟨v.val % 3, Nat.mod_lt _ (by decide)⟩
       | Sum.inr e =>
-        let m := Sym2.lift ⟨fun a b : Fin n ↦ min a.val b.val, fun _ _ ↦ min_comm _ _⟩ e.1
+        let m := Sym2.lift ⟨fun a b : Fin n ↦ min a.val b.val, fun _ _ ↦ min_comm _ _⟩ e.val
         ⟨(m + 2) % 3, Nat.mod_lt _ (by decide)⟩)
     (by
       rintro (u | e₁) (v | e₂) hadj hcol

@@ -4,6 +4,7 @@ public import PaperLib.Optimization.GameTheory.SymmetricGame
 public import PaperLib.Order.Extension.PreferenceContour
 public import Mathlib.SetTheory.Cardinal.Finite
 
+import Mathlib.Data.Finset.Max
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Tactic.FinCases
@@ -54,6 +55,12 @@ of `Order.IsPreferenceRel` and `GameTheory.permuteProfile`, under standard Lean 
 - `GameTheory.weakParetoSet`, `GameTheory.weakParetoSDR`, `GameTheory.IsMaskinShift`,
   `GameTheory.IsMaskinMonotone`, `GameTheory.IsMaskinMonotoneOn`,
   `GameTheory.condorcetCycleProfile`
+
+## References
+
+* Aurelien Mekuko Yonta, Matias Núñez, Issofa Moyouwou, Nicolas Gabriel Andjiga, *An axiomatic
+  derivation of Condorcet-consistent social decision rules*, arXiv:2111.14417 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -441,12 +448,12 @@ end RestrictedSDR
 /-- Restrict an unrestricted `SocialDecisionRule` to a subset `D` of preference profiles. -/
 def SocialDecisionRule.restrict {N A : Type*} (C : SocialDecisionRule N A)
     (D : Set (N → WeakOrderPref A)) : RestrictedSDR D where
-  toFun R := C R.1
-  nonempty' R := C.apply_nonempty R.1
+  toFun R := C R.val
+  nonempty' R := C.apply_nonempty R.val
 
 @[simp]
 theorem SocialDecisionRule.restrict_apply {N A : Type*} (C : SocialDecisionRule N A)
-    (D : Set (N → WeakOrderPref A)) (R : D) : C.restrict D R = C R.1 := by rfl
+    (D : Set (N → WeakOrderPref A)) (R : D) : C.restrict D R = C R.val := by rfl
 
 /-- Neutrality of a social decision rule across all preference profiles: relabeling alternatives
 by `σ` permutes the winning set by `σ`. -/
@@ -518,7 +525,7 @@ theorem strictPrefCount_eq_card_of_forall [Fintype N] {R : N → WeakOrderPref A
 theorem strictPrefCount_eq_zero_of_forall_not {R : N → WeakOrderPref A} {x y : A}
     (h : ∀ i : N, ¬ (R i).Strict x y) : strictPrefCount R x y = 0 := by
   rw [strictPrefCount]
-  exact Nat.card_eq_zero.mpr (Or.inl ⟨fun i ↦ h i.1 i.2⟩)
+  exact Nat.card_eq_zero.mpr (Or.inl ⟨fun i ↦ h i.val i.property⟩)
 
 /-- Permuting voters preserves strict pairwise vote counts. -/
 @[simp]
@@ -527,10 +534,10 @@ theorem strictPrefCount_permuteProfile (π : Equiv.Perm N) (R : N → WeakOrderP
   unfold strictPrefCount
   refine Nat.card_congr ?_
   exact
-    { toFun := fun i ↦ ⟨π i.1, i.2⟩
-      invFun := fun j ↦ ⟨π.symm j.1, by simpa using j.2⟩
-      left_inv := fun i ↦ Subtype.ext (π.symm_apply_apply i.1)
-      right_inv := fun j ↦ Subtype.ext (π.apply_symm_apply j.1) }
+    { toFun := fun i ↦ ⟨π i.val, i.property⟩
+      invFun := fun j ↦ ⟨π.symm j.val, by simpa using j.property⟩
+      left_inv := fun i ↦ Subtype.ext (π.symm_apply_apply i.val)
+      right_inv := fun j ↦ Subtype.ext (π.apply_symm_apply j.val) }
 
 /-- Relabeling alternatives by `σ` transports strict pairwise vote counts equivariantly. -/
 @[simp]
@@ -539,8 +546,8 @@ theorem strictPrefCount_relabelProfile (σ : Equiv.Perm A) (R : N → WeakOrderP
   unfold strictPrefCount
   refine Nat.card_congr ?_
   exact
-    { toFun := fun i ↦ ⟨i.1, by simpa using i.2⟩
-      invFun := fun i ↦ ⟨i.1, by simpa using i.2⟩
+    { toFun := fun i ↦ ⟨i.val, by simpa using i.property⟩
+      invFun := fun i ↦ ⟨i.val, by simpa using i.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -662,16 +669,16 @@ theorem isCondorcetConsistent_iff {C : SocialDecisionRule N A} :
 
 /-- Condorcet consistency for a restricted-domain social decision rule `C : RestrictedSDR D`. -/
 def IsCondorcetConsistentOn {D : Set (N → WeakOrderPref A)} (C : RestrictedSDR D) : Prop :=
-  ∀ R : D, (condorcetWinners R.1).Nonempty → C R = condorcetWinners R.1
+  ∀ R : D, (condorcetWinners R.val).Nonempty → C R = condorcetWinners R.val
 
 theorem isCondorcetConsistentOn_def {D : Set (N → WeakOrderPref A)} (C : RestrictedSDR D) :
     IsCondorcetConsistentOn C =
-      (∀ R : D, (condorcetWinners R.1).Nonempty → C R = condorcetWinners R.1) := by rfl
+      (∀ R : D, (condorcetWinners R.val).Nonempty → C R = condorcetWinners R.val) := by rfl
 
 @[simp]
 theorem isCondorcetConsistentOn_iff {D : Set (N → WeakOrderPref A)} {C : RestrictedSDR D} :
     IsCondorcetConsistentOn C ↔
-      ∀ R : D, (condorcetWinners R.1).Nonempty → C R = condorcetWinners R.1 := by rfl
+      ∀ R : D, (condorcetWinners R.val).Nonempty → C R = condorcetWinners R.val := by rfl
 
 end Condorcet
 
@@ -717,7 +724,7 @@ noncomputable def altRankFin {A : Type*} [Fintype A] (w : WeakOrderPref A) (x : 
 
 @[simp]
 theorem val_altRankFin {A : Type*} [Fintype A] (w : WeakOrderPref A) (x : A) :
-    (altRankFin w x).1 = altRank w x - 1 := by rfl
+    (altRankFin w x).val = altRank w x - 1 := by rfl
 
 /-- A vector `α : Fin m → ℝ` is a positional scoring vector if `α₀ ≥ α₁ ≥ … ≥ α_{m-1}` with at
 least one strict inequality (`α₀ > α_{m-1}` when `m ≥ 1`). -/
@@ -739,9 +746,9 @@ theorem isScoringVector_iff_first_gt_last {m : ℕ} (hm : 0 < m) {α : Fin m →
   constructor
   · rintro ⟨hanti, j, k, hjk⟩
     refine ⟨hanti, ?_⟩
-    have hj : α j ≤ α ⟨0, hm⟩ := hanti (Fin.mk_le_mk.mpr (Nat.zero_le j.1))
+    have hj : α j ≤ α ⟨0, hm⟩ := hanti (Fin.mk_le_mk.mpr (Nat.zero_le j.val))
     have hk : α ⟨m - 1, Nat.sub_lt hm Nat.one_pos⟩ ≤ α k :=
-      hanti (Fin.mk_le_mk.mpr (Nat.le_sub_one_of_lt k.2))
+      hanti (Fin.mk_le_mk.mpr (Nat.le_sub_one_of_lt k.isLt))
     linarith
   · rintro ⟨hanti, hlt⟩
     exact ⟨hanti, ⟨0, hm⟩, ⟨m - 1, Nat.sub_lt hm Nat.one_pos⟩, hlt⟩
@@ -902,16 +909,16 @@ theorem isMaskinMonotone_iff {C : SocialDecisionRule N A} :
 
 /-- Maskin monotonicity for a restricted-domain SDR `C : RestrictedSDR D`. -/
 def IsMaskinMonotoneOn {D : Set (N → WeakOrderPref A)} (C : RestrictedSDR D) : Prop :=
-  ∀ (x : A) (R Q : D), x ∈ C R → IsMaskinShift R.1 Q.1 x → x ∈ C Q
+  ∀ (x : A) (R Q : D), x ∈ C R → IsMaskinShift R.val Q.val x → x ∈ C Q
 
 theorem isMaskinMonotoneOn_def {D : Set (N → WeakOrderPref A)} (C : RestrictedSDR D) :
     IsMaskinMonotoneOn C =
-      (∀ (x : A) (R Q : D), x ∈ C R → IsMaskinShift R.1 Q.1 x → x ∈ C Q) := by rfl
+      (∀ (x : A) (R Q : D), x ∈ C R → IsMaskinShift R.val Q.val x → x ∈ C Q) := by rfl
 
 @[simp]
 theorem isMaskinMonotoneOn_iff {D : Set (N → WeakOrderPref A)} {C : RestrictedSDR D} :
     IsMaskinMonotoneOn C ↔
-      ∀ (x : A) (R Q : D), x ∈ C R → IsMaskinShift R.1 Q.1 x → x ∈ C Q := by rfl
+      ∀ (x : A) (R Q : D), x ∈ C R → IsMaskinShift R.val Q.val x → x ∈ C Q := by rfl
 
 end ParetoAndMaskin
 

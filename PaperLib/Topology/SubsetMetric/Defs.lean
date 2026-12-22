@@ -28,6 +28,11 @@ introduces admissible subset weights (`Metric.IsSubsetWeight`), the injection ma
   `Metric.subsetDist_self`, `Metric.subsetDist_empty_left`, `Metric.subsetDist_empty_right`,
   `Metric.subsetDist_singleton`: symmetric subset distance `d_S(A, B)` on `Finset X`, attainment
   by an optimal injection, and basic identities.
+
+## References
+
+* Richard Castro, Zhibin Chang, Ethan Ha, Evan Hall, Hiren Maharaj, *On a Subset Metric*,
+  arXiv:2302.13433 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -141,32 +146,32 @@ variable {X : Type*} [PseudoMetricSpace X]
 injection `χ : A ↪ B` between finite subsets of `X`. -/
 noncomputable def injSubsetDist (M : X → ℝ) {A B : Finset X} (χ : A ↪ B) : ℝ := by
   classical
-  exact ∑ x : A, dist x.1 (χ x).1 + ∑ y : B, if y ∈ Set.range χ then 0 else M y.1
+  exact ∑ x : A, dist x.val (χ x).val + ∑ y : B, if y ∈ Set.range χ then 0 else M y.val
 
 /-- Definitional unfolding of `Metric.injSubsetDist`. -/
 theorem injSubsetDist_def (M : X → ℝ) {A B : Finset X} (χ : A ↪ B) :
     injSubsetDist M χ =
-      by classical exact ∑ x : A, dist x.1 (χ x).1 +
-        ∑ y : B, if y ∈ Set.range χ then 0 else M y.1 := rfl
+      by classical exact ∑ x : A, dist x.val (χ x).val +
+        ∑ y : B, if y ∈ Set.range χ then 0 else M y.val := rfl
 
 /-- Explicit `Finset` difference formula for `Metric.injSubsetDist`. -/
 theorem injSubsetDist_eq_sdiff [DecidableEq X] (M : X → ℝ) {A B : Finset X} (χ : A ↪ B) :
     injSubsetDist M χ =
-      ∑ x : A, dist x.1 (χ x).1 +
-        ∑ y ∈ B \ (Finset.univ.image fun x : A ↦ (χ x).1), M y := by
+      ∑ x : A, dist x.val (χ x).val +
+        ∑ y ∈ B \ (Finset.univ.image fun x : A ↦ (χ x).val), M y := by
   classical
   rw [injSubsetDist_def]
   congr 1
   refine (Finset.sum_congr rfl (g := fun y : B ↦
-    if y.1 ∈ B \ (Finset.univ.image fun x : A ↦ (χ x).1) then M y.1 else 0)
+    if y.val ∈ B \ (Finset.univ.image fun x : A ↦ (χ x).val) then M y.val else 0)
     fun y _ ↦ ?_).trans ?_
-  · have hy : y ∈ Set.range χ ↔ y.1 ∈ Finset.univ.image (fun x : A ↦ (χ x).1) := by
+  · have hy : y ∈ Set.range χ ↔ y.val ∈ Finset.univ.image (fun x : A ↦ (χ x).val) := by
       simp only [Set.mem_range, Finset.mem_image, Finset.mem_univ, true_and]
       exact ⟨fun ⟨x, hx⟩ ↦ ⟨x, congrArg Subtype.val hx⟩,
         fun ⟨x, hx⟩ ↦ ⟨x, Subtype.ext hx⟩⟩
-    split_ifs with h1 h2 h2 <;> simp_all [Finset.mem_sdiff, y.2]
+    split_ifs with h1 h2 h2 <;> simp_all [Finset.mem_sdiff, y.property]
   · rw [← Finset.sum_filter]
-    refine Finset.sum_bij (fun y _ ↦ y.1) ?_ ?_ ?_ ?_
+    refine Finset.sum_bij (fun y _ ↦ y.val) ?_ ?_ ?_ ?_
     · intro y hy
       exact (Finset.mem_filter.mp hy).2
     · intro y₁ _ y₂ _ h
@@ -184,12 +189,12 @@ theorem injSubsetDist_nonneg {M : X → ℝ} (hM : ∀ y, 0 ≤ M y) {A B : Fins
   refine add_nonneg (Finset.sum_nonneg fun _ _ ↦ dist_nonneg) (Finset.sum_nonneg fun y _ ↦ ?_)
   split_ifs
   · exact le_rfl
-  · exact hM y.1
+  · exact hM y.val
 
 /-- Matching cost from the empty set equals the sum of weights on the target set. -/
 @[simp, grind =]
 theorem injSubsetDist_empty_left (M : X → ℝ) {B : Finset X} (χ : (∅ : Finset X) ↪ B) :
-    injSubsetDist M χ = ∑ y : B, M y.1 := by
+    injSubsetDist M χ = ∑ y : B, M y.val := by
   classical
   rw [injSubsetDist_def]
   have h2 : ∀ y : B, y ∉ Set.range χ := by
@@ -209,7 +214,7 @@ theorem injSubsetDist_id (M : X → ℝ) (A : Finset X) :
 `∑ x : A, dist x.1 (χ x).1 + C * ((B.card - A.card : ℕ) : ℝ)`. -/
 theorem injSubsetDist_const (C : ℝ) {A B : Finset X} (χ : A ↪ B) :
     injSubsetDist (fun _ ↦ C) χ =
-      ∑ x : A, dist x.1 (χ x).1 + C * ((B.card - A.card : ℕ) : ℝ) := by
+      ∑ x : A, dist x.val (χ x).val + C * ((B.card - A.card : ℕ) : ℝ) := by
   classical
   rw [injSubsetDist_def]
   congr 1
@@ -245,15 +250,15 @@ theorem injSubsetDist_symm_of_card_eq (M : X → ℝ) {A B : Finset X} (hcard : 
   have he_surj : Function.Surjective χ := e.surjective
   have hes_surj : Function.Surjective e.symm := e.symm.surjective
   rw [injSubsetDist_def, injSubsetDist_def]
-  have hz₁ : (∑ y : B, if y ∈ Set.range χ then (0 : ℝ) else M y.1) = 0 :=
+  have hz₁ : (∑ y : B, if y ∈ Set.range χ then (0 : ℝ) else M y.val) = 0 :=
     Finset.sum_eq_zero fun y _ ↦ by simp [he_surj y]
-  have hz₂ : (∑ x : A, if x ∈ Set.range e.symm.toEmbedding then (0 : ℝ) else M x.1) = 0 :=
+  have hz₂ : (∑ x : A, if x ∈ Set.range e.symm.toEmbedding then (0 : ℝ) else M x.val) = 0 :=
     Finset.sum_eq_zero fun x _ ↦ by
       have hx : x ∈ Set.range e.symm.toEmbedding := hes_surj x
       simp
   rw [hz₁, hz₂, add_zero, add_zero]
   refine Fintype.sum_equiv e.symm _ _ fun y ↦ ?_
-  change dist y.1 (e.symm y).1 = dist (e.symm y).1 (χ (e.symm y)).1
+  change dist y.val (e.symm y).val = dist (e.symm y).val (χ (e.symm y)).val
   have hχ : χ (e.symm y) = y := e.apply_symm_apply y
   rw [hχ, dist_comm]
 
@@ -343,8 +348,8 @@ theorem exists_inj_subsetDist_eq (M : X → ℝ) {A B : Finset X} (h : A.card �
 theorem subsetDist_le_of_injOn (M : X → ℝ) {A B : Finset X} {f : X → X}
     (hinj : Set.InjOn f A) (hmap : ∀ x ∈ A, f x ∈ B) :
     subsetDist M A B ≤
-      injSubsetDist M ⟨fun x : A ↦ ⟨f x.1, hmap x.1 x.2⟩,
-        fun x y hxy ↦ Subtype.ext (hinj x.2 y.2 (congrArg Subtype.val hxy))⟩ :=
+      injSubsetDist M ⟨fun x : A ↦ ⟨f x.val, hmap x.val x.property⟩,
+        fun x y hxy ↦ Subtype.ext (hinj x.property y.property (congrArg Subtype.val hxy))⟩ :=
   subsetDist_le_injSubsetDist M _
 
 /-- Nonnegativity of `Metric.subsetDist` whenever `M` is pointwise nonnegative. -/
@@ -390,17 +395,17 @@ theorem subsetDist_singleton (M : X → ℝ) (x y : X) :
   classical
   have hcard : ({x} : Finset X).card ≤ ({y} : Finset X).card := by simp
   obtain ⟨χ, hχ⟩ := exists_inj_subsetDist_eq M hcard
-  have h1 : ∀ a : ({x} : Finset X), a.1 = x := fun a ↦ Finset.mem_singleton.mp a.2
-  have h2 : ∀ b : ({y} : Finset X), b.1 = y := fun b ↦ Finset.mem_singleton.mp b.2
+  have h1 : ∀ a : ({x} : Finset X), a.val = x := fun a ↦ Finset.mem_singleton.mp a.property
+  have h2 : ∀ b : ({y} : Finset X), b.val = y := fun b ↦ Finset.mem_singleton.mp b.property
   rw [hχ, injSubsetDist_def]
   have hsurj : Function.Surjective χ :=
     ((Fintype.bijective_iff_injective_and_card χ).mpr ⟨χ.injective, by simp⟩).2
-  have hzero : (∑ b : ({y} : Finset X), if b ∈ Set.range χ then (0 : ℝ) else M b.1) = 0 :=
+  have hzero : (∑ b : ({y} : Finset X), if b ∈ Set.range χ then (0 : ℝ) else M b.val) = 0 :=
     Finset.sum_eq_zero fun b _ ↦ by simp [hsurj b]
   rw [hzero, add_zero]
   have hmem : x ∈ ({x} : Finset X) := Finset.mem_singleton_self x
-  calc (∑ a : ({x} : Finset X), dist a.1 (χ a).1)
-      = dist x (χ ⟨x, hmem⟩).1 := by
+  calc (∑ a : ({x} : Finset X), dist a.val (χ a).val)
+      = dist x (χ ⟨x, hmem⟩).val := by
         rw [Finset.sum_eq_single ⟨x, hmem⟩]
         · intro a _ ha
           exact absurd (Subtype.ext (by simp [h1 a])) ha

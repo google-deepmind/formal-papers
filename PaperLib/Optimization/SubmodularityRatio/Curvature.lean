@@ -43,6 +43,11 @@ set function `f : Finset E → ℝ` on a finite ground type `E`:
   `Optimization.one_sub_restrictedCurvature_mul_le_marginalReturn`.
 * `Optimization.totalCurvature_finsetSum_eq_zero`,
   `Optimization.exists_nontrivial_polymatroid_curvature_eq_half`.
+
+## References
+
+* Rishabh Iyer, *Complement Submodular Information Measures for Balanced and Robust Data
+  Selection*, arXiv:2605.24779 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

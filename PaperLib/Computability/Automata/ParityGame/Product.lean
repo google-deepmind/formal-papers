@@ -39,6 +39,11 @@ objectives, and parameterized exponential step bounds for Zielonka's solver on
   nontrivial finite sink-free `Bool` arena and `2`-state `DeterministicParityAutomaton Bool Bool`
   objective won via a positional product strategy on `Bool × Bool` for which no memoryless arena
   strategy on `Bool` is winning.
+
+## References
+
+* Michaël Cadilhac, Guillermo A. Pérez, *Acacia-Bonsai: A Modern Implementation of Downset-Based
+  LTL Realizability*, arXiv:2204.06079 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

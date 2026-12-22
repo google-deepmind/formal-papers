@@ -51,6 +51,11 @@ components, and quantitative `(μ, α)`-codegree density for finite `k`-uniform 
   `IsCodegreeDense.codegree_ge_of_subset_edge`, `IsCodegreeDense.card_edges_ge`,
   `TauCeti.UniformHypergraph.isCodegreeDense_complete_of_large`,
   `Combinatorics.exists_nontrivial_tightComponent_witnesses`
+
+## References
+
+* David Conlon, Jacob Fox, Benjamin Gunby, Xiaoyu He, Dhruv Mubayi, et al., *On Off-Diagonal
+  Hypergraph Ramsey Numbers*, arXiv:2404.02021 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

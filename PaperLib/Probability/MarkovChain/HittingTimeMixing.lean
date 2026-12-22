@@ -58,6 +58,8 @@ subsingleton / non-lazy sharpness results.
   (2015), no. 2, 488–519, Theorem 1.1.
 * D. A. Levin and Y. Peres, *Markov Chains and Mixing Times*, 2nd ed., American Mathematical
   Society, 2017, ISBN 978-1-4704-2962-1, Chapter 24.
+* Thomas C. Hull, Marcus Michelen, Corrine Yap, *On random locally flat-foldable origami*,
+  arXiv:2502.04279 (2025) (source licensed under CC BY 4.0).
 -/
 
 namespace PaperLib.Probability.MarkovChain

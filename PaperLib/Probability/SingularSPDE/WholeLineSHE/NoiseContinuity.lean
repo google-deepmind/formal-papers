@@ -55,7 +55,8 @@ private lemma integral_sq_martingale_le_of_le
     calc eLpNorm (D s) 2 μ = eLpNorm (μ[D t | 𝒢 s]) 2 μ :=
           eLpNorm_congr_ae (hD.condExp_ae_eq hst).symm
       _ ≤ eLpNorm (D t) 2 μ := eLpNorm_condExp_le_eLpNorm (D t) one_le_two
-  have hDs : MemLp (D s) 2 μ := hle.trans_lt hDt
+  have hDs : MemLp (D s) 2 μ :=
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr (hle.trans_lt hDt.eLpNorm_lt_top)
   have hnorm : ‖hDs.toLp (D s)‖ ≤ ‖hDt.toLp (D t)‖ := by
     rw [Lp.norm_toLp, Lp.norm_toLp]
     exact ENNReal.toReal_mono hDt.eLpNorm_ne_top hle
@@ -429,10 +430,10 @@ theorem exists_continuous_mod_whiteNoise_time {Ω' : Type*} [MeasurableSpace Ω'
       Measurable Y ∧
       ∀ p : Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1,
         (fun om' ↦ Y om' p) =ᵐ[μ']
-          W' (fun z ↦ if 0 < z.1 ∧ z.1 ≤ ((N + 1 : ℕ) : ℝ) * p.1.1 then φ z.2 else 0) := by
+          W' (fun z ↦ if 0 < z.1 ∧ z.1 ≤ ((N + 1 : ℕ) : ℝ) * p.1.val then φ z.2 else 0) := by
     intro N
     let XN : (Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1) → Ω' → ℝ := fun p ↦
-      W' (fun z ↦ if 0 < z.1 ∧ z.1 ≤ ((N + 1 : ℕ) : ℝ) * p.1.1 then φ z.2 else 0)
+      W' (fun z ↦ if 0 < z.1 ∧ z.1 ≤ ((N + 1 : ℕ) : ℝ) * p.1.val then φ z.2 else 0)
     let AN : ℝ := gaussEvenMoment 3 * (((N + 1 : ℕ) : ℝ) * Iφ) ^ 3
     have hAN_nn : 0 ≤ AN := mul_nonneg (gaussEvenMoment_pos 3).le (by positivity)
     obtain ⟨Y, hYm, hYae, _⟩ := exists_continuous_modification_unitSquare (μ := μ') (m := 3)
@@ -442,32 +443,32 @@ theorem exists_continuous_mod_whiteNoise_time {Ω' : Type*} [MeasurableSpace Ω'
       (fun p₁ p₂ ↦ by
         dsimp only [XN]
         let f₁ : ℝ × ℝ → ℝ :=
-          fun z ↦ if 0 < z.1 ∧ z.1 ≤ ((N + 1 : ℕ) : ℝ) * p₁.1.1 then φ z.2 else 0
+          fun z ↦ if 0 < z.1 ∧ z.1 ≤ ((N + 1 : ℕ) : ℝ) * p₁.1.val then φ z.2 else 0
         let f₂ : ℝ × ℝ → ℝ :=
-          fun z ↦ if 0 < z.1 ∧ z.1 ≤ ((N + 1 : ℕ) : ℝ) * p₂.1.1 then φ z.2 else 0
+          fun z ↦ if 0 < z.1 ∧ z.1 ≤ ((N + 1 : ℕ) : ℝ) * p₂.1.val then φ z.2 else 0
         have hf₁ : MemLp f₁ 2 posHalfLineSpaceTimeMeasure :=
-          memLp_two_rect_Ioc (a := 0) (b := ((N + 1 : ℕ) : ℝ) * p₁.1.1) hφ
+          memLp_two_rect_Ioc (a := 0) (b := ((N + 1 : ℕ) : ℝ) * p₁.1.val) hφ
         have hf₂ : MemLp f₂ 2 posHalfLineSpaceTimeMeasure :=
-          memLp_two_rect_Ioc (a := 0) (b := ((N + 1 : ℕ) : ℝ) * p₂.1.1) hφ
+          memLp_two_rect_Ioc (a := 0) (b := ((N + 1 : ℕ) : ℝ) * p₂.1.val) hφ
         have hsub_ae := hW'.map_sub hf₁ hf₂
         have heq_int : ∫ om', (W' f₁ om' - W' f₂ om') ^ (2 * 3) ∂μ' =
             ∫ om', (W' (f₁ - f₂) om') ^ (2 * 3) ∂μ' :=
           integral_congr_ae (hsub_ae.mono fun om' hom' ↦ by dsimp only; rw [hom', Pi.sub_apply])
         rw [heq_int, hW'.integral_pow_even (hf₁.sub hf₂) 3]
         have hsq_eq : ∫ z, (f₁ z - f₂ z) ^ 2 ∂posHalfLineSpaceTimeMeasure =
-            ((N + 1 : ℕ) : ℝ) * |p₁.1.1 - p₂.1.1| * Iφ := by
-          rw [integral_sq_rect_Ioc_sub (mul_nonneg (Nat.cast_nonneg _) p₁.1.2.1)
-            (mul_nonneg (Nat.cast_nonneg _) p₂.1.2.1) hφ, ← mul_sub, abs_mul,
+            ((N + 1 : ℕ) : ℝ) * |p₁.1.val - p₂.1.val| * Iφ := by
+          rw [integral_sq_rect_Ioc_sub (mul_nonneg (Nat.cast_nonneg _) p₁.1.property.1)
+            (mul_nonneg (Nat.cast_nonneg _) p₂.1.property.1) hφ, ← mul_sub, abs_mul,
             abs_of_nonneg (Nat.cast_nonneg (N + 1))]
         have hpow_eq : (∫ z, ((f₁ - f₂) z) ^ 2 ∂posHalfLineSpaceTimeMeasure) ^ 3 =
-            (((N + 1 : ℕ) : ℝ) * Iφ) ^ 3 * |p₁.1.1 - p₂.1.1| ^ 3 := by
+            (((N + 1 : ℕ) : ℝ) * Iφ) ^ 3 * |p₁.1.val - p₂.1.val| ^ 3 := by
           simp only [Pi.sub_apply]; rw [hsq_eq]; ring
         rw [hpow_eq, ← mul_assoc]
         refine mul_le_mul_of_nonneg_left ?_ hAN_nn
-        have hle_abs : |p₁.1.1 - p₂.1.1| ≤ |p₁.1.1 - p₂.1.1| + |p₁.2.1 - p₂.2.1| :=
+        have hle_abs : |p₁.1.val - p₂.1.val| ≤ |p₁.1.val - p₂.1.val| + |p₁.2.val - p₂.2.val| :=
           le_add_of_nonneg_right (abs_nonneg _)
-        rw [show (|p₁.1.1 - p₂.1.1| + |p₁.2.1 - p₂.2.1|) ^ (3 : ℝ) =
-            (|p₁.1.1 - p₂.1.1| + |p₁.2.1 - p₂.2.1|) ^ (3 : ℕ) by
+        rw [show (|p₁.1.val - p₂.1.val| + |p₁.2.val - p₂.2.val|) ^ (3 : ℝ) =
+            (|p₁.1.val - p₂.1.val| + |p₁.2.val - p₂.2.val|) ^ (3 : ℕ) by
           exact_mod_cast Real.rpow_natCast _ 3]
         exact pow_le_pow_left₀ (abs_nonneg _) hle_abs 3)
     exact ⟨Y, hYm, hYae⟩
@@ -587,17 +588,17 @@ theorem exists_continuous_mod_whiteNoise_time {Ω' : Type*} [MeasurableSpace Ω'
 /-- Multiplication by $\mathbf{1}_{\{r \le t\}}$ preserves `lineWalshPredictableSubspace`. -/
 lemma walshMulBddL2_Iic_mem_predictable [IsProbabilityMeasure μ] {T : ℝ}
     (t : ℝ) (u : lineWalshPredictableSubspace μ ℱ T) :
-    walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ) t) u.1 ∈
+    walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ) t) u.val ∈
       lineWalshPredictableSubspace μ ℱ T := by
   have hpred := isLinePredictableWalshIntegrand_restrict_Iic t
     (isLinePredictableWalshIntegrand_curry_coe u)
-  have heq : walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ) t) u.1 = hpred.memLp.toLp _ := by
+  have heq : walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ) t) u.val = hpred.memLp.toLp _ := by
     refine Lp.ext ?_
-    filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μ) t) u.1,
+    filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μ) t) u.val,
       hpred.memLp.coeFn_toLp] with p h1 h2
     rw [h1, h2]
-    change (if p.1.1 ≤ t then (1 : ℝ) else 0) * (u.1 : (ℝ × ℝ) × Ω → ℝ) p =
-      if p.1.1 ≤ t then (u.1 : (ℝ × ℝ) × Ω → ℝ) p else 0
+    change (if p.1.1 ≤ t then (1 : ℝ) else 0) * (u.val : (ℝ × ℝ) × Ω → ℝ) p =
+      if p.1.1 ≤ t then (u.val : (ℝ × ℝ) × Ω → ℝ) p else 0
     by_cases hp : p.1.1 ≤ t <;> simp [hp]
   rw [heq]; exact hpred.choose_spec
 
@@ -616,7 +617,7 @@ theorem exists_continuous_mod_walsh_time {Ω' : Type*} [mΩ' : MeasurableSpace �
       (∀ p, Continuous (fun t : ℝ≥0 ↦ B t p)) ∧
       (∀ t : ℝ≥0, Measurable (B t)) ∧
       (∀ t : ℝ≥0, B t =ᵐ[μ.prod μ']
-        (hJ'.toLpIsometry ⟨walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ.prod μ') (t : ℝ)) u.1,
+        (hJ'.toLpIsometry ⟨walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ.prod μ') (t : ℝ)) u.val,
           walshMulBddL2_Iic_mem_predictable (t : ℝ) u⟩ : Ω × Ω' → ℝ)) := by
   classical
   let μp := μ.prod μ'
@@ -624,7 +625,7 @@ theorem exists_continuous_mod_walsh_time {Ω' : Type*} [mΩ' : MeasurableSpace �
   let ν := posHalfLineSpaceTimeMeasure
   let P := lineWalshPredictableSubspace μp ℱp T
   let trunc : ℝ≥0 → P → P := fun t v ↦
-    ⟨walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μp) (t : ℝ)) v.1,
+    ⟨walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μp) (t : ℝ)) v.val,
       walshMulBddL2_Iic_mem_predictable (t : ℝ) v⟩
   have hmart_of_ae : ∀ (v : P) (X : ℝ≥0 → Ω × Ω' → ℝ),
       (∀ t, Measurable (X t)) →
@@ -640,14 +641,14 @@ theorem exists_continuous_mod_walsh_time {Ω' : Type*} [mΩ' : MeasurableSpace �
       obtain ⟨Y, hYm, hYae⟩ := hJ'.adapted_restrict t.coe_nonneg
         (isLinePredictableWalshIntegrand_curry_coe v)
       have hJv : (hJ'.toLpIsometry (trunc t v) : Ω × Ω' → ℝ) =ᵐ[μp]
-          J' (fun z p ↦ if z.1 ≤ (t : ℝ) then (v.1 : (ℝ × ℝ) × Ω × Ω' → ℝ) (z, p) else 0) := by
+          J' (fun z p ↦ if z.1 ≤ (t : ℝ) then (v.val : (ℝ × ℝ) × Ω × Ω' → ℝ) (z, p) else 0) := by
         have hsub : trunc t v = ⟨hpred.memLp.toLp _, hpred.choose_spec⟩ := by
           refine Subtype.ext (Lp.ext ?_)
-          filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μp) (t : ℝ)) v.1,
+          filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μp) (t : ℝ)) v.val,
             hpred.memLp.coeFn_toLp] with q h1 h2
           rw [h1, h2]
-          change (if q.1.1 ≤ (t : ℝ) then (1 : ℝ) else 0) * (v.1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
-            if q.1.1 ≤ (t : ℝ) then (v.1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q else 0
+          change (if q.1.1 ≤ (t : ℝ) then (1 : ℝ) else 0) * (v.val : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
+            if q.1.1 ≤ (t : ℝ) then (v.val : (ℝ × ℝ) × Ω × Ω' → ℝ) q else 0
           by_cases hq : q.1.1 ≤ (t : ℝ) <;> simp [hq]
         rw [hsub]
         exact hJ'.toLpIsometry_coeFn_ae hpred.memLp hpred.choose_spec
@@ -661,21 +662,22 @@ theorem exists_continuous_mod_walsh_time {Ω' : Type*} [mΩ' : MeasurableSpace �
             (isLinePredictableWalshIntegrand_curry_coe v))
         have hdiff_ae : (fun p ↦ X t p - X s p) =ᵐ[μp]
             J' (fun z p ↦ if (s : ℝ) < z.1 then
-              (if z.1 ≤ (t : ℝ) then (v.1 : (ℝ × ℝ) × Ω × Ω' → ℝ) (z, p) else 0) else 0) := by
+              (if z.1 ≤ (t : ℝ) then (v.val : (ℝ × ℝ) × Ω × Ω' → ℝ) (z, p) else 0) else 0) := by
           have hsub_lp : trunc t v - trunc s v =
               ⟨hpred_diff.memLp.toLp _, hpred_diff.choose_spec⟩ := by
             refine Subtype.ext (Lp.ext ?_)
-            filter_upwards [Lp.coeFn_sub (trunc t v).1 (trunc s v).1,
-              walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μp) (t : ℝ)) v.1,
-              walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μp) (s : ℝ)) v.1,
+            filter_upwards [Lp.coeFn_sub (trunc t v).val (trunc s v).val,
+              walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μp) (t : ℝ)) v.val,
+              walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μp) (s : ℝ)) v.val,
               hpred_diff.memLp.coeFn_toLp] with q hsub ht_ae hs_ae hp_ae
-            change (((trunc t v).1 - (trunc s v).1 : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) q
+            change (((trunc t v).val -
+                (trunc s v).val : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) q
               = _
             rw [hsub, Pi.sub_apply, ht_ae, hs_ae, hp_ae]
-            change (if q.1.1 ≤ (t : ℝ) then (1 : ℝ) else 0) * (v.1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q -
-                (if q.1.1 ≤ (s : ℝ) then (1 : ℝ) else 0) * (v.1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
+            change (if q.1.1 ≤ (t : ℝ) then (1 : ℝ) else 0) * (v.val : (ℝ × ℝ) × Ω × Ω' → ℝ) q -
+                (if q.1.1 ≤ (s : ℝ) then (1 : ℝ) else 0) * (v.val : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
               if (s : ℝ) < q.1.1 then
-                (if q.1.1 ≤ (t : ℝ) then (v.1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q else 0) else 0
+                (if q.1.1 ≤ (t : ℝ) then (v.val : (ℝ × ℝ) × Ω × Ω' → ℝ) q else 0) else 0
             by_cases hqs : q.1.1 ≤ (s : ℝ)
             · have hqt : q.1.1 ≤ (t : ℝ) := hqs.trans (NNReal.coe_le_coe.mpr hst)
               simp [hqs, hqt, not_lt.mpr hqs]
@@ -699,14 +701,15 @@ theorem exists_continuous_mod_walsh_time {Ω' : Type*} [mΩ' : MeasurableSpace �
         obtain ⟨Y, hYm, hYae⟩ := hJ'.adapted_restrict s.coe_nonneg
           (isLinePredictableWalshIntegrand_curry_coe v)
         have hJv : (hJ'.toLpIsometry (trunc s v) : Ω × Ω' → ℝ) =ᵐ[μp]
-            J' (fun z p ↦ if z.1 ≤ (s : ℝ) then (v.1 : (ℝ × ℝ) × Ω × Ω' → ℝ) (z, p) else 0) := by
+            J' (fun z p ↦ if z.1 ≤ (s : ℝ) then (v.val : (ℝ × ℝ) × Ω × Ω' → ℝ) (z, p) else 0) := by
           have hsub : trunc s v = ⟨hpred.memLp.toLp _, hpred.choose_spec⟩ := by
             refine Subtype.ext (Lp.ext ?_)
-            filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μp) (s : ℝ)) v.1,
+            filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ :=
+                μp) (s : ℝ)) v.val,
               hpred.memLp.coeFn_toLp] with q h1 h2
             rw [h1, h2]
-            change (if q.1.1 ≤ (s : ℝ) then (1 : ℝ) else 0) * (v.1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
-              if q.1.1 ≤ (s : ℝ) then (v.1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q else 0
+            change (if q.1.1 ≤ (s : ℝ) then (1 : ℝ) else 0) * (v.val : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
+              if q.1.1 ≤ (s : ℝ) then (v.val : (ℝ × ℝ) × Ω × Ω' → ℝ) q else 0
             by_cases hq : q.1.1 ≤ (s : ℝ) <;> simp [hq]
           rw [hsub]; exact hJ'.toLpIsometry_coeFn_ae hpred.memLp hpred.choose_spec
         exact hYm.stronglyMeasurable.aestronglyMeasurable.congr
@@ -750,7 +753,7 @@ theorem exists_continuous_mod_walsh_time {Ω' : Type*} [mΩ' : MeasurableSpace �
       obtain ⟨Xφ, hXφc, hXφm, hXφae⟩ := exists_continuous_mod_whiteNoise_time hW' hW'm hφ_lp
       let clamp : ℝ≥0 → ℝ≥0 := fun t ↦
         ⟨min (max (t : ℝ) a) b, le_min (le_max_of_le_right ha.le) (ha.le.trans hab.le)⟩
-      have hclamp_c : Continuous clamp := Continuous.subtype_mk
+      have hclamp_c : Continuous clamp := Continuous.nonnegMk
         ((NNReal.continuous_coe.max continuous_const).min continuous_const) _
       let M : ℝ≥0 → Ω × Ω' → ℝ := fun t p ↦
         Y p * (Xφ (clamp t) p.2 - Xφ ⟨a, ha.le⟩ p.2)
@@ -767,12 +770,12 @@ theorem exists_continuous_mod_walsh_time {Ω' : Type*} [mΩ' : MeasurableSpace �
         have hM0 : M t = 0 := funext fun p ↦ by simp [M, hcl]
         have htr0 : trunc t w0 = 0 := by
           refine Subtype.ext (Lp.ext ?_)
-          filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μp) (t : ℝ)) w0.1,
+          filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μp) (t : ℝ)) w0.val,
             (memLp_two_rect_prod (a := a) (b := b) hφ_lp hYinf).coeFn_toLp,
             Lp.coeFn_zero ℝ 2 (ν.prod μp)] with q h1 h2 h0
-          change ((walshMulBddL2 _ w0.1 : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
+          change ((walshMulBddL2 _ w0.val : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
             ((0 : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) q
-          rw [h1, h0, Pi.zero_apply, show (w0.1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _ from h2]
+          rw [h1, h0, Pi.zero_apply, show (w0.val : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _ from h2]
           by_cases hqt : q.1.1 ≤ (t : ℝ)
           · rw [ite_eq_left hqt, ite_eq_right (fun hc ↦ not_lt.mpr (hqt.trans hta) hc.1), mul_zero]
           · rw [ite_eq_right hqt, zero_mul]
@@ -793,12 +796,12 @@ theorem exists_continuous_mod_walsh_time {Ω' : Type*} [mΩ' : MeasurableSpace �
                 hYm, hYinf, rfl⟩))⟩
         have htr_eq : trunc t w0 = ⟨hpred_c.memLp.toLp _, hpred_c.choose_spec⟩ := by
           refine Subtype.ext (Lp.ext ?_)
-          filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μp) (t : ℝ)) w0.1,
+          filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μp) (t : ℝ)) w0.val,
             (memLp_two_rect_prod hφ_lp hYinf).coeFn_toLp, hpred_c.memLp.coeFn_toLp] with q h1 h2 h3
-          change ((walshMulBddL2 _ w0.1 : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
+          change ((walshMulBddL2 _ w0.val : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
           rw [h1, h3]
           dsimp only [Function.uncurry]
-          rw [show (w0.1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _ from h2]
+          rw [show (w0.val : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _ from h2]
           by_cases hqt : q.1.1 ≤ (t : ℝ)
           · rw [ite_eq_left hqt, one_mul]
             by_cases hqb : a < q.1.1 ∧ q.1.1 ≤ b
@@ -872,8 +875,8 @@ theorem exists_continuous_mod_walsh_time {Ω' : Type*} [mΩ' : MeasurableSpace �
   obtain ⟨hB0lp, hB0mart⟩ := hmart_of_ae u B0 hB0m hB0ae
   obtain ⟨B, hBc, hBm, hBae⟩ := exists_continuous_mod_of_martingale_approx hB0lp hB0mart
     fun N ε hε ↦ by
-      have hu_cl : u.1 ∈ closure (Submodule.span ℝ NiceSet : Set (Lp ℝ 2 (ν.prod μp))) :=
-        hP_sub_cl u.2
+      have hu_cl : u.val ∈ closure (Submodule.span ℝ NiceSet : Set (Lp ℝ 2 (ν.prod μp))) :=
+        hP_sub_cl u.property
       obtain ⟨w, hw, hdist⟩ := Metric.mem_closure_iff.mp hu_cl (√ε) (Real.sqrt_pos.mpr hε)
       obtain ⟨M, hMc, hMm, hMae⟩ := hspan_cont w hw
       obtain ⟨hMlp, hMmart⟩ := hmart_of_ae ⟨w, hspan_sub_P hw⟩ M hMm hMae
@@ -889,25 +892,25 @@ theorem exists_continuous_mod_walsh_time {Ω' : Type*} [mΩ' : MeasurableSpace �
           rw [map_sub, hs, Pi.sub_apply, h1, h2]
         rw [integral_congr_ae h1, ← lp_norm_sq_eq_integral_sq, hJ'.toLpIsometry.norm_map]
       rw [hsq]
-      have hle_norm : ‖trunc (N : ℝ≥0) u - trunc (N : ℝ≥0) ⟨w, hspan_sub_P hw⟩‖ ≤ ‖u.1 - w‖ := by
-        have hsub_tr : (trunc (N : ℝ≥0) u - trunc (N : ℝ≥0) ⟨w, hspan_sub_P hw⟩).1 =
-            walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μp) (N : ℝ)) (u.1 - w) :=
-          (map_sub _ u.1 w).symm
-        change ‖(trunc (N : ℝ≥0) u - trunc (N : ℝ≥0) ⟨w, hspan_sub_P hw⟩).1‖ ≤ ‖u.1 - w‖
+      have hle_norm : ‖trunc (N : ℝ≥0) u - trunc (N : ℝ≥0) ⟨w, hspan_sub_P hw⟩‖ ≤ ‖u.val - w‖ := by
+        have hsub_tr : (trunc (N : ℝ≥0) u - trunc (N : ℝ≥0) ⟨w, hspan_sub_P hw⟩).val =
+            walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μp) (N : ℝ)) (u.val - w) :=
+          (map_sub _ u.val w).symm
+        change ‖(trunc (N : ℝ≥0) u - trunc (N : ℝ≥0) ⟨w, hspan_sub_P hw⟩).val‖ ≤ ‖u.val - w‖
         rw [hsub_tr]
-        have hsq_le : ‖walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μp) (N : ℝ)) (u.1 - w)‖ ^ 2 ≤
-            ‖u.1 - w‖ ^ 2 := by
+        have hsq_le : ‖walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μp) (N : ℝ)) (u.val - w)‖ ^ 2 ≤
+            ‖u.val - w‖ ^ 2 := by
           rw [lp_norm_sq_eq_integral_sq, lp_norm_sq_eq_integral_sq]
           refine integral_mono_ae
             (Lp.memLp _).integrable_sq (Lp.memLp _).integrable_sq ?_
           filter_upwards [walshMulBddL2_coeFn_ae
-            (memLp_top_Iic_spaceTime (μ := μp) (N : ℝ)) (u.1 - w)] with q hq
+            (memLp_top_Iic_spaceTime (μ := μp) (N : ℝ)) (u.val - w)] with q hq
           rw [hq]; by_cases hqn : q.1.1 ≤ (N : ℝ) <;> simp [hqn, sq_nonneg]
         nlinarith [norm_nonneg
-          (walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μp) (N : ℝ)) (u.1 - w)),
-          norm_nonneg (u.1 - w)]
+          (walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μp) (N : ℝ)) (u.val - w)),
+          norm_nonneg (u.val - w)]
       calc ‖trunc (N : ℝ≥0) u - trunc (N : ℝ≥0) ⟨w, hspan_sub_P hw⟩‖ ^ 2
-          ≤ ‖u.1 - w‖ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hle_norm 2
+          ≤ ‖u.val - w‖ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hle_norm 2
         _ ≤ (√ε) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (by simpa [dist_eq_norm] using hdist.le) 2
         _ = ε := Real.sq_sqrt hε.le
   exact ⟨B, hBc, hBm, fun t ↦ (hBae t).trans (hB0ae t)⟩
@@ -924,13 +927,13 @@ theorem exists_continuous_mod_ortho_time {T α lam : ℝ}
       (∀ t : ℝ≥0, Measurable (B t)) ∧
       (∀ t : ℝ≥0, B t =ᵐ[μ]
         (orthoIntegralIsometry hZ
-          ⟨walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ) (t : ℝ)) u.1,
+          ⟨walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ) (t : ℝ)) u.val,
             walshMulBddL2_Iic_mem_orthoSubspace hZ (t : ℝ) u⟩ : Ω → ℝ)) := by
   classical
   have : IsProbabilityMeasure μ := hZ.isProbabilityMeasure
   let ν := posHalfLineSpaceTimeMeasure
   let trunc : ℝ≥0 → orthoSubspace hZ → orthoSubspace hZ := fun t v ↦
-    ⟨walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ) (t : ℝ)) v.1,
+    ⟨walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ) (t : ℝ)) v.val,
       walshMulBddL2_Iic_mem_orthoSubspace hZ (t : ℝ) v⟩
   have hmart_of_ae : ∀ (v : orthoSubspace hZ) (X : ℝ≥0 → Ω → ℝ),
       (∀ t, Measurable (X t)) →
@@ -944,15 +947,15 @@ theorem exists_continuous_mod_ortho_time {T α lam : ℝ}
     · obtain ⟨Y, hYm, hYae⟩ := orthoIntegralIsometry_adapted_Iic hZ (t : ℝ) v
       exact ⟨Y, hYm, (hXae t).trans hYae⟩
     · have hsub_eq : trunc t v - trunc s v =
-          ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) (s : ℝ)) (trunc t v).1,
+          ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) (s : ℝ)) (trunc t v).val,
             walshMulBddL2_Ioi_mem_orthoSubspace hZ (s : ℝ) (trunc t v)⟩ := by
         refine Subtype.ext (Lp.ext ?_)
-        filter_upwards [Lp.coeFn_sub (trunc t v).1 (trunc s v).1,
-          walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μ) (t : ℝ)) v.1,
-          walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μ) (s : ℝ)) v.1,
-          walshMulBddL2_coeFn_ae (memLp_top_Ioi_spaceTime (μ := μ) (s : ℝ)) (trunc t v).1]
+        filter_upwards [Lp.coeFn_sub (trunc t v).val (trunc s v).val,
+          walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μ) (t : ℝ)) v.val,
+          walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μ) (s : ℝ)) v.val,
+          walshMulBddL2_coeFn_ae (memLp_top_Ioi_spaceTime (μ := μ) (s : ℝ)) (trunc t v).val]
           with p hsub ht_ae hs_ae hioi
-        change (((trunc t v).1 - (trunc s v).1 : Lp ℝ 2 (ν.prod μ)) : (ℝ × ℝ) × Ω → ℝ) p = _
+        change (((trunc t v).val - (trunc s v).val : Lp ℝ 2 (ν.prod μ)) : (ℝ × ℝ) × Ω → ℝ) p = _
         rw [hsub, Pi.sub_apply, hioi, ht_ae, hs_ae]
         by_cases hps : p.1.1 ≤ (s : ℝ)
         · have hpt : p.1.1 ≤ (t : ℝ) := hps.trans (NNReal.coe_le_coe.mpr hst)
@@ -1116,20 +1119,21 @@ theorem exists_continuous_mod_ortho_time {T α lam : ℝ}
         rw [integral_congr_ae h1, ← lp_norm_sq_eq_integral_sq, (orthoIntegralIsometry hZ).norm_map]
       rw [hsq]
       have hle_norm : ‖trunc (N : ℝ≥0) u - trunc (N : ℝ≥0) v‖ ≤ ‖u - v‖ := by
-        have hsub_tr : (trunc (N : ℝ≥0) u - trunc (N : ℝ≥0) v).1 =
-            walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ) (N : ℝ)) (u.1 - v.1) := by
-          rw [Submodule.coe_sub]; exact (map_sub _ u.1 v.1).symm
-        change ‖(trunc (N : ℝ≥0) u - trunc (N : ℝ≥0) v).1‖ ≤ ‖u.1 - v.1‖
+        have hsub_tr : (trunc (N : ℝ≥0) u - trunc (N : ℝ≥0) v).val =
+            walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ) (N : ℝ)) (u.val - v.val) := by
+          rw [Submodule.coe_sub]; exact (map_sub _ u.val v.val).symm
+        change ‖(trunc (N : ℝ≥0) u - trunc (N : ℝ≥0) v).val‖ ≤ ‖u.val - v.val‖
         rw [hsub_tr]
-        have hsq_le : ‖walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ) (N : ℝ)) (u.1 - v.1)‖ ^ 2 ≤
-            ‖u.1 - v.1‖ ^ 2 := by
+        have hsq_le : ‖walshMulBddL2 (memLp_top_Iic_spaceTime (μ :=
+            μ) (N : ℝ)) (u.val - v.val)‖ ^ 2 ≤
+            ‖u.val - v.val‖ ^ 2 := by
           rw [lp_norm_sq_eq_integral_sq, lp_norm_sq_eq_integral_sq]
           refine integral_mono_ae (Lp.memLp _).integrable_sq (Lp.memLp _).integrable_sq ?_
           filter_upwards [walshMulBddL2_coeFn_ae
-            (memLp_top_Iic_spaceTime (μ := μ) (N : ℝ)) (u.1 - v.1)] with q hq
+            (memLp_top_Iic_spaceTime (μ := μ) (N : ℝ)) (u.val - v.val)] with q hq
           rw [hq]; by_cases hqn : q.1.1 ≤ (N : ℝ) <;> simp [hqn, sq_nonneg]
         nlinarith [norm_nonneg (walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μ) (N : ℝ))
-          (u.1 - v.1)), norm_nonneg (u.1 - v.1)]
+          (u.val - v.val)), norm_nonneg (u.val - v.val)]
       calc ‖trunc (N : ℝ≥0) u - trunc (N : ℝ≥0) v‖ ^ 2
           ≤ ‖u - v‖ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hle_norm 2
         _ ≤ (√ε) ^ 2 := pow_le_pow_left₀ (norm_nonneg _)
@@ -1152,7 +1156,7 @@ theorem exists_time_step_approx_L2 {s : ℝ} (hs : 0 ≤ s) {ψ : ℝ × ℝ →
     ∃ (b : ℝ) (m : ℕ) (φ : Fin (m + 1) → ℝ → ℝ),
       s < b ∧
       (∀ k, MemLp (φ k) 2 (volume : Measure ℝ)) ∧
-      let t : Fin (m + 2) → ℝ := fun k ↦ s + (k.1 : ℝ) * (b - s) / (m + 1 : ℝ)
+      let t : Fin (m + 2) → ℝ := fun k ↦ s + (k.val : ℝ) * (b - s) / (m + 1 : ℝ)
       ∫ z : ℝ × ℝ,
         (ψ z - ∑ k : Fin (m + 1),
           if z.1 ∈ Ioc (t k.castSucc) (t k.succ) then φ k z.2 else 0) ^ 2
@@ -1257,7 +1261,7 @@ theorem exists_time_step_approx_L2 {s : ℝ} (hs : 0 ≤ s) {ψ : ℝ × ℝ →
     positivity
   obtain ⟨δu, hδu_pos, hδu⟩ := Metric.uniformContinuousOn_iff.mp huc η hη_pos
   obtain ⟨m, hm⟩ := exists_nat_gt ((R - s) / δu)
-  let t : Fin (m + 2) → ℝ := fun k ↦ s + (k.1 : ℝ) * (R - s) / (m + 1 : ℝ)
+  let t : Fin (m + 2) → ℝ := fun k ↦ s + (k.val : ℝ) * (R - s) / (m + 1 : ℝ)
   let φ : Fin (m + 1) → ℝ → ℝ := fun k y ↦ g (t k.castSucc, y)
   have hφ_lp : ∀ k, MemLp (φ k) 2 (volume : Measure ℝ) := fun k ↦ by
     refine (hg_cont.comp (continuous_const.prodMk continuous_id)).memLp_of_hasCompactSupport ?_
@@ -1349,18 +1353,19 @@ theorem exists_time_step_approx_L2 {s : ℝ} (hs : 0 ≤ s) {ψ : ℝ × ℝ →
           ext; dsimp only
           have hRS : 0 < R - s := sub_pos.mpr hs_lt_R
           have hm1 : (0 : ℝ) < m + 1 := by positivity
-          have hk1 : (k'.1 : ℝ) < u := by
+          have hk1 : (k'.val : ℝ) < u := by
             dsimp only [t, Fin.val_castSucc] at hk'
-            have h1 : (k'.1 : ℝ) * (R - s) / (m + 1 : ℝ) < z.1 - s := by linarith [hk'.1]
+            have h1 : (k'.val : ℝ) * (R - s) / (m + 1 : ℝ) < z.1 - s := by linarith [hk'.1]
             rw [div_lt_iff₀ hm1] at h1
             dsimp only [u]; rw [lt_div_iff₀ hRS]; linarith
-          have hk2 : u ≤ ((k'.1 + 1 : ℕ) : ℝ) := by
+          have hk2 : u ≤ ((k'.val + 1 : ℕ) : ℝ) := by
             dsimp only [t, Fin.val_succ] at hk'
-            have h2 : z.1 - s ≤ ((k'.1 + 1 : ℕ) : ℝ) * (R - s) / (m + 1 : ℝ) := by linarith [hk'.2]
+            have h2 : z.1 - s ≤ ((k'.val + 1 : ℕ) : ℝ) * (R - s) / (m + 1 : ℝ) := by
+                linarith [hk'.2]
             rw [le_div_iff₀ hm1] at h2
             dsimp only [u]; rw [div_le_iff₀ hRS]; linarith
-          have hq1 : k'.1 < q := Nat.lt_ceil.mpr hk1
-          have hq2 : q ≤ k'.1 + 1 := Nat.ceil_le.mpr (by exact_mod_cast hk2)
+          have hq1 : k'.val < q := Nat.lt_ceil.mpr hk1
+          have hq2 : q ≤ k'.val + 1 := Nat.ceil_le.mpr (by exact_mod_cast hk2)
           omega
       obtain ⟨k, hk, hk_uniq⟩ := hex
       have hstep_eq : step z = g (t k.castSucc, z.2) := by
@@ -1374,7 +1379,7 @@ theorem exists_time_step_approx_L2 {s : ℝ} (hs : 0 ≤ s) {ψ : ℝ × ℝ →
       by_cases hz2 : z.2 ∈ Icc (-R) R
       · rw [indicator_of_mem hz2, mul_one]
         have htk_mem : (t k.castSucc, z.2) ∈ K :=
-          ⟨⟨grid_pt_ge_start hs_lt_R.le m k.1, grid_pt_le_end hs_lt_R.le k.2.le⟩, hz2⟩
+          ⟨⟨grid_pt_ge_start hs_lt_R.le m k.val, grid_pt_le_end hs_lt_R.le k.isLt.le⟩, hz2⟩
         have hz_mem : z ∈ K := ⟨⟨hz1.1.le, hz1.2⟩, hz2⟩
         have hdist_lt : dist z (t k.castSucc, z.2) < δu := by
           rw [Prod.dist_eq, dist_self, max_eq_left dist_nonneg, Real.dist_eq,
@@ -1399,8 +1404,8 @@ theorem exists_time_step_approx_L2 {s : ℝ} (hs : 0 ≤ s) {ψ : ℝ × ℝ →
           zero_pow two_ne_zero, indicator_of_notMem hz2, mul_zero]
     · have hstep0 : step z = 0 := by
         refine Finset.sum_eq_zero fun k _ ↦ ite_eq_right fun hk ↦ hz1
-          ⟨(grid_pt_ge_start hs_lt_R.le m k.1).trans_lt hk.1,
-            hk.2.trans (grid_pt_le_end hs_lt_R.le k.2)⟩
+          ⟨(grid_pt_ge_start hs_lt_R.le m k.val).trans_lt hk.1,
+            hk.2.trans (grid_pt_le_end hs_lt_R.le k.isLt)⟩
       have hg0 : (if s < z.1 then g z else 0) = 0 := by
         by_cases hsz : s < z.1
         · rw [ite_eq_left hsz]

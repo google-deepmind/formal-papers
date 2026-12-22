@@ -26,6 +26,11 @@ summation over arbitrary and complete normed fields, including the pole-free $d 
   `QCalculus.summable_confluent_5phi5_poleFree`, `QCalculus.tsum_confluent_5phi5_poleFree`,
   `QCalculus.summable_confluent_5phi5`, `QCalculus.tsum_confluent_5phi5`,
   `QCalculus.tsum_confluent_5phi5_poleFree_witness`.
+
+## References
+
+* Ryu Sasaki, *Exactly solvable discrete time birth and death processes*, arXiv:2106.03284
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -105,7 +110,7 @@ private lemma deltaBaileyAlpha_eq_of_one_sub_ne_zero {d q : F} (hd : 1 - d ≠ 0
   | zero => simp [div_self hd]
   | succ r =>
     rw [deltaBaileyAlpha_succ, Nat.choose_two_right, Nat.add_sub_cancel,
-      TauCeti.qPochhammer_succ_left d q r]; field_simp [hd]
+      TauCeti.qPochhammer_succ' d q r]; field_simp [hd]
 
 private lemma deltaBailey_partial_sum_finite {d q : F} {N : ℕ}
     (hqN : qPochhammer q q N ≠ 0) (hd2N : qPochhammer (d * q) q (2 * N) ≠ 0)
@@ -419,7 +424,7 @@ theorem vwpFactor_eq_of_one_sub_ne_zero {d q : F} (hd : 1 - d ≠ 0) (n : ℕ) :
   cases n with
   | zero => simp [div_self hd]
   | succ r =>
-    rw [vwpFactor_succ, TauCeti.qPochhammer_succ_left d q r]; field_simp [hd]
+    rw [vwpFactor_succ, TauCeti.qPochhammer_succ' d q r]; field_simp [hd]
 
 private def rogersTerm (d ρ₁ ρ₂ ρ₃ q : F) (n : ℕ) : F :=
   vwpFactor d q n *
@@ -491,10 +496,10 @@ private lemma rogersTerm_shift_succ {d ρ₁ ρ₂ ρ₃ q : F} {k : ℕ}
       show d * q / ρ₃ * (q * q ^ k) = d * q ^ 2 * q ^ k / ρ₃ by ring]
   have hd2_left : qPochhammer (d * q / ρ₂) q (k + 2) =
       (1 - d * q / ρ₂) * qPochhammer (d * q * q / ρ₂) q (k + 1) := by
-    rw [TauCeti.qPochhammer_succ_left, div_mul_eq_mul_div]
+    rw [TauCeti.qPochhammer_succ', div_mul_eq_mul_div]
   have hd3_left : qPochhammer (d * q / ρ₃) q (k + 2) =
       (1 - d * q / ρ₃) * qPochhammer (d * q * q / ρ₃) q (k + 1) := by
-    rw [TauCeti.qPochhammer_succ_left, div_mul_eq_mul_div]
+    rw [TauCeti.qPochhammer_succ', div_mul_eq_mul_div]
   have h1q := right_ne_zero_of_mul (hqk_eq ▸ hqk)
   have h1d1 := right_ne_zero_of_mul (hd1_eq ▸ hdρ₁)
   have h1d2 := right_ne_zero_of_mul (hd2_succ ▸ hdρ₂)
@@ -512,7 +517,7 @@ private lemma rogersTerm_shift_succ {d ρ₁ ρ₂ ρ₃ q : F} {k : ℕ}
   have hd1_sh : d * q * q / (ρ₁ * q) = d * q / ρ₁ := by field_simp [hq, hρ₁]
   have hdq_shift : (1 - d * q) * qPochhammer (d * q * q) q k =
       qPochhammer (d * q) q k * (1 - d * q * q ^ k) := by
-    rw [← TauCeti.qPochhammer_succ_left, TauCeti.qPochhammer_succ]
+    rw [← TauCeti.qPochhammer_succ', TauCeti.qPochhammer_succ]
   have hpow2 : q ^ (2 * (k + 1)) = q ^ 2 * (q ^ k) ^ 2 := by
     rw [mul_add, pow_add, mul_comm 2 k, pow_mul]; ring
   set Pnum : F := qPochhammer (d * q) q k * qPochhammer (ρ₁ * q) q k *
@@ -532,7 +537,7 @@ private lemma rogersTerm_shift_succ {d ρ₁ ρ₂ ρ₃ q : F} {k : ℕ}
         (1 - d * q ^ 2 * q ^ k / ρ₂) * (1 - d * q ^ 2 * q ^ k / ρ₃) *
         (d * q / (ρ₁ * ρ₂ * ρ₃))) := by
     rw [hPD_mul]; simp only [rogersTerm, vwpFactor_succ]
-    rw [hpow2, TauCeti.qPochhammer_succ_left ρ₁ q k, hqk_eq, hd1_eq,
+    rw [hpow2, TauCeti.qPochhammer_succ' ρ₁ q k, hqk_eq, hd1_eq,
       pow_succ (d * q / (ρ₁ * ρ₂ * ρ₃)) k, div_mul_div_comm, div_mul_eq_mul_div]
     rw [div_eq_div_iff (mul_ne_zero (mul_ne_zero hq_k h1q)
       (mul_ne_zero (mul_ne_zero (mul_ne_zero hd1_k h1d1) hd2_k1) hd3_k1)) hPD]

@@ -31,6 +31,12 @@ remaining positive entries of `Pᵀ * W * P` second, and the common zero entries
 - `Matrix.psdSimultaneousCongruence_fin_two_witness`,
   `Matrix.not_psdSimultaneousCongruence_indefinite_witness`: non-vacuity witness on non-commuting
   positive-semidefinite `Fin 2` matrices and sharpness witness for indefinite symmetric matrices.
+
+## References
+
+* Van-Bong Nguyen, Thi Ngan Nguyen, *Solving the Tikhonov Regularization of the Total Least
+  Squares Problem by matrix simultaneous diagonalization via congruence*, arXiv:2610.22880
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,8 +148,9 @@ theorem PosSemidef.exists_simultaneous_congruence_diag {n : Type*} [Fintype n] [
     ext i j
     simp [Btil, Wtil, S, Matrix.mul_add, Matrix.add_mul]
   let σp : Fin p → ℝ := fun i ↦ σ (e (Sum.inl i))
-  have hσp_pos : ∀ i : Fin p, 0 < σp i := fun i ↦ ((Fintype.equivFin Spos).symm i).2
-  have hσr_zero : ∀ j : Fin r, σ (e (Sum.inr j)) = 0 := fun j ↦ ((Fintype.equivFin Szero).symm j).2
+  have hσp_pos : ∀ i : Fin p, 0 < σp i := fun i ↦ ((Fintype.equivFin Spos).symm i).property
+  have hσr_zero : ∀ j : Fin r, σ (e (Sum.inr j)) = 0 :=
+      fun j ↦ ((Fintype.equivFin Szero).symm j).property
   have hBW_diag0 : ∀ j : Fin r, Btil (Sum.inr j) (Sum.inr j) = 0 ∧
       Wtil (Sum.inr j) (Sum.inr j) = 0 := by
     intro j
@@ -288,16 +295,16 @@ theorem PosSemidef.exists_simultaneous_congruence_block_diag {n : Type*} [Fintyp
   let β : Fin (Fintype.card SB) → ℝ := fun i ↦ dW (e (Sum.inl i))
   let γ : Fin (Fintype.card SW) → ℝ := fun j ↦ dW (e (Sum.inr (Sum.inl j)))
   refine ⟨_, _, _, e, P, α, β, γ, hP_unit,
-    fun i ↦ ((Fintype.equivFin SB).symm i).2,
+    fun i ↦ ((Fintype.equivFin SB).symm i).property,
     fun i ↦ hdW _,
-    fun j ↦ ((Fintype.equivFin SW).symm j).2.2, ?_, ?_⟩
+    fun j ↦ ((Fintype.equivFin SW).symm j).property.2, ?_, ?_⟩
   · rw [hPBP]; ext u v
     by_cases huv : u = v
     · subst huv; simp only [submatrix_apply, diagonal_apply_eq]
       rcases u with i | j | l
       · rfl
-      · exact ((Fintype.equivFin SW).symm j).2.1
-      · exact ((Fintype.equivFin SZ).symm l).2.1
+      · exact ((Fintype.equivFin SW).symm j).property.1
+      · exact ((Fintype.equivFin SZ).symm l).property.1
     · simp [submatrix_apply, huv, e.injective.ne huv]
   · rw [hPWP]; ext u v
     by_cases huv : u = v
@@ -305,7 +312,7 @@ theorem PosSemidef.exists_simultaneous_congruence_block_diag {n : Type*} [Fintyp
       rcases u with i | j | l
       · rfl
       · rfl
-      · exact ((Fintype.equivFin SZ).symm l).2.2
+      · exact ((Fintype.equivFin SZ).symm l).property.2
     · simp [submatrix_apply, huv, e.injective.ne huv]
 
 end SimultaneousCongruencePSD

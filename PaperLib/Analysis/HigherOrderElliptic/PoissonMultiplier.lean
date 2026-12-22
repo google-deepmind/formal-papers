@@ -27,6 +27,11 @@ axioms.
   `HigherOrderElliptic.hasTemperateGrowth_poissonTraceMultiplier`,
   `HigherOrderElliptic.exists_mihlin_bound_poissonTraceMultiplier`:
   the Poisson trace multiplier, temperate growth, and uniform `C / (t + s)` Mihlin bounds.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

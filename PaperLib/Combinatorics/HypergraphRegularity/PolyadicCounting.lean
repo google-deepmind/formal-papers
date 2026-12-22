@@ -377,45 +377,48 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 
 private lemma partTuple_toEdge_injective {P₁ : Finpartition (univ : Finset V)} {j : ℕ}
     {I : Finset (Finset V)} (hIsub : I ⊆ P₁.parts) (eI : Fin j ≃ I) :
-    Function.Injective (fun x : ∀ i : Fin j, {v : V // v ∈ (eI i).1} ↦
-      univ.image fun i ↦ (x i).1) := fun x y hxy ↦ funext fun i ↦ by
-  have hmem : (x i).1 ∈ univ.image (fun k ↦ (y k).1) := by
+    Function.Injective (fun x : ∀ i : Fin j, {v : V // v ∈ (eI i).val} ↦
+      univ.image fun i ↦ (x i).val) := fun x y hxy ↦ funext fun i ↦ by
+  have hmem : (x i).val ∈ univ.image (fun k ↦ (y k).val) := by
     dsimp only at hxy
     rw [← hxy]; exact mem_image_of_mem _ (mem_univ i)
   rcases mem_image.mp hmem with ⟨k, _, hkx⟩
   have hki : k = i := eI.injective (Subtype.ext <|
-    P₁.eq_of_mem_parts (hIsub (eI k).2) (hIsub (eI i).2) (y k).2 (hkx.symm ▸ (x i).2))
+    P₁.eq_of_mem_parts (hIsub (eI k).property) (hIsub (eI i).property) (y k).property (hkx.symm ▸
+        (x i).property))
   subst hki; exact Subtype.ext hkx.symm
 
 private lemma partTuple_toEdge_mem {P₁ : Finpartition (univ : Finset V)} {j : ℕ}
     {I : Finset (Finset V)} (hIsub : I ⊆ P₁.parts) (eI : Fin j ≃ I)
-    (x : ∀ i : Fin j, {v : V // v ∈ (eI i).1}) :
-    (univ.image fun i ↦ (x i).1) ∈ partCrossEdges I j := by
-  have hfinj : Function.Injective (fun i : Fin j ↦ (x i).1) := fun i k hik ↦ by
+    (x : ∀ i : Fin j, {v : V // v ∈ (eI i).val}) :
+    (univ.image fun i ↦ (x i).val) ∈ partCrossEdges I j := by
+  have hfinj : Function.Injective (fun i : Fin j ↦ (x i).val) := fun i k hik ↦ by
     dsimp only at hik
     exact eI.injective (Subtype.ext <|
-      P₁.eq_of_mem_parts (hIsub (eI i).2) (hIsub (eI k).2) (x i).2 (hik ▸ (x k).2))
+      P₁.eq_of_mem_parts (hIsub (eI i).property) (hIsub (eI k).property) (x i).property (hik ▸
+          (x k).property))
   refine mem_partCrossEdges.mpr ⟨mem_powersetCard.mpr ⟨fun v hv ↦ ?_, ?_⟩, fun A hA ↦ ?_⟩
   · rcases mem_image.mp hv with ⟨i, _, rfl⟩
-    exact mem_biUnion.mpr ⟨(eI i).1, (eI i).2, (x i).2⟩
+    exact mem_biUnion.mpr ⟨(eI i).val, (eI i).property, (x i).property⟩
   · rw [card_image_of_injective _ hfinj, card_univ, Fintype.card_fin]
-  · obtain ⟨i, hi⟩ : ∃ i, (eI i).1 = A := ⟨eI.symm ⟨A, hA⟩, by simp⟩
-    have hinter : (univ.image fun k ↦ (x k).1) ∩ A = {(x i).1} := by
+  · obtain ⟨i, hi⟩ : ∃ i, (eI i).val = A := ⟨eI.symm ⟨A, hA⟩, by simp⟩
+    have hinter : (univ.image fun k ↦ (x k).val) ∩ A = {(x i).val} := by
       ext v; simp only [mem_inter, mem_image, mem_univ, true_and, mem_singleton]
-      refine ⟨fun ⟨⟨k, hkv⟩, hvA⟩ ↦ ?_, fun h ↦ ⟨⟨i, h.symm⟩, h ▸ hi ▸ (x i).2⟩⟩
+      refine ⟨fun ⟨⟨k, hkv⟩, hvA⟩ ↦ ?_, fun h ↦ ⟨⟨i, h.symm⟩, h ▸ hi ▸ (x i).property⟩⟩
       have hki : k = i := eI.injective (Subtype.ext <|
-        (P₁.eq_of_mem_parts (hIsub (eI k).2) (hIsub hA) (x k).2 (hkv.symm ▸ hvA)).trans hi.symm)
+        (P₁.eq_of_mem_parts (hIsub (eI k).property) (hIsub hA) (x k).property
+            (hkv.symm ▸ hvA)).trans hi.symm)
       subst hki; exact hkv.symm
     rw [hinter, card_singleton]
 
 private lemma partTuple_toEdge_surj {j : ℕ}
     {I : Finset (Finset V)} (eI : Fin j ≃ I) {e : Finset V} (he : e ∈ partCrossEdges I j) :
-    ∃ x : ∀ i : Fin j, {v : V // v ∈ (eI i).1}, (univ.image fun i ↦ (x i).1) = e := by
+    ∃ x : ∀ i : Fin j, {v : V // v ∈ (eI i).val}, (univ.image fun i ↦ (x i).val) = e := by
   classical
   rcases mem_partCrossEdges.mp he with ⟨heP, htrans⟩
-  have hex : ∀ i : Fin j, ∃ v, e ∩ (eI i).1 = {v} := fun i ↦
-    card_eq_one.mp (htrans (eI i).1 (eI i).2)
-  let x : ∀ i : Fin j, {v : V // v ∈ (eI i).1} := fun i ↦
+  have hex : ∀ i : Fin j, ∃ v, e ∩ (eI i).val = {v} := fun i ↦
+    card_eq_one.mp (htrans (eI i).val (eI i).property)
+  let x : ∀ i : Fin j, {v : V // v ∈ (eI i).val} := fun i ↦
     ⟨(hex i).choose, (mem_inter.mp ((hex i).choose_spec ▸ mem_singleton_self _)).2⟩
   refine ⟨x, ?_⟩
   ext v; simp only [mem_image, mem_univ, true_and]
@@ -423,9 +426,9 @@ private lemma partTuple_toEdge_surj {j : ℕ}
     fun hv ↦ ?_⟩
   rcases mem_biUnion.mp ((mem_powersetCard.mp heP).1 hv) with ⟨A, hAI, hvA⟩
   let i := eI.symm ⟨A, hAI⟩
-  have hv' : v ∈ ({(x i).1} : Finset V) := by
-    have : (eI i).1 = A := by simp [i]
-    rw [show ({(x i).1} : Finset V) = e ∩ (eI i).1 from (hex i).choose_spec.symm]
+  have hv' : v ∈ ({(x i).val} : Finset V) := by
+    have : (eI i).val = A := by simp [i]
+    rw [show ({(x i).val} : Finset V) = e ∩ (eI i).val from (hex i).choose_spec.symm]
     exact mem_inter.mpr ⟨hv, this.symm ▸ hvA⟩
   exact ⟨i, (mem_singleton.mp hv').symm⟩
 
@@ -435,20 +438,20 @@ private lemma abs_sum_mul_ind_le_of_isPolyadRegular {P₁ : Finpartition (univ :
     {H Phat : Finset (Finset V)}
     (hsubP : polyadSupportedCliques P₁ j Phat ⊆ partCrossEdges I j)
     (hreg : IsPolyadRegular P₁ j δ d 1 H Phat)
-    (s : ((k : Fin j) × (∀ i : {i : Fin j // i ≠ k}, {v : V // v ∈ (eI i.1).1})) → Bool)
+    (s : ((k : Fin j) × (∀ i : {i : Fin j // i ≠ k}, {v : V // v ∈ (eI i.val).val})) → Bool)
     (σ : Fin j → Bool) :
-    let α : Fin j → Type _ := fun i ↦ {v : V // v ∈ (eI i).1}
-    let toEdge : (∀ i : Fin j, α i) → Finset V := fun x ↦ univ.image fun i ↦ (x i).1
+    let α : Fin j → Type _ := fun i ↦ {v : V // v ∈ (eI i).val}
+    let toEdge : (∀ i : Fin j, α i) → Finset V := fun x ↦ univ.image fun i ↦ (x i).val
     let f : (∀ i : Fin j, α i) → ℝ := fun x ↦
       if toEdge x ∈ polyadSupportedCliques P₁ j Phat then
         (if toEdge x ∈ H then 1 else 0) - d
       else 0
     |∑ x₀ : ∀ i : Fin j, α i,
-      f x₀ * ∏ k : Fin j, if s ⟨k, fun i ↦ x₀ i.1⟩ = σ k then (1 : ℝ) else 0| ≤
+      f x₀ * ∏ k : Fin j, if s ⟨k, fun i ↦ x₀ i.val⟩ = σ k then (1 : ℝ) else 0| ≤
       δ * ∏ i : Fin j, (Fintype.card (α i) : ℝ) := by
   dsimp only
-  set α : Fin j → Type _ := fun i ↦ {v : V // v ∈ (eI i).1}
-  set toEdge : (∀ i : Fin j, α i) → Finset V := fun x ↦ univ.image fun i ↦ (x i).1
+  set α : Fin j → Type _ := fun i ↦ {v : V // v ∈ (eI i).val}
+  set toEdge : (∀ i : Fin j, α i) → Finset V := fun x ↦ univ.image fun i ↦ (x i).val
   set f : (∀ i : Fin j, α i) → ℝ := fun x ↦
     if toEdge x ∈ polyadSupportedCliques P₁ j Phat then
       (if toEdge x ∈ H then 1 else 0) - d
@@ -466,31 +469,32 @@ private lemma abs_sum_mul_ind_le_of_isPolyadRegular {P₁ : Finpartition (univ :
       rw [card_partCrossEdges hIsub hIcard, Fintype.card_pi]
       refine (prod_coe_sort I fun A ↦ #A).symm.trans ?_
       rw [← Equiv.prod_comp eI]
-      exact prod_congr rfl fun i _ ↦ (Fintype.card_coe (eI i).1).symm
+      exact prod_congr rfl fun i _ ↦ (Fintype.card_coe (eI i).val).symm
     have h3 : (#(polyadSupportedCliques P₁ j Phat) : ℝ) ≤ (Fintype.card (∀ i : Fin j, α i) : ℝ) :=
       by exact_mod_cast h1.trans_eq h2
     rwa [Fintype.card_pi, Nat.cast_prod] at h3
-  let proj (k : Fin j) (x : ∀ i : Fin j, α i) : ∀ i : {i : Fin j // i ≠ k}, α i.1 :=
-    fun i ↦ x i.1
+  let proj (k : Fin j) (x : ∀ i : Fin j, α i) : ∀ i : {i : Fin j // i ≠ k}, α i.val :=
+    fun i ↦ x i.val
   let ind (x₀ : ∀ i : Fin j, α i) : ℝ :=
     ∏ k : Fin j, if s ⟨k, proj k x₀⟩ = σ k then (1 : ℝ) else 0
-  let faceEdge (k : Fin j) (y : ∀ i : {i : Fin j // i ≠ k}, α i.1) : Finset V :=
-    univ.image fun i : {i : Fin j // i ≠ k} ↦ (y i).1
+  let faceEdge (k : Fin j) (y : ∀ i : {i : Fin j // i ≠ k}, α i.val) : Finset V :=
+    univ.image fun i : {i : Fin j // i ≠ k} ↦ (y i).val
   let goodFaces (k : Fin j) : Finset (Finset V) :=
-    (univ.filter fun y : ∀ i : {i : Fin j // i ≠ k}, α i.1 ↦ s ⟨k, y⟩ = σ k).image (faceEdge k)
+    (univ.filter fun y : ∀ i : {i : Fin j // i ≠ k}, α i.val ↦ s ⟨k, y⟩ = σ k).image (faceEdge k)
   let Q : Finset (Finset V) :=
-    Phat.filter fun e ↦ ∀ k : Fin j, partsOfEdge P₁ e = I.erase (eI k).1 → e ∈ goodFaces k
+    Phat.filter fun e ↦ ∀ k : Fin j, partsOfEdge P₁ e = I.erase (eI k).val → e ∈ goodFaces k
   have hQsub : Q ⊆ Phat := filter_subset _ _
   have hface_inj : ∀ k : Fin j, Function.Injective (faceEdge k) := fun k y₁ y₂ hEq ↦
     funext fun i ↦ by
-      have hmem : (y₁ i).1 ∈ faceEdge k y₂ := hEq ▸ mem_image_of_mem _ (mem_univ i)
+      have hmem : (y₁ i).val ∈ faceEdge k y₂ := hEq ▸ mem_image_of_mem _ (mem_univ i)
       rcases mem_image.mp hmem with ⟨i', _, hi'⟩
-      have hEqI : eI i'.1 = eI i.1 := Subtype.ext <|
-        P₁.eq_of_mem_parts (hIsub (eI i'.1).2) (hIsub (eI i.1).2) (y₂ i').2 (hi'.symm ▸ (y₁ i).2)
+      have hEqI : eI i'.val = eI i.val := Subtype.ext <|
+        P₁.eq_of_mem_parts (hIsub (eI i'.val).property) (hIsub (eI i.val).property)
+            (y₂ i').property (hi'.symm ▸ (y₁ i).property)
       have hii' : i' = i := Subtype.ext (eI.injective hEqI)
       subst hii'; exact Subtype.ext hi'.symm
   have hface_erase : ∀ (x₀ : ∀ i : Fin j, α i) (k : Fin j),
-      (toEdge x₀).erase (x₀ k).1 = faceEdge k (proj k x₀) := fun x₀ k ↦ by
+      (toEdge x₀).erase (x₀ k).val = faceEdge k (proj k x₀) := fun x₀ k ↦ by
     ext v
     simp only [mem_erase, toEdge, faceEdge, proj, mem_image, mem_univ, true_and, Subtype.exists]
     constructor
@@ -499,24 +503,25 @@ private lemma abs_sum_mul_ind_le_of_isPolyadRegular {P₁ : Finpartition (univ :
     · rintro ⟨i, hik, rfl⟩
       refine ⟨fun hEq ↦ hik ?_, ⟨i, rfl⟩⟩
       exact eI.injective (Subtype.ext <|
-        P₁.eq_of_mem_parts (hIsub (eI i).2) (hIsub (eI k).2) (x₀ i).2 (hEq ▸ (x₀ k).2))
+        P₁.eq_of_mem_parts (hIsub (eI i).property) (hIsub (eI k).property) (x₀ i).property (hEq ▸
+            (x₀ k).property))
   have hface_parts : ∀ (x₀ : ∀ i : Fin j, α i) (k : Fin j),
-      partsOfEdge P₁ (faceEdge k (proj k x₀)) = I.erase (eI k).1 := fun x₀ k ↦ by
+      partsOfEdge P₁ (faceEdge k (proj k x₀)) = I.erase (eI k).val := fun x₀ k ↦ by
     ext A
     simp only [mem_partsOfEdge, mem_erase, faceEdge, proj]
     constructor
     · rintro ⟨hAP, ⟨v, hv⟩⟩
       rcases mem_image.mp (mem_inter.mp hv).1 with ⟨i, _, rfl⟩
-      have hAE : A = (eI i.1).1 :=
-        P₁.eq_of_mem_parts hAP (hIsub (eI i.1).2) (mem_inter.mp hv).2 (x₀ i.1).2
+      have hAE : A = (eI i.val).val :=
+        P₁.eq_of_mem_parts hAP (hIsub (eI i.val).property) (mem_inter.mp hv).2 (x₀ i.val).property
       rw [hAE]
-      exact ⟨fun h ↦ i.2 (eI.injective (Subtype.ext h)), (eI i.1).2⟩
+      exact ⟨fun h ↦ i.property (eI.injective (Subtype.ext h)), (eI i.val).property⟩
     · rintro ⟨hneA, hAI⟩
       let i := eI.symm ⟨A, hAI⟩
       have hik : i ≠ k := fun h ↦ hneA (by rw [← h]; simp [i])
-      have hiA : (eI i).1 = A := by simp [i]
-      refine ⟨hIsub hAI, ⟨(x₀ i).1, mem_inter.mpr ⟨?_, hiA ▸ (x₀ i).2⟩⟩⟩
-      exact mem_image_of_mem (fun r : {r : Fin j // r ≠ k} ↦ (x₀ r.1).1) (mem_univ ⟨i, hik⟩)
+      have hiA : (eI i).val = A := by simp [i]
+      refine ⟨hIsub hAI, ⟨(x₀ i).val, mem_inter.mpr ⟨?_, hiA ▸ (x₀ i).property⟩⟩⟩
+      exact mem_image_of_mem (fun r : {r : Fin j // r ≠ k} ↦ (x₀ r.val).val) (mem_univ ⟨i, hik⟩)
   have hK_iff : ∀ x₀ : ∀ i : Fin j, α i,
       toEdge x₀ ∈ polyadSupportedCliques P₁ j Q ↔
         toEdge x₀ ∈ polyadSupportedCliques P₁ j Phat ∧
@@ -557,8 +562,8 @@ private lemma abs_sum_mul_ind_le_of_isPolyadRegular {P₁ : Finpartition (univ :
       have hkk' : k = k' := by
         rw [heq, hface_parts x₀ k] at hk'
         by_contra hne
-        have hmem : (eI k').1 ∈ I.erase (eI k).1 :=
-          mem_erase.mpr ⟨fun h ↦ hne (eI.injective (Subtype.ext h.symm)), (eI k').2⟩
+        have hmem : (eI k').val ∈ I.erase (eI k).val :=
+          mem_erase.mpr ⟨fun h ↦ hne (eI.injective (Subtype.ext h.symm)), (eI k').property⟩
         rw [hk'] at hmem
         exact (mem_erase.mp hmem).1 rfl
       subst hkk'; rw [heq]
@@ -632,12 +637,12 @@ private lemma abs_sum_mul_ind_le_of_isPolyadRegular {P₁ : Finpartition (univ :
 
 private lemma rawBoxSum_inner_le_signs {j : ℕ} {α : Fin j → Type*} [∀ i, Fintype (α i)]
     (f : (∀ i : Fin j, α i) → ℝ) (hf_bd : ∀ x, |f x| ≤ 1) (x₁ : ∀ i : Fin j, α i) :
-    ∃ s : ((k : Fin j) × (∀ i : {i : Fin j // i ≠ k}, α i.1)) → Bool,
+    ∃ s : ((k : Fin j) × (∀ i : {i : Fin j // i ≠ k}, α i.val)) → Bool,
       (∑ x₀ : ∀ i : Fin j, α i,
           ∏ ε : Fin j → Bool, f (fun i ↦ if ε i then x₁ i else x₀ i)) ≤
         ∑ σ : Fin j → Bool,
           |∑ x₀ : ∀ i : Fin j, α i,
-            f x₀ * ∏ k : Fin j, if s ⟨k, fun i ↦ x₀ i.1⟩ = σ k then (1 : ℝ) else 0| := by
+            f x₀ * ∏ k : Fin j, if s ⟨k, fun i ↦ x₀ i.val⟩ = σ k then (1 : ℝ) else 0| := by
   let firstTrue : (Fin j → Bool) → Option (Fin j) := fun ε ↦
     if h : ∃ i, ε i = true then
       some ((Finset.univ.filter fun i ↦ ε i = true).min'
@@ -650,10 +655,10 @@ private lemma rawBoxSum_inner_le_signs {j : ℕ} {α : Fin j → Type*} [∀ i, 
     · have hk : (Finset.univ.filter fun i ↦ ε i = true).min' _ = k := Option.some.inj hfk
       rw [← hk]
       exact (mem_filter.mp (min'_mem (Finset.univ.filter fun i ↦ ε i = true) _)).2
-  let ι := Σ k : Fin j, (∀ i : {i : Fin j // i ≠ k}, α i.1)
-  let proj : (k : Fin j) → (∀ i : Fin j, α i) → (∀ i : {i : Fin j // i ≠ k}, α i.1) :=
-    fun k x i ↦ x i.1
-  let fill (k : Fin j) (y : ∀ i : {i : Fin j // i ≠ k}, α i.1) : ∀ i : Fin j, α i :=
+  let ι := Σ k : Fin j, (∀ i : {i : Fin j // i ≠ k}, α i.val)
+  let proj : (k : Fin j) → (∀ i : Fin j, α i) → (∀ i : {i : Fin j // i ≠ k}, α i.val) :=
+    fun k x i ↦ x i.val
+  let fill (k : Fin j) (y : ∀ i : {i : Fin j // i ≠ k}, α i.val) : ∀ i : Fin j, α i :=
     fun i ↦ if h : i = k then h ▸ x₁ k else y ⟨i, h⟩
   let v : ι → ℝ := fun p ↦
     ∏ ε ∈ univ.filter (fun ε : Fin j → Bool ↦ firstTrue ε = some p.1),
@@ -768,16 +773,16 @@ theorem rawBoxSum_le_of_isPolyadRegular {P₁ : Finpartition (univ : Finset V)} 
     {H Phat : Finset (Finset V)}
     (hsubP : polyadSupportedCliques P₁ j Phat ⊆ partCrossEdges I j)
     (hreg : IsPolyadRegular P₁ j δ d 1 H Phat) :
-    let α : Fin j → Type _ := fun i ↦ {v : V // v ∈ (eI i).1}
-    let toEdge : (∀ i : Fin j, α i) → Finset V := fun x ↦ univ.image fun i ↦ (x i).1
+    let α : Fin j → Type _ := fun i ↦ {v : V // v ∈ (eI i).val}
+    let toEdge : (∀ i : Fin j, α i) → Finset V := fun x ↦ univ.image fun i ↦ (x i).val
     let f : (∀ i : Fin j, α i) → ℝ := fun x ↦
       if toEdge x ∈ polyadSupportedCliques P₁ j Phat then
         (if toEdge x ∈ H then 1 else 0) - d
       else 0
     rawBoxSum f ≤ (2 : ℝ) ^ j * δ * (∏ i : Fin j, (Fintype.card (α i) : ℝ)) ^ 2 := by
   dsimp only
-  set α : Fin j → Type _ := fun i ↦ {v : V // v ∈ (eI i).1}
-  set toEdge : (∀ i : Fin j, α i) → Finset V := fun x ↦ univ.image fun i ↦ (x i).1
+  set α : Fin j → Type _ := fun i ↦ {v : V // v ∈ (eI i).val}
+  set toEdge : (∀ i : Fin j, α i) → Finset V := fun x ↦ univ.image fun i ↦ (x i).val
   set f : (∀ i : Fin j, α i) → ℝ := fun x ↦
     if toEdge x ∈ polyadSupportedCliques P₁ j Phat then
       (if toEdge x ∈ H then 1 else 0) - d
@@ -906,14 +911,14 @@ theorem card_polyadSupportedCliques_ge_of_regular {k : ℕ} {a : ℕ → ℕ}
   -- Identify `I` with `Fin m`.
   have hcard_coe : Fintype.card I = m := by rw [Fintype.card_coe, hIcard]
   let eI : Fin m ≃ I := (Fintype.equivFinOfCardEq hcard_coe).symm
-  let α : Fin m → Type _ := fun i ↦ {v : V // v ∈ (eI i).1}
-  let toEdge : (∀ i : Fin m, α i) → Finset V := fun x ↦ univ.image fun i ↦ (x i).1
+  let α : Fin m → Type _ := fun i ↦ {v : V // v ∈ (eI i).val}
+  let toEdge : (∀ i : Fin m, α i) → Finset V := fun x ↦ univ.image fun i ↦ (x i).val
   set N : ℝ := ∏ A ∈ I, (#A : ℝ)
   have hN_eq : (∏ i : Fin m, (Fintype.card (α i) : ℝ)) = N := by
-    have h1 : (∏ i : Fin m, (Fintype.card (α i) : ℝ)) = ∏ A : I, (#A.1 : ℝ) := by
+    have h1 : (∏ i : Fin m, (Fintype.card (α i) : ℝ)) = ∏ A : I, (#A.val : ℝ) := by
       rw [← Equiv.prod_comp eI]
       refine prod_congr rfl fun i _ ↦ ?_
-      exact_mod_cast Fintype.card_coe (eI i).1
+      exact_mod_cast Fintype.card_coe (eI i).val
     exact h1.trans (prod_coe_sort I fun A ↦ (#A : ℝ))
   have hN_pos : 0 < N := by
     refine prod_pos fun A hA ↦ ?_
@@ -972,29 +977,29 @@ theorem card_polyadSupportedCliques_ge_of_regular {k : ℕ} {a : ℕ → ℕ}
     · exact le_rfl
     · exact decide_eq_true_eq.mp (List.pairwise_iff_getElem.mp hpwise p q hp hq hlt)
   -- Indicator of `T` on `x : Π i : Fin m, α i`.
-  let mapT (T : Finset (Fin m)) : Finset (Finset V) := T.image fun i ↦ (eI i).1
+  let mapT (T : Finset (Fin m)) : Finset (Finset V) := T.image fun i ↦ (eI i).val
   have hmapT_card : ∀ T : Finset (Fin m), #(mapT T) = #T := fun T ↦
     card_image_of_injective _ fun i₁ i₂ h ↦ eI.injective (Subtype.ext h)
   have hmapT_sub : ∀ T : Finset (Fin m), mapT T ⊆ I := fun T _ h ↦ by
-    rcases mem_image.mp h with ⟨i, _, rfl⟩; exact (eI i).2
+    rcases mem_image.mp h with ⟨i, _, rfl⟩; exact (eI i).property
   let indT (T : Finset (Fin m)) (x : ∀ i : Fin m, α i) : ℝ :=
-    if (T.image fun i ↦ (x i).1) ∈ C (mapT T) then 1 else 0
+    if (T.image fun i ↦ (x i).val) ∈ C (mapT T) then 1 else 0
   let densT (T : Finset (Fin m)) : ℝ := 1 / (a #T : ℝ)
   have htoEdge_inj : Function.Injective toEdge := partTuple_toEdge_injective hIsub eI
   have htoEdge_mem : ∀ x, toEdge x ∈ partCrossEdges I m := partTuple_toEdge_mem hIsub eI
   have htoEdge_surj : ∀ e ∈ partCrossEdges I m, ∃ x, toEdge x = e :=
     fun _ he ↦ partTuple_toEdge_surj eI he
   have hinter_T : ∀ (x : ∀ i : Fin m, α i) (T : Finset (Fin m)),
-      toEdge x ∩ (mapT T).biUnion id = T.image fun i ↦ (x i).1 := fun x T ↦ by
+      toEdge x ∩ (mapT T).biUnion id = T.image fun i ↦ (x i).val := fun x T ↦ by
     ext v
     simp only [toEdge, mapT, mem_inter, mem_image, mem_univ, true_and, mem_biUnion, id_eq]
     constructor
     · rintro ⟨⟨i, rfl⟩, ⟨A, ⟨k, hkT, rfl⟩, hvk⟩⟩
       have hik : i = k := eI.injective (Subtype.ext <|
-        P₁.eq_of_mem_parts (hIsub (eI i).2) (hIsub (eI k).2) (x i).2 hvk)
+        P₁.eq_of_mem_parts (hIsub (eI i).property) (hIsub (eI k).property) (x i).property hvk)
       exact ⟨k, hkT, by subst hik; rfl⟩
     · rintro ⟨i, hiT, rfl⟩
-      exact ⟨⟨i, rfl⟩, ⟨(eI i).1, ⟨i, hiT, rfl⟩, (x i).2⟩⟩
+      exact ⟨⟨i, rfl⟩, ⟨(eI i).val, ⟨i, hiT, rfl⟩, (x i).property⟩⟩
   have hprod_ind_eq : ∀ x : ∀ i : Fin m, α i,
       (∏ T ∈ subFin, indT T x) =
         if toEdge x ∈ polyadSupportedCliques P₁ m Phat then (1 : ℝ) else 0 := fun x ↦ by
@@ -1015,7 +1020,7 @@ theorem card_polyadSupportedCliques_ge_of_regular {k : ℕ} {a : ℕ → ℕ}
         fun h ↦ hxK (hmem.mpr h)
       push Not at hnot
       obtain ⟨S, hSI, hS2, hSm, hSnot⟩ := hnot
-      let T : Finset (Fin m) := univ.filter fun i ↦ (eI i).1 ∈ S
+      let T : Finset (Fin m) := univ.filter fun i ↦ (eI i).val ∈ S
       have hmap_eq : mapT T = S := by
         ext A; simp only [mapT, T, mem_image, mem_filter, mem_univ, true_and]
         exact ⟨fun ⟨i, hi, hEq⟩ ↦ hEq ▸ hi, fun hAS ↦ ⟨eI.symm ⟨A, hSI hAS⟩, by simpa, by simp⟩⟩
@@ -1114,35 +1119,35 @@ theorem card_polyadSupportedCliques_ge_of_regular {k : ℕ} {a : ℕ → ℕ}
     have hs_card : Fintype.card T₀ = s := Fintype.card_coe T₀
     let eT : Fin s ≃ T₀ := (Fintype.equivFinOfCardEq hs_card).symm
     let eS : Fin s ≃ mapT T₀ :=
-      { toFun := fun i ↦ ⟨(eI (eT i).1).1, mem_image.mpr ⟨(eT i).1, (eT i).2, rfl⟩⟩
-        invFun := fun A ↦ eT.symm ⟨eI.symm ⟨A.1, hmapT_sub T₀ A.2⟩, by
-          rcases mem_image.mp A.2 with ⟨j, hj, hEq⟩
-          have : eI.symm ⟨A.1, hmapT_sub T₀ A.2⟩ = j := by
+      { toFun := fun i ↦ ⟨(eI (eT i).val).val, mem_image.mpr ⟨(eT i).val, (eT i).property, rfl⟩⟩
+        invFun := fun A ↦ eT.symm ⟨eI.symm ⟨A.val, hmapT_sub T₀ A.property⟩, by
+          rcases mem_image.mp A.property with ⟨j, hj, hEq⟩
+          have : eI.symm ⟨A.val, hmapT_sub T₀ A.property⟩ = j := by
             apply eI.injective; exact Subtype.ext (by simp [hEq])
           rwa [this]⟩
         left_inv := fun i ↦ by
           apply eT.injective; apply Subtype.ext; apply eI.injective; exact Subtype.ext (by simp)
         right_inv := fun A ↦ Subtype.ext (by simp) }
-    let αT : Fin s → Type _ := fun i ↦ {v : V // v ∈ (eS i).1}
-    let β : Type _ := ∀ i : {i : Fin m // i ∉ T₀}, α i.1
+    let αT : Fin s → Type _ := fun i ↦ {v : V // v ∈ (eS i).val}
+    let β : Type _ := ∀ i : {i : Fin m // i ∉ T₀}, α i.val
     let splitEquiv : (∀ i : Fin s, αT i) × β ≃ (∀ i : Fin m, α i) :=
       { toFun := fun p i ↦
           if hi : i ∈ T₀ then
-            ⟨(p.1 (eT.symm ⟨i, hi⟩)).1, by
-              have h := (p.1 (eT.symm ⟨i, hi⟩)).2
+            ⟨(p.1 (eT.symm ⟨i, hi⟩)).val, by
+              have h := (p.1 (eT.symm ⟨i, hi⟩)).property
               simpa [eS] using h⟩
           else p.2 ⟨i, hi⟩
-        invFun := fun x ↦ (fun i ↦ x (eT i).1, fun i ↦ x i.1)
+        invFun := fun x ↦ (fun i ↦ x (eT i).val, fun i ↦ x i.val)
         left_inv := fun ⟨u, w⟩ ↦ Prod.ext
           (funext fun i ↦ Subtype.ext <| by
-            simp only [(eT i).2, dite_true]
-            exact congrArg (fun k ↦ (u k).1) (eT.symm_apply_apply i))
-          (funext fun i ↦ Subtype.ext (by simp [i.2]))
+            simp only [(eT i).property, dite_true]
+            exact congrArg (fun k ↦ (u k).val) (eT.symm_apply_apply i))
+          (funext fun i ↦ Subtype.ext (by simp [i.property]))
         right_inv := fun x ↦ funext fun i ↦ by
           by_cases hi : i ∈ T₀
           · exact Subtype.ext <| by
               simp only [hi, dite_true]
-              exact congrArg (fun p : T₀ ↦ (x p.1).1) (eT.apply_symm_apply ⟨i, hi⟩)
+              exact congrArg (fun p : T₀ ↦ (x p.val).val) (eT.apply_symm_apply ⟨i, hi⟩)
           · simp [hi] }
     -- Extract the `(s - 1)`-polyad `PhatS` and regularity of `C (mapT T₀)` on `PhatS`.
     have hcellS := hC_cell (mapT T₀) (hmapT_sub T₀) (by rw [hmapT_card]; omega)
@@ -1204,7 +1209,7 @@ theorem card_polyadSupportedCliques_ge_of_regular {k : ℕ} {a : ℕ → ℕ}
         exact hJeq ▸ hsubJ'
       · rw [not_nonempty_iff_eq_empty.mp hneS]; exact empty_subset _
     -- Apply `rawBoxSum_le_of_isPolyadRegular` to `fS` on `αT`!
-    let toEdgeS : (∀ i : Fin s, αT i) → Finset V := fun u ↦ univ.image fun i ↦ (u i).1
+    let toEdgeS : (∀ i : Fin s, αT i) → Finset V := fun u ↦ univ.image fun i ↦ (u i).val
     let fS : (∀ i : Fin s, αT i) → ℝ := fun u ↦
       if toEdgeS u ∈ polyadSupportedCliques P₁ s PhatS then
         (if toEdgeS u ∈ C (mapT T₀) then 1 else 0) - densT T₀
@@ -1212,7 +1217,7 @@ theorem card_polyadSupportedCliques_ge_of_regular {k : ℕ} {a : ℕ → ℕ}
     set NT : ℝ := ∏ i : Fin s, (Fintype.card (αT i) : ℝ)
     have hNT_pos : 0 < NT := prod_pos fun i _ ↦ by
       have : Nonempty (αT i) := by
-        obtain ⟨v, hv⟩ := P₁.nonempty_of_mem_parts (hIsub (hmapT_sub T₀ (eS i).2))
+        obtain ⟨v, hv⟩ := P₁.nonempty_of_mem_parts (hIsub (hmapT_sub T₀ (eS i).property))
         exact ⟨⟨v, hv⟩⟩
       exact Nat.cast_pos.mpr Fintype.card_pos
     have hbox_le : rawBoxSum fS ≤ (2 : ℝ) ^ s * strengthenDeltaF k δF s a * NT ^ 2 := by
@@ -1263,7 +1268,7 @@ theorem card_polyadSupportedCliques_ge_of_regular {k : ℕ} {a : ℕ → ℕ}
         ∃ hp : p < L.length, L[p] ⊂ T₀
       let otherR : Finset ℕ := (range r).filter fun p ↦
         ¬ ∃ hp : p < L.length, L[p] ⊂ T₀
-      have hex_omit : ∀ (p : ℕ) (hp : p ∈ otherR), ∃ i : Fin s, (eT i).1 ∉ L[p]'(by
+      have hex_omit : ∀ (p : ℕ) (hp : p ∈ otherR), ∃ i : Fin s, (eT i).val ∉ L[p]'(by
           have := mem_range.mp (mem_filter.mp hp).1; omega) := fun p hp ↦ by
         have hpr : p < r := mem_range.mp (mem_filter.mp hp).1
         have hplen : p < L.length := lt_trans hpr hr
@@ -1293,17 +1298,17 @@ theorem card_polyadSupportedCliques_ge_of_regular {k : ℕ} {a : ℕ → ℕ}
         have hp_other : p ∈ otherR := (mem_filter.mp hp).1
         have hpick : pick p = i := (mem_filter.mp hp).2
         have hplen : p < L.length := lt_trans (mem_range.mp (mem_filter.mp hp_other).1) hr
-        have hnot_mem : (eT i).1 ∉ L[p]'hplen := by
+        have hnot_mem : (eT i).val ∉ L[p]'hplen := by
           have hspec := (hex_omit p hp_other).choose_spec
           have hpEq : pick p = (hex_omit p hp_other).choose := by simp [pick, hp_other]
           rwa [← hpick, hpEq]
         simp only [hplen, dite_true, indT]
-        have himg : ((L[p]'hplen).image fun j ↦ (splitEquiv (u₁, w) j).1) =
-            (L[p]'hplen).image fun j ↦ (splitEquiv (u₂, w) j).1 := by
+        have himg : ((L[p]'hplen).image fun j ↦ (splitEquiv (u₁, w) j).val) =
+            (L[p]'hplen).image fun j ↦ (splitEquiv (u₂, w) j).val := by
           refine image_congr fun j hj ↦ ?_
           by_cases hjT : j ∈ T₀
           · have hne : eT.symm ⟨j, hjT⟩ ≠ i := fun hEq ↦ hnot_mem (by
-              have : (eT i).1 = j := by rw [← hEq]; simp
+              have : (eT i).val = j := by rw [← hEq]; simp
               rwa [this])
             simp only [splitEquiv, Equiv.coe_fn_mk, hjT, dite_true]
             exact congrArg Subtype.val (hu _ hne)
@@ -1329,13 +1334,13 @@ theorem card_polyadSupportedCliques_ge_of_regular {k : ℕ} {a : ℕ → ℕ}
           show (range r).filter (fun p ↦ ¬∃ hp : p < L.length, L[p] ⊂ T₀) = otherR from rfl,
           hother_prod, ← mul_assoc]
         congr 1
-        have htoS : toEdgeS u = T₀.image fun j ↦ (splitEquiv (u, w) j).1 := by
+        have htoS : toEdgeS u = T₀.image fun j ↦ (splitEquiv (u, w) j).val := by
           ext v; simp only [toEdgeS, mem_image, mem_univ, true_and]
           constructor
           · rintro ⟨i, rfl⟩
-            refine ⟨(eT i).1, (eT i).2, ?_⟩
-            simp only [splitEquiv, Equiv.coe_fn_mk, (eT i).2, dite_true]
-            exact congrArg (fun k ↦ (u k).1) (eT.symm_apply_apply i)
+            refine ⟨(eT i).val, (eT i).property, ?_⟩
+            simp only [splitEquiv, Equiv.coe_fn_mk, (eT i).property, dite_true]
+            exact congrArg (fun k ↦ (u k).val) (eT.symm_apply_apply i)
           · rintro ⟨j, hj, rfl⟩
             exact ⟨eT.symm ⟨j, hj⟩, by simp [splitEquiv, hj]⟩
         have htoS_part : toEdgeS u ∈ partCrossEdges (mapT T₀) s := by
@@ -1360,7 +1365,7 @@ theorem card_polyadSupportedCliques_ge_of_regular {k : ℕ} {a : ℕ → ℕ}
               (image_subset_image hssub.subset) (by rw [hmapT_card]; omega)
               (by rw [hmapT_card]; omega)
             have hinterU : toEdgeS u ∩ (mapT (L[p]'hplen)).biUnion id =
-                (L[p]'hplen).image fun j ↦ (splitEquiv (u, w) j).1 := by
+                (L[p]'hplen).image fun j ↦ (splitEquiv (u, w) j).val := by
               rw [htoS, ← hinter_T (splitEquiv (u, w)) T₀, inter_assoc,
                 inter_eq_right.mpr (biUnion_subset_biUnion_of_subset_left id
                   (image_subset_image hssub.subset)), hinter_T]
@@ -1371,14 +1376,14 @@ theorem card_polyadSupportedCliques_ge_of_regular {k : ℕ} {a : ℕ → ℕ}
               fun h ↦ huK (hiffS.mpr h)
             push Not at hnot
             obtain ⟨U, hUsub, hU2, hUle, hUnot⟩ := hnot
-            let T' : Finset (Fin m) := univ.filter fun j ↦ (eI j).1 ∈ U
+            let T' : Finset (Fin m) := univ.filter fun j ↦ (eI j).val ∈ U
             have hmapT' : mapT T' = U := by
               ext A; simp only [mapT, T', mem_image, mem_filter, mem_univ, true_and]
               exact ⟨fun ⟨j, hj, hEq⟩ ↦ hEq ▸ hj, fun hAU ↦
                 ⟨eI.symm ⟨A, hmapT_sub T₀ (hUsub hAU)⟩, by simpa, by simp⟩⟩
             have hT'ssub : T' ⊂ T₀ := by
               refine Finset.ssubset_iff_subset_ne.mpr ⟨fun j hj ↦ ?_, fun hEq ↦ ?_⟩
-              · have hA : (eI j).1 ∈ mapT T₀ := hUsub (mem_filter.mp hj).2
+              · have hA : (eI j).val ∈ mapT T₀ := hUsub (mem_filter.mp hj).2
                 rcases mem_image.mp hA with ⟨j', hj', hEq⟩
                 have : j = j' := eI.injective (Subtype.ext hEq.symm)
                 rwa [this]
@@ -1400,7 +1405,7 @@ theorem card_polyadSupportedCliques_ge_of_regular {k : ℕ} {a : ℕ → ℕ}
             refine prod_eq_zero hp_prop ?_
             simp only [hp, dite_true, hLp, indT, hmapT']
             have hinterU : toEdgeS u ∩ U.biUnion id =
-                T'.image fun j ↦ (splitEquiv (u, w) j).1 := by
+                T'.image fun j ↦ (splitEquiv (u, w) j).val := by
               rw [htoS, ← hinter_T (splitEquiv (u, w)) T₀, inter_assoc,
                 inter_eq_right.mpr (biUnion_subset_biUnion_of_subset_left id
                   (hmapT' ▸ image_subset_image hT'ssub.subset)), ← hmapT', hinter_T]

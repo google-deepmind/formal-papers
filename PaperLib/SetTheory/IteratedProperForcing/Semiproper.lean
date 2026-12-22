@@ -121,7 +121,7 @@ theorem IsProper.isSemiproper {P : Type u} [Preorder P] [hP : IsProper P] :
     | Sum.inr (Sum.inr _) => none
   let pull (Z : Set.CountableSubset X) : Set.CountableSubset (I ⊕ P) :=
     ⟨{x : I ⊕ P | ∃ y ∈ (Z : Set X), proj y = some x},
-      (Z.2.image proj).preimage (fun _ _ h ↦ Option.some.inj h)⟩
+      (Z.countable'.image proj).preimage (fun _ _ h ↦ Option.some.inj h)⟩
   have hpull_mono : Monotone pull := fun _ _ hle _ ⟨y, hy, hpy⟩ ↦ ⟨y, hle hy, hpy⟩
   have hpull_omegaSup : ∀ f : ℕ → Set.CountableSubset X,
       pull (Set.CountableSubset.omegaSup f) =
@@ -147,7 +147,7 @@ theorem IsProper.isSemiproper {P : Type u} [Preorder P] [hP : IsProper P] :
         | Sum.inl i => Sum.inl i
         | Sum.inr p => Sum.inr (Sum.inl p)
       let Z' : Set.CountableSubset X :=
-        Z ⊔ ⟨lift '' (W : Set (I ⊕ P)), W.2.image lift⟩
+        Z ⊔ ⟨lift '' (W : Set (I ⊕ P)), W.countable'.image lift⟩
       refine ⟨Z', ?_, le_sup_left⟩
       have hEq : pull Z' = W := by
         ext x
@@ -179,12 +179,12 @@ theorem IsProper.isSemiproper {P : Type u} [Preorder P] [hP : IsProper P] :
     · let step (W : Set.CountableSubset X) : Set.CountableSubset X :=
         W ⊔ ⟨(fun p : (Sum.inl ⁻¹' (W : Set X)) ×
             ((fun s : P ↦ (Sum.inr (Sum.inl s) : X)) ⁻¹' (W : Set X)) ↦
-            (Sum.inr (Sum.inr (witness p.1.1 p.2.1)) : X)) '' Set.univ, by
+            (Sum.inr (Sum.inr (witness p.1.val p.2.val)) : X)) '' Set.univ, by
           have : Countable (Sum.inl ⁻¹' (W : Set X)) :=
-            Set.countable_coe_iff.mpr (W.2.preimage Sum.inl_injective)
+            Set.countable_coe_iff.mpr (W.countable'.preimage Sum.inl_injective)
           have : Countable ((fun s : P ↦ (Sum.inr (Sum.inl s) : X)) ⁻¹' (W : Set X)) :=
             Set.countable_coe_iff.mpr
-              (W.2.preimage (Sum.inr_injective.comp Sum.inl_injective))
+              (W.countable'.preimage (Sum.inr_injective.comp Sum.inl_injective))
           exact Set.countable_univ.image _⟩
       let seq : ℕ → Set.CountableSubset X := Nat.rec Z fun _ W ↦ step W
       have hseq_mono : Monotone seq := monotone_nat_of_le_succ fun _ ↦ le_sup_left
@@ -218,10 +218,10 @@ theorem IsProper.isSemiproper {P : Type u} [Preorder P] [hP : IsProper P] :
 private noncomputable def omegaOneToTypeEquiv :
     (Cardinal.aleph 1 : Cardinal.{u}).ord.ToType ≃o Set.Iio (Ordinal.omega 1 : Ordinal.{u}) where
   toFun a :=
-    ⟨((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm a).1,
+    ⟨((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm a).val,
       (Cardinal.ord_aleph 1) ▸
-        ((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm a).2⟩
-  invFun x := Ordinal.ToType.mk ⟨x.1, (Cardinal.ord_aleph 1).symm ▸ x.2⟩
+        ((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm a).property⟩
+  invFun x := Ordinal.ToType.mk ⟨x.val, (Cardinal.ord_aleph 1).symm ▸ x.property⟩
   left_inv a := by simp
   right_inv x := by ext; simp
   map_rel_iff' {a b} :=
@@ -260,9 +260,9 @@ theorem IsSemiproper.preservesStationaryOmegaOne {P : Type u} [Preorder P] [hP :
     (Cardinal.ord_aleph 1) ▸ Cardinal.isSuccLimit_ord (Cardinal.aleph0_le_aleph 1)
   have h0_lt : (0 : Ordinal.{u}) < Ordinal.omega 1 := hlim_ω₁.bot_lt
   let zeroΩ : Ω₁ := e.symm ⟨0, h0_lt⟩
-  let succΩ (a : Ω₁) : Ω₁ := e.symm ⟨(e a).1 + 1, hlim_ω₁.add_one_lt (e a).2⟩
+  let succΩ (a : Ω₁) : Ω₁ := e.symm ⟨(e a).val + 1, hlim_ω₁.add_one_lt (e a).property⟩
   have hlt_succΩ : ∀ a : Ω₁, a < succΩ a := fun a ↦ by
-    rw [← e.lt_iff_lt, e.apply_symm_apply]; exact Subtype.mk_lt_mk.mpr (Order.lt_succ (e a).1)
+    rw [← e.lt_iff_lt, e.apply_symm_apply]; exact Subtype.mk_lt_mk.mpr (Order.lt_succ (e a).val)
   have hbound_cnt : ∀ U : Set Ω₁, U.Countable → ∃ δ : Ω₁, ∀ α ∈ U, α < δ := fun U hU ↦ by
     have hlt : #U < Order.cof Ω₁ := by
       rw [← Ordinal.cof_type, Ordinal.type_toType, Cardinal.isRegular_aleph_one.cof_ord]
@@ -275,8 +275,8 @@ theorem IsSemiproper.preservesStationaryOmegaOne {P : Type u} [Preorder P] [hP :
     let U : Set Ω₁ := (Sum.inl ⁻¹' (W : Set X)) ∪
       ((fun α : Ω₁ ↦ (Sum.inr (Sum.inr α) : X)) ⁻¹' (W : Set X))
     have hU : U.Countable :=
-      (W.2.preimage Sum.inl_injective).union
-        (W.2.preimage (Sum.inr_injective.comp Sum.inr_injective))
+      (W.countable'.preimage Sum.inl_injective).union
+        (W.countable'.preimage (Sum.inr_injective.comp Sum.inr_injective))
     obtain ⟨δ, hδ⟩ := hbound_cnt U hU
     exact ⟨δ, fun α hα ↦ hδ α (Or.inl hα), fun α hα ↦ hδ α (Or.inr hα)⟩
   have hIio_cnt : ∀ α : Ω₁, (Set.Iio α : Set Ω₁).Countable := fun α ↦ by
@@ -308,10 +308,10 @@ theorem IsSemiproper.preservesStationaryOmegaOne {P : Type u} [Preorder P] [hP :
         else ih)
       (fun o _ ih ↦
         if ho : o < Ordinal.omega 1 then
-          ⟨⋃ β : Set.Iio o, (ih β.1 β.2 : Set X),
+          ⟨⋃ β : Set.Iio o, (ih β.val β.property : Set X),
             have : Countable (Set.Iio o) :=
               Set.countable_coe_iff.mpr (Cardinal.countable_Iio_of_lt_omega_one ho)
-            Set.countable_iUnion fun β ↦ (ih β.1 β.2).2⟩
+            Set.countable_iUnion fun β ↦ (ih β.val β.property).countable'⟩
         else closeOnce zeroΩ baseZ)
   have hchainOrd_zero : chainOrd 0 = closeOnce zeroΩ baseZ := by
     simp [chainOrd]
@@ -323,7 +323,7 @@ theorem IsSemiproper.preservesStationaryOmegaOne {P : Type u} [Preorder P] [hP :
   have hchainOrd_limit : ∀ {o : Ordinal.{u}}, Order.IsSuccLimit o → o < Ordinal.omega 1 →
       ∀ y : X, y ∈ chainOrd o ↔ ∃ β < o, y ∈ chainOrd β := fun {o} ho holt y ↦ by
     simp only [chainOrd, Ordinal.limitRecOn_limit _ _ _ _ ho, holt, ↓reduceDIte]
-    change y ∈ ⋃ β : Set.Iio o, (chainOrd β.1 : Set X) ↔ ∃ β < o, y ∈ chainOrd β
+    change y ∈ ⋃ β : Set.Iio o, (chainOrd β.val : Set X) ↔ ∃ β < o, y ∈ chainOrd β
     simp [Set.mem_iUnion]
   have hchainOrd_mono : ∀ {α β : Ordinal.{u}}, α ≤ β → β < Ordinal.omega 1 →
       chainOrd α ≤ chainOrd β := by
@@ -379,41 +379,41 @@ theorem IsSemiproper.preservesStationaryOmegaOne {P : Type u} [Preorder P] [hP :
     fun {o} ho ↦ hchainOrd_mono (zero_le (a := o)) ho
       (hchainOrd_zero.symm ▸ hcloseOnce_le _ _ (Set.mem_singleton _))
   have hsucc_contains : ∀ β : Ω₁,
-      Sum.inl β ∈ chainOrd ((e β).1 + 1) ∧ Sum.inr (Sum.inr β) ∈ chainOrd ((e β).1 + 1) :=
+      Sum.inl β ∈ chainOrd ((e β).val + 1) ∧ Sum.inr (Sum.inr β) ∈ chainOrd ((e β).val + 1) :=
     fun β ↦ by
-      rw [hchainOrd_add_one (e β).2]
-      have hlt : β < succΩ (max (Classical.choose (hbound_W (chainOrd (e β).1)))
-          (e.symm ⟨(e β).1, (e β).2⟩)) := by
-        have hβ_eq : e.symm ⟨(e β).1, (e β).2⟩ = β := e.symm_apply_apply β
+      rw [hchainOrd_add_one (e β).property]
+      have hlt : β < succΩ (max (Classical.choose (hbound_W (chainOrd (e β).val)))
+          (e.symm ⟨(e β).val, (e β).property⟩)) := by
+        have hβ_eq : e.symm ⟨(e β).val, (e β).property⟩ = β := e.symm_apply_apply β
         rw [hβ_eq]
         exact (le_max_right _ _).trans_lt (hlt_succΩ _)
       exact hcloseOnce_Iio _ _ β hlt
   have hbound_step : ∀ ξ : Set.Iio (Ordinal.omega 1 : Ordinal.{u}),
       ∃ η : Set.Iio (Ordinal.omega 1 : Ordinal.{u}), ξ < η ∧
-        (∀ α : Ω₁, Sum.inl α ∈ chainOrd ξ.1 → (e α).1 < η.1) ∧
-        (∀ α : Ω₁, Sum.inr (Sum.inr α) ∈ chainOrd ξ.1 → (e α).1 < η.1) := fun ξ ↦ by
-    obtain ⟨δ, hδ₁, hδ₂⟩ := hbound_W (chainOrd ξ.1)
+        (∀ α : Ω₁, Sum.inl α ∈ chainOrd ξ.val → (e α).val < η.val) ∧
+        (∀ α : Ω₁, Sum.inr (Sum.inr α) ∈ chainOrd ξ.val → (e α).val < η.val) := fun ξ ↦ by
+    obtain ⟨δ, hδ₁, hδ₂⟩ := hbound_W (chainOrd ξ.val)
     let η : Set.Iio (Ordinal.omega 1 : Ordinal.{u}) :=
-      ⟨max (e δ).1 ξ.1 + 1, hlim_ω₁.add_one_lt (max_lt (e δ).2 ξ.2)⟩
+      ⟨max (e δ).val ξ.val + 1, hlim_ω₁.add_one_lt (max_lt (e δ).property ξ.property)⟩
     refine ⟨η, Subtype.mk_lt_mk.mpr ((le_max_right _ _).trans_lt (Order.lt_succ _)),
       fun α hα ↦ (Subtype.coe_lt_coe.mpr (e.strictMono (hδ₁ α hα))).trans
         ((le_max_left _ _).trans_lt (Order.lt_succ _)),
       fun α hα ↦ (Subtype.coe_lt_coe.mpr (e.strictMono (hδ₂ α hα))).trans
         ((le_max_left _ _).trans_lt (Order.lt_succ _))⟩
   let E : Set (Set.Iio (Ordinal.omega 1 : Ordinal.{u})) :=
-    {δ | Order.IsSuccLimit δ.1 ∧
-      (∀ α : Ω₁, Sum.inl α ∈ chainOrd δ.1 ↔ (e α).1 < δ.1) ∧
-      (∀ α : Ω₁, Sum.inr (Sum.inr α) ∈ chainOrd δ.1 ↔ (e α).1 < δ.1)}
+    {δ | Order.IsSuccLimit δ.val ∧
+      (∀ α : Ω₁, Sum.inl α ∈ chainOrd δ.val ↔ (e α).val < δ.val) ∧
+      (∀ α : Ω₁, Sum.inr (Sum.inr α) ∈ chainOrd δ.val ↔ (e α).val < δ.val)}
   have hE_club : IsClub E := by
     refine ⟨dirSupClosed_iff_of_linearOrder.mpr fun {t} ht htne {δ} hδlub ↦ ?_, fun α₀ ↦ ?_⟩
     · by_cases hδt : δ ∈ t
       · exact ht hδt
-      · have hδ_lim : Order.IsSuccLimit δ.1 := by
+      · have hδ_lim : Order.IsSuccLimit δ.val := by
           obtain ⟨x₀, hx₀t⟩ := htne
           have hx₀lt : x₀ < δ := lt_of_le_of_ne (hδlub.1 hx₀t) fun h ↦ hδt (h ▸ hx₀t)
           refine ⟨not_isMin_of_lt (Subtype.coe_lt_coe.mpr hx₀lt),
             Order.isSuccPrelimit_iff_succ_lt.mpr fun γ hγδ ↦ ?_⟩
-          have hγ_lt : γ < Ordinal.omega 1 := hγδ.trans δ.2
+          have hγ_lt : γ < Ordinal.omega 1 := hγδ.trans δ.property
           have hnot_ub : ¬ (∀ y ∈ t, y ≤ (⟨γ, hγ_lt⟩ : Set.Iio (Ordinal.omega 1 : Ordinal.{u}))) :=
             fun hub ↦ not_lt_of_ge (hδlub.2 hub) (Subtype.mk_lt_mk.mpr hγδ)
           push Not at hnot_ub
@@ -422,28 +422,28 @@ theorem IsSemiproper.preservesStationaryOmegaOne {P : Type u} [Preorder P] [hP :
           exact (Order.succ_le_of_lt (Subtype.coe_lt_coe.mpr hgx)).trans_lt
             (Subtype.coe_lt_coe.mpr hxlt)
         refine ⟨hδ_lim, fun α ↦ ⟨fun hα ↦ ?_, fun hα ↦ ?_⟩, fun α ↦ ⟨fun hα ↦ ?_, fun hα ↦ ?_⟩⟩
-        · obtain ⟨η, hηδ, hαη⟩ := (hchainOrd_limit hδ_lim δ.2 _).mp hα
-          have hnot_ub : ¬ (∀ y ∈ t, y ≤ (⟨η, hηδ.trans δ.2⟩ :
+        · obtain ⟨η, hηδ, hαη⟩ := (hchainOrd_limit hδ_lim δ.property _).mp hα
+          have hnot_ub : ¬ (∀ y ∈ t, y ≤ (⟨η, hηδ.trans δ.property⟩ :
               Set.Iio (Ordinal.omega 1 : Ordinal.{u}))) :=
             fun hub ↦ not_lt_of_ge (hδlub.2 hub) (Subtype.mk_lt_mk.mpr hηδ)
           push Not at hnot_ub
           obtain ⟨x, hxt, hηx⟩ := hnot_ub
           have hlt := ((ht hxt).2.1 α).mp
-            (hchainOrd_mono (Subtype.coe_lt_coe.mpr hηx).le x.2 hαη)
+            (hchainOrd_mono (Subtype.coe_lt_coe.mpr hηx).le x.property hαη)
           exact hlt.trans_le (Subtype.coe_le_coe.mpr (hδlub.1 hxt))
-        · exact (hchainOrd_limit hδ_lim δ.2 _).mpr
-            ⟨(e α).1 + 1, hδ_lim.add_one_lt hα, (hsucc_contains α).1⟩
-        · obtain ⟨η, hηδ, hαη⟩ := (hchainOrd_limit hδ_lim δ.2 _).mp hα
-          have hnot_ub : ¬ (∀ y ∈ t, y ≤ (⟨η, hηδ.trans δ.2⟩ :
+        · exact (hchainOrd_limit hδ_lim δ.property _).mpr
+            ⟨(e α).val + 1, hδ_lim.add_one_lt hα, (hsucc_contains α).1⟩
+        · obtain ⟨η, hηδ, hαη⟩ := (hchainOrd_limit hδ_lim δ.property _).mp hα
+          have hnot_ub : ¬ (∀ y ∈ t, y ≤ (⟨η, hηδ.trans δ.property⟩ :
               Set.Iio (Ordinal.omega 1 : Ordinal.{u}))) :=
             fun hub ↦ not_lt_of_ge (hδlub.2 hub) (Subtype.mk_lt_mk.mpr hηδ)
           push Not at hnot_ub
           obtain ⟨x, hxt, hηx⟩ := hnot_ub
           have hlt := ((ht hxt).2.2 α).mp
-            (hchainOrd_mono (Subtype.coe_lt_coe.mpr hηx).le x.2 hαη)
+            (hchainOrd_mono (Subtype.coe_lt_coe.mpr hηx).le x.property hαη)
           exact hlt.trans_le (Subtype.coe_le_coe.mpr (hδlub.1 hxt))
-        · exact (hchainOrd_limit hδ_lim δ.2 _).mpr
-            ⟨(e α).1 + 1, hδ_lim.add_one_lt hα, (hsucc_contains α).2⟩
+        · exact (hchainOrd_limit hδ_lim δ.property _).mpr
+            ⟨(e α).val + 1, hδ_lim.add_one_lt hα, (hsucc_contains α).2⟩
     · let seq : ℕ → Set.Iio (Ordinal.omega 1 : Ordinal.{u}) :=
         Nat.rec α₀ fun _ cur ↦ Classical.choose (hbound_step cur)
       have hseq_strict : StrictMono seq :=
@@ -457,37 +457,38 @@ theorem IsSemiproper.preservesStationaryOmegaOne {P : Type u} [Preorder P] [hP :
       have hδ_ub : ∀ n, seq n ≤ δ := WellFounded.min_mem wellFounded_lt S_ub hSub_ne
       have hδ_lt : ∀ η < δ, ∃ n, η < seq n := fun η hη ↦ by
         by_contra! hle; exact WellFounded.not_lt_min wellFounded_lt S_ub hle hη
-      have hδ_lim : Order.IsSuccLimit δ.1 := by
+      have hδ_lim : Order.IsSuccLimit δ.val := by
         refine ⟨not_isMin_of_lt (Subtype.coe_lt_coe.mpr
             ((hseq_strict Nat.zero_lt_one).trans_le (hδ_ub 1))),
           Order.isSuccPrelimit_iff_succ_lt.mpr fun γ hγδ ↦ ?_⟩
-        obtain ⟨n, hn⟩ := hδ_lt ⟨γ, hγδ.trans δ.2⟩ (Subtype.mk_lt_mk.mpr hγδ)
+        obtain ⟨n, hn⟩ := hδ_lt ⟨γ, hγδ.trans δ.property⟩ (Subtype.mk_lt_mk.mpr hγδ)
         have hlt : seq n < δ := (hseq_strict (Nat.lt_succ_self n)).trans_le (hδ_ub (n + 1))
         exact (Order.succ_le_of_lt (Subtype.coe_lt_coe.mpr hn)).trans_lt
           (Subtype.coe_lt_coe.mpr hlt)
       refine ⟨δ, ⟨hδ_lim, fun α ↦ ⟨fun hα ↦ ?_, fun hα ↦ ?_⟩,
           fun α ↦ ⟨fun hα ↦ ?_, fun hα ↦ ?_⟩⟩, hδ_ub 0⟩
-      · obtain ⟨η, hηδ, hαη⟩ := (hchainOrd_limit hδ_lim δ.2 _).mp hα
-        obtain ⟨n, hn⟩ := hδ_lt ⟨η, hηδ.trans δ.2⟩ (Subtype.mk_lt_mk.mpr hηδ)
+      · obtain ⟨η, hηδ, hαη⟩ := (hchainOrd_limit hδ_lim δ.property _).mp hα
+        obtain ⟨n, hn⟩ := hδ_lt ⟨η, hηδ.trans δ.property⟩ (Subtype.mk_lt_mk.mpr hηδ)
         exact ((Classical.choose_spec (hbound_step (seq n))).2.1 α
-          (hchainOrd_mono (Subtype.coe_lt_coe.mpr hn).le (seq n).2 hαη)).trans_le
+          (hchainOrd_mono (Subtype.coe_lt_coe.mpr hn).le (seq n).property hαη)).trans_le
           (Subtype.coe_le_coe.mpr (hδ_ub (n + 1)))
-      · exact (hchainOrd_limit hδ_lim δ.2 _).mpr
-          ⟨(e α).1 + 1, hδ_lim.add_one_lt hα, (hsucc_contains α).1⟩
-      · obtain ⟨η, hηδ, hαη⟩ := (hchainOrd_limit hδ_lim δ.2 _).mp hα
-        obtain ⟨n, hn⟩ := hδ_lt ⟨η, hηδ.trans δ.2⟩ (Subtype.mk_lt_mk.mpr hηδ)
+      · exact (hchainOrd_limit hδ_lim δ.property _).mpr
+          ⟨(e α).val + 1, hδ_lim.add_one_lt hα, (hsucc_contains α).1⟩
+      · obtain ⟨η, hηδ, hαη⟩ := (hchainOrd_limit hδ_lim δ.property _).mp hα
+        obtain ⟨n, hn⟩ := hδ_lt ⟨η, hηδ.trans δ.property⟩ (Subtype.mk_lt_mk.mpr hηδ)
         exact ((Classical.choose_spec (hbound_step (seq n))).2.2 α
-          (hchainOrd_mono (Subtype.coe_lt_coe.mpr hn).le (seq n).2 hαη)).trans_le
+          (hchainOrd_mono (Subtype.coe_lt_coe.mpr hn).le (seq n).property hαη)).trans_le
           (Subtype.coe_le_coe.mpr (hδ_ub (n + 1)))
-      · exact (hchainOrd_limit hδ_lim δ.2 _).mpr
-          ⟨(e α).1 + 1, hδ_lim.add_one_lt hα, (hsucc_contains α).2⟩
+      · exact (hchainOrd_limit hδ_lim δ.property _).mpr
+          ⟨(e α).val + 1, hδ_lim.add_one_lt hα, (hsucc_contains α).2⟩
   obtain ⟨δ, hδS, hδ_lim, hδ_inl, hδ_inr⟩ := hS hE_club
-  obtain ⟨q, hqp₀, hsemi⟩ := h𝒞_semi (chainOrd δ.1) (hchainOrd_mem δ.2) p₀ (hp₀_mem δ.2)
+  obtain ⟨q, hqp₀, hsemi⟩ :=
+      h𝒞_semi (chainOrd δ.val) (hchainOrd_mem δ.property) p₀ (hp₀_mem δ.property)
   have hdense_below : ∀ β : Set.Iio (Ordinal.omega 1 : Ordinal.{u}), β < δ →
       IsDenseBelow q
         (⋃ (γ : Set.Iio (Ordinal.omega 1 : Ordinal.{u})) (_ : β ≤ γ ∧ γ < δ), C γ) :=
     fun β hβδ r hrq ↦ by
-      have hβ_in : Sum.inl (e.symm β) ∈ chainOrd δ.1 := by
+      have hβ_in : Sum.inl (e.symm β) ∈ chainOrd δ.val := by
         rw [hδ_inl, e.apply_symm_apply]; exact Subtype.coe_lt_coe.mpr hβδ
       obtain ⟨s, hsU, hcomp⟩ := hsemi (e.symm β) hβ_in r hrq
       obtain ⟨γ, hγZ, hsA⟩ := Set.mem_iUnion₂.mp hsU

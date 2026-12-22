@@ -44,6 +44,11 @@ with convergent complex power series.
 - `Multicomplex.evalFunc`, `Multicomplex.projℂ_evalFunc`, `Multicomplex.hasSum_evalFunc`:
   canonical idempotent functional calculus and power-series summation law.
 - `Multicomplex.bicomplex_normed_witness`: concrete non-degenerate witness in `Multicomplex ℝ 2`.
+
+## References
+
+* Dharmendra Kumar Singh, Chinmay Sharma, *Bicomplex Mittag-Leffler Distribution*,
+  arXiv:2411.13589 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

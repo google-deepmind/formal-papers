@@ -54,6 +54,12 @@ commutative post-Lie algebra structures (CPA-structures):
   `LieBiderivation.not_isSymm_adBracket_sl_fin_two`,
   `LieBiderivation.abelianLieRatMul`, `LieBiderivation.isCPAStructure_abelianLieRatMul`,
   `LieBiderivation.isABDStructure_abelianLieRatMul`, `LieBiderivation.abelianLieRatMul_ne_zero`.
+
+## References
+
+* Ignacio Bajo, Saïd Benayadi, Hassan Oubba, *Non-existence of symmetric biderivations on
+  finite-dimensional perfect Lie algebras*, arXiv:2503.13059 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

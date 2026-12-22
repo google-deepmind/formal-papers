@@ -48,14 +48,14 @@ variable {V : Type*}
 
 private lemma primalGraph_adj_mem_vertexSet_left {H : Hypergraph V} {u v : V}
     (h : H.primalGraph.Adj u v) : u ∈ V(H) := by
-  obtain ⟨-, e, he, hu, -⟩ := primalGraph_adj.mp h
+  obtain ⟨-, -, e, he, hu, -⟩ := primalGraph_adj.mp h
   exact H.mem_vertexSet_of_mem_edgeSet he hu
 
 /-- Monotonicity of the primal graph `Hypergraph.primalGraph` under hyperedge inclusion. -/
 theorem primalGraph_mono {G₁ G₂ : Hypergraph V} (hE : E(G₁) ⊆ E(G₂)) :
     G₁.primalGraph ≤ G₂.primalGraph := fun _ _ h ↦ by
-  obtain ⟨hne, e, he, hu, hv⟩ := primalGraph_adj.mp h
-  exact primalGraph_adj.mpr ⟨hne, e, hE he, hu, hv⟩
+  obtain ⟨hne, _, e, he, hu, hv⟩ := primalGraph_adj.mp h
+  exact primalGraph_adj.mpr ⟨hne, hne, e, hE he, hu, hv⟩
 
 /-- Every walk of positive length in a subgraph `F ≤ H.primalGraph` starts at a vertex in `V(H)`. -/
 theorem mem_vertexSet_of_le_primalGraph_walk_length_pos {H : Hypergraph V} {F : SimpleGraph V}
@@ -335,7 +335,7 @@ graph `H.primalGraph`. -/
 def toPrimalWalk {u v : V} : H.Walk u v → H.primalGraph.Walk u v
   | nil _ => SimpleGraph.Walk.nil
   | cons e he hu hv hne p =>
-    SimpleGraph.Walk.cons (primalGraph_adj.mpr ⟨hne, e, he, hu, hv⟩) p.toPrimalWalk
+    SimpleGraph.Walk.cons (primalGraph_adj.mpr ⟨hne, hne, e, he, hu, hv⟩) p.toPrimalWalk
 
 @[simp] theorem toPrimalWalk_nil {u : V} (hu : u ∈ V(H)) :
     (Walk.nil hu : H.Walk u u).toPrimalWalk = SimpleGraph.Walk.nil := rfl
@@ -343,7 +343,7 @@ def toPrimalWalk {u v : V} : H.Walk u v → H.primalGraph.Walk u v
 @[simp] theorem toPrimalWalk_cons {u v w : V} (e : Set V) (he : e ∈ E(H)) (hu : u ∈ e) (hv : v ∈ e)
     (hne : u ≠ v) (p : H.Walk v w) :
     (Walk.cons e he hu hv hne p).toPrimalWalk =
-      SimpleGraph.Walk.cons (primalGraph_adj.mpr ⟨hne, e, he, hu, hv⟩) p.toPrimalWalk := rfl
+      SimpleGraph.Walk.cons (primalGraph_adj.mpr ⟨hne, hne, e, he, hu, hv⟩) p.toPrimalWalk := rfl
 
 @[simp] theorem length_toPrimalWalk {u v : V} (w : H.Walk u v) :
     w.toPrimalWalk.length = w.length := by induction w <;> simp [*]
@@ -573,10 +573,8 @@ theorem vertReachable_iff_exists_walk {H : Hypergraph V} {u v : V} :
     induction hrel with
     | refl => exact ⟨Walk.nil hu⟩
     | @tail x y _ hadj ih =>
-      obtain ⟨w⟩ := ih; obtain ⟨e, he, hx, hy⟩ := hadj
-      by_cases hxy : x = y
-      · subst hxy; exact ⟨w⟩
-      · exact ⟨w.append (Walk.single e he hx hy hxy)⟩
+      obtain ⟨w⟩ := ih; obtain ⟨hxy, e, he, hx, hy⟩ := hadj
+      exact ⟨w.append (Walk.single e he hx hy hxy)⟩
   · rintro ⟨w⟩
     induction w with
     | nil hu => exact VertReachable.refl hu
@@ -622,7 +620,7 @@ lemma mapSet_def (e : V(G) ≃ V(H)) (s : Set α) :
 
 /-- The image `mapSet e s` is always contained in `V(H)`. -/
 theorem mapSet_subset_vertexSet (e : V(G) ≃ V(H)) (s : Set α) : mapSet e s ⊆ V(H) := by
-  rintro _ ⟨y, -, rfl⟩; exact y.2
+  rintro _ ⟨y, -, rfl⟩; exact y.property
 
 /-- Membership characterization for `Hypergraph.mapSet`. -/
 theorem mem_mapSet_iff (e : V(G) ≃ V(H)) {s : Set α} {y : β} :
@@ -742,8 +740,8 @@ def trans (φ : G.Iso H) (ψ : H.Iso K) : G.Iso K where
 
 /-- Pushes a Berge walk `w : G.Walk u v` forward along a hypergraph isomorphism `φ : G.Iso H`. -/
 def walkMap (φ : G.Iso H) : ∀ {u v : α} (w : G.Walk u v),
-    H.Walk (φ.toEquiv ⟨u, w.start_mem⟩).1 (φ.toEquiv ⟨v, w.end_mem⟩).1
-  | _, _, .nil hu => Walk.nil (φ.toEquiv ⟨_, hu⟩).2
+    H.Walk (φ.toEquiv ⟨u, w.start_mem⟩).val (φ.toEquiv ⟨v, w.end_mem⟩).val
+  | _, _, .nil hu => Walk.nil (φ.toEquiv ⟨_, hu⟩).property
   | u, _, .cons e he hu hv hne p =>
     Walk.cons (mapSet φ.toEquiv e) (φ.map_edgeSet ▸ Set.mem_image_of_mem _ he)
       ((val_mem_mapSet_iff φ.toEquiv ⟨u, G.mem_vertexSet_of_mem_edgeSet he hu⟩).mpr hu)
@@ -755,10 +753,10 @@ def walkMap (φ : G.Iso H) : ∀ {u v : α} (w : G.Walk u v),
     (φ.walkMap w).length = w.length := by induction w <;> simp [walkMap, *]
 
 private lemma val_mem_vertices_walkMap_iff (φ : G.Iso H) {u v : α} (w : G.Walk u v) (x : V(G)) :
-    (φ.toEquiv x).1 ∈ (φ.walkMap w).vertices ↔ x.1 ∈ w.vertices := by
-  have heq : ∀ y : V(G), (φ.toEquiv x).1 = (φ.toEquiv y).1 ↔ x.1 = y.1 := fun y ↦
+    (φ.toEquiv x).val ∈ (φ.walkMap w).vertices ↔ x.val ∈ w.vertices := by
+  have heq : ∀ y : V(G), (φ.toEquiv x).val = (φ.toEquiv y).val ↔ x.val = y.val := fun y ↦
     ⟨fun h ↦ congrArg Subtype.val (φ.toEquiv.injective (Subtype.ext h)),
-      fun h ↦ congrArg (fun z : V(G) ↦ (φ.toEquiv z).1) (Subtype.ext h)⟩
+      fun h ↦ congrArg (fun z : V(G) ↦ (φ.toEquiv z).val) (Subtype.ext h)⟩
   induction w with
   | nil hu => simpa [walkMap] using heq ⟨_, hu⟩
   | cons _ he hu _ _ _ ih =>
@@ -793,13 +791,13 @@ theorem isPath_walkMap (φ : G.Iso H) {u v : α} {w : G.Walk u v} (hw : w.IsPath
 theorem isConnected (φ : G.Iso H) (hG : G.IsConnected) : H.IsConnected := by
   rw [isConnected_iff_exists_isPath] at hG ⊢
   obtain ⟨⟨u₀, hu₀⟩, hconn⟩ := hG
-  refine ⟨⟨(φ.toEquiv ⟨u₀, hu₀⟩).1, (φ.toEquiv ⟨u₀, hu₀⟩).2⟩, fun u hu v hv ↦ ?_⟩
+  refine ⟨⟨(φ.toEquiv ⟨u₀, hu₀⟩).val, (φ.toEquiv ⟨u₀, hu₀⟩).property⟩, fun u hu v hv ↦ ?_⟩
   let u' := φ.toEquiv.symm ⟨u, hu⟩
   let v' := φ.toEquiv.symm ⟨v, hv⟩
-  obtain ⟨w, hw⟩ := hconn u'.2 v'.2
-  have hu_eq : (φ.toEquiv ⟨u'.1, w.start_mem⟩).1 = u :=
+  obtain ⟨w, hw⟩ := hconn u'.property v'.property
+  have hu_eq : (φ.toEquiv ⟨u'.val, w.start_mem⟩).val = u :=
     congrArg Subtype.val (φ.toEquiv.apply_symm_apply ⟨u, hu⟩)
-  have hv_eq : (φ.toEquiv ⟨v'.1, w.end_mem⟩).1 = v :=
+  have hv_eq : (φ.toEquiv ⟨v'.val, w.end_mem⟩).val = v :=
     congrArg Subtype.val (φ.toEquiv.apply_symm_apply ⟨v, hv⟩)
   exact hu_eq ▸ hv_eq ▸ ⟨φ.walkMap w, φ.isPath_walkMap hw⟩
 
@@ -846,7 +844,7 @@ def transportToUniv (G : Hypergraph α) (e : V(G) ≃ β) : Hypergraph β where
 
 /-- The canonical hypergraph isomorphism from `G` to `G.transportToUniv e`. -/
 def transportToUnivIso (G : Hypergraph α) (e : V(G) ≃ β) : G.Iso (G.transportToUniv e) where
-  toEquiv := e.trans ⟨fun b ↦ ⟨b, Set.mem_univ b⟩, fun b ↦ b.1, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  toEquiv := e.trans ⟨fun b ↦ ⟨b, Set.mem_univ b⟩, fun b ↦ b.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
   map_edgeSet' := by ext t; simp [mapSet_def, transportToUniv, Set.image_image]
 
 @[simp] theorem size_transportToUniv (G : Hypergraph α) (e : V(G) ≃ β) :

@@ -53,6 +53,11 @@ programming over finite-dimensional real Euclidean spaces:
 - **Concrete `Fin 2` witnesses**: `Optimization.exists_debreu_indefinite_threshold_witness_fin2`,
   `Optimization.exists_proximal_resolvent_sharp_witness_fin2`,
   `Optimization.exists_gram_kerProjector_witness_fin2`.
+
+## References
+
+* Figen Oztoprak, Richard Byrd, Jorge Nocedal, *Constrained Optimization in the Presence of
+  Noise*, arXiv:2110.04355 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -680,7 +685,7 @@ private lemma starProjection_ker_eq_sum {ι : Type*} [Fintype ι] (A : Matrix n 
   refine Finset.sum_congr rfl fun l _ ↦ congrArg (· • (v l : EuclideanSpace ℝ m)) ?_
   have horth : ⟪(v l : EuclideanSpace ℝ m), x - K.starProjection x⟫_ℝ = 0 := by
     rw [real_inner_comm]
-    exact Submodule.starProjection_inner_eq_zero x (v l : EuclideanSpace ℝ m) (v l).2
+    exact Submodule.starProjection_inner_eq_zero x (v l : EuclideanSpace ℝ m) (v l).property
   conv_rhs => rw [show x = K.starProjection x + (x - K.starProjection x) from
     (add_sub_cancel _ _).symm, inner_add_right, horth, add_zero]
   rfl

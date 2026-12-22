@@ -34,6 +34,11 @@ stabilization at $p = 1 / s$.
   `Finset.weightedTInterMax_inv_nat_eq_akMeasure`, `Finset.weightedTInterMax_inv_nat_congr`:
   $(1 / s)$-threshold index, real-ceiling equivalence, linear upper bound
   `(s - 2) * (t + 2 * akShiftIdx s t) ≤ s * t`, and ground-set stabilization.
+
+## References
+
+* Peter Frankl, Andrey Kupavskii, *Intersection problems and a correlation inequality for
+  integer sequences*, arXiv:2408.08221 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

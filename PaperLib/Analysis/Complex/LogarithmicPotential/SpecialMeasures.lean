@@ -67,7 +67,8 @@ theorem logPotential_equilibriumArcsineMeasure_joukowsky {w : ℂ} (hw : 1 ≤ �
         simp [circleMap], Complex.ofReal_cos, Complex.cos, neg_mul]
     field_simp [hw_ne]; linear_combination -hexp
   have hint_pos : IntervalIntegrable (fun θ : ℝ ↦ Real.log ‖circleMap 0 1 θ - w‖)
-      volume 0 (2 * Real.pi) := circleIntegrable_log_norm_sub_const 1
+      volume 0 (2 * Real.pi) :=
+    show CircleIntegrable (fun z : ℂ ↦ Real.log ‖z - w‖) 0 1 by fun_prop
   have hint_neg : IntervalIntegrable (fun θ : ℝ ↦ Real.log ‖circleMap 0 1 (-θ) - w‖)
       volume 0 (2 * Real.pi) := by
     have hcomp := hint_pos.comp_sub_left (2 * Real.pi); rw [sub_zero, sub_self] at hcomp

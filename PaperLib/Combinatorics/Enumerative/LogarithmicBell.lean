@@ -5,14 +5,17 @@ public import Mathlib.RingTheory.PowerSeries.Binomial
 public import Mathlib.RingTheory.PowerSeries.Log
 
 import PaperLib.Combinatorics.Enumerative.StirlingGenerating
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.RingTheory.PowerSeries.Log.Eval
+import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Logarithmic Bell Polynomials, Hurwitz Product, and Binomial Product Series
 
 This module develops logarithmic Bell polynomials $\overline{B}_n(x)$ over arbitrary commutative
-$\mathbb{Q}$-algebras, their exponential generating identity $\log(1 + E_x(X))$, their triangular
+rings, their exponential generating identity $\log(1 + E_x(X))$ over commutative
+$\mathbb{Q}$-algebras, their triangular
 inversion recurrence and mutual compositional inversion with complete exponential Bell polynomials,
 the Hurwitz (binomial-convolution) product of sequences together with its logarithmic additivity,
 and the formal binomial product series $\prod_{k=1}^n (1 + X^k)^{x_k}$ over commutative
@@ -48,9 +51,20 @@ $\mathbb{Q}$-algebra binomial rings.
   logarithm divisor-sum expansion, triangular coordinates, and logarithmic Bell evaluation.
 - `Combinatorics.exists_logarithmicBell_witness`: concrete non-vacuity and separation witness
   over $\mathbb{Q}$.
+
+## References
+
+- L. Comtet, *Advanced Combinatorics*, Springer, 1974.
+- R. P. Stanley, *Enumerative Combinatorics*, Vol. 2, Cambridge Univ. Press, 1999.
+- G. N. Raney, *Functional composition patterns and power series reversion*, Trans. Amer. Math.
+  Soc. **94** (1960), 441–451.
+- L. C. Hsu and P. J.-S. Shiue, *A unified approach to generalized Stirling numbers*, Adv. in Appl.
+  Math. **20** (1998), 366–384.
+- S. M. Tanny, *On some numbers related to the Bell numbers*, Canad. Math. Bull. **17** (1975),
+  733–738.
 -/
 
-@[expose] public section
+public section
 
 open Finset
 
@@ -60,12 +74,12 @@ namespace Combinatorics
 
 section LogarithmicBell
 
-variable {R : Type*} [CommRing R] [Algebra ℚ R]
+variable {R : Type*} [CommRing R]
 
 /-- The $n$-th logarithmic Bell polynomial
 $\overline{B}_n(x) = \sum_{k=1}^{n} (-1)^{k-1} (k - 1)!\, B_{n, k}(x)$ over a commutative
-$\mathbb{Q}$-algebra $R$. For $n = 0$, the empty sum vanishes. -/
-def logarithmicBellPoly (n : ℕ) (x : ℕ → R) : R :=
+ring $R$. For $n = 0$, the empty sum vanishes. -/
+@[expose] def logarithmicBellPoly (n : ℕ) (x : ℕ → R) : R :=
   ∑ k ∈ Finset.Icc 1 n, (-1 : R) ^ (k - 1) * ((k - 1).factorial : R) * incompleteBellPoly n k x
 
 /-- Definitional unfolding of `Combinatorics.logarithmicBellPoly`. -/
@@ -88,7 +102,7 @@ theorem logarithmicBellPoly_congr {n : ℕ} {x y : ℕ → R}
   exact Finset.sum_congr rfl fun k _ ↦ by rw [incompleteBellPoly_congr h]
 
 /-- Ring homomorphism compatibility of `Combinatorics.logarithmicBellPoly`. -/
-theorem map_logarithmicBellPoly {S : Type*} [CommRing S] [Algebra ℚ S]
+theorem map_logarithmicBellPoly {S : Type*} [CommRing S]
     (f : R →+* S) (n : ℕ) (x : ℕ → R) :
     f (logarithmicBellPoly n x) = logarithmicBellPoly n (fun m ↦ f (x m)) := by
   rw [logarithmicBellPoly_def, logarithmicBellPoly_def, map_sum]
@@ -167,7 +181,7 @@ variable {R : Type*} [CommRing R] [Algebra ℚ R]
 
 /-- The formal exponential generating series
 $\sum_{n=0}^{\infty} \frac{\overline{B}_n(x)}{n!} X^n$ of the logarithmic Bell polynomials. -/
-def logarithmicBellSeries (x : ℕ → R) : R⟦X⟧ :=
+@[expose] def logarithmicBellSeries (x : ℕ → R) : R⟦X⟧ :=
   PowerSeries.mk fun n ↦
     algebraMap ℚ R ((n.factorial : ℚ)⁻¹) * Combinatorics.logarithmicBellPoly n x
 
@@ -460,7 +474,7 @@ variable {R : Type*} [CommSemiring R]
 /-- The Hurwitz (binomial-convolution) product $(a \star b)_n$ of two $1$-indexed sequences
 $a, b : \mathbb{N} \to R$ over a commutative semiring $R$, corresponding to multiplication of
 $1 + E_a(X)$ and $1 + E_b(X)$. -/
-def hurwitzProd (a b : ℕ → R) (n : ℕ) : R :=
+@[expose] def hurwitzProd (a b : ℕ → R) (n : ℕ) : R :=
   if n = 0 then 0
   else
     ∑ k ∈ Finset.range (n + 1),
@@ -708,7 +722,7 @@ variable {R : Type*} [CommRing R] [BinomialRing R]
 
 /-- The finite binomial product series $\prod_{k=1}^{n} (1 + X^k)^{x_k}$ over a commutative
 binomial ring $R$. -/
-noncomputable def binomialProdSeries (n : ℕ) (x : ℕ → R) : R⟦X⟧ :=
+@[expose] noncomputable def binomialProdSeries (n : ℕ) (x : ℕ → R) : R⟦X⟧ :=
   ∏ k ∈ Finset.Icc 1 n, (binomialSeries R (x k)).subst (X ^ k)
 
 /-- Definitional unfolding of `PowerSeries.binomialProdSeries`. -/

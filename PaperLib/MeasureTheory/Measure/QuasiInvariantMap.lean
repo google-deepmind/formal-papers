@@ -229,7 +229,7 @@ theorem isQuasiInvariantUnder_of_smul_le_map_and_map_le_smul {c C : ℝ≥0∞}
     (hf : Measurable f) (hc : c ≠ 0) (hlow : c • μ ≤ μ.map f) (hhigh : μ.map f ≤ C • μ) :
     IsQuasiInvariantUnder μ f :=
   ⟨hf, (Measure.absolutelyContinuous_smul hc).trans (Measure.absolutelyContinuous_of_le hlow),
-    (QuasiMeasurePreserving.of_map_le_smul hf hhigh).absolutelyContinuous⟩
+    (QuasiMeasurePreserving.of_map_le_smul hf.aemeasurable hhigh).absolutelyContinuous⟩
 
 end IsQuasiInvariantUnder
 
@@ -358,7 +358,7 @@ theorem eLpNormEssSup_toReal_rnDeriv_le_of_le_smul [SigmaFinite ν] {C : ℝ≥0
 /-- $L^\infty(\nu)$ membership of `[0, ∞]`-valued `μ.rnDeriv ν` from an a.e. finite bound. -/
 theorem memLp_rnDeriv_top_of_ae_le {C : ℝ≥0∞} (hC : C ≠ ∞)
     (hae : ∀ᵐ x ∂ν, μ.rnDeriv ν x ≤ C) : MemLp (μ.rnDeriv ν) ∞ ν := by
-  rw [memLp_iff, eLpNorm_exponent_top (μ.measurable_rnDeriv ν).aestronglyMeasurable]
+  rw [memLp_exponent_top (μ.measurable_rnDeriv ν).aestronglyMeasurable]
   exact (eLpNormEssSup_le_of_ae_eNorm_bound hae).trans_lt hC.lt_top
 
 /-- $L^\infty(\nu)$ membership of `[0, ∞]`-valued `μ.rnDeriv ν` from `μ ≤ C • ν` (`C ≠ ∞`). -/
@@ -617,7 +617,7 @@ theorem isProbabilityMeasure_boolUniformMeasure : IsProbabilityMeasure boolUnifo
 theorem quasiMeasurePreserving_boolUniformMeasure_const_false :
     QuasiMeasurePreserving (fun _ : Bool ↦ false) boolUniformMeasure boolUniformMeasure := by
   have : IsProbabilityMeasure boolUniformMeasure := isProbabilityMeasure_boolUniformMeasure
-  refine QuasiMeasurePreserving.of_map_le_smul (C := 2) measurable_const ?_
+  refine QuasiMeasurePreserving.of_map_le_smul (C := (2 : ℝ≥0∞)) measurable_const.aemeasurable ?_
   rw [Measure.map_const, measure_univ, one_smul, boolUniformMeasure_def, smul_add, smul_smul,
     smul_smul, show (2 : ℝ≥0∞) * (1 / 2) = 1 by
       rw [one_div, ENNReal.mul_inv_cancel (by norm_num) (by simp)], one_smul]

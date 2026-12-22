@@ -32,6 +32,11 @@ continuous paths and locally Lipschitz drifts `μ(t, z)`.
   `eqOn_of_twoSidedSkorokhodOdeSolution`, `existsUnique_twoSidedSkorokhodOdeSolution`.
 * Raw-filtration strong adaptedness: `stronglyAdapted_twoSidedSkorokhodOdeReflect`,
   `stronglyAdapted_twoSidedSkorokhodOdeLower`, `stronglyAdapted_twoSidedSkorokhodOdeUpper`.
+
+## References
+
+* Bowen Xie, Yijin Gao, *Joint Pricing and Innovation Control in Regulated Recycling-Rate
+  Diffusion*, arXiv:2604.01402 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,7 +153,7 @@ private lemma continuous_odeClip {a b : ℝ} (hab : a ≤ b) {T : ℝ} (hT : 0 �
     (continuous_const.max (continuous_const.min continuous_id)).subtype_mk _
   have hp2 : Continuous (fun y : ℝ ↦ Set.projIcc a b hab y) :=
     (continuous_const.max (continuous_const.min continuous_id)).subtype_mk _
-  exact continuous_subtype_val.comp (hp2.comp
+  exact continuous_subtypeVal.comp (hp2.comp
     ((Real.continuous_exp.comp (continuous_const.mul continuous_id)).mul (u.continuous.comp hp)))
 
 private def odeContrMap {a b : ℝ} (hab : a ≤ b) (μ : ℝ → ℝ → ℝ) (z₀ : ℝ) (x : ℝ → ℝ)
@@ -164,8 +169,8 @@ private def odeContrMap {a b : ℝ} (hab : a ≤ b) (μ : ℝ → ℝ → ℝ) (
   let ref := twoSidedSkorokhodReflect a b drv
   have href := continuousOn_twoSidedSkorokhodReflect a b hab hdrv
   ContinuousMap.equivBoundedOfCompact (Icc 0 T) ℝ
-    ⟨fun s ↦ Real.exp (-c * s.1) * ref s.1,
-      (Real.continuous_exp.comp (continuous_const.mul continuous_subtype_val)).mul
+    ⟨fun s ↦ Real.exp (-c * s.val) * ref s.val,
+      (Real.continuous_exp.comp (continuous_const.mul continuous_subtypeVal)).mul
         (continuousOn_iff_continuous_domRestrict.mp href)⟩
 
 private lemma odeContrMap_contracting {a b : ℝ} (hab : a ≤ b) {μ : ℝ → ℝ → ℝ}
@@ -181,7 +186,7 @@ private lemma odeContrMap_contracting {a b : ℝ} (hab : a ≤ b) {μ : ℝ → 
   refine ENNReal.ofReal_le_ofReal ?_
   rw [NNReal.coe_div, NNReal.coe_one, NNReal.coe_ofNat]
   refine (BoundedContinuousFunction.dist_le (by positivity)).mpr fun s ↦ ?_
-  have hs : s.1 ∈ Icc 0 T := s.2
+  have hs : s.val ∈ Icc 0 T := s.property
   have hdiff : ∀ r ∈ Icc 0 T, |odeClip hab hT c u₁ r - odeClip hab hT c u₂ r| ≤
       dist u₁ u₂ * Real.exp (c * r) := fun r _ ↦ by
     refine (abs_projIcc_sub_le hab _ _).trans ?_
@@ -207,20 +212,20 @@ private lemma odeContrMap_contracting {a b : ℝ} (hab : a ≤ b) {μ : ℝ → 
       ((odeContrMap hab μ z₀ x K hT hμ_cont hx u₂) s) ≤ _
   rw [Real.dist_eq]
   dsimp only [odeContrMap, ContinuousMap.equivBoundedOfCompact_apply]
-  change |Real.exp (-c * s.1) * _ - Real.exp (-c * s.1) * _| ≤ _
+  change |Real.exp (-c * s.val) * _ - Real.exp (-c * s.val) * _| ≤ _
   rw [← mul_sub, abs_mul, abs_of_pos (Real.exp_pos _)]
   have hKc : 2 * (K / c) ≤ 1 / 2 := by
     calc 2 * (K / c) = (2 * K) / (4 * (K + 1)) := by dsimp [c]; ring
       _ ≤ (2 * (K + 1)) / (4 * (K + 1)) := by gcongr; linarith
       _ = 1 / 2 := by field_simp; ring
   calc
-    Real.exp (-c * s.1) * |twoSidedSkorokhodReflect a b _ s.1 -
-        twoSidedSkorokhodReflect a b _ s.1|
-      ≤ Real.exp (-c * s.1) * (2 * ((K / c) * dist u₁ u₂ * Real.exp (c * s.1))) :=
+    Real.exp (-c * s.val) * |twoSidedSkorokhodReflect a b _ s.val -
+        twoSidedSkorokhodReflect a b _ s.val|
+      ≤ Real.exp (-c * s.val) * (2 * ((K / c) * dist u₁ u₂ * Real.exp (c * s.val))) :=
         mul_le_mul_of_nonneg_left href (Real.exp_pos _).le
-    _ = 2 * (K / c) * dist u₁ u₂ * (Real.exp (-c * s.1) * Real.exp (c * s.1)) := by ring
+    _ = 2 * (K / c) * dist u₁ u₂ * (Real.exp (-c * s.val) * Real.exp (c * s.val)) := by ring
     _ = 2 * (K / c) * dist u₁ u₂ := by
-        rw [← Real.exp_add, show -c * s.1 + c * s.1 = 0 by ring, Real.exp_zero, mul_one]
+        rw [← Real.exp_add, show -c * s.val + c * s.val = 0 by ring, Real.exp_zero, mul_one]
     _ ≤ (1 / 2) * dist u₁ u₂ := mul_le_mul_of_nonneg_right hKc dist_nonneg
 
 private lemma existsUnique_twoSidedSkorokhodOde_horizon {a b : ℝ} (hab : a ≤ b) {μ : ℝ → ℝ → ℝ}
@@ -272,8 +277,8 @@ private lemma existsUnique_twoSidedSkorokhodOde_horizon {a b : ℝ} (hab : a ≤
   refine ⟨Z, hZ_cont, hZ_mem, hZ_eq, fun Z' hZ'c hZ'm hZ'eq ↦ ?_⟩
   let u' : BoundedContinuousFunction (Icc 0 T) ℝ :=
     ContinuousMap.equivBoundedOfCompact (Icc 0 T) ℝ
-      ⟨fun s ↦ Real.exp (-c * s.1) * Z' s.1,
-        (Real.continuous_exp.comp (continuous_const.mul continuous_subtype_val)).mul
+      ⟨fun s ↦ Real.exp (-c * s.val) * Z' s.val,
+        (Real.continuous_exp.comp (continuous_const.mul continuous_subtypeVal)).mul
           (continuousOn_iff_continuous_domRestrict.mp hZ'c)⟩
   have hclip' : ∀ s ∈ Icc 0 T, odeClip hab hT c u' s = Z' s := fun s hs ↦ by
     have hval : Real.exp (c * s) * u' (Set.projIcc 0 T hT s) = Z' s := by
@@ -286,15 +291,15 @@ private lemma existsUnique_twoSidedSkorokhodOde_horizon {a b : ℝ} (hab : a ≤
   have hfix' : IsFixedPt (odeContrMap hab μ z₀ x K hT hμ_cont hx) u' := by
     ext s
     dsimp only [odeContrMap, u', ContinuousMap.equivBoundedOfCompact_apply]
-    change Real.exp (-c * s.1) * twoSidedSkorokhodReflect a b _ s.1 =
-      Real.exp (-c * s.1) * Z' s.1
-    rw [hZ'eq s.1 s.2]; congr 1
-    refine twoSidedSkorokhodReflect_eq_of_eqOn a b s.2.1 fun v hv ↦ ?_
+    change Real.exp (-c * s.val) * twoSidedSkorokhodReflect a b _ s.val =
+      Real.exp (-c * s.val) * Z' s.val
+    rw [hZ'eq s.val s.property]; congr 1
+    refine twoSidedSkorokhodReflect_eq_of_eqOn a b s.property.1 fun v hv ↦ ?_
     dsimp only [twoSidedSkorokhodOdeDriver]
     congr 1; congr 1
     exact intervalIntegral.integral_congr fun r hr ↦ by
       rw [Set.uIcc_of_le hv.1] at hr
-      rw [hclip' r ⟨hr.1, hr.2.trans (hv.2.trans s.2.2)⟩]
+      rw [hclip' r ⟨hr.1, hr.2.trans (hv.2.trans s.property.2)⟩]
   have hu_eq : u' = uStar := hcontr.fixedPoint_unique hfix'
   intro s hs
   have hval := congrArg (fun f : BoundedContinuousFunction (Icc 0 T) ℝ ↦ f ⟨s, hs⟩) hu_eq
@@ -596,7 +601,7 @@ private lemma stronglyAdapted_odeDriver {Ω : Type*} {mΩ : MeasurableSpace Ω}
   have hH_sa : StronglyAdapted ℱ H := fun t ↦ by
     have hcont_t : Continuous fun y : ℝ ↦ μ (t : ℝ) (Set.projIcc a b hab y : ℝ) := by
       have h1 : Continuous fun y : ℝ ↦ ((t : ℝ), (Set.projIcc a b hab y : ℝ)) :=
-        continuous_const.prodMk (continuous_subtype_val.comp
+        continuous_const.prodMk (continuous_subtypeVal.comp
           (Continuous.subtype_mk (continuous_const.max (continuous_const.min continuous_id)) _))
       exact hμ_cont.comp_continuous h1 fun y ↦ ⟨t.coe_nonneg, Subtype.coe_prop _⟩
     have heq_t : H t = fun ω ↦ μ (t : ℝ) (Set.projIcc a b hab (Z t ω) : ℝ) := by

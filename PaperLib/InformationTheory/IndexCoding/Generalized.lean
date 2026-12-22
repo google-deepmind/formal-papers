@@ -72,6 +72,11 @@ witness on non-distinct requests, and the active-symbol digraph reduction for mu
   `InformationTheory.GenIndexCoding.isLoopless_activeDigraph`,
   `InformationTheory.GenIndexCoding.activeDigraph_isAcyclic_induce_isExpandingSeq`,
   `InformationTheory.GenIndexCoding.isCliqueCoverable_activeDigraph_exists_isGenCliqueCoverOn`
+
+## References
+
+* Dror Chawin, Ishay Haviv, *Improved Approximation Algorithms for Index Coding*,
+  arXiv:2408.08382 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -501,8 +506,8 @@ theorem genBlockIndexCodingCost_le_iff {H : GenIndexCoding n m} {t k : ℕ} :
     obtain ⟨enc, henc⟩ := Nat.sInf_mem hne
     let pad : (Fin (sInf {r : ℕ | ∃ enc : (Fin n → Fin t → Bool) → (Fin r → Bool),
           H.IsIndexEncoding enc}) → Bool) → (Fin k → Bool) :=
-      fun w i ↦ if hi : i.1 < sInf {r : ℕ | ∃ enc : (Fin n → Fin t → Bool) → (Fin r → Bool),
-        H.IsIndexEncoding enc} then w ⟨i.1, hi⟩ else false
+      fun w i ↦ if hi : i.val < sInf {r : ℕ | ∃ enc : (Fin n → Fin t → Bool) → (Fin r → Bool),
+        H.IsIndexEncoding enc} then w ⟨i.val, hi⟩ else false
     have hpad : Injective pad := by
       intro w₁ w₂ hw
       ext j
@@ -723,7 +728,7 @@ theorem IsExpandingSeq.mul_card_le_bitLength {H : GenIndexCoding n m} (hloop : H
     exact congrArg u (hs.injective_req_comp (Classical.choose_spec hex))
   have hinj : Injective (fun u : Fin k → α ↦ enc (msg u)) := by
     intro u₁ u₂ henc_eq
-    have hfwd : ∀ r : ℕ, ∀ a : Fin k, a.1 < r → u₁ a = u₂ a := by
+    have hfwd : ∀ r : ℕ, ∀ a : Fin k, a.val < r → u₁ a = u₂ a := by
       intro r
       induction r with
       | zero =>
@@ -738,8 +743,8 @@ theorem IsExpandingSeq.mul_card_le_bitLength {H : GenIndexCoding n m} (hloop : H
             rcases lt_trichotomy a b with hab | rfl | hba
             · exact absurd (hb ▸ hi) (hs a b hab).2
             · exact absurd (hb ▸ hi) (hloop (s a))
-            · have hb_lt : b.1 < r := by
-                have hba' : b.1 < a.1 := hba
+            · have hb_lt : b.val < r := by
+                have hba' : b.val < a.val := hba
                 omega
               rw [← hb, hmsg_req u₁ b, hmsg_req u₂ b]
               exact ih b hb_lt
@@ -898,10 +903,10 @@ theorem isIndexEncoding_ofDigraph_iff {D : Digraph (Fin n)} {α β : Type*}
   rw [isIndexEncoding_iff, Digraph.isIndexEncoding_iff]
   refine forall_congr' fun i ↦ ?_
   have hs : ((ofDigraph D).side i : Set (Fin n)) = D.sideInfo i := coe_side_ofDigraph D i
-  refine ⟨fun ⟨dec, hdec⟩ ↦ ⟨fun p ↦ dec (p.1, fun u ↦ p.2 ⟨u.1,
-      (Set.ext_iff.mp hs u.1).mp u.2⟩), fun x ↦ hdec x⟩,
-    fun ⟨dec, hdec⟩ ↦ ⟨fun p ↦ dec (p.1, fun u ↦ p.2 ⟨u.1,
-      (Set.ext_iff.mp hs u.1).mpr u.2⟩), fun x ↦ hdec x⟩⟩
+  refine ⟨fun ⟨dec, hdec⟩ ↦ ⟨fun p ↦ dec (p.1, fun u ↦ p.2 ⟨u.val,
+      (Set.ext_iff.mp hs u.val).mp u.property⟩), fun x ↦ hdec x⟩,
+    fun ⟨dec, hdec⟩ ↦ ⟨fun p ↦ dec (p.1, fun u ↦ p.2 ⟨u.val,
+      (Set.ext_iff.mp hs u.val).mpr u.property⟩), fun x ↦ hdec x⟩⟩
 
 /-- Finite-block costs coincide across `ofDigraph D` and `D`. -/
 @[simp] theorem genBlockIndexCodingCost_ofDigraph (D : Digraph (Fin n)) (t : ℕ) :
@@ -920,21 +925,21 @@ theorem isIndexEncoding_ofDigraph_iff {D : Digraph (Fin n)} {α β : Type*}
 representative receivers `rep : V → Fin m` (typically satisfying `H.req (rep u) = u.1`): an arc
 `u → v` exists whenever `v.1 ∈ H.side (rep u)`. -/
 def activeDigraph (H : GenIndexCoding n m) (V : Finset (Fin n)) (rep : V → Fin m) : Digraph V where
-  Adj u v := v.1 ∈ H.side (rep u)
+  Adj u v := v.val ∈ H.side (rep u)
 
 /-- Definitional unfolding of `GenIndexCoding.activeDigraph`. -/
 lemma activeDigraph_def (H : GenIndexCoding n m) (V : Finset (Fin n)) (rep : V → Fin m) :
-    H.activeDigraph V rep = ⟨fun u v ↦ v.1 ∈ H.side (rep u)⟩ := rfl
+    H.activeDigraph V rep = ⟨fun u v ↦ v.val ∈ H.side (rep u)⟩ := rfl
 
 /-- Adjacency characterization for `GenIndexCoding.activeDigraph`. -/
 @[simp, grind =] theorem activeDigraph_adj (H : GenIndexCoding n m) (V : Finset (Fin n))
     (rep : V → Fin m) (u v : V) :
-    (H.activeDigraph V rep).Adj u v ↔ v.1 ∈ H.side (rep u) := .rfl
+    (H.activeDigraph V rep).Adj u v ↔ v.val ∈ H.side (rep u) := .rfl
 
 /-- If `H` is loopless, then every active-symbol digraph `H.activeDigraph V rep` is loopless
 when `H.req (rep u) = u.1` for all `u ∈ V`. -/
 theorem isLoopless_activeDigraph {H : GenIndexCoding n m} (hloop : H.IsLoopless)
-    (V : Finset (Fin n)) (rep : V → Fin m) (hrep : ∀ u : V, H.req (rep u) = u.1) :
+    (V : Finset (Fin n)) (rep : V → Fin m) (hrep : ∀ u : V, H.req (rep u) = u.val) :
     (H.activeDigraph V rep).IsLoopless := by
   intro u hu
   rw [activeDigraph_adj, ← hrep u] at hu
@@ -944,12 +949,12 @@ theorem isLoopless_activeDigraph {H : GenIndexCoding n m} (hloop : H.IsLoopless)
 expanding sequence for `H` of length `S.card` (by reversing a topological ordering via `Fin.rev`).
 -/
 theorem activeDigraph_isAcyclic_induce_isExpandingSeq {H : GenIndexCoding n m}
-    (V : Finset (Fin n)) (rep : V → Fin m) (hrep : ∀ u : V, H.req (rep u) = u.1)
+    (V : Finset (Fin n)) (rep : V → Fin m) (hrep : ∀ u : V, H.req (rep u) = u.val)
     {S : Finset V} (hS : ((H.activeDigraph V rep).induce (S : Set V)).IsAcyclic) :
     ∃ s : Fin S.card → Fin m, H.IsExpandingSeq s := by
   obtain ⟨σ, hσ⟩ := Digraph.isAcyclic_iff_exists_equiv_fin.mp hS
   let σ' : (S : Set V) ≃ Fin S.card := σ.trans (finCongr (Fintype.card_coe S))
-  let s : Fin S.card → Fin m := fun a ↦ rep (σ'.symm a.rev).1
+  let s : Fin S.card → Fin m := fun a ↦ rep (σ'.symm a.rev).val
   refine ⟨s, fun a b hab ↦ ?_⟩
   let x : (S : Set V) := σ'.symm a.rev
   let y : (S : Set V) := σ'.symm b.rev
@@ -966,7 +971,7 @@ theorem activeDigraph_isAcyclic_induce_isExpandingSeq {H : GenIndexCoding n m}
     intro hmem
     simp only [s, hrep] at hmem
     have hadj : ((H.activeDigraph V rep).induce (S : Set V)).Adj x y :=
-      Digraph.induce_adj.mpr ((H.activeDigraph_adj V rep x.1 y.1).mpr hmem)
+      Digraph.induce_adj.mpr ((H.activeDigraph_adj V rep x.val y.val).mpr hmem)
     have hlt : σ x < σ y := hσ hadj
     have hlt' : a.rev < b.rev := by
       rw [Fin.lt_def] at hlt ⊢
@@ -977,7 +982,7 @@ theorem activeDigraph_isAcyclic_induce_isExpandingSeq {H : GenIndexCoding n m}
 /-- Any acyclic induced subdigraph `S : Finset V` of `H.activeDigraph V rep` has size at
 most `H.mes`. -/
 theorem activeDigraph_isAcyclic_induce_card_le_mes {H : GenIndexCoding n m}
-    (V : Finset (Fin n)) (rep : V → Fin m) (hrep : ∀ u : V, H.req (rep u) = u.1)
+    (V : Finset (Fin n)) (rep : V → Fin m) (hrep : ∀ u : V, H.req (rep u) = u.val)
     {S : Finset V} (hS : ((H.activeDigraph V rep).induce (S : Set V)).IsAcyclic) :
     S.card ≤ H.mes := by
   obtain ⟨_, hs⟩ := activeDigraph_isAcyclic_induce_isExpandingSeq V rep hrep hS
@@ -986,7 +991,7 @@ theorem activeDigraph_isAcyclic_induce_card_le_mes {H : GenIndexCoding n m}
 /-- Mapping a list of strict cliques covering `V` in `H.activeDigraph V rep` to `Fin n`
 yields a partial generalized clique cover for `Set.range rep` of the same length. -/
 theorem activeDigraph_cliqueList_isGenCliqueCoverOn {H : GenIndexCoding n m}
-    (V : Finset (Fin n)) (rep : V → Fin m) (hrep : ∀ u : V, H.req (rep u) = u.1)
+    (V : Finset (Fin n)) (rep : V → Fin m) (hrep : ∀ u : V, H.req (rep u) = u.val)
     (C₀ : List (Finset V))
     (hcl : ∀ K ∈ C₀, (H.activeDigraph V rep).toSimpleGraphStrict.IsClique (K : Set V))
     (hcov : ∀ u : V, ∃ K ∈ C₀, u ∈ K) :
@@ -1010,7 +1015,7 @@ theorem activeDigraph_cliqueList_isGenCliqueCoverOn {H : GenIndexCoding n m}
 /-- Any `k`-clique cover of `(H.activeDigraph V rep).toSimpleGraphStrict` projects to a
 partial generalized clique cover of length `k` on `Set.range rep`. -/
 theorem isCliqueCoverable_activeDigraph_exists_isGenCliqueCoverOn {H : GenIndexCoding n m}
-    (V : Finset (Fin n)) (rep : V → Fin m) (hrep : ∀ u : V, H.req (rep u) = u.1)
+    (V : Finset (Fin n)) (rep : V → Fin m) (hrep : ∀ u : V, H.req (rep u) = u.val)
     {k : ℕ}
     (hcov : PaperLib.SimpleGraph.IsCliqueCoverable (H.activeDigraph V rep).toSimpleGraphStrict k) :
     ∃ C : List (Finset (Fin n)), C.length = k ∧ H.IsGenCliqueCoverOn (Set.range rep) C := by

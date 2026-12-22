@@ -85,6 +85,11 @@ Lean axioms:
   `ProbabilityTheory.not_tendsto_binomial_tail_at_diagonal_witness`,
   `ProbabilityTheory.not_tendsto_integral_betaMeasure_not_integrableOn_witness`: concrete $n = 2$
   uniform evaluation and hypothesis-sharpness counterexamples.
+
+## References
+
+* Andrea Baiocchi, Asmad Razzaque, *Asymptotic analysis of sum-rate under SIC*, arXiv:2405.12937
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -594,7 +599,7 @@ theorem betaPDFReal_le_add_one_mul_exp {m k : ℕ} (hm : 1 ≤ m) (hk0 : 0 < k) 
         Real.log_inv, Real.log_inv]
       congr 1
       ring
-    rw [hbase, ← Real.exp_nat_mul]
+    rw [hbase, ← Real.exp_natCast_mul]
     congr 1
     ring
   have hkl : Real.exp (-((m : ℝ) * (p * Real.log (p / u) +

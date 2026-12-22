@@ -52,6 +52,12 @@ axioms.
   `Variational.tendstoMoscoForm_iff_tendstoSemigroupStrong`: full four-way Kuwae–Shioya
   equivalence combining Mosco convergence, strong resolvent convergence, and strong semigroup
   convergence.
+
+## References
+
+* Mario Ayala, Nicolas Dirr, Grigorios A. Pavliotis, Johannes Zimmer, *Reversibility, covariance
+  and coarse-graining for Langevin dynamics: On the choice of multiplicative noise*,
+  arXiv:2511.03347 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

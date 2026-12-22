@@ -1,6 +1,8 @@
 module
 
 public import PaperLib.Combinatorics.Words.BlockSubstitution
+public import PaperLib.Combinatorics.Words.Morphic
+public import PaperLib.Combinatorics.Words.NonErasingMorphism
 public import PaperLib.Combinatorics.Words.WeakSquareFree
 public import PaperLib.Computability.AutomaticSequence.UniformMorphism
 
@@ -46,6 +48,11 @@ morphism:
   `TauCeti.UniformMorphism.isSquarefreeInf_fixedPoint`.
 - `FreeMonoid.leechMorphism`, `FreeMonoid.isSquarefree_leechMorphism`,
   `FreeMonoid.isSquarefreeInf_fixedPoint_leechMorphism`.
+
+## References
+
+* Boris Zolotov, *Another Solution to the Thue Problem of Non-Repeating Words*, arXiv:1505.00019
+  (2015) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -60,41 +67,41 @@ variable {α : Type*}
 `(σ (ofList w)).toList`. -/
 @[expose]
 def wordMap (σ : Monoid.End (FreeMonoid α)) (w : List α) : List α :=
-  (σ (ofList w)).toList
+  (WordMorphism.ofEnd σ).expand w
 
 lemma wordMap_def (σ : Monoid.End (FreeMonoid α)) (w : List α) :
-    wordMap σ w = (σ (ofList w)).toList := rfl
+    wordMap σ w = (σ (ofList w)).toList :=
+  WordMorphism.expand_ofEnd σ w
 
 @[simp, grind =]
-lemma wordMap_nil (σ : Monoid.End (FreeMonoid α)) : wordMap σ [] = [] := by
-  simp [wordMap_def]
+lemma wordMap_nil (σ : Monoid.End (FreeMonoid α)) : wordMap σ [] = [] :=
+  WordMorphism.expand_nil _
 
-@[simp, grind =]
+@[grind =]
 lemma wordMap_singleton (σ : Monoid.End (FreeMonoid α)) (a : α) :
-    wordMap σ [a] = (σ (.of a)).toList := rfl
+    wordMap σ [a] = (σ (.of a)).toList :=
+  WordMorphism.expand_singleton _ _
 
 @[simp, grind =]
 lemma wordMap_cons (σ : Monoid.End (FreeMonoid α)) (a : α) (w : List α) :
-    wordMap σ (a :: w) = (σ (.of a)).toList ++ wordMap σ w := by
-  simp [wordMap_def, ofList_cons]
+    wordMap σ (a :: w) = (σ (.of a)).toList ++ wordMap σ w :=
+  WordMorphism.expand_cons _ _ _
 
 @[simp, grind =]
 lemma wordMap_append (σ : Monoid.End (FreeMonoid α)) (u v : List α) :
-    wordMap σ (u ++ v) = wordMap σ u ++ wordMap σ v := by
-  simp [wordMap_def, ofList_append]
+    wordMap σ (u ++ v) = wordMap σ u ++ wordMap σ v :=
+  WordMorphism.expand_append _ _ _
 
 /-- `wordMap σ w` equals `w.flatMap (fun a ↦ (σ (.of a)).toList)`. -/
 lemma wordMap_eq_flatMap (σ : Monoid.End (FreeMonoid α)) (w : List α) :
-    wordMap σ w = w.flatMap (fun a ↦ (σ (.of a)).toList) := by
-  induction w with
-  | nil => simp
-  | cons a u ih => simp [ih]
+    wordMap σ w = w.flatMap (fun a ↦ (σ (.of a)).toList) :=
+  rfl
 
 /-- A free-monoid endomorphism `σ` is `L`-uniform (`0 < L`) if every letter image has length
 `L`. -/
 @[expose]
 def IsUniformEnd (σ : Monoid.End (FreeMonoid α)) (L : ℕ) : Prop :=
-  0 < L ∧ ∀ a : α, (σ (.of a)).toList.length = L
+  FreeMonoid.IsUniformOf σ L
 
 lemma isUniformEnd_def (σ : Monoid.End (FreeMonoid α)) (L : ℕ) :
     IsUniformEnd σ L = (0 < L ∧ ∀ a : α, (σ (.of a)).toList.length = L) := rfl
@@ -105,10 +112,11 @@ lemma isUniformEnd_iff {σ : Monoid.End (FreeMonoid α)} {L : ℕ} :
 /-- `wordMap` under an `L`-uniform morphism multiplies word length by `L`. -/
 lemma length_wordMap_of_isUniformEnd {σ : Monoid.End (FreeMonoid α)} {L : ℕ}
     (hσ : IsUniformEnd σ L) (w : List α) : (wordMap σ w).length = L * w.length := by
+  have ha_len : ∀ a : α, (σ (.of a)).toList.length = L := hσ.2
   induction w with
   | nil => simp
   | cons a u ih =>
-    simp only [wordMap_cons, List.length_append, hσ.2 a, ih, List.length_cons]
+    simp only [wordMap_cons, List.length_append, ha_len a, ih, List.length_cons]
     ring
 
 /-- A morphism `σ` is squarefree if `wordMap σ w` is squarefree whenever `w` is squarefree. -/
@@ -208,10 +216,10 @@ theorem isProlongableAt_iff_exists_isInfiniteFixedPoint_and_unbounded
       (∃ z : ℕ → α, IsInfiniteFixedPoint σ z ∧ z 0 = a) ∧
         (∀ N : ℕ, ∃ n : ℕ, N ≤ ((σ ^ n) (.of a)).toList.length) := by
   refine ⟨fun h ↦ ⟨⟨morphicFixedPoint σ a h, isInfiniteFixedPoint_morphicFixedPoint σ a h,
-    morphicFixedPoint_zero σ a h⟩, h.2⟩, ?_⟩
+    morphicFixedPoint_zero σ a h⟩, (isProlongableAt_iff.mp h).2⟩, ?_⟩
   rintro ⟨⟨z, hz, hz0⟩, hunb⟩
-  refine ⟨?_, hunb⟩
-  have h1 := hz.1 1
+  refine isProlongableAt_iff.2 ⟨?_, hunb⟩
+  have h1 := (isInfiniteFixedPoint_iff.mp hz).1 1
   rw [List.range_one, List.flatMap_singleton, hz0] at h1
   obtain ⟨n, hn⟩ := hunb 2
   have hpos : 0 < (σ (.of a)).toList.length := by
@@ -252,28 +260,25 @@ variable {L : ℕ} {α : Type*}
 /-- View a `L`-uniform morphism `φ` as a free-monoid endomorphism `Monoid.End (FreeMonoid α)`. -/
 @[expose]
 def toEnd (φ : UniformMorphism L α) : Monoid.End (FreeMonoid α) :=
-  FreeMonoid.lift fun a ↦ FreeMonoid.ofList (φ.wordBlock a)
+  (WordMorphism.ofUniformMorphism φ).toEnd
 
 lemma toEnd_def (φ : UniformMorphism L α) :
     φ.toEnd = FreeMonoid.lift fun a ↦ FreeMonoid.ofList (φ.wordBlock a) := rfl
 
 @[simp, grind =]
 lemma toEnd_of (φ : UniformMorphism L α) (a : α) :
-    φ.toEnd (.of a) = FreeMonoid.ofList (φ.wordBlock a) := by
-  change (FreeMonoid.lift fun x ↦ FreeMonoid.ofList (φ.wordBlock x)) (.of a) = _
-  rw [FreeMonoid.lift_eval_of]
+    φ.toEnd (.of a) = FreeMonoid.ofList (φ.wordBlock a) :=
+  WordMorphism.toEnd_of _ a
 
 @[simp, grind =]
 lemma wordMap_toEnd (φ : UniformMorphism L α) (w : List α) :
     FreeMonoid.wordMap φ.toEnd w = φ.expandWord w := by
-  induction w with
-  | nil => simp
-  | cons a u ih => simp [ih]
+  rw [FreeMonoid.wordMap, toEnd, WordMorphism.ofEnd_toEnd, WordMorphism.expand_ofUniformMorphism]
 
 /-- For `0 < L`, `φ.toEnd` is `L`-uniform. -/
 lemma isUniformEnd_toEnd (φ : UniformMorphism L α) (hL : 0 < L) :
     FreeMonoid.IsUniformEnd φ.toEnd L :=
-  ⟨hL, fun a ↦ by simp⟩
+  ⟨hL, fun a ↦ by change (φ.toEnd (.of a)).toList.length = L; simp⟩
 
 /-- A `L`-uniform morphism `φ` is squarefree if `φ.expandWord w` is squarefree whenever `w` is
 squarefree. -/
@@ -382,38 +387,18 @@ lemma isThue_def [NeZero L] (φ : UniformMorphism L α) :
 lemma isThue_iff [NeZero L] {φ : UniformMorphism L α} :
     φ.IsThue ↔ 2 ≤ L ∧ φ.IsCubefree ∧ φ.IsOverlapFree ∧ ∃ a : α, φ.IsProlongable a := Iff.rfl
 
-private lemma toList_pow_toEnd (φ : UniformMorphism L α) (m : ℕ) (a : α) :
-    ((φ.toEnd ^ m) (.of a)).toList = φ.iterWord a m := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [pow_succ', Monoid.End.coe_mul, Function.comp_apply,
-      ← FreeMonoid.ofList_toList ((φ.toEnd ^ m) (.of a)), ih]
-    change FreeMonoid.wordMap φ.toEnd (φ.iterWord a m) = _
-    rw [wordMap_toEnd, iterWord_succ]
-
 /-- For `2 ≤ L`, prolongability of `φ.toEnd` at `a` coincides with `φ.IsProlongable a`. -/
 lemma isProlongableAt_toEnd_iff (φ : UniformMorphism L α) [NeZero L] (hL : 2 ≤ L) (a : α) :
     FreeMonoid.IsProlongableAt φ.toEnd a ↔ φ.IsProlongable a := by
-  rw [FreeMonoid.isProlongableAt_iff, toEnd_of, FreeMonoid.toList_ofList, isProlongable_iff]
-  constructor
-  · rintro ⟨⟨t, ht⟩, _⟩
-    have h0 := congrArg (·[0]?) ht
-    rw [List.singleton_append, List.getElem?_cons_zero,
-      List.getElem?_eq_getElem (by simp; omega), getElem_wordBlock, Option.some.injEq] at h0
-    exact h0.symm
-  · intro ha
-    refine ⟨⟨(φ.wordBlock a).drop 1, ?_⟩, fun N ↦ ⟨N, ?_⟩⟩
-    · conv_rhs => rw [← List.take_append_drop 1 (φ.wordBlock a)]
-      have hlen : ((φ.wordBlock a).take 1).length = 1 := by
-        rw [List.length_take, length_wordBlock, Nat.min_eq_left (by omega)]
-      have h1 : (φ.wordBlock a).take 1 = [a] := by
-        refine List.ext_getElem (by rw [hlen, List.length_singleton]) fun i hi _ ↦ ?_
-        obtain rfl : i = 0 := by omega
-        simp [ha]
-      rw [h1]
-    · rw [toList_pow_toEnd, length_iterWord]
-      exact (Nat.lt_pow_self (by omega : 1 < L)).le
+  refine ⟨fun h ↦ ?_, fun h ↦ by
+    simpa only [FreeMonoid.IsProlongableAt, toEnd, WordMorphism.ofEnd_toEnd] using
+      WordMorphism.isProlongable_ofUniformMorphism hL h⟩
+  obtain ⟨⟨t, ht⟩, _⟩ := FreeMonoid.isProlongableAt_iff.mp h
+  rw [toEnd_of, FreeMonoid.toList_ofList] at ht
+  have h0 := congrArg (·[0]?) ht
+  rw [List.singleton_append, List.getElem?_cons_zero,
+    List.getElem?_eq_getElem (by simp; omega), getElem_wordBlock, Option.some.injEq] at h0
+  exact (isProlongable_iff φ a).mpr h0.symm
 
 /-- For every positive rank `L`, `φ.IsThue ↔ FreeMonoid.IsThueMorphism φ.toEnd`. -/
 lemma isThue_iff_toEnd (φ : UniformMorphism L α) [NeZero L] :
@@ -424,8 +409,9 @@ lemma isThue_iff_toEnd (φ : UniformMorphism L α) [NeZero L] :
   · have hL1 : L = 1 := by have := NeZero.pos L; omega
     subst hL1
     refine ⟨fun h ↦ absurd h.1 hL, fun ⟨_, _, a, ha⟩ ↦ ?_⟩
-    obtain ⟨n, hn⟩ := ha.2 2
-    rw [toList_pow_toEnd, length_iterWord, one_pow] at hn
+    obtain ⟨n, hn⟩ := ha.2 1
+    rw [toEnd, WordMorphism.ofEnd_toEnd, WordMorphism.iterWord_ofUniformMorphism,
+      length_iterWord, one_pow] at hn
     omega
 
 end Bridges
@@ -503,8 +489,8 @@ private lemma slice_eq_two_blocks_drop_take (φ : UniformMorphism L α) (w : Lis
 private lemma wordBlock_injective_of_syncPref (φ : UniformMorphism L α) {S₁ : ℕ}
     (hS₁_pos : 1 ≤ S₁) (hS₁_le : S₁ ≤ L)
     (hSyncPref : ∀ a b c : α, ∀ off : Fin L,
-      ((φ.wordBlock a ++ φ.wordBlock b).drop off.1).take S₁ = (φ.wordBlock c).take S₁ →
-        off.1 = 0 ∧ a = c) :
+      ((φ.wordBlock a ++ φ.wordBlock b).drop off.val).take S₁ = (φ.wordBlock c).take S₁ →
+        off.val = 0 ∧ a = c) :
     Function.Injective φ.wordBlock := by
   intro a c hac
   have hL_pos : 0 < L := lt_of_lt_of_le hS₁_pos hS₁_le
@@ -516,12 +502,12 @@ private lemma dvd_step_of_sync {φ : UniformMorphism L α} {S₁ S₂ : ℕ}
     (hS₁_pos : 1 ≤ S₁) (hS₁_le : S₁ ≤ L) (hS₂_pos : 1 ≤ S₂) (hS₂_le : S₂ ≤ L)
     (hSum : S₁ + S₂ ≤ L + 2)
     (hSyncPref : ∀ a b c : α, ∀ off : Fin L,
-      ((φ.wordBlock a ++ φ.wordBlock b).drop off.1).take S₁ = (φ.wordBlock c).take S₁ →
-        off.1 = 0 ∧ a = c)
+      ((φ.wordBlock a ++ φ.wordBlock b).drop off.val).take S₁ = (φ.wordBlock c).take S₁ →
+        off.val = 0 ∧ a = c)
     (hSyncSuf : ∀ a b c : α, ∀ off : Fin L,
-      ((φ.wordBlock a ++ φ.wordBlock b).drop (off.1 + 1)).take S₂ =
+      ((φ.wordBlock a ++ φ.wordBlock b).drop (off.val + 1)).take S₂ =
         (φ.wordBlock c).drop (L - S₂) →
-        off.1 + 1 = L - S₂ ∧ a = c)
+        off.val + 1 = L - S₂ ∧ a = c)
     {w : List α} {i l : ℕ} (hl_big : L + 1 ≤ l) (hbound : i + 2 * l ≤ L * w.length)
     (heq : ((φ.expandWord w).drop i).take l = ((φ.expandWord w).drop (i + l)).take l) :
     L ∣ l := by
@@ -661,15 +647,15 @@ theorem isSquarefree_of_synchronizing (φ : UniformMorphism L α)
     (hL : 2 ≤ L) {S₁ S₂ : ℕ} (hS₁_pos : 1 ≤ S₁) (hS₁_le : S₁ ≤ L)
     (hS₂_pos : 1 ≤ S₂) (hS₂_le : S₂ ≤ L) (hSum : S₁ + S₂ ≤ L + 2)
     (hSyncPref : ∀ a b c : α, ∀ off : Fin L,
-      ((φ.wordBlock a ++ φ.wordBlock b).drop off.1).take S₁ = (φ.wordBlock c).take S₁ →
-        off.1 = 0 ∧ a = c)
+      ((φ.wordBlock a ++ φ.wordBlock b).drop off.val).take S₁ = (φ.wordBlock c).take S₁ →
+        off.val = 0 ∧ a = c)
     (hSyncSuf : ∀ a b c : α, ∀ off : Fin L,
-      ((φ.wordBlock a ++ φ.wordBlock b).drop (off.1 + 1)).take S₂ =
+      ((φ.wordBlock a ++ φ.wordBlock b).drop (off.val + 1)).take S₂ =
         (φ.wordBlock c).drop (L - S₂) →
-        off.1 + 1 = L - S₂ ∧ a = c)
-    (hSep : ∀ a b c : α, a ≠ b → b ≠ c → ∀ r : Fin L, 0 < r.1 →
-      ¬ ((φ.wordBlock a).drop r.1 = (φ.wordBlock b).drop r.1 ∧
-          (φ.wordBlock b).take r.1 = (φ.wordBlock c).take r.1))
+        off.val + 1 = L - S₂ ∧ a = c)
+    (hSep : ∀ a b c : α, a ≠ b → b ≠ c → ∀ r : Fin L, 0 < r.val →
+      ¬ ((φ.wordBlock a).drop r.val = (φ.wordBlock b).drop r.val ∧
+          (φ.wordBlock b).take r.val = (φ.wordBlock c).take r.val))
     (hSF3 : ∀ u : List α, u.length ≤ 3 → u.IsSquarefreeWord → (φ.expandWord u).IsSquarefreeWord) :
     φ.IsSquarefree := by
   intro w hw
@@ -903,11 +889,11 @@ private abbrev leechBlock (a : Fin 3) : List (Fin 3) :=
 - `2 ↦ 2010210120102` -/
 @[expose]
 def leechMorphism : TauCeti.UniformMorphism 13 (Fin 3) where
-  block a d := ([0, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 1, 0] : List (Fin 3))[d.1] + a
+  block a d := ([0, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 1, 0] : List (Fin 3))[d.val] + a
 
 lemma leechMorphism_def :
     leechMorphism =
-      ⟨fun a d ↦ ([0, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 1, 0] : List (Fin 3))[d.1] + a⟩ :=
+      ⟨fun a d ↦ ([0, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 1, 0] : List (Fin 3))[d.val] + a⟩ :=
   rfl
 
 /-- Explicit single-letter block formula for `leechMorphism`. -/
@@ -925,42 +911,42 @@ lemma isProlongable_leechMorphism : leechMorphism.IsProlongable 0 := by
 
 private lemma leech_sync_pref_aux :
     ∀ a b c : Fin 3, ∀ off : Fin 13,
-      ((leechBlock a ++ leechBlock b).drop off.1).take 7 = (leechBlock c).take 7 →
-        off.1 = 0 ∧ a = c := by
+      ((leechBlock a ++ leechBlock b).drop off.val).take 7 = (leechBlock c).take 7 →
+        off.val = 0 ∧ a = c := by
   decide
 
 private lemma leech_sync_pref :
     ∀ a b c : Fin 3, ∀ off : Fin 13,
-      ((leechMorphism.wordBlock a ++ leechMorphism.wordBlock b).drop off.1).take 7 =
-        (leechMorphism.wordBlock c).take 7 → off.1 = 0 ∧ a = c := by
+      ((leechMorphism.wordBlock a ++ leechMorphism.wordBlock b).drop off.val).take 7 =
+        (leechMorphism.wordBlock c).take 7 → off.val = 0 ∧ a = c := by
   intro a b c off
   rw [wordBlock_leechMorphism a, wordBlock_leechMorphism b, wordBlock_leechMorphism c]
   exact leech_sync_pref_aux a b c off
 
 private lemma leech_sync_suf_aux :
     ∀ a b c : Fin 3, ∀ off : Fin 13,
-      ((leechBlock a ++ leechBlock b).drop (off.1 + 1)).take 7 =
-        (leechBlock c).drop (13 - 7) → off.1 + 1 = 13 - 7 ∧ a = c := by
+      ((leechBlock a ++ leechBlock b).drop (off.val + 1)).take 7 =
+        (leechBlock c).drop (13 - 7) → off.val + 1 = 13 - 7 ∧ a = c := by
   decide
 
 private lemma leech_sync_suf :
     ∀ a b c : Fin 3, ∀ off : Fin 13,
-      ((leechMorphism.wordBlock a ++ leechMorphism.wordBlock b).drop (off.1 + 1)).take 7 =
-        (leechMorphism.wordBlock c).drop (13 - 7) → off.1 + 1 = 13 - 7 ∧ a = c := by
+      ((leechMorphism.wordBlock a ++ leechMorphism.wordBlock b).drop (off.val + 1)).take 7 =
+        (leechMorphism.wordBlock c).drop (13 - 7) → off.val + 1 = 13 - 7 ∧ a = c := by
   intro a b c off
   rw [wordBlock_leechMorphism a, wordBlock_leechMorphism b, wordBlock_leechMorphism c]
   exact leech_sync_suf_aux a b c off
 
 private lemma leech_sep_aux :
-    ∀ a b c : Fin 3, a ≠ b → b ≠ c → ∀ r : Fin 13, 0 < r.1 →
-      ¬ ((leechBlock a).drop r.1 = (leechBlock b).drop r.1 ∧
-          (leechBlock b).take r.1 = (leechBlock c).take r.1) := by
+    ∀ a b c : Fin 3, a ≠ b → b ≠ c → ∀ r : Fin 13, 0 < r.val →
+      ¬ ((leechBlock a).drop r.val = (leechBlock b).drop r.val ∧
+          (leechBlock b).take r.val = (leechBlock c).take r.val) := by
   decide
 
 private lemma leech_sep :
-    ∀ a b c : Fin 3, a ≠ b → b ≠ c → ∀ r : Fin 13, 0 < r.1 →
-      ¬ ((leechMorphism.wordBlock a).drop r.1 = (leechMorphism.wordBlock b).drop r.1 ∧
-          (leechMorphism.wordBlock b).take r.1 = (leechMorphism.wordBlock c).take r.1) := by
+    ∀ a b c : Fin 3, a ≠ b → b ≠ c → ∀ r : Fin 13, 0 < r.val →
+      ¬ ((leechMorphism.wordBlock a).drop r.val = (leechMorphism.wordBlock b).drop r.val ∧
+          (leechMorphism.wordBlock b).take r.val = (leechMorphism.wordBlock c).take r.val) := by
   intro a b c hab hbc r hr
   rw [wordBlock_leechMorphism a, wordBlock_leechMorphism b, wordBlock_leechMorphism c]
   exact leech_sep_aux a b c hab hbc r hr

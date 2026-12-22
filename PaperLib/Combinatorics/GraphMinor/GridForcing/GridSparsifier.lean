@@ -519,7 +519,7 @@ private lemma exists_rademacher_good_projection {α : Type*} [Fintype α]
       linarith
     linarith
   have hdiff : (G \ Ball).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hempty
     have hsub : G ⊆ Ball := Finset.sdiff_eq_empty_iff_subset.mp hempty
     have hle : (#G : ℝ) ≤ (#Ball : ℝ) := by exact_mod_cast Finset.card_le_card hsub
@@ -732,7 +732,7 @@ private lemma cutMatching_step [Fintype V] [DecidableEq V] {G : SimpleGraph V}
       (∑ u, ∑ v, (P' u v - 1 / n) ^ 2 ≤
         (1 - 1 / (64 * (L : ℝ))) * ∑ u, ∑ v, (P u v - 1 / n) ^ 2) ∧
       (∀ [DecidableRel Hstep.Adj] (X : Finset V),
-        let S : Finset {v : V // v ∈ T} := Finset.univ.filter fun u ↦ u.1 ∈ X
+        let S : Finset {v : V // v ∈ T} := Finset.univ.filter fun u ↦ u.val ∈ X
         ∑ u ∈ S, ∑ v ∈ Sᶜ, P' u v ≤
           (∑ u ∈ S, ∑ v ∈ Sᶜ, P u v) + (#(edgeCut Hstep X) : ℝ) / 2) := by
   classical
@@ -770,7 +770,7 @@ private lemma cutMatching_step [Fintype V] [DecidableEq V] {G : SimpleGraph V}
         have h1 : (2 : ℝ) ^ (8 * L) ≤ (Real.exp 1) ^ (8 * L) :=
           pow_le_pow_left₀ (by norm_num) h2_le_e (8 * L)
         have h2 : (Real.exp 1) ^ (8 * L) = Real.exp (s ^ 2 / 2) := by
-          rw [← Real.exp_nat_mul, hs_sq]
+          rw [← Real.exp_natCast_mul, hs_sq]
           congr 1; push_cast; ring
         exact h1.trans_eq h2
       have hpow_big : 16 * (2 * ((2 : ℝ) ^ L) ^ 2) ≤ (2 : ℝ) ^ (8 * L) := by
@@ -803,9 +803,9 @@ private lemma cutMatching_step [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     let A : Finset V := A'.image Subtype.val
     let B : Finset V := B'.image Subtype.val
     have hAsub : A ⊆ T := fun x hx ↦ by
-      rcases Finset.mem_image.mp hx with ⟨u, -, rfl⟩; exact u.2
+      rcases Finset.mem_image.mp hx with ⟨u, -, rfl⟩; exact u.property
     have hBsub : B ⊆ T := fun x hx ↦ by
-      rcases Finset.mem_image.mp hx with ⟨u, -, rfl⟩; exact u.2
+      rcases Finset.mem_image.mp hx with ⟨u, -, rfl⟩; exact u.property
     have hAcard : #A = k := by
       rw [Finset.card_image_of_injective _ Subtype.val_injective, hA'card]
     have hBcard : #B = k := by
@@ -997,8 +997,8 @@ private lemma cutMatching_step [Fintype V] [DecidableEq V] {G : SimpleGraph V}
               ∃ e ∈ (W i).edges, e ∈ edgeCut Hstep X := by
           have huS : u ∈ S := (Finset.mem_filter.mp hu).1
           have hσuS : σ u ∉ S := (Finset.mem_filter.mp hu).2
-          have huX : u.1 ∈ X := (Finset.mem_filter.mp huS).2
-          have hσuX : (σ u).1 ∉ X := fun h ↦ hσuS (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
+          have huX : u.val ∈ X := (Finset.mem_filter.mp huS).2
+          have hσuX : (σ u).val ∉ X := fun h ↦ hσuS (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
           have huAB : u ∈ A' ∪ B' := hAB'union.symm ▸ Finset.mem_univ u
           rcases Finset.mem_union.mp huAB with huA | huB
           · rw [← himgA', Finset.mem_image] at huA
@@ -1096,7 +1096,7 @@ theorem exists_sparsifier_of_isExternallyConnected [Finite V] {G : SimpleGraph V
       (∀ [DecidableRel Ht.Adj] (x : V), #(Ht.neighborFinset x) ≤ 2 * t) ∧
       (∑ u, ∑ v, (P u v - 1 / n) ^ 2 ≤ (1 - 1 / (64 * (L : ℝ))) ^ t * n) ∧
       (∀ [DecidableRel Ht.Adj] (X : Finset V),
-        let S : Finset α := Finset.univ.filter fun u ↦ u.1 ∈ X
+        let S : Finset α := Finset.univ.filter fun u ↦ u.val ∈ X
         ∑ u ∈ S, ∑ v ∈ Sᶜ, P u v ≤ ((t : ℝ) / 2) * (#(edgeCut Ht X) : ℝ)) := by
     intro t
     induction t with
@@ -1185,7 +1185,7 @@ theorem exists_sparsifier_of_isExternallyConnected [Finite V] {G : SimpleGraph V
     have hpow : (1 - 1 / (64 * (L : ℝ))) ^ r ≤ Real.exp (-(4 * (L : ℝ))) := by
       calc (1 - 1 / (64 * (L : ℝ))) ^ r
           ≤ (Real.exp (-(1 / (64 * (L : ℝ))))) ^ r := pow_le_pow_left₀ hfac_nn h1 r
-        _ = Real.exp ((r : ℝ) * -(1 / (64 * (L : ℝ)))) := (Real.exp_nat_mul _ _).symm
+        _ = Real.exp ((r : ℝ) * -(1 / (64 * (L : ℝ)))) := (Real.exp_natCast_mul _ _).symm
         _ = Real.exp (-(4 * (L : ℝ))) := by
             congr 1; simp only [r, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
             field_simp [hL_pos.ne']; ring
@@ -1193,7 +1193,7 @@ theorem exists_sparsifier_of_isExternallyConnected [Finite V] {G : SimpleGraph V
     have hexp_ge : (2 : ℝ) ^ (4 * L) ≤ Real.exp (4 * (L : ℝ)) := by
       calc (2 : ℝ) ^ (4 * L) ≤ (Real.exp 1) ^ (4 * L) :=
             pow_le_pow_left₀ (by norm_num) h2_le_e (4 * L)
-        _ = Real.exp (4 * (L : ℝ)) := by rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+        _ = Real.exp (4 * (L : ℝ)) := by rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
     have hlog : 4 * k < 2 ^ (Nat.log 2 (4 * k) + 1) :=
       Nat.lt_pow_succ_log_self (by norm_num) (4 * k)
     have hn_lt : n < (2 : ℝ) ^ L := by
@@ -1249,20 +1249,20 @@ theorem exists_sparsifier_of_isExternallyConnected [Finite V] {G : SimpleGraph V
   · intro instF instD instR X
     obtain rfl : instF = instF₀ := Subsingleton.elim _ _
     obtain rfl : instD = instD₀ := Subsingleton.elim _ _
-    let S : Finset α := Finset.univ.filter fun u ↦ u.1 ∈ X
+    let S : Finset α := Finset.univ.filter fun u ↦ u.val ∈ X
     have hScard : #S = #(T ∩ X) := by
-      refine Finset.card_bij (fun u _ ↦ u.1) ?_ ?_ ?_
-      · intro u hu; exact Finset.mem_inter.mpr ⟨u.2, (Finset.mem_filter.mp hu).2⟩
+      refine Finset.card_bij (fun u _ ↦ u.val) ?_ ?_ ?_
+      · intro u hu; exact Finset.mem_inter.mpr ⟨u.property, (Finset.mem_filter.mp hu).2⟩
       · intro u₁ _ u₂ _ h; exact Subtype.ext h
       · intro v hv
         rcases Finset.mem_inter.mp hv with ⟨hvT, hvX⟩
         exact ⟨⟨v, hvT⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvX⟩, rfl⟩
     have hSccard : #Sᶜ = #(T \ X) := by
-      refine Finset.card_bij (fun u _ ↦ u.1) ?_ ?_ ?_
+      refine Finset.card_bij (fun u _ ↦ u.val) ?_ ?_ ?_
       · intro u hu
         have huS : u ∉ S := Finset.mem_compl.mp hu
         exact Finset.mem_sdiff.mpr
-          ⟨u.2, fun hvX ↦ huS (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvX⟩)⟩
+          ⟨u.property, fun hvX ↦ huS (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvX⟩)⟩
       · intro u₁ _ u₂ _ h; exact Subtype.ext h
       · intro v hv
         rcases Finset.mem_sdiff.mp hv with ⟨hvT, hvX⟩
@@ -1359,7 +1359,8 @@ theorem exists_connected_sparsifier_of_lt_treewidth [Finite V] {G : SimpleGraph 
     have := Finset.card_pos.mpr ⟨v, hvmem⟩
     omega
   let H₀ : SimpleGraph C := H.induce C
-  let T₀ : Finset C := T.attach.map ⟨fun (x : {v // v ∈ T}) ↦ (⟨x.1, hT_sub_C x.1 x.2⟩ : C),
+  let T₀ : Finset C :=
+      T.attach.map ⟨fun (x : {v // v ∈ T}) ↦ (⟨x.val, hT_sub_C x.val x.property⟩ : C),
     fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : C → V) h)⟩
   have hT₀card : #T₀ = 2 * k := by simp [T₀, hTcard]
   have hH₀conn : H₀.Connected := by
@@ -1376,22 +1377,22 @@ theorem exists_connected_sparsifier_of_lt_treewidth [Finite V] {G : SimpleGraph 
     exact ConnectedComponent.sound (w.takeUntil x hx).reachable.symm
   refine ⟨C, H₀, T₀, fun _ _ h ↦ hHG h, hH₀conn, hT₀card, ?_, ?_⟩
   · intro x
-    have hsub : Subtype.val '' H₀.neighborSet x ⊆ H.neighborSet x.1 := by
+    have hsub : Subtype.val '' H₀.neighborSet x ⊆ H.neighborSet x.val := by
       rintro y ⟨⟨z, hz⟩, hzx, rfl⟩; exact hzx
     calc (H₀.neighborSet x).ncard
         = (Subtype.val '' H₀.neighborSet x).ncard :=
           (Set.ncard_image_of_injective _ Subtype.val_injective).symm
-      _ ≤ (H.neighborSet x.1).ncard := Set.ncard_le_ncard hsub (Set.toFinite _)
-      _ ≤ 512 * (Nat.log 2 (4 * k) + 3) ^ 2 := hHdeg x.1
+      _ ≤ (H.neighborSet x.val).ncard := Set.ncard_le_ncard hsub (Set.toFinite _)
+      _ ≤ 512 * (Nat.log 2 (4 * k) + 3) ^ 2 := hHdeg x.val
   · intro instF instD instR X
     let Xv : Finset V := X.image Subtype.val
     have h1 : #(T₀ ∩ X) = #(T ∩ Xv) := by
-      refine Finset.card_bij (fun x _ ↦ x.1) ?_ ?_ ?_
+      refine Finset.card_bij (fun x _ ↦ x.val) ?_ ?_ ?_
       · intro x hx
         rcases Finset.mem_inter.mp hx with ⟨hxT₀, hxX⟩
         simp only [T₀, Finset.mem_map, Finset.mem_attach, true_and] at hxT₀
         obtain ⟨⟨y, hyT⟩, hyx⟩ := hxT₀
-        have : x.1 = y := congrArg Subtype.val hyx.symm
+        have : x.val = y := congrArg Subtype.val hyx.symm
         exact Finset.mem_inter.mpr ⟨this ▸ hyT, Finset.mem_image.mpr ⟨x, hxX, rfl⟩⟩
       · intro _ _ _ _ h; exact Subtype.ext h
       · intro v hv
@@ -1399,14 +1400,14 @@ theorem exists_connected_sparsifier_of_lt_treewidth [Finite V] {G : SimpleGraph 
         rcases Finset.mem_image.mp hvXv with ⟨x, hxX, rfl⟩
         refine ⟨x, Finset.mem_inter.mpr ⟨?_, hxX⟩, rfl⟩
         simp only [T₀, Finset.mem_map, Finset.mem_attach, true_and]
-        exact ⟨⟨x.1, hvT⟩, Subtype.ext rfl⟩
+        exact ⟨⟨x.val, hvT⟩, Subtype.ext rfl⟩
     have h2 : #(T₀ \ X) = #(T \ Xv) := by
-      refine Finset.card_bij (fun x _ ↦ x.1) ?_ ?_ ?_
+      refine Finset.card_bij (fun x _ ↦ x.val) ?_ ?_ ?_
       · intro x hx
         rcases Finset.mem_sdiff.mp hx with ⟨hxT₀, hxX⟩
         simp only [T₀, Finset.mem_map, Finset.mem_attach, true_and] at hxT₀
         obtain ⟨⟨y, hyT⟩, hyx⟩ := hxT₀
-        have : x.1 = y := congrArg Subtype.val hyx.symm
+        have : x.val = y := congrArg Subtype.val hyx.symm
         refine Finset.mem_sdiff.mpr ⟨this ▸ hyT, fun hmem ↦ ?_⟩
         rcases Finset.mem_image.mp hmem with ⟨z, hzX, hzx⟩
         exact hxX ((Subtype.ext hzx) ▸ hzX)
@@ -1425,7 +1426,7 @@ theorem exists_connected_sparsifier_of_lt_treewidth [Finite V] {G : SimpleGraph 
       rcases he.2 with ⟨hu, hv⟩ | ⟨hv, hu⟩
       · rcases Finset.mem_image.mp hu with ⟨u', hu'X, rfl⟩
         have hvC : v ∈ C := by
-          have huC : u'.1 ∈ C := u'.2
+          have huC : u'.val ∈ C := u'.property
           rw [ConnectedComponent.mem_supp_iff] at huC ⊢
           exact (ConnectedComponent.sound he.1.symm.reachable).trans huC
         let v' : C := ⟨v, hvC⟩
@@ -1433,7 +1434,7 @@ theorem exists_connected_sparsifier_of_lt_treewidth [Finite V] {G : SimpleGraph 
         exact ⟨s(u', v'), mem_edgeCut.mpr ⟨he.1, Or.inl ⟨hu'X, hv'X⟩⟩, rfl⟩
       · rcases Finset.mem_image.mp hv with ⟨v', hv'X, rfl⟩
         have huC : u ∈ C := by
-          have hvC : v'.1 ∈ C := v'.2
+          have hvC : v'.val ∈ C := v'.property
           rw [ConnectedComponent.mem_supp_iff] at hvC ⊢
           exact (ConnectedComponent.sound he.1.reachable).trans hvC
         let u' : C := ⟨u, huC⟩

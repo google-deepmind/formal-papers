@@ -1,9 +1,9 @@
 module
 
-public import CslibFrontier.Foundations.Analysis.MarkovBrothersInequality
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.Arcosh
@@ -27,8 +27,14 @@ amplification for real algebraic polynomials (`Polynomial.szego_bernstein_Icc`,
 - `szego_bernstein_Icc`, `sqrt_one_sub_sq_mul_abs_eval_derivative_le`, `szego_bernstein_interval`,
   `sqrt_mul_abs_eval_derivative_le_interval`
 - `eval_one_iterate_derivative_T`, `abs_eval_iterate_derivative_le_exterior`
-- `abs_eval_derivative_le_T_collar`, `sSup_abs_eval_derivative_le_sq_mul_sSup`,
-  `sSup_abs_eval_derivative_eq_sq_mul_iff`, `abs_eval_le_T_subinterval_of_mem_Icc`
+- `abs_eval_derivative_le_T_collar`, `abs_eval_derivative_le_sq_mul`,
+  `sSup_abs_eval_derivative_le_sq_mul_sSup`, `sSup_abs_eval_derivative_eq_sq_mul_iff`,
+  `abs_eval_le_T_subinterval_of_mem_Icc`
+
+## References
+
+* Jessica Taylor, *Dice enterprises and polynomial approximation: uniform query tails*,
+  arXiv:2610.38964 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -267,7 +273,7 @@ private lemma unitCircleLift_props {p : ℝ[X]} {n : ℕ} (hdeg : ∀ k > n, p.c
         ∑ k ∈ Finset.range (n + 1), (p.coeff k : ℂ) * (Complex.cos w) ^ k := by
       rw [eval_eq_sum_range' (Nat.lt_succ_of_le hle)]; simp
     rw [hp_sum, show exp ((n : ℂ) * w * I) = ζ ^ n by
-      rw [← Complex.exp_nat_mul]; ring_nf, Finset.mul_sum]
+      rw [← Complex.exp_natCast_mul]; ring_nf, Finset.mul_sum]
     simp only [unitCircleLift, eval_finsetSum, eval_mul, eval_pow, eval_C, eval_add, eval_X,
       eval_one, hcos_ζ]
     refine Finset.sum_congr rfl fun k hk ↦ ?_
@@ -780,6 +786,28 @@ theorem abs_eval_derivative_lt_sq_mul_of_mem_Ioo {p : ℝ[X]} {n : ℕ} (hn : 2 
         simpa using congrArg abs (eval_iterate_derivative_comp_neg_X p 1 (-x))
       exact (hr ▸ hcol).trans_lt
         (mul_lt_mul_of_pos_right (collar_eval_derivative_T_lt_sq hn hnx) hM)
+
+/-- **A. A. Markov's inequality on $[-1, 1]$**: if $p$ has degree at most $n$ and $|p| \le M$ on
+$[-1, 1]$, then $|p'(x)| \le n^2 M$ for all $x \in [-1, 1]$. -/
+theorem abs_eval_derivative_le_sq_mul {n : ℕ} {p : ℝ[X]} (hp : p.natDegree ≤ n) {M : ℝ}
+    (hM : ∀ y ∈ Set.Icc (-1 : ℝ) 1, |p.eval y| ≤ M) {x : ℝ} (hx : x ∈ Set.Icc (-1 : ℝ) 1) :
+    |(derivative p).eval x| ≤ (n : ℝ) ^ 2 * M := by
+  have hdeg : ∀ k > n, p.coeff k = 0 := natDegree_le_iff_coeff_eq_zero.mp hp
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0 (by norm_num))
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · rw [eq_C_of_natDegree_eq_zero (Nat.le_zero.mp hp), derivative_C, eval_zero]; simp
+  rcases eq_or_lt_of_le (Nat.succ_le_iff.mpr hn) with rfl | hn2
+  · simpa using affine_degree_one_bound hdeg hM x
+  rcases eq_or_lt_of_le hM0 with rfl | hM_pos
+  · simp [eq_zero_of_forall_Icc_eval_eq_zero (degree_le_of_coeff_eq_zero hdeg)
+      fun u hu ↦ abs_nonpos_iff.mp (hM u hu)]
+  rcases eq_or_lt_of_le hx.1 with rfl | hx_gt
+  · simpa [Function.iterate_one, eval_one_derivative_T] using
+      abs_eval_iterate_derivative_neg_one_le (degree_le_of_coeff_eq_zero hdeg) hM 1
+  rcases eq_or_lt_of_le hx.2 with rfl | hx_lt
+  · simpa [Function.iterate_one, eval_one_derivative_T] using
+      abs_eval_iterate_derivative_one_le (degree_le_of_coeff_eq_zero hdeg) hM 1
+  exact (abs_eval_derivative_lt_sq_mul_of_mem_Ioo hn2 hdeg hM_pos hM ⟨hx_gt, hx_lt⟩).le
 
 /-- Uniform-norm form of A. A. Markov's inequality for $p$ of degree at most $n$:
 $\|p'\|_{[-1, 1]} \le n^2 \|p\|_{[-1, 1]}$. -/

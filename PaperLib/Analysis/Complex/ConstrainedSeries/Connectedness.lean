@@ -34,6 +34,11 @@ a finite coefficient alphabet `S : Set ℂ` containing `1`.
 * `ConstrainedPowerSeries.isConnected_unitSigmaSet_of_annulus_subset`: connectedness of
   `unitSigmaSet S` when `unitSigmaSet S` additionally contains an outer open annulus
   `{z : ℂ | L < ‖z‖ ∧ ‖z‖ < 1}` (`0 ≤ L < 1`).
+
+## References
+
+* Jacob Kewarth, *On the Rigidity of the Roots of Power Series with Constrained Coefficients*,
+  arXiv:2505.18317 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -195,15 +200,15 @@ theorem exists_nakajima_edge_factorization {S : Set ℂ} (hone : (1 : ℂ) ∈ S
         (∑' n, g n * z ^ n) = (1 - (a - b) * z ^ (m + 1)) * ∑' n, f n * z ^ n) := by
   classical
   have huv_ex : ∀ s : S, ∃ u v : S, (u : ℂ) - (v : ℂ) = (a - b) * (s : ℂ) := fun s ↦ by
-    obtain ⟨u0, hu0, v0, hv0, huv⟩ := (mem_diffSet).mp (hadj s.1 s.2)
+    obtain ⟨u0, hu0, v0, hv0, huv⟩ := (mem_diffSet).mp (hadj s.val s.property)
     exact ⟨⟨u0, hu0⟩, ⟨v0, hv0⟩, huv⟩
   choose u v huv using huv_ex
   let fSub := nakajimaSeqF hone m hw ha u
   let gSub := nakajimaSeqG hone m hw hb v fSub
   let f : ℕ → ℂ := fun n ↦ (fSub n : ℂ)
   let g : ℕ → ℂ := fun n ↦ (gSub n : ℂ)
-  have hf_mem : ∀ n, f n ∈ S := fun n ↦ (fSub n).2
-  have hg_mem : ∀ n, g n ∈ S := fun n ↦ (gSub n).2
+  have hf_mem : ∀ n, f n ∈ S := fun n ↦ (fSub n).property
+  have hg_mem : ∀ n, g n ∈ S := fun n ↦ (gSub n).property
   have hf0 : f 0 = 1 := by simp [f, fSub, nakajimaSeqF]
   have hg0 : g 0 = 1 := by simp [g, gSub, nakajimaSeqG]
   have hprefix_fin : ∀ i : Fin m, f ((i : ℕ) + 1) = w i ∧ g ((i : ℕ) + 1) = w i := fun i ↦ by
@@ -288,7 +293,7 @@ theorem mem_unitSigmaSet_iff_exists_tailSeries {S : Set ℂ} (hS : Bornology.IsB
     have hp : ∀ n, p n ∈ S := fun n ↦ by
       cases n with
       | zero => exact hone
-      | succ j => exact (ω j).2
+      | succ j => exact (ω j).property
     refine ⟨hz, p, hp, rfl, ?_⟩
     rw [tsum_eq_tailSeries hS hp rfl ω (fun _ ↦ rfl) (mem_ball_zero_iff.mpr hz), hroot]
 
@@ -437,7 +442,7 @@ theorem prefixCylinder_eq_empty_or_eq_of_isClopen {S : Set ℂ} (hfin : S.Finite
       · push Not at hall_empty
         obtain ⟨a₀, ha₀_ne⟩ := hall_empty
         have ha₀_sub : prefixCylinder (k + 1) (Fin.snoc u a₀) ⊆ Λ :=
-          (hchild a₀).resolve_right (Set.nonempty_iff_ne_empty.mp ha₀_ne)
+          (hchild a₀).resolve_right (Set.ne_empty_iff_nonempty.mpr ha₀_ne)
         have hwalk : ∀ {x y : S} (p : (nakajimaGraph S).Walk x y),
             prefixCylinder (k + 1) (Fin.snoc u x) ⊆ Λ →
             prefixCylinder (k + 1) (Fin.snoc u y) ⊆ Λ := by
@@ -448,7 +453,7 @@ theorem prefixCylinder_eq_empty_or_eq_of_isClopen {S : Set ℂ} (hfin : S.Finite
             intro hsubx
             have hne_y : (prefixCylinder (k + 1) (Fin.snoc u y) ∩ Λ).Nonempty :=
               hbridge k hmk u huw x y hadj hsubx
-            exact ih ((hchild y).resolve_right (Set.nonempty_iff_ne_empty.mp hne_y))
+            exact ih ((hchild y).resolve_right (Set.ne_empty_iff_nonempty.mpr hne_y))
         have hall_sub : ∀ b : S, prefixCylinder (k + 1) (Fin.snoc u b) ⊆ Λ := fun b ↦
           hwalk (hG.preconnected a₀ b).some ha₀_sub
         left
@@ -488,7 +493,7 @@ private lemma continuousOn_tailSeries {S : Set ℂ} (hfin : S.Finite) :
     refine tendstoUniformlyOn_tsum_nat hgeom fun j p hp ↦ ?_
     have hpz : ‖p.2‖ < R := mem_ball_zero_iff.mp hp.2
     rw [norm_mul, norm_pow]
-    exact mul_le_mul (hM _ (p.1 j).2) (pow_le_pow_left₀ (norm_nonneg _) hpz.le (j + 1))
+    exact mul_le_mul (hM _ (p.1 j).property) (pow_le_pow_left₀ (norm_nonneg _) hpz.le (j + 1))
       (pow_nonneg (norm_nonneg _) (j + 1)) hM0
   have hcont_partial : ∀ N : ℕ, ContinuousOn
       (fun p : (ℕ → S) × ℂ ↦ ∑ j ∈ Finset.range N, (p.1 j : ℂ) * p.2 ^ (j + 1))
@@ -509,10 +514,10 @@ private lemma isCompact_zeroLocus_tailSeries {S : Set ℂ} (hfin : S.Finite)
     IsCompact {p : (ℕ → S) × ℂ | p.1 ∈ KΩ ∧ p.2 ∈ KZ ∧ tailSeries p.1 p.2 = 0} := by
   have hprod_cpt : IsCompact (KΩ ×ˢ KZ) := hKΩ.prod hKZ
   have : CompactSpace (KΩ ×ˢ KZ) := isCompact_iff_compactSpace.mp hprod_cpt
-  let g : (KΩ ×ˢ KZ) → ℂ := fun q ↦ tailSeries q.1.1 q.1.2
+  let g : (KΩ ×ˢ KZ) → ℂ := fun q ↦ tailSeries q.val.1 q.val.2
   have hg_cont : Continuous g := by
-    refine (continuousOn_tailSeries hfin).comp_continuous continuous_subtype_val fun q ↦ ?_
-    exact ⟨Set.mem_univ _, hKZ_ball q.2.2⟩
+    refine (continuousOn_tailSeries hfin).comp_continuous continuous_subtypeVal fun q ↦ ?_
+    exact ⟨Set.mem_univ _, hKZ_ball q.property.2⟩
   have hclosed_sub : IsClosed (g ⁻¹' {(0 : ℂ)}) := isClosed_singleton.preimage hg_cont
   have himg_eq :
       Subtype.val '' (g ⁻¹' {(0 : ℂ)}) =
@@ -522,7 +527,7 @@ private lemma isCompact_zeroLocus_tailSeries {S : Set ℂ} (hfin : S.Finite)
       Set.mem_prod, exists_and_right, exists_eq_right, Set.mem_ofPred_eq, g]
     tauto
   rw [← himg_eq]
-  exact hclosed_sub.isCompact.image continuous_subtype_val
+  exact hclosed_sub.isCompact.image continuous_subtypeVal
 
 private lemma norm_tailSeries_sub_le {S : Set ℂ} {M R : ℝ} (hM : ∀ s ∈ S, ‖s‖ ≤ M)
     (hM0 : 0 ≤ M) (hR1 : R < 1) {N : ℕ} {ω ω' : ℕ → S}
@@ -545,8 +550,8 @@ private lemma norm_tailSeries_sub_le {S : Set ℂ} {M R : ℝ} (hM : ∀ s ∈ S
           ((∑' j, (ω' j : ℂ) * z ^ j) - ∑ j ∈ Finset.range (N + 1), (ω' j : ℂ) * z ^ j)) := by
     rw [tailSeries_def, tailSeries_def, htail_eq ω, htail_eq ω', hpart_eq]
     ring
-  have h1 := norm_tsum_pow_sub_partialSum_le (fun j ↦ hM _ (ω j).2) hM0 hzR hR1 N
-  have h2 := norm_tsum_pow_sub_partialSum_le (fun j ↦ hM _ (ω' j).2) hM0 hzR hR1 N
+  have h1 := norm_tsum_pow_sub_partialSum_le (fun j ↦ hM _ (ω j).property) hM0 hzR hR1 N
+  have h2 := norm_tsum_pow_sub_partialSum_le (fun j ↦ hM _ (ω' j).property) hM0 hzR hR1 N
   rw [hdiff_eq, norm_mul]
   calc ‖z‖ *
         ‖((∑' j, (ω j : ℂ) * z ^ j) - ∑ j ∈ Finset.range (N + 1), (ω j : ℂ) * z ^ j) -
@@ -592,7 +597,7 @@ private lemma differentiableOn_tailSeries {S : Set ℂ} (hfin : S.Finite) (ω : 
   obtain ⟨M, _, hM⟩ := exists_nonneg_norm_le_of_isBounded hfin.isBounded
   have hdiff_pow : DifferentiableOn ℂ (fun z : ℂ ↦ ∑' j : ℕ, (ω j : ℂ) * z ^ j)
       (Metric.ball (0 : ℂ) 1) :=
-    differentiableOn_tsum_pow_of_norm_le fun j ↦ hM _ (ω j).2
+    differentiableOn_tsum_pow_of_norm_le fun j ↦ hM _ (ω j).property
   have heq : EqOn (tailSeries ω) (fun z ↦ 1 + z * ∑' j : ℕ, (ω j : ℂ) * z ^ j)
       (Metric.ball (0 : ℂ) 1) := fun z _ ↦ by
     dsimp only
@@ -656,7 +661,7 @@ theorem prefixCylinder_tailSeries_zero_dichotomy {S : Set ℂ} (hfin : S.Finite)
         (prefixCylinder (k + 1) (Fin.snoc u b) ∩ Λ).Nonempty := by
     intro k hmk u huw a b hadj hsub_a
     obtain ⟨f, g, hf_mem, hg_mem, hf0, hg0, hpref, hstep, hgstep, _, hseries⟩ :=
-      exists_nakajima_edge_factorization hone k (fun i ↦ (u i).2) a.2 b.2
+      exists_nakajima_edge_factorization hone k (fun i ↦ (u i).property) a.property b.property
         ((nakajimaGraph_adj.mp hadj).2)
     let ω₁ : ℕ → S := fun j ↦ ⟨f (j + 1), hf_mem (j + 1)⟩
     let ω₂ : ℕ → S := fun j ↦ ⟨g (j + 1), hg_mem (j + 1)⟩
@@ -985,18 +990,18 @@ theorem locallyConnectedSpace_unitSigmaSet {S : Set ℂ} (hfin : S.Finite) (hone
         exact ball_subset_closedBall (Metric.ball_subset_ball hle1 hz_ball)
       exact Set.mem_biUnion hωF ⟨hz_cb, τ, hτ_cyl, hτ_root⟩
     exact Filter.mem_of_superset
-      (continuous_subtype_val.continuousAt.preimage_mem_nhds (Metric.ball_mem_nhds z₀ hδ₀_pos))
+      (continuous_subtypeVal.continuousAt.preimage_mem_nhds (Metric.ball_mem_nhds z₀ hδ₀_pos))
       hball_sub_W
   · have hW_C_pre : IsPreconnected W_C := by
       have hF_ne : F.Nonempty := by
         obtain ⟨ω, hω⟩ := hΩz_ne
         obtain ⟨ω₀, hω₀F, _⟩ := Set.mem_iUnion₂.mp (hF_cov hω)
         exact ⟨ω₀, hω₀F⟩
-      rw [show W_C = ⋃ ω : F, K_fn ω.1 by
+      rw [show W_C = ⋃ ω : F, K_fn ω.val by
         ext z
         simp [W_C]]
-      refine isPreconnected_iUnion ?_ fun ω ↦ (hK_conn ω.1 (hF_sub ω.2)).isPreconnected
-      refine ⟨z₀, Set.mem_iInter.mpr fun ω ↦ hz₀K ω.1 (hF_sub ω.2)⟩
+      refine isPreconnected_iUnion ?_ fun ω ↦ (hK_conn ω.val (hF_sub ω.property)).isPreconnected
+      refine ⟨z₀, Set.mem_iInter.mpr fun ω ↦ hz₀K ω.val (hF_sub ω.property)⟩
     have himg : Subtype.val '' W = W_C := by
       ext z
       simp only [W, Set.mem_image, Subtype.exists, Set.mem_preimage, exists_and_right,

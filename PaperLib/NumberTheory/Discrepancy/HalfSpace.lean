@@ -55,6 +55,11 @@ $\mathbb{S}^{d-1}$ equipped with `TauCeti.Probability.uniformSphereMeasure`:
   `NumberTheory.Discrepancy.integral_abs_halfSpaceDiscrepancy_one_le`
 - `NumberTheory.Discrepancy.integral_abs_halfSpaceDiscrepancy_zero_zero`,
   `NumberTheory.Discrepancy.exists_theta_abs_halfSpaceDiscrepancy_ge`
+
+## References
+
+* Jonathan Niles-Weed, Jacob Shkrob, *Nearly sharp comparison results for sliced and max-sliced
+  Wasserstein distances*, arXiv:2608.13374 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -348,7 +353,7 @@ theorem volume_halfSpaceCube_neg_left (d : ℕ)
 private lemma volume_hyperplane_eq_zero (d : ℕ)
     (θ : Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1) (t : ℝ) :
     volume {x : EuclideanSpace ℝ (Fin d) | ⟪(θ : EuclideanSpace ℝ (Fin d)), x⟫_ℝ = t} = 0 := by
-  let v : EuclideanSpace ℝ (Fin d) := θ.1
+  let v : EuclideanSpace ℝ (Fin d) := θ.val
   have hv_norm : ‖v‖ = 1 := norm_eq_of_mem_sphere θ
   let K : Submodule ℝ (EuclideanSpace ℝ (Fin d)) := (Submodule.span ℝ {v})ᗮ
   have hK_ne_top : K ≠ ⊤ := by
@@ -538,7 +543,7 @@ theorem measurable_uncurry_halfSpaceDiscrepancy (d M : ℕ) :
     refine Finset.measurable_sum (centeredGrid d M) fun y _ ↦ ?_
     have hclosed : IsClosed {p : Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1 × ℝ |
         ⟪(p.1 : EuclideanSpace ℝ (Fin d)), y⟫_ℝ ≤ p.2} :=
-      isClosed_le ((continuous_subtype_val.comp continuous_fst).inner continuous_const)
+      isClosed_le ((continuous_subtypeVal.comp continuous_fst).inner continuous_const)
         continuous_snd
     exact Measurable.ite hclosed.measurableSet measurable_const measurable_const
   let S : Set ((Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1 × ℝ) × EuclideanSpace ℝ (Fin d)) :=
@@ -547,7 +552,7 @@ theorem measurable_uncurry_halfSpaceDiscrepancy (d M : ℕ) :
   have hS_meas : MeasurableSet S := by
     refine ((measurableSet_centeredCube d).preimage measurable_snd).inter ?_
     exact (isClosed_le
-      ((continuous_subtype_val.comp (continuous_fst.comp continuous_fst)).inner continuous_snd)
+      ((continuous_subtypeVal.comp (continuous_fst.comp continuous_fst)).inner continuous_snd)
       (continuous_snd.comp continuous_fst)).measurableSet
   have hvol_eq : (fun p : Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1 × ℝ ↦
       volume (halfSpaceCube d p.1 p.2)) =

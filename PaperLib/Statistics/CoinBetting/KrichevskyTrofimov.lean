@@ -22,6 +22,11 @@ polynomial joint measurability (without range hypotheses), `ktMixtureProb ∈ (0
 telescoping identity `ktWealth a b c T = ENNReal.ofReal (ktDenominator a b c T / π)`, and
 `ktRegret a b c T ≤ ENNReal.ofReal (2 * √T)` for all `0 ≤ a`, `0 ≤ b` (including `a = b = 0`,
 avoiding an unused `0 < a + b` hypothesis).
+
+## References
+
+* Eugenio Clerico, Hamish E Flynn, Patrick Rebeschini, *Uniform mean estimation for monotonic
+  processes*, arXiv:2502.01244 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -393,7 +398,7 @@ private lemma monomial_le_pow_div {k m : ℕ} (hk : k ≠ 0) (hm : m ≠ 0) {q :
   have ha : 0 < a := by positivity
   have hb : 0 < b := by positivity
   have hexp (x c : ℝ) (n : ℕ) (hx : 0 ≤ x) (hc : 0 < c) : (x / c) ^ n ≤ exp (n * (x / c - 1)) := by
-    rw [exp_nat_mul]
+    rw [exp_natCast_mul]
     exact pow_le_pow_left₀ (div_nonneg hx hc.le) (by linarith [add_one_le_exp (x / c - 1)]) n
   have hprod : (q / a) ^ k * ((1 - q) / b) ^ m ≤ 1 := by
     have := mul_le_mul (hexp q a k hq.1 ha) (hexp (1 - q) b m hq1 hb)

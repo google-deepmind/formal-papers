@@ -29,6 +29,11 @@ Builds on `PaperLib.Analysis.Fourier.TakenakaMalmquist` and
    reproducing-kernel ratios.
 4. **Szász completeness**: `TauCeti.orthogonal_span_takenakaMalmquistSeq_eq_bot`,
    `TauCeti.takenakaMalmquistSeqBasis`, and `TauCeti.takenakaMalmquistPeriodicBasis`.
+
+## References
+
+* Tamás Dózsa, Matthias Voigt, Zoltán Szabó, József Bokor, Péter Kovács, *Generalized rational
+  Prony and Bernoulli methods*, arXiv:2510.03510 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,19 +84,19 @@ private lemma finiteBlaschkeProd_ne_zero_of_forall_ne {q : ℕ} {τ : Fin q → 
     TauCeti.one_sub_conj_mul_ne_zero_of_mem_ball hz (hτ j)⟩
 
 private lemma finiteBlaschkeProd_split_of_le (a : ℕ → ℂ) {m n : ℕ} (hmn : m ≤ n) (z : ℂ) :
-    Complex.finiteBlaschkeProd (fun j : Fin n ↦ a j.1) z =
-      Complex.finiteBlaschkeProd (fun j : Fin m ↦ a j.1) z *
-        Complex.finiteBlaschkeProd (fun j : Fin (n - m) ↦ a (m + j.1)) z := by
+    Complex.finiteBlaschkeProd (fun j : Fin n ↦ a j.val) z =
+      Complex.finiteBlaschkeProd (fun j : Fin m ↦ a j.val) z *
+        Complex.finiteBlaschkeProd (fun j : Fin (n - m) ↦ a (m + j.val)) z := by
   have hm : m + (n - m) = n := Nat.add_sub_of_le hmn
   rw [Complex.finiteBlaschkeProd_apply, Complex.finiteBlaschkeProd_apply,
     Complex.finiteBlaschkeProd_apply, ← Fintype.prod_equiv (finCongr hm)
-      (fun j : Fin (m + (n - m)) ↦ Complex.blaschkeFactor (a j.1) z)
-      (fun j : Fin n ↦ Complex.blaschkeFactor (a j.1) z) (fun _ ↦ rfl), Fin.prod_univ_add]; rfl
+      (fun j : Fin (m + (n - m)) ↦ Complex.blaschkeFactor (a j.val) z)
+      (fun j : Fin n ↦ Complex.blaschkeFactor (a j.val) z) (fun _ ↦ rfl), Fin.prod_univ_add]; rfl
 
 private lemma takenakaMalmquist_prefix_eq {a : ℕ → ℂ} (ha : ∀ n, a n ∈ Metric.ball (0 : ℂ) 1)
     {m n : ℕ} (hmn : m < n) :
-    takenakaMalmquist (fun j : Fin n ↦ (⟨a j.1, ha j.1⟩ : Metric.ball (0 : ℂ) 1)) ⟨m, hmn⟩ =
-      takenakaMalmquist (fun j : Fin (m + 1) ↦ (⟨a j.1, ha j.1⟩ : Metric.ball (0 : ℂ) 1))
+    takenakaMalmquist (fun j : Fin n ↦ (⟨a j.val, ha j.val⟩ : Metric.ball (0 : ℂ) 1)) ⟨m, hmn⟩ =
+      takenakaMalmquist (fun j : Fin (m + 1) ↦ (⟨a j.val, ha j.val⟩ : Metric.ball (0 : ℂ) 1))
         (Fin.last m) := by
   refine eq_of_eqOn_diskFunction fun z hz ↦ ?_
   have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
@@ -109,13 +114,13 @@ variable (a : ℕ → ℂ) (ha : ∀ n, a n ∈ Metric.ball (0 : ℂ) 1)
 /-- The $n$-th Takenaka–Malmquist rational vector associated to $a : \mathbb{N} \to B(0, 1)$,
 defined via the length-$(n+1)$ prefix in `TauCeti.takenakaMalmquist`. -/
 def takenakaMalmquistSeq (n : ℕ) : HardySpace :=
-  takenakaMalmquist (fun j : Fin (n + 1) ↦ (⟨a j.1, ha j.1⟩ : Metric.ball (0 : ℂ) 1))
+  takenakaMalmquist (fun j : Fin (n + 1) ↦ (⟨a j.val, ha j.val⟩ : Metric.ball (0 : ℂ) 1))
     (Fin.last n)
 
 /-- Definitional unfolding of `TauCeti.takenakaMalmquistSeq`. -/
 theorem takenakaMalmquistSeq_def (n : ℕ) :
     takenakaMalmquistSeq a ha n =
-      takenakaMalmquist (fun j : Fin (n + 1) ↦ (⟨a j.1, ha j.1⟩ : Metric.ball (0 : ℂ) 1))
+      takenakaMalmquist (fun j : Fin (n + 1) ↦ (⟨a j.val, ha j.val⟩ : Metric.ball (0 : ℂ) 1))
         (Fin.last n) := (rfl)
 
 /-- The $0$-th Takenaka–Malmquist vector is the normalized Szegő kernel at $a_0$. -/
@@ -128,15 +133,15 @@ theorem takenakaMalmquistSeq_def (n : ℕ) :
 /-- Disc function of the $n$-th Takenaka–Malmquist vector on $B(0, 1)$. -/
 theorem diskFunction_takenakaMalmquistSeq (n : ℕ) {z : ℂ} (hz : ‖z‖ < 1) :
     (takenakaMalmquistSeq a ha n).diskFunction z =
-      Complex.finiteBlaschkeProd (fun j : Fin n ↦ a j.1) z *
+      Complex.finiteBlaschkeProd (fun j : Fin n ↦ a j.val) z *
         ((Real.sqrt (1 - ‖a n‖ ^ 2) : ℂ) / (1 - starRingEnd ℂ (a n) * z)) := by
   rw [takenakaMalmquistSeq_def, diskFunction_takenakaMalmquist _ _ hz]
   have hB : finiteBlaschkeDisk
-      (fun j : Fin (Fin.last n).1 ↦
-        (⟨a (Fin.castLE (Fin.last n).isLt.le j).1,
-          ha (Fin.castLE (Fin.last n).isLt.le j).1⟩ : Metric.ball (0 : ℂ) 1)) z =
-      Complex.finiteBlaschkeProd (fun j : Fin n ↦ a j.1) z :=
-    finiteBlaschkeDisk_eq_finiteBlaschkeProd (fun j : Fin n ↦ a j.1) (fun j ↦ ha j.1) z
+      (fun j : Fin (Fin.last n).val ↦
+        (⟨a (Fin.castLE (Fin.last n).isLt.le j).val,
+          ha (Fin.castLE (Fin.last n).isLt.le j).val⟩ : Metric.ball (0 : ℂ) 1)) z =
+      Complex.finiteBlaschkeProd (fun j : Fin n ↦ a j.val) z :=
+    finiteBlaschkeDisk_eq_finiteBlaschkeProd (fun j : Fin n ↦ a j.val) (fun j ↦ ha j.val) z
   rw [hB, div_eq_mul_inv]; rfl
 
 end Seq
@@ -148,10 +153,10 @@ theorem takenakaMalmquistSeq_congr {a b : ℕ → ℂ}
     takenakaMalmquistSeq a ha n = takenakaMalmquistSeq b hb n :=
   eq_of_eqOn_diskFunction fun z hz ↦ by
     have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
-    have hprod : Complex.finiteBlaschkeProd (fun j : Fin n ↦ a j.1) z =
-        Complex.finiteBlaschkeProd (fun j : Fin n ↦ b j.1) z := by
+    have hprod : Complex.finiteBlaschkeProd (fun j : Fin n ↦ a j.val) z =
+        Complex.finiteBlaschkeProd (fun j : Fin n ↦ b j.val) z := by
       rw [Complex.finiteBlaschkeProd_apply, Complex.finiteBlaschkeProd_apply]
-      exact Finset.prod_congr rfl fun j _ ↦ by rw [hab j.1 j.2.le]
+      exact Finset.prod_congr rfl fun j _ ↦ by rw [hab j.val j.isLt.le]
     rw [diskFunction_takenakaMalmquistSeq a ha n hz1,
       diskFunction_takenakaMalmquistSeq b hb n hz1, hab n le_rfl, hprod]
 
@@ -181,13 +186,14 @@ theorem takenakaMalmquistFin_def {M : ℕ} (σ : Fin M → ℂ)
 theorem diskFunction_takenakaMalmquistFin {M : ℕ} (σ : Fin M → ℂ)
     (hσ : ∀ i, σ i ∈ Metric.ball (0 : ℂ) 1) (n : Fin M) {z : ℂ} (hz : ‖z‖ < 1) :
     (takenakaMalmquistFin σ hσ n).diskFunction z =
-      Complex.finiteBlaschkeProd (fun j : Fin n.1 ↦ σ ⟨j.1, j.2.trans n.2⟩) z *
+      Complex.finiteBlaschkeProd (fun j : Fin n.val ↦ σ ⟨j.val, j.isLt.trans n.isLt⟩) z *
         ((Real.sqrt (1 - ‖σ n‖ ^ 2) : ℂ) / (1 - starRingEnd ℂ (σ n) * z)) := by
   rw [takenakaMalmquistFin_def, diskFunction_takenakaMalmquist _ _ hz]
   have hB : finiteBlaschkeDisk
-      (fun j : Fin n.1 ↦
-        (⟨σ ⟨j.1, j.2.trans n.2⟩, hσ ⟨j.1, j.2.trans n.2⟩⟩ : Metric.ball (0 : ℂ) 1)) z =
-      Complex.finiteBlaschkeProd (fun j : Fin n.1 ↦ σ ⟨j.1, j.2.trans n.2⟩) z :=
+      (fun j : Fin n.val ↦
+        (⟨σ ⟨j.val, j.isLt.trans n.isLt⟩, hσ ⟨j.val, j.isLt.trans n.isLt⟩⟩ : Metric.ball
+            (0 : ℂ) 1)) z =
+      Complex.finiteBlaschkeProd (fun j : Fin n.val ↦ σ ⟨j.val, j.isLt.trans n.isLt⟩) z :=
     finiteBlaschkeDisk_eq_finiteBlaschkeProd _ _ z
   rw [← hB, div_eq_mul_inv]; rfl
 
@@ -195,16 +201,16 @@ theorem diskFunction_takenakaMalmquistFin {M : ℕ} (σ : Fin M → ℂ)
 sequence extending $\sigma$. -/
 theorem takenakaMalmquistFin_eq_takenakaMalmquistSeq {M : ℕ} {σ : Fin M → ℂ}
     (hσ : ∀ i, σ i ∈ Metric.ball (0 : ℂ) 1) {a : ℕ → ℂ}
-    (ha : ∀ n, a n ∈ Metric.ball (0 : ℂ) 1) (hex : ∀ i : Fin M, a i.1 = σ i) (n : Fin M) :
-    takenakaMalmquistFin σ hσ n = takenakaMalmquistSeq a ha n.1 :=
+    (ha : ∀ n, a n ∈ Metric.ball (0 : ℂ) 1) (hex : ∀ i : Fin M, a i.val = σ i) (n : Fin M) :
+    takenakaMalmquistFin σ hσ n = takenakaMalmquistSeq a ha n.val :=
   eq_of_eqOn_diskFunction fun z hz ↦ by
     have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
-    have hprod : Complex.finiteBlaschkeProd (fun j : Fin n.1 ↦ σ ⟨j.1, j.2.trans n.2⟩) z =
-        Complex.finiteBlaschkeProd (fun j : Fin n.1 ↦ a j.1) z := by
+    have hprod : Complex.finiteBlaschkeProd (fun j : Fin n.val ↦ σ ⟨j.val, j.isLt.trans n.isLt⟩) z =
+        Complex.finiteBlaschkeProd (fun j : Fin n.val ↦ a j.val) z := by
       rw [Complex.finiteBlaschkeProd_apply, Complex.finiteBlaschkeProd_apply]
-      exact Finset.prod_congr rfl fun j _ ↦ by rw [hex ⟨j.1, j.2.trans n.2⟩]
+      exact Finset.prod_congr rfl fun j _ ↦ by rw [hex ⟨j.val, j.isLt.trans n.isLt⟩]
     rw [diskFunction_takenakaMalmquistFin σ hσ n hz1,
-      diskFunction_takenakaMalmquistSeq a ha n.1 hz1, hex n, hprod]
+      diskFunction_takenakaMalmquistSeq a ha n.val hz1, hex n, hprod]
 
 /-- At index $0$, `TauCeti.takenakaMalmquistFin` is the normalized Szegő kernel at $\sigma_0$. -/
 @[simp] theorem takenakaMalmquistFin_zero {M : ℕ} (σ : Fin (M + 1) → ℂ)
@@ -226,7 +232,7 @@ variable (a : ℕ → ℂ) (ha : ∀ n, a n ∈ Metric.ball (0 : ℂ) 1)
 /-- Every Takenaka–Malmquist vector has unit norm in `TauCeti.HardySpace`. -/
 theorem norm_takenakaMalmquistSeq (n : ℕ) : ‖takenakaMalmquistSeq a ha n‖ = 1 :=
   (orthonormal_takenakaMalmquist
-    (fun j : Fin (n + 1) ↦ (⟨a j.1, ha j.1⟩ : Metric.ball (0 : ℂ) 1))).1 (Fin.last n)
+    (fun j : Fin (n + 1) ↦ (⟨a j.val, ha j.val⟩ : Metric.ball (0 : ℂ) 1))).1 (Fin.last n)
 
 /-- **Orthonormality of Takenaka–Malmquist systems.** For any $a : \mathbb{N} \to B(0, 1)$,
 `TauCeti.takenakaMalmquistSeq a ha` is orthonormal in `TauCeti.HardySpace`. -/
@@ -238,7 +244,7 @@ theorem orthonormal_takenakaMalmquistSeq : Orthonormal ℂ (takenakaMalmquistSeq
   rw [takenakaMalmquistSeq_def, takenakaMalmquistSeq_def,
     ← takenakaMalmquist_prefix_eq ha hmN, ← takenakaMalmquist_prefix_eq ha hnN]
   have hfin := orthonormal_iff_ite.mp (orthonormal_takenakaMalmquist
-    (fun j : Fin N ↦ (⟨a j.1, ha j.1⟩ : Metric.ball (0 : ℂ) 1))) ⟨m, hmN⟩ ⟨n, hnN⟩
+    (fun j : Fin N ↦ (⟨a j.val, ha j.val⟩ : Metric.ball (0 : ℂ) 1))) ⟨m, hmN⟩ ⟨n, hnN⟩
   simpa [Fin.ext_iff] using hfin
 
 /-- Inner product of a Szegő reproducing kernel with a Takenaka–Malmquist vector. -/
@@ -378,10 +384,10 @@ theorem takenakaMalmquistFin_diskFunction_eq_zero_of_lt {k n : Fin M} (hkn : k <
     (takenakaMalmquistFin σ hσ n).diskFunction (σ k) = 0 := by
   rw [diskFunction_takenakaMalmquistFin σ hσ n (mem_ball_zero_iff.mp (hσ k)),
     Complex.finiteBlaschkeProd_apply]
-  have hzero : Complex.blaschkeFactor (σ ⟨k.1, Nat.lt_trans hkn n.2⟩) (σ k) = 0 := by
-    have heq : (⟨k.1, Nat.lt_trans hkn n.2⟩ : Fin M) = k := Fin.ext rfl
+  have hzero : Complex.blaschkeFactor (σ ⟨k.val, Nat.lt_trans hkn n.isLt⟩) (σ k) = 0 := by
+    have heq : (⟨k.val, Nat.lt_trans hkn n.isLt⟩ : Fin M) = k := Fin.ext rfl
     rw [heq, Complex.blaschkeFactor_self]
-  rw [Finset.prod_eq_zero (Finset.mem_univ ⟨k.1, hkn⟩) hzero, zero_mul]
+  rw [Finset.prod_eq_zero (Finset.mem_univ ⟨k.val, hkn⟩) hzero, zero_mul]
 
 /-- Diagonal nonvanishing at poles: if $\sigma_j \ne \sigma_n$ for all $j < n$, then
 `(takenakaMalmquistFin σ hσ n).diskFunction (σ n) ≠ 0`. -/
@@ -389,7 +395,8 @@ theorem takenakaMalmquistFin_diskFunction_ne_zero {n : Fin M} (hsep : ∀ j < n,
     (takenakaMalmquistFin σ hσ n).diskFunction (σ n) ≠ 0 := by
   rw [diskFunction_takenakaMalmquistFin σ hσ n (mem_ball_zero_iff.mp (hσ n))]
   refine mul_ne_zero (finiteBlaschkeProd_ne_zero_of_forall_ne
-      (fun j ↦ hσ ⟨j.1, j.2.trans n.2⟩) (hσ n) fun j ↦ hsep ⟨j.1, j.2.trans n.2⟩ j.2)
+      (fun j ↦ hσ ⟨j.val, j.isLt.trans n.isLt⟩)
+          (hσ n) fun j ↦ hsep ⟨j.val, j.isLt.trans n.isLt⟩ j.isLt)
     (div_ne_zero ?_ (TauCeti.one_sub_conj_mul_ne_zero_of_mem_ball (hσ n) (hσ n)))
   exact_mod_cast (Real.sqrt_pos.mpr
     (TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.mp (hσ n)))).ne'
@@ -476,28 +483,28 @@ theorem periodicSeq_mem_ball {p : ℕ} (hp : 0 < p) {a : Fin p → ℂ}
     periodicSeq hp a n ∈ Metric.ball (0 : ℂ) 1 := ha ⟨n % p, Nat.mod_lt n hp⟩
 
 private def shiftModEquiv {p : ℕ} (hp : 0 < p) (m : ℕ) : Fin p ≃ Fin p where
-  toFun j := ⟨(m + j.1) % p, Nat.mod_lt _ hp⟩
-  invFun r := ⟨(p - m % p + r.1) % p, Nat.mod_lt _ hp⟩
+  toFun j := ⟨(m + j.val) % p, Nat.mod_lt _ hp⟩
+  invFun r := ⟨(p - m % p + r.val) % p, Nat.mod_lt _ hp⟩
   left_inv j := Fin.ext <| by
     have h1 : m % p ≤ p := (Nat.mod_lt m hp).le
     set qp := (m / p) * p
     have hqp : qp + m % p = m := by dsimp only [qp]; linarith [Nat.div_add_mod m p]
     have hmul : (1 + m / p) * p = p + qp := by dsimp only [qp]; ring
     dsimp only; rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-      show p - m % p + (m + j.1) = j.1 + (1 + m / p) * p by omega,
-      Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt j.2]
+      show p - m % p + (m + j.val) = j.val + (1 + m / p) * p by omega,
+      Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt j.isLt]
   right_inv r := Fin.ext <| by
     have h1 : m % p ≤ p := (Nat.mod_lt m hp).le
     set qp := (m / p) * p
     have hqp : qp + m % p = m := by dsimp only [qp]; linarith [Nat.div_add_mod m p]
     have hmul : (m / p + 1) * p = qp + p := by dsimp only [qp]; ring
     dsimp only; rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-      show m + (p - m % p + r.1) = r.1 + (m / p + 1) * p by omega,
-      Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r.2]
+      show m + (p - m % p + r.val) = r.val + (m / p + 1) * p by omega,
+      Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r.isLt]
 
 private lemma finiteBlaschkeProd_periodicSeq_block {p : ℕ} (hp : 0 < p) (a : Fin p → ℂ)
     (m : ℕ) (z : ℂ) :
-    Complex.finiteBlaschkeProd (fun j : Fin p ↦ periodicSeq hp a (m + j.1)) z =
+    Complex.finiteBlaschkeProd (fun j : Fin p ↦ periodicSeq hp a (m + j.val)) z =
       Complex.finiteBlaschkeProd a z := by
   rw [Complex.finiteBlaschkeProd_apply, Complex.finiteBlaschkeProd_apply]
   exact Fintype.prod_equiv (shiftModEquiv hp m) _ _ fun _ ↦ rfl
@@ -513,8 +520,8 @@ theorem diskFunction_takenakaMalmquistSeq_periodic_add_mul {p : ℕ} (hp : 0 < p
   have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
   rw [diskFunction_takenakaMalmquistSeq _ _ (n + k * p) hz1,
     diskFunction_takenakaMalmquistSeq _ _ n hz1, periodicSeq_apply_add_mul]
-  have hprod : Complex.finiteBlaschkeProd (fun j : Fin (n + k * p) ↦ periodicSeq hp a j.1) z =
-      Complex.finiteBlaschkeProd (fun j : Fin n ↦ periodicSeq hp a j.1) z *
+  have hprod : Complex.finiteBlaschkeProd (fun j : Fin (n + k * p) ↦ periodicSeq hp a j.val) z =
+      Complex.finiteBlaschkeProd (fun j : Fin n ↦ periodicSeq hp a j.val) z *
         Complex.finiteBlaschkeProd a z ^ k := by
     induction k with
     | zero => rw [Nat.zero_mul, add_zero, pow_zero, mul_one]
@@ -533,10 +540,10 @@ variable (a : ℕ → ℂ) (ha : ∀ n, a n ∈ Metric.ball (0 : ℂ) 1)
 /-- Nonvanishing of `(takenakaMalmquistSeq a ha n).diskFunction z` when $z \in B(0, 1)$ avoids
 $a_0, \dots, a_{n-1}$. -/
 theorem diskFunction_takenakaMalmquistSeq_ne_zero_of_forall_ne (n : ℕ) {z : ℂ}
-    (hz : z ∈ Metric.ball (0 : ℂ) 1) (hne : ∀ j : Fin n, a j.1 ≠ z) :
+    (hz : z ∈ Metric.ball (0 : ℂ) 1) (hne : ∀ j : Fin n, a j.val ≠ z) :
     (takenakaMalmquistSeq a ha n).diskFunction z ≠ 0 := by
   rw [diskFunction_takenakaMalmquistSeq a ha n (mem_ball_zero_iff.mp hz)]
-  refine mul_ne_zero (finiteBlaschkeProd_ne_zero_of_forall_ne (fun j ↦ ha j.1) hz hne)
+  refine mul_ne_zero (finiteBlaschkeProd_ne_zero_of_forall_ne (fun j ↦ ha j.val) hz hne)
     (div_ne_zero ?_ (TauCeti.one_sub_conj_mul_ne_zero_of_mem_ball hz (ha n)))
   exact_mod_cast (Real.sqrt_pos.mpr
     (TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.mp (ha n)))).ne'
@@ -544,7 +551,7 @@ theorem diskFunction_takenakaMalmquistSeq_ne_zero_of_forall_ne (n : ℕ) {z : �
 /-- **Ratio of consecutive Takenaka–Malmquist disc functions.** When $z \in B(0, 1)$ avoids
 $a_0, \dots, a_{n-1}$, $\Phi_{n+1}(z) / \Phi_n(z)$ simplifies to a scaled Möbius map of $z$. -/
 theorem diskFunction_takenakaMalmquistSeq_succ_div (n : ℕ) {z : ℂ}
-    (hz : z ∈ Metric.ball (0 : ℂ) 1) (hne : ∀ j : Fin n, a j.1 ≠ z) :
+    (hz : z ∈ Metric.ball (0 : ℂ) 1) (hne : ∀ j : Fin n, a j.val ≠ z) :
     (takenakaMalmquistSeq a ha (n + 1)).diskFunction z /
         (takenakaMalmquistSeq a ha n).diskFunction z =
       (Real.sqrt ((1 - ‖a (n + 1)‖ ^ 2) / (1 - ‖a n‖ ^ 2)) : ℂ) *
@@ -553,15 +560,15 @@ theorem diskFunction_takenakaMalmquistSeq_succ_div (n : ℕ) {z : ℂ}
   have h1n1 : 0 < 1 - ‖a (n + 1)‖ ^ 2 :=
     TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.mp (ha (n + 1)))
   have hdn := TauCeti.one_sub_conj_mul_ne_zero_of_mem_ball hz (ha n)
-  have hB_ne := finiteBlaschkeProd_ne_zero_of_forall_ne (fun j ↦ ha j.1) hz hne
-  have hB_succ : Complex.finiteBlaschkeProd (fun j : Fin (n + 1) ↦ a j.1) z =
-      Complex.finiteBlaschkeProd (fun j : Fin n ↦ a j.1) z * Complex.blaschkeFactor (a n) z := by
+  have hB_ne := finiteBlaschkeProd_ne_zero_of_forall_ne (fun j ↦ ha j.val) hz hne
+  have hB_succ : Complex.finiteBlaschkeProd (fun j : Fin (n + 1) ↦ a j.val) z =
+      Complex.finiteBlaschkeProd (fun j : Fin n ↦ a j.val) z * Complex.blaschkeFactor (a n) z := by
     rw [Complex.finiteBlaschkeProd_apply, Complex.finiteBlaschkeProd_apply,
       Fin.prod_univ_castSucc]; rfl
   rw [diskFunction_takenakaMalmquistSeq a ha (n + 1) hz1,
     diskFunction_takenakaMalmquistSeq a ha n hz1,
     hB_succ, Complex.blaschkeFactor_def, Real.sqrt_div h1n1.le, Complex.ofReal_div]
-  set B := Complex.finiteBlaschkeProd (fun j : Fin n ↦ a j.1) z
+  set B := Complex.finiteBlaschkeProd (fun j : Fin n ↦ a j.val) z
   set sn : ℂ := (Real.sqrt (1 - ‖a n‖ ^ 2) : ℂ)
   set sn1 : ℂ := (Real.sqrt (1 - ‖a (n + 1)‖ ^ 2) : ℂ)
   rw [show B * ((z - a n) / (1 - starRingEnd ℂ (a n) * z)) *
@@ -577,7 +584,7 @@ theorem diskFunction_takenakaMalmquistSeq_succ_div (n : ℕ) {z : ℂ}
 `TauCeti.diskFunction_takenakaMalmquistSeq_succ_div`, the point $z \in B(0, 1)$ is recovered from
 $U = \Phi_{n+1}(z) / \Phi_n(z)$. -/
 theorem mobius_inverse_takenakaMalmquistSeq_ratio (n : ℕ) {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1)
-    (hne : ∀ j : Fin n, a j.1 ≠ z) :
+    (hne : ∀ j : Fin n, a j.val ≠ z) :
     let κ : ℝ := Real.sqrt ((1 - ‖a (n + 1)‖ ^ 2) / (1 - ‖a n‖ ^ 2))
     let U : ℂ :=
       (takenakaMalmquistSeq a ha (n + 1)).diskFunction z /
@@ -604,22 +611,22 @@ theorem mobius_inverse_takenakaMalmquistSeq_ratio (n : ℕ) {z : ℂ} (hz : z �
 
 /-- Conjugate / reproducing-kernel inner-product form of Möbius ratio inversion. -/
 theorem mobius_inverse_inner_takenakaMalmquistSeq_ratio (n : ℕ) (z : Metric.ball (0 : ℂ) 1)
-    (hne : ∀ j : Fin n, a j.1 ≠ z.1) :
+    (hne : ∀ j : Fin n, a j.val ≠ z.val) :
     let κ : ℝ := Real.sqrt ((1 - ‖a (n + 1)‖ ^ 2) / (1 - ‖a n‖ ^ 2))
     let V : ℂ :=
       ⟪takenakaMalmquistSeq a ha (n + 1), HardySpace.reproducingKernel z⟫_ℂ /
         ⟪takenakaMalmquistSeq a ha n, HardySpace.reproducingKernel z⟫_ℂ
     1 + a (n + 1) * (V / (κ : ℂ)) ≠ 0 ∧
       starRingEnd ℂ ((V / (κ : ℂ) + starRingEnd ℂ (a n)) /
-        (1 + a (n + 1) * (V / (κ : ℂ)))) = z.1 := by
+        (1 + a (n + 1) * (V / (κ : ℂ)))) = z.val := by
   intro κ V
-  set U : ℂ := (takenakaMalmquistSeq a ha (n + 1)).diskFunction z.1 /
-    (takenakaMalmquistSeq a ha n).diskFunction z.1
+  set U : ℂ := (takenakaMalmquistSeq a ha (n + 1)).diskFunction z.val /
+    (takenakaMalmquistSeq a ha n).diskFunction z.val
   have hV : V = starRingEnd ℂ U := by
     dsimp only [V, U]
     rw [inner_takenakaMalmquistSeq_reproducingKernel,
       inner_takenakaMalmquistSeq_reproducingKernel, map_div₀]
-  obtain ⟨hden, hinv⟩ := mobius_inverse_takenakaMalmquistSeq_ratio a ha n z.2 hne
+  obtain ⟨hden, hinv⟩ := mobius_inverse_takenakaMalmquistSeq_ratio a ha n z.property hne
   have hden_conj : 1 + a (n + 1) * (V / (κ : ℂ)) =
       starRingEnd ℂ (1 + starRingEnd ℂ (a (n + 1)) * (U / (κ : ℂ))) := by
     rw [hV]; simp [map_add, map_mul, map_div₀, Complex.conj_ofReal]
@@ -678,15 +685,15 @@ theorem orthogonal_span_takenakaMalmquistSeq_eq_bot (a : ℕ → ℂ)
   have h1z : 0 < 1 - ‖z‖ ^ 2 := TauCeti.one_sub_sq_norm_pos_of_norm_lt_one hz1
   have hbound : ∀ n : ℕ, ‖f.diskFunction z‖ ^ 2 ≤ (‖f‖ ^ 2 / (1 - ‖z‖ ^ 2)) *
       Real.exp (-((1 - ‖z‖ ^ 2) / 4) * ∑ j ∈ Finset.range n, (1 - ‖a j‖)) := fun n ↦ by
-    let p : Fin n → Metric.ball (0 : ℂ) 1 := fun j ↦ ⟨a j.1, ha j.1⟩
+    let p : Fin n → Metric.ball (0 : ℂ) 1 := fun j ↦ ⟨a j.val, ha j.val⟩
     have hf_orth : f ∈ (takenakaMalmquistSpan p)ᗮ := by
       rw [takenakaMalmquistSpan_def, Submodule.mem_orthogonal]
       intro u hu
       induction hu using Submodule.span_induction with
       | mem _ hx =>
         obtain ⟨j, rfl⟩ := hx
-        rw [takenakaMalmquist_prefix_eq ha j.2]
-        exact (Submodule.mem_orthogonal _ f).mp hf _ (Submodule.subset_span ⟨j.1, rfl⟩)
+        rw [takenakaMalmquist_prefix_eq ha j.isLt]
+        exact (Submodule.mem_orthogonal _ f).mp hf _ (Submodule.subset_span ⟨j.val, rfl⟩)
       | zero => simp
       | add _ _ _ _ hx hy => rw [inner_add_left, hx, hy, add_zero]
       | smul c _ _ hx => rw [inner_smul_left, hx, mul_zero]
@@ -697,17 +704,17 @@ theorem orthogonal_span_takenakaMalmquistSeq_eq_bot (a : ℕ → ℂ)
       rw [← hhn',
         norm_toeplitz_apply_eq_of_isInnerMultiplier (isInnerMultiplier_finiteBlaschkeLp p)]
     have hfn_eq : f.diskFunction z =
-        Complex.finiteBlaschkeProd (fun j : Fin n ↦ a j.1) z * hn.diskFunction z := by
+        Complex.finiteBlaschkeProd (fun j : Fin n ↦ a j.val) z * hn.diskFunction z := by
       rw [← hhn', diskFunction_toeplitz_finiteBlaschkeLp p hn hz1,
         finiteBlaschkeDisk_eq_finiteBlaschkeProd]
-    have hB_sq : ‖Complex.finiteBlaschkeProd (fun j : Fin n ↦ a j.1) z‖ ^ 2 ≤
+    have hB_sq : ‖Complex.finiteBlaschkeProd (fun j : Fin n ↦ a j.val) z‖ ^ 2 ≤
         Real.exp (-((1 - ‖z‖ ^ 2) / 4) * ∑ j ∈ Finset.range n, (1 - ‖a j‖)) := by
       rw [Complex.finiteBlaschkeProd_apply, norm_prod, ← Finset.prod_pow]
-      calc ∏ j : Fin n, ‖Complex.blaschkeFactor (a j.1) z‖ ^ 2
-          ≤ ∏ j : Fin n, Real.exp (-(((1 - ‖z‖ ^ 2) / 4) * (1 - ‖a j.1‖))) :=
+      calc ∏ j : Fin n, ‖Complex.blaschkeFactor (a j.val) z‖ ^ 2
+          ≤ ∏ j : Fin n, Real.exp (-(((1 - ‖z‖ ^ 2) / 4) * (1 - ‖a j.val‖))) :=
             Finset.prod_le_prod₀ (fun _ _ ↦ sq_nonneg _) fun j _ ↦
-              norm_blaschkeFactor_sq_le_exp (mem_ball_zero_iff.mp (ha j.1)) hz1
-        _ = Real.exp (∑ j : Fin n, -(((1 - ‖z‖ ^ 2) / 4) * (1 - ‖a j.1‖))) := by
+              norm_blaschkeFactor_sq_le_exp (mem_ball_zero_iff.mp (ha j.val)) hz1
+        _ = Real.exp (∑ j : Fin n, -(((1 - ‖z‖ ^ 2) / 4) * (1 - ‖a j.val‖))) := by
             rw [← Real.exp_sum]
         _ = Real.exp (-((1 - ‖z‖ ^ 2) / 4) * ∑ j ∈ Finset.range n, (1 - ‖a j‖)) := by
             congr 1; rw [Finset.sum_neg_distrib, ← Finset.mul_sum,

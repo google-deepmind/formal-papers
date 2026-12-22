@@ -31,8 +31,10 @@ This module establishes:
 
 ## Main declarations (in namespace `InnerProductGeometry`)
 
-* `SphericalSimplex`, `SphericalSimplex.reindex`, `SphericalSimplex.map`: indexed $n$-vertex
-  spherical simplices on the unit sphere of a real inner product space `E`.
+* `SphericalSimplex`, `SphericalSimplex.reindex`, `SphericalSimplex.map`,
+  `SphericalSimplex.sphereVertices`, `SphericalSimplex.ofSphere`,
+  `SphericalSimplex.ofLinearIndependent`, `SphericalSimplex.antipodal`: indexed $n$-vertex spherical
+  simplices on the unit sphere of a real inner product space `E` and antipodal involution.
 * `SphericalSimplex.IsNondegenerate`, `SphericalSimplex.IsNondegenerate.basis`,
   `SphericalSimplex.facetSubspace`: linear nondegeneracy, `ℝ^n` basis extraction, and facet
   subspaces spanned by `{vertices j | j ≠ i}`.
@@ -47,9 +49,14 @@ This module establishes:
 * `SphericalSimplex.MutuallyPolar`, `SphericalSimplex.MutuallyPolar.isNondegenerate_left`,
   `SphericalSimplex.MutuallyPolar.isNondegenerate_right`: mutually polar simplices and automatic
   nondegeneracy.
+
+## References
+
+* Sergei Drozdov, *Egan conjecture holds*, arXiv:2310.10816 (2023) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped InnerProductSpace
 
@@ -121,6 +128,7 @@ theorem inner_vertices_lt_one_of_ne (U : SphericalSimplex E n) {i j : Fin n} (hi
   linarith
 
 /-- Reindex the vertices of a spherical simplex along a bijection `e : Fin m ≃ Fin n`. -/
+@[expose]
 def reindex (U : SphericalSimplex E n) (e : Fin m ≃ Fin n) : SphericalSimplex E m where
   vertices := U.vertices ∘ e
   norm_vertices i := U.norm_vertices (e i)
@@ -148,6 +156,7 @@ theorem reindex_trans (U : SphericalSimplex E n) (e₁ : Fin k ≃ Fin m) (e₂ 
     (U.reindex e₂).reindex e₁ = U.reindex (e₁.trans e₂) := by ext; rfl
 
 /-- Push a spherical simplex forward along a real linear isometry `f : E →ₗᵢ[ℝ] F`. -/
+@[expose]
 def map (U : SphericalSimplex E n) (f : E →ₗᵢ[ℝ] F) : SphericalSimplex F n where
   vertices := f ∘ U.vertices
   norm_vertices i := (f.norm_map (U.vertices i)).trans (U.norm_vertices i)
@@ -178,6 +187,85 @@ theorem map_comp (U : SphericalSimplex E n) (f : E →ₗᵢ[ℝ] F) (g : F →�
 theorem map_symm_map (U : SphericalSimplex E n) (e : E ≃ₗᵢ[ℝ] F) :
     (U.map e.toLinearIsometry).map e.symm.toLinearIsometry = U := by ext; simp
 
+/-- View the vertices of a spherical simplex as a map into `Metric.sphere (0 : E) 1`. -/
+@[expose]
+def sphereVertices (U : SphericalSimplex E n) : Fin n → Metric.sphere (0 : E) 1 :=
+  fun i ↦ ⟨U.vertices i, U.vertices_mem_sphere i⟩
+
+@[simp, grind =]
+theorem coe_sphereVertices_apply (U : SphericalSimplex E n) (i : Fin n) :
+    (U.sphereVertices i : E) = U.vertices i := rfl
+
+/-- The sphere-valued vertex family `U.sphereVertices` is injective. -/
+theorem injective_sphereVertices (U : SphericalSimplex E n) :
+    Function.Injective U.sphereVertices :=
+  fun _ _ h ↦ U.injective_vertices (congrArg Subtype.val h)
+
+/-- Reindexing commutes with `SphericalSimplex.sphereVertices`. -/
+theorem sphereVertices_reindex (U : SphericalSimplex E n) (e : Fin m ≃ Fin n) :
+    (U.reindex e).sphereVertices = U.sphereVertices ∘ e := rfl
+
+/-- Construct a `SphericalSimplex E n` from an injective family of unit-sphere points. -/
+@[expose]
+def ofSphere (v : Fin n → Metric.sphere (0 : E) 1) (hinj : Function.Injective v) :
+    SphericalSimplex E n where
+  vertices i := (v i).val
+  norm_vertices i := mem_sphere_zero_iff_norm.mp (v i).property
+  injective_vertices _ _ h := hinj (Subtype.ext h)
+
+@[simp, grind =]
+theorem ofSphere_vertices_apply (v : Fin n → Metric.sphere (0 : E) 1)
+    (hinj : Function.Injective v) (i : Fin n) :
+    (ofSphere v hinj).vertices i = (v i).val := rfl
+
+@[simp]
+theorem sphereVertices_ofSphere (v : Fin n → Metric.sphere (0 : E) 1)
+    (hinj : Function.Injective v) :
+    (ofSphere v hinj).sphereVertices = v := rfl
+
+@[simp]
+theorem ofSphere_sphereVertices (U : SphericalSimplex E n) :
+    ofSphere U.sphereVertices U.injective_sphereVertices = U := by ext; rfl
+
+/-- Construct a `SphericalSimplex E n` from an `ℝ`-linearly independent unit-sphere family. -/
+@[expose]
+def ofLinearIndependent {v : Fin n → Metric.sphere (0 : E) 1}
+    (hv : LinearIndependent ℝ (fun i ↦ (v i).val)) : SphericalSimplex E n :=
+  ofSphere v fun _ _ h ↦ hv.injective (congrArg Subtype.val h)
+
+@[simp, grind =]
+theorem ofLinearIndependent_vertices_apply {v : Fin n → Metric.sphere (0 : E) 1}
+    (hv : LinearIndependent ℝ (fun i ↦ (v i).val)) (i : Fin n) :
+    (ofLinearIndependent hv).vertices i = (v i).val := rfl
+
+@[simp]
+theorem sphereVertices_ofLinearIndependent {v : Fin n → Metric.sphere (0 : E) 1}
+    (hv : LinearIndependent ℝ (fun i ↦ (v i).val)) :
+    (ofLinearIndependent hv).sphereVertices = v := rfl
+
+/-- The antipodal spherical simplex `-U`, negating every vertex of `U`. -/
+@[expose]
+def antipodal (U : SphericalSimplex E n) : SphericalSimplex E n where
+  vertices i := -U.vertices i
+  norm_vertices i := by rw [norm_neg, U.norm_vertices i]
+  injective_vertices _ _ h := U.injective_vertices (neg_injective h)
+
+@[simp, grind =]
+theorem antipodal_vertices_apply (U : SphericalSimplex E n) (i : Fin n) :
+    U.antipodal.vertices i = -U.vertices i := rfl
+
+@[simp]
+theorem antipodal_antipodal (U : SphericalSimplex E n) : U.antipodal.antipodal = U := by
+  ext i; simp
+
+/-- Reindexing commutes with taking the antipodal spherical simplex. -/
+theorem antipodal_reindex (U : SphericalSimplex E n) (e : Fin m ≃ Fin n) :
+    U.antipodal.reindex e = (U.reindex e).antipodal := by ext; rfl
+
+/-- Linear-isometry pushforward commutes with taking the antipodal spherical simplex. -/
+theorem antipodal_map (U : SphericalSimplex E n) (f : E →ₗᵢ[ℝ] F) :
+    U.antipodal.map f = (U.map f).antipodal := by ext i; simp
+
 end Basic
 
 /-! ### 2. Nondegeneracy and Facet Subspaces -/
@@ -189,6 +277,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- A spherical simplex is nondegenerate if its indexed vertex family is linearly independent over
 `ℝ`. -/
+@[expose]
 def IsNondegenerate (U : SphericalSimplex E n) : Prop := LinearIndependent ℝ U.vertices
 
 /-- Definitional unfolding of `SphericalSimplex.IsNondegenerate`. -/
@@ -198,6 +287,27 @@ theorem isNondegenerate_def (U : SphericalSimplex E n) :
 @[simp, grind =]
 theorem isNondegenerate_iff {U : SphericalSimplex E n} :
     U.IsNondegenerate ↔ LinearIndependent ℝ U.vertices := Iff.rfl
+
+/-- Characterization of nondegeneracy on `SphericalSimplex.ofSphere`. -/
+theorem isNondegenerate_ofSphere_iff (v : Fin n → Metric.sphere (0 : E) 1)
+    (hinj : Function.Injective v) :
+    (ofSphere v hinj).IsNondegenerate ↔ LinearIndependent ℝ (fun i ↦ (v i).val) := Iff.rfl
+
+/-- Every `SphericalSimplex.ofLinearIndependent` is nondegenerate. -/
+theorem isNondegenerate_ofLinearIndependent {v : Fin n → Metric.sphere (0 : E) 1}
+    (hv : LinearIndependent ℝ (fun i ↦ (v i).val)) :
+    (ofLinearIndependent hv).IsNondegenerate := hv
+
+/-- Taking the antipodal spherical simplex preserves and reflects nondegeneracy. -/
+theorem isNondegenerate_antipodal_iff (U : SphericalSimplex E n) :
+    U.antipodal.IsNondegenerate ↔ U.IsNondegenerate := by
+  have aux (V : SphericalSimplex E n) (hV : V.IsNondegenerate) : V.antipodal.IsNondegenerate := by
+    rw [isNondegenerate_iff]
+    have h_eq : V.antipodal.vertices = fun i ↦ ((-1 : ℝˣ) : ℝ) • V.vertices i :=
+      funext fun i ↦ by simp
+    rw [h_eq]
+    exact hV.units_smul (fun _ ↦ (-1 : ℝˣ))
+  exact ⟨fun h ↦ by simpa using aux U.antipodal h, aux U⟩
 
 /-- Nondegeneracy is preserved under reindexing along `e : Fin m ≃ Fin n`. -/
 theorem IsNondegenerate.reindex {U : SphericalSimplex E n} (hU : U.IsNondegenerate)
@@ -249,6 +359,7 @@ theorem IsNondegenerate.basis_def {U : SphericalSimplex (EuclideanSpace ℝ (Fin
 
 /-- The $i$-th facet subspace of a spherical simplex `U`, spanned over `ℝ` by all vertices
 `U.vertices j` with `j ≠ i`. -/
+@[expose]
 def facetSubspace (U : SphericalSimplex E n) (i : Fin n) : Submodule ℝ E :=
   Submodule.span ℝ (U.vertices '' ({i}ᶜ : Set (Fin n)))
 
@@ -303,6 +414,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-- A unit vector `t` and angle `α` form a circumscribed sphere (circumcenter `t` and intrinsic
 circumradius `α`) of `U` if `‖t‖ = 1`, `0 < α < π / 2`, and `⟪U.vertices i, t⟫_ℝ = cos α` for
 every vertex `i`. -/
+@[expose]
 def IsCircumsphere (U : SphericalSimplex E n) (t : E) (α : ℝ) : Prop :=
   ‖t‖ = 1 ∧ 0 < α ∧ α < Real.pi / 2 ∧ ∀ i, ⟪U.vertices i, t⟫_ℝ = Real.cos α
 
@@ -311,7 +423,7 @@ theorem isCircumsphere_def (U : SphericalSimplex E n) (t : E) (α : ℝ) :
     U.IsCircumsphere t α =
       (‖t‖ = 1 ∧ 0 < α ∧ α < Real.pi / 2 ∧ ∀ i, ⟪U.vertices i, t⟫_ℝ = Real.cos α) := rfl
 
-@[simp, grind =]
+@[grind =]
 theorem isCircumsphere_iff {U : SphericalSimplex E n} {t : E} {α : ℝ} :
     U.IsCircumsphere t α ↔
       ‖t‖ = 1 ∧ 0 < α ∧ α < Real.pi / 2 ∧ ∀ i, ⟪U.vertices i, t⟫_ℝ = Real.cos α := Iff.rfl
@@ -458,6 +570,7 @@ theorem IsNondegenerate.existsUnique_isCircumsphere
 
 /-- The unique circumcenter of a nondegenerate $n$-vertex spherical simplex in
 `EuclideanSpace ℝ (Fin n)` (`2 ≤ n`). -/
+@[expose]
 noncomputable def IsNondegenerate.circumcenter
     {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
     (hn : 2 ≤ n) (hU : U.IsNondegenerate) : EuclideanSpace ℝ (Fin n) :=
@@ -470,6 +583,7 @@ theorem IsNondegenerate.circumcenter_def
 
 /-- The unique intrinsic circumradius of a nondegenerate $n$-vertex spherical simplex in
 `EuclideanSpace ℝ (Fin n)` (`2 ≤ n`). -/
+@[expose]
 noncomputable def IsNondegenerate.circumradius
     {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
     (hn : 2 ≤ n) (hU : U.IsNondegenerate) : ℝ :=
@@ -515,6 +629,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 `B`) of `U` if `‖t‖ = 1`, `0 < B < π / 2`, `t` lies in the open positive simplicial cone generated
 by `U.vertices`, and `t` has ambient Euclidean distance `sin B` to every facet subspace
 `U.facetSubspace i`. -/
+@[expose]
 def IsInsphere (U : SphericalSimplex E n) (t : E) (B : ℝ) : Prop :=
   ‖t‖ = 1 ∧ 0 < B ∧ B < Real.pi / 2 ∧
     (∃ w : Fin n → ℝ, (∀ i, 0 < w i) ∧ t = ∑ i, w i • U.vertices i) ∧
@@ -526,7 +641,7 @@ theorem isInsphere_def (U : SphericalSimplex E n) (t : E) (B : ℝ) :
       (∃ w : Fin n → ℝ, (∀ i, 0 < w i) ∧ t = ∑ i, w i • U.vertices i) ∧
       ∀ i, Metric.infDist t (U.facetSubspace i : Set E) = Real.sin B) := rfl
 
-@[simp, grind =]
+@[grind =]
 theorem isInsphere_iff {U : SphericalSimplex E n} {t : E} {B : ℝ} :
     U.IsInsphere t B ↔ ‖t‖ = 1 ∧ 0 < B ∧ B < Real.pi / 2 ∧
       (∃ w : Fin n → ℝ, (∀ i, 0 < w i) ∧ t = ∑ i, w i • U.vertices i) ∧
@@ -641,6 +756,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-- Two $n$-vertex spherical simplices `U` and `V` in `E` are mutually polar if `U.vertices i` and
 `V.vertices j` are orthogonal whenever `i ≠ j` and have strictly positive inner product when
 `i = j`. -/
+@[expose]
 def MutuallyPolar (U V : SphericalSimplex E n) : Prop :=
   (∀ i j, i ≠ j → ⟪U.vertices i, V.vertices j⟫_ℝ = 0) ∧
     ∀ i, 0 < ⟪U.vertices i, V.vertices i⟫_ℝ
@@ -651,7 +767,7 @@ theorem mutuallyPolar_def (U V : SphericalSimplex E n) :
       ((∀ i j, i ≠ j → ⟪U.vertices i, V.vertices j⟫_ℝ = 0) ∧
         ∀ i, 0 < ⟪U.vertices i, V.vertices i⟫_ℝ) := rfl
 
-@[simp, grind =]
+@[grind =]
 theorem mutuallyPolar_iff {U V : SphericalSimplex E n} :
     U.MutuallyPolar V ↔
       (∀ i j, i ≠ j → ⟪U.vertices i, V.vertices j⟫_ℝ = 0) ∧
@@ -676,6 +792,12 @@ theorem MutuallyPolar.symm {U V : SphericalSimplex E n} (h : U.MutuallyPolar V) 
 theorem mutuallyPolar_comm {U V : SphericalSimplex E n} :
     U.MutuallyPolar V ↔ V.MutuallyPolar U :=
   ⟨MutuallyPolar.symm, MutuallyPolar.symm⟩
+
+/-- Simultaneous antipodal negation preserves and reflects mutual polarity. -/
+@[simp]
+theorem mutuallyPolar_antipodal_iff (U V : SphericalSimplex E n) :
+    U.antipodal.MutuallyPolar V.antipodal ↔ U.MutuallyPolar V := by
+  simp [mutuallyPolar_iff]
 
 /-- Simultaneous reindexing along `e : Fin m ≃ Fin n` preserves mutual polarity. -/
 theorem MutuallyPolar.reindex {U V : SphericalSimplex E n} (h : U.MutuallyPolar V)

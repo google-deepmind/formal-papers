@@ -46,6 +46,12 @@ homotopy invariance, and point / empty-space witnesses.
 - `TopCat.singularCohomologyRingPointAlgEquiv`, `TopCat.modTwoCohomologyRingPUnitAlgEquiv`,
   `TopCat.nontrivial_modTwoCohomologyRing_punit`, `TopCat.eq_zero_of_pos_modTwoCohomology_punit`,
   `TopCat.subsingleton_modTwoCohomologyRing_pempty`: point and empty-space witnesses.
+
+## References
+
+* Uroš A. Colović, Milica Jovanović, Branislav I. Prvulović, *Cohomology rings of oriented
+  Grassmann manifolds $\widetilde G_{2^t,4}$*, arXiv:2410.09323 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

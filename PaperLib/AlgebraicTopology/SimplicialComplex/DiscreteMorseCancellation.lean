@@ -27,6 +27,12 @@ axioms:
    `IsGradientVectorField.cancelPairs`, `isCritical_cancelPairs_iff`,
    `criticalCount_cancelPairs_{succ,base,of_ne}`, and the `Fin 3` witness
    `exists_cancelPairs_two_fin_three`.
+
+## References
+
+* Anupam Mondal, Sajal Mukherjee, Kuldeep Saha, *Corrigendum to "Topology of matching complexes
+  of complete graphs via discrete Morse theory'' [arXiv:2305.02973, Discrete Math. Theor.
+  Comput. Sci. 26:3#13 (2024)]*, arXiv:2505.01477 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -447,21 +453,23 @@ private lemma isGradientPath_append {V : DiscreteVectorField K} {γ₁ γ₂ : L
 private lemma isGradientPath_nodup {V : DiscreteVectorField K} (hV : V.IsGradientVectorField)
     {γ : List (Finset ι)} (hγ : V.IsGradientPath γ) : γ.Nodup := by
   rw [List.nodup_iff_injective_getElem]
-  have haux : ∀ (i j : Fin γ.length), γ[i.1] = γ[j.1] → i.1 < j.1 → False := by
+  have haux : ∀ (i j : Fin γ.length), γ[i.val] = γ[j.val] → i.val < j.val → False := by
     intro i j hij hlt
-    let sub := (γ.drop i.1).take (j.1 - i.1 + 1)
-    have hsub : V.IsGradientPath sub := isGradientPath_take (isGradientPath_drop hγ i.2) (by omega)
+    let sub := (γ.drop i.val).take (j.val - i.val + 1)
+    have hsub : V.IsGradientPath sub :=
+      isGradientPath_take (isGradientPath_drop hγ i.isLt) (by omega)
     have hsub_len : 2 ≤ sub.length := by
-      simp only [sub, List.length_take, List.length_drop]; have := j.2; omega
-    have hhead_eq : sub.head (List.ne_nil_of_length_pos (by omega)) = γ[i.1] := by
+      simp only [sub, List.length_take, List.length_drop]; have := j.isLt; omega
+    have hhead_eq : sub.head (List.ne_nil_of_length_pos (by omega)) = γ[i.val] := by
       simp [sub, List.head_take, List.head_drop]
-    have hlast_eq : sub.getLast (List.ne_nil_of_length_pos (by omega)) = γ[j.1] := by
+    have hlast_eq : sub.getLast (List.ne_nil_of_length_pos (by omega)) = γ[j.val] := by
       rw [List.getLast_eq_getElem]
       simp only [sub, List.length_take, List.length_drop, List.getElem_take, List.getElem_drop]
-      have hidx : i.1 + (min (j.1 - i.1 + 1) (γ.length - i.1) - 1) = j.1 := by have := j.2; omega
+      have hidx : i.val + (min (j.val - i.val + 1) (γ.length - i.val) - 1) = j.val := by
+        have := j.isLt; omega
       simp_rw [hidx]
     exact hV sub hsub hsub_len (hlast_eq.trans (hij.symm.trans hhead_eq.symm))
-  intro i j (hij : γ[i.1] = γ[j.1])
+  intro i j (hij : γ[i.val] = γ[j.val])
   by_contra hne
   rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
   · exact haux i j hij hlt
@@ -530,7 +538,7 @@ private lemma revLow_ne_revHigh {V : DiscreteVectorField K} {η σ : Finset ι}
     {γ : List (Finset ι)} (hγ : V.IsFaceToCritPath η σ γ) (i j : Fin γ.length) :
     γ[i] ≠ revHigh V η γ hγ.choose_spec.1.2.2 j := by
   intro heq
-  have hi_card := (hγ.card_eq).2 γ[i] (List.getElem_mem i.2)
+  have hi_card := (hγ.card_eq).2 γ[i] (List.getElem_mem i.isLt)
   rcases j with ⟨_ | k, hj⟩
   · simp only [revHigh] at heq; rw [heq] at hi_card; omega
   · obtain ⟨hup, _, _⟩ := revHigh_succ_spec (η := η) hγ.choose_spec.1.2.2 k hj
@@ -554,11 +562,11 @@ private lemma revLow_down_eq_none {V : DiscreteVectorField K} {η σ : Finset ι
     (hσ : V.IsCritical σ) {γ : List (Finset ι)} (hγ : V.IsFaceToCritPath η σ γ)
     (i : Fin γ.length) :
     V.down γ[i] = none := by
-  by_cases hlt : i.1 + 1 < γ.length
-  · obtain ⟨hup, _, _⟩ := revHigh_succ_spec (η := η) hγ.choose_spec.1.2.2 i.1 hlt
+  by_cases hlt : i.val + 1 < γ.length
+  · obtain ⟨hup, _, _⟩ := revHigh_succ_spec (η := η) hγ.choose_spec.1.2.2 i.val hlt
     exact V.down_none_of_up_some hup
   · have hget : γ[i] = σ :=
-      (getElem_eq_getLast hγ.choose i.2 (by have := i.2; omega)).trans hγ.choose_spec.2.2
+      (getElem_eq_getLast hγ.choose i.isLt (by have := i.isLt; omega)).trans hγ.choose_spec.2.2
     rw [hget]; exact hσ.2.2
 
 private noncomputable def reversePathValid (V : DiscreteVectorField K) (η : Finset ι)
@@ -613,12 +621,12 @@ private noncomputable def reversePathValid (V : DiscreteVectorField K) (η : Fin
           · split_ifs with hlow
             · exfalso; obtain ⟨j, rfl⟩ := hlow
               have hup_j : V.up γ[j] = some β := V.up_of_down hdown
-              by_cases hlt : j.1 + 1 < γ.length
-              · obtain ⟨hup_k, _, _⟩ := revHigh_succ_spec (η := η) hγ.choose_spec.1.2.2 j.1 hlt
-                have hup_j' : V.up γ[j.1] = some β := hup_j; rw [hup_j'] at hup_k
-                exact hhigh ⟨⟨j.1 + 1, hlt⟩, (Option.some.inj hup_k).symm⟩
+              by_cases hlt : j.val + 1 < γ.length
+              · obtain ⟨hup_k, _, _⟩ := revHigh_succ_spec (η := η) hγ.choose_spec.1.2.2 j.val hlt
+                have hup_j' : V.up γ[j.val] = some β := hup_j; rw [hup_j'] at hup_k
+                exact hhigh ⟨⟨j.val + 1, hlt⟩, (Option.some.inj hup_k).symm⟩
               · have hget : γ[j] = σ :=
-                  (getElem_eq_getLast hγ.choose j.2 (by have := j.2; omega)).trans
+                  (getElem_eq_getLast hγ.choose j.isLt (by have := j.isLt; omega)).trans
                     hγ.choose_spec.2.2
                 rw [hget, hσ.2.1] at hup_j; cases hup_j
             · exact V.up_of_down hdown
@@ -632,7 +640,8 @@ private noncomputable def reversePathValid (V : DiscreteVectorField K) (η : Fin
           · exact V.up_none_of_down_some hdown
       up_eq_none_of_notMem := by
         intro τ hτ; split_ifs with hlow
-        · obtain ⟨i, rfl⟩ := hlow; exact (hτ (hγ.choose_spec.1.2.1 _ (List.getElem_mem i.2))).elim
+        · obtain ⟨i, rfl⟩ :=
+          hlow; exact (hτ (hγ.choose_spec.1.2.1 _ (List.getElem_mem i.isLt))).elim
         · exact V.up_eq_none_of_notMem hτ
       down_eq_none_of_notMem := by
         intro τ hτ; split_ifs with hhigh
@@ -667,7 +676,7 @@ private lemma reversePath_up_of_valid {V : DiscreteVectorField K} (hV : V.IsGrad
         (hnodup (Classical.choose_spec hex))
     · exact (hex ⟨i, rfl⟩).elim
   · rw [reversePath_eq_valid hcan]; dsimp only [reversePathValid]; split_ifs with hex
-    · obtain ⟨j, rfl⟩ := hex; exact (hτ (List.getElem_mem j.2)).elim
+    · obtain ⟨j, rfl⟩ := hex; exact (hτ (List.getElem_mem j.isLt)).elim
     · rfl
 
 private lemma reversePath_gradStep_iff {V : DiscreteVectorField K} (hV : V.IsGradientVectorField)
@@ -705,10 +714,10 @@ theorem isCritical_reversePath_iff {V : DiscreteVectorField K} (hV : V.IsGradien
   · obtain ⟨i, rfl⟩ := hlow
     refine ⟨fun hc ↦ (by have h1 := hc.2.1; rw [hup_mem i] at h1; cases h1),
       fun ⟨hc, _, hne_σ⟩ ↦ ?_⟩
-    exfalso; by_cases hlt : i.1 + 1 < γ.length
-    · obtain ⟨hup_i, _, _⟩ := revHigh_succ_spec (η := η) hγ.choose_spec.1.2.2 i.1 hlt
-      have hc1 : V.up γ[i.1] = none := hc.2.1; rw [hc1] at hup_i; cases hup_i
-    · exact hne_σ ((getElem_eq_getLast hγ.choose i.2 (by have := i.2; omega)).trans
+    exfalso; by_cases hlt : i.val + 1 < γ.length
+    · obtain ⟨hup_i, _, _⟩ := revHigh_succ_spec (η := η) hγ.choose_spec.1.2.2 i.val hlt
+      have hc1 : V.up γ[i.val] = none := hc.2.1; rw [hc1] at hup_i; cases hup_i
+    · exact hne_σ ((getElem_eq_getLast hγ.choose i.isLt (by have := i.isLt; omega)).trans
         hγ.choose_spec.2.2)
   · have hτ_not_γ : τ ∉ γ := fun hmem ↦ by
       obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hmem; exact hlow ⟨⟨i, hi⟩, rfl⟩
@@ -1090,17 +1099,17 @@ private lemma exists_isPairSink {m : ℕ} {V : DiscreteVectorField K}
   by_contra hno
   have hnext_ex : ∀ x : Fin (m + 1),
       ∃ y : Fin (m + 1), y ≠ x ∧ ∃ δ, V.IsFaceToCritPath (η x) (σ y) δ := fun x ↦ by
-    by_contra hx; push Not at hx; exact hno ⟨x.1, x.2, hx⟩
+    by_contra hx; push Not at hx; exact hno ⟨x.val, x.isLt, hx⟩
   let next : Fin (m + 1) → Fin (m + 1) := fun x ↦ Classical.choose (hnext_ex x)
   have hnext_ne : ∀ x, next x ≠ x := fun x ↦ (Classical.choose_spec (hnext_ex x)).1
   have hnext_path : ∀ x, ∃ δ, V.IsFaceToCritPath (η x) (σ (next x)) δ :=
     fun x ↦ (Classical.choose_spec (hnext_ex x)).2
   have hex_per : ∃ L, 1 ≤ L ∧ ∃ x : Fin (m + 1), (next^[L]) x = x := by
     obtain ⟨a, b, hab, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt
-      (fun t : Fin (m + 2) ↦ (next^[t.1]) 0) (by simp)
-    wlog hlt : a.1 < b.1 generalizing a b
+      (fun t : Fin (m + 2) ↦ (next^[t.val]) 0) (by simp)
+    wlog hlt : a.val < b.val generalizing a b
     · exact this b a hab.symm heq.symm (by omega)
-    refine ⟨b.1 - a.1, by omega, (next^[a.1]) 0, ?_⟩
+    refine ⟨b.val - a.val, by omega, (next^[a.val]) 0, ?_⟩
     rw [← Function.iterate_add_apply, Nat.sub_add_cancel (by omega)]; exact heq.symm
   set L := Nat.find hex_per
   obtain ⟨hL1, x₀, hx₀⟩ := Nat.find_spec hex_per
@@ -1108,7 +1117,7 @@ private lemma exists_isPairSink {m : ℕ} {V : DiscreteVectorField K}
   have hL2 : 2 ≤ L := by
     by_contra hlt2; have hL_eq : L = 1 := by omega
     rw [hL_eq, Function.iterate_one] at hx₀; exact hnext_ne x₀ hx₀
-  have hinj_orb : Function.Injective (fun r : Fin L ↦ (next^[r.1]) x₀) := by
+  have hinj_orb : Function.Injective (fun r : Fin L ↦ (next^[r.val]) x₀) := by
     intro ⟨r₁, hr₁⟩ ⟨r₂, hr₂⟩ (heq : (next^[r₁]) x₀ = (next^[r₂]) x₀)
     by_contra hne; have hne_val : r₁ ≠ r₂ := fun h ↦ hne (Fin.ext h)
     wlog hlt : r₁ < r₂ generalizing r₁ r₂
@@ -1116,23 +1125,24 @@ private lemma exists_isPairSink {m : ℕ} {V : DiscreteVectorField K}
     refine Nat.find_min hex_per (m := r₂ - r₁) (by omega) ⟨by omega, (next^[r₁]) x₀, ?_⟩
     rw [← Function.iterate_add_apply, Nat.sub_add_cancel (by omega)]; exact heq.symm
   let rot : Equiv.Perm (Fin L) :=
-    { toFun := fun r ↦ ⟨(r.1 + 1) % L, Nat.mod_lt _ (by omega)⟩
-      invFun := fun r ↦ ⟨(r.1 + (L - 1)) % L, Nat.mod_lt _ (by omega)⟩
+    { toFun := fun r ↦ ⟨(r.val + 1) % L, Nat.mod_lt _ (by omega)⟩
+      invFun := fun r ↦ ⟨(r.val + (L - 1)) % L, Nat.mod_lt _ (by omega)⟩
       left_inv := fun ⟨r, hr⟩ ↦ Fin.ext (by
         dsimp; rw [Nat.mod_add_mod, show r + 1 + (L - 1) = r + L by omega,
           Nat.add_mod_right, Nat.mod_eq_of_lt hr])
       right_inv := fun ⟨r, hr⟩ ↦ Fin.ext (by
         dsimp; rw [Nat.mod_add_mod, show r + (L - 1) + 1 = r + L by omega,
           Nat.add_mod_right, Nat.mod_eq_of_lt hr]) }
-  let e : Fin L ↪ Fin (m + 1) := ⟨fun r ↦ (next^[r.1]) x₀, hinj_orb⟩
+  let e : Fin L ↪ Fin (m + 1) := ⟨fun r ↦ (next^[r.val]) x₀, hinj_orb⟩
   let π := extendPermAlongEmbedding e rot
   have hπ_orb : ∀ r : Fin L, π (e r) = next (e r) := fun r ↦ by
     rw [extendPermAlongEmbedding_apply_mem]
-    change (next^[(r.1 + 1) % L]) x₀ = next ((next^[r.1]) x₀)
-    by_cases hr1 : r.1 + 1 < L
+    change (next^[(r.val + 1) % L]) x₀ = next ((next^[r.val]) x₀)
+    by_cases hr1 : r.val + 1 < L
     · rw [Nat.mod_eq_of_lt hr1, Function.iterate_succ_apply']
-    · have hr_eq : r.1 + 1 = L := by have := r.2; omega
-      rw [hr_eq, Nat.mod_self, Function.iterate_zero_apply, ← Function.iterate_succ_apply' next r.1]
+    · have hr_eq : r.val + 1 = L := by have := r.isLt; omega
+      rw [hr_eq, Nat.mod_self, Function.iterate_zero_apply,
+        ← Function.iterate_succ_apply' next r.val]
       exact (congrArg (fun n ↦ (next^[n]) x₀) hr_eq).trans hx₀ |>.symm
   have hπ_valid : ∀ y : Fin (m + 1), ∃ δ, V.IsFaceToCritPath (η y) (σ (π y)) δ := fun y ↦ by
     by_cases hy : ∃ r : Fin L, e r = y

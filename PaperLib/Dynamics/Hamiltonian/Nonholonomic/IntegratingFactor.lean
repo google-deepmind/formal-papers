@@ -44,6 +44,11 @@ $\mathbb{R}^n$ (`Fin n → ℝ`).
   `PaperLib.Dynamics.mul_lagrangianDeriv_of_isIntegratingFactor`,
   `PaperLib.Dynamics.mul_lagrangianDeriv_of_isIntegratingFactor_of_eq_zero`, and
   `PaperLib.Dynamics.sum_lagrangianDeriv_eq_zero_of_isIntegratingFactor`.
+
+## References
+
+* Federico Talamucci, *Transpositional rule for constrained systems*, arXiv:2601.00032 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -482,7 +482,7 @@ end GeneralAddGroup
 bundled subgroups `AddSubgroup N`. -/
 def addSubgroupSetOrderIso (N : Type*) [AddGroup N] :
     {S : Set N // IsAddSubgroupSet S} ≃o AddSubgroup N where
-  toFun S := S.2.toAddSubgroup
+  toFun S := S.property.toAddSubgroup
   invFun H := ⟨(H : Set N), isAddSubgroupSet_carrier H⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := rfl
@@ -491,7 +491,7 @@ def addSubgroupSetOrderIso (N : Type*) [AddGroup N] :
 /-- Explicit formula for `Nearring.addSubgroupSetOrderIso`. -/
 theorem addSubgroupSetOrderIso_def (N : Type*) [AddGroup N] :
     addSubgroupSetOrderIso N =
-      { toFun := fun S ↦ S.2.toAddSubgroup
+      { toFun := fun S ↦ S.property.toAddSubgroup
         invFun := fun H ↦ ⟨(H : Set N), isAddSubgroupSet_carrier H⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ rfl
@@ -501,7 +501,7 @@ theorem addSubgroupSetOrderIso_def (N : Type*) [AddGroup N] :
 @[simp, grind =]
 theorem addSubgroupSetOrderIso_apply {N : Type*} [AddGroup N]
     (S : {S : Set N // IsAddSubgroupSet S}) :
-    addSubgroupSetOrderIso N S = S.2.toAddSubgroup := rfl
+    addSubgroupSetOrderIso N S = S.property.toAddSubgroup := rfl
 
 /-- Applying `(addSubgroupSetOrderIso N).symm` wraps `H` as an additive subgroup subset. -/
 @[simp, grind =]

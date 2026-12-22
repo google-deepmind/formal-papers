@@ -63,8 +63,8 @@ private lemma exists_clopen_sep_of_isCompact {X Y : Type*} [TopologicalSpace X] 
     (hP_biUnion : ∀ (s : Finset K₁) (D : K₁ → Set Y), (∀ i ∈ s, P (D i)) → P (⋃ i ∈ s, D i))
     (hsep : ∀ x ∈ K₁, ∀ y ∈ K₂, ∃ D : Set Y, P D ∧ IsClopen D ∧ f x ∈ D ∧ f y ∉ D) :
     ∃ V : Set Y, P V ∧ IsClopen V ∧ (∀ x ∈ K₁, f x ∈ V) ∧ (∀ y ∈ K₂, f y ∉ V) := by
-  have hpt : ∀ x : K₁, ∃ C : Set Y, P C ∧ IsClopen C ∧ f x.1 ∈ C ∧ ∀ y ∈ K₂, f y ∉ C := fun x ↦ by
-    choose D hDP hDcl hfxD hfyD using fun y : K₂ ↦ hsep x.1 x.2 y.1 y.2
+  have hpt : ∀ x : K₁, ∃ C : Set Y, P C ∧ IsClopen C ∧ f x.val ∈ C ∧ ∀ y ∈ K₂, f y ∉ C := fun x ↦ by
+    choose D hDP hDcl hfxD hfyD using fun y : K₂ ↦ hsep x.val x.property y.val y.property
     obtain ⟨s, hs⟩ := hK₂.elim_finite_subcover (fun y : K₂ ↦ (f ⁻¹' D y)ᶜ)
       (fun y ↦ (hDcl y).compl.isOpen.preimage hf)
       (fun y hy ↦ Set.mem_iUnion.mpr ⟨⟨y, hy⟩, hfyD ⟨y, hy⟩⟩)
@@ -651,7 +651,7 @@ noncomputable def esakiaDuality : HeytAlg.{u}ᵒᵖ ≌ EsakiaCat.{u} where
   functor_unitIso_comp A := EsakiaCat.ext fun P ↦ by
     let P' : HeytingSpectrum A.unop := P
     let Q : HeytingSpectrum (ClopenUpperSet (HeytingSpectrum A.unop)) :=
-      HeytingSpectrum.comap (HeytingSpectrum.clopenUpperSetEquiv A.unop).symm P'
+      HeytingSpectrum.comap (HeytingSpectrum.clopenUpperSetEquiv A.unop).symm.toHeytingHom P'
     apply EsakiaSpace.evalSpectrum_injective
     have h1 : EsakiaSpace.evalSpectrum ((EsakiaSpace.evalOrderIso _).symm Q) = Q :=
       (EsakiaSpace.evalOrderIso _).apply_symm_apply Q
@@ -671,20 +671,21 @@ theorem EsakiaSpace.ofIsClosedUpper {X : Type*} [PartialOrder X] [TopologicalSpa
   isClopen_lowerClosure {W} hW := by
     have : CompactSpace s := isCompact_iff_compactSpace.mp hs_closed.isCompact
     obtain ⟨V, -, hVcl, hVin, hVout⟩ := exists_clopen_sep_of_isCompact
-      (f := (Subtype.val : s → X)) continuous_subtype_val hW.isClosed.isCompact
+      (f := (Subtype.val : s → X)) continuous_subtypeVal hW.isClosed.isCompact
       hW.compl.isClosed.isCompact (P := fun _ ↦ True) (fun _ _ _ ↦ trivial) (fun _ _ _ ↦ trivial)
       fun w hw z hz ↦ by
         obtain ⟨D, hDcl, -, hwD, hzD⟩ := exists_isClopen_upper_or_lower_of_ne
-          (fun heq ↦ hz ((Subtype.ext heq) ▸ hw) : w.1 ≠ z.1)
+          (fun heq ↦ hz ((Subtype.ext heq) ▸ hw) : w.val ≠ z.val)
         exact ⟨D, trivial, hDcl, hwD, hzD⟩
     have hVW : Subtype.val ⁻¹' V = W := Set.ext fun x ↦
       ⟨fun hx ↦ Classical.not_not.mp fun hnx ↦ hVout x hnx hx, hVin x⟩
     have heq : (lowerClosure W : Set s) = Subtype.val ⁻¹' (lowerClosure V : Set X) := by
       ext x; simp only [SetLike.mem_coe, mem_lowerClosure, Set.mem_preimage]
-      refine ⟨fun ⟨y, hyW, hxy⟩ ↦ ⟨y.1, (hVW.symm ▸ hyW : y ∈ Subtype.val ⁻¹' V), hxy⟩,
+      refine ⟨fun ⟨y, hyW, hxy⟩ ↦ ⟨y.val, (hVW.symm ▸ hyW : y ∈ Subtype.val ⁻¹' V), hxy⟩,
         fun ⟨y, hyV, hxy⟩ ↦
-          ⟨⟨y, hs_up hxy x.2⟩, hVW ▸ (hyV : (⟨y, hs_up hxy x.2⟩ : s) ∈ Subtype.val ⁻¹' V), hxy⟩⟩
-    exact heq ▸ (isClopen_lowerClosure hVcl).preimage continuous_subtype_val
+          ⟨⟨y, hs_up hxy x.property⟩, hVW ▸ (hyV :
+              (⟨y, hs_up hxy x.property⟩ : s) ∈ Subtype.val ⁻¹' V), hxy⟩⟩
+    exact heq ▸ (isClopen_lowerClosure hVcl).preimage continuous_subtypeVal
 
 /-- Bundle a closed upper subset `s ⊆ X` of `X : EsakiaCat.{u}` as an object of `EsakiaCat.{u}`. -/
 def EsakiaCat.closedUpperSubspace (X : EsakiaCat.{u}) (s : Set X)
@@ -701,14 +702,14 @@ namespace EsakiaHom
 /-- Canonical subtype inclusion `s → X` of an upper set `s ⊆ X` as an `EsakiaHom`. -/
 def subtypeOfIsUpperSet {X : Type*} [Preorder X] [TopologicalSpace X] {s : Set X}
     (hs : IsUpperSet s) : EsakiaHom s X where
-  toFun := Subtype.val; monotone' _ _ h := h; continuous_toFun := continuous_subtype_val
-  exists_map_eq_of_map_le' {x _} h := ⟨⟨_, hs h x.2⟩, h, rfl⟩
+  toFun := Subtype.val; monotone' _ _ h := h; continuous_toFun := continuous_subtypeVal
+  exists_map_eq_of_map_le' {x _} h := ⟨⟨_, hs h x.property⟩, h, rfl⟩
 
 lemma subtypeOfIsUpperSet_def {X : Type*} [Preorder X] [TopologicalSpace X] {s : Set X}
     (hs : IsUpperSet s) : ⇑(subtypeOfIsUpperSet hs) = Subtype.val := rfl
 
 @[simp, grind =] lemma subtypeOfIsUpperSet_apply {X : Type*} [Preorder X] [TopologicalSpace X]
-    {s : Set X} (hs : IsUpperSet s) (x : s) : subtypeOfIsUpperSet hs x = x.1 := rfl
+    {s : Set X} (hs : IsUpperSet s) (x : s) : subtypeOfIsUpperSet hs x = x.val := rfl
 
 /-- Subtype inclusion of a closed upper subspace into an object of `EsakiaCat.{u}`. -/
 def subtypeOfIsClosedUpper (X : EsakiaCat.{u}) (s : Set X) (hs_closed : IsClosed s)
@@ -718,7 +719,7 @@ def subtypeOfIsClosedUpper (X : EsakiaCat.{u}) (s : Set X) (hs_closed : IsClosed
 @[simp, grind =] lemma subtypeOfIsClosedUpper_apply (X : EsakiaCat.{u}) (s : Set X)
     (hs_closed : IsClosed s) (hs_up : IsUpperSet s)
     (x : EsakiaCat.closedUpperSubspace X s hs_closed hs_up) :
-    subtypeOfIsClosedUpper X s hs_closed hs_up x = x.1 := rfl
+    subtypeOfIsClosedUpper X s hs_closed hs_up x = x.val := rfl
 
 section Sum
 variable {X Y Z : Type*} [Preorder X] [TopologicalSpace X] [Preorder Y] [TopologicalSpace Y]
@@ -902,7 +903,7 @@ theorem isEsakiaCoproduct_of_bijective_pi_comap {X : ι → EsakiaCat.{u}} {Y : 
   let isoΦ : ClopenUpperSet Y ≃o ∀ i, ClopenUpperSet (X i) :=
     { toEquiv := Equiv.ofBijective Φ hbij, map_rel_iff' := hle }
   let ψ : HeytingHom (ClopenUpperSet Z) (ClopenUpperSet Y) :=
-    (isoΦ.symm : HeytingHom _ _).comp (HeytingHom.pi fun i ↦ (f i).comapHeytingHom)
+    isoΦ.symm.toHeytingHom.comp (HeytingHom.pi fun i ↦ (f i).comapHeytingHom)
   refine ⟨(ClopenUpperSet.comapEquiv Y Z).symm ψ, fun i ↦ ?_, fun g hg ↦ ?_⟩
   · apply (ClopenUpperSet.comapEquiv (X i) Z).injective
     simp only [ClopenUpperSet.comapEquiv_apply, EsakiaHom.comapHeytingHom_comp,
@@ -1046,13 +1047,14 @@ theorem exists_le_isMax {X : Type*} [Preorder X] [TopologicalSpace X] [CompactSp
     [PriestleySpace X] (x : X) : ∃ m : X, x ≤ m ∧ IsMax m := by
   refine zorn_le_nonempty_Ici₀ x (fun c _ hc y hy ↦ ?_) x le_rfl
   have : Nonempty c := ⟨⟨y, hy⟩⟩
-  have hdir : Directed (· ⊇ ·) (fun z : c ↦ Set.Ici z.1) := fun z₁ z₂ ↦ by
-    rcases hc.total z₁.2 z₂.2 with h | h
+  have hdir : Directed (· ⊇ ·) (fun z : c ↦ Set.Ici z.val) := fun z₁ z₂ ↦ by
+    rcases hc.total z₁.property z₂.property with h | h
     · exact ⟨z₂, fun _ hw ↦ h.trans hw, subset_rfl⟩
     · exact ⟨z₁, subset_rfl, fun _ hw ↦ h.trans hw⟩
   obtain ⟨ub, hub⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-    (fun z : c ↦ Set.Ici z.1) hdir (fun z ↦ ⟨z.1, le_rfl⟩)
-    (fun z ↦ (PriestleySpace.isClosed_Ici z.1).isCompact) (fun z ↦ PriestleySpace.isClosed_Ici z.1)
+    (fun z : c ↦ Set.Ici z.val) hdir (fun z ↦ ⟨z.val, le_rfl⟩)
+    (fun z ↦ (PriestleySpace.isClosed_Ici z.val).isCompact)
+        (fun z ↦ PriestleySpace.isClosed_Ici z.val)
   exact ⟨ub, fun z hz ↦ Set.mem_iInter.mp hub ⟨z, hz⟩⟩
 
 /-- Intersection characterization of maximal points in any Priestley space. -/
@@ -1091,7 +1093,7 @@ theorem isUpperSet_setOf_isMax {X : Type*} [Preorder X] : IsUpperSet {x : X | Is
   fun _ _ hxy hx _ hyz ↦ (hx (hxy.trans hyz)).trans hxy
 
 @[simp, grind =] lemma max_le_iff_eq {X : Type*} [PartialOrder X] {x y : {z : X // IsMax z}} :
-    x ≤ y ↔ x = y := ⟨fun h ↦ Subtype.ext (le_antisymm h (x.2 h)), fun h ↦ h ▸ le_rfl⟩
+    x ≤ y ↔ x = y := ⟨fun h ↦ Subtype.ext (le_antisymm h (x.property h)), fun h ↦ h ▸ le_rfl⟩
 
 /-- The subspace of maximal elements of a compact Esakia space is compact (hence a Stone space:
 compact, Hausdorff, and totally disconnected). -/

@@ -68,6 +68,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   doi:10.1007/978-1-4419-0320-4.
 * R. H. Shumway and D. S. Stoffer, *Time Series Analysis and Its Applications*, Springer, 2017,
   doi:10.1007/978-3-319-52452-8.
+* Hugo J. Bello, *Granger causality test for heteroskedastic and structural-break time series
+  using generalized least squares*, arXiv:2301.03085 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -48,6 +48,12 @@ registers:
   `QuantumInformation.sparseBlockEncoding_mem_unitaryGroup`,
   `QuantumInformation.sparseBlockEncoding_entry_sum`,
   `QuantumInformation.isExactBlockEncoding_sparse`.
+
+## References
+
+* Diyi Liu, Weijie Du, Lin Lin, James P. Vary, Chao Yang, *An Efficient Quantum Circuit for
+  Block Encoding a Pairing Hamiltonian*, arXiv:2402.11205 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -94,31 +100,8 @@ theorem topLeftBlock_mulVec_eq {α β 𝕜 : Type*} [Fintype α] [DecidableEq α
 /-- Extracting the $(a_0, a_0)$ block does not increase the $\ell^2$ operator norm. -/
 theorem l2_opNorm_topLeftBlock_le {α β : Type*} [Fintype α] [DecidableEq α]
     [Fintype β] [DecidableEq β] (a₀ : α) (U : Matrix (α × β) (α × β) ℂ) :
-    ‖topLeftBlock a₀ U‖ ≤ ‖U‖ := by
-  rw [← Matrix.l2_opNorm_toEuclideanCLM, ← Matrix.l2_opNorm_toEuclideanCLM]
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun x ↦ ?_
-  let y : EuclideanSpace ℂ (α × β) := WithLp.toLp 2 (ancillaLiftVec a₀ x.ofLp)
-  have hy_norm : ‖y‖ = ‖x‖ := norm_toLp_ancillaLiftVec a₀ x
-  have hle_uy : ‖Matrix.toEuclideanCLM (𝕜 := ℂ) (topLeftBlock a₀ U) x‖ ≤
-      ‖Matrix.toEuclideanCLM (𝕜 := ℂ) U y‖ := by
-    have hsq : ‖Matrix.toEuclideanCLM (𝕜 := ℂ) (topLeftBlock a₀ U) x‖ ^ 2 ≤
-        ‖Matrix.toEuclideanCLM (𝕜 := ℂ) U y‖ ^ 2 := by
-      rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2, Fintype.sum_prod_type]
-      have hterm : ∀ i : β,
-          ‖(Matrix.toEuclideanCLM (𝕜 := ℂ) (topLeftBlock a₀ U) x).ofLp i‖ ^ 2 =
-            ‖(Matrix.toEuclideanCLM (𝕜 := ℂ) U y).ofLp (a₀, i)‖ ^ 2 := fun i ↦ by
-        congr 2
-        simpa [Matrix.coe_toEuclideanCLM_eq_toEuclideanLin, Matrix.ofLp_toLpLin,
-          Matrix.toLin'_apply, y, ancillaLiftVec_def] using
-          (topLeftBlock_mulVec_eq a₀ U x.ofLp i).symm
-      simp_rw [hterm]
-      exact Finset.single_le_sum
-        (f := fun a : α ↦ ∑ i : β, ‖(Matrix.toEuclideanCLM (𝕜 := ℂ) U y).ofLp (a, i)‖ ^ 2)
-        (fun a _ ↦ Finset.sum_nonneg fun i _ ↦ sq_nonneg _) (Finset.mem_univ a₀)
-    exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
-  exact hle_uy.trans
-    ((ContinuousLinearMap.le_opNorm (Matrix.toEuclideanCLM (𝕜 := ℂ) U) y).trans_eq
-      (by rw [hy_norm]))
+    ‖topLeftBlock a₀ U‖ ≤ ‖U‖ :=
+  Matrix.l2_opNorm_submatrix_le U (Prod.mk_right_injective a₀) (Prod.mk_right_injective a₀)
 
 end TopLeftBlockExtras
 
@@ -243,21 +226,13 @@ theorem IsExactBlockEncoding.ancilla_postselect_norm_sq {a₀ : α} {U : Matrix 
   rw [PiLp.norm_sq_eq_of_L2]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [topLeftBlock_mulVec_eq, ← hA]
-  simp only [Matrix.ofLp_toLpLin, Matrix.toLin'_apply]
+  simp only [Matrix.ofLp_toLpLin]
 
 end ApproximateBlockEncoding
 
 /-! ### 3. Sparse-oracle unitary block encodings on multi-qubit registers -/
 
 section SparseBlockEncoding
-
-private lemma kronecker_mem_unitaryGroup {α β : Type*} [Fintype α] [DecidableEq α]
-    [Fintype β] [DecidableEq β] {U : Matrix α α ℂ} {V : Matrix β β ℂ}
-    (hU : U ∈ Matrix.unitaryGroup α ℂ) (hV : V ∈ Matrix.unitaryGroup β ℂ) :
-    U ⊗ₖ V ∈ Matrix.unitaryGroup (α × β) ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose] at hU hV ⊢
-  rw [Matrix.conjTranspose_kronecker, ← Matrix.mul_kronecker_mul, hU, hV,
-    Matrix.one_kronecker_one]
 
 /-- Canonical multi-qubit sparse-oracle block-encoding circuit
 $(I_2 \otimes D_s \otimes I_{2^n})(I_2 \otimes O_c) O_A (I_2 \otimes D_s \otimes I_{2^n})$
@@ -297,10 +272,10 @@ theorem sparseBlockEncoding_mem_unitaryGroup (m n : ℕ)
     (hOA : O_A ∈ Matrix.unitaryGroup (Bool × ((Fin m → Bool) × (Fin n → Bool))) ℂ) :
     sparseBlockEncoding m n O_c O_A ∈
       Matrix.unitaryGroup (Bool × ((Fin m → Bool) × (Fin n → Bool))) ℂ := by
-  have hD := kronecker_mem_unitaryGroup (OneMemClass.one_mem (Matrix.unitaryGroup Bool ℂ))
-    (kronecker_mem_unitaryGroup (diffusionOp_mem_unitaryGroup m)
+  have hD := Matrix.kronecker_mem_unitary (OneMemClass.one_mem (Matrix.unitaryGroup Bool ℂ))
+    (Matrix.kronecker_mem_unitary (diffusionOp_mem_unitaryGroup m)
       (OneMemClass.one_mem (Matrix.unitaryGroup (Fin n → Bool) ℂ)))
-  have hC := kronecker_mem_unitaryGroup (OneMemClass.one_mem (Matrix.unitaryGroup Bool ℂ)) hOc
+  have hC := Matrix.kronecker_mem_unitary (OneMemClass.one_mem (Matrix.unitaryGroup Bool ℂ)) hOc
   exact mul_mem (mul_mem (mul_mem hD hC) hOA) hD
 
 private lemma diffusionOp_zero_entry (m : ℕ) (ℓ : Fin m → Bool) :
@@ -507,7 +482,7 @@ theorem isExactBlockEncoding_sparse_halfAllOnes :
       (rotYBool (2 * Real.arccos (1 / 2)) ⊗ₖ
         (1 : Matrix ((Fin 1 → Bool) × (Fin 1 → Bool)) ((Fin 1 → Bool) × (Fin 1 → Bool)) ℂ)) ∈
         Matrix.unitaryGroup (Bool × ((Fin 1 → Bool) × (Fin 1 → Bool))) ℂ :=
-    kronecker_mem_unitaryGroup (rotYBool_mem_unitaryGroup _) (OneMemClass.one_mem _)
+    Matrix.kronecker_mem_unitary (rotYBool_mem_unitaryGroup _) (OneMemClass.one_mem _)
   have hc_uniq :
       ∀ i j : Fin 1 → Bool, (Matrix.of fun _ _ : Fin 1 → Bool ↦ (1 / 2 : ℂ)) i j ≠ 0 →
         ∃! ℓ : Fin 1 → Bool, (fun k : Fin 1 ↦ xor (ℓ k) (j k)) = i := fun i j _ ↦

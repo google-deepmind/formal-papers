@@ -88,6 +88,11 @@ Happel stable-triangulation theory of finite-dimensional representations `FDRep 
   `FDRep.not_isZero_leftRegular_zmod_two`, `FDRep.isZero_stableFunctor_leftRegular_zmod_two`,
   `FDRep.not_isZero_stableFunctor_unit_zmod_two`: semisimple collapse when `(Nat.card G : k) ≠ 0`
   versus nontrivial modular survival for `G = C₂` over `𝔽₂`.
+
+## References
+
+* Henry Harman, *The permutation dimension of the Klein 4-group*, arXiv:2507.11469 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

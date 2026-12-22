@@ -48,6 +48,8 @@ felt metric space on $\mathbb{R}$, all proved unconditionally under standard Lea
   doi:10.1016/j.topol.2020.107300.
 * M. M. Deza and E. Deza, *Encyclopedia of Distances*, Springer, 2014,
   doi:10.1007/978-3-662-44342-2.
+* Lech Pasicki, *My last fixed point theorem*, arXiv:2107.01022 (2021) (source licensed under
+  CC0 1.0).
 
 ## Tags
 

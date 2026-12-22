@@ -58,6 +58,11 @@ characterizations of best approximations, and concrete domain witnesses:
   `TauCeti.not_isBadlyApproximableVec_finTwo_zero_sqrtTwo`,
   `TauCeti.two_not_mem_dirichletSpectrum_finTwo`,
   `TauCeti.isBadlyApproximableVec_finOne_sqrtTwo`
+
+## References
+
+* Alon Agin, *Constructing Displacement Vectors*, arXiv:2308.03049 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

@@ -53,6 +53,12 @@ generator-range surjectivity:
   `StarAlgebra.exists_isUniversalStarAlgebra`, `StarAlgebra.exists_not_isUniversalStarAlgebra`:
   universal $*$-algebra representations, generator-range surjectivity, and nontrivial witnesses
   over `ℂ`.
+
+## References
+
+* Biswarup Das, Uwe Franz, Anna Kula, Adam Skalski, *Second cohomology groups of the
+  Hopf$^*$-algebras associated to universal unitary quantum groups*, arXiv:2104.07933 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -269,20 +275,20 @@ def liftEquiv {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [StarR
     [Semiring B] [Algebra R B] [Star B] {r : A → A → Prop} :
     {φ : A →⋆ₐ[R] B // ∀ a b, r a b → φ a = φ b} ≃ (StarQuot R A r →⋆ₐ[R] B) where
   toFun φ :=
-    let hφ : ∀ ⦃x y : A⦄, StarRelClosure r x y → φ.1.toAlgHom x = φ.1.toAlgHom y :=
-      fun _ _ hxy ↦ StarRelClosure.map_eq φ.1 φ.2 hxy
-    let ψ : StarQuot R A r →ₐ[R] B := RingQuot.liftAlgHom R ⟨φ.1.toAlgHom, hφ⟩
+    let hφ : ∀ ⦃x y : A⦄, StarRelClosure r x y → φ.val.toAlgHom x = φ.val.toAlgHom y :=
+      fun _ _ hxy ↦ StarRelClosure.map_eq φ.val φ.property hxy
+    let ψ : StarQuot R A r →ₐ[R] B := RingQuot.liftAlgHom R ⟨φ.val.toAlgHom, hφ⟩
     { toAlgHom := ψ
       map_star' := fun y ↦ by
         obtain ⟨x, rfl⟩ := mk_surjective R r y
-        have hmk : ∀ z, ψ (mk R r z) = φ.1 z :=
-          fun z ↦ RingQuot.liftAlgHom_mkAlgHom_apply R φ.1.toAlgHom hφ z
+        have hmk : ∀ z, ψ (mk R r z) = φ.val z :=
+          fun z ↦ RingQuot.liftAlgHom_mkAlgHom_apply R φ.val.toAlgHom hφ z
         rw [← map_star]
-        exact (hmk (star x)).trans ((map_star φ.1 x).trans (congrArg star (hmk x).symm)) }
+        exact (hmk (star x)).trans ((map_star φ.val x).trans (congrArg star (hmk x).symm)) }
   invFun Φ := ⟨Φ.comp (mk R r), fun _ _ hab ↦ congrArg Φ (mk_rel R hab)⟩
   left_inv φ := Subtype.ext <| StarAlgHom.ext fun x ↦
-    RingQuot.liftAlgHom_mkAlgHom_apply R φ.1.toAlgHom
-      (fun _ _ hxy ↦ StarRelClosure.map_eq φ.1 φ.2 hxy) x
+    RingQuot.liftAlgHom_mkAlgHom_apply R φ.val.toAlgHom
+      (fun _ _ hxy ↦ StarRelClosure.map_eq φ.val φ.property hxy) x
   right_inv Φ := hom_ext fun x ↦
     RingQuot.liftAlgHom_mkAlgHom_apply R (Φ.comp (mk R r)).toAlgHom _ x
 
@@ -291,16 +297,16 @@ def liftEquiv {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [StarR
 theorem liftEquiv_mk {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [StarRing A]
     [Semiring B] [Algebra R B] [Star B] {r : A → A → Prop}
     (φ : {φ : A →⋆ₐ[R] B // ∀ a b, r a b → φ a = φ b}) (a : A) :
-    liftEquiv φ (mk R r a) = φ.1 a :=
-  RingQuot.liftAlgHom_mkAlgHom_apply R φ.1.toAlgHom
-    (fun _ _ hxy ↦ StarRelClosure.map_eq φ.1 φ.2 hxy) a
+    liftEquiv φ (mk R r a) = φ.val a :=
+  RingQuot.liftAlgHom_mkAlgHom_apply R φ.val.toAlgHom
+    (fun _ _ hxy ↦ StarRelClosure.map_eq φ.val φ.property hxy) a
 
 /-- Precomposing `StarQuot.liftEquiv φ` with `StarQuot.mk R r` recovers `φ.1`. -/
 @[simp, grind =]
 theorem liftEquiv_comp_mk {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [StarRing A]
     [Semiring B] [Algebra R B] [Star B] {r : A → A → Prop}
     (φ : {φ : A →⋆ₐ[R] B // ∀ a b, r a b → φ a = φ b}) :
-    (liftEquiv φ).comp (mk R r) = φ.1 :=
+    (liftEquiv φ).comp (mk R r) = φ.val :=
   StarAlgHom.ext (liftEquiv_mk φ)
 
 /-- The inverse of `StarQuot.liftEquiv` sends `Φ` to its precomposition `Φ.comp (StarQuot.mk R r)`.
@@ -309,14 +315,14 @@ theorem liftEquiv_comp_mk {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra
 theorem liftEquiv_symm_apply {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     [StarRing A] [Semiring B] [Algebra R B] [Star B] {r : A → A → Prop}
     (Φ : StarQuot R A r →⋆ₐ[R] B) :
-    (liftEquiv.symm Φ).1 = Φ.comp (mk R r) :=
+    (liftEquiv.symm Φ).val = Φ.comp (mk R r) :=
   rfl
 
 /-- Uniqueness of the universal quotient factorization through `StarQuot.mk R r`. -/
 theorem lift_unique {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [StarRing A]
     [Semiring B] [Algebra R B] [Star B] {r : A → A → Prop}
     (φ : {φ : A →⋆ₐ[R] B // ∀ a b, r a b → φ a = φ b})
-    (Φ : StarQuot R A r →⋆ₐ[R] B) (hΦ : ∀ a, Φ (mk R r a) = φ.1 a) :
+    (Φ : StarQuot R A r →⋆ₐ[R] B) (hΦ : ∀ a, Φ (mk R r a) = φ.val a) :
     Φ = liftEquiv φ :=
   hom_ext fun a ↦ (hΦ a).trans (liftEquiv_mk φ a).symm
 
@@ -485,7 +491,7 @@ def liftEquiv {B : Type*} [Semiring B] [Algebra R B] [StarRing B] [StarModule R 
       TauCeti.StarPolynomial.lift f a = TauCeti.StarPolynomial.lift f b} ≃
       (UniversalStarQuot R ι r →⋆ₐ[R] B) where
   toFun f :=
-    (StarQuot.liftEquiv ⟨TauCeti.StarPolynomial.lift f.1, f.2⟩ :
+    (StarQuot.liftEquiv ⟨TauCeti.StarPolynomial.lift f.val, f.property⟩ :
       UniversalStarQuot R ι r →⋆ₐ[R] B)
   invFun Φ :=
     ⟨fun i ↦ Φ (gen r i), fun a b hab ↦ by
@@ -493,8 +499,8 @@ def liftEquiv {B : Type*} [Semiring B] [Algebra R B] [StarRing B] [StarModule R 
         TauCeti.StarPolynomial.hom_ext fun i ↦ TauCeti.StarPolynomial.lift_X _ i
       simpa only [hcomp, StarAlgHom.comp_apply] using congrArg Φ (mk_rel hab)⟩
   left_inv f := Subtype.ext <| funext fun i ↦
-    (StarQuot.liftEquiv_mk ⟨TauCeti.StarPolynomial.lift f.1, f.2⟩
-      (TauCeti.StarPolynomial.X i)).trans (TauCeti.StarPolynomial.lift_X f.1 i)
+    (StarQuot.liftEquiv_mk ⟨TauCeti.StarPolynomial.lift f.val, f.property⟩
+      (TauCeti.StarPolynomial.X i)).trans (TauCeti.StarPolynomial.lift_X f.val i)
   right_inv Φ := hom_ext fun i ↦
     (StarQuot.liftEquiv_mk ⟨TauCeti.StarPolynomial.lift (fun j ↦ Φ (gen r j)), _⟩
       (TauCeti.StarPolynomial.X i)).trans
@@ -508,8 +514,8 @@ theorem liftEquiv_mk {B : Type*} [Semiring B] [Algebra R B] [StarRing B] [StarMo
     (f : {f : ι → B // ∀ a b, r a b →
       TauCeti.StarPolynomial.lift f a = TauCeti.StarPolynomial.lift f b})
     (p : TauCeti.StarPolynomial R ι) :
-    liftEquiv f (mk r p) = TauCeti.StarPolynomial.lift f.1 p :=
-  StarQuot.liftEquiv_mk ⟨TauCeti.StarPolynomial.lift f.1, f.2⟩ p
+    liftEquiv f (mk r p) = TauCeti.StarPolynomial.lift f.val p :=
+  StarQuot.liftEquiv_mk ⟨TauCeti.StarPolynomial.lift f.val, f.property⟩ p
 
 /-- Evaluating `UniversalStarQuot.liftEquiv f` on the generator `UniversalStarQuot.gen r i` returns
 `f.1 i`. -/
@@ -519,7 +525,7 @@ theorem liftEquiv_gen {B : Type*} [Semiring B] [Algebra R B] [StarRing B] [StarM
     (f : {f : ι → B // ∀ a b, r a b →
       TauCeti.StarPolynomial.lift f a = TauCeti.StarPolynomial.lift f b})
     (i : ι) :
-    liftEquiv f (gen r i) = f.1 i := by
+    liftEquiv f (gen r i) = f.val i := by
   rw [← mk_X, liftEquiv_mk, TauCeti.StarPolynomial.lift_X]
 
 /-- The inverse of `UniversalStarQuot.liftEquiv` evaluates `Φ` on the generators
@@ -528,7 +534,7 @@ theorem liftEquiv_gen {B : Type*} [Semiring B] [Algebra R B] [StarRing B] [StarM
 theorem liftEquiv_symm_apply {B : Type*} [Semiring B] [Algebra R B] [StarRing B] [StarModule R B]
     {r : TauCeti.StarPolynomial R ι → TauCeti.StarPolynomial R ι → Prop}
     (Φ : UniversalStarQuot R ι r →⋆ₐ[R] B) (i : ι) :
-    (liftEquiv.symm Φ).1 i = Φ (gen r i) :=
+    (liftEquiv.symm Φ).val i = Φ (gen r i) :=
   rfl
 
 /-- Uniqueness of the universal generator lift out of `UniversalStarQuot R ι r`. -/
@@ -536,7 +542,7 @@ theorem lift_unique {B : Type*} [Semiring B] [Algebra R B] [StarRing B] [StarMod
     {r : TauCeti.StarPolynomial R ι → TauCeti.StarPolynomial R ι → Prop}
     (f : {f : ι → B // ∀ a b, r a b →
       TauCeti.StarPolynomial.lift f a = TauCeti.StarPolynomial.lift f b})
-    (Φ : UniversalStarQuot R ι r →⋆ₐ[R] B) (hΦ : ∀ i, Φ (gen r i) = f.1 i) :
+    (Φ : UniversalStarQuot R ι r →⋆ₐ[R] B) (hΦ : ∀ i, Φ (gen r i) = f.val i) :
     Φ = liftEquiv f :=
   hom_ext fun i ↦ (hΦ i).trans (liftEquiv_gen f i).symm
 
@@ -662,7 +668,7 @@ theorem surjective_of_range_mem
     hU₂.hom_eq_id fun i ↦ congrArg Subtype.val (hU₂.lift_gen f hf i)
   intro y
   have hy : (Ψ y : U₂) = y := DFunLike.congr_fun hid y
-  obtain ⟨x, hx⟩ := (Ψ y).2
+  obtain ⟨x, hx⟩ := (Ψ y).property
   exact ⟨x, hx.trans hy⟩
 
 end IsUniversalStarAlgebra

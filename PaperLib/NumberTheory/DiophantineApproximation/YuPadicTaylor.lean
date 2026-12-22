@@ -496,7 +496,7 @@ private theorem degIdeal_mul_mem {κ : Type*} [Field κ] {t d₁ d₂ : ℕ}
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have := congrArg (fun z : Fin t →₀ ℕ ↦ z i) hvw
-    simpa [Finsupp.add_apply] using this
+    simpa [add_apply] using this
   by_cases h1 : ∑ i, vw.1 i < d₁
   · rw [hf vw.1 h1, zero_mul]
   · have h2 : ∑ i, vw.2 i < d₂ := by omega
@@ -513,7 +513,7 @@ private theorem degIdeal_pow_mem {κ : Type*} [Field κ] {t d : ℕ}
 
 private theorem eq_zero_of_sum_lt_one {t : ℕ} {u : Fin t →₀ ℕ} (h : (∑ i, u i) < 1) : u = 0 := by
   ext i
-  simp only [Finsupp.coe_zero, Pi.zero_apply]
+  simp only [FunLike.coe_zero, Pi.zero_apply]
   have hle : u i ≤ ∑ j, u j :=
     Finset.single_le_sum (f := fun j ↦ u j) (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
   omega
@@ -667,7 +667,7 @@ private theorem taylorCoeff_mul {κ : Type*} [Field κ] [CharZero κ] {t : ℕ}
     rw [Finset.mem_range]
     have hi : vw.1 i + vw.2 i = u i := by
       have := congrArg (fun z : Fin t →₀ ℕ ↦ z i) hvw
-      simpa [Finsupp.add_apply] using this
+      simpa [add_apply] using this
     omega
   · intro β _; ext i; rfl
   · intro vw hvw
@@ -676,7 +676,7 @@ private theorem taylorCoeff_mul {κ : Type*} [Field κ] [CharZero κ] {t : ℕ}
     · rfl
     · have hi : vw.1 i + vw.2 i = u i := by
         have := congrArg (fun z : Fin t →₀ ℕ ↦ z i) hvw
-        simpa [Finsupp.add_apply] using this
+        simpa [add_apply] using this
       change u i - vw.1 i = vw.2 i
       omega
   · intro β hβ
@@ -764,7 +764,7 @@ theorem length_localizedModule_ge_choose
       (taylorPoly x).coeff u = taylorCoeff D π u x := by
     intro x u hu
     simp only [taylorPoly, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
-    rw [Finset.sum_ite_eq']
+    rw [Finset.sum_ite_eq]
     simp [mem_boundedExponents.mpr hu]
   -- Truncated Taylor ring homomorphism `Θ : R →+* A`.
   let Θ : R →+* A :=
@@ -778,7 +778,7 @@ theorem length_localizedModule_ge_choose
         · subst hu0
           simp [taylorCoeff, π]
         · have hne : (u : Fin t → ℕ) ≠ 0 := fun h ↦ hu0 (by ext i; exact congrFun h i)
-          simp [Ne.symm hu0, taylorCoeff, iterDeriv_one_eq_zero D hne]
+          simp [hu0, taylorCoeff, iterDeriv_one_eq_zero D hne]
       map_mul' := fun x y ↦ by
         change mkA (taylorPoly (x * y)) = mkA (taylorPoly x * taylorPoly y)
         rw [← sub_eq_zero, ← map_sub, Ideal.Quotient.eq_zero_iff_mem]
@@ -811,7 +811,7 @@ theorem length_localizedModule_ge_choose
   -- Every `s ∈ p.primeCompl` maps to a unit in `A` (`π s ≠ 0` plus nilpotent).
   have hunit : ∀ s : p.primeCompl, IsUnit (Θ s) := by
     intro s
-    have hs0 : π s ≠ 0 := fun h ↦ s.2 ((hkerπ s).mp h)
+    have hs0 : π s ≠ 0 := fun h ↦ s.property ((hkerπ s).mp h)
     have hu : IsUnit (mkA (MvPolynomial.C (π s))) :=
       (IsUnit.mk0 (π s) hs0).map (mkA.comp MvPolynomial.C)
     have hdiff_deg : taylorPoly s - MvPolynomial.C (π s) ∈ degIdeal κ t 1 := by
@@ -973,7 +973,7 @@ theorem length_localizedModule_ge_choose
       rw [mvCoeff_sub, MvPolynomial.coeff_mul, Finsupp.antidiagonal_zero,
         Finset.sum_singleton, htaylor_coeff y 0 (by simp), htaylor_coeff x 0 (by simp),
         sub_eq_zero] at h0
-      simp only [taylorCoeff, Finsupp.coe_zero, iterDeriv_zero, Pi.zero_apply,
+      simp only [taylorCoeff, FunLike.coe_zero, iterDeriv_zero, Pi.zero_apply,
         Nat.factorial_zero, Nat.cast_one, Finset.prod_const_one, div_one] at h0
       have hπy : π y = algebraMap (R ⧸ p) κ s := by simp [π, hy]
       have hπy_ne : π y ≠ 0 := fun h ↦ hy_not ((hkerπ y).mp h)
@@ -1031,8 +1031,8 @@ theorem length_localizedModule_ge_choose
         by_cases hu0 : u = 0
         · subst hu0
           rw [mvCoeff_sub, MvPolynomial.coeff_X]
-          have hne : (Finsupp.single i 1 : Fin t →₀ ℕ) ≠ 0 :=
-            Finsupp.single_ne_zero.mpr one_ne_zero
+          have hne : (0 : Fin t →₀ ℕ) ≠ Finsupp.single i 1 :=
+            Ne.symm (Finsupp.single_ne_zero.mpr one_ne_zero)
           simp only [hne, ↓reduceIte, sub_zero, f, MvPolynomial.coeff_sum]
           refine Finset.sum_eq_zero fun j _ ↦ ?_
           rw [MvPolynomial.coeff_mul, Finsupp.antidiagonal_zero, Finset.sum_singleton,
@@ -1127,7 +1127,7 @@ theorem length_localizedModule_ge_choose
           have hNM_entry := congrFun (congrFun hNM i) r
           simp only [Matrix.mul_apply, Matrix.one_apply] at hNM_entry
           rw [hNM_entry]
-          have hiff : i = r ↔ (Finsupp.single i 1 : Fin t →₀ ℕ) = Finsupp.single r 1 := by
+          have hiff : i = r ↔ (Finsupp.single r 1 : Fin t →₀ ℕ) = Finsupp.single i 1 := by
             constructor
             · rintro rfl; rfl
             · intro h
@@ -1187,8 +1187,8 @@ theorem length_localizedModule_ge_choose
                   have hv0 : v = 0 := eq_zero_of_sum_lt_one hv1
                   subst hv0
                   rw [MvPolynomial.coeff_X]
-                  have hne : (Finsupp.single i 1 : Fin t →₀ ℕ) ≠ 0 :=
-                    Finsupp.single_ne_zero.mpr one_ne_zero
+                  have hne : (0 : Fin t →₀ ℕ) ≠ Finsupp.single i 1 :=
+                    Ne.symm (Finsupp.single_ne_zero.mpr one_ne_zero)
                   simp [hne]
                 induction m with
                 | zero =>
@@ -1260,7 +1260,7 @@ theorem length_localizedModule_ge_choose
           · have hveq : ∑ i, v i = d := by omega
             have hvSd : v ∈ Sd :=
               Finset.mem_filter.mpr ⟨mem_boundedExponents.mpr (by omega), hveq⟩
-            rw [Finset.sum_ite_eq' Sd v (fun u ↦ g.coeff u)]
+            rw [Finset.sum_ite_eq Sd v (fun u ↦ g.coeff u)]
             simp [hvSd]
         have hrem_S : mkA (g - ∑ u ∈ Sd, term u) ∈ S := ih (by omega) _ (hdk1.symm ▸ hrem)
         have hsum_S : mkA (∑ u ∈ Sd, term u) ∈ S := by
@@ -1356,7 +1356,7 @@ theorem length_localizedModule_ge_choose
   -- Build the strictly increasing chain `F : Fin (L.length + 1) → Submodule R_p A`.
   let F : Fin (L.length + 1) → Submodule (Localization.AtPrime p) A := fun j ↦
     { carrier := {x | ∃ f : MvPolynomial (Fin t) κ, mkA f = x ∧
-        ∀ u ∈ boundedExponents t T', f.coeff u ≠ 0 → u ∈ L.take j.1}
+        ∀ u ∈ boundedExponents t T', f.coeff u ≠ 0 → u ∈ L.take j.val}
       zero_mem' := ⟨0, map_zero mkA, fun _ _ h ↦ (h (by simp)).elim⟩
       add_mem' := by
         rintro x y ⟨f, rfl, hf⟩ ⟨g, rfl, hg⟩
@@ -1381,7 +1381,7 @@ theorem length_localizedModule_ge_choose
             exact Finset.sum_le_sum fun i _ ↦ Nat.le_add_left _ _
           have hw_mem : vw.2 ∈ boundedExponents t T' :=
             mem_boundedExponents.mpr (hw_deg.trans (mem_boundedExponents.mp hu))
-          have hw_take : vw.2 ∈ L.take j.1 := hf vw.2 hw_mem hf_ne
+          have hw_take : vw.2 ∈ L.take j.val := hf vw.2 hw_mem hf_ne
           by_cases hv0 : vw.1 = 0
           · have : vw.2 = u := by simpa [hv0] using hvw
             rwa [← this]
@@ -1396,26 +1396,26 @@ theorem length_localizedModule_ge_choose
               rw [← Finset.sum_add_distrib]
               refine Finset.sum_congr rfl fun i _ ↦ ?_
               have := congrArg (fun z : Fin t →₀ ℕ ↦ z i) hvw
-              simpa [Finsupp.add_apply] using this
-            exact hL_deg_mono j.1 u vw.2 hu hw_take (by omega) }
+              simpa [add_apply] using this
+            exact hL_deg_mono j.val u vw.2 hu hw_take (by omega) }
   -- `F` is strictly monotone, hence yields an `Order.LTSeries` of length `L.length`.
   have hF_strict : StrictMono F := by
     refine Fin.strictMono_iff_lt_succ.mpr fun j ↦ ?_
     refine lt_of_le_of_ne ?_ ?_
     · rintro x ⟨f, rfl, hf⟩
       refine ⟨f, rfl, fun u hu hne ↦ ?_⟩
-      exact List.take_subset_take_left L (Nat.le_succ j.1) (hf u hu hne)
+      exact List.take_subset_take_left L (Nat.le_succ j.val) (hf u hu hne)
     · intro hEq
-      let u₀ : Fin t →₀ ℕ := L[j.1]'j.2
+      let u₀ : Fin t →₀ ℕ := L[j.val]'j.isLt
       have hu₀_mem : u₀ ∈ boundedExponents t T' :=
-        (hL_mem u₀).mp (List.getElem_mem j.2)
+        (hL_mem u₀).mp (List.getElem_mem j.isLt)
       have hin : mkA (MvPolynomial.monomial u₀ 1) ∈ F j.succ := by
         refine ⟨MvPolynomial.monomial u₀ 1, rfl, fun u _ hne ↦ ?_⟩
         rw [MvPolynomial.coeff_monomial] at hne
         split_ifs at hne with h
         · subst h
           rw [List.mem_take_iff_getElem]
-          exact ⟨j.1, lt_min (Nat.lt_succ_self _) j.2, rfl⟩
+          exact ⟨j.val, lt_min (Nat.lt_succ_self _) j.isLt, rfl⟩
         · exact (hne rfl).elim
       rw [← hEq] at hin
       rcases hin with ⟨f, hf_eq, hf_supp⟩
@@ -1425,13 +1425,13 @@ theorem length_localizedModule_ge_choose
         have h0 := hdiff u₀ (mem_boundedExponents.mp hu₀_mem)
         simp only [mvCoeff_sub, MvPolynomial.coeff_monomial, ↓reduceIte, sub_eq_zero] at h0
         exact h0
-      have hu₀_take : u₀ ∈ L.take j.1 := hf_supp u₀ hu₀_mem (by rw [hcoeff]; exact one_ne_zero)
+      have hu₀_take : u₀ ∈ L.take j.val := hf_supp u₀ hu₀_mem (by rw [hcoeff]; exact one_ne_zero)
       rw [List.mem_take_iff_getElem] at hu₀_take
       rcases hu₀_take with ⟨i, hi, hi_eq⟩
-      have hi_lt : i < j.1 := lt_of_lt_of_le hi (min_le_left _ _)
-      have hfin : (⟨i, lt_of_lt_of_le hi (min_le_right _ _)⟩ : Fin L.length) = ⟨j.1, j.2⟩ :=
+      have hi_lt : i < j.val := lt_of_lt_of_le hi (min_le_left _ _)
+      have hfin : (⟨i, lt_of_lt_of_le hi (min_le_right _ _)⟩ : Fin L.length) = ⟨j.val, j.isLt⟩ :=
         List.nodup_iff_injective_getElem.mp hL_nodup hi_eq
-      have hidx_eq : i = j.1 := congrArg Fin.val hfin
+      have hidx_eq : i = j.val := congrArg Fin.val hfin
       omega
   let s : LTSeries (Submodule (Localization.AtPrime p) A) :=
     { length := L.length

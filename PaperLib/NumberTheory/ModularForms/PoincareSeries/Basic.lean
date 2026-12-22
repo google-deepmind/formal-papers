@@ -51,6 +51,11 @@ vanishing order $0$ at the cusp, preserving interior zeros on $\mathbb{H}$.
 * `PaperLib.ModularForm.discriminantPowMulPoincare`: bundled `ModularForm 𝒮ℒ (k - 12 * m)`
   representing $\Delta^{-m} G_k(\cdot, m)$ for $m \le 0$, with cusp value $1$, cusp order $0$, and
   zero-locus equivalence `PaperLib.ModularForm.discriminantPowMulPoincare_eq_zero_iff`.
+
+## References
+
+* Divyanshu Kala, *On the monomials of Poincaré Series of negative index*, arXiv:2609.28350
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,24 +71,24 @@ namespace PaperLib.ModularForm
 /-- Lifts a coprime integer pair `v ∈ EisensteinSeries.gammaSet 1 1 0` to an element of `SL(2, ℤ)`
 whose bottom row is `(v.1 0, v.1 1)`. -/
 noncomputable def liftBottomRowSL (v : EisensteinSeries.gammaSet 1 1 0) : SL(2, ℤ) :=
-  let h := (EisensteinSeries.mem_gammaSet_one v.1).mp v.2
+  let h := (EisensteinSeries.mem_gammaSet_one v.val).mp v.property
   let a := h.choose
   let b := h.choose_spec.choose
-  ⟨Matrix.of ![![b, -a], ![v.1 0, v.1 1]], by
+  ⟨Matrix.of ![![b, -a], ![v.val 0, v.val 1]], by
     rw [Matrix.det_fin_two]
-    have hab : a * v.1 0 + b * v.1 1 = 1 := h.choose_spec.choose_spec
+    have hab : a * v.val 0 + b * v.val 1 = 1 := h.choose_spec.choose_spec
     simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
     linarith⟩
 
 @[simp, grind =]
 theorem liftBottomRowSL_one_zero (v : EisensteinSeries.gammaSet 1 1 0) :
-    (liftBottomRowSL v : Matrix (Fin 2) (Fin 2) ℤ) 1 0 = v.1 0 := by
+    (liftBottomRowSL v : Matrix (Fin 2) (Fin 2) ℤ) 1 0 = v.val 0 := by
   unfold liftBottomRowSL
   rfl
 
 @[simp, grind =]
 theorem liftBottomRowSL_one_one (v : EisensteinSeries.gammaSet 1 1 0) :
-    (liftBottomRowSL v : Matrix (Fin 2) (Fin 2) ℤ) 1 1 = v.1 1 := by
+    (liftBottomRowSL v : Matrix (Fin 2) (Fin 2) ℤ) 1 1 = v.val 1 := by
   unfold liftBottomRowSL
   rfl
 
@@ -101,7 +106,7 @@ def gammaSetOneEquiv (A : SL(2, ℤ)) :
 
 @[simp, grind =]
 theorem gammaSetOneEquiv_coe_apply (A : SL(2, ℤ)) (v : EisensteinSeries.gammaSet 1 1 0) :
-    (gammaSetOneEquiv A v : Fin 2 → ℤ) = Matrix.vecMul v.1 (A : Matrix (Fin 2) (Fin 2) ℤ) := by
+    (gammaSetOneEquiv A v : Fin 2 → ℤ) = Matrix.vecMul v.val (A : Matrix (Fin 2) (Fin 2) ℤ) := by
   unfold gammaSetOneEquiv
   rfl
 
@@ -263,28 +268,28 @@ theorem norm_exp_two_pi_I_int_mul_smul_le_of_ne_zero {γ : SL(2, ℤ)}
 /-- The `(c, d)`-summand `(c z + d) ^ (-k) * exp (2 * π * I * m * (γ • z))` of the weight-`k`,
 index-`m` level-one Poincaré series, indexed by `v ∈ EisensteinSeries.gammaSet 1 1 0`. -/
 noncomputable def poincareSummand (k m : ℤ) (v : EisensteinSeries.gammaSet 1 1 0) (z : ℍ) : ℂ :=
-  EisensteinSeries.eisSummand k v.1 z *
+  EisensteinSeries.eisSummand k v.val z *
     Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * ((liftBottomRowSL v • z : ℍ) : ℂ))
 
 theorem poincareSummand_def (k m : ℤ) (v : EisensteinSeries.gammaSet 1 1 0) (z : ℍ) :
     poincareSummand k m v z =
-      EisensteinSeries.eisSummand k v.1 z *
+      EisensteinSeries.eisSummand k v.val z *
         Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * ((liftBottomRowSL v • z : ℍ) : ℂ)) := by
   unfold poincareSummand
   rfl
 
 @[simp, grind =]
 theorem poincareSummand_zero_index (k : ℤ) (v : EisensteinSeries.gammaSet 1 1 0) (z : ℍ) :
-    poincareSummand k 0 v z = EisensteinSeries.eisSummand k v.1 z := by
+    poincareSummand k 0 v z = EisensteinSeries.eisSummand k v.val z := by
   simp [poincareSummand]
 
 /-- Rewrites the lifted matrix in `poincareSummand` to any `γ ∈ SL(2, ℤ)` sharing the bottom row
 `(v.1 0, v.1 1)`. -/
 theorem poincareSummand_eq_of_bottom_row {k m : ℤ} {v : EisensteinSeries.gammaSet 1 1 0}
-    {γ : SL(2, ℤ)} (h10 : (γ : Matrix (Fin 2) (Fin 2) ℤ) 1 0 = v.1 0)
-    (h11 : (γ : Matrix (Fin 2) (Fin 2) ℤ) 1 1 = v.1 1) (z : ℍ) :
+    {γ : SL(2, ℤ)} (h10 : (γ : Matrix (Fin 2) (Fin 2) ℤ) 1 0 = v.val 0)
+    (h11 : (γ : Matrix (Fin 2) (Fin 2) ℤ) 1 1 = v.val 1) (z : ℍ) :
     poincareSummand k m v z =
-      EisensteinSeries.eisSummand k v.1 z *
+      EisensteinSeries.eisSummand k v.val z *
         Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * ((γ • z : ℍ) : ℂ)) := by
   rw [poincareSummand_def]
   congr 1
@@ -309,12 +314,12 @@ private lemma neg_zpow_of_even {k : ℤ} (heven : Even k) (w : ℂ) :
 /-- For even weight `k`, negating the coprime pair `(c, d)` leaves `poincareSummand` unchanged. -/
 theorem poincareSummand_neg {k : ℤ} (heven : Even k) (m : ℤ)
     (v : EisensteinSeries.gammaSet 1 1 0) (z : ℍ) :
-    poincareSummand k m ⟨-v.1, neg_mem_gammaSet_one v.2⟩ z = poincareSummand k m v z := by
+    poincareSummand k m ⟨-v.val, neg_mem_gammaSet_one v.property⟩ z = poincareSummand k m v z := by
   dsimp only [poincareSummand, EisensteinSeries.eisSummand]
-  have hlin : ((-v.1 0 : ℤ) : ℂ) * (z : ℂ) + ((-v.1 1 : ℤ) : ℂ) =
-      -(((v.1 0 : ℤ) : ℂ) * (z : ℂ) + (v.1 1 : ℤ)) := by push_cast; ring
+  have hlin : ((-v.val 0 : ℤ) : ℂ) * (z : ℂ) + ((-v.val 1 : ℤ) : ℂ) =
+      -(((v.val 0 : ℤ) : ℂ) * (z : ℂ) + (v.val 1 : ℤ)) := by push_cast; ring
   have hexp : Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) *
-        ((liftBottomRowSL ⟨-v.1, neg_mem_gammaSet_one v.2⟩ • z : ℍ) : ℂ)) =
+        ((liftBottomRowSL ⟨-v.val, neg_mem_gammaSet_one v.property⟩ • z : ℍ) : ℂ)) =
       Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) *
         ((liftBottomRowSL v • z : ℍ) : ℂ)) := by
     rw [← neg_SL_smul (liftBottomRowSL v) z]
@@ -327,7 +332,7 @@ theorem poincareSummand_SL2_apply (k m : ℤ) (v : EisensteinSeries.gammaSet 1 1
     poincareSummand k m v (A • z) =
       (UpperHalfPlane.denom A z) ^ k * poincareSummand k m (gammaSetOneEquiv A v) z := by
   dsimp only [poincareSummand]
-  rw [EisensteinSeries.eisSummand_SL2_apply k v.1 A z, ← gammaSetOneEquiv_coe_apply, mul_assoc]
+  rw [EisensteinSeries.eisSummand_SL2_apply k v.val A z, ← gammaSetOneEquiv_coe_apply, mul_assoc]
   congr 1
   have hsmul : liftBottomRowSL v • (A • z) = (liftBottomRowSL v * A) • z :=
     (mul_smul (liftBottomRowSL v) A z).symm
@@ -336,13 +341,13 @@ theorem poincareSummand_SL2_apply (k m : ℤ) (v : EisensteinSeries.gammaSet 1 1
       (liftBottomRowSL (gammaSetOneEquiv A v) : Matrix (Fin 2) (Fin 2) ℤ) 1 0 := by
     rw [liftBottomRowSL_one_zero, gammaSetOneEquiv_coe_apply]
     change ∑ j : Fin 2, (liftBottomRowSL v : Matrix (Fin 2) (Fin 2) ℤ) 1 j *
-      (A : Matrix (Fin 2) (Fin 2) ℤ) j 0 = Matrix.vecMul v.1 (A : Matrix (Fin 2) (Fin 2) ℤ) 0
+      (A : Matrix (Fin 2) (Fin 2) ℤ) j 0 = Matrix.vecMul v.val (A : Matrix (Fin 2) (Fin 2) ℤ) 0
     simp [Matrix.vecMul, dotProduct, Fin.sum_univ_two]
   have h11 : ((liftBottomRowSL v * A : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) 1 1 =
       (liftBottomRowSL (gammaSetOneEquiv A v) : Matrix (Fin 2) (Fin 2) ℤ) 1 1 := by
     rw [liftBottomRowSL_one_one, gammaSetOneEquiv_coe_apply]
     change ∑ j : Fin 2, (liftBottomRowSL v : Matrix (Fin 2) (Fin 2) ℤ) 1 j *
-      (A : Matrix (Fin 2) (Fin 2) ℤ) j 1 = Matrix.vecMul v.1 (A : Matrix (Fin 2) (Fin 2) ℤ) 1
+      (A : Matrix (Fin 2) (Fin 2) ℤ) j 1 = Matrix.vecMul v.val (A : Matrix (Fin 2) (Fin 2) ℤ) 1
     simp [Matrix.vecMul, dotProduct, Fin.sum_univ_two]
   exact congrArg _ (exp_two_pi_I_int_mul_smul_eq_of_bottom_row h10 h11 m z)
 
@@ -361,7 +366,7 @@ theorem poincareSeries_def (k m : ℤ) (z : ℍ) :
 private lemma norm_poincareSummand_le (k m : ℤ) (v : EisensteinSeries.gammaSet 1 1 0) (z : ℍ) :
     ‖poincareSummand k m v z‖ ≤
       Real.exp (2 * Real.pi * |(m : ℝ)| * max z.im z.im⁻¹) *
-        ‖EisensteinSeries.eisSummand k v.1 z‖ := by
+        ‖EisensteinSeries.eisSummand k v.val z‖ := by
   rw [poincareSummand_def, norm_mul, mul_comm]
   exact mul_le_mul_of_nonneg_right (norm_exp_two_pi_I_int_mul_smul_le (liftBottomRowSL v) m z)
     (norm_nonneg _)
@@ -405,7 +410,7 @@ private lemma poincareSummand_extension_differentiableOn (k m : ℤ)
       {z : ℂ | 0 < z.im} := by
     refine DifferentiableOn.cexp (DifferentiableOn.const_mul ?_ _)
     exact DifferentiableOn.div (by fun_prop) (by fun_prop) hlin
-  refine ((EisensteinSeries.eisSummand_extension_differentiableOn k v.1).mul hexp).congr ?_
+  refine ((EisensteinSeries.eisSummand_extension_differentiableOn k v.val).mul hexp).congr ?_
   intro z hz
   lift z to ℍ using hz
   simp only [Pi.mul_apply, UpperHalfPlane.comp_ofComplex, poincareSummand]
@@ -421,7 +426,7 @@ private lemma poincareSeries_tendstoLocallyUniformly {k : ℤ} (hk : 3 ≤ k) (m
       Filter.atTop := by
   have hk' : (2 : ℝ) < (k : ℝ) := by exact_mod_cast (by omega : (2 : ℤ) < k)
   have hk_nn : (0 : ℝ) ≤ (k : ℝ) := by positivity
-  have p_sum : Summable fun v : EisensteinSeries.gammaSet 1 1 0 ↦ ‖v.1‖ ^ (-(k : ℝ)) :=
+  have p_sum : Summable fun v : EisensteinSeries.gammaSet 1 1 0 ↦ ‖v.val‖ ^ (-(k : ℝ)) :=
     (EisensteinSeries.summable_one_div_norm_rpow hk').subtype _
   rw [tendstoLocallyUniformly_iff_forall_isCompact]
   intro K hK
@@ -438,17 +443,17 @@ private lemma poincareSeries_tendstoLocallyUniformly {k : ℤ} (hk : 3 ≤ k) (m
   have hexp_le : Real.exp (2 * Real.pi * |(m : ℝ)| * max z.im z.im⁻¹) ≤
       Real.exp (2 * Real.pi * |(m : ℝ)| * M) :=
     Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hz_max (by positivity))
-  have heis_le : ‖EisensteinSeries.eisSummand k v.1 z‖ ≤
-      EisensteinSeries.r ⟨⟨A, B⟩, hB⟩ ^ (-(k : ℝ)) * ‖v.1‖ ^ (-(k : ℝ)) := by
+  have heis_le : ‖EisensteinSeries.eisSummand k v.val z‖ ≤
+      EisensteinSeries.r ⟨⟨A, B⟩, hB⟩ ^ (-(k : ℝ)) * ‖v.val‖ ^ (-(k : ℝ)) := by
     simpa only [EisensteinSeries.eisSummand, norm_zpow, ← Real.rpow_intCast, Int.cast_neg] using
-      EisensteinSeries.summand_bound_of_mem_verticalStrip hk_nn v.1 hB (HABK hz)
+      EisensteinSeries.summand_bound_of_mem_verticalStrip hk_nn v.val hB (HABK hz)
   calc ‖poincareSummand k m v z‖
       ≤ Real.exp (2 * Real.pi * |(m : ℝ)| * max z.im z.im⁻¹) *
-          ‖EisensteinSeries.eisSummand k v.1 z‖ := norm_poincareSummand_le k m v z
+          ‖EisensteinSeries.eisSummand k v.val z‖ := norm_poincareSummand_le k m v z
     _ ≤ Real.exp (2 * Real.pi * |(m : ℝ)| * M) *
-          (EisensteinSeries.r ⟨⟨A, B⟩, hB⟩ ^ (-(k : ℝ)) * ‖v.1‖ ^ (-(k : ℝ))) :=
+          (EisensteinSeries.r ⟨⟨A, B⟩, hB⟩ ^ (-(k : ℝ)) * ‖v.val‖ ^ (-(k : ℝ))) :=
         mul_le_mul hexp_le heis_le (norm_nonneg _) (Real.exp_pos _).le
-    _ = C * ‖v.1‖ ^ (-(k : ℝ)) := by dsimp only [C]; ring
+    _ = C * ‖v.val‖ ^ (-(k : ℝ)) := by dsimp only [C]; ring
 
 /-- For weight `3 ≤ k` and arbitrary integer index `m ∈ ℤ`, `poincareSeries k m` is holomorphic on
 the upper half-plane. -/
@@ -475,12 +480,12 @@ theorem poincareSeries_mdifferentiable {k : ℤ} (hk : 3 ≤ k) (m : ℤ) :
           fun v _ ↦ poincareSummand_extension_differentiableOn k m v).congr fun _ _ ↦ rfl)
       isOpen_upperHalfPlaneSet
   intro τ
-  have hdiff : DifferentiableAt ℂ (↑ₕ(poincareSeries k m)) τ.1 := by
+  have hdiff : DifferentiableAt ℂ (↑ₕ(poincareSeries k m)) τ.coe := by
     have hdiffOn : DifferentiableOn ℂ (↑ₕ(poincareSeries k m)) {z : ℂ | 0 < z.im} :=
       (hdiff_sum.const_mul (2 : ℂ)⁻¹).congr fun z hz ↦ by
         lift z to ℍ using hz
         simp only [UpperHalfPlane.comp_ofComplex, poincareSeries]
-    exact hdiffOn.differentiableAt (isOpen_upperHalfPlaneSet.mem_nhds τ.2)
+    exact hdiffOn.differentiableAt (isOpen_upperHalfPlaneSet.mem_nhds τ.coe_im_pos)
   convert MDifferentiableAt.comp τ hdiff.mdifferentiableAt τ.mdifferentiable_coe
   exact funext fun z ↦ (UpperHalfPlane.comp_ofComplex (poincareSeries k m) z).symm
 
@@ -527,17 +532,17 @@ private lemma poincareSeries_sub_exp_eq_tail {k : ℤ} (hk : 3 ≤ k) (heven : E
     (w : ℍ) :
     poincareSeries k m w - Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (w : ℂ)) =
       (2 : ℂ)⁻¹ * ∑' v : EisensteinSeries.gammaSet 1 1 0,
-        if v.1 0 = 0 then 0 else poincareSummand k m v w := by
+        if v.val 0 = 0 then 0 else poincareSummand k m v w := by
   let vpos : EisensteinSeries.gammaSet 1 1 0 :=
     ⟨![0, 1], (EisensteinSeries.mem_gammaSet_one _).mpr (isCoprime_zero_left.mpr isUnit_one)⟩
   let vneg : EisensteinSeries.gammaSet 1 1 0 :=
     ⟨![0, -1], (EisensteinSeries.mem_gammaSet_one _).mpr (isCoprime_zero_left.mpr isUnit_one.neg)⟩
   let s0 : Finset (EisensteinSeries.gammaSet 1 1 0) := {vpos, vneg}
-  have hmem_s0 : ∀ v : EisensteinSeries.gammaSet 1 1 0, v.1 0 = 0 ↔ v ∈ s0 := fun v ↦ by
+  have hmem_s0 : ∀ v : EisensteinSeries.gammaSet 1 1 0, v.val 0 = 0 ↔ v ∈ s0 := fun v ↦ by
     constructor
     · intro hv0
-      have hv1 : v.1 1 = 1 ∨ v.1 1 = -1 := by
-        have hcop := (EisensteinSeries.mem_gammaSet_one v.1).mp v.2
+      have hv1 : v.val 1 = 1 ∨ v.val 1 = -1 := by
+        have hcop := (EisensteinSeries.mem_gammaSet_one v.val).mp v.property
         rw [hv0, isCoprime_zero_left] at hcop
         exact Int.isUnit_iff.mp hcop
       rcases hv1 with h1 | h1
@@ -552,7 +557,7 @@ private lemma poincareSeries_sub_exp_eq_tail {k : ℤ} (hk : 3 ≤ k) (heven : E
       Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (w : ℂ)) := by
     rw [poincareSummand_eq_of_bottom_row (γ := 1) (by simp [vpos]) (by simp [vpos]) w]
     simp [EisensteinSeries.eisSummand, vpos]
-  have hvneg_eq : vneg = ⟨-vpos.1, neg_mem_gammaSet_one vpos.2⟩ := by
+  have hvneg_eq : vneg = ⟨-vpos.val, neg_mem_gammaSet_one vpos.property⟩ := by
     ext i; fin_cases i <;> simp [vpos, vneg]
   have hvneg_val : poincareSummand k m vneg w =
       Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (w : ℂ)) := by
@@ -580,7 +585,7 @@ private lemma poincareSeries_sub_exp_eq_tail {k : ℤ} (hk : 3 ≤ k) (heven : E
   have hsplit : (∑' v : EisensteinSeries.gammaSet 1 1 0, poincareSummand k m v w) =
       2 * Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (w : ℂ)) +
         ∑' v : EisensteinSeries.gammaSet 1 1 0,
-          if v.1 0 = 0 then 0 else poincareSummand k m v w := by
+          if v.val 0 = 0 then 0 else poincareSummand k m v w := by
     have hadd := hsumm_head.tsum_add hsumm_tail
     have hpoint : (fun v : EisensteinSeries.gammaSet 1 1 0 ↦
         (if v ∈ s0 then poincareSummand k m v w else 0) +
@@ -595,7 +600,7 @@ private lemma poincareSeries_sub_exp_eq_tail {k : ℤ} (hk : 3 ≤ k) (heven : E
   ring
 
 private lemma norm_poincareSummand_le_of_ne_zero_of_one_le_im {k : ℤ} (hk : 3 ≤ k) (m : ℤ)
-    {v : EisensteinSeries.gammaSet 1 1 0} (hv0 : v.1 0 ≠ 0) {w : ℍ} (hw : 1 ≤ w.im) :
+    {v : EisensteinSeries.gammaSet 1 1 0} (hv0 : v.val 0 ≠ 0) {w : ℍ} (hw : 1 ≤ w.im) :
     ‖poincareSummand k m v w‖ ≤ Real.exp (2 * Real.pi * |(m : ℝ)|) * w.im⁻¹ := by
   rw [poincareSummand_def, norm_mul]
   have hc : (liftBottomRowSL v : Matrix (Fin 2) (Fin 2) ℤ) 1 0 ≠ 0 := by
@@ -606,22 +611,22 @@ private lemma norm_poincareSummand_le_of_ne_zero_of_one_le_im {k : ℤ} (hk : 3 
     have hinv : w.im⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hw
     exact Real.exp_le_exp.mpr <| by
       simpa only [mul_one] using mul_le_mul_of_nonneg_left hinv (by positivity)
-  have hge_im : w.im ≤ ‖((v.1 0 : ℤ) : ℂ) * (w : ℂ) + (v.1 1 : ℤ)‖ := by
-    have habs : (1 : ℝ) ≤ |(v.1 0 : ℝ)| := by exact_mod_cast Int.one_le_abs hv0
+  have hge_im : w.im ≤ ‖((v.val 0 : ℤ) : ℂ) * (w : ℂ) + (v.val 1 : ℤ)‖ := by
+    have habs : (1 : ℝ) ≤ |(v.val 0 : ℝ)| := by exact_mod_cast Int.one_le_abs hv0
     calc w.im = 1 * w.im := (one_mul _).symm
-      _ ≤ |(v.1 0 : ℝ)| * w.im := mul_le_mul_of_nonneg_right habs w.im_pos.le
-      _ = |(((v.1 0 : ℤ) : ℂ) * (w : ℂ) + (v.1 1 : ℤ)).im| := by
+      _ ≤ |(v.val 0 : ℝ)| * w.im := mul_le_mul_of_nonneg_right habs w.im_pos.le
+      _ = |(((v.val 0 : ℤ) : ℂ) * (w : ℂ) + (v.val 1 : ℤ)).im| := by
           rw [Complex.add_im, Complex.intCast_im, add_zero, Complex.mul_im, Complex.intCast_re,
             Complex.intCast_im, zero_mul, add_zero, abs_mul,
             show (w : ℂ).im = w.im from rfl, abs_of_pos w.im_pos]
-      _ ≤ ‖((v.1 0 : ℤ) : ℂ) * (w : ℂ) + (v.1 1 : ℤ)‖ := Complex.abs_im_le_norm _
-  have h1_le_norm : 1 ≤ ‖((v.1 0 : ℤ) : ℂ) * (w : ℂ) + (v.1 1 : ℤ)‖ := hw.trans hge_im
-  have heis : ‖EisensteinSeries.eisSummand k v.1 w‖ ≤ w.im⁻¹ := by
+      _ ≤ ‖((v.val 0 : ℤ) : ℂ) * (w : ℂ) + (v.val 1 : ℤ)‖ := Complex.abs_im_le_norm _
+  have h1_le_norm : 1 ≤ ‖((v.val 0 : ℤ) : ℂ) * (w : ℂ) + (v.val 1 : ℤ)‖ := hw.trans hge_im
+  have heis : ‖EisensteinSeries.eisSummand k v.val w‖ ≤ w.im⁻¹ := by
     rw [EisensteinSeries.eisSummand, norm_zpow]
-    calc ‖((v.1 0 : ℤ) : ℂ) * (w : ℂ) + (v.1 1 : ℤ)‖ ^ (-k)
-        ≤ ‖((v.1 0 : ℤ) : ℂ) * (w : ℂ) + (v.1 1 : ℤ)‖ ^ (-1 : ℤ) :=
+    calc ‖((v.val 0 : ℤ) : ℂ) * (w : ℂ) + (v.val 1 : ℤ)‖ ^ (-k)
+        ≤ ‖((v.val 0 : ℤ) : ℂ) * (w : ℂ) + (v.val 1 : ℤ)‖ ^ (-1 : ℤ) :=
           zpow_le_zpow_right₀ h1_le_norm (by omega)
-      _ = ‖((v.1 0 : ℤ) : ℂ) * (w : ℂ) + (v.1 1 : ℤ)‖⁻¹ := zpow_neg_one _
+      _ = ‖((v.val 0 : ℤ) : ℂ) * (w : ℂ) + (v.val 1 : ℤ)‖⁻¹ := zpow_neg_one _
       _ ≤ w.im⁻¹ := inv_anti₀ w.im_pos hge_im
   rw [mul_comm]
   exact mul_le_mul hexp heis (norm_nonneg _) (Real.exp_pos _).le
@@ -648,7 +653,7 @@ theorem tendsto_poincareSeries_sub_exp_atImInfty {k : ℤ} (hk : 3 ≤ k) (heven
   have hfun : (fun z : ℍ ↦ poincareSeries k m z -
         Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (z : ℂ))) =
       fun z : ℍ ↦ (2 : ℂ)⁻¹ * ∑' v : EisensteinSeries.gammaSet 1 1 0,
-        if v.1 0 = 0 then 0 else poincareSummand k m v (w z) := by
+        if v.val 0 = 0 then 0 else poincareSummand k m v (w z) := by
     ext z
     rw [← poincareSeries_sub_exp_eq_tail hk heven m (w z), hw_vadd,
       poincareSeries_intCast_vadd]
@@ -667,18 +672,18 @@ theorem tendsto_poincareSeries_sub_exp_atImInfty {k : ℤ} (hk : 3 ≤ k) (heven
     EisensteinSeries.r ⟨⟨1, 2⟩, two_pos⟩ ^ (-(k : ℝ))
   have hC_nn : 0 ≤ C :=
     mul_nonneg (Real.exp_pos _).le (Real.rpow_nonneg (EisensteinSeries.r_pos _).le _)
-  have hbound_sum : Summable fun v : EisensteinSeries.gammaSet 1 1 0 ↦ C * ‖v.1‖ ^ (-(k : ℝ)) :=
+  have hbound_sum : Summable fun v : EisensteinSeries.gammaSet 1 1 0 ↦ C * ‖v.val‖ ^ (-(k : ℝ)) :=
     ((EisensteinSeries.summable_one_div_norm_rpow hk').subtype _).mul_left C
   have htsum := tendsto_tsum_of_dominated_convergence
     (𝓕 := UpperHalfPlane.atImInfty)
     (f := fun z (v : EisensteinSeries.gammaSet 1 1 0) ↦
-      if v.1 0 = 0 then (0 : ℂ) else poincareSummand k m v (w z))
+      if v.val 0 = 0 then (0 : ℂ) else poincareSummand k m v (w z))
     (g := fun _ ↦ (0 : ℂ))
-    (bound := fun v : EisensteinSeries.gammaSet 1 1 0 ↦ C * ‖v.1‖ ^ (-(k : ℝ)))
+    (bound := fun v : EisensteinSeries.gammaSet 1 1 0 ↦ C * ‖v.val‖ ^ (-(k : ℝ)))
     hbound_sum ?_ ?_
   · simpa using htsum
   · intro v
-    by_cases hv0 : v.1 0 = 0
+    by_cases hv0 : v.val 0 = 0
     · simp [hv0]
     · simp only [hv0, ↓reduceIte]
       rw [tendsto_zero_iff_norm_tendsto_zero]
@@ -697,7 +702,7 @@ theorem tendsto_poincareSeries_sub_exp_atImInfty {k : ℤ} (hk : 3 ≤ k) (heven
       exact norm_poincareSummand_le_of_ne_zero_of_one_le_im hk m hv0 hz
   · filter_upwards [(UpperHalfPlane.atImInfty_mem {z : ℍ | 2 ≤ z.im}).mpr ⟨2, fun _ h ↦ h⟩]
       with z hz v
-    by_cases hv0 : v.1 0 = 0
+    by_cases hv0 : v.val 0 = 0
     · simp only [hv0, ↓reduceIte, norm_zero]
       exact mul_nonneg hC_nn (Real.rpow_nonneg (norm_nonneg _) _)
     · simp only [hv0, ↓reduceIte]
@@ -711,18 +716,18 @@ theorem tendsto_poincareSeries_sub_exp_atImInfty {k : ℤ} (hk : 3 ≤ k) (heven
         have hinv : (w z).im⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hw1
         exact Real.exp_le_exp.mpr <| by
           simpa only [mul_one] using mul_le_mul_of_nonneg_left hinv (by positivity)
-      have heis : ‖EisensteinSeries.eisSummand k v.1 (w z)‖ ≤
-          EisensteinSeries.r ⟨⟨1, 2⟩, two_pos⟩ ^ (-(k : ℝ)) * ‖v.1‖ ^ (-(k : ℝ)) := by
+      have heis : ‖EisensteinSeries.eisSummand k v.val (w z)‖ ≤
+          EisensteinSeries.r ⟨⟨1, 2⟩, two_pos⟩ ^ (-(k : ℝ)) * ‖v.val‖ ^ (-(k : ℝ)) := by
         simpa only [EisensteinSeries.eisSummand, norm_zpow, ← Real.rpow_intCast,
           Int.cast_neg] using
-          EisensteinSeries.summand_bound_of_mem_verticalStrip hk_nn v.1 two_pos hw_strip
+          EisensteinSeries.summand_bound_of_mem_verticalStrip hk_nn v.val two_pos hw_strip
       rw [poincareSummand_def, norm_mul, mul_comm]
       calc ‖Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) *
-              ((liftBottomRowSL v • w z : ℍ) : ℂ))‖ * ‖EisensteinSeries.eisSummand k v.1 (w z)‖
+              ((liftBottomRowSL v • w z : ℍ) : ℂ))‖ * ‖EisensteinSeries.eisSummand k v.val (w z)‖
           ≤ Real.exp (2 * Real.pi * |(m : ℝ)|) *
-              (EisensteinSeries.r ⟨⟨1, 2⟩, two_pos⟩ ^ (-(k : ℝ)) * ‖v.1‖ ^ (-(k : ℝ))) :=
+              (EisensteinSeries.r ⟨⟨1, 2⟩, two_pos⟩ ^ (-(k : ℝ)) * ‖v.val‖ ^ (-(k : ℝ))) :=
             mul_le_mul hexp heis (norm_nonneg _) (Real.exp_pos _).le
-        _ = C * ‖v.1‖ ^ (-(k : ℝ)) := by dsimp only [C]; ring
+        _ = C * ‖v.val‖ ^ (-(k : ℝ)) := by dsimp only [C]; ring
 
 /-- For even weight `3 ≤ k` and positive index `1 ≤ m`, `poincareSeries k m` vanishes at `i∞`. -/
 theorem isZeroAtImInfty_poincareSeries {k : ℤ} (hk : 3 ≤ k) (heven : Even k)
@@ -740,7 +745,7 @@ theorem isZeroAtImInfty_poincareSeries {k : ℤ} (hk : 3 ≤ k) (heven : Even k)
     have hq : (fun z : ℍ ↦ Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (z : ℂ))) =
         fun z : ℍ ↦ Function.Periodic.qParam 1 z ^ n := by
       ext z
-      rw [hm_eq, Function.Periodic.qParam, Complex.ofReal_one, div_one, ← Complex.exp_nat_mul]
+      rw [hm_eq, Function.Periodic.qParam, Complex.ofReal_one, div_one, ← exp_natCast_mul]
       congr 1
       ring
     rw [hq, ← zero_pow hn_ne]
@@ -790,7 +795,7 @@ private lemma tendsto_discriminantPow_mul_poincareSeries_raw {k : ℤ} (hk : 3 �
       ext z
       have hcancel : Function.Periodic.qParam 1 z ^ n *
           Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (z : ℂ)) = 1 := by
-        rw [Function.Periodic.qParam, Complex.ofReal_one, div_one, ← Complex.exp_nat_mul,
+        rw [Function.Periodic.qParam, Complex.ofReal_one, div_one, ← exp_natCast_mul,
           ← Complex.exp_add, hm_eq]
         convert Complex.exp_zero using 2
         ring

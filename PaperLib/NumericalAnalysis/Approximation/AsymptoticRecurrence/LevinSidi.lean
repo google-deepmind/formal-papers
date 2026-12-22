@@ -40,6 +40,11 @@ $B^{(m_1)} \cdot B^{(m_2)} \subseteq B^{(m_1 m_2)}$, and concrete sequence membe
   `AsymptoticRecurrence.sin_mem_convergentLevinSidiSeq`,
   `AsymptoticRecurrence.rational_mem_convergentLevinSidiSeq`,
   `AsymptoticRecurrence.levinExample_mem_convergentLevinSidiSeq`: canonical subfield and examples.
+
+## References
+
+* David Levin, *Behaviour Preserving Extensions of Univariate and Bivariate Functions*,
+  arXiv:2410.09423 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,27 +63,27 @@ private lemma tendsto_inv_natCast_zero : Tendsto (fun k : ℕ ↦ (k : ℝ)⁻¹
 `a (k + m) = ∑ i : Fin m, p i k * a (k + i)` with `IsAsymptoticInvPow (p i)`. -/
 @[expose] def IsLevinSidiSeq (m : ℕ) (a : ℕ → ℝ) : Prop :=
   ∃ p : Fin m → ℕ → ℝ, (∀ i, IsAsymptoticInvPow (p i)) ∧
-    ∀ᶠ k in Filter.atTop, a (k + m) = ∑ i : Fin m, p i k * a (k + i.1)
+    ∀ᶠ k in Filter.atTop, a (k + m) = ∑ i : Fin m, p i k * a (k + i.val)
 
 /-- Unfolding formula for `AsymptoticRecurrence.IsLevinSidiSeq`. -/
 theorem isLevinSidiSeq_def (m : ℕ) (a : ℕ → ℝ) :
     IsLevinSidiSeq m a =
       ∃ p : Fin m → ℕ → ℝ, (∀ i, IsAsymptoticInvPow (p i)) ∧
-        ∀ᶠ k in Filter.atTop, a (k + m) = ∑ i : Fin m, p i k * a (k + i.1) := rfl
+        ∀ᶠ k in Filter.atTop, a (k + m) = ∑ i : Fin m, p i k * a (k + i.val) := rfl
 
 /-- Characterization of `AsymptoticRecurrence.IsLevinSidiSeq`. -/
 @[simp, grind =]
 theorem isLevinSidiSeq_iff (m : ℕ) (a : ℕ → ℝ) :
     IsLevinSidiSeq m a ↔
       ∃ p : Fin m → ℕ → ℝ, (∀ i, IsAsymptoticInvPow (p i)) ∧
-        ∀ᶠ k in Filter.atTop, a (k + m) = ∑ i : Fin m, p i k * a (k + i.1) := Iff.rfl
+        ∀ᶠ k in Filter.atTop, a (k + m) = ∑ i : Fin m, p i k * a (k + i.val) := Iff.rfl
 
 /-- Indexing bridge between zero-based `a (k + m) = ∑ i : Fin m, p i k * a (k + i)` and
 one-based `a (k + m + 1) = ∑ i : Fin m, p i k * a (k + i + 1)`. -/
 theorem isLevinSidiSeq_iff_succ (m : ℕ) (a : ℕ → ℝ) :
     IsLevinSidiSeq m a ↔
       ∃ p : Fin m → ℕ → ℝ, (∀ i, IsAsymptoticInvPow (p i)) ∧
-        ∀ᶠ k in Filter.atTop, a (k + m + 1) = ∑ i : Fin m, p i k * a (k + (i.1 + 1)) := by
+        ∀ᶠ k in Filter.atTop, a (k + m + 1) = ∑ i : Fin m, p i k * a (k + (i.val + 1)) := by
   constructor
   · rintro ⟨p, hp, hrec⟩
     refine ⟨fun i k ↦ p i (k + 1), fun i ↦ (hp i).shift 1, ?_⟩
@@ -89,7 +94,7 @@ theorem isLevinSidiSeq_iff_succ (m : ℕ) (a : ℕ → ℝ) :
     obtain ⟨K, hK⟩ := eventually_atTop.mp hrec
     rw [eventually_atTop]
     refine ⟨K + 1, fun k hk ↦ ?_⟩
-    have hsub : ∀ i : Fin m, k - 1 + (i.1 + 1) = k + i.1 := fun i ↦ by omega
+    have hsub : ∀ i : Fin m, k - 1 + (i.val + 1) = k + i.val := fun i ↦ by omega
     simpa only [show k - 1 + m + 1 = k + m by omega, hsub] using hK (k - 1) (by omega)
 
 /-- Forward shift ring endomorphism on `Filter.Germ (Filter.atTop : Filter ℕ) ℝ`. -/
@@ -162,7 +167,7 @@ class IsShiftInvariantSubfield (F : Subring (Filter.Germ (Filter.atTop : Filter 
     (m : ℕ) (a : ℕ → ℝ) : Prop :=
   ∃ p : Fin m → F,
     (Filter.Germ.ofFun (fun k ↦ a (k + m)) : Filter.Germ Filter.atTop ℝ) =
-      ∑ i : Fin m, (p i : Filter.Germ Filter.atTop ℝ) * Filter.Germ.ofFun (fun k ↦ a (k + i.1))
+      ∑ i : Fin m, (p i : Filter.Germ Filter.atTop ℝ) * Filter.Germ.ofFun (fun k ↦ a (k + i.val))
 
 /-- Unfolding formula for `AsymptoticRecurrence.IsGermRecurrent`. -/
 theorem isGermRecurrent_def (F : Subring (Filter.Germ (Filter.atTop : Filter ℕ) ℝ))
@@ -171,7 +176,7 @@ theorem isGermRecurrent_def (F : Subring (Filter.Germ (Filter.atTop : Filter ℕ
       ∃ p : Fin m → F,
         (Filter.Germ.ofFun (fun k ↦ a (k + m)) : Filter.Germ Filter.atTop ℝ) =
           ∑ i : Fin m,
-            (p i : Filter.Germ Filter.atTop ℝ) * Filter.Germ.ofFun (fun k ↦ a (k + i.1)) := rfl
+            (p i : Filter.Germ Filter.atTop ℝ) * Filter.Germ.ofFun (fun k ↦ a (k + i.val)) := rfl
 
 /-- Characterization of `AsymptoticRecurrence.IsGermRecurrent`. -/
 @[simp, grind =]
@@ -181,7 +186,8 @@ theorem isGermRecurrent_iff (F : Subring (Filter.Germ (Filter.atTop : Filter ℕ
       ∃ p : Fin m → F,
         (Filter.Germ.ofFun (fun k ↦ a (k + m)) : Filter.Germ Filter.atTop ℝ) =
           ∑ i : Fin m,
-            (p i : Filter.Germ Filter.atTop ℝ) * Filter.Germ.ofFun (fun k ↦ a (k + i.1)) := Iff.rfl
+            (p i : Filter.Germ Filter.atTop ℝ) * Filter.Germ.ofFun (fun k ↦ a (k + i.val)) :=
+                Iff.rfl
 
 private lemma germShift_iterate_mem {F : Subring (Filter.Germ (Filter.atTop : Filter ℕ) ℝ)}
     [hF : IsShiftInvariantSubfield F] (n : ℕ) {x : Filter.Germ (Filter.atTop : Filter ℕ) ℝ}
@@ -205,38 +211,38 @@ theorem isGermRecurrent_mono {F : Subring (Filter.Germ (Filter.atTop : Filter �
     let d : ℕ := m₂ - m₁
     have hshift : (Filter.Germ.ofFun (fun k ↦ a (k + m₂)) : Filter.Germ Filter.atTop ℝ) =
         ∑ i : Fin m₁, (germShift^[d] (p i : Filter.Germ Filter.atTop ℝ)) *
-          Filter.Germ.ofFun (fun k ↦ a (k + (i.1 + d))) := by
+          Filter.Germ.ofFun (fun k ↦ a (k + (i.val + d))) := by
       have hlhs : (germShift^[d]) (Filter.Germ.ofFun (fun k ↦ a (k + m₁)) :
           Filter.Germ Filter.atTop ℝ) = Filter.Germ.ofFun (fun k ↦ a (k + m₂)) := by
         rw [← germShift_iterate_coe m₁ a, ← Function.iterate_add_apply, add_comm d m₁,
           show m₁ + d = m₂ by omega, germShift_iterate_coe]
       rw [← hlhs, congrArg (germShift^[d]) hp, germShift_iterate_sum]
       exact Finset.sum_congr rfl fun i _ ↦ by
-        rw [germShift_iterate_mul, ← germShift_iterate_coe i.1 a, ← Function.iterate_add_apply,
-          add_comm d i.1, germShift_iterate_coe]
+        rw [germShift_iterate_mul, ← germShift_iterate_coe i.val a, ← Function.iterate_add_apply,
+          add_comm d i.val, germShift_iterate_coe]
     let q : Fin m₂ → F := fun j ↦
-      if hj : d ≤ j.1 then ⟨(germShift^[d]) (p ⟨j.1 - d, by omega⟩ : _),
-        germShift_iterate_mem d (p _).2⟩ else 0
+      if hj : d ≤ j.val then ⟨(germShift^[d]) (p ⟨j.val - d, by omega⟩ : _),
+        germShift_iterate_mem d (p _).property⟩ else 0
     refine ⟨q, ?_⟩
     rw [hshift]; symm
-    have hzero : ∑ j ∈ Finset.univ.filter (fun j : Fin m₂ ↦ ¬(d ≤ j.1)),
-        (q j).1 * Filter.Germ.ofFun (fun k ↦ a (k + j.1)) = 0 :=
+    have hzero : ∑ j ∈ Finset.univ.filter (fun j : Fin m₂ ↦ ¬(d ≤ j.val)),
+        (q j).val * Filter.Germ.ofFun (fun k ↦ a (k + j.val)) = 0 :=
       Finset.sum_eq_zero fun j hj ↦ by
-        have hnot : ¬(d ≤ j.1) := (Finset.mem_filter.mp hj).2
-        have hqj : (q j).1 = 0 := by simp [q, hnot]
+        have hnot : ¬(d ≤ j.val) := (Finset.mem_filter.mp hj).2
+        have hqj : (q j).val = 0 := by simp [q, hnot]
         rw [hqj, zero_mul]
-    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : Fin m₂ ↦ d ≤ j.1),
+    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : Fin m₂ ↦ d ≤ j.val),
       hzero, add_zero]
-    refine Finset.sum_bij (fun j _ ↦ ⟨j.1 - d, by omega⟩) (fun _ _ ↦ Finset.mem_univ _) ?_ ?_ ?_
+    refine Finset.sum_bij (fun j _ ↦ ⟨j.val - d, by omega⟩) (fun _ _ ↦ Finset.mem_univ _) ?_ ?_ ?_
     · intro j₁ hj₁ j₂ hj₂ heq
       have h1 := (Finset.mem_filter.mp hj₁).2; have h2 := (Finset.mem_filter.mp hj₂).2
       ext; have := congrArg Fin.val heq; dsimp at this; omega
     · intro i _
-      refine ⟨⟨i.1 + d, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, by ext; simp⟩
-      change d ≤ i.1 + d; omega
+      refine ⟨⟨i.val + d, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, by ext; simp⟩
+      change d ≤ i.val + d; omega
     · intro j hj
-      have hjd : d ≤ j.1 := (Finset.mem_filter.mp hj).2
-      simp only [q, hjd, ↓reduceDIte, show j.1 - d + d = j.1 by omega]
+      have hjd : d ≤ j.val := (Finset.mem_filter.mp hj).2
+      simp only [q, hjd, ↓reduceDIte, show j.val - d + d = j.val by omega]
 
 /-- Linear-algebraic recurrence extraction: if `c : ℕ → ℝ` lies in a `germShift`-invariant
 `F`-subspace `W` spanned by at most `m` vectors over a shift-invariant germ subfield `F`, then `c`
@@ -257,7 +263,7 @@ theorem isGermRecurrent_of_mem_finite_shiftInvariant
       | zero => exact hc
       | succ n ih => rw [Function.iterate_succ_apply']; exact hW_shift _ ih
   let v : Fin (m + 1) → S := fun j ↦
-    ⟨(germShift^[j.1]) (Filter.Germ.ofFun c : Filter.Germ Filter.atTop ℝ), hW_le (hc_iter j.1)⟩
+    ⟨(germShift^[j.val]) (Filter.Germ.ofFun c : Filter.Germ Filter.atTop ℝ), hW_le (hc_iter j.val)⟩
   have hfin_le : Module.finrank F S ≤ m :=
     calc Module.finrank F S ≤ (Set.range s).toFinset.card := finrank_span_le_card _
       _ = Fintype.card (Set.range s) := Set.toFinset_card _
@@ -270,18 +276,19 @@ theorem isGermRecurrent_of_mem_finite_shiftInvariant
   have hdep : ∃ (d : ℕ) (hd : d ≤ m),
       v ⟨d, Nat.lt_succ_of_le hd⟩ ∈
         Submodule.span F (Set.range fun i : Fin d ↦
-          v ⟨i.1, Nat.lt_succ_of_le (le_trans i.2.le hd)⟩) := by
+          v ⟨i.val, Nat.lt_succ_of_le (le_trans i.isLt.le hd)⟩) := by
     by_contra hnone
     push Not at hnone
     have hli_n : ∀ n (hn : n ≤ m + 1),
-        LinearIndependent F (fun i : Fin n ↦ v ⟨i.1, lt_of_lt_of_le i.2 hn⟩) := fun n ↦ by
+        LinearIndependent F (fun i : Fin n ↦ v ⟨i.val, lt_of_lt_of_le i.isLt hn⟩) := fun n ↦ by
       induction n with
       | zero => intro _; exact linearIndependent_empty_type
       | succ n ih =>
         intro hn
         have hn' : n ≤ m := Nat.lt_succ_iff.mp hn
-        have hsnoc : (fun i : Fin (n + 1) ↦ v ⟨i.1, lt_of_lt_of_le i.2 hn⟩) =
-            Fin.snoc (fun i : Fin n ↦ v ⟨i.1, lt_of_lt_of_le i.2 (le_trans (Nat.le_succ n) hn)⟩)
+        have hsnoc : (fun i : Fin (n + 1) ↦ v ⟨i.val, lt_of_lt_of_le i.isLt hn⟩) =
+            Fin.snoc (fun i : Fin n ↦ v ⟨i.val, lt_of_lt_of_le i.isLt (le_trans
+                (Nat.le_succ n) hn)⟩)
               (v ⟨n, Nat.lt_succ_of_le hn'⟩) := by
           ext i; refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp [Fin.snoc_last, Fin.snoc_castSucc]
         rw [hsnoc]
@@ -302,7 +309,8 @@ private lemma germShift_smul_mem {F : Subring (Filter.Germ (Filter.atTop : Filte
     (c : F) {x : Filter.Germ (Filter.atTop : Filter ℕ) ℝ} (hx : germShift x ∈ W) :
     germShift (c • x) ∈ W := by
   have hsmul : germShift (c • x) =
-      (⟨germShift (c : Filter.Germ Filter.atTop ℝ), hF.shift_mem c.2⟩ : F) • germShift x := by
+      (⟨germShift (c : Filter.Germ Filter.atTop ℝ), hF.shift_mem c.property⟩ : F) • germShift x :=
+          by
     change germShift ((c : Filter.Germ Filter.atTop ℝ) * x) =
       germShift (c : Filter.Germ Filter.atTop ℝ) * germShift x
     exact map_mul germShift _ _
@@ -312,12 +320,12 @@ private lemma span_germRecurrent_props {F : Subring (Filter.Germ (Filter.atTop :
     [hF : IsShiftInvariantSubfield F] {m : ℕ} {a : ℕ → ℝ} (ha : IsGermRecurrent F m a) :
     (Filter.Germ.ofFun a : Filter.Germ Filter.atTop ℝ) ∈
         Submodule.span F (Set.range fun i : Fin m ↦
-          (Filter.Germ.ofFun (fun k ↦ a (k + i.1)) : Filter.Germ Filter.atTop ℝ)) ∧
+          (Filter.Germ.ofFun (fun k ↦ a (k + i.val)) : Filter.Germ Filter.atTop ℝ)) ∧
       ∀ g ∈ Submodule.span F (Set.range fun i : Fin m ↦
-          (Filter.Germ.ofFun (fun k ↦ a (k + i.1)) : Filter.Germ Filter.atTop ℝ)),
+          (Filter.Germ.ofFun (fun k ↦ a (k + i.val)) : Filter.Germ Filter.atTop ℝ)),
         germShift g ∈ Submodule.span F (Set.range fun i : Fin m ↦
-          (Filter.Germ.ofFun (fun k ↦ a (k + i.1)) : Filter.Germ Filter.atTop ℝ)) := by
-  let s : Fin m → Filter.Germ Filter.atTop ℝ := fun i ↦ Filter.Germ.ofFun (fun k ↦ a (k + i.1))
+          (Filter.Germ.ofFun (fun k ↦ a (k + i.val)) : Filter.Germ Filter.atTop ℝ)) := by
+  let s : Fin m → Filter.Germ Filter.atTop ℝ := fun i ↦ Filter.Germ.ofFun (fun k ↦ a (k + i.val))
   let W := Submodule.span F (Set.range s)
   rcases ha with ⟨p, hp⟩
   refine ⟨?_, ?_⟩
@@ -331,8 +339,8 @@ private lemma span_germRecurrent_props {F : Subring (Filter.Germ (Filter.atTop :
       (fun _ _ _ _ hx hy ↦ by rw [map_add]; exact W.add_mem hx hy)
       (fun c _ _ hx ↦ germShift_smul_mem W c hx) hg
     rintro _ ⟨i, rfl⟩
-    by_cases hi : i.1 + 1 < m
-    · refine Submodule.subset_span ⟨⟨i.1 + 1, hi⟩, ?_⟩
+    by_cases hi : i.val + 1 < m
+    · refine Submodule.subset_span ⟨⟨i.val + 1, hi⟩, ?_⟩
       simp only [s, germShift_coe]; congr 1; ext k; rw [add_assoc, add_comm 1]
     · have hsh : germShift (s i) = Filter.Germ.ofFun (fun k ↦ a (k + m)) := by
         simp only [s, germShift_coe]; congr 1; ext k; congr 1; omega
@@ -344,8 +352,8 @@ theorem isGermRecurrent_add {F : Subring (Filter.Germ (Filter.atTop : Filter ℕ
     [hF : IsShiftInvariantSubfield F] {m₁ m₂ : ℕ} {a b : ℕ → ℝ}
     (ha : IsGermRecurrent F m₁ a) (hb : IsGermRecurrent F m₂ b) :
     IsGermRecurrent F (m₁ + m₂) (a + b) := by
-  let s₁ : Fin m₁ → Filter.Germ Filter.atTop ℝ := fun i ↦ Filter.Germ.ofFun (fun k ↦ a (k + i.1))
-  let s₂ : Fin m₂ → Filter.Germ Filter.atTop ℝ := fun j ↦ Filter.Germ.ofFun (fun k ↦ b (k + j.1))
+  let s₁ : Fin m₁ → Filter.Germ Filter.atTop ℝ := fun i ↦ Filter.Germ.ofFun (fun k ↦ a (k + i.val))
+  let s₂ : Fin m₂ → Filter.Germ Filter.atTop ℝ := fun j ↦ Filter.Germ.ofFun (fun k ↦ b (k + j.val))
   let s : Fin (m₁ + m₂) → Filter.Germ Filter.atTop ℝ := Sum.elim s₁ s₂ ∘ finSumFinEquiv.symm
   have h1 := span_germRecurrent_props ha; have h2 := span_germRecurrent_props hb
   have hrange : Set.range s = Set.range s₁ ∪ Set.range s₂ := by
@@ -372,8 +380,8 @@ theorem isGermRecurrent_mul {F : Subring (Filter.Germ (Filter.atTop : Filter ℕ
     [hF : IsShiftInvariantSubfield F] {m₁ m₂ : ℕ} {a b : ℕ → ℝ}
     (ha : IsGermRecurrent F m₁ a) (hb : IsGermRecurrent F m₂ b) :
     IsGermRecurrent F (m₁ * m₂) (a * b) := by
-  let s₁ : Fin m₁ → Filter.Germ Filter.atTop ℝ := fun i ↦ Filter.Germ.ofFun (fun k ↦ a (k + i.1))
-  let s₂ : Fin m₂ → Filter.Germ Filter.atTop ℝ := fun j ↦ Filter.Germ.ofFun (fun k ↦ b (k + j.1))
+  let s₁ : Fin m₁ → Filter.Germ Filter.atTop ℝ := fun i ↦ Filter.Germ.ofFun (fun k ↦ a (k + i.val))
+  let s₂ : Fin m₂ → Filter.Germ Filter.atTop ℝ := fun j ↦ Filter.Germ.ofFun (fun k ↦ b (k + j.val))
   let s : Fin (m₁ * m₂) → Filter.Germ Filter.atTop ℝ :=
     (fun p : Fin m₁ × Fin m₂ ↦ s₁ p.1 * s₂ p.2) ∘ finProdFinEquiv.symm
   let W := Submodule.span F (Set.range s)
@@ -567,11 +575,11 @@ theorem IsConvergentLevinSidiSeq.isLevinSidiSeq {m : ℕ} {a : ℕ → ℝ}
   have hout : ∀ i : Fin m, (Filter.Germ.ofFun (pSeq i) : Filter.Germ Filter.atTop ℝ) =
       (p i : Filter.Germ Filter.atTop ℝ) := fun i ↦ Quotient.out_eq _
   refine ⟨pSeq, fun i ↦ isAsymptoticInvPow_of_mem_meromorphicAtInfSubring
-    (by rw [hout i]; exact (p i).2), Filter.Germ.coe_eq.mp ?_⟩
+    (by rw [hout i]; exact (p i).property), Filter.Germ.coe_eq.mp ?_⟩
   rw [hp]
   have h1 : ∀ i : Fin m, (p i : Filter.Germ Filter.atTop ℝ) *
-      Filter.Germ.ofFun (fun k ↦ a (k + i.1)) =
-      (Filter.Germ.coeRingHom Filter.atTop) (fun k ↦ pSeq i k * a (k + i.1)) := fun i ↦ by
+      Filter.Germ.ofFun (fun k ↦ a (k + i.val)) =
+      (Filter.Germ.coeRingHom Filter.atTop) (fun k ↦ pSeq i k * a (k + i.val)) := fun i ↦ by
     rw [← hout i]; rfl
   simp_rw [h1, ← map_sum (Filter.Germ.coeRingHom Filter.atTop), Filter.Germ.coe_coeRingHom]
   congr 1; ext k; simp
@@ -602,12 +610,12 @@ private lemma isGermRecurrent_one_of_mem {F : Subring (Filter.Germ (Filter.atTop
   · obtain ⟨y, hy⟩ := hF.isField.mul_inv_cancel (show (⟨_, ha⟩ : F) ≠ 0 by
       intro h; exact ha0 (congrArg Subtype.val h))
     refine ⟨fun _ ↦ ⟨germShift (Filter.Germ.ofFun a), hF.shift_mem ha⟩ * y, ?_⟩
-    have hy' : (Filter.Germ.ofFun a : Filter.Germ Filter.atTop ℝ) * y.1 = 1 :=
+    have hy' : (Filter.Germ.ofFun a : Filter.Germ Filter.atTop ℝ) * y.val = 1 :=
       congrArg Subtype.val hy
     simp only [Fin.sum_univ_one, Fin.val_zero, add_zero, Subring.coe_mul]
     change germShift (Filter.Germ.ofFun a) =
-      germShift (Filter.Germ.ofFun a) * y.1 * Filter.Germ.ofFun a
-    rw [mul_assoc, mul_comm y.1, hy', mul_one]
+      germShift (Filter.Germ.ofFun a) * y.val * Filter.Germ.ofFun a
+    rw [mul_assoc, mul_comm y.val, hy', mul_one]
 
 /-- Every power-exponential sequence `fun k : ℕ ↦ (k : ℝ) ^ α * Real.exp (c * (k : ℝ))` belongs
 to `IsConvergentLevinSidiSeq 1`. -/
@@ -717,16 +725,16 @@ private lemma rational_mem_meromorphicAtInfSubring (P Q : ℝ[X]) (hQ : Q ≠ 0)
   obtain ⟨y, hy⟩ := instIsShiftInvariantSubfieldMeromorphicAtInfSubring.isField.mul_inv_cancel
     (show (⟨_, poly_mem_meromorphicAtInfSubring Q⟩ : meromorphicAtInfSubring) ≠ 0 by
       intro h; exact hQ_ne (congrArg Subtype.val h))
-  have hy_eq : y.1 = Filter.Germ.ofFun (fun k : ℕ ↦ (Q.eval (k : ℝ))⁻¹) := by
-    obtain ⟨g, hg⟩ := Quotient.exists_rep y.1
-    have hg' : (Filter.Germ.ofFun g : Filter.Germ Filter.atTop ℝ) = y.1 := hg
+  have hy_eq : y.val = Filter.Germ.ofFun (fun k : ℕ ↦ (Q.eval (k : ℝ))⁻¹) := by
+    obtain ⟨g, hg⟩ := Quotient.exists_rep y.val
+    have hg' : (Filter.Germ.ofFun g : Filter.Germ Filter.atTop ℝ) = y.val := hg
     rw [← hg']; refine Filter.Germ.coe_eq.mpr ?_
     have hy1 : (Filter.Germ.ofFun (fun k : ℕ ↦ Q.eval (k : ℝ)) : Filter.Germ Filter.atTop ℝ) *
         (Filter.Germ.ofFun g : Filter.Germ Filter.atTop ℝ) = 1 := by
       rw [hg']; exact congrArg Subtype.val hy
     filter_upwards [Filter.Germ.coe_eq.mp hy1] with k hk
     exact eq_inv_of_mul_eq_one_right hk
-  have hmul := meromorphicAtInfSubring.mul_mem (poly_mem_meromorphicAtInfSubring P) y.2
+  have hmul := meromorphicAtInfSubring.mul_mem (poly_mem_meromorphicAtInfSubring P) y.property
   convert hmul using 1
   rw [hy_eq, ← Filter.Germ.coe_mul]; rfl
 

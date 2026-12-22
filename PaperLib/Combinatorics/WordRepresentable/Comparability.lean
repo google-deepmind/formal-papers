@@ -54,6 +54,11 @@ the exact permutation representation number of crown graphs:
      order-isomorphic to $S_n$ or $S_n^{\mathrm{op}}$.
    - `SimpleGraph.permRepNum_crownGraph`, `SimpleGraph.permRepNumENat_crownGraph`: for every
      $n \ge 2$, $\mathcal{R}^p(H_{n, n}) = n$.
+
+## References
+
+* Khyodeno Mozhui, K. V. Krishna, *On the Representation Number of Bipartite Graphs*,
+  arXiv:2109.03458 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -240,14 +245,14 @@ theorem IsBipartite.isComparabilityGraph {V : Type*} {G : SimpleGraph V}
     · ext u v
       simp only [Digraph.sup_adj, Digraph.reverse_adj, SimpleGraph.toDigraph_adj]
       refine ⟨fun h' ↦ h'.elim (fun h1 ↦ h1.1) (fun h2 ↦ h2.1.symm), fun huv ↦ ?_⟩
-      have hu2 : (c u).1 < 2 := (c u).2
-      have hv2 : (c v).1 < 2 := (c v).2
-      have hne : (c u).1 ≠ (c v).1 := Fin.val_ne_of_ne (c.valid huv)
-      by_cases hu0 : (c u).1 = 0
-      · have hv1 : (c v).1 = 1 := by omega
+      have hu2 : (c u).val < 2 := (c u).isLt
+      have hv2 : (c v).val < 2 := (c v).isLt
+      have hne : (c u).val ≠ (c v).val := Fin.val_ne_of_ne (c.valid huv)
+      by_cases hu0 : (c u).val = 0
+      · have hv1 : (c v).val = 1 := by omega
         exact Or.inl ⟨huv, Fin.ext hu0, Fin.ext hv1⟩
-      · have hu1 : (c u).1 = 1 := by omega
-        have hv0 : (c v).1 = 0 := by omega
+      · have hu1 : (c u).val = 1 := by omega
+        have hv0 : (c v).val = 0 := by omega
         exact Or.inr ⟨huv.symm, Fin.ext hv0, Fin.ext hu1⟩
   · intro a b d ⟨_, _, hb1⟩ ⟨_, hb0, _⟩
     exact absurd (hb0.symm.trans hb1) (by decide)
@@ -328,12 +333,12 @@ theorem isBipartite_comparabilityGraph_iff_no_chain {P : Type*} [PartialOrder P]
     (Order.comparabilityGraph P).IsBipartite ↔ ∀ x y z : P, ¬ (x < y ∧ y < z) := by
   refine ⟨fun ⟨c⟩ x y z ⟨hxy, hyz⟩ ↦ ?_, fun hno ↦
     comparabilityGraph_eq_hasse_imp_isBipartite (comparabilityGraph_eq_hasse_iff_no_chain.mpr hno)⟩
-  have h1 : (c x).1 ≠ (c y).1 := Fin.val_ne_of_ne (c.valid (Or.inl hxy))
-  have h2 : (c y).1 ≠ (c z).1 := Fin.val_ne_of_ne (c.valid (Or.inl hyz))
-  have h3 : (c x).1 ≠ (c z).1 := Fin.val_ne_of_ne (c.valid (Or.inl (lt_trans hxy hyz)))
-  have hx := (c x).2
-  have hy := (c y).2
-  have hz := (c z).2
+  have h1 : (c x).val ≠ (c y).val := Fin.val_ne_of_ne (c.valid (Or.inl hxy))
+  have h2 : (c y).val ≠ (c z).val := Fin.val_ne_of_ne (c.valid (Or.inl hyz))
+  have h3 : (c x).val ≠ (c z).val := Fin.val_ne_of_ne (c.valid (Or.inl (lt_trans hxy hyz)))
+  have hx := (c x).isLt
+  have hy := (c y).isLt
+  have hz := (c z).isLt
   omega
 
 /-- The comparability graph of a partial order $P$ equals its Hasse diagram if and only if it is
@@ -499,7 +504,7 @@ private lemma exists_fin_ne_ne {n : ℕ} (hn : 3 ≤ n) (i j : Fin n) :
 private lemma reachable_crownGraph_same {n : ℕ} (hn : 3 ≤ n) (a : Fin 2) (i j : Fin n) :
     (crownGraph n).Reachable (a, i) (a, j) := by
   obtain ⟨k, hki, hkj⟩ := exists_fin_ne_ne hn i j
-  let b : Fin 2 := ⟨1 - a.1, by omega⟩
+  let b : Fin 2 := ⟨1 - a.val, by omega⟩
   have hab : a ≠ b := fun h ↦ by
     have := congrArg Fin.val h
     dsimp [b] at this
@@ -525,12 +530,12 @@ private lemma IsBipartite.not_adj_of_adj_of_adj {V : Type*} {G : SimpleGraph V}
     ¬ G.Adj a c := by
   obtain ⟨col⟩ := hbip
   intro hac
-  have h1 : (col a).1 ≠ (col b).1 := Fin.val_ne_of_ne (col.valid hab)
-  have h2 : (col b).1 ≠ (col c).1 := Fin.val_ne_of_ne (col.valid hbc)
-  have h3 : (col a).1 ≠ (col c).1 := Fin.val_ne_of_ne (col.valid hac)
-  have ha := (col a).2
-  have hb := (col b).2
-  have hc := (col c).2
+  have h1 : (col a).val ≠ (col b).val := Fin.val_ne_of_ne (col.valid hab)
+  have h2 : (col b).val ≠ (col c).val := Fin.val_ne_of_ne (col.valid hbc)
+  have h3 : (col a).val ≠ (col c).val := Fin.val_ne_of_ne (col.valid hac)
+  have ha := (col a).isLt
+  have hb := (col b).isLt
+  have hc := (col c).isLt
   omega
 
 private lemma IsBipartite.sameEdgeClass_along_walk {V : Type*} {G : SimpleGraph V}

@@ -40,6 +40,11 @@ $\iota_I(\mathbb{C})$ to all of $\mathbb{H}$:
   slice extensions.
 - `Quaternion.sliceExtend_eqOn_of_isLeftSliceRegularOn`: uniqueness of the slice-regular
   extension on axially symmetric slice domains.
+
+## References
+
+* Michael Parfenov, *On Decompositions of H-holomorphic functions into quaternionic power
+  series*, arXiv:2407.21474 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

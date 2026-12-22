@@ -30,6 +30,11 @@ Their q-Analogues*, Springer, 2010, §14.1):
    and strict nonvanishing of the zero-parameter integral `⟨1, 1⟩_{0,0,0,0; q}`.
 
 All declarations are proved under standard Lean axioms.
+
+## References
+
+* Iván Area, *Bernstein-type bases on $q$-quadratic lattices and Askey--Wilson / $q$-Racah
+  connection coefficients*, arXiv:2608.04802 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

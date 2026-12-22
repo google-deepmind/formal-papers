@@ -63,6 +63,12 @@ alongside sharpness counterexamples.
   `PaperLib.AlgebraicGeometry.not_exists_prod_eq_one_central_su2_fin_three_and_quantum_violation`,
   `PaperLib.AlgebraicGeometry.exists_prod_eq_one_and_not_quantumHornCondition_outside_alcove`:
   unconditional base cases (`n ≤ 1`, `s = 0`, `s = 1`) and `SU(2)` sharpness counterexamples.
+
+## References
+
+* Nathan Grieve, *About the Bohr-Sommerfeld polytope and the multiplicative
+  $\operatorname{SU}(2)$-eigenvalue problem for the trinion*, arXiv:2506.16681 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,18 +162,18 @@ theorem le_mul_sub_of_grassmannianGW_ne_zero {n s r d : ℕ} (hr₀ : 0 < r) (hr
     {I : Fin s → Finset (Fin n)} (hI : ∀ j : Fin s, (I j).card = r)
     (hgw : grassmannianGW r n hr₀ hrn I hI d ≠ 0) :
     d ≤ s * r * (n - r) := by
-  have hsum_eq : ∑ j : Fin s, (grassmannianBoxDiagram hrn.le (I j) (hI j)).1.card =
+  have hsum_eq : ∑ j : Fin s, (grassmannianBoxDiagram hrn.le (I j) (hI j)).val.card =
       r * (n - r) + n * d := by
     by_contra hne
     exact hgw (grassmannianGW_eq_zero_of_sum_card_ne r n hr₀ hrn I hI hne)
   have hcard_le : ∀ j : Fin s,
-      (grassmannianBoxDiagram hrn.le (I j) (hI j)).1.card ≤ r * (n - r) := fun j ↦ by
+      (grassmannianBoxDiagram hrn.le (I j) (hI j)).val.card ≤ r * (n - r) := fun j ↦ by
     have hle := (grassmannianBoxDiagram hrn.le (I j) (hI j)).le_boxTop
     exact (Finset.card_le_card hle).trans_eq (YoungDiagram.BoxDiagram.card_boxTop r (n - r))
-  have hsum_le : ∑ j : Fin s, (grassmannianBoxDiagram hrn.le (I j) (hI j)).1.card ≤
+  have hsum_le : ∑ j : Fin s, (grassmannianBoxDiagram hrn.le (I j) (hI j)).val.card ≤
       s * (r * (n - r)) := by
     calc
-      ∑ j : Fin s, (grassmannianBoxDiagram hrn.le (I j) (hI j)).1.card
+      ∑ j : Fin s, (grassmannianBoxDiagram hrn.le (I j) (hI j)).val.card
         ≤ ∑ _ : Fin s, r * (n - r) := Finset.sum_le_sum fun j _ ↦ hcard_le j
       _ = s * (r * (n - r)) := by simp
   rw [hsum_eq, ← Nat.mul_assoc] at hsum_le
@@ -231,15 +237,15 @@ theorem multiplicativeHornLocus_subset_pi_alcove (n s : ℕ) :
 
 private theorem continuous_specialUnitaryAlcoveDiag (n : ℕ) :
     Continuous (fun α : PaperLib.Matrix.specialUnitaryAlcove n ↦
-      PaperLib.Matrix.specialUnitaryAlcoveDiag α.1 α.2.2.2) := by
+      PaperLib.Matrix.specialUnitaryAlcoveDiag α.val α.property.2.2) := by
   rw [continuous_induced_rng]
   refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
   by_cases hij : i = j
   · subst hij
     have hcont : Continuous fun α : PaperLib.Matrix.specialUnitaryAlcove n ↦
-        Complex.exp (2 * Real.pi * Complex.I * (α.1 i : ℂ)) :=
+        Complex.exp (2 * Real.pi * Complex.I * (α.val i : ℂ)) :=
       Complex.continuous_exp.comp (continuous_const.mul
-        (Complex.continuous_ofReal.comp ((continuous_apply i).comp continuous_subtype_val)))
+        (Complex.continuous_ofReal.comp ((continuous_apply i).comp continuous_subtypeVal)))
     simpa [PaperLib.Matrix.coe_specialUnitaryAlcoveDiag] using hcont
   · simpa [PaperLib.Matrix.coe_specialUnitaryAlcoveDiag, hij] using
       (continuous_const : Continuous fun _ : PaperLib.Matrix.specialUnitaryAlcove n ↦ (0 : ℂ))
@@ -267,11 +273,11 @@ theorem isCompact_multiplicativeHornLocus (n s : ℕ) :
     (Fin s → Matrix.specialUnitaryGroup (Fin n) ℂ)
   let S : Set K :=
     {p | (∀ j : Fin s, p.2.2 j * p.2.1 j * (p.2.2 j)⁻¹ =
-        PaperLib.Matrix.specialUnitaryAlcoveDiag (p.1 j).1 (p.1 j).2.2.2) ∧
+        PaperLib.Matrix.specialUnitaryAlcoveDiag (p.1 j).val (p.1 j).property.2.2) ∧
       (List.ofFn p.2.1).prod = 1}
   have hS_eq : S =
       (⋂ j : Fin s, {p : K | p.2.2 j * p.2.1 j * (p.2.2 j)⁻¹ =
-        PaperLib.Matrix.specialUnitaryAlcoveDiag (p.1 j).1 (p.1 j).2.2.2}) ∩
+        PaperLib.Matrix.specialUnitaryAlcoveDiag (p.1 j).val (p.1 j).property.2.2}) ∩
       {p : K | (List.ofFn p.2.1).prod = 1} := by
     ext p
     simp [S]
@@ -283,15 +289,15 @@ theorem isCompact_multiplicativeHornLocus (n s : ℕ) :
     · exact (continuous_specialUnitaryAlcoveDiag n).comp ((continuous_apply j).comp continuous_fst)
     · exact (continuous_list_ofFn_prod s).comp (continuous_fst.comp continuous_snd)
   have hS_compact : IsCompact S := hS_closed.isCompact
-  let π : K → (Fin s → Fin n → ℝ) := fun p j ↦ (p.1 j).1
+  let π : K → (Fin s → Fin n → ℝ) := fun p j ↦ (p.1 j).val
   have hπ_cont : Continuous π :=
-    continuous_pi fun j ↦ continuous_subtype_val.comp ((continuous_apply j).comp continuous_fst)
+    continuous_pi fun j ↦ continuous_subtypeVal.comp ((continuous_apply j).comp continuous_fst)
   have himg : π '' S = multiplicativeHornLocus n s := by
     ext α
     simp only [Set.mem_image, S, Set.mem_ofPred_eq, π, mem_multiplicativeHornLocus_iff]
     constructor
     · rintro ⟨⟨β, A, u⟩, ⟨hconj, hprod⟩, rfl⟩
-      refine ⟨fun j ↦ (β j).2, A, fun j ↦ ?_, hprod⟩
+      refine ⟨fun j ↦ (β j).property, A, fun j ↦ ?_, hprod⟩
       rw [PaperLib.Matrix.mem_specialUnitaryAlcoveConjClass_iff]
       exact isConj_iff.mpr ⟨u j, hconj j⟩
     · rintro ⟨hα, A, hA, hprod⟩
@@ -691,7 +697,7 @@ theorem quantumHornCondition_fin_one_iff_eq_zero {n : ℕ} {α : Fin 1 → Fin n
       have hant := (hα 0).1
       have hsum := (hα 0).2.2
       have hnonpos : ∀ k : Fin n, α 0 k ≤ 0 := fun k ↦
-        (hant (Fin.mk_le_mk.mpr (Nat.zero_le k.1))).trans hineq
+        (hant (Fin.mk_le_mk.mpr (Nat.zero_le k.val))).trans hineq
       ext k
       have hk_ge : 0 ≤ α 0 k := by
         have herase := Finset.add_sum_erase Finset.univ (α 0) (Finset.mem_univ k)
@@ -803,16 +809,16 @@ theorem not_exists_prod_eq_one_central_su2_fin_three_and_quantum_violation :
         eq_mul_of_mul_inv_eq hu
       have hval := congrArg Subtype.val hmul
       rw [Submonoid.coe_mul, Submonoid.coe_mul, hdiag_neg_one j, neg_one_mul] at hval
-      have hu_inv : (u⁻¹ : Matrix.specialUnitaryGroup (Fin 2) ℂ).1 * u.1 = 1 := by
+      have hu_inv : (u⁻¹ : Matrix.specialUnitaryGroup (Fin 2) ℂ).val * u.val = 1 := by
         rw [← Submonoid.coe_mul, inv_mul_cancel, OneMemClass.coe_one]
       calc
         (A j : Matrix (Fin 2) (Fin 2) ℂ)
-          = ((u⁻¹ : Matrix.specialUnitaryGroup (Fin 2) ℂ).1 * u.1) * (A j).1 := by
+          = ((u⁻¹ : Matrix.specialUnitaryGroup (Fin 2) ℂ).val * u.val) * (A j).val := by
               rw [hu_inv, Matrix.one_mul]
-        _ = (u⁻¹ : Matrix.specialUnitaryGroup (Fin 2) ℂ).1 * (u.1 * (A j).1) := by
+        _ = (u⁻¹ : Matrix.specialUnitaryGroup (Fin 2) ℂ).val * (u.val * (A j).val) := by
               rw [Matrix.mul_assoc]
-        _ = (u⁻¹ : Matrix.specialUnitaryGroup (Fin 2) ℂ).1 * (-u.1) := by rw [hval]
-        _ = -((u⁻¹ : Matrix.specialUnitaryGroup (Fin 2) ℂ).1 * u.1) := by rw [Matrix.mul_neg]
+        _ = (u⁻¹ : Matrix.specialUnitaryGroup (Fin 2) ℂ).val * (-u.val) := by rw [hval]
+        _ = -((u⁻¹ : Matrix.specialUnitaryGroup (Fin 2) ℂ).val * u.val) := by rw [Matrix.mul_neg]
         _ = -1 := by rw [hu_inv]
     simp only [List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil, mul_one,
       Fin.succ_zero_eq_one, Fin.succ_one_eq_two] at hprod

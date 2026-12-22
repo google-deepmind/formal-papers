@@ -1,5 +1,7 @@
 module
 
+
+public import TauCeti.Algebra.Lie.Prod
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Algebra.Lie.AffineLine
@@ -46,6 +48,12 @@ Reusable Layer 3 Lie-algebraic infrastructure on canonical `Mathlib` and `TauCet
 * `TauCeti.LieAlgebra.AffineLine.basis`, `negDilationBasis`, `derivedSeries_one`,
   `derivedSeries_two`, `instIsSolvable`, `killingForm_apply`, `toMatrix_killingForm_basis`,
   `not_isKilling`.
+
+## References
+
+* Davood Farrokhi, Rohollah Bakhshandeh-Chamazkoti, Mehdi Nadjafikhah, *On the invariance
+  properties of Vaidya-Bonner geodesics via symmetry operators*, arXiv:2103.03838 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,29 +69,18 @@ variable {R L₁ L₂ L₁' L₂' L₁'' L₂'' : Type*} [CommRing R]
   [LieRing L₁'] [LieAlgebra R L₁'] [LieRing L₂'] [LieAlgebra R L₂']
   [LieRing L₁''] [LieAlgebra R L₁''] [LieRing L₂''] [LieAlgebra R L₂'']
 
-/-- The product `e₁ × e₂` of two Lie algebra equivalences. -/
-def prodCongr (e₁ : L₁ ≃ₗ⁅R⁆ L₁') (e₂ : L₂ ≃ₗ⁅R⁆ L₂') : (L₁ × L₂) ≃ₗ⁅R⁆ (L₁' × L₂') where
-  __ := e₁.toLinearEquiv.prodCongr e₂.toLinearEquiv
-  map_lie' {x y} := Prod.ext (e₁.map_lie x.1 y.1) (e₂.map_lie x.2 y.2)
-
-@[simp] theorem prodCongr_apply (e₁ : L₁ ≃ₗ⁅R⁆ L₁') (e₂ : L₂ ≃ₗ⁅R⁆ L₂') (x : L₁ × L₂) :
-    e₁.prodCongr e₂ x = (e₁ x.1, e₂ x.2) := rfl
-
-@[simp] theorem prodCongr_symm (e₁ : L₁ ≃ₗ⁅R⁆ L₁') (e₂ : L₂ ≃ₗ⁅R⁆ L₂') :
-    (e₁.prodCongr e₂).symm = e₁.symm.prodCongr e₂.symm := rfl
-
 @[simp] theorem prodCongr_refl :
     (LieEquiv.refl (R := R) (L₁ := L₁)).prodCongr (LieEquiv.refl (R := R) (L₁ := L₂)) =
-      LieEquiv.refl := LieEquiv.ext fun _ ↦ rfl
+      LieEquiv.refl := LieEquiv.ext fun _ ↦ by simp
 
 @[simp] theorem prodCongr_trans (e₁ : L₁ ≃ₗ⁅R⁆ L₁') (e₂ : L₂ ≃ₗ⁅R⁆ L₂')
     (f₁ : L₁' ≃ₗ⁅R⁆ L₁'') (f₂ : L₂' ≃ₗ⁅R⁆ L₂'') :
     (e₁.prodCongr e₂).trans (f₁.prodCongr f₂) = (e₁.trans f₁).prodCongr (e₂.trans f₂) :=
-  LieEquiv.ext fun _ ↦ rfl
+  LieEquiv.ext fun _ ↦ by simp
 
 @[simp] theorem toLieHom_prodCongr (e₁ : L₁ ≃ₗ⁅R⁆ L₁') (e₂ : L₂ ≃ₗ⁅R⁆ L₂') :
     ((e₁.prodCongr e₂ : (L₁ × L₂) ≃ₗ⁅R⁆ (L₁' × L₂')) : (L₁ × L₂) →ₗ⁅R⁆ (L₁' × L₂')) =
-      (e₁ : L₁ →ₗ⁅R⁆ L₁').prodMap (e₂ : L₂ →ₗ⁅R⁆ L₂') := LieHom.ext fun _ ↦ rfl
+      (e₁ : L₁ →ₗ⁅R⁆ L₁').prodMap (e₂ : L₂ →ₗ⁅R⁆ L₂') := LieHom.ext fun _ ↦ by simp
 
 end LieEquiv
 
@@ -507,22 +504,24 @@ theorem ad_soThreeBasis_not_map_lie :
 `û ↦ (Q *ᵥ u)^` (equivalently `X ↦ Q X Qᵀ`). -/
 def soThreeRotEquiv (Q : Matrix.specialOrthogonalGroup (Fin 3) R) :
     so (Fin 3) R ≃ₗ⁅R⁆ so (Fin 3) R where
-  toFun x := TauCeti.soThreeEquiv R (Q.1 *ᵥ (TauCeti.soThreeEquiv R).symm x)
-  invFun x := TauCeti.soThreeEquiv R (Q.1ᵀ *ᵥ (TauCeti.soThreeEquiv R).symm x)
-  left_inv x := by have hQTQ : Q.1ᵀ * Q.1 = 1 := Q.2.1.1; simp [Matrix.mulVec_mulVec, hQTQ]
-  right_inv x := by have hQQT : Q.1 * Q.1ᵀ = 1 := Q.2.1.2; simp [Matrix.mulVec_mulVec, hQQT]
+  toFun x := TauCeti.soThreeEquiv R (Q.val *ᵥ (TauCeti.soThreeEquiv R).symm x)
+  invFun x := TauCeti.soThreeEquiv R (Q.valᵀ *ᵥ (TauCeti.soThreeEquiv R).symm x)
+  left_inv x := by have hQTQ : Q.valᵀ * Q.val = 1 :=
+    Q.property.1.1; simp [Matrix.mulVec_mulVec, hQTQ]
+  right_inv x := by have hQQT : Q.val * Q.valᵀ = 1 :=
+    Q.property.1.2; simp [Matrix.mulVec_mulVec, hQQT]
   map_add' x y := by simp [Matrix.mulVec_add]
   map_smul' c x := by simp [Matrix.mulVec_smul]
   map_lie' {x y} := by
     obtain ⟨u, rfl⟩ := (TauCeti.soThreeEquiv R).surjective x
     obtain ⟨v, rfl⟩ := (TauCeti.soThreeEquiv R).surjective y
     simp only [TauCeti.lie_soThreeEquiv, LinearEquiv.symm_apply_apply,
-      Matrix.mulVec_cross_mulVec_of_mem_specialOrthogonalGroup Q.2]
+      Matrix.mulVec_cross_mulVec_of_mem_specialOrthogonalGroup Q.property]
 
 @[simp] theorem soThreeRotEquiv_apply_soThreeEquiv
     (Q : Matrix.specialOrthogonalGroup (Fin 3) R) (u : Fin 3 → R) :
-    soThreeRotEquiv Q (TauCeti.soThreeEquiv R u) = TauCeti.soThreeEquiv R (Q.1 *ᵥ u) := by
-  change TauCeti.soThreeEquiv R (Q.1 *ᵥ (TauCeti.soThreeEquiv R).symm _) = _; simp
+    soThreeRotEquiv Q (TauCeti.soThreeEquiv R u) = TauCeti.soThreeEquiv R (Q.val *ᵥ u) := by
+  change TauCeti.soThreeEquiv R (Q.val *ᵥ (TauCeti.soThreeEquiv R).symm _) = _; simp
 
 @[simp] theorem soThreeRotEquiv_one :
     soThreeRotEquiv (1 : Matrix.specialOrthogonalGroup (Fin 3) R) = LieEquiv.refl :=
@@ -531,7 +530,7 @@ def soThreeRotEquiv (Q : Matrix.specialOrthogonalGroup (Fin 3) R) :
 @[simp] theorem soThreeRotEquiv_symm (Q : Matrix.specialOrthogonalGroup (Fin 3) R) :
     (soThreeRotEquiv Q).symm = soThreeRotEquiv Q⁻¹ := LieEquiv.ext fun x ↦ by
   obtain ⟨u, rfl⟩ := (TauCeti.soThreeEquiv R).surjective x
-  change TauCeti.soThreeEquiv R (Q.1ᵀ *ᵥ (TauCeti.soThreeEquiv R).symm _) = _
+  change TauCeti.soThreeEquiv R (Q.valᵀ *ᵥ (TauCeti.soThreeEquiv R).symm _) = _
   rw [LinearEquiv.symm_apply_apply, soThreeRotEquiv_apply_soThreeEquiv]; rfl
 
 @[simp] theorem soThreeRotEquiv_mul (Q₁ Q₂ : Matrix.specialOrthogonalGroup (Fin 3) R) :
@@ -543,13 +542,13 @@ def soThreeRotEquiv (Q : Matrix.specialOrthogonalGroup (Fin 3) R) :
 theorem coe_soThreeRotEquiv_eq_conj (Q : Matrix.specialOrthogonalGroup (Fin 3) R)
     (x : so (Fin 3) R) :
     (soThreeRotEquiv Q x : Matrix (Fin 3) (Fin 3) R) =
-      Q.1 * (x : Matrix (Fin 3) (Fin 3) R) * Q.1ᵀ := by
+      Q.val * (x : Matrix (Fin 3) (Fin 3) R) * Q.valᵀ := by
   obtain ⟨u, rfl⟩ := (TauCeti.soThreeEquiv R).surjective x
-  refine Matrix.toLin'.injective (LinearMap.ext fun w ↦ ?_)
-  have hQQT : Q.1 * Q.1ᵀ = 1 := Q.2.1.2
-  simp only [soThreeRotEquiv_apply_soThreeEquiv, TauCeti.coe_soThreeEquiv, Matrix.toLin'_apply,
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun w ↦ ?_)
+  have hQQT : Q.val * Q.valᵀ = 1 := Q.property.1.2
+  simp only [soThreeRotEquiv_apply_soThreeEquiv, TauCeti.coe_soThreeEquiv, Matrix.mulVecLin_apply,
     TauCeti.crossProductMatrix_mulVec, ← Matrix.mulVec_mulVec,
-    ← Matrix.mulVec_cross_mulVec_of_mem_specialOrthogonalGroup Q.2]
+    ← Matrix.mulVec_cross_mulVec_of_mem_specialOrthogonalGroup Q.property]
   rw [Matrix.mulVec_mulVec, hQQT, Matrix.one_mulVec]
 
 theorem soThreeRotEquiv_injective : Function.Injective (soThreeRotEquiv (R := R)) := by

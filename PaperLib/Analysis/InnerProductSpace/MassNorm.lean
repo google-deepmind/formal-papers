@@ -31,6 +31,11 @@ comass over the unit mass ball, and four-dimensional sharpness witnesses.
   `exteriorPower.gauge_convexHull_orientedGrassmannian`,
   `exteriorPower.exists_eq_sum_isSimple_massNorm_eq`, `exteriorPower.isSimple_tfae`,
   `exteriorPower.comassNorm_eq_sSup_inner_massBall`.
+
+## References
+
+* Ryohei Chihara, *Proximal algorithm and calibrated cycles*, arXiv:2312.11304 (2023) (source
+  licensed under CC BY 4.0).
 -/
 public section
 noncomputable section
@@ -48,7 +53,7 @@ theorem opNorm_comp_linearIsometryEquiv {𝕜 E F G ι : Type*} [NontriviallyNor
     (mul_le_of_le_one_right (norm_nonneg α)
       (pow_le_one₀ (norm_nonneg _) e.toLinearIsometry.norm_toContinuousLinearMap_le))) ?_
   have hback : (α.compContinuousLinearMap (e : E →L[𝕜] F)).compContinuousLinearMap
-      (e.symm : F →L[𝕜] E) = α := by ext v; simp [compContinuousLinearMap_apply]
+      (e.symm : F →L[𝕜] E) = α := by ext v; simp
   conv_lhs => rw [← hback]
   exact ((α.compContinuousLinearMap (e : E →L[𝕜] F)).norm_compContinuousLinearMap_le
     (e.symm : F →L[𝕜] E)).trans (mul_le_of_le_one_right (norm_nonneg _)
@@ -162,12 +167,6 @@ theorem norm_le_massNorm (ξ : ⋀[ℝ]^k E) : ‖ξ‖ ≤ massNorm ξ := norm_
 end Norms
 
 section Isometry
-private lemma map_symm_map {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F] {k : ℕ} (e : E ≃ₗᵢ[ℝ] F) (ξ : ⋀[ℝ]^k E) :
-    map k e.symm.toLinearMap (map k e.toLinearMap ξ) = ξ := by
-  rw [← LinearMap.comp_apply, ← map_comp,
-    show e.symm.toLinearMap ∘ₗ e.toLinearMap = LinearMap.id by ext x; simp,
-    map_id, LinearMap.id_apply]
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {k : ℕ}
 private lemma inner_map_lie (e : E ≃ₗᵢ[ℝ] F) (x y : ⋀[ℝ]^k E) :
@@ -195,7 +194,9 @@ private theorem formDualEquiv_map_lie (e : E ≃ₗᵢ[ℝ] F) (ξ : ⋀[ℝ]^k 
     formDualEquiv ℝ F k (map k e.toLinearMap ξ) ω =
       formDualEquiv ℝ E k ξ (ω.compContinuousLinearMap (e : E →L[ℝ] F)) := by
   obtain ⟨η, rfl⟩ := (TauCeti.alternatingFormEquiv F k).surjective ω
-  rw [formDualEquiv_alternatingFormEquiv, ← inner_map_lie e.symm, map_symm_map,
+  have hinv := map_symm_map e.toLinearEquiv ξ
+  rw [← LinearIsometryEquiv.toLinearEquiv_symm] at hinv
+  rw [formDualEquiv_alternatingFormEquiv, ← inner_map_lie e.symm, hinv,
     ← formDualEquiv_alternatingFormEquiv]
   conv_lhs => rw [← (TauCeti.alternatingFormEquiv F k).symm_apply_apply η,
     ← alternatingFormEquiv_symm_comp_lie e, LinearEquiv.apply_symm_apply]
@@ -212,7 +213,8 @@ private lemma massNorm_map_le (e : E ≃ₗᵢ[ℝ] F) (ξ : ⋀[ℝ]^k E) :
 @[simp] theorem massNorm_map_linearIsometryEquiv (e : E ≃ₗᵢ[ℝ] F) (ξ : ⋀[ℝ]^k E) :
     massNorm (map k e.toLinearMap ξ) = massNorm ξ := by
   refine le_antisymm (massNorm_map_le e ξ) ?_
-  have h := massNorm_map_le e.symm (map k e.toLinearMap ξ); rwa [map_symm_map] at h
+  have h := massNorm_map_le e.symm (map k e.toLinearMap ξ)
+  rwa [LinearIsometryEquiv.toLinearEquiv_symm, map_symm_map] at h
 end Isometry
 end exteriorPower
 

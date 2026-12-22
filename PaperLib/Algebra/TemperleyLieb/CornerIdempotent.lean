@@ -35,6 +35,12 @@ and `pZero * TemperleyLieb R δ (m + 2) * pZero`.
   `TemperleyLiebRep.cornerHomZero`, `TemperleyLiebRep.cornerHomZero_surjective`: boundary
   idempotents, two-sided ideal generation by the last generator, and surjective corner algebra
   homomorphisms.
+
+## References
+
+* Jarmo Hietarinta, Paul Martin, Eric C. Rowell, *Solutions to the constant Yang-Baxter
+  equation: additive charge conservation in three dimensions*, arXiv:2310.03816 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,7 +67,7 @@ abbrev BoundedIntervalList (a b : ℕ) : Type :=
 
 /-- Extensionality for `BoundedIntervalList a b`. -/
 @[ext]
-theorem BoundedIntervalList.ext {a b : ℕ} {L₁ L₂ : BoundedIntervalList a b} (h : L₁.1 = L₂.1) :
+theorem BoundedIntervalList.ext {a b : ℕ} {L₁ L₂ : BoundedIntervalList a b} (h : L₁.val = L₂.val) :
     L₁ = L₂ :=
   Subtype.ext h
 
@@ -76,12 +82,12 @@ scoped instance instUniqueBoundedIntervalListZero (b : ℕ) : Unique (BoundedInt
       omega
 
 private theorem pairwise_fst_of_bounded {a b : ℕ} (L : BoundedIntervalList a b) :
-    L.1.Pairwise fun p q ↦ q.1 < p.1 :=
-  List.pairwise_map.mp (List.isChain_iff_pairwise.mp L.2.2.1)
+    L.val.Pairwise fun p q ↦ q.1 < p.1 :=
+  List.pairwise_map.mp (List.isChain_iff_pairwise.mp L.property.2.1)
 
 private theorem pairwise_snd_of_bounded {a b : ℕ} (L : BoundedIntervalList a b) :
-    L.1.Pairwise fun p q ↦ q.2 < p.2 :=
-  List.pairwise_map.mp (List.isChain_iff_pairwise.mp L.2.2.2)
+    L.val.Pairwise fun p q ↦ q.2 < p.2 :=
+  List.pairwise_map.mp (List.isChain_iff_pairwise.mp L.property.2.2)
 
 /-- Diagonal Catalan triangle branching `BoundedIntervalList (a + 1) (a + 1) ≃
 BoundedIntervalList a (a + 1) ⊕ BoundedIntervalList a a`. -/
@@ -89,46 +95,49 @@ def boundedIntervalListSelfEquiv (a : ℕ) :
     BoundedIntervalList (a + 1) (a + 1) ≃
       BoundedIntervalList a (a + 1) ⊕ BoundedIntervalList a a where
   toFun L :=
-    if h : ∀ p ∈ L.1, p.1 ≤ a then
-      Sum.inl ⟨L.1, fun p hp ↦ ⟨(L.2.1 p hp).1, (L.2.1 p hp).2.1, h p hp, (L.2.1 p hp).2.2.2⟩,
-        L.2.2.1, L.2.2.2⟩
+    if h : ∀ p ∈ L.val, p.1 ≤ a then
+      Sum.inl ⟨L.val, fun p hp ↦ ⟨(L.property.1 p hp).1, (L.property.1 p hp).2.1, h p hp,
+          (L.property.1 p hp).2.2.2⟩,
+        L.property.2.1, L.property.2.2⟩
     else
-      Sum.inr ⟨L.1.tail, fun p hp ↦ by
-        cases hL : L.1 with
+      Sum.inr ⟨L.val.tail, fun p hp ↦ by
+        cases hL : L.val with
         | nil => simp [hL] at hp
         | cons q qs =>
           rw [hL, List.tail_cons] at hp
-          have hmem : p ∈ L.1 := by simp [hL, hp]
+          have hmem : p ∈ L.val := by simp [hL, hp]
           have hpf := pairwise_fst_of_bounded L; have hps := pairwise_snd_of_bounded L
           rw [hL, List.pairwise_cons] at hpf hps
-          obtain ⟨_, _, hqa, hqb⟩ := L.2.1 q (by simp [hL])
-          obtain ⟨hp1, hp12, _, _⟩ := L.2.1 p hmem
+          obtain ⟨_, _, hqa, hqb⟩ := L.property.1 q (by simp [hL])
+          obtain ⟨hp1, hp12, _, _⟩ := L.property.1 p hmem
           have h1 := hpf.1 p hp; have h2 := hps.1 p hp
           exact ⟨hp1, hp12, by omega, by omega⟩,
         by
-          cases hL : L.1 with
+          cases hL : L.val with
           | nil => simp
           | cons q qs =>
-            have h := L.2.2.1; rw [hL, List.map_cons, List.isChain_cons] at h; exact h.2,
+            have h := L.property.2.1; rw [hL, List.map_cons, List.isChain_cons] at h; exact h.2,
         by
-          cases hL : L.1 with
+          cases hL : L.val with
           | nil => simp
           | cons q qs =>
-            have h := L.2.2.2; rw [hL, List.map_cons, List.isChain_cons] at h; exact h.2⟩
+            have h := L.property.2.2; rw [hL, List.map_cons, List.isChain_cons] at h; exact h.2⟩
   invFun
     | Sum.inl L =>
-      ⟨L.1, fun p hp ↦ ⟨(L.2.1 p hp).1, (L.2.1 p hp).2.1, by have := (L.2.1 p hp).2.2.1; omega,
-        (L.2.1 p hp).2.2.2⟩, L.2.2.1, L.2.2.2⟩
+      ⟨L.val, fun p hp ↦ ⟨(L.property.1 p hp).1, (L.property.1 p hp).2.1,
+        (by have := (L.property.1 p hp).2.2.1; omega),
+        (L.property.1 p hp).2.2.2⟩, L.property.2.1, L.property.2.2⟩
     | Sum.inr L =>
-      ⟨(a + 1, a + 1) :: L.1, fun p hp ↦ (List.mem_cons.mp hp).elim
+      ⟨(a + 1, a + 1) :: L.val, fun p hp ↦ (List.mem_cons.mp hp).elim
           (fun h ↦ by subst h; exact ⟨by omega, le_rfl, le_rfl, le_rfl⟩)
-          (fun hp' ↦ ⟨(L.2.1 p hp').1, (L.2.1 p hp').2.1, by have := (L.2.1 p hp').2.2.1; omega,
-            by have := (L.2.1 p hp').2.2.2; omega⟩),
+          (fun hp' ↦ ⟨(L.property.1 p hp').1, (L.property.1 p hp').2.1,
+            (by have := (L.property.1 p hp').2.2.1; omega),
+            (by have := (L.property.1 p hp').2.2.2; omega)⟩),
         List.isChain_iff_pairwise.mpr <| List.pairwise_map.mpr <|
-          List.pairwise_cons.mpr ⟨fun p hp ↦ by have := (L.2.1 p hp).2.2.1; omega,
+          List.pairwise_cons.mpr ⟨fun p hp ↦ by have := (L.property.1 p hp).2.2.1; omega,
             pairwise_fst_of_bounded L⟩,
         List.isChain_iff_pairwise.mpr <| List.pairwise_map.mpr <|
-          List.pairwise_cons.mpr ⟨fun p hp ↦ by have := (L.2.1 p hp).2.2.2; omega,
+          List.pairwise_cons.mpr ⟨fun p hp ↦ by have := (L.property.1 p hp).2.2.2; omega,
             pairwise_snd_of_bounded L⟩⟩
   left_inv := fun ⟨L, hL, hcf, hcs⟩ ↦ by
     dsimp only; split_ifs with h
@@ -150,73 +159,76 @@ def boundedIntervalListSelfEquiv (a : ℕ) :
   right_inv x := by
     cases x with
     | inl L =>
-      have h : ∀ p ∈ L.1, p.1 ≤ a := fun p hp ↦ (L.2.1 p hp).2.2.1
+      have h : ∀ p ∈ L.val, p.1 ≤ a := fun p hp ↦ (L.property.1 p hp).2.2.1
       dsimp only; rw [dite_eq_left h]
     | inr L =>
-      have h : ¬ ∀ p ∈ (a + 1, a + 1) :: L.1, p.1 ≤ a := fun h' ↦ by
+      have h : ¬ ∀ p ∈ (a + 1, a + 1) :: L.val, p.1 ≤ a := fun h' ↦ by
         have := h' (a + 1, a + 1) List.mem_cons_self; omega
       dsimp only; rw [dite_eq_right h]; rfl
 
 private def succRightToFun {a b : ℕ} (L : BoundedIntervalList (a + 1) (b + 1)) :
     BoundedIntervalList a (b + 1) ⊕ BoundedIntervalList (a + 1) b :=
-  if h1 : ∀ p ∈ L.1, p.1 ≤ a then
-    Sum.inl ⟨L.1, fun p hp ↦ ⟨(L.2.1 p hp).1, (L.2.1 p hp).2.1, h1 p hp, (L.2.1 p hp).2.2.2⟩,
-      L.2.2.1, L.2.2.2⟩
-  else if h2 : ∀ p ∈ L.1, p.2 ≤ b then
-    Sum.inr ⟨L.1, fun p hp ↦ ⟨(L.2.1 p hp).1, (L.2.1 p hp).2.1, (L.2.1 p hp).2.2.1, h2 p hp⟩,
-      L.2.2.1, L.2.2.2⟩
+  if h1 : ∀ p ∈ L.val, p.1 ≤ a then
+    Sum.inl ⟨L.val, fun p hp ↦ ⟨(L.property.1 p hp).1, (L.property.1 p hp).2.1, h1 p hp,
+        (L.property.1 p hp).2.2.2⟩,
+      L.property.2.1, L.property.2.2⟩
+  else if h2 : ∀ p ∈ L.val, p.2 ≤ b then
+    Sum.inr ⟨L.val, fun p hp ↦ ⟨(L.property.1 p hp).1, (L.property.1 p hp).2.1,
+        (L.property.1 p hp).2.2.1, h2 p hp⟩,
+      L.property.2.1, L.property.2.2⟩
   else
-    Sum.inr ⟨L.1.tail, fun p hp ↦ by
-      cases hL : L.1 with
+    Sum.inr ⟨L.val.tail, fun p hp ↦ by
+      cases hL : L.val with
       | nil => simp [hL] at hp
       | cons q qs =>
         rw [hL, List.tail_cons] at hp
-        have hmem : p ∈ L.1 := by simp [hL, hp]
+        have hmem : p ∈ L.val := by simp [hL, hp]
         have hpf := pairwise_fst_of_bounded L; have hps := pairwise_snd_of_bounded L
         rw [hL, List.pairwise_cons] at hpf hps
-        obtain ⟨_, _, hqa, hqb⟩ := L.2.1 q (by simp [hL])
-        obtain ⟨hp1, hp12, _, _⟩ := L.2.1 p hmem
+        obtain ⟨_, _, hqa, hqb⟩ := L.property.1 q (by simp [hL])
+        obtain ⟨hp1, hp12, _, _⟩ := L.property.1 p hmem
         have h1' := hpf.1 p hp; have h2' := hps.1 p hp
         exact ⟨hp1, hp12, by omega, by omega⟩,
       by
-        cases hL : L.1 with
+        cases hL : L.val with
         | nil => simp
         | cons q qs =>
-          have h := L.2.2.1; rw [hL, List.map_cons, List.isChain_cons] at h; exact h.2,
+          have h := L.property.2.1; rw [hL, List.map_cons, List.isChain_cons] at h; exact h.2,
       by
-        cases hL : L.1 with
+        cases hL : L.val with
         | nil => simp
         | cons q qs =>
-          have h := L.2.2.2; rw [hL, List.map_cons, List.isChain_cons] at h; exact h.2⟩
+          have h := L.property.2.2; rw [hL, List.map_cons, List.isChain_cons] at h; exact h.2⟩
 
 private def succRightInvFun {a b : ℕ} (hab : a ≤ b) :
     BoundedIntervalList a (b + 1) ⊕ BoundedIntervalList (a + 1) b →
       BoundedIntervalList (a + 1) (b + 1)
   | Sum.inl L =>
-    ⟨L.1, fun p hp ↦ ⟨(L.2.1 p hp).1, (L.2.1 p hp).2.1, by have := (L.2.1 p hp).2.2.1; omega,
-      (L.2.1 p hp).2.2.2⟩, L.2.2.1, L.2.2.2⟩
+    ⟨L.val, fun p hp ↦ ⟨(L.property.1 p hp).1, (L.property.1 p hp).2.1,
+      (by have := (L.property.1 p hp).2.2.1; omega),
+      (L.property.1 p hp).2.2.2⟩, L.property.2.1, L.property.2.2⟩
   | Sum.inr L =>
-    if h : ∀ p ∈ L.1, p.1 ≤ a then
-      ⟨(a + 1, b + 1) :: L.1, fun p hp ↦ (List.mem_cons.mp hp).elim
+    if h : ∀ p ∈ L.val, p.1 ≤ a then
+      ⟨(a + 1, b + 1) :: L.val, fun p hp ↦ (List.mem_cons.mp hp).elim
           (fun heq ↦ by subst heq; exact ⟨by omega, by omega, le_rfl, le_rfl⟩)
-          (fun hp' ↦ ⟨(L.2.1 p hp').1, (L.2.1 p hp').2.1,
-            by have := (L.2.1 p hp').2.2.1; omega,
-            by have := (L.2.1 p hp').2.2.2; omega⟩),
+          (fun hp' ↦ ⟨(L.property.1 p hp').1, (L.property.1 p hp').2.1,
+            by have := (L.property.1 p hp').2.2.1; omega,
+            by have := (L.property.1 p hp').2.2.2; omega⟩),
         List.isChain_iff_pairwise.mpr <| List.pairwise_map.mpr <|
           List.pairwise_cons.mpr ⟨fun p hp ↦ by have := h p hp; omega,
             pairwise_fst_of_bounded L⟩,
         List.isChain_iff_pairwise.mpr <| List.pairwise_map.mpr <|
-          List.pairwise_cons.mpr ⟨fun p hp ↦ by have := (L.2.1 p hp).2.2.2; omega,
+          List.pairwise_cons.mpr ⟨fun p hp ↦ by have := (L.property.1 p hp).2.2.2; omega,
             pairwise_snd_of_bounded L⟩⟩
     else
-      ⟨L.1, fun p hp ↦ ⟨(L.2.1 p hp).1, (L.2.1 p hp).2.1, (L.2.1 p hp).2.2.1,
-        by have := (L.2.1 p hp).2.2.2; omega⟩, L.2.2.1, L.2.2.2⟩
+      ⟨L.val, fun p hp ↦ ⟨(L.property.1 p hp).1, (L.property.1 p hp).2.1, (L.property.1 p hp).2.2.1,
+        by have := (L.property.1 p hp).2.2.2; omega⟩, L.property.2.1, L.property.2.2⟩
 
 private theorem succRightInvFun_inr_val {a b : ℕ} (hab : a ≤ b)
     (L : BoundedIntervalList (a + 1) b) :
-    (succRightInvFun hab (Sum.inr L)).1 =
-      if ∀ p ∈ L.1, p.1 ≤ a then (a + 1, b + 1) :: L.1 else L.1 := by
-  by_cases h : ∀ p ∈ L.1, p.1 ≤ a
+    (succRightInvFun hab (Sum.inr L)).val =
+      if ∀ p ∈ L.val, p.1 ≤ a then (a + 1, b + 1) :: L.val else L.val := by
+  by_cases h : ∀ p ∈ L.val, p.1 ≤ a
   · dsimp only [succRightInvFun]; rw [dite_eq_left h, ite_eq_left_iff.mpr (fun h' ↦ absurd h h')]
   · dsimp only [succRightInvFun]; rw [dite_eq_right h, ite_eq_right_iff.mpr (fun h' ↦ absurd h' h)]
 
@@ -259,19 +271,19 @@ def boundedIntervalListSuccRightEquiv {a b : ℕ} (hab : a ≤ b) :
     | inl L =>
       dsimp only [succRightInvFun, succRightToFun]; split_ifs with h1 h2
       · rfl
-      · exact False.elim (h1 fun p hp ↦ (L.2.1 p hp).2.2.1)
-      · exact False.elim (h1 fun p hp ↦ (L.2.1 p hp).2.2.1)
+      · exact False.elim (h1 fun p hp ↦ (L.property.1 p hp).2.2.1)
+      · exact False.elim (h1 fun p hp ↦ (L.property.1 p hp).2.2.1)
     | inr L =>
-      by_cases h : ∀ p ∈ L.1, p.1 ≤ a
-      · have hval : (succRightInvFun hab (Sum.inr L)).1 = (a + 1, b + 1) :: L.1 := by
+      by_cases h : ∀ p ∈ L.val, p.1 ≤ a
+      · have hval : (succRightInvFun hab (Sum.inr L)).val = (a + 1, b + 1) :: L.val := by
           rw [succRightInvFun_inr_val, ite_eq_left_iff.mpr (fun h' ↦ absurd h h')]
         dsimp only [succRightToFun]; split_ifs with h1 h2
         · exfalso; have := h1 (a + 1, b + 1) (by simp [hval]); omega
         · exfalso; have := h2 (a + 1, b + 1) (by simp [hval]); omega
         · congr 1; apply BoundedIntervalList.ext; simp [hval]
-      · have hval : (succRightInvFun hab (Sum.inr L)).1 = L.1 := by
+      · have hval : (succRightInvFun hab (Sum.inr L)).val = L.val := by
           rw [succRightInvFun_inr_val, ite_eq_right_iff.mpr (fun h' ↦ absurd h' h)]
-        have h2 : ∀ p ∈ L.1, p.2 ≤ b := fun p hp ↦ (L.2.1 p hp).2.2.2
+        have h2 : ∀ p ∈ L.val, p.2 ≤ b := fun p hp ↦ (L.property.1 p hp).2.2.2
         dsimp only [succRightToFun]; split_ifs with h1 h2'
         · exact False.elim (h (by simpa [hval] using h1))
         · congr 1; apply BoundedIntervalList.ext; exact hval
@@ -338,8 +350,8 @@ def reducedMonomialEquivBounded (m : ℕ) : ReducedMonomial m ≃ BoundedInterva
   toFun w := ⟨w.intervals, fun p hp ↦
     let ⟨h1, h2, h3⟩ := w.bounds_mem p hp; ⟨h1, h2, le_trans h2 h3, h3⟩,
     w.isChain_fst, w.isChain_snd⟩
-  invFun L := ⟨L.1, fun p hp ↦
-    let ⟨h1, h2, _, h4⟩ := L.2.1 p hp; ⟨h1, h2, h4⟩, L.2.2.1, L.2.2.2⟩
+  invFun L := ⟨L.val, fun p hp ↦
+    let ⟨h1, h2, _, h4⟩ := L.property.1 p hp; ⟨h1, h2, h4⟩, L.property.2.1, L.property.2.2⟩
   left_inv _ := ReducedMonomial.ext rfl
   right_inv _ := BoundedIntervalList.ext rfl
 
@@ -464,10 +476,10 @@ theorem e_mem_twoSidedIdeal_e_last (R : Type u) [CommRing R] (δ : R) (m : ℕ) 
     e (n := m + 2) δ i ∈
       (TwoSidedIdeal.span {e (n := m + 2) δ (Fin.last m)} :
         TwoSidedIdeal (TemperleyLieb R δ (m + 2))) := by
-  suffices h : ∀ d (j : Fin (m + 1)), m - j.1 = d →
+  suffices h : ∀ d (j : Fin (m + 1)), m - j.val = d →
       e (n := m + 2) δ j ∈
         (TwoSidedIdeal.span {e (n := m + 2) δ (Fin.last m)} :
-          TwoSidedIdeal (TemperleyLieb R δ (m + 2))) from h (m - i.1) i rfl
+          TwoSidedIdeal (TemperleyLieb R δ (m + 2))) from h (m - i.val) i rfl
   intro d; induction d with
   | zero =>
     intro j hj
@@ -475,8 +487,8 @@ theorem e_mem_twoSidedIdeal_e_last (R : Type u) [CommRing R] (δ : R) (m : ℕ) 
     rw [hlast]; exact TwoSidedIdeal.subset_span rfl
   | succ d ih =>
     intro j hj
-    have hjlt : j.1 < m := by omega
-    let j' : Fin (m + 1) := ⟨j.1 + 1, by omega⟩
+    have hjlt : j.val < m := by omega
+    let j' : Fin (m + 1) := ⟨j.val + 1, by omega⟩
     have hj' : e (n := m + 2) δ j' ∈
         (TwoSidedIdeal.span {e (n := m + 2) δ (Fin.last m)} :
           TwoSidedIdeal (TemperleyLieb R δ (m + 2))) := ih j' (by simp [j']; omega)
@@ -599,7 +611,7 @@ noncomputable def cornerHomLast (R : Type u) [CommRing R] {δ : R} (hδ : IsUnit
 @[simp]
 theorem val_cornerHomLast_apply (R : Type u) [CommRing R] {δ : R} (hδ : IsUnit δ) (m : ℕ)
     (x : TemperleyLieb R δ m) :
-    (cornerHomLast R hδ m x).1 = pLast R δ m * strandInclTwo R δ m x * pLast R δ m :=
+    (cornerHomLast R hδ m x).val = pLast R δ m * strandInclTwo R δ m x * pLast R δ m :=
   IsIdempotentElem.val_compress _ _
 
 private theorem exists_e_last_mul_strandIncl_mul_e_last_eq_two (R : Type u) [CommRing R] (δ : R)
@@ -625,7 +637,7 @@ private theorem exists_e_last_mul_strandIncl_mul_e_last_eq_two (R : Type u) [Com
 theorem cornerHomLast_surjective (R : Type u) [CommRing R] {δ : R} (hδ : IsUnit δ) (m : ℕ) :
     Function.Surjective (cornerHomLast R hδ m) := by
   intro b
-  have hx' : pLast R δ m * b.1 * pLast R δ m = b.1 := by
+  have hx' : pLast R δ m * b.val * pLast R δ m = b.val := by
     rw [(isIdempotentElem_pLast hδ m).mul_corner_val b,
       (isIdempotentElem_pLast hδ m).corner_val_mul b]
   have hs : ∀ z : TemperleyLieb R δ (m + 2), ∃ y : TemperleyLieb R δ m,
@@ -658,7 +670,7 @@ theorem cornerHomLast_surjective (R : Type u) [CommRing R] {δ : R} (hδ : IsUni
     | smul r u _ hu =>
       obtain ⟨y, hy⟩ := hu
       exact ⟨r • y, by simp only [mul_smul_comm, smul_mul_assoc, map_smul, hy]⟩
-  obtain ⟨y, hy⟩ := hs b.1
+  obtain ⟨y, hy⟩ := hs b.val
   refine ⟨Ring.inverse δ • y, Subtype.ext ?_⟩
   rw [val_cornerHomLast_apply, map_smul, mul_smul_comm, smul_mul_assoc]
   have hp_eq : Ring.inverse δ • e (n := m + 2) δ (Fin.last m) = pLast R δ m := rfl
@@ -673,20 +685,20 @@ theorem cornerHomLast_surjective (R : Type u) [CommRing R] {δ : R} (hδ : IsUni
           (strandInclTwo R δ m y * e δ (Fin.last m) * e δ (Fin.last m)))) := by
         rw [pLast_def, mul_smul_comm]
     _ = Ring.inverse δ • (Ring.inverse δ • (Ring.inverse δ •
-          ((e δ (Fin.last m) * b.1 * e δ (Fin.last m)) * e δ (Fin.last m)))) := by rw [← hy]
+          ((e δ (Fin.last m) * b.val * e δ (Fin.last m)) * e δ (Fin.last m)))) := by rw [← hy]
     _ = Ring.inverse δ • (Ring.inverse δ • (Ring.inverse δ •
-          (e δ (Fin.last m) * b.1 * (e δ (Fin.last m) * e δ (Fin.last m))))) := by
+          (e δ (Fin.last m) * b.val * (e δ (Fin.last m) * e δ (Fin.last m))))) := by
         simp only [mul_assoc]
     _ = (Ring.inverse δ * Ring.inverse δ * (Ring.inverse δ * δ)) •
-          (e δ (Fin.last m) * b.1 * e δ (Fin.last m)) := by
+          (e δ (Fin.last m) * b.val * e δ (Fin.last m)) := by
         rw [e_mul_self, mul_smul_comm, smul_smul, smul_smul, smul_smul]
         congr 1; ring
-    _ = Ring.inverse δ • (Ring.inverse δ • (e δ (Fin.last m) * b.1 * e δ (Fin.last m))) := by
+    _ = Ring.inverse δ • (Ring.inverse δ • (e δ (Fin.last m) * b.val * e δ (Fin.last m))) := by
         rw [Ring.inverse_mul_cancel δ hδ, mul_one, smul_smul]
-    _ = (Ring.inverse δ • e δ (Fin.last m)) * b.1 * (Ring.inverse δ • e δ (Fin.last m)) := by
+    _ = (Ring.inverse δ • e δ (Fin.last m)) * b.val * (Ring.inverse δ • e δ (Fin.last m)) := by
         rw [smul_mul_assoc, smul_mul_assoc, mul_smul_comm, smul_smul]
-    _ = pLast R δ m * b.1 * pLast R δ m := by rw [hp_eq]
-    _ = b.1 := hx'
+    _ = pLast R δ m * b.val * pLast R δ m := by rw [hp_eq]
+    _ = b.val := hx'
 
 /-- Canonical `R`-algebra homomorphism from `TemperleyLieb R δ m` onto the corner algebra
 `pZero * TemperleyLieb R δ (m + 2) * pZero`. -/
@@ -700,13 +712,13 @@ noncomputable def cornerHomZero (R : Type u) [CommRing R] {δ : R} (hδ : IsUnit
   map_mul' x y := Subtype.ext <| by
     have hrefl : ∀ z : TemperleyLieb R δ m,
         ((isIdempotentElem_pZero hδ m).compress
-          (strandReflect R δ (m + 2) (strandInclTwo R δ m z))).1 =
-          strandReflect R δ (m + 2) (cornerHomLast R hδ m z).1 := fun z ↦ by
+          (strandReflect R δ (m + 2) (strandInclTwo R δ m z))).val =
+          strandReflect R δ (m + 2) (cornerHomLast R hδ m z).val := fun z ↦ by
       rw [IsIdempotentElem.val_compress, val_cornerHomLast_apply, map_mul, map_mul,
         strandReflect_pLast]
     have hcomp : ∀ z : TemperleyLieb R δ m,
-        pZero R δ m * (strandReflect R δ (m + 2) (cornerHomLast R hδ m z).1) * pZero R δ m =
-          strandReflect R δ (m + 2) (cornerHomLast R hδ m z).1 := fun z ↦ by
+        pZero R δ m * (strandReflect R δ (m + 2) (cornerHomLast R hδ m z).val) * pZero R δ m =
+          strandReflect R δ (m + 2) (cornerHomLast R hδ m z).val := fun z ↦ by
       rw [← strandReflect_pLast, ← map_mul, ← map_mul,
         (isIdempotentElem_pLast hδ m).mul_corner_val,
         (isIdempotentElem_pLast hδ m).corner_val_mul]
@@ -727,7 +739,7 @@ noncomputable def cornerHomZero (R : Type u) [CommRing R] {δ : R} (hδ : IsUnit
 @[simp]
 theorem val_cornerHomZero_apply (R : Type u) [CommRing R] {δ : R} (hδ : IsUnit δ) (m : ℕ)
     (x : TemperleyLieb R δ m) :
-    (cornerHomZero R hδ m x).1 =
+    (cornerHomZero R hδ m x).val =
       pZero R δ m * strandReflect R δ (m + 2) (strandInclTwo R δ m x) * pZero R δ m :=
   IsIdempotentElem.val_compress _ _
 
@@ -735,14 +747,14 @@ theorem val_cornerHomZero_apply (R : Type u) [CommRing R] {δ : R} (hδ : IsUnit
 theorem cornerHomZero_surjective (R : Type u) [CommRing R] {δ : R} (hδ : IsUnit δ) (m : ℕ) :
     Function.Surjective (cornerHomZero R hδ m) := by
   intro b
-  have hx' : pZero R δ m * b.1 * pZero R δ m = b.1 := by
+  have hx' : pZero R δ m * b.val * pZero R δ m = b.val := by
     rw [(isIdempotentElem_pZero hδ m).mul_corner_val b,
       (isIdempotentElem_pZero hδ m).corner_val_mul b]
   let b' : (isIdempotentElem_pLast hδ m).Corner :=
-    (isIdempotentElem_pLast hδ m).compress (strandReflect R δ (m + 2) b.1)
+    (isIdempotentElem_pLast hδ m).compress (strandReflect R δ (m + 2) b.val)
   obtain ⟨u, hu⟩ := cornerHomLast_surjective R hδ m b'
   refine ⟨u, Subtype.ext ?_⟩
-  have hval : (cornerHomLast R hδ m u).1 = b'.1 := congrArg Subtype.val hu
+  have hval : (cornerHomLast R hδ m u).val = b'.val := congrArg Subtype.val hu
   rw [val_cornerHomLast_apply, IsIdempotentElem.val_compress] at hval
   rw [val_cornerHomZero_apply]
   calc pZero R δ m * strandReflect R δ (m + 2) (strandInclTwo R δ m u) * pZero R δ m
@@ -750,10 +762,10 @@ theorem cornerHomZero_surjective (R : Type u) [CommRing R] {δ : R} (hδ : IsUni
           (pLast R δ m * strandInclTwo R δ m u * pLast R δ m) := by
         simp only [map_mul, strandReflect_pLast]
     _ = strandReflect R δ (m + 2)
-          (pLast R δ m * strandReflect R δ (m + 2) b.1 * pLast R δ m) := by rw [hval]
-    _ = pZero R δ m * b.1 * pZero R δ m := by
+          (pLast R δ m * strandReflect R δ (m + 2) b.val * pLast R δ m) := by rw [hval]
+    _ = pZero R δ m * b.val * pZero R δ m := by
         simp only [map_mul, strandReflect_pLast, strandReflect_strandReflect]
-    _ = b.1 := hx'
+    _ = b.val := hx'
 
 end CornerIdempotents
 

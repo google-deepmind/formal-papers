@@ -87,10 +87,10 @@ theorem exists_restricted_copy_of_cfg {x K : ℕ} {θ₂ : ℝ} {σ : EmbedState
     exact ⟨fun ⟨hcu, hudom⟩ ↦ ⟨⟨hnotdom_B0 hudom, hcu⟩, hudom⟩,
       fun ⟨⟨_, hcu⟩, hudom⟩ ↦ ⟨hcu, hudom⟩⟩
   have hmatch : ∀ i : Fin r, ∃ g : {b : β // b ∈ Bi i} → α,
-      Function.Injective g ∧ ∀ b : {b : β // b ∈ Bi i}, g b ∈ cfg.availCand σ b.1 := by
+      Function.Injective g ∧ ∀ b : {b : β // b ∈ Bi i}, g b ∈ cfg.availCand σ b.val := by
     intro i
     refine (Finset.all_card_le_biUnion_card_iff_existsInjective'
-      (fun b : {b : β // b ∈ Bi i} ↦ cfg.availCand σ b.1)).1 ?_
+      (fun b : {b : β // b ∈ Bi i} ↦ cfg.availCand σ b.val)).1 ?_
     intro X
     let X0 : Finset β := X.image Subtype.val
     have hX0_card : #X0 = #X := card_image_of_injective _ Subtype.val_injective
@@ -98,7 +98,7 @@ theorem exists_restricted_copy_of_cfg {x K : ℕ} {θ₂ : ℝ} {σ : EmbedState
       intro b hb
       rcases mem_image.1 hb with ⟨⟨b', hb'⟩, _, rfl⟩
       exact hb'
-    have hbi_eq : X.biUnion (fun b ↦ cfg.availCand σ b.1) =
+    have hbi_eq : X.biUnion (fun b ↦ cfg.availCand σ b.val) =
         X0.biUnion fun b ↦ cfg.availCand σ b := by
       ext a
       simp only [mem_biUnion, X0, mem_image]

@@ -101,14 +101,14 @@ theorem siegelF_def (p a : ℕ) (τ : ℂ) :
 /-- The integer-exponent product
 `∏_{a=1}^{(p-1)/2} E_a(τ)^{e_a} * ∏_{a=1}^{(p-1)/2} F_a(τ)^{f_a}`. -/
 def siegelEFProd (p : ℕ) (e f : Fin ((p - 1) / 2) → ℤ) (τ : ℂ) : ℂ :=
-  (∏ a : Fin ((p - 1) / 2), siegelE p (a.1 + 1) τ ^ e a) *
-    (∏ a : Fin ((p - 1) / 2), siegelF p (a.1 + 1) τ ^ f a)
+  (∏ a : Fin ((p - 1) / 2), siegelE p (a.val + 1) τ ^ e a) *
+    (∏ a : Fin ((p - 1) / 2), siegelF p (a.val + 1) τ ^ f a)
 
 /-- Unfolding definition of `CongruenceSubgroup.siegelEFProd`. -/
 theorem siegelEFProd_def (p : ℕ) (e f : Fin ((p - 1) / 2) → ℤ) (τ : ℂ) :
     siegelEFProd p e f τ =
-      (∏ a : Fin ((p - 1) / 2), siegelE p (a.1 + 1) τ ^ e a) *
-        (∏ a : Fin ((p - 1) / 2), siegelF p (a.1 + 1) τ ^ f a) := by
+      (∏ a : Fin ((p - 1) / 2), siegelE p (a.val + 1) τ ^ e a) *
+        (∏ a : Fin ((p - 1) / 2), siegelF p (a.val + 1) τ ^ f a) := by
   rfl
 
 private theorem div_prime_ne_intCast {p a : ℕ} (ha0 : 0 < a) (hap : a < p) (t : ℤ) :
@@ -152,8 +152,8 @@ def gamma1SiegelLattice (p : ℕ) :
     AddSubgroup ((Fin ((p - 1) / 2) → ℤ) × (Fin ((p - 1) / 2) → ℤ)) where
   carrier := {ef |
     ((12 : ℤ) ∣ (p : ℤ) * (∑ a, ef.1 a) + ∑ a, ef.2 a) ∧
-    ((p : ℤ) ∣ ∑ a, ((a.1 + 1 : ℤ) ^ 2) * ef.1 a) ∧
-    ((p : ℤ) ∣ ∑ a, ((a.1 + 1 : ℤ) ^ 2) * ef.2 a)}
+    ((p : ℤ) ∣ ∑ a, ((a.val + 1 : ℤ) ^ 2) * ef.1 a) ∧
+    ((p : ℤ) ∣ ∑ a, ((a.val + 1 : ℤ) ^ 2) * ef.2 a)}
   zero_mem' := by simp
   add_mem' {x y} hx hy := by
     simp only [Set.mem_ofPred_eq, Prod.fst_add, Prod.snd_add, Pi.add_apply, Finset.sum_add_distrib,
@@ -174,8 +174,8 @@ def gamma1SiegelLattice (p : ℕ) :
 theorem mem_gamma1SiegelLattice {p : ℕ} {e f : Fin ((p - 1) / 2) → ℤ} :
     (e, f) ∈ gamma1SiegelLattice p ↔
       ((12 : ℤ) ∣ (p : ℤ) * (∑ a, e a) + ∑ a, f a) ∧
-      ((p : ℤ) ∣ ∑ a, ((a.1 + 1 : ℤ) ^ 2) * e a) ∧
-      ((p : ℤ) ∣ ∑ a, ((a.1 + 1 : ℤ) ^ 2) * f a) := Iff.rfl
+      ((p : ℤ) ∣ ∑ a, ((a.val + 1 : ℤ) ^ 2) * e a) ∧
+      ((p : ℤ) ∣ ∑ a, ((a.val + 1 : ℤ) ^ 2) * f a) := Iff.rfl
 
 private theorem prime_ge_five_mod {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) :
     p % 2 = 1 ∧ p % 3 ≠ 0 := by
@@ -188,7 +188,7 @@ private theorem prime_ge_five_mod {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) :
     rcases (Nat.dvd_prime hp).mp hd with h | h <;> omega
 
 private theorem six_mul_sum_sq_succ (n : ℕ) :
-    6 * ∑ i : Fin n, ((i.1 + 1 : ℤ) ^ 2) = (n : ℤ) * (n + 1) * (2 * n + 1) := by
+    6 * ∑ i : Fin n, ((i.val + 1 : ℤ) ^ 2) = (n : ℤ) * (n + 1) * (2 * n + 1) := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -197,7 +197,7 @@ private theorem six_mul_sum_sq_succ (n : ℕ) :
     rw [ih]; push_cast; ring
 
 private theorem two_mul_sum_range (n : ℕ) :
-    2 * ∑ i : Fin n, (i.1 : ℤ) = (n : ℤ) * (n - 1) := by
+    2 * ∑ i : Fin n, (i.val : ℤ) = (n : ℤ) * (n - 1) := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -206,7 +206,7 @@ private theorem two_mul_sum_range (n : ℕ) :
     rw [ih]; push_cast; ring
 
 private theorem six_mul_sum_sq_fin (n : ℕ) :
-    6 * ∑ i : Fin n, ((i.1 : ℤ) ^ 2) = (n : ℤ) * (n - 1) * (2 * n - 1) := by
+    6 * ∑ i : Fin n, ((i.val : ℤ) ^ 2) = (n : ℤ) * (n - 1) * (2 * n - 1) := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -241,7 +241,7 @@ theorem ones_mem_gamma1SiegelLattice {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) :
     exact ⟨a - b, by linarith⟩
   obtain ⟨q, hq⟩ := h6
   rw [mem_gamma1SiegelLattice]
-  have hsq : (p : ℤ) ∣ ∑ a : Fin h, ((a.1 + 1 : ℤ) ^ 2) * 1 := by
+  have hsq : (p : ℤ) ∣ ∑ a : Fin h, ((a.val + 1 : ℤ) ^ 2) * 1 := by
     refine ⟨q, ?_⟩
     have h6s := six_mul_sum_sq_succ h
     have hpz : (2 * (h : ℤ) + 1) = (p : ℤ) := by exact_mod_cast hp_eq.symm
@@ -257,8 +257,8 @@ private def gamma1SiegelModHom (p : ℕ) :
     ((Fin ((p - 1) / 2) → ℤ) × (Fin ((p - 1) / 2) → ℤ)) →+ ZMod 12 × ZMod p × ZMod p where
   toFun ef :=
     ((((p : ℤ) * (∑ a, ef.1 a) + ∑ a, ef.2 a : ℤ) : ZMod 12),
-     (((∑ a, ((a.1 + 1 : ℤ) ^ 2) * ef.1 a : ℤ) : ZMod p)),
-     (((∑ a, ((a.1 + 1 : ℤ) ^ 2) * ef.2 a : ℤ) : ZMod p)))
+     (((∑ a, ((a.val + 1 : ℤ) ^ 2) * ef.1 a : ℤ) : ZMod p)),
+     (((∑ a, ((a.val + 1 : ℤ) ^ 2) * ef.2 a : ℤ) : ZMod p)))
   map_zero' := by simp
   map_add' x y := by
     ext <;> simp only [Prod.fst_add, Prod.snd_add, Pi.add_apply, Finset.sum_add_distrib, mul_add,
@@ -294,14 +294,14 @@ theorem index_gamma1SiegelLattice {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) :
         (Pi.single i0 (c + 12 * b) : Fin ((p - 1) / 2) → ℤ) i) = c + 12 * b := by
       simp
     have hsq1 : (∑ i : Fin ((p - 1) / 2),
-        ((i.1 + 1 : ℤ) ^ 2) * (Pi.single i0 (12 * a) : Fin ((p - 1) / 2) → ℤ) i) =
+        ((i.val + 1 : ℤ) ^ 2) * (Pi.single i0 (12 * a) : Fin ((p - 1) / 2) → ℤ) i) =
         12 * a := by
       rw [Finset.sum_eq_single i0]
       · simp [i0]
       · intro i _ hi; simp [Pi.single_eq_of_ne hi]
       · intro h; exact absurd (Finset.mem_univ i0) h
     have hsq2 : (∑ i : Fin ((p - 1) / 2),
-        ((i.1 + 1 : ℤ) ^ 2) * (Pi.single i0 (c + 12 * b) : Fin ((p - 1) / 2) → ℤ) i) =
+        ((i.val + 1 : ℤ) ^ 2) * (Pi.single i0 (c + 12 * b) : Fin ((p - 1) / 2) → ℤ) i) =
         c + 12 * b := by
       rw [Finset.sum_eq_single i0]
       · simp [i0]
@@ -351,15 +351,15 @@ theorem siegelE_apply_add_one {p a : ℕ} (hp : p.Prime) (ha : a < p) {τ : ℂ}
           ![(![((a : ℝ) / p), ((k : ℝ) / p)] : Fin 2 → ℝ) 0,
             (![((a : ℝ) / p), ((k : ℝ) / p)] : Fin 2 → ℝ) 0 +
               (![((a : ℝ) / p), ((k : ℝ) / p)] : Fin 2 → ℝ) 1] τ =
-        (if p ≤ k.1 + a then (-1 : ℂ) * Complex.exp (Real.pi * Complex.I * (a : ℂ) / p) else 1) *
+        (if p ≤ k.val + a then (-1 : ℂ) * Complex.exp (Real.pi * Complex.I * (a : ℂ) / p) else 1) *
           TauCeti.ModularForm.siegelFunction
-            ![(a : ℝ) / p, (((k.1 + a) % p : ℕ) : ℝ) / p] τ := by
+            ![(a : ℝ) / p, (((k.val + a) % p : ℕ) : ℝ) / p] τ := by
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
     split_ifs with hge
-    · have hmod : (k.1 + a) % p = k.1 + a - p := by
+    · have hmod : (k.val + a) % p = k.val + a - p := by
         rw [Nat.mod_eq_sub_mod hge, Nat.mod_eq_of_lt (by omega)]
       have hvec : ![(a : ℝ) / p, (a : ℝ) / p + (k : ℝ) / p] =
-          ![(a : ℝ) / p, (((k.1 + a) % p : ℕ) : ℝ) / p] +
+          ![(a : ℝ) / p, (((k.val + a) % p : ℕ) : ℝ) / p] +
             fun j ↦ ((![0, 1] : Fin 2 → ℤ) j : ℝ) := by
         ext j; fin_cases j
         · simp
@@ -369,46 +369,46 @@ theorem siegelE_apply_add_one {p a : ℕ} (hp : p.Prime) (ha : a < p) {τ : ℂ}
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Int.cast_zero,
         Int.cast_one, zero_mul, zero_sub, one_mul, mul_neg, neg_neg, zero_add, zpow_one]
       congr 2; congr 1; push_cast; ring
-    · have hlt : k.1 + a < p := Nat.lt_of_not_ge hge
+    · have hlt : k.val + a < p := Nat.lt_of_not_ge hge
       rw [one_mul, Nat.mod_eq_of_lt hlt]
       congr 1; ext j; fin_cases j
       · simp
       · simp only [Nat.cast_add]; ring_nf
   simp_rw [hterm, Finset.prod_mul_distrib]
-  have hcard : (Finset.univ.filter fun k : Fin p ↦ p ≤ k.1 + a).card = a := by
-    have hbij : (Finset.univ.filter fun k : Fin p ↦ p ≤ k.1 + a).card =
+  have hcard : (Finset.univ.filter fun k : Fin p ↦ p ≤ k.val + a).card = a := by
+    have hbij : (Finset.univ.filter fun k : Fin p ↦ p ≤ k.val + a).card =
         (Finset.Ico (p - a) p).card := by
-      refine Finset.card_bij (fun k _ ↦ k.1) (fun k hk ↦ ?_) (fun _ _ _ _ h ↦ Fin.ext h)
+      refine Finset.card_bij (fun k _ ↦ k.val) (fun k hk ↦ ?_) (fun _ _ _ _ h ↦ Fin.ext h)
         (fun m hm ↦ ?_)
       · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
-        exact Finset.mem_Ico.mpr ⟨by omega, k.2⟩
+        exact Finset.mem_Ico.mpr ⟨by omega, k.isLt⟩
       · rw [Finset.mem_Ico] at hm
         exact ⟨⟨m, hm.2⟩, by simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega, rfl⟩
     rw [hbij, Nat.card_Ico]; omega
   have hfac :
-      (∏ k : Fin p, if p ≤ k.1 + a then
+      (∏ k : Fin p, if p ≤ k.val + a then
           (-1 : ℂ) * Complex.exp (Real.pi * Complex.I * (a : ℂ) / p) else 1) =
         (-1 : ℂ) ^ a * Complex.exp (Real.pi * Complex.I * (a : ℂ) ^ 2 / p) := by
     rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const_one, mul_one, hcard, mul_pow,
-      ← Complex.exp_nat_mul]
+      ← exp_natCast_mul]
     congr 2; ring
   let σ : Fin p ≃ Fin p :=
-    { toFun := fun k ↦ ⟨(k.1 + a) % p, Nat.mod_lt _ hp0⟩
-      invFun := fun k ↦ ⟨(k.1 + (p - a)) % p, Nat.mod_lt _ hp0⟩
+    { toFun := fun k ↦ ⟨(k.val + a) % p, Nat.mod_lt _ hp0⟩
+      invFun := fun k ↦ ⟨(k.val + (p - a)) % p, Nat.mod_lt _ hp0⟩
       left_inv := fun k ↦ Fin.ext <| by
-        change ((k.1 + a) % p + (p - a)) % p = k.1
-        rw [Nat.mod_add_mod, show k.1 + a + (p - a) = k.1 + p by omega, Nat.add_mod_right,
-          Nat.mod_eq_of_lt k.2]
+        change ((k.val + a) % p + (p - a)) % p = k.val
+        rw [Nat.mod_add_mod, show k.val + a + (p - a) = k.val + p by omega, Nat.add_mod_right,
+          Nat.mod_eq_of_lt k.isLt]
       right_inv := fun k ↦ Fin.ext <| by
-        change ((k.1 + (p - a)) % p + a) % p = k.1
-        rw [Nat.mod_add_mod, show k.1 + (p - a) + a = k.1 + p by omega, Nat.add_mod_right,
-          Nat.mod_eq_of_lt k.2] }
+        change ((k.val + (p - a)) % p + a) % p = k.val
+        rw [Nat.mod_add_mod, show k.val + (p - a) + a = k.val + p by omega, Nat.add_mod_right,
+          Nat.mod_eq_of_lt k.isLt] }
   have hperm :
       (∏ k : Fin p, TauCeti.ModularForm.siegelFunction
-          ![(a : ℝ) / p, (((k.1 + a) % p : ℕ) : ℝ) / p] τ) =
+          ![(a : ℝ) / p, (((k.val + a) % p : ℕ) : ℝ) / p] τ) =
         ∏ k : Fin p, TauCeti.ModularForm.siegelFunction ![(a : ℝ) / p, (k : ℝ) / p] τ :=
     Fintype.prod_equiv σ _ _ fun _ ↦ rfl
-  rw [hfac, hperm, ← Complex.exp_nat_mul]; ring
+  rw [hfac, hperm, ← exp_natCast_mul]; ring
 
 /-! ### Forward and converse `Γ₁(p)`-invariance -/
 
@@ -440,8 +440,8 @@ private theorem smul_T_zpow_invariant {f : ℍ → ℂ}
 private abbrev efIdx (p : ℕ) := (Fin ((p - 1) / 2) × Fin p) ⊕ Fin ((p - 1) / 2)
 
 private def efVec (p : ℕ) : efIdx p → Fin 2 → ℤ
-  | Sum.inl (a, k) => ![(a.1 + 1 : ℤ), (k.1 : ℤ)]
-  | Sum.inr a => ![0, (a.1 + 1 : ℤ)]
+  | Sum.inl (a, k) => ![(a.val + 1 : ℤ), (k.val : ℤ)]
+  | Sum.inr a => ![0, (a.val + 1 : ℤ)]
 
 private def efR (p : ℕ) (i : efIdx p) (j : Fin 2) : ℝ :=
   (efVec p i j : ℝ) / (p : ℝ)
@@ -451,11 +451,11 @@ private def efExp (p : ℕ) (e f : Fin ((p - 1) / 2) → ℤ) : efIdx p → ℤ
   | Sum.inr a => f a
 
 private theorem efR_inl (p : ℕ) (a : Fin ((p - 1) / 2)) (k : Fin p) :
-    efR p (Sum.inl (a, k)) = ![((a.1 + 1 : ℕ) : ℝ) / p, (k : ℝ) / p] := by
+    efR p (Sum.inl (a, k)) = ![((a.val + 1 : ℕ) : ℝ) / p, (k : ℝ) / p] := by
   ext j; fin_cases j <;> simp [efR, efVec]
 
 private theorem efR_inr (p : ℕ) (a : Fin ((p - 1) / 2)) :
-    efR p (Sum.inr a) = ![0, ((a.1 + 1 : ℕ) : ℝ) / p] := by
+    efR p (Sum.inr a) = ![0, ((a.val + 1 : ℕ) : ℝ) / p] := by
   ext j; fin_cases j <;> simp [efR, efVec]
 
 private theorem efR_not_int {p : ℕ} (hp5 : 5 ≤ p) (i : efIdx p) (t : Fin 2 → ℤ) :
@@ -463,10 +463,10 @@ private theorem efR_not_int {p : ℕ} (hp5 : 5 ≤ p) (i : efIdx p) (t : Fin 2 �
   intro ht
   rcases i with ⟨a, k⟩ | a
   · rw [efR_inl] at ht
-    exact div_prime_ne_intCast (p := p) (a := a.1 + 1) (Nat.succ_pos _) (by omega) (t 0)
+    exact div_prime_ne_intCast (p := p) (a := a.val + 1) (Nat.succ_pos _) (by omega) (t 0)
       (by simpa using congrFun ht 0)
   · rw [efR_inr] at ht
-    exact div_prime_ne_intCast (p := p) (a := a.1 + 1) (Nat.succ_pos _) (by omega) (t 1)
+    exact div_prime_ne_intCast (p := p) (a := a.val + 1) (Nat.succ_pos _) (by omega) (t 1)
       (by simpa using congrFun ht 1)
 
 private theorem siegelEFProd_eq_prod_efIdx (p : ℕ) (e f : Fin ((p - 1) / 2) → ℤ) (τ : ℂ) :
@@ -490,54 +490,54 @@ private theorem siegelEFProd_apply_add_one {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤
     (e f : Fin ((p - 1) / 2) → ℤ) {τ : ℂ} (hτ : 0 < τ.im) :
     siegelEFProd p e f (τ + 1) =
       (Complex.exp (Real.pi * Complex.I * (((p : ℤ) * (∑ a, e a) + ∑ a, f a : ℤ) : ℂ) / 6) *
-        (-1 : ℂ) ^ (∑ a, (a.1 + 1 : ℤ) * e a) *
+        (-1 : ℂ) ^ (∑ a, (a.val + 1 : ℤ) * e a) *
         Complex.exp (Real.pi * Complex.I *
-          ((∑ a, ((a.1 + 1 : ℤ) ^ 2) * e a : ℤ) : ℂ) / p)) *
+          ((∑ a, ((a.val + 1 : ℤ) ^ 2) * e a : ℤ) : ℂ) / p)) *
       siegelEFProd p e f τ := by
   rw [siegelEFProd_def, siegelEFProd_def]
   have hE :
-      (∏ a : Fin ((p - 1) / 2), siegelE p (a.1 + 1) (τ + 1) ^ e a) =
+      (∏ a : Fin ((p - 1) / 2), siegelE p (a.val + 1) (τ + 1) ^ e a) =
         (Complex.exp (Real.pi * Complex.I * (((p : ℤ) * ∑ a, e a : ℤ) : ℂ) / 6) *
-          (-1 : ℂ) ^ (∑ a, (a.1 + 1 : ℤ) * e a) *
+          (-1 : ℂ) ^ (∑ a, (a.val + 1 : ℤ) * e a) *
           Complex.exp (Real.pi * Complex.I *
-            ((∑ a, ((a.1 + 1 : ℤ) ^ 2) * e a : ℤ) : ℂ) / p)) *
-        (∏ a : Fin ((p - 1) / 2), siegelE p (a.1 + 1) τ ^ e a) := by
+            ((∑ a, ((a.val + 1 : ℤ) ^ 2) * e a : ℤ) : ℂ) / p)) *
+        (∏ a : Fin ((p - 1) / 2), siegelE p (a.val + 1) τ ^ e a) := by
     have hstep (a : Fin ((p - 1) / 2)) :
-        siegelE p (a.1 + 1) (τ + 1) ^ e a =
+        siegelE p (a.val + 1) (τ + 1) ^ e a =
           (Complex.exp ((p : ℂ) * (Real.pi * Complex.I / 6)) ^ e a *
-            ((-1 : ℂ) ^ (a.1 + 1)) ^ e a *
-            Complex.exp (Real.pi * Complex.I * ((a.1 + 1 : ℕ) : ℂ) ^ 2 / p) ^ e a) *
-          siegelE p (a.1 + 1) τ ^ e a := by
+            ((-1 : ℂ) ^ (a.val + 1)) ^ e a *
+            Complex.exp (Real.pi * Complex.I * ((a.val + 1 : ℕ) : ℂ) ^ 2 / p) ^ e a) *
+          siegelE p (a.val + 1) τ ^ e a := by
       rw [siegelE_apply_add_one hp (by omega) hτ]; simp only [mul_zpow]
     simp_rw [hstep, Finset.prod_mul_distrib]
     congr 1
     have h1 : (∏ a : Fin ((p - 1) / 2),
           Complex.exp ((p : ℂ) * (Real.pi * Complex.I / 6)) ^ e a) =
         Complex.exp (Real.pi * Complex.I * (((p : ℤ) * ∑ a, e a : ℤ) : ℂ) / 6) := by
-      simp_rw [← Complex.exp_int_mul, ← Complex.exp_sum, ← Finset.sum_mul]
+      simp_rw [← exp_intCast_mul, ← Complex.exp_sum, ← Finset.sum_mul]
       congr 1; push_cast; ring
-    have h2 : (∏ a : Fin ((p - 1) / 2), ((-1 : ℂ) ^ (a.1 + 1)) ^ e a) =
-        (-1 : ℂ) ^ (∑ a : Fin ((p - 1) / 2), (a.1 + 1 : ℤ) * e a) := by
+    have h2 : (∏ a : Fin ((p - 1) / 2), ((-1 : ℂ) ^ (a.val + 1)) ^ e a) =
+        (-1 : ℂ) ^ (∑ a : Fin ((p - 1) / 2), (a.val + 1 : ℤ) * e a) := by
       have hterm (a : Fin ((p - 1) / 2)) :
-          ((-1 : ℂ) ^ (a.1 + 1)) ^ e a = (-1 : ℂ) ^ ((a.1 + 1 : ℤ) * e a) := by
+          ((-1 : ℂ) ^ (a.val + 1)) ^ e a = (-1 : ℂ) ^ ((a.val + 1 : ℤ) * e a) := by
         rw [← zpow_natCast, ← _root_.zpow_mul]; push_cast; rfl
       simp_rw [hterm]
       rw [prod_zpow_eq_zpow_sum_ne_zero _ (by norm_num : (-1 : ℂ) ≠ 0)]
     have h3 : (∏ a : Fin ((p - 1) / 2),
-          Complex.exp (Real.pi * Complex.I * ((a.1 + 1 : ℕ) : ℂ) ^ 2 / p) ^ e a) =
+          Complex.exp (Real.pi * Complex.I * ((a.val + 1 : ℕ) : ℂ) ^ 2 / p) ^ e a) =
         Complex.exp (Real.pi * Complex.I *
-          ((∑ a : Fin ((p - 1) / 2), ((a.1 + 1 : ℤ) ^ 2) * e a : ℤ) : ℂ) / p) := by
-      simp_rw [← Complex.exp_int_mul, ← Complex.exp_sum]
+          ((∑ a : Fin ((p - 1) / 2), ((a.val + 1 : ℤ) ^ 2) * e a : ℤ) : ℂ) / p) := by
+      simp_rw [← exp_intCast_mul, ← Complex.exp_sum]
       congr 1; push_cast; rw [Finset.mul_sum, Finset.sum_div]
       refine Finset.sum_congr rfl fun a _ ↦ by ring
     rw [h1, h2, h3]
   have hF :
-      (∏ a : Fin ((p - 1) / 2), siegelF p (a.1 + 1) (τ + 1) ^ f a) =
+      (∏ a : Fin ((p - 1) / 2), siegelF p (a.val + 1) (τ + 1) ^ f a) =
         Complex.exp (Real.pi * Complex.I * ((∑ a, f a : ℤ) : ℂ) / 6) *
-          ∏ a : Fin ((p - 1) / 2), siegelF p (a.1 + 1) τ ^ f a := by
+          ∏ a : Fin ((p - 1) / 2), siegelF p (a.val + 1) τ ^ f a := by
     simp_rw [siegelF_apply_add_one, mul_zpow, Finset.prod_mul_distrib]
     congr 1
-    simp_rw [← Complex.exp_int_mul, ← Complex.exp_sum]
+    simp_rw [← exp_intCast_mul, ← Complex.exp_sum]
     congr 1; push_cast; rw [Finset.mul_sum, Finset.sum_div]
     refine Finset.sum_congr rfl fun a _ ↦ by ring
   rw [hE, hF]
@@ -548,39 +548,39 @@ private theorem siegelEFProd_apply_add_one {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤
     rw [← Complex.exp_add]; congr 1; push_cast; ring
   calc _ = (Complex.exp (Real.pi * Complex.I * (((p : ℤ) * ∑ a, e a : ℤ) : ℂ) / 6) *
           Complex.exp (Real.pi * Complex.I * ((∑ a, f a : ℤ) : ℂ) / 6)) *
-        (-1 : ℂ) ^ (∑ a, (a.1 + 1 : ℤ) * e a) *
+        (-1 : ℂ) ^ (∑ a, (a.val + 1 : ℤ) * e a) *
         Complex.exp (Real.pi * Complex.I *
-          ((∑ a, ((a.1 + 1 : ℤ) ^ 2) * e a : ℤ) : ℂ) / p) *
-        ((∏ a, siegelE p (a.1 + 1) τ ^ e a) * (∏ a, siegelF p (a.1 + 1) τ ^ f a)) := by ring
+          ((∑ a, ((a.val + 1 : ℤ) ^ 2) * e a : ℤ) : ℂ) / p) *
+        ((∏ a, siegelE p (a.val + 1) τ ^ e a) * (∏ a, siegelF p (a.val + 1) τ ^ f a)) := by ring
     _ = _ := by rw [hadd]
 
 private theorem neg_one_zpow_mul_exp_eq_one_of_dvd {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
-    (e : Fin ((p - 1) / 2) → ℤ) (he : (p : ℤ) ∣ ∑ a, ((a.1 + 1 : ℤ) ^ 2) * e a) :
-    (-1 : ℂ) ^ (∑ a, (a.1 + 1 : ℤ) * e a) *
+    (e : Fin ((p - 1) / 2) → ℤ) (he : (p : ℤ) ∣ ∑ a, ((a.val + 1 : ℤ) ^ 2) * e a) :
+    (-1 : ℂ) ^ (∑ a, (a.val + 1 : ℤ) * e a) *
       Complex.exp (Real.pi * Complex.I *
-        ((∑ a, ((a.1 + 1 : ℤ) ^ 2) * e a : ℤ) : ℂ) / p) = 1 := by
+        ((∑ a, ((a.val + 1 : ℤ) ^ 2) * e a : ℤ) : ℂ) / p) = 1 := by
   obtain ⟨m, hm⟩ := he
   obtain ⟨hp2, _⟩ := prime_ge_five_mod hp hp5
   have hpC : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hp.pos.ne'
   have hexp :
       Complex.exp (Real.pi * Complex.I *
-        ((∑ a, ((a.1 + 1 : ℤ) ^ 2) * e a : ℤ) : ℂ) / p) = (-1 : ℂ) ^ m := by
+        ((∑ a, ((a.val + 1 : ℤ) ^ 2) * e a : ℤ) : ℂ) / p) = (-1 : ℂ) ^ m := by
     rw [hm]; push_cast
     rw [show Real.pi * Complex.I * ((p : ℂ) * (m : ℂ)) / (p : ℂ) =
         (m : ℂ) * (Real.pi * Complex.I) by field_simp [hpC],
-      Complex.exp_int_mul, Complex.exp_pi_mul_I]
+      exp_intCast_mul, Complex.exp_pi_mul_I]
   rw [hexp, ← zpow_add₀ (by norm_num : (-1 : ℂ) ≠ 0)]
-  have hpar : (2 : ℤ) ∣ (∑ a : Fin ((p - 1) / 2), (a.1 + 1 : ℤ) * e a) + m := by
-    have hdiff : (2 : ℤ) ∣ (∑ a : Fin ((p - 1) / 2), ((a.1 + 1 : ℤ) ^ 2) * e a) -
-        ∑ a : Fin ((p - 1) / 2), (a.1 + 1 : ℤ) * e a := by
+  have hpar : (2 : ℤ) ∣ (∑ a : Fin ((p - 1) / 2), (a.val + 1 : ℤ) * e a) + m := by
+    have hdiff : (2 : ℤ) ∣ (∑ a : Fin ((p - 1) / 2), ((a.val + 1 : ℤ) ^ 2) * e a) -
+        ∑ a : Fin ((p - 1) / 2), (a.val + 1 : ℤ) * e a := by
       rw [← Finset.sum_sub_distrib]
       refine Finset.dvd_sum fun a _ ↦ ?_
-      rw [show ((a.1 + 1 : ℤ) ^ 2) * e a - (a.1 + 1 : ℤ) * e a =
-          ((a.1 + 1 : ℤ) * (a.1 : ℤ)) * e a by ring]
+      rw [show ((a.val + 1 : ℤ) ^ 2) * e a - (a.val + 1 : ℤ) * e a =
+          ((a.val + 1 : ℤ) * (a.val : ℤ)) * e a by ring]
       refine dvd_mul_of_dvd_left ?_ _
-      rcases Nat.even_or_odd a.1 with ⟨k, hk⟩ | ⟨k, hk⟩
-      · exact ⟨(a.1 + 1 : ℤ) * k, by push_cast [hk]; ring⟩
-      · exact ⟨(k + 1 : ℤ) * a.1, by push_cast [hk]; ring⟩
+      rcases Nat.even_or_odd a.val with ⟨k, hk⟩ | ⟨k, hk⟩
+      · exact ⟨(a.val + 1 : ℤ) * k, by push_cast [hk]; ring⟩
+      · exact ⟨(k + 1 : ℤ) * a.val, by push_cast [hk]; ring⟩
     have hpm : (2 : ℤ) ∣ (p : ℤ) * m - m := by
       have : (2 : ℤ) ∣ (p : ℤ) - 1 := ⟨(p / 2 : ℕ), by omega⟩
       simpa [sub_mul, one_mul] using dvd_mul_of_dvd_left this m
@@ -592,7 +592,7 @@ private theorem neg_one_zpow_mul_exp_eq_one_of_dvd {p : ℕ} (hp : p.Prime) (hp5
   rw [hk, _root_.zpow_mul, show (-1 : ℂ) ^ (2 : ℤ) = 1 by norm_num, _root_.one_zpow]
 
 private theorem prime_dvd_sum_fin {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) :
-    (p : ℤ) ∣ ∑ k : Fin p, (k.1 : ℤ) := by
+    (p : ℤ) ∣ ∑ k : Fin p, (k.val : ℤ) := by
   obtain ⟨hp2, _⟩ := prime_ge_five_mod hp hp5
   refine ⟨((p - 1) / 2 : ℕ), ?_⟩
   have h2 := two_mul_sum_range p
@@ -600,7 +600,7 @@ private theorem prime_dvd_sum_fin {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) :
   linarith [show (p : ℤ) * (p - 1) = 2 * ((p : ℤ) * ((p - 1) / 2 : ℕ)) by rw [hp1]; ring]
 
 private theorem prime_dvd_sum_sq_fin {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) :
-    (p : ℤ) ∣ ∑ k : Fin p, ((k.1 : ℤ) ^ 2) := by
+    (p : ℤ) ∣ ∑ k : Fin p, ((k.val : ℤ) ^ 2) := by
   obtain ⟨hp2, hp3⟩ := prime_ge_five_mod hp hp5
   have h6 := six_mul_sum_sq_fin p
   have h6div : (6 : ℤ) ∣ ((p : ℤ) - 1) * (2 * p - 1) := by
@@ -666,7 +666,7 @@ theorem isModularUnit_siegelEFProd_of_mem {p : ℕ} [NeZero p] (hp : p.Prime) (h
     obtain ⟨k, hk⟩ := h12
     rw [hk]; push_cast
     rw [show Real.pi * Complex.I * (12 * (k : ℂ)) / 6 = (k : ℂ) * (2 * Real.pi * Complex.I) by ring,
-      Complex.exp_int_mul, Complex.exp_two_pi_mul_I, _root_.one_zpow, one_mul]
+      exp_intCast_mul, Complex.exp_two_pi_mul_I, _root_.one_zpow, one_mul]
   have hinv : ∀ γ ∈ Gamma1 p, ∀ τ : ℍ, siegelEFProd p e f ↑(γ • τ) = siegelEFProd p e f τ := by
     intro γ hγ τ
     obtain ⟨h, hh, hγ_eq⟩ := gamma1_eq_gamma_mul_T_zpow p hγ
@@ -703,34 +703,34 @@ private theorem gamma1_T_invariance_constraints {p : ℕ} (hp : p.Prime) (hp5 : 
     (hT : siegelEFProd p e f ↑(ModularGroup.T • UpperHalfPlane.I) =
       siegelEFProd p e f UpperHalfPlane.I) :
     ((12 : ℤ) ∣ (p : ℤ) * (∑ a, e a) + ∑ a, f a) ∧
-    ((p : ℤ) ∣ ∑ a, ((a.1 + 1 : ℤ) ^ 2) * e a) := by
+    ((p : ℤ) ∣ ∑ a, ((a.val + 1 : ℤ) ^ 2) * e a) := by
   have hsm : ((ModularGroup.T • UpperHalfPlane.I : ℍ) : ℂ) = (UpperHalfPlane.I : ℂ) + 1 := by
     rw [UpperHalfPlane.modular_T_smul, UpperHalfPlane.coe_vadd, Complex.ofReal_one, add_comm]
   rw [hsm, siegelEFProd_apply_add_one hp hp5 e f UpperHalfPlane.I.im_pos] at hT
   have hne := siegelEFProd_ne_zero hp5 e f UpperHalfPlane.I
   have hM :
       Complex.exp (Real.pi * Complex.I * (((p : ℤ) * (∑ a, e a) + ∑ a, f a : ℤ) : ℂ) / 6) *
-        (-1 : ℂ) ^ (∑ a, (a.1 + 1 : ℤ) * e a) *
+        (-1 : ℂ) ^ (∑ a, (a.val + 1 : ℤ) * e a) *
         Complex.exp (Real.pi * Complex.I *
-          ((∑ a, ((a.1 + 1 : ℤ) ^ 2) * e a : ℤ) : ℂ) / p) = 1 :=
+          ((∑ a, ((a.val + 1 : ℤ) ^ 2) * e a : ℤ) : ℂ) / p) = 1 :=
     mul_right_cancel₀ hne (by simpa [one_mul] using hT)
   have hM12 := congrArg (· ^ (12 : ℕ)) hM
-  simp only [one_pow, mul_pow, ← Complex.exp_nat_mul] at hM12
+  simp only [one_pow, mul_pow, ← exp_natCast_mul] at hM12
   have hK12 : Complex.exp ((12 : ℕ) * (Real.pi * Complex.I *
       (((p : ℤ) * (∑ a, e a) + ∑ a, f a : ℤ) : ℂ) / 6)) = 1 := by
     rw [show ((12 : ℕ) : ℂ) * (Real.pi * Complex.I *
         (((p : ℤ) * (∑ a, e a) + ∑ a, f a : ℤ) : ℂ) / 6) =
         (((p : ℤ) * (∑ a, e a) + ∑ a, f a : ℤ) : ℂ) * (2 * Real.pi * Complex.I) by
           push_cast; ring,
-      Complex.exp_int_mul, Complex.exp_two_pi_mul_I, _root_.one_zpow]
-  have hneg12 : ((-1 : ℂ) ^ (∑ a : Fin ((p - 1) / 2), (a.1 + 1 : ℤ) * e a)) ^ (12 : ℕ) = 1 := by
+      exp_intCast_mul, Complex.exp_two_pi_mul_I, _root_.one_zpow]
+  have hneg12 : ((-1 : ℂ) ^ (∑ a : Fin ((p - 1) / 2), (a.val + 1 : ℤ) * e a)) ^ (12 : ℕ) = 1 := by
     rw [← zpow_natCast, ← _root_.zpow_mul, mul_comm, _root_.zpow_mul,
       show (-1 : ℂ) ^ ((12 : ℕ) : ℤ) = 1 by norm_num, _root_.one_zpow]
   rw [hK12, hneg12, one_mul, one_mul] at hM12
-  have he6 : (p : ℤ) ∣ 6 * ∑ a : Fin ((p - 1) / 2), ((a.1 + 1 : ℤ) ^ 2) * e a := by
+  have he6 : (p : ℤ) ∣ 6 * ∑ a : Fin ((p - 1) / 2), ((a.val + 1 : ℤ) ^ 2) * e a := by
     refine exp_pi_mul_I_div_eq_one_dvd hp.pos ?_
     convert hM12 using 2; push_cast; ring
-  have he : (p : ℤ) ∣ ∑ a : Fin ((p - 1) / 2), ((a.1 + 1 : ℤ) ^ 2) * e a := by
+  have he : (p : ℤ) ∣ ∑ a : Fin ((p - 1) / 2), ((a.val + 1 : ℤ) ^ 2) * e a := by
     have hcop : IsCoprime (p : ℤ) (6 : ℤ) := by
       have : Nat.Coprime p 6 := hp.coprime_iff_not_dvd.mpr fun hd ↦ by
         have hle := Nat.le_of_dvd (by decide) hd
@@ -788,35 +788,35 @@ private theorem siegelE_lower_unipotent_smul {p : ℕ} (hp : p.Prime) (hp5 : 5 �
           (r ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom ℝ)) τ)
     (a : Fin ((p - 1) / 2)) :
     ∃ u : ℂ, u ^ 2 = 1 ∧
-      siegelE p (a.1 + 1) ((γ • UpperHalfPlane.I : ℍ) : ℂ) =
-        ε ^ p * u * siegelE p (a.1 + 1) UpperHalfPlane.I := by
+      siegelE p (a.val + 1) ((γ • UpperHalfPlane.I : ℍ) : ℂ) =
+        ε ^ p * u * siegelE p (a.val + 1) UpperHalfPlane.I := by
   obtain ⟨q, hq⟩ := prime_dvd_sum_sq_fin hp hp5
   rw [siegelE_def, siegelE_def]
   have hstep (k : Fin p) :
-      TauCeti.ModularForm.siegelFunction ![((a.1 + 1 : ℕ) : ℝ) / p, (k : ℝ) / p]
+      TauCeti.ModularForm.siegelFunction ![((a.val + 1 : ℕ) : ℝ) / p, (k : ℝ) / p]
           ((γ • UpperHalfPlane.I : ℍ) : ℂ) =
-        ε * ((-1 : ℂ) ^ (k.1 : ℤ) * Complex.exp (-(Real.pi * Complex.I * (k : ℂ) ^ 2 / p))) *
-          TauCeti.ModularForm.siegelFunction ![((a.1 + 1 : ℕ) : ℝ) / p, (k : ℝ) / p]
+        ε * ((-1 : ℂ) ^ (k.val : ℤ) * Complex.exp (-(Real.pi * Complex.I * (k : ℂ) ^ 2 / p))) *
+          TauCeti.ModularForm.siegelFunction ![((a.val + 1 : ℕ) : ℝ) / p, (k : ℝ) / p]
             UpperHalfPlane.I := by
-    simpa [mul_assoc] using siegelFunction_lower_unipotent_smul hp γ hγ hε (a.1 + 1 : ℕ) k.1
+    simpa [mul_assoc] using siegelFunction_lower_unipotent_smul hp γ hγ hε (a.val + 1 : ℕ) k.val
   simp_rw [hstep, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-  refine ⟨(∏ k : Fin p, (-1 : ℂ) ^ (k.1 : ℤ)) *
+  refine ⟨(∏ k : Fin p, (-1 : ℂ) ^ (k.val : ℤ)) *
       (∏ k : Fin p, Complex.exp (-(Real.pi * Complex.I * (k : ℂ) ^ 2 / p))), ?_, rfl⟩
-  rw [mul_pow, ← Finset.prod_pow, ← Complex.exp_sum, ← Complex.exp_nat_mul]
-  have h1 : (∏ k : Fin p, ((-1 : ℂ) ^ (k.1 : ℤ)) ^ 2) = 1 :=
+  rw [mul_pow, ← Finset.prod_pow, ← Complex.exp_sum, ← exp_natCast_mul]
+  have h1 : (∏ k : Fin p, ((-1 : ℂ) ^ (k.val : ℤ)) ^ 2) = 1 :=
     Finset.prod_eq_one fun k _ ↦ by
       rw [← zpow_natCast, ← _root_.zpow_mul, mul_comm, _root_.zpow_mul,
         show (-1 : ℂ) ^ ((2 : ℕ) : ℤ) = 1 by norm_num, _root_.one_zpow]
   have hpC : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hp.pos.ne'
   have h2 : Complex.exp ((2 : ℕ) * ∑ k : Fin p, -(Real.pi * Complex.I * (k : ℂ) ^ 2 / p)) = 1 := by
     have hsum : (∑ k : Fin p, -(Real.pi * Complex.I * (k : ℂ) ^ 2 / p)) =
-        -(Real.pi * Complex.I * ((∑ k : Fin p, ((k.1 : ℤ) ^ 2) : ℤ) : ℂ) / p) := by
+        -(Real.pi * Complex.I * ((∑ k : Fin p, ((k.val : ℤ) ^ 2) : ℤ) : ℂ) / p) := by
       simp only [Finset.sum_neg_distrib, Int.cast_sum, Int.cast_pow, Int.cast_natCast,
         Finset.mul_sum, Finset.sum_div]
     rw [hsum, hq]; push_cast
     rw [show (2 : ℂ) * -(Real.pi * Complex.I * ((p : ℂ) * (q : ℂ)) / (p : ℂ)) =
         ((-q : ℤ) : ℂ) * (2 * Real.pi * Complex.I) by push_cast; field_simp [hpC],
-      Complex.exp_int_mul, Complex.exp_two_pi_mul_I, _root_.one_zpow]
+      exp_intCast_mul, Complex.exp_two_pi_mul_I, _root_.one_zpow]
   rw [h1, h2, one_mul]
 
 /-- Conversely, any `Γ₁(p)`-invariant product `siegelEFProd p e f` satisfies
@@ -838,34 +838,34 @@ theorem mem_gamma1SiegelLattice_of_Gamma1_invariant {p : ℕ} (hp : p.Prime) (hp
   have hε0 : ε ≠ 0 := fun h0 ↦ by rw [h0, zero_pow (by decide)] at hε12; norm_num at hε12
   choose uE huE2 huE_eq using siegelE_lower_unipotent_smul hp hp5 γ hγ_coe hε
   have hF_γ (a : Fin ((p - 1) / 2)) :
-      siegelF p (a.1 + 1) ((γ • UpperHalfPlane.I : ℍ) : ℂ) =
-        ε * (-1 : ℂ) ^ (a.1 + 1 : ℤ) *
-          Complex.exp (-(Real.pi * Complex.I * ((a.1 + 1 : ℕ) : ℂ) ^ 2 / p)) *
-          siegelF p (a.1 + 1) UpperHalfPlane.I := by
+      siegelF p (a.val + 1) ((γ • UpperHalfPlane.I : ℍ) : ℂ) =
+        ε * (-1 : ℂ) ^ (a.val + 1 : ℤ) *
+          Complex.exp (-(Real.pi * Complex.I * ((a.val + 1 : ℕ) : ℂ) ^ 2 / p)) *
+          siegelF p (a.val + 1) UpperHalfPlane.I := by
     rw [siegelF_def, siegelF_def]
-    simpa using siegelFunction_lower_unipotent_smul hp γ hγ_coe hε 0 (a.1 + 1 : ℕ)
+    simpa using siegelFunction_lower_unipotent_smul hp γ hγ_coe hε 0 (a.val + 1 : ℕ)
   have hγ_inv := hinv γ hγ_mem UpperHalfPlane.I
   rw [siegelEFProd_def, siegelEFProd_def] at hγ_inv
   have hEprod :
-      (∏ a : Fin ((p - 1) / 2), siegelE p (a.1 + 1) ((γ • UpperHalfPlane.I : ℍ) : ℂ) ^ e a) =
+      (∏ a : Fin ((p - 1) / 2), siegelE p (a.val + 1) ((γ • UpperHalfPlane.I : ℍ) : ℂ) ^ e a) =
         (ε ^ ((p : ℤ) * ∑ a, e a) * ∏ a, uE a ^ e a) *
-          ∏ a : Fin ((p - 1) / 2), siegelE p (a.1 + 1) UpperHalfPlane.I ^ e a := by
+          ∏ a : Fin ((p - 1) / 2), siegelE p (a.val + 1) UpperHalfPlane.I ^ e a := by
     simp_rw [huE_eq, mul_zpow, Finset.prod_mul_distrib]
     congr 1; congr 1
     have hstep (a : Fin ((p - 1) / 2)) : (ε ^ p) ^ e a = ε ^ ((p : ℤ) * e a) := by
       rw [← zpow_natCast, ← _root_.zpow_mul]
     simp_rw [hstep, prod_zpow_eq_zpow_sum_ne_zero _ hε0, ← Finset.mul_sum]
   have hFprod :
-      (∏ a : Fin ((p - 1) / 2), siegelF p (a.1 + 1) ((γ • UpperHalfPlane.I : ℍ) : ℂ) ^ f a) =
-        (ε ^ (∑ a, f a) * (∏ a, ((-1 : ℂ) ^ (a.1 + 1 : ℤ)) ^ f a) *
+      (∏ a : Fin ((p - 1) / 2), siegelF p (a.val + 1) ((γ • UpperHalfPlane.I : ℍ) : ℂ) ^ f a) =
+        (ε ^ (∑ a, f a) * (∏ a, ((-1 : ℂ) ^ (a.val + 1 : ℤ)) ^ f a) *
           Complex.exp (-(Real.pi * Complex.I *
-            ((∑ a, ((a.1 + 1 : ℤ) ^ 2) * f a : ℤ) : ℂ) / p))) *
-          ∏ a : Fin ((p - 1) / 2), siegelF p (a.1 + 1) UpperHalfPlane.I ^ f a := by
+            ((∑ a, ((a.val + 1 : ℤ) ^ 2) * f a : ℤ) : ℂ) / p))) *
+          ∏ a : Fin ((p - 1) / 2), siegelF p (a.val + 1) UpperHalfPlane.I ^ f a := by
     simp_rw [hF_γ, mul_zpow, Finset.prod_mul_distrib]
     congr 1
     rw [prod_zpow_eq_zpow_sum_ne_zero _ hε0]
     congr 1
-    simp_rw [← Complex.exp_int_mul, ← Complex.exp_sum]
+    simp_rw [← exp_intCast_mul, ← Complex.exp_sum]
     congr 1; push_cast; simp only [Finset.mul_sum, Finset.sum_div]
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun a _ ↦ by ring
@@ -876,9 +876,9 @@ theorem mem_gamma1SiegelLattice_of_Gamma1_invariant {p : ℕ} (hp : p.Prime) (hp
     rw [hk, _root_.zpow_mul, show ε ^ (12 : ℤ) = 1 from by exact_mod_cast hε12, _root_.one_zpow]
   have hfac :
       (∏ a : Fin ((p - 1) / 2), uE a ^ e a) *
-        (∏ a : Fin ((p - 1) / 2), ((-1 : ℂ) ^ (a.1 + 1 : ℤ)) ^ f a) *
+        (∏ a : Fin ((p - 1) / 2), ((-1 : ℂ) ^ (a.val + 1 : ℤ)) ^ f a) *
         Complex.exp (-(Real.pi * Complex.I *
-          ((∑ a, ((a.1 + 1 : ℤ) ^ 2) * f a : ℤ) : ℂ) / p)) = 1 := by
+          ((∑ a, ((a.val + 1 : ℤ) ^ 2) * f a : ℤ) : ℂ) / p)) = 1 := by
     apply mul_right_cancel₀ hne
     rw [siegelEFProd_def, one_mul]
     have hrearr :
@@ -886,25 +886,25 @@ theorem mem_gamma1SiegelLattice_of_Gamma1_invariant {p : ℕ} (hp : p.Prime) (hp
           ((a * c) * y) * ((b * d * x) * z) :=
       fun _ _ _ _ _ _ _ ↦ by ring
     calc _ = (ε ^ ((p : ℤ) * ∑ a, e a) * ε ^ (∑ a, f a)) *
-          ((∏ a, uE a ^ e a) * (∏ a, ((-1 : ℂ) ^ (a.1 + 1 : ℤ)) ^ f a) *
+          ((∏ a, uE a ^ e a) * (∏ a, ((-1 : ℂ) ^ (a.val + 1 : ℤ)) ^ f a) *
             Complex.exp (-(Real.pi * Complex.I *
-              ((∑ a, ((a.1 + 1 : ℤ) ^ 2) * f a : ℤ) : ℂ) / p))) *
-          ((∏ a, siegelE p (a.1 + 1) UpperHalfPlane.I ^ e a) *
-            (∏ a, siegelF p (a.1 + 1) UpperHalfPlane.I ^ f a)) := by rw [hε_prod, one_mul]
+              ((∑ a, ((a.val + 1 : ℤ) ^ 2) * f a : ℤ) : ℂ) / p))) *
+          ((∏ a, siegelE p (a.val + 1) UpperHalfPlane.I ^ e a) *
+            (∏ a, siegelF p (a.val + 1) UpperHalfPlane.I ^ f a)) := by rw [hε_prod, one_mul]
       _ = _ := by rw [hrearr]; exact hγ_inv
   have hfac2 := congrArg (· ^ (2 : ℕ)) hfac
-  simp only [one_pow, mul_pow, ← Finset.prod_pow, ← Complex.exp_nat_mul] at hfac2
+  simp only [one_pow, mul_pow, ← Finset.prod_pow, ← exp_natCast_mul] at hfac2
   have hu2 : (∏ a : Fin ((p - 1) / 2), (uE a ^ e a) ^ 2) = 1 :=
     Finset.prod_eq_one fun a _ ↦ by
       rw [← zpow_natCast, ← _root_.zpow_mul, mul_comm, _root_.zpow_mul, zpow_natCast, huE2 a,
         _root_.one_zpow]
-  have hneg2 : (∏ a : Fin ((p - 1) / 2), (((-1 : ℂ) ^ (a.1 + 1 : ℤ)) ^ f a) ^ 2) = 1 :=
+  have hneg2 : (∏ a : Fin ((p - 1) / 2), (((-1 : ℂ) ^ (a.val + 1 : ℤ)) ^ f a) ^ 2) = 1 :=
     Finset.prod_eq_one fun a _ ↦ by
       rw [← zpow_natCast, ← _root_.zpow_mul, ← _root_.zpow_mul,
-        show (a.1 + 1 : ℤ) * (f a * ((2 : ℕ) : ℤ)) = (2 : ℤ) * ((a.1 + 1 : ℤ) * f a) by ring,
+        show (a.val + 1 : ℤ) * (f a * ((2 : ℕ) : ℤ)) = (2 : ℤ) * ((a.val + 1 : ℤ) * f a) by ring,
         _root_.zpow_mul, show (-1 : ℂ) ^ (2 : ℤ) = 1 by norm_num, _root_.one_zpow]
   rw [hu2, hneg2, one_mul, one_mul] at hfac2
-  have hf_neg : (p : ℤ) ∣ -(∑ a : Fin ((p - 1) / 2), ((a.1 + 1 : ℤ) ^ 2) * f a) := by
+  have hf_neg : (p : ℤ) ∣ -(∑ a : Fin ((p - 1) / 2), ((a.val + 1 : ℤ) ^ 2) * f a) := by
     refine exp_pi_mul_I_div_eq_one_dvd hp.pos ?_
     convert hfac2 using 2; push_cast; ring
   exact mem_gamma1SiegelLattice.mpr ⟨h12, he, dvd_neg.mp hf_neg⟩
@@ -938,7 +938,7 @@ private theorem meromorphicFunction_eq_of_eq_on_ofQuotient {H : Subgroup SL(2, �
 def gamma1SiegelUnit {p : ℕ} [NeZero p] (hp : p.Prime) (hp5 : 5 ≤ p)
     (ef : gamma1SiegelLattice p) : ModularForm.modularUnitSubgroup (Gamma1 p) :=
   let h := (ModularForm.isModularUnit_def (Gamma1 p) _).mp
-    (isModularUnit_siegelEFProd_of_mem hp hp5 ef.2)
+    (isModularUnit_siegelEFProd_of_mem hp hp5 ef.property)
   ⟨Classical.choose h, (Classical.choose_spec h).1⟩
 
 /-- Evaluation of `gamma1SiegelUnit hp hp5 ef` on the upper half-plane. -/
@@ -948,10 +948,10 @@ theorem gamma1SiegelUnit_apply {p : ℕ} [NeZero p] (hp : p.Prime) (hp5 : 5 ≤ 
         (MeromorphicFunction ((Gamma1 p).map sl2zToPSL2R).CompactifiedQuotient)ˣ) :
         MeromorphicFunction ((Gamma1 p).map sl2zToPSL2R).CompactifiedQuotient)
       (ofQuotient (Quotient.mk _ τ)) =
-      (siegelEFProd p ef.1.1 ef.1.2 τ : OnePoint ℂ) := by
+      (siegelEFProd p ef.val.1 ef.val.2 τ : OnePoint ℂ) := by
   dsimp only [gamma1SiegelUnit]
   exact (Classical.choose_spec ((ModularForm.isModularUnit_def (Gamma1 p) _).mp
-    (isModularUnit_siegelEFProd_of_mem hp hp5 ef.2))).2 τ
+    (isModularUnit_siegelEFProd_of_mem hp hp5 ef.property))).2 τ
 
 /-- The additive group homomorphism from `gamma1SiegelLattice p` into
 `Additive (ModularForm.modularUnitSubgroup (Gamma1 p))`. -/
@@ -979,12 +979,12 @@ def gamma1SiegelUnitHom {p : ℕ} [NeZero p] (hp : p.Prime) (hp5 : 5 ≤ p) :
     congr 1
     simp only [AddSubgroup.coe_add, Prod.fst_add, Prod.snd_add, Pi.add_apply, siegelEFProd_def]
     have hE (a : Fin ((p - 1) / 2)) :
-        siegelE p (a.1 + 1) τ ^ (x.1.1 a + y.1.1 a) =
-          siegelE p (a.1 + 1) τ ^ x.1.1 a * siegelE p (a.1 + 1) τ ^ y.1.1 a :=
+        siegelE p (a.val + 1) τ ^ (x.val.1 a + y.val.1 a) =
+          siegelE p (a.val + 1) τ ^ x.val.1 a * siegelE p (a.val + 1) τ ^ y.val.1 a :=
       zpow_add₀ (siegelE_ne_zero (Nat.succ_pos _) (by omega) τ) _ _
     have hF (a : Fin ((p - 1) / 2)) :
-        siegelF p (a.1 + 1) τ ^ (x.1.2 a + y.1.2 a) =
-          siegelF p (a.1 + 1) τ ^ x.1.2 a * siegelF p (a.1 + 1) τ ^ y.1.2 a :=
+        siegelF p (a.val + 1) τ ^ (x.val.2 a + y.val.2 a) =
+          siegelF p (a.val + 1) τ ^ x.val.2 a * siegelF p (a.val + 1) τ ^ y.val.2 a :=
       zpow_add₀ (siegelF_ne_zero (Nat.succ_pos _) (by omega) τ) _ _
     simp_rw [hE, hF, Finset.prod_mul_distrib]; ring
 
@@ -1050,19 +1050,19 @@ private theorem bernoulliFun_two_fract_neg (x : ℝ) :
   · rw [Int.fract_neg hx, bernoulliFun_two, bernoulliFun_two]; ring
 
 private theorem zmod_finEquiv_val {p : ℕ} [NeZero p] (k : Fin p) :
-    (ZMod.finEquiv p k).val = k.1 := by
+    (ZMod.finEquiv p k).val = k.val := by
   cases p with
   | zero => exact absurd rfl (NeZero.ne 0)
   | succ n => rfl
 
 private theorem zmod_finEquiv_apply {p : ℕ} [NeZero p] (k : Fin p) :
-    ZMod.finEquiv p k = (k.1 : ZMod p) := by
+    ZMod.finEquiv p k = (k.val : ZMod p) := by
   rw [← ZMod.natCast_zmod_val (ZMod.finEquiv p k), zmod_finEquiv_val]
 
 private theorem sum_bernoulliFun_two_half_mul {p : ℕ} [NeZero p] (hp : p.Prime) (hp5 : 5 ≤ p)
     {c : ℤ} (hc : ¬ (p : ℤ) ∣ c) :
     ∑ a : Fin ((p - 1) / 2),
-        bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * c : ℝ) / p)) =
+        bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * c : ℝ) / p)) =
       -((p - 1 : ℝ) / (12 * (p : ℝ))) := by
   have : Fact p.Prime := ⟨hp⟩
   obtain ⟨hp2, _⟩ := prime_ge_five_mod hp hp5
@@ -1070,7 +1070,7 @@ private theorem sum_bernoulliFun_two_half_mul {p : ℕ} [NeZero p] (hp : p.Prime
     rwa [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]
   have hhalf :
       2 * ∑ a : Fin ((p - 1) / 2),
-          bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * c : ℝ) / p)) =
+          bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * c : ℝ) / p)) =
         ∑ x : ZMod p, if x = 0 then 0 else bernoulliFun 2 ((x.val : ℝ) / p) := by
     let g : ZMod p → ℝ := fun x ↦ if x = 0 then 0 else bernoulliFun 2 ((x.val : ℝ) / p)
     have hperm : (∑ x : ZMod p, g x) = ∑ x : ZMod p, g (x * (c : ZMod p)) :=
@@ -1079,41 +1079,41 @@ private theorem sum_bernoulliFun_two_half_mul {p : ℕ} [NeZero p] (hp : p.Prime
     let e : (Unit ⊕ Fin ((p - 1) / 2) ⊕ Fin ((p - 1) / 2)) ≃ ZMod p :=
       (Equiv.ofBijective
         (Sum.elim (fun _ ↦ (0 : ZMod p))
-          (Sum.elim (fun a : Fin ((p - 1) / 2) ↦ ((a.1 + 1 : ℕ) : ZMod p))
-            (fun a : Fin ((p - 1) / 2) ↦ -((a.1 + 1 : ℕ) : ZMod p))))
+          (Sum.elim (fun a : Fin ((p - 1) / 2) ↦ ((a.val + 1 : ℕ) : ZMod p))
+            (fun a : Fin ((p - 1) / 2) ↦ -((a.val + 1 : ℕ) : ZMod p))))
         (by
           refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨?_, ?_⟩
           · intro x y hxy
             rcases x with ⟨⟩ | a | a <;> rcases y with ⟨⟩ | b | b
             · rfl
             · exfalso; dsimp at hxy
-              have h0 : ((b.1 + 1 : ℕ) : ZMod p) = 0 := hxy.symm
-              have hd : p ∣ b.1 + 1 := (ZMod.natCast_eq_zero_iff _ _).mp h0
+              have h0 : ((b.val + 1 : ℕ) : ZMod p) = 0 := hxy.symm
+              have hd : p ∣ b.val + 1 := (ZMod.natCast_eq_zero_iff _ _).mp h0
               exact absurd (Nat.le_of_dvd (Nat.succ_pos _) hd) (by omega)
             · exfalso; dsimp at hxy
-              have h0 : ((b.1 + 1 : ℕ) : ZMod p) = 0 := neg_eq_zero.mp hxy.symm
-              have hd : p ∣ b.1 + 1 := (ZMod.natCast_eq_zero_iff _ _).mp h0
+              have h0 : ((b.val + 1 : ℕ) : ZMod p) = 0 := neg_eq_zero.mp hxy.symm
+              have hd : p ∣ b.val + 1 := (ZMod.natCast_eq_zero_iff _ _).mp h0
               exact absurd (Nat.le_of_dvd (Nat.succ_pos _) hd) (by omega)
             · exfalso; dsimp at hxy
-              have hd : p ∣ a.1 + 1 := (ZMod.natCast_eq_zero_iff _ _).mp hxy
+              have hd : p ∣ a.val + 1 := (ZMod.natCast_eq_zero_iff _ _).mp hxy
               exact absurd (Nat.le_of_dvd (Nat.succ_pos _) hd) (by omega)
             · dsimp at hxy
               have hval := congrArg ZMod.val hxy
               rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at hval
               exact congrArg (Sum.inr ∘ Sum.inl) (Fin.ext (by omega))
             · exfalso; dsimp at hxy
-              have h0 : (((a.1 + 1) + (b.1 + 1) : ℕ) : ZMod p) = 0 := by
+              have h0 : (((a.val + 1) + (b.val + 1) : ℕ) : ZMod p) = 0 := by
                 rw [Nat.cast_add, hxy, neg_add_cancel]
-              have hd : p ∣ (a.1 + 1) + (b.1 + 1) := (ZMod.natCast_eq_zero_iff _ _).mp h0
+              have hd : p ∣ (a.val + 1) + (b.val + 1) := (ZMod.natCast_eq_zero_iff _ _).mp h0
               exact absurd (Nat.le_of_dvd (by omega) hd) (by omega)
             · exfalso; dsimp at hxy
-              have h0 : ((a.1 + 1 : ℕ) : ZMod p) = 0 := neg_eq_zero.mp hxy
-              have hd : p ∣ a.1 + 1 := (ZMod.natCast_eq_zero_iff _ _).mp h0
+              have h0 : ((a.val + 1 : ℕ) : ZMod p) = 0 := neg_eq_zero.mp hxy
+              have hd : p ∣ a.val + 1 := (ZMod.natCast_eq_zero_iff _ _).mp h0
               exact absurd (Nat.le_of_dvd (Nat.succ_pos _) hd) (by omega)
             · exfalso; dsimp at hxy
-              have h0 : (((a.1 + 1) + (b.1 + 1) : ℕ) : ZMod p) = 0 := by
+              have h0 : (((a.val + 1) + (b.val + 1) : ℕ) : ZMod p) = 0 := by
                 rw [Nat.cast_add, ← hxy, add_neg_cancel]
-              have hd : p ∣ (a.1 + 1) + (b.1 + 1) := (ZMod.natCast_eq_zero_iff _ _).mp h0
+              have hd : p ∣ (a.val + 1) + (b.val + 1) := (ZMod.natCast_eq_zero_iff _ _).mp h0
               exact absurd (Nat.le_of_dvd (by omega) hd) (by omega)
             · dsimp at hxy
               have hval := congrArg ZMod.val (neg_inj.mp hxy)
@@ -1125,31 +1125,31 @@ private theorem sum_bernoulliFun_two_half_mul {p : ℕ} [NeZero p] (hp : p.Prime
     simp only [e, Equiv.ofBijective_apply, Sum.elim_inl, Sum.elim_inr, g, zero_mul, ite_true,
       zero_add]
     have hpos (a : Fin ((p - 1) / 2)) :
-        (if ((a.1 + 1 : ℕ) : ZMod p) * (c : ZMod p) = 0 then (0 : ℝ) else
-          bernoulliFun 2 (((((a.1 + 1 : ℕ) : ZMod p) * (c : ZMod p)).val : ℝ) / p)) =
-          bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * c : ℝ) / p)) := by
-      have ha0 : ((a.1 + 1 : ℕ) : ZMod p) ≠ 0 := by
+        (if ((a.val + 1 : ℕ) : ZMod p) * (c : ZMod p) = 0 then (0 : ℝ) else
+          bernoulliFun 2 (((((a.val + 1 : ℕ) : ZMod p) * (c : ZMod p)).val : ℝ) / p)) =
+          bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * c : ℝ) / p)) := by
+      have ha0 : ((a.val + 1 : ℕ) : ZMod p) ≠ 0 := by
         intro h0
-        have hd : p ∣ a.1 + 1 := (ZMod.natCast_eq_zero_iff _ _).mp h0
+        have hd : p ∣ a.val + 1 := (ZMod.natCast_eq_zero_iff _ _).mp h0
         exact absurd (Nat.le_of_dvd (Nat.succ_pos _) hd) (by omega)
       simp only [mul_ne_zero ha0 hc0, ↓reduceIte]
-      have hcast : (((a.1 + 1 : ℤ) * c : ℤ) : ZMod p) =
-          ((a.1 + 1 : ℕ) : ZMod p) * (c : ZMod p) := by push_cast; rfl
+      have hcast : (((a.val + 1 : ℤ) * c : ℤ) : ZMod p) =
+          ((a.val + 1 : ℕ) : ZMod p) * (c : ZMod p) := by push_cast; rfl
       rw [← hcast, ← int_fract_div_eq_zmod_val]; push_cast; rfl
     have hneg (a : Fin ((p - 1) / 2)) :
-        (if -((a.1 + 1 : ℕ) : ZMod p) * (c : ZMod p) = 0 then (0 : ℝ) else
-          bernoulliFun 2 ((((-((a.1 + 1 : ℕ) : ZMod p) * (c : ZMod p)).val : ℝ) / p))) =
-          bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * c : ℝ) / p)) := by
-      have ha0 : -((a.1 + 1 : ℕ) : ZMod p) ≠ 0 := by
+        (if -((a.val + 1 : ℕ) : ZMod p) * (c : ZMod p) = 0 then (0 : ℝ) else
+          bernoulliFun 2 ((((-((a.val + 1 : ℕ) : ZMod p) * (c : ZMod p)).val : ℝ) / p))) =
+          bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * c : ℝ) / p)) := by
+      have ha0 : -((a.val + 1 : ℕ) : ZMod p) ≠ 0 := by
         intro h0
-        have hd : p ∣ a.1 + 1 := (ZMod.natCast_eq_zero_iff _ _).mp (neg_eq_zero.mp h0)
+        have hd : p ∣ a.val + 1 := (ZMod.natCast_eq_zero_iff _ _).mp (neg_eq_zero.mp h0)
         exact absurd (Nat.le_of_dvd (Nat.succ_pos _) hd) (by omega)
       simp only [mul_ne_zero ha0 hc0, ↓reduceIte]
-      have hcast : (((-((a.1 + 1 : ℤ) * c) : ℤ) : ZMod p)) =
-          -((a.1 + 1 : ℕ) : ZMod p) * (c : ZMod p) := by push_cast; ring
+      have hcast : (((-((a.val + 1 : ℤ) * c) : ℤ) : ZMod p)) =
+          -((a.val + 1 : ℕ) : ZMod p) * (c : ZMod p) := by push_cast; ring
       rw [← hcast, ← int_fract_div_eq_zmod_val]
-      have harg : ((-((a.1 + 1 : ℤ) * c) : ℤ) : ℝ) / (p : ℝ) =
-          -(((a.1 + 1 : ℤ) * c : ℝ) / (p : ℝ)) := by push_cast; ring
+      have harg : ((-((a.val + 1 : ℤ) * c) : ℤ) : ℝ) / (p : ℝ) =
+          -(((a.val + 1 : ℤ) * c : ℝ) / (p : ℝ)) := by push_cast; ring
       rw [harg, bernoulliFun_two_fract_neg]
     simp_rw [hpos, hneg]; ring
   have htot :
@@ -1183,11 +1183,11 @@ private theorem coeff_gamma1SiegelUnit_eq_sum {p : ℕ} [NeZero p] (hp : p.Prime
           ModularForm.cuspidalDivisors (Gamma1 p)) : WeilDivisor _)
         (ofCusp ((Gamma1 p).cuspOrbitOfSL2Z γ)) : ℝ) =
       ((p / Nat.gcd p (γ 1 0).natAbs : ℝ) / 2) *
-        ((∑ a : Fin ((p - 1) / 2), (ef.1.1 a : ℝ) *
+        ((∑ a : Fin ((p - 1) / 2), (ef.val.1 a : ℝ) *
             ∑ k : Fin p, bernoulliFun 2 (Int.fract
-              ((((a.1 + 1 : ℤ) * γ 0 0 + (k.1 : ℤ) * γ 1 0 : ℤ) : ℝ) / p))) +
-          ∑ a : Fin ((p - 1) / 2), (ef.1.2 a : ℝ) *
-            bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * γ 1 0 : ℝ) / p))) := by
+              ((((a.val + 1 : ℤ) * γ 0 0 + (k.val : ℤ) * γ 1 0 : ℤ) : ℝ) / p))) +
+          ∑ a : Fin ((p - 1) / 2), (ef.val.2 a : ℝ) *
+            bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * γ 1 0 : ℝ) / p))) := by
   obtain ⟨D, -, hDσ⟩ :=
     ((Gamma1 p).isCuspPoint_map_sl2zToPSL2R_smul_infty γ).exists_cuspDatum
       (σ := (sl2zToPSL2R γ)⁻¹) (inv_smul_smul (sl2zToPSL2R γ) ∞)
@@ -1198,10 +1198,10 @@ private theorem coeff_gamma1SiegelUnit_eq_sum {p : ℕ} [NeZero p] (hp : p.Prime
           MeromorphicFunction ((Gamma1 p).map sl2zToPSL2R).CompactifiedQuotient)
         (ofQuotient (Quotient.mk _ τ)) =
         ((∏ i : efIdx p, TauCeti.ModularForm.siegelFunction (efR p i) τ ^
-            efExp p ef.1.1 ef.1.2 i : ℂ) : OnePoint ℂ) := fun τ ↦ by
+            efExp p ef.val.1 ef.val.2 i : ℂ) : OnePoint ℂ) := fun τ ↦ by
     rw [gamma1SiegelUnit_apply, siegelEFProd_eq_prod_efIdx]
   obtain ⟨k, hk_ord, hk_real⟩ := ModularForm.order_ofCusp_siegelProd Finset.univ (efR p)
-    (efExp p ef.1.1 ef.1.2) (fun i _ t ↦ efR_not_int hp5 i t) hu_eq γ D hDσ
+    (efExp p ef.val.1 ef.val.2) (fun i _ t ↦ efR_not_int hp5 i t) hu_eq γ D hDσ
   have hcoeff : WeilDivisor.coeff
       ((ModularForm.modularUnitDivisorHom (Gamma1 p)
         (Additive.ofMul (gamma1SiegelUnit hp hp5 ef)) :
@@ -1238,9 +1238,9 @@ theorem coeff_gamma1SiegelUnit_of_dvd {p : ℕ} [NeZero p] (hp : p.Prime) (hp5 :
           (Additive.ofMul (gamma1SiegelUnit hp hp5 ef)) :
           ModularForm.cuspidalDivisors (Gamma1 p)) : WeilDivisor _)
         (ofCusp ((Gamma1 p).cuspOrbitOfSL2Z γ)) : ℝ) =
-      ∑ a : Fin ((p - 1) / 2), (ef.1.1 a : ℝ) *
-        ((p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * γ 0 0 : ℝ) / p))) +
-      ∑ a : Fin ((p - 1) / 2), (ef.1.2 a : ℝ) * (1 / 12) := by
+      ∑ a : Fin ((p - 1) / 2), (ef.val.1 a : ℝ) *
+        ((p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * γ 0 0 : ℝ) / p))) +
+      ∑ a : Fin ((p - 1) / 2), (ef.val.2 a : ℝ) * (1 / 12) := by
   rw [coeff_gamma1SiegelUnit_eq_sum hp hp5 ef γ]
   obtain ⟨m, hm⟩ := hc
   have hpR : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hp.pos.ne'
@@ -1250,20 +1250,20 @@ theorem coeff_gamma1SiegelUnit_of_dvd {p : ℕ} [NeZero p] (hp : p.Prime) (hp5 :
     rw [hgcd, div_self hpR]
   have hE (a : Fin ((p - 1) / 2)) :
       (∑ k : Fin p, bernoulliFun 2 (Int.fract
-          ((((a.1 + 1 : ℤ) * γ 0 0 + (k.1 : ℤ) * γ 1 0 : ℤ) : ℝ) / p))) =
-        (p : ℝ) * bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * γ 0 0 : ℝ) / p)) := by
+          ((((a.val + 1 : ℤ) * γ 0 0 + (k.val : ℤ) * γ 1 0 : ℤ) : ℝ) / p))) =
+        (p : ℝ) * bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * γ 0 0 : ℝ) / p)) := by
     have hconst (k : Fin p) :
-        Int.fract ((((a.1 + 1 : ℤ) * γ 0 0 + (k.1 : ℤ) * γ 1 0 : ℤ) : ℝ) / p) =
-          Int.fract (((a.1 + 1 : ℤ) * γ 0 0 : ℝ) / p) := by
-      rw [hm, show ((((a.1 + 1 : ℤ) * γ 0 0 + (k.1 : ℤ) * ((p : ℤ) * m) : ℤ) : ℝ) / p) =
-          (((a.1 + 1 : ℤ) * γ 0 0 : ℝ) / p) + (((k.1 : ℤ) * m : ℤ) : ℝ) by
+        Int.fract ((((a.val + 1 : ℤ) * γ 0 0 + (k.val : ℤ) * γ 1 0 : ℤ) : ℝ) / p) =
+          Int.fract (((a.val + 1 : ℤ) * γ 0 0 : ℝ) / p) := by
+      rw [hm, show ((((a.val + 1 : ℤ) * γ 0 0 + (k.val : ℤ) * ((p : ℤ) * m) : ℤ) : ℝ) / p) =
+          (((a.val + 1 : ℤ) * γ 0 0 : ℝ) / p) + (((k.val : ℤ) * m : ℤ) : ℝ) by
             push_cast; field_simp [hpR],
         Int.fract_add_intCast]
     simp_rw [hconst, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   have hF (a : Fin ((p - 1) / 2)) :
-      bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * γ 1 0 : ℝ) / p)) = 1 / 6 := by
-    rw [hm, show (((a.1 + 1 : ℤ) : ℝ) * (((p : ℤ) * m : ℤ) : ℝ) / (p : ℝ)) =
-        (((a.1 + 1 : ℤ) * m : ℤ) : ℝ) by push_cast; field_simp [hpR],
+      bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * γ 1 0 : ℝ) / p)) = 1 / 6 := by
+    rw [hm, show (((a.val + 1 : ℤ) : ℝ) * (((p : ℤ) * m : ℤ) : ℝ) / (p : ℝ)) =
+        (((a.val + 1 : ℤ) * m : ℤ) : ℝ) by push_cast; field_simp [hpR],
       Int.fract_intCast, bernoulliFun_two]; norm_num
   rw [hw]; simp_rw [hE, hF]
   rw [mul_add, Finset.mul_sum, Finset.mul_sum]
@@ -1277,9 +1277,9 @@ theorem coeff_gamma1SiegelUnit_of_not_dvd {p : ℕ} [NeZero p] (hp : p.Prime) (h
           (Additive.ofMul (gamma1SiegelUnit hp hp5 ef)) :
           ModularForm.cuspidalDivisors (Gamma1 p)) : WeilDivisor _)
         (ofCusp ((Gamma1 p).cuspOrbitOfSL2Z γ)) : ℝ) =
-      ∑ a : Fin ((p - 1) / 2), (ef.1.1 a : ℝ) * (1 / 12) +
-      ∑ a : Fin ((p - 1) / 2), (ef.1.2 a : ℝ) *
-        ((p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * γ 1 0 : ℝ) / p))) := by
+      ∑ a : Fin ((p - 1) / 2), (ef.val.1 a : ℝ) * (1 / 12) +
+      ∑ a : Fin ((p - 1) / 2), (ef.val.2 a : ℝ) *
+        ((p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * γ 1 0 : ℝ) / p))) := by
   have : Fact p.Prime := ⟨hp⟩
   rw [coeff_gamma1SiegelUnit_eq_sum hp hp5 ef γ]
   have hpR : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hp.pos.ne'
@@ -1291,15 +1291,15 @@ theorem coeff_gamma1SiegelUnit_of_not_dvd {p : ℕ} [NeZero p] (hp : p.Prime) (h
     rwa [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]
   have hE (a : Fin ((p - 1) / 2)) :
       (∑ k : Fin p, bernoulliFun 2 (Int.fract
-          ((((a.1 + 1 : ℤ) * γ 0 0 + (k.1 : ℤ) * γ 1 0 : ℤ) : ℝ) / p))) =
+          ((((a.val + 1 : ℤ) * γ 0 0 + (k.val : ℤ) * γ 1 0 : ℤ) : ℝ) / p))) =
         1 / (6 * (p : ℝ)) := by
     simp_rw [int_fract_div_eq_zmod_val]
     let σ : Fin p ≃ ZMod p :=
       (ZMod.finEquiv p).toEquiv.trans
         ((Equiv.mulRight₀ ((γ 1 0 : ℤ) : ZMod p) hc0).trans
-          (Equiv.addLeft (((a.1 + 1 : ℤ) * γ 0 0 : ℤ) : ZMod p)))
+          (Equiv.addLeft (((a.val + 1 : ℤ) * γ 0 0 : ℤ) : ZMod p)))
     have hσ (k : Fin p) :
-        ((((a.1 + 1 : ℤ) * γ 0 0 + (k.1 : ℤ) * γ 1 0 : ℤ) : ZMod p)) = σ k := by
+        ((((a.val + 1 : ℤ) * γ 0 0 + (k.val : ℤ) * γ 1 0 : ℤ) : ZMod p)) = σ k := by
       simp only [σ, Equiv.trans_apply, RingEquiv.toEquiv_eq_coe, EquivLike.coe_coe,
         Equiv.mulRight₀_apply, Int.cast_add, Int.cast_mul, Int.cast_natCast,
         zmod_finEquiv_apply]
@@ -1327,7 +1327,7 @@ theorem gamma1SiegelUnit_ones_divisor_eq_zero {p : ℕ} [NeZero p] (hp : p.Prime
   | ofQuotient q =>
     have hmem := (ModularForm.mem_cuspidalDivisors.mp
       (ModularForm.modularUnitDivisorHom (Gamma1 p)
-        (Additive.ofMul (gamma1SiegelUnit hp hp5 ef))).2).2
+        (Additive.ofMul (gamma1SiegelUnit hp hp5 ef))).property).2
     by_contra hne
     have hsupp : ofQuotient q ∈
         ((ModularForm.modularUnitDivisorHom (Gamma1 p)
@@ -1354,7 +1354,7 @@ theorem gamma1SiegelUnit_ones_divisor_eq_zero {p : ℕ} [NeZero p] (hp : p.Prime
         intro ha
         have hdet : γ 0 0 * γ 1 1 - γ 0 1 * γ 1 0 = 1 := by
           rw [← Matrix.det_fin_two]
-          exact γ.2
+          exact γ.property
         have h1 : (p : ℤ) ∣ 1 := by
           rw [← hdet]
           exact dvd_sub (dvd_mul_of_dvd_left ha _) (dvd_mul_of_dvd_right hc _)

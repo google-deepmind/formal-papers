@@ -78,6 +78,11 @@ multiplication on a finite-dimensional real inner product space `E` equipped wit
   `SobolevGreen.inner_mulBoundedContL2_self`,
   `SobolevGreen.inner_mulBoundedContL2_self_nonneg`,
   `SobolevGreen.real_gaussianH2_value_and_grad_pos`.
+
+## References
+
+* Ryo Ikehata, *A role of potential on L^{2}-estimates for some evolution equations*,
+  arXiv:2211.03389 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,34 +139,34 @@ private lemma coeFn_toWholeVecL2
 
 /-- Continuous real-linear value inclusion `W^{1,2}(E) →L[ℝ] L²(E)`. -/
 def w1pValueL2 : TauCeti.W1p (volume : Measure E) ⊤ 2 →L[ℝ] Lp ℝ 2 (volume : Measure E) :=
-  toWholeL2.toLinearIsometry.toContinuousLinearMap.comp TauCeti.W1p.valueL
+  toWholeL2.toLinearIsometry.toContinuousLinearMap.comp TauCeti.W1p.value
 
 /-- Unapplied definition of `w1pValueL2`. -/
 theorem w1pValueL2_def :
     w1pValueL2 (E := E) =
-      toWholeL2.toLinearIsometry.toContinuousLinearMap.comp TauCeti.W1p.valueL := by
+      toWholeL2.toLinearIsometry.toContinuousLinearMap.comp TauCeti.W1p.value := by
   rfl
 
 /-- Applying `w1pValueL2` casts `TauCeti.W1p.value` to whole-space `L²(E)`. -/
 theorem w1pValueL2_apply (u : TauCeti.W1p (volume : Measure E) ⊤ 2) :
     w1pValueL2 u = toWholeL2 (TauCeti.W1p.value u) := by
-  rw [w1pValueL2_def, ContinuousLinearMap.comp_apply, TauCeti.W1p.valueL_apply]
+  rw [w1pValueL2_def, ContinuousLinearMap.comp_apply]
   rfl
 
 /-- Continuous real-linear weak-gradient map `W^{1,2}(E) →L[ℝ] L²(E; E)`. -/
 def w1pGradL2 : TauCeti.W1p (volume : Measure E) ⊤ 2 →L[ℝ] Lp E 2 (volume : Measure E) :=
-  toWholeVecL2.toLinearIsometry.toContinuousLinearMap.comp TauCeti.W1p.gradientL
+  toWholeVecL2.toLinearIsometry.toContinuousLinearMap.comp TauCeti.W1p.gradient
 
 /-- Unapplied definition of `w1pGradL2`. -/
 theorem w1pGradL2_def :
     w1pGradL2 (E := E) =
-      toWholeVecL2.toLinearIsometry.toContinuousLinearMap.comp TauCeti.W1p.gradientL := by
+      toWholeVecL2.toLinearIsometry.toContinuousLinearMap.comp TauCeti.W1p.gradient := by
   rfl
 
 /-- Applying `w1pGradL2` casts `TauCeti.W1p.gradient` to whole-space `L²(E; E)`. -/
 theorem w1pGradL2_apply (u : TauCeti.W1p (volume : Measure E) ⊤ 2) :
     w1pGradL2 u = toWholeVecL2 (TauCeti.W1p.gradient u) := by
-  rw [w1pGradL2_def, ContinuousLinearMap.comp_apply, TauCeti.W1p.gradientL_apply]
+  rw [w1pGradL2_def, ContinuousLinearMap.comp_apply]
   rfl
 
 /-- The `L²` value projection on `W^{1,2}(E)` is injective. -/
@@ -183,15 +188,16 @@ theorem denseRange_w1pValueL2 : DenseRange (w1pValueL2 (E := E)) := by
     change Dense (Set.range (Subtype.val : S → 𝓢(E, ℝ)))
     rw [Subtype.range_val_subtype]
     exact SchwartzMap.dense_hasCompactSupport (E := E) (F := ℝ)
-  have hd_lp : DenseRange (fun φ : S ↦ SchwartzMap.toLpCLM ℝ ℝ 2 (volume : Measure E) φ.1) :=
+  have hd_lp : DenseRange (fun φ : S ↦ SchwartzMap.toLpCLM ℝ ℝ 2 (volume : Measure E) φ.val) :=
     (SchwartzMap.denseRange_toLpCLM (E := E) (F := ℝ) (p := 2) (μ := volume)
       ENNReal.ofNat_ne_top).comp hd_sub
       (SchwartzMap.toLpCLM ℝ ℝ 2 (volume : Measure E)).continuous
   refine hd_lp.mono ?_
   rintro _ ⟨φ, rfl⟩
-  let χ : 𝓓((⊤ : Opens E), ℝ) := ⟨φ.1, φ.1.smooth ⊤, φ.2, Set.subset_univ _⟩
+  let χ : 𝓓((⊤ : Opens E), ℝ) := ⟨φ.val, φ.val.smooth ⊤, φ.property, Set.subset_univ _⟩
   refine ⟨TauCeti.W1p.ofTestFunctionₗ volume ⊤ 2 χ, Lp.ext ?_⟩
-  exact (w1pValueL2_ofTestFunction_ae χ).trans (φ.1.coeFn_toLp 2 volume).symm
+  exact (w1pValueL2_ofTestFunction_ae χ).trans
+    (φ.val.coeFn_toLp (p := 2) two_ne_zero volume).symm
 
 /-- The `W^{1,2}(E)` Hilbert inner product decomposes into `L²` value and gradient pairings. -/
 theorem inner_w1p_eq (u w : TauCeti.W1p (volume : Measure E) ⊤ 2) :
@@ -433,7 +439,7 @@ theorem inner_shiftedNegLaplacianPMap
       ⟪(u : TauCeti.W1p (volume : Measure E) ⊤ 2), w⟫_ℝ := by
   have hu_mem : (u : TauCeti.W1p (volume : Measure E) ⊤ 2) ∈
       LinearMap.range (w22ToW1p (E := E)).toLinearMap := by
-    rw [← shiftedNegLaplacianPMap_domain]; exact u.2
+    rw [← shiftedNegLaplacianPMap_domain]; exact u.property
   obtain ⟨v, hv⟩ := hu_mem
   have hu_eq : u = ⟨w22ToW1p v, by rw [shiftedNegLaplacianPMap_domain]; exact ⟨v, rfl⟩⟩ :=
     Subtype.ext hv.symm
@@ -695,7 +701,7 @@ theorem inner_shiftedBiharmonicPMap
       ⟪(u : TauCeti.LaplacianH2Space E), w⟫_ℝ := by
   have hu_mem : (u : TauCeti.LaplacianH2Space E) ∈
       LinearMap.range (w42ToH2 (E := E)).toLinearMap := by
-    rw [← shiftedBiharmonicPMap_domain]; exact u.2
+    rw [← shiftedBiharmonicPMap_domain]; exact u.property
   obtain ⟨v, hv⟩ := hu_mem
   have hu_eq : u = ⟨w42ToH2 v, by rw [shiftedBiharmonicPMap_domain]; exact ⟨v, rfl⟩⟩ :=
     Subtype.ext hv.symm
@@ -719,67 +725,37 @@ theorem surjective_shiftedBiharmonicPMap [Nontrivial E] :
 
 /-- Multiplication by a bounded continuous potential `V : E →ᵇ ℝ` as a continuous real-linear
 operator on whole-space `Lp ℝ 2 (volume : Measure E)`. -/
-def mulBoundedContL2 (V : E →ᵇ ℝ) :
+abbrev mulBoundedContL2 (V : E →ᵇ ℝ) :
     Lp ℝ 2 (volume : Measure E) →L[ℝ] Lp ℝ 2 (volume : Measure E) :=
-  toWholeL2.toLinearIsometry.toContinuousLinearMap.comp
-    ((TauCeti.mulBoundedContLpCLM V).comp toWholeL2.symm.toLinearIsometry.toContinuousLinearMap)
+  TauCeti.mulBoundedContLpCLM V
 
 /-- Unapplied definition of `mulBoundedContL2`. -/
 theorem mulBoundedContL2_def (V : E →ᵇ ℝ) :
-    mulBoundedContL2 (E := E) V =
-      toWholeL2.toLinearIsometry.toContinuousLinearMap.comp
-        ((TauCeti.mulBoundedContLpCLM V).comp
-          toWholeL2.symm.toLinearIsometry.toContinuousLinearMap) := by rfl
+    mulBoundedContL2 (E := E) V = TauCeti.mulBoundedContLpCLM V := by rfl
 
 /-- Pointwise a.e. formula for `mulBoundedContL2 V f`. -/
 theorem mulBoundedContL2_ae (V : E →ᵇ ℝ) (f : Lp ℝ 2 (volume : Measure E)) :
-    (mulBoundedContL2 V f : E → ℝ) =ᵐ[volume] fun x ↦ V x * f x := by
-  have hae := TauCeti.mulBoundedContLpCLM_ae V (toWholeL2.symm f)
-  filter_upwards [hae] with x hx
-  rw [mulBoundedContL2_def, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
-  change (toWholeL2 (TauCeti.mulBoundedContLpCLM V (toWholeL2.symm f)) : E → ℝ) x = _
-  rw [coeFn_toWholeL2, hx]
-  congr 1
-  have hinv := coeFn_toWholeL2 (toWholeL2.symm f) x
-  rw [toWholeL2.apply_symm_apply] at hinv
-  exact hinv.symm
+    (mulBoundedContL2 V f : E → ℝ) =ᵐ[volume] fun x ↦ V x * f x :=
+  TauCeti.mulBoundedContLpCLM_ae V f
 
 /-- Operator norm bound `‖mulBoundedContL2 V‖ ≤ ‖V‖`. -/
-theorem opNorm_mulBoundedContL2_le (V : E →ᵇ ℝ) : ‖mulBoundedContL2 (E := E) V‖ ≤ ‖V‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg V) fun f ↦ ?_
-  rw [mulBoundedContL2_def, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
-  change ‖toWholeL2 (TauCeti.mulBoundedContLpCLM V (toWholeL2.symm f))‖ ≤ _
-  rw [toWholeL2.norm_map]
-  calc ‖TauCeti.mulBoundedContLpCLM V (toWholeL2.symm f)‖
-      ≤ ‖TauCeti.mulBoundedContLpCLM (E := E) V‖ * ‖toWholeL2.symm f‖ :=
-        (TauCeti.mulBoundedContLpCLM V).le_opNorm _
-    _ ≤ ‖V‖ * ‖f‖ := by
-        rw [toWholeL2.symm.norm_map]
-        exact mul_le_mul_of_nonneg_right (TauCeti.opNorm_mulBoundedContLpCLM_le V) (norm_nonneg f)
+theorem opNorm_mulBoundedContL2_le (V : E →ᵇ ℝ) : ‖mulBoundedContL2 (E := E) V‖ ≤ ‖V‖ :=
+  TauCeti.opNorm_mulBoundedContLpCLM_le V
 
 /-- Symmetry of `mulBoundedContL2 V` in `L²(E)`. -/
 theorem inner_mulBoundedContL2 (V : E →ᵇ ℝ) (f g : Lp ℝ 2 (volume : Measure E)) :
-    ⟪mulBoundedContL2 V f, g⟫_ℝ = ⟪f, mulBoundedContL2 V g⟫_ℝ := by
-  rw [L2.inner_def, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [mulBoundedContL2_ae V f, mulBoundedContL2_ae V g] with x h1 h2
-  rw [RCLike.inner_apply, RCLike.inner_apply, conj_trivial, conj_trivial, h1, h2]
-  ring
+    ⟪mulBoundedContL2 V f, g⟫_ℝ = ⟪f, mulBoundedContL2 V g⟫_ℝ :=
+  TauCeti.inner_mulBoundedContLpCLM V f g
 
 /-- Quadratic-form formula `⟪mulBoundedContL2 V f, f⟫_ℝ = ∫ x, V x * |f x| ^ 2`. -/
 theorem inner_mulBoundedContL2_self (V : E →ᵇ ℝ) (f : Lp ℝ 2 (volume : Measure E)) :
-    ⟪mulBoundedContL2 V f, f⟫_ℝ = ∫ x, V x * |f x| ^ 2 := by
-  rw [L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [mulBoundedContL2_ae V f] with x h1
-  rw [RCLike.inner_apply, conj_trivial, h1, sq_abs]
-  ring
+    ⟪mulBoundedContL2 V f, f⟫_ℝ = ∫ x, V x * |f x| ^ 2 :=
+  TauCeti.inner_mulBoundedContLpCLM_self V f
 
 /-- Nonnegativity of the quadratic form `⟪mulBoundedContL2 V f, f⟫_ℝ` for `0 ≤ V`. -/
 theorem inner_mulBoundedContL2_self_nonneg {V : E →ᵇ ℝ} (hV : ∀ x, 0 ≤ V x)
-    (f : Lp ℝ 2 (volume : Measure E)) : 0 ≤ ⟪mulBoundedContL2 V f, f⟫_ℝ := by
-  rw [inner_mulBoundedContL2_self]
-  exact integral_nonneg fun x ↦ mul_nonneg (hV x) (sq_nonneg _)
+    (f : Lp ℝ 2 (volume : Measure E)) : 0 ≤ ⟪mulBoundedContL2 V f, f⟫_ℝ :=
+  TauCeti.inner_mulBoundedContLpCLM_self_nonneg hV f
 
 end SobolevGreenAndShiftedOperators
 
@@ -830,7 +806,7 @@ theorem real_gaussianH2_value_and_grad_pos :
     have hlap_eq : Δ (fun x : ℝ ↦ Real.exp (-‖x‖ ^ 2)) = 0 :=
       (hfn_smooth.continuous_laplacian.ae_eq_iff_eq volume continuous_zero).mp hae
     have h0 := congrFun hlap_eq 0
-    rw [hfn_eq, hρ.laplacian_comp_norm_sq 0, Pi.zero_apply] at h0
+    rw [hfn_eq, hρ.contDiffAt.laplacian_comp_norm_sq, Pi.zero_apply] at h0
     have hdρ : deriv ρ 0 = -1 := by
       have hd : HasDerivAt ρ (Real.exp (-0) * (-1)) 0 := ((hasDerivAt_id (0 : ℝ)).neg).exp
       simpa using hd.deriv

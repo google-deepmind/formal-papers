@@ -9,6 +9,7 @@ public import PaperLib.Optimization.NonlinearProgramming.MFCQ
 
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.FDeriv.Pow
+import TauCeti.Geometry.Convex.Cone.FiniteDuality
 
 /-!
 # Abadie Constraint Qualification and Variational Inequality KKT Equivalence
@@ -74,6 +75,8 @@ $g_i(x) \le 0,\ h_j(x) = 0$:
   3rd ed., Wiley, Hoboken, NJ, 2006.
 * R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*, Grundlehren der mathematischen
   Wissenschaften, vol. 317, Springer-Verlag, Berlin, 1998.
+* Vu Trung Hieu, *Dimension in Polynomial Variational Inequalities*, arXiv:2001.09435 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,17 +160,18 @@ private lemma exists_multipliers_of_forall_linearized_nonneg_acq
       (∑ i, μ i • fderiv ℝ (P.eqCon i) x) + (∑ j, lam j • fderiv ℝ (P.ineqCon j) x) = ψ := by
   classical
   let A := {j : ιIneq // P.ineqCon j x = 0}
-  let f : (ιEq ⊕ ιEq) ⊕ A → StrongDual ℝ E := Sum.elim
-    (Sum.elim (fun i ↦ fderiv ℝ (P.eqCon i) x) (fun i ↦ -fderiv ℝ (P.eqCon i) x))
-    (fun j ↦ fderiv ℝ (P.ineqCon j.1) x)
-  obtain ⟨c, hc_nonneg, hcsum⟩ := exists_nonneg_sum_smul_eq_of_forall_nonneg f ψ fun d hd ↦
-    hψ d ⟨fun i ↦ by linarith [show 0 ≤ fderiv ℝ (P.eqCon i) x d from hd (Sum.inl (Sum.inl i)),
-        show 0 ≤ -(fderiv ℝ (P.eqCon i) x d) from hd (Sum.inl (Sum.inr i))],
-      fun j hj ↦ hd (Sum.inr ⟨j, hj⟩)⟩
-  let μ : ιEq → ℝ := fun i ↦ c (Sum.inl (Sum.inl i)) - c (Sum.inl (Sum.inr i))
-  let lam : ιIneq → ℝ := fun j ↦ if h : P.ineqCon j x = 0 then c (Sum.inr ⟨j, h⟩) else 0
+  obtain ⟨lamA, hlamA_nn, μ, hsum⟩ :=
+    (TauCeti.forall_apply_nonpos_iff_exists_sum_smul_add_sum_smul_eq
+      (fun j : A ↦ -(fderiv ℝ (P.ineqCon j.val) x).toLinearMap)
+      (fun i : ιEq ↦ -(fderiv ℝ (P.eqCon i) x).toLinearMap)
+      (-ψ.toLinearMap)).1 fun d hIneq hEq ↦ by
+        have hd : d ∈ P.linearizedFeasibleCone x :=
+          ⟨fun i ↦ by simpa using hEq i,
+            fun j hj ↦ by simpa using hIneq ⟨j, hj⟩⟩
+        simpa using hψ d hd
+  let lam : ιIneq → ℝ := fun j ↦ if h : P.ineqCon j x = 0 then lamA ⟨j, h⟩ else 0
   have hsum_lam : ∑ j : ιIneq, lam j • fderiv ℝ (P.ineqCon j) x =
-      ∑ j : A, c (Sum.inr j) • fderiv ℝ (P.ineqCon j.1) x := by
+      ∑ j : A, lamA j • fderiv ℝ (P.ineqCon j.val) x := by
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : ιIneq ↦ P.ineqCon j x = 0)]
     have hinact : ∑ j ∈ Finset.univ.filter (fun j : ιIneq ↦ ¬ P.ineqCon j x = 0),
         lam j • fderiv ℝ (P.ineqCon j) x = 0 :=
@@ -175,20 +179,17 @@ private lemma exists_multipliers_of_forall_linearized_nonneg_acq
     rw [hinact, add_zero]
     refine Finset.sum_bij (fun j hj ↦ (⟨j, (Finset.mem_filter.1 hj).2⟩ : A))
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congr_arg Subtype.val h)
-      (fun j _ ↦ ⟨j.1, Finset.mem_filter.2 ⟨Finset.mem_univ _, j.2⟩, rfl⟩)
+      (fun j _ ↦ ⟨j.val, Finset.mem_filter.2 ⟨Finset.mem_univ _, j.property⟩, rfl⟩)
       (fun j hj ↦ by simp [lam, (Finset.mem_filter.1 hj).2])
-  have hsum_eq : ∑ i : ιEq, μ i • fderiv ℝ (P.eqCon i) x =
-      (∑ i : ιEq, c (Sum.inl (Sum.inl i)) • fderiv ℝ (P.eqCon i) x) +
-      (∑ i : ιEq, c (Sum.inl (Sum.inr i)) • (-fderiv ℝ (P.eqCon i) x)) := by
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun i _ ↦ by dsimp only [μ]; rw [sub_smul, smul_neg, sub_eq_add_neg]
   refine ⟨μ, lam, fun j ↦ by
       dsimp only [lam]; split_ifs with h
-      · exact hc_nonneg _
+      · exact hlamA_nn ⟨j, h⟩
       · exact le_rfl,
     fun j ↦ by dsimp only [lam]; split_ifs with h <;> simp [h], ?_⟩
-  rw [hsum_eq, hsum_lam]; rw [Fintype.sum_sum_type, Fintype.sum_sum_type] at hcsum
-  simpa [f] using hcsum
+  rw [hsum_lam]
+  ext d
+  have hd := congr_arg (fun L : Module.Dual ℝ E ↦ -L d) hsum
+  simpa [add_comm] using hd
 
 /-- First-order necessary optimality condition on `P.linearizedFeasibleCone x` under Abadie CQ:
 at a local minimizer `x` on `P.feasibleSet` with differentiable objective and `P.HasACQ x`,

@@ -34,6 +34,11 @@ weighted walk distances taking values in `WithTop ℝ`.
   path attainment.
 - Concrete witnesses on `SimpleGraph.cycleGraph 4` and `completeGraph (Fin 3)` separating
   hop-constrained and unconstrained weighted distances and demonstrating `⊤` vs finite values.
+
+## References
+
+* Mohsen Ghaffari, Bernhard Haeupler, Goran Zuzic, *Hop-Constrained Oblivious Routing*,
+  arXiv:2011.10446 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

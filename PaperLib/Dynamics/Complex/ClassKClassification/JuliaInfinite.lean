@@ -3,6 +3,7 @@ module
 public import PaperLib.Dynamics.Complex.ClassKClassification.RationalJulia
 
 import PaperLib.Analysis.Nevanlinna.SecondMainTheorem
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Convex.Contractible
@@ -15,7 +16,7 @@ import TauCeti.Analysis.Complex.Conformal.Hurwitz
 import TauCeti.Analysis.Complex.RiemannSurface.Degree
 import TauCeti.Analysis.Complex.RiemannSurface.OpenMapping
 import TauCeti.Geometry.Manifold.Complex.Chart
-import TauCeti.Topology.Compactification.OnePoint.MultipleTransitivity
+import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
 
 /-!
 # Infinitude, Iterate Invariance, Blowing-Up, and Perfection of Class $\mathbb{K}$ Julia Sets
@@ -57,48 +58,6 @@ open scoped ContDiff Manifold OnePoint
 
 section JuliaInfinite
 
-private lemma exists_smul_zero_infty_eq_local {p₁ p₂ : OnePoint ℂ} (hp : p₁ ≠ p₂) :
-    ∃ m : GL (Fin 2) ℂ, m • ((0 : ℂ) : OnePoint ℂ) = p₁ ∧ m • (∞ : OnePoint ℂ) = p₂ := by
-  have hex_q : ∃ q : OnePoint ℂ, q ≠ p₁ ∧ q ≠ p₂ := by
-    by_cases h0 : ((0 : ℂ) : OnePoint ℂ) ≠ p₁ ∧ ((0 : ℂ) : OnePoint ℂ) ≠ p₂
-    · exact ⟨((0 : ℂ) : OnePoint ℂ), h0⟩
-    · by_cases h1 : ((1 : ℂ) : OnePoint ℂ) ≠ p₁ ∧ ((1 : ℂ) : OnePoint ℂ) ≠ p₂
-      · exact ⟨((1 : ℂ) : OnePoint ℂ), h1⟩
-      · refine ⟨((2 : ℂ) : OnePoint ℂ), ?_, ?_⟩
-        · intro h21
-          rcases not_and_or.mp h0 with h0p1 | h0p2
-          · have h20 := OnePoint.coe_injective (h21.trans (Classical.not_not.mp h0p1).symm)
-            norm_num at h20
-          · rcases not_and_or.mp h1 with h1p1 | h1p2
-            · have h21' := OnePoint.coe_injective (h21.trans (Classical.not_not.mp h1p1).symm)
-              norm_num at h21'
-            · exact absurd ((Classical.not_not.mp h0p2).trans (Classical.not_not.mp h1p2).symm)
-                (OnePoint.coe_injective.ne zero_ne_one)
-        · intro h22
-          rcases not_and_or.mp h0 with h0p1 | h0p2
-          · rcases not_and_or.mp h1 with h1p1 | h1p2
-            · exact absurd ((Classical.not_not.mp h0p1).trans (Classical.not_not.mp h1p1).symm)
-                (OnePoint.coe_injective.ne zero_ne_one)
-            · have h21' := OnePoint.coe_injective (h22.trans (Classical.not_not.mp h1p2).symm)
-              norm_num at h21'
-          · have h20 := OnePoint.coe_injective (h22.trans (Classical.not_not.mp h0p2).symm)
-            norm_num at h20
-  obtain ⟨q, hqp1, hqp2⟩ := hex_q
-  obtain ⟨m, hm0, _, hminf⟩ :=
-    OnePoint.exists_smul_zero_one_infty_eq (x := p₁) (y := q) (z := p₂) hqp1.symm hp hqp2
-  exact ⟨m, hm0, hminf⟩
-
-private lemma connectedSpace_onePoint_local : ConnectedSpace (OnePoint ℂ) := by
-  have hfin : (1 : Cardinal) < (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) : Cardinal) := by
-    rw [finrank_euclideanSpace_fin]
-    norm_num
-  have hrk : 1 < Module.rank ℝ (EuclideanSpace ℝ (Fin 3)) := by
-    rw [← Module.finrank_eq_rank]
-    exact hfin
-  have : ConnectedSpace (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :=
-    isConnected_iff_connectedSpace.mp (isConnected_sphere hrk 0 zero_le_one)
-  exact riemannSphereEquiv.symm.surjective.connectedSpace riemannSphereEquiv.symm.continuous
-
 private lemma not_ncard_sphereJuliaSet_eq_two {E : Set (OnePoint ℂ)} {f : OnePoint ℂ → OnePoint ℂ}
     (hf : IsClassK E f) (hE : E.Nonempty) (hfin : (sphereJuliaSet E f).Finite) :
     (sphereJuliaSet E f).ncard ≠ 2 := by
@@ -115,7 +74,7 @@ private lemma not_ncard_sphereJuliaSet_eq_two {E : Set (OnePoint ℂ)} {f : OneP
     rw [hsub, ncard_singleton] at hcard2
     omega
   obtain ⟨p₁, hp₁J, hp₁_ne⟩ := hex_p₁
-  obtain ⟨m, hm0, hminf⟩ := exists_smul_zero_infty_eq_local hp₁_ne
+  obtain ⟨m, -, hm0, hminf⟩ := OnePoint.exists_smul_zero_infty_eq hp₁_ne
   let hm : OnePoint ℂ ≃ₜ OnePoint ℂ := Homeomorph.smul m⁻¹
   let E' : Set (OnePoint ℂ) := hm '' E
   let f' : OnePoint ℂ → OnePoint ℂ := hm ∘ f ∘ hm.symm
@@ -717,7 +676,6 @@ private lemma not_ncard_sphereJuliaSet_eq_two {E : Set (OnePoint ℂ)} {f : OneP
           obtain ⟨w, hw0, rfl⟩ := hy
           simp [Ψ, show w ≠ 0 from hw0]
         exact h_at.congr_of_eventuallyEq hev
-  have _ : ConnectedSpace (OnePoint ℂ) := connectedSpace_onePoint_local
   let F_Ψ := TauCeti.RiemannSurface.FiniteHolomorphicMap.ofMDifferentiable hΨ_md
     ⟨((1 : ℂ) : OnePoint ℂ), ((2 : ℂ) : OnePoint ℂ), by simpa [Ψ] using hψ12⟩
   have hΨ_coe : (F_Ψ : OnePoint ℂ → OnePoint ℂ) = Ψ :=
@@ -883,8 +841,7 @@ theorem IsClassK.sphereFatouSet_iterate_eq_core {E : Set (OnePoint ℂ)}
       · have hk1_ge : 1 ≤ k - 1 := by omega
         have hfk1 := hf.iterate (k - 1)
         rcases ((iterateDom E f (k - 1))ᶜ).eq_empty_or_nonempty with hemp_d | ⟨c₀, hc₀⟩
-        · have _ : ConnectedSpace (OnePoint ℂ) := connectedSpace_onePoint_local
-          have hmd_fk1 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (f^[k - 1]) := fun _ ↦
+        · have hmd_fk1 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (f^[k - 1]) := fun _ ↦
             (hemp_d ▸ hfk1).mdifferentiableAt (by simp)
           have hsurj : Function.Surjective (f^[k - 1]) :=
             TauCeti.RiemannSurface.surjective_of_forall_not_eventuallyConst hmd_fk1
@@ -1291,11 +1248,11 @@ theorem IsClassK.not_countable_inter_sphereJuliaSet {E : Set (OnePoint ℂ)}
   let D : Set (OnePoint ℂ) := closure (W ∩ sphereJuliaSet E f)
   have hD_sub : D ⊆ U ∩ sphereJuliaSet E f := fun x hx ↦
     ⟨hW_cl_sub (closure_mono inter_subset_left hx),
-      hperf.closed.closure_subset_iff.mpr inter_subset_right hx⟩
+      hperf.isClosed.closure_subset_iff.mpr inter_subset_right hx⟩
   have hDM_perf : Perfect (riemannSphereEquiv '' D) := by
-    refine ⟨riemannSphereEquiv.isClosedMap _ hD_perf.closed, preperfect_iff_nhds.mpr ?_⟩
+    refine ⟨riemannSphereEquiv.isClosedMap _ hD_perf.isClosed, preperfect_iff_nhds.mpr ?_⟩
     rintro _ ⟨x, hxD, rfl⟩ V_M hVM
-    obtain ⟨y, ⟨hypre, hyD⟩, hy_ne⟩ := preperfect_iff_nhds.mp hD_perf.acc x hxD
+    obtain ⟨y, ⟨hypre, hyD⟩, hy_ne⟩ := preperfect_iff_nhds.mp hD_perf.preperfect x hxD
       (riemannSphereEquiv ⁻¹' V_M)
       (riemannSphereEquiv.continuous.continuousAt.preimage_mem_nhds hVM)
     exact ⟨riemannSphereEquiv y, ⟨hypre, ⟨y, hyD, rfl⟩⟩, riemannSphereEquiv.injective.ne hy_ne⟩

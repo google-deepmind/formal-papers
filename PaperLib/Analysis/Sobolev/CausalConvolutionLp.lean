@@ -38,6 +38,11 @@ with `realLineDampedIntegral`:
   `RealLineSobolev.h1DerivL_realLineAddDerivEquiv_symm_ae`,
   `RealLineSobolev.realLineAddDerivEquiv_gaussian_ae`,
   `RealLineSobolev.realLineAddDerivEquiv_gaussian_ne_zero`
+
+## References
+
+* Urs Frauenfelder, *V-shaped action functional with delay*, arXiv:2206.06735 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -269,7 +274,7 @@ theorem eLpNorm_realLineDampedIntegral_le_of_integrable {g : ℝ → ℝ}
       have hsq1 : ‖realLineDampedIntegral g0 s‖ₑ ^ (2 : ℝ) ≤
           (∫⁻ u, kKernel s u * ‖g0 u‖ₑ) * (∫⁻ v, kKernel s v * ‖g0 v‖ₑ) := by
         rw [ENNReal.rpow_two, ← sq]
-        exact pow_le_pow_left' (enorm_realLineDampedIntegral_le g0 s) 2
+        exact pow_le_pow_left (enorm_realLineDampedIntegral_le g0 s) 2
       refine hsq1.trans_eq ?_
       rw [← lintegral_mul_const (f := fun u ↦ kKernel s u * ‖g0 u‖ₑ) _
         ((measurable_kKernel_left s).mul hgm.eNorm)]
@@ -331,8 +336,9 @@ theorem eLpNorm_realLineDampedIntegral_le_of_integrable {g : ℝ → ℝ}
 theorem memLp_realLineDampedIntegral_of_integrable {g : ℝ → ℝ}
     (hg : Integrable g (volume : Measure ℝ)) :
     MemLp (realLineDampedIntegral g) 2 (volume : Measure ℝ) :=
-  (eLpNorm_realLineDampedIntegral_le_of_integrable hg).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr
+    ((eLpNorm_realLineDampedIntegral_le_of_integrable hg).trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top))
 
 /-- Hilbert norm bound `‖realLineDampedIntegral g‖_{L²} ≤ (1 / √2) * ∫ |g|` for `g ∈ L¹(ℝ)`. -/
 theorem norm_toLp_realLineDampedIntegral_le_of_integrable {g : ℝ → ℝ}
@@ -406,7 +412,8 @@ theorem eLpNorm_realLineDampedIntegral_le {f : ℝ → ℝ}
 theorem memLp_realLineDampedIntegral_of_memLp {f : ℝ → ℝ}
     (hf : MemLp f 2 (volume : Measure ℝ)) :
     MemLp (realLineDampedIntegral f) 2 (volume : Measure ℝ) :=
-  (eLpNorm_realLineDampedIntegral_le hf).trans_lt hf.eLpNorm_lt_top
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr
+    ((eLpNorm_realLineDampedIntegral_le hf).trans_lt hf.eLpNorm_lt_top)
 
 end MeasureTheory
 
@@ -427,7 +434,7 @@ private lemma integrableOn_exp_sub_mul_of_memLp' {F : ℝ → ℝ}
     rw [memLp_two_iff_integrable_sq (by fun_prop)]
     change IntegrableOn (fun u ↦ (Real.exp (u - s)) ^ 2) (Set.Iic s) (volume : Measure ℝ)
     have heq : (fun u ↦ (Real.exp (u - s)) ^ 2) = fun u ↦ Real.exp (2 * (u - s)) := by
-      ext u; rw [← Real.exp_nat_mul]; push_cast; ring
+      ext u; rw [← Real.exp_natCast_mul]; push_cast; ring
     rw [heq]
     exact MeasureTheory.integrableOn_exp_two_mul_sub_Iic s
   exact hk.integrable_mul (hF.restrict (Set.Iic s))
@@ -511,7 +518,7 @@ theorem h1ValueL_realLineAddDerivEquiv_symm_ae {f : ℝ → ℝ}
           ⟨_, hy, (castLpₗᵢ (𝕜 := ℝ) restrict_top_volume_eq_lp).apply_symm_apply y⟩
         refine closure_mono ?_ him
         rintro _ ⟨_, ⟨u, rfl⟩, rfl⟩
-        exact ⟨u.1, by rw [h1ValueL_def, comp_apply, W1p.valueL_apply, W1p0.valueL_apply]; rfl⟩
+        exact ⟨u.val, by rw [h1ValueL_def, comp_apply, W1p0.valueL_apply]; rfl⟩
       exact hdense1.comp (W1p.denseRange_ofTestFunctionₗ_top ENNReal.ofNat_ne_top)
         h1ValueL.continuous
     refine ContinuousLinearMap.ext fun y ↦ ?_

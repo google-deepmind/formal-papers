@@ -7,7 +7,8 @@ public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.Probability.UniformOn
 
 import Mathlib.Combinatorics.SimpleGraph.Finite
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # The $(H, F)$-Free Graph Process and Host Graph Saturation
@@ -55,6 +56,11 @@ random graph process on `SimpleGraph V`:
   `SimpleGraph.freeProcessLaw_of_not_free_bot`, `SimpleGraph.freeProcessLaw_of_free_host`,
   `SimpleGraph.freeProcessLaw_completeGraph_two`, `SimpleGraph.freeProcessLaw_congr_forbidden`,
   `SimpleGraph.freeProcessLaw_comap`, `SimpleGraph.freeProcessLaw_map`.
+
+## References
+
+* J. Robert Johnson, Trevor Pinto, *The $Q_2$-free process in the hypercube*, arXiv:1804.09029
+  (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

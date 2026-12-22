@@ -43,6 +43,12 @@ critical/supercritical concrete witnesses.
   `Polynomial.integral_one_sub_rpow_mul_jacobiPoly_sq_supercritical`:
   critical Legendre (`α = 0, β = 0, τ = -1 / 2`) `Θ(n⁻¹ * Real.log n)` witness (with
   non-`O(n⁻¹)` proof) and supercritical (`α = 1, β = 0, τ = 0`) `Θ(1)` witness.
+
+## References
+
+* Leonardo Cunha, Gauthier Gidel, Fabian Pedregosa, Damien Scieur, Courtney Paquette, *Only
+  Tails Matter: Average-Case Universality and Robustness in the Convex Regime*, arXiv:2206.09901
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

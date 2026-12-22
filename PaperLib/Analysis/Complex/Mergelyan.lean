@@ -53,6 +53,11 @@ witnesses:
   `Complex.not_exists_polynomial_norm_conj_lt_one_closedBall`,
   `Complex.not_forall_exists_polynomial_norm_inv_sub_lt_sphere`,
   `Complex.mergelyan_cpow_three_halves_witness`.
+
+## References
+
+* Łukasz Pańkowski, *Joint universality of the Riemann zeta-function with arbitrary real shift
+  parameters*, arXiv:2610.41600 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

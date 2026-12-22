@@ -57,6 +57,12 @@ Moreau–Yosida envelope on real Hilbert spaces:
 ## Source notes
 
 None.
+
+## References
+
+* Jan Harold Alcantara, Ching-pei Lee, *Global convergence and acceleration of projection
+  methods for feasibility problems involving union convex sets*, arXiv:2202.10052 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

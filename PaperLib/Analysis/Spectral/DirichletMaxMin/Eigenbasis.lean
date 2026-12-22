@@ -61,6 +61,11 @@ variational Dirichlet eigenvalues.
   `Spectral.permOpen_symm_openBox`, `Spectral.dirichletVariationalEigenvalue_permOpen`,
   `Spectral.dirichletVariationalEigenvalue_openBox_comp_equiv`: coordinate permutation of
   open sets and permutation invariance of variational Dirichlet eigenvalues.
+
+## References
+
+* Trí Minh Lê, Khai-Hoan Nguyen-Dang, *Impossibility of a nontrivial Brunn--Minkowski inequality
+  for higher Dirichlet eigenvalue*, arXiv:2607.04418 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,7 +146,7 @@ private theorem subspaceInf_map_linearEquiv {V₁ V₂ : Type*} [AddCommGroup V�
   have hset : {r : ℝ | ∃ v ∈ E.map e.toLinearMap, v ≠ 0 ∧ R₂ v = r} =
       c • {r : ℝ | ∃ u ∈ E, u ≠ 0 ∧ R₁ u = r} := by
     ext r
-    simp only [Submodule.mem_map, LinearEquiv.coe_coe, Set.mem_smul_set, smul_eq_mul,
+    simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, Set.mem_smul_set, smul_eq_mul,
       Set.mem_ofPred_eq]
     constructor
     · rintro ⟨v, ⟨u, hu, rfl⟩, hv, rfl⟩
@@ -155,7 +160,8 @@ private theorem ker_comp_symm_eq_map {V₁ V₂ W : Type*} [AddCommGroup V₁] [
     (e : V₁ ≃ₗ[ℝ] V₂) (G : V₁ →ₗ[ℝ] W) :
     LinearMap.ker (G.comp e.symm.toLinearMap) = (LinearMap.ker G).map e.toLinearMap := by
   ext v
-  simp only [LinearMap.mem_ker, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [LinearMap.mem_ker, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+      Function.comp_apply,
     Submodule.mem_map]
   exact ⟨fun h ↦ ⟨e.symm v, h, e.apply_symm_apply v⟩, fun ⟨u, hu, huv⟩ ↦ by simpa [← huv] using hu⟩
 
@@ -220,7 +226,7 @@ private theorem dirichletBilin_sum_left {d : ℕ} {Omega : Opens (EuclideanSpace
   induction s using Finset.induction_on with
   | empty =>
     rw [Finset.sum_empty, Finset.sum_empty, dirichletBilin_def, Submodule.coe_zero,
-      ← W1p.gradientL_apply, map_zero, inner_zero_left]
+      map_zero, inner_zero_left]
   | insert a s ha ih =>
     rw [Finset.sum_insert ha, dirichletBilin_add_left, ih, Finset.sum_insert ha]
 
@@ -360,18 +366,18 @@ theorem dirichletVariationalEigenvalue_eq_of_hilbertBasis
   have hne (j : ℕ) : eigvec j ≠ 0 :=
     dirichletL2NormSq_pos_iff.1
       (by rw [← dirichletL2Inner_self, hortho j j, ite_eq_left rfl]; norm_num)
-  let Φ : Fin (k + 1) → W1p0 volume Omega 2 := fun i ↦ eigvec i.1
+  let Φ : Fin (k + 1) → W1p0 volume Omega 2 := fun i ↦ eigvec i.val
   have horth_fin : ∀ i j : Fin (k + 1),
       dirichletL2Inner (Φ i) (Φ j) = if i = j then 1 else 0 := fun i j ↦ by
     dsimp only [Φ]
-    rw [hortho i.1 j.1]
+    rw [hortho i.val j.val]
     by_cases hij : i = j
     · subst hij; rw [ite_eq_left rfl, ite_eq_left rfl]
     · rw [ite_eq_right hij, ite_eq_right (Fin.val_ne_of_ne hij)]
   have hbilin_fin : ∀ i j : Fin (k + 1),
-      dirichletBilin (Φ i) (Φ j) = if i = j then κ i.1 else 0 := fun i j ↦ by
+      dirichletBilin (Φ i) (Φ j) = if i = j then κ i.val else 0 := fun i j ↦ by
     dsimp only [Φ]
-    rw [heig i.1 (eigvec j.1), hortho i.1 j.1]
+    rw [heig i.val (eigvec j.val), hortho i.val j.val]
     by_cases hij : i = j
     · subst hij; rw [ite_eq_left rfl, ite_eq_left rfl, mul_one]
     · rw [ite_eq_right hij, ite_eq_right (Fin.val_ne_of_ne hij), mul_zero]
@@ -398,14 +404,14 @@ theorem dirichletVariationalEigenvalue_eq_of_hilbertBasis
       Finset.mul_sum]
     refine Finset.sum_le_sum fun j _ ↦ ?_
     rw [mul_comm (κ k)]
-    exact mul_le_mul_of_nonneg_left (hmono (Nat.lt_succ_iff.1 j.2)) (sq_nonneg _)
+    exact mul_le_mul_of_nonneg_left (hmono (Nat.lt_succ_iff.1 j.isLt)) (sq_nonneg _)
   let F : W1p0 volume Omega 2 →ₗ[ℝ] (Fin k → ℝ) :=
-    { toFun := fun v i ↦ dirichletL2Inner (eigvec i.1) v
+    { toFun := fun v i ↦ dirichletL2Inner (eigvec i.val) v
       map_add' := fun u v ↦ by ext i; exact dirichletL2Inner_add_right _ u v
       map_smul' := fun r v ↦ by ext i; exact dirichletL2Inner_smul_right r _ v }
   have hker_k : eigvec k ∈ LinearMap.ker F := by
     rw [LinearMap.mem_ker]; ext i
-    exact (hortho i.1 k).trans (ite_eq_right i.2.ne)
+    exact (hortho i.val k).trans (ite_eq_right i.isLt.ne)
   have hker_nt : (LinearMap.ker F : Set (W1p0 volume Omega 2)).Nontrivial :=
     ⟨eigvec k, hker_k, 0, (LinearMap.ker F).zero_mem, hne k⟩
   rw [dirichletVariationalEigenvalue_eq_maxMinVal]
@@ -774,13 +780,13 @@ private def scaleW1p0 {d : ℕ} {t : ℝ} (ht : 0 < t)
     (U V : Opens (EuclideanSpace ℝ (Fin d)))
     (hUV : (U : Set (EuclideanSpace ℝ (Fin d))) = (fun x ↦ t⁻¹ • x) ⁻¹' V) :
     W1p0 volume V 2 →ₗ[ℝ] W1p0 volume U 2 :=
-  { toFun := fun u ↦ ⟨scaleW1pL ht U V hUV u.1,
+  { toFun := fun u ↦ ⟨scaleW1pL ht U V hUV u.val,
       W1p.compL_mem_w1p0Submodule (fun x : EuclideanSpace ℝ (Fin d) ↦ t⁻¹ • x)
         ENNReal.ofNat_ne_top (scale_diffOn d t U) (scale_injOn ht U) (scale_mapsTo t U V hUV)
         (scale_norm_fderiv ht U) (pow_pos (inv_pos.2 ht) d) (scale_det ht U)
-        (Homeomorph.smulOfNeZero t⁻¹ (inv_ne_zero ht.ne')).isProperMap hUV u.2⟩
-    map_add' := fun u v ↦ Subtype.ext ((scaleW1pL ht U V hUV).map_add u.1 v.1)
-    map_smul' := fun r u ↦ Subtype.ext ((scaleW1pL ht U V hUV).map_smul r u.1) }
+        (Homeomorph.smulOfNeZero t⁻¹ (inv_ne_zero ht.ne')).isProperMap hUV u.property⟩
+    map_add' := fun u v ↦ Subtype.ext ((scaleW1pL ht U V hUV).map_add u.val v.val)
+    map_smul' := fun r u ↦ Subtype.ext ((scaleW1pL ht U V hUV).map_smul r u.val) }
 
 private theorem value_scaleW1p0_ae {d : ℕ} {t : ℝ} (ht : 0 < t)
     (U V : Opens (EuclideanSpace ℝ (Fin d)))
@@ -790,7 +796,7 @@ private theorem value_scaleW1p0_ae {d : ℕ} {t : ℝ} (ht : 0 < t)
       fun x ↦ W1p.value (u : W1p volume V 2) (t⁻¹ • x) :=
   W1p.value_compL_ae (fun x : EuclideanSpace ℝ (Fin d) ↦ t⁻¹ • x) ENNReal.ofNat_ne_top
     (scale_diffOn d t U) (scale_injOn ht U) (scale_mapsTo t U V hUV)
-    (scale_norm_fderiv ht U) (pow_pos (inv_pos.2 ht) d) (scale_det ht U) u.1
+    (scale_norm_fderiv ht U) (pow_pos (inv_pos.2 ht) d) (scale_det ht U) u.val
 
 private theorem gradient_scaleW1p0_ae {d : ℕ} {t : ℝ} (ht : 0 < t)
     (U V : Opens (EuclideanSpace ℝ (Fin d)))
@@ -800,9 +806,9 @@ private theorem gradient_scaleW1p0_ae {d : ℕ} {t : ℝ} (ht : 0 < t)
       fun x ↦ t⁻¹ • W1p.gradient (u : W1p volume V 2) (t⁻¹ • x) := by
   have hgrad := W1p.gradient_compL_ae (fun x : EuclideanSpace ℝ (Fin d) ↦ t⁻¹ • x)
     ENNReal.ofNat_ne_top (scale_diffOn d t U) (scale_injOn ht U) (scale_mapsTo t U V hUV)
-    (scale_norm_fderiv ht U) (pow_pos (inv_pos.2 ht) d) (scale_det ht U) u.1
+    (scale_norm_fderiv ht U) (pow_pos (inv_pos.2 ht) d) (scale_det ht U) u.val
   filter_upwards [hgrad] with x hx
-  change W1p.gradient (scaleW1pL ht U V hUV u.1) x = _
+  change W1p.gradient (scaleW1pL ht U V hUV u.val) x = _
   rw [scaleW1pL]
   rw [hx, scale_fderiv, map_smul, ContinuousLinearMap.adjoint_id]
   rfl
@@ -832,7 +838,7 @@ private def scaleW1p0Equiv {d : ℕ} {t : ℝ} (ht : 0 < t)
       (scale_mapsTo t (scaledOpen t Omega) Omega hUV)
       (scale_norm_fderiv ht (scaledOpen t Omega)) (pow_pos (inv_pos.2 ht) d)
       (scale_det ht (scaledOpen t Omega))
-      (fun y _ ↦ by dsimp only; rw [inv_inv, inv_smul_smul₀ ht.ne']) u.1)
+      (fun y _ ↦ by dsimp only; rw [inv_inv, inv_smul_smul₀ ht.ne']) u.val)
     right_inv := fun v ↦ Subtype.ext (W1p.compL_compL_of_leftInvOn
       (fun x : EuclideanSpace ℝ (Fin d) ↦ t⁻¹ • x)
       ENNReal.ofNat_ne_top (scale_diffOn d t (scaledOpen t Omega))
@@ -844,7 +850,7 @@ private def scaleW1p0Equiv {d : ℕ} {t : ℝ} (ht : 0 < t)
       (scale_mapsTo t⁻¹ Omega (scaledOpen t Omega) hVU)
       (scale_norm_fderiv (inv_pos.2 ht) Omega) (pow_pos (inv_pos.2 (inv_pos.2 ht)) d)
       (scale_det (inv_pos.2 ht) Omega)
-      (fun x _ ↦ by dsimp only; rw [inv_inv, smul_inv_smul₀ ht.ne']) v.1) }
+      (fun x _ ↦ by dsimp only; rw [inv_inv, smul_inv_smul₀ ht.ne']) v.val) }
 
 private theorem scaleW1p0Equiv_apply {d : ℕ} {t : ℝ} (ht : 0 < t)
     (Omega : Opens (EuclideanSpace ℝ (Fin d))) (u : W1p0 volume Omega 2) :
@@ -922,12 +928,12 @@ private def affineIsoW1p0 {d : ℕ}
     (Omega₁ Omega₂ : Opens (EuclideanSpace ℝ (Fin d)))
     (h12 : (Omega₁ : Set (EuclideanSpace ℝ (Fin d))) = g ⁻¹' Omega₂) :
     W1p0 volume Omega₂ 2 →ₗ[ℝ] W1p0 volume Omega₁ 2 :=
-  { toFun := fun u ↦ ⟨W1p.compAffineIsometryEquivL (p := 2) g h12 u.1,
-      W1p.compAffineIsometryEquivL_mem_w1p0Submodule g h12 u.2⟩
+  { toFun := fun u ↦ ⟨W1p.compAffineIsometryEquivL (p := 2) g h12 u.val,
+      W1p.compAffineIsometryEquivL_mem_w1p0Submodule g h12 u.property⟩
     map_add' := fun u v ↦
-      Subtype.ext ((W1p.compAffineIsometryEquivL (p := 2) g h12).map_add u.1 v.1)
+      Subtype.ext ((W1p.compAffineIsometryEquivL (p := 2) g h12).map_add u.val v.val)
     map_smul' := fun r u ↦
-      Subtype.ext ((W1p.compAffineIsometryEquivL (p := 2) g h12).map_smul r u.1) }
+      Subtype.ext ((W1p.compAffineIsometryEquivL (p := 2) g h12).map_smul r u.val) }
 
 private def affineIsoW1p0Equiv {d : ℕ}
     (g : EuclideanSpace ℝ (Fin d) ≃ᵃⁱ[ℝ] EuclideanSpace ℝ (Fin d))
@@ -941,9 +947,10 @@ private def affineIsoW1p0Equiv {d : ℕ}
     map_add' := (affineIsoW1p0 g Omega₁ Omega₂ h12).map_add
     map_smul' := (affineIsoW1p0 g Omega₁ Omega₂ h12).map_smul
     left_inv := fun u ↦
-      Subtype.ext (W1p.compAffineIsometryEquivL_symm_compAffineIsometryEquivL g h12 h21 u.1)
+      Subtype.ext (W1p.compAffineIsometryEquivL_symm_compAffineIsometryEquivL g h12 h21 u.val)
     right_inv := fun v ↦
-      Subtype.ext (W1p.compAffineIsometryEquivL_symm_compAffineIsometryEquivL g.symm h21 h12 v.1) }
+      Subtype.ext (W1p.compAffineIsometryEquivL_symm_compAffineIsometryEquivL g.symm h21 h12
+          v.val) }
 
 private theorem dirichletL2NormSq_affineIsoW1p0 {d : ℕ}
     (g : EuclideanSpace ℝ (Fin d) ≃ᵃⁱ[ℝ] EuclideanSpace ℝ (Fin d))
@@ -958,8 +965,8 @@ private theorem dirichletL2NormSq_affineIsoW1p0 {d : ℕ}
       ∫ x in g ⁻¹' (Omega₂ : Set _), (W1p.value (u : W1p volume Omega₂ 2) (g x)) ^ 2 := by
     rw [← h12]
     refine integral_congr_ae ?_
-    filter_upwards [W1p.value_compAffineIsometryEquivL_ae g h12 u.1] with x hx
-    change (W1p.value (W1p.compAffineIsometryEquivL (p := 2) g h12 u.1) x) ^ 2 = _
+    filter_upwards [W1p.value_compAffineIsometryEquivL_ae g h12 u.val] with x hx
+    change (W1p.value (W1p.compAffineIsometryEquivL (p := 2) g h12 u.val) x) ^ 2 = _
     rw [hx]
   rw [hcongr]
   exact g.measurePreserving.setIntegral_preimage_emb g.toHomeomorph.measurableEmbedding
@@ -978,8 +985,8 @@ private theorem dirichletEnergy_affineIsoW1p0 {d : ℕ}
       ∫ x in g ⁻¹' (Omega₂ : Set _), ‖W1p.gradient (u : W1p volume Omega₂ 2) (g x)‖ ^ 2 := by
     rw [← h12]
     refine integral_congr_ae ?_
-    filter_upwards [W1p.gradient_compAffineIsometryEquivL_ae g h12 u.1] with x hx
-    change ‖W1p.gradient (W1p.compAffineIsometryEquivL (p := 2) g h12 u.1) x‖ ^ 2 = _
+    filter_upwards [W1p.gradient_compAffineIsometryEquivL_ae g h12 u.val] with x hx
+    change ‖W1p.gradient (W1p.compAffineIsometryEquivL (p := 2) g h12 u.val) x‖ ^ 2 = _
     rw [hx, LinearIsometryEquiv.norm_map]
   rw [hcongr]
   exact g.measurePreserving.setIntegral_preimage_emb g.toHomeomorph.measurableEmbedding

@@ -275,7 +275,7 @@ theorem isLogisticStablePeriodicAttractor_subthree {r : ℝ} (hr0 : 0 ≤ r) (hr
         have heq : r * (1 - 2 * (1 - 1 / r)) = 2 - r := by field_simp; ring
         rw [heq, abs_lt]
         exact ⟨by linarith, by linarith⟩
-      have hset : ((fun j : Fin 1 ↦ (logisticMap r)^[j.1] (1 - 1 / r)) '' Set.univ) =
+      have hset : ((fun j : Fin 1 ↦ (logisticMap r)^[j.val] (1 - 1 / r)) '' Set.univ) =
           {1 - 1 / r} := by
         ext y; simp
       rw [← hset]
@@ -438,7 +438,7 @@ theorem isLogisticStablePeriodicAttractor_periodTwo {r : ℝ}
       calc (r - 1) ^ 2 < (Real.sqrt 6) ^ 2 := sq_lt_sq' (by linarith [Real.sqrt_nonneg 6]) h2
         _ = 6 := Real.sq_sqrt (by norm_num)
     exact ⟨by nlinarith, by nlinarith⟩
-  have horb_eq : ((fun j : Fin 2 ↦ (logisticMap r)^[j.1] qm) '' Set.univ) = {qm, qp} := by
+  have horb_eq : ((fun j : Fin 2 ↦ (logisticMap r)^[j.val] qm) '' Set.univ) = {qm, qp} := by
     ext y
     simp only [mem_image, mem_univ, true_and, mem_insert_iff, mem_singleton_iff]
     constructor

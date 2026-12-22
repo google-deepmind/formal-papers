@@ -289,7 +289,9 @@ private lemma exists_unit_mem_of_ne_bot {L : Submodule ℂ H} (hL : L ≠ ⊥) :
 
 private lemma re_inner_add_smul_unit (T : H →L[ℂ] H) (c : ℝ) {x : H} (hx : ‖x‖ = 1) :
     (⟪(T + (c : ℂ) • (1 : H →L[ℂ] H)) x, x⟫_ℂ).re = (⟪T x, x⟫_ℂ).re + c := by
-  simp [inner_self_eq_norm_sq_to_K, hx]
+  rw [add_apply, smul_apply, ContinuousLinearMap.one_def, id_apply, inner_add_left,
+    inner_smul_left, Complex.conj_ofReal, inner_self_eq_norm_sq_to_K, hx]
+  simp
 
 /-- For every unit vector `x ∈ L`, `subspaceRayleighInf T L ≤ (⟪T x, x⟫_ℂ).re`. -/
 theorem subspaceRayleighInf_le {T : H →L[ℂ] H} {L : Submodule ℂ H} {x : H}
@@ -372,12 +374,14 @@ theorem rayleighInf_smul_of_nonneg (T : H →L[ℂ] H) {c : ℝ} (hc : 0 ≤ c) 
           mem_singleton_iff]; exact ⟨fun ⟨_, _, hr⟩ ↦ hr, fun hr ↦ ⟨x₀, hx₀, hr⟩⟩,
         csInf_singleton]
     · refine le_antisymm ?_ (le_rayleighInf_of_forall_re_inner_le _ fun x hx ↦ by
-        rw [show (⟪((c : ℂ) • T) x, x⟫_ℂ).re = c * (⟪T x, x⟫_ℂ).re by simp]
+        rw [show (⟪((c : ℂ) • T) x, x⟫_ℂ).re = c * (⟪T x, x⟫_ℂ).re by
+          rw [smul_apply, inner_smul_left, Complex.conj_ofReal, Complex.re_ofReal_mul]]
         exact mul_le_mul_of_nonneg_left (rayleighInf_le_re_inner T hx) hpos.le)
       rw [← div_le_iff₀' hpos]
       exact le_rayleighInf_of_forall_re_inner_le T fun x hx ↦ (div_le_iff₀' hpos).mpr <| by
         have hle := rayleighInf_le_re_inner ((c : ℂ) • T) hx
-        have heq : (⟪((c : ℂ) • T) x, x⟫_ℂ).re = c * (⟪T x, x⟫_ℂ).re := by simp
+        have heq : (⟪((c : ℂ) • T) x, x⟫_ℂ).re = c * (⟪T x, x⟫_ℂ).re := by
+          rw [smul_apply, inner_smul_left, Complex.conj_ofReal, Complex.re_ofReal_mul]
         linarith
   · have : Subsingleton H := not_nontrivial_iff_subsingleton.mp hH
     have hempty (A : H →L[ℂ] H) : {r : ℝ | ∃ x : H, ‖x‖ = 1 ∧ r = (⟪A x, x⟫_ℂ).re} = ∅ := by
@@ -460,7 +464,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E
 
 /-- `realSpectrum T` is compact on any complex Banach space. -/
 theorem isCompact_realSpectrum (T : E →L[ℂ] E) : IsCompact (realSpectrum T) :=
-  Complex.isometry_ofReal.isClosedEmbedding.isCompact_preimage (spectrum.isCompact T)
+  Complex.isometry_ofReal.isClosedEmbedding.isCompact_preimage (spectrum.isCompact ℂ T)
 /-- `realEssentialSpectrum T` is compact on any complex Banach space. -/
 theorem isCompact_realEssentialSpectrum (T : E →L[ℂ] E) : IsCompact (realEssentialSpectrum T) :=
   Complex.isometry_ofReal.isClosedEmbedding.isCompact_preimage (isCompact_essentialSpectrum T)
@@ -619,7 +623,8 @@ theorem isLeast_realSpectrum_rayleighInf [Nontrivial H] {T : H →L[ℂ] H}
     have hc_sym : (algebraMap ℝ (H →L[ℂ] H) c).IsSymmetric := fun x y ↦ by
       change ⟪(algebraMap ℝ (H →L[ℂ] H) c) x, y⟫_ℂ = ⟪x, (algebraMap ℝ (H →L[ℂ] H) c) y⟫_ℂ
       rw [IsScalarTower.algebraMap_apply ℝ ℂ (H →L[ℂ] H) c, Algebra.algebraMap_eq_smul_one]
-      simp
+      simp only [smul_apply, ContinuousLinearMap.one_def, id_apply, Complex.coe_algebraMap,
+        inner_smul_left, inner_smul_right, Complex.conj_ofReal]
     have hpos : (T - algebraMap ℝ (H →L[ℂ] H) c).IsPositive := by
       refine isPositive_of_lowerFormBoundOn_top
         ((isSelfAdjoint_iff_isSymmetric.mp hT).sub hc_sym) ?_
@@ -773,29 +778,27 @@ private lemma integrable_re_diagMeasure (T : H →L[ℂ] H) (hT : IsSelfAdjoint 
     have := hT.isStarNormal
     Integrable (fun z : spectrum ℂ T ↦ (z : ℂ).re) (T.diagMeasure x) := by
   have := hT.isStarNormal; dsimp only
-  have : CompactSpace (spectrum ℂ T) := isCompact_iff_compactSpace.mp (spectrum.isCompact T)
+  have : CompactSpace (spectrum ℂ T) := isCompact_iff_compactSpace.mp (spectrum.isCompact ℂ T)
   have : IsFiniteMeasure (T.diagMeasure x) := diagMeasure_isFinite T hT x
-  exact (Complex.continuous_re.comp continuous_subtype_val).integrable_of_hasCompactSupport
+  exact (Complex.continuous_re.comp continuous_subtypeVal).integrable_of_hasCompactSupport
     (HasCompactSupport.of_compactSpace _)
 
 private lemma re_inner_eq_integral_diagMeasure (T : H →L[ℂ] H) (hT : IsSelfAdjoint T) (x : H) :
     have := hT.isStarNormal
     (⟪T x, x⟫_ℂ).re = ∫ z : spectrum ℂ T, (z : ℂ).re ∂(T.diagMeasure x) := by
   have := hT.isStarNormal; dsimp only
-  have : CompactSpace (spectrum ℂ T) := isCompact_iff_compactSpace.mp (spectrum.isCompact T)
+  have : CompactSpace (spectrum ℂ T) := isCompact_iff_compactSpace.mp (spectrum.isCompact ℂ T)
   have : IsFiniteMeasure (T.diagMeasure x) := diagMeasure_isFinite T hT x
   rw [show ⟪T x, x⟫_ℂ = ⟪x, T x⟫_ℂ from (isSelfAdjoint_iff_isSymmetric.mp hT) x x]
-  let f : TauCeti.BoundedBorelFunction (spectrum ℂ T) :=
-    TauCeti.BoundedBorelFunction.ofContinuousMap ((ContinuousMap.id ℂ).restrict (spectrum ℂ T))
   have hint : ⟪x, T x⟫_ℂ = ∫ z : spectrum ℂ T, (z : ℂ) ∂(T.diagMeasure x) :=
-    calc ⟪x, T x⟫_ℂ = ⟪x, T.borelCalculus f x⟫_ℂ := by rw [T.borelCalculus_restrict_id]
-      _ = ∫ z : spectrum ℂ T, f z ∂(T.diagMeasure x) := T.inner_borelCalculus_self f x
+    calc ⟪x, T x⟫_ℂ = ⟪x, T.borelCalculus T.spectrumId x⟫_ℂ := by rw [T.borelCalculus_spectrumId]
+      _ = ∫ z : spectrum ℂ T, T.spectrumId z ∂(T.diagMeasure x) :=
+        T.inner_borelCalculus_self T.spectrumId x
       _ = ∫ z : spectrum ℂ T, (z : ℂ) ∂(T.diagMeasure x) :=
-        integral_congr_ae (Eventually.of_forall fun z ↦ by
-          rw [TauCeti.BoundedBorelFunction.coe_ofContinuousMap]; rfl)
+        integral_congr_ae (Eventually.of_forall fun z ↦ T.spectrumId_apply z)
   rw [hint]
   exact (Complex.reCLM.integral_comp_comm
-    (continuous_subtype_val.integrable_of_hasCompactSupport
+    (continuous_subtypeVal.integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _))).symm
 
 private lemma diagMeasure_ae_mem_of_mem_range_proj (T : H →L[ℂ] H) (hT : IsSelfAdjoint T)
@@ -808,7 +811,7 @@ private lemma diagMeasure_ae_mem_of_mem_range_proj (T : H →L[ℂ] H) (hT : IsS
     ((T.realSpectralPVM hT).proj_apply_eq_self_iff_diag_compl_eq_zero hB x).mp
       (((T.realSpectralPVM hT).mem_range_proj_iff hB x).mp hx)
   have hκ : Measurable (fun z : spectrum ℂ T ↦ (z : ℂ).re) :=
-    Complex.continuous_re.measurable.comp measurable_subtype_coe
+    Complex.continuous_re.measurable.comp measurable_subtypeVal
   rw [realSpectralPVM_diag T hT x, Measure.map_apply hκ hB.compl] at hzero
   rw [ae_iff]; exact hzero
 
@@ -944,7 +947,7 @@ private lemma exists_orthonormal_in_infiniteDimensional_closed_subspace
     exact hV_inf (Module.Finite.equiv (Submodule.topEquiv (R := ℂ) (M := V)))
   let e : ℕ ↪ w := Infinite.natEmbedding w
   exact ⟨fun n ↦ (b (e n) : H), ⟨fun n ↦ by simpa [Submodule.norm_coe] using b.orthonormal.1 (e n),
-    fun {_ _} hmn ↦ b.orthonormal.2 (e.injective.ne hmn)⟩, fun n ↦ (b (e n)).2⟩
+    fun {_ _} hmn ↦ b.orthonormal.2 (e.injective.ne hmn)⟩, fun n ↦ (b (e n)).property⟩
 
 private lemma exists_seq_accPt_realSpectrum {T : H →L[ℂ] H} (hT : IsSelfAdjoint T) {lam r₀ : ℝ}
     (hr₀ : 0 < r₀) (hacc : AccPt (lam : ℂ) (𝓟 (spectrum ℂ T))) :
@@ -963,17 +966,19 @@ private lemma exists_seq_accPt_realSpectrum {T : H →L[ℂ] H} (hT : IsSelfAdjo
   let P := {x : ℝ // x ∈ realSpectrum T ∧ x ≠ lam ∧ |x - lam| < r₀ / 2}
   let step (n : ℕ) (p : P) :
       {x : ℝ // (x ∈ realSpectrum T ∧ x ≠ lam ∧ |x - lam| < r₀ / 2) ∧
-        |x - lam| < min (|p.1 - lam| / 2) (1 / ((n : ℝ) + 2))} := by
-    have hd : 0 < min (|p.1 - lam| / 2) (1 / ((n : ℝ) + 2)) :=
-      lt_min (half_pos (abs_pos.mpr (sub_ne_zero.mpr p.2.2.1))) (by positivity)
+        |x - lam| < min (|p.val - lam| / 2) (1 / ((n : ℝ) + 2))} := by
+    have hd : 0 < min (|p.val - lam| / 2) (1 / ((n : ℝ) + 2)) :=
+      lt_min (half_pos (abs_pos.mpr (sub_ne_zero.mpr p.property.2.1))) (by positivity)
     have hspec := Classical.choose_spec (hex _ hd)
     exact ⟨_, ⟨hspec.1, hspec.2.1, by
-      linarith [hspec.2.2.trans_le (min_le_left _ _), p.2.2.2, abs_nonneg (p.1 - lam)]⟩, hspec.2.2⟩
+      linarith [hspec.2.2.trans_le (min_le_left _ _), p.property.2.2, abs_nonneg (p.val -
+          lam)]⟩, hspec.2.2⟩
   let seq : ℕ → P :=
     Nat.rec (⟨_, Classical.choose_spec (hex (r₀ / 2) (half_pos hr₀))⟩)
-      fun n p ↦ ⟨(step n p).1, (step n p).2.1⟩
-  exact ⟨fun n ↦ (seq n).1, fun n ↦ ⟨(seq n).2.1, (seq n).2.2.1⟩, fun n ↦ (seq n).2.2.2,
-    fun n ↦ (step n (seq n)).2.2⟩
+      fun n p ↦ ⟨(step n p).val, (step n p).property.1⟩
+  exact ⟨fun n ↦ (seq n).val, fun n ↦ ⟨(seq n).property.1, (seq n).property.2.1⟩, fun n ↦
+      (seq n).property.2.2,
+    fun n ↦ (step n (seq n)).property.2⟩
 
 private lemma exists_orthonormal_mem_range_proj_tendsto_of_mem_realEssentialSpectrum
     {T : H →L[ℂ] H} (hT : IsSelfAdjoint T) {lam : ℝ}
@@ -1009,7 +1014,7 @@ private lemma exists_orthonormal_mem_range_proj_tendsto_of_mem_realEssentialSpec
     have hP_ne : ∀ n, (T.realSpectralPVM hT).proj (B n) (hB_meas n) ≠ 0 := fun n ↦ by
       rw [realSpectralPVM_proj T hT (B n) (hB_meas n)]
       refine T.spectralPVM_proj_ne_zero
-        (Metric.isOpen_ball.preimage (Complex.continuous_re.comp continuous_subtype_val))
+        (Metric.isOpen_ball.preimage (Complex.continuous_re.comp continuous_subtypeVal))
         ⟨⟨(s n : ℂ), (hs n).1⟩, ?_⟩
       change dist ((s n : ℂ).re) (s n) < |s n - lam| / 4
       rw [Complex.ofReal_re, dist_self]
@@ -1043,10 +1048,9 @@ private lemma exists_orthonormal_mem_range_proj_tendsto_of_mem_realEssentialSpec
     have hnorm_bound : ∀ n, ‖T (u n) - (lam : ℂ) • u n‖ ≤ (5 / 4 : ℝ) * |s n - lam| := fun n ↦ by
       refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
       let φ : TauCeti.BoundedBorelFunction (spectrum ℂ T) :=
-        TauCeti.BoundedBorelFunction.ofContinuousMap
-          ((ContinuousMap.id ℂ).restrict (spectrum ℂ T)) - algebraMap ℂ _ (lam : ℂ)
+        T.spectrumId - algebraMap ℂ _ (lam : ℂ)
       have hφ_calc : T.borelCalculus φ = T - (lam : ℂ) • ContinuousLinearMap.id ℂ H := by
-        rw [map_sub, T.borelCalculus_restrict_id, Algebra.algebraMap_eq_smul_one, map_smul,
+        rw [map_sub, T.borelCalculus_spectrumId, Algebra.algebraMap_eq_smul_one, map_smul,
           map_one, ContinuousLinearMap.one_def]
       have hnsq := T.norm_sq_borelCalculus_apply φ (u n); rw [hφ_calc] at hnsq
       rw [show T (u n) - (lam : ℂ) • u n = (T - (lam : ℂ) • ContinuousLinearMap.id ℂ H) (u n) by
@@ -1056,8 +1060,9 @@ private lemma exists_orthonormal_mem_range_proj_tendsto_of_mem_realEssentialSpec
           ‖φ z‖ ^ 2 ≤ ((5 / 4 : ℝ) * |s n - lam|) ^ 2 :=
         (diagMeasure_ae_mem_of_mem_range_proj T hT (hB_meas n) (hu_mem_B n)).mono fun z hz ↦ by
           have hφz : ‖φ z‖ = |(z : ℂ).re - lam| := by
-            rw [show φ z = (z : ℂ) - (lam : ℂ) by simp [φ], hT.mem_spectrum_eq_re z.2,
-              ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, Complex.ofReal_re]
+            rw [show φ z = (z : ℂ) - (lam : ℂ) by simp [φ, ContinuousLinearMap.spectrumId_apply],
+              hT.mem_spectrum_eq_re z.property, ← Complex.ofReal_sub, Complex.norm_real,
+              Real.norm_eq_abs, Complex.ofReal_re]
           rw [hφz]; rw [Metric.mem_ball, Real.dist_eq] at hz
           exact pow_le_pow_left₀ (abs_nonneg _) (by linarith [abs_sub_le (z : ℂ).re (s n) lam]) 2
       have hint : Integrable (fun z : spectrum ℂ T ↦ ‖φ z‖ ^ 2) (T.diagMeasure (u n)) :=
@@ -1144,11 +1149,11 @@ theorem finite_realSpectrum_inter_Iic_of_forall_lt {T : H →L[ℂ] H} (hT : IsS
     exact Metric.mem_ball.mp hx_ball
   choose r hr_pos hr_sub using hiso
   obtain ⟨s, hs⟩ := ((isCompact_realSpectrum T).inter_right isClosed_Iic).elim_finite_subcover
-    (fun μ : K ↦ Metric.ball μ.1 (r μ.1 μ.2)) (fun _ ↦ Metric.isOpen_ball)
+    (fun μ : K ↦ Metric.ball μ.val (r μ.val μ.property)) (fun _ ↦ Metric.isOpen_ball)
     (fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, Metric.mem_ball_self (hr_pos x hx)⟩)
   refine (s.image Subtype.val).finite_toSet.subset fun x hx ↦ ?_
   obtain ⟨μ, hμs, hxμ⟩ := Set.mem_iUnion₂.mp (hs hx)
-  rw [Set.mem_singleton_iff.mp (hr_sub μ.1 μ.2 ⟨hxμ, hx⟩)]
+  rw [Set.mem_singleton_iff.mp (hr_sub μ.val μ.property ⟨hxμ, hx⟩)]
   exact Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hμs)
 
 /-- For self-adjoint `T` on an infinite-dimensional complex Hilbert space and `a < essentialInf T`,
@@ -1181,7 +1186,8 @@ private lemma realSpectralPVM_proj_eq_finset {T : H →L[ℂ] H} (hT : IsSelfAdj
   rw [realSpectralPVM_proj T hT B hB, realSpectralPVM_proj T hT (F : Set ℝ) F.measurableSet]
   refine T.spectralPVM.proj_congr ?_ _ _
   ext z; simp only [mem_preimage, Finset.mem_coe]
-  exact hF (z : ℂ).re (by rw [mem_realSpectrum_iff, ← hT.mem_spectrum_eq_re z.2]; exact z.2)
+  exact hF (z : ℂ).re (by rw [mem_realSpectrum_iff, ← hT.mem_spectrum_eq_re z.property]; exact
+      z.property)
 
 private lemma range_proj_finset_eq_iSup_ker {T : H →L[ℂ] H} (hT : IsSelfAdjoint T) (F : Finset ℝ) :
     ((T.realSpectralPVM hT).proj (F : Set ℝ) F.measurableSet).range =

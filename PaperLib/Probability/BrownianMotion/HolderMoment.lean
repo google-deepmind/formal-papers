@@ -54,6 +54,11 @@ $\sum_{i} w_i |B_s^i - B_t^i|^r$ (`0 < r`) without requiring independence across
 * `ProbabilityTheory.exists_infinitePi_gluedWiener_holderMoment_witness`,
   `ProbabilityTheory.kolmogorovRatio_lt_half`,
   `ProbabilityTheory.not_summable_const_integral_abs_sub_cube`.
+
+## References
+
+* Hirofumi Osada, Ryosuke Tsuboi, *Dyson's model in infinite dimensions is irreducible*,
+  arXiv:2107.10775 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,14 +100,14 @@ variable {Ω : Type*}
 def dyadicHolderNorm (K : ℕ) (γ : ℝ) (W : ℝ≥0 → Ω → ℝ) (ω : Ω) : ℝ≥0∞ :=
   ⨆ m : ℕ, ENNReal.ofReal ((2 : ℝ) ^ (γ * (m : ℝ))) *
     ⨆ k : Fin (K * 2 ^ m),
-      edist (W ((k.1 : ℝ≥0) / 2 ^ m) ω) (W (((k.1 + 1 : ℕ) : ℝ≥0) / 2 ^ m) ω)
+      edist (W ((k.val : ℝ≥0) / 2 ^ m) ω) (W (((k.val + 1 : ℕ) : ℝ≥0) / 2 ^ m) ω)
 
 /-- Definitional unfolding of `dyadicHolderNorm`. -/
 theorem dyadicHolderNorm_def (K : ℕ) (γ : ℝ) (W : ℝ≥0 → Ω → ℝ) (ω : Ω) :
     dyadicHolderNorm K γ W ω =
       ⨆ m : ℕ, ENNReal.ofReal ((2 : ℝ) ^ (γ * (m : ℝ))) *
         ⨆ k : Fin (K * 2 ^ m),
-          edist (W ((k.1 : ℝ≥0) / 2 ^ m) ω) (W (((k.1 + 1 : ℕ) : ℝ≥0) / 2 ^ m) ω) := rfl
+          edist (W ((k.val : ℝ≥0) / 2 ^ m) ω) (W (((k.val + 1 : ℕ) : ℝ≥0) / 2 ^ m) ω) := rfl
 
 /-- On the trivial interval `K = 0`, `dyadicHolderNorm 0 γ W ω = 0`. -/
 @[simp, grind =]
@@ -199,7 +204,7 @@ private lemma lintegral_dyadic_term_le (hW : IsPreBrownianReal W P) (K : ℕ) (�
     {n : ℕ} (hn : 2 ≤ n) (m : ℕ) :
     ∫⁻ ω, (ENNReal.ofReal ((2 : ℝ) ^ (γ * (m : ℝ))) *
         ⨆ k : Fin (K * 2 ^ m),
-          edist (W ((k.1 : ℝ≥0) / 2 ^ m) ω) (W (((k.1 + 1 : ℕ) : ℝ≥0) / 2 ^ m) ω)) ^
+          edist (W ((k.val : ℝ≥0) / 2 ^ m) ω) (W (((k.val + 1 : ℕ) : ℝ≥0) / 2 ^ m) ω)) ^
           (2 * (n : ℝ)) ∂P ≤
       (K : ℝ≥0∞) * ((2 * n - 1).doubleFactorial : ℝ≥0∞) *
         (ENNReal.ofReal ((2 : ℝ) ^ (-(((n : ℝ) - 1) - 2 * (n : ℝ) * γ)))) ^ m := by
@@ -247,24 +252,24 @@ private lemma lintegral_dyadic_term_le (hW : IsPreBrownianReal W P) (K : ℕ) (�
   have hfun :
       (fun ω ↦ (ENNReal.ofReal ((2 : ℝ) ^ (γ * (m : ℝ))) *
           ⨆ k : Fin (K * 2 ^ m),
-            edist (W ((k.1 : ℝ≥0) / 2 ^ m) ω) (W (((k.1 + 1 : ℕ) : ℝ≥0) / 2 ^ m) ω)) ^
+            edist (W ((k.val : ℝ≥0) / 2 ^ m) ω) (W (((k.val + 1 : ℕ) : ℝ≥0) / 2 ^ m) ω)) ^
             (2 * (n : ℝ))) =
         fun ω ↦ ENNReal.ofReal ((2 : ℝ) ^ (2 * (n : ℝ) * γ * (m : ℝ))) *
           (⨆ k : Fin (K * 2 ^ m),
-            edist (W ((k.1 : ℝ≥0) / 2 ^ m) ω) (W (((k.1 + 1 : ℕ) : ℝ≥0) / 2 ^ m) ω)) ^
+            edist (W ((k.val : ℝ≥0) / 2 ^ m) ω) (W (((k.val + 1 : ℕ) : ℝ≥0) / 2 ^ m) ω)) ^
               (2 * (n : ℝ)) := by
     ext ω
     rw [ENNReal.mul_rpow_of_nonneg _ _ hp_pos.le, hpow_const]
   have hmeas_sup :
       AEMeasurable (fun ω ↦
         (⨆ k : Fin (K * 2 ^ m),
-          edist (W ((k.1 : ℝ≥0) / 2 ^ m) ω) (W (((k.1 + 1 : ℕ) : ℝ≥0) / 2 ^ m) ω)) ^
+          edist (W ((k.val : ℝ≥0) / 2 ^ m) ω) (W (((k.val + 1 : ℕ) : ℝ≥0) / 2 ^ m) ω)) ^
             (2 * (n : ℝ))) P :=
     (AEMeasurable.iSup fun _ ↦ aemeasurable_edist_preBrownian hW _ _).pow_const _
   rw [hfun, lintegral_const_mul'' _ hmeas_sup]
   calc ENNReal.ofReal ((2 : ℝ) ^ (2 * (n : ℝ) * γ * (m : ℝ))) *
         ∫⁻ ω, (⨆ k : Fin (K * 2 ^ m),
-          edist (W ((k.1 : ℝ≥0) / 2 ^ m) ω) (W (((k.1 + 1 : ℕ) : ℝ≥0) / 2 ^ m) ω)) ^
+          edist (W ((k.val : ℝ≥0) / 2 ^ m) ω) (W (((k.val + 1 : ℕ) : ℝ≥0) / 2 ^ m) ω)) ^
             (2 * (n : ℝ)) ∂P
       ≤ ENNReal.ofReal ((2 : ℝ) ^ (2 * (n : ℝ) * γ * (m : ℝ))) *
           ((K : ℝ≥0∞) * (((2 * n - 1).doubleFactorial : ℝ≥0) : ℝ≥0∞) *
@@ -303,7 +308,7 @@ theorem IsPreBrownianReal.lintegral_dyadicHolderNorm_rpow_two_mul_le
   let term : ℕ → Ω → ℝ≥0∞ := fun m ω ↦
     (ENNReal.ofReal ((2 : ℝ) ^ (γ * (m : ℝ))) *
       ⨆ k : Fin (K * 2 ^ m),
-        edist (W ((k.1 : ℝ≥0) / 2 ^ m) ω) (W (((k.1 + 1 : ℕ) : ℝ≥0) / 2 ^ m) ω)) ^ (2 * (n : ℝ))
+        edist (W ((k.val : ℝ≥0) / 2 ^ m) ω) (W (((k.val + 1 : ℕ) : ℝ≥0) / 2 ^ m) ω)) ^ (2 * (n : ℝ))
   have hpoint : ∀ ω, dyadicHolderNorm K γ W ω ^ (2 * (n : ℝ)) ≤ ∑' m : ℕ, term m ω := fun ω ↦ by
     rw [dyadicHolderNorm_def, ENNReal.iSup_rpow_of_pos hp_pos]
     exact iSup_le fun m ↦ le_tsum (f := fun j ↦ term j ω) m
@@ -359,10 +364,10 @@ theorem IsBrownianReal.ae_abs_sub_le_brownianHolderConst (hW : IsBrownianReal W 
           dyadicHolderNorm K γ W ω := by
       refine le_trans ?_ (le_iSup (fun m' : ℕ ↦ ENNReal.ofReal ((2 : ℝ) ^ (γ * (m' : ℝ))) *
         ⨆ k' : Fin (K * 2 ^ m'),
-          edist (W ((k'.1 : ℝ≥0) / 2 ^ m') ω) (W (((k'.1 + 1 : ℕ) : ℝ≥0) / 2 ^ m') ω)) m)
+          edist (W ((k'.val : ℝ≥0) / 2 ^ m') ω) (W (((k'.val + 1 : ℕ) : ℝ≥0) / 2 ^ m') ω)) m)
       gcongr
       exact le_iSup (fun k' : Fin (K * 2 ^ m) ↦
-        edist (W ((k'.1 : ℝ≥0) / 2 ^ m) ω) (W (((k'.1 + 1 : ℕ) : ℝ≥0) / 2 ^ m) ω)) ⟨k, hk⟩
+        edist (W ((k'.val : ℝ≥0) / 2 ^ m) ω) (W (((k'.val + 1 : ℕ) : ℝ≥0) / 2 ^ m) ω)) ⟨k, hk⟩
     have hpow_pos : 0 < (2 : ℝ) ^ (γ * (m : ℝ)) := Real.rpow_pos_of_pos zero_lt_two _
     have hmul_le :
         (2 : ℝ) ^ (γ * (m : ℝ)) *

@@ -6,7 +6,7 @@ import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 
 /-!
 # Peter Jones Explicit Carleson Interpolation on $H^\infty_b(B(0, 1))$
@@ -150,33 +150,33 @@ private lemma norm_jonesKernelTerm_le {a w : ℂ} {r : ℝ} (ha : ‖a‖ < 1) (
 /-- Tail Herglotz sum $\Phi_k(w) := \sum_{j : k \preceq j} \frac{1 + \bar{z}_j w}{1 - \bar{z}_j w}
 (1 - \|z_j\|)$ in Peter Jones's interpolation formula. -/
 noncomputable def jonesPhaseSum (z : ℕ → ℂ) (k : ℕ) (w : ℂ) : ℂ :=
-  ∑' j : {j : ℕ // jonesTailOrder z k j}, jonesKernelTerm (z j.1) w
+  ∑' j : {j : ℕ // jonesTailOrder z k j}, jonesKernelTerm (z j.val) w
 
 /-- Explicit formula for `Complex.jonesPhaseSum`. -/
 theorem jonesPhaseSum_def (z : ℕ → ℂ) (k : ℕ) (w : ℂ) :
     jonesPhaseSum z k w =
-      ∑' j : {j : ℕ // jonesTailOrder z k j}, jonesKernelTerm (z j.1) w := rfl
+      ∑' j : {j : ℕ // jonesTailOrder z k j}, jonesKernelTerm (z j.val) w := rfl
 
 private lemma summable_jonesKernelTerm_sub {z : ℕ → ℂ} (hz : IsBlaschkeSeq z)
     (k : ℕ) {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) :
-    Summable (fun j : {j : ℕ // jonesTailOrder z k j} ↦ jonesKernelTerm (z j.1) w) := by
+    Summable (fun j : {j : ℕ // jonesTailOrder z k j} ↦ jonesKernelTerm (z j.val) w) := by
   have hw_lt : ‖w‖ < 1 := mem_ball_zero_iff.mp hw
   refine Summable.of_norm_bounded (g := fun j : {j : ℕ // jonesTailOrder z k j} ↦
-      (2 / (1 - ‖w‖)) * (1 - ‖z j.1‖)) ?_ fun j ↦ ?_
+      (2 / (1 - ‖w‖)) * (1 - ‖z j.val‖)) ?_ fun j ↦ ?_
   · exact (hz.2.subtype _).mul_left (2 / (1 - ‖w‖))
-  · exact norm_jonesKernelTerm_le (mem_ball_zero_iff.mp (hz.1 j.1)) hw_lt le_rfl
+  · exact norm_jonesKernelTerm_le (mem_ball_zero_iff.mp (hz.1 j.val)) hw_lt le_rfl
 
 private lemma re_jonesPhaseSum {z : ℕ → ℂ} (hz : IsBlaschkeSeq z)
     (k : ℕ) {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) :
     (jonesPhaseSum z k w).re =
-      ∑' j : {j : ℕ // jonesTailOrder z k j}, (jonesKernelTerm (z j.1) w).re := by
+      ∑' j : {j : ℕ // jonesTailOrder z k j}, (jonesKernelTerm (z j.val) w).re := by
   rw [jonesPhaseSum_def]
   exact Complex.re_tsum (summable_jonesKernelTerm_sub hz k hw)
 
 private lemma differentiableOn_jonesPhaseSum {z : ℕ → ℂ} (hz : IsBlaschkeSeq z) (k : ℕ) :
     DifferentiableOn ℂ (jonesPhaseSum z k) (ball (0 : ℂ) 1) := by
   have hloc : HasSumLocallyUniformlyOn
-      (fun (j : {j : ℕ // jonesTailOrder z k j}) w ↦ jonesKernelTerm (z j.1) w)
+      (fun (j : {j : ℕ // jonesTailOrder z k j}) w ↦ jonesKernelTerm (z j.val) w)
       (jonesPhaseSum z k) (ball (0 : ℂ) 1) := by
     refine hasSumLocallyUniformlyOn_of_forall_compact isOpen_ball fun K hK_sub hK_comp ↦ ?_
     by_cases hKe : K = ∅
@@ -184,87 +184,87 @@ private lemma differentiableOn_jonesPhaseSum {z : ℕ → ℂ} (hz : IsBlaschkeS
       exact HasSumUniformlyOn.of_norm_le_summable (u := fun _ ↦ (0 : ℝ)) summable_zero
         (fun _ _ hx ↦ False.elim hx)
     · obtain ⟨w₀, hw₀, hmax⟩ :=
-        hK_comp.exists_isMaxOn (Set.nonempty_iff_ne_empty.mpr hKe) continuous_norm.continuousOn
+        hK_comp.exists_isMaxOn (Set.ne_empty_iff_nonempty.mp hKe) continuous_norm.continuousOn
       have hr1 : ‖w₀‖ < 1 := mem_ball_zero_iff.mp (hK_sub hw₀)
       refine HasSumUniformlyOn.of_norm_le_summable
         (u := fun j : {j : ℕ // jonesTailOrder z k j} ↦
-          (2 / (1 - ‖w₀‖)) * (1 - ‖z j.1‖)) ?_ ?_
+          (2 / (1 - ‖w₀‖)) * (1 - ‖z j.val‖)) ?_ ?_
       · exact (hz.2.subtype _).mul_left (2 / (1 - ‖w₀‖))
       · intro j w hwK
-        exact norm_jonesKernelTerm_le (mem_ball_zero_iff.mp (hz.1 j.1)) hr1 (hmax hwK)
+        exact norm_jonesKernelTerm_le (mem_ball_zero_iff.mp (hz.1 j.val)) hr1 (hmax hwK)
   rw [hasSumLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn] at hloc
   refine TendstoLocallyUniformlyOn.differentiableOn hloc
     (Eventually.of_forall fun s ↦ DifferentiableOn.fun_sum fun j _ ↦ ?_) isOpen_ball
   exact (((differentiableOn_const 1).add ((differentiableOn_const _).mul differentiableOn_id)).div
     ((differentiableOn_const 1).sub ((differentiableOn_const _).mul differentiableOn_id))
-    fun w hw ↦ TauCeti.one_sub_conj_mul_ne_zero_of_mem_ball hw (hz.1 j.1)).mul
+    fun w hw ↦ TauCeti.one_sub_conj_mul_ne_zero_of_mem_ball hw (hz.1 j.val)).mul
     (differentiableOn_const _)
 
 private lemma re_jonesPhaseSum_self_le {z : ℕ → ℂ} {δ : ℝ} (hδ : 0 < δ)
     (hz_ball : ∀ k, z k ∈ ball (0 : ℂ) 1) (hz_bl : IsBlaschkeSeq z)
     (hsep : ∀ k : ℕ,
-      (Multipliable fun j : {j : ℕ // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) ∧
-        δ ≤ ∏' j : {j : ℕ // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.1) (z k))
+      (Multipliable fun j : {j : ℕ // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) ∧
+        δ ≤ ∏' j : {j : ℕ // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.val) (z k))
     (k : ℕ) :
     (jonesPhaseSum z k (z k)).re ≤ 2 + 4 * Real.log (δ⁻¹) := by
   have hk_lt : ‖z k‖ < 1 := mem_ball_zero_iff.mp (hz_ball k)
   rw [re_jonesPhaseSum hz_bl k (hz_ball k)]
   have hsum_re : Summable (fun j : {j : ℕ // jonesTailOrder z k j} ↦
-      (jonesKernelTerm (z j.1) (z k)).re) :=
+      (jonesKernelTerm (z j.val) (z k)).re) :=
     ((hz_bl.2.subtype _).mul_left (2 / (1 - ‖z k‖))).of_nonneg_of_le
-      (fun j ↦ re_jonesKernelTerm_nonneg (mem_ball_zero_iff.mp (hz_ball j.1)) hk_lt)
+      (fun j ↦ re_jonesKernelTerm_nonneg (mem_ball_zero_iff.mp (hz_ball j.val)) hk_lt)
       (fun j ↦ (Complex.re_le_norm _).trans
-        (norm_jonesKernelTerm_le (mem_ball_zero_iff.mp (hz_ball j.1)) hk_lt le_rfl))
+        (norm_jonesKernelTerm_le (mem_ball_zero_iff.mp (hz_ball j.val)) hk_lt le_rfl))
   refine hsum_re.tsum_le_of_sum_le fun s ↦ ?_
   classical
-  have hterm_ne : ∀ j : {j : ℕ // jonesTailOrder z k j}, j.1 ≠ k →
-      (jonesKernelTerm (z j.1) (z k)).re ≤
-        4 * (-Real.log (TauCeti.pseudoHyperbolicExpr (z j.1) (z k))) := by
+  have hterm_ne : ∀ j : {j : ℕ // jonesTailOrder z k j}, j.val ≠ k →
+      (jonesKernelTerm (z j.val) (z k)).re ≤
+        4 * (-Real.log (TauCeti.pseudoHyperbolicExpr (z j.val) (z k))) := by
     intro j hne
-    have hj_lt : ‖z j.1‖ < 1 := mem_ball_zero_iff.mp (hz_ball j.1)
-    have hkj : ‖z k‖ ≤ ‖z j.1‖ := jonesTailOrder_norm_le j.2
+    have hj_lt : ‖z j.val‖ < 1 := mem_ball_zero_iff.mp (hz_ball j.val)
+    have hkj : ‖z k‖ ≤ ‖z j.val‖ := jonesTailOrder_norm_le j.property
     rw [re_jonesKernelTerm hj_lt hk_lt]
-    have h1 : 1 - ‖z j.1‖ ^ 2 * ‖z k‖ ^ 2 ≤ 2 * (1 - ‖z k‖ ^ 2) := by
-      have hsq : ‖z k‖ ^ 2 ≤ ‖z j.1‖ ^ 2 :=
+    have h1 : 1 - ‖z j.val‖ ^ 2 * ‖z k‖ ^ 2 ≤ 2 * (1 - ‖z k‖ ^ 2) := by
+      have hsq : ‖z k‖ ^ 2 ≤ ‖z j.val‖ ^ 2 :=
         (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mpr hkj
-      have hj1 : ‖z j.1‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _) hj_lt.le
+      have hj1 : ‖z j.val‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _) hj_lt.le
       nlinarith
-    have h2 : 1 - ‖z j.1‖ ≤ 1 - ‖z j.1‖ ^ 2 := by nlinarith [norm_nonneg (z j.1)]
+    have h2 : 1 - ‖z j.val‖ ≤ 1 - ‖z j.val‖ ^ 2 := by nlinarith [norm_nonneg (z j.val)]
     have hden_pos :=
       TauCeti.norm_one_sub_conj_mul_pos_of_norm_le_one_of_norm_lt_one hk_lt.le hj_lt
     have hnum_le :
-        ((1 - ‖z j.1‖ ^ 2 * ‖z k‖ ^ 2) / ‖1 - starRingEnd ℂ (z j.1) * z k‖ ^ 2) *
-          (1 - ‖z j.1‖) ≤ 2 * (1 - TauCeti.pseudoHyperbolicExpr (z j.1) (z k) ^ 2) := by
-      have hph_sq : 1 - TauCeti.pseudoHyperbolicExpr (z j.1) (z k) ^ 2 =
-          ((1 - ‖z j.1‖ ^ 2) * (1 - ‖z k‖ ^ 2)) /
-            ‖1 - starRingEnd ℂ (z j.1) * z k‖ ^ 2 := by
+        ((1 - ‖z j.val‖ ^ 2 * ‖z k‖ ^ 2) / ‖1 - starRingEnd ℂ (z j.val) * z k‖ ^ 2) *
+          (1 - ‖z j.val‖) ≤ 2 * (1 - TauCeti.pseudoHyperbolicExpr (z j.val) (z k) ^ 2) := by
+      have hph_sq : 1 - TauCeti.pseudoHyperbolicExpr (z j.val) (z k) ^ 2 =
+          ((1 - ‖z j.val‖ ^ 2) * (1 - ‖z k‖ ^ 2)) /
+            ‖1 - starRingEnd ℂ (z j.val) * z k‖ ^ 2 := by
         have hconj_eq :
-            ‖1 - starRingEnd ℂ (z k) * z j.1‖ = ‖1 - starRingEnd ℂ (z j.1) * z k‖ := by
-          rw [← Complex.norm_conj (1 - starRingEnd ℂ (z k) * z j.1)]
+            ‖1 - starRingEnd ℂ (z k) * z j.val‖ = ‖1 - starRingEnd ℂ (z j.val) * z k‖ := by
+          rw [← Complex.norm_conj (1 - starRingEnd ℂ (z k) * z j.val)]
           simp [mul_comm]
         rw [TauCeti.pseudoHyperbolicExpr_eq_norm_div_norm, hconj_eq, div_pow,
           one_sub_div (pow_ne_zero 2 hden_pos.ne')]
-        have hid := TauCeti.norm_sq_one_sub_conj_mul_sub_norm_sq_sub (z k) (z j.1)
-        rw [norm_sub_rev (z j.1) (z k), mul_comm (1 - ‖z j.1‖ ^ 2), hid]
+        have hid := TauCeti.norm_sq_one_sub_conj_mul_sub_norm_sq_sub (z k) (z j.val)
+        rw [norm_sub_rev (z j.val) (z k), mul_comm (1 - ‖z j.val‖ ^ 2), hid]
       rw [hph_sq, mul_div_assoc', div_mul_eq_mul_div,
         div_le_div_iff_of_pos_right (pow_pos hden_pos 2)]
       have h1k_pos : 0 ≤ 1 - ‖z k‖ ^ 2 := by nlinarith
-      have h1j_nonneg : 0 ≤ 1 - ‖z j.1‖ := sub_nonneg.mpr hj_lt.le
-      calc (1 - ‖z j.1‖ ^ 2 * ‖z k‖ ^ 2) * (1 - ‖z j.1‖)
-          ≤ (2 * (1 - ‖z k‖ ^ 2)) * (1 - ‖z j.1‖ ^ 2) :=
+      have h1j_nonneg : 0 ≤ 1 - ‖z j.val‖ := sub_nonneg.mpr hj_lt.le
+      calc (1 - ‖z j.val‖ ^ 2 * ‖z k‖ ^ 2) * (1 - ‖z j.val‖)
+          ≤ (2 * (1 - ‖z k‖ ^ 2)) * (1 - ‖z j.val‖ ^ 2) :=
             mul_le_mul h1 h2 h1j_nonneg (by linarith)
-        _ = 2 * ((1 - ‖z j.1‖ ^ 2) * (1 - ‖z k‖ ^ 2)) := by ring
-    have hr_pos : 0 < TauCeti.pseudoHyperbolicExpr (z j.1) (z k) := by
+        _ = 2 * ((1 - ‖z j.val‖ ^ 2) * (1 - ‖z k‖ ^ 2)) := by ring
+    have hr_pos : 0 < TauCeti.pseudoHyperbolicExpr (z j.val) (z k) := by
       rcases (hsep k) with ⟨hm, hge⟩
-      have hne0 : TauCeti.pseudoHyperbolicExpr (z j.1) (z k) ≠ 0 := fun h0 ↦ by
+      have hne0 : TauCeti.pseudoHyperbolicExpr (z j.val) (z k) ≠ 0 := fun h0 ↦ by
         have hzero :
-            (∏' i : {i : ℕ // i ≠ k}, TauCeti.pseudoHyperbolicExpr (z i.1) (z k)) = 0 :=
-          tprod_of_exists_eq_zero ⟨⟨j.1, hne⟩, h0⟩
+            (∏' i : {i : ℕ // i ≠ k}, TauCeti.pseudoHyperbolicExpr (z i.val) (z k)) = 0 :=
+          tprod_of_exists_eq_zero ⟨⟨j.val, hne⟩, h0⟩
         linarith
       exact lt_of_le_of_ne (TauCeti.pseudoHyperbolicExpr_nonneg _ _) hne0.symm
-    have hlog : 1 - TauCeti.pseudoHyperbolicExpr (z j.1) (z k) ^ 2 ≤
-        2 * (-Real.log (TauCeti.pseudoHyperbolicExpr (z j.1) (z k))) := by
-      have hsq_pos : 0 < TauCeti.pseudoHyperbolicExpr (z j.1) (z k) ^ 2 := pow_pos hr_pos 2
+    have hlog : 1 - TauCeti.pseudoHyperbolicExpr (z j.val) (z k) ^ 2 ≤
+        2 * (-Real.log (TauCeti.pseudoHyperbolicExpr (z j.val) (z k))) := by
+      have hsq_pos : 0 < TauCeti.pseudoHyperbolicExpr (z j.val) (z k) ^ 2 := pow_pos hr_pos 2
       have h1 := Real.log_le_sub_one_of_pos hsq_pos
       rw [Real.log_pow] at h1; push_cast at h1; linarith
     linarith
@@ -276,51 +276,51 @@ private lemma re_jonesPhaseSum_self_le {z : ℕ → ℂ} {δ : ℝ} (hδ : 0 < �
     rw [div_mul_eq_mul_div, div_le_iff₀ (pow_pos h1k 2)]
     have hnk : 0 ≤ ‖z k‖ := norm_nonneg _
     nlinarith [sq_nonneg (1 - ‖z k‖), sq_nonneg ‖z k‖]
-  let s_ne := s.filter (fun j : {j : ℕ // jonesTailOrder z k j} ↦ j.1 ≠ k)
-  let s_eq := s.filter (fun j : {j : ℕ // jonesTailOrder z k j} ↦ ¬ j.1 ≠ k)
+  let s_ne := s.filter (fun j : {j : ℕ // jonesTailOrder z k j} ↦ j.val ≠ k)
+  let s_eq := s.filter (fun j : {j : ℕ // jonesTailOrder z k j} ↦ ¬ j.val ≠ k)
   rw [← Finset.sum_filter_add_sum_filter_not s
-    (fun j : {j : ℕ // jonesTailOrder z k j} ↦ j.1 ≠ k)]
-  have hsum_eq : ∑ j ∈ s_eq, (jonesKernelTerm (z j.1) (z k)).re ≤ 2 := by
+    (fun j : {j : ℕ // jonesTailOrder z k j} ↦ j.val ≠ k)]
+  have hsum_eq : ∑ j ∈ s_eq, (jonesKernelTerm (z j.val) (z k)).re ≤ 2 := by
     have hsub : s_eq ⊆ {⟨k, jonesTailOrder_refl z k⟩} := by
       intro j hj; simp only [s_eq, Finset.mem_filter, not_not] at hj
       exact Finset.mem_singleton.mpr (Subtype.ext hj.2)
     refine (Finset.sum_le_sum_of_subset_of_nonneg hsub fun j _ _ ↦
-      re_jonesKernelTerm_nonneg (mem_ball_zero_iff.mp (hz_ball j.1)) hk_lt).trans ?_
+      re_jonesKernelTerm_nonneg (mem_ball_zero_iff.mp (hz_ball j.val)) hk_lt).trans ?_
     simpa using hterm_eq
-  have hsum_ne : ∑ j ∈ s_ne, (jonesKernelTerm (z j.1) (z k)).re ≤ 4 * Real.log (δ⁻¹) := by
-    have hle1 : ∑ j ∈ s_ne, (jonesKernelTerm (z j.1) (z k)).re ≤
-        4 * ∑ j ∈ s_ne, (-Real.log (TauCeti.pseudoHyperbolicExpr (z j.1) (z k))) := by
+  have hsum_ne : ∑ j ∈ s_ne, (jonesKernelTerm (z j.val) (z k)).re ≤ 4 * Real.log (δ⁻¹) := by
+    have hle1 : ∑ j ∈ s_ne, (jonesKernelTerm (z j.val) (z k)).re ≤
+        4 * ∑ j ∈ s_ne, (-Real.log (TauCeti.pseudoHyperbolicExpr (z j.val) (z k))) := by
       rw [Finset.mul_sum]
       exact Finset.sum_le_sum fun j hj ↦ hterm_ne j (Finset.mem_filter.mp hj).2
     let t : Finset {j : ℕ // j ≠ k} :=
       s_ne.attach.image fun j ↦
-        ⟨j.1.1, (Finset.mem_filter.mp (show j.1 ∈ s.filter _ from j.2)).2⟩
-    have hprod_ge : δ ≤ ∏ i ∈ t, TauCeti.pseudoHyperbolicExpr (z i.1) (z k) := by
+        ⟨j.val.val, (Finset.mem_filter.mp (show j.val ∈ s.filter _ from j.property)).2⟩
+    have hprod_ge : δ ≤ ∏ i ∈ t, TauCeti.pseudoHyperbolicExpr (z i.val) (z k) := by
       obtain ⟨hm, hge⟩ := hsep k
       refine hge.trans (le_of_tendsto hm.hasProd ?_)
       filter_upwards [Filter.eventually_ge_atTop t] with u htu
       exact Finset.prod_le_prod_of_subset_of_le_one₀ htu
         (fun i _ ↦ TauCeti.pseudoHyperbolicExpr_nonneg _ _)
         (fun i _ _ ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_norm_lt_one
-          (mem_ball_zero_iff.mp (hz_ball i.1)) hk_lt).le)
-    have hprod_pos : ∀ i ∈ t, 0 < TauCeti.pseudoHyperbolicExpr (z i.1) (z k) := fun i hi ↦ by
-      have hne0 : TauCeti.pseudoHyperbolicExpr (z i.1) (z k) ≠ 0 := fun h0 ↦ by
-        have hzero : ∏ j ∈ t, TauCeti.pseudoHyperbolicExpr (z j.1) (z k) = 0 :=
+          (mem_ball_zero_iff.mp (hz_ball i.val)) hk_lt).le)
+    have hprod_pos : ∀ i ∈ t, 0 < TauCeti.pseudoHyperbolicExpr (z i.val) (z k) := fun i hi ↦ by
+      have hne0 : TauCeti.pseudoHyperbolicExpr (z i.val) (z k) ≠ 0 := fun h0 ↦ by
+        have hzero : ∏ j ∈ t, TauCeti.pseudoHyperbolicExpr (z j.val) (z k) = 0 :=
           Finset.prod_eq_zero hi h0
         linarith
       exact lt_of_le_of_ne (TauCeti.pseudoHyperbolicExpr_nonneg _ _) hne0.symm
-    have hsum_eq_t : ∑ j ∈ s_ne, (-Real.log (TauCeti.pseudoHyperbolicExpr (z j.1) (z k))) =
-        -Real.log (∏ i ∈ t, TauCeti.pseudoHyperbolicExpr (z i.1) (z k)) := by
+    have hsum_eq_t : ∑ j ∈ s_ne, (-Real.log (TauCeti.pseudoHyperbolicExpr (z j.val) (z k))) =
+        -Real.log (∏ i ∈ t, TauCeti.pseudoHyperbolicExpr (z i.val) (z k)) := by
       rw [Real.log_prod (fun i hi ↦ (hprod_pos i hi).ne'), ← Finset.sum_neg_distrib]
       have hinj : Set.InjOn (fun j : {x // x ∈ s_ne} ↦
-          (⟨j.1.1, (Finset.mem_filter.mp (show j.1 ∈ s.filter _ from j.2)).2⟩ :
+          (⟨j.val.val, (Finset.mem_filter.mp (show j.val ∈ s.filter _ from j.property)).2⟩ :
             {j : ℕ // j ≠ k})) s_ne.attach := by
         intro a _ b _ hab
-        exact Subtype.ext (Subtype.ext (congrArg (fun p : {j : ℕ // j ≠ k} ↦ p.1) hab))
+        exact Subtype.ext (Subtype.ext (congrArg (fun p : {j : ℕ // j ≠ k} ↦ p.val) hab))
       rw [Finset.sum_image (fun a ha b hb hab ↦ hinj ha hb hab)]
       exact (Finset.sum_attach s_ne
-        (fun j ↦ -Real.log (TauCeti.pseudoHyperbolicExpr (z j.1) (z k)))).symm
-    have hlog_le : -Real.log (∏ i ∈ t, TauCeti.pseudoHyperbolicExpr (z i.1) (z k)) ≤
+        (fun j ↦ -Real.log (TauCeti.pseudoHyperbolicExpr (z j.val) (z k)))).symm
+    have hlog_le : -Real.log (∏ i ∈ t, TauCeti.pseudoHyperbolicExpr (z i.val) (z k)) ≤
         Real.log (δ⁻¹) := by
       rw [Real.log_inv]; linarith [Real.log_le_log hδ hprod_ge]
     linarith
@@ -335,38 +335,38 @@ private lemma real_mul_exp_neg_le_one_sub_exp_neg (x : ℝ) :
 
 private lemma finset_sum_jones_telescope {z : ℕ → ℂ} {c : ℕ → ℝ}
     (hc0 : ∀ k, 0 ≤ c k) (hcsum : Summable c) (s : Finset ℕ) :
-    ∑ k ∈ s, c k * Real.exp (-(∑' j : {j : ℕ // jonesTailOrder z k j}, c j.1)) ≤ 1 := by
+    ∑ k ∈ s, c k * Real.exp (-(∑' j : {j : ℕ // jonesTailOrder z k j}, c j.val)) ≤ 1 := by
   classical
-  let S : ℕ → ℝ := fun k ↦ ∑' j : {j : ℕ // jonesTailOrder z k j}, c j.1
+  let S : ℕ → ℝ := fun k ↦ ∑' j : {j : ℕ // jonesTailOrder z k j}, c j.val
   change ∑ k ∈ s, c k * Real.exp (-S k) ≤ 1
   have hS_step : ∀ a b : ℕ, jonesTailOrder z a b → a ≠ b → c a + S b ≤ S a := by
     intro a b hab hne
-    have hsum_a : Summable (fun j : {j : ℕ // jonesTailOrder z a j} ↦ c j.1) := hcsum.subtype _
-    have hsum_b : Summable (fun j : {j : ℕ // jonesTailOrder z b j} ↦ c j.1) := hcsum.subtype _
+    have hsum_a : Summable (fun j : {j : ℕ // jonesTailOrder z a j} ↦ c j.val) := hcsum.subtype _
+    have hsum_b : Summable (fun j : {j : ℕ // jonesTailOrder z b j} ↦ c j.val) := hcsum.subtype _
     have h_ind : ∀ u : Finset {j : ℕ // jonesTailOrder z b j},
-        c a + ∑ j ∈ u, c j.1 ≤ S a := by
+        c a + ∑ j ∈ u, c j.val ≤ S a := by
       intro u
       let u' : Finset {j : ℕ // jonesTailOrder z a j} :=
-        u.image fun j ↦ ⟨j.1, jonesTailOrder_trans hab j.2⟩
+        u.image fun j ↦ ⟨j.val, jonesTailOrder_trans hab j.property⟩
       have ha_not :
           (⟨a, jonesTailOrder_refl z a⟩ : {j : ℕ // jonesTailOrder z a j}) ∉ u' := by
         simp only [u', Finset.mem_image, Subtype.mk.injEq, not_exists, not_and]
         intro j _ hja
-        exact hne (jonesTailOrder_antisymm hab (hja ▸ j.2))
+        exact hne (jonesTailOrder_antisymm hab (hja ▸ j.property))
       have hinj : Set.InjOn (fun j : {j : ℕ // jonesTailOrder z b j} ↦
-          (⟨j.1, jonesTailOrder_trans hab j.2⟩ : {j : ℕ // jonesTailOrder z a j})) u :=
+          (⟨j.val, jonesTailOrder_trans hab j.property⟩ : {j : ℕ // jonesTailOrder z a j})) u :=
         fun _ _ _ _ hxy ↦
-          Subtype.ext (congrArg (fun p : {j : ℕ // jonesTailOrder z a j} ↦ p.1) hxy)
-      have heq : ∑ j ∈ u', c j.1 = ∑ j ∈ u, c j.1 :=
+          Subtype.ext (congrArg (fun p : {j : ℕ // jonesTailOrder z a j} ↦ p.val) hxy)
+      have heq : ∑ j ∈ u', c j.val = ∑ j ∈ u, c j.val :=
         Finset.sum_image fun x hx y hy hxy ↦ hinj hx hy hxy
-      calc c a + ∑ j ∈ u, c j.1
-          = ∑ j ∈ insert ⟨a, jonesTailOrder_refl z a⟩ u', c j.1 := by
+      calc c a + ∑ j ∈ u, c j.val
+          = ∑ j ∈ insert ⟨a, jonesTailOrder_refl z a⟩ u', c j.val := by
             rw [Finset.sum_insert ha_not, heq]
-        _ ≤ S a := hsum_a.sum_le_tsum _ fun j _ ↦ hc0 j.1
+        _ ≤ S a := hsum_a.sum_le_tsum _ fun j _ ↦ hc0 j.val
     exact le_of_tendsto (tendsto_const_nhds.add hsum_b.hasSum) (Eventually.of_forall h_ind)
   have hS_self : ∀ a : ℕ, c a ≤ S a := fun a ↦ by
     have h1 := (hcsum.subtype (fun j ↦ jonesTailOrder z a j)).sum_le_tsum
-      ({⟨a, jonesTailOrder_refl z a⟩} : Finset _) (fun j _ ↦ hc0 j.1)
+      ({⟨a, jonesTailOrder_refl z a⟩} : Finset _) (fun j _ ↦ hc0 j.val)
     simpa [S] using h1
   have hstrong : ∀ n : ℕ, ∀ t : Finset ℕ, t.card = n →
       (t = ∅ ∨ ∃ m ∈ t, (∀ k ∈ t, jonesTailOrder z m k) ∧
@@ -436,78 +436,78 @@ private lemma finset_sum_jones_telescope {z : ℕ → ℂ} {c : ℕ → ℝ}
 /-- Punctured Blaschke product $B_k(w) := \prod_{j \ne k} b_{z_j}^{\mathrm{norm}}(w)$ omitting
 the $k$-th factor. -/
 noncomputable def puncturedBlaschkeMap (z : ℕ → ℂ) (k : ℕ) (w : ℂ) : ℂ :=
-  blaschkeSeqMap (1 : Circle) (fun j : {j : ℕ // j ≠ k} ↦ z j.1) w
+  blaschkeSeqMap (1 : Circle) (fun j : {j : ℕ // j ≠ k} ↦ z j.val) w
 
 /-- Explicit formula for `Complex.puncturedBlaschkeMap`. -/
 theorem puncturedBlaschkeMap_def (z : ℕ → ℂ) (k : ℕ) (w : ℂ) :
     puncturedBlaschkeMap z k w =
-      blaschkeSeqMap (1 : Circle) (fun j : {j : ℕ // j ≠ k} ↦ z j.1) w := rfl
+      blaschkeSeqMap (1 : Circle) (fun j : {j : ℕ // j ≠ k} ↦ z j.val) w := rfl
 
 private lemma isBlaschkeSeq_punctured {z : ℕ → ℂ} (hz : IsBlaschkeSeq z) (k : ℕ) :
-    IsBlaschkeSeq (fun j : {j : ℕ // j ≠ k} ↦ z j.1) :=
-  ⟨fun j ↦ hz.1 j.1, hz.2.subtype _⟩
+    IsBlaschkeSeq (fun j : {j : ℕ // j ≠ k} ↦ z j.val) :=
+  ⟨fun j ↦ hz.1 j.val, hz.2.subtype _⟩
 
 private lemma norm_puncturedBlaschkeMap_self {z : ℕ → ℂ} (hz : IsBlaschkeSeq z) (k : ℕ)
     (hm : Multipliable fun j : {j : ℕ // j ≠ k} ↦
-      TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) :
+      TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) :
     ‖puncturedBlaschkeMap z k (z k)‖ =
-      ∏' j : {j : ℕ // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.1) (z k) := by
+      ∏' j : {j : ℕ // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.val) (z k) := by
   rw [puncturedBlaschkeMap_def, blaschkeSeqMap_def, norm_mul, Circle.norm_coe, one_mul]
   have hbm : Multipliable
-      (fun j : {j : ℕ // j ≠ k} ↦ normalizedBlaschkeFactor (z j.1) (z k)) := by
+      (fun j : {j : ℕ // j ≠ k} ↦ normalizedBlaschkeFactor (z j.val) (z k)) := by
     have hbl := isBlaschkeSeq_punctured hz k
     have hsum : Summable (fun j : {j : ℕ // j ≠ k} ↦
-        ‖normalizedBlaschkeFactor (z j.1) (z k) - 1‖) := by
+        ‖normalizedBlaschkeFactor (z j.val) (z k) - 1‖) := by
       refine (hbl.2.mul_left ((1 + ‖z k‖) / (1 - ‖z k‖))).of_norm_bounded_eventually ?_
       filter_upwards [hbl.2.tendsto_cofinite_zero.eventually
         (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2))] with j hj
-      have hj0 : z j.1 ≠ 0 := fun h0 ↦ by rw [h0, norm_zero, sub_zero] at hj; linarith
+      have hj0 : z j.val ≠ 0 := fun h0 ↦ by rw [h0, norm_zero, sub_zero] at hj; linarith
       rw [Real.norm_of_nonneg (norm_nonneg _)]
       have hzk_lt := mem_ball_zero_iff.mp (hz.1 k)
-      have hzj_lt := mem_ball_zero_iff.mp (hz.1 j.1)
+      have hzj_lt := mem_ball_zero_iff.mp (hz.1 j.val)
       have hden_pos :=
         TauCeti.norm_one_sub_conj_mul_pos_of_norm_le_one_of_norm_lt_one hzk_lt.le hzj_lt
-      have hden_ge : 1 - ‖z k‖ ≤ ‖1 - starRingEnd ℂ (z j.1) * z k‖ := by
+      have hden_ge : 1 - ‖z k‖ ≤ ‖1 - starRingEnd ℂ (z j.val) * z k‖ := by
         have htri :=
-          norm_sub_le (1 - starRingEnd ℂ (z j.1) * z k) (-(starRingEnd ℂ (z j.1) * z k))
-        rw [show (1 - starRingEnd ℂ (z j.1) * z k) - (-(starRingEnd ℂ (z j.1) * z k)) = 1
+          norm_sub_le (1 - starRingEnd ℂ (z j.val) * z k) (-(starRingEnd ℂ (z j.val) * z k))
+        rw [show (1 - starRingEnd ℂ (z j.val) * z k) - (-(starRingEnd ℂ (z j.val) * z k)) = 1
               by ring, norm_one, norm_neg, norm_mul, norm_conj] at htri
         linarith [mul_le_mul hzj_lt.le le_rfl (norm_nonneg (z k)) zero_le_one]
-      have hjpos : 0 < ‖z j.1‖ := norm_pos_iff.mpr hj0
-      have hunit : ‖starRingEnd ℂ (z j.1) / (‖z j.1‖ : ℂ)‖ = 1 := by
+      have hjpos : 0 < ‖z j.val‖ := norm_pos_iff.mpr hj0
+      have hunit : ‖starRingEnd ℂ (z j.val) / (‖z j.val‖ : ℂ)‖ = 1 := by
         rw [norm_div, norm_conj, Complex.norm_of_nonneg hjpos.le, div_self hjpos.ne']
       have hnum_le :
-          ‖1 + (starRingEnd ℂ (z j.1) / (‖z j.1‖ : ℂ)) * z k‖ ≤ 1 + ‖z k‖ :=
+          ‖1 + (starRingEnd ℂ (z j.val) / (‖z j.val‖ : ℂ)) * z k‖ ≤ 1 + ‖z k‖ :=
         (norm_add_le 1 _).trans (by rw [norm_one, norm_mul, hunit, one_mul])
       rw [norm_sub_rev, one_sub_normalizedBlaschkeFactor hj0 (norm_ne_zero_iff.mp hden_pos.ne'),
         norm_div, norm_mul, Complex.norm_of_nonneg (sub_nonneg.mpr hzj_lt.le),
         div_le_iff₀ hden_pos]
-      calc (1 - ‖z j.1‖) * ‖1 + (starRingEnd ℂ (z j.1) / (‖z j.1‖ : ℂ)) * z k‖
-          ≤ (1 - ‖z j.1‖) * (1 + ‖z k‖) :=
+      calc (1 - ‖z j.val‖) * ‖1 + (starRingEnd ℂ (z j.val) / (‖z j.val‖ : ℂ)) * z k‖
+          ≤ (1 - ‖z j.val‖) * (1 + ‖z k‖) :=
             mul_le_mul_of_nonneg_left hnum_le (sub_nonneg.mpr hzj_lt.le)
-        _ = (((1 + ‖z k‖) / (1 - ‖z k‖)) * (1 - ‖z j.1‖)) * (1 - ‖z k‖) := by
+        _ = (((1 + ‖z k‖) / (1 - ‖z k‖)) * (1 - ‖z j.val‖)) * (1 - ‖z k‖) := by
             field_simp [(sub_pos.mpr hzk_lt).ne']
-        _ ≤ (((1 + ‖z k‖) / (1 - ‖z k‖)) * (1 - ‖z j.1‖)) *
-              ‖1 - starRingEnd ℂ (z j.1) * z k‖ :=
+        _ ≤ (((1 + ‖z k‖) / (1 - ‖z k‖)) * (1 - ‖z j.val‖)) *
+              ‖1 - starRingEnd ℂ (z j.val) * z k‖ :=
             mul_le_mul_of_nonneg_left hden_ge
               (mul_nonneg (div_nonneg (by positivity) (sub_nonneg.mpr hzk_lt.le))
                 (sub_nonneg.mpr hzj_lt.le))
     simpa using multipliable_one_add_of_summable hsum
-  have h1 : HasProd (fun j : {j : ℕ // j ≠ k} ↦ ‖normalizedBlaschkeFactor (z j.1) (z k)‖)
-      ‖∏' j : {j : ℕ // j ≠ k}, normalizedBlaschkeFactor (z j.1) (z k)‖ := by
+  have h1 : HasProd (fun j : {j : ℕ // j ≠ k} ↦ ‖normalizedBlaschkeFactor (z j.val) (z k)‖)
+      ‖∏' j : {j : ℕ // j ≠ k}, normalizedBlaschkeFactor (z j.val) (z k)‖ := by
     have ht := continuous_norm.continuousAt.tendsto.comp hbm.hasProd
     simpa only [HasProd, Function.comp_def, norm_prod] using ht
-  have h2 : HasProd (fun j : {j : ℕ // j ≠ k} ↦ ‖normalizedBlaschkeFactor (z j.1) (z k)‖)
-      (∏' j : {j : ℕ // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) := by
-    have heq : (fun j : {j : ℕ // j ≠ k} ↦ ‖normalizedBlaschkeFactor (z j.1) (z k)‖) =
-        fun j ↦ TauCeti.pseudoHyperbolicExpr (z j.1) (z k) := funext fun j ↦ by
+  have h2 : HasProd (fun j : {j : ℕ // j ≠ k} ↦ ‖normalizedBlaschkeFactor (z j.val) (z k)‖)
+      (∏' j : {j : ℕ // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) := by
+    have heq : (fun j : {j : ℕ // j ≠ k} ↦ ‖normalizedBlaschkeFactor (z j.val) (z k)‖) =
+        fun j ↦ TauCeti.pseudoHyperbolicExpr (z j.val) (z k) := funext fun j ↦ by
       rw [norm_normalizedBlaschkeFactor_eq_pseudoHyperbolicExpr,
         TauCeti.pseudoHyperbolicExpr_eq_norm_div_norm,
         TauCeti.pseudoHyperbolicExpr_eq_norm_div_norm, norm_sub_rev]
       congr 1
-      calc ‖1 - starRingEnd ℂ (z j.1) * z k‖
-          = ‖starRingEnd ℂ (1 - starRingEnd ℂ (z j.1) * z k)‖ := (Complex.norm_conj _).symm
-        _ = ‖1 - starRingEnd ℂ (z k) * z j.1‖ := by
+      calc ‖1 - starRingEnd ℂ (z j.val) * z k‖
+          = ‖starRingEnd ℂ (1 - starRingEnd ℂ (z j.val) * z k)‖ := (Complex.norm_conj _).symm
+        _ = ‖1 - starRingEnd ℂ (z k) * z j.val‖ := by
             simp only [map_sub, map_one, map_mul, RingHomCompTriple.comp_apply,
               RingHom.id_apply, mul_comm]
     simpa only [heq] using hm.hasProd
@@ -543,11 +543,11 @@ theorem exists_hInfty_apply_eq_of_isUniformlySeparatedSeq {z w : ℕ → ℂ} {�
     (hδ : 0 < δ) (hM : 0 ≤ M)
     (hz_ball : ∀ k, z k ∈ ball (0 : ℂ) 1)
     (hsep : ∀ k : ℕ,
-      (Multipliable fun j : {j : ℕ // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) ∧
-        δ ≤ ∏' j : {j : ℕ // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.1) (z k))
+      (Multipliable fun j : {j : ℕ // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) ∧
+        δ ≤ ∏' j : {j : ℕ // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.val) (z k))
     (hw : ∀ k, ‖w k‖ ≤ M) :
     ∃ h : HInftyBanachAlg (ball (0 : ℂ) 1),
-      (∀ k, h.1 ⟨z k, hz_ball k⟩ = w k) ∧ ‖h‖ ≤ (2 * Real.exp 2 / δ ^ 5) * M := by
+      (∀ k, h.val ⟨z k, hz_ball k⟩ = w k) ∧ ‖h‖ ≤ (2 * Real.exp 2 / δ ^ 5) * M := by
   have husep : IsUniformlySeparatedSeq z := ⟨hz_ball, δ, hδ, hsep⟩
   have hz_bl : IsBlaschkeSeq z := husep.isBlaschkeSeq
   have hB_self_ge : ∀ k, δ ≤ ‖puncturedBlaschkeMap z k (z k)‖ := fun k ↦ by
@@ -607,7 +607,7 @@ theorem exists_hInfty_apply_eq_of_isUniformlySeparatedSeq {z w : ℕ → ℂ} {�
       linarith [mul_le_mul hk_lt.le hζ_le (norm_nonneg ζ) zero_le_one]
     have hre_nn : 0 ≤ (jonesPhaseSum z k ζ).re := by
       rw [re_jonesPhaseSum hz_bl k hζ_ball]
-      exact tsum_nonneg fun j ↦ re_jonesKernelTerm_nonneg (mem_ball_zero_iff.mp (hz_ball j.1))
+      exact tsum_nonneg fun j ↦ re_jonesKernelTerm_nonneg (mem_ball_zero_iff.mp (hz_ball j.val))
         (hζ_le.trans_lt hr1)
     have hexp_le1 : Real.exp (-(jonesPhaseSum z k ζ).re) ≤ 1 :=
       Real.exp_le_one_iff.mpr (neg_nonpos.mpr hre_nn)
@@ -641,7 +641,7 @@ theorem exists_hInfty_apply_eq_of_isUniformlySeparatedSeq {z w : ℕ → ℂ} {�
       exact HasSumUniformlyOn.of_norm_le_summable (u := fun _ ↦ (0 : ℝ)) summable_zero
         (fun _ _ hx ↦ False.elim hx)
     · obtain ⟨w₀, hw₀, hmax⟩ :=
-        hK_comp.exists_isMaxOn (Set.nonempty_iff_ne_empty.mpr hKe) continuous_norm.continuousOn
+        hK_comp.exists_isMaxOn (Set.ne_empty_iff_nonempty.mp hKe) continuous_norm.continuousOn
       have hr1 : ‖w₀‖ < 1 := mem_ball_zero_iff.mp (hK_sub hw₀)
       refine HasSumUniformlyOn.of_norm_le_summable
         (u := fun k ↦ (4 * M * Real.exp 2 / (δ ^ 5 * (1 - ‖w₀‖) ^ 2)) * (1 - ‖z k‖))
@@ -679,7 +679,7 @@ theorem exists_hInfty_apply_eq_of_isUniformlySeparatedSeq {z w : ℕ → ℂ} {�
     have htel := finset_sum_jones_telescope (z := z) hc0 hcsum s
     have hstep : ∑ k ∈ s, ‖jonesInterpTerm z w k ζ‖ ≤
         (2 * M * Real.exp 2 / δ ^ 5) *
-          ∑ k ∈ s, c k * Real.exp (-(∑' j : {j : ℕ // jonesTailOrder z k j}, c j.1)) := by
+          ∑ k ∈ s, c k * Real.exp (-(∑' j : {j : ℕ // jonesTailOrder z k j}, c j.val)) := by
       rw [Finset.mul_sum]
       refine Finset.sum_le_sum fun k _ ↦ ?_
       refine (hterm_norm k ζ hζ).trans ?_
@@ -706,26 +706,26 @@ theorem exists_hInfty_apply_eq_of_isUniformlySeparatedSeq {z w : ℕ → ℂ} {�
           _ = 2 * (1 - ‖z k‖ ^ 2 * ‖ζ‖ ^ 2) * (1 - ‖z k‖) := by ring
       have hfactor : (M * Real.exp 2 / δ ^ 5) *
           (((1 - ‖z k‖ ^ 2) ^ 2 / ‖1 - starRingEnd ℂ (z k) * ζ‖ ^ 2) *
-            Real.exp (-(∑' j : {j : ℕ // jonesTailOrder z k j}, c j.1))) ≤
+            Real.exp (-(∑' j : {j : ℕ // jonesTailOrder z k j}, c j.val))) ≤
           (M * Real.exp 2 / δ ^ 5) *
-            ((2 * c k) * Real.exp (-(∑' j : {j : ℕ // jonesTailOrder z k j}, c j.1))) :=
+            ((2 * c k) * Real.exp (-(∑' j : {j : ℕ // jonesTailOrder z k j}, c j.val))) :=
         mul_le_mul_of_nonneg_left
           (mul_le_mul_of_nonneg_right ha_le (Real.exp_pos _).le) (by positivity)
       linarith [show (M * Real.exp 2 / δ ^ 5) *
-          ((2 * c k) * Real.exp (-(∑' j : {j : ℕ // jonesTailOrder z k j}, c j.1))) =
+          ((2 * c k) * Real.exp (-(∑' j : {j : ℕ // jonesTailOrder z k j}, c j.val))) =
           (2 * M * Real.exp 2 / δ ^ 5) *
-            (c k * Real.exp (-(∑' j : {j : ℕ // jonesTailOrder z k j}, c j.1))) by ring]
+            (c k * Real.exp (-(∑' j : {j : ℕ // jonesTailOrder z k j}, c j.val))) by ring]
     calc ∑ k ∈ s, ‖jonesInterpTerm z w k ζ‖
         ≤ (2 * M * Real.exp 2 / δ ^ 5) *
             ∑ k ∈ s, c k *
-              Real.exp (-(∑' j : {j : ℕ // jonesTailOrder z k j}, c j.1)) := hstep
+              Real.exp (-(∑' j : {j : ℕ // jonesTailOrder z k j}, c j.val)) := hstep
       _ ≤ (2 * M * Real.exp 2 / δ ^ 5) * 1 :=
           mul_le_mul_of_nonneg_left htel (by positivity)
       _ = (2 * Real.exp 2 / δ ^ 5) * M := by ring
   have hhol : IsBoundedHolomorphicOn (ball (0 : ℂ) 1) (jonesInterpMap z w) :=
     ⟨hdiff, (2 * Real.exp 2 / δ ^ 5) * M, by positivity, hnorm_bound⟩
   refine ⟨toHInftyBanachAlg hhol, fun m ↦ ?_,
-    (BoundedContinuousFunction.norm_le (by positivity)).mpr fun ζ ↦ hnorm_bound ζ.1 ζ.2⟩
+    (BoundedContinuousFunction.norm_le (by positivity)).mpr fun ζ ↦ hnorm_bound ζ.val ζ.property⟩
   rw [coe_toHInftyBanachAlg_apply hhol, jonesInterpMap_def]
   have hzero : ∀ k : ℕ, k ≠ m → jonesInterpTerm z w k (z m) = 0 := by
     intro k hkm
@@ -744,17 +744,6 @@ theorem exists_hInfty_apply_eq_of_isUniformlySeparatedSeq {z w : ℕ → ℂ} {�
     have hm_lt := mem_ball_zero_iff.mp (hz_ball m)
     exact Complex.ofReal_ne_zero.mpr (by nlinarith [norm_nonneg (z m)])
   rw [hden_eq, div_self h1m_ne, one_pow, mul_one]
-
-private lemma pseudoHyperbolicExpr_comm (a b : ℂ) :
-    TauCeti.pseudoHyperbolicExpr a b = TauCeti.pseudoHyperbolicExpr b a := by
-  rw [TauCeti.pseudoHyperbolicExpr_eq_norm_div_norm,
-    TauCeti.pseudoHyperbolicExpr_eq_norm_div_norm, norm_sub_rev]
-  congr 1
-  calc ‖1 - starRingEnd ℂ b * a‖
-      = ‖starRingEnd ℂ (1 - starRingEnd ℂ b * a)‖ := (Complex.norm_conj _).symm
-    _ = ‖1 - starRingEnd ℂ a * b‖ := by
-        simp only [map_sub, map_one, map_mul, RingHomCompTriple.comp_apply,
-          RingHom.id_apply, mul_comm]
 
 private lemma fin_jones_telescope {n : ℕ} (z : Fin n → ℂ) {c : Fin n → ℝ}
     (ord : Fin n → Fin n → Prop) [DecidableRel ord]
@@ -874,13 +863,13 @@ theorem exists_hInfty_apply_eq_of_finset_separated {F : Finset ℂ} {w : ℂ →
     (hsep : ∀ a ∈ F, δ ≤ ∏ b ∈ F.erase a, TauCeti.pseudoHyperbolicExpr b a)
     (hw : ∀ a ∈ F, ‖w a‖ ≤ M) :
     ∃ h : HInftyBanachAlg (ball (0 : ℂ) 1),
-      (∀ a (ha : a ∈ F), h.1 ⟨a, hF ha⟩ = w a) ∧
+      (∀ a (ha : a ∈ F), h.val ⟨a, hF ha⟩ = w a) ∧
         ‖h‖ ≤ (2 * Real.exp 2 / δ ^ 5) * M := by
   classical
   let n : ℕ := F.card
   let e : Fin n ≃ {a : ℂ // a ∈ F} := F.equivFin.symm
-  let z : Fin n → ℂ := fun k ↦ (e k).1
-  have hz_mem : ∀ k, z k ∈ F := fun k ↦ (e k).2
+  let z : Fin n → ℂ := fun k ↦ (e k).val
+  have hz_mem : ∀ k, z k ∈ F := fun k ↦ (e k).property
   have hz_ball : ∀ k, z k ∈ ball (0 : ℂ) 1 := fun k ↦ hF (hz_mem k)
   have hz_inj : Function.Injective z := fun i j hij ↦ e.injective (Subtype.ext hij)
   let ord : Fin n → Fin n → Prop :=
@@ -913,7 +902,7 @@ theorem exists_hInfty_apply_eq_of_finset_separated {F : Finset ℂ} {w : ℂ →
     have hprod_eq : ∏ j ∈ Finset.univ.erase k, TauCeti.pseudoHyperbolicExpr (z k) (z j) =
         ∏ b ∈ F.erase (z k), TauCeti.pseudoHyperbolicExpr b (z k) := by
       rw [← himg, Finset.prod_image (fun i _ j _ hij ↦ hz_inj hij)]
-      exact Finset.prod_congr rfl fun j _ ↦ pseudoHyperbolicExpr_comm (z k) (z j)
+      exact Finset.prod_congr rfl fun j _ ↦ TauCeti.pseudoHyperbolicExpr_comm (z k) (z j)
     rw [hprod_eq]; exact hsep (z k) (hz_mem k)
   have hB_self_ne : ∀ k, B k (z k) ≠ 0 := fun k ↦
     norm_pos_iff.mp (hδ.trans_le (hB_self_ge k))
@@ -988,7 +977,7 @@ theorem exists_hInfty_apply_eq_of_finset_separated {F : Finset ℂ} {w : ℂ →
       have hge := hB_self_ge k; rw [hB_norm] at hge
       have hcomm : ∏ j ∈ Finset.univ.erase k, TauCeti.pseudoHyperbolicExpr (z k) (z j) =
           ∏ j ∈ Finset.univ.erase k, TauCeti.pseudoHyperbolicExpr (z j) (z k) :=
-        Finset.prod_congr rfl fun j _ ↦ pseudoHyperbolicExpr_comm (z k) (z j)
+        Finset.prod_congr rfl fun j _ ↦ TauCeti.pseudoHyperbolicExpr_comm (z k) (z j)
       rw [hcomm] at hge
       exact hge.trans (Finset.prod_le_prod_of_subset_of_le_one₀ hs_sub
         (fun j _ ↦ TauCeti.pseudoHyperbolicExpr_nonneg _ _)
@@ -1124,7 +1113,7 @@ theorem exists_hInfty_apply_eq_of_finset_separated {F : Finset ℂ} {w : ℂ →
   have hhol : IsBoundedHolomorphicOn (ball (0 : ℂ) 1) H :=
     ⟨hdiff, (2 * Real.exp 2 / δ ^ 5) * M, by positivity, hbound⟩
   refine ⟨toHInftyBanachAlg hhol, fun a ha ↦ ?_,
-    (BoundedContinuousFunction.norm_le (by positivity)).mpr fun ζ ↦ hbound ζ.1 ζ.2⟩
+    (BoundedContinuousFunction.norm_le (by positivity)).mpr fun ζ ↦ hbound ζ.val ζ.property⟩
   let m : Fin n := e.symm ⟨a, ha⟩
   have hzm : z m = a := by simp [z, m]
   rw [coe_toHInftyBanachAlg_apply hhol]; dsimp only; rw [← hzm]
@@ -1158,7 +1147,7 @@ theorem exists_hInfty_apply_eq_of_finset_prod_ge {S : Set ℂ} {w : ℂ → ℂ}
       δ ≤ ∏ b ∈ F.erase a, TauCeti.pseudoHyperbolicExpr b a)
     (hw : ∀ z ∈ S, ‖w z‖ ≤ M) :
     ∃ h : HInftyBanachAlg (ball (0 : ℂ) 1),
-      (∀ z (hz : z ∈ S), h.1 ⟨z, hS hz⟩ = w z) ∧
+      (∀ z (hz : z ∈ S), h.val ⟨z, hS hz⟩ = w z) ∧
         ‖h‖ ≤ (2 * Real.exp 2 / δ ^ 5) * M := by
   classical
   rcases S.eq_empty_or_nonempty with rfl | hSne
@@ -1236,7 +1225,7 @@ theorem exists_hInfty_apply_eq_of_finset_prod_ge {S : Set ℂ} {w : ℂ → ℂ}
   let Bnd : ℝ := (2 * Real.exp 2 / δ ^ 5) * M
   have hBnd_nn : 0 ≤ Bnd := by positivity
   have hex : ∀ N : ℕ, ∃ h : HInftyBanachAlg (ball (0 : ℂ) 1),
-      (∀ k ≤ N, h.1 ⟨enum k, hS (henum_mem k)⟩ = w (enum k)) ∧ ‖h‖ ≤ Bnd :=
+      (∀ k ≤ N, h.val ⟨enum k, hS (henum_mem k)⟩ = w (enum k)) ∧ ‖h‖ ≤ Bnd :=
     fun N ↦ by
     let F_N : Finset ℂ := (Finset.range (N + 1)).image enum
     have hF_sub : (↑F_N : Set ℂ) ⊆ S := by
@@ -1247,8 +1236,8 @@ theorem exists_hInfty_apply_eq_of_finset_prod_ge {S : Set ℂ} {w : ℂ → ℂ}
     refine ⟨h, fun k hk ↦ hh_eq (enum k) (Finset.mem_image.mpr
       ⟨k, Finset.mem_range.mpr (by omega), rfl⟩), hh_norm⟩
   choose seq hseq_eq hseq_norm using hex
-  let F : ℕ → ℂ → ℂ := fun N ζ ↦ bcfZeroExtend (seq N).1 ζ
-  have hF_diff : ∀ N, DifferentiableOn ℂ (F N) (ball (0 : ℂ) 1) := fun N ↦ (seq N).2
+  let F : ℕ → ℂ → ℂ := fun N ζ ↦ bcfZeroExtend (seq N).val ζ
+  have hF_diff : ∀ N, DifferentiableOn ℂ (F N) (ball (0 : ℂ) 1) := fun N ↦ (seq N).property
   have hF_bd : TauCeti.IsLocallyBoundedOn F (ball (0 : ℂ) 1) :=
     TauCeti.isLocallyBoundedOn_of_forall_norm_le fun N ζ _ ↦
       (norm_bcfZeroExtend_le_norm (seq N) ζ).trans (hseq_norm N)
@@ -1258,7 +1247,7 @@ theorem exists_hInfty_apply_eq_of_finset_prod_ge {S : Set ℂ} {w : ℂ → ℂ}
       (norm_bcfZeroExtend_le_norm (seq (φ N)) ζ).trans (hseq_norm (φ N)))
   have hhol : IsBoundedHolomorphicOn (ball (0 : ℂ) 1) g := ⟨hg_diff, Bnd, hBnd_nn, hg_bd⟩
   refine ⟨toHInftyBanachAlg hhol, fun z hz ↦ ?_,
-    (BoundedContinuousFunction.norm_le hBnd_nn).mpr fun ζ ↦ hg_bd ζ.1 ζ.2⟩
+    (BoundedContinuousFunction.norm_le hBnd_nn).mpr fun ζ ↦ hg_bd ζ.val ζ.property⟩
   rw [coe_toHInftyBanachAlg_apply hhol]
   obtain ⟨m, rfl⟩ : z ∈ Set.range enum := hrange ▸ hz
   have htend : Tendsto (fun N ↦ F (φ N) (enum m)) atTop (𝓝 (g (enum m))) :=

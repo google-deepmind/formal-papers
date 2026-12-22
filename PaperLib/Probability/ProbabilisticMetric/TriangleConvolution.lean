@@ -32,6 +32,11 @@ supremum convolutions `tauOp T L` on `Δ⁺` (`ProbabilityTheory.DistanceDistrib
   `ProbabilityTheory.isContinuousRawTriangleFunction_tauOp`,
   `ProbabilityTheory.continuous_of_continuous_tauOp`: uniform continuity and necessity of
   continuity of `T`.
+
+## References
+
+* Hongliang Lai, Mengyu Luo, Jie Zhang, *When is the operation $τ_{T,L}$ a triangle function on
+  $\Delta^+$?*, arXiv:2510.26439 (2025) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -286,9 +291,9 @@ private lemma exists_uniform_L_shift {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0�
         F q ∈ Icc (F p₀ - ENNReal.ofReal (η / 3)) (F p₀ + ENNReal.ofReal (η / 3)) := hρ_sub
     exact ⟨ρ / 2, half_pos hρ_pos, fun q hq ↦
       hsub q (by rwa [show 2 * (ρ / 2) = ρ by ring] at hq)⟩
-  choose r hr_pos hr_ball using fun p : {p // p ∈ K} ↦ hcover p.1 p.2
+  choose r hr_pos hr_ball using fun p : {p // p ∈ K} ↦ hcover p.val p.property
   obtain ⟨t, ht⟩ := hK_compact.elim_finite_subcover
-    (fun p : {p // p ∈ K} ↦ Metric.ball p.1 (r p)) (fun _ ↦ Metric.isOpen_ball)
+    (fun p : {p // p ∈ K} ↦ Metric.ball p.val (r p)) (fun _ ↦ Metric.isOpen_ball)
     fun p hp ↦ Set.mem_iUnion.mpr ⟨⟨p, hp⟩, Metric.mem_ball_self (hr_pos ⟨p, hp⟩)⟩
   have h00 : ((0 : ℝ), (0 : ℝ)) ∈ K :=
     ⟨⟨⟨le_rfl, (one_div_pos.mpr hη_pos).le⟩, ⟨le_rfl, (one_div_pos.mpr hη_pos).le⟩⟩,
@@ -302,12 +307,12 @@ private lemma exists_uniform_L_shift {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0�
     simpa [ENNReal.ofReal_coe_nnreal] using huv⟩
   obtain ⟨p₀, hp₀t, hp₀_ball⟩ := Set.mem_iUnion₂.mp (ht huv_K)
   have hδ₂_le : δ₂ ≤ r p₀ := Finset.inf'_le r hp₀t
-  have hdist_uv : dist ((u : ℝ), (v : ℝ)) p₀.1 < r p₀ := Metric.mem_ball.mp hp₀_ball
+  have hdist_uv : dist ((u : ℝ), (v : ℝ)) p₀.val < r p₀ := Metric.mem_ball.mp hp₀_ball
   have h1 := hr_ball p₀ ((u : ℝ), (v : ℝ)) (lt_of_lt_of_le hdist_uv (by linarith [hr_pos p₀]))
-  have hshift_dist : dist ((u : ℝ) + δ₂, (v : ℝ) + δ₂) p₀.1 < 2 * r p₀ := by
+  have hshift_dist : dist ((u : ℝ) + δ₂, (v : ℝ) + δ₂) p₀.val < 2 * r p₀ := by
     have hstep : dist ((u : ℝ) + δ₂, (v : ℝ) + δ₂) ((u : ℝ), (v : ℝ)) ≤ δ₂ := by
       rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq]; simp [abs_of_nonneg hδ₂_pos.le]
-    have htri := dist_triangle ((u : ℝ) + δ₂, (v : ℝ) + δ₂) ((u : ℝ), (v : ℝ)) p₀.1
+    have htri := dist_triangle ((u : ℝ) + δ₂, (v : ℝ) + δ₂) ((u : ℝ), (v : ℝ)) p₀.val
     linarith
   have h2 := hr_ball p₀ ((u : ℝ) + δ₂, (v : ℝ) + δ₂) hshift_dist
   have hF_comb : F ((u : ℝ) + δ₂, (v : ℝ) + δ₂) ≤ F ((u : ℝ), (v : ℝ)) + ENNReal.ofReal η := by

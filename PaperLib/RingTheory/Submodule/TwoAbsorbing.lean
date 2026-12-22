@@ -49,6 +49,11 @@ $(a b) \cdot m \in F$ implies $a b \in (F :_R M)$, $a \cdot m \in F$, or $b \cdo
   `Submodule.not_isTwoAbsorbing_bot_quotient_span_thirty_int`,
   `Submodule.not_isTwoAbsorbing_bot_prod_int_quotient_six`,
   `Submodule.not_isTwoAbsorbing_prodPair_bot_int_quotient_six`.
+
+## References
+
+* Abuzer Gündüz, *On 2-absorbing submodules and their Amalgamations*, arXiv:2510.09863 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -301,7 +306,7 @@ theorem IsTwoAbsorbing.comap_lsmul (hF : F.IsTwoAbsorbing) {r : R} (hr : r ∉ F
 2-absorbing. -/
 theorem isTwoAbsorbing_of_isPrincipal_top (hprin : (⊤ : Submodule R M).IsPrincipal)
     (hcol : (F.colon Set.univ).IsTwoAbsorbing) : F.IsTwoAbsorbing := by
-  obtain ⟨m₀, hm₀⟩ := hprin.1
+  obtain ⟨m₀, hm₀⟩ := hprin.principal
   refine ⟨colon_univ_ne_top_iff.mp hcol.ne_top, fun {a b m} habm ↦ ?_⟩
   obtain ⟨c, rfl⟩ := mem_span_singleton.mp (hm₀ ▸ mem_top : m ∈ span R {m₀})
   have habc : a * b * c ∈ F.colon Set.univ := mem_colon_univ_iff.mpr fun x ↦ by
@@ -349,7 +354,7 @@ variable {R M : Type*} [CommSemiring R]
 /-- Preimage of $I$ along `TrivSqZeroExt.fstHom R R M` is 2-absorbing iff $I$ is 2-absorbing. -/
 @[simp, grind =]
 theorem isTwoAbsorbing_comap_fstHom_iff {I : Ideal R} :
-    (I.comap (fstHom R R M)).IsTwoAbsorbing ↔ I.IsTwoAbsorbing :=
+    (I.comap (fstHom R R M : TrivSqZeroExt R M →+* R)).IsTwoAbsorbing ↔ I.IsTwoAbsorbing :=
   Ideal.isTwoAbsorbing_comap_iff_of_surjective (fun r ↦ ⟨inl r, fst_inl M r⟩)
 
 /-- A split ideal $I \oplus \top$ in `TrivSqZeroExt R M` is 2-absorbing iff $I$ is 2-absorbing. -/
@@ -627,7 +632,7 @@ theorem isTwoAbsorbing_of_isTwoAbsorbing_localized' {F : Submodule R M}
     (hdisj : Disjoint F.zeroDivisorsOn (U : Set R)) : F.IsTwoAbsorbing := by
   have hsat := (isSaturatedBy_def F U).mp (disjoint_zeroDivisorsOn_iff_isSaturatedBy.mp hdisj)
   have happly : ∀ x : M, g x ∈ F.localized' S U g ↔ x ∈ F := fun x ↦
-    apply_mem_localized'_iff.trans ⟨fun ⟨v, hv⟩ ↦ hsat v.2 hv,
+    apply_mem_localized'_iff.trans ⟨fun ⟨v, hv⟩ ↦ hsat v.property hv,
       fun hx ↦ ⟨1, by simpa only [Submonoid.coe_one, one_smul] using hx⟩⟩
   refine ⟨fun htop ↦ hloc.ne_top (htop ▸ localized'_top S U g), fun {a b m} habm ↦ ?_⟩
   have hloc_mem : (algebraMap R S a * algebraMap R S b) • g m ∈ F.localized' S U g := by

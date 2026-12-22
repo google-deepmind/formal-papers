@@ -230,12 +230,12 @@ lemma mono_s : Mono S.s := by
 
 /-- Lift a morphism `g : W ⟶ S.A` satisfying `g ≫ S.f = 0` to the kernel `S.K`. -/
 def lift {W : C} (g : W ⟶ S.A) (hg : g ≫ S.f = 0) : W ⟶ S.K :=
-  (KernelFork.IsLimit.lift' S.isKernel g hg).1
+  (KernelFork.IsLimit.lift' S.isKernel g hg).val
 
 /-- Composing the kernel lift `S.lift g hg` with `S.k` recovers `g`. -/
 @[reassoc (attr := simp)]
 lemma lift_k {W : C} (g : W ⟶ S.A) (hg : g ≫ S.f = 0) : S.lift g hg ≫ S.k = g :=
-  (KernelFork.IsLimit.lift' S.isKernel g hg).2
+  (KernelFork.IsLimit.lift' S.isKernel g hg).property
 
 /-- Morphisms into the kernel object `S.K` are determined by postcomposition with `S.k`. -/
 lemma hom_ext_k {W : C} {u v : W ⟶ S.K} (h : u ≫ S.k = v ≫ S.k) : u = v := by
@@ -309,13 +309,13 @@ noncomputable def ofKernelPair {K A B : C} {k : K ⟶ A} {f : A ⟶ B} {w : k �
     s := pullback.lift (𝟙 A) (𝟙 A) rfl, w := pullback.lift_fst _ _ _
     isKernel := KernelFork.IsLimit.ofι _ _
       (fun {W} x hx ↦ (KernelFork.IsLimit.lift' hk (x ≫ pullback.snd f f)
-        (by rw [assoc, ← pullback.condition, ← assoc, hx, zero_comp])).1)
+        (by rw [assoc, ← pullback.condition, ← assoc, hx, zero_comp])).val)
       (fun {W} x hx ↦ pullback.hom_ext
         (by rw [assoc, pullback.lift_fst, comp_zero, hx])
-        (by rw [assoc, pullback.lift_snd]; exact (KernelFork.IsLimit.lift' hk _ _).2))
+        (by rw [assoc, pullback.lift_snd]; exact (KernelFork.IsLimit.lift' hk _ _).property))
       (fun {W} x hx m hm ↦ Fork.IsLimit.hom_ext hk
         ((by simpa using hm =≫ pullback.snd f f : m ≫ k = x ≫ pullback.snd f f).trans
-          (KernelFork.IsLimit.lift' hk _ _).2.symm))
+          (KernelFork.IsLimit.lift' hk _ _).property.symm))
     sec := pullback.lift_fst _ _ _ }
 
 end SplitShortExact

@@ -450,7 +450,7 @@ lemma chartQuad_contMDiffAt_and_mfderiv_zero [FiniteDimensional ℝ E] (x₀ : M
     ContMDiffAt I 𝓘(ℝ) 1 (fun x : M ↦ coordNormSq (extChartAt I x₀ x - extChartAt I x₀ x₀)) x₀ ∧
       (TotalSpace.mk' (E →L[ℝ] ℝ) x₀ (mfderiv I 𝓘(ℝ)
         (fun x : M ↦ coordNormSq (extChartAt I x₀ x - extChartAt I x₀ x₀)) x₀) :
-          CotangentBundle I M).2 = 0 := by
+          CotangentBundle I M).snd = 0 := by
   let q : M → E := fun x ↦ extChartAt I x₀ x - extChartAt I x₀ x₀
   have hq : ContMDiffAt I 𝓘(ℝ, E) 1 q x₀ := contMDiffAt_extChartAt.sub contMDiffAt_const
   have hc : ContDiff ℝ 1 (coordNormSq (E := E)) := coordNormSq_contDiff.of_le (by simp)
@@ -466,7 +466,7 @@ cotangent vectors at `x₀` agree. -/
 lemma mk_mfderiv_eq_of_sub_eq_const {f g : M → ℝ} {x₀ : M}
     (hf : ContMDiffAt I 𝓘(ℝ) 1 f x₀) (hg : ContMDiffAt I 𝓘(ℝ) 1 g x₀)
     (hmf : (TotalSpace.mk' (E →L[ℝ] ℝ) x₀ (mfderiv I 𝓘(ℝ) (fun x ↦ f x - g x) x₀) :
-      CotangentBundle I M).2 = 0) :
+      CotangentBundle I M).snd = 0) :
     (TotalSpace.mk' (E →L[ℝ] ℝ) x₀ (mfderiv I 𝓘(ℝ) f x₀) : CotangentBundle I M) =
       TotalSpace.mk' (E →L[ℝ] ℝ) x₀ (mfderiv I 𝓘(ℝ) g x₀) := by
   have hsub := mfderiv_sub (hf.mdifferentiableAt one_ne_zero) (hg.mdifferentiableAt one_ne_zero)
@@ -534,7 +534,7 @@ lemma image_ball_mem_nhds (x₀ : M) {δ : ℝ} {v_y : E}
   exact ⟨extChartAt I x₀ z, hz_ball, (extChartAt I x₀).left_inv hz_src⟩
 
 private noncomputable def negCotangent (z : CotangentBundle I M) : CotangentBundle I M :=
-  TotalSpace.mk' (E →L[ℝ] ℝ) z.proj ((-1 : ℝ) • z.2)
+  TotalSpace.mk' (E →L[ℝ] ℝ) z.proj ((-1 : ℝ) • z.snd)
 
 private lemma continuous_negCotangent [IsManifold I 1 M] :
     Continuous (negCotangent (I := I) (M := M)) :=
@@ -577,7 +577,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 private lemma mfderiv_eq_zero_of_isLocalMax {f : M → ℝ} {x₀ : M}
     (hf : ContMDiffAt I 𝓘(ℝ) 1 f x₀) (hmax : IsLocalMax f x₀) :
-    (TotalSpace.mk' (E →L[ℝ] ℝ) x₀ (mfderiv I 𝓘(ℝ) f x₀) : CotangentBundle I M).2 = 0 := by
+    (TotalSpace.mk' (E →L[ℝ] ℝ) x₀ (mfderiv I 𝓘(ℝ) f x₀) : CotangentBundle I M).snd = 0 := by
   have ht : Tendsto (extChartAt I x₀).symm (𝓝 (extChartAt I x₀ x₀)) (𝓝 x₀) := by
     simpa only [(extChartAt I x₀).left_inv (mem_extChartAt_source x₀)] using
       (continuousAt_extChartAt_symm (I := I) x₀).tendsto
@@ -652,7 +652,7 @@ section Witnesses
 
 private lemma mfderiv_const_real_apply_eq_zero (c x : ℝ) :
     (TotalSpace.mk' (ℝ →L[ℝ] ℝ) x (mfderiv 𝓘(ℝ) 𝓘(ℝ) (fun _ : ℝ ↦ c) x) :
-      CotangentBundle 𝓘(ℝ) ℝ).2 1 = 0 := by
+      CotangentBundle 𝓘(ℝ) ℝ).snd 1 = 0 := by
   change (mfderiv 𝓘(ℝ) 𝓘(ℝ) (fun _ : ℝ ↦ c) x : TangentSpace 𝓘(ℝ) x →L[ℝ] TangentSpace 𝓘(ℝ) c)
     (1 : ℝ) = (0 : ℝ); rw [(hasMFDerivAt_const c x).mfderiv]; rfl
 
@@ -660,50 +660,50 @@ private lemma mfderiv_const_real_apply_eq_zero (c x : ℝ) :
 predicates `G ((x, p), r) = r + (p 1) ^ 2`. -/
 theorem exists_isManifoldHJViscositySolution_and_not :
     ∃ u₁ u₂ u₃ : ℝ → ℝ,
-      IsManifoldHJViscositySolution 𝓘(ℝ) (fun p ↦ p.2 + (p.1.2 1) ^ 2) u₁ ∧
-      ¬ IsManifoldHJViscositySubsolution 𝓘(ℝ) (fun p ↦ p.2 + (p.1.2 1) ^ 2) u₂ ∧
-      ¬ IsManifoldHJViscositySupersolution 𝓘(ℝ) (fun p ↦ p.2 + (p.1.2 1) ^ 2) u₃ := by
+      IsManifoldHJViscositySolution 𝓘(ℝ) (fun p ↦ p.2 + (p.1.snd 1) ^ 2) u₁ ∧
+      ¬ IsManifoldHJViscositySubsolution 𝓘(ℝ) (fun p ↦ p.2 + (p.1.snd 1) ^ 2) u₂ ∧
+      ¬ IsManifoldHJViscositySupersolution 𝓘(ℝ) (fun p ↦ p.2 + (p.1.snd 1) ^ 2) u₃ := by
   refine ⟨fun _ ↦ 0, fun _ ↦ 1, fun _ ↦ -1, ?_, ?_, ?_⟩
   · rw [isManifoldHJViscositySolution_iff_of_contMDiff contMDiff_const]; intro x
     have h0 := mfderiv_const_real_apply_eq_zero 0 x
     change (0 : ℝ) + ((TotalSpace.mk' (ℝ →L[ℝ] ℝ) x
-      (mfderiv 𝓘(ℝ) 𝓘(ℝ) (fun _ : ℝ ↦ (0 : ℝ)) x) : CotangentBundle 𝓘(ℝ) ℝ).2 1) ^ 2 = 0
+      (mfderiv 𝓘(ℝ) 𝓘(ℝ) (fun _ : ℝ ↦ (0 : ℝ)) x) : CotangentBundle 𝓘(ℝ) ℝ).snd 1) ^ 2 = 0
     rw [h0]; ring
   · rw [isManifoldHJViscositySubsolution_iff_of_contMDiff contMDiff_const]; push Not; refine ⟨0, ?_⟩
     have h0 := mfderiv_const_real_apply_eq_zero 1 0
     change (0 : ℝ) < (1 : ℝ) + ((TotalSpace.mk' (ℝ →L[ℝ] ℝ) (0 : ℝ)
-      (mfderiv 𝓘(ℝ) 𝓘(ℝ) (fun _ : ℝ ↦ (1 : ℝ)) 0) : CotangentBundle 𝓘(ℝ) ℝ).2 1) ^ 2
+      (mfderiv 𝓘(ℝ) 𝓘(ℝ) (fun _ : ℝ ↦ (1 : ℝ)) 0) : CotangentBundle 𝓘(ℝ) ℝ).snd 1) ^ 2
     rw [h0]; norm_num
   · rw [isManifoldHJViscositySupersolution_iff_of_contMDiff contMDiff_const]
     push Not; refine ⟨0, ?_⟩; have h0 := mfderiv_const_real_apply_eq_zero (-1) 0
     change (-1 : ℝ) + ((TotalSpace.mk' (ℝ →L[ℝ] ℝ) (0 : ℝ)
-      (mfderiv 𝓘(ℝ) 𝓘(ℝ) (fun _ : ℝ ↦ (-1 : ℝ)) 0) : CotangentBundle 𝓘(ℝ) ℝ).2 1) ^ 2 < 0
+      (mfderiv 𝓘(ℝ) 𝓘(ℝ) (fun _ : ℝ ↦ (-1 : ℝ)) 0) : CotangentBundle 𝓘(ℝ) ℝ).snd 1) ^ 2 < 0
     rw [h0]; norm_num
 
 /-- Positive and negative witnesses on `ℝ` for stationary Hamilton–Jacobi viscosity predicates
 `H (x, p) = (p 1) ^ 2`. -/
 theorem exists_isStationaryHJSolution_and_not :
     ∃ u₁ u₂ : ℝ → ℝ,
-      IsStationaryHJSolution 𝓘(ℝ) (fun z ↦ (z.2 1) ^ 2) 0 u₁ ∧
-      ¬ IsStationaryHJSubsolution 𝓘(ℝ) (fun z ↦ (z.2 1) ^ 2) 0 u₂ ∧
-      ¬ IsStationaryHJSupersolution 𝓘(ℝ) (fun z ↦ (z.2 1) ^ 2) 1 u₁ := by
+      IsStationaryHJSolution 𝓘(ℝ) (fun z ↦ (z.snd 1) ^ 2) 0 u₁ ∧
+      ¬ IsStationaryHJSubsolution 𝓘(ℝ) (fun z ↦ (z.snd 1) ^ 2) 0 u₂ ∧
+      ¬ IsStationaryHJSupersolution 𝓘(ℝ) (fun z ↦ (z.snd 1) ^ 2) 1 u₁ := by
   refine ⟨fun _ ↦ 0, id, ?_, ?_, ?_⟩
   · rw [isStationaryHJSolution_iff_of_contMDiff contMDiff_const]; intro x
     have h0 := mfderiv_const_real_apply_eq_zero 0 x
     change ((TotalSpace.mk' (ℝ →L[ℝ] ℝ) x (mfderiv 𝓘(ℝ) 𝓘(ℝ) (fun _ : ℝ ↦ (0 : ℝ)) x) :
-      CotangentBundle 𝓘(ℝ) ℝ).2 1) ^ 2 = 0; rw [h0]; ring
+      CotangentBundle 𝓘(ℝ) ℝ).snd 1) ^ 2 = 0; rw [h0]; ring
   · rw [isStationaryHJSubsolution_iff_of_contMDiff contMDiff_id]; push Not; refine ⟨0, ?_⟩
     have hid : (TotalSpace.mk' (ℝ →L[ℝ] ℝ) (0 : ℝ) (mfderiv 𝓘(ℝ) 𝓘(ℝ) id (0 : ℝ)) :
-        CotangentBundle 𝓘(ℝ) ℝ).2 1 = 1 := by
+        CotangentBundle 𝓘(ℝ) ℝ).snd 1 = 1 := by
       change (mfderiv 𝓘(ℝ) 𝓘(ℝ) id (0 : ℝ) :
         TangentSpace 𝓘(ℝ) (0 : ℝ) →L[ℝ] TangentSpace 𝓘(ℝ) (0 : ℝ)) (1 : ℝ) = (1 : ℝ)
       rw [(hasMFDerivAt_id (I := 𝓘(ℝ)) (0 : ℝ)).mfderiv]; rfl
     change (0 : ℝ) < ((TotalSpace.mk' (ℝ →L[ℝ] ℝ) (0 : ℝ) (mfderiv 𝓘(ℝ) 𝓘(ℝ) id (0 : ℝ)) :
-      CotangentBundle 𝓘(ℝ) ℝ).2 1) ^ 2; rw [hid]; norm_num
+      CotangentBundle 𝓘(ℝ) ℝ).snd 1) ^ 2; rw [hid]; norm_num
   · rw [isStationaryHJSupersolution_iff_of_contMDiff contMDiff_const]; push Not; refine ⟨0, ?_⟩
     have h0 := mfderiv_const_real_apply_eq_zero 0 0
     change ((TotalSpace.mk' (ℝ →L[ℝ] ℝ) (0 : ℝ) (mfderiv 𝓘(ℝ) 𝓘(ℝ) (fun _ : ℝ ↦ (0 : ℝ)) 0) :
-      CotangentBundle 𝓘(ℝ) ℝ).2 1) ^ 2 < 1; rw [h0]; norm_num
+      CotangentBundle 𝓘(ℝ) ℝ).snd 1) ^ 2 < 1; rw [h0]; norm_num
 
 end Witnesses
 
@@ -961,7 +961,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 private lemma eventually_dist_le_of_isStationaryHJSubsolution [IsRiemannianManifold I M]
     {H : CotangentBundle I M → ℝ} {c K : ℝ}
-    (hbound : ∀ z : CotangentBundle I M, H z ≤ c → ‖z.2‖ ≤ K)
+    (hbound : ∀ z : CotangentBundle I M, H z ≤ c → ‖z.snd‖ ≤ K)
     {u : M → ℝ} (hu : IsStationaryHJSubsolution I H c u) (x₀ : M)
     {r K' : ℝ} (hr : 1 < r) (hK' : 0 < K') (hKK' : K ≤ K') :
     ∀ᶠ y in 𝓝 x₀, dist (u y) (u x₀) ≤ r ^ 2 * K' * dist x₀ y := by
@@ -1000,7 +1000,7 @@ private lemma eventually_dist_le_of_isStationaryHJSubsolution [IsRiemannianManif
       have h0 := (isStationaryHJSubsolution_iff.mp hu).2 (Ψ q) _ hcomp_c1
         (isLocalMax_comp_chartToTangent hq_tgt hy_src hmax)
       dsimp only [Φ, Ψ] at h0; rwa [hmf_eq] at h0
-    have hinv : fderiv ℝ φ q = z_cov.2 ∘L (T.symmL ℝ (Ψ q) ∘L T.continuousLinearMapAt ℝ x₀) := by
+    have hinv : fderiv ℝ φ q = z_cov.snd ∘L (T.symmL ℝ (Ψ q) ∘L T.continuousLinearMapAt ℝ x₀) := by
       ext v; simp only [z_cov, comp_apply,
         T.continuousLinearMapAt_symmL (by simpa [T] using hy_src),
         T.symmL_continuousLinearMapAt (FiberBundle.mem_baseSet_trivializationAt' x₀)]
@@ -1043,7 +1043,7 @@ is globally `K`-Lipschitz. -/
 theorem lipschitzWith_of_isStationaryHJSubsolution
     [CompactSpace M] [IsRiemannianManifold I M]
     {H : CotangentBundle I M → ℝ} {c K : ℝ}
-    (hK : 0 ≤ K) (hbound : ∀ z : CotangentBundle I M, H z ≤ c → ‖z.2‖ ≤ K)
+    (hK : 0 ≤ K) (hbound : ∀ z : CotangentBundle I M, H z ≤ c → ‖z.snd‖ ≤ K)
     {u : M → ℝ} (hu : IsStationaryHJSubsolution I H c u) : LipschitzWith K.toNNReal u := by
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := E)
     (V := fun x : M ↦ TangentSpace I x)
@@ -1068,7 +1068,7 @@ theorem lipschitzWith_of_isStationaryHJSubsolution
   let A : Set ℝ := {t ∈ Icc (0 : ℝ) 1 | dist (u (γ 0)) (u (γ t)) ≤ r ^ 2 * K' * dist (γ 0) (γ t)}
   have hA_closed : IsClosed (A ∩ Icc 0 1) := by
     have heq : A ∩ Icc 0 1 = Subtype.val '' {t : Icc (0 : ℝ) 1 |
-        dist (u (γ 0)) (u (γ t.1)) ≤ r ^ 2 * K' * dist (γ 0) (γ t.1)} := by
+        dist (u (γ 0)) (u (γ t.val)) ≤ r ^ 2 * K' * dist (γ 0) (γ t.val)} := by
       ext t; exact ⟨fun ⟨⟨ht, hle⟩, _⟩ ↦ ⟨⟨t, ht⟩, hle, rfl⟩,
         fun ⟨⟨_, ht'⟩, hle, rfl⟩ ↦ ⟨⟨ht', hle⟩, ht'⟩⟩
     exact heq ▸ (IsClosed.isClosedEmbedding_subtypeVal isClosed_Icc).isClosedMap _

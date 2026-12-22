@@ -66,6 +66,11 @@ nontrivial witnesses on `Bool`:
 * `MeasureTheory.exists_nontrivial_maximal_azuma_predictable_Icc_witness`,
   `MeasureTheory.exists_nonmartingale_violating_maximal_azuma`,
   `MeasureTheory.exists_wide_interval_violating_maximal_azuma`
+
+## References
+
+* Eric Hallman, *A Refined Probabilistic Error Bound for Sums*, arXiv:2104.06531 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -41,6 +41,13 @@ axioms.
   `not_isNonconsEntropyStable_potentialFlow_antiDiss`, `potentialFlow_wellBalanced_bernoulli`,
   `fvNonconsFluxDiff_potentialFlow_bernoulli_eq_zero`,
   `curvilinearVolTerm_potentialFlow_kopriva2D_eq_zero`.
+
+## References
+
+* Marco Artiano, Kieran Ricardo, Oswald Knoth, Peter Spichtinger, Hendrik Ranocha,
+  *Entropy-Stable and Well-Balanced Discontinuous Galerkin Methods for the Compressible Euler
+  Equations in Vector-Invariant Form*, arXiv:2610.05820 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -628,10 +635,10 @@ private lemma prod_erase_axisSlice {d N : ℕ} (ω : Fin N → ℝ) (α : Fin d)
     (∏ β ∈ Finset.univ.erase α, ω (axisSlice α j s β)) = ∏ β : {β : Fin d // β ≠ α}, ω (j β) := by
   rw [← Finset.prod_coe_sort (Finset.univ.erase α)]
   exact Fintype.prod_equiv
-    { toFun := fun x ↦ ⟨x.1, (Finset.mem_erase.mp x.2).1⟩
-      invFun := fun y ↦ ⟨y.1, Finset.mem_erase.mpr ⟨y.2, Finset.mem_univ y.1⟩⟩
+    { toFun := fun x ↦ ⟨x.val, (Finset.mem_erase.mp x.property).1⟩
+      invFun := fun y ↦ ⟨y.val, Finset.mem_erase.mpr ⟨y.property, Finset.mem_univ y.val⟩⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl } _ _ fun x ↦ by
-    simp [axisSlice, Equiv.funSplitAt, Equiv.piSplitAt, (Finset.mem_erase.mp x.2).1]
+    simp [axisSlice, Equiv.funSplitAt, Equiv.piSplitAt, (Finset.mem_erase.mp x.property).1]
 
 private lemma tensorWeight_axisSlice {d N : ℕ} (ω : Fin N → ℝ) (α : Fin d)
     (j : {β : Fin d // β ≠ α} → Fin N) (s : Fin N) :

@@ -67,6 +67,8 @@ Copy Lemma.
   DOI: `10.1002/047174882x`.
 - I. Csiszár and J. Körner, *Information Theory: Coding Theorems for Discrete Memoryless Systems*,
   2nd ed., Cambridge University Press, 2011, ISBN: `9780521196819`.
+* Laszlo Csirmaz, *Revisiting the Stability of the Ingleton Inequality: A Tropicalization-Free
+  Approach*, arXiv:2607.16773 (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace PaperLib.InformationTheory
@@ -284,7 +286,7 @@ theorem isEntropicRank_iff_exists_pi_fintype [Finite I] [DecidableEq I] {f : Fin
     obtain ⟨n, _, p, hp⟩ := isEntropicRank_iff.mp hf
     refine ⟨fun _ ↦ Fin n, fun _ ↦ inferInstance, p, fun S ↦ ?_⟩
     have hS_meas : Measurable (S.restrict : (I → Fin n) → (∀ _ : S, Fin n)) :=
-      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
     rw [hp S, subsetEntropyReal_eq_shannonEntropyReal, PMF.toMeasure_map S.restrict p hS_meas,
       shannonEntropyReal_toMeasure]
   · rintro ⟨X, hFin, p, hp⟩
@@ -300,13 +302,13 @@ theorem isEntropicRank_iff_exists_pi_fintype [Finite I] [DecidableEq I] {f : Fin
     let Φ : (∀ i : I, X i) → (I → Fin n) := fun x i ↦ ι i (x i)
     refine isEntropicRank_iff.mpr ⟨n, hn, p.map Φ, fun S ↦ ?_⟩
     have hS_meas : Measurable (S.restrict : (I → Fin n) → (∀ _ : S, Fin n)) :=
-      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
     rw [hp S, subsetEntropyReal_eq_shannonEntropyReal,
       PMF.toMeasure_map S.restrict (p.map Φ) hS_meas, shannonEntropyReal_toMeasure]
-    let ΦS : (∀ i : ↥S, X i.1) → (∀ _ : ↥S, Fin n) := fun z i ↦ ι i.1 (z i)
+    let ΦS : (∀ i : ↥S, X i.val) → (∀ _ : ↥S, Fin n) := fun z i ↦ ι i.val (z i)
     have hΦS_inj : Function.Injective ΦS := fun z₁ z₂ hz ↦ by
       ext i
-      exact hι_inj i.1 (congrFun hz i)
+      exact hι_inj i.val (congrFun hz i)
     have hmap : (p.map Φ).map S.restrict = (p.map S.restrict).map ΦS := by
       rw [PMF.map_comp, PMF.map_comp]; rfl
     rw [hmap, pmfShannonEntropyReal_map_of_injective _ hΦS_inj]
@@ -424,15 +426,16 @@ theorem IsEntropicRank.pullbackProfile [DecidableEq I] [Finite J] (φ : J → Fi
   rw [isEntropicRank_iff_exists_pi_fintype]
   let Y : J → Type := fun j ↦ Fin (Fintype.card (∀ _ : ↥(φ j), Fin n))
   let e : ∀ j : J, (∀ _ : ↥(φ j), Fin n) ≃ Y j := fun j ↦ Fintype.equivFin _
-  let Ψ : (I → Fin n) → (∀ j : J, Y j) := fun x j ↦ e j (fun i : ↥(φ j) ↦ x i.1)
+  let Ψ : (I → Fin n) → (∀ j : J, Y j) := fun x j ↦ e j (fun i : ↥(φ j) ↦ x i.val)
   refine ⟨Y, fun _ ↦ inferInstance, p.map Ψ, fun S ↦ ?_⟩
   have hSB_meas :
       Measurable ((S.biUnion φ).restrict : (I → Fin n) → (∀ _ : ↥(S.biUnion φ), Fin n)) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   rw [pullbackProfile_apply, hp (S.biUnion φ), subsetEntropyReal_eq_shannonEntropyReal,
     PMF.toMeasure_map (S.biUnion φ).restrict p hSB_meas, shannonEntropyReal_toMeasure]
-  let ι : (∀ _ : ↥(S.biUnion φ), Fin n) → (∀ j : ↥S, Y j.1) :=
-    fun z j ↦ e j.1 (fun i : ↥(φ j.1) ↦ z ⟨i.1, Finset.mem_biUnion.mpr ⟨j.1, j.2, i.2⟩⟩)
+  let ι : (∀ _ : ↥(S.biUnion φ), Fin n) → (∀ j : ↥S, Y j.val) :=
+    fun z j ↦ e j.val (fun i : ↥(φ j.val) ↦ z ⟨i.val, Finset.mem_biUnion.mpr ⟨j.val, j.property,
+        i.property⟩⟩)
   have hι_inj : Function.Injective ι := fun z₁ z₂ hz ↦ by
     funext ⟨k, hk⟩
     obtain ⟨j, hjS, hkj⟩ := Finset.mem_biUnion.mp hk
@@ -454,9 +457,9 @@ theorem IsAlmostEntropic.pullbackProfile [DecidableEq I] (φ : J → Finset I)
   classical
   let trunc : Finset J → (Finset I → ℝ) → (Finset J → ℝ) :=
     fun J₀ g S ↦ PaperLib.InformationTheory.pullbackProfile
-      (fun j : ↥J₀ ↦ φ j.1) g (S.subtype (· ∈ J₀))
+      (fun j : ↥J₀ ↦ φ j.val) g (S.subtype (· ∈ J₀))
   have htrunc_cont : ∀ J₀ : Finset J, Continuous (trunc J₀) := fun J₀ ↦
-    continuous_pi fun S ↦ continuous_apply ((S.subtype (· ∈ J₀)).biUnion fun j : ↥J₀ ↦ φ j.1)
+    continuous_pi fun S ↦ continuous_apply ((S.subtype (· ∈ J₀)).biUnion fun j : ↥J₀ ↦ φ j.val)
   have htrunc_aent : ∀ J₀ : Finset J, IsAlmostEntropic (trunc J₀ f) := fun J₀ ↦ by
     have hsub : trunc J₀ '' closure (entropicRegion I) ⊆ closure (entropicRegion J) :=
       (image_closure_subset_closure_image (htrunc_cont J₀)).trans
@@ -464,7 +467,7 @@ theorem IsAlmostEntropic.pullbackProfile [DecidableEq I] (φ : J → Finset I)
           (by
             rintro _ ⟨g, hg, rfl⟩
             exact (((mem_entropicRegion_iff.mp hg).pullbackProfile
-              (fun j : ↥J₀ ↦ φ j.1)).extend_const).isAlmostEntropic)
+              (fun j : ↥J₀ ↦ φ j.val)).extend_const).isAlmostEntropic)
           isClosed_closure)
     exact hsub ⟨f, hf, rfl⟩
   have hlim : Filter.Tendsto (fun J₀ : Finset J ↦ trunc J₀ f) Filter.atTop
@@ -520,11 +523,11 @@ theorem IsEntropicRank.add {f₁ f₂ : Finset I → ℝ}
     p₁.bind fun x₁ ↦ p₂.map fun x₂ i ↦ finProdFinEquiv (x₁ i, x₂ i)
   refine isEntropicRank_iff.mpr ⟨n₁ * n₂, Nat.mul_pos hn₁ hn₂, p, fun S ↦ ?_⟩
   have hm₁ : Measurable (S.restrict : (I → Fin n₁) → (∀ _ : S, Fin n₁)) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   have hm₂ : Measurable (S.restrict : (I → Fin n₂) → (∀ _ : S, Fin n₂)) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   have hm : Measurable (S.restrict : (I → Fin (n₁ * n₂)) → (∀ _ : S, Fin (n₁ * n₂))) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   rw [Pi.add_apply, hp₁ S, hp₂ S,
     subsetEntropyReal_eq_shannonEntropyReal, PMF.toMeasure_map S.restrict p₁ hm₁,
     shannonEntropyReal_toMeasure,
@@ -553,9 +556,9 @@ theorem IsEntropicRank.add {f₁ f₂ : Finset I → ℝ}
     refine congrArg (p₂.map ·) (funext fun x₂ ↦ ?_)
     ext1
     · funext i
-      exact congrArg Prod.fst (finProdFinEquiv.symm_apply_apply (x₁ i.1, x₂ i.1))
+      exact congrArg Prod.fst (finProdFinEquiv.symm_apply_apply (x₁ i.val, x₂ i.val))
     · funext i
-      exact congrArg Prod.snd (finProdFinEquiv.symm_apply_apply (x₁ i.1, x₂ i.1))
+      exact congrArg Prod.snd (finProdFinEquiv.symm_apply_apply (x₁ i.val, x₂ i.val))
   rw [← pmfShannonEntropyReal_map_of_injective (p.map S.restrict) eS.injective, hmap,
     pmfShannonEntropyReal_bind_map_prod]
 
@@ -630,7 +633,7 @@ private lemma isAlmostEntropic_smul_of_isEntropicRank {c : ℝ} (hc : 0 ≤ c)
     refine ⟨subsetEntropyReal q.toMeasure, isEntropicRank_iff.mpr ⟨n, hn, q, fun _ ↦ rfl⟩,
       fun S ↦ ?_⟩
     have hmS : Measurable (S.restrict : (I → Fin n) → (∀ _ : S, Fin n)) :=
-      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
     rw [subsetEntropyReal_eq_shannonEntropyReal, PMF.toMeasure_map S.restrict q hmS,
       shannonEntropyReal_toMeasure]
     have hq_map : q.map S.restrict = (p.map S.restrict).mix (hab k) (PMF.pure (S.restrict x₀)) := by
@@ -863,7 +866,7 @@ private lemma exists_pmf_condIndep_triple {TX TM TY : Type*} [Fintype TX] [Finty
 private def partitionThreeEquiv {I : Type*} [Fintype I] [DecidableEq I] {A : I → Type*}
     {X M Y : Finset I} (hXM : Disjoint X M) (hXY : Disjoint X Y) (hMY : Disjoint M Y)
     (hcov : X ∪ M ∪ Y = Finset.univ) :
-    (∀ i : I, A i) ≃ (∀ i : ↥X, A i.1) × (∀ i : ↥M, A i.1) × (∀ i : ↥Y, A i.1) where
+    (∀ i : I, A i) ≃ (∀ i : ↥X, A i.val) × (∀ i : ↥M, A i.val) × (∀ i : ↥Y, A i.val) where
   toFun z := (X.restrict z, M.restrict z, Y.restrict z)
   invFun w i :=
     if hX : i ∈ X then w.1 ⟨i, hX⟩
@@ -881,7 +884,7 @@ private def partitionThreeEquiv {I : Type*} [Fintype I] [DecidableEq I] {A : I �
 
 private lemma unionRestrictPair_injective {I : Type*} [DecidableEq I] {A : I → Type*}
     (U V : Finset I) :
-    Function.Injective (fun z : ∀ i : ↥(U ∪ V), A i.1 ↦
+    Function.Injective (fun z : ∀ i : ↥(U ∪ V), A i.val ↦
       (Finset.restrict₂ (π := A) Finset.subset_union_left z,
        Finset.restrict₂ (π := A) Finset.subset_union_right z)) := by
   intro z₁ z₂ hz
@@ -904,10 +907,10 @@ private lemma exists_isEntropicRank_condIndep {I : Type*} [Fintype I] [Decidable
   obtain ⟨q, hqXM, hqMY, hq_ent⟩ := exists_pmf_condIndep_triple r
   let p' : PMF (∀ i : I, A i) := q.map e.symm
   let g : Finset I → ℝ := fun S ↦ pmfShannonEntropyReal (p'.map S.restrict)
-  let ιXM : (∀ i : ↥(X ∪ M), A i.1) → (∀ i : ↥X, A i.1) × (∀ i : ↥M, A i.1) :=
+  let ιXM : (∀ i : ↥(X ∪ M), A i.val) → (∀ i : ↥X, A i.val) × (∀ i : ↥M, A i.val) :=
     fun z ↦ (Finset.restrict₂ (π := A) Finset.subset_union_left z,
              Finset.restrict₂ (π := A) Finset.subset_union_right z)
-  let ιMY : (∀ i : ↥(M ∪ Y), A i.1) → (∀ i : ↥M, A i.1) × (∀ i : ↥Y, A i.1) :=
+  let ιMY : (∀ i : ↥(M ∪ Y), A i.val) → (∀ i : ↥M, A i.val) × (∀ i : ↥Y, A i.val) :=
     fun z ↦ (Finset.restrict₂ (π := A) Finset.subset_union_left z,
              Finset.restrict₂ (π := A) Finset.subset_union_right z)
   have hcompXM : ιXM ∘ (X ∪ M).restrict = (fun z ↦ (z.1, z.2.1)) ∘ e := rfl
@@ -924,12 +927,12 @@ private lemma exists_isEntropicRank_condIndep {I : Type*} [Fintype I] [Decidable
     rw [PMF.map_comp, PMF.map_comp, hcompMY, Function.comp_assoc, e.self_comp_symm,
       Function.comp_id, hqMY, PMF.map_comp, PMF.map_comp]; rfl
   have hgXM : ∀ S ⊆ X ∪ M, g S = f S := fun S hS ↦ by
-    have hres : (S.restrict : (∀ i : I, A i) → (∀ i : ↥S, A i.1)) =
+    have hres : (S.restrict : (∀ i : I, A i) → (∀ i : ↥S, A i.val)) =
         Finset.restrict₂ (π := A) hS ∘ (X ∪ M).restrict := rfl
     dsimp only [g]
     rw [hp S, hres, ← PMF.map_comp, ← PMF.map_comp, hp'_XM]
   have hgMY : ∀ S ⊆ M ∪ Y, g S = f S := fun S hS ↦ by
-    have hres : (S.restrict : (∀ i : I, A i) → (∀ i : ↥S, A i.1)) =
+    have hres : (S.restrict : (∀ i : I, A i) → (∀ i : ↥S, A i.val)) =
         Finset.restrict₂ (π := A) hS ∘ (M ∪ Y).restrict := rfl
     dsimp only [g]
     rw [hp S, hres, ← PMF.map_comp, ← PMF.map_comp, hp'_MY]
@@ -949,7 +952,7 @@ private lemma exists_isEntropicRank_condIndep {I : Type*} [Fintype I] [Decidable
       rw [← hcov]; ext i; simp only [Finset.mem_union]; tauto
     rw [huniv]
     dsimp only [g, p']
-    let ιUniv : (∀ i : ↥(Finset.univ : Finset I), A i.1) → (∀ i : I, A i) :=
+    let ιUniv : (∀ i : ↥(Finset.univ : Finset I), A i.val) → (∀ i : I, A i) :=
       fun z i ↦ z ⟨i, Finset.mem_univ i⟩
     have hιUniv_inj : Function.Injective ιUniv := fun z₁ z₂ hz ↦ by
       ext ⟨i, _⟩; exact congrFun hz i

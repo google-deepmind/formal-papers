@@ -37,6 +37,11 @@ quotient centralizer and conjugacy-class bounds.
 - `PaperLib.Subgroup.natCard_centralizer_le_quotient_center_mul_center`,
   `PaperLib.Subgroup.natCard_conjClass_quotient_center_le`: projective quotient centralizer and
   class bounds.
+
+## References
+
+* Nick Gill, Bianca Lodá, *Statistics for $S_n$ acting on $k$-sets*, arXiv:2101.08644 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,17 +223,17 @@ theorem fixedPointRatio_one [Finite Ω] [Nonempty Ω] : fixedPointRatio G Ω 1 =
 theorem fixedPointRatio_conj (g x : G) :
     fixedPointRatio G Ω (g * x * g⁻¹) = fixedPointRatio G Ω x := by
   have e : MulAction.fixedBy Ω x ≃ MulAction.fixedBy Ω (g * x * g⁻¹) :=
-    { toFun := fun y ↦ ⟨g • y.1, by
-        change (g * x * g⁻¹) • (g • y.1) = g • y.1
-        rw [mul_smul, mul_smul, inv_smul_smul, show x • y.1 = y.1 from y.2]⟩
-      invFun := fun y ↦ ⟨g⁻¹ • y.1, by
-        change x • (g⁻¹ • y.1) = g⁻¹ • y.1
-        have hy : (g * x * g⁻¹) • y.1 = y.1 := y.2
-        calc x • (g⁻¹ • y.1) = g⁻¹ • ((g * x * g⁻¹) • y.1) := by
+    { toFun := fun y ↦ ⟨g • y.val, by
+        change (g * x * g⁻¹) • (g • y.val) = g • y.val
+        rw [mul_smul, mul_smul, inv_smul_smul, show x • y.val = y.val from y.property]⟩
+      invFun := fun y ↦ ⟨g⁻¹ • y.val, by
+        change x • (g⁻¹ • y.val) = g⁻¹ • y.val
+        have hy : (g * x * g⁻¹) • y.val = y.val := y.property
+        calc x • (g⁻¹ • y.val) = g⁻¹ • ((g * x * g⁻¹) • y.val) := by
               rw [mul_smul, mul_smul, inv_smul_smul]
-          _ = g⁻¹ • y.1 := by rw [hy]⟩
-      left_inv := fun y ↦ Subtype.ext (inv_smul_smul g y.1)
-      right_inv := fun y ↦ Subtype.ext (smul_inv_smul g y.1) }
+          _ = g⁻¹ • y.val := by rw [hy]⟩
+      left_inv := fun y ↦ Subtype.ext (inv_smul_smul g y.val)
+      right_inv := fun y ↦ Subtype.ext (smul_inv_smul g y.val) }
   rw [fixedPointRatio_def, fixedPointRatio_def, Nat.card_congr e]
 
 /-- Conjugate elements have the same fixed point ratio. -/
@@ -243,28 +248,29 @@ theorem fixedPointRatio_congr {G₁ G₂ Ω₁ Ω₂ : Type*} [Group G₁] [Grou
     (heq : ∀ (g : G₁) (x : Ω₁), eΩ (g • x) = eG g • eΩ x) (x : G₁) :
     fixedPointRatio G₁ Ω₁ x = fixedPointRatio G₂ Ω₂ (eG x) := by
   have eFix : MulAction.fixedBy Ω₁ x ≃ MulAction.fixedBy Ω₂ (eG x) :=
-    { toFun := fun y ↦ ⟨eΩ y.1, by
-        change eG x • eΩ y.1 = eΩ y.1; rw [← heq, show x • y.1 = y.1 from y.2]⟩
-      invFun := fun y ↦ ⟨eΩ.symm y.1, eΩ.injective (by
-        change eΩ (x • eΩ.symm y.1) = eΩ (eΩ.symm y.1)
-        rw [heq, eΩ.apply_symm_apply]; exact y.2)⟩
-      left_inv := fun y ↦ Subtype.ext (eΩ.symm_apply_apply y.1)
-      right_inv := fun y ↦ Subtype.ext (eΩ.apply_symm_apply y.1) }
+    { toFun := fun y ↦ ⟨eΩ y.val, by
+        change eG x • eΩ y.val = eΩ y.val; rw [← heq, show x • y.val = y.val from y.property]⟩
+      invFun := fun y ↦ ⟨eΩ.symm y.val, eΩ.injective (by
+        change eΩ (x • eΩ.symm y.val) = eΩ (eΩ.symm y.val)
+        rw [heq, eΩ.apply_symm_apply]; exact y.property)⟩
+      left_inv := fun y ↦ Subtype.ext (eΩ.symm_apply_apply y.val)
+      right_inv := fun y ↦ Subtype.ext (eΩ.apply_symm_apply y.val) }
   rw [fixedPointRatio_def, fixedPointRatio_def, Nat.card_congr eFix, Nat.card_congr eΩ]
 
 private lemma natCard_conjClass_mul_centralizer (x : G) :
     Nat.card (ConjClasses.mk x).carrier * Nat.card (Subgroup.centralizer {x}) = Nat.card G := by
   have eStab : MulAction.stabilizer (ConjAct G) x ≃ Subgroup.centralizer {x} :=
-    { toFun := fun g ↦ ⟨ConjAct.ofConjAct g.1, Subgroup.mem_centralizer_iff.mpr fun a ha ↦ by
+    { toFun := fun g ↦ ⟨ConjAct.ofConjAct g.val, Subgroup.mem_centralizer_iff.mpr fun a ha ↦ by
         rw [Set.mem_singleton_iff.mp ha]
-        have hg : ConjAct.ofConjAct g.1 * x * (ConjAct.ofConjAct g.1)⁻¹ = x := g.2
-        calc x * ConjAct.ofConjAct g.1
-            = ConjAct.ofConjAct g.1 * x * (ConjAct.ofConjAct g.1)⁻¹ * ConjAct.ofConjAct g.1 := by
+        have hg : ConjAct.ofConjAct g.val * x * (ConjAct.ofConjAct g.val)⁻¹ = x := g.property
+        calc x * ConjAct.ofConjAct g.val
+            = ConjAct.ofConjAct g.val * x *
+                (ConjAct.ofConjAct g.val)⁻¹ * ConjAct.ofConjAct g.val := by
               rw [hg]
-          _ = ConjAct.ofConjAct g.1 * x := by group⟩
-      invFun := fun g ↦ ⟨ConjAct.toConjAct g.1, by
-        change g.1 * x * g.1⁻¹ = x
-        rw [← Subgroup.mem_centralizer_iff.mp g.2 x rfl]; group⟩
+          _ = ConjAct.ofConjAct g.val * x := by group⟩
+      invFun := fun g ↦ ⟨ConjAct.toConjAct g.val, by
+        change g.val * x * g.val⁻¹ = x
+        rw [← Subgroup.mem_centralizer_iff.mp g.property x rfl]; group⟩
       left_inv := fun _ ↦ Subtype.ext rfl, right_inv := fun _ ↦ Subtype.ext rfl }
   calc Nat.card (ConjClasses.mk x).carrier * Nat.card (Subgroup.centralizer {x})
       = Nat.card (MulAction.orbit (ConjAct G) x) *
@@ -288,73 +294,75 @@ theorem natCard_fixedBy_mul_conjClass [Finite G] [MulAction.IsPretransitive G Ω
   let H : Subgroup G := MulAction.stabilizer G ω
   let S : Set G := (ConjClasses.mk x).carrier ∩ (H : Set G)
   let T : Set G := {g : G | g⁻¹ * x * g ∈ H}
-  let sec : MulAction.fixedBy Ω x → G := fun y ↦ (MulAction.exists_smul_eq G ω y.1).choose
-  have hsec : ∀ y : MulAction.fixedBy Ω x, sec y • ω = y.1 :=
-    fun y ↦ (MulAction.exists_smul_eq G ω y.1).choose_spec
+  let sec : MulAction.fixedBy Ω x → G := fun y ↦ (MulAction.exists_smul_eq G ω y.val).choose
+  have hsec : ∀ y : MulAction.fixedBy Ω x, sec y • ω = y.val :=
+    fun y ↦ (MulAction.exists_smul_eq G ω y.val).choose_spec
   have eT1 : T ≃ MulAction.fixedBy Ω x × H :=
     { toFun := fun g ↦
-        have hfix : g.1 • ω ∈ MulAction.fixedBy Ω x := by
-          change x • (g.1 • ω) = g.1 • ω
-          calc x • (g.1 • ω) = g.1 • ((g.1⁻¹ * x * g.1) • ω) := by
+        have hfix : g.val • ω ∈ MulAction.fixedBy Ω x := by
+          change x • (g.val • ω) = g.val • ω
+          calc x • (g.val • ω) = g.val • ((g.val⁻¹ * x * g.val) • ω) := by
                 rw [mul_smul, mul_smul, smul_inv_smul]
-            _ = g.1 • ω := by rw [show (g.1⁻¹ * x * g.1) • ω = ω from g.2]
-        let y : MulAction.fixedBy Ω x := ⟨g.1 • ω, hfix⟩
-        ⟨y, ⟨(sec y)⁻¹ * g.1, by
-          change ((sec y)⁻¹ * g.1) • ω = ω; rw [mul_smul, inv_smul_eq_iff, hsec y]⟩⟩
-      invFun := fun ⟨y, h⟩ ↦ ⟨sec y * h.1, by
-        change ((sec y * h.1)⁻¹ * x * (sec y * h.1)) • ω = ω
-        have hh : h.1 • ω = ω := h.2
-        have hhi : h.1⁻¹ • ω = ω := H.inv_mem h.2
-        rw [mul_smul, mul_smul, mul_smul, hh, hsec y, show x • y.1 = y.1 from y.2,
+            _ = g.val • ω := by rw [show (g.val⁻¹ * x * g.val) • ω = ω from g.property]
+        let y : MulAction.fixedBy Ω x := ⟨g.val • ω, hfix⟩
+        ⟨y, ⟨(sec y)⁻¹ * g.val, by
+          change ((sec y)⁻¹ * g.val) • ω = ω; rw [mul_smul, inv_smul_eq_iff, hsec y]⟩⟩
+      invFun := fun ⟨y, h⟩ ↦ ⟨sec y * h.val, by
+        change ((sec y * h.val)⁻¹ * x * (sec y * h.val)) • ω = ω
+        have hh : h.val • ω = ω := h.property
+        have hhi : h.val⁻¹ • ω = ω := H.inv_mem h.property
+        rw [mul_smul, mul_smul, mul_smul, hh, hsec y, show x • y.val = y.val from y.property,
           mul_inv_rev, mul_smul, ← hsec y, inv_smul_smul, hhi]⟩
       left_inv := fun g ↦ Subtype.ext (by simp)
       right_inv := fun ⟨y, h⟩ ↦ by
-        have h1 : (sec y * h.1) • ω = y.1 := by rw [mul_smul, show h.1 • ω = ω from h.2, hsec y]
+        have h1 : (sec y * h.val) • ω = y.val := by
+            rw [mul_smul, show h.val • ω = ω from h.property, hsec y]
         refine Prod.ext (Subtype.ext h1) (Subtype.ext ?_)
         dsimp only
-        rw [show (⟨(sec y * h.1) • ω, _⟩ : MulAction.fixedBy Ω x) = y from Subtype.ext h1]
+        rw [show (⟨(sec y * h.val) • ω, _⟩ : MulAction.fixedBy Ω x) = y from Subtype.ext h1]
         simp }
   let pick : S → G := fun y ↦
     (isConj_iff.mp (ConjClasses.mk_eq_mk_iff_isConj.mp
-      (ConjClasses.mem_carrier_iff_mk_eq.mp y.2.1)).symm).choose⁻¹
-  have hpick : ∀ y : S, (pick y)⁻¹ * x * pick y = y.1 := fun y ↦ by
+      (ConjClasses.mem_carrier_iff_mk_eq.mp y.property.1)).symm).choose⁻¹
+  have hpick : ∀ y : S, (pick y)⁻¹ * x * pick y = y.val := fun y ↦ by
     simpa [pick] using (isConj_iff.mp (ConjClasses.mk_eq_mk_iff_isConj.mp
-      (ConjClasses.mem_carrier_iff_mk_eq.mp y.2.1)).symm).choose_spec
+      (ConjClasses.mem_carrier_iff_mk_eq.mp y.property.1)).symm).choose_spec
   have eT2 : T ≃ S × Subgroup.centralizer {x} :=
     { toFun := fun g ↦
-        have hmem : g.1⁻¹ * x * g.1 ∈ S :=
+        have hmem : g.val⁻¹ * x * g.val ∈ S :=
           ⟨by rw [ConjClasses.mem_carrier_iff_mk_eq, ConjClasses.mk_eq_mk_iff_isConj]
-              exact isConj_iff.mpr ⟨g.1, by group⟩, g.2⟩
-        let y : S := ⟨g.1⁻¹ * x * g.1, hmem⟩
-        ⟨y, ⟨g.1 * (pick y)⁻¹, Subgroup.mem_centralizer_iff.mpr fun a ha ↦ by
+              exact isConj_iff.mpr ⟨g.val, by group⟩, g.property⟩
+        let y : S := ⟨g.val⁻¹ * x * g.val, hmem⟩
+        ⟨y, ⟨g.val * (pick y)⁻¹, Subgroup.mem_centralizer_iff.mpr fun a ha ↦ by
           rw [Set.mem_singleton_iff.mp ha]
-          have hEq : (pick y)⁻¹ * x * pick y = g.1⁻¹ * x * g.1 := hpick y
-          calc x * (g.1 * (pick y)⁻¹) = g.1 * (g.1⁻¹ * x * g.1) * (pick y)⁻¹ := by group
-            _ = g.1 * ((pick y)⁻¹ * x * pick y) * (pick y)⁻¹ := by rw [← hEq]
-            _ = g.1 * (pick y)⁻¹ * x := by group⟩⟩
-      invFun := fun ⟨y, c⟩ ↦ ⟨c.1 * pick y, by
-        have hc : x * c.1 = c.1 * x :=
-          Subgroup.mem_centralizer_iff.mp c.2 x (Set.mem_singleton x)
-        have hcalc : (c.1 * pick y)⁻¹ * x * (c.1 * pick y) = y.1 := by
-          calc (c.1 * pick y)⁻¹ * x * (c.1 * pick y)
-              = (pick y)⁻¹ * (c.1⁻¹ * (x * c.1)) * pick y := by group
+          have hEq : (pick y)⁻¹ * x * pick y = g.val⁻¹ * x * g.val := hpick y
+          calc x * (g.val * (pick y)⁻¹) = g.val * (g.val⁻¹ * x * g.val) * (pick y)⁻¹ := by group
+            _ = g.val * ((pick y)⁻¹ * x * pick y) * (pick y)⁻¹ := by rw [← hEq]
+            _ = g.val * (pick y)⁻¹ * x := by group⟩⟩
+      invFun := fun ⟨y, c⟩ ↦ ⟨c.val * pick y, by
+        have hc : x * c.val = c.val * x :=
+          Subgroup.mem_centralizer_iff.mp c.property x (Set.mem_singleton x)
+        have hcalc : (c.val * pick y)⁻¹ * x * (c.val * pick y) = y.val := by
+          calc (c.val * pick y)⁻¹ * x * (c.val * pick y)
+              = (pick y)⁻¹ * (c.val⁻¹ * (x * c.val)) * pick y := by group
             _ = (pick y)⁻¹ * x * pick y := by rw [hc]; group
-            _ = y.1 := hpick y
-        change (c.1 * pick y)⁻¹ * x * (c.1 * pick y) ∈ H
-        rw [hcalc]; exact y.2.2⟩
+            _ = y.val := hpick y
+        change (c.val * pick y)⁻¹ * x * (c.val * pick y) ∈ H
+        rw [hcalc]; exact y.property.2⟩
       left_inv := fun g ↦ Subtype.ext (by simp)
       right_inv := fun ⟨y, c⟩ ↦ by
-        have hc : x * c.1 = c.1 * x :=
-          Subgroup.mem_centralizer_iff.mp c.2 x (Set.mem_singleton x)
-        have hcalc : (c.1 * pick y)⁻¹ * x * (c.1 * pick y) = y.1 := by
-          calc (c.1 * pick y)⁻¹ * x * (c.1 * pick y)
-              = (pick y)⁻¹ * (c.1⁻¹ * (x * c.1)) * pick y := by group
+        have hc : x * c.val = c.val * x :=
+          Subgroup.mem_centralizer_iff.mp c.property x (Set.mem_singleton x)
+        have hcalc : (c.val * pick y)⁻¹ * x * (c.val * pick y) = y.val := by
+          calc (c.val * pick y)⁻¹ * x * (c.val * pick y)
+              = (pick y)⁻¹ * (c.val⁻¹ * (x * c.val)) * pick y := by group
             _ = (pick y)⁻¹ * x * pick y := by rw [hc]; group
-            _ = y.1 := hpick y
+            _ = y.val := hpick y
         refine Prod.ext (Subtype.ext hcalc) (Subtype.ext ?_)
-        change c.1 * pick y * (pick ⟨(c.1 * pick y)⁻¹ * x * (c.1 * pick y), _⟩)⁻¹ = c.1
+        change c.val * pick y * (pick ⟨(c.val * pick y)⁻¹ * x * (c.val * pick y), _⟩)⁻¹ = c.val
         rw [congrArg pick
-          (Subtype.ext hcalc : (⟨(c.1 * pick y)⁻¹ * x * (c.1 * pick y), hcalc.symm ▸ y.2⟩ : S) = y)]
+          (Subtype.ext hcalc : (⟨(c.val * pick y)⁻¹ * x *
+              (c.val * pick y), hcalc.symm ▸ y.property⟩ : S) = y)]
         group }
   have hT : Nat.card (MulAction.fixedBy Ω x) * Nat.card H =
       Nat.card S * Nat.card (Subgroup.centralizer {x}) := by
@@ -480,8 +488,8 @@ theorem nonBaseProb_le_sum_primeOrder_fixedPointRatio_pow [Finite G] [Finite Ω]
             refine Finset.sum_congr rfl fun x _ ↦ ?_
             have e : {f : Fin c → Ω // ∀ i, f i ∈ MulAction.fixedBy Ω x} ≃
                 (Fin c → MulAction.fixedBy Ω x) :=
-              { toFun := fun f i ↦ ⟨f.1 i, f.2 i⟩
-                invFun := fun g ↦ ⟨fun i ↦ (g i).1, fun i ↦ (g i).2⟩
+              { toFun := fun f i ↦ ⟨f.val i, f.property i⟩
+                invFun := fun g ↦ ⟨fun i ↦ (g i).val, fun i ↦ (g i).property⟩
                 left_inv := fun _ ↦ Subtype.ext rfl, right_inv := fun _ ↦ rfl }
             rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, Nat.card_congr e,
               Nat.card_fun, Nat.card_fin]
@@ -655,14 +663,17 @@ theorem natCard_centralizer_le_quotient_center_mul_center [Finite G] (x : G) :
         Nat.card (Subgroup.center G) := by
   let π := QuotientGroup.mk' (Subgroup.center G)
   let φ : Subgroup.centralizer {x} →* Subgroup.centralizer {π x} :=
-    { toFun := fun g ↦ ⟨π g.1, Subgroup.mem_centralizer_iff.mpr fun a ha ↦ by
+    { toFun := fun g ↦ ⟨π g.val, Subgroup.mem_centralizer_iff.mpr fun a ha ↦ by
         rw [Set.mem_singleton_iff.mp ha, ← map_mul, ← map_mul,
-          Subgroup.mem_centralizer_iff.mp g.2 x rfl]⟩
-      map_one' := Subtype.ext (map_one π), map_mul' := fun a b ↦ Subtype.ext (map_mul π a.1 b.1) }
+          Subgroup.mem_centralizer_iff.mp g.property x rfl]⟩
+      map_one' := Subtype.ext (map_one π), map_mul' :=
+          fun a b ↦ Subtype.ext (map_mul π a.val b.val) }
   have eKer : φ.ker ≃ Subgroup.center G :=
-    { toFun := fun g ↦ ⟨g.1.1, (QuotientGroup.eq_one_iff g.1.1).mp (congrArg Subtype.val g.2)⟩
-      invFun := fun z ↦ ⟨⟨z.1, Subgroup.mem_centralizer_iff.mpr fun _ _ ↦
-        Subgroup.mem_center_iff.mp z.2 _⟩, Subtype.ext ((QuotientGroup.eq_one_iff z.1).mpr z.2)⟩
+    { toFun := fun g ↦ ⟨g.val.val, (QuotientGroup.eq_one_iff g.val.val).mp
+        (congrArg Subtype.val g.property)⟩
+      invFun := fun z ↦ ⟨⟨z.val, Subgroup.mem_centralizer_iff.mpr fun _ _ ↦
+        Subgroup.mem_center_iff.mp z.property _⟩, Subtype.ext
+            ((QuotientGroup.eq_one_iff z.val).mpr z.property)⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl), right_inv := fun _ ↦ Subtype.ext rfl }
   have hcard : Nat.card (Subgroup.centralizer {x}) = Nat.card φ.range * Nat.card φ.ker := by
     rw [← Nat.card_congr (QuotientGroup.quotientKerEquivRange φ).toEquiv,
@@ -678,10 +689,10 @@ theorem natCard_conjClass_quotient_center_le [Finite G] (x : G) :
       Nat.card (ConjClasses.mk x).carrier := by
   let f : (ConjClasses.mk x).carrier →
       (ConjClasses.mk (QuotientGroup.mk (s := Subgroup.center G) x)).carrier := fun y ↦
-    ⟨QuotientGroup.mk y.1, by
+    ⟨QuotientGroup.mk y.val, by
       rw [ConjClasses.mem_carrier_iff_mk_eq, ConjClasses.mk_eq_mk_iff_isConj]
       exact (QuotientGroup.mk' (Subgroup.center G)).map_isConj
-        (ConjClasses.mk_eq_mk_iff_isConj.mp (ConjClasses.mem_carrier_iff_mk_eq.mp y.2))⟩
+        (ConjClasses.mk_eq_mk_iff_isConj.mp (ConjClasses.mem_carrier_iff_mk_eq.mp y.property))⟩
   have hsurj : Function.Surjective f := fun ⟨q, hq⟩ ↦ by
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
     rw [ConjClasses.mem_carrier_iff_mk_eq, ConjClasses.mk_eq_mk_iff_isConj] at hq

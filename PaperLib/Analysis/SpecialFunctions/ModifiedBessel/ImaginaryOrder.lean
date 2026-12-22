@@ -276,7 +276,7 @@ private lemma cosh_pow_le_two_mul_cosh_nat_mul (k : ℕ) (t : ℝ) :
     · rw [abs_of_nonneg ht]; linarith [exp_pos (-(k * t))]
     · rw [abs_of_neg ht, mul_neg]; linarith [exp_pos (k * t)]
   calc cosh t ^ k ≤ (exp |t|) ^ k := pow_le_pow_left₀ (cosh_pos t).le h1 k
-    _ = exp (k * |t|) := (exp_nat_mul |t| k).symm
+    _ = exp (k * |t|) := (exp_natCast_mul k |t|).symm
     _ ≤ 2 * cosh (k * t) := h2
 
 private lemma integrableOn_besselKImagPow (k : ℕ) (r : ℝ) {y : ℝ} (hy : 0 < y) :
@@ -365,7 +365,8 @@ private lemma contDiffOn_nat_besselKImagPow (n : ℕ) (r : ℝ) :
     intro k y (hy : 0 < y)
     refine (contDiffAt_succ_iff_hasFDerivAt.mpr ?_).contDiffWithinAt
     let g : ℝ → ℝ := fun u ↦ -besselKImagPow (k + 1) r u
-    let L : ℝ →L[ℝ] ℝ →L[ℝ] ℝ := ContinuousLinearMap.smulRightL ℝ ℝ ℝ 1
+    let L : ℝ →L[ℝ] ℝ →L[ℝ] ℝ :=
+      (ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := ℝ)).toContinuousLinearMap
     have hg : ContDiffAt ℝ n g y :=
       ((ih (k + 1)).contDiffAt (isOpen_Ioi.mem_nhds hy)).neg
     refine ⟨fun u ↦ L (g u), ⟨Ioi 0, isOpen_Ioi.mem_nhds hy, fun u hu ↦ ?_⟩,

@@ -70,6 +70,11 @@ bundled digitally continuous maps (`SimpleGraph.DigitalContinuousMap`).
   `SimpleGraph.exists_digitalContinuousMap_pathGraph_not_hom`,
   `SimpleGraph.not_digitalContinuous_pathGraph_to_bot`,
   `SimpleGraph.not_digitalContinuous_pathGraph_three`.
+
+## References
+
+* Laurence Boxer, *Freezing and Cold Sets for Digital Cones and Suspensions*, arXiv:2304.07365
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -957,7 +962,7 @@ theorem DigitalContinuous.subtypeMk {A B : Type*} {κ : SimpleGraph A} {μ : Sim
 /-- Restriction of `h : A → B` to an induced subgraph `κ.induce S`. -/
 theorem DigitalContinuous.restrict {A B : Type*} {κ : SimpleGraph A} {μ : SimpleGraph B}
     {h : A → B} (hh : κ.DigitalContinuous μ h) (S : Set A) :
-    (κ.induce S).DigitalContinuous μ (fun s : S ↦ h s.1) :=
+    (κ.induce S).DigitalContinuous μ (fun s : S ↦ h s.val) :=
   hh.comp (digitalContinuous_subtypeVal κ S)
 
 /-- `Set.codRestrict` of a digitally continuous map into an induced subgraph. -/
@@ -1045,7 +1050,7 @@ theorem DigitalContinuous.connected_of_surjective {A B : Type*} {κ : SimpleGrap
 
 /-- Clamping `[0, m + k]_ℤ` onto `[0, m]_ℤ` via `t ↦ min t m`. -/
 def clampIntervalRight (m k : ℕ) (t : Set.Icc (0 : ℤ) ↑(m + k)) : Set.Icc (0 : ℤ) m :=
-  ⟨min t.1 m, le_min t.2.1 (Nat.cast_nonneg m), min_le_right t.1 m⟩
+  ⟨min t.val m, le_min t.property.1 (Nat.cast_nonneg m), min_le_right t.val m⟩
 
 /-- Right-clamping `[0, m + k]_ℤ → [0, m]_ℤ` is digitally continuous. -/
 theorem digitalContinuous_clampIntervalRight (m k : ℕ) :
@@ -1054,7 +1059,7 @@ theorem digitalContinuous_clampIntervalRight (m k : ℕ) :
   digitalContinuous_iff_adjOrEq.mpr fun t₁ t₂ h ↦ by
     rw [digitalIntervalGraph_adj_iff_natAbs] at h
     rw [digitalIntervalGraph_adjOrEq_iff_natAbs]
-    change (min t₁.1 (m : ℤ) - min t₂.1 (m : ℤ)).natAbs ≤ 1
+    change (min t₁.val (m : ℤ) - min t₂.val (m : ℤ)).natAbs ≤ 1
     omega
 
 namespace DigitalContinuousMap
@@ -1089,7 +1094,7 @@ def subtypeVal {A : Type*} (κ : SimpleGraph A) (S : Set A) :
 
 /-- Evaluation of `DigitalContinuousMap.subtypeVal`. -/
 @[simp, grind =] theorem subtypeVal_apply {A : Type*} (κ : SimpleGraph A) (S : Set A) (u : S) :
-    subtypeVal κ S u = u.1 := rfl
+    subtypeVal κ S u = u.val := rfl
 
 /-- Bundled first projection `(κ ⊠ μ) → κ`. -/
 def fst {A B : Type*} (κ : SimpleGraph A) (μ : SimpleGraph B) :

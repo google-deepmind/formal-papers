@@ -56,6 +56,11 @@ axioms:
   exponential decay and threshold existence.
 * `InformationTheory.Coding.exists_erasureBoundary_spc_four_witness`: concrete non-degenerate
   witness on `singleParityCheckCode (ZMod 2) (Fin 4)`.
+
+## References
+
+* Henry D. Pfister, Oscar Sprumont, Gilles Zémor, *From Bit to Block: Decoding on Erasure
+  Channels*, arXiv:2501.05748 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +79,7 @@ private lemma intervalIntegrable_unitInterval_projIcc {f : unitInterval → unit
     IntervalIntegrable (fun x : ℝ ↦ ((f (Set.projIcc 0 1 zero_le_one x) : unitInterval) : ℝ))
       volume (0 : ℝ) 1 := by
   refine Continuous.intervalIntegrable ?_ 0 1
-  exact continuous_subtype_val.comp (hf.comp continuous_projIcc)
+  exact continuous_subtypeVal.comp (hf.comp continuous_projIcc)
 
 /-- **Unit-interval inverse-curve area identity**: for any continuous order automorphism
 `e : unitInterval ≃o unitInterval`, the sum of the `[0, 1]` integrals of `e.symm` and `e`
@@ -91,9 +96,9 @@ theorem integral_orderIso_unitInterval_symm_add_eq_one
     exact ENNReal.one_lt_top⟩
   let φ : ℝ → ℝ := fun p ↦ ((e (Set.projIcc 0 1 zero_le_one p) : unitInterval) : ℝ)
   let ψ : ℝ → ℝ := fun α ↦ ((e.symm (Set.projIcc 0 1 zero_le_one α) : unitInterval) : ℝ)
-  have hφ_cont : Continuous φ := continuous_subtype_val.comp (he.comp continuous_projIcc)
+  have hφ_cont : Continuous φ := continuous_subtypeVal.comp (he.comp continuous_projIcc)
   have hψ_cont : Continuous ψ :=
-    continuous_subtype_val.comp ((continuous_orderIso_symm he).comp continuous_projIcc)
+    continuous_subtypeVal.comp ((continuous_orderIso_symm he).comp continuous_projIcc)
   let S : Set (ℝ × ℝ) := {x : ℝ × ℝ | x.2 ≤ φ x.1}
   have hS_meas : MeasurableSet S :=
     (isClosed_le continuous_snd (hφ_cont.comp continuous_fst)).measurableSet
@@ -105,7 +110,7 @@ theorem integral_orderIso_unitInterval_symm_add_eq_one
       ∫ p in (0 : ℝ)..1, φ p := by
     rw [intervalIntegral.integral_of_le zero_le_one, ← integral_Icc_eq_integral_Ioc]
     refine setIntegral_congr_fun measurableSet_Icc fun p _ ↦ ?_
-    have hp_val : φ p ∈ Set.Icc (0 : ℝ) 1 := (e (Set.projIcc 0 1 zero_le_one p)).2
+    have hp_val : φ p ∈ Set.Icc (0 : ℝ) 1 := (e (Set.projIcc 0 1 zero_le_one p)).property
     have hsec : ∫ α in Set.Icc (0 : ℝ) 1, S.indicator (fun _ ↦ (1 : ℝ)) (p, α) =
         ∫ α in Set.Icc (0 : ℝ) 1, (Set.Icc (0 : ℝ) (φ p)).indicator (fun _ ↦ (1 : ℝ)) α := by
       refine setIntegral_congr_fun measurableSet_Icc fun α hα ↦ ?_
@@ -126,7 +131,7 @@ theorem integral_orderIso_unitInterval_symm_add_eq_one
       simp [Real.volume_real_Icc]
     rw [h1]
     refine setIntegral_congr_fun measurableSet_Icc fun α hα ↦ ?_
-    have hα_val : ψ α ∈ Set.Icc (0 : ℝ) 1 := (e.symm (Set.projIcc 0 1 zero_le_one α)).2
+    have hα_val : ψ α ∈ Set.Icc (0 : ℝ) 1 := (e.symm (Set.projIcc 0 1 zero_le_one α)).property
     have hsec : ∫ p in Set.Icc (0 : ℝ) 1, S.indicator (fun _ ↦ (1 : ℝ)) (p, α) =
         ∫ p in Set.Icc (0 : ℝ) 1, (Set.Icc (ψ α) 1).indicator (fun _ ↦ (1 : ℝ)) p := by
       refine setIntegral_congr_fun measurableSet_Icc fun p hp ↦ ?_
@@ -589,8 +594,9 @@ theorem downBoundarySize_erasureDimEvent_ne_zero_iff (C : LinearCode F ι) {r : 
       obtain ⟨v, hv⟩ := Module.finrank_pos_iff_exists_ne_zero.mp hpos
       have hv_fun : (v : ι → F) ≠ 0 := fun h ↦ hv (Subtype.ext h)
       obtain ⟨i, hi⟩ := Function.ne_iff.mp hv_fun
-      have hsupp : i ∈ subcodeSupport (C.erasureSubcode ω) := mem_subcodeSupport.mpr ⟨v, v.2, hi⟩
-      have hωi : ω i = true := (mem_erasureSubcode.mp v.2).2 i hi
+      have hsupp : i ∈ subcodeSupport (C.erasureSubcode ω) :=
+          mem_subcodeSupport.mpr ⟨v, v.property, hi⟩
+      have hωi : ω i = true := (mem_erasureSubcode.mp v.property).2 i hi
       refine ⟨i, ?_⟩
       have hflip : ProbabilityTheory.setCoord ω i (!ω i) =
           ProbabilityTheory.setCoord ω i false := by simp [hωi]
@@ -719,7 +725,7 @@ noncomputable def erasureThresholdEquiv (C : LinearCode F ι) (r : ℕ)
         ProbabilityTheory.multilinearExt_const_coe_eq_bernoulliHomMeasure_real]
       exact congrArg Subtype.val h1
     have hivt := intermediate_value_Icc (zero_le_one : (0 : ℝ) ≤ 1) hg_cont.continuousOn
-    have hy_mem : (y : ℝ) ∈ Set.Icc (g 0) (g 1) := by rw [hg0, hg1]; exact y.2
+    have hy_mem : (y : ℝ) ∈ Set.Icc (g 0) (g 1) := by rw [hg0, hg1]; exact y.property
     obtain ⟨s, hs_mem, hs_eq⟩ := hivt hy_mem
     refine ⟨⟨s, hs_mem⟩, Subtype.ext ?_⟩
     dsimp only [f]
@@ -772,7 +778,7 @@ theorem continuous_erasureThresholdEquiv (C : LinearCode F ι) (r : ℕ)
     rw [ProbabilityTheory.multilinearExt_const_coe_eq_bernoulliHomMeasure_real]
   rw [heq]
   exact (ProbabilityTheory.contDiff_multilinearExt _).continuous.comp
-    (continuous_pi fun _ ↦ continuous_subtype_val)
+    (continuous_pi fun _ ↦ continuous_subtypeVal)
 
 /-- Order-inversion equivalence `e.symm α ≤ p ↔ α ≤ e p` for `erasureThresholdEquiv`. -/
 theorem erasureThresholdEquiv_symm_le_iff (C : LinearCode F ι) (r : ℕ)
@@ -845,8 +851,8 @@ theorem integral_erasureThresholdEquiv_symm_sub_le (C : LinearCode F ι) {r : �
       MeasureTheory.volume 0 1 := by
     refine Continuous.intervalIntegrable ?_ 0 1
     exact continuous_const.mul
-      ((continuous_subtype_val.comp (he1.comp continuous_projIcc)).sub
-        (continuous_subtype_val.comp (he2.comp continuous_projIcc)))
+      ((continuous_subtypeVal.comp (he1.comp continuous_projIcc)).sub
+        (continuous_subtypeVal.comp (he2.comp continuous_projIcc)))
   have hint_rhs : IntervalIntegrable (fun t : ℝ ↦
       ∑ i : ι, (ProbabilityTheory.bernoulliHomMeasure ι
         (Set.projIcc 0 1 zero_le_one t)).real (ProbabilityTheory.pivotalSet A i))
@@ -862,7 +868,7 @@ theorem integral_erasureThresholdEquiv_symm_sub_le (C : LinearCode F ι) {r : �
     refine Continuous.intervalIntegrable ?_ 0 1
     exact continuous_finsetSum Finset.univ fun i _ ↦
       (ProbabilityTheory.contDiff_multilinearExt _).continuous.comp
-        (continuous_pi fun _ ↦ continuous_subtype_val.comp continuous_projIcc)
+        (continuous_pi fun _ ↦ continuous_subtypeVal.comp continuous_projIcc)
   have hmono := intervalIntegral.integral_mono_on zero_le_one hint_lhs hint_rhs hpt
   have hrusso := ProbabilityTheory.bernoulliHomMeasure_real_sub_eq_integral_pivotalSet hA 0 1
   have h0 : (ProbabilityTheory.bernoulliHomMeasure ι 0).real A = 0 := by
@@ -894,13 +900,13 @@ private lemma mem_subcodeSupport_erasureSubcode_comp_iff {R ι : Type*} [Ring R]
   constructor
   · rintro ⟨c, ⟨hc, hsupp⟩, hcj⟩
     refine ⟨c ∘ (g : Equiv.Perm ι).symm, ⟨?_, fun m hm ↦ ?_⟩, ?_⟩
-    · exact AdditiveCode.comp_symm_mem_of_mem_permutationAut g.2 hc
+    · exact AdditiveCode.comp_symm_mem_of_mem_permutationAut g.property hc
     · have h' := hsupp ((g : Equiv.Perm ι).symm m) hm
       simpa using h'
     · simpa using hcj
   · rintro ⟨d, ⟨hd, hsupp⟩, hdj⟩
     have hg_inv : (g : Equiv.Perm ι)⁻¹ ∈ AdditiveCode.permutationAut C.toAddSubgroup :=
-      Subgroup.inv_mem _ g.2
+      Subgroup.inv_mem _ g.property
     refine ⟨d ∘ (g : Equiv.Perm ι), ⟨?_, fun k hk ↦ ?_⟩, ?_⟩
     · simpa [Equiv.Perm.inv_def] using
         AdditiveCode.comp_symm_mem_of_mem_permutationAut hg_inv hd
@@ -992,17 +998,17 @@ theorem extrinsicBitErasure_prob_le_of_isMultiplyPretransitive
   have hA_up : IsUpperSet A := C.isUpperSet_extrinsicBitErasureEvent i
   have hA_inv : ∀ (h : H) (ω' : β → Bool), (fun j ↦ ω' (h • j)) ∈ A ↔ ω' ∈ A := by
     intro h ω'
-    let ψ : ({i}ᶜ : Set ι) → Bool := fun j ↦ ω' (⟨j.1, j.2⟩ : β)
-    let ψ' : ({i}ᶜ : Set ι) → Bool := fun j ↦ ω' (h • (⟨j.1, j.2⟩ : β))
+    let ψ : ({i}ᶜ : Set ι) → Bool := fun j ↦ ω' (⟨j.val, j.property⟩ : β)
+    let ψ' : ({i}ᶜ : Set ι) → Bool := fun j ↦ ω' (h • (⟨j.val, j.property⟩ : β))
     have h1 : (fun j ↦ ω' (h • j)) ∈ A ↔ ψ' ∈ C.extrinsicBitErasureEvent i := Iff.rfl
     have h2 : ω' ∈ A ↔ ψ ∈ C.extrinsicBitErasureEvent i := Iff.rfl
     rw [h1, h2, mem_extrinsicBitErasureEvent, mem_extrinsicBitErasureEvent]
     let g : G := (h : G)
-    have hgi : (g : Equiv.Perm ι) i = i := h.2
+    have hgi : (g : Equiv.Perm ι) i = i := h.property
     constructor
     · rintro ⟨c, hc, hci, hsupp⟩
       refine ⟨c ∘ (g : Equiv.Perm ι).symm,
-        AdditiveCode.comp_symm_mem_of_mem_permutationAut g.2 hc, ?_, fun m hm hcm ↦ ?_⟩
+        AdditiveCode.comp_symm_mem_of_mem_permutationAut g.property hc, ?_, fun m hm hcm ↦ ?_⟩
       · have hgi_symm : (g : Equiv.Perm ι).symm i = i :=
           (g : Equiv.Perm ι).symm_apply_eq.mpr hgi.symm
         simpa [hgi_symm] using hci
@@ -1015,7 +1021,7 @@ theorem extrinsicBitErasure_prob_le_of_isMultiplyPretransitive
           simp
         simpa [ψ', ψ, hsmul] using hstep
     · rintro ⟨d, hd, hdi, hsupp⟩
-      have hg_inv : (g : Equiv.Perm ι)⁻¹ ∈ G := Subgroup.inv_mem _ g.2
+      have hg_inv : (g : Equiv.Perm ι)⁻¹ ∈ G := Subgroup.inv_mem _ g.property
       refine ⟨d ∘ (g : Equiv.Perm ι), ?_, ?_, fun k hk hck ↦ ?_⟩
       · simpa [Equiv.Perm.inv_def] using
           AdditiveCode.comp_symm_mem_of_mem_permutationAut hg_inv hd
@@ -1096,7 +1102,7 @@ theorem exists_extrinsicBitThreshold_eq_half {F ι : Type*} [Field F] [Finite ι
       obtain ⟨g, hgj⟩ := MulAction.exists_smul_eq G i₀ j
       change (g : Equiv.Perm ι) i₀ = j at hgj
       have hcomp : Pi.single i₀ (1 : F) ∘ (g : Equiv.Perm ι).symm ∈ C :=
-        AdditiveCode.comp_symm_mem_of_mem_permutationAut g.2 hmem
+        AdditiveCode.comp_symm_mem_of_mem_permutationAut g.property hmem
       have hpi : Pi.single i₀ (1 : F) ∘ (g : Equiv.Perm ι).symm = Pi.single j (1 : F) := by
         ext k
         by_cases hkj : k = j
@@ -1137,7 +1143,7 @@ theorem exists_extrinsicBitThreshold_eq_half {F ι : Type*} [Field F] [Finite ι
     obtain ⟨j, hcj⟩ := Function.ne_iff.mp hc0
     obtain ⟨g, hgj⟩ := MulAction.exists_smul_eq G i₀ j
     change (g : Equiv.Perm ι) i₀ = j at hgj
-    have hg_inv : (g : Equiv.Perm ι)⁻¹ ∈ G := Subgroup.inv_mem _ g.2
+    have hg_inv : (g : Equiv.Perm ι)⁻¹ ∈ G := Subgroup.inv_mem _ g.property
     have hd_mem : c ∘ (g : Equiv.Perm ι) ∈ C := by
       simpa [Equiv.Perm.inv_def] using
         AdditiveCode.comp_symm_mem_of_mem_permutationAut hg_inv hc

@@ -54,6 +54,11 @@ $i < m$ is at least $(2 - \delta(C))^n$, where $\delta(C) > 0$ tends to $0$ as $
 - `Discrepancy.card_spencerSignSet_ge`: Spencer's Supersaturation Theorem.
 - `Discrepancy.spencerSignSet_sylvesterOne_one_tenth_eq_empty`,
   `Discrepancy.exists_mem_spencerSignSet_of_le`: sharpness and non-vacuity witnesses.
+
+## References
+
+* Vishesh Jain, Ashwin Sah, Mehtaab Sawhney, *Spencer's theorem in nearly input-sparsity time*,
+  arXiv:2206.04549 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -690,7 +695,7 @@ private lemma hamming_index_bounds {n k₀ : ℕ} {C : ℝ} (h1100 : 1100 ≤ C)
       simpa only [one_pow] using pow_le_pow_left₀ zero_le_one one_le_choose_base n
   have hpow_lb : (2 : ℝ) ^ (40 * n) * Real.exp (-40 * η₁ * (n : ℝ)) ≤ (S_card : ℝ) ^ 40 := by
     have h40 := pow_le_pow_left₀ (by positivity) hS_lb 40
-    rw [mul_pow, ← pow_mul, mul_comm n 40, ← Real.exp_nat_mul] at h40
+    rw [mul_pow, ← pow_mul, mul_comm n 40, ← Real.exp_natCast_mul] at h40
     have hexp : (40 : ℕ) * (-η₁ * (n : ℝ)) = -40 * η₁ * (n : ℝ) := by push_cast; ring
     rwa [hexp] at h40
   have hpow_ub : (S_card : ℝ) ^ 40 ≤ β ^ n * ((n : ℝ) + 1) ^ 40 := by
@@ -746,7 +751,7 @@ private lemma hamming_index_bounds {n k₀ : ℕ} {C : ℝ} (h1100 : 1100 ≤ C)
       have hinv : (Real.exp (-1 / 1000))⁻¹ ≤ (999 / 1000 : ℝ)⁻¹ :=
         inv_anti₀ (by norm_num) h2
       linarith [show (999 / 1000 : ℝ)⁻¹ = 1000 / 999 by norm_num]
-    rw [mul_comm (40 * η₁) (n : ℝ), Real.exp_nat_mul]
+    rw [mul_comm (40 * η₁) (n : ℝ), Real.exp_natCast_mul]
     exact pow_le_pow_left₀ (Real.exp_pos _).le hexp1 n
   have hpoly_lt : ((n : ℝ) + 1) ^ 40 < (105 / 101 : ℝ) ^ n := by
     set k : ℕ := n / 40
@@ -934,13 +939,13 @@ private noncomputable def complEquiv {n r : ℕ} (D : Finset (Fin n))
 private noncomputable def restrictMatrix {m n r : ℕ} (A : Matrix (Fin m) (Fin n) ℝ)
     (D : Finset (Fin n)) (hD : Fintype.card {j : Fin n // j ∉ D} = r) :
     Matrix (Fin m) (Fin r) ℝ :=
-  Matrix.of fun i k ↦ A i ((complEquiv D hD).symm k).1
+  Matrix.of fun i k ↦ A i ((complEquiv D hD).symm k).val
 
 private lemma restrictMatrix_abs_le_one {m n r : ℕ} {A : Matrix (Fin m) (Fin n) ℝ}
     (hA : ∀ i j, |A i j| ≤ 1) (D : Finset (Fin n))
     (hD : Fintype.card {j : Fin n // j ∉ D} = r) :
     ∀ i k, |restrictMatrix A D hD i k| ≤ 1 := fun i k ↦
-  hA i ((complEquiv D hD).symm k).1
+  hA i ((complEquiv D hD).symm k).val
 
 private noncomputable def combineSign {n r : ℕ} (b₁ : Fin n → Bool) (D : Finset (Fin n))
     (hD : Fintype.card {j : Fin n // j ∉ D} = r) (w : Fin r → Bool) : Fin n → Bool :=
@@ -963,7 +968,7 @@ private lemma sum_combineSign_vec_eq {n r : ℕ} (a : Fin n → ℝ)
     (w : Fin r → Bool) :
     ∑ j : Fin n, a j * signVecOfBool (combineSign b₁ (diffCoords b₁ b₂) hD w) j =
       (∑ j : Fin n, a j * ((signVecOfBool b₁ j - signVecOfBool b₂ j) / 2)) +
-        ∑ k : Fin r, a ((complEquiv (diffCoords b₁ b₂) hD).symm k).1 * signVecOfBool w k := by
+        ∑ k : Fin r, a ((complEquiv (diffCoords b₁ b₂) hD).symm k).val * signVecOfBool w k := by
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ diffCoords b₁ b₂)]
   congr 1
   · have hhalf : ∀ j : Fin n,
@@ -987,19 +992,19 @@ private lemma sum_combineSign_vec_eq {n r : ℕ} (a : Fin n → ℝ)
     exact Finset.sum_congr rfl fun j _ ↦ hhalf j
   · let sNot := Finset.univ.filter (· ∉ diffCoords b₁ b₂)
     let eSub : ↥sNot ≃ {j : Fin n // j ∉ diffCoords b₁ b₂} :=
-      { toFun := fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩
-        invFun := fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩
+      { toFun := fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩
+        invFun := fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     have hsub :
         (∑ j ∈ sNot, a j * signVecOfBool (combineSign b₁ (diffCoords b₁ b₂) hD w) j) =
           ∑ x : {j : Fin n // j ∉ diffCoords b₁ b₂},
-            a x.1 * signVecOfBool w (complEquiv (diffCoords b₁ b₂) hD x) := by
+            a x.val * signVecOfBool w (complEquiv (diffCoords b₁ b₂) hD x) := by
       rw [← Finset.sum_coe_sort sNot, ← Equiv.sum_comp eSub.symm]
       refine Finset.sum_congr rfl fun x _ ↦ ?_
       dsimp only [eSub, Equiv.coe_fn_symm_mk]
       simp only [signVecOfBool_apply]
-      rw [combineSign_of_not_mem b₁ (diffCoords b₁ b₂) hD w x.2]
+      rw [combineSign_of_not_mem b₁ (diffCoords b₁ b₂) hD w x.property]
     rw [hsub, ← Equiv.sum_comp (complEquiv (diffCoords b₁ b₂) hD).symm]
     simp only [Equiv.apply_symm_apply]
 
@@ -1014,29 +1019,30 @@ private lemma sum_combineSign_eq {m n r : ℕ} (A : Matrix (Fin m) (Fin n) ℝ)
 private lemma complEquiv_symm_complEquiv {n r : ℕ} {D₁ D₂ : Finset (Fin n)}
     (hEq : D₁ = D₂) (h₁ : Fintype.card {j : Fin n // j ∉ D₁} = r)
     (h₂ : Fintype.card {j : Fin n // j ∉ D₂} = r) (x : {j : Fin n // j ∉ D₁}) :
-    ((complEquiv D₂ h₂).symm (complEquiv D₁ h₁ x)).1 = x.1 := by
+    ((complEquiv D₂ h₂).symm (complEquiv D₁ h₁ x)).val = x.val := by
   subst hEq
   simp
 
 private lemma complEquiv_complEquiv_symm {n r : ℕ} {D₁ D₂ : Finset (Fin n)}
     (hEq : D₁ = D₂) (h₁ : Fintype.card {j : Fin n // j ∉ D₁} = r)
     (h₂ : Fintype.card {j : Fin n // j ∉ D₂} = r) (k : Fin r) :
-    complEquiv D₂ h₂ ⟨((complEquiv D₁ h₁).symm k).1, hEq ▸ ((complEquiv D₁ h₁).symm k).2⟩ = k := by
+    complEquiv D₂ h₂ ⟨((complEquiv D₁ h₁).symm k).val, hEq ▸
+        ((complEquiv D₁ h₁).symm k).property⟩ = k := by
   subst hEq
   simp
 
 private lemma combineSign_injOn_fiber {n k₀ : ℕ}
     (P : Finset ((Fin n → Bool) × (Fin n → Bool)))
     (hP : ∀ p ∈ P, hammingDist p.1 p.2 = k₀)
-    (hD : ∀ p : ↥P, Fintype.card {j : Fin n // j ∉ diffCoords p.1.1 p.1.2} = n - k₀)
+    (hD : ∀ p : ↥P, Fintype.card {j : Fin n // j ∉ diffCoords p.val.1 p.val.2} = n - k₀)
     (F_z : Finset (Σ _p : ↥P, Fin (n - k₀) → Bool))
     (z : Fin n → Bool)
-    (hFz : ∀ x ∈ F_z, combineSign x.1.1.1 (diffCoords x.1.1.1 x.1.1.2) (hD x.1) x.2 = z) :
+    (hFz : ∀ x ∈ F_z, combineSign x.1.val.1 (diffCoords x.1.val.1 x.1.val.2) (hD x.1) x.2 = z) :
     (F_z.card : ℝ) ≤ (2 : ℝ) ^ n * (2 : ℝ) ^ (n - k₀) := by
   classical
   let ψ : (Σ p : {p // p ∈ P}, Fin (n - k₀) → Bool) → Finset (Fin n) × (Fin (n - k₀) → Bool) :=
-    fun x ↦ (diffCoords x.1.1.1 x.1.1.2,
-      fun k ↦ x.1.1.1 ((complEquiv (diffCoords x.1.1.1 x.1.1.2) (hD x.1)).symm k).1)
+    fun x ↦ (diffCoords x.1.val.1 x.1.val.2,
+      fun k ↦ x.1.val.1 ((complEquiv (diffCoords x.1.val.1 x.1.val.2) (hD x.1)).symm k).val)
   set target : Finset (Finset (Fin n) × (Fin (n - k₀) → Bool)) :=
     (Finset.univ : Finset (Fin n)).powersetCard k₀ ×ˢ Finset.univ
   have hmaps : Set.MapsTo ψ (F_z : Set (Σ p : {p // p ∈ P}, Fin (n - k₀) → Bool))
@@ -1044,7 +1050,8 @@ private lemma combineSign_injOn_fiber {n k₀ : ℕ}
     intro x _
     dsimp only [target]
     rw [Finset.mem_coe, Finset.mem_product, Finset.mem_powersetCard]
-    exact ⟨⟨Finset.subset_univ _, (diffCoords_card x.1.1.1 x.1.1.2).trans (hP x.1.1 x.1.2)⟩,
+    exact ⟨⟨Finset.subset_univ _, (diffCoords_card x.1.val.1 x.1.val.2).trans
+        (hP x.1.val x.1.property)⟩,
       Finset.mem_univ _⟩
   have hinj : Set.InjOn ψ (F_z : Set (Σ p : {p // p ∈ P}, Fin (n - k₀) → Bool)) := by
     rintro ⟨⟨⟨b₁, b₂⟩, hp⟩, w⟩ hx ⟨⟨⟨b₁', b₂'⟩, hp'⟩, w'⟩ hx' hψ
@@ -1052,8 +1059,8 @@ private lemma combineSign_injOn_fiber {n k₀ : ℕ}
     have hz' : combineSign b₁' (diffCoords b₁' b₂') (hD ⟨(b₁', b₂'), hp'⟩) w' = z := hFz _ hx'
     have hDeq : diffCoords b₁ b₂ = diffCoords b₁' b₂' := congrArg Prod.fst hψ
     have hueq :
-        (fun k ↦ b₁ ((complEquiv (diffCoords b₁ b₂) (hD ⟨(b₁, b₂), hp⟩)).symm k).1) =
-        (fun k ↦ b₁' ((complEquiv (diffCoords b₁' b₂') (hD ⟨(b₁', b₂'), hp'⟩)).symm k).1) :=
+        (fun k ↦ b₁ ((complEquiv (diffCoords b₁ b₂) (hD ⟨(b₁, b₂), hp⟩)).symm k).val) =
+        (fun k ↦ b₁' ((complEquiv (diffCoords b₁' b₂') (hD ⟨(b₁', b₂'), hp'⟩)).symm k).val) :=
       congrArg Prod.snd hψ
     have hb1 : b₁ = b₁' := by
       ext j
@@ -1069,9 +1076,9 @@ private lemma combineSign_injOn_fiber {n k₀ : ℕ}
       · have hj' : j ∉ diffCoords b₁' b₂' := hDeq ▸ hj
         let k := complEquiv (diffCoords b₁ b₂) (hD ⟨(b₁, b₂), hp⟩) ⟨j, hj⟩
         have hk_eq := congrFun hueq k
-        have hlhs : ((complEquiv (diffCoords b₁ b₂) (hD ⟨(b₁, b₂), hp⟩)).symm k).1 = j := by
+        have hlhs : ((complEquiv (diffCoords b₁ b₂) (hD ⟨(b₁, b₂), hp⟩)).symm k).val = j := by
           dsimp [k]; simp
-        have hrhs : ((complEquiv (diffCoords b₁' b₂') (hD ⟨(b₁', b₂'), hp'⟩)).symm k).1 = j :=
+        have hrhs : ((complEquiv (diffCoords b₁' b₂') (hD ⟨(b₁', b₂'), hp'⟩)).symm k).val = j :=
           complEquiv_symm_complEquiv hDeq _ _ ⟨j, hj⟩
         rwa [hlhs, hrhs] at hk_eq
     have hb2 : b₂ = b₂' := by
@@ -1093,13 +1100,13 @@ private lemma combineSign_injOn_fiber {n k₀ : ℕ}
     have hw : w = w' := by
       ext k
       set x₁ := (complEquiv (diffCoords b₁ b₂) (hD ⟨(b₁, b₂), hp⟩)).symm k
-      have hx₁' : x₁.1 ∉ diffCoords b₁' b₂' := hDeq ▸ x₁.2
-      have h1 : combineSign b₁ (diffCoords b₁ b₂) (hD ⟨(b₁, b₂), hp⟩) w x₁.1 = w k := by
-        simp [combineSign, x₁, x₁.2]
-      have h2 : combineSign b₁' (diffCoords b₁' b₂') (hD ⟨(b₁', b₂'), hp'⟩) w' x₁.1 = w' k := by
+      have hx₁' : x₁.val ∉ diffCoords b₁' b₂' := hDeq ▸ x₁.property
+      have h1 : combineSign b₁ (diffCoords b₁ b₂) (hD ⟨(b₁, b₂), hp⟩) w x₁.val = w k := by
+        simp [combineSign, x₁, x₁.property]
+      have h2 : combineSign b₁' (diffCoords b₁' b₂') (hD ⟨(b₁', b₂'), hp'⟩) w' x₁.val = w' k := by
         simp only [combineSign, hx₁', ↓reduceDIte]
         rw [complEquiv_complEquiv_symm hDeq]
-      have hz_eq := congrFun (hz.trans hz'.symm) x₁.1
+      have hz_eq := congrFun (hz.trans hz'.symm) x₁.val
       rwa [h1, h2] at hz_eq
     have hp_sub : (⟨(b₁, b₂), hp⟩ : {p // p ∈ P}) = ⟨(b₁', b₂'), hp'⟩ :=
       Subtype.ext (Prod.ext hb1 hb2)
@@ -1135,7 +1142,7 @@ private lemma spencer_inductive_step_ineq {n k₀ : ℕ} {C : ℝ} (h1100 : 1100
         ≤ (Real.exp (-δ / 2)) ^ k₀ :=
           pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-δ / 2)]) k₀
       _ = Real.exp (-(k₀ : ℝ) * δ / 2) := by
-          rw [← Real.exp_nat_mul]; congr 1; ring
+          rw [← Real.exp_natCast_mul]; congr 1; ring
       _ ≤ Real.exp (-(19 / 80 : ℝ) * δ * (n : ℝ)) := by
           refine Real.exp_le_exp.mpr ?_
           have hk₀_r : (19 / 40 : ℝ) * (n : ℝ) ≤ (k₀ : ℝ) := by
@@ -1279,10 +1286,11 @@ theorem card_spencerSignSet_ge {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ)
         have hP_mem : ∀ p ∈ P, hammingDist p.1 p.2 = k₀ := fun p hp ↦
           (Finset.mem_filter.mp hp).2
         let hD : ∀ p : {p // p ∈ P},
-            Fintype.card {j : Fin n // j ∉ diffCoords p.1.1 p.1.2} = r :=
-          fun p ↦ (card_compl_diffCoords p.1.1 p.1.2).trans (congrArg (n - ·) (hP_mem p.1 p.2))
+            Fintype.card {j : Fin n // j ∉ diffCoords p.val.1 p.val.2} = r :=
+          fun p ↦ (card_compl_diffCoords p.val.1 p.val.2).trans (congrArg (n -
+              ·) (hP_mem p.val p.property))
         let A' : ∀ p : {p // p ∈ P}, Matrix (Fin m) (Fin r) ℝ :=
-          fun p ↦ restrictMatrix A (diffCoords p.1.1 p.1.2) (hD p)
+          fun p ↦ restrictMatrix A (diffCoords p.val.1 p.val.2) (hD p)
         let W : ∀ p : {p // p ∈ P}, Finset (Fin r → Bool) :=
           fun p ↦ spencerSignSet (A' p) C
         let Ω : Finset (Σ p : {p // p ∈ P}, Fin r → Bool) := P.attach.sigma W
@@ -1299,7 +1307,7 @@ theorem card_spencerSignSet_ge {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ)
                   Finset.sum_le_sum fun p _ ↦
                     ih r hr_lt (A' p) (restrictMatrix_abs_le_one hA _ (hD p))
         let combine : (Σ p : {p // p ∈ P}, Fin r → Bool) → Fin n → Bool :=
-          fun x ↦ combineSign x.1.1.1 (diffCoords x.1.1.1 x.1.1.2) (hD x.1) x.2
+          fun x ↦ combineSign x.1.val.1 (diffCoords x.1.val.1 x.1.val.2) (hD x.1) x.2
         have hmaps : ∀ x ∈ Ω, combine x ∈ spencerSignSet A C := by
           rintro ⟨⟨⟨b₁, b₂⟩, hp⟩, w⟩ hx
           have hw : w ∈ W ⟨(b₁, b₂), hp⟩ := (Finset.mem_sigma.mp hx).2
@@ -1349,7 +1357,7 @@ theorem card_spencerSignSet_ge {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ)
         have hS2_lb :
             (2 : ℝ) ^ (2 * n) * Real.exp (-2 * η₁ * (n : ℝ)) ≤ (S.card : ℝ) ^ 2 := by
           have h2 := pow_le_pow_left₀ (by positivity) hS_lb 2
-          rw [mul_pow, ← pow_mul, mul_comm n 2, ← Real.exp_nat_mul] at h2
+          rw [mul_pow, ← pow_mul, mul_comm n 2, ← Real.exp_natCast_mul] at h2
           have hexp : (2 : ℕ) * (-η₁ * (n : ℝ)) = -2 * η₁ * (n : ℝ) := by push_cast; ring
           rwa [hexp] at h2
         have hstep_ineq := spencer_inductive_step_ineq h1100 hn_gt hk₀_gt

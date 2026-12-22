@@ -42,12 +42,16 @@ blocks, and partial-orthogonality subvector invariance over arbitrary finite ind
   `ProbabilityTheory.residualMaker_fromCols_mul_eq_of_partialOrthog`,
   `ProbabilityTheory.multipleOlsEstimate_fromCols_partialOrthog_inl`,
   `ProbabilityTheory.gramMatrix_inv_fromCols_partialOrthog_toBlocks₁₁`,
-  `ProbabilityTheory.frischWaughLovell_fin_four_witness`,
   `ProbabilityTheory.frischWaughLovell_fin_three_non_orthog_shift`: orthogonal and partial
   orthogonality ($X_{\star}^{\mathsf{T}} M(X_0) X_1 = 0$) invariance and concrete witnesses.
+
+## References
+
+* Daniel R. Kowal, *Facilitating heterogeneous effect estimation via statistically efficient
+  categorical modifiers*, arXiv:2408.00618 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Matrix
 
@@ -65,12 +69,14 @@ matrix `X : Matrix ι κ ℝ`, totalized via the nonsingular inverse `(gramMatri
 noncomputable def olsHatMatrix (X : Matrix ι κ ℝ) : Matrix ι ι ℝ := X * (gramMatrix X)⁻¹ * Xᵀ
 
 /-- Definitional unfolding of `ProbabilityTheory.olsHatMatrix`. -/
-lemma olsHatMatrix_def (X : Matrix ι κ ℝ) : olsHatMatrix X = X * (gramMatrix X)⁻¹ * Xᵀ := rfl
+lemma olsHatMatrix_def (X : Matrix ι κ ℝ) :
+    olsHatMatrix X = X * (gramMatrix X)⁻¹ * Xᵀ := by
+  rfl
 
 /-- Entrywise characterization of `ProbabilityTheory.olsHatMatrix`. -/
 @[simp, grind =]
 lemma olsHatMatrix_apply (X : Matrix ι κ ℝ) (i i' : ι) :
-    olsHatMatrix X i i' = (X * (gramMatrix X)⁻¹ * Xᵀ) i i' := rfl
+    olsHatMatrix X i i' = (X * (gramMatrix X)⁻¹ * Xᵀ) i i' := by rfl
 
 /-- The hat matrix `olsHatMatrix X` is unconditionally symmetric. -/
 theorem olsHatMatrix_isSymm (X : Matrix ι κ ℝ) : (olsHatMatrix X).IsSymm := by
@@ -119,12 +125,13 @@ variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq
 noncomputable def residualMaker (X : Matrix ι κ ℝ) : Matrix ι ι ℝ := 1 - olsHatMatrix X
 
 /-- Definitional unfolding of `ProbabilityTheory.residualMaker`. -/
-lemma residualMaker_def (X : Matrix ι κ ℝ) : residualMaker X = 1 - olsHatMatrix X := rfl
+lemma residualMaker_def (X : Matrix ι κ ℝ) : residualMaker X = 1 - olsHatMatrix X := by rfl
 
 /-- Entrywise characterization of `ProbabilityTheory.residualMaker`. -/
 @[simp, grind =]
 lemma residualMaker_apply (X : Matrix ι κ ℝ) (i i' : ι) :
-    residualMaker X i i' = (1 : Matrix ι ι ℝ) i i' - (X * (gramMatrix X)⁻¹ * Xᵀ) i i' := rfl
+    residualMaker X i i' = (1 : Matrix ι ι ℝ) i i' - (X * (gramMatrix X)⁻¹ * Xᵀ) i i' := by
+  rfl
 
 /-- The residual-maker matrix `residualMaker X` is unconditionally symmetric. -/
 theorem residualMaker_isSymm (X : Matrix ι κ ℝ) : (residualMaker X).IsSymm := by
@@ -668,7 +675,7 @@ section FrischWaughLovellWitnesses
 `X₀ = [1, 1, 1, 1]ᵀ`, `X₁ = [1, 0, 1, 0]ᵀ`) where `X_starᵀ * X₁ ≠ 0` (non-orthogonal raw columns)
 yet `X_starᵀ * (residualMaker X₀ * X₁) = 0` (exact partial orthogonality after demeaning by `X₀`),
 verifying subvector estimator and inverse-Gram block invariance for every response `y`. -/
-theorem frischWaughLovell_fin_four_witness :
+example :
     let X_star : Matrix (Fin 4) (Fin 1) ℝ := Matrix.of fun i _ ↦ ![1, 1, 0, 0] i
     let X₀ : Matrix (Fin 4) (Fin 1) ℝ := Matrix.of fun _ _ ↦ 1
     let X₁ : Matrix (Fin 4) (Fin 1) ℝ := Matrix.of fun i _ ↦ ![1, 0, 1, 0] i

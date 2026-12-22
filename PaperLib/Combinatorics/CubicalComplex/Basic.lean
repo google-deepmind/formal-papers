@@ -33,6 +33,11 @@ finite-dimensional subcubes of `{false, true} ^ ι`.
   first barycentric subdivision via `orderComplex`, and functorial simplicial maps.
 - `CubicalComplex.faceCount`, `CubicalComplex.eulerChar`: face counts and combinatorial Euler
   characteristic, together with formulas on cubes and boundaries and `Fin 2` separating witnesses.
+
+## References
+
+* R. H. Hammack, P. C. Kainen, *Factorization of Platonic Polytopes into canonical spheres*,
+  arXiv:2108.07867 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -668,27 +673,28 @@ theorem IsPure.prod {K : CubicalComplex ι} {L : CubicalComplex κ} {d₁ d₂ :
 /-- Canonical equivalence between the cells of `K.prod L` and pairs of cells of `K` and `L`. -/
 def cellsProdEquiv (K : CubicalComplex ι) (L : CubicalComplex κ) :
     {c // c ∈ K.prod L} ≃ {c₁ // c₁ ∈ K} × {c₂ // c₂ ∈ L} where
-  toFun c := (⟨(Subcube.sumEquivProd c.1).1, c.2.1⟩, ⟨(Subcube.sumEquivProd c.1).2, c.2.2⟩)
-  invFun p := ⟨Subcube.sumEquivProd.symm (p.1.1, p.2.1),
-    sumEquivProd_symm_mem_prod_iff.mpr ⟨p.1.2, p.2.2⟩⟩
-  left_inv c := Subtype.ext (Subcube.sumEquivProd.symm_apply_apply c.1)
+  toFun c := (⟨(Subcube.sumEquivProd c.val).1, c.property.1⟩, ⟨(Subcube.sumEquivProd c.val).2,
+      c.property.2⟩)
+  invFun p := ⟨Subcube.sumEquivProd.symm (p.1.val, p.2.val),
+    sumEquivProd_symm_mem_prod_iff.mpr ⟨p.1.property, p.2.property⟩⟩
+  left_inv c := Subtype.ext (Subcube.sumEquivProd.symm_apply_apply c.val)
   right_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ ↦ by ext <;> (dsimp only; rw [OrderIso.apply_symm_apply])
 
 /-- First-factor underlying subcube of `cellsProdEquiv K L c`. -/
 @[simp] theorem coe_cellsProdEquiv_fst (K : CubicalComplex ι) (L : CubicalComplex κ)
     (c : {c // c ∈ K.prod L}) :
-    ((cellsProdEquiv K L c).1 : Subcube ι) = (Subcube.sumEquivProd c.1).1 := rfl
+    ((cellsProdEquiv K L c).1 : Subcube ι) = (Subcube.sumEquivProd c.val).1 := rfl
 
 /-- Second-factor underlying subcube of `cellsProdEquiv K L c`. -/
 @[simp] theorem coe_cellsProdEquiv_snd (K : CubicalComplex ι) (L : CubicalComplex κ)
     (c : {c // c ∈ K.prod L}) :
-    ((cellsProdEquiv K L c).2 : Subcube κ) = (Subcube.sumEquivProd c.1).2 := rfl
+    ((cellsProdEquiv K L c).2 : Subcube κ) = (Subcube.sumEquivProd c.val).2 := rfl
 
 /-- Underlying subcube of `(cellsProdEquiv K L).symm p`. -/
 @[simp] theorem coe_cellsProdEquiv_symm (K : CubicalComplex ι) (L : CubicalComplex κ)
     (p : {c₁ // c₁ ∈ K} × {c₂ // c₂ ∈ L}) :
     ((cellsProdEquiv K L).symm p : Subcube (ι ⊕ κ)) =
-      Subcube.sumEquivProd.symm (p.1.1, p.2.1) := rfl
+      Subcube.sumEquivProd.symm (p.1.val, p.2.val) := rfl
 
 /-- The Cartesian product of two finite cubical complexes has finitely many cells. -/
 theorem Finite.cells_prod {K : CubicalComplex ι} {L : CubicalComplex κ}
@@ -796,11 +802,11 @@ lemma barycentricSubdivision_def (K : CubicalComplex ι) :
 
 /-- Order homomorphism `K.Cell →o L.Cell` induced by a cubical subcomplex inclusion `K ≤ L`. -/
 def inclusionOrderHom {K L : CubicalComplex ι} (hKL : K ≤ L) : K.Cell →o L.Cell :=
-  ⟨fun c ↦ ⟨c.1, hKL c.2⟩, fun _ _ h ↦ h⟩
+  ⟨fun c ↦ ⟨c.val, hKL c.property⟩, fun _ _ h ↦ h⟩
 
 /-- Evaluation of `inclusionOrderHom hKL` on a cell `c : K.Cell`. -/
 @[simp] theorem inclusionOrderHom_apply {K L : CubicalComplex ι} (hKL : K ≤ L) (c : K.Cell) :
-    inclusionOrderHom hKL c = ⟨c.1, hKL c.2⟩ := rfl
+    inclusionOrderHom hKL c = ⟨c.val, hKL c.property⟩ := rfl
 
 /-- Simplicial map on first barycentric subdivisions induced by an inclusion `K ≤ L`. -/
 noncomputable def barycentricSubdivisionMap {K L : CubicalComplex ι} (hKL : K ≤ L) :
@@ -817,7 +823,7 @@ lemma barycentricSubdivisionMap_def {K L : CubicalComplex ι} (hKL : K ≤ L) :
 /-- Evaluation of `barycentricSubdivisionMap hKL` on a cell `c : K.Cell`. -/
 @[simp] theorem barycentricSubdivisionMap_apply {K L : CubicalComplex ι}
     (hKL : K ≤ L) (c : K.Cell) :
-    barycentricSubdivisionMap hKL c = ⟨c.1, hKL c.2⟩ :=
+    barycentricSubdivisionMap hKL c = ⟨c.val, hKL c.property⟩ :=
   TauCeti.AbstractSimplicialComplex.orderComplexMap_apply (inclusionOrderHom hKL) c
 
 /-- The barycentric subdivision map induced by `K ≤ K` is the identity simplicial map. -/
@@ -907,15 +913,15 @@ theorem faceCount_cubeBoundary_self {c : Subcube ι} (hc : c.IsFiniteDim) :
 
 /-- Combinatorial Euler characteristic `χ(K) = ∑ᶠ c : K.Cell, (-1) ^ c.1.dim` of `K`. -/
 noncomputable def eulerChar (K : CubicalComplex ι) : ℤ :=
-  ∑ᶠ c : K.Cell, (-1 : ℤ) ^ c.1.dim
+  ∑ᶠ c : K.Cell, (-1 : ℤ) ^ c.val.dim
 
 /-- Definitional expansion of `CubicalComplex.eulerChar`. -/
 lemma eulerChar_def (K : CubicalComplex ι) :
-    K.eulerChar = ∑ᶠ c : K.Cell, (-1 : ℤ) ^ c.1.dim := rfl
+    K.eulerChar = ∑ᶠ c : K.Cell, (-1 : ℤ) ^ c.val.dim := rfl
 
 /-- The Euler characteristic of the empty complex `⊥` is `0`. -/
 @[simp] theorem eulerChar_bot : (⊥ : CubicalComplex ι).eulerChar = 0 := by
-  have : IsEmpty (⊥ : CubicalComplex ι).Cell := ⟨fun c ↦ c.2⟩
+  have : IsEmpty (⊥ : CubicalComplex ι).Cell := ⟨fun c ↦ c.property⟩
   exact finsum_of_isEmpty _
 
 /-- For a finite cubical complex `K`, `K.eulerChar` equals the finite sum of `(-1) ^ c.dim` over
@@ -925,8 +931,8 @@ theorem eulerChar_eq_sum_toFinset {K : CubicalComplex ι} (hK : K.cells.Finite) 
   classical
   let _ : Fintype K.Cell := hK.fintype
   rw [eulerChar_def, finsum_eq_sum_of_fintype]
-  refine Finset.sum_bij (fun (c : K.Cell) _ ↦ c.1)
-    (fun c _ ↦ hK.mem_toFinset.mpr c.2)
+  refine Finset.sum_bij (fun (c : K.Cell) _ ↦ c.val)
+    (fun c _ ↦ hK.mem_toFinset.mpr c.property)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun c hc ↦ ⟨⟨c, hK.mem_toFinset.mp hc⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)

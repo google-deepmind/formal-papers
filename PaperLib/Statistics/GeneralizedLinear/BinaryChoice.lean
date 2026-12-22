@@ -2,7 +2,8 @@ module
 
 public import PaperLib.Analysis.GibbsMeasuresAs.LogSumExp
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 
 import PaperLib.Optimization.GameTheory.ParametricVariationalInequality
@@ -118,6 +119,8 @@ choice models and ridge-penalized empirical Bernoulli risk over real inner produ
   `doi:10.1017/cbo9780511804441`, `ISBN 978-0-521-83378-3`.
 - L. Wasserman, *All of Statistics: A Concise Course in Statistical Inference*, Springer, New York,
   2004, `doi:10.1007/978-0-387-21736-9`, `ISBN 0-387-40272-1`.
+* Andrew David Pearce, Armin Hatefi, *Multiple Observers Ranked Set Samples for Shrinkage
+  Estimators*, arXiv:2110.07851 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

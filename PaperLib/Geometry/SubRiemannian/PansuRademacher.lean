@@ -28,6 +28,12 @@ differentiability recovery witnesses, under standard Lean axioms.
 - `CarnotGroup.pansuDifferentiableWithinAt_carnotHom`, `CarnotGroup.carnotHomOfCLM`,
   `CarnotGroup.hasPansuDerivWithinAt_euclidean_iff_hasFDerivAt`: base recovery witnesses on Carnot
   homomorphisms and Euclidean spaces.
+
+## References
+
+* Gareth Speight, Scott Zimmerman, *Directional Pliability, Whitney Extension, and Lusin
+  Approximation for Curves in Carnot Groups*, arXiv:2505.14678 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -84,11 +90,11 @@ private theorem measurableSet_dirGoodSet {f : G₁ → G₂} (hf : Continuous f)
       (continuous_horizontalEmbed.measurable.comp
         ((measurable_dirLim hf v).const_smul τ))
   let S : Set G₁ := ⋂ m : ℕ, ⋃ N : ℕ, ⋂ q : {q : ℚ // q ≠ 0},
-    ⋂ (_ : |(q.1 : ℝ)| < ((N : ℝ) + 1)⁻¹), {y | rem (q.1 : ℝ) y ≤ ((m : ℝ) + 1)⁻¹}
+    ⋂ (_ : |(q.val : ℝ)| < ((N : ℝ) + 1)⁻¹), {y | rem (q.val : ℝ) y ≤ ((m : ℝ) + 1)⁻¹}
   have hS_meas : MeasurableSet S :=
     MeasurableSet.iInter fun m ↦ MeasurableSet.iUnion fun N ↦
       MeasurableSet.iInter fun q ↦ MeasurableSet.iInter fun _ ↦
-        measurableSet_le (hrem_meas (q.1 : ℝ)) measurable_const
+        measurableSet_le (hrem_meas (q.val : ℝ)) measurable_const
   suffices h_eq : dirGoodSet f v = S by rwa [h_eq]
   ext y
   simp only [dirGoodSet, S, mem_ofPred_eq, hasCurvePansuDerivWithinAt_def, Metric.tendsto_nhds,
@@ -103,10 +109,10 @@ private theorem measurableSet_dirGoodSet {f : G₁ → G₂} (hf : Continuous f)
       rw [inv_le_comm₀ (by positivity) hδ_pos]
       linarith
     refine ⟨N, fun q hq ↦ ?_⟩
-    have hq_ne : (q.1 : ℝ) ≠ 0 := Rat.cast_ne_zero.mpr q.2
-    have hlt := hδ (y := (q.1 : ℝ))
+    have hq_ne : (q.val : ℝ) ≠ 0 := Rat.cast_ne_zero.mpr q.property
+    have hlt := hδ (y := (q.val : ℝ))
       (by rw [Real.dist_eq, sub_zero]; exact hq.trans_le hN_le) ⟨trivial, hq_ne⟩
-    have hnn : 0 ≤ rem (q.1 : ℝ) y := div_nonneg dist_nonneg (abs_nonneg _)
+    have hnn : 0 ≤ rem (q.val : ℝ) y := div_nonneg dist_nonneg (abs_nonneg _)
     dsimp only [rem]
     rw [abs_of_nonneg hnn] at hlt
     exact hlt.le
@@ -516,9 +522,9 @@ private noncomputable def supBlowupEdist (f : G₁ → G₂)
     (D_map : G₁ → Fin (horDim G₁) → EuclideanSpace ℝ (Fin (horDim G₂)))
     (k : ℕ) (y : G₁) : ℝ≥0∞ :=
   ⨆ (j : Fin (horDim G₁)) (q : {q : ℚ // 0 < q ∧ (q : ℝ) < ((k : ℝ) + 1)⁻¹}),
-    max (edist (pansuBlowup f y (q.1 : ℝ) (horizontalEmbed (EuclideanSpace.single j 1)))
+    max (edist (pansuBlowup f y (q.val : ℝ) (horizontalEmbed (EuclideanSpace.single j 1)))
           (horizontalEmbed (D_map y j)))
-      (edist (pansuBlowup f y (q.1 : ℝ) (horizontalEmbed (-EuclideanSpace.single j 1)))
+      (edist (pansuBlowup f y (q.val : ℝ) (horizontalEmbed (-EuclideanSpace.single j 1)))
           (horizontalEmbed (-D_map y j)))
 
 private theorem measurable_toReal_supBlowupEdist {f : G₁ → G₂} (hf : Continuous f)
@@ -527,9 +533,9 @@ private theorem measurable_toReal_supBlowupEdist {f : G₁ → G₂} (hf : Conti
     Measurable (fun y ↦ (supBlowupEdist f D_map k y).toReal) := by
   refine (Measurable.iSup fun j ↦ Measurable.iSup fun q ↦ ?_).ennreal_toReal
   have hD_j : Measurable (fun y ↦ D_map y j) := (measurable_pi_apply j).comp hD
-  exact (((continuous_pansuBlowup_left hf (q.1 : ℝ) _).measurable).edist
+  exact (((continuous_pansuBlowup_left hf (q.val : ℝ) _).measurable).edist
     (continuous_horizontalEmbed.measurable.comp hD_j)).max
-    (((continuous_pansuBlowup_left hf (q.1 : ℝ) _).measurable).edist
+    (((continuous_pansuBlowup_left hf (q.val : ℝ) _).measurable).edist
       (continuous_horizontalEmbed.measurable.comp hD_j.neg))
 
 private theorem supBlowupEdist_le_two_mul {K : ℝ≥0} {f : G₁ → G₂} (hf : LipschitzWith K f)
@@ -537,12 +543,12 @@ private theorem supBlowupEdist_le_two_mul {K : ℝ≥0} {f : G₁ → G₂} (hf 
     (hD_bd : ∀ y j, ‖D_map y j‖ ≤ K) (k : ℕ) (y : G₁) :
     supBlowupEdist f D_map k y ≤ ENNReal.ofReal (2 * (K : ℝ)) := by
   refine iSup_le fun j ↦ iSup_le fun q ↦ max_le ?_ ?_
-  · have hq_pos : 0 < (q.1 : ℝ) := Rat.cast_pos.mpr q.2.1
+  · have hq_pos : 0 < (q.val : ℝ) := Rat.cast_pos.mpr q.property.1
     rw [edist_dist]
     refine ENNReal.ofReal_le_ofReal ?_
-    calc dist (pansuBlowup f y (q.1 : ℝ) (horizontalEmbed (EuclideanSpace.single j 1)))
+    calc dist (pansuBlowup f y (q.val : ℝ) (horizontalEmbed (EuclideanSpace.single j 1)))
           (horizontalEmbed (D_map y j))
-      _ ≤ homNorm (pansuBlowup f y (q.1 : ℝ) (horizontalEmbed (EuclideanSpace.single j 1))) +
+      _ ≤ homNorm (pansuBlowup f y (q.val : ℝ) (horizontalEmbed (EuclideanSpace.single j 1))) +
             homNorm (horizontalEmbed (D_map y j)) := by
           rw [homNorm_def, homNorm_def, dist_comm 1]; exact dist_triangle _ 1 _
       _ ≤ (K : ℝ) * 1 + (K : ℝ) := by
@@ -550,12 +556,12 @@ private theorem supBlowupEdist_le_two_mul {K : ℝ≥0} {f : G₁ → G₂} (hf 
           refine (homNorm_pansuBlowup_le hf y hq_pos _).trans ?_
           rw [homNorm_horizontalEmbed, PiLp.norm_single, Real.norm_eq_abs, abs_one]
       _ = 2 * (K : ℝ) := by ring
-  · have hq_pos : 0 < (q.1 : ℝ) := Rat.cast_pos.mpr q.2.1
+  · have hq_pos : 0 < (q.val : ℝ) := Rat.cast_pos.mpr q.property.1
     rw [edist_dist]
     refine ENNReal.ofReal_le_ofReal ?_
-    calc dist (pansuBlowup f y (q.1 : ℝ) (horizontalEmbed (-EuclideanSpace.single j 1)))
+    calc dist (pansuBlowup f y (q.val : ℝ) (horizontalEmbed (-EuclideanSpace.single j 1)))
           (horizontalEmbed (-D_map y j))
-      _ ≤ homNorm (pansuBlowup f y (q.1 : ℝ) (horizontalEmbed (-EuclideanSpace.single j 1))) +
+      _ ≤ homNorm (pansuBlowup f y (q.val : ℝ) (horizontalEmbed (-EuclideanSpace.single j 1))) +
             homNorm (horizontalEmbed (-D_map y j)) := by
           rw [homNorm_def, homNorm_def, dist_comm 1]; exact dist_triangle _ 1 _
       _ ≤ (K : ℝ) * 1 + (K : ℝ) := by
@@ -602,14 +608,14 @@ private theorem tendsto_toReal_supBlowupEdist_zero {K : ℝ≥0} {f : G₁ → G
     linarith
   have hsup_le : supBlowupEdist f D_map k y ≤ ENNReal.ofReal (ε / 2) := by
     refine iSup_le fun j ↦ iSup_le fun q ↦ max_le ?_ ?_
-    · have hq_pos : 0 < (q.1 : ℝ) := Rat.cast_pos.mpr q.2.1
-      have hq_lt : (q.1 : ℝ) < δ_j j :=
-        (q.2.2.trans_le hk_le).trans_le (Finset.inf'_le _ (Finset.mem_univ j))
+    · have hq_pos : 0 < (q.val : ℝ) := Rat.cast_pos.mpr q.property.1
+      have hq_lt : (q.val : ℝ) < δ_j j :=
+        (q.property.2.trans_le hk_le).trans_le (Finset.inf'_le _ (Finset.mem_univ j))
       rw [edist_dist]
       exact ENNReal.ofReal_le_ofReal (hδ_bd j hq_pos hq_lt).1
-    · have hq_pos : 0 < (q.1 : ℝ) := Rat.cast_pos.mpr q.2.1
-      have hq_lt : (q.1 : ℝ) < δ_j j :=
-        (q.2.2.trans_le hk_le).trans_le (Finset.inf'_le _ (Finset.mem_univ j))
+    · have hq_pos : 0 < (q.val : ℝ) := Rat.cast_pos.mpr q.property.1
+      have hq_lt : (q.val : ℝ) < δ_j j :=
+        (q.property.2.trans_le hk_le).trans_le (Finset.inf'_le _ (Finset.mem_univ j))
       rw [edist_dist]
       exact ENNReal.ofReal_le_ofReal (hδ_bd j hq_pos hq_lt).2
   have hfin : supBlowupEdist f D_map k y ≠ ⊤ :=
@@ -632,20 +638,20 @@ private theorem dist_blowup_le_toReal_supBlowupEdist {K : ℝ≥0} {f : G₁ →
   have hfin : supBlowupEdist f D_map k y ≠ ⊤ :=
     ((supBlowupEdist_le_two_mul hf hD_bd k y).trans_lt ENNReal.ofReal_lt_top).ne
   have hrat : ∀ q : {q : ℚ // 0 < q ∧ (q : ℝ) < ((k : ℝ) + 1)⁻¹},
-      dist (pansuBlowup f y (q.1 : ℝ) (horizontalEmbed (EuclideanSpace.single j 1)))
+      dist (pansuBlowup f y (q.val : ℝ) (horizontalEmbed (EuclideanSpace.single j 1)))
         (horizontalEmbed (D_map y j)) ≤ (supBlowupEdist f D_map k y).toReal ∧
-      dist (pansuBlowup f y (q.1 : ℝ) (horizontalEmbed (-EuclideanSpace.single j 1)))
+      dist (pansuBlowup f y (q.val : ℝ) (horizontalEmbed (-EuclideanSpace.single j 1)))
         (horizontalEmbed (-D_map y j)) ≤ (supBlowupEdist f D_map k y).toReal := fun q ↦ by
     have hle_j : max
-        (edist (pansuBlowup f y (q.1 : ℝ) (horizontalEmbed (EuclideanSpace.single j 1)))
+        (edist (pansuBlowup f y (q.val : ℝ) (horizontalEmbed (EuclideanSpace.single j 1)))
           (horizontalEmbed (D_map y j)))
-        (edist (pansuBlowup f y (q.1 : ℝ) (horizontalEmbed (-EuclideanSpace.single j 1)))
+        (edist (pansuBlowup f y (q.val : ℝ) (horizontalEmbed (-EuclideanSpace.single j 1)))
           (horizontalEmbed (-D_map y j))) ≤ supBlowupEdist f D_map k y :=
       le_iSup₂ (f := fun (j' : Fin (horDim G₁))
         (q' : {q : ℚ // 0 < q ∧ (q : ℝ) < ((k : ℝ) + 1)⁻¹}) ↦
-          max (edist (pansuBlowup f y (q'.1 : ℝ) (horizontalEmbed (EuclideanSpace.single j' 1)))
+          max (edist (pansuBlowup f y (q'.val : ℝ) (horizontalEmbed (EuclideanSpace.single j' 1)))
               (horizontalEmbed (D_map y j')))
-            (edist (pansuBlowup f y (q'.1 : ℝ) (horizontalEmbed (-EuclideanSpace.single j' 1)))
+            (edist (pansuBlowup f y (q'.val : ℝ) (horizontalEmbed (-EuclideanSpace.single j' 1)))
               (horizontalEmbed (-D_map y j')))) j q
     constructor
     · have h1 := (le_max_left _ _).trans hle_j

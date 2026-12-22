@@ -116,6 +116,12 @@ Picard, and linear-growth rigidity theorems on finite-dimensional real inner pro
   `InnerProductSpace.HarmonicOnNhd.eq_of_bddBelow`,
   `InnerProductSpace.HarmonicOnNhd.eq_of_bddAbove`,
   `InnerProductSpace.HarmonicOnNhd.eq_add_fderiv_zero_of_norm_le_add_mul`.
+
+## References
+
+* Huyuan Chen, Rui Peng, Feng Zhou, *Nonexistence of Positive Supersolution to a Class of
+  Semilinear Elliptic Equations and Systems in an Exterior Domain*, arXiv:1803.02531 (2018)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

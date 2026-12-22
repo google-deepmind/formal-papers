@@ -51,6 +51,12 @@ arbitrary job index type `ι` and `m : ℕ` machines:
 - `Scheduling.exists_isTwoServerSchedule_fin3_six`,
   `Scheduling.not_exists_isSingleServerSchedule_fin3_lt_seven`,
   `Scheduling.not_exists_mach_isParallelSchedule_three_overlap`.
+
+## References
+
+* Abdelhak Elidrissi, Rachid Benmansour, Keramat Hasani, Frank Werner, *Scheduling on parallel
+  machines with a common server in charge of loading and unloading operations*, arXiv:2306.16669
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -323,8 +329,8 @@ theorem exists_mach_isParallelSchedule_natCast_iff {ι : Type*} [Fintype ι] {m 
     have hinv : ∀ n : ℕ, (hn : n ≤ L.length) →
         ∃ c : Fin n → Fin m,
           ∀ (p q : Fin n), p < q → c p = c q →
-            S (L[p.1]'(lt_of_lt_of_le p.2 hn)) + d (L[p.1]'(lt_of_lt_of_le p.2 hn)) ≤
-              S (L[q.1]'(lt_of_lt_of_le q.2 hn)) := by
+            S (L[p.val]'(lt_of_lt_of_le p.isLt hn)) + d (L[p.val]'(lt_of_lt_of_le p.isLt hn)) ≤
+              S (L[q.val]'(lt_of_lt_of_le q.isLt hn)) := by
       intro n
       induction n with
       | zero => intro _; exact ⟨fun p ↦ Fin.elim0 p, fun p ↦ Fin.elim0 p⟩
@@ -334,9 +340,9 @@ theorem exists_mach_isParallelSchedule_natCast_iff {ι : Type*} [Fintype ι] {m 
         let x : ι := L[n]'(by omega)
         let prevActive : Finset (Fin n) :=
           Finset.univ.filter (fun p : Fin n ↦
-            S x < S (L[p.1]'(by omega)) + d (L[p.1]'(by omega)))
+            S x < S (L[p.val]'(by omega)) + d (L[p.val]'(by omega)))
         have hprev_card : prevActive.card < m := by
-          let img : Finset ι := prevActive.image (fun p : Fin n ↦ L[p.1]'(by omega))
+          let img : Finset ι := prevActive.image (fun p : Fin n ↦ L[p.val]'(by omega))
           have himg_card : img.card = prevActive.card :=
             Finset.card_image_of_injOn fun p _ q _ hpq ↦
               Fin.ext ((List.Nodup.getElem_inj_iff hnodup).mp hpq)
@@ -349,10 +355,10 @@ theorem exists_mach_isParallelSchedule_natCast_iff {ι : Type*} [Fintype ι] {m 
             · exact ⟨le_rfl, Nat.lt_add_of_pos_right (hd x)⟩
             · rcases Finset.mem_image.mp himg with ⟨p, hp, rfl⟩
               simp only [prevActive, Finset.mem_filter, Finset.mem_univ, true_and] at hp
-              exact ⟨(List.pairwise_iff_getElem.mp hsorted) p.1 n (by omega) hn p.2, hp⟩
+              exact ⟨(List.pairwise_iff_getElem.mp hsorted) p.val n (by omega) hn p.isLt, hp⟩
           have hx_not : x ∉ img := fun hx ↦ by
             rcases Finset.mem_image.mp hx with ⟨p, _, hp⟩
-            have hp_eq : p.1 = n := (List.Nodup.getElem_inj_iff hnodup).mp hp; omega
+            have hp_eq : p.val = n := (List.Nodup.getElem_inj_iff hnodup).mp hp; omega
           have hbound : prevActive.card + 1 ≤ m := by
             calc prevActive.card + 1 = img.card + 1 := by rw [himg_card]
               _ = (insert x img).card := (Finset.card_insert_of_notMem hx_not).symm
@@ -365,18 +371,18 @@ theorem exists_mach_isParallelSchedule_natCast_iff {ι : Type*} [Fintype ι] {m 
           rw [Finset.card_univ, Fintype.card_fin]
           exact lt_of_le_of_lt Finset.card_image_le hprev_card
         obtain ⟨k, _, hk_not⟩ := Finset.exists_mem_notMem_of_card_lt_card hused_lt
-        refine ⟨fun p ↦ if hp : p.1 < n then c ⟨p.1, hp⟩ else k, fun p q hpq hcol ↦ ?_⟩
-        by_cases hqn : q.1 < n
-        · have hpn : p.1 < n := lt_trans hpq hqn
+        refine ⟨fun p ↦ if hp : p.val < n then c ⟨p.val, hp⟩ else k, fun p q hpq hcol ↦ ?_⟩
+        by_cases hqn : q.val < n
+        · have hpn : p.val < n := lt_trans hpq hqn
           simp only [hpn, hqn, ↓reduceDIte] at hcol
-          exact hc ⟨p.1, hpn⟩ ⟨q.1, hqn⟩ hpq hcol
-        · have hq_eq : q.1 = n := by omega
-          have hpn : p.1 < n := by omega
+          exact hc ⟨p.val, hpn⟩ ⟨q.val, hqn⟩ hpq hcol
+        · have hq_eq : q.val = n := by omega
+          have hpn : p.val < n := by omega
           simp only [hpn, hqn, ↓reduceDIte] at hcol
-          have hp_not : ⟨p.1, hpn⟩ ∉ prevActive := fun hmem ↦
-            hk_not (Finset.mem_image.mpr ⟨⟨p.1, hpn⟩, hmem, hcol⟩)
+          have hp_not : ⟨p.val, hpn⟩ ∉ prevActive := fun hmem ↦
+            hk_not (Finset.mem_image.mpr ⟨⟨p.val, hpn⟩, hmem, hcol⟩)
           simp only [prevActive, Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hp_not
-          have hxq : L[q.1]'(lt_of_lt_of_le q.2 hn) = x := by simp [x, hq_eq]
+          have hxq : L[q.val]'(lt_of_lt_of_le q.isLt hn) = x := by simp [x, hq_eq]
           rw [hxq]; exact hp_not
     obtain ⟨c, hc⟩ := hinv L.length le_rfl
     let mach : ι → Fin m := fun i ↦ c ⟨L.idxOf i, List.idxOf_lt_length_iff.mpr (hmem i)⟩
@@ -901,7 +907,7 @@ theorem exists_isTwoServerSchedule_fin3_six :
       IsTwoServerSchedule (fun _ ↦ 1) (fun _ ↦ 1) (fun _ ↦ 1) S mach ∧
         MeetsParallelMakespan
           (jobLength (fun _ : Fin 3 ↦ (1 : ℝ)) (fun _ ↦ 1) (fun _ ↦ 1)) S 6 := by
-  refine ⟨![0, 1, 3], fun i ↦ ⟨i.1 % 2, Nat.mod_lt _ (by decide)⟩,
+  refine ⟨![0, 1, 3], fun i ↦ ⟨i.val % 2, Nat.mod_lt _ (by decide)⟩,
     ⟨⟨fun i ↦ ?_, fun i j hij hmach ↦ ?_⟩, fun i j hij ↦ ?_, fun i j hij ↦ ?_⟩,
     ⟨by norm_num, fun i ↦ ?_⟩⟩
   · fin_cases i <;> norm_num

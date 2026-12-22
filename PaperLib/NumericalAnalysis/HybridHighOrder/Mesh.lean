@@ -3,7 +3,8 @@ module
 public import PaperLib.Analysis.ConvexPolyhedronSobolev.FacetRegularity
 public import PaperLib.NumericalAnalysis.FiniteElement.SimplicialLagrange
 public import PaperLib.NumericalAnalysis.HybridHighOrder.MeshGeometry
-public import TauCeti.Analysis.PDE.Spectrum.Interval
+public import TauCeti.Analysis.PDE.Spectrum.Interval.Basic
+public import TauCeti.Analysis.PDE.Spectrum.Interval.SineBasis
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 
@@ -448,7 +449,7 @@ def uniformIntervalMesh (N : ℕ) (hN : 0 < N) : PolytopalMesh (Fin N) (Fin (N +
     exact polyhedronBox_exists_openPolyhedron _ _
   faceDomain_nonempty j := Set.singleton_nonempty _
   faceDomain_isBounded j := Bornology.isBounded_singleton
-  interiorFaces := Finset.univ.filter fun j : Fin (N + 1) ↦ 0 < j.1 ∧ j.1 < N
+  interiorFaces := Finset.univ.filter fun j : Fin (N + 1) ↦ 0 < j.val ∧ j.val < N
   cellFaces i := {i.castSucc, i.succ}
   faceDomain_subset_frontier i j hj := by
     have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
@@ -481,15 +482,15 @@ theorem faceDomain_uniformIntervalMesh (N : ℕ) (hN : 0 < N) (j : Fin (N + 1)) 
 
 @[simp, grind =]
 theorem mem_interiorFaces_uniformIntervalMesh_iff (N : ℕ) (hN : 0 < N) (j : Fin (N + 1)) :
-    j ∈ (uniformIntervalMesh N hN).interiorFaces ↔ 0 < j.1 ∧ j.1 < N := by
+    j ∈ (uniformIntervalMesh N hN).interiorFaces ↔ 0 < j.val ∧ j.val < N := by
   simp [uniformIntervalMesh]
 
 theorem isInteriorFace_uniformIntervalMesh_iff (N : ℕ) (hN : 0 < N) (j : Fin (N + 1)) :
-    (uniformIntervalMesh N hN).isInteriorFace j ↔ 0 < j.1 ∧ j.1 < N := by
+    (uniformIntervalMesh N hN).isInteriorFace j ↔ 0 < j.val ∧ j.val < N := by
   simp [PolytopalMesh.isInteriorFace, uniformIntervalMesh]
 
 theorem mem_boundaryFaces_uniformIntervalMesh_iff (N : ℕ) (hN : 0 < N) (j : Fin (N + 1)) :
-    j ∈ (uniformIntervalMesh N hN).boundaryFaces ↔ j.1 = 0 ∨ j.1 = N := by
+    j ∈ (uniformIntervalMesh N hN).boundaryFaces ↔ j.val = 0 ∨ j.val = N := by
   rw [PolytopalMesh.mem_boundaryFaces_iff, isInteriorFace_uniformIntervalMesh_iff]
   omega
 
@@ -568,7 +569,7 @@ theorem isConformingPartition_uniformIntervalMesh (N : ℕ) (hN : 0 < N) :
   · have hfc : (uniformIntervalMesh N hN).faceCells j =
         Finset.univ.filter fun i : Fin N ↦ j = i.castSucc ∨ j = i.succ := by
       ext i; simp [PolytopalMesh.mem_faceCells_iff]
-    have hnot : ¬ (0 < j.1 ∧ j.1 < N) := by
+    have hnot : ¬ (0 < j.val ∧ j.val < N) := by
       have := (mem_boundaryFaces_uniformIntervalMesh_iff N hN j).mp hj; omega
     rw [hfc, card_fin_succ_adj hN j, ite_eq_right hnot]
   · exact Finset.card_pos.mpr ⟨i.castSucc, by simp⟩
@@ -582,8 +583,8 @@ theorem isConformingPartition_uniformIntervalMesh (N : ℕ) (hN : 0 < N) :
 /-- Rectangular grid conforming-partition theorem factored over `card_fin_succ_adj`. -/
 private lemma isConformingPartition_of_rectGrid {Nx Ny : ℕ} (hx : 0 < Nx) (hy : 0 < Ny)
     (M : PolytopalMesh (Fin Nx × Fin Ny) ((Fin (Nx + 1) × Fin Ny) ⊕ (Fin Nx × Fin (Ny + 1))))
-    (hi_inl : ∀ p j, Sum.inl (p, j) ∈ M.interiorFaces ↔ 0 < p.1 ∧ p.1 < Nx)
-    (hi_inr : ∀ i q, Sum.inr (i, q) ∈ M.interiorFaces ↔ 0 < q.1 ∧ q.1 < Ny)
+    (hi_inl : ∀ p j, Sum.inl (p, j) ∈ M.interiorFaces ↔ 0 < p.val ∧ p.val < Nx)
+    (hi_inr : ∀ i q, Sum.inr (i, q) ∈ M.interiorFaces ↔ 0 < q.val ∧ q.val < Ny)
     (hc : ∀ c, M.cellFaces c =
       {Sum.inl (c.1.castSucc, c.2), Sum.inl (c.1.succ, c.2),
         Sum.inr (c.1, c.2.castSucc), Sum.inr (c.1, c.2.succ)})
@@ -591,7 +592,7 @@ private lemma isConformingPartition_of_rectGrid {Nx Ny : ℕ} (hx : 0 < Nx) (hy 
       ⋃ F ∈ M.cellFaces c, M.faceDomain F) :
     M.IsConformingPartition := by
   have hcard_inl : ∀ p j, (M.faceCells (Sum.inl (p, j))).card =
-      if 0 < p.1 ∧ p.1 < Nx then 2 else 1 := by
+      if 0 < p.val ∧ p.val < Nx then 2 else 1 := by
     intro p j
     have hfc : M.faceCells (Sum.inl (p, j)) =
         (Finset.univ.filter fun i : Fin Nx ↦ p = i.castSucc ∨ p = i.succ) ×ˢ {j} := by
@@ -602,7 +603,7 @@ private lemma isConformingPartition_of_rectGrid {Nx Ny : ℕ} (hx : 0 < Nx) (hy 
       tauto
     rw [hfc, Finset.card_product, Finset.card_singleton, mul_one, card_fin_succ_adj hx p]
   have hcard_inr : ∀ i q, (M.faceCells (Sum.inr (i, q))).card =
-      if 0 < q.1 ∧ q.1 < Ny then 2 else 1 := by
+      if 0 < q.val ∧ q.val < Ny then 2 else 1 := by
     intro i q
     have hfc : M.faceCells (Sum.inr (i, q)) =
         {i} ×ˢ (Finset.univ.filter fun j : Fin Ny ↦ q = j.castSucc ∨ q = j.succ) := by
@@ -693,8 +694,8 @@ def cartesianSquareMesh (N : ℕ) (hN : 0 < N) :
     · exact isBounded_verticalSegment2D _ _ _
     · exact isBounded_horizontalSegment2D _ _ _
   interiorFaces :=
-    (Finset.univ.filter fun p : Fin (N + 1) × Fin N ↦ 0 < p.1.1 ∧ p.1.1 < N).disjSum
-      (Finset.univ.filter fun q : Fin N × Fin (N + 1) ↦ 0 < q.2.1 ∧ q.2.1 < N)
+    (Finset.univ.filter fun p : Fin (N + 1) × Fin N ↦ 0 < p.1.val ∧ p.1.val < N).disjSum
+      (Finset.univ.filter fun q : Fin N × Fin (N + 1) ↦ 0 < q.2.val ∧ q.2.val < N)
   cellFaces c :=
     {Sum.inl (c.1.castSucc, c.2), Sum.inl (c.1.succ, c.2),
       Sum.inr (c.1, c.2.castSucc), Sum.inr (c.1, c.2.succ)}
@@ -846,8 +847,8 @@ def anisotropicRectMesh :
     · exact isBounded_verticalSegment2D _ _ _
     · exact isBounded_horizontalSegment2D _ _ _
   interiorFaces :=
-    (Finset.univ.filter fun p : Fin 3 × Fin 2 ↦ 0 < p.1.1 ∧ p.1.1 < 2).disjSum
-      (Finset.univ.filter fun q : Fin 2 × Fin 3 ↦ 0 < q.2.1 ∧ q.2.1 < 2)
+    (Finset.univ.filter fun p : Fin 3 × Fin 2 ↦ 0 < p.1.val ∧ p.1.val < 2).disjSum
+      (Finset.univ.filter fun q : Fin 2 × Fin 3 ↦ 0 < q.2.val ∧ q.2.val < 2)
   cellFaces c :=
     {Sum.inl (c.1.castSucc, c.2), Sum.inl (c.1.succ, c.2),
       Sum.inr (c.1, c.2.castSucc), Sum.inr (c.1, c.2.succ)}

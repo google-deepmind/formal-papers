@@ -43,6 +43,12 @@ Estrada, Torres, Rodríguez, and Gutman 1998) on finite simple graphs `G : Simpl
    `SimpleGraph.abcIndex_pathGraph_two`, `SimpleGraph.abcIndex_pathGraph`,
    `SimpleGraph.abcIndex_pathGraph_of_ne_two`), plus concrete `Fin 4` witnesses
    (`SimpleGraph.abcIndex_starGraph_fin_four`, `SimpleGraph.abcIndex_pathGraph_four`).
+
+## References
+
+* Waqar Ali, Mohamad Nazri Bin Husin, Muhammad Faisal Nadeem, *Extremal Values of the Atom-Bond
+  Connectivity Index for Trees with Given Roman Domination Numbers*, arXiv:2411.11850 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -311,12 +317,12 @@ end InvarianceSumAndRegular
 section StarGraphs
 
 private def starEdgeEmb {V : Type*} (r : V) : {v : V // v ≠ r} ↪ Sym2 V where
-  toFun v := s(r, v.1)
+  toFun v := s(r, v.val)
   inj' u v huv := by
     rw [Sym2.eq_iff] at huv
     rcases huv with ⟨_, h⟩ | ⟨h, _⟩
     · exact Subtype.ext h
-    · exact absurd h.symm v.2
+    · exact absurd h.symm v.property
 
 private lemma edgeFinset_starGraph {V : Type*} [Fintype V] [DecidableEq V] (r : V) :
     (starGraph r).edgeFinset = Finset.univ.map (starEdgeEmb r) := by
@@ -331,11 +337,11 @@ private lemma edgeFinset_starGraph {V : Type*} [Fintype V] [DecidableEq V] (r : 
       · exact ⟨⟨v, hne.symm⟩, rfl⟩
       · exact ⟨⟨u, hne⟩, Sym2.eq_swap⟩
     · rintro ⟨w, hw⟩
-      change s(r, w.1) = s(u, v) at hw
+      change s(r, w.val) = s(u, v) at hw
       rw [Sym2.eq_iff] at hw
       rcases hw with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact ⟨w.2.symm, Or.inl rfl⟩
-      · exact ⟨w.2, Or.inr rfl⟩
+      · exact ⟨w.property.symm, Or.inl rfl⟩
+      · exact ⟨w.property, Or.inr rfl⟩
 
 /-- Exact atom-bond connectivity index of the star graph `starGraph r` on a finite vertex type:
 $$ABC(S(r)) = (|V| - 1)\sqrt{\frac{|V| - 2}{|V| - 1}}.$$ -/
@@ -356,8 +362,8 @@ theorem abcIndex_starGraph {V : Type*} [Fintype V] [DecidableEq V] (r : V) :
             fun _ _ ↦ abcWeight_comm _ _⟩ (starEdgeEmb r v) =
           Real.sqrt (((Fintype.card V - 2 : ℕ) : ℝ) / ((Fintype.card V - 1 : ℕ) : ℝ)) := by
       intro v
-      change abcWeight ((starGraph r).degree r) ((starGraph r).degree v.1) = _
-      rw [degree_starGraph_center, degree_starGraph_of_ne_center v.2, abcWeight_def]
+      change abcWeight ((starGraph r).degree r) ((starGraph r).degree v.val) = _
+      rw [degree_starGraph_center, degree_starGraph_of_ne_center v.property, abcWeight_def]
       congr 2
       · have hsub1 : ((Fintype.card V - 1 : ℕ) : ℝ) = (Fintype.card V : ℝ) - 1 := by
           rw [Nat.cast_sub (by omega)]; norm_num

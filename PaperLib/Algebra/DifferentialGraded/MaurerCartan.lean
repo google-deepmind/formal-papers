@@ -209,8 +209,8 @@ theorem oddInnerDerivation_eq_zero_of_isGradedCommutative [IsGradedCommutative �
   induction x using DirectSum.Decomposition.inductionOn 𝒜 with
   | zero => simp
   | homogeneous x =>
-    rw [oddInnerDerivation_apply_of_mem 𝒜 x.2 a,
-      IsGradedCommutative.mul_comm_of_mem_one_left ha x.2, sub_self, LinearMap.zero_apply]
+    rw [oddInnerDerivation_apply_of_mem 𝒜 x.property a,
+      IsGradedCommutative.mul_comm_of_mem_one_left ha x.property, sub_self, LinearMap.zero_apply]
   | add x y hx hy => simp [hx, hy]
 
 /-- On a Koszul graded-commutative algebra, twisting `d` by `a ∈ 𝒜 1` leaves `d` unchanged. -/
@@ -431,7 +431,7 @@ theorem IsDGAlgebra.map_inv_gradeZero_unit (hA : IsDGAlgebra 𝒜 d) (u : (𝒜 
       -((((u⁻¹ : (𝒜 0)ˣ) : 𝒜 0) : A) * d ((u : 𝒜 0) : A) * (((u⁻¹ : (𝒜 0)ˣ) : 𝒜 0) : A)) := by
   let u₀ : A := ((u : 𝒜 0) : A); let v₀ : A := (((u⁻¹ : (𝒜 0)ˣ) : 𝒜 0) : A)
   have hd1 : d u₀ * v₀ + u₀ * d v₀ = 0 := by
-    rw [← hA.toIsNonUnitalDGAlgebra.leibniz_of_mem_zero (u : 𝒜 0).2 v₀,
+    rw [← hA.toIsNonUnitalDGAlgebra.leibniz_of_mem_zero (u : 𝒜 0).property v₀,
       gradeZero_unit_mul_inv u, hA.map_one_eq_zero]
   have hmul := congrArg (v₀ * ·) hd1
   rw [mul_add, mul_zero, ← mul_assoc v₀ u₀, gradeZero_inv_mul_unit u, one_mul, ← mul_assoc] at hmul
@@ -452,7 +452,7 @@ theorem IsDGAlgebra.gaugeTransform_mul (hA : IsDGAlgebra 𝒜 d) (u v : (𝒜 0)
   let ui : A := (((u⁻¹ : (𝒜 0)ˣ) : 𝒜 0) : A); let vi : A := (((v⁻¹ : (𝒜 0)ˣ) : 𝒜 0) : A)
   have hv : v₀ * vi = 1 := gradeZero_unit_mul_inv v
   have hduv : d (((u * v : (𝒜 0)ˣ) : 𝒜 0) : A) = d u₀ * v₀ + u₀ * d v₀ :=
-    hA.toIsNonUnitalDGAlgebra.leibniz_of_mem_zero (u : 𝒜 0).2 v₀
+    hA.toIsNonUnitalDGAlgebra.leibniz_of_mem_zero (u : 𝒜 0).property v₀
   have hinv : ((((u * v)⁻¹ : (𝒜 0)ˣ) : 𝒜 0) : A) = vi * ui := by rw [mul_inv_rev]; rfl
   have hcoe : (((u * v : (𝒜 0)ˣ) : 𝒜 0) : A) = u₀ * v₀ := rfl
   rw [gaugeTransform_def, gaugeTransform_def, gaugeTransform_def, hduv, hinv, hcoe]
@@ -476,9 +476,11 @@ theorem IsDGAlgebra.gaugeTransform_gaugeTransform_inv (hA : IsDGAlgebra 𝒜 d) 
 theorem IsDGAlgebra.gaugeTransform_mem_one (hA : IsDGAlgebra 𝒜 d) (u : (𝒜 0)ˣ) {a : A}
     (ha : a ∈ 𝒜 1) : gaugeTransform d u a ∈ 𝒜 1 := by
   rw [gaugeTransform_def]
-  have hu1 : ((u : 𝒜 0) : A) * a ∈ 𝒜 1 := by simpa using SetLike.mul_mem_graded (u : 𝒜 0).2 ha
-  exact sub_mem (by simpa using SetLike.mul_mem_graded hu1 ((u⁻¹ : (𝒜 0)ˣ) : 𝒜 0).2)
-    (by simpa using SetLike.mul_mem_graded (hA.map_mem (u : 𝒜 0).2) ((u⁻¹ : (𝒜 0)ˣ) : 𝒜 0).2)
+  have hu1 : ((u : 𝒜 0) : A) * a ∈ 𝒜 1 := by
+      simpa using SetLike.mul_mem_graded (u : 𝒜 0).property ha
+  exact sub_mem (by simpa using SetLike.mul_mem_graded hu1 ((u⁻¹ : (𝒜 0)ˣ) : 𝒜 0).property)
+    (by simpa using SetLike.mul_mem_graded (hA.map_mem (u : 𝒜 0).property) ((u⁻¹ :
+        (𝒜 0)ˣ) : 𝒜 0).property)
 
 /-- `gaugeTransform d u a` belongs to `𝒜 1` iff `a ∈ 𝒜 1`. -/
 @[simp]
@@ -528,12 +530,13 @@ theorem IsDGAlgebra.conj_connectionChange (hA : IsDGAlgebra 𝒜 d) (u : (𝒜 0
       _ = TauCeti.connectionChange 𝒜 d (gaugeTransform d u a) (x + y) := (map_add _ x y).symm
   | @homogeneous p x =>
     obtain ⟨x, hx⟩ := x; simp only
-    have hvx : v₀ * x ∈ 𝒜 p := by simpa using SetLike.mul_mem_graded ((u⁻¹ : (𝒜 0)ˣ) : 𝒜 0).2 hx
-    have hvxu : v₀ * x * u₀ ∈ 𝒜 p := by simpa using SetLike.mul_mem_graded hvx (u : 𝒜 0).2
+    have hvx : v₀ * x ∈ 𝒜 p := by
+        simpa using SetLike.mul_mem_graded ((u⁻¹ : (𝒜 0)ˣ) : 𝒜 0).property hx
+    have hvxu : v₀ * x * u₀ ∈ 𝒜 p := by simpa using SetLike.mul_mem_graded hvx (u : 𝒜 0).property
     have hdvxu : d (v₀ * x * u₀) =
         (-(v₀ * d u₀ * v₀) * x + v₀ * d x) * u₀ + p.negOnePow • (v₀ * x * d u₀) := by
       rw [hA.leibniz hvx u₀,
-        hA.toIsNonUnitalDGAlgebra.leibniz_of_mem_zero ((u⁻¹ : (𝒜 0)ˣ) : 𝒜 0).2 x,
+        hA.toIsNonUnitalDGAlgebra.leibniz_of_mem_zero ((u⁻¹ : (𝒜 0)ˣ) : 𝒜 0).property x,
         hA.map_inv_gradeZero_unit u]
     rw [connectionChange_apply_of_mem 𝒜 hvxu, connectionChange_apply_of_mem 𝒜 hx, hdvxu,
       gaugeTransform_def]
@@ -560,10 +563,10 @@ theorem IsDGAlgebra.mcCurvature_gaugeTransform (hA : IsDGAlgebra 𝒜 d) (u : (�
       ((u : 𝒜 0) : A) * mcCurvature d a * (((u⁻¹ : (𝒜 0)ˣ) : 𝒜 0) : A) := by
   let u₀ : A := ((u : 𝒜 0) : A); let v₀ : A := (((u⁻¹ : (𝒜 0)ˣ) : 𝒜 0) : A)
   have hvu : v₀ * u₀ = 1 := gradeZero_inv_mul_unit u
-  have hua : u₀ * a ∈ 𝒜 1 := by simpa using SetLike.mul_mem_graded (u : 𝒜 0).2 ha
-  have hdu : d u₀ ∈ 𝒜 1 := by simpa using hA.map_mem (u : 𝒜 0).2
+  have hua : u₀ * a ∈ 𝒜 1 := by simpa using SetLike.mul_mem_graded (u : 𝒜 0).property ha
+  have hdu : d u₀ ∈ 𝒜 1 := by simpa using hA.map_mem (u : 𝒜 0).property
   have hd_uav : d (u₀ * a * v₀) = (d u₀ * a + u₀ * d a) * v₀ + u₀ * a * (v₀ * d u₀ * v₀) := by
-    rw [hA.leibniz hua v₀, hA.toIsNonUnitalDGAlgebra.leibniz_of_mem_zero (u : 𝒜 0).2 a,
+    rw [hA.leibniz hua v₀, hA.toIsNonUnitalDGAlgebra.leibniz_of_mem_zero (u : 𝒜 0).property a,
       hA.map_inv_gradeZero_unit u, Int.negOnePow_one, Units.neg_smul, one_smul, mul_neg, neg_neg]
   have hd_duv : d (d u₀ * v₀) = d u₀ * (v₀ * d u₀ * v₀) := by
     rw [hA.leibniz hdu v₀, hA.sq_zero u₀, zero_mul, zero_add, hA.map_inv_gradeZero_unit u,
@@ -590,38 +593,40 @@ theorem IsDGAlgebra.isMaurerCartan_gaugeTransform_iff (hA : IsDGAlgebra 𝒜 d) 
 /-- Scalar action of `(𝒜 0)ˣ` on `↥(maurerCartanSet 𝒜 d)` by affine gauge transformations. -/
 @[instance_reducible]
 def maurerCartanSMul (hA : IsDGAlgebra 𝒜 d) : SMul (𝒜 0)ˣ ↥(maurerCartanSet 𝒜 d) where
-  smul u a := ⟨gaugeTransform d u a.1, (hA.isMaurerCartan_gaugeTransform_iff u a.1).mpr a.2⟩
+  smul u a := ⟨gaugeTransform d u a.val,
+      (hA.isMaurerCartan_gaugeTransform_iff u a.val).mpr a.property⟩
 
 /-- Left multiplicative group action of `(𝒜 0)ˣ` on `↥(maurerCartanSet 𝒜 d)` by affine gauge
 transformations. -/
 @[instance_reducible]
 def maurerCartanMulAction (hA : IsDGAlgebra 𝒜 d) : MulAction (𝒜 0)ˣ ↥(maurerCartanSet 𝒜 d) :=
   let _ := maurerCartanSMul hA
-  { one_smul := fun a ↦ Subtype.ext (hA.gaugeTransform_one a.1)
-    mul_smul := fun u v a ↦ Subtype.ext (hA.gaugeTransform_mul u v a.1) }
+  { one_smul := fun a ↦ Subtype.ext (hA.gaugeTransform_one a.val)
+    mul_smul := fun u v a ↦ Subtype.ext (hA.gaugeTransform_mul u v a.val) }
 
 /-- Coercion of the gauge action `u • a` on `↥(maurerCartanSet 𝒜 d)` equals
 `gaugeTransform d u a.1`. -/
 @[simp]
 theorem coe_maurerCartanSMul (hA : IsDGAlgebra 𝒜 d) (u : (𝒜 0)ˣ) (a : ↥(maurerCartanSet 𝒜 d)) :
-    let _ := maurerCartanSMul hA; ((u • a : ↥(maurerCartanSet 𝒜 d)) : A) = gaugeTransform d u a.1 :=
+    let _ := maurerCartanSMul hA; ((u • a : ↥(maurerCartanSet 𝒜 d)) : A) =
+        gaugeTransform d u a.val :=
   rfl
 
 /-- The gauge equivalence `Setoid` on `↥(maurerCartanSet 𝒜 d)` induced by `IsGaugeEquivalent`. -/
 @[instance_reducible]
 def maurerCartanSetoid (hA : IsDGAlgebra 𝒜 d) : Setoid ↥(maurerCartanSet 𝒜 d) :=
-  { r := fun a b ↦ IsGaugeEquivalent 𝒜 d a.1 b.1
-    iseqv := ⟨fun a ↦ .refl hA a.1, fun h ↦ h.symm hA, fun h₁ h₂ ↦ h₁.trans hA h₂⟩ }
+  { r := fun a b ↦ IsGaugeEquivalent 𝒜 d a.val b.val
+    iseqv := ⟨fun a ↦ .refl hA a.val, fun h ↦ h.symm hA, fun h₁ h₂ ↦ h₁.trans hA h₂⟩ }
 
 /-- Definitional relation of `maurerCartanSetoid`. -/
 theorem maurerCartanSetoid_def (hA : IsDGAlgebra 𝒜 d) (a b : ↥(maurerCartanSet 𝒜 d)) :
-    (maurerCartanSetoid hA).r a b = IsGaugeEquivalent 𝒜 d a.1 b.1 := rfl
+    (maurerCartanSetoid hA).r a b = IsGaugeEquivalent 𝒜 d a.val b.val := rfl
 
 /-- Equivalence relation `a ≈ b` under `maurerCartanSetoid hA` is `IsGaugeEquivalent 𝒜 d a.1 b.1`.
 -/
 @[simp]
 theorem maurerCartanSetoid_rel_iff (hA : IsDGAlgebra 𝒜 d) {a b : ↥(maurerCartanSet 𝒜 d)} :
-    let _ := maurerCartanSetoid hA; a ≈ b ↔ IsGaugeEquivalent 𝒜 d a.1 b.1 := Iff.rfl
+    let _ := maurerCartanSetoid hA; a ≈ b ↔ IsGaugeEquivalent 𝒜 d a.val b.val := Iff.rfl
 
 /-! #### Inner conjugation and twisted differential graded algebra equivalences -/
 
@@ -639,8 +644,7 @@ def gradeZeroConjAlgEquiv (u : (𝒜 0)ˣ) : A ≃ₐ[R] A :=
       rw [show (u₀ * x * v₀) * (u₀ * y * v₀) = u₀ * x * (v₀ * u₀) * y * v₀ by noncomm_ring,
         gradeZero_inv_mul_unit u]; noncomm_ring
     map_add' := fun _ _ ↦ by noncomm_ring
-    commutes' := fun r ↦ by
-      rw [← Algebra.commutes r u₀, mul_assoc, gradeZero_unit_mul_inv u, mul_one] }
+    map_smul' := fun r x ↦ by rw [mul_smul_comm, smul_mul_assoc] }
 
 /-- Underlying function formula for `gradeZeroConjAlgEquiv`. -/
 theorem gradeZeroConjAlgEquiv_def (u : (𝒜 0)ˣ) :
@@ -679,8 +683,10 @@ theorem gradeZeroConjAlgEquiv_mul (u v : (𝒜 0)ˣ) :
 /-- Inner conjugation by `u : (𝒜 0)ˣ` preserves every homogeneous piece `𝒜 p`. -/
 theorem gradeZeroConjAlgEquiv_map_mem (u : (𝒜 0)ˣ) {p : ℤ} {x : A} (hx : x ∈ 𝒜 p) :
     gradeZeroConjAlgEquiv u x ∈ 𝒜 p := by
-  have hux : ((u : 𝒜 0) : A) * x ∈ 𝒜 p := by simpa using SetLike.mul_mem_graded (u : 𝒜 0).2 hx
-  simpa [gradeZeroConjAlgEquiv_apply] using SetLike.mul_mem_graded hux ((u⁻¹ : (𝒜 0)ˣ) : 𝒜 0).2
+  have hux : ((u : 𝒜 0) : A) * x ∈ 𝒜 p := by
+      simpa using SetLike.mul_mem_graded (u : 𝒜 0).property hx
+  simpa [gradeZeroConjAlgEquiv_apply] using SetLike.mul_mem_graded hux ((u⁻¹ :
+      (𝒜 0)ˣ) : 𝒜 0).property
 
 /-- **Twisted Conjugation Isomorphism**: for `a ∈ MC(A, d)` and `u : (𝒜 0)ˣ`, inner conjugation
 `Ad_u(x) = u * x * u⁻¹` is an isomorphism of twisted differential graded `R`-algebras
@@ -854,24 +860,24 @@ private noncomputable def gradedAlgebraMcWitnessPiece (R : Type uR) [CommRing R]
       (DirectSum.linearMap_ext R fun k ↦ LinearMap.ext fun x ↦ by
         simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.id_apply]
         rcases eq_or_ne k 0 with rfl | hk0
-        · have hx0 := mem_mcWitnessPiece_zero.mp x.2
-          have hx21 : x.1.snd.2.1 = 0 := congrArg Prod.fst hx0
-          have hx22 : x.1.snd.2.2 = 0 := congrArg Prod.snd hx0
-          simp [dec, show proj0 x.1 = x from Subtype.ext (by ext <;> simp [proj0, hx21, hx22]),
-            show proj1 x.1 = 0 from Subtype.ext (by ext <;> simp [proj1, hx21]),
-            show proj2 x.1 = 0 from Subtype.ext (by ext <;> simp [proj2, hx22])]
+        · have hx0 := mem_mcWitnessPiece_zero.mp x.property
+          have hx21 : x.val.snd.2.1 = 0 := congrArg Prod.fst hx0
+          have hx22 : x.val.snd.2.2 = 0 := congrArg Prod.snd hx0
+          simp [dec, show proj0 x.val = x from Subtype.ext (by ext <;> simp [proj0, hx21, hx22]),
+            show proj1 x.val = 0 from Subtype.ext (by ext <;> simp [proj1, hx21]),
+            show proj2 x.val = 0 from Subtype.ext (by ext <;> simp [proj2, hx22])]
         · rcases eq_or_ne k 1 with rfl | hk1
-          · obtain ⟨hxf, hxs1, hxs22⟩ := mem_mcWitnessPiece_one.mp x.2
-            simp [dec, show proj0 x.1 = 0 from Subtype.ext (by ext <;> simp [proj0, hxf, hxs1]),
-              show proj1 x.1 = x from Subtype.ext (by ext <;> simp [proj1, hxf, hxs1, hxs22]),
-              show proj2 x.1 = 0 from Subtype.ext (by ext <;> simp [proj2, hxs22])]
+          · obtain ⟨hxf, hxs1, hxs22⟩ := mem_mcWitnessPiece_one.mp x.property
+            simp [dec, show proj0 x.val = 0 from Subtype.ext (by ext <;> simp [proj0, hxf, hxs1]),
+              show proj1 x.val = x from Subtype.ext (by ext <;> simp [proj1, hxf, hxs1, hxs22]),
+              show proj2 x.val = 0 from Subtype.ext (by ext <;> simp [proj2, hxs22])]
           · rcases eq_or_ne k 2 with rfl | hk2
-            · obtain ⟨hxf, hxs1, hxs21⟩ := mem_mcWitnessPiece_two.mp x.2
-              simp [dec, show proj0 x.1 = 0 from Subtype.ext (by ext <;> simp [proj0, hxf, hxs1]),
-                show proj1 x.1 = 0 from Subtype.ext (by ext <;> simp [proj1, hxs21]),
-                show proj2 x.1 = x from Subtype.ext (by ext <;> simp [proj2, hxf, hxs1, hxs21])]
+            · obtain ⟨hxf, hxs1, hxs21⟩ := mem_mcWitnessPiece_two.mp x.property
+              simp [dec, show proj0 x.val = 0 from Subtype.ext (by ext <;> simp [proj0, hxf, hxs1]),
+                show proj1 x.val = 0 from Subtype.ext (by ext <;> simp [proj1, hxs21]),
+                show proj2 x.val = x from Subtype.ext (by ext <;> simp [proj2, hxf, hxs1, hxs21])]
             · have hx_bot : x = 0 := Subtype.ext
-                ((Submodule.eq_bot_iff _).mp (mcWitnessPiece_eq_bot hk0 hk1 hk2) x.1 x.2)
+                ((Submodule.eq_bot_iff _).mp (mcWitnessPiece_eq_bot hk0 hk1 hk2) x.val x.property)
               subst hx_bot; simp)
   exact
     { one_mem := mem_mcWitnessPiece_zero.mpr rfl

@@ -5,6 +5,7 @@ public import PaperLib.Probability.RandomMatrixUniversality.EdgeLocalLaw
 public import PaperLib.Probability.RandomMatrixUniversality.EdgeMinorDecouple
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import PaperLib.Probability.RandomMatrixUniversality.MinorResolvent
 
 /-!
 # Minor Resolvent Bounds and Row/Column Fluctuation Operators (`EdgeMinorRes`)
@@ -25,16 +26,12 @@ noncomputable section
 
 /-! ### Section 1: Minor Resolvent Algebra and Deterministic Bounds -/
 
-/-- Minor resolvent `G^{(V)}(g, z)` extended by `0` on `V`. -/
+/-- Minor resolvent `G^{(V)}(g, z)` extended by `0` on `V`, defined via
+`ProbabilityTheory.minorResEntry`. -/
 def gMinRes {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
     (E : EdgeEnsembleHyp N c₁ c₂ c₃ ε C_B C_M C_v C_4) (g : Fin N × Fin N → ℝ) (z : ℂ)
     (V : Finset (Fin N)) (x y : Fin N) : ℂ :=
-  if hx : x ∉ V then
-    if hy : y ∉ V then
-      ((E.mat g).submatrix (Subtype.val : {k // k ∉ V} → Fin N)
-        (Subtype.val : {k // k ∉ V} → Fin N) - z • 1)⁻¹ ⟨x, hx⟩ ⟨y, hy⟩
-    else 0
-  else 0
+  minorResEntry (E.mat g) z V x y
 
 /-- Definitional expansion of `gMinRes`. -/
 theorem gMinRes_def {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
@@ -46,7 +43,9 @@ theorem gMinRes_def {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
           ((E.mat g).submatrix (Subtype.val : {k // k ∉ V} → Fin N)
             (Subtype.val : {k // k ∉ V} → Fin N) - z • 1)⁻¹ ⟨x, hx⟩ ⟨y, hy⟩
         else 0
-      else 0 := by rfl
+      else 0 := by
+  by_cases hx : x ∉ V <;> by_cases hy : y ∉ V <;>
+    simp [gMinRes, minorResEntry_def, minorRes_def, minorMatrix_def, hx, hy]
 
 /-- Evaluation of `gMinRes` off `V`. -/
 theorem minorRes_of_notMem {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
@@ -55,21 +54,13 @@ theorem minorRes_of_notMem {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
     gMinRes E g z V x y =
       ((E.mat g).submatrix (Subtype.val : {k // k ∉ V} → Fin N)
         (Subtype.val : {k // k ∉ V} → Fin N) - z • 1)⁻¹ ⟨x, hx⟩ ⟨y, hy⟩ := by
-  rw [gMinRes_def, dite_eq_left hx, dite_eq_left hy]
+  rw [gMinRes, minorResEntry_of_notMem (E.mat g) z V hx hy, minorRes_def, minorMatrix_def]
 
 /-- `gMinRes` on the empty set equals `E.res`. -/
 theorem minorRes_empty {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
     (E : EdgeEnsembleHyp N c₁ c₂ c₃ ε C_B C_M C_v C_4) (g : Fin N × Fin N → ℝ) (z : ℂ)
     (x y : Fin N) : gMinRes E g z ∅ x y = E.res g z x y := by
-  rw [minorRes_of_notMem E g z (Finset.notMem_empty x) (Finset.notMem_empty y), E.res_def]
-  let e : {k : Fin N // k ∉ (∅ : Finset (Fin N))} ≃ Fin N :=
-    ⟨Subtype.val, fun k ↦ ⟨k, Finset.notMem_empty k⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-  have hsub : ((E.mat g).submatrix (Subtype.val : {k // k ∉ (∅ : Finset (Fin N))} → Fin N)
-      (Subtype.val : {k // k ∉ (∅ : Finset (Fin N))} → Fin N) - z • 1) =
-      (E.mat g - z • 1).submatrix e e := by
-    ext a b; simp [e, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, Subtype.ext_iff]
-  rw [hsub, Matrix.inv_submatrix_equiv]
-  rfl
+  rw [gMinRes, minorResEntry_empty, E.res_def]
 
 /-- Continuity of `g ↦ gMinRes E g z V x y` when `z.im ≠ 0`. -/
 theorem continuous_minorRes {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
@@ -86,191 +77,30 @@ theorem continuous_minorRes {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
 theorem im_minorRes_diag_pos {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
     (E : EdgeEnsembleHyp N c₁ c₂ c₃ ε C_B C_M C_v C_4) (g : Fin N × Fin N → ℝ)
     {z : ℂ} (hz : 0 < z.im) {V : Finset (Fin N)} {x : Fin N} (hx : x ∉ V) :
-    0 < (gMinRes E g z V x x).im := by
-  rw [minorRes_of_notMem E g z hx hx]
-  have hA := (E.isHermitian_mat g).submatrix (Subtype.val : {k // k ∉ V} → Fin N)
-  exact hA.im_inv_sub_smul_one_apply_self_pos (by simpa using hz) ⟨x, hx⟩
+    0 < (gMinRes E g z V x x).im :=
+  im_minorResEntry_self_pos (E.isHermitian_mat g) hz hx
 
 /-- Diagonal `gMinRes` entries are nonzero when `0 < z.im`. -/
 theorem minorRes_diag_ne_zero {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
     (E : EdgeEnsembleHyp N c₁ c₂ c₃ ε C_B C_M C_v C_4) (g : Fin N × Fin N → ℝ)
     {z : ℂ} (hz : 0 < z.im) {V : Finset (Fin N)} {x : Fin N} (hx : x ∉ V) :
-    gMinRes E g z V x x ≠ 0 := fun h0 ↦ by
-  have hp := im_minorRes_diag_pos E g hz hx
-  rw [h0, Complex.zero_im] at hp
-  exact lt_irrefl 0 hp
+    gMinRes E g z V x x ≠ 0 :=
+  minorResEntry_self_ne_zero (E.isHermitian_mat g) hz.ne' hx
 
 /-- `gMinRes` entries satisfy `‖gMinRes E g z V x y‖ ≤ (z.im)⁻¹`. -/
 theorem norm_minorRes_le_inv_im {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
     (E : EdgeEnsembleHyp N c₁ c₂ c₃ ε C_B C_M C_v C_4) (g : Fin N × Fin N → ℝ)
     {z : ℂ} (hz : 0 < z.im) (V : Finset (Fin N)) (x y : Fin N) :
-    ‖gMinRes E g z V x y‖ ≤ z.im⁻¹ := by
-  by_cases hx : x ∉ V
-  · by_cases hy : y ∉ V
-    · rw [minorRes_of_notMem E g z hx hy]
-      let A_V : Matrix {k // k ∉ V} {k // k ∉ V} ℂ :=
-        (E.mat g).submatrix Subtype.val Subtype.val
-      have hA : A_V.IsHermitian := (E.isHermitian_mat g).submatrix Subtype.val
-      have hop : ‖(A_V - z • 1)⁻¹‖ ≤ z.im⁻¹ := by
-        simpa [abs_of_pos hz] using hA.l2_opNorm_inv_sub_smul_one_le (z := z) hz.ne'
-      exact (Matrix.norm_apply_le_l2_opNorm (A_V - z • 1)⁻¹ ⟨x, hx⟩ ⟨y, hy⟩).trans hop
-    · rw [gMinRes_def, dite_eq_left hx, dite_eq_right hy, norm_zero]; positivity
-  · rw [gMinRes_def, dite_eq_right hx, norm_zero]; positivity
+    ‖gMinRes E g z V x y‖ ≤ z.im⁻¹ :=
+  norm_minorResEntry_le (E.isHermitian_mat g) hz V x y
 
 /-- Deterministic bound on `(gMinRes E g z V x x)⁻¹` given `‖E.mat g‖ ≤ M`. -/
 theorem norm_inv_minorRes_le_of_opNorm {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
     (E : EdgeEnsembleHyp N c₁ c₂ c₃ ε C_B C_M C_v C_4) {g : Fin N × Fin N → ℝ} {M : ℝ}
     (hM_nn : 0 ≤ M) (hfull : ‖E.mat g‖ ≤ M)
     {z : ℂ} (hz : 0 < z.im) {V : Finset (Fin N)} {x : Fin N} (hx : x ∉ V) :
-    ‖(gMinRes E g z V x x)⁻¹‖ ≤ M + ‖z‖ + M ^ 2 / z.im := by
-  let A_V : Matrix {k // k ∉ V} {k // k ∉ V} ℂ :=
-    (E.mat g).submatrix Subtype.val Subtype.val
-  have hA_V : A_V.IsHermitian := (E.isHermitian_mat g).submatrix Subtype.val
-  have hA_op : ‖A_V‖ ≤ M := by
-    rw [← Matrix.l2_opNorm_toEuclideanCLM]
-    refine (Matrix.toEuclideanCLM (n := {k // k ∉ V}) (𝕜 := ℂ) A_V).opNorm_le_bound
-      hM_nn fun v ↦ ?_
-    let w : EuclideanSpace ℂ (Fin N) :=
-      WithLp.toLp 2 (fun k : Fin N ↦ if hk : k ∉ V then v.ofLp ⟨k, hk⟩ else 0)
-    have hw_norm : ‖w‖ = ‖v‖ := by
-      refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-      rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
-      calc ∑ k : Fin N, ‖w.ofLp k‖ ^ 2
-          = ∑ k ∈ Vᶜ, ‖w.ofLp k‖ ^ 2 + ∑ k ∈ V, ‖w.ofLp k‖ ^ 2 :=
-            (Finset.sum_compl_add_sum V _).symm
-        _ = ∑ k ∈ Vᶜ, ‖w.ofLp k‖ ^ 2 := by
-            have h0 : ∑ k ∈ V, ‖w.ofLp k‖ ^ 2 = 0 := Finset.sum_eq_zero fun k hk ↦ by
-              simp [w, hk]
-            rw [h0, add_zero]
-        _ = ∑ k : {k // k ∉ V}, ‖v.ofLp k‖ ^ 2 := by
-            rw [← Finset.sum_coe_sort Vᶜ]
-            refine Finset.sum_bij (fun k _ ↦ ⟨k.1, Finset.mem_compl.mp k.2⟩)
-              (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-              (fun y _ ↦ ⟨⟨y.1, Finset.mem_compl.mpr y.2⟩, Finset.mem_univ _, rfl⟩) fun k _ ↦ by
-              simp [w, Finset.mem_compl.mp k.2]
-    have hAv_le : ‖Matrix.toEuclideanCLM (n := {k // k ∉ V}) (𝕜 := ℂ) A_V v‖ ≤
-        ‖Matrix.toEuclideanCLM (n := Fin N) (𝕜 := ℂ) (E.mat g) w‖ := by
-      refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-      rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
-      have hsub_sum : ∑ k : {k // k ∉ V},
-            ‖(Matrix.toEuclideanCLM (n := {k // k ∉ V}) (𝕜 := ℂ) A_V v).ofLp k‖ ^ 2 =
-          ∑ k ∈ Vᶜ, ‖(Matrix.toEuclideanCLM (n := Fin N) (𝕜 := ℂ) (E.mat g) w).ofLp k‖ ^ 2 := by
-        rw [← Finset.sum_coe_sort Vᶜ]
-        refine Finset.sum_bij (fun k _ ↦ ⟨k.1, Finset.mem_compl.mpr k.2⟩)
-          (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-          (fun y _ ↦ ⟨⟨y.1, Finset.mem_compl.mp y.2⟩, Finset.mem_univ _, rfl⟩) fun k _ ↦ ?_
-        congr 2
-        simp only [Matrix.ofLp_toEuclideanCLM, Matrix.mulVec, dotProduct, A_V,
-          Matrix.submatrix_apply]
-        calc ∑ l : {l // l ∉ V}, E.mat g k.1 l.1 * v.ofLp l
-            = ∑ l ∈ Vᶜ, E.mat g k.1 l * w.ofLp l := by
-              rw [← Finset.sum_coe_sort Vᶜ]
-              refine Finset.sum_bij (fun l _ ↦ ⟨l.1, Finset.mem_compl.mpr l.2⟩)
-                (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-                (fun y _ ↦ ⟨⟨y.1, Finset.mem_compl.mp y.2⟩, Finset.mem_univ _, rfl⟩) fun l _ ↦ by
-                simp [w, l.2]
-          _ = ∑ l : Fin N, E.mat g k.1 l * w.ofLp l := by
-              rw [← Finset.sum_compl_add_sum V]
-              have h0 : ∑ l ∈ V, E.mat g k.1 l * w.ofLp l = 0 := Finset.sum_eq_zero fun l hl ↦ by
-                simp [w, hl]
-              rw [h0, add_zero]
-      rw [hsub_sum]
-      exact Finset.sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _
-    calc _ ≤ ‖Matrix.toEuclideanCLM (n := Fin N) (𝕜 := ℂ) (E.mat g) w‖ := hAv_le
-      _ ≤ ‖Matrix.toEuclideanCLM (n := Fin N) (𝕜 := ℂ) (E.mat g)‖ * ‖w‖ :=
-          ContinuousLinearMap.le_opNorm _ _
-      _ = ‖E.mat g‖ * ‖v‖ := by rw [Matrix.l2_opNorm_toEuclideanCLM, hw_norm]
-      _ ≤ M * ‖v‖ := mul_le_mul_of_nonneg_right hfull (norm_nonneg _)
-  let Cx : Finset {k // k ∉ V} := {⟨x, hx⟩}
-  let x_sub : {a : {k // k ∉ V} // a ∈ Cx} := ⟨⟨x, hx⟩, Finset.mem_singleton_self _⟩
-  have huniq : ∀ a : {a : {k // k ∉ V} // a ∈ Cx}, a = x_sub := fun a ↦
-    Subtype.ext (Finset.mem_singleton.mp a.2)
-  have hinv_1x1 : (((A_V - z • 1)⁻¹.submatrix (Subtype.val : {a // a ∈ Cx} → {k // k ∉ V})
-      Subtype.val)⁻¹) x_sub x_sub = (gMinRes E g z V x x)⁻¹ := by
-    have hu := (Matrix.isUnit_iff_isUnit_det _).mp
-      (isUnit_submatrix_inv_sub_smul_one hA_V hz.ne' Cx)
-    have hmul := congrFun (congrFun (Matrix.mul_nonsing_inv _ hu) x_sub) x_sub
-    rw [Matrix.mul_apply, Finset.sum_eq_single x_sub (fun b _ hb ↦ (hb (huniq b)).elim)
-      (fun h ↦ (h (Finset.mem_univ _)).elim)] at hmul
-    simp only [Matrix.one_apply_eq, Matrix.submatrix_apply, x_sub] at hmul
-    rw [minorRes_of_notMem E g z hx hx]
-    exact eq_inv_of_mul_eq_one_right hmul
-  have hblk := congrFun (congrFun (block_schur_inv_eq hA_V hz.ne' Cx) x_sub) x_sub
-  rw [hinv_1x1] at hblk
-  rw [hblk, Matrix.sub_apply, Matrix.sub_apply, Matrix.submatrix_apply, Matrix.smul_apply,
-    Matrix.one_apply_eq, smul_eq_mul, mul_one]
-  let r : {u : {k // k ∉ V} // u ∉ Cx} → ℂ := fun u ↦ A_V u.1 ⟨x, hx⟩
-  have hr_star (u : {u : {k // k ∉ V} // u ∉ Cx}) : star (r u) = A_V ⟨x, hx⟩ u.1 := by
-    have h := congrFun (congrFun hA_V.eq ⟨x, hx⟩) u.1
-    rw [Matrix.conjTranspose_apply] at h; exact h
-  have hr_sq : ∑ u : {u : {k // k ∉ V} // u ∉ Cx}, ‖r u‖ ^ 2 ≤ M ^ 2 := by
-    let e_x : EuclideanSpace ℂ {k // k ∉ V} := WithLp.toLp 2 (Pi.single ⟨x, hx⟩ 1)
-    have he_norm : ‖e_x‖ = 1 := by
-      refine (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp ?_
-      rw [EuclideanSpace.norm_sq_eq]
-      have h1 : ∑ u : {k // k ∉ V}, ‖e_x.ofLp u‖ ^ 2 =
-          ∑ u : {k // k ∉ V}, if u = ⟨x, hx⟩ then (1 : ℝ) else 0 :=
-        Finset.sum_congr rfl fun u _ ↦ by
-          by_cases hu : u = ⟨x, hx⟩ <;> simp [e_x, hu]
-      rw [h1, Finset.sum_ite_eq', ite_eq_left (Finset.mem_univ _), one_pow]
-    have hcol_sq : ∑ u : {k // k ∉ V}, ‖A_V u ⟨x, hx⟩‖ ^ 2 ≤ ‖A_V‖ ^ 2 := by
-      have h1 := (Matrix.toEuclideanCLM (n := {k // k ∉ V}) (𝕜 := ℂ) A_V).le_opNorm e_x
-      rw [Matrix.l2_opNorm_toEuclideanCLM, he_norm, mul_one] at h1
-      have h2 := pow_le_pow_left₀ (norm_nonneg _) h1 2
-      rw [EuclideanSpace.norm_sq_eq] at h2
-      refine le_trans ?_ h2
-      refine Finset.sum_le_sum fun u _ ↦ le_of_eq ?_
-      congr 2
-      simp [e_x, Matrix.ofLp_toEuclideanCLM, Matrix.mulVec, dotProduct]
-    have hsub : ∑ u : {u : {k // k ∉ V} // u ∉ Cx}, ‖r u‖ ^ 2 ≤
-        ∑ u : {k // k ∉ V}, ‖A_V u ⟨x, hx⟩‖ ^ 2 := by
-      have heq_sub : ∑ u : {u : {k // k ∉ V} // u ∉ Cx}, ‖r u‖ ^ 2 =
-          ∑ u ∈ Cxᶜ, ‖A_V u ⟨x, hx⟩‖ ^ 2 := by
-        rw [← Finset.sum_coe_sort Cxᶜ]
-        refine Finset.sum_bij (fun u _ ↦ ⟨u.1, Finset.mem_compl.mpr u.2⟩)
-          (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-          (fun y _ ↦ ⟨⟨y.1, Finset.mem_compl.mp y.2⟩, Finset.mem_univ _, rfl⟩) fun _ _ ↦ rfl
-      rw [heq_sub]
-      exact Finset.sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _
-    exact hsub.trans (hcol_sq.trans (pow_le_pow_left₀ (norm_nonneg _) hA_op 2))
-  let A_22 : Matrix {u : {k // k ∉ V} // u ∉ Cx} {u : {k // k ∉ V} // u ∉ Cx} ℂ :=
-    A_V.submatrix Subtype.val Subtype.val
-  have hA22 : A_22.IsHermitian := hA_V.submatrix _
-  have hquad_eq : (A_V.submatrix (Subtype.val : {a // a ∈ Cx} → {k // k ∉ V})
-        (Subtype.val : {u // u ∉ Cx} → {k // k ∉ V}) * (A_22 - z • 1)⁻¹ *
-        A_V.submatrix (Subtype.val : {u // u ∉ Cx} → {k // k ∉ V})
-          (Subtype.val : {a // a ∈ Cx} → {k // k ∉ V})) x_sub x_sub =
-      star r ⬝ᵥ ((A_22 - z • 1)⁻¹ *ᵥ r) := by
-    rw [Matrix.mul_apply, dotProduct]
-    simp_rw [Matrix.mul_apply, Matrix.mulVec, dotProduct, Matrix.submatrix_apply, Pi.star_apply,
-      hr_star, x_sub, r, Finset.mul_sum, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun u _ ↦ Finset.sum_congr rfl fun v _ ↦ by ring
-  have hquad_le : ‖star r ⬝ᵥ ((A_22 - z • 1)⁻¹ *ᵥ r)‖ ≤ M ^ 2 / z.im := by
-    let xr : EuclideanSpace ℂ {u : {k // k ∉ V} // u ∉ Cx} := WithLp.toLp 2 r
-    have hxr_sq : ‖xr‖ ^ 2 = ∑ u, ‖r u‖ ^ 2 := EuclideanSpace.norm_sq_eq xr
-    have hop : ‖(A_22 - z • 1)⁻¹‖ ≤ z.im⁻¹ := by
-      simpa [abs_of_pos hz] using hA22.l2_opNorm_inv_sub_smul_one_le (z := z) hz.ne'
-    have hdot : star r ⬝ᵥ ((A_22 - z • 1)⁻¹ *ᵥ r) =
-        inner ℂ xr (Matrix.toEuclideanCLM (n := {u // u ∉ Cx}) (𝕜 := ℂ) (A_22 - z • 1)⁻¹ xr) := by
-      rw [EuclideanSpace.inner_eq_star_dotProduct]
-      simp [xr, dotProduct, mul_comm]
-    rw [hdot]
-    calc ‖inner ℂ xr (Matrix.toEuclideanCLM (n := {u // u ∉ Cx}) (𝕜 := ℂ) (A_22 - z • 1)⁻¹ xr)‖
-        ≤ ‖xr‖ * ‖Matrix.toEuclideanCLM (n := {u // u ∉ Cx}) (𝕜 := ℂ) (A_22 - z • 1)⁻¹ xr‖ :=
-          norm_inner_le_norm _ _
-      _ ≤ ‖xr‖ * (z.im⁻¹ * ‖xr‖) := mul_le_mul_of_nonneg_left
-          ((ContinuousLinearMap.le_opNorm _ _).trans (by
-            rw [Matrix.l2_opNorm_toEuclideanCLM]
-            exact mul_le_mul_of_nonneg_right hop (norm_nonneg _))) (norm_nonneg _)
-      _ = ‖xr‖ ^ 2 / z.im := by ring
-      _ ≤ M ^ 2 / z.im := by
-          rw [hxr_sq]; exact div_le_div_of_nonneg_right hr_sq hz.le
-  rw [hquad_eq]
-  have hAxx : ‖A_V x_sub.1 x_sub.1‖ ≤ M :=
-    (Matrix.norm_apply_le_l2_opNorm A_V x_sub.1 x_sub.1).trans hA_op
-  exact (norm_sub_le _ _).trans (add_le_add ((norm_sub_le _ _).trans (add_le_add hAxx le_rfl))
-    hquad_le)
+    ‖(gMinRes E g z V x x)⁻¹‖ ≤ M + ‖z‖ + M ^ 2 / z.im :=
+  norm_inv_minorResEntry_self_le_of_opNorm (E.isHermitian_mat g) hM_nn hfull hz hx
 
 /-- Single-vertex minor resolvent difference identity:
 `G^{(V)}_{x y} - G^{(V ∪ {w})}_{x y} = G^{(V)}_{x w} * G^{(V)}_{w y} * (G^{(V)}_{w w})⁻¹`. -/
@@ -280,70 +110,8 @@ theorem minorRes_sub_insert_eq {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
     (hw : w ∉ V) (hx : x ∉ insert w V) (hy : y ∉ insert w V) :
     gMinRes E g z V x y - gMinRes E g z (insert w V) x y =
       gMinRes E g z V x w * gMinRes E g z V w y * (gMinRes E g z V w w)⁻¹ := by
-  have hxV : x ∉ V := fun h ↦ hx (Finset.mem_insert_of_mem h)
-  have hyV : y ∉ V := fun h ↦ hy (Finset.mem_insert_of_mem h)
-  have hxw : x ≠ w := fun h ↦ hx (h ▸ Finset.mem_insert_self w V)
-  have hyw : y ≠ w := fun h ↦ hy (h ▸ Finset.mem_insert_self w V)
-  let A_V : Matrix {k // k ∉ V} {k // k ∉ V} ℂ :=
-    (E.mat g).submatrix Subtype.val Subtype.val
-  have hA_V : A_V.IsHermitian := (E.isHermitian_mat g).submatrix Subtype.val
-  let Cw : Finset {k // k ∉ V} := {⟨w, hw⟩}
-  let e : {u : {k // k ∉ V} // u ∉ Cw} ≃ {k // k ∉ insert w V} :=
-    { toFun := fun u ↦ ⟨u.1.1, by
-        intro hmem
-        rcases Finset.mem_insert.mp hmem with h1 | hV
-        · exact u.2 (Finset.mem_singleton.mpr (Subtype.ext h1))
-        · exact u.1.2 hV⟩
-      invFun := fun k ↦ ⟨⟨k.1, fun hV ↦ k.2 (Finset.mem_insert_of_mem hV)⟩, by
-        intro hmem
-        have h1 : k.1 = w := congrArg Subtype.val (Finset.mem_singleton.mp hmem)
-        exact k.2 (Finset.mem_insert.mpr (Or.inl h1))⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl }
-  have hsub_eq : (A_V.submatrix (Subtype.val : {u : {k // k ∉ V} // u ∉ Cw} → {k // k ∉ V})
-      Subtype.val - z • 1)⁻¹ =
-      (((E.mat g).submatrix (Subtype.val : {k // k ∉ insert w V} → Fin N) Subtype.val -
-        z • 1)⁻¹).submatrix e e := by
-    have hmat : A_V.submatrix (Subtype.val : {u : {k // k ∉ V} // u ∉ Cw} → {k // k ∉ V})
-        Subtype.val - z • 1 =
-        ((E.mat g).submatrix (Subtype.val : {k // k ∉ insert w V} → Fin N) Subtype.val -
-          z • 1).submatrix e e := by
-      ext a b
-      simp [A_V, e, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, Subtype.ext_iff]
-    rw [hmat, Matrix.inv_submatrix_equiv]
-  have hx' : (⟨x, hxV⟩ : {k // k ∉ V}) ∉ Cw :=
-    fun h ↦ hxw (congrArg Subtype.val (Finset.mem_singleton.mp h))
-  have hy' : (⟨y, hyV⟩ : {k // k ∉ V}) ∉ Cw :=
-    fun h ↦ hyw (congrArg Subtype.val (Finset.mem_singleton.mp h))
-  let ux : {u : {k // k ∉ V} // u ∉ Cw} := ⟨⟨x, hxV⟩, hx'⟩
-  let uy : {u : {k // k ∉ V} // u ∉ Cw} := ⟨⟨y, hyV⟩, hy'⟩
-  have hsch := congrFun (congrFun (submatrix_inv_sub_smul_one_sub_minor hA_V hz Cw) ux) uy
-  rw [Matrix.sub_apply, hsub_eq] at hsch
-  have hlhs : ((A_V - z • 1)⁻¹.submatrix (Subtype.val : {u // u ∉ Cw} → {k // k ∉ V})
-      Subtype.val ux uy) -
-      ((((E.mat g).submatrix (Subtype.val : {k // k ∉ insert w V} → Fin N) Subtype.val -
-        z • 1)⁻¹).submatrix e e ux uy) =
-      gMinRes E g z V x y - gMinRes E g z (insert w V) x y := by
-    rw [minorRes_of_notMem E g z hxV hyV, minorRes_of_notMem E g z hx hy]; rfl
-  rw [hlhs] at hsch
-  rw [hsch]
-  let w_sub : {a : {k // k ∉ V} // a ∈ Cw} := ⟨⟨w, hw⟩, Finset.mem_singleton_self _⟩
-  have huniq : ∀ a : {a : {k // k ∉ V} // a ∈ Cw}, a = w_sub := fun a ↦
-    Subtype.ext (Finset.mem_singleton.mp a.2)
-  have hinv_1x1 : (((A_V - z • 1)⁻¹.submatrix (Subtype.val : {a // a ∈ Cw} → {k // k ∉ V})
-      Subtype.val)⁻¹) w_sub w_sub = ((A_V - z • 1)⁻¹ ⟨w, hw⟩ ⟨w, hw⟩)⁻¹ := by
-    have hu := (Matrix.isUnit_iff_isUnit_det _).mp (isUnit_submatrix_inv_sub_smul_one hA_V hz Cw)
-    have hmul := congrFun (congrFun (Matrix.mul_nonsing_inv _ hu) w_sub) w_sub
-    rw [Matrix.mul_apply, Finset.sum_eq_single w_sub (fun b _ hb ↦ (hb (huniq b)).elim)
-      (fun h ↦ (h (Finset.mem_univ _)).elim)] at hmul
-    simp only [Matrix.one_apply_eq, Matrix.submatrix_apply, w_sub] at hmul
-    exact eq_inv_of_mul_eq_one_right hmul
-  rw [Matrix.mul_apply, Finset.sum_eq_single w_sub (fun b _ hb ↦ (hb (huniq b)).elim)
-    (fun h ↦ (h (Finset.mem_univ _)).elim), Matrix.mul_apply,
-    Finset.sum_eq_single w_sub (fun b _ hb ↦ (hb (huniq b)).elim)
-      (fun h ↦ (h (Finset.mem_univ _)).elim), hinv_1x1]
-  simp only [Matrix.submatrix_apply, w_sub, ux, uy, minorRes_of_notMem E g z hxV hw,
-    minorRes_of_notMem E g z hw hyV, minorRes_of_notMem E g z hw hw]
+  rw [gMinRes, gMinRes, gMinRes, gMinRes, gMinRes,
+    minorResEntry_insert (E.isHermitian_mat g) hz hw hx hy, div_eq_mul_inv]
   ring
 
 /-- Inverse diagonal minor resolvent difference identity. -/
@@ -355,87 +123,18 @@ theorem inv_minorRes_sub_insert_eq {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
       - gMinRes E g z V x w * gMinRes E g z V w x *
         (gMinRes E g z V x x)⁻¹ * (gMinRes E g z (insert w V) x x)⁻¹ *
         (gMinRes E g z V w w)⁻¹ := by
-  have hxV : x ∉ V := fun h ↦ hx (Finset.mem_insert_of_mem h)
-  have h1 : gMinRes E g z V x x ≠ 0 := minorRes_diag_ne_zero E g hz hxV
-  have h2 : gMinRes E g z (insert w V) x x ≠ 0 := minorRes_diag_ne_zero E g hz hx
-  have hdiff := minorRes_sub_insert_eq E g hz.ne' hw hx hx
-  have hsub : (gMinRes E g z V x x)⁻¹ - (gMinRes E g z (insert w V) x x)⁻¹ =
-      -(gMinRes E g z V x x - gMinRes E g z (insert w V) x x) *
-        (gMinRes E g z V x x)⁻¹ * (gMinRes E g z (insert w V) x x)⁻¹ := by
-    field_simp [h1, h2]; ring
-  rw [hsub, hdiff]; ring
+  have h := inv_minorResEntry_self_insert (E.isHermitian_mat g) hz.ne' hw hx
+  simp only [gMinRes] at h ⊢
+  conv_lhs => rw [h]
+  simp only [div_eq_mul_inv, mul_inv]; ring
 
 /-- Deterministic Ward-identity trace-minor difference bound:
 `∑_{k ∉ insert w V} ‖G^{(V)}_{kk} - G^{(V ∪ {w})}_{kk}‖ ≤ (z.im)⁻¹`. -/
 theorem sum_norm_diag_sub_minor_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
     (E : EdgeEnsembleHyp N c₁ c₂ c₃ ε C_B C_M C_v C_4) (g : Fin N × Fin N → ℝ)
     {z : ℂ} (hz : 0 < z.im) {V : Finset (Fin N)} {w : Fin N} (hw : w ∉ V) :
-    ∑ k ∈ (insert w V)ᶜ, ‖gMinRes E g z V k k - gMinRes E g z (insert w V) k k‖ ≤ z.im⁻¹ := by
-  let A_V : Matrix {k // k ∉ V} {k // k ∉ V} ℂ :=
-    (E.mat g).submatrix Subtype.val Subtype.val
-  have hA_V : A_V.IsHermitian := (E.isHermitian_mat g).submatrix Subtype.val
-  have hww_im : 0 < (gMinRes E g z V w w).im := im_minorRes_diag_pos E g hz hw
-  have hww_le : (gMinRes E g z V w w).im ≤ ‖gMinRes E g z V w w‖ :=
-    (le_abs_self _).trans (Complex.abs_im_le_norm _)
-  have hww_pos : 0 < ‖gMinRes E g z V w w‖ := hww_im.trans_le hww_le
-  have hsum_term : ∑ k ∈ (insert w V)ᶜ, ‖gMinRes E g z V k k - gMinRes E g z (insert w V) k k‖ =
-      ‖gMinRes E g z V w w‖⁻¹ * ∑ k ∈ (insert w V)ᶜ,
-        ‖gMinRes E g z V k w‖ * ‖gMinRes E g z V w k‖ := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    have hk' : k ∉ insert w V := Finset.mem_compl.mp hk
-    rw [minorRes_sub_insert_eq E g hz.ne' hw hk' hk', norm_mul, norm_mul, norm_inv]
-    ring
-  have hcs : (∑ k ∈ (insert w V)ᶜ, ‖gMinRes E g z V k w‖ * ‖gMinRes E g z V w k‖) ^ 2 ≤
-      (∑ k ∈ (insert w V)ᶜ, ‖gMinRes E g z V k w‖ ^ 2) *
-      (∑ k ∈ (insert w V)ᶜ, ‖gMinRes E g z V w k‖ ^ 2) :=
-    Finset.sum_mul_sq_le_sq_mul_sq _ _ _
-  have hcol_le : ∑ k ∈ (insert w V)ᶜ, ‖gMinRes E g z V k w‖ ^ 2 ≤
-      (gMinRes E g z V w w).im / z.im := by
-    have hward := sum_norm_inv_sub_smul_one_col_sq hA_V hz.ne' ⟨w, hw⟩
-    rw [← minorRes_of_notMem E g z hw hw] at hward
-    rw [← hward]
-    have hsub : ∑ k ∈ (insert w V)ᶜ, ‖gMinRes E g z V k w‖ ^ 2 ≤
-        ∑ k ∈ Vᶜ, ‖gMinRes E g z V k w‖ ^ 2 :=
-      Finset.sum_le_sum_of_subset_of_nonneg
-        (Finset.compl_subset_compl.mpr (Finset.subset_insert w V)) (fun _ _ _ ↦ sq_nonneg _)
-    refine hsub.trans_eq ?_
-    rw [← Finset.sum_coe_sort Vᶜ]
-    refine Finset.sum_bij (fun k _ ↦ ⟨k.1, Finset.mem_compl.mp k.2⟩)
-      (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-      (fun y _ ↦ ⟨⟨y.1, Finset.mem_compl.mpr y.2⟩, Finset.mem_univ _, rfl⟩) fun k _ ↦ ?_
-    rw [minorRes_of_notMem E g z (Finset.mem_compl.mp k.2) hw]
-  have hrow_le : ∑ k ∈ (insert w V)ᶜ, ‖gMinRes E g z V w k‖ ^ 2 ≤
-      (gMinRes E g z V w w).im / z.im := by
-    have hward := sum_norm_inv_sub_smul_one_row_sq hA_V hz.ne' ⟨w, hw⟩
-    rw [← minorRes_of_notMem E g z hw hw] at hward
-    rw [← hward]
-    have hsub : ∑ k ∈ (insert w V)ᶜ, ‖gMinRes E g z V w k‖ ^ 2 ≤
-        ∑ k ∈ Vᶜ, ‖gMinRes E g z V w k‖ ^ 2 :=
-      Finset.sum_le_sum_of_subset_of_nonneg
-        (Finset.compl_subset_compl.mpr (Finset.subset_insert w V)) (fun _ _ _ ↦ sq_nonneg _)
-    refine hsub.trans_eq ?_
-    rw [← Finset.sum_coe_sort Vᶜ]
-    refine Finset.sum_bij (fun k _ ↦ ⟨k.1, Finset.mem_compl.mp k.2⟩)
-      (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-      (fun y _ ↦ ⟨⟨y.1, Finset.mem_compl.mpr y.2⟩, Finset.mem_univ _, rfl⟩) fun k _ ↦ ?_
-    rw [minorRes_of_notMem E g z hw (Finset.mem_compl.mp k.2)]
-  have hprod_le : ∑ k ∈ (insert w V)ᶜ, ‖gMinRes E g z V k w‖ * ‖gMinRes E g z V w k‖ ≤
-      (gMinRes E g z V w w).im / z.im := by
-    have hsq : (∑ k ∈ (insert w V)ᶜ, ‖gMinRes E g z V k w‖ * ‖gMinRes E g z V w k‖) ^ 2 ≤
-        ((gMinRes E g z V w w).im / z.im) ^ 2 := by
-      rw [sq ((gMinRes E g z V w w).im / z.im)]
-      exact hcs.trans (mul_le_mul hcol_le hrow_le (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
-        (div_nonneg hww_im.le hz.le))
-    exact nonneg_le_nonneg_of_sq_le_sq (div_nonneg hww_im.le hz.le) (by simpa only [sq] using hsq)
-  rw [hsum_term]
-  calc ‖gMinRes E g z V w w‖⁻¹ * ∑ k ∈ (insert w V)ᶜ,
-          ‖gMinRes E g z V k w‖ * ‖gMinRes E g z V w k‖
-      ≤ ‖gMinRes E g z V w w‖⁻¹ * ((gMinRes E g z V w w).im / z.im) :=
-        mul_le_mul_of_nonneg_left hprod_le (inv_nonneg.mpr hww_pos.le)
-    _ ≤ (gMinRes E g z V w w).im⁻¹ * ((gMinRes E g z V w w).im / z.im) :=
-        mul_le_mul_of_nonneg_right (inv_anti₀ hww_im hww_le) (div_nonneg hww_im.le hz.le)
-    _ = z.im⁻¹ := by field_simp [hww_im.ne', hz.ne']
+    ∑ k ∈ (insert w V)ᶜ, ‖gMinRes E g z V k k - gMinRes E g z (insert w V) k k‖ ≤ z.im⁻¹ :=
+  sum_norm_diag_minorResEntry_sub_insert_le (E.isHermitian_mat g) hz hw
 
 /-- Multi-vertex trace-minor difference bound: removing a set `U` changes diagonal entries in
 `(U ∪ V)ᶜ` by at most `U.card / z.im` in `ℓ¹`. -/
@@ -444,46 +143,8 @@ theorem sum_norm_diag_sub_minor_union_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_
     {z : ℂ} (hz : 0 < z.im) (V : Finset (Fin N)) :
     ∀ U : Finset (Fin N),
       ∑ k ∈ (U ∪ V)ᶜ, ‖gMinRes E g z V k k - gMinRes E g z (U ∪ V) k k‖ ≤
-        (U.card : ℝ) / z.im := by
-  intro U
-  induction U using Finset.induction_on with
-  | empty => simp
-  | @insert w U hwU ih =>
-    by_cases hwV : w ∈ V
-    · have hunion : insert w U ∪ V = U ∪ V := by
-        ext x; simp only [Finset.mem_union, Finset.mem_insert]
-        constructor
-        · rintro ((rfl | hx) | hx)
-          · exact Or.inr hwV
-          · exact Or.inl hx
-          · exact Or.inr hx
-        · rintro (hx | hx)
-          · exact Or.inl (Or.inr hx)
-          · exact Or.inr hx
-      rw [hunion, Finset.card_insert_of_notMem hwU, Nat.cast_add, Nat.cast_one]
-      exact ih.trans (div_le_div_of_nonneg_right (by linarith) hz.le)
-    · have hwUV : w ∉ U ∪ V := by simp [hwU, hwV]
-      have hunion : insert w U ∪ V = insert w (U ∪ V) := Finset.insert_union w U V
-      rw [hunion, Finset.card_insert_of_notMem hwU, Nat.cast_add, Nat.cast_one, add_div]
-      have htri : ∑ k ∈ (insert w (U ∪ V))ᶜ,
-            ‖gMinRes E g z V k k - gMinRes E g z (insert w (U ∪ V)) k k‖ ≤
-          ∑ k ∈ (insert w (U ∪ V))ᶜ,
-            ‖gMinRes E g z V k k - gMinRes E g z (U ∪ V) k k‖ +
-          ∑ k ∈ (insert w (U ∪ V))ᶜ,
-            ‖gMinRes E g z (U ∪ V) k k - gMinRes E g z (insert w (U ∪ V)) k k‖ := by
-        rw [← Finset.sum_add_distrib]
-        exact Finset.sum_le_sum fun k _ ↦ by
-          simpa only [sub_add_sub_cancel] using norm_add_le
-            (gMinRes E g z V k k - gMinRes E g z (U ∪ V) k k)
-            (gMinRes E g z (U ∪ V) k k - gMinRes E g z (insert w (U ∪ V)) k k)
-      have hsub1 : ∑ k ∈ (insert w (U ∪ V))ᶜ,
-            ‖gMinRes E g z V k k - gMinRes E g z (U ∪ V) k k‖ ≤ (U.card : ℝ) / z.im :=
-        (Finset.sum_le_sum_of_subset_of_nonneg
-          (Finset.compl_subset_compl.mpr (Finset.subset_insert w (U ∪ V)))
-          (fun _ _ _ ↦ norm_nonneg _)).trans ih
-      have hsub2 := sum_norm_diag_sub_minor_le E g hz hwUV
-      rw [one_div]
-      exact htri.trans (add_le_add hsub1 hsub2)
+        (U.card : ℝ) / z.im :=
+  sum_norm_diag_minorResEntry_sub_union_le (E.isHermitian_mat g) hz V
 
 /-- For `3 / 2 ≤ z.re` and `0 < z.im ≤ 2`, `z.im ≤ 9 * z.re ^ 2 * (m_sc(z)).im`. -/
 theorem im_le_mul_im_resolventTransform_semicircleReal {z : ℂ} (hre : 3 / 2 ≤ z.re)
@@ -567,7 +228,7 @@ theorem im_blockResolvent_diag_le {n : Type*} [Fintype n] [DecidableEq n]
           |hB.eigenvalues k| := by
         have heq : Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) B (hB.eigenvectorBasis k) =
             (hB.eigenvalues k : ℂ) • hB.eigenvectorBasis k := by
-          ext j; simpa [Matrix.ofLp_toEuclideanCLM] using congrFun hv j
+          ext j; simp
         rw [heq, norm_smul, hB.eigenvectorBasis.orthonormal.1 k, mul_one, Complex.norm_real,
           Real.norm_eq_abs]
       exact (h2 ▸ h1).trans hB_norm
@@ -827,7 +488,7 @@ def rowCondExp {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
     (f : (Fin N × Fin N → ℝ) → ℂ) (g : Fin N × Fin N → ℝ) : ℂ :=
   let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin N × Fin N ↦ ℝ) (· ∈ vertexCoords i)
   ∫ g₁ : {p // p ∈ vertexCoords i} → ℝ,
-    f (e.symm (g₁, (e g).2)) ∂(Measure.pi fun p : {p // p ∈ vertexCoords i} ↦ E.ν p.1)
+    f (e.symm (g₁, (e g).2)) ∂(Measure.pi fun p : {p // p ∈ vertexCoords i} ↦ E.ν p.val)
 
 /-- Definitional expansion of `rowCondExp`. -/
 theorem rowCondExp_def {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
@@ -836,7 +497,8 @@ theorem rowCondExp_def {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
     rowCondExp E i f g =
       let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin N × Fin N ↦ ℝ) (· ∈ vertexCoords i)
       ∫ g₁ : {p // p ∈ vertexCoords i} → ℝ,
-        f (e.symm (g₁, (e g).2)) ∂(Measure.pi fun p : {p // p ∈ vertexCoords i} ↦ E.ν p.1) := by rfl
+        f (e.symm (g₁, (e g).2)) ∂(Measure.pi fun p : {p // p ∈ vertexCoords i} ↦ E.ν p.val) :=
+            by rfl
 
 /-- Fluctuation operator `Q_i[f] = f - E_i[f]`. -/
 def rowFluct {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
@@ -867,32 +529,20 @@ theorem indepOfVertex_minorRes {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
     {k : Fin N} (hk : k ∈ V) (x y : Fin N) :
     IndepOfVertex k (fun g ↦ gMinRes E g z V x y) := by
   intro g g' heq
-  simp only [gMinRes_def]
-  by_cases hx : x ∉ V
-  · by_cases hy : y ∉ V
-    · simp only [dite_eq_left hx, dite_eq_left hy]
-      have hmat : ((E.mat g).submatrix (Subtype.val : {u // u ∉ V} → Fin N)
-          (Subtype.val : {u // u ∉ V} → Fin N) - z • 1) =
-          ((E.mat g').submatrix (Subtype.val : {u // u ∉ V} → Fin N)
-            (Subtype.val : {u // u ∉ V} → Fin N) - z • 1) := by
-        ext a b
-        simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.submatrix_apply, E.mat_def,
-          Matrix.add_apply]
-        congr 2
-        have h1 : (a.1, b.1) ∉ vertexCoords k := by
-          rw [mem_vertexCoords_iff]; push Not
-          exact ⟨fun h ↦ a.2 (by dsimp at h; rwa [h]), fun h ↦ b.2 (by dsimp at h; rwa [h])⟩
-        have h2 : (b.1, a.1) ∉ vertexCoords k := by
-          rw [mem_vertexCoords_iff]; push Not
-          exact ⟨fun h ↦ b.2 (by dsimp at h; rwa [h]), fun h ↦ a.2 (by dsimp at h; rwa [h])⟩
-        have h3 : (a.1, a.1) ∉ vertexCoords k := by
-          rw [mem_vertexCoords_iff]; push Not
-          exact ⟨fun h ↦ a.2 (by dsimp at h; rwa [h]), fun h ↦ a.2 (by dsimp at h; rwa [h])⟩
-        rw [hermOfCoord_def, hermOfCoord_def]
-        split_ifs <;> simp [heq _ h1, heq _ h2, heq _ h3]
-      rw [hmat]
-    · simp only [dite_eq_left hx, dite_eq_right hy]
-  · simp only [dite_eq_right hx]
+  refine minorResEntry_congr_outside z V (fun a b ha hb ↦ ?_) x y
+  simp only [E.mat_def, Matrix.add_apply]
+  congr 1
+  have h1 : (a, b) ∉ vertexCoords k := by
+    rw [mem_vertexCoords_iff]; push Not; dsimp only
+    exact ⟨fun h ↦ ha (h ▸ hk), fun h ↦ hb (h ▸ hk)⟩
+  have h2 : (b, a) ∉ vertexCoords k := by
+    rw [mem_vertexCoords_iff]; push Not; dsimp only
+    exact ⟨fun h ↦ hb (h ▸ hk), fun h ↦ ha (h ▸ hk)⟩
+  have h3 : (a, a) ∉ vertexCoords k := by
+    rw [mem_vertexCoords_iff]; push Not; dsimp only
+    exact ⟨fun h ↦ ha (h ▸ hk), fun h ↦ ha (h ▸ hk)⟩
+  rw [hermOfCoord_def, hermOfCoord_def]
+  split_ifs <;> simp [heq _ h1, heq _ h2, heq _ h3]
 
 /-- `rowCondExp E i f` is independent of vertex `i`. -/
 theorem indepOfVertex_rowCondExp_self {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
@@ -904,7 +554,7 @@ theorem indepOfVertex_rowCondExp_self {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C
       (· ∈ vertexCoords i) g).2 =
       (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin N × Fin N ↦ ℝ)
         (· ∈ vertexCoords i) g').2 := by
-    ext p; exact heq p.1 p.2
+    ext p; exact heq p.val p.property
   rw [h2]
 
 /-- `rowCondExp E j` preserves `IndepOfVertex k`. -/
@@ -948,7 +598,7 @@ theorem measurable_rowCondExp {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ
     Measurable (rowCondExp E i f) := by
   let _ := E.hν_prob
   let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin N × Fin N ↦ ℝ) (· ∈ vertexCoords i)
-  let P₁ := Measure.pi (fun p : {p // p ∈ vertexCoords i} ↦ E.ν p.1)
+  let P₁ := Measure.pi (fun p : {p // p ∈ vertexCoords i} ↦ E.ν p.val)
   have hcomp : Measurable (fun q : ({p // p ∉ vertexCoords i} → ℝ) ×
       ({p // p ∈ vertexCoords i} → ℝ) ↦ f (e.symm (q.2, q.1))) :=
     hf.comp (e.symm.measurable.comp (measurable_snd.prodMk measurable_fst))
@@ -987,11 +637,11 @@ theorem integral_rowFluct_mul_eq_zero {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C
     hh _ _ fun p hp ↦ by simp [e, MeasurableEquiv.piEquivPiSubtypeProd_symm_apply, hp]
   have hE_const (g₁ : {p // p ∈ vertexCoords i} → ℝ) :
       rowCondExp E i f (e.symm (g₁, g₂)) =
-        ∫ u, f (e.symm (u, g₂)) ∂(Measure.pi fun p : {p // p ∈ vertexCoords i} ↦ E.ν p.1) := by
+        ∫ u, f (e.symm (u, g₂)) ∂(Measure.pi fun p : {p // p ∈ vertexCoords i} ↦ E.ν p.val) := by
     simp only [rowCondExp_def, e, MeasurableEquiv.apply_symm_apply]
   simp_rw [hh_const, hE_const, integral_mul_const, integral_const, probReal_univ, one_smul]
   exact congrArg (· * h (e.symm (0, g₂)))
-    (congrArg (fun inst ↦ ∫ a, f (e.symm (a, g₂)) ∂(@Measure.pi _ _ inst _ fun p ↦ E.ν p.1))
+    (congrArg (fun inst ↦ ∫ a, f (e.symm (a, g₂)) ∂(@Measure.pi _ _ inst _ fun p ↦ E.ν p.val))
       (Subsingleton.elim _ _))
 
 end
@@ -1032,7 +682,7 @@ theorem rowCondExpReal_def {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
       let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin N × Fin N ↦ ℝ)
         (· ∈ vertexCoords i)
       ∫ g₁ : {p // p ∈ vertexCoords i} → ℝ,
-        φ (e.symm (g₁, (e g).2)) ∂(Measure.pi fun p : {p // p ∈ vertexCoords i} ↦ E.ν p.1) := by
+        φ (e.symm (g₁, (e g).2)) ∂(Measure.pi fun p : {p // p ∈ vertexCoords i} ↦ E.ν p.val) := by
   rw [rowCondExpReal, PaperLib.Probability.RandomMatrixUniversality.sliceCondExp_def]
 
 /-- Continuity of `g ↦ (gMinRes E g z V x x)⁻¹` when `0 < z.im` and `x ∉ V`. -/
@@ -1084,7 +734,7 @@ theorem ae_supportEvent_slice {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ
     (E : EdgeEnsembleHyp N c₁ c₂ c₃ ε C_B C_M C_v C_4) (i : Fin N)
     {g : Fin N × Fin N → ℝ} (hg : g ∈ supportEvent E) :
     let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin N × Fin N ↦ ℝ) (· ∈ vertexCoords i)
-    ∀ᵐ g₁ ∂(Measure.pi fun p : {p // p ∈ vertexCoords i} ↦ E.ν p.1),
+    ∀ᵐ g₁ ∂(Measure.pi fun p : {p // p ∈ vertexCoords i} ↦ E.ν p.val),
       e.symm (g₁, (e g).2) ∈ supportEvent E := by
   let _ := E.hν_prob
   let P (p : Fin N × Fin N) (x : ℝ) : Prop :=

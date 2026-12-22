@@ -8,12 +8,13 @@ module
 public import Mathlib.Analysis.Normed.Group.FunctionSeries
 public import Mathlib.NumberTheory.Padics.MahlerBasis
 public import Mathlib.NumberTheory.Padics.Measure.Basic
-public import PaperLib.RingTheory.HabiroRing.QAnalogue
 public import TauCeti.NumberTheory.Padics.Basic
 
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.Choose.Dvd
 import TauCeti.Analysis.Normed.Ring.Ultra
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import Mathlib.NumberTheory.Padics.PadicIntegers
 
 /-!
 # Kim's Fermionic $p$-adic $q$-Integral, Bounded Measure, and Continuous $q$-Powers
@@ -29,7 +30,7 @@ differentiability hypotheses, yielding a continuous $K$-linear functional of nor
 abstract measure $\mu_{-q} \in \mathscr{D}(\mathbb{Z}_p, K)$ when $K$ is complete. Mahler binomial
 series (via `TauCeti.padicIntAlgebraMap`) define continuous $p$-adic $q$-powers $x \mapsto u^x$ and
 $q$-brackets $x \mapsto [x]_u$ on $\mathbb{Z}_p$ for $\lVert u - 1 \rVert < 1$, extending
-`QAnalogue.qInt` and `QAnalogue.signedQInt`.
+finite geometric sums $\sum_{i=0}^{n-1} u^i$.
 
 ## Main declarations
 
@@ -43,6 +44,12 @@ $q$-brackets $x \mapsto [x]_u$ on $\mathbb{Z}_p$ for $\lVert u - 1 \rVert < 1$, 
   `C(ℤ_[p], K)` for $\lVert u - 1 \rVert < 1$.
 * `PadicInt.fermionicQIntegral_padicQPow`, `PadicInt.fermionicQIntegral_padicQBracket`: closed-form
   geometric evaluations $(1 + q) / (1 + q c)$ and $-q / (1 + q c)$.
+
+## References
+
+* Serkan Araci, Elif Cetin, Mehmet Acikgoz, Ismail Naci Cangul, *Some New Identities on the
+  (h,q)-Genocchi numbers and polynomials with weight alpha*, arXiv:1206.5461 (2012) (source
+  licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -199,7 +206,7 @@ theorem fermionicQSum_def (p : ℕ) [Fact p.Prime] (q : K) (f : C(ℤ_[p], E)) (
 /-- Scalar homogeneity of `PadicInt.fermionicQSum` in the integrand `f`. -/
 @[simp] theorem fermionicQSum_smul {p : ℕ} [Fact p.Prime] (q c : K) (f : C(ℤ_[p], E)) (N : ℕ) :
     fermionicQSum p q (c • f) N = c • fermionicQSum p q f N := by
-  simp only [fermionicQSum_def, ContinuousMap.smul_apply, Finset.smul_sum, smul_smul]
+  simp only [fermionicQSum_def, smul_apply, Finset.smul_sum, smul_smul]
   exact Finset.sum_congr rfl fun ξ _ ↦ congrArg (· • f (ξ : ℤ_[p])) (by ring)
 
 private lemma sum_range_neg_pow_odd {A : Type*} [CommRing A] (a : A) {M : ℕ} (hM : Odd M) :
@@ -509,13 +516,15 @@ private lemma norm_mahler_mul_pow_le {p : ℕ} [Fact p.Prime] {K : Type*} [Norme
     [NormedAlgebra ℚ_[p] K] (u : K) (m k : ℕ) (x : ℤ_[p]) :
     ‖TauCeti.padicIntAlgebraMap p K (mahler m x) * (u - 1) ^ k‖ ≤ ‖u - 1‖ ^ k := by
   rw [norm_mul, norm_pow]
-  exact mul_le_of_le_one_left (by positivity) (TauCeti.norm_padicIntAlgebraMap_le_one _)
+  exact mul_le_of_le_one_left (by positivity)
+    (TauCeti.norm_padicIntAlgebraMap_le_one norm_one.le _)
 
 private lemma continuous_mahler_series {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K]
     [NormedAlgebra ℚ_[p] K] [CompleteSpace K] (u : K) (hu : ‖u - 1‖ < 1) (s : ℕ) :
     Continuous fun x : ℤ_[p] ↦
       ∑' k : ℕ, TauCeti.padicIntAlgebraMap p K (mahler (k + s) x) * (u - 1) ^ k :=
-  continuous_tsum (fun k ↦ (TauCeti.continuous_padicIntAlgebraMap.comp (mahler (k + s)).continuous
+  continuous_tsum (fun k ↦ ((TauCeti.continuous_padicIntAlgebraMap
+    (continuous_algebraMap ℚ_[p] K)).comp (mahler (k + s)).continuous
     ).mul continuous_const) (summable_geometric_of_lt_one (norm_nonneg _) hu) fun k x ↦
     norm_mahler_mul_pow_le u (k + s) k x
 
@@ -540,7 +549,8 @@ end PadicQDefs
 section PadicQPowerAndBracket
 
 private lemma sum_choose_succ_mul_sub_one_pow {A : Type*} [CommRing A] (u : A) (n : ℕ) :
-    ∑ k ∈ Finset.range n, (n.choose (k + 1) : A) * (u - 1) ^ k = QAnalogue.qInt u n := by
+    ∑ k ∈ Finset.range n, (n.choose (k + 1) : A) * (u - 1) ^ k =
+      ∑ i ∈ Finset.range n, u ^ i := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -551,7 +561,7 @@ private lemma sum_choose_succ_mul_sub_one_pow {A : Type*} [CommRing A] (u : A) (
     have h2 : ∑ k ∈ Finset.range (n + 1), (n.choose k : A) * (u - 1) ^ k = u ^ n := by
       rw [← sub_add_cancel u 1, add_pow]
       exact Finset.sum_congr rfl fun k _ ↦ by rw [one_pow, mul_one, mul_comm, sub_add_cancel]
-    rw [QAnalogue.qInt_succ, ← ih, ← h1, ← h2, ← Finset.sum_add_distrib]
+    rw [Finset.sum_range_succ (f := fun i ↦ u ^ i), ← ih, ← h1, ← h2, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun k _ ↦ by
       rw [Nat.choose_succ_succ, Nat.cast_add, add_mul, add_comm]
 
@@ -668,9 +678,9 @@ theorem tendstoUniformly_padicQBracket (u : K) (hu : ‖u - 1‖ < 1) :
   tendstoUniformly_tsum_nat (summable_geometric_of_lt_one (norm_nonneg _) hu) fun k x ↦
     norm_mahler_mul_pow_le u (k + 1) k x
 
-/-- Specialization of `PadicInt.padicQBracket` at `n : ℕ` equals `QAnalogue.qInt u n`. -/
+/-- Specialization of `PadicInt.padicQBracket` at `n : ℕ` equals `∑ i ∈ Finset.range n, u ^ i`. -/
 @[simp, grind =] theorem padicQBracket_natCast (u : K) (hu : ‖u - 1‖ < 1) (n : ℕ) :
-    padicQBracket p u hu (n : ℤ_[p]) = QAnalogue.qInt u n := by
+    padicQBracket p u hu (n : ℤ_[p]) = ∑ i ∈ Finset.range n, u ^ i := by
   rw [padicQBracket_apply, tsum_eq_sum (s := Finset.range n)]
   · simpa only [mahler_natCast_eq, map_natCast] using sum_choose_succ_mul_sub_one_pow u n
   · intro k hk
@@ -680,12 +690,14 @@ theorem tendstoUniformly_padicQBracket (u : K) (hu : ‖u - 1‖ < 1) :
 /-- Base evaluation `padicQBracket p u hu 0 = 0`. -/
 @[simp, grind =] theorem padicQBracket_zero (u : K) (hu : ‖u - 1‖ < 1) :
     padicQBracket p u hu 0 = 0 := by
-  simpa only [Nat.cast_zero, QAnalogue.qInt_zero] using padicQBracket_natCast (p := p) u hu 0
+  simpa only [Nat.cast_zero, Finset.range_zero, Finset.sum_empty] using
+    padicQBracket_natCast (p := p) u hu 0
 
 /-- Evaluation `padicQBracket p u hu 1 = 1`. -/
 @[simp, grind =] theorem padicQBracket_one_right (u : K) (hu : ‖u - 1‖ < 1) :
     padicQBracket p u hu 1 = 1 := by
-  simpa only [Nat.cast_one, QAnalogue.qInt_one_right] using padicQBracket_natCast (p := p) u hu 1
+  simpa only [Nat.cast_one, Finset.range_one, Finset.sum_singleton, pow_zero] using
+    padicQBracket_natCast (p := p) u hu 1
 
 /-- Specialization `padicQBracket p 1 hu x = TauCeti.padicIntAlgebraMap p K x` at `u = 1`. -/
 @[simp, grind =] theorem padicQBracket_one_left {hu : ‖(1 : K) - 1‖ < 1} (x : ℤ_[p]) :
@@ -698,7 +710,7 @@ theorem one_sub_mul_padicQBracket (u : K) (hu : ‖u - 1‖ < 1) (x : ℤ_[p]) :
     (1 - u) * padicQBracket p u hu x = 1 - padicQPow p u hu x :=
   eq_of_eq_natCast (f := fun z ↦ (1 - u) * padicQBracket p u hu z)
     (g := fun z ↦ 1 - padicQPow p u hu z) (by fun_prop) (by fun_prop)
-    (fun n ↦ by simp [QAnalogue.one_sub_mul_qInt]) x
+    (fun n ↦ by simp only [padicQBracket_natCast, padicQPow_natCast, mul_neg_geom_sum]) x
 
 /-- Addition law for `PadicInt.padicQBracket`. -/
 theorem padicQBracket_add (u : K) (hu : ‖u - 1‖ < 1) (x y : ℤ_[p]) :
@@ -706,7 +718,11 @@ theorem padicQBracket_add (u : K) (hu : ‖u - 1‖ < 1) (x y : ℤ_[p]) :
       padicQBracket p u hu x + padicQPow p u hu x * padicQBracket p u hu y :=
   eq_of_eq_natCast₂ (f := fun z ↦ padicQBracket p u hu (z.1 + z.2))
     (g := fun z ↦ padicQBracket p u hu z.1 + padicQPow p u hu z.1 * padicQBracket p u hu z.2)
-    (by fun_prop) (by fun_prop) (fun m n ↦ by simp [← Nat.cast_add, QAnalogue.qInt_add]) x y
+    (by fun_prop) (by fun_prop) (fun m n ↦ by
+      simp only [← Nat.cast_add, padicQBracket_natCast, padicQPow_natCast,
+        Finset.sum_range_add, Finset.mul_sum]
+      congr 1
+      exact Finset.sum_congr rfl fun i _ ↦ pow_add u m i) x y
 
 /-- Unit-shift recurrence `padicQBracket p u hu (x + 1) = 1 + u * padicQBracket p u hu x`. -/
 theorem padicQBracket_succ (u : K) (hu : ‖u - 1‖ < 1) (x : ℤ_[p]) :
@@ -719,18 +735,17 @@ theorem padicQBracket_neg (u : K) (hu : ‖u - 1‖ < 1) (x : ℤ_[p]) :
   have h := padicQBracket_add (p := p) u hu (-x) x
   rw [neg_add_cancel, padicQBracket_zero] at h; exact eq_neg_of_add_eq_zero_left h.symm
 
-/-- Specialization of `PadicInt.padicQBracket` at `m : ℤ` equals `QAnalogue.signedQInt`. -/
+/-- Specialization of `PadicInt.padicQBracket` at `m : ℤ`. -/
 @[simp, grind =] theorem padicQBracket_intCast (u : K) (hu : ‖u - 1‖ < 1) (m : ℤ) :
     padicQBracket p u hu (m : ℤ_[p]) =
-      QAnalogue.signedQInt (Units.mk0 u (by rintro rfl; simp at hu)) m := by
-  by_cases hu1 : u = 1
-  · subst hu1; rw [padicQBracket_one_left, map_intCast,
-      show Units.mk0 (1 : K) (by simp) = 1 by ext; rfl,
-      QAnalogue.signedQInt_one_left]
-  · refine mul_left_cancel₀ (sub_ne_zero.mpr (Ne.symm hu1)) ?_
-    rw [one_sub_mul_padicQBracket, padicQPow_intCast]
-    have hq := (QAnalogue.one_sub_mul_signedQInt (Units.mk0 u (by rintro rfl; simp at hu)) m).symm
-    simpa only [Units.val_mk0, Units.val_zpow_eq_zpow_val] using hq
+      if 0 ≤ m then ∑ i ∈ Finset.range m.toNat, u ^ i
+      else -(u ^ m * ∑ i ∈ Finset.range (-m).toNat, u ^ i) := by
+  split_ifs with hm
+  · rw [show (m : ℤ_[p]) = (m.toNat : ℤ_[p]) by exact_mod_cast (Int.toNat_of_nonneg hm).symm,
+      padicQBracket_natCast]
+  · have hcast : (m : ℤ_[p]) = -(((-m).toNat : ℕ) : ℤ_[p]) := by
+      rw [← Int.cast_natCast, ← Int.cast_neg]; congr 1; omega
+    rw [hcast, padicQBracket_neg, padicQBracket_natCast, ← hcast, padicQPow_intCast]
 
 /-- Inversion-base identity `padicQBracket p u⁻¹ hu' x = -u * padicQBracket p u hu (-x)`. -/
 theorem padicQBracket_inv {u : K} (hu : ‖u - 1‖ < 1) {hu' : ‖u⁻¹ - 1‖ < 1} (x : ℤ_[p]) :

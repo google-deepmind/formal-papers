@@ -357,7 +357,7 @@ theorem bchSyndrome_two_mul_add_one_zmod {K : Type*} [Field K] [Algebra (ZMod 2)
 coincide with `TauCeti.binaryBCHSyndromeMap m t α c s`. -/
 theorem bchSyndrome_two_mul_eq_binaryBCHSyndromeMap {m t : ℕ}
     (α : (GaloisField 2 m)ˣ) (c : Fin (2 ^ m - 1) → ZMod 2) (s : Fin t) :
-    bchSyndrome (α : GaloisField 2 m) c (2 * s.1) =
+    bchSyndrome (α : GaloisField 2 m) c (2 * s.val) =
       TauCeti.binaryBCHSyndromeMap m t α c s := by
   rw [bchSyndrome_def, TauCeti.binaryBCHSyndromeMap_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -386,7 +386,7 @@ theorem mem_binaryBCHCode_iff_mem_narrowSenseBCHCode {m : ℕ} (hm : m ≠ 0)
   · intro hc
     rw [TauCeti.mem_binaryBCHCode_iff]
     intro s
-    have h0 := hc (2 * s.1) (by omega)
+    have h0 := hc (2 * s.val) (by omega)
     rw [bchSyndrome_def] at h0
     rw [← h0]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -560,7 +560,7 @@ private lemma hammingNorm_le_of_isLFSRGenerator_bchSyndrome {F K : Type*} [Field
   have hLs : L < s := hlt
   have hMs : L + s ≤ M := hM
   let idx : Fin s ↪ Fin n := S.equivFin.symm.toEmbedding.trans (Function.Embedding.subtype _)
-  have hidx_mem : ∀ j : Fin s, idx j ∈ S := fun j ↦ (S.equivFin.symm j).2
+  have hidx_mem : ∀ j : Fin s, idx j ∈ S := fun j ↦ (S.equivFin.symm j).property
   have hidx_ne : ∀ j : Fin s, e (idx j) ≠ 0 := fun j ↦ (Finset.mem_filter.mp (hidx_mem j)).2
   let u : Fin s → K := fun j ↦ α ^ (idx j : ℕ)
   have hu_inj : Function.Injective u := hinj.comp idx.injective
@@ -613,7 +613,7 @@ private lemma hammingNorm_le_of_isLFSRGenerator_bchSyndrome {F K : Type*} [Field
         refine Finset.sum_bij (fun i hi ↦ S.equivFin ⟨i, hi⟩)
           (fun _ _ ↦ Finset.mem_univ _)
           (fun a _ b _ hab ↦ Subtype.ext_iff.mp (S.equivFin.injective hab))
-          (fun j _ ↦ ⟨(S.equivFin.symm j).1, (S.equivFin.symm j).2, by simp⟩)
+          (fun j _ ↦ ⟨(S.equivFin.symm j).val, (S.equivFin.symm j).property, by simp⟩)
           fun i hi ↦ ?_
         dsimp only [idx, u]
         simp only [Function.Embedding.trans_apply, Equiv.coe_toEmbedding,
@@ -719,8 +719,8 @@ theorem berlekampMassey_eq_errorLocatorPoly {F K : Type*} [Field F] [DecidableEq
   | succ m =>
     have hα0 : α ≠ 0 := hα.ne_zero (NeZero.ne (m + 1))
     have hinj : Function.Injective (fun i : Fin (m + 1) ↦ α ^ (i : ℕ)) :=
-      fun i j hij ↦ Fin.ext (hα.injOn_pow (Finset.mem_range.mpr i.2)
-        (Finset.mem_range.mpr j.2) hij)
+      fun i j hij ↦ Fin.ext (hα.injOn_pow (Finset.mem_range.mpr i.isLt)
+        (Finset.mem_range.mpr j.isLt) hij)
     exact berlekampMassey_eq_errorLocatorPoly_of_inj hα0 hinj hc hM1 hM2
 
 /-- **Berlekamp--Massey Discrepancy Vanishing**: if `α ≠ 0` and
@@ -754,8 +754,8 @@ private lemma earlyStop_certification_aux {F K : Type*} [Field F] [DecidableEq F
   | succ m =>
     have hα0 : α ≠ 0 := hα.ne_zero (NeZero.ne (m + 1))
     have hinj : Function.Injective (fun i : Fin (m + 1) ↦ α ^ (i : ℕ)) :=
-      fun i j hij ↦ Fin.ext (hα.injOn_pow (Finset.mem_range.mpr i.2)
-        (Finset.mem_range.mpr j.2) hij)
+      fun i j hij ↦ Fin.ext (hα.injOn_pow (Finset.mem_range.mpr i.isLt)
+        (Finset.mem_range.mpr j.isLt) hij)
     have hgen_run : IsLFSRGenerator (bchSyndrome α e) M
         (berlekampMasseyRun (bchSyndrome α (c + e)) M).connPoly v := by
       refine isLFSRGenerator_congr ?_ fun j hj ↦

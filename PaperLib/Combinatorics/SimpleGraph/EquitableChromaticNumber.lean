@@ -73,6 +73,11 @@ This module develops the **equitable chromatic number** `SimpleGraph.equitableCh
   `equitableChromaticNumber_completeMultipartiteGraph_fin_three`,
   `maxEquitableClassCard_completeMultipartiteGraph_fin_three`,
   `not_equitablyColorable_completeMultipartiteGraph_fin_three_four`.
+
+## References
+
+* Emanuel Florentin Olariu, Cristian Frasinaru, *Improving Lower Bounds for Equitable Chromatic
+  Number*, arXiv:2106.03409 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -244,7 +249,7 @@ private lemma equitablyColorable_card_sub_one_of_ne_top [Fintype V] {G : SimpleG
     rw [Fintype.card_of_subtype (Finset.univ.erase v) (by simp [Finset.mem_erase]),
       Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_univ]
   let fn : V → W := fun x ↦ if hx : x = v then ⟨u, huv⟩ else ⟨x, hx⟩
-  have hfn_val : ∀ x : V, (fn x).1 = if x = v then u else x := fun x ↦ by
+  have hfn_val : ∀ x : V, (fn x).val = if x = v then u else x := fun x ↦ by
     dsimp only [fn]; split_ifs <;> rfl
   let cW : G.Coloring W := Coloring.mk fn fun {a b} hadj heq ↦ by
     have hval : (if a = v then u else a) = if b = v then u else b := by
@@ -256,20 +261,20 @@ private lemma equitablyColorable_card_sub_one_of_ne_top [Fintype V] {G : SimpleG
     · simp only [ha, hb, ↓reduceIte] at hval; exact hadj.ne hval
   have hcW : cW.IsEquitable := by
     rw [Coloring.isEquitable_iff_card_filter]
-    have hmem : ∀ (x : V) (w : W), cW x = w ↔ (if x = v then u else x) = w.1 := fun x w ↦ by
+    have hmem : ∀ (x : V) (w : W), cW x = w ↔ (if x = v then u else x) = w.val := fun x w ↦ by
       change fn x = w ↔ _; rw [Subtype.ext_iff, hfn_val]
     have hbounds : ∀ w : W, 1 ≤ #{x : V | cW x = w} ∧ #{x : V | cW x = w} ≤ 2 := fun w ↦ by
-      by_cases hwu : w.1 = u
+      by_cases hwu : w.val = u
       · have hset : ({x : V | cW x = w} : Finset V) = {u, v} := by
           ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hmem, hwu,
             Finset.mem_insert, Finset.mem_singleton]
           by_cases hxv : x = v <;> simp [hxv]
         rw [hset, Finset.card_pair huv]; omega
-      · have hset : ({x : V | cW x = w} : Finset V) = {w.1} := by
+      · have hset : ({x : V | cW x = w} : Finset V) = {w.val} := by
           ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hmem,
             Finset.mem_singleton]
           by_cases hxv : x = v
-          · subst hxv; simp [Ne.symm hwu, Ne.symm w.2]
+          · subst hxv; simp [Ne.symm hwu, Ne.symm w.property]
           · simp [hxv]
         rw [hset, Finset.card_singleton]; omega
     intro i j; have := hbounds i; have := hbounds j; omega
@@ -346,7 +351,7 @@ theorem Coloring.exists_equitable_of_isNonemptyEquitable [Fintype V] [Fintype α
       (Nonempty V → 1 ≤ #used) ∧
       ∃ (c' : G.Coloring (Fin #used)) (e : Fin #used ≃ {i : α // i ∈ used}),
         c'.IsEquitable ∧
-        (∀ j : Fin #used, c'.fiber j = c.fiber (e j).1) ∧
+        (∀ j : Fin #used, c'.fiber j = c.fiber (e j).val) ∧
         G.EquitablyColorable #used ∧
         Finset.univ.sup (fun i : α ↦ #(c.fiber i)) =
           Finset.univ.sup (fun j : Fin #used ↦ #(c'.fiber j)) := by
@@ -360,26 +365,26 @@ theorem Coloring.exists_equitable_of_isNonemptyEquitable [Fintype V] [Fintype α
     (Fintype.equivFinOfCardEq (Fintype.card_coe used)).symm
   let c' : G.Coloring (Fin #used) := Coloring.mk (fun v ↦ e.symm ⟨c v, hv_mem v⟩)
     fun {u w} hadj heq ↦ c.valid hadj (congrArg Subtype.val (e.symm.injective heq))
-  have hfib : ∀ j : Fin #used, c'.fiber j = c.fiber (e j).1 := fun j ↦ by
+  have hfib : ∀ j : Fin #used, c'.fiber j = c.fiber (e j).val := fun j ↦ by
     ext v; rw [c'.mem_fiber, c.mem_fiber]
-    change e.symm ⟨c v, hv_mem v⟩ = j ↔ c v = (e j).1
+    change e.symm ⟨c v, hv_mem v⟩ = j ↔ c v = (e j).val
     rw [Equiv.symm_apply_eq, Subtype.ext_iff]
   have hc' : c'.IsEquitable := by
     rw [← Coloring.isEquitableColoring_iff_isEquitable, Coloring.isEquitableColoring_iff]
     intro j₁ j₂; rw [hfib j₁, hfib j₂]
-    exact (Coloring.isNonemptyEquitable_iff_fiber.mp hc) (e j₁).1 (e j₂).1
-      (Finset.mem_filter.mp (e j₁).2).2 (Finset.mem_filter.mp (e j₂).2).2
+    exact (Coloring.isNonemptyEquitable_iff_fiber.mp hc) (e j₁).val (e j₂).val
+      (Finset.mem_filter.mp (e j₁).property).2 (Finset.mem_filter.mp (e j₂).property).2
   have hsup : Finset.univ.sup (fun i : α ↦ #(c.fiber i)) =
       Finset.univ.sup (fun j : Fin #used ↦ #(c'.fiber j)) := by
     refine le_antisymm (Finset.sup_le fun i _ ↦ ?_) (Finset.sup_le fun j _ ↦ ?_)
     · by_cases hi : (c.fiber i).Nonempty
       · have hi_used : i ∈ used := Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩
         let j : Fin #used := e.symm ⟨i, hi_used⟩
-        have hej : (e j).1 = i := congrArg Subtype.val (e.apply_symm_apply ⟨i, hi_used⟩)
+        have hej : (e j).val = i := congrArg Subtype.val (e.apply_symm_apply ⟨i, hi_used⟩)
         rw [← hej, ← hfib j]
         exact Finset.le_sup (f := fun k : Fin #used ↦ #(c'.fiber k)) (Finset.mem_univ j)
       · rw [Finset.not_nonempty_iff_eq_empty.mp hi, Finset.card_empty]; exact Nat.zero_le _
-    · rw [hfib j]; exact Finset.le_sup (f := fun i : α ↦ #(c.fiber i)) (Finset.mem_univ (e j).1)
+    · rw [hfib j]; exact Finset.le_sup (f := fun i : α ↦ #(c.fiber i)) (Finset.mem_univ (e j).val)
   exact ⟨hcard_le, hpos, c', e, hc', hfib, ⟨c', hc'⟩, hsup⟩
 
 /-- On any finite vertex type, taking the infimum of `n` over nonempty-equitable `Fin n`-colorings
@@ -728,7 +733,7 @@ theorem equitableChromaticNumber_induce_inl_star_sum_bot :
   intro G₁
   let eInl : Fin 1 ⊕ Fin 3 ≃ Set.range (Sum.inl : Fin 1 ⊕ Fin 3 → (Fin 1 ⊕ Fin 3) ⊕ Fin 2) :=
     { toFun := fun x ↦ ⟨Sum.inl x, x, rfl⟩
-      invFun := fun y ↦ match y.1 with | .inl x => x | .inr _ => .inl 0
+      invFun := fun y ↦ match y.val with | .inl x => x | .inr _ => .inl 0
       left_inv := fun _ ↦ rfl
       right_inv := by rintro ⟨_, x, rfl⟩; rfl }
   let iso : completeBipartiteGraph (Fin 1) (Fin 3) ≃g G₁.induce (Set.range Sum.inl) :=

@@ -283,12 +283,14 @@ theorem finite_of_bounds {P : CylindricPartition c → Prop} (M L : ℕ)
     Finite {Λ : CylindricPartition c // P Λ} := by
   refine Finite.of_injective
     (fun Λ : {Λ : CylindricPartition c // P Λ} ↦ fun (i : Fin r) (j : Fin L) ↦
-      (⟨Λ.1.part i j.val,
-        Nat.lt_succ_of_le (le_trans (Λ.1.part_le_maxPart i j.val) (hM Λ.1 Λ.2))⟩ : Fin (M + 1))) ?_
+      (⟨Λ.val.part i j.val,
+        Nat.lt_succ_of_le (le_trans (Λ.val.part_le_maxPart i j.val) (hM Λ.val Λ.property))⟩
+          : Fin (M + 1))) ?_
   intro Λ₁ Λ₂ h; apply Subtype.ext; ext i j
   by_cases hj : j < L
   · exact congrArg Fin.val (congrFun (congrFun h i) ⟨j, hj⟩)
-  · rw [hL Λ₁.1 Λ₁.2 i j (Nat.le_of_not_lt hj), hL Λ₂.1 Λ₂.2 i j (Nat.le_of_not_lt hj)]
+  · rw [hL Λ₁.val Λ₁.property i j (Nat.le_of_not_lt hj),
+    hL Λ₂.val Λ₂.property i j (Nat.le_of_not_lt hj)]
 
 /-- `Fintype` instance on cylindric partitions of size at most `n`. -/
 noncomputable instance (n : ℕ) : Fintype {Λ : CylindricPartition c // Λ.size ≤ n} :=
@@ -402,21 +404,21 @@ noncomputable instance (c : Fin r → ℕ) (N L : ℕ) : Fintype (BoundedCylindr
     (fun _ h i j hj ↦ h.2 i j (le_trans (Nat.sub_le L _) hj)))
 
 private theorem size_le_of_bounded {c : Fin r → ℕ} {N L : ℕ}
-    (Λ : BoundedCylindricPartition c N L) : Λ.1.size ≤ r * N * L := by
-  rw [Λ.1.size_eq_sum (L := L) (fun i j hj ↦ Λ.2.2 i j (le_trans (Nat.sub_le L _) hj))]
-  calc ∑ i : Fin r, ∑ j ∈ Finset.range L, Λ.1.part i j
+    (Λ : BoundedCylindricPartition c N L) : Λ.val.size ≤ r * N * L := by
+  rw [Λ.val.size_eq_sum (L := L) (fun i j hj ↦ Λ.property.2 i j (le_trans (Nat.sub_le L _) hj))]
+  calc ∑ i : Fin r, ∑ j ∈ Finset.range L, Λ.val.part i j
       ≤ ∑ _i : Fin r, ∑ _j ∈ Finset.range L, N :=
         Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦
-          le_trans (Λ.1.part_le_maxPart i j) Λ.2.1
+          le_trans (Λ.val.part_le_maxPart i j) Λ.property.1
     _ = r * N * L := by simp [mul_comm, mul_left_comm]
 
 /-- Finite-length generating polynomial `∑ Λ, q ^ |Λ|` over cylindric partitions of shape
 `(L^r) / ν / d` with maximum part at most `N`. -/
 @[expose] noncomputable def gkBoundedPoly {R : Type*} [CommSemiring R] (c : Fin r → ℕ) (N L : ℕ)
-    (q : R) : R := ∑ Λ : BoundedCylindricPartition c N L, q ^ Λ.1.size
+    (q : R) : R := ∑ Λ : BoundedCylindricPartition c N L, q ^ Λ.val.size
 
 theorem gkBoundedPoly_def {R : Type*} [CommSemiring R] (c : Fin r → ℕ) (N L : ℕ) (q : R) :
-    gkBoundedPoly c N L q = ∑ Λ : BoundedCylindricPartition c N L, q ^ Λ.1.size := rfl
+    gkBoundedPoly c N L q = ∑ Λ : BoundedCylindricPartition c N L, q ^ Λ.val.size := rfl
 
 /-- Number of cylindric partitions of profile `c`, size `n`, and maximum part at most `N`. -/
 @[expose] noncomputable def gkBoundedCount (c : Fin r → ℕ) (N n : ℕ) : ℕ :=
@@ -439,8 +441,11 @@ theorem gkBoundedCount_eq_sum_gkCount (c : Fin r → ℕ) (N n : ℕ) :
   rw [gkBoundedCount_def]
   let e : {Λ : CylindricPartition c // Λ.size = n ∧ Λ.maxPart ≤ N} ≃
       (m : Fin (N + 1)) × {Λ : CylindricPartition c // Λ.maxPart = m.val ∧ Λ.size = n} :=
-    { toFun := fun Λ ↦ ⟨⟨Λ.1.maxPart, Nat.lt_succ_of_le Λ.2.2⟩, ⟨Λ.1, rfl, Λ.2.1⟩⟩
-      invFun := fun p ↦ ⟨p.2.1, p.2.2.2, by have := p.1.isLt; have := p.2.2.1; omega⟩
+    { toFun := fun Λ ↦ ⟨⟨Λ.val.maxPart, Nat.lt_succ_of_le Λ.property.2⟩, ⟨Λ.val, rfl, Λ.property.1⟩⟩
+      invFun := fun p ↦ ⟨p.2.val, p.2.property.2, by
+        have := p.1.isLt
+        have := p.2.property.1
+        omega⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, ⟨_, hmax, _⟩⟩ ↦ by dsimp only at hmax ⊢; subst hmax; rfl }
   rw [Fintype.card_congr e, Fintype.card_sigma]
@@ -476,7 +481,7 @@ theorem gkCount_eq_zero_of_size_lt_maxPart (c : Fin r → ℕ) {m n : ℕ} (h : 
 /-- `gkBoundedCount c N n` is at most the total number of cylindric partitions of size `n`. -/
 theorem gkBoundedCount_le_card_size (c : Fin r → ℕ) (N n : ℕ) :
     gkBoundedCount c N n ≤ Fintype.card {Λ : CylindricPartition c // Λ.size = n} :=
-  Fintype.card_le_of_injective (fun Λ ↦ ⟨Λ.1, Λ.2.1⟩)
+  Fintype.card_le_of_injective (fun Λ ↦ ⟨Λ.val, Λ.property.1⟩)
     (fun a b h ↦ by cases a; cases b; simpa using h)
 
 private theorem card_rotate_subtype (c : Fin r → ℕ) (P : ℕ → ℕ → Prop)
@@ -485,13 +490,13 @@ private theorem card_rotate_subtype (c : Fin r → ℕ) (P : ℕ → ℕ → Pro
     Fintype.card {Λ : CylindricPartition (fun i ↦ c (nextIdx i)) // P Λ.size Λ.maxPart} =
       Fintype.card {Λ : CylindricPartition c // P Λ.size Λ.maxPart} :=
   Fintype.card_congr
-    { toFun := fun Λ ↦ ⟨(rotateEquiv c).symm Λ.1, by
-        have hs := size_rotateEquiv ((rotateEquiv c).symm Λ.1)
-        have hm := maxPart_rotateEquiv ((rotateEquiv c).symm Λ.1)
-        simp only [Equiv.apply_symm_apply] at hs hm; rw [← hs, ← hm]; exact Λ.2⟩
-      invFun := fun Λ ↦ ⟨rotateEquiv c Λ.1, by simpa using Λ.2⟩
-      left_inv := fun Λ ↦ Subtype.ext ((rotateEquiv c).apply_symm_apply Λ.1)
-      right_inv := fun Λ ↦ Subtype.ext ((rotateEquiv c).symm_apply_apply Λ.1) }
+    { toFun := fun Λ ↦ ⟨(rotateEquiv c).symm Λ.val, by
+        have hs := size_rotateEquiv ((rotateEquiv c).symm Λ.val)
+        have hm := maxPart_rotateEquiv ((rotateEquiv c).symm Λ.val)
+        simp only [Equiv.apply_symm_apply] at hs hm; rw [← hs, ← hm]; exact Λ.property⟩
+      invFun := fun Λ ↦ ⟨rotateEquiv c Λ.val, by simpa using Λ.property⟩
+      left_inv := fun Λ ↦ Subtype.ext ((rotateEquiv c).apply_symm_apply Λ.val)
+      right_inv := fun Λ ↦ Subtype.ext ((rotateEquiv c).symm_apply_apply Λ.val) }
 
 /-- `gkBoundedCount c N n` is invariant under cyclic rotation of the profile `c`. -/
 theorem gkBoundedCount_rotate (c : Fin r → ℕ) (N n : ℕ) :
@@ -508,26 +513,26 @@ theorem gkCount_rotate (c : Fin r → ℕ) (m n : ℕ) :
 cylindric partitions of profile `c`, maximum part at most `N`, and size `n`. -/
 theorem card_boundedCylindricPartition_size_eq (c : Fin r → ℕ) (N L n : ℕ)
     (hL : n + profileTail c ⟨0, NeZero.pos r⟩ ≤ L) :
-    Fintype.card {Λ : BoundedCylindricPartition c N L // Λ.1.size = n} = gkBoundedCount c N n :=
+    Fintype.card {Λ : BoundedCylindricPartition c N L // Λ.val.size = n} = gkBoundedCount c N n :=
   Fintype.card_congr
-    { toFun := fun Λ ↦ ⟨Λ.1.1, Λ.2, Λ.1.2.1⟩
-      invFun := fun Λ ↦ ⟨⟨Λ.1, Λ.2.2, fun i _ hj ↦
-        Λ.1.part_eq_zero_of_size_le i (by have := profileTail_le_zero c i; omega)⟩, Λ.2.1⟩
+    { toFun := fun Λ ↦ ⟨Λ.val.val, Λ.property, Λ.val.property.1⟩
+      invFun := fun Λ ↦ ⟨⟨Λ.val, Λ.property.2, fun i _ hj ↦
+        Λ.val.part_eq_zero_of_size_le i (by have := profileTail_le_zero c i; omega)⟩, Λ.property.1⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 
 /-- For every truncation length `L`, the number of bounded cylindric partitions of shape
 `(L^r) / ν / d`, maximum part at most `N`, and size `n` is at most `gkBoundedCount c N n`. -/
 theorem card_boundedCylindricPartition_size_le (c : Fin r → ℕ) (N L n : ℕ) :
-    Fintype.card {Λ : BoundedCylindricPartition c N L // Λ.1.size = n} ≤ gkBoundedCount c N n :=
-  Fintype.card_le_of_injective (fun Λ ↦ ⟨Λ.1.1, Λ.2, Λ.1.2.1⟩) (fun a b h ↦ by
+    Fintype.card {Λ : BoundedCylindricPartition c N L // Λ.val.size = n} ≤ gkBoundedCount c N n :=
+  Fintype.card_le_of_injective (fun Λ ↦ ⟨Λ.val.val, Λ.property, Λ.val.property.1⟩) (fun a b h ↦ by
     cases a with | mk a _ => cases a; cases b with | mk b _ => cases b; simpa using h)
 
 /-- Expansion of `gkBoundedPoly` by total size `n ≤ r * N * L`. -/
 theorem gkBoundedPoly_eq_sum_size {R : Type*} [CommSemiring R] (c : Fin r → ℕ) (N L : ℕ) (q : R) :
     gkBoundedPoly c N L q = ∑ n ∈ Finset.range (r * N * L + 1),
-      (Fintype.card {Λ : BoundedCylindricPartition c N L // Λ.1.size = n} : R) * q ^ n := by
+      (Fintype.card {Λ : BoundedCylindricPartition c N L // Λ.val.size = n} : R) * q ^ n := by
   classical
-  rw [gkBoundedPoly_def, ← Finset.sum_fiberwise_of_maps_to (g := fun Λ ↦ Λ.1.size)
+  rw [gkBoundedPoly_def, ← Finset.sum_fiberwise_of_maps_to (g := fun Λ ↦ Λ.val.size)
     (t := Finset.range (r * N * L + 1))
     (fun Λ _ ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (size_le_of_bounded Λ)))]
   refine Finset.sum_congr rfl fun n _ ↦ ?_
@@ -558,37 +563,39 @@ theorem gkBivariate_def (c : Fin r → ℕ) (z q : ℂ) :
 
 private def partMult {c : Fin r → ℕ} (M : ℕ)
     (Λ : {Λ : CylindricPartition c // Λ.size ≤ M}) (p : Fin r × Fin M) : Fin (M + 1) :=
-  ⟨((Finset.range M).filter (fun j ↦ Λ.1.part p.1 j = p.2.val + 1)).card,
+  ⟨((Finset.range M).filter (fun j ↦ Λ.val.part p.1 j = p.2.val + 1)).card,
     Nat.lt_succ_of_le (le_trans (Finset.card_filter_le _ _) (by simp))⟩
 
 private theorem partMult_size_eq {c : Fin r → ℕ} (M : ℕ)
     (Λ : {Λ : CylindricPartition c // Λ.size ≤ M}) :
-    Λ.1.size = ∑ p : Fin r × Fin M, (p.2.val + 1) * (partMult M Λ p).val := by
-  rw [Λ.1.size_eq_sum (L := M) (fun i _ hj ↦ Λ.1.part_eq_zero_of_size_le i (le_trans Λ.2 hj)),
+    Λ.val.size = ∑ p : Fin r × Fin M, (p.2.val + 1) * (partMult M Λ p).val := by
+  rw [Λ.val.size_eq_sum (L :=
+    M) (fun i _ hj ↦ Λ.val.part_eq_zero_of_size_le i (le_trans Λ.property hj)),
     Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← Finset.sum_fiberwise_of_maps_to (g := Λ.1.part i) (t := Finset.range (M + 1))
-    (fun j _ ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (le_trans (Λ.1.part_le_size i j) Λ.2))),
+  rw [← Finset.sum_fiberwise_of_maps_to (g := Λ.val.part i) (t := Finset.range (M + 1))
+    (fun j _ ↦
+      Finset.mem_range.mpr (Nat.lt_succ_of_le (le_trans (Λ.val.part_le_size i j) Λ.property))),
     Finset.sum_range_succ', Finset.sum_eq_zero (fun j hj ↦ (Finset.mem_filter.mp hj).2), add_zero]
   dsimp only [partMult]
   rw [Fin.sum_univ_eq_sum_range (fun k ↦ (k + 1) *
-    ((Finset.range M).filter (fun j ↦ Λ.1.part i j = k + 1)).card)]
+    ((Finset.range M).filter (fun j ↦ Λ.val.part i j = k + 1)).card)]
   exact Finset.sum_congr rfl fun _ _ ↦ by
     rw [Finset.sum_congr rfl (fun _ hj ↦ (Finset.mem_filter.mp hj).2),
       Finset.sum_const, smul_eq_mul, mul_comm]
 
 private theorem card_ge_eq_sum_partMult {c : Fin r → ℕ} (M : ℕ)
     (Λ : {Λ : CylindricPartition c // Λ.size ≤ M}) (i : Fin r) {x : ℕ} (hx : 1 ≤ x) :
-    ((Finset.range M).filter (fun j ↦ x ≤ Λ.1.part i j)).card =
+    ((Finset.range M).filter (fun j ↦ x ≤ Λ.val.part i j)).card =
       ∑ k ∈ Finset.univ.filter (fun k : Fin M ↦ x ≤ k.val + 1), (partMult M Λ (i, k)).val := by
   rw [Finset.card_eq_sum_ones, ← Finset.sum_fiberwise_of_maps_to
-    (t := (Finset.range M).filter (fun k ↦ x ≤ k + 1)) (g := fun j ↦ Λ.1.part i j - 1) (fun j hj ↦
-      by have := (Finset.mem_filter.mp hj).2; have := le_trans (Λ.1.part_le_size i j) Λ.2
+    (t := (Finset.range M).filter (fun k ↦ x ≤ k + 1)) (g := fun j ↦ Λ.val.part i j - 1) (fun j hj ↦
+      by have := (Finset.mem_filter.mp hj).2; have := le_trans (Λ.val.part_le_size i j) Λ.property
          simp only [Finset.mem_filter, Finset.mem_range]; omega)]
   conv_rhs =>
     rw [Finset.sum_filter]; dsimp only [partMult]
     rw [Fin.sum_univ_eq_sum_range (fun k ↦
-      if x ≤ k + 1 then ((Finset.range M).filter (fun j ↦ Λ.1.part i j = k + 1)).card else 0),
+      if x ≤ k + 1 then ((Finset.range M).filter (fun j ↦ Λ.val.part i j = k + 1)).card else 0),
       ← Finset.sum_filter]
   refine Finset.sum_congr rfl fun k hk ↦ ?_
   rw [← Finset.card_eq_sum_ones]; congr 1; ext j
@@ -599,32 +606,32 @@ private theorem partMult_injective {c : Fin r → ℕ} (M : ℕ) :
     Function.Injective (partMult (c := c) M) := by
   intro Λ₁ Λ₂ h; apply Subtype.ext; ext i j
   by_cases hj : j < M
-  · have hiff (x : ℕ) (hx : 1 ≤ x) : x ≤ Λ₁.1.part i j ↔ x ≤ Λ₂.1.part i j := by
+  · have hiff (x : ℕ) (hx : 1 ≤ x) : x ≤ Λ₁.val.part i j ↔ x ≤ Λ₂.val.part i j := by
       have hchar (Λ : {Λ : CylindricPartition c // Λ.size ≤ M}) :
-          x ≤ Λ.1.part i j ↔
-            j < ((Finset.range M).filter (fun j' ↦ x ≤ Λ.1.part i j')).card :=
+          x ≤ Λ.val.part i j ↔
+            j < ((Finset.range M).filter (fun j' ↦ x ≤ Λ.val.part i j')).card :=
         ⟨fun hxj ↦ by
           have hc := Finset.card_le_card (s := Finset.range (j + 1))
-            (t := (Finset.range M).filter (fun j' ↦ x ≤ Λ.1.part i j')) fun j' hj' ↦ by
+            (t := (Finset.range M).filter (fun j' ↦ x ≤ Λ.val.part i j')) fun j' hj' ↦ by
             have hj'le := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj')
             exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (lt_of_le_of_lt hj'le hj),
-              le_trans hxj (Λ.1.antitone i hj'le)⟩
+              le_trans hxj (Λ.val.antitone i hj'le)⟩
           simp only [Finset.card_range] at hc; omega,
          fun hlt ↦ by
           by_contra hnot
           have hc := Finset.card_le_card (t := Finset.range j)
-            (s := (Finset.range M).filter (fun j' ↦ x ≤ Λ.1.part i j')) fun j' hj' ↦ by
+            (s := (Finset.range M).filter (fun j' ↦ x ≤ Λ.val.part i j')) fun j' hj' ↦ by
             rw [Finset.mem_range]; by_contra hge
-            have := Λ.1.antitone i (Nat.le_of_not_lt hge)
+            have := Λ.val.antitone i (Nat.le_of_not_lt hge)
             have := (Finset.mem_filter.mp hj').2; omega
           simp only [Finset.card_range] at hc; omega⟩
       rw [hchar Λ₁, hchar Λ₂, card_ge_eq_sum_partMult M Λ₁ i hx,
         card_ge_eq_sum_partMult M Λ₂ i hx, h]
     exact le_antisymm
-      (if h1 : Λ₁.1.part i j = 0 then by omega else (hiff _ (Nat.pos_of_ne_zero h1)).mp le_rfl)
-      (if h2 : Λ₂.1.part i j = 0 then by omega else (hiff _ (Nat.pos_of_ne_zero h2)).mpr le_rfl)
-  · rw [Λ₁.1.part_eq_zero_of_size_le i (le_trans Λ₁.2 (Nat.le_of_not_lt hj)),
-      Λ₂.1.part_eq_zero_of_size_le i (le_trans Λ₂.2 (Nat.le_of_not_lt hj))]
+      (if h1 : Λ₁.val.part i j = 0 then by omega else (hiff _ (Nat.pos_of_ne_zero h1)).mp le_rfl)
+      (if h2 : Λ₂.val.part i j = 0 then by omega else (hiff _ (Nat.pos_of_ne_zero h2)).mpr le_rfl)
+  · rw [Λ₁.val.part_eq_zero_of_size_le i (le_trans Λ₁.property (Nat.le_of_not_lt hj)),
+      Λ₂.val.part_eq_zero_of_size_le i (le_trans Λ₂.property (Nat.le_of_not_lt hj))]
 
 private theorem geom_sum_le_inv {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u < 1) (N : ℕ) :
     ∑ a ∈ Finset.range N, u ^ a ≤ 1 / (1 - u) := by
@@ -644,22 +651,24 @@ theorem summable_card_size_mul_pow (c : Fin r → ℕ) {t : ℝ} (ht0 : 0 ≤ t)
   have h1t : 0 < 1 - t := sub_pos.mpr ht1
   have hstep1 : ∑ n ∈ Finset.range M,
       (Fintype.card {Λ : CylindricPartition c // Λ.size = n} : ℝ) * t ^ n ≤
-      ∑ Λ : {Λ : CylindricPartition c // Λ.size ≤ M}, t ^ Λ.1.size := by
+      ∑ Λ : {Λ : CylindricPartition c // Λ.size ≤ M}, t ^ Λ.val.size := by
     rw [← Finset.sum_fiberwise_of_maps_to (t := Finset.range (M + 1))
       (fun (Λ : {Λ : CylindricPartition c // Λ.size ≤ M}) _ ↦
-        Finset.mem_range.mpr (Nat.lt_succ_of_le Λ.2))]
+        Finset.mem_range.mpr (Nat.lt_succ_of_le Λ.property))]
     refine le_trans (le_of_eq (Finset.sum_congr rfl fun n hn ↦ ?_))
       (Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono (Nat.le_succ M))
         (fun _ _ _ ↦ Finset.sum_nonneg fun _ _ ↦ pow_nonneg ht0 _))
     rw [Finset.sum_congr rfl (fun _ hΛ ↦ by rw [(Finset.mem_filter.mp hΛ).2]),
       Finset.sum_const, nsmul_eq_mul]; congr 1; norm_cast; rw [← Fintype.card_subtype]
     exact Fintype.card_congr
-      { toFun := fun Λ ↦ ⟨⟨Λ.1, le_of_eq_of_le Λ.2 (le_of_lt (Finset.mem_range.mp hn))⟩, Λ.2⟩
-        invFun := fun Λ ↦ ⟨Λ.1.1, Λ.2⟩, left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
+      { toFun := fun Λ ↦ ⟨⟨Λ.val, le_of_eq_of_le Λ.property (le_of_lt (Finset.mem_range.mp hn))⟩,
+        Λ.property⟩
+        invFun := fun Λ ↦ ⟨Λ.val.val, Λ.property⟩, left_inv := fun _ ↦ rfl, right_inv :=
+          fun _ ↦ rfl }
   let g : (Fin r × Fin M → Fin (M + 1)) → ℝ :=
     fun m ↦ ∏ p : Fin r × Fin M, (t ^ (p.2.val + 1)) ^ (m p).val
-  have hstep2 : ∑ Λ : {Λ : CylindricPartition c // Λ.size ≤ M}, t ^ Λ.1.size ≤ ∑ m, g m := by
-    calc ∑ Λ : {Λ : CylindricPartition c // Λ.size ≤ M}, t ^ Λ.1.size
+  have hstep2 : ∑ Λ : {Λ : CylindricPartition c // Λ.size ≤ M}, t ^ Λ.val.size ≤ ∑ m, g m := by
+    calc ∑ Λ : {Λ : CylindricPartition c // Λ.size ≤ M}, t ^ Λ.val.size
         = ∑ Λ : {Λ : CylindricPartition c // Λ.size ≤ M}, g (partMult M Λ) :=
           Finset.sum_congr rfl fun Λ _ ↦ by
             rw [partMult_size_eq M Λ]; simp only [g]; simp_rw [← pow_mul]
@@ -754,7 +763,7 @@ theorem summable_gkBivariate (c : Fin r → ℕ) {z q : ℂ} (hz : ‖z‖ ≤ 1
 /-- Partition-indexed summation formula for `gkBounded c N q`: for `‖q‖ < 1`, the family
 `Λ ↦ q ^ |Λ|` over `{Λ : CylindricPartition c // Λ.maxPart ≤ N}` sums to `gkBounded c N q`. -/
 theorem hasSum_gkBounded (c : Fin r → ℕ) (N : ℕ) {q : ℂ} (hq : ‖q‖ < 1) :
-    HasSum (fun Λ : {Λ : CylindricPartition c // Λ.maxPart ≤ N} ↦ q ^ Λ.1.size)
+    HasSum (fun Λ : {Λ : CylindricPartition c // Λ.maxPart ≤ N} ↦ q ^ Λ.val.size)
       (gkBounded c N q) := by
   let e : (Σ n : ℕ, {Λ : CylindricPartition c // Λ.size = n ∧ Λ.maxPart ≤ N}) ≃
       {Λ : CylindricPartition c // Λ.maxPart ≤ N} :=
@@ -765,19 +774,19 @@ theorem hasSum_gkBounded (c : Fin r → ℕ) (N : ℕ) {q : ℂ} (hq : ‖q‖ <
     (Summable.of_norm ((summable_sigma_of_nonneg fun _ ↦ norm_nonneg _).mpr
       ⟨fun n ↦ (hasSum_fintype _).summable, (summable_norm_gkBounded c N hq).congr fun n ↦ ?_⟩))
   · have hsum : (∑ x : {Λ : CylindricPartition c // Λ.size = n ∧ Λ.maxPart ≤ N},
-        q ^ (e ⟨n, x⟩).1.size) = (gkBoundedCount c N n : ℂ) * q ^ n := by
-      rw [Finset.sum_congr rfl (fun x _ ↦ congrArg (q ^ ·) x.2.1), Finset.sum_const,
+        q ^ (e ⟨n, x⟩).val.size) = (gkBoundedCount c N n : ℂ) * q ^ n := by
+      rw [Finset.sum_congr rfl (fun x _ ↦ congrArg (q ^ ·) x.property.1), Finset.sum_const,
         Finset.card_univ, ← gkBoundedCount_def, nsmul_eq_mul]
-    exact hsum ▸ hasSum_fintype fun x ↦ q ^ (e ⟨n, x⟩).1.size
+    exact hsum ▸ hasSum_fintype fun x ↦ q ^ (e ⟨n, x⟩).val.size
   · rw [tsum_fintype, Finset.sum_congr rfl (fun x _ ↦ by
-      change ‖q ^ x.1.size‖ = ‖q‖ ^ n; rw [x.2.1, norm_pow]),
+      change ‖q ^ x.val.size‖ = ‖q‖ ^ n; rw [x.property.1, norm_pow]),
       Finset.sum_const, Finset.card_univ, ← gkBoundedCount_def, nsmul_eq_mul, norm_mul,
       Complex.norm_natCast, norm_pow]
 
 /-- Partition-indexed `tsum` identity
 `(∑' Λ : {Λ // Λ.maxPart ≤ N}, q ^ Λ.1.size) = gkBounded c N q` for `‖q‖ < 1`. -/
 theorem gkBounded_eq_tsum (c : Fin r → ℕ) (N : ℕ) {q : ℂ} (hq : ‖q‖ < 1) :
-    (∑' Λ : {Λ : CylindricPartition c // Λ.maxPart ≤ N}, q ^ Λ.1.size) = gkBounded c N q :=
+    (∑' Λ : {Λ : CylindricPartition c // Λ.maxPart ≤ N}, q ^ Λ.val.size) = gkBounded c N q :=
   (hasSum_gkBounded c N hq).tsum_eq
 
 /-- Partition-indexed summation formula for `gkBivariate c z q`: for `‖z‖ ≤ 1` and `‖q‖ < 1`, the
@@ -796,12 +805,13 @@ theorem hasSum_gkBivariate (c : Fin r → ℕ) {z q : ℂ} (hz : ‖z‖ ≤ 1) 
         z ^ (e ⟨p, x⟩).maxPart * q ^ (e ⟨p, x⟩).size) =
         (gkCount c p.1 p.2 : ℂ) * z ^ p.1 * q ^ p.2 := by
       rw [Finset.sum_congr rfl (fun x _ ↦ by
-        change z ^ x.1.maxPart * q ^ x.1.size = z ^ p.1 * q ^ p.2; rw [x.2.1, x.2.2]),
+        change z ^ x.val.maxPart * q ^ x.val.size =
+          z ^ p.1 * q ^ p.2; rw [x.property.1, x.property.2]),
         Finset.sum_const, Finset.card_univ, ← gkCount_def, nsmul_eq_mul, mul_assoc]
     exact hsum ▸ hasSum_fintype fun x ↦ z ^ (e ⟨p, x⟩).maxPart * q ^ (e ⟨p, x⟩).size
   · rw [tsum_fintype, Finset.sum_congr rfl (fun x _ ↦ by
-      change ‖z ^ x.1.maxPart * q ^ x.1.size‖ = ‖z‖ ^ p.1 * ‖q‖ ^ p.2
-      rw [x.2.1, x.2.2, norm_mul, norm_pow, norm_pow]),
+      change ‖z ^ x.val.maxPart * q ^ x.val.size‖ = ‖z‖ ^ p.1 * ‖q‖ ^ p.2
+      rw [x.property.1, x.property.2, norm_mul, norm_pow, norm_pow]),
       Finset.sum_const, Finset.card_univ, ← gkCount_def, nsmul_eq_mul, ← mul_assoc, norm_mul,
       norm_mul, Complex.norm_natCast, norm_pow, norm_pow]
 
@@ -878,13 +888,13 @@ theorem tendsto_gkBoundedPoly (c : Fin r → ℕ) (N : ℕ) {q : ℂ} (hq : ‖q
     Filter.Tendsto (fun L : ℕ ↦ gkBoundedPoly c N L q) Filter.atTop
       (nhds (gkBounded c N q)) := by
   let f : ℕ → ℕ → ℂ := fun L n ↦
-    (Fintype.card {Λ : BoundedCylindricPartition c N L // Λ.1.size = n} : ℂ) * q ^ n
+    (Fintype.card {Λ : BoundedCylindricPartition c N L // Λ.val.size = n} : ℂ) * q ^ n
   have hpoly (L : ℕ) : gkBoundedPoly c N L q = ∑' n : ℕ, f L n := by
     rw [gkBoundedPoly_eq_sum_size]
     refine (tsum_eq_sum (s := Finset.range (r * N * L + 1)) fun n hn ↦ ?_).symm
     have hgt : r * N * L < n :=
       Nat.lt_of_not_ge (by simpa [Finset.mem_range, Nat.lt_succ_iff] using hn)
-    have : IsEmpty {Λ : BoundedCylindricPartition c N L // Λ.1.size = n} :=
+    have : IsEmpty {Λ : BoundedCylindricPartition c N L // Λ.val.size = n} :=
       ⟨fun ⟨Λ, hsize⟩ ↦ by have := size_le_of_bounded Λ; omega⟩
     simp only [Fintype.card_eq_zero, Nat.cast_zero, zero_mul]
   simp_rw [hpoly]; rw [gkBounded_def]
@@ -970,7 +980,8 @@ theorem gkCount_one_one_of_pos (c : Fin r → ℕ) (hc : ∀ i : Fin r, 1 ≤ c 
   have hbij : Function.Bijective f := by
     refine ⟨fun i₁ i₂ h ↦ ?_, fun ⟨Λ, hmax, hsize⟩ ↦ ?_⟩
     · by_contra hne
-      have hp : (single i₁).part i₁ 0 = (single i₂).part i₁ 0 := congrArg (fun x ↦ x.1.part i₁ 0) h
+      have hp : (single i₁).part i₁ 0 = (single i₂).part i₁ 0 :=
+        congrArg (fun x ↦ x.val.part i₁ 0) h
       simp [single, hne] at hp
     · obtain ⟨i₀, hi₀⟩ : ∃ i₀ : Fin r, Λ.part i₀ 0 = 1 := by
         by_contra hall; push Not at hall

@@ -72,6 +72,12 @@ transform, and a strict lower-record contrast witness:
   `PaperLib.ProbabilityTheory.probReal_gt_nthLowerRecordValue_lt_nthRecordValue_expMeasure`: strict
   lower-record contrast witnesses showing the upper-record Erlang tail formula strictly
   overestimates lower-record tails.
+
+## References
+
+* Rohan Rele, Zelda Zabinsky, Giulia Pedrielli, Aleksandr Aravkin, *A Stochastic Record-Value
+  Approach to Global Simulation Optimization*, arXiv:2407.13576 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -181,12 +187,12 @@ private lemma measurable_apply_nth_of_measurableSet {p : (ℕ → ℝ) → ℕ �
 private lemma measurableSet_isStrictRecord (j : ℕ) :
     MeasurableSet {y : ℕ → ℝ | IsStrictRecord y j} := by
   have heq : {y : ℕ → ℝ | IsStrictRecord y j} =
-      ⋂ m : Fin j, {y : ℕ → ℝ | y m.1 < y j} := by
+      ⋂ m : Fin j, {y : ℕ → ℝ | y m.val < y j} := by
     ext y
     simp [isStrictRecord_iff, Fin.forall_iff]
   rw [heq]
   exact MeasurableSet.iInter fun m ↦
-    measurableSet_lt (measurable_pi_apply m.1) (measurable_pi_apply j)
+    measurableSet_lt (measurable_pi_apply m.val) (measurable_pi_apply j)
 
 /-- `nthRecordTime · k` is measurable as a function on `ℕ → ℝ`. -/
 @[fun_prop]
@@ -229,19 +235,19 @@ theorem measurable_nthRecordIncrement (k : ℕ) :
 
 private lemma sum_prefixRecordIncrements_eq_nthRecordValue (Y : ℕ → ℝ) (k : ℕ) :
     ∑ i : Fin (k + 1),
-      (if _ : i.1 = 0 then nthRecordValue Y 0 else nthRecordIncrement Y (i.1 - 1)) =
+      (if _ : i.val = 0 then nthRecordValue Y 0 else nthRecordIncrement Y (i.val - 1)) =
       nthRecordValue Y k := by
   induction k with
   | zero => simp
   | succ k ih =>
     rw [Fin.sum_univ_castSucc]
     have hfront : ∑ i : Fin (k + 1),
-        (if _ : i.castSucc.1 = 0 then nthRecordValue Y 0
-          else nthRecordIncrement Y (i.castSucc.1 - 1)) =
+        (if _ : i.castSucc.val = 0 then nthRecordValue Y 0
+          else nthRecordIncrement Y (i.castSucc.val - 1)) =
         nthRecordValue Y k := by
       simpa only [Fin.val_castSucc] using ih
-    have hlast : (if _ : (Fin.last (k + 1)).1 = 0 then nthRecordValue Y 0
-        else nthRecordIncrement Y ((Fin.last (k + 1)).1 - 1)) =
+    have hlast : (if _ : (Fin.last (k + 1)).val = 0 then nthRecordValue Y 0
+        else nthRecordIncrement Y ((Fin.last (k + 1)).val - 1)) =
         nthRecordIncrement Y k := by
       simp
     rw [hfront, hlast, nthRecordIncrement_apply]
@@ -347,15 +353,15 @@ end UpperRecordInfinitude
 section RecordIncrementMarkov
 
 private def prefixRecordIncrements (k : ℕ) (Y : ℕ → ℝ) (i : Fin (k + 1)) : ℝ :=
-  if _ : i.1 = 0 then nthRecordValue Y 0 else nthRecordIncrement Y (i.1 - 1)
+  if _ : i.val = 0 then nthRecordValue Y 0 else nthRecordIncrement Y (i.val - 1)
 
 private lemma measurable_prefixRecordIncrements (k : ℕ) :
     Measurable (prefixRecordIncrements k) := by
   refine measurable_pi_iff.mpr fun i ↦ ?_
   dsimp only [prefixRecordIncrements]
-  by_cases hi : i.1 = 0
+  by_cases hi : i.val = 0
   · simp_rw [dite_eq_left hi]; exact measurable_nthRecordValue 0
-  · simp_rw [dite_eq_right hi]; exact measurable_nthRecordIncrement (i.1 - 1)
+  · simp_rw [dite_eq_right hi]; exact measurable_nthRecordIncrement (i.val - 1)
 
 private def padPrefixSeq {m : ℕ} (x : Fin (m + 1) → ℝ) (j : ℕ) : ℝ :=
   if h : j ≤ m then x ⟨j, Nat.lt_succ_of_le h⟩ else x (Fin.last m) + ((j - m : ℕ) : ℝ)
@@ -381,16 +387,16 @@ private lemma infinite_isStrictRecord_padPrefixSeq {m : ℕ} (x : Fin (m + 1) �
   linarith
 
 private lemma padPrefixSeq_isStrictRecord_iff {m : ℕ} (y : ℕ → ℝ) {j : ℕ} (hj : j ≤ m) :
-    IsStrictRecord (padPrefixSeq (fun r : Fin (m + 1) ↦ y r.1)) j ↔ IsStrictRecord y j := by
+    IsStrictRecord (padPrefixSeq (fun r : Fin (m + 1) ↦ y r.val)) j ↔ IsStrictRecord y j := by
   simp only [isStrictRecord_iff]
   refine forall₂_congr fun i hi ↦ ?_
   have him : i ≤ m := hi.le.trans hj
   simp [padPrefixSeq, him, hj]
 
 private lemma padPrefixSeq_count_eq {m : ℕ} (y : ℕ → ℝ) {r : ℕ} (hr : r ≤ m)
-    [DecidablePred (IsStrictRecord (padPrefixSeq (fun j : Fin (m + 1) ↦ y j.1)))]
+    [DecidablePred (IsStrictRecord (padPrefixSeq (fun j : Fin (m + 1) ↦ y j.val)))]
     [DecidablePred (IsStrictRecord y)] :
-    Nat.count (IsStrictRecord (padPrefixSeq (fun j : Fin (m + 1) ↦ y j.1))) r =
+    Nat.count (IsStrictRecord (padPrefixSeq (fun j : Fin (m + 1) ↦ y j.val))) r =
       Nat.count (IsStrictRecord y) r := by
   rw [Nat.count_eq_card_filter_range, Nat.count_eq_card_filter_range]
   congr 1
@@ -405,9 +411,9 @@ private lemma padPrefixSeq_count_eq {m : ℕ} (y : ℕ → ℝ) {r : ℕ} (hr : 
 private lemma nthRecordTime_padPrefixSeq_eq {y : ℕ → ℝ}
     (hinf : {j : ℕ | IsStrictRecord y j}.Infinite) {k m : ℕ}
     (hk : nthRecordTime y k = m) {i : ℕ} (hik : i ≤ k) :
-    nthRecordTime (padPrefixSeq (fun j : Fin (m + 1) ↦ y j.1)) i = nthRecordTime y i := by
+    nthRecordTime (padPrefixSeq (fun j : Fin (m + 1) ↦ y j.val)) i = nthRecordTime y i := by
   classical
-  let x : Fin (m + 1) → ℝ := fun j ↦ y j.1
+  let x : Fin (m + 1) → ℝ := fun j ↦ y j.val
   let r : ℕ := nthRecordTime y i
   have hrm : r ≤ m := hk ▸ (strictMono_nthRecordTime hinf).monotone hik
   have hrec_y : IsStrictRecord y r := isStrictRecord_nthRecordTime hinf i
@@ -425,9 +431,9 @@ private lemma nthRecordTime_padPrefixSeq_eq {y : ℕ → ℝ}
 private lemma prefixRecordIncrements_padPrefixSeq_eq {y : ℕ → ℝ}
     (hinf : {j : ℕ | IsStrictRecord y j}.Infinite) {k m : ℕ}
     (hk : nthRecordTime y k = m) :
-    prefixRecordIncrements k (padPrefixSeq (fun j : Fin (m + 1) ↦ y j.1)) =
+    prefixRecordIncrements k (padPrefixSeq (fun j : Fin (m + 1) ↦ y j.val)) =
       prefixRecordIncrements k y := by
-  let x : Fin (m + 1) → ℝ := fun j ↦ y j.1
+  let x : Fin (m + 1) → ℝ := fun j ↦ y j.val
   have hval : ∀ i ≤ k, nthRecordValue (padPrefixSeq x) i = nthRecordValue y i := fun i hi ↦ by
     have htm : nthRecordTime (padPrefixSeq x) i = nthRecordTime y i :=
       nthRecordTime_padPrefixSeq_eq hinf hk hi
@@ -438,15 +444,15 @@ private lemma prefixRecordIncrements_padPrefixSeq_eq {y : ℕ → ℝ}
   dsimp only [prefixRecordIncrements]
   split_ifs with hi
   · exact hval 0 (Nat.zero_le k)
-  · have hi1 : i.1 - 1 + 1 ≤ k := by omega
-    have hi0 : i.1 - 1 ≤ k := by omega
-    rw [nthRecordIncrement_apply, nthRecordIncrement_apply, hval (i.1 - 1 + 1) hi1, hval _ hi0]
+  · have hi1 : i.val - 1 + 1 ≤ k := by omega
+    have hi0 : i.val - 1 ≤ k := by omega
+    rw [nthRecordIncrement_apply, nthRecordIncrement_apply, hval (i.val - 1 + 1) hi1, hval _ hi0]
 
 private lemma nthRecordTime_eq_of_padPrefixSeq {y : ℕ → ℝ} {k m : ℕ}
-    (hpad : nthRecordTime (padPrefixSeq (fun j : Fin (m + 1) ↦ y j.1)) k = m) :
+    (hpad : nthRecordTime (padPrefixSeq (fun j : Fin (m + 1) ↦ y j.val)) k = m) :
     nthRecordTime y k = m := by
   classical
-  let x : Fin (m + 1) → ℝ := fun j ↦ y j.1
+  let x : Fin (m + 1) → ℝ := fun j ↦ y j.val
   have hinf_pad := infinite_isStrictRecord_padPrefixSeq x
   have hrec_pad : IsStrictRecord (padPrefixSeq x) m := by
     have h := isStrictRecord_nthRecordTime hinf_pad k
@@ -463,11 +469,11 @@ private lemma nthRecordTime_eq_of_padPrefixSeq {y : ℕ → ℝ} {k m : ℕ}
   rw [nthRecordTime_def, ← hcnt_y, Nat.nth_count hrec_y]
 
 private lemma padPrefixSeq_time_ne_of_lt {y : ℕ → ℝ} {k m₁ m₂ : ℕ} (hlt : m₁ < m₂)
-    (h1 : nthRecordTime (padPrefixSeq (fun j : Fin (m₁ + 1) ↦ y j.1)) k = m₁) :
-    nthRecordTime (padPrefixSeq (fun j : Fin (m₂ + 1) ↦ y j.1)) k ≠ m₂ := by
+    (h1 : nthRecordTime (padPrefixSeq (fun j : Fin (m₁ + 1) ↦ y j.val)) k = m₁) :
+    nthRecordTime (padPrefixSeq (fun j : Fin (m₂ + 1) ↦ y j.val)) k ≠ m₂ := by
   classical
-  let x₁ : Fin (m₁ + 1) → ℝ := fun j ↦ y j.1
-  let x₂ : Fin (m₂ + 1) → ℝ := fun j ↦ y j.1
+  let x₁ : Fin (m₁ + 1) → ℝ := fun j ↦ y j.val
+  let x₂ : Fin (m₂ + 1) → ℝ := fun j ↦ y j.val
   have hinf₁ := infinite_isStrictRecord_padPrefixSeq x₁
   have hrec₁ : IsStrictRecord (padPrefixSeq x₁) m₁ := by
     have h := isStrictRecord_nthRecordTime hinf₁ k
@@ -643,19 +649,19 @@ private lemma infinitePi_prefix_tail_firstExceed_slice (m d : ℕ)
     {W : Set (Fin (m + 1) → ℝ)} (hW : MeasurableSet W)
     (hW_pos : ∀ x ∈ W, 0 < x (Fin.last m)) {B : Set ℝ} (hB : MeasurableSet B) :
     (Measure.infinitePi fun _ : ℕ ↦ expMeasure 1)
-        {y : ℕ → ℝ | (fun j : Fin (m + 1) ↦ y j.1) ∈ W ∧
+        {y : ℕ → ℝ | (fun j : Fin (m + 1) ↦ y j.val) ∈ W ∧
           (∀ i < d, y (m + 1 + i) ≤ y m) ∧ y m < y (m + 1 + d) ∧
           y (m + 1 + d) - y m ∈ B} =
       ∫⁻ x, W.indicator (fun x ↦
         ENNReal.ofReal ((1 - Real.exp (-(x (Fin.last m)))) ^ d * Real.exp (-(x (Fin.last m)))) *
           expMeasure 1 B) x
         ∂((Measure.infinitePi fun _ : ℕ ↦ expMeasure 1).map
-          (fun (y : ℕ → ℝ) (j : Fin (m + 1)) ↦ y j.1)) := by
+          (fun (y : ℕ → ℝ) (j : Fin (m + 1)) ↦ y j.val)) := by
   let P₀ : Measure (ℕ → ℝ) := Measure.infinitePi fun _ : ℕ ↦ expMeasure 1
   have _ : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
-  let pref (y : ℕ → ℝ) : Fin (m + 1) → ℝ := fun j ↦ y j.1
+  let pref (y : ℕ → ℝ) : Fin (m + 1) → ℝ := fun j ↦ y j.val
   let tail (y : ℕ → ℝ) : ℕ → ℝ := fun n ↦ y (m + 1 + n)
-  have hpref_meas : Measurable pref := measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.1
+  have hpref_meas : Measurable pref := measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.val
   have htail_meas : Measurable tail := measurable_pi_iff.mpr fun n ↦ measurable_pi_apply (m + 1 + n)
   have hprod_law : P₀.map (fun y ↦ (pref y, tail y)) = (P₀.map pref).prod P₀ := by
     have hg : Function.Injective (fun n : ℕ ↦ m + 1 + n) := by
@@ -667,7 +673,7 @@ private lemma infinitePi_prefix_tail_firstExceed_slice (m d : ℕ)
       refine Set.disjoint_left.mpr ?_
       rintro _ ⟨j, rfl⟩ ⟨n, hn⟩
       dsimp only at hn
-      have hj : (j : ℕ) < m + 1 := j.2
+      have hj : (j : ℕ) < m + 1 := j.isLt
       omega
     exact TauCeti.Probability.infinitePi_map_pair_comp (fun _ : ℕ ↦ expMeasure 1) hg hdisj
   let Q : Set ((Fin (m + 1) → ℝ) × (ℕ → ℝ)) :=
@@ -679,11 +685,11 @@ private lemma infinitePi_prefix_tail_firstExceed_slice (m d : ℕ)
     have h2 : MeasurableSet {p : (Fin (m + 1) → ℝ) × (ℕ → ℝ) |
         ∀ i < d, p.2 i ≤ p.1 (Fin.last m)} := by
       have heq : {p : (Fin (m + 1) → ℝ) × (ℕ → ℝ) | ∀ i < d, p.2 i ≤ p.1 (Fin.last m)} =
-          ⋂ i : Fin d, {p | p.2 i.1 ≤ p.1 (Fin.last m)} := by
+          ⋂ i : Fin d, {p | p.2 i.val ≤ p.1 (Fin.last m)} := by
         ext p; simp [Fin.forall_iff]
       rw [heq]
       exact MeasurableSet.iInter fun i ↦ measurableSet_le
-        ((measurable_pi_apply i.1).comp measurable_snd)
+        ((measurable_pi_apply i.val).comp measurable_snd)
         ((measurable_pi_apply (Fin.last m)).comp measurable_fst)
     have h3 : MeasurableSet {p : (Fin (m + 1) → ℝ) × (ℕ → ℝ) | p.1 (Fin.last m) < p.2 d} :=
       measurableSet_lt ((measurable_pi_apply (Fin.last m)).comp measurable_fst)
@@ -692,7 +698,7 @@ private lemma infinitePi_prefix_tail_firstExceed_slice (m d : ℕ)
       hB.preimage (((measurable_pi_apply d).comp measurable_snd).sub
         ((measurable_pi_apply (Fin.last m)).comp measurable_fst))
     exact h1.inter (h2.inter (h3.inter h4))
-  have hpre_Q : {y : ℕ → ℝ | (fun j : Fin (m + 1) ↦ y j.1) ∈ W ∧
+  have hpre_Q : {y : ℕ → ℝ | (fun j : Fin (m + 1) ↦ y j.val) ∈ W ∧
       (∀ i < d, y (m + 1 + i) ≤ y m) ∧ y m < y (m + 1 + d) ∧
       y (m + 1 + d) - y m ∈ B} = (fun y ↦ (pref y, tail y)) ⁻¹' Q := by
     ext y
@@ -719,14 +725,14 @@ private lemma infinitePi_prefix_tail_firstExceed_tsum (m : ℕ)
     {W : Set (Fin (m + 1) → ℝ)} (hW : MeasurableSet W)
     (hW_pos : ∀ x ∈ W, 0 < x (Fin.last m)) {B : Set ℝ} (hB : MeasurableSet B) :
     (∑' d : ℕ, (Measure.infinitePi fun _ : ℕ ↦ expMeasure 1)
-        {y : ℕ → ℝ | (fun j : Fin (m + 1) ↦ y j.1) ∈ W ∧
+        {y : ℕ → ℝ | (fun j : Fin (m + 1) ↦ y j.val) ∈ W ∧
           (∀ i < d, y (m + 1 + i) ≤ y m) ∧ y m < y (m + 1 + d) ∧
           y (m + 1 + d) - y m ∈ B}) =
       (Measure.infinitePi fun _ : ℕ ↦ expMeasure 1)
-        ((fun (y : ℕ → ℝ) (j : Fin (m + 1)) ↦ y j.1) ⁻¹' W) * expMeasure 1 B := by
+        ((fun (y : ℕ → ℝ) (j : Fin (m + 1)) ↦ y j.val) ⁻¹' W) * expMeasure 1 B := by
   let P₀ : Measure (ℕ → ℝ) := Measure.infinitePi fun _ : ℕ ↦ expMeasure 1
-  let pref (y : ℕ → ℝ) : Fin (m + 1) → ℝ := fun j ↦ y j.1
-  have hpref_meas : Measurable pref := measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.1
+  let pref (y : ℕ → ℝ) : Fin (m + 1) → ℝ := fun j ↦ y j.val
+  have hpref_meas : Measurable pref := measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.val
   simp_rw [infinitePi_prefix_tail_firstExceed_slice m _ hW hW_pos hB]
   have hm_ind (d : ℕ) : Measurable (W.indicator fun x : Fin (m + 1) → ℝ ↦
       ENNReal.ofReal ((1 - Real.exp (-(x (Fin.last m)))) ^ d * Real.exp (-(x (Fin.last m)))) *
@@ -764,7 +770,7 @@ private lemma prefixRecordIncrements_indep_next_infinitePi (k : ℕ)
   have hG_ae : ∀ᵐ y ∂P₀, ¬ BddAbove (Set.range y) ∧ ∀ n : ℕ, 0 < y n :=
     (ae_not_bddAbove_expMeasure hind₀ hlaw₀).and
       (ae_all_iff.mpr fun n ↦ TauCeti.Probability.ae_pos_of_hasLaw_expMeasure (hlaw₀ n))
-  let pref (m : ℕ) (y : ℕ → ℝ) : Fin (m + 1) → ℝ := fun j ↦ y j.1
+  let pref (m : ℕ) (y : ℕ → ℝ) : Fin (m + 1) → ℝ := fun j ↦ y j.val
   let W (m : ℕ) : Set (Fin (m + 1) → ℝ) :=
     {x | 0 < x (Fin.last m) ∧ nthRecordTime (padPrefixSeq x) k = m ∧
       prefixRecordIncrements k (padPrefixSeq x) ∈ S}
@@ -774,7 +780,7 @@ private lemma prefixRecordIncrements_indep_next_infinitePi (k : ℕ)
         (measurableSet_singleton m)).inter
         (((measurable_prefixRecordIncrements k).comp (measurable_padPrefixSeq m)) hS))
   have hpref_meas (m : ℕ) : Measurable (pref m) :=
-    measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.1
+    measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.val
   let E (m d : ℕ) : Set (ℕ → ℝ) :=
     {y | pref m y ∈ W m ∧ (∀ i < d, y (m + 1 + i) ≤ y m) ∧ y m < y (m + 1 + d) ∧
       y (m + 1 + d) - y m ∈ B}
@@ -787,11 +793,11 @@ private lemma prefixRecordIncrements_indep_next_infinitePi (k : ℕ)
     refine ((hW_meas m).preimage (hpref_meas m)).inter ?_
     have h1 : MeasurableSet {y : ℕ → ℝ | ∀ i < d, y (m + 1 + i) ≤ y m} := by
       have heq : {y : ℕ → ℝ | ∀ i < d, y (m + 1 + i) ≤ y m} =
-          ⋂ i : Fin d, {y : ℕ → ℝ | y (m + 1 + i.1) ≤ y m} := by
+          ⋂ i : Fin d, {y : ℕ → ℝ | y (m + 1 + i.val) ≤ y m} := by
         ext y; simp [Fin.forall_iff]
       rw [heq]
       exact MeasurableSet.iInter fun i ↦
-        measurableSet_le (measurable_pi_apply (m + 1 + i.1)) (measurable_pi_apply m)
+        measurableSet_le (measurable_pi_apply (m + 1 + i.val)) (measurable_pi_apply m)
     have h2 : MeasurableSet {y : ℕ → ℝ | y m < y (m + 1 + d)} :=
       measurableSet_lt (measurable_pi_apply m) (measurable_pi_apply (m + 1 + d))
     have h3 : MeasurableSet {y : ℕ → ℝ | y (m + 1 + d) - y m ∈ B} :=
@@ -913,8 +919,8 @@ theorem hasLaw_prefixRecordIncrements_expMeasure {Ω : Type*} [MeasurableSpace �
     (hlaw : ∀ j, HasLaw (X j) (expMeasure 1) P) (k : ℕ) :
     HasLaw
       (fun ω (i : Fin (k + 1)) ↦
-        if _ : i.1 = 0 then nthRecordValue (fun j ↦ X j ω) 0
-        else nthRecordIncrement (fun j ↦ X j ω) (i.1 - 1))
+        if _ : i.val = 0 then nthRecordValue (fun j ↦ X j ω) 0
+        else nthRecordIncrement (fun j ↦ X j ω) (i.val - 1))
       (Measure.pi fun _ : Fin (k + 1) ↦ expMeasure 1) P := by
   let Y : ℕ → Ω → ℝ := fun j ↦ (hlaw j).aemeasurable.mk (X j)
   have hY_meas : ∀ j, Measurable (Y j) := fun j ↦ (hlaw j).aemeasurable.measurable_mk
@@ -960,14 +966,15 @@ theorem iIndepFun_nthRecordIncrements_expMeasure {Ω : Type*} [MeasurableSpace �
   let k : ℕ := s.sup id
   have hpref := hasLaw_prefixRecordIncrements_expMeasure hind hlaw k
   have hmarg (i : Fin (k + 1)) :
-      HasLaw (fun ω ↦ if _ : i.1 = 0 then nthRecordValue (fun j ↦ X j ω) 0
-        else nthRecordIncrement (fun j ↦ X j ω) (i.1 - 1)) (expMeasure 1) P :=
+      HasLaw (fun ω ↦ if _ : i.val = 0 then nthRecordValue (fun j ↦ X j ω) 0
+        else nthRecordIncrement (fun j ↦ X j ω) (i.val - 1)) (expMeasure 1) P :=
     (measurePreserving_eval (fun _ : Fin (k + 1) ↦ expMeasure 1) i).fun_comp_hasLaw hpref
   have hindFin : iIndepFun (fun (i : Fin (k + 1)) ω ↦
-      if _ : i.1 = 0 then nthRecordValue (fun j ↦ X j ω) 0
-      else nthRecordIncrement (fun j ↦ X j ω) (i.1 - 1)) P :=
+      if _ : i.val = 0 then nthRecordValue (fun j ↦ X j ω) 0
+      else nthRecordIncrement (fun j ↦ X j ω) (i.val - 1)) P :=
     (iIndepFun_iff_hasLaw_pi_pi hmarg).mpr hpref
-  let emb : s → Fin (k + 1) := fun i ↦ ⟨i.1, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.2)⟩
+  let emb : s → Fin (k + 1) := fun i ↦ ⟨i.val, Nat.lt_succ_of_le (Finset.le_sup (f :=
+      id) i.property)⟩
   have hemb : Function.Injective emb := fun a b hab ↦ Subtype.ext (congrArg Fin.val hab)
   exact hindFin.precomp (g := emb) hemb
 
@@ -1111,12 +1118,12 @@ theorem infinite_isStrictLowerRecord_of_forall_exists_lt {Y : ℕ → ℝ}
 private lemma measurableSet_isStrictLowerRecord (j : ℕ) :
     MeasurableSet {y : ℕ → ℝ | IsStrictLowerRecord y j} := by
   have heq : {y : ℕ → ℝ | IsStrictLowerRecord y j} =
-      ⋂ m : Fin j, {y : ℕ → ℝ | y j < y m.1} := by
+      ⋂ m : Fin j, {y : ℕ → ℝ | y j < y m.val} := by
     ext y
     simp [isStrictLowerRecord_iff, Fin.forall_iff]
   rw [heq]
   exact MeasurableSet.iInter fun m ↦
-    measurableSet_lt (measurable_pi_apply j) (measurable_pi_apply m.1)
+    measurableSet_lt (measurable_pi_apply j) (measurable_pi_apply m.val)
 
 /-- `nthLowerRecordTime · k` is measurable as a function on `ℕ → ℝ`. -/
 @[fun_prop]

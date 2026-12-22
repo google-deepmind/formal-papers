@@ -434,7 +434,7 @@ theorem IsPlanarMap.restrict {X : Type*} [Finite X] {ρ α : Perm X} (h : IsPlan
   have hsum := hsum_map.2
   rw [Perm.sumCongr_mul, Perm.orbitCount_sumCongr, Perm.orbitCount_sumCongr,
     Perm.orbitCount_sumCongr, Nat.card_sum, hq] at hsum
-  refine ⟨fun a ↦ Subtype.ext (h.1 a.1), ?_⟩
+  refine ⟨fun a ↦ Subtype.ext (h.1 a.val), ?_⟩
   change orbitCount ρ₁ + orbitCount α₁ + orbitCount (α₁ * ρ₁) =
     Nat.card S + 2 * Nat.card (orbitRel.Quotient K₁ S)
   omega
@@ -466,7 +466,7 @@ theorem IsPlanarMap.restrict_orbit_euler {X : Type*} [Finite X] {ρ α : Perm X}
   set ρO : Perm O := ρ.subtypePerm hρ
   set αO : Perm O := α.subtypePerm hα
   set KO : Subgroup (Perm O) := Subgroup.closure {ρO, αO}
-  have hlift : ∀ g ∈ K, ∃ gO ∈ KO, ∀ y : O, (gO y).1 = g y.1 := by
+  have hlift : ∀ g ∈ K, ∃ gO ∈ KO, ∀ y : O, (gO y).val = g y.val := by
     intro g hg
     induction hg using Subgroup.closure_induction with
     | mem g h =>
@@ -477,7 +477,7 @@ theorem IsPlanarMap.restrict_orbit_euler {X : Type*} [Finite X] {ρ α : Perm X}
     | mul g₁ g₂ _ _ ih₁ ih₂ =>
       rcases ih₁ with ⟨a₁, ha₁, h₁⟩; rcases ih₂ with ⟨a₂, ha₂, h₂⟩
       refine ⟨a₁ * a₂, KO.mul_mem ha₁ ha₂, fun y ↦ ?_⟩
-      change (a₁ (a₂ y)).1 = g₁ (g₂ y.1)
+      change (a₁ (a₂ y)).val = g₁ (g₂ y.val)
       rw [h₁, h₂]
     | inv g _ ih =>
       rcases ih with ⟨a, ha, h₁⟩
@@ -488,15 +488,15 @@ theorem IsPlanarMap.restrict_orbit_euler {X : Type*} [Finite X] {ρ α : Perm X}
       simpa using h''.symm
   have htrans : IsPretransitive KO O := by
     refine ⟨fun y z ↦ ?_⟩
-    obtain ⟨⟨gy, hgy⟩, hgy_eq⟩ := y.2
-    obtain ⟨⟨gz, hgz⟩, hgz_eq⟩ := z.2
-    have hgy' : gy x₀ = y.1 := hgy_eq
-    have hgz' : gz x₀ = z.1 := hgz_eq
+    obtain ⟨⟨gy, hgy⟩, hgy_eq⟩ := y.property
+    obtain ⟨⟨gz, hgz⟩, hgz_eq⟩ := z.property
+    have hgy' : gy x₀ = y.val := hgy_eq
+    have hgz' : gz x₀ = z.val := hgz_eq
     obtain ⟨gO, hgO, hgO_eq⟩ := hlift (gz * gy⁻¹) (K.mul_mem hgz (K.inv_mem hgy))
     refine ⟨⟨gO, hgO⟩, Subtype.ext ?_⟩
-    change (gO y).1 = z.1
+    change (gO y).val = z.val
     rw [hgO_eq y]
-    change gz (gy⁻¹ y.1) = z.1
+    change gz (gy⁻¹ y.val) = z.val
     rw [← hgy', Perm.inv_def, gy.symm_apply_apply, hgz']
   have hne : Nonempty O := ⟨⟨x₀, MulAction.mem_orbit_self x₀⟩⟩
   have hcard : Nat.card (orbitRel.Quotient KO O) = 1 :=
@@ -729,7 +729,7 @@ private lemma exists_pruned_map_of_isMapPlanar {V : Type*} [Fintype V] {G : Simp
   classical
   rcases hmp with ⟨n, ρ, α, vtx, hmap, hconst, hinj, hadj⟩
   have hpick : ∀ e : G.edgeFinset, ∃ x : Fin n, ∃ u v : V,
-      e.1 = s(u, v) ∧ G.Adj u v ∧ vtx x = some u ∧ vtx (α x) = some v := by
+      e.val = s(u, v) ∧ G.Adj u v ∧ vtx x = some u ∧ vtx (α x) = some v := by
     rintro ⟨e, he⟩
     have he' : e ∈ G.edgeSet := G.mem_edgeFinset.mp he
     induction e using Sym2.ind with
@@ -739,7 +739,7 @@ private lemma exists_pruned_map_of_isMapPlanar {V : Type*} [Fintype V] {G : Simp
       exact ⟨x, u, v, rfl, huv, hxu, hxv⟩
   let chosen : G.edgeFinset → Fin n := fun e ↦ (hpick e).choose
   have hchosen : ∀ e : G.edgeFinset, ∃ u v : V,
-      e.1 = s(u, v) ∧ G.Adj u v ∧ vtx (chosen e) = some u ∧ vtx (α (chosen e)) = some v :=
+      e.val = s(u, v) ∧ G.Adj u v ∧ vtx (chosen e) = some u ∧ vtx (α (chosen e)) = some v :=
     fun e ↦ (hpick e).choose_spec
   let Skeep : Finset (Fin n) :=
     Finset.univ.filter fun x ↦ ∃ e : G.edgeFinset, x = chosen e ∨ x = α (chosen e)
@@ -804,7 +804,7 @@ private lemma exists_pruned_map_of_isMapPlanar {V : Type*} [Fintype V] {G : Simp
     rcases hxs with ⟨e₁, h1⟩; rcases hys with ⟨e₂, h2⟩
     have hedge : ∀ (e : G.edgeFinset) (z : Fin n),
         (z = chosen e ∨ z = α (chosen e)) → vtx z = some u → vtx (α z) = some v →
-        e.1 = s(u, v) := by
+        e.val = s(u, v) := by
       intro e z hz hzu hzv
       rcases hchosen e with ⟨a, b, he, _, ha, hb⟩
       rcases hz with rfl | rfl
@@ -897,24 +897,24 @@ private lemma exists_pruned_map_of_isMapPlanar {V : Type*} [Fintype V] {G : Simp
     exact hreach p x₀ x hx₀v hxu (MulAction.mem_orbit_self x₀)
   set ρO : Perm O := ρ.subtypePerm hρO
   set αO : Perm O := α'.subtypePerm hαO
-  let lbl : O → V := fun y ↦ (hO_some y.1 y.2).choose
-  have hlbl : ∀ y : O, vtx y.1 = some (lbl y) := fun y ↦ (hO_some y.1 y.2).choose_spec
+  let lbl : O → V := fun y ↦ (hO_some y.val y.property).choose
+  have hlbl : ∀ y : O, vtx y.val = some (lbl y) := fun y ↦ (hO_some y.val y.property).choose_spec
   have heuler := IsPlanarMap.restrict_orbit_euler hmap' x₀
   dsimp only at heuler
   rw [Nat.card_eq_fintype_card] at heuler
-  refine ⟨O, inferInstance, ρO, αO, lbl, fun y ↦ Subtype.ext (hmap'.1 y.1), heuler,
-    fun y ↦ Option.some.inj ((hlbl (ρO y)).symm.trans ((hconst y.1).trans (hlbl y))),
+  refine ⟨O, inferInstance, ρO, αO, lbl, fun y ↦ Subtype.ext (hmap'.1 y.val), heuler,
+    fun y ↦ Option.some.inj ((hlbl (ρO y)).symm.trans ((hconst y.val).trans (hlbl y))),
     fun y₁ y₂ hfeq ↦ ?_, fun y hy ↦ ?_, fun u v huv ↦ ?_, fun y₁ y₂ hy₁ hy₂ h1 h2 ↦ ?_⟩
-  · obtain ⟨k, hk⟩ := hinj y₁.1 y₂.1 (lbl y₁) (hlbl y₁) (hfeq ▸ hlbl y₂)
+  · obtain ⟨k, hk⟩ := hinj y₁.val y₂.val (lbl y₁) (hlbl y₁) (hfeq ▸ hlbl y₂)
     refine ⟨k, Subtype.ext ?_⟩
-    have hinv : ∀ z : O, (ρO⁻¹ z).1 = ρ⁻¹ z.1 := fun z ↦
+    have hinv : ∀ z : O, (ρO⁻¹ z).val = ρ⁻¹ z.val := fun z ↦
       ρ.injective (by
-        have h1 : (ρO (ρO⁻¹ z)).1 = z.1 := by
+        have h1 : (ρO (ρO⁻¹ z)).val = z.val := by
           have := congrArg Subtype.val (ρO.apply_symm_apply z)
           rwa [← Perm.inv_def] at this
-        change ρ (ρO⁻¹ z).1 = z.1 at h1
+        change ρ (ρO⁻¹ z).val = z.val at h1
         rw [h1, Perm.inv_def, ρ.apply_symm_apply])
-    have hcoe : ∀ (m : ℤ) (z : O), ((ρO ^ m) z).1 = (ρ ^ m) z.1 := by
+    have hcoe : ∀ (m : ℤ) (z : O), ((ρO ^ m) z).val = (ρ ^ m) z.val := by
       intro m
       induction m using Int.induction_on with
       | zero => intro z; simp
@@ -926,8 +926,8 @@ private lemma exists_pruned_map_of_isMapPlanar {V : Type*} [Fintype V] {G : Simp
         intro z
         rw [zpow_sub_one, zpow_sub_one, Perm.mul_apply, Perm.mul_apply, ih (ρO⁻¹ z), hinv z]
     rw [hcoe k y₁, hk]
-  · have hy' : α' y.1 ≠ y.1 := fun h ↦ hy (Subtype.ext h)
-    obtain ⟨u, w, huw, hu, hw⟩ := hact_adj y.1 hy'
+  · have hy' : α' y.val ≠ y.val := fun h ↦ hy (Subtype.ext h)
+    obtain ⟨u, w, huw, hu, hw⟩ := hact_adj y.val hy'
     have h1 : lbl y = u := Option.some.inj ((hlbl y).symm.trans hu)
     have h2 : lbl (αO y) = w := Option.some.inj ((hlbl (αO y)).symm.trans hw)
     rwa [h1, h2]
@@ -936,7 +936,7 @@ private lemma exists_pruned_map_of_isMapPlanar {V : Type*} [Fintype V] {G : Simp
     refine ⟨y, fun h ↦ hx (congrArg Subtype.val h),
       Option.some.inj ((hlbl y).symm.trans hxu), Option.some.inj ((hlbl (αO y)).symm.trans hxv)⟩
   · apply Subtype.ext
-    exact hact_unique y₁.1 y₂.1 (lbl y₁) (lbl (αO y₁))
+    exact hact_unique y₁.val y₂.val (lbl y₁) (lbl (αO y₁))
       (fun h ↦ hy₁ (Subtype.ext h)) (fun h ↦ hy₂ (Subtype.ext h))
       (hlbl y₁) (hlbl (αO y₁)) (h1 ▸ hlbl y₂) (h2 ▸ hlbl (αO y₂))
 
@@ -973,14 +973,15 @@ private lemma euler_edge_bound_of_isMapPlanar {V : Type*} [Fintype V]
   have hmoved_card : Fintype.card {x : X // α x ≠ x} = 2 * G.edgeFinset.card := by
     have hbij : Fintype.card {x : X // α x ≠ x} = Fintype.card G.Dart := by
       refine Fintype.card_congr
-        { toFun := fun x ↦ ⟨(lbl x.1, lbl (α x.1)), hact_adj x.1 x.2⟩
+        { toFun := fun x ↦ ⟨(lbl x.val, lbl (α x.val)), hact_adj x.val x.property⟩
           invFun := fun d ↦
             ⟨(hact_exists d.fst d.snd d.adj).choose,
               (hact_exists d.fst d.snd d.adj).choose_spec.1⟩
-          left_inv := fun x ↦ Subtype.ext (hact_unique _ x.1
-            (hact_exists (lbl x.1) (lbl (α x.1)) (hact_adj x.1 x.2)).choose_spec.1 x.2
-            (hact_exists (lbl x.1) (lbl (α x.1)) (hact_adj x.1 x.2)).choose_spec.2.1
-            (hact_exists (lbl x.1) (lbl (α x.1)) (hact_adj x.1 x.2)).choose_spec.2.2)
+          left_inv := fun x ↦ Subtype.ext (hact_unique _ x.val
+            (hact_exists (lbl x.val) (lbl (α x.val))
+                (hact_adj x.val x.property)).choose_spec.1 x.property
+            (hact_exists (lbl x.val) (lbl (α x.val)) (hact_adj x.val x.property)).choose_spec.2.1
+            (hact_exists (lbl x.val) (lbl (α x.val)) (hact_adj x.val x.property)).choose_spec.2.2)
           right_inv := fun d ↦ by
             cases d with | mk p hp =>
             cases p with | mk u v =>
@@ -999,8 +1000,9 @@ private lemma euler_edge_bound_of_isMapPlanar {V : Type*} [Fintype V]
     have hbij : A.card = Fintype.card {x : X // α x ≠ x} := by
       rw [← Fintype.card_coe]
       refine Fintype.card_congr
-        { toFun := fun y ↦ ⟨ρ y.1, (Finset.mem_filter.mp y.2).2⟩
-          invFun := fun z ↦ ⟨ρ⁻¹ z.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa using z.2⟩⟩
+        { toFun := fun y ↦ ⟨ρ y.val, (Finset.mem_filter.mp y.property).2⟩
+          invFun := fun z ↦ ⟨ρ⁻¹ z.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa using
+              z.property⟩⟩
           left_inv := fun y ↦ Subtype.ext (by simp)
           right_inv := fun z ↦ Subtype.ext (by simp) }
     rw [hbij, hmoved_card]
@@ -1298,9 +1300,9 @@ theorem not_isMapPlanar_completeBipartiteGraph_fin3 :
     have hcs : c ∈ s := (Finset.mem_sdiff.mp hc).1
     have hca : c ≠ a := fun h ↦ (Finset.mem_sdiff.mp hc).2 (by simp [h])
     have hcb : c ≠ b := fun h ↦ (Finset.mem_sdiff.mp hc).2 (by simp [h])
-    have h1 := hs.1 ha hb hab
-    have h2 := hs.1 ha hcs hca.symm
-    have h3 := hs.1 hb hcs hcb.symm
+    have h1 := hs.isClique ha hb hab
+    have h2 := hs.isClique ha hcs hca.symm
+    have h3 := hs.isClique hb hcs hcb.symm
     rcases a with a | a <;> rcases b with b | b <;> rcases c with c | c <;>
       simp [K33, completeBipartiteGraph] at h1 h2 h3
   have hb := (euler_edge_bound_of_isMapPlanar hconn hdeg hmp).2 hcf

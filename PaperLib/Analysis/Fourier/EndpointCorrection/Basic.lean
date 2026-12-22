@@ -45,6 +45,11 @@ convergence via the Dirichlet kernel and the Riemann--Lebesgue lemma.
 * `FourierSeries.tendsto_realFourierPartialSum_of_hasDerivAt`,
   `FourierSeries.tendsto_realFourierPartialSum_of_contDiff`: interior pointwise convergence on
   `(0, T)`.
+
+## References
+
+* Ricardo García-Pelayo, *Fourier series for the three-dimensional random flight*,
+  arXiv:2211.11121 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -241,27 +246,28 @@ theorem realFourierPartialSum_endpoint_eq {T : ℝ} (hT : T ≠ 0) (f : ℝ → 
 /-! ### 2. Bridge to Mathlib's `fourierCoeffOn` and Parseval's Identity -/
 
 private lemma fourier_coe_nat_parts (T : ℝ) (n : ℕ) (t : ℝ) :
-    fourier (-(n : ℤ)) (t : AddCircle T) =
+    AddCircle.fourier (-(n : ℤ)) (t : AddCircle T) =
       (Real.cos (fourierFreq T n * t) : ℂ) - Complex.I * (Real.sin (fourierFreq T n * t) : ℂ) ∧
-    fourier (n : ℤ) (t : AddCircle T) =
+    AddCircle.fourier (n : ℤ) (t : AddCircle T) =
       (Real.cos (fourierFreq T n * t) : ℂ) + Complex.I * (Real.sin (fourierFreq T n * t) : ℂ) := by
   refine ⟨?_, ?_⟩
-  · rw [fourier_coe_apply,
+  · rw [AddCircle.fourier_coe_apply,
       show 2 * (Real.pi : ℂ) * Complex.I * ((-(n : ℤ) : ℤ) : ℂ) * (t : ℂ) / (T : ℂ) =
         ((-(fourierFreq T n * t) : ℝ) : ℂ) * Complex.I by rw [fourierFreq_def]; push_cast; ring,
       Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
       Real.cos_neg, Real.sin_neg, Complex.ofReal_neg]; ring
-  · rw [fourier_coe_apply, show 2 * (Real.pi : ℂ) * Complex.I * ((n : ℤ) : ℂ) * (t : ℂ) / (T : ℂ) =
+  · rw [AddCircle.fourier_coe_apply,
+    show 2 * (Real.pi : ℂ) * Complex.I * ((n : ℤ) : ℂ) * (t : ℂ) / (T : ℂ) =
       ((fourierFreq T n * t : ℝ) : ℂ) * Complex.I by rw [fourierFreq_def]; push_cast; ring,
       Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]; ring
 
 /-- Complex Fourier coefficient of a real-valued interval-integrable function at `n : ℕ`. -/
 theorem fourierCoeffOn_ofReal_natCast {T : ℝ} (hT : 0 < T) {f : ℝ → ℝ}
     (hf : IntervalIntegrable f volume 0 T) (n : ℕ) :
-    fourierCoeffOn hT (fun t ↦ (f t : ℂ)) (n : ℤ) =
+    AddCircle.fourierCoeffOn hT (fun t ↦ (f t : ℂ)) (n : ℤ) =
       ((realFourierCosCoeff T f n : ℂ) - Complex.I * (realFourierSinCoeff T f n : ℂ)) / 2 := by
-  rw [fourierCoeffOn_eq_integral, sub_zero, Complex.real_smul,
-    show (fun t : ℝ ↦ fourier (-(n : ℤ)) (t : AddCircle T) • (f t : ℂ)) =
+  rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero, Complex.real_smul,
+    show (fun t : ℝ ↦ AddCircle.fourier (-(n : ℤ)) (t : AddCircle T) • (f t : ℂ)) =
       fun t ↦ ((f t * Real.cos (fourierFreq T n * t) : ℝ) : ℂ) -
         Complex.I * ((f t * Real.sin (fourierFreq T n * t) : ℝ) : ℂ) by
       ext t; rw [smul_eq_mul, (fourier_coe_nat_parts T n t).1]; push_cast; ring,
@@ -274,10 +280,10 @@ theorem fourierCoeffOn_ofReal_natCast {T : ℝ} (hT : 0 < T) {f : ℝ → ℝ}
 /-- Complex Fourier coefficient of a real-valued interval-integrable function at `-(n : ℤ)`. -/
 theorem fourierCoeffOn_ofReal_neg_natCast {T : ℝ} (hT : 0 < T) {f : ℝ → ℝ}
     (hf : IntervalIntegrable f volume 0 T) (n : ℕ) :
-    fourierCoeffOn hT (fun t ↦ (f t : ℂ)) (-(n : ℤ)) =
+    AddCircle.fourierCoeffOn hT (fun t ↦ (f t : ℂ)) (-(n : ℤ)) =
       ((realFourierCosCoeff T f n : ℂ) + Complex.I * (realFourierSinCoeff T f n : ℂ)) / 2 := by
-  rw [fourierCoeffOn_eq_integral, sub_zero, Complex.real_smul, neg_neg,
-    show (fun t : ℝ ↦ fourier (n : ℤ) (t : AddCircle T) • (f t : ℂ)) =
+  rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero, Complex.real_smul, neg_neg,
+    show (fun t : ℝ ↦ AddCircle.fourier (n : ℤ) (t : AddCircle T) • (f t : ℂ)) =
       fun t ↦ ((f t * Real.cos (fourierFreq T n * t) : ℝ) : ℂ) +
         Complex.I * ((f t * Real.sin (fourierFreq T n * t) : ℝ) : ℂ) by
       ext t; rw [smul_eq_mul, (fourier_coe_nat_parts T n t).2]; push_cast; ring,
@@ -290,13 +296,15 @@ theorem fourierCoeffOn_ofReal_neg_natCast {T : ℝ} (hT : 0 < T) {f : ℝ → �
 /-- The `n`-th cosine coefficient equals twice the real part of `fourierCoeffOn`. -/
 theorem realFourierCosCoeff_eq_two_mul_re_fourierCoeffOn {T : ℝ} (hT : 0 < T) {f : ℝ → ℝ}
     (hf : IntervalIntegrable f volume 0 T) (n : ℕ) :
-    realFourierCosCoeff T f n = 2 * (fourierCoeffOn hT (fun t ↦ (f t : ℂ)) (n : ℤ)).re := by
+    realFourierCosCoeff T f n =
+      2 * (AddCircle.fourierCoeffOn hT (fun t ↦ (f t : ℂ)) (n : ℤ)).re := by
   rw [fourierCoeffOn_ofReal_natCast hT hf n]; simp; ring
 
 /-- The `n`-th sine coefficient equals minus twice the imaginary part of `fourierCoeffOn`. -/
 theorem realFourierSinCoeff_eq_neg_two_mul_im_fourierCoeffOn {T : ℝ} (hT : 0 < T) {f : ℝ → ℝ}
     (hf : IntervalIntegrable f volume 0 T) (n : ℕ) :
-    realFourierSinCoeff T f n = -2 * (fourierCoeffOn hT (fun t ↦ (f t : ℂ)) (n : ℤ)).im := by
+    realFourierSinCoeff T f n =
+      -2 * (AddCircle.fourierCoeffOn hT (fun t ↦ (f t : ℂ)) (n : ℤ)).im := by
   rw [fourierCoeffOn_ofReal_natCast hT hf n]; simp; ring
 
 /-- Complexified real Fourier partial sum equals the symmetric complex Fourier partial sum. -/
@@ -304,7 +312,8 @@ theorem ofReal_realFourierPartialSum {T : ℝ} (hT : 0 < T) {f : ℝ → ℝ}
     (hf : IntervalIntegrable f volume 0 T) (N : ℕ) (t : ℝ) :
     (realFourierPartialSum T f N t : ℂ) =
       ∑ k ∈ Finset.Icc (-(N : ℤ)) N,
-        fourierCoeffOn hT (fun s ↦ (f s : ℂ)) k * fourier k (t : AddCircle T) := by
+        AddCircle.fourierCoeffOn hT (fun s ↦ (f s : ℂ)) k * AddCircle.fourier k (t : AddCircle T)
+          := by
   induction N with
   | zero =>
     have h0 := fourierCoeffOn_ofReal_natCast hT hf 0
@@ -339,14 +348,15 @@ theorem realFourierPartialSum_eq_re_sum_fourierCoeffOn {T : ℝ} (hT : 0 < T) {f
     (hf : IntervalIntegrable f volume 0 T) (N : ℕ) (t : ℝ) :
     realFourierPartialSum T f N t =
       (∑ k ∈ Finset.Icc (-(N : ℤ)) N,
-        fourierCoeffOn hT (fun s ↦ (f s : ℂ)) k * fourier k (t : AddCircle T)).re := by
+        AddCircle.fourierCoeffOn hT (fun s ↦
+          (f s : ℂ)) k * AddCircle.fourier k (t : AddCircle T)).re := by
   rw [← ofReal_realFourierPartialSum hT hf N t, Complex.ofReal_re]
 
 lemma norm_sq_fourierCoeffOn_ofReal {T : ℝ} (hT : 0 < T) {f : ℝ → ℝ}
     (hf : IntervalIntegrable f volume 0 T) (n : ℕ) :
-    ‖fourierCoeffOn hT (fun t ↦ (f t : ℂ)) (n : ℤ)‖ ^ 2 =
+    ‖AddCircle.fourierCoeffOn hT (fun t ↦ (f t : ℂ)) (n : ℤ)‖ ^ 2 =
       (realFourierCosCoeff T f n ^ 2 + realFourierSinCoeff T f n ^ 2) / 4 ∧
-    ‖fourierCoeffOn hT (fun t ↦ (f t : ℂ)) (-(n : ℤ))‖ ^ 2 =
+    ‖AddCircle.fourierCoeffOn hT (fun t ↦ (f t : ℂ)) (-(n : ℤ))‖ ^ 2 =
       (realFourierCosCoeff T f n ^ 2 + realFourierSinCoeff T f n ^ 2) / 4 := by
   rw [fourierCoeffOn_ofReal_natCast hT hf n, fourierCoeffOn_ofReal_neg_natCast hT hf n]
   constructor <;>
@@ -354,35 +364,38 @@ lemma norm_sq_fourierCoeffOn_ofReal {T : ℝ} (hT : 0 < T) {f : ℝ → ℝ}
 
 private lemma fourierCoeffOn_sub_realFourierPartialSum {T : ℝ} (hT : 0 < T) {f : ℝ → ℝ}
     (hf : IntervalIntegrable f volume 0 T) (N : ℕ) (k : ℤ) :
-    fourierCoeffOn hT (fun t ↦ ((f t - realFourierPartialSum T f N t : ℝ) : ℂ)) k =
-      if k.natAbs ≤ N then 0 else fourierCoeffOn hT (fun t ↦ (f t : ℂ)) k := by
-  set c : ℤ → ℂ := fourierCoeffOn hT (fun s ↦ (f s : ℂ))
+    AddCircle.fourierCoeffOn hT (fun t ↦ ((f t - realFourierPartialSum T f N t : ℝ) : ℂ)) k =
+      if k.natAbs ≤ N then 0 else AddCircle.fourierCoeffOn hT (fun t ↦ (f t : ℂ)) k := by
+  set c : ℤ → ℂ := AddCircle.fourierCoeffOn hT (fun s ↦ (f s : ℂ))
   have hterm_int (m : ℤ) : IntervalIntegrable
-      (fun t : ℝ ↦ c m * fourier m (t : AddCircle T)) volume 0 T :=
-    (((fourier m).continuous.comp (AddCircle.continuous_mk' T)).intervalIntegrable 0 T).const_mul _
+      (fun t : ℝ ↦ c m * AddCircle.fourier m (t : AddCircle T)) volume 0 T :=
+    (((AddCircle.fourier m).continuous.comp
+      (AddCircle.continuous_mk' T)).intervalIntegrable 0 T).const_mul _
   have hsum_int : IntervalIntegrable
-      (fun t : ℝ ↦ ∑ m ∈ Finset.Icc (-(N : ℤ)) N, c m * fourier m (t : AddCircle T)) volume 0 T :=
+      (fun t : ℝ ↦ ∑ m ∈ Finset.Icc (-(N : ℤ)) N,
+        c m * AddCircle.fourier m (t : AddCircle T)) volume 0 T :=
     (IntervalIntegrable.sum (Finset.Icc (-(N : ℤ)) N) fun m _ ↦ hterm_int m).congr fun _ _ ↦ by simp
   rw [show (fun t : ℝ ↦ ((f t - realFourierPartialSum T f N t : ℝ) : ℂ)) =
-      fun t ↦ (f t : ℂ) - ∑ m ∈ Finset.Icc (-(N : ℤ)) N, c m * fourier m (t : AddCircle T) by
+      fun t ↦ (f t : ℂ) -
+        ∑ m ∈ Finset.Icc (-(N : ℤ)) N, c m * AddCircle.fourier m (t : AddCircle T) by
       ext t; rw [Complex.ofReal_sub, ofReal_realFourierPartialSum hT hf N t],
     TauCeti.fourierCoeffOn_sub hT (intervalIntegrable_ofReal hf) hsum_int]
-  have hsum_coeff : fourierCoeffOn hT
-      (fun t : ℝ ↦ ∑ m ∈ Finset.Icc (-(N : ℤ)) N, c m * fourier m (t : AddCircle T)) k =
+  have hsum_coeff : AddCircle.fourierCoeffOn hT
+      (fun t : ℝ ↦ ∑ m ∈ Finset.Icc (-(N : ℤ)) N, c m * AddCircle.fourier m (t : AddCircle T)) k =
       if k ∈ Finset.Icc (-(N : ℤ)) N then c k else 0 := by
-    rw [fourierCoeffOn_eq_integral, sub_zero]
+    rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero]
     simp_rw [Finset.smul_sum]
     rw [intervalIntegral.integral_finsetSum fun m _ ↦ (hterm_int m).fourier_smul T (-k),
       Finset.smul_sum]
-    have hterm (m : ℤ) : (1 / T) • ∫ x in (0 : ℝ)..T, fourier (-k) (x : AddCircle T) •
-          (c m * fourier m (x : AddCircle T)) =
+    have hterm (m : ℤ) : (1 / T) • ∫ x in (0 : ℝ)..T, AddCircle.fourier (-k) (x : AddCircle T) •
+          (c m * AddCircle.fourier m (x : AddCircle T)) =
         c m * (Pi.single m (1 : ℂ) : ℤ → ℂ) k := by
-      have h1 : (1 / T) • ∫ x in (0 : ℝ)..T, fourier (-k) (x : AddCircle T) •
-            (c m * fourier m (x : AddCircle T)) =
-          fourierCoeffOn hT (fun x ↦ c m * fourier m (x : AddCircle T)) k := by
-        rw [fourierCoeffOn_eq_integral, sub_zero]
+      have h1 : (1 / T) • ∫ x in (0 : ℝ)..T, AddCircle.fourier (-k) (x : AddCircle T) •
+            (c m * AddCircle.fourier m (x : AddCircle T)) =
+          AddCircle.fourierCoeffOn hT (fun x ↦ c m * AddCircle.fourier m (x : AddCircle T)) k := by
+        rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero]
       have h2 := TauCeti.fourierCoeffOn_fourier hT m k; rw [sub_zero] at h2
-      rw [h1, fourierCoeffOn.const_mul, h2]
+      rw [h1, AddCircle.fourierCoeffOn_const_mul, h2]
     rw [Finset.sum_congr rfl fun m _ ↦ hterm m]
     simp only [Pi.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq]
   rw [hsum_coeff]
@@ -409,14 +422,16 @@ theorem hasSum_l2_error_realFourierPartialSum {T : ℝ} (hT : 0 < T) {f : ℝ �
       isCompact_Icc measurableSet_Ioc Ioc_subset_Icc_self).mono_exponent le_top
   have hdiff_mem : MemLp (fun t : ℝ ↦ ((f t - realFourierPartialSum T f N t : ℝ) : ℂ)) 2
       (volume.restrict (Ioc 0 T)) := Complex.ofRealCLM.comp_memLp' (hf.sub hSN_mem)
-  have hparseval := (hasSum_sq_fourierCoeffOn hT hdiff_mem).mul_left T
+  have hparseval := (AddCircle.hasSum_sq_fourierCoeffOn hT hdiff_mem).mul_left T
   rw [sub_zero, smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ hT.ne', one_mul,
     show (fun t : ℝ ↦ ‖((f t - realFourierPartialSum T f N t : ℝ) : ℂ)‖ ^ 2) =
       fun t ↦ (f t - realFourierPartialSum T f N t) ^ 2 by
       ext t; rw [Complex.norm_real, Real.norm_eq_abs, sq_abs]] at hparseval
   have hnat := hparseval.nat_add_neg
   have hzero : T *
-      ‖fourierCoeffOn hT (fun t ↦ ((f t - realFourierPartialSum T f N t : ℝ) : ℂ)) 0‖ ^ 2 = 0 := by
+      ‖AddCircle.fourierCoeffOn hT (fun t ↦
+        ((f t - realFourierPartialSum T f N t : ℝ) : ℂ)) 0‖ ^ 2 =
+        0 := by
     rw [fourierCoeffOn_sub_realFourierPartialSum hT hf_int N 0]; simp
   rw [hzero, add_zero] at hnat
   refine hnat.congr_fun fun n ↦ ?_

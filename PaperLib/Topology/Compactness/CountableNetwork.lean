@@ -87,6 +87,12 @@ Specifically, we prove:
   `TopologicalSpace.exists_nontrivial_compact_countable_network_not_metrizable`,
   `TopologicalSpace.exists_nontrivial_lindelof_t2_not_seqCompact_not_compact`: positive and
   sharpness witnesses.
+
+## References
+
+* Oleksandr Maslyuchenko, Vadym Myronyk, Roman Ivasiuk, *Compact subspaces of the space of
+  separately continuous functions with the cross-uniform topology*, arXiv:2406.05705 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -221,7 +227,7 @@ theorem IsTopologicalNetwork.of_iUnion_subtype {X : Type u} [TopologicalSpace X]
   intro U hUo x hxU
   obtain ⟨i, hxi⟩ := mem_iUnion.mp (hcov.symm ▸ mem_univ x)
   obtain ⟨N, hN, hxN, hNU⟩ := (h𝒩 i).exists_mem_subset
-    (hUo.preimage continuous_subtype_val) (show (⟨x, hxi⟩ : S i) ∈ _ from hxU)
+    (hUo.preimage continuous_subtypeVal) (show (⟨x, hxi⟩ : S i) ∈ _ from hxU)
   exact ⟨Subtype.val '' N, mem_iUnion.mpr ⟨i, ⟨N, hN, rfl⟩⟩, ⟨⟨x, hxi⟩, hxN, rfl⟩,
     image_subset_iff.mpr hNU⟩
 
@@ -308,9 +314,10 @@ theorem exists_countable_isTopologicalNetwork_pi {ι : Type v} [Countable ι] {X
     range fun T : Finset 𝒮 ↦ ⋂ S ∈ T, (S : Set (∀ i, X i))
   refine ⟨ℳ, countable_range _, isTopologicalNetwork_iff.mpr fun W hWo x hxW ↦ ?_⟩
   obtain ⟨F, U, hU, hUW⟩ := isOpen_pi_iff.mp hWo x hxW
-  choose M hM hxM hMU using fun i : F ↦ (h𝒩 i.1).exists_mem_subset (hU i.1 i.2).1 (hU i.1 i.2).2
+  choose M hM hxM hMU using fun i : F ↦ (h𝒩 i.val).exists_mem_subset (hU i.val i.property).1
+      (hU i.val i.property).2
   let cyl : F → 𝒮 := fun i ↦
-    ⟨(fun z : ∀ j, X j ↦ z i.1) ⁻¹' M i, mem_iUnion.mpr ⟨i.1, ⟨M i, hM i, rfl⟩⟩⟩
+    ⟨(fun z : ∀ j, X j ↦ z i.val) ⁻¹' M i, mem_iUnion.mpr ⟨i.val, ⟨M i, hM i, rfl⟩⟩⟩
   classical
   let T : Finset 𝒮 := Finset.univ.image cyl
   refine ⟨⋂ S ∈ T, (S : Set (∀ i, X i)), ⟨T, rfl⟩, ?_, fun z hz ↦ hUW fun i hi ↦ ?_⟩

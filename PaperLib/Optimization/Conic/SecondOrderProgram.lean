@@ -63,6 +63,11 @@ allowing linear equalities and polyhedral linear inequalities to hold with equal
   `Optimization.tightPolySOCPProgram_refinedSlater_and_attainment`,
   `Optimization.rotatedParabolaSOCPProgram`,
   `Optimization.rotatedParabolaSOCPProgram_sharpness`.
+
+## References
+
+* V Varagapriya, *Transition Uncertainties in Constrained Markov Decision Models: A Robust
+  Optimization Approach*, arXiv:2503.12238 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

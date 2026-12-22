@@ -29,6 +29,11 @@ and matches the Dirichlet boundary traces `∂^α (v - K_μ v)(y', t) → 0` (`|
 * `poissonIntegral`, `continuousOn_poissonIntegral_nonneg`, `poissonCorrector`.
 * `contDiffOn_poissonCorrector`, `coordMultiDeriv_poissonCorrector_eq`,
   `poissonCorrector_ode_zero`, `tendsto_coordMultiDeriv_sub_poissonCorrector`.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -424,7 +429,7 @@ private lemma exists_poly_bound_iteratedDeriv_poissonKernelSymbol {d m : ℕ} (h
   obtain ⟨C₀, c₁, hC₀, hc₁, hbound⟩ := norm_iteratedDeriv_poissonKernelSymbol_le hm hc r
   let C_scale : ℝ := max (2 * Real.pi) μ
   have hC_scale : 0 < C_scale := lt_of_lt_of_le hμ (le_max_right _ _)
-  refine ⟨C₀ * C_scale ^ r * μ ^ (-(j.1 : ℤ)), r, by positivity, fun ξ' {t} ht ↦ ?_⟩
+  refine ⟨C₀ * C_scale ^ r * μ ^ (-(j.val : ℤ)), r, by positivity, fun ξ' {t} ht ↦ ?_⟩
   have hρ_le : freqScale ξ' μ ≤ C_scale * (1 + ‖ξ'‖) := by
     have hsq : (freqScale ξ' μ) ^ 2 ≤ (C_scale * (1 + ‖ξ'‖)) ^ 2 := by
       rw [freqScale_sq, norm_smul, Real.norm_of_nonneg (by positivity)]
@@ -439,19 +444,19 @@ private lemma exists_poly_bound_iteratedDeriv_poissonKernelSymbol {d m : ℕ} (h
     refine Real.exp_le_one_iff.2 ?_
     have hnn : 0 ≤ c₁ * t * freqScale ξ' μ := by positivity
     linarith
-  have hpow : (freqScale ξ' μ) ^ ((r : ℤ) - (j.1 : ℤ)) ≤
-      (C_scale * (1 + ‖ξ'‖)) ^ r * μ ^ (-(j.1 : ℤ)) := by
+  have hpow : (freqScale ξ' μ) ^ ((r : ℤ) - (j.val : ℤ)) ≤
+      (C_scale * (1 + ‖ξ'‖)) ^ r * μ ^ (-(j.val : ℤ)) := by
     rw [zpow_sub₀ hρ_pos.ne', zpow_natCast, zpow_natCast, div_eq_mul_inv, zpow_neg, zpow_natCast]
     exact mul_le_mul (pow_le_pow_left₀ hρ_pos.le hρ_le r)
       (inv_anti₀ (pow_pos hμ _) (pow_le_pow_left₀ hμ.le (le_freqScale_of_nonneg ξ' hμ.le) _))
       (by positivity) (by positivity)
   calc ‖iteratedDeriv r (poissonKernelSymbol hm c hc ξ' μ j) t‖
-      ≤ C₀ * (freqScale ξ' μ) ^ ((r : ℤ) - (j.1 : ℤ)) * Real.exp (-c₁ * t * freqScale ξ' μ) :=
+      ≤ C₀ * (freqScale ξ' μ) ^ ((r : ℤ) - (j.val : ℤ)) * Real.exp (-c₁ * t * freqScale ξ' μ) :=
         hbound ξ' hμ j ht
-    _ ≤ C₀ * (freqScale ξ' μ) ^ ((r : ℤ) - (j.1 : ℤ)) * 1 := by gcongr
-    _ = C₀ * (freqScale ξ' μ) ^ ((r : ℤ) - (j.1 : ℤ)) := mul_one _
-    _ ≤ C₀ * ((C_scale * (1 + ‖ξ'‖)) ^ r * μ ^ (-(j.1 : ℤ))) := by gcongr
-    _ = C₀ * C_scale ^ r * μ ^ (-(j.1 : ℤ)) * (1 + ‖ξ'‖) ^ r := by rw [mul_pow]; ring
+    _ ≤ C₀ * (freqScale ξ' μ) ^ ((r : ℤ) - (j.val : ℤ)) * 1 := by gcongr
+    _ = C₀ * (freqScale ξ' μ) ^ ((r : ℤ) - (j.val : ℤ)) := mul_one _
+    _ ≤ C₀ * ((C_scale * (1 + ‖ξ'‖)) ^ r * μ ^ (-(j.val : ℤ))) := by gcongr
+    _ = C₀ * C_scale ^ r * μ ^ (-(j.val : ℤ)) * (1 + ‖ξ'‖) ^ r := by rw [mul_pow]; ring
 
 private lemma integrable_poly_mul_schwartz {d : ℕ} (K : ℕ)
     (g : 𝓢(EuclideanSpace ℝ (Fin d), ℂ)) :
@@ -518,7 +523,7 @@ theorem continuous_iteratedDeriv_poissonKernelSymbol_joint {d m : ℕ} (hm : 1 �
         ∫ θ in (0 : ℝ)..(2 * Real.pi),
           (deriv (circleMap cc R) θ) *
             ((Complex.I * circleMap cc R θ * (freqScale q.1 μ : ℂ)) ^ r *
-              ((freqScale q.1 μ : ℂ) ^ (-(j.1 : ℤ)) *
+              ((freqScale q.1 μ : ℂ) ^ (-(j.val : ℤ)) *
                 Complex.exp (Complex.I * (q.2 : ℂ) * circleMap cc R θ * (freqScale q.1 μ : ℂ)) *
                 ((dualPoly m c (scaledFreqDir q.1 μ)
                   (scaledMuDir q.1 μ) j).eval (circleMap cc R θ) /
@@ -574,8 +579,8 @@ theorem continuous_iteratedDeriv_poissonKernelSymbol_joint {d m : ℕ} (hm : 1 �
     have heval_d : ∀ (q : (EuclideanSpace ℝ (Fin d) × ℝ) × ℝ),
         (dualPoly m c (scaledFreqDir q.1.1 μ) (scaledMuDir q.1.1 μ) j).eval
           (circleMap cc R q.2) =
-        (-Complex.I) ^ j.1 * ∑ s ∈ Finset.range (m - j.1),
-          (plusFactorPoly m c (scaledFreqDir q.1.1 μ) (scaledMuDir q.1.1 μ)).coeff (j.1 + 1 + s) *
+        (-Complex.I) ^ j.val * ∑ s ∈ Finset.range (m - j.val),
+          (plusFactorPoly m c (scaledFreqDir q.1.1 μ) (scaledMuDir q.1.1 μ)).coeff (j.val + 1 + s) *
             (circleMap cc R q.2) ^ s := fun q ↦ by
       rw [dualPoly_def, Polynomial.eval_mul, Polynomial.eval_C,
         show Polynomial.eval (circleMap cc R q.2) _ = Polynomial.evalRingHom (circleMap cc R q.2) _
@@ -619,7 +624,7 @@ theorem continuous_iteratedDeriv_poissonKernelSymbol_joint {d m : ℕ} (hm : 1 �
   have hint_cont : Continuous (fun q : (EuclideanSpace ℝ (Fin d) × ℝ) × ℝ ↦
       deriv (circleMap cc R) q.2 *
         ((Complex.I * circleMap cc R q.2 * (freqScale q.1.1 μ : ℂ)) ^ r *
-          ((freqScale q.1.1 μ : ℂ) ^ (-(j.1 : ℤ)) *
+          ((freqScale q.1.1 μ : ℂ) ^ (-(j.val : ℤ)) *
             Complex.exp (Complex.I * (q.1.2 : ℂ) * circleMap cc R q.2 * (freqScale q.1.1 μ : ℂ)) *
             ((dualPoly m c (scaledFreqDir q.1.1 μ) (scaledMuDir q.1.1 μ) j).eval
               (circleMap cc R q.2) /
@@ -888,12 +893,12 @@ private lemma hasFDerivAt_poissonIntegral {d m : ℕ} (hm : 1 ≤ m)
   have hF'_meas : AEStronglyMeasurable (F' y) volume := by
     have hcont : Continuous (F' y) := by
       refine (continuous_finset_sum_aux _ _ fun i _ ↦ ?_).add ?_
-      · exact (ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin (d + 1))) ℂ
+      · exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin (d + 1))) ℂ
           (EuclideanSpace.proj i.castSucc)).continuous.comp
           ((Real.continuous_fourierChar.comp (continuous_id.inner continuous_const)).smul
             (((continuous_iteratedDeriv_poissonKernelSymbol_joint hm hc hμ j r).comp
               (continuous_id.prodMk continuous_const)).mul (coordMulSchwartz i g).continuous))
-      · exact (ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin (d + 1))) ℂ
+      · exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin (d + 1))) ℂ
           (EuclideanSpace.proj (Fin.last d))).continuous.comp
           ((Real.continuous_fourierChar.comp (continuous_id.inner continuous_const)).smul
             (((continuous_iteratedDeriv_poissonKernelSymbol_joint hm hc hμ j (r + 1)).comp
@@ -964,10 +969,10 @@ private lemma contDiffOn_poissonIntegral {d m : ℕ} (hm : 1 ≤ m)
       fun y hy ↦ (hasFDerivAt_poissonIntegral hm hc hμ j r g hy).fderiv
     refine ContDiffOn.congr ?_ hfderiv_eq
     refine (ContDiffOn.sum fun i _ ↦ ?_).add ?_
-    · exact ((ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin (d + 1))) ℂ
+    · exact ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin (d + 1))) ℂ
         (EuclideanSpace.proj i.castSucc)).contDiff.of_le le_top).comp_contDiffOn
         (ih r (coordMulSchwartz i g))
-    · exact ((ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin (d + 1))) ℂ
+    · exact ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin (d + 1))) ℂ
         (EuclideanSpace.proj (Fin.last d))).contDiff.of_le le_top).comp_contDiffOn
         (ih (r + 1) g)
 
@@ -1081,7 +1086,7 @@ def poissonCorrector {d m : ℕ} (hm : 1 ≤ m) {c : MultiIndex (d + 1) → ℂ}
     (v : 𝓢(EuclideanSpace ℝ (Fin (d + 1)), ℂ)) (y : EuclideanSpace ℝ (Fin (d + 1))) : ℂ :=
   ∑ j : Fin m,
     poissonIntegral hm hc μ j 0
-      (𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.1) v))) y
+      (𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.val) v))) y
 
 theorem poissonCorrector_def {d m : ℕ} (hm : 1 ≤ m) {c : MultiIndex (d + 1) → ℂ}
     (hc : IsStronglyEllipticOn Set.univ m (fun α _ ↦ c α)) (μ : ℝ)
@@ -1091,7 +1096,7 @@ theorem poissonCorrector_def {d m : ℕ} (hm : 1 ≤ m) {c : MultiIndex (d + 1) 
         ∫ ξ' : EuclideanSpace ℝ (Fin d),
           Real.fourierChar (inner ℝ ξ' ((appendCoordCLE d).symm y).1) •
             (poissonKernelSymbol hm c hc ξ' μ j (y (Fin.last d)) *
-              𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.1) v)) ξ')
+              𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.val) v)) ξ')
                 := by
   simp only [poissonCorrector, poissonIntegral, iteratedDeriv_zero, appendCoordCLE_symm_snd]
 
@@ -1124,7 +1129,7 @@ theorem contDiffOn_poissonCorrector {d m : ℕ} (hm : 1 ≤ m) {c : MultiIndex (
     ContDiffOn ℝ k (poissonCorrector hm hc μ v) (halfSpaceOpen d : Set _) := by
   have heq : poissonCorrector hm hc μ v = fun y ↦ ∑ j : Fin m,
       poissonIntegral hm hc μ j 0
-        (𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.1) v))) y := rfl
+        (𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.val) v))) y := rfl
   rw [heq]
   exact ContDiffOn.sum fun j _ ↦ contDiffOn_poissonIntegral hm hc hμ j k 0 _
 
@@ -1141,7 +1146,7 @@ theorem coordMultiDeriv_poissonCorrector_eq {d m : ℕ} (hm : 1 ≤ m)
               (2 * Real.pi * Complex.I) ^ (∑ i : Fin d, α i.castSucc) *
                 ∏ i : Fin d, (ξ' i : ℂ) ^ (α i.castSucc))
             (𝓕 (sliceSchwartz d 0
-              (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.1) v)))) y := by
+              (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.val) v)))) y := by
   have hlin : ∀ (s : Finset (Fin m)) (F : Fin m → EuclideanSpace ℝ (Fin (d + 1)) → ℂ),
       (∀ j ∈ s, ContDiffOn ℝ (MultiIndex.degree α) (F j) (halfSpaceOpen d : Set _)) →
       coordMultiDeriv α (fun z ↦ ∑ j ∈ s, F j z) y = ∑ j ∈ s, coordMultiDeriv α (F j) y := by
@@ -1170,7 +1175,7 @@ theorem coordMultiDeriv_poissonCorrector_eq {d m : ℕ} (hm : 1 ≤ m)
           ((halfSpaceOpen d).isOpen.mem_nhds hy)),
         ih fun k hk ↦ hF k (Finset.mem_insert_of_mem hk), Finset.sum_insert hj]
   rw [show poissonCorrector hm hc μ v = fun z ↦ ∑ j : Fin m, poissonIntegral hm hc μ j 0
-      (𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.1) v))) z from rfl,
+      (𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.val) v))) z from rfl,
     hlin _ _ fun j _ ↦ contDiffOn_poissonIntegral hm hc hμ j _ 0 _]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [coordMultiDeriv_def, coordinateDeriv_poissonIntegral hm hc hμ j _ 0 _ hy, zero_add,
@@ -1214,9 +1219,9 @@ theorem poissonCorrector_ode_zero {d m : ℕ} (hm : 1 ≤ m) {c : MultiIndex (d 
                   (2 * Real.pi * Complex.I) ^ (∑ i : Fin d, α i.castSucc) *
                     ∏ i : Fin d, (ξ' i : ℂ) ^ (α i.castSucc))
                 (𝓕 (sliceSchwartz d 0
-                  (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.1) v)))) y +
+                  (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.val) v)))) y +
           (μ : ℂ) ^ (2 * m) * poissonIntegral hm hc μ j 0
-            (𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.1) v))) y)
+            (𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.val) v))) y)
               := by
     simp_rw [coordMultiDeriv_poissonCorrector_eq hm hc hμ v _ hy]
     rw [poissonCorrector, Finset.mul_sum, Finset.sum_add_distrib]
@@ -1226,7 +1231,7 @@ theorem poissonCorrector_ode_zero {d m : ℕ} (hm : 1 ≤ m) {c : MultiIndex (d 
     · rw [Finset.mul_sum]
   rw [hswap]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
-  let gj := 𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.1) v))
+  let gj := 𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.val) v))
   let Fα : MultiIndex (d + 1) → EuclideanSpace ℝ (Fin d) → ℂ := fun α ξ' ↦
     c α * (Real.fourierChar (inner ℝ ξ' ((appendCoordCLE d).symm y).1) •
       (iteratedDeriv (α (Fin.last d)) (poissonKernelSymbol hm c hc ξ' μ j) (y (Fin.last d)) *
@@ -1325,7 +1330,7 @@ theorem tendsto_coordMultiDeriv_sub_poissonCorrector {d m : ℕ} (hm : 1 ≤ m)
   let W : ℝ → ℂ := fun t ↦ ∑ j : Fin m,
     poissonIntegral hm hc μ j (α (Fin.last d))
       (SchwartzMap.smulLeftCLM ℂ mα
-        (𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.1) v))))
+        (𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.val) v))))
       (appendCoord y' t)
   have hw_tend : Tendsto W (𝓝[>] 0) (𝓝 (coordMultiDeriv α (v : _ → ℂ) (appendCoord y' 0))) := by
     have hcont_sum : ContinuousOn W (Ici (0 : ℝ)) := by
@@ -1350,17 +1355,17 @@ theorem tendsto_coordMultiDeriv_sub_poissonCorrector {d m : ℕ} (hm : 1 ≤ m)
       have hterm0 : ∀ j : Fin m, j ≠ j₀ →
           poissonIntegral hm hc μ j (α (Fin.last d))
             (SchwartzMap.smulLeftCLM ℂ mα
-              (𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.1) v))))
+              (𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.val) v))))
             (appendCoord y' 0) = 0 := fun j hj ↦ by
         simp only [poissonIntegral, appendCoordCLE_symm_snd, appendCoord_last]
-        have hne : α (Fin.last d) ≠ j.1 := fun h ↦ hj (Fin.ext h.symm)
+        have hne : α (Fin.last d) ≠ j.val := fun h ↦ hj (Fin.ext h.symm)
         simp_rw [iteratedDeriv_poissonKernelSymbol_zero hm hc _ hμ hα_last j,
           ite_eq_right_iff.mpr (fun h ↦ absurd h hne), zero_mul, smul_zero, integral_zero]
       rw [Finset.sum_eq_single j₀ (fun j _ hj ↦ hterm0 j hj)
         (fun h ↦ absurd (Finset.mem_univ j₀) h)]
       let α' : MultiIndex d := fun i ↦ α i.castSucc
       let w₀ : 𝓢(EuclideanSpace ℝ (Fin d), ℂ) :=
-        sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j₀.1) v)
+        sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j₀.val) v)
       have hfourier_eq : SchwartzMap.smulLeftCLM ℂ mα (𝓕 w₀) =
           𝓕 (coordMultiDerivSchwartz α' w₀) := by
         ext ξ'
@@ -1420,12 +1425,12 @@ theorem tendsto_coordMultiDeriv_sub_poissonCorrector {d m : ℕ} (hm : 1 ≤ m)
             ContinuousLinearMap.comp_apply, ι.fderiv, hι_single]
           simp [ι, appendCoordCLE_apply]
       rw [coordMultiDerivSchwartz_apply, coordMultiDeriv_def, hslice_deriv]
-      have hw0_eq : (coordMultiDerivSchwartz (Pi.single (Fin.last d) j₀.1) v : _ → ℂ) =
-          TauCeti.coordinateDeriv (multiIndexCoordList (Pi.single (Fin.last d) j₀.1))
+      have hw0_eq : (coordMultiDerivSchwartz (Pi.single (Fin.last d) j₀.val) v : _ → ℂ) =
+          TauCeti.coordinateDeriv (multiIndexCoordList (Pi.single (Fin.last d) j₀.val))
             (v : _ → ℂ) := funext fun x ↦ by rw [coordMultiDerivSchwartz_apply, coordMultiDeriv_def]
       rw [hw0_eq, ← TauCeti.coordinateDeriv_append, coordMultiDeriv_def]
       have hperm : ((multiIndexCoordList α').map Fin.castSucc ++
-          multiIndexCoordList (Pi.single (Fin.last d) j₀.1)).Perm (multiIndexCoordList α) := by
+          multiIndexCoordList (Pi.single (Fin.last d) j₀.val)).Perm (multiIndexCoordList α) := by
         rw [List.perm_iff_count]; intro k
         rw [List.count_append, count_multiIndexCoordList, count_multiIndexCoordList]
         refine Fin.lastCases ?_ (fun i ↦ ?_) k
@@ -1449,7 +1454,7 @@ theorem tendsto_coordMultiDeriv_sub_poissonCorrector {d m : ℕ} (hm : 1 ≤ m)
               (fun ξ' : EuclideanSpace ℝ (Fin d) ↦
                 (2 * Real.pi * Complex.I) ^ (∑ i : Fin d, α i.castSucc) *
                   ∏ i : Fin d, (ξ' i : ℂ) ^ (α i.castSucc))
-              (𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.1) v))))
+              (𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.val) v))))
             (appendCoord y' t) := by
     filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
     have hmem : appendCoord y' t ∈ (halfSpaceOpen d : Set _) := by

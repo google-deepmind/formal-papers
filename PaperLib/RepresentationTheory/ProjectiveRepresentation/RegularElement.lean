@@ -101,7 +101,7 @@ private theorem basis_repr_of_of_ne {g h : G} (hne : g ≠ h) : (basis k G α).r
 theorem eq_of_smul_of_eq {a b : k} {g : G}
     (h : a • (of g : twistedMonoidAlgebra k G α) = b • of g) : a = b := by
   have hrepr := congrArg (fun z ↦ (basis k G α).repr z g) h
-  simpa only [map_smul, Finsupp.coe_smul, Pi.smul_apply, basis_repr_of_self, smul_eq_mul,
+  simpa only [map_smul, FunLike.coe_smul, Pi.smul_apply, basis_repr_of_self, smul_eq_mul,
     mul_one] using hrepr
 
 /-- Two commuting monoid elements `x` and `g` have commuting basis elements `of x` and `of g` in
@@ -399,7 +399,8 @@ theorem TwistedMonoidAlgebra.basis_repr_conj_of_mem_center
   have hcomm : conjMap z = z := by
     change ux.val * z * (ux⁻¹).val = z
     rw [Subalgebra.mem_center_iff.mp hz ux.val, mul_assoc, Units.mul_inv, mul_one]
-  let evalCoord : A →ₗ[k] k := (Finsupp.lapply (x * g * x⁻¹)).comp b.repr.toLinearMap
+  let evalCoord : A →ₗ[k] k :=
+    (FunLike.evalLinearMap k (G →₀ k) (x * g * x⁻¹)).comp b.repr.toLinearMap
   have heval := congrArg (fun y ↦ evalCoord (conjMap y)) (b.linearCombination_repr z)
   rw [Finsupp.linearCombination_apply, map_finsuppSum, map_finsuppSum, hcomm] at heval
   have hinj : Function.Injective (fun h : G ↦ x * h * x⁻¹) := fun h₁ h₂ hh ↦ by
@@ -425,7 +426,7 @@ theorem TwistedMonoidAlgebra.center_basis_repr_conj
     (TwistedMonoidAlgebra.basis k G α).repr (z : twistedMonoidAlgebra k G α) (x * g * x⁻¹) =
       (twistedConjScalar α x g : k) *
         (TwistedMonoidAlgebra.basis k G α).repr (z : twistedMonoidAlgebra k G α) g :=
-  TwistedMonoidAlgebra.basis_repr_conj_of_mem_center z.2 x g
+  TwistedMonoidAlgebra.basis_repr_conj_of_mem_center z.property x g
 
 /-- Well-definedness of `x ↦ e_x * e_g * e_x⁻¹` on left cosets of `C_G(g)` when `g` is
 $\alpha$-regular. -/
@@ -615,16 +616,16 @@ theorem TwistedMonoidAlgebra.basis_repr_twistedClassSum_conj
       twistedConjScalar α x g := by
   classical
   cases nonempty_fintype (G ⧸ Subgroup.centralizer {g})
-  rw [coe_twistedClassSum_def, finsum_eq_sum_of_fintype, ← Finsupp.lapply_apply (R := k),
+  rw [coe_twistedClassSum_def, finsum_eq_sum_of_fintype, ← FunLike.evalLinearMap_apply (R := k),
     map_sum, map_sum]
   let q₀ : G ⧸ Subgroup.centralizer {g} := x
   have hsingle : ∀ q ∈ (Finset.univ : Finset (G ⧸ Subgroup.centralizer {g})),
-      q ≠ q₀ → (Finsupp.lapply (R := k) (x * g * x⁻¹))
+      q ≠ q₀ → (FunLike.evalLinearMap k (G →₀ k) (x * g * x⁻¹))
         ((TwistedMonoidAlgebra.basis k G α).repr (twistedCosetConj k α g hg q)) = 0 := by
     intro q _ hne
     obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective q
     have htarget_ne : y * g * y⁻¹ ≠ x * g * x⁻¹ := fun h ↦ hne (conjCosetTarget_injective g h)
-    rw [Finsupp.lapply_apply, twistedCosetConj_mk, map_smul, Finsupp.coe_smul, Pi.smul_apply,
+    rw [FunLike.evalLinearMap_apply, twistedCosetConj_mk, map_smul, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul, TwistedMonoidAlgebra.basis_repr_of_of_ne htarget_ne, mul_zero]
   rw [Finset.sum_eq_single q₀ hsingle (fun hmem ↦ (hmem (Finset.mem_univ q₀)).elim)]
   simp [q₀]
@@ -643,12 +644,12 @@ theorem TwistedMonoidAlgebra.basis_repr_twistedClassSum_eq_zero_of_not_isConj
       (twistedClassSum k α g hg : twistedMonoidAlgebra k G α) h = 0 := by
   classical
   cases nonempty_fintype (G ⧸ Subgroup.centralizer {g})
-  rw [coe_twistedClassSum_def, finsum_eq_sum_of_fintype, ← Finsupp.lapply_apply (R := k),
+  rw [coe_twistedClassSum_def, finsum_eq_sum_of_fintype, ← FunLike.evalLinearMap_apply (R := k),
     map_sum, map_sum]
   refine Finset.sum_eq_zero fun q _ ↦ ?_
   obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
   have hne : x * g * x⁻¹ ≠ h := fun heq ↦ hnc (isConj_iff.mpr ⟨x, heq⟩)
-  rw [Finsupp.lapply_apply, twistedCosetConj_mk, map_smul, Finsupp.coe_smul, Pi.smul_apply,
+  rw [FunLike.evalLinearMap_apply, twistedCosetConj_mk, map_smul, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul, TwistedMonoidAlgebra.basis_repr_of_of_ne hne, mul_zero]
 
 end ClassSum
@@ -657,15 +658,16 @@ namespace TwistedMonoidAlgebra
 
 private noncomputable def regularClassRep {k G : Type*} [CommSemiring k] [Group G]
     (α : G → G → kˣ) (i : {q : ConjClasses G // IsAlphaRegularClass α q}) : G :=
-  (ConjClasses.exists_rep i.1).choose
+  (ConjClasses.exists_rep i.val).choose
 
 private theorem mk_regularClassRep {k G : Type*} [CommSemiring k] [Group G]
     (α : G → G → kˣ) (i : {q : ConjClasses G // IsAlphaRegularClass α q}) :
-    ConjClasses.mk (regularClassRep α i) = i.1 := (ConjClasses.exists_rep i.1).choose_spec
+    ConjClasses.mk (regularClassRep α i) = i.val := (ConjClasses.exists_rep i.val).choose_spec
 
 private theorem isAlphaRegular_regularClassRep {k G : Type*} [CommSemiring k] [Group G]
     (α : G → G → kˣ) (i : {q : ConjClasses G // IsAlphaRegularClass α q}) :
-    IsAlphaRegular α (regularClassRep α i) := i.2 (regularClassRep α i) (mk_regularClassRep α i)
+    IsAlphaRegular α (regularClassRep α i) :=
+      i.property (regularClassRep α i) (mk_regularClassRep α i)
 
 private noncomputable def centerBasisVec (k G : Type*) [CommSemiring k] [Group G] [Finite G]
     (α : G → G → kˣ) [IsFactorSet α] (i : {q : ConjClasses G // IsAlphaRegularClass α q}) :
@@ -695,14 +697,14 @@ noncomputable def centerBasis (k G : Type*) [CommRing k] [IsDomain k] [Group G] 
   let toCoord : Z →ₗ[k] (Idx →₀ k) :=
     (Finsupp.linearEquivFunOnFinite k k Idx).symm.toLinearMap.comp
       (LinearMap.pi fun i : Idx ↦
-        (Finsupp.lapply (regularClassRep α i)).comp
+        (FunLike.evalLinearMap k (G →₀ k) (regularClassRep α i)).comp
           ((basis k G α).repr.toLinearMap.comp (Subalgebra.val Z).toLinearMap))
   let fromCoord : (Idx →₀ k) →ₗ[k] Z := Finsupp.linearCombination k (centerBasisVec k G α)
   have hleft : toCoord.comp fromCoord = LinearMap.id := by
     refine Finsupp.lhom_ext fun j r ↦ Finsupp.ext fun i ↦ ?_
     simp only [LinearMap.comp_apply, LinearMap.id_apply, fromCoord,
       Finsupp.linearCombination_single, map_smul, toCoord, LinearEquiv.coe_toLinearMap,
-      Finsupp.linearEquivFunOnFinite_symm_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+      Finsupp.linearEquivFunOnFinite_symm_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     change r * (Finsupp.equivFunOnFinite.symm fun m ↦
       (basis k G α).repr (centerBasisVec k G α j : twistedMonoidAlgebra k G α)
         (regularClassRep α m)) i = Finsupp.single j r i
@@ -726,15 +728,16 @@ noncomputable def centerBasis (k G : Type*) [CommRing k] [IsDomain k] [Group G] 
         congrArg (fun f : Idx →₀ k ↦ f i₀) (LinearMap.congr_fun hleft (toCoord z))
     rw [← hx, center_basis_repr_conj (fromCoord (toCoord z)) x (regularClassRep α i₀),
       center_basis_repr_conj z x (regularClassRep α i₀), hcoord]
-  · rw [basis_repr_eq_zero_of_mem_center_of_not_isAlphaRegular (fromCoord (toCoord z)).2 hreg,
-      basis_repr_eq_zero_of_mem_center_of_not_isAlphaRegular z.2 hreg]
+  · rw [basis_repr_eq_zero_of_mem_center_of_not_isAlphaRegular (fromCoord
+      (toCoord z)).property hreg,
+      basis_repr_eq_zero_of_mem_center_of_not_isAlphaRegular z.property hreg]
 
 /-- Evaluating `centerBasis k G α` at an $\alpha$-regular conjugacy class returns the central
 twisted class sum of a representative of that class. -/
 theorem exists_twistedClassSum_eq_centerBasis (k G : Type*) [CommRing k] [IsDomain k] [Group G]
     [Finite G] (α : G → G → kˣ) [IsFactorSet α]
     (i : {q : ConjClasses G // IsAlphaRegularClass α q}) :
-    ∃ g : G, ∃ hg : IsAlphaRegular α g, ConjClasses.mk g = i.1 ∧
+    ∃ g : G, ∃ hg : IsAlphaRegular α g, ConjClasses.mk g = i.val ∧
       centerBasis k G α i = twistedClassSum k α g hg := by
   refine ⟨regularClassRep α i, isAlphaRegular_regularClassRep α i, mk_regularClassRep α i, ?_⟩
   classical

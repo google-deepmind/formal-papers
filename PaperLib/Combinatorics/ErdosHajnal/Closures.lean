@@ -32,6 +32,11 @@ criterion, tree primality, and escaping path and spider tree families.
   `SimpleGraph.spiderGraph`, `SimpleGraph.isTree_spiderGraph`,
   `SimpleGraph.isPrimeGraph_spiderGraph`, `SimpleGraph.not_inHClosure_pathGraph`,
   `SimpleGraph.not_inHClosure_spiderGraph_one_two`.
+
+## References
+
+* Zhiwei Guo, Haixing Zhao, Hong-Jian Lai, Yaping Mao, *On the regular k-independence number of
+  graphs*, arXiv:1505.04867 (2015) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -49,47 +54,47 @@ variable {W₁ W₂ : Type*}
 def substGraph (H₁ : SimpleGraph W₁) (H₂ : SimpleGraph W₂) (v₀ : W₁) :
     SimpleGraph ({v : W₁ // v ≠ v₀} ⊕ W₂) where
   Adj
-    | .inl u, .inl w => H₁.Adj u.1 w.1 | .inr x, .inr y => H₂.Adj x y
-    | .inl u, .inr _ => H₁.Adj u.1 v₀ | .inr _, .inl u => H₁.Adj v₀ u.1
+    | .inl u, .inl w => H₁.Adj u.val w.val | .inr x, .inr y => H₂.Adj x y
+    | .inl u, .inr _ => H₁.Adj u.val v₀ | .inr _, .inl u => H₁.Adj v₀ u.val
   symm.symm
     | .inl _, .inl _ => H₁.adj_symm | .inr _, .inr _ => H₂.adj_symm
     | .inl _, .inr _ => H₁.adj_symm | .inr _, .inl _ => H₁.adj_symm
-  loopless.irrefl | .inl u => H₁.loopless.irrefl u.1 | .inr x => H₂.loopless.irrefl x
+  loopless.irrefl | .inl u => H₁.loopless.irrefl u.val | .inr x => H₂.loopless.irrefl x
 
 lemma substGraph_def (H₁ : SimpleGraph W₁) (H₂ : SimpleGraph W₂) (v₀ : W₁) :
     (H₁.substGraph H₂ v₀).Adj = fun a b ↦ match a, b with
-      | .inl u, .inl w => H₁.Adj u.1 w.1 | .inr x, .inr y => H₂.Adj x y
-      | .inl u, .inr _ => H₁.Adj u.1 v₀ | .inr _, .inl u => H₁.Adj v₀ u.1 := rfl
+      | .inl u, .inl w => H₁.Adj u.val w.val | .inr x, .inr y => H₂.Adj x y
+      | .inl u, .inr _ => H₁.Adj u.val v₀ | .inr _, .inl u => H₁.Adj v₀ u.val := rfl
 
 section
 variable {H₁ : SimpleGraph W₁} {H₂ : SimpleGraph W₂} {v₀ : W₁}
 @[simp, grind =] lemma substGraph_adj_inl_inl {u w : {v : W₁ // v ≠ v₀}} :
-    (H₁.substGraph H₂ v₀).Adj (.inl u) (.inl w) ↔ H₁.Adj u.1 w.1 := .rfl
+    (H₁.substGraph H₂ v₀).Adj (.inl u) (.inl w) ↔ H₁.Adj u.val w.val := .rfl
 
 @[simp, grind =] lemma substGraph_adj_inr_inr {x y : W₂} :
     (H₁.substGraph H₂ v₀).Adj (.inr x) (.inr y) ↔ H₂.Adj x y := .rfl
 
 @[simp, grind =] lemma substGraph_adj_inl_inr {u : {v : W₁ // v ≠ v₀}} {x : W₂} :
-    (H₁.substGraph H₂ v₀).Adj (.inl u) (.inr x) ↔ H₁.Adj u.1 v₀ := .rfl
+    (H₁.substGraph H₂ v₀).Adj (.inl u) (.inr x) ↔ H₁.Adj u.val v₀ := .rfl
 
 @[simp, grind =] lemma substGraph_adj_inr_inl {x : W₂} {u : {v : W₁ // v ≠ v₀}} :
-    (H₁.substGraph H₂ v₀).Adj (.inr x) (.inl u) ↔ H₁.Adj v₀ u.1 := .rfl
+    (H₁.substGraph H₂ v₀).Adj (.inr x) (.inl u) ↔ H₁.Adj v₀ u.val := .rfl
 end
 
 instance instDecidableRelSubstGraphAdj (H₁ : SimpleGraph W₁) (H₂ : SimpleGraph W₂) (v₀ : W₁)
     [DecidableRel H₁.Adj] [DecidableRel H₂.Adj] : DecidableRel (H₁.substGraph H₂ v₀).Adj
-  | .inl u, .inl w => ‹DecidableRel H₁.Adj› u.1 w.1
+  | .inl u, .inl w => ‹DecidableRel H₁.Adj› u.val w.val
   | .inr x, .inr y => ‹DecidableRel H₂.Adj› x y
-  | .inl u, .inr _ => ‹DecidableRel H₁.Adj› u.1 v₀
-  | .inr _, .inl u => ‹DecidableRel H₁.Adj› v₀ u.1
+  | .inl u, .inr _ => ‹DecidableRel H₁.Adj› u.val v₀
+  | .inr _, .inl u => ‹DecidableRel H₁.Adj› v₀ u.val
 
 /-- Complementation commutes with vertex substitution. -/
 @[simp, grind =] lemma compl_substGraph (H₁ : SimpleGraph W₁) (H₂ : SimpleGraph W₂) (v₀ : W₁) :
     (H₁.substGraph H₂ v₀)ᶜ = H₁ᶜ.substGraph H₂ᶜ v₀ := by
   ext (u | x) (w | y)
   · simp [compl_adj, Subtype.ext_iff]
-  · simp [compl_adj, u.2]
-  · simp [compl_adj, w.2.symm]
+  · simp [compl_adj, u.property]
+  · simp [compl_adj, w.property.symm]
   · simp [compl_adj]
 
 /-- Vertex count of a finite substitution: $|V(H_1[v_0 \leftarrow H_2])| = |W_1| - 1 + |W_2|$. -/
@@ -118,11 +123,11 @@ theorem not_isPrimeGraph_substGraph [Nontrivial W₁] [Nontrivial W₂]
 /-- Substituting `H₂` into a 1-vertex graph `H₁` yields a graph isomorphic to `H₂`. -/
 def substGraphIsoRightOfSubsingleton [Subsingleton W₁]
     (H₁ : SimpleGraph W₁) (H₂ : SimpleGraph W₂) (v₀ : W₁) : H₁.substGraph H₂ v₀ ≃g H₂ :=
-  ⟨⟨fun | .inl u => (u.2 (Subsingleton.elim _ _)).elim | .inr x => x, .inr,
-    fun | .inl u => (u.2 (Subsingleton.elim _ _)).elim | .inr _ => rfl, fun _ ↦ rfl⟩,
+  ⟨⟨fun | .inl u => (u.property (Subsingleton.elim _ _)).elim | .inr x => x, .inr,
+    fun | .inl u => (u.property (Subsingleton.elim _ _)).elim | .inr _ => rfl, fun _ ↦ rfl⟩,
     fun {a b} ↦ match a, b with
-      | .inl u, _ => (u.2 (Subsingleton.elim _ _)).elim
-      | .inr _, .inl w => (w.2 (Subsingleton.elim _ _)).elim | .inr _, .inr _ => .rfl⟩
+      | .inl u, _ => (u.property (Subsingleton.elim _ _)).elim
+      | .inr _, .inl w => (w.property (Subsingleton.elim _ _)).elim | .inr _, .inr _ => .rfl⟩
 
 @[simp] lemma substGraphIsoRightOfSubsingleton_apply_inr [Subsingleton W₁]
     (H₁ : SimpleGraph W₁) (H₂ : SimpleGraph W₂) (v₀ : W₁) (x : W₂) :
@@ -137,15 +142,15 @@ noncomputable def substGraphIsoLeftOfSubsingleton [Subsingleton W₂]
     (H₁ : SimpleGraph W₁) (H₂ : SimpleGraph W₂) (v₀ : W₁) (w₀ : W₂) :
     H₁.substGraph H₂ v₀ ≃g H₁ := by
   classical
-  exact ⟨⟨fun | .inl u => u.1 | .inr _ => v₀,
+  exact ⟨⟨fun | .inl u => u.val | .inr _ => v₀,
     fun v ↦ if hv : v = v₀ then .inr w₀ else .inl ⟨v, hv⟩,
-    fun | .inl u => by simp [u.2] | .inr x => by simp [Subsingleton.elim w₀ x],
+    fun | .inl u => by simp [u.property] | .inr x => by simp [Subsingleton.elim w₀ x],
     fun v ↦ by by_cases hv : v = v₀ <;> simp [hv]⟩, fun {a b} ↦ by
     rcases a with _ | x <;> rcases b with _ | y <;> first | rfl | simp [Subsingleton.elim x y]⟩
 
 @[simp] lemma substGraphIsoLeftOfSubsingleton_apply_inl [Subsingleton W₂]
     (H₁ : SimpleGraph W₁) (H₂ : SimpleGraph W₂) (v₀ : W₁) (w₀ : W₂) (u : {v : W₁ // v ≠ v₀}) :
-    substGraphIsoLeftOfSubsingleton H₁ H₂ v₀ w₀ (.inl u) = u.1 := rfl
+    substGraphIsoLeftOfSubsingleton H₁ H₂ v₀ w₀ (.inl u) = u.val := rfl
 
 @[simp] lemma substGraphIsoLeftOfSubsingleton_apply_inr [Subsingleton W₂]
     (H₁ : SimpleGraph W₁) (H₂ : SimpleGraph W₂) (v₀ : W₁) (w₀ : W₂) (x : W₂) :
@@ -226,27 +231,27 @@ variable {V W W₁ W₂ : Type*}
 def substFiber (G : SimpleGraph V) (H₁ : SimpleGraph W₁) (v₀ : W₁)
     (ψ : H₁.induce {v : W₁ | v ≠ v₀} ↪g G) : Set V :=
   {x : V | (∀ u : {v : W₁ // v ≠ v₀}, x ≠ ψ u) ∧
-    ∀ u : {v : W₁ // v ≠ v₀}, G.Adj (ψ u) x ↔ H₁.Adj u.1 v₀}
+    ∀ u : {v : W₁ // v ≠ v₀}, G.Adj (ψ u) x ↔ H₁.Adj u.val v₀}
 
 lemma substFiber_def (G : SimpleGraph V) (H₁ : SimpleGraph W₁) (v₀ : W₁)
     (ψ : H₁.induce {v : W₁ | v ≠ v₀} ↪g G) :
     substFiber G H₁ v₀ ψ = {x : V | (∀ u : {v : W₁ // v ≠ v₀}, x ≠ ψ u) ∧
-      ∀ u : {v : W₁ // v ≠ v₀}, G.Adj (ψ u) x ↔ H₁.Adj u.1 v₀} := rfl
+      ∀ u : {v : W₁ // v ≠ v₀}, G.Adj (ψ u) x ↔ H₁.Adj u.val v₀} := rfl
 
 @[simp, grind =] lemma mem_substFiber {G : SimpleGraph V} {H₁ : SimpleGraph W₁} {v₀ : W₁}
     {ψ : H₁.induce {v : W₁ | v ≠ v₀} ↪g G} {x : V} :
     x ∈ substFiber G H₁ v₀ ψ ↔ (∀ u : {v : W₁ // v ≠ v₀}, x ≠ ψ u) ∧
-      ∀ u : {v : W₁ // v ≠ v₀}, G.Adj (ψ u) x ↔ H₁.Adj u.1 v₀ := .rfl
+      ∀ u : {v : W₁ // v ≠ v₀}, G.Adj (ψ u) x ↔ H₁.Adj u.val v₀ := .rfl
 
 /-- Fiber decomposition bijection: $(H_1 \hookrightarrow G) \simeq \Sigma_\psi X_\psi$. -/
 noncomputable def embeddingEquivSigmaSubstFiber
     (G : SimpleGraph V) (H₁ : SimpleGraph W₁) (v₀ : W₁) :
     (H₁ ↪g G) ≃ Σ ψ : H₁.induce {v : W₁ | v ≠ v₀} ↪g G, substFiber G H₁ v₀ ψ := by
   classical
-  have hsig : ∀ {a b : Σ ψ, substFiber G H₁ v₀ ψ}, a.1 = b.1 → a.2.1 = b.2.1 → a = b := by
+  have hsig : ∀ {a b : Σ ψ, substFiber G H₁ v₀ ψ}, a.1 = b.1 → a.2.val = b.2.val → a = b := by
     rintro ⟨_, _, _⟩ ⟨_, _, _⟩ rfl rfl; rfl
   exact ⟨fun f ↦ ⟨f.comp (Embedding.induce {v : W₁ | v ≠ v₀}),
-      ⟨f v₀, fun u h ↦ u.2 (f.injective h.symm), fun u ↦ f.map_rel_iff'⟩⟩,
+      ⟨f v₀, fun u h ↦ u.property (f.injective h.symm), fun u ↦ f.map_rel_iff'⟩⟩,
     fun ⟨ψ, ⟨x, hx_ne, hx_adj⟩⟩ ↦ ⟨⟨fun v ↦ if hv : v = v₀ then x else ψ ⟨v, hv⟩, fun a b hab ↦ by
       by_cases ha : a = v₀ <;> by_cases hb : b = v₀
       · exact ha.trans hb.symm
@@ -260,7 +265,7 @@ noncomputable def embeddingEquivSigmaSubstFiber
         · subst hb; simpa [ha] using hx_adj ⟨a, ha⟩
         · simp [ha, hb]⟩,
     fun f ↦ by ext v; by_cases hv : v = v₀ <;> simp [hv],
-    fun ⟨ψ, ⟨x, _, _⟩⟩ ↦ hsig (by ext u; have hu : u.1 ≠ v₀ := u.2; simp [hu]) (by simp)⟩
+    fun ⟨ψ, ⟨x, _, _⟩⟩ ↦ hsig (by ext u; have hu : u.val ≠ v₀ := u.property; simp [hu]) (by simp)⟩
 
 @[simp] lemma embeddingEquivSigmaSubstFiber_apply_fst (G : SimpleGraph V) (H₁ : SimpleGraph W₁)
     (v₀ : W₁) (f : H₁ ↪g G) :
@@ -268,14 +273,14 @@ noncomputable def embeddingEquivSigmaSubstFiber
   rfl
 
 @[simp] lemma embeddingEquivSigmaSubstFiber_apply_snd_val (G : SimpleGraph V) (H₁ : SimpleGraph W₁)
-    (v₀ : W₁) (f : H₁ ↪g G) : (embeddingEquivSigmaSubstFiber G H₁ v₀ f).2.1 = f v₀ := rfl
+    (v₀ : W₁) (f : H₁ ↪g G) : (embeddingEquivSigmaSubstFiber G H₁ v₀ f).2.val = f v₀ := rfl
 
 @[simp] lemma embeddingEquivSigmaSubstFiber_symm_apply_self (G : SimpleGraph V)
     (H₁ : SimpleGraph W₁) (v₀ : W₁)
     (p : Σ ψ : H₁.induce {v : W₁ | v ≠ v₀} ↪g G, substFiber G H₁ v₀ ψ) :
-    (embeddingEquivSigmaSubstFiber G H₁ v₀).symm p v₀ = p.2.1 := by
+    (embeddingEquivSigmaSubstFiber G H₁ v₀).symm p v₀ = p.2.val := by
   have h := (embeddingEquivSigmaSubstFiber G H₁ v₀).apply_symm_apply p
-  exact (congrArg (fun q ↦ q.2.1) h : _)
+  exact (congrArg (fun q ↦ q.2.val) h : _)
 
 @[simp] lemma embeddingEquivSigmaSubstFiber_symm_apply_of_ne (G : SimpleGraph V)
     (H₁ : SimpleGraph W₁) (v₀ : W₁)
@@ -295,15 +300,15 @@ def substEmbeddingEquivSigma (G : SimpleGraph V) (H₁ : SimpleGraph W₁) (H₂
         fun u ↦ F.map_rel_iff' (a := .inl u) (b := .inr x)⟩,
       fun _ _ h ↦ Sum.inr_injective (F.injective (congrArg Subtype.val h))⟩,
       fun {x y} ↦ F.map_rel_iff' (a := .inr x) (b := .inr y)⟩⟩
-  invFun p := ⟨⟨fun | .inl u => p.1 u | .inr x => (p.2 x).1,
+  invFun p := ⟨⟨fun | .inl u => p.1 u | .inr x => (p.2 x).val,
     fun | .inl _, .inl _, h => congrArg Sum.inl (p.1.injective h)
-        | .inl u, .inr y, h => ((p.2 y).2.1 u h.symm).elim
-        | .inr x, .inl w, h => ((p.2 x).2.1 w h).elim
+        | .inl u, .inr y, h => ((p.2 y).property.1 u h.symm).elim
+        | .inr x, .inl w, h => ((p.2 x).property.1 w h).elim
         | .inr _, .inr _, h => congrArg Sum.inr (p.2.injective (Subtype.ext h))⟩,
     fun {a b} ↦ match a, b with
-      | .inl _, .inl _ => p.1.map_rel_iff' | .inl u, .inr y => (p.2 y).2.2 u
+      | .inl _, .inl _ => p.1.map_rel_iff' | .inl u, .inr y => (p.2 y).property.2 u
       | .inr x, .inl w => by
-        rw [G.adj_comm, substGraph_adj_inr_inl, H₁.adj_comm]; exact (p.2 x).2.2 w
+        rw [G.adj_comm, substGraph_adj_inr_inl, H₁.adj_comm]; exact (p.2 x).property.2 w
       | .inr _, .inr _ => p.2.map_rel_iff'⟩
   left_inv F := by ext (u | x) <;> rfl
   right_inv := fun ⟨_, _⟩ ↦ Sigma.ext (by ext u; rfl) (heq_of_eq (by ext x; rfl))
@@ -314,7 +319,7 @@ def substEmbeddingEquivSigma (G : SimpleGraph V) (H₁ : SimpleGraph W₁) (H₂
 
 @[simp] lemma substEmbeddingEquivSigma_apply_snd_val (G : SimpleGraph V) (H₁ : SimpleGraph W₁)
     (H₂ : SimpleGraph W₂) (v₀ : W₁) (F : H₁.substGraph H₂ v₀ ↪g G) (x : W₂) :
-    ((substEmbeddingEquivSigma G H₁ H₂ v₀ F).2 x).1 = F (.inr x) := rfl
+    ((substEmbeddingEquivSigma G H₁ H₂ v₀ F).2 x).val = F (.inr x) := rfl
 
 @[simp] lemma substEmbeddingEquivSigma_symm_apply_inl (G : SimpleGraph V) (H₁ : SimpleGraph W₁)
     (H₂ : SimpleGraph W₂) (v₀ : W₁)
@@ -326,7 +331,7 @@ def substEmbeddingEquivSigma (G : SimpleGraph V) (H₁ : SimpleGraph W₁) (H₂
     (H₂ : SimpleGraph W₂) (v₀ : W₁)
     (p : Σ ψ : H₁.induce {v : W₁ | v ≠ v₀} ↪g G, H₂ ↪g G.induce (substFiber G H₁ v₀ ψ))
     (x : W₂) :
-    (substEmbeddingEquivSigma G H₁ H₂ v₀).symm p (.inr x) = (p.2 x).1 := rfl
+    (substEmbeddingEquivSigma G H₁ H₂ v₀).symm p (.inr x) = (p.2 x).val := rfl
 
 /-- Exact extension-fiber identity: $\mathrm{ind}_{H_1}(G) = \sum_\psi |X_\psi|$. -/
 theorem indCopyCount_eq_sum_substFiber [Finite V]
@@ -380,15 +385,16 @@ private lemma ViralAt.on_induce {H : SimpleGraph W} {d : ℝ} (hv : ViralAt H d)
   obtain ⟨S', hres', hcard'⟩ := hv X.card ((G.induce (X : Set (Fin n))).comap e)
     (Finset.card_pos.mpr hX) ε hε0 hε1
     (by rwa [indCopyCount_congr_left (Iso.comap e (G.induce (X : Set (Fin n)))) H])
-  let emb : Fin X.card ↪ Fin n := ⟨fun i ↦ (e i).1, Subtype.val_injective.comp e.injective⟩
+  let emb : Fin X.card ↪ Fin n := ⟨fun i ↦ (e i).val, Subtype.val_injective.comp e.injective⟩
   let eS : ((G.induce (X : Set (Fin n))).comap e).induce (S' : Set (Fin X.card)) ≃g
       G.induce ((S'.map emb : Finset (Fin n)) : Set (Fin n)) :=
-    ⟨⟨fun i ↦ ⟨emb i.1, Finset.mem_map_of_mem emb i.2⟩, fun v ↦
-      have hvX : v.1 ∈ X := by obtain ⟨i, _, hi⟩ := Finset.mem_map.mp v.2; exact hi ▸ (e i).2
-      ⟨e.symm ⟨v.1, hvX⟩, by
-        obtain ⟨i, hiS', hi⟩ := Finset.mem_map.mp v.2
-        simpa [show (⟨v.1, hvX⟩ : ↥(X : Set (Fin n))) = e i from Subtype.ext hi.symm] using hiS'⟩,
-      fun i ↦ Subtype.ext (e.symm_apply_apply i.1), fun v ↦ Subtype.ext (by simp [emb])⟩,
+    ⟨⟨fun i ↦ ⟨emb i.val, Finset.mem_map_of_mem emb i.property⟩, fun v ↦
+      have hvX : v.val ∈ X := by
+        obtain ⟨i, _, hi⟩ := Finset.mem_map.mp v.property; exact hi ▸ (e i).property
+      ⟨e.symm ⟨v.val, hvX⟩, by
+        obtain ⟨i, hiS', hi⟩ := Finset.mem_map.mp v.property
+        simpa [show (⟨v.val, hvX⟩ : ↥(X : Set (Fin n))) = e i from Subtype.ext hi.symm] using hiS'⟩,
+      fun i ↦ Subtype.ext (e.symm_apply_apply i.val), fun v ↦ Subtype.ext (by simp [emb])⟩,
       fun {_ _} ↦ .rfl⟩
   exact ⟨S'.map emb, eS.isEpsRestricted_iff.mp hres', by simpa using hcard'⟩
 
@@ -534,7 +540,7 @@ theorem HasErdosHajnalGraph.substGraph [Finite W₁] [Finite W₂]
     HasErdosHajnalGraph (H₁.substGraph H₂ v₀) := by
   have : Nonempty W₁ := ⟨v₀⟩
   rcases isEmpty_or_nonempty W₂ with _ | _
-  · refine h₁.of_isIndContained ⟨⟨⟨fun | .inl u => u.1 | .inr x => isEmptyElim x, ?_⟩, ?_⟩⟩
+  · refine h₁.of_isIndContained ⟨⟨⟨fun | .inl u => u.val | .inr x => isEmptyElim x, ?_⟩, ?_⟩⟩
     · rintro (u | x) (v | y) h <;>
         first | exact congrArg Sum.inl (Subtype.ext h) | exact isEmptyElim x | exact isEmptyElim y
     · rintro (u | x) (v | y) <;> first | exact .rfl | exact isEmptyElim x | exact isEmptyElim y
@@ -571,9 +577,10 @@ theorem isViral_of_isolated_vertex [Finite W] {H : SimpleGraph W} {v₀ : W}
     (hiso : ∀ u : W, ¬ H.Adj v₀ u) (hsub : IsViral (H.induce {v : W | v ≠ v₀})) : IsViral H := by
   classical
   let e : H ≃g (⊥ : SimpleGraph Unit) ⊕g H.induce {v : W | v ≠ v₀} :=
-    ⟨⟨fun v ↦ if hv : v = v₀ then .inl () else .inr ⟨v, hv⟩, fun | .inl _ => v₀ | .inr u => u.1,
+    ⟨⟨fun v ↦ if hv : v = v₀ then .inl () else .inr ⟨v, hv⟩, fun | .inl _ => v₀ | .inr u => u.val,
       fun v ↦ by by_cases hv : v = v₀ <;> simp [hv],
-      fun | .inl () => by simp | .inr u => by have h : u.1 ≠ v₀ := u.2; simp [h]⟩, fun {a b} ↦ by
+      fun | .inl () => by simp
+          | .inr u => by have h : u.val ≠ v₀ := u.property; simp [h]⟩, fun {a b} ↦ by
       by_cases ha : a = v₀ <;> by_cases hb : b = v₀
       · subst ha hb; simp
       · subst ha; simp [hb, hiso b]
@@ -586,7 +593,7 @@ theorem isViral_of_universal_vertex [Finite W] {H : SimpleGraph W} {v₀ : W}
     (huniv : ∀ u : W, u ≠ v₀ → H.Adj v₀ u)
     (hsub : IsViral (H.induce {v : W | v ≠ v₀})) : IsViral H :=
   (isViral_compl_iff H).mp <| isViral_of_isolated_vertex (v₀ := v₀)
-    (fun u hadj ↦ hadj.2 (huniv u hadj.1.symm)) (by rwa [← compl_induce, isViral_compl_iff])
+    (fun u hadj ↦ hadj.2 (huniv u hadj.1.symm)) (by rwa [induce_compl, isViral_compl_iff])
 
 private lemma isCograph_nonempty_rec {P : ∀ {V : Type u}, SimpleGraph V → Prop}
     (huniq : ∀ {V : Type u} [Unique V] (G : SimpleGraph V), P G)
@@ -703,8 +710,8 @@ lemma InHClosure.mono
 
 private def isoInduceNe {W₁ W₂ : Type*} {H₁ : SimpleGraph W₁} {H₂ : SimpleGraph W₂}
     (e : H₁ ≃g H₂) (v₀ : W₁) : H₁.induce {v : W₁ | v ≠ v₀} ≃g H₂.induce {w : W₂ | w ≠ e v₀} :=
-  ⟨⟨fun u ↦ ⟨e u.1, fun h ↦ u.2 (e.injective h)⟩,
-    fun w ↦ ⟨e.symm w.1, fun h ↦ w.2 (by simpa [h] using (e.apply_symm_apply w.1).symm)⟩,
+  ⟨⟨fun u ↦ ⟨e u.val, fun h ↦ u.property (e.injective h)⟩,
+    fun w ↦ ⟨e.symm w.val, fun h ↦ w.property (by simpa [h] using (e.apply_symm_apply w.val).symm)⟩,
     fun _ ↦ Subtype.ext (e.symm_apply_apply _), fun _ ↦ Subtype.ext (e.apply_symm_apply _)⟩,
     fun {_ _} ↦ e.map_adj_iff⟩
 
@@ -869,12 +876,12 @@ theorem IsTree.isPrimeGraph_iff_no_twin_leaves {T : SimpleGraph V} (hT : T.IsTre
     let mkPath2 : ∀ {a b c : V}, T.Adj a b → T.Adj b c → a ≠ c → T.Path a c :=
       fun hab hbc hac ↦ ⟨.cons hab (.cons hbc .nil), by simp [Walk.isPath_def, hab.ne, hac, hbc.ne]⟩
     have hM_indep : ∀ w₁ ∈ M, ∀ w₂ ∈ M, ¬ T.Adj w₁ w₂ := fun w₁ hw₁ w₂ hw₂ hadj ↦ by
-      have heq := congrArg (fun q : T.Path u w₂ ↦ q.1.length)
+      have heq := congrArg (fun q : T.Path u w₂ ↦ q.val.length)
         ((hT.isAcyclic.subsingleton_path u w₂).elim (Path.singleton (hu_all w₂ hw₂))
           (mkPath2 (hu_all w₁ hw₁) hadj (fun h ↦ hdsnd (h ▸ hw₂))))
       simp [mkPath2] at heq
     have hno_other : ∀ v : V, v ∉ M → v ≠ u → ∀ w ∈ M, ¬ T.Adj v w := fun v hvM hvu w hw hadj ↦
-      hxy (congrArg (fun q : T.Path u v ↦ q.1.snd)
+      hxy (congrArg (fun q : T.Path u v ↦ q.val.snd)
         ((hT.isAcyclic.subsingleton_path u v).elim
           (mkPath2 (hu_all x hxM) ((hM hvM hw hxM).mp hadj).symm hvu.symm)
           (mkPath2 (hu_all y hyM) ((hM hvM hw hyM).mp hadj).symm hvu.symm)))
@@ -895,7 +902,7 @@ theorem not_isPrimeGraph_pathGraph_three : ¬ (pathGraph 3).IsPrimeGraph :=
 lemma ncard_neighborSet_pathGraph_le_two (k : ℕ) (v : Fin k) :
     ((pathGraph k).neighborSet v).ncard ≤ 2 := by
   have hsub : (pathGraph k).neighborSet v ⊆
-      ({⟨v.1 - 1, by omega⟩, ⟨min (v.1 + 1) (k - 1), by omega⟩} : Set (Fin k)) := fun u hu ↦ by
+      ({⟨v.val - 1, by omega⟩, ⟨min (v.val + 1) (k - 1), by omega⟩} : Set (Fin k)) := fun u hu ↦ by
     rw [mem_neighborSet, pathGraph_adj] at hu
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Fin.ext_iff]; omega
   exact (Set.ncard_le_ncard hsub (Set.toFinite _)).trans ((Set.ncard_insert_le _ _).trans (by simp))
@@ -907,14 +914,14 @@ theorem isPrimeGraph_pathGraph_iff {k : ℕ} : (pathGraph k).IsPrimeGraph ↔ k 
   · exact isPrimeGraph_of_ncard_le_two (by simpa [Set.ncard_univ, Nat.card_fin] using hk2)
   · rw [(isTree_pathGraph.mpr (by omega)).isPrimeGraph_iff_no_twin_leaves]
     rintro ⟨u, x, y, hxy, hux, huy, hx1, hy1⟩
-    have hend : ∀ v : Fin k, ((pathGraph k).neighborSet v).ncard = 1 → v.1 = 0 ∨ v.1 + 1 = k :=
+    have hend : ∀ v : Fin k, ((pathGraph k).neighborSet v).ncard = 1 → v.val = 0 ∨ v.val + 1 = k :=
       fun v hv ↦ by
         by_contra h; push Not at h
-        exact ncard_neighborSet_ne_one_of_ne (G := pathGraph k) (a := ⟨v.1 - 1, by omega⟩)
-          (b := ⟨v.1 + 1, by omega⟩) (by simp only [ne_eq, Fin.ext_iff]; omega)
+        exact ncard_neighborSet_ne_one_of_ne (G := pathGraph k) (a := ⟨v.val - 1, by omega⟩)
+          (b := ⟨v.val + 1, by omega⟩) (by simp only [ne_eq, Fin.ext_iff]; omega)
           (by rw [pathGraph_adj]; dsimp only; omega) (by rw [pathGraph_adj]; dsimp only; omega) hv
     have := hend x hx1; have := hend y hy1
-    rw [pathGraph_adj] at hux huy; have : x.1 ≠ y.1 := fun h ↦ hxy (Fin.ext h); omega
+    rw [pathGraph_adj] at hux huy; have : x.val ≠ y.val := fun h ↦ hxy (Fin.ext h); omega
 
 /-- Every path `pathGraph k` with $k \ge 4$ is prime. -/
 theorem isPrimeGraph_pathGraph {k : ℕ} (hk : 4 ≤ k) : (pathGraph k).IsPrimeGraph :=
@@ -923,8 +930,8 @@ theorem isPrimeGraph_pathGraph {k : ℕ} (hk : 4 ≤ k) : (pathGraph k).IsPrimeG
 /-- **Spider graph** `spiderGraph legs`: center `none` joined to legs of lengths `legs i`. -/
 def spiderGraph {ι : Type*} (legs : ι → ℕ) : SimpleGraph (Option (Σ i : ι, Fin (legs i))) where
   Adj
-    | none, none => False | none, some p => p.2.1 = 0 | some p, none => p.2.1 = 0
-    | some p, some q => p.1 = q.1 ∧ (p.2.1 + 1 = q.2.1 ∨ q.2.1 + 1 = p.2.1)
+    | none, none => False | none, some p => p.2.val = 0 | some p, none => p.2.val = 0
+    | some p, some q => p.1 = q.1 ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val)
   symm.symm
     | none, none, h => h | none, some _, h => h | some _, none, h => h
     | some _, some _, ⟨h, hd⟩ => ⟨h.symm, hd.symm⟩
@@ -932,27 +939,27 @@ def spiderGraph {ι : Type*} (legs : ι → ℕ) : SimpleGraph (Option (Σ i : �
 
 lemma spiderGraph_def {ι : Type*} (legs : ι → ℕ) :
     (spiderGraph legs).Adj = fun a b ↦ match a, b with
-      | none, none => False | none, some p => p.2.1 = 0 | some p, none => p.2.1 = 0
-      | some p, some q => p.1 = q.1 ∧ (p.2.1 + 1 = q.2.1 ∨ q.2.1 + 1 = p.2.1) := rfl
+      | none, none => False | none, some p => p.2.val = 0 | some p, none => p.2.val = 0
+      | some p, some q => p.1 = q.1 ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val) := rfl
 
 @[simp, grind =] lemma spiderGraph_adj_none_some {ι : Type*} (legs : ι → ℕ)
-    (p : Σ i : ι, Fin (legs i)) : (spiderGraph legs).Adj none (some p) ↔ p.2.1 = 0 := .rfl
+    (p : Σ i : ι, Fin (legs i)) : (spiderGraph legs).Adj none (some p) ↔ p.2.val = 0 := .rfl
 
 @[simp, grind =] lemma spiderGraph_adj_some_none {ι : Type*} (legs : ι → ℕ)
-    (p : Σ i : ι, Fin (legs i)) : (spiderGraph legs).Adj (some p) none ↔ p.2.1 = 0 := .rfl
+    (p : Σ i : ι, Fin (legs i)) : (spiderGraph legs).Adj (some p) none ↔ p.2.val = 0 := .rfl
 
 @[simp, grind =] lemma spiderGraph_adj_some_some {ι : Type*} (legs : ι → ℕ)
     (p q : Σ i : ι, Fin (legs i)) :
     (spiderGraph legs).Adj (some p) (some q) ↔
-      p.1 = q.1 ∧ (p.2.1 + 1 = q.2.1 ∨ q.2.1 + 1 = p.2.1) := .rfl
+      p.1 = q.1 ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val) := .rfl
 
 instance instDecidableRelSpiderGraphAdj {ι : Type*} [DecidableEq ι] (legs : ι → ℕ) :
     DecidableRel (spiderGraph legs).Adj
   | none, none => isFalse id
-  | none, some p => inferInstanceAs (Decidable (p.2.1 = 0))
-  | some p, none => inferInstanceAs (Decidable (p.2.1 = 0))
+  | none, some p => inferInstanceAs (Decidable (p.2.val = 0))
+  | some p, none => inferInstanceAs (Decidable (p.2.val = 0))
   | some p, some q =>
-      inferInstanceAs (Decidable (p.1 = q.1 ∧ (p.2.1 + 1 = q.2.1 ∨ q.2.1 + 1 = p.2.1)))
+      inferInstanceAs (Decidable (p.1 = q.1 ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val)))
 
 private lemma isAcyclic_of_depth_parent {G : SimpleGraph V}
     (depth : V → ℕ) (parent : V → Option V)
@@ -981,7 +988,7 @@ theorem isTree_spiderGraph {ι : Type*} (legs : ι → ℕ) : (spiderGraph legs)
         | succ k ih => exact (Adj.reachable (⟨rfl, Or.inr rfl⟩ : (spiderGraph legs).Adj
             (some ⟨i, ⟨k + 1, hk⟩⟩) (some ⟨i, ⟨k, by omega⟩⟩))).trans (ih (by omega))
     exact (hto a).trans (hto b).symm
-  · let depth : Option (Σ i : ι, Fin (legs i)) → ℕ | none => 0 | some p => p.2.1 + 1
+  · let depth : Option (Σ i : ι, Fin (legs i)) → ℕ | none => 0 | some p => p.2.val + 1
     let parent : Option (Σ i : ι, Fin (legs i)) → Option (Option (Σ i : ι, Fin (legs i)))
       | none => none | some ⟨_, ⟨0, _⟩⟩ => some none
       | some ⟨i, ⟨k + 1, hk⟩⟩ => some (some ⟨i, ⟨k, by omega⟩⟩)
@@ -1000,7 +1007,7 @@ lemma ncard_neighborSet_spiderGraph_le {ι : Type*} [Fintype ι] (legs : ι → 
     ((spiderGraph legs).neighborSet v).ncard ≤ max (Fintype.card ι) 2 := by
   rcases v with none | ⟨i, ⟨k, hk⟩⟩
   · have hsub : (spiderGraph legs).neighborSet none ⊆
-        (fun p : {i : ι // 0 < legs i} ↦ some ⟨p.1, ⟨0, p.2⟩⟩) '' Set.univ := by
+        (fun p : {i : ι // 0 < legs i} ↦ some ⟨p.val, ⟨0, p.property⟩⟩) '' Set.univ := by
       rintro (none | ⟨j, ⟨m, hm⟩⟩) h; · exact h.elim
       · change m = 0 at h; subst h; exact ⟨⟨j, hm⟩, Set.mem_univ _, rfl⟩
     exact (((Set.ncard_le_ncard hsub (Set.toFinite _)).trans
@@ -1031,7 +1038,7 @@ theorem isPrimeGraph_spiderGraph {ι : Type*} {legs : ι → ℕ}
     exact ncard_neighborSet_ne_one_of_ne (G := spiderGraph legs) (a := some ⟨i₁, ⟨0, h1pos⟩⟩)
       (b := some ⟨i₂, ⟨0, h2pos⟩⟩) (fun h ↦ hi (congrArg Sigma.fst (Option.some.inj h))) rfl rfl
   have hleaf : ∀ (i : ι) (j : Fin (legs i)),
-      ((spiderGraph legs).neighborSet (some ⟨i, j⟩)).ncard = 1 → j.1 + 1 = legs i := by
+      ((spiderGraph legs).neighborSet (some ⟨i, j⟩)).ncard = 1 → j.val + 1 = legs i := by
     intro i ⟨k, hk⟩ hcard; by_contra hlt; dsimp only at hlt
     have hnxt : (spiderGraph legs).Adj (some ⟨i, ⟨k, hk⟩⟩)
         (some ⟨i, ⟨k + 1, by omega⟩⟩) := ⟨rfl, Or.inl rfl⟩
@@ -1044,10 +1051,10 @@ theorem isPrimeGraph_spiderGraph {ι : Type*} {legs : ι → ℕ}
   rcases x with none | ⟨ix, jx⟩; · exact hnone hx1
   rcases y with none | ⟨iy, jy⟩; · exact hnone hy1
   have hjx := hleaf ix jx hx1; have hjy := hleaf iy jy hy1
-  have hcontra : ix = iy → jx.1 = jy.1 → False := fun hi hv ↦ by
+  have hcontra : ix = iy → jx.val = jy.val → False := fun hi hv ↦ by
     subst hi; exact hxy (congrArg some (Sigma.ext rfl (heq_of_eq (Fin.ext hv))))
   rcases u with none | ⟨iu, ju⟩
-  · have : jx.1 = 0 := hux; have : jy.1 = 0 := huy
+  · have : jx.val = 0 := hux; have : jy.val = 0 := huy
     exact hcontra (hone ix iy (by omega) (by omega)) (by omega)
   · simp only [spiderGraph_adj_some_some] at hux huy
     rcases hux with ⟨rfl, hux | hux⟩ <;> rcases huy with ⟨rfl, huy | huy⟩ <;>

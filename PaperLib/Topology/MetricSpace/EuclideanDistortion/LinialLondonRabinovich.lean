@@ -59,6 +59,11 @@ embeddings of semimetric spaces $(X, d)$ into Euclidean and Hilbert spaces:
   `Metric.IsSemimetric.toReal_infEuclideanDistortion_sq_eq_max_one_sSup`,
   `Metric.IsSemimetric.toReal_infEuclideanDistortion_sq_eq_sSup_of_not_strictTwoNeg`:
   finiteness of Euclidean distortion and exact max-ratio characterization.
+
+## References
+
+* Gavin Robertson, *Negative type and bi-lipschitz embeddings into Hilbert space*,
+  arXiv:2309.16070 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,14 +94,14 @@ private lemma dist_euclideanToLp2 {n : ℕ} (x y : EuclideanSpace ℝ (Fin n)) :
   rw [dist_eq_norm, dist_eq_norm, EuclideanSpace.real_norm_sq_eq]
   have hnorm : ‖euclideanToLp2 n x - euclideanToLp2 n y‖ ^ 2 =
       ∑' k : ℕ, ‖euclideanToLp2 n x k - euclideanToLp2 n y k‖ ^ 2 := by
-    simpa only [h2eq, Real.rpow_two, lp.coeFn_sub, Pi.sub_apply] using
+    simpa only [h2eq, Real.rpow_two, FunLike.coe_sub, Pi.sub_apply] using
       lp.norm_rpow_eq_tsum h2pos (euclideanToLp2 n x - euclideanToLp2 n y)
   rw [hnorm, tsum_eq_sum (s := Finset.range n) fun k hk ↦ by
     have hkn : ¬ k < n := by simpa [Finset.mem_range] using hk
     simp [euclideanToLp2, hkn]]
   rw [← Fin.sum_univ_eq_sum_range (fun k ↦ ‖euclideanToLp2 n x k - euclideanToLp2 n y k‖ ^ 2) n]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp [euclideanToLp2, i.2, Real.norm_eq_abs, sq_abs]
+  simp [euclideanToLp2, i.isLt, Real.norm_eq_abs, sq_abs]
 
 private lemma exists_euclidean_inner_eq_of_posSemidef {ι : Type*} [Fintype ι]
     {A : Matrix ι ι ℝ} (hA : A.PosSemidef) :
@@ -221,7 +226,7 @@ private lemma tendsto_finsetSum {α β ι : Type*} [AddCommMonoid β] [Topologic
 private lemma exists_hilbert_of_forall_finset_nonempty {X : Type u} {d : X → X → ℝ}
     (hd : IsSemimetric d) {C : ℝ} (hC : 1 ≤ C) (x₀ : X)
     (hfin : ∀ s : Finset X, ∃ φ : s → EuclideanSpace ℝ (Fin s.card),
-      HasSemimetricDistortion (fun a b : s ↦ d a.1 b.1) dist C φ) :
+      HasSemimetricDistortion (fun a b : s ↦ d a.val b.val) dist C φ) :
     ∃ (H : Type u) (_ : NormedAddCommGroup H) (_ : InnerProductSpace ℝ H) (_ : CompleteSpace H)
       (Φ : X → H), HasSemimetricDistortion d dist C Φ := by
   classical
@@ -230,7 +235,7 @@ private lemma exists_hilbert_of_forall_finset_nonempty {X : Type u} {d : X → X
       ∃ ψ : ↥(insert x₀ s) → EuclideanSpace ℝ (Fin (insert x₀ s).card),
         ψ ⟨x₀, Finset.mem_insert_self x₀ s⟩ = 0 ∧
         ∀ a b : ↥(insert x₀ s),
-          d a.1 b.1 ≤ dist (ψ a) (ψ b) ∧ dist (ψ a) (ψ b) ≤ C * d a.1 b.1 := by
+          d a.val b.val ≤ dist (ψ a) (ψ b) ∧ dist (ψ a) (ψ b) ≤ C * d a.val b.val := by
     intro s
     let t : Finset X := insert x₀ s
     obtain ⟨φ, hφ_dist⟩ := hfin t
@@ -243,12 +248,12 @@ private lemma exists_hilbert_of_forall_finset_nonempty {X : Type u} {d : X → X
         Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hr_pos)]
     rw [hdist]
     refine ⟨?_, ?_⟩
-    · calc d a.1 b.1 = r⁻¹ * (r * d a.1 b.1) := by field_simp [hr_pos.ne']
+    · calc d a.val b.val = r⁻¹ * (r * d a.val b.val) := by field_simp [hr_pos.ne']
         _ ≤ r⁻¹ * dist (φ a) (φ b) :=
             mul_le_mul_of_nonneg_left (hφ a b).1 (inv_nonneg.mpr hr_pos.le)
-    · calc r⁻¹ * dist (φ a) (φ b) ≤ r⁻¹ * (r * C * d a.1 b.1) :=
+    · calc r⁻¹ * dist (φ a) (φ b) ≤ r⁻¹ * (r * C * d a.val b.val) :=
             mul_le_mul_of_nonneg_left (hφ a b).2 (inv_nonneg.mpr hr_pos.le)
-        _ = C * d a.1 b.1 := by field_simp [hr_pos.ne']
+        _ = C * d a.val b.val := by field_simp [hr_pos.ne']
   choose ψ hψ_zero hψ_dist using hnorm_emb
   let Kseq : Finset X → X × X → ℝ := fun s p ↦
     if h : p.1 ∈ insert x₀ s ∧ p.2 ∈ insert x₀ s then
@@ -368,10 +373,10 @@ theorem IsSemimetric.exists_hilbert_hasSemimetricDistortion_iff_forall_finset
     (∃ (H : Type u) (_ : NormedAddCommGroup H) (_ : InnerProductSpace ℝ H) (_ : CompleteSpace H)
         (Φ : X → H), HasSemimetricDistortion d dist C Φ) ↔
       ∀ s : Finset X, ∃ φ : s → EuclideanSpace ℝ (Fin s.card),
-        HasSemimetricDistortion (fun a b : s ↦ d a.1 b.1) dist C φ := by
+        HasSemimetricDistortion (fun a b : s ↦ d a.val b.val) dist C φ := by
   refine ⟨fun ⟨H, _, _, _, Φ, hΦ⟩ s ↦ ?_, fun hfin ↦ ?_⟩
   · obtain ⟨r, hr, hres⟩ := hasSemimetricDistortion_iff.mp (hΦ.restrict (s : Set X))
-    obtain ⟨φ, hφ⟩ := exists_euclidean_dist_eq_of_inner (fun a : s ↦ Φ a.1)
+    obtain ⟨φ, hφ⟩ := exists_euclidean_dist_eq_of_inner (fun a : s ↦ Φ a.val)
     let ec : Fin s.card ≃ Fin (Fintype.card s) := finCongr (Fintype.card_coe s).symm
     let φ' : s → EuclideanSpace ℝ (Fin s.card) := fun a ↦
       WithLp.toLp 2 fun k ↦ (φ a).ofLp (ec k)
@@ -399,11 +404,11 @@ theorem IsSemimetric.exists_hilbert_hasSemimetricDistortion_iff_forall_finset_lp
     {X : Type*} [Finite X] {d : X → X → ℝ} (_ : IsSemimetric d) {C : ℝ} (_ : 1 ≤ C) :
     (∃ Φ : X → lp (fun _ : ℕ ↦ ℝ) 2, HasSemimetricDistortion d dist C Φ) ↔
       ∀ s : Finset X, ∃ φ : s → EuclideanSpace ℝ (Fin s.card),
-        HasSemimetricDistortion (fun a b : s ↦ d a.1 b.1) dist C φ := by
+        HasSemimetricDistortion (fun a b : s ↦ d a.val b.val) dist C φ := by
   have := Fintype.ofFinite X
   refine ⟨fun ⟨Φ, hΦ⟩ s ↦ ?_, fun hfin ↦ ?_⟩
   · obtain ⟨r, hr, hres⟩ := hasSemimetricDistortion_iff.mp (hΦ.restrict (s : Set X))
-    obtain ⟨φ, hφ⟩ := exists_euclidean_dist_eq_of_inner (fun a : s ↦ Φ a.1)
+    obtain ⟨φ, hφ⟩ := exists_euclidean_dist_eq_of_inner (fun a : s ↦ Φ a.val)
     let ec : Fin s.card ≃ Fin (Fintype.card s) := finCongr (Fintype.card_coe s).symm
     let φ' : s → EuclideanSpace ℝ (Fin s.card) := fun a ↦
       WithLp.toLp 2 fun k ↦ (φ a).ofLp (ec k)
@@ -418,7 +423,7 @@ theorem IsSemimetric.exists_hilbert_hasSemimetricDistortion_iff_forall_finset_lp
   · obtain ⟨φ, hφ_dist⟩ := hfin Finset.univ
     obtain ⟨r, hr, hφ⟩ := hasSemimetricDistortion_iff.mp hφ_dist
     let e : X ≃ (Finset.univ : Finset X) :=
-      ⟨fun x ↦ ⟨x, Finset.mem_univ x⟩, fun x ↦ x.1, fun _ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩
+      ⟨fun x ↦ ⟨x, Finset.mem_univ x⟩, fun x ↦ x.val, fun _ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩
     let ec : Fin (Finset.univ : Finset X).card ≃ Fin (Fintype.card X) :=
       finCongr (Finset.card_univ)
     let Φ : X → EuclideanSpace ℝ (Fin (Fintype.card X)) := fun x ↦
@@ -541,7 +546,7 @@ theorem IsSemimetric.infEuclideanDistortion_le_ofReal_iff_forall_finset
     {X : Type*} [Finite X] {d : X → X → ℝ} (hd : IsSemimetric d) {C : ℝ} (hC : 1 ≤ C) :
     infEuclideanDistortion d ≤ ENNReal.ofReal C ↔
       ∀ s : Finset X, ∃ φ : s → EuclideanSpace ℝ (Fin s.card),
-        HasSemimetricDistortion (fun a b : s ↦ d a.1 b.1) dist C φ := by
+        HasSemimetricDistortion (fun a b : s ↦ d a.val b.val) dist C φ := by
   have := Fintype.ofFinite X
   rw [← hd.exists_hilbert_hasSemimetricDistortion_iff_forall_finset_lp2 hC]
   refine ⟨fun hle ↦ ?_, fun ⟨Φ, hΦ⟩ ↦ ?_⟩

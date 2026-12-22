@@ -54,6 +54,11 @@ theta function `Real.jacobiTheta₂Cos` $\vartheta(X; Y)$.
 - `Real.deriv_jacobiTheta₂Cos_right_eq_poisson_sub`,
   `Real.deriv_jacobiTheta₂Cos_left_eq_poisson`,
   `Real.deriv_left_deriv_jacobiTheta₂Cos_right_eq_poisson`: Poisson-summed derivative formulas.
+
+## References
+
+* Senping Luo, Juncheng Wei, *On lattice hexagonal crystallization for non-monotone potentials*,
+  arXiv:2302.05042 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

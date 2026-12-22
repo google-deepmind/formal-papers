@@ -59,15 +59,15 @@ theorem offAllWalls_iff {n N : ℕ} (u : Fin N → EuclideanSpace ℝ (Fin n)) (
 
 private noncomputable def frameInnerEquiv {n N : ℕ} (hn : 1 ≤ n)
     (u : Fin N → EuclideanSpace ℝ (Fin n)) {I : Finset (Fin N)} (hI : I.card = n)
-    (hli : LinearIndependent ℝ (fun i : I ↦ u i.1)) :
+    (hli : LinearIndependent ℝ (fun i : I ↦ u i.val)) :
     EuclideanSpace ℝ (Fin n) ≃ₗ[ℝ] (I → ℝ) := by
   have : Nonempty I := Finset.card_pos.mp (by omega) |>.to_subtype
   let b : Module.Basis I ℝ (EuclideanSpace ℝ (Fin n)) :=
     basisOfLinearIndependentOfCardEqFinrank hli
       (by rw [Fintype.card_coe, hI, finrank_euclideanSpace_fin])
   let L : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] (I → ℝ) :=
-    { toFun := fun x i ↦ ⟪x, u i.1⟫
-      map_add' := fun x y ↦ funext fun i ↦ inner_add_left x y (u i.1)
+    { toFun := fun x i ↦ ⟪x, u i.val⟫
+      map_add' := fun x y ↦ funext fun i ↦ inner_add_left x y (u i.val)
       map_smul' := fun c x ↦ funext fun i ↦ by simp [real_inner_smul_left] }
   have hinj : Function.Injective L := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
@@ -89,26 +89,27 @@ private noncomputable def frameInnerEquiv {n N : ℕ} (hn : 1 ≤ n)
 /-- Linear map assigning to a support vector `h` the unique point `x ∈ ℝⁿ` solving
 `⟪x, u i⟫ = h i` on a linearly independent `n`-element frame `I`. -/
 noncomputable def framePointLM {n N : ℕ} (hn : 1 ≤ n) (u : Fin N → EuclideanSpace ℝ (Fin n))
-    {I : Finset (Fin N)} (hI : I.card = n) (hli : LinearIndependent ℝ (fun i : I ↦ u i.1)) :
+    {I : Finset (Fin N)} (hI : I.card = n) (hli : LinearIndependent ℝ (fun i : I ↦ u i.val)) :
     (Fin N → ℝ) →ₗ[ℝ] EuclideanSpace ℝ (Fin n) :=
   (frameInnerEquiv hn u hI hli).symm.toLinearMap.comp
-    ({ toFun := fun h i ↦ h i.1
+    ({ toFun := fun h i ↦ h i.val
        map_add' := fun _ _ ↦ rfl
        map_smul' := fun _ _ ↦ rfl } : (Fin N → ℝ) →ₗ[ℝ] (I → ℝ))
 
 /-- Defining inner-product equations for `framePointLM`. -/
 @[simp]
 theorem inner_framePointLM_eq {n N : ℕ} (hn : 1 ≤ n) (u : Fin N → EuclideanSpace ℝ (Fin n))
-    {I : Finset (Fin N)} (hI : I.card = n) (hli : LinearIndependent ℝ (fun i : I ↦ u i.1))
+    {I : Finset (Fin N)} (hI : I.card = n) (hli : LinearIndependent ℝ (fun i : I ↦ u i.val))
     (h : Fin N → ℝ) {i : Fin N} (hi : i ∈ I) :
     ⟪framePointLM hn u hI hli h, u i⟫ = h i := by
-  have hfe : ∀ x (j : I), frameInnerEquiv hn u hI hli x j = ⟪x, u j.1⟫ := fun _ _ ↦ rfl
-  have h1 := congr_fun ((frameInnerEquiv hn u hI hli).apply_symm_apply (fun j : I ↦ h j.1)) ⟨i, hi⟩
+  have hfe : ∀ x (j : I), frameInnerEquiv hn u hI hli x j = ⟪x, u j.val⟫ := fun _ _ ↦ rfl
+  have h1 := congr_fun ((frameInnerEquiv hn u hI hli).apply_symm_apply
+      (fun j : I ↦ h j.val)) ⟨i, hi⟩
   simpa [framePointLM, hfe] using h1
 
 /-- Uniqueness characterization of `framePointLM`. -/
 theorem eq_framePointLM_of_inner_eq {n N : ℕ} (hn : 1 ≤ n) (u : Fin N → EuclideanSpace ℝ (Fin n))
-    {I : Finset (Fin N)} (hI : I.card = n) (hli : LinearIndependent ℝ (fun i : I ↦ u i.1))
+    {I : Finset (Fin N)} (hI : I.card = n) (hli : LinearIndependent ℝ (fun i : I ↦ u i.val))
     {h : Fin N → ℝ} {x : EuclideanSpace ℝ (Fin n)} (hx : ∀ i ∈ I, ⟪x, u i⟫ = h i) :
     x = framePointLM hn u hI hli h := by
   apply (frameInnerEquiv hn u hI hli).injective
@@ -122,27 +123,27 @@ theorem exists_circuit_coeffs {n N : ℕ} {u : Fin N → EuclideanSpace ℝ (Fin
     (hgp : GenPosNormals u) {C : Finset (Fin N)} (hC : C.card = n + 1) :
     ∃ α : Fin N → ℝ, (∀ i ∈ C, α i ≠ 0) ∧ (∀ j ∉ C, α j = 0) ∧ ∑ i ∈ C, α i • u i = 0 := by
   classical
-  have hdep : ¬ LinearIndependent ℝ (fun i : C ↦ u i.1) := fun hli ↦ by
+  have hdep : ¬ LinearIndependent ℝ (fun i : C ↦ u i.val) := fun hli ↦ by
     have hle := hli.fintype_card_le_finrank
     rw [Fintype.card_coe, finrank_euclideanSpace_fin, hC] at hle; omega
   rw [Fintype.linearIndependent_iff] at hdep
   push Not at hdep
   obtain ⟨g, hgsum, i₀, hi₀⟩ := hdep
   let α : Fin N → ℝ := fun i ↦ if hi : i ∈ C then g ⟨i, hi⟩ else 0
-  have hα_in : ∀ (i : C), α i.1 = g i := fun i ↦ by simp [α, i.2]
+  have hα_in : ∀ (i : C), α i.val = g i := fun i ↦ by simp [α, i.property]
   have hα_out : ∀ j ∉ C, α j = 0 := fun j hj ↦ by simp [α, hj]
   have hα_sum : ∑ i ∈ C, α i • u i = 0 := by
     rw [← Finset.sum_attach C (fun i ↦ α i • u i)]
     simpa [α] using hgsum
   have hα_ne : ∀ i ∈ C, α i ≠ 0 := fun i hi h0 ↦ by
     have hli := hgp (C.erase i) (by rw [Finset.card_erase_of_mem hi, hC]; omega)
-    have hsum' : ∑ j : (C.erase i), α j.1 • u j.1 = 0 := by
+    have hsum' : ∑ j : (C.erase i), α j.val • u j.val = 0 := by
       rw [Finset.univ_eq_attach, Finset.sum_attach (C.erase i) (fun j ↦ α j • u j)]
       have hsplit := Finset.add_sum_erase C (fun j ↦ α j • u j) hi
       rw [h0, zero_smul, zero_add] at hsplit; rw [hsplit, hα_sum]
-    have hall := Fintype.linearIndependent_iff.mp hli (fun j ↦ α j.1) hsum'
-    have hne : i₀.1 ≠ i := fun heq ↦ hi₀ (by rw [← hα_in i₀, heq, h0])
-    have hzero := hall ⟨i₀.1, Finset.mem_erase.mpr ⟨hne, i₀.2⟩⟩
+    have hall := Fintype.linearIndependent_iff.mp hli (fun j ↦ α j.val) hsum'
+    have hne : i₀.val ≠ i := fun heq ↦ hi₀ (by rw [← hα_in i₀, heq, h0])
+    have hzero := hall ⟨i₀.val, Finset.mem_erase.mpr ⟨hne, i₀.property⟩⟩
     exact hi₀ (by rw [← hα_in i₀]; exact hzero)
   exact ⟨α, hα_ne, hα_out, hα_sum⟩
 
@@ -360,8 +361,8 @@ private lemma exists_pos_circuit_of_compact {n N : ℕ} (hn : 1 ≤ n)
     have hle : S.card ≤ n := Nat.lt_succ_iff.mp hlt
     obtain ⟨I, hSI, hIcard⟩ := Finset.exists_superset_card_eq hle (by simpa using hN)
     have hli := hgp I hIcard
-    let g : I → ℝ := fun i ↦ if i.1 ∈ S then c i.1 else 0
-    have hsumI : ∑ i : I, g i • u i.1 = 0 := by
+    let g : I → ℝ := fun i ↦ if i.val ∈ S then c i.val else 0
+    have hsumI : ∑ i : I, g i • u i.val = 0 := by
       rw [Finset.univ_eq_attach, Finset.sum_attach I (fun i ↦ (if i ∈ S then c i else 0) • u i)]
       have heq : ∑ i ∈ I, (if i ∈ S then c i else 0) • u i = ∑ i ∈ S, c i • u i := by
         rw [← Finset.sum_subset hSI (fun i _ hi ↦ by simp [hi])]
@@ -490,20 +491,20 @@ theorem exists_simplex_hodgeRiemann_of_genPos {n N : ℕ} (T : SimplePolytopeTyp
     exists_pos_circuit_of_compact (by omega) hNge hgp hh₀_pos (T.isCompact_halfspacePolytope hh₀)
   let eS : Fin (n + 1) ≃ S :=
     (Fintype.equivFinOfCardEq (by simpa [Fintype.card_coe] using hS)).symm
-  let ι_s : Fin (n + 1) → Fin N := fun r ↦ (eS r).1
+  let ι_s : Fin (n + 1) → Fin N := fun r ↦ (eS r).val
   have hι_inj : Function.Injective ι_s := fun r₁ r₂ h ↦ eS.injective (Subtype.ext h)
   have hι_range : Set.range ι_s = (S : Set (Fin N)) := by
     ext i; simp only [Set.mem_range, Finset.mem_coe, ι_s]
-    exact ⟨fun ⟨r, hr⟩ ↦ hr ▸ (eS r).2, fun hi ↦ ⟨eS.symm ⟨i, hi⟩, by simp⟩⟩
+    exact ⟨fun ⟨r, hr⟩ ↦ hr ▸ (eS r).property, fun hi ↦ ⟨eS.symm ⟨i, hi⟩, by simp⟩⟩
   have hT_li : ∀ I ∈ Finset.univ.image (fun r : Fin (n + 1) ↦ Finset.univ.erase r),
-      LinearIndependent ℝ (fun i : I ↦ u (ι_s i.1)) := fun I hI ↦ by
+      LinearIndependent ℝ (fun i : I ↦ u (ι_s i.val)) := fun I hI ↦ by
     obtain ⟨r, _, rfl⟩ := Finset.mem_image.mp hI
     have hcard : ((Finset.univ.erase r).image ι_s).card = n := by
       rw [Finset.card_image_of_injective _ hι_inj, Finset.card_erase_of_mem (Finset.mem_univ r),
         Finset.card_fin]; omega
     have hli := hgp _ hcard
     let eI : (Finset.univ.erase r) ≃ ((Finset.univ.erase r).image ι_s) :=
-      Equiv.ofBijective (fun i ↦ ⟨ι_s i.1, Finset.mem_image_of_mem ι_s i.2⟩)
+      Equiv.ofBijective (fun i ↦ ⟨ι_s i.val, Finset.mem_image_of_mem ι_s i.property⟩)
         ⟨fun _ _ h ↦ Subtype.ext (hι_inj (Subtype.mk.inj h)), fun ⟨j, hj⟩ ↦ by
           obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hj; exact ⟨⟨i, hi⟩, rfl⟩⟩
     exact (linearIndependent_equiv eI).mpr hli
@@ -523,10 +524,10 @@ theorem exists_simplex_hodgeRiemann_of_genPos {n N : ℕ} (T : SimplePolytopeTyp
           Finset.mem_image_of_mem _ (Finset.mem_univ _),
           Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_univ r⟩⟩ }
   let c' : Fin (n + 1) → ℝ := fun r ↦ c (ι_s r)
-  have hc'_pos : ∀ r, 0 < c' r := fun r ↦ hcpos (ι_s r) (eS r).2
+  have hc'_pos : ∀ r, 0 < c' r := fun r ↦ hcpos (ι_s r) (eS r).property
   have hc'_sum : ∑ r : Fin (n + 1), c' r • T_s.normals r = 0 := by
     rw [← hcsum]
-    refine Finset.sum_bij (fun r _ ↦ ι_s r) (fun r _ ↦ (eS r).2)
+    refine Finset.sum_bij (fun r _ ↦ ι_s r) (fun r _ ↦ (eS r).property)
       (fun _ _ _ _ h ↦ hι_inj h) (fun i hi ↦ ⟨eS.symm ⟨i, hi⟩, Finset.mem_univ _, by simp [ι_s]⟩)
       (fun _ _ ↦ rfl)
   let Ctot : ℝ := ∑ r : Fin (n + 1), c' r
@@ -594,7 +595,7 @@ theorem exists_simplex_hodgeRiemann_of_genPos {n N : ℕ} (T : SimplePolytopeTyp
           have hCt := hCtot_pos.ne'
           field_simp; ring
         apply (T_s.vertexInnerEquiv (hv_mem 0)).injective
-        ext s; rw [vertexInnerEquiv_apply, vertexInnerEquiv_apply, hinner s.1]
+        ext s; rw [vertexInnerEquiv_apply, vertexInnerEquiv_apply, hinner s.val]
       rw [hx_eq]
       exact (convex_convexHull ℝ _).sum_mem (fun r _ ↦ hw_nn r) hw_sum fun r _ ↦
         subset_convexHull ℝ _ ⟨Finset.univ.erase r, hv_mem r, rfl⟩
@@ -609,7 +610,7 @@ theorem exists_simplex_hodgeRiemann_of_genPos {n N : ℕ} (T : SimplePolytopeTyp
     have : 0 ≤ ∑ r : Fin (n + 1), ‖v r‖ := Finset.sum_nonneg fun r _ ↦ norm_nonneg _
     linarith
   let h_s : Fin N → ℝ := fun i ↦ if i ∈ S then 1 else R
-  have hh_s_comp : h_s ∘ ι_s = ones := funext fun r ↦ by simp [h_s, ι_s, (eS r).2, ones]
+  have hh_s_comp : h_s ∘ ι_s = ones := funext fun r ↦ by simp [h_s, ι_s, (eS r).property, ones]
   have hh_s_pos : ∀ i, 0 < h_s i := fun i ↦ by dsimp only [h_s]; split_ifs <;> linarith
   have hslack_ext : ∀ I ∈ T_s.vertices, ∀ j : Fin N, j ∉ I.image ι_s →
       ⟪T_s.vertexPoint I (h_s ∘ ι_s), u j⟫ < h_s j := fun I hI j hj ↦ by
@@ -625,7 +626,7 @@ theorem exists_simplex_hodgeRiemann_of_genPos {n N : ℕ} (T : SimplePolytopeTyp
             ⟨s, Finset.mem_erase.mpr ⟨hsr, Finset.mem_univ s⟩, hs⟩)).elim
       subst hje
       change ⟪v r, T_s.normals r⟫ < if ι_s r ∈ S then 1 else R
-      simp only [ι_s, (eS r).2, ↓reduceIte]; exact hv_lt r
+      simp only [ι_s, (eS r).property, ↓reduceIte]; exact hv_lt r
     · simp only [h_s, hjS, ↓reduceIte]
       have hle1 : ⟪v r, u j⟫ ≤ ‖v r‖ := calc
         ⟪v r, u j⟫ ≤ ‖v r‖ * ‖u j‖ := real_inner_le_norm _ _
@@ -676,16 +677,16 @@ theorem exists_simplex_hodgeRiemann_of_genPos {n N : ℕ} (T : SimplePolytopeTyp
       rintro I₁ _ h1 h2 rfl; rfl
     trans (Finset.univ.filter fun r : Fin (n + 1) ↦
       (Finset.univ.filter fun s : Fin (n + 1) ↦ ⟪v s, g⟫ < ⟪v r, g⟫).card = k).card
-    · refine Finset.card_bij (fun I _ ↦ (Finset.mem_image.mp I.2).choose) ?_ ?_ ?_
+    · refine Finset.card_bij (fun I _ ↦ (Finset.mem_image.mp I.property).choose) ?_ ?_ ?_
       · intro I hI
-        have hspec := (Finset.mem_image.mp I.2).choose_spec
-        set r := (Finset.mem_image.mp I.2).choose
+        have hspec := (Finset.mem_image.mp I.property).choose_spec
+        set r := (Finset.mem_image.mp I.property).choose
         rw [Finset.mem_filter] at hI ⊢
         refine ⟨Finset.mem_univ r, ?_⟩
-        rw [← hdown_eq r, ← hdown_congr I.2 (hv_mem r) hspec.2.symm]; exact hI.2
+        rw [← hdown_eq r, ← hdown_congr I.property (hv_mem r) hspec.2.symm]; exact hI.2
       · intro I₁ _ I₂ _ heq
-        have h1 := (Finset.mem_image.mp I₁.2).choose_spec.2
-        have h2 := (Finset.mem_image.mp I₂.2).choose_spec.2
+        have h1 := (Finset.mem_image.mp I₁.property).choose_spec.2
+        have h2 := (Finset.mem_image.mp I₂.property).choose_spec.2
         exact Subtype.ext (h1.symm.trans ((congrArg Finset.univ.erase heq).trans h2))
       · intro r hr
         rw [Finset.mem_filter] at hr
@@ -773,7 +774,7 @@ theorem exists_activeType_of_no_degenerate_pt {n N : ℕ} (hn : 2 ≤ n)
   let Act : Finset (Fin N) := V.biUnion id
   let M : ℕ := Act.card
   let eA : Fin M ≃ Act := (Fintype.equivFinOfCardEq (by simp [M])).symm
-  let ι : Fin M → Fin N := fun r ↦ (eA r).1
+  let ι : Fin M → Fin N := fun r ↦ (eA r).val
   have hι_inj : Function.Injective ι := fun a b hab ↦ eA.injective (Subtype.ext hab)
   have hI_sub_Act : ∀ I ∈ V, I ⊆ Act := fun I hI i hi ↦ Finset.mem_biUnion.mpr ⟨I, hI, hi⟩
   let preV : Finset (Fin N) → Finset (Fin M) := fun I ↦ Finset.univ.filter fun r ↦ ι r ∈ I
@@ -795,14 +796,14 @@ theorem exists_activeType_of_no_degenerate_pt {n N : ℕ} (hn : 2 ≤ n)
         obtain ⟨I, hIV, rfl⟩ := Finset.mem_image.mp hJ
         have hli := hgp I (mem_feasibleVerts_iff.mp hIV).1
         let eJ : preV I ≃ I :=
-          Equiv.ofBijective (fun r ↦ ⟨ι r.1, (Finset.mem_filter.mp r.2).2⟩)
+          Equiv.ofBijective (fun r ↦ ⟨ι r.val, (Finset.mem_filter.mp r.property).2⟩)
             ⟨fun _ _ h ↦ Subtype.ext (hι_inj (Subtype.mk.inj h)),
              fun ⟨i, hi⟩ ↦ by
               have hmem : i ∈ (preV I).image ι := (hpre_img I hIV).symm ▸ hi
               obtain ⟨r, hr, rfl⟩ := Finset.mem_image.mp hmem; exact ⟨⟨r, hr⟩, rfl⟩⟩
         exact (linearIndependent_equiv eJ).mpr hli
       incident_facet := fun r ↦ by
-        obtain ⟨I, hIV, hrI⟩ := Finset.mem_biUnion.mp (eA r).2
+        obtain ⟨I, hIV, hrI⟩ := Finset.mem_biUnion.mp (eA r).property
         exact ⟨preV I, Finset.mem_image_of_mem _ hIV,
           Finset.mem_filter.mpr ⟨Finset.mem_univ r, hrI⟩⟩ }
   have hT_verts : T.vertices = V.image preV := rfl

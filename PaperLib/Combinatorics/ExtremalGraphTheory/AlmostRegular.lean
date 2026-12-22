@@ -220,7 +220,7 @@ private lemma degree_induce_le_of_subset
     (G.induce (S : Set V)).degree ⟨v, hv⟩ ≤ (G.induce (A : Set V)).degree ⟨v, hSA hv⟩ := by
   classical
   rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
-  refine card_le_card_of_injOn (fun w ↦ ⟨w.1, hSA w.2⟩)
+  refine card_le_card_of_injOn (fun w ↦ ⟨w.val, hSA w.property⟩)
     (fun w hw ↦ by simpa [mem_neighborFinset] using hw)
     (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
 
@@ -457,9 +457,9 @@ private lemma almostRegular_split_high_degree
   have hdisj_BS : Disjoint Big Small := disjoint_sdiff
   have hunion_BS : Big ∪ Small = A := union_sdiff_of_subset hBig_sub
   have hBig_card : (Big.card : ℝ) * (K₀ : ℝ) ≤ (a : ℝ) := by
-    let BigA : Finset A := Finset.univ.filter fun v : A ↦ v.1 ∈ Big
+    let BigA : Finset A := Finset.univ.filter fun v : A ↦ v.val ∈ Big
     have hcard_eq : BigA.card = Big.card :=
-      card_bij (fun v _ ↦ v.1) (fun v hv ↦ (mem_filter.mp hv).2)
+      card_bij (fun v _ ↦ v.val) (fun v hv ↦ (mem_filter.mp hv).2)
         (fun _ _ _ _ h ↦ Subtype.ext h) (fun v hv ↦ ⟨⟨v, hBig_sub hv⟩, by simp [BigA, hv], rfl⟩)
     have hsum_lb : (Big.card : ℝ) * ((K₀ : ℝ) * avg) ≤ ∑ v : A, (H.degree v : ℝ) :=
       calc (Big.card : ℝ) * ((K₀ : ℝ) * avg)
@@ -917,7 +917,7 @@ theorem exists_copy_isTree_respecting_bipartition_of_gt {V T_V : Type*}
   obtain ⟨S, hSne, hSmin⟩ := exists_induce_minDegree_ge_of_card_edgeFinset_gt hH_edges
   have hS_ne : Nonempty S := S.nonempty_coe_sort.mpr hSne
   let K : SimpleGraph S := H.induce (S : Set (U ∪ W : Finset V))
-  have hK_bip : K.IsBipartiteWith {v : S | v.1.1 ∈ U} {v : S | v.1.1 ∈ W} :=
+  have hK_bip : K.IsBipartiteWith {v : S | v.val.val ∈ U} {v : S | v.val.val ∈ W} :=
     ⟨Set.disjoint_left.mpr fun _ hvA hvB ↦ Finset.disjoint_left.mp hdisj hvA hvB,
       fun _ _ hvw ↦ hvw.2⟩
   have hK_deg : ∀ v : S, max 1 (Fintype.card T_V - 1) ≤ K.degree v := fun v ↦ by
@@ -925,7 +925,7 @@ theorem exists_copy_isTree_respecting_bipartition_of_gt {V T_V : Type*}
     have hTpos : 1 ≤ Fintype.card T_V := Fintype.card_pos
     omega
   obtain ⟨fK, hfK⟩ := exists_copy_isTree_of_isBipartiteWith_of_le_degree hK_bip hT c hK_deg
-  exact ⟨⟨⟨fun x ↦ (fK x).1.1, fun {x y} hxy ↦ (fK.toHom.map_rel hxy).1⟩,
+  exact ⟨⟨⟨fun x ↦ (fK x).val.val, fun {x y} hxy ↦ (fK.toHom.map_rel hxy).1⟩,
     fun x y heq ↦ fK.injective (Subtype.ext (Subtype.ext heq))⟩, fun x ↦ hfK x⟩
 
 /-- **Bipartite tree embedding from average degree**: if `U` and `W` are disjoint finite subsets

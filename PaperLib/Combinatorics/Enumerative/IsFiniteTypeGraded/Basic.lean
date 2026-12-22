@@ -4,7 +4,6 @@ public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Order.Grade
 public import Mathlib.RingTheory.PowerSeries.Basic
 
-import PaperLib.Order.MobiusInversion.Inversion
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 
@@ -53,6 +52,11 @@ canonical `GradeOrder ℕ`, `IncidenceAlgebra`, `Polynomial`, and `PowerSeries` 
   `Order.toPowerSeries_gradedCharPoly_eq_charGenFun`.
 - `Order.rankGenFun_eq_of_orderIso`, `Order.charGenFun_eq_of_orderIso`,
   `Order.gradedCharPoly_eq_of_orderIso`, `Order.card_rankLevelFinset_nat`, `Order.not_isUpho_bool`.
+
+## References
+
+* Sam Hopkins, *A note on M\"{o}bius functions of upho posets*, arXiv:2202.12103 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -228,7 +232,7 @@ theorem IsUpho.exists_isBot {P : Type*} [PartialOrder P] [Nonempty P] [IsUpho P]
   obtain ⟨p⟩ := ‹Nonempty P›
   obtain ⟨e⟩ := IsUpho.nonempty_orderIso_Ici (P := P) p
   refine ⟨e ⟨p, le_rfl⟩, fun y ↦ ?_⟩
-  have hle : (⟨p, le_rfl⟩ : Set.Ici p) ≤ e.symm y := (e.symm y).2
+  have hle : (⟨p, le_rfl⟩ : Set.Ici p) ≤ e.symm y := (e.symm y).property
   simpa using e.monotone hle
 
 /-- Every nonempty upho partial order has a unique minimum element. -/
@@ -264,14 +268,14 @@ theorem IsUpho.infinite {P : Type*} [PartialOrder P] [Nontrivial P] [IsUpho P] :
 /-- `ℕ` is upper homogeneous via `q ↦ q - p` on `Set.Ici p`. -/
 instance instIsUphoNat : IsUpho ℕ where
   nonempty_orderIso_Ici p :=
-    ⟨{ toFun := fun q ↦ q.1 - p
+    ⟨{ toFun := fun q ↦ q.val - p
        invFun := fun k ↦ ⟨p + k, Nat.le_add_right p k⟩
-       left_inv := fun q ↦ Subtype.ext (Nat.add_sub_of_le q.2)
+       left_inv := fun q ↦ Subtype.ext (Nat.add_sub_of_le q.property)
        right_inv := fun k ↦ Nat.add_sub_cancel_left p k
        map_rel_iff' := fun {q₁ q₂} ↦ by
-         have h₁ : p ≤ q₁.1 := q₁.2
-         have h₂ : p ≤ q₂.1 := q₂.2
-         change q₁.1 - p ≤ q₂.1 - p ↔ q₁.1 ≤ q₂.1
+         have h₁ : p ≤ q₁.val := q₁.property
+         have h₂ : p ≤ q₂.val := q₂.property
+         change q₁.val - p ≤ q₂.val - p ↔ q₁.val ≤ q₂.val
          omega }⟩
 
 end Upho
@@ -332,7 +336,7 @@ def gradeOrderIci [GradeOrder ℕ P] (p : P) : GradeOrder ℕ (Set.Ici p) where
   covBy_grade a b h := by
     have hcov : (a : P) ⋖ (b : P) := by
       refine ⟨h.lt, fun c hac hcb ↦ ?_⟩
-      exact h.2 (c := ⟨c, a.2.trans hac.le⟩) hac hcb
+      exact h.2 (c := ⟨c, a.property.trans hac.le⟩) hac hcb
     exact hcov.grade ℕ
 
 /-- The `ℕ`-grade on `Set.Ici p` defined by `gradeOrderIci` equals the ambient grade in `P`. -/
@@ -347,11 +351,11 @@ theorem IsUpho.grade_orderIso_Ici [GradeMinOrder ℕ P] {p : P} (e : Set.Ici p �
   let _ : GradeOrder ℕ (Set.Ici p) := gradeOrderIci p
   have hmin : IsMin (e ⟨p, le_rfl⟩) := by
     intro y _
-    have hle : (⟨p, le_rfl⟩ : Set.Ici p) ≤ e.symm y := (e.symm y).2
+    have hle : (⟨p, le_rfl⟩ : Set.Ici p) ≤ e.symm y := (e.symm y).property
     simpa using e.monotone hle
   have h0 : grade ℕ (e ⟨p, le_rfl⟩) = 0 := by
     simpa [bot_eq_zero] using (hmin.grade ℕ).eq_bot
-  have hshift := grade_map_add_eq e (x := (⟨p, le_rfl⟩ : Set.Ici p)) (y := q) q.2
+  have hshift := grade_map_add_eq e (x := (⟨p, le_rfl⟩ : Set.Ici p)) (y := q) q.property
   rw [gradeOrderIci_grade, gradeOrderIci_grade, h0, zero_add] at hshift
   dsimp only at hshift
   omega
@@ -380,7 +384,7 @@ theorem IsUpho.sum_filter_le_rankLevelFinset_eq {M : Type*} [AddCommMonoid M]
   · intro q₁ _ q₂ _ hEq
     exact congrArg Subtype.val (e.injective hEq)
   · intro y hy
-    have hpy : p ≤ (e.symm y : P) := Set.mem_Ici.mp (e.symm y).2
+    have hpy : p ≤ (e.symm y : P) := Set.mem_Ici.mp (e.symm y).property
     refine ⟨(e.symm y : P), Finset.mem_filter.mpr ⟨?_, hpy⟩, ?_⟩
     · rw [mem_rankLevelFinset, IsUpho.grade_orderIso_Ici_symm, mem_rankLevelFinset.mp hy]
     · exact e.apply_symm_apply y
@@ -515,7 +519,7 @@ theorem map_charGenFun [Ring R] [Ring S] [PartialOrder P] [OrderBot P] [LocallyF
   ext i
   rw [PowerSeries.coeff_map, coeff_charGenFun, coeff_charGenFun, map_sum]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
-  exact IncidenceAlgebra.map_mu f (⊥ : P) p
+  exact IncidenceAlgebra.map_mu f (map_one f) (⊥ : P) p
 
 end CharGenFun
 

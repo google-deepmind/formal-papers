@@ -46,6 +46,11 @@ The exact product-of-Betas law for truncated Gram determinants is proved in
 - `Matrix.OrthogonalGroup.fromBlocksTail`,
   `Matrix.OrthogonalGroup.map_mul_fromBlocksTail_haarProbMeasure`: lower-right block embedding
   $O(d-1) \hookrightarrow O(d)$ and coset-free Haar factorization.
+
+## References
+
+* Dong Qichao, *Lyapunov exponents for products of truncated orthogonal matrices*,
+  arXiv:2505.04928 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -155,12 +160,12 @@ instance instMeasurableInv (d : ℕ) : MeasurableInv (Matrix.orthogonalGroup (Fi
 @[continuity, fun_prop]
 theorem continuous_coe_matrix (d : ℕ) :
     Continuous (Subtype.val : Matrix.orthogonalGroup (Fin d) ℝ → Matrix (Fin d) (Fin d) ℝ) :=
-  continuous_subtype_val
+  continuous_subtypeVal
 
 @[continuity, fun_prop]
 theorem continuous_coe_matrix_apply {d : ℕ} (i j : Fin d) :
     Continuous (fun g : Matrix.orthogonalGroup (Fin d) ℝ ↦ (g : Matrix (Fin d) (Fin d) ℝ) i j) :=
-  continuous_subtype_val.matrix_elem i j
+  continuous_subtypeVal.matrix_elem i j
 
 @[fun_prop]
 theorem measurable_coe_matrix_apply {d : ℕ} (i j : Fin d) :
@@ -206,7 +211,7 @@ section ActionAndSphere
 def toLinearIsometryEquiv {d : ℕ} :
     Matrix.orthogonalGroup (Fin d) ℝ →*
       (EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d)) :=
-  Matrix.UnitaryGroup.toLinearIsometryEquiv
+  Matrix.UnitaryGroup.toLinearIsometryEquiv.toMonoidHom
 
 theorem toLinearIsometryEquiv_def {d : ℕ} (g : Matrix.orthogonalGroup (Fin d) ℝ) :
     toLinearIsometryEquiv g = Matrix.UnitaryGroup.toLinearIsometryEquiv g := rfl
@@ -232,11 +237,11 @@ theorem toLinearIsometryEquiv_single {d : ℕ} (g : Matrix.orthogonalGroup (Fin 
 
 theorem toLinearIsometryEquiv_injective (d : ℕ) :
     Function.Injective (toLinearIsometryEquiv (d := d)) :=
-  Matrix.UnitaryGroup.toLinearIsometryEquiv_injective
+  Matrix.UnitaryGroup.toLinearIsometryEquiv.injective
 
 theorem toLinearIsometryEquiv_surjective (d : ℕ) :
     Function.Surjective (toLinearIsometryEquiv (d := d)) :=
-  Matrix.UnitaryGroup.toLinearIsometryEquiv_surjective
+  Matrix.UnitaryGroup.toLinearIsometryEquiv.surjective
 
 @[simp]
 theorem det_toLinearIsometryEquiv {d : ℕ} (g : Matrix.orthogonalGroup (Fin d) ℝ) :
@@ -292,13 +297,6 @@ theorem actSphere_eq_iff {d : ℕ} (g : Matrix.orthogonalGroup (Fin d) ℝ)
     (η η' : Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1) :
     actSphere g η = η' ↔ η = actSphere g⁻¹ η' :=
   ⟨fun h ↦ by rw [← h, actSphere_inv_actSphere], fun h ↦ by rw [h, actSphere_actSphere_inv]⟩
-
-instance instMulActionSphere (d : ℕ) :
-    MulAction (Matrix.orthogonalGroup (Fin d) ℝ)
-      (Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1) where
-  smul := actSphere
-  one_smul := actSphere_one
-  mul_smul := actSphere_mul
 
 instance instIsPretransitiveSphere (d : ℕ) :
     MulAction.IsPretransitive (Matrix.orthogonalGroup (Fin d) ℝ)
@@ -489,10 +487,10 @@ section Subblocks
 def congrEquiv {d₁ d₂ : ℕ} (h : d₁ = d₂) :
     Matrix.orthogonalGroup (Fin d₁) ℝ ≃* Matrix.orthogonalGroup (Fin d₂) ℝ where
   toFun g := ⟨Matrix.reindex (finCongr h) (finCongr h) (g : Matrix (Fin d₁) (Fin d₁) ℝ),
-    Matrix.submatrix_equiv_mem_unitary.2 g.2⟩
+    Matrix.submatrix_equiv_mem_unitary.2 g.property⟩
   invFun g := ⟨Matrix.reindex (finCongr h.symm) (finCongr h.symm)
       (g : Matrix (Fin d₂) (Fin d₂) ℝ),
-    Matrix.submatrix_equiv_mem_unitary.2 g.2⟩
+    Matrix.submatrix_equiv_mem_unitary.2 g.property⟩
   left_inv _ := Subtype.ext <| by ext i j; simp [Matrix.reindex_apply, Matrix.submatrix_apply]
   right_inv _ := Subtype.ext <| by ext i j; simp [Matrix.reindex_apply, Matrix.submatrix_apply]
   map_mul' _ _ := Subtype.ext <| by
@@ -507,7 +505,7 @@ theorem coe_congrEquiv_apply {d₁ d₂ : ℕ} (h : d₁ = d₂)
 @[continuity, fun_prop]
 theorem continuous_congrEquiv {d₁ d₂ : ℕ} (h : d₁ = d₂) : Continuous (congrEquiv h) :=
   continuous_induced_rng.2 <|
-    (continuous_subtype_val.matrix_reindex (finCongr h) (finCongr h)).congr fun _ ↦ rfl
+    (continuous_subtypeVal.matrix_reindex (finCongr h) (finCongr h)).congr fun _ ↦ rfl
 
 @[fun_prop]
 theorem measurable_congrEquiv {d₁ d₂ : ℕ} (h : d₁ = d₂) : Measurable (congrEquiv h) :=
@@ -534,7 +532,7 @@ def fromBlocksTopLeft (n l : ℕ) :
   toFun U := ⟨Matrix.reindex finSumFinEquiv finSumFinEquiv
       (Matrix.fromBlocks (U : Matrix (Fin n) (Fin n) ℝ) 0 0 1),
     Matrix.submatrix_equiv_mem_unitary.2
-      (Matrix.fromBlocks_zero_zero_mem_unitaryGroup_iff.2 ⟨U.2, one_mem _⟩)⟩
+      (Matrix.fromBlocks_zero_zero_mem_unitary_iff.2 ⟨U.property, one_mem _⟩)⟩
   map_one' := Subtype.ext <| by simp [Matrix.fromBlocks_one]
   map_mul' _ _ := Subtype.ext <| by
     simp only [Matrix.reindex_apply, Matrix.UnitaryGroup.mul_val, Matrix.submatrix_mul_equiv,
@@ -581,7 +579,7 @@ theorem fromBlocksTopLeft_injective (n l : ℕ) :
 @[continuity, fun_prop]
 theorem continuous_fromBlocksTopLeft (n l : ℕ) : Continuous (fromBlocksTopLeft n l) :=
   continuous_induced_rng.2 <|
-    ((continuous_subtype_val.matrix_fromBlocks continuous_const continuous_const
+    ((continuous_subtypeVal.matrix_fromBlocks continuous_const continuous_const
       continuous_const).matrix_reindex _ _).congr fun _ ↦ rfl
 
 @[fun_prop]
@@ -692,19 +690,19 @@ theorem topLeftSubblock_fromBlocksTopLeft_mul (n l : ℕ)
     (U : Matrix.orthogonalGroup (Fin n) ℝ) (R : Matrix.orthogonalGroup (Fin (n + l)) ℝ) :
     topLeftSubblock n l (fromBlocksTopLeft n l U * R) =
       (U : Matrix (Fin n) (Fin n) ℝ) * topLeftSubblock n l R :=
-  truncSubblock_fromBlocksTopLeft_mul (Nat.le_add_right n l) U R.1
+  truncSubblock_fromBlocksTopLeft_mul (Nat.le_add_right n l) U R.val
 
 @[simp]
 theorem topLeftSubblock_mul_fromBlocksTopLeft (n l : ℕ)
     (R : Matrix.orthogonalGroup (Fin (n + l)) ℝ) (V : Matrix.orthogonalGroup (Fin n) ℝ) :
     topLeftSubblock n l (R * fromBlocksTopLeft n l V) =
       topLeftSubblock n l R * (V : Matrix (Fin n) (Fin n) ℝ) :=
-  truncSubblock_mul_fromBlocksTopLeft (Nat.le_add_right n l) R.1 V
+  truncSubblock_mul_fromBlocksTopLeft (Nat.le_add_right n l) R.val V
 
 @[continuity, fun_prop]
 theorem continuous_topLeftSubblock (n l : ℕ) : Continuous (topLeftSubblock n l) :=
   (Matrix.continuous_truncSubblock n n (Nat.le_add_right n l) (Nat.le_add_right n l)).comp
-    continuous_subtype_val
+    continuous_subtypeVal
 
 @[fun_prop]
 theorem measurable_topLeftSubblock (n l : ℕ) : Measurable (topLeftSubblock n l) :=
@@ -739,13 +737,13 @@ theorem truncBlock_fromBlocksTopLeft_mul {n k l : ℕ} (hk : k ≤ n)
     (U : Matrix.orthogonalGroup (Fin n) ℝ) (R : Matrix.orthogonalGroup (Fin (n + l)) ℝ) :
     truncBlock hk (fromBlocksTopLeft n l U * R) =
       (U : Matrix (Fin n) (Fin n) ℝ) * truncBlock hk R :=
-  truncSubblock_fromBlocksTopLeft_mul (hk.trans (Nat.le_add_right n l)) U R.1
+  truncSubblock_fromBlocksTopLeft_mul (hk.trans (Nat.le_add_right n l)) U R.val
 
 @[continuity, fun_prop]
 theorem continuous_truncBlock {n k l : ℕ} (hk : k ≤ n) :
     Continuous (truncBlock (n := n) (k := k) (l := l) hk) :=
   (Matrix.continuous_truncSubblock n k (Nat.le_add_right n l)
-    (hk.trans (Nat.le_add_right n l))).comp continuous_subtype_val
+    (hk.trans (Nat.le_add_right n l))).comp continuous_subtypeVal
 
 @[fun_prop]
 theorem measurable_truncBlock {n k l : ℕ} (hk : k ≤ n) :
@@ -767,7 +765,7 @@ theorem map_mul_truncSubblock_mul_haarProbMeasure {n m d : ℕ} (hn : n ≤ d) (
   let V_d := congrEquiv (Nat.add_sub_of_le hm) (fromBlocksTopLeft m (d - m) V)
   have hmeas : Measurable (fun R : Matrix.orthogonalGroup (Fin d) ℝ ↦
       Matrix.truncSubblock n m hn hm (R : Matrix (Fin d) (Fin d) ℝ)) :=
-    (Matrix.measurable_truncSubblock n m hn hm).comp measurable_subtype_coe
+    (Matrix.measurable_truncSubblock n m hn hm).comp measurable_subtypeVal
   have hcomp :
       (fun R : Matrix.orthogonalGroup (Fin d) ℝ ↦
         (U : Matrix (Fin n) (Fin n) ℝ) *
@@ -903,7 +901,7 @@ theorem fromBlocksTail_apply_succ_succ (d : ℕ) [NeZero d]
 theorem continuous_fromBlocksTail (d : ℕ) [NeZero d] : Continuous (fromBlocksTail d) := by
   refine (continuous_congrEquiv _).comp (continuous_induced_rng.2 ?_)
   exact ((continuous_const.matrix_fromBlocks continuous_const continuous_const
-    continuous_subtype_val).matrix_reindex _ _).congr fun H ↦
+    continuous_subtypeVal).matrix_reindex _ _).congr fun H ↦
       (Matrix.UnitaryGroup.coe_fromBlocksOne ℝ 1 H).symm
 
 @[fun_prop]

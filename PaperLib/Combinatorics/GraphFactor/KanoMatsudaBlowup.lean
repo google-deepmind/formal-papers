@@ -27,6 +27,11 @@ $G^*$ projects to a partial parity $(g, f)$-factor of $G$ with respect to $W$.
   `SimpleGraph.isPartialParityFactor_factorOfKMBlowupSubgraph`: extraction of a partial parity
   $(g, f)$-factor from a perfect matching of $G^*$.
 - Concrete cardinality and perfect-matching examples on `Fin 2` and `Fin 3`.
+
+## References
+
+* Yuping Gao, Songling Shan, Gexin Yu, *A sufficient condition for a hypergraph to have a
+  Berge-$k$-factor*, arXiv:2304.14172 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -298,9 +303,9 @@ theorem isPartialParityFactor_factorOfKMBlowupSubgraph {G : SimpleGraph V} [G.Lo
   have : Fintype Dv := Fintype.ofEquiv _ eDv.symm
   have hDv_card : Nat.card Dv = G.degree v := by
     rw [Nat.card_congr eDv, Nat.card_eq_fintype_card, G.card_neighborSet_eq_degree]
-  let A_d : Set Dv := {d | M.Adj (.dart d.1) (.dart d.1.symm)}
-  let B_d : Set Dv := {d | ∃ i : Fin (G.degree v - f v), M.Adj (.base ⟨v, i⟩) (.dart d.1)}
-  let R_d : Set Dv := {d | ∃ j : Fin (f v - g v), M.Adj (.slack ⟨v, j⟩) (.dart d.1)}
+  let A_d : Set Dv := {d | M.Adj (.dart d.val) (.dart d.val.symm)}
+  let B_d : Set Dv := {d | ∃ i : Fin (G.degree v - f v), M.Adj (.base ⟨v, i⟩) (.dart d.val)}
+  let R_d : Set Dv := {d | ∃ j : Fin (f v - g v), M.Adj (.slack ⟨v, j⟩) (.dart d.val)}
   have hF_eq : (F.neighborSet v).ncard = A_d.ncard := by
     let e : A_d ≃ F.neighborSet v :=
       { toFun := fun ⟨⟨d, hd⟩, hadj⟩ ↦ ⟨d.snd, d, hd, rfl, hadj⟩
@@ -314,7 +319,7 @@ theorem isPartialParityFactor_factorOfKMBlowupSubgraph {G : SimpleGraph V} [G.Lo
         right_inv := fun _ ↦ rfl }
     rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]; exact Nat.card_congr e.symm
   have hB_card : B_d.ncard = G.degree v - f v := by
-    have hbase : ∀ i : Fin (G.degree v - f v), ∃ d : Dv, M.Adj (.base ⟨v, i⟩) (.dart d.1) := by
+    have hbase : ∀ i : Fin (G.degree v - f v), ∃ d : Dv, M.Adj (.base ⟨v, i⟩) (.dart d.val) := by
       intro i; obtain ⟨w, hiw, -⟩ := hM.1 (hM.2 (.base ⟨v, i⟩)); have hadj := hiw.adj_sub
       cases w with
       | base _ | slack _ | parity _ => simp at hadj
@@ -341,15 +346,15 @@ theorem isPartialParityFactor_factorOfKMBlowupSubgraph {G : SimpleGraph V} [G.Lo
     Set.disjoint_left.mpr fun _ ⟨_, hB⟩ ⟨_, hR⟩ ↦ by cases hM.1.eq_of_adj_left hB.symm hR.symm
   have hunion : A_d ∪ B_d ∪ R_d = Set.univ := by
     ext d; simp only [Set.mem_union, Set.mem_univ, iff_true]
-    obtain ⟨w, hdw, -⟩ := hM.1 (hM.2 (.dart d.1)); have hadj := hdw.adj_sub
+    obtain ⟨w, hdw, -⟩ := hM.1 (hM.2 (.dart d.val)); have hadj := hdw.adj_sub
     cases w with
     | parity _ => simp at hadj
     | base p =>
       simp only [kmBlowupGraph_adj_dart_base] at hadj; rcases p with ⟨u, i⟩
-      obtain rfl : u = v := hadj.symm.trans d.2; exact Or.inl (Or.inr ⟨i, hdw.symm⟩)
+      obtain rfl : u = v := hadj.symm.trans d.property; exact Or.inl (Or.inr ⟨i, hdw.symm⟩)
     | slack p =>
       simp only [kmBlowupGraph_adj_dart_slack] at hadj; rcases p with ⟨u, j⟩
-      obtain rfl : u = v := hadj.symm.trans d.2; exact Or.inr ⟨j, hdw.symm⟩
+      obtain rfl : u = v := hadj.symm.trans d.property; exact Or.inr ⟨j, hdw.symm⟩
     | dart _ =>
       simp only [kmBlowupGraph_adj_dart_dart] at hadj
       rw [hadj] at hdw; exact Or.inl (Or.inl hdw)
@@ -359,19 +364,19 @@ theorem isPartialParityFactor_factorOfKMBlowupSubgraph {G : SimpleGraph V} [G.Lo
         (Set.toFinite _) (Set.toFinite _), hunion, Set.ncard_univ, hDv_card]
   have hgf_v := hgf v; have hfd_v := hfdeg v; rw [hF_eq]
   refine ⟨by omega, by omega, fun hvW ↦ ⟨?_, hmod v hvW⟩⟩
-  let S_rem : Set (Fin (f v - g v)) := {j | ¬ ∃ d : Dv, M.Adj (.slack ⟨v, j⟩) (.dart d.1)}
+  let S_rem : Set (Fin (f v - g v)) := {j | ¬ ∃ d : Dv, M.Adj (.slack ⟨v, j⟩) (.dart d.val)}
   have hS_compl : S_remᶜ.ncard = R_d.ncard := by
     let e : R_d ≃ ↑(S_remᶜ) :=
       { toFun := fun ⟨d, hd⟩ ↦ ⟨hd.choose, fun hnot ↦ hnot ⟨d, hd.choose_spec⟩⟩
         invFun := fun ⟨j, hj⟩ ↦
-          have hex : ∃ d : Dv, M.Adj (.slack ⟨v, j⟩) (.dart d.1) := by_contra fun hn ↦ hj hn
+          have hex : ∃ d : Dv, M.Adj (.slack ⟨v, j⟩) (.dart d.val) := by_contra fun hn ↦ hj hn
           ⟨hex.choose, j, hex.choose_spec⟩
         left_inv := fun ⟨d, hd⟩ ↦
-          have hex : ∃ d' : Dv, M.Adj (.slack ⟨v, hd.choose⟩) (.dart d'.1) := ⟨d, hd.choose_spec⟩
+          have hex : ∃ d' : Dv, M.Adj (.slack ⟨v, hd.choose⟩) (.dart d'.val) := ⟨d, hd.choose_spec⟩
           Subtype.ext (Subtype.ext (KMBlowupVert.dart.inj
             (hM.1.eq_of_adj_left hex.choose_spec hd.choose_spec)))
         right_inv := fun ⟨j, hj⟩ ↦ by
-          have hex : ∃ d : Dv, M.Adj (.slack ⟨v, j⟩) (.dart d.1) := by_contra fun hn ↦ hj hn
+          have hex : ∃ d : Dv, M.Adj (.slack ⟨v, j⟩) (.dart d.val) := by_contra fun hn ↦ hj hn
           have hdR : hex.choose ∈ R_d := ⟨j, hex.choose_spec⟩
           exact Subtype.ext (eq_of_heq (Sigma.mk.inj (KMBlowupVert.slack.inj
             (hM.1.eq_of_adj_right hdR.choose_spec hex.choose_spec))).2) }

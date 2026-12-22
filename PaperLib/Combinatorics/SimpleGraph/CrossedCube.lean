@@ -40,6 +40,11 @@ standard Lean axioms.
   `SimpleGraph.not_adj_of_adj_of_adj_crossedCubeGraph`, `SimpleGraph.connected_crossedCubeGraph`.
 * Non-vacuity witnesses: `SimpleGraph.degree_crossedCubeGraph_three_witness`,
   `SimpleGraph.crossedCubeGraph_zero_three_adj_witness`.
+
+## References
+
+* Lina Ba, Heping Zhang, *The structure connectivity of Data Center Networks*, arXiv:2212.13003
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,20 +157,20 @@ theorem crossedCubeGraph_succ_succ_adj {k : ℕ} {u v : Fin (k + 2) → Bool} :
 def crossedCubeNbr (n : ℕ) (u : Fin n → Bool) (d : Fin n) : Fin n → Bool :=
   fun j ↦
     if j = d then !u j
-    else if j.1 < d.1 ∧ j.1 % 2 = 1 then u j != u ⟨j.1 - 1, by omega⟩
+    else if j.val < d.val ∧ j.val % 2 = 1 then u j != u ⟨j.val - 1, by omega⟩
     else u j
 
 theorem crossedCubeNbr_def (n : ℕ) (u : Fin n → Bool) (d : Fin n) :
     crossedCubeNbr n u d = fun j ↦
       if j = d then !u j
-      else if j.1 < d.1 ∧ j.1 % 2 = 1 then u j != u ⟨j.1 - 1, by omega⟩
+      else if j.val < d.val ∧ j.val % 2 = 1 then u j != u ⟨j.val - 1, by omega⟩
       else u j := by rfl
 
 @[simp, grind =]
 theorem crossedCubeNbr_apply (n : ℕ) (u : Fin n → Bool) (d j : Fin n) :
     crossedCubeNbr n u d j =
       if j = d then !u j
-      else if j.1 < d.1 ∧ j.1 % 2 = 1 then u j != u ⟨j.1 - 1, by omega⟩
+      else if j.val < d.val ∧ j.val % 2 = 1 then u j != u ⟨j.val - 1, by omega⟩
       else u j := by rfl
 
 /-- Applying `crossedCubeNbr` twice along the same dimension `d` returns the original vertex. -/
@@ -177,12 +182,12 @@ theorem crossedCubeNbr_involutive (n : ℕ) (u : Fin n → Bool) (d : Fin n) :
   by_cases hjd : j = d
   · subst hjd; simp
   · simp only [hjd, ↓reduceIte]
-    by_cases hlt : j.1 < d.1 ∧ j.1 % 2 = 1
-    · have hprev_ne : (⟨j.1 - 1, by omega⟩ : Fin n) ≠ d := fun h ↦ by
+    by_cases hlt : j.val < d.val ∧ j.val % 2 = 1
+    · have hprev_ne : (⟨j.val - 1, by omega⟩ : Fin n) ≠ d := fun h ↦ by
         have := congrArg Fin.val h; dsimp at this; omega
-      have hprev_even : ¬ ((j.1 - 1) < d.1 ∧ (j.1 - 1) % 2 = 1) := by omega
+      have hprev_even : ¬ ((j.val - 1) < d.val ∧ (j.val - 1) % 2 = 1) := by omega
       simp only [hlt, ↓reduceIte, crossedCubeNbr_apply, hjd, hprev_ne, hprev_even]
-      cases u j <;> cases u ⟨j.1 - 1, by omega⟩ <;> decide
+      cases u j <;> cases u ⟨j.val - 1, by omega⟩ <;> decide
     · simp only [hlt, ↓reduceIte, crossedCubeNbr_apply, hjd]
 
 /-- For fixed dimension `d`, `crossedCubeNbr n · d` is injective. -/
@@ -200,12 +205,12 @@ theorem crossedCubeNbr_dim_injective (n : ℕ) (u : Fin n → Bool) :
   · have := congrFun h d₂
     rw [crossedCubeNbr_apply, crossedCubeNbr_apply] at this
     have h1 : d₂ ≠ d₁ := Ne.symm hne
-    have h2 : ¬ (d₂.1 < d₁.1 ∧ d₂.1 % 2 = 1) := by omega
+    have h2 : ¬ (d₂.val < d₁.val ∧ d₂.val % 2 = 1) := by omega
     simp only [h1, h2, ↓reduceIte] at this
     exact hnot (u d₂) this
   · have := congrFun h d₁
     rw [crossedCubeNbr_apply, crossedCubeNbr_apply] at this
-    have h2 : ¬ (d₁.1 < d₂.1 ∧ d₁.1 % 2 = 1) := by omega
+    have h2 : ¬ (d₁.val < d₂.val ∧ d₁.val % 2 = 1) := by omega
     simp only [hne, h2, ↓reduceIte] at this
     exact hnot (u d₁) this.symm
 
@@ -213,10 +218,10 @@ theorem crossedCubeNbr_dim_injective (n : ℕ) (u : Fin n → Bool) :
 theorem crossedCubeGraph_adj_iff_dim_char {n : ℕ} {u v : Fin n → Bool} :
     (crossedCubeGraph n).Adj u v ↔
       ∃ d : Fin n,
-        (∀ j : Fin n, d.1 < j.1 → u j = v j) ∧
+        (∀ j : Fin n, d.val < j.val → u j = v j) ∧
         u d ≠ v d ∧
-        (Odd d.1 → ∀ (hd : 0 < d.1), u ⟨d.1 - 1, by omega⟩ = v ⟨d.1 - 1, by omega⟩) ∧
-        (∀ i : ℕ, (hi : 2 * i + 1 < d.1) →
+        (Odd d.val → ∀ (hd : 0 < d.val), u ⟨d.val - 1, by omega⟩ = v ⟨d.val - 1, by omega⟩) ∧
+        (∀ i : ℕ, (hi : 2 * i + 1 < d.val) →
           pairRelated (u ⟨2 * i + 1, by omega⟩) (u ⟨2 * i, by omega⟩)
             (v ⟨2 * i + 1, by omega⟩) (v ⟨2 * i, by omega⟩)) := by
   induction n with
@@ -243,10 +248,10 @@ theorem crossedCubeGraph_adj_iff_dim_char {n : ℕ} {u v : Fin n → Bool} :
           refine ⟨d.castSucc, fun j hj ↦ ?_, hne, fun ho hd ↦ hodd ho hd, fun i hi ↦ hpr i hi⟩
           by_cases hjl : j = Fin.last (k + 1)
           · subst hjl; exact hlast
-          · exact hhi ⟨j.1, Fin.val_lt_last hjl⟩ hj
+          · exact hhi ⟨j.val, Fin.val_lt_last hjl⟩ hj
         · rintro ⟨d, hhi, hne, hodd, hpr⟩
           have hd_ne : d ≠ Fin.last (k + 1) := fun hd ↦ by subst hd; exact hne hlast
-          refine ⟨⟨d.1, Fin.val_lt_last hd_ne⟩, fun j hj ↦ hhi j.castSucc hj, hne,
+          refine ⟨⟨d.val, Fin.val_lt_last hd_ne⟩, fun j hj ↦ hhi j.castSucc hj, hne,
             fun ho hd ↦ hodd ho hd, fun i hi ↦ hpr i hi⟩
       · constructor
         · rintro ⟨heven, hpr⟩
@@ -259,12 +264,12 @@ theorem crossedCubeGraph_adj_iff_dim_char {n : ℕ} {u v : Fin n → Bool} :
         · rintro ⟨d, hhi, hne, hodd, hpr⟩
           have hd : d = Fin.last (k + 1) := by
             by_contra hd_ne
-            have hlt : d.1 < (Fin.last (k + 1)).1 := by
+            have hlt : d.val < (Fin.last (k + 1)).val := by
               rw [Fin.val_last]; exact Fin.val_lt_last hd_ne
             exact hlast (hhi (Fin.last (k + 1)) hlt)
           subst hd
           refine ⟨fun hev ↦ ?_, fun i hi ↦ hpr i (by simpa [Fin.val_last] using hi)⟩
-          have hodd' : Odd (Fin.last (k + 1)).1 := by
+          have hodd' : Odd (Fin.last (k + 1)).val := by
             rcases hev with ⟨r, hr⟩; exact ⟨r - 1, by simp [Fin.val_last]; omega⟩
           simpa [Fin.val_last] using hodd hodd' (by simp [Fin.val_last])
 
@@ -280,37 +285,37 @@ theorem crossedCubeGraph_adj_iff_exists_nbr {n : ℕ} {u v : Fin n → Bool} :
     by_cases hjd : j = d
     · subst hjd; cases hu : u j <;> cases hv : v j <;> simp_all
     · simp only [hjd, ↓reduceIte]
-      by_cases hlt : j.1 < d.1
-      · by_cases hpar : j.1 % 2 = 1
+      by_cases hlt : j.val < d.val
+      · by_cases hpar : j.val % 2 = 1
         · simp only [hlt, hpar, and_self, ↓reduceIte]
-          have hp := (pairRelated_iff_eq _ _ _ _).1 (hpr (j.1 / 2) (by omega))
-          have h1 : (⟨2 * (j.1 / 2) + 1, by omega⟩ : Fin n) = j := Fin.ext (by dsimp; omega)
-          have h0 : (⟨2 * (j.1 / 2), by omega⟩ : Fin n) = ⟨j.1 - 1, by omega⟩ :=
+          have hp := (pairRelated_iff_eq _ _ _ _).1 (hpr (j.val / 2) (by omega))
+          have h1 : (⟨2 * (j.val / 2) + 1, by omega⟩ : Fin n) = j := Fin.ext (by dsimp; omega)
+          have h0 : (⟨2 * (j.val / 2), by omega⟩ : Fin n) = ⟨j.val - 1, by omega⟩ :=
             Fin.ext (by dsimp; omega)
           rw [h1, h0] at hp; exact hp.1
         · simp only [hlt, hpar, and_false, ↓reduceIte]
-          by_cases hj1 : j.1 + 1 < d.1
-          · have hp := (pairRelated_iff_eq _ _ _ _).1 (hpr (j.1 / 2) (by omega))
-            have h0 : (⟨2 * (j.1 / 2), by omega⟩ : Fin n) = j := Fin.ext (by dsimp; omega)
+          by_cases hj1 : j.val + 1 < d.val
+          · have hp := (pairRelated_iff_eq _ _ _ _).1 (hpr (j.val / 2) (by omega))
+            have h0 : (⟨2 * (j.val / 2), by omega⟩ : Fin n) = j := Fin.ext (by dsimp; omega)
             rw [h0] at hp; exact hp.2
-          · have h := hodd ⟨j.1 / 2, by omega⟩ (by omega)
-            have hidx : (⟨d.1 - 1, by omega⟩ : Fin n) = j := Fin.ext (by dsimp; omega)
+          · have h := hodd ⟨j.val / 2, by omega⟩ (by omega)
+            have hidx : (⟨d.val - 1, by omega⟩ : Fin n) = j := Fin.ext (by dsimp; omega)
             rw [hidx] at h; exact h.symm
-      · have hgt : d.1 < j.1 := by have := Fin.val_ne_of_ne hjd; omega
+      · have hgt : d.val < j.val := by have := Fin.val_ne_of_ne hjd; omega
         simp only [hlt, false_and, ↓reduceIte]; exact (hhi j hgt).symm
   · rintro ⟨d, rfl⟩
     refine ⟨d, ?_, ?_, ?_, ?_⟩
     · intro j hj
       rw [crossedCubeNbr_apply]
       have hne : j ≠ d := fun h ↦ by subst h; omega
-      have hlt : ¬ (j.1 < d.1 ∧ j.1 % 2 = 1) := by omega
+      have hlt : ¬ (j.val < d.val ∧ j.val % 2 = 1) := by omega
       simp only [hne, hlt, ↓reduceIte]
     · rw [crossedCubeNbr_apply]; simp only [↓reduceIte]; cases u d <;> decide
     · intro hodd hd
       rw [crossedCubeNbr_apply]
-      have hne : (⟨d.1 - 1, by omega⟩ : Fin n) ≠ d := fun h ↦ by
+      have hne : (⟨d.val - 1, by omega⟩ : Fin n) ≠ d := fun h ↦ by
         have := congrArg Fin.val h; dsimp at this; omega
-      have heven : ¬ (d.1 - 1 < d.1 ∧ (d.1 - 1) % 2 = 1) := by rcases hodd with ⟨r, hr⟩; omega
+      have heven : ¬ (d.val - 1 < d.val ∧ (d.val - 1) % 2 = 1) := by rcases hodd with ⟨r, hr⟩; omega
       simp only [hne, heven, ↓reduceIte]
     · intro i hi
       rw [pairRelated_iff_eq, crossedCubeNbr_apply, crossedCubeNbr_apply]
@@ -318,8 +323,8 @@ theorem crossedCubeGraph_adj_iff_exists_nbr {n : ℕ} {u v : Fin n → Bool} :
         have := congrArg Fin.val h; dsimp at this; omega
       have hne0 : (⟨2 * i, by omega⟩ : Fin n) ≠ d := fun h ↦ by
         have := congrArg Fin.val h; dsimp at this; omega
-      have hodd1 : 2 * i + 1 < d.1 ∧ (2 * i + 1) % 2 = 1 := ⟨hi, by omega⟩
-      have heven0 : ¬ (2 * i < d.1 ∧ (2 * i) % 2 = 1) := by omega
+      have hodd1 : 2 * i + 1 < d.val ∧ (2 * i + 1) % 2 = 1 := ⟨hi, by omega⟩
+      have heven0 : ¬ (2 * i < d.val ∧ (2 * i) % 2 = 1) := by omega
       simp only [hne1, hne0, hodd1, heven0, ↓reduceIte, Nat.add_sub_cancel, and_self]
 
 /-- Every `d`-dimensional neighbor `crossedCubeNbr n u d` is adjacent to `u` in $CQ_n$. -/
@@ -360,8 +365,8 @@ theorem crossedCubeGraph_eq_of_adj_last_ne {k : ℕ} {u v w : Fin (k + 2) → Bo
       crossedCubeNbr (k + 2) w d (Fin.last (k + 1)) ≠ w (Fin.last (k + 1)) →
       d = Fin.last (k + 1) := by
     intro d hd; by_contra hne; apply hd; rw [crossedCubeNbr_apply]
-    have hlt : ¬ ((Fin.last (k + 1)).1 < d.1 ∧ (Fin.last (k + 1)).1 % 2 = 1) := by
-      have := d.2; simp [Fin.val_last]; omega
+    have hlt : ¬ ((Fin.last (k + 1)).val < d.val ∧ (Fin.last (k + 1)).val % 2 = 1) := by
+      have := d.isLt; simp [Fin.val_last]; omega
     simp only [Ne.symm hne, hlt, ↓reduceIte]
   rw [hlast du huw, hlast dv hvw]
 
@@ -369,16 +374,16 @@ theorem crossedCubeGraph_eq_of_adj_last_ne {k : ℕ} {u v w : Fin (k + 2) → Bo
 theorem cliqueFree_three_crossedCubeGraph (n : ℕ) :
     (crossedCubeGraph n).CliqueFree 3 := by
   induction n with
-  | zero => intro s hs; have := Finset.card_le_univ s; simp at this; have := hs.2; omega
+  | zero => intro s hs; have := Finset.card_le_univ s; simp at this; have := hs.card_eq; omega
   | succ m ih =>
     cases m with
-    | zero => intro s hs; have := Finset.card_le_univ s; simp at this; have := hs.2; omega
+    | zero => intro s hs; have := Finset.card_le_univ s; simp at this; have := hs.card_eq; omega
     | succ k =>
       intro s hs
-      obtain ⟨u, v, w, huv, huw, hvw, rfl⟩ := Finset.card_eq_three.1 hs.2
-      have hadj_uv : (crossedCubeGraph (k + 2)).Adj u v := hs.1 (by simp) (by simp) huv
-      have hadj_uw : (crossedCubeGraph (k + 2)).Adj u w := hs.1 (by simp) (by simp) huw
-      have hadj_vw : (crossedCubeGraph (k + 2)).Adj v w := hs.1 (by simp) (by simp) hvw
+      obtain ⟨u, v, w, huv, huw, hvw, rfl⟩ := Finset.card_eq_three.1 hs.card_eq
+      have hadj_uv : (crossedCubeGraph (k + 2)).Adj u v := hs.isClique (by simp) (by simp) huv
+      have hadj_uw : (crossedCubeGraph (k + 2)).Adj u w := hs.isClique (by simp) (by simp) huw
+      have hadj_vw : (crossedCubeGraph (k + 2)).Adj v w := hs.isClique (by simp) (by simp) hvw
       by_cases h1 : u (Fin.last (k + 1)) = v (Fin.last (k + 1))
       · by_cases h2 : v (Fin.last (k + 1)) = w (Fin.last (k + 1))
         · rw [crossedCubeGraph_succ_succ_adj] at hadj_uv hadj_uw hadj_vw

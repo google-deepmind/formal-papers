@@ -14,7 +14,7 @@ import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Convex.Integral
 import TauCeti.Analysis.Convex.Caratheodory
 import TauCeti.Analysis.Convex.Intrinsic
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.Subgradient.Image
 
 /-!
 # Relative-Interior Kernels, Barycenter Localization, and Gradient Cluster Subdifferentials
@@ -74,6 +74,11 @@ characterization of convex subdifferentials:
   `ConvexAnalysis.gradClusterSet_erealIndicator_Ici_zero`,
   `ConvexAnalysis.normalCone_Ici_zero`, `ConvexAnalysis.subdifferential_erealIndicator_Ici_zero`,
   `ConvexAnalysis.mem_gradClusterSet_and_notMem_subdifferential_of_not_lsc`.
+
+## References
+
+* Dmitry Kramkov, Mihai Sîrbu, *Backward martingale transport and Fitzpatrick functions in
+  pseudo-Euclidean spaces*, arXiv:2209.04664 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

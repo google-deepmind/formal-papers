@@ -78,8 +78,7 @@ structures):
   `NumericalAnalysis.FiniteVolume.tenoTwoStageRecon_const`,
   `NumericalAnalysis.FiniteVolume.tenoTwoStageRecon_map_linear`,
   `NumericalAnalysis.FiniteVolume.tenoSmallBlend_perm`,
-  `NumericalAnalysis.FiniteVolume.tenoTwoStageRecon_perm`,
-  `NumericalAnalysis.FiniteVolume.teno_vs_wenoJS_benchmark_witness`.
+  `NumericalAnalysis.FiniteVolume.tenoTwoStageRecon_perm`.
 - Multidimensional smoothness indicator: `NumericalAnalysis.FiniteVolume.mvPolyMultiPartial`,
   `NumericalAnalysis.FiniteVolume.mvSmoothnessIndicator`,
   `NumericalAnalysis.FiniteVolume.mvPolyMultiPartial_C`,
@@ -93,9 +92,15 @@ structures):
   `NumericalAnalysis.FiniteVolume.ofReal_mvSmoothnessIndicator_affine`,
   `NumericalAnalysis.FiniteVolume.mvSmoothnessIndicator_affine_pos`,
   `NumericalAnalysis.FiniteVolume.mvSmoothnessIndicator_affine_unitCube`.
+
+## References
+
+* Zhe Ji, Tian Liang, Lin Fu, *A class of new high-order finite-volume TENO schemes for
+  hyperbolic conservation laws with unstructured meshes*, arXiv:2105.02127 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace NumericalAnalysis.FiniteVolume
 
@@ -129,22 +134,22 @@ noncomputable def cwenoLastRecon {E : Type*} [AddCommGroup E] [Module ℝ E] {K 
     ∑ k : Fin K, wenoJSWeight p ε lam si k.castSucc • pSmall k
 
 theorem wenoJSRawWeight_def {m : ℕ} (p : ℕ) (ε : ℝ) (lam si : Fin (m + 1) → ℝ)
-    (k : Fin (m + 1)) : wenoJSRawWeight p ε lam si k = lam k / (si k + ε) ^ p := rfl
+    (k : Fin (m + 1)) : wenoJSRawWeight p ε lam si k = lam k / (si k + ε) ^ p := by rfl
 
 theorem wenoJSWeight_def {m : ℕ} (p : ℕ) (ε : ℝ) (lam si : Fin (m + 1) → ℝ) (k : Fin (m + 1)) :
     wenoJSWeight p ε lam si k =
-      wenoJSRawWeight p ε lam si k / ∑ l : Fin (m + 1), wenoJSRawWeight p ε lam si l := rfl
+      wenoJSRawWeight p ε lam si k / ∑ l : Fin (m + 1), wenoJSRawWeight p ε lam si l := by rfl
 
 theorem cwenoLastOpt_def {E : Type*} [AddCommGroup E] [Module ℝ E] {K : ℕ}
     (lam : Fin (K + 1) → ℝ) (pLarge : E) (pSmall : Fin K → E) :
     cwenoLastOpt lam pLarge pSmall =
-      (lam (Fin.last K))⁻¹ • (pLarge - ∑ k : Fin K, lam k.castSucc • pSmall k) := rfl
+      (lam (Fin.last K))⁻¹ • (pLarge - ∑ k : Fin K, lam k.castSucc • pSmall k) := by rfl
 
 theorem cwenoLastRecon_def {E : Type*} [AddCommGroup E] [Module ℝ E] {K : ℕ}
     (p : ℕ) (ε : ℝ) (lam si : Fin (K + 1) → ℝ) (pLarge : E) (pSmall : Fin K → E) :
     cwenoLastRecon p ε lam si pLarge pSmall =
       wenoJSWeight p ε lam si (Fin.last K) • cwenoLastOpt lam pLarge pSmall +
-        ∑ k : Fin K, wenoJSWeight p ε lam si k.castSucc • pSmall k := rfl
+        ∑ k : Fin K, wenoJSWeight p ε lam si k.castSucc • pSmall k := by rfl
 
 @[simp, grind =]
 theorem wenoJSRawWeight_zero_exp {m : ℕ} (ε : ℝ) (lam si : Fin (m + 1) → ℝ) (k : Fin (m + 1)) :
@@ -466,28 +471,28 @@ noncomputable def tenoTwoStageRecon {E : Type*} [AddCommMonoid E] [Module ℝ E]
   else tenoSmallBlend q ε cT (fun k ↦ siFull k.castSucc) pSmall
 
 theorem tenoScaleSep_def {n : ℕ} (q : ℕ) (ε : ℝ) (si : Fin n → ℝ) (k : Fin n) :
-    tenoScaleSep q ε si k = 1 / (si k + ε) ^ q := rfl
+    tenoScaleSep q ε si k = 1 / (si k + ε) ^ q := by rfl
 
 theorem tenoNormIndicator_def {n : ℕ} (q : ℕ) (ε : ℝ) (si : Fin n → ℝ) (k : Fin n) :
     tenoNormIndicator q ε si k =
-      tenoScaleSep q ε si k / ∑ l : Fin n, tenoScaleSep q ε si l := rfl
+      tenoScaleSep q ε si k / ∑ l : Fin n, tenoScaleSep q ε si l := by rfl
 
 theorem tenoCutoff_def {n : ℕ} (cT : ℝ) (χ : Fin n → ℝ) (k : Fin n) :
-    tenoCutoff cT χ k = if χ k < cT then 0 else 1 := rfl
+    tenoCutoff cT χ k = if χ k < cT then 0 else 1 := by rfl
 
 theorem tenoEqualWeight_def {n : ℕ} (cT : ℝ) (χ : Fin n → ℝ) (k : Fin n) :
-    tenoEqualWeight cT χ k = tenoCutoff cT χ k / ∑ l : Fin n, tenoCutoff cT χ l := rfl
+    tenoEqualWeight cT χ k = tenoCutoff cT χ k / ∑ l : Fin n, tenoCutoff cT χ l := by rfl
 
 theorem tenoSmallBlend_def {E : Type*} [AddCommMonoid E] [Module ℝ E] {K : ℕ}
     (q : ℕ) (ε cT : ℝ) (siSmall : Fin K → ℝ) (pSmall : Fin K → E) :
     tenoSmallBlend q ε cT siSmall pSmall =
-      ∑ k : Fin K, tenoEqualWeight cT (tenoNormIndicator q ε siSmall) k • pSmall k := rfl
+      ∑ k : Fin K, tenoEqualWeight cT (tenoNormIndicator q ε siSmall) k • pSmall k := by rfl
 
 theorem tenoTwoStageRecon_def {E : Type*} [AddCommMonoid E] [Module ℝ E] {K : ℕ}
     (q : ℕ) (ε cT : ℝ) (siFull : Fin (K + 1) → ℝ) (pLarge : E) (pSmall : Fin K → E) :
     tenoTwoStageRecon q ε cT siFull pLarge pSmall =
       if tenoCutoff cT (tenoNormIndicator q ε siFull) (Fin.last K) = 1 then pLarge
-      else tenoSmallBlend q ε cT (fun k ↦ siFull k.castSucc) pSmall := rfl
+      else tenoSmallBlend q ε cT (fun k ↦ siFull k.castSucc) pSmall := by rfl
 
 @[simp, grind =]
 theorem tenoCutoff_eq_zero_iff {n : ℕ} {cT : ℝ} {χ : Fin n → ℝ} {k : Fin n} :
@@ -889,7 +894,7 @@ theorem tenoTwoStageRecon_perm {E : Type*} [AddCommMonoid E] [Module ℝ E] {K :
    Jiang–Shu central weight strictly deviates from `lam (Fin.last 4)`.
 2. On `siShock = ![0, 0, 0, 9, 9]`, two-stage TENO rejects `pLarge` in Stage 1 and assigns exact
    weight `0` to the shocked directional stencil `3 : Fin 4` in Stage 2. -/
-theorem teno_vs_wenoJS_benchmark_witness {E : Type*} [AddCommMonoid E] [Module ℝ E]
+private theorem teno_vs_wenoJS_benchmark_witness {E : Type*} [AddCommMonoid E] [Module ℝ E]
     (pLarge : E) (pSmall : Fin 4 → E) :
     let lam : Fin 5 → ℝ := ![1 / 8, 1 / 8, 1 / 8, 1 / 8, 1 / 2]
     let siSmooth : Fin 5 → ℝ := ![1, 1, 1, 1, 2]
@@ -944,14 +949,15 @@ noncomputable def mvSmoothnessIndicator {d : ℕ} (r : ℕ) (V : Set (Fin d → 
     ∫ x in V, (MvPolynomial.eval x (mvPolyMultiPartial α p)) ^ 2
 
 theorem mvPolyMultiPartial_def {d : ℕ} (α : Fin d → ℕ) (p : MvPolynomial (Fin d) ℝ) :
-    mvPolyMultiPartial α p = Fin.foldr d (fun i q ↦ ((MvPolynomial.pderiv i)^[α i]) q) p := rfl
+    mvPolyMultiPartial α p = Fin.foldr d (fun i q ↦ ((MvPolynomial.pderiv i)^[α i]) q) p := by
+  rfl
 
 theorem mvSmoothnessIndicator_def {d : ℕ} (r : ℕ) (V : Set (Fin d → ℝ))
     (p : MvPolynomial (Fin d) ℝ) :
     mvSmoothnessIndicator r V p =
       ∑ α ∈ (Fintype.piFinset fun _ : Fin d ↦ Finset.range (r + 1)).filter
           (fun α ↦ 1 ≤ ∑ i, α i ∧ ∑ i, α i ≤ r),
-        ∫ x in V, (MvPolynomial.eval x (mvPolyMultiPartial α p)) ^ 2 := rfl
+        ∫ x in V, (MvPolynomial.eval x (mvPolyMultiPartial α p)) ^ 2 := by rfl
 
 private theorem pderiv_iterate_zero {d : ℕ} (i : Fin d) (n : ℕ) :
     ((MvPolynomial.pderiv (R := ℝ) i)^[n]) 0 = 0 := by

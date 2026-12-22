@@ -1,8 +1,19 @@
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Affine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.ClosedImmersion
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.FrobeniusEndomorphism
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.GeneralLinear
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Power
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Scaling
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Translation
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Power
 public import TauCeti.AlgebraicGeometry.Quotient.Affine
+public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
@@ -549,7 +560,7 @@ theorem isHilbertMumfordStable_iff_zero_mem_interior_convexHull {E : Type*} [Nor
       obtain ⟨m, hm, hmf⟩ := hstab (-f.toLinearMap) hf_lin_ne
       linarith [show f m ≤ 0 by simpa using hf_le m (subset_convexHull ℝ (S : Set E) hm),
         show 0 < f m by simpa using hmf]
-    · obtain ⟨x, -, hx_not⟩ := IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.mpr hspan)
+    · obtain ⟨x, -, hx_not⟩ := exists_mem_notMem_of_lt (lt_top_iff_ne_top.mpr hspan)
       have hx_q : (Submodule.span ℝ (S : Set E)).mkQ x ≠ 0 :=
         fun hzero ↦ hx_not ((Submodule.Quotient.mk_eq_zero _).mp hzero)
       obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_eq_one ℝ hx_q
@@ -621,12 +632,12 @@ theorem torusSemiInvariant_monomial_iff_mem_convexHull {n r : ℕ}
   · let img : Finset (Fin r → ℚ) := supp.image (fun i j ↦ (w i j : ℚ))
     rw [← (Finset.coe_image : (img : Set (Fin r → ℚ)) = _), Finset.mem_convexHull'] at hmem
     obtain ⟨c, hc_nonneg, hc_sum, hc_eq⟩ := hmem
-    choose idx hidx_mem hidx_eq using fun v : img ↦ Finset.mem_image.mp v.2
-    let u : Fin n → ℚ := fun i ↦ ∑ v : img, if idx v = i then c v.1 else 0
+    choose idx hidx_mem hidx_eq using fun v : img ↦ Finset.mem_image.mp v.property
+    let u : Fin n → ℚ := fun i ↦ ∑ v : img, if idx v = i then c v.val else 0
     have hu_supp (i : Fin n) (hi : i ∉ supp) : u i = 0 :=
       Finset.sum_eq_zero fun v _ ↦ ite_eq_right (fun h : idx v = i ↦ hi (h ▸ hidx_mem v))
     have hu_nonneg (i : Fin n) : 0 ≤ u i :=
-      Finset.sum_nonneg fun v _ ↦ by split_ifs; exacts [hc_nonneg v.1 v.2, le_rfl]
+      Finset.sum_nonneg fun v _ ↦ by split_ifs; exacts [hc_nonneg v.val v.property, le_rfl]
     have hu_sum : ∑ i, u i = 1 := by
       simp only [u]; rw [Finset.sum_comm]
       simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
@@ -634,8 +645,8 @@ theorem torusSemiInvariant_monomial_iff_mem_convexHull {n r : ℕ}
     have hu_wt : ∑ i, u i • (fun j ↦ (w i j : ℚ)) = fun j ↦ (χ j : ℚ) := by
       simp only [u, Finset.sum_smul]; rw [Finset.sum_comm]
       have hstep (v : img) :
-          (∑ x : Fin n, (if idx v = x then c v.1 else 0) • (fun j ↦ (w x j : ℚ))) =
-            c v.1 • v.1 := by
+          (∑ x : Fin n, (if idx v = x then c v.val else 0) • (fun j ↦ (w x j : ℚ))) =
+            c v.val • v.val := by
         simp only [ite_smul, zero_smul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, hidx_eq v]
       simp_rw [hstep, Finset.univ_eq_attach]; rwa [Finset.sum_attach img (fun y ↦ c y • y)]
     obtain ⟨⟨D, hD⟩, hDu⟩ := IsLocalization.exist_integer_multiples_of_finite (Submonoid.pos ℤ) u
@@ -698,13 +709,13 @@ theorem torusSemiInvariant_mem_convexHull_iff_cocharacter {n r : ℕ}
     omega
   · by_contra hnot
     let shift : Fin n → (Fin r → ℚ) := fun i j ↦ (w i j : ℚ) - (χ j : ℚ)
-    have htriv (c : supp → ℚ) (hc : 0 ≤ c) (hsum : ∑ i : supp, c i • shift i.1 = 0) : c = 0 := by
+    have htriv (c : supp → ℚ) (hc : 0 ≤ c) (hsum : ∑ i : supp, c i • shift i.val = 0) : c = 0 := by
       by_contra hc_ne
       obtain ⟨i₀, hi₀⟩ : ∃ i : supp, 0 < c i := by
         by_contra! hall; exact hc_ne (funext fun i ↦ le_antisymm (hall i) (hc i))
       have hpos_sum : 0 < ∑ i : supp, c i :=
         Finset.sum_pos' (fun i _ ↦ hc i) ⟨i₀, Finset.mem_univ i₀, hi₀⟩
-      have hcm : (Finset.univ : Finset supp).centerMass c (fun i j ↦ (w i.1 j : ℚ)) =
+      have hcm : (Finset.univ : Finset supp).centerMass c (fun i j ↦ (w i.val j : ℚ)) =
           fun j ↦ (χ j : ℚ) := by
         ext j; have hj := congr_fun hsum j
         simp only [Finset.centerMass, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
@@ -712,9 +723,9 @@ theorem torusSemiInvariant_mem_convexHull_iff_cocharacter {n r : ℕ}
           mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, sub_eq_zero] at hj
         rw [hj, inv_mul_cancel_left₀ hpos_sum.ne']
       exact hnot (hcm ▸ Finset.univ.centerMass_mem_convexHull (fun i _ ↦ hc i) hpos_sum
-        fun i _ ↦ Set.mem_image_of_mem _ i.2)
+        fun i _ ↦ Set.mem_image_of_mem _ i.property)
     obtain ⟨y, hy⟩ :=
-      (TauCeti.exists_forall_dual_pos_iff (K := ℚ) (fun i : supp ↦ shift i.1)).mpr htriv
+      (TauCeti.exists_forall_dual_pos_iff (K := ℚ) (fun i : supp ↦ shift i.val)).mpr htriv
     obtain ⟨⟨E, hE⟩, hEy⟩ := IsLocalization.exist_integer_multiples_of_finite (Submonoid.pos ℤ)
       (fun j : Fin r ↦ y (Pi.single j 1))
     choose l hl using hEy; simp only [algebraMap_int_eq, eq_intCast, zsmul_eq_mul] at hl
@@ -871,36 +882,14 @@ theorem not_isHilbertMumfordSemistable_euclideanUnstableFinset :
   linarith [show (EuclideanSpace.projₗ (𝕜 := ℝ) 0) !₂[1, 1] = 1 by simp,
     show (EuclideanSpace.projₗ (𝕜 := ℝ) 0) !₂[1, 1] ≤ 0 from hml]
 
-/-- Induced degree-preserving `MulSemiringAction` of `G` on `SymmetricAlgebra R M` from a linear
-representation `ρ : G →* Module.End R M`. -/
-@[instance_reducible]
-noncomputable def symmetricAlgebraLinearMulSemiringAction {R G M : Type*} [CommRing R]
-    [Monoid G] [AddCommMonoid M] [Module R M] (ρ : G →* Module.End R M) :
-    MulSemiringAction G (SymmetricAlgebra R M) where
-  smul g a := SymmetricAlgebra.map R (ρ g) a
-  one_smul a := by
-    change SymmetricAlgebra.map R (ρ 1) a = a
-    rw [map_one, Module.End.one_eq_id, SymmetricAlgebra.map_id, AlgHom.id_apply]
-  mul_smul g h a := by
-    change SymmetricAlgebra.map R (ρ (g * h)) a =
-      SymmetricAlgebra.map R (ρ g) (SymmetricAlgebra.map R (ρ h) a)
-    rw [map_mul, Module.End.mul_eq_comp, ← SymmetricAlgebra.map_comp_map, AlgHom.comp_apply]
-  smul_zero g := map_zero (SymmetricAlgebra.map R (ρ g))
-  smul_add g a b := map_add (SymmetricAlgebra.map R (ρ g)) a b
-  smul_one g := map_one (SymmetricAlgebra.map R (ρ g))
-  smul_mul g a b := map_mul (SymmetricAlgebra.map R (ρ g)) a b
-
-/-- Every linear monoid representation `ρ : G →* Module.End R M` acts on `SymmetricAlgebra R M` by
+/-- Every linear monoid representation `ρ : Representation R G M` acts on `SymmetricAlgebra R M` by
 graded ring endomorphisms (`IsGradedMulSemiringAction`). -/
-theorem symmetricAlgebra_isGradedMulSemiringAction {R G M : Type*} [CommRing R]
-    [Monoid G] [AddCommMonoid M] [Module R M] (ρ : G →* Module.End R M) :
-    let := symmetricAlgebraLinearMulSemiringAction ρ
+theorem symmetricAlgebra_isGradedMulSemiringAction {R G M : Type*} [CommSemiring R]
+    [Monoid G] [AddCommMonoid M] [Module R M] (ρ : Representation R G M) :
+    let := Representation.symmetricAlgebraMulSemiringAction ρ
     IsGradedMulSemiringAction G (TauCeti.SymmetricAlgebra.homogeneousSubmodule R M) := by
-  let := symmetricAlgebraLinearMulSemiringAction ρ
-  refine ⟨fun g n x hx ↦ ?_⟩
-  change SymmetricAlgebra.map R (ρ g) x ∈ TauCeti.SymmetricAlgebra.homogeneousSubmodule R M n
-  rw [← SymmetricAlgebra.gradedMap_apply]
-  exact (SymmetricAlgebra.gradedMap R (ρ g)).map_mem hx
+  let := Representation.symmetricAlgebraMulSemiringAction ρ
+  exact ⟨fun g _ _ hx ↦ ρ.symmetricAlgebra_mem_homogeneousSubmodule g hx⟩
 
 /-- Torus representation of `ℚˣ` on `Fin 2 → ℚ` scaling `(v₀, v₁) ↦ (v₀, u v₁)`. -/
 def secondCoordRatLinearRep : ℚˣ →* Module.End ℚ (Fin 2 → ℚ) where
@@ -916,12 +905,12 @@ open TauCeti.AlgebraicGeometry in
 under `ℚˣ`-scaling `(v₀, v₁) ↦ (v₀, u v₁)`: the affine-chart origin lies in
 `gitSemistableOpens ℚˣ 𝒜` via $X_0$, whereas `infinity ℚ = [0 : 1]` lies outside it. -/
 theorem exists_mem_and_notMem_gitSemistableOpens_projectiveLine_rat :
-    let := symmetricAlgebraLinearMulSemiringAction secondCoordRatLinearRep
+    let := Representation.symmetricAlgebraMulSemiringAction secondCoordRatLinearRep
     let 𝒜 := TauCeti.SymmetricAlgebra.homogeneousSubmodule ℚ (Fin 2 → ℚ)
     IsGradedMulSemiringAction ℚˣ 𝒜 ∧
       (∃ x : Proj 𝒜, x ∈ gitSemistableOpens ℚˣ 𝒜) ∧
       (∃ y : Proj 𝒜, y ∉ gitSemistableOpens ℚˣ 𝒜) := by
-  let := symmetricAlgebraLinearMulSemiringAction secondCoordRatLinearRep
+  let := Representation.symmetricAlgebraMulSemiringAction secondCoordRatLinearRep
   let 𝒜 := TauCeti.SymmetricAlgebra.homogeneousSubmodule ℚ (Fin 2 → ℚ)
   refine ⟨symmetricAlgebra_isGradedMulSemiringAction secondCoordRatLinearRep, ?_⟩
   have hcoord0_inv : projectiveLine.coord ℚ 0 ∈ posHomogeneousInvariants ℚˣ 𝒜 := by
@@ -930,14 +919,16 @@ theorem exists_mem_and_notMem_gitSemistableOpens_projectiveLine_rat :
       ext i; fin_cases i <;> simp [secondCoordRatLinearRep]
     have hdef : projectiveLine.coord ℚ 0 = SymmetricAlgebra.ι ℚ (Fin 2 → ℚ) (Pi.single 0 1) := by
       simpa using (projectiveLine.ι_eq_smul_coord_add_smul_coord ℚ 0 (Pi.single 0 1)).symm
-    change SymmetricAlgebra.map ℚ (secondCoordRatLinearRep u) _ = _
-    rw [hdef, SymmetricAlgebra.map_apply_ι, h0]
+    rw [Representation.symmetricAlgebraMulSemiringAction_smul, hdef,
+      Representation.symmetricAlgebra_ι, h0]
   let q₀ : PrimeSpectrum ℚ[X] := ⟨⊥, Ideal.isPrime_bot⟩
   have hx₀_ss : projectiveLine.polynomialChartι ℚ 0 q₀ ∈ gitSemistableOpens ℚˣ 𝒜 :=
     mem_gitSemistableOpens_iff_exists.mpr
       ⟨_, hcoord0_inv, (projectiveLine.opensRange_polynomialChartι ℚ 0) ▸ ⟨q₀, rfl⟩⟩
   let π₁ : (Fin 2 → ℚ) →ₗ[ℚ] ℚ := LinearMap.proj 1
-  have hker : RingHom.ker (SymmetricAlgebra.map ℚ π₁) = Ideal.span {projectiveLine.coord ℚ 0} := by
+  have hker : RingHom.ker
+      (SymmetricAlgebra.map ℚ π₁ : SymmetricAlgebra ℚ (Fin 2 → ℚ) →+* SymmetricAlgebra ℚ ℚ) =
+      Ideal.span {projectiveLine.coord ℚ 0} := by
     rw [SymmetricAlgebra.ker_map_of_surjective π₁ (fun c ↦ ⟨Pi.single 1 c, by simp [π₁]⟩)]
     refine le_antisymm (Ideal.span_le.mpr ?_) (Ideal.span_le.mpr (Set.singleton_subset_iff.mpr ?_))
     · rintro _ ⟨v, hv : v 1 = 0, rfl⟩
@@ -969,12 +960,15 @@ theorem exists_mem_and_notMem_gitSemistableOpens_projectiveLine_rat :
   refine ⟨⟨_, hx₀_ss⟩, ⟨projectiveLine.infinity ℚ, ?_⟩⟩
   rw [mem_gitSemistableOpens_iff_exists]; rintro ⟨f, ⟨d, hd, hfd, hfinv⟩, hnotmem⟩
   let u2 : ℚˣ := Units.mk0 2 (by norm_num)
+  have hinv2 : SymmetricAlgebra.map ℚ (secondCoordRatLinearRep u2) f = f := by
+    simpa only [Representation.symmetricAlgebraMulSemiringAction_smul,
+      Representation.symmetricAlgebra_apply] using hfinv u2
   have heq : SymmetricAlgebra.map ℚ π₁ f = (u2 : ℚ) ^ d • SymmetricAlgebra.map ℚ π₁ f := by
-    simpa only [show SymmetricAlgebra.map ℚ (secondCoordRatLinearRep u2) f = f from hfinv u2] using
-      hmap_scale u2 hfd
+    simpa only [hinv2] using hmap_scale u2 hfd
   have hu2_pow : (u2 : ℚ) ^ d ≠ 1 := (one_lt_pow₀ (by norm_num : (1 : ℚ) < 2) hd.ne').ne'
-  have hker_f : f ∈ RingHom.ker (SymmetricAlgebra.map ℚ π₁) := by
-    rw [RingHom.mem_ker]; by_contra hne
+  have hker_f : f ∈ RingHom.ker
+      (SymmetricAlgebra.map ℚ π₁ : SymmetricAlgebra ℚ (Fin 2 → ℚ) →+* SymmetricAlgebra ℚ ℚ) := by
+    rw [RingHom.mem_ker, RingHom.coe_coe]; by_contra hne
     have hsub : ((u2 : ℚ) ^ d - 1) • SymmetricAlgebra.map ℚ π₁ f = 0 := by
       rw [sub_smul, one_smul, ← heq, sub_self]
     exact (smul_eq_zero.mp hsub).elim (fun h0 ↦ hu2_pow (sub_eq_zero.mp h0)) hne

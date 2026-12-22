@@ -6,7 +6,12 @@ public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Bounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.OperatorTrace
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.RicciBounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Trace
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 
 import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -58,6 +63,11 @@ manifold types:
   `TauCeti.IsLocalRiemannianIsometry.isLocalRiemannianIsometry_Ioi_val_and_not_surjective`:
   positive and sharpness witnesses for
   `TauCeti.IsLocalRiemannianIsometry.surjective_of_completeSpace`.
+
+## References
+
+* Zhi Li, Guoxin Wei, Cheng Xing, *Rigidity theorems of complete self-shrinkers in the Euclidean
+  space*, arXiv:2610.29842 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -85,46 +95,46 @@ has the same norm as the ambient gradient of `r`, and for `r = √u` with `‖�
 private theorem norm_mgradient_sqrt_eq_one
     {u : M → ℝ} (hu : ContMDiff I 𝓘(ℝ) ∞ u)
     (heik : ∀ x, ‖mgradient I u x‖ ^ 2 = 4 * u x)
-    (Ω : Opens M) (hΩ : ∀ y : Ω, 0 < u y.1) (y : Ω) :
-    ‖mgradient I (fun z : Ω ↦ Real.sqrt (u z.1)) y‖ = 1 := by
-  have hval : ContMDiff I I ∞ (Subtype.val : Ω → M) := contMDiff_subtype_val
+    (Ω : Opens M) (hΩ : ∀ y : Ω, 0 < u y.val) (y : Ω) :
+    ‖mgradient I (fun z : Ω ↦ Real.sqrt (u z.val)) y‖ = 1 := by
+  have hval : ContMDiff I I ∞ (Subtype.val : Ω → M) := contMDiff_subtypeVal
   have huΩ : MDifferentiableAt I 𝓘(ℝ) (u ∘ (Subtype.val : Ω → M)) y :=
     (hu.comp hval).mdifferentiableAt (by simp)
-  have hpos : 0 < u y.1 := hΩ y
-  have hsqrt_deriv : HasDerivAt Real.sqrt (1 / (2 * Real.sqrt (u y.1))) (u y.1) := by
+  have hpos : 0 < u y.val := hΩ y
+  have hsqrt_deriv : HasDerivAt Real.sqrt (1 / (2 * Real.sqrt (u y.val))) (u y.val) := by
     simpa [one_div] using Real.hasDerivAt_sqrt hpos.ne'
   have hgrad_sqrt :
-      mgradient I (fun z : Ω ↦ Real.sqrt (u z.1)) y =
-        (1 / (2 * Real.sqrt (u y.1))) • mgradient I (u ∘ (Subtype.val : Ω → M)) y :=
+      mgradient I (fun z : Ω ↦ Real.sqrt (u z.val)) y =
+        (1 / (2 * Real.sqrt (u y.val))) • mgradient I (u ∘ (Subtype.val : Ω → M)) y :=
     mgradient_comp_hasDerivAt (f := u ∘ (Subtype.val : Ω → M)) hsqrt_deriv huΩ
   have hnorm_uΩ :
-      ‖mgradient I (u ∘ (Subtype.val : Ω → M)) y‖ = ‖mgradient I u y.1‖ := by
+      ‖mgradient I (u ∘ (Subtype.val : Ω → M)) y‖ = ‖mgradient I u y.val‖ := by
     have hinner : ∀ v : TangentSpace I y,
         inner ℝ
           (tangentSpaceOpenEquiv (I := I) y (mgradient I (u ∘ (Subtype.val : Ω → M)) y))
           (tangentSpaceOpenEquiv (I := I) y v) =
-        inner ℝ (mgradient I u y.1) (tangentSpaceOpenEquiv (I := I) y v) := by
+        inner ℝ (mgradient I u y.val) (tangentSpaceOpenEquiv (I := I) y v) := by
       intro v
       have h1 : inner ℝ (mgradient I (u ∘ (Subtype.val : Ω → M)) y) v =
-          inner ℝ (mgradient I u y.1) (mfderiv I I (Subtype.val : Ω → M) y v) :=
+          inner ℝ (mgradient I u y.val) (mfderiv I I (Subtype.val : Ω → M) y v) :=
         inner_mgradient_comp (hu.mdifferentiableAt (by simp))
           (hval.mdifferentiableAt (by simp)) v
       rw [mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe] at h1
       rw [← h1, inner_tangentSpace_open]
       rfl
     have heq : tangentSpaceOpenEquiv (I := I) y (mgradient I (u ∘ (Subtype.val : Ω → M)) y) =
-        mgradient I u y.1 := by
+        mgradient I u y.val := by
       apply ext_inner_right ℝ
       intro w
       obtain ⟨v, rfl⟩ := (tangentSpaceOpenEquiv (I := I) y).surjective w
       exact hinner v
     rw [norm_tangentSpace_open, heq]
-  have hsq_pos : 0 < Real.sqrt (u y.1) := Real.sqrt_pos.mpr hpos
-  have hnorm_u : ‖mgradient I u y.1‖ = 2 * Real.sqrt (u y.1) := by
-    have hsq : ‖mgradient I u y.1‖ ^ 2 = (2 * Real.sqrt (u y.1)) ^ 2 := by
-      rw [heik y.1, mul_pow, Real.sq_sqrt hpos.le]
+  have hsq_pos : 0 < Real.sqrt (u y.val) := Real.sqrt_pos.mpr hpos
+  have hnorm_u : ‖mgradient I u y.val‖ = 2 * Real.sqrt (u y.val) := by
+    have hsq : ‖mgradient I u y.val‖ ^ 2 = (2 * Real.sqrt (u y.val)) ^ 2 := by
+      rw [heik y.val, mul_pow, Real.sq_sqrt hpos.le]
       ring
-    nlinarith [norm_nonneg (mgradient I u y.1), hsq_pos]
+    nlinarith [norm_nonneg (mgradient I u y.val), hsq_pos]
   rw [hgrad_sqrt, norm_smul, Real.norm_eq_abs, abs_of_pos (by positivity), hnorm_uΩ, hnorm_u]
   field_simp
 
@@ -142,15 +152,15 @@ private theorem contMDiffOn_and_unitSpeed_val_comp_integralCurve
     rw [contMDiffOn_infty]
     intro n
     let _ : IsManifold I (n + 1 : ℕ) Ω := IsManifold.of_le (n := ∞) (by exact_mod_cast le_top)
-    have h := contMDiffOn_succ_of_isMIntegralCurveOn n hJ_open.uniqueDiffOn hσ_ic
+    have h := contMDiffOn_succ_of_isMIntegralCurveOn n hσ_ic
       (fun _ _ ↦ BoundarylessManifold.isInteriorPoint)
       (fun t _ ↦ (hV_smooth.of_le (by exact_mod_cast le_top)).contMDiffAt)
     exact h.of_le (by exact_mod_cast Nat.le_succ n)
-  refine ⟨contMDiff_subtype_val.comp_contMDiffOn hσ_smooth, fun t ht ↦ ?_⟩
+  refine ⟨contMDiff_subtypeVal.comp_contMDiffOn hσ_smooth, fun t ht ↦ ?_⟩
   have hσt : IsMIntegralCurveAt σ V t := hσ_ic.isMIntegralCurveAt (hJ_open.mem_nhds ht)
   have hσ_md : MDifferentiableAt 𝓘(ℝ, ℝ) I σ t := hσt.hasMFDerivAt.mdifferentiableAt
   have hval_md : MDifferentiableAt I I (Subtype.val : Ω → M) (σ t) :=
-    (contMDiff_subtype_val (n := (1 : ℕ∞ω)) (σ t)).mdifferentiableAt one_ne_zero
+    (contMDiff_subtypeVal (n := (1 : ℕ∞ω)) (σ t)).mdifferentiableAt one_ne_zero
   have hvel : curveVelocity I (Subtype.val ∘ σ) t =
       tangentSpaceOpenEquiv (I := I) (σ t) (curveVelocity I σ t) := by
     rw [curveVelocity_apply, curveVelocity_apply,
@@ -233,13 +243,13 @@ theorem exists_unitSpeed_curve_tendsto_zero_of_norm_sq_mgradient_eq_four_mul
       (∀ t ∈ Ico 0 (Real.sqrt (u p)), pathELength I γ 0 t = ENNReal.ofReal t) ∧
       Tendsto γ (𝓝[<] Real.sqrt (u p)) (𝓝 q) := by
   let Ω : Opens M := ⟨{x | 0 < u x}, isOpen_lt continuous_const hu.continuous⟩
-  let r : Ω → ℝ := fun y ↦ Real.sqrt (u y.1)
-  have hΩ_pos : ∀ y : Ω, 0 < u y.1 := fun y ↦ y.2
+  let r : Ω → ℝ := fun y ↦ Real.sqrt (u y.val)
+  have hΩ_pos : ∀ y : Ω, 0 < u y.val := fun y ↦ y.property
   have hr_smooth : ContMDiff I 𝓘(ℝ) ∞ r := by
     intro y
-    have hsqrt : ContDiffAt ℝ ∞ Real.sqrt (u y.1) :=
+    have hsqrt : ContDiffAt ℝ ∞ Real.sqrt (u y.val) :=
       (Real.contDiffAt_sqrt (hΩ_pos y).ne').of_le le_top
-    exact hsqrt.contMDiffAt.comp y ((hu.comp contMDiff_subtype_val) y)
+    exact hsqrt.contMDiffAt.comp y ((hu.comp contMDiff_subtypeVal) y)
   have hr_norm : ∀ y : Ω, ‖mgradient I r y‖ = 1 :=
     fun y ↦ norm_mgradient_sqrt_eq_one hu heik Ω hΩ_pos y
   let V : (y : Ω) → TangentSpace I y := fun y ↦ -mgradient I r y
@@ -286,7 +296,7 @@ theorem exists_unitSpeed_curve_tendsto_zero_of_norm_sq_mgradient_eq_four_mul
   -- Every `t ∈ J` satisfies `t < √(u p)`, so `J` is bounded above by `√(u p)`.
   have hJ_lt : ∀ t ∈ J, t < Real.sqrt (u p) := by
     intro t ht
-    have hpos : 0 < r (σ t) := Real.sqrt_pos.mpr (σ t).2
+    have hpos : 0 < r (σ t) := Real.sqrt_pos.mpr (σ t).property
     linarith [hr_eq t ht]
   have hJ_bdd : BddAbove J := ⟨Real.sqrt (u p), fun t ht ↦ (hJ_lt t ht).le⟩
   set τ : ℝ := sSup J
@@ -311,8 +321,8 @@ theorem exists_unitSpeed_curve_tendsto_zero_of_norm_sq_mgradient_eq_four_mul
     refine hlim.congr' ?_
     filter_upwards [Ico_mem_nhdsLT hτ_pos] with t ht
     have hrt := hr_eq t (hIco_sub ht)
-    have hut : 0 ≤ u (γ t) := (σ t).2.le
-    change (Real.sqrt (u p) - t) ^ 2 = u (σ t).1
+    have hut : 0 ≤ u (γ t) := (σ t).property.le
+    change (Real.sqrt (u p) - t) ^ 2 = u (σ t).val
     rw [← hrt]
     exact Real.sq_sqrt hut
   have huq_eq : u q = (Real.sqrt (u p) - τ) ^ 2 := tendsto_nhds_unique hu_tendsto hu_formula
@@ -330,7 +340,7 @@ theorem exists_unitSpeed_curve_tendsto_zero_of_norm_sq_mgradient_eq_four_mul
   have huq_zero : u q = 0 := by rw [huq_eq, hτ_eq, sub_self, zero_pow two_ne_zero]
   rw [hτ_eq] at hIco_sub hq_tendsto
   exact ⟨q, γ, huq_zero, congrArg Subtype.val hσ0, hγ_smooth_J.mono hIco_sub,
-    fun t ht ↦ (σ t).2, fun t ht ↦ hr_eq t (hIco_sub ht),
+    fun t ht ↦ (σ t).property, fun t ht ↦ hr_eq t (hIco_sub ht),
     fun t ht ↦ hγ_speed t (hIco_sub ht),
     fun t ht ↦ pathELength_eq_ofReal_of_norm_curveVelocity_eq_one hIco_sub hγ_speed ht,
     hq_tendsto⟩
@@ -500,9 +510,10 @@ theorem norm_sq_mgradient_sq_eq_four_mul_real (t : ℝ) :
   rw [hnorm, norm_mgradient_eq_norm_gradient_of_eq rfl]
   have hgrad : gradient (fun y : ℝ ↦ ‖y‖ ^ 2) t = 2 * t := by
     rw [← mgradient_eq_gradient]
-    have h := mgradient_norm_sq_model_space (F := ℝ) t
-    change mgradient 𝓘(ℝ, ℝ) (fun y : ℝ ↦ ‖y‖ ^ 2) t = (2 : ℕ) • t at h
-    rw [h, nsmul_eq_mul, Nat.cast_ofNat]
+    have h := fromTangentSpace_mgradient_norm_sq_model_space (F := ℝ) t
+    dsimp only at h
+    rw [NormedSpace.fromTangentSpace_apply] at h
+    rw [h, smul_eq_mul]
   rw [hgrad, Real.norm_eq_abs, sq_abs]
   ring
 
@@ -529,9 +540,12 @@ theorem exists_no_zero_and_not_eikonal_real :
     funext x
     simp [Real.norm_eq_abs]
   have h0 : mgradient 𝓘(ℝ, ℝ) (fun x : ℝ ↦ x ^ 2 + 1) 0 = 0 := by
-    rw [hadd, Pi.add_apply, mgradient_const, Pi.zero_apply, add_zero, hnorm,
-      mgradient_norm_sq_model_space]
-    exact smul_zero (2 : ℕ)
+    have hgrad0 := fromTangentSpace_mgradient_norm_sq_model_space (F := ℝ) 0
+    dsimp only at hgrad0
+    rw [NormedSpace.fromTangentSpace_apply] at hgrad0
+    rw [hadd, Pi.add_apply, mgradient_const, Pi.zero_apply, add_zero, hnorm, hgrad0]
+    change (2 : ℝ) • (0 : ℝ) = 0
+    simp
   rw [h0, norm_zero]
   norm_num
 

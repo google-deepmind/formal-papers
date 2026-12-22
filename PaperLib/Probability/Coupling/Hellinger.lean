@@ -76,6 +76,8 @@ This module bridges Hellinger affinity (`InformationTheory.hellingerAffinity` an
 * A. B. Tsybakov, *Introduction to Nonparametric Estimation*, Springer Series in Statistics,
   Springer, New York, 2008 (Section 2.4), doi:10.1007/b13794.
 * T. Lindvall, *Lectures on the Coupling Method*, John Wiley & Sons, New York, 1992 (Chapter I).
+* Noam Berger, Diana Conache, Anders Johansson, Anders Öberg, *Doeblin measures: uniqueness and
+  mixing properties*, arXiv:2303.13891 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

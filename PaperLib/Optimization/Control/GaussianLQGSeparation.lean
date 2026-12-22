@@ -11,7 +11,8 @@ import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Probability.Independence.Basic
 import Mathlib.Probability.Independence.Integration
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 /-!
 # Orthogonal Kalman Estimation and Separation Principle for Time-Varying Gaussian LQG
@@ -31,6 +32,12 @@ covariances, and the stochastic separation decomposition of expected finite-hori
 - `Optimization.exists_kalmanEstimator_of_gaussian`, `Optimization.lqgBaselineCost`,
   `Optimization.expectedQuadraticCost_eq_baseline_add_feedback`,
   `Optimization.exists_gaussianLQG_separation_fin_one_witness`.
+
+## References
+
+* Alain Schöbi, Nicolas Lanzetti, Florian Dörfler, Raffaello D'Andrea, Antonio Terpin,
+  *Distributionally Robust Linear Quadratic Gaussian Regulator with Stationary Distributions*,
+  arXiv:2410.22826 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,11 +76,11 @@ private lemma lqgRiccatiMatrix_self {T : ℕ} {n m : Type*} [Fintype n] [Fintype
 private lemma lqgRiccatiMatrix_lt {T : ℕ} {n m : Type*} [Fintype n] [Fintype m] [DecidableEq m]
     (A : Fin T → Matrix n n ℝ) (B : Fin T → Matrix n m ℝ)
     (Q : Fin T → Matrix n n ℝ) (R : Fin T → Matrix m m ℝ) (P : Matrix n n ℝ) (t : Fin T) :
-    lqgRiccatiMatrix A B Q R P t.1 =
-      Matrix.riccatiStep (A t) (B t) (Q t) (R t) (lqgRiccatiMatrix A B Q R P (t.1 + 1)) := by
-  simpa [lqgRiccatiMatrix, natExtendZero, natExtendOne, t.2] using
+    lqgRiccatiMatrix A B Q R P t.val =
+      Matrix.riccatiStep (A t) (B t) (Q t) (R t) (lqgRiccatiMatrix A B Q R P (t.val + 1)) := by
+  simpa [lqgRiccatiMatrix, natExtendZero, natExtendOne, t.isLt] using
     Matrix.ltvRiccatiValue_lt (natExtendZero A) (natExtendZero B) (natExtendZero Q)
-      (natExtendOne R) P t.2
+      (natExtendOne R) P t.isLt
 
 private lemma posSemidef_lqgRiccatiMatrix {T : ℕ} {n m : Type*} [Fintype n] [Fintype m]
     [DecidableEq m] (A : Fin T → Matrix n n ℝ) (B : Fin T → Matrix n m ℝ)
@@ -90,14 +97,14 @@ noncomputable def lqgStateFeedbackGain {T : ℕ} {n m : Type*} [Fintype n] [Fint
     [DecidableEq m] (A : Fin T → Matrix n n ℝ) (B : Fin T → Matrix n m ℝ)
     (Q : Fin T → Matrix n n ℝ) (R : Fin T → Matrix m m ℝ) (P : Matrix n n ℝ) (t : Fin T) :
     Matrix m n ℝ :=
-  Matrix.lqrGain (A t) (B t) (R t) (lqgRiccatiMatrix A B Q R P (t.1 + 1))
+  Matrix.lqrGain (A t) (B t) (R t) (lqgRiccatiMatrix A B Q R P (t.val + 1))
 
 /-- Stage-$t$ LQR control Hessian $R_t + B_t^\top S_{t+1} B_t$. -/
 noncomputable def lqgControlHessian {T : ℕ} {n m : Type*} [Fintype n] [Fintype m]
     [DecidableEq m] (A : Fin T → Matrix n n ℝ) (B : Fin T → Matrix n m ℝ)
     (Q : Fin T → Matrix n n ℝ) (R : Fin T → Matrix m m ℝ) (P : Matrix n n ℝ) (t : Fin T) :
     Matrix m m ℝ :=
-  Matrix.lqrControlHessian (B t) (R t) (lqgRiccatiMatrix A B Q R P (t.1 + 1))
+  Matrix.lqrControlHessian (B t) (R t) (lqgRiccatiMatrix A B Q R P (t.val + 1))
 
 /-- Positive definiteness of `lqgControlHessian` when $P \succeq 0$, $Q_t \succeq 0$, and
 $R_t \succ 0$. -/
@@ -106,7 +113,8 @@ theorem posDef_lqgControlHessian {T : ℕ} {n m : Type*} [Fintype n] [Fintype m]
     {Q : Fin T → Matrix n n ℝ} {R : Fin T → Matrix m m ℝ} {P : Matrix n n ℝ}
     (hP : P.PosSemidef) (hQ : ∀ t, (Q t).PosSemidef) (hR : ∀ t, (R t).PosDef) (t : Fin T) :
     (lqgControlHessian A B Q R P t).PosDef :=
-  Matrix.posDef_lqrControlHessian (B t) (hR t) (posSemidef_lqgRiccatiMatrix A B hP hQ hR (t.1 + 1))
+  Matrix.posDef_lqrControlHessian (B t) (hR t) (posSemidef_lqgRiccatiMatrix A B hP hQ hR
+      (t.val + 1))
 
 private lemma isSymm_lqgControlHessian {T : ℕ} {n m : Type*} [Fintype n] [Fintype m]
     [DecidableEq m] (A : Fin T → Matrix n n ℝ) (B : Fin T → Matrix n m ℝ)
@@ -146,9 +154,9 @@ private lemma quadraticTrajectoryCost_eq_disturbed_completion_of_squares
     let x := tvStateRollout A B x₀ u v
     quadraticTrajectoryCost P Q R x u =
       x₀ ⬝ᵥ (lqgRiccatiMatrix A B Q R P 0 *ᵥ x₀) +
-        ∑ t : Fin T, v t ⬝ᵥ (lqgRiccatiMatrix A B Q R P (t.1 + 1) *ᵥ v t) +
+        ∑ t : Fin T, v t ⬝ᵥ (lqgRiccatiMatrix A B Q R P (t.val + 1) *ᵥ v t) +
         2 * ∑ t : Fin T, (A t *ᵥ x t.castSucc + B t *ᵥ u t) ⬝ᵥ
-          (lqgRiccatiMatrix A B Q R P (t.1 + 1) *ᵥ v t) +
+          (lqgRiccatiMatrix A B Q R P (t.val + 1) *ᵥ v t) +
         ∑ t : Fin T,
           (u t + lqgStateFeedbackGain A B Q R P t *ᵥ x t.castSucc) ⬝ᵥ
             (lqgControlHessian A B Q R P t *ᵥ
@@ -158,29 +166,29 @@ private lemma quadraticTrajectoryCost_eq_disturbed_completion_of_squares
   let S := lqgRiccatiMatrix A B Q R P
   have hstep : ∀ t : Fin T,
       x t.castSucc ⬝ᵥ (Q t *ᵥ x t.castSucc) + u t ⬝ᵥ (R t *ᵥ u t) =
-        (x t.castSucc ⬝ᵥ (S t.1 *ᵥ x t.castSucc) - x t.succ ⬝ᵥ (S (t.1 + 1) *ᵥ x t.succ)) +
-          v t ⬝ᵥ (S (t.1 + 1) *ᵥ v t) +
-          2 * ((A t *ᵥ x t.castSucc + B t *ᵥ u t) ⬝ᵥ (S (t.1 + 1) *ᵥ v t)) +
+        (x t.castSucc ⬝ᵥ (S t.val *ᵥ x t.castSucc) - x t.succ ⬝ᵥ (S (t.val + 1) *ᵥ x t.succ)) +
+          v t ⬝ᵥ (S (t.val + 1) *ᵥ v t) +
+          2 * ((A t *ᵥ x t.castSucc + B t *ᵥ u t) ⬝ᵥ (S (t.val + 1) *ᵥ v t)) +
           (u t + lqgStateFeedbackGain A B Q R P t *ᵥ x t.castSucc) ⬝ᵥ
             (lqgControlHessian A B Q R P t *ᵥ
               (u t + lqgStateFeedbackGain A B Q R P t *ᵥ x t.castSucc)) := by
     intro t
-    have hS_psd := posSemidef_lqgRiccatiMatrix A B hP hQ hR (t.1 + 1)
-    have hS_sym : (S (t.1 + 1)).IsSymm := Matrix.isHermitian_iff_isSymm.mp hS_psd.isHermitian
+    have hS_psd := posSemidef_lqgRiccatiMatrix A B hP hQ hR (t.val + 1)
+    have hS_sym : (S (t.val + 1)).IsSymm := Matrix.isHermitian_iff_isSymm.mp hS_psd.isHermitian
     have hcomp := Matrix.lqr_step_completion_of_squares (A t) (B t) (Q t) (hR t) hS_psd
       (x t.castSucc) (u t)
-    have hexp : x t.succ ⬝ᵥ (S (t.1 + 1) *ᵥ x t.succ) =
+    have hexp : x t.succ ⬝ᵥ (S (t.val + 1) *ᵥ x t.succ) =
         (A t *ᵥ x t.castSucc + B t *ᵥ u t) ⬝ᵥ
-          (S (t.1 + 1) *ᵥ (A t *ᵥ x t.castSucc + B t *ᵥ u t)) +
-          2 * ((A t *ᵥ x t.castSucc + B t *ᵥ u t) ⬝ᵥ (S (t.1 + 1) *ᵥ v t)) +
-          v t ⬝ᵥ (S (t.1 + 1) *ᵥ v t) := by
+          (S (t.val + 1) *ᵥ (A t *ᵥ x t.castSucc + B t *ᵥ u t)) +
+          2 * ((A t *ᵥ x t.castSucc + B t *ᵥ u t) ⬝ᵥ (S (t.val + 1) *ᵥ v t)) +
+          v t ⬝ᵥ (S (t.val + 1) *ᵥ v t) := by
       have hx_succ : x t.succ = A t *ᵥ x t.castSucc + B t *ᵥ u t + v t := by
         rw [hx_def, tvStateRollout_succ]
       rw [hx_succ, symm_add_dotProduct_mulVec_add hS_sym]
     have hSt := lqgRiccatiMatrix_lt A B Q R P t
-    have hgain : Matrix.lqrGain (A t) (B t) (R t) (lqgRiccatiMatrix A B Q R P (t.1 + 1)) =
+    have hgain : Matrix.lqrGain (A t) (B t) (R t) (lqgRiccatiMatrix A B Q R P (t.val + 1)) =
         lqgStateFeedbackGain A B Q R P t := rfl
-    have hhess : Matrix.lqrControlHessian (B t) (R t) (lqgRiccatiMatrix A B Q R P (t.1 + 1)) =
+    have hhess : Matrix.lqrControlHessian (B t) (R t) (lqgRiccatiMatrix A B Q R P (t.val + 1)) =
         lqgControlHessian A B Q R P t := rfl
     rw [hgain, hhess, ← hSt] at hcomp
     dsimp only [S] at hexp ⊢
@@ -188,9 +196,9 @@ private lemma quadraticTrajectoryCost_eq_disturbed_completion_of_squares
   have hsum :
       (∑ t : Fin T, (x t.castSucc ⬝ᵥ (Q t *ᵥ x t.castSucc) + u t ⬝ᵥ (R t *ᵥ u t))) =
         (∑ t : Fin T,
-          (x t.castSucc ⬝ᵥ (S t.1 *ᵥ x t.castSucc) - x t.succ ⬝ᵥ (S (t.1 + 1) *ᵥ x t.succ))) +
-          (∑ t : Fin T, v t ⬝ᵥ (S (t.1 + 1) *ᵥ v t)) +
-          2 * (∑ t : Fin T, (A t *ᵥ x t.castSucc + B t *ᵥ u t) ⬝ᵥ (S (t.1 + 1) *ᵥ v t)) +
+          (x t.castSucc ⬝ᵥ (S t.val *ᵥ x t.castSucc) - x t.succ ⬝ᵥ (S (t.val + 1) *ᵥ x t.succ))) +
+          (∑ t : Fin T, v t ⬝ᵥ (S (t.val + 1) *ᵥ v t)) +
+          2 * (∑ t : Fin T, (A t *ᵥ x t.castSucc + B t *ᵥ u t) ⬝ᵥ (S (t.val + 1) *ᵥ v t)) +
           ∑ t : Fin T, (u t + lqgStateFeedbackGain A B Q R P t *ᵥ x t.castSucc) ⬝ᵥ
             (lqgControlHessian A B Q R P t *ᵥ
               (u t + lqgStateFeedbackGain A B Q R P t *ᵥ x t.castSucc)) := by
@@ -199,10 +207,10 @@ private lemma quadraticTrajectoryCost_eq_disturbed_completion_of_squares
     exact Finset.sum_congr rfl fun t _ ↦ hstep t
   have htele :
       (∑ t : Fin T,
-          (x t.castSucc ⬝ᵥ (S t.1 *ᵥ x t.castSucc) - x t.succ ⬝ᵥ (S (t.1 + 1) *ᵥ x t.succ))) =
+          (x t.castSucc ⬝ᵥ (S t.val *ᵥ x t.castSucc) - x t.succ ⬝ᵥ (S (t.val + 1) *ᵥ x t.succ))) =
         x 0 ⬝ᵥ (S 0 *ᵥ x 0) - x (Fin.last T) ⬝ᵥ (S T *ᵥ x (Fin.last T)) := by
     simpa [Fin.val_castSucc, Fin.val_succ] using
-      sum_fin_telescope (fun k : Fin (T + 1) ↦ x k ⬝ᵥ (S k.1 *ᵥ x k))
+      sum_fin_telescope (fun k : Fin (T + 1) ↦ x k ⬝ᵥ (S k.val *ᵥ x k))
   have hx0 : x 0 = x₀ := by rw [hx_def, tvStateRollout_zero]
   rw [quadraticTrajectoryCost_def, hsum, htele, hx0]
   dsimp only [S]
@@ -234,8 +242,8 @@ private lemma tvStateRollout_eq_sum_lt {T : ℕ} {n m : Type*} [Fintype n] [Fint
     (x₀ : n → ℝ) (u : Fin T → m → ℝ) (v : Fin T → n → ℝ) (k : ℕ) (hk : k ≤ T) :
     tvStateRollout A B x₀ u v ⟨k, Nat.lt_succ_of_le hk⟩ =
       stateTransitionProd A 0 k *ᵥ x₀ +
-        ∑ s ∈ Finset.univ.filter (fun s : Fin T ↦ s.1 < k),
-          stateTransitionProd A (s.1 + 1) k *ᵥ (B s *ᵥ u s + v s) := by
+        ∑ s ∈ Finset.univ.filter (fun s : Fin T ↦ s.val < k),
+          stateTransitionProd A (s.val + 1) k *ᵥ (B s *ᵥ u s + v s) := by
   induction k with
   | zero => simp [show (⟨0, Nat.lt_succ_of_le hk⟩ : Fin (T + 1)) = 0 from Fin.ext rfl]
   | succ k ih =>
@@ -246,15 +254,15 @@ private lemma tvStateRollout_eq_sum_lt {T : ℕ} {n m : Type*} [Fintype n] [Fint
       rw [hs, tvStateRollout_succ, ← hc, ih (Nat.le_of_succ_le hk), Matrix.mulVec_add,
         Matrix.mulVec_sum, Matrix.mulVec_mulVec,
         ← stateTransitionProd_succ_of_le A (Nat.zero_le k) hk]
-      have hfilt : Finset.univ.filter (fun s : Fin T ↦ s.1 < k + 1) =
-          insert s0 (Finset.univ.filter (fun s : Fin T ↦ s.1 < k)) := by
+      have hfilt : Finset.univ.filter (fun s : Fin T ↦ s.val < k + 1) =
+          insert s0 (Finset.univ.filter (fun s : Fin T ↦ s.val < k)) := by
         ext s; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Fin.ext_iff, s0]; omega
       rw [hfilt, Finset.sum_insert (by simp [s0]), stateTransitionProd_self, Matrix.one_mulVec]
-      have hsum : ∑ s ∈ Finset.univ.filter (fun s : Fin T ↦ s.1 < k),
-            A s0 *ᵥ (stateTransitionProd A (s.1 + 1) k *ᵥ (B s *ᵥ u s + v s)) =
-          ∑ s ∈ Finset.univ.filter (fun s : Fin T ↦ s.1 < k),
-            stateTransitionProd A (s.1 + 1) (k + 1) *ᵥ (B s *ᵥ u s + v s) := by
+      have hsum : ∑ s ∈ Finset.univ.filter (fun s : Fin T ↦ s.val < k),
+            A s0 *ᵥ (stateTransitionProd A (s.val + 1) k *ᵥ (B s *ᵥ u s + v s)) =
+          ∑ s ∈ Finset.univ.filter (fun s : Fin T ↦ s.val < k),
+            stateTransitionProd A (s.val + 1) (k + 1) *ᵥ (B s *ᵥ u s + v s) := by
         refine Finset.sum_congr rfl fun s hs' ↦ ?_
         rw [Matrix.mulVec_mulVec, ← stateTransitionProd_succ_of_le A (by simp at hs'; omega) hk]
       rw [hsum]; abel
@@ -265,13 +273,13 @@ theorem tvStateRollout_noise_eq_batch {T : ℕ} {n m : Type*} [Fintype n] [Finty
     (x₀ : n → ℝ) (v : Fin T → n → ℝ) (t : Fin (T + 1)) (i : n) :
     tvStateRollout A B x₀ 0 v t i =
       (batchStateMatrix A *ᵥ x₀ + batchProcessMatrix A *ᵥ packStepVec v) (t, i) := by
-  have ht := congrFun (tvStateRollout_eq_sum_lt A B x₀ 0 v t.1 (Nat.le_of_lt_succ t.2)) i
+  have ht := congrFun (tvStateRollout_eq_sum_lt A B x₀ 0 v t.val (Nat.le_of_lt_succ t.isLt)) i
   simp only [Pi.zero_apply, Matrix.mulVec_zero, zero_add, Pi.add_apply, Matrix.mulVec, dotProduct,
     batchStateMatrix_apply, batchProcessMatrix_apply, Fintype.sum_prod_type] at ht ⊢
   rw [ht, Finset.sum_apply, Finset.sum_filter]
   congr 1
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  by_cases hst : s.1 < t.1 <;> simp [hst, Matrix.mulVec, dotProduct]
+  by_cases hst : s.val < t.val <;> simp [hst, Matrix.mulVec, dotProduct]
 
 /-- Batch matrix formula for the control-driven state rollout `tvStateRollout A B 0 u 0`. -/
 theorem tvStateRollout_ctrl_eq_batch {T : ℕ} {n m : Type*} [Fintype n] [Fintype m]
@@ -279,18 +287,18 @@ theorem tvStateRollout_ctrl_eq_batch {T : ℕ} {n m : Type*} [Fintype n] [Fintyp
     (u : Fin T → m → ℝ) (t : Fin (T + 1)) (i : n) :
     tvStateRollout A B 0 u 0 t i =
       (batchInputMatrix A B *ᵥ packStepVec u) (t, i) := by
-  have ht := congrFun (tvStateRollout_eq_sum_lt A B 0 u 0 t.1 (Nat.le_of_lt_succ t.2)) i
+  have ht := congrFun (tvStateRollout_eq_sum_lt A B 0 u 0 t.val (Nat.le_of_lt_succ t.isLt)) i
   simp only [Pi.zero_apply, Matrix.mulVec_zero, add_zero, zero_add] at ht
   rw [ht, Finset.sum_apply, Finset.sum_filter, batchInputMatrix_def]
   simp only [Matrix.mulVec, dotProduct, Matrix.mul_apply, Fintype.sum_prod_type,
     batchProcessMatrix_apply, batchInputBlockMatrix_apply]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  by_cases hst : s.1 < t.1
+  by_cases hst : s.val < t.val
   · simp only [hst, ↓reduceIte]
     have h1 : ∀ r : m, (∑ q : Fin T, ∑ j : n,
-          (if q.1 < t.1 then stateTransitionProd A (q.1 + 1) t.1 i j else 0) *
+          (if q.val < t.val then stateTransitionProd A (q.val + 1) t.val i j else 0) *
             (if q = s then B q j r else 0)) =
-        ∑ j : n, stateTransitionProd A (s.1 + 1) t.1 i j * B s j r := fun r ↦ by
+        ∑ j : n, stateTransitionProd A (s.val + 1) t.val i j * B s j r := fun r ↦ by
       rw [Finset.sum_eq_single s
         (fun q _ hqs ↦ Finset.sum_eq_zero fun j _ ↦ by simp [hqs])
         (fun h ↦ absurd (Finset.mem_univ _) h)]
@@ -333,12 +341,12 @@ theorem lqgNoiseObs_def {T : ℕ} {n p : Type*} [Fintype n] [DecidableEq n]
 /-- Prefix truncation $\eta_{\le t}$ of the noise-induced observation vector up to time `t`. -/
 def lqgNoiseObsPrefix {T : ℕ} {p : Type*} (t : Fin T) (η : Fin T × p → ℝ) :
     Fin (t + 1) × p → ℝ :=
-  fun r ↦ η (⟨r.1.1, by omega⟩, r.2)
+  fun r ↦ η (⟨r.1.val, by omega⟩, r.2)
 
 /-- Pointwise evaluation of `lqgNoiseObsPrefix`. -/
 @[simp, grind =] lemma lqgNoiseObsPrefix_apply {T : ℕ} {p : Type*} (t : Fin T)
     (η : Fin T × p → ℝ) (r : Fin (t + 1) × p) :
-    lqgNoiseObsPrefix t η r = η (⟨r.1.1, by omega⟩, r.2) := by
+    lqgNoiseObsPrefix t η r = η (⟨r.1.val, by omega⟩, r.2) := by
   rw [lqgNoiseObsPrefix]
 
 end DisturbedLQR
@@ -593,7 +601,7 @@ private lemma closedLoopTraj_congr_v_lt
     {T : ℕ} {n m p : Type*} [Fintype n] [Fintype m]
     (A : Fin T → Matrix n n ℝ) (B : Fin T → Matrix n m ℝ) (C : Fin T → Matrix p n ℝ)
     (π : CausalOutputPolicy T m p) (x₀ : n → ℝ) (v₁ v₂ : Fin T → n → ℝ) (w : Fin T → p → ℝ) :
-    ∀ (k : ℕ) (hk : k ≤ T), (∀ s : Fin T, s.1 < k → v₁ s = v₂ s) →
+    ∀ (k : ℕ) (hk : k ≤ T), (∀ s : Fin T, s.val < k → v₁ s = v₂ s) →
       (∀ (j : ℕ) (hj : j ≤ k),
         (closedLoopTraj A B C π x₀ v₁ w).1 ⟨j, by omega⟩ =
           (closedLoopTraj A B C π x₀ v₂ w).1 ⟨j, by omega⟩) ∧
@@ -609,8 +617,8 @@ private lemma closedLoopTraj_congr_v_lt
           closedLoopTraj_zero, closedLoopTraj_zero]
       · rw [closedLoopTraj_input, closedLoopTraj_input]
         congr 1; funext τ
-        have hidx : (⟨τ.1, by omega⟩ : Fin T) = ⟨0, ht⟩ :=
-          Fin.ext (Nat.eq_zero_of_le_zero (Nat.le_of_lt_succ τ.2))
+        have hidx : (⟨τ.val, by omega⟩ : Fin T) = ⟨0, ht⟩ :=
+          Fin.ext (Nat.eq_zero_of_le_zero (Nat.le_of_lt_succ τ.isLt))
         rw [hidx, closedLoopTraj_output, closedLoopTraj_output,
           show (⟨0, ht⟩ : Fin T).castSucc = 0 from Fin.ext rfl,
           closedLoopTraj_zero, closedLoopTraj_zero]
@@ -630,8 +638,8 @@ private lemma closedLoopTraj_congr_v_lt
       refine ⟨hx_eq, fun ht ↦ ?_⟩
       rw [closedLoopTraj_input, closedLoopTraj_input]; congr 1; funext τ
       rw [closedLoopTraj_output, closedLoopTraj_output,
-        show (⟨τ.1, by omega⟩ : Fin T).castSucc = ⟨τ.1, by omega⟩ from Fin.ext rfl,
-        hx_eq τ.1 (Nat.le_of_lt_succ τ.2)]
+        show (⟨τ.val, by omega⟩ : Fin T).castSucc = ⟨τ.val, by omega⟩ from Fin.ext rfl,
+        hx_eq τ.val (Nat.le_of_lt_succ τ.isLt)]
 
 private lemma integral_dotProduct_eq_zero_of_indepFun
     {Ω ι κ : Type*} [MeasurableSpace Ω] [Fintype ι] [Fintype κ]
@@ -673,14 +681,14 @@ private lemma integral_lqgCrossTerm_eq_zero
       (fun s ↦ (w s ω).ofLp)).1 t.castSucc +
       B t *ᵥ (closedLoopTraj A B C π (x₀ ω).ofLp (fun s ↦ (v s ω).ofLp)
       (fun s ↦ (w s ω).ofLp)).2.1 t) ⬝ᵥ
-      (lqgRiccatiMatrix A B Q R P (t.1 + 1) *ᵥ (v t ω).ofLp) ∂μ = 0 := by
+      (lqgRiccatiMatrix A B Q R P (t.val + 1) *ᵥ (v t ω).ofLp) ∂μ = 0 := by
   have := Fintype.ofFinite p
   let traj := fun ω ↦ closedLoopTraj A B C π
     (x₀ ω).ofLp (fun s ↦ (v s ω).ofLp) (fun s ↦ (w s ω).ofLp)
   obtain ⟨hx_mem, hu_mem, _⟩ := memLp_closedLoopTraj_of_expectedQuadraticCostENNReal_ne_top
     A B C hπ hP hQ hR hx₀m hvm hwm hx₀g hvg hwg hfin
   let S_lt : Finset (Option (Fin T)) :=
-    insert none ((Finset.univ.filter (fun s : Fin T ↦ s.1 < t.1)).map
+    insert none ((Finset.univ.filter (fun s : Fin T ↦ s.val < t.val)).map
       ⟨some, Option.some_injective _⟩)
   have hdisj : Disjoint S_lt {some t} := by
     rw [Finset.disjoint_singleton_right]
@@ -689,21 +697,21 @@ private lemma integral_lqgCrossTerm_eq_zero
     rintro ⟨s, hs, rfl⟩; exact Nat.lt_irrefl _ hs
   have hf_meas : ∀ o : Option (Fin T), Measurable (Option.elim o x₀ v) := by
     rintro (_ | s) <;> [exact hx₀m; exact hvm s]
-  have h_lt_t : IndepFun (fun ω (a : S_lt) ↦ Option.elim a.1 (x₀ ω) (fun s ↦ v s ω)) (v t) μ := by
+  have h_lt_t : IndepFun (fun ω (a : S_lt) ↦ Option.elim a.val (x₀ ω) (fun s ↦ v s ω)) (v t) μ := by
     have hcomp := (hind_xv.indepFun_finset S_lt {some t} hdisj hf_meas).comp measurable_id
       (measurable_pi_apply ⟨some t, Finset.mem_singleton_self _⟩)
-    have h1 : (fun ω (a : S_lt) ↦ Option.elim a.1 (x₀ ω) (fun s ↦ v s ω)) =
-        fun ω (a : S_lt) ↦ (Option.elim a.1 x₀ v) ω := by
+    have h1 : (fun ω (a : S_lt) ↦ Option.elim a.val (x₀ ω) (fun s ↦ v s ω)) =
+        fun ω (a : S_lt) ↦ (Option.elim a.val x₀ v) ω := by
       funext ω a; rcases a with ⟨_ | s, _⟩ <;> rfl
     rw [h1]
     exact hcomp
-  have hm_lt : Measurable (fun ω (a : S_lt) ↦ Option.elim a.1 (x₀ ω) (fun s ↦ v s ω)) :=
+  have hm_lt : Measurable (fun ω (a : S_lt) ↦ Option.elim a.val (x₀ ω) (fun s ↦ v s ω)) :=
     measurable_pi_iff.mpr fun a ↦ by rcases a with ⟨_ | s, _⟩ <;> [exact hx₀m; exact hvm s]
   have h_lt_t_w :
-      IndepFun (fun ω ↦ ((fun a : S_lt ↦ Option.elim a.1 (x₀ ω) (fun s ↦ v s ω)), v t ω))
+      IndepFun (fun ω ↦ ((fun a : S_lt ↦ Option.elim a.val (x₀ ω) (fun s ↦ v s ω)), v t ω))
         (fun ω s ↦ w s ω) μ := by
     have hg : Measurable fun q : EuclideanSpace ℝ n × (Fin T → EuclideanSpace ℝ n) ↦
-        ((fun a : S_lt ↦ Option.elim a.1 q.1 (fun s ↦ q.2 s)), q.2 t) :=
+        ((fun a : S_lt ↦ Option.elim a.val q.1 (fun s ↦ q.2 s)), q.2 t) :=
       (measurable_pi_iff.mpr fun a ↦ by
         rcases a with ⟨_ | s, _⟩ <;>
           [exact measurable_fst; exact (measurable_pi_apply s).comp measurable_snd]).prodMk
@@ -732,28 +740,28 @@ private lemma integral_lqgCrossTerm_eq_zero
     exact (measurable_mulVec (A t) ((measurable_pi_apply t.castSucc).comp htr.fst)).add
       (measurable_mulVec (B t) ((measurable_pi_apply t).comp htr.snd.fst))
   have hphi_eq : ∀ ω,
-      phi ((fun a : S_lt ↦ Option.elim a.1 (x₀ ω) (fun s ↦ v s ω)), fun s ↦ w s ω) =
+      phi ((fun a : S_lt ↦ Option.elim a.val (x₀ ω) (fun s ↦ v s ω)), fun s ↦ w s ω) =
         A t *ᵥ (traj ω).1 t.castSucc + B t *ᵥ (traj ω).2.1 t := fun ω ↦ by
-    have hv_agree : ∀ s : Fin T, s.1 < t.1 →
-        truncV (fun a : S_lt ↦ Option.elim a.1 (x₀ ω) (fun s ↦ v s ω)) s = (v s ω).ofLp := by
+    have hv_agree : ∀ s : Fin T, s.val < t.val →
+        truncV (fun a : S_lt ↦ Option.elim a.val (x₀ ω) (fun s ↦ v s ω)) s = (v s ω).ofLp := by
       intro s hs
       have hmem : some s ∈ S_lt := Finset.mem_insert_of_mem
         (Finset.mem_map.mpr ⟨s, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hs⟩, rfl⟩)
       simp [truncV, hmem]
     obtain ⟨hx_c, hu_c⟩ := closedLoopTraj_congr_v_lt A B C π (x₀ ω).ofLp _ _
-      (fun s ↦ (w s ω).ofLp) t.1 (Nat.le_of_lt t.2) hv_agree
-    have hxt := hx_c t.1 le_rfl
-    rw [show (⟨t.1, Nat.lt_succ_of_le (Nat.le_of_lt t.2)⟩ : Fin (T + 1)) = t.castSucc from
+      (fun s ↦ (w s ω).ofLp) t.val (Nat.le_of_lt t.isLt) hv_agree
+    have hxt := hx_c t.val le_rfl
+    rw [show (⟨t.val, Nat.lt_succ_of_le (Nat.le_of_lt t.isLt)⟩ : Fin (T + 1)) = t.castSucc from
       Fin.ext rfl] at hxt
     simp only [phi, Option.elim_none]
     change A t *ᵥ (closedLoopTraj A B C π (x₀ ω).ofLp _ _).1 t.castSucc +
         B t *ᵥ (closedLoopTraj A B C π (x₀ ω).ofLp _ _).2.1 t =
       A t *ᵥ (traj ω).1 t.castSucc + B t *ᵥ (traj ω).2.1 t
-    rw [hxt, hu_c t.2]
+    rw [hxt, hu_c t.isLt]
   have h_ctrl_ind : IndepFun (fun ω ↦ A t *ᵥ (traj ω).1 t.castSucc + B t *ᵥ (traj ω).2.1 t)
       (fun ω ↦ (v t ω).ofLp) μ := by
     simpa only [Function.comp_def, hphi_eq] using h_all_ind.comp hphi_meas measurable_ofLp
-  exact integral_dotProduct_eq_zero_of_indepFun (lqgRiccatiMatrix A B Q R P (t.1 + 1))
+  exact integral_dotProduct_eq_zero_of_indepFun (lqgRiccatiMatrix A B Q R P (t.val + 1))
     (fun i ↦ (memLp_mulVec_coord (A t) (hx_mem t.castSucc) i).add
       (memLp_mulVec_coord (B t) (hu_mem t) i))
     (memLp_coord_of_hasGaussianLaw (hvg t))
@@ -830,9 +838,9 @@ private lemma exists_measurable_ctrl_of_lqgNoiseObsPrefix
         Measurable fx ∧ Measurable fy ∧
         (∀ x₀ v w,
           let traj := closedLoopTraj A B C π x₀ v w
-          let ηk : Fin k × p → ℝ := fun r ↦ lqgNoiseObs A C x₀ v w (⟨r.1.1, by omega⟩, r.2)
-          (∀ j : Fin (k + 1), fx ηk j = tvStateRollout A B 0 traj.2.1 0 ⟨j.1, by omega⟩) ∧
-          (∀ s : Fin k, fy ηk s = traj.2.2 ⟨s.1, by omega⟩)) := by
+          let ηk : Fin k × p → ℝ := fun r ↦ lqgNoiseObs A C x₀ v w (⟨r.1.val, by omega⟩, r.2)
+          (∀ j : Fin (k + 1), fx ηk j = tvStateRollout A B 0 traj.2.1 0 ⟨j.val, by omega⟩) ∧
+          (∀ s : Fin k, fy ηk s = traj.2.2 ⟨s.val, by omega⟩)) := by
   have := Fintype.ofFinite p
   intro k
   induction k with
@@ -840,8 +848,8 @@ private lemma exists_measurable_ctrl_of_lqgNoiseObsPrefix
       intro _
       refine ⟨fun _ _ _ ↦ 0, fun _ s ↦ Fin.elim0 s, measurable_const,
         measurable_pi_iff.mpr fun s ↦ Fin.elim0 s, fun x₀ v w ↦ ⟨fun j ↦ ?_, fun s ↦ Fin.elim0 s⟩⟩
-      have hj0 : (⟨j.1, by omega⟩ : Fin (T + 1)) = 0 :=
-        Fin.ext (Nat.eq_zero_of_le_zero (Nat.le_of_lt_succ j.2))
+      have hj0 : (⟨j.val, by omega⟩ : Fin (T + 1)) = 0 :=
+        Fin.ext (Nat.eq_zero_of_le_zero (Nat.le_of_lt_succ j.isLt))
       rw [hj0, tvStateRollout_zero]
       rfl
   | succ k ih =>
@@ -878,18 +886,18 @@ private lemma exists_measurable_ctrl_of_lqgNoiseObsPrefix
       refine ⟨fx1, fy1, hfx1_m, hfy1_m, fun x₀ v w ↦ ?_⟩
       dsimp only
       let traj := closedLoopTraj A B C π x₀ v w
-      let ηk1 : Fin (k + 1) × p → ℝ := fun r ↦ lqgNoiseObs A C x₀ v w (⟨r.1.1, by omega⟩, r.2)
-      let ηk0 : Fin k × p → ℝ := fun r ↦ lqgNoiseObs A C x₀ v w (⟨r.1.1, by omega⟩, r.2)
+      let ηk1 : Fin (k + 1) × p → ℝ := fun r ↦ lqgNoiseObs A C x₀ v w (⟨r.1.val, by omega⟩, r.2)
+      let ηk0 : Fin k × p → ℝ := fun r ↦ lqgNoiseObs A C x₀ v w (⟨r.1.val, by omega⟩, r.2)
       have htr_eq : trunc ηk1 = ηk0 := rfl
       obtain ⟨hx0_eq, hy0_eq⟩ := hagree0 x₀ v w
-      have hfl : (⟨(Fin.last k).1, by omega⟩ : Fin (T + 1)) = t.castSucc := Fin.ext rfl
-      have hy1_eq : ∀ s : Fin (k + 1), fy1 ηk1 s = traj.2.2 ⟨s.1, by omega⟩ := by
+      have hfl : (⟨(Fin.last k).val, by omega⟩ : Fin (T + 1)) = t.castSucc := Fin.ext rfl
+      have hy1_eq : ∀ s : Fin (k + 1), fy1 ηk1 s = traj.2.2 ⟨s.val, by omega⟩ := by
         intro s
         rcases Fin.eq_castSucc_or_eq_last s with ⟨s', rfl⟩ | rfl
         · simp only [fy1, Fin.snoc_castSucc, htr_eq]; exact hy0_eq s'
         · simp only [fy1, Fin.snoc_last, yk, htr_eq]
           rw [hx0_eq (Fin.last k), hfl]
-          have ht_eq : (⟨(Fin.last k).1, by omega⟩ : Fin T) = t := Fin.ext rfl
+          have ht_eq : (⟨(Fin.last k).val, by omega⟩ : Fin T) = t := Fin.ext rfl
           rw [ht_eq, closedLoopTraj_output_eq_ctrl_add_noiseObs A B C π x₀ v w t]
           rfl
       have hu_eq : uk ηk1 = traj.2.1 t := by
@@ -897,13 +905,13 @@ private lemma exists_measurable_ctrl_of_lqgNoiseObsPrefix
         rw [closedLoopTraj_input]
         congr 1
         funext τ
-        exact hy1_eq ⟨τ.1, τ.2⟩
+        exact hy1_eq ⟨τ.val, τ.isLt⟩
       refine ⟨fun j ↦ ?_, hy1_eq⟩
       rcases Fin.eq_castSucc_or_eq_last j with ⟨j', rfl⟩ | rfl
       · simp only [fx1, Fin.snoc_castSucc]; exact hx0_eq j'
       · simp only [fx1, Fin.snoc_last, xk1]
         rw [htr_eq, hx0_eq (Fin.last k), hfl, hu_eq]
-        have hs_eq : (⟨(Fin.last (k + 1)).1, by omega⟩ : Fin (T + 1)) = t.succ := Fin.ext rfl
+        have hs_eq : (⟨(Fin.last (k + 1)).val, by omega⟩ : Fin (T + 1)) = t.succ := Fin.ext rfl
         rw [hs_eq, tvStateRollout_succ]
         dsimp only [traj]
         simp only [Pi.zero_apply, add_zero]
@@ -920,19 +928,19 @@ private lemma exists_measurable_ctrl_and_input_of_prefix
         fx ηt = tvStateRollout A B 0 traj.2.1 0 t.castSucc ∧
         fu ηt = traj.2.1 t) := by
   obtain ⟨fx, fy, hfx, hfy, hagree⟩ :=
-    exists_measurable_ctrl_of_lqgNoiseObsPrefix A B C hπ (t.1 + 1) t.2
-  refine ⟨fun η ↦ fx η (Fin.last t.1).castSucc, fun η ↦ π t (fy η),
-    (measurable_pi_apply (Fin.last t.1).castSucc).comp hfx, (hπ t).comp hfy, fun x₀ v w ↦ ?_⟩
+    exists_measurable_ctrl_of_lqgNoiseObsPrefix A B C hπ (t.val + 1) t.isLt
+  refine ⟨fun η ↦ fx η (Fin.last t.val).castSucc, fun η ↦ π t (fy η),
+    (measurable_pi_apply (Fin.last t.val).castSucc).comp hfx, (hπ t).comp hfy, fun x₀ v w ↦ ?_⟩
   obtain ⟨hx_eq, hy_eq⟩ := hagree x₀ v w
-  have hx' := hx_eq (Fin.last t.1).castSucc
-  have hc : (⟨(Fin.last t.1).castSucc.1, by omega⟩ : Fin (T + 1)) = t.castSucc := Fin.ext rfl
+  have hx' := hx_eq (Fin.last t.val).castSucc
+  have hc : (⟨(Fin.last t.val).castSucc.val, by omega⟩ : Fin (T + 1)) = t.castSucc := Fin.ext rfl
   rw [hc] at hx'
   refine ⟨hx', ?_⟩
   change π t (fy _) = (closedLoopTraj A B C π x₀ v w).2.1 t
   rw [closedLoopTraj_input]
   congr 1
   funext τ
-  exact hy_eq ⟨τ.1, τ.2⟩
+  exact hy_eq ⟨τ.val, τ.isLt⟩
 
 private lemma toLp_finset_sum_smul {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {s : Finset ι} {c : ι → ℝ} {f : ι → Ω → ℝ} (hf : ∀ i, MemLp (f i) 2 μ) :
@@ -1064,7 +1072,7 @@ theorem exists_kalmanEstimator_of_gaussian
         (fun s ↦ (v s ω).ofLp) (fun s ↦ (w s ω).ofLp))
     have hx_lp : ∀ i, MemLp (fun ω ↦ x_noise_t ω i) 2 μ := fun i ↦ (hx_st (t.castSucc, i)).1
     have hη_lp : ∀ r, MemLp (fun ω ↦ η_prefix_t ω r) 2 μ :=
-      fun r ↦ (hη_obs (⟨r.1.1, by omega⟩, r.2)).1
+      fun r ↦ (hη_obs (⟨r.1.val, by omega⟩, r.2)).1
     let v_gen : Fin (t + 1) × p → Lp ℝ 2 μ := fun r ↦ (hη_lp r).toLp (fun ω ↦ η_prefix_t ω r)
     let K : Submodule ℝ (Lp ℝ 2 μ) := Submodule.span ℝ (Set.range v_gen)
     have hfinK : FiniteDimensional ℝ K := Module.Finite.span_of_finite ℝ (Set.finite_range v_gen)
@@ -1080,7 +1088,7 @@ theorem exists_kalmanEstimator_of_gaussian
     have hxt_lp : ∀ i, MemLp (fun ω ↦ xtilde_t ω i) 2 μ := fun i ↦
       (hx_lp i).sub (memLp_mulVec_coord L_t hη_lp i)
     have hL0 := memLp_and_integral_mulVec_eq_zero L_t hη_lp
-      (fun r ↦ (hη_obs (⟨r.1.1, by omega⟩, r.2)).2)
+      (fun r ↦ (hη_obs (⟨r.1.val, by omega⟩, r.2)).2)
     have hxt_0 : ∀ i, ∫ ω, xtilde_t ω i ∂μ = 0 := fun i ↦ by
       rw [show (fun ω ↦ xtilde_t ω i) = fun ω ↦ x_noise_t ω i - (L_t *ᵥ η_prefix_t ω) i from rfl,
         integral_sub ((hx_lp i).integrable (by simp)) ((hL0 i).1.integrable (by simp)),
@@ -1156,7 +1164,7 @@ noncomputable def lqgBaselineCost
     (L_est : (t : Fin T) → Matrix n (Fin (t + 1) × p) ℝ) : ℝ :=
   (∫ ω, (x₀ ω).ofLp ⬝ᵥ (lqgRiccatiMatrix A B Q R P 0 *ᵥ (x₀ ω).ofLp) ∂μ) +
     (∑ t : Fin T, ∫ ω, (v t ω).ofLp ⬝ᵥ
-      (lqgRiccatiMatrix A B Q R P (t.1 + 1) *ᵥ (v t ω).ofLp) ∂μ) +
+      (lqgRiccatiMatrix A B Q R P (t.val + 1) *ᵥ (v t ω).ofLp) ∂μ) +
     ∑ t : Fin T,
       let xtilde_t : Ω → n → ℝ := fun ω ↦
         (fun i ↦ lqgNoiseState A (x₀ ω).ofLp (fun s ↦ (v s ω).ofLp) (t.castSucc, i)) -
@@ -1231,9 +1239,9 @@ theorem expectedQuadraticCost_eq_baseline_add_feedback
     ring
   have hpath : ∀ ω, quadraticTrajectoryCost P Q R (traj ω).1 (traj ω).2.1 =
       (x₀ ω).ofLp ⬝ᵥ (lqgRiccatiMatrix A B Q R P 0 *ᵥ (x₀ ω).ofLp) +
-        ∑ t : Fin T, (v t ω).ofLp ⬝ᵥ (lqgRiccatiMatrix A B Q R P (t.1 + 1) *ᵥ (v t ω).ofLp) +
+        ∑ t : Fin T, (v t ω).ofLp ⬝ᵥ (lqgRiccatiMatrix A B Q R P (t.val + 1) *ᵥ (v t ω).ofLp) +
         2 * ∑ t : Fin T, (A t *ᵥ (traj ω).1 t.castSucc + B t *ᵥ (traj ω).2.1 t) ⬝ᵥ
-          (lqgRiccatiMatrix A B Q R P (t.1 + 1) *ᵥ (v t ω).ofLp) +
+          (lqgRiccatiMatrix A B Q R P (t.val + 1) *ᵥ (v t ω).ofLp) +
         ∑ t : Fin T, z t ω ⬝ᵥ (lqgControlHessian A B Q R P t *ᵥ z t ω) +
         2 * ∑ t : Fin T, z t ω ⬝ᵥ
           (lqgControlHessian A B Q R P t *ᵥ (lqgStateFeedbackGain A B Q R P t *ᵥ xtilde t ω)) +
@@ -1273,11 +1281,11 @@ theorem expectedQuadraticCost_eq_baseline_add_feedback
     integrable_quadForm_of_memLp _ (memLp_coord_of_hasGaussianLaw hx₀g)
       (memLp_coord_of_hasGaussianLaw hx₀g)
   have hi1 : ∀ t, Integrable (fun ω ↦ (v t ω).ofLp ⬝ᵥ
-      (lqgRiccatiMatrix A B Q R P (t.1 + 1) *ᵥ (v t ω).ofLp)) μ := fun t ↦
+      (lqgRiccatiMatrix A B Q R P (t.val + 1) *ᵥ (v t ω).ofLp)) μ := fun t ↦
     integrable_quadForm_of_memLp _ (memLp_coord_of_hasGaussianLaw (hvg t))
       (memLp_coord_of_hasGaussianLaw (hvg t))
   have hi2 : ∀ t, Integrable (fun ω ↦ (A t *ᵥ (traj ω).1 t.castSucc + B t *ᵥ (traj ω).2.1 t) ⬝ᵥ
-      (lqgRiccatiMatrix A B Q R P (t.1 + 1) *ᵥ (v t ω).ofLp)) μ := fun t ↦
+      (lqgRiccatiMatrix A B Q R P (t.val + 1) *ᵥ (v t ω).ofLp)) μ := fun t ↦
     integrable_quadForm_of_memLp _
       (fun i ↦ (memLp_mulVec_coord (A t) (hx_mem t.castSucc) i).add
         (memLp_mulVec_coord (B t) (hu_mem t) i))
@@ -1294,7 +1302,7 @@ theorem expectedQuadraticCost_eq_baseline_add_feedback
     fun t ↦ integrable_quadForm_of_memLp _
       (memLp_mulVec_coord _ (hL t).1) (memLp_mulVec_coord _ (hL t).1)
   have hcross1 : ∀ t, ∫ ω, (A t *ᵥ (traj ω).1 t.castSucc + B t *ᵥ (traj ω).2.1 t) ⬝ᵥ
-      (lqgRiccatiMatrix A B Q R P (t.1 + 1) *ᵥ (v t ω).ofLp) ∂μ = 0 := fun t ↦
+      (lqgRiccatiMatrix A B Q R P (t.val + 1) *ᵥ (v t ω).ofLp) ∂μ = 0 := fun t ↦
     integral_lqgCrossTerm_eq_zero A B C hπ hP hQ hR hx₀m hvm hwm hx₀g hvg hwg hv0
       hind_xv hind_xvw hfin t
   have hcross2 : ∀ t, ∫ ω, z t ω ⬝ᵥ

@@ -66,6 +66,12 @@ the Hessenberg process (CMRH) inside `namespace Matrix`:
 - `Matrix.exists_isRectUnitLowerTriangular_and_not_fin_three_two`,
   `Matrix.exists_isHessenbergDecomp_and_not_fin_three`,
   `Matrix.exists_pinvCondNumber_gt_one_and_eq_one_fin_three_two`.
+
+## References
+
+* Ariana N. Brown, Julianne Chung, James G. Nagy, Malena Sabaté Landman, *Inner Product Free
+  Krylov Methods for Large-Scale Inverse Problems*, arXiv:2409.05239 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -464,7 +470,7 @@ theorem IsRectUnitLowerTriangular.mulVec_injective [Ring R] {n k : ℕ}
     · rwa [hL.apply_diag ⟨m, hm⟩ hmn, one_mul] at hrow
     · intro j _ hjm
       rcases lt_trichotomy (j : ℕ) m with hlt | heq | hgt
-      · rw [ih j.1 hlt j.2, mul_zero]
+      · rw [ih j.val hlt j.isLt, mul_zero]
       · exact False.elim (hjm (Fin.ext heq))
       · rw [hL.apply_of_lt hgt, zero_mul]
     · exact fun h ↦ absurd (Finset.mem_univ _) h
@@ -612,7 +618,7 @@ theorem range_mulVecLin_krylovMatrix (A : Matrix (Fin n) (Fin n) R) (v : Fin n �
       Module.End.krylovSubspace A.mulVecLin v k := by
   rw [Matrix.range_mulVecLin, Module.End.krylovSubspace_def]
   congr 1; ext x; simp only [Set.mem_range, Set.mem_image, Set.mem_Iio]
-  refine ⟨fun ⟨j, hj⟩ ↦ ⟨j.1, j.2, ?_⟩, fun ⟨j, hj, hx⟩ ↦ ⟨⟨j, hj⟩, ?_⟩⟩
+  refine ⟨fun ⟨j, hj⟩ ↦ ⟨j.val, j.isLt, ?_⟩, fun ⟨j, hj, hx⟩ ↦ ⟨⟨j, hj⟩, ?_⟩⟩
   · rw [mulVecLin_pow_apply, ← hj]; rfl
   · rw [← hx, mulVecLin_pow_apply]; rfl
 
@@ -784,7 +790,7 @@ theorem «prefix» {j : ℕ} (h : A.IsHessenbergDecomp r₀ β σ L H) (hjk : j 
     have hfilter : (Finset.univ : Finset (Fin (k + 1))).filter
         (fun x : Fin (k + 1) ↦ (x : ℕ) < j + 1) = Finset.univ.image (Fin.castLE hjk1) := by
       ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-      exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨r, hr⟩ ↦ by subst hr; exact r.2⟩
+      exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨r, hr⟩ ↦ by subst hr; exact r.isLt⟩
     rw [← Finset.sum_filter_of_ne (p := fun x : Fin (k + 1) ↦ (x : ℕ) < j + 1) (fun x _ hx ↦ by
       by_contra hge
       exact hx (by rw [isRectUpperHessenberg_iff.mp h.2.1 x (Fin.castLE hjk c)
@@ -846,7 +852,7 @@ theorem IsHessenbergDecomp.exists_krylovMatrix_succ_eq_mul {k : ℕ}
       · rfl
       · intro s _ hs
         have hslt : (s : ℕ) < k :=
-          lt_of_le_of_ne (Nat.lt_succ_iff.mp s.2) fun e ↦ hs (Fin.ext e)
+          lt_of_le_of_ne (Nat.lt_succ_iff.mp s.isLt) fun e ↦ hs (Fin.ext e)
         rw [isRectUpperHessenberg_iff.mp h.isRectUpperHessenberg (Fin.last (k + 1)) s
           (by simp; omega), zero_mul]
       · exact fun hmem ↦ absurd (Finset.mem_univ _) hmem
@@ -988,7 +994,7 @@ theorem IsHessenbergDecomp.hessenbergStepResidual_perm_eq_zero
     (σ.permMatrix K * L).submatrix (Fin.castLE hk) id
   have hT_low : T.IsLowerTriangular := fun i j hij ↦ h.1.apply_of_lt (by simpa using hij)
   have hT_diag : ∀ i : Fin (k + 1), T i i = 1 := fun i ↦
-    h.1.apply_diag i (lt_of_lt_of_le i.2 hk)
+    h.1.apply_diag i (lt_of_lt_of_le i.isLt hk)
   have hT_det : IsUnit T.det := by rw [det_of_isLowerTriangular T hT_low]; simp [hT_diag]
   have hTh : (T *ᵥ hessenbergStepCoeff A σ L hk) r =
       (A *ᵥ L.col (Fin.last k)) (σ (Fin.castLE hk r)) := by
@@ -1051,7 +1057,7 @@ theorem IsHessenbergDecomp.exists_step_pivoted
         simp only [L_ext, Matrix.of_apply, Fin.lastCases_last, hswap_lt i hi]
         rw [hcast, hw0, mul_zero]
       | cast c =>
-        have hi : (i : ℕ) < k + 1 := lt_trans (by simpa using hij) c.2
+        have hi : (i : ℕ) < k + 1 := lt_trans (by simpa using hij) c.isLt
         simp only [L_ext, Matrix.of_apply, Fin.lastCases_castSucc, hswap_lt i hi]
         rw [← permMatrix_mul_apply_fin σ L]
         exact h.1.apply_of_lt (by simpa using hij)
@@ -1064,12 +1070,12 @@ theorem IsHessenbergDecomp.exists_step_pivoted
         exact inv_mul_cancel₀ hpiv
       | cast c =>
         simp only [L_ext, Matrix.of_apply, Fin.lastCases_castSucc,
-          hswap_lt ⟨(c.castSucc : ℕ), hj⟩ c.2]
+          hswap_lt ⟨(c.castSucc : ℕ), hj⟩ c.isLt]
         rw [← permMatrix_mul_apply_fin σ L]
         exact h.1.apply_diag c hj
   · rw [isRectUpperHessenberg_iff]; intro i j hij
     cases j using Fin.lastCases with
-    | last => have : (i : ℕ) ≤ k + 1 := Nat.lt_succ_iff.mp i.2; simp at hij; omega
+    | last => have : (i : ℕ) ≤ k + 1 := Nat.lt_succ_iff.mp i.isLt; simp at hij; omega
     | cast c =>
       cases i using Fin.lastCases with
       | last => simp [H_ext]
@@ -1116,7 +1122,7 @@ theorem IsHessenbergDecomp.exists_step_unpivoted
       A.IsHessenbergDecomp r₀ β σ L_ext H_ext := by
   have hswap : σ * Equiv.swap ⟨k + 1, hk⟩ ⟨k + 1, hk⟩ = σ := by ext x; simp
   obtain ⟨L_ext, H_ext, h1, h2, h3, h4⟩ :=
-    h.exists_step_pivoted hk (le_rfl : k + 1 ≤ (⟨k + 1, hk⟩ : Fin n).1) hpiv
+    h.exists_step_pivoted hk (le_rfl : k + 1 ≤ (⟨k + 1, hk⟩ : Fin n).val) hpiv
   exact ⟨L_ext, H_ext, h1, h2, h3, hswap ▸ h4⟩
 
 end StepExtension

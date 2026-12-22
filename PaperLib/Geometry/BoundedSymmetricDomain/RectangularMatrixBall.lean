@@ -5,6 +5,7 @@ public import PaperLib.Geometry.BoundedSymmetricDomain.SesquiPolynomial
 
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Analysis.Calculus.Deriv.Second
 /-!
 # Rectangular Matrix Ball Bounded Symmetric Domain Model
@@ -65,7 +66,7 @@ theorem inner_eq_trace_conjTranspose_mul_toMatrix (p q : ℕ)
     inner ℂ A B = ((toMatrix p q A)ᴴ * toMatrix p q B).trace := by
   rw [PiLp.inner_apply, Fintype.sum_prod_type]
   simp only [RCLike.inner_apply, Matrix.trace, Matrix.diag_apply, Matrix.mul_apply,
-    conjTranspose_apply, toMatrix_apply, Complex.star_def]
+    conjTranspose_apply, toMatrix_apply]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
 
@@ -237,19 +238,19 @@ private lemma det_mulLeft_mulRight {p q : ℕ} (P : Matrix (Fin p) (Fin p) ℂ)
       (Matrix.transposeLinearEquiv (Fin p) (Fin q) ℂ ℂ).trans (Matrix.ofLinearEquiv ℂ).symm
     rw [← LinearMap.det_conj L₁ colEquiv]
     have hpi : colEquiv.toLinearMap.comp (L₁.comp colEquiv.symm.toLinearMap) =
-        LinearMap.pi fun j : Fin q ↦ (Matrix.toLin' P).comp (LinearMap.proj j) := by
+        LinearMap.pi fun j : Fin q ↦ P.mulVecLin.comp (LinearMap.proj j) := by
       ext j i c b; simp [colEquiv, L₁, Matrix.mul_apply, Matrix.mulVec, dotProduct, mul_comm]
     change (colEquiv.toLinearMap.comp (L₁.comp colEquiv.symm.toLinearMap)).det = _
-    rw [hpi, LinearMap.det_pi, LinearMap.det_toLin', Finset.prod_const, Finset.card_univ,
+    rw [hpi, LinearMap.det_pi, Matrix.det_mulVecLin, Finset.prod_const, Finset.card_univ,
       Fintype.card_fin]
   · let rowEquiv : Matrix (Fin p) (Fin q) ℂ ≃ₗ[ℂ] (Fin p → Fin q → ℂ) :=
       (Matrix.ofLinearEquiv ℂ).symm
     rw [← LinearMap.det_conj L₂ rowEquiv]
     have hpi : rowEquiv.toLinearMap.comp (L₂.comp rowEquiv.symm.toLinearMap) =
-        LinearMap.pi fun i : Fin p ↦ (Matrix.toLin' Qᵀ).comp (LinearMap.proj i) := by
-      ext i j r b; simp [rowEquiv, L₂, Matrix.mul_apply, Matrix.mulVec, dotProduct, mul_comm]
+        LinearMap.pi fun i : Fin p ↦ Qᵀ.mulVecLin.comp (LinearMap.proj i) := by
+      ext i j r b; simp [rowEquiv, L₂, Matrix.mul_apply, Matrix.vecMul, dotProduct, mul_comm]
     change (rowEquiv.toLinearMap.comp (L₂.comp rowEquiv.symm.toLinearMap)).det = _
-    rw [hpi, LinearMap.det_pi, LinearMap.det_toLin', Matrix.det_transpose, Finset.prod_const,
+    rw [hpi, LinearMap.det_pi, Matrix.det_mulVecLin, Matrix.det_transpose, Finset.prod_const,
       Finset.card_univ, Fintype.card_fin]
 end CarrierAndJordanTriple
 /-! ### Part 2: Generic Norm, Contractive Matrix Ball, and Kähler Potential -/

@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.GroupTheory.Torsion
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
@@ -8,6 +9,7 @@ public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.Topology.Instances.AddCircle.UnitInterval
 
 import Mathlib.Topology.Instances.RealVectorSpace
+import TauCeti.Algebra.AddCircle
 import TauCeti.Topology.Algebra.Module.Matrix
 import Mathlib.Topology.Instances.AddCircle.Defs
 import TauCeti.Topology.Instances.AddCircle.Lift
@@ -23,9 +25,10 @@ unit additive torus `(ℝ / ℤ)^d`. Extending `Mathlib.Topology.Instances.AddCi
 
 1. **Torsion classification and density**: `AddCircle.zmodAddMonoidHom p N : ZMod N →+ AddCircle p`
    embeds `ℤ/Nℤ` (`N ≠ 0`) via `(j mod N) ↦ [j * p / N]_p` (agreeing with `ZMod.toAddCircle` at
-   `p = 1`). For `p > 0`, it is continuous and injective onto `AddCircle.torsionAddSubgroup p N`,
-   inducing `AddCircle.zmodAddEquivTorsion p N` of cardinality `N`. Pushing forward
-   `TauCeti.dense_iUnion_range_dyadicPoint` proves density of dyadic and full torsion.
+   `p = 1`). For `p > 0`, it is continuous and injective onto
+   `AddSubgroup.torsionBy (AddCircle p) (N : ℤ)`, inducing `AddCircle.zmodAddEquivTorsion p N`.
+   Pushing forward `TauCeti.dense_iUnion_range_dyadicPoint` proves density of dyadic and full
+   torsion.
 2. **Minimal rotations**: `AddCircle.minimal_rotation_tfae` equates infinite additive order,
    two-sided cyclic orbit density, forward semi-orbit density, and closed `+ α`-invariant subset
    minimality on `AddCircle p` (`p > 0`), with irrational (`√2`) and rational (`1 / 2`) witnesses.
@@ -39,12 +42,17 @@ unit additive torus `(ℝ / ℤ)^d`. Extending `Mathlib.Topology.Instances.AddCi
 
 ## Main declarations
 
-* `AddCircle.zmodAddMonoidHom`, `AddCircle.torsionAddSubgroup`, `AddCircle.zmodAddEquivTorsion`,
-  `AddCircle.natCard_torsionAddSubgroup`, `AddCircle.dense_dyadicTorsion`, `AddCircle.dense_torsion`
+* `AddCircle.zmodAddMonoidHom`, `AddCircle.zmodAddEquivTorsion`,
+  `AddCircle.natCard_torsion_subtype`, `AddCircle.dense_dyadicTorsion`, `AddCircle.dense_torsion`
 * `AddCircle.minimal_rotation_tfae`, `AddCircle.zsmulContinuousAddMonoidHom`,
   `AddCircle.intAddEquivContinuousEnd`, `AddCircle.continuousMapEquivLoop`
 * `ContinuousAddEquiv.instGroup`, `UnitAddTorus.glContinuousAddEquiv`,
   `UnitAddTorus.glContinuousAddAutHom`, `UnitAddTorus.glContinuousAddEquiv_injective`
+
+## References
+
+* Juliusz Banecki, Tomasz Szarek, *Distortion in the group of circle homeomorphisms*,
+  arXiv:2104.11973 (2021) (source licensed under CC0 1.0).
 -/
 
 public noncomputable section
@@ -176,34 +184,13 @@ theorem zmodAddMonoidHom_eq_zero_iff {p : ℝ} [Fact (0 < p)] {N : ℕ} [NeZero 
     zmodAddMonoidHom p N u = 0 ↔ u = 0 :=
   map_eq_zero_iff (zmodAddMonoidHom p N) (zmodAddMonoidHom_injective N)
 
-/-- The `N`-torsion additive subgroup `{x : AddCircle p | N • x = 0}` of `AddCircle p`. -/
-def torsionAddSubgroup (p : ℝ) (N : ℕ) : AddSubgroup (AddCircle p) where
-  carrier := {x : AddCircle p | N • x = 0}
-  zero_mem' := smul_zero N
-  add_mem' {x y} hx hy := by
-    simp only [Set.mem_ofPred_eq] at hx hy ⊢
-    rw [smul_add, hx, hy, add_zero]
-  neg_mem' {x} hx := by
-    simp only [Set.mem_ofPred_eq] at hx ⊢
-    rw [smul_neg, hx, neg_zero]
-
-/-- Membership in `AddCircle.torsionAddSubgroup p N` means `N • x = 0`. -/
-@[simp, grind =]
-theorem mem_torsionAddSubgroup_iff {p : ℝ} {N : ℕ} {x : AddCircle p} :
-    x ∈ torsionAddSubgroup p N ↔ N • x = 0 :=
-  Iff.rfl
-
-/-- Carrier set of `AddCircle.torsionAddSubgroup p N`. -/
-@[simp]
-theorem coe_torsionAddSubgroup (p : ℝ) (N : ℕ) :
-    (torsionAddSubgroup p N : Set (AddCircle p)) = {x : AddCircle p | N • x = 0} := by rfl
-
 /-- For `N ≠ 0`, the image of `AddCircle.zmodAddMonoidHom p N` is precisely the `N`-torsion
-subgroup `AddCircle.torsionAddSubgroup p N`. -/
+subgroup `AddSubgroup.torsionBy (AddCircle p) (N : ℤ)`. -/
 theorem range_zmodAddMonoidHom (p : ℝ) (N : ℕ) [NeZero N] :
-    (zmodAddMonoidHom p N).range = torsionAddSubgroup p N := by
+    (zmodAddMonoidHom p N).range = AddSubgroup.torsionBy (AddCircle p) (N : ℤ) := by
   ext x
-  rw [AddMonoidHom.mem_range, mem_torsionAddSubgroup_iff]
+  rw [AddMonoidHom.mem_range, AddSubgroup.torsionBy, Submodule.mem_toAddSubgroup,
+    Submodule.mem_torsionBy_iff, natCast_zsmul]
   have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
   constructor
   · rintro ⟨u, rfl⟩
@@ -220,11 +207,11 @@ theorem range_zmodAddMonoidHom (p : ℝ) (N : ℕ) [NeZero N] :
     rw [ht]
 
 /-- For `p > 0` and `N ≠ 0`, `AddCircle.zmodAddMonoidHom p N` induces an explicit additive group
-isomorphism `ZMod N ≃+ torsionAddSubgroup p N`. -/
+isomorphism `ZMod N ≃+ AddSubgroup.torsionBy (AddCircle p) (N : ℤ)`. -/
 def zmodAddEquivTorsion (p : ℝ) [Fact (0 < p)] (N : ℕ) [NeZero N] :
-    ZMod N ≃+ torsionAddSubgroup p N :=
+    ZMod N ≃+ AddSubgroup.torsionBy (AddCircle p) (N : ℤ) :=
   AddEquiv.ofBijective
-    ((zmodAddMonoidHom p N).codRestrict (torsionAddSubgroup p N) fun u ↦
+    ((zmodAddMonoidHom p N).codRestrict (AddSubgroup.torsionBy (AddCircle p) (N : ℤ)) fun u ↦
       range_zmodAddMonoidHom p N ▸ ⟨u, rfl⟩)
     ⟨fun _ _ huv ↦ zmodAddMonoidHom_injective N (congrArg Subtype.val huv),
       fun ⟨_, hx⟩ ↦ by
@@ -244,35 +231,24 @@ theorem zmodAddEquivTorsion_symm_zmodAddMonoidHom (p : ℝ) [Fact (0 < p)] (N : 
       ⟨zmodAddMonoidHom p N u, range_zmodAddMonoidHom p N ▸ ⟨u, rfl⟩⟩ = u :=
   (zmodAddEquivTorsion p N).symm_apply_apply u
 
-/-- For `p > 0` and `N ≠ 0`, the `N`-torsion subgroup of `AddCircle p` is finite. -/
-instance instFintypeTorsionAddSubgroup (p : ℝ) [Fact (0 < p)] (N : ℕ) [NeZero N] :
-    Fintype (torsionAddSubgroup p N) :=
-  Fintype.ofEquiv (ZMod N) (zmodAddEquivTorsion p N).toEquiv
-
-/-- For `p > 0` and `N ≠ 0`, the `N`-torsion subgroup of `AddCircle p` has cardinality `N`. -/
-theorem natCard_torsionAddSubgroup (p : ℝ) [Fact (0 < p)] (N : ℕ) [NeZero N] :
-    Nat.card (torsionAddSubgroup p N) = N := by
-  rw [← Nat.card_congr (zmodAddEquivTorsion p N).toEquiv, Nat.card_zmod]
-
-/-- `Fintype.card` version of `AddCircle.natCard_torsionAddSubgroup`. -/
+/-- Subtype cardinality form of `AddCircle.natCard_torsionBy`. -/
 @[simp]
-theorem fintypeCard_torsionAddSubgroup (p : ℝ) [Fact (0 < p)] (N : ℕ) [NeZero N] :
-    Fintype.card (torsionAddSubgroup p N) = N := by
-  rw [← Nat.card_eq_fintype_card, natCard_torsionAddSubgroup]
-
-/-- Subtype cardinality form of `AddCircle.natCard_torsionAddSubgroup`. -/
-@[simp]
-theorem natCard_torsion_subtype (p : ℝ) [Fact (0 < p)] (N : ℕ) [NeZero N] :
-    Nat.card {x : AddCircle p // N • x = 0} = N :=
-  natCard_torsionAddSubgroup p N
+theorem natCard_torsion_subtype (p : ℝ) [hp : Fact (0 < p)] (N : ℕ) :
+    Nat.card {x : AddCircle p // N • x = 0} = N := by
+  have : NeZero p := ⟨hp.out.ne'⟩
+  have e : {x : AddCircle p // N • x = 0} ≃ AddSubgroup.torsionBy (AddCircle p) (N : ℤ) :=
+    Equiv.subtypeEquivRight fun x ↦ by
+      rw [AddSubgroup.torsionBy, Submodule.mem_toAddSubgroup, Submodule.mem_torsionBy_iff,
+        natCast_zsmul]
+  rw [Nat.card_congr e, natCard_torsionBy p]
 
 /-- For `p > 0`, the dyadic torsion subset `{x : AddCircle p | ∃ n : ℕ, (2 ^ n) • x = 0}` is dense
 in `AddCircle p`. -/
 theorem dense_dyadicTorsion {p : ℝ} [hp : Fact (0 < p)] :
     Dense {x : AddCircle p | ∃ n : ℕ, (2 ^ n) • x = 0} := by
   have hp0 : (0 : ℝ) ≤ p := hp.out.le
-  let q : Icc (0 : ℝ) p → AddCircle p := fun t ↦ (t.1 : AddCircle p)
-  have hq_cont : Continuous q := (AddCircle.continuous_mk' p).comp continuous_subtype_val
+  let q : Icc (0 : ℝ) p → AddCircle p := fun t ↦ (t.val : AddCircle p)
+  have hq_cont : Continuous q := (AddCircle.continuous_mk' p).comp continuous_subtypeVal
   have hq_surj : Function.Surjective q := fun x ↦ by
     obtain ⟨b, hb, rfl⟩ := eq_coe_Ico x
     exact ⟨⟨b, Ico_subset_Icc_self hb⟩, rfl⟩
@@ -283,9 +259,9 @@ theorem dense_dyadicTorsion {p : ℝ} [hp : Fact (0 < p)] :
   obtain ⟨n, k, rfl⟩ := by simpa only [mem_iUnion, mem_range] using ht
   refine ⟨n, ?_⟩
   change (2 ^ n) • ((TauCeti.dyadicPoint hp0 n k : ℝ) : AddCircle p) = 0
-  rw [TauCeti.coe_dyadicPoint, zero_add, sub_zero, ← coe_nsmul, nsmul_eq_mul, Nat.cast_pow,
-    Nat.cast_ofNat]
-  have hmul : (2 : ℝ) ^ n * (↑k * (p / 2 ^ n)) = (k : ℤ) • p := by
+  rw [TauCeti.coe_dyadicPoint, TauCeti.dyadicNode_def, zero_add, sub_zero, ← coe_nsmul,
+    nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
+  have hmul : (2 : ℝ) ^ n * (↑k * p / 2 ^ n) = (k : ℤ) • p := by
     rw [zsmul_eq_mul, Int.cast_natCast]
     field_simp
   rw [hmul, coe_zsmul, coe_period, smul_zero]
@@ -330,10 +306,10 @@ private theorem dense_range_add_nsmul_of_forall_nsmul_ne_zero {p : ℝ} [hp : Fa
   obtain ⟨M, hM_lt⟩ := exists_nat_gt (p / ε)
   have hM_real_pos : (0 : ℝ) < M := lt_trans (div_pos hp0 hε) hM_lt
   have hpM_lt : p / M < ε := (div_lt_iff₀' hM_real_pos).mpr ((div_lt_iff₀ hε).mp hM_lt)
-  let r : Fin (M + 1) → ℝ := fun j ↦ (equivIco p 0 ((j.1 : ℕ) • α)).1
+  let r : Fin (M + 1) → ℝ := fun j ↦ (equivIco p 0 ((j.val : ℕ) • α)).val
   have hr_mem (j : Fin (M + 1)) : r j ∈ Ico 0 p := by
-    simpa only [zero_add] using (equivIco p 0 ((j.1 : ℕ) • α)).2
-  have hr_coe (j : Fin (M + 1)) : (r j : AddCircle p) = (j.1 : ℕ) • α :=
+    simpa only [zero_add] using (equivIco p 0 ((j.val : ℕ) • α)).property
+  have hr_coe (j : Fin (M + 1)) : (r j : AddCircle p) = (j.val : ℕ) • α :=
     coe_equivIco
   let bin : Fin (M + 1) → Fin M := fun j ↦
     ⟨⌊r j * M / p⌋₊, by
@@ -358,8 +334,8 @@ private theorem dense_range_add_nsmul_of_forall_nsmul_ne_zero {p : ℝ} [hp : Fa
   have hrj_lo : (b : ℝ) ≤ r j * M / p :=
     hbin_val ▸ Nat.floor_le (div_nonneg (mul_nonneg (hr_mem j).1 hM_real_pos.le) hp0.le)
   have hrj_hi : r j * M / p < b + 1 := hbin_val ▸ Nat.lt_floor_add_one _
-  set d : ℕ := j.1 - i.1
-  have hij_val : i.1 < j.1 := hij
+  set d : ℕ := j.val - i.val
+  have hij_val : i.val < j.val := hij
   have hd_pos : 1 ≤ d := by omega
   set δ : ℝ := r j - r i
   have hδ_abs_lt : |δ| < ε := by
@@ -380,8 +356,8 @@ private theorem dense_range_add_nsmul_of_forall_nsmul_ne_zero {p : ℝ} [hp : Fa
       linarith
   have hδ_coe : (δ : AddCircle p) = d • α := by
     rw [coe_sub, hr_coe, hr_coe]
-    have hij_le : i.1 ≤ j.1 := le_of_lt hij_val
-    have hj_eq : j.1 = d + i.1 := (Nat.sub_add_cancel hij_le).symm
+    have hij_le : i.val ≤ j.val := le_of_lt hij_val
+    have hj_eq : j.val = d + i.val := (Nat.sub_add_cancel hij_le).symm
     rw [hj_eq, add_nsmul, add_sub_cancel_right]
   have hδ_ne : δ ≠ 0 := by
     intro h0
@@ -658,16 +634,14 @@ theorem zsmulContinuousAddMonoidHom_surjective {p : ℝ} [hp : Fact (0 < p)] :
     rw [coe_sub, hF0_coe, sub_zero, hF₀_lift t]
   have hF_zero : F 0 = 0 := sub_self (F₀ 0)
   have hF_add (s t : ℝ) : F (s + t) = F s + F t := by
-    obtain ⟨c, hc⟩ := exists_forall_eq_add_of_lift (T := p)
+    obtain ⟨k, hk⟩ := exists_int_forall_eq_add_mul_of_lift (T := p)
       (F₁ := fun u ↦ F (s + u)) (F₂ := fun u ↦ F s + F u)
       (hF_cont.comp (continuous_const.add continuous_id))
       (continuous_const.add hF_cont) fun u ↦ by
         rw [← hF_lift (s + u), coe_add, map_add, hF_lift s, hF_lift u, coe_add]
-    have hc0 : c = 0 := by
-      have h0 := hc 0
-      rw [add_zero, hF_zero, add_zero] at h0
-      linarith
-    have hct := hc t
+    have h0 := hk 0
+    rw [add_zero, hF_zero, add_zero] at h0
+    have hkt := hk t
     linarith
   let Φ : ℝ →+ ℝ := ⟨⟨F, hF_zero⟩, hF_add⟩
   let L : ℝ →L[ℝ] ℝ := Φ.toRealLinearMap hF_cont
@@ -733,13 +707,13 @@ space `X`, precomposition with `AddCircle.ofUnitInterval p` defines a bijection 
 def continuousMapEquivLoop (p : ℝ) [Fact (0 < p)] (X : Type*) [TopologicalSpace X] :
     C(AddCircle p, X) ≃ {f : C(unitInterval, X) // f 0 = f 1} :=
   (isQuotientMap_ofUnitInterval (p := p)).liftEquiv.symm.trans
-    { toFun := fun f ↦ ⟨f.1, f.2 (by rw [ofUnitInterval_zero, ofUnitInterval_one])⟩
-      invFun := fun f ↦ ⟨f.1, fun s t hst ↦ by
+    { toFun := fun f ↦ ⟨f.val, f.property (by rw [ofUnitInterval_zero, ofUnitInterval_one])⟩
+      invFun := fun f ↦ ⟨f.val, fun s t hst ↦ by
         rcases (ofUnitInterval_eq_ofUnitInterval_iff (p := p)).mp hst with
           rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
         · rfl
-        · exact f.2
-        · exact f.2.symm⟩
+        · exact f.property
+        · exact f.property.symm⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -753,20 +727,20 @@ theorem coe_continuousMapEquivLoop_apply (p : ℝ) [Fact (0 < p)] {X : Type*} [T
 @[simp]
 theorem continuousMapEquivLoop_symm_comp_ofUnitInterval (p : ℝ) [Fact (0 < p)] {X : Type*}
     [TopologicalSpace X] (f : {f : C(unitInterval, X) // f 0 = f 1}) :
-    ((continuousMapEquivLoop p X).symm f).comp (ofUnitInterval p) = f.1 :=
+    ((continuousMapEquivLoop p X).symm f).comp (ofUnitInterval p) = f.val :=
   congrArg Subtype.val ((continuousMapEquivLoop p X).apply_symm_apply f)
 
 /-- Pointwise evaluation of `(continuousMapEquivLoop p X).symm f` on `ofUnitInterval p t`. -/
 theorem continuousMapEquivLoop_symm_ofUnitInterval_apply (p : ℝ) [Fact (0 < p)] {X : Type*}
     [TopologicalSpace X] (f : {f : C(unitInterval, X) // f 0 = f 1}) (t : unitInterval) :
-    (continuousMapEquivLoop p X).symm f (ofUnitInterval p t) = f.1 t :=
+    (continuousMapEquivLoop p X).symm f (ofUnitInterval p t) = f.val t :=
   DFunLike.congr_fun (continuousMapEquivLoop_symm_comp_ofUnitInterval p f) t
 
 /-- Evaluation of `(continuousMapEquivLoop p X).symm f` on `((t * p : ℝ) : AddCircle p)`. -/
 @[simp, grind =]
 theorem continuousMapEquivLoop_symm_coe_mul_period (p : ℝ) [Fact (0 < p)] {X : Type*}
     [TopologicalSpace X] (f : {f : C(unitInterval, X) // f 0 = f 1}) (t : unitInterval) :
-    (continuousMapEquivLoop p X).symm f ((t * p : ℝ) : AddCircle p) = f.1 t := by
+    (continuousMapEquivLoop p X).symm f ((t * p : ℝ) : AddCircle p) = f.val t := by
   rw [← ofUnitInterval_apply, continuousMapEquivLoop_symm_ofUnitInterval_apply]
 
 end EndomorphismsAndLoops

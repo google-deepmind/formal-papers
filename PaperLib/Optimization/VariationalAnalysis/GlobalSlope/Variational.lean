@@ -8,7 +8,7 @@ public import PaperLib.Analysis.CalculusOfVariations.SzulkinSlope
 public import PaperLib.Optimization.VariationalAnalysis.GlobalSlope.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Topology.MetricSpace.Ekeland
 
 /-!
@@ -44,6 +44,11 @@ extended-real convex functions—exact equality with both the local metric desce
   `VariationalAnalysis.globalDescendingSlope_cos_zero_bounds`,
   `VariationalAnalysis.descendingSlope_cos_zero_lt_globalDescendingSlope`: norm examples and a
   non-convex example separating local and global descending slopes.
+
+## References
+
+* Milen Ivanov, Nadia Zlateva, *Slopes and Moreau-Rockafellar Theorem*, arXiv:2309.03505 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,9 +81,9 @@ theorem exists_globalDescendingSlope_le_and_add_mul_dist_le {f : X → EReal}
   set S : Set X := {z : X | f z ≤ f x₀}
   have hS_closed : IsClosed S := hlsc.isClosed_preimage (f x₀)
   have hS_comp : CompleteSpace S := hS_closed.isComplete.completeSpace_coe
-  let φ : S → ℝ := fun z ↦ (f z.1).toReal
-  have hφ_coe (z : S) : (φ z : EReal) = f z.1 :=
-    EReal.coe_toReal (ne_top_of_le_ne_top hx₀ z.2) (hf_prop.ne_bot z.1)
+  let φ : S → ℝ := fun z ↦ (f z.val).toReal
+  have hφ_coe (z : S) : (φ z : EReal) = f z.val :=
+    EReal.coe_toReal (ne_top_of_le_ne_top hx₀ z.property) (hf_prop.ne_bot z.val)
   have hφ_lsc : LowerSemicontinuous φ := by
     rw [lowerSemicontinuous_iff_isClosed_preimage]
     intro b
@@ -86,31 +91,31 @@ theorem exists_globalDescendingSlope_le_and_add_mul_dist_le {f : X → EReal}
       ext z
       simp only [mem_preimage, mem_Iic, mem_ofPred_eq, ← EReal.coe_le_coe_iff, hφ_coe z]
     rw [heq]
-    exact (hlsc.isClosed_preimage (b : EReal)).preimage continuous_subtype_val
+    exact (hlsc.isClosed_preimage (b : EReal)).preimage continuous_subtypeVal
   have hφ_bdd : BddBelow (range φ) := by
     refine ⟨m, ?_⟩
     rintro _ ⟨z, rfl⟩
     rw [← EReal.coe_le_coe_iff, hφ_coe z]
-    exact hm z.1
+    exact hm z.val
   let x₀' : S := ⟨x₀, show f x₀ ≤ f x₀ from le_rfl⟩
   obtain ⟨x', hx'_le, hx'_lt⟩ :=
     hφ_lsc.exists_add_mul_dist_le_and_lt_add_mul_dist hφ_bdd hlam x₀'
-  have hx_top : f x'.1 ≠ ⊤ := ne_top_of_le_ne_top hx₀ x'.2
-  refine ⟨x'.1, hx_top, (globalDescendingSlope_le_ofReal_iff hlam.le).2 fun y ↦ ?_, ?_⟩
+  have hx_top : f x'.val ≠ ⊤ := ne_top_of_le_ne_top hx₀ x'.property
+  refine ⟨x'.val, hx_top, (globalDescendingSlope_le_ofReal_iff hlam.le).2 fun y ↦ ?_, ?_⟩
   · by_cases hyS : y ∈ S
-    · by_cases hyx : y = x'.1
+    · by_cases hyx : y = x'.val
       · simp [hyx]
       · have hne : (⟨y, hyS⟩ : S) ≠ x' := fun h ↦ hyx (congrArg Subtype.val h)
         have hstrict := hx'_lt ⟨y, hyS⟩ hne
-        change (f x'.1).toReal < (f y).toReal + lam * dist y x'.1 at hstrict
+        change (f x'.val).toReal < (f y).toReal + lam * dist y x'.val at hstrict
         rw [← hφ_coe x', ← hφ_coe ⟨y, hyS⟩, ← EReal.coe_add, EReal.coe_le_coe_iff]
         exact hstrict.le
     · have hgt : f x₀ < f y := lt_of_not_ge hyS
-      have hle_y : f x'.1 ≤ f y := x'.2.trans hgt.le
+      have hle_y : f x'.val ≤ f y := x'.property.trans hgt.le
       exact hle_y.trans (le_add_of_nonneg_right
         (EReal.coe_nonneg.2 (mul_nonneg hlam.le dist_nonneg)))
-  · change (f x'.1).toReal + lam * dist x'.1 x₀ ≤ (f x₀).toReal at hx'_le
-    rw [← hφ_coe x', ← hφ_coe x₀', ← EReal.coe_add, EReal.coe_le_coe_iff, dist_comm x₀ x'.1]
+  · change (f x'.val).toReal + lam * dist x'.val x₀ ≤ (f x₀).toReal at hx'_le
+    rw [← hφ_coe x', ← hφ_coe x₀', ← EReal.coe_add, EReal.coe_le_coe_iff, dist_comm x₀ x'.val]
     exact hx'_le
 
 /-- **Graphical density of points with finite global descending slope.** On a complete metric space

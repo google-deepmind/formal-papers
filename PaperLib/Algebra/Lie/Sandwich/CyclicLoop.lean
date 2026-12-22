@@ -98,6 +98,8 @@ in degree `1`. All definitions and results are proved unconditionally under stan
   `doi:10.1070/sm1987v057n01abeh003060`.
 * M. Jimbo and T. Miwa, *Solitons and Infinite Dimensional Lie Algebras*, Publications of the
   Research Institute for Mathematical Sciences (1983), `doi:10.2977/prims/1195182017`.
+* Sandro Mattarei, *A sandwich in thin Lie algebras*, arXiv:2102.12662 (2021) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -157,10 +159,10 @@ Lie algebra `S`: elements with zero constant term whose degree-`k` (`k > 0`) coe
     ∀ k : ℕ, 0 < k → LoopAlgebra.toFinsupp R ℕ S u k ∈ 𝒮 (k : ZMod N)}
   zero_mem' := ⟨by simp, fun k _ ↦ by simp⟩
   add_mem' {u v} hu hv := ⟨by simp [hu.1, hv.1], fun k hk ↦ by
-    simp only [map_add, Finsupp.add_apply]
+    simp only [map_add, add_apply]
     exact Submodule.add_mem _ (hu.2 k hk) (hv.2 k hk)⟩
   smul_mem' r {u} hu := ⟨by simp [hu.1], fun k hk ↦ by
-    simp only [map_smul, Finsupp.smul_apply]
+    simp only [map_smul, smul_apply]
     exact Submodule.smul_mem _ r (hu.2 k hk)⟩
   lie_mem' {u v} hu hv := by
     let f := LoopAlgebra.toFinsupp R ℕ S u
@@ -192,9 +194,9 @@ Lie algebra `S`: elements with zero constant term whose degree-`k` (`k > 0`) coe
       exact sum_lie_sum f.support g.support _ _
     rw [hexp]
     refine ⟨?_, fun k hk ↦ ?_⟩
-    · simp only [map_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
+    · simp only [map_sum, FunLike.coe_sum, Finset.sum_apply]
       exact Finset.sum_eq_zero fun m hm ↦ Finset.sum_eq_zero fun n hn ↦ (hterm m hm n hn).1
-    · simp only [map_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
+    · simp only [map_sum, FunLike.coe_sum, Finset.sum_apply]
       exact Submodule.sum_mem _ fun m hm ↦ Submodule.sum_mem _ fun n hn ↦
         (hterm m hm n hn).2 k hk
 
@@ -236,35 +238,35 @@ variable {R : Type*} {N : ℕ} {S : Type*} [CommRing R] [LieRing S] [LieAlgebra 
 /-- Evaluation of `CyclicLoopAlgebra.toFinsupp` via `LoopAlgebra.toFinsupp`. -/
 @[simp]
 theorem toFinsupp_apply (u : CyclicLoopAlgebra R N S 𝒮) :
-    toFinsupp u = LoopAlgebra.toFinsupp R ℕ S u.1 :=
+    toFinsupp u = LoopAlgebra.toFinsupp R ℕ S u.val :=
   rfl
 
 /-- View an element of `CyclicLoopAlgebra` as its coefficient function `ℕ → S`. -/
 noncomputable instance instCoeFun : CoeFun (CyclicLoopAlgebra R N S 𝒮) (fun _ ↦ ℕ → S) where
-  coe u k := LoopAlgebra.toFinsupp R ℕ S u.1 k
+  coe u k := LoopAlgebra.toFinsupp R ℕ S u.val k
 
 /-- Evaluation of the function coercion on `CyclicLoopAlgebra`. -/
 @[simp]
 theorem coe_apply (u : CyclicLoopAlgebra R N S 𝒮) (k : ℕ) :
-    (u : ℕ → S) k = LoopAlgebra.toFinsupp R ℕ S u.1 k :=
+    (u : ℕ → S) k = LoopAlgebra.toFinsupp R ℕ S u.val k :=
   rfl
 
 /-- Every element of `CyclicLoopAlgebra` has zero constant term. -/
 @[simp]
 theorem toFinsupp_zero_coeff (u : CyclicLoopAlgebra R N S 𝒮) :
-    LoopAlgebra.toFinsupp R ℕ S u.1 0 = 0 :=
-  (mem_cyclicLoopSubalgebra_iff.mp u.2).1
+    LoopAlgebra.toFinsupp R ℕ S u.val 0 = 0 :=
+  (mem_cyclicLoopSubalgebra_iff.mp u.property).1
 
 /-- Every positive-degree coefficient of an element of `CyclicLoopAlgebra` lies in the
 corresponding `ZMod N`-graded piece of `S`. -/
 theorem toFinsupp_mem_of_pos (u : CyclicLoopAlgebra R N S 𝒮) {k : ℕ} (hk : 0 < k) :
-    LoopAlgebra.toFinsupp R ℕ S u.1 k ∈ 𝒮 (k : ZMod N) :=
-  (mem_cyclicLoopSubalgebra_iff.mp u.2).2 k hk
+    LoopAlgebra.toFinsupp R ℕ S u.val k ∈ 𝒮 (k : ZMod N) :=
+  (mem_cyclicLoopSubalgebra_iff.mp u.property).2 k hk
 
 /-- Two elements of `CyclicLoopAlgebra` are equal if all their `ℕ`-mode coefficients agree. -/
 @[ext]
 theorem ext {u v : CyclicLoopAlgebra R N S 𝒮}
-    (h : ∀ k : ℕ, LoopAlgebra.toFinsupp R ℕ S u.1 k = LoopAlgebra.toFinsupp R ℕ S v.1 k) :
+    (h : ∀ k : ℕ, LoopAlgebra.toFinsupp R ℕ S u.val k = LoopAlgebra.toFinsupp R ℕ S v.val k) :
     u = v :=
   Subtype.ext <| (LoopAlgebra.toFinsupp R ℕ S).injective (Finsupp.ext h)
 
@@ -274,8 +276,8 @@ variable (R N S 𝒮)
 `CyclicLoopAlgebra R N S 𝒮` for `0 < k`. -/
 @[expose] noncomputable def mode (k : ℕ) (hk : 0 < k) :
     𝒮 (k : ZMod N) →ₗ[R] CyclicLoopAlgebra R N S 𝒮 where
-  toFun x := ⟨AddMonoidAlgebra.single k 1 ⊗ₜ[R] x.1,
-    single_tmul_mem_cyclicLoopSubalgebra hk x.2⟩
+  toFun x := ⟨AddMonoidAlgebra.single k 1 ⊗ₜ[R] x.val,
+    single_tmul_mem_cyclicLoopSubalgebra hk x.property⟩
   map_add' x y := Subtype.ext <| by simp [TensorProduct.tmul_add]
   map_smul' r x := Subtype.ext <| by simp [TensorProduct.tmul_smul]
 
@@ -284,32 +286,32 @@ variable {R N S 𝒮}
 /-- Definitional formula for `CyclicLoopAlgebra.mode`. -/
 theorem mode_def (k : ℕ) (hk : 0 < k) (x : 𝒮 (k : ZMod N)) :
     mode R N S 𝒮 k hk x =
-      ⟨AddMonoidAlgebra.single k 1 ⊗ₜ[R] x.1,
-        single_tmul_mem_cyclicLoopSubalgebra hk x.2⟩ :=
+      ⟨AddMonoidAlgebra.single k 1 ⊗ₜ[R] x.val,
+        single_tmul_mem_cyclicLoopSubalgebra hk x.property⟩ :=
   rfl
 
 /-- Underlying loop-algebra element of a homogeneous mode `mode R N S 𝒮 k hk x`. -/
 theorem val_mode {k : ℕ} (hk : 0 < k) (x : 𝒮 (k : ZMod N)) :
-    (mode R N S 𝒮 k hk x).1 = AddMonoidAlgebra.single k 1 ⊗ₜ[R] x.1 :=
+    (mode R N S 𝒮 k hk x).val = AddMonoidAlgebra.single k 1 ⊗ₜ[R] x.val :=
   rfl
 
 /-- Coefficient of `mode R N S 𝒮 k hk x` in its own degree `k`. -/
 @[simp]
 theorem toFinsupp_mode_same {k : ℕ} (hk : 0 < k) (x : 𝒮 (k : ZMod N)) :
-    LoopAlgebra.toFinsupp R ℕ S (mode R N S 𝒮 k hk x).1 k = x.1 := by
+    LoopAlgebra.toFinsupp R ℕ S (mode R N S 𝒮 k hk x).val k = x.val := by
   rw [val_mode, LoopAlgebra.toFinsupp_single_tmul, Finsupp.single_eq_same]
 
 /-- Coefficient of `mode R N S 𝒮 k hk x` in any degree `j ≠ k` vanishes. -/
 @[simp]
 theorem toFinsupp_mode_of_ne {k j : ℕ} (hk : 0 < k) (hjk : j ≠ k) (x : 𝒮 (k : ZMod N)) :
-    LoopAlgebra.toFinsupp R ℕ S (mode R N S 𝒮 k hk x).1 j = 0 := by
+    LoopAlgebra.toFinsupp R ℕ S (mode R N S 𝒮 k hk x).val j = 0 := by
   rw [val_mode, LoopAlgebra.toFinsupp_single_tmul, Finsupp.single_eq_of_ne hjk]
 
 /-- Each positive mode embedding `CyclicLoopAlgebra.mode` is injective. -/
 theorem mode_injective {k : ℕ} (hk : 0 < k) : Function.Injective (mode R N S 𝒮 k hk) := by
   intro x y hxy
   apply Subtype.ext
-  have h := congrArg (fun u : CyclicLoopAlgebra R N S 𝒮 ↦ LoopAlgebra.toFinsupp R ℕ S u.1 k) hxy
+  have h := congrArg (fun u : CyclicLoopAlgebra R N S 𝒮 ↦ LoopAlgebra.toFinsupp R ℕ S u.val k) hxy
   simpa only [toFinsupp_mode_same] using h
 
 /-- A homogeneous mode `mode R N S 𝒮 k hk x` vanishes if and only if `x = 0`. -/
@@ -323,9 +325,9 @@ theorem lie_mode_mode {m n : ℕ} (hm : 0 < m) (hn : 0 < n)
     (x : 𝒮 (m : ZMod N)) (y : 𝒮 (n : ZMod N)) :
     ⁅mode R N S 𝒮 m hm x, mode R N S 𝒮 n hn y⁆ =
       mode R N S 𝒮 (m + n) (Nat.add_pos_left hm n)
-        ⟨⁅x.1, y.1⁆, by
+        ⟨⁅x.val, y.val⁆, by
           simpa only [Nat.cast_add, vadd_eq_add] using
-            SetLike.GradedBracket.bracket_mem x.2 y.2⟩ := by
+            SetLike.GradedBracket.bracket_mem x.property y.property⟩ := by
   apply Subtype.ext
   rw [LieSubalgebra.coe_bracket, val_mode, val_mode, val_mode,
     ExtendScalars.bracket_tmul, AddMonoidAlgebra.single_mul_single, one_mul]
@@ -341,19 +343,19 @@ variable {R N S 𝒮}
 
 /-- Underlying loop-algebra element of `modeOne R N S 𝒮 c`. -/
 theorem val_modeOne (c : 𝒮 (1 : ZMod N)) :
-    (modeOne R N S 𝒮 c).1 = AddMonoidAlgebra.single 1 1 ⊗ₜ[R] c.1 :=
+    (modeOne R N S 𝒮 c).val = AddMonoidAlgebra.single 1 1 ⊗ₜ[R] c.val :=
   rfl
 
 /-- Coefficient of `modeOne R N S 𝒮 c` in degree `1`. -/
 @[simp]
 theorem toFinsupp_modeOne_one (c : 𝒮 (1 : ZMod N)) :
-    LoopAlgebra.toFinsupp R ℕ S (modeOne R N S 𝒮 c).1 1 = c.1 := by
+    LoopAlgebra.toFinsupp R ℕ S (modeOne R N S 𝒮 c).val 1 = c.val := by
   rw [val_modeOne, LoopAlgebra.toFinsupp_single_tmul, Finsupp.single_eq_same]
 
 /-- Coefficient of `modeOne R N S 𝒮 c` in any degree `j ≠ 1` vanishes. -/
 @[simp]
 theorem toFinsupp_modeOne_of_ne {j : ℕ} (hj : j ≠ 1) (c : 𝒮 (1 : ZMod N)) :
-    LoopAlgebra.toFinsupp R ℕ S (modeOne R N S 𝒮 c).1 j = 0 := by
+    LoopAlgebra.toFinsupp R ℕ S (modeOne R N S 𝒮 c).val j = 0 := by
   rw [val_modeOne, LoopAlgebra.toFinsupp_single_tmul, Finsupp.single_eq_of_ne hj]
 
 /-- The degree-`1` mode embedding `CyclicLoopAlgebra.modeOne` is injective. -/
@@ -369,9 +371,9 @@ theorem modeOne_eq_zero_iff {c : 𝒮 (1 : ZMod N)} : modeOne R N S 𝒮 c = 0 �
 theorem lie_mode_modeOne {m : ℕ} (hm : 0 < m) (x : 𝒮 (m : ZMod N)) (c : 𝒮 (1 : ZMod N)) :
     ⁅mode R N S 𝒮 m hm x, modeOne R N S 𝒮 c⁆ =
       mode R N S 𝒮 (m + 1) (Nat.succ_pos m)
-        ⟨⁅x.1, c.1⁆, by
+        ⟨⁅x.val, c.val⁆, by
           simpa only [Nat.cast_add, Nat.cast_one, vadd_eq_add] using
-            SetLike.GradedBracket.bracket_mem x.2 c.2⟩ := by
+            SetLike.GradedBracket.bracket_mem x.property c.property⟩ := by
   apply Subtype.ext
   rw [LieSubalgebra.coe_bracket, val_mode, val_modeOne, val_mode,
     ExtendScalars.bracket_tmul, AddMonoidAlgebra.single_mul_single, one_mul]
@@ -380,9 +382,9 @@ theorem lie_mode_modeOne {m : ℕ} (hm : 0 < m) (x : 𝒮 (m : ZMod N)) (c : �
 theorem lie_modeOne_mode {m : ℕ} (hm : 0 < m) (c : 𝒮 (1 : ZMod N)) (x : 𝒮 (m : ZMod N)) :
     ⁅modeOne R N S 𝒮 c, mode R N S 𝒮 m hm x⁆ =
       mode R N S 𝒮 (1 + m) (Nat.add_pos_left Nat.one_pos m)
-        ⟨⁅c.1, x.1⁆, by
+        ⟨⁅c.val, x.val⁆, by
           simpa only [Nat.cast_add, Nat.cast_one, vadd_eq_add] using
-            SetLike.GradedBracket.bracket_mem c.2 x.2⟩ := by
+            SetLike.GradedBracket.bracket_mem c.property x.property⟩ := by
   apply Subtype.ext
   rw [LieSubalgebra.coe_bracket, val_modeOne, val_mode, val_mode,
     ExtendScalars.bracket_tmul, AddMonoidAlgebra.single_mul_single, one_mul]
@@ -394,27 +396,27 @@ variable (R N S 𝒮)
 /-- The degree-`k` homogeneous submodule of `CyclicLoopAlgebra R N S 𝒮`. For `k = 0` this is
 `⊥`, and for `0 < k` it is isomorphic to `𝒮 (k : ZMod N)`. -/
 @[expose] noncomputable def grade (k : ℕ) : Submodule R (CyclicLoopAlgebra R N S 𝒮) where
-  carrier := {u | ∀ j ≠ k, LoopAlgebra.toFinsupp R ℕ S u.1 j = 0}
+  carrier := {u | ∀ j ≠ k, LoopAlgebra.toFinsupp R ℕ S u.val j = 0}
   zero_mem' j _ := by simp
   add_mem' {u v} hu hv j hj := by
-    change LoopAlgebra.toFinsupp R ℕ S (u.1 + v.1) j = 0
-    simp only [map_add, Finsupp.add_apply, hu j hj, hv j hj, add_zero]
+    change LoopAlgebra.toFinsupp R ℕ S (u.val + v.val) j = 0
+    simp only [map_add, add_apply, hu j hj, hv j hj, add_zero]
   smul_mem' r {u} hu j hj := by
-    change LoopAlgebra.toFinsupp R ℕ S (r • u.1) j = 0
-    simp only [map_smul, Finsupp.smul_apply, hu j hj, smul_zero]
+    change LoopAlgebra.toFinsupp R ℕ S (r • u.val) j = 0
+    simp only [map_smul, smul_apply, hu j hj, smul_zero]
 
 variable {R N S 𝒮}
 
 /-- Set-level characterization of `CyclicLoopAlgebra.grade`. -/
 theorem grade_def (k : ℕ) :
     (grade R N S 𝒮 k : Set (CyclicLoopAlgebra R N S 𝒮)) =
-      {u | ∀ j ≠ k, LoopAlgebra.toFinsupp R ℕ S u.1 j = 0} :=
+      {u | ∀ j ≠ k, LoopAlgebra.toFinsupp R ℕ S u.val j = 0} :=
   rfl
 
 /-- Membership characterization for `CyclicLoopAlgebra.grade`. -/
 @[simp, grind =]
 theorem mem_grade_iff {u : CyclicLoopAlgebra R N S 𝒮} {k : ℕ} :
-    u ∈ grade R N S 𝒮 k ↔ ∀ j ≠ k, LoopAlgebra.toFinsupp R ℕ S u.1 j = 0 :=
+    u ∈ grade R N S 𝒮 k ↔ ∀ j ≠ k, LoopAlgebra.toFinsupp R ℕ S u.val j = 0 :=
   Iff.rfl
 
 /-- The degree-`0` piece of `CyclicLoopAlgebra` is trivial. -/
@@ -443,7 +445,7 @@ theorem modeOne_mem_grade_one (c : 𝒮 (1 : ZMod N)) :
 theorem exists_mode_of_mem_grade {k : ℕ} (hk : 0 < k) {u : CyclicLoopAlgebra R N S 𝒮}
     (hu : u ∈ grade R N S 𝒮 k) :
     ∃ x : 𝒮 (k : ZMod N), u = mode R N S 𝒮 k hk x := by
-  refine ⟨⟨LoopAlgebra.toFinsupp R ℕ S u.1 k, toFinsupp_mem_of_pos u hk⟩, ?_⟩
+  refine ⟨⟨LoopAlgebra.toFinsupp R ℕ S u.val k, toFinsupp_mem_of_pos u hk⟩, ?_⟩
   ext j
   by_cases hjk : j = k
   · subst hjk
@@ -455,7 +457,7 @@ theorem exists_modeOne_of_mem_grade_one {u : CyclicLoopAlgebra R N S 𝒮}
     (hu : u ∈ grade R N S 𝒮 1) :
     ∃ c : 𝒮 (1 : ZMod N), u = modeOne R N S 𝒮 c := by
   obtain ⟨x, hx⟩ := exists_mode_of_mem_grade Nat.one_pos hu
-  refine ⟨⟨x.1, by simpa only [Nat.cast_one] using x.2⟩, ?_⟩
+  refine ⟨⟨x.val, by simpa only [Nat.cast_one] using x.property⟩, ?_⟩
   exact Subtype.ext (by rw [hx, val_mode, val_modeOne])
 
 variable (R N S 𝒮)
@@ -467,7 +469,7 @@ variable (R N S 𝒮)
   toFun x := ⟨mode R N S 𝒮 k hk x, mode_mem_grade hk x⟩
   map_add' x y := Subtype.ext (map_add _ x y)
   map_smul' r x := Subtype.ext (map_smul _ r x)
-  invFun u := ⟨LoopAlgebra.toFinsupp R ℕ S u.1.1 k, toFinsupp_mem_of_pos u.1 hk⟩
+  invFun u := ⟨LoopAlgebra.toFinsupp R ℕ S u.val.val k, toFinsupp_mem_of_pos u.val hk⟩
   left_inv x := Subtype.ext (toFinsupp_mode_same hk x)
   right_inv u := by
     apply Subtype.ext
@@ -475,7 +477,7 @@ variable (R N S 𝒮)
     by_cases hjk : j = k
     · subst hjk
       simp
-    · rw [toFinsupp_mode_of_ne hk hjk, mem_grade_iff.mp u.2 j hjk]
+    · rw [toFinsupp_mode_of_ne hk hjk, mem_grade_iff.mp u.property j hjk]
 
 variable {R N S 𝒮}
 
@@ -489,19 +491,19 @@ theorem modeEquiv_apply (k : ℕ) (hk : 0 < k) (x : 𝒮 (k : ZMod N)) :
 @[simp]
 theorem modeEquiv_symm_apply (k : ℕ) (hk : 0 < k) (u : grade R N S 𝒮 k) :
     (modeEquiv R N S 𝒮 k hk).symm u =
-      ⟨LoopAlgebra.toFinsupp R ℕ S u.1.1 k, toFinsupp_mem_of_pos u.1 hk⟩ :=
+      ⟨LoopAlgebra.toFinsupp R ℕ S u.val.val k, toFinsupp_mem_of_pos u.val hk⟩ :=
   rfl
 
 private lemma decompose_component_sum_apply
     (comp : CyclicLoopAlgebra R N S 𝒮 → ∀ j : ℕ, grade R N S 𝒮 j)
     (hzero : ∀ (u : CyclicLoopAlgebra R N S 𝒮) (j : ℕ),
-      j ∉ (LoopAlgebra.toFinsupp R ℕ S u.1).support → comp u j = 0)
+      j ∉ (LoopAlgebra.toFinsupp R ℕ S u.val).support → comp u j = 0)
     (u : CyclicLoopAlgebra R N S 𝒮) (j : ℕ) :
-    (∑ k ∈ (LoopAlgebra.toFinsupp R ℕ S u.1).support,
+    (∑ k ∈ (LoopAlgebra.toFinsupp R ℕ S u.val).support,
       DirectSum.of (fun i ↦ grade R N S 𝒮 i) k (comp u k)) j = comp u j := by
   classical
   rw [DirectSum.sum_apply]
-  by_cases hmem : j ∈ (LoopAlgebra.toFinsupp R ℕ S u.1).support
+  by_cases hmem : j ∈ (LoopAlgebra.toFinsupp R ℕ S u.val).support
   · rw [Finset.sum_eq_single j
       (fun k _ hkj ↦ DirectSum.of_eq_of_ne k j _ hkj.symm)
       (fun hj ↦ (hj hmem).elim), DirectSum.of_eq_same]
@@ -515,16 +517,16 @@ noncomputable instance instDecompositionGrade :
     DirectSum.Decomposition (grade R N S 𝒮) :=
   let comp : CyclicLoopAlgebra R N S 𝒮 → ∀ j : ℕ, grade R N S 𝒮 j := fun u j ↦
     if hj : 0 < j then
-      ⟨mode R N S 𝒮 j hj ⟨LoopAlgebra.toFinsupp R ℕ S u.1 j, toFinsupp_mem_of_pos u hj⟩,
+      ⟨mode R N S 𝒮 j hj ⟨LoopAlgebra.toFinsupp R ℕ S u.val j, toFinsupp_mem_of_pos u hj⟩,
         mode_mem_grade hj _⟩
     else 0
   let hzero : ∀ (u : CyclicLoopAlgebra R N S 𝒮) (j : ℕ),
-      j ∉ (LoopAlgebra.toFinsupp R ℕ S u.1).support → comp u j = 0 := by
+      j ∉ (LoopAlgebra.toFinsupp R ℕ S u.val).support → comp u j = 0 := by
     intro u j hmem
     by_cases hj : 0 < j
     · apply Subtype.ext
       ext m
-      have huj : LoopAlgebra.toFinsupp R ℕ S u.1 j = 0 :=
+      have huj : LoopAlgebra.toFinsupp R ℕ S u.val j = 0 :=
         Finsupp.notMem_support_iff.mp hmem
       by_cases hmj : m = j
       · subst hmj
@@ -553,7 +555,7 @@ noncomputable instance instDecompositionGrade :
     · simp [comp, hj]
   let decomposeGradeMap :
       CyclicLoopAlgebra R N S 𝒮 →ₗ[R] ⨁ k : ℕ, grade R N S 𝒮 k :=
-    { toFun := fun u ↦ ∑ k ∈ (LoopAlgebra.toFinsupp R ℕ S u.1).support,
+    { toFun := fun u ↦ ∑ k ∈ (LoopAlgebra.toFinsupp R ℕ S u.val).support,
         DirectSum.of (fun j ↦ grade R N S 𝒮 j) k (comp u k)
       map_add' := fun u v ↦ by
         apply DirectSum.ext
@@ -572,15 +574,15 @@ noncomputable instance instDecompositionGrade :
       rw [map_sum]
       apply CyclicLoopAlgebra.ext
       intro j
-      have hcoe : (∑ k ∈ (LoopAlgebra.toFinsupp R ℕ S u.1).support,
+      have hcoe : (∑ k ∈ (LoopAlgebra.toFinsupp R ℕ S u.val).support,
           ((DirectSum.coeLinearMap (grade R N S 𝒮))
-            (DirectSum.of (fun i ↦ grade R N S 𝒮 i) k (comp u k)))).1 =
-          ∑ k ∈ (LoopAlgebra.toFinsupp R ℕ S u.1).support,
-            (comp u k : CyclicLoopAlgebra R N S 𝒮).1 := by
+            (DirectSum.of (fun i ↦ grade R N S 𝒮 i) k (comp u k)))).val =
+          ∑ k ∈ (LoopAlgebra.toFinsupp R ℕ S u.val).support,
+            (comp u k : CyclicLoopAlgebra R N S 𝒮).val := by
         change (cyclicLoopSubalgebra R N S 𝒮).subtype _ = _
         simp [map_sum]
-      rw [hcoe, map_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
-      by_cases hmem : j ∈ (LoopAlgebra.toFinsupp R ℕ S u.1).support
+      rw [hcoe, map_sum, FunLike.coe_sum, Finset.sum_apply]
+      by_cases hmem : j ∈ (LoopAlgebra.toFinsupp R ℕ S u.val).support
       · have hj : 0 < j := Nat.pos_of_ne_zero fun hj0 ↦ by
           rw [hj0] at hmem
           exact (Finsupp.mem_support_iff.mp hmem) (toFinsupp_zero_coeff u)
@@ -604,7 +606,7 @@ noncomputable instance instDecompositionGrade :
       intro j
       rcases Nat.eq_zero_or_pos k with rfl | hk
       · have hu0 : (u : CyclicLoopAlgebra R N S 𝒮) = 0 := by
-          simpa only [grade_zero, Submodule.mem_bot] using u.2
+          simpa only [grade_zero, Submodule.mem_bot] using u.property
         have hu_zero : u = 0 := Subtype.ext hu0
         simp [hu_zero]
       · have hsum_apply :
@@ -620,15 +622,15 @@ noncomputable instance instDecompositionGrade :
           by_cases hmj : m = j
           · subst hmj
             simp [comp, hk]
-          · simp [comp, hk, hmj, mem_grade_iff.mp u.2 m hmj]
+          · simp [comp, hk, hmj, mem_grade_iff.mp u.property m hmj]
         · rw [DirectSum.lof_eq_of, DirectSum.of_eq_of_ne k j _ hjk]
           by_cases hj : 0 < j
           · apply Subtype.ext
             ext m
             by_cases hmj : m = j
             · subst hmj
-              have hzero' : LoopAlgebra.toFinsupp R ℕ S (u : CyclicLoopAlgebra R N S 𝒮).1 m =
-                  0 := mem_grade_iff.mp u.2 m hjk
+              have hzero' : LoopAlgebra.toFinsupp R ℕ S (u : CyclicLoopAlgebra R N S 𝒮).val m =
+                  0 := mem_grade_iff.mp u.property m hjk
               simp [comp, hj, hzero']
             · simp [comp, hj, hmj]
           · simp [comp, hj])
@@ -686,27 +688,27 @@ theorem not_finiteDimensional {F : Type*} {N : ℕ} [NeZero N] {S : Type*} [Fiel
     exact Nat.succ_injective (Nat.eq_of_mul_eq_mul_right hN hmul)
   -- Step 1: Embed an infinite family of distinct positive modes lifting `x ∈ 𝒮 r`.
   let v : ℕ → CyclicLoopAlgebra F N S 𝒮 := fun m ↦
-    mode F N S 𝒮 (k m) (hk_pos m) ⟨x.1, by rw [hk_cast m]; exact x.2⟩
+    mode F N S 𝒮 (k m) (hk_pos m) ⟨x.val, by rw [hk_cast m]; exact x.property⟩
   -- Step 2: Check `F`-linear independence by extracting degree-`(k m)` coefficients.
   have hv_lin : LinearIndependent F v := by
     rw [linearIndependent_iff']
     intro s c hsum m hm
-    have hcoe : (∑ i ∈ s, c i • v i : CyclicLoopAlgebra F N S 𝒮).1 =
-        ∑ i ∈ s, c i • (v i).1 := by
+    have hcoe : (∑ i ∈ s, c i • v i : CyclicLoopAlgebra F N S 𝒮).val =
+        ∑ i ∈ s, c i • (v i).val := by
       change (cyclicLoopSubalgebra F N S 𝒮).subtype _ = _
       simp [map_sum]
     have hcoeff := congrArg
       (fun w : loopAlgebra F ℕ S ↦ LoopAlgebra.toFinsupp F ℕ S w (k m)) hcoe
-    rw [hsum, ZeroMemClass.coe_zero, map_zero, Finsupp.zero_apply, map_sum,
-      Finsupp.coe_finsetSum, Finset.sum_apply] at hcoeff
-    simp only [map_smul, Finsupp.coe_smul, Pi.smul_apply] at hcoeff
+    rw [hsum, ZeroMemClass.coe_zero, map_zero, zero_apply, map_sum,
+      FunLike.coe_sum, Finset.sum_apply] at hcoeff
+    simp only [map_smul, FunLike.coe_smul, Pi.smul_apply] at hcoeff
     rw [Finset.sum_eq_single m
       (fun m' _ hmm' ↦ by
         have hkne : k m ≠ k m' := fun h ↦ hmm' (hk_inj h).symm
         simp only [v, toFinsupp_mode_of_ne (hk_pos m') hkne, smul_zero])
       (fun h ↦ (h hm).elim)] at hcoeff
     simp only [v, toFinsupp_mode_same (hk_pos m)] at hcoeff
-    have hx1 : x.1 ≠ 0 := fun h ↦ hx0 (Subtype.ext h)
+    have hx1 : x.val ≠ 0 := fun h ↦ hx0 (Subtype.ext h)
     exact (smul_eq_zero.mp hcoeff.symm).resolve_right hx1
   intro hfin
   exact (Module.rank_lt_aleph0 F (CyclicLoopAlgebra F N S 𝒮)).not_ge hv_lin.aleph0_le_rank
@@ -747,7 +749,7 @@ variable {R : Type*} {N : ℕ} [NeZero N] {S : Type*} [CommRing R] [LieRing S] [
 and only if `c.1` has square-zero adjoint action in `S`. -/
 theorem isAdSquareZero_modeOne_iff (c : 𝒮 (1 : ZMod N)) :
     IsAdSquareZero R (CyclicLoopAlgebra R N S 𝒮) (modeOne R N S 𝒮 c) ↔
-      IsAdSquareZero R S c.1 := by
+      IsAdSquareZero R S c.val := by
   rw [isAdSquareZero_iff_forall_lie_lie_left, isAdSquareZero_iff_forall_lie_lie_left]
   constructor
   · -- Step 1: Decompose `x ∈ S` into `𝒮 r` pieces and lift each to a positive mode `r.val + N`.
@@ -758,7 +760,7 @@ theorem isAdSquareZero_modeOne_iff (c : 𝒮 (1 : ZMod N)) :
       let k := r.val + (0 + 1) * N
       have hk : 0 < k := add_succ_mul_pos r 0
       have hcast : ((k : ℕ) : ZMod N) = r := natCast_add_succ_mul_zmod r 0
-      have hu := h (mode R N S 𝒮 k hk ⟨x.1, by rw [hcast]; exact x.2⟩)
+      have hu := h (mode R N S 𝒮 k hk ⟨x.val, by rw [hcast]; exact x.property⟩)
       rw [lie_modeOne_mode, lie_modeOne_mode, mode_eq_zero_iff] at hu
       exact congrArg Subtype.val hu
     | add x y hx hy => rw [lie_add, lie_add, hx, hy, add_zero]
@@ -769,18 +771,18 @@ theorem isAdSquareZero_modeOne_iff (c : 𝒮 (1 : ZMod N)) :
     | @homogeneous k u =>
       rcases Nat.eq_zero_or_pos k with rfl | hk
       · have hu0 : (u : CyclicLoopAlgebra R N S 𝒮) = 0 := by
-          simpa only [grade_zero, Submodule.mem_bot] using u.2
+          simpa only [grade_zero, Submodule.mem_bot] using u.property
         simp [hu0]
-      · obtain ⟨x, hx⟩ := exists_mode_of_mem_grade hk u.2
+      · obtain ⟨x, hx⟩ := exists_mode_of_mem_grade hk u.property
         rw [hx, lie_modeOne_mode, lie_modeOne_mode, mode_eq_zero_iff]
-        exact Subtype.ext (h x.1)
+        exact Subtype.ext (h x.val)
     | add u v hu hv => rw [lie_add, lie_add, hu, hv, add_zero]
 
 /-- A degree-`1` mode `modeOne R N S 𝒮 c` is a sandwich element of `CyclicLoopAlgebra` if and only
 if `c.1` is a sandwich element of `S`. -/
 theorem isSandwich_modeOne_iff (c : 𝒮 (1 : ZMod N)) :
     IsSandwich R (CyclicLoopAlgebra R N S 𝒮) (modeOne R N S 𝒮 c) ↔
-      IsSandwich R S c.1 := by
+      IsSandwich R S c.val := by
   rw [isSandwich_iff, isSandwich_iff, isAdSquareZero_modeOne_iff,
     isSandwich_triple_iff_forall_lie_left, isSandwich_triple_iff_forall_lie_left]
   refine and_congr ?_ (and_congr Iff.rfl ?_)
@@ -807,8 +809,8 @@ theorem isSandwich_modeOne_iff (c : 𝒮 (1 : ZMod N)) :
           have hn : 0 < n := add_succ_mul_pos r₂ 0
           have hcast₁ : ((m : ℕ) : ZMod N) = r₁ := natCast_add_succ_mul_zmod r₁ 0
           have hcast₂ : ((n : ℕ) : ZMod N) = r₂ := natCast_add_succ_mul_zmod r₂ 0
-          have hz := h (mode R N S 𝒮 m hm ⟨z.1, by rw [hcast₁]; exact z.2⟩)
-            (mode R N S 𝒮 n hn ⟨u.1, by rw [hcast₂]; exact u.2⟩)
+          have hz := h (mode R N S 𝒮 m hm ⟨z.val, by rw [hcast₁]; exact z.property⟩)
+            (mode R N S 𝒮 n hn ⟨u.val, by rw [hcast₂]; exact u.property⟩)
           rw [lie_modeOne_mode, lie_mode_mode, lie_modeOne_mode, mode_eq_zero_iff] at hz
           exact congrArg Subtype.val hz
         | add u₁ u₂ hu₁ hu₂ => simp only [lie_add, hu₁, hu₂, add_zero]
@@ -820,19 +822,19 @@ theorem isSandwich_modeOne_iff (c : 𝒮 (1 : ZMod N)) :
       | @homogeneous m z =>
         rcases Nat.eq_zero_or_pos m with rfl | hm
         · have hz0 : (z : CyclicLoopAlgebra R N S 𝒮) = 0 := by
-            simpa only [grade_zero, Submodule.mem_bot] using z.2
+            simpa only [grade_zero, Submodule.mem_bot] using z.property
           simp [hz0]
-        · obtain ⟨z₀, hz₀⟩ := exists_mode_of_mem_grade hm z.2
+        · obtain ⟨z₀, hz₀⟩ := exists_mode_of_mem_grade hm z.property
           induction u using DirectSum.Decomposition.inductionOn (grade R N S 𝒮) with
           | zero => simp
           | @homogeneous n u =>
             rcases Nat.eq_zero_or_pos n with rfl | hn
             · have hu0 : (u : CyclicLoopAlgebra R N S 𝒮) = 0 := by
-                simpa only [grade_zero, Submodule.mem_bot] using u.2
+                simpa only [grade_zero, Submodule.mem_bot] using u.property
               simp [hu0]
-            · obtain ⟨u₀, hu₀⟩ := exists_mode_of_mem_grade hn u.2
+            · obtain ⟨u₀, hu₀⟩ := exists_mode_of_mem_grade hn u.property
               rw [hz₀, hu₀, lie_modeOne_mode, lie_mode_mode, lie_modeOne_mode, mode_eq_zero_iff]
-              exact Subtype.ext (h z₀.1 u₀.1)
+              exact Subtype.ext (h z₀.val u₀.val)
           | add u₁ u₂ hu₁ hu₂ => simp only [lie_add, hu₁, hu₂, add_zero]
       | add z₁ z₂ hz₁ hz₂ => simp only [add_lie, lie_add, hz₁, hz₂, add_zero]
 
@@ -843,9 +845,9 @@ theorem not_isAdSquareZero_grade_one_of_forall
     {y : CyclicLoopAlgebra R N S 𝒮} (hy_mem : y ∈ grade R N S 𝒮 1) (hy_ne : y ≠ 0) :
     ¬ IsAdSquareZero R (CyclicLoopAlgebra R N S 𝒮) y := by
   obtain ⟨c, rfl⟩ := exists_modeOne_of_mem_grade_one hy_mem
-  have hc_ne : c.1 ≠ 0 := fun hc0 ↦ hy_ne (modeOne_eq_zero_iff.mpr (Subtype.ext hc0))
+  have hc_ne : c.val ≠ 0 := fun hc0 ↦ hy_ne (modeOne_eq_zero_iff.mpr (Subtype.ext hc0))
   intro had
-  exact hS c.1 c.2 hc_ne ((isAdSquareZero_modeOne_iff c).mp had)
+  exact hS c.val c.property hc_ne ((isAdSquareZero_modeOne_iff c).mp had)
 
 /-- If `S` has no sandwich element in `𝒮 1`, then `CyclicLoopAlgebra` has no sandwich element in
 `grade 1`. -/
@@ -855,7 +857,7 @@ theorem not_isSandwich_grade_one_of_forall
     ¬ IsSandwich R (CyclicLoopAlgebra R N S 𝒮) y := by
   obtain ⟨c, rfl⟩ := exists_modeOne_of_mem_grade_one hy_mem
   intro hs
-  exact hS c.1 c.2 ((isSandwich_modeOne_iff c).mp hs)
+  exact hS c.val c.property ((isSandwich_modeOne_iff c).mp hs)
 
 end Descent
 
@@ -949,7 +951,7 @@ private lemma sl2_eq_add_components {R : Type*} [CommRing R] (A : sl (Fin 2) R) 
       (A.val 0 1 • single 0 1 zero_ne_one (1 : R) +
         A.val 1 0 • single 1 0 one_ne_zero (1 : R)) := by
   have htr : A.val 0 0 + A.val 1 1 = 0 := by
-    simpa [Matrix.trace_fin_two] using mem_sl_iff.mp A.2
+    simpa [Matrix.trace_fin_two] using mem_sl_iff.mp A.property
   have h11 : A.val 1 1 = -A.val 0 0 := eq_neg_of_add_eq_zero_right htr
   apply Subtype.ext
   ext i j
@@ -1071,26 +1073,26 @@ noncomputable instance instGradedLieAlgebraSl2ZMod2Grade (R : Type*) [CommRing R
         intro s
         rcases zmod_two_eq_zero_or_one r with rfl | rfl <;>
           rcases zmod_two_eq_zero_or_one s with rfl | rfl
-        · have hA := mem_sl2ZMod2Grade_zero_off A.2
+        · have hA := mem_sl2ZMod2Grade_zero_off A.property
           simp only [DirectSum.add_apply, DirectSum.of_eq_same,
             DirectSum.of_eq_of_ne 1 0 _ (by decide : (0 : ZMod 2) ≠ 1),
             add_zero, DirectSum.lof_eq_of]
           apply Subtype.ext
-          have hAeq := sl2_eq_add_components A.1
+          have hAeq := sl2_eq_add_components A.val
           rw [hA.1, hA.2, zero_smul, zero_smul, add_zero, add_zero] at hAeq
           exact hAeq.symm
-        · have hA := mem_sl2ZMod2Grade_zero_off A.2
+        · have hA := mem_sl2ZMod2Grade_zero_off A.property
           simp [hA.1, hA.2, DirectSum.of_eq_of_ne 0 1 _ (by decide : (1 : ZMod 2) ≠ 0),
             DirectSum.lof_eq_of]
-        · have hA := mem_sl2ZMod2Grade_one_diag A.2
+        · have hA := mem_sl2ZMod2Grade_one_diag A.property
           simp [hA, DirectSum.of_eq_of_ne 1 0 _ (by decide : (0 : ZMod 2) ≠ 1),
             DirectSum.lof_eq_of]
-        · have hA := mem_sl2ZMod2Grade_one_diag A.2
+        · have hA := mem_sl2ZMod2Grade_one_diag A.property
           simp only [DirectSum.add_apply, DirectSum.of_eq_same,
             DirectSum.of_eq_of_ne 0 1 _ (by decide : (1 : ZMod 2) ≠ 0),
             zero_add, DirectSum.lof_eq_of]
           apply Subtype.ext
-          have hAeq := sl2_eq_add_components A.1
+          have hAeq := sl2_eq_add_components A.val
           rw [hA, zero_smul, zero_add] at hAeq
           exact hAeq.symm)
 

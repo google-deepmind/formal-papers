@@ -236,7 +236,7 @@ theorem isEssentialIn_iff_inf_eq_bot {K N : Subcomodule R C M} :
 
 /-- Mapping any subcomodule of `N` along `N.subtype` lands inside `N`. -/
 theorem map_subtype_le (N : Subcomodule R C M) (L' : Subcomodule R C N) : L'.map N.subtype ≤ N :=
-  map_le_iff.mpr fun x _ ↦ by rw [subtype_apply]; exact x.2
+  map_le_iff.mpr fun x _ ↦ by rw [subtype_apply]; exact x.property
 
 @[simp] theorem comap_map_subtype (N : Subcomodule R C M) (L' : Subcomodule R C N) :
     (L'.map N.subtype).comap N.subtype = L' := by
@@ -249,7 +249,7 @@ theorem map_subtype_le (N : Subcomodule R C M) (L' : Subcomodule R C N) : L'.map
   exact ⟨fun ⟨x, hxL, hxm⟩ ↦ hxm ▸ hxL, fun hm ↦ ⟨⟨m, hLN hm⟩, hm, rfl⟩⟩
 
 @[simp] theorem comap_subtype_self (N : Subcomodule R C M) : N.comap N.subtype = ⊤ := by
-  ext x; simp [x.2]
+  ext x; simp [x.property]
 
 @[simp] theorem comap_subtype_eq_bot_iff {L N : Subcomodule R C M} (hLN : L ≤ N) :
     L.comap N.subtype = ⊥ ↔ L = ⊥ :=
@@ -267,9 +267,9 @@ subcomodules of `M` contained in `N`. -/
 noncomputable def subcomoduleOrderIso (N : Subcomodule R C M) :
     Subcomodule R C N ≃o {L : Subcomodule R C M // L ≤ N} where
   toFun L' := ⟨L'.map N.subtype, map_subtype_le N L'⟩
-  invFun L := L.1.comap N.subtype
+  invFun L := L.val.comap N.subtype
   left_inv := comap_map_subtype N
-  right_inv L := Subtype.ext (map_comap_subtype_of_le L.2)
+  right_inv L := Subtype.ext (map_comap_subtype_of_le L.property)
   map_rel_iff' {A B} := ⟨fun h x hx ↦ by
     obtain ⟨y, hy, hxy⟩ := mem_map.mp (h (mem_map_of_mem N.subtype hx))
     exact Subtype.ext (by simpa only [subtype_apply] using hxy) ▸ hy, map_mono N.subtype⟩
@@ -280,7 +280,7 @@ noncomputable def subcomoduleOrderIso (N : Subcomodule R C M) :
 
 @[simp, grind =] theorem subcomoduleOrderIso_symm_apply (N : Subcomodule R C M)
     (L : {L : Subcomodule R C M // L ≤ N}) :
-    (subcomoduleOrderIso N).symm L = L.1.comap N.subtype := rfl
+    (subcomoduleOrderIso N).symm L = L.val.comap N.subtype := rfl
 
 private theorem map_subtype_inf (N : Subcomodule R C M) (A B : Subcomodule R C N) :
     (A ⊓ B).map N.subtype = A.map N.subtype ⊓ B.map N.subtype := by
@@ -479,9 +479,9 @@ private theorem isCompl_comap_subtype_iff {A B E : Subcomodule R C M} (hAE : A �
     fun h ↦ eq_top_iff.mpr fun z _ ↦ ?_⟩
   · obtain ⟨a, ha, b, hb, hab⟩ := mem_sup.mp
       (h ▸ mem_top (⟨m, hm⟩ : E) : (⟨m, hm⟩ : E) ∈ A.comap E.subtype ⊔ B.comap E.subtype)
-    exact mem_sup.mpr ⟨a.1, by simpa only [mem_comap, subtype_apply] using ha,
-      b.1, by simpa only [mem_comap, subtype_apply] using hb, congrArg Subtype.val hab⟩
-  · obtain ⟨a, ha, b, hb, hab⟩ := mem_sup.mp (h.symm ▸ z.2 : (z : M) ∈ A ⊔ B)
+    exact mem_sup.mpr ⟨a.val, by simpa only [mem_comap, subtype_apply] using ha,
+      b.val, by simpa only [mem_comap, subtype_apply] using hb, congrArg Subtype.val hab⟩
+  · obtain ⟨a, ha, b, hb, hab⟩ := mem_sup.mp (h.symm ▸ z.property : (z : M) ∈ A ⊔ B)
     exact mem_sup.mpr ⟨⟨a, hAE ha⟩, by simpa only [mem_comap, subtype_apply] using ha,
       ⟨b, hBE hb⟩, by simpa only [mem_comap, subtype_apply] using hb, Subtype.ext hab⟩
 
@@ -513,11 +513,11 @@ private noncomputable def equivMapOfInjective {N : Type x} [AddCommGroup N] [Mod
     (hf : Function.Injective f) : Comodule.Equiv R C A (A.map f) :=
   Comodule.Equiv.ofBijective
     ((f.comp A.subtype).codRestrict (A.map f) fun a ↦
-      mem_map.mpr ⟨a.1, a.2, by simp only [Comodule.Hom.comp_apply, subtype_apply]⟩)
+      mem_map.mpr ⟨a.val, a.property, by simp only [Comodule.Hom.comp_apply, subtype_apply]⟩)
     ⟨fun x y hxy ↦ Subtype.ext (hf (by
         simpa only [Comodule.Hom.codRestrict_apply, Comodule.Hom.comp_apply, subtype_apply] using
           congrArg Subtype.val hxy)),
-      fun b ↦ let ⟨a, ha, hab⟩ := mem_map.mp b.2
+      fun b ↦ let ⟨a, ha, hab⟩ := mem_map.mp b.property
         ⟨⟨a, ha⟩, Subtype.ext (by
           simpa only [Comodule.Hom.codRestrict_apply, Comodule.Hom.comp_apply, subtype_apply] using
             hab)⟩⟩
@@ -686,7 +686,8 @@ theorem HasCM2.hasCM3 (h : HasCM2 R C M) : HasCM3 R C M := by
   have hPN₁' : P ≤ N₁' :=
     Subcomodule.map_le_iff.mpr fun y _ ↦ N₁'.projection_apply_mem hCompl₁.symm y
   let φ : Hom R C N₂ P := (π₁'.comp N₂.subtype).codRestrict P fun y ↦
-    Subcomodule.mem_map.mpr ⟨y.1, y.2, by simp only [Hom.comp_apply, Subcomodule.subtype_apply]⟩
+    Subcomodule.mem_map.mpr ⟨y.val, y.property, by simp only [Hom.comp_apply,
+        Subcomodule.subtype_apply]⟩
   have hφ_bij : Function.Bijective φ := ⟨fun x y hxy ↦ Subtype.ext <| by
       have hsub0 : π₁' ((x : M) - (y : M)) = 0 := by
         rw [map_sub, sub_eq_zero]
@@ -695,8 +696,8 @@ theorem HasCM2.hasCM3 (h : HasCM2 R C M) : HasCM3 R C M := by
       have hmem₁ : (x : M) - (y : M) ∈ N₁ := by
         rw [← N₁'.ker_projection_eq N₁ hCompl₁.symm, Hom.mem_ker]; exact hsub0
       exact sub_eq_zero.mp (Subcomodule.mem_bot.mp (disjoint_iff.mp hdisj ▸
-        Subcomodule.mem_inf.mpr ⟨hmem₁, sub_mem x.2 y.2⟩)),
-    fun p ↦ let ⟨y, hyN₂, hyp⟩ := Subcomodule.mem_map.mp p.2
+        Subcomodule.mem_inf.mpr ⟨hmem₁, sub_mem x.property y.property⟩)),
+    fun p ↦ let ⟨y, hyN₂, hyp⟩ := Subcomodule.mem_map.mp p.property
       ⟨⟨y, hyN₂⟩, Subtype.ext (by
         simpa only [φ, Hom.codRestrict_apply, Hom.comp_apply, Subcomodule.subtype_apply] using
           hyp)⟩⟩
@@ -1067,7 +1068,7 @@ theorem isContinuousComodule_rat : IsContinuousComodule ℤ ℤ ℚ := by
   refine { toIsCSComodule := hUnif.isCSComodule, hasCM2 := fun A K hK ⟨eAK⟩ ↦ ?_ }
   rcases hUnif.eq_bot_or_eq_top_of_isSummand hK with rfl | rfl
   · have hA_bot : A = ⊥ := eq_bot_iff.mpr fun x hx ↦ Subcomodule.mem_bot.mpr <| by
-      have h0 : eAK ⟨x, hx⟩ = 0 := Subtype.ext (Subcomodule.mem_bot.mp (eAK ⟨x, hx⟩).2)
+      have h0 : eAK ⟨x, hx⟩ = 0 := Subtype.ext (Subcomodule.mem_bot.mp (eAK ⟨x, hx⟩).property)
       exact congrArg Subtype.val (EquivLike.injective eAK (h0.trans (map_zero eAK).symm))
     exact hA_bot ▸ Subcomodule.isSummand_bot
   · let f : ℚ ≃ₗ[ℤ] ↥A :=
@@ -1089,7 +1090,7 @@ theorem isContinuousComodule_rat : IsContinuousComodule ℤ ℤ ℚ := by
         _ = ((q.den : ℤ) : ℚ) * (q * r) := by rw [Int.cast_natCast, q.num_div_den]
     have hA_top : A = ⊤ := eq_top_iff.mpr fun y _ ↦ by
       have hy : (f (y / r) : ℚ) = y := by rw [hf_apply, div_mul_cancel₀ y hr0]
-      exact hy ▸ (f (y / r)).2
+      exact hy ▸ (f (y / r)).property
     exact hA_top ▸ Subcomodule.isSummand_top
 
 /-- `ℚ` is **not** a completely reducible right `ℤ`-comodule. -/

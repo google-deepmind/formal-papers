@@ -80,6 +80,8 @@ counterexamples separating orthoposet morphisms from monotone maps and isomorphi
   Pacific Journal of Mathematics, 1972, `doi:10.2140/pjm.1972.41.717`.
 - M. Navara and P. Pták, *Almost Boolean orthomodular posets*,
   Journal of Pure and Applied Algebra, 1989, `doi:10.1016/0022-4049(89)90108-4`.
+* Dominika Burešová, Pavel Pták, *On the Set-Representable Orthomodular Posets that are
+  Point-Distinguishing*, arXiv:2401.13798 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -253,20 +255,20 @@ namespace Set.Iic
 variable {α : Type*} [OrthomodularPoset α] {a : α}
 /-- Relative orthocomplementation `x^{\perp_a} = a ⊖ x` on `Set.Iic a`. -/
 noncomputable instance instCompl : Compl (Set.Iic a) where
-  compl x := ⟨OrthomodularPoset.orthDiff x.2, OrthomodularPoset.orthDiff_le x.2⟩
+  compl x := ⟨OrthomodularPoset.orthDiff x.property, OrthomodularPoset.orthDiff_le x.property⟩
 
 /-- Coercion to `α` of the relative orthocomplement on `Set.Iic a`. -/
 @[simp, grind =] theorem coe_compl_orthDiff (x : Set.Iic a) :
-    ((xᶜ : Set.Iic a) : α) = OrthomodularPoset.orthDiff (Set.mem_Iic.mp x.2) := by rfl
+    ((xᶜ : Set.Iic a) : α) = OrthomodularPoset.orthDiff (Set.mem_Iic.mp x.property) := by rfl
 
 /-- Every principal lower interval `Set.Iic a` of an orthomodular poset is an orthoposet under
 relative orthocomplementation `xᶜ = ⟨orthDiff x.2, orthDiff_le x.2⟩`. -/
 noncomputable instance instOrthoposet : Orthoposet (Set.Iic a) where
-  compl_compl x := Subtype.ext (OrthomodularPoset.orthDiff_orthDiff (Set.mem_Iic.mp x.2))
-  compl_anti {x y} hxy := (OrthomodularPoset.le_orthDiff_iff (Set.mem_Iic.mp x.2)).mpr
-    ⟨OrthomodularPoset.orthDiff_le (Set.mem_Iic.mp y.2),
+  compl_compl x := Subtype.ext (OrthomodularPoset.orthDiff_orthDiff (Set.mem_Iic.mp x.property))
+  compl_anti {x y} hxy := (OrthomodularPoset.le_orthDiff_iff (Set.mem_Iic.mp x.property)).mpr
+    ⟨OrthomodularPoset.orthDiff_le (Set.mem_Iic.mp y.property),
       ((Orthoposet.orthogonal_iff _ _).mp
-        (OrthomodularPoset.orthogonal_orthDiff (Set.mem_Iic.mp y.2)).symm).trans
+        (OrthomodularPoset.orthogonal_orthDiff (Set.mem_Iic.mp y.property)).symm).trans
         (Orthoposet.compl_anti hxy)⟩
   isGLB_compl x := by
     refine ⟨fun _ _ ↦ bot_le, fun z hz ↦ ?_⟩
@@ -280,7 +282,7 @@ noncomputable instance instOrthoposet : Orthoposet (Set.Iic a) where
   isLUB_compl x := by
     refine ⟨fun _ _ ↦ le_top, fun w hw ↦ ?_⟩
     change a ≤ (w : α)
-    refine (OrthomodularPoset.isLUB_orthDiff (Set.mem_Iic.mp x.2)).2 ?_
+    refine (OrthomodularPoset.isLUB_orthDiff (Set.mem_Iic.mp x.property)).2 ?_
     simp only [upperBounds, Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp,
       forall_eq, Set.mem_ofPred_eq]
     exact ⟨hw (Set.mem_insert x {xᶜ}), hw (Set.mem_insert_of_mem x rfl)⟩
@@ -290,7 +292,7 @@ noncomputable instance instOrthoposet : Orthoposet (Set.Iic a) where
     Orthogonal x y ↔ Orthogonal (x : α) (y : α) := by
   rw [Orthoposet.orthogonal_iff, Orthoposet.orthogonal_iff, ← Subtype.coe_le_coe,
     coe_compl_orthDiff, OrthomodularPoset.le_orthDiff_iff]
-  exact ⟨fun h ↦ h.2, fun h ↦ ⟨Set.mem_Iic.mp x.2, h⟩⟩
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨Set.mem_Iic.mp x.property, h⟩⟩
 
 private lemma isLUB_mk_of_isLUB {x y : Set.Iic a} {z : α} (hza : z ≤ a)
     (hz : IsLUB {(x : α), (y : α)} z) : IsLUB {x, y} (⟨z, hza⟩ : Set.Iic a) := by
@@ -310,17 +312,18 @@ noncomputable instance instOrthomodularPoset : OrthomodularPoset (Set.Iic a) :=
       intro x y hxy
       have hxy' : Orthogonal (x : α) (y : α) := orthogonal_iff.mp hxy
       exact ⟨⟨OrthomodularPoset.orthJoin hxy',
-          OrthomodularPoset.orthJoin_le hxy' (Set.mem_Iic.mp x.2) (Set.mem_Iic.mp y.2)⟩,
+          OrthomodularPoset.orthJoin_le hxy' (Set.mem_Iic.mp x.property)
+              (Set.mem_Iic.mp y.property)⟩,
         isLUB_mk_of_isLUB _ (OrthomodularPoset.isLUB_orthJoin hxy')⟩)
     (by
       intro x y hxy
       have hxy' : (x : α) ≤ (y : α) := Subtype.coe_le_coe.mpr hxy
       have hd_le : OrthomodularPoset.orthDiff hxy' ≤ a :=
-        (OrthomodularPoset.orthDiff_le hxy').trans (Set.mem_Iic.mp y.2)
+        (OrthomodularPoset.orthDiff_le hxy').trans (Set.mem_Iic.mp y.property)
       exact ⟨⟨OrthomodularPoset.orthDiff hxy', hd_le⟩,
         orthogonal_iff.mpr (OrthomodularPoset.orthogonal_orthDiff hxy'),
         isLUB_mk_of_isLUB (x := x) (y := ⟨OrthomodularPoset.orthDiff hxy', hd_le⟩)
-          (Set.mem_Iic.mp y.2) (OrthomodularPoset.isLUB_orthDiff hxy')⟩)
+          (Set.mem_Iic.mp y.property) (OrthomodularPoset.isLUB_orthDiff hxy')⟩)
 
 /-- Coercion to `α` commutes with orthogonal joins `orthJoin` on `Set.Iic a`. -/
 @[simp, grind =] theorem coe_orthJoin {x y : Set.Iic a} (h : Orthogonal x y) :
@@ -328,7 +331,8 @@ noncomputable instance instOrthomodularPoset : OrthomodularPoset (Set.Iic a) :=
       OrthomodularPoset.orthJoin (orthogonal_iff.mp h) := by
   have h' : Orthogonal (x : α) (y : α) := orthogonal_iff.mp h
   exact (congrArg Subtype.val <| OrthomodularPoset.eq_orthJoin_of_isLUB h
-    (isLUB_mk_of_isLUB (OrthomodularPoset.orthJoin_le h' (Set.mem_Iic.mp x.2) (Set.mem_Iic.mp y.2))
+    (isLUB_mk_of_isLUB (OrthomodularPoset.orthJoin_le h' (Set.mem_Iic.mp x.property)
+        (Set.mem_Iic.mp y.property))
       (OrthomodularPoset.isLUB_orthJoin h'))).symm
 
 /-- Coercion to `α` commutes with relative orthogonal differences `orthDiff` on `Set.Iic a`. -/
@@ -337,10 +341,11 @@ noncomputable instance instOrthomodularPoset : OrthomodularPoset (Set.Iic a) :=
       OrthomodularPoset.orthDiff (Subtype.coe_le_coe.mpr h) := by
   have h' : (x : α) ≤ (y : α) := Subtype.coe_le_coe.mpr h
   let d : Set.Iic a :=
-    ⟨OrthomodularPoset.orthDiff h', (OrthomodularPoset.orthDiff_le h').trans (Set.mem_Iic.mp y.2)⟩
+    ⟨OrthomodularPoset.orthDiff h', (OrthomodularPoset.orthDiff_le h').trans
+        (Set.mem_Iic.mp y.property)⟩
   exact (congrArg Subtype.val <| OrthomodularPoset.eq_orthDiff_of_orthogonal_isLUB (d := d) h
     (orthogonal_iff.mpr (OrthomodularPoset.orthogonal_orthDiff h'))
-    (isLUB_mk_of_isLUB (x := x) (y := d) (Set.mem_Iic.mp y.2)
+    (isLUB_mk_of_isLUB (x := x) (y := d) (Set.mem_Iic.mp y.property)
       (OrthomodularPoset.isLUB_orthDiff h'))).symm
 
 end Set.Iic

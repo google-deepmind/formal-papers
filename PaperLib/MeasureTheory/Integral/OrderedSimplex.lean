@@ -350,7 +350,7 @@ private lemma continuousOn_orderedSimplexIntegral_snoc_succ {m : ℕ} {T : ℝ} 
   rw [continuousOn_iff_continuous_domRestrict, continuous_iff_seqContinuous]
   intro v ⟨u₀, hu₀⟩ hv_lim
   let u : ℕ → ℝ := fun n ↦ v n
-  have hu_mem : ∀ n, u n ∈ Set.Icc 0 T := fun n ↦ (v n).2
+  have hu_mem : ∀ n, u n ∈ Set.Icc 0 T := fun n ↦ (v n).property
   have hu_lim : Tendsto u atTop (𝓝 u₀) := tendsto_subtype_rng.1 hv_lim
   have hu_eq : (fun n ↦ G (u n)) = fun n ↦
       ∫ y, (orderedSimplex (m + 1) (u n)).indicator

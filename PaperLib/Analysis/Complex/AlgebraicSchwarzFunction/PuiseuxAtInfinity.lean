@@ -41,6 +41,8 @@ asymptotic limits along `(slitRange γ)ᶜ`.
   Springer, 1995, `doi:10.1007/978-1-4612-0817-4`.
 * P. Davis and H. Pollak, *On the analytic continuation of mapping functions*,
   Trans. Amer. Math. Soc. **87** (1958), 198–225, `doi:10.1090/s0002-9947-1958-0095254-8`.
+* Tuen-Wai Ng, Xiao Yao, *Rationality of meromorphic functions between real algebraic sets in
+  the plane*, arXiv:2204.06753 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

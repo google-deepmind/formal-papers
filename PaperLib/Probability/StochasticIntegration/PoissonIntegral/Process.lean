@@ -46,6 +46,11 @@ and any `H` in `IsCompensatedPoissonIntegrable ℱ ν P`:
   `ProbabilityTheory.exists_isStronglyPredictable_ae_eq_compensatedPoissonIntegral`.
 * `ProbabilityTheory.exists_nontrivial_compensatedPoissonIntegral_witness`,
   `ProbabilityTheory.exists_filteredPoisson_not_isCompensatedPoissonIntegrable`.
+
+## References
+
+* Anas Dheyab Khalaf, Xiangjun Wang, *Stochastic Volterra integral equations with jumps and
+  non-Lipschitz coefficients*, arXiv:2009.06449 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -161,13 +166,11 @@ private lemma exists_compensatedPoissonIntegral {ℱ : Filtration ℝ≥0 mΩ}
       have hD_mart : Martingale D ℱ P := (hI_mart (k + 1)).sub (hI_mart k)
       have hD_rc : ∀ᵐ ω ∂P, ∀ t < (M : ℝ≥0), ContinuousWithinAt (fun u ↦ D u ω) (Set.Ioi t) t := by
         filter_upwards [hI_rc (k + 1), hI_rc k] with ω h1 h2 t _; exact (h1 t).sub (h2 t)
-      have hD_Lp : MemLp (D (M : ℝ≥0)) 2 P := (hI_Lp (k + 1) M).sub (hI_Lp k M)
-      have hD_bdd := hD_mart.ae_bddAbove_Icc_norm_of_rightContinuous hD_rc (p := 2) (by norm_num)
-        (by simpa using hD_Lp)
+      have hD_bdd := hD_mart.ae_bddAbove_Icc_norm_of_rightContinuous hD_rc
       let S_fn : Ω → ℝ := fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) M, ‖D t ω‖
       have hS_doob : eLpNorm S_fn 2 P ≤ 2 * eLpNorm (D (M : ℝ≥0)) 2 P := by
         have h := hD_mart.eLpNorm_iSup_Icc_norm_le_of_ennreal hD_rc (q := 2) (by norm_num)
-          (by norm_num) hD_Lp
+          (by norm_num)
         rwa [show ((2 : ℝ≥0∞) / (2 - 1)) = 2 by
           rw [show (2 : ℝ≥0∞) = 1 + 1 by norm_num, ENNReal.add_sub_cancel_right ENNReal.one_ne_top,
             div_one]] at h
@@ -234,7 +237,7 @@ private lemma exists_compensatedPoissonIntegral {ℱ : Filtration ℝ≥0 mΩ}
     rw [← sum_add_tsum_compl (Finset.range M)]
     refine (ENNReal.add_lt_top.mpr ⟨ENNReal.sum_lt_top.mpr fun _ _ ↦ measure_lt_top P _, ?_⟩).ne
     refine (tsum_le_tsum fun (k : ↥(Finset.range M : Set ℕ)ᶜ) ↦
-      hbound k.1 (by simpa using k.2)).trans_lt ?_
+      hbound k.val (by simpa using k.property)).trans_lt ?_
     refine (tsum_comp_le_tsum_of_injective Subtype.val_injective
       (fun k : ℕ ↦ (4 : ℝ≥0∞)⁻¹ ^ k)).trans_lt ?_
     rw [ENNReal.tsum_geometric]; norm_num
@@ -969,7 +972,7 @@ theorem exists_isStronglyPredictable_ae_eq_compensatedPoissonIntegral
     rw [← sum_add_tsum_compl (Finset.range M)]
     refine (ENNReal.add_lt_top.mpr ⟨ENNReal.sum_lt_top.mpr fun _ _ ↦ measure_lt_top P _, ?_⟩).ne
     refine (tsum_le_tsum fun (k : ↥(Finset.range M : Set ℕ)ᶜ) ↦
-      hbound k.1 (by simpa using k.2)).trans_lt ?_
+      hbound k.val (by simpa using k.property)).trans_lt ?_
     refine (tsum_comp_le_tsum_of_injective Subtype.val_injective
       (fun k : ℕ ↦ (4 : ℝ≥0∞)⁻¹ ^ (k + 1))).trans_lt ?_
     refine (tsum_le_tsum fun k ↦ pow_le_pow_of_le_one (a := (4 : ℝ≥0∞)⁻¹) zero_le (by norm_num)
@@ -1051,7 +1054,7 @@ theorem exists_filteredPoisson_not_isCompensatedPoissonIntegrable :
   refine ⟨Measure (ℝ≥0 × ℝ), ℝ, inferInstance, inferInstance, ℱ, id, ν, P, H, inferInstance, hN,
     fun hH ↦ ?_⟩
   have hmem := ((memLp_const_iff (c := (1 : ℝ)) (p := 2) (μ :=
-    ((TauCeti.Probability.timeMeasure 1).prod P).prod ν) (hp_ne_zero := two_ne_zero)
+    ((TauCeti.Probability.timeMeasure 1).prod P).prod ν)
     (hp_ne_top := ENNReal.ofNat_ne_top)).mp (hH.memLp 1)).resolve_left one_ne_zero
   have huniv : (((TauCeti.Probability.timeMeasure 1).prod P).prod ν) Set.univ = ∞ := by
     rw [← Set.univ_prod_univ, Measure.prod_prod, ← Set.univ_prod_univ, Measure.prod_prod,

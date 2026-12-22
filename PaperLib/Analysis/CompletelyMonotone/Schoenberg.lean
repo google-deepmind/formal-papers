@@ -361,12 +361,13 @@ theorem IsConditionallyNegDef.posSemidef_real_exp_of_nonneg {K : X → X → ℝ
       exact heq ▸ hsmul
     have hexpB := posSemidef_exp_of_posSemidef_real hB
     let g : X → ℝ := fun x ↦ Real.exp (t * K x₀ x₀ / 2 - t * K x x₀)
-    have hhad := (posSemidef_rankOne g).hadamard hexpB
-    have heq : (Matrix.of fun x y : X ↦ star (g x) * g y) ⊙
+    have hhad := (Matrix.posSemidef_vecMulVec_star_self g).hadamard hexpB
+    have heq : Matrix.vecMulVec (star g) g ⊙
           Matrix.of (fun x y : X ↦ Real.exp (2 * t * B x y)) =
         fun x y : X ↦ Real.exp (-(t * K x y)) := by
       ext x y
-      simp only [Matrix.hadamard_apply, Matrix.of_apply, g, star_trivial, ← Real.exp_add]
+      simp only [Matrix.hadamard_apply, Matrix.vecMulVec_apply, Matrix.of_apply, g, star_trivial,
+        ← Real.exp_add]
       congr 1; dsimp only [B]; rw [hK.symm y x₀]; ring
     exact heq ▸ hhad
   · have : IsEmpty X := not_nonempty_iff.mp hX
@@ -827,17 +828,18 @@ theorem isPositiveDefiniteSub_schoenbergCosSqrt_norm_sq :
   refine IsPositiveDefiniteSub.of_posSemidef ?_
   have hnorm (z : EuclideanSpace ℝ (Fin 1)) : ‖z‖ ^ 2 = (z 0) ^ 2 := by
     rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_one, Real.norm_eq_abs, sq_abs]
-  have hadd := (posSemidef_rankOne
+  have hadd := (Matrix.posSemidef_vecMulVec_star_self
       (fun x : EuclideanSpace ℝ (Fin 1) ↦ (Real.cos (x 0) : ℂ))).add
-    (posSemidef_rankOne (fun x : EuclideanSpace ℝ (Fin 1) ↦ (Real.sin (x 0) : ℂ)))
-  have heq : (Matrix.of fun x y : EuclideanSpace ℝ (Fin 1) ↦
-          star (Real.cos (x 0) : ℂ) * (Real.cos (y 0) : ℂ)) +
-        Matrix.of (fun x y : EuclideanSpace ℝ (Fin 1) ↦
-          star (Real.sin (x 0) : ℂ) * (Real.sin (y 0) : ℂ)) =
+    (Matrix.posSemidef_vecMulVec_star_self
+      (fun x : EuclideanSpace ℝ (Fin 1) ↦ (Real.sin (x 0) : ℂ)))
+  have heq : Matrix.vecMulVec (star fun x : EuclideanSpace ℝ (Fin 1) ↦ (Real.cos (x 0) : ℂ))
+          (fun x : EuclideanSpace ℝ (Fin 1) ↦ (Real.cos (x 0) : ℂ)) +
+        Matrix.vecMulVec (star fun x : EuclideanSpace ℝ (Fin 1) ↦ (Real.sin (x 0) : ℂ))
+          (fun x : EuclideanSpace ℝ (Fin 1) ↦ (Real.sin (x 0) : ℂ)) =
       fun x y : EuclideanSpace ℝ (Fin 1) ↦ (schoenbergCosSqrt (‖x - y‖ ^ 2) : ℂ) := by
     ext x y
-    simp only [Matrix.add_apply, Matrix.of_apply, RCLike.star_def, Complex.conj_ofReal, hnorm,
-      schoenbergCosSqrt_sq, PiLp.sub_apply, Real.cos_sub]
+    simp only [Matrix.add_apply, Matrix.vecMulVec_apply, Pi.star_apply, RCLike.star_def,
+      Complex.conj_ofReal, hnorm, schoenbergCosSqrt_sq, PiLp.sub_apply, Real.cos_sub]
     push_cast; rfl
   exact heq ▸ hadd
 

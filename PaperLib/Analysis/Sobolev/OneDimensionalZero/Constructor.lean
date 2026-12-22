@@ -6,10 +6,11 @@ public import TauCeti.Analysis.Sobolev.Wkp.Zero
 
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Sobolev.WeakDeriv.AbsolutelyContinuous
-import TauCeti.Analysis.Sobolev.Wkp.Chain
 import TauCeti.Analysis.Sobolev.Wkp.Density
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
 import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Dilation
@@ -40,13 +41,18 @@ derivative jump on `(a, b)`:
 * `TauCeti.HasWeakLineDerivOn.of_continuousOn_Ioo`
 * `TauCeti.Wkp.exists_of_hasWeakLineDerivOn`
 * `TauCeti.Wkp0.exists_of_hasWeakLineDerivOn`
+
+## References
+
+* T. A. Garmanova, I. A. Sheipak, *On Sharp Estimates of Derivatives of Even Order*,
+  arXiv:2606.22646 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 noncomputable section
 
-open Filter MeasureTheory Set TauCeti TauCeti.IteratedGradient TopologicalSpace intervalIntegral
+open Filter MeasureTheory Set TauCeti TopologicalSpace intervalIntegral
 open scoped ContDiff Distributions ENNReal Interval Topology
 
 section Constructor
@@ -92,71 +98,36 @@ end TauCeti.HasWeakLineDerivOn
 
 namespace TauCeti.Wkp
 
-private lemma hasWeakFDerivOn_evalSymm {Ω : Opens ℝ} {f f' : ℝ → ℝ}
-    (h : HasWeakLineDerivOn volume Ω f f' 1) (i : ℕ) :
-    HasWeakFDerivOn volume Ω (fun x ↦ (evalIteratedGradientOneₗᵢ i).symm (f x))
-      (fun x ↦ (evalIteratedGradientOneₗᵢ (i + 1)).symm (f' x)) := by
-  rw [hasWeakFDerivOn_iff]
-  intro v
-  have h1 := (h.clm_comp
-    (evalIteratedGradientOneₗᵢ i).symm.toContinuousLinearMap).smul_direction v
-  rw [smul_eq_mul, mul_one] at h1
-  refine h1.congr_ae_deriv (Eventually.of_forall fun x ↦ ?_)
-  change v • (evalIteratedGradientOneₗᵢ i).symm (f' x) =
-    (evalIteratedGradientOneₗᵢ (i + 1)).symm (f' x) v
-  rw [evalIteratedGradientOneₗᵢ_symm_succ_apply]
-
 /-- **Chain constructor for `W^{n,p}(Ω)` on an open set `Ω ⊆ ℝ` (`1 ≤ n`):**
 given `F j ∈ L^p(Ω)` (`j < n`), `g ∈ L^p(Ω)`, weak derivatives `(F j, F (j + 1))` for
 `j + 1 < n`, and `(F (n - 1), g)`, there exists `u ∈ W^{n,p}(Ω)` with `Wkp.value n u = F 0`
 almost everywhere on `Ω`. -/
-theorem exists_of_hasWeakLineDerivOn {Ω : Opens ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    {n : ℕ} (hn : 1 ≤ n) {F : ℕ → ℝ → ℝ} {g : ℝ → ℝ}
-    (hFm : ∀ j < n, MemLp (F j) p (volume.restrict Ω))
-    (hgm : MemLp g p (volume.restrict Ω))
-    (hFd : ∀ j, j + 1 < n → HasWeakLineDerivOn volume Ω (F j) (F (j + 1)) 1)
-    (hgd : HasWeakLineDerivOn volume Ω (F (n - 1)) g 1) :
-    ∃ u : Wkp volume Ω p n, (Wkp.value n u : ℝ → ℝ) =ᵐ[volume.restrict Ω] F 0 := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.one_le_iff_ne_zero.mp hn)
-  let G : (i : ℕ) → ℝ → IteratedGradient ℝ i := fun i x ↦
-    (evalIteratedGradientOneₗᵢ i).symm (if i < m then F (i + 1) x else g x)
-  have h0 : HasWeakFDerivOn volume Ω (F 0) (fun x ↦ innerSL ℝ (G 0 x)) := by
-    rw [hasWeakFDerivOn_iff]
-    intro v
-    have hline : HasWeakLineDerivOn volume Ω (F 0) (if 0 < m then F 1 else g) 1 := by
-      split_ifs with hm
-      · exact hFd 0 (by omega)
-      · obtain rfl : m = 0 := by omega
-        simpa using hgd
-    have hsmul := hline.smul_direction v
-    rw [smul_eq_mul, mul_one] at hsmul
-    refine hsmul.congr_ae_deriv (Eventually.of_forall fun x ↦ ?_)
-    dsimp only [G]
-    rw [evalIteratedGradientOneₗᵢ_symm_zero, innerSL_apply_apply, real_inner_eq_re_inner,
-      RCLike.re_to_real]
-    split_ifs <;> simp [Pi.smul_apply, smul_eq_mul]
-  have hG : ∀ i < m, HasWeakFDerivOn volume Ω (G i) (G (i + 1)) := by
-    intro i hi
-    have hline : HasWeakLineDerivOn volume Ω (F (i + 1))
-        (if i + 1 < m then F (i + 2) else g) 1 := by
-      split_ifs with him
-      · exact hFd (i + 1) (by omega)
-      · have him' : i + 1 = m := by omega
-        rw [him']; simpa using hgd
-    have hGi : G i = fun x ↦ (evalIteratedGradientOneₗᵢ i).symm (F (i + 1) x) := by
-      ext x; simp [G, hi]
-    have hGsucc : G (i + 1) = fun x ↦ (evalIteratedGradientOneₗᵢ (i + 1)).symm
-        ((if i + 1 < m then F (i + 2) else g) x) := by
-      ext x; dsimp only [G]; split_ifs <;> rfl
-    rw [hGi, hGsucc]; exact hasWeakFDerivOn_evalSymm hline i
-  have hGp : ∀ i ≤ m, MemLp (G i) p (volume.restrict Ω) := fun i hi ↦
-    (evalIteratedGradientOneₗᵢ i).symm.toContinuousLinearMap.comp_memLp' (by
-      split_ifs with him
-      · exact hFm (i + 1) (by omega)
-      · exact hgm)
-  obtain ⟨u, hu, -⟩ := Wkp.exists_value_iteratedGradient_ae_eq_of_chain m
-    (hFm 0 (Nat.succ_pos m)) h0 hG hGp
-  exact ⟨u, hu⟩
+theorem exists_of_hasWeakLineDerivOn {Ω : Opens ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] :
+    ∀ {n : ℕ} (_hn : 1 ≤ n) {F : ℕ → ℝ → ℝ} {g : ℝ → ℝ},
+      (∀ j < n, MemLp (F j) p (volume.restrict Ω)) →
+      MemLp g p (volume.restrict Ω) →
+      (∀ j, j + 1 < n → HasWeakLineDerivOn volume Ω (F j) (F (j + 1)) 1) →
+      HasWeakLineDerivOn volume Ω (F (n - 1)) g 1 →
+      ∃ u : Wkp volume Ω p n, (Wkp.value n u : ℝ → ℝ) =ᵐ[volume.restrict Ω] F 0
+  | 0, hn, _, _, _, _, _, _ => absurd hn (by omega)
+  | 1, _, F, g, hFm, hgm, _, hgd =>
+    Wkp.exists_value_one_ae_eq_of_forall_hasWeakLineDerivOn
+      (hFm 0 zero_lt_one) (fun v ↦ v • g) (fun v ↦ hgm.const_smul v) fun v ↦ by
+        simpa only [smul_eq_mul, mul_one] using hgd.smul_direction v
+  | n + 2, _, F, g, hFm, hgm, hFd, hgd => by
+    obtain ⟨d₁, hd₁⟩ := Wkp.exists_of_hasWeakLineDerivOn (n := n + 1) (Nat.succ_pos n)
+      (F := fun j ↦ F (j + 1)) (g := g)
+      (fun j hj ↦ hFm (j + 1) (Nat.succ_lt_succ hj))
+      hgm
+      (fun j hj ↦ hFd (j + 1) (Nat.succ_lt_succ hj))
+      (by simpa using hgd)
+    refine Wkp.exists_value_ae_eq_of_forall_hasWeakLineDerivOn (n + 1)
+      (hFm 0 (Nat.succ_pos _)) (fun v : ℝ ↦ v • d₁) fun v ↦ ?_
+    have h1 : HasWeakLineDerivOn volume Ω (F 0) (v • F 1) v := by
+      simpa only [smul_eq_mul, mul_one] using (hFd 0 (by omega)).smul_direction v
+    refine h1.congr_ae_deriv ?_
+    rw [Wkp.value_smul]
+    exact (hd₁.const_smul v).symm.trans (Lp.coeFn_smul v (Wkp.value (n + 1) d₁)).symm
 
 private lemma hasWeakLineDerivOn_top_indicator_of_vanish {a b : ℝ} (hab : a < b) {f f' : ℝ → ℝ}
     (hf : ContinuousOn f (Icc a b)) (hfa : f a = 0) (hfb : f b = 0)
@@ -191,11 +162,12 @@ private lemma memLp_top_affineShiftDilate {p : ℝ≥0∞} {f : ℝ → ℝ} (hf
     ext x; simp only [Function.comp_apply, smul_eq_mul]; ring_nf
   have hf1 : MemLp (fun z ↦ f (z + m)) p volume :=
     hf.comp_measurePreserving (measurePreserving_add_right volume m)
-  have he := Measure.eLpNorm_comp_inv_smul volume (fun z ↦ f (z + m)) (inv_ne_zero hr.ne') p
-  have hf2 : MemLp (fun y ↦ (fun z ↦ f (z + m)) (r • y)) p volume := by
-    rw [memLp_iff, show (fun y ↦ (fun z ↦ f (z + m)) (r • y)) =
-        fun y ↦ (fun z ↦ f (z + m)) ((r⁻¹)⁻¹ • y) from by ext y; simp [inv_inv], he]
-    exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf1.eLpNorm_lt_top
+  let e : ℝ ≃L[ℝ] ℝ := ContinuousLinearEquiv.ofContinuousLinearMap
+    (r • ContinuousLinearMap.id ℝ ℝ) (r⁻¹ • ContinuousLinearMap.id ℝ ℝ)
+    (by ext; simp [inv_mul_cancel₀ hr.ne'])
+    (by ext; simp [mul_inv_cancel₀ hr.ne'])
+  have hf2 : MemLp (fun y ↦ (fun z ↦ f (z + m)) (r • y)) p volume :=
+    hf1.comp_continuousLinearEquiv e
   rw [hfun]
   exact hf2.comp_measurePreserving (measurePreserving_add_right volume (-m))
 
@@ -282,7 +254,7 @@ private lemma eLpNorm_top_eq (u : ℝ → ℝ) (p : ℝ≥0∞) :
 private lemma tendsto_dilateLp_nhds_one {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ⊤)
     {s : ℕ → ℝ} (hs : ∀ k, 0 < s k) (hslim : Tendsto s atTop (𝓝 1))
     (f : Lp ℝ p (volume : Measure ℝ)) :
-    Tendsto (fun k ↦ Measure.dilateLp volume p (s k) (hs k) f) atTop (𝓝 f) := by
+    Tendsto (fun k ↦ Measure.dilateLp volume ℝ p (s k) (hs k) f) atTop (𝓝 f) := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   let castL : Lp ℝ p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) →L[ℝ]
       Lp ℝ p (volume : Measure ℝ) :=
@@ -303,7 +275,7 @@ private lemma tendsto_dilateLp_nhds_one {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 
       rw [topRestrict_eq_volume]
     exact h1.trans (h2.filter_mono (MeasureTheory.ae_mono hle))
   have htest : ∀ φ : 𝓓((⊤ : Opens ℝ), ℝ),
-      Tendsto (fun k ↦ Measure.dilateLp volume p (s k) (hs k)
+      Tendsto (fun k ↦ Measure.dilateLp volume ℝ p (s k) (hs k)
         (castL (Wkp.ofTestFunctionₗ (mu := (volume : Measure ℝ)) 0 φ))) atTop
         (𝓝 (castL (Wkp.ofTestFunctionₗ (mu := (volume : Measure ℝ)) 0 φ))) := by
     intro φ
@@ -360,9 +332,10 @@ private lemma tendsto_dilateLp_nhds_one {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 
         (Iio_mem_nhds (by simpa using hδ_pos))
     filter_upwards [hinv_lim (Icc_mem_nhds (by norm_num : (1 / 2 : ℝ) < 1)
       (by norm_num : (1 : ℝ) < 2)), hC_bd, hS_bd] with k hk_int hkC hkS
-    have hae_diff : (⇑(Measure.dilateLp volume p (s k) (hs k) fφ) - ⇑fφ) =ᵐ[volume]
+    have hae_diff : (⇑(Measure.dilateLp volume ℝ p (s k) (hs k) fφ) - ⇑fφ) =ᵐ[volume]
         fun x ↦ (s k) ^ (-((1 : ℝ) / p.toReal)) * φ ((s k)⁻¹ * x) - φ x := by
-      filter_upwards [Measure.coeFn_dilateLp (μ := (volume : Measure ℝ)) (p := p) (hs k) fφ,
+      filter_upwards
+        [Measure.coeFn_dilateLp (𝕜 := ℝ) (μ := (volume : Measure ℝ)) (p := p) (hs k) fφ,
         (Measure.quasiMeasurePreserving_smul (volume : Measure ℝ)
           (inv_ne_zero (hs k).ne')).ae_eq_comp hfφ_ae, hfφ_ae] with x hx2 hx3 hx4
       simp only [Pi.sub_apply, Function.comp_apply, smul_eq_mul, Module.finrank_self,
@@ -396,7 +369,7 @@ private lemma tendsto_dilateLp_nhds_one {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 
           linarith
         rw [image_eq_zero_of_notMem_tsupport hx0, image_eq_zero_of_notMem_tsupport hsx0,
           mul_zero, sub_zero, norm_zero]
-    change eLpNorm (⇑(Measure.dilateLp volume p (s k) (hs k) fφ) - ⇑fφ) p volume ≤ ε
+    change eLpNorm (⇑(Measure.dilateLp volume ℝ p (s k) (hs k) fφ) - ⇑fφ) p volume ≤ ε
     rw [eLpNorm_congr_ae hae_diff]
     calc eLpNorm (fun x ↦ (s k) ^ (-((1 : ℝ) / p.toReal)) * φ ((s k)⁻¹ * x) - φ x) p volume
         ≤ eLpNorm (K.indicator fun _ : ℝ ↦ η) p volume :=
@@ -419,18 +392,18 @@ private lemma tendsto_dilateLp_nhds_one {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 
     exact hφ
   filter_upwards [Metric.tendsto_nhds.mp (htest φ) (ε / 3) (by positivity)] with k hk
   rw [dist_eq_norm] at hk ⊢
-  change ‖Measure.dilateLp volume p (s k) (hs k) g₀ - g₀‖ < ε / 3 at hk
-  have hdecomp : Measure.dilateLp volume p (s k) (hs k) f - f =
-      Measure.dilateLp volume p (s k) (hs k) (f - g₀) +
-        (Measure.dilateLp volume p (s k) (hs k) g₀ - g₀) + (g₀ - f) := by
+  change ‖Measure.dilateLp volume ℝ p (s k) (hs k) g₀ - g₀‖ < ε / 3 at hk
+  have hdecomp : Measure.dilateLp volume ℝ p (s k) (hs k) f - f =
+      Measure.dilateLp volume ℝ p (s k) (hs k) (f - g₀) +
+        (Measure.dilateLp volume ℝ p (s k) (hs k) g₀ - g₀) + (g₀ - f) := by
     rw [map_sub]; abel
   rw [hdecomp]
-  have h1 : ‖Measure.dilateLp volume p (s k) (hs k) (f - g₀)‖ = ‖g₀ - f‖ := by
+  have h1 : ‖Measure.dilateLp volume ℝ p (s k) (hs k) (f - g₀)‖ = ‖g₀ - f‖ := by
     rw [LinearIsometryEquiv.norm_map, norm_sub_rev]
-  have htri : ‖Measure.dilateLp volume p (s k) (hs k) (f - g₀) +
-        (Measure.dilateLp volume p (s k) (hs k) g₀ - g₀) + (g₀ - f)‖ ≤
-      ‖Measure.dilateLp volume p (s k) (hs k) (f - g₀)‖ +
-        ‖Measure.dilateLp volume p (s k) (hs k) g₀ - g₀‖ + ‖g₀ - f‖ :=
+  have htri : ‖Measure.dilateLp volume ℝ p (s k) (hs k) (f - g₀) +
+        (Measure.dilateLp volume ℝ p (s k) (hs k) g₀ - g₀) + (g₀ - f)‖ ≤
+      ‖Measure.dilateLp volume ℝ p (s k) (hs k) (f - g₀)‖ +
+        ‖Measure.dilateLp volume ℝ p (s k) (hs k) g₀ - g₀‖ + ‖g₀ - f‖ :=
     (norm_add_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)
   linarith
 
@@ -448,12 +421,12 @@ private lemma tendsto_affineShiftDilate_Lp {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp
   let fLp : Lp ℝ p (volume : Measure ℝ) := hf.toLp f
   let s : ℕ → ℝ := fun k ↦ (r k)⁻¹
   have hs : ∀ k, 0 < s k := fun k ↦ inv_pos.mpr (hr k)
-  have hdil : Tendsto (fun k ↦ Measure.dilateLp volume p (s k) (hs k)
+  have hdil : Tendsto (fun k ↦ Measure.dilateLp volume ℝ p (s k) (hs k)
       (volume.translateLp p m fLp)) atTop (𝓝 (volume.translateLp p m fLp)) :=
     tendsto_dilateLp_nhds_one hp hs (by simpa using hrlim.inv₀ one_ne_zero)
       (volume.translateLp p m fLp)
   have htr' : Tendsto (fun k ↦ volume.translateLp p (-m)
-      (Measure.dilateLp volume p (s k) (hs k) (volume.translateLp p m fLp))) atTop (𝓝 fLp) := by
+      (Measure.dilateLp volume ℝ p (s k) (hs k) (volume.translateLp p m fLp))) atTop (𝓝 fLp) := by
     have hcont := ((volume.translateLp (F := ℝ) p (-m)).continuous.tendsto _).comp hdil
     have hinv : (volume.translateLp (F := ℝ) p (-m)) (volume.translateLp p m fLp) = fLp := by
       rw [← volume.translateLp_symm m, LinearIsometryEquiv.symm_apply_apply]
@@ -473,13 +446,13 @@ private lemma tendsto_affineShiftDilate_Lp {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp
   refine hrest.congr fun k ↦ Lp.ext ?_
   have hk_ae : (⇑(((r k) ^ j * (r k) ^ (-((1 : ℝ) / p.toReal))) •
       volume.translateLp p (-m)
-        (Measure.dilateLp volume p (s k) (hs k) (volume.translateLp p m fLp))) : ℝ → ℝ)
+        (Measure.dilateLp volume ℝ p (s k) (hs k) (volume.translateLp p m fLp))) : ℝ → ℝ)
       =ᵐ[volume] fun x ↦ (r k) ^ j * f (m + r k * (x - m)) := by
     have htr1 := Measure.coeFn_translateLp (mu := (volume : Measure ℝ)) (p := p) m fLp
-    have hdil1 := Measure.coeFn_dilateLp (μ := (volume : Measure ℝ)) (p := p) (hs k)
+    have hdil1 := Measure.coeFn_dilateLp (𝕜 := ℝ) (μ := (volume : Measure ℝ)) (p := p) (hs k)
       (volume.translateLp p m fLp)
     have htr2 := Measure.coeFn_translateLp (mu := (volume : Measure ℝ)) (p := p) (-m)
-      (Measure.dilateLp volume p (s k) (hs k) (volume.translateLp p m fLp))
+      (Measure.dilateLp volume ℝ p (s k) (hs k) (volume.translateLp p m fLp))
     have hqmp_tr : QuasiMeasurePreserving (· + (-m)) volume volume :=
       (measurePreserving_add_right volume (-m)).quasiMeasurePreserving
     have hqmp_sm : QuasiMeasurePreserving ((s k)⁻¹ • ·) volume volume :=
@@ -491,7 +464,7 @@ private lemma tendsto_affineShiftDilate_Lp {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp
     have h3 := hqmp_tr.ae_eq_comp (hqmp_sm.ae_eq_comp (hqmp_trm.ae_eq_comp hf.coeFn_toLp))
     filter_upwards [Lp.coeFn_smul ((r k) ^ j * (r k) ^ (-((1 : ℝ) / p.toReal)))
         (volume.translateLp p (-m)
-          (Measure.dilateLp volume p (s k) (hs k) (volume.translateLp p m fLp))),
+          (Measure.dilateLp volume ℝ p (s k) (hs k) (volume.translateLp p m fLp))),
       htr2, h1, h2, h3] with x hsm h2x h1x h2x' h3x
     simp only [Pi.smul_apply, smul_eq_mul, Function.comp_apply, Module.finrank_self,
       Nat.cast_one] at hsm h2x h1x h2x' h3x ⊢
@@ -509,78 +482,97 @@ private lemma tendsto_affineShiftDilate_Lp {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp
   exact ((Lp.coeFn_LpToLpOfMeasureLeSMul _ _ _).trans (ae_restrict_of_ae hk_ae)).trans
     (hfk k).symm
 
-private lemma tendsto_wkp_of_tendsto_intervalTopDerivL {a b : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] :
+private lemma tendsto_wkp_of_tendsto_iteratedLineDerivZeroL {a b : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] :
     ∀ {n : ℕ} {u_seq : ℕ → Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p n}
       {u : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p n},
       (∀ (j : ℕ) (hj : j ≤ n),
-        Tendsto (fun k ↦ Wkp.intervalTopDerivL a b p j
-          (Wkp.intervalLowerOrderL a b p hj (u_seq k)))
-          atTop (𝓝 (Wkp.intervalTopDerivL a b p j (Wkp.intervalLowerOrderL a b p hj u)))) →
+        Tendsto (fun k ↦ Wkp.iteratedLineDerivZeroL j (fun _ ↦ (1 : ℝ)) (Wkp.toOrderL hj (u_seq k)))
+          atTop
+          (𝓝 (Wkp.iteratedLineDerivZeroL j (fun _ ↦ (1 : ℝ)) (Wkp.toOrderL hj u)))) →
       Tendsto u_seq atTop (𝓝 u)
   | 0, u_seq, u, h => by
     have h_eq : ∀ w : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p 0,
-        Wkp.intervalTopDerivL a b p 0 (Wkp.intervalLowerOrderL a b p (Nat.le_refl 0) w) = w :=
-      fun w ↦ by rw [Wkp.intervalTopDerivL_zero, Wkp.value_intervalLowerOrderL, Wkp.value_zero]
+        Wkp.iteratedLineDerivZeroL 0 (fun _ ↦ (1 : ℝ))
+          (Wkp.toOrderL (Nat.le_refl 0) w) = w := fun w ↦ by
+      rw [Wkp.iteratedLineDerivZeroL_zero, ContinuousLinearMap.id_apply, Wkp.toOrderL_self,
+        ContinuousLinearMap.id_apply]
     have h0 := h 0 le_rfl
     rw [h_eq u] at h0
     exact h0.congr fun k ↦ h_eq (u_seq k)
   | n + 1, u_seq, u, h => by
     rw [Wkp.tendsto_iff_lowerOrder_iteratedGradient]
-    refine ⟨tendsto_wkp_of_tendsto_intervalTopDerivL fun j hj ↦ ?_, ?_⟩
-    · simpa only [Wkp.intervalLowerOrderL_succ hj] using h j (hj.trans (Nat.le_succ n))
-    · have h_eq : ∀ w : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p (n + 1),
-          Wkp.intervalTopDerivL a b p (n + 1)
-              (Wkp.intervalLowerOrderL a b p (Nat.le_refl (n + 1)) w) =
-            (evalIteratedGradientOneₗᵢ n : IteratedGradient ℝ n →L[ℝ] ℝ).compLpL p
-              (volume.restrict (Ioo a b)) (Wkp.iteratedGradient n w) := fun w ↦ by
-        rw [Wkp.intervalLowerOrderL_self, Wkp.intervalTopDerivL_succ_def]
+    refine ⟨tendsto_wkp_of_tendsto_iteratedLineDerivZeroL fun j hj ↦ ?_, ?_⟩
+    · simpa only [Wkp.toOrderL_lowerOrder] using h j (hj.trans (Nat.le_succ n))
+    · let e : IteratedGradient ℝ n ≃ₗᵢ[ℝ] ℝ :=
+        (IteratedGradient.toContinuousMultilinearMapₗᵢ ℝ n).trans
+          (ContinuousMultilinearMap.piFieldEquiv ℝ (Fin (n + 1)) ℝ).symm
+      have he : IteratedGradient.evalTupleL n ((fun _ : Fin (n + 1) ↦ (1 : ℝ)) ∘ Fin.rev) =
+          (e : IteratedGradient ℝ n →L[ℝ] ℝ) := by
+        ext G
+        change IteratedGradient.evalTupleL n (fun _ ↦ (1 : ℝ)) G =
+          (IteratedGradient.toContinuousMultilinearMapₗᵢ ℝ n G) (fun _ ↦ (1 : ℝ))
+        rw [IteratedGradient.toContinuousMultilinearMapₗᵢ_apply]
+        rfl
+      have h_eq : ∀ w : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p (n + 1),
+          Wkp.iteratedLineDerivZeroL (n + 1) (fun _ ↦ (1 : ℝ))
+              (Wkp.toOrderL (Nat.le_refl (n + 1)) w) =
+            (e : IteratedGradient ℝ n →L[ℝ] ℝ).compLp (Wkp.iteratedGradient n w) := fun w ↦ by
+        rw [Wkp.toOrderL_self, ContinuousLinearMap.id_apply,
+          Wkp.iteratedLineDerivZeroL_succ_eq_evalTupleL_compLp, he]
       have hn := h (n + 1) le_rfl
       rw [h_eq u] at hn
       have hn' := hn.congr fun k ↦ h_eq (u_seq k)
-      let eInv := ((evalIteratedGradientOneₗᵢ n).symm :
-        ℝ →L[ℝ] IteratedGradient ℝ n).compLpL p (volume.restrict (Ioo a b))
+      let eInv := (e.symm : ℝ →L[ℝ] IteratedGradient ℝ n).compLpL p (volume.restrict (Ioo a b))
       have heq : ∀ w : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p (n + 1),
-          eInv ((evalIteratedGradientOneₗᵢ n :
-            IteratedGradient ℝ n →L[ℝ] ℝ).compLpL p (volume.restrict (Ioo a b))
-              (Wkp.iteratedGradient n w)) = Wkp.iteratedGradient n w := fun w ↦ by
+          eInv ((e : IteratedGradient ℝ n →L[ℝ] ℝ).compLp (Wkp.iteratedGradient n w)) =
+            Wkp.iteratedGradient n w := fun w ↦ by
         apply Lp.ext
-        filter_upwards [((evalIteratedGradientOneₗᵢ n).symm :
-            ℝ →L[ℝ] IteratedGradient ℝ n).coeFn_compLpL (p := p) (μ := volume.restrict (Ioo a b)) _,
-          (evalIteratedGradientOneₗᵢ n : IteratedGradient ℝ n →L[ℝ] ℝ).coeFn_compLpL
-            (μ := volume.restrict (Ioo a b)) (Wkp.iteratedGradient n w)] with x h1 h2
+        filter_upwards [(e.symm : ℝ →L[ℝ] IteratedGradient ℝ n).coeFn_compLpL
+            (p := p) (μ := volume.restrict (Ioo a b)) _,
+          (e : IteratedGradient ℝ n →L[ℝ] ℝ).coeFn_compLp
+            (Wkp.iteratedGradient n w)] with x h1 h2
         refine h1.trans ?_
-        change (evalIteratedGradientOneₗᵢ n).symm (((evalIteratedGradientOneₗᵢ n :
-            IteratedGradient ℝ n →L[ℝ] ℝ).compLpL p (volume.restrict (Ioo a b))
-              (Wkp.iteratedGradient n w)) x) = Wkp.iteratedGradient n w x
+        change e.symm (((e : IteratedGradient ℝ n →L[ℝ] ℝ).compLp
+          (Wkp.iteratedGradient n w)) x) = Wkp.iteratedGradient n w x
         rw [h2]
-        exact (evalIteratedGradientOneₗᵢ n).symm_apply_apply (Wkp.iteratedGradient n w x)
+        exact e.symm_apply_apply (Wkp.iteratedGradient n w x)
       simpa only [Function.comp_def, heq] using (eInv.continuous.tendsto _).comp hn'
 
-private lemma intervalTopDerivL_ae_eq_of_chain {a b : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {n : ℕ}
+private lemma iteratedLineDerivZeroL_ae_eq_of_chain {a b : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {n : ℕ}
     (hn : 1 ≤ n) (u : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p n) {F : ℕ → ℝ → ℝ} {g : ℝ → ℝ}
     (h0 : (Wkp.value n u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] F 0)
     (hFd : ∀ j, j + 1 < n → HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (F j) (F (j + 1)) 1)
     (hgd : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (F (n - 1)) g 1) :
     (∀ (j : ℕ) (hj : j < n),
-      (Wkp.intervalTopDerivL a b p j (Wkp.intervalLowerOrderL a b p hj.le u) : ℝ → ℝ)
+      (Wkp.iteratedLineDerivZeroL j (fun _ ↦ (1 : ℝ)) (Wkp.toOrderL hj.le u) : ℝ → ℝ)
         =ᵐ[volume.restrict (Ioo a b)] F j) ∧
-    ((Wkp.intervalTopDerivL a b p n u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] g) := by
+    ((Wkp.iteratedLineDerivZeroL n (fun _ ↦ (1 : ℝ)) u : ℝ → ℝ)
+        =ᵐ[volume.restrict (Ioo a b)] g) := by
+  have hcons : ∀ k : ℕ,
+      Fin.cons (1 : ℝ) (fun _ : Fin k ↦ (1 : ℝ)) = fun _ : Fin (k + 1) ↦ (1 : ℝ) := fun k ↦ by
+    ext i; cases i using Fin.cases <;> rfl
   have hchain : ∀ (j : ℕ) (hj : j < n),
-      (Wkp.intervalTopDerivL a b p j (Wkp.intervalLowerOrderL a b p hj.le u) : ℝ → ℝ)
+      (Wkp.iteratedLineDerivZeroL j (fun _ ↦ (1 : ℝ)) (Wkp.toOrderL hj.le u) : ℝ → ℝ)
         =ᵐ[volume.restrict (Ioo a b)] F j := by
     intro j
     induction j with
-    | zero => intro _; rw [Wkp.intervalTopDerivL_zero, Wkp.value_intervalLowerOrderL]; exact h0
+    | zero =>
+      intro _
+      rw [Wkp.iteratedLineDerivZeroL_zero, ContinuousLinearMap.id_apply,
+        Wkp.toOrderL_zero_left_apply]
+      exact h0
     | succ j ih =>
       intro hj
       have hj0 : j < n := Nat.lt_of_succ_lt hj
-      exact ((Wkp.hasWeakLineDerivOn_intervalTopDerivL hj0 u).congr_ae (ih hj0)).ae_eq (hFd j hj)
+      have hw := Wkp.hasWeakLineDerivOn_iteratedLineDerivZeroL hj0 (1 : ℝ) (fun _ ↦ (1 : ℝ)) u
+      rw [hcons j] at hw
+      exact (hw.congr_ae (ih hj0)).ae_eq (hFd j hj)
   refine ⟨hchain, ?_⟩
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.one_le_iff_ne_zero.mp hn)
-  have hw := (Wkp.hasWeakLineDerivOn_intervalTopDerivL (Nat.lt_succ_self m) u).congr_ae
-    (hchain m (Nat.lt_succ_self m))
-  rw [Wkp.intervalLowerOrderL_self] at hw
-  exact hw.ae_eq (by simpa using hgd)
+  have hw := Wkp.hasWeakLineDerivOn_iteratedLineDerivZeroL (Nat.lt_succ_self m)
+    (1 : ℝ) (fun _ ↦ (1 : ℝ)) u
+  rw [hcons m, Wkp.toOrderL_self, ContinuousLinearMap.id_apply] at hw
+  exact (hw.congr_ae (hchain m (Nat.lt_succ_self m))).ae_eq (by simpa using hgd)
 
 private lemma mem_wkp0Submodule_of_inwardSupport {a b : ℝ} (hab : a < b) {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hp : p ≠ ⊤) {n : ℕ} {f : ℝ → ℝ} {r : ℝ} (hr1 : 1 < r)
@@ -630,10 +622,10 @@ private lemma exists_inward_wkp0_approx {a b : ℝ} (hab : a < b) {p : ℝ≥0�
     ∃ uk : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p n,
       uk ∈ wkp0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ p n ∧
       (∀ (j : ℕ) (hj : j < n),
-        (Wkp.intervalTopDerivL a b p j (Wkp.intervalLowerOrderL a b p hj.le uk) : ℝ → ℝ)
+        (Wkp.iteratedLineDerivZeroL j (fun _ ↦ (1 : ℝ)) (Wkp.toOrderL hj.le uk) : ℝ → ℝ)
           =ᵐ[volume.restrict (Ioo a b)]
             fun x ↦ r ^ j * (Ioo a b).indicator (F j) ((a + b) / 2 + r * (x - (a + b) / 2))) ∧
-      ((Wkp.intervalTopDerivL a b p n uk : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)]
+      ((Wkp.iteratedLineDerivZeroL n (fun _ ↦ (1 : ℝ)) uk : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)]
         fun x ↦ r ^ n * (Ioo a b).indicator g ((a + b) / 2 + r * (x - (a + b) / 2))) := by
   let m : ℝ := (a + b) / 2
   have hr : 0 < r := zero_lt_one.trans hr1
@@ -658,7 +650,7 @@ private lemma exists_inward_wkp0_approx {a b : ℝ} (hab : a < b) {p : ℝ≥0�
     simp only [Pi.smul_apply, smul_eq_mul, gk]
     rw [← mul_assoc, ← pow_succ, Nat.sub_add_cancel hn]
   obtain ⟨uk, huk0⟩ := Wkp.exists_of_hasWeakLineDerivOn hn hFkm hgkm hFkd hgkd
-  obtain ⟨huk_c, huk_top⟩ := intervalTopDerivL_ae_eq_of_chain hn uk huk0 hFkd hgkd
+  obtain ⟨huk_c, huk_top⟩ := iteratedLineDerivZeroL_ae_eq_of_chain hn uk huk0 hFkd hgkd
   refine ⟨uk, mem_wkp0Submodule_of_inwardSupport (f := F 0) hab hp hr1 uk ?_, huk_c, huk_top⟩
   exact huk0.trans (Eventually.of_forall fun x ↦ by simp [Fk, m])
 
@@ -681,12 +673,13 @@ theorem exists_of_hasWeakLineDerivOn {a b : ℝ} (hab : a < b) {p : ℝ≥0∞} 
     ∃ u : Wkp0 volume ⟨Ioo a b, isOpen_Ioo⟩ p n,
       (∀ (j : ℕ) (hj : j < n) (t : Icc a b),
         Wkp.intervalDerivRepL hab j hj (u : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p n) t = F j t) ∧
-      (Wkp0.intervalTopDerivL a b p n u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] g := by
+      (Wkp0.iteratedLineDerivZeroL n (fun _ ↦ (1 : ℝ)) u : ℝ → ℝ)
+        =ᵐ[volume.restrict (Ioo a b)] g := by
   have hFm : ∀ j < n, MemLp (F j) p (volume.restrict (Ioo a b)) := fun j hj ↦
     (hFc j hj).memLp_restrict_of_subset_isCompact isCompact_Icc measurableSet_Ioo
       Ioo_subset_Icc_self p
   obtain ⟨u, hu0⟩ := Wkp.exists_of_hasWeakLineDerivOn hn hFm hgm hFd hgd
-  obtain ⟨hchain, htop⟩ := Wkp.intervalTopDerivL_ae_eq_of_chain hn u hu0 hFd hgd
+  obtain ⟨hchain, htop⟩ := Wkp.iteratedLineDerivZeroL_ae_eq_of_chain hn u hu0 hFd hgd
   have hF₀m : ∀ j < n, MemLp ((Ioo a b).indicator (F j)) p volume := fun j hj ↦
     (memLp_indicator_iff_restrict measurableSet_Ioo.nullMeasurableSet).2 (hFm j hj)
   have hg₀m : MemLp ((Ioo a b).indicator g) p volume :=
@@ -711,21 +704,23 @@ theorem exists_of_hasWeakLineDerivOn {a b : ℝ} (hab : a < b) {p : ℝ≥0∞} 
   choose uk huk_mem huk_chain huk_top using fun k ↦
     Wkp.exists_inward_wkp0_approx hab hp hn hF₀m hg₀m hF₀d hg₀d (hr1 k)
   have hu_tend : Tendsto uk atTop (𝓝 u) := by
-    refine Wkp.tendsto_wkp_of_tendsto_intervalTopDerivL fun j hj ↦ ?_
+    refine Wkp.tendsto_wkp_of_tendsto_iteratedLineDerivZeroL fun j hj ↦ ?_
     rcases lt_or_eq_of_le hj with hjlt | rfl
     · refine Wkp.tendsto_affineShiftDilate_Lp hp a b (hF₀m j hjlt) ((a + b) / 2) hr hrlim j
         (fun k ↦ huk_chain k j hjlt) ?_
       filter_upwards [hchain j hjlt, ae_restrict_mem measurableSet_Ioo] with x hx hxI
       rw [hx]; exact (indicator_of_mem hxI (F j)).symm
     · refine Wkp.tendsto_affineShiftDilate_Lp hp a b hg₀m ((a + b) / 2) hr hrlim j
-        (fun k ↦ by simpa only [Wkp.intervalLowerOrderL_self] using huk_top k) ?_
+        (fun k ↦ by
+          simpa only [Wkp.toOrderL_self, ContinuousLinearMap.id_apply] using huk_top k) ?_
       filter_upwards [htop, ae_restrict_mem measurableSet_Ioo] with x hx hxI
-      rw [Wkp.intervalLowerOrderL_self, hx]
+      rw [Wkp.toOrderL_self, ContinuousLinearMap.id_apply, hx]
       exact (indicator_of_mem hxI g).symm
   have hu_mem : u ∈ wkp0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ p n :=
     (wkp0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ p n).isClosed.mem_of_tendsto hu_tend
       (Eventually.of_forall huk_mem)
-  refine ⟨⟨u, hu_mem⟩, fun j hj t ↦ ?_, by simpa only [Wkp0.intervalTopDerivL_apply] using htop⟩
+  refine ⟨⟨u, hu_mem⟩, fun j hj t ↦ ?_,
+    by simpa only [Wkp0.iteratedLineDerivZeroL_apply] using htop⟩
   have heq_rep : Wkp.intervalDerivRepL hab j hj u =
       ⟨_, continuousOn_iff_continuous_domRestrict.mp (hFc j hj)⟩ := by
     refine (Wkp.intervalDerivRepL_eq_iff hab j hj u _).2 ?_

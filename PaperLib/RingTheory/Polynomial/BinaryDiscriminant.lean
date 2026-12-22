@@ -82,33 +82,33 @@ variable {R : Type*} [CommSemiring R]
 /-- Dehomogenization of a degree-`d` binary form `f : Fin (d + 1) → R` to
 `∑ k : Fin (d + 1), C (f k) * X ^ k.1`. -/
 noncomputable def binaryFormToPoly (d : ℕ) (f : Fin (d + 1) → R) : R[X] :=
-  ∑ k : Fin (d + 1), C (f k) * X ^ k.1
+  ∑ k : Fin (d + 1), C (f k) * X ^ k.val
 
 lemma binaryFormToPoly_def (d : ℕ) (f : Fin (d + 1) → R) :
-    binaryFormToPoly d f = ∑ k : Fin (d + 1), C (f k) * X ^ k.1 := rfl
+    binaryFormToPoly d f = ∑ k : Fin (d + 1), C (f k) * X ^ k.val := rfl
 
 @[simp, grind =]
 lemma coeff_binaryFormToPoly (d : ℕ) (f : Fin (d + 1) → R) (k : ℕ) :
     (binaryFormToPoly d f).coeff k = if hk : k < d + 1 then f ⟨k, hk⟩ else 0 := by
-  change (lcoeff R k) (∑ j : Fin (d + 1), C (f j) * X ^ j.1) = _
+  change (lcoeff R k) (∑ j : Fin (d + 1), C (f j) * X ^ j.val) = _
   rw [map_sum]
   by_cases hk : k < d + 1
   · simp only [hk, ↓reduceDIte]; rw [Finset.sum_eq_single ⟨k, hk⟩]
     · simp [coeff_X_pow]
-    · exact fun j _ hj ↦ by simp [coeff_X_pow, show k ≠ j.1 from fun h ↦ hj (Fin.ext h.symm)]
+    · exact fun j _ hj ↦ by simp [coeff_X_pow, show k ≠ j.val from fun h ↦ hj (Fin.ext h.symm)]
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   · simp only [hk, ↓reduceDIte]
-    exact Finset.sum_eq_zero fun j _ ↦ by simp [coeff_X_pow, show k ≠ j.1 by omega]
+    exact Finset.sum_eq_zero fun j _ ↦ by simp [coeff_X_pow, show k ≠ j.val by omega]
 
 lemma natDegree_binaryFormToPoly_le (d : ℕ) (f : Fin (d + 1) → R) :
     (binaryFormToPoly d f).natDegree ≤ d :=
   natDegree_sum_le_of_forall_le _ _ fun j _ ↦
-    (natDegree_C_mul_X_pow_le (f j) j.1).trans (Nat.le_of_lt_succ j.isLt)
+    (natDegree_C_mul_X_pow_le (f j) j.val).trans (Nat.le_of_lt_succ j.isLt)
 
 @[simp, grind =]
 lemma eval_binaryFormToPoly (d : ℕ) (f : Fin (d + 1) → R) (t : R) :
     (binaryFormToPoly d f).eval t = AlgebraicGeometry.evalBinaryForm d f 1 t := by
-  change evalRingHom t (∑ k : Fin (d + 1), C (f k) * X ^ k.1) =
+  change evalRingHom t (∑ k : Fin (d + 1), C (f k) * X ^ k.val) =
     f ⬝ᵥ AlgebraicGeometry.veroneseHom d 1 t
   rw [map_sum]
   simp only [coe_evalRingHom, eval_mul, eval_C, eval_pow, eval_X, dotProduct,
@@ -121,19 +121,19 @@ lemma map_binaryFormToPoly {S : Type*} [CommSemiring S] (φ : R →+* S)
 
 lemma binaryFormToPoly_injective (d : ℕ) :
     Function.Injective (binaryFormToPoly (R := R) d) := fun f g hfg ↦ by
-  ext k; simpa [k.isLt] using congrArg (fun p : R[X] ↦ p.coeff k.1) hfg
+  ext k; simpa [k.isLt] using congrArg (fun p : R[X] ↦ p.coeff k.val) hfg
 
 /-- Partial derivative $\partial F / \partial u$ of $F(u, v) = \sum_{k=0}^d f_k u^{d-k} v^k$:
 its `k`-th coefficient is `(d - k) * f k`. -/
 def binaryFormDerivX (d : ℕ) (f : Fin (d + 1) → R) : Fin d → R :=
-  fun k ↦ ((d - k.1 : ℕ) : R) * f ⟨k.1, by omega⟩
+  fun k ↦ ((d - k.val : ℕ) : R) * f ⟨k.val, by omega⟩
 
 lemma binaryFormDerivX_def (d : ℕ) (f : Fin (d + 1) → R) :
-    binaryFormDerivX d f = fun k ↦ ((d - k.1 : ℕ) : R) * f ⟨k.1, by omega⟩ := rfl
+    binaryFormDerivX d f = fun k ↦ ((d - k.val : ℕ) : R) * f ⟨k.val, by omega⟩ := rfl
 
 @[simp, grind =]
 lemma binaryFormDerivX_apply (d : ℕ) (f : Fin (d + 1) → R) (k : Fin d) :
-    binaryFormDerivX d f k = ((d - k.1 : ℕ) : R) * f ⟨k.1, by omega⟩ := rfl
+    binaryFormDerivX d f k = ((d - k.val : ℕ) : R) * f ⟨k.val, by omega⟩ := rfl
 
 @[simp, grind =]
 lemma binaryFormDerivX_smul (d : ℕ) (c : R) (f : Fin (d + 1) → R) :
@@ -148,14 +148,14 @@ lemma binaryFormDerivX_map {S : Type*} [CommSemiring S] (φ : R →+* S)
 /-- Partial derivative $\partial F / \partial v$ of $F(u, v) = \sum_{k=0}^d f_k u^{d-k} v^k$:
 its `k`-th coefficient is `(k + 1) * f (k + 1)`. -/
 def binaryFormDerivY (d : ℕ) (f : Fin (d + 1) → R) : Fin d → R :=
-  fun k ↦ ((k.1 + 1 : ℕ) : R) * f ⟨k.1 + 1, by omega⟩
+  fun k ↦ ((k.val + 1 : ℕ) : R) * f ⟨k.val + 1, by omega⟩
 
 lemma binaryFormDerivY_def (d : ℕ) (f : Fin (d + 1) → R) :
-    binaryFormDerivY d f = fun k ↦ ((k.1 + 1 : ℕ) : R) * f ⟨k.1 + 1, by omega⟩ := rfl
+    binaryFormDerivY d f = fun k ↦ ((k.val + 1 : ℕ) : R) * f ⟨k.val + 1, by omega⟩ := rfl
 
 @[simp, grind =]
 lemma binaryFormDerivY_apply (d : ℕ) (f : Fin (d + 1) → R) (k : Fin d) :
-    binaryFormDerivY d f k = ((k.1 + 1 : ℕ) : R) * f ⟨k.1 + 1, by omega⟩ := rfl
+    binaryFormDerivY d f k = ((k.val + 1 : ℕ) : R) * f ⟨k.val + 1, by omega⟩ := rfl
 
 @[simp, grind =]
 lemma binaryFormDerivY_smul (d : ℕ) (c : R) (f : Fin (d + 1) → R) :
@@ -170,7 +170,7 @@ lemma binaryFormDerivY_map {S : Type*} [CommSemiring S] (φ : R →+* S)
 private lemma evalBinaryForm_eq_sum {S : Type*} [CommSemiring S] (D : ℕ)
     (f : Fin (D + 1) → S) (u v : S) :
     AlgebraicGeometry.evalBinaryForm D f u v =
-      ∑ k : Fin (D + 1), f k * (u ^ (D - k.1) * v ^ k.1) := by
+      ∑ k : Fin (D + 1), f k * (u ^ (D - k.val) * v ^ k.val) := by
   change f ⬝ᵥ AlgebraicGeometry.veroneseHom D u v = _
   exact Finset.sum_congr rfl fun k _ ↦ by rw [AlgebraicGeometry.veroneseHom_apply]
 
@@ -182,24 +182,24 @@ theorem evalBinaryForm_euler (d : ℕ) (f : Fin (d + 2) → R) (u v : R) :
     ((d + 1 : ℕ) : R) * AlgebraicGeometry.evalBinaryForm (d + 1) f u v := by
   simp only [evalBinaryForm_eq_sum, Finset.mul_sum]
   have hX : ∑ k : Fin (d + 1),
-      u * (binaryFormDerivX (d + 1) f k * (u ^ (d - k.1) * v ^ k.1)) =
-      ∑ k : Fin (d + 2), ((d + 1 - k.1 : ℕ) : R) * f k * (u ^ (d + 1 - k.1) * v ^ k.1) := by
+      u * (binaryFormDerivX (d + 1) f k * (u ^ (d - k.val) * v ^ k.val)) =
+      ∑ k : Fin (d + 2), ((d + 1 - k.val : ℕ) : R) * f k * (u ^ (d + 1 - k.val) * v ^ k.val) := by
     symm; rw [Fin.sum_univ_castSucc]; simp only [Fin.val_last, Nat.sub_self, Nat.cast_zero,
       zero_mul, add_zero]
     exact Finset.sum_congr rfl fun k _ ↦ by
       simp only [binaryFormDerivX_apply, Fin.val_castSucc]
-      rw [show (⟨k.1, by omega⟩ : Fin (d + 2)) = k.castSucc from rfl,
-        show d + 1 - k.1 = (d - k.1) + 1 by omega, pow_succ]; ring
+      rw [show (⟨k.val, by omega⟩ : Fin (d + 2)) = k.castSucc from rfl,
+        show d + 1 - k.val = (d - k.val) + 1 by omega, pow_succ]; ring
   have hY : ∑ k : Fin (d + 1),
-      v * (binaryFormDerivY (d + 1) f k * (u ^ (d - k.1) * v ^ k.1)) =
-      ∑ k : Fin (d + 2), (k.1 : R) * f k * (u ^ (d + 1 - k.1) * v ^ k.1) := by
+      v * (binaryFormDerivY (d + 1) f k * (u ^ (d - k.val) * v ^ k.val)) =
+      ∑ k : Fin (d + 2), (k.val : R) * f k * (u ^ (d + 1 - k.val) * v ^ k.val) := by
     symm; rw [Fin.sum_univ_succ]; simp only [Fin.val_zero, Nat.cast_zero, zero_mul, zero_add]
     exact Finset.sum_congr rfl fun k _ ↦ by
       simp only [binaryFormDerivY_apply, Fin.val_succ, Nat.succ_sub_succ_eq_sub, pow_succ]
-      rw [show (⟨k.1 + 1, by omega⟩ : Fin (d + 2)) = k.succ from rfl]; ring
+      rw [show (⟨k.val + 1, by omega⟩ : Fin (d + 2)) = k.succ from rfl]; ring
   rw [hX, hY, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun k _ ↦ by
-    rw [← add_mul, ← add_mul, show ((d + 1 - k.1 : ℕ) : R) + (k.1 : R) = ((d + 1 : ℕ) : R) by
+    rw [← add_mul, ← add_mul, show ((d + 1 - k.val : ℕ) : R) + (k.val : R) = ((d + 1 : ℕ) : R) by
       rw [← Nat.cast_add, Nat.sub_add_cancel (Nat.le_of_lt_succ k.isLt)], mul_assoc]
 
 lemma binaryFormToPoly_derivY (d : ℕ) (f : Fin (d + 2) → R) :
@@ -211,22 +211,22 @@ lemma binaryFormToPoly_derivY (d : ℕ) (f : Fin (d + 2) → R) :
   · simp [hk, show ¬ k + 1 < d + 2 by omega]
 
 private lemma evalBinaryForm_mul_linear {e : ℕ} (p : R[X]) (hp : p.natDegree ≤ e) (a b u v : R) :
-    AlgebraicGeometry.evalBinaryForm (e + 1) (fun j ↦ ((C a * X + C b) * p).coeff j.1) u v =
-      (b * u + a * v) * AlgebraicGeometry.evalBinaryForm e (fun j ↦ p.coeff j.1) u v := by
+    AlgebraicGeometry.evalBinaryForm (e + 1) (fun j ↦ ((C a * X + C b) * p).coeff j.val) u v =
+      (b * u + a * v) * AlgebraicGeometry.evalBinaryForm e (fun j ↦ p.coeff j.val) u v := by
   have hcoeff : ∀ j : ℕ, ((C a * X + C b) * p).coeff j =
       b * p.coeff j + (if j = 0 then 0 else a * p.coeff (j - 1)) := fun j ↦ by
     rw [add_mul, coeff_add, mul_assoc, coeff_C_mul, coeff_C_mul, add_comm]; cases j <;> simp
   simp only [evalBinaryForm_eq_sum]; simp_rw [hcoeff, add_mul]; rw [Finset.sum_add_distrib]
-  have h1 : ∑ j : Fin (e + 2), b * p.coeff j.1 * (u ^ (e + 1 - j.1) * v ^ j.1) =
-      b * u * ∑ j : Fin (e + 1), p.coeff j.1 * (u ^ (e - j.1) * v ^ j.1) := by
+  have h1 : ∑ j : Fin (e + 2), b * p.coeff j.val * (u ^ (e + 1 - j.val) * v ^ j.val) =
+      b * u * ∑ j : Fin (e + 1), p.coeff j.val * (u ^ (e - j.val) * v ^ j.val) := by
     rw [Fin.sum_univ_castSucc, Fin.val_last,
       coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le hp), mul_zero, zero_mul, add_zero,
       Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ ↦ by
-      rw [Fin.val_castSucc, show e + 1 - j.1 = (e - j.1) + 1 by omega, pow_succ]; ring
+      rw [Fin.val_castSucc, show e + 1 - j.val = (e - j.val) + 1 by omega, pow_succ]; ring
   have h2 : ∑ j : Fin (e + 2),
-      (if j.1 = 0 then 0 else a * p.coeff (j.1 - 1)) * (u ^ (e + 1 - j.1) * v ^ j.1) =
-      a * v * ∑ j : Fin (e + 1), p.coeff j.1 * (u ^ (e - j.1) * v ^ j.1) := by
+      (if j.val = 0 then 0 else a * p.coeff (j.val - 1)) * (u ^ (e + 1 - j.val) * v ^ j.val) =
+      a * v * ∑ j : Fin (e + 1), p.coeff j.val * (u ^ (e - j.val) * v ^ j.val) := by
     rw [Fin.sum_univ_succ]; simp only [Fin.val_zero, ↓reduceIte, zero_mul, zero_add,
       Fin.val_succ, Nat.succ_ne_zero, Nat.succ_sub_succ_eq_sub, Nat.sub_zero, Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ ↦ by rw [pow_succ]; ring
@@ -293,7 +293,8 @@ lemma binaryFormSubst_sum {ι : Type*} (s : Finset ι) (d : ℕ) (M : Matrix (Fi
 private lemma symPowMat_apply_eq {S : Type*} [CommRing S] (d : ℕ) (M : Matrix (Fin 2) (Fin 2) S)
     (m j : Fin (d + 1)) :
     AlgebraicGeometry.symPowMat d M m j =
-      ((C (M 0 0) + C (M 0 1) * X) ^ (d - m.1) * (C (M 1 0) + C (M 1 1) * X) ^ m.1).coeff j.1 :=
+      ((C (M 0 0) + C (M 0 1) * X) ^ (d - m.val) * (C (M 1 0) +
+          C (M 1 1) * X) ^ m.val).coeff j.val :=
   rfl
 
 lemma binaryFormSubst_map {S : Type*} [CommRing S] (φ : R →+* S)
@@ -312,14 +313,14 @@ lemma binaryFormSubst_map {S : Type*} [CommRing S] (φ : R →+* S)
 
 /-- Degree-`e` binary form representing $\prod_{i=0}^{e-1} (\ell_i u + k_i v)$. -/
 noncomputable def prodLinearForm {e : ℕ} (k ℓ : Fin e → R) : Fin (e + 1) → R :=
-  fun j ↦ (∏ i : Fin e, (C (k i) * X + C (ℓ i))).coeff j.1
+  fun j ↦ (∏ i : Fin e, (C (k i) * X + C (ℓ i))).coeff j.val
 
 lemma prodLinearForm_def {e : ℕ} (k ℓ : Fin e → R) :
-    prodLinearForm k ℓ = fun j ↦ (∏ i : Fin e, (C (k i) * X + C (ℓ i))).coeff j.1 := rfl
+    prodLinearForm k ℓ = fun j ↦ (∏ i : Fin e, (C (k i) * X + C (ℓ i))).coeff j.val := rfl
 
 @[simp, grind =]
 lemma prodLinearForm_apply {e : ℕ} (k ℓ : Fin e → R) (j : Fin (e + 1)) :
-    prodLinearForm k ℓ j = (∏ i : Fin e, (C (k i) * X + C (ℓ i))).coeff j.1 := rfl
+    prodLinearForm k ℓ j = (∏ i : Fin e, (C (k i) * X + C (ℓ i))).coeff j.val := rfl
 
 private lemma natDegree_prod_linear_le {e : ℕ} (k ℓ : Fin e → R) :
     (∏ i : Fin e, (C (k i) * X + C (ℓ i))).natDegree ≤ e := by
@@ -353,7 +354,7 @@ theorem evalBinaryForm_prodLinearForm {e : ℕ} (k ℓ : Fin e → R) (u v : R) 
   | zero => rw [evalBinaryForm_eq_sum]; simp [prodLinearForm_apply]
   | succ m ih =>
     have hstep : prodLinearForm k ℓ = fun j : Fin (m + 2) ↦
-        ((C (k 0) * X + C (ℓ 0)) * ∏ i : Fin m, (C (k i.succ) * X + C (ℓ i.succ))).coeff j.1 := by
+        ((C (k 0) * X + C (ℓ 0)) * ∏ i : Fin m, (C (k i.succ) * X + C (ℓ i.succ))).coeff j.val := by
       ext j; rw [prodLinearForm_apply, Fin.prod_univ_succ]
     rw [hstep, evalBinaryForm_mul_linear _ (natDegree_prod_linear_le _ _), Fin.prod_univ_succ]
     exact congrArg ((ℓ 0 * u + k 0 * v) * ·) (ih (k ∘ Fin.succ) (ℓ ∘ Fin.succ))
@@ -368,14 +369,14 @@ private lemma binaryFormToPoly_subst (d : ℕ) (M : Matrix (Fin 2) (Fin 2) R)
     (natDegree_add_le _ _).trans (max_le (by simp)
       (natDegree_mul_le.trans (by simpa [natDegree_C] using (natDegree_X_le (R := R)))))
   ext j; rw [coeff_binaryFormToPoly, evalBinaryForm_eq_sum]
-  change _ = (lcoeff R j) (∑ m : Fin (d + 1), C (f m) * (A ^ (d - m.1) * B ^ m.1))
+  change _ = (lcoeff R j) (∑ m : Fin (d + 1), C (f m) * (A ^ (d - m.val) * B ^ m.val))
   rw [map_sum]
   by_cases hj : j < d + 1
   · simp only [hj, ↓reduceDIte, binaryFormSubst_def, Matrix.vecMul, dotProduct,
       lcoeff_apply, coeff_C_mul]
     exact Finset.sum_congr rfl fun m _ ↦ by rw [symPowMat_apply_eq]
   · simp only [hj, ↓reduceDIte]; refine (Finset.sum_eq_zero fun m _ ↦ ?_).symm
-    have hdm : (C (f m) * (A ^ (d - m.1) * B ^ m.1)).natDegree ≤ d := natDegree_mul_le.trans (by
+    have hdm : (C (f m) * (A ^ (d - m.val) * B ^ m.val)).natDegree ≤ d := natDegree_mul_le.trans (by
       rw [natDegree_C, zero_add]
       exact natDegree_mul_le.trans ((add_le_add
         ((natDegree_pow_le).trans (Nat.mul_le_mul_left _ (hdeg_lin _ _)))
@@ -465,12 +466,12 @@ theorem det_sylvesterMat_eq_resultant (D : ℕ) (f g : Fin (D + 1) → R) :
   rw [resultant, ← Matrix.det_reindex_self (finCongr (two_mul D).symm)]
   congr 1; ext r c; rw [Matrix.reindex_apply, Matrix.submatrix_apply, sylvesterMat_apply_eq]
   simp only [finCongr_symm, finCongr_apply, sylvester, Matrix.of_apply, Fin.val_cast]
-  by_cases hc : c.1 < D
-  · rw [show (Fin.cast (two_mul D) c : Fin (D + D)) = Fin.castAdd D ⟨c.1, hc⟩ by ext; simp,
+  by_cases hc : c.val < D
+  · rw [show (Fin.cast (two_mul D) c : Fin (D + D)) = Fin.castAdd D ⟨c.val, hc⟩ by ext; simp,
       Fin.addCases_left]
     simp only [hc, ↓reduceIte, Set.mem_Icc, coeff_binaryFormToPoly]
     split_ifs <;> first | rfl | omega
-  · rw [show (Fin.cast (two_mul D) c : Fin (D + D)) = Fin.natAdd D ⟨c.1 - D, by omega⟩ by
+  · rw [show (Fin.cast (two_mul D) c : Fin (D + D)) = Fin.natAdd D ⟨c.val - D, by omega⟩ by
       ext; simp; omega, Fin.addCases_right]
     simp only [hc, ↓reduceIte, Set.mem_Icc, coeff_binaryFormToPoly]
     split_ifs <;> first | rfl | omega
@@ -748,7 +749,7 @@ private lemma exists_prod_linear_of_isAlgClosed {K : Type*} [Field K] [IsAlgClos
       ∃ k ℓ : Fin (m + 1) → K, p = ∏ i : Fin (m + 1), (C (k i) * X + C (ℓ i))
   | m, p, hp_ne, hp_deg => by
     by_cases h0 : p.natDegree = 0
-    · refine ⟨0, fun i ↦ if i.1 = 0 then p.coeff 0 else 1, ?_⟩
+    · refine ⟨0, fun i ↦ if i.val = 0 then p.coeff 0 else 1, ?_⟩
       rw [Fin.prod_univ_succ]; simp only [Pi.zero_apply, map_zero, zero_mul, zero_add,
         Fin.val_zero, ↓reduceIte, Fin.val_succ, Nat.succ_ne_zero, map_one,
         Finset.prod_const_one, mul_one]; exact eq_C_of_natDegree_eq_zero h0
@@ -828,14 +829,14 @@ theorem binaryFormDiscr_subst {d : ℕ} (hd : 1 ≤ d) (M : Matrix (Fin 2) (Fin 
 
 /-- The Fermat binary form $u^d + v^d$ in `Fin (d + 1) → R` (for `1 ≤ d`). -/
 def sumPowBinaryForm (d : ℕ) : Fin (d + 1) → R :=
-  fun k ↦ if k.1 = 0 ∨ k.1 = d then 1 else 0
+  fun k ↦ if k.val = 0 ∨ k.val = d then 1 else 0
 
 lemma sumPowBinaryForm_def (d : ℕ) :
-    sumPowBinaryForm (R := R) d = fun k ↦ if k.1 = 0 ∨ k.1 = d then 1 else 0 := rfl
+    sumPowBinaryForm (R := R) d = fun k ↦ if k.val = 0 ∨ k.val = d then 1 else 0 := rfl
 
 @[simp, grind =]
 lemma sumPowBinaryForm_apply (d : ℕ) (k : Fin (d + 1)) :
-    sumPowBinaryForm (R := R) d k = if k.1 = 0 ∨ k.1 = d then 1 else 0 := rfl
+    sumPowBinaryForm (R := R) d k = if k.val = 0 ∨ k.val = d then 1 else 0 := rfl
 
 @[simp, grind =]
 lemma evalBinaryForm_sumPowBinaryForm {d : ℕ} (hd : 1 ≤ d) (u v : R) :
@@ -845,7 +846,8 @@ lemma evalBinaryForm_sumPowBinaryForm {d : ℕ} (hd : 1 ≤ d) (u v : R) :
     (fun h ↦ by have hv := congrArg Fin.val h; simp at hv; omega)]
   · simp
   · exact fun k _ hk ↦ by
-      simp [show k.1 ≠ 0 from fun h ↦ hk.1 (Fin.ext h), show k.1 ≠ d from fun h ↦ hk.2 (Fin.ext h)]
+      simp [show k.val ≠ 0 from fun h ↦ hk.1 (Fin.ext h), show k.val ≠ d from fun h ↦ hk.2
+          (Fin.ext h)]
   · exact fun h ↦ absurd (Finset.mem_univ _) h
   · exact fun h ↦ absurd (Finset.mem_univ _) h
 
@@ -859,20 +861,20 @@ theorem binaryFormDiscr_sumPowBinaryForm {d : ℕ} (hd : 1 ≤ d) :
       (binaryFormDerivY (m + 1) (sumPowBinaryForm (R := R) (m + 1))) =
       Matrix.diagonal (fun _ : Fin (2 * m) ↦ ((m + 1 : ℕ) : R)) := by
     ext r c; rw [sylvesterMat_apply_eq, Matrix.diagonal_apply]
-    by_cases hc : c.1 < m
+    by_cases hc : c.val < m
     · simp only [hc, ↓reduceIte]
-      by_cases hrc : c.1 ≤ r.1 ∧ r.1 - c.1 ≤ m
+      by_cases hrc : c.val ≤ r.val ∧ r.val - c.val ≤ m
       · rw [dite_eq_left hrc]; simp only [binaryFormDerivX_apply, sumPowBinaryForm_apply]
         by_cases heq : r = c
         · subst heq; simp
-        · simp [heq, show r.1 - c.1 ≠ 0 from fun h ↦ heq (Fin.ext (by omega)),
-            show r.1 - c.1 ≠ m + 1 by omega]
+        · simp [heq, show r.val - c.val ≠ 0 from fun h ↦ heq (Fin.ext (by omega)),
+            show r.val - c.val ≠ m + 1 by omega]
       · rw [dite_eq_right hrc, ite_eq_right (fun h : r = c ↦ hrc (h ▸ ⟨le_rfl, by omega⟩))]
     · simp only [hc, ↓reduceIte]
-      by_cases hrc : c.1 - m ≤ r.1 ∧ r.1 - (c.1 - m) ≤ m
+      by_cases hrc : c.val - m ≤ r.val ∧ r.val - (c.val - m) ≤ m
       · rw [dite_eq_left hrc]; simp only [binaryFormDerivY_apply, sumPowBinaryForm_apply]
         by_cases heq : r = c
-        · subst heq; simp [show r.1 - (r.1 - m) = m by omega]
+        · subst heq; simp [show r.val - (r.val - m) = m by omega]
         · rw [ite_eq_right (not_or.mpr ⟨Nat.succ_ne_zero _, fun h ↦ heq (Fin.ext (by omega))⟩),
             mul_zero, ite_eq_right heq]
       · rw [dite_eq_right hrc, ite_eq_right (fun h : r = c ↦ hrc (h ▸ ⟨by omega, by omega⟩))]
@@ -899,7 +901,7 @@ theorem eq_mul_sub_one_of_binaryFormDiscr_subst_rat {d n : ℕ} (hd : 1 ≤ d)
     (h : ∀ (M : Matrix (Fin 2) (Fin 2) ℚ) (f : Fin (d + 1) → ℚ),
       binaryFormDiscr d (binaryFormSubst d M f) = M.det ^ n * binaryFormDiscr d f) :
     n = d * (d - 1) := by
-  let M : Matrix (Fin 2) (Fin 2) ℚ := Matrix.diagonal fun i : Fin 2 ↦ if i.1 = 0 then 2 else 1
+  let M : Matrix (Fin 2) (Fin 2) ℚ := Matrix.diagonal fun i : Fin 2 ↦ if i.val = 0 then 2 else 1
   have h1 := h M (sumPowBinaryForm d)
   rw [binaryFormDiscr_subst hd, show M.det = 2 by
     rw [Matrix.det_diagonal, Fin.prod_univ_two]; norm_num] at h1
@@ -973,14 +975,14 @@ lemma natDegree_pencilDetPoly_le (K L : Matrix (Fin e) (Fin e) R) :
 /-- Degree-`e` binary form extracted from the coefficients of `Polynomial.pencilDetPoly K L`,
 evaluating at `(u, v)` to `(v • K + u • L).det`. -/
 noncomputable def pencilDetBinaryForm (K L : Matrix (Fin e) (Fin e) R) : Fin (e + 1) → R :=
-  fun k ↦ (pencilDetPoly K L).coeff k.1
+  fun k ↦ (pencilDetPoly K L).coeff k.val
 
 lemma pencilDetBinaryForm_def (K L : Matrix (Fin e) (Fin e) R) :
-    pencilDetBinaryForm K L = fun k ↦ (pencilDetPoly K L).coeff k.1 := rfl
+    pencilDetBinaryForm K L = fun k ↦ (pencilDetPoly K L).coeff k.val := rfl
 
 @[simp, grind =]
 lemma pencilDetBinaryForm_apply (K L : Matrix (Fin e) (Fin e) R) (k : Fin (e + 1)) :
-    pencilDetBinaryForm K L k = (pencilDetPoly K L).coeff k.1 := rfl
+    pencilDetBinaryForm K L k = (pencilDetPoly K L).coeff k.val := rfl
 
 @[simp, grind =]
 lemma binaryFormToPoly_pencilDetBinaryForm (K L : Matrix (Fin e) (Fin e) R) :
@@ -1012,7 +1014,7 @@ private lemma pencilDetBinaryForm_eq_sum (K L : Matrix (Fin e) (Fin e) R) :
     pencilDetBinaryForm K L =
       ∑ σ : Equiv.Perm (Fin e), ((Equiv.Perm.sign σ : ℤ) : R) •
         prodLinearForm (fun i ↦ K (σ i) i) (fun i ↦ L (σ i) i) := by
-  ext j; change (lcoeff R j.1) (pencilDetPoly K L) = _
+  ext j; change (lcoeff R j.val) (pencilDetPoly K L) = _
   rw [pencilDetPoly_def, Matrix.det_apply', map_sum]
   simp only [lcoeff_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, prodLinearForm_apply]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
@@ -1028,7 +1030,7 @@ theorem evalBinaryForm_pencilDetBinaryForm (K L : Matrix (Fin e) (Fin e) R) (u v
     AlgebraicGeometry.evalBinaryForm e (pencilDetBinaryForm K L) u v = (v • K + u • L).det := by
   rw [pencilDetBinaryForm_eq_sum, Matrix.det_apply', evalBinaryForm_eq_sum]
   have hsum : ∑ j : Fin (e + 1), (∑ σ : Equiv.Perm (Fin e), ((Equiv.Perm.sign σ : ℤ) : R) •
-      prodLinearForm (fun i ↦ K (σ i) i) (fun i ↦ L (σ i) i)) j * (u ^ (e - j.1) * v ^ j.1) =
+      prodLinearForm (fun i ↦ K (σ i) i) (fun i ↦ L (σ i) i)) j * (u ^ (e - j.val) * v ^ j.val) =
       ∑ σ : Equiv.Perm (Fin e), ((Equiv.Perm.sign σ : ℤ) : R) *
         AlgebraicGeometry.evalBinaryForm e
           (prodLinearForm (fun i ↦ K (σ i) i) (fun i ↦ L (σ i) i)) u v := by
@@ -1043,7 +1045,7 @@ private lemma pencilDetBinaryForm_linearComb (a b c d : R) (K L : Matrix (Fin e)
     pencilDetBinaryForm (a • K + b • L) (c • K + d • L) =
       binaryFormSubst e
         (Matrix.of fun r s : Fin 2 ↦
-          if r.1 = 0 then (if s.1 = 0 then d else b) else (if s.1 = 0 then c else a))
+          if r.val = 0 then (if s.val = 0 then d else b) else (if s.val = 0 then c else a))
         (pencilDetBinaryForm K L) := by
   rw [pencilDetBinaryForm_eq_sum, pencilDetBinaryForm_eq_sum, binaryFormSubst_sum]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
@@ -1148,12 +1150,13 @@ theorem pencilDiscr_linearComb (he : 1 ≤ e) (a b c d : R) (K L : Matrix (Fin e
 the pencil `(1, diag(0, 1, ..., e - 1))` has nonzero discriminant. -/
 theorem pencilDiscr_one_diagonal_nat_ne_zero {K : Type*} [Field K] [CharZero K]
     {e : ℕ} (he : 2 ≤ e) :
-    pencilDiscr (1 : Matrix (Fin e) (Fin e) K) (Matrix.diagonal fun i : Fin e ↦ (i.1 : K)) ≠ 0 := by
+    pencilDiscr (1 : Matrix (Fin e) (Fin e) K) (Matrix.diagonal fun i : Fin e ↦
+        (i.val : K)) ≠ 0 := by
   rw [← Matrix.diagonal_one, pencilDiscr_diagonal (by omega), Matrix.det_projVandermonde]
   refine mul_ne_zero (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
     (pow_ne_zero _ (Nat.cast_ne_zero.mpr (by omega)))) (pow_ne_zero 2 ?_)
   refine Finset.prod_ne_zero_iff.mpr fun i _ ↦ Finset.prod_ne_zero_iff.mpr fun j hj ↦ ?_
-  have hij : i.1 < j.1 := Fin.lt_def.mp (Finset.mem_Ioi.mp hj)
+  have hij : i.val < j.val := Fin.lt_def.mp (Finset.mem_Ioi.mp hj)
   simp only [one_mul]; exact sub_ne_zero.mpr (Nat.cast_injective.ne (Nat.ne_of_lt hij))
 
 /-- Exact Sylvester diagonal monomial theorem: in `MvPolynomial (Fin e × Bool) R` (`1 ≤ e`), the
@@ -1182,7 +1185,7 @@ theorem coeff_sylvester_diag_monomial_pencilDiscr (he : 1 ≤ e) :
       have hinner : ∀ i : Fin e, ∏ j ∈ Finset.Ioi i, ((v ∘ Fin.revPerm) j - (v ∘ Fin.revPerm) i) =
           (∏ _j ∈ Finset.Ioi i, (-1 : ℤ)) * ∏ j ∈ Finset.Ioi i, (v j - v i) := fun i ↦ by
         rw [← Finset.prod_mul_distrib]; exact Finset.prod_congr rfl fun j _ ↦ by
-          have := i.2; have := j.2; simp only [Function.comp_apply, Fin.revPerm_apply,
+          have := i.isLt; have := j.isLt; simp only [Function.comp_apply, Fin.revPerm_apply,
             Fin.val_rev, v]; omega
       simp_rw [hinner, Finset.prod_mul_distrib, prod_Ioi_const_eq_pow] at hdet1
       exact mul_right_cancel₀ (Finset.prod_ne_zero_iff.mpr fun i _ ↦ Finset.prod_ne_zero_iff.mpr
@@ -1210,11 +1213,11 @@ theorem coeff_sylvester_diag_monomial_pencilDiscr (he : 1 ≤ e) :
   have hadd_eq : ∀ σ τ : Equiv.Perm (Fin e), exp σ + exp τ = m ↔ τ = σ.trans Fin.revPerm :=
     fun σ τ ↦ ⟨fun h ↦ Equiv.ext fun i ↦ Fin.ext (by
         have hi := DFunLike.congr_fun h (i, true)
-        simp only [Finsupp.add_apply, exp, m, Finsupp.equivFunOnFinite_symm_apply_apply,
+        simp only [add_apply, exp, m, Finsupp.equivFunOnFinite_symm_apply_apply,
           ↓reduceIte, Equiv.trans_apply, Fin.revPerm_apply, Fin.val_rev] at hi ⊢
-        have := (σ i).2; omega),
+        have := (σ i).isLt; omega),
       fun h ↦ by
-        subst h; ext ⟨i, b⟩; have := (σ i).2; cases b <;> simp [exp, m, Fin.val_rev] <;> omega⟩
+        subst h; ext ⟨i, b⟩; have := (σ i).isLt; cases b <;> simp [exp, m, Fin.val_rev] <;> omega⟩
   have hcoeff_sq : ((Matrix.projVandermonde k ℓ).det ^ 2).coeff m =
       (-1 : R) ^ (e * (e - 1) / 2) * (e.factorial : R) := by
     rw [sq, hdet_eq, Finset.sum_mul, MvPolynomial.coeff_sum]
@@ -1225,7 +1228,7 @@ theorem coeff_sylvester_diag_monomial_pencilDiscr (he : 1 ≤ e) :
         (-1 : R) ^ (e * (e - 1) / 2) := fun σ ↦ by
       rw [Finset.mul_sum, MvPolynomial.coeff_sum, Finset.sum_eq_single (σ.trans Fin.revPerm)]
       · rw [MvPolynomial.monomial_mul_monomial, MvPolynomial.coeff_monomial,
-          ite_eq_left_iff.mpr fun h ↦ (h ((hadd_eq σ _).mpr rfl)).elim,
+          ite_eq_left_iff.mpr fun h ↦ (h ((hadd_eq σ _).mpr rfl).symm).elim,
           Equiv.Perm.sign_trans, Units.val_mul, Int.cast_mul, ← mul_assoc,
           mul_comm ((Equiv.Perm.sign σ : ℤ) : R), mul_assoc,
           show ((Equiv.Perm.sign σ : ℤ) : R) * ((Equiv.Perm.sign σ : ℤ) : R) = 1 by
@@ -1233,7 +1236,7 @@ theorem coeff_sylvester_diag_monomial_pencilDiscr (he : 1 ≤ e) :
           mul_one, hsign_rev]
       · exact fun τ _ hne ↦ by
           rw [MvPolynomial.monomial_mul_monomial, MvPolynomial.coeff_monomial,
-            ite_eq_right_iff.mpr fun h ↦ (hne ((hadd_eq σ τ).mp h)).elim]
+            ite_eq_right_iff.mpr fun h ↦ (hne ((hadd_eq σ τ).mp h.symm)).elim]
       · exact fun hmem ↦ (hmem (Finset.mem_univ _)).elim
     simp_rw [hrow, Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin,
       nsmul_eq_mul, mul_comm (e.factorial : R)]
@@ -1265,13 +1268,13 @@ theorem eq_four_mul_sub_one_of_pencilDiscr_congruence_rat {e m : ℕ} (he : 2 �
     (h : ∀ g K L : Matrix (Fin e) (Fin e) ℚ,
       pencilDiscr (g * K * gᵀ) (g * L * gᵀ) = g.det ^ m * pencilDiscr K L) :
     m = 4 * (e - 1) := by
-  let g : Matrix (Fin e) (Fin e) ℚ := Matrix.diagonal fun i : Fin e ↦ if i.1 = 0 then 2 else 1
+  let g : Matrix (Fin e) (Fin e) ℚ := Matrix.diagonal fun i : Fin e ↦ if i.val = 0 then 2 else 1
   have hgdet : g.det = 2 := by
     rw [Matrix.det_diagonal, Finset.prod_eq_single (⟨0, by omega⟩ : Fin e)]
     · simp
-    · exact fun i _ hi ↦ by simp [show i.1 ≠ 0 from fun h0 ↦ hi (Fin.ext h0)]
+    · exact fun i _ hi ↦ by simp [show i.val ≠ 0 from fun h0 ↦ hi (Fin.ext h0)]
     · exact fun hmem ↦ absurd (Finset.mem_univ _) hmem
-  have h1 := h g 1 (Matrix.diagonal fun i : Fin e ↦ (i.1 : ℚ))
+  have h1 := h g 1 (Matrix.diagonal fun i : Fin e ↦ (i.val : ℚ))
   rw [pencilDiscr_congruence (by omega), hgdet] at h1
   exact (pow_right_injective₀ (by norm_num : (0 : ℚ) < 2) (by norm_num : (2 : ℚ) ≠ 1)
     (mul_right_cancel₀ (pencilDiscr_one_diagonal_nat_ne_zero (K := ℚ) he) h1)).symm
@@ -1282,7 +1285,7 @@ theorem eq_mul_sub_one_of_pencilDiscr_linearComb_rat {e n : ℕ} (he : 2 ≤ e)
     (h : ∀ (a b c d : ℚ) (K L : Matrix (Fin e) (Fin e) ℚ),
       pencilDiscr (a • K + b • L) (c • K + d • L) = (a * d - b * c) ^ n * pencilDiscr K L) :
     n = e * (e - 1) := by
-  have h1 := h 2 0 0 1 1 (Matrix.diagonal fun i : Fin e ↦ (i.1 : ℚ))
+  have h1 := h 2 0 0 1 1 (Matrix.diagonal fun i : Fin e ↦ (i.val : ℚ))
   rw [pencilDiscr_linearComb (by omega), show (2 : ℚ) * 1 - 0 * 0 = 2 by norm_num] at h1
   exact (pow_right_injective₀ (by norm_num : (0 : ℚ) < 2) (by norm_num : (2 : ℚ) ≠ 1)
     (mul_right_cancel₀ (pencilDiscr_one_diagonal_nat_ne_zero (K := ℚ) he) h1)).symm

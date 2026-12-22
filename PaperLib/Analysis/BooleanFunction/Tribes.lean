@@ -319,7 +319,7 @@ theorem prob_tribesFun_lt_one_half (w : ℕ) :
   have hpow : (1 - (2 : ℝ)⁻¹ ^ w) ^ (2 ^ w) ≤ Real.exp (-1) := by
     calc (1 - (2 : ℝ)⁻¹ ^ w) ^ (2 ^ w)
         ≤ (Real.exp (-(2 : ℝ)⁻¹ ^ w)) ^ (2 ^ w) := pow_le_pow_left₀ hnn hexp (2 ^ w)
-      _ = Real.exp (((2 ^ w : ℕ) : ℝ) * -(2 : ℝ)⁻¹ ^ w) := (Real.exp_nat_mul _ _).symm
+      _ = Real.exp (((2 ^ w : ℕ) : ℝ) * -(2 : ℝ)⁻¹ ^ w) := (Real.exp_natCast_mul _ _).symm
       _ = Real.exp (-1) := by
           congr 1
           rw [Nat.cast_pow, Nat.cast_ofNat, mul_neg, ← mul_pow]

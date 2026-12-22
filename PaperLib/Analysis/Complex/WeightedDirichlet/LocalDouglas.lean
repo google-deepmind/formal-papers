@@ -12,7 +12,7 @@ public import PaperLib.Analysis.Complex.WeightedDirichlet.Spaces
 # The Higher-Order Local Douglas Formula
 
 Formalizes both directions of the Higher-Order Local Douglas Formula
-(`\label{thm:higher-order-local-douglas}`) on `Metric.ball (0 : ℂ) 1`, including the local
+ on `Metric.ball (0: ℂ) 1`, including the local
 Douglas isometry for `eWeightedDirichletIntegral` and `weightedDirichletIntegral`, finiteness
 characterization, oricyclic boundary convergence, uniqueness, the canonical space-level quotient
 map `Complex.localDouglasQuotientSpace`, and Taylor coefficient recurrences.
@@ -40,6 +40,11 @@ map `Complex.localDouglasQuotientSpace`, and Taylor coefficient recurrences.
   `Complex.diskTaylorCoeff_succ_localDouglasQuotient`,
   `Complex.diskTaylorCoeff_localDouglasQuotient_lt_of_vanish`: Taylor coefficient recurrences
   for `Complex.localDouglasQuotient`.
+
+## References
+
+* Li He, Yuanhao Yan, *Polynomial Approximation in Higher-Order Weighted Dirichlet Spaces*,
+  arXiv:2510.26133 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,10 +75,10 @@ private lemma measurable_ball_indicator_of_continuousOn {φ : ℂ → ℝ≥0∞
   refine measurable_of_restrict_of_restrict_compl
     (isOpen_ball (x := (0 : ℂ)) (ε := 1)).measurableSet ?_ ?_
   · rw [show (ball (0 : ℂ) 1).domRestrict ((ball (0 : ℂ) 1).indicator φ) =
-        (ball (0 : ℂ) 1).domRestrict φ by ext z; exact indicator_of_mem z.2 _]
+        (ball (0 : ℂ) 1).domRestrict φ by ext z; exact indicator_of_mem z.property _]
     exact (continuousOn_iff_continuous_domRestrict.mp hφ).measurable
   · rw [show (ball (0 : ℂ) 1)ᶜ.domRestrict ((ball (0 : ℂ) 1).indicator φ) = fun _ ↦ 0 by
-        ext z; exact indicator_of_notMem z.2 _]
+        ext z; exact indicator_of_notMem z.property _]
     exact measurable_const
 
 private lemma measurable_ennreal_poissonKernel_left (ζ : ℂ) :
@@ -500,7 +505,7 @@ private lemma localDouglas_forward_dirac_one {m : ℕ} (hm : 1 ≤ m) {f : ℂ �
   have hsT : Summable (douglasTerm m (diskTaylorCoeff f)) := by
     let u : ℕ → ℝ≥0 := fun n ↦ ⟨douglasTerm m (diskTaylorCoeff f) n, douglasTerm_nonneg m _ n⟩
     rw [show (fun n : ℕ ↦ ENNReal.ofReal (douglasTerm m (diskTaylorCoeff f) n)) =
-        fun n : ℕ ↦ (u n : ℝ≥0∞) from funext fun n ↦ ENNReal.ofReal_eq_coe_nnreal (u n).2,
+        fun n : ℕ ↦ (u n : ℝ≥0∞) from funext fun n ↦ ENNReal.ofReal_eq_coe_nnreal (u n).val_nonneg,
       ENNReal.tsum_coe_ne_top_iff_summable_coe] at htsum_ne; exact htsum_ne
   let gTilde : ℂ → ℂ := fun z ↦ f z / (z - 1)
   have hgTilde : DifferentiableOn ℂ gTilde (ball (0 : ℂ) 1) :=

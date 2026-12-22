@@ -44,6 +44,12 @@ $(-1/2)$-density diffeomorphism pullback covariance with quasi-periodic monodrom
 - `ODE.HillBasis.pullback`, `ODE.HillBasis.pullback_smul`, `ODE.periodic_pullback_potential`,
   `ODE.HillBasis.monodromyMatrix_pullback`, `ODE.freeHillBasis`, `ODE.harmonicHillBasis`,
   `ODE.exists_nonlinear_pullback_monodromy_invariance_witness`.
+
+## References
+
+* Matthias Blau, Donald Ray Youmans, *$\mathrm{SL}(2,\mathbb{R})$ Gauge Theory, Hyperbolic
+  Geometry and Virasoro Coadjoint Orbits*, arXiv:2410.01302 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

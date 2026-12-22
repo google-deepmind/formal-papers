@@ -78,7 +78,8 @@ theorem isW2ContractingKernel_iff {H : Type*} [NormedAddCommGroup H] [Measurable
     IsW2ContractingKernel K r ↔ IsMarkovKernel K ∧ 0 ≤ r ∧ r < 1 ∧
       (∀ x y : H, wassersteinEDist 2 (K x) (K y) ≤ ENNReal.ofReal r * edist x y) ∧
       HasFiniteMoment 2 (K 0) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
+  ⟨fun h ↦ ⟨h.isMarkov, h.r_nonneg, h.r_lt_one, h.contract, h.finiteMoment_zero⟩, fun ⟨h1, h2, h3,
+      h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
 
 /-- Continuous-time Markov semigroup `P : ℝ≥0 → Kernel H H` contracting in $W_2$ at rate `γ > 0`. -/
 class IsW2ContractingSemigroup {H : Type*} [NormedAddCommGroup H] [MeasurableSpace H]
@@ -99,7 +100,8 @@ theorem isW2ContractingSemigroup_iff {H : Type*} [NormedAddCommGroup H] [Measura
       (∀ (t : ℝ≥0) (x y : H), wassersteinEDist 2 (P t x) (P t y) ≤
         ENNReal.ofReal (Real.exp (-γ * (t : ℝ))) * edist x y) ∧
       (∀ t : ℝ≥0, HasFiniteMoment 2 (P t 0)) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩,
+  ⟨fun h ↦ ⟨h.isMarkov, h.id_zero, h.chapmanKolmogorov, h.gamma_pos, h.contract,
+      h.finiteMoment_zero⟩,
     fun ⟨h1, h2, h3, h4, h5, h6⟩ ↦ ⟨h1, h2, h3, h4, h5, h6⟩⟩
 
 section DiscreteAndContinuous
@@ -668,7 +670,8 @@ theorem norm_sub_le_exp_of_galerkin {H : Type*} [NormedAddCommGroup H] [InnerPro
         dsimp [φ]; rw [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
     _ ≤ Real.exp (-(α * t)) * φ s := mul_le_mul_of_nonneg_left hle (Real.exp_pos _).le
     _ = (Real.exp (-(lam - K) * (t - s)) * ‖u s - v s‖) ^ 2 := by
-        dsimp [φ, α]; rw [mul_pow, ← Real.exp_nat_mul, ← mul_assoc, ← Real.exp_add]; congr 2; ring
+        dsimp [φ, α]; rw [mul_pow, ← Real.exp_natCast_mul, ← mul_assoc, ← Real.exp_add]; congr 2;
+            ring
 
 section SpectralDissipative
 
@@ -721,7 +724,7 @@ private lemma hasDerivAt_galerkinProj_spectralSemigroup (ev : ℕ → ℝ) (hev 
       simpa [mul_assoc] using hd.smul_const (b k)
   refine (hsum.congr_of_eventuallyEq hcongr).congr_deriv ?_
   apply b.repr.injective; ext j
-  simp only [map_sum, map_smul, lp.coeFn_sum, Finset.sum_apply, lp.coeFn_smul, Pi.smul_apply,
+  simp only [map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul, b.repr_self, lp.single_apply, Pi.single_apply]
   rw [galerkinGen, b.repr_spectralMultiplier, b.repr_spectralSemigroupOp, max_eq_left ht.le]
   by_cases hj : j < N
@@ -813,8 +816,8 @@ private lemma hasDerivAt_galerkinProj_duhamel (ev : ℕ → ℝ) (hev : ∀ k, 0
       max_eq_left (sub_nonneg.mpr hs.2), show -ev j * (t - s) = -ev j * t + ev j * s by ring,
       Real.exp_add, mul_assoc]
   dsimp [g_k']
-  simp only [map_sum, map_add, map_smul, lp.coeFn_sum, Finset.sum_apply, lp.coeFn_smul,
-    Pi.smul_apply, smul_eq_mul, b.repr_self, lp.single_apply, Pi.single_apply, lp.coeFn_add,
+  simp only [map_sum, map_add, map_smul, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
+    Pi.smul_apply, smul_eq_mul, b.repr_self, lp.single_apply, Pi.single_apply, FunLike.coe_add,
     Pi.add_apply]
   rw [b.repr_galerkinProj, galerkinGen, b.repr_spectralMultiplier, hrepr_int]
   by_cases hj : j < N
@@ -1021,7 +1024,7 @@ theorem norm_sub_le_exp_of_isMildSemilinearSolution {ev : ℕ → ℝ} (hev : �
     _ ≤ Real.exp (-(2 * (lam - K) * (t : ℝ))) * ‖x₀ - y₀‖ ^ 2 :=
         mul_le_mul_of_nonneg_left hbound (Real.exp_pos _).le
     _ = (Real.exp (-(lam - K) * (t : ℝ)) * ‖x₀ - y₀‖) ^ 2 := by
-        rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+        rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; ring
 
 /-- **Dissipative pathwise a priori bound for spectral mild semilinear solutions**: for
 `w t = u t - (z t - S(t) z(0))` where `u` solves

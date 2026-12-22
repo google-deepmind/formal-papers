@@ -67,6 +67,11 @@ This module develops the theory of Hamming anticodes (diameter-bounded codes) on
 - `TauCeti.exists_isMaximalAnticode_fin_four_zmod_two`,
   `TauCeti.maxAnticodeCard_fin_four_bool_two`, `TauCeti.maxAnticodeCard_fin_five_bool_three`:
   nontrivial concrete witnesses.
+
+## References
+
+* Jiaqi Liao, Hong Liu, Guiying Yan, *Isodiametric inequality for vector spaces*,
+  arXiv:2503.19239 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -569,24 +574,24 @@ private lemma card_cylinder_ball {ι α : Type*} [Fintype ι] [DecidableEq ι] [
     [DecidableEq α] (i₀ : ι) (c : ι → α) (r : ℕ) :
     #(Finset.univ.filter fun z : ι → α ↦ #((Finset.univ.erase i₀).filter fun k ↦ z k ≠ c k) ≤ r) =
       Fintype.card α * hammingBallVolume (Fintype.card α) (Fintype.card ι - 1) r := by
-  let B : Finset ({k : ι // k ≠ i₀} → α) := hammingBall (fun k : {k : ι // k ≠ i₀} ↦ c k.1) r
-  have hdist (z : ι → α) : hammingDist (fun k : {k : ι // k ≠ i₀} ↦ c k.1)
-      (fun k : {k : ι // k ≠ i₀} ↦ z k.1) =
+  let B : Finset ({k : ι // k ≠ i₀} → α) := hammingBall (fun k : {k : ι // k ≠ i₀} ↦ c k.val) r
+  have hdist (z : ι → α) : hammingDist (fun k : {k : ι // k ≠ i₀} ↦ c k.val)
+      (fun k : {k : ι // k ≠ i₀} ↦ z k.val) =
       #((Finset.univ.erase i₀).filter fun k ↦ z k ≠ c k) := by
     rw [hammingDist]
-    refine card_nbij (fun k : {k : ι // k ≠ i₀} ↦ k.1) (fun k hk ↦ ?_)
+    refine card_nbij (fun k : {k : ι // k ≠ i₀} ↦ k.val) (fun k hk ↦ ?_)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun k hk ↦ ?_)
-    · rw [mem_coe, mem_filter] at hk ⊢; exact ⟨mem_erase.mpr ⟨k.2, mem_univ _⟩, Ne.symm hk.2⟩
+    · rw [mem_coe, mem_filter] at hk ⊢; exact ⟨mem_erase.mpr ⟨k.property, mem_univ _⟩, Ne.symm hk.2⟩
     · rw [mem_coe, mem_filter] at hk
       exact ⟨⟨k, (mem_erase.mp hk.1).1⟩,
         mem_coe.mpr (mem_filter.mpr ⟨mem_univ _, Ne.symm hk.2⟩), rfl⟩
   have hbij :
       #(Finset.univ.filter fun z : ι → α ↦ #((Finset.univ.erase i₀).filter fun k ↦ z k ≠ c k) ≤ r) =
       #((Finset.univ : Finset α) ×ˢ B) := by
-    refine card_nbij' (fun z ↦ (z i₀, fun k : {k : ι // k ≠ i₀} ↦ z k.1))
+    refine card_nbij' (fun z ↦ (z i₀, fun k : {k : ι // k ≠ i₀} ↦ z k.val))
       (fun p k ↦ if h : k = i₀ then p.1 else p.2 ⟨k, h⟩) ?_ ?_
       (fun _ _ ↦ funext fun k ↦ by by_cases hk : k = i₀ <;> simp [hk])
-      (fun _ _ ↦ Prod.ext (by simp) (funext fun k ↦ by simp [k.2]))
+      (fun _ _ ↦ Prod.ext (by simp) (funext fun k ↦ by simp [k.property]))
     · intro z hz
       rw [mem_coe, mem_filter] at hz; rw [mem_coe, mem_product, mem_hammingBall]
       exact ⟨mem_univ _, (hdist z).trans_le hz.2⟩
@@ -594,8 +599,8 @@ private lemma card_cylinder_ball {ι α : Type*} [Fintype ι] [DecidableEq ι] [
       rw [mem_coe, mem_product, mem_hammingBall] at hp; rw [mem_coe, mem_filter]
       have h' := hdist (fun k ↦ if h : k = i₀ then p.1 else p.2 ⟨k, h⟩)
       have hsub : (fun k : {k : ι // k ≠ i₀} ↦
-          if h : k.1 = i₀ then p.1 else p.2 ⟨k.1, h⟩) = p.2 :=
-        funext fun k ↦ by simp [k.2]
+          if h : k.val = i₀ then p.1 else p.2 ⟨k.val, h⟩) = p.2 :=
+        funext fun k ↦ by simp [k.property]
       rw [hsub] at h'
       exact ⟨mem_univ _, h'.symm.trans_le hp.2⟩
   rw [hbij, card_product, card_univ, card_hammingBall, Fintype.card_subtype_compl,
@@ -968,7 +973,7 @@ private lemma card_le_of_isAnticode_two_aux {ι α : Type*} [Fintype ι] [Fintyp
   classical
   by_cases hne : A = ∅
   · subst hne; simp
-  obtain ⟨x₀, hx₀⟩ := nonempty_iff_ne_empty.mpr hne
+  obtain ⟨x₀, hx₀⟩ := ne_empty_iff_nonempty.mp hne
   let A₂ : Finset (ι → α) := A.filter fun z ↦ hammingDist x₀ z = 2
   by_cases hA₂_empty : A₂ = ∅
   · have hsub : A ⊆ hammingBall x₀ 1 := fun z hz ↦ by
@@ -977,7 +982,7 @@ private lemma card_le_of_isAnticode_two_aux {ι α : Type*} [Fintype ι] [Fintyp
         notMem_empty z (hA₂_empty ▸ mem_filter.mpr ⟨hz, h2⟩)
       exact mem_hammingBall.mpr (by omega)
     exact ((card_le_card hsub).trans_eq (card_hammingBall_one x₀)).trans (le_max_left _ _)
-  obtain ⟨y, hy₂⟩ := nonempty_iff_ne_empty.mpr hA₂_empty
+  obtain ⟨y, hy₂⟩ := ne_empty_iff_nonempty.mp hA₂_empty
   have hyA := (mem_filter.mp hy₂).1; have hxy := (mem_filter.mp hy₂).2
   obtain ⟨i₁, i₂, hi₁₂, hsupp_y⟩ := Finset.card_eq_two.mp hxy
   have hagree_y : ∀ i, i ≠ i₁ → i ≠ i₂ → x₀ i = y i := fun i h1 h2 ↦ by
@@ -1128,10 +1133,10 @@ private lemma card_outSet_le_one_of_dist_three {ι α : Type*} [Fintype ι] [Dec
 private lemma card_fiber_single_le {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α]
     [DecidableEq α] (E : Finset ι) (u : ι → α) (Aout : Finset (ι → α))
     (p : {i // i ∈ E} → α) (j₀ : ι) :
-    #((Aout.filter fun z ↦ ∀ i : {i // i ∈ E}, z i.1 = p i).filter fun z ↦
+    #((Aout.filter fun z ↦ ∀ i : {i // i ∈ E}, z i.val = p i).filter fun z ↦
         ((Finset.univ \ E).filter fun j ↦ z j ≠ u j) = {j₀}) ≤ Fintype.card α - 1 := by
   let outSet (z : ι → α) : Finset ι := (Finset.univ \ E).filter fun j ↦ z j ≠ u j
-  let Fj := (Aout.filter fun z ↦ ∀ i : {i // i ∈ E}, z i.1 = p i).filter fun z ↦ outSet z = {j₀}
+  let Fj := (Aout.filter fun z ↦ ∀ i : {i // i ∈ E}, z i.val = p i).filter fun z ↦ outSet z = {j₀}
   have hout_eq {z : ι → α} (hz : outSet z = {j₀}) {i : ι} (hiE : i ∉ E) (hij : i ≠ j₀) :
       z i = u i := by
     by_contra hne
@@ -1158,7 +1163,7 @@ private lemma isAnticode_one_of_large_fibers {ι α : Type*} [Fintype ι] [Decid
     (E : Finset ι) (u : ι → α) :
     let outSet (z : ι → α) := (Finset.univ \ E).filter fun j ↦ z j ≠ u j
     let Aout := A.filter fun z ↦ #(outSet z) = 1
-    let S (p : {i // i ∈ E} → α) := Aout.filter fun z ↦ ∀ i : {i // i ∈ E}, z i.1 = p i
+    let S (p : {i // i ∈ E} → α) := Aout.filter fun z ↦ ∀ i : {i // i ∈ E}, z i.val = p i
     IsAnticode (Finset.univ.filter fun p : {i // i ∈ E} → α ↦ Fintype.card α ≤ #(S p)) 1 := by
   intro outSet Aout S p₁ hp₁ p₂ hp₂
   by_contra hgt; push Not at hgt
@@ -1186,7 +1191,7 @@ private lemma isAnticode_one_of_large_fibers {ι α : Type*} [Fintype ι] [Decid
       let D : Finset ι :=
         (Finset.univ.filter fun e : {i // i ∈ E} ↦ p₁ e ≠ p₂ e).image Subtype.val
       have hD_card : #D = hammingDist p₁ p₂ := card_image_of_injective _ Subtype.val_injective
-      have hD_sub_E : D ⊆ E := fun i hi ↦ by obtain ⟨e, -, rfl⟩ := mem_image.mp hi; exact e.2
+      have hD_sub_E : D ⊆ E := fun i hi ↦ by obtain ⟨e, -, rfl⟩ := mem_image.mp hi; exact e.property
       have hsub4 : insert j₁ (insert j₂ D) ⊆ Finset.univ.filter (fun i ↦ z₁ i ≠ z₂ i) := by
         intro i hi; rcases mem_insert.mp hi with rfl | hi'
         · exact mem_filter.mpr ⟨mem_univ _, by rw [hz₂j₁]; exact (mem_filter.mp hmem₁).2⟩
@@ -1242,7 +1247,7 @@ private lemma card_isAnticode_three_le_of_large {ι α : Type*} [Fintype ι] [Fi
     let Ain : Finset (ι → α) := A.filter fun z ↦ outSet z = ∅
     let Aout : Finset (ι → α) := A.filter fun z ↦ #(outSet z) = 1
     let S (p : {i // i ∈ E} → α) : Finset (ι → α) :=
-      Aout.filter fun z ↦ ∀ i : {i // i ∈ E}, z i.1 = p i
+      Aout.filter fun z ↦ ∀ i : {i // i ∈ E}, z i.val = p i
     let Pbig : Finset ({i // i ∈ E} → α) := Finset.univ.filter fun p ↦ q ≤ #(S p)
     have hPbig_anti : IsAnticode Pbig 1 := isAnticode_one_of_large_fibers (by omega) hA E u
     have hcard_Esub : Fintype.card {i // i ∈ E} = 3 := by rw [Fintype.card_coe, hE_card]
@@ -1287,7 +1292,7 @@ private lemma card_isAnticode_three_le_of_large {ι α : Type*} [Fintype ι] [Fi
       have hAout_eq : #Aout = ∑ p : {i // i ∈ E} → α, #(S p) := by
         have hpart : Aout = (Finset.univ : Finset ({i // i ∈ E} → α)).biUnion S := by
           ext z; simp only [S, mem_biUnion, mem_univ, true_and, mem_filter]
-          exact ⟨fun hz ↦ ⟨fun i ↦ z i.1, hz, fun _ ↦ rfl⟩, fun ⟨_, hz, _⟩ ↦ hz⟩
+          exact ⟨fun hz ↦ ⟨fun i ↦ z i.val, hz, fun _ ↦ rfl⟩, fun ⟨_, hz, _⟩ ↦ hz⟩
         rw [hpart, card_biUnion]
         intro p₁ _ p₂ _ hne; rw [Function.onFun, disjoint_left]; intro z hz₁ hz₂
         exact hne (funext fun i ↦ ((mem_filter.mp hz₁).2 i).symm.trans ((mem_filter.mp hz₂).2 i))
@@ -1327,12 +1332,12 @@ private lemma card_isAnticode_three_le_of_large {ι α : Type*} [Fintype ι] [Fi
             (by rw [card_image_of_injOn hPbig_inj, hPbig_eq, card_univ])
         exact fun a ↦ mem_image.mp (himg_eq ▸ mem_univ a)
       let c : ι → α := fun i ↦ if h : i ∈ E then p₀ ⟨i, h⟩ else u i
-      have hA_in_cyl : ∀ z ∈ A, #((Finset.univ.erase e₀.1).filter fun k ↦ z k ≠ c k) ≤ 1 := by
+      have hA_in_cyl : ∀ z ∈ A, #((Finset.univ.erase e₀.val).filter fun k ↦ z k ≠ c k) ≤ 1 := by
         intro z hz; by_contra hgt; push Not at hgt
-        set D : Finset ι := (Finset.univ.erase e₀.1).filter fun k ↦ z k ≠ c k
+        set D : Finset ι := (Finset.univ.erase e₀.val).filter fun k ↦ z k ≠ c k
         obtain ⟨a, ha⟩ := card_pos.mp
-          (by rw [card_erase_of_mem (mem_univ (z e₀.1)), card_univ]; omega :
-            0 < #(Finset.univ.erase (z e₀.1)))
+          (by rw [card_erase_of_mem (mem_univ (z e₀.val)), card_univ]; omega :
+            0 < #(Finset.univ.erase (z e₀.val)))
         obtain ⟨p, hp_big, hpe₀⟩ := hPbig_surj a
         have hSp_ge : q ≤ #(S p) := (mem_filter.mp hp_big).2
         obtain ⟨y₁, hy₁⟩ := card_pos.mp (by omega : 0 < #(S p))
@@ -1354,20 +1359,20 @@ private lemma card_isAnticode_three_le_of_large {ι α : Type*} [Fintype ι] [Fi
         have hyA : y ∈ A := (mem_filter.mp (mem_filter.mp hy_Sp).1).1
         have hjy_mem : jy ∈ outSet y := hy_out ▸ mem_singleton_self jy
         have hjyE : jy ∉ E := (mem_sdiff.mp (mem_filter.mp hjy_mem).1).2
-        have hjy_ne_e₀ : jy ≠ e₀.1 := fun h ↦ hjyE (h ▸ e₀.2)
+        have hjy_ne_e₀ : jy ≠ e₀.val := fun h ↦ hjyE (h ▸ e₀.property)
         have hzjy : z jy = u jy := by
           by_contra hne; exact hjy_notz (mem_filter.mpr ⟨mem_sdiff.mpr ⟨mem_univ jy, hjyE⟩, hne⟩)
         have hcjy : c jy = u jy := by simp [c, hjyE]
-        have hy_other : ∀ k, k ≠ e₀.1 → k ≠ jy → y k = c k := fun k hk1 hk2 ↦ by
+        have hy_other : ∀ k, k ≠ e₀.val → k ≠ jy → y k = c k := fun k hk1 hk2 ↦ by
           by_cases hkE : k ∈ E
           · have hke₀ : (⟨k, hkE⟩ : {i // i ∈ E}) ≠ e₀ := fun h ↦ hk1 (congrArg Subtype.val h)
             rw [(mem_filter.mp hy_Sp).2 ⟨k, hkE⟩, hPbig_agree p hp_big ⟨k, hkE⟩ hke₀]; simp [c, hkE]
           · simp only [c, hkE, ↓reduceDIte]; by_contra hne
             have h : k ∈ outSet y := mem_filter.mpr ⟨mem_sdiff.mpr ⟨mem_univ k, hkE⟩, hne⟩
             rw [hy_out, mem_singleton] at h; exact hk2 h
-        have he₀D : e₀.1 ∉ D := fun h ↦ (mem_erase.mp (mem_filter.mp h).1).1 rfl
+        have he₀D : e₀.val ∉ D := fun h ↦ (mem_erase.mp (mem_filter.mp h).1).1 rfl
         have hjyD : jy ∉ D := fun h ↦ (mem_filter.mp h).2 (hzjy.trans hcjy.symm)
-        have hsub4 : insert e₀.1 (insert jy D) ⊆ Finset.univ.filter (fun k ↦ z k ≠ y k) := by
+        have hsub4 : insert e₀.val (insert jy D) ⊆ Finset.univ.filter (fun k ↦ z k ≠ y k) := by
           intro k hk; rcases mem_insert.mp hk with rfl | hk'
           · exact mem_filter.mpr ⟨mem_univ _,
               by rw [(mem_filter.mp hy_Sp).2 e₀, hpe₀]; exact (mem_erase.mp ha).1.symm⟩
@@ -1379,16 +1384,16 @@ private lemma card_isAnticode_three_le_of_large {ι α : Type*} [Fintype ι] [Fi
                 exact (mem_filter.mp hkD).2⟩
         have h4le : 4 ≤ hammingDist z y := by
           calc 4 ≤ #D + 2 := by omega
-            _ = #(insert e₀.1 (insert jy D)) := by
+            _ = #(insert e₀.val (insert jy D)) := by
                 rw [card_insert_of_notMem (by simp [hjy_ne_e₀.symm, he₀D]),
                   card_insert_of_notMem hjyD]
             _ ≤ hammingDist z y := card_le_card hsub4
         have hle3 : hammingDist z y ≤ 3 := hA z hz y hyA; omega
       have hsub : A ⊆ Finset.univ.filter
-          (fun z : ι → α ↦ #((Finset.univ.erase e₀.1).filter fun k ↦ z k ≠ c k) ≤ 1) :=
+          (fun z : ι → α ↦ #((Finset.univ.erase e₀.val).filter fun k ↦ z k ≠ c k) ≤ 1) :=
         fun z hz ↦ mem_filter.mpr ⟨mem_univ z, hA_in_cyl z hz⟩
       calc #A ≤ q * hammingBallVolume q (n - 1) 1 :=
-            (card_le_card hsub).trans_eq (card_cylinder_ball e₀.1 c 1)
+            (card_le_card hsub).trans_eq (card_cylinder_ball e₀.val c 1)
         _ = q * (1 + (q - 1) * (n - 1)) := by
             rw [hammingBallVolume_def, Finset.sum_range_succ, Finset.sum_range_one]
             simp [mul_comm]

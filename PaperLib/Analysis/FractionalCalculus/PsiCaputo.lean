@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.FractionalCalculus.PsiHilfer.WeightedSpace
 public import PaperLib.Analysis.SpecialFunctions.CaputoLimit
 
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 
 /-!
@@ -12,19 +13,22 @@ Develops left-sided $\psi$-Riemann–Liouville fractional calculus properties an
 $\psi$-Caputo fractional derivatives on Banach spaces over $\mathbb{R}$ with respect to an
 increasing $C^1$ scale function $\psi : \mathbb{R} \to \mathbb{R}$ (Kilbas–Srivastava–Trujillo
 2006, §2.5; Almeida 2017), building directly on
-`PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral` and
+`PaperLib.MeasureTheory.IsPsiScale`, `PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral`, and
 `PaperLib.MeasureTheory.PsiRiemannLiouvilleIntegrable` from
 `PaperLib.Analysis.FractionalCalculus.PsiHilfer.WeightedSpace`:
-increasing $C^1$ scales and concrete witnesses, Jacobian change-of-variables conjugation to
-classical Riemann–Liouville integrals, continuity, $L^\infty$ bounds, Euler Beta $\psi$-power rules,
-the fractional semigroup law, Caputo–Volterra right- and left-inversion with basepoint sharpness,
-the $\psi$-Taylor formula with fractional integral remainder, and Almeida's polynomial-in-$\psi$
-kernel characterization.
+increasing $C^1$ scales, their exact bridge to `PaperLib.MeasureTheory.IsPsiScale`, concrete
+witnesses, Jacobian change-of-variables conjugation to classical Riemann–Liouville integrals,
+continuity, $L^\infty$ bounds, Euler Beta $\psi$-power rules, the fractional semigroup law,
+Caputo–Volterra right- and left-inversion with basepoint sharpness, the $\psi$-Taylor formula with
+fractional integral remainder, and Almeida's polynomial-in-$\psi$ kernel characterization.
 
 ## Main declarations
 
-- `MeasureTheory.IsIncreasingC1On`, `MeasureTheory.isIncreasingC1On_id`,
-  `MeasureTheory.isIncreasingC1On_log`, `MeasureTheory.not_isIncreasingC1On_const`.
+- `MeasureTheory.IsIncreasingC1On`, `MeasureTheory.IsIncreasingC1On.of_isPsiScale`,
+  `MeasureTheory.IsIncreasingC1On.exists_isPsiScale_eqOn`,
+  `MeasureTheory.isIncreasingC1On_iff_exists_isPsiScale`,
+  `MeasureTheory.isIncreasingC1On_id`, `MeasureTheory.isIncreasingC1On_log`,
+  `MeasureTheory.not_isIncreasingC1On_const`.
 - `MeasureTheory.psiRiemannLiouvilleIntegral_eq_riemannLiouvilleIntegral`,
   `MeasureTheory.psiRiemannLiouvilleIntegrable_iff_riemannLiouvilleIntegrable`.
 - `MeasureTheory.continuousOn_psiRiemannLiouvilleIntegral`,
@@ -42,9 +46,15 @@ kernel characterization.
   `MeasureTheory.psiCaputoDeriv_psiRiemannLiouvilleIntegral_zero_half_ne`.
 - `MeasureTheory.eq_sum_psi_taylor_add_psiRiemannLiouvilleIntegral`,
   `MeasureTheory.psiCaputoDeriv_eq_iff_exists_psi_poly`.
+
+## References
+
+* Nguyen Minh Dien, *Nonlinear sequential fractional boundary value problems involving
+  generalized $\psi$-Caputo fractional derivatives*, arXiv:2110.03911 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped ContDiff Topology
@@ -59,6 +69,7 @@ section ScaleFunction
 
 /-- Predicate asserting that $\psi : \mathbb{R} \to \mathbb{R}$ belongs to $C^1_+([a, b])$, i.e.,
 $\psi$ is $C^1$ on $[a, b]$ with strictly positive within-interval derivative on $[a, b]$. -/
+@[expose]
 def IsIncreasingC1On (a b : ℝ) (ψ : ℝ → ℝ) : Prop :=
   ContDiffOn ℝ 1 ψ (Icc a b) ∧ ∀ t ∈ Icc a b, 0 < derivWithin ψ (Icc a b) t
 
@@ -142,51 +153,104 @@ theorem IsIncreasingC1On.integral_deriv_eq_sub {a b : ℝ} {ψ : ℝ → ℝ}
   · rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hab]
     exact intervalIntegral.integral_deriv_of_contDiffOn_Icc hψ.contDiffOn hab
 
-private lemma IsIncreasingC1On.image_Ioo_of_mem_Icc {a b t : ℝ} {ψ : ℝ → ℝ}
-    (hψ : IsIncreasingC1On a b ψ) (ht : t ∈ Icc a b) : ψ '' Ioo a t = Ioo (ψ a) (ψ t) := by
-  rcases eq_or_lt_of_le ht.1 with rfl | hat
-  · simp
-  · ext u; constructor
-    · rintro ⟨τ, hτ, rfl⟩
-      exact ⟨hψ.strictMonoOn ⟨le_rfl, ht.1.trans ht.2⟩ ⟨hτ.1.le, hτ.2.le.trans ht.2⟩ hτ.1,
-        hψ.strictMonoOn ⟨hτ.1.le, hτ.2.le.trans ht.2⟩ ht hτ.2⟩
-    · intro hu
-      have hsub : Icc a t ⊆ Icc a b := Icc_subset_Icc_right ht.2
-      have himg := (hψ.continuousOn.mono hsub).image_Icc_of_monotoneOn hat.le
-        (hψ.strictMonoOn.monotoneOn.mono hsub)
-      obtain ⟨τ, hτ, rfl⟩ : u ∈ ψ '' Icc a t := himg ▸ Ioo_subset_Icc_self hu
-      exact ⟨τ, ⟨lt_of_le_of_ne hτ.1 fun h ↦ hu.1.ne (h ▸ rfl),
-        lt_of_le_of_ne hτ.2 fun h ↦ hu.2.ne (h ▸ rfl)⟩, rfl⟩
+/-- Every `PaperLib.MeasureTheory.IsPsiScale ψ a b` satisfies `IsIncreasingC1On a b ψ`. -/
+theorem IsIncreasingC1On.of_isPsiScale {a b : ℝ} {ψ : ℝ → ℝ} (hψ : IsPsiScale ψ a b) :
+    IsIncreasingC1On a b ψ := by
+  have huniq : UniqueDiffOn ℝ (Icc a b) := uniqueDiffOn_Icc hψ.lt
+  have hderiv : ∀ t ∈ Icc a b, derivWithin ψ (Icc a b) t = deriv ψ t := fun t ht ↦
+    (hψ.hasDerivWithinAt t ht).derivWithin (huniq t ht)
+  refine ⟨(contDiffOn_succ_iff_derivWithin (n := 0) huniq).mpr ?_, fun t ht ↦
+    hderiv t ht ▸ hψ.deriv_pos t ht⟩
+  refine ⟨fun t ht ↦ (hψ.hasDerivWithinAt t ht).differentiableWithinAt,
+    fun h ↦ by simp at h, contDiffOn_zero.mpr (hψ.continuousOn_deriv.congr hderiv)⟩
 
-private lemma IsIncreasingC1On.bijOn_Icc {a b : ℝ} {ψ : ℝ → ℝ} (hψ : IsIncreasingC1On a b ψ)
-    (hab : a ≤ b) : BijOn ψ (Icc a b) (Icc (ψ a) (ψ b)) :=
-  (hψ.continuousOn.image_Icc_of_monotoneOn hab hψ.strictMonoOn.monotoneOn) ▸
-    hψ.strictMonoOn.injOn.bijOn_image
-
-private lemma IsIncreasingC1On.invOn_invFunOn {a b : ℝ} {ψ : ℝ → ℝ} (hψ : IsIncreasingC1On a b ψ)
-    (hab : a ≤ b) : InvOn (Function.invFunOn ψ (Icc a b)) ψ (Icc a b) (Icc (ψ a) (ψ b)) :=
-  (hψ.bijOn_Icc hab).invOn_invFunOn
-
-private lemma IsIncreasingC1On.mapsTo_invFunOn {a b : ℝ} {ψ : ℝ → ℝ} (hψ : IsIncreasingC1On a b ψ)
-    (hab : a ≤ b) : MapsTo (Function.invFunOn ψ (Icc a b)) (Icc (ψ a) (ψ b)) (Icc a b) :=
-  (hψ.bijOn_Icc hab).surjOn.mapsTo_invFunOn
-
-private lemma IsIncreasingC1On.continuousOn_invFunOn {a b : ℝ} {ψ : ℝ → ℝ}
+/-- Any `IsIncreasingC1On a b ψ` with $a \le b$ admits a global $C^1$ linear extension
+$\Psi$ satisfying `PaperLib.MeasureTheory.IsPsiScale Ψ a b` and coinciding with $\psi$ on
+$[a, b]$. -/
+theorem IsIncreasingC1On.exists_isPsiScale_eqOn {a b : ℝ} {ψ : ℝ → ℝ}
     (hψ : IsIncreasingC1On a b ψ) (hab : a ≤ b) :
-    ContinuousOn (Function.invFunOn ψ (Icc a b)) (Icc (ψ a) (ψ b)) := by
-  let e : Icc a b ≃o Icc (ψ a) (ψ b) :=
-    { toFun := fun x ↦ ⟨ψ x.1, (hψ.bijOn_Icc hab).mapsTo x.2⟩
-      invFun := fun y ↦ ⟨Function.invFunOn ψ (Icc a b) y.1, hψ.mapsTo_invFunOn hab y.2⟩
-      left_inv := fun x ↦ Subtype.ext ((hψ.invOn_invFunOn hab).1 x.2)
-      right_inv := fun y ↦ Subtype.ext ((hψ.invOn_invFunOn hab).2 y.2)
-      map_rel_iff' := fun {x y} ↦ hψ.strictMonoOn.le_iff_le x.2 y.2 }
-  exact continuousOn_iff_continuous_domRestrict.mpr (continuous_subtype_val.comp e.symm.continuous)
+    ∃ Ψ : ℝ → ℝ, IsPsiScale Ψ a b ∧ EqOn Ψ ψ (Icc a b) := by
+  have hlt : a < b := lt_of_le_of_ne hab fun h ↦ by
+    subst h
+    have hpos := hψ.derivWithin_pos (⟨le_rfl, le_rfl⟩ : a ∈ Icc a a)
+    have hnot : ¬ AccPt a (𝓟 ({a} : Set ℝ)) := fun ha ↦ by
+      have hmem : ({a}ᶜ ∩ {a} : Set ℝ) ∈ 𝓝[≠] a ⊓ 𝓟 ({a} : Set ℝ) :=
+        inter_mem_inf self_mem_nhdsWithin (mem_principal_self _)
+      rw [compl_inter_self] at hmem
+      exact ha.ne (empty_mem_iff_bot.mp hmem)
+    rw [Icc_self, derivWithin_zero_of_not_accPt hnot] at hpos
+    exact lt_irrefl 0 hpos
+  let d₀ := derivWithin ψ (Icc a b) a
+  let d₁ := derivWithin ψ (Icc a b) b
+  let Ψ : ℝ → ℝ := fun t ↦
+    if t < a then ψ a + d₀ * (t - a) else if t ≤ b then ψ t else ψ b + d₁ * (t - b)
+  have heq : EqOn Ψ ψ (Icc a b) := fun t ht ↦ by
+    dsimp only [Ψ]; split_ifs with h1 h2 <;> [linarith [ht.1]; rfl; linarith [ht.2]]
+  have heq_left : EqOn Ψ (fun t ↦ ψ a + d₀ * (t - a)) (Iic a) := fun t ht ↦ by
+    dsimp only [Ψ]; split_ifs with h1 h2
+    · rfl
+    · have hta : t = a := le_antisymm ht (not_lt.mp h1)
+      subst hta; simp
+    · linarith [mem_Iic.mp ht, hlt]
+  have heq_right : EqOn Ψ (fun t ↦ ψ b + d₁ * (t - b)) (Ici b) := fun t ht ↦ by
+    dsimp only [Ψ]; split_ifs with h1 h2
+    · linarith [mem_Ici.mp ht, hlt]
+    · have htb : t = b := le_antisymm h2 ht
+      subst htb; simp
+    · rfl
+  have hhd : ∀ t ∈ Icc a b, HasDerivAt Ψ (derivWithin ψ (Icc a b) t) t := fun t ht ↦ by
+    have hcc : HasDerivWithinAt Ψ (derivWithin ψ (Icc a b) t) (Icc a b) t :=
+      (hψ.hasDerivWithinAt ht).congr heq (heq ht)
+    rcases eq_or_lt_of_le ht.1 with rfl | hta
+    · have hlin : HasDerivWithinAt Ψ d₀ (Iic a) a := by
+        have hbase : HasDerivAt (fun s ↦ ψ a + d₀ * (s - a)) d₀ a := by
+          simpa using (((hasDerivAt_id a).sub_const a).const_mul d₀).const_add (ψ a)
+        exact hbase.hasDerivWithinAt.congr heq_left (heq_left le_rfl)
+      have hunion : Iic a ∪ Icc a b = Iic b := by
+        ext s; simp only [mem_union, mem_Iic, mem_Icc]; constructor
+        · rintro (h | ⟨_, h⟩)
+          · exact h.trans hlt.le
+          · exact h
+        · intro h; rcases le_or_gt s a with hsa | has
+          · exact Or.inl hsa
+          · exact Or.inr ⟨has.le, h⟩
+      exact (hlin.union hcc).hasDerivAt (hunion ▸ Iic_mem_nhds hlt)
+    · rcases eq_or_lt_of_le ht.2 with rfl | htb
+      · have hlin : HasDerivWithinAt Ψ d₁ (Ici t) t := by
+          have hbase : HasDerivAt (fun s ↦ ψ t + d₁ * (s - t)) d₁ t := by
+            simpa using (((hasDerivAt_id t).sub_const t).const_mul d₁).const_add (ψ t)
+          exact hbase.hasDerivWithinAt.congr heq_right (heq_right le_rfl)
+        have hunion : Icc a t ∪ Ici t = Ici a := by
+          ext s; simp only [mem_union, mem_Icc, mem_Ici]; constructor
+          · rintro (⟨h, _⟩ | h)
+            · exact h
+            · exact hlt.le.trans h
+          · intro h; rcases le_or_gt s t with hst | hts
+            · exact Or.inl ⟨h, hst⟩
+            · exact Or.inr hts.le
+        exact (hcc.union hlin).hasDerivAt (hunion ▸ Ici_mem_nhds hlt)
+      · exact hcc.hasDerivAt (Icc_mem_nhds hta htb)
+  have hderiv_eq : EqOn (deriv Ψ) (derivWithin ψ (Icc a b)) (Icc a b) :=
+    fun t ht ↦ (hhd t ht).deriv
+  refine ⟨Ψ, IsPsiScale.of_hasDerivAt hlt (fun t ht ↦ (hhd t ht).differentiableAt)
+    ((hψ.contDiffOn.continuousOn_derivWithin (uniqueDiffOn_Icc hlt) le_rfl).congr hderiv_eq)
+    (fun t ht ↦ (hderiv_eq ht).symm ▸ hψ.derivWithin_pos ht), heq⟩
+
+/-- Characterization of `IsIncreasingC1On a b ψ` (for $a \le b$) in terms of the canonical scale
+class `PaperLib.MeasureTheory.IsPsiScale`: $\psi \in C^1_+([a, b])$ iff $\psi$ agrees on $[a, b]$
+with some `IsPsiScale Ψ a b`. -/
+theorem isIncreasingC1On_iff_exists_isPsiScale {a b : ℝ} {ψ : ℝ → ℝ} (hab : a ≤ b) :
+    IsIncreasingC1On a b ψ ↔ ∃ Ψ : ℝ → ℝ, IsPsiScale Ψ a b ∧ EqOn Ψ ψ (Icc a b) := by
+  refine ⟨fun h ↦ h.exists_isPsiScale_eqOn hab, ?_⟩
+  rintro ⟨Ψ, hΨ, heq⟩
+  have hΨ' := IsIncreasingC1On.of_isPsiScale hΨ
+  refine ⟨hΨ'.contDiffOn.congr heq.symm, fun t ht ↦ ?_⟩
+  rw [derivWithin_congr heq.symm (heq.symm ht)]
+  exact hΨ'.derivWithin_pos ht
 
 /-- Positive witness: the identity function satisfies `IsIncreasingC1On a b id` whenever $a < b$. -/
 theorem isIncreasingC1On_id {a b : ℝ} (hab : a < b) : IsIncreasingC1On a b id :=
-  ⟨contDiffOn_id, fun t ht ↦ by
-    rw [(hasDerivWithinAt_id t (Icc a b)).derivWithin (uniqueDiffOn_Icc hab t ht)]
-    exact zero_lt_one⟩
+  IsIncreasingC1On.of_isPsiScale (IsPsiScale.id hab)
 
 /-- Positive witness: $\psi = \log$ satisfies `IsIncreasingC1On a b Real.log` when $0 < a < b$. -/
 theorem isIncreasingC1On_log {a b : ℝ} (ha : 0 < a) (hab : a < b) :
@@ -271,50 +335,21 @@ theorem PsiRiemannLiouvilleIntegrable.congr {α a t : ℝ} {ψ : ℝ → ℝ} {f
     psiRiemannLiouvilleIntegral ψ 1 a f t = ∫ τ in Ioo a t, deriv ψ τ • f τ := by
   simp [psiRiemannLiouvilleIntegral_def]
 
-private lemma psiRLIntegrable_iff_rlIntegrable_of_leftInvOn {α a b t : ℝ} {ψ ψInv : ℝ → ℝ}
-    {f : ℝ → E} (hψ : IsIncreasingC1On a b ψ) (hInv : LeftInvOn ψInv ψ (Icc a b))
-    (ht : t ∈ Icc a b) :
-    PsiRiemannLiouvilleIntegrable ψ α a f t ↔
-      RiemannLiouvilleIntegrable α (ψ a) (f ∘ ψInv) (ψ t) := by
-  have hsub_oo : Ioo a t ⊆ Ioo a b := Ioo_subset_Ioo_right ht.2
-  have hsub_cc : Ioo a t ⊆ Icc a b := hsub_oo.trans Ioo_subset_Icc_self
-  let g : ℝ → E := fun u ↦ ((ψ t - u) ^ (α - 1) / Real.Gamma α) • (f ∘ ψInv) u
-  have hcov := integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioo
-    (fun _ hτ ↦ (hψ.hasDerivAt (hsub_oo hτ)).hasDerivWithinAt)
-    (hψ.strictMonoOn.injOn.mono hsub_cc) g
-  rw [hψ.image_Ioo_of_mem_Icc ht] at hcov
-  rw [psiRiemannLiouvilleIntegrable_iff, riemannLiouvilleIntegrable_iff, hcov]
-  exact integrableOn_congr_fun (fun τ hτ ↦ by
-    dsimp only [g, Function.comp_apply]
-    rw [abs_of_pos (hψ.deriv_pos (hsub_oo hτ)), hInv (hsub_cc hτ), smul_smul, mul_div_assoc])
-    measurableSet_Ioo
-
 /-- **Jacobian integrability conjugation**: for `IsIncreasingC1On a b ψ` and $t \in [a, b]$,
 $f$ is $\psi$-Riemann–Liouville integrable at $t$ iff $f \circ \psi^{-1}$ is classically
 Riemann–Liouville integrable at $\psi(t)$ with anchor $\psi(a)$. -/
 theorem psiRiemannLiouvilleIntegrable_iff_riemannLiouvilleIntegrable {α a b t : ℝ} {ψ : ℝ → ℝ}
     {f : ℝ → E} (hψ : IsIncreasingC1On a b ψ) (ht : t ∈ Icc a b) :
     PsiRiemannLiouvilleIntegrable ψ α a f t ↔
-      RiemannLiouvilleIntegrable α (ψ a) (f ∘ Function.invFunOn ψ (Icc a b)) (ψ t) :=
-  psiRLIntegrable_iff_rlIntegrable_of_leftInvOn hψ (hψ.invOn_invFunOn (ht.1.trans ht.2)).1 ht
-
-private lemma psiRLIntegral_eq_rlIntegral_of_leftInvOn {α a b t : ℝ} {ψ ψInv : ℝ → ℝ}
-    {f : ℝ → E} (hψ : IsIncreasingC1On a b ψ) (hInv : LeftInvOn ψInv ψ (Icc a b))
-    (ht : t ∈ Icc a b) :
-    psiRiemannLiouvilleIntegral ψ α a f t = riemannLiouvilleIntegral α (ψ a) (f ∘ ψInv) (ψ t) := by
-  have hsub_oo : Ioo a t ⊆ Ioo a b := Ioo_subset_Ioo_right ht.2
-  have hsub_cc : Ioo a t ⊆ Icc a b := hsub_oo.trans Ioo_subset_Icc_self
-  let g : ℝ → E := fun u ↦ ((ψ t - u) ^ (α - 1) / Real.Gamma α) • (f ∘ ψInv) u
-  have hcov := integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo
-    (fun _ hτ ↦ (hψ.hasDerivAt (hsub_oo hτ)).hasDerivWithinAt)
-    (hψ.strictMonoOn.injOn.mono hsub_cc) g
-  rw [hψ.image_Ioo_of_mem_Icc ht] at hcov
-  rw [riemannLiouvilleIntegral_def]
-  change psiRiemannLiouvilleIntegral ψ α a f t = ∫ u in Ioo (ψ a) (ψ t), g u
-  rw [hcov, psiRiemannLiouvilleIntegral_def]
-  exact setIntegral_congr_fun measurableSet_Ioo fun τ hτ ↦ by
-    dsimp only [g, Function.comp_apply]
-    rw [abs_of_pos (hψ.deriv_pos (hsub_oo hτ)), hInv (hsub_cc hτ), smul_smul, mul_div_assoc]
+      RiemannLiouvilleIntegrable α (ψ a) (f ∘ Function.invFunOn ψ (Icc a b)) (ψ t) := by
+  have heq : EqOn f ((f ∘ Function.invFunOn ψ (Icc a b)) ∘ ψ) (Ioo a t) := fun τ hτ ↦ by
+    dsimp only [Function.comp_apply]
+    rw [hψ.strictMonoOn.injOn.leftInvOn_invFunOn ⟨hτ.1.le, hτ.2.le.trans ht.2⟩]
+  rw [psiRiemannLiouvilleIntegrable_congr_scale (eqOn_refl ψ _) heq]
+  exact psiRiemannLiouvilleIntegrable_comp_iff ht.1
+    (hψ.continuousOn.mono (Icc_subset_Icc_right ht.2))
+    (fun _ hτ ↦ (hψ.hasDerivAt ⟨hτ.1, hτ.2.trans_le ht.2⟩).differentiableAt.differentiableWithinAt)
+    fun _ hτ ↦ hψ.deriv_pos ⟨hτ.1, hτ.2.trans_le ht.2⟩
 
 /-- **Change-of-variables conjugation theorem**: for `IsIncreasingC1On a b ψ` and $t \in [a, b]$,
 $(I_{a^+}^{\alpha, \psi} f)(t) = (I_{\psi(a)^+}^\alpha (f \circ \psi^{-1}))(\psi(t))$, where
@@ -322,28 +357,41 @@ $\psi^{-1} = \mathrm{invFunOn}\,\psi\,[a, b]$. -/
 theorem psiRiemannLiouvilleIntegral_eq_riemannLiouvilleIntegral {α a b t : ℝ} {ψ : ℝ → ℝ}
     {f : ℝ → E} (hψ : IsIncreasingC1On a b ψ) (ht : t ∈ Icc a b) :
     psiRiemannLiouvilleIntegral ψ α a f t =
-      riemannLiouvilleIntegral α (ψ a) (f ∘ Function.invFunOn ψ (Icc a b)) (ψ t) :=
-  psiRLIntegral_eq_rlIntegral_of_leftInvOn hψ (hψ.invOn_invFunOn (ht.1.trans ht.2)).1 ht
+      riemannLiouvilleIntegral α (ψ a) (f ∘ Function.invFunOn ψ (Icc a b)) (ψ t) := by
+  have heq : EqOn f ((f ∘ Function.invFunOn ψ (Icc a b)) ∘ ψ) (Ioo a t) := fun τ hτ ↦ by
+    dsimp only [Function.comp_apply]
+    rw [hψ.strictMonoOn.injOn.leftInvOn_invFunOn ⟨hτ.1.le, hτ.2.le.trans ht.2⟩]
+  rw [psiRiemannLiouvilleIntegral_congr heq]
+  exact psiRiemannLiouvilleIntegral_comp ht.1
+    (hψ.continuousOn.mono (Icc_subset_Icc_right ht.2))
+    (fun _ hτ ↦ (hψ.hasDerivAt ⟨hτ.1, hτ.2.trans_le ht.2⟩).differentiableAt.differentiableWithinAt)
+    fun _ hτ ↦ hψ.deriv_pos ⟨hτ.1, hτ.2.trans_le ht.2⟩
 
 /-- Hadamard log-scale specialization: for $0 < a < b$ and $t \in [a, b]$, the $\log$-Riemann–
 Liouville integral conjugates via $\exp$ to the classical Riemann–Liouville integral at $\log a$. -/
 theorem psiRiemannLiouvilleIntegral_log {α a b t : ℝ} {f : ℝ → E}
     (ha : 0 < a) (hab : a < b) (ht : t ∈ Icc a b) :
     psiRiemannLiouvilleIntegral Real.log α a f t =
-      riemannLiouvilleIntegral α (Real.log a) (f ∘ Real.exp) (Real.log t) :=
-  psiRLIntegral_eq_rlIntegral_of_leftInvOn (isIncreasingC1On_log ha hab)
-    (fun ⦃s⦄ (hs : s ∈ Icc a b) ↦ Real.exp_log (ha.trans_le hs.1)) ht
+      riemannLiouvilleIntegral α (Real.log a) (f ∘ Real.exp) (Real.log t) := by
+  have hlog := isIncreasingC1On_log ha hab
+  rw [psiRiemannLiouvilleIntegral_congr (g := (f ∘ Real.exp) ∘ Real.log) fun τ hτ ↦ by
+    dsimp only [Function.comp_apply]; rw [Real.exp_log (ha.trans hτ.1)]]
+  exact psiRiemannLiouvilleIntegral_comp ht.1
+    (hlog.continuousOn.mono (Icc_subset_Icc_right ht.2))
+    (fun _ hτ ↦
+      (hlog.hasDerivAt ⟨hτ.1, hτ.2.trans_le ht.2⟩).differentiableAt.differentiableWithinAt)
+    fun _ hτ ↦ hlog.deriv_pos ⟨hτ.1, hτ.2.trans_le ht.2⟩
 
 /-- For $\alpha > 0$ and `IsIncreasingC1On a b ψ`, every function continuous on $[a, b]$ satisfies
 `PsiRiemannLiouvilleIntegrable ψ α a f t` at every $t \in [a, b]$. -/
 theorem ContinuousOn.psiRiemannLiouvilleIntegrable {α a b t : ℝ} {ψ : ℝ → ℝ} {f : ℝ → E}
     (hα : 0 < α) (hψ : IsIncreasingC1On a b ψ) (hf : ContinuousOn f (Icc a b))
     (ht : t ∈ Icc a b) : PsiRiemannLiouvilleIntegrable ψ α a f t := by
-  have hab : a ≤ b := ht.1.trans ht.2
-  rw [psiRiemannLiouvilleIntegrable_iff_riemannLiouvilleIntegrable hψ ht]
-  exact ContinuousOn.riemannLiouvilleIntegrable hα
-    ((hf.comp (hψ.continuousOn_invFunOn hab) (hψ.mapsTo_invFunOn hab)).mono
-      (Icc_subset_Icc_right (hψ.strictMonoOn.monotoneOn ht ⟨hab, le_rfl⟩ ht.2)))
+  obtain ⟨Ψ, hΨ, heq⟩ := hψ.exists_isPsiScale_eqOn (ht.1.trans ht.2)
+  rw [← psiRiemannLiouvilleIntegrable_congr_scale (heq.mono (Icc_subset_Icc_right ht.2))
+    (eqOn_refl f _)]
+  exact psiRiemannLiouvilleIntegrable_of_memPsiWeightedContinuousOn hΨ hα zero_lt_one
+    (MemPsiWeightedContinuousOn.of_continuousOn le_rfl hΨ.continuousOn hf) ht
 
 /-- For $\alpha > 0$, `IsIncreasingC1On a b ψ`, and $f : \mathbb{R} \to E$ continuous on $[a, b]$,
 the $\psi$-Riemann–Liouville fractional integral is continuous on $[a, b]$. -/
@@ -352,11 +400,11 @@ theorem continuousOn_psiRiemannLiouvilleIntegral {α a b : ℝ} {ψ : ℝ → �
     ContinuousOn (psiRiemannLiouvilleIntegral ψ α a f) (Icc a b) := by
   rcases lt_or_ge b a with hba | hab
   · simp [Icc_eq_empty (not_le.mpr hba)]
-  · exact ((continuousOn_riemannLiouvilleIntegral hα
-      (hψ.strictMonoOn.monotoneOn ⟨le_rfl, hab⟩ ⟨hab, le_rfl⟩ hab)
-      (hf.comp (hψ.continuousOn_invFunOn hab) (hψ.mapsTo_invFunOn hab))).comp
-      hψ.continuousOn (hψ.bijOn_Icc hab).mapsTo).congr fun _ ht ↦
-      psiRiemannLiouvilleIntegral_eq_riemannLiouvilleIntegral hψ ht
+  · obtain ⟨Ψ, hΨ, heq⟩ := hψ.exists_isPsiScale_eqOn hab
+    exact (continuousOn_Icc_psiRiemannLiouvilleIntegral_of_lt hΨ hα zero_lt_one hα
+      (MemPsiWeightedContinuousOn.of_continuousOn le_rfl hΨ.continuousOn hf)).congr fun _ ht ↦
+      psiRiemannLiouvilleIntegral_congr_scale (heq.symm.mono (Icc_subset_Icc_right ht.2))
+        (eqOn_refl f _)
 
 /-- Quantitative $L^\infty$ norm bound
 $\|(I_{a^+}^{\alpha, \psi} f)(t)\| \le M (\psi(t) - \psi(a))^\alpha / \Gamma(\alpha + 1)$. -/
@@ -364,14 +412,16 @@ theorem norm_psiRiemannLiouvilleIntegral_le_of_norm_le {α a b t M : ℝ} {ψ : 
     (hα : 0 < α) (hψ : IsIncreasingC1On a b ψ) (ht : t ∈ Icc a b)
     (hM : ∀ τ ∈ Ioo a t, ‖f τ‖ ≤ M) :
     ‖psiRiemannLiouvilleIntegral ψ α a f t‖ ≤ M * (ψ t - ψ a) ^ α / Real.Gamma (α + 1) := by
-  have hab : a ≤ b := ht.1.trans ht.2
-  rw [psiRiemannLiouvilleIntegral_eq_riemannLiouvilleIntegral hψ ht]
+  obtain ⟨Ψ, hΨ, heq⟩ := hψ.exists_isPsiScale_eqOn (ht.1.trans ht.2)
+  rw [← psiRiemannLiouvilleIntegral_congr_scale (heq.mono (Icc_subset_Icc_right ht.2))
+    (eqOn_refl f _), ← heq ht, ← heq ⟨le_rfl, hΨ.lt.le⟩,
+    psiRiemannLiouvilleIntegral_eq_riemannLiouvilleIntegral_comp_invFun hΨ ht]
   refine norm_riemannLiouvilleIntegral_le hα
-    (hψ.strictMonoOn.monotoneOn ⟨le_rfl, hab⟩ ht ht.1) fun u hu ↦ ?_
-  rw [← hψ.image_Ioo_of_mem_Icc ht] at hu
+    (hΨ.strictMonoOn.monotoneOn ⟨le_rfl, hΨ.lt.le⟩ ht ht.1) fun u hu ↦ ?_
+  rw [← hΨ.image_Ioo ht] at hu
   rcases hu with ⟨τ, hτ, rfl⟩
   dsimp only [Function.comp_apply]
-  rw [(hψ.invOn_invFunOn hab).1 ⟨hτ.1.le, hτ.2.le.trans ht.2⟩]; exact hM τ hτ
+  rw [hΨ.invFun_apply ⟨hτ.1.le, hτ.2.le.trans ht.2⟩]; exact hM τ hτ
 
 private lemma riemannLiouvilleIntegrable_sub_rpow_smul {α γ A y : ℝ}
     (hα : 0 < α) (hγ : -1 < γ) (hay : A < y) (v : E) :
@@ -412,14 +462,13 @@ theorem psiRiemannLiouvilleIntegral_sub_rpow_of_add_ne_zero {α γ a b t : ℝ} 
       (Real.Gamma (γ + 1) / Real.Gamma (α + γ + 1) * (ψ t - ψ a) ^ (α + γ)) • v := by
   rcases eq_or_lt_of_le ht.1 with rfl | hat
   · simp [Real.zero_rpow hαγ]
-  · have ht_cc : t ∈ Icc a b := ht
-    have hab : a ≤ b := ht_cc.1.trans ht_cc.2
-    rw [psiRiemannLiouvilleIntegral_eq_riemannLiouvilleIntegral hψ ht_cc,
-      riemannLiouvilleIntegral_congr (g := fun u ↦ (u - ψ a) ^ γ • v) fun u hu ↦ by
-        dsimp only [Function.comp_apply]
-        rw [(hψ.invOn_invFunOn hab).2
-          ⟨hu.1.le, hu.2.le.trans (hψ.strictMonoOn.monotoneOn ht_cc ⟨hab, le_rfl⟩ ht.2)⟩],
-      riemannLiouvilleIntegral_sub_rpow_smul hα hγ (hψ.strictMonoOn ⟨le_rfl, hab⟩ ht_cc hat) v]
+  · change psiRiemannLiouvilleIntegral ψ α a ((fun u ↦ (u - ψ a) ^ γ • v) ∘ ψ) t = _
+    rw [psiRiemannLiouvilleIntegral_comp ht.1 (hψ.continuousOn.mono (Icc_subset_Icc_right ht.2))
+        (fun _ hτ ↦
+          (hψ.hasDerivAt ⟨hτ.1, hτ.2.trans_le ht.2⟩).differentiableAt.differentiableWithinAt)
+        (fun _ hτ ↦ hψ.deriv_pos ⟨hτ.1, hτ.2.trans_le ht.2⟩),
+      riemannLiouvilleIntegral_sub_rpow_smul hα hγ
+        (hψ.strictMonoOn ⟨le_rfl, ht.1.trans ht.2⟩ ht hat) v]
 
 /-- Euler Beta $\psi$-power rule on $[a, b]$ for nonnegative exponents $\gamma \ge 0$. -/
 theorem psiRiemannLiouvilleIntegral_sub_rpow_of_nonneg {α γ a b t : ℝ} {ψ : ℝ → ℝ}
@@ -436,19 +485,16 @@ theorem psiRiemannLiouvilleIntegral_psiRiemannLiouvilleIntegral {α β a b t : �
     (hf : ContinuousOn f (Icc a b)) (ht : t ∈ Icc a b) :
     psiRiemannLiouvilleIntegral ψ α a (psiRiemannLiouvilleIntegral ψ β a f) t =
       psiRiemannLiouvilleIntegral ψ (α + β) a f t := by
-  have hab : a ≤ b := ht.1.trans ht.2
-  let g := f ∘ Function.invFunOn ψ (Icc a b)
-  have hg : ContinuousOn g (Icc (ψ a) (ψ b)) :=
-    hf.comp (hψ.continuousOn_invFunOn hab) (hψ.mapsTo_invFunOn hab)
-  have hψt : ψ t ∈ Icc (ψ a) (ψ b) := (hψ.bijOn_Icc hab).mapsTo ht
-  rw [psiRiemannLiouvilleIntegral_eq_riemannLiouvilleIntegral hψ ht,
-    psiRiemannLiouvilleIntegral_eq_riemannLiouvilleIntegral hψ ht,
-    riemannLiouvilleIntegral_congr (g := riemannLiouvilleIntegral β (ψ a) g) fun u hu ↦ by
-      have hu_mem : u ∈ Icc (ψ a) (ψ b) := ⟨hu.1.le, hu.2.le.trans hψt.2⟩
-      dsimp only [Function.comp_apply]
-      rw [psiRiemannLiouvilleIntegral_eq_riemannLiouvilleIntegral hψ
-        ((hψ.mapsTo_invFunOn hab) hu_mem), (hψ.invOn_invFunOn hab).2 hu_mem],
-    riemannLiouvilleIntegral_riemannLiouvilleIntegral hα hβ hg hψt]
+  obtain ⟨Ψ, hΨ, heq⟩ := hψ.exists_isPsiScale_eqOn (ht.1.trans ht.2)
+  have hcongr : EqOn (psiRiemannLiouvilleIntegral Ψ β a f)
+      (psiRiemannLiouvilleIntegral ψ β a f) (Ioo a t) := fun τ hτ ↦
+    psiRiemannLiouvilleIntegral_congr_scale
+      (heq.mono (Icc_subset_Icc_right (hτ.2.le.trans ht.2))) (eqOn_refl f _)
+  rw [← psiRiemannLiouvilleIntegral_congr_scale (heq.mono (Icc_subset_Icc_right ht.2)) hcongr,
+    ← psiRiemannLiouvilleIntegral_congr_scale (heq.mono (Icc_subset_Icc_right ht.2))
+      (eqOn_refl f _)]
+  exact psiRiemannLiouvilleIntegral_comp_of_memPsiWeightedContinuousOn hΨ hα hβ zero_lt_one
+    (MemPsiWeightedContinuousOn.of_continuousOn le_rfl hΨ.continuousOn hf) ht
 
 end PsiBanachCalculus
 
@@ -459,18 +505,21 @@ section PsiCaputoDefs
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- First-order $\psi$-derivative $(\delta_\psi f)(t) = \psi'(t)^{-1} f'(t)$. -/
+@[expose]
 noncomputable def psiDeriv (ψ : ℝ → ℝ) (f : ℝ → E) (t : ℝ) : E := (deriv ψ t)⁻¹ • deriv f t
 
 lemma psiDeriv_def (ψ : ℝ → ℝ) (f : ℝ → E) (t : ℝ) :
     psiDeriv ψ f t = (deriv ψ t)⁻¹ • deriv f t := rfl
 
 /-- Iterated $\psi$-derivative $\delta_\psi^n f$ of order $n \in \mathbb{N}$. -/
+@[expose]
 noncomputable def iteratedPsiDeriv (n : ℕ) (ψ : ℝ → ℝ) (f : ℝ → E) : ℝ → E := (psiDeriv ψ)^[n] f
 
 lemma iteratedPsiDeriv_def (n : ℕ) (ψ : ℝ → ℝ) (f : ℝ → E) :
     iteratedPsiDeriv n ψ f = (psiDeriv ψ)^[n] f := rfl
 
 /-- Within-set first-order $\psi$-derivative $(\delta_{\psi, s} f)(t)$. -/
+@[expose]
 noncomputable def psiDerivWithin (s : Set ℝ) (ψ : ℝ → ℝ) (f : ℝ → E) (t : ℝ) : E :=
   (derivWithin ψ s t)⁻¹ • derivWithin f s t
 
@@ -478,6 +527,7 @@ lemma psiDerivWithin_def (s : Set ℝ) (ψ : ℝ → ℝ) (f : ℝ → E) (t : �
     psiDerivWithin s ψ f t = (derivWithin ψ s t)⁻¹ • derivWithin f s t := rfl
 
 /-- Within-set iterated $\psi$-derivative $\delta_{\psi, s}^n f$ of order $n \in \mathbb{N}$. -/
+@[expose]
 noncomputable def iteratedPsiDerivWithin (n : ℕ) (s : Set ℝ) (ψ : ℝ → ℝ) (f : ℝ → E) : ℝ → E :=
   (psiDerivWithin s ψ)^[n] f
 
@@ -486,6 +536,7 @@ lemma iteratedPsiDerivWithin_def (n : ℕ) (s : Set ℝ) (ψ : ℝ → ℝ) (f :
 
 /-- Higher-order left-sided $\psi$-Caputo fractional derivative
 $({}^C D_{a^+}^{m, \alpha, \psi} f)(t) = (I_{a^+}^{m - \alpha, \psi} (\delta_\psi^m f))(t)$. -/
+@[expose]
 noncomputable def psiCaputoDerivOrder (m : ℕ) (α a : ℝ) (ψ : ℝ → ℝ) (f : ℝ → E) (t : ℝ) : E :=
   psiRiemannLiouvilleIntegral ψ ((m : ℝ) - α) a (iteratedPsiDeriv m ψ f) t
 
@@ -498,6 +549,7 @@ $a \in \mathbb{R}$: equal to $(\delta_\psi^{\lceil \alpha \rceil_+} f)(t)$ when
 $\alpha = \lceil \alpha \rceil_+ \in \mathbb{N}$, and
 $(I_{a^+}^{\lceil \alpha \rceil_+ - \alpha, \psi} (\delta_\psi^{\lceil \alpha \rceil_+} f))(t)$
 otherwise. -/
+@[expose]
 noncomputable def psiCaputoDeriv (α a : ℝ) (ψ : ℝ → ℝ) (f : ℝ → E) (t : ℝ) : E :=
   if α = (Nat.ceil α : ℝ) then iteratedPsiDeriv (Nat.ceil α) ψ f t
   else psiCaputoDerivOrder (Nat.ceil α) α a ψ f t
@@ -918,33 +970,47 @@ private lemma iteratedPsiDeriv_ceil_psiRLIntegral {α a b : ℝ} {ψ : ℝ → �
     (hα : 0 < α) (hab : a < b) (hψ : IsIncreasingC1On a b ψ) (hf : ContDiffOn ℝ 1 f (Icc a b)) :
     let m := Nat.ceil α
     let A := ψ a
-    let g₁ := psiDerivWithin (Icc a b) ψ f ∘ Function.invFunOn ψ (Icc a b)
-    ContinuousOn g₁ (Icc A (ψ b)) ∧
+    ∃ g₁ : ℝ → E, ContinuousOn g₁ (Icc A (ψ b)) ∧
       (∀ τ ∈ Icc a b, riemannLiouvilleIntegral 1 A g₁ (ψ τ) = f τ - f a) ∧
       ∀ τ ∈ Ioo a b,
         iteratedPsiDeriv m ψ (psiRiemannLiouvilleIntegral ψ α a f) τ =
           ((ψ τ - A) ^ (α - m) / Real.Gamma (α + 1 - m)) • f a +
             riemannLiouvilleIntegral (α + 1 - m) A g₁ (ψ τ) := by
-  intro m A g₁
+  intro m A
+  obtain ⟨Ψ, hΨ, heq⟩ := hψ.exists_isPsiScale_eqOn hab.le
+  have hΨa : Ψ a = A := heq ⟨le_rfl, hab.le⟩
+  have hΨb : Ψ b = ψ b := heq ⟨hab.le, le_rfl⟩
   have hAB : A < ψ b := sub_pos.mp (hψ.sub_pos hab)
   obtain ⟨hf₁_cont, hf₁_int⟩ := psiRiemannLiouvilleIntegral_one_psiDerivWithin hab hψ hf
-  have hg₁_cont : ContinuousOn g₁ (Icc A (ψ b)) :=
-    hf₁_cont.comp (hψ.continuousOn_invFunOn hab.le) (hψ.mapsTo_invFunOn hab.le)
+  let g₁ := psiDerivWithin (Icc a b) ψ f ∘ IsPsiScale.invFun Ψ a b
+  have hg₁_cont : ContinuousOn g₁ (Icc A (ψ b)) := by
+    rw [← hΨa, ← hΨb]
+    exact hf₁_cont.comp hΨ.continuousOn_invFun fun _ hu ↦ hΨ.invFun_mem_Icc hu
   have hg₁_int : ∀ τ ∈ Icc a b, riemannLiouvilleIntegral 1 A g₁ (ψ τ) = f τ - f a := fun τ hτ ↦ by
-    rw [← psiRiemannLiouvilleIntegral_eq_riemannLiouvilleIntegral hψ hτ, hf₁_int τ hτ]
-  refine ⟨hg₁_cont, hg₁_int, fun τ hτ ↦ ?_⟩
+    rw [← hΨa, ← heq hτ, ← psiRiemannLiouvilleIntegral_eq_riemannLiouvilleIntegral_comp_invFun
+        hΨ hτ,
+      psiRiemannLiouvilleIntegral_congr_scale (heq.mono (Icc_subset_Icc_right hτ.2))
+        (eqOn_refl _ _),
+      hf₁_int τ hτ]
+  refine ⟨g₁, hg₁_cont, hg₁_int, fun τ hτ ↦ ?_⟩
   have hm_lt : (m : ℝ) < α + 1 := Nat.ceil_lt_add_one hα.le
   let H₁ : ℝ → E := fun s ↦ ((s - A) ^ α / Real.Gamma (α + 1)) • f a
   let H₂ : ℝ → E := riemannLiouvilleIntegral (α + 1) A g₁
   have hH_eq : EqOn (psiRiemannLiouvilleIntegral ψ α a f) ((H₁ + H₂) ∘ ψ) (Ioo a b) := fun y hy ↦ by
     have hy_cc : y ∈ Icc a b := Ioo_subset_Icc_self hy
-    have hψy_cc : ψ y ∈ Icc A (ψ b) := (hψ.bijOn_Icc hab.le).mapsTo hy_cc
-    rw [psiRiemannLiouvilleIntegral_eq_riemannLiouvilleIntegral hψ hy_cc,
+    have hψy_cc : ψ y ∈ Icc A (ψ b) :=
+      ⟨hψ.strictMonoOn.monotoneOn ⟨le_rfl, hab.le⟩ hy_cc hy.1.le,
+        hψ.strictMonoOn.monotoneOn hy_cc ⟨hab.le, le_rfl⟩ hy.2.le⟩
+    rw [← psiRiemannLiouvilleIntegral_congr_scale (heq.mono (Icc_subset_Icc_right hy_cc.2))
+        (eqOn_refl f _),
+      psiRiemannLiouvilleIntegral_eq_riemannLiouvilleIntegral_comp_invFun hΨ hy_cc,
+      hΨa, heq hy_cc,
       riemannLiouvilleIntegral_congr (g := (fun _ ↦ f a) + riemannLiouvilleIntegral 1 A g₁)
         fun u hu ↦ by
-          have hu_cc : u ∈ Icc A (ψ b) := ⟨hu.1.le, hu.2.le.trans hψy_cc.2⟩
-          have hint_u := hg₁_int _ ((hψ.mapsTo_invFunOn hab.le) hu_cc)
-          rw [(hψ.invOn_invFunOn hab.le).2 hu_cc] at hint_u
+          have hu_cc : u ∈ Icc (Ψ a) (Ψ b) := by
+            rw [hΨa, hΨb]; exact ⟨hu.1.le, hu.2.le.trans hψy_cc.2⟩
+          have hint_u := hg₁_int _ (hΨ.invFun_mem_Icc hu_cc)
+          rw [← heq (hΨ.invFun_mem_Icc hu_cc), hΨ.apply_invFun hu_cc] at hint_u
           dsimp only [Pi.add_apply, Function.comp_apply]; rw [hint_u, add_sub_cancel],
       riemannLiouvilleIntegral_add
         (ContinuousOn.riemannLiouvilleIntegrable hα continuousOn_const)
@@ -959,7 +1025,8 @@ private lemma iteratedPsiDeriv_ceil_psiRLIntegral {α a b : ℝ} {ψ : ℝ → �
       fun _ hs ↦ (sub_pos.mpr hs.1).ne').div_const _).smul contDiffOn_const |>.of_le le_top
   have hH12_cd : ContDiffOn ℝ m (H₁ + H₂) (Ioo A (ψ b)) := hH₁_cd.add hH₂_cd
   have hmaps_oo : MapsTo ψ (Ioo a b) (Ioo A (ψ b)) := fun y hy ↦
-    hψ.image_Ioo_of_mem_Icc ⟨hab.le, le_rfl⟩ ▸ mem_image_of_mem ψ hy
+    ⟨hψ.strictMonoOn ⟨le_rfl, hab.le⟩ (Ioo_subset_Icc_self hy) hy.1,
+      hψ.strictMonoOn (Ioo_subset_Icc_self hy) ⟨hab.le, le_rfl⟩ hy.2⟩
   have hψτ_oo : ψ τ ∈ Ioo A (ψ b) := hmaps_oo hτ
   rw [eqOn_iteratedPsiDeriv_of_isOpen hH_eq isOpen_Ioo m hτ,
     iteratedPsiDeriv_comp isOpen_Ioo isOpen_Ioo hmaps_oo
@@ -982,20 +1049,20 @@ theorem psiCaputoDeriv_psiRiemannLiouvilleIntegral_of_ne_ceil {α a b t : ℝ} {
   let A := ψ a
   have hm_lt : α < (m : ℝ) := lt_of_le_of_ne (Nat.le_ceil α) hne
   have hm1 : (m : ℝ) - 1 < α := by have := Nat.ceil_lt_add_one hα.le; linarith
-  obtain ⟨hg₁_cont, hg₁_int, hit_eq⟩ := iteratedPsiDeriv_ceil_psiRLIntegral hα hab hψ hf
+  obtain ⟨g₁, hg₁_cont, hg₁_int, hit_eq⟩ := iteratedPsiDeriv_ceil_psiRLIntegral hα hab hψ hf
   have ht_cc : t ∈ Icc a b := Ioc_subset_Icc_self ht
   have hψt_gt : A < ψ t := hψ.strictMonoOn ⟨le_rfl, hab.le⟩ ht_cc ht.1
-  have hψt_cc : ψ t ∈ Icc A (ψ b) := (hψ.bijOn_Icc hab.le).mapsTo ht_cc
-  let g₁ := psiDerivWithin (Icc a b) ψ f ∘ Function.invFunOn ψ (Icc a b)
+  have hψt_cc : ψ t ∈ Icc A (ψ b) :=
+    ⟨hψt_gt.le, hψ.strictMonoOn.monotoneOn ht_cc ⟨hab.le, le_rfl⟩ ht.2⟩
   let G : ℝ → E := fun u ↦ ((u - A) ^ (α - m) / Real.Gamma (α + 1 - m)) • f a +
     riemannLiouvilleIntegral (α + 1 - m) A g₁ u
   rw [psiCaputoDeriv_of_mem_Ioo hm1 hm_lt, psiCaputoDerivOrder_def,
     psiRiemannLiouvilleIntegral_congr (g := G ∘ ψ) fun τ hτ ↦
       hit_eq τ ⟨hτ.1, hτ.2.trans_le ht.2⟩,
-    psiRiemannLiouvilleIntegral_eq_riemannLiouvilleIntegral hψ ht_cc,
-    riemannLiouvilleIntegral_congr (g := G) fun u hu ↦ by
-      dsimp only [Function.comp_apply]
-      rw [(hψ.invOn_invFunOn hab.le).2 ⟨hu.1.le, hu.2.le.trans hψt_cc.2⟩]]
+    psiRiemannLiouvilleIntegral_comp ht_cc.1 (hψ.continuousOn.mono (Icc_subset_Icc_right ht.2))
+      (fun _ hτ ↦
+        (hψ.hasDerivAt ⟨hτ.1, hτ.2.trans_le ht.2⟩).differentiableAt.differentiableWithinAt)
+      (fun _ hτ ↦ hψ.deriv_pos ⟨hτ.1, hτ.2.trans_le ht.2⟩)]
   have hma_pos : 0 < (m : ℝ) - α := sub_pos.mpr hm_lt
   have ham_gt : -1 < α - (m : ℝ) := by linarith
   have ham1_pos : 0 < α + 1 - (m : ℝ) := by linarith
@@ -1036,7 +1103,7 @@ theorem psiCaputoDeriv_psiRiemannLiouvilleIntegral {α a b t : ℝ} {ψ : ℝ �
     psiCaputoDeriv α a ψ (psiRiemannLiouvilleIntegral ψ α a f) t = f t := by
   rw [psiCaputoDeriv_def]
   split_ifs with hceil
-  · obtain ⟨-, hg₁_int, hit_eq⟩ := iteratedPsiDeriv_ceil_psiRLIntegral hα hab hψ hf
+  · obtain ⟨_, -, hg₁_int, hit_eq⟩ := iteratedPsiDeriv_ceil_psiRLIntegral hα hab hψ hf
     have hsub0 : α - (Nat.ceil α : ℝ) = 0 := sub_eq_zero.mpr hceil
     have hsub1 : α + 1 - (Nat.ceil α : ℝ) = 1 := by linarith
     have hit_t := hit_eq t ht

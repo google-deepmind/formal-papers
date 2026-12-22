@@ -54,7 +54,7 @@ whose evaluation at `flatConfig x` encodes equilibrium of edge weights `w : H.ed
 private noncomputable def eqMatrixPoly {V : Type*} [Fintype V] [DecidableEq V]
     (H : SimpleGraph V) : Matrix (V × Fin 2) H.edgeSet (MvPolynomial (V × Fin 2) ℚ) :=
   Matrix.of fun vk e ↦
-    ∑ u : V, if s(vk.1, u) = e.1 then
+    ∑ u : V, if s(vk.1, u) = e.val then
       MvPolynomial.X (vk.1, vk.2) - MvPolynomial.X (u, vk.2) else 0
 
 private lemma aeval_eqMatrixPoly_mulVec {V : Type*} [Fintype V] [DecidableEq V]
@@ -76,15 +76,15 @@ private lemma aeval_eqMatrixPoly_mulVec {V : Type*} [Fintype V] [DecidableEq V]
         map_smul, smul_eq_mul]
       exact mul_comm _ _
     · intro e _ hne
-      have hne' : s(v, u) ≠ e.1 := fun h ↦ hne (Subtype.ext h.symm)
+      have hne' : s(v, u) ≠ e.val := fun h ↦ hne (Subtype.ext h.symm)
       simp [hne']
     · intro hm; exact (hm (Finset.mem_univ e0)).elim
   · have hsum0 : ∑ e : H.edgeSet,
         MvPolynomial.aeval (flatConfig x)
-          (if s(v, u) = e.1 then MvPolynomial.X (v, k) - MvPolynomial.X (u, k)
+          (if s(v, u) = e.val then MvPolynomial.X (v, k) - MvPolynomial.X (u, k)
             else (0 : MvPolynomial (V × Fin 2) ℚ)) * w e = 0 := by
       refine Finset.sum_eq_zero fun e _ ↦ ?_
-      have hne : s(v, u) ≠ e.1 := fun h ↦ hadj (by simpa [← h] using e.2)
+      have hne : s(v, u) ≠ e.val := fun h ↦ hadj (by simpa [← h] using e.property)
       simp [hne]
     rw [hsum0]
     simp [edgeStress, hadj]
@@ -133,27 +133,29 @@ theorem exists_stressMatrix_rank_generic_of_exists {V : Type*} [Fintype V] [Deci
     let eStress : LinearMap.ker
         ((eqMatrixPoly H).map (MvPolynomial.aeval (flatConfig x))).mulVecLin ≃ₗ[ℝ]
         equilibriumStressSubmodule H x :=
-      { toFun := fun w ↦ ⟨edgeStress H w.1, ⟨isFrameworkStress_edgeStress H w.1, fun v ↦ by
+      { toFun := fun w ↦ ⟨edgeStress H w.val, ⟨isFrameworkStress_edgeStress H w.val, fun v ↦ by
           ext k
-          have h0 := congr_fun w.2 (v, k)
-          rw [Matrix.mulVecLin_apply, aeval_eqMatrixPoly_mulVec H x w.1 v k] at h0
+          have h0 := congr_fun w.property (v, k)
+          rw [Matrix.mulVecLin_apply, aeval_eqMatrixPoly_mulVec H x w.val v k] at h0
           simpa using h0⟩⟩
         map_add' := fun w₁ w₂ ↦ Subtype.ext <| by
           ext i j; by_cases h : H.Adj i j <;> simp [edgeStress, h]
         map_smul' := fun c w ↦ Subtype.ext <| by
           ext i j; by_cases h : H.Adj i j <;> simp [edgeStress, h]
-        invFun := fun ω ↦ ⟨fun e ↦ Sym2.lift ⟨fun i j ↦ ω.1 i j, ω.2.isFrameworkStress.symm⟩ e.1, by
+        invFun := fun ω ↦ ⟨fun e ↦ Sym2.lift ⟨fun i j ↦ ω.val i j,
+            ω.property.isFrameworkStress.symm⟩ e.val, by
           rw [LinearMap.mem_ker]
           ext ⟨v, k⟩
           rw [Matrix.mulVecLin_apply, aeval_eqMatrixPoly_mulVec]
           have hsame : edgeStress H
               (fun e : H.edgeSet ↦
-                Sym2.lift ⟨fun i j ↦ ω.1 i j, ω.2.isFrameworkStress.symm⟩ e.1) = ω.1 := by
+                Sym2.lift ⟨fun i j ↦ ω.val i j, ω.property.isFrameworkStress.symm⟩ e.val) =
+                    ω.val := by
             ext i j
             by_cases h : H.Adj i j
             · simp [edgeStress, h]
-            · simp [edgeStress, h, ω.2.isFrameworkStress.eq_zero_of_not_adj h]
-          rw [hsame, ω.2.sum_smul_sub_eq_zero v]
+            · simp [edgeStress, h, ω.property.isFrameworkStress.eq_zero_of_not_adj h]
+          rw [hsame, ω.property.sum_smul_sub_eq_zero v]
           rfl⟩
         left_inv := fun w ↦ Subtype.ext <| by
           ext ⟨e, he⟩
@@ -165,18 +167,16 @@ theorem exists_stressMatrix_rank_generic_of_exists {V : Type*} [Fintype V] [Deci
           ext i j
           by_cases h : H.Adj i j
           · simp [edgeStress, h]
-          · simp [edgeStress, h, ω.2.isFrameworkStress.eq_zero_of_not_adj h] }
+          · simp [edgeStress, h, ω.property.isFrameworkStress.eq_zero_of_not_adj h] }
     exact eStress.finrank_eq
   have hrank_A : ∀ x : V → EuclideanSpace ℝ (Fin 2),
       ((eqMatrixPoly H).map (MvPolynomial.aeval (flatConfig x))).rank =
         Module.finrank ℝ (LinearMap.range (asimowRothRigidityMap H x)) := fun x ↦ by
     have hrn := LinearMap.finrank_range_add_finrank_ker
       ((eqMatrixPoly H).map (MvPolynomial.aeval (flatConfig x))).mulVecLin
-    rw [Module.finrank_fintype_fun_eq_card, hker_dim x] at hrn
+    rw [Matrix.finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card, hker_dim x] at hrn
     have hdual := H.finrank_equilibriumStressSubmodule_add_finrank_range_asimowRothRigidityMap x
     rw [Nat.card_eq_fintype_card] at hdual
-    change ((eqMatrixPoly H).map (MvPolynomial.aeval (flatConfig x))).rank +
-      Module.finrank ℝ (equilibriumStressSubmodule H x) = Fintype.card H.edgeSet at hrn
     omega
   have hrk_q₀ : ((eqMatrixPoly H).map (MvPolynomial.aeval (flatConfig q₀))).rank = r := by
     rw [hrank_A q₀, (isInfinitesimallyRigid_iff_finrank_range_eq H hq₀_aff).mp hq₀_rig]
@@ -211,17 +211,17 @@ theorem exists_stressMatrix_rank_generic_of_exists {V : Type*} [Fintype V] [Deci
   let N_cols := {e : H.edgeSet // e ∉ Set.range cols}
   let v_poly : N_cols → H.edgeSet → MvPolynomial (V × Fin 2) ℚ := fun e₀ e ↦
     if h : e ∈ Set.range cols then
-      -(Asub_poly.adjugate *ᵥ fun i : Fin r ↦ eqMatrixPoly H (rows i) e₀.1) h.choose
-    else if e = e₀.1 then Δ_poly else 0
+      -(Asub_poly.adjugate *ᵥ fun i : Fin r ↦ eqMatrixPoly H (rows i) e₀.val) h.choose
+    else if e = e₀.val then Δ_poly else 0
   have hv_poly_cols : ∀ (e₀ : N_cols) (j : Fin r),
       v_poly e₀ (cols j) =
-        -(Asub_poly.adjugate *ᵥ fun i : Fin r ↦ eqMatrixPoly H (rows i) e₀.1) j := fun e₀ j ↦ by
+        -(Asub_poly.adjugate *ᵥ fun i : Fin r ↦ eqMatrixPoly H (rows i) e₀.val) j := fun e₀ j ↦ by
     have hmem : cols j ∈ Set.range cols := ⟨j, rfl⟩
     simp only [v_poly, hmem, ↓reduceDIte]
     have hch : hmem.choose = j := cols.injective hmem.choose_spec
     rw [hch]
   have hv_poly_nonbasic : ∀ (e₀ : N_cols) (e : H.edgeSet), e ∉ Set.range cols →
-      v_poly e₀ e = if e = e₀.1 then Δ_poly else 0 := fun e₀ e he ↦ by
+      v_poly e₀ e = if e = e₀.val then Δ_poly else 0 := fun e₀ e he ↦ by
     simp only [v_poly, he, ↓reduceDIte]
   -- At any x with Δ(x) ≠ 0, v_poly(x) lies in ker A(x)
   have hv_ker : ∀ (x : V → EuclideanSpace ℝ (Fin 2)),
@@ -235,21 +235,21 @@ theorem exists_stressMatrix_rank_generic_of_exists {V : Type*} [Fintype V] [Deci
     have hrows_zero : ∀ i : Fin r, (Ax *ᵥ vx) (rows i) = 0 := fun i ↦ by
       have hsplit : (Ax *ᵥ vx) (rows i) =
           (∑ j : Fin r, Ax (rows i) (cols j) * vx (cols j)) +
-          Ax (rows i) e₀.1 * vx e₀.1 := by
+          Ax (rows i) e₀.val * vx e₀.val := by
         simp only [Matrix.mulVec, dotProduct]
         let S : Finset H.edgeSet := Finset.univ.image cols
-        have he₀_notMem : e₀.1 ∉ S := by
+        have he₀_notMem : e₀.val ∉ S := by
           simp only [S, Finset.mem_image, Finset.mem_univ, true_and]
-          exact e₀.2
-        have hsupp : ∀ e : H.edgeSet, e ∉ insert e₀.1 S → Ax (rows i) e * vx e = 0 := by
+          exact e₀.property
+        have hsupp : ∀ e : H.edgeSet, e ∉ insert e₀.val S → Ax (rows i) e * vx e = 0 := by
           intro e he
-          have he1 : e ≠ e₀.1 := fun h ↦ he (Finset.mem_insert.mpr (Or.inl h))
+          have he1 : e ≠ e₀.val := fun h ↦ he (Finset.mem_insert.mpr (Or.inl h))
           have he2 : e ∉ Set.range cols := by
             rintro ⟨j, rfl⟩
             exact he (Finset.mem_insert.mpr
               (Or.inr (Finset.mem_image_of_mem cols (Finset.mem_univ j))))
           simp [vx, hv_poly_nonbasic e₀ e he2, he1]
-        rw [← Finset.sum_subset (Finset.subset_univ (insert e₀.1 S))
+        rw [← Finset.sum_subset (Finset.subset_univ (insert e₀.val S))
           (fun e _ he ↦ hsupp e he)]
         rw [Finset.sum_insert he₀_notMem, add_comm]
         congr 1
@@ -257,12 +257,12 @@ theorem exists_stressMatrix_rank_generic_of_exists {V : Type*} [Fintype V] [Deci
       rw [hsplit]
       have hvec : (∑ j : Fin r, Ax (rows i) (cols j) * vx (cols j)) =
           -((Ax.submatrix rows cols * (Ax.submatrix rows cols).adjugate) *ᵥ
-            fun t : Fin r ↦ Ax (rows t) e₀.1) i := by
+            fun t : Fin r ↦ Ax (rows t) e₀.val) i := by
         rw [← Matrix.mulVec_mulVec]
         simp only [Matrix.mulVec, dotProduct, Matrix.submatrix_apply, ← Finset.sum_neg_distrib]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         have hvj : vx (cols j) =
-            -((Ax.submatrix rows cols).adjugate *ᵥ fun t : Fin r ↦ Ax (rows t) e₀.1) j := by
+            -((Ax.submatrix rows cols).adjugate *ᵥ fun t : Fin r ↦ Ax (rows t) e₀.val) j := by
           dsimp only [vx]
           rw [hv_poly_cols e₀ j, map_neg]
           congr 1
@@ -278,9 +278,9 @@ theorem exists_stressMatrix_rank_generic_of_exists {V : Type*} [Fintype V] [Deci
         ring
       rw [hvec, Matrix.mul_adjugate, Matrix.smul_mulVec, Matrix.one_mulVec, Pi.smul_apply,
         smul_eq_mul]
-      have hve₀ : vx e₀.1 = (Ax.submatrix rows cols).det := by
+      have hve₀ : vx e₀.val = (Ax.submatrix rows cols).det := by
         dsimp only [vx]
-        simp only [hv_poly_nonbasic e₀ e₀.1 e₀.2, ↓reduceIte, hΔ_eval x]
+        simp only [hv_poly_nonbasic e₀ e₀.val e₀.property, ↓reduceIte, hΔ_eval x]
         rfl
       rw [hve₀]; ring
     -- Step B: since Ax.rank ≤ r and rows are linearly independent, every row of Ax is in their span
@@ -299,10 +299,8 @@ theorem exists_stressMatrix_rank_generic_of_exists {V : Type*} [Fintype V] [Deci
         Submodule.span ℝ (Set.range Ax.row) := by
       refine Submodule.eq_of_le_of_finrank_le
         (Submodule.span_mono fun _ ⟨i, hi⟩ ↦ ⟨rows i, hi⟩) ?_
-      rw [finrank_span_eq_card hli_rows, Fintype.card_fin]
-      have hrow_rk : Module.finrank ℝ (Submodule.span ℝ (Set.range Ax.row)) = Ax.rank := by
-        rw [← Matrix.rank_transpose, Matrix.rank, Matrix.range_mulVecLin]; rfl
-      rw [hrow_rk]; exact hrk_le x
+      rw [finrank_span_eq_card hli_rows, Fintype.card_fin, Ax.finrank_span_range_row]
+      exact hrk_le x
     ext vk
     have hmem : Ax vk ∈ Submodule.span ℝ (Set.range (fun i : Fin r ↦ Ax (rows i))) := by
       rw [hspan_eq]
@@ -318,7 +316,7 @@ theorem exists_stressMatrix_rank_generic_of_exists {V : Type*} [Fintype V] [Deci
       rw [hi, mul_zero]
   -- Express ω₀ as a linear combination of the v_poly basis at q₀
   let w₀ : H.edgeSet → ℝ := fun e ↦
-    Sym2.lift ⟨fun i j ↦ ω₀ i j, hω₀_eq.isFrameworkStress.symm⟩ e.1
+    Sym2.lift ⟨fun i j ↦ ω₀ i j, hω₀_eq.isFrameworkStress.symm⟩ e.val
   have hw₀_edge : edgeStress H w₀ = ω₀ := by
     ext i j
     by_cases h : H.Adj i j
@@ -327,7 +325,7 @@ theorem exists_stressMatrix_rank_generic_of_exists {V : Type*} [Fintype V] [Deci
   have hw₀_ker : ((eqMatrixPoly H).map (MvPolynomial.aeval (flatConfig q₀))) *ᵥ w₀ = 0 := by
     ext ⟨v, k⟩
     rw [aeval_eqMatrixPoly_mulVec, hw₀_edge, hω₀_eq.sum_smul_sub_eq_zero v]; rfl
-  let c₀ : N_cols → ℝ := fun e₀ ↦ w₀ e₀.1 / MvPolynomial.aeval (flatConfig q₀) Δ_poly
+  let c₀ : N_cols → ℝ := fun e₀ ↦ w₀ e₀.val / MvPolynomial.aeval (flatConfig q₀) Δ_poly
   have hw₀_comb : w₀ = fun e ↦ ∑ e₀ : N_cols,
       c₀ e₀ * MvPolynomial.aeval (flatConfig q₀) (v_poly e₀ e) := by
     let diff : H.edgeSet → ℝ :=
@@ -339,7 +337,7 @@ theorem exists_stressMatrix_rank_generic_of_exists {V : Type*} [Fintype V] [Deci
         dsimp only [c₀]
         rw [div_mul_cancel₀ _ hΔ_q₀_ne, sub_self]
       · intro e₀ _ hne
-        have hne' : e ≠ e₀.1 := fun h ↦ hne (Subtype.ext h.symm)
+        have hne' : e ≠ e₀.val := fun h ↦ hne (Subtype.ext h.symm)
         rw [hv_poly_nonbasic e₀ e he]
         simp [hne']
       · intro hm; exact (hm (Finset.mem_univ _)).elim
@@ -519,7 +517,7 @@ theorem exists_isEquilibriumStress_ne_zero_of_not_isRigidityBridge
     rw [h] at hlt_dim; exact lt_irrefl _ hlt_dim
   have hnot_le : ¬ equilibriumStressSubmodule G p ≤ equilibriumStressSubmodule G' p :=
     fun h ↦ hne (le_antisymm hsub h)
-  rw [IsConcreteLE.not_le_iff_exists] at hnot_le
+  rw [not_le_iff_exists_mem_notMem] at hnot_le
   obtain ⟨η, hηG, hηG'⟩ := hnot_le
   refine ⟨η, hηG, fun h0 ↦ hηG' ⟨⟨hηG.isFrameworkStress.symm, fun i j hij ↦ ?_⟩,
     hηG.sum_smul_sub_eq_zero⟩⟩
@@ -607,14 +605,14 @@ theorem exists_stressMatrix_rank_hennebergOneExt {V : Type*} [Fintype V] [Decida
     let s : Finset V := {a, b, c}
     have hs_card : s.card = 3 := by
       simp [s, hab.ne, hac, hbc]
-    have haff : AffineIndependent ℝ (fun x : s ↦ p x.1) :=
+    have haff : AffineIndependent ℝ (fun x : s ↦ p x.val) :=
       hp.inGeneralPosition s (by omega)
-    have hspan_top : affineSpan ℝ (Set.range (fun x : s ↦ p x.1)) = ⊤ := by
+    have hspan_top : affineSpan ℝ (Set.range (fun x : s ↦ p x.val)) = ⊤ := by
       have hcard : Fintype.card s =
           Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) + 1 := by
         simp [hs_card]
       exact haff.affineSpan_eq_top_iff_card_eq_finrank_add_one.mpr hcard
-    have hrange : Set.range (fun x : s ↦ p x.1) =
+    have hrange : Set.range (fun x : s ↦ p x.val) =
         ({p a, p b, p c} : Set (EuclideanSpace ℝ (Fin 2))) := by
       ext x
       simp only [Set.mem_range, Subtype.exists, Finset.mem_insert, Finset.mem_singleton, s,

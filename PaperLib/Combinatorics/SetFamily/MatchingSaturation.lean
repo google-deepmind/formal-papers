@@ -47,6 +47,11 @@ hypergraph cliques, and matching saturation on finite set families under standar
   `Finset.isSetMatchingSaturated_iff`, `Finset.setMatchingNum_insert_le`,
   `Finset.exists_isSetMatchingSaturated_superset`,
   `Finset.exists_nontrivial_matchingSaturation_witnesses`.
+
+## References
+
+* Mingyang Guo, Hongliang Lu, *A stability result for almost perfect matchings*,
+  arXiv:2404.09720 (2024) (source licensed under CC0 1.0).
 -/
 
 public section

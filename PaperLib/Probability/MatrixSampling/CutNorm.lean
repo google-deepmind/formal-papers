@@ -485,23 +485,23 @@ private lemma cutNorm_submatrix_eq_masked (A : Matrix n n ℝ) (Q : Finset n) :
         ∑ i ∈ I'.map emb, ∑ j ∈ J'.map emb, M i j := by
       simp only [Finset.sum_map, emb, Function.Embedding.coeFn_mk, submatrix_apply, M, of_apply]
       refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-      simp [i.2, j.2]
+      simp [i.property, j.property]
     rw [heq]
     exact M.abs_sum_submatrix_le_cutNorm (I'.map emb) (J'.map emb)
   · rw [M.cutNorm_def]
     refine Finset.sup'_le Finset.univ_nonempty _ fun ⟨I₀, J₀⟩ _ ↦ ?_
-    let I' : Finset Q := Q.attach.filter fun i ↦ i.1 ∈ I₀
-    let J' : Finset Q := Q.attach.filter fun j ↦ j.1 ∈ J₀
+    let I' : Finset Q := Q.attach.filter fun i ↦ i.val ∈ I₀
+    let J' : Finset Q := Q.attach.filter fun j ↦ j.val ∈ J₀
     have heq : ∑ i ∈ I₀, ∑ j ∈ J₀, M i j =
         ∑ i ∈ I', ∑ j ∈ J', A.submatrix (fun i : Q ↦ (i : n)) (fun j : Q ↦ (j : n)) i j := by
-      have h1 (i : n) : ∑ j ∈ J₀, M i j = if i ∈ Q then ∑ j ∈ J', A i j.1 else 0 := by
+      have h1 (i : n) : ∑ j ∈ J₀, M i j = if i ∈ Q then ∑ j ∈ J', A i j.val else 0 := by
         by_cases hi : i ∈ Q
         · rw [ite_eq_left_iff.mpr fun h ↦ absurd hi h]
           simp only [M, of_apply, hi, true_and, ← Finset.sum_filter]
           exact Finset.sum_bij (fun j hj ↦ ⟨j, (Finset.mem_filter.mp hj).2⟩)
             (fun j hj ↦ by simp [J', (Finset.mem_filter.mp hj).1])
             (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-            (fun y hy ↦ ⟨y.1, Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hy).2, y.2⟩,
+            (fun y hy ↦ ⟨y.val, Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hy).2, y.property⟩,
               Subtype.ext rfl⟩)
             (fun _ _ ↦ rfl)
         · simp [M, hi]
@@ -509,7 +509,7 @@ private lemma cutNorm_submatrix_eq_masked (A : Matrix n n ℝ) (Q : Finset n) :
       exact Finset.sum_bij (fun i hi ↦ ⟨i, (Finset.mem_filter.mp hi).2⟩)
         (fun i hi ↦ by simp [I', (Finset.mem_filter.mp hi).1])
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun x hx ↦ ⟨x.1, Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hx).2, x.2⟩,
+        (fun x hx ↦ ⟨x.val, Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hx).2, x.property⟩,
           Subtype.ext rfl⟩)
         (fun _ _ ↦ rfl)
     rw [heq]

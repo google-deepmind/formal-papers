@@ -8,6 +8,7 @@ import PaperLib.Analysis.NonlinearParabolicRegularity.CollarRegularity
 import PaperLib.Analysis.NonlinearParabolicRegularity.EvansKrylov.InteriorRegularity
 import PaperLib.Analysis.NonlinearParabolicRegularity.EvansKrylov.ScalarTraceRegularity
 import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.SpatialBootstrap
+import TauCeti.Analysis.Calculus.Gradient
 
 /-!
 # Nonlinear Parabolic Regularity, Maximal Continuation, and Global IBVP Existence

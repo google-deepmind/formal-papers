@@ -73,6 +73,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Springer, 1999, doi:10.1007/b98968.
 * T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed., Springer, 2001,
   doi:10.1007/978-1-4419-8616-0.
+* Gamaliel Cerda-Morales, *Introduction to generalized Leonardo-Alwyn hybrid numbers*,
+  arXiv:2405.13074 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

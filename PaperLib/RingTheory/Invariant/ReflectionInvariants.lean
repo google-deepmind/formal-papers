@@ -9,6 +9,8 @@ public import PaperLib.RingTheory.Invariant.ChevalleyShephardTodd
 public import PaperLib.RingTheory.Invariant.MooreDeterminant
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 import Mathlib.LinearAlgebra.Dual.Basis
 import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
@@ -28,15 +30,16 @@ column substitution (`MvPolynomial.instMulSemiringActionGeneralLinearGroup`).
 This module bridges the abstract coordinate-free Chevalley–Shephard–Todd theorem on symmetric
 algebras (`TauCeti.RepresentationTheory.SymmetricAlgebra.ShephardTodd`) to concrete matrix
 subgroups $G \le \mathrm{GL}_n(K)$ and polynomial rings `MvPolynomial (Fin n) K`:
-1. The contragredient automorphism $\sigma \mapsto (\sigma^{-1})^{\mathsf{T}}$ of
-   $\mathrm{GL}_n(R)$ (`Matrix.GeneralLinearGroup.contragredientGLHom`) and the exact
-   correspondence between column substitution (`MvPolynomial.generalLinearAlgHom`) and row
-   substitution $h \mapsto h(A \cdot \mathbf{x})$ (`MvPolynomial.generalLinearRowAlgHom`,
+1. The exact correspondence between column substitution (`MvPolynomial.generalLinearAlgHom`) and row
+   substitution $h \mapsto h(A \cdot \mathbf{x})$ (`MvPolynomial.linearSubst`,
    `MvPolynomial.eval_generalLinearGroup_smul`,
-   `MvPolynomial.generalLinearRowAlgHom_eq_iff_smul_eq`).
+   `MvPolynomial.linearSubst_eq_iff_smul_eq`) via the contragredient inverse-transpose
+   automorphism $\sigma \mapsto (\sigma^{-1})^{\mathsf{T}}$
+   (`Matrix.GeneralLinearGroup.inverseTranspose`).
 2. Preservation of pseudo-reflections and pseudo-reflection groups under the contragredient
-   automorphism (`Matrix.GeneralLinearGroup.isPseudoReflection_contragredientGLHom_iff`,
-   `Matrix.GeneralLinearGroup.isPseudoReflectionGroup_map_contragredientGLHom_iff`).
+   inverse-transpose automorphism
+   (`Matrix.GeneralLinearGroup.isPseudoReflection_inverseTranspose_iff`,
+   `Matrix.GeneralLinearGroup.isPseudoReflectionGroup_map_inverseTranspose_iff`).
 3. The full **Chevalley–Shephard–Todd theorem** in characteristic zero for arbitrary finite
    subgroups $G \le \mathrm{GL}_n(K)$ (`Matrix.GeneralLinearGroup.chevalley_shephard_todd`,
    `Matrix.GeneralLinearGroup.exists_basicInvariants_of_isPseudoReflectionGroup`,
@@ -48,101 +51,30 @@ subgroups $G \le \mathrm{GL}_n(K)$ and polynomial rings `MvPolynomial (Fin n) K`
 * `MvPolynomial.eval_generalLinearGroup_smul`: evaluation identity
   $\mathrm{eval}_x(\sigma \cdot P) = \mathrm{eval}_{\sigma^{\mathsf{T}} x}(P)$ for the linear
   column-substitution action of $\mathrm{GL}_n(R)$.
-* `MvPolynomial.generalLinearRowAlgHom`, `MvPolynomial.generalLinearRowAlgHom_def`,
-  `MvPolynomial.generalLinearRowAlgHom_X`, `MvPolynomial.eval_generalLinearRowAlgHom`: linear
-  row-substitution endomorphism $h(\mathbf{x}) \mapsto h(A \cdot \mathbf{x})$.
-* `Matrix.GeneralLinearGroup.contragredientGLHom`,
-  `Matrix.GeneralLinearGroup.coe_contragredientGLHom`,
-  `Matrix.GeneralLinearGroup.coe_inv_contragredientGLHom`,
-  `Matrix.GeneralLinearGroup.contragredientGLHom_involutive`: the contragredient group
-  automorphism $\sigma \mapsto (\sigma^{-1})^{\mathsf{T}}$ on $\mathrm{GL}_n(R)$.
-* `MvPolynomial.generalLinearRowAlgHom_eq_iff_smul_eq`: equivalence between row-substitution
-  invariance under $G$ and column-substitution invariance under $G$ mapped via the contragredient
-  automorphism.
-* `Matrix.GeneralLinearGroup.isPseudoReflection_contragredientGLHom_iff`,
-  `Matrix.GeneralLinearGroup.isPseudoReflectionGroup_map_contragredientGLHom_iff`: invariance of
-  pseudo-reflections and pseudo-reflection groups under the contragredient automorphism.
+* `MvPolynomial.linearSubst_eq_smul_inverseTranspose_inv`,
+  `MvPolynomial.linearSubst_eq_iff_smul_eq`: equivalence between row-substitution
+  (`MvPolynomial.linearSubst`) invariance under $G$ and column-substitution invariance under $G$
+  mapped via `Matrix.GeneralLinearGroup.inverseTranspose`.
+* `Matrix.GeneralLinearGroup.rank_inverseTranspose_sub_one`,
+  `Matrix.GeneralLinearGroup.isPseudoReflection_inverseTranspose_iff`,
+  `Matrix.GeneralLinearGroup.isPseudoReflectionGroup_map_inverseTranspose_iff`: invariance of
+  matrix rank of $A - I_n$, pseudo-reflections, and pseudo-reflection groups under
+  `Matrix.GeneralLinearGroup.inverseTranspose`.
 * `Matrix.GeneralLinearGroup.exists_basicInvariants_of_isPseudoReflectionGroup`,
   `Matrix.GeneralLinearGroup.isPseudoReflectionGroup_of_exists_basicInvariants`,
   `Matrix.GeneralLinearGroup.chevalley_shephard_todd`,
   `Matrix.GeneralLinearGroup.chevalley_shephard_todd_row`: full characteristic-zero
   Chevalley–Shephard–Todd theorem for finite subgroups $G \le \mathrm{GL}_n(K)$.
+
+## References
+
+* Thi Xuan Vu, *Computing Polynomial Representation in Subrings of Multivariate Polynomial
+  Rings*, arXiv:2504.21708 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
 
-/-! ### 1. Contragredient Automorphism and Row-vs-Column Linear Substitution -/
-
-namespace Matrix.GeneralLinearGroup
-
-section Contragredient
-
-variable {n : ℕ} {R : Type*} [CommRing R]
-
-/-- The contragredient group homomorphism $\sigma \mapsto (\sigma^{-1})^{\mathsf{T}}$ on
-$\mathrm{GL}_n(R)$ over a commutative ring $R$. -/
-def contragredientGLHom :
-    Matrix.GeneralLinearGroup (Fin n) R →* Matrix.GeneralLinearGroup (Fin n) R where
-  toFun σ :=
-    Units.mk ((σ⁻¹ : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R)ᵀ
-      ((σ : Matrix (Fin n) (Fin n) R)ᵀ)
-      (by
-        rw [← Matrix.transpose_mul]
-        change ((σ * σ⁻¹ : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R)ᵀ = 1
-        rw [mul_inv_cancel, Units.val_one, Matrix.transpose_one])
-      (by
-        rw [← Matrix.transpose_mul]
-        change ((σ⁻¹ * σ : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R)ᵀ = 1
-        rw [inv_mul_cancel, Units.val_one, Matrix.transpose_one])
-  map_one' := by
-    apply Units.ext
-    change ((1 : Matrix (Fin n) (Fin n) R)ᵀ) = (1 : Matrix (Fin n) (Fin n) R)
-    rw [Matrix.transpose_one]
-  map_mul' σ τ := by
-    apply Units.ext
-    change (((σ * τ)⁻¹ : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R)ᵀ =
-      ((σ⁻¹ : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R)ᵀ *
-        ((τ⁻¹ : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R)ᵀ
-    have hinv : (σ * τ)⁻¹ = τ⁻¹ * σ⁻¹ := _root_.mul_inv_rev σ τ
-    rw [hinv, Matrix.GeneralLinearGroup.coe_mul, Matrix.transpose_mul]
-
-/-- Explicit matrix formula for `contragredientGLHom`. -/
-@[simp, grind =]
-theorem coe_contragredientGLHom (σ : Matrix.GeneralLinearGroup (Fin n) R) :
-    (contragredientGLHom σ : Matrix (Fin n) (Fin n) R) =
-      ((σ⁻¹ : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R)ᵀ := by rfl
-
-/-- Explicit matrix formula for the inverse of `contragredientGLHom`. -/
-theorem coe_inv_contragredientGLHom (σ : Matrix.GeneralLinearGroup (Fin n) R) :
-    (((contragredientGLHom σ)⁻¹ : Matrix.GeneralLinearGroup (Fin n) R) :
-      Matrix (Fin n) (Fin n) R) =
-      (σ : Matrix (Fin n) (Fin n) R)ᵀ := by rfl
-
-/-- The contragredient homomorphism on $\mathrm{GL}_n(R)$ is an involution. -/
-theorem contragredientGLHom_involutive :
-    Function.Involutive (contragredientGLHom (n := n) (R := R)) := by
-  intro σ
-  apply Units.ext
-  rw [coe_contragredientGLHom, coe_inv_contragredientGLHom, Matrix.transpose_transpose]
-
-/-- `contragredientGLHom` is bijective on $\mathrm{GL}_n(R)$. -/
-theorem contragredientGLHom_bijective :
-    Function.Bijective (contragredientGLHom (n := n) (R := R)) :=
-  contragredientGLHom_involutive.bijective
-
-/-- `contragredientGLHom` is injective on $\mathrm{GL}_n(R)$. -/
-theorem contragredientGLHom_injective :
-    Function.Injective (contragredientGLHom (n := n) (R := R)) :=
-  contragredientGLHom_involutive.injective
-
-/-- `contragredientGLHom` is surjective on $\mathrm{GL}_n(R)$. -/
-theorem contragredientGLHom_surjective :
-    Function.Surjective (contragredientGLHom (n := n) (R := R)) :=
-  contragredientGLHom_involutive.surjective
-
-end Contragredient
-
-end Matrix.GeneralLinearGroup
+/-! ### 1. Row-vs-Column Linear Substitution via Inverse Transpose -/
 
 namespace MvPolynomial
 
@@ -155,79 +87,46 @@ evaluating $P$ at $\sigma^{\mathsf{T}} x$. -/
 theorem eval_generalLinearGroup_smul (σ : Matrix.GeneralLinearGroup (Fin n) R)
     (P : MvPolynomial (Fin n) R) (x : Fin n → R) :
     eval x (σ • P) = eval ((σ : Matrix (Fin n) (Fin n) R).transpose.mulVec x) P := by
-  rw [generalLinearGroup_smul_def, generalLinearAlgHom_def]
-  induction P using MvPolynomial.induction_on with
-  | C a => simp
-  | add p q hp hq => rw [map_add, map_add, map_add, hp, hq]
-  | mul_X p j hp =>
-    rw [map_mul, map_mul, map_mul, hp, aeval_X, eval_X, map_sum]
-    congr 1
-    simp only [Algebra.smul_def, algebraMap_eq, map_mul, eval_C, eval_X,
-      Matrix.mulVec, dotProduct, Matrix.transpose_apply]
+  have heq : generalLinearAlgHom σ =
+      TauCeti.polynomialAction (σ : Matrix (Fin n) (Fin n) R) := by
+    apply algHom_ext
+    intro j
+    simp [TauCeti.polynomialAction_X, smul_eq_C_mul]
+  rw [generalLinearGroup_smul_def, heq, TauCeti.eval_polynomialAction]
 
-/-- The $R$-algebra endomorphism of `MvPolynomial (Fin n) R` induced by linear row substitution
-$h(\mathbf{x}) \mapsto h(A \cdot \mathbf{x})$, sending $X_i \mapsto \sum_j A_{i, j} X_j$. -/
-noncomputable def generalLinearRowAlgHom (A : Matrix.GeneralLinearGroup (Fin n) R) :
-    MvPolynomial (Fin n) R →ₐ[R] MvPolynomial (Fin n) R :=
-  aeval fun i : Fin n ↦ ∑ j : Fin n, (A : Matrix (Fin n) (Fin n) R) i j • X j
-
-/-- Definitional unfolding of `MvPolynomial.generalLinearRowAlgHom`. -/
-theorem generalLinearRowAlgHom_def (A : Matrix.GeneralLinearGroup (Fin n) R) :
-    generalLinearRowAlgHom A =
-      aeval fun i : Fin n ↦ ∑ j : Fin n, (A : Matrix (Fin n) (Fin n) R) i j • X j := by rfl
-
-/-- Evaluation of `MvPolynomial.generalLinearRowAlgHom` on a coordinate variable `X i`. -/
-@[simp, grind =]
-theorem generalLinearRowAlgHom_X (A : Matrix.GeneralLinearGroup (Fin n) R) (i : Fin n) :
-    generalLinearRowAlgHom A (X i) =
-      ∑ j : Fin n, (A : Matrix (Fin n) (Fin n) R) i j • X j := by
-  simp [generalLinearRowAlgHom]
-
-/-- Evaluating `generalLinearRowAlgHom A P` at $x \in R^n$ equals evaluating $P$ at $A x$. -/
-theorem eval_generalLinearRowAlgHom (A : Matrix.GeneralLinearGroup (Fin n) R)
-    (P : MvPolynomial (Fin n) R) (x : Fin n → R) :
-    eval x (generalLinearRowAlgHom A P) = eval ((A : Matrix (Fin n) (Fin n) R).mulVec x) P := by
-  rw [generalLinearRowAlgHom_def]
-  induction P using MvPolynomial.induction_on with
-  | C a => simp
-  | add p q hp hq => rw [map_add, map_add, map_add, hp, hq]
-  | mul_X p i hp =>
-    rw [map_mul, map_mul, map_mul, hp, aeval_X, eval_X, map_sum]
-    congr 1
-    simp only [Algebra.smul_def, algebraMap_eq, map_mul, eval_C, eval_X,
-      Matrix.mulVec, dotProduct]
-
-/-- Row substitution by $A \in \mathrm{GL}_n(R)$ coincides with column substitution by
-$(A^{-1})^{\mathsf{T}} = \mathrm{contragredientGLHom}(A^{-1})$. -/
-theorem generalLinearRowAlgHom_eq_smul_contragredient_inv
+/-- Row substitution `MvPolynomial.linearSubst` by $A \in \mathrm{GL}_n(R)$ coincides with column
+substitution by $A^{\mathsf{T}} = \mathrm{inverseTranspose}(A^{-1})$. -/
+theorem linearSubst_eq_smul_inverseTranspose_inv
     (A : Matrix.GeneralLinearGroup (Fin n) R) (P : MvPolynomial (Fin n) R) :
-    generalLinearRowAlgHom A P = Matrix.GeneralLinearGroup.contragredientGLHom A⁻¹ • P := by
-  change generalLinearRowAlgHom A P =
-    generalLinearAlgHom (Matrix.GeneralLinearGroup.contragredientGLHom A⁻¹) P
+    linearSubst (A : Matrix (Fin n) (Fin n) R) P =
+      Matrix.GeneralLinearGroup.inverseTranspose A⁻¹ • P := by
+  change linearSubst (A : Matrix (Fin n) (Fin n) R) P =
+    generalLinearAlgHom (Matrix.GeneralLinearGroup.inverseTranspose A⁻¹) P
   refine AlgHom.congr_fun ?_ P
   apply algHom_ext
   intro i
-  rw [generalLinearRowAlgHom_X, generalLinearAlgHom_X,
-    Matrix.GeneralLinearGroup.coe_contragredientGLHom, inv_inv]
-  simp [Matrix.transpose_apply]
+  rw [linearSubst_X, generalLinearAlgHom_X,
+    Matrix.GeneralLinearGroup.coe_inverseTranspose, inv_inv]
+  simp [Matrix.transpose_apply, smul_eq_C_mul]
 
-/-- A polynomial $P \in R[X_0, \dots, X_{n-1}]$ is fixed under row substitution by all $A \in G$
-if and only if $P$ belongs to the column-substitution invariant subalgebra
-`FixedPoints.subalgebra R (MvPolynomial (Fin n) R) (G.map contragredientGLHom)`. -/
-theorem generalLinearRowAlgHom_eq_iff_smul_eq
+/-- A polynomial $P \in R[X_0, \dots, X_{n-1}]$ is fixed under row substitution
+`MvPolynomial.linearSubst` by all $A \in G$ if and only if $P$ belongs to the column-substitution
+invariant subalgebra
+`FixedPoints.subalgebra R (MvPolynomial (Fin n) R) (G.map inverseTranspose.toMonoidHom)`. -/
+theorem linearSubst_eq_iff_smul_eq
     (G : Subgroup (Matrix.GeneralLinearGroup (Fin n) R)) (P : MvPolynomial (Fin n) R) :
-    (∀ A ∈ G, generalLinearRowAlgHom A P = P) ↔
+    (∀ A ∈ G, linearSubst (A : Matrix (Fin n) (Fin n) R) P = P) ↔
       P ∈ FixedPoints.subalgebra R (MvPolynomial (Fin n) R)
-        (G.map Matrix.GeneralLinearGroup.contragredientGLHom) := by
+        (G.map Matrix.GeneralLinearGroup.inverseTranspose.toMonoidHom) := by
   rw [FixedPoints.mem_subalgebra]
   refine ⟨fun h ⟨B, hB⟩ ↦ ?_, fun h A hA ↦ ?_⟩
   · rcases hB with ⟨A, hA, rfl⟩
-    change Matrix.GeneralLinearGroup.contragredientGLHom A • P = P
+    change Matrix.GeneralLinearGroup.inverseTranspose A • P = P
     have hinv : A⁻¹ ∈ G := G.inv_mem hA
     have hrow := h A⁻¹ hinv
-    rwa [generalLinearRowAlgHom_eq_smul_contragredient_inv, inv_inv] at hrow
-  · rw [generalLinearRowAlgHom_eq_smul_contragredient_inv]
-    exact h ⟨Matrix.GeneralLinearGroup.contragredientGLHom A⁻¹,
+    rwa [linearSubst_eq_smul_inverseTranspose_inv, inv_inv] at hrow
+  · rw [linearSubst_eq_smul_inverseTranspose_inv]
+    exact h ⟨Matrix.GeneralLinearGroup.inverseTranspose A⁻¹,
       ⟨A⁻¹, G.inv_mem hA, rfl⟩⟩
 
 end RowAndColumnAction
@@ -244,13 +143,13 @@ variable {n : ℕ} {K : Type*} [Field K]
 
 /-- For any $A \in \mathrm{GL}_n(K)$, $\mathrm{rk}((A^{-1})^{\mathsf{T}} - I_n) =
 \mathrm{rk}(A - I_n)$. -/
-theorem rank_contragredientGLHom_sub_one (A : Matrix.GeneralLinearGroup (Fin n) K) :
-    ((contragredientGLHom A : Matrix (Fin n) (Fin n) K) - 1).rank =
+theorem rank_inverseTranspose_sub_one (A : Matrix.GeneralLinearGroup (Fin n) K) :
+    ((inverseTranspose A : Matrix (Fin n) (Fin n) K) - 1).rank =
       ((A : Matrix (Fin n) (Fin n) K) - 1).rank := by
   have htr :
-      (contragredientGLHom A : Matrix (Fin n) (Fin n) K) - 1 =
+      (inverseTranspose A : Matrix (Fin n) (Fin n) K) - 1 =
         (((A⁻¹ : Matrix.GeneralLinearGroup (Fin n) K) : Matrix (Fin n) (Fin n) K) - 1)ᵀ := by
-    rw [coe_contragredientGLHom, Matrix.transpose_sub, Matrix.transpose_one]
+    rw [coe_inverseTranspose, Matrix.transpose_sub, Matrix.transpose_one]
   rw [htr, Matrix.rank_transpose]
   have hfact :
       ((A⁻¹ : Matrix.GeneralLinearGroup (Fin n) K) : Matrix (Fin n) (Fin n) K) - 1 =
@@ -270,30 +169,30 @@ theorem rank_contragredientGLHom_sub_one (A : Matrix.GeneralLinearGroup (Fin n) 
 
 /-- An element $A \in \mathrm{GL}_n(K)$ is a pseudo-reflection if and only if its contragredient
 image $(A^{-1})^{\mathsf{T}}$ is a pseudo-reflection. -/
-theorem isPseudoReflection_contragredientGLHom_iff (A : Matrix.GeneralLinearGroup (Fin n) K) :
-    IsPseudoReflection (contragredientGLHom A) ↔ IsPseudoReflection A := by
-  rw [isPseudoReflection_iff, isPseudoReflection_iff, rank_contragredientGLHom_sub_one]
+theorem isPseudoReflection_inverseTranspose_iff (A : Matrix.GeneralLinearGroup (Fin n) K) :
+    IsPseudoReflection (inverseTranspose A) ↔ IsPseudoReflection A := by
+  rw [isPseudoReflection_iff, isPseudoReflection_iff, rank_inverseTranspose_sub_one]
 
 /-- A subgroup $G \le \mathrm{GL}_n(K)$ is a pseudo-reflection group if and only if its
-contragredient image `G.map contragredientGLHom` is a pseudo-reflection group. -/
-theorem isPseudoReflectionGroup_map_contragredientGLHom_iff
+contragredient image `G.map inverseTranspose.toMonoidHom` is a pseudo-reflection group. -/
+theorem isPseudoReflectionGroup_map_inverseTranspose_iff
     (G : Subgroup (Matrix.GeneralLinearGroup (Fin n) K)) :
-    IsPseudoReflectionGroup (G.map contragredientGLHom) ↔ IsPseudoReflectionGroup G := by
+    IsPseudoReflectionGroup (G.map inverseTranspose.toMonoidHom) ↔ IsPseudoReflectionGroup G := by
   have hset :
       {B : Matrix.GeneralLinearGroup (Fin n) K |
-          B ∈ G.map contragredientGLHom ∧ IsPseudoReflection B} =
-        contragredientGLHom '' {A : Matrix.GeneralLinearGroup (Fin n) K |
+          B ∈ G.map inverseTranspose.toMonoidHom ∧ IsPseudoReflection B} =
+        inverseTranspose.toMonoidHom '' {A : Matrix.GeneralLinearGroup (Fin n) K |
           A ∈ G ∧ IsPseudoReflection A} := by
     ext B
     constructor
     · rintro ⟨⟨A, hA, rfl⟩, hpr⟩
-      exact ⟨A, ⟨hA, (isPseudoReflection_contragredientGLHom_iff A).mp hpr⟩, rfl⟩
+      exact ⟨A, ⟨hA, (isPseudoReflection_inverseTranspose_iff A).mp hpr⟩, rfl⟩
     · rintro ⟨A, ⟨hA, hpr⟩, rfl⟩
-      exact ⟨⟨A, hA, rfl⟩, (isPseudoReflection_contragredientGLHom_iff A).mpr hpr⟩
+      exact ⟨⟨A, hA, rfl⟩, (isPseudoReflection_inverseTranspose_iff A).mpr hpr⟩
   rw [isPseudoReflectionGroup_iff, isPseudoReflectionGroup_iff, hset,
     ← MonoidHom.map_closure]
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
-  exact Subgroup.map_injective contragredientGLHom_injective h
+  exact Subgroup.map_injective inverseTranspose.injective h
 
 end PseudoReflectionContragredient
 
@@ -310,43 +209,43 @@ e_k^*$, matching `MvPolynomial.instMulSemiringActionGeneralLinearGroup`. -/
 private noncomputable def contragredientRep
     (G : Subgroup (Matrix.GeneralLinearGroup (Fin n) K)) :
     Representation K G (Fin n → K) where
-  toFun g := Matrix.toLin' (contragredientGLHom g.1 : Matrix (Fin n) (Fin n) K)
+  toFun g := Matrix.mulVecLin (inverseTranspose g.val : Matrix (Fin n) (Fin n) K)
   map_one' := by
-    change Matrix.toLin' (contragredientGLHom (1 : Matrix.GeneralLinearGroup (Fin n) K) :
+    change Matrix.mulVecLin (inverseTranspose (1 : Matrix.GeneralLinearGroup (Fin n) K) :
       Matrix (Fin n) (Fin n) K) = 1
-    rw [map_one, Units.val_one, Matrix.toLin'_one]
+    rw [map_one, Units.val_one, Matrix.mulVecLin_one]
     rfl
   map_mul' g₁ g₂ := by
-    change Matrix.toLin' (contragredientGLHom (g₁.1 * g₂.1) : Matrix (Fin n) (Fin n) K) =
-      Matrix.toLin' (contragredientGLHom g₁.1 : Matrix (Fin n) (Fin n) K) ∘ₗ
-        Matrix.toLin' (contragredientGLHom g₂.1 : Matrix (Fin n) (Fin n) K)
-    rw [map_mul, Matrix.GeneralLinearGroup.coe_mul, Matrix.toLin'_mul]
+    change Matrix.mulVecLin (inverseTranspose (g₁.val * g₂.val) : Matrix (Fin n) (Fin n) K) =
+      Matrix.mulVecLin (inverseTranspose g₁.val : Matrix (Fin n) (Fin n) K) ∘ₗ
+        Matrix.mulVecLin (inverseTranspose g₂.val : Matrix (Fin n) (Fin n) K)
+    rw [map_mul, Matrix.GeneralLinearGroup.coe_mul, Matrix.mulVecLin_mul]
 
 private theorem contragredientRep_injective
     (G : Subgroup (Matrix.GeneralLinearGroup (Fin n) K)) :
     Function.Injective (contragredientRep G) := by
   intro g₁ g₂ h
   have hmat :
-      (contragredientGLHom g₁.1 : Matrix (Fin n) (Fin n) K) =
-        (contragredientGLHom g₂.1 : Matrix (Fin n) (Fin n) K) :=
-    Matrix.toLin'.injective h
-  exact Subtype.ext (contragredientGLHom_injective (Units.ext hmat))
+      (inverseTranspose g₁.val : Matrix (Fin n) (Fin n) K) =
+        (inverseTranspose g₂.val : Matrix (Fin n) (Fin n) K) :=
+    Matrix.mulVecLin_injective h
+  exact Subtype.ext (inverseTranspose.injective (Units.ext hmat))
 
 private theorem finrank_quotient_fixedSubmodule_contragredientRep
     (G : Subgroup (Matrix.GeneralLinearGroup (Fin n) K)) (g : G) :
     Module.finrank K ((Fin n → K) ⧸ (contragredientRep G g).fixedSubmodule) =
-      ((g.1 : Matrix (Fin n) (Fin n) K) - 1).rank := by
+      ((g.val : Matrix (Fin n) (Fin n) K) - 1).rank := by
   let f : (Fin n → K) →ₗ[K] (Fin n → K) := contragredientRep G g - LinearMap.id
   have hker : (contragredientRep G g).fixedSubmodule = LinearMap.ker f := by
     ext v
     simp [f, LinearMap.mem_fixedSubmodule_iff, sub_eq_zero]
   rw [hker, LinearEquiv.finrank_eq (f.quotKerEquivRange)]
   have hf_eq :
-      f = Matrix.mulVecLin ((contragredientGLHom g.1 : Matrix (Fin n) (Fin n) K) - 1) := by
+      f = Matrix.mulVecLin ((inverseTranspose g.val : Matrix (Fin n) (Fin n) K) - 1) := by
     ext v i
-    simp [f, contragredientRep, Matrix.toLin'_apply]
-  rw [hf_eq]
-  exact rank_contragredientGLHom_sub_one g.1
+    simp [f, contragredientRep]
+  rw [hf_eq, Matrix.finrank_range_mulVecLin]
+  exact rank_inverseTranspose_sub_one g.val
 
 private theorem pseudoreflectionSubgroup_contragredientRep_eq_top_iff
     (G : Subgroup (Matrix.GeneralLinearGroup (Fin n) K)) :
@@ -354,21 +253,21 @@ private theorem pseudoreflectionSubgroup_contragredientRep_eq_top_iff
   rw [Representation.pseudoreflectionSubgroup_def, isPseudoReflectionGroup_iff]
   have hset :
       {g : G | Module.finrank K ((Fin n → K) ⧸ (contragredientRep G g).fixedSubmodule) = 1} =
-        {g : G | IsPseudoReflection g.1} := by
+        {g : G | IsPseudoReflection g.val} := by
     ext g
     simp [finrank_quotient_fixedSubmodule_contragredientRep, isPseudoReflection_iff]
   rw [hset]
   have himg :
-      G.subtype '' {g : G | IsPseudoReflection g.1} =
+      G.subtype '' {g : G | IsPseudoReflection g.val} =
         {A : Matrix.GeneralLinearGroup (Fin n) K | A ∈ G ∧ IsPseudoReflection A} := by
     ext A
     constructor
     · rintro ⟨g, hg, rfl⟩
-      exact ⟨g.2, hg⟩
+      exact ⟨g.property, hg⟩
     · rintro ⟨hA, hpr⟩
       exact ⟨⟨A, hA⟩, hpr, rfl⟩
   have hmap :
-      (Subgroup.closure {g : G | IsPseudoReflection g.1}).map G.subtype =
+      (Subgroup.closure {g : G | IsPseudoReflection g.val}).map G.subtype =
         Subgroup.closure
           {A : Matrix.GeneralLinearGroup (Fin n) K | A ∈ G ∧ IsPseudoReflection A} := by
     rw [MonoidHom.map_closure, himg]
@@ -384,7 +283,7 @@ private theorem pseudoreflectionSubgroup_contragredientRep_eq_top_iff
 private theorem contragredientRep_dual_dualBasis
     (G : Subgroup (Matrix.GeneralLinearGroup (Fin n) K)) (g : G) (j : Fin n) :
     (contragredientRep G).dual g ((Pi.basisFun K (Fin n)).dualBasis j) =
-      ∑ k : Fin n, (g.1 : Matrix (Fin n) (Fin n) K) k j •
+      ∑ k : Fin n, (g.val : Matrix (Fin n) (Fin n) K) k j •
         (Pi.basisFun K (Fin n)).dualBasis k := by
   refine LinearMap.ext fun v ↦ ?_
   simp only [Representation.dual_apply, Module.Dual.transpose_apply, LinearMap.comp_apply,
@@ -394,14 +293,14 @@ private theorem contragredientRep_dual_dualBasis
     intro i w
     rw [Module.Basis.dualBasis_apply, Pi.basisFun_repr]
   simp_rw [hcoord]
-  change (Matrix.toLin' (contragredientGLHom (g⁻¹).1 : Matrix (Fin n) (Fin n) K) v) j =
-    ∑ k : Fin n, (g.1 : Matrix (Fin n) (Fin n) K) k j * v k
+  change (Matrix.mulVecLin (inverseTranspose (g⁻¹).val : Matrix (Fin n) (Fin n) K) v) j =
+    ∑ k : Fin n, (g.val : Matrix (Fin n) (Fin n) K) k j * v k
   have hmat :
-      (contragredientGLHom (g⁻¹).1 : Matrix (Fin n) (Fin n) K) =
-        (g.1 : Matrix (Fin n) (Fin n) K)ᵀ := by
-    change (contragredientGLHom g.1⁻¹ : Matrix (Fin n) (Fin n) K) = _
-    rw [coe_contragredientGLHom, inv_inv]
-  rw [hmat, Matrix.toLin'_apply, Matrix.mulVec, dotProduct]
+      (inverseTranspose (g⁻¹).val : Matrix (Fin n) (Fin n) K) =
+        (g.val : Matrix (Fin n) (Fin n) K)ᵀ := by
+    change (inverseTranspose g.val⁻¹ : Matrix (Fin n) (Fin n) K) = _
+    rw [coe_inverseTranspose, inv_inv]
+  rw [hmat, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Matrix.transpose_apply]
 
@@ -410,19 +309,19 @@ private theorem equivMvPolynomial_symmetricAlgebra_contragredientRep_dual
     (p : SymmetricAlgebra K (Module.Dual K (Fin n → K))) :
     SymmetricAlgebra.equivMvPolynomial (Pi.basisFun K (Fin n)).dualBasis
         ((contragredientRep G).dual.symmetricAlgebra g p) =
-      g.1 • SymmetricAlgebra.equivMvPolynomial (Pi.basisFun K (Fin n)).dualBasis p := by
+      g.val • SymmetricAlgebra.equivMvPolynomial (Pi.basisFun K (Fin n)).dualBasis p := by
   rw [Representation.symmetricAlgebra_apply, MvPolynomial.generalLinearGroup_smul_def]
   let b := (Pi.basisFun K (Fin n)).dualBasis
   let e := SymmetricAlgebra.equivMvPolynomial b
   change (e.toAlgHom.comp (SymmetricAlgebra.map K ((contragredientRep G).dual g))) p =
-    ((MvPolynomial.generalLinearAlgHom g.1).comp e.toAlgHom) p
+    ((MvPolynomial.generalLinearAlgHom g.val).comp e.toAlgHom) p
   refine AlgHom.congr_fun ?_ p
   apply SymmetricAlgebra.algHom_ext
   apply b.ext
   intro j
   change e (SymmetricAlgebra.map K ((contragredientRep G).dual g)
       (SymmetricAlgebra.ι K _ (b j))) =
-    MvPolynomial.generalLinearAlgHom g.1 (e (SymmetricAlgebra.ι K _ (b j)))
+    MvPolynomial.generalLinearAlgHom g.val (e (SymmetricAlgebra.ι K _ (b j)))
   rw [← Representation.symmetricAlgebra_apply, Representation.symmetricAlgebra_ι,
     contragredientRep_dual_dualBasis]
   simp only [e, b, map_sum, map_smul, SymmetricAlgebra.equivMvPolynomial_ι,
@@ -435,24 +334,24 @@ private noncomputable def symmetricAlgebraInvariantsEquivFixedPoints
     (contragredientRep G).dual.symmetricAlgebraInvariants ≃ₐ[K]
       FixedPoints.subalgebra K (MvPolynomial (Fin n) K) G :=
   let e := SymmetricAlgebra.equivMvPolynomial (Pi.basisFun K (Fin n)).dualBasis
-  { toFun := fun p ↦ ⟨e p.1, by
+  { toFun := fun p ↦ ⟨e p.val, by
       rw [FixedPoints.mem_subalgebra]
       intro g
-      change g.1 • e p.1 = e p.1
-      rw [← equivMvPolynomial_symmetricAlgebra_contragredientRep_dual G g p.1]
-      exact congrArg e ((Representation.mem_symmetricAlgebraInvariants _ p.1).mp p.2 g)⟩
-    invFun := fun q ↦ ⟨e.symm q.1, by
+      change g.val • e p.val = e p.val
+      rw [← equivMvPolynomial_symmetricAlgebra_contragredientRep_dual G g p.val]
+      exact congrArg e ((Representation.mem_symmetricAlgebraInvariants _ p.val).mp p.property g)⟩
+    invFun := fun q ↦ ⟨e.symm q.val, by
       rw [Representation.mem_symmetricAlgebraInvariants]
       intro g
       apply e.injective
-      rw [equivMvPolynomial_symmetricAlgebra_contragredientRep_dual G g (e.symm q.1),
+      rw [equivMvPolynomial_symmetricAlgebra_contragredientRep_dual G g (e.symm q.val),
         AlgEquiv.apply_symm_apply]
-      exact FixedPoints.mem_subalgebra.mp q.2 g⟩
-    left_inv := fun p ↦ Subtype.ext (e.symm_apply_apply p.1)
-    right_inv := fun q ↦ Subtype.ext (e.apply_symm_apply q.1)
-    map_mul' := fun p₁ p₂ ↦ Subtype.ext (map_mul e p₁.1 p₂.1)
-    map_add' := fun p₁ p₂ ↦ Subtype.ext (map_add e p₁.1 p₂.1)
-    commutes' := fun c ↦ Subtype.ext (e.commutes c) }
+      exact FixedPoints.mem_subalgebra.mp q.property g⟩
+    left_inv := fun p ↦ Subtype.ext (e.symm_apply_apply p.val)
+    right_inv := fun q ↦ Subtype.ext (e.apply_symm_apply q.val)
+    map_mul' := fun p₁ p₂ ↦ Subtype.ext (map_mul e p₁.val p₂.val)
+    map_add' := fun p₁ p₂ ↦ Subtype.ext (map_add e p₁.val p₂.val)
+    map_smul' := fun c p ↦ Subtype.ext (map_smul e c p.val) }
 
 end Bridge
 
@@ -480,14 +379,14 @@ theorem exists_basicInvariants_of_isPseudoReflectionGroup
   have hfin : Module.finrank K (Fin n → K) = n := Module.finrank_fin_fun K
   open Representation in
   have hiff :=
-    pseudoreflectionSubgroup_eq_top_iff_exists_bijective_aeval_symmetricAlgebraInvariants_dual
+    pseudoreflectionSubgroup_eq_top_iff_exists_homogeneous_bijective_aeval
       (contragredientRep G) (contragredientRep_injective G)
   obtain ⟨f, hf_hom, hf_bij⟩ := hiff.mp htop
   let eInv := symmetricAlgebraInvariantsEquivFixedPoints G
   let castFin : Fin n ≃ Fin (Module.finrank K (Fin n → K)) := finCongr hfin.symm
   let gSub : Fin n → FixedPoints.subalgebra K (MvPolynomial (Fin n) K) G :=
     fun i ↦ eInv (f (castFin i))
-  let g : Fin n → MvPolynomial (Fin n) K := fun i ↦ (gSub i).1
+  let g : Fin n → MvPolynomial (Fin n) K := fun i ↦ (gSub i).val
   have haeval_sub_eq :
       MvPolynomial.aeval gSub =
         eInv.toAlgHom.comp ((MvPolynomial.aeval f).comp (MvPolynomial.rename castFin)) := by
@@ -511,7 +410,7 @@ theorem exists_basicInvariants_of_isPseudoReflectionGroup
   · obtain ⟨d, hd_pos, hfd⟩ := hf_hom (castFin i)
     have hgi_hom_d : (g i).IsHomogeneous d :=
       (SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff K (Module.Dual K (Fin n → K))
-        (Pi.basisFun K (Fin n)).dualBasis d (f (castFin i)).1).mpr hfd
+        (Pi.basisFun K (Fin n)).dualBasis d (f (castFin i)).val).mpr hfd
     have hgi_ne : g i ≠ 0 := by
       intro h0
       have hinj := algebraicIndependent_iff_injective_aeval.mp hg_ind
@@ -533,7 +432,7 @@ theorem exists_basicInvariants_of_isPseudoReflectionGroup
     · intro hq
       have hle : Algebra.adjoin K (Set.range g) ≤
           FixedPoints.subalgebra K (MvPolynomial (Fin n) K) G :=
-        Algebra.adjoin_le (by rintro _ ⟨i, rfl⟩; exact (gSub i).2)
+        Algebra.adjoin_le (by rintro _ ⟨i, rfl⟩; exact (gSub i).property)
       exact hle hq
 
 /-- **Chevalley–Shephard–Todd theorem (converse direction)**: if the invariant subalgebra
@@ -548,7 +447,7 @@ theorem isPseudoReflectionGroup_of_exists_basicInvariants
       FixedPoints.subalgebra K (MvPolynomial (Fin n) K) G =
         Algebra.adjoin K (Set.range g)) :
     IsPseudoReflectionGroup G := by
-  obtain ⟨g, hg_ind, hg_hom, hG_eq⟩ := h
+  obtain ⟨g, hg_ind, -, hG_eq⟩ := h
   let eInv := symmetricAlgebraInvariantsEquivFixedPoints G
   have hg_mem : ∀ i : Fin n, g i ∈ FixedPoints.subalgebra K (MvPolynomial (Fin n) K) G := by
     intro i
@@ -558,18 +457,6 @@ theorem isPseudoReflectionGroup_of_exists_basicInvariants
     fun i ↦ ⟨g i, hg_mem i⟩
   let f : Fin n → (contragredientRep G).dual.symmetricAlgebraInvariants :=
     fun i ↦ eInv.symm (gSub i)
-  have hf_hom : ∀ i : Fin n,
-      (f i : SymmetricAlgebra K (Module.Dual K (Fin n → K))) ∈
-        TauCeti.SymmetricAlgebra.homogeneousSubmodule K
-          (Module.Dual K (Fin n → K)) (g i).totalDegree := by
-    intro i
-    rw [← SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff K (Module.Dual K (Fin n → K))
-      (Pi.basisFun K (Fin n)).dualBasis (g i).totalDegree]
-    have hcoe :
-        SymmetricAlgebra.equivMvPolynomial (Pi.basisFun K (Fin n)).dualBasis (f i).1 = g i :=
-      congrArg Subtype.val (eInv.apply_symm_apply (gSub i))
-    rw [hcoe]
-    exact hg_hom i
   have haeval_f :
       MvPolynomial.aeval (R := K) f =
         eInv.symm.toAlgHom.comp (MvPolynomial.aeval (R := K) gSub) := by
@@ -593,7 +480,7 @@ theorem isPseudoReflectionGroup_of_exists_basicInvariants
     rw [hG_eq, ← MvPolynomial.aeval_range (R := K) g] at hq
     obtain ⟨p, hp⟩ := hq
     refine ⟨p, Subtype.ext ?_⟩
-    change ((MvPolynomial.aeval (R := K) gSub) p).1 = q
+    change ((MvPolynomial.aeval (R := K) gSub) p).val = q
     rw [← hp]
     exact (AlgHom.congr_fun haeval_g p).symm
   have hf_bij : Function.Bijective (MvPolynomial.aeval (R := K) f) := by
@@ -601,8 +488,8 @@ theorem isPseudoReflectionGroup_of_exists_basicInvariants
     exact eInv.symm.bijective.comp ⟨hgSub_inj, hgSub_surj⟩
   open Representation in
   have htop : (contragredientRep G).pseudoreflectionSubgroup = ⊤ :=
-    pseudoreflectionSubgroup_eq_top_of_bijective_aeval_symmetricAlgebraInvariants_dual
-      (contragredientRep G) (contragredientRep_injective G) hf_hom hf_bij
+    pseudoreflectionSubgroup_eq_top_of_bijective_aeval
+      (contragredientRep G) (contragredientRep_injective G) hf_bij
   exact (pseudoreflectionSubgroup_contragredientRep_eq_top_iff G).mp htop
 
 /-- **Chevalley–Shephard–Todd theorem in characteristic zero**: for any finite subgroup
@@ -632,22 +519,23 @@ theorem chevalley_shephard_todd_row
       AlgebraicIndependent K g ∧
       (∀ i : Fin n, (g i).IsHomogeneous (g i).totalDegree) ∧
       ∀ h : MvPolynomial (Fin n) K,
-        (∀ A ∈ G, MvPolynomial.generalLinearRowAlgHom A h = h) ↔
+        (∀ A ∈ G, MvPolynomial.linearSubst (A : Matrix (Fin n) (Fin n) K) h = h) ↔
           h ∈ Algebra.adjoin K (Set.range g)) ↔
       IsPseudoReflectionGroup G := by
-  have : Finite (G.map contragredientGLHom) :=
+  have : Finite (G.map inverseTranspose.toMonoidHom) :=
     Finite.of_surjective
-      (fun g : G ↦ (⟨contragredientGLHom g.1, ⟨g.1, g.2, rfl⟩⟩ : G.map contragredientGLHom))
+      (fun g : G ↦ (⟨inverseTranspose g.val, ⟨g.val, g.property, rfl⟩⟩ : G.map
+          inverseTranspose.toMonoidHom))
       (by rintro ⟨_, ⟨a, ha, rfl⟩⟩; exact ⟨⟨a, ha⟩, rfl⟩)
-  rw [← isPseudoReflectionGroup_map_contragredientGLHom_iff G,
-    ← chevalley_shephard_todd (G.map contragredientGLHom)]
+  rw [← isPseudoReflectionGroup_map_inverseTranspose_iff G,
+    ← chevalley_shephard_todd (G.map inverseTranspose.toMonoidHom)]
   refine ⟨fun ⟨g, hg_ind, hg_hom, hmem⟩ ↦ ⟨g, hg_ind, hg_hom, ?_⟩,
     fun ⟨g, hg_ind, hg_hom, heq⟩ ↦ ⟨g, hg_ind, hg_hom, ?_⟩⟩
   · ext h
-    rw [← MvPolynomial.generalLinearRowAlgHom_eq_iff_smul_eq G h]
+    rw [← MvPolynomial.linearSubst_eq_iff_smul_eq G h]
     exact hmem h
   · intro h
-    rw [MvPolynomial.generalLinearRowAlgHom_eq_iff_smul_eq G h, heq]
+    rw [MvPolynomial.linearSubst_eq_iff_smul_eq G h, heq]
 
 end ChevalleyShephardToddGeneral
 

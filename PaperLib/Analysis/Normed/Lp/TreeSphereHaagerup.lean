@@ -44,6 +44,12 @@ This module proves the discrete Haagerup `ℓ^p` inequality (`1 ≤ p ≤ ∞`) 
   `SimpleGraph.IsTree.norm_sphereSumCLM_haagerup_le`.
 - `SimpleGraph.norm_sphereSumCLM_hasse_int_le`,
   `SimpleGraph.norm_sphereSumCLM_homogeneousTree_two_le`.
+
+## References
+
+* Enrico Casadio Tarabusi, Massimo A. Picardello, *Spherical functions and spectrum of the
+  Laplacian on semi-homogeneous trees*, arXiv:2208.00910 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -346,10 +352,11 @@ theorem norm_sphereSumCLM_two_le (o : V) (n : ℕ) {d M : ℕ} (hd1 : 1 ≤ d)
         _ = ‖T f‖ * ((n + 1 : ℝ) * (d + 1 : ℝ) * (d : ℝ) ^ ((n : ℝ) / 2) * ‖f‖) := by ring
   intro g
   have hinner_tsum : inner ℂ g (T f) = ∑' x : V, T f x * starRingEnd ℂ (g x) := by
-    rw [← SimpleGraph.treePairing_eq_inner, SimpleGraph.treePairing_def]
+    rw [lp.inner_eq_tsum]
+    rfl
   have hsum_pair : Summable fun x : V ↦ ‖T f x * starRingEnd ℂ (g x)‖ := by
     simpa only [norm_mul, starRingEnd_apply, norm_star] using
-      SimpleGraph.summable_norm_mul_of_holderConjugate (lp.memℓp (T f)) (lp.memℓp g)
+      lp.summable_mul (by norm_num [Real.holderConjugate_iff]) (T f) g
   have hshell_sq : ∀ (m : ℕ) (u : lp (fun _ : V ↦ ℂ) 2),
       Summable (fun c : V ↦ ∑ x ∈ hG.descendantFinset o c m, ‖u x‖ ^ 2) ∧
         (∑' c : V, ∑ x ∈ hG.descendantFinset o c m, ‖u x‖ ^ 2) ≤ ‖u‖ ^ 2 := by

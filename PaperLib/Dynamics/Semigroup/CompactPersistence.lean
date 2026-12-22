@@ -33,6 +33,11 @@ under compactness hypotheses, together with positive and sharpness witnesses on 
 - `Dynamics.Semigroup.not_isUniformlyPersistentOn_expContractionFlow_zero_unit`: negative
   sharpness witness for `PaperLib.Dynamics.Semigroup.expContractionFlow` at $\gamma = 0$ on
   $[0, 1]$.
+
+## References
+
+* Dawit Denu, Sedar Ngoma, Rachidi B. Salako, *Analysis of a time-delayed HIV/AIDS epidemic
+  model with education campaigns*, arXiv:2101.05925 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -73,6 +73,11 @@ distinguished point `a : α`, while `CofiniteTopology (OnePoint ℕ)` and
   `PaperLib.TopologicalSpace.not_isMaximalCompact_cofiniteTopology_onePoint_nat`: Alexandroff
   compact Hausdorff topologies and infinite positive/negative sharpness witnesses on
   `Set.Icc (0 : ℝ) 1`, `ℕ`, and `OnePoint ℕ`.
+
+## References
+
+* Samer Al Ghour, Zanyar A. Ameen, *Soft Maximal Topologies*, arXiv:2208.07691 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -404,8 +409,9 @@ theorem compactSpace_alexandroffTopology {α : Type*} (a : α) :
     rcases (isOpen_alexandroffTopology_iff a (U i₀)).mp (hUo i₀) with hnot | hfin
     · exact False.elim (hnot hi₀)
     · exact hfin
-  choose g hg using fun (x : ↑(U i₀)ᶜ) ↦ Set.mem_iUnion.mp (hcov (Set.mem_univ x.1))
-  refine ⟨insert i₀ (hfin.toFinset.attach.image (fun x ↦ g ⟨x.1, hfin.mem_toFinset.mp x.2⟩)), ?_⟩
+  choose g hg using fun (x : ↑(U i₀)ᶜ) ↦ Set.mem_iUnion.mp (hcov (Set.mem_univ x.val))
+  refine ⟨insert i₀ (hfin.toFinset.attach.image
+    (fun x ↦ g ⟨x.val, hfin.mem_toFinset.mp x.property⟩)), ?_⟩
   intro x _
   by_cases hx : x ∈ U i₀
   · exact Set.mem_iUnion.mpr ⟨i₀, Set.mem_iUnion.mpr ⟨Finset.mem_insert_self _ _, hx⟩⟩

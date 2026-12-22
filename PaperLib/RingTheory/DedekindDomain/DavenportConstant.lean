@@ -243,7 +243,7 @@ theorem IsZeroSumSeq.splitsIntoTwoZeroSumSubseqs_iff_exists_ne_univ {n : ℕ} {a
     have hdisj : Disjoint I I₂ := disjoint_sdiff_self_right
     have hunion : I ∪ I₂ = Finset.univ := Finset.union_sdiff_of_subset (Finset.subset_univ I)
     have hne₂ : I₂.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty, ne_eq, Finset.sdiff_eq_empty_iff_subset]
+      rw [← Finset.ne_empty_iff_nonempty, ne_eq, Finset.sdiff_eq_empty_iff_subset]
       exact fun hsub ↦ hne_univ (Finset.eq_univ_of_forall fun i ↦ hsub (Finset.mem_univ i))
     have hsum₂ : ∑ i ∈ I₂, a i = 0 := by
       have htot : ∑ i ∈ I, a i + ∑ i ∈ I₂, a i = ∑ i, a i := by
@@ -313,35 +313,35 @@ theorem isMinimalZeroSumSeq_of_sum_eq_zero_of_ne_zero_fin_three {a : Fin 3 → G
 
 private lemma exists_zero_sum_interval_of_prefix_eq {ℓ m : ℕ} {a : Fin ℓ → G}
     {j k : Fin (m + 1)} (hjk : j < k) (hm : m < ℓ)
-    (hp : ∑ i ∈ Finset.univ.filter (fun i : Fin ℓ ↦ i.1 < j.1), a i =
-      ∑ i ∈ Finset.univ.filter (fun i : Fin ℓ ↦ i.1 < k.1), a i) :
+    (hp : ∑ i ∈ Finset.univ.filter (fun i : Fin ℓ ↦ i.val < j.val), a i =
+      ∑ i ∈ Finset.univ.filter (fun i : Fin ℓ ↦ i.val < k.val), a i) :
     ∃ I : Finset (Fin ℓ), I.Nonempty ∧ I ≠ Finset.univ ∧ ∑ i ∈ I, a i = 0 := by
-  let J : Finset (Fin ℓ) := Finset.univ.filter (fun i : Fin ℓ ↦ i.1 < j.1)
-  let I : Finset (Fin ℓ) := Finset.univ.filter (fun i : Fin ℓ ↦ j.1 ≤ i.1 ∧ i.1 < k.1)
+  let J : Finset (Fin ℓ) := Finset.univ.filter (fun i : Fin ℓ ↦ i.val < j.val)
+  let I : Finset (Fin ℓ) := Finset.univ.filter (fun i : Fin ℓ ↦ j.val ≤ i.val ∧ i.val < k.val)
   have hdisj : Disjoint J I := by
     rw [Finset.disjoint_left]
     intro i hiJ hiI
     simp only [J, I, Finset.mem_filter, Finset.mem_univ, true_and] at hiJ hiI
     omega
-  have hunion : J ∪ I = Finset.univ.filter (fun i : Fin ℓ ↦ i.1 < k.1) := by
+  have hunion : J ∪ I = Finset.univ.filter (fun i : Fin ℓ ↦ i.val < k.val) := by
     ext i
     simp only [J, I, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-    have : j.1 < k.1 := hjk
+    have : j.val < k.val := hjk
     omega
   have hsum : ∑ i ∈ I, a i = 0 := by
     have htot : ∑ i ∈ J, a i + ∑ i ∈ I, a i =
-        ∑ i ∈ Finset.univ.filter (fun i : Fin ℓ ↦ i.1 < k.1), a i := by
+        ∑ i ∈ Finset.univ.filter (fun i : Fin ℓ ↦ i.val < k.val), a i := by
       rw [← Finset.sum_union hdisj, hunion]
-    have hJeq : ∑ i ∈ J, a i = ∑ i ∈ Finset.univ.filter (fun i : Fin ℓ ↦ i.1 < k.1), a i := hp
+    have hJeq : ∑ i ∈ J, a i = ∑ i ∈ Finset.univ.filter (fun i : Fin ℓ ↦ i.val < k.val), a i := hp
     exact add_left_cancel (htot.trans (hJeq.symm.trans (add_zero _).symm))
-  have hjk_val : j.1 < k.1 := hjk
-  have hk_lt : k.1 < ℓ := by have := k.2; omega
-  refine ⟨I, ⟨⟨j.1, by omega⟩, ?_⟩, fun huniv ↦ ?_, hsum⟩
+  have hjk_val : j.val < k.val := hjk
+  have hk_lt : k.val < ℓ := by have := k.isLt; omega
+  refine ⟨I, ⟨⟨j.val, by omega⟩, ?_⟩, fun huniv ↦ ?_, hsum⟩
   · simp only [I, Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨le_rfl, hjk_val⟩
-  · have hmem : (⟨k.1, hk_lt⟩ : Fin ℓ) ∈ I := huniv ▸ Finset.mem_univ _
+  · have hmem : (⟨k.val, hk_lt⟩ : Fin ℓ) ∈ I := huniv ▸ Finset.mem_univ _
     simp only [I, Finset.mem_filter, Finset.mem_univ, true_and] at hmem
-    exact lt_irrefl k.1 hmem.2
+    exact lt_irrefl k.val hmem.2
 
 private lemma exists_nonempty_subseq_of_last_notMem {ℓ : ℕ} (a : Fin ℓ → G)
     {J : Finset (Fin (ℓ + 1))} (hne : J.Nonempty) (hlast : Fin.last ℓ ∉ J)
@@ -379,7 +379,7 @@ theorem IsMinimalZeroSumSeq.le_card {ℓ : ℕ} {a : Fin ℓ → G} (h : IsMinim
   cases nonempty_fintype G
   rw [Nat.card_eq_fintype_card] at hlt
   let p : Fin (Fintype.card G + 1) → G :=
-    fun k ↦ ∑ i ∈ Finset.univ.filter (fun i : Fin ℓ ↦ i.1 < k.1), a i
+    fun k ↦ ∑ i ∈ Finset.univ.filter (fun i : Fin ℓ ↦ i.val < k.val), a i
   have hcard_lt : Fintype.card G < Fintype.card (Fin (Fintype.card G + 1)) := by simp
   obtain ⟨j, k, hne, hpjk⟩ := Fintype.exists_ne_map_eq_of_card_lt p hcard_lt
   obtain ⟨I, hneI, hne_univ, hsumI⟩ :
@@ -466,15 +466,15 @@ theorem hasZeroSumSubseq_of_davenportConst_le {ℓ : ℕ} (hℓ : davenportConst
   let c : Fin m → G := fun r ↦ b (e r)
   have hc_zero : IsZeroSumSeq c := by
     rw [isZeroSumSeq_iff]
-    have h1 : ∑ r : Fin m, b (e r) = ∑ x : J, b x.1 :=
-      Fintype.sum_equiv e _ (fun x ↦ b x.1) (fun _ ↦ rfl)
+    have h1 : ∑ r : Fin m, b (e r) = ∑ x : J, b x.val :=
+      Fintype.sum_equiv e _ (fun x ↦ b x.val) (fun _ ↦ rfl)
     rw [h1, Finset.univ_eq_attach, Finset.sum_attach J b]
     exact hJsum
   have hc_min : IsMinimalZeroSumSeq c := by
     rw [isMinimalZeroSumSeq_iff_forall_nonempty_sum_eq_zero]
     refine ⟨hc_zero, fun K hKne hKsum ↦ ?_⟩
     let emb : Fin m ↪ Fin (ℓ + 1) :=
-      ⟨fun r ↦ (e r).1, fun r₁ r₂ hr ↦ e.injective (Subtype.ext hr)⟩
+      ⟨fun r ↦ (e r).val, fun r₁ r₂ hr ↦ e.injective (Subtype.ext hr)⟩
     have hmap_ne : (K.map emb).Nonempty := hKne.map
     have hmap_sum : ∑ j ∈ K.map emb, b j = 0 := by
       rw [Finset.sum_map]
@@ -488,7 +488,7 @@ theorem hasZeroSumSubseq_of_davenportConst_le {ℓ : ℕ} (hℓ : davenportConst
     have hdisj : Disjoint J J' := disjoint_sdiff_self_right
     have hunion : J ∪ J' = Finset.univ := Finset.union_sdiff_of_subset (Finset.subset_univ J)
     have hJ'_ne : J'.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty, ne_eq, Finset.sdiff_eq_empty_iff_subset]
+      rw [← Finset.ne_empty_iff_nonempty, ne_eq, Finset.sdiff_eq_empty_iff_subset]
       intro hsub
       have heq : J = Finset.univ := Finset.eq_univ_of_forall fun x ↦ hsub (Finset.mem_univ x)
       have hcard_eq : J.card = ℓ + 1 := by simp [heq]

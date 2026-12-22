@@ -88,6 +88,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, and `
   ISBN 978-0-89871-629-0.
 * B. Fornberg, *Generation of finite difference formulas on arbitrarily spaced grids*,
   Mathematics of Computation 51 (1988), no. 184, 699–706.
+* Longfei Gao, Kevin Harms, *Half precision wave simulation*, arXiv:2310.00236 (2023) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

@@ -16,8 +16,7 @@ import Mathlib.RingTheory.LocalRing.Length
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
 
-/-!
-# Canonical Ideals and Length Duality for One-Dimensional Analytically Reduced Local Rings
+/-! # Canonical Ideals and Length Duality for One-Dimensional Analytically Reduced Local Rings
 
 Unconditional canonical-ideal existence and duality theory for one-dimensional Noetherian
 analytically reduced local rings without residual rationality hypotheses, covering:
@@ -45,7 +44,9 @@ analytically reduced local rings without residual rationality hypotheses, coveri
   `IsLocalRing.not_nonempty_linearEquiv_canonical_maximalIdeal_of_not_isRegularLocalRing`
 - `IsLocalRing.exists_isCanonical_ideal_powerSeries_rat`,
   `IsLocalRing.length_quotient_conductor_mul_powerSeries_rat`
--/
+## References
+- Sarasij Maitra, *Partial Trace Ideals, Torsion and Canonical Module*,
+  arXiv:2207.03243 (2022) (CC BY 4.0). -/
 
 public section
 
@@ -103,11 +104,11 @@ theorem Module.IsCanonicalModule.matlisDual_of_finite_local
   let M_CA : Submodule A (TauCeti.MatlisDual A E C) := M_C.restrictScalars A
   let eSocA : M_CA ≃ₗ[A] TauCeti.MatlisDual A E (C ⧸ mC_A) :=
     { toFun := fun φ ↦ (TauCeti.MatlisDual.equivLinearMap A E (C ⧸ mC_A)).symm
-        (mC_A.liftQ (TauCeti.MatlisDual.equivLinearMap A E C φ.1) fun c hc ↦ by
+        (mC_A.liftQ (TauCeti.MatlisDual.equivLinearMap A E C φ.val) fun c hc ↦ by
           rw [LinearMap.mem_ker]
-          have h0 := (Submodule.mem_torsionBySet_iff _ _).mp φ.2 ⟨c, hc⟩
-          have hc1 : TauCeti.MatlisDual.equivLinearMap A E C (c • φ.1) 1 =
-              TauCeti.MatlisDual.equivLinearMap A E C φ.1 c := by
+          have h0 := (Submodule.mem_torsionBySet_iff _ _).mp φ.property ⟨c, hc⟩
+          have hc1 : TauCeti.MatlisDual.equivLinearMap A E C (c • φ.val) 1 =
+              TauCeti.MatlisDual.equivLinearMap A E C φ.val c := by
             rw [TauCeti.MatlisDual.smul_algebra_apply, one_mul]
           rw [← hc1, h0, map_zero, LinearMap.zero_apply])
       invFun := fun ψ ↦
@@ -274,8 +275,8 @@ private lemma length_matlisPerp_quot_eq
     have hb_eq : eB b = b • eB 1 := by simpa only [smul_eq_mul, mul_one] using eB.map_smul b 1
     refine ⟨fun hb ↦ TauCeti.MatlisDual.ext fun u ↦ ?_, fun h0 u hu ↦ ?_⟩
     · rw [TauCeti.MatlisDual.map_apply, Submodule.coe_subtype, map_zero, LinearMap.zero_apply,
-        hb_eq, TauCeti.MatlisDual.smul_algebra_apply, mul_comm u.1 b]
-      exact LinearMap.mem_ker.mp (hb u.1 u.2)
+        hb_eq, TauCeti.MatlisDual.smul_algebra_apply, mul_comm u.val b]
+      exact LinearMap.mem_ker.mp (hb u.val u.property)
     · rw [LinearMap.mem_ker, show TauCeti.MatlisDual.equivLinearMap A E B (eB 1) (b * u) =
           TauCeti.MatlisDual.equivLinearMap A E B (eB b) u by
         rw [hb_eq, TauCeti.MatlisDual.smul_algebra_apply, mul_comm u b]]
@@ -403,11 +404,11 @@ private lemma quot_colon_maximalIdeal_equiv_matlisPerp
           ← IsScalarTower.algebraMap_apply R ST B]
       exact heq ▸ h _ ⟨algebraMap R A m, Ideal.mem_map_of_mem _ hm, rfl⟩
   let qPerp := (matlisPerp K U1).comap (matlisPerp K Um).subtype
-  let liftS (y : ↥ωm) : ST := (hωm_range y.1 y.2).choose
-  have hliftS (y : ↥ωm) : valS (liftS y) = y.1 := (hωm_range y.1 y.2).choose_spec
+  let liftS (y : ↥ωm) : ST := (hωm_range y.val y.property).choose
+  have hliftS (y : ↥ωm) : valS (liftS y) = y.val := (hωm_range y.val y.property).choose_spec
   let Φ0 : ↥ωm →ₗ[R] ↥(matlisPerp K Um) :=
     { toFun := fun y ↦
-        ⟨algebraMap ST B (liftS y), (hωm_iff (liftS y)).mp (by rw [hliftS]; exact y.2)⟩
+        ⟨algebraMap ST B (liftS y), (hωm_iff (liftS y)).mp (by rw [hliftS]; exact y.property)⟩
       map_add' := fun y₁ y₂ ↦ Subtype.ext <| by
         have heq : liftS (y₁ + y₂) = liftS y₁ + liftS y₂ := hvalS_inj <| by
           rw [map_add, hliftS, hliftS, hliftS]; rfl
@@ -431,9 +432,9 @@ private lemma quot_colon_maximalIdeal_equiv_matlisPerp
   have hΦ_ker : LinearMap.ker Φ = (ω : Submodule R Q).comap ωm.subtype := by
     ext y
     change (Submodule.Quotient.mk (Φ0 y) : ↥(matlisPerp K Um) ⧸ qPerp) = 0 ↔
-      y.1 ∈ (ω : Submodule R Q)
+      y.val ∈ (ω : Submodule R Q)
     rw [Submodule.Quotient.mk_eq_zero]
-    change algebraMap ST B (liftS y) ∈ matlisPerp K U1 ↔ y.1 ∈ (ω : Submodule R Q)
+    change algebraMap ST B (liftS y) ∈ matlisPerp K U1 ↔ y.val ∈ (ω : Submodule R Q)
     rw [← hω_iff (liftS y), hliftS]
   exact ⟨Submodule.quotEquivOfEq _ _ hΦ_ker.symm ≪≫ₗ
     LinearMap.quotKerEquivOfSurjective Φ hΦ_surj⟩
@@ -544,30 +545,10 @@ private lemma exists_isCanonical_of_artinian_bridge
 local ring of Krull dimension at most `1` is a fractional `R`-submodule of `FractionRing R`. -/
 theorem isFractional_integralClosure {R : Type*} [CommRing R] [IsNoetherianRing R] [IsLocalRing R]
     [Ring.KrullDimLE 1 R] (hred : IsAnalyticallyReduced R) :
-    IsFractional R⁰ (integralClosure R (FractionRing R)).toSubmodule := by
-  classical
-  have : Module.Finite R ↥(integralClosure R (FractionRing R)) := hred.finite_integralClosure
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := ↥(integralClosure R (FractionRing R)))
-  have hden (x : ↥(integralClosure R (FractionRing R))) :
-      ∃ d : R⁰, ∃ a : R, algebraMap R (FractionRing R) a =
-        algebraMap R (FractionRing R) d.1 * x.1 := by
-    obtain ⟨⟨a, d⟩, had⟩ := IsLocalization.surj R⁰ x.1; exact ⟨d, a, by rw [← had, mul_comm]⟩
-  choose d a hda using hden
-  let D : R⁰ := ∏ x ∈ s, d x
-  refine ⟨D.1, D.2, fun y hy ↦ ?_⟩
-  rw [IsLocalization.IsInteger, Algebra.smul_def]
-  refine Submodule.span_induction (p := fun z _ ↦
-      ∃ b : R, algebraMap R (FractionRing R) b = algebraMap R (FractionRing R) D.1 * z.1)
-    (fun z hz ↦ ?_) ⟨0, by simp⟩
-    (fun _ _ _ _ ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩ ↦ ⟨b₁ + b₂, by rw [map_add, hb₁, hb₂, Subalgebra.coe_add,
-      mul_add]⟩)
-    (fun r _ _ ⟨b, hb⟩ ↦ ⟨r * b, by
-      rw [map_mul, hb, Subalgebra.coe_smul, Algebra.smul_def, mul_left_comm]⟩)
-    (hs.symm ▸ Submodule.mem_top : (⟨y, hy⟩ : ↥(integralClosure R (FractionRing R))) ∈ _)
-  have hsplit : D.1 = (∏ x ∈ s.erase z, (d x).1) * (d z).1 :=
-    (map_prod (Submonoid.subtype R⁰) d s).trans
-      ((Finset.mul_prod_erase s (fun x ↦ (d x).1) hz).symm.trans (mul_comm _ _))
-  exact ⟨(∏ x ∈ s.erase z, (d x).1) * a z, by rw [map_mul, hda z, hsplit, map_mul, mul_assoc]⟩
+    IsFractional R⁰ (integralClosure R (FractionRing R)).toSubmodule :=
+  FractionalIdeal.isFractional_of_fg <|
+    (Module.Finite.iff_fg (N := (integralClosure R (FractionRing R)).toSubmodule)).mp
+      hred.finite_integralClosure
 
 /-- The normalization `integralClosure R (FractionRing R)` viewed as a fractional ideal of an
 analytically reduced Noetherian local ring of Krull dimension at most `1`. -/
@@ -625,12 +606,12 @@ theorem exists_isCanonical_le_integralClosure {R : Type*} [CommRing R] [IsNoethe
   refine exists_isCanonical_of_artinian_bridge hdim
     (integralClosure R (FractionRing R)).val Subtype.val_injective
     hred.integralClosureFractionalIdeal
-    (fun x ↦ ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨s, hs⟩ ↦ hs ▸ s.2⟩)
+    (fun x ↦ ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨s, hs⟩ ↦ hs ▸ s.property⟩)
     (m₀ * d₀) (mul_mem hm₀_reg hd₀_reg) fun s ↦ ?_
-  obtain ⟨r, hr⟩ := hd₀_frac s.1 s.2
+  obtain ⟨r, hr⟩ := hd₀_frac s.val s.property
   refine ⟨m₀ * r, (maximalIdeal R).mul_mem_right r hm₀_max, ?_⟩
   change algebraMap R (FractionRing R) (m₀ * r) =
-    algebraMap R (FractionRing R) (m₀ * d₀) * s.1
+    algebraMap R (FractionRing R) (m₀ * d₀) * s.val
   rw [map_mul, hr, Algebra.smul_def, map_mul, mul_assoc]
 
 /-- **Unconditional existence of canonical fractional ideals**: every one-dimensional Noetherian
@@ -686,7 +667,7 @@ private lemma colon_one_integralClosure_eq_coeIdeal_conductor
       (hx 1 (integralClosure R (FractionRing R)).one_mem)
     rw [mul_one] at ha
     refine ⟨a, TauCeti.Algebra.mem_conductor_iff.mpr fun s ↦ ?_, ha⟩
-    obtain ⟨c, hc⟩ := (FractionalIdeal.mem_one_iff R⁰).mp (hx s.1 s.2)
+    obtain ⟨c, hc⟩ := (FractionalIdeal.mem_one_iff R⁰).mp (hx s.val s.property)
     exact ⟨c, Subtype.ext (by simpa only [Subalgebra.coe_algebraMap, Subalgebra.coe_mul, ha]
       using hc)⟩
   · rintro ⟨a, ha, rfl⟩ y hy
@@ -742,13 +723,13 @@ private lemma colon_one_conductor_eq_integralClosure
     let f : A' →ₐ[R] Module.End R ↥(cF : Submodule R Q) :=
       AlgHom.ofLinearMap
         { toFun := fun q ↦
-            { toFun := fun y ↦ ⟨q.1 * y.1, q.2 y.1 y.2⟩
+            { toFun := fun y ↦ ⟨q.val * y.val, q.property y.val y.property⟩
               map_add' := fun _ _ ↦ Subtype.ext (mul_add _ _ _)
               map_smul' := fun r y ↦ Subtype.ext (by
-                change q.1 * (r • y.1) = r • (q.1 * y.1); rw [mul_smul_comm]) }
+                change q.val * (r • y.val) = r • (q.val * y.val); rw [mul_smul_comm]) }
           map_add' := fun _ _ ↦ LinearMap.ext fun _ ↦ Subtype.ext (add_mul _ _ _)
           map_smul' := fun r q ↦ LinearMap.ext fun y ↦ Subtype.ext (by
-            change (r • q.1) * y.1 = r • (q.1 * y.1); rw [smul_mul_assoc]) }
+            change (r • q.val) * y.val = r • (q.val * y.val); rw [smul_mul_assoc]) }
         (LinearMap.ext fun _ ↦ Subtype.ext (one_mul _))
         (fun _ _ ↦ LinearMap.ext fun _ ↦ Subtype.ext (mul_assoc _ _ _))
     have hf_inj : Function.Injective f := fun q₁ q₂ hq ↦ by
@@ -943,7 +924,7 @@ private lemma length_quotient_ideal_smul_eq_self
       map_smul' := fun c r ↦ Subtype.ext (by change z * (c * r) = c * (z * r); ring) }
   have hf_bij : Function.Bijective f :=
     ⟨fun _ _ h ↦ mul_left_cancel₀ hz (congrArg Subtype.val h),
-     fun y ↦ let ⟨r, hr⟩ := Ideal.mem_span_singleton.mp y.2; ⟨r, Subtype.ext hr.symm⟩⟩
+     fun y ↦ let ⟨r, hr⟩ := Ideal.mem_span_singleton.mp y.property; ⟨r, Subtype.ext hr.symm⟩⟩
   refine (Submodule.Quotient.equiv I (Submodule.comap (Ideal.span {z}).subtype (Ideal.span {z} * I))
     (LinearEquiv.ofBijective f hf_bij) ?_).length_eq.symm
   ext ⟨y, hy⟩; simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.coe_subtype]
@@ -963,7 +944,7 @@ private lemma length_quotient_sup_maximalIdeal_smul
   let _ : Field (R ⧸ m) := Ideal.Quotient.field m
   let mω : Submodule R ↥ω := Submodule.comap ω.subtype (m * ω)
   have hmω_eq : mω = m • (⊤ : Submodule R ↥ω) := by
-    refine le_antisymm ?_ (Submodule.smul_le.mpr fun _ ha y _ ↦ Ideal.mul_mem_mul ha y.2)
+    refine le_antisymm ?_ (Submodule.smul_le.mpr fun _ ha y _ ↦ Ideal.mul_mem_mul ha y.property)
     rintro ⟨x, hx⟩ hxm
     have hmap : (m • (⊤ : Submodule R ↥ω)).map ω.subtype = m * ω := by
       rw [Submodule.map_smul'', Submodule.map_top, Submodule.range_subtype, Ideal.smul_eq_mul]
@@ -1096,7 +1077,8 @@ private lemma length_Rbar_eq_length_conductor_add_quot_span
     (N := Submodule.comap ω.subtype (Ideal.span {z}))
     (Submodule.comap_mono Ideal.mul_le_left)
   let eZ : ↥(Submodule.comap ω.subtype (Ideal.span {z})) ≃ₗ[R] ↥(Ideal.span {z}) :=
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩, invFun := fun x ↦ ⟨⟨x.1, h2 x.2⟩, x.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩, invFun :=
+        fun x ↦ ⟨⟨x.val, h2 x.property⟩, x.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have eQ := Submodule.Quotient.equiv
@@ -1106,7 +1088,7 @@ private lemma length_Rbar_eq_length_conductor_add_quot_span
       ext ⟨x, hx⟩; simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.coe_subtype, eZ,
         LinearMap.coe_mk, AddHom.coe_mk]
       exact ⟨fun ⟨a, ha, hax⟩ ↦ by
-          have hv : a.1.1 = x := congrArg Subtype.val hax; rwa [← hv],
+          have hv : a.val.val = x := congrArg Subtype.val hax; rwa [← hv],
         fun hxA ↦ ⟨⟨⟨x, h2 hx⟩, hx⟩, hxA, rfl⟩⟩)
   rw [← FractionalIdeal.IsCanonical.length_quotient_conductor_mul_eq hred hdim hω,
     (Submodule.quotEquivOfEq (Submodule.comap ω.subtype (𝔠 * ω))
@@ -1186,7 +1168,7 @@ theorem length_conductor_add_spanFinrank_eq_iff
         rw [Module.mem_annihilator]; intro q
         obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective Pz q
         rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-        exact Ideal.mem_span_singleton.mpr ⟨y.1, rfl⟩)
+        exact Ideal.mem_span_singleton.mpr ⟨y.val, rfl⟩)
         (mem_nonZeroDivisors_of_ne_zero hz_ne)
   constructor
   · intro heq
@@ -1359,12 +1341,12 @@ theorem IsLocalRing.not_nonempty_linearEquiv_canonical_maximalIdeal_of_not_isReg
         simpa only [u, Units.val_mkOfMulEqOne, φ.apply_symm_apply] using h1
       rw [← hmul]
       exact FractionalIdeal.mul_mem_mul (FractionalIdeal.mem_spanSingleton_self R⁰ (u : Q))
-        (φ.symm ⟨x, hx⟩).2
+        (φ.symm ⟨x, hx⟩).property
     · have hx' : x ∈ (FractionalIdeal.spanSingleton R⁰ (u : Q) : Submodule R Q) *
           (ω : Submodule R Q) := by rwa [← FractionalIdeal.coeToSubmodule_mul]
       rw [FractionalIdeal.coeToSubmodule_spanSingleton, Submodule.span_singleton_mul,
         Submodule.mem_smul_pointwise_iff_exists] at hx'
-      obtain ⟨y, hy, rfl⟩ := hx'; exact uElem.2 y hy
+      obtain ⟨y, hy, rfl⟩ := hx'; exact uElem.property y hy
   have hmF_can : PaperLib.FractionalIdeal.IsCanonical mF := hmF_eq ▸ hω.spanSingleton_mul u
   have hone_colon_m : PaperLib.FractionalIdeal.colon (1 : FractionalIdeal R⁰ Q) mF hm_reg = 1 := by
     refine le_antisymm (fun q hq ↦ by_contra fun hq1 ↦ ?_) (by

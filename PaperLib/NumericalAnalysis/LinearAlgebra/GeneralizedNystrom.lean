@@ -61,6 +61,11 @@ deterministic equivalence between the naive and fast Leave-Right-Out (LRO) error
 - `Matrix.exists_curBestApprox_strict_lt_fin_two`,
   `Matrix.naiveLRO_eq_fastLRO_witness_fin_two`,
   `Matrix.exists_curLRO_underestimate_witness_fin_four`.
+
+## References
+
+* Lorenzo Lazzarino, Katherine J. Pearce, Nathaniel Pritchard, *Blind error estimation for CUR
+  approximation*, arXiv:2609.23810 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -473,18 +478,18 @@ end LRODefs
 section LROEquivalence
 
 private lemma sum_fin_split_ne {r : ℕ} {M : Type*} [AddCommMonoid M] (ℓ : Fin r) (f : Fin r → M) :
-    ∑ j : Fin r, f j = f ℓ + ∑ j : {j : Fin r // j ≠ ℓ}, f j.1 := by
+    ∑ j : Fin r, f j = f ℓ + ∑ j : {j : Fin r // j ≠ ℓ}, f j.val := by
   have h := (Fintype.sum_equiv (Equiv.sumCompl (· = ℓ))
     (fun x ↦ f (Equiv.sumCompl (· = ℓ) x)) f (fun _ ↦ rfl)).symm
   rw [h, Fintype.sum_sum_type]
   congr 1
-  exact Fintype.sum_unique (fun x : {j : Fin r // j = ℓ} ↦ f x.1)
+  exact Fintype.sum_unique (fun x : {j : Fin r // j = ℓ} ↦ f x.val)
 
 private lemma mulVec_split_ne {p : Type*} {r : ℕ} {R : Type*} [CommRing R]
     (B : Matrix p (Fin r) R) (ℓ : Fin r) (u : Fin r → R) (hu : u ℓ = 1) :
     B *ᵥ u = B *ᵥ Pi.single ℓ 1 -
       (B.submatrix id (Function.Embedding.subtype (· ≠ ℓ))) *ᵥ
-        (fun j : {j : Fin r // j ≠ ℓ} ↦ -u j.1) := by
+        (fun j : {j : Fin r // j ≠ ℓ} ↦ -u j.val) := by
   ext i
   simp only [mulVec, dotProduct, Pi.sub_apply, submatrix_apply, id_eq,
     Function.Embedding.subtype_apply, mul_neg, Finset.sum_neg_distrib, sub_neg_eq_add]
@@ -540,21 +545,21 @@ theorem naiveLRO_eq_fastLRO {𝕜 m n k s : Type*} {r : ℕ} [RCLike 𝕜]
       rw [sum_fin_split_ne ℓ (fun j ↦ H i j * w j)]
       have hℓ0 : H i ℓ * w ℓ = 0 := by simp [w]
       rw [hℓ0, zero_add]
-      have hsub : (∑ j' : {j : Fin r // j ≠ ℓ}, H i j'.1 * w j'.1) = (H_ℓ *ᵥ (v₁ - v₂)) i := by
+      have hsub : (∑ j' : {j : Fin r // j ≠ ℓ}, H i j'.val * w j'.val) = (H_ℓ *ᵥ (v₁ - v₂)) i := by
         refine Finset.sum_congr rfl fun j' _ ↦ ?_
-        have hj' : j'.1 ≠ ℓ := j'.2
+        have hj' : j'.val ≠ ℓ := j'.property
         simp [w, hj', hH_ℓ_eq, e]
       rw [hsub, hv0, Pi.zero_apply]
     have hw_zero : w = 0 := hH (by simpa using hw0)
     ext j'
-    have hval : w j'.1 = 0 := congrFun hw_zero j'.1
+    have hval : w j'.val = 0 := congrFun hw_zero j'.val
     dsimp only [w] at hval
-    rw [dite_eq_left j'.2] at hval
+    rw [dite_eq_left j'.property] at hval
     exact sub_eq_zero.mp hval
   have hdiag_ne : (M⁻¹) ℓ ℓ ≠ 0 := (pos_re_diag_inv_gram_of_mulVec_injective hH ℓ).2
   let u : Fin r → 𝕜 := fun j ↦ (M⁻¹) j ℓ / (M⁻¹) ℓ ℓ
   have hu_ℓ : u ℓ = 1 := div_self hdiag_ne
-  let c : {j : Fin r // j ≠ ℓ} → 𝕜 := fun j' ↦ -u j'.1
+  let c : {j : Fin r // j ≠ ℓ} → 𝕜 := fun j' ↦ -u j'.val
   have hHu : H *ᵥ u = H *ᵥ Pi.single ℓ 1 - H_ℓ *ᵥ c := by
     rw [hH_ℓ_eq]
     exact mulVec_split_ne H ℓ u hu_ℓ
@@ -570,11 +575,12 @@ theorem naiveLRO_eq_fastLRO {𝕜 m n k s : Type*} {r : ℕ} [RCLike 𝕜]
     · simp [hj]
   have hH_ℓ_Hu : H_ℓᴴ *ᵥ (H *ᵥ u) = 0 := by
     ext j'
-    have h1 : (H_ℓᴴ *ᵥ (H *ᵥ u)) j' = (M *ᵥ u) j'.1 := by
+    have h1 : (H_ℓᴴ *ᵥ (H *ᵥ u)) j' = (M *ᵥ u) j'.val := by
       simp only [M, ← mulVec_mulVec]
       simp only [mulVec, dotProduct, conjTranspose_apply, hH_ℓ_eq, submatrix_apply, id_eq,
         Function.Embedding.subtype_apply, e]
-    rw [h1, hMu, Pi.smul_apply, smul_eq_mul, Pi.single_eq_of_ne j'.2, mul_zero, Pi.zero_apply]
+    rw [h1, hMu, Pi.smul_apply, smul_eq_mul, Pi.single_eq_of_ne j'.property, mul_zero,
+        Pi.zero_apply]
   have hnorm_eq : (H_ℓᴴ * H_ℓ) *ᵥ c = H_ℓᴴ *ᵥ (H *ᵥ Pi.single ℓ 1) := by
     rw [hHu, mulVec_sub, sub_eq_zero] at hH_ℓ_Hu
     rw [← mulVec_mulVec]

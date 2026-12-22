@@ -37,6 +37,11 @@ bounded unital algebra homomorphisms `θ : A →ₐ[ℂ] (H →L[ℂ] H)`:
   `AlgHom.exists_similarity_isCompleteContraction`,
   `AlgHom.ecbNorm_toReal_eq_sInf_conditionNumber`.
 * `AlgHom.exists_fin_two_upperTriangular_similarity_witness`.
+
+## References
+
+* Michael Hartz, John E. McCarthy, *From Clouâtre-Ostermann-Ransford to Okubo-Ando*,
+  arXiv:2606.02922 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,8 +221,8 @@ section ForwardSimilarity
 
 private lemma norm_subalgebra_one_of_nontrivial {B : Type*} [NormedRing B] [NormedAlgebra ℂ B]
     [NormOneClass B] (A : Subalgebra ℂ B) : ‖(1 : A)‖ = 1 := by
-  have h1 : (1 : A).1 = (1 : B) := rfl
-  change ‖(1 : A).1‖ = 1
+  have h1 : (1 : A).val = (1 : B) := rfl
+  change ‖(1 : A).val‖ = 1
   rw [h1]
   exact norm_one
 
@@ -405,7 +410,7 @@ private lemma exists_inv_sqrt_factorization {M₀ H : Type*}
       ⟪Nᗮ.subtypeL (U u), m⟫_ℂ = ⟪(↑S_unit⁻¹ : H →L[ℂ] H) u, L m⟫_ℂ := fun u m ↦ by
     have hm : ⟪Nᗮ.subtypeL (U u), m⟫_ℂ = ⟪U u, Nᗮ.orthogonalProjectionOnto m⟫_ℂ := by
       have hproj : ⟪Nᗮ.subtypeL (U u), m - Nᗮ.starProjection m⟫_ℂ = 0 :=
-        (Nᗮ.sub_starProjection_mem_orthogonal m) (Nᗮ.subtypeL (U u)) (U u).2
+        (Nᗮ.sub_starProjection_mem_orthogonal m) (Nᗮ.subtypeL (U u)) (U u).property
       have hsum : ⟪Nᗮ.subtypeL (U u), m⟫_ℂ = ⟪Nᗮ.subtypeL (U u), Nᗮ.starProjection m⟫_ℂ := by
         rw [← sub_eq_zero, ← inner_sub_right]; exact hproj
       rw [hsum, Submodule.starProjection_apply]
@@ -460,10 +465,10 @@ theorem exists_similarity_isCompleteContraction_cstar {B : Type u} {H : Type v}
     have hM_pos : 0 < M := zero_lt_one.trans_le hM_ge_one
     let eA : A.toSubmodule →L[ℂ] A :=
       { toLinearMap :=
-          { toFun := fun x ↦ ⟨x.1, x.2⟩
+          { toFun := fun x ↦ ⟨x.val, x.property⟩
             map_add' := fun _ _ ↦ rfl
             map_smul' := fun _ _ ↦ rfl }
-        cont := continuous_subtype_val.subtype_mk _ }
+        cont := continuous_subtypeVal.subtype_mk _ }
     have heA_cli : eA.IsCompleteLinearIsometry ℂ := fun m n x ↦ by
       rw [Subalgebra.matrixNorm_apply, Submodule.matrixNorm_apply]; rfl
     let φ : A.toSubmodule →L[ℂ] (H →L[ℂ] H) := (((M⁻¹ : ℝ) : ℂ) • θCLM).comp eA
@@ -478,7 +483,7 @@ theorem exists_similarity_isCompleteContraction_cstar {B : Type u} {H : Type v}
         rw [hnorm, hecb, ← ENNReal.ofReal_mul (inv_nonneg.mpr hM_pos.le),
           inv_mul_cancel₀ hM_pos.ne', ENNReal.ofReal_one]
       exact (ContinuousLinearMap.ecbNorm_comp_le _ _).trans
-        (mul_le_one' hsc_ecb ((ContinuousLinearMap.isCompleteContraction_iff _).mp
+        (mul_le_one hsc_ecb ((ContinuousLinearMap.isCompleteContraction_iff _).mp
           heA_cli.isCompleteContraction))
     obtain ⟨K₀, _, _, _, π, V₁, V₂, hfac⟩ :=
       CStarAlgebra.exists_haagerup_paulsen_wittstock A.toSubmodule φ hφ_cc
@@ -495,10 +500,10 @@ theorem exists_similarity_isCompleteContraction_cstar {B : Type u} {H : Type v}
     have hW₁_adj : W₁.adjoint = ((√M : ℝ) : ℂ) • V₁.toContinuousLinearMap.adjoint := by
       rw [show W₁ = ((√M : ℝ) : ℂ) • V₁.toContinuousLinearMap from rfl,
         LinearIsometryEquiv.map_smulₛₗ, starRingEnd_apply, RCLike.star_def, Complex.conj_ofReal]
-    have hW_fac (a : A) : W₁.adjoint.comp ((π a.1).comp W₂) = θ a := by
+    have hW_fac (a : A) : W₁.adjoint.comp ((π a.val).comp W₂) = θ a := by
       ext h
-      have hfa := DFunLike.congr_fun (hfac ⟨a.1, a.2⟩) h
-      have hφa : φ ⟨a.1, a.2⟩ h = ((M⁻¹ : ℝ) : ℂ) • θ a h := rfl
+      have hfa := DFunLike.congr_fun (hfac ⟨a.val, a.property⟩) h
+      have hφa : φ ⟨a.val, a.property⟩ h = ((M⁻¹ : ℝ) : ℂ) • θ a h := rfl
       rw [hφa] at hfa
       simp only [ContinuousLinearMap.comp_apply] at hfa ⊢
       rw [hW₁_adj, smul_apply,
@@ -508,33 +513,33 @@ theorem exists_similarity_isCompleteContraction_cstar {B : Type u} {H : Type v}
         Complex.ofReal_one, one_smul]
     have hW₁W₂ : W₁.adjoint.comp W₂ = 1 := by
       ext h; simpa using DFunLike.congr_fun (hW_fac 1) h
-    let S_gen : Set K₀ := {η : K₀ | ∃ (a : A) (h : H), π a.1 (W₂ h) = η}
+    let S_gen : Set K₀ := {η : K₀ | ∃ (a : A) (h : H), π a.val (W₂ h) = η}
     let M_sub : Submodule ℂ K₀ := (Submodule.span ℂ S_gen).topologicalClosure
     have hM_closed : IsClosed (M_sub : Set K₀) := Submodule.isClosed_topologicalClosure _
     have hM_complete : CompleteSpace M_sub := hM_closed.completeSpace_coe
     have hW₂_mem (h : H) : W₂ h ∈ M_sub :=
       Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨1, h, by simp⟩)
-    have hM_inv (a : A) (m : K₀) (hm : m ∈ M_sub) : π a.1 m ∈ M_sub := by
-      have hspan : (Submodule.span ℂ S_gen : Set K₀) ⊆ (π a.1) ⁻¹' (M_sub : Set K₀) := by
-        change Submodule.span ℂ S_gen ≤ M_sub.comap (π a.1).toLinearMap
+    have hM_inv (a : A) (m : K₀) (hm : m ∈ M_sub) : π a.val m ∈ M_sub := by
+      have hspan : (Submodule.span ℂ S_gen : Set K₀) ⊆ (π a.val) ⁻¹' (M_sub : Set K₀) := by
+        change Submodule.span ℂ S_gen ≤ M_sub.comap (π a.val).toLinearMap
         rw [Submodule.span_le]
         rintro _ ⟨b, h, rfl⟩
         exact Submodule.le_topologicalClosure _
           (Submodule.subset_span ⟨a * b, h, by simp [map_mul]⟩)
-      exact (closure_minimal hspan (hM_closed.preimage (π a.1).continuous)) hm
+      exact (closure_minimal hspan (hM_closed.preimage (π a.val).continuous)) hm
     have hL_intertwine (a : A) (m : K₀) (hm : m ∈ M_sub) :
-        W₁.adjoint (π a.1 m) = θ a (W₁.adjoint m) := by
-      let g₁ : K₀ →L[ℂ] H := W₁.adjoint.comp (π a.1)
+        W₁.adjoint (π a.val m) = θ a (W₁.adjoint m) := by
+      let g₁ : K₀ →L[ℂ] H := W₁.adjoint.comp (π a.val)
       let g₂ : K₀ →L[ℂ] H := (θ a).comp W₁.adjoint
       have hspan : (Submodule.span ℂ S_gen : Set K₀) ⊆ {x : K₀ | g₁ x = g₂ x} := by
         change Submodule.span ℂ S_gen ≤ LinearMap.eqLocus g₁.toLinearMap g₂.toLinearMap
         rw [Submodule.span_le]
         rintro _ ⟨b, h, rfl⟩
-        change W₁.adjoint (π a.1 (π b.1 (W₂ h))) = θ a (W₁.adjoint (π b.1 (W₂ h)))
+        change W₁.adjoint (π a.val (π b.val (W₂ h))) = θ a (W₁.adjoint (π b.val (W₂ h)))
         rw [← mul_apply_eq_comp, ← map_mul, ← Subalgebra.coe_mul]
-        have h1 : W₁.adjoint (π (a * b).1 (W₂ h)) = θ (a * b) h := by
+        have h1 : W₁.adjoint (π (a * b).val (W₂ h)) = θ (a * b) h := by
           simpa only [ContinuousLinearMap.comp_apply] using DFunLike.congr_fun (hW_fac (a * b)) h
-        have h2 : W₁.adjoint (π b.1 (W₂ h)) = θ b h := by
+        have h2 : W₁.adjoint (π b.val (W₂ h)) = θ b h := by
           simpa only [ContinuousLinearMap.comp_apply] using DFunLike.congr_fun (hW_fac b) h
         rw [h1, h2, map_mul]; rfl
       exact (closure_minimal hspan (isClosed_eq g₁.continuous g₂.continuous)) hm
@@ -564,11 +569,11 @@ theorem exists_similarity_isCompleteContraction_cstar {B : Type u} {H : Type v}
       rw [hι, ← ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.comp_apply,
         hU_adj_U, one_apply_eq_self]
     have hconj_eq (a : A) :
-        θ.conjCLM S_unit a = V.adjoint.comp ((π a.1).comp V) := by
+        θ.conjCLM S_unit a = V.adjoint.comp ((π a.val).comp V) := by
       ext v
       refine ext_inner_left ℂ fun u ↦ ?_
-      have hVv_mem : V v ∈ M_sub := (Nᗮ.subtypeL (U v)).2
-      have hπVv_mem : π a.1 (V v) ∈ M_sub := hM_inv a (V v) hVv_mem
+      have hVv_mem : V v ∈ M_sub := (Nᗮ.subtypeL (U v)).property
+      have hπVv_mem : π a.val (V v) ∈ M_sub := hM_inv a (V v) hVv_mem
       have hW₁adj_Vv : W₁.adjoint (V v) = (↑S_unit : H →L[ℂ] H) v := hLU v
       calc ⟪u, (θ.conjCLM S_unit a) v⟫_ℂ
           = ⟪u, (↑S_unit⁻¹ : H →L[ℂ] H) (θ a ((↑S_unit : H →L[ℂ] H) v))⟫_ℂ := rfl
@@ -576,15 +581,15 @@ theorem exists_similarity_isCompleteContraction_cstar {B : Type u} {H : Type v}
               (ContinuousLinearMap.adjoint_inner_left _ _ _).symm
         _ = ⟪(↑S_unit⁻¹ : H →L[ℂ] H) u, θ a ((↑S_unit : H →L[ℂ] H) v)⟫_ℂ := by rw [hS₁_adj]
         _ = ⟪(↑S_unit⁻¹ : H →L[ℂ] H) u, θ a (W₁.adjoint (V v))⟫_ℂ := by rw [hW₁adj_Vv]
-        _ = ⟪(↑S_unit⁻¹ : H →L[ℂ] H) u, W₁.adjoint (π a.1 (V v))⟫_ℂ := by
+        _ = ⟪(↑S_unit⁻¹ : H →L[ℂ] H) u, W₁.adjoint (π a.val (V v))⟫_ℂ := by
               rw [hL_intertwine a (V v) hVv_mem]
-        _ = ⟪(↑S_unit⁻¹ : H →L[ℂ] H) u, L ⟨π a.1 (V v), hπVv_mem⟩⟫_ℂ := rfl
-        _ = ⟪Nᗮ.subtypeL (U u), ⟨π a.1 (V v), hπVv_mem⟩⟫_ℂ :=
-              (hU_inner u ⟨π a.1 (V v), hπVv_mem⟩).symm
-        _ = ⟪V u, π a.1 (V v)⟫_ℂ := rfl
-        _ = ⟪u, (V.adjoint.comp ((π a.1).comp V)) v⟫_ℂ := by
+        _ = ⟪(↑S_unit⁻¹ : H →L[ℂ] H) u, L ⟨π a.val (V v), hπVv_mem⟩⟫_ℂ := rfl
+        _ = ⟪Nᗮ.subtypeL (U u), ⟨π a.val (V v), hπVv_mem⟩⟫_ℂ :=
+              (hU_inner u ⟨π a.val (V v), hπVv_mem⟩).symm
+        _ = ⟪V u, π a.val (V v)⟫_ℂ := rfl
+        _ = ⟪u, (V.adjoint.comp ((π a.val).comp V)) v⟫_ℂ := by
               rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
-              exact (ContinuousLinearMap.adjoint_inner_right V u ((π a.1) (V v))).symm
+              exact (ContinuousLinearMap.adjoint_inner_right V u ((π a.val) (V v))).symm
     let _ : PartialOrder B := CStarAlgebra.spectralOrder B
     have _ : StarOrderedRing B := CStarAlgebra.spectralOrderedRing B
     let Φ_CP : B →CP (H →L[ℂ] H) := CStarAlgebra.compressionCP π.toNonUnitalStarAlgHom V
@@ -593,17 +598,19 @@ theorem exists_similarity_isCompleteContraction_cstar {B : Type u} {H : Type v}
       rw [map_one]
       have h1V : (1 : K₀ →L[ℂ] K₀).comp V = V := by ext; simp
       rw [h1V, hV_adj_V]
-    have hΦ_cc : Φ_CP.toContinuousLinearMap.IsCompleteContraction ℂ :=
+    have hΦ_cc : (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap Φ_CP).IsCompleteContraction
+      ℂ :=
       Φ_CP.isCompleteContraction_of_map_one hΦ1
     let θS : A →L[ℂ] (H →L[ℂ] H) :=
       ContinuousLinearMap.mk (θ.conjCLM S_unit).toLinearMap (θ.continuous_conjCLM S_unit hθ)
-    have hθS_comp : θS = Φ_CP.toContinuousLinearMap.comp A.valCLM := by
+    have hθS_comp : θS = (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap Φ_CP).comp A.valCLM
+      := by
       ext a v
       exact DFunLike.congr_fun (hconj_eq a) v
     have hθS_cc : θS.IsCompleteContraction ℂ := by
       rw [hθS_comp, ContinuousLinearMap.isCompleteContraction_iff]
       exact (ContinuousLinearMap.ecbNorm_comp_le _ _).trans
-        (mul_le_one' ((ContinuousLinearMap.isCompleteContraction_iff _).mp hΦ_cc)
+        (mul_le_one ((ContinuousLinearMap.isCompleteContraction_iff _).mp hΦ_cc)
           ((ContinuousLinearMap.isCompleteContraction_iff _).mp
             A.isCompleteLinearIsometry_valCLM.isCompleteContraction))
     exact ⟨S_unit, hθS_cc, hS_cond⟩
@@ -731,8 +738,8 @@ private def finTwoA :
   algebraMap_mem' := fun c ↦ ⟨c, 0, by simp [Algebra.algebraMap_eq_smul_one]⟩
 
 private lemma finTwoA_coord (T : finTwoA) :
-    T.1 = ⟪finTwoE₀, T.1 finTwoE₀⟫_ℂ • 1 + ⟪finTwoE₀, T.1 finTwoE₁⟫_ℂ • upperShiftFinTwo := by
-  obtain ⟨a, b, hTab⟩ := T.2
+    T.val = ⟪finTwoE₀, T.val finTwoE₀⟫_ℂ • 1 + ⟪finTwoE₀, T.val finTwoE₁⟫_ℂ • upperShiftFinTwo := by
+  obtain ⟨a, b, hTab⟩ := T.property
   have h00 : ⟪finTwoE₀, (a • (1 : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) +
       b • upperShiftFinTwo) finTwoE₀⟫_ℂ = a := by
     simp [add_apply, smul_apply, upperShiftFinTwo_e₀, norm_finTwoE₀]
@@ -769,16 +776,17 @@ private lemma finTwoA_coeff_unique {a₁ b₁ a₂ b₂ : ℂ}
 
 private def finTwoTheta :
     finTwoA →ₐ[ℂ] (EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) where
-  toFun T := ⟪finTwoE₀, T.1 finTwoE₀⟫_ℂ • 1 + (2 * ⟪finTwoE₀, T.1 finTwoE₁⟫_ℂ) • upperShiftFinTwo
+  toFun T := ⟪finTwoE₀, T.val finTwoE₀⟫_ℂ • 1 +
+      (2 * ⟪finTwoE₀, T.val finTwoE₁⟫_ℂ) • upperShiftFinTwo
   map_one' := by simp [norm_finTwoE₀, inner_finTwoE₀_E₁]
   map_mul' T₁ T₂ := by
-    obtain ⟨a₁, b₁, ha₁⟩ := T₁.2
-    obtain ⟨a₂, b₂, ha₂⟩ := T₂.2
+    obtain ⟨a₁, b₁, ha₁⟩ := T₁.property
+    obtain ⟨a₂, b₂, ha₂⟩ := T₂.property
     have hc₁ := finTwoA_coeff_unique ((finTwoA_coord T₁).symm.trans ha₁)
     have hc₂ := finTwoA_coeff_unique ((finTwoA_coord T₂).symm.trans ha₂)
-    have hmul_eq : (T₁ * T₂).1 =
+    have hmul_eq : (T₁ * T₂).val =
         (a₁ * a₂) • 1 + (a₁ * b₂ + b₁ * a₂) • upperShiftFinTwo := by
-      change T₁.1 * T₂.1 = _
+      change T₁.val * T₂.val = _
       rw [ha₁, ha₂]
       calc (a₁ • 1 + b₁ • upperShiftFinTwo) * (a₂ • 1 + b₂ • upperShiftFinTwo)
           = (a₁ * a₂) • 1 + (a₁ * b₂) • upperShiftFinTwo +
@@ -808,16 +816,16 @@ private def finTwoTheta :
 
 private lemma finTwoTheta_apply (T : finTwoA) :
     finTwoTheta T =
-      ⟪finTwoE₀, T.1 finTwoE₀⟫_ℂ • 1 + (2 * ⟪finTwoE₀, T.1 finTwoE₁⟫_ℂ) • upperShiftFinTwo :=
+      ⟪finTwoE₀, T.val finTwoE₀⟫_ℂ • 1 + (2 * ⟪finTwoE₀, T.val finTwoE₁⟫_ℂ) • upperShiftFinTwo :=
   rfl
 
 private lemma continuous_finTwoTheta : Continuous finTwoTheta := by
-  have hcont₀ : Continuous fun T : finTwoA ↦ ⟪finTwoE₀, T.1 finTwoE₀⟫_ℂ :=
+  have hcont₀ : Continuous fun T : finTwoA ↦ ⟪finTwoE₀, T.val finTwoE₀⟫_ℂ :=
     (continuous_const.inner ((ContinuousLinearMap.apply ℂ _ finTwoE₀).continuous.comp
-      continuous_subtype_val))
-  have hcont₁ : Continuous fun T : finTwoA ↦ ⟪finTwoE₀, T.1 finTwoE₁⟫_ℂ :=
+      continuous_subtypeVal))
+  have hcont₁ : Continuous fun T : finTwoA ↦ ⟪finTwoE₀, T.val finTwoE₁⟫_ℂ :=
     (continuous_const.inner ((ContinuousLinearMap.apply ℂ _ finTwoE₁).continuous.comp
-      continuous_subtype_val))
+      continuous_subtypeVal))
   exact (hcont₀.smul continuous_const).add ((continuous_const.mul hcont₁).smul continuous_const)
 
 private def finTwoD : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2) :=
@@ -912,25 +920,25 @@ private lemma exists_fin_two_upperTriangular_similarity_witness_aux :
     have hD1D : finTwoD * (1 : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) *
         finTwoDInv = 1 := by
       rw [mul_one, finTwoD_mul_inv]
-    have hconjT : finTwoD * (⟪finTwoE₀, T.1 finTwoE₀⟫_ℂ • 1 +
-        (2 * ⟪finTwoE₀, T.1 finTwoE₁⟫_ℂ) • upperShiftFinTwo) * finTwoDInv = T.1 := by
-      calc finTwoD * (⟪finTwoE₀, T.1 finTwoE₀⟫_ℂ • 1 +
-              (2 * ⟪finTwoE₀, T.1 finTwoE₁⟫_ℂ) • upperShiftFinTwo) * finTwoDInv
-          = finTwoD * (⟪finTwoE₀, T.1 finTwoE₀⟫_ℂ • (1 : _)) * finTwoDInv +
-              finTwoD * (⟪finTwoE₀, T.1 finTwoE₁⟫_ℂ • ((2 : ℂ) • upperShiftFinTwo)) *
+    have hconjT : finTwoD * (⟪finTwoE₀, T.val finTwoE₀⟫_ℂ • 1 +
+        (2 * ⟪finTwoE₀, T.val finTwoE₁⟫_ℂ) • upperShiftFinTwo) * finTwoDInv = T.val := by
+      calc finTwoD * (⟪finTwoE₀, T.val finTwoE₀⟫_ℂ • 1 +
+              (2 * ⟪finTwoE₀, T.val finTwoE₁⟫_ℂ) • upperShiftFinTwo) * finTwoDInv
+          = finTwoD * (⟪finTwoE₀, T.val finTwoE₀⟫_ℂ • (1 : _)) * finTwoDInv +
+              finTwoD * (⟪finTwoE₀, T.val finTwoE₁⟫_ℂ • ((2 : ℂ) • upperShiftFinTwo)) *
                 finTwoDInv := by
-              rw [mul_add, add_mul, mul_comm (2 : ℂ) ⟪finTwoE₀, T.1 finTwoE₁⟫_ℂ,
-                mul_smul ⟪finTwoE₀, T.1 finTwoE₁⟫_ℂ (2 : ℂ)]
-        _ = ⟪finTwoE₀, T.1 finTwoE₀⟫_ℂ • (finTwoD * 1 * finTwoDInv) +
-              ⟪finTwoE₀, T.1 finTwoE₁⟫_ℂ • (finTwoD * ((2 : ℂ) • upperShiftFinTwo) *
+              rw [mul_add, add_mul, mul_comm (2 : ℂ) ⟪finTwoE₀, T.val finTwoE₁⟫_ℂ,
+                mul_smul ⟪finTwoE₀, T.val finTwoE₁⟫_ℂ (2 : ℂ)]
+        _ = ⟪finTwoE₀, T.val finTwoE₀⟫_ℂ • (finTwoD * 1 * finTwoDInv) +
+              ⟪finTwoE₀, T.val finTwoE₁⟫_ℂ • (finTwoD * ((2 : ℂ) • upperShiftFinTwo) *
                 finTwoDInv) := by
               simp only [Algebra.mul_smul_comm, Algebra.smul_mul_assoc]
-        _ = ⟪finTwoE₀, T.1 finTwoE₀⟫_ℂ • 1 + ⟪finTwoE₀, T.1 finTwoE₁⟫_ℂ • upperShiftFinTwo := by
+        _ = ⟪finTwoE₀, T.val finTwoE₀⟫_ℂ • 1 + ⟪finTwoE₀, T.val finTwoE₁⟫_ℂ • upperShiftFinTwo := by
               rw [hD1D, hDSD]
-        _ = T.1 := (finTwoA_coord T).symm
+        _ = T.val := (finTwoA_coord T).symm
     change ((finTwoTheta.conjCLM S_unit) T) v = (finTwoA.valCLM T) v
     rw [AlgHom.conjCLM_apply]
-    change (finTwoD * (finTwoTheta T) * finTwoDInv) v = T.1 v
+    change (finTwoD * (finTwoTheta T) * finTwoDInv) v = T.val v
     rw [finTwoTheta_apply T, hconjT]
   have hcc : (ContinuousLinearMap.mk (finTwoTheta.conjCLM S_unit).toLinearMap
       (finTwoTheta.continuous_conjCLM S_unit continuous_finTwoTheta)).IsCompleteContraction ℂ := by

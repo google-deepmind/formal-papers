@@ -35,6 +35,11 @@ Braunstein and van Loock (2005), *Rev. Mod. Phys.* 77, 513–577.
   `QuantumInformation.GaussianState.prod`, `QuantumInformation.GaussianState.swap`,
   `QuantumInformation.GaussianState.twoModeSqueezed`: vacuum, coherent/displaced vacuum, bipartite
   product, party-swapped, and two-mode squeezed Gaussian states.
+
+## References
+
+* Ruifen Ma, Yanjing Sun, Xiaofei Qi, *Several kinds of Gaussian quantum channels related to
+  Einstein-Podolsky-Rosen steering*, arXiv:2511.05003 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

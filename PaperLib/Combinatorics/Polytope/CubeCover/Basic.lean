@@ -7,6 +7,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.MvPolynomial.Degrees
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Matrix.Permanent.Basic
 
 /-!
 # Hyperplane Covers, Essential Covers, Alon–Füredi Non-Covering, and Saxton's Conjecture
@@ -58,6 +59,11 @@ lower bound on essential covers, and Saxton's permanent conjecture:
 - `PaperLib.Matrix.HasSaxtonSupportCondition`, `PaperLib.Matrix.SaxtonPermanentConjectureAt`,
   `PaperLib.Matrix.SaxtonPermanentConjecture`: Saxton's permanent conjecture and unconditional base
   cases and sharpness witnesses.
+
+## References
+
+* Alexander Barvinok, *Smoothed counting of 0-1 points in polyhedra*, arXiv:2103.05488 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -456,7 +462,7 @@ is `x_{2r} - x_{2r+1} = 0`. -/
 @[expose]
 def linialRadhakrishnanVec (m : ℕ) : Fin (m + 1) → Fin (2 * m) → ℝ :=
   Fin.cases (fun _ ↦ 1)
-    (fun r j ↦ if j.1 = 2 * r.1 then 1 else if j.1 = 2 * r.1 + 1 then -1 else 0)
+    (fun r j ↦ if j.val = 2 * r.val then 1 else if j.val = 2 * r.val + 1 then -1 else 0)
 
 /-- Right-hand-side thresholds of the Linial–Radhakrishnan essential cover of `{0, 1}^{2m}`. -/
 @[expose]
@@ -464,8 +470,8 @@ def linialRadhakrishnanThreshold (m : ℕ) : Fin (m + 1) → ℝ :=
   Fin.cases (m : ℝ) (fun _ ↦ 0)
 
 private def pairEquivFinTwoMul (m : ℕ) : Fin m × Fin 2 ≃ Fin (2 * m) where
-  toFun p := ⟨2 * p.1.1 + p.2.1, by omega⟩
-  invFun j := (⟨j.1 / 2, by omega⟩, ⟨j.1 % 2, by omega⟩)
+  toFun p := ⟨2 * p.1.val + p.2.val, by omega⟩
+  invFun j := (⟨j.val / 2, by omega⟩, ⟨j.val % 2, by omega⟩)
   left_inv p := by ext <;> simp only <;> omega
   right_inv j := by ext; simp only; omega
 
@@ -485,16 +491,16 @@ private lemma linialRadhakrishnanVec_succ_dot (m : ℕ) (r : Fin m) (x : Fin (2 
   refine (Finset.sum_eq_single r (fun r' _ hr' ↦ ?_)
     (fun hr ↦ absurd (Finset.mem_univ r) hr)).trans ?_
   · rw [Fin.sum_univ_two]
-    have hne : (pairEquivFinTwoMul m (r', 0)).1 ≠ 2 * r.1 ∧
-        (pairEquivFinTwoMul m (r', 0)).1 ≠ 2 * r.1 + 1 ∧
-        (pairEquivFinTwoMul m (r', 1)).1 ≠ 2 * r.1 ∧
-        (pairEquivFinTwoMul m (r', 1)).1 ≠ 2 * r.1 + 1 := by
+    have hne : (pairEquivFinTwoMul m (r', 0)).val ≠ 2 * r.val ∧
+        (pairEquivFinTwoMul m (r', 0)).val ≠ 2 * r.val + 1 ∧
+        (pairEquivFinTwoMul m (r', 1)).val ≠ 2 * r.val ∧
+        (pairEquivFinTwoMul m (r', 1)).val ≠ 2 * r.val + 1 := by
       simp [pairEquivFinTwoMul]; omega
     simp [hne.1, hne.2.1, hne.2.2.1, hne.2.2.2]
   · rw [Fin.sum_univ_two]
-    have h0 : (pairEquivFinTwoMul m (r, 0)).1 = 2 * r.1 := by simp [pairEquivFinTwoMul]
-    have h1 : (pairEquivFinTwoMul m (r, 1)).1 = 2 * r.1 + 1 := by simp [pairEquivFinTwoMul]
-    have h1ne : 2 * r.1 + 1 ≠ 2 * r.1 := by omega
+    have h0 : (pairEquivFinTwoMul m (r, 0)).val = 2 * r.val := by simp [pairEquivFinTwoMul]
+    have h1 : (pairEquivFinTwoMul m (r, 1)).val = 2 * r.val + 1 := by simp [pairEquivFinTwoMul]
+    have h1ne : 2 * r.val + 1 ≠ 2 * r.val := by omega
     simp only [h0, h1, ↓reduceIte, h1ne, vertex_apply]
     cases x (pairEquivFinTwoMul m (r, 0)) <;> cases x (pairEquivFinTwoMul m (r, 1)) <;> norm_num
 
@@ -522,30 +528,30 @@ theorem isEssentialCover_linialRadhakrishnan (m : ℕ) :
       rw [Finset.sum_congr rfl fun r _ ↦ hsum r]
       simp
   · refine Fin.cases ?_ (fun r ↦ ?_) i
-    · refine ⟨fun j ↦ decide (j.1 % 2 = 0), ?_, fun i' hi' ↦ ?_⟩
+    · refine ⟨fun j ↦ decide (j.val % 2 = 0), ?_, fun i' hi' ↦ ?_⟩
       · rw [linialRadhakrishnanVec_zero_dot]
         simp only [linialRadhakrishnanThreshold, Fin.cases_zero]
         have hsum : ∀ r : Fin m,
-            vertex (fun j ↦ decide (j.1 % 2 = 0)) (pairEquivFinTwoMul m (r, 0)) +
-              vertex (fun j ↦ decide (j.1 % 2 = 0)) (pairEquivFinTwoMul m (r, 1)) = 1 := by
+            vertex (fun j ↦ decide (j.val % 2 = 0)) (pairEquivFinTwoMul m (r, 0)) +
+              vertex (fun j ↦ decide (j.val % 2 = 0)) (pairEquivFinTwoMul m (r, 1)) = 1 := by
           intro r
-          have h0 : (pairEquivFinTwoMul m (r, 0)).1 % 2 = 0 := by simp [pairEquivFinTwoMul]
-          have h1 : (pairEquivFinTwoMul m (r, 1)).1 % 2 = 1 := by simp [pairEquivFinTwoMul]
+          have h0 : (pairEquivFinTwoMul m (r, 0)).val % 2 = 0 := by simp [pairEquivFinTwoMul]
+          have h1 : (pairEquivFinTwoMul m (r, 1)).val % 2 = 1 := by simp [pairEquivFinTwoMul]
           simp [h0, h1]
         rw [Finset.sum_congr rfl fun r _ ↦ hsum r]
         simp
       · obtain ⟨r, rfl⟩ := Fin.exists_succ_eq.mpr hi'
         rw [linialRadhakrishnanVec_succ_dot]
         simp only [linialRadhakrishnanThreshold, Fin.cases_succ]
-        have h0 : (pairEquivFinTwoMul m (r, 0)).1 % 2 = 0 := by simp [pairEquivFinTwoMul]
-        have h1 : (pairEquivFinTwoMul m (r, 1)).1 % 2 = 1 := by simp [pairEquivFinTwoMul]
+        have h0 : (pairEquivFinTwoMul m (r, 0)).val % 2 = 0 := by simp [pairEquivFinTwoMul]
+        have h1 : (pairEquivFinTwoMul m (r, 1)).val % 2 = 1 := by simp [pairEquivFinTwoMul]
         simp [h0, h1]
-    · let x : Fin (2 * m) → Bool := fun j ↦ decide (j.1 / 2 ≠ r.1 ∧ j.1 % 2 = 0)
+    · let x : Fin (2 * m) → Bool := fun j ↦ decide (j.val / 2 ≠ r.val ∧ j.val % 2 = 0)
       refine ⟨x, ?_, fun i' hi' ↦ ?_⟩
       · rw [linialRadhakrishnanVec_succ_dot]
         simp only [linialRadhakrishnanThreshold, Fin.cases_succ]
-        have h0 : (pairEquivFinTwoMul m (r, 0)).1 / 2 = r.1 := by simp [pairEquivFinTwoMul]
-        have h1 : (pairEquivFinTwoMul m (r, 1)).1 / 2 = r.1 := by
+        have h0 : (pairEquivFinTwoMul m (r, 0)).val / 2 = r.val := by simp [pairEquivFinTwoMul]
+        have h1 : (pairEquivFinTwoMul m (r, 1)).val / 2 = r.val := by
           simp [pairEquivFinTwoMul]; omega
         simp [x, h0, h1]
       · revert hi'
@@ -556,14 +562,14 @@ theorem isEssentialCover_linialRadhakrishnan (m : ℕ) :
               vertex x (pairEquivFinTwoMul m (s, 0)) +
                 vertex x (pairEquivFinTwoMul m (s, 1)) = if s = r then 0 else 1 := by
             intro s
-            have hd0 : (pairEquivFinTwoMul m (s, 0)).1 / 2 = s.1 := by simp [pairEquivFinTwoMul]
-            have hm0 : (pairEquivFinTwoMul m (s, 0)).1 % 2 = 0 := by simp [pairEquivFinTwoMul]
-            have hd1 : (pairEquivFinTwoMul m (s, 1)).1 / 2 = s.1 := by
+            have hd0 : (pairEquivFinTwoMul m (s, 0)).val / 2 = s.val := by simp [pairEquivFinTwoMul]
+            have hm0 : (pairEquivFinTwoMul m (s, 0)).val % 2 = 0 := by simp [pairEquivFinTwoMul]
+            have hd1 : (pairEquivFinTwoMul m (s, 1)).val / 2 = s.val := by
               simp [pairEquivFinTwoMul]; omega
-            have hm1 : (pairEquivFinTwoMul m (s, 1)).1 % 2 = 1 := by simp [pairEquivFinTwoMul]
+            have hm1 : (pairEquivFinTwoMul m (s, 1)).val % 2 = 1 := by simp [pairEquivFinTwoMul]
             by_cases hsr : s = r
             · subst hsr; simp [x, hd0, hd1]
-            · have hne : s.1 ≠ r.1 := Fin.val_ne_of_ne hsr
+            · have hne : s.val ≠ r.val := Fin.val_ne_of_ne hsr
               simp [x, hsr, hd0, hm0, hd1, hm1, hne]
           rw [Finset.sum_congr rfl fun s _ ↦ hpair s,
             ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ r)]
@@ -582,12 +588,12 @@ theorem isEssentialCover_linialRadhakrishnan (m : ℕ) :
         · have hrne : r' ≠ r := fun h ↦ hr' (congrArg Fin.succ h)
           rw [linialRadhakrishnanVec_succ_dot]
           simp only [linialRadhakrishnanThreshold, Fin.cases_succ]
-          have hd0 : (pairEquivFinTwoMul m (r', 0)).1 / 2 = r'.1 := by simp [pairEquivFinTwoMul]
-          have hm0 : (pairEquivFinTwoMul m (r', 0)).1 % 2 = 0 := by simp [pairEquivFinTwoMul]
-          have hd1 : (pairEquivFinTwoMul m (r', 1)).1 / 2 = r'.1 := by
+          have hd0 : (pairEquivFinTwoMul m (r', 0)).val / 2 = r'.val := by simp [pairEquivFinTwoMul]
+          have hm0 : (pairEquivFinTwoMul m (r', 0)).val % 2 = 0 := by simp [pairEquivFinTwoMul]
+          have hd1 : (pairEquivFinTwoMul m (r', 1)).val / 2 = r'.val := by
             simp [pairEquivFinTwoMul]; omega
-          have hm1 : (pairEquivFinTwoMul m (r', 1)).1 % 2 = 1 := by simp [pairEquivFinTwoMul]
-          have hne : r'.1 ≠ r.1 := Fin.val_ne_of_ne hrne
+          have hm1 : (pairEquivFinTwoMul m (r', 1)).val % 2 = 1 := by simp [pairEquivFinTwoMul]
+          have hne : r'.val ≠ r.val := Fin.val_ne_of_ne hrne
           simp [x, hd0, hm0, hd1, hm1, hne]
 
 end Witnesses
@@ -623,7 +629,8 @@ private lemma isMultilinear_C_mul {ι : Type*} (c : ℝ) {p : MvPolynomial ι �
   · have hsupp : (MvPolynomial.C c * p).support ⊆ p.support := by
       intro m' hm'
       rw [MvPolynomial.mem_support_iff] at hm' ⊢
-      rw [← MvPolynomial.smul_eq_C_mul, MvPolynomial.coeff_smul, smul_eq_mul] at hm'
+      rw [← MvPolynomial.smul_eq_C_mul, AddMonoidAlgebra.coeff_smul,
+        smul_apply, smul_eq_mul] at hm'
       exact right_ne_zero_of_mul hm'
     exact hp m (hsupp hm) j
 
@@ -652,7 +659,7 @@ private lemma finset_sum_single_apply {ι : Type*} [DecidableEq ι] (s : Finset 
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finsupp.add_apply, ih]
+    rw [Finset.sum_insert ha, add_apply, ih]
     by_cases hja : j = a
     · subst hja; simp [ha]
     · simp [hja]
@@ -823,7 +830,7 @@ private lemma card_le_of_cover_sdiff_false {ι κ : Type*} [Fintype ι] [Fintype
     calc
       Fintype.card ι = ∑ _j : ι, 1 := by simp
       _ = ∑ j : ι, mUniv j := Finset.sum_congr rfl fun j _ ↦ by
-        simp [mUniv, finset_sum_single_apply]
+        simp [mUniv]
       _ ≤ mUniv.sum (fun _ e ↦ e) := by
         rw [Finsupp.sum_fintype]
         intro _; rfl
@@ -917,8 +924,8 @@ private lemma card_sign_support_le_card_sub_one {ι κ : Type*} [Fintype ι] [Fi
   classical
   let ι' := {j : ι // j ∈ S}
   let κ' := {i' : κ // i' ≠ i}
-  let w : κ' → ι' → ℝ := fun i' j ↦ v i'.1 j.1
-  let ν : κ' → ℝ := fun i' ↦ μ i'.1
+  let w : κ' → ι' → ℝ := fun i' j ↦ v i'.val j.val
+  let ν : κ' → ℝ := fun i' ↦ μ i'.val
   have hle := card_le_of_cover_sdiff_singleton w ν (fun _ ↦ false) (fun y hy ↦ ?_) (fun i' ↦ ?_)
   · have hcardκ : Fintype.card κ' = Fintype.card κ - 1 := by simp [κ']
     simpa [ι', hcardκ, Fintype.card_coe] using hle
@@ -936,11 +943,11 @@ private lemma card_sign_support_le_card_sub_one {ι κ : Type*} [Fintype ι] [Fi
         · rw [← mul_assoc]
           exact mul_nonneg (hsgn j hj).le (vertex_nonneg yExt j)
         · simp [yExt, hj]
-      refine Finset.sum_pos' (fun j _ ↦ hterm_nonneg j) ⟨j₀.1, Finset.mem_univ j₀.1, ?_⟩
+      refine Finset.sum_pos' (fun j _ ↦ hterm_nonneg j) ⟨j₀.val, Finset.mem_univ j₀.val, ?_⟩
       rw [← mul_assoc]
-      have hval : vertex yExt j₀.1 = 1 := by simp [yExt, j₀.2, hj₀]
+      have hval : vertex yExt j₀.val = 1 := by simp [yExt, j₀.property, hj₀]
       rw [hval, mul_one]
-      exact hsgn j₀.1 j₀.2
+      exact hsgn j₀.val j₀.property
     have hne_i : v i ⬝ᵥ vertex yExt ≠ μ i := by
       rw [hzero]
       intro h0
@@ -952,18 +959,18 @@ private lemma card_sign_support_le_card_sub_one {ι κ : Type*} [Fintype ι] [Fi
     dsimp only [w, ν]
     rw [← hi']
     simp only [dotProduct]
-    have hsum_sub : (∑ j : ι', v i' j.1 * vertex y j) =
+    have hsum_sub : (∑ j : ι', v i' j.val * vertex y j) =
         ∑ j ∈ S, v i' j * vertex yExt j := by
-      have h1 : (∑ j : ι', v i' j.1 * vertex y j) =
-          ∑ j : ι', v i' j.1 * vertex yExt j.1 :=
-        Finset.sum_congr rfl fun j _ ↦ by simp [yExt, j.2]
+      have h1 : (∑ j : ι', v i' j.val * vertex y j) =
+          ∑ j : ι', v i' j.val * vertex yExt j.val :=
+        Finset.sum_congr rfl fun j _ ↦ by simp [yExt, j.property]
       rw [h1]
       exact (Finset.sum_subtype S (fun _ ↦ Iff.rfl) (fun j ↦ v i' j * vertex yExt j)).symm
     rw [hsum_sub]
     refine Finset.sum_subset (Finset.subset_univ S) fun j _ hjS ↦ ?_
     simp [yExt, hjS]
   · simp only [w, ν, dotProduct, vertex_false, Pi.zero_apply, mul_zero, Finset.sum_const_zero]
-    exact hmiss i'.1 i'.2
+    exact hmiss i'.val i'.property
 
 /-- **Linial–Radhakrishnan Support Bound** (sharp form): in any essential cover `(v, μ)` of
 `{0, 1}^ι` by `κ` hyperplanes, every hyperplane has support size at most `2 * |κ| - 2`. -/
@@ -1268,16 +1275,6 @@ def SaxtonPermanentConjecture : Prop :=
 lemma saxtonPermanentConjecture_def :
     SaxtonPermanentConjecture = (∀ m n : ℕ, SaxtonPermanentConjectureAt m n) := rfl
 
-private lemma permanent_submatrix_equiv {κ κ' : Type*} [DecidableEq κ] [Fintype κ]
-    [DecidableEq κ'] [Fintype κ'] (M : _root_.Matrix κ κ ℝ) (e : κ' ≃ κ) :
-    (M.submatrix e e).permanent = M.permanent := by
-  simp only [_root_.Matrix.permanent, _root_.Matrix.submatrix_apply]
-  refine (Finset.sum_congr rfl fun σ _ ↦ ?_).trans
-    ((Equiv.permCongr e).sum_comp (fun τ : Equiv.Perm κ ↦ ∏ i : κ, M (τ i) i))
-  refine (Finset.prod_congr rfl fun i _ ↦ ?_).trans
-    (e.prod_comp fun i ↦ M (Equiv.permCongr e σ i) i)
-  simp
-
 private lemma hasSaxtonSupportCondition_submatrix_iff {κ κ' ι ι' : Type*}
     [Fintype ι] [Fintype ι'] (B : _root_.Matrix κ ι ℝ) (eκ : κ' ≃ κ) (eι : ι' ≃ ι) :
     HasSaxtonSupportCondition (B.submatrix eκ eι) ↔ HasSaxtonSupportCondition B := by
@@ -1323,7 +1320,7 @@ private lemma exists_embedding_permanent_ne_zero_submatrix_iff {κ κ' ι ι' : 
   · rintro ⟨f', hf'⟩
     refine ⟨eκ.symm.toEmbedding.trans (f'.trans eι.toEmbedding), ?_⟩
     convert hf' using 1
-    rw [← permanent_submatrix_equiv _ eκ, _root_.Matrix.submatrix_submatrix,
+    rw [← _root_.Matrix.permanent_submatrix_equiv _ eκ eκ, _root_.Matrix.submatrix_submatrix,
       _root_.Matrix.submatrix_submatrix]
     congr 1
     ext k j
@@ -1331,8 +1328,8 @@ private lemma exists_embedding_permanent_ne_zero_submatrix_iff {κ κ' ι ι' : 
   · rintro ⟨f, hf⟩
     refine ⟨eκ.toEmbedding.trans (f.trans eι.symm.toEmbedding), ?_⟩
     convert hf using 1
-    rw [← permanent_submatrix_equiv _ eκ.symm, _root_.Matrix.submatrix_submatrix,
-      _root_.Matrix.submatrix_submatrix]
+    rw [← _root_.Matrix.permanent_submatrix_equiv _ eκ.symm eκ.symm,
+      _root_.Matrix.submatrix_submatrix, _root_.Matrix.submatrix_submatrix]
     congr 1
     ext k j
     simp
@@ -1342,20 +1339,20 @@ explicit `Finset ι` of columns equipped with a bijection `κ ≃ S` in Saxton's
 theorem exists_embedding_permanent_ne_zero_iff_finset {κ ι : Type*} [DecidableEq κ] [Fintype κ]
     (B : _root_.Matrix κ ι ℝ) :
     (∃ f : κ ↪ ι, (B.submatrix id f).permanent ≠ 0) ↔
-      ∃ (S : Finset ι) (e : κ ≃ S), (B.submatrix id (fun k ↦ (e k).1)).permanent ≠ 0 := by
+      ∃ (S : Finset ι) (e : κ ≃ S), (B.submatrix id (fun k ↦ (e k).val)).permanent ≠ 0 := by
   classical
   constructor
   · rintro ⟨f, hf⟩
     let S : Finset ι := Finset.univ.map f
     let e : κ ≃ S :=
       { toFun := fun k ↦ ⟨f k, Finset.mem_map.mpr ⟨k, Finset.mem_univ k, rfl⟩⟩
-        invFun := fun s ↦ Classical.choose (Finset.mem_map.mp s.2)
+        invFun := fun s ↦ Classical.choose (Finset.mem_map.mp s.property)
         left_inv := fun k ↦ f.injective (Classical.choose_spec
           (Finset.mem_map.mp (Finset.mem_map.mpr ⟨k, Finset.mem_univ k, rfl⟩))).2
-        right_inv := fun s ↦ Subtype.ext (Classical.choose_spec (Finset.mem_map.mp s.2)).2 }
+        right_inv := fun s ↦ Subtype.ext (Classical.choose_spec (Finset.mem_map.mp s.property)).2 }
     exact ⟨S, e, by convert hf using 2⟩
   · rintro ⟨S, e, he⟩
-    exact ⟨⟨fun k ↦ (e k).1, fun _ _ hab ↦ e.injective (Subtype.ext hab)⟩, he⟩
+    exact ⟨⟨fun k ↦ (e k).val, fun _ _ hab ↦ e.injective (Subtype.ext hab)⟩, he⟩
 
 /-- Arbitrary-index-type transfer of `PaperLib.Matrix.SaxtonPermanentConjecture`. -/
 theorem SaxtonPermanentConjecture.forall_fintype (h : SaxtonPermanentConjecture)

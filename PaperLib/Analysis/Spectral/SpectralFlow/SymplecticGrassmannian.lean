@@ -44,6 +44,11 @@ Banach graph charts.
   `SpectralFlow.HilbertableLagrangianGrassmannian.isEmbedding_starProjection`:
   Hilbertable Lagrangian Grassmannian, orthogonal-projection topology, graph charts, and
   complementary Lagrangians.
+
+## References
+
+* Henrique Vitório, *The Spectral Flow of a Restriction to a Subspace and the Maslov Indices in
+  a Symplectic Reduction*, arXiv:2410.06930 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,10 +191,10 @@ theorem isLagrangian_congr_iff (e : F ≃L[ℝ] E) (ω : ContinuousSymplecticFor
 theorem isClosed_orthogonal (ω : ContinuousSymplecticForm E) (L : Submodule ℝ E) :
     IsClosed (ω.toSymplecticForm.orthogonal L : Set E) := by
   have heq : (ω.toSymplecticForm.orthogonal L : Set E) =
-      ⋂ y : L, (fun x : E ↦ ω.toContinuousBilin y.1 x) ⁻¹' {0} := by
+      ⋂ y : L, (fun x : E ↦ ω.toContinuousBilin y.val x) ⁻¹' {0} := by
     ext x; simp [TauCeti.SymplecticForm.mem_orthogonal_iff]
   rw [heq]
-  exact isClosed_iInter fun y ↦ isClosed_singleton.preimage (ω.toContinuousBilin y.1).continuous
+  exact isClosed_iInter fun y ↦ isClosed_singleton.preimage (ω.toContinuousBilin y.val).continuous
 
 /-- Every Lagrangian subspace of a continuous symplectic form is closed. -/
 theorem isClosed_of_isLagrangian {ω : ContinuousSymplecticForm E} {L : Submodule ℝ E}
@@ -255,8 +260,8 @@ theorem exists_compatible_complex_structure
   obtain ⟨Φ, hΦ_coe⟩ := (isUnit_clm_iff_isInvertible Φ_clm).mp
     ((CFC.isUnit_sqrt_iff P J₀.modulus_nonneg).mpr hP_pos.isUnit)
   have hJJ_apply (x : H) : J_clm (J_clm x) = -x := DFunLike.congr_fun hJJ x
-  let J : H ≃L[ℝ] H := ContinuousLinearEquiv.equivOfInverse J_clm (-J_clm)
-    (fun x ↦ by simp [hJJ_apply]) (fun x ↦ by simp [hJJ_apply])
+  let J : H ≃L[ℝ] H := ContinuousLinearEquiv.ofContinuousLinearMap J_clm (-J_clm)
+    (by ext x; simp [hJJ_apply]) (by ext x; simp [hJJ_apply])
   refine ⟨Φ, J, hJJ_apply, by ext u; exact DFunLike.congr_fun hJ_adj u,
     by rw [hΦ_coe]; exact hΦ_sa, fun x ↦ ?_, fun x y ↦ ?_⟩
   · change J_clm ((Φ : H →L[ℝ] H) x) = (Φ : H →L[ℝ] H) (J_clm x)
@@ -284,20 +289,20 @@ abbrev HilbertableLagrangianGrassmannian {E : Type u} [NormedAddCommGroup E]
 
 private noncomputable def shearEquiv {A : Type*} [NormedAddCommGroup A] [NormedSpace ℝ A]
     {W₀ C : Submodule ℝ A} (hTop : W₀.IsTopCompl C) (f : W₀ →L[ℝ] C) : A ≃L[ℝ] A :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (ContinuousLinearMap.id ℝ A + C.subtypeL ∘L f ∘L W₀.projectionOntoL C hTop)
     (ContinuousLinearMap.id ℝ A - C.subtypeL ∘L f ∘L W₀.projectionOntoL C hTop)
-    (fun _ ↦ by simp [Submodule.projectionOntoL_apply_right, map_add])
-    (fun _ ↦ by simp [Submodule.projectionOntoL_apply_right, map_sub])
+    (by ext x; simp [Submodule.projectionOnto_apply_right])
+    (by ext x; simp [Submodule.projectionOnto_apply_right])
 
 private theorem map_shearEquiv_left {A : Type*} [NormedAddCommGroup A] [NormedSpace ℝ A]
     {W₀ C : Submodule ℝ A} (hTop : W₀.IsTopCompl C) (f : W₀ →L[ℝ] C) :
     W₀.map (shearEquiv hTop f : A →ₗ[ℝ] A) = CodimGrassmannian.graphSubmodule f := by
   ext x; simp only [Submodule.mem_map, CodimGrassmannian.mem_graphSubmodule_iff]
   exact ⟨fun ⟨u, hu, hux⟩ ↦ ⟨⟨u, hu⟩, by
-      simpa [shearEquiv, Submodule.projectionOntoL_apply_left hTop ⟨u, hu⟩] using hux⟩,
-    fun ⟨u, hux⟩ ↦ ⟨u.1, u.2, by
-      simpa [shearEquiv, Submodule.projectionOntoL_apply_left hTop u] using hux⟩⟩
+      simpa [shearEquiv, Submodule.projectionOnto_apply_of_mem_left hTop.isCompl hu] using hux⟩,
+    fun ⟨u, hux⟩ ↦ ⟨u.val, u.property, by
+      simpa [shearEquiv, Submodule.projectionOnto_apply_left hTop.isCompl u] using hux⟩⟩
 
 private theorem map_shearEquiv_right {A : Type*} [NormedAddCommGroup A] [NormedSpace ℝ A]
     {W₀ C : Submodule ℝ A} (hTop : W₀.IsTopCompl C) (f : W₀ →L[ℝ] C) :
@@ -305,9 +310,9 @@ private theorem map_shearEquiv_right {A : Type*} [NormedAddCommGroup A] [NormedS
   ext x; simp only [Submodule.mem_map]
   refine ⟨fun ⟨c, hc, hcx⟩ ↦ ?_, fun hx ↦ ⟨x, hx, ?_⟩⟩
   · have hfix : (shearEquiv hTop f : A →ₗ[ℝ] A) c = c := by
-      simp [shearEquiv, Submodule.projectionOntoL_apply_right hTop ⟨c, hc⟩]
+      simp [shearEquiv, Submodule.projectionOnto_apply_of_mem_right hTop.isCompl hc]
     rwa [← hcx, hfix]
-  · simp [shearEquiv, Submodule.projectionOntoL_apply_right hTop ⟨x, hx⟩]
+  · simp [shearEquiv, Submodule.projectionOnto_apply_of_mem_right hTop.isCompl hx]
 
 private theorem isCompl_graphSubmodule_of_isTopCompl {A : Type*} [NormedAddCommGroup A]
     [NormedSpace ℝ A] {W₀ C : Submodule ℝ A} (hWC : IsCompl W₀ C) (hTop : W₀.IsTopCompl C)
@@ -329,26 +334,26 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {F : Type v} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {ω : ContinuousSymplecticForm E}
 
-@[ext] theorem ext {L₁ L₂ : HilbertableLagrangianGrassmannian ω} (h : L₁.1 = L₂.1) : L₁ = L₂ :=
+@[ext] theorem ext {L₁ L₂ : HilbertableLagrangianGrassmannian ω} (h : L₁.val = L₂.val) : L₁ = L₂ :=
   Subtype.ext h
 
-instance instIsClosedVal (L : HilbertableLagrangianGrassmannian ω) : IsClosed (L.1 : Set E) :=
-  ω.isClosed_of_isLagrangian L.2
+instance instIsClosedVal (L : HilbertableLagrangianGrassmannian ω) : IsClosed (L.val : Set E) :=
+  ω.isClosed_of_isLagrangian L.property
 
 /-- Functorial equivalence `HilbertableLagrangianGrassmannian (ω.congr e) ≃
 HilbertableLagrangianGrassmannian ω` induced by `e : F ≃L[ℝ] E`. -/
 @[expose] def mapEquiv (e : F ≃L[ℝ] E) (ω : ContinuousSymplecticForm E) :
     HilbertableLagrangianGrassmannian (ω.congr e) ≃ HilbertableLagrangianGrassmannian ω where
-  toFun L := ⟨L.1.map (e : F →ₗ[ℝ] E), (ω.isLagrangian_congr_iff e L.1).mp L.2⟩
-  invFun L' := ⟨L'.1.map (e.symm : E →ₗ[ℝ] F), (ω.isLagrangian_congr_iff e _).mpr <| by
-    have hmap : (L'.1.map (e.symm : E →ₗ[ℝ] F)).map (e : F →ₗ[ℝ] E) = L'.1 := by ext x; simp
-    rw [hmap]; exact L'.2⟩
+  toFun L := ⟨L.val.map (e : F →ₗ[ℝ] E), (ω.isLagrangian_congr_iff e L.val).mp L.property⟩
+  invFun L' := ⟨L'.val.map (e.symm : E →ₗ[ℝ] F), (ω.isLagrangian_congr_iff e _).mpr <| by
+    have hmap : (L'.val.map (e.symm : E →ₗ[ℝ] F)).map (e : F →ₗ[ℝ] E) = L'.val := by ext x; simp
+    rw [hmap]; exact L'.property⟩
   left_inv L := by ext x; simp
   right_inv L' := by ext y; simp
 
 @[simp, grind =] theorem coe_mapEquiv_apply (e : F ≃L[ℝ] E) (ω : ContinuousSymplecticForm E)
     (L : HilbertableLagrangianGrassmannian (ω.congr e)) :
-    (mapEquiv e ω L).1 = L.1.map (e : F →ₗ[ℝ] E) := rfl
+    (mapEquiv e ω L).val = L.val.map (e : F →ₗ[ℝ] E) := rfl
 
 end Basic
 
@@ -360,31 +365,32 @@ variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Complete
   {ω : ContinuousSymplecticForm H}
 
 instance instHasOrthogonalProjectionVal (L : HilbertableLagrangianGrassmannian ω) :
-    L.1.HasOrthogonalProjection :=
-  let _ : CompleteSpace L.1 := L.instIsClosedVal.completeSpace_coe
+    L.val.HasOrthogonalProjection :=
+  let _ : CompleteSpace L.val := L.instIsClosedVal.completeSpace_coe
   inferInstance
 
 private theorem exists_isCompl_lagrangian_hilbert (L : HilbertableLagrangianGrassmannian ω) :
-    ∃ L₁ : HilbertableLagrangianGrassmannian ω, IsCompl L.1 L₁.1 := by
+    ∃ L₁ : HilbertableLagrangianGrassmannian ω, IsCompl L.val L₁.val := by
   obtain ⟨Φ, J, hJJ, hJadj, _, hJΦ, hωΦ⟩ := ω.exists_compatible_complex_structure
-  have hL_orth : ω.toSymplecticForm.orthogonal L.1 = L.1 := eq_orthogonal_of_isLagrangian L.2
+  have hL_orth : ω.toSymplecticForm.orthogonal L.val = L.val :=
+      eq_orthogonal_of_isLagrangian L.property
   have hJ_inner (x y : H) : ⟪J x, J y⟫_ℝ = ⟪x, y⟫_ℝ := by
     have ha := (ContinuousLinearMap.adjoint_inner_right (J : H →L[ℝ] H) x (J y)).symm
     rw [hJadj] at ha; change ⟪J x, J y⟫_ℝ = ⟪x, -(J (J y))⟫_ℝ at ha; rwa [hJJ, neg_neg] at ha
-  let L₁M : Submodule ℝ H := L.1.map (J : H →ₗ[ℝ] H)
+  let L₁M : Submodule ℝ H := L.val.map (J : H →ₗ[ℝ] H)
   have hL₁_lag : ω.toSymplecticForm.IsLagrangian L₁M := by
     rw [isLagrangian_iff_eq_orthogonal]
     refine Submodule.ext fun y ↦ ?_
     rw [TauCeti.SymplecticForm.mem_orthogonal_iff, Submodule.mem_map]
     refine ⟨fun hall ↦ ?_, fun ⟨u, hu, huy⟩ _ ⟨v, hv, hvy⟩ ↦ ?_⟩
-    · have hx_orth : J y ∈ ω.toSymplecticForm.orthogonal L.1 := by
+    · have hx_orth : J y ∈ ω.toSymplecticForm.orthogonal L.val := by
         rw [TauCeti.SymplecticForm.mem_orthogonal_iff]; intro u hu
         have h1 : ω.toSymplecticForm (J u) y = 0 := hall ((J : H →ₗ[ℝ] H) u) ⟨u, hu, rfl⟩
         change ω (J u) y = 0 at h1
         rw [hωΦ, hJJ, map_neg, inner_neg_left, neg_eq_zero] at h1
         change ω u (J y) = 0
         rw [hωΦ, ← hJΦ u, ← hJΦ y, hJ_inner, h1]
-      exact ⟨-(J y), L.1.neg_mem (by rw [← hL_orth]; exact hx_orth),
+      exact ⟨-(J y), L.val.neg_mem (by rw [← hL_orth]; exact hx_orth),
         by change J (-(J y)) = y; rw [map_neg, hJJ, neg_neg]⟩
     · rw [← huy, ← hvy]; change ω (J v) (J u) = 0
       rw [hωΦ, ← hJΦ (J v), ← hJΦ u, hJ_inner]
@@ -395,14 +401,14 @@ private theorem exists_isCompl_lagrangian_hilbert (L : HilbertableLagrangianGras
   refine ⟨⟨L₁M, hL₁_lag⟩,
     disjoint_iff.mpr ((Submodule.eq_bot_iff _).mpr fun x ⟨hxL, u, hu, hJu⟩ ↦ ?_),
     codisjoint_iff.mpr (eq_top_iff.mpr fun z _ ↦ ?_)⟩
-  · have hx_orth : x ∈ ω.toSymplecticForm.orthogonal L.1 := by rw [hL_orth]; exact hxL
+  · have hx_orth : x ∈ ω.toSymplecticForm.orthogonal L.val := by rw [hL_orth]; exact hxL
     have h0 := (TauCeti.SymplecticForm.mem_orthogonal_iff.mp hx_orth) u hu
     rw [← hJu] at h0; change ω u (J u) = 0 at h0
     rw [hωΦ, inner_self_eq_zero] at h0
     have hu0 : u = 0 :=
       J.injective (Φ.injective (h0.trans (map_zero Φ).symm) |>.trans (map_zero J).symm)
     rw [← hJu, hu0, map_zero]
-  · let L' : Submodule ℝ H := L.1.map (Φ : H →ₗ[ℝ] H)
+  · let L' : Submodule ℝ H := L.val.map (Φ : H →ₗ[ℝ] H)
     have hL'_cl : IsClosed (L' : Set H) := by
       rw [Submodule.map_coe]; exact Φ.toHomeomorph.isClosed_image.mpr L.instIsClosedVal
     have : L'.HasOrthogonalProjection := hasOrthProjOfClosed hL'_cl
@@ -411,7 +417,7 @@ private theorem exists_isCompl_lagrangian_hilbert (L : HilbertableLagrangianGras
     let y' : H := L'ᗮ.starProjection (Φ z)
     let w : H := Φ.symm (-(J y'))
     have hΦw : Φ w = -(J y') := Φ.apply_symm_apply _
-    have hwL : w ∈ L.1 := by
+    have hwL : w ∈ L.val := by
       rw [← hL_orth, TauCeti.SymplecticForm.mem_orthogonal_iff]; intro v hv
       change ω.toContinuousBilin v w = 0
       rw [ω.skew_symm, neg_eq_zero]
@@ -444,7 +450,7 @@ private noncomputable def complOrthEquiv {W C : Submodule ℝ H}
     have h0 : Wᗮ.starProjection (c : H) = 0 := by rw [← hT_apply c, hc, Submodule.coe_zero]
     have hcW := (Submodule.starProjection_apply_eq_zero_iff Wᗮ).mp h0
     rw [Submodule.orthogonal_orthogonal] at hcW
-    exact Subtype.ext (hWC.disjoint.le_bot ⟨hcW, c.2⟩)
+    exact Subtype.ext (hWC.disjoint.le_bot ⟨hcW, c.property⟩)
   have hsurj : Function.Surjective T := fun y ↦ by
     have hy_top : (y : H) ∈ W ⊔ C := by rw [hWC.sup_eq_top]; trivial
     obtain ⟨w, hw, c, hc, hsum⟩ := Submodule.mem_sup.mp hy_top
@@ -454,7 +460,7 @@ private noncomputable def complOrthEquiv {W C : Submodule ℝ H}
         ((Submodule.orthogonal_orthogonal W).symm ▸ hw)
     rw [hT_apply]; change Wᗮ.starProjection c = (y : H)
     have hadd : Wᗮ.starProjection w + Wᗮ.starProjection c = (y : H) := by
-      rw [← map_add, hsum]; exact Submodule.starProjection_eq_self_iff.mpr y.2
+      rw [← map_add, hsum]; exact Submodule.starProjection_eq_self_iff.mpr y.property
     rw [hw0, zero_add] at hadd; exact hadd
   exact ContinuousLinearEquiv.ofBijective T
     (LinearMap.ker_eq_bot.mpr hinj) (LinearMap.range_eq_top.mpr hsurj)
@@ -478,7 +484,7 @@ private theorem isInvertible_proj_sub_of_isCompl_hilbert {W C : Submodule ℝ H}
   have hPadj : P_CW.adjoint = eCW.toContinuousLinearMap := by
     ext c; apply ext_inner_right ℝ; intro w
     have hL : ⟪(P_CW.adjoint c : H), w⟫_ℝ = ⟪c, P_CW (Wᗮ.orthogonalProjectionOnto w)⟫_ℝ := by
-      rw [← Submodule.starProjection_eq_self_iff.mpr (P_CW.adjoint c).2,
+      rw [← Submodule.starProjection_eq_self_iff.mpr (P_CW.adjoint c).property,
         Submodule.inner_starProjection_left_eq_right Wᗮ (P_CW.adjoint c) w]
       exact ContinuousLinearMap.adjoint_inner_left P_CW (Wᗮ.orthogonalProjectionOnto w) c
     rw [hL]
@@ -488,7 +494,7 @@ private theorem isInvertible_proj_sub_of_isCompl_hilbert {W C : Submodule ℝ H}
     rw [h1, Submodule.coe_orthogonalProjectionOnto_apply,
       Submodule.starProjection_eq_self_iff.mpr (Wᗮ.starProjection_apply_mem (c : H)),
       ← Submodule.inner_starProjection_left_eq_right C (c : H) (Wᗮ.starProjection w),
-      Submodule.starProjection_eq_self_iff.mpr c.2,
+      Submodule.starProjection_eq_self_iff.mpr c.property,
       ← Submodule.inner_starProjection_left_eq_right Wᗮ (c : H) w]
   let P_CW_inv : C →L[ℝ] Wᗮ := (eCW.symm.toContinuousLinearMap).adjoint
   have hS_eq : S = P_CW ∘L eCW.toContinuousLinearMap := by
@@ -506,67 +512,71 @@ private theorem isInvertible_proj_sub_of_isCompl_hilbert {W C : Submodule ℝ H}
     have h2 : eCW.symm.toContinuousLinearMap ∘L P_CW.adjoint = ContinuousLinearMap.id ℝ C := by
       rw [hPadj]; ext u; simp
     rw [← ContinuousLinearMap.adjoint_id, ← h2, adjoint_comp, adjoint_adjoint]
-  refine ⟨ContinuousLinearEquiv.equivOfInverse S (eCW.symm.toContinuousLinearMap ∘L P_CW_inv)
-    (fun c ↦ by
-      change eCW.symm (P_CW_inv (S c)) = c; rw [hS_eq]
-      change eCW.symm ((P_CW_inv ∘L P_CW) (eCW c)) = c
-      rw [hcomp_l, id_apply, eCW.symm_apply_apply])
-    (fun c ↦ by
+  refine ⟨ContinuousLinearEquiv.ofContinuousLinearMap S
+    (eCW.symm.toContinuousLinearMap ∘L P_CW_inv)
+    (by
+      ext1 c
       change S (eCW.symm (P_CW_inv c)) = c; rw [hS_eq]
       change P_CW (eCW (eCW.symm (P_CW_inv c))) = c
-      rw [eCW.apply_symm_apply]; exact DFunLike.congr_fun hcomp_r c), by ext; rfl⟩
+      rw [eCW.apply_symm_apply]; exact DFunLike.congr_fun hcomp_r c)
+    (by
+      ext1 c
+      change eCW.symm (P_CW_inv (S c)) = c; rw [hS_eq]
+      change eCW.symm ((P_CW_inv ∘L P_CW) (eCW c)) = c
+      rw [hcomp_l, id_apply, eCW.symm_apply_apply]), by ext; rfl⟩
 
 private theorem isCompl_lagrangian_iff_isInvertible_starProjection
     (L L₁ : HilbertableLagrangianGrassmannian ω) :
-    IsCompl L.1 L₁.1 ↔
-      (L₁.1.orthogonalProjectionOnto ∘L
-        (ContinuousLinearMap.id ℝ H - L.1.starProjection) ∘L L₁.1.subtypeL).IsInvertible := by
-  have : CompleteSpace L.1 := L.instIsClosedVal.completeSpace_coe
-  have : CompleteSpace L₁.1 := L₁.instIsClosedVal.completeSpace_coe
-  let S := L₁.1.orthogonalProjectionOnto ∘L
-    (ContinuousLinearMap.id ℝ H - L.1.starProjection) ∘L L₁.1.subtypeL
+    IsCompl L.val L₁.val ↔
+      (L₁.val.orthogonalProjectionOnto ∘L
+        (ContinuousLinearMap.id ℝ H - L.val.starProjection) ∘L L₁.val.subtypeL).IsInvertible := by
+  have : CompleteSpace L.val := L.instIsClosedVal.completeSpace_coe
+  have : CompleteSpace L₁.val := L₁.instIsClosedVal.completeSpace_coe
+  let S := L₁.val.orthogonalProjectionOnto ∘L
+    (ContinuousLinearMap.id ℝ H - L.val.starProjection) ∘L L₁.val.subtypeL
   refine ⟨fun h ↦ isInvertible_proj_sub_of_isCompl_hilbert L.instIsClosedVal L₁.instIsClosedVal h,
     fun hInv ↦ ?_⟩
   obtain ⟨eS, heS⟩ := hInv
-  have h1 : ContinuousLinearMap.id ℝ H - L.1.starProjection = L.1ᗮ.starProjection :=
-    (Submodule.starProjection_orthogonal' L.1).symm
-  have hdisj : Disjoint L.1 L₁.1 := disjoint_iff.mpr <|
+  have h1 : ContinuousLinearMap.id ℝ H - L.val.starProjection = L.valᗮ.starProjection :=
+    (Submodule.starProjection_orthogonal' L.val).symm
+  have hdisj : Disjoint L.val L₁.val := disjoint_iff.mpr <|
       (Submodule.eq_bot_iff _).mpr fun x ⟨hxL, hx₁⟩ ↦ by
     have h0 : S ⟨x, hx₁⟩ = 0 := by
       ext
-      change L₁.1.starProjection (x - L.1.starProjection x) = 0
+      change L₁.val.starProjection (x - L.val.starProjection x) = 0
       rw [Submodule.starProjection_eq_self_iff.mpr hxL, sub_self, map_zero]
     exact congrArg Subtype.val (eS.injective ((DFunLike.congr_fun heS ⟨x, hx₁⟩).trans
       (h0.trans (map_zero eS).symm)))
-  have hsum_cl : IsClosed ((L.1 ⊔ L₁.1 : Submodule ℝ H) : Set H) := by
-    let φ : L.1 × L₁.1 →L[ℝ] H := L.1.subtypeL.coprod L₁.1.subtypeL
-    let K_b : ℝ := 1 + ‖(eS.symm : L₁.1 →L[ℝ] L₁.1)‖
-    have hbound (p : L.1 × L₁.1) : ‖p‖ ≤ K_b * ‖φ p‖ := by
+  have hsum_cl : IsClosed ((L.val ⊔ L₁.val : Submodule ℝ H) : Set H) := by
+    let φ : L.val × L₁.val →L[ℝ] H := L.val.subtypeL.coprod L₁.val.subtypeL
+    let K_b : ℝ := 1 + ‖(eS.symm : L₁.val →L[ℝ] L₁.val)‖
+    have hbound (p : L.val × L₁.val) : ‖p‖ ≤ K_b * ‖φ p‖ := by
       have hc1 : p.2 = eS.symm (S p.2) := by
         rw [← DFunLike.congr_fun heS p.2]; exact (eS.symm_apply_apply p.2).symm
-      have hc_le : ‖p.2‖ ≤ ‖(eS.symm : L₁.1 →L[ℝ] L₁.1)‖ * ‖φ p‖ := by
-        rw [hc1]; refine ((eS.symm : L₁.1 →L[ℝ] L₁.1).le_opNorm (S p.2)).trans
+      have hc_le : ‖p.2‖ ≤ ‖(eS.symm : L₁.val →L[ℝ] L₁.val)‖ * ‖φ p‖ := by
+        rw [hc1]; refine ((eS.symm : L₁.val →L[ℝ] L₁.val).le_opNorm (S p.2)).trans
           (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-        have hSc : (S p.2 : H) = L₁.1.starProjection (L.1ᗮ.starProjection (φ p)) := by
-          have hpL : L.1ᗮ.starProjection (p.1 : H) = 0 :=
-            (Submodule.starProjection_apply_eq_zero_iff L.1ᗮ).mpr
-              ((Submodule.orthogonal_orthogonal L.1).symm ▸ p.1.2)
-          change L₁.1.starProjection
-            ((ContinuousLinearMap.id ℝ H - L.1.starProjection) (p.2 : H)) = _
-          rw [h1, ← zero_add (L.1ᗮ.starProjection (p.2 : H)), ← hpL, ← map_add]; rfl
+        have hSc : (S p.2 : H) = L₁.val.starProjection (L.valᗮ.starProjection (φ p)) := by
+          have hpL : L.valᗮ.starProjection (p.1 : H) = 0 :=
+            (Submodule.starProjection_apply_eq_zero_iff L.valᗮ).mpr
+              ((Submodule.orthogonal_orthogonal L.val).symm ▸ p.1.property)
+          change L₁.val.starProjection
+            ((ContinuousLinearMap.id ℝ H - L.val.starProjection) (p.2 : H)) = _
+          rw [h1, ← zero_add (L.valᗮ.starProjection (p.2 : H)), ← hpL, ← map_add]; rfl
         change ‖(S p.2 : H)‖ ≤ ‖φ p‖; rw [hSc]
-        exact (L₁.1.norm_starProjection_apply_le _).trans (L.1ᗮ.norm_starProjection_apply_le _)
+        exact (L₁.val.norm_starProjection_apply_le _).trans (L.valᗮ.norm_starProjection_apply_le _)
       have hu_le : ‖p.1‖ ≤ K_b * ‖φ p‖ := by
         have hu1 : (p.1 : H) = φ p - (p.2 : H) := eq_sub_of_add_eq rfl
         change ‖(p.1 : H)‖ ≤ K_b * ‖φ p‖; rw [hu1]
         calc ‖φ p - (p.2 : H)‖ ≤ ‖φ p‖ + ‖(p.2 : H)‖ := norm_sub_le _ _
-          _ ≤ ‖φ p‖ + ‖(eS.symm : L₁.1 →L[ℝ] L₁.1)‖ * ‖φ p‖ := add_le_add_right hc_le _
+          _ ≤ ‖φ p‖ + ‖(eS.symm : L₁.val →L[ℝ] L₁.val)‖ * ‖φ p‖ := add_le_add_right hc_le _
           _ = K_b * ‖φ p‖ := by dsimp only [K_b]; ring
       rw [Prod.norm_def]; refine max_le hu_le (hc_le.trans ?_)
       dsimp only [K_b]; linarith [norm_nonneg (φ p)]
-    have hrange : ((L.1 ⊔ L₁.1 : Submodule ℝ H) : Set H) = Set.range φ := by
+    have hrange : ((L.val ⊔ L₁.val : Submodule ℝ H) : Set H) = Set.range φ := by
       ext x; simp only [SetLike.mem_coe, Submodule.mem_sup, Set.mem_range, Prod.exists]
-      exact ⟨fun ⟨a, ha, b, hb, h⟩ ↦ ⟨⟨a, ha⟩, ⟨b, hb⟩, h⟩, fun ⟨a, b, h⟩ ↦ ⟨a.1, a.2, b.1, b.2, h⟩⟩
+      exact ⟨fun ⟨a, ha, b, hb, h⟩ ↦ ⟨⟨a, ha⟩, ⟨b, hb⟩, h⟩, fun ⟨a, b, h⟩ ↦ ⟨a.val, a.property,
+          b.val, b.property, h⟩⟩
     rw [hrange]
     refine isSeqClosed_iff_isClosed.mp fun u x hu_mem hu_lim ↦ ?_
     choose p hp using hu_mem
@@ -584,7 +594,7 @@ private theorem isCompl_lagrangian_iff_isInvertible_starProjection
       convert (φ.continuous.tendsto p₀).comp hp₀ using 1
       ext n; exact (hp n).symm
     exact ⟨p₀, tendsto_nhds_unique hu_lim' hu_lim⟩
-  have horth_bot : (L.1 ⊔ L₁.1)ᗮ = ⊥ := by
+  have horth_bot : (L.val ⊔ L₁.val)ᗮ = ⊥ := by
     obtain ⟨Φ, J, _, _, hΦ_sa, _, hωΦ⟩ := ω.exists_compatible_complex_structure
     refine (Submodule.eq_bot_iff _).mpr fun z hz ↦ ?_
     let w : H := J.symm (Φ.symm (Φ.symm z))
@@ -601,13 +611,13 @@ private theorem isCompl_lagrangian_iff_isInvertible_starProjection
       rw [Φ.apply_symm_apply, real_inner_comm]
       exact hzW y hy
     have hw0 : w = 0 := hdisj.le_bot
-      ⟨hw_orth_of L.2 (fun y hy ↦ hz y (Submodule.mem_sup_left hy)),
-       hw_orth_of L₁.2 (fun y hy ↦ hz y (Submodule.mem_sup_right hy))⟩
+      ⟨hw_orth_of L.property (fun y hy ↦ hz y (Submodule.mem_sup_left hy)),
+       hw_orth_of L₁.property (fun y hy ↦ hz y (Submodule.mem_sup_right hy))⟩
     have h1 := congrArg (fun x : H ↦ Φ (Φ (J x))) hw0
     rw [hΦJw, Φ.apply_symm_apply, map_zero, map_zero, map_zero] at h1; exact h1
-  have : (L.1 ⊔ L₁.1).HasOrthogonalProjection := hasOrthProjOfClosed hsum_cl
+  have : (L.val ⊔ L₁.val).HasOrthogonalProjection := hasOrthProjOfClosed hsum_cl
   refine ⟨hdisj, codisjoint_iff.mpr ?_⟩
-  rw [← (L.1 ⊔ L₁.1).orthogonal_orthogonal, horth_bot, Submodule.bot_orthogonal_eq_top]
+  rw [← (L.val ⊔ L₁.val).orthogonal_orthogonal, horth_bot, Submodule.bot_orthogonal_eq_top]
 
 end HilbertModel
 
@@ -693,10 +703,10 @@ private theorem continuous_starProjection_graphSubmodule {W₀ C : Submodule ℝ
     have hinj : Function.Injective B_W := (injective_iff_map_eq_zero B_W).mpr fun u hu ↦ by
       have h0 : (u : H) + (f u : H) = 0 := by
         have h1 := hBW_val u; rw [hu, Submodule.coe_zero] at h1; exact h1.symm
-      exact Subtype.ext (hWC.disjoint.le_bot ⟨u.2, by
-        rw [eq_neg_of_add_eq_zero_left h0]; exact C.neg_mem (f u).2⟩)
+      exact Subtype.ext (hWC.disjoint.le_bot ⟨u.property, by
+        rw [eq_neg_of_add_eq_zero_left h0]; exact C.neg_mem (f u).property⟩)
     have hsurj : Function.Surjective B_W := fun y ↦ by
-      obtain ⟨u, hu⟩ := y.2; exact ⟨u, Subtype.ext ((hBW_val u).trans hu)⟩
+      obtain ⟨u, hu⟩ := y.property; exact ⟨u, Subtype.ext ((hBW_val u).trans hu)⟩
     let eW : W₀ ≃L[ℝ] Wf := ContinuousLinearEquiv.ofBijective B_W
       (LinearMap.ker_eq_bot.mpr hinj) (LinearMap.range_eq_top.mpr hsurj)
     have hGram_eq : adjoint (B f) ∘L B f =
@@ -717,17 +727,19 @@ private theorem continuous_starProjection_graphSubmodule {W₀ C : Submodule ℝ
       have hid : eW.symm.toContinuousLinearMap ∘L eW.toContinuousLinearMap =
           ContinuousLinearMap.id ℝ W₀ := by ext u; simp
       rw [← ContinuousLinearMap.adjoint_id, ← hid, adjoint_comp]
-    refine ⟨ContinuousLinearEquiv.equivOfInverse (adjoint (B f) ∘L B f)
+    refine ⟨ContinuousLinearEquiv.ofContinuousLinearMap (adjoint (B f) ∘L B f)
       (eW.symm.toContinuousLinearMap ∘L (eW.symm.toContinuousLinearMap).adjoint)
-      (fun u ↦ by
+      (by
+        ext1 u
+        change (adjoint (B f) ∘L B f) (eW.symm ((eW.symm.toContinuousLinearMap).adjoint u)) = u
+        rw [hGram_eq, comp_apply]; change (eW.toContinuousLinearMap).adjoint (eW (eW.symm _)) = u
+        rw [eW.apply_symm_apply]; exact DFunLike.congr_fun hcomp_r u)
+      (by
+        ext1 u
         change eW.symm ((eW.symm.toContinuousLinearMap).adjoint ((adjoint (B f) ∘L B f) u)) = u
         rw [hGram_eq]; change eW.symm
           (((eW.symm.toContinuousLinearMap).adjoint ∘L adjoint eW.toContinuousLinearMap) (eW u)) = u
-        rw [hcomp_l, id_apply, eW.symm_apply_apply])
-      (fun u ↦ by
-        change (adjoint (B f) ∘L B f) (eW.symm ((eW.symm.toContinuousLinearMap).adjoint u)) = u
-        rw [hGram_eq, comp_apply]; change (eW.toContinuousLinearMap).adjoint (eW (eW.symm _)) = u
-        rw [eW.apply_symm_apply]; exact DFunLike.congr_fun hcomp_r u), by ext; rfl⟩
+        rw [hcomp_l, id_apply, eW.symm_apply_apply]), by ext; rfl⟩
   have hGram_cont : Continuous fun f : W₀ →L[ℝ] C ↦ (adjoint (B f) ∘L B f).inverse :=
     continuous_iff_continuousAt.mpr fun f ↦
       ContinuousAt.comp_of_eq (continuousAt_inv_clm (hGram_inv f)) hBB_cont.continuousAt rfl
@@ -760,10 +772,10 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace 
   [IsHilbertable ℝ E] {ω : ContinuousSymplecticForm E}
 
 instance instHasOrthogonalProjectionModelMap (L : HilbertableLagrangianGrassmannian ω) :
-    (L.1.map
+    (L.val.map
       (IsHilbertable.modelEquiv ℝ E : E →ₗ[ℝ] HilbertableModel ℝ E)).HasOrthogonalProjection :=
   let _ : CompleteSpace
-      (L.1.map (IsHilbertable.modelEquiv ℝ E : E →ₗ[ℝ] HilbertableModel ℝ E)) :=
+      (L.val.map (IsHilbertable.modelEquiv ℝ E : E →ₗ[ℝ] HilbertableModel ℝ E)) :=
     (by
       rw [Submodule.map_coe]
       exact (IsHilbertable.modelEquiv ℝ E).toHomeomorph.isClosed_image.mpr
@@ -775,17 +787,17 @@ projection in `HilbertableModel ℝ E` along `IsHilbertable.modelEquiv ℝ E`. -
 instance instTopologicalSpace :
     TopologicalSpace (HilbertableLagrangianGrassmannian ω) :=
   TopologicalSpace.induced (fun L : HilbertableLagrangianGrassmannian ω ↦
-    (L.1.map (IsHilbertable.modelEquiv ℝ E : E →ₗ[ℝ] HilbertableModel ℝ E)).starProjection)
+    (L.val.map (IsHilbertable.modelEquiv ℝ E : E →ₗ[ℝ] HilbertableModel ℝ E)).starProjection)
     inferInstance
 
 /-- Graph chart domain `{L | IsCompl L.1 L₁.1}` of Lagrangians complementary to `L₁`. -/
 @[expose] def graphChartDomain (L₁ : HilbertableLagrangianGrassmannian ω) :
     Set (HilbertableLagrangianGrassmannian ω) :=
-  {L | IsCompl L.1 L₁.1}
+  {L | IsCompl L.val L₁.val}
 
 omit [CompleteSpace E] [IsHilbertable ℝ E] in
 @[simp, grind =] theorem mem_graphChartDomain_iff {L₁ L : HilbertableLagrangianGrassmannian ω} :
-    L ∈ graphChartDomain L₁ ↔ IsCompl L.1 L₁.1 := Iff.rfl
+    L ∈ graphChartDomain L₁ ↔ IsCompl L.val L₁.val := Iff.rfl
 
 private theorem isCompl_map_clm_iff {A B : Type*} [NormedAddCommGroup A] [NormedSpace ℝ A]
     [NormedAddCommGroup B] [NormedSpace ℝ B] (e : A ≃L[ℝ] B) (W C : Submodule ℝ A) :
@@ -804,33 +816,33 @@ theorem isOpen_graphChartDomain (L₁ : HilbertableLagrangianGrassmannian ω) :
   let e := IsHilbertable.modelEquiv ℝ E
   let M := HilbertableModel ℝ E
   let L₁' : HilbertableLagrangianGrassmannian (ω.congr e.symm) := (mapEquiv e.symm ω).symm L₁
-  have : CompleteSpace L₁'.1 := L₁'.instIsClosedVal.completeSpace_coe
-  let S_op : (M →L[ℝ] M) → (L₁'.1 →L[ℝ] L₁'.1) := fun P ↦
-    L₁'.1.orthogonalProjectionOnto ∘L (ContinuousLinearMap.id ℝ M - P) ∘L L₁'.1.subtypeL
+  have : CompleteSpace L₁'.val := L₁'.instIsClosedVal.completeSpace_coe
+  let S_op : (M →L[ℝ] M) → (L₁'.val →L[ℝ] L₁'.val) := fun P ↦
+    L₁'.val.orthogonalProjectionOnto ∘L (ContinuousLinearMap.id ℝ M - P) ∘L L₁'.val.subtypeL
   have hS_cont : Continuous S_op := by fun_prop
   rw [isOpen_induced_iff]
-  refine ⟨S_op ⁻¹' {T : L₁'.1 →L[ℝ] L₁'.1 | T.IsInvertible},
+  refine ⟨S_op ⁻¹' {T : L₁'.val →L[ℝ] L₁'.val | T.IsInvertible},
     isOpen_setOfPred_isInvertible.preimage hS_cont, ?_⟩
   ext L
-  have hL_eq : ((mapEquiv e.symm ω).symm L).1.map (e.symm : M →ₗ[ℝ] E) = L.1 :=
+  have hL_eq : ((mapEquiv e.symm ω).symm L).val.map (e.symm : M →ₗ[ℝ] E) = L.val :=
     congrArg Subtype.val ((mapEquiv e.symm ω).apply_symm_apply L)
-  have hL₁_eq : L₁'.1.map (e.symm : M →ₗ[ℝ] E) = L₁.1 :=
+  have hL₁_eq : L₁'.val.map (e.symm : M →ₗ[ℝ] E) = L₁.val :=
     congrArg Subtype.val ((mapEquiv e.symm ω).apply_symm_apply L₁)
-  have hiff := isCompl_map_clm_iff e.symm ((mapEquiv e.symm ω).symm L).1 L₁'.1
+  have hiff := isCompl_map_clm_iff e.symm ((mapEquiv e.symm ω).symm L).val L₁'.val
   rw [hL_eq, hL₁_eq] at hiff
   simp only [Set.mem_preimage, Set.mem_ofPred_eq, graphChartDomain]
-  change (S_op ((L.1.map (e : E →ₗ[ℝ] M)).starProjection)).IsInvertible ↔ IsCompl L.1 L₁.1
-  have hmapL : ((mapEquiv e.symm ω).symm L).1 = L.1.map (e : E →ₗ[ℝ] M) := by
+  change (S_op ((L.val.map (e : E →ₗ[ℝ] M)).starProjection)).IsInvertible ↔ IsCompl L.val L₁.val
+  have hmapL : ((mapEquiv e.symm ω).symm L).val = L.val.map (e : E →ₗ[ℝ] M) := by
     ext x; simp [mapEquiv]
-  have hstar : (L.1.map (e : E →ₗ[ℝ] M)).starProjection =
-      ((mapEquiv e.symm ω).symm L).1.starProjection := by
+  have hstar : (L.val.map (e : E →ₗ[ℝ] M)).starProjection =
+      ((mapEquiv e.symm ω).symm L).val.starProjection := by
     refine ContinuousLinearMap.ext fun v ↦ Submodule.eq_starProjection_of_mem_of_inner_eq_zero
-      (hmapL ▸ (L.1.map (e : E →ₗ[ℝ] M)).starProjection_apply_mem v) fun w hw ↦ ?_
+      (hmapL ▸ (L.val.map (e : E →ₗ[ℝ] M)).starProjection_apply_mem v) fun w hw ↦ ?_
     rw [← hmapL] at hw
     have hsum := Submodule.starProjection_add_starProjection_orthogonal
-      (K := ((mapEquiv e.symm ω).symm L).1) v
+      (K := ((mapEquiv e.symm ω).symm L).val) v
     rw [← eq_sub_of_add_eq' hsum, real_inner_comm]
-    exact (((mapEquiv e.symm ω).symm L).1ᗮ.starProjection_apply_mem v) w hw
+    exact (((mapEquiv e.symm ω).symm L).valᗮ.starProjection_apply_mem v) w hw
   rw [hiff, hstar]
   exact (isCompl_lagrangian_iff_isInvertible_starProjection
     ((mapEquiv e.symm ω).symm L) L₁').symm
@@ -839,12 +851,12 @@ omit [CompleteSpace E] in
 /-- Every Lagrangian `L : HilbertableLagrangianGrassmannian ω` admits a complementary Lagrangian
 `L₁ : HilbertableLagrangianGrassmannian ω` (`IsCompl L.1 L₁.1`). -/
 theorem exists_isCompl_lagrangian (L : HilbertableLagrangianGrassmannian ω) :
-    ∃ L₁ : HilbertableLagrangianGrassmannian ω, IsCompl L.1 L₁.1 := by
+    ∃ L₁ : HilbertableLagrangianGrassmannian ω, IsCompl L.val L₁.val := by
   let e := IsHilbertable.modelEquiv ℝ E
   let L' : HilbertableLagrangianGrassmannian (ω.congr e.symm) := (mapEquiv e.symm ω).symm L
   obtain ⟨L₁', hC'⟩ := exists_isCompl_lagrangian_hilbert L'
   refine ⟨mapEquiv e.symm ω L₁', ?_⟩
-  have hL : (mapEquiv e.symm ω L').1 = L.1 :=
+  have hL : (mapEquiv e.symm ω L').val = L.val :=
     congrArg Subtype.val ((mapEquiv e.symm ω).apply_symm_apply L)
   rw [← hL]; exact Submodule.isCompl_map e.symm.toLinearEquiv hC'
 
@@ -852,7 +864,7 @@ omit [CompleteSpace E] [IsHilbertable ℝ E] in
 /-- Continuous linear map sending a graph operator `T : L₀.1 →L[ℝ] L₁.1` to the continuous
 bilinear form `(u, v) ↦ ω (T u) v` on `L₀.1`. -/
 @[expose] def bilinOfGraphOp (L₀ L₁ : HilbertableLagrangianGrassmannian ω) :
-    (L₀.1 →L[ℝ] L₁.1) →L[ℝ] (L₀.1 →L[ℝ] L₀.1 →L[ℝ] ℝ) :=
+    (L₀.val →L[ℝ] L₁.val) →L[ℝ] (L₀.val →L[ℝ] L₀.val →L[ℝ] ℝ) :=
   LinearMap.mkContinuous
     { toFun := fun T ↦
         LinearMap.mkContinuous₂
@@ -899,26 +911,28 @@ bilinear form `(u, v) ↦ ω (T u) v` on `L₀.1`. -/
 
 omit [CompleteSpace E] [IsHilbertable ℝ E] in
 @[simp, grind =] theorem bilinOfGraphOp_apply (L₀ L₁ : HilbertableLagrangianGrassmannian ω)
-    (T : L₀.1 →L[ℝ] L₁.1) (u v : L₀.1) :
+    (T : L₀.val →L[ℝ] L₁.val) (u v : L₀.val) :
     bilinOfGraphOp L₀ L₁ T u v = ω.toContinuousBilin (T u : E) (v : E) := rfl
 
 omit [IsHilbertable ℝ E] in
 /-- For complementary Lagrangians `(L₀, L₁)` and `T : L₀.1 →L[ℝ] L₁.1`, `graphSubmodule T` is
 Lagrangian iff `bilinOfGraphOp L₀ L₁ T` is symmetric. -/
 theorem isLagrangian_graphSubmodule_iff {L₀ L₁ : HilbertableLagrangianGrassmannian ω}
-    (hL : IsCompl L₀.1 L₁.1) (T : L₀.1 →L[ℝ] L₁.1) :
+    (hL : IsCompl L₀.val L₁.val) (T : L₀.val →L[ℝ] L₁.val) :
     ω.toSymplecticForm.IsLagrangian (CodimGrassmannian.graphSubmodule T) ↔
       (bilinOfGraphOp L₀ L₁ T).toBilinForm.IsSymm := by
-  have hL₀_orth : ω.toSymplecticForm.orthogonal L₀.1 = L₀.1 := eq_orthogonal_of_isLagrangian L₀.2
-  have hL₁_orth : ω.toSymplecticForm.orthogonal L₁.1 = L₁.1 := eq_orthogonal_of_isLagrangian L₁.2
-  have hω₀ (u v : L₀.1) : ω.toContinuousBilin (u : E) (v : E) = 0 :=
+  have hL₀_orth : ω.toSymplecticForm.orthogonal L₀.val = L₀.val :=
+      eq_orthogonal_of_isLagrangian L₀.property
+  have hL₁_orth : ω.toSymplecticForm.orthogonal L₁.val = L₁.val :=
+      eq_orthogonal_of_isLagrangian L₁.property
+  have hω₀ (u v : L₀.val) : ω.toContinuousBilin (u : E) (v : E) = 0 :=
     (TauCeti.SymplecticForm.mem_orthogonal_iff.mp
-      (by rw [hL₀_orth]; exact v.2)) (u : E) u.2
-  have hω₁ (w₁ w₂ : L₁.1) : ω.toContinuousBilin (w₁ : E) (w₂ : E) = 0 :=
+      (by rw [hL₀_orth]; exact v.property)) (u : E) u.property
+  have hω₁ (w₁ w₂ : L₁.val) : ω.toContinuousBilin (w₁ : E) (w₂ : E) = 0 :=
     (TauCeti.SymplecticForm.mem_orthogonal_iff.mp
-      (by rw [hL₁_orth]; exact w₂.2)) (w₁ : E) w₁.2
+      (by rw [hL₁_orth]; exact w₂.property)) (w₁ : E) w₁.property
   have hsymm_iff : (bilinOfGraphOp L₀ L₁ T).toBilinForm.IsSymm ↔
-      ∀ u v : L₀.1, ω ((u : E) + (T u : E)) ((v : E) + (T v : E)) = 0 := by
+      ∀ u v : L₀.val, ω ((u : E) + (T u : E)) ((v : E) + (T v : E)) = 0 := by
     refine ⟨fun hs u v ↦ ?_, fun hiso ↦ ⟨fun u v ↦ ?_⟩⟩
     · simp only [ContinuousSymplecticForm.coe_apply, map_add, add_apply]
       have hs' : ω.toContinuousBilin (T u : E) (v : E) = ω.toContinuousBilin (T v : E) (u : E) :=
@@ -943,7 +957,8 @@ theorem isLagrangian_graphSubmodule_iff {L₀ L₁ : HilbertableLagrangianGrassm
         obtain ⟨u, rfl⟩ := hxu; obtain ⟨v, rfl⟩ := hxv; exact hiso v u
     have hTop := Submodule.IsCompl.isTopCompl_of_isClosed hL L₀.instIsClosedVal L₁.instIsClosedVal
     have hGL₁ := isCompl_graphSubmodule_of_isTopCompl hL hTop T
-    have hx_top : x ∈ CodimGrassmannian.graphSubmodule T ⊔ L₁.1 := by rw [hGL₁.sup_eq_top]; trivial
+    have hx_top : x ∈ CodimGrassmannian.graphSubmodule T ⊔ L₁.val := by
+        rw [hGL₁.sup_eq_top]; trivial
     obtain ⟨g, hg, w, hw, rfl⟩ := Submodule.mem_sup.mp hx_top
     have hg_orth : g ∈ ω.toSymplecticForm.orthogonal (CodimGrassmannian.graphSubmodule T) :=
       TauCeti.SymplecticForm.mem_orthogonal_iff.mpr fun _ hxv ↦ by
@@ -953,7 +968,7 @@ theorem isLagrangian_graphSubmodule_iff {L₀ L₁ : HilbertableLagrangianGrassm
         (ω.toSymplecticForm.orthogonal (CodimGrassmannian.graphSubmodule T)).sub_mem hx hg_orth
     have hw0 : w = 0 := by
       refine ω.toSymplecticForm.nondegenerate.1 w fun z ↦ ?_
-      have hz_top : z ∈ L₀.1 ⊔ L₁.1 := by rw [hL.sup_eq_top]; trivial
+      have hz_top : z ∈ L₀.val ⊔ L₁.val := by rw [hL.sup_eq_top]; trivial
       obtain ⟨u, hu, v, hv, rfl⟩ := Submodule.mem_sup.mp hz_top
       have hwu := TauCeti.SymplecticForm.mem_orthogonal_iff.mp hw_orth _ ⟨⟨u, hu⟩, rfl⟩
       change ω.toContinuousBilin ((u : E) + (T ⟨u, hu⟩ : E)) w = 0 at hwu
@@ -968,7 +983,7 @@ theorem isLagrangian_graphSubmodule_iff {L₀ L₁ : HilbertableLagrangianGrassm
 omit [CompleteSpace E] [IsHilbertable ℝ E] in
 /-- Pairing map `L₁.1 →L[ℝ] StrongDual ℝ L₀.1` induced by `ω` for complementary Lagrangians. -/
 @[expose] def pairingCLM (L₀ L₁ : HilbertableLagrangianGrassmannian ω) :
-    L₁.1 →L[ℝ] StrongDual ℝ L₀.1 :=
+    L₁.val →L[ℝ] StrongDual ℝ L₀.val :=
   LinearMap.mkContinuous₂
     { toFun := fun w ↦
         { toFun := fun u ↦ ω.toContinuousBilin (w : E) (u : E)
@@ -990,21 +1005,22 @@ omit [CompleteSpace E] [IsHilbertable ℝ E] in
 
 omit [CompleteSpace E] [IsHilbertable ℝ E] in
 @[simp, grind =] theorem pairingCLM_apply (L₀ L₁ : HilbertableLagrangianGrassmannian ω)
-    (w : L₁.1) (u : L₀.1) : pairingCLM L₀ L₁ w u = ω.toContinuousBilin (w : E) (u : E) := rfl
+    (w : L₁.val) (u : L₀.val) : pairingCLM L₀ L₁ w u = ω.toContinuousBilin (w : E) (u : E) := rfl
 
 omit [IsHilbertable ℝ E] in
 /-- For complementary Lagrangians `(L₀, L₁)`, `pairingCLM L₀ L₁` is invertible. -/
 theorem isInvertible_pairingCLM {L₀ L₁ : HilbertableLagrangianGrassmannian ω}
-    (hL : IsCompl L₀.1 L₁.1) : (pairingCLM L₀ L₁).IsInvertible := by
-  have : CompleteSpace L₁.1 := L₁.instIsClosedVal.completeSpace_coe
-  have hL₁_orth : ω.toSymplecticForm.orthogonal L₁.1 = L₁.1 := eq_orthogonal_of_isLagrangian L₁.2
-  have hω₁ (w₁ w₂ : L₁.1) : ω (w₁ : E) (w₂ : E) = 0 :=
+    (hL : IsCompl L₀.val L₁.val) : (pairingCLM L₀ L₁).IsInvertible := by
+  have : CompleteSpace L₁.val := L₁.instIsClosedVal.completeSpace_coe
+  have hL₁_orth : ω.toSymplecticForm.orthogonal L₁.val = L₁.val :=
+      eq_orthogonal_of_isLagrangian L₁.property
+  have hω₁ (w₁ w₂ : L₁.val) : ω (w₁ : E) (w₂ : E) = 0 :=
     (TauCeti.SymplecticForm.mem_orthogonal_iff.mp
-      (by rw [hL₁_orth]; exact w₂.2)) (w₁ : E) w₁.2
+      (by rw [hL₁_orth]; exact w₂.property)) (w₁ : E) w₁.property
   have hinj : Function.Injective (pairingCLM L₀ L₁) :=
     (injective_iff_map_eq_zero _).mpr fun w hw ↦ Subtype.ext <| by
       refine ω.toSymplecticForm.nondegenerate.1 (w : E) fun z ↦ ?_
-      have hz_top : z ∈ L₀.1 ⊔ L₁.1 := by rw [hL.sup_eq_top]; trivial
+      have hz_top : z ∈ L₀.val ⊔ L₁.val := by rw [hL.sup_eq_top]; trivial
       obtain ⟨u, hu, v, hv, rfl⟩ := Submodule.mem_sup.mp hz_top
       have h2 : ω.toContinuousBilin (w : E) u = 0 := by
         simpa [pairingCLM_apply] using DFunLike.congr_fun hw ⟨u, hu⟩
@@ -1013,14 +1029,14 @@ theorem isInvertible_pairingCLM {L₀ L₁ : HilbertableLagrangianGrassmannian �
   have hsurj : Function.Surjective (pairingCLM L₀ L₁) := fun φ ↦ by
     have hTop := Submodule.IsCompl.isTopCompl_of_isClosed hL L₀.instIsClosedVal L₁.instIsClosedVal
     obtain ⟨eω, heω⟩ := ω.isInvertible
-    let x : E := eω.symm (φ ∘L L₀.1.projectionOntoL L₁.1 hTop)
-    have hx_apply (z : E) : ω x z = φ (L₀.1.projectionOntoL L₁.1 hTop z) := by
-      have h1 : eω x = φ ∘L L₀.1.projectionOntoL L₁.1 hTop := eω.apply_symm_apply _
+    let x : E := eω.symm (φ ∘L L₀.val.projectionOntoL L₁.val hTop)
+    have hx_apply (z : E) : ω x z = φ (L₀.val.projectionOntoL L₁.val hTop z) := by
+      have h1 : eω x = φ ∘L L₀.val.projectionOntoL L₁.val hTop := eω.apply_symm_apply _
       have h2 : ω.toContinuousBilin x = eω x := (DFunLike.congr_fun heω x).symm
       exact DFunLike.congr_fun (h2.trans h1) z
-    have hx_top : x ∈ L₀.1 ⊔ L₁.1 := by rw [hL.sup_eq_top]; trivial
+    have hx_top : x ∈ L₀.val ⊔ L₁.val := by rw [hL.sup_eq_top]; trivial
     obtain ⟨u, hu, w, hw, hsum⟩ := Submodule.mem_sup.mp hx_top
-    have hu_orth : u ∈ ω.toSymplecticForm.orthogonal L₁.1 :=
+    have hu_orth : u ∈ ω.toSymplecticForm.orthogonal L₁.val :=
       TauCeti.SymplecticForm.mem_orthogonal_iff.mpr fun v hv ↦ by
         have h1 := hx_apply v
         rw [Submodule.projectionOntoL_apply_right hTop ⟨v, hv⟩, map_zero, ← hsum,
@@ -1037,51 +1053,51 @@ theorem isInvertible_pairingCLM {L₀ L₁ : HilbertableLagrangianGrassmannian �
 
 omit [IsHilbertable ℝ E] in
 /-- Graph operator `L₀.1 →L[ℝ] L₁.1` representing `L ∈ graphChartDomain L₁` over `(L₀, L₁)`. -/
-@[expose] def graphOp (L₀ L₁ L : HilbertableLagrangianGrassmannian ω) : L₀.1 →L[ℝ] L₁.1 := by
+@[expose] def graphOp (L₀ L₁ L : HilbertableLagrangianGrassmannian ω) : L₀.val →L[ℝ] L₁.val := by
   classical
-  exact if h : IsCompl L.1 L₁.1 then
-    -(L₁.1.projectionOntoL L.1
+  exact if h : IsCompl L.val L₁.val then
+    -(L₁.val.projectionOntoL L.val
         (Submodule.IsCompl.isTopCompl_of_isClosed h L.instIsClosedVal L₁.instIsClosedVal).symm ∘L
-      L₀.1.subtypeL)
+      L₀.val.subtypeL)
   else 0
 
 omit [IsHilbertable ℝ E] in
 /-- Symmetric graph bilinear form `L₀.1 →L[ℝ] L₀.1 →L[ℝ] ℝ` associated to `L` in chart
 `(L₀, L₁)`. -/
 @[expose] def graphBilinForm (L₀ L₁ L : HilbertableLagrangianGrassmannian ω) :
-    L₀.1 →L[ℝ] L₀.1 →L[ℝ] ℝ :=
+    L₀.val →L[ℝ] L₀.val →L[ℝ] ℝ :=
   bilinOfGraphOp L₀ L₁ (graphOp L₀ L₁ L)
 
 omit [IsHilbertable ℝ E] in
 @[simp, grind =] theorem graphBilinForm_apply (L₀ L₁ L : HilbertableLagrangianGrassmannian ω)
-    (u v : L₀.1) :
+    (u v : L₀.val) :
     graphBilinForm L₀ L₁ L u v = ω.toContinuousBilin (graphOp L₀ L₁ L u : E) (v : E) := rfl
 
 omit [IsHilbertable ℝ E] in
 /-- For `L ∈ graphChartDomain L₁` over complementary Lagrangians `(L₀, L₁)`,
 `CodimGrassmannian.graphSubmodule (graphOp L₀ L₁ L) = L.1`. -/
 theorem graphSubmodule_graphOp_eq {L₀ L₁ L : HilbertableLagrangianGrassmannian ω}
-    (hL₀ : IsCompl L₀.1 L₁.1) (hL : IsCompl L.1 L₁.1) :
-    CodimGrassmannian.graphSubmodule (graphOp L₀ L₁ L) = L.1 := by
+    (hL₀ : IsCompl L₀.val L₁.val) (hL : IsCompl L.val L₁.val) :
+    CodimGrassmannian.graphSubmodule (graphOp L₀ L₁ L) = L.val := by
   classical
   have hTop := Submodule.IsCompl.isTopCompl_of_isClosed hL L.instIsClosedVal L₁.instIsClosedVal
-  have hop : graphOp L₀ L₁ L = -(L₁.1.projectionOntoL L.1 hTop.symm ∘L L₀.1.subtypeL) := by
+  have hop : graphOp L₀ L₁ L = -(L₁.val.projectionOntoL L.val hTop.symm ∘L L₀.val.subtypeL) := by
     rw [graphOp]; split_ifs; rfl
   refine le_antisymm ?_ fun x hx ↦ ?_
   · rintro _ ⟨u, rfl⟩
     have hdecomp := Submodule.projectionL_add_projectionL_eq_self hTop (u : E)
-    have hfu : (graphOp L₀ L₁ L u : E) = -(L₁.1.projectionL L.1 hTop.symm (u : E)) := by
+    have hfu : (graphOp L₀ L₁ L u : E) = -(L₁.val.projectionL L.val hTop.symm (u : E)) := by
       rw [hop]; rfl
-    have hsub : (u : E) + (graphOp L₀ L₁ L u : E) = L.1.projectionL L₁.1 hTop (u : E) := by
+    have hsub : (u : E) + (graphOp L₀ L₁ L u : E) = L.val.projectionL L₁.val hTop (u : E) := by
       rw [hfu, ← sub_eq_add_neg]; symm; rw [eq_sub_iff_add_eq]; exact hdecomp
-    change (u : E) + (graphOp L₀ L₁ L u : E) ∈ L.1; rw [hsub]
+    change (u : E) + (graphOp L₀ L₁ L u : E) ∈ L.val; rw [hsub]
     exact Submodule.projectionL_apply_mem hTop _
-  · have hx_top : x ∈ L₀.1 ⊔ L₁.1 := by rw [hL₀.sup_eq_top]; trivial
+  · have hx_top : x ∈ L₀.val ⊔ L₁.val := by rw [hL₀.sup_eq_top]; trivial
     obtain ⟨u, hu, w, hw, hsum⟩ := Submodule.mem_sup.mp hx_top
-    have hpx : L₁.1.projectionOntoL L.1 hTop.symm x = 0 :=
+    have hpx : L₁.val.projectionOntoL L.val hTop.symm x = 0 :=
       Submodule.projectionOntoL_apply_right hTop.symm ⟨x, hx⟩
     rw [← hsum, map_add, Submodule.projectionOntoL_apply_left hTop.symm ⟨w, hw⟩] at hpx
-    have hw_eq : (⟨w, hw⟩ : L₁.1) = graphOp L₀ L₁ L ⟨u, hu⟩ := by
+    have hw_eq : (⟨w, hw⟩ : L₁.val) = graphOp L₀ L₁ L ⟨u, hu⟩ := by
       rw [hop]; exact eq_neg_of_add_eq_zero_right hpx
     refine ⟨⟨u, hu⟩, ?_⟩
     change (u : E) + (graphOp L₀ L₁ L ⟨u, hu⟩ : E) = x; rw [← hw_eq]; exact hsum
@@ -1090,15 +1106,15 @@ omit [IsHilbertable ℝ E] in
 /-- For complementary Lagrangians `(L₀, L₁)` and `T : L₀.1 →L[ℝ] L₁.1`, `graphSubmodule T` is
 complementary to `L₁.1`. -/
 theorem isCompl_graphSubmodule {L₀ L₁ : HilbertableLagrangianGrassmannian ω}
-    (hL₀ : IsCompl L₀.1 L₁.1) (T : L₀.1 →L[ℝ] L₁.1) :
-    IsCompl (CodimGrassmannian.graphSubmodule T) L₁.1 :=
+    (hL₀ : IsCompl L₀.val L₁.val) (T : L₀.val →L[ℝ] L₁.val) :
+    IsCompl (CodimGrassmannian.graphSubmodule T) L₁.val :=
   isCompl_graphSubmodule_of_isTopCompl hL₀
     (Submodule.IsCompl.isTopCompl_of_isClosed hL₀ L₀.instIsClosedVal L₁.instIsClosedVal) T
 
 omit [IsHilbertable ℝ E] in
 /-- Recovering the graph operator from `CodimGrassmannian.graphSubmodule T`. -/
 theorem graphOp_graphSubmodule {L₀ L₁ : HilbertableLagrangianGrassmannian ω}
-    (hL₀ : IsCompl L₀.1 L₁.1) {T : L₀.1 →L[ℝ] L₁.1}
+    (hL₀ : IsCompl L₀.val L₁.val) {T : L₀.val →L[ℝ] L₁.val}
     (hSymm : (bilinOfGraphOp L₀ L₁ T).toBilinForm.IsSymm) :
     graphOp L₀ L₁ ⟨CodimGrassmannian.graphSubmodule T,
       (isLagrangian_graphSubmodule_iff hL₀ T).mpr hSymm⟩ = T := by
@@ -1106,13 +1122,13 @@ theorem graphOp_graphSubmodule {L₀ L₁ : HilbertableLagrangianGrassmannian ω
   let L_T : HilbertableLagrangianGrassmannian ω :=
     ⟨CodimGrassmannian.graphSubmodule T, (isLagrangian_graphSubmodule_iff hL₀ T).mpr hSymm⟩
   change graphOp L₀ L₁ L_T = T
-  have hCL : IsCompl L_T.1 L₁.1 := isCompl_graphSubmodule hL₀ T
+  have hCL : IsCompl L_T.val L₁.val := isCompl_graphSubmodule hL₀ T
   have hTop := Submodule.IsCompl.isTopCompl_of_isClosed hCL L_T.instIsClosedVal L₁.instIsClosedVal
   ext1 u
-  have hp : L₁.1.projectionOntoL L_T.1 hTop.symm ((u : E) + (T u : E)) = 0 :=
+  have hp : L₁.val.projectionOntoL L_T.val hTop.symm ((u : E) + (T u : E)) = 0 :=
     Submodule.projectionOntoL_apply_right hTop.symm ⟨_, ⟨u, rfl⟩⟩
   rw [map_add, Submodule.projectionOntoL_apply_left hTop.symm (T u)] at hp
-  have hop : graphOp L₀ L₁ L_T u = -(L₁.1.projectionOntoL L_T.1 hTop.symm (u : E)) := by
+  have hop : graphOp L₀ L₁ L_T u = -(L₁.val.projectionOntoL L_T.val hTop.symm (u : E)) := by
     simp only [graphOp, hCL, ↓reduceDIte]; rfl
   rw [hop]
   exact (eq_neg_of_add_eq_zero_right hp).symm
@@ -1121,27 +1137,27 @@ omit [IsHilbertable ℝ E] in
 /-- For any complementary Lagrangians `(L₀, L₁)` and `L ∈ graphChartDomain L₁`,
 `graphBilinForm L₀ L₁ L` is symmetric. -/
 theorem isSymm_graphBilinForm {L₀ L₁ L : HilbertableLagrangianGrassmannian ω}
-    (hL₀ : IsCompl L₀.1 L₁.1) (hL : IsCompl L.1 L₁.1) :
+    (hL₀ : IsCompl L₀.val L₁.val) (hL : IsCompl L.val L₁.val) :
     (graphBilinForm L₀ L₁ L).toBilinForm.IsSymm :=
   (isLagrangian_graphSubmodule_iff hL₀ (graphOp L₀ L₁ L)).mp
-    (by rw [graphSubmodule_graphOp_eq hL₀ hL]; exact L.2)
+    (by rw [graphSubmodule_graphOp_eq hL₀ hL]; exact L.property)
 
 private noncomputable def graphChartOpHomeomorph (L₀ L₁ : HilbertableLagrangianGrassmannian ω)
-    (hL₀ : IsCompl L₀.1 L₁.1) :
+    (hL₀ : IsCompl L₀.val L₁.val) :
     graphChartDomain L₁ ≃ₜ
-      {T : L₀.1 →L[ℝ] L₁.1 // (bilinOfGraphOp L₀ L₁ T).toBilinForm.IsSymm} := by
+      {T : L₀.val →L[ℝ] L₁.val // (bilinOfGraphOp L₀ L₁ T).toBilinForm.IsSymm} := by
   let e := IsHilbertable.modelEquiv ℝ E
   let M := HilbertableModel ℝ E
-  let W₀' := L₀.1.map (e : E →ₗ[ℝ] M)
-  let C' := L₁.1.map (e : E →ₗ[ℝ] M)
+  let W₀' := L₀.val.map (e : E →ₗ[ℝ] M)
+  let C' := L₁.val.map (e : E →ₗ[ℝ] M)
   have hW₀' : IsClosed (W₀' : Set M) := by
     rw [Submodule.map_coe]; exact e.toHomeomorph.isClosed_image.mpr L₀.instIsClosedVal
   have hC' : IsClosed (C' : Set M) := by
     rw [Submodule.map_coe]; exact e.toHomeomorph.isClosed_image.mpr L₁.instIsClosedVal
   have hWC' : IsCompl W₀' C' := Submodule.isCompl_map e.toLinearEquiv hL₀
-  let eW := ContinuousLinearEquiv.submoduleMap e L₀.1
-  let eC := ContinuousLinearEquiv.submoduleMap e L₁.1
-  let conj : (L₀.1 →L[ℝ] L₁.1) ≃L[ℝ] (W₀' →L[ℝ] C') :=
+  let eW := ContinuousLinearEquiv.submoduleMap e L₀.val
+  let eC := ContinuousLinearEquiv.submoduleMap e L₁.val
+  let conj : (L₀.val →L[ℝ] L₁.val) ≃L[ℝ] (W₀' →L[ℝ] C') :=
     { toFun := fun f ↦ eC.toContinuousLinearMap ∘L f ∘L eW.symm.toContinuousLinearMap
       invFun := fun g ↦ eC.symm.toContinuousLinearMap ∘L g ∘L eW.toContinuousLinearMap
       left_inv := fun f ↦ by ext1 u; simp [eW, eC]
@@ -1150,7 +1166,7 @@ private noncomputable def graphChartOpHomeomorph (L₀ L₁ : HilbertableLagrang
       map_smul' := fun c _ ↦ by ext1; exact map_smul eC c _
       continuous_toFun := by fun_prop
       continuous_invFun := by fun_prop }
-  have hmap_graph (f : L₀.1 →L[ℝ] L₁.1) :
+  have hmap_graph (f : L₀.val →L[ℝ] L₁.val) :
       (CodimGrassmannian.graphSubmodule f).map (e : E →ₗ[ℝ] M) =
         CodimGrassmannian.graphSubmodule (conj f) := by
     ext y; simp only [Submodule.mem_map, CodimGrassmannian.mem_graphSubmodule_iff]
@@ -1162,86 +1178,87 @@ private noncomputable def graphChartOpHomeomorph (L₀ L₁ : HilbertableLagrang
     · refine ⟨(eW.symm u' : E) + (f (eW.symm u') : E), ⟨eW.symm u', rfl⟩, ?_⟩
       rw [map_add, ← hu']; congr 1; exact congrArg Subtype.val (eW.apply_symm_apply u')
   refine
-    { toFun := fun L ↦ ⟨graphOp L₀ L₁ L.1, isSymm_graphBilinForm hL₀ L.2⟩
-      invFun := fun T ↦ ⟨⟨CodimGrassmannian.graphSubmodule T.1,
-        (isLagrangian_graphSubmodule_iff hL₀ T.1).mpr T.2⟩, isCompl_graphSubmodule hL₀ T.1⟩
+    { toFun := fun L ↦ ⟨graphOp L₀ L₁ L.val, isSymm_graphBilinForm hL₀ L.property⟩
+      invFun := fun T ↦ ⟨⟨CodimGrassmannian.graphSubmodule T.val,
+        (isLagrangian_graphSubmodule_iff hL₀ T.val).mpr T.property⟩, isCompl_graphSubmodule hL₀
+            T.val⟩
       left_inv := fun L ↦ Subtype.ext (HilbertableLagrangianGrassmannian.ext
-        (graphSubmodule_graphOp_eq hL₀ L.2))
-      right_inv := fun T ↦ Subtype.ext (graphOp_graphSubmodule hL₀ T.2)
+        (graphSubmodule_graphOp_eq hL₀ L.property))
+      right_inv := fun T ↦ Subtype.ext (graphOp_graphSubmodule hL₀ T.property)
       continuous_toFun := ?_
       continuous_invFun := ?_ }
   · refine Continuous.subtype_mk (continuous_iff_continuousAt.mpr fun L ↦ ?_) _
     have hproj : Continuous fun X : graphChartDomain L₁ ↦
-        (X.1.1.map (e : E →ₗ[ℝ] M)).starProjection :=
+        (X.val.val.map (e : E →ₗ[ℝ] M)).starProjection :=
       (continuous_induced_dom : Continuous fun Y : HilbertableLagrangianGrassmannian ω ↦
-        (Y.1.map (e : E →ₗ[ℝ] M)).starProjection).comp continuous_subtype_val
-    have hW' : IsClosed ((L.1.1.map (e : E →ₗ[ℝ] M)) : Set M) := by
-      rw [Submodule.map_coe]; exact e.toHomeomorph.isClosed_image.mpr L.1.instIsClosedVal
+        (Y.val.map (e : E →ₗ[ℝ] M)).starProjection).comp continuous_subtypeVal
+    have hW' : IsClosed ((L.val.val.map (e : E →ₗ[ℝ] M)) : Set M) := by
+      rw [Submodule.map_coe]; exact e.toHomeomorph.isClosed_image.mpr L.val.instIsClosedVal
     have hInv := isInvertible_proj_sub_of_isCompl_hilbert hW' hC'
-      (Submodule.isCompl_map e.toLinearEquiv L.2)
-    have heq : (fun X : graphChartDomain L₁ ↦ graphOp L₀ L₁ X.1) =
+      (Submodule.isCompl_map e.toLinearEquiv L.property)
+    have heq : (fun X : graphChartDomain L₁ ↦ graphOp L₀ L₁ X.val) =
         fun X ↦ conj.symm (recoverGraphOpLagrangian (W₀ := W₀') (C := C')
-          (X.1.1.map (e : E →ₗ[ℝ] M)).starProjection) := by
+          (X.val.val.map (e : E →ₗ[ℝ] M)).starProjection) := by
       funext X
-      have hsub : CodimGrassmannian.graphSubmodule (conj (graphOp L₀ L₁ X.1)) =
-          X.1.1.map (e : E →ₗ[ℝ] M) := by
-        rw [← hmap_graph (graphOp L₀ L₁ X.1), graphSubmodule_graphOp_eq hL₀ X.2]
+      have hsub : CodimGrassmannian.graphSubmodule (conj (graphOp L₀ L₁ X.val)) =
+          X.val.val.map (e : E →ₗ[ℝ] M) := by
+        rw [← hmap_graph (graphOp L₀ L₁ X.val), graphSubmodule_graphOp_eq hL₀ X.property]
       have hrec := recoverGraphOpLagrangian_starProjection_eq hW₀' hC' hWC'
-        (conj (graphOp L₀ L₁ X.1))
+        (conj (graphOp L₀ L₁ X.val))
       have hrec' : recoverGraphOpLagrangian (W₀ := W₀') (C := C')
-          (X.1.1.map (e : E →ₗ[ℝ] M)).starProjection = conj (graphOp L₀ L₁ X.1) := by
+          (X.val.val.map (e : E →ₗ[ℝ] M)).starProjection = conj (graphOp L₀ L₁ X.val) := by
         simpa only [hsub] using hrec
       rw [hrec', conj.symm_apply_apply]
     rw [heq]
     have hprojAt : ContinuousAt (fun X : graphChartDomain L₁ ↦
-        (X.1.1.map (e : E →ₗ[ℝ] M)).starProjection) L := hproj.continuousAt
+        (X.val.val.map (e : E →ₗ[ℝ] M)).starProjection) L := hproj.continuousAt
     exact conj.symm.continuous.continuousAt.comp
-      ((continuousAt_recoverGraphOpLagrangian (P := (L.1.1.map (e : E →ₗ[ℝ] M)).starProjection)
+      ((continuousAt_recoverGraphOpLagrangian (P := (L.val.val.map (e : E →ₗ[ℝ] M)).starProjection)
         hC' hInv).comp_of_eq hprojAt rfl)
-  · have h_op : ∀ T : {T : L₀.1 →L[ℝ] L₁.1 // (bilinOfGraphOp L₀ L₁ T).toBilinForm.IsSymm},
-        ((CodimGrassmannian.graphSubmodule T.1).map (e : E →ₗ[ℝ] M)).HasOrthogonalProjection :=
+  · have h_op : ∀ T : {T : L₀.val →L[ℝ] L₁.val // (bilinOfGraphOp L₀ L₁ T).toBilinForm.IsSymm},
+        ((CodimGrassmannian.graphSubmodule T.val).map (e : E →ₗ[ℝ] M)).HasOrthogonalProjection :=
       fun T ↦ hasOrthProjOfClosed (by
         rw [Submodule.map_coe]
         exact e.toHomeomorph.isClosed_image.mpr (isClosed_graphSubmodule_of_isTopCompl
           L₀.instIsClosedVal
           (Submodule.IsCompl.isTopCompl_of_isClosed hL₀ L₀.instIsClosedVal L₁.instIsClosedVal)
-          T.1))
+          T.val))
     refine Continuous.subtype_mk ?_ _
     rw [continuous_induced_rng]; dsimp only [Function.comp_def]
     have hcomp :
-        (fun T : {T : L₀.1 →L[ℝ] L₁.1 // (bilinOfGraphOp L₀ L₁ T).toBilinForm.IsSymm} ↦
-          ((CodimGrassmannian.graphSubmodule T.1).map (e : E →ₗ[ℝ] M)).starProjection) =
+        (fun T : {T : L₀.val →L[ℝ] L₁.val // (bilinOfGraphOp L₀ L₁ T).toBilinForm.IsSymm} ↦
+          ((CodimGrassmannian.graphSubmodule T.val).map (e : E →ₗ[ℝ] M)).starProjection) =
         (fun g : W₀' →L[ℝ] C' ↦
           have : (CodimGrassmannian.graphSubmodule g).HasOrthogonalProjection :=
             hasOrthProjOfClosed (isClosed_graphSubmodule_of_isTopCompl hW₀'
               (Submodule.IsCompl.isTopCompl_of_isClosed hWC' hW₀' hC') g)
           (CodimGrassmannian.graphSubmodule g).starProjection) ∘
-        (fun T ↦ conj T.1) := by
+        (fun T ↦ conj T.val) := by
       funext T
-      have : (CodimGrassmannian.graphSubmodule (conj T.1)).HasOrthogonalProjection :=
+      have : (CodimGrassmannian.graphSubmodule (conj T.val)).HasOrthogonalProjection :=
         hasOrthProjOfClosed (isClosed_graphSubmodule_of_isTopCompl hW₀'
-          (Submodule.IsCompl.isTopCompl_of_isClosed hWC' hW₀' hC') (conj T.1))
-      dsimp only [Function.comp_apply]; congr 1; exact hmap_graph T.1
-    rw [show (fun T : {T : L₀.1 →L[ℝ] L₁.1 // (bilinOfGraphOp L₀ L₁ T).toBilinForm.IsSymm} ↦
-        ((⟨CodimGrassmannian.graphSubmodule T.1,
-          (isLagrangian_graphSubmodule_iff hL₀ T.1).mpr T.2⟩ :
-            HilbertableLagrangianGrassmannian ω).1.map (e : E →ₗ[ℝ] M)).starProjection) =
-        (fun T ↦ ((CodimGrassmannian.graphSubmodule T.1).map
+          (Submodule.IsCompl.isTopCompl_of_isClosed hWC' hW₀' hC') (conj T.val))
+      dsimp only [Function.comp_apply]; congr 1; exact hmap_graph T.val
+    rw [show (fun T : {T : L₀.val →L[ℝ] L₁.val // (bilinOfGraphOp L₀ L₁ T).toBilinForm.IsSymm} ↦
+        ((⟨CodimGrassmannian.graphSubmodule T.val,
+          (isLagrangian_graphSubmodule_iff hL₀ T.val).mpr T.property⟩ :
+            HilbertableLagrangianGrassmannian ω).val.map (e : E →ₗ[ℝ] M)).starProjection) =
+        (fun T ↦ ((CodimGrassmannian.graphSubmodule T.val).map
           (e : E →ₗ[ℝ] M)).starProjection) from rfl, hcomp]
     exact (continuous_starProjection_graphSubmodule hW₀' hC' hWC').comp
-      (conj.continuous.comp continuous_subtype_val)
+      (conj.continuous.comp continuous_subtypeVal)
 
 private noncomputable def bilinOfGraphOpSymmHomeomorph (L₀ L₁ : HilbertableLagrangianGrassmannian ω)
-    (hL₀ : IsCompl L₀.1 L₁.1) :
-    {T : L₀.1 →L[ℝ] L₁.1 // (bilinOfGraphOp L₀ L₁ T).toBilinForm.IsSymm} ≃ₜ
-      {B : L₀.1 →L[ℝ] L₀.1 →L[ℝ] ℝ // B.toBilinForm.IsSymm} := by
-  have : CompleteSpace L₀.1 := L₀.instIsClosedVal.completeSpace_coe
-  have : CompleteSpace L₁.1 := L₁.instIsClosedVal.completeSpace_coe
+    (hL₀ : IsCompl L₀.val L₁.val) :
+    {T : L₀.val →L[ℝ] L₁.val // (bilinOfGraphOp L₀ L₁ T).toBilinForm.IsSymm} ≃ₜ
+      {B : L₀.val →L[ℝ] L₀.val →L[ℝ] ℝ // B.toBilinForm.IsSymm} := by
+  have : CompleteSpace L₀.val := L₀.instIsClosedVal.completeSpace_coe
+  have : CompleteSpace L₁.val := L₁.instIsClosedVal.completeSpace_coe
   let hex := isInvertible_pairingCLM hL₀
   let ePair := Classical.choose hex
-  have hePair : (ePair : L₁.1 →L[ℝ] StrongDual ℝ L₀.1) = pairingCLM L₀ L₁ :=
+  have hePair : (ePair : L₁.val →L[ℝ] StrongDual ℝ L₀.val) = pairingCLM L₀ L₁ :=
     Classical.choose_spec hex
-  let bilinCLE : (L₀.1 →L[ℝ] L₁.1) ≃L[ℝ] (L₀.1 →L[ℝ] L₀.1 →L[ℝ] ℝ) :=
+  let bilinCLE : (L₀.val →L[ℝ] L₁.val) ≃L[ℝ] (L₀.val →L[ℝ] L₀.val →L[ℝ] ℝ) :=
     { toFun := bilinOfGraphOp L₀ L₁
       invFun := fun B ↦ ePair.symm.toContinuousLinearMap ∘L B
       left_inv := fun T ↦ ContinuousLinearMap.ext fun u ↦ ePair.injective <|
@@ -1262,35 +1279,36 @@ private noncomputable def bilinOfGraphOpSymmHomeomorph (L₀ L₁ : HilbertableL
       continuous_toFun := (bilinOfGraphOp L₀ L₁).continuous
       continuous_invFun := by fun_prop }
   exact
-    { toFun := fun T ↦ ⟨bilinCLE T.1, T.2⟩
-      invFun := fun B ↦ ⟨bilinCLE.symm B.1, by
-        have h1 : bilinOfGraphOp L₀ L₁ (bilinCLE.symm B.1) = B.1 := bilinCLE.apply_symm_apply B.1
-        change (bilinOfGraphOp L₀ L₁ (bilinCLE.symm B.1)).toBilinForm.IsSymm
-        rw [h1]; exact B.2⟩
-      left_inv := fun T ↦ Subtype.ext (bilinCLE.symm_apply_apply T.1)
-      right_inv := fun B ↦ Subtype.ext (bilinCLE.apply_symm_apply B.1)
+    { toFun := fun T ↦ ⟨bilinCLE T.val, T.property⟩
+      invFun := fun B ↦ ⟨bilinCLE.symm B.val, by
+        have h1 : bilinOfGraphOp L₀ L₁ (bilinCLE.symm B.val) = B.val :=
+            bilinCLE.apply_symm_apply B.val
+        change (bilinOfGraphOp L₀ L₁ (bilinCLE.symm B.val)).toBilinForm.IsSymm
+        rw [h1]; exact B.property⟩
+      left_inv := fun T ↦ Subtype.ext (bilinCLE.symm_apply_apply T.val)
+      right_inv := fun B ↦ Subtype.ext (bilinCLE.apply_symm_apply B.val)
       continuous_toFun := Continuous.subtype_mk
-        (bilinCLE.continuous.comp continuous_subtype_val) fun T ↦ T.2
+        (bilinCLE.continuous.comp continuous_subtypeVal) fun T ↦ T.property
       continuous_invFun := Continuous.subtype_mk
-        (bilinCLE.symm.continuous.comp continuous_subtype_val) fun B ↦ by
+        (bilinCLE.symm.continuous.comp continuous_subtypeVal) fun B ↦ by
           simpa only [Function.comp_apply] using
-            (show (bilinOfGraphOp L₀ L₁ (bilinCLE.symm B.1)).toBilinForm.IsSymm from by
-              have h1 : bilinOfGraphOp L₀ L₁ (bilinCLE.symm B.1) = B.1 :=
-                bilinCLE.apply_symm_apply B.1
-              rw [h1]; exact B.2) }
+            (show (bilinOfGraphOp L₀ L₁ (bilinCLE.symm B.val)).toBilinForm.IsSymm from by
+              have h1 : bilinOfGraphOp L₀ L₁ (bilinCLE.symm B.val) = B.val :=
+                bilinCLE.apply_symm_apply B.val
+              rw [h1]; exact B.property) }
 
 /-- Banach graph chart homeomorphism from `graphChartDomain L₁` onto the space of continuous
 symmetric bilinear forms on `L₀.1` for any complementary Lagrangians `(L₀, L₁)`. -/
 def graphChartHomeomorph (L₀ L₁ : HilbertableLagrangianGrassmannian ω)
-    (hL₀ : IsCompl L₀.1 L₁.1) :
-    graphChartDomain L₁ ≃ₜ {B : L₀.1 →L[ℝ] L₀.1 →L[ℝ] ℝ // B.toBilinForm.IsSymm} :=
+    (hL₀ : IsCompl L₀.val L₁.val) :
+    graphChartDomain L₁ ≃ₜ {B : L₀.val →L[ℝ] L₀.val →L[ℝ] ℝ // B.toBilinForm.IsSymm} :=
   (graphChartOpHomeomorph L₀ L₁ hL₀).trans (bilinOfGraphOpSymmHomeomorph L₀ L₁ hL₀)
 
 @[simp, grind =] theorem graphChartHomeomorph_coe
-    (L₀ L₁ : HilbertableLagrangianGrassmannian ω) (hL₀ : IsCompl L₀.1 L₁.1)
+    (L₀ L₁ : HilbertableLagrangianGrassmannian ω) (hL₀ : IsCompl L₀.val L₁.val)
     (L : graphChartDomain L₁) :
-    (graphChartHomeomorph L₀ L₁ hL₀ L : L₀.1 →L[ℝ] L₀.1 →L[ℝ] ℝ) =
-      graphBilinForm L₀ L₁ L.1 := by
+    (graphChartHomeomorph L₀ L₁ hL₀ L : L₀.val →L[ℝ] L₀.val →L[ℝ] ℝ) =
+      graphBilinForm L₀ L₁ L.val := by
   dsimp only [graphChartHomeomorph, graphChartOpHomeomorph, bilinOfGraphOpSymmHomeomorph,
     graphBilinForm]
   exact ContinuousLinearMap.ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ rfl
@@ -1300,17 +1318,17 @@ omit [CompleteSpace E] in
 is a topological embedding of `HilbertableLagrangianGrassmannian ω`. -/
 theorem isEmbedding_starProjection :
     Topology.IsEmbedding (fun L : HilbertableLagrangianGrassmannian ω ↦
-      (L.1.map
+      (L.val.map
         (IsHilbertable.modelEquiv ℝ E : E →ₗ[ℝ] HilbertableModel ℝ E)).starProjection) where
   eq_induced := rfl
   injective L₁ L₂ h := by
     let e := IsHilbertable.modelEquiv ℝ E
-    have hmap : L₁.1.map (e : E →ₗ[ℝ] HilbertableModel ℝ E) =
-        L₂.1.map (e : E →ₗ[ℝ] HilbertableModel ℝ E) := by
-      have h1 : (L₁.1.map (e : E →ₗ[ℝ] HilbertableModel ℝ E)).starProjection =
-          (L₂.1.map (e : E →ₗ[ℝ] HilbertableModel ℝ E)).starProjection := h
-      rw [← Submodule.range_starProjection (L₁.1.map (e : E →ₗ[ℝ] HilbertableModel ℝ E)),
-        ← Submodule.range_starProjection (L₂.1.map (e : E →ₗ[ℝ] HilbertableModel ℝ E)), h1]
+    have hmap : L₁.val.map (e : E →ₗ[ℝ] HilbertableModel ℝ E) =
+        L₂.val.map (e : E →ₗ[ℝ] HilbertableModel ℝ E) := by
+      have h1 : (L₁.val.map (e : E →ₗ[ℝ] HilbertableModel ℝ E)).starProjection =
+          (L₂.val.map (e : E →ₗ[ℝ] HilbertableModel ℝ E)).starProjection := h
+      rw [← Submodule.range_starProjection (L₁.val.map (e : E →ₗ[ℝ] HilbertableModel ℝ E)),
+        ← Submodule.range_starProjection (L₂.val.map (e : E →ₗ[ℝ] HilbertableModel ℝ E)), h1]
     ext x
     exact ⟨fun hx ↦ by
       obtain ⟨y, hy, hyx⟩ := Submodule.mem_map.mp (hmap ▸ Submodule.mem_map_of_mem hx)

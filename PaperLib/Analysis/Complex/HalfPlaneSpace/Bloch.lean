@@ -49,6 +49,11 @@ reflection rigidity on $\Pi_+$.
 * `Complex.eqOn_zero_of_tendsto_nhdsWithin_uhp_real`,
   `Complex.eqOn_zero_of_norm_le_mul_sqrt_im_of_im_lt`, `Complex.eqOn_zero_of_norm_le_mul_sqrt_im`:
   boundary-vanishing Schwarz reflection rigidity on $\Pi_+$.
+
+## References
+
+* Ning Xu, *Integral-type operators from Hardy space to Bloch space on the upper half-plane*,
+  arXiv:1212.1526 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -838,7 +843,7 @@ theorem norm_ofBoundedHolomorphic_le_three_mul_supNorm {g : ℂ → ℂ}
 HalfPlaneBlochSpace`. -/
 noncomputable def ofBoundedHolomorphicLM :
     BoundedHolomorphicAlg UpperHalfPlane.upperHalfPlaneSet →ₗ[ℂ] HalfPlaneBlochSpace where
-  toFun g := ofBoundedHolomorphic g.1 (BoundedHolomorphicAlg.mem_iff.mp g.2)
+  toFun g := ofBoundedHolomorphic g.val (BoundedHolomorphicAlg.mem_iff.mp g.property)
   map_add' f g := ext_on_uhp fun z hz ↦ by
     rw [add_apply, ofBoundedHolomorphic_apply_of_mem _ _ hz,
       ofBoundedHolomorphic_apply_of_mem _ _ hz, ofBoundedHolomorphic_apply_of_mem _ _ hz]; rfl
@@ -849,7 +854,7 @@ noncomputable def ofBoundedHolomorphicLM :
 @[simp, grind =] lemma ofBoundedHolomorphicLM_apply
     (g : BoundedHolomorphicAlg UpperHalfPlane.upperHalfPlaneSet) :
     ofBoundedHolomorphicLM g =
-      ofBoundedHolomorphic g.1 (BoundedHolomorphicAlg.mem_iff.mp g.2) := rfl
+      ofBoundedHolomorphic g.val (BoundedHolomorphicAlg.mem_iff.mp g.property) := rfl
 
 end HalfPlaneBlochSpace
 

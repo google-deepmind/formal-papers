@@ -74,6 +74,12 @@ on `EuclideanSpace ℝ (Fin d)`:
 * `ProbabilityTheory.pos_of_langevinFokkerPlanck_evolution`,
   `ProbabilityTheory.pos_of_langevinFokkerPlanck_evolution_of_integral_eq_one`:
   global strict positivity of classical Langevin Fokker–Planck evolutions on $(0, T]$.
+
+## References
+
+* Vincent Guan, Joseph Janssen, Nicolas Lanzetti, Antonio Terpin, Geoffrey Schiebinger, et al.,
+  *Gradient-flow SDEs have unique transient population dynamics*, arXiv:2505.21770 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -626,7 +632,8 @@ theorem integral_langevinGenerator_mul_eq_integral_mul_langevinFokkerPlanck
     linarith
   -- Second-order Laplacian duality via Green's first identity in both directions.
   have hgreen_p : ∫ x, ⟪∇ p x, ∇ φ x⟫_ℝ = -∫ x, φ x * Δ p x :=
-    TauCeti.integral_inner_gradient_eq_neg_integral_mul_laplacian hp hφ1 hφc
+    TauCeti.integral_inner_gradient_eq_neg_integral_mul_laplacian
+      (fun _ _ ↦ hp.contDiffAt) hφ1 hφc
   have hlap_φ_div : ∫ x, eucDiv (fun y ↦ p y • eucGrad φ y) x = 0 := by
     refine integral_eucDiv_eq_zero_of_hasCompactSupport (fun i ↦ ?_) (fun i ↦ ?_)
     · have hcoord : (fun x ↦ (p x • eucGrad φ x) i) = fun x ↦ p x * eucPartial i φ x := by
@@ -1034,7 +1041,8 @@ private lemma eucLaplacian_quartic_barrier (r : ℝ) (a x : EuclideanSpace ℝ (
     eucLaplacian_eq_laplacian hcd x, hshift,
     congrFun (TauCeti.laplacian_comp_add_right
       (fun w : EuclideanSpace ℝ (Fin d) ↦ ρ (‖w‖ ^ 2)) (-a)) x,
-    ← sub_eq_add_neg, hρ.laplacian_comp_norm_sq (x - a), hρ2, hρ1, finrank_euclideanSpace_fin]
+    ← sub_eq_add_neg, hρ.contDiffAt.laplacian_comp_norm_sq (x := x - a), hρ2, hρ1,
+      finrank_euclideanSpace_fin]
   ring
 
 /-- Time derivative of the moving-cylinder polynomial barrier

@@ -45,6 +45,11 @@ Stirling numbers of the second kind.
   `Nat.stirlingSecond_sub_one_mul_le`, `Nat.stirlingSecond_ratio_le`,
   `Nat.stirlingSecond_ratio_strict_four_two`: Stirling second-kind ultra-log-concavity, weighted
   and unweighted row log-concavity, and Csikvári's ratio monotonicity with strict witness.
+
+## References
+
+* Imre Péter Tóth, *Lonely passenger problem: the more buses there are, the more lonely
+  passengers there will be*, arXiv:2501.05758 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -606,7 +611,7 @@ theorem newton_inequality_counterexample_quadratic :
     intro r hr
     have hlt : 2 < r := WithBot.coe_lt_coe.mp hr
     have hr0 : r ≠ 0 := by omega
-    have hr1 : 1 ≠ r := by omega
+    have hr1 : r ≠ 1 := by omega
     have hr2 : r ≠ 2 := by omega
     simp [coeff_one, coeff_X, hr0, hr1, hr2]
   have hpos : ∀ j ≤ 2, 0 < (X ^ 2 + X + 1 : ℝ[X]).coeff j := by

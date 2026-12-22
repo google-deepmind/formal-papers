@@ -67,6 +67,8 @@ Cartesian product projections and inclusions, and concrete sharpness witnesses.
 - G. Gierz, K. H. Hofmann, K. Keimel, J. D. Lawson, M. W. Mislove, and D. S. Scott,
   *A compendium of continuous lattices*, Springer-Verlag, Berlin, 1980,
   `doi:10.1007/978-3-642-67678-9`, ISBN 3-540-10111-X, MR614752.
+* Mauricio Medina-Bárcenas, Hugo Rincón Mejía, *$\mathfrak{m}$-Baer and $\mathfrak{m}$-Rickart
+  lattices*, arXiv:2204.11800 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -472,7 +474,7 @@ private lemma not_finDecomposable_split {L : Type*} [CompleteLattice L]
     hy ⟨1, fun _ ↦ y, iSupIndep_subsingleton _, by simp, fun _ ↦ ⟨hnt, h⟩⟩
   push Not at hnot_ind; obtain ⟨u', v', huv', hu', hv'⟩ := hnot_ind
   obtain ⟨hdisj, hsup⟩ := Set.Iic.isCompl_iff.mp huv'
-  exact ⟨u'.1, v'.1, fun h ↦ hu' (Subtype.ext h), fun h ↦ hv' (Subtype.ext h), hdisj, hsup⟩
+  exact ⟨u'.val, v'.val, fun h ↦ hu' (Subtype.ext h), fun h ↦ hv' (Subtype.ext h), hdisj, hsup⟩
 
 /-- **Artinian modular decomposition**: every complete Artinian (`WellFoundedLT`) modular
 lattice `L` splits as a finite independent join of complement-indecomposable initial intervals. -/
@@ -529,17 +531,17 @@ variable {ι : Type*} {L : ι → Type*} [∀ i, Lattice (L i)] [∀ i, BoundedO
     classical
     let k : ∀ i, L i := Function.update (⊤ : ∀ i, L i) j ⊥
     let e : Set.Ici k ≃o Set.Iic (⊤ : L j) :=
-      { toFun := fun f ↦ ⟨f.1 j, le_top⟩
-        invFun := fun y ↦ ⟨Function.update (⊤ : ∀ i, L i) j y.1, fun i ↦
+      { toFun := fun f ↦ ⟨f.val j, le_top⟩
+        invFun := fun y ↦ ⟨Function.update (⊤ : ∀ i, L i) j y.val, fun i ↦
           if hi : i = j then by subst hi; simp [k] else by simp [k, hi]⟩
         left_inv := fun f ↦ Subtype.ext <| funext fun i ↦
           if hi : i = j then by subst hi; simp
-          else by simp [hi, top_le_iff.mp (by simpa [k, hi] using f.2 i)]
+          else by simp [hi, top_le_iff.mp (by simpa [k, hi] using f.property i)]
         right_inv := fun _ ↦ Subtype.ext (by simp)
         map_rel_iff' := fun {f₁ f₂} ↦ ⟨fun h i ↦
           if hi : i = j then by subst hi; exact h
-          else by simp [top_le_iff.mp (by simpa [k, hi] using f₁.2 i),
-            top_le_iff.mp (by simpa [k, hi] using f₂.2 i)], fun h ↦ h j⟩ }
+          else by simp [top_le_iff.mp (by simpa [k, hi] using f₁.property i),
+            top_le_iff.mp (by simpa [k, hi] using f₂.property i)], fun h ↦ h j⟩ }
     exact (isLinearMorphism_iff _).mpr ⟨k, ⊤, fun f ↦ by simp [k], e, fun _ ↦ rfl⟩
 
 @[simp, grind =] theorem piProj_apply (j : ι) (f : ∀ i, L i) : piProj j f = f j := rfl
@@ -558,13 +560,13 @@ variable [DecidableEq ι]
 /-- Coordinate inclusion `Function.update ⊥ j` from `L j` into `∀ i, L i`. -/
 @[expose] def piIncl (j : ι) : LinearMorphism (L j) (∀ i, L i) :=
   mk' (Function.update (⊥ : ∀ i, L i) j) ⊥ (Function.update (⊥ : ∀ i, L i) j ⊤) (fun _ ↦ by simp)
-    { toFun := fun x ↦ ⟨Function.update (⊥ : ∀ i, L i) j x.1, fun i ↦
+    { toFun := fun x ↦ ⟨Function.update (⊥ : ∀ i, L i) j x.val, fun i ↦
         if hi : i = j then by subst hi; simp else by simp [hi]⟩
-      invFun := fun f ↦ ⟨f.1 j, bot_le⟩
+      invFun := fun f ↦ ⟨f.val j, bot_le⟩
       left_inv := fun _ ↦ Subtype.ext (by simp)
       right_inv := fun f ↦ Subtype.ext <| funext fun i ↦
         if hi : i = j then by subst hi; simp
-        else by simp [hi, le_bot_iff.mp (by simpa [hi] using f.2 i)]
+        else by simp [hi, le_bot_iff.mp (by simpa [hi] using f.property i)]
       map_rel_iff' := fun {x₁ x₂} ↦ ⟨fun h ↦ by simpa using h j, fun h i ↦
         if hi : i = j then by subst hi; simpa using h else by simp [hi]⟩ }
     (fun _ ↦ rfl)
@@ -913,69 +915,70 @@ private lemma k11Inf_mem {A B : Finset (Fin 4)} (hA : K11Mem A) (hB : K11Mem B) 
 
 private noncomputable instance instCompleteLatticeK11 : CompleteLattice K11 :=
   let lat : Lattice K11 :=
-    { sup := fun x y ↦ ⟨k11Sup x.1 y.1, k11Sup_mem x.2 y.2⟩
+    { sup := fun x y ↦ ⟨k11Sup x.val y.val, k11Sup_mem x.property y.property⟩
       le_sup_left := fun x y ↦ by
-        change x.1 ⊆ k11Sup x.1 y.1; unfold k11Sup; split_ifs with h <;>
+        change x.val ⊆ k11Sup x.val y.val; unfold k11Sup; split_ifs with h <;>
           [exact Finset.subset_union_left.trans (by rw [h]; decide); exact Finset.subset_union_left]
       le_sup_right := fun x y ↦ by
-        change y.1 ⊆ k11Sup x.1 y.1; unfold k11Sup; split_ifs with h
+        change y.val ⊆ k11Sup x.val y.val; unfold k11Sup; split_ifs with h
         · exact Finset.subset_union_right.trans (by rw [h]; decide)
         · exact Finset.subset_union_right
       sup_le := fun x y z hxz hyz ↦ by
-        change k11Sup x.1 y.1 ⊆ z.1; unfold k11Sup; split_ifs with h
-        · have h12 : ({1, 2} : Finset (Fin 4)) ⊆ z.1 := h ▸ Finset.union_subset hxz hyz
-          have h0 : (0 : Fin 4) ∈ z.1 := by
-            rcases z.2 with hz | hz | hz | hz <;>
+        change k11Sup x.val y.val ⊆ z.val; unfold k11Sup; split_ifs with h
+        · have h12 : ({1, 2} : Finset (Fin 4)) ⊆ z.val := h ▸ Finset.union_subset hxz hyz
+          have h0 : (0 : Fin 4) ∈ z.val := by
+            rcases z.property with hz | hz | hz | hz <;>
               first | exact absurd (hz ▸ h12) (by decide) | exact hz
           intro a ha; rcases Finset.mem_insert.mp ha with rfl | ha' <;> [exact h0; exact h12 ha']
         · exact Finset.union_subset hxz hyz
-      inf := fun x y ↦ ⟨x.1 ∩ y.1, k11Inf_mem x.2 y.2⟩
+      inf := fun x y ↦ ⟨x.val ∩ y.val, k11Inf_mem x.property y.property⟩
       inf_le_left := fun _ _ ↦ Finset.inter_subset_left
       inf_le_right := fun _ _ ↦ Finset.inter_subset_right
       le_inf := fun _ _ _ ↦ Finset.subset_inter }
   let bd : BoundedOrder K11 :=
     { bot := ⟨∅, Or.inl rfl⟩, top := ⟨Finset.univ, Or.inr (Or.inr (Or.inr (Finset.mem_univ _)))⟩
-      bot_le := fun x ↦ Finset.empty_subset x.1, le_top := fun x ↦ Finset.subset_univ x.1 }
+      bot_le := fun x ↦ Finset.empty_subset x.val, le_top := fun x ↦ Finset.subset_univ x.val }
   @Fintype.toCompleteLattice K11 _ lat bd
 
 private lemma k11_not_zero_of_isCompl {u v : K11} (hv : IsCompl u v)
-    (hindec : IsComplementIndecomposable (Set.Iic u)) : (0 : Fin 4) ∉ u.1 := fun h0 ↦ by
-  have hv_bot : u.1 ∩ v.1 = ∅ := congrArg Subtype.val hv.inf_eq_bot
-  have hv_small : v.1 = ∅ ∨ v.1 = {1} ∨ v.1 = {2} := v.2.imp id (fun h ↦ h.imp id fun h' ↦
+    (hindec : IsComplementIndecomposable (Set.Iic u)) : (0 : Fin 4) ∉ u.val := fun h0 ↦ by
+  have hv_bot : u.val ∩ v.val = ∅ := congrArg Subtype.val hv.inf_eq_bot
+  have hv_small : v.val = ∅ ∨ v.val = {1} ∨ v.val = {2} :=
+      v.property.imp id (fun h ↦ h.imp id fun h' ↦
     h'.resolve_right fun h0v ↦ Finset.notMem_empty 0 (hv_bot ▸ Finset.mem_inter.mpr ⟨h0, h0v⟩))
-  have huv : u.1 ∪ v.1 = Finset.univ := by
+  have huv : u.val ∪ v.val = Finset.univ := by
     have hsup := congrArg Subtype.val hv.sup_eq_top
-    change k11Sup u.1 v.1 = Finset.univ at hsup; unfold k11Sup at hsup
+    change k11Sup u.val v.val = Finset.univ at hsup; unfold k11Sup at hsup
     split_ifs at hsup with heq <;>
       [exact absurd (heq ▸ Finset.mem_union_left _ h0) (by decide); exact hsup]
-  have h3 : (3 : Fin 4) ∈ u.1 := by
-    have h3u : (3 : Fin 4) ∈ u.1 ∪ v.1 := huv ▸ Finset.mem_univ 3
+  have h3 : (3 : Fin 4) ∈ u.val := by
+    have h3u : (3 : Fin 4) ∈ u.val ∪ v.val := huv ▸ Finset.mem_univ 3
     rcases hv_small with h | h | h <;> rw [h] at h3u <;> simpa using h3u
-  have h12 : (1 : Fin 4) ∈ u.1 ∨ (2 : Fin 4) ∈ u.1 := by
-    have hm : (1 : Fin 4) ∈ u.1 ∪ v.1 ∧ (2 : Fin 4) ∈ u.1 ∪ v.1 :=
+  have h12 : (1 : Fin 4) ∈ u.val ∨ (2 : Fin 4) ∈ u.val := by
+    have hm : (1 : Fin 4) ∈ u.val ∪ v.val ∧ (2 : Fin 4) ∈ u.val ∪ v.val :=
       ⟨huv ▸ Finset.mem_univ 1, huv ▸ Finset.mem_univ 2⟩
     rcases hv_small with h | h | h <;> rw [h] at hm
     · exact Or.inl (by simpa using hm.1)
     · exact Or.inr ((Finset.mem_union.mp hm.2).resolve_right (by decide))
     · exact Or.inl ((Finset.mem_union.mp hm.1).resolve_right (by decide))
-  have split : ∀ d : Fin 4, (d = 1 ∨ d = 2) → d ∈ u.1 → False := fun d hd12 hd ↦ by
+  have split : ∀ d : Fin 4, (d = 1 ∨ d = 2) → d ∈ u.val → False := fun d hd12 hd ↦ by
     let s₁ : K11 := ⟨{d}, by rcases hd12 with rfl | rfl <;> simp [K11Mem]⟩
     have hd0 : (0 : Fin 4) ≠ d := by rcases hd12 with rfl | rfl <;> decide
-    let s₂ : K11 := ⟨u.1.erase d, Or.inr (Or.inr (Or.inr (Finset.mem_erase.mpr ⟨hd0, h0⟩)))⟩
+    let s₂ : K11 := ⟨u.val.erase d, Or.inr (Or.inr (Or.inr (Finset.mem_erase.mpr ⟨hd0, h0⟩)))⟩
     have hcompl : IsCompl (⟨s₁, Finset.singleton_subset_iff.mpr hd⟩ : Set.Iic u)
-        ⟨s₂, Finset.erase_subset d u.1⟩ := Set.Iic.isCompl_iff.mpr
+        ⟨s₂, Finset.erase_subset d u.val⟩ := Set.Iic.isCompl_iff.mpr
       ⟨disjoint_iff.mpr (Subtype.ext (by
-          ext x; change x ∈ ({d} ∩ u.1.erase d) ↔ x ∈ (∅ : Finset _); simp)),
+          ext x; change x ∈ ({d} ∩ u.val.erase d) ↔ x ∈ (∅ : Finset _); simp)),
        Subtype.ext (by
-        ext x; change x ∈ k11Sup s₁.1 s₂.1 ↔ x ∈ u.1; unfold k11Sup
+        ext x; change x ∈ k11Sup s₁.val s₂.val ↔ x ∈ u.val; unfold k11Sup
         split_ifs with heq <;> [exact absurd (heq ▸ Finset.mem_union_right _
           (Finset.mem_erase.mpr ⟨hd0, h0⟩)) (by decide); simp [s₁, s₂, Finset.insert_erase hd]])⟩
     rcases hindec.2 _ _ hcompl with hbot | hbot
-    · exact absurd (congrArg (fun w : Set.Iic u ↦ (w.1.1 : Finset (Fin 4))) hbot)
+    · exact absurd (congrArg (fun w : Set.Iic u ↦ (w.val.val : Finset (Fin 4))) hbot)
         (by rcases hd12 with rfl | rfl <;> change ¬ ({_} : Finset (Fin 4)) = ∅ <;> decide)
-    · have h3m : (3 : Fin 4) ∈ s₂.1 :=
+    · have h3m : (3 : Fin 4) ∈ s₂.val :=
         Finset.mem_erase.mpr ⟨by rcases hd12 with rfl | rfl <;> decide, h3⟩
-      have he : s₂.1 = ∅ := congrArg (fun w : Set.Iic u ↦ (w.1.1 : Finset (Fin 4))) hbot
+      have he : s₂.val = ∅ := congrArg (fun w : Set.Iic u ↦ (w.val.val : Finset (Fin 4))) hbot
       rw [he] at h3m; exact absurd h3m (by decide)
   rcases h12 with h1 | h2 <;> [exact split 1 (Or.inl rfl) h1; exact split 2 (Or.inr rfl) h2]
 
@@ -990,22 +993,23 @@ theorem exists_not_indecomposable_decomp_of_nonmodular :
     let k01 : K11 := ⟨{0, 1}, Or.inr (Or.inr (Or.inr (by decide)))⟩
     have heq := congrArg (@Subtype.val (Finset (Fin 4)) K11Mem) (@sup_inf_assoc_of_le K11 _ hmod
       k1 k2 k01 (by change ({1} : Finset (Fin 4)) ⊆ {0, 1}; decide))
-    have hsup : (k1 ⊔ k2).1 = {0, 1, 2} := by
+    have hsup : (k1 ⊔ k2).val = {0, 1, 2} := by
       change k11Sup {1} {2} = {0, 1, 2}; unfold k11Sup
       split_ifs with h <;> [rfl; exact absurd (by decide) h]
-    have h12 : ((k1 ⊔ k2) ⊓ k01).1 = {0, 1} := by
-      change (k1 ⊔ k2).1 ∩ k01.1 = {0, 1}; rw [hsup]; decide
+    have h12 : ((k1 ⊔ k2) ⊓ k01).val = {0, 1} := by
+      change (k1 ⊔ k2).val ∩ k01.val = {0, 1}; rw [hsup]; decide
     have hmeet : k2 ⊓ k01 = ⊥ :=
       Subtype.ext (by change ({2} : Finset (Fin 4)) ∩ {0, 1} = ∅; decide)
-    have h201 : (k1 ⊔ (k2 ⊓ k01)).1 = {1} := by rw [hmeet, sup_bot_eq]
+    have h201 : (k1 ⊔ (k2 ⊓ k01)).val = {1} := by rw [hmeet, sup_bot_eq]
     rw [h12, h201] at heq; exact absurd heq (by decide)
   · rintro ⟨n, a, hind, htop, hindec⟩
     let cap : K11 := ⟨{0, 1, 2}, Or.inr (Or.inr (Or.inr (by decide)))⟩
     have hle_cap : ∀ i : Fin n, a i ≤ cap := fun i ↦ by
-      have h0 : (0 : Fin 4) ∉ (a i).1 :=
+      have h0 : (0 : Fin 4) ∉ (a i).val :=
         k11_not_zero_of_isCompl (hind.isCompl_biSup_ne htop i) (hindec i)
-      change (a i).1 ⊆ {0, 1, 2}
-      rcases (a i).2.imp id (fun h ↦ h.imp id (fun h' ↦ h'.resolve_right h0)) with h | h | h <;>
+      change (a i).val ⊆ {0, 1, 2}
+      rcases (a i).property.imp id (fun h ↦ h.imp id
+          (fun h' ↦ h'.resolve_right h0)) with h | h | h <;>
         rw [h] <;> decide
     exact absurd ((htop ▸ iSup_le hle_cap) (Finset.mem_univ (3 : Fin 4))) (by decide)
 end Witnesses

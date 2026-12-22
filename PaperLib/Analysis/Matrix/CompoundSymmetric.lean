@@ -3,12 +3,10 @@ module
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.Frobenius
 
-import PaperLib.LinearAlgebra.Matrix.Woodbury
-import Mathlib.Algebra.MvPolynomial.Eval
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Matrix.Spectrum
-import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 
 /-!
 # Compound Symmetric Matrices: Algebra, Positive Definiteness, and Frobenius Projection
@@ -47,6 +45,11 @@ and constant off-diagonal entry `b`:
   `Matrix.exists_optimalCompoundSymmetric_strict_fin_three_witness`,
   `Matrix.exists_compoundSymmetric_boundary_not_posDef_fin_three`,
   `Matrix.exists_posSemidef_trace_inequality_sharpness_fin_three`.
+
+## References
+
+* Zachary M. Pisano, *Conjugate Bayesian analysis of compound-symmetric Gaussian models*,
+  arXiv:2212.13612 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -375,41 +378,6 @@ end Predicate
 
 section DetAndInv
 
-private lemma det_compoundSymmetric_of_isUnit_sub {ι R : Type*} [Fintype ι] [Nonempty ι]
-    [DecidableEq ι] [CommRing R] {a b : R} (h : IsUnit (a - b)) :
-    (compoundSymmetric (ι := ι) a b).det =
-      (a - b) ^ (Fintype.card ι - 1) * (a + ((Fintype.card ι : R) - 1) * b) := by
-  obtain ⟨u, hu⟩ := h
-  let A : Matrix ι ι R := (a - b) • (1 : Matrix ι ι R)
-  let B : Matrix ι ι R := u.inv • (1 : Matrix ι ι R)
-  have hAB : A * B = 1 := by
-    simp [A, B, smul_smul, ← hu]
-  have hBA : B * A = 1 := by
-    simp [A, B, smul_smul, ← hu]
-  have hA : IsUnit A := ⟨⟨A, B, hAB, hBA⟩, rfl⟩
-  have hAinv : A⁻¹ = B := inv_eq_right_inv hAB
-  rw [compoundSymmetric_eq_smul_one_add_vecMulVec]
-  change (A + vecMulVec (fun _ ↦ b) (fun _ ↦ 1)).det = _
-  rw [det_add_vecMulVec hA (fun _ ↦ b) (fun _ ↦ 1), hAinv]
-  have hAdet : A.det = (a - b) ^ Fintype.card ι := by simp [A]
-  have hdot : (fun _ : ι ↦ (1 : R)) ⬝ᵥ (B *ᵥ fun _ ↦ b) =
-      (Fintype.card ι : R) * (u.inv * b) := by
-    simp [B, dotProduct, mulVec, Matrix.one_apply, smul_eq_mul]
-  rw [hAdet, hdot]
-  have hcard : Fintype.card ι = (Fintype.card ι - 1) + 1 :=
-    (Nat.sub_add_cancel Fintype.card_pos).symm
-  have hpow : (a - b) ^ Fintype.card ι = (a - b) ^ (Fintype.card ι - 1) * (a - b) := by
-    conv_lhs => rw [hcard, pow_succ]
-  rw [hpow, mul_assoc, mul_add, mul_one]
-  have hcancel : (a - b) * ((Fintype.card ι : R) * (u.inv * b)) =
-      (Fintype.card ι : R) * b := by
-    calc (a - b) * ((Fintype.card ι : R) * (u.inv * b))
-        = (Fintype.card ι : R) * ((u.val * u.inv) * b) := by rw [← hu]; ring
-      _ = (Fintype.card ι : R) * b := by simp
-  rw [hcancel]
-  congr 1
-  ring
-
 /-- Determinant of a compound symmetric matrix over any commutative ring `[CommRing R]` on a
 nonempty finite index type:
 `(compoundSymmetric a b).det = (a - b) ^ (card ι - 1) * (a + (card ι - 1) * b)`. -/
@@ -417,41 +385,13 @@ theorem det_compoundSymmetric {ι R : Type*} [Fintype ι] [Nonempty ι] [Decidab
     (a b : R) :
     (compoundSymmetric (ι := ι) a b).det =
       (a - b) ^ (Fintype.card ι - 1) * (a + ((Fintype.card ι : R) - 1) * b) := by
-  let P := MvPolynomial Bool ℤ
-  let K := FractionRing P
-  let x : P := MvPolynomial.X true
-  let y : P := MvPolynomial.X false
-  have hxy : x - y ≠ 0 := by
-    intro h
-    have he := congrArg (MvPolynomial.eval fun c : Bool ↦ if c then (1 : ℤ) else 0) h
-    simp [x, y] at he
-  let ιK : P →+* K := algebraMap P K
-  have hneK : ιK x - ιK y ≠ 0 := by
-    rw [← map_sub]
-    intro h0
-    exact hxy (IsFractionRing.injective P K (by simpa using h0))
-  have hK := det_compoundSymmetric_of_isUnit_sub (ι := ι) (IsUnit.mk0 _ hneK)
-  have hP : (compoundSymmetric (ι := ι) x y).det =
-      (x - y) ^ (Fintype.card ι - 1) * (x + ((Fintype.card ι : P) - 1) * y) := by
-    apply IsFractionRing.injective P K
-    have hmat : ιK.mapMatrix (compoundSymmetric (ι := ι) x y) =
-        compoundSymmetric (ιK x) (ιK y) := by
-      ext i j; by_cases hij : i = j <;> simp [hij]
-    rw [RingHom.map_det ιK, hmat, hK]
-    simp only [map_mul, map_pow, map_sub, map_add, map_natCast, map_one, ιK]
-  let g : Bool → R := fun c ↦ if c then a else b
-  let φ : P →+* R := MvPolynomial.eval₂Hom (Int.castRingHom R) g
-  have hφx : φ x = a := by
-    change MvPolynomial.eval₂ (Int.castRingHom R) g (MvPolynomial.X true) = a
-    simp [g]
-  have hφy : φ y = b := by
-    change MvPolynomial.eval₂ (Int.castRingHom R) g (MvPolynomial.X false) = b
-    simp [g]
-  have hmatR : φ.mapMatrix (compoundSymmetric (ι := ι) x y) = compoundSymmetric a b := by
-    ext i j; by_cases hij : i = j <;> simp [hij, hφx, hφy]
-  have hmap := congrArg φ hP
-  rw [RingHom.map_det φ, hmatR] at hmap
-  simpa only [map_mul, map_pow, map_sub, map_add, map_natCast, map_one, hφx, hφy] using hmap
+  rw [compoundSymmetric_eq_smul_one_add_vecMulVec, det_smul_one_add_vecMulVec]
+  have hdot : (fun _ : ι ↦ b) ⬝ᵥ (fun _ : ι ↦ (1 : R)) = (Fintype.card ι : R) * b := by
+    simp [dotProduct]
+  have hpow : (a - b) ^ Fintype.card ι = (a - b) ^ (Fintype.card ι - 1) * (a - b) := by
+    conv_lhs => rw [← Nat.sub_add_cancel Fintype.card_pos, pow_succ]
+  rw [hdot, hpow]
+  ring
 
 section FieldInv
 
@@ -1098,7 +1038,7 @@ optimal projection `optimalCompoundSymmetric B = compoundSymmetric 4 1`, trace i
 strict Frobenius optimality over a competing compound symmetric approximation. -/
 theorem exists_optimalCompoundSymmetric_strict_fin_three_witness :
     let B : Matrix (Fin 3) (Fin 3) ℝ :=
-      diagonal (fun i : Fin 3 ↦ (i.1 : ℝ) + 2) + vecMulVec (fun _ ↦ 1) (fun _ ↦ 1)
+      diagonal (fun i : Fin 3 ↦ (i.val : ℝ) + 2) + vecMulVec (fun _ ↦ 1) (fun _ ↦ 1)
     let C : Matrix (Fin 3) (Fin 3) ℝ := compoundSymmetric 3 1
     B.PosDef ∧ ¬ B.IsCompoundSymmetric ∧
       optimalCompoundSymmetric B = compoundSymmetric 4 1 ∧

@@ -728,7 +728,7 @@ private lemma exists_measurableSet_apply_eq_add_mul_of_isAtomless_totalVariation
       simp [K]
     rw [h_eq]
     exact isClosed_iInter fun E ↦ isClosed_iInter fun hE ↦
-      isClosed_Icc.preimage (WeakDual.eval_continuous (indLp μ₀ hE 1))
+      isClosed_Icc.preimage (WeakDual.continuous_eval continuous_id (indLp μ₀ hE 1))
   have hK_sub : K ⊆ WeakDual.toStrongDual ⁻¹' Metric.closedBall 0 1 := by
     intro φ hφ
     rw [Set.mem_preimage, Metric.mem_closedBall, dist_zero_right]
@@ -758,7 +758,8 @@ private lemma exists_measurableSet_apply_eq_add_mul_of_isAtomless_totalVariation
     { toFun := fun φ i ↦ φ (h_rn i)
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
-  have hΛ_cont : Continuous Λ := continuous_pi fun i ↦ WeakDual.eval_continuous (h_rn i)
+  have hΛ_cont : Continuous Λ :=
+    continuous_pi fun i ↦ WeakDual.continuous_eval continuous_id (h_rn i)
   let φ_set : ∀ E : Set α, MeasurableSet E → WeakDual ℝ (Lp ℝ 1 μ₀) := fun E hE ↦
     integralWeakDual μ₀ (E.indicator fun _ ↦ (1 : ℝ)) (measurable_const.indicator hE) 1
       (ae_of_all μ₀ fun x ↦ by by_cases hx : x ∈ E <;> simp [hx])
@@ -846,7 +847,7 @@ $\nu = (\nu_0, \dots, \nu_{d-1})$ of signed measures on an arbitrary measurable 
 $\{(\nu_0(E), \dots, \nu_{d-1}(E)) : E \in \Sigma\} \subseteq \mathbb{R}^d$ is convex. -/
 theorem convex_range_of_isAtomless_totalVariation {α : Type*} [MeasurableSpace α] {d : ℕ}
     (ν : Fin d → SignedMeasure α) (hν : ∀ i, IsAtomless (ν i).totalVariation) :
-    Convex ℝ (Set.range fun E : {E : Set α // MeasurableSet E} ↦ fun i : Fin d ↦ ν i E.1) := by
+    Convex ℝ (Set.range fun E : {E : Set α // MeasurableSet E} ↦ fun i : Fin d ↦ ν i E.val) := by
   rw [convex_iff_forall_pos]
   rintro _ ⟨⟨E₁, hE₁⟩, rfl⟩ _ ⟨⟨E₂, hE₂⟩, rfl⟩ a b ha hb hab
   obtain ⟨E, hE, hE_eq⟩ :=
@@ -862,7 +863,7 @@ $\{(\nu_0(E), \dots, \nu_{d-1}(E)) : E \in \Sigma\} \subseteq \mathbb{R}^d$ is c
 theorem convex_range_of_isAtomless {α : Type*} [MeasurableSpace α] {μ : Measure α}
     [SigmaFinite μ] [IsAtomless μ] {d : ℕ} (ν : Fin d → SignedMeasure α)
     (hν : ∀ i, ν i ≪ᵥ μ.toENNRealVectorMeasure) :
-    Convex ℝ (Set.range fun E : {E : Set α // MeasurableSet E} ↦ fun i : Fin d ↦ ν i E.1) :=
+    Convex ℝ (Set.range fun E : {E : Set α // MeasurableSet E} ↦ fun i : Fin d ↦ ν i E.val) :=
   convex_range_of_isAtomless_totalVariation ν fun i ↦ isAtomless_totalVariation_of_ac (hν i)
 
 /-- **Lyapunov's Convexity Theorem (null-set hypothesis form)**: for any $\sigma$-finite atomless
@@ -871,7 +872,7 @@ on all $\mu$-null measurable sets, the vector range of $\nu$ is convex. -/
 theorem convex_range_of_isAtomless_of_null {α : Type*} [MeasurableSpace α] {μ : Measure α}
     [SigmaFinite μ] [IsAtomless μ] {d : ℕ} (ν : Fin d → SignedMeasure α)
     (hν : ∀ i (E : Set α), MeasurableSet E → μ E = 0 → ν i E = 0) :
-    Convex ℝ (Set.range fun E : {E : Set α // MeasurableSet E} ↦ fun i : Fin d ↦ ν i E.1) :=
+    Convex ℝ (Set.range fun E : {E : Set α // MeasurableSet E} ↦ fun i : Fin d ↦ ν i E.val) :=
   convex_range_of_isAtomless ν fun i ↦
     (absolutelyContinuous_toENNRealVectorMeasure_iff (ν i) μ).mpr (hν i)
 
@@ -920,14 +921,15 @@ $\mathbb{R}$, $\delta_0$ is not atomless and its range $\{0, 1\}$ is not convex.
 theorem not_convex_range_dirac_real :
     let ν : Fin 1 → SignedMeasure ℝ := fun _ ↦ (Measure.dirac (0 : ℝ)).toSignedMeasure
     ¬ IsAtomless (Measure.dirac (0 : ℝ)) ∧
-      ¬ Convex ℝ (Set.range fun E : {E : Set ℝ // MeasurableSet E} ↦ fun i : Fin 1 ↦ ν i E.1) := by
+      ¬ Convex ℝ (Set.range fun E : {E : Set ℝ // MeasurableSet E} ↦ fun i : Fin 1 ↦ ν i E.val)
+        := by
   intro ν
   refine ⟨not_isAtomless_dirac_real 0, fun hconv ↦ ?_⟩
   have h0 : (fun _ : Fin 1 ↦ (0 : ℝ)) ∈
-      (Set.range fun E : {E : Set ℝ // MeasurableSet E} ↦ fun i : Fin 1 ↦ ν i E.1) :=
+      (Set.range fun E : {E : Set ℝ // MeasurableSet E} ↦ fun i : Fin 1 ↦ ν i E.val) :=
     ⟨⟨∅, MeasurableSet.empty⟩, by ext i; simp [ν]⟩
   have h1 : (fun _ : Fin 1 ↦ (1 : ℝ)) ∈
-      (Set.range fun E : {E : Set ℝ // MeasurableSet E} ↦ fun i : Fin 1 ↦ ν i E.1) :=
+      (Set.range fun E : {E : Set ℝ // MeasurableSet E} ↦ fun i : Fin 1 ↦ ν i E.val) :=
     ⟨⟨Set.univ, MeasurableSet.univ⟩, by ext i; simp [ν]⟩
   obtain ⟨⟨E, hE⟩, hE_eq⟩ := hconv h0 h1 (by norm_num : (0 : ℝ) ≤ 1 / 2)
     (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (1 / 2 : ℝ) + 1 / 2 = 1)
@@ -1179,7 +1181,7 @@ theorem not_convex_range_of_isAtomless_without_sigmaFinite :
       (∀ i : Fin 1, VectorMeasure.AbsolutelyContinuous (m := m)
         (ν i) (Measure.toENNRealVectorMeasure (m := m) μ)) ∧
       ¬ Convex ℝ (Set.range fun E : {E : Set (ℝ × ℝ) // m.MeasurableSet' E} ↦
-        fun i : Fin 1 ↦ ν i E.1) := by
+        fun i : Fin 1 ↦ ν i E.val) := by
   classical
   let m : MeasurableSpace (ℝ × ℝ) :=
     { MeasurableSet' := sliceMeasurableSet
@@ -1235,10 +1237,10 @@ theorem not_convex_range_of_isAtomless_without_sigmaFinite :
   refine ⟨m, sliceSumMeasure m, ν, isAtomless_sliceSumMeasure m hm,
     fun i ↦ Fin.cases (sliceJumpMeasure_ac m hm hP_fin) (fun j ↦ j.elim0) i, fun hconv ↦ ?_⟩
   have h0_mem : (fun _ : Fin 1 ↦ (0 : ℝ)) ∈
-      (Set.range fun E : {E : Set (ℝ × ℝ) // m.MeasurableSet' E} ↦ fun i : Fin 1 ↦ ν i E.1) :=
+      (Set.range fun E : {E : Set (ℝ × ℝ) // m.MeasurableSet' E} ↦ fun i : Fin 1 ↦ ν i E.val) :=
     ⟨⟨∅, @MeasurableSet.empty (ℝ × ℝ) m⟩, by ext i; simp [ν]⟩
   have h1_mem : (fun _ : Fin 1 ↦ (1 : ℝ)) ∈
-      (Set.range fun E : {E : Set (ℝ × ℝ) // m.MeasurableSet' E} ↦ fun i : Fin 1 ↦ ν i E.1) := by
+      (Set.range fun E : {E : Set (ℝ × ℝ) // m.MeasurableSet' E} ↦ fun i : Fin 1 ↦ ν i E.val) := by
     refine ⟨⟨Set.univ, @MeasurableSet.univ (ℝ × ℝ) m⟩, ?_⟩
     ext i
     have hco_u : coSmallSlices Set.univ = ∅ := by ext y; simp [coSmallSlices, sliceAt]

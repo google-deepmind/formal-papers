@@ -96,44 +96,44 @@ theorem nontrivial_sphereComp (E : Type 0) [NormedAddCommGroup E] :
   norm_num [sphereInfty_val] at hs
 
 private lemma sphereComp_snd_le_one {E : Type 0} [NormedAddCommGroup E]
-    (p : SphereComp E) : p.1.2 ≤ 1 := by
-  have h := p.2
-  nlinarith [sq_nonneg ‖p.1.1‖]
+    (p : SphereComp E) : p.val.2 ≤ 1 := by
+  have h := p.property
+  nlinarith [sq_nonneg ‖p.val.1‖]
 
 private lemma sphereComp_snd_eq_one_iff {E : Type 0} [NormedAddCommGroup E]
-    (p : SphereComp E) : p.1.2 = 1 ↔ p = sphereInfty E := by
+    (p : SphereComp E) : p.val.2 = 1 ↔ p = sphereInfty E := by
   constructor
   · intro ht
     apply Subtype.ext
-    have h := p.2
+    have h := p.property
     rw [ht] at h
-    have hv : ‖p.1.1‖ = 0 := by nlinarith [norm_nonneg p.1.1]
+    have hv : ‖p.val.1‖ = 0 := by nlinarith [norm_nonneg p.val.1]
     rw [norm_eq_zero] at hv
     exact Prod.ext hv ht
   · rintro rfl; rfl
 
 private lemma sphereComp_snd_lt_one {E : Type 0} [NormedAddCommGroup E]
-    {p : SphereComp E} (hp : p ≠ sphereInfty E) : p.1.2 < 1 :=
+    {p : SphereComp E} (hp : p ≠ sphereInfty E) : p.val.2 < 1 :=
   lt_of_le_of_ne (sphereComp_snd_le_one p) fun h ↦ hp ((sphereComp_snd_eq_one_iff p).1 h)
 
 private lemma sphereComp_norm_pos {E : Type 0} [NormedAddCommGroup E]
-    (p : SphereComp E) : 0 < ‖p.1‖ := by
+    (p : SphereComp E) : 0 < ‖p.val‖ := by
   by_contra h
   push Not at h
-  have hz : p.1 = 0 := norm_eq_zero.1 (le_antisymm h (norm_nonneg _))
-  have h1 := p.2
+  have hz : p.val = 0 := norm_eq_zero.1 (le_antisymm h (norm_nonneg _))
+  have h1 := p.property
   rw [hz] at h1
   norm_num at h1
 
 private lemma unitSphere_quad_pos {E : Type 0} [NormedAddCommGroup E]
-    (q : Metric.sphere (0 : E × ℝ) 1) : 0 < ‖q.1.1‖ ^ 2 + q.1.2 ^ 2 := by
-  have h1 : ‖q.1‖ = 1 := by simp
+    (q : Metric.sphere (0 : E × ℝ) 1) : 0 < ‖q.val.1‖ ^ 2 + q.val.2 ^ 2 := by
+  have h1 : ‖q.val‖ = 1 := by simp
   rw [Prod.norm_def] at h1
-  rcases max_cases ‖q.1.1‖ ‖q.1.2‖ with ⟨hm, _⟩ | ⟨hm, _⟩
-  · have : ‖q.1.1‖ = 1 := hm.symm.trans h1
+  rcases max_cases ‖q.val.1‖ ‖q.val.2‖ with ⟨hm, _⟩ | ⟨hm, _⟩
+  · have : ‖q.val.1‖ = 1 := hm.symm.trans h1
     rw [this]; positivity
-  · have : |q.1.2| = 1 := by simpa [Real.norm_eq_abs] using hm.symm.trans h1
-    have : q.1.2 ^ 2 = 1 := by rw [← sq_abs, this, one_pow]
+  · have : |q.val.2| = 1 := by simpa [Real.norm_eq_abs] using hm.symm.trans h1
+    have : q.val.2 ^ 2 = 1 := by rw [← sq_abs, this, one_pow]
     rw [this]; positivity
 
 variable (E : Type 0) [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -181,7 +181,7 @@ lemma stereoIncl_ne_infty (x : E) : stereoIncl E x ≠ sphereInfty E := by
 /-- Stereographic homeomorphism `E ≃ₜ ({sphereInfty E}ᶜ : Set (SphereComp E))`. -/
 def stereoHomeo : E ≃ₜ ({sphereInfty E}ᶜ : Set (SphereComp E)) where
   toFun x := ⟨stereoIncl E x, stereoIncl_ne_infty E x⟩
-  invFun p := (1 / (1 - (p.1 : E × ℝ).2)) • (p.1 : E × ℝ).1
+  invFun p := (1 / (1 - (p.val : E × ℝ).2)) • (p.val : E × ℝ).1
   left_inv x := by
     dsimp only
     rw [stereoIncl_val_snd, stereoIncl_val_fst, smul_smul]
@@ -193,29 +193,29 @@ def stereoHomeo : E ≃ₜ ({sphereInfty E}ᶜ : Set (SphereComp E)) where
     apply Subtype.ext
     apply Subtype.ext
     dsimp only
-    have hlt : (p.1 : E × ℝ).2 < 1 := sphereComp_snd_lt_one p.2
-    have h1 : 0 < 1 - (p.1 : E × ℝ).2 := sub_pos.2 hlt
-    have hv : ‖(p.1 : E × ℝ).1‖ ^ 2 = 1 - (p.1 : E × ℝ).2 ^ 2 := by linarith [p.1.2]
-    have hnx : ‖(1 / (1 - (p.1 : E × ℝ).2)) • (p.1 : E × ℝ).1‖ ^ 2 =
-        (1 + (p.1 : E × ℝ).2) / (1 - (p.1 : E × ℝ).2) := by
+    have hlt : (p.val : E × ℝ).2 < 1 := sphereComp_snd_lt_one p.property
+    have h1 : 0 < 1 - (p.val : E × ℝ).2 := sub_pos.2 hlt
+    have hv : ‖(p.val : E × ℝ).1‖ ^ 2 = 1 - (p.val : E × ℝ).2 ^ 2 := by linarith [p.val.property]
+    have hnx : ‖(1 / (1 - (p.val : E × ℝ).2)) • (p.val : E × ℝ).1‖ ^ 2 =
+        (1 + (p.val : E × ℝ).2) / (1 - (p.val : E × ℝ).2) := by
       rw [norm_smul, Real.norm_eq_abs, abs_of_pos (by positivity), mul_pow, hv]
       field_simp; ring
     apply Prod.ext
     · rw [stereoIncl_val_fst, hnx, smul_smul]
-      have hc : 2 / (1 + (1 + (p.1 : E × ℝ).2) / (1 - (p.1 : E × ℝ).2)) *
-          (1 / (1 - (p.1 : E × ℝ).2)) = 1 := by
+      have hc : 2 / (1 + (1 + (p.val : E × ℝ).2) / (1 - (p.val : E × ℝ).2)) *
+          (1 / (1 - (p.val : E × ℝ).2)) = 1 := by
         field_simp; ring
       rw [hc, one_smul]
     · rw [stereoIncl_val_snd, hnx]
       field_simp; ring
   continuous_toFun := Continuous.subtype_mk (stereoIncl E).hom.continuous _
   continuous_invFun := by
-    have hc1 : Continuous (fun p : ({sphereInfty E}ᶜ : Set (SphereComp E)) ↦ (p.1 : E × ℝ).2) :=
-      continuous_snd.comp (continuous_subtype_val.comp continuous_subtype_val)
-    have hc2 : Continuous (fun p : ({sphereInfty E}ᶜ : Set (SphereComp E)) ↦ (p.1 : E × ℝ).1) :=
-      continuous_fst.comp (continuous_subtype_val.comp continuous_subtype_val)
+    have hc1 : Continuous (fun p : ({sphereInfty E}ᶜ : Set (SphereComp E)) ↦ (p.val : E × ℝ).2) :=
+      continuous_snd.comp (continuous_subtypeVal.comp continuous_subtypeVal)
+    have hc2 : Continuous (fun p : ({sphereInfty E}ᶜ : Set (SphereComp E)) ↦ (p.val : E × ℝ).1) :=
+      continuous_fst.comp (continuous_subtypeVal.comp continuous_subtypeVal)
     exact (continuous_const.div (continuous_const.sub hc1)
-      fun p ↦ sub_ne_zero.2 (sphereComp_snd_lt_one p.2).ne').smul hc2
+      fun p ↦ sub_ne_zero.2 (sphereComp_snd_lt_one p.property).ne').smul hc2
 
 /-- The stereographic map `stereoIncl E : E ⟶ SphereComp E` is an open embedding. -/
 lemma isOpenEmbedding_stereoIncl : IsOpenEmbedding (stereoIncl E) := by
@@ -276,12 +276,12 @@ lemma isClosed_closedCompactify {Z : Set E} (hZ : IsClosed Z) :
 
 /-- Homeomorphism between `SphereComp E` and the unit sphere `Metric.sphere (0 : E × ℝ) 1`. -/
 private def sphereCompEquivUnitSphere : SphereComp E ≃ₜ Metric.sphere (0 : E × ℝ) 1 where
-  toFun p := ⟨‖p.1‖⁻¹ • p.1, by
+  toFun p := ⟨‖p.val‖⁻¹ • p.val, by
     rw [Metric.mem_sphere, dist_zero_right, norm_smul, Real.norm_eq_abs,
       abs_of_pos (inv_pos.2 (sphereComp_norm_pos p)), inv_mul_cancel₀ (sphereComp_norm_pos p).ne']⟩
-  invFun q := ⟨(Real.sqrt (‖q.1.1‖ ^ 2 + q.1.2 ^ 2))⁻¹ • q.1, by
+  invFun q := ⟨(Real.sqrt (‖q.val.1‖ ^ 2 + q.val.2 ^ 2))⁻¹ • q.val, by
     have hq := unitSphere_quad_pos q
-    have hr : 0 < Real.sqrt (‖q.1.1‖ ^ 2 + q.1.2 ^ 2) := Real.sqrt_pos.2 hq
+    have hr : 0 < Real.sqrt (‖q.val.1‖ ^ 2 + q.val.2 ^ 2) := Real.sqrt_pos.2 hq
     simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, norm_smul, Real.norm_eq_abs,
       abs_of_pos (inv_pos.2 hr), mul_pow, inv_pow, Real.sq_sqrt hq.le]
     rw [← mul_add, inv_mul_cancel₀ hq.ne']⟩
@@ -289,34 +289,34 @@ private def sphereCompEquivUnitSphere : SphereComp E ≃ₜ Metric.sphere (0 : E
     apply Subtype.ext
     dsimp only
     have hp := sphereComp_norm_pos p
-    have hq : ‖(‖p.1‖⁻¹ • p.1).1‖ ^ 2 + (‖p.1‖⁻¹ • p.1).2 ^ 2 = (‖p.1‖⁻¹) ^ 2 := by
+    have hq : ‖(‖p.val‖⁻¹ • p.val).1‖ ^ 2 + (‖p.val‖⁻¹ • p.val).2 ^ 2 = (‖p.val‖⁻¹) ^ 2 := by
       simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, norm_smul, Real.norm_eq_abs,
         abs_of_pos (inv_pos.2 hp), mul_pow]
-      rw [← mul_add, p.2, mul_one]
+      rw [← mul_add, p.property, mul_one]
     rw [hq, Real.sqrt_sq (inv_pos.2 hp).le, smul_smul, inv_inv, mul_inv_cancel₀ hp.ne', one_smul]
   right_inv q := by
     apply Subtype.ext
     dsimp only
     have hq := unitSphere_quad_pos q
-    have hr : 0 < Real.sqrt (‖q.1.1‖ ^ 2 + q.1.2 ^ 2) := Real.sqrt_pos.2 hq
-    have h1 : ‖q.1‖ = 1 := by simp
+    have hr : 0 < Real.sqrt (‖q.val.1‖ ^ 2 + q.val.2 ^ 2) := Real.sqrt_pos.2 hq
+    have h1 : ‖q.val‖ = 1 := by simp
     rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hr), h1, mul_one,
       smul_smul, inv_inv, mul_inv_cancel₀ hr.ne', one_smul]
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
-    exact ((continuous_norm.comp continuous_subtype_val).inv₀
-      (fun p ↦ (sphereComp_norm_pos p).ne')).smul continuous_subtype_val
+    exact ((continuous_norm.comp continuous_subtypeVal).inv₀
+      (fun p ↦ (sphereComp_norm_pos p).ne')).smul continuous_subtypeVal
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
     have hf : Continuous (fun q : Metric.sphere (0 : E × ℝ) 1 ↦
-        Real.sqrt (‖q.1.1‖ ^ 2 + q.1.2 ^ 2)) :=
+        Real.sqrt (‖q.val.1‖ ^ 2 + q.val.2 ^ 2)) :=
       Real.continuous_sqrt.comp <|
-        ((continuous_norm.comp (continuous_fst.comp continuous_subtype_val)).pow 2).add
-          ((continuous_snd.comp continuous_subtype_val).pow 2)
+        ((continuous_norm.comp (continuous_fst.comp continuous_subtypeVal)).pow 2).add
+          ((continuous_snd.comp continuous_subtypeVal).pow 2)
     have hf0 : ∀ q : Metric.sphere (0 : E × ℝ) 1,
-        Real.sqrt (‖q.1.1‖ ^ 2 + q.1.2 ^ 2) ≠ 0 :=
+        Real.sqrt (‖q.val.1‖ ^ 2 + q.val.2 ^ 2) ≠ 0 :=
       fun q ↦ (Real.sqrt_pos.2 (unitSphere_quad_pos q)).ne'
-    exact (hf.inv₀ hf0).smul continuous_subtype_val
+    exact (hf.inv₀ hf0).smul continuous_subtypeVal
 
 /-- Homeomorphism between `SphereComp E` and `TopCat.sphere.{0} (Module.finrank ℝ E)`. -/
 def sphereCompHomeoTopCatSphere [FiniteDimensional ℝ E] :
@@ -335,13 +335,13 @@ variable {E : Type 0} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Canonical open embedding `U ⟶ SphereComp E` induced by `stereoIncl E`. -/
 def stereoOpenIncl (U : Set E) : TopCat.of ↥U ⟶ TopCat.of (SphereComp E) :=
-  TopCat.ofHom ⟨fun x ↦ stereoIncl E x.1,
-    (stereoIncl E).hom.continuous.comp continuous_subtype_val⟩
+  TopCat.ofHom ⟨fun x ↦ stereoIncl E x.val,
+    (stereoIncl E).hom.continuous.comp continuous_subtypeVal⟩
 
 /-- Evaluation of `stereoOpenIncl U` at a point `x : ↥U` agrees with `stereoIncl E x.1`. -/
 @[simp]
 lemma stereoOpenIncl_apply (U : Set E) (x : ↥U) :
-    stereoOpenIncl U x = stereoIncl E x.1 := by
+    stereoOpenIncl U x = stereoIncl E x.val := by
   rfl
 
 /-- For an open subset `U ⊆ E`, `stereoOpenIncl U` is an open embedding into `SphereComp E`. -/
@@ -368,7 +368,7 @@ lemma range_stereoOpenIncl (U : Set E) :
 def ofSubsetIsoOfInclusionUniv {X : TopCat.{0}} (V : Set X) :
     TopPair.ofSubset V ≅ TopPair.ofInclusion (Set.subset_univ V) where
   hom := TopPair.ofHom (TopCat.ofHom ⟨fun x ↦ ⟨x, trivial⟩, by fun_prop⟩) (𝟙 _)
-  inv := TopPair.ofHom (TopCat.ofHom ⟨fun x ↦ x.1, by fun_prop⟩) (𝟙 _)
+  inv := TopPair.ofHom (TopCat.ofHom ⟨fun x ↦ x.val, by fun_prop⟩) (𝟙 _)
   hom_inv_id := by ext x : 2 <;> rfl
   inv_hom_id := by ext x : 2 <;> rfl
 
@@ -381,7 +381,7 @@ lemma ofSubsetIsoOfInclusionUniv_hom_fst_apply {X : TopCat.{0}} (V : Set X) (x :
 @[simp]
 lemma ofSubsetIsoOfInclusionUniv_inv_fst_apply {X : TopCat.{0}} (V : Set X)
     (x : (Set.univ : Set X)) :
-    TopPair.Hom.fst (ofSubsetIsoOfInclusionUniv V).inv x = x.1 := by rfl
+    TopPair.Hom.fst (ofSubsetIsoOfInclusionUniv V).inv x = x.val := by rfl
 
 /-- Open neighborhood pair `(Set.univ, (stereoOpenIncl U '' K)ᶜ)` of `(Set.univ, compactify Uᶜ)`. -/
 abbrev nbhdPairOfCompact {U : Set E} (K : Compacts (TopCat.of ↥U)) :
@@ -442,7 +442,7 @@ private def ofInclusionIsoUnivEq {X : TopCat.{0}} {U V : Set X}
     (hU : U = Set.univ) (hVU : V ⊆ U) :
     TopPair.ofSubset V ≅ TopPair.ofInclusion hVU where
   hom := TopPair.ofHom (TopCat.ofHom ⟨fun x ↦ ⟨x, hU ▸ trivial⟩, by fun_prop⟩) (𝟙 _)
-  inv := TopPair.ofHom (TopCat.ofHom ⟨fun x ↦ x.1, by fun_prop⟩) (𝟙 _)
+  inv := TopPair.ofHom (TopCat.ofHom ⟨fun x ↦ x.val, by fun_prop⟩) (𝟙 _)
   hom_inv_id := by ext x : 2 <;> rfl
   inv_hom_id := by ext x : 2 <;> rfl
 
@@ -484,7 +484,7 @@ def compactSupportNbhdIso {U : Set E} (hU : IsOpen U) (m : ℕ) :
         refine TopPair.hom_ext_of_fst _ (by
           ext x
           have h1 := TopPair.ofSubsetMap_fst_apply (𝟙 (TopCat.of (SphereComp E)))
-            (TopCat.mapsTo_id_compl_compacts (compacts_map_mono (stereoOpenIncl U) hKL)) x.1
+            (TopCat.mapsTo_id_compl_compacts (compacts_map_mono (stereoOpenIncl U) hKL)) x.val
           have h2 := OpenNhdPair.inclMap_fst_apply (nbhdPairOfCompact_mono hKL) x
           exact h1.trans h2.symm)
       rw [Category.assoc, ← Category.assoc (TopPair.singularCohomologyMap _ m), hcomm,
@@ -600,7 +600,7 @@ def compactSupportNbhdIso {U : Set E} (hU : IsOpen U) (m : ℕ) :
       ext x
       apply Subtype.ext
       have h1 := TopPair.ofSubsetMap_fst_apply (𝟙 (TopCat.of (SphereComp E)))
-        (mapsTo_id_of_subset (nbhdPairOfCompact_V_eq hU P).le) x.1
+        (mapsTo_id_of_subset (nbhdPairOfCompact_V_eq hU P).le) x.val
       have h2 := OpenNhdPair.inclMap_fst_apply hPle x
       exact h1.trans h2.symm)
 
@@ -714,9 +714,9 @@ lemma compactSupportNbhdIso_hom_naturality {U' U : Set E} (hU' : IsOpen U') (hU 
     refine TopPair.hom_ext_of_fst _ (by
       ext x
       have h1 := TopPair.ofSubsetMap_fst_apply (𝟙 (TopCat.of (SphereComp E)))
-        (TopCat.mapsTo_id_compl_compacts hle) x.1
+        (TopCat.mapsTo_id_compl_compacts hle) x.val
       have h2 := TopPair.ofSubsetMap_fst_apply (𝟙 (TopCat.of (SphereComp E)))
-        (mapsTo_id_of_subset hVcomp.le) x.1
+        (mapsTo_id_of_subset hVcomp.le) x.val
       have h3 := OpenNhdPair.inclMap_fst_apply hleP x
       exact ((congrArg _ h1).trans h2).trans h3.symm)
   simpa only [Category.assoc] using
@@ -733,7 +733,7 @@ private def capOpen (r : ℝ) : Set (SphereComp E) :=
   { p | r < (p : E × ℝ).2 }
 
 private lemma isOpen_capOpen (r : ℝ) : IsOpen (capOpen (E := E) r) :=
-  isOpen_lt continuous_const (continuous_snd.comp continuous_subtype_val)
+  isOpen_lt continuous_const (continuous_snd.comp continuous_subtypeVal)
 
 private lemma sphereInfty_mem_capOpen {r : ℝ} (hr : r < 1) :
     sphereInfty E ∈ capOpen (E := E) r :=
@@ -746,7 +746,7 @@ private lemma exists_capOpen_subset [FiniteDimensional ℝ E] {V : Set (SphereCo
     ∃ r ∈ Set.Ioo (0 : ℝ) 1, capOpen (E := E) r ⊆ V := by
   by_cases hne : Vᶜ.Nonempty
   · obtain ⟨p₀, hp₀, hmax⟩ := hV.isClosed_compl.isCompact.exists_isMaxOn hne
-      (continuous_snd.comp continuous_subtype_val).continuousOn
+      (continuous_snd.comp continuous_subtypeVal).continuousOn
     have hlt : (p₀ : E × ℝ).2 < 1 := sphereComp_snd_lt_one fun h ↦ hp₀ (h ▸ hinf)
     refine ⟨max (1 / 2) (((p₀ : E × ℝ).2 + 1) / 2),
       ⟨by positivity, max_lt (by norm_num) (by linarith)⟩, fun p hp ↦ ?_⟩
@@ -781,22 +781,22 @@ private lemma contractibleSpace_capOpen {r : ℝ} (hr : r ∈ Set.Ioo (0 : ℝ) 
   rw [contractible_iff_id_nullhomotopic]
   let x₀ : ↥(capOpen (E := E) r) := ⟨sphereInfty E, hr.2⟩
   let w : unitInterval × ↥(capOpen (E := E) r) → E × ℝ := fun tp ↦
-    ((1 - (tp.1 : ℝ)) • tp.2.1.1.1, (1 - (tp.1 : ℝ)) * tp.2.1.1.2 + (tp.1 : ℝ))
+    ((1 - (tp.1 : ℝ)) • tp.2.val.val.1, (1 - (tp.1 : ℝ)) * tp.2.val.val.2 + (tp.1 : ℝ))
   have hw_cont : Continuous w := Continuous.prodMk
-    ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
-      (continuous_fst.comp (continuous_subtype_val.comp (continuous_subtype_val.comp
+    ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
+      (continuous_fst.comp (continuous_subtypeVal.comp (continuous_subtypeVal.comp
         continuous_snd))))
-    (((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
-      (continuous_snd.comp (continuous_subtype_val.comp (continuous_subtype_val.comp
-        continuous_snd)))).add (continuous_subtype_val.comp continuous_fst))
+    (((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
+      (continuous_snd.comp (continuous_subtypeVal.comp (continuous_subtypeVal.comp
+        continuous_snd)))).add (continuous_subtypeVal.comp continuous_fst))
   have hw2_pos : ∀ tp, 0 < (w tp).2 := fun tp ↦ by
-    have ht0 : 0 ≤ (tp.1 : ℝ) := tp.1.2.1
-    have ht1 : (tp.1 : ℝ) ≤ 1 := tp.1.2.2
-    have hs : 0 < tp.2.1.1.2 := hr.1.trans tp.2.2
-    change 0 < (1 - (tp.1 : ℝ)) * tp.2.1.1.2 + (tp.1 : ℝ)
+    have ht0 : 0 ≤ (tp.1 : ℝ) := tp.1.property.1
+    have ht1 : (tp.1 : ℝ) ≤ 1 := tp.1.property.2
+    have hs : 0 < tp.2.val.val.2 := hr.1.trans tp.2.property
+    change 0 < (1 - (tp.1 : ℝ)) * tp.2.val.val.2 + (tp.1 : ℝ)
     rcases eq_or_lt_of_le ht1 with h1 | hlt
     · rw [h1]; linarith
-    · have : 0 < (1 - (tp.1 : ℝ)) * tp.2.1.1.2 := mul_pos (sub_pos.2 hlt) hs
+    · have : 0 < (1 - (tp.1 : ℝ)) * tp.2.val.val.2 := mul_pos (sub_pos.2 hlt) hs
       linarith
   have hquad_pos : ∀ tp, 0 < ‖(w tp).1‖ ^ 2 + (w tp).2 ^ 2 := fun tp ↦ by
     have := hw2_pos tp
@@ -807,16 +807,16 @@ private lemma contractibleSpace_capOpen {r : ℝ} (hr : r ∈ Set.Ioo (0 : ℝ) 
     change r < (Real.sqrt (‖(w tp).1‖ ^ 2 + (w tp).2 ^ 2))⁻¹ * (w tp).2
     rw [inv_mul_eq_div, lt_div_iff₀ hρ]
     have hsq : r ^ 2 * (‖(w tp).1‖ ^ 2 + (w tp).2 ^ 2) < (w tp).2 ^ 2 := by
-      have hv : ‖(w tp).1‖ ^ 2 = (1 - (tp.1 : ℝ)) ^ 2 * (1 - tp.2.1.1.2 ^ 2) := by
-        change ‖(1 - (tp.1 : ℝ)) • tp.2.1.1.1‖ ^ 2 = _
-        rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 tp.1.2.2), mul_pow]
-        have := tp.2.1.2
+      have hv : ‖(w tp).1‖ ^ 2 = (1 - (tp.1 : ℝ)) ^ 2 * (1 - tp.2.val.val.2 ^ 2) := by
+        change ‖(1 - (tp.1 : ℝ)) • tp.2.val.val.1‖ ^ 2 = _
+        rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 tp.1.property.2), mul_pow]
+        have := tp.2.val.property
         nlinarith
       rw [hv]
-      have haux := capOpen_homotopy_aux hr.1 hr.2 tp.2.2 tp.1.2.1 tp.1.2.2
-      change r ^ 2 * ((1 - (tp.1 : ℝ)) ^ 2 * (1 - tp.2.1.1.2 ^ 2) +
-          ((1 - (tp.1 : ℝ)) * tp.2.1.1.2 + (tp.1 : ℝ)) ^ 2) <
-        ((1 - (tp.1 : ℝ)) * tp.2.1.1.2 + (tp.1 : ℝ)) ^ 2
+      have haux := capOpen_homotopy_aux hr.1 hr.2 tp.2.property tp.1.property.1 tp.1.property.2
+      change r ^ 2 * ((1 - (tp.1 : ℝ)) ^ 2 * (1 - tp.2.val.val.2 ^ 2) +
+          ((1 - (tp.1 : ℝ)) * tp.2.val.val.2 + (tp.1 : ℝ)) ^ 2) <
+        ((1 - (tp.1 : ℝ)) * tp.2.val.val.2 + (tp.1 : ℝ)) ^ 2
       linarith
     have hmul : (r * Real.sqrt (‖(w tp).1‖ ^ 2 + (w tp).2 ^ 2)) ^ 2 < (w tp).2 ^ 2 := by
       rw [mul_pow, Real.sq_sqrt hq.le]; exact hsq
@@ -838,15 +838,15 @@ private lemma contractibleSpace_capOpen {r : ℝ} (hr : r ∈ Set.Ioo (0 : ℝ) 
     Continuous.subtype_mk (Continuous.subtype_mk ((hf_cont.inv₀ hf0).smul hw_cont) _) _⟩, ?_, ?_⟩⟩⟩
   · intro p
     apply Subtype.ext; apply Subtype.ext
-    have hw0 : w (0, p) = p.1.1 := by
-      change ((1 - (0 : ℝ)) • p.1.1.1, (1 - (0 : ℝ)) * p.1.1.2 + (0 : ℝ)) = p.1.1
+    have hw0 : w (0, p) = p.val.val := by
+      change ((1 - (0 : ℝ)) • p.val.val.1, (1 - (0 : ℝ)) * p.val.val.2 + (0 : ℝ)) = p.val.val
       simp
-    change (Real.sqrt (‖(w (0, p)).1‖ ^ 2 + (w (0, p)).2 ^ 2))⁻¹ • w (0, p) = p.1.1
-    rw [hw0, p.1.2, Real.sqrt_one, inv_one, one_smul]
+    change (Real.sqrt (‖(w (0, p)).1‖ ^ 2 + (w (0, p)).2 ^ 2))⁻¹ • w (0, p) = p.val.val
+    rw [hw0, p.val.property, Real.sqrt_one, inv_one, one_smul]
   · intro p
     apply Subtype.ext; apply Subtype.ext
     have hw1 : w (1, p) = (0, 1) := by
-      change ((1 - (1 : ℝ)) • p.1.1.1, (1 - (1 : ℝ)) * p.1.1.2 + (1 : ℝ)) = (0, 1)
+      change ((1 - (1 : ℝ)) • p.val.val.1, (1 - (1 : ℝ)) * p.val.val.2 + (1 : ℝ)) = (0, 1)
       simp
     change (Real.sqrt (‖(w (1, p)).1‖ ^ 2 + (w (1, p)).2 ^ 2))⁻¹ • w (1, p) = (0, 1)
     rw [hw1]; simp
@@ -867,9 +867,9 @@ private lemma pathConnectedSpace_sphereComp (hpos : 0 < Module.finrank ℝ E) :
         continuous_toFun := by
           refine Continuous.subtype_mk ?_ _
           exact Continuous.prodMk
-            ((Real.continuous_sin.comp (continuous_const.mul continuous_subtype_val)).smul
+            ((Real.continuous_sin.comp (continuous_const.mul continuous_subtypeVal)).smul
               continuous_const)
-            (Real.continuous_cos.comp (continuous_const.mul continuous_subtype_val)).neg
+            (Real.continuous_cos.comp (continuous_const.mul continuous_subtypeVal)).neg
         source' := by
           apply Subtype.ext; apply Prod.ext
           · rw [stereoIncl_val_fst E 0]; simp
@@ -1052,7 +1052,7 @@ theorem isZero_nbhdCohomology_of_isZero_relHomology {Z : Set E} (hZ : IsClosed Z
       isIso_of_mono_of_epi _
     exact hH.of_iso
       (@asIso _ _ _ _ (P.singularHomologyδ ratMod (n - p) (n - p - 1) hnp) hiso_δ).symm
-  let j : TopCat.of ↥(Zᶜ) ⟶ TopCat.of E := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
+  let j : TopCat.of ↥(Zᶜ) ⟶ TopCat.of E := TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
   have hj : IsOpenEmbedding j := hZ.isOpen_compl.isOpenEmbedding_subtypeVal
   have hpq : (p + 1) + (n - p - 1) = Module.finrank ℝ E := by omega
   have hiso_d : IsIso (openDualityMap hj (p + 1) (n - p - 1) hpq) :=

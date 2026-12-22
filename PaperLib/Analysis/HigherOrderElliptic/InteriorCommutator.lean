@@ -28,6 +28,11 @@ Lean axioms:
   local ball-to-whole-space coefficient freezing around any interior point `x₀ ∈ G` preserving
   strong ellipticity, small top-order oscillation, and global `L^∞` bounds on positive-order
   derivatives.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -221,122 +226,126 @@ theorem integral_localWeakMultiDeriv_mul_contDiffOn_leibniz {N k : ℕ}
     ∫ x, u x * (a x * coordMultiDeriv α ψ x) =
       (-1 : ℂ) ^ MultiIndex.degree α *
         ∑ σ ∈ (MultiIndex.iicFinset α).attach,
-          (α.choose σ.1 : ℂ) *
-            ∫ x, localWeakMultiDeriv σ.1
-              ((Finset.sum_le_sum fun i _ ↦ (MultiIndex.mem_iicFinset_iff.1 σ.2) i).trans hα)
+          (α.choose σ.val : ℂ) *
+            ∫ x, localWeakMultiDeriv σ.val
+              ((Finset.sum_le_sum fun i _ ↦ (MultiIndex.mem_iicFinset_iff.1 σ.property) i).trans hα)
               hu x *
-              (coordMultiDeriv (α - σ.1) a x * ψ x) := by
+              (coordMultiDeriv (α - σ.val) a x * ψ x) := by
   have ha_global : ContDiff ℝ (MultiIndex.degree α) a :=
     contDiff_of_contDiffOn_tsupport_subset ha_cd ha_sub
   have hu_loc : LocallyIntegrableOn u Ω volume :=
     hu.memComplexLpLoc.locallyIntegrableOn Fact.out
   have hterm_ibp : ∀ σ ∈ (MultiIndex.iicFinset α).attach,
-      ∫ x, localWeakMultiDeriv σ.1
-        ((Finset.sum_le_sum fun i _ ↦ (MultiIndex.mem_iicFinset_iff.1 σ.2) i).trans hα) hu x *
-        (coordMultiDeriv (α - σ.1) a x * ψ x) =
-      (-1 : ℂ) ^ MultiIndex.degree σ.1 *
-        ∫ x, u x * coordMultiDeriv σ.1 (fun y ↦ coordMultiDeriv (α - σ.1) a y * ψ y) x := by
+      ∫ x, localWeakMultiDeriv σ.val
+        ((Finset.sum_le_sum fun i _ ↦
+            (MultiIndex.mem_iicFinset_iff.1 σ.property) i).trans hα) hu x *
+        (coordMultiDeriv (α - σ.val) a x * ψ x) =
+      (-1 : ℂ) ^ MultiIndex.degree σ.val *
+        ∫ x, u x * coordMultiDeriv σ.val (fun y ↦ coordMultiDeriv (α - σ.val) a y * ψ y) x := by
     intro σ _
-    have hσle : σ.1 ≤ α := MultiIndex.mem_iicFinset_iff.1 σ.2
-    have hσdeg : MultiIndex.degree σ.1 ≤ MultiIndex.degree α := degree_le_of_le hσle
-    have hda_cd : ContDiffOn ℝ (MultiIndex.degree σ.1) (coordMultiDeriv (α - σ.1) a) Ω :=
-      contDiffOn_coordMultiDeriv Ω.isOpen ha_cd (α - σ.1)
+    have hσle : σ.val ≤ α := MultiIndex.mem_iicFinset_iff.1 σ.property
+    have hσdeg : MultiIndex.degree σ.val ≤ MultiIndex.degree α := degree_le_of_le hσle
+    have hda_cd : ContDiffOn ℝ (MultiIndex.degree σ.val) (coordMultiDeriv (α - σ.val) a) Ω :=
+      contDiffOn_coordMultiDeriv Ω.isOpen ha_cd (α - σ.val)
         (by rw [MultiIndex.degree_sub hσle]; omega)
-    have hprod_cd : ContDiffOn ℝ (MultiIndex.degree σ.1)
-        (fun y ↦ coordMultiDeriv (α - σ.1) a y * ψ y) Ω :=
+    have hprod_cd : ContDiffOn ℝ (MultiIndex.degree σ.val)
+        (fun y ↦ coordMultiDeriv (α - σ.val) a y * ψ y) Ω :=
       hda_cd.mul (hψ_cd.contDiffOn.of_le (WithTop.coe_le_coe.2 le_top))
-    have hprod_ts : tsupport (fun y ↦ coordMultiDeriv (α - σ.1) a y * ψ y) ⊆
+    have hprod_ts : tsupport (fun y ↦ coordMultiDeriv (α - σ.val) a y * ψ y) ⊆
         (Ω : Set (Euc N)) :=
-      (tsupport_mul_subset_left).trans ((tsupport_coordMultiDeriv_subset (α - σ.1) a).trans ha_sub)
-    have hprod_supp : HasCompactSupport (fun y ↦ coordMultiDeriv (α - σ.1) a y * ψ y) :=
+      (tsupport_mul_subset_left).trans ((tsupport_coordMultiDeriv_subset (α -
+          σ.val) a).trans ha_sub)
+    have hprod_supp : HasCompactSupport (fun y ↦ coordMultiDeriv (α - σ.val) a y * ψ y) :=
       HasCompactSupport.of_support_subset_isCompact ha_supp.isCompact
         ((subset_tsupport _).trans
-          ((tsupport_mul_subset_left).trans (tsupport_coordMultiDeriv_subset (α - σ.1) a)))
-    exact integral_localWeakMultiDeriv_mul_contDiffOn_compactSupport hr_top hu σ.1
+          ((tsupport_mul_subset_left).trans (tsupport_coordMultiDeriv_subset (α - σ.val) a)))
+    exact integral_localWeakMultiDeriv_mul_contDiffOn_compactSupport hr_top hu σ.val
       (hσdeg.trans hα) hprod_cd hprod_supp hprod_ts
   have hleib_pt : ∀ σ ∈ (MultiIndex.iicFinset α).attach, ∀ x : Euc N,
-      coordMultiDeriv σ.1 (fun y ↦ coordMultiDeriv (α - σ.1) a y * ψ y) x =
-        ∑ τ ∈ MultiIndex.iicFinset σ.1,
-          (σ.1.choose τ : ℂ) * coordMultiDeriv (α - τ) a x * coordMultiDeriv τ ψ x := by
+      coordMultiDeriv σ.val (fun y ↦ coordMultiDeriv (α - σ.val) a y * ψ y) x =
+        ∑ τ ∈ MultiIndex.iicFinset σ.val,
+          (σ.val.choose τ : ℂ) * coordMultiDeriv (α - τ) a x * coordMultiDeriv τ ψ x := by
     intro σ _ x
-    have hσle : σ.1 ≤ α := MultiIndex.mem_iicFinset_iff.1 σ.2
-    have hσdeg : MultiIndex.degree σ.1 ≤ MultiIndex.degree α := degree_le_of_le hσle
-    have hda_at : ContDiffAt ℝ (MultiIndex.degree σ.1) (coordMultiDeriv (α - σ.1) a) x :=
-      contDiffAt_coordMultiDeriv (α - σ.1) ha_global.contDiffAt
+    have hσle : σ.val ≤ α := MultiIndex.mem_iicFinset_iff.1 σ.property
+    have hσdeg : MultiIndex.degree σ.val ≤ MultiIndex.degree α := degree_le_of_le hσle
+    have hda_at : ContDiffAt ℝ (MultiIndex.degree σ.val) (coordMultiDeriv (α - σ.val) a) x :=
+      contDiffAt_coordMultiDeriv (α - σ.val) ha_global.contDiffAt
         (by rw [MultiIndex.degree_sub hσle]; omega)
-    have hψ_at : ContDiffAt ℝ (MultiIndex.degree σ.1) ψ x :=
+    have hψ_at : ContDiffAt ℝ (MultiIndex.degree σ.val) ψ x :=
       hψ_cd.contDiffAt.of_le (WithTop.coe_le_coe.2 le_top)
-    change coordMultiDeriv σ.1 (coordMultiDeriv (α - σ.1) a * ψ) x = _
-    rw [coordMultiDeriv_mul_complex σ.1 hda_at hψ_at]
-    have hswap := (MultiIndex.subIicFinsetEquiv σ.1).sum_comp fun τ ↦
-      (σ.1.choose τ.1 : ℂ) * coordMultiDeriv τ.1 (coordMultiDeriv (α - σ.1) a) x *
-        coordMultiDeriv (σ.1 - τ.1) ψ x
-    rw [← Finset.sum_coe_sort (MultiIndex.iicFinset σ.1), ← hswap,
-      ← Finset.sum_coe_sort (MultiIndex.iicFinset σ.1)]
+    change coordMultiDeriv σ.val (coordMultiDeriv (α - σ.val) a * ψ) x = _
+    rw [coordMultiDeriv_mul_complex σ.val hda_at hψ_at]
+    have hswap := (MultiIndex.subIicFinsetEquiv σ.val).sum_comp fun τ ↦
+      (σ.val.choose τ.val : ℂ) * coordMultiDeriv τ.val (coordMultiDeriv (α - σ.val) a) x *
+        coordMultiDeriv (σ.val - τ.val) ψ x
+    rw [← Finset.sum_coe_sort (MultiIndex.iicFinset σ.val), ← hswap,
+      ← Finset.sum_coe_sort (MultiIndex.iicFinset σ.val)]
     refine Finset.sum_congr rfl fun τ _ ↦ ?_
-    have hτle : τ.1 ≤ σ.1 := MultiIndex.mem_iicFinset_iff.1 τ.2
-    have hsub_eq : (σ.1 - τ.1) + (α - σ.1) = α - τ.1 := by
+    have hτle : τ.val ≤ σ.val := MultiIndex.mem_iicFinset_iff.1 τ.property
+    have hsub_eq : (σ.val - τ.val) + (α - σ.val) = α - τ.val := by
       ext i
-      have h1 : τ.1 i ≤ σ.1 i := hτle i
-      have h2 : σ.1 i ≤ α i := hσle i
+      have h1 : τ.val i ≤ σ.val i := hτle i
+      have h2 : σ.val i ≤ α i := hσle i
       simp only [Pi.add_apply, Pi.sub_apply]; omega
-    have hdeg_add : MultiIndex.degree (σ.1 - τ.1) + MultiIndex.degree (α - σ.1) ≤
+    have hdeg_add : MultiIndex.degree (σ.val - τ.val) + MultiIndex.degree (α - σ.val) ≤
         MultiIndex.degree α := by
       rw [MultiIndex.degree_sub hτle, MultiIndex.degree_sub hσle]
       have := degree_le_of_le hτle; omega
-    have hch : σ.1.choose (σ.1 - τ.1) = σ.1.choose τ.1 := by
+    have hch : σ.val.choose (σ.val - τ.val) = σ.val.choose τ.val := by
       simp only [MultiIndex.choose_def]
       exact Finset.prod_congr rfl fun i _ ↦ by
         simp only [Pi.sub_apply]; exact Nat.choose_symm (hτle i)
     simp only [MultiIndex.subIicFinsetEquiv_apply, MultiIndex.sub_sub_self hτle, hch]
-    rw [← coordMultiDeriv_add_index (σ.1 - τ.1) (α - σ.1)
+    rw [← coordMultiDeriv_add_index (σ.val - τ.val) (α - σ.val)
       (ha_global.contDiffAt.of_le (by norm_cast)), hsub_eq]
   have hint_σ : ∀ σ ∈ (MultiIndex.iicFinset α).attach,
-      Integrable (fun x ↦ (-1 : ℂ) ^ MultiIndex.degree α * (α.choose σ.1 : ℂ) *
-        (-1 : ℂ) ^ MultiIndex.degree σ.1 *
-        (u x * coordMultiDeriv σ.1 (fun y ↦ coordMultiDeriv (α - σ.1) a y * ψ y) x)) volume := by
+      Integrable (fun x ↦ (-1 : ℂ) ^ MultiIndex.degree α * (α.choose σ.val : ℂ) *
+        (-1 : ℂ) ^ MultiIndex.degree σ.val *
+        (u x * coordMultiDeriv σ.val (fun y ↦ coordMultiDeriv (α -
+            σ.val) a y * ψ y) x)) volume := by
     intro σ _
-    have hσle : σ.1 ≤ α := MultiIndex.mem_iicFinset_iff.1 σ.2
-    have hσdeg : MultiIndex.degree σ.1 ≤ MultiIndex.degree α := degree_le_of_le hσle
-    have hf_cd : ContDiff ℝ (MultiIndex.degree σ.1)
-        (fun y ↦ coordMultiDeriv (α - σ.1) a y * ψ y) :=
-      (contDiff_iff_contDiffAt.2 fun x ↦ contDiffAt_coordMultiDeriv (α - σ.1)
+    have hσle : σ.val ≤ α := MultiIndex.mem_iicFinset_iff.1 σ.property
+    have hσdeg : MultiIndex.degree σ.val ≤ MultiIndex.degree α := degree_le_of_le hσle
+    have hf_cd : ContDiff ℝ (MultiIndex.degree σ.val)
+        (fun y ↦ coordMultiDeriv (α - σ.val) a y * ψ y) :=
+      (contDiff_iff_contDiffAt.2 fun x ↦ contDiffAt_coordMultiDeriv (α - σ.val)
         ha_global.contDiffAt (by rw [MultiIndex.degree_sub hσle]; omega)).mul
           (hψ_cd.of_le (WithTop.coe_le_coe.2 le_top))
-    have hcont : Continuous (coordMultiDeriv σ.1 (fun y ↦ coordMultiDeriv (α - σ.1) a y * ψ y)) :=
+    have hcont : Continuous (coordMultiDeriv σ.val (fun y ↦ coordMultiDeriv (α -
+        σ.val) a y * ψ y)) :=
       (contDiff_iff_contDiffAt.2 fun x ↦
-        contDiffAt_coordMultiDeriv (k := 0) σ.1 hf_cd.contDiffAt (by omega)).continuous
-    have hts : tsupport (coordMultiDeriv σ.1 (fun y ↦ coordMultiDeriv (α - σ.1) a y * ψ y)) ⊆
+        contDiffAt_coordMultiDeriv (k := 0) σ.val hf_cd.contDiffAt (by omega)).continuous
+    have hts : tsupport (coordMultiDeriv σ.val (fun y ↦ coordMultiDeriv (α - σ.val) a y * ψ y)) ⊆
         (Ω : Set (Euc N)) :=
-      (tsupport_coordMultiDeriv_subset σ.1 _).trans
+      (tsupport_coordMultiDeriv_subset σ.val _).trans
         ((tsupport_mul_subset_left).trans
-          ((tsupport_coordMultiDeriv_subset (α - σ.1) a).trans ha_sub))
+          ((tsupport_coordMultiDeriv_subset (α - σ.val) a).trans ha_sub))
     have hsupp : HasCompactSupport
-        (coordMultiDeriv σ.1 (fun y ↦ coordMultiDeriv (α - σ.1) a y * ψ y)) :=
+        (coordMultiDeriv σ.val (fun y ↦ coordMultiDeriv (α - σ.val) a y * ψ y)) :=
       HasCompactSupport.of_support_subset_isCompact ha_supp.isCompact
         ((subset_tsupport _).trans
-          ((tsupport_coordMultiDeriv_subset σ.1 _).trans
-            ((tsupport_mul_subset_left).trans (tsupport_coordMultiDeriv_subset (α - σ.1) a))))
+          ((tsupport_coordMultiDeriv_subset σ.val _).trans
+            ((tsupport_mul_subset_left).trans (tsupport_coordMultiDeriv_subset (α - σ.val) a))))
     exact (integrable_u_mul_cont_compactSupport hu_loc hcont hsupp hts).const_mul _
   symm
   rw [Finset.sum_congr rfl fun σ hσ ↦ by rw [hterm_ibp σ hσ], Finset.mul_sum]
   have hrhs_rew : ∑ σ ∈ (MultiIndex.iicFinset α).attach,
       (-1 : ℂ) ^ MultiIndex.degree α *
-        ((α.choose σ.1 : ℂ) * ((-1 : ℂ) ^ MultiIndex.degree σ.1 *
-          ∫ x, u x * coordMultiDeriv σ.1 (fun y ↦ coordMultiDeriv (α - σ.1) a y * ψ y) x)) =
+        ((α.choose σ.val : ℂ) * ((-1 : ℂ) ^ MultiIndex.degree σ.val *
+          ∫ x, u x * coordMultiDeriv σ.val (fun y ↦ coordMultiDeriv (α - σ.val) a y * ψ y) x)) =
       ∑ σ ∈ (MultiIndex.iicFinset α).attach,
-        ∫ x, (-1 : ℂ) ^ MultiIndex.degree α * (α.choose σ.1 : ℂ) *
-          (-1 : ℂ) ^ MultiIndex.degree σ.1 *
-          (u x * coordMultiDeriv σ.1 (fun y ↦ coordMultiDeriv (α - σ.1) a y * ψ y) x) :=
+        ∫ x, (-1 : ℂ) ^ MultiIndex.degree α * (α.choose σ.val : ℂ) *
+          (-1 : ℂ) ^ MultiIndex.degree σ.val *
+          (u x * coordMultiDeriv σ.val (fun y ↦ coordMultiDeriv (α - σ.val) a y * ψ y) x) :=
     Finset.sum_congr rfl fun σ _ ↦ by
       rw [integral_const_mul]; ring
   rw [hrhs_rew, ← integral_sum_finset _ _ hint_σ]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   dsimp only
   have hpt : ∑ σ ∈ (MultiIndex.iicFinset α).attach,
-      (-1 : ℂ) ^ MultiIndex.degree α * (α.choose σ.1 : ℂ) *
-        (-1 : ℂ) ^ MultiIndex.degree σ.1 *
-        (u x * coordMultiDeriv σ.1 (fun y ↦ coordMultiDeriv (α - σ.1) a y * ψ y) x) =
+      (-1 : ℂ) ^ MultiIndex.degree α * (α.choose σ.val : ℂ) *
+        (-1 : ℂ) ^ MultiIndex.degree σ.val *
+        (u x * coordMultiDeriv σ.val (fun y ↦ coordMultiDeriv (α - σ.val) a y * ψ y) x) =
       u x * (∑ σ ∈ MultiIndex.iicFinset α, ∑ τ ∈ MultiIndex.iicFinset σ,
         (-1 : ℂ) ^ MultiIndex.degree α * (-1 : ℂ) ^ MultiIndex.degree σ *
           ((α.choose σ * σ.choose τ : ℕ) : ℂ) *
@@ -439,15 +448,16 @@ theorem memComplexWkpLoc_of_forall_mem_exists_ball {N k : ℕ}
     MemComplexWkpLoc Ω p k u := by
   classical
   intro U hU
-  choose rad hrad_pos hrad_sub hw_ex using fun x : {x // x ∈ (Ω : Set (Euc N))} ↦ hloc x.1 x.2
+  choose rad hrad_pos hrad_sub hw_ex using fun x : {x // x ∈ (Ω : Set
+      (Euc N))} ↦ hloc x.val x.property
   let ballOf (x : Euc N) : Set (Euc N) :=
     if hx : x ∈ (Ω : Set (Euc N)) then Metric.ball x (rad ⟨x, hx⟩) else ∅
   obtain ⟨s, hsc, hs⟩ := hU.1.elim_nhds_subcover ballOf fun x hx ↦ by
     have hxΩ : x ∈ (Ω : Set (Euc N)) := hU.2 hx
     simpa only [ballOf, dite_eq_left hxΩ] using
       Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self (hrad_pos ⟨x, hxΩ⟩))
-  have hsΩ : ∀ x : s, x.1 ∈ (Ω : Set (Euc N)) := fun x ↦ hU.2 (hsc x.1 x.2)
-  let B : s → Opens (Euc N) := fun x ↦ ⟨Metric.ball x.1 (rad ⟨x.1, hsΩ x⟩), Metric.isOpen_ball⟩
+  have hsΩ : ∀ x : s, x.val ∈ (Ω : Set (Euc N)) := fun x ↦ hU.2 (hsc x.val x.property)
+  let B : s → Opens (Euc N) := fun x ↦ ⟨Metric.ball x.val (rad ⟨x.val, hsΩ x⟩), Metric.isOpen_ball⟩
   let V : s → Opens (Euc N) := fun x ↦ U ⊓ B x
   have hV_le : ∀ x : s, V x ≤ U := fun _ ↦ inf_le_left
   have hU_le : U ≤ ⨆ x : s, V x := by
@@ -458,7 +468,7 @@ theorem memComplexWkpLoc_of_forall_mem_exists_ball {N k : ℕ}
       change y ∈ Metric.ball x (rad ⟨x, hxΩ⟩)
       simpa only [ballOf, dite_eq_left hxΩ] using hyx
     exact Opens.mem_iSup.2 ⟨⟨x, hx⟩, hy, hyB⟩
-  choose wB hwB using fun x : s ↦ hw_ex ⟨x.1, hsΩ x⟩
+  choose wB hwB using fun x : s ↦ hw_ex ⟨x.val, hsΩ x⟩
   let wV : ∀ x : s, ComplexWkp volume (V x) p k := fun x ↦
     ComplexWkp.restrictL inf_le_right k (wB x)
   have hwV_ae : ∀ x : s,

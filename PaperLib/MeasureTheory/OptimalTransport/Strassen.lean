@@ -67,6 +67,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Mathematical Society, Providence, RI, 2003, doi:10.1090/gsm/058.
 * C. Villani, *Optimal Transport: Old and New*, Grundlehren der mathematischen Wissenschaften 338,
   Springer-Verlag, Berlin, 2009, doi:10.1007/978-3-540-71050-9.
+* Henryk Zähle, *A definition of qualitative robustness for general point estimators, and
+  examples*, arXiv:1406.7711 (2014) (source licensed under CC BY 3.0).
 
 ## Tags
 

@@ -29,6 +29,11 @@ conformal equilibria and diagonal-flip witnesses.
   `DiscreteConformal.isVertexScaling_genusTwo_zero_one`,
   `DiscreteConformal.isStructCond_genusTwo_zero_one`: $7$-regular genus-$2$ surface on `Fin 12`
   ($\chi = -2$).
+
+## References
+
+* Xu Xu, *Deformation of discrete conformal structures on surfaces*, arXiv:2312.02484 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -45,18 +50,18 @@ lemma vertexLinkGraph_connected_of_add {G : Type*} [AddGroup G] [DecidableEq G]
     (h0 : (vertexLinkGraph edges faces 0).Connected) (v : G) :
     (vertexLinkGraph edges faces v).Connected := by
   let φ : vertexLinkGraph edges faces 0 →g vertexLinkGraph edges faces v :=
-    { toFun := fun w ↦ ⟨v + w.1, by simpa using (he v 0 w.1).mpr w.2⟩
+    { toFun := fun w ↦ ⟨v + w.val, by simpa using (he v 0 w.val).mpr w.property⟩
       map_rel' := fun {a b} hab ↦ ⟨fun hEq ↦ hab.1 (Subtype.ext (add_left_cancel
-        (Subtype.ext_iff.mp hEq))), by simpa using (hf v 0 a.1 b.1).mpr hab.2⟩ }
+        (Subtype.ext_iff.mp hEq))), by simpa using (hf v 0 a.val b.val).mpr hab.2⟩ }
   obtain ⟨w₀⟩ := h0.nonempty
   refine { nonempty := ⟨φ w₀⟩, preconnected := fun a b ↦ ?_ }
-  have ha0 : s(v + 0, v + (-v + a.1)) ∈ edges := by simpa using a.2
-  have hb0 : s(v + 0, v + (-v + b.1)) ∈ edges := by simpa using b.2
-  let a₀ : {w : G // s(0, w) ∈ edges} := ⟨-v + a.1, (he v 0 (-v + a.1)).mp ha0⟩
-  let b₀ : {w : G // s(0, w) ∈ edges} := ⟨-v + b.1, (he v 0 (-v + b.1)).mp hb0⟩
+  have ha0 : s(v + 0, v + (-v + a.val)) ∈ edges := by simpa using a.property
+  have hb0 : s(v + 0, v + (-v + b.val)) ∈ edges := by simpa using b.property
+  let a₀ : {w : G // s(0, w) ∈ edges} := ⟨-v + a.val, (he v 0 (-v + a.val)).mp ha0⟩
+  let b₀ : {w : G // s(0, w) ∈ edges} := ⟨-v + b.val, (he v 0 (-v + b.val)).mp hb0⟩
   obtain ⟨p⟩ := h0 a₀ b₀
-  have ha₀ : φ a₀ = a := Subtype.ext (add_neg_cancel_left v a.1)
-  have hb₀ : φ b₀ = b := Subtype.ext (add_neg_cancel_left v b.1)
+  have ha₀ : φ a₀ = a := Subtype.ext (add_neg_cancel_left v a.val)
+  have hb₀ : φ b₀ = b := Subtype.ext (add_neg_cancel_left v b.val)
   exact ⟨ha₀ ▸ hb₀ ▸ p.map φ⟩
 
 /-! ### Császár Torus on `Fin 7` ($\chi = 0$) -/

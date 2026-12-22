@@ -63,6 +63,8 @@ Cartan matrix `b.A`). This module constructs:
 * J. E. Humphreys, *Representations of Semisimple Lie Algebras in the BGG Category `O`*, AMS GSM
   94, §3.14.
 * V. G. Kac, *Infinite-Dimensional Lie Algebras*, 3rd ed., Cambridge Univ. Press, §9.4.
+* Chuanzhong Li, Zhisheng Liu, Bao Shou, *Inner Product in Highest-Weight Representation*,
+  arXiv:1803.02679 (2018) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -180,7 +182,7 @@ theorem chevalleyInvolution_cartan (b : LieAlgebra.Basis ι H) (x : H) :
     | zero => simp
     | add z w _ _ hz hw => rw [map_add, hz, hw, neg_add]
     | smul c z _ hz => rw [map_smul, hz, smul_neg]
-  exact hx (x : L) (by rw [← b.coe_cartan_eq_span]; exact x.2)
+  exact hx (x : L) (by rw [← b.coe_cartan_eq_span]; exact x.property)
 
 /-- The Chevalley involution maps each root space `L_χ` into `L_{-χ}`. -/
 theorem chevalleyInvolution_mem_rootSpace [H.IsCartanSubalgebra] [IsTriangularizable K H L]
@@ -332,10 +334,10 @@ theorem chevalleyInvolution_mem_negativeNilradical (b : LieAlgebra.Basis ι H) {
   refine LieSubmodule.iSup_induction
       (motive := fun y : L ↦ b.chevalleyInvolution y ∈ negativeNilradical H b.base) _ hx
     (fun α y hy ↦ ?_) (by simp) (fun y z hy hz ↦ by rw [map_add]; exact add_mem hy hz)
-  have hneg : -α.1 ∈ negRoots (IsKilling.rootSystem H) b.base :=
-    neg_mem_negRoots_of_mem_posRoots b.base α.2
-  have hy' : b.chevalleyInvolution y ∈ rootSpace H ((-α.1 : H.root) : H → K) := by
-    have hcoe : (((-α.1 : H.root) : H → K)) = -(α.1 : H → K) := by
+  have hneg : -α.val ∈ negRoots (IsKilling.rootSystem H) b.base :=
+    neg_mem_negRoots_of_mem_posRoots b.base α.property
+  have hy' : b.chevalleyInvolution y ∈ rootSpace H ((-α.val : H.root) : H → K) := by
+    have hcoe : (((-α.val : H.root) : H → K)) = -(α.val : H → K) := by
       ext h; simp [IsKilling.val_neg_root]
     rw [hcoe]
     exact b.chevalleyInvolution_mem_rootSpace hy
@@ -349,10 +351,10 @@ theorem chevalleyInvolution_mem_positiveNilradical (b : LieAlgebra.Basis ι H) {
   refine LieSubmodule.iSup_induction
       (motive := fun y : L ↦ b.chevalleyInvolution y ∈ positiveNilradical H b.base) _ hx
     (fun α y hy ↦ ?_) (by simp) (fun y z hy hz ↦ by rw [map_add]; exact add_mem hy hz)
-  have hpos : -α.1 ∈ posRoots (IsKilling.rootSystem H) b.base :=
-    neg_mem_posRoots_of_mem_negRoots b.base α.2
-  have hy' : b.chevalleyInvolution y ∈ rootSpace H ((-α.1 : H.root) : H → K) := by
-    have hcoe : (((-α.1 : H.root) : H → K)) = -(α.1 : H → K) := by
+  have hpos : -α.val ∈ posRoots (IsKilling.rootSystem H) b.base :=
+    neg_mem_posRoots_of_mem_negRoots b.base α.property
+  have hy' : b.chevalleyInvolution y ∈ rootSpace H ((-α.val : H.root) : H → K) := by
+    have hcoe : (((-α.val : H.root) : H → K)) = -(α.val : H → K) := by
       ext h; simp [IsKilling.val_neg_root]
     rw [hcoe]
     exact b.chevalleyInvolution_mem_rootSpace hy
@@ -372,17 +374,17 @@ theorem chevalleyInvolution_mem_positiveNilradical_iff (b : LieAlgebra.Basis ι 
 
 private noncomputable def chevalleyNegToPos (b : LieAlgebra.Basis ι H) :
     negativeNilradical H b.base →ₗ⁅K⁆ positiveNilradical H b.base where
-  toFun x := ⟨b.chevalleyInvolution x.1, b.chevalleyInvolution_mem_positiveNilradical x.2⟩
-  map_add' x y := Subtype.ext (map_add b.chevalleyInvolution x.1 y.1)
-  map_smul' c x := Subtype.ext (map_smul b.chevalleyInvolution c x.1)
-  map_lie' {x y} := Subtype.ext (LieEquiv.map_lie b.chevalleyInvolution x.1 y.1)
+  toFun x := ⟨b.chevalleyInvolution x.val, b.chevalleyInvolution_mem_positiveNilradical x.property⟩
+  map_add' x y := Subtype.ext (map_add b.chevalleyInvolution x.val y.val)
+  map_smul' c x := Subtype.ext (map_smul b.chevalleyInvolution c x.val)
+  map_lie' {x y} := Subtype.ext (LieEquiv.map_lie b.chevalleyInvolution x.val y.val)
 
 private noncomputable def chevalleyPosToNeg (b : LieAlgebra.Basis ι H) :
     positiveNilradical H b.base →ₗ⁅K⁆ negativeNilradical H b.base where
-  toFun x := ⟨b.chevalleyInvolution x.1, b.chevalleyInvolution_mem_negativeNilradical x.2⟩
-  map_add' x y := Subtype.ext (map_add b.chevalleyInvolution x.1 y.1)
-  map_smul' c x := Subtype.ext (map_smul b.chevalleyInvolution c x.1)
-  map_lie' {x y} := Subtype.ext (LieEquiv.map_lie b.chevalleyInvolution x.1 y.1)
+  toFun x := ⟨b.chevalleyInvolution x.val, b.chevalleyInvolution_mem_negativeNilradical x.property⟩
+  map_add' x y := Subtype.ext (map_add b.chevalleyInvolution x.val y.val)
+  map_smul' c x := Subtype.ext (map_smul b.chevalleyInvolution c x.val)
+  map_lie' {x y} := Subtype.ext (LieEquiv.map_lie b.chevalleyInvolution x.val y.val)
 
 private lemma shapovalovRev_map_negativeNilradical (b : LieAlgebra.Basis ι H)
     (f : U K (negativeNilradical H b.base)) :
@@ -602,18 +604,18 @@ theorem shapovalovPairing_eq_zero_left_of_mem_vermaIdeal (b : LieAlgebra.Basis �
 
 private noncomputable def vermaMkK (b : LieAlgebra.Basis ι H) (lam : Dual K H) :
     U K L →ₗ[K] VermaModule b.base lam :=
-  (vermaMk b.base lam).restrictScalars K
+  (UniversalEnvelopingAlgebra.cyclicMk (vermaIdeal b.base lam)).restrictScalars K
 
 private lemma vermaMkK_surjective (b : LieAlgebra.Basis ι H) (lam : Dual K H) :
     Function.Surjective (vermaMkK b lam) := by
   have _ : H.IsCartanSubalgebra := inferInstance
-  exact vermaMk_surjective b.base lam
+  exact UniversalEnvelopingAlgebra.cyclicMk_surjective (vermaIdeal b.base lam)
 
 private lemma ker_vermaMkK (b : LieAlgebra.Basis ι H) (lam : Dual K H) :
     LinearMap.ker (vermaMkK b lam) = (vermaIdeal b.base lam).restrictScalars K := by
   have _ : H.IsCartanSubalgebra := inferInstance
   ext u
-  exact vermaMk_eq_zero_iff b.base lam
+  exact UniversalEnvelopingAlgebra.cyclicMk_eq_zero_iff (vermaIdeal b.base lam)
 
 private lemma ker_vermaMkK_le_ker_shapovalovPairing (b : LieAlgebra.Basis ι H) (lam : Dual K H)
     (u : U K L) :
@@ -630,9 +632,11 @@ private noncomputable def vermaShapovalovRight (b : LieAlgebra.Basis ι H) (lam 
 
 private lemma vermaShapovalovRight_vermaMk (b : LieAlgebra.Basis ι H) (lam : Dual K H)
     (u v : U K L) :
-    vermaShapovalovRight b lam u (vermaMk b.base lam v) = b.shapovalovPairing lam u v := by
+    vermaShapovalovRight b lam u (UniversalEnvelopingAlgebra.cyclicMk (vermaIdeal b.base lam) v) =
+      b.shapovalovPairing lam u v := by
   have hq : (LinearMap.quotKerEquivOfSurjective (vermaMkK b lam)
-      (vermaMkK_surjective b lam)).symm (vermaMk b.base lam v) =
+      (vermaMkK_surjective b lam)).symm
+        (UniversalEnvelopingAlgebra.cyclicMk (vermaIdeal b.base lam) v) =
       Submodule.Quotient.mk v := by
     apply (LinearMap.quotKerEquivOfSurjective (vermaMkK b lam)
       (vermaMkK_surjective b lam)).injective
@@ -646,11 +650,11 @@ private noncomputable def vermaShapovalovLeftMap (b : LieAlgebra.Basis ι H) (la
   toFun := vermaShapovalovRight b lam
   map_add' u₁ u₂ := by
     ext x
-    obtain ⟨v, rfl⟩ := vermaMk_surjective b.base lam x
+    obtain ⟨v, rfl⟩ := UniversalEnvelopingAlgebra.cyclicMk_surjective (vermaIdeal b.base lam) x
     simp [vermaShapovalovRight_vermaMk]
   map_smul' c u := by
     ext x
-    obtain ⟨v, rfl⟩ := vermaMk_surjective b.base lam x
+    obtain ⟨v, rfl⟩ := UniversalEnvelopingAlgebra.cyclicMk_surjective (vermaIdeal b.base lam) x
     simp [vermaShapovalovRight_vermaMk]
 
 private lemma ker_vermaMkK_le_ker_vermaShapovalovLeftMap (b : LieAlgebra.Basis ι H)
@@ -658,13 +662,13 @@ private lemma ker_vermaMkK_le_ker_vermaShapovalovLeftMap (b : LieAlgebra.Basis �
     LinearMap.ker (vermaMkK b lam) ≤ LinearMap.ker (vermaShapovalovLeftMap b lam) := fun u hu ↦ by
   rw [ker_vermaMkK] at hu
   ext x
-  obtain ⟨v, rfl⟩ := vermaMk_surjective b.base lam x
+  obtain ⟨v, rfl⟩ := UniversalEnvelopingAlgebra.cyclicMk_surjective (vermaIdeal b.base lam) x
   simp only [vermaShapovalovLeftMap, LinearMap.coe_mk, AddHom.coe_mk,
     vermaShapovalovRight_vermaMk, LinearMap.zero_apply]
   exact b.shapovalovPairing_eq_zero_left_of_mem_vermaIdeal lam hu
 
 /-- **The Shapovalov contravariant bilinear form on the Verma module `M(lam)`**, descending
-`b.shapovalovPairing lam` through `vermaMk b.base lam`. -/
+`b.shapovalovPairing lam` through `UniversalEnvelopingAlgebra.cyclicMk (vermaIdeal b.base lam)`. -/
 noncomputable def vermaShapovalovForm (b : LieAlgebra.Basis ι H) (lam : Dual K H) :
     LinearMap.BilinForm K (VermaModule b.base lam) :=
   (Submodule.liftQ (LinearMap.ker (vermaMkK b lam)) (vermaShapovalovLeftMap b lam)
@@ -672,14 +676,16 @@ noncomputable def vermaShapovalovForm (b : LieAlgebra.Basis ι H) (lam : Dual K 
     ((LinearMap.quotKerEquivOfSurjective (vermaMkK b lam)
       (vermaMkK_surjective b lam)).symm.toLinearMap)
 
-/-- Evaluating `vermaShapovalovForm` on classes `vermaMk u`, `vermaMk v` recovers
+/-- Evaluating `vermaShapovalovForm` on classes `cyclicMk u`, `cyclicMk v` recovers
 `φ_lam (τ u * v)`. -/
 @[simp]
 theorem vermaShapovalovForm_vermaMk (b : LieAlgebra.Basis ι H) (lam : Dual K H) (u v : U K L) :
-    b.vermaShapovalovForm lam (vermaMk b.base lam u) (vermaMk b.base lam v) =
+    b.vermaShapovalovForm lam (UniversalEnvelopingAlgebra.cyclicMk (vermaIdeal b.base lam) u)
+        (UniversalEnvelopingAlgebra.cyclicMk (vermaIdeal b.base lam) v) =
       b.shapovalovFunctional lam (b.shapovalovRev u * v) := by
   have hq : (LinearMap.quotKerEquivOfSurjective (vermaMkK b lam)
-      (vermaMkK_surjective b lam)).symm (vermaMk b.base lam u) =
+      (vermaMkK_surjective b lam)).symm
+        (UniversalEnvelopingAlgebra.cyclicMk (vermaIdeal b.base lam) u) =
       Submodule.Quotient.mk u := by
     apply (LinearMap.quotKerEquivOfSurjective (vermaMkK b lam)
       (vermaMkK_surjective b lam)).injective
@@ -693,8 +699,9 @@ theorem vermaShapovalovForm_vermaMk (b : LieAlgebra.Basis ι H) (lam : Dual K H)
 @[simp]
 theorem vermaShapovalovForm_generator_self (b : LieAlgebra.Basis ι H) (lam : Dual K H) :
     b.vermaShapovalovForm lam (vermaGenerator b.base lam) (vermaGenerator b.base lam) = 1 := by
-  have hgen : vermaGenerator b.base lam = vermaMk b.base lam 1 := by
-    simpa only [one_smul] using smul_vermaGenerator b.base lam 1
+  have hgen : vermaGenerator b.base lam =
+      UniversalEnvelopingAlgebra.cyclicMk (vermaIdeal b.base lam) 1 :=
+    (UniversalEnvelopingAlgebra.cyclicMk_one (vermaIdeal b.base lam)).symm
   rw [hgen, b.vermaShapovalovForm_vermaMk]
   simp
 
@@ -702,8 +709,8 @@ theorem vermaShapovalovForm_generator_self (b : LieAlgebra.Basis ι H) (lam : Du
 theorem vermaShapovalovForm_comm (b : LieAlgebra.Basis ι H) (lam : Dual K H)
     (x y : VermaModule b.base lam) :
     b.vermaShapovalovForm lam x y = b.vermaShapovalovForm lam y x := by
-  obtain ⟨u, rfl⟩ := vermaMk_surjective b.base lam x
-  obtain ⟨v, rfl⟩ := vermaMk_surjective b.base lam y
+  obtain ⟨u, rfl⟩ := UniversalEnvelopingAlgebra.cyclicMk_surjective (vermaIdeal b.base lam) x
+  obtain ⟨v, rfl⟩ := UniversalEnvelopingAlgebra.cyclicMk_surjective (vermaIdeal b.base lam) y
   simp only [vermaShapovalovForm_vermaMk]
   exact b.shapovalovPairing_symm lam u v
 
@@ -717,9 +724,10 @@ theorem vermaShapovalovForm_isSymm (b : LieAlgebra.Basis ι H) (lam : Dual K H) 
 theorem vermaShapovalovForm_smul_left (b : LieAlgebra.Basis ι H) (lam : Dual K H)
     (u : U K L) (x y : VermaModule b.base lam) :
     b.vermaShapovalovForm lam (u • x) y = b.vermaShapovalovForm lam x (b.shapovalovRev u • y) := by
-  obtain ⟨a, rfl⟩ := vermaMk_surjective b.base lam x
-  obtain ⟨c, rfl⟩ := vermaMk_surjective b.base lam y
-  simp only [smul_vermaMk, vermaShapovalovForm_vermaMk, shapovalovRev_mul, mul_assoc]
+  obtain ⟨a, rfl⟩ := UniversalEnvelopingAlgebra.cyclicMk_surjective (vermaIdeal b.base lam) x
+  obtain ⟨c, rfl⟩ := UniversalEnvelopingAlgebra.cyclicMk_surjective (vermaIdeal b.base lam) y
+  simp only [UniversalEnvelopingAlgebra.smul_cyclicMk, vermaShapovalovForm_vermaMk,
+    shapovalovRev_mul, mul_assoc]
 
 /-- Contravariance of `vermaShapovalovForm` under the `L`-action:
 `B ⁅x, m⁆ n = B m ⁅-ω x, n⁆`. -/
@@ -727,8 +735,9 @@ theorem vermaShapovalovForm_lie_left (b : LieAlgebra.Basis ι H) (lam : Dual K H
     (x : L) (m n : VermaModule b.base lam) :
     b.vermaShapovalovForm lam ⁅x, m⁆ n =
       b.vermaShapovalovForm lam m ⁅-b.chevalleyInvolution x, n⁆ := by
-  rw [← vermaModule_ι_smul b.base lam x m, b.vermaShapovalovForm_smul_left,
-    b.shapovalovRev_ι, neg_smul, vermaModule_ι_smul, neg_lie]
+  rw [← UniversalEnvelopingAlgebra.cyclicModule_ι_smul (vermaIdeal b.base lam) x m,
+    b.vermaShapovalovForm_smul_left, b.shapovalovRev_ι, neg_smul,
+    UniversalEnvelopingAlgebra.cyclicModule_ι_smul, neg_lie]
 
 /-- Adjointness of `b.e i` and `b.f i` under `vermaShapovalovForm`. -/
 @[simp]
@@ -837,17 +846,18 @@ theorem vermaShapovalovForm_eq_zero_iff_mem_maximalSubmodule (b : LieAlgebra.Bas
     have hle : rad ≤ maximalSubmodule H (VermaModule b.base lam) lam :=
       (le_maximalSubmodule_iff_notMem_of_isHighestWeightVector_of_lieSpan_eq_top
         (isHighestWeightVector_vermaGenerator b.base lam)
-        (lieSpan_vermaGenerator_eq_top b.base lam)).mpr hvnot
+        (UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top
+          (vermaIdeal b.base lam))).mpr hvnot
     exact hle hm
   · intro hm n
-    obtain ⟨u, rfl⟩ := vermaMk_surjective b.base lam n
-    rw [← smul_vermaGenerator b.base lam u, b.vermaShapovalovForm_comm,
-      b.vermaShapovalovForm_smul_left, b.vermaShapovalovForm_comm]
+    obtain ⟨u, rfl⟩ := UniversalEnvelopingAlgebra.cyclicMk_surjective (vermaIdeal b.base lam) n
+    rw [← UniversalEnvelopingAlgebra.smul_cyclicGenerator (vermaIdeal b.base lam) u,
+      b.vermaShapovalovForm_comm, b.vermaShapovalovForm_smul_left, b.vermaShapovalovForm_comm]
     have hmem : b.shapovalovRev u • m ∈ maximalSubmodule H (VermaModule b.base lam) lam :=
       TauCeti.UniversalEnvelopingAlgebra.smul_mem_of_forall_ι_smul_mem
         (P := (maximalSubmodule H (VermaModule b.base lam) lam).toSubmodule)
         (fun x y hy ↦ by
-          rw [vermaModule_ι_smul]
+          rw [UniversalEnvelopingAlgebra.cyclicModule_ι_smul]
           exact (maximalSubmodule H (VermaModule b.base lam) lam).lie_mem hy)
         (b.shapovalovRev u) m hm
     have hspan : b.shapovalovRev u • m ∈
@@ -855,10 +865,10 @@ theorem vermaShapovalovForm_eq_zero_iff_mem_maximalSubmodule (b : LieAlgebra.Bas
           {χ | χ ≠ ((lam : Dual K H) : H → K)} : Submodule K (VermaModule b.base lam)) :=
       le_genWeightSpaceSpan_ne_of_notMem_of_isHighestWeightVector_of_lieSpan_eq_top
         (isHighestWeightVector_vermaGenerator b.base lam)
-        (lieSpan_vermaGenerator_eq_top b.base lam)
+        (UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top (vermaIdeal b.base lam))
         (notMem_maximalSubmodule_of_isHighestWeightVector_of_lieSpan_eq_top
           (isHighestWeightVector_vermaGenerator b.base lam)
-          (lieSpan_vermaGenerator_eq_top b.base lam))
+          (UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top (vermaIdeal b.base lam)))
         hmem
     have hvmem : vermaGenerator b.base lam ∈
         genWeightSpace (VermaModule b.base lam) ((lam : Dual K H) : H → K) :=
@@ -868,7 +878,7 @@ theorem vermaShapovalovForm_eq_zero_iff_mem_maximalSubmodule (b : LieAlgebra.Bas
       (motive := fun x ↦ b.vermaShapovalovForm lam x (vermaGenerator b.base lam) = 0)
       _ hspan
       (fun χ x hx ↦
-        b.vermaShapovalovForm_eq_zero_of_genWeightSpace_ne lam χ.2 hx hvmem)
+        b.vermaShapovalovForm_eq_zero_of_genWeightSpace_ne lam χ.property hx hvmem)
       (by simp)
       (fun x y hx hy ↦ by simp [hx, hy])
 
@@ -903,7 +913,7 @@ private lemma ker_irrMkLinear (b : LieAlgebra.Basis ι H) (lam : Dual K H) :
       (maximalSubmodule H (VermaModule b.base lam) lam).toSubmodule := by
   have hker := ker_eq_maximalSubmodule_of_surjective_of_isIrreducible
     (isHighestWeightVector_vermaGenerator b.base lam)
-    (lieSpan_vermaGenerator_eq_top b.base lam)
+    (UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top (vermaIdeal b.base lam))
     (irreducibleQuotientMk b.base lam)
     (irreducibleQuotientMk_surjective b.base lam)
   ext x
@@ -1167,10 +1177,10 @@ theorem eq_irreducibleShapovalovForm (b : LieAlgebra.Basis ι H) (lam : Dual K H
         (motive := fun x ↦ D x (irreducibleQuotientGenerator b.base lam) = 0)
         _ hu₂
         (fun χ x hx ↦ by
-          have hne' : ∃ h : H, χ.1 h ≠ lam h := by
+          have hne' : ∃ h : H, χ.val h ≠ lam h := by
             by_contra hall
             push Not at hall
-            exact χ.2 (funext hall)
+            exact χ.property (funext hall)
           obtain ⟨h, hh⟩ := hne'
           obtain ⟨k, hk⟩ := (mem_genWeightSpace _ _ _).mp hx h
           obtain ⟨l, hl⟩ := (mem_genWeightSpace _ _ _).mp hvmem h

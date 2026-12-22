@@ -56,6 +56,11 @@ finiteness, and local nilpotency of derivations.
   `MvPolynomial.isLocallyFinite_eulerDerivation_rat`,
   `MvPolynomial.not_isLocallyNilpotentSet_euler_rat`:
   concrete derivation witnesses on $\mathbb{Q}[X_n : n \in \mathbb{N}]$.
+
+## References
+
+* Michael Chitayat, Daniel Daigle, Andriy Regeta, *Locally finite sets of derivations*,
+  arXiv:2606.08677 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

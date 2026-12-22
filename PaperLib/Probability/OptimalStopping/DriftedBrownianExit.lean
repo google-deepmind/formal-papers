@@ -28,6 +28,11 @@ critical-parameter Laplace transforms for `IsFilteredPreBrownianReal ℱ W P`.
   `integral_exp_mul_driftedLowerHitTime_lt_upper`, `integrable_exp_mul_driftedLowerHitTime`,
   `integral_exp_mul_driftedLowerHitTime`, `integral_exp_half_sq_driftedUpperHitTime_lt_lower`.
 * `driftedHitTime_linear_witness`.
+
+## References
+
+* Shuqing Jiang, Zongxia Liang, Weiming Wu, *Stock loan with Automatic termination clause, cap
+  and margin*, arXiv:1005.1357 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -340,7 +345,7 @@ theorem ae_driftedExitIntervalTime_lt_top
   by_cases hμ : μ = 0
   · subst hμ; have heq : driftedExitIntervalTime W 0 x a b = exitIntervalTime W x a b := by
       ext ω; simp only [driftedExitIntervalTime_apply, exitIntervalTime_def, lowerHitTime_def,
-        upperHitTime_def]; congr 2 <;> ext t ω' <;> simp
+        upperHitTime_def]; congr 2 <;> ext t <;> simp
     rw [heq]; exact ae_exitIntervalTime_lt_top hW hcont h0 hax
   · exact (integrable_and_ae_lt_top_driftedExit_of_ne_zero hW hcont h0 hμ hax hxb).1
 
@@ -745,7 +750,7 @@ private lemma integrable_and_integral_exp_mul_driftedLowerHitTime
     have hA_mono : ∀ ⦃m n⦄, m ≤ n → A m ⊆ A n :=
         fun m n hmn ω (hω : τa ω < driftedUpperHitTime W μ x (b m) ω) ↦
       hω.trans_le (by simp only [driftedUpperHitTime_apply, upperHitTime_def]; exact
-        hittingAfter_anti _ 0 (Set.Ici_subset_Ici.mpr (by dsimp [b]; gcongr)) ω)
+        Function.hittingAfter_set_antitone _ 0 (Set.Ici_subset_Ici.mpr (by dsimp [b]; gcongr)))
     have hf_mono : ∀ ω, Monotone (fun n ↦ f n ω) := fun ω m n hmn ↦ by
       dsimp only [f]; by_cases hω : ω ∈ A m
       · rw [indicator_of_mem hω, indicator_of_mem (hA_mono hmn hω)]
@@ -763,8 +768,8 @@ private lemma integrable_and_integral_exp_mul_driftedLowerHitTime
           refine tendsto_atTop_of_eventually_const (i₀ := N) fun n hn ↦ ?_
           have hlt : (u : WithTop ℝ≥0) < driftedUpperHitTime W μ x (b n) ω := by
             rw [driftedUpperHitTime_apply, upperHitTime_def]; by_contra hnot
-            obtain ⟨t, ht_icc, ht_mem⟩ := (isClosed_Ici.hittingAfter_le_iff
-              (continuous_driftedProcess (hcont ω) μ)).mp (not_lt.mp hnot)
+            obtain ⟨t, ht_icc, ht_mem⟩ := (isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous
+              (continuous_driftedProcess (hcont ω) μ).isRightContinuous).mp (not_lt.mp hnot)
             have h1 : driftedProcess W μ t ω ≤ driftedProcess W μ t0 ω := ht0_max ht_icc
             have h2 : b n - x ≤ driftedProcess W μ t ω := ht_mem
             have h3 : (N : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr hn
@@ -937,21 +942,22 @@ theorem driftedHitTime_linear_witness :
   intro W
   have hup_t : driftedUpperHitTime W 1 0 3 true = ((1 : ℝ≥0) : WithTop ℝ≥0) := by
     rw [driftedUpperHitTime_apply, upperHitTime_def]
-    refine le_antisymm (hittingAfter_le_of_mem zero_le (by simp [W]; norm_num)) ?_
+    refine le_antisymm (Function.hittingAfter_le_of_mem zero_le (by simp [W]; norm_num)) ?_
     rw [hittingAfter_eq_iInf]; refine le_iInf fun t ↦ le_iInf fun ht ↦ WithTop.coe_le_coe.mpr ?_
     have hle : (3 : ℝ) ≤ 2 * (t : ℝ) + 1 * (t : ℝ) := by simpa [W] using ht.2
     exact_mod_cast (by linarith : (1 : ℝ) ≤ (t : ℝ))
   have hlo_t : driftedLowerHitTime W 1 0 (-1) true = ⊤ := by
-    rw [driftedLowerHitTime_apply, lowerHitTime_def, hittingAfter_eq_top_iff]
+    rw [driftedLowerHitTime_apply, lowerHitTime_def, Function.hittingAfter_eq_top_iff]
     intro t _ ht; simp [W] at ht; linarith [t.coe_nonneg]
   have hlo_f : driftedLowerHitTime W 1 0 (-1) false = ((1 : ℝ≥0) : WithTop ℝ≥0) := by
     rw [driftedLowerHitTime_apply, lowerHitTime_def]
-    refine le_antisymm (hittingAfter_le_of_mem zero_le (by simp [W]; norm_num)) ?_
-    rw [hittingAfter_eq_iInf]; refine le_iInf fun t ↦ le_iInf fun ht ↦ WithTop.coe_le_coe.mpr ?_
+    refine le_antisymm (Function.hittingAfter_le_of_mem zero_le (by simp [W]; norm_num)) ?_
+    rw [hittingAfter_eq_iInf (X := fun t b ↦ -driftedProcess W 1 t b)]
+    refine le_iInf fun t ↦ le_iInf fun ht ↦ WithTop.coe_le_coe.mpr ?_
     have hle : (1 : ℝ) ≤ -(-2 * (t : ℝ) + 1 * (t : ℝ)) := by simpa [W] using ht.2
     exact_mod_cast (by linarith : (1 : ℝ) ≤ (t : ℝ))
   have hup_f : driftedUpperHitTime W 1 0 3 false = ⊤ := by
-    rw [driftedUpperHitTime_apply, upperHitTime_def, hittingAfter_eq_top_iff]
+    rw [driftedUpperHitTime_apply, upperHitTime_def, Function.hittingAfter_eq_top_iff]
     intro t _ ht; simp [W] at ht; linarith [t.coe_nonneg]
   refine ⟨hup_t, hlo_t, hlo_f, hup_f, ?_, ?_⟩ <;>
     simp [driftedExitIntervalTime_apply, exitIntervalTime_def, ← driftedLowerHitTime_apply,

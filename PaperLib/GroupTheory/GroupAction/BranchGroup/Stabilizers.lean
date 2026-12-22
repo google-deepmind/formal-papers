@@ -98,18 +98,18 @@ theorem vertexStabilizer_nil (G : Subgroup (TreeAut X)) : vertexStabilizer G [] 
 $g \mapsto g|_v$. -/
 def vertexStabilizerRestrictHom (v : List X) :
     vertexStabilizer (⊤ : Subgroup (TreeAut X)) v →* TreeAut X where
-  toFun g := g.1.restrict v
+  toFun g := g.val.restrict v
   map_one' := one_restrict v
   map_mul' g₁ g₂ := by
-    have hg₂ : g₂.1 v = v := (mem_vertexStabilizer_top_iff.mp g₂.2)
-    change (g₁.1 * g₂.1).restrict v = g₁.1.restrict v * g₂.1.restrict v
+    have hg₂ : g₂.val v = v := (mem_vertexStabilizer_top_iff.mp g₂.property)
+    change (g₁.val * g₂.val).restrict v = g₁.val.restrict v * g₂.val.restrict v
     rw [restrict_mul, hg₂]
 
 /-- Evaluation of `vertexStabilizerRestrictHom v` takes the section at `v`. -/
 @[simp, grind =]
 theorem vertexStabilizerRestrictHom_apply (v : List X)
     (g : vertexStabilizer (⊤ : Subgroup (TreeAut X)) v) :
-    vertexStabilizerRestrictHom v g = g.1.restrict v := rfl
+    vertexStabilizerRestrictHom v g = g.val.restrict v := rfl
 
 /-- Conjugation formula on $\mathrm{Aut}(X^*)$:
 $\mathrm{St}_{\mathrm{Aut}(X^*)}(h(v)) = h\,\mathrm{St}_{\mathrm{Aut}(X^*)}(v)\,h^{-1}$. -/
@@ -209,7 +209,7 @@ theorem mem_levelStabilizer_iff_forall_length_le {G : Subgroup (TreeAut X)} {n :
   · have hk := DFunLike.congr_fun
       (congrArg (TruncatedTreeAut.levelHom ⟨v.length, Nat.lt_succ_of_le hv⟩) h) ⟨v, rfl⟩
     exact congrArg Subtype.val hk
-  · exact Subtype.ext (h u.1 (u.2.trans_le (Nat.le_of_lt_succ k.2)))
+  · exact Subtype.ext (h u.val (u.property.trans_le (Nat.le_of_lt_succ k.isLt)))
 
 /-- Characterization of $\mathrm{St}_G(n)$ via word fixation at exact length $n$:
 $g \in \mathrm{St}_G(n) \iff g \in G \land (\forall v \in X^*,\; |v| = n \implies g(v) = v)$. -/
@@ -219,7 +219,7 @@ theorem mem_levelStabilizer_iff_forall_length_eq {G : Subgroup (TreeAut X)} {n :
   rw [mem_levelStabilizer_iff_levelHom]
   refine and_congr_right' ⟨fun h v hv ↦ ?_, fun h ↦ Equiv.ext fun u ↦ ?_⟩
   · exact congrArg Subtype.val (DFunLike.congr_fun h ⟨v, hv⟩)
-  · exact Subtype.ext (h u.1 u.2)
+  · exact Subtype.ext (h u.val u.property)
 
 /-- The level-`0` stabilizer of `G` is `G` itself. -/
 @[simp, grind =]

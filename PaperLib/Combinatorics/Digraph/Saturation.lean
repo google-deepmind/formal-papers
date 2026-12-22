@@ -38,6 +38,11 @@ digraphs without isolated arcs.
   `Digraph.half_le_orientedSat_of_not_hasIsolatedArc`
 - `Digraph.orientedSat_singleArc`, `Digraph.orientedSemisat_singleArc`,
   `Digraph.exists_fin_three_not_hasIsolatedArc_half_le_orientedSemisat`
+
+## References
+
+* Vladimir Bošković, Balázs Keszegh, *Saturation and semisaturation of oriented graphs*,
+  arXiv:2610.18600 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -627,9 +632,9 @@ theorem containsCopy_sum_bot_iff [Fintype U] [Fintype V] {K : Digraph U} {H : Di
   refine ⟨fun ⟨f⟩ ↦ ?_, fun ⟨f⟩ ↦ ⟨(Copy.inl H (⊥ : Digraph W)).comp f⟩⟩; classical
   let A : Finset U := Finset.univ.filter fun u ↦ (f u).isLeft
   have hmemA : ∀ u : U, u ∈ A ↔ ∃ v : V, f u = .inl v := fun u ↦ by cases h : f u <;> simp [A, h]
-  let g₀ : {u : U // u ∈ A} → V := fun u ↦ ((hmemA u.1).mp u.2).choose
-  have hg₀_spec : ∀ u : {u : U // u ∈ A}, f u.1 = .inl (g₀ u) := fun u ↦
-    ((hmemA u.1).mp u.2).choose_spec
+  let g₀ : {u : U // u ∈ A} → V := fun u ↦ ((hmemA u.val).mp u.property).choose
+  have hg₀_spec : ∀ u : {u : U // u ∈ A}, f u.val = .inl (g₀ u) := fun u ↦
+    ((hmemA u.val).mp u.property).choose_spec
   have hg₀_inj : Injective g₀ := fun u₁ u₂ h ↦
     Subtype.ext (f.injective (by rw [hg₀_spec u₁, hg₀_spec u₂, h]))
   let imgV : Finset V := Finset.univ.image g₀
@@ -640,7 +645,7 @@ theorem containsCopy_sum_bot_iff [Fintype U] [Fintype V] {K : Digraph U} {H : Di
     exact Nat.sub_le_sub_right hcard #A
   obtain ⟨g₁⟩ := Function.Embedding.nonempty_of_card_le hcard_coe
   let g : U → V := fun u ↦
-    if hu : u ∈ A then g₀ ⟨u, hu⟩ else (g₁ ⟨u, Finset.mem_sdiff.mpr ⟨mem_univ u, hu⟩⟩).1
+    if hu : u ∈ A then g₀ ⟨u, hu⟩ else (g₁ ⟨u, Finset.mem_sdiff.mpr ⟨mem_univ u, hu⟩⟩).val
   refine ⟨⟨⟨g, fun {x y} hxy ↦ ?_⟩, fun x y hxy ↦ ?_⟩⟩
   · have hadj := f.map_adj hxy
     cases hx : f x with
@@ -654,9 +659,9 @@ theorem containsCopy_sum_bot_iff [Fintype U] [Fintype V] {K : Digraph U} {H : Di
   · change g x = g y at hxy
     by_cases hx : x ∈ A <;> by_cases hy : y ∈ A <;> simp only [g, hx, hy, ↓reduceDIte] at hxy
     · exact congrArg Subtype.val (hg₀_inj hxy)
-    · exact ((Finset.mem_sdiff.mp (g₁ ⟨y, Finset.mem_sdiff.mpr ⟨mem_univ y, hy⟩⟩).2).2
+    · exact ((Finset.mem_sdiff.mp (g₁ ⟨y, Finset.mem_sdiff.mpr ⟨mem_univ y, hy⟩⟩).property).2
         (hxy ▸ Finset.mem_image.mpr ⟨⟨x, hx⟩, mem_univ _, rfl⟩)).elim
-    · exact ((Finset.mem_sdiff.mp (g₁ ⟨x, Finset.mem_sdiff.mpr ⟨mem_univ x, hx⟩⟩).2).2
+    · exact ((Finset.mem_sdiff.mp (g₁ ⟨x, Finset.mem_sdiff.mpr ⟨mem_univ x, hx⟩⟩).property).2
         (hxy.symm ▸ Finset.mem_image.mpr ⟨⟨y, hy⟩, mem_univ _, rfl⟩)).elim
     · exact congrArg Subtype.val (g₁.injective (Subtype.ext hxy))
 

@@ -50,6 +50,12 @@ and polar code nesting with respect to both capacity and Bhattacharyya threshold
   `InformationTheory.symCapacity_binarySymmetricChannel`,
   `InformationTheory.exists_binarySymmetricChannel_upgrading_witness`: binary symmetric channel
   upgrading and strict polar nesting witness.
+
+## References
+
+* Jincheng Dai, Jinnan Piao, Kai Niu, *Progressive Rate-Filling: A Framework for Agile
+  Construction of Multilevel Polar-Coded Modulation*, arXiv:2011.10308 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

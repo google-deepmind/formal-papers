@@ -66,6 +66,11 @@ Processing Systems* 33 (2020), 20095–20107), proved under standard Lean axioms
   `ProbabilityTheory.iid_condL1Sq_le_eight_mul_log_div_of_mle`.
 - `ProbabilityTheory.exists_nontrivial_condDensity_bernoulli_family`,
   `ProbabilityTheory.exists_misspecified_mle_condDensityL1Dist_lower_bound`.
+
+## References
+
+* Yang Hu, Tianyi Chen, Na Li, Kai Wang, Bo Dai, *Primal-Dual Spectral Representation for
+  Off-policy Evaluation*, arXiv:2410.17538 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1051,7 +1056,7 @@ private lemma iid_exp_bound
     let hn_fun : ℕ → X × Y → ℝ := fun n z ↦ min (n : ℝ) (condDensityHalfRatio f fStar z.1 z.2)
     let gn : ℕ → Ω → ℝ := fun n ω ↦ hn_fun n (Xseq i ω, Yseq i ω) * E0
     have hgn_meas : ∀ n, Measurable (gn n) := fun n ↦
-      ((measurable_const.min hr_meas).comp (hXY_meas i i.2)).mul measurable_const
+      ((measurable_const.min hr_meas).comp (hXY_meas i i.isLt)).mul measurable_const
     have hgn_nn : ∀ n ω, 0 ≤ gn n ω := fun n _ ↦
       mul_nonneg (le_min (Nat.cast_nonneg n) (condDensityHalfRatio_nonneg _ _ _ _))
         (Real.exp_nonneg _)
@@ -1062,7 +1067,7 @@ private lemma iid_exp_bound
           exact mul_le_mul_of_nonneg_right (min_le_left _ _) (Real.exp_nonneg _))
     have hgn_int_le : ∀ n, ∫ ω, gn n ω ∂P ≤ 1 := fun n ↦ by
       have hexp_le : ∫ ω, hn_fun n (Xseq i ω, Yseq i ω) ∂P ≤ Real.exp (-(1 / 2) * I_H) := by
-        rw [hlaw i i.2 (hn_fun n) (measurable_const.min hr_meas)
+        rw [hlaw i i.isLt (hn_fun n) (measurable_const.min hr_meas)
           (fun _ ↦ le_min (Nat.cast_nonneg n) (condDensityHalfRatio_nonneg _ _ _ _))
           ⟨n, fun _ ↦ min_le_left _ _⟩]
         exact integral_min_condDensityHalfRatio_le_exp
@@ -1092,7 +1097,7 @@ private lemma iid_exp_bound
   have hZ_indep : iIndepFun Z P :=
     hindep.comp (fun _ z ↦ ENNReal.ofReal (g z)) fun _ ↦ hg_meas.ennreal_ofReal
   have hZ_meas : ∀ i : Fin N, Measurable (Z i) := fun i ↦
-    (hg_meas.comp (hXY_meas i i.2)).ennreal_ofReal
+    (hg_meas.comp (hXY_meas i i.isLt)).ennreal_ofReal
   have hprod_eq : ∀ ω, ENNReal.ofReal (∏ i ∈ Finset.range N, g (Xseq i ω, Yseq i ω)) =
       ∏ i ∈ Finset.univ, Z i ω := fun ω ↦ by
     rw [← Fin.prod_univ_eq_prod_range (fun i ↦ g (Xseq i ω, Yseq i ω)) N,

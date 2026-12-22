@@ -44,7 +44,7 @@ and Seymour's subcubic rank layouts and rank-width foundations on canonical `Sim
 
 ## Source correspondence
 
-* `\label{def:sd_cutrank_rankwidth}` — `IsSubcubicTree`, `isSubcubicTree_def`, `isSubcubicTree_iff`,
+* — `IsSubcubicTree`, `isSubcubicTree_def`, `isSubcubicTree_iff`,
   `isSubcubicTree_iff_degree_le_three`, `treeEdgeSide`, `treeEdgeSide_def`, `mem_treeEdgeSide_iff`,
   `self_mem_treeEdgeSide`, `IsTree.disjoint_treeEdgeSide`, `IsTree.compl_treeEdgeSide`,
   `IsTree.treeEdgeSide_eq_singleton_union_biUnion`, `IsRankLayout`, `isRankLayout_def`,
@@ -54,10 +54,15 @@ and Seymour's subcubic rank layouts and rank-width foundations on canonical `Sim
   `HasRankwidthLe.of_forall_cutRank_le`, `hasRankwidthLe_natCard`, `rankwidth`,
   `rankwidth_def`, `hasRankwidthLe_rankwidth`,
   `rankwidth_le_iff`, `rankwidth_le_natCard`, `Iso.rankwidth_eq`.
-* `\label{thm:sd_cutrank_submodular_and_rankwidth}` — `rankwidth_eq_zero_iff`, `rankwidth_bot`,
+* — `rankwidth_eq_zero_iff`, `rankwidth_bot`,
   `rankwidth_top`, `rankwidth_completeGraph_of_two_le`, `rankwidth_compl_le_add_one`,
   `Embedding.hasRankwidthLe`, `Embedding.rankwidth_le`, `HasRankwidthLe.induce`,
   `rankwidth_induce_le`.
+
+## References
+
+* Fedor Kuyanov, Aleks Kissinger, *Efficient Classical Simulation of Low-Rank-Width Quantum
+  Circuits Using ZX-Calculus*, arXiv:2603.06764 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -402,7 +407,7 @@ private lemma isRankLayout_caterpillarGraph {n : ℕ} (hn : 1 ≤ n) :
     let c_ind := c.induce (Set.range (Sum.inl : Fin n → Fin n ⊕ Fin n)) hsub
     let proj : (caterpillarGraph n).induce (Set.range (Sum.inl : Fin n → Fin n ⊕ Fin n)) →g
         pathGraph n :=
-      { toFun := fun z ↦ Sum.elim id id z.1
+      { toFun := fun z ↦ Sum.elim id id z.val
         map_rel' := fun {a b} hab ↦ by
           rcases a with ⟨i | _, ⟨_, h⟩⟩
           · rcases b with ⟨j | _, ⟨_, h⟩⟩
@@ -505,7 +510,7 @@ theorem rankwidth_eq_zero_iff [Finite V] {G : SimpleGraph V} : G.rankwidth = 0 �
     · ext u v; exact iff_of_false (fun hadj ↦ hadj.ne (Subsingleton.elim u v)) (by simp)
     · ext u v; simp only [bot_adj, iff_false]; intro hadj
       have : Nontrivial (Fin m) := ⟨lam u, lam v, hL.2.1.ne hadj.ne⟩
-      obtain ⟨p, hp_adj⟩ := hL.1.2.1.1.preconnected.exists_adj_of_nontrivial (lam u)
+      obtain ⟨p, hp_adj⟩ := hL.1.2.1.connected.preconnected.exists_adj_of_nontrivial (lam u)
       have hsub1 : (T.neighborSet (lam u)).Subsingleton :=
         Set.encard_le_one_iff_subsingleton.mp
           ((Set.coe_ncard_eq_encard _).symm.le.trans (WithTop.coe_le_coe.mpr (hL.2.2 u)))

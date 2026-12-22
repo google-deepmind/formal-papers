@@ -79,7 +79,7 @@ theorem exists_uncountable_injOn_of_countable_fibers {S : Set α} (hS : ¬ S.Cou
     rcases exists_uncountable_fiber_or_uncountable_image hS f with ⟨b, hb, hbf⟩ | himg
     · exact absurd (hfib b hb) hbf
     · exact himg
-  have hmem : ∀ y : f '' S, ∃ x ∈ S, f x = y.1 := fun y ↦ y.2
+  have hmem : ∀ y : f '' S, ∃ x ∈ S, f x = y.val := fun y ↦ y.property
   choose σ hσS hσf using hmem
   let T : Set α := range σ
   have hT_sub : T ⊆ S := by
@@ -113,8 +113,8 @@ core `r : Set α` and an uncountable subset `T ⊆ S` such that any two distinct
 `supp i ∩ supp j = r` and `val i a = val j a` for every `a ∈ r`. -/
 theorem exists_uncountable_sunflower_agree_on_core {S : Set ι} (hS : ¬ S.Countable)
     {supp : ι → Set α} (hfin : ∀ i ∈ S, (supp i).Finite) (val : ι → ∀ a, β a)
-    (hfib : ∀ F : Set α, F.Finite → ∀ g : ∀ x : F, β x.1,
-      {i ∈ S | supp i = F ∧ ∀ x : F, val i x.1 = g x}.Countable) :
+    (hfib : ∀ F : Set α, F.Finite → ∀ g : ∀ x : F, β x.val,
+      {i ∈ S | supp i = F ∧ ∀ x : F, val i x.val = g x}.Countable) :
     ∃ r : Set α, r.Finite ∧ ∃ T ⊆ S, ¬ T.Countable ∧
       ∀ ⦃i⦄, i ∈ T → ∀ ⦃j⦄, j ∈ T → i ≠ j →
         supp i ∩ supp j = r ∧ ∀ a ∈ r, val i a = val j a := by
@@ -124,9 +124,9 @@ theorem exists_uncountable_sunflower_agree_on_core {S : Set ι} (hS : ¬ S.Count
     have hF₀ : F₀.Finite := hfin i₀ hi₀
     have hF₀_sub : Finite F₀ := hF₀.to_subtype
     have hcov : S ∩ supp ⁻¹' {F₀} ⊆
-        ⋃ g : (∀ x : F₀, β x.1), {i ∈ S | supp i = F₀ ∧ ∀ x : F₀, val i x.1 = g x} := by
+        ⋃ g : (∀ x : F₀, β x.val), {i ∈ S | supp i = F₀ ∧ ∀ x : F₀, val i x.val = g x} := by
       rintro i ⟨hiS, hisupp : supp i = F₀⟩
-      exact Set.mem_iUnion.mpr ⟨fun x ↦ val i x.1, hiS, hisupp, fun _ ↦ rfl⟩
+      exact Set.mem_iUnion.mpr ⟨fun x ↦ val i x.val, hiS, hisupp, fun _ ↦ rfl⟩
     exact (Set.countable_iUnion (hfib F₀ hF₀)).mono hcov
   obtain ⟨S₁, hS₁_sub, hS₁_uncount, hS₁_inj⟩ :=
     Set.exists_uncountable_injOn_of_countable_fibers hS hsupp_fib
@@ -145,7 +145,7 @@ theorem exists_uncountable_sunflower_agree_on_core {S : Set ι} (hS : ¬ S.Count
   have hS₂_uncount : ¬ S₂.Countable := fun hcnt ↦
     h𝒮_uncount ((hcnt.image supp).mono h𝒮_cov)
   have hr_sub : Finite r := hr_fin.to_subtype
-  let res : ι → ∀ x : r, β x.1 := fun i x ↦ val i x.1
+  let res : ι → ∀ x : r, β x.val := fun i x ↦ val i x.val
   rcases Set.exists_uncountable_fiber_or_uncountable_image hS₂_uncount res with
     ⟨g, -, hg_uncount⟩ | hres_uncount
   · refine ⟨r, hr_fin, S₂ ∩ res ⁻¹' {g}, fun i hi ↦ hS₁_sub hi.1.1, hg_uncount, ?_⟩

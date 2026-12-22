@@ -57,6 +57,12 @@ Euclidean hyperboxes `Optimization.closedBox l u`:
   `Optimization.not_convexOn_alphaBB_quad_saddle_half_fin_two`,
   `Optimization.alphaBB_nonuniform_tighter_witness_fin_two`,
   `Optimization.convexOn_alphaBBUniform_degenerate_box_witness_fin_two`.
+
+## References
+
+* Krishan Kumar, Ashutosh Sharma, Gauransh Dingwani, Nikhil Gupta, Vaishnavi Gupta, et al.,
+  *INTHOP: A Second-Order Globally Convergent Method for Nonconvex Optimization*,
+  arXiv:2510.22342 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

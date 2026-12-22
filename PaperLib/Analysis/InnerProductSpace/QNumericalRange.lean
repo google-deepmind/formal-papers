@@ -56,6 +56,11 @@ and complex inner product spaces (`RCLike 𝕜`):
 - `ContinuousLinearMap.qNumericalRange_one_finTwo`,
   `ContinuousLinearMap.qNumericalRadius_one_half_finTwo`,
   `ContinuousLinearMap.qNumericalRadius_one_zero_finTwo`: concrete and sharpness witnesses.
+
+## References
+
+* Amin Azadi, *Joint q-Numerical Ranges of Continuous Operator-Valued Functions*,
+  arXiv:2610.32504 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

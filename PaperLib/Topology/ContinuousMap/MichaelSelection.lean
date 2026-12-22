@@ -345,13 +345,13 @@ theorem exists_continuous_selection_of_compactSpace {F : S → Set X}
   let pair : ∀ n : ℕ, { hn : C(S, X) //
       ∀ s, (F s ∩ Metric.ball (hn s) ((1 / 2 : ℝ) ^ (n + 1))).Nonempty } :=
     Nat.rec ⟨h0.choose, h0.choose_spec⟩ fun n p ↦
-      ⟨(hstep n p.1 p.2).choose, (hstep n p.1 p.2).choose_spec.1⟩
-  let seq : ℕ → C(S, X) := fun n ↦ (pair n).1
+      ⟨(hstep n p.val p.property).choose, (hstep n p.val p.property).choose_spec.1⟩
+  let seq : ℕ → C(S, X) := fun n ↦ (pair n).val
   have hseq_mem : ∀ (n : ℕ) (s : S),
       (F s ∩ Metric.ball (seq n s) ((1 / 2 : ℝ) ^ (n + 1))).Nonempty :=
-    fun n ↦ (pair n).2
+    fun n ↦ (pair n).property
   have hseq_dist : ∀ (n : ℕ) (s : S), dist (seq (n + 1) s) (seq n s) ≤ (1 / 2 : ℝ) ^ n :=
-    fun n ↦ (hstep n (pair n).1 (pair n).2).choose_spec.2
+    fun n ↦ (hstep n (pair n).val (pair n).property).choose_spec.2
   -- Step 2: Obtain a uniform limit `b` in the complete space `BoundedContinuousFunction S X`.
   have hdist_step : ∀ n : ℕ, dist (seq (n + 1)) (seq n) ≤ (1 / 2 : ℝ) ^ n := by
     intro n
@@ -450,20 +450,20 @@ section Examples
 
 /-- The interval correspondence $t \mapsto [t, t + 1]$ on $[0, 1]$ is lower semicontinuous. -/
 theorem isLowerSemicontinuous_Icc_shift :
-    IsLowerSemicontinuous (fun t : Set.Icc (0 : ℝ) 1 ↦ Set.Icc t.1 (t.1 + 1)) := by
+    IsLowerSemicontinuous (fun t : Set.Icc (0 : ℝ) 1 ↦ Set.Icc t.val (t.val + 1)) := by
   rw [isLowerSemicontinuous_iff_metric]
   intro t₀ x hx ε hε
   rcases hx with ⟨ht₀x, hxt₀⟩
-  have hopen : IsOpen ((Subtype.val : Set.Icc (0 : ℝ) 1 → ℝ) ⁻¹' Metric.ball t₀.1 ε) :=
-    Metric.isOpen_ball.preimage continuous_subtype_val
+  have hopen : IsOpen ((Subtype.val : Set.Icc (0 : ℝ) 1 → ℝ) ⁻¹' Metric.ball t₀.val ε) :=
+    Metric.isOpen_ball.preimage continuous_subtypeVal
   filter_upwards [hopen.mem_nhds (Metric.mem_ball_self hε)] with t ht
   rw [mem_preimage, Metric.mem_ball, Real.dist_eq, abs_lt] at ht
-  by_cases h1 : x < t.1
-  · refine ⟨t.1, ⟨le_rfl, by linarith⟩, ?_⟩
+  by_cases h1 : x < t.val
+  · refine ⟨t.val, ⟨le_rfl, by linarith⟩, ?_⟩
     rw [Metric.mem_ball, Real.dist_eq, abs_lt]
     constructor <;> linarith
-  · by_cases h2 : t.1 + 1 < x
-    · refine ⟨t.1 + 1, ⟨by linarith, le_rfl⟩, ?_⟩
+  · by_cases h2 : t.val + 1 < x
+    · refine ⟨t.val + 1, ⟨by linarith, le_rfl⟩, ?_⟩
       rw [Metric.mem_ball, Real.dist_eq, abs_lt]
       constructor <;> linarith
     · refine ⟨x, ⟨not_lt.mp h1, not_lt.mp h2⟩, Metric.mem_ball_self hε⟩
@@ -471,9 +471,9 @@ theorem isLowerSemicontinuous_Icc_shift :
 /-- Concrete positive witness for Michael's selection theorem: the interval correspondence
 $t \mapsto [t, t + 1]$ on $[0, 1]$ admits a continuous selection. -/
 theorem exists_continuous_selection_Icc_shift :
-    ∃ h : C(Set.Icc (0 : ℝ) 1, ℝ), ∀ t : Set.Icc (0 : ℝ) 1, h t ∈ Set.Icc t.1 (t.1 + 1) :=
+    ∃ h : C(Set.Icc (0 : ℝ) 1, ℝ), ∀ t : Set.Icc (0 : ℝ) 1, h t ∈ Set.Icc t.val (t.val + 1) :=
   exists_continuous_selection_of_compactSpace
-    (fun t ↦ ⟨t.1, Set.left_mem_Icc.mpr (by linarith)⟩)
+    (fun t ↦ ⟨t.val, Set.left_mem_Icc.mpr (by linarith)⟩)
     (fun _ ↦ isClosed_Icc)
     (fun _ ↦ convex_Icc _ _)
     isLowerSemicontinuous_Icc_shift
@@ -484,11 +484,11 @@ semicontinuous. -/
 theorem isLowerSemicontinuous_endpointJump :
     IsLowerSemicontinuous
       (fun t : Set.Icc (0 : ℝ) 1 ↦
-        if t.1 = 0 then ({0} : Set ℝ) else if t.1 = 1 then {1} else {0, 1}) := by
+        if t.val = 0 then ({0} : Set ℝ) else if t.val = 1 then {1} else {0, 1}) := by
   intro U _
   by_cases h0 : (0 : ℝ) ∈ U <;> by_cases h1 : (1 : ℝ) ∈ U
   · have heq : {t : Set.Icc (0 : ℝ) 1 |
-        ((if t.1 = 0 then ({0} : Set ℝ) else if t.1 = 1 then {1} else {0, 1}) ∩
+        ((if t.val = 0 then ({0} : Set ℝ) else if t.val = 1 then {1} else {0, 1}) ∩
           U).Nonempty} = Set.univ := by
       ext t
       rw [mem_ofPred_eq, iff_true_intro (mem_univ t), iff_true]
@@ -499,7 +499,7 @@ theorem isLowerSemicontinuous_endpointJump :
     rw [heq]
     exact isOpen_univ
   · have heq : {t : Set.Icc (0 : ℝ) 1 |
-        ((if t.1 = 0 then ({0} : Set ℝ) else if t.1 = 1 then {1} else {0, 1}) ∩
+        ((if t.val = 0 then ({0} : Set ℝ) else if t.val = 1 then {1} else {0, 1}) ∩
           U).Nonempty} = ((Subtype.val : Set.Icc (0 : ℝ) 1 → ℝ) ⁻¹' {1})ᶜ := by
       ext t
       rw [mem_ofPred_eq, mem_compl_iff, mem_preimage, mem_singleton_iff]
@@ -510,9 +510,9 @@ theorem isLowerSemicontinuous_endpointJump :
         exact h1 (hx1 ▸ hxU)
       · exact ⟨fun _ ↦ ht1, fun _ ↦ ⟨0, mem_insert 0 {1}, h0⟩⟩
     rw [heq]
-    exact (isClosed_singleton.preimage continuous_subtype_val).isOpen_compl
+    exact (isClosed_singleton.preimage continuous_subtypeVal).isOpen_compl
   · have heq : {t : Set.Icc (0 : ℝ) 1 |
-        ((if t.1 = 0 then ({0} : Set ℝ) else if t.1 = 1 then {1} else {0, 1}) ∩
+        ((if t.val = 0 then ({0} : Set ℝ) else if t.val = 1 then {1} else {0, 1}) ∩
           U).Nonempty} = ((Subtype.val : Set.Icc (0 : ℝ) 1 → ℝ) ⁻¹' {0})ᶜ := by
       ext t
       rw [mem_ofPred_eq, mem_compl_iff, mem_preimage, mem_singleton_iff]
@@ -523,9 +523,9 @@ theorem isLowerSemicontinuous_endpointJump :
       · exact ⟨fun _ ↦ ht0, fun _ ↦ ⟨1, mem_singleton 1, h1⟩⟩
       · exact ⟨fun _ ↦ ht0, fun _ ↦ ⟨1, mem_insert_of_mem 0 (mem_singleton 1), h1⟩⟩
     rw [heq]
-    exact (isClosed_singleton.preimage continuous_subtype_val).isOpen_compl
+    exact (isClosed_singleton.preimage continuous_subtypeVal).isOpen_compl
   · have heq : {t : Set.Icc (0 : ℝ) 1 |
-        ((if t.1 = 0 then ({0} : Set ℝ) else if t.1 = 1 then {1} else {0, 1}) ∩
+        ((if t.val = 0 then ({0} : Set ℝ) else if t.val = 1 then {1} else {0, 1}) ∩
           U).Nonempty} = ∅ := by
       ext t
       rw [mem_ofPred_eq, iff_false_intro (notMem_empty t), iff_false]
@@ -550,7 +550,7 @@ $F(t) = \{0, 1\}$ for $t \in (0, 1)$ has nonempty closed values, yet admits no c
 selection $h \in C([0, 1], \mathbb{R})$ by connectedness of $[0, 1]$. -/
 theorem not_exists_continuous_selection_endpointJump :
     ¬ ∃ h : C(Set.Icc (0 : ℝ) 1, ℝ), ∀ t : Set.Icc (0 : ℝ) 1,
-      h t ∈ if t.1 = 0 then ({0} : Set ℝ) else if t.1 = 1 then {1} else {0, 1} := by
+      h t ∈ if t.val = 0 then ({0} : Set ℝ) else if t.val = 1 then {1} else {0, 1} := by
   rintro ⟨h, hh⟩
   let t₀ : Set.Icc (0 : ℝ) 1 := ⟨0, Set.left_mem_Icc.mpr zero_le_one⟩
   let t₁ : Set.Icc (0 : ℝ) 1 := ⟨1, Set.right_mem_Icc.mpr zero_le_one⟩

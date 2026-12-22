@@ -1,11 +1,14 @@
 module
 
 public import PaperLib.Probability.MarkovProcess.PathStopping
+public import Mathlib.Dynamics.HittingTime
+public import Mathlib.Topology.CompactOpen
 
 import Mathlib.MeasureTheory.Measure.DiracProba
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import Mathlib.Topology.Metrizable.ContinuousMap
+import TauCeti.Probability.Process.HittingTime
 
 /-!
 # Feller Continuous-Path Families, First Hitting Times, and Strong Markov Coupling
@@ -13,22 +16,22 @@ import Mathlib.Topology.Metrizable.ContinuousMap
 This module develops continuous-path restriction and translation operators, Feller continuous-path
 law families (`IsFellerPathLawFamily`) and their product closure, parameter-dependent weak
 convergence of integrals (Billingsley's mapping lemma for jointly continuous bounded functionals),
-first hitting times of closed sets on `C(ℝ≥0, S)`, the strong Markov theorem for Feller path-law
-families at first hitting times via dyadic right-approximation, and the diagonal path-switching
-coupling.
+compact-open closedness, measurability, and stopped-path invariance of `Function.hittingAfter` on
+`C(ℝ≥0, S)`, the strong Markov theorem for Feller path-law families at first hitting times via
+dyadic right-approximation, and the diagonal path-switching coupling.
 
 ## Main declarations
 
 * `ProbabilityTheory.pathRestrict`, `ProbabilityTheory.pathAddConst`, and their continuity,
   measurability, and algebraic API.
 * `ProbabilityTheory.IsFellerPathLawFamily`, `ProbabilityTheory.isFellerPathLawFamily_iff`,
-  `ProbabilityTheory.pathPairEquiv`, `ProbabilityTheory.prodPathLaw`, and
-  `ProbabilityTheory.IsFellerPathLawFamily.prod`.
+  `ProbabilityTheory.prodPathLaw`, and `ProbabilityTheory.IsFellerPathLawFamily.prod`.
 * `ProbabilityTheory.tendsto_integral_of_tendsto_probMeasure_of_continuous`.
-* `ProbabilityTheory.firstHittingTime` and its closed-set hitting, measurability, and stopped-path
-  invariance API.
-* `ProbabilityTheory.IsFellerPathLawFamily.strongMarkov_firstHittingTime_integral_continuous` and
-  `ProbabilityTheory.IsFellerPathLawFamily.hasStrongMarkovAt_clamped_firstHittingTime_continuous`.
+* `ProbabilityTheory.isClosed_hittingAfter_le`,
+  `ProbabilityTheory.measurable_hittingAfter_continuousMap`, and
+  `ProbabilityTheory.hittingAfter_le_iff_pathStop`.
+* `ProbabilityTheory.IsFellerPathLawFamily.strongMarkov_hittingAfter_integral_continuous` and
+  `ProbabilityTheory.IsFellerPathLawFamily.hasStrongMarkovAt_clamped_hittingAfter_continuous`.
 * `ProbabilityTheory.meetingTime`, `ProbabilityTheory.switchedPath`,
   `ProbabilityTheory.measurable_uncurry_switchedPath`,
   `ProbabilityTheory.IsFellerPathLawFamily.map_switchedPath_eq`, and
@@ -70,23 +73,23 @@ variable {S : Type*} [TopologicalSpace S]
 
 /-- Restrict a continuous path `ω : C(ℝ≥0, S)` to `Set.Icc (0 : ℝ) T` via `t ↦ ω t.1.toNNReal`. -/
 def pathRestrict (T : ℝ) (ω : C(ℝ≥0, S)) : C(Set.Icc (0 : ℝ) T, S) :=
-  ⟨fun t ↦ ω t.1.toNNReal, by fun_prop⟩
+  ⟨fun t ↦ ω t.val.toNNReal, by fun_prop⟩
 
 /-- Definitional equality for `ProbabilityTheory.pathRestrict`. -/
 theorem pathRestrict_def (T : ℝ) (ω : C(ℝ≥0, S)) :
-    pathRestrict T ω = ⟨fun t ↦ ω t.1.toNNReal, by fun_prop⟩ := rfl
+    pathRestrict T ω = ⟨fun t ↦ ω t.val.toNNReal, by fun_prop⟩ := rfl
 
 /-- Pointwise evaluation of `ProbabilityTheory.pathRestrict`. -/
 @[simp, grind =]
 theorem pathRestrict_apply (T : ℝ) (ω : C(ℝ≥0, S)) (t : Set.Icc (0 : ℝ) T) :
-    pathRestrict T ω t = ω t.1.toNNReal := rfl
+    pathRestrict T ω t = ω t.val.toNNReal := rfl
 
 /-- Restricting continuous paths to `Set.Icc (0 : ℝ) T` is continuous in the compact-open
 topology. -/
 theorem continuous_pathRestrict (T : ℝ) : Continuous (pathRestrict (S := S) T) :=
   ContinuousMap.continuous_of_continuous_uncurry _
     (continuous_eval.comp (by fun_prop : Continuous
-      fun q : C(ℝ≥0, S) × Set.Icc (0 : ℝ) T ↦ (q.1, q.2.1.toNNReal)))
+      fun q : C(ℝ≥0, S) × Set.Icc (0 : ℝ) T ↦ (q.1, q.2.val.toNNReal)))
 
 /-- Restricting continuous paths to `Set.Icc (0 : ℝ) T` is Borel measurable. -/
 theorem measurable_pathRestrict (T : ℝ) : Measurable (pathRestrict (S := S) T) :=
@@ -150,7 +153,7 @@ theorem tendsto_integral_of_tendsto_probMeasure_of_continuous
       (𝓝 ((diracProba t₀).prod μ₀)) :=
     (ProbabilityMeasure.continuous_prod.tendsto _).comp
       (((continuous_diracProba.tendsto t₀).comp ht).prodMk_nhds hμ)
-  have hint := ((ProbabilityMeasure.continuous_integral_boundedContinuousFunction f).tendsto
+  have hint := ((ProbabilityMeasure.continuous_integral f).tendsto
     ((diracProba t₀).prod μ₀)).comp hprod
   have heval (t : T) (ν : ProbabilityMeasure X) :
       ∫ p, f p ∂(((diracProba t).prod ν : ProbabilityMeasure (T × X)) :
@@ -239,56 +242,29 @@ theorem IsFellerPathLawFamily.continuous_map_pathRestrict {P : S → Measure C(�
   (ProbabilityMeasure.continuous_map (continuous_pathRestrict T)).comp
     hP.continuous_toProbabilityMeasure
 
-/-- Canonical homeomorphism `C(ℝ≥0, S₁) × C(ℝ≥0, S₂) ≃ₜ C(ℝ≥0, S₁ × S₂)` pairing two continuous
-trajectories coordinatewise. -/
-def pathPairEquiv {S₁ S₂ : Type*} [TopologicalSpace S₁] [TopologicalSpace S₂] :
-    C(ℝ≥0, S₁) × C(ℝ≥0, S₂) ≃ₜ C(ℝ≥0, S₁ × S₂) where
-  toFun p := ⟨fun t ↦ (p.1 t, p.2 t), p.1.continuous.prodMk p.2.continuous⟩
-  invFun ω :=
-    (⟨fun t ↦ (ω t).1, continuous_fst.comp ω.continuous⟩,
-     ⟨fun t ↦ (ω t).2, continuous_snd.comp ω.continuous⟩)
-  left_inv p := by ext t <;> rfl
-  right_inv ω := by ext t <;> rfl
-  continuous_toFun := ContinuousMap.continuous_of_continuous_uncurry _
-    ((continuous_eval.comp (continuous_fst.fst.prodMk continuous_snd)).prodMk
-      (continuous_eval.comp (continuous_fst.snd.prodMk continuous_snd)))
-  continuous_invFun := Continuous.prodMk
-    (ContinuousMap.continuous_of_continuous_uncurry _ (continuous_fst.comp continuous_eval))
-    (ContinuousMap.continuous_of_continuous_uncurry _ (continuous_snd.comp continuous_eval))
-
-/-- Pointwise evaluation of `ProbabilityTheory.pathPairEquiv`. -/
-@[simp, grind =]
-theorem pathPairEquiv_apply {S₁ S₂ : Type*} [TopologicalSpace S₁] [TopologicalSpace S₂]
-    (p : C(ℝ≥0, S₁) × C(ℝ≥0, S₂)) (t : ℝ≥0) : pathPairEquiv p t = (p.1 t, p.2 t) := rfl
-
-/-- Evaluation of the inverse of `ProbabilityTheory.pathPairEquiv`. -/
-@[simp, grind =]
-theorem pathPairEquiv_symm_apply {S₁ S₂ : Type*} [TopologicalSpace S₁] [TopologicalSpace S₂]
-    (ω : C(ℝ≥0, S₁ × S₂)) :
-    pathPairEquiv.symm ω =
-      (⟨fun t ↦ (ω t).1, continuous_fst.comp ω.continuous⟩,
-       ⟨fun t ↦ (ω t).2, continuous_snd.comp ω.continuous⟩) := rfl
-
 /-- Independent product path law family on `S₁ × S₂`, assigning to `(x₁, x₂)` the pushforward of
-`(P x₁).prod (Q x₂)` under `pathPairEquiv`. -/
+`(P x₁).prod (Q x₂)` under `(ContinuousMap.prodHomeomorph' ℝ≥0 S₁ S₂).symm`. -/
 noncomputable def prodPathLaw {S₁ S₂ : Type*} [TopologicalSpace S₁] [TopologicalSpace S₂]
     (P : S₁ → Measure C(ℝ≥0, S₁)) (Q : S₂ → Measure C(ℝ≥0, S₂)) (p : S₁ × S₂) :
     Measure C(ℝ≥0, S₁ × S₂) :=
-  ((P p.1).prod (Q p.2)).map pathPairEquiv
+  ((P p.1).prod (Q p.2)).map (ContinuousMap.prodHomeomorph' ℝ≥0 S₁ S₂).symm
 
 /-- Definitional equality for `ProbabilityTheory.prodPathLaw`. -/
 theorem prodPathLaw_def {S₁ S₂ : Type*} [TopologicalSpace S₁] [TopologicalSpace S₂]
     (P : S₁ → Measure C(ℝ≥0, S₁)) (Q : S₂ → Measure C(ℝ≥0, S₂)) (p : S₁ × S₂) :
-    prodPathLaw P Q p = ((P p.1).prod (Q p.2)).map pathPairEquiv := rfl
+    prodPathLaw P Q p =
+      ((P p.1).prod (Q p.2)).map (ContinuousMap.prodHomeomorph' ℝ≥0 S₁ S₂).symm := rfl
 
-private lemma pathStop_pathPairEquiv {S₁ S₂ : Type*} [TopologicalSpace S₁] [TopologicalSpace S₂]
-    (s : ℝ≥0) (p : C(ℝ≥0, S₁) × C(ℝ≥0, S₂)) :
-    pathStop s (pathPairEquiv p) = pathPairEquiv (pathStop s p.1, pathStop s p.2) := by
+private lemma pathStop_prodHomeomorph_symm {S₁ S₂ : Type*} [TopologicalSpace S₁]
+    [TopologicalSpace S₂] (s : ℝ≥0) (p : C(ℝ≥0, S₁) × C(ℝ≥0, S₂)) :
+    pathStop s ((ContinuousMap.prodHomeomorph' ℝ≥0 S₁ S₂).symm p) =
+      (ContinuousMap.prodHomeomorph' ℝ≥0 S₁ S₂).symm (pathStop s p.1, pathStop s p.2) := by
   ext t <;> rfl
 
-private lemma pathShift_pathPairEquiv {S₁ S₂ : Type*} [TopologicalSpace S₁] [TopologicalSpace S₂]
-    (s : ℝ≥0) (p : C(ℝ≥0, S₁) × C(ℝ≥0, S₂)) :
-    pathShift s (pathPairEquiv p) = pathPairEquiv (pathShift s p.1, pathShift s p.2) := by
+private lemma pathShift_prodHomeomorph_symm {S₁ S₂ : Type*} [TopologicalSpace S₁]
+    [TopologicalSpace S₂] (s : ℝ≥0) (p : C(ℝ≥0, S₁) × C(ℝ≥0, S₂)) :
+    pathShift s ((ContinuousMap.prodHomeomorph' ℝ≥0 S₁ S₂).symm p) =
+      (ContinuousMap.prodHomeomorph' ℝ≥0 S₁ S₂).symm (pathShift s p.1, pathShift s p.2) := by
   ext t <;> rfl
 
 private lemma measurable_prodPathLaw {S₁ S₂ : Type*}
@@ -297,10 +273,11 @@ private lemma measurable_prodPathLaw {S₁ S₂ : Type*}
     {P : S₁ → Measure C(ℝ≥0, S₁)} {Q : S₂ → Measure C(ℝ≥0, S₂)}
     (hP : IsMarkovPathLawFamily P) (hQ : IsMarkovPathLawFamily Q) :
     Measurable (prodPathLaw P Q) := by
-  have hpm : Measurable (pathPairEquiv (S₁ := S₁) (S₂ := S₂)) := pathPairEquiv.continuous.measurable
+  let e := (ContinuousMap.prodHomeomorph' ℝ≥0 S₁ S₂).symm
+  have hpm : Measurable e := e.continuous.measurable
   refine Measure.measurable_of_measurable_coe _ fun A hA ↦ ?_
   have heq : (fun p : S₁ × S₂ ↦ prodPathLaw P Q p A) =
-      fun p ↦ ((P p.1).prod (Q p.2)) (pathPairEquiv ⁻¹' A) := by
+      fun p ↦ ((P p.1).prod (Q p.2)) (e ⁻¹' A) := by
     ext p; rw [prodPathLaw_def, Measure.map_apply hpm hA]
   rw [heq]
   have : ∀ p : S₁ × S₂, IsProbabilityMeasure ((P p.1).prod (Q p.2)) := fun p ↦ by
@@ -328,7 +305,8 @@ private lemma prodPathLaw_markov_integral {S₁ S₂ : Type*}
     (hG_bdd : ∀ ω, |G ω| ≤ M₁) (hH_bdd : ∀ ω, |H ω| ≤ M₂) :
     ∫ ω, G (pathStop s ω) * H (pathShift s ω) ∂prodPathLaw P Q p =
       ∫ ω, G (pathStop s ω) * (∫ ω', H ω' ∂prodPathLaw P Q (ω s)) ∂prodPathLaw P Q p := by
-  have hpm : Measurable (pathPairEquiv (S₁ := S₁) (S₂ := S₂)) := pathPairEquiv.continuous.measurable
+  let e := (ContinuousMap.prodHomeomorph' ℝ≥0 S₁ S₂).symm
+  have hpm : Measurable e := e.continuous.measurable
   have hprob (q : S₁ × S₂) : IsProbabilityMeasure (prodPathLaw P Q q) := by
     have := hP.isProbabilityMeasure q.1; have := hQ.isProbabilityMeasure q.2
     rw [prodPathLaw_def]
@@ -346,29 +324,29 @@ private lemma prodPathLaw_markov_integral {S₁ S₂ : Type*}
   rw [prodPathLaw_def, integral_map hpm.aemeasurable hL_meas.aestronglyMeasurable,
     integral_map hpm.aemeasurable hR_meas.aestronglyMeasurable]
   have hL_int : Integrable (fun q : C(ℝ≥0, S₁) × C(ℝ≥0, S₂) ↦
-      G (pathStop s (pathPairEquiv q)) * H (pathShift s (pathPairEquiv q)))
+      G (pathStop s (e q)) * H (pathShift s (e q)))
       ((P p.1).prod (Q p.2)) :=
     integrable_of_abs_le (hL_meas.comp hpm) fun _ ↦ abs_mul_le_mul (hG_bdd _) (hH_bdd _)
   have hR_int : Integrable (fun q : C(ℝ≥0, S₁) × C(ℝ≥0, S₂) ↦
-      G (pathStop s (pathPairEquiv q)) * ∫ ω', H ω' ∂prodPathLaw P Q (pathPairEquiv q s))
+      G (pathStop s (e q)) * ∫ ω', H ω' ∂prodPathLaw P Q (e q s))
       ((P p.1).prod (Q p.2)) :=
     integrable_of_abs_le (hR_meas.comp hpm) fun q ↦
-      have := hprob (pathPairEquiv q s)
+      have := hprob (e q s)
       abs_mul_le_mul (hG_bdd _) (abs_integral_le_of_abs_le hH_bdd)
   rw [integral_prod _ hL_int, integral_prod _ hR_int]
   have hstep1 (ω₁ : C(ℝ≥0, S₁)) :
-      ∫ ω₂, G (pathStop s (pathPairEquiv (ω₁, ω₂))) *
-          H (pathShift s (pathPairEquiv (ω₁, ω₂))) ∂Q p.2 =
-        ∫ ω₂, G (pathStop s (pathPairEquiv (ω₁, ω₂))) *
-          (∫ ω₂', H (pathPairEquiv (pathShift s ω₁, ω₂')) ∂Q (ω₂ s)) ∂Q p.2 := by
-    simpa only [pathStop_pathPairEquiv, pathShift_pathPairEquiv] using hQ.markov_integral s p.2
-      (G := fun w ↦ G (pathPairEquiv (pathStop s ω₁, w)))
-      (H := fun w ↦ H (pathPairEquiv (pathShift s ω₁, w)))
-      (hG.comp (hpm.comp (measurable_const.prodMk measurable_id)))
-      (hH.comp (hpm.comp (measurable_const.prodMk measurable_id)))
-      (fun _ ↦ hG_bdd _) (fun _ ↦ hH_bdd _)
+      ∫ ω₂, G (pathStop s (e (ω₁, ω₂))) * H (pathShift s (e (ω₁, ω₂))) ∂Q p.2 =
+        ∫ ω₂, G (pathStop s (e (ω₁, ω₂))) *
+          (∫ ω₂', H (e (pathShift s ω₁, ω₂')) ∂Q (ω₂ s)) ∂Q p.2 := by
+    simpa only [e, pathStop_prodHomeomorph_symm, pathShift_prodHomeomorph_symm] using
+      hQ.markov_integral s p.2
+        (G := fun w ↦ G (e (pathStop s ω₁, w)))
+        (H := fun w ↦ H (e (pathShift s ω₁, w)))
+        (hG.comp (hpm.comp (measurable_const.prodMk measurable_id)))
+        (hH.comp (hpm.comp (measurable_const.prodMk measurable_id)))
+        (fun _ ↦ hG_bdd _) (fun _ ↦ hH_bdd _)
   simp_rw [hstep1]
-  let K₂ (y : S₂) (w₁ : C(ℝ≥0, S₁)) : ℝ := ∫ ω₂', H (pathPairEquiv (w₁, ω₂')) ∂Q y
+  let K₂ (y : S₂) (w₁ : C(ℝ≥0, S₁)) : ℝ := ∫ ω₂', H (e (w₁, ω₂')) ∂Q y
   let κ₂ : Kernel (S₂ × C(ℝ≥0, S₁)) C(ℝ≥0, S₂) := ⟨fun r ↦ Q r.1, hQ.measurable.comp measurable_fst⟩
   have : IsMarkovKernel κ₂ := ⟨fun r ↦ hQ.isProbabilityMeasure r.1⟩
   have hK₂_meas : Measurable (Function.uncurry K₂) :=
@@ -377,7 +355,7 @@ private lemma prodPathLaw_markov_integral {S₁ S₂ : Type*}
   have hK₂_bdd (y : S₂) (w₁ : C(ℝ≥0, S₁)) : |K₂ y w₁| ≤ M₂ :=
     have := hQ.isProbabilityMeasure y; abs_integral_le_of_abs_le fun _ ↦ hH_bdd _
   have hmid_int : Integrable (fun q : C(ℝ≥0, S₁) × C(ℝ≥0, S₂) ↦
-      G (pathStop s (pathPairEquiv q)) * K₂ (q.2 s) (pathShift s q.1))
+      G (pathStop s (e q)) * K₂ (q.2 s) (pathShift s q.1))
       ((P p.1).prod (Q p.2)) :=
     integrable_of_abs_le
       ((hG.comp ((measurable_pathStop s).comp hpm)).mul
@@ -386,22 +364,20 @@ private lemma prodPathLaw_markov_integral {S₁ S₂ : Type*}
       fun _ ↦ abs_mul_le_mul (hG_bdd _) (hK₂_bdd _ _)
   rw [← integral_prod _ hmid_int, integral_prod_symm _ hmid_int]
   have hstep2 (ω₂ : C(ℝ≥0, S₂)) :
-      ∫ ω₁, G (pathStop s (pathPairEquiv (ω₁, ω₂))) * K₂ (ω₂ s) (pathShift s ω₁) ∂P p.1 =
-        ∫ ω₁, G (pathStop s (pathPairEquiv (ω₁, ω₂))) *
-          (∫ ω₁', K₂ (ω₂ s) ω₁' ∂P (ω₁ s)) ∂P p.1 := by
-    simpa only [pathStop_pathPairEquiv] using hP.markov_integral s p.1
-      (G := fun w ↦ G (pathPairEquiv (w, pathStop s ω₂))) (H := fun w ↦ K₂ (ω₂ s) w)
+      ∫ ω₁, G (pathStop s (e (ω₁, ω₂))) * K₂ (ω₂ s) (pathShift s ω₁) ∂P p.1 =
+        ∫ ω₁, G (pathStop s (e (ω₁, ω₂))) * (∫ ω₁', K₂ (ω₂ s) ω₁' ∂P (ω₁ s)) ∂P p.1 := by
+    simpa only [e, pathStop_prodHomeomorph_symm] using hP.markov_integral s p.1
+      (G := fun w ↦ G (e (w, pathStop s ω₂))) (H := fun w ↦ K₂ (ω₂ s) w)
       (hG.comp (hpm.comp (measurable_id.prodMk measurable_const)))
       (hK₂_meas.comp (measurable_const.prodMk measurable_id))
       (fun _ ↦ hG_bdd _) (fun w ↦ hK₂_bdd _ w)
   simp_rw [hstep2]
   have hcomb (ω₁ : C(ℝ≥0, S₁)) (ω₂ : C(ℝ≥0, S₂)) :
-      ∫ ω₁', K₂ (ω₂ s) ω₁' ∂P (ω₁ s) =
-        ∫ ω', H ω' ∂prodPathLaw P Q (pathPairEquiv (ω₁, ω₂) s) := by
+      ∫ ω₁', K₂ (ω₂ s) ω₁' ∂P (ω₁ s) = ∫ ω', H ω' ∂prodPathLaw P Q (e (ω₁, ω₂) s) := by
     have := hP.isProbabilityMeasure (ω₁ s); have := hQ.isProbabilityMeasure (ω₂ s)
-    rw [prodPathLaw_def, pathPairEquiv_apply,
-      integral_map hpm.aemeasurable hH.aestronglyMeasurable]
-    exact (integral_prod (fun q : C(ℝ≥0, S₁) × C(ℝ≥0, S₂) ↦ H (pathPairEquiv q))
+    have hev : e (ω₁, ω₂) s = (ω₁ s, ω₂ s) := rfl
+    rw [prodPathLaw_def, hev, integral_map hpm.aemeasurable hH.aestronglyMeasurable]
+    exact (integral_prod (fun q : C(ℝ≥0, S₁) × C(ℝ≥0, S₂) ↦ H (e q))
       (integrable_of_abs_le (hH.comp hpm) fun _ ↦ hH_bdd _)).symm
   simp_rw [hcomb]
   rw [← integral_prod_symm _ hR_int, integral_prod _ hR_int]
@@ -416,35 +392,36 @@ theorem IsFellerPathLawFamily.prod {S₁ S₂ : Type*}
     {P : S₁ → Measure C(ℝ≥0, S₁)} {Q : S₂ → Measure C(ℝ≥0, S₂)}
     (hP : IsFellerPathLawFamily P) (hQ : IsFellerPathLawFamily Q) :
     IsFellerPathLawFamily (prodPathLaw P Q) := by
-  have hpm : Measurable (pathPairEquiv (S₁ := S₁) (S₂ := S₂)) := pathPairEquiv.continuous.measurable
+  let e := (ContinuousMap.prodHomeomorph' ℝ≥0 S₁ S₂).symm
+  have hpm : Measurable e := e.continuous.measurable
   have hprob (p : S₁ × S₂) : IsProbabilityMeasure (prodPathLaw P Q p) := by
     have := hP.isProbabilityMeasure p.1; have := hQ.isProbabilityMeasure p.2
     rw [prodPathLaw_def]
     exact ⟨by rw [Measure.map_apply hpm .univ, preimage_univ, measure_univ]⟩
   have hcont_prob : Continuous (fun p : S₁ × S₂ ↦
       @Measure.toProbabilityMeasure _ _ (prodPathLaw P Q p) (hprob p)) :=
-    ((ProbabilityMeasure.continuous_map pathPairEquiv.continuous).comp
+    ((ProbabilityMeasure.continuous_map e.continuous).comp
       (ProbabilityMeasure.continuous_prod.comp
         ((hP.continuous_toProbabilityMeasure.comp continuous_fst).prodMk
           (hQ.continuous_toProbabilityMeasure.comp continuous_snd)))).congr fun _ ↦
       ProbabilityMeasure.toMeasure_injective rfl
   refine ⟨IsMarkovPathLawFamily.mk hprob (fun p ↦ ?_)
     (measurable_prodPathLaw hP.1 hQ.1) (prodPathLaw_markov_integral hP.1 hQ.1),
-    fun f ↦ (ProbabilityMeasure.continuous_integral_boundedContinuousFunction f).comp hcont_prob⟩
+    fun f ↦ (ProbabilityMeasure.continuous_integral f).comp hcont_prob⟩
   have := hP.isProbabilityMeasure p.1; have := hQ.isProbabilityMeasure p.2
   rw [prodPathLaw_def]
   let μ := (P p.1).prod (Q p.2)
-  have hmem : ∀ᵐ q ∂μ, pathPairEquiv q 0 = p := by
+  have hmem : ∀ᵐ q ∂μ, e q 0 = p := by
     filter_upwards [(Measure.quasiMeasurePreserving_fst.ae (hP.ae_eval_zero_eq p.1)).and
       (Measure.quasiMeasurePreserving_snd.ae (hQ.ae_eval_zero_eq p.2))] with q ⟨hq1, hq2⟩
     exact Prod.ext hq1 hq2
-  let N := toMeasurable μ {q | ¬ pathPairEquiv q 0 = p}
+  let N := toMeasurable μ {q | ¬ e q 0 = p}
   rw [ae_iff]
-  refine measure_mono_null (t := pathPairEquiv.symm ⁻¹' N)
+  refine measure_mono_null (t := e.symm ⁻¹' N)
     (fun ω hω ↦ subset_toMeasurable μ _ (by simpa using hω)) ?_
   rw [Measure.map_apply hpm
-    ((measurableSet_toMeasurable μ _).preimage pathPairEquiv.symm.continuous.measurable)]
-  have hpre : pathPairEquiv ⁻¹' (pathPairEquiv.symm ⁻¹' N) = N := by ext q; simp
+    ((measurableSet_toMeasurable μ _).preimage e.symm.continuous.measurable)]
+  have hpre : e ⁻¹' (e.symm ⁻¹' N) = N := by ext q; simp
   rw [hpre, measure_toMeasurable, ae_iff.mp hmem]
 
 end FellerPathLawFamilies
@@ -455,86 +432,61 @@ section FirstHittingTime
 
 variable {S : Type*} [TopologicalSpace S]
 
-/-- First hitting time of a subset `F ⊆ S` by a continuous trajectory `ω : C(ℝ≥0, S)`, taking values
-in `ℝ≥0∞` (equal to `⊤` when `ω` never visits `F`). -/
-noncomputable def firstHittingTime (F : Set S) (ω : C(ℝ≥0, S)) : ℝ≥0∞ :=
-  sInf {t : ℝ≥0∞ | ∃ s : ℝ≥0, (s : ℝ≥0∞) = t ∧ ω s ∈ F}
+private lemma hittingAfter_le_iff_continuousMap {F : Set S} (hF : IsClosed F) (ω : C(ℝ≥0, S))
+    (t : ℝ≥0) :
+    Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0) ≤ (t : WithTop ℝ≥0) ↔ ∃ s ≤ t, ω s ∈ F := by
+  have h := IsClosed.hittingAfter_le_iff_of_isRightContinuous (X := fun s (_ : Unit) ↦ ω s)
+    (a := (0 : ℝ≥0)) (t := t) (ω := ()) hF ω.continuous.isRightContinuous
+  simpa using h
 
-/-- Definitional equality for `ProbabilityTheory.firstHittingTime`. -/
-theorem firstHittingTime_def (F : Set S) (ω : C(ℝ≥0, S)) :
-    firstHittingTime F ω = sInf {t : ℝ≥0∞ | ∃ s : ℝ≥0, (s : ℝ≥0∞) = t ∧ ω s ∈ F} := rfl
-
-/-- If `ω s ∈ F`, then `firstHittingTime F ω ≤ (s : ℝ≥0∞)`. -/
-theorem firstHittingTime_le_of_mem {F : Set S} {ω : C(ℝ≥0, S)} {s : ℝ≥0} (hs : ω s ∈ F) :
-    firstHittingTime F ω ≤ (s : ℝ≥0∞) := sInf_le ⟨s, rfl, hs⟩
-
-/-- Strictly before `firstHittingTime F ω`, the path `ω` does not lie in `F`. -/
-theorem not_mem_of_lt_firstHittingTime {F : Set S} {ω : C(ℝ≥0, S)} {s : ℝ≥0}
-    (hs : (s : ℝ≥0∞) < firstHittingTime F ω) : ω s ∉ F :=
-  fun hmem ↦ not_le_of_gt hs (firstHittingTime_le_of_mem hmem)
-
-/-- For a closed set `F ⊆ S`, `firstHittingTime F ω ≤ (t : ℝ≥0∞)` if and only if `ω` hits `F` at
-some time `s ≤ t`. -/
-theorem firstHittingTime_le_iff {F : Set S} (hF : IsClosed F) (ω : C(ℝ≥0, S)) (t : ℝ≥0) :
-    firstHittingTime F ω ≤ (t : ℝ≥0∞) ↔ ∃ s ≤ t, ω s ∈ F := by
-  constructor
-  · intro hle; by_contra hno; push Not at hno
-    obtain ⟨ε, hε_pos, hball⟩ :=
-      Metric.mem_nhds_iff.mp ((hF.isOpen_compl.preimage ω.continuous).mem_nhds (hno t le_rfl))
-    let δ : ℝ≥0 := ⟨ε / 2, by positivity⟩
-    have hlt_le : ((t + δ : ℝ≥0) : ℝ≥0∞) ≤ firstHittingTime F ω := by
-      refine le_sInf ?_; rintro _ ⟨s, rfl, hsF⟩; rw [ENNReal.coe_le_coe]
-      by_contra hlt; push Not at hlt
-      rcases le_or_gt s t with hst | hts
-      · exact hno s hst hsF
-      · refine hball (Metric.mem_ball.mpr ?_) hsF
-        rw [NNReal.dist_eq, abs_of_nonneg (sub_nonneg.mpr (NNReal.coe_le_coe.mpr hts.le))]
-        have hst' : (s : ℝ) < (t : ℝ) + ε / 2 := by exact_mod_cast hlt
-        linarith
-    have hcontra : t + δ ≤ t := ENNReal.coe_le_coe.mp (hlt_le.trans hle)
-    exact not_lt_of_ge hcontra (lt_add_of_pos_right t (show (0 : ℝ≥0) < δ from by
-      change (0 : ℝ) < ε / 2; linarith))
-  · rintro ⟨s, hst, hsF⟩
-    exact (firstHittingTime_le_of_mem hsF).trans (ENNReal.coe_le_coe.mpr hst)
-
-/-- For a closed set `F ⊆ S`, whenever `firstHittingTime F ω ≠ ⊤`, the path `ω` lies in `F` at
-the hitting time `(firstHittingTime F ω).toNNReal`. -/
-theorem eval_firstHittingTime_mem {F : Set S} (hF : IsClosed F) {ω : C(ℝ≥0, S)}
-    (hfin : firstHittingTime F ω ≠ ⊤) : ω (firstHittingTime F ω).toNNReal ∈ F := by
-  let t₀ : ℝ≥0 := (firstHittingTime F ω).toNNReal
-  have ht₀ : (t₀ : ℝ≥0∞) = firstHittingTime F ω := ENNReal.coe_toNNReal hfin
-  obtain ⟨s, hst, hsF⟩ := (firstHittingTime_le_iff hF ω t₀).mp ht₀.ge
-  have hs_ge : t₀ ≤ s := by
-    rw [← ENNReal.coe_le_coe, ht₀]; exact firstHittingTime_le_of_mem hsF
-  rwa [le_antisymm hst hs_ge] at hsF
+private lemma eval_hittingAfter_mem_continuousMap {F : Set S} (hF : IsClosed F) {ω : C(ℝ≥0, S)}
+    (hfin : Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0) ≠ ⊤) :
+    ω (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0))) ∈ F := by
+  have h := IsClosed.hittingAfter_mem_set_of_isRightContinuous_of_ne_top
+    (X := fun s (_ : Unit) ↦ ω s) (a := (0 : ℝ≥0)) (ω := ()) hF ω.continuous.isRightContinuous hfin
+  have huntop : (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0)).untopA =
+      ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0)) := by
+    generalize Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0) = x at hfin ⊢
+    cases x with
+    | top => exact absurd rfl hfin
+    | coe a => rfl
+  rwa [huntop] at h
 
 /-- For a closed set `F ⊆ S` and `t : ℝ≥0`, the sublevel set
-`{ω : C(ℝ≥0, S) | firstHittingTime F ω ≤ (t : ℝ≥0∞)}` is closed in the compact-open topology. -/
-theorem isClosed_firstHittingTime_le {F : Set S} (hF : IsClosed F) (t : ℝ≥0) :
-    IsClosed {ω : C(ℝ≥0, S) | firstHittingTime F ω ≤ (t : ℝ≥0∞)} := by
+`{ω : C(ℝ≥0, S) | Function.hittingAfter (ω : ℝ≥0 → S) F 0 ≤ (t : WithTop ℝ≥0)}` is closed in the
+compact-open topology. -/
+theorem isClosed_hittingAfter_le {F : Set S} (hF : IsClosed F) (t : ℝ≥0) :
+    IsClosed {ω : C(ℝ≥0, S) | Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0) ≤
+      (t : WithTop ℝ≥0)} := by
   rw [← isOpen_compl_iff]
   refine isOpen_iff_forall_mem_open.mpr fun ω hω ↦ ?_
   refine ⟨{γ : C(ℝ≥0, S) | MapsTo γ (Icc (0 : ℝ≥0) t) Fᶜ}, fun γ hγ hle ↦ ?_,
     ContinuousMap.isOpen_setOfPred_mapsTo isCompact_Icc hF.isOpen_compl,
-    fun s ⟨_, hst⟩ hsF ↦ hω ((firstHittingTime_le_iff hF ω t).mpr ⟨s, hst, hsF⟩)⟩
-  obtain ⟨s, hst, hsF⟩ := (firstHittingTime_le_iff hF γ t).mp hle
+    fun s ⟨_, hst⟩ hsF ↦ hω ((hittingAfter_le_iff_continuousMap hF ω t).mpr ⟨s, hst, hsF⟩)⟩
+  obtain ⟨s, hst, hsF⟩ := (hittingAfter_le_iff_continuousMap hF γ t).mp hle
   exact hγ ⟨zero_le, hst⟩ hsF
 
-/-- For a closed set `F ⊆ S`, `firstHittingTime F : C(ℝ≥0, S) → ℝ≥0∞` is Borel measurable. -/
-theorem measurable_firstHittingTime {F : Set S} (hF : IsClosed F) :
-    Measurable (firstHittingTime F) := by
+/-- For a closed set `F ⊆ S`, `ω ↦ Function.hittingAfter (ω : ℝ≥0 → S) F 0` is Borel measurable
+on `C(ℝ≥0, S)` for any topological space `S` (requiring no pseudometrizability or Borel structure
+on `S`). -/
+theorem measurable_hittingAfter_continuousMap {F : Set S} (hF : IsClosed F) :
+    Measurable (fun ω : C(ℝ≥0, S) ↦ Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0)) := by
   refine measurable_of_Iic fun r ↦ ?_
   cases r with
   | top =>
-    have : firstHittingTime F ⁻¹' Iic (⊤ : ℝ≥0∞) = univ := by ext ω; simp
+    have : (fun ω : C(ℝ≥0, S) ↦ Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0)) ⁻¹'
+        Iic (⊤ : WithTop ℝ≥0) = univ := by ext ω; simp
     rw [this]; exact MeasurableSet.univ
-  | coe t => exact (isClosed_firstHittingTime_le hF t).measurableSet
+  | coe t => exact (isClosed_hittingAfter_le hF t).measurableSet
 
-/-- For a closed set `F ⊆ S` and `t : ℝ≥0`, the event `firstHittingTime F ω ≤ t` depends only on
-the stopped path `pathStop t ω`. -/
-theorem firstHittingTime_le_iff_pathStop {F : Set S} (hF : IsClosed F) (ω : C(ℝ≥0, S)) (t : ℝ≥0) :
-    firstHittingTime F ω ≤ (t : ℝ≥0∞) ↔ firstHittingTime F (pathStop t ω) ≤ (t : ℝ≥0∞) := by
-  rw [firstHittingTime_le_iff hF ω t, firstHittingTime_le_iff hF (pathStop t ω) t]
+/-- For a closed set `F ⊆ S` and `t : ℝ≥0`, the event
+`Function.hittingAfter (ω : ℝ≥0 → S) F 0 ≤ (t : WithTop ℝ≥0)` depends only on the stopped path
+`pathStop t ω`. -/
+theorem hittingAfter_le_iff_pathStop {F : Set S} (hF : IsClosed F) (ω : C(ℝ≥0, S)) (t : ℝ≥0) :
+    Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0) ≤ (t : WithTop ℝ≥0) ↔
+      Function.hittingAfter (pathStop t ω : ℝ≥0 → S) F (0 : ℝ≥0) ≤ (t : WithTop ℝ≥0) := by
+  rw [hittingAfter_le_iff_continuousMap hF ω t,
+    hittingAfter_le_iff_continuousMap hF (pathStop t ω) t]
   exact ⟨fun ⟨s, hst, hsF⟩ ↦ ⟨s, hst, by simpa [min_eq_left hst] using hsF⟩,
     fun ⟨s, hst, hsF⟩ ↦ ⟨s, hst, by simpa [min_eq_left hst] using hsF⟩⟩
 
@@ -592,51 +544,62 @@ private lemma measurable_dyadicCeil (n : ℕ) : Measurable (dyadicCeil n) :=
     (Nat.cast_le.mpr (Nat.ceil_mono (mul_le_mul_of_nonneg_right hab (by positivity))))
     (by positivity)).measurable
 
-private lemma dyadicCeil_firstHittingTime_event {S : Type*} [TopologicalSpace S]
+private lemma dyadicCeil_hittingAfter_event {S : Type*} [TopologicalSpace S]
     {F : Set S} (hF : IsClosed F) (n k : ℕ) :
     ∃ B : Set C(ℝ≥0, S), MeasurableSet B ∧
-      {ω : C(ℝ≥0, S) | firstHittingTime F ω ≠ ⊤ ∧
-        dyadicCeil n (firstHittingTime F ω).toNNReal = dyadicGrid n k} =
+      {ω : C(ℝ≥0, S) | Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0) ≠ ⊤ ∧
+        dyadicCeil n (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0))) =
+          dyadicGrid n k} =
         pathStop (dyadicGrid n k) ⁻¹' B := by
   let s := dyadicGrid n k
   cases k with
   | zero =>
-    refine ⟨{w | firstHittingTime F w ≤ (s : ℝ≥0∞)},
-      (isClosed_firstHittingTime_le hF s).measurableSet, ?_⟩
+    refine ⟨{w | Function.hittingAfter (w : ℝ≥0 → S) F (0 : ℝ≥0) ≤ (s : WithTop ℝ≥0)},
+      (isClosed_hittingAfter_le hF s).measurableSet, ?_⟩
     ext ω
-    change (firstHittingTime F ω ≠ ⊤ ∧ dyadicCeil n (firstHittingTime F ω).toNNReal = s) ↔
-      firstHittingTime F (pathStop s ω) ≤ (s : ℝ≥0∞)
-    rw [← firstHittingTime_le_iff_pathStop hF ω s, dyadicCeil_eq_dyadicGrid_iff]
+    change (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0) ≠ ⊤ ∧
+        dyadicCeil n (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0))) = s) ↔
+      Function.hittingAfter (pathStop s ω : ℝ≥0 → S) F (0 : ℝ≥0) ≤ (s : WithTop ℝ≥0)
+    rw [← hittingAfter_le_iff_pathStop hF ω s, dyadicCeil_eq_dyadicGrid_iff]
     have hs0 : s = 0 := by simp [s, dyadicGrid]
     simp only [↓reduceIte, hs0]
-    refine ⟨fun ⟨hfin, hle⟩ ↦ by rw [← ENNReal.coe_toNNReal hfin]; exact ENNReal.coe_le_coe.mpr hle,
-      fun hle ↦ ?_⟩
-    have hfin := ne_top_of_le_ne_top ENNReal.coe_ne_top hle
-    exact ⟨hfin, by rwa [← ENNReal.coe_le_coe, ENNReal.coe_toNNReal hfin]⟩
+    cases Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0) with
+    | top =>
+      exact ⟨fun h ↦ absurd rfl h.1, fun h ↦ absurd (le_antisymm le_top h) WithTop.coe_ne_top⟩
+    | coe r =>
+      change ((r : WithTop ℝ≥0) ≠ ⊤ ∧ r ≤ 0) ↔ (r : WithTop ℝ≥0) ≤ ((0 : ℝ≥0) : WithTop ℝ≥0)
+      exact ⟨fun ⟨_, hle⟩ ↦ WithTop.coe_le_coe.mpr hle,
+        fun hle ↦ ⟨WithTop.coe_ne_top, WithTop.coe_le_coe.mp hle⟩⟩
   | succ m =>
     let sPrev := dyadicGrid n m
     have hlt : sPrev < s := dyadicGrid_strictMono n (Nat.lt_succ_self m)
-    refine ⟨{w | firstHittingTime F w ≤ (s : ℝ≥0∞) ∧ ¬ firstHittingTime F w ≤ (sPrev : ℝ≥0∞)},
-      (isClosed_firstHittingTime_le hF s).measurableSet.inter
-        (isClosed_firstHittingTime_le hF sPrev).measurableSet.compl, ?_⟩
+    refine ⟨{w | Function.hittingAfter (w : ℝ≥0 → S) F (0 : ℝ≥0) ≤ (s : WithTop ℝ≥0) ∧
+        ¬ Function.hittingAfter (w : ℝ≥0 → S) F (0 : ℝ≥0) ≤ (sPrev : WithTop ℝ≥0)},
+      (isClosed_hittingAfter_le hF s).measurableSet.inter
+        (isClosed_hittingAfter_le hF sPrev).measurableSet.compl, ?_⟩
     ext ω
-    change (firstHittingTime F ω ≠ ⊤ ∧ dyadicCeil n (firstHittingTime F ω).toNNReal = s) ↔
-      firstHittingTime F (pathStop s ω) ≤ (s : ℝ≥0∞) ∧
-        ¬ firstHittingTime F (pathStop s ω) ≤ (sPrev : ℝ≥0∞)
-    have hstopPrev : firstHittingTime F (pathStop s ω) ≤ (sPrev : ℝ≥0∞) ↔
-        firstHittingTime F ω ≤ (sPrev : ℝ≥0∞) := by
-      rw [firstHittingTime_le_iff_pathStop hF (pathStop s ω) sPrev, pathStop_pathStop,
-        min_eq_left hlt.le, ← firstHittingTime_le_iff_pathStop hF ω sPrev]
-    rw [← firstHittingTime_le_iff_pathStop hF ω s, hstopPrev, dyadicCeil_eq_dyadicGrid_iff]
+    change (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0) ≠ ⊤ ∧
+        dyadicCeil n (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0))) = s) ↔
+      Function.hittingAfter (pathStop s ω : ℝ≥0 → S) F (0 : ℝ≥0) ≤ (s : WithTop ℝ≥0) ∧
+        ¬ Function.hittingAfter (pathStop s ω : ℝ≥0 → S) F (0 : ℝ≥0) ≤ (sPrev : WithTop ℝ≥0)
+    have hstopPrev :
+        Function.hittingAfter (pathStop s ω : ℝ≥0 → S) F (0 : ℝ≥0) ≤ (sPrev : WithTop ℝ≥0) ↔
+        Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0) ≤ (sPrev : WithTop ℝ≥0) := by
+      rw [hittingAfter_le_iff_pathStop hF (pathStop s ω) sPrev, pathStop_pathStop,
+        min_eq_left hlt.le, ← hittingAfter_le_iff_pathStop hF ω sPrev]
+    rw [← hittingAfter_le_iff_pathStop hF ω s, hstopPrev, dyadicCeil_eq_dyadicGrid_iff]
     simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, Nat.add_sub_cancel]
-    refine ⟨fun ⟨hfin, hgt, hle⟩ ↦
-      ⟨by rw [← ENNReal.coe_toNNReal hfin]; exact ENNReal.coe_le_coe.mpr hle,
-        fun hleP ↦ not_le_of_gt hgt (by rwa [← ENNReal.coe_le_coe, ENNReal.coe_toNNReal hfin])⟩,
-      fun ⟨hle, hnot⟩ ↦ ?_⟩
-    have hfin := ne_top_of_le_ne_top ENNReal.coe_ne_top hle
-    exact ⟨hfin, lt_of_not_ge fun hle' ↦ hnot (by
-      rw [← ENNReal.coe_toNNReal hfin]; exact ENNReal.coe_le_coe.mpr hle'),
-      by rwa [← ENNReal.coe_le_coe, ENNReal.coe_toNNReal hfin]⟩
+    cases Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0) with
+    | top =>
+      exact ⟨fun h ↦ absurd rfl h.1, fun h ↦ absurd (le_antisymm le_top h.1) WithTop.coe_ne_top⟩
+    | coe r =>
+      change ((r : WithTop ℝ≥0) ≠ ⊤ ∧ sPrev < r ∧ r ≤ s) ↔
+        (r : WithTop ℝ≥0) ≤ (s : WithTop ℝ≥0) ∧ ¬ (r : WithTop ℝ≥0) ≤ (sPrev : WithTop ℝ≥0)
+      exact ⟨fun ⟨_, hgt, hle⟩ ↦
+          ⟨WithTop.coe_le_coe.mpr hle, mt WithTop.coe_le_coe.mp (not_le_of_gt hgt)⟩,
+        fun ⟨hle, hnot⟩ ↦
+          ⟨WithTop.coe_ne_top, lt_of_not_ge (mt WithTop.coe_le_coe.mpr hnot),
+            WithTop.coe_le_coe.mp hle⟩⟩
 
 private def bumpLe (m : ℕ) (r s : ℝ≥0) : ℝ :=
   max 0 (min 1 (1 - ((m + 1 : ℝ)) * ((s : ℝ) - (r : ℝ))))
@@ -752,23 +715,27 @@ private lemma continuous_integral_param_triple {P : S → Measure C(ℝ≥0, S)}
     (hΦ_cont.comp (continuous_fst.fst.prodMk (continuous_fst.snd.prodMk continuous_snd)))
     (fun _ ↦ hΦ_bdd _)
 
-private lemma strongMarkov_firstHittingTime_integral_joint_continuous
+private lemma strongMarkov_hittingAfter_integral_joint_continuous
     {P : S → Measure C(ℝ≥0, S)} (hP : IsFellerPathLawFamily P) {F : Set S} (hF : IsClosed F)
     (x : S) {Φ : ℝ≥0 × C(ℝ≥0, S) × C(ℝ≥0, S) → ℝ} {M : ℝ}
     (hΦ_cont : Continuous Φ) (hΦ_bdd : ∀ p, |Φ p| ≤ M) :
-    ∫ ω in {ω : C(ℝ≥0, S) | firstHittingTime F ω ≠ ⊤},
-        Φ ((firstHittingTime F ω).toNNReal,
-          pathStop (firstHittingTime F ω).toNNReal ω,
-          pathShift (firstHittingTime F ω).toNNReal ω) ∂P x =
-      ∫ ω in {ω : C(ℝ≥0, S) | firstHittingTime F ω ≠ ⊤},
-        (∫ ω', Φ ((firstHittingTime F ω).toNNReal,
-          pathStop (firstHittingTime F ω).toNNReal ω, ω') ∂P (ω (firstHittingTime F ω).toNNReal))
+    ∫ ω in {ω : C(ℝ≥0, S) | Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0) ≠ ⊤},
+        Φ (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0)),
+          pathStop (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0))) ω,
+          pathShift (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0))) ω) ∂P x =
+      ∫ ω in {ω : C(ℝ≥0, S) | Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0) ≠ ⊤},
+        (∫ ω', Φ (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0)),
+          pathStop (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0))) ω, ω')
+          ∂P (ω (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0)))))
         ∂P x := by
   have := hP.isProbabilityMeasure x
-  let τ := firstHittingTime F; let E : Set C(ℝ≥0, S) := {ω | τ ω ≠ ⊤}
-  have hτ_meas : Measurable τ := measurable_firstHittingTime hF
-  have hE_meas : MeasurableSet E := ((measurableSet_singleton (⊤ : ℝ≥0∞)).preimage hτ_meas).compl
-  have hτN_meas : Measurable (fun ω ↦ (τ ω).toNNReal) := ENNReal.measurable_toNNReal.comp hτ_meas
+  let τ : C(ℝ≥0, S) → WithTop ℝ≥0 := fun ω ↦ Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0)
+  let τN (ω : C(ℝ≥0, S)) : ℝ≥0 := ENNReal.toNNReal (τ ω)
+  let E : Set C(ℝ≥0, S) := {ω | τ ω ≠ ⊤}
+  have hτ_meas : Measurable τ := measurable_hittingAfter_continuousMap hF
+  have hE_meas : MeasurableSet E :=
+    ((measurableSet_singleton (⊤ : WithTop ℝ≥0)).preimage hτ_meas).compl
+  have hτN_meas : Measurable τN := ENNReal.measurable_toNNReal.comp hτ_meas
   let ω₀ : C(ℝ≥0, S) := ContinuousMap.const ℝ≥0 x
   have hM : 0 ≤ M := (abs_nonneg _).trans (hΦ_bdd (0, ω₀, ω₀))
   let Ψ (q : (ℝ≥0 × C(ℝ≥0, S)) × S) : ℝ := ∫ ω', Φ (q.1.1, q.1.2, ω') ∂P q.2
@@ -778,7 +745,7 @@ private lemma strongMarkov_firstHittingTime_integral_joint_continuous
   let Lfun (t : C(ℝ≥0, S) → ℝ≥0) (ω : C(ℝ≥0, S)) : ℝ :=
     Φ (t ω, pathStop (t ω) ω, pathShift (t ω) ω)
   let Rfun (t : C(ℝ≥0, S) → ℝ≥0) (ω : C(ℝ≥0, S)) : ℝ := Ψ ((t ω, pathStop (t ω) ω), ω (t ω))
-  let τn (n : ℕ) (ω : C(ℝ≥0, S)) : ℝ≥0 := dyadicCeil n (τ ω).toNNReal
+  let τn (n : ℕ) (ω : C(ℝ≥0, S)) : ℝ≥0 := dyadicCeil n (τN ω)
   have hτn_meas (n : ℕ) : Measurable (τn n) := (measurable_dyadicCeil n).comp hτN_meas
   have hL_meas (t : C(ℝ≥0, S) → ℝ≥0) (ht : Measurable t) : Measurable (Lfun t) :=
     hΦ_cont.measurable.comp (ht.prodMk
@@ -797,14 +764,14 @@ private lemma strongMarkov_firstHittingTime_integral_joint_continuous
         hne ((dyadicGrid_strictMono n).injective (h₁.2.symm.trans h₂.2))
     have hE_eq : E = ⋃ k : ℕ, A k := by
       ext ω; simp only [E, A, mem_ofPred_eq, mem_iUnion]
-      exact ⟨fun hfin ↦ ⟨⌈(τ ω).toNNReal * (2 : ℝ≥0) ^ n⌉₊, hfin, rfl⟩, fun ⟨_, hfin, _⟩ ↦ hfin⟩
+      exact ⟨fun hfin ↦ ⟨⌈τN ω * (2 : ℝ≥0) ^ n⌉₊, hfin, rfl⟩, fun ⟨_, hfin, _⟩ ↦ hfin⟩
     rw [hE_eq,
       integral_iUnion hA_meas hA_disj
         (integrable_of_abs_le (hL_meas _ (hτn_meas n)) fun _ ↦ hΦ_bdd _).integrableOn,
       integral_iUnion hA_meas hA_disj
         (integrable_of_abs_le (hR_meas _ (hτn_meas n)) fun _ ↦ hΨ_bdd _).integrableOn]
     congr 1; ext k
-    obtain ⟨B, hB_meas, hB_eq⟩ := dyadicCeil_firstHittingTime_event hF n k
+    obtain ⟨B, hB_meas, hB_eq⟩ := dyadicCeil_hittingAfter_event hF n k
     let s := dyadicGrid n k
     let Φk (p : C(ℝ≥0, S) × C(ℝ≥0, S)) : ℝ :=
       (B ×ˢ (univ : Set C(ℝ≥0, S))).indicator (fun q ↦ Φ (s, q.1, q.2)) p
@@ -830,21 +797,21 @@ private lemma strongMarkov_firstHittingTime_integral_joint_continuous
     rw [hL_ind, hR_ind]
     exact markov_integral_joint hP.1 s x hΦk_meas hΦk_bdd
   have hL_lim : Tendsto (fun n ↦ ∫ ω in E, Lfun (τn n) ω ∂P x) atTop
-      (𝓝 (∫ ω in E, Lfun (fun ω ↦ (τ ω).toNNReal) ω ∂P x)) := by
+      (𝓝 (∫ ω in E, Lfun τN ω ∂P x)) := by
     refine tendsto_integral_of_dominated_convergence (fun _ ↦ M)
       (fun n ↦ (hL_meas _ (hτn_meas n)).aestronglyMeasurable) (integrable_const _)
       (fun _ ↦ .of_forall fun _ ↦ (Real.norm_eq_abs _).trans_le (hΦ_bdd _)) (.of_forall fun ω ↦ ?_)
-    have htn := tendsto_dyadicCeil (τ ω).toNNReal
+    have htn := tendsto_dyadicCeil (τN ω)
     exact (hΦ_cont.tendsto _).comp (htn.prodMk_nhds
       (((continuous_uncurry_pathStop.tendsto _).comp
         (htn.prodMk_nhds tendsto_const_nhds)).prodMk_nhds
         ((continuous_uncurry_pathShift.tendsto _).comp (htn.prodMk_nhds tendsto_const_nhds))))
   have hR_lim : Tendsto (fun n ↦ ∫ ω in E, Rfun (τn n) ω ∂P x) atTop
-      (𝓝 (∫ ω in E, Rfun (fun ω ↦ (τ ω).toNNReal) ω ∂P x)) := by
+      (𝓝 (∫ ω in E, Rfun τN ω ∂P x)) := by
     refine tendsto_integral_of_dominated_convergence (fun _ ↦ M)
       (fun n ↦ (hR_meas _ (hτn_meas n)).aestronglyMeasurable) (integrable_const _)
       (fun _ ↦ .of_forall fun _ ↦ (Real.norm_eq_abs _).trans_le (hΨ_bdd _)) (.of_forall fun ω ↦ ?_)
-    have htn := tendsto_dyadicCeil (τ ω).toNNReal
+    have htn := tendsto_dyadicCeil (τN ω)
     exact (hΨ_cont.tendsto _).comp ((htn.prodMk_nhds
       ((continuous_uncurry_pathStop.tendsto _).comp
         (htn.prodMk_nhds tendsto_const_nhds))).prodMk_nhds ((ω.continuous.tendsto _).comp htn))
@@ -853,48 +820,57 @@ private lemma strongMarkov_firstHittingTime_integral_joint_continuous
 /-- **Strong Markov theorem for Feller path-law families at first hitting times (bounded continuous
 functionals)**: for a Feller path-law family `P` on a second-countable pseudometrizable Borel space
 `S`, a closed set `F ⊆ S`, and bounded jointly continuous functionals `G, H : ℝ≥0 × C(ℝ≥0, S) → ℝ`,
-the integral over `{ω | firstHittingTime F ω ≠ ⊤}` factorizes at `τ = firstHittingTime F`. -/
-theorem IsFellerPathLawFamily.strongMarkov_firstHittingTime_integral_continuous
+the integral over `{ω | Function.hittingAfter (ω : ℝ≥0 → S) F 0 ≠ ⊤}` factorizes at
+`τ ω = Function.hittingAfter (ω : ℝ≥0 → S) F 0`. -/
+theorem IsFellerPathLawFamily.strongMarkov_hittingAfter_integral_continuous
     {P : S → Measure C(ℝ≥0, S)} (hP : IsFellerPathLawFamily P) {F : Set S} (hF : IsClosed F)
     (x : S) {G H : ℝ≥0 × C(ℝ≥0, S) → ℝ} {M₁ M₂ : ℝ}
     (hG_cont : Continuous G) (hH_cont : Continuous H)
     (hG_bdd : ∀ p, |G p| ≤ M₁) (hH_bdd : ∀ p, |H p| ≤ M₂) :
-    ∫ ω in {ω : C(ℝ≥0, S) | firstHittingTime F ω ≠ ⊤},
-        G ((firstHittingTime F ω).toNNReal, pathStop (firstHittingTime F ω).toNNReal ω) *
-          H ((firstHittingTime F ω).toNNReal, pathShift (firstHittingTime F ω).toNNReal ω) ∂P x =
-      ∫ ω in {ω : C(ℝ≥0, S) | firstHittingTime F ω ≠ ⊤},
-        G ((firstHittingTime F ω).toNNReal, pathStop (firstHittingTime F ω).toNNReal ω) *
-          (∫ ω', H ((firstHittingTime F ω).toNNReal, ω') ∂P (ω (firstHittingTime F ω).toNNReal))
+    ∫ ω in {ω : C(ℝ≥0, S) | Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0) ≠ ⊤},
+        G (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0)),
+            pathStop (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0))) ω) *
+          H (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0)),
+            pathShift (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0))) ω)
+        ∂P x =
+      ∫ ω in {ω : C(ℝ≥0, S) | Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0) ≠ ⊤},
+        G (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0)),
+            pathStop (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0))) ω) *
+          (∫ ω', H (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0)), ω')
+            ∂P (ω (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0)))))
         ∂P x := by
   let Φ : ℝ≥0 × C(ℝ≥0, S) × C(ℝ≥0, S) → ℝ := fun p ↦ G (p.1, p.2.1) * H (p.1, p.2.2)
   have hΦ_cont : Continuous Φ :=
     (hG_cont.comp (continuous_fst.prodMk continuous_snd.fst)).mul
       (hH_cont.comp (continuous_fst.prodMk continuous_snd.snd))
   simpa only [Φ, integral_const_mul] using
-    strongMarkov_firstHittingTime_integral_joint_continuous hP hF x hΦ_cont
+    strongMarkov_hittingAfter_integral_joint_continuous hP hF x hΦ_cont
       (fun _ ↦ abs_mul_le_mul (hG_bdd _) (hH_bdd _))
 
 /-- **Clamped strong Markov theorem for Feller path-law families at first hitting times (bounded
 continuous functionals)**: for a Feller path-law family `P` on a second-countable pseudometrizable
 Borel space `S`, a closed set `F ⊆ S`, horizon `t : ℝ≥0`, and bounded jointly continuous
 `G, H : ℝ≥0 × C(ℝ≥0, S) → ℝ`, the integral over `C(ℝ≥0, S)` factorizes at the clamped hitting time
-`σ = clampedStopTime t (firstHittingTime F)`. -/
-theorem IsFellerPathLawFamily.hasStrongMarkovAt_clamped_firstHittingTime_continuous
+`σ = clampedStopTime t (fun ω ↦ Function.hittingAfter (ω : ℝ≥0 → S) F 0)`. -/
+theorem IsFellerPathLawFamily.hasStrongMarkovAt_clamped_hittingAfter_continuous
     {P : S → Measure C(ℝ≥0, S)} (hP : IsFellerPathLawFamily P) {F : Set S} (hF : IsClosed F)
     (t : ℝ≥0) (x : S) {G H : ℝ≥0 × C(ℝ≥0, S) → ℝ} {M₁ M₂ : ℝ}
     (hG_cont : Continuous G) (hH_cont : Continuous H)
     (hG_bdd : ∀ p, |G p| ≤ M₁) (hH_bdd : ∀ p, |H p| ≤ M₂) :
-    let σ := clampedStopTime t (firstHittingTime F)
+    let σ := clampedStopTime t (fun ω : C(ℝ≥0, S) ↦ Function.hittingAfter (ω : ℝ≥0 → S) F 0)
     ∫ ω, G (σ ω, pathStop (σ ω) ω) * H (σ ω, pathShift (σ ω) ω) ∂P x =
       ∫ ω, G (σ ω, pathStop (σ ω) ω) * (∫ ω', H (σ ω, ω') ∂P (ω (σ ω))) ∂P x := by
   intro σ; have := hP.isProbabilityMeasure x
-  let τ := firstHittingTime F; let E : Set C(ℝ≥0, S) := {ω | τ ω ≤ (t : ℝ≥0∞)}
-  let Efin : Set C(ℝ≥0, S) := {ω | τ ω ≠ ⊤}; let ω₀ : C(ℝ≥0, S) := ContinuousMap.const ℝ≥0 x
-  have hτ_meas : Measurable τ := measurable_firstHittingTime hF
-  have hτN_meas : Measurable (fun ω ↦ (τ ω).toNNReal) := ENNReal.measurable_toNNReal.comp hτ_meas
-  have hE_meas : MeasurableSet E := (isClosed_firstHittingTime_le hF t).measurableSet
+  let τ : C(ℝ≥0, S) → WithTop ℝ≥0 := fun ω ↦ Function.hittingAfter (ω : ℝ≥0 → S) F (0 : ℝ≥0)
+  let τN (ω : C(ℝ≥0, S)) : ℝ≥0 := ENNReal.toNNReal (τ ω)
+  let E : Set C(ℝ≥0, S) := {ω | τ ω ≤ (t : WithTop ℝ≥0)}
+  let Efin : Set C(ℝ≥0, S) := {ω | τ ω ≠ ⊤}
+  let ω₀ : C(ℝ≥0, S) := ContinuousMap.const ℝ≥0 x
+  have hτ_meas : Measurable τ := measurable_hittingAfter_continuousMap hF
+  have hτN_meas : Measurable τN := ENNReal.measurable_toNNReal.comp hτ_meas
+  have hE_meas : MeasurableSet E := (isClosed_hittingAfter_le hF t).measurableSet
   have hEfin_meas : MeasurableSet Efin :=
-    ((measurableSet_singleton (⊤ : ℝ≥0∞)).preimage hτ_meas).compl
+    ((measurableSet_singleton (⊤ : WithTop ℝ≥0)).preimage hτ_meas).compl
   have hσ_meas : Measurable σ := measurable_clampedStopTime hτ_meas t
   have hM₁ : 0 ≤ M₁ := (abs_nonneg _).trans (hG_bdd (0, ω₀))
   let Φ (s : ℝ≥0) (y : S) : ℝ := ∫ ω', H (s, ω') ∂P y
@@ -932,10 +908,12 @@ theorem IsFellerPathLawFamily.hasStrongMarkovAt_clamped_firstHittingTime_continu
       by_cases hw : w ∈ Eᶜ <;> simp [Gc, hw, hM₁, hG_bdd (t, w)]
     rw [← integral_indicator hE_meas.compl, ← integral_indicator hE_meas.compl]
     have hσ_compl {ω : C(ℝ≥0, S)} (hω : ω ∈ Eᶜ) : σ ω = t := by
-      change (min (t : ℝ≥0∞) (τ ω)).toNNReal = t
-      rw [min_eq_left (lt_of_not_ge hω).le, ENNReal.toNNReal_coe]
-    have hmem_stop (ω : C(ℝ≥0, S)) : pathStop t ω ∈ Eᶜ ↔ ω ∈ Eᶜ := by
-      simp [E, τ, ← firstHittingTime_le_iff_pathStop hF ω t]
+      let x : ℝ≥0∞ := τ ω
+      have hω' : ¬ x ≤ (t : ℝ≥0∞) := hω
+      change (min (t : ℝ≥0∞) x).toNNReal = t
+      rw [min_eq_left (lt_of_not_ge hω').le, ENNReal.toNNReal_coe]
+    have hmem_stop (ω : C(ℝ≥0, S)) : pathStop t ω ∈ Eᶜ ↔ ω ∈ Eᶜ :=
+      not_congr (hittingAfter_le_iff_pathStop hF ω t).symm
     have hL_eq : Eᶜ.indicator (Lfun σ) = fun ω ↦ Gc (pathStop t ω) * H (t, pathShift t ω) := by
       ext ω; by_cases hω : ω ∈ Eᶜ
       · simp [hω, (hmem_stop ω).mpr hω, hσ_compl hω, Lfun, Gc]
@@ -949,7 +927,6 @@ theorem IsFellerPathLawFamily.hasStrongMarkovAt_clamped_firstHittingTime_continu
     exact hP.markov_integral t x hGc_meas (hH_cont.measurable.comp (measurable_const.prodMk
       measurable_id)) hGc_bdd (fun w ↦ hH_bdd (t, w))
   have hpart1 : ∫ ω in E, Lfun σ ω ∂P x = ∫ ω in E, Rfun σ ω ∂P x := by
-    let τN (ω : C(ℝ≥0, S)) : ℝ≥0 := (τ ω).toNNReal
     have hsm_m (m : ℕ) :
         ∫ ω in Efin, bumpLe m t (τN ω) * Lfun τN ω ∂P x =
           ∫ ω in Efin, bumpLe m t (τN ω) * Rfun τN ω ∂P x := by
@@ -959,7 +936,7 @@ theorem IsFellerPathLawFamily.hasStrongMarkovAt_clamped_firstHittingTime_continu
         simpa only [one_mul] using abs_mul_le_mul (abs_le.mpr
           ⟨by linarith [(bumpLe_mem_Icc m t p.1).1], (bumpLe_mem_Icc m t p.1).2⟩) (hG_bdd p)
       simpa only [Gm, Lfun, Rfun, Φ, mul_assoc] using
-        hP.strongMarkov_firstHittingTime_integral_continuous hF x hGm_cont hH_cont hGm_bdd hH_bdd
+        hP.strongMarkov_hittingAfter_integral_continuous hF x hGm_cont hH_cont hGm_bdd hH_bdd
     have hdct (f : C(ℝ≥0, S) → ℝ) (hf : Measurable f) (hb : ∀ ω, |f ω| ≤ M₁ * M₂) :
         Tendsto (fun m ↦ ∫ ω in Efin, bumpLe m t (τN ω) * f ω ∂P x) atTop
           (𝓝 (∫ ω in Efin, (if τN ω ≤ t then (1 : ℝ) else 0) * f ω ∂P x)) :=
@@ -977,17 +954,28 @@ theorem IsFellerPathLawFamily.hasStrongMarkovAt_clamped_firstHittingTime_continu
     have hred (f g : C(ℝ≥0, S) → ℝ) (hfg : ∀ ω ∈ E, f ω = g ω) :
         ∫ ω in Efin, (if τN ω ≤ t then (1 : ℝ) else 0) * g ω ∂P x = ∫ ω in E, f ω ∂P x := by
       rw [← integral_indicator hEfin_meas, ← integral_indicator hE_meas]; congr 1; ext ω
-      by_cases hωE : ω ∈ E
-      · have hfin : ω ∈ Efin := ne_top_of_le_ne_top ENNReal.coe_ne_top hωE
-        have hle : τN ω ≤ t := by rwa [← ENNReal.coe_le_coe, ENNReal.coe_toNNReal hfin]
-        simp [hωE, hfin, hle, hfg ω hωE]
-      · by_cases hfin : ω ∈ Efin
-        · have hnot : ¬ τN ω ≤ t := fun hle ↦ hωE (show τ ω ≤ (t : ℝ≥0∞) from by
-            rw [← ENNReal.coe_toNNReal hfin]; exact ENNReal.coe_le_coe.mpr hle)
-          simp [hωE, hfin, hnot]
-        · simp [hωE, hfin]
+      cases h : τ ω with
+      | top =>
+        have h1 : ω ∉ Efin := fun hc ↦ hc h
+        have h2 : ω ∉ E := by
+          change ¬ τ ω ≤ (t : WithTop ℝ≥0); rw [h]
+          exact fun hc ↦ WithTop.coe_ne_top (le_antisymm le_top hc)
+        simp [h1, h2]
+      | coe r =>
+        have hfin : ω ∈ Efin := by change τ ω ≠ ⊤; rw [h]; exact WithTop.coe_ne_top
+        have hτN : τN ω = r := by change ENNReal.toNNReal (τ ω) = r; rw [h]; rfl
+        by_cases hle : r ≤ t
+        · have hωE : ω ∈ E := by
+            change τ ω ≤ (t : WithTop ℝ≥0); rw [h]; exact WithTop.coe_le_coe.mpr hle
+          simp [hfin, hωE, hτN, hle, hfg ω hωE]
+        · have hωE : ω ∉ E := by
+            change ¬ τ ω ≤ (t : WithTop ℝ≥0); rw [h]; exact mt WithTop.coe_le_coe.mp hle
+          simp [hfin, hωE, hτN, hle]
     have hσ_E {ω : C(ℝ≥0, S)} (hω : ω ∈ E) : σ ω = τN ω := by
-      change (min (t : ℝ≥0∞) (τ ω)).toNNReal = (τ ω).toNNReal; rw [min_eq_right hω]
+      let x : ℝ≥0∞ := τ ω
+      have hω' : x ≤ (t : ℝ≥0∞) := hω
+      change (min (t : ℝ≥0∞) x).toNNReal = x.toNNReal
+      rw [min_eq_right hω']
     rw [← hred (Lfun σ) (Lfun τN) (fun _ hω ↦ by simp [Lfun, hσ_E hω]),
       ← hred (Rfun σ) (Rfun τN) (fun _ hω ↦ by simp [Rfun, hσ_E hω])]
     exact hlim_eq
@@ -1000,28 +988,34 @@ end FellerStrongMarkov
 section DiagonalPathSwitching
 
 /-- First meeting time of two continuous trajectories `ω₁ ω₂ : C(ℝ≥0, S)`, defined as the first
-hitting time of the diagonal `{p : S × S | p.1 = p.2}` by `pathPairEquiv (ω₁, ω₂)`. -/
+hitting time of `Set.diagonal S` by `t ↦ (ω₁ t, ω₂ t)`. -/
 noncomputable def meetingTime {S : Type*} [TopologicalSpace S] (ω₁ ω₂ : C(ℝ≥0, S)) : ℝ≥0∞ :=
-  firstHittingTime {p : S × S | p.1 = p.2} (pathPairEquiv (ω₁, ω₂))
+  Function.hittingAfter (fun t : ℝ≥0 ↦ (ω₁ t, ω₂ t)) (Set.diagonal S) (0 : ℝ≥0)
 
 /-- Definitional equality for `ProbabilityTheory.meetingTime`. -/
 theorem meetingTime_def {S : Type*} [TopologicalSpace S] (ω₁ ω₂ : C(ℝ≥0, S)) :
-    meetingTime ω₁ ω₂ = firstHittingTime {p : S × S | p.1 = p.2} (pathPairEquiv (ω₁, ω₂)) := rfl
+    meetingTime ω₁ ω₂ =
+      Function.hittingAfter (fun t : ℝ≥0 ↦ (ω₁ t, ω₂ t)) (Set.diagonal S) (0 : ℝ≥0) := rfl
 
 /-- Switched continuous path on a Hausdorff space `S`: follows `ω₂` strictly before
 `meetingTime ω₁ ω₂` and switches to `ω₁` at and after `meetingTime ω₁ ω₂`. -/
 noncomputable def switchedPath {S : Type*} [TopologicalSpace S] [T2Space S]
     (ω₁ ω₂ : C(ℝ≥0, S)) : C(ℝ≥0, S) :=
   ⟨fun t ↦ if (t : ℝ≥0∞) < meetingTime ω₁ ω₂ then ω₂ t else ω₁ t, by
-    have hdiag : IsClosed {p : S × S | p.1 = p.2} := isClosed_eq continuous_fst continuous_snd
+    have hdiag : IsClosed (Set.diagonal S) := isClosed_diagonal
     cases hτ : meetingTime ω₁ ω₂ with
     | top =>
       simpa only [ENNReal.coe_lt_top, ↓reduceIte] using ω₂.continuous
     | coe t₀ =>
       have heq_t0 : ω₁ t₀ = ω₂ t₀ := by
-        have hfin : firstHittingTime {p : S × S | p.1 = p.2} (pathPairEquiv (ω₁, ω₂)) ≠ ⊤ := by
-          rw [← meetingTime_def, hτ]; exact ENNReal.coe_ne_top
-        simpa [← meetingTime_def, hτ] using eval_firstHittingTime_mem hdiag hfin
+        let ωp : C(ℝ≥0, S × S) := (ContinuousMap.prodHomeomorph' ℝ≥0 S S).symm (ω₁, ω₂)
+        have hfin : Function.hittingAfter (ωp : ℝ≥0 → S × S) (Set.diagonal S) (0 : ℝ≥0) ≠ ⊤ := by
+          change meetingTime ω₁ ω₂ ≠ ⊤
+          rw [hτ]; exact ENNReal.coe_ne_top
+        have hmem := eval_hittingAfter_mem_continuousMap hdiag hfin
+        change (ω₁ (meetingTime ω₁ ω₂).toNNReal, ω₂ (meetingTime ω₁ ω₂).toNNReal) ∈
+          Set.diagonal S at hmem
+        simpa [hτ] using hmem
       refine continuous_if (fun t ht ↦ ?_) ω₂.continuous.continuousOn ω₁.continuous.continuousOn
       have hset : {t : ℝ≥0 | (t : ℝ≥0∞) < (t₀ : ℝ≥0∞)} = Iio t₀ := by ext r; simp
       rw [hset] at ht
@@ -1049,16 +1043,17 @@ theorem measurable_uncurry_switchedPath {S : Type*} [TopologicalSpace S]
     [SecondCountableTopology S] [RegularSpace S] [T2Space S]
     [MeasurableSpace S] [BorelSpace S] :
     Measurable (Function.uncurry (switchedPath (S := S))) := by
-  have hdiag : IsClosed {p : S × S | p.1 = p.2} := isClosed_eq continuous_fst continuous_snd
+  have hdiag : IsClosed (Set.diagonal S) := isClosed_diagonal
   have hmeet_meas : Measurable (fun p : C(ℝ≥0, S) × C(ℝ≥0, S) ↦ meetingTime p.1 p.2) :=
-    (measurable_firstHittingTime hdiag).comp pathPairEquiv.continuous.measurable
+    (measurable_hittingAfter_continuousMap hdiag).comp
+      (ContinuousMap.prodHomeomorph' ℝ≥0 S S).symm.continuous.measurable
   rw [ContinuousMap.measurable_iff_eval_of_dense dense_univ]
   intro t _
   exact Measurable.ite (measurableSet_lt measurable_const hmeet_meas)
     ((ContinuousMap.measurable_eval t).comp measurable_snd)
     ((ContinuousMap.measurable_eval t).comp measurable_fst)
 
-private lemma pathPairEquiv_symm_swap_integral {S : Type*} [TopologicalSpace S]
+private lemma prodPathLaw_swap_integral {S : Type*} [TopologicalSpace S]
     [SecondCountableTopology S] [MeasurableSpace S]
     {P : S → Measure C(ℝ≥0, S)} (hP : IsMarkovPathLawFamily P)
     (y : S) {F : C(ℝ≥0, S × S) → ℝ} (hF : Measurable F) :
@@ -1066,15 +1061,16 @@ private lemma pathPairEquiv_symm_swap_integral {S : Type*} [TopologicalSpace S]
       (continuous_snd.comp ω'.continuous).prodMk (continuous_fst.comp ω'.continuous)⟩)
       ∂prodPathLaw P P (y, y) = ∫ ω', F ω' ∂prodPathLaw P P (y, y) := by
   have := hP.isProbabilityMeasure y
+  let e := (ContinuousMap.prodHomeomorph' ℝ≥0 S S).symm
   let sw : C(ℝ≥0, S × S) → C(ℝ≥0, S × S) := fun ω' ↦
     ⟨fun t ↦ ((ω' t).2, (ω' t).1),
       (continuous_snd.comp ω'.continuous).prodMk (continuous_fst.comp ω'.continuous)⟩
   have hsw_cont : Continuous sw := ContinuousMap.continuous_of_continuous_uncurry _
     ((continuous_snd.comp continuous_eval).prodMk (continuous_fst.comp continuous_eval))
-  have hpm : Measurable (pathPairEquiv (S₁ := S) (S₂ := S)) := pathPairEquiv.continuous.measurable
+  have hpm : Measurable e := e.continuous.measurable
   have hmap_eq : (prodPathLaw P P (y, y)).map sw = prodPathLaw P P (y, y) := by
     rw [prodPathLaw_def, Measure.map_map hsw_cont.measurable hpm]
-    have hcomp : sw ∘ pathPairEquiv = pathPairEquiv ∘ Prod.swap := by ext p t <;> rfl
+    have hcomp : sw ∘ e = e ∘ Prod.swap := by ext p t <;> rfl
     rw [hcomp, ← Measure.map_map hpm measurable_swap, Measure.prod_swap]
   rw [← integral_map hsw_cont.measurable.aemeasurable hF.aestronglyMeasurable, hmap_eq]
 
@@ -1124,10 +1120,11 @@ private lemma tendsto_regionBump {I : Finset ℝ≥0} (J : Finset I) (s : ℝ≥
 
 private lemma measurableSet_hittingTime_region {S : Type*} [TopologicalSpace S]
     [T2Space S] (I : Finset ℝ≥0) (J : Finset I) :
-    let τ : C(ℝ≥0, S × S) → ℝ≥0∞ := firstHittingTime {q : S × S | q.1 = q.2}
+    let τ : C(ℝ≥0, S × S) → ℝ≥0∞ :=
+      fun ω ↦ Function.hittingAfter (ω : ℝ≥0 → S × S) (Set.diagonal S) (0 : ℝ≥0)
     MeasurableSet ({ω | τ ω ≠ ⊤} ∩ {ω | ∀ i : I, (i : ℝ≥0) < (τ ω).toNNReal ↔ i ∈ J}) := by
   intro τ
-  have hτ : Measurable τ := measurable_firstHittingTime (isClosed_eq continuous_fst continuous_snd)
+  have hτ : Measurable τ := measurable_hittingAfter_continuousMap isClosed_diagonal
   have hτN : Measurable (fun ω ↦ (τ ω).toNNReal) := ENNReal.measurable_toNNReal.comp hτ
   refine ((measurableSet_singleton (⊤ : ℝ≥0∞)).preimage hτ).compl.inter ?_
   have heq : {ω : C(ℝ≥0, S × S) | ∀ i : I, (i : ℝ≥0) < (τ ω).toNNReal ↔ i ∈ J} =
@@ -1144,21 +1141,21 @@ private lemma map_switchedPath_finset_region_eq {S : Type*} [TopologicalSpace S]
     [SecondCountableTopology S] [MetrizableSpace S] [MeasurableSpace S] [BorelSpace S]
     {P : S → Measure C(ℝ≥0, S)} (hP : IsFellerPathLawFamily P) (x₁ x₂ : S)
     (I : Finset ℝ≥0) (φ : (I → S) →ᵇ ℝ) (J : Finset I) :
-    let Δ : Set (S × S) := {q | q.1 = q.2}
-    let τ : C(ℝ≥0, S × S) → ℝ≥0∞ := firstHittingTime Δ
+    let τ : C(ℝ≥0, S × S) → ℝ≥0∞ :=
+      fun ω ↦ Function.hittingAfter (ω : ℝ≥0 → S × S) (Set.diagonal S) (0 : ℝ≥0)
     let EJ : Set C(ℝ≥0, S × S) := {ω | τ ω ≠ ⊤} ∩ {ω | ∀ i : I, (i : ℝ≥0) < (τ ω).toNNReal ↔ i ∈ J}
-    ∫ ω in EJ, φ (ContinuousMap.evalFinset I
-        (switchedPath (pathPairEquiv.symm ω).1 (pathPairEquiv.symm ω).2))
+    let e := ContinuousMap.prodHomeomorph' ℝ≥0 S S
+    ∫ ω in EJ, φ (ContinuousMap.evalFinset I (switchedPath (e ω).1 (e ω).2))
         ∂prodPathLaw P P (x₁, x₂) =
-      ∫ ω in EJ, φ (ContinuousMap.evalFinset I (pathPairEquiv.symm ω).2)
+      ∫ ω in EJ, φ (ContinuousMap.evalFinset I (e ω).2)
         ∂prodPathLaw P P (x₁, x₂) := by
   classical
-  intro Δ τ EJ
-  have hΔ : IsClosed Δ := isClosed_eq continuous_fst continuous_snd
+  intro τ EJ e
+  have hΔ : IsClosed (Set.diagonal S) := isClosed_diagonal
   have hQ : IsFellerPathLawFamily (prodPathLaw P P) := hP.prod hP
   have := hQ.isProbabilityMeasure (x₁, x₂)
   let E : Set C(ℝ≥0, S × S) := {ω | τ ω ≠ ⊤}
-  have hτ_meas : Measurable τ := measurable_firstHittingTime hΔ
+  have hτ_meas : Measurable τ := measurable_hittingAfter_continuousMap hΔ
   have hE_meas : MeasurableSet E := ((measurableSet_singleton (⊤ : ℝ≥0∞)).preimage hτ_meas).compl
   have hτN_meas : Measurable (fun ω ↦ (τ ω).toNNReal) := ENNReal.measurable_toNNReal.comp hτ_meas
   let Φ₁ (p : ℝ≥0 × C(ℝ≥0, S × S) × C(ℝ≥0, S × S)) : ℝ :=
@@ -1188,28 +1185,42 @@ private lemma map_switchedPath_finset_region_eq {S : Type*} [TopologicalSpace S]
         ∫ ω in E, regionBump J m (τ ω).toNNReal * g₂ ω ∂prodPathLaw P P (x₁, x₂) := by
     let Ψ₁ (p : ℝ≥0 × C(ℝ≥0, S × S) × C(ℝ≥0, S × S)) : ℝ := regionBump J m p.1 * Φ₁ p
     let Ψ₂ (p : ℝ≥0 × C(ℝ≥0, S × S) × C(ℝ≥0, S × S)) : ℝ := regionBump J m p.1 * Φ₂ p
-    have h1 := strongMarkov_firstHittingTime_integral_joint_continuous hQ hΔ (x₁, x₂)
+    have h1 := strongMarkov_hittingAfter_integral_joint_continuous hQ hΔ (x₁, x₂)
       (Φ := Ψ₁) (((continuous_regionBump J m).comp continuous_fst).mul hΦ₁_cont)
       (fun p ↦ by
         simpa only [one_mul] using abs_mul_le_mul (abs_regionBump_le_one J m p.1) (hΦ₁_bdd p))
-    have h2 := strongMarkov_firstHittingTime_integral_joint_continuous hQ hΔ (x₁, x₂)
+    have h2 := strongMarkov_hittingAfter_integral_joint_continuous hQ hΔ (x₁, x₂)
       (Φ := Ψ₂) (((continuous_regionBump J m).comp continuous_fst).mul hΦ₂_cont)
       (fun p ↦ by
         simpa only [one_mul] using abs_mul_le_mul (abs_regionBump_le_one J m p.1) (hΦ₂_bdd p))
-    change ∫ ω in E, Ψ₁ ((τ ω).toNNReal, pathStop (τ ω).toNNReal ω, pathShift (τ ω).toNNReal ω)
-        ∂prodPathLaw P P (x₁, x₂) =
-      ∫ ω in E, Ψ₂ ((τ ω).toNNReal, pathStop (τ ω).toNNReal ω, pathShift (τ ω).toNNReal ω)
-        ∂prodPathLaw P P (x₁, x₂)
-    rw [h1, h2]
-    refine setIntegral_congr_fun hE_meas fun ω hω ↦ ?_
+    have hE_eq : E = {ω : C(ℝ≥0, S × S) |
+        Function.hittingAfter (ω : ℝ≥0 → S × S) (Set.diagonal S) (0 : ℝ≥0) ≠ ⊤} := rfl
+    change ∫ ω in E, Ψ₁ (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S × S)
+          (Set.diagonal S) (0 : ℝ≥0)),
+        pathStop (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S × S)
+          (Set.diagonal S) (0 : ℝ≥0))) ω,
+        pathShift (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S × S)
+          (Set.diagonal S) (0 : ℝ≥0))) ω) ∂prodPathLaw P P (x₁, x₂) =
+      ∫ ω in E, Ψ₂ (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S × S)
+          (Set.diagonal S) (0 : ℝ≥0)),
+        pathStop (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S × S)
+          (Set.diagonal S) (0 : ℝ≥0))) ω,
+        pathShift (ENNReal.toNNReal (Function.hittingAfter (ω : ℝ≥0 → S × S)
+          (Set.diagonal S) (0 : ℝ≥0))) ω) ∂prodPathLaw P P (x₁, x₂)
+    rw [hE_eq, h1, h2]
+    refine setIntegral_congr_fun (hE_eq ▸ hE_meas) fun ω hω ↦ ?_
+    change ∫ ω', Ψ₁ ((τ ω).toNNReal, pathStop (τ ω).toNNReal ω, ω')
+        ∂prodPathLaw P P (ω (τ ω).toNNReal) =
+      ∫ ω', Ψ₂ ((τ ω).toNNReal, pathStop (τ ω).toNNReal ω, ω')
+        ∂prodPathLaw P P (ω (τ ω).toNNReal)
     have hpair_eq : ω (τ ω).toNNReal = ((ω (τ ω).toNNReal).1, (ω (τ ω).toNNReal).1) :=
-      Prod.ext rfl (eval_firstHittingTime_mem hΔ hω).symm
+      Prod.ext rfl (eval_hittingAfter_mem_continuousMap hΔ hω).symm
     dsimp only [Ψ₁, Ψ₂]; rw [integral_const_mul, integral_const_mul]; congr 1; rw [hpair_eq]
     have hF_meas : Measurable (fun ω' : C(ℝ≥0, S × S) ↦
         Φ₂ ((τ ω).toNNReal, pathStop (τ ω).toNNReal ω, ω')) :=
       hΦ₂_cont.measurable.comp (measurable_const.prodMk (measurable_const.prodMk measurable_id))
     simpa only [Φ₁, Φ₂, ContinuousMap.coe_mk] using
-      pathPairEquiv_symm_swap_integral hP.1 (ω (τ ω).toNNReal).1 hF_meas
+      prodPathLaw_swap_integral hP.1 (ω (τ ω).toNNReal).1 hF_meas
   have htriple_meas : Measurable (fun ω : C(ℝ≥0, S × S) ↦
       ((τ ω).toNNReal, pathStop (τ ω).toNNReal ω, pathShift (τ ω).toNNReal ω)) :=
     hτN_meas.prodMk ((measurable_uncurry_pathStop.comp (hτN_meas.prodMk measurable_id)).prodMk
@@ -1254,23 +1265,22 @@ private lemma map_switchedPath_finset_region_eq {S : Type*} [TopologicalSpace S]
       rw [indicator_of_notMem hωE, indicator_of_notMem hωJ]
   rw [← hred _ g₁ (fun ω ⟨hfin, hJ⟩ ↦ by
       dsimp only [g₁, Φ₁]; congr 1; ext i
-      have hmt : meetingTime (pathPairEquiv.symm ω).1 (pathPairEquiv.symm ω).2 = τ ω := by
-        rw [meetingTime_def, pathPairEquiv.apply_symm_apply]
+      have hmt : meetingTime (e ω).1 (e ω).2 = τ ω := rfl
       rw [ContinuousMap.evalFinset_apply, switchedPath_apply, hmt]
       by_cases hi : i ∈ J
       · have hlt : (i : ℝ≥0) < (τ ω).toNNReal := (hJ i).mpr hi
         have hltE : ((i : ℝ≥0) : ℝ≥0∞) < τ ω := by
           rw [← ENNReal.coe_toNNReal hfin]; exact ENNReal.coe_lt_coe.mpr hlt
-        simp [hi, hltE, min_eq_left hlt.le]
+        simp [hi, hltE, min_eq_left hlt.le, e]
       · have hge : (τ ω).toNNReal ≤ (i : ℝ≥0) := le_of_not_gt (mt (hJ i).mp hi)
         have hnotE : ¬ ((i : ℝ≥0) : ℝ≥0∞) < τ ω := by
           rw [← ENNReal.coe_toNNReal hfin]; exact not_lt_of_ge (ENNReal.coe_le_coe.mpr hge)
-        simp [hi, hnotE, tsub_add_cancel_of_le hge]),
+        simp [hi, hnotE, tsub_add_cancel_of_le hge, e]),
     ← hred _ g₂ (fun ω ⟨_, hJ⟩ ↦ by
       dsimp only [g₂, Φ₂]; congr 1; ext i; rw [ContinuousMap.evalFinset_apply]
       by_cases hi : i ∈ J
-      · simp [hi, min_eq_left ((hJ i).mpr hi).le]
-      · simp [hi, tsub_add_cancel_of_le (le_of_not_gt (mt (hJ i).mp hi))])]
+      · simp [hi, min_eq_left ((hJ i).mpr hi).le, e]
+      · simp [hi, tsub_add_cancel_of_le (le_of_not_gt (mt (hJ i).mp hi)), e])]
   exact hlim_eq
 
 /-- **Diagonal path-switching law preservation**: for a Feller path-law family `P` on a
@@ -1309,21 +1319,20 @@ theorem IsFellerPathLawFamily.map_switchedPath_eq {S : Type*} [TopologicalSpace 
   rw [show ∫ ω, h ω ∂P x₂ = ∫ p, h p.2 ∂((P x₁).prod (P x₂)) from by
     rw [← integral_map measurable_snd.aemeasurable hh_cont.measurable.aestronglyMeasurable,
       Measure.map_snd_prod, measure_univ, one_smul]]
-  let Δ : Set (S × S) := {q | q.1 = q.2}
-  let τ : C(ℝ≥0, S × S) → ℝ≥0∞ := firstHittingTime Δ
+  let τ : C(ℝ≥0, S × S) → ℝ≥0∞ :=
+    fun ω ↦ Function.hittingAfter (ω : ℝ≥0 → S × S) (Set.diagonal S) (0 : ℝ≥0)
   let E : Set C(ℝ≥0, S × S) := {ω | τ ω ≠ ⊤}
   have hE_meas : MeasurableSet E :=
     ((measurableSet_singleton (⊤ : ℝ≥0∞)).preimage
-      (measurable_firstHittingTime (isClosed_eq continuous_fst continuous_snd))).compl
+      (measurable_hittingAfter_continuousMap isClosed_diagonal)).compl
   have := (hP.prod hP).isProbabilityMeasure (x₁, x₂)
-  have hpm : Measurable (pathPairEquiv (S₁ := S) (S₂ := S)) := pathPairEquiv.continuous.measurable
-  let f₁ (ω : C(ℝ≥0, S × S)) : ℝ :=
-    h (switchedPath (pathPairEquiv.symm ω).1 (pathPairEquiv.symm ω).2)
-  let f₂ (ω : C(ℝ≥0, S × S)) : ℝ := h (pathPairEquiv.symm ω).2
-  have hf₁_meas : Measurable f₁ :=
-    hh_cont.measurable.comp (hsw_meas.comp pathPairEquiv.symm.continuous.measurable)
+  let e := ContinuousMap.prodHomeomorph' ℝ≥0 S S
+  have hpm : Measurable e.symm := e.symm.continuous.measurable
+  let f₁ (ω : C(ℝ≥0, S × S)) : ℝ := h (switchedPath (e ω).1 (e ω).2)
+  let f₂ (ω : C(ℝ≥0, S × S)) : ℝ := h (e ω).2
+  have hf₁_meas : Measurable f₁ := hh_cont.measurable.comp (hsw_meas.comp e.continuous.measurable)
   have hf₂_meas : Measurable f₂ :=
-    hh_cont.measurable.comp (measurable_snd.comp pathPairEquiv.symm.continuous.measurable)
+    hh_cont.measurable.comp (measurable_snd.comp e.continuous.measurable)
   have htoQ₁ : ∫ p, h (switchedPath p.1 p.2) ∂((P x₁).prod (P x₂)) =
       ∫ ω, f₁ ω ∂prodPathLaw P P (x₁, x₂) := by
     rw [prodPathLaw_def, integral_map hpm.aemeasurable hf₁_meas.aestronglyMeasurable]; congr 1
@@ -1335,11 +1344,9 @@ theorem IsFellerPathLawFamily.map_switchedPath_eq {S : Type*} [TopologicalSpace 
   have hcompl : ∫ ω in Eᶜ, f₁ ω ∂prodPathLaw P P (x₁, x₂) =
       ∫ ω in Eᶜ, f₂ ω ∂prodPathLaw P P (x₁, x₂) := by
     refine setIntegral_congr_fun hE_meas.compl fun ω hω ↦ ?_
-    have hsw : switchedPath (pathPairEquiv.symm ω).1 (pathPairEquiv.symm ω).2 =
-        (pathPairEquiv.symm ω).2 := by
+    have hsw : switchedPath (e ω).1 (e ω).2 = (e ω).2 := by
       ext t
-      have hmt : meetingTime (pathPairEquiv.symm ω).1 (pathPairEquiv.symm ω).2 = ⊤ := by
-        rw [meetingTime_def, pathPairEquiv.apply_symm_apply]; exact not_ne_iff.mp hω
+      have hmt : meetingTime (e ω).1 (e ω).2 = ⊤ := not_ne_iff.mp hω
       rw [switchedPath_apply, hmt]; simp only [ENNReal.coe_lt_top, ↓reduceIte]
     dsimp only [f₁, f₂]; rw [hsw]
   rw [hcompl]; congr 1
@@ -1370,8 +1377,8 @@ theorem le_switchedPath_of_lt {ω₁ ω₂ : C(ℝ≥0, ℝ)} (h0 : ω₁ 0 < ω
     obtain ⟨s, ⟨_, hst⟩, hs0⟩ := intermediate_value_Icc (zero_le : (0 : ℝ≥0) ≤ t)
       (ω₁.continuous.sub ω₂.continuous).continuousOn
       ⟨show ω₁ 0 - ω₂ 0 ≤ 0 by linarith, show (0 : ℝ) ≤ ω₁ t - ω₂ t by linarith⟩
-    have hle : meetingTime ω₁ ω₂ ≤ (s : ℝ≥0∞) := firstHittingTime_le_of_mem
-      (F := {p : ℝ × ℝ | p.1 = p.2}) (ω := pathPairEquiv (ω₁, ω₂)) (sub_eq_zero.mp hs0)
+    have hle : meetingTime ω₁ ω₂ ≤ (s : ℝ≥0∞) :=
+      Function.hittingAfter_le_of_mem (t := s) zero_le (sub_eq_zero.mp hs0)
     exact not_lt_of_ge (hle.trans (ENNReal.coe_le_coe.mpr hst)) hlt
   · exact le_rfl
 

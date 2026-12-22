@@ -50,21 +50,22 @@ theorem _root_.Topology.IsEmbedding.isSelivanovPi0_two_range {X Y : Type*} [Topo
   let B := countableBasis Y; have hB : IsTopologicalBasis B := isBasis_countableBasis Y
   have _ : Countable B := (countable_countableBasis Y).to_subtype
   choose O hO_open hO_eq using fun W : B ↦
-    hg.isInducing.isOpen_iff.mp ((hB.isOpen W.2).preimage hf.continuous)
-  have h_range : range f = gY ⁻¹' range g ∩ ⋂ W : B, ((W.1 ⇨ gY ⁻¹' O W) ∩ (gY ⁻¹' O W ⇨ W.1)) := by
+    hg.isInducing.isOpen_iff.mp ((hB.isOpen W.property).preimage hf.continuous)
+  have h_range : range f =
+      gY ⁻¹' range g ∩ ⋂ W : B, ((W.val ⇨ gY ⁻¹' O W) ∩ (gY ⁻¹' O W ⇨ W.val)) := by
     ext y; simp only [mem_range, mem_inter_iff, mem_preimage, mem_iInter, mem_himp_iff]
     refine ⟨?_, fun ⟨⟨x, hx⟩, hW⟩ ↦ ⟨x, hB.eq_iff_forall_mem_iff.mpr fun U hUB ↦ ?_⟩⟩
     · rintro ⟨x, rfl⟩; have hgx : gY (f x) = g x := congr_fun hgY_comp x
       refine ⟨⟨x, hgx.symm⟩, fun W ↦ ?_⟩
-      have hWx : f x ∈ W.1 ↔ g x ∈ O W := by rw [← mem_preimage, ← hO_eq W, mem_preimage]
+      have hWx : f x ∈ W.val ↔ g x ∈ O W := by rw [← mem_preimage, ← hO_eq W, mem_preimage]
       rw [hgx]; exact ⟨hWx.mp, hWx.mpr⟩
     · let W : B := ⟨U, hUB⟩
-      have hWx : f x ∈ W.1 ↔ g x ∈ O W := by rw [← mem_preimage, ← hO_eq W, mem_preimage]
+      have hWx : f x ∈ W.val ↔ g x ∈ O W := by rw [← mem_preimage, ← hO_eq W, mem_preimage]
       rw [hWx, hx]; exact ⟨(hW W).2, (hW W).1⟩
   rw [h_range]
   exact (hg_range.preimage hgY_cont).inter (IsSelivanovPi0.iInter (by norm_num) fun W ↦
-    ((hB.isOpen W.2).isSelivanovPi0_two_himp ((hO_open W).preimage hgY_cont)).inter
-      (((hO_open W).preimage hgY_cont).isSelivanovPi0_two_himp (hB.isOpen W.2)))
+    ((hB.isOpen W.property).isSelivanovPi0_two_himp ((hO_open W).preimage hgY_cont)).inter
+      (((hO_open W).preimage hgY_cont).isSelivanovPi0_two_himp (hB.isOpen W.property)))
 
 /-- `TopologicalSpace.IsPi0Two` form of `Topology.IsEmbedding.isSelivanovPi0_two_range`. -/
 theorem _root_.Topology.IsEmbedding.isPi0Two_range {X Y : Type*} [TopologicalSpace X]
@@ -166,7 +167,7 @@ private lemma continuous_extendOpenToCube {X : Type*} [TopologicalSpace X] {s : 
   refine continuous_pi fun k ↦ continuous_Prop.mpr ?_
   exact (show {x : X | extendOpenToCube s f x k} = Subtype.val '' {u : s | f u k} by
     ext x; simp [extendOpenToCube]) ▸
-      hs.isOpenMap_subtype_val _ (continuous_Prop.mp ((continuous_apply k).comp hf))
+      hs.isOpenMap_subtypeVal _ (continuous_Prop.mp ((continuous_apply k).comp hf))
 
 /-- **Countable open cover theorem**: any topological space covered by countably many open
 quasi-Polish subspaces is quasi-Polish. -/
@@ -183,7 +184,7 @@ theorem _root_.TopologicalSpace.IsQuasiPolishSpace.of_open_cover {X : Type*} [To
     rw [isInducing_iff, TopologicalSpace.ext_iff]; intro V; rw [isOpen_induced_iff]
     refine ⟨fun hV ↦ ?_, fun ⟨W, hW, hWV⟩ ↦ hWV ▸ hW.preimage hG_cont⟩
     choose O hO_open hO_eq using fun i ↦
-      (hf_emb i).isInducing.isOpen_iff.mp (hV.preimage (continuous_subtype_val (p := (· ∈ U i))))
+      (hf_emb i).isInducing.isOpen_iff.mp (hV.preimage (continuous_subtypeVal (p := (· ∈ U i))))
     refine ⟨⋃ i : ι, (fun z : ∀ _ : ι, Prop × (ℕ → Prop) ↦ z i) ⁻¹' ({True} ×ˢ O i),
       isOpen_iUnion fun i ↦ (isOpen_singleton_true.prod (hO_open i)).preimage (continuous_apply i),
       ?_⟩
@@ -296,17 +297,18 @@ theorem _root_.PolishSpace.isQuasiPolishSpace_of_isOpenMap_surjective {P Y : Typ
         dsimp [m]; split_ifs with hk <;> [exact hk; exact hz0]
       let seq : ℕ → {n : ℕ // z ∈ topAt n} := fun k ↦ Nat.recOn k
         ⟨(hz3 0 0 0 ⟨hz0, hz0⟩).choose, (hz3 0 0 0 ⟨hz0, hz0⟩).choose_spec.2⟩ fun j prev ↦
-          ⟨(hz3 prev.1 (m j) (j + 1) ⟨prev.2, hzm j⟩).choose,
-            (hz3 prev.1 (m j) (j + 1) ⟨prev.2, hzm j⟩).choose_spec.2⟩
-      have hseq_succ (k : ℕ) := (hz3 (seq k).1 (m k) (k + 1) ⟨(seq k).2, hzm k⟩).choose_spec.1
-      have hseq_sub (k j : ℕ) (hkj : k ≤ j) : U (seq j).1 ⊆ U (seq k).1 := by
+          ⟨(hz3 prev.val (m j) (j + 1) ⟨prev.property, hzm j⟩).choose,
+            (hz3 prev.val (m j) (j + 1) ⟨prev.property, hzm j⟩).choose_spec.2⟩
+      have hseq_succ (k : ℕ) :=
+          (hz3 (seq k).val (m k) (k + 1) ⟨(seq k).property, hzm k⟩).choose_spec.1
+      have hseq_sub (k j : ℕ) (hkj : k ≤ j) : U (seq j).val ⊆ U (seq k).val := by
         induction hkj with
         | refl => exact Subset.rfl
         | step _ ih =>
           exact (subset_closure.trans (hseq_succ _).2).trans (inter_subset_left.trans ih)
-      have hseq_ne (k : ℕ) : (U (seq k).1).Nonempty := nonempty_iff_ne_empty.mpr fun hemp ↦ by
-        have h1 := hz1 (seq k).1; simp only [hemp, ↓reduceIte, mem_compl_iff] at h1
-        exact h1 (seq k).2
+      have hseq_ne (k : ℕ) : (U (seq k).val).Nonempty := ne_empty_iff_nonempty.mp fun hemp ↦ by
+        have h1 := hz1 (seq k).val; simp only [hemp, ↓reduceIte, mem_compl_iff] at h1
+        exact h1 (seq k).property
       choose xk hxk using hseq_ne; choose ck hck using fun k ↦ (hseq_succ k).1
       have h_tend_inv : Tendsto (fun k : ℕ ↦ 1 / (((k + 1 : ℕ) : ℝ) + 1)) atTop (𝓝 0) :=
         tendsto_one_div_add_atTop_nhds_zero_nat.comp (tendsto_add_atTop_nat 1)
@@ -318,20 +320,21 @@ theorem _root_.PolishSpace.isQuasiPolishSpace_of_isOpenMap_surjective {P Y : Typ
         have h_lt : 1 / (((N + 1 : ℕ) : ℝ) + 1) < ε / 2 := hN N le_rfl
         linarith [dist_triangle_right (xk j) (xk (N + 1)) (ck N)]
       obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete hcauchy
-      have hx_cl (k : ℕ) : x ∈ closure (U (seq (k + 1)).1) := mem_closure_of_tendsto hx
+      have hx_cl (k : ℕ) : x ∈ closure (U (seq (k + 1)).val) := mem_closure_of_tendsto hx
         (eventually_atTop.mpr ⟨k + 1, fun j hj ↦ hseq_sub (k + 1) j hj (hxk j)⟩)
       refine ⟨p x, funext fun n ↦ propext ?_⟩
       rw [sierpinskiEval_apply]; refine ⟨fun hpx ↦ ?_, fun hzn ↦ ?_⟩
       · obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp ((hV_open n).preimage hp_cont) x hpx
         obtain ⟨k, hk⟩ := (h_tend_inv.eventually (gt_mem_nhds (half_pos hε))).exists
-        have h_sub : U (seq (k + 1)).1 ⊆ p ⁻¹' V n := fun w hw ↦ hball <| Metric.mem_ball.mpr <| by
+        have h_sub : U (seq (k + 1)).val ⊆ p ⁻¹' V n :=
+            fun w hw ↦ hball <| Metric.mem_ball.mpr <| by
           have hwc := Metric.mem_ball.mp (hck k hw)
           have hxc := Metric.mem_ball.mp (hck k ((hseq_succ (k + 1)).2 (hx_cl (k + 1))).1)
           have hk_lt : 1 / (((k + 1 : ℕ) : ℝ) + 1) < ε / 2 := hk
           linarith [dist_triangle_right w x (ck k)]
-        have h4 := hz4 (seq (k + 1)).1 n
-        have hVsub : V (seq (k + 1)).1 ⊆ V n := image_subset_iff.mpr h_sub
-        simp only [hVsub, ↓reduceIte, mem_himp_iff] at h4; exact h4 (seq (k + 1)).2
+        have h4 := hz4 (seq (k + 1)).val n
+        have hVsub : V (seq (k + 1)).val ⊆ V n := image_subset_iff.mpr h_sub
+        simp only [hVsub, ↓reduceIte, mem_himp_iff] at h4; exact h4 (seq (k + 1)).property
       · have hmn : m n = n := by dsimp [m]; have : z ∈ topAt n := hzn; split_ifs; rfl
         exact hmn ▸ ((hseq_succ n).2 (hx_cl n)).2
   rw [h_range]
@@ -428,8 +431,8 @@ theorem isSelivanovSigma0_of_isOpen_generateFrom {X : Type*} [t₀ : Topological
   obtain ⟨β, f, rfl, hfB⟩ := @IsTopologicalBasis.open_eq_iUnion X t _ hB u hu
   obtain ⟨T, hT_count, hT_eq⟩ := @isOpen_iUnion_countable X t h2 β f fun i ↦ hB.isOpen (hfB i)
   rw [← hT_eq, biUnion_eq_iUnion]; have hTc : Countable T := hT_count.to_subtype
-  refine @IsSelivanovSigma0.iUnion X t₀ _ hTc α hα (fun i : T ↦ f i.1) fun i ↦ ?_
-  rcases hfB i.1 with ⟨F, ⟨hF_fin, hFG⟩, hFi⟩; rw [← hFi]
+  refine @IsSelivanovSigma0.iUnion X t₀ _ hTc α hα (fun i : T ↦ f i.val) fun i ↦ ?_
+  rcases hfB i.val with ⟨F, ⟨hF_fin, hFG⟩, hFi⟩; rw [← hFi]
   exact @IsSelivanovSigma0.sInter_of_finite X t₀ α hα F hF_fin fun s hs ↦ hG s (hFG hs)
 
 private lemma iInf_eq_generateFrom_iUnion_isOpen {X ι : Type*} (τ : ι → TopologicalSpace X) : (⨅ i,
@@ -601,10 +604,10 @@ theorem isTopologicalBasis_isClopen_pi {ι : Type*} {X : ι → Type*} [∀ i, T
   refine isTopologicalBasis_of_isOpen_of_nhds (fun _ hW ↦ hW.2) fun x O hxO hO ↦ ?_
   obtain ⟨I, u, hu, hIu⟩ := isOpen_pi_iff.mp hO x hxO
   choose v hv_cl hx_v hv_u using fun i : I ↦
-    (hX i.1).exists_subset_of_mem_open (hu i.1 i.2).2 (hu i.1 i.2).1
+    (hX i.val).exists_subset_of_mem_open (hu i.val i.property).2 (hu i.val i.property).1
   have _ : Finite I := Finset.finite_toSet I
-  exact ⟨⋂ i : I, (fun y : ∀ j, X j ↦ y i.1) ⁻¹' v i,
-    isClopen_iInter_of_finite fun i ↦ (hv_cl i).preimage (continuous_apply i.1),
+  exact ⟨⋂ i : I, (fun y : ∀ j, X j ↦ y i.val) ⁻¹' v i,
+    isClopen_iInter_of_finite fun i ↦ (hv_cl i).preimage (continuous_apply i.val),
     mem_iInter.mpr fun i ↦ hx_v i,
     fun y hy ↦ hIu fun i hi ↦ hv_u ⟨i, hi⟩ (mem_iInter.mp hy ⟨i, hi⟩)⟩
 
@@ -772,14 +775,14 @@ theorem
       fun _ : ℕ ↦ isTopologicalBasis_isClopen_of_discreteTopology ℕ) S
   have _ : TotallyDisconnectedSpace S :=
     totallyDisconnectedSpace_of_isTopologicalBasis_isClopen hS_clopen
-  choose q hq using fun z : S ↦ z.2
-  have hq_mem : ∀ (z : S) (n : ℕ), q z ∈ U n ↔ ∃ k : ℕ, z.1 k = n := fun z n ↦ by
+  choose q hq using fun z : S ↦ z.property
+  have hq_mem : ∀ (z : S) (n : ℕ), q z ∈ U n ↔ ∃ k : ℕ, z.val k = n := fun z n ↦ by
     have hz := congr_fun (hq z) n; rw [sierpinskiEval_apply] at hz; exact iff_of_eq hz
   have hq_cont : Continuous q := by
     rw [hU_basis.continuous_iff]; rintro _ ⟨n, rfl⟩
-    exact (show q ⁻¹' U n = ⋃ k : ℕ, (fun z : S ↦ z.1 k) ⁻¹' {n} by ext z; simp [hq_mem]) ▸
+    exact (show q ⁻¹' U n = ⋃ k : ℕ, (fun z : S ↦ z.val k) ⁻¹' {n} by ext z; simp [hq_mem]) ▸
       isOpen_iUnion fun k ↦
-        (isOpen_discrete ({n} : Set ℕ)).preimage ((continuous_apply k).comp continuous_subtype_val)
+        (isOpen_discrete ({n} : Set ℕ)).preimage ((continuous_apply k).comp continuous_subtypeVal)
   have hq_surj : Surjective q := fun x ↦ by
     let α : ℕ → ℕ := fun k ↦ @ite _ (x ∈ U k) (Classical.propDecidable _) k 0
     have hα : baireToSierpinskiCube α = sierpinskiEval U x := funext fun n ↦ propext <| by
@@ -790,13 +793,13 @@ theorem
   have hq_open : IsOpenMap q := by
     intro W hW; rw [isOpen_iff_forall_mem_open]
     rintro _ ⟨z, hzW, rfl⟩; obtain ⟨V, hV_open, rfl⟩ := isOpen_induced_iff.mp hW
-    obtain ⟨I, u, hu, hzu⟩ := isOpen_pi_iff.mp hV_open z.1 hzW
-    refine ⟨⋂ i ∈ I, U (z.1 i), ?_, isOpen_biInter_finset fun i _ ↦ hU_open (z.1 i),
-      mem_iInter₂.mpr fun i _ ↦ (hq_mem z (z.1 i)).mpr ⟨i, rfl⟩⟩
+    obtain ⟨I, u, hu, hzu⟩ := isOpen_pi_iff.mp hV_open z.val hzW
+    refine ⟨⋂ i ∈ I, U (z.val i), ?_, isOpen_biInter_finset fun i _ ↦ hU_open (z.val i),
+      mem_iInter₂.mpr fun i _ ↦ (hq_mem z (z.val i)).mpr ⟨i, rfl⟩⟩
     intro x hx; rw [mem_iInter₂] at hx; let N := I.sup id + 1
-    let α : ℕ → ℕ := fun k ↦ if k ∈ I then z.1 k else if k < N then 0 else
+    let α : ℕ → ℕ := fun k ↦ if k ∈ I then z.val k else if k < N then 0 else
       @ite _ (x ∈ U (k - N)) (Classical.propDecidable _) (k - N) 0
-    have hαI : ∀ i ∈ I, α i = z.1 i := fun i hi ↦ by simp [α, hi]
+    have hαI : ∀ i ∈ I, α i = z.val i := fun i hi ↦ by simp [α, hi]
     have hα_eval : baireToSierpinskiCube α = sierpinskiEval U x := funext fun n ↦ propext <| by
       rw [sierpinskiEval_apply]; change (∃ k, α k = n) ↔ x ∈ U n
       refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun hxn ↦ ⟨n + N, ?_⟩⟩
@@ -808,7 +811,7 @@ theorem
         simp [α, h_not_I, h_not_lt, hxn]
     let w : S := ⟨α, ⟨x, hα_eval.symm⟩⟩
     have hwV : w ∈ Subtype.val ⁻¹' V := hzu fun i hi ↦ by
-      rw [show w.1 i = z.1 i from hαI i hi]; exact (hu i hi).2
+      rw [show w.val i = z.val i from hαI i hi]; exact (hu i hi).2
     exact ⟨w, hwV, hE_emb.injective ((hq w).trans hα_eval)⟩
   exact ⟨S, inferInstance, inferInstance, inferInstance, hS_clopen, q, hq_cont, hq_open, hq_surj⟩
 
@@ -864,10 +867,10 @@ private lemma exists_countable_clopen_basis {X : Type*} [TopologicalSpace X]
   let B₀ := countableBasis X; have hB₀ : IsTopologicalBasis B₀ := isBasis_countableBasis X
   have _ : Countable B₀ := (countable_countableBasis X).to_subtype
   have h_cov : ∀ b : B₀, ∃ T : Set (Set X), T.Countable ∧
-      (∀ u ∈ T, IsClopen u ∧ u ⊆ b.1) ∧ ⋃₀ T = b.1 := fun b ↦ by
-    let S := {u : Set X | IsClopen u ∧ u ⊆ b.1}
-    have h_eq : ⋃₀ S = b.1 := Subset.antisymm (fun _ ⟨_, ⟨_, hub⟩, hxu⟩ ↦ hub hxu) fun _ hxb ↦
-      let ⟨u, hu_cl, hxu, hub⟩ := hB.exists_subset_of_mem_open hxb (hB₀.isOpen b.2)
+      (∀ u ∈ T, IsClopen u ∧ u ⊆ b.val) ∧ ⋃₀ T = b.val := fun b ↦ by
+    let S := {u : Set X | IsClopen u ∧ u ⊆ b.val}
+    have h_eq : ⋃₀ S = b.val := Subset.antisymm (fun _ ⟨_, ⟨_, hub⟩, hxu⟩ ↦ hub hxu) fun _ hxb ↦
+      let ⟨u, hu_cl, hxu, hub⟩ := hB.exists_subset_of_mem_open hxb (hB₀.isOpen b.property)
       ⟨u, ⟨hu_cl, hub⟩, hxu⟩
     obtain ⟨T, hT_count, hTS, hT_union⟩ := isOpen_sUnion_countable S fun _ hu ↦ hu.1.isOpen
     exact ⟨T, hT_count, fun u hu ↦ hTS hu, hT_union.trans h_eq⟩
@@ -876,17 +879,17 @@ private lemma exists_countable_clopen_basis {X : Type*} [TopologicalSpace X]
   have _ : Countable U_all := ((countable_iUnion hT_count).insert univ).to_subtype
   have _ : Nonempty U_all := ⟨⟨univ, mem_insert univ _⟩⟩
   obtain ⟨f, hf⟩ := exists_surjective_nat U_all
-  have hfk_clopen : ∀ k, IsClopen (f k).1 := fun k ↦
-    (f k).2.elim (fun h ↦ h ▸ isClopen_univ) fun hm ↦
-      let ⟨b, hb⟩ := mem_iUnion.mp hm; (hT_cl b (f k).1 hb).1
-  refine ⟨fun k ↦ (f k).1, hfk_clopen, isTopologicalBasis_of_isOpen_of_nhds
+  have hfk_clopen : ∀ k, IsClopen (f k).val := fun k ↦
+    (f k).property.elim (fun h ↦ h ▸ isClopen_univ) fun hm ↦
+      let ⟨b, hb⟩ := mem_iUnion.mp hm; (hT_cl b (f k).val hb).1
+  refine ⟨fun k ↦ (f k).val, hfk_clopen, isTopologicalBasis_of_isOpen_of_nhds
     (by rintro _ ⟨k, rfl⟩; exact (hfk_clopen k).isOpen) fun x V hxV hV ↦ ?_⟩
   obtain ⟨b, hbB₀, hxb, hbV⟩ := hB₀.exists_subset_of_mem_open hxV hV
   have hxb' : x ∈ ⋃₀ T ⟨b, hbB₀⟩ := (hT_eq ⟨b, hbB₀⟩).symm ▸ hxb
   obtain ⟨u, huT, hxu⟩ := mem_sUnion.mp hxb'
   obtain ⟨k, hk⟩ := hf ⟨u, mem_insert_of_mem univ (mem_iUnion.mpr ⟨⟨b, hbB₀⟩, huT⟩)⟩
-  have hfk : (f k).1 = u := congr_arg Subtype.val hk
-  exact ⟨(f k).1, ⟨k, rfl⟩, hfk.symm ▸ hxu, hfk.symm ▸ (hT_cl ⟨b, hbB₀⟩ u huT).2.trans hbV⟩
+  have hfk : (f k).val = u := congr_arg Subtype.val hk
+  exact ⟨(f k).val, ⟨k, rfl⟩, hfk.symm ▸ hxu, hfk.symm ▸ (hT_cl ⟨b, hbB₀⟩ u huT).2.trans hbV⟩
 
 private structure ClopenLevel {P X : Type*} [TopologicalSpace P] [TopologicalSpace X]
     (p : P → X) where

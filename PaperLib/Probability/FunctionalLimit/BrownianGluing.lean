@@ -176,7 +176,7 @@ theorem IsWienerMeasure.hasGaussianLaw_evalFinset (hW : IsWienerMeasure v W)
 /-- Under `IsWienerMeasure v W`, point evaluation `γ ↦ γ t` pushes `W` forward to
 `gaussianReal 0 (v * ⟨t.1, t.2.1⟩)`. -/
 theorem IsWienerMeasure.map_eval (hW : IsWienerMeasure v W) (t : unitInterval) :
-    W.map (fun γ : C(unitInterval, ℝ) ↦ γ t) = gaussianReal 0 (v * ⟨t.1, t.2.1⟩) := by
+    W.map (fun γ : C(unitInterval, ℝ) ↦ γ t) = gaussianReal 0 (v * ⟨t.val, t.property.1⟩) := by
   let s : ({t} : Finset unitInterval) := ⟨t, Finset.mem_singleton_self t⟩
   have hcomp : (fun γ : C(unitInterval, ℝ) ↦ γ t) =
       (fun x : ({t} : Finset unitInterval) → ℝ ↦ x s) ∘ ContinuousMap.evalFinset {t} := by
@@ -188,7 +188,7 @@ theorem IsWienerMeasure.map_eval (hW : IsWienerMeasure v W) (t : unitInterval) :
 /-- Under `IsWienerMeasure v W`, point evaluation `γ ↦ γ t` has law
 `gaussianReal 0 (v * ⟨t.1, t.2.1⟩)`. -/
 theorem IsWienerMeasure.hasLaw_eval (hW : IsWienerMeasure v W) (t : unitInterval) :
-    HasLaw (fun γ : C(unitInterval, ℝ) ↦ γ t) (gaussianReal 0 (v * ⟨t.1, t.2.1⟩)) W :=
+    HasLaw (fun γ : C(unitInterval, ℝ) ↦ γ t) (gaussianReal 0 (v * ⟨t.val, t.property.1⟩)) W :=
   ⟨(ContinuousMap.measurable_eval t).aemeasurable, hW.map_eval t⟩
 
 /-- Under `IsWienerMeasure v W`, point evaluation `γ ↦ γ t` has a Gaussian law. -/
@@ -215,7 +215,7 @@ theorem IsWienerMeasure.covariance_eval (hW : IsWienerMeasure v W) (s t : unitIn
 /-- A Wiener measure `W` assigns full measure `1` to paths starting at `0`. -/
 theorem IsWienerMeasure.eval_zero_eq_one (hW : IsWienerMeasure v W) :
     W {γ : C(unitInterval, ℝ) | γ 0 = 0} = 1 := by
-  have h0 : v * ⟨(0 : unitInterval).1, (0 : unitInterval).2.1⟩ = 0 := mul_zero v
+  have h0 : v * ⟨(0 : unitInterval).val, (0 : unitInterval).property.1⟩ = 0 := mul_zero v
   have hlaw := hW.hasLaw_eval 0
   rw [h0, gaussianReal_zero_var] at hlaw
   rw [hlaw.measure_eq (measurableSet_singleton 0)]
@@ -223,7 +223,7 @@ theorem IsWienerMeasure.eval_zero_eq_one (hW : IsWienerMeasure v W) :
 
 /-- Under `IsWienerMeasure v W`, `γ 0 = 0` holds `W`-almost everywhere. -/
 theorem IsWienerMeasure.ae_eval_zero (hW : IsWienerMeasure v W) : ∀ᵐ γ ∂W, γ 0 = 0 := by
-  have h0 : v * ⟨(0 : unitInterval).1, (0 : unitInterval).2.1⟩ = 0 := mul_zero v
+  have h0 : v * ⟨(0 : unitInterval).val, (0 : unitInterval).property.1⟩ = 0 := mul_zero v
   have hlaw := hW.hasLaw_eval 0
   rw [h0, gaussianReal_zero_var] at hlaw
   exact hlaw.ae_eq_of_dirac
@@ -239,9 +239,9 @@ theorem IsWienerMeasure.hasLaw_sub_eval (hW : IsWienerMeasure v W) {s t : unitIn
   let s' : ({s, t} : Finset unitInterval) := ⟨s, by simp⟩
   let t' : ({s, t} : Finset unitInterval) := ⟨t, by simp⟩
   have hst_real : (s : ℝ) ≤ (t : ℝ) := Subtype.coe_le_coe.mpr hst
-  have hnndist : nndist t s = (⟨(t : ℝ) - (s : ℝ), sub_nonneg.mpr hst_real⟩ : ℝ≥0) := by
+  have hnndist : nnDist t s = (⟨(t : ℝ) - (s : ℝ), sub_nonneg.mpr hst_real⟩ : ℝ≥0) := by
     ext
-    rw [coe_nndist, Subtype.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hst_real)]
+    rw [coe_nnDist, Subtype.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hst_real)]
     rfl
   rw [← hnndist]
   exact ((measurePreserving_sub_eval_wienerFDD v {s, t} t' s').hasLaw.comp
@@ -264,9 +264,9 @@ theorem IsWienerMeasure.indepFun_sub_eval_evalFinset (hW : IsWienerMeasure v W)
   let K : Finset unitInterval := J ∪ {s, t}
   have hsK : s ∈ K := by simp [K]
   have htK : t ∈ K := by simp [K]
-  have huK (u : J) : u.1 ∈ K := Finset.mem_union_left _ u.2
+  have huK (u : J) : u.val ∈ K := Finset.mem_union_left _ u.property
   let L : (K → ℝ) →L[ℝ] (Unit → ℝ) × (J → ℝ) :=
-    { toFun x := (fun _ ↦ x ⟨t, htK⟩ - x ⟨s, hsK⟩, fun u ↦ x ⟨u.1, huK u⟩)
+    { toFun x := (fun _ ↦ x ⟨t, htK⟩ - x ⟨s, hsK⟩, fun u ↦ x ⟨u.val, huK u⟩)
       map_add' _ _ := Prod.ext (funext fun _ ↦ by dsimp; abel) rfl
       map_smul' _ _ := Prod.ext (funext fun _ ↦ by dsimp; ring) rfl }
   have hjoint : HasGaussianLaw
@@ -277,13 +277,13 @@ theorem IsWienerMeasure.indepFun_sub_eval_evalFinset (hW : IsWienerMeasure v W)
   have hind : IndepFun (fun (γ : C(unitInterval, ℝ)) (_ : Unit) ↦ γ t - γ s)
       (ContinuousMap.evalFinset J) W := by
     refine HasGaussianLaw.indepFun_of_covariance_eval hjoint fun _ u ↦ ?_
-    have hus : (u.1 : ℝ) ≤ (s : ℝ) := Subtype.coe_le_coe.mpr (hJs u.1 u.2)
-    have hut : (u.1 : ℝ) ≤ (t : ℝ) := hus.trans (Subtype.coe_le_coe.mpr hst)
+    have hus : (u.val : ℝ) ≤ (s : ℝ) := Subtype.coe_le_coe.mpr (hJs u.val u.property)
+    have hut : (u.val : ℝ) ≤ (t : ℝ) := hus.trans (Subtype.coe_le_coe.mpr hst)
     have hcov_u : (fun γ : C(unitInterval, ℝ) ↦ ContinuousMap.evalFinset J γ u) =
-        fun γ ↦ γ u.1 := by ext; simp
+        fun γ ↦ γ u.val := by ext; simp
     rw [hcov_u, covariance_fun_sub_left (hW.hasGaussianLaw_eval t).memLp_two
-      (hW.hasGaussianLaw_eval s).memLp_two (hW.hasGaussianLaw_eval u.1).memLp_two,
-      hW.covariance_eval t u.1, hW.covariance_eval s u.1, min_eq_right hut, min_eq_right hus,
+      (hW.hasGaussianLaw_eval s).memLp_two (hW.hasGaussianLaw_eval u.val).memLp_two,
+      hW.covariance_eval t u.val, hW.covariance_eval s u.val, min_eq_right hut, min_eq_right hus,
       sub_self]
   exact hind.comp (measurable_pi_apply ()) measurable_id
 
@@ -349,7 +349,7 @@ theorem gluedWienerProcess_eq_on_Icc (K : ℕ) {t : ℝ≥0}
 /-- Active deterministic witness: gluing identical unit-slope paths `u ↦ u` recovers `t ↦ (t : ℝ)`
 across all integer nodes on `ℝ≥0`. -/
 theorem gluedWienerProcess_const_coe (t : ℝ≥0) :
-    gluedWienerProcess t (fun _ : ℕ ↦ ⟨fun u : unitInterval ↦ (u : ℝ), continuous_subtype_val⟩) =
+    gluedWienerProcess t (fun _ : ℕ ↦ ⟨fun u : unitInterval ↦ (u : ℝ), continuous_subtypeVal⟩) =
       (t : ℝ) := by
   simp [gluedWienerProcess_def]
 
@@ -470,17 +470,17 @@ theorem IsWienerMeasure.isGaussianProcess_eval_infinitePi (hW : IsWienerMeasure 
     classical
     let A : Finset ℕ := I.image Prod.fst
     let J : Finset unitInterval := I.image Prod.snd
-    let Y (k : A) (ω : ℕ → C(unitInterval, ℝ)) : J → ℝ := ContinuousMap.evalFinset J (ω k.1)
+    let Y (k : A) (ω : ℕ → C(unitInterval, ℝ)) : J → ℝ := ContinuousMap.evalFinset J (ω k.val)
     have hY_gauss (k : A) : HasGaussianLaw (Y k) (Measure.infinitePi fun _ : ℕ ↦ W) :=
       ((hW.hasLaw_evalFinset J).comp
-        (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ W) k.1).hasLaw).hasGaussianLaw
+        (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ W) k.val).hasLaw).hasGaussianLaw
     have hY_indep : iIndepFun Y (Measure.infinitePi fun _ : ℕ ↦ W) :=
       ((TauCeti.Probability.iIndepFun_eval_infinitePi (fun _ : ℕ ↦ W)).precomp
         Subtype.val_injective).comp (fun _ ↦ ContinuousMap.evalFinset J)
         (fun _ ↦ ContinuousMap.measurable_evalFinset J)
     let L : (A → J → ℝ) →L[ℝ] I → ℝ :=
-      { toFun z p := z ⟨p.1.1, Finset.mem_image_of_mem Prod.fst p.2⟩
-          ⟨p.1.2, Finset.mem_image_of_mem Prod.snd p.2⟩
+      { toFun z p := z ⟨p.val.1, Finset.mem_image_of_mem Prod.fst p.property⟩
+          ⟨p.val.2, Finset.mem_image_of_mem Prod.snd p.property⟩
         map_add' _ _ := rfl
         map_smul' _ _ := rfl }
     refine ((hY_indep.hasGaussianLaw hY_gauss).map L).congr (.of_forall fun ω ↦ ?_)
@@ -496,13 +496,13 @@ theorem IsWienerMeasure.isGaussianProcess_gluedWienerProcess (hW : IsWienerMeasu
   let I : Finset (ℕ × unitInterval) :=
     (Finset.range N).image (fun k ↦ (k, gluedLocalTime k t)) ∪
       (Finset.range N).image (fun k ↦ (k, (0 : unitInterval)))
-  have hmem_t (k : Finset.range N) : (k.1, gluedLocalTime k.1 t) ∈ I :=
-    Finset.mem_union_left _ (Finset.mem_image_of_mem _ k.2)
-  have hmem_0 (k : Finset.range N) : (k.1, (0 : unitInterval)) ∈ I :=
-    Finset.mem_union_right _ (Finset.mem_image_of_mem _ k.2)
+  have hmem_t (k : Finset.range N) : (k.val, gluedLocalTime k.val t) ∈ I :=
+    Finset.mem_union_left _ (Finset.mem_image_of_mem _ k.property)
+  have hmem_0 (k : Finset.range N) : (k.val, (0 : unitInterval)) ∈ I :=
+    Finset.mem_union_right _ (Finset.mem_image_of_mem _ k.property)
   let L : (I → ℝ) →L[ℝ] ℝ :=
     { toFun x := ∑ k ∈ (Finset.range N).attach,
-        (x ⟨(k.1, gluedLocalTime k.1 t), hmem_t k⟩ - x ⟨(k.1, 0), hmem_0 k⟩)
+        (x ⟨(k.val, gluedLocalTime k.val t), hmem_t k⟩ - x ⟨(k.val, 0), hmem_0 k⟩)
       map_add' x y := by
         simp only [Pi.add_apply, ← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun _ _ ↦ by ring
@@ -565,7 +565,7 @@ theorem IsWienerMeasure.covariance_gluedWienerProcess_of_le (hW : IsWienerMeasur
           (hW.hasGaussianLaw_eval 0).memLp_two,
         hW.covariance_eval, hW.covariance_eval, hW.covariance_eval, hW.covariance_eval,
         min_eq_left (Subtype.coe_le_coe.mpr (gluedLocalTime_mono k hst))]
-      simp [(gluedLocalTime k s).2.1, (gluedLocalTime k t).2.1]
+      simp [(gluedLocalTime k s).property.1, (gluedLocalTime k t).property.1]
     · intro j _ hjk
       have hind_kj : IndepFun (Z s k) (Z t j) P :=
         (hind.indepFun hjk.symm).comp
@@ -614,7 +614,7 @@ theorem IsWienerMeasure.hasLaw_sub_gluedWienerProcess (hW : IsWienerMeasure 1 W)
     (hst : s ≤ t) :
     HasLaw (gluedWienerProcess t - gluedWienerProcess s) (gaussianReal 0 (t - s))
       (Measure.infinitePi fun _ : ℕ ↦ W) := by
-  have hnndist : nndist t.1 s.1 = t - s := by
+  have hnndist : nnDist t.val s.val = t - s := by
     apply NNReal.eq
     change dist (t : ℝ) (s : ℝ) = ((t - s : ℝ≥0) : ℝ)
     rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr (NNReal.coe_le_coe.mpr hst)),
@@ -636,13 +636,14 @@ variable {Ω' : Type*}
 continuous path `unitIntervalRestrict B hcont : Ω' → C(unitInterval, ℝ)`. -/
 def unitIntervalRestrict (B : ℝ≥0 → Ω' → ℝ) (hcont : ∀ ω, Continuous (fun t ↦ B t ω))
     (ω : Ω') : C(unitInterval, ℝ) :=
-  ⟨fun t : unitInterval ↦ B ⟨t.1, t.2.1⟩ ω, (hcont ω).comp unitInterval.toNNReal_continuous⟩
+  ⟨fun t : unitInterval ↦ B ⟨t.val, t.property.1⟩ ω,
+      (hcont ω).comp unitInterval.toNNReal_continuous⟩
 
 /-- Definitional expansion of `ProbabilityTheory.unitIntervalRestrict`. -/
 theorem unitIntervalRestrict_def (B : ℝ≥0 → Ω' → ℝ) (hcont : ∀ ω, Continuous (fun t ↦ B t ω))
     (ω : Ω') :
     unitIntervalRestrict B hcont ω =
-      ⟨fun t : unitInterval ↦ B ⟨t.1, t.2.1⟩ ω,
+      ⟨fun t : unitInterval ↦ B ⟨t.val, t.property.1⟩ ω,
         (hcont ω).comp unitInterval.toNNReal_continuous⟩ := by rfl
 
 /-- Pointwise evaluation of `ProbabilityTheory.unitIntervalRestrict B hcont ω` at
@@ -650,7 +651,7 @@ theorem unitIntervalRestrict_def (B : ℝ≥0 → Ω' → ℝ) (hcont : ∀ ω, 
 @[simp, grind =]
 theorem unitIntervalRestrict_apply (B : ℝ≥0 → Ω' → ℝ) (hcont : ∀ ω, Continuous (fun t ↦ B t ω))
     (ω : Ω') (t : unitInterval) :
-    unitIntervalRestrict B hcont ω t = B ⟨t.1, t.2.1⟩ ω := by rfl
+    unitIntervalRestrict B hcont ω t = B ⟨t.val, t.property.1⟩ ω := by rfl
 
 section Measurable
 
@@ -662,7 +663,7 @@ measurable. -/
 theorem measurable_unitIntervalRestrict (hcont : ∀ ω, Continuous (fun t ↦ B t ω))
     (hmeas : ∀ t, Measurable (B t)) :
     Measurable (unitIntervalRestrict B hcont) :=
-  (ContinuousMap.measurable_iff_eval_of_dense dense_univ).mpr fun t _ ↦ hmeas ⟨t.1, t.2.1⟩
+  (ContinuousMap.measurable_iff_eval_of_dense dense_univ).mpr fun t _ ↦ hmeas ⟨t.val, t.property.1⟩
 
 /-- `P'`-almost everywhere measurability of `unitIntervalRestrict B hcont` when all marginals `B t`
 are `P'`-almost everywhere measurable. -/
@@ -670,7 +671,8 @@ are `P'`-almost everywhere measurable. -/
 theorem aemeasurable_unitIntervalRestrict (hcont : ∀ ω, Continuous (fun t ↦ B t ω))
     (hmeas : ∀ t, AEMeasurable (B t) P') :
     AEMeasurable (unitIntervalRestrict B hcont) P' :=
-  (ContinuousMap.aemeasurable_iff_eval_of_dense dense_univ).mpr fun t _ ↦ hmeas ⟨t.1, t.2.1⟩
+  (ContinuousMap.aemeasurable_iff_eval_of_dense dense_univ).mpr fun t _ ↦ hmeas ⟨t.val,
+      t.property.1⟩
 
 /-- If `IsPreBrownianReal B P'` and every path `t ↦ B t ω` is continuous, then
 `unitIntervalRestrict B hcont` is `P'`-almost everywhere measurable into `C(unitInterval, ℝ)`. -/
@@ -688,7 +690,7 @@ theorem IsPreBrownianReal.isWienerMeasure_map_unitIntervalRestrict (hB : IsPreBr
   intro J
   let I : Finset ℝ≥0 := J.image unitInterval.toNNReal
   let ψ : (I → ℝ) → (J → ℝ) :=
-    fun y (s : J) ↦ y ⟨unitInterval.toNNReal s.1, Finset.mem_image_of_mem _ s.2⟩
+    fun y (s : J) ↦ y ⟨unitInterval.toNNReal s.val, Finset.mem_image_of_mem _ s.property⟩
   have hψ : Measurable ψ := Measurable.of_eval fun _ ↦ measurable_pi_apply _
   rw [AEMeasurable.map_map_of_aemeasurable (ContinuousMap.measurable_evalFinset J).aemeasurable
       (hB.aemeasurable_unitIntervalRestrict hcont),

@@ -41,6 +41,11 @@ so every $A$-linear endomorphism of $M$ is multiplication by a scalar in $K$.
   `DivisionRing.not_algebraMap_bijective_ratFunc_complex`,
   `DivisionRing.not_algebraMap_bijective_real_complex`: concrete base cases and sharpness
   witnesses showing necessity of both $\dim_K D < |K|$ and algebraic closure of $K$.
+
+## References
+
+* Alexey Petukhov, *Countable separation property for associative algebras*, arXiv:2510.25455
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

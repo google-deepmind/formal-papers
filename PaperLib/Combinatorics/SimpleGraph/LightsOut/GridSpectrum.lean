@@ -44,6 +44,8 @@ nonexistence theorems for dimensions $2^k - 3$, $2^k - 2$, $2^k - 1$, and $2^k$.
   (1989), 49–53, doi:10.1007/BF03023823.
 * M. Anderson and T. Feil, *Turning Lights Out with linear algebra*, Math. Mag. **71** (1998),
   300–303, doi:10.1080/0025570X.1998.11996658.
+* William F. Klostermeyer, *Prime Nullspace Matrices and Even Dominating Sets*, arXiv:2610.31475
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,17 +86,17 @@ private lemma natDegree_comp_X_add_one (p : (ZMod 2)[X]) :
 section SpectralMinpoly
 
 private def basisVec (n k : ℕ) : Fin n → ZMod 2 :=
-  fun i ↦ if i.1 = k then 1 else 0
+  fun i ↦ if i.val = k then 1 else 0
 
 private lemma basisVec_def (n k : ℕ) :
-    basisVec n k = fun i : Fin n ↦ if i.1 = k then 1 else 0 :=
+    basisVec n k = fun i : Fin n ↦ if i.val = k then 1 else 0 :=
   rfl
 
 private lemma basisVec_eq_single {n k : ℕ} (hk : k < n) :
     basisVec n k = Pi.single (⟨k, hk⟩ : Fin n) (1 : ZMod 2) := by
   ext i
   rw [basisVec_def, Pi.single_apply]
-  by_cases hik : i.1 = k
+  by_cases hik : i.val = k
   · have hi : i = ⟨k, hk⟩ := Fin.ext hik
     simp [hi]
   · have hi : i ≠ ⟨k, hk⟩ := fun h ↦ hik (congrArg Fin.val h)
@@ -113,7 +115,7 @@ private lemma pathAdj_mulVec_basisVec_zero (n : ℕ) :
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · exact Fin.elim0 i
   · rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single (⟨0, hn⟩ : Fin n)]
-    · by_cases hi1 : i.1 = 1
+    · by_cases hi1 : i.val = 1
       · have hadj : (_root_.SimpleGraph.pathGraph n).Adj i ⟨0, hn⟩ :=
           _root_.SimpleGraph.pathGraph_adj.mpr (Or.inr hi1.symm)
         simp [basisVec_def, hi1, hadj]
@@ -123,7 +125,7 @@ private lemma pathAdj_mulVec_basisVec_zero (n : ℕ) :
           omega
         simp [basisVec_def, hi1, hadj]
     · intro j _ hj
-      have hj0 : j.1 ≠ 0 := fun h ↦ hj (Fin.ext h)
+      have hj0 : j.val ≠ 0 := fun h ↦ hj (Fin.ext h)
       simp [basisVec_def, hj0]
     · intro hmem
       exact absurd (Finset.mem_univ _) hmem
@@ -137,7 +139,7 @@ private lemma pathAdj_mulVec_basisVec_succ {n m : ℕ} (hm : m + 1 < n) :
       basisVec_def, ↓reduceIte, mul_one]
     split_ifs <;> first | omega | decide
   · intro j _ hj
-    have hj_ne : j.1 ≠ m + 1 := fun h ↦ hj (Fin.ext h)
+    have hj_ne : j.val ≠ m + 1 := fun h ↦ hj (Fin.ext h)
     simp [basisVec_def, hj_ne]
   · intro hmem
     exact absurd (Finset.mem_univ _) hmem
@@ -200,21 +202,22 @@ theorem aeval_tridiagOne_fibonacciPoly_comp_X_add_one_eq_zero (n : ℕ) :
   rw [Matrix.zero_apply]
   have hj : (M *ᵥ Pi.single j (1 : ZMod 2)) i = M i j := by
     simp [Matrix.mulVec_single, Matrix.col_apply]
-  rw [← hj, ← basisVec_eq_single j.2]
-  have hbj : basisVec n j.1 =
-      Polynomial.aeval A (Polynomial.fibonacciPoly (ZMod 2) (j.1 + 1)) *ᵥ basisVec n 0 := by
-    have h := aeval_pathAdj_fibonacciPoly_mulVec n (j.1 + 1) (by omega)
+  rw [← hj, ← basisVec_eq_single j.isLt]
+  have hbj : basisVec n j.val =
+      Polynomial.aeval A (Polynomial.fibonacciPoly (ZMod 2) (j.val + 1)) *ᵥ basisVec n 0 := by
+    have h := aeval_pathAdj_fibonacciPoly_mulVec n (j.val + 1) (by omega)
     simpa only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
       Nat.add_sub_cancel] using h.symm
-  have hcomm : M *ᵥ (Polynomial.aeval A (Polynomial.fibonacciPoly (ZMod 2) (j.1 + 1)) *ᵥ
+  have hcomm : M *ᵥ (Polynomial.aeval A (Polynomial.fibonacciPoly (ZMod 2) (j.val + 1)) *ᵥ
       basisVec n 0) =
-      Polynomial.aeval A (Polynomial.fibonacciPoly (ZMod 2) (j.1 + 1)) *ᵥ (M *ᵥ basisVec n 0) := by
+      Polynomial.aeval A (Polynomial.fibonacciPoly (ZMod 2) (j.val + 1)) *ᵥ
+        (M *ᵥ basisVec n 0) := by
     rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, ← map_mul, ← map_mul, mul_comm]
   rw [hbj, hcomm, h0, Matrix.mulVec_zero, Pi.zero_apply]
 
 private lemma tridiagOne_pow_mulVec_basisVec_zero (n k : ℕ) (i : Fin n) :
-    (k < i.1 → ((tridiagOne n ^ k) *ᵥ basisVec n 0) i = 0) ∧
-      (k = i.1 → ((tridiagOne n ^ k) *ᵥ basisVec n 0) i = 1) := by
+    (k < i.val → ((tridiagOne n ^ k) *ᵥ basisVec n 0) i = 0) ∧
+      (k = i.val → ((tridiagOne n ^ k) *ᵥ basisVec n 0) i = 1) := by
   induction k generalizing i with
   | zero =>
     rw [pow_zero, Matrix.one_mulVec, basisVec_def]
@@ -229,7 +232,7 @@ private lemma tridiagOne_pow_mulVec_basisVec_zero (n k : ℕ) (i : Fin n) :
       refine Finset.sum_eq_zero fun j _ ↦ ?_
       rw [tridiagOne_apply]
       split_ifs with hdist
-      · have hkj : k < j.1 := by omega
+      · have hkj : k < j.val := by omega
         rw [(ih j).1 hkj, mul_zero]
       · rw [zero_mul]
     · have hkn : k < n := by omega
@@ -242,10 +245,10 @@ private lemma tridiagOne_pow_mulVec_basisVec_zero (n k : ℕ) (i : Fin n) :
             tridiagOne n i j * ((tridiagOne n ^ k) *ᵥ basisVec n 0) j = 0 := by
         refine Finset.sum_eq_zero fun j hj ↦ ?_
         have hne : j ≠ ⟨k, hkn⟩ := Finset.ne_of_mem_erase hj
-        have hjk : j.1 ≠ k := fun h ↦ hne (Fin.ext h)
+        have hjk : j.val ≠ k := fun h ↦ hne (Fin.ext h)
         rw [tridiagOne_apply]
         split_ifs with hdist
-        · have hkj : k < j.1 := by omega
+        · have hkj : k < j.val := by omega
           rw [(ih j).1 hkj, mul_zero]
         · rw [zero_mul]
       rw [hdiag, hrest, add_zero]
@@ -278,7 +281,7 @@ theorem aeval_tridiagOne_ne_zero_of_natDegree_lt {n : ℕ} {g : (ZMod 2)[X]}
       refine Finset.sum_eq_zero fun k hk ↦ ?_
       obtain ⟨hne, hk_mem⟩ := Finset.mem_erase.mp hk
       rw [Finset.mem_range] at hk_mem
-      have hk_lt : k < (⟨d, hdeg⟩ : Fin n).1 := by
+      have hk_lt : k < (⟨d, hdeg⟩ : Fin n).val := by
         change k < d
         omega
       rw [← Matrix.mulVec_mulVec, Matrix.algebraMap_eq_diagonal, Matrix.mulVec_diagonal,

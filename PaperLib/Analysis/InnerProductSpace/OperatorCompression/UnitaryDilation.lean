@@ -50,6 +50,11 @@ continuous families of strict contractions as isometric compressions of bounded 
 - `ContinuousLinearMap.exists_diagonal_dilation_bilateralShiftInfMult`,
   `ContinuousLinearMap.exists_diagonal_dilation_one_euclideanFinTwo`: concrete non-vacuity
   witnesses.
+
+## References
+
+* Vladimir Müller, Yuri Tomilov, *On regularity of compressions and diagonals of operator
+  functions*, arXiv:2512.15467 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

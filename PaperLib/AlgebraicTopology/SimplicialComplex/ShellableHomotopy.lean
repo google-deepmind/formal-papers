@@ -95,6 +95,8 @@ Inside `namespace PaperLib.AbstractSimplicialComplex`:
   **21**, Springer-Verlag, Berlin, 2007, `doi:10.1007/978-3-540-71962-5` (Theorem 12.3).
 - Richard P. Stanley, *Combinatorics and Commutative Algebra*, 2nd ed., Progress in Mathematics
   **41**, Birkhäuser Boston, 1996, `doi:10.1007/b139094`.
+* Himanshu Chandrakar, *On Shellability of 3-Cut Complexes of Hexagonal Grid Graphs*,
+  arXiv:2512.21755 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -409,7 +411,7 @@ theorem IsShellingOrder.nonSpanningIndex_zero {d m : ℕ} {F : Fin m → Finset 
     apply le_antisymm
     · rw [← (nonSpanningIndex F).le_iff_le, hb]
       exact Nat.zero_le _
-    · exact Nat.zero_le b.1
+    · exact Nat.zero_le b.val
   exact hb0 ▸ hb
 
 /-- Minimum-index codimension-one attachment into a non-spanning facet: for a shelling order `F` of
@@ -594,7 +596,7 @@ private lemma pointedSphereHomeomorph_pole (d : ℕ) :
     ((TopCat.sphereBasepoint.{u} d).down : EuclideanSpace ℝ (Fin (d + 1)))
   refine Submodule.reflection_sub ?_
   rw [mem_sphere_zero_iff_norm.mp (TauCeti.spherePole_mem_sphere (Fintype.card_fin (d + 1))),
-    mem_sphere_zero_iff_norm.mp (TopCat.sphereBasepoint.{u} d).down.2]
+    mem_sphere_zero_iff_norm.mp (TopCat.sphereBasepoint.{u} d).down.property]
 
 private lemma pointedSphereHomeomorph_eq_basepoint_iff {d : ℕ}
     {x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1} :
@@ -616,7 +618,7 @@ private lemma continuousOn_pointedSphereCellMap (d : ℕ) :
   rw [continuousOn_iff_continuous_domRestrict]
   exact (pointedSphereHomeomorph.{u} d).continuous.comp
     ((TauCeti.continuousOn_sphereTopCellMap (Fintype.card_fin (d + 1))).domRestrict.subtype_mk
-      fun y ↦ TauCeti.sphereTopCellMap_mem_sphere (Fintype.card_fin (d + 1)) y.1)
+      fun y ↦ TauCeti.sphereTopCellMap_mem_sphere (Fintype.card_fin (d + 1)) y.val)
 
 private lemma pointedSphereCellMap_of_mem_sphere {d : ℕ} {y : Fin d → ℝ}
     (hy : y ∈ sphere (0 : Fin d → ℝ) 1) :
@@ -658,14 +660,14 @@ private lemma exists_mem_ball_pointedSphereCellMap_eq {d : ℕ} {z : TopCat.sphe
   have hs_tgt : (s : EuclideanSpace ℝ (Fin (d + 1))) ∈
       (TauCeti.sphereTopCellMap (Fintype.card_fin (d + 1))).target := by
     rw [TauCeti.sphereTopCellMap_target]
-    exact ⟨s.2, hs_ne⟩
+    exact ⟨s.property, hs_ne⟩
   have hmem_src := (TauCeti.sphereTopCellMap (Fintype.card_fin (d + 1))).map_target hs_tgt
   rw [TauCeti.sphereTopCellMap_source] at hmem_src
-  refine ⟨(TauCeti.sphereTopCellMap (Fintype.card_fin (d + 1))).symm s.1, hmem_src, ?_⟩
+  refine ⟨(TauCeti.sphereTopCellMap (Fintype.card_fin (d + 1))).symm s.val, hmem_src, ?_⟩
   rw [pointedSphereCellMap]
   have hright := (TauCeti.sphereTopCellMap (Fintype.card_fin (d + 1))).right_inv hs_tgt
   have hsub : (⟨TauCeti.sphereTopCellMap (Fintype.card_fin (d + 1))
-        ((TauCeti.sphereTopCellMap (Fintype.card_fin (d + 1))).symm s.1),
+        ((TauCeti.sphereTopCellMap (Fintype.card_fin (d + 1))).symm s.val),
       TauCeti.sphereTopCellMap_mem_sphere _ _⟩ :
       Metric.sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1) = s := Subtype.ext hright
   rw [hsub]
@@ -694,29 +696,29 @@ private noncomputable def nonSpanningCWSubcomplex {ι : Type u} [LinearOrder ι]
     CWComplex.Subcomplex (univ : Set K.Realization) :=
   let _ : CWComplex (univ : Set K.Realization) := realizationCWComplex K
   let L := nonSpanningComplex F
-  { carrier := {x : K.Realization | x.1.support ∈ L}
-    I := fun n ↦ {c | (realizationCellEquiv K n c).1.1 ∈ L}
+  { carrier := {x : K.Realization | x.val.support ∈ L}
+    I := fun n ↦ {c | (realizationCellEquiv K n c).val.val ∈ L}
     closed' := isClosed_setOf_support_mem (hK ▸ nonSpanningComplex_le_ofFacets F)
     union' := by
       ext x
       simp only [empty_union, mem_iUnion]
       constructor
       · rintro ⟨n, ⟨c, hcL⟩, hxc⟩
-        have hxsupp : x.1.support = (realizationCellEquiv K n c).1.1 := by
+        have hxsupp : x.val.support = (realizationCellEquiv K n c).val.val := by
           have := openCell_realizationCellEquiv_symm K (realizationCellEquiv K n c)
           rw [Equiv.symm_apply_apply] at this
           simpa only [this, mem_ofPred_eq] using hxc
-        change x.1.support ∈ L
+        change x.val.support ∈ L
         rwa [hxsupp]
       · intro hxL
-        have hface : x.1.support ∈ K := support_mem K x
-        have hne : x.1.support.Nonempty := K.isRelLowerSet_faces.prop_of_mem hface
-        let n := x.1.support.card - 1
-        have hcard : x.1.support.card = n + 1 :=
+        have hface : x.val.support ∈ K := support_mem K x
+        have hne : x.val.support.Nonempty := K.isRelLowerSet_faces.prop_of_mem hface
+        let n := x.val.support.card - 1
+        have hcard : x.val.support.card = n + 1 :=
           (Nat.sub_add_cancel (Finset.card_pos.mpr hne)).symm
-        let cell_x : RealizationCell K n := ⟨⟨x.1.support, hface⟩, hcard⟩
+        let cell_x : RealizationCell K n := ⟨⟨x.val.support, hface⟩, hcard⟩
         refine ⟨n, ⟨(realizationCellEquiv K n).symm cell_x, ?_⟩, ?_⟩
-        · change (realizationCellEquiv K n ((realizationCellEquiv K n).symm cell_x)).1.1 ∈ L
+        · change (realizationCellEquiv K n ((realizationCellEquiv K n).symm cell_x)).val.val ∈ L
           rw [Equiv.apply_symm_apply]
           exact hxL
         · rw [openCell_realizationCellEquiv_symm]
@@ -727,7 +729,7 @@ private lemma hasHomotopyExtensionProperty_nonSpanningSet {ι : Type u} [LinearO
     (K : AbstractSimplicialComplex ι) {m : ℕ} {F : Fin m → Finset ι}
     (hK : K.toPreAbstractSimplicialComplex = _root_.PreAbstractSimplicialComplex.ofFacets F) :
     TauCeti.HasHomotopyExtensionProperty
-      ({x : K.Realization | x.1.support ∈ nonSpanningComplex F}) := by
+      ({x : K.Realization | x.val.support ∈ nonSpanningComplex F}) := by
   let _ : CWComplex (univ : Set K.Realization) := realizationCWComplex K
   let E := nonSpanningCWSubcomplex K hK
   let A : Set K.Realization := E
@@ -749,31 +751,31 @@ private lemma notMem_nonSpanningSet_iff {ι : Type u} (K : AbstractSimplicialCom
     {d m : ℕ} {F : Fin m → Finset ι} (hF : IsShellingOrder d F)
     (hK : K.toPreAbstractSimplicialComplex = _root_.PreAbstractSimplicialComplex.ofFacets F)
     (x : K.Realization) :
-    x ∉ ({x : K.Realization | x.1.support ∈ nonSpanningComplex F}) ↔
+    x ∉ ({x : K.Realization | x.val.support ∈ nonSpanningComplex F}) ↔
       ∃ j : {j : ULift.{u} (Fin m) // IsSpanningFacet F j.down},
-        x.1.support = F j.1.down := by
-  have hxF : x.1.support ∈ _root_.PreAbstractSimplicialComplex.ofFacets F := hK ▸ support_mem K x
+        x.val.support = F j.val.down := by
+  have hxF : x.val.support ∈ _root_.PreAbstractSimplicialComplex.ofFacets F := hK ▸ support_mem K x
   constructor
   · intro hxnotA
     obtain ⟨j, ⟨hj_mem, hsupp⟩, _⟩ :=
       (IsShellingOrder.mem_ofFacets_and_notMem_nonSpanningComplex_iff hF).mp ⟨hxF, hxnotA⟩
     exact ⟨⟨ULift.up j, mem_spanningFacets_iff.mp hj_mem⟩, hsupp⟩
   · rintro ⟨j, hsupp⟩ hxA
-    exact IsShellingOrder.notMem_nonSpanningComplex_of_isSpanningFacet hF j.2 (hsupp ▸ hxA)
+    exact IsShellingOrder.notMem_nonSpanningComplex_of_isSpanningFacet hF j.property (hsupp ▸ hxA)
 
 private noncomputable def nonSpanningSpanIndex {ι : Type u} (K : AbstractSimplicialComplex ι)
     {d m : ℕ} {F : Fin m → Finset ι} (hF : IsShellingOrder d F)
     (hK : K.toPreAbstractSimplicialComplex = _root_.PreAbstractSimplicialComplex.ofFacets F)
-    {x : K.Realization} (hx : x ∉ ({x : K.Realization | x.1.support ∈ nonSpanningComplex F})) :
+    {x : K.Realization} (hx : x ∉ ({x : K.Realization | x.val.support ∈ nonSpanningComplex F})) :
     {j : ULift.{u} (Fin m) // IsSpanningFacet F j.down} :=
   ((notMem_nonSpanningSet_iff K hF hK x).mp hx).choose
 
 private lemma nonSpanningSpanIndex_eq {ι : Type u} (K : AbstractSimplicialComplex ι)
     {d m : ℕ} {F : Fin m → Finset ι} (hF : IsShellingOrder d F)
     (hK : K.toPreAbstractSimplicialComplex = _root_.PreAbstractSimplicialComplex.ofFacets F)
-    {x : K.Realization} (hx : x ∉ ({x : K.Realization | x.1.support ∈ nonSpanningComplex F}))
+    {x : K.Realization} (hx : x ∉ ({x : K.Realization | x.val.support ∈ nonSpanningComplex F}))
     {j : {j : ULift.{u} (Fin m) // IsSpanningFacet F j.down}}
-    (hsupp : x.1.support = F j.1.down) :
+    (hsupp : x.val.support = F j.val.down) :
     nonSpanningSpanIndex K hF hK hx = j :=
   Subtype.ext (ULift.ext (hF.injective
     (((notMem_nonSpanningSet_iff K hF hK x).mp hx).choose_spec.symm.trans hsupp)))
@@ -796,20 +798,20 @@ private noncomputable def nonSpanningCollapseFun {ι : Type u} [LinearOrder ι]
   classical
   let J := {j : ULift.{u} (Fin m) // IsSpanningFacet F j.down}
   let baseFam : J → TopCat.sphere.{u} d := fun _ ↦ TopCat.sphereBasepoint.{u} d
-  let A : Set K.Realization := {x | x.1.support ∈ nonSpanningComplex F}
+  let A : Set K.Realization := {x | x.val.support ∈ nonSpanningComplex F}
   exact if hx : x ∈ A then TauCeti.WedgeSum.base baseFam
   else
     let j : J := nonSpanningSpanIndex K hF hK hx
     let spanCell : RealizationCell K d :=
-      ⟨⟨F j.1.down, facet_mem_of_eq_ofFacets K hF hK j.1.down⟩,
-        IsShellingOrder.card_eq hF j.1.down⟩
+      ⟨⟨F j.val.down, facet_mem_of_eq_ofFacets K hF hK j.val.down⟩,
+        IsShellingOrder.card_eq hF j.val.down⟩
     TauCeti.WedgeSum.incl baseFam j (pointedSphereCellMap.{u} d (spanCell.characteristicMap.symm x))
 
 private lemma nonSpanningCollapseFun_of_mem {ι : Type u} [LinearOrder ι]
     (K : AbstractSimplicialComplex ι) {d m : ℕ} {F : Fin m → Finset ι}
     (hF : IsShellingOrder d F)
     (hK : K.toPreAbstractSimplicialComplex = _root_.PreAbstractSimplicialComplex.ofFacets F)
-    {x : K.Realization} (hx : x.1.support ∈ nonSpanningComplex F) :
+    {x : K.Realization} (hx : x.val.support ∈ nonSpanningComplex F) :
     nonSpanningCollapseFun K hF hK x =
       TauCeti.WedgeSum.base (fun _ : {j : ULift.{u} (Fin m) // IsSpanningFacet F j.down} ↦
         TopCat.sphereBasepoint.{u} d) := by
@@ -821,26 +823,26 @@ private lemma nonSpanningCollapseFun_span_ball {ι : Type u} [LinearOrder ι]
     (hF : IsShellingOrder d F)
     (hK : K.toPreAbstractSimplicialComplex = _root_.PreAbstractSimplicialComplex.ofFacets F)
     (j : {j : ULift.{u} (Fin m) // IsSpanningFacet F j.down})
-    (hj_mem : F j.1.down ∈ K) {y : Fin d → ℝ} (hy : y ∈ ball 0 1) :
+    (hj_mem : F j.val.down ∈ K) {y : Fin d → ℝ} (hy : y ∈ ball 0 1) :
     let spanCell : RealizationCell K d :=
-      ⟨⟨F j.1.down, hj_mem⟩, IsShellingOrder.card_eq hF j.1.down⟩
+      ⟨⟨F j.val.down, hj_mem⟩, IsShellingOrder.card_eq hF j.val.down⟩
     nonSpanningCollapseFun K hF hK (spanCell.characteristicMap y) =
       TauCeti.WedgeSum.incl (fun _ ↦ TopCat.sphereBasepoint.{u} d) j
         (pointedSphereCellMap.{u} d y) := by
   intro spanCell
   have hysrc : y ∈ spanCell.characteristicMap.source := by
     rwa [RealizationCell.characteristicMap_source]
-  have hsupp : (spanCell.characteristicMap y).1.support = F j.1.down := by
+  have hsupp : (spanCell.characteristicMap y).val.support = F j.val.down := by
     have hmem := spanCell.characteristicMap.map_source hysrc
     rwa [RealizationCell.characteristicMap_target, mem_ofPred_eq] at hmem
   have hnotA : spanCell.characteristicMap y ∉
-      ({x : K.Realization | x.1.support ∈ nonSpanningComplex F}) :=
+      ({x : K.Realization | x.val.support ∈ nonSpanningComplex F}) :=
     (notMem_nonSpanningSet_iff K hF hK _).mpr ⟨j, hsupp⟩
   dsimp only [nonSpanningCollapseFun]
   rw [dite_eq_right hnotA]
   simp only [nonSpanningSpanIndex_eq K hF hK hnotA hsupp]
-  have hcell_eq : (⟨⟨F j.1.down, facet_mem_of_eq_ofFacets K hF hK j.1.down⟩,
-      IsShellingOrder.card_eq hF j.1.down⟩ : RealizationCell K d) = spanCell := rfl
+  have hcell_eq : (⟨⟨F j.val.down, facet_mem_of_eq_ofFacets K hF hK j.val.down⟩,
+      IsShellingOrder.card_eq hF j.val.down⟩ : RealizationCell K d) = spanCell := rfl
   rw [hcell_eq, spanCell.characteristicMap.left_inv hysrc]
 
 private lemma nonSpanningCollapseFun_span_closedBall {ι : Type u} [LinearOrder ι]
@@ -848,9 +850,9 @@ private lemma nonSpanningCollapseFun_span_closedBall {ι : Type u} [LinearOrder 
     (hF : IsShellingOrder d F)
     (hK : K.toPreAbstractSimplicialComplex = _root_.PreAbstractSimplicialComplex.ofFacets F)
     (j : {j : ULift.{u} (Fin m) // IsSpanningFacet F j.down})
-    (hj_mem : F j.1.down ∈ K) {y : Fin d → ℝ} (hy : y ∈ closedBall 0 1) :
+    (hj_mem : F j.val.down ∈ K) {y : Fin d → ℝ} (hy : y ∈ closedBall 0 1) :
     let spanCell : RealizationCell K d :=
-      ⟨⟨F j.1.down, hj_mem⟩, IsShellingOrder.card_eq hF j.1.down⟩
+      ⟨⟨F j.val.down, hj_mem⟩, IsShellingOrder.card_eq hF j.val.down⟩
     nonSpanningCollapseFun K hF hK (spanCell.characteristicMap y) =
       TauCeti.WedgeSum.incl (fun _ ↦ TopCat.sphereBasepoint.{u} d) j
         (pointedSphereCellMap.{u} d y) := by
@@ -858,14 +860,14 @@ private lemma nonSpanningCollapseFun_span_closedBall {ι : Type u} [LinearOrder 
   rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp hy) with hlt | heq
   · exact nonSpanningCollapseFun_span_ball K hF hK j hj_mem (mem_ball_zero_iff.mpr hlt)
   · have hysph : y ∈ sphere (0 : Fin d → ℝ) 1 := mem_sphere_zero_iff_norm.mpr heq
-    have hssub : (spanCell.characteristicMap y).1.support ⊂ F j.1.down := by
+    have hssub : (spanCell.characteristicMap y).val.support ⊂ F j.val.down := by
       have himg : spanCell.characteristicMap y ∈ spanCell.characteristicMap '' sphere 0 1 :=
         ⟨y, hysph, rfl⟩
       simpa only [RealizationCell.image_characteristicMap_sphere, mem_ofPred_eq] using himg
-    have hne : (spanCell.characteristicMap y).1.support.Nonempty :=
+    have hne : (spanCell.characteristicMap y).val.support.Nonempty :=
       K.isRelLowerSet_faces.prop_of_mem (support_mem K _)
     rw [nonSpanningCollapseFun_of_mem K hF hK
-        (IsShellingOrder.mem_nonSpanningComplex_of_ssubset hF j.2 hne hssub),
+        (IsShellingOrder.mem_nonSpanningComplex_of_ssubset hF j.property hne hssub),
       pointedSphereCellMap_of_mem_sphere hysph, TauCeti.WedgeSum.incl_apply_self]
 
 private lemma continuous_nonSpanningCollapseFun {ι : Type u} [LinearOrder ι]
@@ -883,7 +885,7 @@ private lemma continuous_nonSpanningCollapseFun {ι : Type u} [LinearOrder ι]
       continuous_of_discreteTopology⟩
   let rc : RealizationCell K n := realizationCellEquiv K n c
   rw [((realizationCellEquiv K n).symm_apply_apply c).symm]
-  by_cases hrcL : rc.1.1 ∈ nonSpanningComplex F
+  by_cases hrcL : rc.val.val ∈ nonSpanningComplex F
   · have hconst : (fun y : closedBall (0 : Fin n → ℝ) 1 ↦
         nonSpanningCollapseFun K hF hK (RelCWComplex.map (C := (univ : Set K.Realization)) n
           ((realizationCellEquiv K n).symm rc) y)) =
@@ -891,8 +893,9 @@ private lemma continuous_nonSpanningCollapseFun {ι : Type u} [LinearOrder ι]
       funext y
       rw [map_realizationCellEquiv_symm]
       refine nonSpanningCollapseFun_of_mem K hF hK ?_
-      have hsub : (rc.characteristicMap y).1.support ⊆ rc.1.1 := by
-        have himg : rc.characteristicMap y ∈ rc.characteristicMap '' closedBall 0 1 := ⟨y, y.2, rfl⟩
+      have hsub : (rc.characteristicMap y).val.support ⊆ rc.val.val := by
+        have himg : rc.characteristicMap y ∈ rc.characteristicMap '' closedBall 0 1 :=
+            ⟨y, y.property, rfl⟩
         simpa only [RealizationCell.image_characteristicMap_closedBall, mem_ofPred_eq] using himg
       exact ((nonSpanningComplex F).isRelLowerSet_faces hrcL).2 hsub
         (K.isRelLowerSet_faces.prop_of_mem (support_mem K _))
@@ -902,17 +905,18 @@ private lemma continuous_nonSpanningCollapseFun {ι : Type u} [LinearOrder ι]
     rw [hconst]
     exact continuous_const
   · obtain ⟨j₀, ⟨hj₀_span, hj₀_eq⟩, _⟩ :=
-      (IsShellingOrder.mem_ofFacets_and_notMem_nonSpanningComplex_iff hF).mp ⟨hK ▸ rc.1.2, hrcL⟩
+      (IsShellingOrder.mem_ofFacets_and_notMem_nonSpanningComplex_iff hF).mp ⟨hK ▸
+          rc.val.property, hrcL⟩
     have hnd : n = d := by
-      have hc1 := rc.2
+      have hc1 := rc.property
       rw [hj₀_eq, IsShellingOrder.card_eq hF j₀] at hc1
       omega
     subst hnd
     let j : {j : ULift.{u} (Fin m) // IsSpanningFacet F j.down} :=
       ⟨ULift.up j₀, mem_spanningFacets_iff.mp hj₀_span⟩
-    have hj_mem : F j.1.down ∈ K := by rw [← hj₀_eq]; exact rc.1.2
+    have hj_mem : F j.val.down ∈ K := by rw [← hj₀_eq]; exact rc.val.property
     let spanCell : RealizationCell K n :=
-      ⟨⟨F j.1.down, hj_mem⟩, IsShellingOrder.card_eq hF j.1.down⟩
+      ⟨⟨F j.val.down, hj_mem⟩, IsShellingOrder.card_eq hF j.val.down⟩
     have hrc_span : rc = spanCell := Subtype.ext (Subtype.ext hj₀_eq)
     change Continuous fun y : closedBall (0 : Fin n → ℝ) 1 ↦
       nonSpanningCollapseFun K hF hK (RelCWComplex.map (C := (univ : Set K.Realization)) n
@@ -922,10 +926,10 @@ private lemma continuous_nonSpanningCollapseFun {ι : Type u} [LinearOrder ι]
           ((realizationCellEquiv K n).symm rc) y)) =
         fun y : closedBall (0 : Fin n → ℝ) 1 ↦
           TauCeti.WedgeSum.incl (fun _ ↦ TopCat.sphereBasepoint.{u} n) j
-            (pointedSphereCellMap.{u} n y.1) := by
+            (pointedSphereCellMap.{u} n y.val) := by
       funext y
       rw [map_realizationCellEquiv_symm, hrc_span]
-      exact nonSpanningCollapseFun_span_closedBall K hF hK j hj_mem y.2
+      exact nonSpanningCollapseFun_span_closedBall K hF hK j hj_mem y.property
     rw [hfun_eq]
     exact (TauCeti.WedgeSum.incl _ j).continuous.comp
       (continuousOn_iff_continuous_domRestrict.mp (continuousOn_pointedSphereCellMap.{u} n))
@@ -934,21 +938,21 @@ private lemma surjective_nonSpanningCollapseFun {ι : Type u} [LinearOrder ι]
     (K : AbstractSimplicialComplex ι) {d m : ℕ} {F : Fin m → Finset ι}
     (hF : IsShellingOrder d F)
     (hK : K.toPreAbstractSimplicialComplex = _root_.PreAbstractSimplicialComplex.ofFacets F)
-    [Nonempty {x : K.Realization | x.1.support ∈ nonSpanningComplex F}] :
+    [Nonempty {x : K.Realization | x.val.support ∈ nonSpanningComplex F}] :
     Function.Surjective (nonSpanningCollapseFun K hF hK) := fun w ↦ by
   induction w using TauCeti.WedgeSum.ind with
   | base =>
-    obtain ⟨a₀⟩ := ‹Nonempty {x : K.Realization | x.1.support ∈ nonSpanningComplex F}›
-    exact ⟨a₀.1, nonSpanningCollapseFun_of_mem K hF hK a₀.2⟩
+    obtain ⟨a₀⟩ := ‹Nonempty {x : K.Realization | x.val.support ∈ nonSpanningComplex F}›
+    exact ⟨a₀.val, nonSpanningCollapseFun_of_mem K hF hK a₀.property⟩
   | incl j z =>
     by_cases hz : z = TopCat.sphereBasepoint.{u} d
     · subst hz
       rw [TauCeti.WedgeSum.incl_apply_self]
-      obtain ⟨a₀⟩ := ‹Nonempty {x : K.Realization | x.1.support ∈ nonSpanningComplex F}›
-      exact ⟨a₀.1, nonSpanningCollapseFun_of_mem K hF hK a₀.2⟩
-    · have hj_mem := facet_mem_of_eq_ofFacets K hF hK j.1.down
+      obtain ⟨a₀⟩ := ‹Nonempty {x : K.Realization | x.val.support ∈ nonSpanningComplex F}›
+      exact ⟨a₀.val, nonSpanningCollapseFun_of_mem K hF hK a₀.property⟩
+    · have hj_mem := facet_mem_of_eq_ofFacets K hF hK j.val.down
       let spanCell : RealizationCell K d :=
-        ⟨⟨F j.1.down, hj_mem⟩, IsShellingOrder.card_eq hF j.1.down⟩
+        ⟨⟨F j.val.down, hj_mem⟩, IsShellingOrder.card_eq hF j.val.down⟩
       obtain ⟨y, hy_ball, hy_eq⟩ := exists_mem_ball_pointedSphereCellMap_eq.{u} hz
       refine ⟨spanCell.characteristicMap y, ?_⟩
       rw [nonSpanningCollapseFun_span_ball K hF hK j hj_mem hy_ball, hy_eq]
@@ -960,20 +964,20 @@ private lemma fiber_nonSpanningCollapseFun {ι : Type u} [LinearOrder ι]
     (x₁ x₂ : K.Realization) :
     nonSpanningCollapseFun K hF hK x₁ = nonSpanningCollapseFun K hF hK x₂ ↔
       x₁ = x₂ ∨
-        x₁ ∈ ({x : K.Realization | x.1.support ∈ nonSpanningComplex F}) ∧
-        x₂ ∈ ({x : K.Realization | x.1.support ∈ nonSpanningComplex F}) := by
-  let A : Set K.Realization := {x | x.1.support ∈ nonSpanningComplex F}
+        x₁ ∈ ({x : K.Realization | x.val.support ∈ nonSpanningComplex F}) ∧
+        x₂ ∈ ({x : K.Realization | x.val.support ∈ nonSpanningComplex F}) := by
+  let A : Set K.Realization := {x | x.val.support ∈ nonSpanningComplex F}
   have hF_mem_K : ∀ j : Fin m, F j ∈ K := facet_mem_of_eq_ofFacets K hF hK
   have hnotA_repr : ∀ {x : K.Realization}, x ∉ A →
       ∃ (j : {j : ULift.{u} (Fin m) // IsSpanningFacet F j.down}) (y : Fin d → ℝ),
         y ∈ ball 0 1 ∧
         RealizationCell.characteristicMap
-          (⟨⟨F j.1.down, hF_mem_K j.1.down⟩, IsShellingOrder.card_eq hF j.1.down⟩ :
+          (⟨⟨F j.val.down, hF_mem_K j.val.down⟩, IsShellingOrder.card_eq hF j.val.down⟩ :
             RealizationCell K d) y = x := by
     intro x hx
     obtain ⟨j, hsupp⟩ := (notMem_nonSpanningSet_iff K hF hK x).mp hx
     let cell : RealizationCell K d :=
-      ⟨⟨F j.1.down, hF_mem_K j.1.down⟩, IsShellingOrder.card_eq hF j.1.down⟩
+      ⟨⟨F j.val.down, hF_mem_K j.val.down⟩, IsShellingOrder.card_eq hF j.val.down⟩
     have hxtgt : x ∈ cell.characteristicMap.target := by
       rw [RealizationCell.characteristicMap_target, mem_ofPred_eq]; exact hsupp
     refine ⟨j, cell.characteristicMap.symm x, ?_, cell.characteristicMap.right_inv hxtgt⟩
@@ -985,18 +989,18 @@ private lemma fiber_nonSpanningCollapseFun {ι : Type u} [LinearOrder ι]
       · exact Or.inr ⟨hx₁, hx₂⟩
       · obtain ⟨j₂, y₂, hy₂, rfl⟩ := hnotA_repr hx₂
         rw [nonSpanningCollapseFun_of_mem K hF hK hx₁,
-          nonSpanningCollapseFun_span_ball K hF hK j₂ (hF_mem_K j₂.1.down) hy₂, eq_comm,
+          nonSpanningCollapseFun_span_ball K hF hK j₂ (hF_mem_K j₂.val.down) hy₂, eq_comm,
           TauCeti.WedgeSum.incl_eq_base_iff] at heq
         exact absurd heq (pointedSphereCellMap_ne_basepoint_of_mem_ball hy₂)
     · by_cases hx₂ : x₂ ∈ A
       · obtain ⟨j₁, y₁, hy₁, rfl⟩ := hnotA_repr hx₁
-        rw [nonSpanningCollapseFun_span_ball K hF hK j₁ (hF_mem_K j₁.1.down) hy₁,
+        rw [nonSpanningCollapseFun_span_ball K hF hK j₁ (hF_mem_K j₁.val.down) hy₁,
           nonSpanningCollapseFun_of_mem K hF hK hx₂, TauCeti.WedgeSum.incl_eq_base_iff] at heq
         exact absurd heq (pointedSphereCellMap_ne_basepoint_of_mem_ball hy₁)
       · obtain ⟨j₁, y₁, hy₁, rfl⟩ := hnotA_repr hx₁
         obtain ⟨j₂, y₂, hy₂, rfl⟩ := hnotA_repr hx₂
-        rw [nonSpanningCollapseFun_span_ball K hF hK j₁ (hF_mem_K j₁.1.down) hy₁,
-          nonSpanningCollapseFun_span_ball K hF hK j₂ (hF_mem_K j₂.1.down) hy₂,
+        rw [nonSpanningCollapseFun_span_ball K hF hK j₁ (hF_mem_K j₁.val.down) hy₁,
+          nonSpanningCollapseFun_span_ball K hF hK j₂ (hF_mem_K j₂.val.down) hy₂,
           TauCeti.WedgeSum.incl_eq_incl_iff] at heq
         rcases heq with ⟨hb₁, _⟩ | hsig
         · exact absurd hb₁ (pointedSphereCellMap_ne_basepoint_of_mem_ball hy₁)
@@ -1020,7 +1024,7 @@ private noncomputable def realizationHomotopyEquivSphereWedgeOfLinearOrder {ι :
   classical
   -- Step 1: Compactness of `K.Realization` and contractibility + HEP of `A`.
   have _ : Finite ι := finite_of_eq_ofFacets hK
-  let A : Set K.Realization := {x | x.1.support ∈ nonSpanningComplex F}
+  let A : Set K.Realization := {x | x.val.support ∈ nonSpanningComplex F}
   have hL_coll : _root_.PreAbstractSimplicialComplex.Collapsible (nonSpanningComplex F) :=
     IsShellingOrder.collapsible_nonSpanningComplex hm hF
   have _ : ContractibleSpace A :=
@@ -1058,14 +1062,12 @@ private noncomputable def sphereWedgeReindexHomeomorph {J₁ : Type u} {J₂ : T
     exact sEquiv.symm_apply_apply _
   let fwd : C(TauCeti.WedgeSum b₁, TauCeti.WedgeSum b₂) :=
     TauCeti.WedgeSum.lift
-      (fun i ↦ (TauCeti.WedgeSum.incl b₂ (e i)).comp
-        (sEquiv : C(TopCat.sphere.{u} d, TopCat.sphere.{v} d)))
+      (fun i ↦ (TauCeti.WedgeSum.incl b₂ (e i)).comp sEquiv.toContinuousMap)
       (TauCeti.WedgeSum.base b₂)
       (fun i ↦ by dsimp; rw [hs_base, TauCeti.WedgeSum.incl_apply_self])
   let bwd : C(TauCeti.WedgeSum b₂, TauCeti.WedgeSum b₁) :=
     TauCeti.WedgeSum.lift
-      (fun j ↦ (TauCeti.WedgeSum.incl b₁ (e.symm j)).comp
-        (sEquiv.symm : C(TopCat.sphere.{v} d, TopCat.sphere.{u} d)))
+      (fun j ↦ (TauCeti.WedgeSum.incl b₁ (e.symm j)).comp sEquiv.symm.toContinuousMap)
       (TauCeti.WedgeSum.base b₁)
       (fun j ↦ by dsimp; rw [hs_symm_base, TauCeti.WedgeSum.incl_apply_self])
   { toFun := fwd
@@ -1217,7 +1219,7 @@ theorem spanningFacetCount_fin_three_boundary_eq_one :
     rcases hjcases with rfl | rfl | rfl
     · refine ⟨fun h ↦ ?_, fun h ↦ absurd h (by decide)⟩
       obtain ⟨i, hi, _⟩ := h 1 (by decide)
-      exact absurd hi (Nat.not_lt_zero i.1)
+      exact absurd hi (Nat.not_lt_zero i.val)
     · refine ⟨fun h ↦ ?_, fun h ↦ absurd h (by decide)⟩
       obtain ⟨i, hi, hier⟩ := h 2 (by decide)
       obtain rfl : i = 0 := Fin.ext (Nat.lt_one_iff.mp hi)
@@ -1305,7 +1307,7 @@ noncomputable def standardSuccSimplexBoundaryHomotopyEquivSphereBouquetOne (d : 
     constructor
     · intro hall
       by_contra hjne
-      have hjlt : j < topIdx := lt_of_le_of_ne (Nat.le_of_lt_succ j.2) hjne
+      have hjlt : j < topIdx := lt_of_le_of_ne (Nat.le_of_lt_succ j.isLt) hjne
       have htop_mem : topIdx ∈ F j := Finset.mem_erase.mpr ⟨Ne.symm hjne, Finset.mem_univ _⟩
       obtain ⟨i, hij, hier⟩ := hall topIdx htop_mem
       have hi_mem_er : i ∈ (F j).erase topIdx :=
@@ -1314,7 +1316,7 @@ noncomputable def standardSuccSimplexBoundaryHomotopyEquivSphereBouquetOne (d : 
       exact (Finset.mem_erase.mp (Finset.mem_inter.mp hi_mem_er).1).1 rfl
     · rintro rfl x hx
       have hxitop : x ≠ topIdx := (Finset.mem_erase.mp hx).1
-      have hxlt : x < topIdx := lt_of_le_of_ne (Nat.le_of_lt_succ x.2) hxitop
+      have hxlt : x < topIdx := lt_of_le_of_ne (Nat.le_of_lt_succ x.isLt) hxitop
       refine ⟨x, hxlt, ?_⟩
       dsimp only [F]
       ext y

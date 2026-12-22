@@ -153,7 +153,7 @@ private lemma card_perm_fixing_list_aux :
           tl.attach.map (fun ⟨p, hp⟩ ↦ (⟨p.1, (htl_mem p hp).1⟩ : {x : α // x ≠ a})) by
         simp [tl', List.map_map, Function.comp_def]]
       refine List.Nodup.of_map Subtype.val ?_
-      have hmap : (tl.attach.map fun x ↦ x.1.1) = tl.map Prod.fst :=
+      have hmap : (tl.attach.map fun x ↦ x.val.1) = tl.map Prod.fst :=
         List.attach_map_val (l := tl) (f := Prod.fst)
       simpa [List.map_map, Function.comp_def, hmap] using htl1
     have htl'_nod2 : (tl'.map Prod.snd).Nodup := by
@@ -162,7 +162,7 @@ private lemma card_perm_fixing_list_aux :
             {x : α // x ≠ a})) by
         simp [tl', List.map_map, Function.comp_def]]
       refine List.Nodup.of_map Subtype.val ?_
-      have hmap : (tl.attach.map fun x ↦ Equiv.swap a b x.1.2) =
+      have hmap : (tl.attach.map fun x ↦ Equiv.swap a b x.val.2) =
           (tl.map Prod.snd).map (Equiv.swap a b) := by
         rw [List.attach_map_val (l := tl) (f := fun p : α × α ↦ Equiv.swap a b p.2), List.map_map]
         rfl
@@ -173,11 +173,11 @@ private lemma card_perm_fixing_list_aux :
       refine Finset.card_bij
         (fun τ hτ ↦
           let hτa : τ a = a := (Finset.mem_filter.mp hτ).2.1
-          { toFun := fun x ↦ ⟨τ x.1, fun h ↦ x.2 (τ.injective (h.trans hτa.symm))⟩
-            invFun := fun x ↦ ⟨τ.symm x.1, fun h ↦ x.2 (by
+          { toFun := fun x ↦ ⟨τ x.val, fun h ↦ x.property (τ.injective (h.trans hτa.symm))⟩
+            invFun := fun x ↦ ⟨τ.symm x.val, fun h ↦ x.property (by
               have := congrArg τ h; rwa [τ.apply_symm_apply, hτa] at this)⟩
-            left_inv := fun x ↦ Subtype.ext (τ.symm_apply_apply x.1)
-            right_inv := fun x ↦ Subtype.ext (τ.apply_symm_apply x.1) }) ?_ ?_ ?_
+            left_inv := fun x ↦ Subtype.ext (τ.symm_apply_apply x.val)
+            right_inv := fun x ↦ Subtype.ext (τ.apply_symm_apply x.val) }) ?_ ?_ ?_
       · intro τ hτ
         rcases (Finset.mem_filter.mp hτ).2 with ⟨_, hτtl⟩
         refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
@@ -194,20 +194,20 @@ private lemma card_perm_fixing_list_aux :
       · intro ρ hρ
         have hρtl := (Finset.mem_filter.mp hρ).2
         let τ : Equiv.Perm α :=
-          { toFun := fun x ↦ if hx : x = a then a else (ρ ⟨x, hx⟩).1
-            invFun := fun x ↦ if hx : x = a then a else (ρ.symm ⟨x, hx⟩).1
+          { toFun := fun x ↦ if hx : x = a then a else (ρ ⟨x, hx⟩).val
+            invFun := fun x ↦ if hx : x = a then a else (ρ.symm ⟨x, hx⟩).val
             left_inv := fun x ↦ by
               by_cases hx : x = a
               · simp [hx]
               · simp only [hx, ↓reduceDIte]
-                have hne : (ρ ⟨x, hx⟩).1 ≠ a := (ρ ⟨x, hx⟩).2
+                have hne : (ρ ⟨x, hx⟩).val ≠ a := (ρ ⟨x, hx⟩).property
                 simp only [hne, ↓reduceDIte]
                 exact congrArg Subtype.val (ρ.symm_apply_apply ⟨x, hx⟩)
             right_inv := fun x ↦ by
               by_cases hx : x = a
               · simp [hx]
               · simp only [hx, ↓reduceDIte]
-                have hne : (ρ.symm ⟨x, hx⟩).1 ≠ a := (ρ.symm ⟨x, hx⟩).2
+                have hne : (ρ.symm ⟨x, hx⟩).val ≠ a := (ρ.symm ⟨x, hx⟩).property
                 simp only [hne, ↓reduceDIte]
                 exact congrArg Subtype.val (ρ.apply_symm_apply ⟨x, hx⟩) }
         have hτT : τ ∈ T := by
@@ -220,7 +220,7 @@ private lemma card_perm_fixing_list_aux :
           simpa [τ, (htl_mem p hp).1] using hval
         refine ⟨τ, hτT, ?_⟩
         ext x
-        simp [τ, x.2]
+        simp [τ, x.property]
     rw [hTT']
     have hih : T'.card = (Fintype.card {x : α // x ≠ a} - tl'.length).factorial := by
       convert ih tl' (htl'_len.trans hlen) htl'_nod1 htl'_nod2
@@ -272,12 +272,12 @@ private structure CycleSpec (N k : ℕ) where
   v_inj : Function.Injective v
   w_inj : Function.Injective w
   c_ne_same : ∀ i : Fin k, c₁ i ≠ c₂ i
-  c_ne_next : ∀ i : Fin k, c₂ i ≠ c₁ ⟨(i.1 + 1) % k, Nat.mod_lt _ (Fin.pos i)⟩
+  c_ne_next : ∀ i : Fin k, c₂ i ≠ c₁ ⟨(i.val + 1) % k, Nat.mod_lt _ (Fin.pos i)⟩
 
 private def CycleSpec.RealizedBy {N k : ℕ} (cs : CycleSpec N k)
     (π : Fin 5 → Equiv.Perm (Fin N)) : Prop :=
   ∀ i : Fin k, π (cs.c₁ i) (cs.v i) = cs.w i ∧
-    π (cs.c₂ i) (cs.v ⟨(i.1 + 1) % k, Nat.mod_lt _ (Fin.pos i)⟩) = cs.w i
+    π (cs.c₂ i) (cs.v ⟨(i.val + 1) % k, Nat.mod_lt _ (Fin.pos i)⟩) = cs.w i
 
 private instance {N k : ℕ} (cs : CycleSpec N k) (π : Fin 5 → Equiv.Perm (Fin N)) :
     Decidable (cs.RealizedBy π) :=
@@ -299,7 +299,7 @@ private def cycleSpecConstraints {N k : ℕ} (cs : CycleSpec N k) (c : Fin 5) :
     List (Fin N × Fin N) :=
   ((List.finRange k).filter (fun i ↦ cs.c₁ i = c)).map (fun i ↦ (cs.v i, cs.w i)) ++
   ((List.finRange k).filter (fun i ↦ cs.c₂ i = c)).map
-    (fun i ↦ (cs.v ⟨(i.1 + 1) % k, Nat.mod_lt _ (Fin.pos i)⟩, cs.w i))
+    (fun i ↦ (cs.v ⟨(i.val + 1) % k, Nat.mod_lt _ (Fin.pos i)⟩, cs.w i))
 
 private lemma cycleSpecConstraints_nodup_fst {N k : ℕ} (cs : CycleSpec N k) (c : Fin 5) :
     ((cycleSpecConstraints cs c).map Prod.fst).Nodup := by
@@ -313,11 +313,11 @@ private lemma cycleSpecConstraints_nodup_fst {N k : ℕ} (cs : CycleSpec N k) (c
     refine ((List.nodup_finRange k).filter _).map ?_
     intro i j hij
     have hidx := cs.v_inj hij
-    have hmod : (i.1 + 1) % k = (j.1 + 1) % k := congrArg Fin.val hidx
+    have hmod : (i.val + 1) % k = (j.val + 1) % k := congrArg Fin.val hidx
     have hk : 0 < k := Fin.pos i
-    have hi := i.2; have hj := j.2
+    have hi := i.isLt; have hj := j.isLt
     apply Fin.ext
-    by_cases hi' : i.1 + 1 = k <;> by_cases hj' : j.1 + 1 = k
+    by_cases hi' : i.val + 1 = k <;> by_cases hj' : j.val + 1 = k
     · omega
     · rw [hi', Nat.mod_self, Nat.mod_eq_of_lt (by omega)] at hmod; omega
     · rw [hj', Nat.mod_self, Nat.mod_eq_of_lt (by omega)] at hmod; omega
@@ -329,7 +329,7 @@ private lemma cycleSpecConstraints_nodup_fst {N k : ℕ} (cs : CycleSpec N k) (c
     rcases List.mem_map.mp hy2 with ⟨j, hj, hxj⟩
     have hc1 : cs.c₁ i = c := of_decide_eq_true (List.mem_filter.mp hi).2
     have hc2 : cs.c₂ j = c := of_decide_eq_true (List.mem_filter.mp hj).2
-    have hidx : i = ⟨(j.1 + 1) % k, Nat.mod_lt _ (Fin.pos j)⟩ := cs.v_inj (hxi.trans hxj.symm)
+    have hidx : i = ⟨(j.val + 1) % k, Nat.mod_lt _ (Fin.pos j)⟩ := cs.v_inj (hxi.trans hxj.symm)
     have hne := cs.c_ne_next j
     rw [← hidx, hc1, hc2] at hne
     exact hne rfl
@@ -398,7 +398,7 @@ private lemma realizedBy_iff_constraints {N k : ℕ} (cs : CycleSpec N k)
       unfold cycleSpecConstraints
       refine List.mem_append_left _ (List.mem_map.mpr ⟨i, ?_, rfl⟩)
       exact List.mem_filter.mpr ⟨List.mem_finRange i, decide_eq_true rfl⟩
-    · refine h (cs.c₂ i) (cs.v ⟨(i.1 + 1) % k, Nat.mod_lt _ (Fin.pos i)⟩, cs.w i) ?_
+    · refine h (cs.c₂ i) (cs.v ⟨(i.val + 1) % k, Nat.mod_lt _ (Fin.pos i)⟩, cs.w i) ?_
       unfold cycleSpecConstraints
       refine List.mem_append_right _ (List.mem_map.mpr ⟨i, ?_, rfl⟩)
       exact List.mem_filter.mpr ⟨List.mem_finRange i, decide_eq_true rfl⟩
@@ -757,16 +757,16 @@ theorem exists_logGirthBipartiteGraph (g : ℕ) : Nonempty (LogGirthBipartiteGra
   obtain ⟨S, hSne, hSdeg⟩ := exists_three_core adj0 hsym0 hedges_gt
   obtain ⟨u₀, hu₀S⟩ := hSne
   let adjS : {u : Bool × Fin N // u ∈ S} → {u : Bool × Fin N // u ∈ S} → Prop :=
-    fun u v ↦ adj0 u.1 v.1
+    fun u v ↦ adj0 u.val v.val
   let C : Finset (Bool × Fin N) :=
     S.filter fun v ↦ ∃ hv : v ∈ S, Relation.ReflTransGen adjS ⟨u₀, hu₀S⟩ ⟨v, hv⟩
   have hu₀C : u₀ ∈ C := Finset.mem_filter.mpr ⟨hu₀S, hu₀S, Relation.ReflTransGen.refl⟩
   let V := {u : Bool × Fin N // u ∈ C}
-  let adj : V → V → Prop := fun u v ↦ adj0 u.1 v.1
+  let adj : V → V → Prop := fun u v ↦ adj0 u.val v.val
   have hcol_ex : ∀ u v : V, adj u v →
       ∃ c : Fin 5,
-        ((u.1.1 = false ∧ v.1.1 = true ∧ (c, u.1.2) ∈ E_good ∧ π c u.1.2 = v.1.2) ∨
-        (u.1.1 = true ∧ v.1.1 = false ∧ (c, v.1.2) ∈ E_good ∧ π c v.1.2 = u.1.2)) := by
+        ((u.val.1 = false ∧ v.val.1 = true ∧ (c, u.val.2) ∈ E_good ∧ π c u.val.2 = v.val.2) ∨
+        (u.val.1 = true ∧ v.val.1 = false ∧ (c, v.val.2) ∈ E_good ∧ π c v.val.2 = u.val.2)) := by
     intro u v huv
     rcases huv with ⟨h1, h2, c, hc, hπ⟩ | ⟨h1, h2, c, hc, hπ⟩
     · exact ⟨c, Or.inl ⟨h1, h2, hc, hπ⟩⟩
@@ -774,22 +774,22 @@ theorem exists_logGirthBipartiteGraph (g : ℕ) : Nonempty (LogGirthBipartiteGra
   let color : V → V → Fin 5 := fun u v ↦
     if h : adj u v then (hcol_ex u v h).choose else 0
   have hcolor_spec : ∀ u v : V, (h : adj u v) →
-      (u.1.1 = false ∧ v.1.1 = true ∧ (color u v, u.1.2) ∈ E_good ∧
-        π (color u v) u.1.2 = v.1.2) ∨
-      (u.1.1 = true ∧ v.1.1 = false ∧ (color u v, v.1.2) ∈ E_good ∧
-        π (color u v) v.1.2 = u.1.2) := by
+      (u.val.1 = false ∧ v.val.1 = true ∧ (color u v, u.val.2) ∈ E_good ∧
+        π (color u v) u.val.2 = v.val.2) ∨
+      (u.val.1 = true ∧ v.val.1 = false ∧ (color u v, v.val.2) ∈ E_good ∧
+        π (color u v) v.val.2 = u.val.2) := by
     intro u v h
     simp only [color, h, ↓reduceDIte]
     exact (hcol_ex u v h).choose_spec
   have hcolor_symm : ∀ u v : V, adj u v → color u v = color v u := by
     intro u v huv
-    have hvu : adj v u := hsym0 u.1 v.1 huv
+    have hvu : adj v u := hsym0 u.val v.val huv
     rcases hcolor_spec u v huv with ⟨h1, h2, hc1, hπ1⟩ | ⟨h1, h2, hc1, hπ1⟩
     · rcases hcolor_spec v u hvu with ⟨h3, _, _, _⟩ | ⟨_, _, hc2, hπ2⟩
       · simp [h2] at h3
-      · exact hunique_color u.1.2 _ _ hc1 hc2 (hπ1.trans hπ2.symm)
+      · exact hunique_color u.val.2 _ _ hc1 hc2 (hπ1.trans hπ2.symm)
     · rcases hcolor_spec v u hvu with ⟨_, _, hc2, hπ2⟩ | ⟨h3, _, _, _⟩
-      · exact hunique_color v.1.2 _ _ hc1 hc2 (hπ1.trans hπ2.symm)
+      · exact hunique_color v.val.2 _ _ hc1 hc2 (hπ1.trans hπ2.symm)
       · simp [h2] at h3
   have hcolor_proper :
       ∀ u v₁ v₂ : V, adj u v₁ → adj u v₂ → color u v₁ = color u v₂ → v₁ = v₂ := by
@@ -807,12 +807,12 @@ theorem exists_logGirthBipartiteGraph (g : ℕ) : Nonempty (LogGirthBipartiteGra
   have hgirth : HasNoShortSimpleCycle adj g := by
     intro L cyc hL3 hLg hinj hadj
     have hbool_ne_not : ∀ a b : Bool, a ≠ b → b = !a := by decide
-    have hside_alt : ∀ i : Fin L, (cyc ⟨(i.1 + 1) % L, Nat.mod_lt _ (by omega)⟩).1.1 =
-        !(cyc i).1.1 :=
+    have hside_alt : ∀ i : Fin L, (cyc ⟨(i.val + 1) % L, Nat.mod_lt _ (by omega)⟩).val.1 =
+        !(cyc i).val.1 :=
       fun i ↦ hbool_ne_not _ _ (hbip0 _ _ (hadj i))
     have hparity : ∀ n : ℕ, n ≤ L →
-        (cyc ⟨n % L, Nat.mod_lt _ (by omega)⟩).1.1 =
-          if n % 2 = 0 then (cyc ⟨0, by omega⟩).1.1 else !(cyc ⟨0, by omega⟩).1.1 := by
+        (cyc ⟨n % L, Nat.mod_lt _ (by omega)⟩).val.1 =
+          if n % 2 = 0 then (cyc ⟨0, by omega⟩).val.1 else !(cyc ⟨0, by omega⟩).val.1 := by
       intro n
       induction n with
       | zero => intro _; simp [Nat.zero_mod]
@@ -835,53 +835,53 @@ theorem exists_logGirthBipartiteGraph (g : ℕ) : Nonempty (LogGirthBipartiteGra
       rw [hidx] at hL
       by_contra hodd
       simp only [hodd, ↓reduceIte] at hL
-      cases h0 : (cyc ⟨0, by omega⟩).1.1 <;> simp [h0] at hL
+      cases h0 : (cyc ⟨0, by omega⟩).val.1 <;> simp [h0] at hL
     let k := L / 2
     have hL2k : L = 2 * k := by omega
     have hk1 : 1 ≤ k := by omega
     have hk2 : 2 * k ≤ g' := by omega
-    let shift : ℕ := if (cyc ⟨0, by omega⟩).1.1 = false then 0 else 1
-    let cyc' : Fin L → V := fun i ↦ cyc ⟨(i.1 + shift) % L, Nat.mod_lt _ (by omega)⟩
-    have hcyc'_side0 : (cyc' ⟨0, by omega⟩).1.1 = false := by
+    let shift : ℕ := if (cyc ⟨0, by omega⟩).val.1 = false then 0 else 1
+    let cyc' : Fin L → V := fun i ↦ cyc ⟨(i.val + shift) % L, Nat.mod_lt _ (by omega)⟩
+    have hcyc'_side0 : (cyc' ⟨0, by omega⟩).val.1 = false := by
       dsimp only [cyc', shift]
-      by_cases h0 : (cyc ⟨0, by omega⟩).1.1 = false
+      by_cases h0 : (cyc ⟨0, by omega⟩).val.1 = false
       · simp [h0]
-      · have hsh1 : (if (cyc ⟨0, by omega⟩).1.1 = false then 0 else 1) = 1 :=
+      · have hsh1 : (if (cyc ⟨0, by omega⟩).val.1 = false then 0 else 1) = 1 :=
           ite_eq_right_iff.mpr fun h ↦ absurd h h0
         simp only [hsh1, zero_add]
         have hmod1 : 1 % L = 1 := Nat.mod_eq_of_lt (by omega)
         have hstep := hside_alt ⟨0, by omega⟩
         simp only [zero_add, hmod1] at hstep ⊢
         rw [hstep]
-        cases hb : (cyc ⟨0, by omega⟩).1.1
+        cases hb : (cyc ⟨0, by omega⟩).val.1
         · exact absurd hb h0
         · rfl
     have hcyc'_inj : Function.Injective cyc' := by
       intro a b hab
       have h1 := hinj hab
-      have hmod : (a.1 + shift) % L = (b.1 + shift) % L := congrArg Fin.val h1
+      have hmod : (a.val + shift) % L = (b.val + shift) % L := congrArg Fin.val h1
       apply Fin.ext
-      have ha := a.2; have hb := b.2
+      have ha := a.isLt; have hb := b.isLt
       have hsh : shift ≤ 1 := by dsimp [shift]; split_ifs <;> omega
-      by_cases ha' : a.1 + shift < L <;> by_cases hb' : b.1 + shift < L
+      by_cases ha' : a.val + shift < L <;> by_cases hb' : b.val + shift < L
       · rw [Nat.mod_eq_of_lt ha', Nat.mod_eq_of_lt hb'] at hmod; omega
-      · have : (b.1 + shift) % L = 0 := by
-          have : b.1 + shift = L := by omega
+      · have : (b.val + shift) % L = 0 := by
+          have : b.val + shift = L := by omega
           rw [this, Nat.mod_self]
         rw [Nat.mod_eq_of_lt ha', this] at hmod; omega
-      · have : (a.1 + shift) % L = 0 := by
-          have : a.1 + shift = L := by omega
+      · have : (a.val + shift) % L = 0 := by
+          have : a.val + shift = L := by omega
           rw [this, Nat.mod_self]
         rw [Nat.mod_eq_of_lt hb', this] at hmod; omega
       · omega
     have hcyc'_adj :
-        ∀ i : Fin L, adj (cyc' i) (cyc' ⟨(i.1 + 1) % L, Nat.mod_lt _ (by omega)⟩) := by
+        ∀ i : Fin L, adj (cyc' i) (cyc' ⟨(i.val + 1) % L, Nat.mod_lt _ (by omega)⟩) := by
       intro i
-      have h1 := hadj ⟨(i.1 + shift) % L, Nat.mod_lt _ (by omega)⟩
-      have hmod : ((i.1 + shift) % L + 1) % L = ((i.1 + 1) % L + shift) % L := by
-        rw [Nat.mod_add_mod, Nat.mod_add_mod, show i.1 + shift + 1 = i.1 + 1 + shift by omega]
+      have h1 := hadj ⟨(i.val + shift) % L, Nat.mod_lt _ (by omega)⟩
+      have hmod : ((i.val + shift) % L + 1) % L = ((i.val + 1) % L + shift) % L := by
+        rw [Nat.mod_add_mod, Nat.mod_add_mod, show i.val + shift + 1 = i.val + 1 + shift by omega]
       simpa [cyc', hmod] using h1
-    have hcyc'_side : ∀ i : Fin L, (cyc' i).1.1 = if i.1 % 2 = 0 then false else true := by
+    have hcyc'_side : ∀ i : Fin L, (cyc' i).val.1 = if i.val % 2 = 0 then false else true := by
       intro i
       rcases i with ⟨n, hn⟩
       induction n with
@@ -897,85 +897,85 @@ theorem exists_logGirthBipartiteGraph (g : ℕ) : Nonempty (LogGirthBipartiteGra
           simp [hp, hp1]
         · have hp1 : (n + 1) % 2 = 0 := by omega
           simp [hp, hp1]
-    let v : Fin k → Fin N := fun i ↦ (cyc' ⟨2 * i.1, by omega⟩).1.2
-    let w : Fin k → Fin N := fun i ↦ (cyc' ⟨2 * i.1 + 1, by omega⟩).1.2
+    let v : Fin k → Fin N := fun i ↦ (cyc' ⟨2 * i.val, by omega⟩).val.2
+    let w : Fin k → Fin N := fun i ↦ (cyc' ⟨2 * i.val + 1, by omega⟩).val.2
     let c₁ : Fin k → Fin 5 :=
-      fun i ↦ color (cyc' ⟨2 * i.1, by omega⟩) (cyc' ⟨2 * i.1 + 1, by omega⟩)
+      fun i ↦ color (cyc' ⟨2 * i.val, by omega⟩) (cyc' ⟨2 * i.val + 1, by omega⟩)
     let c₂ : Fin k → Fin 5 := fun i ↦
-      color (cyc' ⟨2 * i.1 + 1, by omega⟩)
-        (cyc' ⟨(2 * i.1 + 2) % L, Nat.mod_lt _ (by omega)⟩)
+      color (cyc' ⟨2 * i.val + 1, by omega⟩)
+        (cyc' ⟨(2 * i.val + 2) % L, Nat.mod_lt _ (by omega)⟩)
     have hv_inj : Function.Injective v := by
       intro a b hab
-      have hsidea : (cyc' ⟨2 * a.1, by omega⟩).1.1 = false := by
-        simpa [Nat.mul_mod_right] using hcyc'_side ⟨2 * a.1, by omega⟩
-      have hsideb : (cyc' ⟨2 * b.1, by omega⟩).1.1 = false := by
-        simpa [Nat.mul_mod_right] using hcyc'_side ⟨2 * b.1, by omega⟩
-      have heq : cyc' ⟨2 * a.1, by omega⟩ = cyc' ⟨2 * b.1, by omega⟩ :=
+      have hsidea : (cyc' ⟨2 * a.val, by omega⟩).val.1 = false := by
+        simpa [Nat.mul_mod_right] using hcyc'_side ⟨2 * a.val, by omega⟩
+      have hsideb : (cyc' ⟨2 * b.val, by omega⟩).val.1 = false := by
+        simpa [Nat.mul_mod_right] using hcyc'_side ⟨2 * b.val, by omega⟩
+      have heq : cyc' ⟨2 * a.val, by omega⟩ = cyc' ⟨2 * b.val, by omega⟩ :=
         Subtype.ext (Prod.ext (hsidea.trans hsideb.symm) hab)
-      have hidx : 2 * a.1 = 2 * b.1 := congrArg Fin.val (hcyc'_inj heq)
+      have hidx : 2 * a.val = 2 * b.val := congrArg Fin.val (hcyc'_inj heq)
       exact Fin.ext (by omega)
     have hw_inj : Function.Injective w := by
       intro a b hab
-      have hsidea : (cyc' ⟨2 * a.1 + 1, by omega⟩).1.1 = true := by
-        have h := hcyc'_side ⟨2 * a.1 + 1, by omega⟩
-        have hodd : (2 * a.1 + 1) % 2 ≠ 0 := by omega
+      have hsidea : (cyc' ⟨2 * a.val + 1, by omega⟩).val.1 = true := by
+        have h := hcyc'_side ⟨2 * a.val + 1, by omega⟩
+        have hodd : (2 * a.val + 1) % 2 ≠ 0 := by omega
         simpa [hodd] using h
-      have hsideb : (cyc' ⟨2 * b.1 + 1, by omega⟩).1.1 = true := by
-        have h := hcyc'_side ⟨2 * b.1 + 1, by omega⟩
-        have hodd : (2 * b.1 + 1) % 2 ≠ 0 := by omega
+      have hsideb : (cyc' ⟨2 * b.val + 1, by omega⟩).val.1 = true := by
+        have h := hcyc'_side ⟨2 * b.val + 1, by omega⟩
+        have hodd : (2 * b.val + 1) % 2 ≠ 0 := by omega
         simpa [hodd] using h
-      have heq : cyc' ⟨2 * a.1 + 1, by omega⟩ = cyc' ⟨2 * b.1 + 1, by omega⟩ :=
+      have heq : cyc' ⟨2 * a.val + 1, by omega⟩ = cyc' ⟨2 * b.val + 1, by omega⟩ :=
         Subtype.ext (Prod.ext (hsidea.trans hsideb.symm) hab)
-      have hidx : 2 * a.1 + 1 = 2 * b.1 + 1 := congrArg Fin.val (hcyc'_inj heq)
+      have hidx : 2 * a.val + 1 = 2 * b.val + 1 := congrArg Fin.val (hcyc'_inj heq)
       exact Fin.ext (by omega)
     have hadj1 :
-        ∀ i : Fin k, adj (cyc' ⟨2 * i.1, by omega⟩) (cyc' ⟨2 * i.1 + 1, by omega⟩) := by
+        ∀ i : Fin k, adj (cyc' ⟨2 * i.val, by omega⟩) (cyc' ⟨2 * i.val + 1, by omega⟩) := by
       intro i
-      have h := hcyc'_adj ⟨2 * i.1, by omega⟩
-      have hmod : (2 * i.1 + 1) % L = 2 * i.1 + 1 := Nat.mod_eq_of_lt (by omega)
+      have h := hcyc'_adj ⟨2 * i.val, by omega⟩
+      have hmod : (2 * i.val + 1) % L = 2 * i.val + 1 := Nat.mod_eq_of_lt (by omega)
       simpa [hmod] using h
     have hadj2 : ∀ i : Fin k,
-        adj (cyc' ⟨2 * i.1 + 1, by omega⟩)
-          (cyc' ⟨(2 * i.1 + 2) % L, Nat.mod_lt _ (by omega)⟩) :=
-      fun i ↦ hcyc'_adj ⟨2 * i.1 + 1, by omega⟩
+        adj (cyc' ⟨2 * i.val + 1, by omega⟩)
+          (cyc' ⟨(2 * i.val + 2) % L, Nat.mod_lt _ (by omega)⟩) :=
+      fun i ↦ hcyc'_adj ⟨2 * i.val + 1, by omega⟩
     have hc_ne_same : ∀ i : Fin k, c₁ i ≠ c₂ i := by
       intro i heq
       have h1 := hadj1 i
       have h2 := hadj2 i
-      have hsym1 : adj (cyc' ⟨2 * i.1 + 1, by omega⟩) (cyc' ⟨2 * i.1, by omega⟩) :=
+      have hsym1 : adj (cyc' ⟨2 * i.val + 1, by omega⟩) (cyc' ⟨2 * i.val, by omega⟩) :=
         hsym0 _ _ h1
-      have hceq : color (cyc' ⟨2 * i.1 + 1, by omega⟩) (cyc' ⟨2 * i.1, by omega⟩) =
-          color (cyc' ⟨2 * i.1 + 1, by omega⟩)
-            (cyc' ⟨(2 * i.1 + 2) % L, Nat.mod_lt _ (by omega)⟩) :=
+      have hceq : color (cyc' ⟨2 * i.val + 1, by omega⟩) (cyc' ⟨2 * i.val, by omega⟩) =
+          color (cyc' ⟨2 * i.val + 1, by omega⟩)
+            (cyc' ⟨(2 * i.val + 2) % L, Nat.mod_lt _ (by omega)⟩) :=
         (hcolor_symm _ _ h1).symm.trans heq
       have hveq := hcolor_proper _ _ _ hsym1 h2 hceq
-      have hidx : 2 * i.1 = (2 * i.1 + 2) % L := congrArg Fin.val (hcyc'_inj hveq)
-      by_cases hlt : 2 * i.1 + 2 < L
+      have hidx : 2 * i.val = (2 * i.val + 2) % L := congrArg Fin.val (hcyc'_inj hveq)
+      by_cases hlt : 2 * i.val + 2 < L
       · rw [Nat.mod_eq_of_lt hlt] at hidx; omega
-      · have : 2 * i.1 + 2 = L := by omega
+      · have : 2 * i.val + 2 = L := by omega
         rw [this, Nat.mod_self] at hidx; omega
     have hc_ne_next :
-        ∀ i : Fin k, c₂ i ≠ c₁ ⟨(i.1 + 1) % k, Nat.mod_lt _ (Fin.pos i)⟩ := by
+        ∀ i : Fin k, c₂ i ≠ c₁ ⟨(i.val + 1) % k, Nat.mod_lt _ (Fin.pos i)⟩ := by
       intro i heq
-      let j : Fin k := ⟨(i.1 + 1) % k, Nat.mod_lt _ (Fin.pos i)⟩
-      have hidx_eq : (2 * i.1 + 2) % L = 2 * j.1 := by
+      let j : Fin k := ⟨(i.val + 1) % k, Nat.mod_lt _ (Fin.pos i)⟩
+      have hidx_eq : (2 * i.val + 2) % L = 2 * j.val := by
         dsimp [j]
-        by_cases hlast : i.1 + 1 = k
-        · rw [hlast, Nat.mod_self, show 2 * i.1 + 2 = L by omega, Nat.mod_self]
+        by_cases hlast : i.val + 1 = k
+        · rw [hlast, Nat.mod_self, show 2 * i.val + 2 = L by omega, Nat.mod_self]
         · rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
       have h2 := hadj2 i
-      have h2' : adj (cyc' ⟨2 * j.1, by omega⟩) (cyc' ⟨2 * i.1 + 1, by omega⟩) := by
+      have h2' : adj (cyc' ⟨2 * j.val, by omega⟩) (cyc' ⟨2 * i.val + 1, by omega⟩) := by
         have := hsym0 _ _ h2
         simpa [hidx_eq] using this
       have h1 := hadj1 j
-      have hceq : color (cyc' ⟨2 * j.1, by omega⟩) (cyc' ⟨2 * i.1 + 1, by omega⟩) =
-          color (cyc' ⟨2 * j.1, by omega⟩) (cyc' ⟨2 * j.1 + 1, by omega⟩) := by
+      have hceq : color (cyc' ⟨2 * j.val, by omega⟩) (cyc' ⟨2 * i.val + 1, by omega⟩) =
+          color (cyc' ⟨2 * j.val, by omega⟩) (cyc' ⟨2 * j.val + 1, by omega⟩) := by
         have hs := (hcolor_symm _ _ h2).symm
         simpa [c₂, c₁, hidx_eq] using hs.trans heq
       have hveq := hcolor_proper _ _ _ h2' h1 hceq
-      have hidx : 2 * i.1 + 1 = 2 * j.1 + 1 := congrArg Fin.val (hcyc'_inj hveq)
+      have hidx : 2 * i.val + 1 = 2 * j.val + 1 := congrArg Fin.val (hcyc'_inj hveq)
       dsimp [j] at hidx
-      by_cases hlast : i.1 + 1 = k
+      by_cases hlast : i.val + 1 = k
       · rw [hlast, Nat.mod_self] at hidx; omega
       · rw [Nat.mod_eq_of_lt (by omega)] at hidx; omega
     let cs : CycleSpec N k :=
@@ -985,23 +985,23 @@ theorem exists_logGirthBipartiteGraph (g : ℕ) : Nonempty (LogGirthBipartiteGra
     have hreal : cs.RealizedBy π ∧ ∀ i : Fin k, (cs.c₁ i, cs.v i) ∈ E_good := by
       have h1 : ∀ i : Fin k, (c₁ i, v i) ∈ E_good ∧ π (c₁ i) (v i) = w i := by
         intro i
-        have hs : (cyc' ⟨2 * i.1, by omega⟩).1.1 = false := by
-          simpa [Nat.mul_mod_right] using hcyc'_side ⟨2 * i.1, by omega⟩
+        have hs : (cyc' ⟨2 * i.val, by omega⟩).val.1 = false := by
+          simpa [Nat.mul_mod_right] using hcyc'_side ⟨2 * i.val, by omega⟩
         rcases hcolor_spec _ _ (hadj1 i) with ⟨_, _, hmem, hπ⟩ | ⟨hbad, _, _, _⟩
         · exact ⟨hmem, hπ⟩
         · simp [hs] at hbad
       have h2 :
-          ∀ i : Fin k, π (c₂ i) (v ⟨(i.1 + 1) % k, Nat.mod_lt _ (Fin.pos i)⟩) = w i := by
+          ∀ i : Fin k, π (c₂ i) (v ⟨(i.val + 1) % k, Nat.mod_lt _ (Fin.pos i)⟩) = w i := by
         intro i
-        let j : Fin k := ⟨(i.1 + 1) % k, Nat.mod_lt _ (Fin.pos i)⟩
-        have hidx_eq : (2 * i.1 + 2) % L = 2 * j.1 := by
+        let j : Fin k := ⟨(i.val + 1) % k, Nat.mod_lt _ (Fin.pos i)⟩
+        have hidx_eq : (2 * i.val + 2) % L = 2 * j.val := by
           dsimp [j]
-          by_cases hlast : i.1 + 1 = k
-          · rw [hlast, Nat.mod_self, show 2 * i.1 + 2 = L by omega, Nat.mod_self]
+          by_cases hlast : i.val + 1 = k
+          · rw [hlast, Nat.mod_self, show 2 * i.val + 2 = L by omega, Nat.mod_self]
           · rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
-        have hs : (cyc' ⟨2 * i.1 + 1, by omega⟩).1.1 = true := by
-          have h := hcyc'_side ⟨2 * i.1 + 1, by omega⟩
-          have hodd : (2 * i.1 + 1) % 2 ≠ 0 := by omega
+        have hs : (cyc' ⟨2 * i.val + 1, by omega⟩).val.1 = true := by
+          have h := hcyc'_side ⟨2 * i.val + 1, by omega⟩
+          have hodd : (2 * i.val + 1) % 2 ≠ 0 := by omega
           simpa [hodd] using h
         rcases hcolor_spec _ _ (hadj2 i) with ⟨hbad, _, _, _⟩ | ⟨_, _, _, hπ⟩
         · simp [hs] at hbad
@@ -1011,15 +1011,15 @@ theorem exists_logGirthBipartiteGraph (g : ℕ) : Nonempty (LogGirthBipartiteGra
     exact hi (hreal.2 i)
   have hminDeg : ∀ u : V, 3 ≤ (Finset.univ.filter (fun v : V ↦ adj u v)).card := by
     intro u
-    have huC := Finset.mem_filter.mp u.2
-    have huS : u.1 ∈ S := huC.1
+    have huC := Finset.mem_filter.mp u.property
+    have huS : u.val ∈ S := huC.1
     obtain ⟨_, hreach_u⟩ := huC.2
     have hcard_eq : (Finset.univ.filter (fun v : V ↦ adj u v)).card =
-        (S.filter (fun w ↦ adj0 u.1 w)).card := by
-      refine Finset.card_bij (fun v _ ↦ v.1) ?_ ?_ ?_
+        (S.filter (fun w ↦ adj0 u.val w)).card := by
+      refine Finset.card_bij (fun v _ ↦ v.val) ?_ ?_ ?_
       · intro v hv
         exact Finset.mem_filter.mpr
-          ⟨(Finset.mem_filter.mp v.2).1, (Finset.mem_filter.mp hv).2⟩
+          ⟨(Finset.mem_filter.mp v.property).1, (Finset.mem_filter.mp hv).2⟩
       · intro v₁ _ v₂ _ h; exact Subtype.ext h
       · intro w hw
         rcases Finset.mem_filter.mp hw with ⟨hwS, hadjw⟩
@@ -1027,24 +1027,25 @@ theorem exists_logGirthBipartiteGraph (g : ℕ) : Nonempty (LogGirthBipartiteGra
           ⟨hwS, hwS, Relation.ReflTransGen.tail hreach_u hadjw⟩
         exact ⟨⟨w, hwC⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hadjw⟩, rfl⟩
     rw [hcard_eq]
-    exact hSdeg u.1 huS
+    exact hSdeg u.val huS
   have hconn : ∀ u v : V, Relation.ReflTransGen adj u v := by
     have hreach0 : ∀ u : V, Relation.ReflTransGen adj ⟨u₀, hu₀C⟩ u := by
       intro u
-      obtain ⟨huS, hreach⟩ := (Finset.mem_filter.mp u.2).2
+      obtain ⟨huS, hreach⟩ := (Finset.mem_filter.mp u.property).2
       have hgen : ∀ a b : {x : Bool × Fin N // x ∈ S},
           Relation.ReflTransGen adjS a b →
-          ∀ (ha : a.1 ∈ C) (hb : b.1 ∈ C),
-            Relation.ReflTransGen adj ⟨a.1, ha⟩ ⟨b.1, hb⟩ := by
+          ∀ (ha : a.val ∈ C) (hb : b.val ∈ C),
+            Relation.ReflTransGen adj ⟨a.val, ha⟩ ⟨b.val, hb⟩ := by
         intro a b hab
         induction hab with
         | refl => intro ha hb; exact Relation.ReflTransGen.refl
         | @tail b c hab hbc ih =>
           intro ha hc
-          have hb : b.1 ∈ C := Finset.mem_filter.mpr
-            ⟨b.2, b.2, Relation.ReflTransGen.trans (Finset.mem_filter.mp ha).2.choose_spec hab⟩
+          have hb : b.val ∈ C := Finset.mem_filter.mpr
+            ⟨b.property, b.property, Relation.ReflTransGen.trans
+                (Finset.mem_filter.mp ha).2.choose_spec hab⟩
           exact Relation.ReflTransGen.tail (ih ha hb) hbc
-      exact hgen ⟨u₀, hu₀S⟩ ⟨u.1, huS⟩ hreach hu₀C u.2
+      exact hgen ⟨u₀, hu₀S⟩ ⟨u.val, huS⟩ hreach hu₀C u.property
     have hsym_rtg :
         ∀ a b : V, Relation.ReflTransGen adj a b → Relation.ReflTransGen adj b a := by
       intro a b hab
@@ -1061,11 +1062,11 @@ theorem exists_logGirthBipartiteGraph (g : ℕ) : Nonempty (LogGirthBipartiteGra
   exact ⟨{
     V := V
     nonemptyV := ⟨⟨u₀, hu₀C⟩⟩
-    side := fun u ↦ u.1.1
+    side := fun u ↦ u.val.1
     adj := adj
-    symm := fun u v h ↦ hsym0 u.1 v.1 h
-    irrefl := fun u ↦ hirr0 u.1
-    bipartite := fun u v h ↦ hbip0 u.1 v.1 h
+    symm := fun u v h ↦ hsym0 u.val v.val h
+    irrefl := fun u ↦ hirr0 u.val
+    bipartite := fun u v h ↦ hbip0 u.val v.val h
     color := color
     color_symm := hcolor_symm
     color_proper := hcolor_proper

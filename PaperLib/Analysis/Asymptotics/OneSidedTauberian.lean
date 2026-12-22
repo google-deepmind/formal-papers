@@ -57,6 +57,11 @@ Building on `PaperLib.Analysis.Asymptotics.RegularVariation`,
   `Asymptotics.not_exists_tendsto_sum_range_neg_one_pow_mul_add_one`,
   `Asymptotics.not_exists_oneSided_bound_neg_one_pow_mul_add_one`:
   non-vacuity and sharpness witnesses.
+
+## References
+
+* Souvik Ray, *Component Spectrum of Large Sparse Uniformly Random Magical Squares*,
+  arXiv:2410.10334 (2024) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set
@@ -163,7 +168,7 @@ private lemma intervalIntegral_exp_neg_mul {s : ℝ} (hs : 0 < s) (n : ℕ) :
       HasDerivAt (fun x ↦ -Real.exp (-s * x) / s) (Real.exp (-s * t)) t := fun t _ ↦
     (((hasDerivAt_id' t).const_mul (-s)).exp.neg.div_const s).congr_deriv (by field_simp [hs.ne'])
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
-    ((continuous_const.mul continuous_id).rexp.intervalIntegrable _ _), ← Real.exp_nat_mul,
+    ((continuous_const.mul continuous_id).rexp.intervalIntegrable _ _), ← Real.exp_natCast_mul,
     show Real.exp (-s * ((n + 1 : ℕ) : ℝ)) = Real.exp (n * -s) * Real.exp (-s) by
       rw [← Real.exp_add]; congr 1; push_cast; ring,
     show Real.exp (-s * (n : ℝ)) = Real.exp (n * -s) by congr 1; ring]

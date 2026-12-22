@@ -14,7 +14,8 @@ import TauCeti.InformationTheory.KullbackLeibler.Variational
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Density
 import TauCeti.Probability.Distributions.Gaussian.Independence
-import TauCeti.Probability.Distributions.Gaussian.Sum
+import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 
 /-!
 # Vector Additive Gaussian Channels and Donsker–Varadhan MMSE Bounds
@@ -49,6 +50,11 @@ noise channels `Y = X + W` on `EuclideanSpace ℝ ι`:
   `InformationTheory.covMatrix_eq_covMatrix_condExp_add_covMatrix_sub`,
   `InformationTheory.posSemidef_covMatrix_sub_condExp`,
   `InformationTheory.trace_covMatrix_condExp_add_trace_covMatrix_sub`.
+
+## References
+
+* Hassan Munif, Vineeth Satheeskumar Varma, Samson Lasaulce, *Strategic Gaussian Signaling under
+  Linear Sensitivity Mismatch*, arXiv:2602.19292 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

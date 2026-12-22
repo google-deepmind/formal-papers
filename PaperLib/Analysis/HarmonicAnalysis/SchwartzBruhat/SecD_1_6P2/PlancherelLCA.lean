@@ -16,7 +16,7 @@ import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import Mathlib.Topology.ContinuousMap.ZeroAtInftyUnitization
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.Analysis.Bochner.LocallyCompactGroup
-import TauCeti.MeasureTheory.Function.AEEqOfIntegralContinuous
+import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
 import TauCeti.MeasureTheory.Function.Lp.LocallyCompact
 import TauCeti.MeasureTheory.Measure.Regular
 
@@ -52,6 +52,11 @@ Stone–Weierstrass on `OnePoint (PontryaginDual G)`.
 
 * Folland, *A Course in Abstract Harmonic Analysis*, 2nd ed., §§4.2–4.3;
   Rudin, *Fourier Analysis on Groups*, §§1.5–1.6.
+
+## References
+
+* Ritika Singhal, N. Shravan Kumar, *Characterization of vector-valued $L^1$-$L^p$ multipliers
+  for Weyl transform*, arXiv:2410.09462 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,7 +95,7 @@ omit [IsTopologicalGroup G] in
 /-- Multiplication by a character `χ : PontryaginDual G` on `C_c(G, ℂ)`. -/
 def mulCharCc (χ : PontryaginDual G) (f : C_c(G, ℂ)) : C_c(G, ℂ) where
   toFun x := (χ x : ℂ) * f x
-  continuous_toFun := (continuous_subtype_val.comp (map_continuous χ)).mul f.continuous
+  continuous_toFun := (continuous_subtypeVal.comp (map_continuous χ)).mul f.continuous
   hasCompactSupport' := HasCompactSupport.mul_left f.hasCompactSupport
 
 omit [IsTopologicalGroup G] in
@@ -166,7 +171,7 @@ theorem l1FourierTransform_convCc (f g : C_c(G, ℂ)) (γ : PontryaginDual G) :
   have hcont : Continuous (Function.uncurry fun x y : G ↦ f y * g (y⁻¹ * x) * star (γ x : ℂ)) :=
     ((f.continuous.comp continuous_snd).mul
       (g.continuous.comp (continuous_snd.inv.mul continuous_fst))).mul
-      (continuous_star.comp (continuous_subtype_val.comp ((map_continuous γ).comp continuous_fst)))
+      (continuous_star.comp (continuous_subtypeVal.comp ((map_continuous γ).comp continuous_fst)))
   have hsupp : HasCompactSupport
       (Function.uncurry fun x y : G ↦ f y * g (y⁻¹ * x) * star (γ x : ℂ)) := by
     refine HasCompactSupport.of_support_subset_isCompact
@@ -242,11 +247,12 @@ private theorem isCompact_polar_one {U : Set G} (hU_nhds : U ∈ 𝓝 (1 : G)) :
         Circle.norm_coe, Complex.normSq_one]; simp; ring
     linarith
   let U_aux : ℕ → {S : Set G | S ∈ 𝓝 (1 : G)} := Nat.rec ⟨U, hU_nhds⟩ fun _ S ↦
-    let h := exists_closed_nhds_one_inv_eq_mul_subset S.2
+    let h := exists_closed_nhds_one_inv_eq_mul_subset S.property
     ⟨Classical.choose h, (Classical.choose_spec h).1⟩
-  let Un : ℕ → Set G := fun n ↦ (U_aux n).1
+  let Un : ℕ → Set G := fun n ↦ (U_aux n).val
   have hUn_mul : ∀ n, Un (n + 1) * Un (n + 1) ⊆ Un n :=
-    fun n ↦ (Classical.choose_spec (exists_closed_nhds_one_inv_eq_mul_subset (U_aux n).2)).2.2.2
+    fun n ↦ (Classical.choose_spec (exists_closed_nhds_one_inv_eq_mul_subset
+        (U_aux n).property)).2.2.2
   have hUn_maps : ∀ (f : G →* Circle), Set.MapsTo f (Un 0) (V 0) → ∀ n,
       Set.MapsTo f (Un n) (V n) := by
     intro f hf n; induction n with
@@ -254,7 +260,7 @@ private theorem isCompact_polar_one {U : Set G} (hU_nhds : U ∈ 𝓝 (1 : G)) :
     | succ n ih =>
       intro x hx
       exact hV_half
-        (ih (hUn_mul n (mul_one x ▸ Set.mul_mem_mul hx (mem_of_mem_nhds (U_aux (n + 1)).2))))
+        (ih (hUn_mul n (mul_one x ▸ Set.mul_mem_mul hx (mem_of_mem_nhds (U_aux (n + 1)).property))))
         (_root_.map_mul f x x ▸ ih (hUn_mul n (Set.mul_mem_mul hx hx)))
   let S1 : Set (G →* Circle) := {f | Set.MapsTo f U W}
   have hequi : Equicontinuous (fun f : S1 ↦ (f : G → Circle)) :=
@@ -263,7 +269,7 @@ private theorem isCompact_polar_one {U : Set G} (hU_nhds : U ∈ 𝓝 (1 : G)) :
         simpa [V] using Circle.hasBasis_centeredArc_div_two_pow).uniformity_of_nhds_one
           |>.equicontinuousAt_iff_right]
       refine fun n _ ↦ Filter.eventually_iff_exists_mem.mpr
-        ⟨Un n, (U_aux n).2, fun x hx ⟨f, hf⟩ ↦ ?_⟩
+        ⟨Un n, (U_aux n).property, fun x hx ⟨f, hf⟩ ↦ ?_⟩
       change f x / f 1 ∈ V n; rw [_root_.map_one, div_one]
       exact hUn_maps f (hf.mono_right hW_sub) n hx
   let S2 : Set (ContinuousMonoidHom G Circle) := {γ | Set.MapsTo γ U W}
@@ -288,7 +294,7 @@ private theorem isCompact_polar_one {U : Set G} (hU_nhds : U ∈ 𝓝 (1 : G)) :
         Set.mem_ofPred_eq, Set.MapsTo]
       exact ⟨fun ⟨g, hg, hf⟩ ↦ hf ▸ ⟨hg, g, rfl⟩, fun ⟨hg, g, hf⟩ ↦ ⟨g, hf ▸ hg, hf⟩⟩]
     exact (isClosed_set_pi fun _ _ ↦
-      isClosed_le (continuous_subtype_val.sub continuous_const).norm continuous_const).inter
+      isClosed_le (continuous_subtypeVal.sub continuous_const).norm continuous_const).inter
       (MonoidHom.isClosed_range_coe G Circle)
   exact (ContinuousMonoidHom.isInducing_toContinuousMap G Circle).isCompact_iff.mpr
     (ArzelaAscoli.isCompact_of_equicontinuous S3 hS4_closed.isCompact hequi3)
@@ -442,7 +448,7 @@ theorem dense_fourierTransformC₀ (μ : Measure G) [μ.IsHaarMeasure] [μ.Regul
         ext x; induction x using OnePoint.rec with
         | infty => simp
         | coe γ =>
-          simp only [ContinuousMap.mul_apply, ContinuousMap.add_apply, ContinuousMap.const_apply,
+          simp only [_root_.mul_apply, _root_.add_apply, ContinuousMap.const_apply,
             ZeroAtInftyContinuousMap.toOnePoint_coe, fourierTransformC₀_apply]
           rw [l1FourierTransform_add_cc μ, l1FourierTransform_add_cc μ,
             l1FourierTransform_smul_cc μ, l1FourierTransform_smul_cc μ,
@@ -454,7 +460,7 @@ theorem dense_fourierTransformC₀ (μ : Measure G) [μ.IsHaarMeasure] [μ.Regul
         ext x; induction x using OnePoint.rec with
         | infty => simp
         | coe γ =>
-          simp only [ContinuousMap.add_apply, ContinuousMap.const_apply,
+          simp only [_root_.add_apply, ContinuousMap.const_apply,
             ZeroAtInftyContinuousMap.toOnePoint_coe, fourierTransformC₀_apply]
           rw [l1FourierTransform_add_cc μ]; ring
       zero_mem' := ⟨0, 0, by ext x; induction x using OnePoint.rec <;> simp⟩
@@ -465,7 +471,7 @@ theorem dense_fourierTransformC₀ (μ : Measure G) [μ.IsHaarMeasure] [μ.Regul
         ext x; induction x using OnePoint.rec with
         | infty => simp
         | coe γ =>
-          simp only [ContinuousMap.star_apply, ContinuousMap.add_apply, ContinuousMap.const_apply,
+          simp only [ContinuousMap.star_apply, _root_.add_apply, ContinuousMap.const_apply,
             ZeroAtInftyContinuousMap.toOnePoint_coe, fourierTransformC₀_apply, star_add]
           rw [l1FourierTransform_involutionCc μ f γ] }
   have hsep : A.SeparatesPoints := by
@@ -749,7 +755,7 @@ private theorem bochnerMeasure_withDensity_eq [MeasurableSpace (PontryaginDual G
         simp [image_eq_zero_of_notMem_tsupport hy]).symm]
     have hjoint_cont : Continuous (fun p : PontryaginDual G × G ↦ h p.2 * (p.1 (p.2⁻¹ * x) : ℂ)) :=
       (h.continuous.comp continuous_snd).mul
-        (continuous_subtype_val.comp ((continuous_eval (F := G →ₜ* Circle)).comp
+        (continuous_subtypeVal.comp ((continuous_eval (F := G →ₜ* Circle)).comp
           (continuous_fst.prodMk (continuous_snd.inv.mul continuous_const))))
     have hjoint_int : Integrable (fun p : PontryaginDual G × G ↦ h p.2 * (p.1 (p.2⁻¹ * x) : ℂ))
         ((bochnerMeasure μ a).toMeasure.prod (μ.restrict K)) := by
@@ -819,7 +825,8 @@ private theorem exists_fin_cc_sum_norm_sq_pos (μ : Measure G) [μ.IsHaarMeasure
     (fun γ hγ ↦ by simpa [hγ] using hU_open γ hγ)
     (fun γ hγ ↦ Set.mem_iUnion₂.mpr ⟨γ, hγ, by rw [dite_eq_left hγ]; exact hg γ hγ⟩)
   let s : Finset (PontryaginDual G) := ht_fin.toFinset; let e : Fin s.card ≃ s := (s.equivFin).symm
-  let F : Fin s.card → C_c(G, ℂ) := fun i ↦ g (e i).1 (htK (ht_fin.mem_toFinset.mp (e i).2))
+  let F : Fin s.card → C_c(G, ℂ) :=
+      fun i ↦ g (e i).val (htK (ht_fin.mem_toFinset.mp (e i).property))
   refine ⟨s.card, F, fun γ hγK ↦ ?_⟩
   obtain ⟨χ, hχt, hγU⟩ := Set.mem_iUnion₂.mp (ht_cov hγK)
   have hχK : χ ∈ K := htK hχt; rw [dite_eq_left hχK] at hγU

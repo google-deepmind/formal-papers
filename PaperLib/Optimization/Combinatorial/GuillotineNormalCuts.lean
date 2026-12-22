@@ -48,6 +48,11 @@ normalization (Alvarez-Valdes et al. 2009; Dolatabadi et al. 2012) built on
   `Optimization.GuillotineProblem.optimalPlateProfit_normalizePlate`.
 - `Optimization.guillotine_normalization_witness`,
   `Optimization.guillotine_nonNormal_compression_witness`.
+
+## References
+
+* Henrique Becker, Olinto Araujo, Luciana S. Buriol, *Enhanced Formulation for Guillotine 2D
+  Cutting Problems*, arXiv:2111.06348 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

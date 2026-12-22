@@ -43,6 +43,12 @@ derivative operators at $x_{j+1/2}$ and closed-form specializations for degrees 
   `PaperLib.NumericalAnalysis.ActiveFlux.gllDiff5Coeff3`,
   `PaperLib.NumericalAnalysis.ActiveFlux.gllDiff5Coeff4`: explicit GLL nodes, Lagrange basis
   polynomials, and one-sided interface derivative stencils for $r = 2, 3, 4$.
+
+## References
+
+* Yongle Liu, Wasilij Barsukow, *An Arbitrarily High-Order Fully Well-balanced Hybrid Finite
+  Element-Finite Volume Method for a One-dimensional Blood Flow Model*, arXiv:2404.18124 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

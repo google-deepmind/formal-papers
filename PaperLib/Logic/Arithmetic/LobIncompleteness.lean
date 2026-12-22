@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import CslibFrontier.Foundations.Computability.ComputablePred
+public import Mathlib.Computability.RE
 public import PaperLib.Logic.Arithmetic.ProofEnumeration
 public import PaperLib.Logic.Arithmetic.Representability
 

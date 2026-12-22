@@ -9,6 +9,7 @@ public import PaperLib.Combinatorics.SpectralGraph.SignlessInterlacing
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 import PaperLib.Combinatorics.SpectralGraph.CanonicalGraphSpectra
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # Canonical Signless Laplacian Spectra, Interval Counts, and Matching Bounds
@@ -51,6 +52,11 @@ $m_G([0, 1)) \le \gamma(G) \le \nu(G)$ for isolate-free graphs, under standard L
   `SimpleGraph.signlessLapEigenvalues_top_deleteEdges_singleton_last`,
   `SimpleGraph.signlessLapEigenvalues_top_deleteEdges_singleton_last_lt`,
   `SimpleGraph.signlessLapEigenvalueCount_top_deleteEdges_singleton_Ico_zero_card_sub_two`.
+
+## References
+
+* Leyou Xu, Bo Zhou, *Distribution of signless Laplacian eigenvalues and graph invariants*,
+  arXiv:2312.04797 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,21 +66,6 @@ open scoped Matrix Polynomial Finset
 namespace SimpleGraph
 
 /-! ### Shared Polynomial, Multiset, Trigonometric, and Two-Block Equitable Helpers -/
-
-private lemma sum_map_singleton_eq_map {α β : Type*} (s : Multiset α) (f : α → β) :
-    (s.map fun a ↦ ({f a} : Multiset β)).sum = s.map f := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons a s ih => simp [ih]
-
-private lemma roots_prod_X_sub_C {ι : Type*} [Fintype ι] (μ : ι → ℝ) :
-    (∏ i : ι, (Polynomial.X - Polynomial.C (μ i))).roots =
-      Multiset.map μ Finset.univ.val := by
-  have hne : ∀ i ∈ (Finset.univ : Finset ι), Polynomial.X - Polynomial.C (μ i) ≠ 0 :=
-    fun i _ ↦ Polynomial.X_sub_C_ne_zero (μ i)
-  rw [Polynomial.roots_prod _ Finset.univ (Finset.prod_ne_zero_iff.mpr hne)]
-  simp only [Polynomial.roots_X_sub_C]
-  exact sum_map_singleton_eq_map Finset.univ.val μ
 
 private lemma multiset_ofFn_eq_map_univ {m : ℕ} (f : Fin m → ℝ) :
     ((List.ofFn f : List ℝ) : Multiset ℝ) = Multiset.map f Finset.univ.val := by
@@ -445,7 +436,7 @@ theorem charpoly_signlessLapMatrix_cycleGraph {n : ℕ} (hn : 3 ≤ n) :
       signlessLapMatrix_cycleGraph_mulVec_fourierBasis hn j, ← hB j, map_smul,
       Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
       Finsupp.single_apply, Matrix.diagonal_apply]
-    by_cases hij : i = j <;> simp [hij, μ, eq_comm]
+    by_cases hij : i = j <;> simp [hij, μ]
   rw [← Matrix.charpoly_mulVecLin M, ← LinearMap.charpoly_toMatrix M.mulVecLin B, hmat,
     Matrix.charpoly_diagonal]
 
@@ -454,7 +445,7 @@ theorem roots_charpoly_signlessLapMatrix_cycleGraph {n : ℕ} (hn : 3 ≤ n) :
     ((cycleGraph n).signlessLapMatrix ℝ).charpoly.roots =
       Multiset.map (fun j : Fin n ↦ 2 + 2 * Real.cos (2 * (j.val : ℝ) * Real.pi / (n : ℝ)))
         Finset.univ.val := by
-  rw [charpoly_signlessLapMatrix_cycleGraph hn, roots_prod_X_sub_C]
+  rw [charpoly_signlessLapMatrix_cycleGraph hn, Polynomial.roots_prod_X_sub_C_map Finset.univ]
 
 /-- Real roots of `((cycleGraph n).signlessLapMatrix ℝ).charpoly` (`3 ≤ n`). -/
 theorem isRoot_charpoly_signlessLapMatrix_cycleGraph_iff {n : ℕ} (hn : 3 ≤ n) (μ : ℝ) :
@@ -583,7 +574,7 @@ private lemma signlessLapMatrix_pathGraph_mulVec {n : ℕ} (k : Fin n) :
     ((pathGraph n).signlessLapMatrix ℝ) *ᵥ pathSignlessVec n k =
       (2 - 2 * Real.cos ((k.val : ℝ) * Real.pi / (n : ℝ))) • pathSignlessVec n k := by
   ext j
-  rw [signlessLapMatrix_mulVec_apply, ← card_neighborFinset_eq_degree, Pi.smul_apply, smul_eq_mul]
+  rw [signlessLapMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul]
   have hn_pos : 0 < n := k.pos
   have hn_ne : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn_pos.ne'
   rcases (by omega : n = 1 ∨ 2 ≤ n) with rfl | hn2
@@ -597,7 +588,7 @@ private lemma signlessLapMatrix_pathGraph_mulVec {n : ℕ} (k : Fin n) :
           (2 * (m : ℝ) + 1) * θ := fun m ↦ by dsimp [θ]; ring
     by_cases hj0 : j.val = 0
     · rw [show j = ⟨0, by omega⟩ from Fin.ext hj0, neighborFinset_pathGraph_zero hn2,
-        Finset.card_singleton, Nat.cast_one, one_mul, Finset.sum_singleton]
+        Finset.sum_singleton]
       simp only [pathSignlessVec, pow_zero, pow_one, Nat.cast_zero, Nat.cast_one, mul_zero,
         zero_add, one_mul, neg_one_mul]
       rw [show (k.val : ℝ) * 1 * Real.pi / (2 * (n : ℝ)) = θ by dsimp [θ]; ring,
@@ -606,8 +597,7 @@ private lemma signlessLapMatrix_pathGraph_mulVec {n : ℕ} (k : Fin n) :
       linarith [cos_sub_cos_three_mul θ]
     · by_cases hjn : j.val + 1 = n
       · rw [show j = ⟨n - 1, by omega⟩ from Fin.ext (by dsimp; omega),
-          neighborFinset_pathGraph_last hn2, Finset.card_singleton, Nat.cast_one, one_mul,
-          Finset.sum_singleton]
+          neighborFinset_pathGraph_last hn2, Finset.sum_singleton]
         simp only [pathSignlessVec, harg]
         have hp : (-1 : ℝ) ^ (n - 1) = -((-1 : ℝ) ^ (n - 2)) := by
           rw [show n - 1 = (n - 2) + 1 by omega, pow_succ]; ring
@@ -621,8 +611,7 @@ private lemma signlessLapMatrix_pathGraph_mulVec {n : ℕ} (k : Fin n) :
         have hjlt : j.val + 1 < n := by have := j.isLt; omega
         have hne_nb : (⟨j.val - 1, by omega⟩ : Fin n) ≠ ⟨j.val + 1, hjlt⟩ := by
           intro h; have hv := congrArg Fin.val h; dsimp at hv; omega
-        rw [neighborFinset_pathGraph_interior hjpos hjlt, Finset.card_pair hne_nb,
-          Finset.sum_pair hne_nb, Nat.cast_ofNat]
+        rw [neighborFinset_pathGraph_interior hjpos hjlt, Finset.sum_pair hne_nb]
         simp only [pathSignlessVec, harg]
         have hp1 : (-1 : ℝ) ^ (j.val + 1) = -((-1 : ℝ) ^ j.val) := by rw [pow_succ]; ring
         have hp2 : (-1 : ℝ) ^ (j.val - 1) = -((-1 : ℝ) ^ j.val) := by
@@ -699,7 +688,7 @@ theorem roots_charpoly_signlessLapMatrix_pathGraph (n : ℕ) :
     ((pathGraph n).signlessLapMatrix ℝ).charpoly.roots =
       Multiset.map (fun i : Fin n ↦ 2 + 2 * Real.cos (((i.val : ℝ) + 1) * Real.pi / (n : ℝ)))
         Finset.univ.val := by
-  rw [charpoly_signlessLapMatrix_pathGraph n, roots_prod_X_sub_C]
+  rw [charpoly_signlessLapMatrix_pathGraph n, Polynomial.roots_prod_X_sub_C_map Finset.univ]
 
 /-- Exact ordered signless Laplacian eigenvalues of `pathGraph n`:
 $q_i(P_n) = 2 + 2 \cos\bigl(\frac{(i + 1)\pi}{n}\bigr)$. -/
@@ -879,12 +868,12 @@ theorem roots_charpoly_signlessLapMatrix_starGraph {s : ℕ} (hs : 1 ≤ s)
     ((starGraph (0 : Fin (s + 1))).signlessLapMatrix ℝ) le_rfl hs
     (s : ℝ) 0 1 0 1 1 e fun u v ↦ by
       by_cases huv : u = v
-      · subst huv; rw [signlessLapMatrix_apply_eq]
+      · subst huv; rw [signlessLapMatrix_apply_self]
         by_cases hu0 : u = 0
         · subst hu0; rw [degree_starGraph_zero]; simp [e, twoBlockEquitableMatrix]
         · obtain ⟨k, rfl⟩ := Fin.eq_succ_of_ne_zero hu0
           rw [degree_starGraph_succ]; simp [e, Fin.val_succ, twoBlockEquitableMatrix]
-      · rw [signlessLapMatrix_apply_ne _ ℝ huv]
+      · rw [signlessLapMatrix_apply_of_ne _ huv]
         by_cases hu0 : u = 0 <;> by_cases hv0 : v = 0
         · exact absurd (hu0.trans hv0.symm) huv
         · subst hu0; obtain ⟨k, rfl⟩ := Fin.eq_succ_of_ne_zero hv0
@@ -980,13 +969,13 @@ theorem roots_charpoly_signlessLapMatrix_completeBipartiteGraph_fin_two {t : ℕ
       rcases u with a₁ | b₁ <;> rcases v with a₂ | b₂
       · by_cases ha : a₁ = a₂
         · subst ha; simp [degree_completeBipartiteGraph_inl, twoBlockEquitableMatrix]
-        · rw [signlessLapMatrix_apply_ne _ ℝ (fun h ↦ ha (Sum.inl.inj h))]
+        · rw [signlessLapMatrix_apply_of_ne _ (fun h ↦ ha (Sum.inl.inj h))]
           simp [ha, twoBlockEquitableMatrix]
-      · rw [signlessLapMatrix_apply_ne _ ℝ Sum.inl_ne_inr]; simp [twoBlockEquitableMatrix]
-      · rw [signlessLapMatrix_apply_ne _ ℝ Sum.inr_ne_inl]; simp [twoBlockEquitableMatrix]
+      · rw [signlessLapMatrix_apply_of_ne _ Sum.inl_ne_inr]; simp [twoBlockEquitableMatrix]
+      · rw [signlessLapMatrix_apply_of_ne _ Sum.inr_ne_inl]; simp [twoBlockEquitableMatrix]
       · by_cases hb : b₁ = b₂
         · subst hb; simp [degree_completeBipartiteGraph_inr, twoBlockEquitableMatrix]
-        · rw [signlessLapMatrix_apply_ne _ ℝ (fun h ↦ hb (Sum.inr.inj h))]
+        · rw [signlessLapMatrix_apply_of_ne _ (fun h ↦ hb (Sum.inr.inj h))]
           simp [hb, twoBlockEquitableMatrix]
   have hQ : (twoBlockQuotient 2 t (t : ℝ) 0 2 0 1 1).charpoly.roots = {(t : ℝ) + 2, 0} := by
     refine roots_charpoly_fin_two_of_trace_det _ ?_ ?_ <;> simp [twoBlockQuotient]
@@ -1086,7 +1075,7 @@ private lemma roots_charpoly_top_deleteEdges_singleton {V : Type*} [Fintype V] [
   let e : V ≃ Fin (n - 2) ⊕ Fin 2 :=
     { toFun := fun x ↦ if hxu : x = u then .inr 0 else if hxv : x = v then .inr 1
         else .inl (eS ⟨x, by simp [S, hxu, hxv]⟩)
-      invFun := fun | .inl a => (eS.symm a).1 | .inr 0 => u | .inr 1 => v
+      invFun := fun | .inl a => (eS.symm a).val | .inr 0 => u | .inr 1 => v
       left_inv := fun x ↦ by
         by_cases hxu : x = u
         · subst hxu; simp
@@ -1095,9 +1084,9 @@ private lemma roots_charpoly_top_deleteEdges_singleton {V : Type*} [Fintype V] [
           · simp [hxu, hxv]
       right_inv := by
         rintro (a | b)
-        · have hy := (eS.symm a).2
-          simp [show (eS.symm a).1 ≠ u from fun h ↦ hy (by simp [h]),
-            show (eS.symm a).1 ≠ v from fun h ↦ hy (by simp [h])]
+        · have hy := (eS.symm a).property
+          simp [show (eS.symm a).val ≠ u from fun h ↦ hy (by simp [h]),
+            show (eS.symm a).val ≠ v from fun h ↦ hy (by simp [h])]
         · rcases Fin.exists_fin_two.mp ⟨b, rfl⟩ with rfl | rfl <;> simp [huv.symm] }
   let G := (⊤ : SimpleGraph V).deleteEdges {s(u, v)}
   have hn3 : (3 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
@@ -1107,13 +1096,13 @@ private lemma roots_charpoly_top_deleteEdges_singleton {V : Type*} [Fintype V] [
     ((n : ℝ) - 1) 1 ((n : ℝ) - 2) 0 1 1 e fun x y ↦ by
       by_cases hxy : x = y
       · subst hxy
-        rw [signlessLapMatrix_apply_eq, degree_top_deleteEdges_singleton huv,
+        rw [signlessLapMatrix_apply_self, degree_top_deleteEdges_singleton huv,
           ← show n = Fintype.card V from rfl]
         by_cases hxu : x = u
         · simp [e, hxu, hsub2, twoBlockEquitableMatrix]
         · by_cases hxv : x = v <;> simp [e, hxu, hxv, huv.symm, hsub2, hsub1,
             twoBlockEquitableMatrix]
-      · rw [signlessLapMatrix_apply_ne G ℝ hxy,
+      · rw [signlessLapMatrix_apply_of_ne G hxy, adjMatrix_apply,
           if_congr adj_top_deleteEdges_singleton_iff rfl rfl]
         by_cases hxu : x = u
         · by_cases hyv : y = v
@@ -1145,7 +1134,8 @@ private lemma roots_charpoly_top_deleteEdges_singleton {V : Type*} [Fintype V] [
     ← Multiset.replicate_add, show (n - 2 - 1) + (2 - 1) = n - 2 by omega]
 
 private lemma signlessLapEigenvalues_top_deleteEdges_singleton_formula {V : Type*} [Fintype V]
-    {u v : V} (huv : u ≠ v) (hn : 3 ≤ Fintype.card V) (j : Fin (Fintype.card V)) :
+    [DecidableEq V] {u v : V} (huv : u ≠ v) (hn : 3 ≤ Fintype.card V)
+    [DecidableRel ((⊤ : SimpleGraph V).deleteEdges {s(u, v)}).Adj] (j : Fin (Fintype.card V)) :
     ((⊤ : SimpleGraph V).deleteEdges {s(u, v)}).signlessLapEigenvalues j =
       if j.val = 0 then topDeleteEdgeTopEig (Fintype.card V)
       else if j.val = Fintype.card V - 1 then topDeleteEdgeBotEig (Fintype.card V)
@@ -1199,7 +1189,8 @@ private lemma signlessLapEigenvalues_top_deleteEdges_singleton_formula {V : Type
 
 /-- Largest signless Laplacian eigenvalue $q_0(K_V - \{u, v\})$ for `u ≠ v` and `3 ≤ |V|`. -/
 theorem signlessLapEigenvalues_top_deleteEdges_singleton_zero {V : Type*} [Fintype V]
-    {u v : V} (huv : u ≠ v) (hn : 3 ≤ Fintype.card V) :
+    [DecidableEq V] {u v : V} (huv : u ≠ v) (hn : 3 ≤ Fintype.card V)
+    [DecidableRel ((⊤ : SimpleGraph V).deleteEdges {s(u, v)}).Adj] :
     ((⊤ : SimpleGraph V).deleteEdges {s(u, v)}).signlessLapEigenvalues ⟨0, by omega⟩ =
       (3 * ((Fintype.card V : ℝ) - 2) +
         Real.sqrt (((Fintype.card V : ℝ) - 2) * ((Fintype.card V : ℝ) + 6))) / 2 := by
@@ -1209,7 +1200,8 @@ theorem signlessLapEigenvalues_top_deleteEdges_singleton_zero {V : Type*} [Finty
 /-- Every interior signless Laplacian eigenvalue $q_j(K_V - \{u, v\})$ (`1 ≤ j`, `j + 1 < |V|`,
 `u ≠ v`) equals `|V| - 2`. -/
 theorem signlessLapEigenvalues_top_deleteEdges_singleton_eq {V : Type*} [Fintype V]
-    {u v : V} (huv : u ≠ v) {j : ℕ} (hj1 : 1 ≤ j) (hj2 : j + 1 < Fintype.card V) :
+    [DecidableEq V] {u v : V} (huv : u ≠ v) {j : ℕ} (hj1 : 1 ≤ j) (hj2 : j + 1 < Fintype.card V)
+    [DecidableRel ((⊤ : SimpleGraph V).deleteEdges {s(u, v)}).Adj] :
     ((⊤ : SimpleGraph V).deleteEdges {s(u, v)}).signlessLapEigenvalues ⟨j, by omega⟩ =
       (Fintype.card V : ℝ) - 2 := by
   rw [signlessLapEigenvalues_top_deleteEdges_singleton_formula huv (by omega)]
@@ -1218,18 +1210,20 @@ theorem signlessLapEigenvalues_top_deleteEdges_singleton_eq {V : Type*} [Fintype
 /-- Smallest signless Laplacian eigenvalue $q_{|V| - 1}(K_V - \{u, v\})$ for `u ≠ v` and
 `3 ≤ |V|`. -/
 theorem signlessLapEigenvalues_top_deleteEdges_singleton_last {V : Type*} [Fintype V]
-    {u v : V} (huv : u ≠ v) (hn : 3 ≤ Fintype.card V) :
+    [DecidableEq V] {u v : V} (huv : u ≠ v) (hn : 3 ≤ Fintype.card V)
+    [DecidableRel ((⊤ : SimpleGraph V).deleteEdges {s(u, v)}).Adj] :
     ((⊤ : SimpleGraph V).deleteEdges {s(u, v)}).signlessLapEigenvalues
       ⟨Fintype.card V - 1, by omega⟩ =
         (3 * ((Fintype.card V : ℝ) - 2) -
           Real.sqrt (((Fintype.card V : ℝ) - 2) * ((Fintype.card V : ℝ) + 6))) / 2 := by
   rw [signlessLapEigenvalues_top_deleteEdges_singleton_formula huv hn]
-  simp [show Fintype.card V - 1 ≠ 0 by omega, topDeleteEdgeBotEig]
+  simp [topDeleteEdgeBotEig, show Fintype.card V - 1 ≠ 0 by omega]
 
 /-- For `u ≠ v` and `3 ≤ |V|`, the smallest signless Laplacian eigenvalue of `K_V - {u, v}` is
 strictly less than `|V| - 2`. -/
 theorem signlessLapEigenvalues_top_deleteEdges_singleton_last_lt {V : Type*} [Fintype V]
-    {u v : V} (huv : u ≠ v) (hn : 3 ≤ Fintype.card V) :
+    [DecidableEq V] {u v : V} (huv : u ≠ v) (hn : 3 ≤ Fintype.card V)
+    [DecidableRel ((⊤ : SimpleGraph V).deleteEdges {s(u, v)}).Adj] :
     ((⊤ : SimpleGraph V).deleteEdges {s(u, v)}).signlessLapEigenvalues
       ⟨Fintype.card V - 1, by omega⟩ < (Fintype.card V : ℝ) - 2 := by
   rw [signlessLapEigenvalues_top_deleteEdges_singleton_last huv hn]

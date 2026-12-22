@@ -9,7 +9,10 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 
 import PaperLib.Combinatorics.SpectralGraph.CollatzSinogowitz
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Path Minimality and Monotonicity for the Convex Adjacency Spectral Radius on Trees
@@ -35,6 +38,11 @@ $\alpha \in [0, 1)$, and compares Rayleigh quotients via an alternating leaf-pee
 - **Path monotonicity and separation witness (`SimpleGraph`)**:
   `SimpleGraph.convexAdjSpectralRadius_pathGraph_mono`,
   `SimpleGraph.exists_isTree_convexAdjSpectralRadius_pathGraph_lt`.
+
+## References
+
+* Yen-Jen Cheng, Louis Kao, Chih-Wen Weng, *Sharp bounds of the $A_\alpha$-spectral radii of
+  mixed trees*, arXiv:2112.01721 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

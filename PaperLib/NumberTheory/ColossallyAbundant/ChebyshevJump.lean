@@ -42,6 +42,12 @@ $\mathrm{CA3}$ analysis in `namespace Nat`:
 - Wu's CA3 separation & step increase: `Nat.three_mul_lt_of_mem_caTiedPrimes_one`,
   `Nat.robinQuotient_lt_of_caScore_le_of_ratio_gt_exp_one`,
   `Nat.robinQuotient_lt_mul_prime_of_isCA3`.
+
+## References
+
+* Dmitry R. Leshchiner, Oleg R. Musin, James Thompson, *CA2 numbers and the Riemann hypothesis:
+  a numerical investigation of Ramanujan's inequalities*, arXiv:2610.39120 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -115,7 +121,7 @@ private lemma isColossallyAbundantAt_div_prime_of_dvd {q K : ℕ} (hq : q.Prime)
   refine ⟨hfac_eq, (isColossallyAbundantAt_iff_factorization hdiv_pos).mpr fun p hp ↦ ?_⟩
   have hfac_sum : K.factorization p = q.factorization p + (K / q).factorization p := by
     conv_lhs => rw [← hmul_eq]
-    rw [Nat.factorization_mul hq.ne_zero hdiv_pos.ne', Finsupp.add_apply]
+    rw [Nat.factorization_mul hq.ne_zero hdiv_pos.ne', add_apply]
   rcases eq_or_ne p q with rfl | hpq
   · have hq_self : p.factorization p = 1 := hq.factorization_self
     have hdiv_zero : (K / p).factorization p = 0 := by omega
@@ -184,7 +190,7 @@ theorem isColossallyAbundantAt_caPrimeEntryJump {q : ℕ} (hq : q.Prime) :
   have hfac_sum :
       (q * caPrimeEntryBase q).factorization p =
         q.factorization p + (caPrimeEntryBase q).factorization p := by
-    rw [Nat.factorization_mul hq.ne_zero hN.ne_zero, Finsupp.add_apply]
+    rw [Nat.factorization_mul hq.ne_zero hN.ne_zero, add_apply]
   rw [hfac_sum]
   rcases eq_or_ne p q with rfl | hpq
   · have hndvd : ¬ p ∣ caPrimeEntryBase p := not_dvd_caPrimeEntryBase hq hq le_rfl

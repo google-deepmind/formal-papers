@@ -60,6 +60,11 @@ inequality proved via `Real.log x ≤ x - 1`.
   `TauCeti.not_isSerreMinimal_curveX3SubX_zmod_three`,
   `TauCeti.finiteFieldDisc_five_eq_neg_four`, `TauCeti.finiteFieldDisc_four_eq_zero`,
   `TauCeti.serre_maximal_poly_witness_zmod_five`.
+
+## References
+
+* M. Chara, F. Galluccio, E. Martínez-Moro, *Locally recoverable codes from towers of function
+  fields*, arXiv:2209.07136 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -305,7 +310,7 @@ private lemma exists_quadLift_of_palindromic {R : Type*} [CommRing R] (q : R) :
     refine Finset.sum_congr rfl fun k hk ↦ ?_
     have hkg : k ≤ g := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
     rw [Polynomial.coeff_add, Polynomial.coeff_monomial_apply]
-    simp only [show g + 1 ≠ k by omega, ↓reduceIte, add_zero]
+    simp only [show k ≠ g + 1 by omega, ↓reduceIte, add_zero]
     rw [show g + 1 - k = (g - k) + 1 by omega, pow_succ]
     ring
 
@@ -1064,7 +1069,7 @@ private lemma natCard_rationalPlaces_weierstrass {k : Type*} [Field k] [Fintype 
         | .some x y h => some ⟨(x, y), (hP (x, y)).mp h.1⟩
       invFun := fun o ↦ match o with
         | none => .zero
-        | some p => .mk ((hP p.1).mpr p.2)
+        | some p => .mk ((hP p.val).mpr p.property)
       left_inv := fun Q ↦ by cases Q <;> rfl
       right_inv := fun o ↦ by rcases o with _ | ⟨⟨x, y⟩, h⟩ <;> rfl }
   rw [← Nat.card_congr e1, Nat.card_congr e2, Nat.card_eq_fintype_card, Fintype.card_option,

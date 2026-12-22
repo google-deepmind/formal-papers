@@ -33,6 +33,12 @@ extending `PaperLib.NumericalAnalysis.LinearAlgebra.RankReduction.UnitarySVD`,
   `Matrix.re_det_one_add_mul_conjTranspose_of_rank_le`.
 * **Concrete `Fin 2` non-vacuity and sharpness witness**:
   `Matrix.finTwo_singular_subspace_logDet_witness`.
+
+## References
+
+* Ahmet M. Elbir, Abdulkadir Celik, Asmaa Abdallah, Ahmed M. Eltawil, *Boosting Spectral
+  Efficiency via Spatial Path Index Modulation in RIS-Aided mMIMO*, arXiv:2603.12619 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -96,7 +102,7 @@ private lemma submatrix_castLE_conjTranspose_mul_self {m r : ℕ} (W : unitaryGr
     ((W : Matrix (Fin m) (Fin m) 𝕜).submatrix id (Fin.castLE hm))ᴴ *
       ((W : Matrix (Fin m) (Fin m) 𝕜).submatrix id (Fin.castLE hm)) = 1 := by
   have hWW : (W : Matrix (Fin m) (Fin m) 𝕜)ᴴ * (W : Matrix (Fin m) (Fin m) 𝕜) = 1 :=
-    Unitary.star_mul_self_of_mem W.2
+    Unitary.star_mul_self_of_mem W.property
   ext k₁ k₂
   rw [Matrix.mul_apply]
   have hentry : ∑ i : Fin m,
@@ -165,7 +171,7 @@ theorem leftSingularSubmatrix_conjTranspose_mul {m n r : ℕ} (hr : r ≤ min m 
   have hm : r ≤ m := hr.trans (min_le_left m n)
   have hn : r ≤ n := hr.trans (min_le_right m n)
   have hU'U : (U : Matrix (Fin m) (Fin m) 𝕜)ᴴ * (U : Matrix (Fin m) (Fin m) 𝕜) = 1 :=
-    Unitary.star_mul_self_of_mem U.2
+    Unitary.star_mul_self_of_mem U.property
   have hU1U : (leftSingularSubmatrix U hr)ᴴ * (U : Matrix (Fin m) (Fin m) 𝕜) =
       Matrix.of fun (k : Fin r) (p : Fin m) ↦ if (p : ℕ) = (k : ℕ) then 1 else 0 := by
     ext k p
@@ -212,10 +218,10 @@ theorem leftSingularSubmatrix_conjTranspose_mul {m n r : ℕ} (hr : r ≤ min m 
   ext k j
   rw [Matrix.mul_apply, diagonal_mul]
   simp only [Matrix.of_apply, conjTranspose_apply, rightSingularSubmatrix_apply]
-  rw [Finset.sum_eq_single ⟨k.1, hn.trans_lt' k.2⟩]
+  rw [Finset.sum_eq_single ⟨k.val, hn.trans_lt' k.isLt⟩]
   · simp only [↓reduceIte]
-    rw [show (⟨k.1, hn.trans_lt' k.2⟩ : Fin n) = Fin.castLE (hr.trans (min_le_right m n)) k
-      from Fin.ext rfl]
+    rw [show (⟨k.val, hn.trans_lt' k.isLt⟩ : Fin n) =
+        Fin.castLE (hr.trans (min_le_right m n)) k from Fin.ext rfl]
   · intro q _ hq
     have hqk : (q : ℕ) ≠ (k : ℕ) := fun h ↦ hq (Fin.ext h)
     simp [hqk]
@@ -299,9 +305,9 @@ theorem sum_sq_singularValues_le_re_trace {m n : ℕ} (A : Matrix (Fin m) (Fin n
   obtain ⟨_, _, hA⟩ := (isUnitaryFullSVD_iff).mp hSVD
   let D : Matrix (Fin m) (Fin n) 𝕜 := rectDiagMatrix (fun k ↦ (σ k : 𝕜))
   have hU'U : (U : Matrix (Fin m) (Fin m) 𝕜)ᴴ * (U : Matrix (Fin m) (Fin m) 𝕜) = 1 :=
-    Unitary.star_mul_self_of_mem U.2
+    Unitary.star_mul_self_of_mem U.property
   have hVV' : (V : Matrix (Fin n) (Fin n) 𝕜)ᴴ * (V : Matrix (Fin n) (Fin n) 𝕜) = 1 :=
-    Unitary.star_mul_self_of_mem V.2
+    Unitary.star_mul_self_of_mem V.property
   have hAAH : A * Aᴴ =
       (U : Matrix (Fin m) (Fin m) 𝕜) * (D * Dᴴ) * (U : Matrix (Fin m) (Fin m) 𝕜)ᴴ := by
     calc A * Aᴴ

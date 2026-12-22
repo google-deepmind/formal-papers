@@ -44,6 +44,11 @@ prime submodule existence over commutative rings.
   prime submodule lying over a prime ideal containing `(⊥ : Submodule R M).colon Set.univ` in
   finitely generated modules over commutative rings.
 * Concrete separating witnesses over `ZMod 6`, `ZMod 4`, `ZMod 2`, `ℤ`, `ℤ × ℤ`, and `ℚ × ℚ`.
+
+## References
+
+* Amartya Goswami, *Some classes of subsemimodule spaces*, arXiv:2303.00267 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -269,7 +274,7 @@ theorem exists_isPrime_colon_eq {R M : Type*} [CommRing R] [AddCommGroup M] [Mod
     rw [Ideal.isMaximal_def]
     refine ⟨hM'prime.colon_univ_ne_top, fun J hlt ↦ (Ideal.eq_top_iff_one _).mpr ?_⟩
     have hne : ¬ J ≤ M'.colon Set.univ := not_le_of_gt hlt
-    rw [IsConcreteLE.not_le_iff_exists] at hne
+    rw [not_le_iff_exists_mem_notMem] at hne
     obtain ⟨s, hsJ, hscol⟩ := hne
     rw [mem_colon_univ_iff, not_forall] at hscol
     obtain ⟨y, hy⟩ := hscol

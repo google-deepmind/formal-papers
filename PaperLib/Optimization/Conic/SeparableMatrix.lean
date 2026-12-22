@@ -59,6 +59,11 @@ biquadratic cones, and separable matrices on symmetric Kronecker spaces:
   `Matrix.choiBiquadForm`, `Matrix.choiBiquadCoeff`, `Matrix.choiBiquadForm_nonneg`,
   `Matrix.choiBiquadCoeff_not_mem_biquadSosCone`,
   `Matrix.biquadSosOptVal_lt_of_not_mem_biquadSosCone`.
+
+## References
+
+* Jiawang Nie, Xindong Tang, Jinling Zhou, *Robust Completion for Rank-1 Tensors with Noises*,
+  arXiv:2504.00398 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -151,14 +156,14 @@ lemma biquadSymmIdx_of_le {n : ℕ} {i j : Fin n} (hij : i ≤ j) :
   simp [biquadSymmIdx_def, min_eq_left hij, max_eq_right hij]
 
 private lemma toMatrix_symmSingle_eq_ite {n : ℕ} (p : UpperTriIdx n) (r c : Fin n) :
-    (SymmFrobenius.symmSingle p.1.1 p.1.2).toMatrix r c =
+    (SymmFrobenius.symmSingle p.val.1 p.val.2).toMatrix r c =
       if p = biquadSymmIdx r c then 1 else 0 := by
   classical
   rw [SymmFrobenius.toMatrix_symmSingle_apply]
   refine ite_congr (propext ⟨fun h ↦ ?_, fun h ↦ ?_⟩) (fun _ ↦ rfl) (fun _ ↦ rfl)
   · rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact (biquadSymmIdx_of_le p.2).symm
-    · rw [biquadSymmIdx_comm]; exact (biquadSymmIdx_of_le p.2).symm
+    · exact (biquadSymmIdx_of_le p.property).symm
+    · rw [biquadSymmIdx_comm]; exact (biquadSymmIdx_of_le p.property).symm
   · subst h
     rcases le_total r c with hrc | hcr
     · exact .inl ⟨(min_eq_left hrc).symm, (max_eq_right hrc).symm⟩
@@ -188,11 +193,11 @@ lemma posDef_toMatrix_oneSymm (n : Type*) [DecidableEq n] :
 /-- Symmetric Kronecker basis element `E_{ij} ⊗ E_{kl}` indexed by `BiquadTriIdx n₁ n₂`. -/
 noncomputable def symmKronBasis (u : BiquadTriIdx n₁ n₂) : SymmFrobenius (Fin n₁ × Fin n₂) :=
   SymmFrobenius.ofIsSymm
-    ((SymmFrobenius.symmSingle u.1.1.1 u.1.1.2).toMatrix ⊗ₖ
-      (SymmFrobenius.symmSingle u.2.1.1 u.2.1.2).toMatrix) <| by
+    ((SymmFrobenius.symmSingle u.1.val.1 u.1.val.2).toMatrix ⊗ₖ
+      (SymmFrobenius.symmSingle u.2.val.1 u.2.val.2).toMatrix) <| by
     rw [Matrix.IsSymm, ← Matrix.kroneckerMap_transpose,
-      (SymmFrobenius.symmSingle u.1.1.1 u.1.1.2).transpose_toMatrix,
-      (SymmFrobenius.symmSingle u.2.1.1 u.2.1.2).transpose_toMatrix]
+      (SymmFrobenius.symmSingle u.1.val.1 u.1.val.2).transpose_toMatrix,
+      (SymmFrobenius.symmSingle u.2.val.1 u.2.val.2).transpose_toMatrix]
 
 /-- Entry formula for `Matrix.symmKronBasis u`. -/
 @[simp, grind =] lemma toMatrix_symmKronBasis_apply (u : BiquadTriIdx n₁ n₂)
@@ -218,16 +223,16 @@ theorem inner_symmKronBasis_ne {u v : BiquadTriIdx n₁ n₂} (huv : u ≠ v) :
 
 /-- Combinatorial Frobenius weight `‖symmKronBasis u‖ ^ 2 ∈ {1, 2, 4}`. -/
 def biquadIdxWeight (u : BiquadTriIdx n₁ n₂) : ℝ :=
-  (if u.1.1.1 = u.1.1.2 then (1 : ℝ) else 2) * (if u.2.1.1 = u.2.1.2 then (1 : ℝ) else 2)
+  (if u.1.val.1 = u.1.val.2 then (1 : ℝ) else 2) * (if u.2.val.1 = u.2.val.2 then (1 : ℝ) else 2)
 
 lemma biquadIdxWeight_pos (u : BiquadTriIdx n₁ n₂) : 0 < biquadIdxWeight u := by
   dsimp [biquadIdxWeight]; split_ifs <;> norm_num
 
 private lemma symmSingle_sum_sq_eq {n : ℕ} (p : UpperTriIdx n) :
-    ∑ r : Fin n, ∑ c : Fin n, (SymmFrobenius.symmSingle p.1.1 p.1.2).toMatrix r c ^ 2 =
-      if p.1.1 = p.1.2 then (1 : ℝ) else 2 := by
+    ∑ r : Fin n, ∑ c : Fin n, (SymmFrobenius.symmSingle p.val.1 p.val.2).toMatrix r c ^ 2 =
+      if p.val.1 = p.val.2 then (1 : ℝ) else 2 := by
   rw [← SymmFrobenius.norm_sq_eq_sum_sq, ← real_inner_self_eq_norm_sq]
-  by_cases hp : p.1.1 = p.1.2
+  by_cases hp : p.val.1 = p.val.2
   · rw [hp, SymmFrobenius.inner_symmSingle_self_left, SymmFrobenius.toMatrix_symmSingle_apply_left]
     simp
   · rw [SymmFrobenius.inner_symmSingle_left_of_ne hp]; simp [hp]
@@ -239,12 +244,12 @@ theorem inner_symmKronBasis_self (u : BiquadTriIdx n₁ n₂) :
   simp_rw [Fintype.sum_prod_type, symmKronBasis, SymmFrobenius.toMatrix_ofIsSymm,
     Matrix.kronecker_apply]
   have hterm (r₁ c₁ : Fin n₁) (r₂ c₂ : Fin n₂) :
-      ((SymmFrobenius.symmSingle u.1.1.1 u.1.1.2).toMatrix r₁ c₁ *
-        (SymmFrobenius.symmSingle u.2.1.1 u.2.1.2).toMatrix r₂ c₂) *
-      ((SymmFrobenius.symmSingle u.1.1.1 u.1.1.2).toMatrix r₁ c₁ *
-        (SymmFrobenius.symmSingle u.2.1.1 u.2.1.2).toMatrix r₂ c₂) =
-      (SymmFrobenius.symmSingle u.1.1.1 u.1.1.2).toMatrix r₁ c₁ ^ 2 *
-        (SymmFrobenius.symmSingle u.2.1.1 u.2.1.2).toMatrix r₂ c₂ ^ 2 := by ring
+      ((SymmFrobenius.symmSingle u.1.val.1 u.1.val.2).toMatrix r₁ c₁ *
+        (SymmFrobenius.symmSingle u.2.val.1 u.2.val.2).toMatrix r₂ c₂) *
+      ((SymmFrobenius.symmSingle u.1.val.1 u.1.val.2).toMatrix r₁ c₁ *
+        (SymmFrobenius.symmSingle u.2.val.1 u.2.val.2).toMatrix r₂ c₂) =
+      (SymmFrobenius.symmSingle u.1.val.1 u.1.val.2).toMatrix r₁ c₁ ^ 2 *
+        (SymmFrobenius.symmSingle u.2.val.1 u.2.val.2).toMatrix r₂ c₂ ^ 2 := by ring
   simp_rw [hterm]
   conv_lhs => enter [2, r₁]; rw [Finset.sum_comm]
   simp_rw [← Finset.mul_sum, ← Finset.sum_mul]
@@ -280,27 +285,28 @@ theorem biquadGramLM_injective : Function.Injective (biquadGramLM n₁ n₂) := 
   intro y₁ y₂ h
   ext ⟨p, q⟩
   have he := congrArg (fun M : SymmFrobenius (Fin n₁ × Fin n₂) ↦
-    M.toMatrix (p.1.1, q.1.1) (p.1.2, q.1.2)) h
-  simpa only [toMatrix_biquadGramLM_apply, biquadSymmIdx_of_le p.2,
-    biquadSymmIdx_of_le q.2] using he
+    M.toMatrix (p.val.1, q.val.1) (p.val.2, q.val.2)) h
+  simpa only [toMatrix_biquadGramLM_apply, biquadSymmIdx_of_le p.property,
+    biquadSymmIdx_of_le q.property] using he
 
 /-- Moment vector `y_{ijkl} = a_i a_j b_k b_l` indexed by `BiquadTriIdx n₁ n₂`. -/
 noncomputable def biquadMomentVec (a : EuclideanSpace ℝ (Fin n₁))
     (b : EuclideanSpace ℝ (Fin n₂)) : BiquadTriIdx n₁ n₂ → ℝ :=
-  fun u ↦ a.ofLp u.1.1.1 * a.ofLp u.1.1.2 * (b.ofLp u.2.1.1 * b.ofLp u.2.1.2)
+  fun u ↦ a.ofLp u.1.val.1 * a.ofLp u.1.val.2 * (b.ofLp u.2.val.1 * b.ofLp u.2.val.2)
 
 /-- Definitional formula for `Matrix.biquadMomentVec`. -/
 lemma biquadMomentVec_def (a : EuclideanSpace ℝ (Fin n₁)) (b : EuclideanSpace ℝ (Fin n₂)) :
     biquadMomentVec a b =
-      fun u ↦ a.ofLp u.1.1.1 * a.ofLp u.1.1.2 * (b.ofLp u.2.1.1 * b.ofLp u.2.1.2) := rfl
+      fun u ↦ a.ofLp u.1.val.1 * a.ofLp u.1.val.2 * (b.ofLp u.2.val.1 * b.ofLp u.2.val.2) := rfl
 
 @[simp, grind =] lemma biquadMomentVec_apply (a : EuclideanSpace ℝ (Fin n₁))
     (b : EuclideanSpace ℝ (Fin n₂)) (u : BiquadTriIdx n₁ n₂) :
-    biquadMomentVec a b u = a.ofLp u.1.1.1 * a.ofLp u.1.1.2 * (b.ofLp u.2.1.1 * b.ofLp u.2.1.2) :=
+    biquadMomentVec a b u =
+        a.ofLp u.1.val.1 * a.ofLp u.1.val.2 * (b.ofLp u.2.val.1 * b.ofLp u.2.val.2) :=
   rfl
 
 private lemma apply_biquadSymmIdx_mul {n : ℕ} (v : EuclideanSpace ℝ (Fin n)) (r c : Fin n) :
-    v.ofLp (biquadSymmIdx r c).1.1 * v.ofLp (biquadSymmIdx r c).1.2 = v.ofLp r * v.ofLp c := by
+    v.ofLp (biquadSymmIdx r c).val.1 * v.ofLp (biquadSymmIdx r c).val.2 = v.ofLp r * v.ofLp c := by
   rcases le_total r c with h | h
   · simp [biquadSymmIdx_def, min_eq_left h, max_eq_right h]
   · simp [biquadSymmIdx_def, min_eq_right h, max_eq_left h, mul_comm]
@@ -361,15 +367,15 @@ lemma biquadFormEval_smul_left (r : ℝ) (f : BiquadTriIdx n₁ n₂ → ℝ)
 
 /-- Indicator vector selecting diagonal entries `(i, i, k, k)` in `BiquadTriIdx n₁ n₂`. -/
 def biquadTraceVec (n₁ n₂ : ℕ) : BiquadTriIdx n₁ n₂ → ℝ :=
-  fun u ↦ if u.1.1.1 = u.1.1.2 ∧ u.2.1.1 = u.2.1.2 then 1 else 0
+  fun u ↦ if u.1.val.1 = u.1.val.2 ∧ u.2.val.1 = u.2.val.2 then 1 else 0
 
 /-- Definitional formula for `Matrix.biquadTraceVec`. -/
 lemma biquadTraceVec_def (n₁ n₂ : ℕ) :
     biquadTraceVec n₁ n₂ =
-      fun u ↦ if u.1.1.1 = u.1.1.2 ∧ u.2.1.1 = u.2.1.2 then 1 else 0 := rfl
+      fun u ↦ if u.1.val.1 = u.1.val.2 ∧ u.2.val.1 = u.2.val.2 then 1 else 0 := rfl
 
 @[simp, grind =] lemma biquadTraceVec_apply (u : BiquadTriIdx n₁ n₂) :
-    biquadTraceVec n₁ n₂ u = if u.1.1.1 = u.1.1.2 ∧ u.2.1.1 = u.2.1.2 then 1 else 0 := rfl
+    biquadTraceVec n₁ n₂ u = if u.1.val.1 = u.1.val.2 ∧ u.2.val.1 = u.2.val.2 then 1 else 0 := rfl
 
 /-- `trace G[y]` equals `⟨biquadTraceVec n₁ n₂, y⟩`. -/
 @[simp] theorem trace_biquadGramLM (y : BiquadTriIdx n₁ n₂ → ℝ) :
@@ -382,12 +388,12 @@ lemma biquadTraceVec_def (n₁ n₂ : ℕ) :
   rw [htr]
   have h1 : ∀ u : BiquadTriIdx n₁ n₂,
       biquadTraceVec n₁ n₂ u * y u =
-        if u.1.1.1 = u.1.1.2 ∧ u.2.1.1 = u.2.1.2 then y u else 0 := fun u ↦ by
+        if u.1.val.1 = u.1.val.2 ∧ u.2.val.1 = u.2.val.2 then y u else 0 := fun u ↦ by
     rw [biquadTraceVec_apply]; split_ifs <;> simp
   simp_rw [h1]
   rw [← Finset.sum_filter]
   symm
-  refine Finset.sum_bij (fun u _ ↦ (u.1.1.1, u.2.1.1))
+  refine Finset.sum_bij (fun u _ ↦ (u.1.val.1, u.2.val.1))
     (fun _ _ ↦ Finset.mem_univ _)
     (fun ⟨⟨⟨i₁, j₁⟩, _⟩, ⟨⟨k₁, l₁⟩, _⟩⟩ hu₁ ⟨⟨⟨i₂, j₂⟩, _⟩, ⟨⟨k₂, l₂⟩, _⟩⟩ hu₂ h ↦ by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu₁ hu₂
@@ -409,14 +415,14 @@ lemma biquadTraceVec_def (n₁ n₂ : ℕ) :
 
 private lemma sum_upperTriIdx_eq_zero_of_forall {n : ℕ} {g : UpperTriIdx n → ℝ}
     (hg : ∀ a : EuclideanSpace ℝ (Fin n),
-      ∑ p : UpperTriIdx n, g p * (a.ofLp p.1.1 * a.ofLp p.1.2) = 0) :
+      ∑ p : UpperTriIdx n, g p * (a.ofLp p.val.1 * a.ofLp p.val.2) = 0) :
     g = 0 := by
   classical
   have hdiag (i : Fin n) : g (biquadSymmIdx i i) = 0 := by
     have h0 := hg (EuclideanSpace.single i 1)
     have hterm (p : UpperTriIdx n) :
-        g p * ((EuclideanSpace.single i (1 : ℝ)).ofLp p.1.1 *
-          (EuclideanSpace.single i (1 : ℝ)).ofLp p.1.2) =
+        g p * ((EuclideanSpace.single i (1 : ℝ)).ofLp p.val.1 *
+          (EuclideanSpace.single i (1 : ℝ)).ofLp p.val.2) =
           if p = biquadSymmIdx i i then g p else 0 := by
       rcases p with ⟨⟨r, s⟩, hrs⟩
       simp only [EuclideanSpace.single, PiLp.ofLp_single, Pi.single_apply, Subtype.ext_iff,
@@ -434,10 +440,10 @@ private lemma sum_upperTriIdx_eq_zero_of_forall {n : ℕ} {g : UpperTriIdx n →
   · let ep := EuclideanSpace.single i (1 : ℝ) + EuclideanSpace.single j 1
     let em := EuclideanSpace.single i (1 : ℝ) - EuclideanSpace.single j 1
     have hdiff : ∑ p : UpperTriIdx n,
-        g p * (ep.ofLp p.1.1 * ep.ofLp p.1.2 - em.ofLp p.1.1 * em.ofLp p.1.2) =
+        g p * (ep.ofLp p.val.1 * ep.ofLp p.val.2 - em.ofLp p.val.1 * em.ofLp p.val.2) =
         2 * g ⟨(i, j), hij⟩ := by
       have hterm (p : UpperTriIdx n) :
-          g p * (ep.ofLp p.1.1 * ep.ofLp p.1.2 - em.ofLp p.1.1 * em.ofLp p.1.2) =
+          g p * (ep.ofLp p.val.1 * ep.ofLp p.val.2 - em.ofLp p.val.1 * em.ofLp p.val.2) =
             if p = ⟨(i, j), hij⟩ then 2 * g p else 0 := by
         rcases p with ⟨⟨r, s⟩, hrs⟩
         change r ≤ s at hrs
@@ -463,7 +469,7 @@ private lemma sum_upperTriIdx_eq_zero_of_forall {n : ℕ} {g : UpperTriIdx n →
         split_ifs <;> ring
       simp_rw [hterm, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     have hzero : ∑ p : UpperTriIdx n,
-        g p * (ep.ofLp p.1.1 * ep.ofLp p.1.2 - em.ofLp p.1.1 * em.ofLp p.1.2) = 0 := by
+        g p * (ep.ofLp p.val.1 * ep.ofLp p.val.2 - em.ofLp p.val.1 * em.ofLp p.val.2) = 0 := by
       simp_rw [mul_sub, Finset.sum_sub_distrib, hg ep, hg em, sub_zero]
     linarith
 
@@ -471,9 +477,9 @@ private lemma sum_upperTriIdx_eq_zero_of_forall {n : ℕ} {g : UpperTriIdx n →
 theorem eq_zero_of_forall_biquadFormEval_eq_zero {f : BiquadTriIdx n₁ n₂ → ℝ}
     (hf : ∀ a b, biquadFormEval f a b = 0) : f = 0 := by
   have hf₁ (b : EuclideanSpace ℝ (Fin n₂)) (p₁ : UpperTriIdx n₁) :
-      (∑ p₂ : UpperTriIdx n₂, f (p₁, p₂) * (b.ofLp p₂.1.1 * b.ofLp p₂.1.2)) = 0 := by
+      (∑ p₂ : UpperTriIdx n₂, f (p₁, p₂) * (b.ofLp p₂.val.1 * b.ofLp p₂.val.2)) = 0 := by
     have hfun : (fun p₁ : UpperTriIdx n₁ ↦
-        ∑ p₂ : UpperTriIdx n₂, f (p₁, p₂) * (b.ofLp p₂.1.1 * b.ofLp p₂.1.2)) = 0 := by
+        ∑ p₂ : UpperTriIdx n₂, f (p₁, p₂) * (b.ofLp p₂.val.1 * b.ofLp p₂.val.2)) = 0 := by
       refine sum_upperTriIdx_eq_zero_of_forall fun a ↦ ?_
       have ha := hf a b
       rw [biquadFormEval_def, biquadPolyEval_def, Fintype.sum_prod_type] at ha
@@ -550,7 +556,7 @@ theorem inner_biquadGramLM_eq_biquadPolyEval (y : BiquadTriIdx n₁ n₂ → ℝ
     real_inner_comm, inner_biquadMomentCoeffMat_biquadGramLM, biquadFormEval_def, sub_self]
 
 private lemma biquadSymmIdx_fst_eq_snd_iff {n : ℕ} (r c : Fin n) :
-    (biquadSymmIdx r c).1.1 = (biquadSymmIdx r c).1.2 ↔ r = c := by
+    (biquadSymmIdx r c).val.1 = (biquadSymmIdx r c).val.2 ↔ r = c := by
   rcases le_total r c with h | h
   · simp [biquadSymmIdx_def, min_eq_left h, max_eq_right h]
   · simp [biquadSymmIdx_def, min_eq_right h, max_eq_left h, eq_comm]
@@ -1023,10 +1029,10 @@ def biquadSepAtomSet (n₁ n₂ : ℕ) : Set (SymmFrobenius (Fin n₁ × Fin n�
       Continuous fun p : EuclideanSpace ℝ (Fin n₁) × EuclideanSpace ℝ (Fin n₂) ↦
         biquadMomentVec p.1 p.2 u := fun u ↦ by
     simp_rw [biquadMomentVec_def]
-    exact (((PiLp.continuous_apply 2 _ u.1.1.1).comp continuous_fst).mul
-        ((PiLp.continuous_apply 2 _ u.1.1.2).comp continuous_fst)).mul
-      (((PiLp.continuous_apply 2 _ u.2.1.1).comp continuous_snd).mul
-        ((PiLp.continuous_apply 2 _ u.2.1.2).comp continuous_snd))
+    exact (((PiLp.continuous_apply 2 _ u.1.val.1).comp continuous_fst).mul
+        ((PiLp.continuous_apply 2 _ u.1.val.2).comp continuous_fst)).mul
+      (((PiLp.continuous_apply 2 _ u.2.val.1).comp continuous_snd).mul
+        ((PiLp.continuous_apply 2 _ u.2.val.2).comp continuous_snd))
   simp_rw [← biquadGramLM_biquadMomentVec, biquadGramLM_def]
   exact continuous_finsetSum _ fun u _ ↦ (hm u).smul continuous_const
 
@@ -1119,11 +1125,11 @@ theorem isBiquadSeparable_and_trace_eq_one_iff_mem_convexHull
           rw [le_antisymm (not_lt.mp (Finset.mem_filter.mp hs).2) (hw0 s), zero_smul]
       rw [hz, add_zero]
     let e := tPos.equivFin
-    choose a b ha hb hpeq using fun s : tPos ↦ hp s.1
-    refine ⟨⟨tPos.card, fun k ↦ w (e.symm k).1, fun k ↦ a (e.symm k), fun k ↦ b (e.symm k),
-        fun k ↦ hwpos _ (e.symm k).2, fun k ↦ ha _, fun k ↦ hb _, ?_⟩, ?_⟩
+    choose a b ha hb hpeq using fun s : tPos ↦ hp s.val
+    refine ⟨⟨tPos.card, fun k ↦ w (e.symm k).val, fun k ↦ a (e.symm k), fun k ↦ b (e.symm k),
+        fun k ↦ hwpos _ (e.symm k).property, fun k ↦ ha _, fun k ↦ hb _, ?_⟩, ?_⟩
     · rw [hsum_eq, ← tPos.sum_coe_sort, Fintype.sum_equiv e _
-          (fun k ↦ w (e.symm k).1 • SymmFrobenius.outerSelf
+          (fun k ↦ w (e.symm k).val • SymmFrobenius.outerSelf
             (kronOuterVec (a (e.symm k)) (b (e.symm k)))) (fun s ↦ by
             simp only [Equiv.symm_apply_apply, hpeq s])]
     · rw [map_sum, Matrix.trace_sum]
@@ -1219,7 +1225,7 @@ lemma choiBiquadForm_def (a b : EuclideanSpace ℝ (Fin 3)) :
 
 /-- Coefficients of `Matrix.choiBiquadForm` indexed by `Matrix.BiquadTriIdx 3 3`. -/
 def choiBiquadCoeff : BiquadTriIdx 3 3 → ℝ := fun u ↦
-  match u.1.1, u.2.1 with
+  match u.1.val, u.2.val with
   | (0, 0), (0, 0) | (1, 1), (1, 1) | (2, 2), (2, 2) => 1
   | (0, 0), (1, 1) | (1, 1), (2, 2) | (2, 2), (0, 0) => 2
   | (0, 1), (0, 1) | (0, 2), (0, 2) | (1, 2), (1, 2) => -2
@@ -1229,7 +1235,7 @@ private lemma sum_upperTriIdx_three (g : UpperTriIdx 3 → ℝ) :
     ∑ p : UpperTriIdx 3, g p =
       g ⟨(0, 0), by decide⟩ + g ⟨(0, 1), by decide⟩ + g ⟨(0, 2), by decide⟩ +
         g ⟨(1, 1), by decide⟩ + g ⟨(1, 2), by decide⟩ + g ⟨(2, 2), by decide⟩ := by
-  let f : Fin 6 → UpperTriIdx 3 := fun k ↦ match k.1 with
+  let f : Fin 6 → UpperTriIdx 3 := fun k ↦ match k.val with
     | 0 => ⟨(0, 0), by decide⟩ | 1 => ⟨(0, 1), by decide⟩ | 2 => ⟨(0, 2), by decide⟩
     | 3 => ⟨(1, 1), by decide⟩ | 4 => ⟨(1, 2), by decide⟩ | _ => ⟨(2, 2), by decide⟩
   have hf_inj : Function.Injective f := fun a b hab ↦ by

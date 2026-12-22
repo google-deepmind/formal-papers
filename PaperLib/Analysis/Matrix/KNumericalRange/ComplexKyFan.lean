@@ -68,6 +68,12 @@ ranges of complex and `RCLike` matrices, proved under standard Lean axioms:
   `Matrix.exists_degenerate_kyFan_nonUnique_and_simple_analytic_finTwo`: real-analytic simple
   spectral projector, unit eigenvector continuation, Hellmann–Feynman derivative, and `Fin 2`
   non-vacuity and spectral-gap necessity witnesses.
+
+## References
+
+* Maksim V. Kukushkin, Mikhail S. Arbatskiy, Dmitriy E. Balandin, Alexey V. Churov, *Diagonal
+  Multi-omics Integration of Heterogeneous Datasets*, arXiv:2608.16968 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -123,14 +129,15 @@ private lemma re_trace_eq_sum_eigenvalues₀ {𝕜 κ : Type*} [RCLike 𝕜] [Fi
     RCLike.re H.trace = ∑ i : Fin (Fintype.card κ), hH.eigenvalues₀ i := by
   rw [hH.trace_eq_sum_eigenvalues, map_sum]; simp only [RCLike.ofReal_re]
   let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card κ))
-  rw [← e.sum_comp]; exact Finset.sum_congr rfl fun i _ ↦ hH.eigenvalues_apply_equivOfCardEq i
+  rw [← e.sum_comp]
+  exact Finset.sum_congr rfl fun i _ ↦ by simp [Matrix.IsHermitian.eigenvalues, e]
 
 private lemma sum_filter_lt_eq_sum_fin {n k : ℕ} (hk : k ≤ n) (f : Fin n → ℝ) :
     ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ (j : ℕ) < k), f j =
       ∑ i : Fin k, f (Fin.castLE hk i) :=
-  Finset.sum_bij (fun j hj ↦ ⟨j.1, (Finset.mem_filter.mp hj).2⟩) (fun _ _ ↦ Finset.mem_univ _)
+  Finset.sum_bij (fun j hj ↦ ⟨j.val, (Finset.mem_filter.mp hj).2⟩) (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-    (fun i _ ↦ ⟨Fin.castLE hk i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩, Fin.ext rfl⟩)
+    (fun i _ ↦ ⟨Fin.castLE hk i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩, Fin.ext rfl⟩)
     (fun _ _ ↦ rfl)
 
 private lemma mul_eq_mul_conjTranspose_mul_iff_range_invariant {𝕜 ι κ : Type*} [RCLike 𝕜]
@@ -328,7 +335,7 @@ private lemma range_invariant_and_orth_of_re_trace_eq {M : Matrix ι ι 𝕜} (h
     have hnn1 : ∀ i : Fin k,
         0 ≤ (hM.eigenvalues₀ (Fin.castLE hk i) - lam0) * (1 - c (Fin.castLE hk i)) := fun i ↦
       mul_nonneg (sub_nonneg.mpr (hM.eigenvalues₀_antitone (by
-        change (i : ℕ) ≤ k - 1; have := i.2; omega))) (sub_nonneg.mpr (hc1 (Fin.castLE hk i)))
+        change (i : ℕ) ≤ k - 1; have := i.isLt; omega))) (sub_nonneg.mpr (hc1 (Fin.castLE hk i)))
     have hnn2 : ∀ j ∈ Finset.univ.filter (fun j : Fin (Fintype.card ι) ↦ k ≤ (j : ℕ)),
         0 ≤ (lam0 - hM.eigenvalues₀ j) * c j := fun j hj ↦
       mul_nonneg (sub_nonneg.mpr (hM.eigenvalues₀_antitone (by
@@ -351,7 +358,7 @@ private lemma range_invariant_and_orth_of_re_trace_eq {M : Matrix ι ι 𝕜} (h
         by_contra hnot
         have hjge : idx0 ≤ j := by change k - 1 ≤ (j : ℕ); omega
         linarith [hM.eigenvalues₀_antitone hjge]
-      let i : Fin k := ⟨j.1, hjlt⟩
+      let i : Fin k := ⟨j.val, hjlt⟩
       have hterm := (Finset.sum_eq_zero_iff_of_nonneg fun a _ ↦ hnn1 a).mp hsum1 i
         (Finset.mem_univ i)
       rw [show Fin.castLE hk i = j from Fin.ext rfl] at hterm
@@ -519,8 +526,8 @@ theorem IsHermitian.exists_unitaryGroup_mul_eq_of_re_trace_eq_sum_eigenvalues₀
       rw [hw]
       refine Submodule.sum_mem Vtop fun j _ ↦ ?_
       by_cases hj : (j : ℕ) < k
-      · rw [show v j = v (Fin.castLE hklt.le ⟨j.1, hj⟩) from congrArg v (Fin.ext rfl)]
-        exact Submodule.smul_mem Vtop _ (Submodule.subset_span ⟨⟨j.1, hj⟩, rfl⟩)
+      · rw [show v j = v (Fin.castLE hklt.le ⟨j.val, hj⟩) from congrArg v (Fin.ext rfl)]
+        exact Submodule.smul_mem Vtop _ (Submodule.subset_span ⟨⟨j.val, hj⟩, rfl⟩)
       · have hjge : (⟨k, hklt⟩ : Fin (Fintype.card ι)) ≤ j := by change k ≤ (j : ℕ); omega
         rw [horth j (lt_of_le_of_lt (hM.eigenvalues₀_antitone hjge) hgap) x.ofLp, zero_smul]
         exact Vtop.zero_mem
@@ -538,25 +545,6 @@ theorem IsHermitian.exists_unitaryGroup_mul_eq_of_re_trace_eq_sum_eigenvalues₀
   obtain ⟨y, hy⟩ := hmem
   exact ⟨y.ofLp, congrArg WithLp.ofLp hy⟩
 
-private lemma eigenvalues₀_congr_eq {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {A B : Matrix κ κ 𝕜} (h : A = B) (hA : A.IsHermitian) (hB : B.IsHermitian) :
-    hA.eigenvalues₀ = hB.eigenvalues₀ := by
-  subst h; rfl
-
-private lemma eigenvalues₀_neg_eq {M : Matrix ι ι 𝕜} (hM : M.IsHermitian)
-    (j : Fin (Fintype.card ι)) :
-    hM.neg.eigenvalues₀ j = -hM.eigenvalues₀ (Fin.rev j) := by
-  have hT := isSymmetric_toEuclideanLin_iff.mpr hM
-  let w := (hT.eigenvectorBasis finrank_euclideanSpace).reindex Fin.revPerm
-  let μ : Fin (Fintype.card ι) → ℝ := fun r ↦ -hM.eigenvalues₀ r.rev
-  have hw : ∀ r, (-M).toEuclideanLin (w r) = (μ r : 𝕜) • w r := fun r ↦ by
-    simp only [w, OrthonormalBasis.reindex_apply, Fin.revPerm_symm, Fin.revPerm_apply,
-      map_neg, LinearMap.neg_apply, hT.apply_eigenvectorBasis finrank_euclideanSpace r.rev,
-      μ, IsHermitian.eigenvalues₀, neg_smul]
-  exact congrFun (LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
-    (isSymmetric_toEuclideanLin_iff.mpr hM.neg) finrank_euclideanSpace w
-    (fun _ _ hrs ↦ neg_le_neg (hM.eigenvalues₀_antitone (Fin.rev_le_rev.mpr hrs))) hw) j
-
 /-- **Dual Ky Fan minimum principle over `RCLike` (lower bound)**: for `hM : M.IsHermitian`,
 `k ≤ Fintype.card ι`, and `U : Matrix ι (Fin k) 𝕜` with `Uᴴ * U = 1`, the sum of the `k` smallest
 eigenvalues of `M` is at most `RCLike.re (Uᴴ * M * U).trace`. -/
@@ -566,7 +554,7 @@ theorem IsHermitian.sum_rev_eigenvalues₀_le_re_trace_conjTranspose_mul
     ∑ i : Fin k, hM.eigenvalues₀ ((Fin.castLE hk i).rev) ≤ RCLike.re (Uᴴ * M * U).trace := by
   have hneg := hM.neg.re_trace_le_sum_eigenvalues₀_of_conjTranspose_mul_eq_one hk hU
   rw [Matrix.mul_neg, Matrix.neg_mul, trace_neg, map_neg] at hneg
-  simp_rw [eigenvalues₀_neg_eq hM, Finset.sum_neg_distrib] at hneg
+  simp_rw [hM.eigenvalues₀_neg, Finset.sum_neg_distrib] at hneg
   linarith
 
 /-- **Dual Ky Fan minimum principle over `RCLike` (attainment)**: there exists
@@ -578,7 +566,7 @@ theorem IsHermitian.exists_conjTranspose_mul_eq_one_re_trace_eq_sum_rev_eigenval
       RCLike.re (Uᴴ * M * U).trace = ∑ i : Fin k, hM.eigenvalues₀ ((Fin.castLE hk i).rev) := by
   obtain ⟨U, hU, htr⟩ := hM.neg.exists_conjTranspose_mul_eq_one_re_trace_eq_sum_eigenvalues₀ hk
   rw [Matrix.mul_neg, Matrix.neg_mul, trace_neg, map_neg] at htr
-  simp_rw [eigenvalues₀_neg_eq hM, Finset.sum_neg_distrib] at htr
+  simp_rw [hM.eigenvalues₀_neg, Finset.sum_neg_distrib] at htr
   exact ⟨U, hU, by linarith⟩
 
 /-- **Dual Ky Fan minimum principle (equality characterization)**: equality at the bottom-`k`
@@ -597,7 +585,7 @@ theorem IsHermitian.re_trace_conjTranspose_mul_eq_sum_rev_eigenvalues₀_iff
       ∑ i : Fin k, hM.eigenvalues₀ ((Fin.castLE hk i).rev)) ↔
       RCLike.re (Uᴴ * (-M) * U).trace = ∑ i : Fin k, hM.neg.eigenvalues₀ (Fin.castLE hk i) := by
     rw [Matrix.mul_neg, Matrix.neg_mul, trace_neg, map_neg]
-    simp_rw [eigenvalues₀_neg_eq hM, Finset.sum_neg_distrib]; constructor <;> intro h <;> linarith
+    simp_rw [hM.eigenvalues₀_neg, Finset.sum_neg_distrib]; constructor <;> intro h <;> linarith
   rw [hlhs, hM.neg.re_trace_conjTranspose_mul_eq_sum_eigenvalues₀_iff hk hU]
   have hinv_iff : (∀ x : Fin k → 𝕜, (-M) *ᵥ (U *ᵥ x) ∈ LinearMap.range U.mulVecLin) ↔
       (∀ x : Fin k → 𝕜, M *ᵥ (U *ᵥ x) ∈ LinearMap.range U.mulVecLin) := by
@@ -613,22 +601,22 @@ theorem IsHermitian.re_trace_conjTranspose_mul_eq_sum_rev_eigenvalues₀_iff
         have hy' : U *ᵥ y = M *ᵥ (U *ᵥ x) := hy; rw [mulVec_neg, neg_mulVec, hy']⟩
   have hcongr : (isHermitian_conjTranspose_mul_mul U hM.neg).eigenvalues₀ =
       (isHermitian_conjTranspose_mul_mul U hM).neg.eigenvalues₀ :=
-    eigenvalues₀_congr_eq (by rw [Matrix.mul_neg, Matrix.neg_mul]) _ _
+    IsHermitian.eigenvalues₀_congr (by rw [Matrix.mul_neg, Matrix.neg_mul]) _ _
   refine and_congr hinv_iff ⟨fun heig i ↦ ?_, fun heig i ↦ ?_⟩
   · have hi := heig i.rev
     have hrev : (Fin.cast (Fintype.card_fin k).symm i.rev).rev =
         Fin.cast (Fintype.card_fin k).symm i := by
-      ext; simp [Fin.val_rev]; have := i.2; omega
-    rw [hcongr, eigenvalues₀_neg_eq (isHermitian_conjTranspose_mul_mul U hM),
-      eigenvalues₀_neg_eq hM, hrev] at hi
+      ext; simp [Fin.val_rev]; have := i.isLt; omega
+    rw [hcongr, (isHermitian_conjTranspose_mul_mul U hM).eigenvalues₀_neg,
+      hM.eigenvalues₀_neg, hrev] at hi
     linarith
   · have hi := heig i.rev
     rw [Fin.rev_rev] at hi
     have hrev : (Fin.cast (Fintype.card_fin k).symm i).rev =
         Fin.cast (Fintype.card_fin k).symm i.rev := by
       ext; simp [Fin.val_rev]
-    rw [hcongr, eigenvalues₀_neg_eq (isHermitian_conjTranspose_mul_mul U hM),
-      eigenvalues₀_neg_eq hM, hrev, hi]
+    rw [hcongr, (isHermitian_conjTranspose_mul_mul U hM).eigenvalues₀_neg,
+      hM.eigenvalues₀_neg, hrev, hi]
 
 /-- **Spectral-gap uniqueness of dual Ky Fan minimizers modulo `unitaryGroup (Fin k) 𝕜`**:
 when `0 < k`, `k < Fintype.card ι`, and `λ_{n - k}(M) < λ_{n - k - 1}(M)`, any two frames `U₁, U₂`
@@ -646,7 +634,7 @@ theorem IsHermitian.exists_unitaryGroup_mul_eq_of_re_trace_eq_sum_rev_eigenvalue
     ∃ Q ∈ unitaryGroup (Fin k) 𝕜, U₂ = U₁ * Q := by
   have hgap_neg : hM.neg.eigenvalues₀ ⟨k, hklt⟩ <
       hM.neg.eigenvalues₀ ⟨k - 1, Nat.lt_trans (Nat.sub_lt hkpos Nat.one_pos) hklt⟩ := by
-    rw [eigenvalues₀_neg_eq hM, eigenvalues₀_neg_eq hM,
+    rw [hM.eigenvalues₀_neg, hM.eigenvalues₀_neg,
       show (⟨k, hklt⟩ : Fin (Fintype.card ι)).rev = ⟨Fintype.card ι - k - 1, by omega⟩ by
         ext; simp [Fin.val_rev]; omega,
       show (⟨k - 1, Nat.lt_trans (Nat.sub_lt hkpos Nat.one_pos) hklt⟩ :
@@ -659,7 +647,7 @@ theorem IsHermitian.exists_unitaryGroup_mul_eq_of_re_trace_eq_sum_rev_eigenvalue
       RCLike.re (Uᴴ * (-M) * U).trace = ∑ i : Fin k, hM.neg.eigenvalues₀ (Fin.castLE hklt.le i) :=
     fun htr ↦ by
       rw [Matrix.mul_neg, Matrix.neg_mul, trace_neg, map_neg, htr]
-      simp_rw [eigenvalues₀_neg_eq hM, Finset.sum_neg_distrib]
+      simp_rw [hM.eigenvalues₀_neg, Finset.sum_neg_distrib]
   exact hM.neg.exists_unitaryGroup_mul_eq_of_re_trace_eq_sum_eigenvalues₀ hkpos hklt hgap_neg
     hU₁ hU₂ (hneg_tr htr₁) (hneg_tr htr₂)
 
@@ -941,7 +929,7 @@ private lemma lagrange_spectral_projector_props {d : ℕ} {M : Matrix (Fin d) (F
     simp only [eval_sub, eval_X, eval_C, sub_eq_zero, Complex.ofReal_inj] at hr
     exact ⟨r, hr.symm⟩
   let U : Matrix (Fin d) (Fin d) ℂ := hM.eigenvectorUnitary
-  have hU_mem : U ∈ unitaryGroup (Fin d) ℂ := hM.eigenvectorUnitary.2
+  have hU_mem : U ∈ unitaryGroup (Fin d) ℂ := hM.eigenvectorUnitary.property
   have hU_star_mul : Uᴴ * U = 1 := by
     simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp hU_mem
   have hU_mul_star : U * Uᴴ = 1 := by
@@ -1022,8 +1010,7 @@ private lemma lagrange_spectral_projector_props {d : ℕ} {M : Matrix (Fin d) (F
   have hP_rank : P.rank = 1 := by
     have hIdem : IsIdempotentElem P := hP_idem
     have htr_rank : (P.rank : ℂ) = P.trace := by
-      change (Module.finrank ℂ (LinearMap.range P.mulVecLin) : ℂ) = P.trace
-      rw [← Matrix.trace_toLin'_eq]
+      rw [← Matrix.finrank_range_mulVecLin, ← Matrix.trace_mulVecLin_eq]
       exact (LinearMap.trace_eq_finrank_range_of_isIdempotentElem
         (hIdem.map Matrix.toLinAlgEquiv')).symm
     have htr_one : P.trace = (1 : ℕ) := by
@@ -1428,7 +1415,7 @@ theorem exists_degenerate_kyFan_nonUnique_and_simple_analytic_finTwo :
     have heig0 : hH.eigenvalues₀ ⟨0, by decide⟩ = 1 := by
       have hT := isSymmetric_toEuclideanLin_iff.mpr hH
       have heq := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis hT finrank_euclideanSpace
-        (EuclideanSpace.basisFun (Fin 2) ℂ) (fun _ _ _ ↦ le_rfl) fun r ↦ by
+        (EuclideanSpace.basisFun (Fin 2) ℂ).toBasis (fun _ _ _ ↦ le_rfl) fun r ↦ by
           change (1 : Matrix (Fin 2) (Fin 2) ℂ).toEuclideanLin _ = ((1 : ℝ) : ℂ) • _
           simp [Matrix.toEuclideanLin]
       exact congrFun heq ⟨0, by decide⟩

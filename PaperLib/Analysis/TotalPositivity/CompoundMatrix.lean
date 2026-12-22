@@ -32,6 +32,11 @@ $\mathrm{VB}_k$.
   sign-change count $S(u) \in \mathbb{Z}$ with $S(0) = -1$.
 * `Matrix.IsVariationBounding`: $k$-variation bounding predicate $\mathrm{VB}_k$
   ($\forall u,\, S(u) \le k \implies S(X u) \le k$).
+
+## References
+
+* Maya V. Marmary, Christian Grussler, *Tractable Downfall of Basis Pursuit in Structured Sparse
+  Optimization*, arXiv:2503.19126 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -171,30 +176,30 @@ section AntidiagAndForwardDiff
 $(K_m)_{i, j} = (-1)^j$ if $i + j + 1 = m$ (corresponding to $1$-indexed $(-1)^{j - 1}$ on
 $i + j = m + 1$) and $0$ otherwise. -/
 def signedAntidiag (R : Type*) [Ring R] (m : ℕ) : Matrix (Fin m) (Fin m) R :=
-  Matrix.of fun i j ↦ if i.1 + j.1 + 1 = m then (-1 : R) ^ j.1 else 0
+  Matrix.of fun i j ↦ if i.val + j.val + 1 = m then (-1 : R) ^ j.val else 0
 
 theorem signedAntidiag_def (R : Type*) [Ring R] (m : ℕ) :
     signedAntidiag R m =
-      Matrix.of fun (i j : Fin m) ↦ if i.1 + j.1 + 1 = m then (-1 : R) ^ j.1 else 0 := rfl
+      Matrix.of fun (i j : Fin m) ↦ if i.val + j.val + 1 = m then (-1 : R) ^ j.val else 0 := rfl
 
 @[simp, grind =]
 theorem signedAntidiag_apply (R : Type*) [Ring R] (m : ℕ) (i j : Fin m) :
-    signedAntidiag R m i j = if i.1 + j.1 + 1 = m then (-1 : R) ^ j.1 else 0 := rfl
+    signedAntidiag R m i j = if i.val + j.val + 1 = m then (-1 : R) ^ j.val else 0 := rfl
 
 /-- Row `i` of `signedAntidiag R m` has a single nonzero entry `(-1) ^ i.rev.1` at column
 `i.rev`. -/
 theorem signedAntidiag_apply_eq_ite_rev (R : Type*) [Ring R] {m : ℕ} (i j : Fin m) :
-    signedAntidiag R m i j = if j = i.rev then (-1 : R) ^ j.1 else 0 := by
+    signedAntidiag R m i j = if j = i.rev then (-1 : R) ^ j.val else 0 := by
   rw [signedAntidiag_apply]
-  have hiff : i.1 + j.1 + 1 = m ↔ j = i.rev := by
-    rw [Fin.ext_iff, Fin.val_rev]; have := i.2; have := j.2; omega
+  have hiff : i.val + j.val + 1 = m ↔ j = i.rev := by
+    rw [Fin.ext_iff, Fin.val_rev]; have := i.isLt; have := j.isLt; omega
   by_cases h : j = i.rev
   · subst h
     simp only [↓reduceIte, Fin.val_rev]
-    have hi := i.2
-    have hp : i.1 + (m - (i.1 + 1)) + 1 = m := by omega
+    have hi := i.isLt
+    have hp : i.val + (m - (i.val + 1)) + 1 = m := by omega
     simp [hp]
-  · have hp : ¬ (i.1 + j.1 + 1 = m) := mt hiff.mp h
+  · have hp : ¬ (i.val + j.val + 1 = m) := mt hiff.mp h
     simp [hp, h]
 
 /-- For $m \ge 1$, $(K_m)^2 = (-1)^{m - 1} I_m$. -/
@@ -209,7 +214,7 @@ theorem signedAntidiag_mul_self (R : Type*) [CommRing R] {m : ℕ} (hm : 1 ≤ m
     by_cases hij : j = i
     · subst hij
       simp only [↓reduceIte, mul_one, ← pow_add]
-      congr 1; rw [Fin.val_rev]; have := j.2; omega
+      congr 1; rw [Fin.val_rev]; have := j.isLt; omega
     · have hji : i ≠ j := fun h ↦ hij h.symm
       simp [hij, hji]
   · intro k _ hk
@@ -223,12 +228,12 @@ theorem signedAntidiag_transpose (R : Type*) [CommRing R] {m : ℕ} (hm : 1 ≤ 
   ext i j
   change signedAntidiag R m j i = (-1 : R) ^ (m - 1) * signedAntidiag R m i j
   rw [signedAntidiag_apply, signedAntidiag_apply]
-  by_cases h : j.1 + i.1 + 1 = m
-  · have h' : i.1 + j.1 + 1 = m := by omega
+  by_cases h : j.val + i.val + 1 = m
+  · have h' : i.val + j.val + 1 = m := by omega
     simp only [h, h', ↓reduceIte, ← pow_add]
-    have hsum : m - 1 + j.1 = 2 * j.1 + i.1 := by omega
+    have hsum : m - 1 + j.val = 2 * j.val + i.val := by omega
     rw [hsum, pow_add, pow_mul, neg_one_sq, one_pow, one_mul]
-  · have h' : ¬ (i.1 + j.1 + 1 = m) := by omega
+  · have h' : ¬ (i.val + j.val + 1 = m) := by omega
     simp [h, h']
 
 /-- Every signed anti-diagonal matrix $K_m$ has determinant $+1$. -/
@@ -246,15 +251,15 @@ theorem det_signedAntidiag (R : Type*) [CommRing R] (m : ℕ) :
         ext a b
         simp only [submatrix_apply, Fin.succAbove_last, signedAntidiag_apply, Fin.val_succ,
           Fin.val_castSucc]
-        by_cases hab : a.1 + b.1 + 1 = k
-        · have hab' : a.1 + 1 + b.1 = k := by omega
+        by_cases hab : a.val + b.val + 1 = k
+        · have hab' : a.val + 1 + b.val = k := by omega
           simp [hab, hab']
-        · have hab' : a.1 + 1 + b.1 ≠ k := by omega
+        · have hab' : a.val + 1 + b.val ≠ k := by omega
           simp [hab, hab']
       rw [h0, hsub, ih, Fin.val_last, mul_one, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
     · intro j _ hj
-      have hval : j.1 < k := lt_of_le_of_ne (Fin.le_last j) (Fin.val_injective.ne hj)
-      have hne : j.1 ≠ k := hval.ne
+      have hval : j.val < k := lt_of_le_of_ne (Fin.le_last j) (Fin.val_injective.ne hj)
+      have hne : j.val ≠ k := hval.ne
       rw [signedAntidiag_apply]
       simp [hne]
     · intro h; exact (h (Finset.mem_univ _)).elim
@@ -283,16 +288,16 @@ theorem forwardDiffMatrix_apply (R : Type*) [Ring R] (p : ℕ) (i : Fin p) (j : 
 with entries $(\Delta X)_{i, j} = X_{i + 1, j} - X_{i, j}$. -/
 def rowForwardDiff {n : ℕ} {κ R : Type*} [Ring R] (X : Matrix (Fin n) κ R) :
     Matrix (Fin (n - 1)) κ R :=
-  Matrix.of fun i j ↦ X ⟨i.1 + 1, by omega⟩ j - X ⟨i.1, by omega⟩ j
+  Matrix.of fun i j ↦ X ⟨i.val + 1, by omega⟩ j - X ⟨i.val, by omega⟩ j
 
 theorem rowForwardDiff_def {n : ℕ} {κ R : Type*} [Ring R] (X : Matrix (Fin n) κ R) :
     rowForwardDiff X =
-      Matrix.of fun (i : Fin (n - 1)) j ↦ X ⟨i.1 + 1, by omega⟩ j - X ⟨i.1, by omega⟩ j := rfl
+      Matrix.of fun (i : Fin (n - 1)) j ↦ X ⟨i.val + 1, by omega⟩ j - X ⟨i.val, by omega⟩ j := rfl
 
 @[simp, grind =]
 theorem rowForwardDiff_apply {n : ℕ} {κ R : Type*} [Ring R] (X : Matrix (Fin n) κ R)
     (i : Fin (n - 1)) (j : κ) :
-    rowForwardDiff X i j = X ⟨i.1 + 1, by omega⟩ j - X ⟨i.1, by omega⟩ j := rfl
+    rowForwardDiff X i j = X ⟨i.val + 1, by omega⟩ j - X ⟨i.val, by omega⟩ j := rfl
 
 /-- On $(p + 1) \times \kappa$ matrices, `rowForwardDiff X` coincides with left multiplication by
 `forwardDiffMatrix R p`. -/
@@ -314,14 +319,14 @@ theorem rowForwardDiff_succ_eq_mul {p : ℕ} {κ R : Type*} [CommRing R]
 /-- Vector forward difference $\Delta a \in R^{n - 1}$ of $a \in R^n$ with entries
 $(\Delta a)_i = a_{i + 1} - a_i$. -/
 def vecForwardDiff {n : ℕ} {R : Type*} [Ring R] (a : Fin n → R) : Fin (n - 1) → R :=
-  fun i ↦ a ⟨i.1 + 1, by omega⟩ - a ⟨i.1, by omega⟩
+  fun i ↦ a ⟨i.val + 1, by omega⟩ - a ⟨i.val, by omega⟩
 
 theorem vecForwardDiff_def {n : ℕ} {R : Type*} [Ring R] (a : Fin n → R) :
-    vecForwardDiff a = fun (i : Fin (n - 1)) ↦ a ⟨i.1 + 1, by omega⟩ - a ⟨i.1, by omega⟩ := rfl
+    vecForwardDiff a = fun (i : Fin (n - 1)) ↦ a ⟨i.val + 1, by omega⟩ - a ⟨i.val, by omega⟩ := rfl
 
 @[simp, grind =]
 theorem vecForwardDiff_apply {n : ℕ} {R : Type*} [Ring R] (a : Fin n → R) (i : Fin (n - 1)) :
-    vecForwardDiff a i = a ⟨i.1 + 1, by omega⟩ - a ⟨i.1, by omega⟩ := rfl
+    vecForwardDiff a i = a ⟨i.val + 1, by omega⟩ - a ⟨i.val, by omega⟩ := rfl
 
 /-- Compatibility between `rowForwardDiff` and matrix-vector multiplication:
 $(\Delta X) u = \Delta (X u)$. -/

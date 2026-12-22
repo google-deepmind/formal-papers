@@ -155,7 +155,7 @@ lemma prod_hoeffding_tail {K : Type*} [Fintype K] [DecidableEq K] {L : ℕ}
             (fun e _ ↦ hterm e)
       _ = Real.exp (t ^ 2 / 2) ^ #S := by rw [prod_ite, prod_const_one, mul_one, prod_const,
           filter_mem_eq_inter, univ_inter]
-      _ = Real.exp ((#S : ℝ) * (t ^ 2 / 2)) := (Real.exp_nat_mul _ _).symm
+      _ = Real.exp ((#S : ℝ) * (t ^ 2 / 2)) := (Real.exp_natCast_mul _ _).symm
   have hone_side : ∀ (sgn : ℝ), (sgn = 1 ∨ sgn = -1) →
       (∑ φ ∈ univ.filter (fun φ ↦ ε * (#S : ℝ) ≤ sgn * X φ), W φ) ≤
         Real.exp (-(ε ^ 2 * (#S : ℝ) / 2)) := fun sgn hsgn ↦ by
@@ -409,7 +409,7 @@ lemma union_bound_lt_one {M P : ℕ} {u : ℝ} (h : (1 : ℝ) + (M : ℝ) + (P :
   have hM : (M : ℝ) ≤ Real.exp (M : ℝ) := by linarith [Real.add_one_le_exp (M : ℝ)]
   have h2P : (2 : ℝ) ^ P ≤ Real.exp (P : ℝ) := by
     calc (2 : ℝ) ^ P ≤ (Real.exp 1) ^ P := pow_le_pow_left₀ (by norm_num) h2 P
-      _ = Real.exp ((P : ℝ) * 1) := (Real.exp_nat_mul 1 P).symm
+      _ = Real.exp ((P : ℝ) * 1) := (Real.exp_natCast_mul P 1).symm
       _ = Real.exp (P : ℝ) := by rw [mul_one]
   calc (2 : ℝ) * (M : ℝ) * (2 : ℝ) ^ P * Real.exp (-u)
       ≤ Real.exp 1 * Real.exp (M : ℝ) * Real.exp (P : ℝ) * Real.exp (-u) := by
@@ -443,7 +443,7 @@ theorem exists_regular_coloring_of_card_ge {P₁ : Finpartition (univ : Finset V
     exact prod_eq_one fun e _ ↦ hμ1 e
   have hW0 : ∀ ψ, 0 ≤ W ψ := fun ψ ↦ prod_nonneg fun e _ ↦ hμ0 e (ψ e)
   let badQ (c : Fin L) (Q : Finset (Finset V)) : Finset (K → Fin L) :=
-    let S : Finset K := univ.filter fun e ↦ e.1 ∈ polyadSupportedCliques P₁ j Q
+    let S : Finset K := univ.filter fun e ↦ e.val ∈ polyadSupportedCliques P₁ j Q
     if δ * (#K : ℝ) ≤ (#S : ℝ) then
       univ.filter fun ψ ↦
         δ * (#S : ℝ) ≤ |∑ e ∈ S, ((if ψ e = c then (1 : ℝ) else 0) - 1 / (L : ℝ))|
@@ -454,7 +454,7 @@ theorem exists_regular_coloring_of_card_ge {P₁ : Finpartition (univ : Finset V
     have hterm : ∀ (c : Fin L) (Q : Finset (Finset V)),
         (∑ ψ ∈ badQ c Q, W ψ) ≤ 2 * Real.exp (-(δ ^ 3 * (#K : ℝ) / 2)) := fun c Q ↦ by
       simp only [badQ]
-      set S : Finset K := univ.filter fun e ↦ e.1 ∈ polyadSupportedCliques P₁ j Q
+      set S : Finset K := univ.filter fun e ↦ e.val ∈ polyadSupportedCliques P₁ j Q
       split_ifs with hbig
       · have htail := prod_hoeffding_tail μ hμ0 hμ1 (fun _ b ↦ b = c) S hδ0 hδ1
         dsimp only at htail
@@ -488,27 +488,28 @@ theorem exists_regular_coloring_of_card_ge {P₁ : Finpartition (univ : Finset V
   refine ⟨fun e ↦ if he : e ∈ K then ψ ⟨e, he⟩ else ⟨0, hL⟩, fun c ↦ ?_⟩
   rw [isPolyadRegular_one_iff]
   intro Q hQ hpos hbig
-  set S : Finset K := univ.filter fun e ↦ e.1 ∈ polyadSupportedCliques P₁ j Q
+  set S : Finset K := univ.filter fun e ↦ e.val ∈ polyadSupportedCliques P₁ j Q
   have hKQ_sub : polyadSupportedCliques P₁ j Q ⊆ K := polyadSupportedCliques_mono hQ
   have hcardS : #S = #(polyadSupportedCliques P₁ j Q) := by
-    refine card_bij (fun e _ ↦ e.1) (fun _ h ↦ (mem_filter.mp h).2)
+    refine card_bij (fun e _ ↦ e.val) (fun _ h ↦ (mem_filter.mp h).2)
       (fun _ _ _ _ h ↦ Subtype.ext h) fun e he ↦
         ⟨⟨e, hKQ_sub he⟩, mem_filter.mpr ⟨mem_univ _, he⟩, rfl⟩
   have hnot_bad : ψ ∉ badQ c Q := fun h ↦
     hψ (mem_biUnion.mpr ⟨c, mem_univ c, mem_biUnion.mpr ⟨Q, mem_powerset.mpr hQ, h⟩⟩)
   have hbigS : δ * (#K : ℝ) ≤ (#S : ℝ) := by rwa [hcardS]
   dsimp only [badQ] at hnot_bad
-  rw [show (univ.filter fun e : K ↦ e.1 ∈ polyadSupportedCliques P₁ j Q) = S from rfl] at hnot_bad
+  rw [show (univ.filter fun e : K ↦ e.val ∈ polyadSupportedCliques P₁ j Q) = S from rfl] at hnot_bad
   simp only [hbigS, ite_true, mem_filter, mem_univ, true_and, not_le] at hnot_bad
   have hcount : (∑ e ∈ S, if ψ e = c then (1 : ℝ) else 0) =
       (#((K.filter fun e ↦ (if he : e ∈ K then ψ ⟨e, he⟩ else ⟨0, hL⟩) = c) ∩
         polyadSupportedCliques P₁ j Q) : ℝ) := by
     rw [sum_boole]
     congr 1
-    refine card_bij (fun e _ ↦ e.1)
+    refine card_bij (fun e _ ↦ e.val)
       (fun e he ↦ by
         rcases mem_filter.mp he with ⟨heS, hψc⟩
-        exact mem_inter.mpr ⟨mem_filter.mpr ⟨e.2, by simp [e.2, hψc]⟩, (mem_filter.mp heS).2⟩)
+        exact mem_inter.mpr ⟨mem_filter.mpr ⟨e.property, by simp [e.property, hψc]⟩,
+            (mem_filter.mp heS).2⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h) fun e he ↦ ?_
     rcases mem_inter.mp he with ⟨he1, he2⟩
     rcases mem_filter.mp he1 with ⟨heK, hψc⟩
@@ -593,7 +594,7 @@ theorem exists_adjusted_regular_coloring {P₁ : Finpartition (univ : Finset V)}
     rw [hpart, div_self hLpos.ne']
   have hsum_eq : (∑ b : Fin q, d b) = ∑ b : Fin q, r b := hd_sum.trans hr_sum.symm
   let μ : K → Fin L → ℝ := fun e c ↦
-    if m (π c) = 0 then 0 else couplingKernel d r (χ e.1) (π c) / (m (π c) : ℝ)
+    if m (π c) = 0 then 0 else couplingKernel d r (χ e.val) (π c) / (m (π c) : ℝ)
   have hμ0 : ∀ e c, 0 ≤ μ e c := fun e c ↦ by
     simp only [μ]
     split_ifs
@@ -601,16 +602,16 @@ theorem exists_adjusted_regular_coloring {P₁ : Finpartition (univ : Finset V)}
     · exact div_nonneg (couplingKernel_nonneg hd0 hr0 _ _) (Nat.cast_nonneg _)
   have hsum_fiber : ∀ (e : K) (b : Fin q),
       (∑ c ∈ univ.filter (fun c : Fin L ↦ π c = b), μ e c) =
-        couplingKernel d r (χ e.1) b := fun e b ↦ by
+        couplingKernel d r (χ e.val) b := fun e b ↦ by
     by_cases hmb : m b = 0
     · have hemp : univ.filter (fun c : Fin L ↦ π c = b) = ∅ := card_eq_zero.mp hmb
       rw [hemp, sum_empty]
-      have hde_pos : 0 < d (χ e.1) :=
-        div_pos (Nat.cast_pos.mpr (card_pos.mpr ⟨e.1, mem_filter.mpr ⟨e.2, rfl⟩⟩)) hKpos
+      have hde_pos : 0 < d (χ e.val) :=
+        div_pos (Nat.cast_pos.mpr (card_pos.mpr ⟨e.val, mem_filter.mpr ⟨e.property, rfl⟩⟩)) hKpos
       exact (couplingKernel_eq_zero_of_target_zero hd0 hsum_eq hde_pos (by simp [r, hmb])).symm
     · have hmb_pos : (0 : ℝ) < (m b : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hmb)
       have hconst : ∀ c ∈ univ.filter (fun c : Fin L ↦ π c = b),
-          μ e c = couplingKernel d r (χ e.1) b / (m b : ℝ) := fun c hc ↦ by
+          μ e c = couplingKernel d r (χ e.val) b / (m b : ℝ) := fun c hc ↦ by
         simp [μ, (mem_filter.mp hc).2, hmb]
       rw [sum_congr rfl hconst, sum_const, nsmul_eq_mul,
         show #(univ.filter fun c : Fin L ↦ π c = b) = m b from rfl,
@@ -625,29 +626,29 @@ theorem exists_adjusted_regular_coloring {P₁ : Finpartition (univ : Finset V)}
         (mem_filter.mp h₂).2)
     rw [hpart, sum_biUnion hdisj]
     simp_rw [hsum_fiber e]
-    exact sum_couplingKernel hr0 (χ e.1)
+    exact sum_couplingKernel hr0 (χ e.val)
   let W : (K → Fin L) → ℝ := fun ψ ↦ ∏ e : K, μ e (ψ e)
   have hW_sum : (∑ ψ : K → Fin L, W ψ) = 1 := by
     rw [← Fintype.prod_sum]
     exact prod_eq_one fun e _ ↦ hμ1 e
   have hW0 : ∀ ψ, 0 ≤ W ψ := fun ψ ↦ prod_nonneg fun e _ ↦ hμ0 e (ψ e)
   let badQ (c : Fin L) (Q : Finset (Finset V)) : Finset (K → Fin L) :=
-    let S : Finset K := univ.filter fun e ↦ e.1 ∈ polyadSupportedCliques P₁ j Q
+    let S : Finset K := univ.filter fun e ↦ e.val ∈ polyadSupportedCliques P₁ j Q
     if δ * (#K : ℝ) ≤ (#S : ℝ) then
       univ.filter fun ψ ↦
         ε_h * (#S : ℝ) ≤ |∑ e ∈ S, ((if ψ e = c then (1 : ℝ) else 0) - μ e c)|
     else ∅
-  let p_mis : K → ℝ := fun e ↦ ∑ c ∈ univ.filter (fun c : Fin L ↦ π c ≠ χ e.1), μ e c
+  let p_mis : K → ℝ := fun e ↦ ∑ c ∈ univ.filter (fun c : Fin L ↦ π c ≠ χ e.val), μ e c
   let badMis : Finset (K → Fin L) :=
     univ.filter fun ψ ↦
-      ε_h * (#K : ℝ) ≤ |∑ e : K, ((if π (ψ e) ≠ χ e.1 then (1 : ℝ) else 0) - p_mis e)|
+      ε_h * (#K : ℝ) ≤ |∑ e : K, ((if π (ψ e) ≠ χ e.val then (1 : ℝ) else 0) - p_mis e)|
   let allBadQ : Finset (K → Fin L) :=
     badMis ∪ (univ : Finset (Fin L)).biUnion fun c ↦ Qhat.powerset.biUnion fun Q ↦ badQ c Q
   have hbad_lt : (∑ ψ ∈ allBadQ, W ψ) < 1 := by
     have htermQ : ∀ (c : Fin L) (Q : Finset (Finset V)),
         (∑ ψ ∈ badQ c Q, W ψ) ≤ 2 * Real.exp (-(ε_h ^ 2 * δ * (#K : ℝ) / 2)) := fun c Q ↦ by
       simp only [badQ]
-      set S : Finset K := univ.filter fun e ↦ e.1 ∈ polyadSupportedCliques P₁ j Q
+      set S : Finset K := univ.filter fun e ↦ e.val ∈ polyadSupportedCliques P₁ j Q
       split_ifs with hbig
       · have htail := prod_hoeffding_tail μ hμ0 hμ1 (fun _ b ↦ b = c) S hε_h0 hε_h1
         dsimp only at htail
@@ -661,7 +662,7 @@ theorem exists_adjusted_regular_coloring {P₁ : Finpartition (univ : Finset V)}
         linarith
       · rw [sum_empty]; positivity
     have htermM : (∑ ψ ∈ badMis, W ψ) ≤ 2 * Real.exp (-(ε_h ^ 2 * δ * (#K : ℝ) / 2)) := by
-      have htail := prod_hoeffding_tail μ hμ0 hμ1 (fun e c ↦ π c ≠ χ e.1) univ hε_h0 hε_h1
+      have htail := prod_hoeffding_tail μ hμ0 hμ1 (fun e c ↦ π c ≠ χ e.val) univ hε_h0 hε_h1
       dsimp only at htail
       have hcard_u : (#(univ : Finset K) : ℝ) = (#K : ℝ) := by rw [card_univ, Fintype.card_coe]
       rw [hcard_u] at htail
@@ -711,10 +712,10 @@ theorem exists_adjusted_regular_coloring {P₁ : Finpartition (univ : Finset V)}
     have hδ_le : δ ≤ δ' := le_max_left _ _
     have hbigδ : δ * (#K : ℝ) ≤ (#(polyadSupportedCliques P₁ j Q) : ℝ) :=
       (mul_le_mul_of_nonneg_right hδ_le (Nat.cast_nonneg _)).trans hbig
-    set S : Finset K := univ.filter fun e ↦ e.1 ∈ polyadSupportedCliques P₁ j Q
+    set S : Finset K := univ.filter fun e ↦ e.val ∈ polyadSupportedCliques P₁ j Q
     have hKQ_sub : polyadSupportedCliques P₁ j Q ⊆ K := polyadSupportedCliques_mono hQ
     have hcardS : #S = #(polyadSupportedCliques P₁ j Q) :=
-      card_bij (fun e _ ↦ e.1) (fun _ h ↦ (mem_filter.mp h).2)
+      card_bij (fun e _ ↦ e.val) (fun _ h ↦ (mem_filter.mp h).2)
         (fun _ _ _ _ h ↦ Subtype.ext h) fun e he ↦
           ⟨⟨e, hKQ_sub he⟩, mem_filter.mpr ⟨mem_univ _, he⟩, rfl⟩
     have hnot_bad : ψ ∉ badQ c Q := fun h ↦
@@ -722,32 +723,33 @@ theorem exists_adjusted_regular_coloring {P₁ : Finpartition (univ : Finset V)}
         mem_biUnion.mpr ⟨Q, mem_powerset.mpr hQ, h⟩⟩))
     have hbigS : δ * (#K : ℝ) ≤ (#S : ℝ) := by rwa [hcardS]
     dsimp only [badQ] at hnot_bad
-    rw [show (univ.filter fun e : K ↦ e.1 ∈ polyadSupportedCliques P₁ j Q) = S from rfl] at hnot_bad
+    rw [show (univ.filter fun e : K ↦ e.val ∈ polyadSupportedCliques P₁ j Q) =
+        S from rfl] at hnot_bad
     simp only [hbigS, ite_true, mem_filter, mem_univ, true_and, not_le] at hnot_bad
     have hm_pos_c : 0 < m (π c) := card_pos.mpr ⟨c, mem_filter.mpr ⟨mem_univ c, rfl⟩⟩
     have hm_ne_c : m (π c) ≠ 0 := hm_pos_c.ne'
     have hμ_sum : (∑ e ∈ S, μ e c) =
         ∑ b : Fin q, (#((K.filter fun e ↦ χ e = b) ∩ polyadSupportedCliques P₁ j Q) : ℝ) *
           (couplingKernel d r b (π c) / (m (π c) : ℝ)) := by
-      have hpartS : S = (univ : Finset (Fin q)).biUnion fun b ↦ S.filter fun e ↦ χ e.1 = b := by
+      have hpartS : S = (univ : Finset (Fin q)).biUnion fun b ↦ S.filter fun e ↦ χ e.val = b := by
         ext e; simp
       have hdisjS : ((univ : Finset (Fin q)) : Set (Fin q)).PairwiseDisjoint
-          fun b ↦ S.filter fun e ↦ χ e.1 = b := fun b₁ _ b₂ _ hne ↦
+          fun b ↦ S.filter fun e ↦ χ e.val = b := fun b₁ _ b₂ _ hne ↦
         Finset.disjoint_left.mpr fun e h₁ h₂ ↦
           hne ((mem_filter.mp h₁).2.symm.trans (mem_filter.mp h₂).2)
       rw [hpartS, sum_biUnion hdisjS]
       refine sum_congr rfl fun b _ ↦ ?_
-      have hconst : ∀ e ∈ S.filter (fun e ↦ χ e.1 = b),
+      have hconst : ∀ e ∈ S.filter (fun e ↦ χ e.val = b),
           μ e c = couplingKernel d r b (π c) / (m (π c) : ℝ) := fun e he ↦ by
         simp [μ, (mem_filter.mp he).2, hm_ne_c]
       rw [sum_congr rfl hconst, sum_const, nsmul_eq_mul]
       congr 1
-      have hcard_b : #(S.filter fun e ↦ χ e.1 = b) =
+      have hcard_b : #(S.filter fun e ↦ χ e.val = b) =
           #((K.filter fun e ↦ χ e = b) ∩ polyadSupportedCliques P₁ j Q) := by
-        refine card_bij (fun e _ ↦ e.1)
+        refine card_bij (fun e _ ↦ e.val)
           (fun e he ↦ by
             rcases mem_filter.mp he with ⟨heS, hχ⟩
-            exact mem_inter.mpr ⟨mem_filter.mpr ⟨e.2, hχ⟩, (mem_filter.mp heS).2⟩)
+            exact mem_inter.mpr ⟨mem_filter.mpr ⟨e.property, hχ⟩, (mem_filter.mp heS).2⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h) fun e he ↦ ?_
         rcases mem_inter.mp he with ⟨he1, he2⟩
         rcases mem_filter.mp he1 with ⟨heK, hχ⟩
@@ -817,10 +819,10 @@ theorem exists_adjusted_regular_coloring {P₁ : Finpartition (univ : Finset V)}
     have hcount : (∑ e ∈ S, if ψ e = c then (1 : ℝ) else 0) = n_c := by
       rw [sum_boole]
       congr 1
-      refine card_bij (fun e _ ↦ e.1)
+      refine card_bij (fun e _ ↦ e.val)
         (fun e he ↦ by
           rcases mem_filter.mp he with ⟨heS, hψc⟩
-          exact mem_inter.mpr ⟨mem_filter.mpr ⟨e.2, by simp [φ, e.2, hψc]⟩,
+          exact mem_inter.mpr ⟨mem_filter.mpr ⟨e.property, by simp [φ, e.property, hψc]⟩,
             (mem_filter.mp heS).2⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h) fun e he ↦ ?_
       rcases mem_inter.mp he with ⟨he1, he2⟩
@@ -848,33 +850,33 @@ theorem exists_adjusted_regular_coloring {P₁ : Finpartition (univ : Finset V)}
     exact htot
   · have hnot_mis : ψ ∉ badMis := fun h ↦ hψ (mem_union_left _ h)
     simp only [badMis, mem_filter, mem_univ, true_and, not_le] at hnot_mis
-    have hpmis_eq : ∀ e : K, p_mis e = 1 - couplingKernel d r (χ e.1) (χ e.1) := fun e ↦ by
+    have hpmis_eq : ∀ e : K, p_mis e = 1 - couplingKernel d r (χ e.val) (χ e.val) := fun e ↦ by
       have hsplit := sum_filter_add_sum_filter_not (univ : Finset (Fin L))
-        (fun c : Fin L ↦ π c = χ e.1) (f := μ e)
-      rw [hμ1 e, hsum_fiber e (χ e.1)] at hsplit
+        (fun c : Fin L ↦ π c = χ e.val) (f := μ e)
+      rw [hμ1 e, hsum_fiber e (χ e.val)] at hsplit
       simp only [p_mis]; linarith
     have hsum_pmis : (∑ e : K, p_mis e) =
         ((1 / 2 : ℝ) * ∑ b : Fin q, |d b - r b|) * (#K : ℝ) := by
       simp_rw [hpmis_eq]
       have hpartK : (univ : Finset K) =
-          (univ : Finset (Fin q)).biUnion fun b ↦ univ.filter fun e : K ↦ χ e.1 = b := by
+          (univ : Finset (Fin q)).biUnion fun b ↦ univ.filter fun e : K ↦ χ e.val = b := by
         ext e; simp
       have hdisjK : ((univ : Finset (Fin q)) : Set (Fin q)).PairwiseDisjoint
-          fun b ↦ univ.filter fun e : K ↦ χ e.1 = b := fun b₁ _ b₂ _ hne ↦
+          fun b ↦ univ.filter fun e : K ↦ χ e.val = b := fun b₁ _ b₂ _ hne ↦
         Finset.disjoint_left.mpr fun e h₁ h₂ ↦ hne ((mem_filter.mp h₁).2.symm.trans
           (mem_filter.mp h₂).2)
       rw [hpartK, sum_biUnion hdisjK]
       have hterm : ∀ b : Fin q,
-          (∑ e ∈ univ.filter (fun e : K ↦ χ e.1 = b),
-            (1 - couplingKernel d r (χ e.1) (χ e.1))) =
+          (∑ e ∈ univ.filter (fun e : K ↦ χ e.val = b),
+            (1 - couplingKernel d r (χ e.val) (χ e.val))) =
           d b * (1 - couplingKernel d r b b) * (#K : ℝ) := fun b ↦ by
-        have hconst : ∀ e ∈ univ.filter (fun e : K ↦ χ e.1 = b),
-            1 - couplingKernel d r (χ e.1) (χ e.1) = 1 - couplingKernel d r b b := fun e he ↦ by
+        have hconst : ∀ e ∈ univ.filter (fun e : K ↦ χ e.val = b),
+            1 - couplingKernel d r (χ e.val) (χ e.val) = 1 - couplingKernel d r b b := fun e he ↦ by
           rw [(mem_filter.mp he).2]
         rw [sum_congr rfl hconst, sum_const, nsmul_eq_mul]
-        have hcard_b : #(univ.filter fun e : K ↦ χ e.1 = b) = #(K.filter fun e ↦ χ e = b) :=
-          card_bij (fun e _ ↦ e.1)
-            (fun e he ↦ mem_filter.mpr ⟨e.2, (mem_filter.mp he).2⟩)
+        have hcard_b : #(univ.filter fun e : K ↦ χ e.val = b) = #(K.filter fun e ↦ χ e = b) :=
+          card_bij (fun e _ ↦ e.val)
+            (fun e he ↦ mem_filter.mpr ⟨e.property, (mem_filter.mp he).2⟩)
             (fun _ _ _ _ h ↦ Subtype.ext h)
             (fun e he ↦ ⟨⟨e, (mem_filter.mp he).1⟩, mem_filter.mpr ⟨mem_univ _,
               (mem_filter.mp he).2⟩, rfl⟩)
@@ -882,12 +884,13 @@ theorem exists_adjusted_regular_coloring {P₁ : Finpartition (univ : Finset V)}
         simp only [d]
         rw [div_mul_eq_mul_div, mul_comm, div_mul_cancel₀ _ hKpos.ne']
       simp_rw [hterm, ← sum_mul, sum_couplingKernel_mismatch hr0 hsum_eq]
-    have hcount_mis : (∑ e : K, if π (ψ e) ≠ χ e.1 then (1 : ℝ) else 0) =
+    have hcount_mis : (∑ e : K, if π (ψ e) ≠ χ e.val then (1 : ℝ) else 0) =
         (#(K.filter fun e ↦ π (φ e) ≠ χ e) : ℝ) := by
       rw [sum_boole]
       congr 1
-      refine card_bij (fun e _ ↦ e.1)
-        (fun e he ↦ mem_filter.mpr ⟨e.2, by simpa [φ, e.2] using (mem_filter.mp he).2⟩)
+      refine card_bij (fun e _ ↦ e.val)
+        (fun e he ↦ mem_filter.mpr ⟨e.property, by simpa [φ, e.property] using
+            (mem_filter.mp he).2⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h) fun e he ↦ ?_
       rcases mem_filter.mp he with ⟨heK, hne⟩
       exact ⟨⟨e, heK⟩, mem_filter.mpr ⟨mem_univ _, by simpa [φ, heK] using hne⟩, rfl⟩

@@ -18,6 +18,11 @@ descent (`Polynomial.shiftedReciprocalTrace`) under `z = x + x⁻¹ + 2`, the tr
 the forward characterization of minimal polynomials of Salem numbers (`Real.IsSalem`, building on
 integer minimal polynomial reciprocity and evenness from `SalemTrace`), and the converse
 automatic-irreducibility, Salem-property, uniqueness, and root-enclosure theorems.
+
+## References
+
+* Jean-Marc Sac-Épée, *Small degree Salem numbers with trace -3*, arXiv:2404.03288 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

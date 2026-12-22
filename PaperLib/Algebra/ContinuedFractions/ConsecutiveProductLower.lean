@@ -23,6 +23,12 @@ Using the cofinal Cantor--Frostman lower bound
 
 All declarations rely strictly on standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Mumtaz Hussain, Bixuan Li, Nikita Shulga, *Metrical properties of the product of partial
+  quotients with geometric mean in continued fractions*, arXiv:2309.00353 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

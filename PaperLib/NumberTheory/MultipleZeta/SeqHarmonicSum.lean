@@ -46,6 +46,11 @@ $f_1, \dots, f_r : \mathbb{N} \to R$, establishing:
   identities for sequence harmonic and star sums
 - `MultipleZeta.seqHarmonicSum_three_id_sq`, `MultipleZeta.seqHarmonicStarSum_three_id_sq`:
   concrete depth-$2$ witnesses over $\mathbb{Z}$
+
+## References
+
+* Ce Xu, Jianqiang Zhao, *Explicit Relations of Some Variants of Convoluted Multiple Zeta
+  Values*, arXiv:2103.01377 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -234,47 +239,49 @@ private lemma antitone_fin_cons_aux {α : Type*} [Preorder α] {r : ℕ} {head :
 private def strictAntiFinSuccSplit (n r : ℕ) :
     {k : Fin (r + 1) → Fin (n + 1) // StrictAnti k} ≃
       {k : Fin (r + 1) → Fin n // StrictAnti k} ⊕ {k : Fin r → Fin n // StrictAnti k} where
-  toFun k := if h : (k.1 0 : ℕ) < n then
-      Sum.inl ⟨fun i ↦ ⟨(k.1 i : ℕ), lt_of_le_of_lt (k.2.antitone (Fin.zero_le i)) h⟩,
-        fun _ _ hij ↦ k.2 hij⟩
-    else Sum.inr ⟨fun i ↦ ⟨(k.1 i.succ : ℕ), by
-        have := (k.1 0).2; have := k.2 (Fin.succ_pos i); omega⟩,
-      fun _ _ hij ↦ k.2 (Fin.succ_lt_succ_iff.mpr hij)⟩
+  toFun k := if h : (k.val 0 : ℕ) < n then
+      Sum.inl ⟨fun i ↦ ⟨(k.val i : ℕ), lt_of_le_of_lt (k.property.antitone (Fin.zero_le i)) h⟩,
+        fun _ _ hij ↦ k.property hij⟩
+    else Sum.inr ⟨fun i ↦ ⟨(k.val i.succ : ℕ), by
+        have := (k.val 0).isLt; have := k.property (Fin.succ_pos i); omega⟩,
+      fun _ _ hij ↦ k.property (Fin.succ_lt_succ_iff.mpr hij)⟩
   invFun
-    | Sum.inl k => ⟨fun i ↦ ⟨(k.1 i : ℕ), Nat.lt_succ_of_lt (k.1 i).2⟩, fun _ _ hij ↦ k.2 hij⟩
+    | Sum.inl k => ⟨fun i ↦ ⟨(k.val i : ℕ), Nat.lt_succ_of_lt (k.val i).isLt⟩,
+      fun _ _ hij ↦ k.property hij⟩
     | Sum.inr k =>
-      ⟨Fin.cons ⟨n, Nat.lt_succ_self n⟩ (fun i ↦ ⟨(k.1 i : ℕ), Nat.lt_succ_of_lt (k.1 i).2⟩),
-        strictAnti_fin_cons_aux (fun i ↦ (k.1 i).2) (fun _ _ hij ↦ k.2 hij)⟩
+      ⟨Fin.cons ⟨n, Nat.lt_succ_self n⟩ (fun i ↦ ⟨(k.val i : ℕ), Nat.lt_succ_of_lt (k.val i).isLt⟩),
+        strictAnti_fin_cons_aux (fun i ↦ (k.val i).isLt) (fun _ _ hij ↦ k.property hij)⟩
   left_inv k := by
     dsimp only; split_ifs with h; · rfl
-    · have h0 : (k.1 0 : ℕ) = n := by have := (k.1 0).2; omega
+    · have h0 : (k.val 0 : ℕ) = n := by have := (k.val 0).isLt; omega
       exact Subtype.ext (funext fun i ↦ Fin.cases (Fin.ext h0.symm) (fun _ ↦ rfl) i)
-  right_inv | Sum.inl k => by simp only [(k.1 0).2, ↓reduceDIte] | Sum.inr _ => by simp
+  right_inv | Sum.inl k => by simp only [(k.val 0).isLt, ↓reduceDIte] | Sum.inr _ => by simp
 
 private def antitoneFinSuccSplit (n r : ℕ) :
     {k : Fin (r + 1) → Fin (n + 1) // Antitone k} ≃
       {k : Fin (r + 1) → Fin n // Antitone k} ⊕ {k : Fin r → Fin (n + 1) // Antitone k} where
-  toFun k := if h : (k.1 0 : ℕ) < n then
-      Sum.inl ⟨fun i ↦ ⟨(k.1 i : ℕ), lt_of_le_of_lt (k.2 (Fin.zero_le i)) h⟩,
-        fun _ _ hij ↦ k.2 hij⟩
-    else Sum.inr ⟨fun i ↦ k.1 i.succ, fun _ _ hij ↦ k.2 (Fin.succ_le_succ_iff.mpr hij)⟩
+  toFun k := if h : (k.val 0 : ℕ) < n then
+      Sum.inl ⟨fun i ↦ ⟨(k.val i : ℕ), lt_of_le_of_lt (k.property (Fin.zero_le i)) h⟩,
+        fun _ _ hij ↦ k.property hij⟩
+    else Sum.inr ⟨fun i ↦ k.val i.succ, fun _ _ hij ↦ k.property (Fin.succ_le_succ_iff.mpr hij)⟩
   invFun
-    | Sum.inl k => ⟨fun i ↦ ⟨(k.1 i : ℕ), Nat.lt_succ_of_lt (k.1 i).2⟩, fun _ _ hij ↦ k.2 hij⟩
+    | Sum.inl k => ⟨fun i ↦ ⟨(k.val i : ℕ), Nat.lt_succ_of_lt (k.val i).isLt⟩,
+      fun _ _ hij ↦ k.property hij⟩
     | Sum.inr k =>
-      ⟨Fin.cons ⟨n, Nat.lt_succ_self n⟩ k.1,
-        antitone_fin_cons_aux (fun i ↦ Nat.le_of_lt_succ (k.1 i).2) k.2⟩
+      ⟨Fin.cons ⟨n, Nat.lt_succ_self n⟩ k.val,
+        antitone_fin_cons_aux (fun i ↦ Nat.le_of_lt_succ (k.val i).isLt) k.property⟩
   left_inv k := by
     dsimp only; split_ifs with h; · rfl
-    · have h0 : (k.1 0 : ℕ) = n := by have := (k.1 0).2; omega
+    · have h0 : (k.val 0 : ℕ) = n := by have := (k.val 0).isLt; omega
       exact Subtype.ext (funext fun i ↦ Fin.cases (Fin.ext h0.symm) (fun _ ↦ rfl) i)
-  right_inv | Sum.inl k => by simp only [(k.1 0).2, ↓reduceDIte] | Sum.inr _ => by simp
+  right_inv | Sum.inl k => by simp only [(k.val 0).isLt, ↓reduceDIte] | Sum.inr _ => by simp
 
 /-- Equivalence of `seqHarmonicSum` over a commutative semiring $R$ with the sum over strictly
 antitone tuples `k : Fin fs.length → Fin n` via $m_i = k(i) + 1$. -/
 theorem seqHarmonicSum_eq_sum_strictAnti (n : ℕ) (fs : List (ℕ → R)) :
     seqHarmonicSum n fs =
       ∑ k : {k : Fin fs.length → Fin n // StrictAnti k},
-        ∏ i : Fin fs.length, fs[i] ((k.1 i : ℕ) + 1) := by
+        ∏ i : Fin fs.length, fs[i] ((k.val i : ℕ) + 1) := by
   induction n generalizing fs with
   | zero =>
     cases fs with
@@ -287,7 +294,7 @@ theorem seqHarmonicSum_eq_sum_strictAnti (n : ℕ) (fs : List (ℕ → R)) :
     | cons f fs =>
       rw [seqHarmonicSum_zero_of_ne_nil (List.cons_ne_nil f fs)]
       have : IsEmpty {k : Fin (f :: fs).length → Fin 0 // StrictAnti k} :=
-        ⟨fun k ↦ Fin.elim0 (k.1 ⟨0, Nat.succ_pos _⟩)⟩
+        ⟨fun k ↦ Fin.elim0 (k.val ⟨0, Nat.succ_pos _⟩)⟩
       simp
   | succ n ih =>
     cases fs with
@@ -308,7 +315,7 @@ tuples `k : Fin fs.length → Fin n` via $m_i = k(i) + 1$. -/
 theorem seqHarmonicStarSum_eq_sum_antitone (n : ℕ) (fs : List (ℕ → R)) :
     seqHarmonicStarSum n fs =
       ∑ k : {k : Fin fs.length → Fin n // Antitone k},
-        ∏ i : Fin fs.length, fs[i] ((k.1 i : ℕ) + 1) := by
+        ∏ i : Fin fs.length, fs[i] ((k.val i : ℕ) + 1) := by
   induction fs generalizing n with
   | nil =>
     rw [seqHarmonicStarSum_nil]; dsimp only [List.length_nil]
@@ -321,7 +328,7 @@ theorem seqHarmonicStarSum_eq_sum_antitone (n : ℕ) (fs : List (ℕ → R)) :
     | zero =>
       rw [seqHarmonicStarSum_zero_of_ne_nil (List.cons_ne_nil f fs)]
       have : IsEmpty {k : Fin (f :: fs).length → Fin 0 // Antitone k} :=
-        ⟨fun k ↦ Fin.elim0 (k.1 ⟨0, Nat.succ_pos _⟩)⟩
+        ⟨fun k ↦ Fin.elim0 (k.val ⟨0, Nat.succ_pos _⟩)⟩
       simp
     | succ n ihn =>
       rw [seqHarmonicStarSum_succ, ihn, ih (n + 1)]; dsimp only [List.length_cons]

@@ -55,6 +55,12 @@ coverage identity, independent-sum Laplace factorization, and canonical product 
   `ProbabilityTheory.exists_planarPowerLawShotNoise_rayleigh_witness`: Laplace transforms,
   almost-sure finiteness, Rayleigh-fading closed form, exponential tail-expectation bridge,
   product realization, and active planar Rayleigh witness.
+
+## References
+
+* Meysam Masoudi, Amin Azari, Emre Altug Yavuz, Cicek Cavdar, *Grant-free Radio Access IoT
+  Networks: Scalability Analysis in Coexistence Scenarios*, arXiv:1711.00581 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -109,15 +115,15 @@ theorem lintegral_comp_norm_euclideanTwo {g : ℝ → ℝ≥0∞} (hg : Measurab
   have h0 : μ.restrict ({(0 : E)}ᶜ) = μ := restrict_compl_singleton (0 : E)
   rw [← h0, ← lintegral_subtype_comap (measurableSet_singleton (0 : E)).compl]
   have mp := (μ.measurePreserving_homeomorphUnitSphereProd).lintegral_comp_emb
-    (Homeomorph.measurableEmbedding _) (fun p ↦ g p.2.1)
+    (Homeomorph.measurableEmbedding _) (fun p ↦ g p.2.val)
   have hlhs :
-      (∫⁻ x : ({(0 : E)}ᶜ : Set E), g (homeomorphUnitSphereProd E x).2.1 ∂(μ.comap (↑))) =
-        ∫⁻ x : ({(0 : E)}ᶜ : Set E), g ‖x.1‖ ∂(μ.comap (↑)) := by
+      (∫⁻ x : ({(0 : E)}ᶜ : Set E), g (homeomorphUnitSphereProd E x).2.val ∂(μ.comap (↑))) =
+        ∫⁻ x : ({(0 : E)}ᶜ : Set E), g ‖x.val‖ ∂(μ.comap (↑)) := by
     refine lintegral_congr fun x ↦ ?_
     rw [homeomorphUnitSphereProd_apply_snd_coe]
   rw [← hlhs, mp, finrank_euclideanSpace_fin]
   simp only [Nat.add_one_sub_one]
-  rw [lintegral_prod (fun b : ↑(Metric.sphere (0 : E) 1) × ↑(Set.Ioi (0 : ℝ)) ↦ g b.2.1)
+  rw [lintegral_prod (fun b : ↑(Metric.sphere (0 : E) 1) × ↑(Set.Ioi (0 : ℝ)) ↦ g b.2.val)
     (by fun_prop)]
   dsimp only
   rw [lintegral_const, mul_comm]
@@ -127,9 +133,9 @@ theorem lintegral_comp_norm_euclideanTwo {g : ℝ → ℝ≥0∞} (hg : Measurab
   rw [hsphere]
   congr 1
   rw [Measure.volumeIoiPow, lintegral_withDensity_eq_lintegral_mul
-    (f := fun r : Set.Ioi (0 : ℝ) ↦ ENNReal.ofReal (r.1 ^ 1))
-    (g := fun r : Set.Ioi (0 : ℝ) ↦ g r.1)
-    _ (by fun_prop) (hg.comp measurable_subtype_coe)]
+    (f := fun r : Set.Ioi (0 : ℝ) ↦ ENNReal.ofReal (r.val ^ 1))
+    (g := fun r : Set.Ioi (0 : ℝ) ↦ g r.val)
+    _ (by fun_prop) (hg.comp measurable_subtypeVal)]
   simp only [pow_one]
   exact lintegral_subtype_comap measurableSet_Ioi (fun r : ℝ ↦ ENNReal.ofReal r * g r)
 

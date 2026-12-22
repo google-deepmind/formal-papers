@@ -32,6 +32,11 @@ extended $\mathrm{weak}\text{-}L_p(G_m)$ quasinorm `Vilenkin.eWeakLpNorm`.
   `Vilenkin.norm_fejerMean_le_of_sub_mem_fejerShell_of_ne`,
   `Vilenkin.setLIntegral_fejerMaximal_rpow_compl_cylinder_le`: mean-zero cylinder-supported
   $L_{3/4}$ tail estimate.
+
+## References
+
+* G. Tutberidze, *Maximal operators of $T$ means with respect to the Vilenkin system*,
+  arXiv:2509.19321 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

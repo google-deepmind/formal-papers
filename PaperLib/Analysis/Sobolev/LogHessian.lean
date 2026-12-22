@@ -48,6 +48,12 @@ nontrivial positive and sharpness witnesses on `(0, 1)`.
 * `MeasureTheory.logHessian_cos_witness`, `TauCeti.Wkp.exists_two_cos_Ioo_logHessian_witness`,
   `MeasureTheory.logHessian_exp_counterexample`: nontrivial positive witness `2 + cos (π x)` and
   Neumann boundary-condition sharpness counterexample `exp x` on `(0, 1)`.
+
+## References
+
+* Piotr Michał Bies, Tomasz Cieślak, *Global-in-time regular unique solutions with positive
+  temperature to the 1d thermoelasticity*, arXiv:2303.12522 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -1268,7 +1274,7 @@ theorem exists_two_cos_Ioo_logHessian_witness :
   have hpos_rep : ∀ x : Icc (0 : ℝ) 1,
       0 < W1p.intervalRepresentativeL zero_lt_one (Wkp.lowerOrder 1 ψ_wkp) x := fun x ↦ by
     rw [hF_rep]
-    exact hψ_pos x.1 x.2
+    exact hψ_pos x.val x.property
   have ha_rep : Wkp.derivIntervalRepresentativeL zero_lt_one ψ_wkp
       ⟨0, left_mem_Icc.mpr zero_le_one⟩ = 0 := by
     rw [hG_rep]
@@ -1373,7 +1379,7 @@ theorem logHessian_exp_counterexample :
       zero_pow, mul_zero, intervalIntegral.integral_zero]
   have hsqrt_eq : (fun t ↦ Real.sqrt (Real.exp t)) = fun t ↦ Real.exp (t / 2) := by
     ext t
-    rw [Real.sqrt_eq_iff_eq_sq (Real.exp_pos _).le (Real.exp_pos _).le, ← Real.exp_nat_mul]
+    rw [Real.sqrt_eq_iff_eq_sq (Real.exp_pos _).le (Real.exp_pos _).le, ← Real.exp_natCast_mul]
     congr 1
     ring
   have hlhs_val : ∀ x, iteratedDeriv 2 (fun t ↦ Real.sqrt (Real.exp t)) x =

@@ -10,29 +10,25 @@ public import PaperLib.Analysis.EllipticBoundarySystems.VectorSobolev
 public import TauCeti.Analysis.Sobolev.Trace.Extension
 
 import Mathlib.LinearAlgebra.Determinant
+import TauCeti.Analysis.Calculus.ContDiff.BoundedDerivatives
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
-import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.Trace.Continuous
-import TauCeti.Analysis.Sobolev.Trace.IntegrationByParts
 import TauCeti.Analysis.Sobolev.Trace.Kernel
 import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
-import TauCeti.Analysis.Sobolev.Wkp.Extension
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.BoundedMultiplication
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # Nitsche Half-Space Reflection and Exact Half-Space Korn Inequality
 
 Foundations (under standard Lean axioms) for higher-order Navier--Lamé boundary regularity:
 
-1. **Finite-regularity `C^k` multiplication in `W^{k,p}`**:
-   `TauCeti.PDE.wkp_exists_value_ae_eq_mul_of_contDiffOn` and
+1. **Finite-regularity compactly supported `C^k` multiplication in `W^{k,p}`**:
    `TauCeti.PDE.wkp_exists_value_ae_eq_mul_of_hasCompactSupport`.
 2. **Exact Half-Space Korn Inequality via 2-Term Nitsche Reflection**:
    `TauCeti.PDE.korn_first_inequality_top`, `TauCeti.PDE.nitscheExtendL`,
@@ -57,70 +53,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
   {Omega : Opens E} {p : ENNReal} [Fact (1 ≤ p)]
 
-/-- **Finite-regularity `C^k` multiplication in `W^{k,p}`.** If `Ω` has compact closure inside an
-open set `U`, `ψ` is `C^k` on `U`, and `u ∈ W^{k,p}(Ω)`, then `ψ u ∈ W^{k,p}(Ω)`. -/
-theorem wkp_exists_value_ae_eq_mul_of_contDiffOn {U : Set E} (hU : IsOpen U)
-    (hΩ : IsCompact (closure (Omega : Set E))) (hΩU : closure (Omega : Set E) ⊆ U) (k : ℕ)
-    {psi : E → ℝ} (hpsi : ContDiffOn ℝ k psi U) (u : Wkp mu Omega p k) :
-    ∃ w : Wkp mu Omega p k, (Wkp.value k w : E → ℝ) =ᵐ[mu.restrict Omega]
-      fun x => psi x * Wkp.value k u x := by
-  have hLp : ∀ {phi : E → ℝ}, ContinuousOn phi U → ∀ f : Lp ℝ p (mu.restrict Omega),
-      ∃ g : Lp ℝ p (mu.restrict Omega), (g : E → ℝ) =ᵐ[mu.restrict Omega]
-        fun x => phi x * f x := fun {phi} hphi f => by
-    have h : MemLp (fun x => phi x * f x) p (mu.restrict Omega) :=
-      ((hphi.mono hΩU).memLp_top_restrict_of_subset_isCompact hΩ Omega.isOpen.measurableSet
-        subset_closure).fun_mul (Lp.memLp f)
-    exact ⟨h.toLp _, h.coeFn_toLp⟩
-  induction k generalizing psi with
-  | zero => simpa only [Wkp.value_zero] using hLp hpsi.continuousOn (Wkp.value 0 u)
-  | succ k ih =>
-    obtain ⟨g, hg⟩ := hLp hpsi.continuousOn (Wkp.value (k + 1) u)
-    set b := stdOrthonormalBasis ℝ E
-    refine (Wkp.exists_value_eq_of_forall_hasWeakLineDerivOn b g k fun i => ?_).imp
-      fun w (hw : Wkp.value (k + 1) w = g) => hw ▸ hg
-    obtain ⟨d, hd⟩ := Wkp.exists_hasWeakLineDerivOn_value k u (b i)
-    have hpsi_le : ContDiffOn ℝ k psi U := hpsi.of_le (by exact_mod_cast Nat.le_succ k)
-    have hpsi_der : ContDiffOn ℝ k (fun x => fderiv ℝ psi x (b i)) U :=
-      (hpsi.fderiv_of_isOpen hU (by norm_cast)).clm_apply contDiffOn_const
-    obtain ⟨w₁, hw₁⟩ := ih hpsi_le d
-    obtain ⟨w₂, hw₂⟩ := ih hpsi_der (Wkp.lowerOrder k u)
-    have hne : (((k + 1 : ℕ) : WithTop ℕ∞)) ≠ 0 := by simp
-    refine ⟨w₁ + w₂, (((hd.contDiffOn_smul_of_ne_zero
-      (hpsi.mono (subset_closure.trans hΩU)) hne).congr_ae ?_).congr_ae_deriv ?_)⟩
-    · filter_upwards [hg] with x hx
-      rw [hx, smul_eq_mul]
-    · filter_upwards [Wkp.value_add k w₁ w₂ ▸
-        Lp.coeFn_add (Wkp.value k w₁) (Wkp.value k w₂), hw₁, hw₂] with x hx h₁ h₂
-      rw [hx, Pi.add_apply, h₁, h₂, ← Wkp.value_succ, smul_eq_mul, smul_eq_mul]
-
 /-- **Compactly supported `C^k` multiplication in `W^{k,p}`.** If `ψ : E → ℝ` is `C^k` with
 compact support and `u ∈ W^{k,p}(Ω)`, then `ψ u` belongs to `W^{k,p}(Ω)`. -/
 theorem wkp_exists_value_ae_eq_mul_of_hasCompactSupport (k : ℕ) {psi : E → ℝ}
     (hpsi : ContDiff ℝ k psi) (hcpt : HasCompactSupport psi) (u : Wkp mu Omega p k) :
     ∃ w : Wkp mu Omega p k, (Wkp.value k w : E → ℝ) =ᵐ[mu.restrict Omega]
-      fun x => psi x * Wkp.value k u x := by
-  obtain ⟨r, hr⟩ := (Metric.isBounded_iff_subset_ball (0 : E)).1 hcpt.isCompact.isBounded
-  set Omega' : Opens E := Omega ⊓ ⟨Metric.ball 0 r, Metric.isOpen_ball⟩
-  have hsub : Omega' ≤ Omega := inf_le_left
-  have hcl : closure (Omega' : Set E) ⊆ Metric.closedBall 0 r :=
-    closure_minimal (fun x hx => Metric.ball_subset_closedBall hx.2) Metric.isClosed_closedBall
-  obtain ⟨w', hw'⟩ := wkp_exists_value_ae_eq_mul_of_contDiffOn isOpen_univ
-    ((isCompact_closedBall 0 r).of_isClosed_subset isClosed_closure hcl) (Set.subset_univ _) k
-    hpsi.contDiffOn (Wkp.restrictL hsub k u)
-  obtain ⟨w, hw⟩ := Wkp.exists_value_ae_eq_indicator_of_isClosed (V := Omega)
-    (isClosed_tsupport psi) (fun x hx => Opens.mem_inf.2 ⟨hx.1, hr hx.2⟩) k w' (by
-      filter_upwards [hw'] with x hx hxK
-      rw [hx, image_eq_zero_of_notMem_tsupport hxK, zero_mul])
-  have hm : MeasurableSet (Omega' : Set E) := Omega'.isOpen.measurableSet
-  refine ⟨w, ?_⟩
-  filter_upwards [hw, ae_restrict_of_ae ((ae_restrict_iff' hm).1 hw'),
-    ae_restrict_of_ae ((ae_restrict_iff' hm).1 (Wkp.value_restrictL_ae hsub k u)),
-    ae_restrict_mem Omega.isOpen.measurableSet] with x h₁ h₂ h₃ hxΩ
-  rw [h₁]
-  by_cases hx : x ∈ (Omega' : Set E)
-  · rw [Set.indicator_of_mem hx, h₂ hx, h₃ hx]
-  · have hxψ : x ∉ tsupport psi := fun h => hx (Opens.mem_inf.2 ⟨hxΩ, hr h⟩)
-    rw [Set.indicator_of_notMem hx, image_eq_zero_of_notMem_tsupport hxψ, zero_mul]
+      fun x => psi x * Wkp.value k u x :=
+  Wkp.exists_value_ae_eq_mul_of_bddDerivOn (hcpt.bddDerivOn hpsi Omega) u
 
 end FiniteContDiffMul
 
@@ -562,17 +501,6 @@ private theorem coe_dilDiffZeroExtL
     ContinuousLinearMap.comp_apply, sub_apply, ContinuousLinearMap.id_apply,
     LinearIsometry.coe_toContinuousLinearMap, Submodule.subtypeL_apply]
 
-private theorem gradient_sub_ae {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    [MeasurableSpace F] [BorelSpace F]
-    {μ : Measure F} [μ.IsAddHaarMeasure] {U : Opens F} (u v : W1p μ U 2) :
-    W1p.gradient (u - v) =ᵐ[μ.restrict (U : Set F)]
-      fun z ↦ W1p.gradient u z - W1p.gradient v z := by
-  have hsub : W1p.gradient (u - v) = W1p.gradient u - W1p.gradient v := by
-    simp only [← W1p.gradientL_apply, map_sub]
-  have hcoe := Lp.coeFn_sub (W1p.gradient u) (W1p.gradient v)
-  rw [← hsub] at hcoe
-  exact hcoe
-
 private theorem gradient_dilDiffZeroExtL_ind_ae
     (u : W1p (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace (E := E) 0) 2) :
     W1p.gradient (dilDiffZeroExtL u) =ᵐ[volume]
@@ -591,9 +519,9 @@ private theorem gradient_dilDiffZeroExtL_ind_ae
   have hdiff_H : W1p.gradient (compNormalDilation2L u - u) =ᵐ[
       volume.restrict (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E)))]
       fun z ↦ normalDilation2 (W1p.gradient u (normalDilation2 z)) - W1p.gradient u z := by
-    filter_upwards [gradient_sub_ae (compNormalDilation2L u) u,
+    filter_upwards [W1p.gradient_sub_ae (compNormalDilation2L u) u,
       gradient_compNormalDilation2L_ae u] with z h1 h2
-    rw [h1, h2]
+    rw [h1, Pi.sub_apply, h2]
   have hdiff_ind := (ae_eq_restrict_iff_indicator_ae_eq hH).1 hdiff_H
   filter_upwards [hZ_grad, hdiff_ind] with z h1 h2
   rw [h1, h2]
@@ -613,7 +541,7 @@ private theorem gradient_add_smul {X : Type*} [NormedAddCommGroup X] [InnerProdu
     [MeasurableSpace X] [BorelSpace X]
     {μ : Measure X} [μ.IsAddHaarMeasure] {U : Opens X} (u₁ u₂ : W1p μ U 2) (b : ℝ) :
     W1p.gradient (u₁ + b • u₂) = W1p.gradient u₁ + b • W1p.gradient u₂ := by
-  simp only [← W1p.gradientL_apply, map_add, map_smul]
+  simp only [map_add, map_smul]
 
 private theorem ae_coeFn_of_eq_add_smul {α F : Type*} [MeasurableSpace α] {μ : Measure α}
     [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞}
@@ -745,7 +673,7 @@ private theorem abs_det_halfSpaceRefl1 {d : ℕ} (hd : 0 < d) :
   rw [hQ]
   have hsq : Q.toLinearEquiv.toLinearMap.comp Q.toLinearEquiv.toLinearMap = LinearMap.id := by
     ext x i
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearIsometryEquiv.coe_toLinearEquiv, Q, LinearIsometryEquiv.trans_apply,
       LinearMap.id_apply, e.apply_symm_apply]
     have hinv : normalLinearReflection E (normalLinearReflection E (e x)) = e x := by
@@ -857,7 +785,7 @@ private theorem splitEquiv_single_last {d : ℕ} (hd : 0 < d) :
     change (euclideanSplitEquiv hd
       (EuclideanSpace.single (⟨d - 1, Nat.sub_lt hd zero_lt_one⟩ : Fin d) (1 : ℝ))).snd k = 0
     rw [snd_euclideanSplitEquiv hd, tangentialCoord_apply]
-    have hk : (⟨k.1, Nat.lt_of_lt_of_le k.isLt (Nat.sub_le d 1)⟩ : Fin d) ≠
+    have hk : (⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.sub_le d 1)⟩ : Fin d) ≠
         ⟨d - 1, Nat.sub_lt hd zero_lt_one⟩ := by
       intro h0; have := congrArg Fin.val h0; simp at this; omega
     simp [hk]

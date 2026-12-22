@@ -63,6 +63,8 @@ norm-closed unital $*$-subalgebras, and two-sided ideals:
 * B. Blackadar, *Operator Algebras*, Springer, 2006, DOI `10.1007/3-540-28517-2`.
 * N. P. Brown and N. Ozawa, *$C^*$-Algebras and Finite-Dimensional Approximations*,
   American Mathematical Society, 2008, DOI `10.1090/gsm/088`.
+* Indrajit Ghosh, Sumit Kumar, *A Complete Characterization of Cartan Inclusions of Finite
+  Dimensional $C^*$-algebras*, arXiv:2608.11711 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,7 +117,7 @@ theorem instStarOrderedRing {A : Type*} [_root_.CStarAlgebra A]
   .of_nonneg_iff' add_le_add_right fun x ↦ by
     refine ⟨fun (hx : 0 ≤ (x : A)) ↦ ?_, fun ⟨s, hs⟩ ↦
       show 0 ≤ (x : A) from (congrArg Subtype.val hs) ▸ star_mul_self_nonneg (s : A)⟩
-    refine ⟨⟨CFC.sqrt (x : A), cfcₙ_nnreal_mem (𝕜 := ℂ) NNReal.sqrt x.2⟩, Subtype.ext ?_⟩
+    refine ⟨⟨CFC.sqrt (x : A), cfcₙ_nnreal_mem (𝕜 := ℂ) NNReal.sqrt x.property⟩, Subtype.ext ?_⟩
     change (x : A) = star (CFC.sqrt (x : A)) * CFC.sqrt (x : A)
     rw [(CFC.sqrt_nonneg (x : A)).isSelfAdjoint.star_eq, CFC.sqrt_mul_sqrt_self (x : A) hx]
 

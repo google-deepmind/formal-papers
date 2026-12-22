@@ -210,7 +210,7 @@ theorem prod_le_prod_add_sum_of_le_add {ι : Type*} (s : Finset ι)
     by_cases ht : t = ∅
     · subst ht; simp only [Finset.prod_empty, mul_one, Finset.card_empty, pow_zero, one_mul,
         Finset.sum_empty, add_zero]; exact hle a ha
-    · have ht_pos : 1 ≤ t.card := Finset.one_le_card.mpr (Finset.nonempty_iff_ne_empty.mpr ht)
+    · have ht_pos : 1 ≤ t.card := Finset.one_le_card.mpr (Finset.ne_empty_iff_nonempty.mp ht)
       have hih := ih (fun r hr ↦ hX_nn r (hsub r hr)) (fun r hr ↦ hG_nn r (hsub r hr))
         (fun r hr ↦ hY_nn r (hsub r hr)) (fun r hr ↦ hle r (hsub r hr))
         (fun r hr ↦ hXB r (hsub r hr)) (fun r hr ↦ hGB r (hsub r hr))
@@ -252,7 +252,7 @@ theorem integral_expanded_surrogate_le {N M : ℕ} {c₁ c₂ c₃ ε C_B C_M C_
     (hb_sq : (3 * (N : ℝ) ^ (-stage2OffExp ε)) ^ 2 ≤ Ψ)
     {E_min : ℕ}
     (hexp_min : ∀ (slots : List (Fin M × Fin N × Fin N)),
-      slots = (F_exp.attach.toList.flatMap fun r ↦ (off r.1).map fun e ↦ (r.1, e)) →
+      slots = (F_exp.attach.toList.flatMap fun r ↦ (off r.val).map fun e ↦ (r.val, e)) →
       ∀ (pick : Fin slots.length → Bool),
         let D₁ := (Finset.univ.filter fun j : Fin slots.length ↦ pick j = false).card
         let L₂ := ((List.finRange slots.length).filter fun j ↦ pick j = true).map
@@ -447,16 +447,16 @@ theorem integral_expanded_surrogate_le {N M : ℕ} {c₁ c₂ c₃ ε C_B C_M C_
             Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) (fun r hr ↦ hfac_bd r hr g hg)
         _ = (α + 3) ^ D := by rw [Finset.prod_pow_eq_pow_sum]
     refine ⟨hint_S, ?_⟩
-    let PickTy := (r : F_exp) → Finset (Fin (off r.1).length)
+    let PickTy := (r : F_exp) → Finset (Fin (off r.val).length)
     let L_pick (T : PickTy) (r : F_exp) : List (Fin N × Fin N) :=
-      ((List.finRange (off r.1).length).filter fun j ↦ decide (j ∈ T r)).map (off r.1).get
+      ((List.finRange (off r.val).length).filter fun j ↦ decide (j ∈ T r)).map (off r.val).get
     let L_ext (T : PickTy) (r : F_exp) : List (Fin N × Fin N) :=
-      if r.1 ∈ S_cond then (L_pick T r).filter fun e ↦ !(e.1 = i_tup r.1 ∨ e.2 = i_tup r.1)
+      if r.val ∈ S_cond then (L_pick T r).filter fun e ↦ !(e.1 = i_tup r.val ∨ e.2 = i_tup r.val)
       else L_pick T r
     let L_inc (T : PickTy) (r : F_exp) : List (Fin N × Fin N) :=
-      if r.1 ∈ S_cond then (L_pick T r).filter fun e ↦ e.1 = i_tup r.1 ∨ e.2 = i_tup r.1
+      if r.val ∈ S_cond then (L_pick T r).filter fun e ↦ e.1 = i_tup r.val ∨ e.2 = i_tup r.val
       else []
-    let D1_fn (T : PickTy) : ℕ := ∑ r : F_exp, ((off r.1).length - (T r).card)
+    let D1_fn (T : PickTy) : ℕ := ∑ r : F_exp, ((off r.val).length - (T r).card)
     let term (T : PickTy) (g : Fin N × Fin N → ℝ) : ℝ :=
       α ^ D1_fn T *
       ((F_exp.attach.toList.flatMap (L_ext T)).map fun e ↦ ‖hermOfCoord g e.1 e.2‖).prod *
@@ -465,37 +465,38 @@ theorem integral_expanded_surrogate_le {N M : ℕ} {c₁ c₂ c₃ ε C_B C_M C_
         (∏ r ∈ F_exp, (if r ∈ S_cond then rowCondExpReal E (i_tup r) (P_r r) g else P_r r g)) =
           ∑ T : PickTy, term T g := by
       have hfac_eq (r : F_exp) :
-          (if r.1 ∈ S_cond then rowCondExpReal E (i_tup r.1) (P_r r.1) g else P_r r.1 g) =
-            ∑ Tr : Finset (Fin (off r.1).length),
-              α ^ ((off r.1).length - Tr.card) *
-              (((if r.1 ∈ S_cond then
-                  (((List.finRange (off r.1).length).filter fun j ↦ decide (j ∈ Tr)).map
-                    (off r.1).get).filter fun e ↦ !(e.1 = i_tup r.1 ∨ e.2 = i_tup r.1)
-                else ((List.finRange (off r.1).length).filter fun j ↦ decide (j ∈ Tr)).map
-                    (off r.1).get).map fun e ↦ ‖hermOfCoord g e.1 e.2‖).prod *
-              ∫ g', ((if r.1 ∈ S_cond then
-                  (((List.finRange (off r.1).length).filter fun j ↦ decide (j ∈ Tr)).map
-                    (off r.1).get).filter fun e ↦ e.1 = i_tup r.1 ∨ e.2 = i_tup r.1
+          (if r.val ∈ S_cond then rowCondExpReal E (i_tup r.val) (P_r r.val) g else P_r r.val g) =
+            ∑ Tr : Finset (Fin (off r.val).length),
+              α ^ ((off r.val).length - Tr.card) *
+              (((if r.val ∈ S_cond then
+                  (((List.finRange (off r.val).length).filter fun j ↦ decide (j ∈ Tr)).map
+                    (off r.val).get).filter fun e ↦ !(e.1 = i_tup r.val ∨ e.2 = i_tup r.val)
+                else ((List.finRange (off r.val).length).filter fun j ↦ decide (j ∈ Tr)).map
+                    (off r.val).get).map fun e ↦ ‖hermOfCoord g e.1 e.2‖).prod *
+              ∫ g', ((if r.val ∈ S_cond then
+                  (((List.finRange (off r.val).length).filter fun j ↦ decide (j ∈ Tr)).map
+                    (off r.val).get).filter fun e ↦ e.1 = i_tup r.val ∨ e.2 = i_tup r.val
                 else []).map fun e ↦ ‖hermOfCoord g' e.1 e.2‖).prod ∂(Measure.pi E.ν)) := by
-        by_cases hrc : r.1 ∈ S_cond
-        · simp only [ite_eq_left hrc, hterm_eq r.1 r.2 g hg]
+        by_cases hrc : r.val ∈ S_cond
+        · simp only [ite_eq_left hrc, hterm_eq r.val r.property g hg]
           refine Finset.sum_congr rfl fun Tr _ ↦ ?_
           congr 1
           have hrew : (fun g' ↦
-              (((List.finRange (off r.1).length).filter fun j ↦ decide (j ∈ Tr)).map
-                fun j ↦ ‖hermOfCoord g' ((off r.1).get j).1 ((off r.1).get j).2‖).prod) =
-              fun g' ↦ ((((List.finRange (off r.1).length).filter fun j ↦ decide (j ∈ Tr)).map
-                (off r.1).get).map fun e ↦ ‖hermOfCoord g' e.1 e.2‖).prod :=
+              (((List.finRange (off r.val).length).filter fun j ↦ decide (j ∈ Tr)).map
+                fun j ↦ ‖hermOfCoord g' ((off r.val).get j).1 ((off r.val).get j).2‖).prod) =
+              fun g' ↦ ((((List.finRange (off r.val).length).filter fun j ↦ decide (j ∈ Tr)).map
+                (off r.val).get).map fun e ↦ ‖hermOfCoord g' e.1 e.2‖).prod :=
             funext fun g' ↦ by rw [List.map_map]; rfl
           rw [hrew, rowCondExpReal_prod_hermNorm_eq]
-        · simp only [ite_eq_right hrc, P_r, hlist_expand (off r.1) g, List.map_nil, List.prod_nil,
+        · simp only [ite_eq_right hrc, P_r, hlist_expand (off r.val) g, List.map_nil, List.prod_nil,
             integral_const, probReal_univ, smul_eq_mul, mul_one]
           refine Finset.sum_congr rfl fun Tr _ ↦ ?_
           rw [List.map_map]; rfl
       have hatt : (∏ r ∈ F_exp,
           (if r ∈ S_cond then rowCondExpReal E (i_tup r) (P_r r) g else P_r r g)) =
           ∏ r : F_exp,
-            (if r.1 ∈ S_cond then rowCondExpReal E (i_tup r.1) (P_r r.1) g else P_r r.1 g) :=
+            (if r.val ∈ S_cond then rowCondExpReal E (i_tup r.val)
+                (P_r r.val) g else P_r r.val g) :=
         (Finset.prod_attach F_exp _).symm
       rw [hatt]
       simp_rw [hfac_eq]
@@ -533,7 +534,7 @@ theorem integral_expanded_surrogate_le {N M : ℕ} {c₁ c₂ c₃ ε C_B C_M C_
           · exact (List.mem_filter.mp hre).1
           · exact hre
         rcases List.mem_map.mp hlp with ⟨j, _, rfl⟩
-        exact hoff_ne r.1 r.2 _ (List.get_mem _ _)
+        exact hoff_ne r.val r.property _ (List.get_mem _ _)
       refine Integrable.of_bound
         ((continuous_const.mul hc).mul continuous_const).aestronglyMeasurable
         (|α ^ D1_fn T| * 3 ^ (F_exp.attach.toList.flatMap (L_ext T)).length *
@@ -583,14 +584,16 @@ theorem integral_expanded_surrogate_le {N M : ℕ} {c₁ c₂ c₃ ε C_B C_M C_
           dsimp only [L_ext] at hre; split_ifs at hre
           · exact (List.mem_filter.mp hre).1
           · exact hre
-        rcases List.mem_map.mp hlp with ⟨j, _, rfl⟩; exact hoff_ne r.1 r.2 _ (List.get_mem _ _)
+        rcases List.mem_map.mp hlp with ⟨j, _, rfl⟩; exact hoff_ne r.val r.property _
+            (List.get_mem _ _)
       have hne_inc (r : F_exp) : ∀ e ∈ L_inc T r, e.1 ≠ e.2 := by
         intro e he
         have hlp : e ∈ L_pick T r := by
           dsimp only [L_inc] at he; split_ifs at he
           · exact (List.mem_filter.mp he).1
           · exact absurd he List.not_mem_nil
-        rcases List.mem_map.mp hlp with ⟨j, _, rfl⟩; exact hoff_ne r.1 r.2 _ (List.get_mem _ _)
+        rcases List.mem_map.mp hlp with ⟨j, _, rfl⟩; exact hoff_ne r.val r.property _
+            (List.get_mem _ _)
       have h_out := integral_prod_hermNorm_sqrt_le E hΨ_pos hN_Ψ hb_sq L_out hne_out
       have h_inc (r : F_exp) :=
         integral_prod_hermNorm_sqrt_le E hΨ_pos hN_Ψ hb_sq (L_inc T r) (hne_inc r)
@@ -606,7 +609,7 @@ theorem integral_expanded_surrogate_le {N M : ℕ} {c₁ c₂ c₃ ε C_B C_M C_
       have hperm_one (r : F_exp) : (L_ext T r ++ L_inc T r).Perm (L_pick T r) := by
         dsimp only [L_ext, L_inc]; split_ifs
         · exact perm_filter_not_append_filter
-            (fun e : Fin N × Fin N ↦ decide (e.1 = i_tup r.1 ∨ e.2 = i_tup r.1)) (L_pick T r)
+            (fun e : Fin N × Fin N ↦ decide (e.1 = i_tup r.val ∨ e.2 = i_tup r.val)) (L_pick T r)
         · simp
       have hperm_all : (L_out ++ F_exp.attach.toList.flatMap (L_inc T)).Perm L_all := by
         dsimp only [L_out, L_all]
@@ -641,18 +644,18 @@ theorem integral_expanded_surrogate_le {N M : ℕ} {c₁ c₂ c₃ ε C_B C_M C_
             exact (edgeExp_append_le _ _).trans (Nat.add_le_add_left ihl _)
         exact (hfl_edge F_exp.attach.toList).trans_eq (list_sum_map_toList F_exp.attach _)
       let slots : List (Fin M × Fin N × Fin N) :=
-        F_exp.attach.toList.flatMap fun r ↦ (off r.1).map fun e ↦ (r.1, e)
+        F_exp.attach.toList.flatMap fun r ↦ (off r.val).map fun e ↦ (r.val, e)
       have hEmin_T : E_min ≤ 2 * D1_fn T + edgeExp L_all := by
         let tagged : List (Bool × (Fin M × Fin N × Fin N)) :=
           F_exp.attach.toList.flatMap fun r ↦
-            (List.finRange (off r.1).length).map fun j ↦
-              (decide (j ∈ T r), (r.1, (off r.1).get j))
+            (List.finRange (off r.val).length).map fun j ↦
+              (decide (j ∈ T r), (r.val, (off r.val).get j))
         have htag_snd : tagged.map Prod.snd = slots := by
           dsimp only [tagged, slots]
           rw [List.map_flatMap]
           refine congrArg List.flatten (List.map_congr_left fun r _ ↦ ?_)
           rw [List.map_map]
-          conv_rhs => rw [← List.map_get_finRange (off r.1), List.map_map]
+          conv_rhs => rw [← List.map_get_finRange (off r.val), List.map_map]
           rfl
         have hlen_tag : tagged.length = slots.length := by rw [← htag_snd, List.length_map]
         let pick : Fin slots.length → Bool := fun j ↦ (tagged.get (j.cast hlen_tag.symm)).1
@@ -683,14 +686,14 @@ theorem integral_expanded_surrogate_le {N M : ℕ} {c₁ c₂ c₃ ε C_B C_M C_
           refine Finset.sum_congr rfl fun r _ ↦ ?_
           dsimp only [Function.comp_apply]
           rw [List.countP_map, List.countP_eq_length_filter]
-          have hnd : ((List.finRange (off r.1).length).filter
+          have hnd : ((List.finRange (off r.val).length).filter
               ((fun p : Bool × _ ↦ decide (p.1 = false)) ∘ fun j ↦
-                (decide (j ∈ T r), (r.1, (off r.1).get j)))).Nodup :=
+                (decide (j ∈ T r), (r.val, (off r.val).get j)))).Nodup :=
             (List.nodup_finRange _).filter _
           rw [← List.toFinset_card_of_nodup hnd]
-          have hset : ((List.finRange (off r.1).length).filter
+          have hset : ((List.finRange (off r.val).length).filter
               ((fun p : Bool × _ ↦ decide (p.1 = false)) ∘ fun j ↦
-                (decide (j ∈ T r), (r.1, (off r.1).get j)))).toFinset = (T r)ᶜ := by
+                (decide (j ∈ T r), (r.val, (off r.val).get j)))).toFinset = (T r)ᶜ := by
             ext j; simp
           rw [hset, Finset.card_compl, Fintype.card_fin]
         have hlist_eq : ((List.finRange slots.length).filter fun j ↦ pick j = true).map
@@ -712,7 +715,8 @@ theorem integral_expanded_surrogate_le {N M : ℕ} {c₁ c₂ c₃ ε C_B C_M C_
                     Fin.cast hlen_tag.symm) :=
               List.filter_congr fun j _ ↦ rfl
             rw [hf]; refine List.map_congr_left fun j _ ↦ ?_
-            have hval : slots[j.1] = (tagged.map Prod.snd)[j.1]'(by rw [htag_snd]; exact j.2) := by
+            have hval : slots[j.val] =
+                (tagged.map Prod.snd)[j.val]'(by rw [htag_snd]; exact j.isLt) := by
               congr 1; exact htag_snd.symm
             simp only [List.getElem_map] at hval
             simp only [Function.comp_apply, List.get_eq_getElem, Fin.val_cast]
@@ -721,10 +725,10 @@ theorem integral_expanded_surrogate_le {N M : ℕ} {c₁ c₂ c₃ ε C_B C_M C_
           rw [List.filter_flatMap, List.map_flatMap]
           refine congrArg List.flatten (List.map_congr_left fun r _ ↦ ?_)
           rw [List.filter_map, List.map_map]
-          have hfc : (List.finRange (off r.1).length).filter
+          have hfc : (List.finRange (off r.val).length).filter
               ((fun p : Bool × _ ↦ decide (p.1 = true)) ∘
-                fun j ↦ (decide (j ∈ T r), (r.1, (off r.1).get j))) =
-              (List.finRange (off r.1).length).filter fun j ↦ decide (j ∈ T r) :=
+                fun j ↦ (decide (j ∈ T r), (r.val, (off r.val).get j))) =
+              (List.finRange (off r.val).length).filter fun j ↦ decide (j ∈ T r) :=
             List.filter_congr fun j _ ↦ by simp
           rw [hfc]; rfl
         have hmin := hexp_min slots rfl pick
@@ -735,7 +739,7 @@ theorem integral_expanded_surrogate_le {N M : ℕ} {c₁ c₂ c₃ ε C_B C_M C_
           rw [List.length_flatMap, list_sum_map_toList F_exp.attach]
           refine Finset.sum_congr rfl fun r _ ↦ ?_
           rw [List.length_map]
-          have hnd : ((List.finRange (off r.1).length).filter fun j ↦ decide (j ∈ T r)).Nodup :=
+          have hnd : ((List.finRange (off r.val).length).filter fun j ↦ decide (j ∈ T r)).Nodup :=
             (List.nodup_finRange _).filter _
           rw [← List.toFinset_card_of_nodup hnd]; congr 1; ext j; simp
         dsimp only [D1_fn, D]

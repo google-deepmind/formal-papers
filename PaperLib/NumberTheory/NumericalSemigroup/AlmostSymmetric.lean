@@ -38,6 +38,11 @@ and concrete positive and negative benchmark witnesses.
   `AddSubmonoid.not_isAlmostSymmetricNumerical_closure_three_seven_eight`,
   `AddSubmonoid.not_isAlmostSymmetricNumerical_closure_two_four`: concrete positive and negative
   witnesses.
+
+## References
+
+* Marco D'Anna, Alessio Moscariello, *Bounds for invariants of numerical semigroups and Wilf's
+  Conjecture*, arXiv:2208.14090 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -211,7 +216,7 @@ private lemma disjoint_natPseudoFrobenius_reflection {S : AddSubmonoid ℕ}
   dsimp only at hag
   obtain ⟨t, htS, hteq⟩ := hg.2 a ha_sp.1 ha_ne0
   have htc : t = S.numericalConductor - 1 := by omega
-  exact numericalConductor_sub_one_notMem hS hne (htc ▸ htS)
+  exact numericalConductor_sub_one_notMem hcpos.ne' (htc ▸ htS)
 
 private lemma nari_gap_partition_summary {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
     (hne : S ≠ ⊤) :
@@ -467,11 +472,11 @@ private lemma mem_closure_three_five_seven_iff {n : ℕ} :
       have h7 : (7 : ℕ) ∈ closure ({3, 5, 7} : Set ℕ) := subset_closure (by simp)
       have hmod : n % 3 = 0 ∨ n % 3 = 1 ∨ n % 3 = 2 := by omega
       rcases hmod with h0 | h1 | h2
-      · rw [show n = (n / 3) • 3 by simp [smul_eq_mul]; omega]
+      · rw [show n = (n / 3) • 3 by simp; omega]
         exact nsmul_mem h3 _
-      · rw [show n = ((n - 7) / 3) • 3 + 7 by simp [smul_eq_mul]; omega]
+      · rw [show n = ((n - 7) / 3) • 3 + 7 by simp; omega]
         exact add_mem (nsmul_mem h3 _) h7
-      · rw [show n = ((n - 5) / 3) • 3 + 5 by simp [smul_eq_mul]; omega]
+      · rw [show n = ((n - 5) / 3) • 3 + 5 by simp; omega]
         exact add_mem (nsmul_mem h3 _) h5
 
 private lemma mem_closure_three_seven_eight_iff {n : ℕ} :
@@ -489,11 +494,11 @@ private lemma mem_closure_three_seven_eight_iff {n : ℕ} :
       have h8 : (8 : ℕ) ∈ closure ({3, 7, 8} : Set ℕ) := subset_closure (by simp)
       have hmod : n % 3 = 0 ∨ n % 3 = 1 ∨ n % 3 = 2 := by omega
       rcases hmod with h0 | h1 | h2
-      · rw [show n = (n / 3) • 3 by simp [smul_eq_mul]; omega]
+      · rw [show n = (n / 3) • 3 by simp; omega]
         exact nsmul_mem h3 _
-      · rw [show n = ((n - 7) / 3) • 3 + 7 by simp [smul_eq_mul]; omega]
+      · rw [show n = ((n - 7) / 3) • 3 + 7 by simp; omega]
         exact add_mem (nsmul_mem h3 _) h7
-      · rw [show n = ((n - 8) / 3) • 3 + 8 by simp [smul_eq_mul]; omega]
+      · rw [show n = ((n - 8) / 3) • 3 + 8 by simp; omega]
         exact add_mem (nsmul_mem h3 _) h8
 
 /-- Positive witness: `⟨3, 4, 5⟩ = deltaSemigroup 2` is almost symmetric (yet non-symmetric). -/

@@ -7,7 +7,7 @@ public import PaperLib.Combinatorics.SpectralGraph.SpectralSDP
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.EdgeLabeling
 
 import Mathlib.Analysis.Matrix.Order
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Spectral Characterization and Submultiplicativity of the Lovász $\vartheta$-Number
@@ -52,6 +52,11 @@ Lovász $\vartheta$-number on `SimpleGraph`:
 * `SimpleGraph.lovaszTheta_compl_top_eq_card`,
   `SimpleGraph.one_mem_lovaszGramSet_maxEigenvalue_fin_three`,
   `SimpleGraph.allOnes_mem_lovaszGramSet_top_and_not_bot_fin_three`.
+
+## References
+
+* Sammy Luo, Zixuan Xu, *Generalized short monochromatic odd cycles*, arXiv:2609.17773 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

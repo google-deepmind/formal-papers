@@ -8,7 +8,6 @@ public import PaperLib.Analysis.PlanarHamiltonian.TurningBranch
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
-import PaperLib.Analysis.PlanarHamiltonian.Quadrature
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -45,6 +44,12 @@ positive-orbit regimes simultaneously (`0 < μ * (1 - q)`, `0 < q`, `ε * |μ| =
   `ODE.existsUnique_positiveOrbitTimeMap_mode_of_neg_one_one_lt_iff`,
   `ODE.existsUnique_positiveOrbitTimeMap_mode_one_of_neg_one_one_lt_iff`,
   `ODE.exists_positiveOrbitTimeMap_mode_witnesses`.
+
+## References
+
+* Giovana Alves, Fábio Natali, *Monotonicity of the period map for the equation
+  $-\varphi''+\varphi-\varphi^{k}=0$*, arXiv:2212.07561 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -247,6 +252,102 @@ private lemma lowerBranch_comp_deriv {μ ε q s : ℝ} (hμq : 0 < μ * (1 - q))
       have hn := deriv_lowerTurningBranch_neg hμq hq0 hε hr.1 hr.2; linarith)
     (fun r hr ↦ (lowerTurningBranch_spec hμq hq0 hε hr.1 hr.2).2)
   simpa only [neg_one_mul] using h
+
+private lemma intervalIntegrable_inv_sqrt_two_turning {U Q : ℝ → ℝ} {y z E : ℝ}
+    (hyz : y < z) (hU_deriv : ∀ x, HasDerivAt U (-2 * Q x) x)
+    (hlt : ∀ u ∈ Ioo y z, U u < E) (hEy : U y = E) (hEz : U z = E)
+    (hQy : 0 < Q y) (hQz : Q z < 0) :
+    IntervalIntegrable (fun u ↦ (Real.sqrt (E - U u))⁻¹) volume y z := by
+  have hU_cont : Continuous U := continuous_iff_continuousAt.mpr fun x ↦
+    (hU_deriv x).differentiableAt.continuousAt
+  have hmeas : AEStronglyMeasurable (fun u ↦ (Real.sqrt (E - U u))⁻¹) volume :=
+    ((continuous_const.sub hU_cont).measurable.sqrt.inv).aestronglyMeasurable
+  have hsub_y : HasDerivAt (fun u ↦ E - U u) (2 * Q y) y := by
+    have h := (hU_deriv y).const_sub E
+    rwa [neg_mul, neg_neg] at h
+  have hsub_z : HasDerivAt (fun u ↦ E - U u) (2 * Q z) z := by
+    have h := (hU_deriv z).const_sub E
+    rwa [neg_mul, neg_neg] at h
+  have hev_y : ∀ᶠ u in 𝓝 y, u ∈ ({y}ᶜ : Set ℝ) → Q y < (u - y)⁻¹ * (E - U u) := by
+    rw [← eventually_nhdsWithin_iff]
+    have ht := (hasDerivAt_iff_tendsto_slope.mp hsub_y).eventually
+      (Ioi_mem_nhds (by linarith : Q y < 2 * Q y))
+    filter_upwards [ht] with u hu
+    simpa [slope_def_field, hEy, div_eq_inv_mul] using hu
+  have hev_z : ∀ᶠ u in 𝓝 z, u ∈ ({z}ᶜ : Set ℝ) → (u - z)⁻¹ * (E - U u) < Q z := by
+    rw [← eventually_nhdsWithin_iff]
+    have ht := (hasDerivAt_iff_tendsto_slope.mp hsub_z).eventually
+      (Iio_mem_nhds (by linarith : 2 * Q z < Q z))
+    filter_upwards [ht] with u hu
+    simpa [slope_def_field, hEz, div_eq_inv_mul] using hu
+  obtain ⟨δ₁, hδ₁, hδ₁_spec⟩ := Metric.eventually_nhds_iff.mp hev_y
+  obtain ⟨δ₂, hδ₂, hδ₂_spec⟩ := Metric.eventually_nhds_iff.mp hev_z
+  set a := y + min (δ₁ / 2) ((z - y) / 3)
+  set b := z - min (δ₂ / 2) ((z - y) / 3)
+  have hya : y < a := by
+    have : 0 < min (δ₁ / 2) ((z - y) / 3) := lt_min (by linarith) (by linarith)
+    linarith
+  have hbz : b < z := by
+    have : 0 < min (δ₂ / 2) ((z - y) / 3) := lt_min (by linarith) (by linarith)
+    linarith
+  have hab : a < b := by
+    have h1 : min (δ₁ / 2) ((z - y) / 3) ≤ (z - y) / 3 := min_le_right _ _
+    have h2 : min (δ₂ / 2) ((z - y) / 3) ≤ (z - y) / 3 := min_le_right _ _
+    linarith
+  have h_left : IntervalIntegrable (fun u ↦ (Real.sqrt (E - U u))⁻¹) volume y a := by
+    have hdom : IntervalIntegrable
+        (fun u ↦ (Real.sqrt (Q y))⁻¹ * (u - y) ^ (-(1 / 2 : ℝ))) volume y a := by
+      have hr : IntervalIntegrable (fun t : ℝ ↦ t ^ (-(1 / 2 : ℝ))) volume (y - y) (a - y) :=
+        intervalIntegral.intervalIntegrable_rpow' (by norm_num)
+      simpa using (hr.comp_sub_right y).const_mul (Real.sqrt (Q y))⁻¹
+    rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hya.le] at hdom ⊢
+    refine hdom.mono' hmeas.restrict ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
+    have hdist : dist u y < δ₁ := by
+      rw [Real.dist_eq, abs_of_pos (sub_pos.mpr hu.1)]
+      have h1 : min (δ₁ / 2) ((z - y) / 3) ≤ δ₁ / 2 := min_le_left _ _
+      linarith [hu.2]
+    have hsl := hδ₁_spec hdist hu.1.ne'
+    have hge : Q y * (u - y) ≤ E - U u := by
+      have hpos : 0 < u - y := sub_pos.mpr hu.1
+      have hmul := mul_lt_mul_of_pos_left hsl hpos
+      rw [← mul_assoc, mul_inv_cancel₀ hpos.ne', one_mul] at hmul
+      linarith
+    have hsq : Real.sqrt (Q y * (u - y)) = Real.sqrt (Q y) * (u - y) ^ (1 / 2 : ℝ) := by
+      rw [Real.sqrt_mul hQy.le, Real.sqrt_eq_rpow (u - y)]
+    rw [Real.norm_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _)),
+      Real.rpow_neg (sub_pos.mpr hu.1).le, ← mul_inv, ← hsq]
+    exact inv_anti₀ (Real.sqrt_pos.mpr (mul_pos hQy (sub_pos.mpr hu.1))) (Real.sqrt_le_sqrt hge)
+  have h_mid : IntervalIntegrable (fun u ↦ (Real.sqrt (E - U u))⁻¹) volume a b := by
+    refine ContinuousOn.intervalIntegrable_of_Icc hab.le ?_
+    refine ContinuousOn.inv₀ ((continuousOn_const.sub hU_cont.continuousOn).sqrt) fun u hu ↦ ?_
+    exact (Real.sqrt_pos.mpr (sub_pos.mpr (hlt u ⟨hya.trans_le hu.1, hu.2.trans_lt hbz⟩))).ne'
+  have h_right : IntervalIntegrable (fun u ↦ (Real.sqrt (E - U u))⁻¹) volume b z := by
+    have hdom : IntervalIntegrable
+        (fun u ↦ (Real.sqrt (-Q z))⁻¹ * (z - u) ^ (-(1 / 2 : ℝ))) volume b z := by
+      have hr : IntervalIntegrable (fun t : ℝ ↦ t ^ (-(1 / 2 : ℝ))) volume (z - z) (z - b) :=
+        intervalIntegral.intervalIntegrable_rpow' (by norm_num)
+      simpa using (hr.symm.comp_sub_left z).const_mul (Real.sqrt (-Q z))⁻¹
+    rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hbz.le] at hdom ⊢
+    refine hdom.mono' hmeas.restrict ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
+    have hdist : dist u z < δ₂ := by
+      rw [Real.dist_eq, abs_of_neg (sub_neg.mpr hu.2)]
+      have h2 : min (δ₂ / 2) ((z - y) / 3) ≤ δ₂ / 2 := min_le_left _ _
+      linarith [hu.1]
+    have hsl := hδ₂_spec hdist hu.2.ne
+    have hge : (-Q z) * (z - u) ≤ E - U u := by
+      have hneg : u - z < 0 := sub_neg.mpr hu.2
+      have hmul := mul_lt_mul_of_neg_left hsl hneg
+      rw [← mul_assoc, mul_inv_cancel₀ hneg.ne, one_mul] at hmul
+      linarith
+    have hsq : Real.sqrt ((-Q z) * (z - u)) = Real.sqrt (-Q z) * (z - u) ^ (1 / 2 : ℝ) := by
+      rw [Real.sqrt_mul (neg_pos.mpr hQz).le, Real.sqrt_eq_rpow (z - u)]
+    rw [Real.norm_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _)),
+      Real.rpow_neg (sub_pos.mpr hu.2).le, ← mul_inv, ← hsq]
+    exact inv_anti₀ (Real.sqrt_pos.mpr (mul_pos (neg_pos.mpr hQz) (sub_pos.mpr hu.2)))
+      (Real.sqrt_le_sqrt hge)
+  exact (h_left.trans h_mid).trans h_right
 
 private lemma timeMap_halves_integrable {μ ε q s : ℝ} (hμq : 0 < μ * (1 - q)) (hq0 : 0 < q)
     (hε : ε * |μ| = μ) (hs0 : 0 < s) (hsγ : s < planarThresholdGamma μ ε q) :

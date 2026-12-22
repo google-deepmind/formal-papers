@@ -40,6 +40,11 @@ witnesses on characteristic-zero fields, $\mathbb{F}_p$, and $\mathbb{F}_p(X)$.
   `Field.hasImperfectionDegreeAtMost_ratFunc_zmod_one`,
   `Field.not_hasImperfectionDegreeAtMost_ratFunc_zmod_zero`: characteristic-zero, $\mathbb{F}_p$,
   and $\mathbb{F}_p(X)$ witnesses.
+
+## References
+
+* A. I. Plakosh, O. O. Pypka, *Dedekind Poisson Algebras over Arbitrary Fields*,
+  arXiv:2609.13767 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -248,7 +253,7 @@ theorem exponent_frobeniusSubfield_eq_zero_iff_perfectField (K : Type*) [Field K
       have hx := IsPurelyInseparable.exponent_def' (frobeniusSubfield K p) p x
       rw [h0, pow_zero, pow_one] at hx
       rcases hx with ⟨y, hy⟩
-      exact hy ▸ y.2
+      exact hy ▸ y.property
     have : PerfectRing K p := PerfectRing.ofSurjective K p (frobeniusSubfield_eq_top_iff.mp htop)
     exact PerfectRing.toPerfectField K p
   · have : PerfectRing K p := PerfectField.toPerfectRing p

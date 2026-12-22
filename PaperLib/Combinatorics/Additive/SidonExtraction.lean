@@ -31,6 +31,11 @@ subset `A : Finset ℕ` contains an additive Sidon subset of cardinality at leas
   `Finset.not_isAddSidon_Icc_one_four`,
   `Finset.not_exists_subset_Icc_one_four_isAddSidon_card_four`:
   concrete non-vacuity and sharpness witnesses in `ℕ`.
+
+## References
+
+* Nataly Brukhim, Ariel Bruner, Orit E. Raz, *A note on the distinct distances problem over
+  finite fields*, arXiv:2510.10869 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -340,7 +345,7 @@ private lemma kss_linear_sum {p L : ℕ} [NeZero p] (A E : Finset ℕ)
         rw [← card_filter]
         exact hinner s hs t ht a ha
     _ = #E * ((p - 1) * (#A * L)) := by
-        simp [sum_const, smul_eq_mul, hT_card]
+        simp [sum_const, hT_card]
     _ = #A * #E * (p - 1) * L := by ring
 
 private lemma kss_pair_sum {p L : ℕ} [Fact p.Prime] [NeZero p] (A E : Finset ℕ)
@@ -424,7 +429,7 @@ private lemma kss_pair_sum {p L : ℕ} [Fact p.Prime] [NeZero p] (A E : Finset �
     _ ≤ ∑ s ∈ E, ∑ _ab ∈ A.offDiag, L ^ 2 :=
         sum_le_sum fun s hs ↦ sum_le_sum fun ab hab ↦ hinner ab hab s hs
     _ = #E * (#A * (#A - 1) * L ^ 2) := by
-        simp [sum_const, smul_eq_mul, offDiag_card, mul_tsub, mul_one]
+        simp [sum_const, offDiag_card, mul_tsub, mul_one]
     _ = #A * (#A - 1) * #E * L ^ 2 := by ring
 
 private lemma kss_exists_good_affine {n r p L : ℕ} [Fact p.Prime] [NeZero p]

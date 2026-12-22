@@ -6,7 +6,8 @@ module
 
 public import PaperLib.Optimization.TrustRegion.ClusterSet
 public import PaperLib.Optimization.VariationalAnalysis.LimitingSubdiff
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -50,6 +51,11 @@ Bolte, and Svaiter 2013, *Math. Program.* 137, 91–129; Xu and Yin 2013, *SIAM 
   `Optimization.exactQuadLineSearch_decrease`.
 - `Optimization.exists_klDescentSeq_harmonic_witness`,
   `Optimization.sin_log_clusterSet_kl_sharpness_witness`.
+
+## References
+
+* April Sagan, John E. Mitchell, *Low-Rank Factorization for Rank Minimization with Nonconvex
+  Regularizers*, arXiv:2006.07702 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

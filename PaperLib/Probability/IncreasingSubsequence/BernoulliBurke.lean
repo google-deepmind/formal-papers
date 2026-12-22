@@ -687,19 +687,19 @@ theorem statGridAux_step_bounds (A0 B0 : ℕ → Bool) (W : ℕ → ℕ → Bool
 
 /-- Top horizontal increment indicator bit along height `n` at column `i : Fin m`. -/
 def topHorEdge (A0 B0 : ℕ → Bool) (W : ℕ → ℕ → Bool) (m n : ℕ) (i : Fin m) : Bool :=
-  decide (statGridAux A0 B0 W (i.1 + 1) n ≠ statGridAux A0 B0 W i.1 n)
+  decide (statGridAux A0 B0 W (i.val + 1) n ≠ statGridAux A0 B0 W i.val n)
 
 /-- Definitional equality for `topHorEdge`. -/
 theorem topHorEdge_def (A0 B0 : ℕ → Bool) (W : ℕ → ℕ → Bool) (m n : ℕ) (i : Fin m) :
     topHorEdge A0 B0 W m n i =
-      decide (statGridAux A0 B0 W (i.1 + 1) n ≠ statGridAux A0 B0 W i.1 n) := by
+      decide (statGridAux A0 B0 W (i.val + 1) n ≠ statGridAux A0 B0 W i.val n) := by
   rw [topHorEdge.eq_1]
 
 /-- Pointwise evaluation of `topHorEdge`. -/
 @[simp]
 theorem topHorEdge_apply (A0 B0 : ℕ → Bool) (W : ℕ → ℕ → Bool) (m n : ℕ) (i : Fin m) :
     topHorEdge A0 B0 W m n i =
-      decide (statGridAux A0 B0 W (i.1 + 1) n ≠ statGridAux A0 B0 W i.1 n) := by
+      decide (statGridAux A0 B0 W (i.val + 1) n ≠ statGridAux A0 B0 W i.val n) := by
   rw [topHorEdge.eq_1]
 
 private lemma statGridAux_zero_eq_sum (A0 B0 : ℕ → Bool) (W : ℕ → ℕ → Bool) :
@@ -714,11 +714,11 @@ private lemma statGridAux_eq_zero_sum (A0 B0 : ℕ → Bool) (W : ℕ → ℕ �
 
 private lemma statGridAux_hor_succ_eq (A0 B0 : ℕ → Bool) (W : ℕ → ℕ → Bool) (m n : ℕ)
     (i : Fin m) :
-    statGridAux A0 B0 W (i.1 + 1) n =
-      statGridAux A0 B0 W i.1 n + (topHorEdge A0 B0 W m n i).toNat := by
-  have hbd := (statGridAux_step_bounds A0 B0 W i.1 n).1
+    statGridAux A0 B0 W (i.val + 1) n =
+      statGridAux A0 B0 W i.val n + (topHorEdge A0 B0 W m n i).toNat := by
+  have hbd := (statGridAux_step_bounds A0 B0 W i.val n).1
   rw [topHorEdge_apply]
-  by_cases h : statGridAux A0 B0 W (i.1 + 1) n = statGridAux A0 B0 W i.1 n <;> simp [h]; omega
+  by_cases h : statGridAux A0 B0 W (i.val + 1) n = statGridAux A0 B0 W i.val n <;> simp [h]; omega
 
 /-- Decomposition of `statGridAux A0 B0 W m n` into the left boundary sum plus the top
 horizontal edge sum. -/
@@ -744,10 +744,11 @@ private lemma cell_recurrence_eq_burke (a b w : Bool) (g00 g10 g01 g11 : ℕ)
 
 private lemma burkeBoolRow_eq_of_gridRec :
     ∀ (m : ℕ) (g : ℕ → ℕ → ℕ) (a : Fin m → Bool) (b : Bool) (w : Fin m → Bool),
-      (∀ i : Fin m, g (i.1 + 1) 0 = g i.1 0 + (a i).toNat) →
+      (∀ i : Fin m, g (i.val + 1) 0 = g i.val 0 + (a i).toNat) →
       g 0 1 = g 0 0 + b.toNat →
-      (∀ i : Fin m, g (i.1 + 1) 1 = max (g i.1 1) (max (g (i.1 + 1) 0) (g i.1 0 + (w i).toNat))) →
-      (∀ i : Fin m, g (i.1 + 1) 1 = g i.1 1 + ((burkeBoolRow m (a, b, w)).1 i).toNat) ∧
+      (∀ i : Fin m, g (i.val + 1) 1 =
+        max (g i.val 1) (max (g (i.val + 1) 0) (g i.val 0 + (w i).toNat))) →
+      (∀ i : Fin m, g (i.val + 1) 1 = g i.val 1 + ((burkeBoolRow m (a, b, w)).1 i).toNat) ∧
         g m 1 = g m 0 + (burkeBoolRow m (a, b, w)).2.toNat
   | 0, _, _, _, _, _, hb, _ => ⟨fun i ↦ Fin.elim0 i, by simpa [burkeBoolRow_zero] using hb⟩
   | m + 1, g, a, b, w, ha, hb, hrec => by
@@ -760,13 +761,13 @@ private lemma burkeBoolRow_eq_of_gridRec :
 
 private lemma statGridAux_topHorEdge_succ (A0 B0 : ℕ → Bool) (W : ℕ → ℕ → Bool) (m n : ℕ) :
     topHorEdge A0 B0 W m (n + 1) =
-      (burkeBoolRow m (topHorEdge A0 B0 W m n, B0 n, fun i : Fin m ↦ W i.1 n)).1 := by
+      (burkeBoolRow m (topHorEdge A0 B0 W m n, B0 n, fun i : Fin m ↦ W i.val n)).1 := by
   have hgrid := burkeBoolRow_eq_of_gridRec m (fun i k ↦ statGridAux A0 B0 W i (n + k))
-    (topHorEdge A0 B0 W m n) (B0 n) (fun i : Fin m ↦ W i.1 n)
+    (topHorEdge A0 B0 W m n) (B0 n) (fun i : Fin m ↦ W i.val n)
     (fun i ↦ statGridAux_hor_succ_eq A0 B0 W m n i)
-    (statGridAux_zero_succ A0 B0 W n) (fun i ↦ statGridAux_succ_succ A0 B0 W i.1 n)
+    (statGridAux_zero_succ A0 B0 W n) (fun i ↦ statGridAux_succ_succ A0 B0 W i.val n)
   funext i; rw [topHorEdge_apply, hgrid.1 i]
-  cases (burkeBoolRow m (topHorEdge A0 B0 W m n, B0 n, fun i : Fin m ↦ W i.1 n)).1 i <;> simp
+  cases (burkeBoolRow m (topHorEdge A0 B0 W m n, B0 n, fun i : Fin m ↦ W i.val n)).1 i <;> simp
 
 private lemma statGridAux_congr_of_lt (A0 A0' B0 B0' : ℕ → Bool) (W W' : ℕ → ℕ → Bool)
     {m n : ℕ} (hA : ∀ i < m, A0 i = A0' i) (hB : ∀ j < n, B0 j = B0' j)
@@ -815,7 +816,7 @@ private lemma canonicalTopEdge_eq_topHorEdge (m n : ℕ)
         (fun j ↦ if h : j < n then Fin.init b ⟨j, h⟩ else false)
         (fun i j ↦ if h : i < m ∧ j < n then Fin.init w ⟨j, h.2⟩ ⟨i, h.1⟩ else false) m n := by
       funext i; simp only [topHorEdge_apply]
-      rw [hcongr (i.1 + 1) i.2 n le_rfl, hcongr i.1 (Nat.le_of_lt i.2) n le_rfl]
+      rw [hcongr (i.val + 1) i.isLt n le_rfl, hcongr i.val (Nat.le_of_lt i.isLt) n le_rfl]
     rw [canonicalTopEdge, ih, ← htop, statGridAux_topHorEdge_succ]
     refine congrArg (fun x ↦ (burkeBoolRow m x).1) (Prod.ext rfl (Prod.ext ?_ ?_))
     · simp [Fin.last]
@@ -1051,7 +1052,7 @@ theorem statGridAux_exit_le (A0 B0 : ℕ → Bool) (W : ℕ → ℕ → Bool) :
             (by rw [add_assoc]; exact Nat.add_le_add_left (boxGridLIS_add_step _ (by omega) hs) _)⟩
 
 private lemma exists_exitBlock {K M N r : ℕ} (hK : 1 ≤ K) (hM : 1 ≤ M) (hN : N = K * M)
-    (hr : r ≤ N) : ∃ q : Fin K, q.1 * M ≤ r ∧ r ≤ (q.1 + 1) * M := by
+    (hr : r ≤ N) : ∃ q : Fin K, q.val * M ≤ r ∧ r ≤ (q.val + 1) * M := by
   rcases lt_or_eq_of_le hr with hlt | rfl
   · refine ⟨⟨r / M, (Nat.div_lt_iff_lt_mul hM).mpr (hN ▸ hlt)⟩, Nat.div_mul_le_self r M, ?_⟩
     rw [Nat.add_one_mul]; exact Nat.le_of_lt (Nat.lt_div_mul_add hM)
@@ -1065,24 +1066,24 @@ theorem statGridAux_coarsened_exit_le (A0 B0 : ℕ → Bool) (W : ℕ → ℕ �
     statGridAux A0 B0 W N N ≤
       max
         (Finset.univ.sup fun q : Fin K ↦
-          (∑ k ∈ Finset.range ((q.1 + 1) * M), (A0 k).toNat) +
-            boxGridLIS (fun i j ↦ (W i j).toNat) (q.1 * M) N 0 N)
+          (∑ k ∈ Finset.range ((q.val + 1) * M), (A0 k).toNat) +
+            boxGridLIS (fun i j ↦ (W i j).toNat) (q.val * M) N 0 N)
         (Finset.univ.sup fun q : Fin K ↦
-          (∑ l ∈ Finset.range ((q.1 + 1) * M), (B0 l).toNat) +
-            boxGridLIS (fun i j ↦ (W i j).toNat) 0 N (q.1 * M) N) := by
+          (∑ l ∈ Finset.range ((q.val + 1) * M), (B0 l).toNat) +
+            boxGridLIS (fun i j ↦ (W i j).toNat) 0 N (q.val * M) N) := by
   rcases statGridAux_exit_le A0 B0 W N N with ⟨r, hr, hle⟩ | ⟨s, hs, hle⟩
   · obtain ⟨q, hq1, hq2⟩ := exists_exitBlock hK hM hN hr
     exact le_max_of_le_left (hle.trans ((Nat.add_le_add
       (Finset.sum_le_sum_of_subset (Finset.range_mono hq2))
       (boxGridLIS_mono_box _ hq1 le_rfl le_rfl le_rfl)).trans (Finset.le_sup (f := fun q : Fin K ↦
-        (∑ k ∈ Finset.range ((q.1 + 1) * M), (A0 k).toNat) +
-          boxGridLIS (fun i j ↦ (W i j).toNat) (q.1 * M) N 0 N) (Finset.mem_univ q))))
+        (∑ k ∈ Finset.range ((q.val + 1) * M), (A0 k).toNat) +
+          boxGridLIS (fun i j ↦ (W i j).toNat) (q.val * M) N 0 N) (Finset.mem_univ q))))
   · obtain ⟨q, hq1, hq2⟩ := exists_exitBlock hK hM hN hs
     exact le_max_of_le_right (hle.trans ((Nat.add_le_add
       (Finset.sum_le_sum_of_subset (Finset.range_mono hq2))
       (boxGridLIS_mono_box _ le_rfl le_rfl hq1 le_rfl)).trans (Finset.le_sup (f := fun q : Fin K ↦
-        (∑ l ∈ Finset.range ((q.1 + 1) * M), (B0 l).toNat) +
-          boxGridLIS (fun i j ↦ (W i j).toNat) 0 N (q.1 * M) N) (Finset.mem_univ q))))
+        (∑ l ∈ Finset.range ((q.val + 1) * M), (B0 l).toNat) +
+          boxGridLIS (fun i j ↦ (W i j).toNat) 0 N (q.val * M) N) (Finset.mem_univ q))))
 
 end StationaryGrid
 
@@ -1098,13 +1099,13 @@ private lemma gridWeightOfFun_le_one {m n : ℕ} (Z : Fin m × Fin n → Bool) (
   dsimp [gridWeightOfFun]; split_ifs <;> [exact Bool.toNat_le _; exact Nat.zero_le _]
 
 private lemma gridWeightOfFun_update_eq {m n : ℕ} (Z : Fin m × Fin n → Bool)
-    (p : Fin m × Fin n) (b₁ b₂ : Bool) (i j : ℕ) (hij : (i, j) ≠ (p.1.1, p.2.1)) :
+    (p : Fin m × Fin n) (b₁ b₂ : Bool) (i j : ℕ) (hij : (i, j) ≠ (p.1.val, p.2.val)) :
     gridWeightOfFun (Function.update Z p b₁) i j =
       gridWeightOfFun (Function.update Z p b₂) i j := by
   dsimp [gridWeightOfFun]; split_ifs with h
   · have hne : (⟨i, h.1⟩, ⟨j, h.2⟩) ≠ p := fun heq ↦
-      hij (Prod.ext (congrArg (fun x : Fin m × Fin n ↦ x.1.1) heq)
-        (congrArg (fun x : Fin m × Fin n ↦ x.2.1) heq))
+      hij (Prod.ext (congrArg (fun x : Fin m × Fin n ↦ x.1.val) heq)
+        (congrArg (fun x : Fin m × Fin n ↦ x.2.val) heq))
     rw [Function.update_of_ne hne, Function.update_of_ne hne]
   · rfl
 
@@ -1118,7 +1119,7 @@ private lemma boxGridLIS_gridWeightOfFun_update_mono {m n : ℕ} (Z : Fin m × F
     boxGridLIS (gridWeightOfFun (Function.update Z p false)) 0 m 0 n ≤
       boxGridLIS (gridWeightOfFun (Function.update Z p true)) 0 m 0 n :=
   boxGridLIS_mono_weights (fun i j ↦ by
-    by_cases hij : (i, j) = (p.1.1, p.2.1)
+    by_cases hij : (i, j) = (p.1.val, p.2.val)
     · rcases hij with ⟨rfl, rfl⟩; simp [gridWeightOfFun, p.1.isLt, p.2.isLt]
     · exact (gridWeightOfFun_update_eq Z p false true i j hij).le) 0 m 0 n
 
@@ -1206,7 +1207,7 @@ private lemma coord_evariance_le_indicator {m n : ℕ} (q : Fin m → Fin n → 
     let P := Measure.pi μ
     let f : (Fin m × Fin n → Bool) → ℝ := fun Z ↦ (boxGridLIS (gridWeightOfFun Z) 0 m 0 n : ℝ)
     (∫⁻ Z, evariance (fun y ↦ f (Function.update Z p y)) (μ p) ∂P).toReal ≤
-      ∫ Z, (if (p.1.1, p.2.1) ∈ T Z then (1 : ℝ) else 0) ∂P := by
+      ∫ Z, (if (p.1.val, p.2.val) ∈ T Z then (1 : ℝ) else 0) ∂P := by
   intro μ P f
   have hlin_toReal :
       (∫⁻ Z, evariance (fun y ↦ f (Function.update Z p y)) (μ p) ∂P).toReal =
@@ -1234,7 +1235,7 @@ private lemma coord_evariance_le_indicator {m n : ℕ} (q : Fin m → Fin n → 
             (f (Function.update (Function.update Z p true) p true) -
               f (Function.update (Function.update Z p true) p false))) ≤
         P.real {Function.update Z p true} *
-          (if (p.1.1, p.2.1) ∈ T (Function.update Z p true) then (1 : ℝ) else 0) := by
+          (if (p.1.val, p.2.val) ∈ T (Function.update Z p true) then (1 : ℝ) else 0) := by
     intro Z hZ
     have hZp : Z p = false := (Finset.mem_filter.mp hZ).2
     have hZ0 : Function.update Z p false = Z := Function.update_eq_self_iff.mpr hZp.symm
@@ -1262,8 +1263,8 @@ private lemma coord_evariance_le_indicator {m n : ℕ} (q : Fin m → Fin n → 
         P.real {Z₁} * ((q p.1 p.2 : ℝ) * (1 - (q p.1 p.2 : ℝ)) * (f Z₁ - f Z)) =
         (1 - (q p.1 p.2 : ℝ)) * P.real {Z₁} * (f Z₁ - f Z) := by rw [hP0, hP1]; ring
     rw [halg]
-    have hdiff_le : f Z₁ - f Z ≤ if (p.1.1, p.2.1) ∈ T Z₁ then (1 : ℝ) else 0 := by
-      by_cases hpT : (p.1.1, p.2.1) ∈ T Z₁
+    have hdiff_le : f Z₁ - f Z ≤ if (p.1.val, p.2.val) ∈ T Z₁ then (1 : ℝ) else 0 := by
+      by_cases hpT : (p.1.val, p.2.val) ∈ T Z₁
       · simp only [hpT, ↓reduceIte]
         have hle10 : boxGridLIS (gridWeightOfFun Z₁) 0 m 0 n ≤
             boxGridLIS (gridWeightOfFun Z) 0 m 0 n + 1 := by
@@ -1275,7 +1276,7 @@ private lemma coord_evariance_le_indicator {m n : ℕ} (q : Fin m → Fin n → 
       · simp only [hpT, ↓reduceIte]
         have hsumZ : ∑ r ∈ T Z₁, gridWeightOfFun Z r.1 r.2 = (T Z₁).card := by
           rw [Finset.card_eq_sum_ones]; refine Finset.sum_congr rfl fun r hr ↦ ?_
-          have hne : (r.1, r.2) ≠ (p.1.1, p.2.1) := fun heq ↦ hpT (heq ▸ hr)
+          have hne : (r.1, r.2) ≠ (p.1.val, p.2.val) := fun heq ↦ hpT (heq ▸ hr)
           rw [← hZ0, gridWeightOfFun_update_eq Z p false true r.1 r.2 hne]; exact hTone Z₁ r hr
         have hsupZ : ∑ r ∈ T Z₁, gridWeightOfFun Z r.1 r.2 ≤
             boxGridLIS (gridWeightOfFun Z) 0 m 0 n := by
@@ -1298,7 +1299,7 @@ private lemma coord_evariance_le_indicator {m n : ℕ} (q : Fin m → Fin n → 
     calc (1 - (q p.1 p.2 : ℝ)) * P.real {Z₁} * (f Z₁ - f Z)
         ≤ 1 * P.real {Z₁} * (f Z₁ - f Z) := by gcongr
       _ = P.real {Z₁} * (f Z₁ - f Z) := by rw [one_mul]
-      _ ≤ P.real {Z₁} * (if (p.1.1, p.2.1) ∈ T Z₁ then (1 : ℝ) else 0) :=
+      _ ≤ P.real {Z₁} * (if (p.1.val, p.2.val) ∈ T Z₁ then (1 : ℝ) else 0) :=
           mul_le_mul_of_nonneg_left hdiff_le measureReal_nonneg
   refine (Finset.sum_le_sum hpair).trans ?_
   rw [integral_fintype Integrable.of_finite, sum_univ_update_bool p]
@@ -1335,22 +1336,22 @@ theorem variance_boxGridLIS_bool_le (m n : ℕ) (q : Fin m → Fin n → I) :
   calc variance f P
       ≤ ∑ p : Fin m × Fin n,
           (∫⁻ Z, evariance (fun y ↦ f (Function.update Z p y)) (μ p) ∂P).toReal := hvar_toReal
-    _ ≤ ∑ p : Fin m × Fin n, ∫ Z, (if (p.1.1, p.2.1) ∈ T Z then (1 : ℝ) else 0) ∂P :=
+    _ ≤ ∑ p : Fin m × Fin n, ∫ Z, (if (p.1.val, p.2.val) ∈ T Z then (1 : ℝ) else 0) ∂P :=
         Finset.sum_le_sum fun p _ ↦ coord_evariance_le_indicator q T hTsub hTc hTone hTcard p
-    _ = ∫ Z, (∑ p : Fin m × Fin n, if (p.1.1, p.2.1) ∈ T Z then (1 : ℝ) else 0) ∂P :=
+    _ = ∫ Z, (∑ p : Fin m × Fin n, if (p.1.val, p.2.val) ∈ T Z then (1 : ℝ) else 0) ∂P :=
         (integral_finsetSum _ fun _ _ ↦ Integrable.of_finite).symm
     _ = ∫ Z, f Z ∂P := by
         refine integral_congr_ae (Filter.Eventually.of_forall fun Z ↦ ?_)
-        change (∑ p : Fin m × Fin n, if (p.1.1, p.2.1) ∈ T Z then (1 : ℝ) else 0) =
+        change (∑ p : Fin m × Fin n, if (p.1.val, p.2.val) ∈ T Z then (1 : ℝ) else 0) =
           ((boxGridLIS (gridWeightOfFun Z) 0 m 0 n : ℕ) : ℝ)
         rw [← hTcard Z, Finset.sum_boole]; congr 1
-        let Q := Finset.univ.filter (fun p : Fin m × Fin n ↦ (p.1.1, p.2.1) ∈ T Z)
-        have himg : Q.image (fun p : Fin m × Fin n ↦ (p.1.1, p.2.1)) = T Z := by
+        let Q := Finset.univ.filter (fun p : Fin m × Fin n ↦ (p.1.val, p.2.val) ∈ T Z)
+        have himg : Q.image (fun p : Fin m × Fin n ↦ (p.1.val, p.2.val)) = T Z := by
           ext r; simp only [Q, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
           refine ⟨fun ⟨p, hp, heq⟩ ↦ heq ▸ hp, fun hr ↦ ?_⟩
           have hbd := Finset.mem_product.mp (hTsub Z hr); simp only [Finset.mem_Ico] at hbd
           exact ⟨(⟨r.1, hbd.1.2⟩, ⟨r.2, hbd.2.2⟩), hr, rfl⟩
-        have hinj : Function.Injective (fun p : Fin m × Fin n ↦ (p.1.1, p.2.1)) := by
+        have hinj : Function.Injective (fun p : Fin m × Fin n ↦ (p.1.val, p.2.val)) := by
           intro _ _ h; rcases Prod.mk.injEq .. |>.mp h with ⟨h1, h2⟩
           exact Prod.ext (Fin.ext h1) (Fin.ext h2)
         exact (Finset.card_image_of_injective Q hinj).symm.trans (congrArg Finset.card himg)

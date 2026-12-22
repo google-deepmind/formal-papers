@@ -47,6 +47,12 @@ $O_P(n^{-1/2})$ uniform tightness, and nontrivial positive and negative metric-e
   `ProbabilityTheory.isTightFamily_sqrt_mul_iSup_norm_hilbertEmpiricalProcess`.
 - `ProbabilityTheory.coveringNumber_nat_univ_eq_top`,
   `ProbabilityTheory.exists_nontrivial_hilbertChaining_witness`.
+
+## References
+
+* Satarupa Bhattacharjee, Bing Li, Lingzhou Xue, *Nonlinear global Fréchet regression for random
+  objects via weak conditional expectation*, arXiv:2310.07817 (2023) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -707,10 +713,11 @@ private lemma iSup_eq_iSup_of_dense_range {S : Set T} {u : ℕ → S} {f : T →
   have hbdd_u : BddAbove (Set.range fun k : ℕ ↦ f (u k)) :=
     hbdd.mono (by rintro _ ⟨k, rfl⟩; exact ⟨u k, rfl⟩)
   refine le_antisymm (ciSup_le fun t ↦ ?_) (ciSup_le fun k ↦ le_ciSup hbdd (u k))
-  obtain ⟨v, hv_mem, hv_tend⟩ := mem_closure_iff_seq_limit.mp (hden t.2)
+  obtain ⟨v, hv_mem, hv_tend⟩ := mem_closure_iff_seq_limit.mp (hden t.property)
   have hfv : Tendsto (fun m ↦ f (v m)) atTop (𝓝 (f t)) :=
-    (hf_cont t t.2).tendsto.comp (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hv_tend
-      (Eventually.of_forall fun m ↦ by obtain ⟨k, hk⟩ := hv_mem m; exact hk ▸ (u k).2))
+    (hf_cont t t.property).tendsto.comp
+      (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hv_tend
+        (Eventually.of_forall fun m ↦ by obtain ⟨k, hk⟩ := hv_mem m; exact hk ▸ (u k).property))
   refine le_of_tendsto hfv (Eventually.of_forall fun m ↦ ?_)
   obtain ⟨k, hk⟩ := hv_mem m; exact hk ▸ le_ciSup hbdd_u k
 
@@ -762,18 +769,19 @@ theorem integrable_iSup_norm_hilbertEmpiricalProcess
   have hsup_eq : ∀ ω, (⨆ t : S, proc t ω) = ⨆ k : ℕ, proc (u k) ω := fun ω ↦
     iSup_eq_iSup_of_dense_range
       (continuousOn_empiricalNorm_of_lipschitz (μ := μ) (fun i ↦ X i ω) (fun i ↦ Y i ω) φ g hL
-        hg_lip hφ_int hf_int) ⟨dom ω, fun _ ⟨t, ht⟩ ↦ ht ▸ hdom_le ω t t.2⟩ hS_clos
+        hg_lip hφ_int hf_int) ⟨dom ω, fun _ ⟨t, ht⟩ ↦ ht ▸ hdom_le ω t t.property⟩ hS_clos
   have hproc_aem : ∀ k : ℕ, AEMeasurable (fun ω ↦ proc (u k) ω) P := fun k ↦
     (((Finset.aestronglyMeasurable_fun_sum Finset.univ fun i _ ↦
-      ((hf_int (u k) (u k).2).aestronglyMeasurable.mono_ac (by rw [hXY_map i])).comp_aemeasurable
+      ((hf_int (u k) (u k).property).aestronglyMeasurable.mono_ac
+        (by rw [hXY_map i])).comp_aemeasurable
         (hXY_meas i)).const_smul _).sub aestronglyMeasurable_const).norm.aemeasurable
   have hmeas : AEStronglyMeasurable (fun ω ↦ ⨆ t : S, proc t ω) P := by
     simp_rw [hsup_eq]; exact (AEMeasurable.iSup hproc_aem).aestronglyMeasurable
   refine hdom_int.mono' hmeas (ae_of_all _ fun ω ↦ ?_)
   have hbdd : BddAbove (Set.range fun t : S ↦ proc t ω) :=
-    ⟨dom ω, fun _ ⟨t, ht⟩ ↦ ht ▸ hdom_le ω t t.2⟩
+    ⟨dom ω, fun _ ⟨t, ht⟩ ↦ ht ▸ hdom_le ω t t.property⟩
   rw [Real.norm_of_nonneg (le_trans (norm_nonneg _) (le_ciSup hbdd ⟨t₀, ht₀⟩))]
-  exact ciSup_le fun t ↦ hdom_le ω t t.2
+  exact ciSup_le fun t ↦ hdom_le ω t t.property
 
 variable [CompleteSpace H]
 
@@ -849,7 +857,7 @@ theorem integral_iSup_norm_hilbertEmpiricalIncrement_le
   have hF_sub : ∀ m, (F m : Set T) ⊆ S := fun m t ht ↦ by
     rcases Finset.mem_insert.mp ht with rfl | hmem
     · exact ht₀
-    · obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hmem; exact (u k).2
+    · obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hmem; exact (u k).property
   have hstep : ∀ m : ℕ, ∫ ω, (F m).sup' ⟨t₀, hF_t0 m⟩ (fun t ↦ inc t ω) ∂P ≤
       (36 * L / √(n : ℝ)) * √(∫ p, ‖φ p.1‖ ^ 2 ∂μ) * metricEntropyIntegral D S := fun m ↦ by
     have hsymm := integral_sup'_norm_empiricalProcess_le_two_mul_rademacher hn hXY_meas hXY_indep
@@ -902,7 +910,7 @@ theorem integral_iSup_norm_hilbertEmpiricalIncrement_le
         (fun t ht s hs y ↦ by simpa [sub_sub_sub_cancel_right] using hg_lip t ht s hs y)
         hφ_int hf_int
     have hbdd : BddAbove (Set.range fun t : S ↦ inc t ω) :=
-      ⟨dom ω, fun _ ⟨t, ht⟩ ↦ ht ▸ hdom_le ω t t.2⟩
+      ⟨dom ω, fun _ ⟨t, ht⟩ ↦ ht ▸ hdom_le ω t t.property⟩
     have hsup_eq : (⨆ t : S, inc t ω) = ⨆ k : ℕ, inc (u k) ω :=
       iSup_eq_iSup_of_dense_range hcont hbdd hS_clos
     rw [hsup_eq]
@@ -1048,7 +1056,7 @@ theorem integral_iSup_norm_hilbertEmpiricalProcess_le
       exact empNorm_le_envelope (μ := μ) (fun i ↦ X i ω) (fun i ↦ Y i ω) φ
         (fun s y ↦ g s y - g t₀ y)
         (fun s hs y ↦ (hg_lip s hs t₀ ht₀ y).trans (mul_le_mul_of_nonneg_left (hdiam s hs) hL))
-        hφ_int hf_sub t.2
+        hφ_int hf_sub t.property
     refine ciSup_le fun t ↦ ?_
     have hsplit : (n : ℝ)⁻¹ • ∑ i : Fin n, g t (Y i ω) • φ (X i ω) - ∫ p, g t p.2 • φ p.1 ∂μ =
         ((n : ℝ)⁻¹ • ∑ i : Fin n, g t₀ (Y i ω) • φ (X i ω) - ∫ p, g t₀ p.2 • φ p.1 ∂μ) +
@@ -1056,7 +1064,7 @@ theorem integral_iSup_norm_hilbertEmpiricalProcess_le
           ∫ p, (g t p.2 - g t₀ p.2) • φ p.1 ∂μ) := by
       have hint_eq : ∫ p, (g t p.2 - g t₀ p.2) • φ p.1 ∂μ =
           ∫ p, g t p.2 • φ p.1 ∂μ - ∫ p, g t₀ p.2 • φ p.1 ∂μ := by
-        simp_rw [sub_smul]; exact integral_sub (hg_int t t.2) hgt0_int
+        simp_rw [sub_smul]; exact integral_sub (hg_int t t.property) hgt0_int
       have hsum_eq : ∑ i : Fin n, (g t (Y i ω) - g t₀ (Y i ω)) • φ (X i ω) =
           ∑ i : Fin n, g t (Y i ω) • φ (X i ω) - ∑ i : Fin n, g t₀ (Y i ω) • φ (X i ω) := by
         simp_rw [sub_smul, Finset.sum_sub_distrib]
@@ -1160,7 +1168,7 @@ theorem isTightFamily_sqrt_mul_iSup_norm_hilbertEmpiricalProcess
       refine ⟨(B + L * D) * ((n : ℝ)⁻¹ * ∑ i : Fin n, ‖φ (X i ω)‖ + ∫ p, ‖φ p.1‖ ∂μ), ?_⟩
       rintro _ ⟨t, rfl⟩
       exact empNorm_le_envelope (μ := μ) (fun i ↦ X i ω) (fun i ↦ Y i ω) φ g hg_bound hφ_int
-        hf_int t.2
+        hf_int t.property
     exact le_trans (norm_nonneg _) (le_ciSup hbdd ⟨t₀, ht₀⟩)
   have heq : ∀ ω, ‖√(n : ℝ) * ⨆ t : S, ‖(n : ℝ)⁻¹ • ∑ i : Fin n, g t (Y i ω) • φ (X i ω) -
         ∫ p, g t p.2 • φ p.1 ∂μ‖‖ₑ ^ (1 : ℝ) =

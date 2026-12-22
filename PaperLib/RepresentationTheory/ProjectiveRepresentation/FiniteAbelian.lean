@@ -11,7 +11,8 @@ import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.RingTheory.SimpleRing.Field
 import Mathlib.RingTheory.SimpleRing.Matrix
 import TauCeti.Algebra.Matrix.Pi
-import TauCeti.Algebra.Subalgebra.Center
+import TauCeti.Algebra.Subalgebra.Center.Basic
+import TauCeti.Algebra.Subalgebra.Center.DividedCommutator
 import TauCeti.RingTheory.Semisimple.Wedderburn.Blocks
 import TauCeti.RingTheory.Semisimple.Wedderburn.Presentation
 
@@ -51,6 +52,11 @@ finite abelian groups:
   `ProjectiveRep.subsingleton_simpleSubmoduleClasses_twistedMonoidAlgebra_iff`,
   `ProjectiveRep.subsingleton_simpleSubmoduleClasses_twistedMonoidAlgebra_iff_isSimpleRing`.
 * `ProjectiveRep.exists_nontrivial_kleinPauli_degree_and_centralType_complex`.
+
+## References
+
+* Sumana Hatui, *On Projective representations of direct product of groups*, arXiv:2311.11049
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,11 +85,11 @@ theorem of_mem_center_iff_mem_skewPairingRadical {k G : Type*} [CommSemiring k] 
 theorem span_of_skewPairingRadical_eq_center (k G : Type*) [CommRing k] [IsDomain k] [CommGroup G]
     (α : G → G → kˣ) [IsFactorSet α] :
     Submodule.span k
-        (Set.range fun r : skewPairingRadical α ↦ (of r.1 : twistedMonoidAlgebra k G α)) =
+        (Set.range fun r : skewPairingRadical α ↦ (of r.val : twistedMonoidAlgebra k G α)) =
       Subalgebra.toSubmodule (Subalgebra.center k (twistedMonoidAlgebra k G α)) := by
   apply le_antisymm
   · refine Submodule.span_le.mpr ?_; rintro _ ⟨r, rfl⟩
-    exact (of_mem_center_iff_mem_skewPairingRadical r.1).mpr r.2
+    exact (of_mem_center_iff_mem_skewPairingRadical r.val).mpr r.property
   · intro z hz
     rw [← (basis k G α).linearCombination_repr z, Finsupp.linearCombination_apply, Finsupp.sum]
     refine Submodule.sum_mem _ fun g hg ↦ Submodule.smul_mem _ _ ?_
@@ -105,12 +111,13 @@ theorem finrank_center_commGroup (k G : Type*) [CommRing k] [IsDomain k] [CommGr
   have hcard :
       Nat.card (skewPairingRadical α) = Nat.card {q : ConjClasses G // IsAlphaRegularClass α q} :=
     Nat.card_congr <| Equiv.ofBijective
-      (fun g ↦ ⟨ConjClasses.mk g.1,
-        (isAlphaRegularClass_mk_iff g.1).mpr (mem_skewPairingRadical_iff_isAlphaRegular.mp g.2)⟩)
+      (fun g ↦ ⟨ConjClasses.mk g.val,
+        (isAlphaRegularClass_mk_iff g.val).mpr
+            (mem_skewPairingRadical_iff_isAlphaRegular.mp g.property)⟩)
       ⟨fun g₁ g₂ hq ↦ Subtype.ext <| by
         obtain ⟨c, hc⟩ := isConj_iff.mp
           (ConjClasses.mk_eq_mk_iff_isConj.mp (congrArg Subtype.val hq))
-        rwa [mul_comm c g₁.1, mul_inv_cancel_right] at hc,
+        rwa [mul_comm c g₁.val, mul_inv_cancel_right] at hc,
        fun ⟨q, hq⟩ ↦ by
         obtain ⟨g, rfl⟩ := ConjClasses.exists_rep q
         exact ⟨⟨g, mem_skewPairingRadical_iff_isAlphaRegular.mpr
@@ -538,7 +545,7 @@ private theorem exists_simple_ideal_with_idealChar_aux {k M : Type*} [Field k]
     refine ⟨fun htop ↦ one_ne_zero (α := k) ?_, fun J hlt ↦ Submodule.eq_top_iff'.mpr fun x ↦ ?_⟩
     · have h1 : (1 : A) ∈ mχ := htop ▸ Submodule.mem_top
       change evalχ 1 = 0 at h1; rwa [map_one] at h1
-    · obtain ⟨a, haJ, ham⟩ := IsConcreteLE.exists_of_lt hlt
+    · obtain ⟨a, haJ, ham⟩ := exists_mem_notMem_of_lt hlt
       have hdiff : 1 - (evalχ a)⁻¹ • a ∈ mχ := by
         change evalχ (1 - (evalχ a)⁻¹ • a) = 0
         rw [map_sub, map_one, map_smul, smul_eq_mul, inv_mul_cancel₀ ham, sub_self]
@@ -643,7 +650,7 @@ theorem exists_isIrreducibleProjectiveRep_finite {k G : Type*} [Field k] [Group 
     change eI (lsm (TwistedMonoidAlgebra.of g) v) =
       (eI.conjAlgEquiv k (lsm (TwistedMonoidAlgebra.of g))) (eI v)
     rw [LinearEquiv.conjAlgEquiv_apply]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   have heqv : IsLinearlyProjectiveEquiv (idealProjectiveRep I) ρ :=
     isLinearlyProjectiveEquiv_iff.mpr ⟨{ toLinearEquiv := eI, map_apply' := hmap }⟩
   exact ⟨Module.finrank k I, ρ, isProjectiveRep_projectiveRepOfAlgHom φ,

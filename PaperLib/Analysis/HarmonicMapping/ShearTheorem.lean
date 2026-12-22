@@ -32,6 +32,12 @@ mappings on the open unit disc `Metric.ball (0 : ℂ) 1`.
   sense-preserving harmonic mappings `f = h + \overline{g}` on `Metric.ball (0 : ℂ) 1`.
 * `Complex.shearTheorem`: general directional Clunie–Sheil-Small shear theorem for any unit
   direction `u : ℂ` (`‖u‖ = 1`), relating `f = h + \overline{g}` to `h - u ^ 2 * g`.
+
+## References
+
+* Sujoy Majumder, Nabadwip Sarkar, Molla Basir Ahamed, *Differential Operators, Multiple Schwarz
+  Functions, and the Bohr Radius of Stable Harmonic Maps*, arXiv:2511.11064 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

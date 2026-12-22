@@ -68,6 +68,12 @@ proved via the even-moment product-space transfer and moment-generating-function
 - `ProbabilityTheory.exists_bernoulli_not_kWiseChernoff_unthresholded`,
   `ProbabilityTheory.exists_nontrivial_kWiseChernoff_witness`: sharpness counterexample and
   positive non-vacuity witness.
+
+## References
+
+* Diptarka Chakraborty, Sourav Chakraborty, Gunjan Kumar, Kuldeep S. Meel, *Approximate Model
+  Counting: Is SAT Oracle More Powerful than NP Oracle?*, arXiv:2306.10281 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,7 +109,7 @@ theorem factorial_le_exp_mul_pow {r : ℕ} (hr : 1 ≤ r) :
       calc ((k : ℝ) / ((k : ℝ) + 1)) ^ (k + 1)
           ≤ Real.exp (-(1 / ((k : ℝ) + 1))) ^ (k + 1) :=
             pow_le_pow_left₀ (div_nonneg hk_pos.le hk1_pos.le) hstep_base (k + 1)
-        _ = Real.exp (((k + 1 : ℕ) : ℝ) * (-(1 / ((k : ℝ) + 1)))) := by rw [← Real.exp_nat_mul]
+        _ = Real.exp (((k + 1 : ℕ) : ℝ) * (-(1 / ((k : ℝ) + 1)))) := by rw [← exp_natCast_mul]
         _ = Real.exp (-1) := by congr 1; push_cast; field_simp [hk1_pos.ne']
         _ = (Real.exp 1)⁻¹ := Real.exp_neg 1
     have he_le : Real.exp 1 ≤ (((k : ℝ) + 1) / (k : ℝ)) ^ (k + 1) := by
@@ -175,8 +181,8 @@ private lemma ae_mem_Icc_eval_pi {s : Finset ι} {X : ι → Ω → ℝ}
   rw [ae_iff]
   change (Measure.pi fun j : s ↦ μ.map (X j)) ((fun y : s → ℝ ↦ y i) ⁻¹' (Set.Icc (0 : ℝ) 1)ᶜ) = 0
   rw [hmp.measure_preimage hset.compl.nullMeasurableSet,
-    Measure.map_apply (hX i.1 i.2) hset.compl]
-  exact ae_iff.mp (h01 i.1 i.2)
+    Measure.map_apply (hX i.val i.property) hset.compl]
+  exact ae_iff.mp (h01 i.val i.property)
 
 private lemma integral_eval_pi_eq {s : Finset ι} {X : ι → Ω → ℝ}
     (hX : ∀ i ∈ s, Measurable (X i)) (i : s) :
@@ -188,7 +194,7 @@ private lemma integral_eval_pi_eq {s : Finset ι} {X : ι → Ω → ℝ}
           (φ := fun y : s → ℝ ↦ y i) (f := fun x : ℝ ↦ x)
           (measurable_pi_apply i).aemeasurable aestronglyMeasurable_id).symm
     _ = ∫ x, x ∂(μ.map (X i)) := by rw [hmp.map_eq]
-    _ = ∫ ω, X i ω ∂μ := integral_map (hX i.1 i.2).aemeasurable aestronglyMeasurable_id
+    _ = ∫ ω, X i ω ∂μ := integral_map (hX i.val i.property).aemeasurable aestronglyMeasurable_id
 
 private lemma integral_pow_eval_pi_eq {s : Finset ι} {X : ι → Ω → ℝ}
     (hX : ∀ i ∈ s, Measurable (X i)) (i : s) (c : ℝ) (n : ℕ) :
@@ -205,7 +211,7 @@ private lemma integral_pow_eval_pi_eq {s : Finset ι} {X : ι → Ω → ℝ}
           (measurable_pi_apply i).aemeasurable hmeas.aestronglyMeasurable).symm
     _ = ∫ x, (x - c) ^ n ∂(μ.map (X i)) := by rw [hmp.map_eq]
     _ = ∫ ω, (X i ω - c) ^ n ∂μ :=
-        integral_map (hX i.1 i.2).aemeasurable hmeas.aestronglyMeasurable
+        integral_map (hX i.val i.property).aemeasurable hmeas.aestronglyMeasurable
 
 private lemma prod_tuple_eq_prod_image [DecidableEq ι] {n : ℕ} (p : Fin n → ι) (f : ι → ℝ) :
     ∏ r : Fin n, f (p r) =
@@ -239,8 +245,8 @@ theorem integral_sum_sub_pow_eq_pi (s : Finset ι) (X : ι → Ω → ℝ) (m : 
       (∑ i ∈ s, (X i ω - c i)) ^ (2 * m) = ∑ p ∈ P, ∏ r : Fin (2 * m), (X (p r) ω - c (p r)) :=
     fun ω ↦ Finset.sum_pow' s (fun i ↦ X i ω - c i) (2 * m)
   have hrhs_exp : ∀ y : s → ℝ,
-      (∑ i : s, (y i - c i.1)) ^ (2 * m) = ∑ p ∈ P', ∏ r : Fin (2 * m), (y (p r) - c (p r).1) :=
-    fun y ↦ Finset.sum_pow' Finset.univ (fun i : s ↦ y i - c i.1) (2 * m)
+      (∑ i : s, (y i - c i.val)) ^ (2 * m) = ∑ p ∈ P', ∏ r : Fin (2 * m), (y (p r) - c (p r).val) :=
+    fun y ↦ Finset.sum_pow' Finset.univ (fun i : s ↦ y i - c i.val) (2 * m)
   have hlhs_int : ∀ p ∈ P, Integrable (fun ω ↦ ∏ r : Fin (2 * m), (X (p r) ω - c (p r))) μ := by
     intro p hp
     have hsub : Finset.univ.image p ⊆ s := by
@@ -253,9 +259,9 @@ theorem integral_sum_sub_pow_eq_pi (s : Finset ι) (X : ι → Ω → ℝ) (m : 
       funext fun ω ↦ prod_tuple_eq_prod_image p (fun i ↦ X i ω - c i)
     rw [heq]
     exact integrable_prod_pow_of_ae_mem_Icc hX h01 hsub _
-  have hrhs_int : ∀ p ∈ P', Integrable (fun y ↦ ∏ r : Fin (2 * m), (y (p r) - c (p r).1)) ν := by
+  have hrhs_int : ∀ p ∈ P', Integrable (fun y ↦ ∏ r : Fin (2 * m), (y (p r) - c (p r).val)) ν := by
     intro p _
-    have hmeas : Measurable (fun y : s → ℝ ↦ ∏ r : Fin (2 * m), (y (p r) - c (p r).1)) :=
+    have hmeas : Measurable (fun y : s → ℝ ↦ ∏ r : Fin (2 * m), (y (p r) - c (p r).val)) :=
       Finset.measurable_prod Finset.univ fun r _ ↦
         (measurable_pi_apply (p r)).sub measurable_const
     refine Integrable.of_bound hmeas.aestronglyMeasurable 1 ?_
@@ -264,18 +270,18 @@ theorem integral_sum_sub_pow_eq_pi (s : Finset ι) (X : ι → Ω → ℝ) (m : 
     filter_upwards [hall] with y hy
     rw [Real.norm_eq_abs, Finset.abs_prod]
     refine Finset.prod_le_one₀ (fun _ _ ↦ abs_nonneg _) fun r _ ↦ ?_
-    have hm := integral_mem_Icc_of_ae_mem_Icc (hX _ (p r).2) (h01 _ (p r).2)
+    have hm := integral_mem_Icc_of_ae_mem_Icc (hX _ (p r).property) (h01 _ (p r).property)
     have hyr := hy (p r) (Finset.mem_univ _)
     exact abs_le.mpr ⟨by linarith [hyr.1, hm.2], by linarith [hyr.2, hm.1]⟩
   change ∫ ω, (∑ i ∈ s, (X i ω - c i)) ^ (2 * m) ∂μ =
-      ∫ y, (∑ i : s, (y i - c i.1)) ^ (2 * m) ∂ν
+      ∫ y, (∑ i : s, (y i - c i.val)) ^ (2 * m) ∂ν
   simp_rw [hlhs_exp, hrhs_exp]
   rw [integral_finsetSum P hlhs_int, integral_finsetSum P' hrhs_int]
   refine Finset.sum_bij (fun (p : Fin (2 * m) → ι) (hp : p ∈ P) (r : Fin (2 * m)) ↦
       (⟨p r, Fintype.mem_piFinset.mp hp r⟩ : s))
     (fun _ _ ↦ Fintype.mem_piFinset.mpr fun _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ funext fun r ↦ congrArg Subtype.val (congrFun h r))
-    (fun q _ ↦ ⟨fun r ↦ (q r).1, Fintype.mem_piFinset.mpr fun r ↦ (q r).2,
+    (fun q _ ↦ ⟨fun r ↦ (q r).val, Fintype.mem_piFinset.mpr fun r ↦ (q r).property,
       funext fun _ ↦ Subtype.ext rfl⟩)
     (fun p hp ↦ ?_)
   let t : Finset ι := Finset.univ.image p
@@ -287,35 +293,35 @@ theorem integral_sum_sub_pow_eq_pi (s : Finset ι) (X : ι → Ω → ℝ) (m : 
     exact Fintype.mem_piFinset.mp hp r
   have ht_card : t.card ≤ 2 * m := Finset.card_image_le.trans (by simp)
   have hind_t : iIndepFun (fun i : t ↦ X i) μ := hIndep t ht_sub ht_card
-  have hind_pi : iIndepFun (fun (i : t') (y : s → ℝ) ↦ y i.1) ν :=
+  have hind_pi : iIndepFun (fun (i : t') (y : s → ℝ) ↦ y i.val) ν :=
     (iIndepFun_pi (μ := fun i : s ↦ μ.map (X i)) fun _ ↦ aemeasurable_id).precomp
       Subtype.val_injective
   have hlhs_prod : (fun ω ↦ ∏ r : Fin (2 * m), (X (p r) ω - c (p r))) =
       fun ω ↦ ∏ i : t,
-        (X i.1 ω - c i.1) ^ (Finset.univ.filter fun r : Fin (2 * m) ↦ p r = i.1).card :=
+        (X i.val ω - c i.val) ^ (Finset.univ.filter fun r : Fin (2 * m) ↦ p r = i.val).card :=
     funext fun ω ↦ by
       rw [prod_tuple_eq_prod_image p (fun i ↦ X i ω - c i), ← Finset.prod_coe_sort t]
-  have hrhs_prod : (fun y : s → ℝ ↦ ∏ r : Fin (2 * m), (y (q r) - c (q r).1)) =
+  have hrhs_prod : (fun y : s → ℝ ↦ ∏ r : Fin (2 * m), (y (q r) - c (q r).val)) =
       fun y ↦ ∏ i : t',
-        (y i.1 - c i.1.1) ^ (Finset.univ.filter fun r : Fin (2 * m) ↦ q r = i.1).card :=
+        (y i.val - c i.val.val) ^ (Finset.univ.filter fun r : Fin (2 * m) ↦ q r = i.val).card :=
     funext fun y ↦ by
-      rw [prod_tuple_eq_prod_image q (fun i : s ↦ y i - c i.1), ← Finset.prod_coe_sort t']
+      rw [prod_tuple_eq_prod_image q (fun i : s ↦ y i - c i.val), ← Finset.prod_coe_sort t']
   rw [hlhs_prod, hrhs_prod]
   rw [hind_t.integral_fun_prod_comp
       (f := fun (i : t) (x : ℝ) ↦
-        (x - c i.1) ^ (Finset.univ.filter fun r : Fin (2 * m) ↦ p r = i.1).card)
-      (fun i ↦ (hX i.1 (ht_sub i.2)).aemeasurable)
+        (x - c i.val) ^ (Finset.univ.filter fun r : Fin (2 * m) ↦ p r = i.val).card)
+      (fun i ↦ (hX i.val (ht_sub i.property)).aemeasurable)
       (fun i ↦ ((measurable_id.sub measurable_const).pow_const _).aestronglyMeasurable)]
   rw [hind_pi.integral_fun_prod_comp
       (f := fun (i : t') (x : ℝ) ↦
-        (x - c i.1.1) ^ (Finset.univ.filter fun r : Fin (2 * m) ↦ q r = i.1).card)
-      (fun i ↦ (measurable_pi_apply i.1).aemeasurable)
+        (x - c i.val.val) ^ (Finset.univ.filter fun r : Fin (2 * m) ↦ q r = i.val).card)
+      (fun i ↦ (measurable_pi_apply i.val).aemeasurable)
       (fun i ↦ ((measurable_id.sub measurable_const).pow_const _).aestronglyMeasurable)]
   rw [Finset.prod_coe_sort t (fun i ↦
         ∫ ω, (X i ω - c i) ^ (Finset.univ.filter fun r : Fin (2 * m) ↦ p r = i).card ∂μ),
       Finset.prod_coe_sort t' (fun i ↦
         ∫ ω : s → ℝ,
-          (ω i - c i.1) ^ (Finset.univ.filter fun r : Fin (2 * m) ↦ q r = i).card ∂ν)]
+          (ω i - c i.val) ^ (Finset.univ.filter fun r : Fin (2 * m) ↦ q r = i).card ∂ν)]
   refine Finset.prod_bij (fun (i : ι) (hi : i ∈ t) ↦ (⟨i, ht_sub hi⟩ : s))
     (fun i hi ↦ by
       obtain ⟨r, _, rfl⟩ := Finset.mem_image.mp hi
@@ -402,7 +408,7 @@ theorem integral_sum_sub_pow_even_le_mgf (s : Finset ι) (X : ι → Ω → ℝ)
   have hpi_01 : ∀ i ∈ (Finset.univ : Finset s), ∀ᵐ y ∂ν, y i ∈ Set.Icc (0 : ℝ) 1 :=
     fun i _ ↦ ae_mem_Icc_eval_pi hX h01 i
   have hsum_mean : ∑ i ∈ (Finset.univ : Finset s), ∫ y, y i ∂ν = m₀ := by
-    have hcoord : ∀ i : s, ∫ y, y i ∂ν = ∫ ω', X i.1 ω' ∂μ := fun i ↦ integral_eval_pi_eq hX i
+    have hcoord : ∀ i : s, ∫ y, y i ∂ν = ∫ ω', X i.val ω' ∂μ := fun i ↦ integral_eval_pi_eq hX i
     simp_rw [hcoord]
     exact Finset.sum_coe_sort s (fun i ↦ ∫ ω', X i ω' ∂μ)
   have hZ_eq : ∀ y : s → ℝ, Z y = (∑ i ∈ (Finset.univ : Finset s), y i) - m₀ := fun y ↦ by
@@ -443,7 +449,7 @@ theorem integral_sum_sub_pow_even_le_mgf (s : Finset ι) (X : ι → Ω → ℝ)
     refine pow_le_pow_left₀ (abs_nonneg _) ?_ (2 * m)
     calc |Z y| ≤ ∑ i : s, |y i - ∫ ω', X i ω' ∂μ| := Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ _i : s, (1 : ℝ) := Finset.sum_le_sum fun i _ ↦ by
-          have hm := integral_mem_Icc_of_ae_mem_Icc (hX i.1 i.2) (h01 i.1 i.2)
+          have hm := integral_mem_Icc_of_ae_mem_Icc (hX i.val i.property) (h01 i.val i.property)
           have hyi := hy i (Finset.mem_univ _)
           exact abs_le.mpr ⟨by linarith [hyi.1, hm.2], by linarith [hyi.2, hm.1]⟩
       _ = (s.card : ℝ) := by simp
@@ -625,7 +631,7 @@ private lemma two_mul_exp_three_mul_exp_neg_div_24_le_one {y : ℝ} (hy : 400 �
   have he : Real.exp 1 < 2.72 := lt_trans Real.exp_one_lt_d9 (by norm_num)
   have he3 : Real.exp 3 < (2.72 : ℝ) ^ 3 := by
     have hpow : Real.exp 3 = Real.exp 1 ^ 3 := by
-      rw [← Real.exp_nat_mul]
+      rw [← exp_natCast_mul]
       norm_num
     rw [hpow]
     exact pow_lt_pow_left₀ he (Real.exp_pos 1).le (by norm_num)
@@ -680,7 +686,7 @@ private lemma measureReal_abs_sum_sub_ge_le_of_tilt
     have hle1 : (2 * m : ℝ) / (a * t) ≤ 1 := (div_le_one (mul_pos ha ht)).mpr h2m_le_at
     have hpow1 : ((2 * m : ℝ) / (a * t)) ^ (2 * m) ≤ 1 :=
       pow_le_one₀ (by positivity) hle1
-    rw [hsplit, mul_pow, ← Real.exp_nat_mul]
+    rw [hsplit, mul_pow, ← exp_natCast_mul]
     have hexp_eq : ((2 * m : ℕ) : ℝ) * (-1 : ℝ) = -(2 * m : ℝ) := by push_cast; ring
     rw [hexp_eq]
     simpa using mul_le_mul_of_nonneg_right hpow1 (Real.exp_pos _).le
@@ -943,7 +949,7 @@ theorem measureReal_abs_sum_sub_ge_le_limited_k (s : Finset ι) (X : ι → Ω �
     field_simp [(Real.exp_pos 1).ne', hm_pos.ne']
   have hpow_eq : ((2 * m : ℝ) / (Real.exp 1 * (γ * m₀) * t)) ^ (2 * m) =
       Real.exp (-(2 * m : ℝ)) := by
-    rw [hratio, ← Real.exp_nat_mul]
+    rw [hratio, ← exp_natCast_mul]
     congr 1
     push_cast
     ring
@@ -1117,7 +1123,7 @@ theorem exists_bernoulli_not_kWiseChernoff_unthresholded :
   · intro _ _
     exact Filter.Eventually.of_forall fun b ↦ by cases b <;> simp [X]
   · intro t _ _
-    have : Subsingleton t := ⟨fun a b ↦ Subtype.ext (Subsingleton.elim a.1 b.1)⟩
+    have : Subsingleton t := ⟨fun a b ↦ Subtype.ext (Subsingleton.elim a.val b.val)⟩
     exact iIndepFun.of_subsingleton
   · rw [hprob, hsum_mean]
     have hneg : -(1 : ℝ) ^ 2 * (1 / 2 : ℝ) / 3 < 0 := by norm_num
@@ -1212,7 +1218,7 @@ theorem exists_nontrivial_kWiseChernoff_witness :
     rw [hcomb, Real.exp_neg]
     have hgt : (48 : ℝ) < Real.exp 5 := by
       have h1 : (2.7 : ℝ) < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
-      have hpow : Real.exp 5 = Real.exp 1 ^ 5 := by rw [← Real.exp_nat_mul]; norm_num
+      have hpow : Real.exp 5 = Real.exp 1 ^ 5 := by rw [← exp_natCast_mul]; norm_num
       rw [hpow]
       have h2 : (2.7 : ℝ) ^ 5 < Real.exp 1 ^ 5 := pow_lt_pow_left₀ h1 (by norm_num) (by norm_num)
       linarith [show (48 : ℝ) < (2.7 : ℝ) ^ 5 by norm_num]

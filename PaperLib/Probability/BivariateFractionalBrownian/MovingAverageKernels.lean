@@ -46,6 +46,11 @@ parameters `H ∈ (0, 1)`.
 * `ProbabilityTheory.integrable_dampedPosRpow`, `ProbabilityTheory.integrable_dampedFbmPlus`,
   `ProbabilityTheory.memLp_dampedFbmPlus`, `ProbabilityTheory.tendsto_sq_dampedFbmPlus`: `L¹(ℝ)`
   integrability and `L²(ℝ)` convergence as the damping parameter vanishes.
+
+## References
+
+* Hubert Woszczek, Agnieszka Wylomanska, *Cyclic fractional Gaussian noise: time and frequency
+  domain properties*, arXiv:2604.22813 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

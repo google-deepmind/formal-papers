@@ -46,6 +46,8 @@ to $\infty = \|x - x\|^{-1}$.
 
 * C. Fefferman and R. de la Llave, *Relativistic stability of matter. I*, Rev. Mat. Iberoam.
   **2** (1986), no. 1–2, 119–213.
+* Heinz Siedentop, *On Csanyi's and Arias' Functional for Ground States Energy of Multi-Particle
+  Fermion Systems: Asymptotics*, arXiv:2603.15301 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -327,7 +329,7 @@ private theorem rotate_ball_inter_volume {r : ℝ} {v : EuclideanSpace ℝ (Fin 
     rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hnorm_pos.le),
       inv_mul_cancel₀ hnorm_pos.ne']
   have horth : Orthonormal ℝ (({0} : Set (Fin 3)).domRestrict (fun _ ↦ u₀)) :=
-    ⟨fun _ ↦ hu₀_norm, fun i j hij ↦ absurd (Subtype.ext (i.2.trans j.2.symm)) hij⟩
+    ⟨fun _ ↦ hu₀_norm, fun i j hij ↦ absurd (Subtype.ext (i.property.trans j.property.symm)) hij⟩
   obtain ⟨b, hb⟩ := Orthonormal.exists_orthonormalBasis_extension_of_card_eq
     (finrank_euclideanSpace (𝕜 := ℝ) (ι := Fin 3)) horth
   let rot : EuclideanSpace ℝ (Fin 3) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 3) := b.repr.symm

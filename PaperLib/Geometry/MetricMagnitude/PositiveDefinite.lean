@@ -48,11 +48,17 @@ $L_1(\mu)$, $\ell_1^N$, and $\mathbb{R}$ are positive definite.
 
 ## Source correspondence
 
-* Specification file: standalone Layer 3 `PaperLib` module extending
+* Standalone metric-magnitude module extending
   `PaperLib.AlgebraicTopology.PersistentHomology.MagnitudeHomology.SimilarityMatrix`.
+
+## References
+
+* Michael T. M. Emmerich, Mahboubeh Nezhadmoghaddam, Jesús Guillermo Falcón Cardona, *Exact
+  Uniform L1 Spacing for Solow-Polasky Diversity on Lines and Ordered Pareto Fronts*,
+  arXiv:2605.21922 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open PaperLib
 
@@ -65,16 +71,16 @@ open scoped ENNReal
 /-- A pseudo-metric space $M$ is *positive definite at scale* $t \in \mathbb{R}$ if for every
 finite subset $F \subseteq M$, Leinster's similarity matrix $Z_{\mathrm{e}^{-t}}$ on $F$ is
 positive definite (`Matrix.PosDef`). -/
-def IsPosDefAt (M : Type*) [PseudoMetricSpace M] (t : ℝ) : Prop :=
-  ∀ F : Finset M, (MagnitudeHomology.similarityMatrix (↥F) (Real.exp (-t))).PosDef
+@[expose] def IsPosDefAt (M : Type*) [PseudoMetricSpace M] (t : ℝ) : Prop :=
+  MagnitudeHomology.IsPosDefAt M t
 
 /-- A pseudo-metric space $M$ is *positive definite* if it is positive definite at unit scale
 $t = 1$. -/
-def IsPosDef (M : Type*) [PseudoMetricSpace M] : Prop :=
+@[expose] def IsPosDef (M : Type*) [PseudoMetricSpace M] : Prop :=
   IsPosDefAt M 1
 
 /-- Definitional characterization of `Metric.IsPosDefAt`. -/
-@[simp, grind =]
+@[grind =]
 lemma isPosDefAt_iff {M : Type*} [PseudoMetricSpace M] {t : ℝ} :
     IsPosDefAt M t ↔
       ∀ F : Finset M, (MagnitudeHomology.similarityMatrix (↥F) (Real.exp (-t))).PosDef :=
@@ -125,7 +131,7 @@ theorem isPosDefAt_iff_forall_injective {M : Type*} [PseudoMetricSpace M] {t : �
         (Matrix.of fun i j : Fin n ↦ (Real.exp (-t)) ^ dist (f i) (f j)).PosDef := by
   refine ⟨fun hM n f hf ↦ hM.posDef_of_injective hf, fun h F ↦ ?_⟩
   let e : ↥F ≃ Fin F.card := Fintype.equivFinOfCardEq (Fintype.card_coe F)
-  let f : Fin F.card → M := fun k ↦ (e.symm k).1
+  let f : Fin F.card → M := fun k ↦ (e.symm k).val
   have hf : Function.Injective f := Subtype.val_injective.comp e.symm.injective
   have hmat : MagnitudeHomology.similarityMatrix (↥F) (Real.exp (-t)) =
       (Matrix.of fun i j : Fin F.card ↦ (Real.exp (-t)) ^ dist (f i) (f j)).submatrix e e := by
@@ -185,9 +191,9 @@ theorem IsPosDefAt.subtype {M : Type*} [PseudoMetricSpace M] {t : ℝ}
     (hM : IsPosDefAt M t) (S : Set M) : IsPosDefAt S t := by
   intro F
   let G : Finset M := F.map ⟨Subtype.val, Subtype.val_injective⟩
-  let e : ↥F → ↥G := fun x ↦ ⟨x.1.1, Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩⟩
+  let e : ↥F → ↥G := fun x ↦ ⟨x.val.val, Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩⟩
   have he : Function.Injective e := fun _ _ h ↦
-    Subtype.ext (Subtype.ext (congrArg (fun z : ↥G ↦ z.1) h))
+    Subtype.ext (Subtype.ext (congrArg (fun z : ↥G ↦ z.val) h))
   have hsub : MagnitudeHomology.similarityMatrix (↥F) (Real.exp (-t)) =
       (MagnitudeHomology.similarityMatrix (↥G) (Real.exp (-t))).submatrix e e := by
     ext a b; rfl
@@ -243,37 +249,16 @@ theorem _root_.IsometryEquiv.isPosDef_iff {M N : Type*}
 then $X$ satisfies `IsPosDefAt X t`. -/
 theorem isPosDefAt_of_posDef {X : Type*} [PseudoMetricSpace X] {t : ℝ}
     (h : (MagnitudeHomology.similarityMatrix X (Real.exp (-t))).PosDef) :
-    IsPosDefAt X t := by
-  intro F
-  have hsub : MagnitudeHomology.similarityMatrix (↥F) (Real.exp (-t)) =
-      (MagnitudeHomology.similarityMatrix X (Real.exp (-t))).submatrix Subtype.val Subtype.val :=
-    rfl
-  rw [hsub]
-  exact h.submatrix Subtype.val_injective
+    IsPosDefAt X t :=
+  MagnitudeHomology.isPosDefAt_of_posDef h
 
 /-- For a finite pseudo-metric space $X$, Leinster--Meckes positivity
 (`MagnitudeHomology.IsPositiveMetricSpace X`) is equivalent to `IsPosDefAt X t` for all $t > 0$. -/
 theorem isPositiveMetricSpace_iff_forall_pos_isPosDefAt {X : Type*}
     [PseudoMetricSpace X] [Finite X] :
     MagnitudeHomology.IsPositiveMetricSpace X ↔ ∀ t : ℝ, 0 < t → IsPosDefAt X t := by
-  have := Fintype.ofFinite X
-  rw [MagnitudeHomology.isPositiveMetricSpace_iff]
-  refine ⟨fun h t ht ↦ isPosDefAt_of_posDef
-    (h (Real.exp (-t)) (Real.exp_pos _) (Real.exp_lt_one_iff.mpr (by linarith))),
-    fun h q hq0 hq1 ↦ ?_⟩
-  let t : ℝ := -Real.log q
-  have ht : 0 < t := neg_pos.mpr (Real.log_neg hq0 hq1)
-  have hq : Real.exp (-t) = q := by simp [t, Real.exp_log hq0]
-  have hpd := (h t ht) Finset.univ
-  let e : X ≃ ↥(Finset.univ : Finset X) :=
-    ⟨fun x ↦ ⟨x, Finset.mem_univ x⟩, fun x ↦ x.1, fun _ ↦ rfl, fun _ ↦ rfl⟩
-  have hsub : MagnitudeHomology.similarityMatrix X q =
-      (MagnitudeHomology.similarityMatrix (↥(Finset.univ : Finset X)) (Real.exp (-t))).submatrix
-        e e := by
-    ext x y
-    simp [hq, e, Subtype.dist_eq]
-  rw [hsub]
-  exact hpd.submatrix e.injective
+  have _ : Fintype X := Fintype.ofFinite X
+  exact MagnitudeHomology.isPositiveMetricSpace_iff_forall_pos_isPosDefAt
 
 /-- In any real seminormed space $V$, `IsPosDefAt V (c * t) ↔ IsPosDefAt V t` for all $c > 0$. -/
 theorem isPosDefAt_smul_iff {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
@@ -313,37 +298,16 @@ definite, the metric magnitude satisfies $\mathrm{Mag}(X; q) \ge 1$. -/
 theorem one_le_metricMagnitude_of_posDef {X : Type*} [PseudoMetricSpace X] [Fintype X]
     [DecidableEq X] [Nonempty X] {q : ℝ}
     (hpd : (MagnitudeHomology.similarityMatrix X q).PosDef) :
-    1 ≤ MagnitudeHomology.metricMagnitude X q := by
-  let Z : Matrix X X ℝ := MagnitudeHomology.similarityMatrix X q
-  let w : X → ℝ := Z⁻¹.mulVec 1
-  have hw : MagnitudeHomology.IsWeightingVector q w :=
-    MagnitudeHomology.isWeightingVector_inv_mulVec_one hpd.isUnit
-  rw [MagnitudeHomology.metricMagnitude_eq_sum_of_isWeightingVector hpd.isUnit hw]
-  obtain ⟨x₀⟩ := ‹Nonempty X›
-  let δ : X → ℝ := Pi.single x₀ 1
-  have hnonneg : 0 ≤ (w - δ) ⬝ᵥ (Z.mulVec (w - δ)) := by
-    simpa only [star_trivial] using hpd.posSemidef.dotProduct_mulVec_nonneg (w - δ)
-  have hZw : Z.mulVec w = 1 := MagnitudeHomology.isWeightingVector_iff.mp hw
-  have hw1 : w ⬝ᵥ (1 : X → ℝ) = ∑ x : X, w x := by simp [dotProduct]
-  have hδ1 : δ ⬝ᵥ (1 : X → ℝ) = 1 := by simp [δ]
-  have hwZδ : w ⬝ᵥ (Z.mulVec δ) = 1 := by
-    rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose,
-      MagnitudeHomology.transpose_similarityMatrix, hZw]
-    simp [δ]
-  have hδZδ : δ ⬝ᵥ (Z.mulVec δ) = 1 := by simp [δ, Z]
-  have hexpand : (w - δ) ⬝ᵥ (Z.mulVec (w - δ)) = (∑ x : X, w x) - 1 := by
-    rw [Matrix.mulVec_sub, hZw, sub_dotProduct, dotProduct_sub, dotProduct_sub,
-      hw1, hδ1, hwZδ, hδZδ]
-    ring
-  linarith
+    1 ≤ MagnitudeHomology.metricMagnitude X q :=
+  MagnitudeHomology.one_le_metricMagnitude_of_posDef hpd
 
 /-- For any space $M$ that is positive definite at scale $t$ and any nonempty finite subset
 $F \subseteq M$, $\mathrm{Mag}(F; \mathrm{e}^{-t}) \ge 1$. -/
 theorem one_le_metricMagnitude_finset_of_isPosDefAt {M : Type*} [PseudoMetricSpace M]
     [DecidableEq M] {t : ℝ} (hM : IsPosDefAt M t) {F : Finset M} (hF : F.Nonempty) :
-    1 ≤ MagnitudeHomology.metricMagnitude (↥F) (Real.exp (-t)) := by
+    1 ≤ MagnitudeHomology.metricMagnitude (↥F) (Real.exp (-t)) :=
   have : Nonempty (↥F) := hF.coe_sort
-  exact one_le_metricMagnitude_of_posDef (hM F)
+  one_le_metricMagnitude_of_posDef (hM F)
 
 /-- Inclusion-monotonicity of metric magnitude for positive definite spaces: if $M$ is positive
 definite at scale $t$ and $F_1 \subseteq F_2$ are finite subsets of $M$, then
@@ -351,80 +315,8 @@ $\mathrm{Mag}(F_1; \mathrm{e}^{-t}) \le \mathrm{Mag}(F_2; \mathrm{e}^{-t})$. -/
 theorem metricMagnitude_mono_of_isPosDefAt {M : Type*} [PseudoMetricSpace M] [DecidableEq M]
     {t : ℝ} (hM : IsPosDefAt M t) {F₁ F₂ : Finset M} (hsub : F₁ ⊆ F₂) :
     MagnitudeHomology.metricMagnitude (↥F₁) (Real.exp (-t)) ≤
-      MagnitudeHomology.metricMagnitude (↥F₂) (Real.exp (-t)) := by
-  let q : ℝ := Real.exp (-t)
-  let Z₂ : Matrix (↥F₂) (↥F₂) ℝ := MagnitudeHomology.similarityMatrix (↥F₂) q
-  have hZ₂ : Z₂.PosDef := hM F₂
-  let w₂ : ↥F₂ → ℝ := Z₂⁻¹.mulVec 1
-  have hw₂ : MagnitudeHomology.IsWeightingVector q w₂ :=
-    MagnitudeHomology.isWeightingVector_inv_mulVec_one hZ₂.isUnit
-  have hZw₂ : Z₂.mulVec w₂ = 1 := MagnitudeHomology.isWeightingVector_iff.mp hw₂
-  have hmag₂ : MagnitudeHomology.metricMagnitude (↥F₂) q = ∑ x : ↥F₂, w₂ x :=
-    MagnitudeHomology.metricMagnitude_eq_sum_of_isWeightingVector hZ₂.isUnit hw₂
-  have hw₂_quad : w₂ ⬝ᵥ (Z₂.mulVec w₂) = MagnitudeHomology.metricMagnitude (↥F₂) q := by
-    rw [hZw₂, hmag₂]
-    simp [dotProduct]
-  rcases F₁.eq_empty_or_nonempty with rfl | hF₁
-  · have hmag₁ : MagnitudeHomology.metricMagnitude (↥(∅ : Finset M)) q = 0 := by
-      simp [MagnitudeHomology.metricMagnitude_def]
-    rw [hmag₁, ← hw₂_quad]
-    simpa only [star_trivial] using hZ₂.posSemidef.dotProduct_mulVec_nonneg w₂
-  · let Z₁ : Matrix (↥F₁) (↥F₁) ℝ := MagnitudeHomology.similarityMatrix (↥F₁) q
-    have hZ₁ : Z₁.PosDef := hM F₁
-    let w₁ : ↥F₁ → ℝ := Z₁⁻¹.mulVec 1
-    have hw₁ : MagnitudeHomology.IsWeightingVector q w₁ :=
-      MagnitudeHomology.isWeightingVector_inv_mulVec_one hZ₁.isUnit
-    have hZw₁ : Z₁.mulVec w₁ = 1 := MagnitudeHomology.isWeightingVector_iff.mp hw₁
-    have hmag₁ : MagnitudeHomology.metricMagnitude (↥F₁) q = ∑ x : ↥F₁, w₁ x :=
-      MagnitudeHomology.metricMagnitude_eq_sum_of_isWeightingVector hZ₁.isUnit hw₁
-    let v : ↥F₂ → ℝ := fun x ↦ if hx : x.1 ∈ F₁ then w₁ ⟨x.1, hx⟩ else 0
-    have hsum_v : ∀ g : ↥F₂ → ℝ,
-        (∑ x : ↥F₂, v x * g x) = ∑ x : ↥F₁, w₁ x * g ⟨x.1, hsub x.2⟩ := by
-      intro g
-      let emb : ↥F₁ ↪ ↥F₂ := ⟨fun x ↦ ⟨x.1, hsub x.2⟩,
-        fun _ _ h ↦ Subtype.ext (congrArg (fun z : ↥F₂ ↦ z.1) h)⟩
-      have hsub_map : Finset.map emb Finset.univ ⊆ Finset.univ := Finset.subset_univ _
-      rw [← Finset.sum_subset hsub_map]
-      · rw [Finset.sum_map]
-        refine Finset.sum_congr rfl fun x _ ↦ ?_
-        dsimp only [v]
-        split_ifs with hx
-        · rfl
-        · exact absurd x.2 hx
-      · intro x _ hx
-        have hnot : x.1 ∉ F₁ := by
-          intro hmem
-          exact hx (Finset.mem_map.mpr ⟨⟨x.1, hmem⟩, Finset.mem_univ _, rfl⟩)
-        simp [v, hnot]
-    have hv_w₂ : v ⬝ᵥ (Z₂.mulVec w₂) = MagnitudeHomology.metricMagnitude (↥F₁) q := by
-      rw [hZw₂, hmag₁]
-      change (∑ x : ↥F₂, v x * 1) = ∑ x : ↥F₁, w₁ x
-      rw [hsum_v]
-      simp
-    have hv_v : v ⬝ᵥ (Z₂.mulVec v) = MagnitudeHomology.metricMagnitude (↥F₁) q := by
-      rw [hmag₁]
-      change (∑ x : ↥F₂, v x * (Z₂.mulVec v x)) = ∑ x : ↥F₁, w₁ x
-      rw [hsum_v]
-      refine Finset.sum_congr rfl fun x _ ↦ ?_
-      have hrow : Z₂.mulVec v ⟨x.1, hsub x.2⟩ = 1 := by
-        change (∑ y : ↥F₂, Z₂ ⟨x.1, hsub x.2⟩ y * v y) = 1
-        have hcomm : (∑ y : ↥F₂, Z₂ ⟨x.1, hsub x.2⟩ y * v y) =
-            ∑ y : ↥F₂, v y * Z₂ ⟨x.1, hsub x.2⟩ y :=
-          Finset.sum_congr rfl fun y _ ↦ mul_comm _ _
-        rw [hcomm, hsum_v]
-        have hrow₁ : (∑ y : ↥F₁, w₁ y * Z₂ ⟨x.1, hsub x.2⟩ ⟨y.1, hsub y.2⟩) =
-            ∑ y : ↥F₁, Z₁ x y * w₁ y := by
-          refine Finset.sum_congr rfl fun y _ ↦ ?_
-          rw [mul_comm]
-          rfl
-        rw [hrow₁]
-        exact congrFun hZw₁ x
-      rw [hrow, mul_one]
-    have hcs := hZ₂.star_dotProduct_mulVec_mul_le v w₂
-    simp only [star_trivial, hv_w₂, hv_v, hw₂_quad] at hcs
-    have h1 : 1 ≤ MagnitudeHomology.metricMagnitude (↥F₁) q :=
-      one_le_metricMagnitude_finset_of_isPosDefAt hM hF₁
-    exact le_of_mul_le_mul_left hcs (by linarith)
+      MagnitudeHomology.metricMagnitude (↥F₂) (Real.exp (-t)) :=
+  MagnitudeHomology.metricMagnitude_mono_of_isPosDefAt hM hsub
 
 /-- Inclusion-monotonicity of unit-scale metric magnitude for positive definite spaces. -/
 theorem metricMagnitude_mono_of_isPosDef {M : Type*} [PseudoMetricSpace M] [DecidableEq M]
@@ -452,12 +344,12 @@ theorem posDef_hypercube_similarityMatrix {α : Type*} [Fintype α] {c : α → 
   have hcoeff_pos : ∀ T : Finset α, 0 < coeff T := fun T ↦
     mul_pos (Finset.prod_pos fun s _ ↦ ha s) (Finset.prod_pos fun s _ ↦ hc0 s)
   have hK_psd : ∀ T : Finset α, (K T).PosSemidef := fun T ↦ by
-    let π : (α → Bool) → (↥T → Bool) := fun x s ↦ x s.1
+    let π : (α → Bool) → (↥T → Bool) := fun x s ↦ x s.val
     have hsub : K T = (1 : Matrix (↥T → Bool) (↥T → Bool) ℝ).submatrix π π := by
       ext x y
       simp only [K, Matrix.submatrix_apply, Matrix.of_apply, Matrix.one_apply]
       congr 1
-      exact propext ⟨fun h ↦ funext fun s ↦ h s.1 s.2, fun h s hs ↦ congrFun h ⟨s, hs⟩⟩
+      exact propext ⟨fun h ↦ funext fun s ↦ h s.val s.property, fun h s hs ↦ congrFun h ⟨s, hs⟩⟩
     rw [hsub]
     exact Matrix.PosSemidef.one.submatrix π
   have hK_univ : K Finset.univ = (1 : Matrix (α → Bool) (α → Bool) ℝ) := by
@@ -633,13 +525,13 @@ theorem isPosDefAt_lp_one {Ω : Type*} [MeasurableSpace Ω] (μ : MeasureTheory.
         have hw0 : w s = 0 := le_antisymm (not_lt.mp (by simpa [S] using hsS)) (hw_nonneg s)
         by_cases h : s i = s j <;> simp [h, hw0]
     exact hsum1
-  let c : ↥S → ℝ := fun s ↦ Real.exp (-t * w s.1)
+  let c : ↥S → ℝ := fun s ↦ Real.exp (-t * w s.val)
   have hc0 : ∀ s : ↥S, 0 < c s := fun s ↦ Real.exp_pos _
   have hc1 : ∀ s : ↥S, c s < 1 := fun s ↦ by
-    have hws : 0 < w s.1 := (Finset.mem_filter.mp s.2).2
+    have hws : 0 < w s.val := (Finset.mem_filter.mp s.property).2
     exact Real.exp_lt_one_iff.mpr (mul_neg_of_neg_of_pos (neg_lt_zero.mpr ht) hws)
   have hH := posDef_hypercube_similarityMatrix hc0 hc1
-  let emb : ι → (↥S → Bool) := fun i s ↦ s.1 i
+  let emb : ι → (↥S → Bool) := fun i s ↦ s.val i
   have hemb : Function.Injective emb := by
     intro i j hij
     have hd0 : dist (u i) (u j) = 0 := by
@@ -657,7 +549,7 @@ theorem isPosDefAt_lp_one {Ω : Type*} [MeasurableSpace Ω] (μ : MeasureTheory.
     rw [Real.rpow_def_of_pos (Real.exp_pos (-t)), Real.log_exp, hdist_S i j,
       Finset.mul_sum, Real.exp_sum, ← Finset.prod_coe_sort S]
     refine Finset.prod_congr rfl fun s _ ↦ ?_
-    by_cases h : s.1 i = s.1 j <;> simp [emb, c, h]
+    by_cases h : s.val i = s.val j <;> simp [emb, c, h]
   rw [hmat]
   exact hH.submatrix hemb
 
@@ -756,7 +648,7 @@ private lemma coeFn_sum_indicatorConstLp (N : ℕ) (x : PiLp 1 (fun _ : Fin N �
 ℝ)`) into
 $L_1([0, 1])$ (`MeasureTheory.Lp ℝ 1 (volume.restrict (Set.Icc 0 1))`), sending the $k$-th
 coordinate to $N \cdot \mathbf{1}_{[k/N, (k+1)/N)}$. -/
-noncomputable def piLpOneToLpOneIcc (N : ℕ) :
+@[expose] noncomputable def piLpOneToLpOneIcc (N : ℕ) :
     PiLp 1 (fun _ : Fin N ↦ ℝ) →ₗᵢ[ℝ]
       MeasureTheory.Lp ℝ 1 (MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1)) where
   toFun x := ∑ k : Fin N,
@@ -887,7 +779,7 @@ theorem not_isPosDefAt_twoPointInt_of_nonpos {t : ℝ} (ht : t ≤ 0) :
   let p1 : MagnitudeHomology.TwoPointInt := ⟨1, by decide⟩
   have hp01 : p0 ≠ p1 := by decide
   let v : ↥(Finset.univ : Finset MagnitudeHomology.TwoPointInt) → ℝ :=
-    fun z ↦ if z.1 = p0 then 1 else -1
+    fun z ↦ if z.val = p0 then 1 else -1
   have hv : v ≠ 0 := fun h ↦ by
     have h0 := congrFun h ⟨p0, Finset.mem_univ p0⟩
     simp [v] at h0

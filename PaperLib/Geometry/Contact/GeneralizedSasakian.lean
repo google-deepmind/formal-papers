@@ -6,12 +6,14 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import TauCeti.Geometry.Symplectic.Manifold.Flat
 
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
--- Proof-only: expose unexposed `GeneralizedContact` definitions for local bridge lemmas.
-import all PaperLib.Geometry.Contact.GeneralizedContact
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Translate
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
@@ -55,6 +57,11 @@ is normal, `dη ≠ 0`, and `id + e^t • (dη)♭ ∘ π♯` is bijective on `T
   `GeneralizedAlmostContactMetric.isGeneralizedSasakian_of_canonicalSharp_eq_zero`,
   `GeneralizedAlmostContactMetric.not_isGeneralizedSasakian_of_finrank_le_one`,
   `GeneralizedAlmostContactMetric.isGeneralizedSasakian_bFieldTransform_iff`.
+
+## References
+
+* Janet Talvacchia, *CR structures, k-contact structures, and generalized Sasakian structures*,
+  arXiv:2408.13835 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -311,13 +318,13 @@ theorem contMDiff_canonicalSharp (P : AlmostGeneralizedContactStructure I M) :
     (contMDiff_zeroSection ℝ (TangentSpace I)).contMDiffAt.comp p hproj
   have hin : ContMDiffAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, E × (E →L[ℝ] ℝ))) ∞
       (fun q : TotalSpace (E →L[ℝ] ℝ) (CotangentFiber I M) ↦
-        TotalSpace.mk' (E × (E →L[ℝ] ℝ)) (E := GeneralizedTangentFiber I M) q.proj (0, q.2)) p :=
+        TotalSpace.mk' (E × (E →L[ℝ] ℝ)) (E := GeneralizedTangentFiber I M) q.proj (0, q.snd)) p :=
     (Bundle.contMDiffAt_totalSpace_prod_iff (E₁ := TangentSpace I)
       (E₂ := CotangentFiber I M)).mpr ⟨hzero, contMDiffAt_id⟩
   have hPhi : ContMDiffAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, E)) ∞
       (fun q : TotalSpace (E →L[ℝ] ℝ) (CotangentFiber I M) ↦
         TotalSpace.mk' E (E := TangentSpace I) q.proj
-          ((P.atPoint q.proj (0, q.2.toLinearMap)).1)) p := by
+          ((P.atPoint q.proj (0, q.snd.toLinearMap)).1)) p := by
     have hp := (Bundle.contMDiffAt_totalSpace_prod_iff (E₁ := TangentSpace I)
       (E₂ := CotangentFiber I M)).mp
       (((P.contMDiff_toEndomorphism p.proj).comp p hproj).clm_bundle_apply hin)
@@ -337,11 +344,11 @@ theorem contMDiff_canonicalSharp (P : AlmostGeneralizedContactStructure I M) :
         (fun q : TotalSpace (E →L[ℝ] ℝ) (CotangentFiber I M) ↦
           TotalSpace.mk' E (E := TangentSpace I) q.proj (X q.proj)) p) :
       ContMDiffAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ, ℝ) ∞
-        (fun q : TotalSpace (E →L[ℝ] ℝ) (CotangentFiber I M) ↦ q.2 (X q.proj)) p := by
+        (fun q : TotalSpace (E →L[ℝ] ℝ) (CotangentFiber I M) ↦ q.snd (X q.proj)) p := by
     have h := (contMDiffAt_id : ContMDiffAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
       ∞ id p).clm_bundle_apply (E₂ := Bundle.Trivial M ℝ) hX
     have hc := (Bundle.TotalSpace.contMDiffAt_trivializationAt_snd (𝕜 := ℝ) (IB := I)
-      (F := ℝ) (E := Bundle.Trivial M ℝ) ⟨p.proj, p.2 (X p.proj)⟩).comp p h
+      (F := ℝ) (E := Bundle.Trivial M ℝ) ⟨p.proj, p.snd (X p.proj)⟩).comp p h
     refine hc.congr_of_eventuallyEq (Filter.Eventually.of_forall fun q ↦ ?_)
     simp [Trivial.fiberBundle_trivializationAt', Trivial.trivialization_apply]
   exact (hPhi.add_sectionAlong ((hα P.ePlusSection.1 heP).smul_totalSpace heM)).sub_sectionAlong
@@ -643,9 +650,7 @@ private lemma aSection_evalAt (P : AlmostGeneralizedContactStructure I M) (f : C
   rw [LinearGeneralizedAlmostContact.projKerPair_apply, hep, hem, P.ePlus_eq x, P.eMinus_eq x]
   refine Prod.ext ?_ (LinearMap.ext fun v ↦ ?_)
   · simp [aSection, ContMDiffSection.vectorFieldDerivation_apply_apply]
-    rfl
   · simp [aSection, ContMDiffSection.vectorFieldDerivation_apply_apply]
-    rfl
 
 private lemma pSection_evalAt (P : AlmostGeneralizedContactStructure I M) (f : C^∞⟮I, M; ℝ⟯)
     (x : M) :
@@ -1431,9 +1436,9 @@ theorem GeneralizedAlmostContactMetric.not_isGeneralizedSasakian_of_finrank_le_o
   have hfin : Module.finrank ℝ (TangentSpace I x) < Fintype.card (Fin 2) := by
     rw [TauCeti.finrank_tangentSpace, Fintype.card_fin]
     omega
-  have h0 : (mextDerivₗ I 1 G.etaForm).1 x = 0 :=
+  have h0 : (mextDerivₗ I 1 G.etaForm).val x = 0 :=
     ContinuousAlternatingMap.eq_zero_of_finrank_lt _ hfin
-  change (mextDerivₗ I 1 G.etaForm).1 x v = 0
+  change (mextDerivₗ I 1 G.etaForm).val x v = 0
   rw [h0]
   rfl
 

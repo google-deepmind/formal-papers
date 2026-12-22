@@ -45,6 +45,12 @@ finite-dimensional real inner product spaces (`TauCeti.normalSubspace` and
   `Metric.norm_nearestPointProj_mean_sub_le`: compactness of closed distance tubes, boundedness
   of $D^2 \pi_S$, Lipschitz bounds on tangent projections, quadratic Taylor remainders,
   and second-order extrinsic-mean projection estimates for $C^3$ compact submanifolds.
+
+## References
+
+* Kangkang Deng, Jiang Hu, *Decentralized projected Riemannian gradient method for smooth
+  optimization on compact submanifolds*, arXiv:2304.08241 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -201,7 +207,7 @@ theorem exists_pos_le_federerReachEdist_range [CompactSpace M] [Nonempty M] {f :
         TauCeti.normalTube I f ε) =
         ⟨(x₂, y - f x₂), TauCeti.mem_normalTube.mpr ⟨h2_sub, h2_norm⟩⟩ :=
       hopen_emb.injective (by simp)
-    have hfst : x₁ = x₂ := congrArg (fun z ↦ z.1.1) hinj_eq
+    have hfst : x₁ = x₂ := congrArg (fun z ↦ z.val.1) hinj_eq
     rw [hfst]
   refine ⟨ε, hε_pos, ?_⟩
   rw [← medialReachEdist_eq_federerReachEdist hclosed]
@@ -246,25 +252,25 @@ theorem contDiffOn_nearestPointProj_of_le_federerReachEdist {n : WithTop ℕ∞}
   let := TauCeti.normalVectorBundle (hf.of_le le_add_self) himm hdim
   let := TauCeti.normalContMDiffVectorBundle hf himm hdim
   let NTotal := Bundle.TotalSpace F (fun x ↦ TauCeti.normalSubspace I f x)
-  let A : NTotal → V := fun p ↦ f p.proj + (p.2 : V)
+  let A : NTotal → V := fun p ↦ f p.proj + (p.snd : V)
   have hA : ContMDiff (I.prod 𝓘(ℝ, F)) 𝓘(ℝ, V) n A :=
     TauCeti.contMDiff_normalBundle_add hf himm hdim
-  let U_tube : Set NTotal := {p | ‖(p.2 : V)‖ < R}
+  let U_tube : Set NTotal := {p | ‖(p.snd : V)‖ < R}
   have hU_open : IsOpen U_tube :=
     isOpen_lt (continuous_norm.comp
       (TauCeti.isEmbedding_totalSpace_normalSubspace (F := F) f).continuous.snd)
       continuous_const
   have hproj_tube : ∀ p ∈ U_tube, nearestPointProj (Set.range f) (A p) = f p.proj := by
     intro p hp
-    have hnorm_cone : (p.2 : V) ∈ federerNormalCone (Set.range f) (f p.proj) := by
+    have hnorm_cone : (p.snd : V) ∈ federerNormalCone (Set.range f) (f p.proj) := by
       rw [federerNormalCone_range hf₂ (himm p.proj) hemb]
-      exact p.2.2
+      exact p.snd.property
     have hsing := metricProjSet_add_eq_singleton_of_le_federerReachEdist hR hreach
       (mem_range_self p.proj) hnorm_cone hp
     have hmem : nearestPointProj (Set.range f) (A p) ∈ metricProjSet (Set.range f) (A p) :=
       nearestPointProj_mem_metricProjSet (by rw [hsing]; exact singleton_nonempty _)
     simpa [A, hsing] using hmem
-  have hinf_tube : ∀ p ∈ U_tube, infDist (A p) (Set.range f) ≤ ‖(p.2 : V)‖ := by
+  have hinf_tube : ∀ p ∈ U_tube, infDist (A p) (Set.range f) ≤ ‖(p.snd : V)‖ := by
     intro p _
     have hle := infDist_le_dist_of_mem (x := A p) (y := f p.proj) (Set.mem_range_self p.proj)
     simpa [A, dist_eq_norm] using hle
@@ -318,11 +324,11 @@ theorem contDiffOn_nearestPointProj_of_le_federerReachEdist {n : WithTop ℕ∞}
         (contMDiffOn_extChartAt_symm (I := I.prod 𝓘(ℝ, F)) (n := n) p₀).continuousOn.continuousAt
           ((isOpen_extChartAt_target p₀).mem_nhds (mem_extChartAt_target p₀))
       exact hφs_cont.comp_of_eq hψ_deriv.continuousAt (by simp [ψ])
-    have hγ_tube : ∀ᶠ t in 𝓝 (0 : ℝ), γ t ∈ U_tube ∧ ‖((γ t).2 : V)‖ < r := by
-      have hnorm_cont : ContinuousAt (fun p : NTotal ↦ ‖(p.2 : V)‖) p₀ :=
+    have hγ_tube : ∀ᶠ t in 𝓝 (0 : ℝ), γ t ∈ U_tube ∧ ‖((γ t).snd : V)‖ < r := by
+      have hnorm_cont : ContinuousAt (fun p : NTotal ↦ ‖(p.snd : V)‖) p₀ :=
         continuous_norm.continuousAt.comp
           ((TauCeti.isEmbedding_totalSpace_normalSubspace (F := F) f).continuous.snd.continuousAt)
-      have hγ0_norm : ‖((γ 0).2 : V)‖ < r := by rw [hγ0]; exact hv₀_lt_r
+      have hγ0_norm : ‖((γ 0).snd : V)‖ < r := by rw [hγ0]; exact hv₀_lt_r
       exact Filter.Eventually.and
         (hγ_cont.preimage_mem_nhds (by rw [hγ0]; exact hU_open.mem_nhds hp₀U))
         ((hnorm_cont.comp_of_eq hγ_cont hγ0).eventually (gt_mem_nhds hγ0_norm))
@@ -405,8 +411,8 @@ theorem contDiffOn_nearestPointProj_of_le_federerReachEdist {n : WithTop ℕ∞}
       have hsymm := congrArg (extChartAt I x₀).symm htx
       rwa [(extChartAt I x₀).left_inv htM, (extChartAt I x₀).left_inv (mem_extChartAt_source x₀)]
         at hsymm
-    have hv_deriv : HasDerivAt (fun t : ℝ ↦ ((γ t).2 : V)) 0 0 := by
-      have heq_v : (fun t : ℝ ↦ ((γ t).2 : V)) = fun t ↦ A (γ t) - f ((γ t).proj) := by
+    have hv_deriv : HasDerivAt (fun t : ℝ ↦ ((γ t).snd : V)) 0 0 := by
+      have heq_v : (fun t : ℝ ↦ ((γ t).snd : V)) = fun t ↦ A (γ t) - f ((γ t).proj) := by
         ext t; simp [A]
       rw [heq_v]
       simpa using hGψ_deriv.fun_sub hfγ_deriv
@@ -415,11 +421,11 @@ theorem contDiffOn_nearestPointProj_of_le_federerReachEdist {n : WithTop ℕ∞}
       let j : F →L[ℝ] V := (TauCeti.normalSubspace I f x₀).subtypeL ∘L eF.symm.toContinuousLinearMap
       let L₂ : V →L[ℝ] V := j ∘L eF.toContinuousLinearMap ∘L
         TauCeti.normalCoordinateMap I f x₀ x₀
-      have heq_e₀ : (fun t : ℝ ↦ j (e₀ (γ t)).2) =ᶠ[𝓝 (0 : ℝ)] fun t ↦ L₂ ((γ t).2 : V) := by
+      have heq_e₀ : (fun t : ℝ ↦ j (e₀ (γ t)).2) =ᶠ[𝓝 (0 : ℝ)] fun t ↦ L₂ ((γ t).snd : V) := by
         filter_upwards [hγ_proj_const] with t ht
         simp only [e₀, L₂, eF, TauCeti.normalBundleTrivialization_apply, ht,
           ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
-      have hL₂ : HasDerivAt (fun t : ℝ ↦ L₂ ((γ t).2 : V)) 0 0 := by
+      have hL₂ : HasDerivAt (fun t : ℝ ↦ L₂ ((γ t).snd : V)) 0 0 := by
         simpa only [Function.comp_def, ContinuousLinearMap.map_zero] using
           L₂.hasFDerivAt.comp_hasDerivAt 0 hv_deriv
       have h1 : HasDerivAt (fun t : ℝ ↦ j (e₀ (γ t)).2) 0 0 :=

@@ -66,6 +66,8 @@ Greither–Pareigis structure theorem under standard Lean axioms:
 * L. N. Childs, C. Greither, K. Keating, A. Koch, T. Kohl, P. J. Truman, and R. G. Underwood,
   *Hopf Algebras and Galois Module Theory*, Mathematical Surveys and Monographs 260, AMS, 2021,
   doi:10.1090/surv/260.
+* Marco Damele, *Classification of finite left-simple skew braces*, arXiv:2609.35542 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -121,9 +123,9 @@ theorem IsHopfSubalgebra.map_bialgEquiv {H₂ : Type*} [Semiring H₂] [HopfAlge
     rcases hx with ⟨a, ha, rfl⟩
     change Coalgebra.comul (e.toBialgHom a) ∈ _
     let f : A.toSubmodule →ₗ[R] (A.map e.toAlgEquiv.toAlgHom).toSubmodule :=
-      { toFun := fun u ↦ ⟨e u.1, ⟨u.1, u.2, rfl⟩⟩
-        map_add' := fun u v ↦ Subtype.ext (map_add e u.1 v.1)
-        map_smul' := fun r u ↦ Subtype.ext (map_smul e r u.1) }
+      { toFun := fun u ↦ ⟨e u.val, ⟨u.val, u.property, rfl⟩⟩
+        map_add' := fun u v ↦ Subtype.ext (map_add e u.val v.val)
+        map_smul' := fun r u ↦ Subtype.ext (map_smul e r u.val) }
     have hcomm : ∀ t : A.toSubmodule ⊗[R] A.toSubmodule,
         TensorProduct.map (A.map e.toAlgEquiv.toAlgHom).toSubmodule.subtype
           (A.map e.toAlgEquiv.toAlgHom).toSubmodule.subtype (TensorProduct.map f f t) =
@@ -151,9 +153,11 @@ def BialgEquiv.hopfSubalgebraOrderIso {R H₁ H₂ : Type*} [CommSemiring R] [Se
     [HopfAlgebra R H₁] [Semiring H₂] [HopfAlgebra R H₂] (e : H₁ ≃ₐc[R] H₂) :
     {A : Subalgebra R H₁ // A.IsHopfSubalgebra} ≃o
       {A : Subalgebra R H₂ // A.IsHopfSubalgebra} where
-  toFun A := ⟨A.1.map e.toAlgEquiv.toAlgHom, Subalgebra.IsHopfSubalgebra.map_bialgEquiv A.2 e⟩
+  toFun A :=
+    ⟨A.val.map e.toAlgEquiv.toAlgHom, Subalgebra.IsHopfSubalgebra.map_bialgEquiv A.property e⟩
   invFun B :=
-    ⟨B.1.map e.symm.toAlgEquiv.toAlgHom, Subalgebra.IsHopfSubalgebra.map_bialgEquiv B.2 e.symm⟩
+    ⟨B.val.map e.symm.toAlgEquiv.toAlgHom,
+      Subalgebra.IsHopfSubalgebra.map_bialgEquiv B.property e.symm⟩
   left_inv A := Subtype.ext <| _root_.Subalgebra.ext fun x ↦ by
     simp only [_root_.Subalgebra.mem_map]
     exact ⟨by rintro ⟨_, ⟨a, ha, rfl⟩, h⟩; exact (e.symm_apply_apply a ▸ h) ▸ ha,
@@ -163,7 +167,7 @@ def BialgEquiv.hopfSubalgebraOrderIso {R H₁ H₂ : Type*} [CommSemiring R] [Se
     exact ⟨by rintro ⟨_, ⟨b, hb, rfl⟩, h⟩; exact (e.apply_symm_apply b ▸ h) ▸ hb,
       fun hy ↦ ⟨e.symm y, ⟨y, hy, rfl⟩, e.apply_symm_apply y⟩⟩
   map_rel_iff' {A₁ A₂} := by
-    change A₁.1.map e.toAlgEquiv.toAlgHom ≤ A₂.1.map e.toAlgEquiv.toAlgHom ↔ A₁.1 ≤ A₂.1
+    change A₁.val.map e.toAlgEquiv.toAlgHom ≤ A₂.val.map e.toAlgEquiv.toAlgHom ↔ A₁.val ≤ A₂.val
     refine ⟨fun h x hx ↦ ?_, _root_.Subalgebra.map_mono⟩
     obtain ⟨y, hy, heq⟩ := h ⟨x, hx, rfl⟩
     exact e.injective heq ▸ hy
@@ -172,7 +176,7 @@ def BialgEquiv.hopfSubalgebraOrderIso {R H₁ H₂ : Type*} [CommSemiring R] [Se
 theorem BialgEquiv.coe_hopfSubalgebraOrderIso_apply {R H₁ H₂ : Type*} [CommSemiring R]
     [Semiring H₁] [HopfAlgebra R H₁] [Semiring H₂] [HopfAlgebra R H₂]
     (e : H₁ ≃ₐc[R] H₂) (A : {A : Subalgebra R H₁ // A.IsHopfSubalgebra}) :
-    (BialgEquiv.hopfSubalgebraOrderIso e A).1 = A.1.map e.toAlgEquiv.toAlgHom := rfl
+    (BialgEquiv.hopfSubalgebraOrderIso e A).val = A.val.map e.toAlgEquiv.toAlgHom := rfl
 
 end HopfSubalgebraTransport
 
@@ -289,9 +293,9 @@ section FieldHopfGaloisEquiv
 local instance instBoundedOrderHopfSubalgebraBasic {R H : Type*} [CommSemiring R] [Semiring H]
     [HopfAlgebra R H] : BoundedOrder {A : Subalgebra R H // A.IsHopfSubalgebra} where
   top := ⟨⊤, Subalgebra.isHopfSubalgebra_top⟩
-  le_top A := (le_top : A.1 ≤ ⊤)
+  le_top A := (le_top : A.val ≤ ⊤)
   bot := ⟨⊥, Subalgebra.isHopfSubalgebra_bot⟩
-  bot_le A := (bot_le : ⊥ ≤ A.1)
+  bot_le A := (bot_le : ⊥ ≤ A.val)
 
 /-- A **Hopf–Galois equivalence** (`PaperLib.HopfAlgebra.FieldHopfGaloisEquiv`) between $K$-Hopf
 algebras $H_1$ and $H_2$ acting as left module algebras on $L/K$ is a $K$-bialgebra isomorphism
@@ -393,7 +397,7 @@ theorem fieldGaloisMap_comp (e : FieldHopfGaloisEquiv K L H₁ H₂) :
       (TensorProduct.congr (LinearEquiv.refl K L) e.toBialgEquiv.toLinearEquiv).toLinearMap =
       fieldGaloisMap K L H₁ := by
   refine TensorProduct.ext' fun x h ↦ LinearMap.ext fun y ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.congr_tmul,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.congr_tmul,
     LinearEquiv.refl_apply, fieldGaloisMap_tmul_apply]
   change x * (e h • y) = x * (h • y)
   rw [e.map_smul]
@@ -402,7 +406,7 @@ theorem fieldGaloisMap_comp (e : FieldHopfGaloisEquiv K L H₁ H₂) :
 theorem isFieldHopfGalois_iff (e : FieldHopfGaloisEquiv K L H₁ H₂) :
     IsFieldHopfGalois K L H₁ ↔ IsFieldHopfGalois K L H₂ := by
   rw [PaperLib.HopfAlgebra.isFieldHopfGalois_iff, PaperLib.HopfAlgebra.isFieldHopfGalois_iff,
-    ← e.fieldGaloisMap_comp, LinearMap.coe_comp, LinearEquiv.coe_coe]
+    ← e.fieldGaloisMap_comp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
   exact Function.Bijective.of_comp_iff (fieldGaloisMap K L H₂)
     (TensorProduct.congr (LinearEquiv.refl K L) e.toBialgEquiv.toLinearEquiv).bijective
 
@@ -421,7 +425,7 @@ def hopfSubalgebraOrderIso (e : FieldHopfGaloisEquiv K L H₁ H₂) :
 @[simp, grind =]
 theorem coe_hopfSubalgebraOrderIso_apply (e : FieldHopfGaloisEquiv K L H₁ H₂)
     (A : {A : Subalgebra K H₁ // A.IsHopfSubalgebra}) :
-    (e.hopfSubalgebraOrderIso A).1 = A.1.map e.toBialgEquiv.toAlgEquiv.toAlgHom := rfl
+    (e.hopfSubalgebraOrderIso A).val = A.val.map e.toBialgEquiv.toAlgEquiv.toAlgHom := rfl
 
 end FieldHopfGaloisEquiv
 
@@ -464,8 +468,8 @@ theorem FieldHopfGaloisEquiv.isMinimalFieldHopfGalois_iff {K L H₁ H₂ : Type*
     PaperLib.HopfAlgebra.isMinimalFieldHopfGalois_iff, e.toBialgEquiv.toLinearEquiv.finrank_eq]
   refine and_congr e.isFieldHopfGalois_iff (and_congr_right fun _ ↦ ⟨fun h₁ B hB ↦ ?_,
       fun h₂ A hA ↦ ?_⟩)
-  · rcases h₁ (e.hopfSubalgebraOrderIso.symm ⟨B, hB⟩).1
-        (e.hopfSubalgebraOrderIso.symm ⟨B, hB⟩).2 with hbot | htop
+  · rcases h₁ (e.hopfSubalgebraOrderIso.symm ⟨B, hB⟩).val
+        (e.hopfSubalgebraOrderIso.symm ⟨B, hB⟩).property with hbot | htop
     · left
       have hb : e.hopfSubalgebraOrderIso.symm ⟨B, hB⟩ = ⊥ := Subtype.ext hbot
       exact congrArg Subtype.val ((e.hopfSubalgebraOrderIso.symm_apply_eq.mp hb).trans
@@ -474,8 +478,8 @@ theorem FieldHopfGaloisEquiv.isMinimalFieldHopfGalois_iff {K L H₁ H₂ : Type*
       have ht : e.hopfSubalgebraOrderIso.symm ⟨B, hB⟩ = ⊤ := Subtype.ext htop
       exact congrArg Subtype.val ((e.hopfSubalgebraOrderIso.symm_apply_eq.mp ht).trans
         e.hopfSubalgebraOrderIso.map_top)
-  · rcases h₂ (e.hopfSubalgebraOrderIso ⟨A, hA⟩).1
-        (e.hopfSubalgebraOrderIso ⟨A, hA⟩).2 with hbot | htop
+  · rcases h₂ (e.hopfSubalgebraOrderIso ⟨A, hA⟩).val
+        (e.hopfSubalgebraOrderIso ⟨A, hA⟩).property with hbot | htop
     · left
       have hb : e.hopfSubalgebraOrderIso ⟨A, hA⟩ = ⊥ := Subtype.ext hbot
       exact congrArg Subtype.val ((e.hopfSubalgebraOrderIso.eq_symm_apply.mpr hb).trans
@@ -578,10 +582,10 @@ subgroup `N`. -/
 def mulLeftConjAut (N : Subgroup (Equiv.Perm G))
     [IsGreitherPareigisSubgroup N] : G →* MulAut N where
   toFun τ :=
-    { toFun := fun ν ↦ ⟨Equiv.mulLeft τ * ν.1 * (Equiv.mulLeft τ)⁻¹,
-        IsGreitherPareigisSubgroup.mulLeft_conj_mem τ ν.2⟩
-      invFun := fun ν ↦ ⟨Equiv.mulLeft τ⁻¹ * ν.1 * (Equiv.mulLeft τ⁻¹)⁻¹,
-        IsGreitherPareigisSubgroup.mulLeft_conj_mem τ⁻¹ ν.2⟩
+    { toFun := fun ν ↦ ⟨Equiv.mulLeft τ * ν.val * (Equiv.mulLeft τ)⁻¹,
+        IsGreitherPareigisSubgroup.mulLeft_conj_mem τ ν.property⟩
+      invFun := fun ν ↦ ⟨Equiv.mulLeft τ⁻¹ * ν.val * (Equiv.mulLeft τ⁻¹)⁻¹,
+        IsGreitherPareigisSubgroup.mulLeft_conj_mem τ⁻¹ ν.property⟩
       left_inv := fun ν ↦ Subtype.ext <| by
         dsimp only
         have h : Equiv.mulLeft τ⁻¹ = (Equiv.mulLeft τ)⁻¹ := Equiv.inv_mulLeft τ ▸ rfl
@@ -591,23 +595,23 @@ def mulLeftConjAut (N : Subgroup (Equiv.Perm G))
         have h : Equiv.mulLeft τ⁻¹ = (Equiv.mulLeft τ)⁻¹ := Equiv.inv_mulLeft τ ▸ rfl
         rw [h]; group
       map_mul' := fun ν₁ ν₂ ↦ Subtype.ext <| by
-        change Equiv.mulLeft τ * (ν₁.1 * ν₂.1) * (Equiv.mulLeft τ)⁻¹ =
-          (Equiv.mulLeft τ * ν₁.1 * (Equiv.mulLeft τ)⁻¹) *
-            (Equiv.mulLeft τ * ν₂.1 * (Equiv.mulLeft τ)⁻¹)
+        change Equiv.mulLeft τ * (ν₁.val * ν₂.val) * (Equiv.mulLeft τ)⁻¹ =
+          (Equiv.mulLeft τ * ν₁.val * (Equiv.mulLeft τ)⁻¹) *
+            (Equiv.mulLeft τ * ν₂.val * (Equiv.mulLeft τ)⁻¹)
         group }
   map_one' := MulEquiv.ext fun ν ↦ Subtype.ext <| by
-    change Equiv.mulLeft 1 * ν.1 * (Equiv.mulLeft 1)⁻¹ = ν.1
+    change Equiv.mulLeft 1 * ν.val * (Equiv.mulLeft 1)⁻¹ = ν.val
     rw [← leftRegularHom_def, map_one]; group
   map_mul' τ₁ τ₂ := MulEquiv.ext fun ν ↦ Subtype.ext <| by
-    change Equiv.mulLeft (τ₁ * τ₂) * ν.1 * (Equiv.mulLeft (τ₁ * τ₂))⁻¹ =
-      Equiv.mulLeft τ₁ * (Equiv.mulLeft τ₂ * ν.1 * (Equiv.mulLeft τ₂)⁻¹) * (Equiv.mulLeft τ₁)⁻¹
+    change Equiv.mulLeft (τ₁ * τ₂) * ν.val * (Equiv.mulLeft (τ₁ * τ₂))⁻¹ =
+      Equiv.mulLeft τ₁ * (Equiv.mulLeft τ₂ * ν.val * (Equiv.mulLeft τ₂)⁻¹) * (Equiv.mulLeft τ₁)⁻¹
     rw [← leftRegularHom_def, ← leftRegularHom_def, ← leftRegularHom_def, map_mul]; group
 
 variable {G} in
 @[simp, grind =]
 theorem coe_mulLeftConjAut_apply {N : Subgroup (Equiv.Perm G)}
     [IsGreitherPareigisSubgroup N] (τ : G) (ν : N) :
-    (mulLeftConjAut N τ ν : Equiv.Perm G) = Equiv.mulLeft τ * ν.1 * (Equiv.mulLeft τ)⁻¹ := rfl
+    (mulLeftConjAut N τ ν : Equiv.Perm G) = Equiv.mulLeft τ * ν.val * (Equiv.mulLeft τ)⁻¹ := rfl
 
 /-- `rightRegularSubgroup G` is a Greither–Pareigis subgroup on `G`. -/
 instance instIsGreitherPareigisSubgroupRightRegular :
@@ -1090,16 +1094,16 @@ private theorem splitEvalMap_bijective [IsFieldHopfGalois K L H] (σ : L ≃ₐ[
 
 private noncomputable def groupLikeSplitAlgHom (g : GroupLike L (L ⊗[K] H)) :
     ((L ≃ₐ[K] L) → L) →ₐ[L] ((L ≃ₐ[K] L) → L) :=
-  AlgHom.ofLinearMap (splitActAlgHom K L H g.1)
-    (by rw [splitActAlgHom_one, g.2.counit_eq_one, one_smul])
+  AlgHom.ofLinearMap (splitActAlgHom K L H g.val)
+    (by rw [splitActAlgHom_one, g.isGroupLikeElem_val.counit_eq_one, one_smul])
     (fun f₁ f₂ ↦ by
-      have h1 : baseChangeActAlgHom K L H g.1
+      have h1 : baseChangeActAlgHom K L H g.val
           ((galoisSplitAlgEquiv K L).symm f₁ * (galoisSplitAlgEquiv K L).symm f₂) =
-          baseChangeActAlgHom K L H g.1 ((galoisSplitAlgEquiv K L).symm f₁) *
-            baseChangeActAlgHom K L H g.1 ((galoisSplitAlgEquiv K L).symm f₂) := by
-        rw [baseChangeActAlgHom_mul, g.2.comul_eq_tmul_self]; rfl
+          baseChangeActAlgHom K L H g.val ((galoisSplitAlgEquiv K L).symm f₁) *
+            baseChangeActAlgHom K L H g.val ((galoisSplitAlgEquiv K L).symm f₂) := by
+        rw [baseChangeActAlgHom_mul, g.isGroupLikeElem_val.comul_eq_tmul_self]; rfl
       change galoisSplitAlgEquiv K L
-          (baseChangeActAlgHom K L H g.1 ((galoisSplitAlgEquiv K L).symm (f₁ * f₂))) = _
+          (baseChangeActAlgHom K L H g.val ((galoisSplitAlgEquiv K L).symm (f₁ * f₂))) = _
       rw [map_mul, h1, map_mul]; rfl)
 
 private noncomputable def groupLikeCoord (g : GroupLike L (L ⊗[K] H)) (σ : L ≃ₐ[K] L) :
@@ -1109,7 +1113,7 @@ private noncomputable def groupLikeCoord (g : GroupLike L (L ⊗[K] H)) (σ : L 
 
 private theorem groupLikeCoord_eval (g : GroupLike L (L ⊗[K] H))
     (f : (L ≃ₐ[K] L) → L) (σ : L ≃ₐ[K] L) :
-    splitActAlgHom K L H g.1 f σ = f (groupLikeCoord K L H g σ) := by
+    splitActAlgHom K L H g.val f σ = f (groupLikeCoord K L H g σ) := by
   have h := DFunLike.congr_fun
     ((Pi.evalAlgHomEquiv L (L ≃ₐ[K] L)).apply_symm_apply
       ((Pi.evalAlgHom L (fun _ ↦ L) σ).comp (groupLikeSplitAlgHom K L H g))) f
@@ -1130,7 +1134,7 @@ private theorem groupLikeCoord_mul (g₁ g₂ : GroupLike L (L ⊗[K] H)) (σ : 
   ext f
   rw [Pi.evalAlgHomEquiv_apply, Pi.evalAlgHomEquiv_apply, Pi.evalAlgHom_apply,
     Pi.evalAlgHom_apply, ← groupLikeCoord_eval K L H (g₁ * g₂) f σ, GroupLike.val_mul, map_mul]
-  change splitActAlgHom K L H g₁.1 (splitActAlgHom K L H g₂.1 f) σ = _
+  change splitActAlgHom K L H g₁.val (splitActAlgHom K L H g₂.val f) σ = _
   rw [groupLikeCoord_eval K L H g₁ _ σ, groupLikeCoord_eval K L H g₂ f _]
 
 /-- The canonical homomorphism `GroupLike L (L ⊗[K] H) →* Equiv.Perm (L ≃ₐ[K] L)` describing the
@@ -1151,13 +1155,13 @@ noncomputable def groupLikePermHom : GroupLike L (L ⊗[K] H) →* Equiv.Perm (L
 with `(groupLikePermHom K L H g).symm`. -/
 theorem splitActAlgHom_groupLike_apply (g : GroupLike L (L ⊗[K] H))
     (f : (L ≃ₐ[K] L) → L) (σ : L ≃ₐ[K] L) :
-    splitActAlgHom K L H g.1 f σ = f ((groupLikePermHom K L H g).symm σ) := by
+    splitActAlgHom K L H g.val f σ = f ((groupLikePermHom K L H g).symm σ) := by
   rw [groupLikePermHom]; exact groupLikeCoord_eval K L H g f σ
 
 /-- Action of a group-like element `g` on the coordinate idempotent `Pi.single ρ 1`. -/
 theorem splitActAlgHom_groupLike_single [DecidableEq (L ≃ₐ[K] L)]
     (g : GroupLike L (L ⊗[K] H)) (ρ : L ≃ₐ[K] L) :
-    splitActAlgHom K L H g.1 (Pi.single ρ 1) = Pi.single (groupLikePermHom K L H g ρ) 1 := by
+    splitActAlgHom K L H g.val (Pi.single ρ 1) = Pi.single (groupLikePermHom K L H g ρ) 1 := by
   ext σ
   rw [splitActAlgHom_groupLike_apply]
   change (Pi.single ρ (1 : L) : (L ≃ₐ[K] L) → L) ((groupLikePermHom K L H g).symm σ) =
@@ -1171,7 +1175,7 @@ theorem splitActAlgHom_groupLike_single [DecidableEq (L ≃ₐ[K] L)]
 /-- Uniqueness characterization of `groupLikePermHom K L H g`. -/
 theorem groupLikePermHom_eq_iff (g : GroupLike L (L ⊗[K] H)) (π : Equiv.Perm (L ≃ₐ[K] L)) :
     groupLikePermHom K L H g = π ↔
-      ∀ (f : (L ≃ₐ[K] L) → L) (σ : L ≃ₐ[K] L), splitActAlgHom K L H g.1 f σ = f (π.symm σ) := by
+      ∀ (f : (L ≃ₐ[K] L) → L) (σ : L ≃ₐ[K] L), splitActAlgHom K L H g.val f σ = f (π.symm σ) := by
   refine ⟨fun h f σ ↦ h ▸ splitActAlgHom_groupLike_apply K L H g f σ, fun h ↦ ?_⟩
   classical
   apply Equiv.symm_bijective.injective
@@ -1198,13 +1202,13 @@ theorem groupLikePermHom_smul (τ : L ≃ₐ[K] L) (g : GroupLike L (L ⊗[K] H)
     rw [Pi.single_eq_same, Pi.single_eq_of_ne hne] at h0
     exact one_ne_zero h0
   have hidemp_act : ∀ (g' : GroupLike L (L ⊗[K] H)) (ρ : L ≃ₐ[K] L),
-      baseChangeActAlgHom K L H g'.1 (galoisIdempotent K L ρ) =
+      baseChangeActAlgHom K L H g'.val (galoisIdempotent K L ρ) =
         galoisIdempotent K L (groupLikePermHom K L H g' ρ) := fun g' ρ ↦ by
     classical
     apply (galoisSplitAlgEquiv K L).injective
     simpa [splitActAlgHom, galoisIdempotent] using splitActAlgHom_groupLike_single K L H g' ρ
   apply hidemp_inj
-  have h1 : τ • baseChangeActAlgHom K L H g.1 (galoisIdempotent K L (τ⁻¹ * σ)) =
+  have h1 : τ • baseChangeActAlgHom K L H g.val (galoisIdempotent K L (τ⁻¹ * σ)) =
       galoisIdempotent K L (τ * groupLikePermHom K L H g (τ⁻¹ * σ)) := by
     rw [hidemp_act, smul_galoisIdempotent]
   rw [baseChangeActAlgHom_smul, smul_galoisIdempotent, mul_inv_cancel_left] at h1
@@ -1271,7 +1275,7 @@ private theorem isGroupLikeElem_splitEvalMap_symm_single [IsFieldHopfGalois K L 
   have hbij_pi : Function.Bijective
       (AlgHom.pi fun ρ : L ≃ₐ[K] L ↦ Pi.evalAlgHom L (fun _ ↦ L) ρ) :=
     ⟨fun _ _ hf ↦ funext fun ρ ↦ congrFun hf ρ, fun f ↦ ⟨f, rfl⟩⟩
-  apply Algebra.TensorProduct.eq_of_pi_bijective hbij_pi hbij_pi
+  apply Algebra.TensorProduct.eq_of_pi_injective_of_pi_bijective hbij_pi.injective hbij_pi
   intro ρ₁ ρ₂
   have lhs_eq :
       (Algebra.TensorProduct.lift (Pi.evalAlgHom L (fun _ ↦ L) ρ₁)
@@ -1330,7 +1334,7 @@ noncomputable def baseChangeGroupLikeBialgEquiv [IsFieldHopfGalois K L H] :
 @[simp, grind =]
 theorem baseChangeGroupLikeBialgEquiv_single [IsFieldHopfGalois K L H]
     (g : GroupLike L (L ⊗[K] H)) (c : L) :
-    baseChangeGroupLikeBialgEquiv K L H (MonoidAlgebra.single g c) = c • g.1 := by
+    baseChangeGroupLikeBialgEquiv K L H (MonoidAlgebra.single g c) = c • g.val := by
   rw [baseChangeGroupLikeBialgEquiv, TauCeti.GroupLike.evaluationBialgEquiv_apply,
     MonoidAlgebra.liftGroupLikeBialgHom_single]
 
@@ -1340,7 +1344,7 @@ private theorem groupLikePermHom_apply_injective [IsFieldHopfGalois K L H] (x : 
   intro g₁ g₂ hx
   let σ := groupLikePermHom K L H g₁ x
   have hΨ : ∀ g : GroupLike L (L ⊗[K] H), groupLikePermHom K L H g x = σ →
-      splitEvalMap K L H σ g.1 = Pi.single x 1 := fun g hg ↦ by
+      splitEvalMap K L H σ g.val = Pi.single x 1 := fun g hg ↦ by
     ext ρ
     rw [splitEvalMap_apply, splitActAlgHom_groupLike_single]
     by_cases hρ : ρ = x
@@ -1363,8 +1367,8 @@ noncomputable def groupLikeMulEquivGreitherPareigisSubgroup [IsFieldHopfGalois K
     ((groupLikePermHom K L H).codRestrict (greitherPareigisSubgroup K L H)
       fun g ↦ (greitherPareigisSubgroup_def K L H).symm ▸ ⟨g, rfl⟩)
     ⟨fun _ _ h ↦ groupLikePermHom_injective K L H (congrArg Subtype.val h), fun ν ↦ by
-      obtain ⟨g, hg⟩ := (greitherPareigisSubgroup_def K L H ▸ ν.2 :
-        ν.1 ∈ (groupLikePermHom K L H).range)
+      obtain ⟨g, hg⟩ := (greitherPareigisSubgroup_def K L H ▸ ν.property :
+        ν.val ∈ (groupLikePermHom K L H).range)
       exact ⟨g, Subtype.ext hg⟩⟩
 
 @[simp, grind =]
@@ -1384,14 +1388,14 @@ noncomputable def baseChangeGreitherPareigisBialgEquiv [IsFieldHopfGalois K L H]
 @[simp, grind =]
 theorem baseChangeGreitherPareigisBialgEquiv_groupLike [IsFieldHopfGalois K L H]
     (g : GroupLike L (L ⊗[K] H)) :
-    baseChangeGreitherPareigisBialgEquiv K L H g.1 =
+    baseChangeGreitherPareigisBialgEquiv K L H g.val =
       MonoidAlgebra.single (groupLikeMulEquivGreitherPareigisSubgroup K L H g) 1 := by
-  have h1 : (baseChangeGroupLikeBialgEquiv K L H).symm g.1 = MonoidAlgebra.single g 1 := by
+  have h1 : (baseChangeGroupLikeBialgEquiv K L H).symm g.val = MonoidAlgebra.single g 1 := by
     apply EquivLike.injective (baseChangeGroupLikeBialgEquiv K L H)
     rw [_root_.BialgEquiv.apply_symm_apply, baseChangeGroupLikeBialgEquiv_single, one_smul]
   rw [baseChangeGreitherPareigisBialgEquiv]
   change MonoidAlgebra.domCongr L L (groupLikeMulEquivGreitherPareigisSubgroup K L H)
-      ((baseChangeGroupLikeBialgEquiv K L H).symm g.1) = _
+      ((baseChangeGroupLikeBialgEquiv K L H).symm g.val) = _
   rw [h1]
   exact MonoidAlgebra.domCongr_single
     (groupLikeMulEquivGreitherPareigisSubgroup K L H) g 1
@@ -1400,7 +1404,7 @@ theorem baseChangeGreitherPareigisBialgEquiv_groupLike [IsFieldHopfGalois K L H]
 theorem baseChangeGreitherPareigisBialgEquiv_symm_single [IsFieldHopfGalois K L H]
     (ν : greitherPareigisSubgroup K L H) (c : L) :
     (baseChangeGreitherPareigisBialgEquiv K L H).symm (MonoidAlgebra.single ν c) =
-      c • ((groupLikeMulEquivGreitherPareigisSubgroup K L H).symm ν).1 := by
+      c • ((groupLikeMulEquivGreitherPareigisSubgroup K L H).symm ν).val := by
   apply EquivLike.injective (baseChangeGreitherPareigisBialgEquiv K L H)
   rw [_root_.BialgEquiv.apply_symm_apply, map_smul, baseChangeGreitherPareigisBialgEquiv_groupLike,
     MulEquiv.apply_symm_apply, MonoidAlgebra.smul_single', mul_one]
@@ -1419,7 +1423,7 @@ instance instIsGreitherPareigisSubgroup [IsFieldHopfGalois K L H] :
     have htoGL_surj : Function.Surjective toGL := fun g ↦ by
       refine ⟨(groupLikePermHom K L H g).symm 1, GroupLike.val_injective ?_⟩
       apply eΨ.injective
-      change eΨ (eΨ.symm _) = splitEvalMap K L H 1 g.1
+      change eΨ (eΨ.symm _) = splitEvalMap K L H 1 g.val
       rw [eΨ.apply_symm_apply]
       ext ρ
       rw [splitEvalMap_apply, splitActAlgHom_groupLike_single]
@@ -1430,7 +1434,7 @@ instance instIsGreitherPareigisSubgroup [IsFieldHopfGalois K L H] :
             (Equiv.symm_apply_apply _ ρ)).symm
         rw [Pi.single_eq_of_ne hρ, Pi.single_eq_of_ne hne]
     have htoGL_inj : Function.Injective toGL := fun k₁ k₂ hk ↦ by
-      have h' := congrArg (fun g : GroupLike L (L ⊗[K] H) ↦ eΨ g.1) hk
+      have h' := congrArg (fun g : GroupLike L (L ⊗[K] H) ↦ eΨ g.val) hk
       simp only [toGL, LinearEquiv.apply_symm_apply] at h'
       by_contra hne
       have h0 := congrFun h' k₁
@@ -1440,12 +1444,12 @@ instance instIsGreitherPareigisSubgroup [IsFieldHopfGalois K L H] :
       (Equiv.ofBijective toGL ⟨htoGL_inj, htoGL_surj⟩).trans
         (groupLikeMulEquivGreitherPareigisSubgroup K L H).toEquiv
     let _ : Fintype (greitherPareigisSubgroup K L H) := Fintype.ofEquiv (L ≃ₐ[K] L) eCard
-    let evalX : greitherPareigisSubgroup K L H → (L ≃ₐ[K] L) := fun ν ↦ ν.1 x
+    let evalX : greitherPareigisSubgroup K L H → (L ≃ₐ[K] L) := fun ν ↦ ν.val x
     have hinj : Function.Injective evalX := fun ν₁ ν₂ h ↦ by
-      obtain ⟨g₁, hg₁⟩ := (greitherPareigisSubgroup_def K L H ▸ ν₁.2 :
-        ν₁.1 ∈ (groupLikePermHom K L H).range)
-      obtain ⟨g₂, hg₂⟩ := (greitherPareigisSubgroup_def K L H ▸ ν₂.2 :
-        ν₂.1 ∈ (groupLikePermHom K L H).range)
+      obtain ⟨g₁, hg₁⟩ := (greitherPareigisSubgroup_def K L H ▸ ν₁.property :
+        ν₁.val ∈ (groupLikePermHom K L H).range)
+      obtain ⟨g₂, hg₂⟩ := (greitherPareigisSubgroup_def K L H ▸ ν₂.property :
+        ν₂.val ∈ (groupLikePermHom K L H).range)
       have h' : groupLikePermHom K L H g₁ x = groupLikePermHom K L H g₂ x := by
         simpa [hg₁, hg₂] using h
       exact Subtype.ext (hg₁.symm.trans ((congrArg (groupLikePermHom K L H)

@@ -80,7 +80,7 @@ private lemma real_inner_eq_re_complex_inner {n : ℕ} (x y : EuclideanSpace ℂ
 private lemma measurable_re_inner_sphere {n : ℕ} (v : EuclideanSpace ℂ (Fin n)) :
     Measurable (fun w : Metric.sphere (0 : EuclideanSpace ℂ (Fin n)) 1 ↦
       (inner ℂ v (w : EuclideanSpace ℂ (Fin n))).re) :=
-  (Complex.continuous_re.comp ((innerSL ℂ v).continuous.comp continuous_subtype_val)).measurable
+  (Complex.continuous_re.comp ((innerSL ℂ v).continuous.comp continuous_subtypeVal)).measurable
 
 private lemma map_re_inner_uniformSphereMeasure {n : ℕ} [NeZero n]
     (v : EuclideanSpace ℂ (Fin n)) :
@@ -238,7 +238,7 @@ theorem mem_sphericalCap_iff {n : ℕ} {u : EuclideanSpace ℂ (Fin n)} {α : �
 theorem isOpen_sphericalCap {n : ℕ} (u : EuclideanSpace ℂ (Fin n)) (α : ℝ) :
     IsOpen (sphericalCap u α) :=
   isOpen_lt continuous_const
-    (Complex.continuous_re.comp ((innerSL ℂ u).continuous.comp continuous_subtype_val))
+    (Complex.continuous_re.comp ((innerSL ℂ u).continuous.comp continuous_subtypeVal))
 
 /-- Every spherical cap `sphericalCap u α` is Borel-measurable in the unit sphere. -/
 theorem measurableSet_sphericalCap {n : ℕ} (u : EuclideanSpace ℂ (Fin n)) (α : ℝ) :
@@ -450,8 +450,8 @@ private lemma integral_uniformSphereMeasure_fin1 {u : EuclideanSpace ℂ (Fin 1)
       invFun := Subtype.map e.symm fun w hw ↦ by simpa using hw
       left_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z)
       right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w)
-      measurable_toFun := (e.continuous.measurable.comp measurable_subtype_coe).subtype_mk
-      measurable_invFun := (e.symm.continuous.measurable.comp measurable_subtype_coe).subtype_mk }
+      measurable_toFun := (e.continuous.measurable.comp measurable_subtypeVal).subtype_mk
+      measurable_invFun := (e.symm.continuous.measurable.comp measurable_subtypeVal).subtype_mk }
   have hmap1 : (TauCeti.Probability.uniformSphereMeasure ℂ).map es =
       TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℂ (Fin 1)) :=
     e.map_uniformSphereMeasure
@@ -921,7 +921,7 @@ theorem two_mul_integral_indicator_sphericalCap_poissonSzegoKernel_higher {n : �
       ((inner ℂ u (w : EuclideanSpace ℂ (Fin n))).re,
         (inner ℂ u (w : EuclideanSpace ℂ (Fin n))).im)) :=
     (measurable_re_inner_sphere u).prodMk
-      (Complex.continuous_im.comp ((innerSL ℂ u).continuous.comp continuous_subtype_val)).measurable
+      (Complex.continuous_im.comp ((innerSL ℂ u).continuous.comp continuous_subtypeVal)).measurable
   have hEq_fun : ∀ w : Metric.sphere (0 : EuclideanSpace ℂ (Fin n)) 1,
       (sphericalCap u α).indicator (fun w ↦ poissonSzegoKernel (r • u) w) w =
         G ((inner ℂ u (w : EuclideanSpace ℂ (Fin n))).re,

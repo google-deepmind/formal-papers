@@ -697,27 +697,27 @@ theorem diam_coe_eq_sSup_closedBall_width (K : ConvexBody V) :
 
 /-- Continuity of the support function restricted to the dual closed unit ball. -/
 theorem continuous_supportFun_closedBall (K : ConvexBody V) :
-    Continuous fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ K.supportFun f.1 := by
+    Continuous fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ K.supportFun f.val := by
   have hlip : LipschitzWith ⟨sSup ((‖·‖) '' (K : Set V)), K.sSup_norm_image_nonneg⟩
       K.supportFun :=
     LipschitzWith.of_dist_le_mul fun f g ↦ by
       rw [Real.dist_eq, dist_eq_norm]
       exact K.abs_supportFun_sub_le f g
-  exact hlip.continuous.comp continuous_subtype_val
+  exact hlip.continuous.comp continuous_subtypeVal
 
 /-- Uniform norm bound for the support function on the dual closed unit ball. -/
 theorem norm_supportFun_closedBall_le (K : ConvexBody V)
     (f : Metric.closedBall (0 : StrongDual ℝ V) 1) :
-    ‖K.supportFun f.1‖ ≤ sSup ((‖·‖) '' (K : Set V)) := by
+    ‖K.supportFun f.val‖ ≤ sSup ((‖·‖) '' (K : Set V)) := by
   rw [Real.norm_eq_abs]
-  exact abs_supportFun_le_of_norm_le_one K (mem_closedBall_zero_iff.mp f.2)
+  exact abs_supportFun_le_of_norm_le_one K (mem_closedBall_zero_iff.mp f.property)
 
 /-- Rådström's isometric embedding sending a convex body $K \subseteq V$ to the restriction of its
 support function $h_K$ to the closed unit ball of $V^*$. -/
 noncomputable def radstromEmbedding (K : ConvexBody V) :
     BoundedContinuousFunction (Metric.closedBall (0 : StrongDual ℝ V) 1) ℝ :=
   BoundedContinuousFunction.ofNormedAddCommGroup
-    (fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ K.supportFun f.1)
+    (fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ K.supportFun f.val)
     (continuous_supportFun_closedBall K)
     (sSup ((‖·‖) '' (K : Set V)))
     (norm_supportFun_closedBall_le K)
@@ -725,7 +725,7 @@ noncomputable def radstromEmbedding (K : ConvexBody V) :
 /-- Definitional unfolding of `ConvexBody.radstromEmbedding`. -/
 theorem radstromEmbedding_def (K : ConvexBody V) :
     radstromEmbedding K = BoundedContinuousFunction.ofNormedAddCommGroup
-      (fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ K.supportFun f.1)
+      (fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ K.supportFun f.val)
       (continuous_supportFun_closedBall K)
       (sSup ((‖·‖) '' (K : Set V)))
       (norm_supportFun_closedBall_le K) :=
@@ -736,7 +736,7 @@ the support function `K.supportFun f.1`. -/
 @[simp, grind =]
 theorem radstromEmbedding_apply (K : ConvexBody V)
     (f : Metric.closedBall (0 : StrongDual ℝ V) 1) :
-    radstromEmbedding K f = K.supportFun f.1 := (rfl)
+    radstromEmbedding K f = K.supportFun f.val := (rfl)
 
 /-- Rådström's embedding `ConvexBody.radstromEmbedding` is an isometry from `ConvexBody V` (with
 the Hausdorff metric) into bounded continuous functions on the dual closed unit ball. -/
@@ -772,7 +772,7 @@ theorem le_iff_radstromEmbedding_le {K L : ConvexBody V} :
   rw [le_iff_forall_supportFun_le]
   refine ⟨fun h f ↦ ?_, fun h f ↦ ?_⟩
   · change K.radstromEmbedding f ≤ L.radstromEmbedding f
-    simpa using h f.1
+    simpa using h f.val
   · by_cases hf : f = 0
     · simp [hf]
     · have hf_pos : 0 < ‖f‖ := norm_pos_iff.mpr hf

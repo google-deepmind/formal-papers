@@ -14,6 +14,11 @@ import TauCeti.MeasureTheory.Measure.Prokhorov
 Boundedly finite Borel measures on metric spaces, sequential local weak* convergence against
 bounded continuous functions with bounded support, moving-ball Portmanteau inequalities, and the
 local Prokhorov sequential precompactness theorem on complete separable metric spaces.
+
+## References
+
+* David Bate, *Characterising rectifiable metric spaces using tangent spaces*, arXiv:2109.12371
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -436,9 +441,9 @@ private lemma exists_localProkhorov_weight [BorelSpace X] {x : X} {S : Set (Meas
   have hsumm_half : Summable (fun n : ℕ ↦ (1 / 2 : ℝ) ^ (n + 1)) :=
     summable_geometric_two.comp_injective Nat.succ_injective
   have hsumm_c : Summable (fun n ↦ (c n : ℝ)) :=
-    Summable.of_nonneg_of_le (fun n ↦ (c n).2) hc_le hsumm_half
+    Summable.of_nonneg_of_le (fun n ↦ (c n).val_nonneg) hc_le hsumm_half
   have hterm_bd : ∀ n y, ((c n * ψ n y : ℝ≥0) : ℝ) ≤ (c n : ℝ) := fun n y ↦ by
-    rw [NNReal.coe_mul]; exact mul_le_of_le_one_right (c n).2 (show (ψ n y : ℝ) ≤ 1 by
+    rw [NNReal.coe_mul]; exact mul_le_of_le_one_right (c n).val_nonneg (show (ψ n y : ℝ) ≤ 1 by
       simpa [ψ] using NNReal.coe_le_coe.mpr (Real.toNNReal_le_one.mpr (unitRadialCutoff_le_one ..)))
   have hsumm_term : ∀ y, Summable (fun k ↦ c k * ψ k y) := fun y ↦
     NNReal.summable_coe.mp <| Summable.of_nonneg_of_le (fun _ ↦ NNReal.coe_nonneg _)
@@ -552,7 +557,7 @@ lemma exists_isCompact_sdiff_le_of_finset_covers {x : X} {r : ℝ} {S : Set (Mea
       simp_rw [div_eq_mul_inv, ENNReal.tsum_mul_left, ENNReal.inv_pow]
       rw [hgeom]; exact mul_le_of_le_one_right bot_le (ENNReal.inv_le_one.mpr (by norm_num))
 
-omit [CompleteSpace X] in
+omit [CompleteSpace X] [SecondCountableTopology X] in
 private lemma exists_subseq_tendstoLocalWeak_of_isLocallyTightBounded {x : X} {S : Set (Measure X)}
     (hS : IsLocallyTightBounded x S) {μs : ℕ → Measure X} (hμs : ∀ i, μs i ∈ S) :
     ∃ (μ : Measure X) (φ : ℕ → ℕ), IsBoundedlyFinite μ ∧ StrictMono φ ∧
@@ -579,8 +584,11 @@ private lemma exists_subseq_tendstoLocalWeak_of_isLocallyTightBounded {x : X} {S
       by_cases h : y ∈ closedBall x (N + 1 : ℝ) <;> [exact Or.inl ⟨h, hy⟩; exact Or.inr h]).trans
       (measure_union_le _ _)).trans <|
       (add_le_add hpart1 ((htail_S (μs i) (hμs i) N).trans hN)).trans_eq (ENNReal.add_halves ε)
-  obtain ⟨ρ, φ, _, hφ, _, hρ_lim⟩ := TauCeti.finite_measure_subseq_limit σ 1
-    (fun i ↦ by simpa only [ENNReal.coe_one] using hmass_S (μs i) (hμs i)) hTight
+  obtain ⟨ρ, φ, hρ_fin, hφ, -, -, hρ_lim⟩ :=
+    TauCeti.exists_subseq_tendsto_integral_of_isTightMeasureSet σ (S := range σ) 1
+      (by rintro _ ⟨i, rfl⟩; simpa only [ENNReal.coe_one] using hmass_S (μs i) (hμs i))
+      hTight (Frequently.of_forall fun i ↦ mem_range_self i)
+  have : IsFiniteMeasure ρ := hρ_fin
   let μ : Measure X := ρ.withDensity (fun y ↦ ((w y)⁻¹ : ℝ≥0))
   have hwInv_cont : Continuous fun y ↦ (w y)⁻¹ := hw_cont.inv₀ fun y ↦ (hw_pos y).ne'
   have hμ_bd : IsBoundedlyFinite μ := fun s hs ↦ by
@@ -601,9 +609,9 @@ private lemma exists_subseq_tendstoLocalWeak_of_isLocallyTightBounded {x : X} {S
     · exact mul_le_mul ((show |g y| ≤ C by simpa [Real.dist_eq] using hC (mem_range_self y)).trans
         (le_max_left C 0)) (inv_anti₀ (NNReal.coe_pos.mpr (hc_pos n))
         (by exact_mod_cast hw_ge n (closedBall_subset_closedBall hn (hR hy))))
-        (inv_nonneg.mpr (w y).2) (le_max_right C 0)
+        (inv_nonneg.mpr (w y).val_nonneg) (le_max_right C 0)
     · simp only [image_eq_zero_of_notMem_tsupport hy, abs_zero, zero_mul]
-      exact mul_nonneg (le_max_right C 0) (inv_nonneg.mpr (c n).2)
+      exact mul_nonneg (le_max_right C 0) (inv_nonneg.mpr (c n).val_nonneg)
   let f : BoundedContinuousFunction X ℝ := BoundedContinuousFunction.mkOfBound
     ⟨ffun, hgc.mul ((NNReal.continuous_coe.comp hw_cont).inv₀ fun y ↦
       NNReal.coe_ne_zero.mpr (hw_pos y).ne')⟩ (2 * (max C 0 * (c n : ℝ)⁻¹)) fun y z ↦ by
@@ -672,23 +680,6 @@ theorem isLocallyTightBounded_iff_seqPrecompact (x : X) {S : Set (Measure X)}
       ⟨0, (measure_mono sdiff_subset |>.trans_lt (hμ_bd.measure_closedBall_lt_top x r)).ne⟩
     rw [hC_inter, measure_empty] at htend
     exact hη.not_ge (le_of_tendsto_of_tendsto' tendsto_const_nhds htend hC_ge)
-
-omit [CompleteSpace X] [SecondCountableTopology X] [BorelSpace X] in
-/-- For any finite Borel measure on a metric space and any dense sequence $u$, the mass outside
-the union of the first $n$ open $\delta$-balls around $u_k$ tends to $0$ as $n \to \infty$. -/
-lemma tendsto_measure_compl_biUnion_lt_ball [OpensMeasurableSpace X] (ρ : Measure X)
-    [IsFiniteMeasure ρ] {u : ℕ → X} (hu : DenseRange u) {δ : ℝ} (hδ : 0 < δ) :
-    Tendsto (fun n : ℕ ↦ ρ (⋃ k < n, ball (u k) δ)ᶜ) atTop (𝓝 0) := by
-  have hint : (⋂ n : ℕ, (⋃ k < n, ball (u k) δ)ᶜ) = ∅ :=
-    eq_empty_iff_forall_notMem.mpr fun y hy ↦ by
-      obtain ⟨k, hk⟩ := denseRange_iff.mp hu y δ hδ
-      exact (mem_iInter.mp hy (k + 1)) (mem_iUnion₂.mpr ⟨k, Nat.lt_succ_self k, mem_ball.mpr hk⟩)
-  simpa only [hint, measure_empty, Function.comp_def] using tendsto_measure_iInter_atTop
-    (s := fun n ↦ (⋃ k < n, ball (u k) δ)ᶜ)
-    (fun _ ↦ (isOpen_iUnion fun _ ↦ isOpen_iUnion fun _ ↦ isOpen_ball).isClosed_compl.measurableSet
-      |>.nullMeasurableSet)
-    (fun _ _ hmn ↦ compl_subset_compl.mpr <| iUnion_mono fun _ ↦
-      iUnion_subset_iUnion_const fun hk ↦ lt_of_lt_of_le hk hmn) ⟨0, measure_ne_top ρ _⟩
 
 /-- Every locally weak*-convergent sequence of boundedly finite Borel measures on a complete
 separable metric space is, together with its limit, locally bounded and tight. -/

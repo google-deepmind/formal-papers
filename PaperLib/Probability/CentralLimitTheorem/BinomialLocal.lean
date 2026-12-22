@@ -9,7 +9,10 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.Binomial.Basic
 import TauCeti.Probability.Distributions.Multinomial.Marginal
-import TauCeti.Probability.Moments.Bernstein
+import TauCeti.Probability.Moments.Bernstein.Basic
+import TauCeti.Probability.Moments.Bernstein.Freedman
+import TauCeti.Probability.Moments.Bernstein.Maximal
+import TauCeti.Probability.Moments.Bernstein.Moment
 
 /-!
 # Quantitative Binomial Local Limit Theorem and Multinomial Point-Mass Bounds
@@ -60,6 +63,12 @@ real-analytic standard Lean axioms without complex logarithms or characteristic 
   weights.
 - `ProbabilityTheory.binomial_local_limit_witness`,
   `TauCeti.Probability.multinomial_point_mass_witness`: concrete `[Nontrivial]` witnesses.
+
+## References
+
+* Thomas Godland, Zakhar Kabluchko, Christoph Thaele, *Random cones in high dimensions I:
+  Donoho-Tanner and Cover-Efron cones*, arXiv:2012.06189 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -384,7 +393,7 @@ private lemma binomial_real_le_half_mean_le_exp (n : ℕ) (p : unitInterval) :
       linarith [Real.add_one_le_exp (-((p : ℝ) / 2))]
     calc (1 - (p : ℝ) / 2) ^ n ≤ Real.exp (-((p : ℝ) / 2)) ^ n :=
           pow_le_pow_left₀ (by linarith [unitInterval.le_one p]) hbase n
-      _ = Real.exp (-((p : ℝ) * n / 2)) := by rw [← Real.exp_nat_mul]; congr 1; ring
+      _ = Real.exp (-((p : ℝ) * n / 2)) := by rw [← exp_natCast_mul]; congr 1; ring
   have hrate : -(-Real.log 2) * ((1 / 2 : ℝ) * ((p : ℝ) * n)) + -((p : ℝ) * n / 2) ≤
       -((p : ℝ) * n) / 8 := by
     have hpn_nn : 0 ≤ (p : ℝ) * n := mul_nonneg (unitInterval.nonneg p) (Nat.cast_nonneg n)
@@ -1150,7 +1159,7 @@ private lemma pow_le_pow_mul_exp_sub {x : ℝ} (hx : 0 ≤ x) {r : ℕ} (hr : 1 
   have hbase : x / r ≤ Real.exp (x / r - 1) := by linarith [Real.add_one_le_exp (x / r - 1)]
   have hpow : (x / r) ^ r ≤ Real.exp (x - r) :=
     calc (x / r) ^ r ≤ Real.exp (x / r - 1) ^ r := pow_le_pow_left₀ (by positivity) hbase r
-      _ = Real.exp ((r : ℝ) * (x / r - 1)) := (Real.exp_nat_mul (x / r - 1) r).symm
+      _ = Real.exp ((r : ℝ) * (x / r - 1)) := (exp_natCast_mul r (x / r - 1)).symm
       _ = Real.exp (x - r) := by congr 1; field_simp [hr_pos.ne']
   rw [div_pow, div_le_iff₀ (pow_pos hr_pos r)] at hpow; linarith
 

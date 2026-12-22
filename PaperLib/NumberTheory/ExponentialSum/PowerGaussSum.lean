@@ -393,7 +393,7 @@ theorem ncard_inter_nthPowerFinset_eq (K : Subfield F) {n : ℕ} (hn : 0 < n)
         rfl
       exact ⟨u, ⟨huP, ⟨uk, hφuk⟩⟩, rfl⟩
     · rintro ⟨u, ⟨huP, ⟨uk, rfl⟩⟩, rfl⟩
-      exact ⟨⟨φ uk, huP, rfl⟩, (uk : K).2⟩
+      exact ⟨⟨φ uk, huP, rfl⟩, (uk : K).property⟩
   rw [hset, Set.ncard_coe_finset, Subgroup.card_unitsFinset]
   have hP_card : Nat.card P = Nat.card Fˣ / n := by
     rw [show P = (powMonoidHom n : Fˣ →* Fˣ).range from rfl,

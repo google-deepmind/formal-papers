@@ -41,6 +41,11 @@ three-dimensional primal and dual `α`-power cones (`0 < α < 1`) in `EuclideanS
 - `ProperCone.powerCone_lt_dualPowerCone`, `ProperCone.not_isSelfDual_powerCone`,
   `ProperCone.not_isSelfDual_dualPowerCone`, `ProperCone.powTriple_mem_powerCone_half_iff`,
   `ProperCone.powerConeHalfEquiv`, `ProperCone.rpow_abs_le_iff_powTriple_mem_powerCone`.
+
+## References
+
+* Hao Zhu, Joschka Boedecker, *Generation of Custom Solvers in Rust for Convex Optimization*,
+  arXiv:2609.13875 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -215,11 +220,11 @@ noncomputable def powerCone (α : ℝ) (hα₀ : 0 < α) (hα₁ : α < 1) :
   smul_mem' c {a} ha := by
     rcases ha with ⟨ha0, ha1, ha2⟩
     simp only [Set.mem_ofPred_eq, PiLp.smul_apply]
-    change 0 ≤ c.1 * a 0 ∧ 0 ≤ c.1 * a 1 ∧
-      |c.1 * a 2| ≤ (c.1 * a 0) ^ α * (c.1 * a 1) ^ (1 - α)
-    refine ⟨mul_nonneg c.2 ha0, mul_nonneg c.2 ha1, ?_⟩
-    rw [abs_mul, abs_of_nonneg c.2, geomMean_smul hα₀ hα₁ c.2 ha0 ha1]
-    exact mul_le_mul_of_nonneg_left ha2 c.2
+    change 0 ≤ c.val * a 0 ∧ 0 ≤ c.val * a 1 ∧
+      |c.val * a 2| ≤ (c.val * a 0) ^ α * (c.val * a 1) ^ (1 - α)
+    refine ⟨mul_nonneg c.val_nonneg ha0, mul_nonneg c.val_nonneg ha1, ?_⟩
+    rw [abs_mul, abs_of_nonneg c.val_nonneg, geomMean_smul hα₀ hα₁ c.val_nonneg ha0 ha1]
+    exact mul_le_mul_of_nonneg_left ha2 c.val_nonneg
   isClosed' := by
     have h0 : Continuous fun v : EuclideanSpace ℝ (Fin 3) ↦ v 0 := PiLp.continuous_apply 2 _ 0
     have h1 : Continuous fun v : EuclideanSpace ℝ (Fin 3) ↦ v 1 := PiLp.continuous_apply 2 _ 1
@@ -470,12 +475,12 @@ noncomputable def dualPowerCone (α : ℝ) (hα₀ : 0 < α) (hα₁ : α < 1) :
     have h1α : 0 < 1 - α := sub_pos.mpr hα₁
     rcases ha with ⟨ha0, ha1, ha2⟩
     simp only [Set.mem_ofPred_eq, PiLp.smul_apply]
-    change 0 ≤ c.1 * a 0 ∧ 0 ≤ c.1 * a 1 ∧
-      |c.1 * a 2| ≤ (c.1 * a 0 / α) ^ α * (c.1 * a 1 / (1 - α)) ^ (1 - α)
-    refine ⟨mul_nonneg c.2 ha0, mul_nonneg c.2 ha1, ?_⟩
-    rw [abs_mul, abs_of_nonneg c.2, mul_div_assoc, mul_div_assoc,
-      geomMean_smul hα₀ hα₁ c.2 (div_nonneg ha0 hα₀.le) (div_nonneg ha1 h1α.le)]
-    exact mul_le_mul_of_nonneg_left ha2 c.2
+    change 0 ≤ c.val * a 0 ∧ 0 ≤ c.val * a 1 ∧
+      |c.val * a 2| ≤ (c.val * a 0 / α) ^ α * (c.val * a 1 / (1 - α)) ^ (1 - α)
+    refine ⟨mul_nonneg c.val_nonneg ha0, mul_nonneg c.val_nonneg ha1, ?_⟩
+    rw [abs_mul, abs_of_nonneg c.val_nonneg, mul_div_assoc, mul_div_assoc,
+      geomMean_smul hα₀ hα₁ c.val_nonneg (div_nonneg ha0 hα₀.le) (div_nonneg ha1 h1α.le)]
+    exact mul_le_mul_of_nonneg_left ha2 c.val_nonneg
   isClosed' := by
     have h0 : Continuous fun u : EuclideanSpace ℝ (Fin 3) ↦ u 0 := PiLp.continuous_apply 2 _ 0
     have h1 : Continuous fun u : EuclideanSpace ℝ (Fin 3) ↦ u 1 := PiLp.continuous_apply 2 _ 1

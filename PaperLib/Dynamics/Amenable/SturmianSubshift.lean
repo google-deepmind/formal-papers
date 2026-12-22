@@ -56,6 +56,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   1–24.
 * [R. Engelking, *General Topology*][engelking1989] (1989), Sigma Series in Pure Mathematics 6,
   Chapters 3 and 7, ISBN 3-88538-006-4, MR1039321.
+* Sebastián Donoso, Lei Jin, Alejandro Maass, Yixiao Qiao, *Directional mean dimension and
+  continuum-wise expansive $\mathbb{Z}^k$-actions*, arXiv:2108.06308 (2021) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -317,9 +320,9 @@ def sturmianCubeAction (d : ℕ) (α : ℝ) :
     MulAction (Multiplicative ℤ) (Dynamics.sturmianCubeSubshift d α) :=
   let _ : MulAction (Multiplicative ℤ) (Multiplicative ℤ → Fin d → I) :=
     Dynamics.shiftMulAction (Multiplicative ℤ) (Fin d → I)
-  { smul g y := ⟨g • y.1, Dynamics.smul_mem_sturmianCubeSubshift d α g y.2⟩
-    one_smul y := Subtype.ext (one_smul (Multiplicative ℤ) y.1)
-    mul_smul g h y := Subtype.ext (mul_smul g h y.1) }
+  { smul g y := ⟨g • y.val, Dynamics.smul_mem_sturmianCubeSubshift d α g y.property⟩
+    one_smul y := Subtype.ext (one_smul (Multiplicative ℤ) y.val)
+    mul_smul g h y := Subtype.ext (mul_smul g h y.val) }
 
 /-- The restricted shift action `MulAction.sturmianCubeAction d α` is continuous for every fixed
 group element. -/
@@ -334,44 +337,45 @@ theorem continuousConstSMul_sturmianCubeAction (d : ℕ) (α : ℝ) :
     sturmianCubeAction d α
   exact ⟨fun g ↦ Continuous.subtype_mk
     ((@continuous_const_smul (Multiplicative ℤ) (Multiplicative ℤ → Fin d → I) _ _ _ g).comp
-      continuous_subtype_val) _⟩
+      continuous_subtypeVal) _⟩
 
 private lemma hasCoveringDimLE_sturmian_projection (d : ℕ) {α : ℝ}
     (T : Finset (Multiplicative ℤ)) (B : ℕ)
     (hB : ∀ g : Multiplicative ℤ,
       (T.filter fun t ↦ Dynamics.beattySeq α (g⁻¹ * t) = true).card ≤ B) :
     HasCoveringDimLE
-      ((fun y : Dynamics.sturmianCubeSubshift d α ↦ fun t : T ↦ y.1 t.1) ''
+      ((fun y : Dynamics.sturmianCubeSubshift d α ↦ fun t : T ↦ y.val t.val) ''
         (Set.univ : Set (Dynamics.sturmianCubeSubshift d α))) (B * d) := by
   classical
   let K : Set (T → Fin d → I) :=
-    (fun y : Dynamics.sturmianCubeSubshift d α ↦ fun t : T ↦ y.1 t.1) '' Set.univ
+    (fun y : Dynamics.sturmianCubeSubshift d α ↦ fun t : T ↦ y.val t.val) '' Set.univ
   let L : Finset (T → Bool) := Finset.univ.filter fun pat : T → Bool ↦
     (Finset.univ.filter fun t : T ↦ pat t = true).card ≤ B
   let P : L → Set (T → Fin d → I) := fun pat ↦
-    {w : T → Fin d → I | ∀ t : T, pat.1 t = false → w t = 0}
+    {w : T → Fin d → I | ∀ t : T, pat.val t = false → w t = 0}
   -- Step 1: Each support-pattern slice `P pat` is closed of covering dimension at most `B * d`.
   have hP_closed : ∀ pat : L, IsClosed (P pat) := fun pat ↦ by
-    rw [show P pat = ⋂ t : T, ⋂ _ : pat.1 t = false, {w : T → Fin d → I | w t = 0} by
+    rw [show P pat = ⋂ t : T, ⋂ _ : pat.val t = false, {w : T → Fin d → I | w t = 0} by
       ext w; simp [P]]
     exact isClosed_iInter fun t ↦ isClosed_iInter fun _ ↦
       isClosed_eq (continuous_apply t) continuous_const
   have hP_dim : ∀ pat : L, HasCoveringDimLE (P pat) (B * d) := fun pat ↦ by
-    let supp : Finset T := Finset.univ.filter fun t : T ↦ pat.1 t = true
+    let supp : Finset T := Finset.univ.filter fun t : T ↦ pat.val t = true
     let e : (P pat) ≃ₜ (supp → Fin d → I) :=
-      { toFun := fun w t ↦ w.1 t.1
+      { toFun := fun w t ↦ w.val t.val
         invFun := fun u ↦ ⟨fun t ↦ if ht : t ∈ supp then u ⟨t, ht⟩ else 0,
           fun t hfalse ↦ dite_eq_right_iff.mpr fun ht ↦ by simp [supp, hfalse] at ht⟩
         left_inv := fun w ↦ Subtype.ext <| funext fun t ↦ by
           by_cases ht : t ∈ supp
           · simp [ht]
-          · have hfalse : pat.1 t = false := by
-              cases h : pat.1 t
+          · have hfalse : pat.val t = false := by
+              cases h : pat.val t
               · rfl
               · exact absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ t, h⟩) ht
-            simp [ht, w.2 t hfalse]
-        right_inv := fun u ↦ funext fun t ↦ by simp [t.2]
-        continuous_toFun := continuous_pi fun t ↦ (continuous_apply t.1).comp continuous_subtype_val
+            simp [ht, w.property t hfalse]
+        right_inv := fun u ↦ funext fun t ↦ by simp [t.property]
+        continuous_toFun :=
+            continuous_pi fun t ↦ (continuous_apply t.val).comp continuous_subtypeVal
         continuous_invFun := (continuous_pi fun t ↦ by
           by_cases ht : t ∈ supp
           · simp only [ht, ↓reduceDIte]; exact continuous_apply (⟨t, ht⟩ : supp)
@@ -379,17 +383,18 @@ private lemma hasCoveringDimLE_sturmian_projection (d : ℕ) {α : ℝ}
     have hdim_supp : HasCoveringDimLE (supp → Fin d → I) (supp.card * d) := by
       simpa only [Fintype.card_coe] using Dynamics.hasCoveringDimLE_pi_fin_cube (α := supp) d
     exact (e.hasCoveringDimLE (B * d)).mpr
-      (hdim_supp.mono (Nat.mul_le_mul_right d (Finset.mem_filter.mp pat.2).2))
+      (hdim_supp.mono (Nat.mul_le_mul_right d (Finset.mem_filter.mp pat.property).2))
   -- Step 2: Every configuration in `K` lies in `P pat` for a pattern `pat ∈ L` from `beattyHull`.
   have hKU : K ⊆ ⋃ pat : L, P pat := by
-    rintro w ⟨y, -, rfl⟩; obtain ⟨ω, hω, hsupp⟩ := y.2
+    rintro w ⟨y, -, rfl⟩; obtain ⟨ω, hω, hsupp⟩ := y.property
     obtain ⟨g, hg⟩ := Dynamics.beattyHull_agrees_with_translate hω T
-    let pat : T → Bool := fun t ↦ ω t.1
+    let pat : T → Bool := fun t ↦ ω t.val
     have hpat_card : (Finset.univ.filter fun t : T ↦ pat t = true).card ≤ B := by
       have heq := Finset.card_bij (s := Finset.univ.filter fun t : T ↦ pat t = true)
-        (t := T.filter fun t ↦ Dynamics.beattySeq α (g⁻¹ * t) = true) (fun t _ ↦ t.1)
+        (t := T.filter fun t ↦ Dynamics.beattySeq α (g⁻¹ * t) = true) (fun t _ ↦ t.val)
         (fun t ht ↦ by
-          rw [Finset.mem_filter] at ht ⊢; exact ⟨t.2, by rw [← hg t.1 t.2]; exact ht.2⟩)
+          rw [Finset.mem_filter] at ht ⊢; exact ⟨t.property, by rw [← hg t.val t.property]; exact
+              ht.2⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun t ht ↦ by
           rw [Finset.mem_filter] at ht
@@ -397,18 +402,18 @@ private lemma hasCoveringDimLE_sturmian_projection (d : ℕ) {α : ℝ}
             dsimp [pat]; rw [hg t ht.1]; exact ht.2⟩, rfl⟩)
       rw [heq]; exact hB g
     exact Set.mem_iUnion.mpr ⟨⟨pat, Finset.mem_filter.mpr ⟨Finset.mem_univ pat, hpat_card⟩⟩,
-      fun t hfalse ↦ hsupp t.1 hfalse⟩
+      fun t hfalse ↦ hsupp t.val hfalse⟩
   -- Step 3: Apply the finite closed sum theorem to bound the covering dimension of `K`.
   have hK_closed : IsClosed K := by
     have : CompactSpace (Dynamics.sturmianCubeSubshift d α) :=
       isCompact_iff_compactSpace.mp (Dynamics.isClosed_sturmianCubeSubshift d α).isCompact
     exact (isCompact_univ.image (continuous_pi fun t : T ↦
-      (continuous_apply t.1).comp continuous_subtype_val)).isClosed
+      (continuous_apply t.val).comp continuous_subtypeVal)).isClosed
   exact hK_closed.hasCoveringDimLE_of_subset hKU <|
     hasCoveringDimLE_of_finite_closed_cover
-      (fun pat : L ↦ (hP_closed pat).preimage continuous_subtype_val)
+      (fun pat : L ↦ (hP_closed pat).preimage continuous_subtypeVal)
       (Set.eq_univ_of_forall fun u ↦ by
-        obtain ⟨pat, hpat⟩ := Set.mem_iUnion.mp u.2; exact Set.mem_iUnion.mpr ⟨pat, hpat⟩)
+        obtain ⟨pat, hpat⟩ := Set.mem_iUnion.mp u.property; exact Set.mem_iUnion.mpr ⟨pat, hpat⟩)
       (fun pat : L ↦ ((Set.subtypePreimageHomeomorph (Set.subset_iUnion P pat)).hasCoveringDimLE
         (B * d)).mpr (hP_dim pat))
 
@@ -591,15 +596,15 @@ private lemma meanDim_sturmianCubeSubshift_ge (d : ℕ) {α : ℝ} (h0 : 0 ≤ �
   obtain ⟨_, γ, hγ, hspec⟩ := (meanDim_lt_ofReal_iff TauCeti.hasFoelnerSets_multiplicative_int
     (mul_nonneg (Nat.cast_nonneg d) h0)).mp hlt
   let 𝒰₀ : Finset (Set (Dynamics.sturmianCubeSubshift d α)) :=
-    (Dynamics.unitCubeCover d).image fun U ↦ {y | y.1 1 ∈ U}
+    (Dynamics.unitCubeCover d).image fun U ↦ {y | y.val 1 ∈ U}
   have h𝒰₀o : ∀ U ∈ 𝒰₀, IsOpen U := fun U hU ↦ by
     obtain ⟨W, hW, rfl⟩ := Finset.mem_image.mp hU
     exact (Dynamics.isOpen_mem_unitCubeCover hW).preimage
-      ((continuous_apply 1).comp continuous_subtype_val)
+      ((continuous_apply 1).comp continuous_subtypeVal)
   have h𝒰₀c : (⋃ U ∈ 𝒰₀, U) = Set.univ := Set.eq_univ_of_forall fun y ↦ by
     obtain ⟨W, hW, hyW⟩ := Set.mem_iUnion₂.mp
-      (Dynamics.iUnion_unitCubeCover_eq_univ d ▸ Set.mem_univ (y.1 1))
-    exact Set.mem_iUnion₂.mpr ⟨{z | z.1 1 ∈ W}, Finset.mem_image_of_mem _ hW, hyW⟩
+      (Dynamics.iUnion_unitCubeCover_eq_univ d ▸ Set.mem_univ (y.val 1))
+    exact Set.mem_iUnion₂.mpr ⟨{z | z.val 1 ∈ W}, Finset.mem_image_of_mem _ hW, hyW⟩
   obtain ⟨F, ε, hε, hF⟩ := hspec 𝒰₀ h𝒰₀o h𝒰₀c
   -- Step 2: Construct a long negative-interval Følner set `S` and its Beatty support slice `A`.
   let R : ℕ := F.sup (fun g ↦ g.toAdd.natAbs)
@@ -680,11 +685,11 @@ theorem exists_subshift_meanDim_eq {ρ : ℝ} (hρ0 : 0 ≤ ρ) {d : ℕ} (hρd 
           (@instHSMul (Multiplicative ℤ) (Multiplicative ℤ → Fin d → I)
             (Dynamics.shiftMulAction (Multiplicative ℤ) (Fin d → I)).toSMul) g y ∈ Y) ∧
       ∃ inst : MulAction (Multiplicative ℤ) Y,
-        (∀ g (y : Y), (inst.smul g y).1 =
+        (∀ g (y : Y), (inst.smul g y).val =
           @HSMul.hSMul (Multiplicative ℤ) (Multiplicative ℤ → Fin d → I)
             (Multiplicative ℤ → Fin d → I)
             (@instHSMul (Multiplicative ℤ) (Multiplicative ℤ → Fin d → I)
-              (Dynamics.shiftMulAction (Multiplicative ℤ) (Fin d → I)).toSMul) g y.1) ∧
+              (Dynamics.shiftMulAction (Multiplicative ℤ) (Fin d → I)).toSMul) g y.val) ∧
         @meanDim (Multiplicative ℤ) Y _ _ inst = ENNReal.ofReal ρ := by
   let _ : MulAction (Multiplicative ℤ) (Multiplicative ℤ → Fin d → I) :=
     Dynamics.shiftMulAction (Multiplicative ℤ) (Fin d → I)

@@ -37,6 +37,11 @@ integrals in closed form.
   `Real.hasImproperCauchyPV_mul_div_sq_sub_sq_sin`, `Real.two_div_pi_mul_improperCauchyPV_sin`,
   `Real.hasImproperCauchyPV_cos_div_sq_sub_sq`, `Real.improperCauchyPV_cos_div_sq_sub_sq`:
   closed-form signed Dirichlet and shifted sine and cosine Cauchy principal-value integrals.
+
+## References
+
+* Ken Yamamoto, *Exact solution of the propagation of ON-OFF signals by dispersive waves*,
+  arXiv:2405.00271 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

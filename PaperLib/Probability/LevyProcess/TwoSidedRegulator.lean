@@ -12,7 +12,6 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Order.Interval.Set.ProjIcc
 import Mathlib.Topology.ContinuousMap.Compact
 import TauCeti.MeasureTheory.Function.BoundedVariation
-import TauCeti.Probability.Process.Variation
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -44,6 +43,11 @@ processes, and nontrivial / sharpness witnesses, formalized under standard Lean 
 * Witnesses: `exists_twoSidedSkorokhod_bothBarriers_witness`,
   `exists_twoSidedSkorokhodReflect_sharp_lipschitz_witness`,
   `exists_nonUnique_isTwoSidedSkorokhodSolution_eq_endpoints`.
+
+## References
+
+* Bowen Xie, Yijin Gao, *Joint Pricing and Innovation Control in Regulated Recycling-Rate
+  Diffusion*, arXiv:2604.01402 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -749,15 +753,6 @@ theorem eqOn_reflect_of_isTwoSidedSkorokhodSolution {a b : ℝ} {x Z₁ L₁ U�
   change D T () = Z₁ t - Z₂ t at hDT
   linarith
 
-private lemma stieltjesFunction_measure_add (F G : StieltjesFunction ℝ) :
-    (F + G).measure = F.measure + G.measure := by
-  refine Measure.ext_of_Ioc' (F + G).measure (F.measure + G.measure)
-    (fun a b _ ↦ by simp [StieltjesFunction.measure_Ioc]) fun a b hab ↦ ?_
-  rw [add_apply, StieltjesFunction.measure_Ioc, StieltjesFunction.measure_Ioc,
-    StieltjesFunction.measure_Ioc, StieltjesFunction.add_apply, StieltjesFunction.add_apply,
-    show F b + G b - (F a + G a) = (F b - F a) + (G b - G a) by ring,
-    ENNReal.ofReal_add (sub_nonneg.mpr (F.mono hab.le)) (sub_nonneg.mpr (G.mono hab.le))]
-
 /-- Full uniqueness of `(Z, L, U)` for `IsTwoSidedSkorokhodSolution` whenever `a < b`. -/
 theorem eqOn_of_isTwoSidedSkorokhodSolution {a b : ℝ} (hab : a < b)
     {x Z₁ L₁ U₁ Z₂ L₂ U₂ : ℝ → ℝ}
@@ -794,13 +789,13 @@ theorem eqOn_of_isTwoSidedSkorokhodSolution {a b : ℝ} (hab : a < b)
     have hmeas_eq : (FL1 + FU2).measure.restrict (Ioc 0 t) =
         (FL2 + FU1).measure.restrict (Ioc 0 t) := by
       refine stieltjesFunction_measure_restrict_Ioc_eq fun s hs ↦ ?_
-      simp only [StieltjesFunction.add_apply, hFL1_eq s hs.1, hFL2_eq s hs.1,
+      simp only [add_apply, hFL1_eq s hs.1, hFL2_eq s hs.1,
         hFU1_eq s hs.1, hFU2_eq s hs.1]
       linarith [h1_eq s hs.1, h2_eq s hs.1, hZ' s hs.1]
     have hres_E := congrArg (fun μ : Measure ℝ ↦ μ E) hmeas_eq
     rw [Measure.restrict_apply hE_meas, Measure.restrict_apply hE_meas,
-      inter_eq_self_of_subset_left sdiff_subset, stieltjesFunction_measure_add,
-      stieltjesFunction_measure_add, add_apply, add_apply,
+      inter_eq_self_of_subset_left sdiff_subset, StieltjesFunction.measure_add,
+      StieltjesFunction.measure_add, add_apply, add_apply,
       hFU2_E, hFU1_E, add_zero, add_zero] at hres_E
     have hofReal_le : ENNReal.ofReal (L₁' t) ≤ ENNReal.ofReal (L₂' t) := by
       have h1 : FL1.measure (Ioc 0 t) = ENNReal.ofReal (L₁' t) := by
@@ -842,13 +837,13 @@ theorem stronglyAdapted_twoSidedSkorokhodShift {Ω : Type*} {mΩ : MeasurableSpa
       twoSidedSkorokhodShift a b (fun s ↦ X s.toNNReal ω) (t : ℝ) := by
   intro t
   let P : Ω → C(Icc (0 : ℝ) (t : ℝ), ℝ) := fun ω ↦
-    ⟨fun s ↦ X s.1.toNNReal ω,
-      ((hX_cont ω).comp continuous_real_toNNReal).comp continuous_subtype_val⟩
+    ⟨fun s ↦ X s.val.toNNReal ω,
+      ((hX_cont ω).comp continuous_real_toNNReal).comp continuous_subtypeVal⟩
   have hP_meas : Measurable[ℱ t] P := by
     let : MeasurableSpace Ω := ℱ t
     refine ContinuousMap.measurable_iff_eval.mpr fun s ↦ ?_
-    have hs : s.1.toNNReal ≤ t := Real.toNNReal_le_iff_le_coe.mpr s.2.2
-    exact ((hX_sa s.1.toNNReal).mono (ℱ.mono hs)).measurable
+    have hs : s.val.toNNReal ≤ t := Real.toNNReal_le_iff_le_coe.mpr s.property.2
+    exact ((hX_sa s.val.toNNReal).mono (ℱ.mono hs)).measurable
   let G : C(Icc (0 : ℝ) (t : ℝ), ℝ) → ℝ := fun f ↦
     twoSidedSkorokhodShift a b (fun s ↦ f (Set.projIcc 0 (t : ℝ) t.coe_nonneg s)) (t : ℝ)
   have hG_lip : LipschitzWith 1 G := LipschitzWith.of_dist_le_mul fun f₁ f₂ ↦ by
@@ -892,7 +887,8 @@ private lemma eVariationOn_coe_eq_Icc {f : ℝ → ℝ} (t : ℝ≥0) :
     · rintro ⟨r, hr, rfl⟩; exact ⟨r.coe_nonneg, NNReal.coe_le_coe.mpr hr.2⟩
     · intro hx; exact ⟨⟨x, hx.1⟩, ⟨bot_le, NNReal.coe_le_coe.mp hx.2⟩, rfl⟩
   rw [← him]
-  exact eVariationOn.comp_eq_of_monotoneOn f Subtype.val (fun _ _ _ _ h ↦ h)
+  exact eVariationOn.comp_eq_of_monotoneOn f (fun r : ℝ≥0 ↦ (r : ℝ))
+    (fun _ _ _ _ h ↦ NNReal.coe_le_coe.mpr h)
 
 /-- Raw-filtration strong adaptedness of `twoSidedSkorokhodLower` for pathwise continuous
 strongly adapted processes. -/
@@ -905,13 +901,15 @@ theorem stronglyAdapted_twoSidedSkorokhodLower {Ω : Type*} {mΩ : MeasurableSpa
   have hS_sa : StronglyAdapted ℱ S := stronglyAdapted_twoSidedSkorokhodShift ℱ a b hX_sa hX_cont
   have hS_cont : ∀ ω, Continuous (fun r ↦ S r ω) :=
     fun ω ↦ continuousOn_twoSidedSkorokhodShift_path hab (hX_cont ω)
-  have hV := hS_sa.eVariationOn_Icc hS_cont
   intro t
   have h0X := (hX_sa 0).mono (ℱ.mono (bot_le : (0 : ℝ≥0) ≤ t))
   have h0S := (hS_sa 0).mono (ℱ.mono (bot_le : (0 : ℝ≥0) ≤ t))
   have hVt :
-      StronglyMeasurable[ℱ t] fun ω ↦ (eVariationOn (fun r : ℝ≥0 ↦ S r ω) (Icc 0 t)).toReal :=
-    by let : MeasurableSpace Ω := ℱ t; exact (hV t).measurable.ennreal_toReal.stronglyMeasurable
+      StronglyMeasurable[ℱ t] fun ω ↦ (eVariationOn (fun r : ℝ≥0 ↦ S r ω) (Icc 0 t)).toReal := by
+    let : MeasurableSpace Ω := ℱ t
+    exact (Measurable.eVariationOn_Icc (X := S)
+      (fun r hr ↦ ((hS_sa r).mono (ℱ.mono hr.2)).measurable)
+      (fun ω ↦ (hS_cont ω).continuousOn)).ennreal_toReal.stronglyMeasurable
   have hdiff : StronglyMeasurable[ℱ t] fun ω ↦
       (eVariationOn (fun r : ℝ≥0 ↦ S r ω) (Icc 0 t)).toReal - (S t ω - S 0 ω) :=
     hVt.sub ((hS_sa t).sub h0S)
@@ -944,13 +942,15 @@ theorem stronglyAdapted_twoSidedSkorokhodUpper {Ω : Type*} {mΩ : MeasurableSpa
   have hS_sa : StronglyAdapted ℱ S := stronglyAdapted_twoSidedSkorokhodShift ℱ a b hX_sa hX_cont
   have hS_cont : ∀ ω, Continuous (fun r ↦ S r ω) :=
     fun ω ↦ continuousOn_twoSidedSkorokhodShift_path hab (hX_cont ω)
-  have hV := hS_sa.eVariationOn_Icc hS_cont
   intro t
   have h0X := (hX_sa 0).mono (ℱ.mono (bot_le : (0 : ℝ≥0) ≤ t))
   have h0S := (hS_sa 0).mono (ℱ.mono (bot_le : (0 : ℝ≥0) ≤ t))
   have hVt :
-      StronglyMeasurable[ℱ t] fun ω ↦ (eVariationOn (fun r : ℝ≥0 ↦ S r ω) (Icc 0 t)).toReal :=
-    by let : MeasurableSpace Ω := ℱ t; exact (hV t).measurable.ennreal_toReal.stronglyMeasurable
+      StronglyMeasurable[ℱ t] fun ω ↦ (eVariationOn (fun r : ℝ≥0 ↦ S r ω) (Icc 0 t)).toReal := by
+    let : MeasurableSpace Ω := ℱ t
+    exact (Measurable.eVariationOn_Icc (X := S)
+      (fun r hr ↦ ((hS_sa r).mono (ℱ.mono hr.2)).measurable)
+      (fun ω ↦ (hS_cont ω).continuousOn)).ennreal_toReal.stronglyMeasurable
   have hsum : StronglyMeasurable[ℱ t] fun ω ↦
       (eVariationOn (fun r : ℝ≥0 ↦ S r ω) (Icc 0 t)).toReal + (S t ω - S 0 ω) :=
     hVt.add ((hS_sa t).sub h0S)

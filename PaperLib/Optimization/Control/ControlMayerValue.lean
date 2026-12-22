@@ -55,6 +55,12 @@ solutions `Dynamics.IsBackwardHJBViscositySolOn` on open space-time domains.
   `Dynamics.scalarIntegrator_controlMayerValue`,
   `Dynamics.isBackwardHJBViscositySolOn_scalarIntegrator`,
   `Dynamics.not_isBackwardHJBViscositySolOn_neg_one_witness`.
+
+## References
+
+* Vincent Liu, Chris Manzie, Peter M. Dower, *A Hamilton-Jacobi-Bellman Approach to Ellipsoidal
+  Approximations of Reachable Sets for Linear Time-Varying Systems*, arXiv:2401.06352 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,8 +79,8 @@ private lemma exists_delta_time_uniform_norm_sub_lt {E U₀ : Type*} [NormedAddC
     ∃ δ > 0, ∀ t ∈ Icc a b, |t - t₀| < δ → ∀ u ∈ U, ‖f t x₀ u - f t₀ x₀ u‖ < ε := by
   rcases U.eq_empty_or_nonempty with rfl | hUne
   · exact ⟨1, one_pos, fun _ _ _ _ hu ↦ False.elim hu⟩
-  have hcont_u : ∀ u : U, ∃ (δu : ℝ) (Vu : Set U₀), 0 < δu ∧ IsOpen Vu ∧ u.1 ∈ Vu ∧
-      ∀ t ∈ Icc a b, |t - t₀| < δu → ∀ v ∈ Vu ∩ U, ‖f t x₀ v - f t₀ x₀ u.1‖ < ε / 2 := by
+  have hcont_u : ∀ u : U, ∃ (δu : ℝ) (Vu : Set U₀), 0 < δu ∧ IsOpen Vu ∧ u.val ∈ Vu ∧
+      ∀ t ∈ Icc a b, |t - t₀| < δu → ∀ v ∈ Vu ∩ U, ‖f t x₀ v - f t₀ x₀ u.val‖ < ε / 2 := by
     rintro ⟨u, hu⟩
     have hc := (hf.continuousOn ((t₀, x₀), u) ⟨⟨ht₀, mem_univ x₀⟩, hu⟩).eventually
       (Metric.ball_mem_nhds (f t₀ x₀ u) (half_pos hε))
@@ -107,8 +113,8 @@ private lemma exists_delta_time_uniform_norm_sub_lt {E U₀ : Type*} [NormedAddC
   have h1 := hbound u t ht (htd.trans_le hδ_le) v ⟨hvVu, hv⟩
   have h2 := hbound u t₀ ht₀ (by simpa using hδu_pos u) v ⟨hvVu, hv⟩
   calc ‖f t x₀ v - f t₀ x₀ v‖
-    _ = ‖(f t x₀ v - f t₀ x₀ u.1) - (f t₀ x₀ v - f t₀ x₀ u.1)‖ := by abel_nf
-    _ ≤ ‖f t x₀ v - f t₀ x₀ u.1‖ + ‖f t₀ x₀ v - f t₀ x₀ u.1‖ := norm_sub_le _ _
+    _ = ‖(f t x₀ v - f t₀ x₀ u.val) - (f t₀ x₀ v - f t₀ x₀ u.val)‖ := by abel_nf
+    _ ≤ ‖f t x₀ v - f t₀ x₀ u.val‖ + ‖f t₀ x₀ v - f t₀ x₀ u.val‖ := norm_sub_le _ _
     _ < ε / 2 + ε / 2 := add_lt_add h1 h2
     _ = ε := add_halves ε
 
@@ -490,7 +496,8 @@ theorem abs_controlMayerValue_sub_le_of_lipschitzOnWith {f : ℝ → E → U₀ 
     have hlip := hg.dist_le_mul (controlFlow f T t z u) hmem 0 h0_mem
     rw [Real.dist_eq, dist_zero_right] at hlip
     have hle : (K : ℝ) * ‖controlFlow f T t z u‖ ≤ (K : ℝ) * R₁ :=
-      mul_le_mul_of_nonneg_left (by simpa [Metric.mem_closedBall, dist_zero_right] using hmem) K.2
+      mul_le_mul_of_nonneg_left
+          (by simpa [Metric.mem_closedBall, dist_zero_right] using hmem) K.val_nonneg
     linarith [(abs_le.mp hlip).1]
   have hne : {u : ℝ → U₀ | IsAdmissibleControlOn U t T u}.Nonempty :=
     ⟨fun _ ↦ u₀, isAdmissibleControlOn_const t T hu₀⟩
@@ -510,7 +517,7 @@ theorem abs_controlMayerValue_sub_le_of_lipschitzOnWith {f : ℝ → E → U₀ 
   calc |g (controlFlow f T t x u) - g (controlFlow f T t y u)|
     _ ≤ (K : ℝ) * ‖controlFlow f T t x u - controlFlow f T t y u‖ := hlip
     _ ≤ (K : ℝ) * (Real.exp (Lf * (T - t)) * ‖x - y‖) :=
-        mul_le_mul_of_nonneg_left hflow K.2
+        mul_le_mul_of_nonneg_left hflow K.val_nonneg
     _ = (K : ℝ) * Real.exp (Lf * (T - t)) * ‖x - y‖ := by ring
 
 section ProperDomain

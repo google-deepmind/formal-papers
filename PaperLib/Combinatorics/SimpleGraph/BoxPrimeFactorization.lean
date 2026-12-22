@@ -37,6 +37,11 @@ and subproduct refinement for binary box-product decompositions.
   `SimpleGraph.boxProdCoordPermHom`, `SimpleGraph.boxProdCoordPermHom_apply`.
 - **Subproduct refinement**: `SimpleGraph.exists_subset_iso_of_boxProd_iso_piBoxProd`.
 - **Witness**: `SimpleGraph.boxProdCoordPermHom_top_fin_two_swap_ne_one`.
+
+## References
+
+* Yuanming Luo, Hao Hu, *Reconstruction and Symmetry of Two-Token Graphs*, arXiv:2610.14135
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -501,19 +506,20 @@ private lemma fiberEdgeCoord_eq_of_adj {ι κ : Type*} {V : ι → Type u} {W : 
     (hHconn : ∀ j, (H j).Connected)
     (ψ : piBoxProd G ≃g piBoxProd H) (x : ∀ k, V k) (i : ι) (v : V i)
     (a₀ b₀ : (G i).neighborSet v) :
-    fiberEdgeCoord ψ x i a₀.2 = fiberEdgeCoord ψ x i b₀.2 := by
+    fiberEdgeCoord ψ x i a₀.property = fiberEdgeCoord ψ x i b₀.property := by
   classical
   by_contra hne
-  let j₀ : κ := fiberEdgeCoord ψ x i a₀.2
+  let j₀ : κ := fiberEdgeCoord ψ x i a₀.property
   let r : ∀ u : V i, (G i).neighborSet u → (G i).neighborSet u → Prop :=
-    fun _ e₁ e₂ ↦ (fiberEdgeCoord ψ x i e₁.2 = j₀) ↔ (fiberEdgeCoord ψ x i e₂.2 = j₀)
+    fun _ e₁ e₂ ↦
+      (fiberEdgeCoord ψ x i e₁.property = j₀) ↔ (fiberEdgeCoord ψ x i e₂.property = j₀)
   have hr_equiv : ∀ u, Equivalence (r u) :=
     fun u ↦ ⟨fun _ ↦ Iff.rfl, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
   have hr_two : ∀ u (a b c : (G i).neighborSet u), r u a b ∨ r u a c ∨ r u b c := by
     intro u a b c
-    by_cases ha : fiberEdgeCoord ψ x i a.2 = j₀ <;>
-      by_cases hb : fiberEdgeCoord ψ x i b.2 = j₀ <;>
-      by_cases hc : fiberEdgeCoord ψ x i c.2 = j₀ <;>
+    by_cases ha : fiberEdgeCoord ψ x i a.property = j₀ <;>
+      by_cases hb : fiberEdgeCoord ψ x i b.property = j₀ <;>
+      by_cases hc : fiberEdgeCoord ψ x i c.property = j₀ <;>
       simp [r, ha, hb, hc]
   have hr_nontriv : ∃ (u : V i) (a b : (G i).neighborSet u), ¬ r u a b :=
     ⟨v, a₀, b₀, by simp only [r, j₀, true_iff]; exact fun h ↦ hne h.symm⟩
@@ -531,31 +537,32 @@ private lemma fiberEdgeCoord_eq_of_adj {ι κ : Type*} {V : ι → Type u} {W : 
       exact ((hHconn j).dist_eq_zero_iff.mp hdist0).symm
     exact (coordEmb G x i).injective (ψ.injective hψ)
   have hr_para : ∀ (u : V i) (e₁ e₂ : (G i).neighborSet u), ¬ r u e₁ e₂ →
-      ∃ (z : V i) (hx : (G i).Adj e₁.1 z) (hy : (G i).Adj e₂.1 z), z ≠ u ∧
-        ¬ r e₁.1 ⟨u, e₁.2.symm⟩ ⟨z, hx⟩ ∧ ¬ r z ⟨e₁.1, hx.symm⟩ ⟨e₂.1, hy.symm⟩ ∧
-        ¬ r e₂.1 ⟨z, hy⟩ ⟨u, e₂.2.symm⟩ ∧ F u + F z = F e₁.1 + F e₂.1 := by
+      ∃ (z : V i) (hx : (G i).Adj e₁.val z) (hy : (G i).Adj e₂.val z), z ≠ u ∧
+        ¬ r e₁.val ⟨u, e₁.property.symm⟩ ⟨z, hx⟩ ∧
+        ¬ r z ⟨e₁.val, hx.symm⟩ ⟨e₂.val, hy.symm⟩ ∧
+        ¬ r e₂.val ⟨z, hy⟩ ⟨u, e₂.property.symm⟩ ∧ F u + F z = F e₁.val + F e₂.val := by
     intro u e₁ e₂ hnr
-    let ja : κ := fiberEdgeCoord ψ x i e₁.2
-    let jb : κ := fiberEdgeCoord ψ x i e₂.2
+    let ja : κ := fiberEdgeCoord ψ x i e₁.property
+    let jb : κ := fiberEdgeCoord ψ x i e₂.property
     have hja_jb : ja ≠ jb := fun h ↦ hnr (by simp [r, ja, jb, h])
-    have he₁_adj := ψ.map_adj_iff.mpr ((coordEmb G x i).map_adj_iff.mpr e₁.2)
-    have he₂_adj := ψ.map_adj_iff.mpr ((coordEmb G x i).map_adj_iff.mpr e₂.2)
-    have he₁_self : (H ja).Adj (ψ (coordEmb G x i u) ja) (ψ (coordEmb G x i e₁.1) ja) :=
+    have he₁_adj := ψ.map_adj_iff.mpr ((coordEmb G x i).map_adj_iff.mpr e₁.property)
+    have he₂_adj := ψ.map_adj_iff.mpr ((coordEmb G x i).map_adj_iff.mpr e₂.property)
+    have he₁_self : (H ja).Adj (ψ (coordEmb G x i u) ja) (ψ (coordEmb G x i e₁.val) ja) :=
       adjCoord_adj he₁_adj
-    have he₂_self : (H jb).Adj (ψ (coordEmb G x i u) jb) (ψ (coordEmb G x i e₂.1) jb) :=
+    have he₂_self : (H jb).Adj (ψ (coordEmb G x i u) jb) (ψ (coordEmb G x i e₂.val) jb) :=
       adjCoord_adj he₂_adj
-    have he₁_ne : ∀ j, j ≠ ja → ψ (coordEmb G x i u) j = ψ (coordEmb G x i e₁.1) j :=
+    have he₁_ne : ∀ j, j ≠ ja → ψ (coordEmb G x i u) j = ψ (coordEmb G x i e₁.val) j :=
       fun j hj ↦ adjCoord_ne he₁_adj hj
-    have he₂_ne : ∀ j, j ≠ jb → ψ (coordEmb G x i u) j = ψ (coordEmb G x i e₂.1) j :=
+    have he₂_ne : ∀ j, j ≠ jb → ψ (coordEmb G x i u) j = ψ (coordEmb G x i e₂.val) j :=
       fun j hj ↦ adjCoord_ne he₂_adj hj
     let w : ∀ j : κ, W j :=
-      Function.update (ψ (coordEmb G x i e₁.1)) jb (ψ (coordEmb G x i e₂.1) jb)
-    have hw₁ : (piBoxProd H).Adj (ψ (coordEmb G x i e₁.1)) w := by
+      Function.update (ψ (coordEmb G x i e₁.val)) jb (ψ (coordEmb G x i e₂.val) jb)
+    have hw₁ : (piBoxProd H).Adj (ψ (coordEmb G x i e₁.val)) w := by
       refine piBoxProd_adj.mpr ⟨jb, ?_, fun j hj ↦ by simp [w, hj]⟩
       dsimp only [w]
       rw [Function.update_self, ← he₁_ne jb hja_jb.symm]
       exact he₂_self
-    have hw₂ : (piBoxProd H).Adj (ψ (coordEmb G x i e₂.1)) w := by
+    have hw₂ : (piBoxProd H).Adj (ψ (coordEmb G x i e₂.val)) w := by
       refine piBoxProd_adj.mpr ⟨ja, ?_, fun j hj ↦ ?_⟩
       · dsimp only [w]
         rw [Function.update_of_ne hja_jb, ← he₂_ne ja hja_jb]
@@ -564,27 +571,27 @@ private lemma fiberEdgeCoord_eq_of_adj {ι κ : Type*} {V : ι → Type u} {W : 
         · subst hjb; simp [w]
         · simp [w, hjb, (he₁_ne j hj).symm.trans (he₂_ne j hjb)]
     let z_prod : ∀ k, V k := ψ.symm w
-    have hz₁_prod : (piBoxProd G).Adj (coordEmb G x i e₁.1) z_prod := by
+    have hz₁_prod : (piBoxProd G).Adj (coordEmb G x i e₁.val) z_prod := by
       rw [← ψ.map_adj_iff]; simpa [z_prod] using hw₁
-    have hz₂_prod : (piBoxProd G).Adj (coordEmb G x i e₂.1) z_prod := by
+    have hz₂_prod : (piBoxProd G).Adj (coordEmb G x i e₂.val) z_prod := by
       rw [← ψ.map_adj_iff]; simpa [z_prod] using hw₂
     have hk₁ : adjCoord hz₁_prod = i := by
       by_contra hki
-      have hzi : z_prod i = e₁.1 := by
+      have hzi : z_prod i = e₁.val := by
         have h := (adjCoord_ne hz₁_prod (Ne.symm hki)).symm
         rwa [coordEmb_apply_self] at h
-      have hzk : z_prod (adjCoord hz₁_prod) ≠ coordEmb G x i e₂.1 (adjCoord hz₁_prod) := by
+      have hzk : z_prod (adjCoord hz₁_prod) ≠ coordEmb G x i e₂.val (adjCoord hz₁_prod) := by
         have hne_z := (adjCoord_adj hz₁_prod).ne
         rw [coordEmb_apply_ne _ _ _ hki] at hne_z ⊢
         exact hne_z.symm
       have hk₂ : adjCoord hz₂_prod = adjCoord hz₁_prod :=
         (eq_adjCoord_of_ne hz₂_prod hzk.symm).symm
-      have hzi₂ : z_prod i = e₂.1 := by
+      have hzi₂ : z_prod i = e₂.val := by
         have hne_i : i ≠ adjCoord hz₂_prod := hk₂ ▸ Ne.symm hki
         have h := (adjCoord_ne hz₂_prod hne_i).symm
         rwa [coordEmb_apply_self] at h
-      have he_eq : e₁.1 = e₂.1 := hzi.symm.trans hzi₂
-      have hcontr : ψ (coordEmb G x i e₁.1) ja = ψ (coordEmb G x i u) ja := by
+      have he_eq : e₁.val = e₂.val := hzi.symm.trans hzi₂
+      have hcontr : ψ (coordEmb G x i e₁.val) ja = ψ (coordEmb G x i u) ja := by
         rw [he_eq]; exact (he₂_ne ja hja_jb).symm
       exact he₁_self.ne hcontr.symm
     have hz_fiber : coordEmb G x i (z_prod i) = z_prod := by
@@ -596,18 +603,18 @@ private lemma fiberEdgeCoord_eq_of_adj {ι κ : Type*} {V : ι → Type u} {W : 
         rw [coordEmb_apply_ne _ _ _ hk] at h_adj ⊢
         exact h_adj
     let z : V i := z_prod i
-    have hx : (G i).Adj e₁.1 z := (coordEmb G x i).map_adj_iff.mp (hz_fiber ▸ hz₁_prod)
-    have hy : (G i).Adj e₂.1 z := (coordEmb G x i).map_adj_iff.mp (hz_fiber ▸ hz₂_prod)
+    have hx : (G i).Adj e₁.val z := (coordEmb G x i).map_adj_iff.mp (hz_fiber ▸ hz₁_prod)
+    have hy : (G i).Adj e₂.val z := (coordEmb G x i).map_adj_iff.mp (hz_fiber ▸ hz₂_prod)
     have hzx_coord : fiberEdgeCoord ψ x i hx = jb := by
       have hψz : ψ (coordEmb G x i z) = w := by simp [z, hz_fiber, z_prod]
-      have hadj : (H jb).Adj (ψ (coordEmb G x i e₁.1) jb) (ψ (coordEmb G x i z) jb) := by
+      have hadj : (H jb).Adj (ψ (coordEmb G x i e₁.val) jb) (ψ (coordEmb G x i z) jb) := by
         dsimp only [w] at hψz
         rw [hψz, Function.update_self, ← he₁_ne jb hja_jb.symm]
         exact he₂_self
       exact (eq_adjCoord_of_adj _ hadj).symm
     have hzy_coord : fiberEdgeCoord ψ x i hy = ja := by
       have hψz : ψ (coordEmb G x i z) = w := by simp [z, hz_fiber, z_prod]
-      have hadj : (H ja).Adj (ψ (coordEmb G x i e₂.1) ja) (ψ (coordEmb G x i z) ja) := by
+      have hadj : (H ja).Adj (ψ (coordEmb G x i e₂.val) ja) (ψ (coordEmb G x i z) ja) := by
         dsimp only [w] at hψz
         rw [hψz, Function.update_of_ne hja_jb, ← he₂_ne ja hja_jb]
         exact he₁_self
@@ -615,20 +622,24 @@ private lemma fiberEdgeCoord_eq_of_adj {ι κ : Type*} {V : ι → Type u} {W : 
     have hzne : z ≠ u := by
       intro hzu
       have hψeq : ψ (coordEmb G x i z) jb = ψ (coordEmb G x i u) jb := by rw [hzu]
-      have hψw : ψ (coordEmb G x i z) jb = ψ (coordEmb G x i e₂.1) jb := by
+      have hψw : ψ (coordEmb G x i z) jb = ψ (coordEmb G x i e₂.val) jb := by
         rw [hz_fiber]; simp [z_prod, w]
       exact he₂_self.ne (hψeq.symm.trans hψw)
     have hnr_opp : ¬ (jb = j₀ ↔ ja = j₀) := fun h ↦ hnr (by simpa [r, ja, jb] using h.symm)
-    have h1a : fiberEdgeCoord ψ x i (⟨u, e₁.2.symm⟩ : (G i).neighborSet e₁.1).2 = ja :=
-      fiberEdgeCoord_symm ψ x i e₁.2
-    have h1b : fiberEdgeCoord ψ x i (⟨z, hx⟩ : (G i).neighborSet e₁.1).2 = jb := hzx_coord
-    have h2a : fiberEdgeCoord ψ x i (⟨e₁.1, hx.symm⟩ : (G i).neighborSet z).2 = jb :=
+    have h1a :
+        fiberEdgeCoord ψ x i (⟨u, e₁.property.symm⟩ : (G i).neighborSet e₁.val).property = ja :=
+      fiberEdgeCoord_symm ψ x i e₁.property
+    have h1b : fiberEdgeCoord ψ x i (⟨z, hx⟩ : (G i).neighborSet e₁.val).property = jb :=
+      hzx_coord
+    have h2a : fiberEdgeCoord ψ x i (⟨e₁.val, hx.symm⟩ : (G i).neighborSet z).property = jb :=
       (fiberEdgeCoord_symm ψ x i hx).trans hzx_coord
-    have h2b : fiberEdgeCoord ψ x i (⟨e₂.1, hy.symm⟩ : (G i).neighborSet z).2 = ja :=
+    have h2b : fiberEdgeCoord ψ x i (⟨e₂.val, hy.symm⟩ : (G i).neighborSet z).property = ja :=
       (fiberEdgeCoord_symm ψ x i hy).trans hzy_coord
-    have h3a : fiberEdgeCoord ψ x i (⟨z, hy⟩ : (G i).neighborSet e₂.1).2 = ja := hzy_coord
-    have h3b : fiberEdgeCoord ψ x i (⟨u, e₂.2.symm⟩ : (G i).neighborSet e₂.1).2 = jb :=
-      fiberEdgeCoord_symm ψ x i e₂.2
+    have h3a : fiberEdgeCoord ψ x i (⟨z, hy⟩ : (G i).neighborSet e₂.val).property = ja :=
+      hzy_coord
+    have h3b :
+        fiberEdgeCoord ψ x i (⟨u, e₂.property.symm⟩ : (G i).neighborSet e₂.val).property = jb :=
+      fiberEdgeCoord_symm ψ x i e₂.property
     refine ⟨z, hx, hy, hzne, ?_, ?_, ?_, ?_⟩
     · dsimp only [r]; rw [h1a, h1b]; exact hnr
     · dsimp only [r]; rw [h2a, h2b]; exact hnr_opp
@@ -638,20 +649,20 @@ private lemma fiberEdgeCoord_eq_of_adj {ι κ : Type*} {V : ι → Type u} {W : 
       have hψz : ψ (coordEmb G x i z) = w := by simp [z, hz_fiber, z_prod]
       by_cases hja : j = ja
       · subst hja
-        have h1 : ψ (coordEmb G x i u) ja = ψ (coordEmb G x i e₂.1) ja := he₂_ne ja hja_jb
-        have h2 : ψ (coordEmb G x i z) ja = ψ (coordEmb G x i e₁.1) ja := by
+        have h1 : ψ (coordEmb G x i u) ja = ψ (coordEmb G x i e₂.val) ja := he₂_ne ja hja_jb
+        have h2 : ψ (coordEmb G x i z) ja = ψ (coordEmb G x i e₁.val) ja := by
           rw [hψz]; simp [w, hja_jb]
         rw [h1, h2, add_comm]
       · by_cases hjb : j = jb
         · subst hjb
-          have h1 : ψ (coordEmb G x i u) jb = ψ (coordEmb G x i e₁.1) jb :=
+          have h1 : ψ (coordEmb G x i u) jb = ψ (coordEmb G x i e₁.val) jb :=
             he₁_ne jb hja_jb.symm
-          have h2 : ψ (coordEmb G x i z) jb = ψ (coordEmb G x i e₂.1) jb := by
+          have h2 : ψ (coordEmb G x i z) jb = ψ (coordEmb G x i e₂.val) jb := by
             rw [hψz]; simp [w]
           rw [h1, h2]
-        · have h1 : ψ (coordEmb G x i u) j = ψ (coordEmb G x i e₁.1) j := he₁_ne j hja
-          have h2 : ψ (coordEmb G x i u) j = ψ (coordEmb G x i e₂.1) j := he₂_ne j hjb
-          have h3 : ψ (coordEmb G x i z) j = ψ (coordEmb G x i e₁.1) j := by
+        · have h1 : ψ (coordEmb G x i u) j = ψ (coordEmb G x i e₁.val) j := he₁_ne j hja
+          have h2 : ψ (coordEmb G x i u) j = ψ (coordEmb G x i e₂.val) j := he₂_ne j hjb
+          have h3 : ψ (coordEmb G x i z) j = ψ (coordEmb G x i e₁.val) j := by
             rw [hψz]; simp [w, hjb]
           rw [← h1, ← h2, h3, ← h1]
   exact not_isCartesianPrime_of_affineParallelogram (hGconn i) r hr_equiv hr_two hr_nontriv
@@ -1283,7 +1294,7 @@ theorem exists_subset_iso_of_boxProd_iso_piBoxProd
   let a₀ : α := Classical.choice hAnontriv.to_nonempty
   let b₀ : β := Classical.choice hBnontriv.to_nonempty
   let eA : A ≃g piBoxProd (fun i : J ↦ G i) :=
-    { toFun := fun a i ↦ ψ (a, b₀) i.1
+    { toFun := fun a i ↦ ψ (a, b₀) i.val
       invFun := fun y ↦ (ψ.symm fun i ↦ if hi : i ∈ J then y ⟨i, hi⟩ else ψ (a₀, b₀) i).1
       left_inv := fun a ↦ by
         have hz : (fun i ↦ if hi : i ∈ J then ψ (a, b₀) i else ψ (a₀, b₀) i) = ψ (a, b₀) := by
@@ -1305,9 +1316,9 @@ theorem exists_subset_iso_of_boxProd_iso_piBoxProd
               _ = ψ (a₀, b₀) i := by simp [z, hi]
         have hb : p.2 = b₀ := (Prod.ext_iff.mp (ψ.injective hp_snd)).2
         ext i
-        calc ψ (p.1, b₀) i.1 = ψ (p.1, p.2) i.1 := by rw [hb]
-          _ = z i.1 := congrFun (ψ.apply_symm_apply z) i.1
-          _ = y i := by simp [z, i.2]
+        calc ψ (p.1, b₀) i.val = ψ (p.1, p.2) i.val := by rw [hb]
+          _ = z i.val := congrFun (ψ.apply_symm_apply z) i.val
+          _ = y i := by simp [z, i.property]
       map_rel_iff' {a₁ a₂} := by
         have hbox : A.Adj a₁ a₂ ↔ (piBoxProd G).Adj (ψ (a₁, b₀)) (ψ (a₂, b₀)) := by
           rw [ψ.map_adj_iff, boxProd_adj_left]
@@ -1317,14 +1328,14 @@ theorem exists_subset_iso_of_boxProd_iso_piBoxProd
           have hiJ : i ∈ J := by
             by_contra hni
             exact hi.ne (h_indep_A a₁ a₂ b₀ i hni)
-          exact ⟨⟨i, hiJ⟩, hi, fun k hk ↦ heq k.1 fun h ↦ hk (Subtype.ext h)⟩
+          exact ⟨⟨i, hiJ⟩, hi, fun k hk ↦ heq k.val fun h ↦ hk (Subtype.ext h)⟩
         · rintro ⟨⟨i, _⟩, hi, heq⟩
           refine ⟨i, hi, fun k hk ↦ ?_⟩
           by_cases hkJ : k ∈ J
           · exact heq ⟨k, hkJ⟩ fun h ↦ hk (congrArg Subtype.val h)
           · exact h_indep_A a₁ a₂ b₀ k hkJ }
   let eB : B ≃g piBoxProd (fun j : (Jᶜ : Set ι) ↦ G j) :=
-    { toFun := fun b j ↦ ψ (a₀, b) j.1
+    { toFun := fun b j ↦ ψ (a₀, b) j.val
       invFun := fun y ↦ (ψ.symm fun i ↦ if hi : i ∈ Jᶜ then y ⟨i, hi⟩ else ψ (a₀, b₀) i).2
       left_inv := fun b ↦ by
         have hz : (fun i ↦ if hi : i ∈ Jᶜ then ψ (a₀, b) i else ψ (a₀, b₀) i) = ψ (a₀, b) := by
@@ -1346,13 +1357,13 @@ theorem exists_subset_iso_of_boxProd_iso_piBoxProd
           · exact h_indep_A p.1 a₀ b₀ i hi
         have ha : p.1 = a₀ := (Prod.ext_iff.mp (ψ.injective hp_fst)).1
         ext j
-        calc ψ (a₀, p.2) j.1 = ψ (p.1, p.2) j.1 := by rw [ha]
-          _ = z j.1 := congrFun (ψ.apply_symm_apply z) j.1
+        calc ψ (a₀, p.2) j.val = ψ (p.1, p.2) j.val := by rw [ha]
+          _ = z j.val := congrFun (ψ.apply_symm_apply z) j.val
           _ = y j := by
             dsimp [z]
             split_ifs with hj
             · rfl
-            · exact absurd j.2 hj
+            · exact absurd j.property hj
       map_rel_iff' {b₁ b₂} := by
         have hbox : B.Adj b₁ b₂ ↔ (piBoxProd G).Adj (ψ (a₀, b₁)) (ψ (a₀, b₂)) := by
           rw [ψ.map_adj_iff, boxProd_adj_right]
@@ -1360,7 +1371,7 @@ theorem exists_subset_iso_of_boxProd_iso_piBoxProd
         constructor
         · rintro ⟨j, hj, heq⟩
           have hjJc : j ∈ Jᶜ := fun hJ ↦ hj.ne (h_indep_B a₀ b₁ b₂ j hJ)
-          exact ⟨⟨j, hjJc⟩, hj, fun k hk ↦ heq k.1 fun h ↦ hk (Subtype.ext h)⟩
+          exact ⟨⟨j, hjJc⟩, hj, fun k hk ↦ heq k.val fun h ↦ hk (Subtype.ext h)⟩
         · rintro ⟨⟨j, _⟩, hj, heq⟩
           refine ⟨j, hj, fun k hk ↦ ?_⟩
           by_cases hkJc : k ∈ Jᶜ
@@ -1368,9 +1379,9 @@ theorem exists_subset_iso_of_boxProd_iso_piBoxProd
           · exact h_indep_B a₀ b₁ b₂ k (by simpa using hkJc) }
   refine ⟨J, hJ_nonempty, hJc_nonempty, eA, eB, ?_, ?_⟩
   · intro a b i
-    exact h_indep_B a b b₀ i.1 i.2
+    exact h_indep_B a b b₀ i.val i.property
   · intro a b j
-    exact h_indep_A a a₀ b j.1 j.2
+    exact h_indep_A a a₀ b j.val j.property
 
 end SubproductRefinement
 

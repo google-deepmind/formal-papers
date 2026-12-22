@@ -41,6 +41,11 @@ rigidity for complex polynomials:
   `Polynomial.enestrom_quantitative_witness_linear`,
   `Polynomial.norm_eval_I_mul_X_sq_eq_one`,
   `Polynomial.not_forall_norm_eval_one_add_X_eq_one`.
+
+## References
+
+* Marc Technau, *Shapiro's problem on polynomials with large partial sums of coefficients*,
+  arXiv:2603.24405 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -417,7 +422,7 @@ theorem enestrom_quantitative_witness_linear :
   have hc0 : p.coeff 0 = 1 := by simp [p]
   have hc1 : p.coeff 1 = 2 := by simp [p, coeff_one]
   have hdeg : ∀ k > 1, p.coeff k = 0 := fun k hk ↦ by
-    simp [p, coeff_X, coeff_one, show k ≠ 0 by omega, show (1 : ℕ) ≠ k by omega]
+    simp [p, coeff_X, coeff_one, show k ≠ 0 by omega, show k ≠ 1 by omega]
   have hpos : ∀ k ≤ 1, 0 < p.coeff k := fun k hk ↦ by interval_cases k <;> linarith
   have hlow : enestromLower 1 p = 1 / 2 := by rw [enestromLower_one, hc0, hc1]
   have hupp : enestromUpper 1 p = 1 / 2 := by rw [enestromUpper_one, hc0, hc1]

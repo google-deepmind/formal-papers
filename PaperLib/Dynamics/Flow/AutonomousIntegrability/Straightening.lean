@@ -55,6 +55,8 @@ to a real-analytic flow-box diffeomorphism `φ` sending `w` to the constant fiel
   DOI `10.1007/978-1-4419-9982-5`.
 * L. Perko, *Differential Equations and Dynamical Systems*, Springer, 2001,
   DOI `10.1007/978-1-4613-0003-8`.
+* J. D. García-Saldaña, A. Gasull, S. Rebollo-Perdomo, *A new family of integrable differential
+  systems in arbitrary dimension*, arXiv:2501.17946 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

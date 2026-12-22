@@ -76,6 +76,12 @@ normed spaces and finite-dimensional coordinate spaces `Fin d → ℝ`:
 * `ODE.rigidRotation3D`, `ODE.rigidRotation3D_def`, `ODE.autonomousJet_rigidRotation3D`,
   `ODE.autonomousJet_rigidRotation3D_ne_zero`, `ODE.autonomousJet_sq1D`,
   `ODE.autonomousJet_sq1D_four_terms_witness`.
+
+## References
+
+* Yue Guo, Felix Dietrich, Tom Bertalan, Danimir T. Doncevic, Manuel Dahmen, et al.,
+  *Personalized Algorithm Generation: A Case Study in Learning ODE Integrators*,
+  arXiv:2105.01303 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

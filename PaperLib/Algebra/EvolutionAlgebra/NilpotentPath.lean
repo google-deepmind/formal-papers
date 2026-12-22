@@ -177,20 +177,20 @@ theorem isComplete_nilpotentPath {K : Type u} [Field K] (s : ℕ) :
         have hinv := S.smul_mem (z ⟨k, hk⟩)⁻¹ hscaled
         rwa [smul_smul, inv_mul_cancel₀ hzk_ne, one_smul] at hinv
     let U : Set S := {v : S | ∃ k : Fin s, r.val ≤ k.val ∧ (v : A) = b k}
-    let idxOf : U → Fin s := fun v ↦ Classical.choose v.2
-    have hidxOf_spec : ∀ v : U, r.val ≤ (idxOf v).val ∧ (v.1 : A) = b (idxOf v) :=
-      fun v ↦ Classical.choose_spec v.2
+    let idxOf : U → Fin s := fun v ↦ Classical.choose v.property
+    have hidxOf_spec : ∀ v : U, r.val ≤ (idxOf v).val ∧ (v.val : A) = b (idxOf v) :=
+      fun v ↦ Classical.choose_spec v.property
     have hidxOf_inj : Function.Injective idxOf := fun v₁ v₂ h ↦ by
       apply Subtype.ext
       apply Subtype.ext
       rw [(hidxOf_spec v₁).2, (hidxOf_spec v₂).2, h]
-    have hU_li : LinearIndependent K (fun v : U ↦ v.1) := by
+    have hU_li : LinearIndependent K (fun v : U ↦ v.val) := by
       refine LinearIndependent.of_comp S.toSubmodule.subtype ?_
-      have hcomp_eq : (S.toSubmodule.subtype ∘ fun v : U ↦ v.1) = b ∘ idxOf :=
+      have hcomp_eq : (S.toSubmodule.subtype ∘ fun v : U ↦ v.val) = b ∘ idxOf :=
         funext fun v ↦ (hidxOf_spec v).2
       rw [hcomp_eq]
       exact b.linearIndependent.comp idxOf hidxOf_inj
-    have hU_span : ⊤ ≤ Submodule.span K (Set.range fun v : U ↦ v.1) := by
+    have hU_span : ⊤ ≤ Submodule.span K (Set.range fun v : U ↦ v.val) := by
       rintro ⟨y, hyS⟩ _
       have hy_sum : y = ∑ k : Fin s, y k • b k := by
         funext j
@@ -250,19 +250,20 @@ theorem isComplete_nilpotentPath {K : Type u} [Field K] (s : ℕ) :
     let bS : Module.Basis (∅ : Set (⊥ : NonUnitalSubalgebra K A)) K
         (⊥ : NonUnitalSubalgebra K A) :=
       Module.Basis.mk
-        (v := fun x : (∅ : Set (⊥ : NonUnitalSubalgebra K A)) ↦ x.1)
-        (linearIndependent_iff.mpr fun _ _ ↦ Finsupp.ext fun x ↦ (Set.notMem_empty x.1 x.2).elim)
+        (v := fun x : (∅ : Set (⊥ : NonUnitalSubalgebra K A)) ↦ x.val)
+        (linearIndependent_iff.mpr fun _ _ ↦ Finsupp.ext fun x ↦
+            (Set.notMem_empty x.val x.property).elim)
         (fun x _ ↦ by
-          have hx0 : x = 0 := Subtype.ext (NonUnitalAlgebra.mem_bot.mp x.2)
+          have hx0 : x = 0 := Subtype.ext (NonUnitalAlgebra.mem_bot.mp x.property)
           rw [hx0]
           exact Submodule.zero_mem _)
     let eqT : Fin s ≃ Set.range b := Equiv.ofInjective b b.injective
     let b' : Module.Basis (Set.range b) K A := b.reindex eqT
     refine ⟨(∅ : Set (⊥ : NonUnitalSubalgebra K A)), bS,
-      fun x _ _ ↦ (Set.notMem_empty x.1 x.2).elim,
-      Set.range b, b', fun x ↦ (Set.notMem_empty x.1 x.2).elim,
-      fun t₁ t₂ ht ↦ ?_, fun x ↦ (Set.notMem_empty x.1 x.2).elim,
-      fun x ↦ (Set.notMem_empty x.1 x.2).elim⟩
+      fun x _ _ ↦ (Set.notMem_empty x.val x.property).elim,
+      Set.range b, b', fun x ↦ (Set.notMem_empty x.val x.property).elim,
+      fun t₁ t₂ ht ↦ ?_, fun x ↦ (Set.notMem_empty x.val x.property).elim,
+      fun x ↦ (Set.notMem_empty x.val x.property).elim⟩
     simp only [b', Module.Basis.reindex_apply]
     exact (isNaturalBasis_iff b).mp hb _ _ (eqT.symm.injective.ne ht)
 
@@ -308,7 +309,7 @@ theorem isComplete_prod_zero {K : Type u} {B : Type v} {ι : Type*} [Field K]
   let _ : Fintype T₁ := Fintype.ofFinite T₁
   have hlift : ∀ u : U₁, ∃ y : C, ((bS₁ u : B), y) ∈ S := by
     intro u
-    obtain ⟨⟨b, y⟩, hby, hb_eq⟩ := (bS₁ u).2
+    obtain ⟨⟨b, y⟩, hby, hb_eq⟩ := (bS₁ u).property
     dsimp [fstHom] at hb_eq
     exact ⟨y, hb_eq ▸ hby⟩
   choose liftC hliftC using hlift
@@ -335,14 +336,14 @@ theorem isComplete_prod_zero {K : Type u} {B : Type v} {ι : Type*} [Field K]
   let c₂ : Module.Basis T₂ K C := (bS₀.prod bQ).map (Submodule.prodEquivOfIsCompl S₀ Q hcompl)
   have hc₂_inl : ∀ u : U₂, c₂ (Sum.inl u) = (bS₀ u : C) := fun u ↦ by
     have hcop := DFunLike.congr_fun (Submodule.coe_prodEquivOfIsCompl S₀ Q hcompl) (bS₀ u, 0)
-    simp only [LinearEquiv.coe_coe, LinearMap.coprod_apply, Submodule.coe_subtype,
+    simp only [LinearEquiv.coe_toLinearMap, LinearMap.coprod_apply, Submodule.coe_subtype,
       ZeroMemClass.coe_zero, add_zero] at hcop
     rw [Module.Basis.map_apply, Module.Basis.prod_apply, Sum.elim_inl, Function.comp_apply,
       LinearMap.inl_apply]
     exact hcop
   let vS : U₁ ⊕ U₂ → S := Sum.elim
     (fun u ↦ ⟨((bS₁ u : B), liftC u), hliftC u⟩)
-    (fun u ↦ ⟨((0 : B), (bS₀ u : C)), (bS₀ u).2⟩)
+    (fun u ↦ ⟨((0 : B), (bS₀ u : C)), (bS₀ u).property⟩)
   have hvS_li : LinearIndependent K vS := by
     rw [Fintype.linearIndependent_iff]
     intro g hg
@@ -407,7 +408,7 @@ theorem isComplete_prod_zero {K : Type u} {B : Type v} {ι : Type*} [Field K]
         · rw [Prod.fst_sub, hfst_sum, sub_self]
         · rw [Prod.snd_sub, hsnd_sum]
       rw [hsub_eq]
-      exact S.sub_mem hby sumLift.2
+      exact S.sub_mem hby sumLift.property
     let y₀El : S₀ := ⟨y₀, hy₀_mem⟩
     have hy₀_sum : y₀El = ∑ u : U₂, bS₀.repr y₀El u • bS₀ u :=
       (Module.Basis.sum_repr bS₀ y₀El).symm

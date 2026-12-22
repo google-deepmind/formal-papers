@@ -44,6 +44,12 @@ stability with `sup_{ω ∈ ℝ} ‖G(i ω)‖ < γ` and strict BRL LMI feasibil
   `Matrix.exists_posDef_brlMatrix_of_isHurwitzStable_of_freqResponse_bound`,
   `Matrix.boundedReal_iff_exists_posDef_brlMatrix`, and
   `Matrix.boundedReal_iff_exists_posDef_brlThreeBlockMatrix`.
+
+## References
+
+* Eliot Nychka, Raktim Bhattacharya, *Optimal Sensing Precision for Celestial Navigation Systems
+  in Cislunar Space using LPV Framework*, arXiv:2410.02013 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

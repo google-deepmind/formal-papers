@@ -207,7 +207,7 @@ theorem orientedHomologyClass_zsmul {K : AbstractSimplicialComplex ι} {p : ℕ}
 @[simp, grind =]
 theorem orientedHomologyClass_eq_zero_iff {K : AbstractSimplicialComplex ι} {p : ℕ}
     (z : K.orientedCycles p) :
-    orientedHomologyClass z = 0 ↔ z.1 ∈ K.orientedBoundaries p := by
+    orientedHomologyClass z = 0 ↔ z.val ∈ K.orientedBoundaries p := by
   change (QuotientAddGroup.mk z :
       K.orientedCycles p ⧸ (K.orientedBoundaries p).addSubgroupOf (K.orientedCycles p)) = 0 ↔ _
   rw [QuotientAddGroup.eq_zero_iff, AddSubgroup.mem_addSubgroupOf]
@@ -217,7 +217,7 @@ theorem orientedHomologyClass_eq_zero_iff {K : AbstractSimplicialComplex ι} {p 
 theorem orientedHomologyClass_eq_iff {K : AbstractSimplicialComplex ι} {p : ℕ}
     (z₁ z₂ : K.orientedCycles p) :
     orientedHomologyClass z₁ = orientedHomologyClass z₂ ↔
-      z₁.1 - z₂.1 ∈ K.orientedBoundaries p := by
+      z₁.val - z₂.val ∈ K.orientedBoundaries p := by
   rw [← sub_eq_zero, ← orientedHomologyClass_sub, orientedHomologyClass_eq_zero_iff]
   rfl
 
@@ -225,7 +225,7 @@ theorem orientedHomologyClass_eq_iff {K : AbstractSimplicialComplex ι} {p : ℕ
 vanishing on `K.orientedBoundaries p` descends uniquely to `K.OrientedHomology p →+ G`. -/
 noncomputable def OrientedHomology.lift {K : AbstractSimplicialComplex ι} {p : ℕ}
     {G : Type v} [AddCommGroup G] (φ : K.orientedCycles p →+ G)
-    (hφ : ∀ z : K.orientedCycles p, z.1 ∈ K.orientedBoundaries p → φ z = 0) :
+    (hφ : ∀ z : K.orientedCycles p, z.val ∈ K.orientedBoundaries p → φ z = 0) :
     K.OrientedHomology p →+ G :=
   QuotientAddGroup.lift ((K.orientedBoundaries p).addSubgroupOf (K.orientedCycles p)) φ
     fun z hz ↦ hφ z hz
@@ -234,7 +234,7 @@ noncomputable def OrientedHomology.lift {K : AbstractSimplicialComplex ι} {p : 
 @[simp]
 theorem OrientedHomology.lift_class {K : AbstractSimplicialComplex ι} {p : ℕ}
     {G : Type v} [AddCommGroup G] (φ : K.orientedCycles p →+ G)
-    (hφ : ∀ z : K.orientedCycles p, z.1 ∈ K.orientedBoundaries p → φ z = 0)
+    (hφ : ∀ z : K.orientedCycles p, z.val ∈ K.orientedBoundaries p → φ z = 0)
     (z : K.orientedCycles p) :
     OrientedHomology.lift φ hφ (orientedHomologyClass z) = φ z := rfl
 
@@ -252,7 +252,8 @@ theorem subsingleton_orientedHomology_of_isEmpty (K : AbstractSimplicialComplex 
     induction x using orientedHomology_ind with
     | h zx =>
       induction y using orientedHomology_ind with
-      | h zy => exact congrArg orientedHomologyClass (Subtype.ext (Subsingleton.elim zx.1 zy.1))⟩
+      | h zy => exact congrArg orientedHomologyClass (Subtype.ext
+          (Subsingleton.elim zx.val zy.val))⟩
 
 /-- If `K` has no `(p + 1)`-cells, then `K.orientedBoundaries p = ⊥`. -/
 theorem orientedBoundaries_eq_bot_of_isEmpty (K : AbstractSimplicialComplex ι) (p : ℕ)
@@ -303,7 +304,7 @@ theorem subsingleton_orientedHomology_of_boundaries_eq_cycles {K : AbstractSimpl
       induction y using orientedHomology_ind with
       | h zy =>
         rw [orientedHomologyClass_eq_iff, h]
-        exact (K.orientedCycles p).sub_mem zx.2 zy.2⟩
+        exact (K.orientedCycles p).sub_mem zx.property zy.property⟩
 
 end HomologyGroup
 
@@ -438,14 +439,14 @@ theorem mem_orientedBoundariesInt_ofNat_iff (K : AbstractSimplicialComplex ι) (
 noncomputable def orientedHomologyIntEquivNat (K : AbstractSimplicialComplex ι) (n : ℕ) :
     K.OrientedHomologyInt n ≃+ K.OrientedHomology n :=
   let eZ : K.orientedCyclesInt n ≃+ K.orientedCycles n :=
-    { toFun := fun z ↦ ⟨K.orientedChainIntEquivNat n z.1,
-        (mem_orientedCyclesInt_ofNat_iff K n z.1).mp z.2⟩
-      invFun := fun z ↦ ⟨(K.orientedChainIntEquivNat n).symm z.1,
+    { toFun := fun z ↦ ⟨K.orientedChainIntEquivNat n z.val,
+        (mem_orientedCyclesInt_ofNat_iff K n z.val).mp z.property⟩
+      invFun := fun z ↦ ⟨(K.orientedChainIntEquivNat n).symm z.val,
         (mem_orientedCyclesInt_ofNat_iff K n _).mpr
-          (by rw [(K.orientedChainIntEquivNat n).apply_symm_apply]; exact z.2)⟩
-      left_inv := fun z ↦ Subtype.ext ((K.orientedChainIntEquivNat n).symm_apply_apply z.1)
-      right_inv := fun z ↦ Subtype.ext ((K.orientedChainIntEquivNat n).apply_symm_apply z.1)
-      map_add' := fun z₁ z₂ ↦ Subtype.ext (map_add (K.orientedChainIntEquivNat n) z₁.1 z₂.1) }
+          (by rw [(K.orientedChainIntEquivNat n).apply_symm_apply]; exact z.property)⟩
+      left_inv := fun z ↦ Subtype.ext ((K.orientedChainIntEquivNat n).symm_apply_apply z.val)
+      right_inv := fun z ↦ Subtype.ext ((K.orientedChainIntEquivNat n).apply_symm_apply z.val)
+      map_add' := fun z₁ z₂ ↦ Subtype.ext (map_add (K.orientedChainIntEquivNat n) z₁.val z₂.val) }
   QuotientAddGroup.congr
     ((K.orientedBoundariesInt n).addSubgroupOf (K.orientedCyclesInt n))
     ((K.orientedBoundaries n).addSubgroupOf (K.orientedCycles n))
@@ -457,12 +458,12 @@ noncomputable def orientedHomologyIntEquivNat (K : AbstractSimplicialComplex ι)
       · rintro ⟨x, hxZ, hxB, rfl⟩
         exact (mem_orientedBoundariesInt_ofNat_iff K n x).mp hxB
       · intro hz
-        refine ⟨(K.orientedChainIntEquivNat n).symm z.1,
+        refine ⟨(K.orientedChainIntEquivNat n).symm z.val,
           (mem_orientedCyclesInt_ofNat_iff K n _).mpr
-            (by rw [(K.orientedChainIntEquivNat n).apply_symm_apply]; exact z.2),
+            (by rw [(K.orientedChainIntEquivNat n).apply_symm_apply]; exact z.property),
           (mem_orientedBoundariesInt_ofNat_iff K n _).mpr
             (by rw [(K.orientedChainIntEquivNat n).apply_symm_apply]; exact hz), ?_⟩
-        exact Subtype.ext ((K.orientedChainIntEquivNat n).apply_symm_apply z.1))
+        exact Subtype.ext ((K.orientedChainIntEquivNat n).apply_symm_apply z.val))
 
 /-- In negative degrees `p < 0`, `K.OrientedHomologyInt p` is trivial (`Subsingleton`). -/
 theorem subsingleton_orientedHomologyInt_of_neg {K : AbstractSimplicialComplex ι} {p : ℤ}
@@ -473,7 +474,7 @@ theorem subsingleton_orientedHomologyInt_of_neg {K : AbstractSimplicialComplex �
     | _ zx =>
       induction y using QuotientAddGroup.induction_on with
       | _ zy =>
-        exact congrArg QuotientAddGroup.mk (Subtype.ext (Subsingleton.elim zx.1 zy.1))⟩
+        exact congrArg QuotientAddGroup.mk (Subtype.ext (Subsingleton.elim zx.val zy.val))⟩
 
 namespace OrientedChain
 
@@ -549,14 +550,14 @@ end OrientedChain
 only if they are homologous. -/
 theorem orientedHomologyClass_eq_iff_isHomologous {K : AbstractSimplicialComplex ι} {p : ℕ}
     (z₁ z₂ : K.orientedCycles p) :
-    orientedHomologyClass z₁ = orientedHomologyClass z₂ ↔ z₁.1.IsHomologous z₂.1 :=
+    orientedHomologyClass z₁ = orientedHomologyClass z₂ ↔ z₁.val.IsHomologous z₂.val :=
   orientedHomologyClass_eq_iff z₁ z₂
 
 /-- An oriented `p`-cycle represents `0` in `K.OrientedHomology p` if and only if it is
 homologous to zero. -/
 theorem orientedHomologyClass_eq_zero_iff_isHomologousToZero {K : AbstractSimplicialComplex ι}
     {p : ℕ} (z : K.orientedCycles p) :
-    orientedHomologyClass z = 0 ↔ z.1.IsHomologousToZero :=
+    orientedHomologyClass z = 0 ↔ z.val.IsHomologousToZero :=
   orientedHomologyClass_eq_zero_iff z
 
 end GradedAndHomologous
@@ -566,16 +567,16 @@ end GradedAndHomologous
 section OrderedComparison
 
 private lemma ofOrdering_eq_ofMap {ι : Type u} (K : AbstractSimplicialComplex ι) {p : ℕ}
-    (c : K.RealizationCell p) (o : SimplexOrdering c.1.1 p)
+    (c : K.RealizationCell p) (o : SimplexOrdering c.val.val p)
     (g : Fin (p + 1) ↪ ι) (hmem : Finset.univ.map g ∈ K)
     (hg : ∀ j, g j = (o j : ι)) :
     OrientedSimplex.ofOrdering K c o = OrientedSimplex.ofMap K g hmem := by
-  have hset : c.1.1 = Finset.univ.map g := by
+  have hset : c.val.val = Finset.univ.map g := by
     ext x
     rw [Finset.mem_map]
     exact ⟨fun hx ↦ ⟨o.symm ⟨x, hx⟩, Finset.mem_univ _,
       (hg _).trans (congrArg Subtype.val (o.apply_symm_apply ⟨x, hx⟩))⟩,
-      fun ⟨j, _, hj⟩ ↦ ((hg j).symm.trans hj) ▸ (o j).2⟩
+      fun ⟨j, _, hj⟩ ↦ ((hg j).symm.trans hj) ▸ (o j).property⟩
   obtain ⟨⟨s, hs⟩, hc⟩ := c
   dsimp only at hset
   subst hset
@@ -594,7 +595,7 @@ variable {ι : Type u} [LinearOrder ι]
 /-- The canonical vertex ordering of a `p`-cell induced by a linear order on `ι`, given by
 `RealizationCell.vertexEmbedding`. -/
 noncomputable def canonicalOrdering {K : AbstractSimplicialComplex ι} {p : ℕ}
-    (c : K.RealizationCell p) : SimplexOrdering c.1.1 p :=
+    (c : K.RealizationCell p) : SimplexOrdering c.val.val p :=
   Equiv.ofBijective (fun i ↦ ⟨c.vertexEmbedding i, c.vertexEmbedding_mem i⟩)
     ⟨fun _ _ h ↦ c.vertexEmbedding.injective (congrArg Subtype.val h),
      fun ⟨x, hx⟩ ↦ by
@@ -669,7 +670,7 @@ private lemma faceDelete_canonical_eq (K : AbstractSimplicialComplex ι) {p : �
       (canonicalOrientationChoice K p).simplex (c.face i) := by
   have hmem : Finset.univ.map (c.face i).vertexEmbedding ∈ K := by
     rw [Finset.map_eq_image, RealizationCell.image_vertexEmbedding]
-    exact (c.face i).1.2
+    exact (c.face i).val.property
   rw [canonicalOrientationChoice_simplex_eq_ofMap K (c.face i) hmem,
     OrientedSimplex.faceDelete_def, OrientedSimplex.ofMap_eq_ofMap_iff]
   refine ⟨1, Subgroup.one_mem _, funext fun j ↦ ?_⟩
@@ -686,7 +687,7 @@ theorem orientedChainLinearEquivOrdered_comp_orientedBoundaryLinearMap
       (TauCeti.OrderedSimplicialChain.boundary (K := K) ℤ p).comp
         (orientedChainLinearEquivOrdered K (p + 1)).toLinearMap := by
   refine (orientedChainBasis (canonicalOrientationChoice K (p + 1))).ext fun c ↦ ?_
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     orientedChainBasis_apply, orientedBoundaryLinearMap_apply,
     orientedChainLinearEquivOrdered_elementaryChain,
     TauCeti.OrderedSimplicialChain.boundary_single]
@@ -766,28 +767,28 @@ theorem mem_orientedBoundaries_iff_mem_range_orderedBoundary (K : AbstractSimpli
 `LinearMap.ker (K.orderedOutBoundary ℤ p)`. -/
 noncomputable def orientedCyclesEquivOrdered (K : AbstractSimplicialComplex ι) (p : ℕ) :
     K.orientedCycles p ≃+ LinearMap.ker (K.orderedOutBoundary ℤ p) where
-  toFun z := ⟨orientedChainEquivOrdered K p z.1,
-    (mem_orientedCycles_iff_mem_ker_orderedOutBoundary K p z.1).mp z.2⟩
-  invFun w := ⟨(orientedChainEquivOrdered K p).symm w.1,
+  toFun z := ⟨orientedChainEquivOrdered K p z.val,
+    (mem_orientedCycles_iff_mem_ker_orderedOutBoundary K p z.val).mp z.property⟩
+  invFun w := ⟨(orientedChainEquivOrdered K p).symm w.val,
     (mem_orientedCycles_iff_mem_ker_orderedOutBoundary K p _).mpr
-      (by rw [(orientedChainEquivOrdered K p).apply_symm_apply]; exact w.2)⟩
-  left_inv z := Subtype.ext ((orientedChainEquivOrdered K p).symm_apply_apply z.1)
-  right_inv w := Subtype.ext ((orientedChainEquivOrdered K p).apply_symm_apply w.1)
-  map_add' z₁ z₂ := Subtype.ext (map_add (orientedChainEquivOrdered K p) z₁.1 z₂.1)
+      (by rw [(orientedChainEquivOrdered K p).apply_symm_apply]; exact w.property)⟩
+  left_inv z := Subtype.ext ((orientedChainEquivOrdered K p).symm_apply_apply z.val)
+  right_inv w := Subtype.ext ((orientedChainEquivOrdered K p).apply_symm_apply w.val)
+  map_add' z₁ z₂ := Subtype.ext (map_add (orientedChainEquivOrdered K p) z₁.val z₂.val)
 
 /-- Canonical additive isomorphism identifying `K.orientedBoundaries p` with
 `LinearMap.range (TauCeti.OrderedSimplicialChain.boundary ℤ p)`. -/
 noncomputable def orientedBoundariesEquivOrdered (K : AbstractSimplicialComplex ι) (p : ℕ) :
     K.orientedBoundaries p ≃+
       LinearMap.range (TauCeti.OrderedSimplicialChain.boundary (K := K) ℤ p) where
-  toFun b := ⟨orientedChainEquivOrdered K p b.1,
-    (mem_orientedBoundaries_iff_mem_range_orderedBoundary K p b.1).mp b.2⟩
-  invFun w := ⟨(orientedChainEquivOrdered K p).symm w.1,
+  toFun b := ⟨orientedChainEquivOrdered K p b.val,
+    (mem_orientedBoundaries_iff_mem_range_orderedBoundary K p b.val).mp b.property⟩
+  invFun w := ⟨(orientedChainEquivOrdered K p).symm w.val,
     (mem_orientedBoundaries_iff_mem_range_orderedBoundary K p _).mpr
-      (by rw [(orientedChainEquivOrdered K p).apply_symm_apply]; exact w.2)⟩
-  left_inv b := Subtype.ext ((orientedChainEquivOrdered K p).symm_apply_apply b.1)
-  right_inv w := Subtype.ext ((orientedChainEquivOrdered K p).apply_symm_apply w.1)
-  map_add' b₁ b₂ := Subtype.ext (map_add (orientedChainEquivOrdered K p) b₁.1 b₂.1)
+      (by rw [(orientedChainEquivOrdered K p).apply_symm_apply]; exact w.property)⟩
+  left_inv b := Subtype.ext ((orientedChainEquivOrdered K p).symm_apply_apply b.val)
+  right_inv w := Subtype.ext ((orientedChainEquivOrdered K p).apply_symm_apply w.val)
+  map_add' b₁ b₂ := Subtype.ext (map_add (orientedChainEquivOrdered K p) b₁.val b₂.val)
 
 /-- Canonical additive isomorphism identifying order-free oriented homology `K.OrientedHomology p`
 with ordered simplicial homology `K.SimplicialHomology ℤ p`. -/
@@ -801,7 +802,7 @@ noncomputable def orientedHomologyEquivOrdered (K : AbstractSimplicialComplex ι
         simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
           LinearMap.toAddMonoidHom_coe, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
           Submodule.mem_comap, Submodule.coe_subtype]
-        exact (mem_orientedBoundaries_iff_mem_range_orderedBoundary K p z.1).mp hz
+        exact (mem_orientedBoundaries_iff_mem_range_orderedBoundary K p z.val).mp hz
   invFun :=
     (Submodule.liftQ _
       ((orientedHomologyClassHom K p).comp
@@ -812,7 +813,7 @@ noncomputable def orientedHomologyEquivOrdered (K : AbstractSimplicialComplex ι
           orientedHomologyClass_eq_zero_iff]
         rw [Submodule.mem_comap, Submodule.coe_subtype] at hw
         refine (mem_orientedBoundaries_iff_mem_range_orderedBoundary K p _).mpr ?_
-        change (orientedChainEquivOrdered K p) ((orientedChainEquivOrdered K p).symm w.1) ∈ _
+        change (orientedChainEquivOrdered K p) ((orientedChainEquivOrdered K p).symm w.val) ∈ _
         rw [(orientedChainEquivOrdered K p).apply_symm_apply]
         exact hw)
   left_inv x := by
@@ -977,7 +978,7 @@ noncomputable def orientedHomologyZeroEquivIntOfStar [DecidableEq ι]
           rw [o.apply_symm_apply] at hval
           exact hval.trans hw
         · rintro rfl
-          exact hw ▸ (o 0).2
+          exact hw ▸ (o 0).property
       have hσ : σ = σ₀ := by
         obtain ⟨c, ω⟩ := σ; obtain ⟨c₀, ω₀⟩ := σ₀
         dsimp only at hface; subst hface
@@ -1002,7 +1003,7 @@ noncomputable def orientedHomologyZeroEquivIntOfStar [DecidableEq ι]
           rw [o.apply_symm_apply] at hval
           exact hval
         · rintro rfl
-          exact (o 0).2
+          exact (o 0).property
       have hσw : σ = σw := by
         obtain ⟨c, ω⟩ := σ; obtain ⟨cw, ωw⟩ := σw
         dsimp only at hσw_face; subst hσw_face
@@ -1051,14 +1052,14 @@ noncomputable def orientedHomologyZeroEquivIntOfStar [DecidableEq ι]
 
 private lemma fin3_edge_eq_or {K : AbstractSimplicialComplex (Fin 3)}
     {e01 e12 e20 : K.OrientedSimplex 1}
-    (h01 : e01.face.1.1 = {0, 1}) (h12 : e12.face.1.1 = {1, 2})
-    (h20 : e20.face.1.1 = {0, 2}) (σ : K.OrientedSimplex 1) :
+    (h01 : e01.face.val.val = {0, 1}) (h12 : e12.face.val.val = {1, 2})
+    (h20 : e20.face.val.val = {0, 2}) (σ : K.OrientedSimplex 1) :
     (σ = e01 ∨ σ = e01.opposite (by omega)) ∨
     (σ = e12 ∨ σ = e12.opposite (by omega)) ∨
     (σ = e20 ∨ σ = e20.opposite (by omega)) := by
   have hmem : ∀ s : Finset (Fin 3), s.card = 2 →
       s = {0, 1} ∨ s = {1, 2} ∨ s = {0, 2} := by decide
-  have hor := hmem σ.face.1.1 σ.face.2
+  have hor := hmem σ.face.val.val σ.face.property
   have helper : ∀ (τ : K.OrientedSimplex 1), σ.face = τ.face →
       σ = τ ∨ σ = τ.opposite (by omega) := by
     intro τ hface
@@ -1073,15 +1074,15 @@ private lemma fin3_edge_eq_or {K : AbstractSimplicialComplex (Fin 3)}
 
 private lemma hz_elem_of_ne {K : AbstractSimplicialComplex (Fin 3)} {p : ℕ}
     {a b : K.OrientedSimplex p} {s t : Finset (Fin 3)}
-    (ha : a.face.1.1 = s) (hb : b.face.1.1 = t) (hne : t ≠ s) :
+    (ha : a.face.val.val = s) (hb : b.face.val.val = t) (hne : t ≠ s) :
     elementaryChain a b = 0 :=
   elementaryChain_apply_of_ne_face fun h ↦
-    hne (hb.symm.trans ((congrArg (fun x ↦ x.1.1) h).trans ha))
+    hne (hb.symm.trans ((congrArg (fun x ↦ x.val.val) h).trans ha))
 
 private noncomputable def fin3Chain1Equiv {K : AbstractSimplicialComplex (Fin 3)}
     (e01 e12 e20 : K.OrientedSimplex 1)
-    (h01 : e01.face.1.1 = {0, 1}) (h12 : e12.face.1.1 = {1, 2})
-    (h20 : e20.face.1.1 = {0, 2}) :
+    (h01 : e01.face.val.val = {0, 1}) (h12 : e12.face.val.val = {1, 2})
+    (h20 : e20.face.val.val = {0, 2}) :
     K.OrientedChain 1 ≃+ (Fin 3 → ℤ) where
   toFun c := ![c e01, c e12, c e20]
   invFun v := v 0 • elementaryChain e01 + v 1 • elementaryChain e12 + v 2 • elementaryChain e20
@@ -1127,8 +1128,8 @@ private noncomputable def fin3Vertex (K : AbstractSimplicialComplex (Fin 3)) (k 
     (mem_image_fin1 k)
 
 private lemma fin3Vertex_face (K : AbstractSimplicialComplex (Fin 3)) (k : Fin 3) :
-    (fin3Vertex K k).face.1.1 = {k} := by
-  have h : (fin3Vertex K k).face.1.1 = Finset.univ.image (fun _ : Fin 1 ↦ k) :=
+    (fin3Vertex K k).face.val.val = {k} := by
+  have h : (fin3Vertex K k).face.val.val = Finset.univ.image (fun _ : Fin 1 ↦ k) :=
     OrientedSimplex.ofTuple_face K (fun _ : Fin 1 ↦ k) _ (mem_image_fin1 k)
   rw [h]
   ext x; simp
@@ -1155,11 +1156,11 @@ private lemma fin3_cycle_eq_zsmul {K : AbstractSimplicialComplex (Fin 3)}
       (mem_image_fin2 (by rwa [Finset.pair_comm]))
     z = z e01 • (elementaryChain e01 + elementaryChain e12 + elementaryChain e20) := by
   intro e01 e12 e20
-  have h01f : e01.face.1.1 = {0, 1} :=
+  have h01f : e01.face.val.val = {0, 1} :=
     (OrientedSimplex.ofTuple_face K ![0, 1] _ _).trans (by decide)
-  have h12f : e12.face.1.1 = {1, 2} :=
+  have h12f : e12.face.val.val = {1, 2} :=
     (OrientedSimplex.ofTuple_face K ![1, 2] _ _).trans (by decide)
-  have h20f : e20.face.1.1 = {0, 2} :=
+  have h20f : e20.face.val.val = {0, 2} :=
     (OrientedSimplex.ofTuple_face K ![2, 0] _ _).trans (by decide)
   have hdecomp : z = z e01 • elementaryChain e01 + z e12 • elementaryChain e12 +
       z e20 • elementaryChain e20 :=
@@ -1225,8 +1226,8 @@ noncomputable def orientedHomologyStandardSuccSimplexBoundaryOneOne :
   have h12m : ({1, 2} : Finset (Fin 3)) ∈ K := by rw [mem_standardSuccSimplexBoundary_iff]; decide
   have h20m : ({0, 2} : Finset (Fin 3)) ∈ K := by rw [mem_standardSuccSimplexBoundary_iff]; decide
   have hempty : IsEmpty (K.RealizationCell 2) := ⟨fun c ↦ by
-    have hlt := Finset.card_lt_card (mem_standardSuccSimplexBoundary_iff.mp c.1.2).2
-    rw [c.2, Finset.card_fin] at hlt
+    have hlt := Finset.card_lt_card (mem_standardSuccSimplexBoundary_iff.mp c.val.property).2
+    rw [c.property, Finset.card_fin] at hlt
     omega⟩
   let e01 := OrientedSimplex.ofTuple K ![0, 1] (by decide) (mem_image_fin2 h01m)
   let e12 := OrientedSimplex.ofTuple K ![1, 2] (by decide) (mem_image_fin2 h12m)
@@ -1235,18 +1236,18 @@ noncomputable def orientedHomologyStandardSuccSimplexBoundaryOneOne :
   let z₀ : K.OrientedChain 1 := elementaryChain e01 + elementaryChain e12 + elementaryChain e20
   have hz₀ : z₀ ∈ K.orientedCycles 1 := fin3_fundamental_cycle_mem h01m h12m h20m
   have hz₀_eval : z₀ e01 = 1 := by
-    have h01f : e01.face.1.1 = {0, 1} :=
+    have h01f : e01.face.val.val = {0, 1} :=
       (OrientedSimplex.ofTuple_face K ![0, 1] _ _).trans (by decide)
-    have h12f : e12.face.1.1 = {1, 2} :=
+    have h12f : e12.face.val.val = {1, 2} :=
       (OrientedSimplex.ofTuple_face K ![1, 2] _ _).trans (by decide)
-    have h20f : e20.face.1.1 = {0, 2} :=
+    have h20f : e20.face.val.val = {0, 2} :=
       (OrientedSimplex.ofTuple_face K ![2, 0] _ _).trans (by decide)
     simp [z₀, hz_elem_of_ne h12f h01f (by decide), hz_elem_of_ne h20f h01f (by decide)]
   let eZ : ℤ ≃+ K.orientedCycles 1 :=
     { toFun := fun n ↦ ⟨n • z₀, (K.orientedCycles 1).zsmul_mem hz₀ n⟩
-      invFun := fun z ↦ z.1 e01
+      invFun := fun z ↦ z.val e01
       left_inv := fun n ↦ by simp [hz₀_eval]
-      right_inv := fun z ↦ Subtype.ext (fin3_cycle_eq_zsmul h01m h12m h20m z.1 z.2).symm
+      right_inv := fun z ↦ Subtype.ext (fin3_cycle_eq_zsmul h01m h12m h20m z.val z.property).symm
       map_add' := fun n₁ n₂ ↦ Subtype.ext (add_zsmul z₀ n₁ n₂) }
   exact (@orientedHomologyEquivCyclesOfIsEmpty (Fin 3) K 1 hempty).trans eZ.symm
 
@@ -1268,8 +1269,8 @@ theorem subsingleton_orientedHomology_standardSuccSimplexBoundary_one_ge_two {p 
     (hp : 2 ≤ p) :
     Subsingleton ((standardSuccSimplexBoundary 1).OrientedHomology p) := by
   have : IsEmpty ((standardSuccSimplexBoundary 1).RealizationCell p) := ⟨fun c ↦ by
-    have hlt := Finset.card_lt_card (mem_standardSuccSimplexBoundary_iff.mp c.1.2).2
-    rw [c.2, Finset.card_fin] at hlt
+    have hlt := Finset.card_lt_card (mem_standardSuccSimplexBoundary_iff.mp c.val.property).2
+    rw [c.property, Finset.card_fin] at hlt
     omega⟩
   exact subsingleton_orientedHomology_of_isEmpty (standardSuccSimplexBoundary 1) p
 

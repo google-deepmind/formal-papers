@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 
 /-!
@@ -414,7 +415,7 @@ theorem exists_skew_const_of_sobolevSymmStrainL_eq_zero_ball {n : ℕ} (hn : 0 <
       apply (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).injective
       ext y; simp [f_i, innerSL_apply_apply, real_inner_comm]
     have hgrad_eq : W1p.gradient (u i - v_i) = 0 := by
-      rw [W1p.gradient_sub, sub_eq_zero]
+      rw [map_sub, sub_eq_zero]
       refine Lp.ext ?_
       have hcoord : ∀ᵐ x ∂volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n))),
           ∀ j : Fin n, W1p.gradient (u i) x j = g_i j := by
@@ -585,8 +586,7 @@ private theorem exists_zeroMeanSkew_submodule {n : ℕ} (hn : 0 < n)
       have hmul : (volume S).toReal * b i = 0 := by linarith [hval_int i]
       exact (mul_eq_zero.mp hmul).resolve_left hvol_pos.ne'
     refine PiLp.ext fun i ↦ W1p.ext_value ?_
-    rw [show W1p.value ((0 : SobolevH1Vec Ω) i) = 0 by
-      rw [PiLp.zero_apply, ← W1p.valueL_apply, map_zero]]
+    rw [show W1p.value ((0 : SobolevH1Vec Ω) i) = 0 by rw [PiLp.zero_apply, map_zero]]
     refine Lp.eq_zero_iff_ae_eq_zero.mpr ?_
     have hv' : (W1p.value (u i) : EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[volume.restrict S]
         fun x ↦ (Matrix.toEuclideanLin A x + b) i := hS.symm ▸ hu_val i

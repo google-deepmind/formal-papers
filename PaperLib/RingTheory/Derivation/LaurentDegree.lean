@@ -53,6 +53,12 @@ semirings, rings, and fields, symmetrically extending Mathlib's `LaurentPolynomi
   `LaurentPolynomial.linearIndependent_T_of_injective`, `LaurentPolynomial.degree_sub_C_mul_lt`,
   `LaurentPolynomial.lt_minDegree_sub_C_mul`: monomial rigidity, linear independence, and
   leading/trailing-term cancellation.
+
+## References
+
+* Carlos Hermoso, Juan Gerardo Alcázar, *Nonzero Constant Wronskians of Polynomials and Laurent
+  Polynomials, and Geometric Consequences*, arXiv:2410.18867 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -278,7 +284,7 @@ theorem minDegree_add_eq_left_of_lt {f g : R[T;T⁻¹]} (h : f.minDegree < g.min
   have hfm : f.minDegree = (m : WithTop ℤ) := minDegree_eq_minIntDegree hf0
   have hm_not_g : m ∉ g.coeff.support := fun hmg ↦ (h.trans_le (Finset.min_le hmg)).ne hfm
   have hm_add : m ∈ (f + g).coeff.support := by
-    rw [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+    rw [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_add, add_apply,
       Finsupp.notMem_support_iff.mp hm_not_g, add_zero]
     exact coeff_minIntDegree_ne_zero hf0
   exact le_antisymm (hfm ▸ Finset.min_le hm_add)
@@ -315,7 +321,7 @@ theorem degree_add_eq_left_of_lt {f g : R[T;T⁻¹]} (h : g.degree < f.degree) :
   have hfm : f.degree = (m : WithBot ℤ) := degree_eq_maxIntDegree hf0
   have hm_not_g : m ∉ g.coeff.support := fun hmg ↦ (h.trans_le' (Finset.le_max hmg)).ne' hfm
   have hm_add : m ∈ (f + g).coeff.support := by
-    rw [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+    rw [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_add, add_apply,
       Finsupp.notMem_support_iff.mp hm_not_g, add_zero]
     exact coeff_maxIntDegree_ne_zero hf0
   exact le_antisymm ((degree_add_le f g).trans_eq (max_eq_left h.le)) (hfm ▸ Finset.le_max hm_add)
@@ -367,9 +373,9 @@ theorem eq_C_mul_T_of_minIntDegree_eq_maxIntDegree {f : R[T;T⁻¹]} {m : ℤ}
   ext k
   rw [← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
   rcases lt_trichotomy k m with hlt | rfl | hgt
-  · rw [ite_eq_right hlt.ne', coeff_eq_zero_of_lt_minIntDegree (hmin ▸ hlt)]
+  · rw [ite_eq_right hlt.ne, coeff_eq_zero_of_lt_minIntDegree (hmin ▸ hlt)]
   · simp
-  · rw [ite_eq_right hgt.ne, coeff_eq_zero_of_maxIntDegree_lt (hmax ▸ hgt)]
+  · rw [ite_eq_right hgt.ne', coeff_eq_zero_of_maxIntDegree_lt (hmax ▸ hgt)]
 
 end Semiring
 
@@ -426,11 +432,11 @@ theorem linearIndependent_T_of_injective {ι : Type*} {r : ι → ℤ} (hr : Fun
   rw [linearIndependent_iff']
   intro s a ha i hi
   have hcoeff := congrArg (fun f : R[T;T⁻¹] ↦ f.coeff (r i)) ha
-  rw [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hcoeff
+  rw [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at hcoeff
   have hsum : (∑ j ∈ s, a j • (T (r j) : R[T;T⁻¹])).coeff (r i) = a i := by
-    rw [AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+    rw [AddMonoidAlgebra.coeff_sum, sum_apply]
     refine (Finset.sum_eq_single i (fun j _ hji ↦ ?_) (fun hi' ↦ absurd hi hi')).trans ?_
-    · rw [smul_eq_C_mul, coeff_C_mul, T_apply, ite_eq_right (hr.ne hji), mul_zero]
+    · rw [smul_eq_C_mul, coeff_C_mul, T_apply, ite_eq_right (hr.ne hji.symm), mul_zero]
     · rw [smul_eq_C_mul, coeff_C_mul, T_apply, ite_eq_left rfl, mul_one]
   exact hsum ▸ hcoeff
 
@@ -455,7 +461,7 @@ theorem degree_sub_C_mul_lt {f g : K[T;T⁻¹]} (hf : f ≠ 0) (hg : g ≠ 0)
     have hq_ne : q.coeff q.maxIntDegree ≠ 0 := coeff_maxIntDegree_ne_zero hq
     rcases eq_or_lt_of_le (not_lt.mp hle) with hm_eq | hm_gt
     · have hq_zero : q.coeff f.maxIntDegree = 0 := by
-        simp only [q, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, coeff_C_mul]
+        simp only [q, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_C_mul]
         rw [← hdeg, div_mul_cancel₀ _ (hdeg ▸ coeff_maxIntDegree_ne_zero hg), sub_self]
       exact hq_ne (hm_eq ▸ hq_zero)
     · exact hq_ne (by simp [q, coeff_eq_zero_of_maxIntDegree_lt hm_gt,
@@ -476,7 +482,7 @@ theorem lt_minDegree_sub_C_mul {f g : K[T;T⁻¹]} (hf : f ≠ 0) (hg : g ≠ 0)
     have hq_ne : q.coeff q.minIntDegree ≠ 0 := coeff_minIntDegree_ne_zero hq
     rcases eq_or_lt_of_le (not_lt.mp hle) with hm_eq | hm_lt
     · have hq_zero : q.coeff f.minIntDegree = 0 := by
-        simp only [q, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, coeff_C_mul]
+        simp only [q, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_C_mul]
         rw [← hmin, div_mul_cancel₀ _ (hmin ▸ coeff_minIntDegree_ne_zero hg), sub_self]
       exact hq_ne (hm_eq.symm ▸ hq_zero)
     · exact hq_ne (by simp [q, coeff_eq_zero_of_lt_minIntDegree hm_lt,

@@ -17,10 +17,13 @@ import TauCeti.Analysis.BoundedVariation.Coarea
 import TauCeti.Analysis.BoundedVariation.SchwarzRearrangement
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Norm
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Compression
+import TauCeti.Analysis.InnerProductSpace.NormDet.Derivative
+import TauCeti.Analysis.InnerProductSpace.NormDet.Hyperplane
 import TauCeti.MeasureTheory.Function.Coarea.DistributionFunction
 import TauCeti.MeasureTheory.Function.Coarea.Integral
-import TauCeti.MeasureTheory.Function.Coarea.Real
+import TauCeti.MeasureTheory.Function.Coarea.Bochner
 import TauCeti.MeasureTheory.Function.SchwarzRearrangement.CriticalValues
 import TauCeti.MeasureTheory.Function.SchwarzRearrangement.Lipschitz
 import TauCeti.MeasureTheory.Integral.ReciprocalWeight
@@ -72,7 +75,6 @@ $W^{1,2}$ Pólya–Szegő inequality
   `TauCeti.radialProfile_eq_toReal_schwarzRearrangement`, `TauCeti.lipschitzWith_radialProfile`,
   `TauCeti.antitoneOn_radialProfile`, `TauCeti.radialProfile_eq_zero_of_le`,
   `TauCeti.exists_radialProfile_eq_zero_of_le`: complete API for `radialProfile`.
-* `TauCeti.hasCompactSupport_toReal_schwarzRearrangement`: compact support passes to `u*`.
 * `TauCeti.integral_toReal_schwarzRearrangement_rpow`: equimeasurability `∫ (u*)^p = ∫ u^p`.
 * `TauCeti.integral_toReal_schwarzRearrangement_rpow_eq_roundSphereVolume_mul`: polar formula for
   `∫ (u*)^p`.
@@ -82,6 +84,11 @@ $W^{1,2}$ Pólya–Szegő inequality
   inequality `∫ ‖Du*‖^2 ≤ ∫ ‖Du‖^2`.
 * `TauCeti.roundSphereVolume_mul_integral_deriv_radialProfile_sq_le`: the 1D radial form of the
   Pólya–Szegő inequality.
+
+## References
+
+* Juncheng Wei, Zetian Yan, Zikai Ye, *Sharp improved Sobolev inequalities on $\mathbb{S}^n$*,
+  arXiv:2610.23069 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,19 +216,6 @@ private theorem exists_pos_forall_norm_ge_eq_zero {u : E → ℝ} (huc : HasComp
   have hmem : x ∈ closedBall (0 : E) R₀ := hR₀ (subset_tsupport u hne)
   rw [mem_closedBall_zero_iff] at hmem
   linarith [le_max_left R₀ 0]
-
-/-- Schwarz rearrangement preserves compact support. -/
-theorem hasCompactSupport_toReal_schwarzRearrangement {u : E → ℝ} (huc : HasCompactSupport u) :
-    HasCompactSupport
-      (fun x ↦ (schwarzRearrangement volume (fun y ↦ ENNReal.ofReal (u y)) x).toReal) := by
-  obtain ⟨R, _, huR⟩ := exists_pos_forall_norm_ge_eq_zero huc
-  refine HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall (0 : E) R) ?_
-  intro x hx
-  rw [Function.mem_support] at hx
-  rw [mem_closedBall_zero_iff]
-  by_contra hgt
-  exact hx (by rw [schwarzRearrangement_ofReal_eq_zero_of_le huR (not_le.mp hgt).le,
-    ENNReal.toReal_zero])
 
 /-- The radial profile of a compactly supported function vanishes on `[R, ∞)` for some `R > 0`. -/
 theorem exists_radialProfile_eq_zero_of_le {e₀ : E} (he₀ : ‖e₀‖ = 1) {u : E → ℝ}
@@ -439,7 +433,7 @@ private theorem ae_perimeter_setOf_lt_eq_euclideanHausdorffMeasure_regular_fiber
   have hH_fin : (∫⁻ t : ℝ, H t) ≠ ∞ := by
     have h := lintegral_normDet_adjoint_fderiv_mul_eq_lintegral_setLIntegral_fiber
       (f := u) hRm.nullMeasurableSet (fun _ hx ↦ TauCeti.differentiableAt_of_fderiv_ne_zero hx)
-      hsurj (g := fun _ ↦ (1 : ℝ≥0∞)) measurable_const
+      hsurj (g := fun _ ↦ (1 : ℝ≥0∞)) measurable_const.aemeasurable
     rw [finrank_self] at h
     have hlhs : ∫⁻ x in R, ENNReal.ofReal (fderiv ℝ u x).adjoint.normDet * 1 =
         ∫⁻ x : E, ‖fderiv ℝ u x‖ₑ := by
@@ -513,7 +507,7 @@ private theorem ae_perimeter_setOf_lt_eq_euclideanHausdorffMeasure_regular_fiber
     have hgeo := lintegral_normDet_adjoint_fderiv_mul_eq_lintegral_setLIntegral_fiber
       (f := u) hRm.nullMeasurableSet (fun _ hx ↦ TauCeti.differentiableAt_of_fderiv_ne_zero hx)
       hsurj (g := (u ⁻¹' Ioo a b).indicator (fun _ ↦ (1 : ℝ≥0∞)))
-      (measurable_const.indicator (hu.continuous.measurable measurableSet_Ioo))
+      (measurable_const.indicator (hu.continuous.measurable measurableSet_Ioo)).aemeasurable
     rw [finrank_self] at hgeo
     have hgeo_lhs : ∫⁻ x in R, ENNReal.ofReal (fderiv ℝ u x).adjoint.normDet *
         (u ⁻¹' Ioo a b).indicator (fun _ ↦ (1 : ℝ≥0∞)) x =
@@ -803,7 +797,9 @@ theorem integral_norm_fderiv_toReal_schwarzRearrangement_sq_le (hn : 1 ≤ finra
   obtain ⟨e₀, he₀⟩ := exists_norm_eq E zero_le_one
   set v : E → ℝ := fun x ↦ (schwarzRearrangement volume (fun y ↦ ENNReal.ofReal (u y)) x).toReal
   have hvLip : LipschitzWith K v := lipschitzWith_toReal_schwarzRearrangement volume hu
-  have hvc : HasCompactSupport v := hasCompactSupport_toReal_schwarzRearrangement huc
+  have hvc : HasCompactSupport v := hasCompactSupport_toReal_schwarzRearrangement volume
+    (ne_top_of_le_ne_top huc.isCompact.measure_lt_top.ne
+      (measure_mono fun y (hy : 0 < u y) ↦ subset_tsupport u hy.ne'))
   have hfin_sv (x : E) : schwarzRearrangement volume (fun y ↦ ENNReal.ofReal (u y)) x ≠ ∞ :=
     schwarzRearrangement_ofReal_ne_top_of_continuous_hasCompactSupport hu.continuous huc x
   -- Apply real weighted coarea to both `u` and `v` on their regular sets.
@@ -822,32 +818,32 @@ theorem integral_norm_fderiv_toReal_schwarzRearrangement_sq_le (hn : 1 ≤ finra
   have hu_sq_int := integrable_norm_fderiv_sq_of_lipschitzWith_hasCompactSupport hu huc
   have hv_sq_int := integrable_norm_fderiv_sq_of_lipschitzWith_hasCompactSupport hvLip hvc
   have hu_coarea_int : IntegrableOn
-      (fun x ↦ (fderiv ℝ u x).adjoint.normDet * (‖fderiv ℝ u x‖₊ : ℝ)) R_u := by
+      (fun x ↦ (fderiv ℝ u x).adjoint.normDet • ‖fderiv ℝ u x‖) R_u := by
     refine hu_sq_int.integrableOn.congr_fun (fun x _ ↦ ?_) hRu_m
     dsimp only
-    rw [ContinuousLinearMap.normDet_adjoint_eq_norm, coe_nnNorm, sq]
+    rw [smul_eq_mul, ContinuousLinearMap.normDet_adjoint_eq_norm, sq]
   have hv_coarea_int : IntegrableOn
-      (fun x ↦ (fderiv ℝ v x).adjoint.normDet * (‖fderiv ℝ v x‖₊ : ℝ)) R_v := by
+      (fun x ↦ (fderiv ℝ v x).adjoint.normDet • ‖fderiv ℝ v x‖) R_v := by
     refine hv_sq_int.integrableOn.congr_fun (fun x _ ↦ ?_) hRv_m
     dsimp only
-    rw [ContinuousLinearMap.normDet_adjoint_eq_norm, coe_nnNorm, sq]
-  have hcoarea_u := integral_normDet_adjoint_fderiv_mul_eq_integral_setIntegral_fiber
+    rw [smul_eq_mul, ContinuousLinearMap.normDet_adjoint_eq_norm, sq]
+  have hcoarea_u := integral_normDet_adjoint_fderiv_smul_eq_integral_setIntegral_fiber
     (f := u) hRu_m.nullMeasurableSet (fun _ hx ↦ TauCeti.differentiableAt_of_fderiv_ne_zero hx)
-    hsurj_u (measurable_fderiv ℝ u).nnNorm hu_coarea_int
-  have hcoarea_v := integral_normDet_adjoint_fderiv_mul_eq_integral_setIntegral_fiber
+    hsurj_u hu_coarea_int
+  have hcoarea_v := integral_normDet_adjoint_fderiv_smul_eq_integral_setIntegral_fiber
     (f := v) hRv_m.nullMeasurableSet (fun _ hx ↦ TauCeti.differentiableAt_of_fderiv_ne_zero hx)
-    hsurj_v (measurable_fderiv ℝ v).nnNorm hv_coarea_int
-  have houter_u := integrable_setIntegral_fiber_of_integrable_normDet_adjoint_fderiv_mul
+    hsurj_v hv_coarea_int
+  have houter_u := integrable_setIntegral_fiber_of_integrableOn_normDet_adjoint_fderiv_smul
     (f := u) hRu_m.nullMeasurableSet (fun _ hx ↦ TauCeti.differentiableAt_of_fderiv_ne_zero hx)
-    hsurj_u (measurable_fderiv ℝ u).nnNorm hu_coarea_int
-  have houter_v := integrable_setIntegral_fiber_of_integrable_normDet_adjoint_fderiv_mul
+    hsurj_u hu_coarea_int
+  have houter_v := integrable_setIntegral_fiber_of_integrableOn_normDet_adjoint_fderiv_smul
     (f := v) hRv_m.nullMeasurableSet (fun _ hx ↦ TauCeti.differentiableAt_of_fderiv_ne_zero hx)
-    hsurj_v (measurable_fderiv ℝ v).nnNorm hv_coarea_int
-  have hfiber_u := ae_integrableOn_fiber_of_integrable_normDet_adjoint_fderiv_mul
+    hsurj_v hv_coarea_int
+  have hfiber_u := ae_integrableOn_fiber_of_integrableOn_normDet_adjoint_fderiv_smul
     (f := u) hRu_m.nullMeasurableSet (fun _ hx ↦ TauCeti.differentiableAt_of_fderiv_ne_zero hx)
-    hsurj_u (measurable_fderiv ℝ u).nnNorm hu_coarea_int
+    hsurj_u hu_coarea_int
   rw [finrank_self] at hcoarea_u hcoarea_v houter_u houter_v hfiber_u
-  simp only [coe_nnNorm] at hcoarea_u hcoarea_v houter_u houter_v hfiber_u
+  simp only [smul_eq_mul] at hcoarea_u hcoarea_v
   have hlhs_u : ∫ x, ‖fderiv ℝ u x‖ ^ 2 =
       ∫ t : ℝ, ∫ x in R_u ∩ u ⁻¹' {t}, ‖fderiv ℝ u x‖ ∂μHE[finrank ℝ E - 1] := by
     rw [← hcoarea_u, ← integral_indicator hRu_m]

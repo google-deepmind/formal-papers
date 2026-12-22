@@ -45,6 +45,11 @@ $|F(x) - 0| \le \sum_{S} \int_{[0, 1]^d} \|D^{|S|} F\|$.
   `Quadrature.abs_eval_le_sum_integral_unitCube`,
   `Quadrature.abs_eval_zero_le_sum_integral_unitCube`: Raviart's telescoping identity,
   $(2^d - 1)$-constant periodic quadrature bound, and unit-cube pointwise $\ell^1$ trace bound.
+
+## References
+
+* Rafael Bailo, Julie Binard, Pierre Degond, Pascal Noble, *A Particle method for stationary
+  transport equations*, arXiv:2511.08774 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -253,7 +258,7 @@ private noncomputable def unitIntervalMeasure : Measure (Set.Icc (0 : ℝ) 1) :=
 
 private instance instIsFiniteMeasureUnitIntervalMeasure :
     IsFiniteMeasure unitIntervalMeasure := by
-  constructor; rw [unitIntervalMeasure, comap_subtype_coe_apply measurableSet_Icc]
+  constructor; rw [unitIntervalMeasure, comap_subtypeVal_apply measurableSet_Icc]
   simpa [Set.Icc] using (by norm_num : volume (Set.Icc (0 : ℝ) 1) < ⊤)
 
 private theorem intervalIntegral_zero_one_eq_unitIntervalMeasure {G : Type*}
@@ -262,10 +267,10 @@ private theorem intervalIntegral_zero_one_eq_unitIntervalMeasure {G : Type*}
     ∫ t in (0 : ℝ)..1, φ t = ∫ y : Set.Icc (0 : ℝ) 1, φ y ∂unitIntervalMeasure := by
   rw [intervalIntegral.integral_of_le zero_le_one, ← integral_Icc_eq_integral_Ioc]
   have hmp : Measure.map ((↑) : Set.Icc (0 : ℝ) 1 → ℝ) unitIntervalMeasure =
-      volume.restrict (Set.Icc (0 : ℝ) 1) := map_comap_subtype_coe measurableSet_Icc volume
+      volume.restrict (Set.Icc (0 : ℝ) 1) := map_comap_subtypeVal measurableSet_Icc volume
   rw [← hmp]
   exact integral_map (μ := unitIntervalMeasure) (f := φ)
-    continuous_subtype_val.measurable.aemeasurable (by rwa [hmp])
+    continuous_subtypeVal.measurable.aemeasurable (by rwa [hmp])
 
 private theorem coordAvg_eq_unitIntervalMeasure {d : ℕ} (i : Fin d)
     {F : EuclideanSpace ℝ (Fin d) → ℝ} (hF : Continuous F) (x : EuclideanSpace ℝ (Fin d)) :
@@ -396,7 +401,7 @@ theorem contDiff_coordAvg {d : ℕ} {m : ℕ} (i : Fin d) {F : EuclideanSpace �
     funext fun x ↦ coordAvg_eq_unitIntervalMeasure i hF.continuous x
   rw [heq, ← contDiffOn_univ]
   exact TauCeti.contDiffOn_integral_smul_of_contDiffOn (integrable_const (1 : ℝ))
-    continuous_subtype_val isOpen_univ hΦ.contDiffOn fun _ _ _ ↦ Set.mem_univ _
+    continuous_subtypeVal isOpen_univ hΦ.contDiffOn fun _ _ _ ↦ Set.mem_univ _
 
 theorem continuous_coordAvg {d : ℕ} (i : Fin d) {F : EuclideanSpace ℝ (Fin d) → ℝ}
     (hF : Continuous F) : Continuous (coordAvg i F) := by
@@ -435,7 +440,7 @@ private theorem fderiv_coordAvg_apply {d : ℕ} (i : Fin d) {F : EuclideanSpace 
       (1 : ℝ) • Φ (z, (y : ℝ)) ∂unitIntervalMeasure from
         funext fun z ↦ coordAvg_eq_unitIntervalMeasure i hF.continuous z]
     simpa only [one_smul] using TauCeti.hasFDerivAt_integral_smul_of_contDiffOn
-      (integrable_const (1 : ℝ)) continuous_subtype_val isOpen_univ hΦ.contDiffOn
+      (integrable_const (1 : ℝ)) continuous_subtypeVal isOpen_univ hΦ.contDiffOn
       fun _ ↦ Set.mem_univ _
   have hcomp : ∀ t : ℝ, fderiv ℝ (fun z ↦ Φ (z, t)) x =
       (fderiv ℝ F (coordZeroProj i x + t • EuclideanSpace.single i 1)).comp (coordZeroProj i) :=
@@ -450,7 +455,7 @@ private theorem fderiv_coordAvg_apply {d : ℕ} (i : Fin d) {F : EuclideanSpace 
           ((continuous_id : Continuous fun t : ℝ ↦ t).smul continuous_const)))
   have hint_clm : Integrable (fun y : Set.Icc (0 : ℝ) 1 ↦
       fderiv ℝ (fun z ↦ Φ (z, (y : ℝ))) x) unitIntervalMeasure :=
-    (hcont.comp continuous_subtype_val).integrable_of_hasCompactSupport
+    (hcont.comp continuous_subtypeVal).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   rw [hd.fderiv, ContinuousLinearMap.integral_apply hint_clm v,
     ← intervalIntegral_zero_one_eq_unitIntervalMeasure
@@ -599,7 +604,7 @@ private theorem coordOpApply_sum {d : ℕ} {ι : Type*} (s : Finset ι) (g : ι 
   | insert a s ha ih =>
       rw [Finset.sum_insert ha, Finset.sum_insert ha]
       change (((g a + ∑ i ∈ s, g i : coordOpAlg d) : Module.End ℝ _) f x) = _
-      rw [Subalgebra.coe_add, LinearMap.add_apply, ContinuousMap.coe_add, Pi.add_apply, ← ih]; rfl
+      rw [Subalgebra.coe_add, LinearMap.add_apply, FunLike.coe_add, Pi.add_apply, ← ih]; rfl
 
 private theorem foldr_eq_alg_prod {d : ℕ}
     (opF : Fin d → (EuclideanSpace ℝ (Fin d) → ℝ) → (EuclideanSpace ℝ (Fin d) → ℝ))
@@ -703,9 +708,9 @@ private theorem setIntegral_unitCube_coordAvg {d : ℕ} (i : Fin d)
       have hcont_s : Continuous (sliceEquiv n i) :=
         (PiLp.continuous_toLp 2 _).comp (continuous_pi fun j ↦ by
           refine Fin.succAboveCases i ?_ ?_ j <;>
-            simp only [MeasurableEquiv.coe_toEquiv, MeasurableEquiv.piFinSuccAbove_symm_apply,
-              Fin.insertNthEquiv_apply, Fin.insertNth_apply_same,
-              Fin.insertNth_apply_succAbove] <;> fun_prop)
+            simp only [Equiv.toFun_as_coe, MeasurableEquiv.coe_toEquiv,
+              MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv_apply,
+              Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove] <;> fun_prop)
       have heq_f : ∀ p : ℝ × (Fin n → ℝ), coordAvg i F (sliceEquiv n i p) =
           ∫ s in Set.Icc (0 : ℝ) 1, F (sliceEquiv n i (s, p.2)) := fun p ↦ by
         rw [coordAvg_def, intervalIntegral.integral_of_le zero_le_one,

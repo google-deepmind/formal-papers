@@ -24,7 +24,7 @@ import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.Topology.MetricSpace.ProperSpace
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Topology.UniformSpace.HeineCantor
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.MeasurableSpace.Finpartition
 import TauCeti.Order.Partition.Finpartition
 
@@ -67,6 +67,11 @@ Borel probability measure `μ` on a compact metric space `M`:
 - `MeasureTheory.kolmogorovSinaiEntropy_flow_neg`
 - `MeasureTheory.kolmogorovSinaiEntropy_flow_apply`
 - `MeasureTheory.exists_pos_ergodic_circleTranslationFlow_time`
+
+## References
+
+* Meijie Zhao, Xiao Wen, *Topological and Metric Pressure for Singular Flows*, arXiv:2510.27216
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -211,19 +216,20 @@ private lemma condPartTerm'_mono {X : Type*} [MeasurableSpace X] {μ : Measure X
     rw [mul_sum] at hmul; exact (sum_congr rfl fun C _ ↦ by
       simp only [smul_eq_mul]; rw [← mul_assoc, mul_div_cancel₀ _ hB0]).le.trans hmul
 
-private lemma condPartTerm'_bipartition_le {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    [IsProbabilityMeasure μ] {B A : Set X} (hB : MeasurableSet B) :
-    condPartTerm' μ B (Finpartition.bipartition A) ≤
+private lemma condPartTerm'_splitPartition_le {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    [IsProbabilityMeasure μ] [DecidableEq (Set X)] {B A : Set X} (hB : MeasurableSet B) :
+    condPartTerm' μ B (Finpartition.splitPartition Set.univ A) ≤
       μ.real (B ∆ A) + Real.negMulLog (μ.real (B \ A)) := by
-  classical
   let f (E : Set X) : ℝ := μ.real E * Real.negMulLog (μ.real (B ∩ E) / μ.real E)
   have hf_nn (E : Set X) : 0 ≤ f E := mul_nonneg measureReal_nonneg
     (Real.negMulLog_nonneg (div_nonneg measureReal_nonneg measureReal_nonneg)
       (div_le_one_of_le₀ (measureReal_mono (μ := μ) Set.inter_subset_right) measureReal_nonneg))
-  have hsum_le : condPartTerm' μ B (Finpartition.bipartition A) ≤ f A + f Aᶜ := by
+  have hsum_le : condPartTerm' μ B (Finpartition.splitPartition Set.univ A) ≤ f A + f Aᶜ := by
     dsimp only [condPartTerm']
-    refine (sum_le_sum_of_subset_of_nonneg
-      (Finpartition.parts_bipartition A ▸ erase_subset _ _) fun E _ _ ↦ hf_nn E).trans ?_
+    have hparts : (Finpartition.splitPartition (Set.univ : Set X) A).parts ⊆ {A, Aᶜ} := by
+      rw [Finpartition.parts_splitPartition, Set.univ_inter, ← Set.compl_eq_univ_sdiff]
+      exact erase_subset _ _
+    refine (sum_le_sum_of_subset_of_nonneg hparts fun E _ _ ↦ hf_nn E).trans ?_
     by_cases hAA : A = Aᶜ <;> [simp [← hAA, hf_nn A]; rw [sum_pair hAA]]
   have hfA : f A ≤ μ.real (B ∆ A) := by
     by_cases hA0 : μ.real A = 0; · simp [f, hA0]
@@ -251,17 +257,6 @@ private lemma condPartTerm'_bipartition_le {X : Type*} [MeasurableSpace X] {μ :
         (measureReal_nonneg (μ := μ) (s := Aᶜ))) (Real.negMulLog_nonneg measureReal_nonneg
           ((measureReal_mono (μ := μ) (Set.subset_univ Aᶜ)).trans_eq (by simp [Measure.real])))]
   linarith
-
-private lemma le_bipartition_of_union_parts {X : Type*} {Q : Finpartition (Set.univ : Set X)}
-    {B : Set X} (hB : ∀ C ∈ Q.parts, C ⊆ B ∨ Disjoint C B) : Q ≤ Finpartition.bipartition B := by
-  classical
-  intro C hC
-  rcases hB C hC with hsub | hdisj
-  · exact ⟨B, Finpartition.mem_bipartition_of_ne_bot (ne_bot_of_le_ne_bot (Q.ne_bot hC) hsub),
-      hsub⟩
-  · refine ⟨Bᶜ, Finpartition.parts_bipartition B ▸ mem_erase.mpr
-      ⟨ne_bot_of_le_ne_bot (Q.ne_bot hC) hdisj.subset_compl_right,
-        mem_insert_of_mem (mem_singleton_self _)⟩, hdisj.subset_compl_right⟩
 
 private lemma finpartition_of_pairwiseDisjoint_zero_frontier {M : Type*} [TopologicalSpace M]
     [MeasurableSpace M] (μ : Measure M) {k : ℕ} (V : Fin k → Set M)
@@ -358,10 +353,12 @@ theorem condPartitionEntropy_le_of_symmDiff {X : Type*} [MeasurableSpace X] (μ 
     (B : Set X → Set X) (hB : ∀ A ∈ P.parts, ∀ C ∈ Q.parts, C ⊆ B A ∨ Disjoint C (B A)) :
     condPartitionEntropy μ P Q ≤
       ∑ A ∈ P.parts, (μ.real (A ∆ B A) + Real.negMulLog (μ.real (A \ B A))) := by
+  classical
   rw [condPartitionEntropy_eq_sum_condPartTerm' hP hQ]
   refine sum_le_sum fun A hA ↦ ?_
   exact (condPartTerm'_mono (μ := μ) (hP A hA) hQ
-    (le_bipartition_of_union_parts (hB A hA))).trans (condPartTerm'_bipartition_le (hP A hA))
+    (Finpartition.le_splitPartition_iff.mpr (hB A hA))).trans
+    (condPartTerm'_splitPartition_le (hP A hA))
 
 private lemma tendsto_measure_preimage_flow_symmDiff {M : Type*} [TopologicalSpace M]
     [MeasurableSpace M] (μ : Measure M) [IsFiniteMeasure μ]
@@ -416,18 +413,21 @@ private lemma condPartitionEntropy_preimage_flow_tendsto_zero {M : Type*} [Topol
   have hpart_bound (s : ℝ) : condPartitionEntropy μ (P.preimage (ϕ (-s))) P ≤
       ∑ A ∈ P.parts, (μ.real (((ϕ (-s)) ⁻¹' A) ∆ A) +
         Real.negMulLog (μ.real (((ϕ (-s)) ⁻¹' A) \ A))) := by
+    classical
     have hPs : ∀ B ∈ (P.preimage (ϕ (-s))).parts, MeasurableSet B := fun _ ↦
       Finpartition.measurableSet_of_mem_preimage hP (hmp (-s)).measurable
     rw [condPartitionEntropy_eq_sum_condPartTerm' hPs hP,
       sum_parts_preimage' P (ϕ (-s)) _ (by
         dsimp only [condPartTerm']; exact sum_eq_zero fun _ _ ↦ by simp)]
     refine sum_le_sum fun A hA ↦ ?_
-    have hle : P ≤ Finpartition.bipartition A := le_bipartition_of_union_parts fun C hC ↦ by
-      by_cases hCA : C = A
-      · exact Or.inl hCA.le
-      · exact Or.inr (P.disjoint hC hA hCA)
+    have hle : P ≤ Finpartition.splitPartition Set.univ A :=
+      Finpartition.le_splitPartition_iff.mpr fun C hC ↦ by
+        by_cases hCA : C = A
+        · exact Or.inl hCA.le
+        · exact Or.inr (P.disjoint hC hA hCA)
     exact (condPartTerm'_mono (μ := μ) ((hP A hA).preimage (hmp (-s)).measurable) hP hle).trans
-      (condPartTerm'_bipartition_le (μ := μ) (A := A) ((hP A hA).preimage (hmp (-s)).measurable))
+      (condPartTerm'_splitPartition_le (μ := μ) (A := A)
+        ((hP A hA).preimage (hmp (-s)).measurable))
   have hsum_tend : Tendsto (fun s : ℝ ↦ ∑ A ∈ P.parts, (μ.real (((ϕ (-s)) ⁻¹' A) ∆ A) +
       Real.negMulLog (μ.real (((ϕ (-s)) ⁻¹' A) \ A)))) (𝓝 0) (𝓝 0) := by
     nth_rw 2 [show (0 : ℝ) = ∑ _A ∈ P.parts, (0 + 0 : ℝ) by simp]
@@ -471,8 +471,8 @@ private lemma finpartition_of_zero_frontier_approx {M : Type*} [PseudoMetricSpac
   have hη_pos : 0 < η := div_pos hδ (by positivity)
   let e : Fin k ≃ P.parts := (Fintype.equivFinOfCardEq (Fintype.card_coe P.parts)).symm
   have hex : ∀ i : Fin k, ∃ U : Set M, MeasurableSet U ∧ μ (frontier U) = 0 ∧
-      μ ((e i).1 ∆ U) < ENNReal.ofReal η :=
-    fun i ↦ exists_null_frontier_symmDiff_lt μ (hP _ (e i).2) (ENNReal.ofReal_pos.mpr hη_pos)
+      μ ((e i).val ∆ U) < ENNReal.ofReal η :=
+    fun i ↦ exists_null_frontier_symmDiff_lt μ (hP _ (e i).property) (ENNReal.ofReal_pos.mpr hη_pos)
   choose U hU_meas hU_front hU_lt using hex
   let V : Fin k → Set M := fun i ↦ U i \ (⋃ j < i, U j)
   have hV_meas (i : Fin k) : MeasurableSet (V i) :=
@@ -501,34 +501,34 @@ private lemma finpartition_of_zero_frontier_approx {M : Type*} [PseudoMetricSpac
     exact hQ_split (e.symm ⟨A, hA⟩) C hC
   have hsymm_lt (A : Set M) (hA : A ∈ P.parts) : μ.real (A ∆ Bmap A) < δ := by
     let i : Fin k := e.symm ⟨A, hA⟩
-    have hAi : (e i).1 = A := congrArg Subtype.val (e.apply_symm_apply ⟨A, hA⟩)
+    have hAi : (e i).val = A := congrArg Subtype.val (e.apply_symm_apply ⟨A, hA⟩)
     rw [show Bmap A = V i by simp [Bmap, hA, i], ← hAi]
-    have hsub : (e i).1 ∆ V i ⊆ ((e i).1 ∆ U i) ∪ ⋃ j : Fin k, (U j \ (e j).1) := by
+    have hsub : (e i).val ∆ V i ⊆ ((e i).val ∆ U i) ∪ ⋃ j : Fin k, (U j \ (e j).val) := by
       intro x hx
       rcases hx with ⟨hxA, hxnV⟩ | ⟨hxV, hxnA⟩
       · by_cases hxUi : x ∈ U i
         · simp only [V, Set.mem_sdiff, hxUi, true_and, not_not, Set.mem_iUnion, exists_prop]
             at hxnV
           obtain ⟨j, hji, hxj⟩ := hxnV
-          have hdisj : Disjoint (e i).1 (e j).1 := P.disjoint (e i).2 (e j).2
+          have hdisj : Disjoint (e i).val (e j).val := P.disjoint (e i).property (e j).property
             (fun heq ↦ (ne_of_gt hji) (e.injective (Subtype.ext heq)))
           exact Or.inr (Set.mem_iUnion.mpr ⟨j, hxj, Set.disjoint_left.mp hdisj hxA⟩)
         · exact Or.inl (Or.inl ⟨hxA, hxUi⟩)
       · exact Or.inl (Or.inr ⟨hxV.1, hxnA⟩)
-    have hmeas_union : μ ((e i).1 ∆ V i) ≤
-        μ ((e i).1 ∆ U i) + ∑ j : Fin k, μ (U j \ (e j).1) :=
+    have hmeas_union : μ ((e i).val ∆ V i) ≤
+        μ ((e i).val ∆ U i) + ∑ j : Fin k, μ (U j \ (e j).val) :=
       (measure_mono hsub).trans ((measure_union_le _ _).trans
-        (add_le_add_right ((measure_iUnion_le (μ := μ) (s := fun j : Fin k ↦ U j \ (e j).1)).trans
+        (add_le_add_right ((measure_iUnion_le (μ := μ) (s := fun j : Fin k ↦ U j \ (e j).val)).trans
           (le_of_eq (tsum_fintype _))) _))
-    have hterm_lt (j : Fin k) : μ (U j \ (e j).1) < ENNReal.ofReal η :=
-      (measure_mono (show U j \ (e j).1 ⊆ (e j).1 ∆ U j from fun _ hx ↦ Or.inr hx)).trans_lt
+    have hterm_lt (j : Fin k) : μ (U j \ (e j).val) < ENNReal.ofReal η :=
+      (measure_mono (show U j \ (e j).val ⊆ (e j).val ∆ U j from fun _ hx ↦ Or.inr hx)).trans_lt
         (hU_lt j)
-    have hsum_lt : μ ((e i).1 ∆ V i) < ENNReal.ofReal δ := by
-      have hk_sum : ∑ j : Fin k, μ (U j \ (e j).1) ≤ k • ENNReal.ofReal η :=
+    have hsum_lt : μ ((e i).val ∆ V i) < ENNReal.ofReal δ := by
+      have hk_sum : ∑ j : Fin k, μ (U j \ (e j).val) ≤ k • ENNReal.ofReal η :=
         (Finset.sum_le_sum fun j _ ↦ (hterm_lt j).le).trans_eq (by simp)
-      have hsum_ne_top : ∑ j : Fin k, μ (U j \ (e j).1) ≠ ⊤ :=
+      have hsum_ne_top : ∑ j : Fin k, μ (U j \ (e j).val) ≠ ⊤ :=
         ne_of_lt (ENNReal.sum_lt_top.mpr fun j _ ↦ measure_lt_top μ _)
-      have htot : μ ((e i).1 ∆ V i) < ENNReal.ofReal η + k • ENNReal.ofReal η :=
+      have htot : μ ((e i).val ∆ V i) < ENNReal.ofReal η + k • ENNReal.ofReal η :=
         hmeas_union.trans_lt (ENNReal.add_lt_add_of_lt_of_le hsum_ne_top (hU_lt i) hk_sum)
       have hcalc : ENNReal.ofReal η + k • ENNReal.ofReal η = ENNReal.ofReal δ := by
         rw [nsmul_eq_mul, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg k),
@@ -543,8 +543,8 @@ private lemma finpartition_of_zero_frontier_approx {M : Type*} [PseudoMetricSpac
     rw [← sum_coe_sort P.parts]
     let _ : Nonempty P.parts := Finset.Nonempty.coe_sort (P.parts_nonempty huniv_ne)
     refine (sum_lt_sum_of_nonempty (g := fun _ ↦ ε') univ_nonempty fun A _ ↦ ?_).trans_eq ?_
-    · have h1 := hsymm_lt A.1 A.2
-      have h2 : dist (μ.real (A.1 \ Bmap A.1)) 0 < δ₁ := by
+    · have h1 := hsymm_lt A.val A.property
+      have h2 : dist (μ.real (A.val \ Bmap A.val)) 0 < δ₁ := by
         rw [Real.dist_eq, sub_zero, abs_of_nonneg measureReal_nonneg]
         exact ((measureReal_mono (μ := μ) fun _ hx ↦ Or.inl hx).trans_lt h1).trans_le
           (min_le_right _ _)
@@ -626,7 +626,7 @@ private lemma exists_three_le_zero_frontier_finpartition {M : Type*} [MetricSpac
       _ = ((Finset.univ : Finset (Fin 3)).image B).card :=
           (Finset.card_image_of_injective _ hinj).symm
       _ ≤ R.parts.card := Finset.card_le_card (Finset.image_subset_iff.mpr fun i _ ↦
-          hR_mem i (Set.nonempty_iff_ne_empty.mp (hB_nonempty i)))
+          hR_mem i (hB_nonempty i).ne_empty)
   exact ⟨R, hR_meas, hR_front, hcard⟩
 
 /-- **Zero-boundary approximation of Kolmogorov–Sinai entropy with `≥ 3` parts**: on an infinite
@@ -738,7 +738,7 @@ private lemma continuous_flowKoopman {M : Type*} [MetricSpace M] [CompactSpace M
     have hdist_tx : dist (t, x) (t₀, x) < δ₀ := by
       rw [Prod.dist_eq, dist_self, max_eq_left dist_nonneg]
       exact ht.trans_le (min_le_left _ _)
-    rw [ContinuousMap.sub_apply, ContinuousMap.comp_apply, ContinuousMap.comp_apply, ← dist_eq_norm]
+    rw [sub_apply, ContinuousMap.comp_apply, ContinuousMap.comp_apply, ← dist_eq_norm]
     exact (hδ_unif (t, x) ht_mem (t₀, x) ht₀_mem hdist_tx).le
   have h2 : dist (U t gLp) (U t₀ gLp) ≤ ε / 3 := by
     rw [dist_eq_norm, hUg_sub]
@@ -907,13 +907,13 @@ private lemma exists_nonzero_freq_koopman_eigenfunction_of_not_ergodic {M : Type
       exact ht (hmode_eig k t)
   let φ : ℝ → ℂ := fun t ↦ ⟪g, U t g⟫_ℂ
   have hφ_cont : Continuous φ := continuous_const.inner hcont_g
-  have hfc (k : ℤ) : fourierCoeffOn hτ φ k = 0 := by
-    rw [fourierCoeffOn_eq_integral]
-    have harg_eq : (fun t : ℝ ↦ fourier (-k) (t : AddCircle (τ - 0)) • φ t) =
+  have hfc (k : ℤ) : AddCircle.fourierCoeffOn hτ φ k = 0 := by
+    rw [AddCircle.fourierCoeffOn_eq_integral]
+    have harg_eq : (fun t : ℝ ↦ AddCircle.fourier (-k) (t : AddCircle (τ - 0)) • φ t) =
         fun t : ℝ ↦ innerSL ℂ g
           (Complex.exp (-2 * Real.pi * Complex.I * k / τ * t) • U t g) := by
       ext t
-      rw [smul_eq_mul, fourier_coe_apply, innerSL_apply_apply, inner_smul_right]
+      rw [smul_eq_mul, AddCircle.fourier_coe_apply, innerSL_apply_apply, inner_smul_right]
       congr 1; simp only [sub_zero]
       have hτ0 : (τ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hτ.ne'
       push_cast; field_simp [hτ0]
@@ -929,9 +929,9 @@ private lemma exists_nonzero_freq_koopman_eigenfunction_of_not_ergodic {M : Type
   have hL2 : MemLp φ 2 (volume.restrict (Set.Ioc 0 τ)) :=
     MemLp.of_bound hφ_cont.aestronglyMeasurable C
       ((ae_restrict_mem measurableSet_Ioc).mono fun t ht ↦ hC t (Set.Ioc_subset_Icc_self ht))
-  have htsum := tsum_sq_fourierCoeffOn hτ hL2
-  simp only [hfc, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-    tsum_zero, smul_eq_mul] at htsum
+  have htsum := AddCircle.tsum_sq_fourierCoeffOn hτ hL2
+  simp only [hfc, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, tsum_zero,
+    smul_eq_mul] at htsum
   have hint_set : ∫ t in Set.Ioc (0 : ℝ) τ, ‖φ t‖ ^ 2 = 0 := by
     rw [← intervalIntegral.integral_of_le hτ.le]
     exact (mul_eq_zero.mp htsum.symm).resolve_left (inv_ne_zero (sub_pos.mpr hτ).ne')
@@ -976,13 +976,15 @@ theorem countable_not_ergodic_flow_time {M : Type*} [MetricSpace M] [CompactSpac
     · exact Or.inl (Or.inl rfl)
     · exact Or.inl (Or.inr ⟨hgt, ht⟩)
   let bad : S_pos → ℤ × Lp ℂ 2 μ := fun τ ↦
-    let h := exists_nonzero_freq_koopman_eigenfunction_of_not_ergodic μ ϕ hErg τ.2.1 τ.2.2
+    let h := exists_nonzero_freq_koopman_eigenfunction_of_not_ergodic μ ϕ hErg τ.property.1
+        τ.property.2
     (h.choose, h.choose_spec.choose)
-  let freq : S_pos → ℝ := fun τ ↦ ((bad τ).1 : ℝ) / τ.1
+  let freq : S_pos → ℝ := fun τ ↦ ((bad τ).1 : ℝ) / τ.val
   have hfreq_spec (τ : S_pos) : (bad τ).1 ≠ 0 ∧ (bad τ).2 ≠ 0 ∧
       ∀ t : ℝ, Lp.compMeasurePreservingₗᵢ ℂ (ϕ t) (hErg.measurePreserving t) (bad τ).2 =
         Complex.exp (2 * Real.pi * Complex.I * (freq τ : ℂ) * t) • (bad τ).2 := by
-    have h := exists_nonzero_freq_koopman_eigenfunction_of_not_ergodic μ ϕ hErg τ.2.1 τ.2.2
+    have h := exists_nonzero_freq_koopman_eigenfunction_of_not_ergodic μ ϕ hErg τ.property.1
+        τ.property.2
     refine ⟨h.choose_spec.choose_spec.1, h.choose_spec.choose_spec.2.1, fun t ↦ ?_⟩
     simpa [bad, freq, mul_div_assoc] using h.choose_spec.choose_spec.2.2 t
   let unitVec : S_pos → Lp ℂ 2 μ := fun τ ↦ (‖(bad τ).2‖⁻¹ : ℂ) • (bad τ).2
@@ -997,30 +999,30 @@ theorem countable_not_ergodic_flow_time {M : Type*} [MetricSpace M] [CompactSpac
   let Λ : Set ℝ := Set.range freq
   have hΛ_count : Λ.Countable := by
     let _ : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨by simp⟩
-    let rep : Λ → S_pos := fun lam ↦ lam.2.choose
-    have hrep_eq (lam : Λ) : freq (rep lam) = lam.1 := lam.2.choose_spec
+    let rep : Λ → S_pos := fun lam ↦ lam.property.choose
+    have hrep_eq (lam : Λ) : freq (rep lam) = lam.val := lam.property.choose_spec
     let ballOf : Λ → Set (Lp ℂ 2 μ) := fun lam ↦ Metric.ball (unitVec (rep lam)) (1 / 2)
     have hdisj : (Set.univ : Set Λ).PairwiseDisjoint ballOf := by
       intro lam₁ _ lam₂ _ hne
-      have hdiff_ne : lam₁.1 - lam₂.1 ≠ 0 := sub_ne_zero.mpr fun h ↦ hne (Subtype.ext h)
-      let t₀ : ℝ := (2 * (lam₁.1 - lam₂.1))⁻¹
-      let c₁ : ℂ := Complex.exp (2 * Real.pi * Complex.I * (lam₁.1 : ℂ) * t₀)
-      let c₂ : ℂ := Complex.exp (2 * Real.pi * Complex.I * (lam₂.1 : ℂ) * t₀)
+      have hdiff_ne : lam₁.val - lam₂.val ≠ 0 := sub_ne_zero.mpr fun h ↦ hne (Subtype.ext h)
+      let t₀ : ℝ := (2 * (lam₁.val - lam₂.val))⁻¹
+      let c₁ : ℂ := Complex.exp (2 * Real.pi * Complex.I * (lam₁.val : ℂ) * t₀)
+      let c₂ : ℂ := Complex.exp (2 * Real.pi * Complex.I * (lam₂.val : ℂ) * t₀)
       have hc₁_norm : ‖c₁‖ = 1 := by
-        rw [show c₁ = Complex.exp (((2 * Real.pi * lam₁.1 * t₀ : ℝ) : ℂ) * Complex.I) by
+        rw [show c₁ = Complex.exp (((2 * Real.pi * lam₁.val * t₀ : ℝ) : ℂ) * Complex.I) by
           dsimp only [c₁]; congr 1; push_cast; ring]
         exact Complex.norm_exp_ofReal_mul_I _
       have hc_ne : c₁ ≠ c₂ := by
         intro hceq
-        have hdiv : Complex.exp (2 * Real.pi * Complex.I * ((lam₁.1 - lam₂.1 : ℝ) : ℂ) * t₀) =
+        have hdiv : Complex.exp (2 * Real.pi * Complex.I * ((lam₁.val - lam₂.val : ℝ) : ℂ) * t₀) =
             1 := by
-          have h1 : Complex.exp (2 * Real.pi * Complex.I * ((lam₁.1 - lam₂.1 : ℝ) : ℂ) * t₀) =
+          have h1 : Complex.exp (2 * Real.pi * Complex.I * ((lam₁.val - lam₂.val : ℝ) : ℂ) * t₀) =
               c₁ * c₂⁻¹ := by
             rw [← Complex.exp_neg, ← Complex.exp_add]; congr 1; push_cast; ring
           rw [h1, hceq, mul_inv_cancel₀ (Complex.exp_ne_zero _)]
-        have hpi : 2 * Real.pi * Complex.I * ((lam₁.1 - lam₂.1 : ℝ) : ℂ) * t₀ =
+        have hpi : 2 * Real.pi * Complex.I * ((lam₁.val - lam₂.val : ℝ) : ℂ) * t₀ =
             Real.pi * Complex.I := by
-          have hdiff_c : (lam₁.1 : ℂ) - (lam₂.1 : ℂ) ≠ 0 := by exact_mod_cast hdiff_ne
+          have hdiff_c : (lam₁.val : ℂ) - (lam₂.val : ℂ) ≠ 0 := by exact_mod_cast hdiff_ne
           dsimp only [t₀]; push_cast; field_simp [hdiff_c]
         rw [hpi, Complex.exp_pi_mul_I] at hdiv
         norm_num at hdiv
@@ -1042,21 +1044,21 @@ theorem countable_not_ergodic_flow_time {M : Type*} [MetricSpace M] [CompactSpac
         intro τ₁ h₁ τ₂ h₂ heq
         dsimp only at heq; simp only [Set.mem_preimage, Set.mem_singleton_iff] at h₁ h₂
         have hlam_ne : lam ≠ 0 := by
-          rw [← h₁]; exact div_ne_zero (Int.cast_ne_zero.mpr (hfreq_spec τ₁).1) τ₁.2.1.ne'
-        have h1' : (τ₁.1 : ℝ) = ((bad τ₁).1 : ℝ) / lam := by
-          have : ((bad τ₁).1 : ℝ) / τ₁.1 = lam := h₁
-          field_simp [τ₁.2.1.ne', hlam_ne] at this ⊢; linarith
-        have h2' : (τ₂.1 : ℝ) = ((bad τ₂).1 : ℝ) / lam := by
-          have : ((bad τ₂).1 : ℝ) / τ₂.1 = lam := h₂
-          field_simp [τ₂.2.1.ne', hlam_ne] at this ⊢; linarith
+          rw [← h₁]; exact div_ne_zero (Int.cast_ne_zero.mpr (hfreq_spec τ₁).1) τ₁.property.1.ne'
+        have h1' : (τ₁.val : ℝ) = ((bad τ₁).1 : ℝ) / lam := by
+          have : ((bad τ₁).1 : ℝ) / τ₁.val = lam := h₁
+          field_simp [τ₁.property.1.ne', hlam_ne] at this ⊢; linarith
+        have h2' : (τ₂.val : ℝ) = ((bad τ₂).1 : ℝ) / lam := by
+          have : ((bad τ₂).1 : ℝ) / τ₂.val = lam := h₂
+          field_simp [τ₂.property.1.ne', hlam_ne] at this ⊢; linarith
         exact Subtype.ext (by rw [h1', h2', heq])
       exact (Set.mapsTo_univ _ _).countable_of_injOn hinj Set.countable_univ
     let _ : Countable Λ := hΛ_count.to_subtype
     have hcount_S : (Set.univ : Set S_pos).Countable := by
-      rw [show (Set.univ : Set S_pos) = ⋃ lam : Λ, freq ⁻¹' {lam.1} by
+      rw [show (Set.univ : Set S_pos) = ⋃ lam : Λ, freq ⁻¹' {lam.val} by
         ext τ; simp only [Set.mem_univ, Set.mem_iUnion, Set.mem_preimage, Set.mem_singleton_iff,
           true_iff]; exact ⟨⟨freq τ, Set.mem_range_self τ⟩, rfl⟩]
-      exact Set.countable_iUnion fun lam ↦ hfib lam.1
+      exact Set.countable_iUnion fun lam ↦ hfib lam.val
     simpa using hcount_S.image Subtype.val
   exact Set.Countable.mono hS_pos_sub
     (((Set.countable_singleton 0).union hS_pos_count).union (hS_pos_count.image Neg.neg))

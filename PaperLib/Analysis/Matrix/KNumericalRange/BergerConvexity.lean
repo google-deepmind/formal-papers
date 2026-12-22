@@ -11,7 +11,8 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Convex.Deriv
-import Mathlib.Analysis.Convex.Strong
+import Mathlib.Analysis.Convex.Strong.Basic
+import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
@@ -54,6 +55,12 @@ module develops:
   `Matrix.subspaceWeighted_min_norm_eq_max_kyFan`,
   `Matrix.subspaceWeighted_max_norm_eq_max_kyFan`,
   `Matrix.exists_sectorial_kNumericalRange_witness_finThree`
+
+## References
+
+* Maksim V. Kukushkin, Mikhail S. Arbatskiy, Dmitriy E. Balandin, Alexey V. Churov, *Diagonal
+  Multi-omics Integration of Heterogeneous Datasets*, arXiv:2608.16968 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -296,10 +303,10 @@ theorem subspaceWeightedKNumericalRange_eq_weightedKNumericalRange_frame {ι : T
   constructor
   · rintro ⟨X, hX, rfl⟩
     let Y := e.symm ⟨X, hX⟩
-    have hVY : V * Y.1 = X := congrArg Subtype.val (e.right_inv ⟨X, hX⟩)
-    exact ⟨Y.1, Y.2, by rw [← conjTranspose_mul_mul_frame_mul, hVY]⟩
+    have hVY : V * Y.val = X := congrArg Subtype.val (e.right_inv ⟨X, hX⟩)
+    exact ⟨Y.val, Y.property, by rw [← conjTranspose_mul_mul_frame_mul, hVY]⟩
   · rintro ⟨Y, hY, rfl⟩
-    exact ⟨(e ⟨Y, hY⟩).1, (e ⟨Y, hY⟩).2,
+    exact ⟨(e ⟨Y, hY⟩).val, (e ⟨Y, hY⟩).property,
       congrArg Matrix.trace (conjTranspose_mul_mul_frame_mul V A Y)⟩
 
 private lemma subspaceWeightedKNumericalRange_eq_image {ι : Type*} [Fintype ι]
@@ -374,20 +381,20 @@ theorem convex_kNumericalRange {ι : Type*} [Fintype ι]
   let V₁M : Matrix (Fin k) (Fin k) ℂ := V₁
   let V₂M : Matrix (Fin k) (Fin k) ℂ := V₂
   have hV₁_l : V₁Mᴴ * V₁M = 1 := by
-    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V₁.2
+    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V₁.property
   have hV₁_r : V₁M * V₁Mᴴ = 1 := by
-    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V₁.2
+    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V₁.property
   have hV₂_l : V₂Mᴴ * V₂M = 1 := by
-    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V₂.2
+    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V₂.property
   have hV₂_r : V₂M * V₂Mᴴ = 1 := by
-    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V₂.2
+    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V₂.property
   let X₁ : Matrix ι (Fin k) ℂ := U₁ * V₁M
   let X₂ : Matrix ι (Fin k) ℂ := U₂ * V₂Mᴴ
   have hX₁ : X₁ ∈ stiefelSet ι (Fin k) ℂ :=
-    mul_mem_stiefelSet_of_mem_unitaryGroup hU₁ V₁.2
+    mul_mem_stiefelSet_of_mem_unitaryGroup hU₁ V₁.property
   have hX₂ : X₂ ∈ stiefelSet ι (Fin k) ℂ :=
     mul_mem_stiefelSet_of_mem_unitaryGroup hU₂
-      (by simpa [star_eq_conjTranspose] using Unitary.star_mem V₂.2)
+      (by simpa [star_eq_conjTranspose] using Unitary.star_mem V₂.property)
   have hz₁ : (X₁ᴴ * A * X₁).trace = (U₁ᴴ * A * U₁).trace := by
     calc (X₁ᴴ * A * X₁).trace = (V₁Mᴴ * (U₁ᴴ * A * U₁) * V₁M).trace := by
           simp only [X₁, conjTranspose_mul, Matrix.mul_assoc]
@@ -1006,8 +1013,8 @@ theorem subspace_weighted_stationarity_of_isLocalExtr {ι : Type*} [Fintype ι]
   classical
   intro P H
   let e := subspaceWeightedStiefelHomeomorph (κ := Fin m) B hV hrange
-  let Y₀ : Matrix (Fin d) (Fin m) ℂ := (e.symm ⟨X₀, hX₀⟩).1
-  have hY₀ : Y₀ ∈ weightedComplexStiefelSet (Vᴴ * B * V) (Fin m) := (e.symm ⟨X₀, hX₀⟩).2
+  let Y₀ : Matrix (Fin d) (Fin m) ℂ := (e.symm ⟨X₀, hX₀⟩).val
+  have hY₀ : Y₀ ∈ weightedComplexStiefelSet (Vᴴ * B * V) (Fin m) := (e.symm ⟨X₀, hX₀⟩).property
   have hVY₀ : V * Y₀ = X₀ := congrArg Subtype.val (e.right_inv ⟨X₀, hX₀⟩)
   let A' : Matrix (Fin d) (Fin d) ℂ := Vᴴ * A * V
   let B' : Matrix (Fin d) (Fin d) ℂ := Vᴴ * B * V
@@ -1016,7 +1023,7 @@ theorem subspace_weighted_stationarity_of_isLocalExtr {ι : Type*} [Fintype ι]
     let φ : Matrix (Fin d) (Fin m) ℂ → Matrix ι (Fin m) ℂ := fun Y ↦ V * Y
     have hpull := IsLocalExtrOn.comp_continuousOn (s := weightedComplexStiefelSet B' (Fin m))
       (t := subspaceWeightedStiefelSet S B (Fin m)) φ (b := Y₀)
-      (by simpa [φ, hVY₀] using hextr) (fun Y hY ↦ (e ⟨Y, hY⟩).2)
+      (by simpa [φ, hVY₀] using hextr) (fun Y hY ↦ (e ⟨Y, hY⟩).property)
       (continuous_const.matrix_mul continuous_id).continuousOn hY₀
     rwa [show ((fun X : Matrix ι (Fin m) ℂ ↦ ‖(Xᴴ * A * X).trace‖) ∘ φ) =
         fun Y : Matrix (Fin d) (Fin m) ℂ ↦ ‖(Yᴴ * A' * Y).trace‖ from funext fun Y ↦ by
@@ -1037,7 +1044,7 @@ theorem subspace_weighted_stationarity_of_isLocalExtr {ι : Type*} [Fintype ι]
   have hlift : ∀ (M : Matrix ι (Fin m) ℂ), Vᴴ * M = 0 → P * M = 0 := fun M hM ↦ by
     dsimp only [P]; rw [Matrix.mul_assoc, hM, Matrix.mul_zero]
   refine ⟨hlift _ ?_, Q, hQ_mem, lam, (show X₀ * Q = V * (Y₀ * Q) by
-      rw [← hVY₀, Matrix.mul_assoc]) ▸ (e ⟨Y₀ * Q, hY₁⟩).2, hlift _ ?_⟩
+      rw [← hVY₀, Matrix.mul_assoc]) ▸ (e ⟨Y₀ * Q, hY₁⟩).property, hlift _ ?_⟩
   · change H' * Y₀ = B' * Y₀ * (Y₀ᴴ * H' * Y₀) at hstatY
     rw [hY₀H'Y₀, hH'_eq] at hstatY; rw [Matrix.mul_sub, sub_eq_zero]
     calc Vᴴ * (H * X₀) = (Vᴴ * H * V) * Y₀ := by rw [← hVY₀]; simp only [Matrix.mul_assoc]
@@ -1349,13 +1356,13 @@ theorem exists_unitaryGroup_mul_eq_of_subspaceWeighted_min_norm {ι : Type*} [Fi
     ∃ Q ∈ unitaryGroup (Fin k) ℂ, X₂ = X₁ * Q := by
   let e := subspaceWeightedStiefelHomeomorph (κ := Fin k) B hV hrange
   let Y₁ := e.symm ⟨X₁, hX₁⟩; let Y₂ := e.symm ⟨X₂, hX₂⟩
-  have hVY₁ : V * Y₁.1 = X₁ := congrArg Subtype.val (e.right_inv ⟨X₁, hX₁⟩)
-  have hVY₂ : V * Y₂.1 = X₂ := congrArg Subtype.val (e.right_inv ⟨X₂, hX₂⟩)
+  have hVY₁ : V * Y₁.val = X₁ := congrArg Subtype.val (e.right_inv ⟨X₁, hX₁⟩)
+  have hVY₂ : V * Y₂.val = X₂ := congrArg Subtype.val (e.right_inv ⟨X₂, hX₂⟩)
   rw [subspaceWeightedKNumericalRange_eq_weightedKNumericalRange_frame A B k hV hrange]
     at hsec hmin₁ hmin₂
   obtain ⟨Q, hQ, hYQ⟩ := exists_unitaryGroup_mul_eq_of_weighted_min_norm (Vᴴ * A * V)
     (posDef_conjTranspose_mul_mul_stiefel hB hV) (by simpa using hklt) hsec hθ₁ hmax hgap
-    Y₁.2 Y₂.2 (by rw [← conjTranspose_mul_mul_frame_mul, hVY₁, hmin₁])
+    Y₁.property Y₂.property (by rw [← conjTranspose_mul_mul_frame_mul, hVY₁, hmin₁])
     (by rw [← conjTranspose_mul_mul_frame_mul, hVY₂, hmin₂])
   exact ⟨Q, hQ, by rw [← hVY₂, hYQ, ← Matrix.mul_assoc, hVY₁]⟩
 
@@ -1388,13 +1395,13 @@ theorem exists_unitaryGroup_mul_eq_of_subspaceWeighted_max_norm {ι : Type*} [Fi
     ∃ Q ∈ unitaryGroup (Fin k) ℂ, X₂ = X₁ * Q := by
   let e := subspaceWeightedStiefelHomeomorph (κ := Fin k) B hV hrange
   let Y₁ := e.symm ⟨X₁, hX₁⟩; let Y₂ := e.symm ⟨X₂, hX₂⟩
-  have hVY₁ : V * Y₁.1 = X₁ := congrArg Subtype.val (e.right_inv ⟨X₁, hX₁⟩)
-  have hVY₂ : V * Y₂.1 = X₂ := congrArg Subtype.val (e.right_inv ⟨X₂, hX₂⟩)
+  have hVY₁ : V * Y₁.val = X₁ := congrArg Subtype.val (e.right_inv ⟨X₁, hX₁⟩)
+  have hVY₂ : V * Y₂.val = X₂ := congrArg Subtype.val (e.right_inv ⟨X₂, hX₂⟩)
   rw [subspaceWeightedKNumericalRange_eq_weightedKNumericalRange_frame A B k hV hrange]
     at hsec hmax₁ hmax₂
   obtain ⟨Q, hQ, hYQ⟩ := exists_unitaryGroup_mul_eq_of_weighted_max_norm (Vᴴ * A * V)
     (posDef_conjTranspose_mul_mul_stiefel hB hV) (by simpa using hklt) hsec hθ₂ hmax hgap
-    Y₁.2 Y₂.2 (by rw [← conjTranspose_mul_mul_frame_mul, hVY₁, hmax₁])
+    Y₁.property Y₂.property (by rw [← conjTranspose_mul_mul_frame_mul, hVY₁, hmax₁])
     (by rw [← conjTranspose_mul_mul_frame_mul, hVY₂, hmax₂])
     (by rwa [← conjTranspose_mul_mul_frame_mul, hVY₁])
     (by rwa [← conjTranspose_mul_mul_frame_mul, hVY₂])
@@ -1444,7 +1451,7 @@ theorem exists_sectorial_kNumericalRange_witness_finThree :
       hpos2.trans_le
         (Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (him_ge i) (hw_nn i))⟩
   have h54 : (5 + 4 * Complex.I) ∈ A.kNumericalRange 2 :=
-    ⟨Matrix.of fun i j ↦ if i.1 = j.1 + 1 then (1 : ℂ) else 0, by
+    ⟨Matrix.of fun i j ↦ if i.val = j.val + 1 then (1 : ℂ) else 0, by
         rw [mem_stiefelSet_iff]; ext a b; fin_cases a <;>
         fin_cases b <;> simp [Matrix.mul_apply, Fin.sum_univ_three],
       by rw [htr_diag]; simp only [Fin.sum_univ_three, Fin.sum_univ_two, d]
@@ -1462,7 +1469,7 @@ theorem exists_sectorial_kNumericalRange_witness_finThree :
         (by rw [← Finset.sum_mul, hsum1, one_mul])
     linarith [show (5 + 4 * Complex.I).re = 5 by simp]
   have h33 : (3 + 3 * Complex.I) ∈ A.kNumericalRange 2 :=
-    ⟨Matrix.of fun i j ↦ if i.1 = j.1 then (1 : ℂ) else 0, by
+    ⟨Matrix.of fun i j ↦ if i.val = j.val then (1 : ℂ) else 0, by
         rw [mem_stiefelSet_iff]; ext a b; fin_cases a <;>
         fin_cases b <;> simp [Matrix.mul_apply, Fin.sum_univ_three],
       by rw [htr_diag]; simp only [Fin.sum_univ_three, Fin.sum_univ_two, d]

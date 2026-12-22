@@ -26,6 +26,11 @@ measure on $\Delta_\kappa^\circ$.
 - `Multiobjective.lipschitzOnWith_simplexRatioInv`,
   `Multiobjective.hausdorffMeasure_simplexRatioInv_image_eq_zero`,
   `Multiobjective.hausdorffMeasure_openSimplexSet_pos`.
+
+## References
+
+* Jona Klemenc, Alessandro Scagliotti, *Trade-off invariance for weighted scalarizations in
+  multi-objective optimization*, arXiv:2606.24493 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,11 +74,11 @@ theorem simplexNormalize_mem_openSimplexSet {κ : Type*} [Fintype κ] [Nonempty 
 /-- Ratio coordinate chart `Φ_k(λ) = (λ_i / λ_k)_{i ≠ k}` on `Δ_κ^∘`. -/
 @[expose] noncomputable def simplexRatioChart {κ : Type*} (k : κ) (lam : κ → ℝ) :
     {i : κ // i ≠ k} → ℝ :=
-  fun i ↦ lam i.1 / lam k
+  fun i ↦ lam i.val / lam k
 
 @[simp]
 theorem simplexRatioChart_apply {κ : Type*} (k : κ) (lam : κ → ℝ) (i : {i : κ // i ≠ k}) :
-    simplexRatioChart k lam i = lam i.1 / lam k := rfl
+    simplexRatioChart k lam i = lam i.val / lam k := rfl
 
 /-- Inverse ratio parameterization `Ψ_k : (0, +∞)^{κ \ {k}} → Δ_κ^∘`. -/
 @[expose] noncomputable def simplexRatioInv {κ : Type*} [Fintype κ] [DecidableEq κ] (k : κ)
@@ -97,12 +102,12 @@ theorem simplexRatioInv_mem_openSimplexSet {κ : Type*} [Fintype κ] [DecidableE
   · have hsplit := (Fintype.sum_subtype_add_sum_subtype (fun i : κ ↦ i ≠ k)
       (simplexRatioInv k α)).symm
     rw [hsplit]
-    have h1 : ∑ j : {i : κ // i ≠ k}, simplexRatioInv k α j.1 =
+    have h1 : ∑ j : {i : κ // i ≠ k}, simplexRatioInv k α j.val =
         (∑ j, α j) * (1 + ∑ r, α r)⁻¹ := by
       rw [Finset.sum_mul]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      simp [simplexRatioInv, j.2, div_eq_mul_inv]
-    have h2 : ∑ j : {i : κ // ¬(i ≠ k)}, simplexRatioInv k α j.1 = (1 + ∑ r, α r)⁻¹ := by
+      simp [simplexRatioInv, j.property, div_eq_mul_inv]
+    have h2 : ∑ j : {i : κ // ¬(i ≠ k)}, simplexRatioInv k α j.val = (1 + ∑ r, α r)⁻¹ := by
       convert Finset.sum_eq_single (⟨k, not_not.mpr rfl⟩ : {i : κ // ¬(i ≠ k)})
         (fun ⟨i, hi⟩ _ hne ↦ False.elim (hne (Subtype.ext (not_not.mp hi))))
         (fun hmem ↦ False.elim (hmem (Finset.mem_univ _)))
@@ -123,14 +128,14 @@ theorem simplexRatioInv_simplexRatioChart {κ : Type*} [Fintype κ] [DecidableEq
     {lam : κ → ℝ} (hlam : lam ∈ openSimplexSet κ) :
     simplexRatioInv k (simplexRatioChart k lam) = lam := by
   have hk_ne : lam k ≠ 0 := (hlam.1 k).ne'
-  have hS_eq : 1 + ∑ j : {i : κ // i ≠ k}, lam j.1 / lam k = (lam k)⁻¹ := by
+  have hS_eq : 1 + ∑ j : {i : κ // i ≠ k}, lam j.val / lam k = (lam k)⁻¹ := by
     have hsplit := (Fintype.sum_subtype_add_sum_subtype (fun i : κ ↦ i ≠ k) lam).symm
     have hsum1 : ∑ i : κ, lam i = 1 := hlam.2
-    have h2 : ∑ j : {i : κ // ¬(i ≠ k)}, lam j.1 = lam k := by
+    have h2 : ∑ j : {i : κ // ¬(i ≠ k)}, lam j.val = lam k := by
       convert Finset.sum_eq_single (⟨k, not_not.mpr rfl⟩ : {i : κ // ¬(i ≠ k)})
         (fun ⟨i, hi⟩ _ hne ↦ False.elim (hne (Subtype.ext (not_not.mp hi))))
         (fun hmem ↦ False.elim (hmem (Finset.mem_univ _)))
-    have hne_sum : ∑ j : {i : κ // i ≠ k}, lam j.1 = 1 - lam k := by linarith
+    have hne_sum : ∑ j : {i : κ // i ≠ k}, lam j.val = 1 - lam k := by linarith
     rw [← Finset.sum_div, hne_sum]
     field_simp [hk_ne]
     ring
@@ -265,13 +270,13 @@ theorem hausdorffMeasure_openSimplexSet_pos {κ : Type*} [Fintype κ]
   classical
   have hne : Nonempty κ := Fintype.card_pos_iff.mp (by omega)
   let k : κ := Classical.arbitrary κ
-  let proj : (κ → ℝ) → ({i : κ // i ≠ k} → ℝ) := fun lam i ↦ lam i.1
+  let proj : (κ → ℝ) → ({i : κ // i ≠ k} → ℝ) := fun lam i ↦ lam i.val
   have hproj_lip : LipschitzWith 1 proj := by
     rw [lipschitzWith_iff_dist_le_mul]
     intro x y
     rw [NNReal.coe_one, one_mul, dist_pi_le_iff dist_nonneg]
     intro i
-    exact dist_le_pi_dist x y i.1
+    exact dist_le_pi_dist x y i.val
   have himg_open : IsOpen (proj '' openSimplexSet κ) := by
     have heq : proj '' openSimplexSet κ =
         {x : {i : κ // i ≠ k} → ℝ | (∀ i, 0 < x i) ∧ ∑ i, x i < 1} := by
@@ -279,9 +284,9 @@ theorem hausdorffMeasure_openSimplexSet_pos {κ : Type*} [Fintype κ]
       simp only [mem_image, mem_openSimplexSet_iff, mem_ofPred_eq]
       constructor
       · rintro ⟨lam, ⟨hpos, hsum⟩, rfl⟩
-        refine ⟨fun i ↦ hpos i.1, ?_⟩
+        refine ⟨fun i ↦ hpos i.val, ?_⟩
         have hsplit := (Fintype.sum_subtype_add_sum_subtype (fun i : κ ↦ i ≠ k) lam).symm
-        have h2 : ∑ j : {i : κ // ¬(i ≠ k)}, lam j.1 = lam k := by
+        have h2 : ∑ j : {i : κ // ¬(i ≠ k)}, lam j.val = lam k := by
           convert Finset.sum_eq_single (⟨k, not_not.mpr rfl⟩ : {i : κ // ¬(i ≠ k)})
             (fun ⟨i, hi⟩ _ hne ↦ False.elim (hne (Subtype.ext (not_not.mp hi))))
             (fun hmem ↦ False.elim (hmem (Finset.mem_univ _)))
@@ -293,9 +298,9 @@ theorem hausdorffMeasure_openSimplexSet_pos {κ : Type*} [Fintype κ]
           · simp [lam, hi]; linarith
           · simp [lam, hi, hx_pos ⟨i, hi⟩]
         · have hsplit := (Fintype.sum_subtype_add_sum_subtype (fun i : κ ↦ i ≠ k) lam).symm
-          have h1 : ∑ j : {i : κ // i ≠ k}, lam j.1 = ∑ j : {i : κ // i ≠ k}, x j :=
-            Finset.sum_congr rfl fun j _ ↦ by simp [lam, j.2]
-          have h2 : ∑ j : {i : κ // ¬(i ≠ k)}, lam j.1 = lam k := by
+          have h1 : ∑ j : {i : κ // i ≠ k}, lam j.val = ∑ j : {i : κ // i ≠ k}, x j :=
+            Finset.sum_congr rfl fun j _ ↦ by simp [lam, j.property]
+          have h2 : ∑ j : {i : κ // ¬(i ≠ k)}, lam j.val = lam k := by
             convert Finset.sum_eq_single (⟨k, not_not.mpr rfl⟩ : {i : κ // ¬(i ≠ k)})
               (fun ⟨i, hi⟩ _ hne ↦ False.elim (hne (Subtype.ext (not_not.mp hi))))
               (fun hmem ↦ False.elim (hmem (Finset.mem_univ _)))

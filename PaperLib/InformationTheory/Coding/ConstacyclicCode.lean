@@ -64,6 +64,11 @@ codes on `Fin n`, extending `PaperLib.InformationTheory.Coding.CyclicCode`:
   `TauCeti.finrank_constacyclicScaledFixedSubspace_zmod_five_eq_one`,
   `TauCeti.card_constacyclicScaledFixedSubspace_zmod_five_eq_five`,
   `TauCeti.constacyclicScaledFixedSubspace_zmod_five_eq_bot`.
+
+## References
+
+* V. Ch. Venkaiah, *Efficient Methods in Counting Generalized Necklaces*, arXiv:1808.03155
+  (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -179,7 +184,7 @@ theorem constacyclicShift_apply_succ {m : ℕ} (c : Rˣ) (v : Fin (m + 1) → R)
 private lemma cyclicShiftPerm_pow_val {n : ℕ} [NeZero n] (k : ℕ) (j : Fin n) :
     (((cyclicShiftPerm n) ^ k) j : ℕ) = ((j : ℕ) + k) % n := by
   induction k with
-  | zero => simp [Nat.mod_eq_of_lt j.2]
+  | zero => simp [Nat.mod_eq_of_lt j.isLt]
   | succ k ih =>
     rw [pow_succ', Equiv.Perm.mul_apply, cyclicShiftPerm_apply_val, ih, Nat.mod_add_mod,
       Nat.add_assoc]
@@ -194,7 +199,7 @@ theorem constacyclicShiftEquiv_pow_apply_shift {n : ℕ} [NeZero n] (c : Rˣ) (k
   have hpos : 0 < n := NeZero.pos n
   induction k with
   | zero =>
-    simp [Nat.div_eq_of_lt j.2]
+    simp [Nat.div_eq_of_lt j.isLt]
   | succ k ih =>
     set x : Fin n := ((cyclicShiftPerm n) ^ k) j
     have hx_val : (x : ℕ) = ((j : ℕ) + k) % n := cyclicShiftPerm_pow_val k j
@@ -207,7 +212,7 @@ theorem constacyclicShiftEquiv_pow_apply_shift {n : ℕ} [NeZero n] (c : Rˣ) (k
     have hy_val : (cyclicShiftPerm n x : ℕ) = ((x : ℕ) + 1) % n := cyclicShiftPerm_apply_val x
     split_ifs with hy0
     · have hx_add : (x : ℕ) + 1 = n := by
-        have hlt : (x : ℕ) < n := x.2
+        have hlt : (x : ℕ) < n := x.isLt
         obtain ⟨q, hq⟩ := Nat.dvd_of_mod_eq_zero (hy_val.symm.trans hy0)
         rcases q with _ | _ | q
         · omega
@@ -219,7 +224,7 @@ theorem constacyclicShiftEquiv_pow_apply_shift {n : ℕ} [NeZero n] (c : Rˣ) (k
         rw [Nat.succ_mul]; omega
       rw [heq, Nat.mul_div_cancel _ hpos, pow_succ, Units.val_mul, mul_assoc]
     · have hx_lt : (x : ℕ) + 1 < n := by
-        have hlt : (x : ℕ) < n := x.2
+        have hlt : (x : ℕ) < n := x.isLt
         by_contra hge
         exact hy0 (by rw [hy_val, show (x : ℕ) + 1 = n by omega, Nat.mod_self])
       have hcomm : n * (((j : ℕ) + k) / n) = (((j : ℕ) + k) / n) * n := Nat.mul_comm _ _
@@ -242,8 +247,8 @@ theorem constacyclicShiftEquiv_pow_apply {n : ℕ} [NeZero n] (c : Rˣ) (k : ℕ
     rw [← cyclicShiftPerm_pow_val k j, hj_eq]
   have hdiv_mod := Nat.div_add_mod ((j : ℕ) + k) n
   rw [hmod] at hdiv_mod
-  have hi_lt : (i : ℕ) < n := i.2
-  have hj_lt : (j : ℕ) < n := j.2
+  have hi_lt : (i : ℕ) < n := i.isLt
+  have hj_lt : (j : ℕ) < n := j.isLt
   set q : ℕ := ((j : ℕ) + k) / n
   have hqn : n * q + (i : ℕ) = (j : ℕ) + k := hdiv_mod
   have hcomm : n * q = q * n := Nat.mul_comm n q
@@ -366,7 +371,7 @@ theorem codewordToPoly_constacyclicShift {R : Type*} [CommRing R] {n : ℕ} [NeZ
     split_ifs with hi0
     · have hsymm : (cyclicShiftPerm n).symm i = lastIdx := by
         refine Fin.ext ?_
-        rw [cyclicShiftPerm_symm_apply_val, hi0, zero_add, Nat.mod_eq_of_lt lastIdx.2]
+        rw [cyclicShiftPerm_symm_apply_val, hi0, zero_add, Nat.mod_eq_of_lt lastIdx.isLt]
       rw [hsymm]
       ring
     · exact sub_self _
@@ -471,9 +476,9 @@ private lemma coprime_div_gcd {n i : ℕ} (hg_pos : 0 < Nat.gcd n i) :
 
 private noncomputable def mulModEquiv {m d : ℕ} (hm_pos : 0 < m) (hcop : Nat.Coprime m d) :
     Fin m ≃ Fin m :=
-  Equiv.ofBijective (fun s : Fin m ↦ ⟨(s.1 * d) % m, Nat.mod_lt _ hm_pos⟩) <|
+  Equiv.ofBijective (fun s : Fin m ↦ ⟨(s.val * d) % m, Nat.mod_lt _ hm_pos⟩) <|
     Finite.injective_iff_bijective.mp fun s₁ s₂ hs ↦ Fin.ext <| by
-      simpa only [Nat.ModEq, Nat.mod_eq_of_lt s₁.2, Nat.mod_eq_of_lt s₂.2] using
+      simpa only [Nat.ModEq, Nat.mod_eq_of_lt s₁.isLt, Nat.mod_eq_of_lt s₂.isLt] using
         Nat.ModEq.cancel_right_of_coprime hcop (congrArg Fin.val hs)
 
 private lemma coord_eq_shiftPerm_pow {n i g m d : ℕ} [NeZero n] (hg_pos : 0 < g) (hg_le : g ≤ n)
@@ -491,7 +496,8 @@ private lemma exists_mem_scaledFixed_eq_res {F : Type*} [Field F] {n : ℕ} [NeZ
     {i : ℕ} (h : t ^ (n / Nat.gcd n i) * c ^ (i / Nat.gcd n i) = 1) (w : Fin (Nat.gcd n i) → F) :
     ∃ v : constacyclicScaledFixedSubspace F n c t i,
       (fun r : Fin (Nat.gcd n i) ↦
-        v.1 ⟨r.1, lt_of_lt_of_le r.2 (Nat.le_of_dvd (NeZero.pos n) (Nat.gcd_dvd_left n i))⟩) =
+        v.val ⟨r.val, lt_of_lt_of_le r.isLt (Nat.le_of_dvd (NeZero.pos n)
+            (Nat.gcd_dvd_left n i))⟩) =
       w := by
   have hpos : 0 < n := NeZero.pos n
   let g : ℕ := Nat.gcd n i
@@ -507,48 +513,49 @@ private lemma exists_mem_scaledFixed_eq_res {F : Type*} [Field F] {n : ℕ} [NeZ
     · exact hmp
   let eMod : Fin m ≃ Fin m := mulModEquiv hm_pos (coprime_div_gcd hg_pos)
   let sOf : Fin n → Fin m := fun x ↦
-    eMod.symm ⟨(x : ℕ) / g, (Nat.div_lt_iff_lt_mul hg_pos).mpr (hm_mul.symm ▸ x.2)⟩
+    eMod.symm ⟨(x : ℕ) / g, (Nat.div_lt_iff_lt_mul hg_pos).mpr (hm_mul.symm ▸ x.isLt)⟩
   let v : Fin n → F := fun x ↦
-    ((t ^ (sOf x).1 * c ^ (((sOf x).1 * d) / m) : Fˣ) : F) * w ⟨(x : ℕ) % g, Nat.mod_lt _ hg_pos⟩
+    ((t ^ (sOf x).val * c ^
+        (((sOf x).val * d) / m) : Fˣ) : F) * w ⟨(x : ℕ) % g, Nat.mod_lt _ hg_pos⟩
   have hv_orbit : ∀ (s : ℕ) (r : Fin g),
-      v (((cyclicShiftPerm n) ^ (s * i)) ⟨r.1, lt_of_lt_of_le r.2 hg_le⟩) =
-        ((t ^ s * c ^ ((r.1 + s * i) / n) : Fˣ) : F) * w r := by
+      v (((cyclicShiftPerm n) ^ (s * i)) ⟨r.val, lt_of_lt_of_le r.isLt hg_le⟩) =
+        ((t ^ s * c ^ ((r.val + s * i) / n) : Fˣ) : F) * w r := by
     intro s r
-    set rFin : Fin n := ⟨r.1, lt_of_lt_of_le r.2 hg_le⟩
+    set rFin : Fin n := ⟨r.val, lt_of_lt_of_le r.isLt hg_le⟩
     set x : Fin n := ((cyclicShiftPerm n) ^ (s * i)) rFin
     have hsi : s * i = (s * d) * g := by rw [← hd_mul, mul_assoc]
     let s0 : Fin m := ⟨s % m, Nat.mod_lt _ hm_pos⟩
-    have hsd : s * d = s0.1 * d + ((s / m) * d) * m := by
+    have hsd : s * d = s0.val * d + ((s / m) * d) * m := by
       calc
         s * d = (m * (s / m) + s % m) * d := by rw [Nat.div_add_mod s m]
-        _ = s0.1 * d + ((s / m) * d) * m := by ring
-    have hx_val : (x : ℕ) = r.1 + ((s0.1 * d) % m) * g := by
-      rw [cyclicShiftPerm_pow_val, show (rFin : ℕ) = r.1 from rfl, hsi,
-        (add_mul_mod_and_div_of_lt_gcd hm_pos hm_mul r.2 (s * d)).1, hsd,
+        _ = s0.val * d + ((s / m) * d) * m := by ring
+    have hx_val : (x : ℕ) = r.val + ((s0.val * d) % m) * g := by
+      rw [cyclicShiftPerm_pow_val, show (rFin : ℕ) = r.val from rfl, hsi,
+        (add_mul_mod_and_div_of_lt_gcd hm_pos hm_mul r.isLt (s * d)).1, hsd,
         Nat.add_mul_mod_self_right]
-    have hx_mod_g : (x : ℕ) % g = r.1 := by
-      rw [hx_val, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r.2]
-    have hx_div_g : (x : ℕ) / g = (s0.1 * d) % m := by
-      rw [hx_val, Nat.add_mul_div_right _ _ hg_pos, Nat.div_eq_of_lt r.2, zero_add]
+    have hx_mod_g : (x : ℕ) % g = r.val := by
+      rw [hx_val, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r.isLt]
+    have hx_div_g : (x : ℕ) / g = (s0.val * d) % m := by
+      rw [hx_val, Nat.add_mul_div_right _ _ hg_pos, Nat.div_eq_of_lt r.isLt, zero_add]
     have hsOf_x : sOf x = s0 := by
-      have hfin : (⟨(x : ℕ) / g, (Nat.div_lt_iff_lt_mul hg_pos).mpr (hm_mul.symm ▸ x.2)⟩ :
+      have hfin : (⟨(x : ℕ) / g, (Nat.div_lt_iff_lt_mul hg_pos).mpr (hm_mul.symm ▸ x.isLt)⟩ :
           Fin m) = eMod s0 := Fin.ext hx_div_g
       simpa only [sOf, hfin] using eMod.symm_apply_apply s0
     have hr_ext : (⟨(x : ℕ) % g, Nat.mod_lt _ hg_pos⟩ : Fin g) = r := Fin.ext hx_mod_g
-    have hdiv_eq : (r.1 + s * i) / n = (s0.1 * d) / m + (s / m) * d := by
-      rw [hsi, (add_mul_mod_and_div_of_lt_gcd hm_pos hm_mul r.2 (s * d)).2, hsd,
+    have hdiv_eq : (r.val + s * i) / n = (s0.val * d) / m + (s / m) * d := by
+      rw [hsi, (add_mul_mod_and_div_of_lt_gcd hm_pos hm_mul r.isLt (s * d)).2, hsd,
         Nat.add_mul_div_right _ _ hm_pos]
-    have hunit_eq : t ^ s * c ^ ((r.1 + s * i) / n) = t ^ s0.1 * c ^ ((s0.1 * d) / m) := by
-      have hs_decomp : s = m * (s / m) + s0.1 := (Nat.div_add_mod s m).symm
+    have hunit_eq : t ^ s * c ^ ((r.val + s * i) / n) = t ^ s0.val * c ^ ((s0.val * d) / m) := by
+      have hs_decomp : s = m * (s / m) + s0.val := (Nat.div_add_mod s m).symm
       calc
-        t ^ s * c ^ ((r.1 + s * i) / n)
-            = t ^ (m * (s / m) + s0.1) * c ^ ((s0.1 * d) / m + (s / m) * d) := by
+        t ^ s * c ^ ((r.val + s * i) / n)
+            = t ^ (m * (s / m) + s0.val) * c ^ ((s0.val * d) / m + (s / m) * d) := by
               rw [hdiv_eq]; nth_rw 1 [hs_decomp]
-        _ = (t ^ m * c ^ d) ^ (s / m) * (t ^ s0.1 * c ^ ((s0.1 * d) / m)) := by
+        _ = (t ^ m * c ^ d) ^ (s / m) * (t ^ s0.val * c ^ ((s0.val * d) / m)) := by
               apply Units.ext
               simp only [Units.val_mul, Units.val_pow_eq_pow_val, pow_add, pow_mul]; ring
-        _ = t ^ s0.1 * c ^ ((s0.1 * d) / m) := by rw [h, one_pow, one_mul]
-    change ((t ^ (sOf x).1 * c ^ (((sOf x).1 * d) / m) : Fˣ) : F) *
+        _ = t ^ s0.val * c ^ ((s0.val * d) / m) := by rw [h, one_pow, one_mul]
+    change ((t ^ (sOf x).val * c ^ (((sOf x).val * d) / m) : Fˣ) : F) *
         w ⟨(x : ℕ) % g, Nat.mod_lt _ hg_pos⟩ = _
     rw [hsOf_x, hr_ext, hunit_eq]
   have hv_mem : v ∈ constacyclicScaledFixedSubspace F n c t i := by
@@ -557,8 +564,8 @@ private lemma exists_mem_scaledFixed_eq_res {F : Type*} [Field F] {n : ℕ} [NeZ
     set z : Fin n := ((cyclicShiftPerm n) ^ i).symm y
     have hy_eq : y = ((cyclicShiftPerm n) ^ i) z := (Equiv.apply_symm_apply _ y).symm
     let r : Fin g := ⟨(z : ℕ) % g, Nat.mod_lt _ hg_pos⟩
-    let rFin : Fin n := ⟨r.1, lt_of_lt_of_le r.2 hg_le⟩
-    let s : ℕ := (sOf z).1
+    let rFin : Fin n := ⟨r.val, lt_of_lt_of_le r.isLt hg_le⟩
+    let s : ℕ := (sOf z).val
     have hz_eq : z = ((cyclicShiftPerm n) ^ (s * i)) rFin :=
       coord_eq_shiftPerm_pow hg_pos hg_le hm_pos hm_mul hd_mul z
         (congrArg Fin.val (eMod.apply_symm_apply _))
@@ -566,20 +573,20 @@ private lemma exists_mem_scaledFixed_eq_res {F : Type*} [Field F] {n : ℕ} [NeZ
       rw [hy_eq, hz_eq, Nat.succ_mul, add_comm, pow_add, Equiv.Perm.mul_apply]
     rw [hy_eq, Pi.smul_apply, smul_eq_mul, constacyclicShiftEquiv_pow_apply_shift, ← hy_eq,
       hy_orbit, hv_orbit (s + 1) r, hz_eq, hv_orbit s r]
-    have hz_val : (((cyclicShiftPerm n) ^ (s * i)) rFin : ℕ) = (r.1 + s * i) % n :=
+    have hz_val : (((cyclicShiftPerm n) ^ (s * i)) rFin : ℕ) = (r.val + s * i) % n :=
       cyclicShiftPerm_pow_val (s * i) rFin
     have hdiv_combine :
-        (r.1 + s * i) / n + (((r.1 + s * i) % n) + i) / n = (r.1 + (s + 1) * i) / n := by
-      set A : ℕ := r.1 + s * i
+        (r.val + s * i) / n + (((r.val + s * i) % n) + i) / n = (r.val + (s + 1) * i) / n := by
+      set A : ℕ := r.val + s * i
       have hA : A + i = ((A % n) + i) + (A / n) * n := by
         have := Nat.div_add_mod A n
         have hcomm : n * (A / n) = (A / n) * n := Nat.mul_comm _ _
         omega
-      rw [show r.1 + (s + 1) * i = A + i by ring, hA, Nat.add_mul_div_right _ _ hpos, add_comm]
+      rw [show r.val + (s + 1) * i = A + i by ring, hA, Nat.add_mul_div_right _ _ hpos, add_comm]
     rw [hz_val, ← hdiv_combine]
     simp only [Units.val_mul, Units.val_pow_eq_pow_val, pow_add, pow_one]; ring
   refine ⟨⟨v, hv_mem⟩, funext fun r ↦ ?_⟩
-  have hr_lt_n : r.1 < n := lt_of_lt_of_le r.2 hg_le
+  have hr_lt_n : r.val < n := lt_of_lt_of_le r.isLt hg_le
   simpa only [zero_mul, pow_zero, Equiv.Perm.one_apply, add_zero, Nat.div_eq_of_lt hr_lt_n,
     one_mul, Units.val_one] using hv_orbit 0 r
 
@@ -589,7 +596,8 @@ theorem constacyclicScaledFixed_bijective {F : Type*} [Field F] {n : ℕ} [NeZer
     {c t : Fˣ} {i : ℕ} (h : t ^ (n / Nat.gcd n i) * c ^ (i / Nat.gcd n i) = 1) :
     Function.Bijective
       (fun (v : constacyclicScaledFixedSubspace F n c t i) (r : Fin (Nat.gcd n i)) ↦
-        v.1 ⟨r.1, lt_of_lt_of_le r.2 (Nat.le_of_dvd (NeZero.pos n) (Nat.gcd_dvd_left n i))⟩) := by
+        v.val ⟨r.val, lt_of_lt_of_le r.isLt (Nat.le_of_dvd (NeZero.pos n)
+            (Nat.gcd_dvd_left n i))⟩) := by
   have hpos : 0 < n := NeZero.pos n
   let g : ℕ := Nat.gcd n i
   have hg_pos : 0 < g := Nat.gcd_pos_of_pos_left i hpos
@@ -604,15 +612,16 @@ theorem constacyclicScaledFixed_bijective {F : Type*} [Field F] {n : ℕ} [NeZer
     · exact hmp
   let eMod : Fin m ≃ Fin m := mulModEquiv hm_pos (coprime_div_gcd hg_pos)
   refine ⟨fun u₁ u₂ hu ↦ Subtype.ext (funext fun x ↦ ?_), exists_mem_scaledFixed_eq_res h⟩
-  have hx_div_lt : (x : ℕ) / g < m := (Nat.div_lt_iff_lt_mul hg_pos).mpr (hm_mul.symm ▸ x.2)
+  have hx_div_lt : (x : ℕ) / g < m := (Nat.div_lt_iff_lt_mul hg_pos).mpr (hm_mul.symm ▸ x.isLt)
   let r : Fin g := ⟨(x : ℕ) % g, Nat.mod_lt _ hg_pos⟩
-  let rFin : Fin n := ⟨r.1, lt_of_lt_of_le r.2 hg_le⟩
-  let s : ℕ := (eMod.symm ⟨(x : ℕ) / g, hx_div_lt⟩).1
+  let rFin : Fin n := ⟨r.val, lt_of_lt_of_le r.isLt hg_le⟩
+  let s : ℕ := (eMod.symm ⟨(x : ℕ) / g, hx_div_lt⟩).val
   have hx_eq : ((cyclicShiftPerm n) ^ (s * i)) rFin = x :=
     (coord_eq_shiftPerm_pow hg_pos hg_le hm_pos hm_mul hd_mul x
       (congrArg Fin.val (eMod.apply_symm_apply ⟨(x : ℕ) / g, hx_div_lt⟩))).symm
-  have hr_eq : u₁.1 rFin = u₂.1 rFin := congrFun hu r
-  rw [← hx_eq, scaledFixed_coord_orbit u₁.2 s rFin, scaledFixed_coord_orbit u₂.2 s rFin, hr_eq]
+  have hr_eq : u₁.val rFin = u₂.val rFin := congrFun hu r
+  rw [← hx_eq, scaledFixed_coord_orbit u₁.property s rFin, scaledFixed_coord_orbit u₂.property s
+      rFin, hr_eq]
 
 /-- When `t ^ (n / Nat.gcd n i) * c ^ (i / Nat.gcd n i) = 1` (`n ≠ 0`), restricting each codeword in
 `constacyclicScaledFixedSubspace F n c t i` to its first `Nat.gcd n i` coordinates defines an
@@ -622,7 +631,7 @@ noncomputable def constacyclicScaledFixedEquiv {F : Type*} [Field F] {n : ℕ} [
     constacyclicScaledFixedSubspace F n c t i ≃ₗ[F] (Fin (Nat.gcd n i) → F) :=
   LinearEquiv.ofBijective
     { toFun := fun v r ↦
-        v.1 ⟨r.1, lt_of_lt_of_le r.2 (Nat.le_of_dvd (NeZero.pos n) (Nat.gcd_dvd_left n i))⟩
+        v.val ⟨r.val, lt_of_lt_of_le r.isLt (Nat.le_of_dvd (NeZero.pos n) (Nat.gcd_dvd_left n i))⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
     (constacyclicScaledFixed_bijective h)
@@ -633,7 +642,7 @@ theorem constacyclicScaledFixedEquiv_apply {F : Type*} [Field F] {n : ℕ} [NeZe
     {i : ℕ} (h : t ^ (n / Nat.gcd n i) * c ^ (i / Nat.gcd n i) = 1)
     (v : constacyclicScaledFixedSubspace F n c t i) (r : Fin (Nat.gcd n i)) :
     constacyclicScaledFixedEquiv h v r =
-      v.1 ⟨r.1, lt_of_lt_of_le r.2 (Nat.le_of_dvd (NeZero.pos n) (Nat.gcd_dvd_left n i))⟩ :=
+      v.val ⟨r.val, lt_of_lt_of_le r.isLt (Nat.le_of_dvd (NeZero.pos n) (Nat.gcd_dvd_left n i))⟩ :=
   (rfl)
 
 /-- When `t ^ (n / Nat.gcd n i) * c ^ (i / Nat.gcd n i) = 1` (`n ≠ 0`), the dimension of
@@ -675,7 +684,7 @@ theorem constacyclicScaledFixedSubspace_eq_bot_of_ne_one {F : Type*} [Field F] {
   have hperm_id : ((cyclicShiftPerm n) ^ (m * i)) j = j := by
     rw [hmi, mul_comm d n, pow_mul, cyclicShiftPerm_pow_self, one_pow, Equiv.Perm.one_apply]
   have hdiv_d : ((j : ℕ) + m * i) / n = d := by
-    rw [hmi, Nat.add_mul_div_right _ _ hpos, Nat.div_eq_of_lt j.2, zero_add]
+    rw [hmi, Nat.add_mul_div_right _ _ hpos, Nat.div_eq_of_lt j.isLt, zero_add]
   rw [hperm_id, hdiv_d] at horb
   by_contra hj0
   apply h
@@ -819,16 +828,16 @@ theorem finrank_cyclicCodeOfGenPoly_of_dvd_X_pow_sub_C {F : Type*} [Field F] {n 
   have hg0 : g ≠ 0 := ne_zero_of_dvd_X_pow_sub_C hg
   have hgn : g.natDegree ≤ n := natDegree_le_of_dvd_X_pow_sub_C hg
   have hdeg_mul : ∀ q : Polynomial.degreeLT F (n - g.natDegree),
-      (q.1 * g).degree < (n : WithBot ℕ) := fun q ↦ by
-    by_cases hq0 : q.1 = 0
+      (q.val * g).degree < (n : WithBot ℕ) := fun q ↦ by
+    by_cases hq0 : q.val = 0
     · rw [hq0, zero_mul, Polynomial.degree_zero]; exact WithBot.bot_lt_coe n
     · have hq_nat :=
-        (Polynomial.natDegree_lt_iff_degree_lt hq0).mpr (Polynomial.mem_degreeLT.mp q.2)
+        (Polynomial.natDegree_lt_iff_degree_lt hq0).mpr (Polynomial.mem_degreeLT.mp q.property)
       rw [Polynomial.degree_eq_natDegree (mul_ne_zero hq0 hg0), Polynomial.natDegree_mul hq0 hg0]
       exact Nat.cast_lt.mpr (by omega)
   let φ : Polynomial.degreeLT F (n - g.natDegree) →ₗ[F] cyclicCodeOfGenPoly n g :=
-    { toFun := fun q ↦ ⟨polyToCodeword n (q.1 * g),
-        polyToCodeword_mem_cyclicCodeOfGenPoly_of_degree_lt (hdeg_mul q) (dvd_mul_left g q.1)⟩
+    { toFun := fun q ↦ ⟨polyToCodeword n (q.val * g),
+        polyToCodeword_mem_cyclicCodeOfGenPoly_of_degree_lt (hdeg_mul q) (dvd_mul_left g q.val)⟩
       map_add' := fun _ _ ↦ Subtype.ext (by simp [add_mul])
       map_smul' := fun _ _ ↦ Subtype.ext (by simp) }
   have hbij : Function.Bijective φ := by
@@ -859,7 +868,7 @@ section ConcreteWitnesses
 
 /-- Local primality fact for `5`, equipping `ZMod 5` with its field structure in concrete
 witnesses. -/
-local instance instFactPrimeFive : Fact (Nat.Prime 5) := ⟨by decide⟩
+local instance instFactPrimeFiveConstacyclicCode : Fact (Nat.Prime 5) := ⟨by decide⟩
 
 /-- The unit `4 = -1` in `(ZMod 5)ˣ`. -/
 def fourUnitZModFive : (ZMod 5)ˣ := ⟨4, 4, by decide, by decide⟩

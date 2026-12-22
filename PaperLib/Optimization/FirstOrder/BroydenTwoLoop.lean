@@ -75,6 +75,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Computation 19 (1965), 577–593, `doi:10.1090/s0025-5718-1965-0198670-6`.
 * J. Nocedal and S. J. Wright, *Numerical Optimization*, 2nd ed., Springer, 2006,
   `doi:10.1007/978-0-387-40065-5`.
+* Katherine Rossella Foglia, Francesco Sergio Pisani, Vittorio Colao, *Limited-Memory LRSGA: An
+  Iterative Method for Computing Nash Equilibria in Competitive Optimization Problems*,
+  arXiv:2510.26983 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -864,7 +867,7 @@ theorem l2_opNorm_vecMulVec_eq {ι κ : Type*} [Fintype ι] [Fintype κ] [Decida
     have hx₀_ne : x₀ ≠ 0 := fun h ↦ hs (congrArg WithLp.ofLp h)
     have hx₀_pos : 0 < ‖x₀‖ := norm_pos_iff.mpr hx₀_ne
     have hmul :
-        (EuclideanSpace.equiv ι ℝ).symm (Matrix.vecMulVec y s *ᵥ x₀.ofLp) =
+        WithLp.toLp 2 (Matrix.vecMulVec y s *ᵥ x₀.ofLp) =
           (‖x₀‖ ^ 2) • WithLp.toLp 2 y := by
       ext i
       have hss : s ⬝ᵥ s = ‖x₀‖ ^ 2 := (euclideanSpace_norm_sq_eq_dotProduct x₀).symm
@@ -1031,7 +1034,7 @@ theorem finTwo_broydenProjector_norm_gt_one_of_gt_two {p : ℝ} (hp : 2 < p) :
     exact hss
   have hx₀ : ‖x₀‖ = 1 := (sq_eq_one_iff.mp hx₀_sq).resolve_right (by linarith [norm_nonneg x₀])
   have hmul :
-      (EuclideanSpace.equiv (Fin 2) ℝ).symm (broydenProjector p s *ᵥ x₀.ofLp) =
+      WithLp.toLp 2 (broydenProjector p s *ᵥ x₀.ofLp) =
         (1 - p) • x₀ := by
     ext i
     have hact : broydenProjector p s *ᵥ s = (1 - p) • s := by

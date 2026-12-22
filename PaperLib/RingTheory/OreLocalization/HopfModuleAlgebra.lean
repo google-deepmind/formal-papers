@@ -351,7 +351,7 @@ end SkewPrimitiveFractions
 
 private lemma mul_comm_of_le_center {M : Type*} [Monoid M] {T : Submonoid M}
     (hcenter : T ≤ Submonoid.center M) (s : T) (a : M) : (s : M) * a = a * (s : M) :=
-  (Submonoid.mem_center_iff.mp (hcenter s.2) a).symm
+  (Submonoid.mem_center_iff.mp (hcenter s.property) a).symm
 
 private lemma algebra_smul_oreDiv {R₀ B : Type*} [CommSemiring R₀] [Semiring B] [Algebra R₀ B]
     {T : Submonoid B} [OreSet T] (c : R₀) (a : B) (s : T) : c • (a /ₒ s) = (c • a) /ₒ s := by

@@ -100,12 +100,12 @@ private lemma contDiffOn_setIntegral_kernel
       (fun p : EuclideanSpace ℝ (Fin n) × ℝ ↦ ∫ q in K, g q * F (p, q)) U := by
   let _ : CompactSpace K := isCompact_iff_compactSpace.mp hK_cpt
   have hK_meas : MeasurableSet K := hK_cpt.isClosed.measurableSet
-  have hg_sub : Integrable (fun q : K ↦ g q.1) (volume.comap Subtype.val) :=
+  have hg_sub : Integrable (fun q : K ↦ g q.val) (volume.comap Subtype.val) :=
     (integrableOn_iff_comap_subtypeVal hK_meas).mp hg
   have hcd := TauCeti.contDiffOn_integral_smul_of_contDiffOn
     (μ := volume.comap (Subtype.val : K → EuclideanSpace ℝ (Fin n) × ℝ))
-    (g := fun q : K ↦ g q.1) (ι := Subtype.val) (F := F) (W := U ×ˢ univ)
-    hg_sub continuous_subtype_val (hU.prod isOpen_univ) hF (fun p hp _ ↦ ⟨hp, mem_univ _⟩)
+    (g := fun q : K ↦ g q.val) (ι := Subtype.val) (F := F) (W := U ×ˢ univ)
+    hg_sub continuous_subtypeVal (hU.prod isOpen_univ) hF (fun p hp _ ↦ ⟨hp, mem_univ _⟩)
   refine hcd.congr fun p _ ↦ ?_
   simpa only [smul_eq_mul] using (integral_subtype_comap hK_meas (fun q ↦ g q * F (p, q))).symm
 
@@ -120,7 +120,7 @@ private lemma hasDerivAt_time_setIntegral_kernel
       (∫ q in K, g q * deriv (fun s : ℝ ↦ F ((x, s), q)) t) t := by
   let _ : CompactSpace K := isCompact_iff_compactSpace.mp hK_cpt
   have hK_meas : MeasurableSet K := hK_cpt.isClosed.measurableSet
-  have hg_sub : Integrable (fun q : K ↦ g q.1) (volume.comap Subtype.val) :=
+  have hg_sub : Integrable (fun q : K ↦ g q.val) (volume.comap Subtype.val) :=
     (integrableOn_iff_comap_subtypeVal hK_meas).mp hg
   set Vt : Set ℝ := {s : ℝ | (x, s) ∈ U}
   have hVt_open : IsOpen Vt := hU.preimage (continuous_const.prodMk continuous_id)
@@ -130,21 +130,22 @@ private lemma hasDerivAt_time_setIntegral_kernel
       fun sq (hsq : sq ∈ Vt ×ˢ univ) ↦ ⟨hsq.1, mem_univ _⟩).of_le (by simp)
   have hfd := TauCeti.hasFDerivAt_integral_smul_of_contDiffOn
     (μ := volume.comap (Subtype.val : K → EuclideanSpace ℝ (Fin n) × ℝ))
-    (g := fun q : K ↦ g q.1) (ι := Subtype.val) (F := Ft) (W := Vt ×ˢ univ)
-    hg_sub continuous_subtype_val (hVt_open.prod isOpen_univ) hFt (fun _ ↦ ⟨hxt, mem_univ _⟩)
+    (g := fun q : K ↦ g q.val) (ι := Subtype.val) (F := Ft) (W := Vt ×ˢ univ)
+    hg_sub continuous_subtypeVal (hVt_open.prod isOpen_univ) hFt (fun _ ↦ ⟨hxt, mem_univ _⟩)
   have hd_sub := hfd.hasDerivAt
-  have hfun_eq : (fun s : ℝ ↦ ∫ q : K, g q.1 • Ft (s, q.1) ∂volume.comap Subtype.val) =
+  have hfun_eq : (fun s : ℝ ↦ ∫ q : K, g q.val • Ft (s, q.val) ∂volume.comap Subtype.val) =
       fun s : ℝ ↦ ∫ q in K, g q * F ((x, s), q) := funext fun s ↦ by
     simpa only [Ft, smul_eq_mul] using integral_subtype_comap hK_meas (fun q ↦ g q * F ((x, s), q))
-  have hval_eq : (∫ q : K, g q.1 • fderiv ℝ (fun s ↦ Ft (s, q.1)) t ∂volume.comap Subtype.val) 1 =
+  have hval_eq : (∫ q : K, g q.val • fderiv ℝ (fun s ↦ Ft
+      (s, q.val)) t ∂volume.comap Subtype.val) 1 =
       ∫ q in K, g q * deriv (fun s : ℝ ↦ F ((x, s), q)) t := by
     have hD_cont := (ContDiffOn.fderiv_partial_of_isOpen (m := 0) (by simpa using hFt)
       (hVt_open.prod isOpen_univ)).continuousOn
-    have hint_D := TauCeti.integrable_smul_of_continuousOn hg_sub continuous_subtype_val hD_cont
+    have hint_D := TauCeti.integrable_smul_of_continuousOn hg_sub continuous_subtypeVal hD_cont
       fun _ ↦ ⟨hxt, mem_univ _⟩
     rw [ContinuousLinearMap.integral_apply hint_D]
-    have hpt : (fun q : K ↦ (g q.1 • fderiv ℝ (fun s ↦ Ft (s, q.1)) t) 1) =
-        fun q : K ↦ g q.1 * deriv (fun s : ℝ ↦ F ((x, s), q.1)) t := funext fun q ↦ by
+    have hpt : (fun q : K ↦ (g q.val • fderiv ℝ (fun s ↦ Ft (s, q.val)) t) 1) =
+        fun q : K ↦ g q.val * deriv (fun s : ℝ ↦ F ((x, s), q.val)) t := funext fun q ↦ by
       simp [Ft]
     rw [hpt]
     exact integral_subtype_comap hK_meas (fun q ↦ g q * deriv (fun s : ℝ ↦ F ((x, s), q)) t)
@@ -177,16 +178,16 @@ private lemma hasFDerivAt_space_setIntegral_kernel
   obtain ⟨hVx_open, hFx⟩ := contDiffOn_spaceSlice hU hF t 1
   have hfd := TauCeti.hasFDerivAt_integral_smul_of_contDiffOn
     (μ := volume.comap (Subtype.val : K → EuclideanSpace ℝ (Fin n) × ℝ))
-    (g := fun q : K ↦ g q.1) (ι := Subtype.val)
+    (g := fun q : K ↦ g q.val) (ι := Subtype.val)
     (F := fun yq : EuclideanSpace ℝ (Fin n) × (EuclideanSpace ℝ (Fin n) × ℝ) ↦ F ((yq.1, t), yq.2))
-    ((integrableOn_iff_comap_subtypeVal hK_meas).mp hg) continuous_subtype_val
+    ((integrableOn_iff_comap_subtypeVal hK_meas).mp hg) continuous_subtypeVal
     (hVx_open.prod isOpen_univ) hFx (fun _ ↦ ⟨hxt, mem_univ _⟩)
   have hfun_eq : (fun y : EuclideanSpace ℝ (Fin n) ↦
-        ∫ q : K, g q.1 • F ((y, t), q.1) ∂volume.comap Subtype.val) =
+        ∫ q : K, g q.val • F ((y, t), q.val) ∂volume.comap Subtype.val) =
       fun y : EuclideanSpace ℝ (Fin n) ↦ ∫ q in K, g q * F ((y, t), q) := funext fun y ↦ by
     simpa only [smul_eq_mul] using integral_subtype_comap hK_meas (fun q ↦ g q * F ((y, t), q))
   have hval_eq :
-      (∫ q : K, g q.1 • fderiv ℝ (fun y ↦ F ((y, t), q.1)) x ∂volume.comap Subtype.val) =
+      (∫ q : K, g q.val • fderiv ℝ (fun y ↦ F ((y, t), q.val)) x ∂volume.comap Subtype.val) =
       ∫ q in K, g q • fderiv ℝ (fun y : EuclideanSpace ℝ (Fin n) ↦ F ((y, t), q)) x :=
     integral_subtype_comap hK_meas
       (fun q ↦ g q • fderiv ℝ (fun y : EuclideanSpace ℝ (Fin n) ↦ F ((y, t), q)) x)
@@ -229,12 +230,12 @@ private lemma fderiv_gradient_space_setIntegral_kernel
       (ContDiffOn.fderiv_partial_of_isOpen (m := 1) hFx_cd (hVx_open.prod isOpen_univ))
   have hfd := TauCeti.hasFDerivAt_integral_smul_of_contDiffOn
     (μ := volume.comap (Subtype.val : K → EuclideanSpace ℝ (Fin n) × ℝ))
-    (g := fun q : K ↦ g q.1) (ι := Subtype.val) (F := Gx)
-    ((integrableOn_iff_comap_subtypeVal hK_meas).mp hg) continuous_subtype_val
+    (g := fun q : K ↦ g q.val) (ι := Subtype.val) (F := Gx)
+    ((integrableOn_iff_comap_subtypeVal hK_meas).mp hg) continuous_subtypeVal
     (hVx_open.prod isOpen_univ) hGx_cd (fun _ ↦ ⟨hxt, mem_univ _⟩)
   have hfd' : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin n) ↦
         ∇ (fun z : EuclideanSpace ℝ (Fin n) ↦ ∫ q in K, g q * F ((z, t), q)) y)
-      (∫ q : K, g q.1 • fderiv ℝ (fun y ↦ Gx (y, q.1)) x ∂volume.comap Subtype.val) x := by
+      (∫ q : K, g q.val • fderiv ℝ (fun y ↦ Gx (y, q.val)) x ∂volume.comap Subtype.val) x := by
     refine hfd.congr_of_eventuallyEq ?_
     filter_upwards [hVx_open.mem_nhds hxt] with y hy
     rw [gradient_space_setIntegral_kernel hK_cpt hg hU hF hy]
@@ -257,12 +258,12 @@ private lemma laplacian_space_setIntegral_kernel
   obtain ⟨hVx_open, hFx_cd⟩ := contDiffOn_spaceSlice hU hF t 2
   have hΔ := TauCeti.laplacian_integral_smul_of_contDiffOn
     (μ := volume.comap (Subtype.val : K → EuclideanSpace ℝ (Fin n) × ℝ))
-    (g := fun q : K ↦ g q.1) (ι := Subtype.val)
+    (g := fun q : K ↦ g q.val) (ι := Subtype.val)
     (F := fun yq : EuclideanSpace ℝ (Fin n) × (EuclideanSpace ℝ (Fin n) × ℝ) ↦ F ((yq.1, t), yq.2))
-    ((integrableOn_iff_comap_subtypeVal hK_meas).mp hg) continuous_subtype_val
+    ((integrableOn_iff_comap_subtypeVal hK_meas).mp hg) continuous_subtypeVal
     (hVx_open.prod isOpen_univ) hFx_cd (fun _ ↦ ⟨hxt, mem_univ _⟩)
   have hfun_eq : (fun y : EuclideanSpace ℝ (Fin n) ↦
-        ∫ q : K, g q.1 • F ((y, t), q.1) ∂volume.comap Subtype.val) =
+        ∫ q : K, g q.val • F ((y, t), q.val) ∂volume.comap Subtype.val) =
       fun y : EuclideanSpace ℝ (Fin n) ↦ ∫ q in K, g q * F ((y, t), q) := funext fun y ↦ by
     simpa only [smul_eq_mul] using integral_subtype_comap hK_meas (fun q ↦ g q * F ((y, t), q))
   rw [hfun_eq] at hΔ

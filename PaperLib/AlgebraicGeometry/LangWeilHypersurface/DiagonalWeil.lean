@@ -23,6 +23,11 @@ point-counting formulas and square-root error bounds.
   `MulChar.diagonalCharTuples`, `MulChar.card_diagonal_eq_const_ne_zero`,
   `MulChar.card_diagonal_eq_zero`, `MulChar.abs_card_diagonal_eq_const_sub_pow_le`,
   `MulChar.abs_card_diagonal_eq_zero_sub_pow_le`.
+
+## References
+
+* Victor Y. Wang, *Prime Hasse principles via Diophantine second moments*, arXiv:2304.08674
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -660,8 +665,8 @@ private lemma card_diagonal_hyperplane_expand {M : ℕ} (hM : 1 ≤ M) {c : Fin 
             ⟨fun hy ↦ by rw [hy, ← mul_assoc, mul_inv_cancel₀ (hc i), one_mul],
              fun hy ↦ by rw [← hy, ← mul_assoc, inv_mul_cancel₀ (hc i), one_mul]⟩,
           ← Nat.cast_prod, ← Fintype.card_pi, ← Fintype.card_coe]
-        exact congrArg Nat.cast (Fintype.card_congr ⟨fun f ↦ ⟨fun i ↦ (f i).1,
-          mem_filter.mpr ⟨mem_univ _, fun i ↦ (f i).2⟩⟩, fun ⟨x, hx⟩ i ↦
+        exact congrArg Nat.cast (Fintype.card_congr ⟨fun f ↦ ⟨fun i ↦ (f i).val,
+          mem_filter.mpr ⟨mem_univ _, fun i ↦ (f i).property⟩⟩, fun ⟨x, hx⟩ i ↦
             ⟨x i, (mem_filter.mp hx).2 i⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩), ← Nat.cast_sum]
     congr 1; rw [Fintype.card_subtype, card_eq_sum_card_fiberwise
       (f := fun x : Fin M → F ↦ fun i ↦ c i * x i ^ d i) (t := {v : Fin M → F | ∑ i, v i = b})
@@ -684,7 +689,7 @@ private lemma card_diagonal_hyperplane_expand {M : ℕ} (hM : 1 ≤ M) {c : Fin 
           ∏ i ∈ S, ∑ χ ∈ nontrivialPowEqOneFinset F (d i), χ ((c i)⁻¹ * v i)) = 0 from
       sum_eq_zero fun S hS ↦ by
         rw [mem_erase, mem_erase] at hS
-        obtain ⟨j₀, hj₀⟩ := nonempty_iff_ne_empty.mpr hS.2.1
+        obtain ⟨j₀, hj₀⟩ := ne_empty_iff_nonempty.mp hS.2.1
         obtain ⟨i₀, _, hi₀⟩ := not_subset.mp
           (fun hsub : univ ⊆ S ↦ hS.1 (Subset.antisymm (subset_univ S) hsub))
         refine sum_hyperplane_prod_subset_eq_zero

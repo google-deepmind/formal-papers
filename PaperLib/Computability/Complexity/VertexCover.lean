@@ -44,6 +44,11 @@ graph-class-restricted parameterized decision problems under standard Lean axiom
   `Computability.computableInPolyTime_subtypeVal_restrictedGraphParam`,
   `Computability.restrictGraphLanguage`, `Computability.InP.restrictGraphLanguage`,
   `Computability.InNP.restrictGraphLanguage`, `Computability.RestrictedGraphParam.mapPred`.
+
+## References
+
+* Atílio Gomes Luiz, Francisco Anderson Silva Vieira, *Independent [k]-Roman Domination on
+  Graphs*, arXiv:2406.11688 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -330,23 +335,23 @@ abbrev RestrictedGraphParam (P : SimpleGraph.FinGraph → Prop) : Type :=
 `encodeIndependentSet` on the underlying `(G, k)` pair. -/
 noncomputable def encodeRestrictedGraphParam (P : SimpleGraph.FinGraph → Prop) :
     RestrictedGraphParam P → List (Bool ⊕ Unit) :=
-  fun x ↦ encodeIndependentSet x.1
+  fun x ↦ encodeIndependentSet x.val
 
 /-- Definitional unfolding of `Computability.encodeRestrictedGraphParam`. -/
 lemma encodeRestrictedGraphParam_def (P : SimpleGraph.FinGraph → Prop) :
-    encodeRestrictedGraphParam P = fun x ↦ encodeIndependentSet x.1 := rfl
+    encodeRestrictedGraphParam P = fun x ↦ encodeIndependentSet x.val := rfl
 
 /-- Evaluation of `Computability.encodeRestrictedGraphParam`. -/
 @[simp, grind =]
 lemma encodeRestrictedGraphParam_apply (P : SimpleGraph.FinGraph → Prop)
     (x : RestrictedGraphParam P) :
-    encodeRestrictedGraphParam P x = encodeIndependentSet x.1 := rfl
+    encodeRestrictedGraphParam P x = encodeIndependentSet x.val := rfl
 
 /-- Encoding length of `encodeRestrictedGraphParam P x` equals `n^2 + k` for
 `x = ⟨(⟨n, G⟩, k), _⟩`. -/
 lemma length_encodeRestrictedGraphParam (P : SimpleGraph.FinGraph → Prop)
     (x : RestrictedGraphParam P) :
-    (encodeRestrictedGraphParam P x).length = x.1.1.1 * x.1.1.1 + x.1.2 := by
+    (encodeRestrictedGraphParam P x).length = x.val.1.1 * x.val.1.1 + x.val.2 := by
   simp
 
 /-- `encodeRestrictedGraphParam P` is injective for every graph predicate `P`. -/
@@ -365,21 +370,21 @@ theorem computableInPolyTime_subtypeVal_restrictedGraphParam (P : SimpleGraph.Fi
 `x : RestrictedGraphParam P` is computable in polynomial time. -/
 theorem computableInPolyTime_graph_restrictedGraphParam (P : SimpleGraph.FinGraph → Prop) :
     ComputableInPolyTime (encodeRestrictedGraphParam P) SimpleGraph.encodeFinGraph
-      (fun x ↦ x.1.1) :=
+      (fun x ↦ x.val.1) :=
   (computableInPolyTime_subtypeVal_restrictedGraphParam P).comp
     computableInPolyTime_graph_independentSet
 
 /-- Extracting the vertex count `x.1.1.1 : ℕ` in unary from `x : RestrictedGraphParam P` is
 computable in polynomial time. -/
 theorem computableInPolyTime_numVertices_restrictedGraphParam (P : SimpleGraph.FinGraph → Prop) :
-    ComputableInPolyTime (encodeRestrictedGraphParam P) unaryUnit (fun x ↦ x.1.1.1) :=
+    ComputableInPolyTime (encodeRestrictedGraphParam P) unaryUnit (fun x ↦ x.val.1.1) :=
   (computableInPolyTime_subtypeVal_restrictedGraphParam P).comp
     computableInPolyTime_numVertices_independentSet
 
 /-- Extracting the integer parameter `x.1.2 : ℕ` in unary from `x : RestrictedGraphParam P` is
 computable in polynomial time. -/
 theorem computableInPolyTime_target_restrictedGraphParam (P : SimpleGraph.FinGraph → Prop) :
-    ComputableInPolyTime (encodeRestrictedGraphParam P) unaryUnit (fun x ↦ x.1.2) :=
+    ComputableInPolyTime (encodeRestrictedGraphParam P) unaryUnit (fun x ↦ x.val.2) :=
   (computableInPolyTime_subtypeVal_restrictedGraphParam P).comp
     computableInPolyTime_target_independentSet
 
@@ -387,18 +392,18 @@ theorem computableInPolyTime_target_restrictedGraphParam (P : SimpleGraph.FinGra
 instances whose graph satisfies `P`. -/
 def restrictGraphLanguage (P : SimpleGraph.FinGraph → Prop)
     (L : Set (SimpleGraph.FinGraph × ℕ)) : Set (RestrictedGraphParam P) :=
-  {x | x.1 ∈ L}
+  {x | x.val ∈ L}
 
 /-- Definitional unfolding of `Computability.restrictGraphLanguage`. -/
 lemma restrictGraphLanguage_def (P : SimpleGraph.FinGraph → Prop)
     (L : Set (SimpleGraph.FinGraph × ℕ)) :
-    restrictGraphLanguage P L = {x : RestrictedGraphParam P | x.1 ∈ L} := rfl
+    restrictGraphLanguage P L = {x : RestrictedGraphParam P | x.val ∈ L} := rfl
 
 /-- Membership characterization for `Computability.restrictGraphLanguage`. -/
 @[simp, grind =]
 lemma mem_restrictGraphLanguage_iff {P : SimpleGraph.FinGraph → Prop}
     {L : Set (SimpleGraph.FinGraph × ℕ)} {x : RestrictedGraphParam P} :
-    x ∈ restrictGraphLanguage P L ↔ x.1 ∈ L := Iff.rfl
+    x ∈ restrictGraphLanguage P L ↔ x.val ∈ L := Iff.rfl
 
 /-- Every restricted graph-parameter language `restrictGraphLanguage P L` polynomial-time many-one
 reduces to the unrestricted language `L` via `Subtype.val`. -/
@@ -427,18 +432,18 @@ theorem InNP.restrictGraphLanguage {P : SimpleGraph.FinGraph → Prop}
 implication `∀ G, P G → Q G`. -/
 def RestrictedGraphParam.mapPred {P Q : SimpleGraph.FinGraph → Prop}
     (hPQ : ∀ G, P G → Q G) (x : RestrictedGraphParam P) : RestrictedGraphParam Q :=
-  ⟨x.1, hPQ x.1.1 x.2⟩
+  ⟨x.val, hPQ x.val.1 x.property⟩
 
 /-- Definitional unfolding of `Computability.RestrictedGraphParam.mapPred`. -/
 lemma RestrictedGraphParam.mapPred_def {P Q : SimpleGraph.FinGraph → Prop}
     (hPQ : ∀ G, P G → Q G) (x : RestrictedGraphParam P) :
-    RestrictedGraphParam.mapPred hPQ x = ⟨x.1, hPQ x.1.1 x.2⟩ := rfl
+    RestrictedGraphParam.mapPred hPQ x = ⟨x.val, hPQ x.val.1 x.property⟩ := rfl
 
 /-- Underlying instance projection of `Computability.RestrictedGraphParam.mapPred`. -/
 @[simp, grind =]
 lemma RestrictedGraphParam.coe_mapPred {P Q : SimpleGraph.FinGraph → Prop}
     (hPQ : ∀ G, P G → Q G) (x : RestrictedGraphParam P) :
-    (RestrictedGraphParam.mapPred hPQ x).1 = x.1 := rfl
+    (RestrictedGraphParam.mapPred hPQ x).val = x.val := rfl
 
 /-- Covariant inclusion `RestrictedGraphParam.mapPred hPQ` is computable in polynomial time. -/
 theorem computableInPolyTime_mapPred_restrictedGraphParam {P Q : SimpleGraph.FinGraph → Prop}

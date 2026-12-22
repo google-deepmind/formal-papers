@@ -43,6 +43,11 @@ Eddington--Finkelstein trapped and non-trapped witnesses.
   `TauCeti.Manifold.nullExpansion_schwarzschildNullIn`,
   `TauCeti.Manifold.isTrappedAt_schwarzschild`, `TauCeti.Manifold.not_isTrappedAt_minkowski_ef`,
   `TauCeti.Manifold.not_isTrappedAt_schwarzschild_exterior`.
+
+## References
+
+* Nikolaos Athanasiou, Puskar Mondal, Shing-Tung Yau, *Formation of trapped surfaces in the
+  Einstein-Yang-Mills system*, arXiv:2302.06915 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -305,7 +310,7 @@ theorem IsNullNormalPair.posDef_restrict_nullPerp {B : LinearMap.BilinForm ℝ V
     (hnd : B.Nondegenerate) (hsig : sigNeg B.toQuadraticMap = 1) {e₃ e₄ : V}
     (hp : IsNullNormalPair B e₃ e₄) :
     (B.restrict (nullPerp B e₃ e₄)).toQuadraticMap.PosDef := fun u hu0 ↦
-  hp.pos_of_mem_nullPerp hB hnd hsig u.2 (fun h ↦ hu0 (Subtype.ext h))
+  hp.pos_of_mem_nullPerp hB hnd hsig u.property (fun h ↦ hu0 (Subtype.ext h))
 
 /-- When `B` is symmetric, nondegenerate, and `sigNeg B.toQuadraticMap = 1`, `B` restricts to
 a nondegenerate bilinear form on `nullPerp B e₃ e₄`. -/
@@ -715,7 +720,7 @@ theorem nullSecondFundForm_smul_of_ortho
   refine LinearMap.ext fun u ↦ LinearMap.ext fun v ↦ ?_
   change g (ι s) (cov (φ • e) (ι s) (mfderiv J I ι s u)) (mfderiv J I ι s v) =
     φ (ι s) * g (ι s) (cov e (ι s) (mfderiv J I ι s u)) (mfderiv J I ι s v)
-  rw [CovariantDerivative.covariantDerivative_smul_section_apply cov hφ he (mfderiv J I ι s u),
+  rw [cov.isCovariantDerivativeOnUniv.leibniz_apply he hφ (mfderiv J I ι s u),
     map_add, map_smul, map_smul, add_apply, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul,
     hortho v, mul_zero, add_zero]
 

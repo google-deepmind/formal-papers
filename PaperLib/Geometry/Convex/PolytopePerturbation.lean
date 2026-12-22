@@ -45,6 +45,9 @@ approximations, and joint vertex and hyperplane perturbations in real inner prod
 - R. Schneider, *Convex Bodies: The Brunn–Minkowski Theory*, 2nd expanded edition, Encyclopedia of
   Mathematics and its Applications 151, Cambridge University Press, Cambridge, 2014, §1.1,
   doi:10.1017/CBO9781139003858, ISBN 978-1-107-60101-7.
+* Bijan Mazaheri, Siddharth Jain, Matthew Cook, Jehoshua Bruck, *Omitted Labels Induce
+  Nontransitive Paradoxes in Causality*, arXiv:2311.06840 (2023) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -112,7 +115,7 @@ private lemma intrinsicInterior_eq_interior_of_affineSpan_eq_top
       invFun := fun x ↦ ⟨x, hs ▸ Set.mem_univ x⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := continuous_subtype_val
+      continuous_toFun := continuous_subtypeVal
       continuous_invFun := continuous_id.subtype_mk _ }
   have hpre : (⇑e ⁻¹' s) = Subtype.val ⁻¹' s := rfl
   ext x
@@ -160,12 +163,12 @@ private lemma mem_intrinsicInterior_convexHull_range_of_pos_weights
     ⟨(y : E) - x, by
       rw [hrange, ← direction_affineSpan, ← vsub_eq_sub]
       exact AffineSubspace.vsub_mem_direction
-        (Set.mem_of_mem_of_subset y.2 (affineSpan_convexHull (Set.range v)).le)
+        (Set.mem_of_mem_of_subset y.property (affineSpan_convexHull (Set.range v)).le)
         (Set.mem_of_mem_of_subset hx_span (affineSpan_convexHull (Set.range v)).le)⟩
   let coeffMap : affineSpan ℝ K → V₀ := s ∘ diffMap
   have hcoeff_cont : Continuous coeffMap :=
     s.continuous_of_finiteDimensional.comp
-      ((continuous_subtype_val.sub continuous_const).subtype_mk _)
+      ((continuous_subtypeVal.sub continuous_const).subtype_mk _)
   have hcoeff_x₀ : coeffMap x₀ = 0 := by
     have hdx : diffMap x₀ = 0 := Subtype.ext (sub_self x)
     simp [coeffMap, hdx]
@@ -176,7 +179,7 @@ private lemma mem_intrinsicInterior_convexHull_range_of_pos_weights
   rw [mem_intrinsicInterior]
   refine ⟨x₀, mem_interior_iff_mem_nhds.mpr (hnhds.mono fun y hy ↦ ?_), rfl⟩
   let c : ι → ℝ := (coeffMap y : ι → ℝ)
-  have hc_sum : ∑ i, c i = 0 := (coeffMap y).2
+  have hc_sum : ∑ i, c i = 0 := (coeffMap y).property
   have hw'_nonneg : ∀ i, 0 ≤ w i + c i := fun i ↦ by
     have hci : |c i| < w i := lt_of_le_of_lt ((Real.norm_eq_abs _).symm ▸ norm_le_pi_norm c i)
       (lt_of_lt_of_le hy (Finset.inf'_le w (Finset.mem_univ i)))
@@ -520,13 +523,13 @@ theorem halfspace_perturbed_boundary_bound
     (hpoly' : convexHull ℝ (Set.range v') ⊆ {y : E | ∀ g, inner ℝ (a' g) y ≤ b' g})
     {W : Finset ι} {m : E} (hm : m ∈ convexHull ℝ (v '' (W : Set ι))) (g : Fin h) :
     inner ℝ (a' g) m < b' g + ε := by
-  rw [show v '' (W : Set ι) = Set.range (fun i : W ↦ v i.1) by ext; simp] at hm
+  rw [show v '' (W : Set ι) = Set.range (fun i : W ↦ v i.val) by ext; simp] at hm
   obtain ⟨lam, hlam_nonneg, hlam_sum, hlam_comb⟩ := exists_pos_weight_convexHull_range hm
-  let m' : E := ∑ i : W, lam i • v' i.1
+  let m' : E := ∑ i : W, lam i • v' i.val
   have hm'_mem : m' ∈ convexHull ℝ (Set.range v') := convexHull_mono
-    (by rintro _ ⟨i, rfl⟩; exact ⟨i.1, rfl⟩) (sum_smul_mem_convexHull_range hlam_nonneg hlam_sum)
+    (by rintro _ ⟨i, rfl⟩; exact ⟨i.val, rfl⟩) (sum_smul_mem_convexHull_range hlam_nonneg hlam_sum)
   have hdist : ‖m - m'‖ < ε := hlam_comb ▸
-    norm_sum_smul_sub_lt hlam_nonneg hlam_sum fun i ↦ by rw [norm_sub_rev]; exact hv i.1
+    norm_sum_smul_sub_lt hlam_nonneg hlam_sum fun i ↦ by rw [norm_sub_rev]; exact hv i.val
   have hcs : inner ℝ (a' g) (m - m') < ε :=
     lt_of_le_of_lt (real_inner_le_norm _ _) (by simpa [ha' g] using hdist)
   have hsplit : inner ℝ (a' g) m = inner ℝ (a' g) m' + inner ℝ (a' g) (m - m') := by

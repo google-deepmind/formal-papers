@@ -34,6 +34,11 @@ This module develops the band theory of commutative rings on the canonical insta
 - `Band.pmOneSubband`, `Band.pmOneSubband_eq_bot`, `Band.instIsIdyllPmOneSubband`,
   `Band.pmOneSubbandEquivFinThree`, `Band.signSubbandRat`, `Band.signSubbandRatEquivFinThree`:
   sign subbands `{0, 1, -1}` and the rational three-element sign idyll.
+
+## References
+
+* Toshiro Hiranouchi, *Krasner Completions of Filtered Bands*, arXiv:2609.00820 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 universe u v w
@@ -296,7 +301,7 @@ lemma mem_pmOneSubband_iff {R : Type u} [CommRing R] {x : R} :
 lemma coe_eq_zero_or_one_or_neg_one_of_pmOneSubband {R : Type u} [CommRing R]
     (x : pmOneSubband R) :
     (x : R) = 0 ∨ (x : R) = 1 ∨ (x : R) = -1 :=
-  mem_pmOneSubband_iff.mp x.2
+  mem_pmOneSubband_iff.mp x.property
 
 /-- `Band.pmOneSubband R` coincides with the bottom subband `⊥` of `R`. -/
 theorem pmOneSubband_eq_bot (R : Type u) [CommRing R] : pmOneSubband R = ⊥ := by

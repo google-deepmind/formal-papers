@@ -38,6 +38,11 @@ standard Lean axioms:
   `ProbabilityTheory.affineDiffOp_affineResolventOp`.
 * `ProbabilityTheory.tendsto_secondDeriv_affineResolventOp_jump`.
 * `ProbabilityTheory.affineResolvent_zero_drift_witness`.
+
+## References
+
+* Platon Promyslov, *Smoothness of the survival probability in models with a random environment:
+  the annuity and mixed cases*, arXiv:2608.06565 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

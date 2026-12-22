@@ -34,6 +34,11 @@ trace and second-moment formulas in terms of `(d + 1)`-cell counts and ridge-adj
   `AbstractSimplicialComplex.sum_posEigenvalues_sq_unitUpLaplacian`.
 - `AbstractSimplicialComplex.sum_posEigenvalues_sq_unitUpLaplacian_top_fin_three_one` and
   hollow-triangle / filled-triangle second-moment witnesses on `Fin 3`.
+
+## References
+
+* Vinayak Gupta, *Stability of Shifted Complexes via the Second-Moment Defect of the
+  Up-Laplacian*, arXiv:2608.15358 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -245,13 +250,13 @@ theorem finrank_hilbertChain (d : ℕ) :
 def ridgeAdjacentCellPairs (d : ℕ) :
     Finset (Finset (K.RealizationCell (d + 1))) :=
   (Finset.univ.powersetCard 2).filter fun P ↦
-    ∃ c₁ ∈ P, ∃ c₂ ∈ P, c₁ ≠ c₂ ∧ (c₁.1.1 ∩ c₂.1.1).card = d + 1
+    ∃ c₁ ∈ P, ∃ c₂ ∈ P, c₁ ≠ c₂ ∧ (c₁.val.val ∩ c₂.val.val).card = d + 1
 
 /-- Definitional equation for `AbstractSimplicialComplex.ridgeAdjacentCellPairs`. -/
 theorem ridgeAdjacentCellPairs_def (d : ℕ) :
     K.ridgeAdjacentCellPairs d =
       (Finset.univ.powersetCard 2).filter fun P ↦
-        ∃ c₁ ∈ P, ∃ c₂ ∈ P, c₁ ≠ c₂ ∧ (c₁.1.1 ∩ c₂.1.1).card = d + 1 := rfl
+        ∃ c₁ ∈ P, ∃ c₂ ∈ P, c₁ ≠ c₂ ∧ (c₁.val.val ∩ c₂.val.val).card = d + 1 := rfl
 
 /-- Every eigenvalue of `K.unitUpLaplacian d` is nonnegative. -/
 theorem eigenvalues_unitUpLaplacian_nonneg (d : ℕ)
@@ -270,15 +275,15 @@ private lemma inner_unit_weightedBoundary_sq_eq (d : ℕ)
     ⟪K.hilbertBasis d c,
       K.weightedBoundary K.isPositiveSimplicialWeight_unitSimplicialWeight d
         (K.hilbertBasis (d + 1) F)⟫_ℝ ^ 2 =
-      if c.1.1 ⊆ F.1.1 then 1 else 0 := by
+      if c.val.val ⊆ F.val.val then 1 else 0 := by
   rw [K.weightedBoundary_hilbertBasis]
   simp only [unitSimplicialWeight_apply, div_one, Real.sqrt_one, mul_one]
-  rw [K.inner_hilbertBasis_left, lp.coeFn_sum, Finset.sum_apply]
-  by_cases hsub : c.1.1 ⊆ F.1.1
+  rw [K.inner_hilbertBasis_left, FunLike.coe_sum, Finset.sum_apply]
+  by_cases hsub : c.val.val ⊆ F.val.val
   · rw [ite_eq_left hsub]
     obtain ⟨j, rfl⟩ := (F.exists_face_eq_iff_subset c).mpr hsub
     rw [Finset.sum_eq_single j]
-    · simp only [lp.coeFn_smul, Pi.smul_apply, K.hilbertBasis_apply_self, smul_eq_mul, mul_one]
+    · simp only [FunLike.coe_smul, Pi.smul_apply, K.hilbertBasis_apply_self, smul_eq_mul, mul_one]
       rw [← pow_mul, mul_comm _ 2, pow_mul]
       norm_num
     · intro i _ hij
@@ -359,7 +364,7 @@ private lemma inner_unit_weightedBoundary_distinct_sq (d : ℕ)
         (K.hilbertBasis (d + 1) F),
       K.weightedBoundary K.isPositiveSimplicialWeight_unitSimplicialWeight d
         (K.hilbertBasis (d + 1) G)⟫_ℝ ^ 2 =
-      if (F.1.1 ∩ G.1.1).card = d + 1 then 1 else 0 := by
+      if (F.val.val ∩ G.val.val).card = d + 1 then 1 else 0 := by
   let bd := K.weightedBoundary K.isPositiveSimplicialWeight_unitSimplicialWeight d
   have hparseval : ⟪bd (K.hilbertBasis (d + 1) F), bd (K.hilbertBasis (d + 1) G)⟫_ℝ =
       ∑ σ : K.RealizationCell d,
@@ -368,12 +373,12 @@ private lemma inner_unit_weightedBoundary_distinct_sq (d : ℕ)
     simpa [hilbertOrthonormalBasis_apply] using
       ((K.hilbertOrthonormalBasis d).sum_inner_mul_inner
         (bd (K.hilbertBasis (d + 1) F)) (bd (K.hilbertBasis (d + 1) G))).symm
-  by_cases hinter : (F.1.1 ∩ G.1.1).card = d + 1
+  by_cases hinter : (F.val.val ∩ G.val.val).card = d + 1
   · rw [ite_eq_left hinter, hparseval]
-    have hmemK : F.1.1 ∩ G.1.1 ∈ K := by
-      have hne : (F.1.1 ∩ G.1.1).Nonempty := Finset.card_pos.mp (by omega)
-      exact K.isRelLowerSet_faces.mem_of_le F.1.2 Finset.inter_subset_left hne
-    let σ₀ : K.RealizationCell d := ⟨⟨F.1.1 ∩ G.1.1, hmemK⟩, hinter⟩
+    have hmemK : F.val.val ∩ G.val.val ∈ K := by
+      have hne : (F.val.val ∩ G.val.val).Nonempty := Finset.card_pos.mp (by omega)
+      exact K.isRelLowerSet_faces.mem_of_le F.val.property Finset.inter_subset_left hne
+    let σ₀ : K.RealizationCell d := ⟨⟨F.val.val ∩ G.val.val, hmemK⟩, hinter⟩
     rw [Finset.sum_eq_single σ₀]
     · have h1 : ⟪K.hilbertBasis d σ₀, bd (K.hilbertBasis (d + 1) F)⟫_ℝ ^ 2 = 1 := by
         rw [inner_unit_weightedBoundary_sq_eq]
@@ -386,11 +391,11 @@ private lemma inner_unit_weightedBoundary_distinct_sq (d : ℕ)
         exact h1
       rw [mul_pow, h1', h2, one_mul]
     · intro σ _ hne
-      have hnot : ¬ (σ.1.1 ⊆ F.1.1 ∧ σ.1.1 ⊆ G.1.1) := by
+      have hnot : ¬ (σ.val.val ⊆ F.val.val ∧ σ.val.val ⊆ G.val.val) := by
         rintro ⟨hσF, hσG⟩
         apply hne
         exact RealizationCell.ext (Finset.eq_of_subset_of_card_le
-          (Finset.subset_inter hσF hσG) (by rw [σ.2, hinter]))
+          (Finset.subset_inter hσF hσG) (by rw [σ.property, hinter]))
       rw [not_and_or] at hnot
       rcases hnot with hnotF | hnotG
       · have hzero : ⟪K.hilbertBasis d σ, bd (K.hilbertBasis (d + 1) F)⟫_ℝ = 0 := by
@@ -405,22 +410,22 @@ private lemma inner_unit_weightedBoundary_distinct_sq (d : ℕ)
         ⟪bd (K.hilbertBasis (d + 1) F), K.hilbertBasis d σ⟫_ℝ *
           ⟪K.hilbertBasis d σ, bd (K.hilbertBasis (d + 1) G)⟫_ℝ = 0 := by
       refine Finset.sum_eq_zero fun σ _ ↦ ?_
-      have hlt : (F.1.1 ∩ G.1.1).card < d + 1 := by
-        have hle : (F.1.1 ∩ G.1.1).card ≤ d + 2 :=
-          (Finset.card_le_card Finset.inter_subset_left).trans_eq F.2
-        have hne12 : (F.1.1 ∩ G.1.1).card ≠ d + 2 := by
+      have hlt : (F.val.val ∩ G.val.val).card < d + 1 := by
+        have hle : (F.val.val ∩ G.val.val).card ≤ d + 2 :=
+          (Finset.card_le_card Finset.inter_subset_left).trans_eq F.property
+        have hne12 : (F.val.val ∩ G.val.val).card ≠ d + 2 := by
           intro heq
           apply hFG
-          have h1 : F.1.1 ∩ G.1.1 = F.1.1 :=
-            Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by rw [F.2, heq])
-          have h2 : F.1.1 ∩ G.1.1 = G.1.1 :=
-            Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by rw [G.2, heq])
+          have h1 : F.val.val ∩ G.val.val = F.val.val :=
+            Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by rw [F.property, heq])
+          have h2 : F.val.val ∩ G.val.val = G.val.val :=
+            Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by rw [G.property, heq])
           exact RealizationCell.ext (h1.symm.trans h2)
         omega
-      have hnot : ¬ (σ.1.1 ⊆ F.1.1 ∧ σ.1.1 ⊆ G.1.1) := by
+      have hnot : ¬ (σ.val.val ⊆ F.val.val ∧ σ.val.val ⊆ G.val.val) := by
         rintro ⟨hσF, hσG⟩
         have hcardle := Finset.card_le_card (Finset.subset_inter hσF hσG)
-        rw [σ.2] at hcardle
+        rw [σ.property] at hcardle
         omega
       rw [not_and_or] at hnot
       rcases hnot with hnotF | hnotG
@@ -434,10 +439,10 @@ private lemma inner_unit_weightedBoundary_distinct_sq (d : ℕ)
 
 private lemma card_ordered_ridgeAdjacent_eq_two_mul (d : ℕ) :
     ((Finset.univ ×ˢ (Finset.univ : Finset (K.RealizationCell (d + 1)))).filter
-        fun p ↦ p.1 ≠ p.2 ∧ (p.1.1.1 ∩ p.2.1.1).card = d + 1).card =
+        fun p ↦ p.1 ≠ p.2 ∧ (p.1.val.val ∩ p.2.val.val).card = d + 1).card =
       2 * (K.ridgeAdjacentCellPairs d).card := by
   let S := (Finset.univ ×ˢ (Finset.univ : Finset (K.RealizationCell (d + 1)))).filter
-    fun p ↦ p.1 ≠ p.2 ∧ (p.1.1.1 ∩ p.2.1.1).card = d + 1
+    fun p ↦ p.1 ≠ p.2 ∧ (p.1.val.val ∩ p.2.val.val).card = d + 1
   let f : K.RealizationCell (d + 1) × K.RealizationCell (d + 1) →
       Finset (K.RealizationCell (d + 1)) := fun p ↦ {p.1, p.2}
   have hQ_eq : K.ridgeAdjacentCellPairs d = S.image f := by
@@ -487,7 +492,8 @@ private lemma card_ordered_ridgeAdjacent_eq_two_mul (d : ℕ) :
         · rw [h1, h2]
           exact ⟨⟨hne, hinter⟩, rfl⟩
         · rw [h1, h2]
-          exact ⟨⟨hne.symm, Finset.inter_comm c₂.1.1 c₁.1.1 ▸ hinter⟩, Finset.pair_comm c₂ c₁⟩
+          exact ⟨⟨hne.symm, Finset.inter_comm c₂.val.val c₁.val.val ▸ hinter⟩, Finset.pair_comm c₂
+              c₁⟩
     rw [hfib, Finset.card_pair (fun h ↦ hne (congrArg Prod.fst h))]
   rw [hsum2, Finset.sum_const, smul_eq_mul, mul_comm]
 
@@ -677,15 +683,15 @@ theorem sum_eigenvalues_sq_unitUpLaplacian (d : ℕ) :
     have hterm : ∀ p ∈ (Finset.univ ×ˢ (Finset.univ : Finset (K.RealizationCell (d + 1)))).filter
         fun p ↦ p.1 ≠ p.2,
         ⟪bd (K.hilbertBasis (d + 1) p.1), bd (K.hilbertBasis (d + 1) p.2)⟫_ℝ ^ 2 =
-          if (p.1.1.1 ∩ p.2.1.1).card = d + 1 then (1 : ℝ) else 0 := by
+          if (p.1.val.val ∩ p.2.val.val).card = d + 1 then (1 : ℝ) else 0 := by
       intro p hp
       exact inner_unit_weightedBoundary_distinct_sq K d (Finset.mem_filter.mp hp).2
     rw [Finset.sum_congr rfl hterm, Finset.sum_boole]
     have hfilt :
         ((Finset.univ ×ˢ (Finset.univ : Finset (K.RealizationCell (d + 1)))).filter
-            fun p ↦ p.1 ≠ p.2).filter (fun p ↦ (p.1.1.1 ∩ p.2.1.1).card = d + 1) =
+            fun p ↦ p.1 ≠ p.2).filter (fun p ↦ (p.1.val.val ∩ p.2.val.val).card = d + 1) =
           (Finset.univ ×ˢ (Finset.univ : Finset (K.RealizationCell (d + 1)))).filter
-            fun p ↦ p.1 ≠ p.2 ∧ (p.1.1.1 ∩ p.2.1.1).card = d + 1 := by
+            fun p ↦ p.1 ≠ p.2 ∧ (p.1.val.val ∩ p.2.val.val).card = d + 1 := by
       ext p; simp only [Finset.mem_filter, and_assoc]
     rw [hfilt, card_ordered_ridgeAdjacent_eq_two_mul K d]
     push_cast
@@ -725,7 +731,7 @@ private theorem card_realizationCell_standardSuccSimplexBoundary_one_one :
     Fintype.card ((standardSuccSimplexBoundary 1).RealizationCell 1) = 3 := by
   let S : Finset (Finset (Fin 3)) := Finset.univ.powersetCard 2
   let f : (standardSuccSimplexBoundary 1).RealizationCell 1 → S := fun c ↦
-    ⟨c.1.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, c.2⟩⟩
+    ⟨c.val.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, c.property⟩⟩
   have hbij : Fintype.card ((standardSuccSimplexBoundary 1).RealizationCell 1) = S.card := by
     refine Fintype.card_of_bijective (f := f)
       ⟨fun a b h ↦ RealizationCell.ext (Subtype.mk.inj h), fun ⟨σ, hσ⟩ ↦ ?_⟩
@@ -742,28 +748,28 @@ private theorem card_ridgeAdjacentCellPairs_standardSuccSimplexBoundary_one_zero
   have hbij : ((standardSuccSimplexBoundary 1).ridgeAdjacentCellPairs 0).card = Q.card := by
     refine Finset.card_bij
       (fun (P : Finset ((standardSuccSimplexBoundary 1).RealizationCell 1)) _ ↦
-        P.image fun c ↦ c.1.1) ?_ ?_ ?_
+        P.image fun c ↦ c.val.val) ?_ ?_ ?_
     · intro P hP
       simp only [ridgeAdjacentCellPairs_def, Finset.mem_filter,
         Finset.mem_powersetCard, Finset.subset_univ, true_and] at hP
       obtain ⟨hP2, c₁, hc₁, c₂, hc₂, hne, hinter⟩ := hP
       simp only [Finset.mem_filter, Finset.mem_powersetCard, Q]
       have hinj : Function.Injective
-          (fun c : (standardSuccSimplexBoundary 1).RealizationCell 1 ↦ c.1.1) :=
+          (fun c : (standardSuccSimplexBoundary 1).RealizationCell 1 ↦ c.val.val) :=
         fun a b h ↦ RealizationCell.ext h
       refine ⟨⟨fun F hF ↦ ?_, (Finset.card_image_of_injective P hinj).trans hP2⟩,
-        c₁.1.1, Finset.mem_image_of_mem _ hc₁, c₂.1.1, Finset.mem_image_of_mem _ hc₂,
+        c₁.val.val, Finset.mem_image_of_mem _ hc₁, c₂.val.val, Finset.mem_image_of_mem _ hc₂,
         fun h ↦ hne (RealizationCell.ext h), hinter⟩
       obtain ⟨c, _, rfl⟩ := Finset.mem_image.mp hF
-      exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, c.2⟩
+      exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, c.property⟩
     · intro P₁ _ P₂ _ h
       exact Finset.image_injective (fun a b hab ↦ RealizationCell.ext hab) h
     · intro R hR
       simp only [Finset.mem_filter, Finset.mem_powersetCard, Q] at hR
       obtain ⟨⟨hRS, hR2⟩, F, hFR, G, hGR, hFG, hinter⟩ := hR
       let P : Finset ((standardSuccSimplexBoundary 1).RealizationCell 1) :=
-        Finset.univ.filter fun c ↦ c.1.1 ∈ R
-      have himg : P.image (fun c ↦ c.1.1) = R := by
+        Finset.univ.filter fun c ↦ c.val.val ∈ R
+      have himg : P.image (fun c ↦ c.val.val) = R := by
         ext X
         simp only [Finset.mem_image, P, Finset.mem_filter, Finset.mem_univ, true_and]
         refine ⟨?_, fun hXR ↦ ?_⟩
@@ -774,7 +780,7 @@ private theorem card_ridgeAdjacentCellPairs_standardSuccSimplexBoundary_one_zero
       simp only [ridgeAdjacentCellPairs_def, Finset.mem_filter,
         Finset.mem_powersetCard, Finset.subset_univ, true_and]
       have hinj : Function.Injective
-          (fun c : (standardSuccSimplexBoundary 1).RealizationCell 1 ↦ c.1.1) :=
+          (fun c : (standardSuccSimplexBoundary 1).RealizationCell 1 ↦ c.val.val) :=
         fun a b h ↦ RealizationCell.ext h
       have hcardP : P.card = 2 := by
         rw [← Finset.card_image_of_injective P hinj, himg, hR2]
@@ -785,7 +791,7 @@ private theorem card_ridgeAdjacentCellPairs_standardSuccSimplexBoundary_one_zero
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, hFR⟩,
         ⟨⟨G, mem_standardSuccSimplexBoundary_one_of_card_two hGcard⟩, hGcard⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, hGR⟩,
-        fun h ↦ hFG (congrArg (fun c ↦ c.1.1) h), hinter⟩
+        fun h ↦ hFG (congrArg (fun c ↦ c.val.val) h), hinter⟩
   rw [hbij]
   decide
 
@@ -817,7 +823,7 @@ theorem sum_posEigenvalues_sq_unitUpLaplacian_top_fin_three_one :
   have hcell : Fintype.card ((⊤ : AbstractSimplicialComplex (Fin 3)).RealizationCell 2) = 1 := by
     let S : Finset (Finset (Fin 3)) := Finset.univ.powersetCard 3
     let f : (⊤ : AbstractSimplicialComplex (Fin 3)).RealizationCell 2 → S := fun c ↦
-      ⟨c.1.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, c.2⟩⟩
+      ⟨c.val.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, c.property⟩⟩
     have hbij :
         Fintype.card ((⊤ : AbstractSimplicialComplex (Fin 3)).RealizationCell 2) = S.card := by
       refine Fintype.card_of_bijective (f := f)
@@ -832,8 +838,8 @@ theorem sum_posEigenvalues_sq_unitUpLaplacian_top_fin_three_one :
     rw [Finset.card_eq_zero, ridgeAdjacentCellPairs_def, Finset.filter_eq_empty_iff]
     rintro P _ ⟨c₁, _, c₂, _, hne, _⟩
     exact hne (RealizationCell.ext ((Finset.eq_of_subset_of_card_le (Finset.subset_univ _)
-      (by rw [c₁.2, Finset.card_fin])).trans (Finset.eq_of_subset_of_card_le
-        (Finset.subset_univ _) (by rw [c₂.2, Finset.card_fin])).symm))
+      (by rw [c₁.property, Finset.card_fin])).trans (Finset.eq_of_subset_of_card_le
+        (Finset.subset_univ _) (by rw [c₂.property, Finset.card_fin])).symm))
   rw [hcell, hridge]
   norm_num
 

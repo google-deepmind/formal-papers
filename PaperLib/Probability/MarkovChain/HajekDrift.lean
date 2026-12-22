@@ -7,14 +7,14 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import TauCeti.Probability.Kernel.Composition.Power
 public import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Basic
 public import TauCeti.Probability.MarkovChain.Period
+public import TauCeti.Probability.StochasticOrder.UpperSets
 
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.MeasureTheory.Integral.Layercake
-import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 import TauCeti.Probability.MarkovChain.Equilibrium
 import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Communication
+import TauCeti.Probability.MarkovChain.Invariant
 
 /-!
 # Hajek Multi-Step Exponential and Polynomial Drift Moment Bounds
@@ -22,8 +22,8 @@ import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Communication
 Quantitative multi-step stationary exponential and polynomial moment bounds for discrete-time
 Markov chains under Hajek-type negative drift and light-tailed increment conditions
 (Hajek 1982; Meyn–Tweedie), proved under standard Lean axioms:
-1. Nonnegative tail stochastic dominance `ProbabilityTheory.StochasticallyDominatedBy` between
-   real-valued observables on arbitrary measurable spaces, with layer-cake exponential MGF transfer.
+1. Exponential MGF transfer under first-order stochastic dominance (`TauCeti.StochasticLE`)
+   between real-valued observables on arbitrary measurable spaces.
 2. Explicit kernel-independent constants `hajekThetaStar`, `hajekExpBound`, and `hajekMomentBound`
    yielding parameter-uniform stationary moment bounds across families of Markov kernels.
 3. Multi-step (`κ ^ T`) stationary exponential and polynomial moment bounds for any `κ`-invariant
@@ -35,9 +35,8 @@ Markov chains under Hajek-type negative drift and light-tailed increment conditi
 
 ## Main declarations
 
-* Stochastic dominance & MGF transfer: `ProbabilityTheory.StochasticallyDominatedBy`,
-  `stochasticallyDominatedBy_def`, `stochasticallyDominatedBy_iff`, `refl`, `trans`,
-  `measure_lt_le`, `of_ae_le`, `of_ae_le_const`, and `integral_exp_mul_le`.
+* MGF transfer under `TauCeti.StochasticLE`:
+  `ProbabilityTheory.integral_exp_mul_le_of_stochasticLE`.
 * Explicit Hajek constants: `ProbabilityTheory.Kernel.hajekThetaStar`, `hajekExpBound`,
   `hajekMomentBound`, and associated positivity and ratio inequalities.
 * Stationary & ergodic multi-step bounds:
@@ -47,6 +46,12 @@ Markov chains under Hajek-type negative drift and light-tailed increment conditi
   `exists_infinite_hajek_ergodic_moment_reflectedNatWalk`,
   `not_exists_invariant_symmetric_integerWalk`, and
   `exists_zero_drift_exp_step_not_invariant_integerWalk`.
+
+## References
+
+* Xingyu Zhou, Ness Shroff, Adam Wierman, *Asymptotically Optimal Load Balancing in Large-scale
+  Heterogeneous Systems with Multiple Dispatchers*, arXiv:2002.08908 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -56,122 +61,45 @@ open scoped ENNReal BigOperators Topology
 
 namespace ProbabilityTheory
 
-/-! ### 1. Nonnegative tail stochastic dominance and exponential moment transfer -/
+/-! ### 1. Exponential moment transfer under stochastic dominance -/
 
 section StochasticDominance
 
-variable {α β γ : Type*} [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ]
+variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 
-/-- Nonnegative tail **stochastic dominance** of `f : α → ℝ` under `μ` by `g : β → ℝ` under `ν`:
-for every threshold `u ≥ 0`, `μ.real {x | u < f x} ≤ ν.real {w | u < g w}` (intended for finite
-or probability measures, where `Measure.real` agrees with the extended measure). -/
-def StochasticallyDominatedBy (f : α → ℝ) (μ : Measure α) (g : β → ℝ) (ν : Measure β) : Prop :=
-  ∀ u : ℝ, 0 ≤ u → μ.real {x | u < f x} ≤ ν.real {w | u < g w}
-
-/-- Definitional expansion of `ProbabilityTheory.StochasticallyDominatedBy`. -/
-theorem stochasticallyDominatedBy_def (f : α → ℝ) (μ : Measure α) (g : β → ℝ) (ν : Measure β) :
-    StochasticallyDominatedBy f μ g ν =
-      (∀ u : ℝ, 0 ≤ u → μ.real {x | u < f x} ≤ ν.real {w | u < g w}) := by rfl
-
-/-- Defining characterization of `ProbabilityTheory.StochasticallyDominatedBy`. -/
-theorem stochasticallyDominatedBy_iff {f : α → ℝ} {μ : Measure α} {g : β → ℝ} {ν : Measure β} :
-    StochasticallyDominatedBy f μ g ν ↔
-      ∀ u : ℝ, 0 ≤ u → μ.real {x | u < f x} ≤ ν.real {w | u < g w} := by rfl
-
-/-- Reflexivity of `ProbabilityTheory.StochasticallyDominatedBy`. -/
-theorem StochasticallyDominatedBy.refl (f : α → ℝ) (μ : Measure α) :
-    StochasticallyDominatedBy f μ f μ := fun _ _ ↦ le_rfl
-
-/-- Transitivity of `ProbabilityTheory.StochasticallyDominatedBy` across measurable spaces. -/
-theorem StochasticallyDominatedBy.trans {f : α → ℝ} {μ : Measure α} {g : β → ℝ} {ν : Measure β}
-    {h : γ → ℝ} {ρ : Measure γ} (hfg : StochasticallyDominatedBy f μ g ν)
-    (hgh : StochasticallyDominatedBy g ν h ρ) : StochasticallyDominatedBy f μ h ρ :=
-  fun u hu ↦ (hfg u hu).trans (hgh u hu)
-
-/-- On finite measure spaces, `StochasticallyDominatedBy` lifts to `ℝ≥0∞`-valued tail measures. -/
-theorem StochasticallyDominatedBy.measure_lt_le {f : α → ℝ} {μ : Measure α} {g : β → ℝ}
-    {ν : Measure β} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (hdom : StochasticallyDominatedBy f μ g ν) {u : ℝ} (hu : 0 ≤ u) :
-    μ {x | u < f x} ≤ ν {w | u < g w} :=
-  (ENNReal.toReal_le_toReal (measure_ne_top μ _) (measure_ne_top ν _)).mp (hdom u hu)
-
-/-- Pointwise a.e. inequality `f ≤ᵐ[μ] g` implies `StochasticallyDominatedBy` on finite `μ`. -/
-theorem StochasticallyDominatedBy.of_ae_le {f g : α → ℝ} {μ : Measure α} [IsFiniteMeasure μ]
-    (hle : f ≤ᵐ[μ] g) : StochasticallyDominatedBy f μ g μ := fun u _ ↦ by
-  have hsub : {x | u < f x} ⊆ {x | u < g x} ∪ {x | ¬ f x ≤ g x} := fun x hx ↦
-    if hfg : f x ≤ g x then Or.inl (lt_of_lt_of_le hx hfg) else Or.inr hfg
-  exact (ENNReal.toReal_le_toReal (measure_ne_top μ _) (measure_ne_top μ _)).mpr <|
-    (measure_mono hsub).trans ((measure_union_le _ _).trans_eq (by rw [ae_iff.mp hle, add_zero]))
-
-/-- An a.e. upper bound `f ≤ᵐ[μ] C` gives stochastic dominance by constant `C` under any `ν`. -/
-theorem StochasticallyDominatedBy.of_ae_le_const {f : α → ℝ} {μ : Measure α} (ν : Measure β)
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {C : ℝ} (hle : ∀ᵐ x ∂μ, f x ≤ C) :
-    StochasticallyDominatedBy f μ (fun _ ↦ C) ν := fun u _ ↦ by
-  by_cases hu : u < C
-  · have huniv : {w : β | u < C} = Set.univ := Set.eq_univ_of_forall fun _ ↦ hu
-    rw [huniv, probReal_univ, Measure.real_def]
-    exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by rw [ENNReal.ofReal_one]; exact prob_le_one)
-  · have hsub : {x | u < f x} ⊆ {x | ¬ f x ≤ C} :=
-      fun _ (hx : u < f _) (hfx : f _ ≤ C) ↦ hu (lt_of_lt_of_le hx hfx)
-    rw [Measure.real_def, measure_mono_null hsub (ae_iff.mp hle), ENNReal.toReal_zero,
-      Measure.real_def]
-    exact ENNReal.toReal_nonneg
-
-/-- **Layer-cake exponential moment transfer under nonnegative stochastic dominance.**
-For probability measures `μ, ν` and a.e.-measurable, a.e.-nonnegative `f, g` satisfying
-`StochasticallyDominatedBy f μ g ν`, integrability of `exp (θ * g)` (`θ > 0`) under `ν` implies
-integrability of `exp (θ * f)` under `μ` and `∫ x, exp (θ * f x) ∂μ ≤ ∫ w, exp (θ * g w) ∂ν`. -/
-theorem StochasticallyDominatedBy.integral_exp_mul_le {f : α → ℝ} {μ : Measure α} {g : β → ℝ}
-    {ν : Measure β} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    (hf_meas : AEMeasurable f μ) (hf0 : ∀ᵐ x ∂μ, 0 ≤ f x)
-    (hg_meas : AEMeasurable g ν) (hg0 : ∀ᵐ w ∂ν, 0 ≤ g w)
-    (hdom : StochasticallyDominatedBy f μ g ν) {θ : ℝ} (hθ : 0 < θ)
+/-- **Exponential moment transfer under stochastic dominance (`TauCeti.StochasticLE`).**
+For a.e.-measurable observables `f : α → ℝ` under `μ` and `g : β → ℝ` under `ν` satisfying
+`TauCeti.StochasticLE (μ.map f) (ν.map g)`, integrability of `exp (θ * g)` (`0 ≤ θ`) under `ν`
+implies integrability of `exp (θ * f)` under `μ` and
+`∫ x, exp (θ * f x) ∂μ ≤ ∫ w, exp (θ * g w) ∂ν`. -/
+theorem integral_exp_mul_le_of_stochasticLE {f : α → ℝ} {μ : Measure α} {g : β → ℝ}
+    {ν : Measure β} (hf_meas : AEMeasurable f μ) (hg_meas : AEMeasurable g ν)
+    (hdom : TauCeti.StochasticLE (μ.map f) (ν.map g)) {θ : ℝ} (hθ : 0 ≤ θ)
     (hg_int : Integrable (fun w ↦ Real.exp (θ * g w)) ν) :
     Integrable (fun x ↦ Real.exp (θ * f x)) μ ∧
       ∫ x, Real.exp (θ * f x) ∂μ ≤ ∫ w, Real.exp (θ * g w) ∂ν := by
-  let φ : ℝ → ℝ := fun t ↦ θ * Real.exp (θ * t)
-  have hφ_cont : Continuous φ :=
-    continuous_const.mul (Real.continuous_exp.comp (continuous_const.mul continuous_id))
-  have hφ_int : ∀ t > 0, IntervalIntegrable φ volume 0 t := fun t _ ↦ hφ_cont.intervalIntegrable 0 t
-  have hφ_nn : ∀ᵐ t ∂volume.restrict (Ioi 0), 0 ≤ φ t :=
-    Filter.Eventually.of_forall fun _ ↦ mul_nonneg hθ.le (Real.exp_nonneg _)
-  have hftc (y : ℝ) : ∫ t in 0..y, φ t = Real.exp (θ * y) - 1 := by
-    have hd : ∀ x ∈ Set.uIcc 0 y, HasDerivAt (fun t ↦ Real.exp (θ * t)) (φ x) x :=
-      fun x _ ↦ by simpa [φ, mul_comm] using ((hasDerivAt_id x).const_mul θ).exp
-    simpa [mul_zero, Real.exp_zero] using
-      intervalIntegral.integral_eq_sub_of_hasDerivAt hd (hφ_cont.intervalIntegrable 0 y)
-  have hlint_le : ∫⁻ x, ENNReal.ofReal (Real.exp (θ * f x) - 1) ∂μ ≤
-      ∫⁻ w, ENNReal.ofReal (Real.exp (θ * g w) - 1) ∂ν := by
-    have hlf := MeasureTheory.lintegral_comp_eq_lintegral_meas_lt_mul μ hf0 hf_meas hφ_int hφ_nn
-    have hlg := MeasureTheory.lintegral_comp_eq_lintegral_meas_lt_mul ν hg0 hg_meas hφ_int hφ_nn
-    simp only [hftc] at hlf hlg; rw [hlf, hlg]
-    exact setLIntegral_mono' measurableSet_Ioi fun t (ht : 0 < t) ↦
-      mul_le_mul_left (hdom.measure_lt_le ht.le) _
-  have hg_sub_int : Integrable (fun w ↦ Real.exp (θ * g w) - 1) ν := hg_int.sub (integrable_const 1)
-  have hg_sub_nn : 0 ≤ᵐ[ν] fun w ↦ Real.exp (θ * g w) - 1 := by
-    filter_upwards [hg0] with w hw; exact sub_nonneg.mpr (Real.one_le_exp (mul_nonneg hθ.le hw))
-  have hg_lint_eq : ∫⁻ w, ENNReal.ofReal (Real.exp (θ * g w) - 1) ∂ν =
-      ENNReal.ofReal (∫ w, (Real.exp (θ * g w) - 1) ∂ν) :=
-    (ofReal_integral_eq_lintegral_ofReal hg_sub_int hg_sub_nn).symm
-  have hf_sub_nn : 0 ≤ᵐ[μ] fun x ↦ Real.exp (θ * f x) - 1 := by
-    filter_upwards [hf0] with x hx; exact sub_nonneg.mpr (Real.one_le_exp (mul_nonneg hθ.le hx))
-  have hf_sub_meas : AEStronglyMeasurable (fun x ↦ Real.exp (θ * f x) - 1) μ :=
-    ((Real.continuous_exp.measurable.comp_aemeasurable
-      (hf_meas.const_mul θ)).aestronglyMeasurable).sub aestronglyMeasurable_const
-  have hf_sub_int : Integrable (fun x ↦ Real.exp (θ * f x) - 1) μ :=
-    ⟨hf_sub_meas, (hasFiniteIntegral_iff_ofReal hf_sub_nn).mpr
-      (lt_of_le_of_lt hlint_le (hg_lint_eq ▸ ENNReal.ofReal_lt_top))⟩
+  have hφ_meas : Measurable fun t : ℝ ↦ ENNReal.ofReal (Real.exp (θ * t)) :=
+    ENNReal.measurable_ofReal.comp ((measurable_const.mul measurable_id).exp)
+  have hφ_mono : Monotone fun t : ℝ ↦ ENNReal.ofReal (Real.exp (θ * t)) :=
+    fun _ _ h ↦ ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left h hθ))
+  have hlint := hdom.lintegral_le hφ_meas hφ_mono
+  rw [lintegral_map' hφ_meas.aemeasurable hf_meas,
+    lintegral_map' hφ_meas.aemeasurable hg_meas] at hlint
+  have hg_nn : 0 ≤ᵐ[ν] fun w ↦ Real.exp (θ * g w) :=
+    Filter.Eventually.of_forall fun _ ↦ (Real.exp_pos _).le
+  have hf_nn : 0 ≤ᵐ[μ] fun x ↦ Real.exp (θ * f x) :=
+    Filter.Eventually.of_forall fun _ ↦ (Real.exp_pos _).le
+  have hg_eq : ∫⁻ w, ENNReal.ofReal (Real.exp (θ * g w)) ∂ν =
+      ENNReal.ofReal (∫ w, Real.exp (θ * g w) ∂ν) :=
+    (ofReal_integral_eq_lintegral_ofReal hg_int hg_nn).symm
   have hf_int : Integrable (fun x ↦ Real.exp (θ * f x)) μ :=
-    (hf_sub_int.add (integrable_const 1)).congr
-      (Filter.Eventually.of_forall fun _ ↦ sub_add_cancel _ _)
+    ⟨(Real.continuous_exp.measurable.comp_aemeasurable
+        (hf_meas.const_mul θ)).aestronglyMeasurable,
+      (hasFiniteIntegral_iff_ofReal hf_nn).mpr
+        (lt_of_le_of_lt hlint (hg_eq ▸ ENNReal.ofReal_lt_top))⟩
   refine ⟨hf_int, ?_⟩
-  rw [← ofReal_integral_eq_lintegral_ofReal hf_sub_int hf_sub_nn, hg_lint_eq] at hlint_le
-  have hsub_le : ∫ x, (Real.exp (θ * f x) - 1) ∂μ ≤ ∫ w, (Real.exp (θ * g w) - 1) ∂ν :=
-    (ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae hg_sub_nn)).mp hlint_le
-  rw [integral_sub hf_int (integrable_const 1), integral_sub hg_int (integrable_const 1),
-    integral_const, integral_const] at hsub_le
-  simp only [probReal_univ, smul_eq_mul, mul_one] at hsub_le
-  linarith
+  rw [← ofReal_integral_eq_lintegral_ofReal hf_int hf_nn, hg_eq] at hlint
+  exact (ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae hg_nn)).mp hlint
 
 end StochasticDominance
 
@@ -481,37 +409,23 @@ theorem integral_pow_le_of_hajek_invariant {S : Type*} [MeasurableSpace S]
         mul_le_mul_of_nonneg_left hU_le (div_pos hrfac hθr).le
     _ = hajekMomentBound η κ₀ θ D r := (hajekMomentBound_def η κ₀ θ D r).symm
 
-private lemma tvDist_map_le {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    (μ ν : Measure α) [IsFiniteMeasure μ] [IsFiniteMeasure ν] {f : α → β} (hf : Measurable f) :
-    tvDist (μ.map f) (ν.map f) ≤ tvDist μ ν := by
-  have : IsFiniteMeasure (μ.map f) :=
-    ⟨by rw [Measure.map_apply hf MeasurableSet.univ]; exact measure_lt_top μ _⟩
-  have : IsFiniteMeasure (ν.map f) :=
-    ⟨by rw [Measure.map_apply hf MeasurableSet.univ]; exact measure_lt_top ν _⟩
-  have hetv : etvDist (μ.map f) (ν.map f) ≤ etvDist μ ν := by
-    rw [etvDist_eq_iSup_sub_add_iSup_sub, etvDist_eq_iSup_sub_add_iSup_sub]
-    refine add_le_add (iSup₂_le fun B hB ↦ ?_) (iSup₂_le fun B hB ↦ ?_) <;>
-      · rw [Measure.map_apply hf hB, Measure.map_apply hf hB]
-        exact le_iSup₂_of_le (f ⁻¹' B) (hB.preimage hf) le_rfl
-  rw [← ofReal_tvDist (μ.map f) (ν.map f), ← ofReal_tvDist μ ν] at hetv
-  exact (ENNReal.ofReal_le_ofReal_iff tvDist_nonneg).mp hetv
-
 /-- **Hajek ergodic total-variation and stationary moment theorem under stochastic dominance.**
 For an irreducible, aperiodic Markov kernel `κ` on a countable measurable-singleton space `S` with
-a positive-recurrent state, uniform `T`-step negative drift `≤ -η` on `{κ₀ ≤ V}` and `T`-step
-increment stochastic dominance by a light-tailed random variable `W` (`D = ∫ exp (θ * W) ∂P_W`)
-yield a unique stationary probability measure `π`, total-variation convergence of observable laws
-`(((κ ^ t) ∘ₘ ν).map V)` to `π.map V`, and explicit exponential and polynomial moment bounds. -/
+a positive-recurrent state, uniform `T`-step negative drift `≤ -η` (`0 < η`) on `{κ₀ ≤ V}` and
+`T`-step increment stochastic dominance (`TauCeti.StochasticLE`) by a light-tailed random variable
+`W` (`D = ∫ exp (θ * W) ∂P_W`) yield a unique stationary probability measure `π`, total-variation
+convergence of observable laws `(((κ ^ t) ∘ₘ ν).map V)` to `π.map V`, and explicit exponential and
+polynomial moment bounds. -/
 theorem hajek_ergodic_moment_of_stochasticDominance {S : Type*} [MeasurableSpace S]
     [Countable S] [MeasurableSingletonClass S] (κ : Kernel S S) [IsMarkovKernel κ]
     [κ.IsIrreducible Measure.count] (hap : κ.IsAperiodic)
     (hpos : ∃ x₀ : S, κ.IsPositiveRecurrent x₀) {V : S → ℝ} (hV0 : ∀ x, 0 ≤ V x)
     (T : ℕ) {η : ℝ} (hη : 0 < η) (κ₀ : ℝ)
     {Ω : Type*} [MeasurableSpace Ω] (P_W : Measure Ω) [IsProbabilityMeasure P_W]
-    {W : Ω → ℝ} (hW_meas : AEMeasurable W P_W) (hW0 : ∀ᵐ ω ∂P_W, 0 ≤ W ω)
+    {W : Ω → ℝ} (hW_meas : AEMeasurable W P_W)
     {θ : ℝ} (hθ : 0 < θ) (hW_int : Integrable (fun ω ↦ Real.exp (θ * W ω)) P_W)
     (hdrift : ∀ x, κ₀ ≤ V x → ∫ y, (V y - V x) ∂((κ ^ T) x) ≤ -η)
-    (hdom : ∀ x, StochasticallyDominatedBy (fun y ↦ |V y - V x|) ((κ ^ T) x) W P_W) :
+    (hdom : ∀ x, TauCeti.StochasticLE (((κ ^ T) x).map (fun y ↦ |V y - V x|)) (P_W.map W)) :
     ∃ π : Measure S, IsProbabilityMeasure π ∧ κ.Invariant π ∧
       (∀ π' : Measure S, IsProbabilityMeasure π' → κ.Invariant π' → π' = π) ∧
       (∀ (ν : Measure S) [IsProbabilityMeasure ν],
@@ -523,16 +437,19 @@ theorem hajek_ergodic_moment_of_stochasticDominance {S : Type*} [MeasurableSpace
       (∀ r : ℕ, Integrable (fun x ↦ V x ^ r) π ∧
         ∫ x, V x ^ r ∂π ≤ hajekMomentBound η κ₀ θ (∫ ω, Real.exp (θ * W ω) ∂P_W) r) := by
   obtain ⟨x₀, hx₀⟩ := hpos
-  let π : Measure S := κ.excursionProbMeasure x₀
-  have hπ_prob : IsProbabilityMeasure π := hx₀.isProbabilityMeasure_excursionProbMeasure
-  have hπ_inv : κ.Invariant π := hx₀.invariant_excursionProbMeasure
+  let π : Measure S := (κ.meanReturnTime x₀)⁻¹ • κ.cycleOccupation x₀
+  have hπ_prob : IsProbabilityMeasure π :=
+    hx₀.isProbabilityMeasure_inv_meanReturnTime_smul_cycleOccupation
+  have hπ_inv : κ.Invariant π := hx₀.invariant_inv_meanReturnTime_smul_cycleOccupation
   have hexp_step (x : S) :
       Integrable (fun y ↦ Real.exp (θ * |V y - V x|)) ((κ ^ T) x) ∧
         ∫ y, Real.exp (θ * |V y - V x|) ∂((κ ^ T) x) ≤ ∫ ω, Real.exp (θ * W ω) ∂P_W :=
-    (hdom x).integral_exp_mul_le Measurable.of_discrete.aemeasurable
-      (Filter.Eventually.of_forall fun _ ↦ abs_nonneg _) hW_meas hW0 hθ hW_int
+    integral_exp_mul_le_of_stochasticLE Measurable.of_discrete.aemeasurable hW_meas
+      (hdom x) hθ.le hW_int
   refine ⟨π, hπ_prob, hπ_inv,
-    fun π' hprob' hinv' ↦ by have := hprob'; exact hinv'.eq_excursionProbMeasure x₀,
+    fun π' hprob' hinv' ↦ by
+      have := hprob'
+      exact hinv'.eq_inv_meanReturnTime_smul_cycleOccupation x₀,
     fun ν _ ↦ squeeze_zero (fun _ ↦ tvDist_nonneg)
       (fun t ↦ tvDist_map_le ((κ ^ t) ∘ₘ ν) π Measurable.of_discrete)
       (hπ_inv.tendsto_tvDist_pow_comp hap ν),
@@ -587,7 +504,7 @@ theorem hajek_ergodic_moment_stdLazyKernel_reflectedNatWalk (p : unitInterval)
     isPositiveRecurrent_reflectedNatWalk_of_foster p hp0 hp_half
   have hpos : ∃ x₀ : ℕ, K.IsPositiveRecurrent x₀ := by
     have : IsProbabilityMeasure π₀ := hπ₀_prob
-    exact ⟨0, hπ₀_inv.stdLazyKernel.isPositiveRecurrent_of_isIrreducible 0⟩
+    exact ⟨0, hπ₀_inv.stdLazyKernel.isPositiveRecurrent 0⟩
   have hdrift : ∀ n : ℕ, 1 ≤ (n : ℝ) → ∫ y : ℕ, ((y : ℝ) - (n : ℝ)) ∂((K ^ 1) n) ≤ -η := by
     intro n hn
     have hn1 : 1 ≤ n := by exact_mod_cast hn
@@ -600,11 +517,18 @@ theorem hajek_ergodic_moment_stdLazyKernel_reflectedNatWalk (p : unitInterval)
     have hlazy := markovStepOp_stdLazyKernel (reflectedNatWalk p) Measurable.of_discrete hstep_int
     rw [markovStepOp_apply, markovStepOp_apply] at hlazy
     change ∫ y, g y ∂(K (m + 1)) ≤ -η
-    rw [hlazy, hrefl_eq, ENNReal.toReal_ofReal p.2.1, ENNReal.toReal_ofReal (sub_nonneg.mpr p.2.2)]
+    rw [hlazy, hrefl_eq, ENNReal.toReal_ofReal p.property.1, ENNReal.toReal_ofReal
+        (sub_nonneg.mpr p.property.2)]
     dsimp only [g, η]; push_cast; linarith
-  have hdom : ∀ n : ℕ, StochasticallyDominatedBy (fun y : ℕ ↦ |(y : ℝ) - (n : ℝ)|)
-      ((K ^ 1) n) (fun _ : Unit ↦ (1 : ℝ)) (Measure.dirac ()) := fun n ↦ by
-    refine StochasticallyDominatedBy.of_ae_le_const (Measure.dirac ()) ?_
+  have hdom : ∀ n : ℕ, TauCeti.StochasticLE
+      (((K ^ 1) n).map (fun y : ℕ ↦ |(y : ℝ) - (n : ℝ)|))
+      ((Measure.dirac ()).map (fun _ : Unit ↦ (1 : ℝ))) := fun n ↦ by
+    have hconst : ((K ^ 1) n).map (fun _ : ℕ ↦ (1 : ℝ)) =
+        (Measure.dirac ()).map (fun _ : Unit ↦ (1 : ℝ)) := by
+      rw [Measure.map_const, Measure.map_const, measure_univ, measure_univ]
+    rw [← hconst]
+    refine TauCeti.stochasticLE_map_of_ae_le Measurable.of_discrete.aemeasurable
+      aemeasurable_const ?_
     rw [pow_one, ae_iff]
     have hdz {k : ℕ} (hk : |(k : ℝ) - (n : ℝ)| ≤ 1) :
         Measure.dirac k {a : ℕ | ¬ |(a : ℝ) - (n : ℝ)| ≤ 1} = 0 := by
@@ -631,7 +555,7 @@ theorem hajek_ergodic_moment_stdLazyKernel_reflectedNatWalk (p : unitInterval)
   have hD_eq : (∫ _ : Unit, Real.exp (1 * (1 : ℝ)) ∂Measure.dirac ()) = Real.exp 1 := by simp
   simpa only [hD_eq] using hajek_ergodic_moment_of_stochasticDominance K hap hpos
     (fun n : ℕ ↦ Nat.cast_nonneg n) 1 hη 1 (Measure.dirac ()) aemeasurable_const
-    (Filter.Eventually.of_forall fun _ ↦ zero_le_one) zero_lt_one (integrable_const _) hdrift hdom
+    zero_lt_one (integrable_const _) hdrift hdom
 
 /-- **Concrete `[Nontrivial]` infinite-state positive witness (`p = 1 / 3`).** -/
 theorem exists_infinite_hajek_ergodic_moment_reflectedNatWalk :
@@ -661,7 +585,7 @@ theorem not_exists_invariant_symmetric_integerWalk :
     (integerWalk_isIrreducible_iff p).2 ⟨by norm_num [p], by norm_num [p]⟩
   rintro ⟨π, hprob, hinv⟩
   have : IsProbabilityMeasure π := hprob
-  exact integerWalk_not_isPositiveRecurrent p 0 (hinv.isPositiveRecurrent_of_isIrreducible 0)
+  exact integerWalk_not_isPositiveRecurrent p 0 (hinv.isPositiveRecurrent 0)
 
 /-- **Full zero-drift sharpness witness on `ℤ`:** `integerWalk (1 / 2)` with `V k = |(k : ℝ)|`
 has bounded exponential step moments (`∫ y, exp |V y - V k| ≤ exp 1`) and zero drift outside `{0}`
@@ -684,7 +608,7 @@ theorem exists_zero_drift_exp_step_not_invariant_integerWalk :
       have hq (q : unitInterval) (hq : (q : ℝ) = 1 / 2) :
           (unitInterval.toNNReal q : ℝ≥0∞) = 1 / 2 :=
         (congrArg ENNReal.ofNNReal (show unitInterval.toNNReal q = (1 / 2 : NNReal) from
-          Subtype.ext (by simpa using hq))).trans (by simp)
+          NNReal.eq (by simpa using hq))).trans (by simp)
       simp only [hq p rfl, hq (unitInterval.symm p) (by norm_num [p])]
     rw [hmeas]
     obtain ⟨hi, heq⟩ := integrable_and_integral_two_dirac (a := (1 / 2 : ℝ≥0∞))

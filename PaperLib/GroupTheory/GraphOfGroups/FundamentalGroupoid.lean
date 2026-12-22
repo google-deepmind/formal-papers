@@ -45,8 +45,7 @@ and proves Serre's spanning-tree isomorphism `π₁(𝔸, a) ≃* π₁(𝔸, T)
   `TauCeti.GraphOfGroups.FundamentalGroupoid.dartArrow`,
   `TauCeti.GraphOfGroups.FundamentalGroupoid.endMulOpEquiv`,
   `TauCeti.GraphOfGroups.FundamentalGroupoid.endEquiv`
-* `TauCeti.GraphOfGroups.π₁.conjPathEquiv`,
-  `TauCeti.GraphOfGroups.π₁.nonempty_mulEquiv_of_path`
+* `TauCeti.GraphOfGroups.π₁.conjPathEquiv`
 * `TauCeti.SerreGraph.SpanningTree.fromπ₁Tree`,
   `TauCeti.SerreGraph.SpanningTree.π₁Equivπ₁Tree`,
   `TauCeti.SerreGraph.SpanningTree.π₁TreeEquiv`
@@ -129,7 +128,7 @@ theorem ofGraphPath_length (𝔸 : GraphOfGroups.{u, v, w, x} Γ) {a b : Γ.V} (
 @[simp, grind =] theorem toπ₁Tree_ofGraphPath (𝔸 : GraphOfGroups.{u, v, w, x} Γ) (T : Set Γ.E)
     {a b : Γ.V} (p : Γ.Path a b) :
     (ofGraphPath 𝔸 p).toπ₁Tree T =
-      p.weight (fun {u v : Γ.V} (e : u ⟶ v) ↦ π₁Tree.edge T e.1) := by
+      p.weight (fun {u v : Γ.V} (e : u ⟶ v) ↦ π₁Tree.edge T e.val) := by
   induction p with
   | nil => simp
   | cons p e ih => simp [ih]
@@ -143,7 +142,7 @@ theorem toπ₁Tree_ofGraphPath_eq_one (𝔸 : GraphOfGroups.{u, v, w, x} Γ) {T
   | nil => simp
   | cons p e ih =>
     rw [ofGraphPath_cons, toπ₁Tree_cons, ih fun d hd ↦ hp d (by simp [hd]),
-      Letter.toπ₁Tree_dart, π₁Tree.edge_eq_one (hp e.1 (by simp)), mul_one]
+      Letter.toπ₁Tree_dart, π₁Tree.edge_eq_one (hp e.val (by simp)), mul_one]
 
 /-- Backtrack-homotopic paths in the underlying Serre graph `Γ` lift to homotopic `𝔸`-paths. -/
 theorem Homotopic.of_graphHomotopic {𝔸 : GraphOfGroups.{u, v, w, x} Γ} {a b : Γ.V}
@@ -508,12 +507,6 @@ theorem conjPathEquiv_toπ₁Tree (T : Set Γ.E) {a b : Γ.V} (p : 𝔸.Path ⟨
     toπ₁Tree 𝔸 a T (conjPathEquiv p g) = p.toπ₁Tree T * toπ₁Tree 𝔸 b T g * (p.toπ₁Tree T)⁻¹ := by
   induction g using induction_on with | h q => simp [mul_assoc]
 
-/-- Any path from `a` to `b` in the underlying Serre graph `Γ` yields an isomorphism between the
-fundamental groups `π₁(𝔸, a)` and `π₁(𝔸, b)`. -/
-theorem nonempty_mulEquiv_of_path {a b : Γ.V} (p : Γ.Path a b) :
-    Nonempty (π₁ 𝔸 a ≃* π₁ 𝔸 b) :=
-  ⟨(conjPathEquiv (Path.ofGraphPath 𝔸 p)).symm⟩
-
 end ConjPath
 
 end π₁
@@ -537,7 +530,7 @@ private theorem basedGraphPath_reverse {u v : Γ.V} (p : Γ.Path u v) :
 
 private theorem basedGraphPath_toPath {u v : Γ.V} (f : u ⟶ v) :
     basedGraphPath T a f.toPath =
-      ((T.path a (Γ.src f.1)).cons (Γ.dart f.1)).comp (T.path (Γ.tgt f.1) a) := by
+      ((T.path a (Γ.src f.val)).cons (Γ.dart f.val)).comp (T.path (Γ.tgt f.val) a) := by
   obtain ⟨d, rfl, rfl⟩ := f
   simp only [basedGraphPath, Quiver.Path.comp_toPath_eq_cons]
   congr 2
@@ -563,7 +556,7 @@ private noncomputable def dartLoopPath (e : Γ.E) : 𝔸.Path ⟨a⟩ ⟨a⟩ :=
       (GraphOfGroups.Path.ofGraphPath 𝔸 (T.path (Γ.tgt e) a))
 
 private theorem ofGraphPath_basedGraphPath_toPath {u v : Γ.V} (f : u ⟶ v) :
-    GraphOfGroups.Path.ofGraphPath 𝔸 (basedGraphPath T a f.toPath) = dartLoopPath T a 𝔸 f.1 := by
+    GraphOfGroups.Path.ofGraphPath 𝔸 (basedGraphPath T a f.toPath) = dartLoopPath T a 𝔸 f.val := by
   rw [basedGraphPath_toPath, dartLoopPath, GraphOfGroups.Path.ofGraphPath_comp,
     GraphOfGroups.Path.ofGraphPath_cons]
 
@@ -905,12 +898,12 @@ theorem exists_nontrivial_loop_int :
       (MonoidHom.id (Multiplicative ℤ)) (MonoidHom.id (Multiplicative ℤ))
       Function.injective_id Function.injective_id
     have h₂ : eHNN (π₁Tree.edge ∅ ((), false)) = 1 := by
-      change eHNN (π₁Tree.edge ∅ e₀.1) = 1
+      change eHNN (π₁Tree.edge ∅ e₀.val) = 1
       rw [h₁, map_one]
     rw [π₁Tree.equivHNNExtension_edge_false] at h₂
     let proj := HNNExtension.lift
-      (φ := loopEquiv (MonoidHom.id (Multiplicative ℤ)) (MonoidHom.id (Multiplicative ℤ))
-        Function.injective_id Function.injective_id)
+      (φ := (MonoidHom.id (Multiplicative ℤ)).rangeEquivRange
+        (MonoidHom.id (Multiplicative ℤ)) rfl)
       (1 : Multiplicative ℤ →* Multiplicative ℤ) (Multiplicative.ofAdd (1 : ℤ)) (by intro; simp)
     have h₃ : proj HNNExtension.t = 1 := by rw [h₂, map_one]
     rw [HNNExtension.lift_t] at h₃

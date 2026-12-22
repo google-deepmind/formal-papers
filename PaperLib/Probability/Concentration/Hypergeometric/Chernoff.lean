@@ -66,6 +66,11 @@ and random variables `X : Ω → ℕ` satisfying `HasLaw X (hypergeometricMeasur
 - `TauCeti.Probability.exists_nontrivial_hypergeometric_chernoff_witness`,
   `TauCeti.Probability.exists_hypergeometric_chernoff_threshold_sharpness`: non-vacuity and
   sharpness witnesses.
+
+## References
+
+* Lucas Aragão, Maurício Collares, Gabriel Dahia, João Pedro Marciano, *The diameter of randomly
+  twisted hypercubes*, arXiv:2306.01728 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,7 +85,7 @@ namespace TauCeti.Probability
 section ConvexAndMGF
 
 private noncomputable def hypergeometricInd {N : ℕ} (K : ℕ) (j : Fin N) : ℝ :=
-  if j.1 < K then 1 else 0
+  if j.val < K then 1 else 0
 
 private lemma sum_weighted_hypergeometricInd_mem_Icc {N K n : ℕ} (w : Fin N → ℕ)
     (hw : ∑ j : Fin N, w j = n) :
@@ -104,9 +109,9 @@ private lemma sum_perm_hypergeometricInd_eq {N K n : ℕ} (hn : n ≤ N) (φ : �
           φ (∑ i : Fin n, hypergeometricInd K (p_perm (Fin.castLEEmb hn i))) =
       (N.choose n : ℝ)⁻¹ *
         ∑ u ∈ (Finset.univ : Finset (Fin N)).powersetCard n,
-          φ (#(u ∩ Finset.univ.filter (fun j : Fin N ↦ j.1 < K)) : ℝ) := by
+          φ (#(u ∩ Finset.univ.filter (fun j : Fin N ↦ j.val < K)) : ℝ) := by
   classical
-  let t : Finset (Fin N) := Finset.univ.filter fun j : Fin N ↦ j.1 < K
+  let t : Finset (Fin N) := Finset.univ.filter fun j : Fin N ↦ j.val < K
   let img : Equiv.Perm (Fin N) → Finset (Fin N) := fun p_perm ↦
     Finset.univ.image fun i : Fin n ↦ p_perm (Fin.castLEEmb hn i)
   have himg_mem : ∀ p_perm : Equiv.Perm (Fin N),
@@ -120,9 +125,9 @@ private lemma sum_perm_hypergeometricInd_eq {N K n : ℕ} (hn : n ≤ N) (φ : �
     fun p_perm ↦ by
     have hinj : Function.Injective fun i : Fin n ↦ p_perm (Fin.castLEEmb hn i) :=
       p_perm.injective.comp (Fin.castLEEmb hn).injective
-    have hcard : #(img p_perm ∩ t) = #{i : Fin n | (p_perm (Fin.castLEEmb hn i)).1 < K} := by
+    have hcard : #(img p_perm ∩ t) = #{i : Fin n | (p_perm (Fin.castLEEmb hn i)).val < K} := by
       have himg_eq : img p_perm ∩ t =
-          (Finset.univ.filter fun i : Fin n ↦ (p_perm (Fin.castLEEmb hn i)).1 < K).image
+          (Finset.univ.filter fun i : Fin n ↦ (p_perm (Fin.castLEEmb hn i)).val < K).image
             fun i : Fin n ↦ p_perm (Fin.castLEEmb hn i) := by
         ext j
         simp only [img, t, Finset.mem_inter, Finset.mem_image, Finset.mem_univ, true_and,
@@ -224,17 +229,17 @@ private lemma integral_map_cast_hypergeometricMeasure_eq_powersetCard
     ∫ x, φ x ∂((hypergeometricMeasure N K n).map (Nat.cast : ℕ → ℝ)) =
       (N.choose n : ℝ)⁻¹ *
         ∑ u ∈ (Finset.univ : Finset (Fin N)).powersetCard n,
-          φ (#(u ∩ Finset.univ.filter (fun j : Fin N ↦ j.1 < K)) : ℝ) := by
+          φ (#(u ∩ Finset.univ.filter (fun j : Fin N ↦ j.val < K)) : ℝ) := by
   let s : Finset (Fin N) := Finset.univ
-  let t : Finset (Fin N) := Finset.univ.filter fun j : Fin N ↦ j.1 < K
+  let t : Finset (Fin N) := Finset.univ.filter fun j : Fin N ↦ j.val < K
   have hcard_t : #t = K := by
     have hbij : #t = #(Finset.univ : Finset (Fin K)) :=
       (Finset.card_nbij (fun j : Fin K ↦ Fin.castLEEmb hK j)
-        (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩)
+        (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩)
         (fun _ _ _ _ h ↦ (Fin.castLEEmb hK).injective h)
         (fun j hj ↦ by
-          have hjK : j.1 < K := (Finset.mem_filter.mp hj).2
-          exact ⟨⟨j.1, hjK⟩, Finset.mem_univ _, rfl⟩)).symm
+          have hjK : j.val < K := (Finset.mem_filter.mp hj).2
+          exact ⟨⟨j.val, hjK⟩, Finset.mem_univ _, rfl⟩)).symm
     simpa using hbij
   have hs_card : #s = N := by simp [s]
   have hs_inter_t : #(s ∩ t) = K := by
@@ -246,7 +251,7 @@ private lemma integral_map_cast_hypergeometricMeasure_eq_powersetCard
     rwa [hs_card, hs_inter_t] at h
   rw [integral_map_cast_hypergeometricMeasure φ hK,
     ← integral_hypergeometricMeasure (fun k ↦ φ (k : ℝ)) hK,
-    ← hmap, integral_map (Finset.aemeasurable_uniformOn_finset _ _)
+    ← hmap, integral_map (Set.aemeasurable_uniformOn _ _)
       Measurable.of_discrete.aestronglyMeasurable,
     Finset.integral_uniformOn_finset (s.powersetCard n) (fun u ↦ φ (#(u ∩ t) : ℝ))]
   dsimp only [s, t]
@@ -263,16 +268,16 @@ private lemma sum_withReplacement_hypergeometricInd_eq_integral_binomial
   have : Nonempty (Fin N) := Fin.pos_iff_nonempty.mp hN
   have : IsProbabilityMeasure μN :=
     isProbabilityMeasure_uniformOn Set.finite_univ Set.univ_nonempty
-  let f : Fin N → ℕ := fun j ↦ if j.1 < K then 1 else 0
-  have hcard_lt : #(Finset.univ.filter fun j : Fin N ↦ j.1 < K) = K := by
-    have hbij : #(Finset.univ.filter fun j : Fin N ↦ j.1 < K) =
+  let f : Fin N → ℕ := fun j ↦ if j.val < K then 1 else 0
+  have hcard_lt : #(Finset.univ.filter fun j : Fin N ↦ j.val < K) = K := by
+    have hbij : #(Finset.univ.filter fun j : Fin N ↦ j.val < K) =
         #(Finset.univ : Finset (Fin K)) :=
       (Finset.card_nbij (fun j : Fin K ↦ Fin.castLEEmb hK j)
-        (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩)
+        (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩)
         (fun _ _ _ _ h ↦ (Fin.castLEEmb hK).injective h)
         (fun j hj ↦ by
-          have hjK : j.1 < K := (Finset.mem_filter.mp hj).2
-          exact ⟨⟨j.1, hjK⟩, Finset.mem_univ _, rfl⟩)).symm
+          have hjK : j.val < K := (Finset.mem_filter.mp hj).2
+          exact ⟨⟨j.val, hjK⟩, Finset.mem_univ _, rfl⟩)).symm
     simpa using hbij
   have hber_law : HasLaw f Ber((1 : ℕ), 0, p) μN := by
     refine ⟨Measurable.of_discrete.aemeasurable, ?_⟩
@@ -283,7 +288,7 @@ private lemma sum_withReplacement_hypergeometricInd_eq_integral_binomial
     · subst hk1
       rw [← ENNReal.toReal_eq_toReal_iff' (measure_ne_top μN _) (measure_ne_top _ _)]
       change μN.real (f ⁻¹' {1}) = Ber((1 : ℕ), 0, p).real {1}
-      have hpre : f ⁻¹' {1} = ((Finset.univ.filter fun j : Fin N ↦ j.1 < K : Finset (Fin N)) :
+      have hpre : f ⁻¹' {1} = ((Finset.univ.filter fun j : Fin N ↦ j.val < K : Finset (Fin N)) :
           Set (Fin N)) := by
         ext j; simp [f]
       rw [hpre, Finset.uniformOn_univ_real_finset, hcard_lt, Fintype.card_fin,
@@ -294,15 +299,15 @@ private lemma sum_withReplacement_hypergeometricInd_eq_integral_binomial
         rw [← ENNReal.toReal_eq_toReal_iff' (measure_ne_top μN _) (measure_ne_top _ _)]
         change μN.real (f ⁻¹' {0}) = Ber((1 : ℕ), 0, p).real {0}
         have hpre : f ⁻¹' {0} =
-            ((Finset.univ.filter fun j : Fin N ↦ ¬ j.1 < K : Finset (Fin N)) :
+            ((Finset.univ.filter fun j : Fin N ↦ ¬ j.val < K : Finset (Fin N)) :
               Set (Fin N)) := by
           ext j; simp [f]
-        have hcard_ge : #(Finset.univ.filter fun j : Fin N ↦ ¬ j.1 < K) = N - K := by
-          have hdisj : Disjoint (Finset.univ.filter fun j : Fin N ↦ j.1 < K)
-              (Finset.univ.filter fun j : Fin N ↦ ¬ j.1 < K) :=
+        have hcard_ge : #(Finset.univ.filter fun j : Fin N ↦ ¬ j.val < K) = N - K := by
+          have hdisj : Disjoint (Finset.univ.filter fun j : Fin N ↦ j.val < K)
+              (Finset.univ.filter fun j : Fin N ↦ ¬ j.val < K) :=
             Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ h2 h1
-          have hunion : (Finset.univ.filter fun j : Fin N ↦ j.1 < K) ∪
-              (Finset.univ.filter fun j : Fin N ↦ ¬ j.1 < K) = Finset.univ := by
+          have hunion : (Finset.univ.filter fun j : Fin N ↦ j.val < K) ∪
+              (Finset.univ.filter fun j : Fin N ↦ ¬ j.val < K) = Finset.univ := by
             ext j
             simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
             exact iff_true_intro (Classical.em _)
@@ -891,7 +896,7 @@ theorem exists_nontrivial_hypergeometric_chernoff_witness :
     have hcard2 : #((Finset.univ : Finset (Fin 6)) ∩ ({0, 1, 2} : Finset (Fin 6))) = 3 := by
       decide
     rw [hcard1, hcard2] at h
-    exact ⟨Finset.aemeasurable_uniformOn_finset _ _, h⟩
+    exact ⟨Set.aemeasurable_uniformOn _ _, h⟩
   have hae : ∀ᵐ k ∂(hypergeometricMeasure 6 3 4), k ≤ 3 ∧ k ≤ 4 ∧ 4 - k ≤ 6 - 3 := by
     rw [ae_iff_of_countable]
     intro k hk

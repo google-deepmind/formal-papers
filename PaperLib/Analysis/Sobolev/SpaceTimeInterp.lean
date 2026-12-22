@@ -61,6 +61,11 @@ the exponent range `β < lam < cazenaveLionsExponent α β γ δ < δ` when `β 
   `MeasureTheory.not_cazenaveLions_without_add_one`,
   `MeasureTheory.not_cazenaveLions_of_lt_delta`:
   non-vacuity witness and sharpness counterexamples.
+
+## References
+
+* Mohamed Ali Hamza, Hatem Zaag, *The Blow-Up Rate for a Non-Scaling Invariant Semilinear Heat
+  Equation*, arXiv:2102.00768 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -784,7 +789,8 @@ private lemma memLp_and_eLpNorm_le_cazenaveLionsConst {Ω : Type*} [MeasurableSp
       _ = ENNReal.ofReal (C * (N₁ + N₂)) := by
           rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (one_div_nonneg.2 hlam0.le),
             ← Real.rpow_mul (by positivity), mul_one_div_cancel hlam0.ne', Real.rpow_one]
-  exact ⟨heLp_le.trans_lt ENNReal.ofReal_lt_top,
+  exact ⟨(memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.2 hlam0)).2
+      (heLp_le.trans_lt ENNReal.ofReal_lt_top),
     (ENNReal.toReal_mono ENNReal.ofReal_ne_top heLp_le).trans_eq
       (ENNReal.toReal_ofReal (by positivity))⟩
 
@@ -1353,8 +1359,9 @@ theorem not_cazenaveLions_of_lt_delta {α β γ δ lam : ℝ}
       rw [Real.eNorm_eq_ofReal_abs, abs_of_pos (Real.rpow_pos_of_pos hx.1 (-r)),
         ENNReal.ofReal_rpow_of_pos (Real.rpow_pos_of_pos hx.1 (-r)), ← Real.rpow_mul hx.1.le]
   have hg_mem_β : MemLp g (ENNReal.ofReal β) μ := by
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hβ0).ne'
-      ENNReal.ofReal_ne_top hg_meas.aestronglyMeasurable, ENNReal.toReal_ofReal hβ0.le,
+    rw [memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.2 hβ0),
+      eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hβ0).ne'
+        ENNReal.ofReal_ne_top hg_meas.aestronglyMeasurable, ENNReal.toReal_ofReal hβ0.le,
       hpow_int β, TauCeti.lintegral_ofReal_rpow_Ioo hr_β zero_le_one]
     exact ENNReal.ofReal_lt_top
   have hg_not_lam : ¬ MemLp g (ENNReal.ofReal lam) μ := by

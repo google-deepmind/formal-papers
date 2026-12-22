@@ -53,6 +53,12 @@ multivariate hypergeometric functions:
   `Hypergeometric.srivastavaDaoustComplexCoeff_two_eq_kampeDeFerietCoeff`,
   `Hypergeometric.srivastavaDaoust_triple_eq_tsum`,
   `Hypergeometric.srivastavaDaoustComplex_triple_eq_tsum`.
+
+## References
+
+* M. A. Pathan, M. I. Qureshi, Javid Majid, *Analytical expression for the exact curved surface
+  area and volume of a hyperboloid of one sheet via Mellin-Barnes type contour integration*,
+  arXiv:2210.08446 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

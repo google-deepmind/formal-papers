@@ -128,7 +128,7 @@ private lemma infinite_image_Ioo_quotient_of_dense {K H : AddSubgroup ℝ}
         ext x
         simp only [G, AddSubgroup.mem_comap, AddSubgroup.coe_subtype, AddSubgroup.mem_bot]
         refine ⟨fun hxH ↦ ?_, fun hx0 ↦ by simp [hx0]⟩
-        have hxH' : (x : ℝ) ∈ H' := ⟨x.2, hxH⟩
+        have hxH' : (x : ℝ) ∈ H' := ⟨x.property, hxH⟩
         rw [hH'_eq, show a = 0 from ha0.symm] at hxH'
         simp only [AddSubgroup.zmultiples_zero_eq_bot, AddSubgroup.mem_bot] at hxH'
         exact Subtype.ext hxH'
@@ -283,7 +283,7 @@ private lemma not_dense_vadd_inter_Ioo_subset_aux {K : AddSubgroup ℝ}
       · have hp_CH : p ∈ C_H := Finset.mem_filter.mpr ⟨hpC, hpH⟩
         have hxk_cK : x + (k p : ℝ) ∈ c +ᵥ (K : Set ℝ) := by
           obtain ⟨u, huK, rfl⟩ := hxcK
-          exact ⟨u + (k p : ℝ), K.add_mem huK (k p).2, by simp [vadd_eq_add, add_assoc]⟩
+          exact ⟨u + (k p : ℝ), K.add_mem huK (k p).property, by simp [vadd_eq_add, add_assoc]⟩
         rcases hsub ⟨hxk_cK, by linarith [hxIoo'.1, (hkIoo p).1],
             by linarith [hxIoo'.2, (hkIoo p).2]⟩ with hxkF | hxkC
         · exact Or.inl (Or.inr (Set.mem_biUnion hp_CH ⟨x + (k p : ℝ), hxkF, by simp [vadd_eq_add]⟩))
@@ -487,7 +487,8 @@ private lemma exists_finset_sdiff_cosets_of_isBoolCombAddCosets {T : Set ℝ}
     BooleanSubalgebra.mem_closure_iff_sup_sdiff hsublat hbot htop] at hT
   obtain ⟨t, rfl⟩ := hT
   have hpiece : ∀ x : U × U, ∃ M : Finset (ℝ × AddSubgroup ℝ × Finset (ℝ × AddSubgroup ℝ)),
-      x.1.1 \ x.2.1 = ⋃ m ∈ M, (m.1 +ᵥ (m.2.1 : Set ℝ)) \ (⋃ q ∈ m.2.2, q.1 +ᵥ (q.2 : Set ℝ)) := by
+      x.1.val \ x.2.val =
+          ⋃ m ∈ M, (m.1 +ᵥ (m.2.1 : Set ℝ)) \ (⋃ q ∈ m.2.2, q.1 +ᵥ (q.2 : Set ℝ)) := by
     rintro ⟨⟨_, I, rfl⟩, ⟨_, J, rfl⟩⟩
     refine ⟨I.image fun p ↦ (p.1, p.2, J), Set.ext fun y ↦ ?_⟩
     simp only [Set.mem_sdiff, Set.mem_iUnion, Finset.mem_image, exists_prop]
@@ -546,17 +547,19 @@ private lemma infinite_quotient_of_finite_index_sub {H K L : AddSubgroup ℝ}
     (QuotientAddGroup.mk_surjective q).choose_spec
   have hφ_well (q : H ⧸ K.comap H.subtype) (k₁ k₂ : K)
       (hk : QuotientAddGroup.leftRel (L.comap K.subtype) k₁ k₂) :
-      ((rep q + ⟨k₁.1, hKH k₁.2⟩ : H) : H ⧸ L.comap H.subtype) =
-        ((rep q + ⟨k₂.1, hKH k₂.2⟩ : H) : H ⧸ L.comap H.subtype) := by
+      ((rep q + ⟨k₁.val, hKH k₁.property⟩ : H) : H ⧸ L.comap H.subtype) =
+        ((rep q + ⟨k₂.val, hKH k₂.property⟩ : H) : H ⧸ L.comap H.subtype) := by
     rw [QuotientAddGroup.eq]
-    change ((-(rep q + ⟨k₁.1, hKH k₁.2⟩) + (rep q + ⟨k₂.1, hKH k₂.2⟩) : H) : ℝ) ∈ L
-    have heq : ((-(rep q + ⟨k₁.1, hKH k₁.2⟩) + (rep q + ⟨k₂.1, hKH k₂.2⟩) : H) : ℝ) =
+    change ((-(rep q + ⟨k₁.val, hKH k₁.property⟩) + (rep q +
+        ⟨k₂.val, hKH k₂.property⟩) : H) : ℝ) ∈ L
+    have heq : ((-(rep q + ⟨k₁.val, hKH k₁.property⟩) + (rep q +
+        ⟨k₂.val, hKH k₂.property⟩) : H) : ℝ) =
         ((-k₁ + k₂ : K) : ℝ) := by simp
     rw [heq]
     exact (QuotientAddGroup.leftRel_apply.mp hk : (-k₁ + k₂ : K) ∈ L.comap K.subtype)
   let ψ : (H ⧸ K.comap H.subtype) × (K ⧸ L.comap K.subtype) → H ⧸ L.comap H.subtype :=
     fun p ↦ Quotient.liftOn p.2
-      (fun k : K ↦ ((rep p.1 + ⟨k.1, hKH k.2⟩ : H) : H ⧸ L.comap H.subtype))
+      (fun k : K ↦ ((rep p.1 + ⟨k.val, hKH k.property⟩ : H) : H ⧸ L.comap H.subtype))
       (hφ_well p.1)
   have hψ_surj : Function.Surjective ψ := by
     intro q
@@ -591,11 +594,11 @@ private lemma zmultiples_inf_eq_bot_of_infinite_quotient {a : ℝ} {L : AddSubgr
       rw [this, hn]; exact L.neg_mem hxL
   let K := AddSubgroup.zmultiples a
   let ψ : Fin m → K ⧸ L.comap K.subtype :=
-    fun r ↦ (⟨((r.1 : ℤ) • a), AddSubgroup.mem_zmultiples_iff.mpr ⟨r.1, rfl⟩⟩ : K)
+    fun r ↦ (⟨((r.val : ℤ) • a), AddSubgroup.mem_zmultiples_iff.mpr ⟨r.val, rfl⟩⟩ : K)
   have hψ_surj : Function.Surjective ψ := by
     intro q
     obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective q
-    obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.mp y.2
+    obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.mp y.property
     let rem : ℤ := k % (m : ℤ)
     have hrem_nn : 0 ≤ rem := Int.emod_nonneg k (by exact_mod_cast hm_pos.ne')
     have hrem_lt : rem.toNat < m := by
@@ -663,7 +666,7 @@ private lemma exists_finset_arithProg_symmDiff_finite_of_piece {c : ℝ} {H : Ad
     fun r ↦ c + ((QuotientAddGroup.mk_surjective r).choose : ℝ)
   have hrep_mem (r : H ⧸ K.comap H.subtype) : rep r ∈ c +ᵥ (H : Set ℝ) :=
     ⟨((QuotientAddGroup.mk_surjective r).choose : ℝ),
-      (QuotientAddGroup.mk_surjective r).choose.2, rfl⟩
+      (QuotientAddGroup.mk_surjective r).choose.property, rfl⟩
   have hcov_H : c +ᵥ (H : Set ℝ) = ⋃ r : H ⧸ K.comap H.subtype, rep r +ᵥ (K : Set ℝ) := by
     ext x; simp only [Set.mem_iUnion]
     constructor
@@ -671,7 +674,7 @@ private lemma exists_finset_arithProg_symmDiff_finite_of_piece {c : ℝ} {H : Ad
       let h' : H := ⟨h, hh⟩; let r : H ⧸ K.comap H.subtype := h'
       have hdiff : (-(QuotientAddGroup.mk_surjective r).choose + h' : H) ∈ K.comap H.subtype := by
         rw [← QuotientAddGroup.eq, (QuotientAddGroup.mk_surjective r).choose_spec]
-      exact ⟨r, (-(QuotientAddGroup.mk_surjective r).choose + h' : H).1, hdiff,
+      exact ⟨r, (-(QuotientAddGroup.mk_surjective r).choose + h' : H).val, hdiff,
         by simp only [rep, vadd_eq_add, AddSubgroup.coe_add, AddSubgroup.coe_neg]; ring⟩
     · rintro ⟨r, k, hkK, rfl⟩
       obtain ⟨h, hh, hr⟩ := hrep_mem r
@@ -711,8 +714,8 @@ private lemma exists_finset_arithProg_symmDiff_finite_of_piece {c : ℝ} {H : Ad
         (hlf 0).subset (Set.inter_subset_inter_right P (by
           simpa using (Set.Ioo_subset_Icc_self : Set.Ioo (0 : ℝ) 1 ⊆ Set.Icc 0 1)))
       refine not_dense_vadd_inter_Ioo_subset_union_finite_iUnion_vadd
-        (ι := J_inf) hK_dense (c := rep r) zero_lt_one hF_fin (fun q ↦ q.1.1) (fun q ↦ q.1.2)
-        (fun q ↦ hJ_inf_K q.1 q.2) ?_
+        (ι := J_inf) hK_dense (c := rep r) zero_lt_one hF_fin (fun q ↦ q.val.1) (fun q ↦ q.val.2)
+        (fun q ↦ hJ_inf_K q.val q.property) ?_
       rintro x ⟨hxrK, hxIoo⟩
       by_cases hxinf : x ∈ ⋃ q ∈ J_inf, q.1 +ᵥ (q.2 : Set ℝ)
       · obtain ⟨q, hq, hxq⟩ := Set.mem_iUnion₂.mp hxinf
@@ -789,20 +792,20 @@ private lemma exists_incommensurable_arithProg_comm_block
         Disjoint (arithProgSet A b₁) (arithProgSet A b₂)) ∧
       (⋃ p ∈ I_comm, arithProgSet p.1 p.2) = ⋃ b ∈ B₀, arithProgSet A b := by
   classical
-  let qf : (p : I_comm) → ℚ := fun p ↦ (hcomm p.1 p.2).choose
-  have hqf (p : I_comm) : ((qf p : ℚ) : ℝ) = p.1.1 / p₀.1 := (hcomm p.1 p.2).choose_spec
+  let qf : (p : I_comm) → ℚ := fun p ↦ (hcomm p.val p.property).choose
+  have hqf (p : I_comm) : ((qf p : ℚ) : ℝ) = p.val.1 / p₀.1 := (hcomm p.val p.property).choose_spec
   have hqf_pos (p : I_comm) : 0 < qf p := by
-    exact_mod_cast (hqf p).symm ▸ div_pos (hpos_comm p.1 p.2) hp₀_pos
+    exact_mod_cast (hqf p).symm ▸ div_pos (hpos_comm p.val p.property) hp₀_pos
   let numf : I_comm → ℕ := fun p ↦ (qf p).num.natAbs
   let denf : I_comm → ℕ := fun p ↦ (qf p).den
   have hnum_pos (p : I_comm) : 0 < numf p :=
     Int.natAbs_pos.mpr (Rat.num_pos.mpr (hqf_pos p)).ne'
-  have hrel (p : I_comm) : p.1.1 * (denf p : ℝ) = p₀.1 * (numf p : ℝ) := by
+  have hrel (p : I_comm) : p.val.1 * (denf p : ℝ) = p₀.1 * (numf p : ℝ) := by
     have hnum : ((qf p).num : ℝ) = (numf p : ℝ) := by
       dsimp only [numf]
       rw [← Int.cast_natCast, Int.natAbs_of_nonneg (Rat.num_pos.mpr (hqf_pos p)).le]
     have hden_ne : (denf p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (qf p).pos.ne'
-    calc p.1.1 * (denf p : ℝ) = (p.1.1 / p₀.1) * p₀.1 * (denf p : ℝ) := by
+    calc p.val.1 * (denf p : ℝ) = (p.val.1 / p₀.1) * p₀.1 * (denf p : ℝ) := by
           rw [div_mul_cancel₀ _ hp₀_pos.ne']
       _ = ((numf p : ℝ) / (denf p : ℝ)) * p₀.1 * (denf p : ℝ) := by
           rw [← hqf p, Rat.cast_def, hnum]
@@ -811,17 +814,17 @@ private lemma exists_incommensurable_arithProg_comm_block
   have hP_pos : 0 < P := Finset.prod_pos fun p _ ↦ hnum_pos p
   let A : ℝ := p₀.1 * (P : ℝ)
   have hA_pos : 0 < A := mul_pos hp₀_pos (Nat.cast_pos.mpr hP_pos)
-  have hmult (p : I_comm) : ∃ M : ℕ, 0 < M ∧ A = p.1.1 * (M : ℝ) := by
+  have hmult (p : I_comm) : ∃ M : ℕ, 0 < M ∧ A = p.val.1 * (M : ℝ) := by
     obtain ⟨Q, hQ⟩ := Finset.dvd_prod_of_mem numf (Finset.mem_univ p)
     have hQ_pos : 0 < Q := Nat.pos_of_ne_zero fun h0 ↦
       hP_pos.ne' (by dsimp only [P]; rw [hQ, h0, mul_zero])
     refine ⟨denf p * Q, Nat.mul_pos (qf p).pos hQ_pos, ?_⟩
     calc A = (p₀.1 * (numf p : ℝ)) * (Q : ℝ) := by dsimp only [A, P]; rw [hQ]; push_cast; ring
-      _ = p.1.1 * ((denf p * Q : ℕ) : ℝ) := by rw [← hrel p]; push_cast; ring
+      _ = p.val.1 * ((denf p * Q : ℕ) : ℝ) := by rw [← hrel p]; push_cast; ring
   choose M hM_pos hMA using hmult
   let rawB : Finset ℝ :=
     Finset.univ.biUnion fun p : I_comm ↦
-      (Finset.range (M p)).image fun k : ℕ ↦ p.1.1 * (k : ℝ) + p.1.2
+      (Finset.range (M p)).image fun k : ℕ ↦ p.val.1 * (k : ℝ) + p.val.2
   let red : ℝ → ℝ := fun t ↦ t - A * (⌊t / A⌋ : ℝ)
   have hred_bd (t : ℝ) : 0 ≤ red t ∧ red t < A :=
     ⟨by dsimp only [red]; linarith [(le_div_iff₀ hA_pos).mp (Int.floor_le (t / A))],
@@ -860,7 +863,8 @@ private lemma exists_incommensurable_arithProg_comm_block
       refine ⟨red t, ⟨t, ⟨p', rk.toNat, hn_lt, rfl⟩, rfl⟩, k / (M p' : ℤ) + ⌊t / A⌋, ?_⟩
       dsimp only [red, t]; push_cast; rw [hk_eq, hMA p']; ring
     · rintro ⟨_, ⟨t, ⟨p', m, -, rfl⟩, rfl⟩, k, rfl⟩
-      refine ⟨p'.1, p'.2, (M p' : ℤ) * (k - ⌊(p'.1.1 * (m : ℝ) + p'.1.2) / A⌋) + (m : ℤ), ?_⟩
+      refine ⟨p'.val, p'.property, (M p' : ℤ) * (k - ⌊(p'.val.1 * (m : ℝ) + p'.val.2) / A⌋) +
+          (m : ℤ), ?_⟩
       dsimp only [red]; push_cast; rw [hMA p']; ring
 
 private lemma exists_incommensurable_arithProg_union :
@@ -966,12 +970,12 @@ theorem exists_indicator_eq_sum_arithProg_add_finsupp_of_isBoolCombAddCosets {T 
   classical
   obtain ⟨M, hM⟩ := exists_finset_sdiff_cosets_of_isBoolCombAddCosets hT
   have hpiece_lf : ∀ m : M,
-      ∀ x : ℝ, (((m.1.1 +ᵥ (m.1.2.1 : Set ℝ)) \ ⋃ q ∈ m.1.2.2, q.1 +ᵥ (q.2 : Set ℝ)) ∩
+      ∀ x : ℝ, (((m.val.1 +ᵥ (m.val.2.1 : Set ℝ)) \ ⋃ q ∈ m.val.2.2, q.1 +ᵥ (q.2 : Set ℝ)) ∩
         Set.Icc x (x + 1)).Finite := fun m x ↦
     (hlf x).subset (Set.inter_subset_inter_left _ (by
       rw [hM]
       exact Set.subset_biUnion_of_mem (u := fun m : ℝ × AddSubgroup ℝ × Finset (ℝ × AddSubgroup ℝ) ↦
-        (m.1 +ᵥ (m.2.1 : Set ℝ)) \ ⋃ q ∈ m.2.2, q.1 +ᵥ (q.2 : Set ℝ)) m.2))
+        (m.1 +ᵥ (m.2.1 : Set ℝ)) \ ⋃ q ∈ m.2.2, q.1 +ᵥ (q.2 : Set ℝ)) m.property))
   choose Im hIm_pos hIm_fin using fun m : M ↦
     exists_finset_arithProg_symmDiff_finite_of_piece (hpiece_lf m)
   let I : Finset (ℝ × ℝ) := Finset.univ.biUnion fun m : M ↦ Im m
@@ -979,7 +983,7 @@ theorem exists_indicator_eq_sum_arithProg_add_finsupp_of_isBoolCombAddCosets {T 
     obtain ⟨m, -, hpm⟩ := Finset.mem_biUnion.mp hp; exact hIm_pos m p hpm
   have hT_symm : (symmDiff T (⋃ p ∈ I, arithProgSet p.1 p.2)).Finite := by
     let P_m : M → Set ℝ := fun m ↦
-      (m.1.1 +ᵥ (m.1.2.1 : Set ℝ)) \ ⋃ q ∈ m.1.2.2, q.1 +ᵥ (q.2 : Set ℝ)
+      (m.val.1 +ᵥ (m.val.2.1 : Set ℝ)) \ ⋃ q ∈ m.val.2.2, q.1 +ᵥ (q.2 : Set ℝ)
     let Q_m : M → Set ℝ := fun m ↦ ⋃ p ∈ Im m, arithProgSet p.1 p.2
     have hT_eq : T = ⋃ m : M, P_m m := by rw [hM]; ext x; simp [P_m]
     have hI_eq : (⋃ p ∈ I, arithProgSet p.1 p.2) = ⋃ m : M, Q_m m := by

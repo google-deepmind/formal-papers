@@ -671,9 +671,9 @@ private lemma exists_blockIrreducible_principal_eigenpair {n : Type*} [Fintype n
             Subtype.val).map Complex.ofReal - μ • 1).det := by
       intro u
       let f_eu : u → (u.map ⟨Subtype.val, Subtype.val_injective⟩) :=
-        fun x ↦ ⟨x.1.1, Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩⟩
+        fun x ↦ ⟨x.val.val, Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩⟩
       have hf_inj : Function.Injective f_eu := fun x₁ x₂ h12 ↦ by
-        have hv : (f_eu x₁).1 = (f_eu x₂).1 := congrArg Subtype.val h12
+        have hv : (f_eu x₁).val = (f_eu x₂).val := congrArg Subtype.val h12
         exact Subtype.ext (Subtype.ext hv)
       let eu : u ≃ (u.map ⟨Subtype.val, Subtype.val_injective⟩) :=
         Equiv.ofBijective f_eu ((Fintype.bijective_iff_injective_and_card f_eu).mpr
@@ -785,9 +785,9 @@ theorem IsMMatrix.abs_im_mul_sin_le_re_mul_cos {n : Type*} [Fintype n] [Decidabl
     ext i
     have hwi := congrFun hBeig i
     simp only [mulVec, dotProduct, map_apply, Pi.smul_apply, smul_eq_mul, u, hL₀_apply] at hwi ⊢
-    have hsum : ∑ j : s, (((p i)⁻¹ * A i.1 j.1 * p j - if i = j then μ₀ else 0 : ℝ) : ℂ) *
+    have hsum : ∑ j : s, (((p i)⁻¹ * A i.val j.val * p j - if i = j then μ₀ else 0 : ℝ) : ℂ) *
         (w j / ↑(p j)) =
-        (↑(p i))⁻¹ * (∑ j : s, (A i.1 j.1 : ℂ) * w j) - ↑μ₀ * (w i / ↑(p i)) := by
+        (↑(p i))⁻¹ * (∑ j : s, (A i.val j.val : ℂ) * w j) - ↑μ₀ * (w i / ↑(p i)) := by
       simp_rw [Complex.ofReal_sub, sub_mul, Finset.sum_sub_distrib]; congr 1
       · rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ ↦ ?_
         have hpj : (p j : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (hp_pos j).ne'

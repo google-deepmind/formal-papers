@@ -369,11 +369,11 @@ private theorem kernel_cloning_pos {μ : ProbabilityMeasure OverlapArray}
     have h1 : MeasurableSet {A : Fin (b + 1) × Fin (b + 1) → Set.Icc (-1 : ℝ) 1 |
         (fun p : Fin b × Fin b ↦ (A (p.1.succ, p.2.succ) : ℝ)) ∈ B} :=
       hB.preimage (Measurable.of_eval fun p ↦
-        continuous_subtype_val.measurable.comp (measurable_pi_apply _))
+        continuous_subtypeVal.measurable.comp (measurable_pi_apply _))
     have h2 : MeasurableSet {A : Fin (b + 1) × Fin (b + 1) → Set.Icc (-1 : ℝ) 1 |
         (fun i : Fin b ↦ (A (0, i.succ) : ℝ)) ∈ P} :=
       hP.preimage (Measurable.of_eval fun i ↦
-        continuous_subtype_val.measurable.comp (measurable_pi_apply _))
+        continuous_subtypeVal.measurable.comp (measurable_pi_apply _))
     exact h1.inter h2
   have hSub : ∀ A ∈ S₀, ∀ ℓ : Fin (b + 1), 1 ≤ (ℓ : ℕ) →
       (A (⟨0, by omega⟩, ℓ) : ℝ) ≤ c := by
@@ -584,7 +584,7 @@ private lemma psd_three_block_contradiction {Q : OverlapArray} (hQ : Q ∈ psdOv
   have hsym_coord : ∀ a b : ℕ, overlapCoord a b Q = overlapCoord b a Q := fun a b ↦ by
     simp only [overlapCoord_apply, hsym a b]
   have hdiag_le : ∀ a : ℕ, overlapCoord a a Q ≤ 1 := fun a ↦ by
-    rw [overlapCoord_apply]; exact (Q (a, a)).2.2
+    rw [overlapCoord_apply]; exact (Q (a, a)).property.2
   have h_AA : ∑ i : Fin k, ∑ i' : Fin k,
         t * t * overlapCoord i i' Q ≤
       (k : ℝ) * t ^ 2 + (k : ℝ) ^ 2 * (t ^ 2 * (q₂ + δ)) := by
@@ -1228,18 +1228,19 @@ theorem hasUltrametricSupport_of_replica_gg (μ : ProbabilityMeasure OverlapArra
         (p.2.2.1 : ℝ) ≤ 1 ∧ 0 < (p.2.2.2 : ℝ) ∧
         18 * (p.2.2.2 : ℝ) < ((p.2.1 : ℝ) - (p.1 : ℝ)) ^ 2}
     have hsub : Bad ⊆ ⋃ s : I_idx, {Q : OverlapArray |
-        |overlapCoord 0 1 Q - (s.1.1 : ℝ)| ≤ (s.1.2.2.2 : ℝ) ∧
-        |overlapCoord 0 2 Q - (s.1.2.1 : ℝ)| ≤ (s.1.2.2.2 : ℝ) ∧
-        |overlapCoord 1 2 Q - (s.1.2.2.1 : ℝ)| ≤ (s.1.2.2.2 : ℝ)} := by
+        |overlapCoord 0 1 Q - (s.val.1 : ℝ)| ≤ (s.val.2.2.2 : ℝ) ∧
+        |overlapCoord 0 2 Q - (s.val.2.1 : ℝ)| ≤ (s.val.2.2.2 : ℝ) ∧
+        |overlapCoord 1 2 Q - (s.val.2.2.1 : ℝ)| ≤ (s.val.2.2.2 : ℝ)} := by
       intro Q hQ
       have h12_le : overlapCoord 1 2 Q ≤ 1 := by
-        rw [overlapCoord_apply]; exact (Q (1, 2)).2.2
+        rw [overlapCoord_apply]; exact (Q (1, 2)).property.2
       obtain ⟨q₁, q₂, q₃, δ, h1, h2, h3, h4, h5, h6, hb1, hb2, hb3⟩ :=
         exists_rat_box_of_ordered hQ.1 hQ.2.1 hQ.2.2 h12_le
       exact mem_iUnion.mpr ⟨⟨(q₁, q₂, q₃, δ), h1, h2, h3, h4, h5, h6⟩, hb1, hb2, hb3⟩
     refine measure_mono_null hsub (measure_iUnion_null fun s ↦ ?_)
-    exact nonultrametric_box_measure_zero μ hrep hgg s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2.1
-      s.2.2.2.2.2.1 s.2.2.2.2.2.2
+    exact nonultrametric_box_measure_zero μ hrep hgg s.property.1 s.property.2.1 s.property.2.2.1
+        s.property.2.2.2.1
+      s.property.2.2.2.2.1 s.property.2.2.2.2.2
   have hBad_meas : MeasurableSet Bad :=
     (measurableSet_le measurable_const (measurable_overlapCoord 0 1)).inter
       ((measurableSet_lt (measurable_overlapCoord 0 1) (measurable_overlapCoord 0 2)).inter

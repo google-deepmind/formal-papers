@@ -91,7 +91,7 @@ theorem hasDisjointPathsAvoiding_iff_forall_isSeparation
     let Bmiss : Set (Fin (q + W.ncard)) :=
       {k | Disjoint {z | z ∈ (P k).walk.support} W}
     have hBhit_le : Bhit.ncard ≤ W.ncard := by
-      have hex : ∀ k : Bhit, ∃ w ∈ W, w ∈ (P k.1).walk.support := fun k => k.2
+      have hex : ∀ k : Bhit, ∃ w ∈ W, w ∈ (P k.val).walk.support := fun k => k.property
       choose g hg_W hg_sup using hex
       have hinj : Function.Injective g := by
         intro k₁ k₂ hEq
@@ -116,8 +116,8 @@ theorem hasDisjointPathsAvoiding_iff_forall_isSeparation
       rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, hS₀_card]
     let e' : Fin q ≃ S₀ := (Fintype.equivFinOfCardEq hcard_S₀).symm
     refine ⟨fun i =>
-      let k := (e' i).1
-      have hk : Disjoint {z | z ∈ (P k).walk.support} W := hS₀_sub (e' i).2
+      let k := (e' i).val
+      have hk : Disjoint {z | z ∈ (P k).walk.support} W := hS₀_sub (e' i).property
       { first := (P k).first
         last := (P k).last
         walk := (P k).walk
@@ -127,7 +127,7 @@ theorem hasDisjointPathsAvoiding_iff_forall_isSeparation
         last_mem := (P k).last_mem.resolve_right
           (Set.disjoint_left.mp hk (SimpleGraph.Walk.end_mem_support _)) },
       fun i j hne => hP_disj (fun hEq => hne (e'.injective (Subtype.ext hEq))),
-      fun i => hS₀_sub (e' i).2⟩
+      fun i => hS₀_sub (e' i).property⟩
 
 /-- **(9.5)** (Graph Minors XVII, Section 9, page 186):
 "Let $H$ be a graph, let $A, B \subseteq V(H)$, and let $X \subseteq A$ and $Y \subseteq B$
@@ -224,12 +224,12 @@ theorem subset_closure_diff_ends_of_isLineWithEnds {S : Type*} [TopologicalSpace
     {L : Set S} {u v : S} (hL : IsLineWithEnds L u v) :
     L ⊆ closure (L \ {u, v}) := by
   obtain ⟨f, hf0, hf1⟩ := hL
-  let g : ℝ → S := fun t => (f (projIcc 0 1 zero_le_one t)).1
+  let g : ℝ → S := fun t => (f (projIcc 0 1 zero_le_one t)).val
   have hg : Continuous g :=
-    continuous_subtype_val.comp (f.continuous.comp continuous_projIcc)
+    continuous_subtypeVal.comp (f.continuous.comp continuous_projIcc)
   have hIoo_sub : g '' Ioo (0 : ℝ) 1 ⊆ L \ {u, v} := by
     rintro _ ⟨t, ⟨h0, h1⟩, rfl⟩
-    refine ⟨(f _).2, ?_⟩
+    refine ⟨(f _).property, ?_⟩
     have hp : projIcc (0 : ℝ) 1 zero_le_one t = ⟨t, h0.le, h1.le⟩ :=
       projIcc_of_mem zero_le_one ⟨h0.le, h1.le⟩
     rintro (hx | hx)
@@ -243,8 +243,8 @@ theorem subset_closure_diff_ends_of_isLineWithEnds {S : Type*} [TopologicalSpace
   have hL_sub : L ⊆ g '' Icc (0 : ℝ) 1 := by
     intro x hxL
     obtain ⟨t, ht⟩ := f.surjective ⟨x, hxL⟩
-    refine ⟨t.1, t.2, ?_⟩
-    have : projIcc (0 : ℝ) 1 zero_le_one t.1 = t := projIcc_val zero_le_one t
+    refine ⟨t.val, t.property, ?_⟩
+    have : projIcc (0 : ℝ) 1 zero_le_one t.val = t := projIcc_val zero_le_one t
     simp only [g, this, ht]
   calc L
     _ ⊆ g '' Icc (0 : ℝ) 1 := hL_sub
@@ -515,14 +515,14 @@ theorem isTruer_of_le_lt {α : Type u} {β : Type v} {G₁ G₂ : Hypergraph α 
     π₁.IsTruer π₂ := by
   classical
   let P : ℕ → Prop := fun n => ∃ h : n < 6, π₁.truth ⟨n, h⟩ < π₂.truth ⟨n, h⟩
-  have hex : ∃ n, P n := ⟨k₀.1, k₀.2, hlt⟩
+  have hex : ∃ n, P n := ⟨k₀.val, k₀.isLt, hlt⟩
   let n := Nat.find hex
   obtain ⟨hn6, hn_lt⟩ := Nat.find_spec hex
-  have hn_le : n ≤ k₀.1 := Nat.find_min' hex ⟨k₀.2, hlt⟩
+  have hn_le : n ≤ k₀.val := Nat.find_min' hex ⟨k₀.isLt, hlt⟩
   refine ⟨⟨n, hn6⟩, fun i hi => ?_, hn_lt⟩
-  have hi_not : ¬ P i.1 := Nat.find_min hex hi
+  have hi_not : ¬ P i.val := Nat.find_min hex hi
   have hi_le : π₁.truth i ≤ π₂.truth i := hle i (Fin.le_iff_val_le_val.mpr (hi.le.trans hn_le))
-  exact le_antisymm hi_le (not_lt.mp fun h => hi_not ⟨i.2, h⟩)
+  exact le_antisymm hi_le (not_lt.mp fun h => hi_not ⟨i.isLt, h⟩)
 
 theorem linkagePairs_symm {α : Type u} (K : SimpleGraph α) (X Y : Set α) (k : ℕ) (x y : α)
     (h : Portrayal.LinkagePairs K X Y k x y) :
@@ -724,7 +724,7 @@ theorem not_indentedPortrayal
         intro n hn
         dsimp [borderS']
         split_ifs with h
-        · exact sdiff_subset.trans (inter_subset_left.trans hA₁'_le.1)
+        · exact sdiff_subset.trans (inter_subset_left.trans hA₁'_le.vertexSet_subset)
         · have hn_N : n ∈ π.Γ.N := by
             have := hn.1
             rw [hN'] at this
@@ -1325,14 +1325,14 @@ theorem not_indentedPortrayal
   have hπ'_truer : π'.IsTruer π := by
     let k₀ : Fin 6 := ⟨4, by omega⟩
     refine isTruer_of_le_lt (k₀ := k₀) (fun i hi => ?_) ?_
-    · have hi_le : i.1 ≤ 4 := hi
+    · have hi_le : i.val ≤ 4 := hi
       rcases lt_or_eq_of_le hi_le with hi4 | hi4
       · simp only [Portrayal.truth, hi4, ↓reduceIte]
-        change {d ∈ Γ'.C | ¬ (d ∩ bd π.S).Nonempty ∧ (tilde d).ncard = 3 - i.1}.ncard ≤
-          {c ∈ π.Γ.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - i.1}.ncard
+        change {d ∈ Γ'.C | ¬ (d ∩ bd π.S).Nonempty ∧ (tilde d).ncard = 3 - i.val}.ncard ≤
+          {c ∈ π.Γ.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - i.val}.ncard
         have hmaps : MapsTo cellMap
-            {d ∈ Γ'.C | ¬ (d ∩ bd π.S).Nonempty ∧ (tilde d).ncard = 3 - i.1}
-            {c ∈ π.Γ.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - i.1} := by
+            {d ∈ Γ'.C | ¬ (d ∩ bd π.S).Nonempty ∧ (tilde d).ncard = 3 - i.val}
+            {c ∈ π.Γ.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - i.val} := by
           rintro d ⟨hd_C', hint_d, hcard_d⟩
           have hbd₁ : (c₁ ∩ bd π.S).Nonempty := hc₁_Θ.mono (inter_subset_inter_right _ hΘ_bd)
           have hbd₂ : (c₂ ∩ bd π.S).Nonempty := hc₂_Θ.mono (inter_subset_inter_right _ hΘ_bd)
@@ -1341,12 +1341,12 @@ theorem not_indentedPortrayal
           have hc_mem := (hcellMap_mem d hd_diff).1
           have hint_c : ¬ (cellMap d ∩ bd π.S).Nonempty :=
             fun h => hint_d ((hbd_iff d hd_diff).mpr h)
-          have hcard_c : (tilde (cellMap d)).ncard = 3 - i.1 := by
+          have hcard_c : (tilde (cellMap d)).ncard = 3 - i.val := by
             rw [← hcard_d, htilde_map d hd_diff]
             exact (hnodeMap_injOn.mono (π.Γ.tilde_subset_N hc_mem)).ncard_image.symm
           exact ⟨hc_mem, hint_c, hcard_c⟩
         have hinj : InjOn cellMap
-            {d ∈ Γ'.C | ¬ (d ∩ bd π.S).Nonempty ∧ (tilde d).ncard = 3 - i.1} := by
+            {d ∈ Γ'.C | ¬ (d ∩ bd π.S).Nonempty ∧ (tilde d).ncard = 3 - i.val} := by
           refine hbij.injOn.mono fun d ⟨hd_C', hint_d, _⟩ => ?_
           have hbd₁ : (c₁ ∩ bd π.S).Nonempty := hc₁_Θ.mono (inter_subset_inter_right _ hΘ_bd)
           have hbd₂ : (c₂ ∩ bd π.S).Nonempty := hc₂_Θ.mono (inter_subset_inter_right _ hΘ_bd)
@@ -1406,7 +1406,7 @@ theorem edgelessSubhypergraph_le {α : Type u} {β : Type v} (G : Hypergraph α 
 
 theorem addVertexSubhypergraph_le {α : Type u} {β : Type v} {G A : Hypergraph α β} {x : α}
     (hA : A ≤ G) (hx : x ∈ G.vertexSet) : addVertexSubhypergraph A x ≤ G :=
-  ⟨union_subset hA.1 (singleton_subset_iff.mpr hx), hA.2, hA.3⟩
+  ⟨union_subset hA.vertexSet_subset (singleton_subset_iff.mpr hx), hA.edgeSet_subset, hA.ends_eq⟩
 
 theorem first_eq_last_of_mem_walk_not_mem_vertexSet {α : Type u} {β : Type v}
     (A : Hypergraph α β) {x u v : α} (hx : x ∉ A.vertexSet)

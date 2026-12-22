@@ -49,6 +49,11 @@ witnesses on `Fin 2`.
   purely imaginary spectrum of skew-Hermitian matrices.
 * `LieAlgebra.Unitary.centralUnit`, `LieAlgebra.Unitary.diagI`,
   `LieAlgebra.Unitary.offDiagReal`: concrete `[Nontrivial]` and non-abelian witnesses on `Fin 2`.
+
+## References
+
+* Danhua Song, Kai Lou, Ke Wu, Jie Yang, Fuhao Zhang, *3-form Yang-Mills based on 2-crossed
+  modules*, arXiv:2108.12852 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -456,7 +461,7 @@ theorem traceFormOfLeU_nondegenerate {g : LieSubalgebra ℝ (Matrix N N ℂ)} (h
 theorem traceBilinForm_lieInvariant_of_le_u {g : LieSubalgebra ℝ (Matrix N N ℂ)}
     (hg : g ≤ u N) : (traceFormOfLeU hg).lieInvariant g := fun X Y Z ↦ by
   simpa only [traceFormOfLeU_apply, ← traceBilinForm_apply, LieSubalgebra.coe_bracket] using
-    traceBilinForm_lie_left_of_mem_u (hg X.2) Y.1 Z.1
+    traceBilinForm_lie_left_of_mem_u (hg X.property) Y.val Z.val
 
 end InvariantForm
 
@@ -537,9 +542,9 @@ private noncomputable def centerDerivedAddHom (g : LieSubalgebra ℝ (Matrix N N
     simp only [Prod.smul_fst, Prod.smul_snd, SetLike.val_smul, RingHom.id_apply, smul_add]
   map_lie' {p q} := by
     have hp1 : ∀ y : g, ⁅(p.1 : g), y⁆ = 0 := fun y ↦ by
-      rw [← lie_skew, (LieModule.mem_maxTrivSubmodule ℝ g g (p.1 : g)).1 p.1.2 y, neg_zero]
+      rw [← lie_skew, (LieModule.mem_maxTrivSubmodule ℝ g g (p.1 : g)).1 p.1.property y, neg_zero]
     have hq1 : ∀ y : g, ⁅y, (q.1 : g)⁆ = 0 :=
-      (LieModule.mem_maxTrivSubmodule ℝ g g (q.1 : g)).1 q.1.2
+      (LieModule.mem_maxTrivSubmodule ℝ g g (q.1 : g)).1 q.1.property
     change ⁅(p.1 : g), (q.1 : g)⁆ + ⁅(p.2 : g), (q.2 : g)⁆ =
       ⁅(p.1 : g) + (p.2 : g), (q.1 : g) + (q.2 : g)⁆
     rw [add_lie, lie_add, lie_add, hp1, hp1, hq1, zero_add, zero_add, zero_add]
@@ -553,8 +558,8 @@ private theorem centerDerivedAddHom_bijective {g : LieSubalgebra ℝ (Matrix N N
       rw [sub_eq_sub_iff_add_eq_add, hpq, add_comm]
     have hbot : (p.1 : g) - (q.1 : g) ∈ (⊥ : LieIdeal ℝ g) := by
       rw [← hcompl.inf_eq_bot]
-      exact ⟨(LieAlgebra.center ℝ g).sub_mem p.1.2 q.1.2,
-        hdiff ▸ (LieAlgebra.derivedSeries ℝ g 1).sub_mem q.2.2 p.2.2⟩
+      exact ⟨(LieAlgebra.center ℝ g).sub_mem p.1.property q.1.property,
+        hdiff ▸ (LieAlgebra.derivedSeries ℝ g 1).sub_mem q.2.property p.2.property⟩
     have hzero : (p.1 : g) - (q.1 : g) = 0 := (LieSubmodule.mem_bot _).mp hbot
     exact Prod.ext (Subtype.ext (sub_eq_zero.mp hzero))
       (Subtype.ext (sub_eq_zero.mp (hdiff.symm.trans hzero)).symm)

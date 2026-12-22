@@ -39,6 +39,11 @@ machine-checked real inequalities via kernel `decide`:
 - `SetFamily.log_eleven_bounds`, `SetFamily.c1_kl_lower`, `SetFamily.c1_kl_lower'`,
   `SetFamily.c2_kl_lower`, `SetFamily.log_le_log_add_div_sub_one`, `SetFamily.exp_neg_le_inv_sum`,
   `SetFamily.coversInterval_sound`, `SetFamily.qExpRatUb_sound`, `SetFamily.qPoly3g_toReal`.
+
+## References
+
+* Jiangdong Ai, Hong Liu, Zixiang Xu, Qiang Zhou, *Piercing Independent Sets in Graphs without
+  Large Induced Matching*, arXiv:2403.19737 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

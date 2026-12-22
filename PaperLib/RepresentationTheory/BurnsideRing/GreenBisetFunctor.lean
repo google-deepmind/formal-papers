@@ -36,6 +36,11 @@ $R\mathcal{D}$ (`BisetCatObj`), biset functors $\mathcal{F}_R$ and $\mathcal{F}_
   classes $\mathcal{D}$, full $R$-linear biset subcategories $R\mathcal{D}$, $\mathcal{D}$-biset
   functors $\mathcal{F}_{\mathcal{D}, R}$, Green $\mathcal{D}$-biset functors, and restriction
   from $\mathcal{C}$ to $\mathcal{D}$.
+
+## References
+
+* Ibrahima Tounkara, *Simplicial Burnside ring*, arXiv:2109.12620 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -600,7 +605,7 @@ def abelian : RepleteGroupClass.{u} where
   iso_mem e h x y := by
     apply e.symm.injective
     simp [h (e.symm x) (e.symm y)]
-  subgroup_mem h H x y := Subtype.ext (h x.1 y.1)
+  subgroup_mem h H x y := Subtype.ext (h x.val y.val)
   quotient_mem h N _ x y := Quotient.inductionOn₂ x y fun a b ↦ by
     rw [← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul, h a b]
   prod_mem hG hH x y := Prod.ext (hG x.1 y.1) (hH x.2 y.2)
@@ -983,7 +988,7 @@ for any replete group class $\mathcal{D}$ (Definition 6.1 / Bouc Definition 8.5.
 structure DGreenBisetFunctor (D : RepleteGroupClass.{u}) (R : Type v) [CommRing R] extends
     DBisetFunctor.{v, u, w} D R where
   /-- Bilinear external product $A(G) \to_R A(H) \to_R A(G \times H)$ for $G, H \in \mathcal{D}$.
-  -/
+-/
   mul {G H : Type u} [Group G] [Finite G] [Group H] [Finite H]
     (hG : D.mem G) (hH : D.mem H) :
     obj G hG →ₗ[R] obj H hH →ₗ[R] obj (G × H) (D.prod_mem hG hH)

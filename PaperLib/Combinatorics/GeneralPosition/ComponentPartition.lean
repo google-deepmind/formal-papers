@@ -32,9 +32,14 @@ established.
 - **Partition characterization theorems**:
   `SimpleGraph.isGeneralPositionSet_iff_induceComponentSets`,
   `SimpleGraph.Connected.isGeneralPositionSet_iff_components`.
+
+## References
+
+* Jing Tian, Sandi Klavžar, *General position sets, colinear sets, and Sierpiński product
+  graphs*, arXiv:2404.05481 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -48,7 +53,7 @@ variable {V : Type*} {G : SimpleGraph V}
 
 /-- A family `P` of vertex subsets of `G` is *distance-constant* if for any two distinct parts
 `A, B ∈ P`, the extended distance `G.edist u v` is independent of `u ∈ A` and `v ∈ B`. -/
-def IsDistanceConstant (G : SimpleGraph V) (P : Set (Set V)) : Prop :=
+@[expose] def IsDistanceConstant (G : SimpleGraph V) (P : Set (Set V)) : Prop :=
   ∀ ⦃A B : Set V⦄, A ∈ P → B ∈ P → A ≠ B →
     ∀ ⦃u₁ u₂ : V⦄, u₁ ∈ A → u₂ ∈ A → ∀ ⦃v₁ v₂ : V⦄, v₁ ∈ B → v₂ ∈ B →
       G.edist u₁ v₁ = G.edist u₂ v₂
@@ -85,7 +90,7 @@ theorem Connected.isDistanceConstant_iff_dist (hG : G.Connected) {P : Set (Set V
 /-- A family `P` of vertex subsets of `G` is an *in-transitive partition* if its members are
 nonempty and pairwise disjoint, and no three distinct parts `A, B, C ∈ P` admit `a ∈ A, b ∈ B,
 c ∈ C` with `a` reachable from `c` and `G.edist a b + G.edist b c = G.edist a c`. -/
-def IsIntransitivePartition (G : SimpleGraph V) (P : Set (Set V)) : Prop :=
+@[expose] def IsIntransitivePartition (G : SimpleGraph V) (P : Set (Set V)) : Prop :=
   (∀ A ∈ P, A.Nonempty) ∧ P.PairwiseDisjoint id ∧
     ∀ ⦃A B C : Set V⦄, A ∈ P → B ∈ P → C ∈ P → A ≠ B → B ≠ C → A ≠ C →
       ∀ ⦃a b c : V⦄, a ∈ A → b ∈ B → c ∈ C →
@@ -134,7 +139,7 @@ theorem Connected.isIntransitivePartition_iff_dist (hG : G.Connected) {P : Set (
   simp [hG a c]
 
 /-- The set of vertex subsets corresponding to the connected components of `G.induce S`. -/
-def induceComponentSets (G : SimpleGraph V) (S : Set V) : Set (Set V) :=
+@[expose] def induceComponentSets (G : SimpleGraph V) (S : Set V) : Set (Set V) :=
   Set.range fun c : (G.induce S).ConnectedComponent ↦ Subtype.val '' c.supp
 
 theorem induceComponentSets_def (G : SimpleGraph V) (S : Set V) :
@@ -147,12 +152,12 @@ theorem mem_induceComponentSets {S A : Set V} :
 
 @[simp] theorem induceComponentSets_empty (G : SimpleGraph V) : G.induceComponentSets ∅ = ∅ := by
   ext A; simp only [mem_induceComponentSets, Set.mem_empty_iff_false, iff_false, not_exists]
-  exact fun c _ ↦ c.nonempty_supp.elim fun x _ ↦ False.elim x.2
+  exact fun c _ ↦ c.nonempty_supp.elim fun x _ ↦ False.elim x.property
 
 @[simp] theorem sUnion_induceComponentSets (G : SimpleGraph V) (S : Set V) :
     ⋃₀ G.induceComponentSets S = S := by
   ext v; simp only [Set.mem_sUnion, mem_induceComponentSets]
-  exact ⟨fun ⟨_, ⟨c, rfl⟩, x, _, hx⟩ ↦ hx ▸ x.2, fun hv ↦
+  exact ⟨fun ⟨_, ⟨c, rfl⟩, x, _, hx⟩ ↦ hx ▸ x.property, fun hv ↦
     ⟨_, ⟨(G.induce S).connectedComponentMk ⟨v, hv⟩, rfl⟩,
       ⟨v, hv⟩, ConnectedComponent.connectedComponentMk_mem, rfl⟩⟩
 
@@ -166,7 +171,7 @@ variable {V : Type*} {G : SimpleGraph V}
 
 private lemma induceComponentSets_subset {S A : Set V} (hA : A ∈ G.induceComponentSets S) :
     A ⊆ S := by
-  obtain ⟨_, rfl⟩ := mem_induceComponentSets.mp hA; rintro _ ⟨x, -, rfl⟩; exact x.2
+  obtain ⟨_, rfl⟩ := mem_induceComponentSets.mp hA; rintro _ ⟨x, -, rfl⟩; exact x.property
 
 private lemma induceComponentSets_nonempty {S A : Set V} (hA : A ∈ G.induceComponentSets S) :
     A.Nonempty := by
@@ -196,17 +201,18 @@ private lemma isClique_of_isGeneralPositionSet_mem_induceComponentSets {S A : Se
   · exact induce_adj.mp (dist_eq_one_iff_adj.mp h1)
   · have hpos := hreach.pos_dist_of_ne (fun h ↦ hne (congrArg Subtype.val h))
     obtain ⟨x₀, a₀, b₀, hxa, hab, hnxb, hne_xb⟩ := Walk.exists_adj_adj_not_adj_ne hp_len (by omega)
-    have hxa' : G.Adj x₀.1 a₀.1 := induce_adj.mp hxa
-    have hab' : G.Adj a₀.1 b₀.1 := induce_adj.mp hab
-    have hd_le : G.dist x₀.1 b₀.1 ≤ 2 := dist_le (Walk.cons hxa' (Walk.cons hab' Walk.nil))
-    have hne_val : x₀.1 ≠ b₀.1 := fun h ↦ hne_xb (Subtype.ext h)
+    have hxa' : G.Adj x₀.val a₀.val := induce_adj.mp hxa
+    have hab' : G.Adj a₀.val b₀.val := induce_adj.mp hab
+    have hd_le : G.dist x₀.val b₀.val ≤ 2 := dist_le (Walk.cons hxa' (Walk.cons hab' Walk.nil))
+    have hne_val : x₀.val ≠ b₀.val := fun h ↦ hne_xb (Subtype.ext h)
     have hgt1 := (hxa'.reachable.trans hab'.reachable).one_lt_dist_of_ne_of_not_adj
       hne_val (fun h ↦ hnxb (induce_adj.mpr h))
-    have hbet : IsGeodesicBetween G x₀.1 a₀.1 b₀.1 := by
+    have hbet : IsGeodesicBetween G x₀.val a₀.val b₀.val := by
       rw [isGeodesicBetween_iff_dist]
       refine ⟨hxa'.ne, hab'.ne, hne_val, hxa'.reachable, hab'.reachable, ?_⟩
       rw [dist_eq_one_iff_adj.mpr hxa', dist_eq_one_iff_adj.mpr hab']; omega
-    exact (isGeneralPositionSet_iff_forall_not_isGeodesicBetween.mp hS x₀.2 a₀.2 b₀.2 hbet).elim
+    exact (isGeneralPositionSet_iff_forall_not_isGeodesicBetween.mp hS x₀.property a₀.property
+        b₀.property hbet).elim
 
 private lemma isDistanceConstant_induceComponentSets_of_isGeneralPositionSet {S : Set V}
     (hS : G.IsGeneralPositionSet S) : G.IsDistanceConstant (G.induceComponentSets S) := by

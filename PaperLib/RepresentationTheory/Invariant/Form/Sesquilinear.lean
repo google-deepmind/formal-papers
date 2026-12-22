@@ -384,7 +384,7 @@ theorem IsContravariantSesqPairing.domRestrict₁₂ (hS : IsContravariantSesqPa
     (P : Subrepresentation ρ) (Q : Subrepresentation σ) :
     IsContravariantSesqPairing P.toRepresentation Q.toRepresentation
       (S.domRestrict₁₂ P.toSubmodule Q.toSubmodule) :=
-  fun g v w ↦ hS.apply g v.1 w.1
+  fun g v w ↦ hS.apply g v.val w.val
 
 /-- Restricting a contravariant sesquilinear form to a subrepresentation yields a contravariant
 sesquilinear form on the subrepresentation. -/
@@ -558,7 +558,7 @@ theorem IsInvariantSesqForm.comp {M : Type*} [Monoid M] (hH : IsInvariantSesqFor
 /-- Restricting an invariant sesquilinear form to `S : Subrepresentation ρ` preserves invariance. -/
 theorem IsInvariantSesqForm.restrict (hH : IsInvariantSesqForm ρ H) (S : Subrepresentation ρ) :
     IsInvariantSesqForm S.toRepresentation (H.domRestrict₁₂ S.toSubmodule S.toSubmodule) := by
-  rw [isInvariantSesqForm_iff]; exact fun g x y ↦ hH.apply g x.1 y.1
+  rw [isInvariantSesqForm_iff]; exact fun g x y ↦ hH.apply g x.val y.val
 
 /-- Taking the conjugate-transpose flip preserves invariance of a sesquilinear form. -/
 theorem IsInvariantSesqForm.sesqAdjoint (hH : IsInvariantSesqForm ρ H) :
@@ -588,12 +588,12 @@ theorem IsInvariantSesqForm.compl₁₂ {H' : W →ₗ⋆[R] W →ₗ[R] R} (hH 
 /-- **Equivalence transport of invariant sesquilinear forms** along `e : ρ.Equiv σ`. -/
 def invariantSesqFormsCongr (e : ρ.Equiv σ) :
     invariantSesqForms σ ≃ₗ[R] invariantSesqForms ρ where
-  toFun H := ⟨(H.1.comp e.toLinearMap).compl₂ e.toLinearMap,
+  toFun H := ⟨(H.val.comp e.toLinearMap).compl₂ e.toLinearMap,
     mem_invariantSesqForms.mpr
-      (IsInvariantSesqForm.compl₁₂ (mem_invariantSesqForms.mp H.2) e.toIntertwiningMap)⟩
-  invFun H := ⟨(H.1.comp e.symm.toLinearMap).compl₂ e.symm.toLinearMap,
+      (IsInvariantSesqForm.compl₁₂ (mem_invariantSesqForms.mp H.property) e.toIntertwiningMap)⟩
+  invFun H := ⟨(H.val.comp e.symm.toLinearMap).compl₂ e.symm.toLinearMap,
     mem_invariantSesqForms.mpr
-      (IsInvariantSesqForm.compl₁₂ (mem_invariantSesqForms.mp H.2) e.symm.toIntertwiningMap)⟩
+      (IsInvariantSesqForm.compl₁₂ (mem_invariantSesqForms.mp H.property) e.symm.toIntertwiningMap)⟩
   map_add' _ _ := by ext x y; simp
   map_smul' _ _ := by ext x y; simp
   left_inv _ := by ext x y; simp
@@ -924,7 +924,7 @@ theorem IsInvariantSesqForm.isCompl_orthogonalSubrepresentation
   rw [← Subrepresentation.isCompl_toSubmodule,
     IsInvariantSesqForm.toSubmodule_orthogonalSubrepresentation]
   have hWSep : (H.domRestrict₁₂ S.toSubmodule S.toSubmodule).SeparatingRight := fun y hy ↦ by
-    ext; by_contra hy0; exact hani y.1 hy0 (hy y)
+    ext; by_contra hy0; exact hani y.val hy0 (hy y)
   obtain ⟨P, hP⟩ := _root_.LinearMap.exists_linearMap_forall_apply_eq_apply hWSep
     ((PaperLib.LinearMap.sesqAdjoint H).domRestrict S.toSubmodule)
   refine ⟨Submodule.disjoint_def.mpr fun x hxS hxO ↦ ?_, codisjoint_iff.mpr ?_⟩
@@ -932,7 +932,7 @@ theorem IsInvariantSesqForm.isCompl_orthogonalSubrepresentation
   · rw [Submodule.eq_top_iff']
     intro v
     rw [Submodule.mem_sup]
-    refine ⟨(P v : V), (P v).2, v - (P v : V), ?_, add_sub_cancel _ _⟩
+    refine ⟨(P v : V), (P v).property, v - (P v : V), ?_, add_sub_cancel _ _⟩
     rw [PaperLib.LinearMap.mem_sesqOrthogonal]
     intro w hw
     rw [map_sub, sub_eq_zero]

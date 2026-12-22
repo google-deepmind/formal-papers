@@ -56,6 +56,11 @@ This module establishes the duality and representation theory of abstract `M`- a
 
 - Standard Kakutani AM/AL representation theory and Huijsmans–de Pagter bidual theorem supporting
   `PaperLib.Analysis.Normed.BanachLattice`.
+
+## References
+
+* David Muñoz-Lahoz, Pedro Tradacete, *Banach lattice AM-algebras*, arXiv:2409.18500 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -467,7 +472,7 @@ private lemma isClosed_kakutaniUnitStateSet {X : Type*} [SeminormedAddCommGroup 
     [NormedSpace ℝ X] [Preorder X] (e : X) :
     IsClosed (kakutaniUnitStateSet X e) := by
   have heq : kakutaniUnitStateSet X e =
-      (⋂ x : {x : X // 0 ≤ x}, (fun φ : WeakDual ℝ X ↦ φ x.1) ⁻¹' Ici 0) ∩
+      (⋂ x : {x : X // 0 ≤ x}, (fun φ : WeakDual ℝ X ↦ φ x.val) ⁻¹' Ici 0) ∩
       ((fun φ : WeakDual ℝ X ↦ φ e) ⁻¹' {1}) ∩
       (WeakDual.toStrongDual ⁻¹' closedBall 0 1) := by
     ext φ
@@ -480,8 +485,8 @@ private lemma isClosed_kakutaniUnitStateSet {X : Type*} [SeminormedAddCommGroup 
       exact ⟨fun a ha ↦ h1 a ha, h2, h3⟩
   rw [heq]
   exact ((isClosed_iInter fun x : {x : X // 0 ≤ x} ↦
-      isClosed_Ici.preimage (WeakDual.eval_continuous x.1)).inter
-    (isClosed_singleton.preimage (WeakDual.eval_continuous e))).inter
+      isClosed_Ici.preimage (WeakDual.continuous_eval continuous_id x.val)).inter
+    (isClosed_singleton.preimage (WeakDual.continuous_eval continuous_id e))).inter
     (WeakDual.isClosed_closedBall 0 1)
 
 private lemma isCompact_kakutaniUnitStateSet {X : Type*} [SeminormedAddCommGroup X]
@@ -526,8 +531,9 @@ instance instCompactSpaceKakutaniSpectrum {X : Type*} [SeminormedAddCommGroup X]
   have hS_closed : IsClosed S := by
     rw [hS_eq]
     refine (isClosed_kakutaniUnitStateSet e).inter (isClosed_iInter fun p ↦ ?_)
-    exact isClosed_eq (WeakDual.eval_continuous (p.1 ⊔ p.2))
-      ((WeakDual.eval_continuous p.1).max (WeakDual.eval_continuous p.2))
+    exact isClosed_eq (WeakDual.continuous_eval continuous_id (p.1 ⊔ p.2))
+      ((WeakDual.continuous_eval continuous_id p.1).max
+        (WeakDual.continuous_eval continuous_id p.2))
   have hS_comp : IsCompact S :=
     (isCompact_kakutaniUnitStateSet e).of_isClosed_subset hS_closed fun _ h ↦ ⟨h.1, h.2.1, h.2.2.1⟩
   exact isCompact_iff_compactSpace.mp hS_comp
@@ -658,7 +664,7 @@ private lemma mem_kakutaniSpectrum_of_mem_extremePoints {X : Type*} [NormedAddCo
 private lemma exists_kakutaniSpectrum_abs_apply_eq_norm {X : Type*} [NormedAddCommGroup X]
     [NormedSpace ℝ X] [Lattice X] [IsOrderedAddMonoid X] [PosSMulMono ℝ X]
     {e : X} (he : IsAMSpaceWithUnit X e) {x : X} (hx : x ≠ 0) :
-    ∃ φ : KakutaniSpectrum X e, |φ.1 x| = ‖x‖ := by
+    ∃ φ : KakutaniSpectrum X e, |φ.val x| = ‖x‖ := by
   have : HasSolidNorm X := he.hasSolidNorm
   obtain ⟨η, hη_norm, hηx⟩ := exists_dual_vector ℝ x (norm_ne_zero_iff.mpr hx)
   let ψ : OrderedDual X := |OrderedDual.toOrderedDual η|
@@ -723,7 +729,7 @@ private lemma exists_kakutaniSpectrum_abs_apply_eq_norm {X : Type*} [NormedAddCo
         { toFun := fun φ ↦ φ |x|
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl }
-      cont := WeakDual.eval_continuous |x| }
+      cont := WeakDual.continuous_eval continuous_id |x| }
   let F : Set (WeakDual ℝ X) := l.toExposed (kakutaniUnitStateSet X e)
   have hF_exp : IsExposed ℝ (kakutaniUnitStateSet X e) F := ContinuousLinearMap.toExposed.isExposed
   have hψwF : ψw ∈ F := by
@@ -771,23 +777,25 @@ private lemma exists_kakutaniSpectrum_abs_apply_eq_norm {X : Type*} [NormedAddCo
 noncomputable def kakutaniEvalLinearIsometry {X : Type*} [NormedAddCommGroup X]
     [NormedSpace ℝ X] [Lattice X] [IsOrderedAddMonoid X] [PosSMulMono ℝ X]
     {e : X} (he : IsAMSpaceWithUnit X e) : X →ₗᵢ[ℝ] C(KakutaniSpectrum X e, ℝ) where
-  toFun x := ⟨fun φ ↦ φ.1 x, (WeakDual.eval_continuous x).comp continuous_subtype_val⟩
+  toFun x := ⟨fun φ ↦ φ.val x,
+    (WeakDual.continuous_eval continuous_id x).comp continuous_subtypeVal⟩
   map_add' _ _ := by ext φ; simp
   map_smul' _ _ := by ext φ; simp
   norm_map' x := by
     have : HasSolidNorm X := he.hasSolidNorm
     refine le_antisymm ?_ ?_
     · refine (ContinuousMap.norm_le _ (norm_nonneg x)).mpr fun φ ↦ ?_
-      change ‖φ.1 x‖ ≤ ‖x‖
-      calc ‖φ.1 x‖ ≤ ‖WeakDual.toStrongDual φ.1‖ * ‖x‖ := (WeakDual.toStrongDual φ.1).le_opNorm x
-        _ ≤ 1 * ‖x‖ := mul_le_mul_of_nonneg_right φ.2.2.2.1 (norm_nonneg x)
+      change ‖φ.val x‖ ≤ ‖x‖
+      calc ‖φ.val x‖ ≤ ‖WeakDual.toStrongDual φ.val‖ * ‖x‖ :=
+          (WeakDual.toStrongDual φ.val).le_opNorm x
+        _ ≤ 1 * ‖x‖ := mul_le_mul_of_nonneg_right φ.property.2.2.1 (norm_nonneg x)
         _ = ‖x‖ := one_mul ‖x‖
     · by_cases hx : x = 0
       · simp [hx]
       · obtain ⟨φ, hφ⟩ := exists_kakutaniSpectrum_abs_apply_eq_norm he hx
         let g : C(KakutaniSpectrum X e, ℝ) :=
-          ⟨fun φ : KakutaniSpectrum X e ↦ φ.1 x,
-            (WeakDual.eval_continuous x).comp continuous_subtype_val⟩
+          ⟨fun φ : KakutaniSpectrum X e ↦ φ.val x,
+            (WeakDual.continuous_eval continuous_id x).comp continuous_subtypeVal⟩
         calc ‖x‖ = ‖g φ‖ := by simp [g, Real.norm_eq_abs, hφ]
           _ ≤ ‖g‖ := g.norm_coe_le_norm φ
 
@@ -795,7 +803,7 @@ noncomputable def kakutaniEvalLinearIsometry {X : Type*} [NormedAddCommGroup X]
 theorem kakutaniEvalLinearIsometry_apply {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     [Lattice X] [IsOrderedAddMonoid X] [PosSMulMono ℝ X]
     {e : X} (he : IsAMSpaceWithUnit X e) (x : X) (φ : KakutaniSpectrum X e) :
-    kakutaniEvalLinearIsometry he x φ = φ.1 x := rfl
+    kakutaniEvalLinearIsometry he x φ = φ.val x := rfl
 
 /-- The evaluation linear isometry `kakutaniEvalLinearIsometry he` is surjective onto
 `C(KakutaniSpectrum X e, ℝ)` whenever `X` is complete. -/
@@ -806,7 +814,7 @@ theorem kakutaniEvalLinearIsometry_surjective {X : Type*} [NormedAddCommGroup X]
   let ev := kakutaniEvalLinearIsometry he
   let L : Set C(KakutaniSpectrum X e, ℝ) := Set.range ev
   have hsup : ∀ x y : X, ev (x ⊔ y) = ev x ⊔ ev y := fun x y ↦ by
-    ext φ; exact φ.2.2.2.2 x y
+    ext φ; exact φ.property.2.2.2 x y
   have hinf : ∀ x y : X, ev (x ⊓ y) = ev x ⊓ ev y := fun x y ↦ by
     have h := hsup (-x) (-y)
     rw [← neg_inf, map_neg, map_neg, map_neg, ← neg_inf] at h
@@ -816,31 +824,31 @@ theorem kakutaniEvalLinearIsometry_surjective {X : Type*} [NormedAddCommGroup X]
   have hL_inf : ∀ f ∈ L, ∀ g ∈ L, f ⊓ g ∈ L := by
     rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩; exact ⟨x ⊓ y, hinf x y⟩
   have hev_one : ev e = 1 := by
-    ext φ; exact φ.2.2.1
+    ext φ; exact φ.property.2.1
   have hL_sep : L.SeparatesPointsStrongly := fun v φ₁ φ₂ ↦ by
     by_cases hφ : φ₁ = φ₂
     · subst hφ
       exact ⟨ev (v φ₁ • e), ⟨_, rfl⟩, by simp [hev_one], by simp [hev_one]⟩
-    · have hne : (φ₁.1 : WeakDual ℝ X) ≠ φ₂.1 := Subtype.coe_ne_coe.mpr hφ
-      obtain ⟨z, hz⟩ : ∃ z : X, φ₁.1 z ≠ φ₂.1 z := by
+    · have hne : (φ₁.val : WeakDual ℝ X) ≠ φ₂.val := Subtype.coe_ne_coe.mpr hφ
+      obtain ⟨z, hz⟩ : ∃ z : X, φ₁.val z ≠ φ₂.val z := by
         by_contra! hall
         exact hne (DFunLike.ext _ _ hall)
-      let d : ℝ := φ₁.1 z - φ₂.1 z
+      let d : ℝ := φ₁.val z - φ₂.val z
       have hd : d ≠ 0 := sub_ne_zero.mpr hz
       let a : ℝ := (v φ₁ - v φ₂) / d
-      let b : ℝ := v φ₁ - a * φ₁.1 z
+      let b : ℝ := v φ₁ - a * φ₁.val z
       let x : X := a • z + b • e
       refine ⟨ev x, ⟨x, rfl⟩, ?_, ?_⟩
       · change ev (a • z + b • e) φ₁ = v φ₁
-        rw [map_add, map_smul, map_smul, ContinuousMap.add_apply, ContinuousMap.smul_apply,
-          ContinuousMap.smul_apply, hev_one, ContinuousMap.one_apply, smul_eq_mul, smul_eq_mul]
-        change a * φ₁.1 z + b * 1 = v φ₁
+        rw [map_add, map_smul, map_smul, add_apply, smul_apply,
+          smul_apply, hev_one, one_apply, smul_eq_mul, smul_eq_mul]
+        change a * φ₁.val z + b * 1 = v φ₁
         dsimp [b]
         ring
       · change ev (a • z + b • e) φ₂ = v φ₂
-        rw [map_add, map_smul, map_smul, ContinuousMap.add_apply, ContinuousMap.smul_apply,
-          ContinuousMap.smul_apply, hev_one, ContinuousMap.one_apply, smul_eq_mul, smul_eq_mul]
-        change a * φ₂.1 z + b * 1 = v φ₂
+        rw [map_add, map_smul, map_smul, add_apply, smul_apply,
+          smul_apply, hev_one, one_apply, smul_eq_mul, smul_eq_mul]
+        change a * φ₂.val z + b * 1 = v φ₂
         dsimp [a, b, d]
         field_simp [hd]
         ring
@@ -865,7 +873,7 @@ noncomputable def kakutaniEquiv {X : Type*} [NormedAddCommGroup X] [NormedSpace 
 theorem kakutaniEquiv_apply {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     [CompleteSpace X] [Lattice X] [IsOrderedAddMonoid X] [PosSMulMono ℝ X]
     {e : X} (he : IsAMSpaceWithUnit X e) (x : X) (φ : KakutaniSpectrum X e) :
-    kakutaniEquiv he x φ = φ.1 x := rfl
+    kakutaniEquiv he x φ = φ.val x := rfl
 
 @[simp, grind =]
 theorem kakutaniEquiv_unit {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
@@ -874,7 +882,7 @@ theorem kakutaniEquiv_unit {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X
     kakutaniEquiv he e = 1 := by
   ext φ
   rw [kakutaniEquiv_apply]
-  exact φ.2.2.1
+  exact φ.property.2.1
 
 @[simp, grind =]
 theorem kakutaniEquiv_sup {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
@@ -883,7 +891,7 @@ theorem kakutaniEquiv_sup {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     kakutaniEquiv he (x ⊔ y) = kakutaniEquiv he x ⊔ kakutaniEquiv he y := by
   ext φ
   rw [kakutaniEquiv_apply, ContinuousMap.sup_apply, kakutaniEquiv_apply, kakutaniEquiv_apply]
-  exact φ.2.2.2.2 x y
+  exact φ.property.2.2.2 x y
 
 @[simp, grind =]
 theorem kakutaniEquiv_inf {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
@@ -1002,8 +1010,8 @@ private lemma mem_closure_sublattice_of_forall_exists_eq {K : Type*} [Topologica
   have hxs_ne : xs.Nonempty := Set.nonempty_of_union_eq_top_of_nonempty _ _ nK hxs_cov
   let k : L :=
     ⟨xs.inf' hxs_ne fun x ↦ (h x : C(K, ℝ)),
-      Finset.inf'_mem _ hL_inf _ _ _ fun x _ ↦ (h x).2⟩
-  refine ⟨k.1, ?_, k.2⟩
+      Finset.inf'_mem _ hL_inf _ _ _ fun x _ ↦ (h x).property⟩
+  refine ⟨k.val, ?_, k.property⟩
   rw [dist_lt_iff hε]
   intro z
   rw [show ∀ a b ε : ℝ, dist a b < ε ↔ a < b + ε ∧ b - ε < a by
@@ -1135,12 +1143,12 @@ theorem closed_sublattice_eq_setOf_pair_mul_le_one {K₀ : Type u} [TopologicalS
         (L : Set C(K₀, ℝ)) = {f : C(K₀, ℝ) | ∀ i : I, f (t i) = lam i * f (s i)} := by
   let I : Type u := {p : K₀ × K₀ × ℝ // 0 ≤ p.2.2 ∧ p.2.2 ≤ 1 ∧
     ∀ f ∈ L, f p.1 = p.2.2 * f p.2.1}
-  let t : I → K₀ := fun i ↦ i.1.1
-  let s : I → K₀ := fun i ↦ i.1.2.1
-  let lam : I → ℝ := fun i ↦ i.1.2.2
-  refine ⟨I, t, s, lam, fun i ↦ ⟨i.2.1, i.2.2.1⟩, ?_⟩
+  let t : I → K₀ := fun i ↦ i.val.1
+  let s : I → K₀ := fun i ↦ i.val.2.1
+  let lam : I → ℝ := fun i ↦ i.val.2.2
+  refine ⟨I, t, s, lam, fun i ↦ ⟨i.property.1, i.property.2.1⟩, ?_⟩
   ext f
-  refine ⟨fun hf i ↦ i.2.2.2 f hf, fun hf ↦ ?_⟩
+  refine ⟨fun hf i ↦ i.property.2.2 f hf, fun hf ↦ ?_⟩
   rw [← hL_closed.closure_eq]
   refine mem_closure_sublattice_of_forall_exists_eq (L : Set C(K₀, ℝ)) ⟨0, L.zero_mem⟩
     hL_inf hL_sup f fun u v ↦ ?_
@@ -1270,15 +1278,15 @@ theorem exists_compactSpace_linearIsometry_continuousMap_of_hasAMNorm {X : Type 
       map_add' := fun x y ↦ by
         ext p
         obtain ⟨a, rfl⟩ := hq_surj p
-        rw [ContinuousMap.add_apply, hdescend_apply (Φ₀ (x + y)) ⟨x + y, rfl⟩ a,
+        rw [add_apply, hdescend_apply (Φ₀ (x + y)) ⟨x + y, rfl⟩ a,
           hdescend_apply (Φ₀ x) ⟨x, rfl⟩ a, hdescend_apply (Φ₀ y) ⟨y, rfl⟩ a,
-          map_add, ContinuousMap.add_apply]
+          map_add, add_apply]
       map_smul' := fun c x ↦ by
         ext p
         obtain ⟨a, rfl⟩ := hq_surj p
-        rw [RingHom.id_apply, ContinuousMap.smul_apply,
+        rw [RingHom.id_apply, smul_apply,
           hdescend_apply (Φ₀ (c • x)) ⟨c • x, rfl⟩ a, hdescend_apply (Φ₀ x) ⟨x, rfl⟩ a,
-          map_smul, ContinuousMap.smul_apply]
+          map_smul, smul_apply]
       norm_map' := fun x ↦ by
         rw [← Φ₀.norm_map x]
         refine le_antisymm ?_ ?_
@@ -1307,19 +1315,19 @@ theorem exists_compactSpace_linearIsometry_continuousMap_of_hasAMNorm {X : Type 
     · obtain ⟨a, rfl⟩ := hq_surj p
       simpa [hΦ_apply] using h a
   let I : Type u := {i : I₀ // lam₀ i < 1}
-  let t : I → K := fun i ↦ q (t₀ i.1)
-  let s : I → K := fun i ↦ q (s₀ i.1)
-  let lam : I → ℝ := fun i ↦ lam₀ i.1
+  let t : I → K := fun i ↦ q (t₀ i.val)
+  let s : I → K := fun i ↦ q (s₀ i.val)
+  let lam : I → ℝ := fun i ↦ lam₀ i.val
   refine ⟨K, inferInstance, inferInstance, inferInstance, I, t, s, lam, Φ,
-    fun i ↦ ⟨(hlam₀ i.1).1, i.2⟩, hΦ_sup, hΦ_inf, hΦ_le, ?_⟩
+    fun i ↦ ⟨(hlam₀ i.val).1, i.property⟩, hΦ_sup, hΦ_inf, hΦ_le, ?_⟩
   ext g
   refine ⟨?_, fun hg ↦ ?_⟩
   · rintro ⟨x, rfl⟩ i
-    change Φ x (q (t₀ i.1)) = lam₀ i.1 * Φ x (q (s₀ i.1))
+    change Φ x (q (t₀ i.val)) = lam₀ i.val * Φ x (q (s₀ i.val))
     rw [hΦ_apply, hΦ_apply]
     have hmem : Φ₀ x ∈ (L₀ : Set C(K₀, ℝ)) := ⟨x, rfl⟩
     rw [hL₀_eq] at hmem
-    exact hmem i.1
+    exact hmem i.val
   · let g₀ : C(K₀, ℝ) := g.comp ⟨q, hq_cont⟩
     have hg₀ : g₀ ∈ (L₀ : Set C(K₀, ℝ)) := by
       rw [hL₀_eq]

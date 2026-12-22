@@ -41,6 +41,12 @@ projected vector fields.
   identifying smooth `χ`-homogeneous functions `H : P → ℝ` with smooth sections
   `Cₛ^∞⟮IK; ℝ, AssociatedDualLine⟯`, respecting multiplication by basic functions `f ∘ q` and
   satisfying `⟨h_H (q x), [x, t]⟩ = t * H x`.
+
+## References
+
+* A. Bravetti, S. Grillo, J. C. Marrero, E. Padrón, *Kirillov structures and reduction of
+  Hamiltonian systems by scaling and standard symmetries*, arXiv:2307.04177 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -832,19 +838,19 @@ def sectionToHomogeneousFun (h : Cₛ^∞⟮IK; ℝ, q.AssociatedDualLine χ⟯)
 def homogeneousToSectionFun (H : homogeneousFunctions (IP := IP) (P := P) χ) :
     Cₛ^∞⟮IK; ℝ, q.AssociatedDualLine χ⟯ where
   toFun k :=
-    ((q.associatedDualLineCore χ).localTriv k).symmₗ ℝ k (H.1 (q.localSection k k))
+    ((q.associatedDualLineCore χ).localTriv k).symmₗ ℝ k (H.val (q.localSection k k))
   contMDiff_toFun k₀ := by
     rw [Bundle.contMDiffAt_section_iff]
     have hk₀ : k₀ ∈ q.trivOpen k₀ := q.mem_trivOpen_self k₀
     have hU : q.trivOpen k₀ ∈ 𝓝 k₀ := (q.isOpen_trivOpen k₀).mem_nhds hk₀
     have hsmooth : ContMDiffAt IK 𝓘(ℝ, ℝ) ∞
-        (fun k ↦ H.1 (q.localSection k₀ k)) k₀ :=
-      (H.1.contMDiff _).comp k₀ ((q.contMDiffOn_localSection k₀).contMDiffAt hU)
+        (fun k ↦ H.val (q.localSection k₀ k)) k₀ :=
+      (H.val.contMDiff _).comp k₀ ((q.contMDiffOn_localSection k₀).contMDiffAt hU)
     refine hsmooth.congr_of_eventuallyEq ?_
     filter_upwards [hU] with k hk
     change (((q.associatedDualLineCore χ).localTriv k₀)
         ⟨k, ((q.associatedDualLineCore χ).localTriv k).symmₗ ℝ k
-          (H.1 (q.localSection k k))⟩).2 = H.1 (q.localSection k₀ k)
+          (H.val (q.localSection k k))⟩).2 = H.val (q.localSection k₀ k)
     have hk_self : k ∈ ((q.associatedDualLineCore χ).localTriv k).baseSet := q.mem_trivOpen_self k
     rw [Trivialization.symmₗ_apply _ hk_self,
       VectorBundleCore.localTriv_symm_apply (q.associatedDualLineCore χ) k hk_self,
@@ -854,12 +860,12 @@ def homogeneousToSectionFun (H : homogeneousFunctions (IP := IP) (P := P) χ) :
       q.transition_self (q.mem_trivOpen_self k), SmoothRealCharacter.eval_one, one_mul]
     have hsec : q.localSection k₀ k = q.transition k k₀ k • q.localSection k k :=
       (q.transition_smul_localSection (q.mem_trivOpen_self k) hk).symm
-    rw [hsec, H.2]
+    rw [hsec, H.property]
 
 /-- Pointwise evaluation formula for `sectionToHomogeneousFun`:
 `H_h(x) = ⟨h(q x), [x, 1]⟩`. -/
 @[simp] theorem sectionToHomogeneousFun_apply (h : Cₛ^∞⟮IK; ℝ, q.AssociatedDualLine χ⟯) (x : P) :
-    (q.sectionToHomogeneousFun χ h).1 x =
+    (q.sectionToHomogeneousFun χ h).val x =
       q.associatedDualPairing χ (q.proj x) (h (q.proj x)) (q.associatedLineMk χ x 1) := by
   rfl
 
@@ -868,16 +874,16 @@ def homogeneousToSectionFun (H : homogeneousFunctions (IP := IP) (P := P) χ) :
 @[simp] theorem associatedDualPairing_homogeneousToSectionFun
     (H : homogeneousFunctions (IP := IP) (P := P) χ) (x : P) (t : ℝ) :
     q.associatedDualPairing χ (q.proj x) (q.homogeneousToSectionFun χ H (q.proj x))
-        (q.associatedLineMk χ x t) = t * H.1 x := by
+        (q.associatedLineMk χ x t) = t * H.val x := by
   have hx : q.proj x ∈ q.trivOpen (q.proj x) := q.mem_trivOpen_self (q.proj x)
   have hx_base : q.proj x ∈ ((q.associatedDualLineCore χ).localTriv (q.proj x)).baseSet := hx
   rw [q.associatedDualPairing_eq_localTriv χ (q.proj x), q.associatedLineCore_localTriv_mk χ hx t]
   have hval : (((q.associatedDualLineCore χ).localTriv (q.proj x))
       ⟨q.proj x, q.homogeneousToSectionFun χ H (q.proj x)⟩).2 =
-      H.1 (q.localSection (q.proj x) (q.proj x)) := by
+      H.val (q.localSection (q.proj x) (q.proj x)) := by
     change (((q.associatedDualLineCore χ).localTriv (q.proj x))
         ⟨q.proj x, ((q.associatedDualLineCore χ).localTriv (q.proj x)).symmₗ ℝ (q.proj x)
-          (H.1 (q.localSection (q.proj x) (q.proj x)))⟩).2 = _
+          (H.val (q.localSection (q.proj x) (q.proj x)))⟩).2 = _
     rw [Trivialization.symmₗ_apply _ hx_base,
       VectorBundleCore.localTriv_symm_apply (q.associatedDualLineCore χ) (q.proj x) hx_base,
       VectorBundleCore.localTriv_apply]
@@ -886,12 +892,13 @@ def homogeneousToSectionFun (H : homogeneousFunctions (IP := IP) (P := P) χ) :
       q.transition_self hx, SmoothRealCharacter.eval_one, one_mul]
   rw [hval]
   have hback := q.localCoord_smul_localSection (q.proj x) hx
-  calc H.1 (q.localSection (q.proj x) (q.proj x)) * (χ.eval (q.localCoord (q.proj x) x) * t)
-      = t * (χ.eval (q.localCoord (q.proj x) x) * H.1 (q.localSection (q.proj x) (q.proj x))) := by
+  calc H.val (q.localSection (q.proj x) (q.proj x)) * (χ.eval (q.localCoord (q.proj x) x) * t)
+      = t * (χ.eval (q.localCoord (q.proj x) x) * H.val (q.localSection (q.proj x)
+          (q.proj x))) := by
         ring
-    _ = t * H.1 (q.localCoord (q.proj x) x • q.localSection (q.proj x) (q.proj x)) := by
-        rw [H.2]
-    _ = t * H.1 x := by rw [hback]
+    _ = t * H.val (q.localCoord (q.proj x) x • q.localSection (q.proj x) (q.proj x)) := by
+        rw [H.property]
+    _ = t * H.val x := by rw [hback]
 
 /-- **One-to-one correspondence between homogeneous functions and dual line bundle sections**:
 `ℝ`-linear equivalence between smooth `χ`-homogeneous functions on `P` and smooth sections of the
@@ -907,7 +914,7 @@ def homogeneousFunctionsEquivSections :
   right_inv h := ContMDiffSection.ext fun k ↦ by
     have hk : k ∈ q.trivOpen k := q.mem_trivOpen_self k
     have hk_base : k ∈ ((q.associatedDualLineCore χ).localTriv k).baseSet := hk
-    have hval : (q.sectionToHomogeneousFun χ h).1 (q.localSection k k) =
+    have hval : (q.sectionToHomogeneousFun χ h).val (q.localSection k k) =
         (((q.associatedDualLineCore χ).localTriv k) ⟨k, h k⟩).2 := by
       rw [sectionToHomogeneousFun_apply]
       have hp : q.proj (q.localSection k k) = k := q.proj_localSection hk
@@ -920,17 +927,17 @@ def homogeneousFunctionsEquivSections :
         congrArg (fun y ↦ (⟨y, h y⟩ : TotalSpace ℝ (q.AssociatedDualLine χ))) hp
       rw [hpair]
     change ((q.associatedDualLineCore χ).localTriv k).symmₗ ℝ k
-      ((q.sectionToHomogeneousFun χ h).1 (q.localSection k k)) = h k
+      ((q.sectionToHomogeneousFun χ h).val (q.localSection k k)) = h k
     rw [hval, Trivialization.symmₗ_apply _ hk_base]
     exact ((q.associatedDualLineCore χ).localTriv k).symm_apply_apply_mk hk_base (h k)
   map_add' H₁ H₂ := ContMDiffSection.ext fun k ↦ by
     change ((q.associatedDualLineCore χ).localTriv k).symmₗ ℝ k
-        (H₁.1 (q.localSection k k) + H₂.1 (q.localSection k k)) = _
+        (H₁.val (q.localSection k k) + H₂.val (q.localSection k k)) = _
     rw [map_add]
     rfl
   map_smul' c H := ContMDiffSection.ext fun k ↦ by
     change ((q.associatedDualLineCore χ).localTriv k).symmₗ ℝ k
-        (c • H.1 (q.localSection k k)) = _
+        (c • H.val (q.localSection k k)) = _
     rw [map_smul]
     rfl
 
@@ -954,22 +961,22 @@ def homogeneousFunctionsEquivSections :
 
 @[simp] theorem sectionToHomogeneousFun_add
     (h₁ h₂ : Cₛ^∞⟮IK; ℝ, q.AssociatedDualLine χ⟯) :
-    (q.sectionToHomogeneousFun χ (h₁ + h₂)).1 =
-      (q.sectionToHomogeneousFun χ h₁).1 + (q.sectionToHomogeneousFun χ h₂).1 := by
+    (q.sectionToHomogeneousFun χ (h₁ + h₂)).val =
+      (q.sectionToHomogeneousFun χ h₁).val + (q.sectionToHomogeneousFun χ h₂).val := by
   have h := map_add (q.homogeneousFunctionsEquivSections χ).symm h₁ h₂
   simpa only [homogeneousFunctionsEquivSections_symm_apply, Submodule.coe_add] using
     congrArg Subtype.val h
 
 @[simp] theorem sectionToHomogeneousFun_smul_real
     (c : ℝ) (h : Cₛ^∞⟮IK; ℝ, q.AssociatedDualLine χ⟯) :
-    (q.sectionToHomogeneousFun χ (c • h)).1 =
-      c • (q.sectionToHomogeneousFun χ h).1 := by
+    (q.sectionToHomogeneousFun χ (c • h)).val =
+      c • (q.sectionToHomogeneousFun χ h).val := by
   have h' := map_smul (q.homogeneousFunctionsEquivSections χ).symm c h
   simpa only [homogeneousFunctionsEquivSections_symm_apply, Submodule.coe_smul_of_tower] using
     congrArg Subtype.val h'
 
 @[simp] theorem sectionToHomogeneousFun_zero :
-    (q.sectionToHomogeneousFun χ 0).1 = 0 := by
+    (q.sectionToHomogeneousFun χ 0).val = 0 := by
   have h' := map_zero (q.homogeneousFunctionsEquivSections χ).symm
   simpa only [homogeneousFunctionsEquivSections_symm_apply, ZeroMemClass.coe_zero] using
     congrArg Subtype.val h'
@@ -978,8 +985,8 @@ def homogeneousFunctionsEquivSections :
 `H_{f • h} = (f ∘ q) * H_h`. -/
 @[simp] theorem sectionToHomogeneousFun_smul (f : C^∞⟮IK, K; ℝ⟯)
     (h : Cₛ^∞⟮IK; ℝ, q.AssociatedDualLine χ⟯) :
-    (q.sectionToHomogeneousFun χ (f • h)).1 =
-      f.comp q.projMap * (q.sectionToHomogeneousFun χ h).1 := by
+    (q.sectionToHomogeneousFun χ (f • h)).val =
+      f.comp q.projMap * (q.sectionToHomogeneousFun χ h).val := by
   ext x
   simp only [sectionToHomogeneousFun_apply, ContMDiffSection.smul_apply, map_smul,
     LinearMap.smul_apply, smul_eq_mul, ContMDiffMap.coe_mul, Pi.mul_apply,
@@ -990,7 +997,7 @@ def homogeneousFunctionsEquivSections :
 theorem homogeneousToSectionFun_basic_mul (f : C^∞⟮IK, K; ℝ⟯)
     (H : homogeneousFunctions (IP := IP) (P := P) χ) :
     q.homogeneousToSectionFun χ
-        ⟨f.comp q.projMap * H.1, q.basic_mul_mem_homogeneousFunctions χ f H.2⟩ =
+        ⟨f.comp q.projMap * H.val, q.basic_mul_mem_homogeneousFunctions χ f H.property⟩ =
       f • q.homogeneousToSectionFun χ H := by
   apply (q.homogeneousFunctionsEquivSections χ).symm.injective
   apply Subtype.ext
@@ -998,16 +1005,16 @@ theorem homogeneousToSectionFun_basic_mul (f : C^∞⟮IK, K; ℝ⟯)
     sectionToHomogeneousFun_smul]
   have h1 : (q.homogeneousFunctionsEquivSections χ).symm
       (q.homogeneousFunctionsEquivSections χ
-        ⟨f.comp q.projMap * H.1, q.basic_mul_mem_homogeneousFunctions χ f H.2⟩) =
-      ⟨f.comp q.projMap * H.1, q.basic_mul_mem_homogeneousFunctions χ f H.2⟩ :=
+        ⟨f.comp q.projMap * H.val, q.basic_mul_mem_homogeneousFunctions χ f H.property⟩) =
+      ⟨f.comp q.projMap * H.val, q.basic_mul_mem_homogeneousFunctions χ f H.property⟩ :=
     (q.homogeneousFunctionsEquivSections χ).symm_apply_apply _
   have h2 : (q.homogeneousFunctionsEquivSections χ).symm
       (q.homogeneousFunctionsEquivSections χ H) = H :=
     (q.homogeneousFunctionsEquivSections χ).symm_apply_apply H
   rw [show q.sectionToHomogeneousFun χ
       (q.homogeneousToSectionFun χ
-        ⟨f.comp q.projMap * H.1, q.basic_mul_mem_homogeneousFunctions χ f H.2⟩) =
-      ⟨f.comp q.projMap * H.1, q.basic_mul_mem_homogeneousFunctions χ f H.2⟩ from h1,
+        ⟨f.comp q.projMap * H.val, q.basic_mul_mem_homogeneousFunctions χ f H.property⟩) =
+      ⟨f.comp q.projMap * H.val, q.basic_mul_mem_homogeneousFunctions χ f H.property⟩ from h1,
     show q.sectionToHomogeneousFun χ (q.homogeneousToSectionFun χ H) = H from h2]
 
 end AssociatedLineBundles

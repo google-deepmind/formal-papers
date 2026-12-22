@@ -69,6 +69,11 @@ entire functions endowed with the compact-open topology:
   `TauCeti.HolomorphicFunctions.commutesWithTranslations_compAffineOp_iff`:
   differentiation, exponential eigenfunctions, and positive/negative translation-commutativity
   witnesses.
+
+## References
+
+* Alex Myers, Muhammadyusuf Odinaev, David Walmsley, *Two Families of Hypercyclic
+  Non-Convolution Operators*, arXiv:2011.14208 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -139,16 +144,10 @@ theorem ofEntire_extend (f : holomorphicFunctions (⊤ : Opens ℂ)) :
   ext z
   simp
 
-/-- Evaluating `extend` on `0` returns `0`. -/
-@[simp, grind =]
-theorem extend_zero (z : ℂ) : extend (0 : holomorphicFunctions (⊤ : Opens ℂ)) z = 0 := by
-  simpa only [Subalgebra.coe_zero, ContinuousMap.zero_apply] using
-    extend_apply (0 : holomorphicFunctions (⊤ : Opens ℂ)) ⟨z, Opens.mem_top z⟩
-
 /-- Evaluating `extend` on `1` returns `1`. -/
 @[simp, grind =]
 theorem extend_one (z : ℂ) : extend (1 : holomorphicFunctions (⊤ : Opens ℂ)) z = 1 := by
-  simpa only [Subalgebra.coe_one, ContinuousMap.one_apply] using
+  simpa only [Subalgebra.coe_one, one_apply] using
     extend_apply (1 : holomorphicFunctions (⊤ : Opens ℂ)) ⟨z, Opens.mem_top z⟩
 
 /-- Evaluating `extend` distributes over addition. -/
@@ -315,10 +314,10 @@ theorem continuous_linearMap_of_closedBall_bound
   have hfM : ∀ w ∈ Metric.closedBall (0 : ℂ) S, ‖extend f w‖ ≤ M := by
     intro w hw
     have hdw := hf w hw
-    rw [extend_zero, dist_zero_left] at hdw
+    rw [extend_zero, Pi.zero_apply, dist_zero_left] at hdw
     exact hdw.le
   have hLz := hbound M f hfM z hz
-  rw [extend_zero, dist_zero_left]
+  rw [extend_zero, Pi.zero_apply, dist_zero_left]
   calc
     ‖extend (L f) z‖ ≤ C * M := hLz
     _ ≤ (C + 1) * M := mul_le_mul_of_nonneg_right (by linarith) hM.le

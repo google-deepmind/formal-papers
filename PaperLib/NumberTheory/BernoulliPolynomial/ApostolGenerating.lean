@@ -24,6 +24,11 @@ Cauchy power-series comparison against `PowerSeries.apostolBernoulliPoly` and
   series
 - `hasSum_apostolEuler_of_forall_ne_zero`, `exists_pos_hasSum_apostolEuler`,
   `hasSum_apostolEulerFun_of_pos`: complex and real convergent Apostol–Euler generating series
+
+## References
+
+* Hacène Belbachir, Yahia Djemmada, Slimane Hadj-Brahim, *Unified Bernoulli-Euler polynomials of
+  Apostol type*, arXiv:2102.00137 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

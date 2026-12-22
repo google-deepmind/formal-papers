@@ -33,6 +33,11 @@ concordance monotonicity together with antithetic/comonotone extremal expectatio
   extremal expectation inequalities for supermodular and submodular integrands.
 * `ProbabilityTheory.strict_copulaCoupling_separation_twoPointMeasure`: non-vacuity and strict
   separation witness on `twoPointMeasure 0 1`.
+
+## References
+
+* Roberto Vila, Eduardo Nakano, Chang C. Y. Dorea, *Unified formulas for conditional quantities
+  and transportation functionals*, arXiv:2606.06346 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -88,6 +88,8 @@ Geometry over $\mathbb{F}_2$, proved unconditionally under standard Lean axioms 
   Cambridge University Press, Cambridge, 1998, Ch. 2 and Ch. 4.
 - J. W. P. Hirschfeld, *Projective Geometries over Finite Fields*, 2nd ed., Oxford Mathematical
   Monographs, Oxford University Press, New York, 1998, Ch. 4 and Ch. 17.
+* Philipp Heering, Vladislav Taranchuk, *Line-parallelisms of PG$(n, 2)$ from Preparata-like
+  codes*, arXiv:2508.19901 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -192,10 +194,11 @@ theorem IsLineParallelism.natCard_eq [Finite K] [FiniteDimensional K V]
   obtain ⟨p⟩ := (inferInstance : Nonempty (ℙ K V))
   let e : P ≃ { L : Projectivization.Subspace K V // IsLine L ∧ p ∈ L } :=
     { toFun := fun S ↦
-        let h := (hP.isLineSpread S.2).existsUnique_mem p
-        ⟨h.choose, (hP.isLineSpread S.2).isLine h.choose_spec.1.1, h.choose_spec.1.2⟩
+        let h := (hP.isLineSpread S.property).existsUnique_mem p
+        ⟨h.choose, (hP.isLineSpread S.property).isLine h.choose_spec.1.1, h.choose_spec.1.2⟩
       invFun := fun L ↦
-        ⟨(hP.existsUnique_mem L.2.1).choose, (hP.existsUnique_mem L.2.1).choose_spec.1.1⟩
+        ⟨(hP.existsUnique_mem L.property.1).choose,
+          (hP.existsUnique_mem L.property.1).choose_spec.1.1⟩
       left_inv := fun ⟨S, hS⟩ ↦ by
         ext1
         have h := (hP.isLineSpread hS).existsUnique_mem p
@@ -217,7 +220,7 @@ theorem isLineParallelism_of_lineColoring [Finite K] [FiniteDimensional K V]
     {n : ℕ} (hn : Module.finrank K V = n + 1) (hn1 : 1 ≤ n)
     {α : Type*} [Finite α] (hα : Nat.card α = qBinom (Nat.card K) n 1)
     (c : Line K V → α)
-    (hc : ∀ L₁ L₂ : Line K V, L₁ ≠ L₂ → (∃ p : ℙ K V, p ∈ L₁.1 ∧ p ∈ L₂.1) → c L₁ ≠ c L₂) :
+    (hc : ∀ L₁ L₂ : Line K V, L₁ ≠ L₂ → (∃ p : ℙ K V, p ∈ L₁.coe ∧ p ∈ L₂.coe) → c L₁ ≠ c L₂) :
     let colorClass : α → Set (Projectivization.Subspace K V) :=
       fun a ↦ { L : Projectivization.Subspace K V | ∃ hL : IsLine L, c ⟨L, hL⟩ = a }
     IsLineParallelism (Set.range colorClass) ∧ Function.Injective colorClass := by
@@ -225,35 +228,35 @@ theorem isLineParallelism_of_lineColoring [Finite K] [FiniteDimensional K V]
   have hpos : 0 < Module.finrank K V := by omega
   have hnt : Nontrivial V := Module.nontrivial_of_finrank_pos hpos
   have hbij_at : ∀ p : ℙ K V,
-      Function.Bijective (fun L : { L : Line K V // p ∈ L.1 } ↦ c L.1) := by
+      Function.Bijective (fun L : { L : Line K V // p ∈ L.coe } ↦ c L.val) := by
     intro p
     let eL : { L : Projectivization.Subspace K V // IsLine L ∧ p ∈ L } ≃
-        { L : Line K V // p ∈ L.1 } :=
+        { L : Line K V // p ∈ L.coe } :=
       { toFun := fun ⟨L, hL, hpL⟩ ↦ ⟨⟨L, hL⟩, hpL⟩
-        invFun := fun ⟨L, hpL⟩ ↦ ⟨L.1, L.2, hpL⟩
+        invFun := fun ⟨L, hpL⟩ ↦ ⟨L.coe, L.isLine', hpL⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
-    have hcardL : Nat.card { L : Line K V // p ∈ L.1 } = Nat.card α := by
+    have hcardL : Nat.card { L : Line K V // p ∈ L.coe } = Nat.card α := by
       rw [← Nat.card_congr eL, natCard_lines_through_point p hn, hα]
-    have hinj : Function.Injective (fun L : { L : Line K V // p ∈ L.1 } ↦ c L.1) := by
+    have hinj : Function.Injective (fun L : { L : Line K V // p ∈ L.coe } ↦ c L.val) := by
       rintro ⟨L₁, hp₁⟩ ⟨L₂, hp₂⟩ hceq
       by_contra hne
       exact hc L₁ L₂ (fun h ↦ hne (Subtype.ext h)) ⟨p, hp₁, hp₂⟩ hceq
-    have hfinL : Finite { L : Line K V // p ∈ L.1 } := by
+    have hfinL : Finite { L : Line K V // p ∈ L.coe } := by
       have : Finite V := Module.finite_of_finite K
       have : Finite (Projectivization.Subspace K V) :=
         Finite.of_injective Subspace.submodule Subspace.submodule.injective
       have : Finite (Line K V) := Finite.of_injective Line.coe (fun L₁ L₂ h ↦ by ext1; exact h)
       exact Subtype.finite
     cases nonempty_fintype α
-    cases nonempty_fintype { L : Line K V // p ∈ L.1 }
+    cases nonempty_fintype { L : Line K V // p ∈ L.coe }
     rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at hcardL
     exact (Fintype.bijective_iff_injective_and_card _).mpr ⟨hinj, hcardL⟩
   have hspread : ∀ a : α, IsLineSpread (colorClass a) := by
     intro a
     refine ⟨fun L ⟨hL, _⟩ ↦ hL, fun p ↦ ?_⟩
     obtain ⟨⟨L, hpL⟩, hca, huniq⟩ := (hbij_at p).existsUnique a
-    refine ⟨L.1, ⟨⟨L.2, hca⟩, hpL⟩, ?_⟩
+    refine ⟨L.coe, ⟨⟨L.isLine', hca⟩, hpL⟩, ?_⟩
     rintro L' ⟨⟨hL', hca'⟩, hpL'⟩
     exact congrArg Line.coe (congrArg Subtype.val (huniq ⟨⟨L', hL'⟩, hpL'⟩ hca'))
   refine ⟨⟨?_, ?_⟩, ?_⟩
@@ -535,17 +538,17 @@ lemma Collineation.isLine_mapSubspace (f : Collineation K V)
 /-- Action of a collineation on `Projectivization.Line K V`. -/
 @[expose]
 noncomputable def Collineation.mapLine (f : Collineation K V) (L : Line K V) : Line K V :=
-  ⟨f.mapSubspace L.1, f.isLine_mapSubspace L.2⟩
+  ⟨f.mapSubspace L.coe, f.isLine_mapSubspace L.isLine'⟩
 
 @[simp]
 lemma Collineation.coe_mapLine (f : Collineation K V) (L : Line K V) :
-    (f.mapLine L).1 = f.mapSubspace L.1 :=
+    (f.mapLine L).coe = f.mapSubspace L.coe :=
   rfl
 
 @[simp]
 lemma Collineation.mem_mapLine_iff (f : Collineation K V) (L : Line K V) (p : ℙ K V) :
     p ∈ f.mapLine L ↔ f.symm p ∈ L :=
-  f.mem_mapSubspace_iff L.1 p
+  f.mem_mapSubspace_iff L.coe p
 
 /-- Collineations map line-spreads to line-spreads. -/
 theorem Collineation.isLineSpread_mapSubspace (f : Collineation K V)
@@ -680,10 +683,10 @@ private lemma zmodTwo_rep_add (f : Collineation (ZMod 2) V) {u v : V} (hu : u �
   set q := Projectivization.mk (ZMod 2) v hv
   set r := Projectivization.mk (ZMod 2) (u + v) huv
   have hpq : p ≠ q := mt (zmodTwo_mk_eq_mk_iff u v hu hv).mp huv_eq
-  have hr_mem : r ∈ (lineOfPoints hpq).1 :=
+  have hr_mem : r ∈ (lineOfPoints hpq).coe :=
     (zmodTwo_mem_lineOfPoints_iff hu hv huv hpq).mpr (Or.inr (Or.inr rfl))
   have hfpq : f p ≠ f q := f.toEquiv.injective.ne hpq
-  have hfr_mem : f r ∈ (lineOfPoints hfpq).1 := by
+  have hfr_mem : f r ∈ (lineOfPoints hfpq).coe := by
     rw [lineOfPoints_coe_eq_joinLine hfpq]
     have hr_join : r ∈ joinLine p q := by rwa [← lineOfPoints_coe_eq_joinLine hpq]
     simpa using (f.isCollineation p q r).mp hr_join
@@ -694,7 +697,7 @@ private lemma zmodTwo_rep_add (f : Collineation (ZMod 2) V) {u v : V} (hu : u �
       Projectivization.mk (ZMod 2) (f q).rep (f q).rep_ne_zero := by
     rwa [hfp_eq, hfq_eq]
   have hmem' : Projectivization.mk (ZMod 2) (f r).rep (f r).rep_ne_zero ∈
-      (lineOfPoints hfpq').1 := by
+      (lineOfPoints hfpq').coe := by
     have hline_eq : lineOfPoints hfpq' = lineOfPoints hfpq := by simp only [hfp_eq, hfq_eq]
     rw [hfr_eq, hline_eq]
     exact hfr_mem

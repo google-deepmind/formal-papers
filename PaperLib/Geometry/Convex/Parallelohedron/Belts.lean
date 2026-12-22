@@ -49,6 +49,11 @@ face-to-face lattice tilings in finite-dimensional real inner product spaces:
   `Convex.IsFaceToFaceLatticeTiling.isAddFundamentalDomain`,
   `Convex.IsFaceToFaceLatticeTiling.isTranslationalTile`,
   `Convex.IsParallelohedron`, `Convex.isParallelohedron_def`, `Convex.isParallelohedron_iff`.
+
+## References
+
+* Nir Lev, Máté Matolcsi, *The Fuglede conjecture for convex domains is true in all dimensions*,
+  arXiv:1904.12262 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -348,7 +353,7 @@ theorem subfacetProj_def (G : Set E) (x : E) :
 @[grind =] theorem inner_subfacetProj_left (G : Set E) (x : E) (u : (vectorSpan ℝ G)ᗮ) :
     ⟪subfacetProj G x, u⟫ = ⟪x, (u : E)⟫ := by
   change ⟪(vectorSpan ℝ G)ᗮ.starProjection x, (u : E)⟫ = ⟪x, (u : E)⟫
-  have h0 := Submodule.starProjection_inner_eq_zero x (u : E) u.2
+  have h0 := Submodule.starProjection_inner_eq_zero x (u : E) u.property
   rw [inner_sub_left] at h0; linarith
 
 /-- Every vector in `(vectorSpan ℝ G)ᗮ` is fixed by `subfacetProj G`. -/
@@ -364,7 +369,8 @@ theorem image_subfacetProj_eq_singleton_of_vectorSpan_le (G : Set E) {S : Set E}
   ext y; simp only [mem_image, mem_singleton_iff]
   refine ⟨fun ⟨x, hx, hxy⟩ ↦ ?_, fun hy ↦ ⟨x₀, hx₀, hy.symm⟩⟩
   rw [← hxy]; apply ext_inner_right ℝ; intro u
-  have hdiff := (Submodule.mem_orthogonal _ _).mp u.2 (x - x₀) (hle (vsub_mem_vectorSpan ℝ hx hx₀))
+  have hdiff := (Submodule.mem_orthogonal _ _).mp u.property (x -
+      x₀) (hle (vsub_mem_vectorSpan ℝ hx hx₀))
   rw [inner_sub_left] at hdiff; rw [inner_subfacetProj_left, inner_subfacetProj_left]; linarith
 
 /-- Image of a convex polytope `P` with nonempty interior under `subfacetProj G` is a convex
@@ -424,7 +430,8 @@ private lemma face_preimage_subfacetProj_of_vectorSpan_le {G G' P F : Set E}
       rw [inner_subfacetProj_left, inner_subfacetProj_left]; exact (hw hxF).2 y hyP
     · rintro ⟨w, hw_orth, hwQ, rfl⟩
       rw [mem_normalCone_iff_forall hF.subset]; intro x hxF y hyP
-      change ⟪y, (⟨w, hw_orth⟩ : (vectorSpan ℝ G)ᗮ).1⟫ ≤ ⟪x, (⟨w, hw_orth⟩ : (vectorSpan ℝ G)ᗮ).1⟫
+      change ⟪y, (⟨w, hw_orth⟩ : (vectorSpan ℝ G)ᗮ).val⟫ ≤
+          ⟪x, (⟨w, hw_orth⟩ : (vectorSpan ℝ G)ᗮ).val⟫
       rw [← inner_subfacetProj_left G y ⟨w, hw_orth⟩, ← inner_subfacetProj_left G x ⟨w, hw_orth⟩]
       exact (mem_normalCone_iff_forall (image_mono hF.subset)).mp hwQ
         _ ⟨x, hxF, rfl⟩ _ ⟨y, hyP, rfl⟩
@@ -686,7 +693,7 @@ private lemma exists_two_edges_of_vertex_finrank_eq_two {V : Type*}
   have hcone_eq : normalCone Q {v} = {w : V | ∃ a b : ℝ, 0 ≤ a ∧ 0 ≤ b ∧ w = a • u₁ + b • u₂} := by
     ext w; rw [← mem_normalPointedCone_iff (hFK := hv.subset)]
     change w ∈ C ↔ _; rw [hC_hull, PointedCone.hull, Submodule.mem_span_pair]
-    exact ⟨fun ⟨a, b, hab⟩ ↦ ⟨a.1, b.1, a.2, b.2, by simpa using hab.symm⟩,
+    exact ⟨fun ⟨a, b, hab⟩ ↦ ⟨a.val, b.val, a.val_nonneg, b.val_nonneg, by simpa using hab.symm⟩,
       fun ⟨a, b, ha, hb, hab⟩ ↦ ⟨⟨a, ha⟩, ⟨b, hb⟩, by simpa using hab.symm⟩⟩
   exact ⟨e₁, e₂, he₁_fac, he₂_fac, he_ne, he_inter, he_uniq,
     u₁, u₂, hu₁_norm, hu₁_e₁, hu₂_norm, hu₂_e₂, hli, hcone_eq⟩
@@ -1238,7 +1245,7 @@ private lemma even_ncard_of_fixed_point_free_involution {α : Type*} {S : Set α
   | _ n ih =>
     by_cases hemp : S = ∅
     · subst hemp; exact ⟨0, by simp⟩
-    obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+    obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hemp
     have hfx : f x ∈ S := hf_maps hx; have hne : f x ≠ x := hf_ne x hx
     let S' := S \ {x, f x}
     have hS'maps : Set.MapsTo f S' S' := fun y ⟨hyS, hy_not⟩ ↦
@@ -1463,7 +1470,7 @@ theorem IsFaceToFaceLatticeTiling.isAddFundamentalDomain {E : Type*} [NormedAddC
       intro x ⟨hx₁, hx₂⟩
       by_cases h1 : x ∈ interior ((ℓ₁ : E) +ᵥ P)
       · right; exact ⟨subset_closure hx₂, fun h2 ↦ Set.disjoint_left.mp
-          (htile.disjoint_interior ℓ₁.2 ℓ₂.2 (Subtype.coe_ne_coe.mpr hne)) h1 h2⟩
+          (htile.disjoint_interior ℓ₁.property ℓ₂.property (Subtype.coe_ne_coe.mpr hne)) h1 h2⟩
       · left; exact ⟨subset_closure hx₁, h1⟩
     exact measure_mono_null hsub (measure_union_null ((hconv.vadd ℓ₁).addHaar_frontier μ)
       ((hconv.vadd ℓ₂).addHaar_frontier μ))
@@ -1476,8 +1483,7 @@ theorem IsFaceToFaceLatticeTiling.isTranslationalTile {d : ℕ}
     (htile : IsFaceToFaceLatticeTiling P L) : MeasureTheory.IsTranslationalTile P := by
   have _ : DiscreteTopology L := htile.discreteTopology
   have _ : IsZLattice ℝ L := htile.2.1
-  have _ : Countable L := (Module.Free.chooseBasis ℤ L).repr.toEquiv.countable_iff.mpr inferInstance
-  have _ : Countable L.toAddSubgroup := inferInstance
+  have _ : Countable L.toAddSubgroup := instCountable_of_discrete_submodule L
   have hfund : MeasureTheory.IsAddFundamentalDomain L.toAddSubgroup P volume :=
     htile.isAddFundamentalDomain volume hconv hcomp
   have hbody : IsConvexBody P := ⟨hconv, hcomp, hint⟩

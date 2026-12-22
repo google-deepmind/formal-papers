@@ -61,6 +61,11 @@ box-counting dimension bound for $\alpha$-Hölder graphs.
   `Metric.lowerBoxDim_graphOnUnitInterval_const`,
   `Metric.upperBoxDim_graphOnUnitInterval_const`: exact cube count $b^n$ and exact lower and upper
   box-counting dimension $1$ for graphs of constant functions.
+
+## References
+
+* Haojie Ren, *Box dimension of the graphs of the generalized Weierstrass-type functions*,
+  arXiv:2210.12434 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -386,7 +391,7 @@ theorem coveringNumber_le_adicCubeCoveringNumber {d b n : ℕ} (hb : 1 ≤ b)
   have hb_pos : (0 : ℝ) < (b : ℝ) ^ n := pow_pos (by exact_mod_cast hb) n
   have hfin := adicCubeCoverSet_finite n hb hA
   let S := adicCubeCoverSet b n A
-  choose p hp_cube hpA using fun k : S ↦ k.2
+  choose p hp_cube hpA using fun k : S ↦ k.property
   have hcov : IsCover (Real.toNNReal (Real.sqrt (d : ℝ) / (b : ℝ) ^ n)) A (Set.range p) := by
     rw [isCover_iff_subset_iUnion_closedBall]
     intro x hxA

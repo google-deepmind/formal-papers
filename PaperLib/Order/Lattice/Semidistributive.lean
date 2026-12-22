@@ -73,6 +73,9 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `doi:10.1007/978-3-0348-0018-1`, `ISBN 978-3-0348-0018-1`.
 - B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed., Cambridge
   University Press (2002), `doi:10.1017/cbo9780511809088`, `ISBN 0-521-78451-4`.
+* K. Adaricheva, A. Mata, S. Silberger, A. Zamojska-Dzienio, *Conjecture on Maximal Sublattices
+  of Finite Semidistributive Lattices and Beyond*, arXiv:2507.22682 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -687,34 +690,35 @@ theorem isJoinSemidistributive_iff_forall_isLeast_kSigmaSet :
 /-- In a finite meet-semidistributive lattice, `kappa x` is the greatest element of `KSet x.2`. -/
 noncomputable def kappa [IsMeetSemidistributive L]
     (x : {j : L // SupIrred j}) : {m : L // InfIrred m} :=
-  let h := isMeetSemidistributive_iff_forall_isGreatest_kSet.mp ‹_› x.1 x.2
-  ⟨h.choose, infIrred_of_isGreatest_kSet x.2 h.choose_spec⟩
+  let h := isMeetSemidistributive_iff_forall_isGreatest_kSet.mp ‹_› x.val x.property
+  ⟨h.choose, infIrred_of_isGreatest_kSet x.property h.choose_spec⟩
 
 /-- `kappa x` is the greatest element of `KSet x.2`. -/
 theorem isGreatest_kSet_kappa [IsMeetSemidistributive L]
-    (x : {j : L // SupIrred j}) : IsGreatest (KSet x.2) (kappa x).1 :=
-  (isMeetSemidistributive_iff_forall_isGreatest_kSet.mp ‹_› x.1 x.2).choose_spec
+    (x : {j : L // SupIrred j}) : IsGreatest (KSet x.property) (kappa x).val :=
+  (isMeetSemidistributive_iff_forall_isGreatest_kSet.mp ‹_› x.val x.property).choose_spec
 
 /-- The underlying element `(kappa x).1` lies in `KSet x.2`. -/
 theorem coe_kappa_mem_kSet [IsMeetSemidistributive L]
-    (x : {j : L // SupIrred j}) : (kappa x).1 ∈ KSet x.2 := (isGreatest_kSet_kappa x).1
+    (x : {j : L // SupIrred j}) : (kappa x).val ∈ KSet x.property := (isGreatest_kSet_kappa x).1
 
 /-- Meet identity `x.1 ⊓ (kappa x).1 = x.2.uniqueCover`. -/
 theorem kappa_inf_eq_uniqueCover [IsMeetSemidistributive L]
-    (x : {j : L // SupIrred j}) : x.1 ⊓ (kappa x).1 = x.2.uniqueCover :=
-  inf_comm (kappa x).1 x.1 ▸ (mem_kSet_iff_inf_eq x.2).mp (coe_kappa_mem_kSet x)
+    (x : {j : L // SupIrred j}) : x.val ⊓ (kappa x).val = x.property.uniqueCover :=
+  inf_comm (kappa x).val x.val ▸ (mem_kSet_iff_inf_eq x.property).mp (coe_kappa_mem_kSet x)
 
 /-- Join identity `x.1 ⊔ (kappa x).1 = (kappa x).2.uniqueCover`. -/
 theorem kappa_sup_eq_uniqueCover [IsMeetSemidistributive L]
-    (x : {j : L // SupIrred j}) : x.1 ⊔ (kappa x).1 = (kappa x).2.uniqueCover :=
-  (uniqueCover_eq_sup_of_isGreatest_kSet x.2 (isGreatest_kSet_kappa x) (kappa x).2).symm
+    (x : {j : L // SupIrred j}) : x.val ⊔ (kappa x).val = (kappa x).property.uniqueCover :=
+  (uniqueCover_eq_sup_of_isGreatest_kSet x.property (isGreatest_kSet_kappa x)
+      (kappa x).property).symm
 
 private lemma exists_supIrred_kappa_eq [IsMeetSemidistributive L] {a m : L} (hm : InfIrred m)
     (ha_cov : a ≤ hm.uniqueCover) (ha : ¬ a ≤ m) :
     ∃ (j : L) (hj : SupIrred j), j ≤ a ∧ kappa ⟨j, hj⟩ = ⟨m, hm⟩ := by
   obtain ⟨j, hj, hja, hnjm, hjcov⟩ := exists_supIrred_le_of_not_le ha
-  have hm_le : m ≤ (kappa ⟨j, hj⟩).1 := (isGreatest_kSet_kappa ⟨j, hj⟩).2 ⟨hjcov, hnjm⟩
-  have hm_eq : m = (kappa ⟨j, hj⟩).1 := by_contra fun hne ↦ (coe_kappa_mem_kSet ⟨j, hj⟩).2
+  have hm_le : m ≤ (kappa ⟨j, hj⟩).val := (isGreatest_kSet_kappa ⟨j, hj⟩).2 ⟨hjcov, hnjm⟩
+  have hm_eq : m = (kappa ⟨j, hj⟩).val := by_contra fun hne ↦ (coe_kappa_mem_kSet ⟨j, hj⟩).2
     (hja.trans (ha_cov.trans (hm.lt_iff_uniqueCover_le.mp (lt_of_le_of_ne hm_le hne))))
   exact ⟨j, hj, hja, Subtype.ext hm_eq.symm⟩
 
@@ -728,57 +732,58 @@ theorem kappa_surjective [IsMeetSemidistributive L] : Function.Surjective (kappa
 `KSigmaSet y.2`. -/
 noncomputable def kappaSigma [IsJoinSemidistributive L]
     (y : {m : L // InfIrred m}) : {j : L // SupIrred j} :=
-  let h := isJoinSemidistributive_iff_forall_isLeast_kSigmaSet.mp ‹_› y.1 y.2
-  ⟨h.choose, supIrred_of_isLeast_kSigmaSet y.2 h.choose_spec⟩
+  let h := isJoinSemidistributive_iff_forall_isLeast_kSigmaSet.mp ‹_› y.val y.property
+  ⟨h.choose, supIrred_of_isLeast_kSigmaSet y.property h.choose_spec⟩
 
 /-- `kappaSigma y` is the least element of `KSigmaSet y.2`. -/
 theorem isLeast_kSigmaSet_kappaSigma [IsJoinSemidistributive L]
-    (y : {m : L // InfIrred m}) : IsLeast (KSigmaSet y.2) (kappaSigma y).1 :=
-  (isJoinSemidistributive_iff_forall_isLeast_kSigmaSet.mp ‹_› y.1 y.2).choose_spec
+    (y : {m : L // InfIrred m}) : IsLeast (KSigmaSet y.property) (kappaSigma y).val :=
+  (isJoinSemidistributive_iff_forall_isLeast_kSigmaSet.mp ‹_› y.val y.property).choose_spec
 
 /-- The underlying element `(kappaSigma y).1` lies in `KSigmaSet y.2`. -/
 theorem coe_kappaSigma_mem_kSigmaSet [IsJoinSemidistributive L]
-    (y : {m : L // InfIrred m}) : (kappaSigma y).1 ∈ KSigmaSet y.2 :=
+    (y : {m : L // InfIrred m}) : (kappaSigma y).val ∈ KSigmaSet y.property :=
   (isLeast_kSigmaSet_kappaSigma y).1
 
 /-- Join identity `(kappaSigma y).1 ⊔ y.1 = y.2.uniqueCover`. -/
 theorem kappaSigma_sup_eq_uniqueCover [IsJoinSemidistributive L]
-    (y : {m : L // InfIrred m}) : (kappaSigma y).1 ⊔ y.1 = y.2.uniqueCover :=
-  (mem_kSigmaSet_iff_sup_eq y.2).mp (coe_kappaSigma_mem_kSigmaSet y)
+    (y : {m : L // InfIrred m}) : (kappaSigma y).val ⊔ y.val = y.property.uniqueCover :=
+  (mem_kSigmaSet_iff_sup_eq y.property).mp (coe_kappaSigma_mem_kSigmaSet y)
 
 /-- Meet identity `(kappaSigma y).1 ⊓ y.1 = (kappaSigma y).2.uniqueCover`. -/
 theorem kappaSigma_inf_eq_uniqueCover [IsJoinSemidistributive L]
-    (y : {m : L // InfIrred m}) : (kappaSigma y).1 ⊓ y.1 = (kappaSigma y).2.uniqueCover :=
-  (uniqueCover_eq_inf_of_isLeast_kSigmaSet y.2
-    (isLeast_kSigmaSet_kappaSigma y) (kappaSigma y).2).symm
+    (y : {m : L // InfIrred m}) : (kappaSigma y).val ⊓ y.val =
+        (kappaSigma y).property.uniqueCover :=
+  (uniqueCover_eq_inf_of_isLeast_kSigmaSet y.property
+    (isLeast_kSigmaSet_kappaSigma y) (kappaSigma y).property).symm
 
 /-- In a finite join-semidistributive lattice, `kappaSigma` is surjective. -/
 theorem kappaSigma_surjective [IsJoinSemidistributive L] :
     Function.Surjective (kappaSigma (L := L)) := by
   rintro ⟨j, hj⟩
   obtain ⟨z', hz'⟩ := kappa_surjective (L := Lᵒᵈ) ⟨OrderDual.toDual j, infIrred_toDual.mpr hj⟩
-  have hm : InfIrred (OrderDual.ofDual z'.1) := supIrred_toDual.mp z'.2
+  have hm : InfIrred (OrderDual.ofDual z'.val) := supIrred_toDual.mp z'.property
   have hgt := isGreatest_kSet_kappa z'; rw [hz'] at hgt
-  exact ⟨⟨OrderDual.ofDual z'.1, hm⟩, Subtype.ext (((isGreatest_kSet_toDual_iff hm j).mp
-    hgt).unique (isLeast_kSigmaSet_kappaSigma ⟨OrderDual.ofDual z'.1, hm⟩)).symm⟩
+  exact ⟨⟨OrderDual.ofDual z'.val, hm⟩, Subtype.ext (((isGreatest_kSet_toDual_iff hm j).mp
+    hgt).unique (isLeast_kSigmaSet_kappaSigma ⟨OrderDual.ofDual z'.val, hm⟩)).symm⟩
 
 /-- Under `[IsSemidistributive L]`, `kappaSigma` is a left inverse to `kappa`. -/
 theorem kappaSigma_kappa [IsSemidistributive L] (x : {j : L // SupIrred j}) :
     kappaSigma (kappa x) = x := by
-  have hle : (kappaSigma (kappa x)).1 ≤ x.1 := (isLeast_kSigmaSet_kappaSigma (kappa x)).2
+  have hle : (kappaSigma (kappa x)).val ≤ x.val := (isLeast_kSigmaSet_kappaSigma (kappa x)).2
     ⟨(kappa_sup_eq_uniqueCover x).symm ▸ le_sup_left, (coe_kappa_mem_kSet x).2⟩
   apply Subtype.ext; by_contra hne
   exact (coe_kappaSigma_mem_kSigmaSet (kappa x)).2
-    ((x.2.lt_iff_le_uniqueCover.mp (lt_of_le_of_ne hle hne)).trans (coe_kappa_mem_kSet x).1)
+    ((x.property.lt_iff_le_uniqueCover.mp (lt_of_le_of_ne hle hne)).trans (coe_kappa_mem_kSet x).1)
 
 /-- Under `[IsSemidistributive L]`, `kappa` is a left inverse to `kappaSigma`. -/
 theorem kappa_kappaSigma [IsSemidistributive L] (y : {m : L // InfIrred m}) :
     kappa (kappaSigma y) = y := by
-  have hle : y.1 ≤ (kappa (kappaSigma y)).1 := (isGreatest_kSet_kappa (kappaSigma y)).2
+  have hle : y.val ≤ (kappa (kappaSigma y)).val := (isGreatest_kSet_kappa (kappaSigma y)).2
     ⟨(kappaSigma_inf_eq_uniqueCover y).symm ▸ inf_le_right, (coe_kappaSigma_mem_kSigmaSet y).2⟩
   apply Subtype.ext; by_contra hne
   exact (coe_kappa_mem_kSet (kappaSigma y)).2 ((coe_kappaSigma_mem_kSigmaSet y).1.trans
-    (y.2.lt_iff_uniqueCover_le.mp (lt_of_le_of_ne hle (Ne.symm hne))))
+    (y.property.lt_iff_uniqueCover_le.mp (lt_of_le_of_ne hle (Ne.symm hne))))
 
 /-- Canonical bijection `{j : L // SupIrred j} ≃ {m : L // InfIrred m}` in a finite
 semidistributive lattice. -/
@@ -835,11 +840,11 @@ semidistributive iff it has equally many join-irreducible and meet-irreducible e
 theorem isSemidistributive_iff_card_supIrred_eq_infIrred_of_join [IsJoinSemidistributive L] :
     IsSemidistributive L ↔ Nat.card {j : L // SupIrred j} = Nat.card {m : L // InfIrred m} := by
   have e₁ : {j : Lᵒᵈ // SupIrred j} ≃ {m : L // InfIrred m} :=
-    ⟨fun x ↦ ⟨OrderDual.ofDual x.1, supIrred_toDual.mp x.2⟩,
-     fun y ↦ ⟨OrderDual.toDual y.1, supIrred_toDual.mpr y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun x ↦ ⟨OrderDual.ofDual x.val, supIrred_toDual.mp x.property⟩,
+     fun y ↦ ⟨OrderDual.toDual y.val, supIrred_toDual.mpr y.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   have e₂ : {m : Lᵒᵈ // InfIrred m} ≃ {j : L // SupIrred j} :=
-    ⟨fun x ↦ ⟨OrderDual.ofDual x.1, infIrred_toDual.mp x.2⟩,
-     fun y ↦ ⟨OrderDual.toDual y.1, infIrred_toDual.mpr y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun x ↦ ⟨OrderDual.ofDual x.val, infIrred_toDual.mp x.property⟩,
+     fun y ↦ ⟨OrderDual.toDual y.val, infIrred_toDual.mpr y.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [← isSemidistributive_toDual_iff, isSemidistributive_iff_card_supIrred_eq_infIrred_of_meet,
     Nat.card_congr e₁, Nat.card_congr e₂, eq_comm]
 
@@ -857,13 +862,14 @@ variable {L : Type*} [Lattice L] [Finite L]
 
 /-- Uniqueness characterization of `kappa`: `(kappa x).1 = m ↔ IsGreatest (KSet x.2) m`. -/
 theorem kappa_eq_iff [IsMeetSemidistributive L]
-    {x : {j : L // SupIrred j}} {m : L} : (kappa x).1 = m ↔ IsGreatest (KSet x.2) m :=
+    {x : {j : L // SupIrred j}} {m : L} : (kappa x).val = m ↔ IsGreatest (KSet x.property) m :=
   ⟨fun h ↦ h ▸ isGreatest_kSet_kappa x, fun hm ↦ (isGreatest_kSet_kappa x).unique hm⟩
 
 /-- Uniqueness characterization of `kappaSigma`:
 `(kappaSigma y).1 = j ↔ IsLeast (KSigmaSet y.2) j`. -/
 theorem kappaSigma_eq_iff [IsJoinSemidistributive L]
-    {y : {m : L // InfIrred m}} {j : L} : (kappaSigma y).1 = j ↔ IsLeast (KSigmaSet y.2) j :=
+    {y : {m : L // InfIrred m}} {j : L} : (kappaSigma y).val = j ↔
+        IsLeast (KSigmaSet y.property) j :=
   ⟨fun h ↦ h ▸ isLeast_kSigmaSet_kappaSigma y,
     fun hj ↦ (isLeast_kSigmaSet_kappaSigma y).unique hj⟩
 

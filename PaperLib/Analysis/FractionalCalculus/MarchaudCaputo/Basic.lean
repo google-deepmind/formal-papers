@@ -42,6 +42,12 @@ fractional-order perturbation estimates:
   `MeasureTheory.continuousOn_marchaudCaputoDeriv_of_holderOnWith`,
   `MeasureTheory.norm_marchaudCaputoDeriv_sub_le_of_holderOnWith`: Hölder regularity and order
   perturbation estimates.
+
+## References
+
+* Pauliina Ilmonen, Milla Laurikkala, Enrica Pirozzi, Luigia Caputo, Lauri Viitasaari,
+  *Parameter estimation in generalized fractional neuronal models*, arXiv:2606.09328 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

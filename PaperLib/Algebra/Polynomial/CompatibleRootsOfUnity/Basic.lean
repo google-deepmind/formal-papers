@@ -60,6 +60,11 @@ Laurent polynomials over a field `K` and compatible systems of `p`-power roots o
   `Polynomial.laurentMahlerOp_injective`, `Polynomial.laurentMahlerDelta`,
   `Polynomial.laurentMahlerDelta_apply`, `Polynomial.laurentToRatFunc_laurentMahlerOp`,
   `Polynomial.laurentToRatFunc_laurentMahlerDelta`: Laurent Mahler operators and intertwining.
+
+## References
+
+* Carlos E. Arreche, Yi Zhang, *Mahler discrete residues and summability for rational
+  functions*, arXiv:2202.09805 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -163,31 +168,31 @@ theorem exists_compatibleRootsOfUnity (hp : 2 ≤ p) : Nonempty (CompatibleRoots
     match n with
     | 0 => ⟨ζ₁, by simpa using hζ₁⟩
     | n + 1 =>
-      let h := IsAlgClosed.exists_pow_nat_eq x.1 hp0
+      let h := IsAlgClosed.exists_pow_nat_eq x.val hp0
       ⟨Classical.choose h,
-        isPrimitiveRoot_of_pow_eq_primitiveRoot (by omega) hp x.2 (Classical.choose_spec h)⟩
+        isPrimitiveRoot_of_pow_eq_primitiveRoot (by omega) hp x.property (Classical.choose_spec h)⟩
   let seq : (n : ℕ) → { z : K // IsPrimitiveRoot z (p ^ n) } :=
     Nat.rec ⟨1, by simp⟩ step
-  have hsucc : ∀ n : ℕ, (seq (n + 1)).1 ^ p = (seq n).1 := by
+  have hsucc : ∀ n : ℕ, (seq (n + 1)).val ^ p = (seq n).val := by
     intro n
     cases n with
     | zero =>
       change ζ₁ ^ p = 1
       exact hζ₁.pow_eq_one
     | succ n =>
-      exact Classical.choose_spec (IsAlgClosed.exists_pow_nat_eq (seq (n + 1)).1 hp0)
-  have hpow_add : ∀ d l : ℕ, (seq (l + d)).1 ^ (p ^ d) = (seq l).1 := by
+      exact Classical.choose_spec (IsAlgClosed.exists_pow_nat_eq (seq (n + 1)).val hp0)
+  have hpow_add : ∀ d l : ℕ, (seq (l + d)).val ^ (p ^ d) = (seq l).val := by
     intro d
     induction d with
     | zero => intro l; simp
     | succ d ih =>
       intro l
-      have h1 : (seq (l + (d + 1))).1 ^ p = (seq (l + d)).1 := hsucc (l + d)
-      calc (seq (l + (d + 1))).1 ^ (p ^ (d + 1))
-          = ((seq (l + (d + 1))).1 ^ p) ^ (p ^ d) := by rw [pow_succ', pow_mul]
-        _ = (seq (l + d)).1 ^ (p ^ d) := by rw [h1]
-        _ = (seq l).1 := ih l
-  refine ⟨⟨fun n ↦ (seq n).1, fun n ↦ (seq n).2, ?_⟩⟩
+      have h1 : (seq (l + (d + 1))).val ^ p = (seq (l + d)).val := hsucc (l + d)
+      calc (seq (l + (d + 1))).val ^ (p ^ (d + 1))
+          = ((seq (l + (d + 1))).val ^ p) ^ (p ^ d) := by rw [pow_succ', pow_mul]
+        _ = (seq (l + d)).val ^ (p ^ d) := by rw [h1]
+        _ = (seq l).val := ih l
+  refine ⟨⟨fun n ↦ (seq n).val, fun n ↦ (seq n).property, ?_⟩⟩
   intro l n hln
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hln
   rw [Nat.add_sub_cancel_left, Nat.add_comm l d]

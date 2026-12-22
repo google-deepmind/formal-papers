@@ -314,7 +314,7 @@ private theorem contactNumber_eq_card_induce_edgeFinset (r : ℝ) (S : Finset E)
   rw [contactNumber, ← edgeSet_sphereContactGraph, Set.ncard_def, ← H.card_edgeSet,
     ← Nat.card_eq_fintype_card]
   exact (Nat.card_congr (Equiv.ofBijective
-    (fun e : H.edgeSet ↦ ⟨Sym2.map Subtype.val e.1, by
+    (fun e : H.edgeSet ↦ ⟨Sym2.map Subtype.val e.val, by
       rcases e with ⟨e, he⟩; induction e using Sym2.ind with | _ x y => exact he⟩)
     ⟨fun ⟨_, _⟩ ⟨_, _⟩ h ↦
         Subtype.ext (Sym2.map.injective Subtype.val_injective (congrArg Subtype.val h)),
@@ -342,7 +342,8 @@ theorem two_mul_contactNumber_eq_sum_contactDegree (r : ℝ) (S : Finset E) :
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [contactDegree, ← H.card_neighborSet_eq_degree, Set.fintypeCard_eq_ncard]
   exact Set.ncard_congr (fun y _ ↦ (y : E)) (fun ⟨_, hy⟩ hxy ↦ ⟨hy, hxy.2.2.1.symm, hxy.2.2.2⟩)
-    (fun _ _ _ _ h ↦ Subtype.ext h) (fun y ⟨hy, hne, hd⟩ ↦ ⟨⟨y, hy⟩, ⟨x.2, hy, hne.symm, hd⟩, rfl⟩)
+    (fun _ _ _ _ h ↦ Subtype.ext h)
+        (fun y ⟨hy, hne, hd⟩ ↦ ⟨⟨y, hy⟩, ⟨x.property, hy, hne.symm, hd⟩, rfl⟩)
 
 /-- Degree bound: if `contactDegree r S x ≤ k` on finite `S`, then `2 * c ≤ k * |S|`. -/
 theorem contactNumber_le_of_forall_contactDegree_le {r : ℝ} {S : Set E} {k : ℕ}
@@ -437,7 +438,7 @@ theorem IsSpherePacking.inter_closedBall_subsingleton {r : ℝ} {S : Set E}
 noncomputable def IsSpherePacking.contactPairsEquivContactPointSet {r : ℝ} {S : Set E}
     (hS : IsSpherePacking r S) : contactPairs r S ≃ contactPointSet r S :=
   Equiv.ofBijective
-    (fun e ↦ ⟨Sym2.lift ⟨fun x y : E ↦ midpoint ℝ x y, fun x y ↦ midpoint_comm x y⟩ e.1, by
+    (fun e ↦ ⟨Sym2.lift ⟨fun x y : E ↦ midpoint ℝ x y, fun x y ↦ midpoint_comm x y⟩ e.val, by
       rcases e with ⟨_, x, hx, y, hy, hne, hd, rfl⟩
       exact ⟨x, hx, y, hy, hne, by
         rw [Sym2.lift_mk, inter_closedBall_eq_singleton_of_dist_eq_two_mul hd]; rfl⟩⟩)
@@ -556,15 +557,17 @@ theorem subsetMaxContactNumber_image_isometry {f : E → E'} (hf : Isometry f)
     subsetMaxContactNumber (f '' G) r n = subsetMaxContactNumber G r n := by
   refine le_antisymm (subsetMaxContactNumber_le_of_forall fun T hTG hTfin hTcard hTpack ↦ ?_)
     (subsetMaxContactNumber_le_of_forall fun S hSG hSfin hScard hSpack ↦ ?_)
-  · choose g hgG hgf using fun t : T ↦ hTG t.2
+  · choose g hgG hgf using fun t : T ↦ hTG t.property
     let S : Set E := Set.range g
     have himg : f '' S = T := Set.ext fun y ↦
-      ⟨fun ⟨_, ⟨t, ht⟩, hy⟩ ↦ hy ▸ ht ▸ hgf t ▸ t.2, fun hy ↦ ⟨g ⟨y, hy⟩, ⟨⟨y, hy⟩, rfl⟩, hgf _⟩⟩
+      ⟨fun ⟨_, ⟨t, ht⟩, hy⟩ ↦ hy ▸ ht ▸ hgf t ▸ t.property, fun hy ↦ ⟨g ⟨y, hy⟩, ⟨⟨y, hy⟩, rfl⟩,
+          hgf _⟩⟩
     have hSfin : S.Finite := @Set.finite_range _ _ g hTfin.to_subtype
     have hSpack : IsSpherePacking r S :=
       ⟨hTpack.pos, fun _ ⟨t₁, ht₁⟩ _ ⟨t₂, ht₂⟩ hne ↦ ht₁ ▸ ht₂ ▸ by
         dsimp only; rw [← hf.dist_eq, hgf t₁, hgf t₂]
-        exact hTpack.dist_le t₁.2 t₂.2 fun h ↦ hne (ht₁ ▸ ht₂ ▸ congrArg g (Subtype.ext h))⟩
+        exact hTpack.dist_le t₁.property t₂.property fun h ↦ hne (ht₁ ▸ ht₂ ▸ congrArg g
+            (Subtype.ext h))⟩
     rw [← himg, contactNumber_image_isometry_of_isSpherePacking hf hSfin hSpack]
     exact contactNumber_le_subsetMaxContactNumber (fun _ ⟨t, ht⟩ ↦ ht ▸ hgG t) hSfin
       (by rw [← hTcard, ← himg,

@@ -23,6 +23,11 @@ inequalities relating clique number, pathwidth, treedepth, and path number.
 * `SimpleGraph.cliqueNum_le_pathwidth_add_one`, `SimpleGraph.pathwidth_add_one_le_treedepth`,
   `SimpleGraph.treedepth_top`, `SimpleGraph.treedepth_le_pathNumber`,
   `SimpleGraph.pathNumber_le_two_pow_treedepth_sub_one`: structural parameter inequalities.
+
+## References
+
+* Maria Chudnovsky, Julien Codsi, Matjaž Krnc, Martin Milanič, *Excluding paths and bicliques*,
+  arXiv:2607.13995 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -167,16 +172,16 @@ private noncomputable def walkToRootOfDist (hF : F.IsRootedForest roots) :
 
 private lemma eq_walkToRoot_reverse (hF : F.IsRootedForest roots) {v : V}
     {p : F.Walk (hF.rootOf v) v} (hp : p.IsPath) :
-    p = (walkToRootOfDist hF (F.dist v (hF.rootOf v)) v rfl).1.reverse := by
+    p = (walkToRootOfDist hF (F.dist v (hF.rootOf v)) v rfl).val.reverse := by
   have _ := hF.isAcyclic.subsingleton_path (hF.rootOf v) v
   exact congrArg Subtype.val (Subsingleton.elim (⟨p, hp⟩ : F.Path _ _)
-    ⟨_, (walkToRootOfDist hF _ v rfl).2.1.reverse⟩)
+    ⟨_, (walkToRootOfDist hF _ v rfl).property.1.reverse⟩)
 
 /-- Vertex `u` is an ancestor of `v` iff `u` lies on the unique path from `hF.rootOf v` to `v`. -/
 theorem IsRootedForest.isForestAncestor_iff_mem_path (hF : F.IsRootedForest roots) {u v : V}
     {p : F.Walk (hF.rootOf v) v} (hp : p.IsPath) : hF.IsForestAncestor u v ↔ u ∈ p.support := by
   rw [eq_walkToRoot_reverse hF hp, Walk.support_reverse, List.mem_reverse,
-    (walkToRootOfDist hF _ v rfl).2.2.2]
+    (walkToRootOfDist hF _ v rfl).property.2.2]
 
 /-- Comparability *closure* of `(F, roots)` making distinct comparable vertices adjacent. -/
 def rootedForestClosure (hF : F.IsRootedForest roots) : SimpleGraph V where
@@ -198,7 +203,7 @@ lemma rootedForestClosure_def (hF : F.IsRootedForest roots) : rootedForestClosur
 /-- Every rooted forest is a spanning subgraph of its ancestor closure. -/
 theorem le_rootedForestClosure (hF : F.IsRootedForest roots) : F ≤ rootedForestClosure hF := by
   intro u v huv; refine ⟨huv.ne, ?_⟩; let w := hF.edgeEquivNonRoot ⟨s(u, v), huv⟩
-  have hsym : (s(w.1, hF.forestParent w.1) : Sym2 V) = s(u, v) := by
+  have hsym : (s(w.val, hF.forestParent w.val) : Sym2 V) = s(u, v) := by
     rw [← hF.edgeEquivNonRoot_symm_apply w, Equiv.symm_apply_apply]
   exact (Sym2.eq_iff.mp hsym).imp (fun ⟨hwv, hpu⟩ ↦ ⟨1, hwv ▸ hpu⟩)
     (fun ⟨hwu, hp⟩ ↦ ⟨1, hwu ▸ hp⟩) |>.symm
@@ -268,7 +273,7 @@ theorem rootedForestDepth_eq_sSup_path_length [Finite V] {F : SimpleGraph V} {ro
     have hlen : p.support.length = F.dist v (hF.rootOf v) + 1 := by
       calc p.support.length = (p.copy hr_eq.symm rfl).support.length := by simp
         _ = _ := by rw [hp_eq, Walk.support_reverse, List.length_reverse, Walk.length_support,
-          (walkToRootOfDist hF _ v rfl).2.2.1]
+          (walkToRootOfDist hF _ v rfl).property.2.1]
     rw [hlen, ← rootedForestDepth_def]; exact dist_rootOf_add_one_le_rootedForestDepth hF v
 
 /-- `G` has *treedepth at most `d`* if some `(F, roots)` covers `G` with depth at most `d`. -/
@@ -403,13 +408,13 @@ private lemma isTree_isForestAncestor_root {U : Type*} {T : SimpleGraph U} (hT :
 private lemma exists_tree_above_compl_singleton {U : Type*} (v : U)
     {F' : SimpleGraph ({v}ᶜ : Set U)} {R' : Set ({v}ᶜ : Set U)} (hF' : F'.IsRootedForest R') :
     ∃ (T : SimpleGraph U) (hT : T.IsTree),
-      (∀ x : ({v}ᶜ : Set U), T.dist x.1 v ≤ F'.dist x (hF'.rootOf x) + 1) ∧
-      (∀ H : SimpleGraph U, (∀ r ∈ R', H.Adj v r.1) → F' ≤ H.induce {v}ᶜ → T ≤ H) ∧
+      (∀ x : ({v}ᶜ : Set U), T.dist x.val v ≤ F'.dist x (hF'.rootOf x) + 1) ∧
+      (∀ H : SimpleGraph U, (∀ r ∈ R', H.Adj v r.val) → F' ≤ H.induce {v}ᶜ → T ≤ H) ∧
       ∀ a b : ({v}ᶜ : Set U), hF'.IsForestAncestor a b →
-        (hT.isRootedForest_singleton v).IsForestAncestor a.1 b.1 := by
+        (hT.isRootedForest_singleton v).IsForestAncestor a.val b.val := by
   classical
   let p : U → U := fun x ↦ if hxv : x = v then v
-    else if (⟨x, hxv⟩ : ({v}ᶜ : Set U)) ∈ R' then v else (hF'.forestParent ⟨x, hxv⟩).1
+    else if (⟨x, hxv⟩ : ({v}ᶜ : Set U)) ∈ R' then v else (hF'.forestParent ⟨x, hxv⟩).val
   let rank : U → ℕ := fun x ↦
     if hxv : x = v then 0 else F'.dist ⟨x, hxv⟩ (hF'.rootOf ⟨x, hxv⟩) + 1
   have hrank : ∀ x : U, p x = x ∨ rank (p x) + 1 ≤ rank x := fun x ↦ by
@@ -417,8 +422,8 @@ private lemma exists_tree_above_compl_singleton {U : Type*} (v : U)
     refine .inr ?_; by_cases hxR : (⟨x, hxv⟩ : ({v}ᶜ : Set U)) ∈ R'
     · have hp : p x = v := by simp [p, hxv, hxR]
       simp [hp, rank, hxv]
-    · have hp : p x = (hF'.forestParent ⟨x, hxv⟩).1 := by simp [p, hxv, hxR]
-      have hp_ne : p x ≠ v := hp ▸ (hF'.forestParent ⟨x, hxv⟩).2
+    · have hp : p x = (hF'.forestParent ⟨x, hxv⟩).val := by simp [p, hxv, hxR]
+      have hp_ne : p x ≠ v := hp ▸ (hF'.forestParent ⟨x, hxv⟩).property
       have hstep := hF'.dist_forestParent_add_one hxR
       have hsub : (⟨p x, hp_ne⟩ : ({v}ᶜ : Set U)) = hF'.forestParent ⟨x, hxv⟩ := Subtype.ext hp
       simp only [rank, hp_ne, hxv, ↓reduceDIte, hsub, rootOf_forestParent hF' ⟨x, hxv⟩]; omega
@@ -427,7 +432,7 @@ private lemma exists_tree_above_compl_singleton {U : Type*} (v : U)
     refine ⟨fun hx ↦ ?_, fun h ↦ by subst h; simp [p]⟩; by_contra hxv
     by_cases hxR : (⟨x, hxv⟩ : ({v}ᶜ : Set U)) ∈ R'
     · exact hxv (by simpa [p, hxv, hxR] using hx.symm)
-    · have hp : p x = (hF'.forestParent ⟨x, hxv⟩).1 := by simp [p, hxv, hxR]
+    · have hp : p x = (hF'.forestParent ⟨x, hxv⟩).val := by simp [p, hxv, hxR]
       exact (hF'.adj_forestParent_of_notMem_roots hxR).ne (Subtype.ext (hp ▸ hx).symm)
   have hT : (graphOfParentMap p).IsTree := isTree_graphOfParentMap (r := v) (by simp [p]) fun x ↦
     ⟨(graphOfParentMap p).dist x (hFp.rootOf x), by
@@ -436,19 +441,20 @@ private lemma exists_tree_above_compl_singleton {U : Type*} (v : U)
   have hFT_par : (hT.isRootedForest_singleton v).forestParent = p :=
     (forestParent_congr_roots (hT.isRootedForest_singleton v) hFp (Set.ext hfix).symm).trans hpar
   refine ⟨graphOfParentMap p, hT, fun x ↦ ?_, fun H hR hF'H u w ⟨hne, hor⟩ ↦ ?_, fun a b hab ↦ ?_⟩
-  · have hrv := (hfix _).mp (hFp.rootOf_mem_roots x.1)
-    have hxv : x.1 ≠ v := x.2; have hd1 := hdist x.1; rw [hrv] at hd1; simpa [rank, hxv] using hd1
+  · have hrv := (hfix _).mp (hFp.rootOf_mem_roots x.val)
+    have hxv : x.val ≠ v := x.property; have hd1 :=
+        hdist x.val; rw [hrv] at hd1; simpa [rank, hxv] using hd1
   · have hp_adj : ∀ y : U, y ≠ p y → H.Adj y (p y) := fun y hyp ↦ by
       have hyv : y ≠ v := fun h ↦ hyp (by subst h; simp [p])
       by_cases hyR : (⟨y, hyv⟩ : ({v}ᶜ : Set U)) ∈ R'
       · have hp : p y = v := by simp [p, hyv, hyR]
         exact hp ▸ (hR ⟨y, hyv⟩ hyR).symm
-      · have hp : p y = (hF'.forestParent ⟨y, hyv⟩).1 := by simp [p, hyv, hyR]
+      · have hp : p y = (hF'.forestParent ⟨y, hyv⟩).val := by simp [p, hyv, hyR]
         rw [hp]; exact hF'H (hF'.adj_forestParent_of_notMem_roots hyR)
     exact hor.elim (fun h ↦ h ▸ hp_adj u (h ▸ hne)) (fun h ↦ (h ▸ hp_adj w (h ▸ hne.symm)).symm)
   · refine isForestAncestor_map_of_parent_comm hF' (hT.isRootedForest_singleton v) Subtype.val hab
       fun z hzR ↦ ?_
-    have hzv : z.1 ≠ v := z.2; rw [hFT_par]; simp [p, hzv, hzR]
+    have hzv : z.val ≠ v := z.property; rw [hFT_par]; simp [p, hzv, hzR]
 
 private lemma hasTreedepthLe_of_induce_compl_singleton {U : Type*} [Finite U] (G : SimpleGraph U)
     (v : U) {d : ℕ} (h : (G.induce ({v}ᶜ : Set U)).HasTreedepthLe d) :
@@ -562,43 +568,45 @@ theorem Iso.treedepth_eq [Finite V] [Finite W] {G : SimpleGraph V} {H : SimpleGr
 private lemma induce_rootedForest_of_set {U : Type*} {F : SimpleGraph U} {roots : Set U}
     (hF : F.IsRootedForest roots) (S : Set U) :
     ∃ (FS : SimpleGraph S) (RS : Set S) (hFS : FS.IsRootedForest RS),
-      (∀ x y : S, hF.IsForestAncestor x.1 y.1 → hFS.IsForestAncestor x y) ∧
-      (∀ x : S, FS.dist x (hFS.rootOf x) ≤ F.dist x.1 (hF.rootOf x.1)) ∧
-      ∀ x : S, hF.rootOf x.1 ∉ S →
-        FS.dist x (hFS.rootOf x) ≤ F.dist x.1 (hF.rootOf x.1) - 1 := by
+      (∀ x y : S, hF.IsForestAncestor x.val y.val → hFS.IsForestAncestor x y) ∧
+      (∀ x : S, FS.dist x (hFS.rootOf x) ≤ F.dist x.val (hF.rootOf x.val)) ∧
+      ∀ x : S, hF.rootOf x.val ∉ S →
+        FS.dist x (hFS.rootOf x) ≤ F.dist x.val (hF.rootOf x.val) - 1 := by
   classical
   let HasStrictAncInS (x : S) : Prop :=
-    ∃ k : ℕ, (hF.forestParent)^[k + 1] x.1 ∈ S ∧ (hF.forestParent)^[k + 1] x.1 ≠ x.1
+    ∃ k : ℕ, (hF.forestParent)^[k + 1] x.val ∈ S ∧ (hF.forestParent)^[k + 1] x.val ≠ x.val
   let pS : S → S := fun x ↦
-    if h : HasStrictAncInS x then ⟨(hF.forestParent)^[Nat.find h + 1] x.1, (Nat.find_spec h).1⟩
+    if h : HasStrictAncInS x then ⟨(hF.forestParent)^[Nat.find h + 1] x.val, (Nat.find_spec h).1⟩
     else x
-  let rankS : S → ℕ := fun x ↦ F.dist x.1 (hF.rootOf x.1) - if hF.rootOf x.1 ∈ S then 0 else 1
-  have hpos_notMem : ∀ x : S, hF.rootOf x.1 ∉ S → 1 ≤ F.dist x.1 (hF.rootOf x.1) := fun x hrS ↦ by
+  let rankS : S → ℕ := fun x ↦ F.dist x.val (hF.rootOf x.val) - if hF.rootOf x.val ∈ S then 0 else 1
+  have hpos_notMem : ∀ x : S, hF.rootOf x.val ∉ S → 1 ≤ F.dist x.val (hF.rootOf x.val) :=
+      fun x hrS ↦ by
     by_contra h0
-    exact hrS (eq_of_reachable_of_dist_eq_zero (hF.reachable_rootOf x.1) (by omega) ▸ x.2)
+    exact hrS (eq_of_reachable_of_dist_eq_zero (hF.reachable_rootOf x.val) (by omega) ▸ x.property)
   have hrankS : ∀ x : S, pS x = x ∨ rankS (pS x) + 1 ≤ rankS x := fun x ↦ by
     by_cases h : HasStrictAncInS x
-    · refine .inr ?_; have hx_not : x.1 ∉ roots := fun hm ↦
+    · refine .inr ?_; have hx_not : x.val ∉ roots := fun hm ↦
         (Nat.find_spec h).2 (iterate_forestParent_of_mem_roots hF hm _)
-      have hpos : 1 ≤ F.dist x.1 (hF.rootOf x.1) := by
+      have hpos : 1 ≤ F.dist x.val (hF.rootOf x.val) := by
         by_contra h0; exact hx_not
-          ((eq_of_reachable_of_dist_eq_zero (hF.reachable_rootOf x.1) (by omega)) ▸
-            hF.rootOf_mem_roots x.1)
-      have hpS_val : (pS x).1 = (hF.forestParent)^[Nat.find h + 1] x.1 := by simp [pS, h]
-      have hroot_eq := hpS_val ▸ rootOf_iterate_forestParent hF _ x.1
-      have hdist_eq := hpS_val ▸ dist_iterate_forestParent hF _ x.1
+          ((eq_of_reachable_of_dist_eq_zero (hF.reachable_rootOf x.val) (by omega)) ▸
+            hF.rootOf_mem_roots x.val)
+      have hpS_val : (pS x).val = (hF.forestParent)^[Nat.find h + 1] x.val := by simp [pS, h]
+      have hroot_eq := hpS_val ▸ rootOf_iterate_forestParent hF _ x.val
+      have hdist_eq := hpS_val ▸ dist_iterate_forestParent hF _ x.val
       dsimp only [rankS]; rw [hroot_eq, hdist_eq]; split_ifs with hrS; · omega
       have hp_pos := hpos_notMem (pS x) (hroot_eq ▸ hrS); rw [hroot_eq, hdist_eq] at hp_pos; omega
     · exact .inl (by simp [pS, h])
   obtain ⟨hFS, hparS, hdistS⟩ := exists_isRootedForest_of_rank_step hrankS
-  have hanc_lift : ∀ (m : ℕ) (x y : S), (hF.forestParent)^[m] y.1 = x.1 →
+  have hanc_lift : ∀ (m : ℕ) (x y : S), (hF.forestParent)^[m] y.val = x.val →
       hFS.IsForestAncestor x y := fun m ↦ Nat.strongRecOn m fun m ih x y hm ↦ by
     rcases eq_or_ne x y with rfl | hne; · exact isForestAncestor_self hFS x
     obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (n := m) fun h0 ↦
       hne (Subtype.ext (by rw [h0] at hm; exact hm.symm))
-    have hex : HasStrictAncInS y := ⟨k, hm ▸ x.2, hm ▸ Subtype.coe_ne_coe.mpr hne⟩
-    have hle : Nat.find hex ≤ k := Nat.find_min' hex ⟨hm ▸ x.2, hm ▸ Subtype.coe_ne_coe.mpr hne⟩
-    have hstep : (hF.forestParent)^[k - Nat.find hex] (pS y).1 = x.1 := by
+    have hex : HasStrictAncInS y := ⟨k, hm ▸ x.property, hm ▸ Subtype.coe_ne_coe.mpr hne⟩
+    have hle : Nat.find hex ≤ k :=
+        Nat.find_min' hex ⟨hm ▸ x.property, hm ▸ Subtype.coe_ne_coe.mpr hne⟩
+    have hstep : (hF.forestParent)^[k - Nat.find hex] (pS y).val = x.val := by
       simp only [pS, hex, ↓reduceDIte, ← Function.iterate_add_apply]
       rw [show k - Nat.find hex + (Nat.find hex + 1) = k + 1 by omega, hm]
     exact (ih (k - Nat.find hex) (by omega) x (pS y) hstep).trans ⟨1, by simp [hparS]⟩
@@ -616,7 +624,7 @@ theorem treedepth_induce_le [Finite V] (G : SimpleGraph V) (S : Set V) :
     (hGF hxy).2.imp (hanc x y) (hanc y x)⟩, ?_⟩
   rcases isEmpty_or_nonempty S with _ | _; · simp
   rw [rootedForestDepth_def]; refine (ciSup_le fun x ↦ ?_).trans hdepth
-  exact (Nat.add_le_add_right (hdist x) 1).trans (dist_rootOf_add_one_le_rootedForestDepth hF x.1)
+  exact (Nat.add_le_add_right (hdist x) 1).trans (dist_rootOf_add_one_le_rootedForestDepth hF x.val)
 
 /-- Monotonicity of `SimpleGraph.treedepth` along a subgraph copy (`SimpleGraph.Copy`). -/
 theorem Copy.treedepth_le [Finite V] [Finite W] {H : SimpleGraph W} {G : SimpleGraph V}
@@ -672,26 +680,26 @@ private lemma glue_component_forests {U : Type*} (K : SimpleGraph U)
     (FC : ∀ C : K.ConnectedComponent, SimpleGraph C) (RC : ∀ C : K.ConnectedComponent, Set C)
     (hFC : ∀ C : K.ConnectedComponent, (FC C).IsRootedForest (RC C)) :
     ∃ (F : SimpleGraph U) (R : Set U) (hF : F.IsRootedForest R),
-      (∀ A : Set U, (∀ C, ∀ r ∈ RC C, r.1 ∈ A) → R ⊆ A) ∧
+      (∀ A : Set U, (∀ C, ∀ r ∈ RC C, r.val ∈ A) → R ⊆ A) ∧
       ((∀ C, FC C ≤ C.toSimpleGraph) → F ≤ K) ∧
       (∀ (C : K.ConnectedComponent) (x y : C),
-        (hFC C).IsForestAncestor x y → hF.IsForestAncestor x.1 y.1) ∧
+        (hFC C).IsForestAncestor x y → hF.IsForestAncestor x.val y.val) ∧
       ∀ (C : K.ConnectedComponent) (x : C),
-        F.dist x.1 (hF.rootOf x.1) ≤ (FC C).dist x ((hFC C).rootOf x) := by
+        F.dist x.val (hF.rootOf x.val) ≤ (FC C).dist x ((hFC C).rootOf x) := by
   classical
   let mkC (u : U) : K.connectedComponentMk u := ⟨u, (ConnectedComponent.mem_supp_iff _ _).mpr rfl⟩
-  let p : U → U := fun u ↦ ((hFC (K.connectedComponentMk u)).forestParent (mkC u)).1
+  let p : U → U := fun u ↦ ((hFC (K.connectedComponentMk u)).forestParent (mkC u)).val
   let rank : U → ℕ := fun u ↦
     (FC (K.connectedComponentMk u)).dist (mkC u) ((hFC (K.connectedComponentMk u)).rootOf (mkC u))
   have hcast : ∀ (C : K.ConnectedComponent) (y : C),
-      rank y.1 = (FC C).dist y ((hFC C).rootOf y) ∧ p y.1 = ((hFC C).forestParent y).1 := by
+      rank y.val = (FC C).dist y ((hFC C).rootOf y) ∧ p y.val = ((hFC C).forestParent y).val := by
     intro C ⟨u, hu⟩
     have hC : K.connectedComponentMk u = C := (ConnectedComponent.mem_supp_iff _ _).mp hu
     subst hC; exact ⟨rfl, rfl⟩
   have hrank : ∀ u : U, p u = u ∨ rank (p u) + 1 ≤ rank u := fun u ↦ by
     let C := K.connectedComponentMk u; by_cases huR : mkC u ∈ RC C
     · exact .inl (congrArg Subtype.val ((hFC C).forestParent_of_mem_roots huR))
-    · refine .inr ?_; let y := (hFC C).forestParent (mkC u); have hp : p u = y.1 := rfl
+    · refine .inr ?_; let y := (hFC C).forestParent (mkC u); have hp : p u = y.val := rfl
       rw [hp, (hcast C y).1, rootOf_forestParent (hFC C) (mkC u)]
       have hst : (FC C).dist y ((hFC C).rootOf (mkC u)) + 1 =
         (FC C).dist (mkC u) ((hFC C).rootOf (mkC u)) := (hFC C).dist_forestParent_add_one huR
@@ -701,7 +709,7 @@ private lemma glue_component_forests {U : Type*} (K : SimpleGraph U)
     fun hle u v ⟨hne, hor⟩ ↦ ?_,
     fun C x y hxy ↦ isForestAncestor_map_of_parent_comm (hFC C) hFp Subtype.val hxy
       fun z _ ↦ by rw [hpar, (hcast C z).2],
-    fun C x ↦ (hdist x.1).trans_eq (hcast C x).1⟩
+    fun C x ↦ (hdist x.val).trans_eq (hcast C x).1⟩
   · exact hA _ (mkC u) (by_contra fun huR ↦
       ((hFC _).adj_forestParent_of_notMem_roots huR).ne (Subtype.ext hpu.symm))
   · have hp_adj : ∀ a : U, a ≠ p a → K.Adj a (p a) := fun a hap ↦ by
@@ -754,9 +762,9 @@ theorem treedepth_induce_not_isIsolated [Finite V] {G : SimpleGraph V} (hG : G �
   rcases isEmpty_or_nonempty V with _ | hNE; · simp
   let ⟨v₀⟩ := hNE; have _ : Nonempty G.ConnectedComponent := ⟨G.connectedComponentMk v₀⟩
   rw [treedepth_eq_iSup_connectedComponent]; refine ciSup_le fun C ↦ ?_
-  by_cases hCS : ∀ x : C, x.1 ∈ S
-  · let f : C.toSimpleGraph.Copy (G.induce S) := ⟨⟨fun x ↦ ⟨x.1, hCS x⟩, fun hxy ↦ hxy⟩,
-      fun _ _ h ↦ Subtype.ext (congrArg (fun z : S ↦ z.1) h)⟩
+  by_cases hCS : ∀ x : C, x.val ∈ S
+  · let f : C.toSimpleGraph.Copy (G.induce S) := ⟨⟨fun x ↦ ⟨x.val, hCS x⟩, fun hxy ↦ hxy⟩,
+      fun _ _ h ↦ Subtype.ext (congrArg (fun z : S ↦ z.val) h)⟩
     exact f.treedepth_le
   · push Not at hCS; obtain ⟨⟨x, hxC⟩, hxI⟩ := hCS; have hx_iso : G.IsIsolated x := not_not.mp hxI
     have hbotC : C.toSimpleGraph = ⊥ := by
@@ -813,11 +821,11 @@ private lemma exists_root_treedepth_induce_compl_le_sub_one {U : Type*} [Finite 
   refine ⟨FS, RS, hFS, fun x y hxy ↦ ⟨fun h ↦ (hGF hxy).1 (congrArg Subtype.val h),
     (hGF hxy).2.imp (hanc x y) (hanc y x)⟩, ?_⟩
   rw [rootedForestDepth_def]; refine ciSup_le fun x ↦ ?_
-  have h1 := hdist1 x (by simp [hroot_all x.1])
-  have h2 := (dist_rootOf_add_one_le_rootedForestDepth hF x.1).trans hd
-  have hpos : 1 ≤ F.dist x.1 (hF.rootOf x.1) := by
-    by_contra h0; exact x.2 ((eq_of_reachable_of_dist_eq_zero (hF.reachable_rootOf x.1)
-      (by omega)).trans (hroot_all x.1))
+  have h1 := hdist1 x (by simp [hroot_all x.val])
+  have h2 := (dist_rootOf_add_one_le_rootedForestDepth hF x.val).trans hd
+  have hpos : 1 ≤ F.dist x.val (hF.rootOf x.val) := by
+    by_contra h0; exact x.property ((eq_of_reachable_of_dist_eq_zero (hF.reachable_rootOf x.val)
+      (by omega)).trans (hroot_all x.val))
   omega
 
 /-- For every finite simple graph `G`, `G.cliqueNum ≤ G.pathwidth + 1`. -/
@@ -881,7 +889,7 @@ private lemma exists_spanning_rooted_tree_closure :
       Finite.card_subtype_lt (Set.notMem_compl_iff.mpr (Set.mem_singleton r₀))
     have hex_comp : ∀ C : H'.ConnectedComponent,
         ∃ (rC : C) (TC : SimpleGraph C) (hTC : TC.IsTree),
-          H.Adj r₀ rC.1.1 ∧ TC ≤ C.toSimpleGraph ∧
+          H.Adj r₀ rC.val.val ∧ TC ≤ C.toSimpleGraph ∧
           C.toSimpleGraph ≤ rootedForestClosure (hTC.isRootedForest_singleton rC) := fun C ↦ by
       obtain ⟨⟨xv, hxv⟩, hxC⟩ := C.nonempty_supp
       obtain ⟨q, hqp⟩ := (hconn r₀ xv).exists_isPath; have hx_ne : r₀ ≠ xv := Ne.symm hxv
@@ -905,7 +913,7 @@ private lemma exists_spanning_rooted_tree_closure :
     obtain ⟨F', R', hF', hR', hF'le, hanc', _⟩ := glue_component_forests H' TC
       (fun C ↦ {rC C}) (fun C ↦ (hTC C).isRootedForest_singleton (rC C))
     obtain ⟨T, hT, _, hTle, hanc⟩ := exists_tree_above_compl_singleton r₀ hF'
-    refine ⟨T, hT, hTle H (fun r hr ↦ hR' {x : S | H.Adj r₀ x.1}
+    refine ⟨T, hT, hTle H (fun r hr ↦ hR' {x : S | H.Adj r₀ x.val}
       (fun C _ hmem ↦ Set.mem_singleton_iff.mp hmem ▸ (hspec C).1) hr)
       (hF'le fun C ↦ (hspec C).2.1), fun u w huw ↦ ⟨huw.ne, ?_⟩⟩
     by_cases hur : u = r₀; · exact .inl (hur ▸ isTree_isForestAncestor_root hT r₀ w)

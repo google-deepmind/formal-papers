@@ -71,6 +71,11 @@ scalarization on `S × H`:
   `OperatorDilation.posSemidef_scalarizeOpKernel_iff`,
   `OperatorDilation.scalarizeKernelUnitEquiv`,
   `OperatorDilation.scalarizeKernelUnitEquiv_apply_kernelFactor`.
+
+## References
+
+* Palle E. T. Jorgensen, James Tian, *From Classical to Quantum: Polymorphisms in
+  Non-Commutative Probability*, arXiv:2407.11846 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -869,13 +874,13 @@ namespace PosOpValMeasure
 POVM `Q`. -/
 @[expose] def interKernel [CompleteSpace H] (Q : PosOpValMeasure X H) :
     Matrix {B : Set X // MeasurableSet B} {B : Set X // MeasurableSet B} (H →L[ℂ] H) :=
-  Matrix.of fun A B ↦ Q.op (A.1 ∩ B.1) (A.2.inter B.2)
+  Matrix.of fun A B ↦ Q.op (A.val ∩ B.val) (A.property.inter B.property)
 
 /-- Evaluation of `Q.interKernel` on measurable sets. -/
 @[simp]
 theorem interKernel_apply [CompleteSpace H] (Q : PosOpValMeasure X H)
     (A B : {B : Set X // MeasurableSet B}) :
-    Q.interKernel A B = Q.op (A.1 ∩ B.1) (A.2.inter B.2) :=
+    Q.interKernel A B = Q.op (A.val ∩ B.val) (A.property.inter B.property) :=
   rfl
 
 /-- The POVM intersection kernel `(A, B) ↦ Q(A ∩ B)` is positive semidefinite. -/
@@ -885,13 +890,13 @@ theorem posSemidef_interKernel [CompleteSpace H] (Q : PosOpValMeasure X H) :
   rw [posSemidef_iff_forall_fin]
   intro n A h
   let atom : (Fin n → Bool) → Set X := fun ε ↦
-    ⋂ k : Fin n, if ε k then (A k).1 else (A k).1ᶜ
+    ⋂ k : Fin n, if ε k then (A k).val else (A k).valᶜ
   have hatom_meas : ∀ ε, MeasurableSet (atom ε) := fun ε ↦
-    MeasurableSet.iInter fun k ↦ by cases ε k <;> simp [(A k).2, (A k).2.compl]
+    MeasurableSet.iInter fun k ↦ by cases ε k <;> simp [(A k).property, (A k).property.compl]
   have hatom_disj : Pairwise (Disjoint on atom) := fun ε₁ ε₂ hne ↦ by
     obtain ⟨k, hk⟩ := Function.ne_iff.mp hne
-    have hsub₁ : atom ε₁ ⊆ if ε₁ k then (A k).1 else (A k).1ᶜ := Set.iInter_subset _ k
-    have hsub₂ : atom ε₂ ⊆ if ε₂ k then (A k).1 else (A k).1ᶜ := Set.iInter_subset _ k
+    have hsub₁ : atom ε₁ ⊆ if ε₁ k then (A k).val else (A k).valᶜ := Set.iInter_subset _ k
+    have hsub₂ : atom ε₂ ⊆ if ε₂ k then (A k).val else (A k).valᶜ := Set.iInter_subset _ k
     cases h1 : ε₁ k <;> cases h2 : ε₂ k
     · exact absurd (h1.trans h2.symm) hk
     · simp only [h1, Bool.false_eq_true, ↓reduceIte] at hsub₁
@@ -903,23 +908,23 @@ theorem posSemidef_interKernel [CompleteSpace H] (Q : PosOpValMeasure X H) :
     · exact absurd (h1.trans h2.symm) hk
   let sel : Fin n → Fin n → Finset (Fin n → Bool) := fun i j ↦
     Finset.univ.filter fun ε ↦ ε i = true ∧ ε j = true
-  have hinter_eq : ∀ i j : Fin n, (A i).1 ∩ (A j).1 = ⋃ ε ∈ sel i j, atom ε := fun i j ↦ by
+  have hinter_eq : ∀ i j : Fin n, (A i).val ∩ (A j).val = ⋃ ε ∈ sel i j, atom ε := fun i j ↦ by
     ext x
     simp only [Set.mem_inter_iff, Set.mem_iUnion, atom, Set.mem_iInter, sel,
       Finset.mem_filter, Finset.mem_univ, true_and]
     constructor
     · rintro ⟨hxi, hxj⟩
-      refine ⟨fun k ↦ decide (x ∈ (A k).1), ⟨by simp [hxi], by simp [hxj]⟩, fun k ↦ ?_⟩
-      by_cases hxk : x ∈ (A k).1 <;> simp [hxk]
+      refine ⟨fun k ↦ decide (x ∈ (A k).val), ⟨by simp [hxi], by simp [hxj]⟩, fun k ↦ ?_⟩
+      by_cases hxk : x ∈ (A k).val <;> simp [hxk]
     · rintro ⟨ε, ⟨hi, hj⟩, hx⟩
       have hxi := hx i; have hxj := hx j
       simp only [hi, ↓reduceIte] at hxi; simp only [hj, ↓reduceIte] at hxj
       exact ⟨hxi, hxj⟩
-  have hop_eq : ∀ i j : Fin n, Q.op ((A i).1 ∩ (A j).1) ((A i).2.inter (A j).2) =
+  have hop_eq : ∀ i j : Fin n, Q.op ((A i).val ∩ (A j).val) ((A i).property.inter (A j).property) =
       ∑ ε ∈ sel i j, Q.op (atom ε) (hatom_meas ε) := fun i j ↦ by
     have hdisj_s : (sel i j : Set (Fin n → Bool)).PairwiseDisjoint atom :=
       fun ε₁ _ ε₂ _ hne ↦ hatom_disj hne
-    rw [Q.op_congr (hinter_eq i j) ((A i).2.inter (A j).2)
+    rw [Q.op_congr (hinter_eq i j) ((A i).property.inter (A j).property)
       (Finset.measurableSet_biUnion (sel i j) fun ε _ ↦ hatom_meas ε)]
     exact (Q.op_finset_biUnion (sel i j) hdisj_s fun ε _ ↦ hatom_meas ε).trans
       (Finset.sum_attach (sel i j) fun ε ↦ Q.op (atom ε) (hatom_meas ε))
@@ -1014,7 +1019,8 @@ theorem posSemidef_scalarizeKernel_iff [CompleteSpace H] (K : Matrix S S (H →L
         rw [← Finset.sum_coe_sort f.support
           fun p : S × H ↦ ∑ q ∈ f.support, star (f p) * ⟪p.2, K p.1 q.1 q.2⟫_ℂ * f q]
         rw [Fintype.sum_equiv e.symm
-          (fun p : f.support ↦ ∑ q ∈ f.support, star (f p) * ⟪p.1.2, K p.1.1 q.1 q.2⟫_ℂ * f q)
+          (fun p : f.support ↦
+            ∑ q ∈ f.support, star (f p) * ⟪p.val.2, K p.val.1 q.1 q.2⟫_ℂ * f q)
           (fun i : Fin f.support.card ↦ ∑ q ∈ f.support,
             star (f (e i)) * ⟪(e i : S × H).2, K (e i : S × H).1 q.1 q.2⟫_ℂ * f q)
           (fun p ↦ by simp)]

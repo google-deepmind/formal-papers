@@ -1,10 +1,20 @@
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
-public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Alternating
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Card
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.ComplexTrace
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.OrderOf
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Projectivization
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Solvable
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.ZMod
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CenterFinTwo
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.FinTwo
 
 /-!
 # Projective Special Linear Groups: Transposition, Positive-Determinant Descent, and Scaling
@@ -17,7 +27,7 @@ axioms:
   `Matrix.SpecialLinearGroup.transpose` and the induced anti-involution
   `Matrix.ProjectiveSpecialLinearGroup.transpose` on $\mathrm{PSL}(n, R)$.
 - **Descent $\mathrm{GL}_2^+(\mathbb{R}) \to \mathrm{PSL}_2(\mathbb{R})$**: entrywise constructor
-  `Matrix.GeneralLinearGroup.ofEntries`, properties of the projective descent `glPosToPSL2R`,
+  `Matrix.GeneralLinearGroup.ofEntries`, properties of the projective descent `Matrix.GLPos.toPSL`,
   scalar-center kernel characterization, transposition compatibility, and the center-quotient
   isomorphism `Matrix.GeneralLinearGroup.glPosQuotCenterEquivPSL2R`.
 - **Diagonal scaling & witnesses**: `glPosScaleDiag`, `ProjectiveSpecialLinearGroup.scaleDiag`
@@ -34,7 +44,7 @@ axioms:
   `transpose_mul`, `transpose_transpose`, `transpose_inv`, `transpose_injective`, `transpose_inj`,
   `transpose_eq_one_iff`
 * `Matrix.GeneralLinearGroup.ofEntries`, `ofEntries_def`, `coe_ofEntries`, `det_coe_ofEntries`,
-  `glPosToPSL2R_toGLPos`, `glPosToPSL2R_surjective`, `glPosToPSL2R_eq_one_iff`,
+  `glPosToPSL2R_toGLPos`, `glPosToPSL2R_eq_one_iff`,
   `mem_center_glPos_iff`, `center_glPos_eq_ker_glPosToPSL2R`, `glPosQuotCenterEquivPSL2R`,
   `glPosScaleDiag`, `glPosToPSL2R_ofEntries_transpose`,
   `ofEntries_two_scalar_ne_one_and_glPosToPSL2R_eq_one`
@@ -43,6 +53,11 @@ axioms:
   `scaleDiag_two_mul_upperRightHom_one_ne`
 * `Matrix.ProjGenLinGroup.scaleDiag`, `scaleDiag_def`, `scaleDiag_one`, `scaleDiag_mul`,
   `scaleDiag_inv`, `toPGL_scaleDiag`, `scaleDiag_neg_one_notMem_range_toPGL`
+
+## References
+
+* Alexey Teplinsky, *Linear-fractional rotational interval exchange transformations*,
+  arXiv:2609.40261 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -238,27 +253,23 @@ theorem coe_ofEntries_apply_one_one (a b c d : ℝ) (hdet : 0 < a * d - b * c) :
       a * d - b * c := by
   rw [coe_ofEntries, Matrix.det_fin_two]; rfl
 
-private lemma glPosToSL2R_toGLPos (A : SL(2, ℝ)) :
-    glPosToSL2R (SpecialLinearGroup.toGLPos A) = A := by
-  apply Subtype.ext; rw [glPosToSL2R_coe_matrix]
-  simp [SpecialLinearGroup.coe_to_GLPos_to_GL_det]
+private lemma toSL_fin_two_coe_matrix (g : GL(2, ℝ)⁺) :
+    ((Matrix.GLPos.toSL g : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) =
+      (Real.sqrt (g : GL (Fin 2) ℝ).det.val)⁻¹ •
+        ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) := by
+  rw [Matrix.GLPos.toSL_coe_matrix, Real.sqrt_eq_rpow, one_div, Fintype.card_fin, Nat.cast_ofNat]
 
-/-- `glPosToPSL2R` restricts on `SL(2, ℝ) ≤ GL(2, ℝ)⁺` to the canonical quotient projection into
-`PSL(2, ℝ)`. -/
+/-- `Matrix.GLPos.toPSL` restricts on `SL(2, ℝ) ≤ GL(2, ℝ)⁺` to the canonical quotient projection
+into `PSL(2, ℝ)`. -/
 theorem glPosToPSL2R_toGLPos (A : SL(2, ℝ)) :
-    glPosToPSL2R (SpecialLinearGroup.toGLPos A) = (A : PSL(2, ℝ)) := by
-  rw [glPosToPSL2R_apply, glPosToSL2R_toGLPos]
-
-/-- `glPosToPSL2R : GL(2, ℝ)⁺ →* PSL(2, ℝ)` is surjective. -/
-theorem glPosToPSL2R_surjective : Function.Surjective glPosToPSL2R := fun g ↦ by
-  induction g using QuotientGroup.induction_on with | H A => ?_
-  exact ⟨SpecialLinearGroup.toGLPos A, glPosToPSL2R_toGLPos A⟩
+    Matrix.GLPos.toPSL (SpecialLinearGroup.toGLPos A) = (A : PSL(2, ℝ)) := by
+  rw [Matrix.GLPos.toPSL_apply, SpecialLinearGroup.toSL_toGLPos]
 
 /-- An element of `GL(2, ℝ)⁺` maps to the identity in `PSL(2, ℝ)` if and only if its underlying
 matrix in `GL (Fin 2) ℝ` is scalar. -/
 theorem glPosToPSL2R_eq_one_iff (g : GL(2, ℝ)⁺) :
-    glPosToPSL2R g = 1 ↔ ∃ r : ℝˣ, (g : GL (Fin 2) ℝ) = scalar (Fin 2) r := by
-  rw [glPosToPSL2R_apply, QuotientGroup.eq_one_iff]; constructor
+    Matrix.GLPos.toPSL g = 1 ↔ ∃ r : ℝˣ, (g : GL (Fin 2) ℝ) = scalar (Fin 2) r := by
+  rw [Matrix.GLPos.toPSL_apply, QuotientGroup.eq_one_iff]; constructor
   · intro hg
     obtain ⟨ε, hε_pow, hε_scal⟩ := SpecialLinearGroup.mem_center_iff.mp hg
     have hε_sq : ε ^ 2 = 1 := by simpa [Fintype.card_fin] using hε_pow
@@ -267,9 +278,9 @@ theorem glPosToPSL2R_eq_one_iff (g : GL(2, ℝ)⁺) :
     let r : ℝˣ := Units.mk0 (Real.sqrt (g : GL (Fin 2) ℝ).det.val * ε)
       (mul_ne_zero hs_pos.ne' hε_ne)
     refine ⟨r, Units.ext ?_⟩
-    have hmat : ((glPosToSL2R g : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) =
+    have hmat : ((Matrix.GLPos.toSL g : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) =
         Matrix.scalar (Fin 2) ε := hε_scal.symm
-    rw [glPosToSL2R_coe_matrix] at hmat
+    rw [toSL_fin_two_coe_matrix] at hmat
     have hsmul := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℝ ↦
       Real.sqrt (g : GL (Fin 2) ℝ).det.val • M) hmat
     rw [smul_smul, mul_inv_cancel₀ hs_pos.ne', one_smul] at hsmul; rw [coe_scalar, hsmul]
@@ -285,7 +296,7 @@ theorem glPosToPSL2R_eq_one_iff (g : GL(2, ℝ)⁺) :
         dsimp [ε]; rw [mul_pow, inv_pow, Real.sq_sqrt g.property.le, hdet,
           inv_mul_cancel₀ (pow_ne_zero 2 r.ne_zero)]
       simpa [Fintype.card_fin] using hsq
-    · rw [glPosToSL2R_coe_matrix, hmat]
+    · rw [toSL_fin_two_coe_matrix, hmat]
       ext i j; by_cases hij : i = j <;> simp [ε, Matrix.scalar_apply, hij]
 
 /-- An element of `GL(2, ℝ)⁺` is central in `GL(2, ℝ)⁺` if and only if it is a scalar matrix. -/
@@ -311,27 +322,29 @@ theorem mem_center_glPos_iff (g : GL(2, ℝ)⁺) :
   · rintro ⟨r, hr⟩; refine Subgroup.mem_center_iff.mpr fun h ↦ Subtype.ext ?_
     simp only [Subgroup.coe_mul, hr]; exact (scalar_commute r (h : GL (Fin 2) ℝ)).symm
 
-/-- The center of `GL(2, ℝ)⁺` equals the kernel of `glPosToPSL2R`. -/
-theorem center_glPos_eq_ker_glPosToPSL2R : Subgroup.center GL(2, ℝ)⁺ = glPosToPSL2R.ker := by
+/-- The center of `GL(2, ℝ)⁺` equals the kernel of `Matrix.GLPos.toPSL`. -/
+theorem center_glPos_eq_ker_glPosToPSL2R :
+    Subgroup.center GL(2, ℝ)⁺ = (Matrix.GLPos.toPSL (n := Fin 2)).ker := by
   ext g; rw [MonoidHom.mem_ker, glPosToPSL2R_eq_one_iff, mem_center_glPos_iff]
 
 /-- The first isomorphism theorem identifies `GL(2, ℝ)⁺ ⧸ Z(GL(2, ℝ)⁺)` with `PSL(2, ℝ)`. -/
 noncomputable def glPosQuotCenterEquivPSL2R :
     (GL(2, ℝ)⁺ ⧸ Subgroup.center GL(2, ℝ)⁺) ≃* PSL(2, ℝ) :=
   MulEquiv.ofBijective
-    (QuotientGroup.lift (Subgroup.center GL(2, ℝ)⁺) glPosToPSL2R fun _ hx ↦
+    (QuotientGroup.lift (Subgroup.center GL(2, ℝ)⁺) Matrix.GLPos.toPSL fun _ hx ↦
       MonoidHom.mem_ker.mp (center_glPos_eq_ker_glPosToPSL2R ▸ hx))
     ⟨(QuotientGroup.injective_lift_iff _ _ _).mpr center_glPos_eq_ker_glPosToPSL2R,
-      fun y ↦ let ⟨g, hg⟩ := glPosToPSL2R_surjective y; ⟨g, hg⟩⟩
+      fun y ↦ let ⟨g, hg⟩ := Matrix.GLPos.toPSL_surjective y; ⟨g, hg⟩⟩
 
-/-- Evaluating `glPosQuotCenterEquivPSL2R` on a coset recovers `glPosToPSL2R`. -/
+/-- Evaluating `glPosQuotCenterEquivPSL2R` on a coset recovers `Matrix.GLPos.toPSL`. -/
 @[simp] theorem glPosQuotCenterEquivPSL2R_mk (g : GL(2, ℝ)⁺) :
     glPosQuotCenterEquivPSL2R (g : GL(2, ℝ)⁺ ⧸ Subgroup.center GL(2, ℝ)⁺) =
-      glPosToPSL2R g := by rfl
+      Matrix.GLPos.toPSL g := by rfl
 
-/-- Applying `glPosQuotCenterEquivPSL2R.symm` to `glPosToPSL2R g` recovers the coset of `g`. -/
+/-- Applying `glPosQuotCenterEquivPSL2R.symm` to `Matrix.GLPos.toPSL g` recovers the coset of `g`.
+-/
 theorem glPosQuotCenterEquivPSL2R_symm_glPosToPSL2R (g : GL(2, ℝ)⁺) :
-    glPosQuotCenterEquivPSL2R.symm (glPosToPSL2R g) =
+    glPosQuotCenterEquivPSL2R.symm (Matrix.GLPos.toPSL g) =
       (g : GL(2, ℝ)⁺ ⧸ Subgroup.center GL(2, ℝ)⁺) := by
   rw [← glPosQuotCenterEquivPSL2R_mk, MulEquiv.symm_apply_apply]
 
@@ -345,12 +358,12 @@ of `toGLPos A`. -/
 /-- Transposing the `PSL(2, ℝ)` image of `ofEntries a b c d hdet` swaps the off-diagonal entries
 `b` and `c`. -/
 theorem glPosToPSL2R_ofEntries_transpose (a b c d : ℝ) (hdet : 0 < a * d - b * c) :
-    ProjectiveSpecialLinearGroup.transpose (glPosToPSL2R (ofEntries a b c d hdet)) =
-      glPosToPSL2R (ofEntries a c b d (by linarith)) := by
-  rw [glPosToPSL2R_apply, glPosToPSL2R_apply, ProjectiveSpecialLinearGroup.mk_transpose]
+    ProjectiveSpecialLinearGroup.transpose (Matrix.GLPos.toPSL (ofEntries a b c d hdet)) =
+      Matrix.GLPos.toPSL (ofEntries a c b d (by linarith)) := by
+  rw [Matrix.GLPos.toPSL_apply, Matrix.GLPos.toPSL_apply, ProjectiveSpecialLinearGroup.mk_transpose]
   congr 1; ext i j
-  rw [SpecialLinearGroup.coe_transpose, Matrix.transpose_apply, glPosToSL2R_coe_matrix,
-    glPosToSL2R_coe_matrix]
+  rw [SpecialLinearGroup.coe_transpose, Matrix.transpose_apply, toSL_fin_two_coe_matrix,
+    toSL_fin_two_coe_matrix]
   have hdet_eq : (ofEntries a b c d hdet : GL (Fin 2) ℝ).det.val =
       (ofEntries a c b d (by linarith) : GL (Fin 2) ℝ).det.val := by
     rw [val_det_apply, val_det_apply, det_coe_ofEntries, det_coe_ofEntries]; ring
@@ -383,11 +396,11 @@ theorem glPosScaleDiag_mul (r s : ℝ) (hr : 0 < r) (hs : 0 < s) :
     fin_cases i <;> fin_cases j <;>
       simp [glPosScaleDiag, Matrix.mul_apply, Fin.sum_univ_two, mul_inv_cancel₀ hr.ne']
 
-/-- Explicit nontrivial kernel witness for `glPosToPSL2R`: `2 • I ≠ 1` in `GL(2, ℝ)⁺` while
-`glPosToPSL2R (2 • I) = 1`. -/
+/-- Explicit nontrivial kernel witness for `Matrix.GLPos.toPSL`: `2 • I ≠ 1` in `GL(2, ℝ)⁺` while
+`Matrix.GLPos.toPSL (2 • I) = 1`. -/
 theorem ofEntries_two_scalar_ne_one_and_glPosToPSL2R_eq_one :
     ofEntries 2 0 0 2 (by norm_num) ≠ 1 ∧
-      glPosToPSL2R (ofEntries 2 0 0 2 (by norm_num)) = 1 := by
+      Matrix.GLPos.toPSL (ofEntries 2 0 0 2 (by norm_num)) = 1 := by
   refine ⟨fun h ↦ ?_, (glPosToPSL2R_eq_one_iff _).mpr ⟨Units.mk0 2 (by norm_num), Units.ext ?_⟩⟩
   · have h00 := congrArg (fun x : GL(2, ℝ)⁺ ↦ (x : GL (Fin 2) ℝ) 0 0) h
     simp only [ofEntries_apply_zero_zero, OneMemClass.coe_one, coe_one] at h00
@@ -400,11 +413,11 @@ namespace Matrix.ProjectiveSpecialLinearGroup
 
 /-- The positive diagonal scaling element of `PSL(2, ℝ)` represented by `diag(r, 1)` for `0 < r`. -/
 noncomputable def scaleDiag (r : ℝ) (hr : 0 < r) : PSL(2, ℝ) :=
-  glPosToPSL2R (GeneralLinearGroup.glPosScaleDiag r hr)
+  Matrix.GLPos.toPSL (GeneralLinearGroup.glPosScaleDiag r hr)
 
 /-- Defining formula for `Matrix.ProjectiveSpecialLinearGroup.scaleDiag`. -/
 theorem scaleDiag_def (r : ℝ) (hr : 0 < r) :
-    scaleDiag r hr = glPosToPSL2R (GeneralLinearGroup.glPosScaleDiag r hr) := by rfl
+    scaleDiag r hr = Matrix.GLPos.toPSL (GeneralLinearGroup.glPosScaleDiag r hr) := by rfl
 
 /-- Positive diagonal scaling by `1` is the identity in `PSL(2, ℝ)`. -/
 @[simp] theorem scaleDiag_one : scaleDiag 1 zero_lt_one = 1 := by
@@ -431,12 +444,14 @@ theorem scaleDiag_mul (r s : ℝ) (hr : 0 < r) (hs : 0 < s) :
 translation parameter by `r`. -/
 theorem scaleDiag_mul_upperRightHom_mul_inv (r : ℝ) (hr : 0 < r) (x : ℝ) :
     scaleDiag r hr * upperRightHom x * (scaleDiag r hr)⁻¹ = upperRightHom (r * x) := by
-  rw [scaleDiag_def, glPosToPSL2R_apply]
-  have h10 : glPosToSL2R (GeneralLinearGroup.glPosScaleDiag r hr) 1 0 = 0 := by
-    rw [glPosToSL2R_coe_matrix]; simp [GeneralLinearGroup.glPosScaleDiag_def]
+  rw [scaleDiag_def, Matrix.GLPos.toPSL_apply]
+  have h10 : Matrix.GLPos.toSL (GeneralLinearGroup.glPosScaleDiag r hr) 1 0 = 0 := by
+    rw [Matrix.GLPos.toSL_coe_matrix]; simp [GeneralLinearGroup.glPosScaleDiag_def]
   rw [mk_mul_upperRightHom_mul_inv _ h10 x]
-  have hs : glPosToSL2R (GeneralLinearGroup.glPosScaleDiag r hr) 0 0 = (Real.sqrt r)⁻¹ * r := by
-    rw [glPosToSL2R_coe_matrix]; simp [GeneralLinearGroup.glPosScaleDiag_def]
+  have hs : Matrix.GLPos.toSL (GeneralLinearGroup.glPosScaleDiag r hr) 0 0 =
+      (Real.sqrt r)⁻¹ * r := by
+    rw [Matrix.GLPos.toSL_coe_matrix, Real.sqrt_eq_rpow, one_div, Fintype.card_fin, Nat.cast_ofNat]
+    simp [GeneralLinearGroup.glPosScaleDiag_def]
   rw [hs, mul_pow, inv_pow, Real.sq_sqrt hr.le, sq, ← mul_assoc, inv_mul_cancel₀ hr.ne', one_mul]
 
 /-- `scaleDiag 2` and `upperRightHom (1 : ℝ)` do not commute in `PSL(2, ℝ)`. -/
@@ -492,18 +507,8 @@ to `ProjGenLinGroup.scaleDiag r`. -/
 @[simp] theorem toPGL_scaleDiag (r : ℝ) (hr : 0 < r) :
     ProjectiveSpecialLinearGroup.toPGL (ProjectiveSpecialLinearGroup.scaleDiag r hr) =
       scaleDiag r hr.ne' := by
-  rw [ProjectiveSpecialLinearGroup.scaleDiag_def, glPosToPSL2R_apply,
-    ProjectiveSpecialLinearGroup.toPGL_mk, scaleDiag_def, mk_eq_mk_iff]
-  have hs_pos : 0 < Real.sqrt r := Real.sqrt_pos.mpr hr
-  refine ⟨Units.mk0 (Real.sqrt r) hs_pos.ne', Units.ext ?_⟩
-  rw [Units.val_mul, SpecialLinearGroup.coe_GL_coe_matrix, GeneralLinearGroup.coe_scalar,
-    GeneralLinearGroup.val_mkOfDetNeZero, glPosToSL2R_coe_matrix]
-  ext i j
-  have h00 : (Real.sqrt r)⁻¹ * r * Real.sqrt r = r := by
-    rw [mul_right_comm, inv_mul_cancel₀ hs_pos.ne', one_mul]
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.scalar_apply, GeneralLinearGroup.glPosScaleDiag_def, h00,
-      inv_mul_cancel₀ hs_pos.ne']
+  rw [ProjectiveSpecialLinearGroup.scaleDiag_def, Matrix.GLPos.toPGL_toPSL, scaleDiag_def]
+  rfl
 
 /-- Orientation-reversing scaling `scaleDiag (-1)` does not lie in the image of
 `PSL(2, ℝ) →* PGL(2, ℝ)`. -/

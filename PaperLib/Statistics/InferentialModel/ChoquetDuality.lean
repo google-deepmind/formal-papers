@@ -22,6 +22,11 @@ arbitrary measurable spaces without topological assumptions:
   `ProbabilityTheory.iSup_lintegral_possCredalSet_eq_possChoquetLIntegral`,
   `ProbabilityTheory.upperExpectation_possCredalSet_eq_possChoquetIntegral`,
   `ProbabilityTheory.exists_nontrivial_possChoquetIntegral_bool`.
+
+## References
+
+* Ryan Martin, *Regularized e-processes: anytime valid inference with knowledge-based efficiency
+  gains*, arXiv:2410.01427 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set

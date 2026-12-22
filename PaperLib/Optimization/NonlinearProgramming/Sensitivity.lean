@@ -64,6 +64,11 @@ constrained nonlinear programs $\min \{ f(x) \mid h_i(x) = 0,\ g_j(x) \ge 0 \}$:
   `Optimization.NonlinearProgram.hasFDerivAt_of_gradient_perturbation`.
 - `Optimization.exists_nonlinear_active_tangentHessianInv_fin2`,
   `Optimization.exists_not_strict_compl_nondiff_tilt_minimizer_real`.
+
+## References
+
+* Koulik Khamaru, *Stochastic Optimization with Constraints: A Non-asymptotic Instance-Dependent
+  Analysis*, arXiv:2404.00042 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -82,7 +87,7 @@ private lemma sum_active_eq_sum_all {E ιEq ιIneq M : Type*} [Fintype ιIneq] [
     [Module ℝ M] (P : NonlinearProgram E ιEq ιIneq) (x : E)
     [DecidablePred fun j : ιIneq ↦ j ∈ P.activeSet x] (lam : ιIneq → ℝ) (v : ιIneq → M)
     (hzero : ∀ j, j ∉ P.activeSet x → lam j = 0) :
-    (∑ j : {j : ιIneq // j ∈ P.activeSet x}, lam j.1 • v j.1) = ∑ j : ιIneq, lam j • v j := by
+    (∑ j : {j : ιIneq // j ∈ P.activeSet x}, lam j.val • v j.val) = ∑ j : ιIneq, lam j • v j := by
   have hi : ∑ j ∈ Finset.univ.filter (fun j : ιIneq ↦ j ∉ P.activeSet x), lam j • v j = 0 :=
     Finset.sum_eq_zero fun j hj ↦ by rw [hzero j (Finset.mem_filter.1 hj).2, zero_smul]
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : ιIneq ↦ j ∈ P.activeSet x),
@@ -100,22 +105,22 @@ noncomputable def activeKKTMap (P : NonlinearProgram E ιEq ιIneq) (x : E)
     (z : E × (ιEq → ℝ) × ({j : ιIneq // j ∈ P.activeSet x} → ℝ)) :
     StrongDual ℝ E × (ιEq → ℝ) × ({j : ιIneq // j ∈ P.activeSet x} → ℝ) :=
   (fderiv ℝ P.obj z.1 - (∑ i : ιEq, z.2.1 i • fderiv ℝ (P.eqCon i) z.1) -
-      (∑ᶠ j : {j : ιIneq // j ∈ P.activeSet x}, z.2.2 j • fderiv ℝ (P.ineqCon j.1) z.1),
-    fun i ↦ P.eqCon i z.1, fun j ↦ P.ineqCon j.1 z.1)
+      (∑ᶠ j : {j : ιIneq // j ∈ P.activeSet x}, z.2.2 j • fderiv ℝ (P.ineqCon j.val) z.1),
+    fun i ↦ P.eqCon i z.1, fun j ↦ P.ineqCon j.val z.1)
 
 /-- Definitional unfolding of `NonlinearProgram.activeKKTMap`. -/
 theorem activeKKTMap_def (P : NonlinearProgram E ιEq ιIneq) (x : E) :
     P.activeKKTMap x = fun z ↦
       (fderiv ℝ P.obj z.1 - (∑ i : ιEq, z.2.1 i • fderiv ℝ (P.eqCon i) z.1) -
-          (∑ᶠ j : {j : ιIneq // j ∈ P.activeSet x}, z.2.2 j • fderiv ℝ (P.ineqCon j.1) z.1),
-        fun i ↦ P.eqCon i z.1, fun j ↦ P.ineqCon j.1 z.1) := rfl
+          (∑ᶠ j : {j : ιIneq // j ∈ P.activeSet x}, z.2.2 j • fderiv ℝ (P.ineqCon j.val) z.1),
+        fun i ↦ P.eqCon i z.1, fun j ↦ P.ineqCon j.val z.1) := rfl
 
 @[simp, grind =] theorem activeKKTMap_apply (P : NonlinearProgram E ιEq ιIneq) (x : E)
     (z : E × (ιEq → ℝ) × ({j : ιIneq // j ∈ P.activeSet x} → ℝ)) :
     P.activeKKTMap x z =
       (fderiv ℝ P.obj z.1 - (∑ i : ιEq, z.2.1 i • fderiv ℝ (P.eqCon i) z.1) -
-          (∑ᶠ j : {j : ιIneq // j ∈ P.activeSet x}, z.2.2 j • fderiv ℝ (P.ineqCon j.1) z.1),
-        fun i ↦ P.eqCon i z.1, fun j ↦ P.ineqCon j.1 z.1) := rfl
+          (∑ᶠ j : {j : ιIneq // j ∈ P.activeSet x}, z.2.2 j • fderiv ℝ (P.ineqCon j.val) z.1),
+        fun i ↦ P.eqCon i z.1, fun j ↦ P.ineqCon j.val z.1) := rfl
 end ActiveKKTMapDef
 
 section ActiveKKTDefs
@@ -126,18 +131,19 @@ private lemma active_eq_zero_of_hasLICQ (P : NonlinearProgram E ιEq ιIneq) {x 
     [DecidablePred fun j : ιIneq ↦ j ∈ P.activeSet x] (hlicq : P.HasLICQ x)
     (dmu : ιEq → ℝ) (dlam : {j : ιIneq // j ∈ P.activeSet x} → ℝ)
     (hsum : (∑ i, dmu i • fderiv ℝ (P.eqCon i) x) +
-      (∑ j : {j : ιIneq // j ∈ P.activeSet x}, dlam j • fderiv ℝ (P.ineqCon j.1) x) = 0) :
+      (∑ j : {j : ιIneq // j ∈ P.activeSet x}, dlam j • fderiv ℝ (P.ineqCon j.val) x) = 0) :
     dmu = 0 ∧ dlam = 0 := by
   let ext : ιIneq → ℝ := fun j ↦ if hj : j ∈ P.activeSet x then dlam ⟨j, hj⟩ else 0
   have hz : ∀ j, j ∉ P.activeSet x → ext j = 0 := fun j hj ↦ by simp only [ext, hj, ↓reduceDIte]
   have hs : ∑ j : ιIneq, ext j • fderiv ℝ (P.ineqCon j) x =
-      ∑ j : {j : ιIneq // j ∈ P.activeSet x}, dlam j • fderiv ℝ (P.ineqCon j.1) x := by
+      ∑ j : {j : ιIneq // j ∈ P.activeSet x}, dlam j • fderiv ℝ (P.ineqCon j.val) x := by
     rw [← sum_active_eq_sum_all P x ext (fun j ↦ fderiv ℝ (P.ineqCon j) x) hz]
-    exact Finset.sum_congr rfl fun j _ ↦ by simp only [ext, j.2, ↓reduceDIte, Subtype.coe_eta]
+    exact Finset.sum_congr rfl fun j _ ↦ by simp only [ext, j.property, ↓reduceDIte,
+        Subtype.coe_eta]
   obtain ⟨h1, h2⟩ := (P.hasLICQ_iff_forall_sum_eq_zero x).1 hlicq dmu ext hz (by rwa [hs])
   exact ⟨h1, funext fun j ↦ by
-    have := congr_fun h2 j.1; change dlam j = 0
-    simpa only [ext, j.2, ↓reduceDIte, Subtype.coe_eta, Pi.zero_apply] using this⟩
+    have := congr_fun h2 j.val; change dlam j = 0
+    simpa only [ext, j.property, ↓reduceDIte, Subtype.coe_eta, Pi.zero_apply] using this⟩
 
 private lemma hasFDerivAt_fderiv_of_contDiffAt {g : E → ℝ} {x : E} (hg : ContDiffAt ℝ 2 g x) :
     HasFDerivAt (fderiv ℝ g) (fderiv ℝ (fderiv ℝ g) x) x :=
@@ -157,13 +163,13 @@ private lemma hasFDerivAt_sum_smul_fderiv {Z ι : Type*} [NormedAddCommGroup Z] 
 `P.activeSet x`. -/
 theorem activeKKTMap_eq_zero_of_isKKTPoint {P : NonlinearProgram E ιEq ιIneq} {x : E}
     {μ : ιEq → ℝ} {lam : ιIneq → ℝ} (hkkt : P.IsKKTPoint x μ lam) :
-    P.activeKKTMap x (x, μ, fun j ↦ lam j.1) = 0 := by
+    P.activeKKTMap x (x, μ, fun j ↦ lam j.val) = 0 := by
   classical
   have hfeas := (P.isFeasible_iff x).1 ((P.isKKTPoint_iff x μ lam).1 hkkt).1
   have hsum := sum_active_eq_sum_all P x lam (fun j ↦ fderiv ℝ (P.ineqCon j) x)
     fun j hj ↦ hkkt.lam_eq_zero_of_not_mem_activeSet hj
   refine Prod.ext ?_ (Prod.ext (funext fun i ↦ hfeas.1 i)
-    (funext fun j ↦ (P.mem_activeSet_iff).1 j.2))
+    (funext fun j ↦ (P.mem_activeSet_iff).1 j.property))
   dsimp only [activeKKTMap]; rw [finsum_eq_sum_of_fintype, hsum]; exact hkkt.stationarity
 
 /-- The **linearized active KKT operator** at `(x, μ, lam)` on
@@ -179,41 +185,44 @@ noncomputable def activeKKTDeriv (P : NonlinearProgram E ιEq ιIneq) (x : E)
   let snd2Z := (ContinuousLinearMap.snd ℝ (ιEq → ℝ) (A → ℝ)).comp
     (ContinuousLinearMap.snd ℝ E ((ιEq → ℝ) × (A → ℝ)))
   let sumAct : Z →L[ℝ] StrongDual ℝ E :=
-    { toFun := fun w ↦ ∑ᶠ j : A, w.2.2 j • fderiv ℝ (P.ineqCon j.1) x
+    { toFun := fun w ↦ ∑ᶠ j : A, w.2.2 j • fderiv ℝ (P.ineqCon j.val) x
       map_add' := fun u v ↦ by
         classical
         let clmSum : Z →L[ℝ] StrongDual ℝ E :=
-          ∑ j : A, ((ContinuousLinearMap.proj j).comp snd2Z).smulRight (fderiv ℝ (P.ineqCon j.1) x)
-        have heq : ∀ w : Z, (∑ᶠ j : A, w.2.2 j • fderiv ℝ (P.ineqCon j.1) x) = clmSum w :=
+          ∑ j : A, ((ContinuousLinearMap.proj j).comp snd2Z).smulRight (fderiv ℝ
+              (P.ineqCon j.val) x)
+        have heq : ∀ w : Z, (∑ᶠ j : A, w.2.2 j • fderiv ℝ (P.ineqCon j.val) x) = clmSum w :=
           fun w ↦ by rw [finsum_eq_sum_of_fintype]; ext z; simp [clmSum, snd2Z]; rfl
         rw [heq, heq, heq, map_add]
       map_smul' := fun c v ↦ by
         classical
         let clmSum : Z →L[ℝ] StrongDual ℝ E :=
-          ∑ j : A, ((ContinuousLinearMap.proj j).comp snd2Z).smulRight (fderiv ℝ (P.ineqCon j.1) x)
-        have heq : ∀ w : Z, (∑ᶠ j : A, w.2.2 j • fderiv ℝ (P.ineqCon j.1) x) = clmSum w :=
+          ∑ j : A, ((ContinuousLinearMap.proj j).comp snd2Z).smulRight (fderiv ℝ
+              (P.ineqCon j.val) x)
+        have heq : ∀ w : Z, (∑ᶠ j : A, w.2.2 j • fderiv ℝ (P.ineqCon j.val) x) = clmSum w :=
           fun w ↦ by rw [finsum_eq_sum_of_fintype]; ext z; simp [clmSum, snd2Z]; rfl
         rw [heq, heq, map_smul, RingHom.id_apply]
       cont := by
         classical
         let clmSum : Z →L[ℝ] StrongDual ℝ E :=
-          ∑ j : A, ((ContinuousLinearMap.proj j).comp snd2Z).smulRight (fderiv ℝ (P.ineqCon j.1) x)
-        have heq : (fun w : Z ↦ ∑ᶠ j : A, w.2.2 j • fderiv ℝ (P.ineqCon j.1) x) = clmSum :=
+          ∑ j : A, ((ContinuousLinearMap.proj j).comp snd2Z).smulRight (fderiv ℝ
+              (P.ineqCon j.val) x)
+        have heq : (fun w : Z ↦ ∑ᶠ j : A, w.2.2 j • fderiv ℝ (P.ineqCon j.val) x) = clmSum :=
           funext fun w ↦ by rw [finsum_eq_sum_of_fintype]; ext z; simp [clmSum, snd2Z]; rfl
         rw [heq]; exact clmSum.continuous }
   (((P.lagrangianSecondDeriv x μ lam).comp fstZ -
       (∑ i : ιEq, ((ContinuousLinearMap.proj i).comp snd1Z).smulRight (fderiv ℝ (P.eqCon i) x)) -
       sumAct).prod
     ((ContinuousLinearMap.pi fun i : ιEq ↦ (fderiv ℝ (P.eqCon i) x).comp fstZ).prod
-      (ContinuousLinearMap.pi fun j : A ↦ (fderiv ℝ (P.ineqCon j.1) x).comp fstZ)))
+      (ContinuousLinearMap.pi fun j : A ↦ (fderiv ℝ (P.ineqCon j.val) x).comp fstZ)))
 
 /-- Definitional evaluation formula for `NonlinearProgram.activeKKTDeriv`. -/
 theorem activeKKTDeriv_def (P : NonlinearProgram E ιEq ιIneq) (x : E) (μ : ιEq → ℝ)
     (lam : ιIneq → ℝ) (w : E × (ιEq → ℝ) × ({j : ιIneq // j ∈ P.activeSet x} → ℝ)) :
     P.activeKKTDeriv x μ lam w =
       (P.lagrangianSecondDeriv x μ lam w.1 - (∑ i : ιEq, w.2.1 i • fderiv ℝ (P.eqCon i) x) -
-          (∑ᶠ j : {j : ιIneq // j ∈ P.activeSet x}, w.2.2 j • fderiv ℝ (P.ineqCon j.1) x),
-        fun i ↦ fderiv ℝ (P.eqCon i) x w.1, fun j ↦ fderiv ℝ (P.ineqCon j.1) x w.1) := by
+          (∑ᶠ j : {j : ιIneq // j ∈ P.activeSet x}, w.2.2 j • fderiv ℝ (P.ineqCon j.val) x),
+        fun i ↦ fderiv ℝ (P.eqCon i) x w.1, fun j ↦ fderiv ℝ (P.ineqCon j.val) x w.1) := by
   ext <;> simp [activeKKTDeriv]
 
 @[simp, grind =] theorem activeKKTDeriv_apply (P : NonlinearProgram E ιEq ιIneq) (x : E)
@@ -221,8 +230,8 @@ theorem activeKKTDeriv_def (P : NonlinearProgram E ιEq ιIneq) (x : E) (μ : ι
     (w : E × (ιEq → ℝ) × ({j : ιIneq // j ∈ P.activeSet x} → ℝ)) :
     P.activeKKTDeriv x μ lam w =
       (P.lagrangianSecondDeriv x μ lam w.1 - (∑ i : ιEq, w.2.1 i • fderiv ℝ (P.eqCon i) x) -
-          (∑ᶠ j : {j : ιIneq // j ∈ P.activeSet x}, w.2.2 j • fderiv ℝ (P.ineqCon j.1) x),
-        fun i ↦ fderiv ℝ (P.eqCon i) x w.1, fun j ↦ fderiv ℝ (P.ineqCon j.1) x w.1) :=
+          (∑ᶠ j : {j : ιIneq // j ∈ P.activeSet x}, w.2.2 j • fderiv ℝ (P.ineqCon j.val) x),
+        fun i ↦ fderiv ℝ (P.eqCon i) x w.1, fun j ↦ fderiv ℝ (P.ineqCon j.val) x w.1) :=
   P.activeKKTDeriv_def x μ lam w
 
 /-- At a $C^2$ KKT point `(x, μ, lam)`, `P.activeKKTMap x` has Fréchet derivative
@@ -230,10 +239,10 @@ theorem activeKKTDeriv_def (P : NonlinearProgram E ιEq ιIneq) (x : E) (μ : ι
 theorem hasFDerivAt_activeKKTMap (P : NonlinearProgram E ιEq ιIneq) {x : E} {μ : ιEq → ℝ}
     {lam : ιIneq → ℝ} (hf : ContDiffAt ℝ 2 P.obj x) (hEq : ∀ i, ContDiffAt ℝ 2 (P.eqCon i) x)
     (hIneq : ∀ j, ContDiffAt ℝ 2 (P.ineqCon j) x) (hkkt : P.IsKKTPoint x μ lam) :
-    HasFDerivAt (P.activeKKTMap x) (P.activeKKTDeriv x μ lam) (x, μ, fun j ↦ lam j.1) := by
+    HasFDerivAt (P.activeKKTMap x) (P.activeKKTDeriv x μ lam) (x, μ, fun j ↦ lam j.val) := by
   classical
   let A := {j : ιIneq // j ∈ P.activeSet x}
-  let Z := E × (ιEq → ℝ) × (A → ℝ); let z₀ : Z := (x, μ, fun j : A ↦ lam j.1)
+  let Z := E × (ιEq → ℝ) × (A → ℝ); let z₀ : Z := (x, μ, fun j : A ↦ lam j.val)
   let fstZ := ContinuousLinearMap.fst ℝ E ((ιEq → ℝ) × (A → ℝ))
   let snd1Z := (ContinuousLinearMap.fst ℝ (ιEq → ℝ) (A → ℝ)).comp
     (ContinuousLinearMap.snd ℝ E ((ιEq → ℝ) × (A → ℝ)))
@@ -243,18 +252,18 @@ theorem hasFDerivAt_activeKKTMap (P : NonlinearProgram E ιEq ιIneq) {x : E} {�
   have hd2 := hasFDerivAt_pi.2 fun i : ιEq ↦
     ((hEq i).differentiableAt (by norm_num)).hasFDerivAt.comp z₀ fstZ.hasFDerivAt
   have hd3 := hasFDerivAt_pi.2 fun j : A ↦
-    ((hIneq j.1).differentiableAt (by norm_num)).hasFDerivAt.comp z₀ fstZ.hasFDerivAt
+    ((hIneq j.val).differentiableAt (by norm_num)).hasFDerivAt.comp z₀ fstZ.hasFDerivAt
   have hraw := (((hdf.fun_sub (hasFDerivAt_sum_smul_fderiv (z₀ := z₀) fstZ snd1Z hEq)).fun_sub
-    (hasFDerivAt_sum_smul_fderiv (z₀ := z₀) fstZ snd2Z fun j : A ↦ hIneq j.1)).prodMk
+    (hasFDerivAt_sum_smul_fderiv (z₀ := z₀) fstZ snd2Z fun j : A ↦ hIneq j.val)).prodMk
     (hd2.prodMk hd3))
   have hmap_eq : P.activeKKTMap x = fun z : Z ↦
       (fderiv ℝ P.obj z.1 - (∑ i : ιEq, z.2.1 i • fderiv ℝ (P.eqCon i) z.1) -
-          (∑ j : A, z.2.2 j • fderiv ℝ (P.ineqCon j.1) z.1),
-        fun i ↦ P.eqCon i z.1, fun j ↦ P.ineqCon j.1 z.1) :=
+          (∑ j : A, z.2.2 j • fderiv ℝ (P.ineqCon j.val) z.1),
+        fun i ↦ P.eqCon i z.1, fun j ↦ P.ineqCon j.val z.1) :=
     funext fun z ↦ by rw [P.activeKKTMap_apply, finsum_eq_sum_of_fintype]
   rw [hmap_eq]
   refine hraw.congr_fderiv (ContinuousLinearMap.ext fun ⟨p, dmu, dlam⟩ ↦ Prod.ext ?_ rfl)
-  have hlam_sum : (∑ j : A, lam j.1 • fderiv ℝ (fderiv ℝ (P.ineqCon j.1)) x p) =
+  have hlam_sum : (∑ j : A, lam j.val • fderiv ℝ (fderiv ℝ (P.ineqCon j.val)) x p) =
       ∑ j : ιIneq, lam j • fderiv ℝ (fderiv ℝ (P.ineqCon j)) x p :=
     sum_active_eq_sum_all P x lam (fun j ↦ fderiv ℝ (fderiv ℝ (P.ineqCon j)) x p)
       fun j hj ↦ hkkt.lam_eq_zero_of_not_mem_activeSet hj
@@ -265,7 +274,7 @@ theorem hasFDerivAt_activeKKTMap (P : NonlinearProgram E ιEq ιIneq) {x : E} {�
     ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.proj_apply, Finset.sum_add_distrib]
   have hfst0 : fstZ z₀ = x := rfl
   have hs10 : snd1Z z₀ = μ := rfl
-  have hs20 : snd2Z z₀ = fun j : A ↦ lam j.1 := rfl
+  have hs20 : snd2Z z₀ = fun j : A ↦ lam j.val := rfl
   have hfst : fstZ (p, dmu, dlam) = p := rfl
   have hs1 : snd1Z (p, dmu, dlam) = dmu := rfl
   have hs2 : snd2Z (p, dmu, dlam) = dlam := rfl
@@ -287,7 +296,7 @@ theorem injective_activeKKTDeriv {P : NonlinearProgram E ιEq ιIneq} {x : E} {�
   have hpineq : ∀ j, j ∈ P.activeSet x → fderiv ℝ (P.ineqCon j) x p = 0 :=
     fun j hj ↦ congr_fun (congr_arg (fun w ↦ w.2.2) hker) ⟨j, hj⟩
   have h1 : P.lagrangianSecondDeriv x μ lam p - (∑ i, dmu i • fderiv ℝ (P.eqCon i) x) -
-      (∑ j : {j : ιIneq // j ∈ P.activeSet x}, dlam j • fderiv ℝ (P.ineqCon j.1) x) = 0 := by
+      (∑ j : {j : ιIneq // j ∈ P.activeSet x}, dlam j • fderiv ℝ (P.ineqCon j.val) x) = 0 := by
     simpa only [Prod.fst_zero] using congr_arg Prod.fst hker
   have hp0 : p = 0 := by
     by_contra hpne
@@ -296,8 +305,9 @@ theorem injective_activeKKTDeriv {P : NonlinearProgram E ιEq ιIneq} {x : E} {�
       zero_apply] at hev
     have hs1 : ∑ i, dmu i * fderiv ℝ (P.eqCon i) x p = 0 :=
       Finset.sum_eq_zero fun i _ ↦ by rw [hpeq i, mul_zero]
-    have hs2 : ∑ j : {j : ιIneq // j ∈ P.activeSet x}, dlam j * fderiv ℝ (P.ineqCon j.1) x p = 0 :=
-      Finset.sum_eq_zero fun j _ ↦ by rw [hpineq j.1 j.2, mul_zero]
+    have hs2 : ∑ j : {j : ιIneq // j ∈ P.activeSet x}, dlam j * fderiv ℝ (P.ineqCon j.val) x p =
+        0 :=
+      Finset.sum_eq_zero fun j _ ↦ by rw [hpineq j.val j.property, mul_zero]
     linarith [hssosc.pos ((P.mem_activeKernel_iff).2 ⟨hpeq, hpineq⟩) hpne]
   rw [hp0, map_zero, zero_sub] at h1
   obtain ⟨hdmu, hdlam⟩ := active_eq_zero_of_hasLICQ P hlicq dmu dlam
@@ -381,7 +391,7 @@ theorem hasFDerivAt_activeKKTMap_equiv (P : NonlinearProgram E ιEq ιIneq) {x :
       (P.activeKKTEquiv hlicq hssosc :
         (E × (ιEq → ℝ) × ({j : ιIneq // j ∈ P.activeSet x} → ℝ)) →L[ℝ]
           (StrongDual ℝ E × (ιEq → ℝ) × ({j : ιIneq // j ∈ P.activeSet x} → ℝ)))
-      (x, μ, fun j ↦ lam j.1) := by
+      (x, μ, fun j ↦ lam j.val) := by
   rw [coe_activeKKTEquiv]; exact P.hasFDerivAt_activeKKTMap hf hEq hIneq hkkt
 end ActiveKKTEquiv
 
@@ -422,11 +432,11 @@ theorem tendsto_multipliers_of_isKKTPoint_hasLICQ (P : NonlinearProgram E ιEq �
   let T : E → M →ₗ[ℝ] StrongDual ℝ E := fun z ↦
     ((∑ i : ιEq, (LinearMap.proj i).smulRight (fderiv ℝ (P.eqCon i) z)).comp
       (LinearMap.fst ℝ (ιEq → ℝ) (A → ℝ))) +
-    ((∑ j : A, (LinearMap.proj j).smulRight (fderiv ℝ (P.ineqCon j.1) z)).comp
+    ((∑ j : A, (LinearMap.proj j).smulRight (fderiv ℝ (P.ineqCon j.val) z)).comp
       (LinearMap.snd ℝ (ιEq → ℝ) (A → ℝ)))
   have hT_apply : ∀ (z : E) (m : M), T z m =
       (∑ i : ιEq, m.1 i • fderiv ℝ (P.eqCon i) z) +
-      (∑ j : A, m.2 j • fderiv ℝ (P.ineqCon j.1) z) := fun z m ↦ by ext v; simp [T]; rfl
+      (∑ j : A, m.2 j • fderiv ℝ (P.ineqCon j.val) z) := fun z m ↦ by ext v; simp [T]; rfl
   have hinj : Function.Injective (T x) :=
     LinearMap.ker_eq_bot.1 ((Submodule.eq_bot_iff _).2 fun ⟨m₁, m₂⟩ hm ↦ by
       rw [LinearMap.mem_ker, hT_apply] at hm
@@ -436,21 +446,23 @@ theorem tendsto_multipliers_of_isKKTPoint_hasLICQ (P : NonlinearProgram E ιEq �
   have hKR : (0 : ℝ) < (K : ℝ) := NNReal.coe_pos.2 hKpos
   let err : E → ℝ := fun z ↦
     (∑ i : ιEq, ‖fderiv ℝ (P.eqCon i) z - fderiv ℝ (P.eqCon i) x‖) +
-      (∑ j : A, ‖fderiv ℝ (P.ineqCon j.1) z - fderiv ℝ (P.ineqCon j.1) x‖)
+      (∑ j : A, ‖fderiv ℝ (P.ineqCon j.val) z - fderiv ℝ (P.ineqCon j.val) x‖)
   have herr_tend : Tendsto err (𝓝 x) (𝓝 0) := by
     have h1 : Tendsto (fun z ↦ ∑ i : ιEq, ‖fderiv ℝ (P.eqCon i) z - fderiv ℝ (P.eqCon i) x‖)
         (𝓝 x) (𝓝 0) := by
       simpa using tendsto_finsetSum Finset.univ fun (i : ιEq) _ ↦
         ((hEqDeriv i).tendsto.sub (tendsto_const_nhds (x := fderiv ℝ (P.eqCon i) x))).norm
-    have h2 : Tendsto (fun z ↦ ∑ j : A, ‖fderiv ℝ (P.ineqCon j.1) z - fderiv ℝ (P.ineqCon j.1) x‖)
+    have h2 : Tendsto (fun z ↦ ∑ j : A, ‖fderiv ℝ (P.ineqCon j.val) z -
+        fderiv ℝ (P.ineqCon j.val) x‖)
         (𝓝 x) (𝓝 0) := by
       simpa using tendsto_finsetSum Finset.univ fun (j : A) _ ↦
-        ((hIneqDeriv j.1).tendsto.sub (tendsto_const_nhds (x := fderiv ℝ (P.ineqCon j.1) x))).norm
+        ((hIneqDeriv j.val).tendsto.sub (tendsto_const_nhds (x :=
+            fderiv ℝ (P.ineqCon j.val) x))).norm
     simpa using h1.add h2
   have hdiff_le : ∀ (z : E) (m : M), ‖T z m - T x m‖ ≤ err z * ‖m‖ := fun z m ↦ by
     have hrew : T z m - T x m =
         (∑ i : ιEq, m.1 i • (fderiv ℝ (P.eqCon i) z - fderiv ℝ (P.eqCon i) x)) +
-        (∑ j : A, m.2 j • (fderiv ℝ (P.ineqCon j.1) z - fderiv ℝ (P.ineqCon j.1) x)) := by
+        (∑ j : A, m.2 j • (fderiv ℝ (P.ineqCon j.val) z - fderiv ℝ (P.ineqCon j.val) x)) := by
       simp only [hT_apply, smul_sub, Finset.sum_sub_distrib]; abel
     rw [hrew]; refine (norm_add_le _ _).trans ?_
     have hb1 : ‖∑ i : ιEq, m.1 i • (fderiv ℝ (P.eqCon i) z - fderiv ℝ (P.eqCon i) x)‖ ≤
@@ -459,14 +471,15 @@ theorem tendsto_multipliers_of_isKKTPoint_hasLICQ (P : NonlinearProgram E ιEq �
       rw [norm_smul, mul_comm]
       exact mul_le_mul_of_nonneg_left
         ((norm_le_pi_norm m.1 i).trans (norm_fst_le_prod m)) (norm_nonneg _)
-    have hb2 : ‖∑ j : A, m.2 j • (fderiv ℝ (P.ineqCon j.1) z - fderiv ℝ (P.ineqCon j.1) x)‖ ≤
-        (∑ j : A, ‖fderiv ℝ (P.ineqCon j.1) z - fderiv ℝ (P.ineqCon j.1) x‖) * ‖m‖ := by
+    have hb2 : ‖∑ j : A, m.2 j • (fderiv ℝ (P.ineqCon j.val) z - fderiv ℝ (P.ineqCon j.val) x)‖ ≤
+        (∑ j : A, ‖fderiv ℝ (P.ineqCon j.val) z - fderiv ℝ (P.ineqCon j.val) x‖) * ‖m‖ := by
       rw [Finset.sum_mul]; refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
       rw [norm_smul, mul_comm]
       exact mul_le_mul_of_nonneg_left
         ((norm_le_pi_norm m.2 j).trans (norm_snd_le_prod m)) (norm_nonneg _)
     linarith [hb1, hb2]
-  let m₀ : M := (μ, fun j : A ↦ lam j.1); let m : α → M := fun u ↦ (μ' u, fun j : A ↦ lam' u j.1)
+  let m₀ : M := (μ, fun j : A ↦ lam j.val); let m : α → M :=
+      fun u ↦ (μ' u, fun j : A ↦ lam' u j.val)
   have hTx_m₀ : T x m₀ = fderiv ℝ P.obj x := by
     have hst := hkkt.stationarity; rw [sub_sub] at hst
     have hs := sum_active_eq_sum_all P x lam (fun j ↦ fderiv ℝ (P.ineqCon j) x)
@@ -477,7 +490,7 @@ theorem tendsto_multipliers_of_isKKTPoint_hasLICQ (P : NonlinearProgram E ιEq �
     have hsum_t := (tendsto_finsetSum Finset.univ fun (i : ιEq) _ ↦
         (((hEqDeriv i).tendsto.comp hy).const_smul (m₀.1 i))).add
       (tendsto_finsetSum Finset.univ fun (j : A) _ ↦
-        (((hIneqDeriv j.1).tendsto.comp hy).const_smul (m₀.2 j)))
+        (((hIneqDeriv j.val).tendsto.comp hy).const_smul (m₀.2 j)))
     exact hsum_t.congr fun u ↦ (hT_apply (y u) m₀).symm
   have hsub_ev : ∀ᶠ u in l, P.activeSet (y u) ⊆ P.activeSet x :=
     hy.eventually (P.eventually_activeSet_subset hIneqCont)
@@ -693,8 +706,8 @@ theorem hasFDerivAt_primal_dual_of_eventually_isKKTPoint (P : NonlinearProgram E
   classical
   let A := {j : ιIneq // j ∈ P.activeSet x}
   let Z := E × (ιEq → ℝ) × (A → ℝ); let W := StrongDual ℝ E × (ιEq → ℝ) × (A → ℝ)
-  let z₀ : Z := (x, μ, fun j : A ↦ lam j.1)
-  let z : F → Z := fun u ↦ (sol u, μ' u, fun j : A ↦ lam' u j.1)
+  let z₀ : Z := (x, μ, fun j : A ↦ lam j.val)
+  let z : F → Z := fun u ↦ (sol u, μ' u, fun j : A ↦ lam' u j.val)
   have hz₀ : z u₀ = z₀ := by simp [z, z₀, hsol₀, hμ₀, hlam₀]
   let δg : F → StrongDual ℝ E := fun u ↦ fderiv ℝ (obj_param u) (sol u) - fderiv ℝ P.obj (sol u)
   have hδg_tend : Tendsto δg (𝓝 u₀) (𝓝 0) := by
@@ -728,7 +741,7 @@ theorem hasFDerivAt_primal_dual_of_eventually_isKKTPoint (P : NonlinearProgram E
       hlicq hkkt hstrict hsol_tend hkkt_pert hobj_deriv
   have hz_tend : Tendsto z (𝓝 u₀) (𝓝 z₀) :=
     hsol_tend.prodMk_nhds (hμ_tend.prodMk_nhds
-      (tendsto_pi_nhds.2 fun j ↦ tendsto_pi_nhds.1 hlam_tend j.1))
+      (tendsto_pi_nhds.2 fun j ↦ tendsto_pi_nhds.1 hlam_tend j.val))
   have hF_zu : ∀ᶠ u in 𝓝 u₀, P.activeKKTMap x (z u) = (-δg u, 0, 0) := by
     filter_upwards [hkkt_pert, hact_eq] with u hk hact
     have hfeas := (P.isFeasible_iff (sol u)).1 hk.1
@@ -736,7 +749,7 @@ theorem hasFDerivAt_primal_dual_of_eventually_isKKTPoint (P : NonlinearProgram E
       fun j hj ↦ hk.lam_eq_zero_of_not_mem_activeSet (show j ∉ P.activeSet (sol u) by rwa [hact])
     have hst := hk.stationarity; rw [sub_sub] at hst
     refine Prod.ext ?_ (Prod.ext (funext fun i ↦ hfeas.1 i)
-      (funext fun j ↦ (P.mem_activeSet_iff).1 (hact.symm ▸ j.2)))
+      (funext fun j ↦ (P.mem_activeSet_iff).1 (hact.symm ▸ j.property)))
     dsimp only [activeKKTMap, z, δg]
     rw [finsum_eq_sum_of_fintype, hsum, sub_sub, (sub_eq_zero.1 hst).symm]; abel
   let E_eq : Z ≃L[ℝ] W := P.activeKKTEquiv hlicq hssosc
@@ -947,8 +960,8 @@ theorem lagrangianSecondDeriv_activeKKTEquiv_symm_fst (P : NonlinearProgram E ι
       ((P.activeKKTEquiv hlicq hssosc).symm (φ, 0, 0)).2.1 i * fderiv ℝ (P.eqCon i) x v = 0 :=
     Finset.sum_eq_zero fun i _ ↦ by rw [hv'.1 i, mul_zero]
   have hs2 : ∑ j : {j : ιIneq // j ∈ P.activeSet x},
-      ((P.activeKKTEquiv hlicq hssosc).symm (φ, 0, 0)).2.2 j * fderiv ℝ (P.ineqCon j.1) x v = 0 :=
-    Finset.sum_eq_zero fun j _ ↦ by rw [hv'.2 j.1 j.2, mul_zero]
+      ((P.activeKKTEquiv hlicq hssosc).symm (φ, 0, 0)).2.2 j * fderiv ℝ (P.ineqCon j.val) x v = 0 :=
+    Finset.sum_eq_zero fun j _ ↦ by rw [hv'.2 j.val j.property, mul_zero]
   linarith
 end PrimalKKTVariational
 
@@ -992,27 +1005,27 @@ noncomputable def tangentHessianInv (P : NonlinearProgram E ιEq ιIneq) (x : E)
     (μ : ιEq → ℝ) (lam : ιIneq → ℝ) : E →L[ℝ] E :=
   let kernelForm : P.activeKernel x →ₗ[ℝ] Module.Dual ℝ (P.activeKernel x) :=
     { toFun := fun q ↦
-        { toFun := fun v ↦ P.lagrangianSecondDeriv x μ lam q.1 v.1
+        { toFun := fun v ↦ P.lagrangianSecondDeriv x μ lam q.val v.val
           map_add' := fun u v ↦ by simp
           map_smul' := fun c v ↦ by simp }
       map_add' := fun q₁ q₂ ↦ by ext v; simp
       map_smul' := fun c q ↦ by ext v; simp }
   let r : E →ₗ[ℝ] Module.Dual ℝ (P.activeKernel x) :=
     { toFun := fun w ↦
-        { toFun := fun v ↦ ⟪w, v.1⟫_ℝ
-          map_add' := fun u v ↦ inner_add_right w u.1 v.1
+        { toFun := fun v ↦ ⟪w, v.val⟫_ℝ
+          map_add' := fun u v ↦ inner_add_right w u.val v.val
           map_smul' := fun c v ↦ by simp [inner_smul_right] }
-      map_add' := fun w₁ w₂ ↦ by ext v; exact inner_add_left w₁ w₂ v.1
+      map_add' := fun w₁ w₂ ↦ by ext v; exact inner_add_left w₁ w₂ v.val
       map_smul' := fun c w ↦ by ext v; simp [inner_smul_left] }
   @dite _ (P.HasSSOSC x μ lam) (Classical.dec _)
     (fun hssosc ↦
       have hinj : Function.Injective kernelForm :=
         LinearMap.ker_eq_bot.1 ((Submodule.eq_bot_iff _).2 fun q hq ↦ by
           by_contra hne
-          have hq1 : q.1 ≠ 0 := fun h0 ↦ hne (Subtype.ext h0)
-          have h0 : P.lagrangianSecondDeriv x μ lam q.1 q.1 = 0 :=
+          have hq1 : q.val ≠ 0 := fun h0 ↦ hne (Subtype.ext h0)
+          have h0 : P.lagrangianSecondDeriv x μ lam q.val q.val = 0 :=
             congr_arg (fun φ : Module.Dual ℝ (P.activeKernel x) ↦ φ q) hq
-          linarith [hssosc.pos q.2 hq1])
+          linarith [hssosc.pos q.property hq1])
       let eB := LinearEquiv.ofBijective kernelForm
         ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
           Subspace.dual_finrank_eq.symm).1 hinj⟩
@@ -1041,29 +1054,29 @@ theorem lagrangianSecondDeriv_tangentHessianInv (P : NonlinearProgram E ιEq ιI
     P.lagrangianSecondDeriv x μ lam (P.tangentHessianInv x μ lam w) v = ⟪w, v⟫_ℝ := by
   let kernelForm : P.activeKernel x →ₗ[ℝ] Module.Dual ℝ (P.activeKernel x) :=
     { toFun := fun q ↦
-        { toFun := fun u ↦ P.lagrangianSecondDeriv x μ lam q.1 u.1
+        { toFun := fun u ↦ P.lagrangianSecondDeriv x μ lam q.val u.val
           map_add' := fun a b ↦ by simp
           map_smul' := fun c a ↦ by simp }
       map_add' := fun q₁ q₂ ↦ by ext u; simp
       map_smul' := fun c q ↦ by ext u; simp }
   let r : E →ₗ[ℝ] Module.Dual ℝ (P.activeKernel x) :=
     { toFun := fun u ↦
-        { toFun := fun z ↦ ⟪u, z.1⟫_ℝ
-          map_add' := fun a b ↦ inner_add_right u a.1 b.1
+        { toFun := fun z ↦ ⟪u, z.val⟫_ℝ
+          map_add' := fun a b ↦ inner_add_right u a.val b.val
           map_smul' := fun c a ↦ by simp [inner_smul_right] }
-      map_add' := fun u₁ u₂ ↦ by ext z; exact inner_add_left u₁ u₂ z.1
+      map_add' := fun u₁ u₂ ↦ by ext z; exact inner_add_left u₁ u₂ z.val
       map_smul' := fun c u ↦ by ext z; simp [inner_smul_left] }
   have hinj : Function.Injective kernelForm :=
     LinearMap.ker_eq_bot.1 ((Submodule.eq_bot_iff _).2 fun q hq ↦ by
       by_contra hne
-      have hq1 : q.1 ≠ 0 := fun h0 ↦ hne (Subtype.ext h0)
-      have h0 : P.lagrangianSecondDeriv x μ lam q.1 q.1 = 0 :=
+      have hq1 : q.val ≠ 0 := fun h0 ↦ hne (Subtype.ext h0)
+      have h0 : P.lagrangianSecondDeriv x μ lam q.val q.val = 0 :=
         congr_arg (fun φ : Module.Dual ℝ (P.activeKernel x) ↦ φ q) hq
-      linarith [hssosc.pos q.2 hq1])
+      linarith [hssosc.pos q.property hq1])
   let eB := LinearEquiv.ofBijective kernelForm
     ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       Subspace.dual_finrank_eq.symm).1 hinj⟩
-  have hdef : P.tangentHessianInv x μ lam w = (eB.symm (r w)).1 := by
+  have hdef : P.tangentHessianInv x μ lam w = (eB.symm (r w)).val := by
     dsimp only [tangentHessianInv]; split_ifs; rfl
   rw [hdef]
   exact congr_arg (fun φ : Module.Dual ℝ (P.activeKernel x) ↦ φ ⟨v, hv⟩)

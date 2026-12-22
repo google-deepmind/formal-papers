@@ -78,6 +78,8 @@ topology on complex affine space `σ → ℂ` is an analytic refinement
   doi:10.1002/9781118032527.
 * I. R. Shafarevich, *Basic Algebraic Geometry 2: Schemes and Complex Manifolds*, Springer (1994),
   doi:10.1007/978-3-642-57956-1.
+* Zbigniew Jelonek, *On mappings with Jacobian one*, arXiv:2607.20597 (2026) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -115,11 +117,11 @@ theorem isClosed_of_isClosed_affineZariski {S : Set (σ → K)}
     (hS : @IsClosed (σ → K) (affineZariskiTopology K σ) S) : IsClosed S := by
   obtain ⟨I, rfl⟩ := isClosed_affineZariski_iff.mp hS
   have heq : MvPolynomial.zeroLocus K I =
-      ⋂ f : I, {x : σ → K | MvPolynomial.eval x f.1 = 0} := by
+      ⋂ f : I, {x : σ → K | MvPolynomial.eval x f.val = 0} := by
     ext x
     simp [MvPolynomial.mem_zeroLocus_iff, MvPolynomial.aeval_def, MvPolynomial.eval_eq]
   rw [heq]
-  exact isClosed_iInter fun f ↦ isClosed_eq (continuous_mvPolynomial_eval f.1) continuous_const
+  exact isClosed_iInter fun f ↦ isClosed_eq (continuous_mvPolynomial_eval f.val) continuous_const
 
 /-- Over any `T₁` topological field `K`, every Zariski-open subset of `σ → K` is open in the
 product topology. -/
@@ -255,12 +257,12 @@ private lemma exists_separating_mvPolynomial {σ : Type*} (z₀ : σ → ℂ) {S
     ∃ h : MvPolynomial σ ℂ, MvPolynomial.eval z₀ h = 0 ∧
       ∀ y ∈ S, MvPolynomial.eval y h ≠ 0 := by
   classical
-  have hne : ∀ y : hSfin.toFinset, ∃ i : σ, y.1 i ≠ z₀ i := fun y ↦ by
-    have hy : y.1 ≠ z₀ := fun heq ↦ hz₀ (heq ▸ hSfin.mem_toFinset.mp y.2)
+  have hne : ∀ y : hSfin.toFinset, ∃ i : σ, y.val i ≠ z₀ i := fun y ↦ by
+    have hy : y.val ≠ z₀ := fun heq ↦ hz₀ (heq ▸ hSfin.mem_toFinset.mp y.property)
     exact Function.ne_iff.mp hy
   choose idx hidx using hne
   let f : MvPolynomial σ ℂ :=
-    ∏ y : hSfin.toFinset, (MvPolynomial.X (idx y) - MvPolynomial.C (y.1 (idx y)))
+    ∏ y : hSfin.toFinset, (MvPolynomial.X (idx y) - MvPolynomial.C (y.val (idx y)))
   have hf_z₀ : MvPolynomial.eval z₀ f ≠ 0 := by
     rw [map_prod]
     refine Finset.prod_ne_zero_iff.mpr fun y _ ↦ ?_

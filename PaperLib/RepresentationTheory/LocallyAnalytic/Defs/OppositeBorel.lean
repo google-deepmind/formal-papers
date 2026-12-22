@@ -29,6 +29,11 @@ subalgebra inside `M₂(E)`:
   `Matrix.GeneralLinearGroup.oppUnipotentHom`, `Matrix.GeneralLinearGroup.oppUnipotentSubgroup`,
   `Matrix.GeneralLinearGroup.upperUnipotentSubgroup`,
   `Matrix.GeneralLinearGroup.oppBorelWeylEquiv`, `Matrix.upperBorelLieSubalgebra`.
+
+## References
+
+* Pavel S. Gevorgyan, A. A. Nazaryan, *On Orbits and Bi-invariant Subsets of Binary $G$-Spaces*,
+  arXiv:2307.07236 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,7 +71,7 @@ variable {K}
 theorem mem_oppBorel_iff {g : GL (Fin 2) K} : g ∈ oppBorel K ↔ g 0 1 = 0 := Iff.rfl
 
 @[simp]
-theorem oppBorel_apply_zero_one (b : oppBorel K) : (b : GL (Fin 2) K) 0 1 = 0 := b.2
+theorem oppBorel_apply_zero_one (b : oppBorel K) : (b : GL (Fin 2) K) 0 1 = 0 := b.property
 
 /-- The invertible lower-triangular matrix in `GL (Fin 2) K` with diagonal units `a`, `d` and
 lower-left entry `c`. -/
@@ -95,13 +100,13 @@ private theorem oppBorel_mul_diag {b c : GL (Fin 2) K} (hb : b ∈ oppBorel K) (
   fin_cases i <;> simp [Matrix.mul_apply, Fin.sum_univ_two, hb', hc']
 
 private def oppBorelDiagCoord (i : Fin 2) : oppBorel K →* Kˣ where
-  toFun b := ⟨b.1.val i i, b.1⁻¹.val i i,
-    (oppBorel_mul_diag b.2 ((oppBorel K).inv_mem b.2) i).symm.trans
-      ((congrFun (congrFun b.1.mul_inv i) i).trans (Matrix.one_apply_eq i)),
-    (oppBorel_mul_diag ((oppBorel K).inv_mem b.2) b.2 i).symm.trans
-      ((congrFun (congrFun b.1.inv_mul i) i).trans (Matrix.one_apply_eq i))⟩
+  toFun b := ⟨b.val.val i i, b.val⁻¹.val i i,
+    (oppBorel_mul_diag b.property ((oppBorel K).inv_mem b.property) i).symm.trans
+      ((congrFun (congrFun b.val.mul_inv i) i).trans (Matrix.one_apply_eq i)),
+    (oppBorel_mul_diag ((oppBorel K).inv_mem b.property) b.property i).symm.trans
+      ((congrFun (congrFun b.val.inv_mul i) i).trans (Matrix.one_apply_eq i))⟩
   map_one' := Units.ext (Matrix.one_apply_eq i)
-  map_mul' b c := Units.ext (oppBorel_mul_diag b.2 c.2 i)
+  map_mul' b c := Units.ext (oppBorel_mul_diag b.property c.property i)
 
 /-- The opposite Borel Levi projection `π_{B̄} : B̄(K) →* Kˣ × Kˣ` extracting `(b 0 0, b 1 1)`. -/
 def oppBorelDiag : oppBorel K →* Kˣ × Kˣ := (oppBorelDiagCoord 0).prod (oppBorelDiagCoord 1)
@@ -121,12 +126,12 @@ theorem oppBorelDiag_snd_val (b : oppBorel K) :
 @[simp, grind =]
 theorem oppBorelDiag_inv_fst_val (b : oppBorel K) :
     ((((oppBorelDiag b).1)⁻¹ : Kˣ) : K) =
-      ((b.1⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) 0 0 := (rfl)
+      ((b.val⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) 0 0 := (rfl)
 
 @[simp, grind =]
 theorem oppBorelDiag_inv_snd_val (b : oppBorel K) :
     ((((oppBorelDiag b).2)⁻¹ : Kˣ) : K) =
-      ((b.1⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) 1 1 := (rfl)
+      ((b.val⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) 1 1 := (rfl)
 
 @[simp, grind =]
 theorem oppBorelDiag_mk (a d : Kˣ) (c : K) :
@@ -261,29 +266,29 @@ private theorem weyl_conj_involutive (g : GL (Fin 2) K) :
 
 /-- Group isomorphism `B̄(K) ≃* B(K)` given by Weyl conjugation `b ↦ w₀ b w₀`. -/
 def oppBorelWeylEquiv : oppBorel K ≃* TauCeti.GL2Borel K where
-  toFun b := ⟨TauCeti.GL2WeylElement K * b.1 * TauCeti.GL2WeylElement K, by
-    rw [TauCeti.GL2Borel.mem_iff, weyl_conj_apply]; exact b.2⟩
-  invFun b := ⟨TauCeti.GL2WeylElement K * b.1 * TauCeti.GL2WeylElement K,
-    mem_oppBorel_iff.mpr ((weyl_conj_apply b.1 0 1).trans (TauCeti.GL2Borel.apply_one_zero b))⟩
-  left_inv b := Subtype.ext (weyl_conj_involutive b.1)
-  right_inv b := Subtype.ext (weyl_conj_involutive b.1)
+  toFun b := ⟨TauCeti.GL2WeylElement K * b.val * TauCeti.GL2WeylElement K, by
+    rw [TauCeti.GL2Borel.mem_iff, weyl_conj_apply]; exact b.property⟩
+  invFun b := ⟨TauCeti.GL2WeylElement K * b.val * TauCeti.GL2WeylElement K,
+    mem_oppBorel_iff.mpr ((weyl_conj_apply b.val 0 1).trans (TauCeti.GL2Borel.apply_one_zero b))⟩
+  left_inv b := Subtype.ext (weyl_conj_involutive b.val)
+  right_inv b := Subtype.ext (weyl_conj_involutive b.val)
   map_mul' b c := Subtype.ext <| by
-    calc TauCeti.GL2WeylElement K * (b.1 * c.1) * TauCeti.GL2WeylElement K
-        = TauCeti.GL2WeylElement K * b.1 * (TauCeti.GL2WeylElement K * TauCeti.GL2WeylElement K) *
-            c.1 * TauCeti.GL2WeylElement K := by
+    calc TauCeti.GL2WeylElement K * (b.val * c.val) * TauCeti.GL2WeylElement K
+        = TauCeti.GL2WeylElement K * b.val * (TauCeti.GL2WeylElement K * TauCeti.GL2WeylElement K) *
+            c.val * TauCeti.GL2WeylElement K := by
           rw [TauCeti.gl2WeylElement_mul_self, mul_one]; group
-      _ = (TauCeti.GL2WeylElement K * b.1 * TauCeti.GL2WeylElement K) *
-            (TauCeti.GL2WeylElement K * c.1 * TauCeti.GL2WeylElement K) := by group
+      _ = (TauCeti.GL2WeylElement K * b.val * TauCeti.GL2WeylElement K) *
+            (TauCeti.GL2WeylElement K * c.val * TauCeti.GL2WeylElement K) := by group
 
 @[simp, grind =]
 theorem oppBorelWeylEquiv_apply (b : oppBorel K) :
     ((oppBorelWeylEquiv b : TauCeti.GL2Borel K) : GL (Fin 2) K) =
-      TauCeti.GL2WeylElement K * b.1 * TauCeti.GL2WeylElement K := (rfl)
+      TauCeti.GL2WeylElement K * b.val * TauCeti.GL2WeylElement K := (rfl)
 
 @[simp, grind =]
 theorem oppBorelWeylEquiv_symm_apply (b : TauCeti.GL2Borel K) :
     ((oppBorelWeylEquiv.symm b : oppBorel K) : GL (Fin 2) K) =
-      TauCeti.GL2WeylElement K * b.1 * TauCeti.GL2WeylElement K := (rfl)
+      TauCeti.GL2WeylElement K * b.val * TauCeti.GL2WeylElement K := (rfl)
 
 /-- Weyl conjugation intertwines `oppBorelDiag` and `TauCeti.GL2Borel.diag` via `Prod.swap`. -/
 @[simp, grind =]

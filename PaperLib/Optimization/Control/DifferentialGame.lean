@@ -877,7 +877,7 @@ private lemma lqGame_fin2_witness_strict_deviations :
           have h2 : HasDerivAt (fun t : ℝ ↦ Real.exp (-2 * t)) (-2 * Real.exp (-2 * τ)) τ := by
             simpa [mul_comm] using ((hasDerivAt_id τ).const_mul (-2 : ℝ)).exp
           convert h2.neg using 1; ring
-        convert h1 using 1; rw [← Real.exp_nat_mul]; ring_nf
+        convert h1 using 1; rw [← Real.exp_natCast_mul]; ring_nf
       rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
         ((by fun_prop : Continuous (fun τ : ℝ ↦ 2 * (Real.exp (-τ)) ^ 2)).intervalIntegrable 0 1)]
       simp only [mul_one, mul_zero, Real.exp_zero]; ring
@@ -889,7 +889,7 @@ private lemma lqGame_fin2_witness_strict_deviations :
       · simp [dotProduct, x₀]; ring
       · refine intervalIntegral.integral_congr fun τ _ ↦ ?_; simp [dotProduct, x₀]; ring
     have hexp_eq : (Real.exp (-1 : ℝ)) ^ 2 = Real.exp (-2) := by
-      rw [← Real.exp_nat_mul]; norm_num
+      rw [← Real.exp_natCast_mul]; norm_num
     have hexp_lt : Real.exp (-2 : ℝ) < 1 := Real.exp_lt_one_iff.mpr (by norm_num)
     rw [hJ0, hint_exp, hexp_eq]; linarith
   · have h0 : traj (fun _ y ↦ (1 : ℝ) • y) (fun _ _ ↦ 0) = fun t ↦ Real.exp t • x₀ := by
@@ -901,13 +901,13 @@ private lemma lqGame_fin2_witness_strict_deviations :
           have h2 : HasDerivAt (fun t : ℝ ↦ Real.exp (2 * t)) (2 * Real.exp (2 * τ)) τ := by
             simpa [mul_comm] using ((hasDerivAt_id τ).const_mul (2 : ℝ)).exp
           convert h2.neg using 1
-        convert h1 using 1; rw [← Real.exp_nat_mul]; ring_nf
+        convert h1 using 1; rw [← Real.exp_natCast_mul]; ring_nf
       rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
         ((by fun_prop :
           Continuous (fun τ : ℝ ↦ -(2 * (Real.exp τ) ^ 2))).intervalIntegrable 0 1)]
       simp only [mul_one, mul_zero, Real.exp_zero]; ring
     have hexp_eq : (Real.exp (1 : ℝ)) ^ 2 = Real.exp 2 := by
-      rw [← Real.exp_nat_mul, Nat.cast_ofNat, mul_one]
+      rw [← Real.exp_natCast_mul, Nat.cast_ofNat, mul_one]
     have hJ0 : J (fun _ y ↦ (1 : ℝ) • y) (fun _ _ ↦ 0) =
         2 * (Real.exp 1) ^ 2 + ∫ τ in (0 : ℝ)..1, -(2 * (Real.exp τ) ^ 2) := by
       simp only [J, lqGameCost_def, one_mulVec, zero_mulVec, dotProduct_zero,

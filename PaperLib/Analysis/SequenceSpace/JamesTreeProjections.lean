@@ -151,7 +151,7 @@ private def jtAmbientProj (C : Set (List Bool)) (hC : IsOrderConvex C) :
   classical
   exact LinearMap.mkContinuous
     { toFun := fun x ↦ ⟨fun u ↦ if u ∈ C then x u else 0,
-        memTreeAmbient_of_bound (jtSegmentSqSum_restrict_orderConvex hC x.1 x.2)⟩
+        memTreeAmbient_of_bound (jtSegmentSqSum_restrict_orderConvex hC x.val x.property)⟩
       map_add' := fun x y ↦ Subtype.ext (funext fun u ↦ by
         change (if u ∈ C then x u + y u else 0) =
           (if u ∈ C then x u else 0) + (if u ∈ C then y u else 0)
@@ -164,7 +164,8 @@ private def jtAmbientProj (C : Set (List Bool)) (hC : IsOrderConvex C) :
           (∀ S ∈ F, IsTreeSegment S) ∧ (F : Set (Finset (List Bool))).PairwiseDisjoint id} :=
         ⟨⟨∅, by simp, by simp⟩⟩
       rw [one_mul, norm_treeAmbient_eq, norm_treeAmbient_eq, treeAmbientNorm_apply]
-      exact ciSup_le fun F ↦ jtSegmentSqSum_restrict_orderConvex hC x.1 x.2 F.1 F.2.1 F.2.2)
+      exact ciSup_le fun F ↦ jtSegmentSqSum_restrict_orderConvex hC x.val x.property F.val
+          F.property.1 F.property.2)
 
 private lemma norm_jtAmbientProj_le (C : Set (List Bool)) (hC : IsOrderConvex C) :
     ‖jtAmbientProj C hC‖ ≤ 1 := by
@@ -179,7 +180,7 @@ private lemma jtAmbientProj_apply (C : Set (List Bool)) (hC : IsOrderConvex C)
 
 private lemma jtAmbientProj_mem_jt (C : Set (List Bool)) (hC : IsOrderConvex C)
     (x : (TreeSpace Bool)) :
-    jtAmbientProj C hC x.1 ∈
+    jtAmbientProj C hC x.val ∈
       (Submodule.span ℝ (Set.range fun s : List Bool ↦ treeSingle s 1)).topologicalClosure := by
   classical
   let Sspan : Submodule ℝ (TreeAmbient Bool) :=
@@ -211,8 +212,8 @@ private lemma jtAmbientProj_mem_jt (C : Set (List Bool)) (hC : IsOrderConvex C)
     · intro u v _ _ hu hv; rw [map_add]; exact Submodule.add_mem _ hu hv
     · intro c u _ hu; rw [map_smul]; exact Submodule.smul_mem _ c hu
   have hcl := hmaps.closure (jtAmbientProj C hC).continuous
-  have hxcl : x.1 ∈ closure (Sspan : Set (TreeAmbient Bool)) := x.2
-  have hmem : jtAmbientProj C hC x.1 ∈ closure (Sspan.topologicalClosure : Set (TreeAmbient Bool))
+  have hxcl : x.val ∈ closure (Sspan : Set (TreeAmbient Bool)) := x.property
+  have hmem : jtAmbientProj C hC x.val ∈ closure (Sspan.topologicalClosure : Set (TreeAmbient Bool))
     :=
     hcl hxcl
   rwa [(Submodule.isClosed_topologicalClosure Sspan).closure_eq] at hmem
@@ -221,21 +222,21 @@ private lemma jtAmbientProj_mem_jt (C : Set (List Bool)) (hC : IsOrderConvex C)
 def jtProj (C : Set (List Bool)) (hC : IsOrderConvex C) :
     (TreeSpace Bool) →L[ℝ] (TreeSpace Bool) :=
   LinearMap.mkContinuous
-    { toFun := fun x ↦ ⟨jtAmbientProj C hC x.1, jtAmbientProj_mem_jt C hC x⟩
-      map_add' := fun x y ↦ Subtype.ext ((jtAmbientProj C hC).map_add x.1 y.1)
-      map_smul' := fun c x ↦ Subtype.ext ((jtAmbientProj C hC).map_smul c x.1) }
+    { toFun := fun x ↦ ⟨jtAmbientProj C hC x.val, jtAmbientProj_mem_jt C hC x⟩
+      map_add' := fun x y ↦ Subtype.ext ((jtAmbientProj C hC).map_add x.val y.val)
+      map_smul' := fun c x ↦ Subtype.ext ((jtAmbientProj C hC).map_smul c x.val) }
     1 (fun x ↦ by
       rw [one_mul]
-      change ‖jtAmbientProj C hC x.1‖ ≤ ‖x.1‖
+      change ‖jtAmbientProj C hC x.val‖ ≤ ‖x.val‖
       have hop : ‖jtAmbientProj C hC‖ ≤ 1 := norm_jtAmbientProj_le C hC
-      exact (ContinuousLinearMap.le_opNorm (jtAmbientProj C hC) x.1).trans
-        (mul_le_of_le_one_left (norm_nonneg x.1) hop))
+      exact (ContinuousLinearMap.le_opNorm (jtAmbientProj C hC) x.val).trans
+        (mul_le_of_le_one_left (norm_nonneg x.val) hop))
 
 /-- Coordinate evaluation of `SequenceSpace.jtProj`. -/
 theorem jtProj_apply (C : Set (List Bool)) (hC : IsOrderConvex C) (x : (TreeSpace Bool))
     (u : List Bool) [Decidable (u ∈ C)] :
     jtProj C hC x u = if u ∈ C then x u else 0 :=
-  jtAmbientProj_apply C hC x.1 u
+  jtAmbientProj_apply C hC x.val u
 
 /-- Operator norm bound `‖jtProj C hC‖ ≤ 1`. -/
 theorem norm_jtProj_le (C : Set (List Bool)) (hC : IsOrderConvex C) : ‖jtProj C hC‖ ≤ 1 :=
@@ -345,7 +346,7 @@ def jtLevel (n : ℕ) : Finset (List Bool) :=
 @[simp] theorem mem_jtLevel {n : ℕ} {v : List Bool} : v ∈ jtLevel n ↔ v.length = n := by
   simp only [jtLevel, Finset.mem_image, Finset.mem_univ, true_and]
   refine ⟨fun ⟨f, hf⟩ ↦ by rw [← hf, List.length_ofFn], fun hlen ↦ ?_⟩
-  refine ⟨fun i : Fin n ↦ v[i.1]'(by omega), ?_⟩
+  refine ⟨fun i : Fin n ↦ v[i.val]'(by omega), ?_⟩
   exact List.ext_getElem (by simp [hlen]) fun k hk1 hk2 ↦ by simp
 
 /-- Cardinality of `jtLevel n` is `2 ^ n`. -/
@@ -436,10 +437,10 @@ theorem tendsto_jtProjLt (x : (TreeSpace Bool)) :
     · rintro c u _ ⟨Nu, hNu⟩
       refine ⟨Nu, fun n hn w hw ↦ ?_⟩
       rw [treeAmbient_smul_apply, hNu n hn w hw, mul_zero]
-  obtain ⟨y, hy_span, hy_dist⟩ := Metric.mem_closure_iff.mp x.2 (ε / 3) (by positivity)
+  obtain ⟨y, hy_span, hy_dist⟩ := Metric.mem_closure_iff.mp x.property (ε / 3) (by positivity)
   obtain ⟨N₀, hN₀⟩ := hspan_ev y hy_span
   let yJT : (TreeSpace Bool) := ⟨y, Submodule.le_topologicalClosure _ hy_span⟩
-  have hxy : ‖x - yJT‖ < ε / 3 := by change ‖x.1 - y‖ < ε / 3; simpa [dist_eq_norm] using hy_dist
+  have hxy : ‖x - yJT‖ < ε / 3 := by change ‖x.val - y‖ < ε / 3; simpa [dist_eq_norm] using hy_dist
   refine ⟨N₀, fun n hn ↦ ?_⟩
   have hy_eq : jtProjLt n yJT = yJT := by
     apply treeSpace_ext; intro u
@@ -636,33 +637,33 @@ theorem sum_sq_norm_jtSubtreeProj_le {V : Finset (List Bool)} (hV : PairwiseInco
             exact not_le.mpr hG_gt (Real.sqrt_le_sqrt hle)
           exact (le_max_right 0 _).trans hsq.le
     choose F hF_seg hF_disj hF_lb using hex
-    let Ftot : Finset (Finset (List Bool)) := V.attach.biUnion fun v ↦ F v.1 v.2
+    let Ftot : Finset (Finset (List Bool)) := V.attach.biUnion fun v ↦ F v.val v.property
     have hdisj_v : ∀ v₁ : {v // v ∈ V}, ∀ v₂ : {v // v ∈ V}, v₁ ≠ v₂ →
-        Disjoint (F v₁.1 v₁.2) (F v₂.1 v₂.2) := by
+        Disjoint (F v₁.val v₁.property) (F v₂.val v₂.property) := by
       intro v₁ v₂ hne
       refine Finset.disjoint_left.mpr fun S hS₁ hS₂ ↦ ?_
-      obtain ⟨hseg₁, hpre₁⟩ := hF_seg v₁.1 v₁.2 S hS₁
-      obtain ⟨_, hpre₂⟩ := hF_seg v₂.1 v₂.2 S hS₂
+      obtain ⟨hseg₁, hpre₁⟩ := hF_seg v₁.val v₁.property S hS₁
+      obtain ⟨_, hpre₂⟩ := hF_seg v₂.val v₂.property S hS₂
       obtain ⟨u, hu⟩ := (isTreeSegment_iff.mp hseg₁).1
-      have heq := eq_of_mem_segment_of_prefix_incomparable hV hseg₁ v₁.2 v₂.2 hu hu
+      have heq := eq_of_mem_segment_of_prefix_incomparable hV hseg₁ v₁.property v₂.property hu hu
         (hpre₁ u hu) (hpre₂ u hu)
       exact hne (Subtype.ext heq)
     have hFtot_seg : ∀ S ∈ Ftot, IsTreeSegment S := by
       intro S hS
       obtain ⟨v, _, hSv⟩ := Finset.mem_biUnion.mp hS
-      exact (hF_seg v.1 v.2 S hSv).1
+      exact (hF_seg v.val v.property S hSv).1
     have hFtot_disj : (Ftot : Set (Finset (List Bool))).PairwiseDisjoint id := by
       intro S₁ hS₁ S₂ hS₂ hne
       obtain ⟨v₁, _, hSv₁⟩ := Finset.mem_biUnion.mp hS₁
       obtain ⟨v₂, _, hSv₂⟩ := Finset.mem_biUnion.mp hS₂
       by_cases hv : v₁ = v₂
-      · subst hv; exact hF_disj v₁.1 v₁.2 hSv₁ hSv₂ hne
+      · subst hv; exact hF_disj v₁.val v₁.property hSv₁ hSv₂ hne
       · refine Finset.disjoint_left.mpr fun u hu₁ hu₂ ↦ ?_
-        have hp₁ := (hF_seg v₁.1 v₁.2 S₁ hSv₁).2 u hu₁
-        have hp₂ := (hF_seg v₂.1 v₂.2 S₂ hSv₂).2 u hu₂
+        have hp₁ := (hF_seg v₁.val v₁.property S₁ hSv₁).2 u hu₁
+        have hp₂ := (hF_seg v₂.val v₂.property S₂ hSv₂).2 u hu₂
         rcases prefix_total_of_prefix_same hp₁ hp₂ with h | h
-        · exact hV v₁.1 v₁.2 v₂.1 v₂.2 (fun heq ↦ hv (Subtype.ext heq)) h
-        · exact hV v₂.1 v₂.2 v₁.1 v₁.2 (fun heq ↦ hv (Subtype.ext heq.symm)) h
+        · exact hV v₁.val v₁.property v₂.val v₂.property (fun heq ↦ hv (Subtype.ext heq)) h
+        · exact hV v₂.val v₂.property v₁.val v₁.property (fun heq ↦ hv (Subtype.ext heq.symm)) h
     have hle_norm : treeSegmentSqSum Ftot x ≤ ‖x‖ :=
       treeSegmentSqSum_le_norm x Ftot hFtot_seg hFtot_disj
     have hsq_le : ∑ S ∈ Ftot, (∑ u ∈ S, x u) ^ 2 ≤ ‖x‖ ^ 2 := by
@@ -673,16 +674,16 @@ theorem sum_sq_norm_jtSubtreeProj_le {V : Finset (List Bool)} (hV : PairwiseInco
           ∑ S ∈ Ftot, (∑ u ∈ S, x u) ^ 2 := Real.sq_sqrt hnn
       nlinarith [Real.sqrt_nonneg (∑ S ∈ Ftot, (∑ u ∈ S, x u) ^ 2), norm_nonneg x]
     have hsum_biUnion : ∑ S ∈ Ftot, (∑ u ∈ S, x u) ^ 2 =
-        ∑ v ∈ V.attach, ∑ S ∈ F v.1 v.2, (∑ u ∈ S, x u) ^ 2 :=
+        ∑ v ∈ V.attach, ∑ S ∈ F v.val v.property, (∑ u ∈ S, x u) ^ 2 :=
       Finset.sum_biUnion fun v₁ _ v₂ _ hne ↦ hdisj_v v₁ v₂ hne
     have hlb : ∑ v ∈ V, ‖jtSubtreeProj v x‖ ^ 2 - (V.card : ℝ) * ε ≤
-        ∑ v ∈ V.attach, ∑ S ∈ F v.1 v.2, (∑ u ∈ S, x u) ^ 2 := by
+        ∑ v ∈ V.attach, ∑ S ∈ F v.val v.property, (∑ u ∈ S, x u) ^ 2 := by
       calc ∑ v ∈ V, ‖jtSubtreeProj v x‖ ^ 2 - (V.card : ℝ) * ε
-          = ∑ v ∈ V.attach, (‖jtSubtreeProj v.1 x‖ ^ 2 - ε) := by
+          = ∑ v ∈ V.attach, (‖jtSubtreeProj v.val x‖ ^ 2 - ε) := by
               rw [Finset.sum_sub_distrib, Finset.sum_attach V (fun v ↦ ‖jtSubtreeProj v x‖ ^ 2)]
               simp [Finset.card_attach]
-        _ ≤ ∑ v ∈ V.attach, ∑ S ∈ F v.1 v.2, (∑ u ∈ S, x u) ^ 2 :=
-              Finset.sum_le_sum fun v _ ↦ hF_lb v.1 v.2
+        _ ≤ ∑ v ∈ V.attach, ∑ S ∈ F v.val v.property, (∑ u ∈ S, x u) ^ 2 :=
+              Finset.sum_le_sum fun v _ ↦ hF_lb v.val v.property
     linarith
   by_contra hgt; push Not at hgt
   set d := ∑ v ∈ V, ‖jtSubtreeProj v x‖ ^ 2 - ‖x‖ ^ 2
@@ -886,12 +887,13 @@ theorem norm_sum_comp_jtSubtreeProj_sq {V : Finset (List Bool)} (hV : PairwiseIn
               push Not at h
               rw [abs_of_neg h] at hval'; exact hval'.le
       choose xv hxv_supp hxv_norm hxv_val using hex
-      let x : (TreeSpace Bool) := ∑ v ∈ V.attach, ‖f.comp (jtSubtreeProj v.1)‖ • xv v.1 v.2
+      let x : (TreeSpace Bool) :=
+          ∑ v ∈ V.attach, ‖f.comp (jtSubtreeProj v.val)‖ • xv v.val v.property
       have hx_eq : x =
           ∑ v ∈ V, (if h : v ∈ V then ‖f.comp (jtSubtreeProj v)‖ • xv v h else 0) := by
         rw [← Finset.sum_attach V
           (fun v ↦ if h : v ∈ V then ‖f.comp (jtSubtreeProj v)‖ • xv v h else 0)]
-        refine Finset.sum_congr rfl fun v _ ↦ by simp [v.2]
+        refine Finset.sum_congr rfl fun v _ ↦ by simp [v.property]
       have hx_norm_sq : ‖x‖ ^ 2 ≤ R ^ 2 := by
         rw [hx_eq, norm_sum_of_support_subtree hV _ (fun v hv u hnot ↦ by
           simp [hv, hxv_supp v hv u hnot]), Real.sq_sqrt hsum_nn]
@@ -923,15 +925,16 @@ theorem norm_sum_comp_jtSubtreeProj_sq {V : Finset (List Bool)} (hV : PairwiseIn
       have heval : (∑ v ∈ V, f.comp (jtSubtreeProj v)) x ≥ R ^ 2 - ε * S_sum := by
         rw [sum_apply]
         have hstep : ∑ v ∈ V, (f.comp (jtSubtreeProj v)) x =
-            ∑ v ∈ V.attach, ‖f.comp (jtSubtreeProj v.1)‖ * f (xv v.1 v.2) := by
+            ∑ v ∈ V.attach, ‖f.comp (jtSubtreeProj v.val)‖ * f (xv v.val v.property) := by
           rw [← Finset.sum_attach V (fun v ↦ (f.comp (jtSubtreeProj v)) x)]
           refine Finset.sum_congr rfl fun v _ ↦ ?_
-          simp [hproj_x v.1 v.2]
+          simp [hproj_x v.val v.property]
         rw [hstep]
-        calc ∑ v ∈ V.attach, ‖f.comp (jtSubtreeProj v.1)‖ * f (xv v.1 v.2)
-            ≥ ∑ v ∈ V.attach, ‖f.comp (jtSubtreeProj v.1)‖ * (‖f.comp (jtSubtreeProj v.1)‖ - ε) :=
+        calc ∑ v ∈ V.attach, ‖f.comp (jtSubtreeProj v.val)‖ * f (xv v.val v.property)
+            ≥ ∑ v ∈ V.attach, ‖f.comp (jtSubtreeProj v.val)‖ * (‖f.comp (jtSubtreeProj v.val)‖ -
+                ε) :=
               Finset.sum_le_sum fun v _ ↦
-                mul_le_mul_of_nonneg_left (hxv_val v.1 v.2) (norm_nonneg _)
+                mul_le_mul_of_nonneg_left (hxv_val v.val v.property) (norm_nonneg _)
           _ = ∑ v ∈ V, (‖f.comp (jtSubtreeProj v)‖ ^ 2 - ε * ‖f.comp (jtSubtreeProj v)‖) := by
               rw [Finset.sum_attach V
                 (fun v ↦ ‖f.comp (jtSubtreeProj v)‖ * (‖f.comp (jtSubtreeProj v)‖ - ε))]

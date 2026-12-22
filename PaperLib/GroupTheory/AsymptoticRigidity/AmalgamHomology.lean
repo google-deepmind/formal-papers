@@ -4,10 +4,10 @@ public import PaperLib.GroupTheory.Abelianization.Transfer
 public import PaperLib.GroupTheory.FreeGroup.SchreierRank
 public import PaperLib.GroupTheory.Pushout.Amalgamated
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
 
 import PaperLib.GroupTheory.Subgroup.Simple
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Group Amalgams, Schreier Rank Thresholds, and Mayer--Vietoris Rational Homology
@@ -36,8 +36,8 @@ homology dimension formulas for free-group amalgams and infinite simple groups.
   `Group.rank_f2ModThreeKer`: Schreier rank bound $\mathrm{rank}(G) > 2\,\mathrm{rank}(F)$, index
   equality for isomorphic subgroups of non-abelian free groups, and the index-$3$, rank-$4$
   boundary kernel in `FreeGroup (Fin 2)`.
-- `Abelianization.map_subtype_comp_transfer`, `Abelianization.map_subtype_transfer`,
-  `Group.RatAbelianization`, `Group.ratAbelianizationElem`, `Group.ratAbelianizationMap`,
+- `Abelianization.map_subtype_comp_transfer`, `Group.RatAbelianization`,
+  `Group.ratAbelianizationElem`, `Group.ratAbelianizationMap`,
   `Group.ratAbelianizationLinearEquiv`, `Group.ratAbelianizationDualEquiv`,
   `Group.surjective_ratAbelianizationMap_subtype`: abelianized transfer power identity, rational
   first homology $H_1(G; \mathbb{Q})$, and finite-index transfer surjectivity.
@@ -424,48 +424,12 @@ open scoped TensorProduct
 namespace Abelianization
 
 /-- **Unconditional restriction-transfer power identity**: for any group $G$ and finite-index
-subgroup $H \le G$, `(Abelianization.map H.subtype).comp (Abelianization.transfer H)` equals
-`powMonoidHom H.index` on `Abelianization G`. -/
+subgroup $H \le G$, `(Group.Abelianization.map H.subtype).comp (Group.Abelianization.transfer H)`
+equals `powMonoidHom H.index` on `Group.Abelianization G`. -/
 @[simp] theorem map_subtype_comp_transfer {G : Type*} [Group G] (H : Subgroup G) [H.FiniteIndex] :
-    (Group.Abelianization.map H.subtype).comp (transfer H) = powMonoidHom H.index := by
-  let _ := H.fintypeQuotientOfFiniteIndex
-  apply Group.Abelianization.hom_ext
-  ext g; simp only [MonoidHom.comp_apply, powMonoidHom_apply, transfer_of]
-  have hcomp : (Group.Abelianization.map H.subtype).comp
-      (Group.Abelianization.of : H →* Group.Abelianization H) =
-      (Group.Abelianization.of : G →* Group.Abelianization G).comp H.subtype := by ext x; rfl
-  rw [← MonoidHom.comp_apply (Group.Abelianization.map H.subtype),
-    ← MonoidHom.transfer_comp, hcomp]
-  have hf : Function.Bijective fun q : G ⧸ H ↦ (q.out : G ⧸ H) :=
-    ⟨fun q₁ q₂ hq ↦ by simpa using hq, fun q ↦ ⟨q, QuotientGroup.out_eq' q⟩⟩
-  rw [MonoidHom.transfer_eq_prod_of_bijective
-    ((Group.Abelianization.of : G →* Group.Abelianization G).comp H.subtype)
-    Quotient.out hf g (fun q : G ⧸ H ↦ g • q) (QuotientGroup.mk_out_smul g)]
-  have hterm : ∀ q : G ⧸ H,
-      ((Group.Abelianization.of : G →* Group.Abelianization G).comp H.subtype)
-        ⟨(g • q).out⁻¹ * (g * q.out), QuotientGroup.eq.mp (QuotientGroup.mk_out_smul g q)⟩ =
-      Group.Abelianization.of g *
-        ((Group.Abelianization.of (g • q).out)⁻¹ * Group.Abelianization.of q.out) := fun q ↦ by
-    simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, map_mul, map_inv]
-    exact mul_left_comm (Group.Abelianization.of (g • q).out)⁻¹
-      (Group.Abelianization.of g) (Group.Abelianization.of q.out)
-  simp_rw [hterm]; rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, Finset.prod_inv_distrib]
-  let P : Group.Abelianization G := ∏ q : G ⧸ H, Group.Abelianization.of q.out
-  have hperm : (∏ q : G ⧸ H, Group.Abelianization.of (Quotient.out (g • q))) = P :=
-    Fintype.prod_equiv (MulAction.toPerm g) _
-      (fun q : G ⧸ H ↦ Group.Abelianization.of q.out) fun _ ↦ rfl
-  have hgoal : (∏ _ : G ⧸ H, Group.Abelianization.of g) * (P⁻¹ * P) =
-      Group.Abelianization.of g ^ H.index := by
-    rw [inv_mul_cancel, mul_one, Finset.prod_const, Finset.card_univ,
-      ← Nat.card_eq_fintype_card, ← H.index_eq_card]
-  exact congr_arg (fun u ↦ (∏ _ : G ⧸ H, Group.Abelianization.of g) * (u⁻¹ * P)) hperm |>.trans
-    hgoal
-
-/-- Pointwise evaluation of `Abelianization.map H.subtype` on `Abelianization.transfer H x`. -/
-@[simp, grind =] theorem map_subtype_transfer {G : Type*} [Group G] (H : Subgroup G)
-    [H.FiniteIndex] (x : Group.Abelianization G) :
-    Group.Abelianization.map H.subtype (transfer H x) = x ^ H.index :=
-  DFunLike.congr_fun (map_subtype_comp_transfer H) x
+    (Group.Abelianization.map H.subtype).comp (Group.Abelianization.transfer H) =
+      powMonoidHom H.index :=
+  MonoidHom.ext (Group.Abelianization.map_subtype_transfer H)
 
 end Abelianization
 
@@ -660,24 +624,24 @@ theorem surjective_ratAbelianizationMap_subtype {G : Type*} [Group G] (H : Subgr
     [H.FiniteIndex] : Function.Surjective (ratAbelianizationMap H.subtype) := by
   let tr : RatAbelianization G →ₗ[ℚ] RatAbelianization H :=
     (H.index : ℚ)⁻¹ • LinearMap.baseChange ℚ
-      (_root_.Abelianization.transfer H).toAdditive.toIntLinearMap
+      (Abelianization.transfer H).toAdditive.toIntLinearMap
   have hne : (H.index : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr Subgroup.FiniteIndex.index_ne_zero
   have hcomp : (ratAbelianizationMap H.subtype).comp tr = LinearMap.id :=
     ratAbelianization_hom_ext fun g ↦ by
       obtain ⟨h, hh⟩ : ∃ h : H, Group.Abelianization.of h =
-          _root_.Abelianization.transfer H (Group.Abelianization.of g) :=
+          Abelianization.transfer H (Group.Abelianization.of g) :=
             QuotientGroup.mk'_surjective _ _
       have heval : tr (ratAbelianizationElem 1 g) = ratAbelianizationElem (H.index : ℚ)⁻¹ h := by
         dsimp only [tr]; rw [ratAbelianizationElem_def, LinearMap.smul_apply,
           LinearMap.baseChange_tmul]
         change (H.index : ℚ)⁻¹ • ((1 : ℚ) ⊗ₜ[ℤ]
-          Additive.ofMul (_root_.Abelianization.transfer H (Group.Abelianization.of g))) = _
+          Additive.ofMul (Abelianization.transfer H (Group.Abelianization.of g))) = _
         rw [← hh, ← ratAbelianizationElem_def, smul_ratAbelianizationElem, mul_one]
       have hsub : ratAbelianizationElem (H.index : ℚ)⁻¹ (H.subtype h) =
           ratAbelianizationElem (H.index : ℚ)⁻¹ (g ^ H.index) := by
         have hpow : Group.Abelianization.map H.subtype (Group.Abelianization.of h) =
             Group.Abelianization.of (g ^ H.index) := by
-              rw [hh, _root_.Abelianization.map_subtype_transfer]; simp
+              rw [hh, Group.Abelianization.map_subtype_transfer]; simp
         rw [ratAbelianizationElem_def, ratAbelianizationElem_def]
         change (H.index : ℚ)⁻¹ ⊗ₜ[ℤ]
           Additive.ofMul (Group.Abelianization.map H.subtype (Group.Abelianization.of h)) =
@@ -728,9 +692,9 @@ noncomputable def amalgamHomPullbackLinearEquiv {ι₁ : G →* F₁} {ι₂ : G
     | ofMul g => exact congrArg (fun γ ↦ u (Additive.ofMul γ)) (hpush.isCommutingSquare.apply_eq g)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun p := (hpush.desc p.1.1.toMultiplicativeRight p.1.2.toMultiplicativeRight
+  invFun p := (hpush.desc p.val.1.toMultiplicativeRight p.val.2.toMultiplicativeRight
     (MonoidHom.isCommutingSquare_iff_forall _ _ _ _ |>.mpr fun g ↦ Multiplicative.toAdd.injective
-      (DFunLike.congr_fun (mem_amalgamHomPullbackSubmodule_iff.mp p.2)
+      (DFunLike.congr_fun (mem_amalgamHomPullbackSubmodule_iff.mp p.property)
         (Additive.ofMul g)))).toAdditiveLeft
   left_inv u := by
     have hcomm : ι₁.IsCommutingSquare ι₂ (u.comp j₁.toAdditive).toMultiplicativeRight
@@ -741,16 +705,18 @@ noncomputable def amalgamHomPullbackLinearEquiv {ι₁ : G →* F₁} {ι₂ : G
     ext x; cases x using Additive.rec with | ofMul γ =>
     exact congrArg (fun Φ : Γ →* Multiplicative ℚ ↦ Multiplicative.toAdd (Φ γ)) heq.symm
   right_inv p := by
-    have hcomm : ι₁.IsCommutingSquare ι₂ p.1.1.toMultiplicativeRight p.1.2.toMultiplicativeRight :=
+    have hcomm : ι₁.IsCommutingSquare ι₂ p.val.1.toMultiplicativeRight
+        p.val.2.toMultiplicativeRight :=
       MonoidHom.isCommutingSquare_iff_forall _ _ _ _ |>.mpr fun g ↦ Multiplicative.toAdd.injective
-        (DFunLike.congr_fun (mem_amalgamHomPullbackSubmodule_iff.mp p.2) (Additive.ofMul g))
+        (DFunLike.congr_fun (mem_amalgamHomPullbackSubmodule_iff.mp p.property) (Additive.ofMul g))
     apply Subtype.ext; refine Prod.ext (DFunLike.ext _ _ fun x ↦ ?_) (DFunLike.ext _ _ fun x ↦ ?_)
     · cases x using Additive.rec with | ofMul x₁ =>
       exact congrArg Multiplicative.toAdd
-        (hpush.desc_apply_left p.1.1.toMultiplicativeRight p.1.2.toMultiplicativeRight hcomm x₁)
+        (hpush.desc_apply_left p.val.1.toMultiplicativeRight p.val.2.toMultiplicativeRight hcomm x₁)
     · cases x using Additive.rec with | ofMul x₂ =>
       exact congrArg Multiplicative.toAdd
-        (hpush.desc_apply_right p.1.1.toMultiplicativeRight p.1.2.toMultiplicativeRight hcomm x₂)
+        (hpush.desc_apply_right p.val.1.toMultiplicativeRight p.val.2.toMultiplicativeRight hcomm
+            x₂)
 
 /-- Underlying pair of `Group.amalgamHomPullbackLinearEquiv hpush u`. -/
 @[simp, grind =] lemma amalgamHomPullbackLinearEquiv_apply_val {ι₁ : G →* F₁} {ι₂ : G →* F₂}
@@ -762,7 +728,7 @@ noncomputable def amalgamHomPullbackLinearEquiv {ι₁ : G →* F₁} {ι₂ : G
 @[simp, grind =] lemma comp_left_amalgamHomPullbackLinearEquiv_symm {ι₁ : G →* F₁} {ι₂ : G →* F₂}
     {j₁ : F₁ →* Γ} {j₂ : F₂ →* Γ} (hpush : IsPushoutSquare.{0} ι₁ ι₂ j₁ j₂)
     (p : amalgamHomPullbackSubmodule ι₁ ι₂) :
-    ((amalgamHomPullbackLinearEquiv hpush).symm p).comp j₁.toAdditive = p.1.1 :=
+    ((amalgamHomPullbackLinearEquiv hpush).symm p).comp j₁.toAdditive = p.val.1 :=
   congrArg (fun q : amalgamHomPullbackSubmodule ι₁ ι₂ ↦ q.val.1)
     ((amalgamHomPullbackLinearEquiv hpush).apply_symm_apply p)
 
@@ -770,7 +736,7 @@ noncomputable def amalgamHomPullbackLinearEquiv {ι₁ : G →* F₁} {ι₂ : G
 @[simp, grind =] lemma comp_right_amalgamHomPullbackLinearEquiv_symm {ι₁ : G →* F₁} {ι₂ : G →* F₂}
     {j₁ : F₁ →* Γ} {j₂ : F₂ →* Γ} (hpush : IsPushoutSquare.{0} ι₁ ι₂ j₁ j₂)
     (p : amalgamHomPullbackSubmodule ι₁ ι₂) :
-    ((amalgamHomPullbackLinearEquiv hpush).symm p).comp j₂.toAdditive = p.1.2 :=
+    ((amalgamHomPullbackLinearEquiv hpush).symm p).comp j₂.toAdditive = p.val.2 :=
   congrArg (fun q : amalgamHomPullbackSubmodule ι₁ ι₂ ↦ q.val.2)
     ((amalgamHomPullbackLinearEquiv hpush).apply_symm_apply p)
 
@@ -909,28 +875,20 @@ namespace Group
 /-- Canonical $\mathbb{Q}$-basis of $H_1(F; \mathbb{Q})$ associated to a `FreeGroupBasis` of $F$. -/
 noncomputable def freeGroupBasisRatAbelianization {F : Type*} [Group F] {ι : Type*}
     (b : FreeGroupBasis ι F) : Module.Basis ι ℚ (RatAbelianization F) :=
-  ((FreeAbelianGroup.basis ι).map
-    (MulEquiv.toAdditive b.repr.symm.abelianizationCongr).toIntLinearEquiv).baseChange ℚ
+  b.abelianizationBasis.baseChange ℚ
 
 /-- Unfolding identity for `Group.freeGroupBasisRatAbelianization`. -/
 lemma freeGroupBasisRatAbelianization_def {F : Type*} [Group F] {ι : Type*}
-    (b : FreeGroupBasis ι F) : freeGroupBasisRatAbelianization b =
-      ((FreeAbelianGroup.basis ι).map
-        (MulEquiv.toAdditive b.repr.symm.abelianizationCongr).toIntLinearEquiv).baseChange ℚ := rfl
+    (b : FreeGroupBasis ι F) :
+    freeGroupBasisRatAbelianization b = b.abelianizationBasis.baseChange ℚ := rfl
 
 /-- Evaluation of `Group.freeGroupBasisRatAbelianization b` on an index `i` gives
 `Group.ratAbelianizationElem 1 (b i)`. -/
 @[simp, grind =] lemma freeGroupBasisRatAbelianization_apply {F : Type*} [Group F] {ι : Type*}
     (b : FreeGroupBasis ι F) (i : ι) :
     freeGroupBasisRatAbelianization b i = ratAbelianizationElem 1 (b i) := by
-  rw [freeGroupBasisRatAbelianization_def, ratAbelianizationElem_def, Module.Basis.baseChange_apply]
-  apply congrArg (1 ⊗ₜ[ℤ] ·)
-  have h1 : FreeAbelianGroup.basis ι i = FreeAbelianGroup.of i := by
-    change (FreeAbelianGroup.equivFinsupp ι).symm (Finsupp.single i 1) = _; simp
-  have hmap : (((FreeAbelianGroup.basis ι).map
-      (MulEquiv.toAdditive b.repr.symm.abelianizationCongr).toIntLinearEquiv) i) =
-      MulEquiv.toAdditive b.repr.symm.abelianizationCongr (FreeAbelianGroup.basis ι i) := rfl
-  rw [hmap, h1]; rfl
+  rw [freeGroupBasisRatAbelianization_def, ratAbelianizationElem_def, Module.Basis.baseChange_apply,
+    FreeGroupBasis.abelianizationBasis_apply]
 
 /-- Rational first homology $H_1(G; \mathbb{Q})$ of a finitely generated group $G$ is finite. -/
 instance instModuleFiniteRatAbelianizationOfFG (G : Type*) [Group G] [Group.FG G] :
@@ -989,7 +947,7 @@ theorem exists_ne_zero_mem_amalgamSecondRatHomology_of_rank_gt (ι₁ : G →* F
   have hpos : 0 < Module.finrank ℚ (AmalgamSecondRatHomology ι₁ ι₂) := by omega
   have : Nontrivial (AmalgamSecondRatHomology ι₁ ι₂) := Module.nontrivial_of_finrank_pos hpos
   obtain ⟨z, hz⟩ := exists_ne (0 : AmalgamSecondRatHomology ι₁ ι₂)
-  exact ⟨z.1, Subtype.coe_ne_coe.mpr hz, z.2⟩
+  exact ⟨z.val, Subtype.coe_ne_coe.mpr hz, z.property⟩
 
 /-- Exact rational homology dimension formula for any universal pushout square of finitely
 generated free groups whose apex $\Gamma$ has `Subsingleton` `Group.RatAbelianization`:

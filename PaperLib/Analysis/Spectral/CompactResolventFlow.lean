@@ -51,6 +51,12 @@ negative spectral count `negSpectralCountBelow Λ_i`.
   `EuclideanSpace ℂ (Fin 2)`.
 
 All declarations are verified under standard Lean axioms.
+
+## References
+
+* Anik Chakraborty, Varinder Kumar, *Fredholm Theory on Twisted Hilbert Scales: A
+  Frame-Theoretic Approach to Half-Integer Fourier Modes*, arXiv:2601.10753 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,9 +88,9 @@ structure SpectralFlowPartition (A : H →ₗ.[ℂ] H) (B : ℝ → H →L[ℂ] 
   pts_mono : ∀ i : Fin n, pts i.castSucc ≤ pts i.succ
   cutoff_pos : ∀ i : Fin n, 0 < cutoff i
   resolvent_pos : ∀ i : Fin n, ∀ s ∈ Set.Icc (pts i.castSucc) (pts i.succ),
-    ((cutoff i : ℂ)) ∈ ((B s).toLinearMap +ᵥ A).resolventSet
+    ((cutoff i : ℂ)) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet
   resolvent_neg : ∀ i : Fin n, ∀ s ∈ Set.Icc (pts i.castSucc) (pts i.succ),
-    ((-cutoff i : ℂ)) ∈ ((B s).toLinearMap +ᵥ A).resolventSet
+    ((-cutoff i : ℂ)) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet
 
 /-- The signed spectral-count sum associated with a `SpectralFlowPartition`:
 `∑ i, (negCount(pts i.castSucc, cutoff i) - negCount(pts i.succ, cutoff i))`. -/
@@ -142,17 +148,19 @@ theorem exists_spectralFlowPartition {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint 
       resolvent_neg := fun i ↦ Fin.elim0 i }⟩
   have hpoint : ∀ t : Set.Icc a b, ∃ Λ : ℝ, 0 < Λ ∧
       ∃ U : Set ℝ, IsOpen U ∧ (t : ℝ) ∈ U ∧ ∀ s ∈ U ∩ Set.Icc a b,
-        (Λ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).resolventSet ∧
-        (-Λ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).resolventSet := by
+        (Λ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet ∧
+        (-Λ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet := by
     intro ⟨t, ht⟩
     obtain ⟨Λ, hΛpos, hpos, hneg⟩ := exists_mem_resolventSet_pos_neg_of_hasCompactResolvent
       (isSelfAdjoint_perturb_bounded hA (hBsa t ht)) (hasCompactResolvent_perturb_bounded hA hcomp)
-    have hopen : IsOpen ({T : H →L[ℂ] H | (Λ : ℂ) ∈ (T.toLinearMap +ᵥ A).resolventSet} ∩
-        {T : H →L[ℂ] H | (-Λ : ℂ) ∈ (T.toLinearMap +ᵥ A).resolventSet}) :=
+    let Spos : Set (H →L[ℂ] H) :=
+      {T : H →L[ℂ] H | (Λ : ℂ) ∈ (T.toLinearMap +ᵥ A).continuousResolventSet}
+    let Sneg : Set (H →L[ℂ] H) :=
+      {T : H →L[ℂ] H | (-Λ : ℂ) ∈ (T.toLinearMap +ᵥ A).continuousResolventSet}
+    have hopen : IsOpen (Spos ∩ Sneg) :=
       (isOpen_setOf_mem_resolventSet_vadd A (Λ : ℂ)).inter
         (isOpen_setOf_mem_resolventSet_vadd A (-Λ : ℂ))
-    have hnhds : B ⁻¹' ({T : H →L[ℂ] H | (Λ : ℂ) ∈ (T.toLinearMap +ᵥ A).resolventSet} ∩
-        {T : H →L[ℂ] H | (-Λ : ℂ) ∈ (T.toLinearMap +ᵥ A).resolventSet}) ∈ 𝓝[Set.Icc a b] t :=
+    have hnhds : B ⁻¹' (Spos ∩ Sneg) ∈ 𝓝[Set.Icc a b] t :=
       (hBcont t ht).preimage_mem_nhdsWithin (hopen.mem_nhds ⟨hpos, hneg⟩)
     obtain ⟨U, hUmem, hUsub⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp hnhds
     obtain ⟨V, hVsub, hVopen, htV⟩ := mem_nhds_iff.mp hUmem
@@ -182,7 +190,7 @@ theorem exists_spectralFlowPartition {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint 
   have hpts_mem : ∀ j : Fin (m + 1), pts j ∈ Set.Icc a b := fun j ↦ by
     rw [hpts_eq j]
     have h0 : (0 : ℝ) ≤ j := Nat.cast_nonneg _
-    have hle : (j : ℝ) ≤ m := by exact_mod_cast Nat.le_of_lt_succ j.2
+    have hle : (j : ℝ) ≤ m := by exact_mod_cast Nat.le_of_lt_succ j.isLt
     have hdiv : 0 ≤ (b - a) / m := div_nonneg (sub_nonneg.mpr hab) hm_pos.le
     have hj_mul : (j : ℝ) * (b - a) / m = (j : ℝ) * ((b - a) / m) := by ring
     refine ⟨by rw [hj_mul]; linarith [mul_nonneg h0 hdiv], ?_⟩
@@ -242,15 +250,17 @@ private lemma finrank_rieszProjection_eq_on_Icc {A : H →ₗ.[ℂ] H} (hA : IsS
     (hBcont : ContinuousOn B (Set.Icc u v))
     (hBsa : ∀ s ∈ Set.Icc u v, IsSelfAdjoint (B s))
     {c R : ℝ} (hR : 0 < R)
-    (hplus : ∀ s ∈ Set.Icc u v, ((c + R : ℝ) : ℂ) ∈ ((B s).toLinearMap +ᵥ A).resolventSet)
-    (hminus : ∀ s ∈ Set.Icc u v, ((c - R : ℝ) : ℂ) ∈ ((B s).toLinearMap +ᵥ A).resolventSet) :
+    (hplus : ∀ s ∈ Set.Icc u v,
+      ((c + R : ℝ) : ℂ) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet)
+    (hminus : ∀ s ∈ Set.Icc u v,
+      ((c - R : ℝ) : ℂ) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet) :
     Module.finrank ℂ (LinearMap.range
         (((B u).toLinearMap +ᵥ A).rieszProjection (circleCycle (c : ℂ) R)).toLinearMap) =
       Module.finrank ℂ (LinearMap.range
         (((B v).toLinearMap +ᵥ A).rieszProjection (circleCycle (c : ℂ) R)).toLinearMap) := by
   let C : Cycle := circleCycle (c : ℂ) R
   let Pmap : Set.Icc u v → (H →L[ℂ] H) :=
-    fun s ↦ ((B s.1).toLinearMap +ᵥ A).rieszProjection C
+    fun s ↦ ((B s.val).toLinearMap +ᵥ A).rieszProjection C
   let g : Set.Icc u v → ℕ :=
     fun s ↦ Module.finrank ℂ (LinearMap.range (Pmap s).toLinearMap)
   have hB_res : Continuous ((Set.Icc u v).domRestrict B) :=
@@ -258,16 +268,17 @@ private lemma finrank_rieszProjection_eq_on_Icc {A : H →ₗ.[ℂ] H} (hA : IsS
   have hP_cont : Continuous Pmap := by
     rw [continuous_iff_continuousAt]
     intro s₀
-    have hC₀ : C.IsIn ((B s₀.1).toLinearMap +ᵥ A).resolventSet :=
+    have hC₀ : C.IsIn ((B s₀.val).toLinearMap +ᵥ A).continuousResolventSet :=
       isIn_resolventSet_circleCycle_of_real
-        (isSelfAdjoint_perturb_bounded hA (hBsa s₀.1 s₀.2)) hR (hplus s₀.1 s₀.2)
-        (hminus s₀.1 s₀.2)
+        (isSelfAdjoint_perturb_bounded hA (hBsa s₀.val s₀.property)) hR
+        (hplus s₀.val s₀.property) (hminus s₀.val s₀.property)
     have h1 : ContinuousAt (fun T : H →L[ℂ] H ↦ (T.toLinearMap +ᵥ A).rieszProjection C)
         ((Set.Icc u v).domRestrict B s₀) := continuousAt_rieszProjection_vadd hC₀
     exact h1.comp hB_res.continuousAt
   have hP_idem : ∀ s : Set.Icc u v, IsIdempotentElem (Pmap s) := fun s ↦
     rieszProjection_mul_self (isSpectralCycle_circleCycle_of_real
-      (isSelfAdjoint_perturb_bounded hA (hBsa s.1 s.2)) hR (hplus s.1 s.2) (hminus s.1 s.2))
+      (isSelfAdjoint_perturb_bounded hA (hBsa s.val s.property)) hR
+      (hplus s.val s.property) (hminus s.val s.property))
   have hloc : IsLocallyConstant g := by
     rw [IsLocallyConstant.iff_eventually_eq]
     intro s₀
@@ -287,22 +298,24 @@ private lemma negSpectralCountBelow_sub_eq_of_resolventSet_lt {A : H →ₗ.[ℂ
     (huv : u ≤ v) (hBcont : ContinuousOn B (Set.Icc u v))
     (hBsa : ∀ s ∈ Set.Icc u v, IsSelfAdjoint (B s)) {Λ₁ Λ₂ : ℝ} (hΛ₁ : 0 < Λ₁)
     (hΛ : Λ₁ < Λ₂)
-    (h1p : ∀ s ∈ Set.Icc u v, (Λ₁ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).resolventSet)
-    (h1n : ∀ s ∈ Set.Icc u v, (-Λ₁ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).resolventSet)
-    (h2p : ∀ s ∈ Set.Icc u v, (Λ₂ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).resolventSet)
-    (h2n : ∀ s ∈ Set.Icc u v, (-Λ₂ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).resolventSet) :
+    (h1p : ∀ s ∈ Set.Icc u v, (Λ₁ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet)
+    (h1n : ∀ s ∈ Set.Icc u v, (-Λ₁ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet)
+    (h2p : ∀ s ∈ Set.Icc u v, (Λ₂ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet)
+    (h2n : ∀ s ∈ Set.Icc u v, (-Λ₂ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet) :
     (((B u).toLinearMap +ᵥ A).negSpectralCountBelow Λ₁ : ℤ) -
         (((B v).toLinearMap +ᵥ A).negSpectralCountBelow Λ₁ : ℤ) =
       (((B u).toLinearMap +ᵥ A).negSpectralCountBelow Λ₂ : ℤ) -
         (((B v).toLinearMap +ᵥ A).negSpectralCountBelow Λ₂ : ℤ) := by
   have hR : 0 < (Λ₂ - Λ₁) / 2 := by linarith
   have hc_plus : ∀ s ∈ Set.Icc u v,
-      (((-(Λ₁ + Λ₂) / 2 + (Λ₂ - Λ₁) / 2 : ℝ) : ℂ)) ∈ ((B s).toLinearMap +ᵥ A).resolventSet := by
+      (((-(Λ₁ + Λ₂) / 2 + (Λ₂ - Λ₁) / 2 : ℝ) : ℂ)) ∈
+        ((B s).toLinearMap +ᵥ A).continuousResolventSet := by
     intro s hs
     have heq : ((-(Λ₁ + Λ₂) / 2 + (Λ₂ - Λ₁) / 2 : ℝ) : ℂ) = (-Λ₁ : ℂ) := by push_cast; ring
     rw [heq]; exact h1n s hs
   have hc_minus : ∀ s ∈ Set.Icc u v,
-      (((-(Λ₁ + Λ₂) / 2 - (Λ₂ - Λ₁) / 2 : ℝ) : ℂ)) ∈ ((B s).toLinearMap +ᵥ A).resolventSet := by
+      (((-(Λ₁ + Λ₂) / 2 - (Λ₂ - Λ₁) / 2 : ℝ) : ℂ)) ∈
+        ((B s).toLinearMap +ᵥ A).continuousResolventSet := by
     intro s hs
     have heq : ((-(Λ₁ + Λ₂) / 2 - (Λ₂ - Λ₁) / 2 : ℝ) : ℂ) = (-Λ₂ : ℂ) := by push_cast; ring
     rw [heq]; exact h2n s hs
@@ -326,10 +339,10 @@ theorem negSpectralCountBelow_sub_eq_of_resolventSet {A : H →ₗ.[ℂ] H} (hA 
     (hcomp : A.HasCompactResolvent) {B : ℝ → H →L[ℂ] H} {u v : ℝ} (huv : u ≤ v)
     (hBcont : ContinuousOn B (Set.Icc u v))
     (hBsa : ∀ s ∈ Set.Icc u v, IsSelfAdjoint (B s)) {Λ₁ Λ₂ : ℝ} (hΛ₁ : 0 < Λ₁) (hΛ₂ : 0 < Λ₂)
-    (h1p : ∀ s ∈ Set.Icc u v, (Λ₁ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).resolventSet)
-    (h1n : ∀ s ∈ Set.Icc u v, (-Λ₁ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).resolventSet)
-    (h2p : ∀ s ∈ Set.Icc u v, (Λ₂ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).resolventSet)
-    (h2n : ∀ s ∈ Set.Icc u v, (-Λ₂ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).resolventSet) :
+    (h1p : ∀ s ∈ Set.Icc u v, (Λ₁ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet)
+    (h1n : ∀ s ∈ Set.Icc u v, (-Λ₁ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet)
+    (h2p : ∀ s ∈ Set.Icc u v, (Λ₂ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet)
+    (h2n : ∀ s ∈ Set.Icc u v, (-Λ₂ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet) :
     (((B u).toLinearMap +ᵥ A).negSpectralCountBelow Λ₁ : ℤ) -
         (((B v).toLinearMap +ᵥ A).negSpectralCountBelow Λ₁ : ℤ) =
       (((B u).toLinearMap +ᵥ A).negSpectralCountBelow Λ₂ : ℤ) -
@@ -385,9 +398,9 @@ private lemma flowSum_eq_of_strictMono_refinement {A : H →ₗ.[ℂ] H} (hA : I
     simp only [Fin.coe_ofNat_eq_mod, Nat.zero_mod, Nat.Ico_zero_eq_range]
     rw [← Fin.sum_univ_eq_sum_range termQ Q.n]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp only [termQ, i.2, ↓reduceDIte]
-    have h1 : i.castSucc = ⟨i.1, Nat.lt_succ_of_lt i.2⟩ := rfl
-    have h2 : i.succ = ⟨i.1 + 1, Nat.succ_lt_succ i.2⟩ := rfl
+    simp only [termQ, i.isLt, ↓reduceDIte]
+    have h1 : i.castSucc = ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ := rfl
+    have h2 : i.succ = ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ := rfl
     rw [h1, h2]
   have hcell : ∀ i : Fin P.n,
       ∑ j ∈ Finset.Ico (φ i.castSucc : ℕ) (φ i.succ : ℕ), termQ j =
@@ -404,7 +417,7 @@ private lemma flowSum_eq_of_strictMono_refinement {A : H →ₗ.[ℂ] H} (hA : I
       refine Finset.sum_congr rfl fun j hj ↦ ?_
       have hj_lo : (φ i.castSucc : ℕ) ≤ j := (Finset.mem_Ico.mp hj).1
       have hj_hi : j < (φ i.succ : ℕ) := (Finset.mem_Ico.mp hj).2
-      have hjQ : j < Q.n := hj_hi.trans_le (Nat.le_of_lt_succ (φ i.succ).2)
+      have hjQ : j < Q.n := hj_hi.trans_le (Nat.le_of_lt_succ (φ i.succ).isLt)
       let jf : Fin Q.n := ⟨j, hjQ⟩
       have hsub : Set.Icc (Q.pts jf.castSucc) (Q.pts jf.succ) ⊆
           Set.Icc (P.pts i.castSucc) (P.pts i.succ) := by
@@ -423,8 +436,8 @@ private lemma flowSum_eq_of_strictMono_refinement {A : H →ₗ.[ℂ] H} (hA : I
     rw [hsum_congr, Finset.sum_Ico_eq_sub _ hle_phi]
     have h1 := Finset.sum_range_sub' F (φ i.succ : ℕ)
     have h2 := Finset.sum_range_sub' F (φ i.castSucc : ℕ)
-    have hlo_le : (φ i.castSucc : ℕ) ≤ Q.n := Nat.le_of_lt_succ (φ i.castSucc).2
-    have hhi_le : (φ i.succ : ℕ) ≤ Q.n := Nat.le_of_lt_succ (φ i.succ).2
+    have hlo_le : (φ i.castSucc : ℕ) ≤ Q.n := Nat.le_of_lt_succ (φ i.castSucc).isLt
+    have hhi_le : (φ i.succ : ℕ) ≤ Q.n := Nat.le_of_lt_succ (φ i.succ).isLt
     have hsub_eq : ∑ j ∈ Finset.range (φ i.succ : ℕ), (F j - F (j + 1)) -
         ∑ j ∈ Finset.range (φ i.castSucc : ℕ), (F j - F (j + 1)) =
         F (φ i.castSucc : ℕ) - F (φ i.succ : ℕ) := by linarith
@@ -450,7 +463,7 @@ private lemma exists_subinterval_of_mem_pts {A : H →ₗ.[ℂ] H} {B : ℝ → 
   have hs0 : (0 : Fin (P.n + 1)) ∈ s := by simp [s, P.pts_zero, hx]
   let k₀ : Fin (P.n + 1) := s.max' ⟨0, hs0⟩
   have hk₀_le : P.pts k₀ ≤ x := (Finset.mem_filter.mp (s.max'_mem ⟨0, hs0⟩)).2
-  rcases Nat.eq_or_lt_of_le (Nat.le_of_lt_succ k₀.2) with hk₀_eq | hk₀_lt
+  rcases Nat.eq_or_lt_of_le (Nat.le_of_lt_succ k₀.isLt) with hk₀_eq | hk₀_lt
   · have hk₀_last : k₀ = ⟨P.n, Nat.lt_succ_self P.n⟩ := Fin.ext hk₀_eq
     have hbx : b ≤ x := by simpa [hk₀_last, P.pts_last] using hk₀_le
     rcases Nat.eq_zero_or_pos P.n with hn0 | hn_pos
@@ -464,11 +477,11 @@ private lemma exists_subinterval_of_mem_pts {A : H →ₗ.[ℂ] H} {B : ℝ → 
       have hi_succ : i.succ = ⟨P.n, Nat.lt_succ_self P.n⟩ := Fin.ext (Nat.sub_add_cancel hn_pos)
       refine ⟨i, (P.pts_mem_Icc i.castSucc).2.trans hbx, ?_⟩
       simpa [hi_succ, P.pts_last] using hy
-  · let i : Fin P.n := ⟨k₀.1, hk₀_lt⟩
+  · let i : Fin P.n := ⟨k₀.val, hk₀_lt⟩
     have hi_not : i.succ ∉ s := fun hmem ↦ by
       have hle : i.succ ≤ k₀ := s.le_max' i.succ hmem
-      have hle' : i.1 + 1 ≤ k₀.1 := hle
-      have hi_eq : i.1 = k₀.1 := rfl
+      have hle' : i.val + 1 ≤ k₀.val := hle
+      have hi_eq : i.val = k₀.val := rfl
       omega
     have hgt : x < P.pts i.succ := by
       by_contra! hle
@@ -538,7 +551,8 @@ theorem spectralFlowPartition_flowSum_eq {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjo
       rw [← hr]
       rcases le_or_gt r i.castSucc with hle | hgt
       · exact Or.inl (q.monotone hle)
-      · exact Or.inr (q.monotone (by change i.1 + 1 ≤ r.1; change i.1 < r.1 at hgt; omega))
+      · exact Or.inr (q.monotone (by
+          change i.val + 1 ≤ r.val; change i.val < r.val at hgt; omega))
     choose j_cell hj_lo hj_hi using hcell
     let Q : SpectralFlowPartition A B a b :=
       { n := m, pts := q, cutoff := fun i ↦ P₁.cutoff (j_cell i),
@@ -595,8 +609,8 @@ theorem spectralFlowOn_eq_single_cutoff {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoi
     (hBcont : ContinuousOn B (Set.Icc a b))
     (hBsa : ∀ s ∈ Set.Icc a b, IsSelfAdjoint (B s))
     {Λ : ℝ} (hΛ : 0 < Λ)
-    (hpos : ∀ s ∈ Set.Icc a b, (Λ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).resolventSet)
-    (hneg : ∀ s ∈ Set.Icc a b, (-Λ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).resolventSet) :
+    (hpos : ∀ s ∈ Set.Icc a b, (Λ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet)
+    (hneg : ∀ s ∈ Set.Icc a b, (-Λ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet) :
     A.spectralFlowOn B a b =
       (((B a).toLinearMap +ᵥ A).negSpectralCountBelow Λ : ℤ) -
         (((B b).toLinearMap +ᵥ A).negSpectralCountBelow Λ : ℤ) := by
@@ -616,8 +630,8 @@ theorem spectralFlow_eq_single_cutoff {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint
     (hBcont : ContinuousOn B (Set.Icc 0 1))
     (hBsa : ∀ s ∈ Set.Icc 0 1, IsSelfAdjoint (B s))
     {Λ : ℝ} (hΛ : 0 < Λ)
-    (hpos : ∀ s ∈ Set.Icc 0 1, (Λ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).resolventSet)
-    (hneg : ∀ s ∈ Set.Icc 0 1, (-Λ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).resolventSet) :
+    (hpos : ∀ s ∈ Set.Icc 0 1, (Λ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet)
+    (hneg : ∀ s ∈ Set.Icc 0 1, (-Λ : ℂ) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet) :
     A.spectralFlow B =
       (((B 0).toLinearMap +ᵥ A).negSpectralCountBelow Λ : ℤ) -
         (((B 1).toLinearMap +ᵥ A).negSpectralCountBelow Λ : ℤ) := by
@@ -650,10 +664,10 @@ theorem spectralFlowOn_add {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
   obtain ⟨P₂⟩ := exists_spectralFlowPartition hA hcomp hcb (hBcont.mono hcb_sub)
     (fun s hs ↦ hBsa s (hcb_sub hs))
   let pts : Fin (P₁.n + P₂.n + 1) → ℝ := fun k ↦
-    if hk : k.1 ≤ P₁.n then P₁.pts ⟨k.1, Nat.lt_succ_of_le hk⟩
-    else P₂.pts ⟨k.1 - P₁.n, by omega⟩
+    if hk : k.val ≤ P₁.n then P₁.pts ⟨k.val, Nat.lt_succ_of_le hk⟩
+    else P₂.pts ⟨k.val - P₁.n, by omega⟩
   let cutoff : Fin (P₁.n + P₂.n) → ℝ := fun i ↦
-    if hi : i.1 < P₁.n then P₁.cutoff ⟨i.1, hi⟩ else P₂.cutoff ⟨i.1 - P₁.n, by omega⟩
+    if hi : i.val < P₁.n then P₁.cutoff ⟨i.val, hi⟩ else P₂.cutoff ⟨i.val - P₁.n, by omega⟩
   have hpts_last : pts ⟨P₁.n + P₂.n, Nat.lt_succ_self _⟩ = b := by
     by_cases h2 : P₂.n = 0
     · have hcb_eq : c = b := by
@@ -663,71 +677,71 @@ theorem spectralFlowOn_add {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
         exact h0.symm.trans h1
       simp [pts, h2, P₁.pts_last, hcb_eq]
     · simp [pts, show ¬ (P₁.n + P₂.n ≤ P₁.n) by omega, P₂.pts_last]
-  have hpts_cast_lt : ∀ i : Fin (P₁.n + P₂.n), (hi : i.1 < P₁.n) →
-      pts i.castSucc = P₁.pts ⟨i.1, Nat.lt_succ_of_lt hi⟩ := fun i hi ↦ by
+  have hpts_cast_lt : ∀ i : Fin (P₁.n + P₂.n), (hi : i.val < P₁.n) →
+      pts i.castSucc = P₁.pts ⟨i.val, Nat.lt_succ_of_lt hi⟩ := fun i hi ↦ by
     simp [pts, hi.le]
-  have hpts_succ_lt : ∀ i : Fin (P₁.n + P₂.n), (hi : i.1 < P₁.n) →
-      pts i.succ = P₁.pts ⟨i.1 + 1, Nat.succ_lt_succ hi⟩ := fun i hi ↦ by
+  have hpts_succ_lt : ∀ i : Fin (P₁.n + P₂.n), (hi : i.val < P₁.n) →
+      pts i.succ = P₁.pts ⟨i.val + 1, Nat.succ_lt_succ hi⟩ := fun i hi ↦ by
     simp [pts, Nat.succ_le_of_lt hi]
-  have hpts_cast_ge : ∀ i : Fin (P₁.n + P₂.n), (hi : ¬ i.1 < P₁.n) →
-      pts i.castSucc = P₂.pts ⟨i.1 - P₁.n, by omega⟩ := fun i hi ↦ by
+  have hpts_cast_ge : ∀ i : Fin (P₁.n + P₂.n), (hi : ¬ i.val < P₁.n) →
+      pts i.castSucc = P₂.pts ⟨i.val - P₁.n, by omega⟩ := fun i hi ↦ by
     rcases Nat.eq_or_lt_of_le (not_lt.mp hi) with heq | hgt
     · simp only [pts, Fin.val_castSucc, heq.symm.le, ↓reduceDIte]
-      have h1 : (⟨i.1, Nat.lt_succ_of_le heq.symm.le⟩ : Fin (P₁.n + 1)) =
+      have h1 : (⟨i.val, Nat.lt_succ_of_le heq.symm.le⟩ : Fin (P₁.n + 1)) =
           ⟨P₁.n, Nat.lt_succ_self P₁.n⟩ := Fin.ext heq.symm
-      have h2 : (⟨i.1 - P₁.n, by omega⟩ : Fin (P₂.n + 1)) = 0 :=
+      have h2 : (⟨i.val - P₁.n, by omega⟩ : Fin (P₂.n + 1)) = 0 :=
         Fin.ext (by dsimp; omega)
       rw [h1, h2, P₁.pts_last, P₂.pts_zero]
     · simp [pts, not_le_of_gt hgt]
-  have hpts_succ_ge : ∀ i : Fin (P₁.n + P₂.n), (hi : ¬ i.1 < P₁.n) →
-      pts i.succ = P₂.pts ⟨i.1 - P₁.n + 1, by omega⟩ := fun i hi ↦ by
-    simp only [pts, Fin.val_succ, show ¬ (i.1 + 1 ≤ P₁.n) by omega, ↓reduceDIte]
+  have hpts_succ_ge : ∀ i : Fin (P₁.n + P₂.n), (hi : ¬ i.val < P₁.n) →
+      pts i.succ = P₂.pts ⟨i.val - P₁.n + 1, by omega⟩ := fun i hi ↦ by
+    simp only [pts, Fin.val_succ, show ¬ (i.val + 1 ≤ P₁.n) by omega, ↓reduceDIte]
     exact congrArg P₂.pts (Fin.ext (by dsimp; omega))
   let P : SpectralFlowPartition A B a b :=
     { n := P₁.n + P₂.n, pts := pts, cutoff := cutoff,
       pts_zero := by simp [pts, P₁.pts_zero], pts_last := hpts_last,
       pts_mono := fun i ↦ by
-        by_cases hi : i.1 < P₁.n
-        · rw [hpts_cast_lt i hi, hpts_succ_lt i hi]; exact P₁.pts_mono ⟨i.1, hi⟩
-        · rw [hpts_cast_ge i hi, hpts_succ_ge i hi]; exact P₂.pts_mono ⟨i.1 - P₁.n, by omega⟩,
+        by_cases hi : i.val < P₁.n
+        · rw [hpts_cast_lt i hi, hpts_succ_lt i hi]; exact P₁.pts_mono ⟨i.val, hi⟩
+        · rw [hpts_cast_ge i hi, hpts_succ_ge i hi]; exact P₂.pts_mono ⟨i.val - P₁.n, by omega⟩,
       cutoff_pos := fun i ↦ by
-        by_cases hi : i.1 < P₁.n <;> simp [cutoff, hi, P₁.cutoff_pos, P₂.cutoff_pos],
+        by_cases hi : i.val < P₁.n <;> simp [cutoff, hi, P₁.cutoff_pos, P₂.cutoff_pos],
       resolvent_pos := fun i s hs ↦ by
-        by_cases hi : i.1 < P₁.n
+        by_cases hi : i.val < P₁.n
         · simp only [cutoff, hi, ↓reduceDIte]; rw [hpts_cast_lt i hi, hpts_succ_lt i hi] at hs
-          exact P₁.resolvent_pos ⟨i.1, hi⟩ s hs
+          exact P₁.resolvent_pos ⟨i.val, hi⟩ s hs
         · simp only [cutoff, hi, ↓reduceDIte]; rw [hpts_cast_ge i hi, hpts_succ_ge i hi] at hs
-          exact P₂.resolvent_pos ⟨i.1 - P₁.n, by omega⟩ s hs,
+          exact P₂.resolvent_pos ⟨i.val - P₁.n, by omega⟩ s hs,
       resolvent_neg := fun i s hs ↦ by
-        by_cases hi : i.1 < P₁.n
+        by_cases hi : i.val < P₁.n
         · simp only [cutoff, hi, ↓reduceDIte]; rw [hpts_cast_lt i hi, hpts_succ_lt i hi] at hs
-          exact P₁.resolvent_neg ⟨i.1, hi⟩ s hs
+          exact P₁.resolvent_neg ⟨i.val, hi⟩ s hs
         · simp only [cutoff, hi, ↓reduceDIte]; rw [hpts_cast_ge i hi, hpts_succ_ge i hi] at hs
-          exact P₂.resolvent_neg ⟨i.1 - P₁.n, by omega⟩ s hs }
+          exact P₂.resolvent_neg ⟨i.val - P₁.n, by omega⟩ s hs }
   rw [spectralFlowOn_eq_flowSum hA hcomp hBcont hBsa P,
     spectralFlowOn_eq_flowSum hA hcomp (hBcont.mono hac_sub) (fun s hs ↦ hBsa s (hac_sub hs)) P₁,
     spectralFlowOn_eq_flowSum hA hcomp (hBcont.mono hcb_sub) (fun s hs ↦ hBsa s (hcb_sub hs)) P₂,
     P.flowSum_def, P₁.flowSum_def, P₂.flowSum_def, Fin.sum_univ_add]
   congr 1
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hi : (Fin.castAdd P₂.n i).1 < P₁.n := i.2
+    have hi : (Fin.castAdd P₂.n i).val < P₁.n := i.isLt
     change (((B (pts (Fin.castAdd P₂.n i).castSucc)).toLinearMap +ᵥ A).negSpectralCountBelow
         (cutoff (Fin.castAdd P₂.n i)) : ℤ) -
       (((B (pts (Fin.castAdd P₂.n i).succ)).toLinearMap +ᵥ A).negSpectralCountBelow
         (cutoff (Fin.castAdd P₂.n i)) : ℤ) = _
     rw [hpts_cast_lt _ hi, hpts_succ_lt _ hi]; simp only [cutoff, hi, ↓reduceDIte]; rfl
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hi : ¬ (Fin.natAdd P₁.n i).1 < P₁.n := by simp
+    have hi : ¬ (Fin.natAdd P₁.n i).val < P₁.n := by simp
     change (((B (pts (Fin.natAdd P₁.n i).castSucc)).toLinearMap +ᵥ A).negSpectralCountBelow
         (cutoff (Fin.natAdd P₁.n i)) : ℤ) -
       (((B (pts (Fin.natAdd P₁.n i).succ)).toLinearMap +ᵥ A).negSpectralCountBelow
         (cutoff (Fin.natAdd P₁.n i)) : ℤ) = _
     rw [hpts_cast_ge _ hi, hpts_succ_ge _ hi]; simp only [cutoff, hi, ↓reduceDIte]
-    rw [show (⟨(Fin.natAdd P₁.n i).1 - P₁.n, by simp⟩ : Fin (P₂.n + 1)) = i.castSucc from
+    rw [show (⟨(Fin.natAdd P₁.n i).val - P₁.n, by simp⟩ : Fin (P₂.n + 1)) = i.castSucc from
         Fin.ext (by simp),
-      show (⟨(Fin.natAdd P₁.n i).1 - P₁.n + 1, by simp⟩ : Fin (P₂.n + 1)) = i.succ from
+      show (⟨(Fin.natAdd P₁.n i).val - P₁.n + 1, by simp⟩ : Fin (P₂.n + 1)) = i.succ from
         Fin.ext (by simp),
-      show (⟨(Fin.natAdd P₁.n i).1 - P₁.n, by simp⟩ : Fin P₂.n) = i from Fin.ext (by simp)]
+      show (⟨(Fin.natAdd P₁.n i).val - P₁.n, by simp⟩ : Fin P₂.n) = i from Fin.ext (by simp)]
 
 /-- Spectral flow vanishes when `B` is constant on `[a, b]`. -/
 theorem spectralFlowOn_const {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
@@ -751,19 +765,21 @@ theorem spectralFlowOn_eq_zero_of_zero_mem_resolventSet {A : H →ₗ.[ℂ] H} (
     (hcomp : A.HasCompactResolvent) {B : ℝ → H →L[ℂ] H} {a b : ℝ} (hab : a ≤ b)
     (hBcont : ContinuousOn B (Set.Icc a b))
     (hBsa : ∀ s ∈ Set.Icc a b, IsSelfAdjoint (B s))
-    (h0 : ∀ s ∈ Set.Icc a b, (0 : ℂ) ∈ ((B s).toLinearMap +ᵥ A).resolventSet) :
+    (h0 : ∀ s ∈ Set.Icc a b, (0 : ℂ) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet) :
     A.spectralFlowOn B a b = 0 := by
   obtain ⟨P⟩ := exists_spectralFlowPartition hA hcomp hab hBcont hBsa
   rw [spectralFlowOn_eq_flowSum hA hcomp hBcont hBsa P, P.flowSum_def]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   have hsub := P.subinterval_subset_Icc i
   have hplus : ∀ s ∈ Set.Icc (P.pts i.castSucc) (P.pts i.succ),
-      (((-P.cutoff i / 2 + P.cutoff i / 2 : ℝ) : ℂ)) ∈ ((B s).toLinearMap +ᵥ A).resolventSet :=
+      (((-P.cutoff i / 2 + P.cutoff i / 2 : ℝ) : ℂ)) ∈
+        ((B s).toLinearMap +ᵥ A).continuousResolventSet :=
     fun s hs ↦ by
       have heq : ((-P.cutoff i / 2 + P.cutoff i / 2 : ℝ) : ℂ) = 0 := by push_cast; ring
       rw [heq]; exact h0 s (hsub hs)
   have hminus : ∀ s ∈ Set.Icc (P.pts i.castSucc) (P.pts i.succ),
-      (((-P.cutoff i / 2 - P.cutoff i / 2 : ℝ) : ℂ)) ∈ ((B s).toLinearMap +ᵥ A).resolventSet :=
+      (((-P.cutoff i / 2 - P.cutoff i / 2 : ℝ) : ℂ)) ∈
+        ((B s).toLinearMap +ᵥ A).continuousResolventSet :=
     fun s hs ↦ by
       have heq : ((-P.cutoff i / 2 - P.cutoff i / 2 : ℝ) : ℂ) = (-P.cutoff i : ℂ) := by
         push_cast; ring
@@ -789,18 +805,18 @@ theorem spectralFlow_eq_zero_of_zero_mem_resolventSet {A : H →ₗ.[ℂ] H} (hA
     (hcomp : A.HasCompactResolvent) {B : ℝ → H →L[ℂ] H}
     (hBcont : ContinuousOn B (Set.Icc 0 1))
     (hBsa : ∀ s ∈ Set.Icc 0 1, IsSelfAdjoint (B s))
-    (h0 : ∀ s ∈ Set.Icc 0 1, (0 : ℂ) ∈ ((B s).toLinearMap +ᵥ A).resolventSet) :
+    (h0 : ∀ s ∈ Set.Icc 0 1, (0 : ℂ) ∈ ((B s).toLinearMap +ᵥ A).continuousResolventSet) :
     A.spectralFlow B = 0 := by
   rw [spectralFlow_def]
   exact spectralFlowOn_eq_zero_of_zero_mem_resolventSet hA hcomp zero_le_one hBcont hBsa h0
 
-/-- Small-perturbation vanishing on `[a, b]`: if `0 ∈ A.resolventSet` and
+/-- Small-perturbation vanishing on `[a, b]`: if `0 ∈ A.continuousResolventSet` and
 `‖B t‖ * ‖A.resolvent 0‖ < 1` for all `t ∈ [a, b]`, then `A.spectralFlowOn B a b = 0`. -/
 theorem spectralFlowOn_eq_zero_of_norm_mul_lt_one {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     (hcomp : A.HasCompactResolvent) {B : ℝ → H →L[ℂ] H} {a b : ℝ} (hab : a ≤ b)
     (hBcont : ContinuousOn B (Set.Icc a b))
     (hBsa : ∀ s ∈ Set.Icc a b, IsSelfAdjoint (B s))
-    (h0 : (0 : ℂ) ∈ A.resolventSet)
+    (h0 : (0 : ℂ) ∈ A.continuousResolventSet)
     (hlt : ∀ s ∈ Set.Icc a b, ‖B s‖ * ‖A.resolvent 0‖ < 1) :
     A.spectralFlowOn B a b = 0 :=
   spectralFlowOn_eq_zero_of_zero_mem_resolventSet hA hcomp hab hBcont hBsa fun s hs ↦
@@ -811,7 +827,7 @@ theorem spectralFlow_eq_zero_of_norm_mul_lt_one {A : H →ₗ.[ℂ] H} (hA : IsS
     (hcomp : A.HasCompactResolvent) {B : ℝ → H →L[ℂ] H}
     (hBcont : ContinuousOn B (Set.Icc 0 1))
     (hBsa : ∀ s ∈ Set.Icc 0 1, IsSelfAdjoint (B s))
-    (h0 : (0 : ℂ) ∈ A.resolventSet)
+    (h0 : (0 : ℂ) ∈ A.continuousResolventSet)
     (hlt : ∀ s ∈ Set.Icc 0 1, ‖B s‖ * ‖A.resolvent 0‖ < 1) :
     A.spectralFlow B = 0 := by
   rw [spectralFlow_def]
@@ -843,7 +859,8 @@ private lemma neg_cutoff_stay_iff {f : ℝ → ℝ} {u v Λ : ℝ} (huv : u ≤ 
 private lemma negSpectralCountBelow_eq_finset_card {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     (hcomp : A.HasCompactResolvent) {κ : Type*} (hb : HilbertBasis κ ℂ H) (lam : κ → ℝ)
     (heig : ∀ k, ∃ hk : hb k ∈ A.domain, A ⟨hb k, hk⟩ = (lam k : ℂ) • hb k)
-    {Λ : ℝ} (hΛ : 0 < Λ) (hp : (Λ : ℂ) ∈ A.resolventSet) (hn : (-Λ : ℂ) ∈ A.resolventSet)
+    {Λ : ℝ} (hΛ : 0 < Λ) (hp : (Λ : ℂ) ∈ A.continuousResolventSet)
+    (hn : (-Λ : ℂ) ∈ A.continuousResolventSet)
     (hfin : {k : κ | -Λ < lam k ∧ lam k < 0}.Finite) :
     A.negSpectralCountBelow Λ = hfin.toFinset.card := by
   classical
@@ -1071,7 +1088,7 @@ private lemma isSelfAdjoint_real_smul_rankOne {E : Type*} [NormedAddCommGroup E]
 private lemma hasCompactResolvent_of_finiteDimensional_isSelfAdjoint {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E] [FiniteDimensional ℂ E]
     {A : E →ₗ.[ℂ] E} (hA : IsSelfAdjoint A) : A.HasCompactResolvent := by
-  have hz : Complex.I ∈ A.resolventSet := by simpa using hA.mem_resolventSet_I_mul one_ne_zero
+  have hz : Complex.I ∈ A.continuousResolventSet := hA.I_mem_continuousResolventSet
   exact HasCompactResolvent.of_isCompactOperator_resolvent hz
     (LinearMap.HasFiniteRange.isCompactOperator LinearMap.HasFiniteRange.of_finite_dom)
 
@@ -1171,7 +1188,7 @@ theorem exists_spectralFlow_fin2_eq_zero_nonconst :
     exact (smul_ne_zero (by norm_num) (b.orthonormal.ne_zero 0) :
       ((1 / 2 : ℝ) : ℂ) • b 0 ≠ 0) h0.symm
   have h0 : ∀ s ∈ Set.Icc (0 : ℝ) 1,
-      (0 : ℂ) ∈ ((B s).toLinearMap +ᵥ fin2DiagPMap).resolventSet := fun s hs ↦ by
+      (0 : ℂ) ∈ ((B s).toLinearMap +ᵥ fin2DiagPMap).continuousResolventSet := fun s hs ↦ by
     refine IsSelfAdjoint.mem_resolventSet_of_eigenbasis
       (isSelfAdjoint_perturb_bounded hA_sa (hBsa s hs)) b.toHilbertBasis
       (fun k ↦ if k = 0 then s / 2 - 1 else 1) (fun k ↦ fin2DiagPMap_vadd_eigen (s / 2) k)

@@ -1,5 +1,7 @@
 module
 
+public import TauCeti.Analysis.Matrix.EntrywiseOpNorm
+
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Probability.Moments.Variance
@@ -9,7 +11,11 @@ import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Matrix.Resolvent.Basic
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Random Sesquilinear Forms and Resolvent Quadratic Concentration
@@ -23,8 +29,7 @@ disintegration—moment-free resolvent quadratic concentration off the real axis
 
 ## Main declarations
 
-* `Matrix.star_dotProduct_mulVec_eq_diag_add_offDiag`,
-  `Matrix.norm_star_dotProduct_mulVec_le_l2_opNorm`: deterministic split and operator-norm bound.
+* `Matrix.star_dotProduct_mulVec_eq_diag_add_offDiag`: deterministic diagonal/off-diagonal split.
 * `ProbabilityTheory.integrable_star_dotProduct_mulVec`,
   `ProbabilityTheory.integral_star_dotProduct_mulVec_of_ortho`,
   `ProbabilityTheory.integral_star_dotProduct_mulVec_eq_mul_trace`,
@@ -69,19 +74,6 @@ theorem star_dotProduct_mulVec_eq_diag_add_offDiag (B : Matrix ι ι 𝕜) (x : 
   exact congrArg₂ (· + ·) (by rw [show star (x i) * (B i i * x i) = B i i * (star (x i) * x i)
     by ring, RCLike.star_def, RCLike.conj_mul, RCLike.ofReal_pow])
     (Finset.sum_congr rfl fun _ _ ↦ by ring)
-
-open scoped Matrix.Norms.L2Operator in
-/-- Cauchy–Schwarz bound for a sesquilinear form in terms of the Euclidean operator norm:
-`‖star x ⬝ᵥ (B *ᵥ x)‖ ≤ ‖B‖ * ∑ i, ‖x i‖ ^ 2`. -/
-theorem norm_star_dotProduct_mulVec_le_l2_opNorm (B : Matrix ι ι 𝕜) (x : ι → 𝕜) :
-    ‖star x ⬝ᵥ (B *ᵥ x)‖ ≤ ‖B‖ * ∑ i, ‖x i‖ ^ 2 := by
-  let xE : EuclideanSpace 𝕜 ι := WithLp.toLp 2 x
-  let BxE : EuclideanSpace 𝕜 ι := WithLp.toLp 2 (B *ᵥ x)
-  have hinner : ⟪xE, BxE⟫_𝕜 = star x ⬝ᵥ (B *ᵥ x) := by
-    simp [xE, BxE, PiLp.inner_apply, dotProduct, RCLike.star_def, mul_comm]
-  exact (congrArg norm hinner.symm).trans_le <| (norm_inner_le_norm xE BxE).trans <|
-    (mul_le_mul_of_nonneg_left (B.l2_opNorm_mulVec xE) (norm_nonneg xE)).trans_eq <| by
-      rw [← EuclideanSpace.norm_sq_eq]; ring
 
 end DeterministicQuadForm
 
@@ -180,14 +172,14 @@ private lemma integral_mul_eq_zero_of_not_mem {Ω ι : Type*} [MeasurableSpace �
     {P : Measure Ω} {X : ι → Ω → ℂ} (hindep : iIndepFun X P) (hX_meas : ∀ i, AEMeasurable (X i) P)
     (S : Finset ι) {t : ι} (ht : t ∉ S) (g : (S → ℂ) → ℂ) (hg : Measurable g)
     (f : ℂ → ℂ) (hf_meas : Measurable f) (hf_zero : ∫ ω, f (X t ω) ∂P = 0) :
-    ∫ ω, g (fun k : S ↦ X k.1 ω) * f (X t ω) ∂P = 0 := by
+    ∫ ω, g (fun k : S ↦ X k.val ω) * f (X t ω) ∂P = 0 := by
   classical
   have hf_proj : Measurable (fun u : ({t} : Finset ι) → ℂ ↦
       f (u ⟨t, Finset.mem_singleton_self t⟩)) := hf_meas.comp (measurable_pi_apply _)
-  have hind : IndepFun (fun ω ↦ g (fun k : S ↦ X k.1 ω)) (fun ω ↦ f (X t ω)) P :=
+  have hind : IndepFun (fun ω ↦ g (fun k : S ↦ X k.val ω)) (fun ω ↦ f (X t ω)) P :=
     (hindep.indepFun_finset₀ S {t} (Finset.disjoint_singleton_right.mpr ht) hX_meas).comp hg hf_proj
   rw [hind.integral_fun_mul_eq_mul_integral
-    (hg.aestronglyMeasurable.comp_aemeasurable (aemeasurable_pi_iff.2 fun k ↦ hX_meas k.1))
+    (hg.aestronglyMeasurable.comp_aemeasurable (aemeasurable_pi_iff.2 fun k ↦ hX_meas k.val))
     (hf_meas.aestronglyMeasurable.comp_aemeasurable (hX_meas t)), hf_zero, mul_zero]
 
 private lemma ortho_diag_monom {Ω ι : Type*} [MeasurableSpace Ω]
@@ -201,7 +193,7 @@ private lemma ortho_diag_monom {Ω ι : Type*} [MeasurableSpace Ω]
       star (B i i * ((‖u ⟨i, by simp⟩‖ ^ 2 - s : ℝ) : ℂ)) * (star (u ⟨i, by simp⟩) * B i b)
     rw [show (fun ω ↦ star (B i i * ((‖X i ω‖ ^ 2 - s : ℝ) : ℂ)) *
         (star (X a ω) * B a b * X b ω)) =
-      fun ω ↦ g (fun k : ({i} : Finset ι) ↦ X k.1 ω) * id (X b ω)
+      fun ω ↦ g (fun k : ({i} : Finset ι) ↦ X k.val ω) * id (X b ω)
       by funext ω; subst hai; dsimp [g]; ring]
     exact integral_mul_eq_zero_of_not_mem hindep hX_meas {i}
       (by simp [show b ≠ i from fun h ↦ hab (hai.trans h.symm)]) g (by dsimp only [g]; fun_prop)
@@ -210,7 +202,7 @@ private lemma ortho_diag_monom {Ω ι : Type*} [MeasurableSpace Ω]
       star (B i i * ((‖u ⟨i, by simp⟩‖ ^ 2 - s : ℝ) : ℂ)) * (B a b * u ⟨b, by simp⟩)
     rw [show (fun ω ↦ star (B i i * ((‖X i ω‖ ^ 2 - s : ℝ) : ℂ)) *
         (star (X a ω) * B a b * X b ω)) =
-      fun ω ↦ g (fun k : ({i, b} : Finset ι) ↦ X k.1 ω) * star (X a ω)
+      fun ω ↦ g (fun k : ({i, b} : Finset ι) ↦ X k.val ω) * star (X a ω)
       by funext ω; dsimp only [g]; ring]
     exact integral_mul_eq_zero_of_not_mem hindep hX_meas {i, b} (by simp [hai, hab]) g
       (by dsimp only [g]; fun_prop) star continuous_star.measurable
@@ -225,7 +217,7 @@ private lemma ortho_monom_right {Ω ι : Type*} [MeasurableSpace Ω] [DecidableE
   · let g : (({a, b, c} : Finset ι) → ℂ) → ℂ := fun u ↦
       star (star (u ⟨a, by simp⟩) * c1 * u ⟨b, by simp⟩) * (star (u ⟨c, by simp⟩) * c2)
     rw [show (fun ω ↦ star (star (X a ω) * c1 * X b ω) * (star (X c ω) * c2 * X e ω)) =
-      fun ω ↦ g (fun k : ({a, b, c} : Finset ι) ↦ X k.1 ω) * id (X e ω)
+      fun ω ↦ g (fun k : ({a, b, c} : Finset ι) ↦ X k.val ω) * id (X e ω)
       by funext ω; dsimp only [g, id_eq]; ring]
     exact integral_mul_eq_zero_of_not_mem hindep hX_meas {a, b, c}
       (by simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at he_ab ⊢
@@ -234,7 +226,7 @@ private lemma ortho_monom_right {Ω ι : Type*} [MeasurableSpace Ω] [DecidableE
   · let g : (({a, b, e} : Finset ι) → ℂ) → ℂ := fun u ↦
       star (star (u ⟨a, by simp⟩) * c1 * u ⟨b, by simp⟩) * (c2 * u ⟨e, by simp⟩)
     rw [show (fun ω ↦ star (star (X a ω) * c1 * X b ω) * (star (X c ω) * c2 * X e ω)) =
-      fun ω ↦ g (fun k : ({a, b, e} : Finset ι) ↦ X k.1 ω) * star (X c ω)
+      fun ω ↦ g (fun k : ({a, b, e} : Finset ι) ↦ X k.val ω) * star (X c ω)
       by funext ω; dsimp only [g]; ring]
     exact integral_mul_eq_zero_of_not_mem hindep hX_meas {a, b, e}
       (by simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hc_ab ⊢

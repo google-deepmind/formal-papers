@@ -55,6 +55,12 @@ ternary witnesses.
   `OrthogonalArray.not_isProperOA_oaThreeThreeTwo`,
   `OrthogonalArray.exists_isProperOA_and_isOrthogonalArray_not_isProperOA`: concrete binary
   `POA(3, 2, 2)` and ternary non-proper `OA(3, 3, 2)` separation witnesses.
+
+## References
+
+* Xianzhang Wu, Minquan Cheng, Congduan Li, Li Chen, *Design of Placement Delivery Arrays for
+  Coded Caching with Small Subpacketizations and Flexible Memory Sizes*, arXiv:2106.00480 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -111,12 +117,12 @@ theorem IsOrthogonalArray.reindex {ρ ρ' ι ι' α α' : Type*}
   let S : Finset ι := S'.map eι.toEmbedding
   have hS : S.card = t := (Finset.card_map eι.toEmbedding).trans hS'
   let eS : S' ≃ S :=
-    { toFun := fun i' ↦ ⟨eι i'.1, Finset.mem_map_of_mem eι.toEmbedding i'.2⟩
-      invFun := fun i ↦ ⟨eι.symm i.1, by
-        obtain ⟨i', hi', h⟩ := Finset.mem_map.mp i.2
+    { toFun := fun i' ↦ ⟨eι i'.val, Finset.mem_map_of_mem eι.toEmbedding i'.property⟩
+      invFun := fun i ↦ ⟨eι.symm i.val, by
+        obtain ⟨i', hi', h⟩ := Finset.mem_map.mp i.property
         exact (eι.symm_apply_eq.mpr h.symm) ▸ hi'⟩
-      left_inv := fun i' ↦ Subtype.ext (eι.symm_apply_apply i'.1)
-      right_inv := fun i ↦ Subtype.ext (eι.apply_symm_apply i.1) }
+      left_inv := fun i' ↦ Subtype.ext (eι.symm_apply_apply i'.val)
+      right_inv := fun i ↦ Subtype.ext (eι.apply_symm_apply i.val) }
   let w : S → α := fun i ↦ eα.symm (w' (eS.symm i))
   rw [← hF.card_filter_eq hS w]
   refine Finset.card_bij (fun r' _ ↦ eρ r') (fun r' hr' ↦ ?_)
@@ -124,7 +130,7 @@ theorem IsOrthogonalArray.reindex {ρ ρ' ι ι' α α' : Type*}
   · rw [Finset.mem_filter] at hr' ⊢
     refine ⟨Finset.mem_univ _, funext fun i ↦ ?_⟩
     have hi' := congrFun hr'.2 (eS.symm i)
-    have heS : eι (eS.symm i).1 = i.1 := congrArg Subtype.val (eS.apply_symm_apply i)
+    have heS : eι (eS.symm i).val = i.val := congrArg Subtype.val (eS.apply_symm_apply i)
     dsimp only [w] at hi' ⊢
     rw [heS] at hi'
     exact eα.eq_symm_apply.mpr hi'
@@ -187,41 +193,42 @@ theorem IsOrthogonalArray.of_le {ρ ι α : Type*} [Fintype ρ] [Fintype ι] [Fi
     omega
   let R : Finset ρ := Finset.univ.filter fun r : ρ ↦ (fun i : S ↦ F r i) = w
   let W : Finset (T → α) :=
-    Finset.univ.filter fun u : T → α ↦ (fun i : S ↦ u ⟨i.1, Finset.mem_union_left U i.2⟩) = w
-  have hR_maps : ∀ r ∈ R, (fun i : T ↦ F r i.1) ∈ W := by
+    Finset.univ.filter fun u : T →
+        α ↦ (fun i : S ↦ u ⟨i.val, Finset.mem_union_left U i.property⟩) = w
+  have hR_maps : ∀ r ∈ R, (fun i : T ↦ F r i.val) ∈ W := by
     intro r hr
     rw [Finset.mem_filter] at hr ⊢
     exact ⟨Finset.mem_univ _, hr.2⟩
   have hsum :
-      R.card = ∑ u ∈ W, (R.filter fun r : ρ ↦ (fun i : T ↦ F r i.1) = u).card :=
+      R.card = ∑ u ∈ W, (R.filter fun r : ρ ↦ (fun i : T ↦ F r i.val) = u).card :=
     Finset.card_eq_sum_card_fiberwise hR_maps
   have hfiber : ∀ u ∈ W,
-      (R.filter fun r : ρ ↦ (fun i : T ↦ F r i.1) = u).card = lam := by
+      (R.filter fun r : ρ ↦ (fun i : T ↦ F r i.val) = u).card = lam := by
     intro u hu
     rw [Finset.mem_filter] at hu
     have hfilt :
-        R.filter (fun r : ρ ↦ (fun i : T ↦ F r i.1) = u) =
-          Finset.univ.filter (fun r : ρ ↦ (fun i : T ↦ F r i.1) = u) := by
+        R.filter (fun r : ρ ↦ (fun i : T ↦ F r i.val) = u) =
+          Finset.univ.filter (fun r : ρ ↦ (fun i : T ↦ F r i.val) = u) := by
       ext r
       simp only [R, Finset.mem_filter, Finset.mem_univ, true_and]
       refine ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨funext fun i ↦ ?_, h⟩⟩
       calc
-        F r i.1 = u ⟨i.1, Finset.mem_union_left U i.2⟩ := congrFun h ⟨i.1, _⟩
+        F r i.val = u ⟨i.val, Finset.mem_union_left U i.property⟩ := congrFun h ⟨i.val, _⟩
         _ = w i := congrFun hu.2 i
     rw [hfilt]
     exact hF.card_filter_eq hTcard u
   have hWcard : W.card = (Fintype.card α) ^ (t - s) := by
     let eW : (U → α) ≃ W :=
       { toFun := fun v ↦ ⟨fun i ↦
-          if hi : i.1 ∈ S then w ⟨i.1, hi⟩
-          else v ⟨i.1, (Finset.mem_union.mp i.2).resolve_left hi⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, funext fun i ↦ dite_eq_left i.2⟩⟩
-        invFun := fun u j ↦ u.1 ⟨j.1, Finset.mem_union_right S j.2⟩
-        left_inv := fun v ↦ funext fun j ↦ dite_eq_right (Finset.disjoint_right.mp hdisj j.2)
+          if hi : i.val ∈ S then w ⟨i.val, hi⟩
+          else v ⟨i.val, (Finset.mem_union.mp i.property).resolve_left hi⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, funext fun i ↦ dite_eq_left i.property⟩⟩
+        invFun := fun u j ↦ u.val ⟨j.val, Finset.mem_union_right S j.property⟩
+        left_inv := fun v ↦ funext fun j ↦ dite_eq_right (Finset.disjoint_right.mp hdisj j.property)
         right_inv := fun u ↦ Subtype.ext (funext fun i ↦ by
-          by_cases hi : i.1 ∈ S
+          by_cases hi : i.val ∈ S
           · exact (dite_eq_left hi).trans
-              (congrFun (Finset.mem_filter.mp u.2).2 ⟨i.1, hi⟩).symm
+              (congrFun (Finset.mem_filter.mp u.property).2 ⟨i.val, hi⟩).symm
           · exact dite_eq_right hi) }
     rw [← Fintype.card_coe W, Fintype.card_congr eW.symm, Fintype.card_fun,
       Fintype.card_coe, hUcard]
@@ -245,7 +252,7 @@ theorem IsOrthogonalArray.injective_of_index_one {ρ ι α : Type*} [Fintype ρ]
   have hr₁ : r₁ ∈ Finset.univ.filter fun r : ρ ↦ (fun i : S ↦ F r i) = w :=
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩
   have hr₂ : r₂ ∈ Finset.univ.filter fun r : ρ ↦ (fun i : S ↦ F r i) = w :=
-    Finset.mem_filter.mpr ⟨Finset.mem_univ _, funext fun i ↦ (congrFun h i.1).symm⟩
+    Finset.mem_filter.mpr ⟨Finset.mem_univ _, funext fun i ↦ (congrFun h i.val).symm⟩
   exact Finset.card_le_one.mp hcard r₁ hr₁ r₂ hr₂
 
 /-- A `3`-column array `F : ρ → Fin 3 → α` is an orthogonal array of strength `2` and index `1` if
@@ -260,7 +267,7 @@ theorem isOrthogonalArray_two_one_iff_isOrthogonalArray3 {ρ α : Type*}
     intro i j hij a b
     let S : Finset (Fin 3) := {i, j}
     have hS : S.card = 2 := Finset.card_pair hij
-    let w : S → α := fun k ↦ if k.1 = i then a else b
+    let w : S → α := fun k ↦ if k.val = i then a else b
     obtain ⟨r₀, hr₀⟩ := Finset.card_eq_one.mp (hF.card_filter_eq hS w)
     have hr₀_mem : r₀ ∈ Finset.univ.filter fun r : ρ ↦ (fun k : S ↦ F r k) = w :=
       hr₀ ▸ Finset.mem_singleton_self r₀
@@ -272,10 +279,10 @@ theorem isOrthogonalArray_two_one_iff_isOrthogonalArray3 {ρ α : Type*}
     · have hr_mem : r ∈ Finset.univ.filter fun r' : ρ ↦ (fun k : S ↦ F r' k) = w := by
         rw [Finset.mem_filter]
         refine ⟨Finset.mem_univ _, funext fun k ↦ ?_⟩
-        rcases Finset.mem_insert.mp k.2 with hki | hkj
+        rcases Finset.mem_insert.mp k.property with hki | hkj
         · dsimp only [w]
           rw [ite_eq_left hki, hki, hr, hti]
-        · have hkj' : k.1 = j := Finset.mem_singleton.mp hkj
+        · have hkj' : k.val = j := Finset.mem_singleton.mp hkj
           dsimp only [w]
           rw [ite_eq_right (by rw [hkj']; exact hij.symm), hkj', hr, htj]
       rw [hr₀, Finset.mem_singleton] at hr_mem
@@ -297,7 +304,7 @@ theorem isOrthogonalArray_two_one_iff_isOrthogonalArray3 {ρ α : Type*}
           congrFun hrw ⟨j, Finset.mem_insert_of_mem (Finset.mem_singleton_self j)⟩
         exact hinj (huniq (F r) ⟨⟨r, rfl⟩, hri, hrj⟩)
       · subst hrr₀
-        rcases Finset.mem_insert.mp k.2 with hki | hkj
+        rcases Finset.mem_insert.mp k.property with hki | hkj
         · have hk : k = ⟨i, Finset.mem_insert_self i {j}⟩ := Subtype.ext hki
           simpa [hk, a] using hti
         · have hk : k = ⟨j, Finset.mem_insert_of_mem (Finset.mem_singleton_self j)⟩ :=
@@ -318,7 +325,7 @@ theorem isOrthogonalArray_two_one_iff_of_injective {ρ α : Type*}
 if and only if its canonical subtype array `(t : T) ↦ t.1` satisfies `IsOrthogonalArray _ 2 1`. -/
 theorem isOrthogonalArray_subtype_two_one_iff_isOrthogonalArray3 {α : Type*}
     [DecidableEq α] (T : Set (Fin 3 → α)) [Fintype T] :
-    IsOrthogonalArray (fun (t : T) (i : Fin 3) ↦ t.1 i) 2 1 ↔
+    IsOrthogonalArray (fun (t : T) (i : Fin 3) ↦ t.val i) 2 1 ↔
       LatinSquare.IsOrthogonalArray3 T := by
   rw [isOrthogonalArray_two_one_iff_of_injective Subtype.coe_injective, Subtype.range_coe]
 
@@ -331,7 +338,7 @@ index-`1` orthogonal array. -/
 theorem LatinSquare.isOrthogonalArray_tripleSet {α : Type*} [Fintype α] [DecidableEq α]
     (L : LatinSquare α) :
     OrthogonalArray.IsOrthogonalArray
-      (fun (t : {t : Fin 3 → α | L (t 0) (t 1) = t 2}) (i : Fin 3) ↦ t.1 i) 2 1 :=
+      (fun (t : {t : Fin 3 → α | L (t 0) (t 1) = t 2}) (i : Fin 3) ↦ t.val i) 2 1 :=
   (OrthogonalArray.isOrthogonalArray_subtype_two_one_iff_isOrthogonalArray3
     {t : Fin 3 → α | L (t 0) (t 1) = t 2}).mpr L.isOrthogonalArray3_tripleSet
 
@@ -434,19 +441,19 @@ private lemma constSumRow_inj {m q : ℕ} (hm : 1 ≤ m) (x : ZMod q) :
     Function.Injective (fun f : Fin (m - 1) → ZMod q ↦
       (Fin.snoc f (x - ∑ j : Fin (m - 1), f j) : Fin ((m - 1) + 1) → ZMod q) ∘
         finCongr (Nat.sub_add_cancel hm).symm) := fun f₁ f₂ h ↦ funext fun k ↦ by
-  have hk := congrFun h ⟨k.1, by omega⟩
+  have hk := congrFun h ⟨k.val, by omega⟩
   have hcast :
-      finCongr (Nat.sub_add_cancel hm).symm ⟨k.1, by omega⟩ = k.castSucc :=
+      finCongr (Nat.sub_add_cancel hm).symm ⟨k.val, by omega⟩ = k.castSucc :=
     Fin.ext rfl
   simpa only [Function.comp_apply, hcast, Fin.snoc_castSucc] using hk
 
 private lemma eq_constSumRow_of_sum_eq {m q : ℕ} (hm : 1 ≤ m) {x : ZMod q}
     {v : Fin m → ZMod q} (hv : ∑ i : Fin m, v i = x) :
     v =
-      (Fin.snoc (fun k : Fin (m - 1) ↦ v ⟨k.1, by omega⟩)
-        (x - ∑ j : Fin (m - 1), v ⟨j.1, by omega⟩) : Fin ((m - 1) + 1) → ZMod q) ∘
+      (Fin.snoc (fun k : Fin (m - 1) ↦ v ⟨k.val, by omega⟩)
+        (x - ∑ j : Fin (m - 1), v ⟨j.val, by omega⟩) : Fin ((m - 1) + 1) → ZMod q) ∘
         finCongr (Nat.sub_add_cancel hm).symm := by
-  let f : Fin (m - 1) → ZMod q := fun k ↦ v ⟨k.1, by omega⟩
+  let f : Fin (m - 1) → ZMod q := fun k ↦ v ⟨k.val, by omega⟩
   have hsum_split :
       (∑ k : Fin (m - 1), f k) + v ⟨m - 1, by omega⟩ = x := by
     let e : Fin ((m - 1) + 1) ≃ Fin m := finCongr (Nat.sub_add_cancel hm)
@@ -523,7 +530,7 @@ theorem range_constSumPOA {m q : ℕ} [NeZero q] (hm : 1 ≤ m) (x : ZMod q) :
   refine ⟨fun ⟨r, hr⟩ ↦ hr ▸ constSumRow_sum hm x _, fun hv ↦ ?_⟩
   let e := Fintype.equivFinOfCardEq (by simp :
     Fintype.card (Fin (m - 1) → ZMod q) = q ^ (m - 1))
-  refine ⟨e (fun k : Fin (m - 1) ↦ v ⟨k.1, by omega⟩), ?_⟩
+  refine ⟨e (fun k : Fin (m - 1) ↦ v ⟨k.val, by omega⟩), ?_⟩
   rw [e.symm_apply_apply]
   exact (eq_constSumRow_of_sum_eq hm hv).symm
 
@@ -563,7 +570,7 @@ theorem isOrthogonalArray_constSumPOA {m q : ℕ} [NeZero q] (hm : 2 ≤ m) (hq 
     have hj₀_val : v₀ j₀ = x - ∑ s : S, w s := dite_eq_right hj₀_not
     have herase_sum : ∑ i ∈ Finset.univ.erase j₀, v₀ i = ∑ s : S, w s := by
       rw [herase_eq, ← Finset.sum_coe_sort S v₀]
-      exact Finset.sum_congr rfl fun s _ ↦ dite_eq_left s.2
+      exact Finset.sum_congr rfl fun s _ ↦ dite_eq_left s.property
     rw [hj₀_val, herase_sum, sub_add_cancel]
   obtain ⟨r₀, hr₀, hr₀_uniq⟩ := existsUnique_constSumPOA_eq hm₁ x hv₀_sum
   have hfilt :
@@ -594,7 +601,7 @@ theorem isOrthogonalArray_constSumPOA {m q : ℕ} [NeZero q] (hm : 2 ≤ m) (hq 
     · subst hrr₀
       refine ⟨Finset.mem_univ _, funext fun i ↦ ?_⟩
       rw [hr₀]
-      exact dite_eq_left i.2
+      exact dite_eq_left i.property
   rw [hfilt, Finset.card_singleton]
 
 /-- For `2 ≤ m` and `2 ≤ q`, `OrthogonalArray.constSumPOA m q x` is a proper orthogonal array

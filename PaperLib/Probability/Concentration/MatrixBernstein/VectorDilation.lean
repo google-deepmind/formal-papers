@@ -369,7 +369,7 @@ theorem Real.three_quarters_lt_log_eight_div_of_le_two {δ : ℝ} (hδ0 : 0 < δ
   rw [Real.lt_log_iff_exp_lt (by positivity)]
   have he1 : Real.exp 1 < 3 := Real.exp_one_lt_d9.trans (by norm_num)
   have hpow : (Real.exp (3 / 4 : ℝ)) ^ 4 < (4 : ℝ) ^ 4 := by
-    rw [← Real.exp_nat_mul, show ((4 : ℕ) : ℝ) * (3 / 4 : ℝ) = 1 + 1 + 1 by norm_num,
+    rw [← exp_natCast_mul, show ((4 : ℕ) : ℝ) * (3 / 4 : ℝ) = 1 + 1 + 1 by norm_num,
       Real.exp_add, Real.exp_add]
     nlinarith [Real.exp_pos 1]
   refine (lt_of_not_ge fun h ↦ ?_).trans_le h4

@@ -33,6 +33,11 @@ sharpness counterexample at $x = 32$:
 - `Nat.exists_prime_gt_and_le_two_div_sqrt_three'`
 - `Nat.exists_prime_sq_between_three_four`
 - `Nat.not_exists_prime_gt_and_le_two_div_sqrt_three_thirty_two`
+
+## References
+
+* Yuchen Ding, Lilu Zhao, *A new upper bound on Ruzsa's number on the Erd\H os-Tur\'{a}n
+  conjecture*, arXiv:2307.12311 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -42,11 +47,11 @@ namespace Nat
 /-! ### 1. Analytic Regime ($x \ge 750000$) -/
 
 private lemma exp_nat_gt_pow {k : ℕ} : (2718 / 1000 : ℝ) ^ k ≤ Real.exp k := by
-  rw [← mul_one (k : ℝ), Real.exp_nat_mul]
+  rw [← mul_one (k : ℝ), Real.exp_natCast_mul]
   exact pow_le_pow_left₀ (by norm_num) (by linarith [Real.exp_one_gt_d9]) k
 
 private lemma exp_nat_le_pow {k : ℕ} : Real.exp k ≤ (272 / 100 : ℝ) ^ k := by
-  rw [← mul_one (k : ℝ), Real.exp_nat_mul]
+  rw [← mul_one (k : ℝ), Real.exp_natCast_mul]
   exact pow_le_pow_left₀ (Real.exp_pos 1).le (by linarith [Real.exp_one_lt_d9]) k
 
 private lemma theta_le_106_mul {x : ℝ} (hx : 750000 ≤ x) :
@@ -80,7 +85,7 @@ private lemma theta_le_106_mul {x : ℝ} (hx : 750000 ≤ x) :
       _ = 1 / 22000 := (one_div _).symm
   have hexp20 : Real.exp (-2 * Real.log x) ≤ (1 / 22000) ^ 2 := by
     rw [show Real.exp (-2 * Real.log x) = (Real.exp (-Real.log x)) ^ 2 by
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring]
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring]
     exact pow_le_pow_left₀ (Real.exp_pos _).le hexp10_inv 2
   have hexp_st : Real.exp (-Real.log x / ((97 / 10 : ℝ) * Real.log 1000)) ≤ 1 := by
     rw [Real.exp_le_one_iff]

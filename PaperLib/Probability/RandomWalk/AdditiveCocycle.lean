@@ -49,6 +49,12 @@ of the discrete Poisson equation, and pathwise coboundary and projective sharpne
   `ProbabilityTheory.tendsto_coboundaryCocycle_zero_div_sqrt`,
   `ProbabilityTheory.not_hasUniqueActionStationaryProb_dirac_one_projective`,
   `ProbabilityTheory.not_exists_uniform_lyapunov_limit_projective_dirac_one`.
+
+## References
+
+* Constantin Kogler, Tassilo Schwarz, Samuel Kittle, *Optimal Initialization in Depth: Lyapunov
+  Initialization and Limit Theorems for Deep Leaky ReLU Networks*, arXiv:2602.10949 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -552,7 +558,7 @@ theorem isDoeblinMinorized_pow_of_exp_tvDist {E : Type*} [MeasurableSpace E]
   obtain ⟨C, hC_pos, α, hα_pos, htv_exp⟩ := hexp
   have htend0 : Tendsto (fun n : ℕ ↦ C * Real.exp (-α * (n : ℝ))) atTop (𝓝 0) := by
     have hpow_eq (n : ℕ) : C * Real.exp (-α * (n : ℝ)) = C * (Real.exp (-α)) ^ n := by
-      rw [mul_comm (-α), Real.exp_nat_mul]
+      rw [mul_comm (-α), Real.exp_natCast_mul]
     simp_rw [hpow_eq]
     simpa only [mul_zero] using
       (tendsto_pow_atTop_nhds_zero_of_lt_one (Real.exp_pos _).le

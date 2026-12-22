@@ -61,6 +61,11 @@ Following Milnor and Stasheff (1974, Section 5) and Edelman, Arias, and Smith (1
   `Manifold.RealGrassmannian.instIsContinuousRiemannianBundle`,
   `Manifold.RealGrassmannian.inner_tangentSpace`,
   `Manifold.RealGrassmannian.dist_projectorImmersion_eq_chordalDist`.
+
+## References
+
+* Dian Jin, Jeremy Coulson, *Online Subspace Learning on Flag Manifolds for System
+  Identification*, arXiv:2511.06416 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -546,7 +551,7 @@ private theorem submodule_coordGraphChart_symm {p r : ℕ} (hr : r ≤ p)
     rw [hsymm_eq, toFiniteGrassmannianHomeomorph_symm_apply,
       TauCeti.finiteGrassmannian.mapHomeomorph_symm,
       ContinuousLinearEquiv.symm_symm, TauCeti.finiteGrassmannian.permGraphChart_symm_apply]
-  have hcoord : (((coordGraphChart hr σ).symm A).val).1 =
+  have hcoord : (((coordGraphChart hr σ).symm A).val).val =
       Submodule.span ℝ (Set.range fun i : Fin r ↦ graphFrameMatrix hr σ A i) := by
     rw [hval, TauCeti.finiteGrassmannian.coe_mapHomeomorph_apply,
       TauCeti.finiteGrassmannian.permGraph_def, TauCeti.finiteGrassmannian.coe_permEquiv_apply,
@@ -554,12 +559,12 @@ private theorem submodule_coordGraphChart_symm {p r : ℕ} (hr : r ≤ p)
       Submodule.map_span, Submodule.map_span, ← Set.range_comp, ← Set.range_comp]
     refine congrArg (Submodule.span ℝ) (congrArg Set.range (funext fun i ↦ funext fun a ↦ ?_))
     change cle (TauCeti.finiteGrassmannian.permLinearEquiv ℝ σ
-      ((TauCeti.finiteGrassmannian.graphFrame A).1 i)) a =
+      ((TauCeti.finiteGrassmannian.graphFrame A).val i)) a =
       graphFrameMatrix hr σ A i a
     have hcle : ∀ w : Fin (r + (p - r)) → ℝ,
         cle w a = w ((finCongr (Nat.add_sub_of_le hr)).symm a) := fun _ ↦ rfl
     rw [hcle, TauCeti.finiteGrassmannian.permLinearEquiv_apply]
-    change (TauCeti.finiteGrassmannian.graphFrame A).1 i ((indexEquiv hr σ).symm a) =
+    change (TauCeti.finiteGrassmannian.graphFrame A).val i ((indexEquiv hr σ).symm a) =
       stdGraphMatrix A i ((indexEquiv hr σ).symm a)
     exact Fin.addCases
       (fun j ↦ by simp [stdGraphMatrix])
@@ -1053,16 +1058,16 @@ theorem dist_projectorImmersion_eq_chordalDist (U W : RealGrassmannian p r) :
   refine (sq_eq_sq₀ h1 h2).1 ?_
   obtain ⟨fU, hfU⟩ := TauCeti.finiteGrassmannian.frameSpan_toFullRankFrame_surjective U.val
   obtain ⟨fW, hfW⟩ := TauCeti.finiteGrassmannian.frameSpan_toFullRankFrame_surjective W.val
-  let MU : Matrix (Fin p) (Fin r) ℝ := Matrix.of fun i j ↦ fU.1 j i
-  let MW : Matrix (Fin p) (Fin r) ℝ := Matrix.of fun i j ↦ fW.1 j i
+  let MU : Matrix (Fin p) (Fin r) ℝ := Matrix.of fun i j ↦ fU.val j i
+  let MW : Matrix (Fin p) (Fin r) ℝ := Matrix.of fun i j ↦ fW.val j i
   have hMU : MUᵀ * MU = 1 := by
     ext i j
-    have hij := orthonormal_iff_ite.1 fU.2 i j
+    have hij := orthonormal_iff_ite.1 fU.property i j
     rw [PiLp.inner_apply] at hij
     simpa [MU, Matrix.mul_apply, Matrix.one_apply, mul_comm] using hij
   have hMW : MWᵀ * MW = 1 := by
     ext i j
-    have hij := orthonormal_iff_ite.1 fW.2 i j
+    have hij := orthonormal_iff_ite.1 fW.property i j
     rw [PiLp.inner_apply] at hij
     simpa [MW, Matrix.mul_apply, Matrix.one_apply, mul_comm] using hij
   have hU_span :

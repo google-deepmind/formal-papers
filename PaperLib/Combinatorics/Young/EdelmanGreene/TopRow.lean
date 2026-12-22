@@ -48,6 +48,8 @@ using
 * P. Edelman and C. Greene, *Balanced tableaux*, Adv. Math. 63 (1987), 42--99.
 * A. Lascoux and M.-P. Schützenberger, *Schubert polynomials and the Littlewood--Richardson rule*,
   Lett. Math. Phys. 10 (1985), 111--124.
+* Alex Bouquet, Andrés R. Vindas-Meléndez, *Combinatorial Results on Barcode Lattices*,
+  arXiv:2312.08705 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -370,7 +372,7 @@ theorem headD_egTableau_subset_rotheRightIndices {P : EGTableau n} {x : ℕ}
 
 private theorem range'_sublist_map_val_of_wordProd_eq {ω : List (Fin (n - 1))} {v₀ c₀ : Fin n}
     (hvc : v₀ ≤ c₀) (hw : (permCoxeterSystem n).wordProd ω c₀ = v₀) :
-    (List.range' v₀.1 (c₀.1 - v₀.1)).Sublist (ω.map Fin.val) := by
+    (List.range' v₀.val (c₀.val - v₀.val)).Sublist (ω.map Fin.val) := by
   induction ω generalizing v₀ with
   | nil =>
     simp only [(permCoxeterSystem n).wordProd_nil, Equiv.Perm.coe_one, id_eq] at hw
@@ -381,37 +383,37 @@ private theorem range'_sublist_map_val_of_wordProd_eq {ω : List (Fin (n - 1))} 
       permCoxeterSystem_wordProd, List.map_singleton, List.prod_singleton] at hw
     let y := (permCoxeterSystem n).wordProd ω c₀
     change TauCeti.BraidGroup.transposition a y = v₀ at hw
-    have hy : (TauCeti.BraidGroup.transposition a y : ℕ) = v₀.1 := congrArg Fin.val hw
+    have hy : (TauCeti.BraidGroup.transposition a y : ℕ) = v₀.val := congrArg Fin.val hw
     rw [TauCeti.BraidGroup.val_transposition_apply] at hy
     rw [List.map_cons]
     split_ifs at hy with hy1 hy2
-    · have hv_le : (⟨y.1, y.isLt⟩ : Fin n) ≤ c₀ := by
+    · have hv_le : (⟨y.val, y.isLt⟩ : Fin n) ≤ c₀ := by
         rw [Fin.le_def]; dsimp only [y]; omega
       have hsub := ih hv_le rfl
-      have hr : List.range' y.1 (c₀.1 - y.1) =
-          y.1 :: List.range' v₀.1 (c₀.1 - v₀.1) := by
-        have hlen : c₀.1 - y.1 = (c₀.1 - v₀.1) + 1 := by omega
+      have hr : List.range' y.val (c₀.val - y.val) =
+          y.val :: List.range' v₀.val (c₀.val - v₀.val) := by
+        have hlen : c₀.val - y.val = (c₀.val - v₀.val) + 1 := by omega
         rw [hlen, List.range'_succ]
         congr 2
         rw [hy1, hy]
       rw [hr] at hsub
       exact (sublist_cons_self _ _).trans (hsub.trans (sublist_cons_self _ _))
-    · by_cases hlt : v₀.1 < c₀.1
-      · have hy2' : y.1 = a.1 + 1 := hy2
-        have hy' : a.1 = v₀.1 := hy
-        have hv_le : (⟨y.1, y.isLt⟩ : Fin n) ≤ c₀ := by
+    · by_cases hlt : v₀.val < c₀.val
+      · have hy2' : y.val = a.val + 1 := hy2
+        have hy' : a.val = v₀.val := hy
+        have hv_le : (⟨y.val, y.isLt⟩ : Fin n) ≤ c₀ := by
           rw [Fin.le_def]; simp only; omega
         have hsub := ih hv_le rfl
-        have hr : List.range' v₀.1 (c₀.1 - v₀.1) =
-            a.1 :: List.range' y.1 (c₀.1 - y.1) := by
-          have hy_eq : y.1 = v₀.1 + 1 := by omega
-          have hlen : c₀.1 - v₀.1 = (c₀.1 - y.1) + 1 := by omega
+        have hr : List.range' v₀.val (c₀.val - v₀.val) =
+            a.val :: List.range' y.val (c₀.val - y.val) := by
+          have hy_eq : y.val = v₀.val + 1 := by omega
+          have hlen : c₀.val - v₀.val = (c₀.val - y.val) + 1 := by omega
           rw [hlen, List.range'_succ, hy]
           congr 2
           exact hy_eq.symm
         rw [hr]
-        exact List.Sublist.cons_cons a.1 hsub
-      · have heq : c₀.1 - v₀.1 = 0 := by omega
+        exact List.Sublist.cons_cons a.val hsub
+      · have heq : c₀.val - v₀.val = 0 := by omega
         rw [heq, List.range'_zero]
         exact List.nil_sublist _
     · have hy_eq : y = v₀ := Fin.ext hy
@@ -539,11 +541,11 @@ theorem length_sublist_egRowWord_le_headD {T : List (List ℕ)} (hT : T.IsEGTabl
 private theorem exists_rotheCol_anchor_of_avoids_perm2143 {σ : Equiv.Perm (Fin n)}
     (hav : σ.AvoidsPattern PatternPerm.perm2143) (hne : σ ≠ 1) :
     ∃ v₀ : Fin n,
-      (∀ i : Fin n, i.1 ∈ rotheRightIndices σ → v₀ < σ i ∧ i < σ.symm v₀) ∧
+      (∀ i : Fin n, i.val ∈ rotheRightIndices σ → v₀ < σ i ∧ i < σ.symm v₀) ∧
       v₀ ≤ σ.symm v₀ ∧
-      (rotheRightIndices σ).length + v₀.1 = (σ.symm v₀).1 := by
+      (rotheRightIndices σ).length + v₀.val = (σ.symm v₀).val := by
   have hnest := (rotheRow_nested_iff_avoidsPattern_perm2143 σ).mpr hav
-  let S : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ i.1 ∈ rotheRightIndices σ
+  let S : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ i.val ∈ rotheRightIndices σ
   have hS_ne : S.Nonempty := by
     have hr := length_rotheRightIndices_pos_of_ne_one hne
     obtain ⟨x, hx⟩ := exists_mem_of_ne_nil _ hr
@@ -562,7 +564,7 @@ private theorem exists_rotheCol_anchor_of_avoids_perm2143 {σ : Equiv.Perm (Fin 
   obtain ⟨v₀, hv₀⟩ := Finset.card_pos.mp hcard_pos
   have hc₀_zero : Equiv.Perm.lehmerCode σ (σ.symm v₀) = 0 := by
     by_contra hpos
-    have hmem : (σ.symm v₀).1 ∈ rotheRightIndices σ :=
+    have hmem : (σ.symm v₀).val ∈ rotheRightIndices σ :=
       mem_rotheRightIndices_iff.mpr ⟨(σ.symm v₀).isLt, Nat.pos_of_ne_zero hpos⟩
     have hdot := mem_rotheRow_iff.mp (hi₀_sub (σ.symm v₀)
       (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hmem⟩) hv₀)
@@ -606,11 +608,11 @@ private theorem exists_rotheCol_anchor_of_avoids_perm2143 {σ : Equiv.Perm (Fin 
     have hdot := mem_rotheRow_iff.mp
       (hi₀_sub i (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hiS⟩) hv₀)
     exact lt_asymm hiv hdot.1
-  have hcard_c₀ : (Finset.univ.filter fun i : Fin n ↦ i < σ.symm v₀).card = (σ.symm v₀).1 := by
+  have hcard_c₀ : (Finset.univ.filter fun i : Fin n ↦ i < σ.symm v₀).card = (σ.symm v₀).val := by
     rw [show (Finset.univ.filter fun i : Fin n ↦ i < σ.symm v₀) =
-        Finset.univ.filter fun i : Fin n ↦ i.1 < (σ.symm v₀).1 from rfl,
+        Finset.univ.filter fun i : Fin n ↦ i.val < (σ.symm v₀).val from rfl,
       Fin.card_filter_val_lt, Nat.min_eq_right (σ.symm v₀).isLt.le]
-  have hcard_v₀ : (Finset.univ.filter fun i : Fin n ↦ σ i < v₀).card = v₀.1 := by
+  have hcard_v₀ : (Finset.univ.filter fun i : Fin n ↦ σ i < v₀).card = v₀.val := by
     have hbij : (Finset.univ.filter fun i : Fin n ↦ σ i < v₀).card =
         (Finset.univ.filter fun w : Fin n ↦ w < v₀).card := by
       refine Finset.card_bij (fun i _ ↦ σ i) ?_ ?_ ?_
@@ -619,11 +621,11 @@ private theorem exists_rotheCol_anchor_of_avoids_perm2143 {σ : Equiv.Perm (Fin 
       · intro w hw
         refine ⟨σ.symm w, by simpa using hw, σ.apply_symm_apply w⟩
     rw [hbij, show (Finset.univ.filter fun w : Fin n ↦ w < v₀) =
-        Finset.univ.filter fun w : Fin n ↦ w.1 < v₀.1 from rfl,
+        Finset.univ.filter fun w : Fin n ↦ w.val < v₀.val from rfl,
       Fin.card_filter_val_lt, Nat.min_eq_right v₀.isLt.le]
   have hcard_S : S.card = (rotheRightIndices σ).length := by
     rw [← List.toFinset_card_of_nodup (pairwise_lt_rotheRightIndices σ).nodup]
-    refine Finset.card_bij (fun i _ ↦ i.1) ?_ ?_ ?_
+    refine Finset.card_bij (fun i _ ↦ i.val) ?_ ?_ ?_
     · intro i hi; simpa [S] using hi
     · intro a _ b _ hab; exact Fin.ext hab
     · intro x hx
@@ -695,7 +697,7 @@ theorem headD_egTableau_eq_rotheRightIndices_of_avoids_perm2143 {σ : Equiv.Perm
   have hrange := range'_sublist_map_val_of_wordProd_eq hvc hwp
   rw [EGTableau.finRowWord_def, egFinRowWord_def, map_val_toFinWord (fun z hz ↦
     P.lt_sub_one z ((egRowWord_perm_flatten P.rows).subset hz))] at hrange
-  have hpw_range : (List.range' v₀.1 ((σ.symm v₀).1 - v₀.1)).Pairwise (· < ·) := by
+  have hpw_range : (List.range' v₀.val ((σ.symm v₀).val - v₀.val)).Pairwise (· < ·) := by
     rw [List.pairwise_iff_getElem]
     intro i j hi hj hij
     simpa using hij

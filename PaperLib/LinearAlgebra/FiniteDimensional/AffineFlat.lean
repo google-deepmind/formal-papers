@@ -49,6 +49,11 @@ upper bounds on poor flats and hyperplanes.
   `AffineSubspace.card_flatFinset_zmod_two_fin_three_two`,
   `AffineSubspace.card_poorFlatFinset_shift_gt_zmod_two_fin_three`: concrete evaluation and
   threshold-shift sharpness witnesses in $\mathbb{F}_2^3$.
+
+## References
+
+* Manik Dhar, Zeev Dvir, Ben Lund, *Simple proofs for Furstenberg sets over finite fields*,
+  arXiv:1909.03180 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,7 +135,7 @@ $V \mathbin{/} W$, sending $\Lambda$ with $v \in \Lambda$ to $\mathrm{mk}(v) \in
 and $q \in V \mathbin{/} W$ to $\mathrm{mk}'\, q.\mathrm{out}\, W$. -/
 noncomputable def flatWithDirectionEquivQuotient (W : Submodule F V) :
     {Λ : AffineSubspace F V // (Λ : Set V).Nonempty ∧ Λ.direction = W} ≃ (V ⧸ W) where
-  toFun Λ := Submodule.Quotient.mk Λ.2.1.some
+  toFun Λ := Submodule.Quotient.mk Λ.property.1.some
   invFun q :=
     Quotient.liftOn' q (fun v ↦ ⟨mk' v W, mk'_nonempty v W, direction_mk' v W⟩) fun a b hab ↦ by
       apply Subtype.ext
@@ -149,7 +154,7 @@ noncomputable def flatWithDirectionEquivQuotient (W : Submodule F V) :
 /-- Characterization of `flatWithDirectionEquivQuotient` on any chosen point $v \in \Lambda$. -/
 theorem flatWithDirectionEquivQuotient_apply_of_mem {W : Submodule F V}
     (Λ : {Λ : AffineSubspace F V // (Λ : Set V).Nonempty ∧ Λ.direction = W}) {v : V}
-    (hv : v ∈ Λ.1) :
+    (hv : v ∈ Λ.val) :
     flatWithDirectionEquivQuotient W Λ = Submodule.Quotient.mk v := by
   rcases Λ with ⟨Λ, hne, rfl⟩
   change Submodule.Quotient.mk hne.some = Submodule.Quotient.mk v
@@ -158,12 +163,12 @@ theorem flatWithDirectionEquivQuotient_apply_of_mem {W : Submodule F V}
 
 @[simp, grind =]
 theorem coe_flatWithDirectionEquivQuotient_symm_apply_mk (W : Submodule F V) (v : V) :
-    ((flatWithDirectionEquivQuotient W).symm (Submodule.Quotient.mk v)).1 = mk' v W := rfl
+    ((flatWithDirectionEquivQuotient W).symm (Submodule.Quotient.mk v)).val = mk' v W := rfl
 
 /-- Evaluating the inverse of `flatWithDirectionEquivQuotient W` at $q \in V \mathbin{/} W$ yields
 `AffineSubspace.mk' q.out W`. -/
 theorem coe_flatWithDirectionEquivQuotient_symm_apply (W : Submodule F V) (q : V ⧸ W) :
-    ((flatWithDirectionEquivQuotient W).symm q).1 = mk' (Quotient.out q) W := by
+    ((flatWithDirectionEquivQuotient W).symm q).val = mk' (Quotient.out q) W := by
   refine Submodule.Quotient.induction_on W q fun v ↦ ?_
   rw [coe_flatWithDirectionEquivQuotient_symm_apply_mk, mk'_eq_mk'_iff]
   have hout : (Submodule.Quotient.mk (Quotient.out (Submodule.Quotient.mk (p := W) v)) : V ⧸ W) =
@@ -177,20 +182,20 @@ $W$ to $\mathrm{mk}'\, p\, W$. -/
 def flatThroughPointEquivSubmodule (p : V) (k : ℕ) :
     {Λ : AffineSubspace F V // Λ.IsFlatOfDim k ∧ p ∈ Λ} ≃
       {W : Submodule F V // Module.finrank F W = k} where
-  toFun Λ := ⟨Λ.1.direction, Λ.2.1.2⟩
-  invFun W := ⟨mk' p W.1, (isFlatOfDim_mk' p W.1 k).mpr W.2, self_mem_mk' p W.1⟩
-  left_inv Λ := Subtype.ext (mk'_eq Λ.2.2)
-  right_inv W := Subtype.ext (direction_mk' p W.1)
+  toFun Λ := ⟨Λ.val.direction, Λ.property.1.2⟩
+  invFun W := ⟨mk' p W.val, (isFlatOfDim_mk' p W.val k).mpr W.property, self_mem_mk' p W.val⟩
+  left_inv Λ := Subtype.ext (mk'_eq Λ.property.2)
+  right_inv W := Subtype.ext (direction_mk' p W.val)
 
 @[simp, grind =]
 theorem coe_flatThroughPointEquivSubmodule_apply (p : V) (k : ℕ)
     (Λ : {Λ : AffineSubspace F V // Λ.IsFlatOfDim k ∧ p ∈ Λ}) :
-    (flatThroughPointEquivSubmodule p k Λ).1 = Λ.1.direction := rfl
+    (flatThroughPointEquivSubmodule p k Λ).val = Λ.val.direction := rfl
 
 @[simp, grind =]
 theorem coe_flatThroughPointEquivSubmodule_symm_apply (p : V) (k : ℕ)
     (W : {W : Submodule F V // Module.finrank F W = k}) :
-    ((flatThroughPointEquivSubmodule p k).symm W).1 = mk' p W.1 := rfl
+    ((flatThroughPointEquivSubmodule p k).symm W).val = mk' p W.val := rfl
 
 end AffineSubspace
 

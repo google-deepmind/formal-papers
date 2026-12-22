@@ -6,7 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import Mathlib.Analysis.Distribution.Sobolev
-public import TauCeti.Analysis.Fourier.LaplacianSymbol
+public import TauCeti.Analysis.Fourier.Laplacian.Symbol
 public import TauCeti.Analysis.Fourier.PhaseGroup
 public import TauCeti.Analysis.PDE.Wave.HalfWave
 
@@ -44,6 +44,12 @@ derivative exists in `L²(E, F)` and satisfies `(∂ₜ² - Δ + m²) u(t) = 0` 
   `MeasureTheory.Lp.schwartz_memLp_kleinGordonSymbol_sq`: second-order time differentiation and
   identification of `∂ₜ² u(t)` with `Δ u(t) - m² u(t)` in `𝓢'(E, F)`, proved under standard
   Lean axioms.
+
+## References
+
+* Shirong Chen, Yi C. Huang, Shaozhen Xu, *On the bilinear estimate of Ozawa and Rogers for the
+  one-dimensional Klein-Gordon equation and some related lower Jacobian estimates*,
+  arXiv:2305.12339 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -661,9 +667,9 @@ theorem schwartz_memLp_kleinGordonSymbol_sq (m : ℝ) (φ : 𝓢(E, F)) :
     rw [kleinGordonSymbol_sq, TauCeti.laplacianSymbol_apply]
     congr 1
     ring
-  refine ((SchwartzMap.smulLeftCLM F g (𝓕 φ)).memLp 2 volume).ae_eq ?_
+  refine ((SchwartzMap.smulLeftCLM F g (𝓕 φ)).memLp 2 (by norm_num) volume).ae_eq ?_
   rw [SchwartzMap.toLp_fourier_eq]
-  filter_upwards [(𝓕 φ).coeFn_toLp 2 volume] with ξ hξ
+  filter_upwards [(𝓕 φ).coeFn_toLp (p := 2) (by norm_num) volume] with ξ hξ
   rw [SchwartzMap.smulLeftCLM_apply_apply hg, hξ, hg_sq]
 
 end Differentiation

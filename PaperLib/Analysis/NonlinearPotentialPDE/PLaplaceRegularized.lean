@@ -13,11 +13,13 @@ public import PaperLib.Analysis.NonlinearPotentialPDE.PLaplacian.WeakSolution
 public import PaperLib.Analysis.NonlinearPotentialPDE.PLaplacian.WeakToViscosity
 public import PaperLib.Analysis.NonlinearPotentialPDE.RadialEllipticWeight
 
-import PaperLib.Analysis.Variational.DirectMethod
+import Mathlib.Analysis.Convex.Quasiconvex
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.W1p.DifferenceQuotient
 import TauCeti.Analysis.Sobolev.W1p.Truncation
 import TauCeti.Analysis.Sobolev.W1p.Zero
+import TauCeti.Analysis.Variational.BoundedSublevels
+import TauCeti.Analysis.Variational.DirectMethod
 import PaperLib.Analysis.Sobolev.Duality.Basic
 
 /-!
@@ -105,29 +107,6 @@ theorem RadialEllipticWeight.integrable_inner_flux_gradient (w : RadialEllipticW
           (mul_le_mul_of_nonneg_right (w.hμ_bounds _ (sq_nonneg _)).2 (norm_nonneg _))
           (norm_nonneg _)
 
-private lemma gradient_sub_ae (u v : W1p m Ω 2) :
-    ∀ᵐ x ∂(m.restrict (Ω : Set E)),
-      W1p.gradient (u - v) x = W1p.gradient u x - W1p.gradient v x := by
-  rw [W1p.gradient_sub]
-  filter_upwards [Lp.coeFn_sub (W1p.gradient u) (W1p.gradient v)] with x hx
-  exact hx
-
-private lemma gradient_add_ae (u v : W1p m Ω 2) :
-    ∀ᵐ x ∂(m.restrict (Ω : Set E)),
-      W1p.gradient (u + v) x = W1p.gradient u x + W1p.gradient v x := by
-  rw [W1p.gradient_add]
-  filter_upwards [Lp.coeFn_add (W1p.gradient u) (W1p.gradient v)] with x hx
-  exact hx
-
-private lemma gradient_smul_ae (c : ℝ) (u : W1p m Ω 2) :
-    ∀ᵐ x ∂(m.restrict (Ω : Set E)),
-      W1p.gradient (c • u) x = c • W1p.gradient u x := by
-  have heq : W1p.gradient (c • u) = c • W1p.gradient u := by
-    rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
-  rw [heq]
-  filter_upwards [Lp.coeFn_smul c (W1p.gradient u)] with x hx
-  exact hx
-
 private lemma norm_gradient_sq_eq (u : W1p m Ω 2) :
     ‖W1p.gradient u‖ ^ 2 = ∫ x in (Ω : Set E), ‖W1p.gradient u x‖ ^ 2 ∂m :=
   (W1p.integral_norm_gradient_sq_eq_norm_gradient_sq u).symm
@@ -147,7 +126,7 @@ theorem RadialEllipticWeight.continuous_dirichletEnergy (w : RadialEllipticWeigh
   have hgv : ‖W1p.gradient v‖ ≤ ‖W1p.gradient u‖ + 1 := by
     have : ‖W1p.gradient v‖ - ‖W1p.gradient u‖ ≤ ‖W1p.gradient v - W1p.gradient u‖ :=
       norm_sub_norm_le _ _
-    rw [← W1p.gradient_sub] at this
+    rw [← map_sub] at this
     linarith [hvu.trans (lt_min_iff.mp huv).1.le]
   have hbd : |∫ x in (Ω : Set E),
         (w.energy (W1p.gradient v x) - w.energy (W1p.gradient u x)) ∂m| ≤
@@ -172,13 +151,13 @@ theorem RadialEllipticWeight.continuous_dirichletEnergy (w : RadialEllipticWeigh
       rw [← integral_const_mul]
       refine integral_mono_ae ((w.integrable_energy_gradient v).sub
         (w.integrable_energy_gradient u)).abs (hint1.const_mul _) ?_
-      filter_upwards [gradient_sub_ae v u] with x hx
+      filter_upwards [W1p.gradient_sub_ae v u] with x hx
       calc |w.energy (W1p.gradient v x) - w.energy (W1p.gradient u x)|
           ≤ w.cHi * (‖W1p.gradient v x‖ + ‖W1p.gradient u x‖) *
               ‖W1p.gradient v x - W1p.gradient u x‖ := w.abs_energy_sub_le _ _
         _ = w.cHi * ((‖W1p.gradient v x‖ + ‖W1p.gradient u x‖) *
               ‖W1p.gradient (v - u) x‖) := by
-            rw [← hx]; ring
+            rw [hx, Pi.sub_apply]; ring
     have hcs : ∫ x in (Ω : Set E),
         (‖W1p.gradient v x‖ + ‖W1p.gradient u x‖) * ‖W1p.gradient (v - u) x‖ ∂m ≤
         (‖W1p.gradient v‖ + ‖W1p.gradient u‖) * ‖W1p.gradient (v - u)‖ := by
@@ -228,8 +207,9 @@ theorem RadialEllipticWeight.convexOn_dirichletEnergy (w : RadialEllipticWeight)
   refine integral_mono_ae (w.integrable_energy_gradient (a • u + b • v))
     (((w.integrable_energy_gradient u).const_mul a).add
       ((w.integrable_energy_gradient v).const_mul b)) ?_
-  filter_upwards [gradient_add_ae (a • u) (b • v), gradient_smul_ae a u,
-    gradient_smul_ae b v] with x hadd hsa hsb
+  filter_upwards [W1p.gradient_add_ae (a • u) (b • v), W1p.gradient_smul_ae a u,
+    W1p.gradient_smul_ae b v] with x hadd hsa hsb
+  simp only [Pi.add_apply, Pi.smul_apply] at hadd hsa hsb
   rw [hadd, hsa, hsb]
   exact w.convexOn_energy.2 (mem_univ _) (mem_univ _) ha hb hab
 
@@ -250,8 +230,10 @@ theorem RadialEllipticWeight.hasDerivAt_dirichletEnergy_line (w : RadialElliptic
       ← integral_sub (w.integrable_energy_gradient (u + t • φ)) (w.integrable_energy_gradient u),
       div_eq_inv_mul, ← integral_const_mul]
     refine integral_congr_ae ?_
-    filter_upwards [gradient_add_ae u (t • φ), gradient_smul_ae t φ] with x ha hs
-    dsimp only [F]; rw [ha, hs]
+    filter_upwards [W1p.gradient_add_ae u (t • φ), W1p.gradient_smul_ae t φ] with x ha hs
+    dsimp only [F]
+    simp only [Pi.add_apply, Pi.smul_apply] at ha hs
+    rw [ha, hs]
   refine (tendsto_integral_filter_of_dominated_convergence
     (F := F)
     (bound := fun x ↦ w.cHi * (2 * ‖W1p.gradient u x‖ + ‖W1p.gradient φ x‖) *
@@ -326,10 +308,8 @@ theorem RadialEllipticWeight.isWeakSol_neg (w : RadialEllipticWeight) {u : W1p m
   have hae : (fun x ↦ ⟪w.flux (W1p.gradient (-u) x), W1p.gradient (φ : W1p m Ω 2) x⟫_ℝ) =ᵐ[
       m.restrict (Ω : Set E)]
       fun x ↦ -⟪w.flux (W1p.gradient u x), W1p.gradient (φ : W1p m Ω 2) x⟫_ℝ := by
-    have hneg : ∀ᵐ x ∂m.restrict (Ω : Set E), W1p.gradient (-u) x = -W1p.gradient u x := by
-      rw [W1p.gradient_neg]; exact Lp.coeFn_neg (W1p.gradient u)
-    filter_upwards [hneg] with x hx
-    rw [hx, w.flux_def, norm_neg, smul_neg, ← w.flux_def, inner_neg_left]
+    filter_upwards [W1p.gradient_neg_ae u] with x hx
+    rw [hx, Pi.neg_apply, w.flux_def, norm_neg, smul_neg, ← w.flux_def, inner_neg_left]
   rw [integral_congr_ae hae, integral_neg, hu φ, neg_zero]
 
 /-- Existence and uniqueness of a minimizer and weak solution in `g + W_0^{1,2}(Ω)` under
@@ -344,11 +324,9 @@ theorem RadialEllipticWeight.existsUnique_dirichletMin (w : RadialEllipticWeight
   let A : Set (W1p m Ω 2) := {v | v - g ∈ w1p0Submodule m Ω 2}
   have hA_closed : IsClosed A := isClosed_affineDirichletSet g
   have hA_conv : Convex ℝ A := convex_affineDirichletSet g
-  have hA_weak : IsWeakSeqClosed A := hA_closed.isWeakSeqClosed_of_convex hA_conv
-  have hJ_weak : IsWeakSeqLowerSemicontinuousOn (fun v ↦ (w.dirichletEnergy v : EReal)) A :=
-    (w.convexOn_dirichletEnergy.subset (subset_univ A) hA_conv).isWeakSeqLowerSemicontinuousOn_coe
-      hA_closed w.continuous_dirichletEnergy.continuousOn.lowerSemicontinuousOn
-  have hcoerc : IsNormCoerciveOn (fun v ↦ (w.dirichletEnergy v : EReal)) A := by
+  have hqconv : QuasiconvexOn ℝ A (w.dirichletEnergy (m := m) (Ω := Ω)) :=
+    (w.convexOn_dirichletEnergy.subset (subset_univ A) hA_conv).quasiconvexOn
+  have hcoerc : HasBoundedSublevelsOn (w.dirichletEnergy (m := m) (Ω := Ω)) A := by
     have hlow : ∀ v ∈ A,
         (1 / 2 : ℝ) * w.cLo * ‖W1p.gradient v‖ ^ 2 ≤ w.dirichletEnergy v := fun v _ ↦ by
       rw [RadialEllipticWeight.dirichletEnergy_def, norm_gradient_sq_eq, ← integral_const_mul]
@@ -357,50 +335,58 @@ theorem RadialEllipticWeight.existsUnique_dirichletMin (w : RadialEllipticWeight
     have hCP : 0 ≤ C_P := ((supportsPPoincare_def m Ω 2 C_P).mp hP).1
     have hK : 0 < 1 + C_P := by linarith
     have hα : 0 < w.cLo / (8 * (1 + C_P) ^ 2) := by positivity [w.hc_lo]
-    refine isNormCoerciveOn_of_rpow_norm_le (p := 2) hα (by norm_num)
-      (β := (1 / 2 : ℝ) * w.cLo * (‖g‖ ^ 2 / (2 * (1 + C_P) ^ 2) + ‖W1p.gradient g‖ ^ 2))
-      fun v hv ↦ ?_
-    have hvg : ‖v - g‖ ≤ (1 + C_P) * ‖W1p.gradient (v - g)‖ :=
-      hP.norm_le_one_add_mul_norm_gradient hv
-    have hnorm : ‖v‖ ≤ (1 + C_P) * (‖W1p.gradient v‖ + ‖W1p.gradient g‖) + ‖g‖ := by
-      have h1 : ‖v‖ ≤ ‖v - g‖ + ‖g‖ := by
-        simpa [sub_add_cancel] using norm_add_le (v - g) g
-      have h2 : ‖W1p.gradient (v - g)‖ ≤ ‖W1p.gradient v‖ + ‖W1p.gradient g‖ := by
-        rw [W1p.gradient_sub]; exact norm_sub_le _ _
-      nlinarith
-    have hsq1 : ‖v‖ ^ 2 ≤
-        2 * (1 + C_P) ^ 2 * (‖W1p.gradient v‖ + ‖W1p.gradient g‖) ^ 2 + 2 * ‖g‖ ^ 2 := by
-      have h1 : ‖v‖ ^ 2 ≤ ((1 + C_P) * (‖W1p.gradient v‖ + ‖W1p.gradient g‖) + ‖g‖) ^ 2 :=
-        sq_le_sq' (by linarith [norm_nonneg v]) hnorm
-      nlinarith [sq_nonneg ((1 + C_P) * (‖W1p.gradient v‖ + ‖W1p.gradient g‖) - ‖g‖)]
-    have hsq2 : (‖W1p.gradient v‖ + ‖W1p.gradient g‖) ^ 2 ≤
-        2 * ‖W1p.gradient v‖ ^ 2 + 2 * ‖W1p.gradient g‖ ^ 2 := by
-      nlinarith [sq_nonneg (‖W1p.gradient v‖ - ‖W1p.gradient g‖)]
-    have hsq3 : ‖v‖ ^ 2 ≤
-        4 * (1 + C_P) ^ 2 * ‖W1p.gradient v‖ ^ 2 +
-          4 * (1 + C_P) ^ 2 * ‖W1p.gradient g‖ ^ 2 + 2 * ‖g‖ ^ 2 := by
-      nlinarith [sq_nonneg (1 + C_P)]
-    have hfin : w.cLo / (8 * (1 + C_P) ^ 2) * ‖v‖ ^ (2 : ℝ) -
-        (1 / 2 : ℝ) * w.cLo * (‖g‖ ^ 2 / (2 * (1 + C_P) ^ 2) + ‖W1p.gradient g‖ ^ 2) ≤
-        (1 / 2 : ℝ) * w.cLo * ‖W1p.gradient v‖ ^ 2 := by
-      rw [Real.rpow_two]
+    set α : ℝ := w.cLo / (8 * (1 + C_P) ^ 2)
+    set β : ℝ := (1 / 2 : ℝ) * w.cLo * (‖g‖ ^ 2 / (2 * (1 + C_P) ^ 2) + ‖W1p.gradient g‖ ^ 2)
+    have hquad : ∀ v ∈ A, α * ‖v‖ ^ 2 - β ≤ w.dirichletEnergy v := fun v hv ↦ by
+      have hvg : ‖v - g‖ ≤ (1 + C_P) * ‖W1p.gradient (v - g)‖ :=
+        hP.norm_le_one_add_mul_norm_gradient hv
+      have hnorm : ‖v‖ ≤ (1 + C_P) * (‖W1p.gradient v‖ + ‖W1p.gradient g‖) + ‖g‖ := by
+        have h1 : ‖v‖ ≤ ‖v - g‖ + ‖g‖ := by
+          simpa [sub_add_cancel] using norm_add_le (v - g) g
+        have h2 : ‖W1p.gradient (v - g)‖ ≤ ‖W1p.gradient v‖ + ‖W1p.gradient g‖ := by
+          rw [map_sub]; exact norm_sub_le _ _
+        nlinarith
+      have hsq1 : ‖v‖ ^ 2 ≤
+          2 * (1 + C_P) ^ 2 * (‖W1p.gradient v‖ + ‖W1p.gradient g‖) ^ 2 + 2 * ‖g‖ ^ 2 := by
+        have h1 : ‖v‖ ^ 2 ≤ ((1 + C_P) * (‖W1p.gradient v‖ + ‖W1p.gradient g‖) + ‖g‖) ^ 2 :=
+          sq_le_sq' (by linarith [norm_nonneg v]) hnorm
+        nlinarith [sq_nonneg ((1 + C_P) * (‖W1p.gradient v‖ + ‖W1p.gradient g‖) - ‖g‖)]
+      have hsq2 : (‖W1p.gradient v‖ + ‖W1p.gradient g‖) ^ 2 ≤
+          2 * ‖W1p.gradient v‖ ^ 2 + 2 * ‖W1p.gradient g‖ ^ 2 := by
+        nlinarith [sq_nonneg (‖W1p.gradient v‖ - ‖W1p.gradient g‖)]
+      have hsq3 : ‖v‖ ^ 2 ≤
+          4 * (1 + C_P) ^ 2 * ‖W1p.gradient v‖ ^ 2 +
+            4 * (1 + C_P) ^ 2 * ‖W1p.gradient g‖ ^ 2 + 2 * ‖g‖ ^ 2 := by
+        nlinarith [sq_nonneg (1 + C_P)]
       have hden : 0 < 8 * (1 + C_P) ^ 2 := by positivity
       have hmul := mul_le_mul_of_nonneg_left hsq3 (div_nonneg w.hc_lo.le hden.le)
-      have hident : w.cLo / (8 * (1 + C_P) ^ 2) *
+      have hident : α *
           (4 * (1 + C_P) ^ 2 * ‖W1p.gradient v‖ ^ 2 +
             4 * (1 + C_P) ^ 2 * ‖W1p.gradient g‖ ^ 2 + 2 * ‖g‖ ^ 2) =
-          (1 / 2 : ℝ) * w.cLo * ‖W1p.gradient v‖ ^ 2 +
-            (1 / 2 : ℝ) * w.cLo * (‖g‖ ^ 2 / (2 * (1 + C_P) ^ 2) + ‖W1p.gradient g‖ ^ 2) := by
-        field_simp [hK.ne']; ring
+          (1 / 2 : ℝ) * w.cLo * ‖W1p.gradient v‖ ^ 2 + β := by
+        dsimp only [α, β]; field_simp [hK.ne']; ring
+      have hfin : α * ‖v‖ ^ 2 - β ≤ (1 / 2 : ℝ) * w.cLo * ‖W1p.gradient v‖ ^ 2 := by linarith
+      exact hfin.trans (hlow v hv)
+    refine TauCeti.hasBoundedSublevelsOn_iff_forall_exists_le_of_le_norm.mpr fun b ↦
+      ⟨Real.sqrt (max ((b + β) / α) 0), fun v hvA hvR ↦ ?_⟩
+    have hsqR : max ((b + β) / α) 0 ≤ ‖v‖ ^ 2 := by
+      have h0 : 0 ≤ Real.sqrt (max ((b + β) / α) 0) := Real.sqrt_nonneg _
+      have := sq_le_sq' (by linarith) hvR
+      rwa [Real.sq_sqrt (le_max_right _ _)] at this
+    have h1 : (b + β) / α ≤ ‖v‖ ^ 2 := (le_max_left _ _).trans hsqR
+    have h2 : b ≤ α * ‖v‖ ^ 2 - β := by
+      have := mul_le_mul_of_nonneg_left h1 hα.le
+      rw [mul_div_cancel₀ _ hα.ne'] at this
       linarith
-    exact EReal.coe_le_coe_iff.mpr (hfin.trans (hlow v hv))
-  obtain ⟨h, hhA, hmin_ereal, -⟩ :=
-    TauCeti.exists_isMinOn_of_isWeakSeqLowerSemicontinuousOn (E := W1p m Ω 2)
+    exact h2.trans (hquad v hvA)
+  obtain ⟨h, hhA, hmin_prop⟩ :=
+    hqconv.exists_isMinOn_of_isClosed
       (W1p.surjective_inclusionInDoubleDual (by norm_num) (by simp))
-      ⟨g, by simp [A]⟩ hA_weak hJ_weak (Or.inr hcoerc)
+      w.continuous_dirichletEnergy.continuousOn.lowerSemicontinuousOn
+      ⟨g, by simp [A]⟩ hA_conv hA_closed hcoerc
   have hmin : ∀ v : W1p m Ω 2, v - g ∈ w1p0Submodule m Ω 2 →
       w.dirichletEnergy h ≤ w.dirichletEnergy v := fun v hv ↦
-    EReal.coe_le_coe_iff.mp (isMinOn_iff.mp hmin_ereal v hv)
+    isMinOn_iff.mp hmin_prop v hv
   have hweak : w.IsWeakSol h := by
     intro φ
     have hloc : IsLocalMin (fun t : ℝ ↦ w.dirichletEnergy (h + t • (φ : W1p m Ω 2))) 0 :=
@@ -409,7 +395,7 @@ theorem RadialEllipticWeight.existsUnique_dirichletMin (w : RadialEllipticWeight
         refine hmin (h + t • (φ : W1p m Ω 2)) ?_
         rw [show h + t • (φ : W1p m Ω 2) - g =
           (h - g) + t • (φ : W1p m Ω 2) by abel]
-        exact Submodule.add_mem _ hhA (Submodule.smul_mem _ t φ.2)
+        exact Submodule.add_mem _ hhA (Submodule.smul_mem _ t φ.property)
     exact (w.hasDerivAt_dirichletEnergy_line h (φ : W1p m Ω 2)).deriv ▸ hloc.deriv_eq_zero
   refine ⟨h, ⟨hhA, hweak, hmin⟩, fun h' ⟨hh'A, hweak', _⟩ ↦ ?_⟩
   have hdiff : h' - h ∈ w1p0Submodule m Ω 2 :=
@@ -433,8 +419,8 @@ theorem RadialEllipticWeight.existsUnique_dirichletMin (w : RadialEllipticWeight
       (((w.integrable_inner_flux_gradient h' _).sub
         (w.integrable_inner_flux_gradient h _)).congr
         (Eventually.of_forall fun x ↦ (inner_sub_left _ _ _).symm)) ?_
-    filter_upwards [gradient_sub_ae h' h] with x hx
-    rw [hx]
+    filter_upwards [W1p.gradient_sub_ae h' h] with x hx
+    rw [hx, Pi.sub_apply]
     exact w.inner_flux_sub_ge (W1p.gradient h' x) (W1p.gradient h x)
   have hgrad0 : W1p.gradient (h' - h) = 0 := by
     have hc : 0 < (1 - w.θLo) * w.cLo := mul_pos w.one_sub_θ_lo_pos w.hc_lo
@@ -488,7 +474,7 @@ theorem RadialEllipticWeight.ae_le_of_isWeakSol (w : RadialEllipticWeight)
   have hψ0 : (ψ : W1p m Ω 2) = 0 := hP.eq_zero_of_gradient_eq_zero hmem hgrad0
   have hval0 : W1p.value (W1p.posPartAbove (by simp) hM h) = 0 := by
     change W1p.value (ψ : W1p m Ω 2) = 0
-    rw [hψ0, ← W1p.valueL_apply, map_zero]
+    rw [hψ0, map_zero]
   filter_upwards [W1p.value_posPartAbove_ae (by simp) hM h,
     Lp.eq_zero_iff_ae_eq_zero.mp hval0] with x hx hz
   have : max (W1p.value h x - M) 0 = 0 := hx.symm.trans hz
@@ -699,7 +685,7 @@ theorem RadialEllipticWeight.integral_flux_diffQuot_eq_zero {E : Type*} [Measura
         W1p.gradient (v : W1p m U 2) x⟫_ℝ ∂m = 0 := by
   have htop_eq : m.restrict ((⊤ : Opens E) : Set E) = m := by
     rw [Opens.coe_top, Measure.restrict_univ]
-  let vTop : W1p m ⊤ 2 := (W1p0.extendByZeroL le_top v).1
+  let vTop : W1p m ⊤ 2 := (W1p0.extendByZeroL le_top v).val
   have hval_vTop : ∀ᵐ x ∂m, W1p.value vTop x =
       (U : Set E).indicator (W1p.value (v : W1p m U 2)) x := by
     have h1 := (coeFn_extendByZeroLpₗᵢ ℝ (μ := m) U.isOpen.nullMeasurableSet

@@ -46,6 +46,11 @@ separable Banach spaces.
   `ProbabilityTheory.Kernel.stationaryAdditiveNoiseMeasure_unique`, and
   `ProbabilityTheory.Kernel.tendsto_additiveNoise_wassersteinSpace`: specializations to
   contractive additive-noise dynamics on a separable Banach space.
+
+## References
+
+* Mostafa Haghir Chehreghani, *Persistent Gaussian Perturbations Prevent Oversmoothing in
+  Recurrent Graph Neural Networks*, arXiv:2607.28185 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

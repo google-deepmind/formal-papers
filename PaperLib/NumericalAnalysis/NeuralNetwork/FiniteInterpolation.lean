@@ -38,6 +38,12 @@ for exact realization under any activation function and any network architecture
   `NeuralNetwork.ANN.not_exists_realize_euclid_of_noninjective`,
   `NeuralNetwork.ANN.exists_not_realize_finTwo`,
   `NeuralNetwork.ANN.exists_depthTwo_relu_interpolation_finTwo`.
+
+## References
+
+* Haitz Sáez de Ocáriz Borde, Anastasis Kratsios, Marc T. Law, Xiaowen Dong, Michael Bronstein,
+  *Neural Spacetimes for DAG Representation Learning*, arXiv:2408.13885 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

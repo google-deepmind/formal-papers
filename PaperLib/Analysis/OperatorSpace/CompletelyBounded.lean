@@ -948,7 +948,7 @@ theorem exists_not_isCompletelyBounded (𝕜 : Type*) [RCLike 𝕜] :
   have hmem_star : ∀ η : H, Memℓp (fun k : ℕ ↦ star (η k)) 2 := fun η ↦ by
     have h2 : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
     rw [memℓp_gen_iff h2]
-    simpa only [norm_star] using (memℓp_gen_iff h2).mp η.2
+    simpa only [norm_star] using (memℓp_gen_iff h2).mp η.memℓp
   let conjH : H ≃ₗᵢ⋆[𝕜] H :=
     { toFun := fun η ↦ ⟨fun k ↦ star (η k), hmem_star η⟩
       invFun := fun η ↦ ⟨fun k ↦ star (η k), hmem_star η⟩
@@ -964,7 +964,7 @@ theorem exists_not_isCompletelyBounded (𝕜 : Type*) [RCLike 𝕜] :
         congr 1; ext k; exact congrArg (· ^ (2 : ℝ≥0∞).toReal) (norm_star (η k)) }
   let Φ : (H →L[𝕜] 𝕜) ≃ₗᵢ[𝕜] H := (InnerProductSpace.toDual 𝕜 H).symm.trans conjH
   let ιH : H →L[𝕜] (𝕜 →L[𝕜] H) :=
-    ContinuousLinearMap.smulRightL 𝕜 𝕜 H (ContinuousLinearMap.id 𝕜 𝕜)
+    ContinuousLinearMap.smulRightL 𝕜 𝕜 𝕜 𝕜 H (ContinuousLinearMap.id 𝕜 𝕜)
   let u : (H →L[𝕜] 𝕜) →L[𝕜] (𝕜 →L[𝕜] H) :=
     ιH.comp Φ.toContinuousLinearEquiv.toContinuousLinearMap
   refine ⟨u, fun hu ↦ ?_⟩
@@ -972,7 +972,7 @@ theorem exists_not_isCompletelyBounded (𝕜 : Type*) [RCLike 𝕜] :
   obtain ⟨n, hn⟩ := exists_nat_gt (‖u_cb‖ ^ 2)
   let b : HilbertBasis ℕ 𝕜 H := ⟨LinearIsometryEquiv.refl 𝕜 H⟩
   let X : Matrix (Fin n) (Fin 1) (H →L[𝕜] 𝕜) :=
-    Matrix.of fun i _ ↦ InnerProductSpace.toDual 𝕜 H (b i.1)
+    Matrix.of fun i _ ↦ InnerProductSpace.toDual 𝕜 H (b i.val)
   have hX_le : OperatorSpace.matrixNorm 𝕜 n 1 X ≤ 1 := by
     rw [ContinuousLinearMap.matrixNorm_apply]
     refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun ξ ↦ ?_
@@ -982,7 +982,7 @@ theorem exists_not_isCompletelyBounded (𝕜 : Type*) [RCLike 𝕜] :
     have hξ : ‖ξ‖ ^ 2 = ‖ξ 0‖ ^ 2 := by simp [PiLp.norm_sq_eq_of_L2]
     rw [hξ]
     calc ∑ i : Fin n, ‖ContinuousLinearMap.blockCLM X ξ i‖ ^ 2
-        = ∑ i : Fin n, ‖inner 𝕜 (b i.1) (ξ 0)‖ ^ 2 :=
+        = ∑ i : Fin n, ‖inner 𝕜 (b i.val) (ξ 0)‖ ^ 2 :=
             Finset.sum_congr rfl fun i _ ↦ by simp [X]
       _ = ∑ k ∈ Finset.univ.map ⟨Fin.val, Fin.val_injective⟩, ‖inner 𝕜 (b k) (ξ 0)‖ ^ 2 := by
             rw [Finset.sum_map]; rfl
@@ -994,22 +994,22 @@ theorem exists_not_isCompletelyBounded (𝕜 : Type*) [RCLike 𝕜] :
       (by simp [PiLp.norm_sq_eq_of_L2, ξ₀])
     have hb_norm : ‖ContinuousLinearMap.blockCLM (X.map u) ξ₀‖ ^ 2 = (n : ℝ) := by
       rw [PiLp.norm_sq_eq_of_L2]
-      have hentry : ∀ i : Fin n, ContinuousLinearMap.blockCLM (X.map u) ξ₀ i = b i.1 := fun i ↦ by
-        have huX : u (X i 0) = ιH (conjH (b i.1)) := by
+      have hentry : ∀ i : Fin n, ContinuousLinearMap.blockCLM (X.map u) ξ₀ i = b i.val := fun i ↦ by
+        have huX : u (X i 0) = ιH (conjH (b i.val)) := by
           change ιH (conjH ((InnerProductSpace.toDual 𝕜 H).symm
-            (InnerProductSpace.toDual 𝕜 H (b i.1)))) = _
+            (InnerProductSpace.toDual 𝕜 H (b i.val)))) = _
           rw [LinearIsometryEquiv.symm_apply_apply]
-        have hconj : conjH (b i.1) = b i.1 := by
-          have hb_eq : b i.1 = lp.single (E := fun _ : ℕ ↦ 𝕜) 2 i.1 (1 : 𝕜) :=
-            (b.repr_symm_single i.1).symm
+        have hconj : conjH (b i.val) = b i.val := by
+          have hb_eq : b i.val = lp.single (E := fun _ : ℕ ↦ 𝕜) 2 i.val (1 : 𝕜) :=
+            (b.repr_symm_single i.val).symm
           rw [hb_eq]; ext k
-          change star (lp.single (E := fun _ : ℕ ↦ 𝕜) 2 i.1 (1 : 𝕜) k) =
-            lp.single (E := fun _ : ℕ ↦ 𝕜) 2 i.1 (1 : 𝕜) k
+          change star (lp.single (E := fun _ : ℕ ↦ 𝕜) 2 i.val (1 : 𝕜) k) =
+            lp.single (E := fun _ : ℕ ↦ 𝕜) 2 i.val (1 : 𝕜) k
           rw [lp.single_apply]
-          by_cases hik : k = i.1 <;> simp [hik]
+          by_cases hik : k = i.val <;> simp [hik]
         simp only [ContinuousLinearMap.blockCLM_apply, Fin.sum_univ_one, Matrix.map_apply, huX,
           hconj, ξ₀]
-        exact one_smul 𝕜 (b i.1)
+        exact one_smul 𝕜 (b i.val)
       simp_rw [hentry, b.orthonormal.1]; simp
     have hle := (ContinuousLinearMap.blockCLM (X.map u)).le_opNorm ξ₀
     rw [hξ₀, mul_one] at hle

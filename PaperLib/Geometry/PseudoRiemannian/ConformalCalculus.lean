@@ -6,6 +6,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
@@ -49,6 +50,9 @@ derivative `cov`, without positivity (`[RiemannianBundle]`) assumptions.
 - B. O'Neill, *Semi-Riemannian Geometry*, Academic Press, 1983, Chapters 3 and 9.
 - W. Kühnel and H.-B. Rademacher, *Conformal vector fields on pseudo-Riemannian spaces*,
   Differential Geom. Appl. 7 (1997), 237–250.
+* Soumendu Roy, Santu Dey, Arindam Bhattacharyya, *Geometrical structure in a perfect fluid
+  spacetime with conformal Ricci-Yamabe soliton*, arXiv:2105.11142 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -339,27 +343,28 @@ theorem isConformalKillingWith_iff (Φ : M → ℝ) (V : Π x : M, TangentSpace 
   ⟨fun h ↦ ⟨h.contMDiff, h.lieDerivMetric_eq⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
 
 /-- A vector field `V` is a **conformal Killing field** if `𝓛_V g = 2 Φ g` for some factor `Φ`. -/
-def IsConformalKilling (V : Π x : M, TangentSpace I x) : Prop :=
+@[expose] def IsConformalKilling (V : Π x : M, TangentSpace I x) : Prop :=
   ∃ Φ : M → ℝ, IsConformalKillingWith g cov Φ V
 
 theorem isConformalKilling_iff (V : Π x : M, TangentSpace I x) :
     IsConformalKilling g cov V ↔ ∃ Φ : M → ℝ, IsConformalKillingWith g cov Φ V := Iff.rfl
 
 /-- A vector field `V` is **homothetic with constant `c`** if `𝓛_V g = 2 c g`. -/
-def IsHomotheticWith (c : ℝ) (V : Π x : M, TangentSpace I x) : Prop :=
+@[expose] def IsHomotheticWith (c : ℝ) (V : Π x : M, TangentSpace I x) : Prop :=
   IsConformalKillingWith g cov (fun _ ↦ c) V
 
 theorem isHomotheticWith_iff (c : ℝ) (V : Π x : M, TangentSpace I x) :
     IsHomotheticWith g cov c V ↔ IsConformalKillingWith g cov (fun _ ↦ c) V := Iff.rfl
 
 /-- A vector field `V` is **homothetic** if it is homothetic for some real constant `c`. -/
-def IsHomothetic (V : Π x : M, TangentSpace I x) : Prop := ∃ c : ℝ, IsHomotheticWith g cov c V
+@[expose] def IsHomothetic (V : Π x : M, TangentSpace I x) : Prop :=
+  ∃ c : ℝ, IsHomotheticWith g cov c V
 
 theorem isHomothetic_iff (V : Π x : M, TangentSpace I x) :
     IsHomothetic g cov V ↔ ∃ c : ℝ, IsHomotheticWith g cov c V := Iff.rfl
 
 /-- A vector field `V` is **proper homothetic** if it is homothetic with a nonzero constant `c`. -/
-def IsProperHomothetic (V : Π x : M, TangentSpace I x) : Prop :=
+@[expose] def IsProperHomothetic (V : Π x : M, TangentSpace I x) : Prop :=
   ∃ c : ℝ, c ≠ 0 ∧ IsHomotheticWith g cov c V
 
 theorem isProperHomothetic_iff (V : Π x : M, TangentSpace I x) :
@@ -367,7 +372,7 @@ theorem isProperHomothetic_iff (V : Π x : M, TangentSpace I x) :
 
 /-- A vector field `V` is **proper conformal Killing** (non-homothetic conformal Killing) if it is
 conformal Killing and not homothetic. -/
-def IsProperConformalKilling (V : Π x : M, TangentSpace I x) : Prop :=
+@[expose] def IsProperConformalKilling (V : Π x : M, TangentSpace I x) : Prop :=
   IsConformalKilling g cov V ∧ ¬ IsHomothetic g cov V
 
 theorem isProperConformalKilling_iff (V : Π x : M, TangentSpace I x) :
@@ -380,13 +385,113 @@ section ConformalFactor
 
 variable {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
   {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
-  {Φ : M → ℝ} {V : Π x : M, TangentSpace I x}
+  {Φ Φ₁ Φ₂ : M → ℝ} {c c₁ c₂ : ℝ} {V V₁ V₂ : Π x : M, TangentSpace I x}
 
 /-- Pointwise equal conformal factors yield equivalent `IsConformalKillingWith` witnesses. -/
-theorem IsConformalKillingWith.congr {Φ₁ Φ₂ : M → ℝ}
-    (h : IsConformalKillingWith g cov Φ₁ V) (hΦ : ∀ x, Φ₁ x = Φ₂ x) :
-    IsConformalKillingWith g cov Φ₂ V :=
+theorem IsConformalKillingWith.congr (h : IsConformalKillingWith g cov Φ₁ V)
+    (hΦ : ∀ x, Φ₁ x = Φ₂ x) : IsConformalKillingWith g cov Φ₂ V :=
   ⟨h.contMDiff, fun x u v ↦ by rw [← hΦ x]; exact h.lieDerivMetric_eq x u v⟩
+
+theorem IsConformalKillingWith.isConformalKilling (h : IsConformalKillingWith g cov Φ V) :
+    IsConformalKilling g cov V := ⟨Φ, h⟩
+
+theorem IsHomotheticWith.isConformalKillingWith (h : IsHomotheticWith g cov c V) :
+    IsConformalKillingWith g cov (fun _ ↦ c) V := h
+
+theorem IsHomotheticWith.isHomothetic (h : IsHomotheticWith g cov c V) :
+    IsHomothetic g cov V := ⟨c, h⟩
+
+theorem IsHomothetic.isConformalKilling (h : IsHomothetic g cov V) :
+    IsConformalKilling g cov V :=
+  let ⟨_, hc⟩ := h
+  hc.isConformalKillingWith.isConformalKilling
+
+variable (g cov) in
+@[simp, grind =] theorem isConformalKillingWith_zero_iff (V : Π x : M, TangentSpace I x) :
+    IsConformalKillingWith g cov 0 V ↔ CMDiff ∞ (T% V) ∧ g.IsKillingField cov V := by
+  rw [isConformalKillingWith_iff, g.isKillingField_iff]
+  refine and_congr_right fun _ ↦ ⟨fun h x ↦ ?_, fun h x u v ↦ ?_⟩
+  · ext u v; simpa using h x u v
+  · simp [h x]
+
+variable (g cov) in
+@[simp, grind =] theorem isHomotheticWith_zero_iff (V : Π x : M, TangentSpace I x) :
+    IsHomotheticWith g cov 0 V ↔ CMDiff ∞ (T% V) ∧ g.IsKillingField cov V := by
+  rw [isHomotheticWith_iff, show (fun _ : M ↦ (0 : ℝ)) = 0 from rfl]
+  exact isConformalKillingWith_zero_iff g cov V
+
+variable (g cov) in
+theorem isConformalKillingWith_zero :
+    IsConformalKillingWith g cov 0 (0 : Π x : M, TangentSpace I x) :=
+  (isConformalKillingWith_zero_iff g cov 0).2
+    ⟨Bundle.contMDiff_zeroSection ℝ (TangentSpace I), g.isKillingField_zero cov⟩
+
+variable (g cov) in
+theorem isHomotheticWith_zero :
+    IsHomotheticWith g cov 0 (0 : Π x : M, TangentSpace I x) :=
+  (isHomotheticWith_iff g cov 0 0).2 (isConformalKillingWith_zero g cov)
+
+private theorem lieDerivMetric_add_of_mdiff {x : M} (hV₁ : MDiffAt (T% V₁) x)
+    (hV₂ : MDiffAt (T% V₂) x) (u v : TangentSpace I x) :
+    g.lieDerivMetric cov (V₁ + V₂) x u v =
+      g.lieDerivMetric cov V₁ x u v + g.lieDerivMetric cov V₂ x u v := by
+  simp only [ContMDiffNondegenerateMetric.lieDerivMetric_apply,
+    cov.isCovariantDerivativeOnUniv.add hV₁ hV₂, _root_.add_apply, map_add]
+  ring
+
+private theorem lieDerivMetric_const_smul_of_mdiff (r : ℝ) {x : M} (hV : MDiffAt (T% V) x)
+    (u v : TangentSpace I x) :
+    g.lieDerivMetric cov (r • V) x u v = r * g.lieDerivMetric cov V x u v := by
+  have hleib := cov.isCovariantDerivativeOnUniv.leibniz (g := fun _ : M ↦ r) hV
+    mdifferentiableAt_const (Set.mem_univ x)
+  have hr : (fun _ : M ↦ r) • V = r • V := rfl
+  rw [hr, mvfderiv_const, ContinuousLinearMap.zero_smulRight, add_zero] at hleib
+  simp only [ContMDiffNondegenerateMetric.lieDerivMetric_apply, hleib, _root_.smul_apply,
+    map_smul, smul_eq_mul]
+  ring
+
+theorem IsConformalKillingWith.const_smul (h : IsConformalKillingWith g cov Φ V) (r : ℝ) :
+    IsConformalKillingWith g cov (r • Φ) (r • V) where
+  contMDiff := (contMDiff_const (c := r)).smul_section h.contMDiff
+  lieDerivMetric_eq x u v := by
+    rw [lieDerivMetric_const_smul_of_mdiff r ((h.contMDiff x).mdifferentiableAt (by simp)) u v,
+      h.lieDerivMetric_eq x u v, Pi.smul_apply, smul_eq_mul]
+    ring
+
+theorem IsConformalKillingWith.neg (h : IsConformalKillingWith g cov Φ V) :
+    IsConformalKillingWith g cov (-Φ) (-V) := by
+  simpa only [neg_one_smul] using h.const_smul (-1 : ℝ)
+
+theorem IsConformalKillingWith.add (h₁ : IsConformalKillingWith g cov Φ₁ V₁)
+    (h₂ : IsConformalKillingWith g cov Φ₂ V₂) :
+    IsConformalKillingWith g cov (Φ₁ + Φ₂) (V₁ + V₂) where
+  contMDiff := h₁.contMDiff.add_section h₂.contMDiff
+  lieDerivMetric_eq x u v := by
+    rw [lieDerivMetric_add_of_mdiff ((h₁.contMDiff x).mdifferentiableAt (by simp))
+        ((h₂.contMDiff x).mdifferentiableAt (by simp)) u v,
+      h₁.lieDerivMetric_eq x u v, h₂.lieDerivMetric_eq x u v, Pi.add_apply]
+    ring
+
+theorem IsConformalKillingWith.sub (h₁ : IsConformalKillingWith g cov Φ₁ V₁)
+    (h₂ : IsConformalKillingWith g cov Φ₂ V₂) :
+    IsConformalKillingWith g cov (Φ₁ - Φ₂) (V₁ - V₂) := by
+  simpa only [sub_eq_add_neg] using h₁.add h₂.neg
+
+theorem IsHomotheticWith.const_smul (h : IsHomotheticWith g cov c V) (r : ℝ) :
+    IsHomotheticWith g cov (r * c) (r • V) :=
+  (isHomotheticWith_iff g cov _ _).2 (h.isConformalKillingWith.const_smul r)
+
+theorem IsHomotheticWith.neg (h : IsHomotheticWith g cov c V) :
+    IsHomotheticWith g cov (-c) (-V) := by
+  simpa using h.const_smul (-1 : ℝ)
+
+theorem IsHomotheticWith.add (h₁ : IsHomotheticWith g cov c₁ V₁)
+    (h₂ : IsHomotheticWith g cov c₂ V₂) : IsHomotheticWith g cov (c₁ + c₂) (V₁ + V₂) :=
+  (isHomotheticWith_iff g cov _ _).2 (h₁.isConformalKillingWith.add h₂.isConformalKillingWith)
+
+theorem IsHomotheticWith.sub (h₁ : IsHomotheticWith g cov c₁ V₁)
+    (h₂ : IsHomotheticWith g cov c₂ V₂) : IsHomotheticWith g cov (c₁ - c₂) (V₁ - V₂) :=
+  (isHomotheticWith_iff g cov _ _).2 (h₁.isConformalKillingWith.sub h₂.isConformalKillingWith)
 
 variable [FiniteDimensional ℝ E]
 
@@ -547,7 +652,7 @@ theorem contMDiff_skewEndo [ContMDiffCovariantDerivative cov ∞]
     contMDiffOn_univ.mp (ContMDiffCovariantDerivative.contMDiff.contMDiff
       (by simpa using hV.contMDiffOn))
   have hB := g.contMDiff.clm_bundle_comp hcovV
-  have hadj := g.contMDiff_inverse.clm_bundle_comp fun x ↦ (hB x).contMDiffWithinAt.clm_bundle_flip
+  have hadj := g.isStrong.contMDiff_inverse.clm_bundle_comp hB.clm_bundle_flip
   have hflip_eq (x : M) :
       ((g x).comp (cov V x)).flip = (ContinuousLinearMap.precomp ℝ (cov V x)).comp (g x) := by
     ext v u; simp [ContinuousLinearMap.precomp_apply, g.apply_comm x v]

@@ -37,6 +37,11 @@ function reciprocal identity over commutative `ℚ`-algebras.
   `Combinatorics.coeff_invOfUnit_egf_eq_sum`,
   `Combinatorics.exists_orderedSetPartition_witness_fin3`: multinomial shape counting, EGF
   reciprocal formula, and concrete enumeration witness on `Finset.Icc 1 3`.
+
+## References
+
+* David Galvin, John Engbers, Clifford Smyth, *Reciprocals of thinned exponential series*,
+  arXiv:2303.14057 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,20 +76,20 @@ def orderedSetPartitionEquivSubtype (s : Finset α) :
   toFun P := ⟨P.blocks, BooleanChain.isOrderedPartition_iff.mpr
     ⟨P.nonempty_mem, P.pairwise_disjoint, P.foldr_union_eq⟩⟩
   invFun L :=
-    have h := BooleanChain.isOrderedPartition_iff.mp L.2
-    ⟨L.1, h.1, h.2.1, h.2.2⟩
+    have h := BooleanChain.isOrderedPartition_iff.mp L.property
+    ⟨L.val, h.1, h.2.1, h.2.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp, grind =]
 theorem orderedSetPartitionEquivSubtype_apply (s : Finset α) (P : OrderedSetPartition s) :
-    (orderedSetPartitionEquivSubtype s P).1 = P.blocks :=
+    (orderedSetPartitionEquivSubtype s P).val = P.blocks :=
   rfl
 
 @[simp, grind =]
 theorem orderedSetPartitionEquivSubtype_symm_blocks (s : Finset α)
     (L : {L : List (Finset α) // BooleanChain.IsOrderedPartition s L}) :
-    ((orderedSetPartitionEquivSubtype s).symm L).blocks = L.1 :=
+    ((orderedSetPartitionEquivSubtype s).symm L).blocks = L.val :=
   rfl
 
 /-- Decidable equality on `OrderedSetPartition s` inherited from `blocks`. -/
@@ -344,7 +349,7 @@ instance instUniqueSingleton (a : α) : Unique (OrderedSetPartition ({a} : Finse
     have hlen : P.blocks.length ≤ 1 := by simpa using P.length_blocks_le_card
     rcases hblocks : P.blocks with _ | ⟨B, rest⟩
     · have hemp := P.blocks_eq_nil_iff.mp hblocks
-      exact absurd hemp (Finset.singleton_ne_empty a)
+      exact absurd hemp (Finset.singleton_nonempty a).ne_empty
     · rw [hblocks, List.length_cons] at hlen
       have hrest : rest = [] := List.length_eq_zero_iff.mp (by omega)
       subst hrest
@@ -710,27 +715,27 @@ variable {α β γ : Type*} [DecidableEq α]
 
 /-- Transport a subset `B ⊆ s` along a bijection `e : s ≃ t` to a subset of `t`. -/
 def mapBlock {s : Finset α} {t : Finset β} (e : s ≃ t) (B : Finset α) : Finset β :=
-  (s.attach.filter fun x ↦ x.1 ∈ B).map
-    ⟨fun x ↦ (e x).1, fun _ _ h ↦ e.injective (Subtype.ext h)⟩
+  (s.attach.filter fun x ↦ x.val ∈ B).map
+    ⟨fun x ↦ (e x).val, fun _ _ h ↦ e.injective (Subtype.ext h)⟩
 
 /-- Definitional unfolding of `OrderedSetPartition.mapBlock`. -/
 theorem mapBlock_def {s : Finset α} {t : Finset β} (e : s ≃ t) (B : Finset α) :
-    mapBlock e B = (s.attach.filter fun x ↦ x.1 ∈ B).map
-      ⟨fun x ↦ (e x).1, fun _ _ h ↦ e.injective (Subtype.ext h)⟩ :=
+    mapBlock e B = (s.attach.filter fun x ↦ x.val ∈ B).map
+      ⟨fun x ↦ (e x).val, fun _ _ h ↦ e.injective (Subtype.ext h)⟩ :=
   rfl
 
 @[simp, grind =]
 theorem mem_mapBlock_iff {s : Finset α} {t : Finset β} (e : s ≃ t) {B : Finset α} {y : β} :
-    y ∈ mapBlock e B ↔ ∃ (hy : y ∈ t), (e.symm ⟨y, hy⟩).1 ∈ B := by
+    y ∈ mapBlock e B ↔ ∃ (hy : y ∈ t), (e.symm ⟨y, hy⟩).val ∈ B := by
   rw [mapBlock_def, Finset.mem_map]
   constructor
   · rintro ⟨x, hx, hEq⟩
-    change (e x).1 = y at hEq
+    change (e x).val = y at hEq
     subst hEq
-    exact ⟨(e x).2, by simpa using (Finset.mem_filter.mp hx).2⟩
+    exact ⟨(e x).property, by simpa using (Finset.mem_filter.mp hx).2⟩
   · rintro ⟨hy, hmem⟩
     refine ⟨e.symm ⟨y, hy⟩, Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hmem⟩, ?_⟩
-    change (e (e.symm ⟨y, hy⟩)).1 = y
+    change (e (e.symm ⟨y, hy⟩)).val = y
     simp
 
 /-- Every transported block `mapBlock e B` is a subset of `t`. -/
@@ -740,15 +745,15 @@ theorem mapBlock_subset {s : Finset α} {t : Finset β} (e : s ≃ t) (B : Finse
 /-- Transporting along `e : s ≃ t` maps `x.1` into `mapBlock e B` iff `x.1 ∈ B`. -/
 @[grind =]
 theorem coe_apply_mem_mapBlock {s : Finset α} {t : Finset β} (e : s ≃ t) {B : Finset α} (x : s) :
-    (e x).1 ∈ mapBlock e B ↔ x.1 ∈ B := by
+    (e x).val ∈ mapBlock e B ↔ x.val ∈ B := by
   rw [mem_mapBlock_iff]
-  exact ⟨fun ⟨_, h⟩ ↦ by simpa using h, fun hxB ↦ ⟨(e x).2, by simpa using hxB⟩⟩
+  exact ⟨fun ⟨_, h⟩ ↦ by simpa using h, fun hxB ↦ ⟨(e x).property, by simpa using hxB⟩⟩
 
 /-- Transport preserves cardinality on subsets `B ⊆ s`. -/
 theorem card_mapBlock_of_subset {s : Finset α} {t : Finset β} (e : s ≃ t) {B : Finset α}
     (hB : B ⊆ s) : (mapBlock e B).card = B.card := by
   rw [mapBlock_def, Finset.card_map]
-  refine Finset.card_bij (fun x _ ↦ x.1) (fun x hx ↦ (Finset.mem_filter.mp hx).2)
+  refine Finset.card_bij (fun x _ ↦ x.val) (fun x hx ↦ (Finset.mem_filter.mp hx).2)
     (fun _ _ _ _ h ↦ Subtype.ext h) (fun b hb ↦ ⟨⟨b, hB hb⟩, ?_, rfl⟩)
   exact Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hb⟩
 
@@ -775,7 +780,7 @@ theorem mapBlock_trans [DecidableEq β] {s : Finset α} {t : Finset β} {u : Fin
     (e₁ : s ≃ t) (e₂ : t ≃ u) (B : Finset α) :
     mapBlock (e₁.trans e₂) B = mapBlock e₂ (mapBlock e₁ B) := by
   ext z; simp only [mem_mapBlock_iff, Equiv.symm_trans_apply, Subtype.coe_eta]
-  exact ⟨fun ⟨hz, h⟩ ↦ ⟨hz, (e₂.symm ⟨z, hz⟩).2, h⟩, fun ⟨hz, _, h⟩ ↦ ⟨hz, h⟩⟩
+  exact ⟨fun ⟨hz, h⟩ ↦ ⟨hz, (e₂.symm ⟨z, hz⟩).property, h⟩, fun ⟨hz, _, h⟩ ↦ ⟨hz, h⟩⟩
 
 @[simp]
 theorem mapBlock_symm_mapBlock [DecidableEq β] {s : Finset α} {t : Finset β} (e : s ≃ t)
@@ -800,7 +805,7 @@ def transportFun {s : Finset α} {t : Finset β} (e : s ≃ t) (P : OrderedSetPa
   foldr_union_eq := by
     ext y; rw [Combinatorics.mem_foldr_union_iff]; simp only [List.mem_map]; constructor
     · rintro ⟨_, ⟨B, _, rfl⟩, hy⟩; exact (mem_mapBlock_iff e |>.mp hy).1
-    · intro hy; obtain ⟨B, hB, hxB⟩ := (P.mem_iff_exists_mem_blocks).mp (e.symm ⟨y, hy⟩).2
+    · intro hy; obtain ⟨B, hB, hxB⟩ := (P.mem_iff_exists_mem_blocks).mp (e.symm ⟨y, hy⟩).property
       exact ⟨mapBlock e B, ⟨B, hB, rfl⟩, (mem_mapBlock_iff e).mpr ⟨hy, hxB⟩⟩
 
 /-- Canonical equivalence `OrderedSetPartition s ≃ OrderedSetPartition t` induced by any bijection
@@ -979,7 +984,7 @@ variable {α β : Type*} [LinearOrder α] [LinearOrder β]
 theorem min'_mapBlock_orderIso {s : Finset α} {t : Finset β} (e : s ≃o t) {B : Finset α}
     (hB : B ⊆ s) (hne : B.Nonempty) :
     (mapBlock e.toEquiv B).min' (nonempty_mapBlock_of_subset e.toEquiv hB hne) =
-      (e ⟨B.min' hne, hB (Finset.min'_mem B hne)⟩).1 := by
+      (e ⟨B.min' hne, hB (Finset.min'_mem B hne)⟩).val := by
   apply le_antisymm
   · apply Finset.min'_le
     exact (coe_apply_mem_mapBlock e.toEquiv ⟨B.min' hne, hB (Finset.min'_mem B hne)⟩).mpr
@@ -997,7 +1002,7 @@ theorem min'_mapBlock_orderIso {s : Finset α} {t : Finset β} (e : s ≃o t) {B
 theorem max'_mapBlock_orderIso {s : Finset α} {t : Finset β} (e : s ≃o t) {B : Finset α}
     (hB : B ⊆ s) (hne : B.Nonempty) :
     (mapBlock e.toEquiv B).max' (nonempty_mapBlock_of_subset e.toEquiv hB hne) =
-      (e ⟨B.max' hne, hB (Finset.max'_mem B hne)⟩).1 := by
+      (e ⟨B.max' hne, hB (Finset.max'_mem B hne)⟩).val := by
   apply le_antisymm
   · rw [Finset.max'_le_iff]
     intro y hy
@@ -1015,23 +1020,23 @@ theorem max'_mapBlock_orderIso {s : Finset α} {t : Finset β} (e : s ≃o t) {B
 theorem sort_mapBlock_orderIso {s : Finset α} {t : Finset β} (e : s ≃o t) {B : Finset α}
     (hB : B ⊆ s) :
     (mapBlock e.toEquiv B).sort (· ≤ ·) =
-      (B.sort (· ≤ ·)).pmap (fun a ha ↦ (e ⟨a, ha⟩).1)
+      (B.sort (· ≤ ·)).pmap (fun a ha ↦ (e ⟨a, ha⟩).val)
         (fun _ ha ↦ hB ((Finset.mem_sort _).mp ha)) := by
-  set L := (B.sort (· ≤ ·)).pmap (fun a ha ↦ (e ⟨a, ha⟩).1)
+  set L := (B.sort (· ≤ ·)).pmap (fun a ha ↦ (e ⟨a, ha⟩).val)
     (fun _ ha ↦ hB ((Finset.mem_sort _).mp ha))
   have hnodup : L.Nodup :=
     (Finset.sort_nodup _ _).pmap fun _ _ _ _ hEq ↦
-      congrArg (fun z : s ↦ z.1) (e.injective (Subtype.ext hEq))
+      congrArg (fun z : s ↦ z.val) (e.injective (Subtype.ext hEq))
   have htoFin : L.toFinset = mapBlock e.toEquiv B := by
     ext y
     simp only [L, List.mem_toFinset, List.mem_pmap, Finset.mem_sort, mem_mapBlock_iff]
     constructor
     · rintro ⟨x, hxB, rfl⟩
-      exact ⟨(e ⟨x, hB hxB⟩).2, by simpa using hxB⟩
+      exact ⟨(e ⟨x, hB hxB⟩).property, by simpa using hxB⟩
     · rintro ⟨hyt, hxB⟩
-      exact ⟨(e.symm ⟨y, hyt⟩).1, hxB, by simp⟩
+      exact ⟨(e.symm ⟨y, hyt⟩).val, hxB, by simp⟩
   have hpw_pmap : ∀ (l : List α) (hl : l.Pairwise (· ≤ ·)) (hmem : ∀ a ∈ l, a ∈ s),
-      (l.pmap (fun a ha ↦ (e ⟨a, ha⟩).1) hmem).Pairwise (· ≤ ·) := by
+      (l.pmap (fun a ha ↦ (e ⟨a, ha⟩).val) hmem).Pairwise (· ≤ ·) := by
     intro l hl hmem
     induction l with
     | nil => exact .nil
@@ -1051,12 +1056,12 @@ theorem sort_mapBlock_orderIso {s : Finset α} {t : Finset β} (e : s ≃o t) {B
 theorem sortedUnderlying_transport_orderIso {s : Finset α} {t : Finset β} (e : s ≃o t)
     (P : OrderedSetPartition s) :
     (transport e.toEquiv P).sortedUnderlying =
-      P.sortedUnderlying.pmap (fun a ha ↦ (e ⟨a, ha⟩).1)
+      P.sortedUnderlying.pmap (fun a ha ↦ (e ⟨a, ha⟩).val)
         (fun _ ha ↦ P.mem_sortedUnderlying_iff.mp ha) := by
   have hgen : ∀ (L : List (Finset α)) (hsub : ∀ C ∈ L, C ⊆ s)
       (hmem : ∀ x ∈ L.flatMap (fun C ↦ C.sort (· ≤ ·)), x ∈ s),
       ((L.map (mapBlock e.toEquiv)).flatMap fun D ↦ D.sort (· ≤ ·)) =
-        (L.flatMap fun C ↦ C.sort (· ≤ ·)).pmap (fun a ha ↦ (e ⟨a, ha⟩).1) hmem := by
+        (L.flatMap fun C ↦ C.sort (· ≤ ·)).pmap (fun a ha ↦ (e ⟨a, ha⟩).val) hmem := by
     intro L hsub hmem
     induction L with
     | nil => simp
@@ -1064,7 +1069,7 @@ theorem sortedUnderlying_transport_orderIso {s : Finset α} {t : Finset β} (e :
       change (mapBlock e.toEquiv C).sort (· ≤ ·) ++
           ((cs.map (mapBlock e.toEquiv)).flatMap fun D ↦ D.sort (· ≤ ·)) =
         (C.sort (· ≤ ·) ++ cs.flatMap (fun D ↦ D.sort (· ≤ ·))).pmap
-          (fun a ha ↦ (e ⟨a, ha⟩).1) hmem
+          (fun a ha ↦ (e ⟨a, ha⟩).val) hmem
       rw [List.pmap_append, sort_mapBlock_orderIso e (hsub C List.mem_cons_self),
         ihL (fun D hD ↦ hsub D (List.mem_cons_of_mem C hD))
           (fun x hx ↦ hmem x (List.mem_append_right _ hx))]

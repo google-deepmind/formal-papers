@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.Topology.Homotopy.Lifting
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
@@ -408,7 +409,7 @@ theorem isSimplyConnectedSpace_of_simplyConnectedSpace (S : Type*) [TopologicalS
     rw [IsCoveringMap.monodromy_refl] at hmono
     have huniq : γ.toContinuousMap = hp.liftPath δ.toContinuousMap e₁ (by simp [δ]) :=
       (hp.eq_liftPath_iff' _).mpr ⟨rfl, γ.source⟩
-    have htarget : (hp.monodromy (Path.Homotopic.Quotient.mk δ) ⟨e₁, rfl⟩).1 = e₂ := by
+    have htarget : (hp.monodromy (Path.Homotopic.Quotient.mk δ) ⟨e₁, rfl⟩).val = e₂ := by
       change hp.liftPath δ.toContinuousMap e₁ _ 1 = e₂
       rw [← huniq, Path.coe_toContinuousMap, γ.target]
     exact (congrArg Subtype.val hmono).symm.trans htarget
@@ -444,30 +445,32 @@ open scoped ContDiff Manifold MatrixGroups UpperHalfPlane
 
 /-- Single-chart complex manifold structure on the open unit disc `Metric.ball (0 : ℂ) 1`. -/
 noncomputable instance instChartedSpaceUnitBall : ChartedSpace ℂ (Metric.ball (0 : ℂ) 1) :=
+  letI : Nonempty (Metric.ball (0 : ℂ) 1) := ⟨⟨0, mem_ball_self zero_lt_one⟩⟩
   Metric.isOpen_ball.isOpenEmbedding_subtypeVal.singletonChartedSpace
 
 /-- Complex-analytic manifold structure on the open unit disc `Metric.ball (0 : ℂ) 1`. -/
 instance instIsManifoldUnitBall : IsManifold 𝓘(ℂ) ω (Metric.ball (0 : ℂ) 1) :=
+  letI : Nonempty (Metric.ball (0 : ℂ) 1) := ⟨⟨0, mem_ball_self zero_lt_one⟩⟩
   Metric.isOpen_ball.isOpenEmbedding_subtypeVal.isManifold_singleton
 
 private lemma one_sub_ne_zero_of_mem_unitBall (w : Metric.ball (0 : ℂ) 1) :
-    (1 : ℂ) - w.1 ≠ 0 := by
+    (1 : ℂ) - w.val ≠ 0 := by
   intro h
-  have hw1 : w.1 = 1 := (sub_eq_zero.mp h).symm
-  have hlt : ‖w.1‖ < 1 := mem_ball_zero_iff.mp w.2
+  have hw1 : w.val = 1 := (sub_eq_zero.mp h).symm
+  have hlt : ‖w.val‖ < 1 := mem_ball_zero_iff.mp w.property
   rw [hw1, norm_one] at hlt
   exact lt_irrefl 1 hlt
 
 /-- For $w \in B(0, 1)$, the Cayley image $i (1 + w) / (1 - w)$ lies in the upper half-plane. -/
 theorem cayley_toUpperHalfPlane_im_pos (w : Metric.ball (0 : ℂ) 1) :
-    0 < (Complex.I * (1 + w.1) / (1 - w.1)).im := by
-  have hden : (1 : ℂ) - w.1 ≠ 0 := one_sub_ne_zero_of_mem_unitBall w
-  have hnorm : Complex.normSq w.1 < 1 := by
-    have hlt : ‖w.1‖ < 1 := mem_ball_zero_iff.mp w.2
+    0 < (Complex.I * (1 + w.val) / (1 - w.val)).im := by
+  have hden : (1 : ℂ) - w.val ≠ 0 := one_sub_ne_zero_of_mem_unitBall w
+  have hnorm : Complex.normSq w.val < 1 := by
+    have hlt : ‖w.val‖ < 1 := mem_ball_zero_iff.mp w.property
     rw [← Complex.sq_norm]
-    nlinarith [norm_nonneg w.1]
-  have him : (Complex.I * (1 + w.1) / (1 - w.1)).im =
-      (1 - Complex.normSq w.1) / Complex.normSq (1 - w.1) := by
+    nlinarith [norm_nonneg w.val]
+  have him : (Complex.I * (1 + w.val) / (1 - w.val)).im =
+      (1 - Complex.normSq w.val) / Complex.normSq (1 - w.val) := by
     rw [Complex.div_im]
     simp only [Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, Complex.add_re,
       Complex.add_im, Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im,
@@ -499,12 +502,12 @@ $z \mapsto (z - i) / (z + i)$. -/
 noncomputable def cayleyBiholomorphBallUpperHalfPlane :
     (Metric.ball (0 : ℂ) 1) ≃ₘ^ω⟮𝓘(ℂ), 𝓘(ℂ)⟯ ℍ where
   toEquiv :=
-    { toFun w := ⟨Complex.I * (1 + w.1) / (1 - w.1), cayley_toUpperHalfPlane_im_pos w⟩
+    { toFun w := ⟨Complex.I * (1 + w.val) / (1 - w.val), cayley_toUpperHalfPlane_im_pos w⟩
       invFun z := ⟨((z : ℂ) - Complex.I) / ((z : ℂ) + Complex.I), cayley_toUnitBall_mem z⟩
       left_inv w := by
         ext
-        have h1 : (1 : ℂ) - w.1 ≠ 0 := one_sub_ne_zero_of_mem_unitBall w
-        have h2 : Complex.I * (1 + w.1) / (1 - w.1) + Complex.I ≠ 0 :=
+        have h1 : (1 : ℂ) - w.val ≠ 0 := one_sub_ne_zero_of_mem_unitBall w
+        have h2 : Complex.I * (1 + w.val) / (1 - w.val) + Complex.I ≠ 0 :=
           upperHalfPlane_add_I_ne_zero ⟨_, cayley_toUpperHalfPlane_im_pos w⟩
         have hI : (2 : ℂ) * Complex.I ≠ 0 := mul_ne_zero two_ne_zero Complex.I_ne_zero
         field_simp [h1, h2, hI]
@@ -521,7 +524,7 @@ noncomputable def cayleyBiholomorphBallUpperHalfPlane :
     have hval : ContMDiff 𝓘(ℂ) 𝓘(ℂ) ω (Subtype.val : Metric.ball (0 : ℂ) 1 → ℂ) :=
       contMDiff_isOpenEmbedding Metric.isOpen_ball.isOpenEmbedding_subtypeVal
     refine ContMDiff.of_comp_isOpenEmbedding UpperHalfPlane.isOpenEmbedding_coe (fun w ↦ ?_)
-    have han : AnalyticAt ℂ (fun u : ℂ ↦ Complex.I * (1 + u) / (1 - u)) w.1 :=
+    have han : AnalyticAt ℂ (fun u : ℂ ↦ Complex.I * (1 + u) / (1 - u)) w.val :=
       (analyticAt_const.mul (analyticAt_const.add analyticAt_id)).div
         (analyticAt_const.sub analyticAt_id) (one_sub_ne_zero_of_mem_unitBall w)
     exact (han.contDiffAt (n := ω)).contMDiffAt.comp w (hval w)

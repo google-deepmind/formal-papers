@@ -492,7 +492,8 @@ theorem memLp_value_of_subcritical_gain {N : ℕ} (hN : 1 ≤ N) {r : ℝ}
     (hr2 : 2 ≤ r) (hgap : (2 : ℝ)⁻¹ - r⁻¹ < (N : ℝ)⁻¹) (u : H₀¹(⊤Ω[N])) :
     MemLp (W1p.value (u : H¹(⊤Ω[N]))) (ENNReal.ofReal r) volume := by
   obtain ⟨C, hC⟩ := exists_global_subcritical_eLpNorm_le hN hr2 hgap
-  exact (hC u).trans_lt (by finiteness)
+  exact (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr (by linarith))).mpr
+    ((hC u).trans_lt (by finiteness))
 
 /-- An energy-subcritical pair `(N, p)` satisfies the subcritical Sobolev gain `1/2 - 1/p < 1/N`. -/
 theorem IsEnergySubcritical.subcritical_gain {N : ℕ} {p : ℝ} (hp : IsEnergySubcritical N p) :
@@ -547,7 +548,8 @@ theorem exists_global_sobolev_rpow_le {N : ℕ} {p : ℝ} (hp : IsEnergySubcriti
   obtain ⟨C₀, hC₀⟩ := exists_global_subcritical_eLpNorm_le hN hp2.le hp.subcritical_gain
   refine ⟨(C₀ : ℝ) ^ p, Real.rpow_nonneg C₀.coe_nonneg p, fun u ↦ ?_⟩
   have hmem : MemLp (W1p.value (u : H¹(⊤Ω[N]))) (ENNReal.ofReal p) volume :=
-    (hC₀ u).trans_lt (by finiteness)
+    (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp0)).mpr
+      ((hC₀ u).trans_lt (by finiteness))
   have hint : Integrable (fun x ↦ |W1p.value (u : H¹(⊤Ω[N])) x| ^ p) volume := by
     simpa only [Real.norm_eq_abs, ENNReal.toReal_ofReal hp0.le] using
       hmem.integrable_norm_rpow (ENNReal.ofReal_pos.mpr hp0).ne' ENNReal.ofReal_ne_top

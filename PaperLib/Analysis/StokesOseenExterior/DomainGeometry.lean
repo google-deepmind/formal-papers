@@ -12,7 +12,6 @@ import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
-import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 
 /-!
 # Domain Geometry, Star-Shaped Covers, Truncated-Domain Regularity, and Poincaré–Wirtinger
@@ -26,9 +25,9 @@ domain Oseen estimates:
 2. **Connectedness and $C^{k,\gamma}$ boundary regularity**: spherical shells
    `sphericalShell 3 r₁ r₂` ($0 < r_1 < r_2$) and truncated exterior domains
    `truncatedDomain Ω R` ($R_0 < R$ with $\Omega^c \subseteq B(0, R_0)$).
-3. **Poincaré–Wirtinger inequality on bounded connected Lipschitz domains**: transported from
-   `TauCeti.W1p.exists_eLpNorm_value_sub_setAverage_le_of_isLipschitzDomainWith` via
-   `TauCeti.PDE.euclideanSplitEquiv` and `TauCeti.W1p.compAffineIsometryEquivL`.
+3. **Poincaré–Wirtinger inequality on bounded connected Lipschitz domains**: obtained directly
+   from `TauCeti.W1p.exists_eLpNorm_value_sub_setAverage_le_of_isLipschitzDomain` using
+   `TauCeti.PDE.euclideanSplitEquiv` and `Set.isLipschitzDomain_image_linearIsometryEquiv_iff`.
 4. **Finite smooth partitions of unity and star-shaped open covers** for every nonempty bounded
    Lipschitz domain in $\mathbb{R}^3$.
 -/
@@ -78,7 +77,7 @@ theorem isStarShapedBall_ball {c : Euclid3} {R : ℝ} (hR : 0 < R) :
 theorem isOpen_boundaryCylinder3 (r₀ M : ℝ) : IsOpen (boundaryCylinder 3 r₀ M) := by
   have htan : Continuous (@tangentialCoord 3) := by
     have hdef : (@tangentialCoord 3) =
-        fun x ↦ WithLp.toLp 2 (fun i : Fin 2 ↦ x.ofLp ⟨i.1, by omega⟩) := by
+        fun x ↦ WithLp.toLp 2 (fun i : Fin 2 ↦ x.ofLp ⟨i.val, by omega⟩) := by
       ext x i
       simp [tangentialCoord_apply]
     rw [hdef]
@@ -181,7 +180,7 @@ theorem isStarShapedBall_epigraphCylinder {D : Set Euclid3} (hD : IsOpen D) {r�
       have h1 : ‖tangentialCoord (z - c)‖ ≤ ‖z - c‖ := norm_tangentialCoord_le _
       have h2 : tangentialCoord (z - c) = tangentialCoord z := by
         ext i
-        have hi : i.1 < 2 := i.2
+        have hi : i.val < 2 := i.isLt
         simp [c, tangentialCoord_apply, hi]
       rw [h2] at h1
       exact h1.trans_lt hz
@@ -705,95 +704,30 @@ theorem exists_poincare_wirtinger_w1p {D : Set Euclid3}
         C * lpNorm (TauCeti.W1p.gradient u) 2 (volume.restrict D) := by
   let hd : 0 < (3 : ℕ) := by norm_num
   let e : Euclid3 ≃ₗᵢ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin 2)) := euclideanSplitEquiv hd
-  let g : WithLp 2 (ℝ × EuclideanSpace ℝ (Fin 2)) ≃ᵃⁱ[ℝ] Euclid3 := e.symm.toAffineIsometryEquiv
-  obtain ⟨L, hLD, hbdd_img⟩ :=
+  obtain ⟨_, hLD, _⟩ :=
     TauCeti.PDE.IsBoundedLipschitzDomain.exists_isLipschitzDomainWith_image hD_lip hd
+  have hD_intr : D.IsLipschitzDomain (EuclideanSpace ℝ (Fin 2)) :=
+    (Set.isLipschitzDomain_image_linearIsometryEquiv_iff e).mp hLD.isLipschitzDomain
   let U : Opens Euclid3 := ⟨D, hD_lip.isOpen⟩
-  let V : Opens (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin 2))) :=
-    ⟨e '' D, (e.toHomeomorph.isOpenMap) D hD_lip.isOpen⟩
-  let Vset : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin 2))) := (V : Set _)
-  have hVU : Vset = g ⁻¹' (U : Set Euclid3) := by
-    ext y
-    simp only [Vset, V, U, Opens.coe_mk, mem_preimage, g,
-      LinearIsometryEquiv.coe_toAffineIsometryEquiv]
-    exact ⟨fun ⟨x, hx, hxy⟩ ↦ by rw [← hxy, e.symm_apply_apply]; exact hx,
-      fun hy ↦ ⟨e.symm y, hy, e.apply_symm_apply y⟩⟩
-  have hVU' : Vset = e.symm ⁻¹' D := by
-    simpa [g, U] using hVU
-  have hconnV : IsPreconnected Vset :=
-    hconn.isPreconnected.image e e.continuous.continuousOn
-  have hvolV0 : volume Vset ≠ 0 := by
-    have hneV : Vset.Nonempty := hconn.nonempty.image e
-    exact (V.isOpen.measure_pos volume hneV).ne'
-  obtain ⟨C₀, hC₀_nonneg, hPW⟩ :=
-    TauCeti.W1p.exists_eLpNorm_value_sub_setAverage_le_of_isLipschitzDomainWith
-      (Ω := V) (p := 2) hLD hbdd_img hconnV subset_rfl hvolV0
-  refine ⟨C₀ + 1, by linarith, fun u ↦ ?_⟩
-  let v : TauCeti.W1p volume V 2 := TauCeti.W1p.compAffineIsometryEquivL g hVU u
-  have hmp_symm : MeasurePreserving e.symm volume volume := e.symm.measurePreserving
-  have hmp_rest : MeasurePreserving e.symm (volume.restrict Vset)
-      (volume.restrict D) := by
-    have h1 := hmp_symm.restrict_preimage (s := D) hD_lip.isOpen.measurableSet
-    simpa only [← hVU'] using h1
-  have havg : (⨍ z in Vset, TauCeti.W1p.value v z) =
-      (⨍ y in D, TauCeti.W1p.value u y) := by
-    have hval_ae : TauCeti.W1p.value v =ᵐ[volume.restrict Vset]
-        fun z ↦ TauCeti.W1p.value u (e.symm z) :=
-      TauCeti.W1p.value_compAffineIsometryEquivL_ae g hVU u
-    have hvol_eq : volume Vset = volume D := by
-      have h1 := hmp_rest.measure_preimage MeasurableSet.univ.nullMeasurableSet
-      simpa only [preimage_univ, Measure.restrict_apply_univ] using h1
-    rw [setAverage_eq, setAverage_eq, Measure.real, Measure.real, hvol_eq]
-    congr 1
-    rw [integral_congr_ae hval_ae]
-    exact hmp_rest.integral_comp e.symm.toHomeomorph.measurableEmbedding
-      (fun y ↦ TauCeti.W1p.value u y)
-  have heq_lhs : eLpNorm (fun x ↦ TauCeti.W1p.value u x - ⨍ y in D, TauCeti.W1p.value u y) 2
-      (volume.restrict D) =
-      eLpNorm (fun z ↦ TauCeti.W1p.value v z - ⨍ y in Vset, TauCeti.W1p.value v y) 2
-        (volume.restrict Vset) := by
-    rw [havg]
-    have hval_ae : TauCeti.W1p.value v =ᵐ[volume.restrict Vset]
-        fun z ↦ TauCeti.W1p.value u (e.symm z) :=
-      TauCeti.W1p.value_compAffineIsometryEquivL_ae g hVU u
-    have hcomp := eLpNorm_comp_measurePreserving (p := 2)
-      (g := fun x ↦ TauCeti.W1p.value u x - ⨍ y in D, TauCeti.W1p.value u y)
-      ((Lp.memLp (TauCeti.W1p.value u)).aestronglyMeasurable.sub aestronglyMeasurable_const)
-      hmp_rest
-    dsimp only [Opens.coe_mk] at hcomp
-    rw [← hcomp]
-    exact eLpNorm_congr_ae (hval_ae.symm.mono fun z hz ↦ by simp [hz])
-  have heq_rhs : ‖TauCeti.W1p.gradient v‖ₑ =
-      eLpNorm (TauCeti.W1p.gradient u) 2 (volume.restrict D) := by
-    rw [MeasureTheory.Lp.eNorm_def]
-    have hgrad_ae : TauCeti.W1p.gradient v =ᵐ[volume.restrict Vset]
-        fun z ↦ e (TauCeti.W1p.gradient u (e.symm z)) := by
-      filter_upwards [TauCeti.W1p.gradient_compAffineIsometryEquivL_ae g hVU u] with z hz
-      simpa [g, LinearIsometryEquiv.symm_symm] using hz
-    rw [eLpNorm_congr_ae hgrad_ae]
-    have hmeas_g : AEStronglyMeasurable (fun z ↦ TauCeti.W1p.gradient u (e.symm z))
-        (volume.restrict Vset) :=
-      (Lp.memLp (TauCeti.W1p.gradient u)).aestronglyMeasurable.comp_measurePreserving hmp_rest
-    have hnorm_eq : eLpNorm (fun z ↦ e (TauCeti.W1p.gradient u (e.symm z))) 2
-        (volume.restrict Vset) =
-        eLpNorm (fun z ↦ TauCeti.W1p.gradient u (e.symm z)) 2 (volume.restrict Vset) :=
-      eLpNorm_congr_norm_ae (e.continuous.comp_aestronglyMeasurable hmeas_g) hmeas_g
-        (Eventually.of_forall fun z ↦ e.norm_map _)
-    rw [hnorm_eq]
-    exact eLpNorm_comp_measurePreserving (p := 2)
-      (Lp.memLp (TauCeti.W1p.gradient u)).aestronglyMeasurable hmp_rest
-  have hbd := hPW v
-  rw [← heq_lhs, heq_rhs] at hbd
+  have hvol0 : volume D ≠ 0 := (hD_lip.isOpen.measure_pos volume hconn.nonempty).ne'
+  obtain ⟨C₀, hPW⟩ :=
+    TauCeti.W1p.exists_eLpNorm_value_sub_setAverage_le_of_isLipschitzDomain
+      (U := U) (p := 2) hD_intr (isBoundedLipschitzDomain_iff.mp hD_lip).1
+      hconn.isPreconnected subset_rfl hvol0
+  refine ⟨(C₀ : ℝ) + 1, by positivity, fun u ↦ ?_⟩
+  have hbd := hPW u
+  rw [MeasureTheory.Lp.eNorm_def] at hbd
   have hfin : eLpNorm (TauCeti.W1p.gradient u) 2 (volume.restrict D) ≠ ⊤ :=
     (Lp.memLp (TauCeti.W1p.gradient u)).eLpNorm_ne_top
   have hreal : lpNorm (fun x ↦ TauCeti.W1p.value u x - ⨍ y in D, TauCeti.W1p.value u y) 2
-      (volume.restrict D) ≤ C₀ * lpNorm (TauCeti.W1p.gradient u) 2 (volume.restrict D) := by
-    rw [lpNorm, lpNorm, ← ENNReal.toReal_ofReal hC₀_nonneg, ← ENNReal.toReal_mul]
-    exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin) hbd
+        (volume.restrict D) ≤
+      (C₀ : ℝ) * lpNorm (TauCeti.W1p.gradient u) 2 (volume.restrict D) := by
+    rw [lpNorm, lpNorm, ← ENNReal.coe_toReal (r := C₀), ← ENNReal.toReal_mul]
+    exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hfin) hbd
   calc lpNorm (fun x ↦ TauCeti.W1p.value u x - ⨍ y in D, TauCeti.W1p.value u y) 2
         (volume.restrict D)
-      ≤ C₀ * lpNorm (TauCeti.W1p.gradient u) 2 (volume.restrict D) := hreal
-    _ ≤ (C₀ + 1) * lpNorm (TauCeti.W1p.gradient u) 2 (volume.restrict D) :=
+      ≤ (C₀ : ℝ) * lpNorm (TauCeti.W1p.gradient u) 2 (volume.restrict D) := hreal
+    _ ≤ ((C₀ : ℝ) + 1) * lpNorm (TauCeti.W1p.gradient u) 2 (volume.restrict D) :=
         mul_le_mul_of_nonneg_right (by linarith) lpNorm_nonneg
 
 end PoincareWirtinger
@@ -843,20 +777,20 @@ theorem exists_smooth_partition_of_unity_compact {N : ℕ} {K : Set Euclid3}
     obtain ⟨δ, hδ, hsub⟩ := Metric.isOpen_iff.mp (hV i) x hi
     exact ⟨i, δ, hδ, hsub⟩
   have hopen_cov : K ⊆ ⋃ x : K, ball (x : Euclid3) ((Classical.choose (Classical.choose_spec
-      (hball_ex x.1 x.2))) / 2) := by
+      (hball_ex x.val x.property))) / 2) := by
     intro x hx
     refine mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self ?_⟩
     exact half_pos (Classical.choose_spec (Classical.choose_spec (hball_ex x hx))).1
   obtain ⟨t, ht_cov⟩ := hK.elim_finite_subcover
     (fun x : K ↦ ball (x : Euclid3) ((Classical.choose (Classical.choose_spec
-      (hball_ex x.1 x.2))) / 2))
+      (hball_ex x.val x.property))) / 2))
     (fun _ ↦ isOpen_ball) hopen_cov
-  let idx : K → Fin N := fun x ↦ Classical.choose (hball_ex x.1 x.2)
-  let rad : K → ℝ := fun x ↦ Classical.choose (Classical.choose_spec (hball_ex x.1 x.2))
+  let idx : K → Fin N := fun x ↦ Classical.choose (hball_ex x.val x.property)
+  let rad : K → ℝ := fun x ↦ Classical.choose (Classical.choose_spec (hball_ex x.val x.property))
   have hrad_pos : ∀ x : K, 0 < rad x :=
-    fun x ↦ (Classical.choose_spec (Classical.choose_spec (hball_ex x.1 x.2))).1
+    fun x ↦ (Classical.choose_spec (Classical.choose_spec (hball_ex x.val x.property))).1
   have hball_sub : ∀ x : K, ball (x : Euclid3) (rad x) ⊆ V (idx x) :=
-    fun x ↦ (Classical.choose_spec (Classical.choose_spec (hball_ex x.1 x.2))).2
+    fun x ↦ (Classical.choose_spec (Classical.choose_spec (hball_ex x.val x.property))).2
   choose ψ hψ_cd hψ_cs hψ_ts hψ_01 hψ_1 using
     fun x : K ↦ exists_shifted_radial_cutoff (x : Euclid3) (half_pos (hrad_pos x))
       (half_lt_self (hrad_pos x))
@@ -1006,15 +940,15 @@ theorem exists_starShaped_cover_of_isBoundedLipschitzDomain {D : Set Euclid3}
       exact ⟨C.fromCoord '' boundaryCylinder 3 r_b M_b, c, ρ, R₁,
         isOpen_fromCoord_boundaryCylinder3 C r_b M_b, hxV, hstar⟩
   choose V_pt c_pt ρ_pt R₁_pt hV_open hxV hstar_pt using hcov_pt
-  have hcov_all : closure D ⊆ ⋃ x : closure D, V_pt x.1 x.2 :=
+  have hcov_all : closure D ⊆ ⋃ x : closure D, V_pt x.val x.property :=
     fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, hxV x hx⟩
-  obtain ⟨t, ht_cov⟩ := hcomp.elim_finite_subcover (fun x : closure D ↦ V_pt x.1 x.2)
-    (fun x ↦ hV_open x.1 x.2) hcov_all
+  obtain ⟨t, ht_cov⟩ := hcomp.elim_finite_subcover (fun x : closure D ↦ V_pt x.val x.property)
+    (fun x ↦ hV_open x.val x.property) hcov_all
   let e : Fin t.card ≃ t := (Fintype.equivFinOfCardEq (Fintype.card_coe t)).symm
-  let V : Fin t.card → Set Euclid3 := fun i ↦ V_pt (e i).1.1 (e i).1.2
-  let x₀ : Fin t.card → Euclid3 := fun i ↦ c_pt (e i).1.1 (e i).1.2
-  let r₀ : Fin t.card → ℝ := fun i ↦ ρ_pt (e i).1.1 (e i).1.2
-  let R₁ : Fin t.card → ℝ := fun i ↦ R₁_pt (e i).1.1 (e i).1.2
+  let V : Fin t.card → Set Euclid3 := fun i ↦ V_pt (e i).val.val (e i).val.property
+  let x₀ : Fin t.card → Euclid3 := fun i ↦ c_pt (e i).val.val (e i).val.property
+  let r₀ : Fin t.card → ℝ := fun i ↦ ρ_pt (e i).val.val (e i).val.property
+  let R₁ : Fin t.card → ℝ := fun i ↦ R₁_pt (e i).val.val (e i).val.property
   have hV_op : ∀ i, IsOpen (V i) := fun i ↦ hV_open _ _
   have hV_cov : closure D ⊆ ⋃ i, V i := fun x hx ↦ by
     obtain ⟨y, hyt, hxy⟩ := mem_iUnion₂.mp (ht_cov hx)

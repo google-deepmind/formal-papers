@@ -64,6 +64,8 @@ $$\|v\| \le r \iff -r e \le v \le r e.$$
   DOI `10.1007/978-1-4612-0019-2`.
 - K. R. Goodearl, *Partially Ordered Abelian Groups with Interpolation*, Amer. Math. Soc., 2010,
   DOI `10.1090/surv/020`.
+* Anil Kumar Karn, *Projections in an order unit space and orthogonality*, arXiv:2410.07623
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,7 +94,7 @@ theorem isOrderUnitSpace_iff (V : Type*) [NormedAddCommGroup V] [NormedSpace ℝ
     [IsOrderedAddMonoid V] [IsOrderedModule ℝ V] (e : V) :
     IsOrderUnitSpace V e ↔
       0 ≤ e ∧ ∀ (v : V) {r : ℝ}, 0 ≤ r → (‖v‖ ≤ r ↔ -(r • e) ≤ v ∧ v ≤ r • e) :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+  ⟨fun h ↦ ⟨h.unit_nonneg, h.norm_le_iff⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
 
 section OrderUnitCalculus
 
@@ -343,14 +345,14 @@ instance instIsOrderUnitSpaceSelfAdjoint {A : Type*} [CStarAlgebra A] [PartialOr
     change ‖(v : A)‖ ≤ r ↔ -(r • (1 : A)) ≤ (v : A) ∧ (v : A) ≤ r • (1 : A)
     rw [← Algebra.algebraMap_eq_smul_one]
     refine ⟨fun hvr ↦ ⟨?_, ?_⟩, fun ⟨hlo, hhi⟩ ↦ ?_⟩
-    · have h1 := IsSelfAdjoint.neg_algebraMap_norm_le_self (v : A) v.2
+    · have h1 := IsSelfAdjoint.neg_algebraMap_norm_le_self (v : A) v.property
       rw [Algebra.algebraMap_eq_smul_one] at h1 ⊢
       have h2 : ‖(v : A)‖ • (1 : A) ≤ r • (1 : A) := smul_le_smul_of_nonneg_right hvr zero_le_one
       exact (neg_le_neg h2).trans h1
-    · have h1 := IsSelfAdjoint.le_algebraMap_norm_self (v : A) v.2
+    · have h1 := IsSelfAdjoint.le_algebraMap_norm_self (v : A) v.property
       rw [Algebra.algebraMap_eq_smul_one] at h1 ⊢
       exact h1.trans (smul_le_smul_of_nonneg_right hvr zero_le_one)
-    · have hmax := IsSelfAdjoint.norm_le_max_of_le_of_le hlo hhi v.2
+    · have hmax := IsSelfAdjoint.norm_le_max_of_le_of_le hlo hhi v.property
       rw [Algebra.algebraMap_eq_smul_one] at hmax
       have h1sq : ‖(1 : A)‖ * ‖(1 : A)‖ = ‖(1 : A)‖ := by
         simpa using (CStarRing.norm_star_mul_self (x := (1 : A))).symm

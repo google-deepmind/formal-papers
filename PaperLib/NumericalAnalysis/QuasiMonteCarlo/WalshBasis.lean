@@ -24,6 +24,12 @@ on `[0, 1]`, and the base-`b` Dirichlet kernel identity.
 - `QMC.walsh_orthonormal`, `QMC.sum_walsh_dirichletKernel`: orthonormality and Dirichlet kernel.
 - `QMC.intervalIntegral_unit_eq_sum`, `QMC.intervalIntegrable_walsh`: `b`-adic interval splitting
   and integrability of Walsh functions.
+
+## References
+
+* Fabian Rohner, Christoph Schwab, *Higher-Order QMC $hp$-FEM UQ for Singular Perturbation:
+  Reaction-Diffusion with Gevrey-Parametric Reaction Coefficient*, arXiv:2610.39738 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -115,7 +121,7 @@ lemma norm_walshMulti (b : ℕ) {s : ℕ} (k : Fin s → ℕ) (x : Fin s → ℝ
   exact Finset.prod_eq_one fun j _ ↦ norm_walsh b (k j) (x j)
 
 lemma walshRoot_pow_self {b : ℕ} (hb : 0 < b) : walshRoot b ^ b = 1 := by
-  rw [walshRoot, ← Complex.exp_nat_mul]
+  rw [walshRoot, ← Complex.exp_natCast_mul]
   have hb0 : (b : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hb.ne'
   rw [show (b : ℂ) * (2 * Real.pi * Complex.I / (b : ℂ)) = 2 * Real.pi * Complex.I by field_simp]
   exact Complex.exp_two_pi_mul_I
@@ -126,7 +132,7 @@ lemma walshRoot_pow_mod {b : ℕ} (hb : 0 < b) (n : ℕ) :
 
 lemma walshRoot_pow_ne_one {b r : ℕ} (hr0 : 0 < r) (hrb : r < b) :
     walshRoot b ^ r ≠ 1 := by
-  rw [walshRoot, ← Complex.exp_nat_mul]
+  rw [walshRoot, ← Complex.exp_natCast_mul]
   intro h
   obtain ⟨m, hm⟩ := Complex.exp_eq_one_iff.1 h
   have hb0 : (b : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
@@ -491,14 +497,14 @@ theorem walsh_orthonormal {b : ℕ} (hb : 1 < b) (k l : ℕ) :
       dsimp only [cellVal]
       conv_rhs => rw [← Finset.prod_attach]
       refine Finset.prod_congr rfl fun j _ ↦ ?_
-      have hj := Finset.mem_range.1 j.2
+      have hj := Finset.mem_range.1 j.property
       have hdig := digit_sum_mul_pow hbpos (m := M)
         (g := fun i ↦ if h : M - 1 - i ∈ Finset.range M then f (M - 1 - i) h else 0)
         (fun i hi ↦ by
           have hm : M - 1 - i ∈ Finset.range M := Finset.mem_range.2 (by omega)
           simp only [hm, ↓reduceDIte]; exact Finset.mem_range.1 (hf (M - 1 - i) hm))
-        (r := M - 1 - j.1) (by omega)
-      have hidx : M - 1 - (M - 1 - j.1) = j.1 := by omega
+        (r := M - 1 - j.val) (by omega)
+      have hidx : M - 1 - (M - 1 - j.val) = j.val := by omega
       simp only [hdig, hidx, Finset.mem_range.2 hj, ↓reduceDIte]
   rw [hsum_prod]
   simp_rw [sum_walshRoot_pow hbpos]

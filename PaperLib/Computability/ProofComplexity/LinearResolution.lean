@@ -63,6 +63,8 @@ reduction and `G` admits an `s`-step `Res[⊕]` refutation, then `F` admits a `(
   Applied Logic **171** (2020), no. 1, 102722, `doi:10.1016/j.apal.2019.102722`.
 * J. Krajíček, *Proof Complexity*, Encyclopedia of Mathematics and its Applications, vol. 170,
   Cambridge University Press, 2019, ISBN 978-1-108-49942-2.
+* Hanlin Ren, Yichuan Wang, Yan Zhong, *Hardness of Range Avoidance and Proof Complexity
+  Generators from Demi-Bits*, arXiv:2511.14061 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -968,7 +970,7 @@ theorem resXorRefutable_of_simpleParityReduction
                   exact ⟨f, hfF, rfl⟩
                 · exact hcov₀ g' htl hnon
             · have hUne : U.Nonempty := by
-                rw [Finset.nonempty_iff_ne_empty]
+                rw [← Finset.ne_empty_iff_nonempty]
                 rintro rfl
                 apply hCgTaut
                 intro σ

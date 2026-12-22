@@ -13,12 +13,16 @@ public import TauCeti.MeasureTheory.OptimalTransport.ContinuityEquation.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Normed.Operator.Prod
+import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.ODE.Gronwall
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Sobolev.Mollification.Lipschitz
 import TauCeti.MeasureTheory.Integral.Measurable
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Basic
@@ -648,8 +652,7 @@ private lemma integral_fderiv_add_source_eq_zero_of_norm_fderiv_le
   let ψ (n : ℕ) : ℝ × E → ℝ := fun q ↦ χ (s n • q.2) * φ q
   have hψ (n : ℕ) : ContDiff ℝ 1 (ψ n) := (χ.contDiff.comp (contDiff_snd.const_smul (s n))).mul hφ
   have hψc (n : ℕ) : HasCompactSupport (ψ n) :=
-    χ.hasCompactSupport_cutoff_mul (by positivity) (R := 2 * ((n : ℝ) + 1)) (by
-      change (2 : ℝ) ≤ ((n : ℝ) + 1)⁻¹ * (2 * ((n : ℝ) + 1)); field_simp; rfl) fun _ hq ↦ hzero hq
+    χ.hasCompactSupport_cutoff_mul (by positivity) fun _ hq ↦ hzero hq
   have hderiv (n : ℕ) (q : ℝ × E) (w : E) : fderiv ℝ (ψ n) q (1, w) =
       χ (s n • q.2) * fderiv ℝ φ q (1, w) + φ q * fderiv ℝ χ (s n • q.2) (s n • w) :=
     χ.fderiv_cutoff_mul_apply (hφd q) (s n) w
@@ -693,7 +696,11 @@ private lemma integral_deriv_mul_integral_eq_neg (hc : IsContinuityEquationWithS
     simp [hd.fderiv]
   have hφC (q : ℝ × E) : ‖fderiv ℝ φ q‖ ≤ A * M' + M * A' :=
     TauCeti.norm_fderiv_mul_fst_le (hη.differentiable one_ne_zero q.1)
-      (hu.differentiable one_ne_zero q) (hA q.1) (hA' q.1) (huM q) (hDu q)
+      (hu.differentiable one_ne_zero q) (hA q.1)
+      (ContinuousLinearMap.opNorm_le_bound _ ((norm_nonneg _).trans (hA' q.1)) fun t ↦ by
+        rw [fderiv_eq_smul_deriv]
+        simpa [norm_smul, mul_comm] using mul_le_mul_of_nonneg_right (hA' q.1) (norm_nonneg t))
+      (huM q) (hDu q)
   have h0 := hc.integral_fderiv_add_source_eq_zero_of_norm_fderiv_le hφ hφC
     (tsupport_mul_subset_left.trans <| (tsupport_comp_subset_preimage η continuous_fst).trans
       fun _ hq ↦ ⟨hηs hq, mem_univ _⟩)
@@ -802,7 +809,7 @@ theorem measureReal_univ_sub_eq_intervalIntegral {ν : ℝ → FiniteMeasure E}
     (ν t : Measure E).real univ - (ν s : Measure E).real univ = ∫ r in s..t, (h r).real univ := by
   have h1 := hc.intervalIntegral_integral_fderiv_eq_sub hν (u := fun _ ↦ (1 : ℝ)) contDiff_const
     (M := 1) (fun _ ↦ by simp) (M' := 0) (fun _ ↦ by simp) hs ht
-  simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, integral_zero,
+  simp only [fderiv_fun_const, zero_apply, integral_zero,
     intervalIntegral.integral_zero, zero_add, integral_const, smul_eq_mul, mul_one] at h1
   exact h1.symm
 

@@ -11,6 +11,7 @@ public import Mathlib.Data.Matrix.Block
 public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.Connected.Basic
 
+import PaperLib.Analysis.Matrix.TransientGrowth.NormalPseudospectrum
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Complex.AbsMax
@@ -18,7 +19,6 @@ import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.L2OpNorm
-import TauCeti.Analysis.Matrix.Normal
 import TauCeti.Topology.ConnectedComponents
 
 /-!
@@ -60,6 +60,12 @@ Trefethen--Embree, *Spectra and Pseudospectra*):
   `Matrix.isConnected_pseudospectrum_diagonal_pair`,
   `Matrix.ncard_connectedComponents_pseudospectrum_diagonal_pair_eq_one`,
   `Matrix.pseudospectrum_diagonal_zero_four_splitting`.
+
+## References
+
+* Michele Benzi, Daniele La Pegna, Paolo Maria Mariano, *Spectra and pseudospectra in the
+  evaluation of material stability in phase field schemes*, arXiv:2410.20570 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -272,17 +278,8 @@ section NormalDisk
 the eigenvalues of `A` is contained in `A.pseudospectrum ε`. -/
 theorem biUnion_ball_spectrum_subset_pseudospectrum (A : Matrix ι ι ℂ) (ε : ℝ) :
     (⋃ μ ∈ spectrum ℂ A, Metric.ball μ ε) ⊆ A.pseudospectrum ε := by
-  intro z hz
-  simp only [mem_iUnion, mem_ball, dist_eq_norm] at hz
-  rcases hz with ⟨μ, hμ, hzμ⟩
-  rw [mem_pseudospectrum_iff_exists_add_spectrum]
-  refine ⟨(z - μ) • (1 : Matrix ι ι ℂ), ?_, ?_⟩
-  · rw [← l2_opNorm_toEuclideanCLM, map_smul, map_one, norm_smul]
-    change ‖z - μ‖ * ‖ContinuousLinearMap.id ℂ (EuclideanSpace ℂ ι)‖ < ε
-    exact (mul_le_of_le_one_right (norm_nonneg _) ContinuousLinearMap.norm_id_le).trans_lt hzμ
-  · have heq : z • (1 : Matrix ι ι ℂ) - (A + (z - μ) • 1) = μ • 1 - A := by rw [sub_smul]; abel
-    rwa [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one, heq,
-      ← Algebra.algebraMap_eq_smul_one, ← spectrum.mem_iff]
+  rw [← spectrum_add_ball_eq_biUnion_ball]
+  exact spectrum_add_ball_subset_pseudospectrum A ε
 
 /-- For `0 < ε`, the $\varepsilon$-pseudospectrum of a diagonal complex matrix `diagonal d` is the
 union of the open disks `Metric.ball (d i) ε`. -/
@@ -315,17 +312,8 @@ $\varepsilon$-pseudospectrum equals the union of open `ε`-disks centered at `sp
 theorem pseudospectrum_eq_biUnion_ball_of_isStarNormal (A : Matrix ι ι ℂ) [IsStarNormal A]
     {ε : ℝ} (hε : 0 < ε) :
     A.pseudospectrum ε = ⋃ μ ∈ spectrum ℂ A, Metric.ball μ ε := by
-  obtain ⟨U, hU, d, hd⟩ := exists_mem_unitaryGroup_star_mul_mul_eq_diagonal A
-  let u : unitaryGroup ι ℂ := star ⟨U, hU⟩
-  have hu_conj : (u : Matrix ι ι ℂ) * A * (u : Matrix ι ι ℂ)ᴴ = diagonal d := by
-    simpa [u, star_eq_conjTranspose] using hd
-  have hspec : spectrum ℂ A = Set.range d := by
-    let U' : unitary (Matrix ι ι ℂ) := ⟨U, hU⟩
-    rw [← Unitary.spectrum_star_left_conjugate (U := U') (a := A)]
-    change spectrum ℂ (star U * A * U) = Set.range d
-    rw [hd, spectrum_diagonal]
-  rw [← pseudospectrum_conj_unitary u A ε, hu_conj, pseudospectrum_diagonal d hε, hspec,
-    Set.biUnion_range]
+  let _ := hε
+  rw [pseudospectrum_eq_spectrum_add_ball_of_isStarNormal, spectrum_add_ball_eq_biUnion_ball]
 
 end NormalDisk
 

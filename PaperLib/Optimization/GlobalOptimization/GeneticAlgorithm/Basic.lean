@@ -77,6 +77,12 @@ constraint-violation count penalization on canonical `Mathlib` carriers:
   `PaperLib.GeneticAlgorithm.isConstraintFeasible_traceOffspring_zero`,
   `PaperLib.GeneticAlgorithm.bestPopVal_tracePop_strict_descent`,
   `PaperLib.GeneticAlgorithm.isMinOn_traceObj_tracePop_two`.
+
+## References
+
+* Mansoor Davoodi, Ana Batista, Abhishek Senapati, Justin M. Calabrese, *Personnel Scheduling
+  and Testing Strategy during Pandemics: The case of COVID-19*, arXiv:2301.03382 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,42 +283,42 @@ section Variation
 variable {L : ℕ} {α : Type*}
 /-- Left single-point crossover offspring taking `x k` for `k.1 < c` and `y k` for `c ≤ k.1`. -/
 @[expose] def crossoverLeft (c : ℕ) (x y : Fin L → α) : Fin L → α :=
-  fun k ↦ if k.1 < c then x k else y k
+  fun k ↦ if k.val < c then x k else y k
 
 /-- Definitional formula for `PaperLib.GeneticAlgorithm.crossoverLeft`. -/
 theorem crossoverLeft_def (c : ℕ) (x y : Fin L → α) :
-    crossoverLeft c x y = fun k ↦ if k.1 < c then x k else y k := rfl
+    crossoverLeft c x y = fun k ↦ if k.val < c then x k else y k := rfl
 
 /-- Locuswise evaluation of `PaperLib.GeneticAlgorithm.crossoverLeft`. -/
 @[simp, grind =] lemma crossoverLeft_apply (c : ℕ) (x y : Fin L → α) (k : Fin L) :
-    crossoverLeft c x y k = if k.1 < c then x k else y k := rfl
+    crossoverLeft c x y k = if k.val < c then x k else y k := rfl
 
 /-- Left crossover inherits from parent `x` strictly before cut `c`. -/
-lemma crossoverLeft_apply_of_lt {c : ℕ} (x y : Fin L → α) {k : Fin L} (hk : k.1 < c) :
+lemma crossoverLeft_apply_of_lt {c : ℕ} (x y : Fin L → α) {k : Fin L} (hk : k.val < c) :
     crossoverLeft c x y k = x k := by simp [hk]
 
 /-- Left crossover inherits from parent `y` at and after cut `c`. -/
-lemma crossoverLeft_apply_of_le {c : ℕ} (x y : Fin L → α) {k : Fin L} (hk : c ≤ k.1) :
+lemma crossoverLeft_apply_of_le {c : ℕ} (x y : Fin L → α) {k : Fin L} (hk : c ≤ k.val) :
     crossoverLeft c x y k = y k := by simp [not_lt.mpr hk]
 
 /-- Right single-point crossover offspring taking `y k` for `k.1 < c` and `x k` for `c ≤ k.1`. -/
 @[expose] def crossoverRight (c : ℕ) (x y : Fin L → α) : Fin L → α :=
-  fun k ↦ if k.1 < c then y k else x k
+  fun k ↦ if k.val < c then y k else x k
 
 /-- Definitional formula for `PaperLib.GeneticAlgorithm.crossoverRight`. -/
 theorem crossoverRight_def (c : ℕ) (x y : Fin L → α) :
-    crossoverRight c x y = fun k ↦ if k.1 < c then y k else x k := rfl
+    crossoverRight c x y = fun k ↦ if k.val < c then y k else x k := rfl
 
 /-- Locuswise evaluation of `PaperLib.GeneticAlgorithm.crossoverRight`. -/
 @[simp, grind =] lemma crossoverRight_apply (c : ℕ) (x y : Fin L → α) (k : Fin L) :
-    crossoverRight c x y k = if k.1 < c then y k else x k := rfl
+    crossoverRight c x y k = if k.val < c then y k else x k := rfl
 
 /-- Right crossover inherits from parent `y` strictly before cut `c`. -/
-lemma crossoverRight_apply_of_lt {c : ℕ} (x y : Fin L → α) {k : Fin L} (hk : k.1 < c) :
+lemma crossoverRight_apply_of_lt {c : ℕ} (x y : Fin L → α) {k : Fin L} (hk : k.val < c) :
     crossoverRight c x y k = y k := by simp [hk]
 
 /-- Right crossover inherits from parent `x` at and after cut `c`. -/
-lemma crossoverRight_apply_of_le {c : ℕ} (x y : Fin L → α) {k : Fin L} (hk : c ≤ k.1) :
+lemma crossoverRight_apply_of_le {c : ℕ} (x y : Fin L → α) {k : Fin L} (hk : c ≤ k.val) :
     crossoverRight c x y k = x k := by simp [not_lt.mpr hk]
 
 /-- Parent-swap duality between right and left single-point crossover. -/
@@ -337,27 +343,27 @@ theorem crossoverRight_eq_crossoverLeft_swap (c : ℕ) (x y : Fin L → α) :
 
 /-- Left crossover at any cut `c ≥ L` returns the first parent `x`. -/
 theorem crossoverLeft_of_le {c : ℕ} (hc : L ≤ c) (x y : Fin L → α) :
-    crossoverLeft c x y = x := by ext k; exact crossoverLeft_apply_of_lt x y (k.2.trans_le hc)
+    crossoverLeft c x y = x := by ext k; exact crossoverLeft_apply_of_lt x y (k.isLt.trans_le hc)
 
 /-- Right crossover at any cut `c ≥ L` returns the second parent `y`. -/
 theorem crossoverRight_of_le {c : ℕ} (hc : L ≤ c) (x y : Fin L → α) :
-    crossoverRight c x y = y := by ext k; exact crossoverRight_apply_of_lt x y (k.2.trans_le hc)
+    crossoverRight c x y = y := by ext k; exact crossoverRight_apply_of_lt x y (k.isLt.trans_le hc)
 
 /-- Recombining the complementary crossover children at cut `c` via `crossoverLeft` recovers `x`. -/
 @[simp, grind =] theorem crossoverLeft_crossoverLeft_crossoverRight (c : ℕ) (x y : Fin L → α) :
     crossoverLeft c (crossoverLeft c x y) (crossoverRight c x y) = x := by
-  ext k; by_cases hk : k.1 < c <;> simp [hk]
+  ext k; by_cases hk : k.val < c <;> simp [hk]
 
 /-- Recombining the complementary crossover children at cut `c` via `crossoverRight` recovers
 `y`. -/
 @[simp, grind =] theorem crossoverRight_crossoverLeft_crossoverRight (c : ℕ) (x y : Fin L → α) :
     crossoverRight c (crossoverLeft c x y) (crossoverRight c x y) = y := by
-  ext k; by_cases hk : k.1 < c <;> simp [hk]
+  ext k; by_cases hk : k.val < c <;> simp [hk]
 
 /-- Pointwise additive conservation of alleles under complementary single-point crossover. -/
 theorem crossoverLeft_add_crossoverRight_apply [AddCommMonoid α] (c : ℕ) (x y : Fin L → α)
     (k : Fin L) : crossoverLeft c x y k + crossoverRight c x y k = x k + y k := by
-  by_cases hk : k.1 < c <;> simp [hk, add_comm]
+  by_cases hk : k.val < c <;> simp [hk, add_comm]
 
 /-- Total locus-sum conservation across complementary single-point crossover offspring. -/
 theorem sum_crossoverLeft_add_sum_crossoverRight [AddCommMonoid α] (c : ℕ) (x y : Fin L → α) :
@@ -374,7 +380,7 @@ theorem card_true_crossoverLeft_add_crossoverRight (c : ℕ) (x y : Fin L → Bo
   simp only [Finset.card_filter]
   rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  by_cases hk : k.1 < c <;> simp [hk, add_comm]
+  by_cases hk : k.val < c <;> simp [hk, add_comm]
 
 /-- Two-locus swap mutation reindexing chromosome `x` along `Equiv.swap i j`. -/
 @[expose] def swapMutate (i j : Fin L) (x : Fin L → α) : Fin L → α :=

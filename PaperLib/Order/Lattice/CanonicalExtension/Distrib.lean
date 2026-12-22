@@ -81,6 +81,9 @@ implication, co-Heyting subtraction, and Boolean complementation.
   677–680, `doi:10.1090/s0002-9939-1952-0052392-3`.
 - G. Birkhoff, *Rings of sets*, Duke Math. J. **3** (1937), 443–454,
   `doi:10.1215/s0012-7094-37-00334-x`.
+* Andrea De Domenico, Ali Farjami, Krishna Manoorkar, Alessandra Palmigiano, Mattia Panettiere,
+  et al., *Obligations and permissions, algebraically*, arXiv:2403.03148 (2024) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -103,7 +106,7 @@ section PrimeIrred
 variable {A : Type u} [DistribLattice A]
 
 private lemma mem_symm_primeComplEquiv_iff (P : {P : Order.PFilter A // P.IsPrime}) (a : A) :
-    a ∈ ((Order.Ideal.primeComplEquiv A).symm P).1 ↔ a ∉ P.1 := by
+    a ∈ ((Order.Ideal.primeComplEquiv A).symm P).val ↔ a ∉ P.val := by
   rw [← SetLike.mem_coe, Order.Ideal.coe_primeComplEquiv_symm_apply]
   rfl
 
@@ -111,7 +114,7 @@ private lemma mem_symm_primeComplEquiv_iff (P : {P : Order.PFilter A // P.IsPrim
 `closedOfFilter P ≤ x ↔ ¬ (x ≤ openOfIdeal (A \ P))`. -/
 theorem closedOfFilter_le_iff_not_le_complIdeal (P : {P : Order.PFilter A // P.IsPrime})
     (x : CanonicalExtension A) :
-    closedOfFilter P.1 ≤ x ↔ ¬ x ≤ openOfIdeal ((Order.Ideal.primeComplEquiv A).symm P).1 := by
+    closedOfFilter P.val ≤ x ↔ ¬ x ≤ openOfIdeal ((Order.Ideal.primeComplEquiv A).symm P).val := by
   refine ⟨fun hPx hxJ ↦ ?_, fun hnot ↦ ?_⟩
   · obtain ⟨c, hcP, hcJ⟩ := closedOfFilter_le_openOfIdeal_iff.mp (hPx.trans hxJ)
     exact ((mem_symm_primeComplEquiv_iff P c).mp hcJ) hcP
@@ -120,7 +123,7 @@ theorem closedOfFilter_le_iff_not_le_complIdeal (P : {P : Order.PFilter A // P.I
     rw [← lowerPolar_intent] at hmem
     simp only [mem_lowerPolar_iff, not_forall] at hmem
     obtain ⟨I, hIx, hnotpol⟩ := hmem
-    have hIJ : I ≤ ((Order.Ideal.primeComplEquiv A).symm P).1 := fun a haI ↦
+    have hIJ : I ≤ ((Order.Ideal.primeComplEquiv A).symm P).val := fun a haI ↦
       (mem_symm_primeComplEquiv_iff P a).mpr fun haP ↦ hnotpol ⟨a, haP, haI⟩
     exact hnot ((le_openOfIdeal_iff.mpr hIx).trans (openOfIdeal_mono hIJ))
 
@@ -128,56 +131,56 @@ theorem closedOfFilter_le_iff_not_le_complIdeal (P : {P : Order.PFilter A // P.I
 `x ≤ openOfIdeal J ↔ ¬ (closedOfFilter (A \ J) ≤ x)`. -/
 theorem le_openOfIdeal_iff_not_complFilter_le (J : {J : Order.Ideal A // J.IsPrime})
     (x : CanonicalExtension A) :
-    x ≤ openOfIdeal J.1 ↔ ¬ closedOfFilter (Order.Ideal.primeComplEquiv A J).1 ≤ x := by
+    x ≤ openOfIdeal J.val ↔ ¬ closedOfFilter (Order.Ideal.primeComplEquiv A J).val ≤ x := by
   let P : {P : Order.PFilter A // P.IsPrime} := Order.Ideal.primeComplEquiv A J
-  have hJP : ((Order.Ideal.primeComplEquiv A).symm P).1 = J.1 :=
+  have hJP : ((Order.Ideal.primeComplEquiv A).symm P).val = J.val :=
     congrArg Subtype.val ((Order.Ideal.primeComplEquiv A).symm_apply_apply J)
   have h := closedOfFilter_le_iff_not_le_complIdeal P x
   rw [hJP] at h
   exact iff_not_comm.mp h
 
-/-- Every prime filter element `closedOfFilter P.1` is completely join-prime in
+/-- Every prime filter element `closedOfFilter P.val` is completely join-prime in
 `Order.CanonicalExtension A`. -/
 theorem completelyJoinPrime_closedOfFilter (P : {P : Order.PFilter A // P.IsPrime})
-    {S : Set (CanonicalExtension A)} (h : closedOfFilter P.1 ≤ sSup S) :
-    ∃ x ∈ S, closedOfFilter P.1 ≤ x := by
+    {S : Set (CanonicalExtension A)} (h : closedOfFilter P.val ≤ sSup S) :
+    ∃ x ∈ S, closedOfFilter P.val ≤ x := by
   by_contra! hnone
-  have hle : sSup S ≤ openOfIdeal ((Order.Ideal.primeComplEquiv A).symm P).1 :=
+  have hle : sSup S ≤ openOfIdeal ((Order.Ideal.primeComplEquiv A).symm P).val :=
     sSup_le fun x hxS ↦ by_contra fun hnot ↦
       hnone x hxS ((closedOfFilter_le_iff_not_le_complIdeal P x).mpr hnot)
   exact (closedOfFilter_le_iff_not_le_complIdeal P (sSup S)).mp h hle
 
-/-- Every prime ideal element `openOfIdeal J.1` is completely meet-prime in
+/-- Every prime ideal element `openOfIdeal J.val` is completely meet-prime in
 `Order.CanonicalExtension A`. -/
 theorem completelyMeetPrime_openOfIdeal (J : {J : Order.Ideal A // J.IsPrime})
-    {S : Set (CanonicalExtension A)} (h : sInf S ≤ openOfIdeal J.1) :
-    ∃ x ∈ S, x ≤ openOfIdeal J.1 := by
+    {S : Set (CanonicalExtension A)} (h : sInf S ≤ openOfIdeal J.val) :
+    ∃ x ∈ S, x ≤ openOfIdeal J.val := by
   by_contra! hnone
-  have hle : closedOfFilter (Order.Ideal.primeComplEquiv A J).1 ≤ sInf S :=
+  have hle : closedOfFilter (Order.Ideal.primeComplEquiv A J).val ≤ sInf S :=
     le_sInf fun x hxS ↦ by
       by_contra hnot
       exact hnone x hxS ((le_openOfIdeal_iff_not_complFilter_le J x).mpr hnot)
   exact (le_openOfIdeal_iff_not_complFilter_le J (sInf S)).mp h hle
 
-/-- Every prime filter element `closedOfFilter P.1` is completely join-irreducible. -/
+/-- Every prime filter element `closedOfFilter P.val` is completely join-irreducible. -/
 theorem completeSupIrred_closedOfFilter (P : {P : Order.PFilter A // P.IsPrime}) :
-    CompleteSupIrred (closedOfFilter P.1) := by
+    CompleteSupIrred (closedOfFilter P.val) := by
   intro S hS
   obtain ⟨x, hxS, hPx⟩ := completelyJoinPrime_closedOfFilter P (le_of_eq hS)
   exact le_antisymm (hS ▸ le_sSup hxS) hPx ▸ hxS
 
-/-- Every prime ideal element `openOfIdeal J.1` is completely meet-irreducible. -/
+/-- Every prime ideal element `openOfIdeal J.val` is completely meet-irreducible. -/
 theorem completeInfIrred_openOfIdeal (J : {J : Order.Ideal A // J.IsPrime}) :
-    CompleteInfIrred (openOfIdeal J.1) := by
+    CompleteInfIrred (openOfIdeal J.val) := by
   intro S hS
   obtain ⟨x, hxS, hxJ⟩ := completelyMeetPrime_openOfIdeal J (le_of_eq hS.symm)
   exact le_antisymm hxJ (hS ▸ sInf_le hxS) ▸ hxS
 
 /-- Prime separation in `CanonicalExtension A`: if `¬ u ≤ v`, there exists a prime filter `P`
-of `A` such that `closedOfFilter P.1 ≤ u` and `¬ closedOfFilter P.1 ≤ v`. -/
+of `A` such that `closedOfFilter P.val ≤ u` and `¬ closedOfFilter P.val ≤ v`. -/
 theorem exists_isPrime_closedOfFilter_le_not_le {u v : CanonicalExtension A} (huv : ¬ u ≤ v) :
     ∃ P : {P : Order.PFilter A // P.IsPrime},
-      closedOfFilter P.1 ≤ u ∧ ¬ closedOfFilter P.1 ≤ v := by
+      closedOfFilter P.val ≤ u ∧ ¬ closedOfFilter P.val ≤ v := by
   have hex : ∃ F ∈ u.extent, ∃ I ∈ v.intent, ¬ closedOfFilter F ≤ openOfIdeal I := by
     by_contra! hall
     refine huv ?_
@@ -199,9 +202,9 @@ theorem exists_isPrime_closedOfFilter_le_not_le {u v : CanonicalExtension A} (hu
   exact Set.disjoint_left.mp hPI hcP hcI
 
 /-- Dual prime separation in `CanonicalExtension A`: if `¬ u ≤ v`, there exists a prime ideal
-`J` of `A` such that `v ≤ openOfIdeal J.1` and `¬ u ≤ openOfIdeal J.1`. -/
+`J` of `A` such that `v ≤ openOfIdeal J.val` and `¬ u ≤ openOfIdeal J.val`. -/
 theorem exists_isPrime_le_openOfIdeal_not_le {u v : CanonicalExtension A} (huv : ¬ u ≤ v) :
-    ∃ J : {J : Order.Ideal A // J.IsPrime}, v ≤ openOfIdeal J.1 ∧ ¬ u ≤ openOfIdeal J.1 := by
+    ∃ J : {J : Order.Ideal A // J.IsPrime}, v ≤ openOfIdeal J.val ∧ ¬ u ≤ openOfIdeal J.val := by
   obtain ⟨P, hPu, hPv⟩ := exists_isPrime_closedOfFilter_le_not_le huv
   let J : {J : Order.Ideal A // J.IsPrime} := (Order.Ideal.primeComplEquiv A).symm P
   refine ⟨J, by_contra fun hnot ↦ hPv ((closedOfFilter_le_iff_not_le_complIdeal P v).mpr hnot),
@@ -238,7 +241,7 @@ theorem completeSupIrred_iff_exists_isPrime {j : CanonicalExtension A} :
     refine le_antisymm ?_ (sSup_le fun _ hk ↦ hk.2)
     by_contra hnot
     obtain ⟨P, hPj, hPnot⟩ := exists_isPrime_closedOfFilter_le_not_le hnot
-    exact hPnot (le_sSup ⟨⟨P.1, P.2, rfl⟩, hPj⟩)
+    exact hPnot (le_sSup ⟨⟨P.val, P.property, rfl⟩, hPj⟩)
   obtain ⟨⟨P, hP, rfl⟩, _⟩ := hj S hjS
   exact ⟨P, hP, rfl⟩
 
@@ -253,7 +256,7 @@ theorem completeInfIrred_iff_exists_isPrime {m : CanonicalExtension A} :
     refine le_antisymm (le_sInf fun _ ho ↦ ho.2) ?_
     by_contra hnot
     obtain ⟨J, hmJ, hnotJ⟩ := exists_isPrime_le_openOfIdeal_not_le hnot
-    exact hnotJ (sInf_le ⟨⟨J.1, J.2, rfl⟩, hmJ⟩)
+    exact hnotJ (sInf_le ⟨⟨J.val, J.property, rfl⟩, hmJ⟩)
   obtain ⟨⟨J, hJ, rfl⟩, _⟩ := hm S hmS
   exact ⟨J, hJ, rfl⟩
 
@@ -305,14 +308,14 @@ def primeFilterOfCompleteSupIrred (j : CanonicalExtension A) (hj : CompleteSupIr
 @[simp, grind =]
 theorem mem_primeFilterOfCompleteSupIrred_iff {j : CanonicalExtension A}
     (hj : CompleteSupIrred j) {a : A} :
-    a ∈ (primeFilterOfCompleteSupIrred j hj).1 ↔ j ≤ toCE a := Iff.rfl
+    a ∈ (primeFilterOfCompleteSupIrred j hj).val ↔ j ≤ toCE a := Iff.rfl
 
 @[simp]
 theorem closedOfFilter_primeFilterOfCompleteSupIrred {j : CanonicalExtension A}
     (hj : CompleteSupIrred j) :
-    closedOfFilter (primeFilterOfCompleteSupIrred j hj).1 = j := by
+    closedOfFilter (primeFilterOfCompleteSupIrred j hj).val = j := by
   obtain ⟨P, _, rfl⟩ := completeSupIrred_iff_exists_isPrime.mp hj
-  have heq : (primeFilterOfCompleteSupIrred (closedOfFilter P) hj).1 = P := by
+  have heq : (primeFilterOfCompleteSupIrred (closedOfFilter P) hj).val = P := by
     ext x
     rw [SetLike.mem_coe, SetLike.mem_coe, mem_primeFilterOfCompleteSupIrred_iff hj,
       closedOfFilter_le_toCE_iff]
@@ -323,26 +326,27 @@ completely join-irreducible elements `J^∞(A^δ)` of `Order.CanonicalExtension 
 @[expose]
 def primeFilterOrderIsoCompleteSupIrred :
     {P : Order.PFilter A // P.IsPrime}ᵒᵈ ≃o {j : CanonicalExtension A // CompleteSupIrred j} where
-  toFun P := ⟨closedOfFilter (OrderDual.ofDual P).1,
+  toFun P := ⟨closedOfFilter (OrderDual.ofDual P).val,
     completeSupIrred_closedOfFilter (OrderDual.ofDual P)⟩
-  invFun j := OrderDual.toDual (primeFilterOfCompleteSupIrred j.1 j.2)
+  invFun j := OrderDual.toDual (primeFilterOfCompleteSupIrred j.val j.property)
   left_inv P := by
     apply OrderDual.ofDual.injective
     apply Subtype.ext
     ext x
     rw [SetLike.mem_coe, SetLike.mem_coe]
-    change closedOfFilter (OrderDual.ofDual P).1 ≤ toCE x ↔ x ∈ (OrderDual.ofDual P).1
+    change closedOfFilter (OrderDual.ofDual P).val ≤ toCE x ↔ x ∈ (OrderDual.ofDual P).val
     exact closedOfFilter_le_toCE_iff
-  right_inv j := Subtype.ext (closedOfFilter_primeFilterOfCompleteSupIrred j.2)
+  right_inv j := Subtype.ext (closedOfFilter_primeFilterOfCompleteSupIrred j.property)
   map_rel_iff' {P Q} := by
-    change closedOfFilter (OrderDual.ofDual P).1 ≤ closedOfFilter (OrderDual.ofDual Q).1 ↔ P ≤ Q
+    change closedOfFilter (OrderDual.ofDual P).val ≤ closedOfFilter (OrderDual.ofDual Q).val ↔
+      P ≤ Q
     rw [closedOfFilter_le_closedOfFilter_iff]
     rfl
 
 @[simp, grind =]
 theorem primeFilterOrderIsoCompleteSupIrred_apply
     (P : {P : Order.PFilter A // P.IsPrime}ᵒᵈ) :
-    (primeFilterOrderIsoCompleteSupIrred P).1 = closedOfFilter (OrderDual.ofDual P).1 := rfl
+    (primeFilterOrderIsoCompleteSupIrred P).val = closedOfFilter (OrderDual.ofDual P).val := rfl
 
 /-- The prime ideal `I_m = {a : A | toCE a ≤ m}` associated with a completely meet-irreducible
 element `m : Order.CanonicalExtension A`. -/
@@ -373,14 +377,14 @@ def primeIdealOfCompleteInfIrred (m : CanonicalExtension A) (hm : CompleteInfIrr
 @[simp, grind =]
 theorem mem_primeIdealOfCompleteInfIrred_iff {m : CanonicalExtension A}
     (hm : CompleteInfIrred m) {a : A} :
-    a ∈ (primeIdealOfCompleteInfIrred m hm).1 ↔ toCE a ≤ m := Iff.rfl
+    a ∈ (primeIdealOfCompleteInfIrred m hm).val ↔ toCE a ≤ m := Iff.rfl
 
 @[simp]
 theorem openOfIdeal_primeIdealOfCompleteInfIrred {m : CanonicalExtension A}
     (hm : CompleteInfIrred m) :
-    openOfIdeal (primeIdealOfCompleteInfIrred m hm).1 = m := by
+    openOfIdeal (primeIdealOfCompleteInfIrred m hm).val = m := by
   obtain ⟨J, _, rfl⟩ := completeInfIrred_iff_exists_isPrime.mp hm
-  have heq : (primeIdealOfCompleteInfIrred (openOfIdeal J) hm).1 = J := by
+  have heq : (primeIdealOfCompleteInfIrred (openOfIdeal J) hm).val = J := by
     ext x
     rw [SetLike.mem_coe, SetLike.mem_coe, mem_primeIdealOfCompleteInfIrred_iff hm,
       toCE_le_openOfIdeal_iff]
@@ -398,15 +402,15 @@ def kappa (j : CanonicalExtension A) : CanonicalExtension A :=
 theorem kappa_def (j : CanonicalExtension A) :
     kappa j = sSup {i' : CanonicalExtension A | CompleteSupIrred i' ∧ ¬ j ≤ i'} := rfl
 
-/-- Evaluation of `Order.CanonicalExtension.kappa` on a prime filter element `closedOfFilter P.1`
+/-- Evaluation of `Order.CanonicalExtension.kappa` on a prime filter element `closedOfFilter P.val`
 as `openOfIdeal (A \ P)`. -/
 theorem kappa_closedOfFilter (P : {P : Order.PFilter A // P.IsPrime}) :
-    kappa (closedOfFilter P.1) = openOfIdeal ((Order.Ideal.primeComplEquiv A).symm P).1 := by
+    kappa (closedOfFilter P.val) = openOfIdeal ((Order.Ideal.primeComplEquiv A).symm P).val := by
   rw [kappa_def]
   refine le_antisymm (sSup_le fun i' hi' ↦ ?_) ?_
   · exact by_contra fun hnot ↦ hi'.2 ((closedOfFilter_le_iff_not_le_complIdeal P i').mpr hnot)
   · have hsup := isSupDense_completeSupIrred.eq_sSup
-      (openOfIdeal ((Order.Ideal.primeComplEquiv A).symm P).1)
+      (openOfIdeal ((Order.Ideal.primeComplEquiv A).symm P).val)
     conv_lhs => rw [hsup]
     refine sSup_le fun i' hi' ↦ le_sSup ⟨hi'.1, fun hPi' ↦ ?_⟩
     exact (closedOfFilter_le_iff_not_le_complIdeal P i').mp hPi' hi'.2
@@ -433,25 +437,25 @@ completely meet-irreducible elements of `Order.CanonicalExtension A`. -/
 def kappaOrderIso :
     {j : CanonicalExtension A // CompleteSupIrred j} ≃o
       {m : CanonicalExtension A // CompleteInfIrred m} where
-  toFun j := ⟨kappa j.1, completeInfIrred_kappa j.2⟩
+  toFun j := ⟨kappa j.val, completeInfIrred_kappa j.property⟩
   invFun m :=
-    let P := Order.Ideal.primeComplEquiv A (primeIdealOfCompleteInfIrred m.1 m.2)
-    ⟨closedOfFilter P.1, completeSupIrred_closedOfFilter P⟩
+    let P := Order.Ideal.primeComplEquiv A (primeIdealOfCompleteInfIrred m.val m.property)
+    ⟨closedOfFilter P.val, completeSupIrred_closedOfFilter P⟩
   left_inv j := by
     apply Subtype.ext
-    obtain ⟨P, hP, hj⟩ := completeSupIrred_iff_exists_isPrime.mp j.2
-    have hm_eq : kappa j.1 = openOfIdeal ((Order.Ideal.primeComplEquiv A).symm ⟨P, hP⟩).1 := by
+    obtain ⟨P, hP, hj⟩ := completeSupIrred_iff_exists_isPrime.mp j.property
+    have hm_eq : kappa j.val = openOfIdeal ((Order.Ideal.primeComplEquiv A).symm ⟨P, hP⟩).val := by
       rw [hj, kappa_closedOfFilter ⟨P, hP⟩]
     have hideal :
-        (primeIdealOfCompleteInfIrred (kappa j.1) (completeInfIrred_kappa j.2)).1 =
-          ((Order.Ideal.primeComplEquiv A).symm ⟨P, hP⟩).1 := by
+        (primeIdealOfCompleteInfIrred (kappa j.val) (completeInfIrred_kappa j.property)).val =
+          ((Order.Ideal.primeComplEquiv A).symm ⟨P, hP⟩).val := by
       ext a
       rw [SetLike.mem_coe, SetLike.mem_coe,
-        mem_primeIdealOfCompleteInfIrred_iff (completeInfIrred_kappa j.2), hm_eq,
+        mem_primeIdealOfCompleteInfIrred_iff (completeInfIrred_kappa j.property), hm_eq,
         toCE_le_openOfIdeal_iff]
     have hPeq :
         Order.Ideal.primeComplEquiv A
-            (primeIdealOfCompleteInfIrred (kappa j.1) (completeInfIrred_kappa j.2)) =
+            (primeIdealOfCompleteInfIrred (kappa j.val) (completeInfIrred_kappa j.property)) =
           ⟨P, hP⟩ := by
       apply Subtype.ext
       ext a
@@ -460,33 +464,35 @@ def kappaOrderIso :
         mem_symm_primeComplEquiv_iff ⟨P, hP⟩, not_not]
     change closedOfFilter
       (Order.Ideal.primeComplEquiv A
-        (primeIdealOfCompleteInfIrred (kappa j.1) (completeInfIrred_kappa j.2))).1 = j.1
+        (primeIdealOfCompleteInfIrred (kappa j.val) (completeInfIrred_kappa j.property))).val =
+      j.val
     rw [hPeq, ← hj]
   right_inv m := by
     apply Subtype.ext
-    let J := primeIdealOfCompleteInfIrred m.1 m.2
+    let J := primeIdealOfCompleteInfIrred m.val m.property
     let P := Order.Ideal.primeComplEquiv A J
-    have hPJ : ((Order.Ideal.primeComplEquiv A).symm P).1 = J.1 :=
+    have hPJ : ((Order.Ideal.primeComplEquiv A).symm P).val = J.val :=
       congrArg Subtype.val ((Order.Ideal.primeComplEquiv A).symm_apply_apply J)
-    change kappa (closedOfFilter P.1) = m.1
-    rw [kappa_closedOfFilter P, hPJ, openOfIdeal_primeIdealOfCompleteInfIrred m.2]
+    change kappa (closedOfFilter P.val) = m.val
+    rw [kappa_closedOfFilter P, hPJ, openOfIdeal_primeIdealOfCompleteInfIrred m.property]
   map_rel_iff' {j₁ j₂} := by
-    change kappa j₁.1 ≤ kappa j₂.1 ↔ j₁.1 ≤ j₂.1
+    change kappa j₁.val ≤ kappa j₂.val ↔ j₁.val ≤ j₂.val
     constructor
     · intro hkap
       by_contra hnot
-      have hj₂le : j₂.1 ≤ kappa j₁.1 := (le_kappa_iff_not_le j₁.2 j₂.1).mpr hnot
-      have hj₂_not : ¬ j₂.1 ≤ j₂.1 := (le_kappa_iff_not_le j₂.2 j₂.1).mp (hj₂le.trans hkap)
+      have hj₂le : j₂.val ≤ kappa j₁.val := (le_kappa_iff_not_le j₁.property j₂.val).mpr hnot
+      have hj₂_not : ¬ j₂.val ≤ j₂.val :=
+        (le_kappa_iff_not_le j₂.property j₂.val).mp (hj₂le.trans hkap)
       exact hj₂_not le_rfl
     · intro hj₁₂
-      rw [le_kappa_iff_not_le j₂.2 (kappa j₁.1)]
+      rw [le_kappa_iff_not_le j₂.property (kappa j₁.val)]
       intro hj₂_le
-      have hj₁_le : j₁.1 ≤ kappa j₁.1 := hj₁₂.trans hj₂_le
-      exact ((le_kappa_iff_not_le j₁.2 j₁.1).mp hj₁_le) le_rfl
+      have hj₁_le : j₁.val ≤ kappa j₁.val := hj₁₂.trans hj₂_le
+      exact ((le_kappa_iff_not_le j₁.property j₁.val).mp hj₁_le) le_rfl
 
 @[simp, grind =]
 theorem kappaOrderIso_apply (j : {j : CanonicalExtension A // CompleteSupIrred j}) :
-    (kappaOrderIso j).1 = kappa j.1 := rfl
+    (kappaOrderIso j).val = kappa j.val := rfl
 
 /-- Wille reconstruction for `Order.CanonicalExtension A`: `A^δ` is order-isomorphic to the
 concept lattice of `({j // CompleteSupIrred j}, {m // CompleteInfIrred m}, ≤)`. -/
@@ -509,11 +515,11 @@ section CompletelyDistrib
 @[expose]
 def primeRep {A : Type u} [DistribLattice A] (u : CanonicalExtension A) :
     Set {P : Order.PFilter A // P.IsPrime} :=
-  {P | closedOfFilter P.1 ≤ u}
+  {P | closedOfFilter P.val ≤ u}
 
 /-- Definitional unfolding of `Order.CanonicalExtension.primeRep`. -/
 theorem primeRep_def {A : Type u} [DistribLattice A] (u : CanonicalExtension A) :
-    primeRep u = {P | closedOfFilter P.1 ≤ u} := rfl
+    primeRep u = {P | closedOfFilter P.val ≤ u} := rfl
 
 /-- The prime-filter representation `primeRep` reflects and preserves the order on
 `CanonicalExtension A`. -/
@@ -565,7 +571,7 @@ instance instCompletelyDistribLattice (A : Type u) [DistribLattice A] :
 /-- Every prime filter element is finitely join-prime (`SupPrime`). -/
 theorem supPrime_closedOfFilter {A : Type u} [DistribLattice A]
     (P : {P : Order.PFilter A // P.IsPrime}) :
-    SupPrime (closedOfFilter P.1) :=
+    SupPrime (closedOfFilter P.val) :=
   (completeSupIrred_closedOfFilter P).supIrred.supPrime
 
 /-- Every completely join-irreducible element `j : CanonicalExtension A` is finitely join-prime. -/
@@ -666,9 +672,9 @@ section BooleanProperties
 variable {A : Type u} [BooleanAlgebra A]
 
 /-- For a Boolean algebra `A`, for any prime filters `P` and `Q`,
-`closedOfFilter Q.1 ≤ closedOfFilter P.1` iff `Q = P`. -/
+`closedOfFilter Q.val ≤ closedOfFilter P.val` iff `Q = P`. -/
 theorem closedOfFilter_isPrime_le_iff {P Q : {P : Order.PFilter A // P.IsPrime}} :
-    closedOfFilter Q.1 ≤ closedOfFilter P.1 ↔ Q = P := by
+    closedOfFilter Q.val ≤ closedOfFilter P.val ↔ Q = P := by
   refine ⟨fun hQP ↦ ?_, fun h ↦ h ▸ le_rfl⟩
   rw [closedOfFilter_le_closedOfFilter_iff] at hQP
   apply Subtype.ext
@@ -676,10 +682,10 @@ theorem closedOfFilter_isPrime_le_iff {P Q : {P : Order.PFilter A // P.IsPrime}}
   rw [SetLike.mem_coe, SetLike.mem_coe]
   refine ⟨fun haQ ↦ ?_, fun haP ↦ hQP haP⟩
   by_contra haP
-  have hcaP : aᶜ ∈ P.1 := Order.PFilter.compl_mem_iff_notMem.mpr haP
-  have hbot : a ⊓ aᶜ ∈ Q.1 := Q.1.inf_mem haQ (hQP hcaP)
+  have hcaP : aᶜ ∈ P.val := Order.PFilter.compl_mem_iff_notMem.mpr haP
+  have hbot : a ⊓ aᶜ ∈ Q.val := Q.val.inf_mem haQ (hQP hcaP)
   rw [inf_compl_eq_bot] at hbot
-  exact Q.1.bot_notMem hbot
+  exact Q.val.bot_notMem hbot
 
 /-- For a Boolean algebra `A`, every prime filter element `closedOfFilter P` is an atom of
 `CanonicalExtension A`. -/
@@ -693,7 +699,7 @@ theorem isAtom_closedOfFilter_of_isPrime {P : Order.PFilter A} (hP : P.IsPrime) 
   · by_contra hne_bot
     have hnle : ¬ x ≤ ⊥ := fun hle ↦ hne_bot (le_antisymm hle bot_le)
     obtain ⟨Q, hQx, _⟩ := exists_isPrime_closedOfFilter_le_not_le hnle
-    have hQP : closedOfFilter Q.1 ≤ closedOfFilter P := hQx.trans hlt.le
+    have hQP : closedOfFilter Q.val ≤ closedOfFilter P := hQx.trans hlt.le
     have hQeq : Q = ⟨P, hP⟩ := (closedOfFilter_isPrime_le_iff (P := ⟨P, hP⟩) (Q := Q)).mp hQP
     have hPx : closedOfFilter P ≤ x := by simpa [hQeq] using hQx
     exact hlt.not_ge hPx
@@ -703,15 +709,15 @@ theorem sup_compl_eq_top (u : CanonicalExtension A) : u ⊔ uᶜ = ⊤ := by
   refine le_antisymm le_top ?_
   by_contra hnot
   obtain ⟨P, -, hPnot⟩ := exists_isPrime_closedOfFilter_le_not_le hnot
-  have hPu : ¬ closedOfFilter P.1 ≤ u := fun h ↦ hPnot (h.trans le_sup_left)
-  have hPdisj : closedOfFilter P.1 ⊓ u ≤ ⊥ := by
+  have hPu : ¬ closedOfFilter P.val ≤ u := fun h ↦ hPnot (h.trans le_sup_left)
+  have hPdisj : closedOfFilter P.val ⊓ u ≤ ⊥ := by
     by_contra hnotbot
     obtain ⟨Q, hQinf, _⟩ := exists_isPrime_closedOfFilter_le_not_le hnotbot
-    have hQP : closedOfFilter Q.1 ≤ closedOfFilter P.1 := hQinf.trans inf_le_left
+    have hQP : closedOfFilter Q.val ≤ closedOfFilter P.val := hQinf.trans inf_le_left
     have heq := closedOfFilter_isPrime_le_iff.mp hQP
     exact hPu (heq ▸ hQinf.trans inf_le_right)
-  have hPc : closedOfFilter P.1 ≤ uᶜ := le_compl_iff_disjoint_right.mpr
-    (disjoint_iff.mpr (bot_unique (inf_comm u (closedOfFilter P.1) ▸ hPdisj)))
+  have hPc : closedOfFilter P.val ≤ uᶜ := le_compl_iff_disjoint_right.mpr
+    (disjoint_iff.mpr (bot_unique (inf_comm u (closedOfFilter P.val) ▸ hPdisj)))
   exact hPnot (hPc.trans le_sup_right)
 
 /-- In the canonical extension of a Boolean algebra `A`, `toCE` preserves complements:

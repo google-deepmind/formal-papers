@@ -42,6 +42,12 @@ concordance ordering.
   `ProbabilityTheory.MultivariateCopula.ofArchimedean_expLaplaceGen_le_amhGen`,
   `ProbabilityTheory.MultivariateCopula.ofArchimedean_amhGen_le_of_le`: algebraic super-additivity
   of composite generators and multivariate concordance ordering.
+
+## References
+
+* Idir Arab, Milto Hadjikyriakou, Paulo Eduardo Oliveira, *Stochastic Ordering of Dependent
+  Systems under Transformation Models and Archimedean Copulas*, arXiv:2604.26026 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,7 +139,7 @@ theorem isContinuousCompletelyMonotoneOnIoi_amhGen {γ : ℝ} (hγ0 : 0 ≤ γ) 
       rw [Finset.mul_sum]
       congr 1
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [mul_pow, ← Real.exp_nat_mul]
+      rw [mul_pow, ← Real.exp_natCast_mul]
       have hexp : Real.exp (-t) * Real.exp ((k : ℝ) * (-t)) = Real.exp (-(((k : ℝ) + 1) * t)) := by
         rw [← Real.exp_add]
         congr 1

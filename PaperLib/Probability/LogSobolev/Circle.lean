@@ -44,6 +44,11 @@ circle `UnitAddCircle`, verified under standard Lean axioms.
   `MeasureTheory.Measure.entropy_circleCosineDensity_pos`,
   `MeasureTheory.Measure.exists_unitAddCircle_entropy_pos_and_zero`: `[Nontrivial]` positive and
   zero-entropy witnesses on `UnitAddCircle`.
+
+## References
+
+* M. Bruna, M. Burger, A. Esposito, S. M. Schulz, *Phase Separation in Systems of Interacting
+  Active Brownian Particles*, arXiv:2110.07054 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +79,7 @@ theorem entropy_le_of_ae_bdd {g : α → ℝ} {M : ℝ} (hg : Integrable g μ)
   rcases hS0.eq_or_lt with hSeq | hSpos
   · have hgae : g =ᵐ[μ] fun _ ↦ (0 : ℝ) :=
       (integral_eq_zero_iff_of_nonneg_ae hg0 hg).mp hSeq.symm
-    rw [entropy_congr_ae hgae, entropy_zero]
+    rw [entropy_congr_ae μ hgae, entropy_zero]
     exact hM0
   · have hSM : S ≤ M := by
       calc S ≤ ∫ _, M ∂μ := integral_mono_ae hg (integrable_const M) hgM
@@ -363,9 +368,8 @@ private lemma entropy_smul_ofReal_circle {X : Type*} [MeasurableSpace X] {μ : M
     {T : ℝ} (hT : 0 < T) (f : X → ℝ) :
     (ENNReal.ofReal T • μ).entropy f + Real.log T * ∫ x, f x ∂(ENNReal.ofReal T • μ) =
       T * μ.entropy f := by
-  have hsmul : ENNReal.ofReal T • μ = Real.toNNReal T • μ := rfl
-  rw [hsmul, entropy_smul_measure (Real.toNNReal T) f, ← hsmul, integral_smul_measure,
-    ENNReal.toReal_ofReal hT.le, Real.coe_toNNReal T hT.le, smul_eq_mul]
+  rw [entropy_smul_measure μ (ENNReal.ofReal T) f, integral_smul_measure,
+    ENNReal.toReal_ofReal hT.le, smul_eq_mul]
   ring
 
 section CircleLSI
@@ -436,7 +440,7 @@ theorem entropy_haarAddCircle_sq_le {u : AddCircle T → ℝ}
               (integrable_const _) fun x ↦ by
                 rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) (hdev x) 2
         _ = B ^ 2 := by rw [integral_const, probReal_univ, smul_eq_mul, one_mul]
-    rw [hscale, entropy_const_mul (sq_nonneg m) (integrable_of_continuous_compact_circle h1w_cont)
+    rw [hscale, entropy_const_mul ν (m ^ 2) _ (integrable_of_continuous_compact_circle h1w_cont)
       (integrable_of_continuous_compact_circle (Real.continuous_mul_log.comp h1w_cont))]
     calc m ^ 2 * ν.entropy (fun x ↦ (1 + w x) ^ 2)
         ≤ m ^ 2 * (10 * ∫ x, w x ^ 2 ∂ν) :=
@@ -568,8 +572,8 @@ section CircleWitnesses
 
 private lemma toCircle_coe_re_eq_cos_circle (s : ℝ) :
     (AddCircle.toCircle (s : UnitAddCircle) : ℂ).re = Real.cos (2 * Real.pi * s) := by
-  have h := fourier_coe_apply (T := (1 : ℝ)) (n := (1 : ℤ)) (x := s)
-  rw [fourier_one] at h
+  have h := AddCircle.fourier_coe_apply (T := (1 : ℝ)) (n := (1 : ℤ)) (x := s)
+  rw [AddCircle.fourier_one] at h
   rw [show (AddCircle.toCircle (s : UnitAddCircle) : ℂ) =
       Complex.exp ((2 * Real.pi * s : ℝ) * Complex.I) by rw [h]; congr 1; push_cast; ring,
     Complex.exp_ofReal_mul_I_re]
@@ -629,9 +633,9 @@ theorem entropy_circleCosineDensity_pos :
     integrable_of_continuous_compact_circle (Real.continuous_mul_log.comp hcont)
   have hg0 : 0 ≤ᵐ[volume] circleCosineDensity :=
     Eventually.of_forall fun x ↦ (circleCosineDensity_pos x).le
-  have hnn := entropy_nonneg hg0 hg_int hglog_int
+  have hnn := entropy_nonneg volume hg0 hg_int hglog_int
   refine lt_of_le_of_ne hnn fun hzero ↦ ?_
-  have hae := (entropy_eq_zero_iff_ae_eq_integral hg0 hg_int hglog_int).mp hzero.symm
+  have hae := (entropy_eq_zero_iff volume hg0 hg_int hglog_int).mp hzero.symm
   have heq : circleCosineDensity = fun _ ↦ ∫ y : UnitAddCircle, circleCosineDensity y :=
     hcont.ae_eq_iff_eq volume continuous_const |>.mp hae
   have hsame : circleCosineDensity ((0 : ℝ) : UnitAddCircle) =
@@ -660,7 +664,7 @@ theorem exists_unitAddCircle_entropy_pos_and_zero :
     contDiff_circleCosineDensity_coe, contDiff_const,
     entropy_circleCosineDensity_pos,
     entropy_unitAddCircle_le_fisher contDiff_circleCosineDensity_coe circleCosineDensity_pos,
-    entropy_const 1⟩
+    entropy_const_of_isProbabilityMeasure (volume : Measure UnitAddCircle) 1⟩
 
 end CircleWitnesses
 

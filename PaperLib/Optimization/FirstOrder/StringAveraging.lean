@@ -52,6 +52,12 @@ convergence and bounded perturbation resilience in real Hilbert spaces:
   `Optimization.isBoundedPerturbationResilient_cimmino_properSpace`,
   `Optimization.isBoundedPerturbationResilient_cyclicString_properSpace`,
   `Optimization.dsapHalfspaceFamilyFin2`, `Optimization.dsap_halfspace_fin2_witness`.
+
+## References
+
+* Kay Barshad, Yair Censor, Walaa Moursi, Tyler Weames, Henry Wolkowicz, *A necessary condition
+  for the guarantee of the superiorization method*, arXiv:2502.03867 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

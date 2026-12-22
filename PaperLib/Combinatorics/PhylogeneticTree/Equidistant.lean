@@ -1,8 +1,6 @@
 module
 
-public import Mathlib.Order.Partition.Finpartition
-public import Mathlib.Topology.MetricSpace.Defs
-public import Mathlib.Topology.MetricSpace.Ultra.Basic
+public import PaperLib.Combinatorics.PhylogeneticTree.CladeHierarchy
 
 /-! # Equidistant Phylogenetic Trees, Ultrametrics, and Coarse Types
 
@@ -14,15 +12,23 @@ node depths, and leaf height (`PhylogeneticTree.CladeEquidistantTree X`), the th
 (`PhylogeneticTree.CladeEquidistantTree.coarseType`). External edges may be negative while internal
 edges are strictly positive (`depth_strict_mono`).
 
+This module factors `IsThreePoint`, off-diagonal shifts (`PhylogeneticTree.shiftDist`), closed balls
+(`PhylogeneticTree.ultraBall`), and coarse-type / depth-extremum invariants onto the canonical
+`PhylogeneticTree.IsThreePointUltrametric` and `PhylogeneticTree.EquidistantTree` carriers in
+`PaperLib.Combinatorics.PhylogeneticTree.UltrametricSpace` and
+`PaperLib.Combinatorics.PhylogeneticTree.CladeHierarchy`.
+
 ## Main declarations
 
-- `PhylogeneticTree.IsThreePoint`, `PhylogeneticTree.isThreePoint_iff_max_le`,
-  `PhylogeneticTree.shiftDist`, `PhylogeneticTree.IsThreePoint.shiftDist`,
+- `PhylogeneticTree.IsThreePoint`, `PhylogeneticTree.isThreePoint_iff_isThreePointUltrametric`,
+  `PhylogeneticTree.isThreePoint_iff_max_le`, `PhylogeneticTree.IsThreePoint.shiftDist`,
   `PhylogeneticTree.isThreePoint_iff_ultrametric_of_nonneg`,
   `PhylogeneticTree.IsThreePoint.toPseudoMetricSpace`,
   `PhylogeneticTree.IsThreePoint.toMetricSpace`,
   `PhylogeneticTree.IsThreePoint.toIsUltrametricDist`, `PhylogeneticTree.isThreePoint_dist`.
-- `PhylogeneticTree.CladeEquidistantTree`, `PhylogeneticTree.CladeEquidistantTree.lca`,
+- `PhylogeneticTree.CladeEquidistantTree`, `PhylogeneticTree.CladeEquidistantTree.toGraph`,
+  `PhylogeneticTree.CladeEquidistantTree.toEquidistantTree`,
+  `PhylogeneticTree.CladeEquidistantTree.lca`,
   `PhylogeneticTree.CladeEquidistantTree.treeDist`,
   `PhylogeneticTree.CladeEquidistantTree.treeDist_isThreePoint`,
   `PhylogeneticTree.CladeEquidistantTree.maxProperSubclades`,
@@ -47,9 +53,15 @@ edges are strictly positive (`depth_strict_mono`).
   `PhylogeneticTree.CladeEquidistantTree.caterpillarFourTree_height`,
   `PhylogeneticTree.CladeEquidistantTree.starTreeThree`,
   `PhylogeneticTree.CladeEquidistantTree.not_isThreePoint_pathThree`,
-  `PhylogeneticTree.CladeEquidistantTree.exists_isThreePoint_neg_offDiag`. -/
+  `PhylogeneticTree.CladeEquidistantTree.exists_isThreePoint_neg_offDiag`.
 
-@[expose] public section
+## References
+
+* Fabian Lenzen, Lena Weis, *Tropical $k$-means clustering for phylogenetic trees*,
+  arXiv:2602.24095 (2026) (source licensed under CC BY 4.0).
+-/
+
+public section
 
 open Finset
 
@@ -62,7 +74,7 @@ section ThreePoint
 /-- `d : X → X → ℝ` satisfies the *three-point condition* if it is symmetric, vanishes on the
 diagonal, and on every distinct triple `a, b, c` the maximum of `{d a b, d a c, d b c}` is
 attained at least twice (negative off-diagonal values allowed). -/
-def IsThreePoint {X : Type*} (d : X → X → ℝ) : Prop :=
+@[expose] def IsThreePoint {X : Type*} (d : X → X → ℝ) : Prop :=
   (∀ a b, d a b = d b a) ∧ (∀ a, d a a = 0) ∧ ∀ a b c : X, a ≠ b → a ≠ c → b ≠ c →
     (d a b = max (d a b) (max (d a c) (d b c)) ∧ d a c = max (d a b) (max (d a c) (d b c))) ∨
     (d a b = max (d a b) (max (d a c) (d b c)) ∧ d b c = max (d a b) (max (d a c) (d b c))) ∨
@@ -82,92 +94,58 @@ theorem isThreePoint_def {X : Type*} (d : X → X → ℝ) : IsThreePoint d =
       (d a c = max (d a b) (max (d a c) (d b c)) ∧ d b c = max (d a b) (max (d a c) (d b c))) :=
   Iff.rfl
 
+/-- Bridge equivalence between `IsThreePoint d` and the canonical `IsThreePointUltrametric d`. -/
+theorem isThreePoint_iff_isThreePointUltrametric {X : Type*} (d : X → X → ℝ) :
+    IsThreePoint d ↔ IsThreePointUltrametric d := by
+  rw [isThreePointUltrametric_iff_three_point, isDissimilarityMap_iff, isThreePoint_iff]
+  refine ⟨fun ⟨hs, hd, h3⟩ ↦ ⟨⟨hd, hs⟩, fun a b c hab hac hbc ↦ ?_⟩,
+    fun ⟨⟨hd, hs⟩, h3⟩ ↦ ⟨hs, hd, fun a b c hab hac hbc ↦ ?_⟩⟩
+  · simpa only [max_assoc] using h3 a b c hab hac hbc
+  · simpa only [max_assoc] using h3 a b c hab hac hbc
+
+theorem IsThreePoint.isThreePointUltrametric {X : Type*} {d : X → X → ℝ}
+    (hd : IsThreePoint d) : PhylogeneticTree.IsThreePointUltrametric d :=
+  (isThreePoint_iff_isThreePointUltrametric d).mp hd
+
+theorem IsThreePointUltrametric.isThreePoint {X : Type*} {d : X → X → ℝ}
+    (hd : PhylogeneticTree.IsThreePointUltrametric d) : IsThreePoint d :=
+  (isThreePoint_iff_isThreePointUltrametric d).mpr hd
+
 namespace IsThreePoint
 variable {X : Type*} {d : X → X → ℝ}
+
 theorem symm (hd : IsThreePoint d) (a b : X) : d a b = d b a := hd.1 a b
 
 theorem diag (hd : IsThreePoint d) (a : X) : d a a = 0 := hd.2.1 a
 
 /-- Strong triangle inequality on pairwise distinct triples from `IsThreePoint d`. -/
 theorem max_le_of_ne (hd : IsThreePoint d) {a b c : X}
-    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) : d a c ≤ max (d a b) (d b c) := by
-  have hm : d a c ≤ max (d a b) (max (d a c) (d b c)) := (le_max_left _ _).trans (le_max_right _ _)
-  rcases hd.2.2 a b c hab hac hbc with ⟨h1, _⟩ | ⟨h1, _⟩ | ⟨h1, h2⟩
-  · exact hm.trans (by rw [← h1]; exact le_max_left _ _)
-  · exact hm.trans (by rw [← h1]; exact le_max_left _ _)
-  · exact (h1.trans h2.symm).le.trans (le_max_right _ _)
-end IsThreePoint
+    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) : d a c ≤ max (d a b) (d b c) :=
+  hd.isThreePointUltrametric.triangle_max_of_ne hab hac hbc
 
-private lemma threePoint_of_max_le {X : Type*} {d : X → X → ℝ} (hsym : ∀ a b, d a b = d b a)
-    (htri : ∀ a b c : X, a ≠ b → a ≠ c → b ≠ c → d a c ≤ max (d a b) (d b c))
-    {a b c : X} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
-    (d a b = max (d a b) (max (d a c) (d b c)) ∧ d a c = max (d a b) (max (d a c) (d b c))) ∨
-    (d a b = max (d a b) (max (d a c) (d b c)) ∧ d b c = max (d a b) (max (d a c) (d b c))) ∨
-    (d a c = max (d a b) (max (d a c) (d b c)) ∧ d b c = max (d a b) (max (d a c) (d b c))) := by
-  set m := max (d a b) (max (d a c) (d b c)); have h1 : d a b ≤ m := le_max_left _ _
-  have h2 : d a c ≤ m := (le_max_left _ _).trans (le_max_right _ _)
-  have h3 : d b c ≤ m := (le_max_right _ _).trans (le_max_right _ _)
-  rcases max_choice (d a b) (max (d a c) (d b c)) with hm | hm
-  · exact (le_max_iff.mp (hm.le.trans (by simpa [hsym c b] using htri a c b hac hab hbc.symm))).elim
-      (fun h ↦ Or.inl ⟨hm.symm, le_antisymm h2 h⟩)
-      fun h ↦ Or.inr (Or.inl ⟨hm.symm, le_antisymm h3 h⟩)
-  · rcases max_choice (d a c) (d b c) with hm' | hm'
-    · have hm2 : d a c = m := (hm.trans hm').symm
-      exact (le_max_iff.mp (hm2.symm.le.trans (htri a b c hab hac hbc))).elim
-        (fun h ↦ Or.inl ⟨le_antisymm h1 h, hm2⟩) fun h ↦ Or.inr (Or.inr ⟨hm2, le_antisymm h3 h⟩)
-    · have hm3 : d b c = m := (hm.trans hm').symm
-      have hle := htri b a c hab.symm hbc hac; rw [hsym b a] at hle
-      exact (le_max_iff.mp (hm3.symm.le.trans hle)).elim
-        (fun h ↦ Or.inr (Or.inl ⟨le_antisymm h1 h, hm3⟩))
-        fun h ↦ Or.inr (Or.inr ⟨le_antisymm h2 h, hm3⟩)
+end IsThreePoint
 
 /-- Equivalence between `IsThreePoint d` and the distinct-triple strong triangle inequality. -/
 theorem isThreePoint_iff_max_le {X : Type*} (d : X → X → ℝ) :
     IsThreePoint d ↔ (∀ a b, d a b = d b a) ∧ (∀ a, d a a = 0) ∧
-      (∀ a b c : X, a ≠ b → a ≠ c → b ≠ c → d a c ≤ max (d a b) (d b c)) :=
-  ⟨fun hd ↦ ⟨hd.symm, hd.diag, fun _ _ _ hab hac hbc ↦ hd.max_le_of_ne hab hac hbc⟩,
-    fun ⟨hs, hd, ht⟩ ↦ (isThreePoint_iff d).mpr ⟨hs, hd, fun _ _ _ ↦ threePoint_of_max_le hs ht⟩⟩
-
-/-- Shift all off-diagonal values of `d` by `c : ℝ`, preserving `0` on the diagonal. -/
-def shiftDist {X : Type*} [DecidableEq X] (d : X → X → ℝ) (c : ℝ) (a b : X) : ℝ :=
-  if a = b then 0 else d a b + c
-
-theorem shiftDist_def {X : Type*} [DecidableEq X] (d : X → X → ℝ) (c : ℝ) (a b : X) :
-    shiftDist d c a b = if a = b then 0 else d a b + c := rfl
-
-@[simp, grind =] theorem shiftDist_self {X : Type*} [DecidableEq X] (d : X → X → ℝ) (c : ℝ)
-    (a : X) : shiftDist d c a a = 0 := by simp [shiftDist]
-
-@[simp, grind =] theorem shiftDist_of_ne {X : Type*} [DecidableEq X] (d : X → X → ℝ) (c : ℝ)
-    {a b : X} (hab : a ≠ b) : shiftDist d c a b = d a b + c := by simp [shiftDist, hab]
-
-theorem shiftDist_zero {X : Type*} [DecidableEq X] {d : X → X → ℝ} (hdiag : ∀ a, d a a = 0) :
-    shiftDist d 0 = d := by ext a b; by_cases hab : a = b <;> simp [hab, hdiag]
-
-theorem shiftDist_shiftDist {X : Type*} [DecidableEq X] (d : X → X → ℝ) (c₁ c₂ : ℝ) :
-    shiftDist (shiftDist d c₁) c₂ = shiftDist d (c₁ + c₂) := by
-  ext a b; by_cases hab : a = b <;> simp [hab, add_assoc]
+      (∀ a b c : X, a ≠ b → a ≠ c → b ≠ c → d a c ≤ max (d a b) (d b c)) := by
+  rw [isThreePoint_iff_isThreePointUltrametric, isThreePointUltrametric_iff, isDissimilarityMap_iff]
+  exact ⟨fun ⟨⟨hd, hs⟩, ht⟩ ↦ ⟨hs, hd, ht⟩, fun ⟨hs, hd, ht⟩ ↦ ⟨⟨hd, hs⟩, ht⟩⟩
 
 /-- `IsThreePoint` is invariant under shifting all off-diagonal distances by `c : ℝ`. -/
 theorem IsThreePoint.shiftDist {X : Type*} [DecidableEq X] {d : X → X → ℝ}
-    (hd : IsThreePoint d) (c : ℝ) : IsThreePoint (PhylogeneticTree.shiftDist d c) := by
-  rw [isThreePoint_iff_max_le]
-  refine ⟨fun a b ↦ ?_, fun a ↦ shiftDist_self d c a, fun a b c' hab hac hbc ↦ ?_⟩
-  · by_cases hab : a = b <;> simp [hab, Ne.symm, hd.symm a b]
-  · simp only [shiftDist_of_ne _ _ hab, shiftDist_of_ne _ _ hac, shiftDist_of_ne _ _ hbc,
-      max_add_add_right]; have hle := hd.max_le_of_ne hab hac hbc; gcongr
+    (hd : IsThreePoint d) (c : ℝ) : IsThreePoint (PhylogeneticTree.shiftDist d c) :=
+  (hd.isThreePointUltrametric.shiftDist c).isThreePoint
 
 theorem isThreePoint_shiftDist_iff {X : Type*} [DecidableEq X] (d : X → X → ℝ) (c : ℝ)
-    (hdiag : ∀ a, d a a = 0) : IsThreePoint (shiftDist d c) ↔ IsThreePoint d :=
-  ⟨fun h ↦ by have h0 := h.shiftDist (-c); rwa [shiftDist_shiftDist, add_neg_cancel,
-    shiftDist_zero hdiag] at h0, fun hd ↦ hd.shiftDist c⟩
+    (hdiag : ∀ a, d a a = 0) : IsThreePoint (shiftDist d c) ↔ IsThreePoint d := by
+  rw [isThreePoint_iff_isThreePointUltrametric, isThreePoint_iff_isThreePointUltrametric]
+  exact isThreePointUltrametric_shiftDist_iff d c hdiag
 
 theorem IsThreePoint.triangle_max_of_nonneg {X : Type*} {d : X → X → ℝ} (hd : IsThreePoint d)
-    (hnn : ∀ a b, 0 ≤ d a b) (a b c : X) : d a c ≤ max (d a b) (d b c) := by
-  by_cases hab : a = b; · subst hab; simp
-  by_cases hac : a = c; · subst hac; rw [hd.diag]; exact le_max_of_le_left (hnn a b)
-  by_cases hbc : b = c; · subst hbc; simp
-  exact hd.max_le_of_ne hab hac hbc
+    (hnn : ∀ a b, 0 ≤ d a b) (a b c : X) : d a c ≤ max (d a b) (d b c) :=
+  (isUltrametricDissimilarity_iff_isThreePointUltrametric_and_nonneg.mpr
+    ⟨hd.isThreePointUltrametric, hnn⟩).triangle_max a b c
 
 /-- For nonnegative symmetric functions vanishing on the diagonal, `IsThreePoint` is equivalent
 to the unrestricted ultrametric inequality. -/
@@ -184,43 +162,51 @@ theorem isThreePoint_and_nonneg_iff {X : Type*} (d : X → X → ℝ) :
   have hnn : ∀ a b, 0 ≤ d a b := fun a b ↦ by have h := ht a b a; rwa [hd, hs b a, max_self] at h
   exact ⟨(isThreePoint_iff_ultrametric_of_nonneg hs hd hnn).mpr ht, hnn⟩
 
+private lemma IsThreePoint.toUltrametricDissimilarity {X : Type*} {d : X → X → ℝ}
+    (hd : IsThreePoint d) (hnn : ∀ a b, 0 ≤ d a b) : IsUltrametricDissimilarity d :=
+  isUltrametricDissimilarity_iff_isThreePointUltrametric_and_nonneg.mpr
+    ⟨hd.isThreePointUltrametric, hnn⟩
+
 /-- Nonnegative three-point functions induce a `PseudoMetricSpace` on `X`. -/
 @[instance_reducible] noncomputable def IsThreePoint.toPseudoMetricSpace {X : Type*}
-    {d : X → X → ℝ} (hd : IsThreePoint d) (hnn : ∀ a b, 0 ≤ d a b) : PseudoMetricSpace X where
-  dist := d; dist_self := hd.diag; dist_comm := hd.symm
-  dist_triangle x y z := (hd.triangle_max_of_nonneg hnn x y z).trans
-    (max_le (le_add_of_nonneg_right (hnn y z)) (le_add_of_nonneg_left (hnn x y)))
+    {d : X → X → ℝ} (hd : IsThreePoint d) (hnn : ∀ a b, 0 ≤ d a b) : PseudoMetricSpace X :=
+  (hd.toUltrametricDissimilarity hnn).toPseudoMetricSpace
 
 @[simp] theorem IsThreePoint.toPseudoMetricSpace_dist {X : Type*} {d : X → X → ℝ}
     (hd : IsThreePoint d) (hnn : ∀ a b, 0 ≤ d a b) (a b : X) :
-    @dist X (hd.toPseudoMetricSpace hnn).toDist a b = d a b := rfl
+    @dist X (hd.toPseudoMetricSpace hnn).toDist a b = d a b :=
+  (hd.toUltrametricDissimilarity hnn).toPseudoMetricSpace_dist a b
 
 theorem IsThreePoint.toIsUltrametricDist {X : Type*} {d : X → X → ℝ} (hd : IsThreePoint d)
     (hnn : ∀ a b, 0 ≤ d a b) : @IsUltrametricDist X (hd.toPseudoMetricSpace hnn).toDist :=
-  @IsUltrametricDist.mk X (hd.toPseudoMetricSpace hnn).toDist (hd.triangle_max_of_nonneg hnn)
+  (hd.toUltrametricDissimilarity hnn).toPseudoMetricSpace_isUltrametricDist
 
 /-- Nonnegative positive-definite three-point functions induce a `MetricSpace` on `X`. -/
 @[instance_reducible] noncomputable def IsThreePoint.toMetricSpace {X : Type*} {d : X → X → ℝ}
     (hd : IsThreePoint d) (hnn : ∀ a b, 0 ≤ d a b) (hpos : ∀ a b, d a b = 0 → a = b) :
-    MetricSpace X := { hd.toPseudoMetricSpace hnn with eq_of_dist_eq_zero := @hpos }
+    MetricSpace X :=
+  (hd.toUltrametricDissimilarity hnn).toMetricSpace fun a b hab ↦
+    lt_of_le_of_ne (hnn a b) fun heq ↦ hab (hpos a b heq.symm)
 
 @[simp] theorem IsThreePoint.toMetricSpace_dist {X : Type*} {d : X → X → ℝ} (hd : IsThreePoint d)
     (hnn : ∀ a b, 0 ≤ d a b) (hpos : ∀ a b, d a b = 0 → a = b) (a b : X) :
-    @dist X (hd.toMetricSpace hnn hpos).toDist a b = d a b := rfl
+    @dist X (hd.toMetricSpace hnn hpos).toDist a b = d a b :=
+  (hd.toUltrametricDissimilarity hnn).toMetricSpace_dist _ a b
 
 theorem IsThreePoint.toIsUltrametricDist_of_posDef {X : Type*} {d : X → X → ℝ}
     (hd : IsThreePoint d) (hnn : ∀ a b, 0 ≤ d a b) (hpos : ∀ a b, d a b = 0 → a = b) :
     @IsUltrametricDist X (hd.toMetricSpace hnn hpos).toDist :=
-  @IsUltrametricDist.mk X (hd.toMetricSpace hnn hpos).toDist (hd.triangle_max_of_nonneg hnn)
+  (hd.toUltrametricDissimilarity hnn).toMetricSpace_isUltrametricDist fun a b hab ↦
+    lt_of_le_of_ne (hnn a b) fun heq ↦ hab (hpos a b heq.symm)
 
 /-- The distance function of any ultrametric `PseudoMetricSpace` satisfies `IsThreePoint`. -/
 theorem isThreePoint_dist {X : Type*} [PseudoMetricSpace X] [IsUltrametricDist X] :
-    IsThreePoint (dist : X → X → ℝ) := ((isThreePoint_and_nonneg_iff (dist : X → X → ℝ)).mpr
-  ⟨dist_comm, dist_self, IsUltrametricDist.dist_triangle_max⟩).1
+    IsThreePoint (dist : X → X → ℝ) :=
+  (isUltrametricDissimilarity_dist (X := X)).isThreePointUltrametric.isThreePoint
 
 end ThreePoint
 
-/-! ### 2. Equidistant Phylogenetic Trees via Laminar Clades -/
+/-! ### 2. Equidistant Phylogenetic Trees via Laminar Clades and Bridge to `EquidistantTree` -/
 
 /-- An equidistant phylogenetic tree on a finite taxon type `X`, modeled via leaf height, laminar
 clade hierarchy, and internal clade depths (`0` outside internal clades). -/
@@ -297,7 +283,7 @@ def lca (t : CladeEquidistantTree X) (a b : X) : Finset X :=
 
 theorem lca_def (t : CladeEquidistantTree X) (a b : X) : t.lca a b =
     (t.clades.filter fun C ↦ a ∈ C ∧ b ∈ C).inf' ⟨Finset.univ, Finset.mem_filter.mpr
-      ⟨t.univ_mem, Finset.mem_univ a, Finset.mem_univ b⟩⟩ id := rfl
+      ⟨t.univ_mem, Finset.mem_univ a, Finset.mem_univ b⟩⟩ id := by rfl
 
 private theorem lca_mem_filter (t : CladeEquidistantTree X) (a b : X) :
     t.lca a b ∈ t.clades.filter fun C ↦ a ∈ C ∧ b ∈ C := by
@@ -348,11 +334,10 @@ noncomputable def treeDist (t : CladeEquidistantTree X) (a b : X) : ℝ :=
   if a = b then 0 else 2 * (t.height - t.innerDepth (t.lca a b))
 
 theorem treeDist_def (t : CladeEquidistantTree X) (a b : X) :
-    t.treeDist a b = if a = b then 0 else 2 * (t.height - t.innerDepth (t.lca a b)) := rfl
+    t.treeDist a b = if a = b then 0 else 2 * (t.height - t.innerDepth (t.lca a b)) := by rfl
 
-@[simp, grind =] theorem treeDist_self (t : CladeEquidistantTree X) (a : X) : t.treeDist a a =
-  0 := by
-  simp [treeDist]
+@[simp, grind =] theorem treeDist_self (t : CladeEquidistantTree X) (a : X) :
+    t.treeDist a a = 0 := by simp [treeDist]
 
 @[simp, grind =] theorem treeDist_of_ne (t : CladeEquidistantTree X) {a b : X} (hab : a ≠ b) :
     t.treeDist a b = 2 * (t.height - t.innerDepth (t.lca a b)) := by simp [treeDist, hab]
@@ -364,24 +349,116 @@ theorem treeDist_le_two_mul_height (t : CladeEquidistantTree X) {a b : X} (hab :
     t.treeDist a b ≤ 2 * t.height := by
   rw [t.treeDist_of_ne hab]; linarith [t.innerDepth_nonneg (t.lca a b)]
 
+/-- Canonical rooted phylogenetic tree graph induced by a nontrivial `CladeEquidistantTree`. -/
+noncomputable def toGraph [Nontrivial X] (t : CladeEquidistantTree X) :
+    PhylogeneticTreeGraph X (PhylogeneticTreeGraph.CladeVert t.clades) :=
+  PhylogeneticTreeGraph.ofLaminarClades t.clades t.univ_mem t.singleton_mem t.nonempty_of_mem
+    (fun A hA B hB ↦ (t.laminar A hA B hB).elim (fun h ↦ Or.inr (Or.inl h))
+      (fun h ↦ h.elim (fun h ↦ Or.inr (Or.inr h)) Or.inl))
+
+/-- Canonical `EquidistantTree` induced by a nontrivial `CladeEquidistantTree`. -/
+noncomputable def toEquidistantTree [Nontrivial X] (t : CladeEquidistantTree X) :
+    EquidistantTree X (PhylogeneticTreeGraph.CladeVert t.clades) where
+  toGraph := t.toGraph
+  height v := open scoped Classical in
+    if v ∈ Set.range t.toGraph.leaf then 0 else t.height - t.innerDepth v.val
+  height_leaf i := by
+    classical simp
+  height_lt_of_internal_child u v hadj hlt hv_int := by
+    classical
+    have hchild : t.toGraph.isTree.IsChild t.toGraph.root u v :=
+      ((t.toGraph.isTree.adj_iff_isChild_or_isChild (o := t.toGraph.root)).mp hadj).resolve_right
+        fun hvu ↦ by
+          have hd_eq := hvu.vertexLength_eq
+          simp only [SimpleGraph.vertexLength_def] at hd_eq; omega
+    have hu_int : u ∉ Set.range t.toGraph.leaf := by
+      rintro ⟨i, rfl⟩
+      exact hv_int ⟨i, (t.toGraph.leaf_not_isAncestor_ne i hchild.isAncestor).symm⟩
+    have hv_ssub : v.val ⊂ u.val := by
+      dsimp only [toGraph] at hchild
+      exact ((PhylogeneticTreeGraph.ofLaminarClades_isChild_iff _ _ _ _ _).mp hchild).1
+    have hcard_v : 1 < v.val.card := by
+      have := (t.nonempty_of_mem v.val v.property).card_pos
+      by_contra hle; obtain ⟨i, hi⟩ := Finset.card_eq_one.mp (by omega : v.val.card = 1)
+      exact hv_int ⟨i, by
+        dsimp only [toGraph]; rw [PhylogeneticTreeGraph.ofLaminarClades_leaf]
+        exact Subtype.ext hi.symm⟩
+    have := t.depth_strict_mono v.val v.property u.val u.property hcard_v hv_ssub
+    simp only [hv_int, hu_int, ↓reduceIte]; linarith
+
+@[simp] theorem toEquidistantTree_toGraph [Nontrivial X] (t : CladeEquidistantTree X) :
+    t.toEquidistantTree.toGraph = t.toGraph := by rfl
+
+theorem toEquidistantTree_cladeOf [Nontrivial X] (t : CladeEquidistantTree X)
+    (v : PhylogeneticTreeGraph.CladeVert t.clades) :
+    t.toEquidistantTree.toGraph.cladeOf v = v.val := by
+  rw [toEquidistantTree_toGraph]; dsimp only [toGraph]
+  exact PhylogeneticTreeGraph.ofLaminarClades_cladeOf _ _ _ _ _ v
+
+theorem toEquidistantTree_root_height [Nontrivial X] (t : CladeEquidistantTree X) :
+    t.toEquidistantTree.height t.toEquidistantTree.toGraph.root = t.height := by
+  classical
+  have hroot : t.toGraph.root ∉ Set.range t.toGraph.leaf := fun ⟨i, hi⟩ ↦
+    t.toGraph.leaf_ne_root (by rw [Nat.card_eq_fintype_card]; exact Fintype.one_lt_card) i hi
+  change (if t.toGraph.root ∈ Set.range t.toGraph.leaf then 0
+    else t.height - t.innerDepth t.toGraph.root.val) = t.height
+  simp only [hroot, ↓reduceIte]
+  dsimp only [toGraph]
+  rw [PhylogeneticTreeGraph.ofLaminarClades_root, t.depth_univ, sub_zero]
+
+theorem toEquidistantTree_lca [Nontrivial X] (t : CladeEquidistantTree X) (a b : X) :
+    (t.toEquidistantTree.toGraph.lca a b).val = t.lca a b := by
+  let L : PhylogeneticTreeGraph.CladeVert t.clades := ⟨t.lca a b, t.lca_mem_clades a b⟩
+  have hchar : ∀ u : PhylogeneticTreeGraph.CladeVert t.clades,
+      t.toGraph.isTree.IsAncestor t.toGraph.root u L ↔
+        t.toGraph.isTree.IsAncestor t.toGraph.root u (t.toGraph.leaf a) ∧
+        t.toGraph.isTree.IsAncestor t.toGraph.root u (t.toGraph.leaf b) := by
+    intro u; dsimp only [toGraph]
+    rw [PhylogeneticTreeGraph.ofLaminarClades_isAncestor_iff,
+      PhylogeneticTreeGraph.ofLaminarClades_isAncestor_iff,
+      PhylogeneticTreeGraph.ofLaminarClades_isAncestor_iff,
+      PhylogeneticTreeGraph.ofLaminarClades_leaf, PhylogeneticTreeGraph.ofLaminarClades_leaf]
+    change t.lca a b ⊆ u.val ↔ ({a} : Finset X) ⊆ u.val ∧ ({b} : Finset X) ⊆ u.val
+    rw [Finset.singleton_subset_iff, Finset.singleton_subset_iff]
+    exact ⟨fun h ↦ ⟨h (t.left_mem_lca a b), h (t.right_mem_lca a b)⟩,
+      fun ⟨ha, hb⟩ ↦ t.lca_subset_of_mem u.property ha hb⟩
+  have hlca : t.toGraph.lca a b = L := t.toGraph.isTree.isAncestor_antisymm
+    ((hchar _).mpr ⟨t.toGraph.lca_isAncestor_left a b, t.toGraph.lca_isAncestor_right a b⟩)
+    ((t.toGraph.isAncestor_lca_iff_isAncestor).mpr
+      ((hchar L).mp (t.toGraph.isTree.isAncestor_refl _ L)))
+  exact congrArg Subtype.val hlca
+
+@[simp] theorem toEquidistantTree_treeDist [Nontrivial X] (t : CladeEquidistantTree X) :
+    t.toEquidistantTree.treeDist = t.treeDist := by
+  classical
+  ext a b; rcases eq_or_ne a b with rfl | hab
+  · simp
+  · have hlca := t.toGraph.lca_notMem_range_leaf_of_ne hab
+    rw [t.toEquidistantTree.treeDist_of_ne hab, t.treeDist_of_ne hab]
+    change 2 * (if t.toGraph.lca a b ∈ Set.range t.toGraph.leaf then 0
+      else t.height - t.innerDepth (t.toGraph.lca a b).val) =
+      2 * (t.height - t.innerDepth (t.lca a b))
+    simp only [hlca, ↓reduceIte] at *
+    have hlca' : (t.toGraph.lca a b).val = t.lca a b := by
+      simpa using t.toEquidistantTree_lca a b
+    rw [hlca']
+
 /-- The tree distance induced by any equidistant phylogenetic tree satisfies `IsThreePoint`. -/
 theorem treeDist_isThreePoint (t : CladeEquidistantTree X) : IsThreePoint t.treeDist := by
-  rw [isThreePoint_iff_max_le]
-  refine ⟨t.treeDist_comm, t.treeDist_self, fun a b c hab hac hbc ↦ ?_⟩
-  rw [t.treeDist_of_ne hac, t.treeDist_of_ne hab, t.treeDist_of_ne hbc]
-  rcases t.lca_subset_or_subset a b c with hsub | hsub
-  · have hle := t.innerDepth_le_of_subset (t.lca_mem_clades a c) (t.lca_mem_clades a b)
-      (t.one_lt_card_lca_of_ne hac) hsub; exact le_max_of_le_left (by linarith)
-  · have hle := t.innerDepth_le_of_subset (t.lca_mem_clades a c) (t.lca_mem_clades b c)
-      (t.one_lt_card_lca_of_ne hac) hsub; exact le_max_of_le_right (by linarith)
+  by_cases hsub : Subsingleton X
+  · rw [isThreePoint_iff_max_le]
+    refine ⟨t.treeDist_comm, t.treeDist_self, fun a b _ hab ↦ absurd (Subsingleton.elim a b) hab⟩
+  · have : Nontrivial X := not_subsingleton_iff_nontrivial.mp hsub
+    rw [← t.toEquidistantTree_treeDist]
+    exact t.toEquidistantTree.isThreePointUltrametric_treeDist.isThreePoint
 
 /-- Maximal proper subclades of a clade `C` in `t.clades`. -/
 def maxProperSubclades (t : CladeEquidistantTree X) (C : Finset X) : Finset (Finset X) :=
   t.clades.filter fun D ↦ D ⊂ C ∧ ∀ E ∈ t.clades, E ⊂ C → D ⊆ E → E = D
 
-theorem maxProperSubclades_def (t : CladeEquidistantTree X) (C : Finset X)
-    : t.maxProperSubclades C =
-    t.clades.filter fun D ↦ D ⊂ C ∧ ∀ E ∈ t.clades, E ⊂ C → D ⊆ E → E = D := rfl
+theorem maxProperSubclades_def (t : CladeEquidistantTree X) (C : Finset X) :
+    t.maxProperSubclades C =
+      t.clades.filter fun D ↦ D ⊂ C ∧ ∀ E ∈ t.clades, E ⊂ C → D ⊆ E → E = D := by rfl
 
 @[simp, grind =] theorem mem_maxProperSubclades {t : CladeEquidistantTree X} {C D : Finset X} :
     D ∈ t.maxProperSubclades C ↔
@@ -413,8 +490,8 @@ theorem pairwiseDisjoint_maxProperSubclades (t : CladeEquidistantTree X) (C : Fi
   · exact hdisj
 
 /-- The maximal proper subclades of an internal clade `C` form a `Finpartition C`. -/
-def maxProperSubcladesPartition (t : CladeEquidistantTree X) {C : Finset X} (hcard : 1 < C.card) :
-    Finpartition C where
+@[expose] def maxProperSubcladesPartition (t : CladeEquidistantTree X) {C : Finset X}
+    (hcard : 1 < C.card) : Finpartition C where
   parts := t.maxProperSubclades C; supIndep := (t.pairwiseDisjoint_maxProperSubclades C).supIndep
   sup_parts := Finset.Subset.antisymm (fun _ hx ↦ let ⟨_, hM, hxM⟩ := Finset.mem_sup.mp hx
     (mem_maxProperSubclades.mp hM).2.1.subset hxM) fun _ hx ↦
@@ -446,7 +523,7 @@ theorem exists_lca_eq_of_mem_clades (t : CladeEquidistantTree X) {C : Finset X} 
   exact hyM (hMM' ▸ hsub' (t.right_mem_lca x y))
 
 /-- An equidistant tree is *binary* if every internal clade has two maximal proper subclades. -/
-def IsBinary (t : CladeEquidistantTree X) : Prop :=
+@[expose] def IsBinary (t : CladeEquidistantTree X) : Prop :=
   ∀ C ∈ t.clades, 1 < C.card → (t.maxProperSubclades C).card = 2
 
 theorem isBinary_def (t : CladeEquidistantTree X) :
@@ -454,6 +531,57 @@ theorem isBinary_def (t : CladeEquidistantTree X) :
 
 @[simp, grind =] theorem isBinary_iff (t : CladeEquidistantTree X) :
     t.IsBinary ↔ ∀ C ∈ t.clades, 1 < C.card → (t.maxProperSubclades C).card = 2 := Iff.rfl
+
+theorem toEquidistantTree_isBinary_iff [Nontrivial X] (t : CladeEquidistantTree X) :
+    t.toEquidistantTree.toGraph.IsBinary ↔ t.IsBinary := by
+  rw [PhylogeneticTreeGraph.isBinary_iff, isBinary_iff]
+  have hchild_iff : ∀ u v : PhylogeneticTreeGraph.CladeVert t.clades,
+      t.toGraph.isTree.IsChild t.toGraph.root u v ↔ v.val ∈ t.maxProperSubclades u.val := by
+    intro u v; dsimp only [toGraph]
+    rw [PhylogeneticTreeGraph.ofLaminarClades_isChild_iff, mem_maxProperSubclades]
+    refine ⟨fun ⟨hvu, hmin⟩ ↦ ⟨v.property, hvu, fun E hE hEu hvE ↦ by_contra fun hne ↦ ?_⟩,
+        fun ⟨_, hvu, hmin⟩ ↦ ⟨hvu, fun w hw hvw ↦ ?_⟩⟩
+    · exact hEu.not_subset (hmin E hE (Finset.ssubset_iff_subset_ne.mpr ⟨hvE, Ne.symm hne⟩))
+    · obtain ⟨a, ha⟩ := t.nonempty_of_mem v.val v.property
+      have hndisj := Finset.not_disjoint_iff.mpr ⟨a, hvw.subset ha, hvu.subset ha⟩
+      rcases t.laminar w hw u.val u.property with hwu | huw | hdisj
+      · exact (eq_or_ne w u.val).elim (fun h ↦ h ▸ Finset.Subset.refl _) fun hne ↦
+          absurd (hmin w hw (Finset.ssubset_iff_subset_ne.mpr ⟨hwu, hne⟩) hvw.subset) hvw.ne'
+      · exact huw
+      · exact absurd hdisj hndisj
+  have hint_iff : ∀ v : PhylogeneticTreeGraph.CladeVert t.clades,
+      v ∉ Set.range t.toGraph.leaf ↔ 1 < v.val.card := by
+    intro v; dsimp only [toGraph]
+    simp only [Set.mem_range, PhylogeneticTreeGraph.ofLaminarClades_leaf, not_exists]
+    refine ⟨fun hv ↦ ?_, fun hcard i hi ↦ ?_⟩
+    · have hpos := (t.nonempty_of_mem v.val v.property).card_pos
+      by_contra hle; obtain ⟨i, hi⟩ := Finset.card_eq_one.mp (by omega : v.val.card = 1)
+      exact hv i (Subtype.ext hi.symm)
+    · have := congrArg (fun x : PhylogeneticTreeGraph.CladeVert t.clades ↦ x.val.card) hi
+      rw [Finset.card_singleton] at this; omega
+  constructor
+  · intro hb C hC hcard
+    obtain ⟨c₁, c₂, hne, hc⟩ := hb ⟨C, hC⟩ ((hint_iff ⟨C, hC⟩).mpr hcard)
+    have hparts : t.maxProperSubclades C = {c₁.val, c₂.val} := by
+      ext D; simp only [Finset.mem_insert, Finset.mem_singleton]
+      refine ⟨fun hD ↦ ?_, ?_⟩
+      · have hDc : D ∈ t.clades := (mem_maxProperSubclades.mp hD).1
+        rcases (hc ⟨D, hDc⟩).mp ((hchild_iff ⟨C, hC⟩ ⟨D, hDc⟩).mpr hD) with h1 | h2
+        · exact Or.inl (congrArg Subtype.val h1)
+        · exact Or.inr (congrArg Subtype.val h2)
+      · rintro (rfl | rfl)
+        · exact (hchild_iff ⟨C, hC⟩ c₁).mp ((hc c₁).mpr (Or.inl rfl))
+        · exact (hchild_iff ⟨C, hC⟩ c₂).mp ((hc c₂).mpr (Or.inr rfl))
+    rw [hparts, Finset.card_pair (fun h ↦ hne (Subtype.ext h))]
+  · intro hb v hv
+    obtain ⟨M₁, M₂, hne, hparts⟩ := Finset.card_eq_two.mp (hb v.val v.property ((hint_iff v).mp hv))
+    have hM₁ : M₁ ∈ t.clades := (mem_maxProperSubclades.mp (by rw [hparts]; simp)).1
+    have hM₂ : M₂ ∈ t.clades := (mem_maxProperSubclades.mp (by rw [hparts]; simp)).1
+    refine ⟨⟨M₁, hM₁⟩, ⟨M₂, hM₂⟩, fun h ↦ hne (congrArg Subtype.val h), fun c ↦ ?_⟩
+    rw [toEquidistantTree_toGraph, hchild_iff v c, hparts, Finset.mem_insert, Finset.mem_singleton]
+    exact ⟨fun h ↦ h.elim (fun h1 ↦ Or.inl (Subtype.ext h1)) (fun h2 ↦ Or.inr (Subtype.ext h2)),
+      fun h ↦ h.elim (fun h1 ↦ Or.inl (congrArg Subtype.val h1))
+        (fun h2 ↦ Or.inr (congrArg Subtype.val h2))⟩
 
 /-- Shift leaf height by `lam / 2` (adding `lam` off-diagonal), preserving clades and depths. -/
 noncomputable def shiftHeight (t : CladeEquidistantTree X) (lam : ℝ) : CladeEquidistantTree X where
@@ -463,19 +591,19 @@ noncomputable def shiftHeight (t : CladeEquidistantTree X) (lam : ℝ) : CladeEq
   depth_strict_mono := t.depth_strict_mono; depth_default := t.depth_default
 
 @[simp, grind =] theorem shiftHeight_height (t : CladeEquidistantTree X) (lam : ℝ) :
-    (t.shiftHeight lam).height = t.height + lam / 2 := rfl
+    (t.shiftHeight lam).height = t.height + lam / 2 := by rfl
 
 @[simp, grind =] theorem shiftHeight_clades (t : CladeEquidistantTree X) (lam : ℝ) :
-    (t.shiftHeight lam).clades = t.clades := rfl
+    (t.shiftHeight lam).clades = t.clades := by rfl
 
 @[simp, grind =] theorem shiftHeight_innerDepth (t : CladeEquidistantTree X) (lam : ℝ) :
-    (t.shiftHeight lam).innerDepth = t.innerDepth := rfl
+    (t.shiftHeight lam).innerDepth = t.innerDepth := by rfl
 
 @[simp, grind =] theorem shiftHeight_lca (t : CladeEquidistantTree X) (lam : ℝ) (a b : X) :
-    (t.shiftHeight lam).lca a b = t.lca a b := rfl
+    (t.shiftHeight lam).lca a b = t.lca a b := by rfl
 
 @[simp, grind =] theorem shiftHeight_maxProperSubclades (t : CladeEquidistantTree X) (lam : ℝ)
-    (C : Finset X) : (t.shiftHeight lam).maxProperSubclades C = t.maxProperSubclades C := rfl
+    (C : Finset X) : (t.shiftHeight lam).maxProperSubclades C = t.maxProperSubclades C := by rfl
 
 @[simp] theorem shiftHeight_zero (t : CladeEquidistantTree X) : t.shiftHeight 0 = t := by
   ext <;> simp
@@ -501,47 +629,19 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
 
 /-- Closed dissimilarity ball centered at `a` of radius `r`, always containing `a`. -/
 noncomputable def threePointBall (d : X → X → ℝ) (a : X) (r : ℝ) : Finset X :=
-  Finset.univ.filter fun x ↦ x = a ∨ d a x ≤ r
+  let _ := ‹DecidableEq X›
+  ultraBall d a r
+
+theorem threePointBall_eq_ultraBall (d : X → X → ℝ) (a : X) (r : ℝ) :
+    threePointBall d a r = ultraBall d a r := by rfl
 
 @[simp] theorem mem_threePointBall {d : X → X → ℝ} {a x : X} {r : ℝ} :
-    x ∈ threePointBall d a r ↔ x = a ∨ d a x ≤ r := by simp [threePointBall]
-
-private lemma ball_mono {d : X → X → ℝ} (a : X) {r₁ r₂ : ℝ} (hr : r₁ ≤ r₂) :
-    threePointBall d a r₁ ⊆ threePointBall d a r₂ := fun _ hx ↦
-  (mem_threePointBall.mp hx).elim (fun h ↦ h ▸ mem_threePointBall.mpr (Or.inl rfl))
-    fun hle ↦ mem_threePointBall.mpr (Or.inr (hle.trans hr))
-
-private lemma ball_eq_of_mem {d : X → X → ℝ} (hd : IsThreePoint d) {a x : X} {r : ℝ}
-    (hx : x ∈ threePointBall d a r) : threePointBall d a r = threePointBall d x r := by
-  rcases mem_threePointBall.mp hx with rfl | hax; · rfl
-  by_cases hxa : x = a; · rw [hxa]
-  ext z; simp only [mem_threePointBall]
-  by_cases hza : z = a; · rw [hza]; exact ⟨fun _ ↦ Or.inr (hd.symm x a ▸ hax), fun _ ↦ Or.inl rfl⟩
-  by_cases hzx : z = x; · rw [hzx]; exact ⟨fun _ ↦ Or.inl rfl, fun _ ↦ Or.inr hax⟩
-  refine ⟨fun h ↦ Or.inr ?_, fun h ↦ Or.inr ?_⟩
-  · rcases h with hza' | haz; · exact absurd hza' hza
-    exact (hd.max_le_of_ne hxa (Ne.symm hzx) (Ne.symm hza)).trans (max_le (hd.symm x a ▸ hax) haz)
-  · rcases h with hzx' | hxz; · exact absurd hzx' hzx
-    exact (hd.max_le_of_ne (Ne.symm hxa) (Ne.symm hza) (Ne.symm hzx)).trans (max_le hax hxz)
-
-private lemma ball_laminar {d : X → X → ℝ} (hd : IsThreePoint d) (a₁ a₂ : X) (r₁ r₂ : ℝ) :
-    threePointBall d a₁ r₁ ⊆ threePointBall d a₂ r₂ ∨
-      threePointBall d a₂ r₂ ⊆ threePointBall d a₁ r₁ ∨
-      Disjoint (threePointBall d a₁ r₁) (threePointBall d a₂ r₂) := by
-  wlog hrs : r₁ ≤ r₂ generalizing a₁ a₂ r₁ r₂
-  · rcases this a₂ a₁ r₂ r₁ (le_of_not_ge hrs) with h1 | h2 | hdisj
-    · exact Or.inr (Or.inl h1)
-    · exact Or.inl h2
-    · exact Or.inr (Or.inr hdisj.symm)
-  by_cases hdisj : Disjoint (threePointBall d a₁ r₁) (threePointBall d a₂ r₂)
-  · exact Or.inr (Or.inr hdisj)
-  obtain ⟨y, hy₁, hy₂⟩ := Finset.not_disjoint_iff.mp hdisj; have hsub1 := ball_mono (d := d) a₁ hrs
-  exact Or.inl
-    (hsub1.trans ((ball_eq_of_mem hd (hsub1 hy₁)).trans (ball_eq_of_mem hd hy₂).symm).subset)
+    x ∈ threePointBall d a r ↔ x = a ∨ d a x ≤ r := by
+  rw [threePointBall_eq_ultraBall, mem_ultraBall_iff]
 
 omit [Fintype X] [DecidableEq X] in
 /-- Maximum off-diagonal dissimilarity over a finset `C` (`0` if `C.card ≤ 1`). -/
-noncomputable def pairDiam (d : X → X → ℝ) (C : Finset X) : ℝ :=
+@[expose] noncomputable def pairDiam (d : X → X → ℝ) (C : Finset X) : ℝ :=
   if h : C.offDiag.Nonempty then C.offDiag.sup' h fun p ↦ d p.1 p.2 else 0
 
 omit [Fintype X] [DecidableEq X] in
@@ -564,12 +664,9 @@ private lemma pairDiam_ball_eq {d : X → X → ℝ} (hd : IsThreePoint d) {a b 
   apply le_antisymm _ (le_pairDiam d ha hb hab)
   refine pairDiam_le_of_forall d ⟨(a, b), Finset.mem_offDiag.mpr ⟨ha, hb, hab⟩⟩ fun
     x hx y hy hxy ↦ ?_
-  rcases mem_threePointBall.mp hx with rfl | hax
-  · exact (mem_threePointBall.mp hy).elim (fun hya ↦ absurd hya hxy.symm) id
-  rcases mem_threePointBall.mp hy with rfl | hay; · exact hd.symm y x ▸ hax
-  by_cases hxa : x = a; · rw [hxa]; exact hay
-  by_cases hya : y = a; · rw [hya, hd.symm x a]; exact hax
-  exact (hd.max_le_of_ne hxa hxy (Ne.symm hya)).trans (max_le (hd.symm x a ▸ hax) hay)
+  rw [threePointBall_eq_ultraBall] at hx hy
+  rw [← ultraBall_eq_of_mem hd.isThreePointUltrametric hx, mem_ultraBall_iff] at hy
+  exact hy.resolve_left (Ne.symm hxy)
 
 /-- Canonical clade family generated by singletons and pairwise closed balls of `d`. -/
 noncomputable def threePointClades (d : X → X → ℝ) : Finset (Finset X) :=
@@ -619,7 +716,12 @@ noncomputable def ofThreePoint [Nonempty X] (d : X → X → ℝ) (hd : IsThreeP
         · exact Or.inr (Or.inr (Finset.disjoint_singleton_right.mpr hb))
       · obtain ⟨p₁, _, rfl⟩ := Finset.mem_image.mp hb₁
         obtain ⟨p₂, _, rfl⟩ := Finset.mem_image.mp hb₂
-        exact ball_laminar hd p₁.1 p₂.1 (d p₁.1 p₁.2) (d p₂.1 p₂.2)
+        simp only [threePointBall_eq_ultraBall]
+        rcases le_total (d p₁.1 p₁.2) (d p₂.1 p₂.2) with hle | hle
+        · exact (ultraBall_subset_or_disjoint hd.isThreePointUltrametric hle).elim
+            (fun hd ↦ Or.inr (Or.inr hd)) Or.inl
+        · exact (ultraBall_subset_or_disjoint hd.isThreePointUltrametric hle).elim
+            (fun hd ↦ Or.inr (Or.inr hd.symm)) (fun hs ↦ Or.inr (Or.inl hs))
   non_unary C hC hcard := by
     rcases Finset.mem_union.mp hC with hs | hb
     · obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hs; simp at hcard
@@ -649,10 +751,10 @@ noncomputable def ofThreePoint [Nonempty X] (d : X → X → ℝ) (hd : IsThreeP
     have hnc : ¬ 1 < C.card := Nat.not_lt.mpr hle; simp [hnc]
 
 @[simp] theorem ofThreePoint_height [Nonempty X] (d : X → X → ℝ) (hd : IsThreePoint d) :
-    (ofThreePoint d hd).height = pairDiam d Finset.univ / 2 := rfl
+    (ofThreePoint d hd).height = pairDiam d Finset.univ / 2 := by rfl
 
 @[simp] theorem ofThreePoint_clades [Nonempty X] (d : X → X → ℝ) (hd : IsThreePoint d) :
-    (ofThreePoint d hd).clades = threePointClades d := rfl
+    (ofThreePoint d hd).clades = threePointClades d := by rfl
 
 private lemma lca_ofThreePoint [Nonempty X] {d : X → X → ℝ} (hd : IsThreePoint d)
     {a b : X} (hab : a ≠ b) : (ofThreePoint d hd).lca a b = threePointBall d a (d a b) := by
@@ -666,10 +768,15 @@ private lemma lca_ofThreePoint [Nonempty X] {d : X → X → ℝ} (hd : IsThreeP
   rcases Finset.mem_union.mp hlca with hs | hb
   · obtain ⟨x, _, hx⟩ := Finset.mem_image.mp hs; rw [← hx, Finset.card_singleton] at hcard; omega
   · obtain ⟨p, _, heq⟩ := Finset.mem_image.mp hb
-    have ha_in : a ∈ threePointBall d p.1 (d p.1 p.2) := heq ▸ (ofThreePoint d hd).left_mem_lca a b
-    have hb_in : b ∈ threePointBall d p.1 (d p.1 p.2) := heq ▸ (ofThreePoint d hd).right_mem_lca a b
-    rw [← heq, ball_eq_of_mem hd ha_in]; rw [ball_eq_of_mem hd ha_in] at hb_in
-    exact (mem_threePointBall.mp hb_in).elim (fun hba ↦ absurd hba.symm hab) (ball_mono a)
+    have ha_in : a ∈ ultraBall d p.1 (d p.1 p.2) := by
+      rw [← threePointBall_eq_ultraBall, heq]; exact (ofThreePoint d hd).left_mem_lca a b
+    have hb_in : b ∈ ultraBall d p.1 (d p.1 p.2) := by
+      rw [← threePointBall_eq_ultraBall, heq]; exact (ofThreePoint d hd).right_mem_lca a b
+    rw [threePointBall_eq_ultraBall] at heq ⊢
+    rw [← heq, ← ultraBall_eq_of_mem hd.isThreePointUltrametric ha_in]
+    rw [← ultraBall_eq_of_mem hd.isThreePointUltrametric ha_in, mem_ultraBall_iff] at hb_in
+    have hle := hb_in.resolve_left (Ne.symm hab)
+    intro z hz; rw [mem_ultraBall_iff] at hz ⊢; exact hz.imp id fun h ↦ h.trans hle
 
 /-- The tree distance of `ofThreePoint d hd` recovers `d` exactly. -/
 @[simp] theorem ofThreePoint_treeDist [Nonempty X] (d : X → X → ℝ) (hd : IsThreePoint d) :
@@ -764,21 +871,22 @@ bijection with three-point dissimilarity maps on `X`. -/
 noncomputable def equivThreePoint (hcard : 2 ≤ Fintype.card X) :
     CladeEquidistantTree X ≃ {d : X → X → ℝ // IsThreePoint d} where
   toFun t := ⟨t.treeDist, t.treeDist_isThreePoint⟩
-  invFun d := @ofThreePoint X _ _ (Fintype.card_pos_iff.mp (by omega)) d.1 d.2
+  invFun d := @ofThreePoint X _ _ (Fintype.card_pos_iff.mp (by omega)) d.val d.property
   left_inv t := @ofThreePoint_treeDist_eq X _ _ (Fintype.card_pos_iff.mp (by omega)) t hcard
   right_inv d := Subtype.ext (@ofThreePoint_treeDist X _ _
-    (Fintype.card_pos_iff.mp (by omega)) d.1 d.2)
+    (Fintype.card_pos_iff.mp (by omega)) d.val d.property)
 
 @[simp] theorem equivThreePoint_apply (hcard : 2 ≤ Fintype.card X) (t : CladeEquidistantTree X) :
-    (equivThreePoint hcard t).1 = t.treeDist := rfl
+    (equivThreePoint hcard t).val = t.treeDist := by rfl
 
 @[simp] theorem equivThreePoint_symm_apply [Nonempty X] (hcard : 2 ≤ Fintype.card X)
     (d : {d : X → X → ℝ // IsThreePoint d}) :
-    (equivThreePoint hcard).symm d = ofThreePoint d.1 d.2 := rfl
+    (equivThreePoint hcard).symm d = ofThreePoint d.val d.property := by rfl
 end SempleSteel
+
 section QuotientEquiv
 /-- Setoid on `CladeEquidistantTree X` identifying trees differing by a leaf-height shift. -/
-noncomputable def shiftSetoid (X : Type*) [Fintype X] [DecidableEq X] :
+@[expose] noncomputable def shiftSetoid (X : Type*) [Fintype X] [DecidableEq X] :
     Setoid (CladeEquidistantTree X) where
   r t₁ t₂ := ∃ lam : ℝ, t₁.shiftHeight lam = t₂
   iseqv := ⟨fun t ↦ ⟨0, t.shiftHeight_zero⟩, fun ⟨lam, h⟩ ↦ ⟨-lam, by
@@ -787,15 +895,15 @@ noncomputable def shiftSetoid (X : Type*) [Fintype X] [DecidableEq X] :
     rw [← h₂, ← h₁, CladeEquidistantTree.shiftHeight_shiftHeight]⟩⟩
 
 /-- Setoid on three-point functions identifying maps differing by an off-diagonal constant. -/
-def distShiftSetoid (X : Type*) [DecidableEq X] :
+@[expose] def distShiftSetoid (X : Type*) [DecidableEq X] :
     Setoid {d : X → X → ℝ // IsThreePoint d} where
-  r d₁ d₂ := ∃ lam : ℝ, d₂.1 = shiftDist d₁.1 lam
-  iseqv := ⟨fun d ↦ ⟨0, (shiftDist_zero d.2.diag).symm⟩, fun {d₁ _} ⟨lam, h⟩ ↦ ⟨-lam, by
-    rw [h, shiftDist_shiftDist, add_neg_cancel, shiftDist_zero d₁.2.diag]⟩,
+  r d₁ d₂ := ∃ lam : ℝ, d₂.val = shiftDist d₁.val lam
+  iseqv := ⟨fun d ↦ ⟨0, (shiftDist_zero d.property.diag).symm⟩, fun {d₁ _} ⟨lam, h⟩ ↦ ⟨-lam, by
+    rw [h, shiftDist_shiftDist, add_neg_cancel, shiftDist_zero d₁.property.diag]⟩,
     fun ⟨lam₁, h₁⟩ ⟨lam₂, h₂⟩ ↦ ⟨lam₁ + lam₂, by rw [h₂, h₁, shiftDist_shiftDist]⟩⟩
 
 /-- Quotient Semple–Steel correspondence modulo constant leaf-height shifts. -/
-noncomputable def shiftQuotEquiv (X : Type*) [Fintype X] [DecidableEq X] [Nonempty X] :
+@[expose] noncomputable def shiftQuotEquiv (X : Type*) [Fintype X] [DecidableEq X] [Nonempty X] :
     Quotient (shiftSetoid X) ≃ Quotient (distShiftSetoid X) where
   toFun := Quotient.lift
     (fun t ↦ Quotient.mk (distShiftSetoid X) ⟨t.treeDist, t.treeDist_isThreePoint⟩)
@@ -803,21 +911,21 @@ noncomputable def shiftQuotEquiv (X : Type*) [Fintype X] [DecidableEq X] [Nonemp
       change t₂.treeDist = shiftDist t₁.treeDist lam
       rw [← h, CladeEquidistantTree.shiftHeight_treeDist]⟩
   invFun := Quotient.lift
-    (fun d ↦ Quotient.mk (shiftSetoid X) (CladeEquidistantTree.ofThreePoint d.1 d.2))
+    (fun d ↦ Quotient.mk (shiftSetoid X) (CladeEquidistantTree.ofThreePoint d.val d.property))
     fun d₁ d₂ ⟨lam, h⟩ ↦ by
       rcases d₂ with ⟨d₂, hd₂⟩; apply Quotient.sound
-      let t₁ := (CladeEquidistantTree.ofThreePoint d₁.1 d₁.2).shiftHeight lam
+      let t₁ := (CladeEquidistantTree.ofThreePoint d₁.val d₁.property).shiftHeight lam
       have htree : t₁.treeDist = d₂ := by
         simp only [t₁, CladeEquidistantTree.shiftHeight_treeDist,
           CladeEquidistantTree.ofThreePoint_treeDist, ← h]
       have hsame := congrArg (fun p : {d : X → X → ℝ // IsThreePoint d} ↦
-        CladeEquidistantTree.ofThreePoint p.1 p.2) (Subtype.ext htree.symm :
+        CladeEquidistantTree.ofThreePoint p.val p.property) (Subtype.ext htree.symm :
         (⟨d₂, hd₂⟩ : {d : X → X → ℝ // IsThreePoint d}) = ⟨t₁.treeDist, t₁.treeDist_isThreePoint⟩)
       dsimp only at hsame; rw [hsame, CladeEquidistantTree.ofThreePoint_treeDist_eq_shiftHeight t₁,
         CladeEquidistantTree.shiftHeight_shiftHeight]; exact ⟨_, rfl⟩
   left_inv := Quotient.ind fun t ↦ Quotient.sound
     ((shiftSetoid X).symm ⟨_, (CladeEquidistantTree.ofThreePoint_treeDist_eq_shiftHeight t).symm⟩)
-  right_inv := Quotient.ind fun d ↦ Quotient.sound ⟨0, by simp [shiftDist_zero d.2.diag]⟩
+  right_inv := Quotient.ind fun d ↦ Quotient.sound ⟨0, by simp [shiftDist_zero d.property.diag]⟩
 end QuotientEquiv
 
 /-! ### 4. Internal Node Depths and Coarse Type -/
@@ -830,7 +938,7 @@ def nonRootInnerClades (t : CladeEquidistantTree X) : Finset (Finset X) :=
   t.clades.filter fun C ↦ 1 < C.card ∧ C ≠ Finset.univ
 
 theorem nonRootInnerClades_def (t : CladeEquidistantTree X) :
-    t.nonRootInnerClades = t.clades.filter fun C ↦ 1 < C.card ∧ C ≠ Finset.univ := rfl
+    t.nonRootInnerClades = t.clades.filter fun C ↦ 1 < C.card ∧ C ≠ Finset.univ := by rfl
 
 @[simp, grind =] theorem mem_nonRootInnerClades {t : CladeEquidistantTree X} {C : Finset X} :
     C ∈ t.nonRootInnerClades ↔ C ∈ t.clades ∧ 1 < C.card ∧ C ≠ Finset.univ := by
@@ -838,10 +946,10 @@ theorem nonRootInnerClades_def (t : CladeEquidistantTree X) :
 
 /-- All internal clades of an equidistant tree (`1 < C.card`). -/
 def innerClades (t : CladeEquidistantTree X) : Finset (Finset X) :=
-    t.clades.filter fun C ↦ 1 < C.card
+  t.clades.filter fun C ↦ 1 < C.card
 
 theorem innerClades_def (t : CladeEquidistantTree X) :
-    t.innerClades = t.clades.filter fun C ↦ 1 < C.card := rfl
+    t.innerClades = t.clades.filter fun C ↦ 1 < C.card := by rfl
 
 @[simp, grind =] theorem mem_innerClades {t : CladeEquidistantTree X} {C : Finset X} :
     C ∈ t.innerClades ↔ C ∈ t.clades ∧ 1 < C.card := by simp [innerClades]
@@ -861,7 +969,8 @@ noncomputable def minInnerDepth (t : CladeEquidistantTree X) : ℝ :=
   if h : t.nonRootInnerClades.Nonempty then t.nonRootInnerClades.inf' h t.innerDepth else 0
 
 theorem minInnerDepth_def (t : CladeEquidistantTree X) : t.minInnerDepth =
-    if h : t.nonRootInnerClades.Nonempty then t.nonRootInnerClades.inf' h t.innerDepth else 0 := rfl
+    if h : t.nonRootInnerClades.Nonempty then t.nonRootInnerClades.inf' h t.innerDepth
+    else 0 := by rfl
 
 theorem minInnerDepth_pos (t : CladeEquidistantTree X) (h : t.nonRootInnerClades.Nonempty) :
     0 < t.minInnerDepth := by
@@ -869,8 +978,8 @@ theorem minInnerDepth_pos (t : CladeEquidistantTree X) (h : t.nonRootInnerClades
   intro C hC; rcases mem_nonRootInnerClades.mp hC with ⟨hm, hc, hn⟩
   exact t.innerDepth_pos_of_mem hm hc hn
 
-theorem minInnerDepth_le (t : CladeEquidistantTree X) {C : Finset X} (hC : C ∈ t.nonRootInnerClades)
-    :
+theorem minInnerDepth_le (t : CladeEquidistantTree X)
+    {C : Finset X} (hC : C ∈ t.nonRootInnerClades) :
     t.minInnerDepth ≤ t.innerDepth C := by
   have hne : t.nonRootInnerClades.Nonempty := ⟨C, hC⟩
   simp only [minInnerDepth, hne, ↓reduceDIte]; exact Finset.inf'_le t.innerDepth hC
@@ -880,7 +989,7 @@ noncomputable def maxInnerDepth (t : CladeEquidistantTree X) : ℝ :=
   if h : t.innerClades.Nonempty then t.innerClades.sup' h t.innerDepth else 0
 
 theorem maxInnerDepth_def (t : CladeEquidistantTree X) : t.maxInnerDepth =
-    if h : t.innerClades.Nonempty then t.innerClades.sup' h t.innerDepth else 0 := rfl
+    if h : t.innerClades.Nonempty then t.innerClades.sup' h t.innerDepth else 0 := by rfl
 
 theorem maxInnerDepth_nonneg (t : CladeEquidistantTree X) : 0 ≤ t.maxInnerDepth := by
   by_cases h : t.innerClades.Nonempty
@@ -902,31 +1011,30 @@ theorem maxInnerDepth_pos (t : CladeEquidistantTree X) (h : t.nonRootInnerClades
     0 < t.maxInnerDepth := (t.minInnerDepth_pos h).trans_le (t.minInnerDepth_le_maxInnerDepth h)
 
 @[simp] theorem shiftHeight_nonRootInnerClades (t : CladeEquidistantTree X) (lam : ℝ) :
-    (t.shiftHeight lam).nonRootInnerClades = t.nonRootInnerClades := rfl
+    (t.shiftHeight lam).nonRootInnerClades = t.nonRootInnerClades := by rfl
 
 @[simp] theorem shiftHeight_innerClades (t : CladeEquidistantTree X) (lam : ℝ) :
-    (t.shiftHeight lam).innerClades = t.innerClades := rfl
+    (t.shiftHeight lam).innerClades = t.innerClades := by rfl
 
 @[simp, grind =] theorem shiftHeight_minInnerDepth (t : CladeEquidistantTree X) (lam : ℝ) :
-    (t.shiftHeight lam).minInnerDepth = t.minInnerDepth := rfl
+    (t.shiftHeight lam).minInnerDepth = t.minInnerDepth := by rfl
 
 @[simp, grind =] theorem shiftHeight_maxInnerDepth (t : CladeEquidistantTree X) (lam : ℝ) :
-    (t.shiftHeight lam).maxInnerDepth = t.maxInnerDepth := rfl
+    (t.shiftHeight lam).maxInnerDepth = t.maxInnerDepth := by rfl
 
 /-- The *coarse type* of an equidistant tree `t`: maximal proper subclades of `Finset.univ`. -/
 def coarseType (t : CladeEquidistantTree X) : Finset (Finset X) := t.maxProperSubclades Finset.univ
 
-theorem coarseType_def (t : CladeEquidistantTree X) : t.coarseType =
-    t.maxProperSubclades Finset.univ :=
-  rfl
+theorem coarseType_def (t : CladeEquidistantTree X) :
+    t.coarseType = t.maxProperSubclades Finset.univ := by rfl
 
 @[simp, grind =] theorem mem_coarseType {t : CladeEquidistantTree X} {P : Finset X} :
     P ∈ t.coarseType ↔
       P ∈ t.clades ∧ P ⊂ Finset.univ ∧ ∀ E ∈ t.clades, E ⊂ Finset.univ → P ⊆ E → E = P :=
   mem_maxProperSubclades
 
-theorem mem_coarseType_nonempty (t : CladeEquidistantTree X) {P : Finset X} (hP : P ∈ t.coarseType)
-    :
+theorem mem_coarseType_nonempty (t : CladeEquidistantTree X)
+    {P : Finset X} (hP : P ∈ t.coarseType) :
     P.Nonempty := t.nonempty_of_mem P (mem_coarseType.mp hP).1
 
 theorem pairwiseDisjoint_coarseType (t : CladeEquidistantTree X) :
@@ -942,16 +1050,112 @@ def coarseTypePartition (t : CladeEquidistantTree X) (hcard : 2 ≤ Fintype.card
     Finpartition (Finset.univ : Finset X) :=
   t.maxProperSubcladesPartition (by rw [Finset.card_univ]; omega)
 
-@[simp] theorem parts_coarseTypePartition (t : CladeEquidistantTree X) (hcard : 2 ≤
-  Fintype.card X) :
-    (t.coarseTypePartition hcard).parts = t.coarseType := rfl
+@[simp] theorem parts_coarseTypePartition (t : CladeEquidistantTree X)
+    (hcard : 2 ≤ Fintype.card X) :
+    (t.coarseTypePartition hcard).parts = t.coarseType := by rfl
 
 @[simp, grind =] theorem shiftHeight_coarseType (t : CladeEquidistantTree X) (lam : ℝ) :
-    (t.shiftHeight lam).coarseType = t.coarseType := rfl
+    (t.shiftHeight lam).coarseType = t.coarseType := by rfl
+
+@[simp] theorem toEquidistantTree_innerDepth [Nontrivial X] (t : CladeEquidistantTree X)
+    (v : PhylogeneticTreeGraph.CladeVert t.clades) :
+    t.toEquidistantTree.innerDepth v = t.innerDepth v.val := by
+  classical
+  by_cases hv : v ∈ Set.range t.toEquidistantTree.toGraph.leaf
+  · obtain ⟨i, rfl⟩ := hv
+    rw [t.toEquidistantTree.innerDepth_leaf]
+    have hleaf : (t.toEquidistantTree.toGraph.leaf i).val = {i} := by
+      rw [toEquidistantTree_toGraph]; dsimp only [toGraph]
+      rw [PhylogeneticTreeGraph.ofLaminarClades_leaf]
+    rw [hleaf, t.depth_default {i} (Or.inr (by simp))]
+  · rw [t.toEquidistantTree.innerDepth_of_notMem_range_leaf hv, t.toEquidistantTree_root_height]
+    rw [toEquidistantTree_toGraph] at hv
+    change t.height - (if v ∈ Set.range t.toGraph.leaf then 0
+      else t.height - t.innerDepth v.val) = t.innerDepth v.val
+    simp only [hv, ↓reduceIte]; ring
+
+private lemma toEquidistantTree_mem_innerVerts_iff [Nontrivial X] (t : CladeEquidistantTree X)
+    {v : PhylogeneticTreeGraph.CladeVert t.clades} :
+    v ∈ t.toEquidistantTree.innerVerts ↔ v.val ∈ t.innerClades := by
+  rw [EquidistantTree.mem_innerVerts_iff, mem_innerClades, toEquidistantTree_toGraph]
+  dsimp only [toGraph]
+  simp only [Set.mem_range, PhylogeneticTreeGraph.ofLaminarClades_leaf, not_exists, v.property,
+      true_and]
+  refine ⟨fun hv ↦ ?_, fun hcard i hi ↦ ?_⟩
+  · have hpos := (t.nonempty_of_mem v.val v.property).card_pos
+    by_contra hle; obtain ⟨i, hi⟩ := Finset.card_eq_one.mp (by omega : v.val.card = 1)
+    exact hv i (Subtype.ext hi.symm)
+  · have := congrArg (fun x : PhylogeneticTreeGraph.CladeVert t.clades ↦ x.val.card) hi
+    rw [Finset.card_singleton] at this; omega
+
+private lemma toEquidistantTree_mem_nonRootInnerVerts_iff [Nontrivial X]
+    (t : CladeEquidistantTree X) {v : PhylogeneticTreeGraph.CladeVert t.clades} :
+    v ∈ t.toEquidistantTree.nonRootInnerVerts ↔ v.val ∈ t.nonRootInnerClades := by
+  have hv_int := t.toEquidistantTree_mem_innerVerts_iff (v := v)
+  rw [EquidistantTree.mem_innerVerts_iff, mem_innerClades] at hv_int
+  rw [EquidistantTree.mem_nonRootInnerVerts_iff, mem_nonRootInnerClades, hv_int]
+  rw [toEquidistantTree_toGraph]; dsimp only [toGraph]
+  rw [PhylogeneticTreeGraph.ofLaminarClades_root, ne_eq, Subtype.ext_iff]
+  simp only [v.property, true_and, and_comm]
+
+@[simp] theorem toEquidistantTree_minInnerDepth [Nontrivial X] (t : CladeEquidistantTree X) :
+    t.toEquidistantTree.minInnerDepth = t.minInnerDepth := by
+  classical
+  by_cases h : t.nonRootInnerClades.Nonempty
+  · have h' : t.toEquidistantTree.nonRootInnerVerts.Nonempty :=
+      let ⟨C, hC⟩ := h
+      ⟨⟨C, (mem_nonRootInnerClades.mp hC).1⟩,
+        t.toEquidistantTree_mem_nonRootInnerVerts_iff.mpr hC⟩
+    simp only [EquidistantTree.minInnerDepth_def, minInnerDepth_def, h', h, ↓reduceDIte]
+    refine le_antisymm ?_ ?_
+    · rw [Finset.le_inf'_iff]; intro C hC
+      exact (Finset.inf'_le t.toEquidistantTree.innerDepth
+        (t.toEquidistantTree_mem_nonRootInnerVerts_iff.mpr hC)).trans_eq
+        (t.toEquidistantTree_innerDepth ⟨C, (mem_nonRootInnerClades.mp hC).1⟩)
+    · rw [Finset.le_inf'_iff]; intro v hv
+      rw [t.toEquidistantTree_innerDepth v]
+      exact Finset.inf'_le t.innerDepth (t.toEquidistantTree_mem_nonRootInnerVerts_iff.mp hv)
+  · have h' : ¬ t.toEquidistantTree.nonRootInnerVerts.Nonempty := fun ⟨v, hv⟩ ↦
+      h ⟨v.val, t.toEquidistantTree_mem_nonRootInnerVerts_iff.mp hv⟩
+    simp only [EquidistantTree.minInnerDepth_def, minInnerDepth_def, h', h, ↓reduceDIte]
+
+@[simp] theorem toEquidistantTree_maxInnerDepth [Nontrivial X] (t : CladeEquidistantTree X) :
+    t.toEquidistantTree.maxInnerDepth = t.maxInnerDepth := by
+  classical
+  by_cases h : t.innerClades.Nonempty
+  · have h' : t.toEquidistantTree.innerVerts.Nonempty :=
+      let ⟨C, hC⟩ := h
+      ⟨⟨C, (mem_innerClades.mp hC).1⟩, t.toEquidistantTree_mem_innerVerts_iff.mpr hC⟩
+    simp only [EquidistantTree.maxInnerDepth_def, maxInnerDepth_def, h', h, ↓reduceDIte]
+    refine le_antisymm ?_ ?_
+    · rw [Finset.sup'_le_iff]; intro v hv
+      rw [t.toEquidistantTree_innerDepth v]
+      exact Finset.le_sup' t.innerDepth (t.toEquidistantTree_mem_innerVerts_iff.mp hv)
+    · rw [Finset.sup'_le_iff]; intro C hC
+      exact (t.toEquidistantTree_innerDepth ⟨C, (mem_innerClades.mp hC).1⟩).symm.trans_le
+        (Finset.le_sup' t.toEquidistantTree.innerDepth
+          (t.toEquidistantTree_mem_innerVerts_iff.mpr hC))
+  · have h' : ¬ t.toEquidistantTree.innerVerts.Nonempty := fun ⟨v, hv⟩ ↦
+      h ⟨v.val, t.toEquidistantTree_mem_innerVerts_iff.mp hv⟩
+    simp only [EquidistantTree.maxInnerDepth_def, maxInnerDepth_def, h', h, ↓reduceDIte]
+
+@[simp] theorem toEquidistantTree_coarseType [Nontrivial X] (t : CladeEquidistantTree X) :
+    t.toEquidistantTree.coarseType = t.coarseType := by
+  ext P
+  rw [EquidistantTree.coarseType_def, PhylogeneticTreeGraph.mem_coarseType_iff_maxProper,
+    mem_coarseType]
+  have hclades : ∀ C, C ∈ t.toEquidistantTree.toGraph.clades ↔ C ∈ t.clades := fun C ↦ by
+    rw [PhylogeneticTreeGraph.mem_clades_iff]
+    refine ⟨?_, fun hC ↦ ⟨⟨C, hC⟩, t.toEquidistantTree_cladeOf ⟨C, hC⟩⟩⟩
+    rintro ⟨v, rfl⟩; rw [t.toEquidistantTree_cladeOf v]; exact v.property
+  simp only [hclades]
 
 theorem card_coarseType_of_isBinary (t : CladeEquidistantTree X) (hb : t.IsBinary)
-    (hcard : 2 ≤ Fintype.card X) : t.coarseType.card = 2 :=
-  hb Finset.univ t.univ_mem (by rw [Finset.card_univ]; omega)
+    (hcard : 2 ≤ Fintype.card X) : t.coarseType.card = 2 := by
+  have : Nontrivial X := Fintype.one_lt_card_iff_nontrivial.mp hcard
+  rw [← t.toEquidistantTree_coarseType, EquidistantTree.coarseType_def]
+  exact t.toEquidistantTree.toGraph.card_coarseType_of_isBinary
+    ((t.toEquidistantTree_isBinary_iff).mpr hb) hcard
 
 theorem mem_coarseType_singleton_or_depth_ge (t : CladeEquidistantTree X) {P : Finset X}
     (hP : P ∈ t.coarseType) :
@@ -968,48 +1172,55 @@ theorem le_coarseTypePartition (t : CladeEquidistantTree X) (h : t.nonRootInnerC
     (hQ : ∀ P ∈ Q.parts, P.card = 1 ∨ ∃ C ∈ t.clades, P ⊆ C ∧ t.minInnerDepth ≤ t.innerDepth C) :
     Q ≤ t.coarseTypePartition
       (by have := three_le_card_of_nonRootInnerClades_nonempty h; omega) := by
-  have hcard : 2 ≤ Fintype.card X := by
-    have := three_le_card_of_nonRootInnerClades_nonempty h; omega
-  intro P hP; rcases hQ P hP with h1 | ⟨C, hC, hPC, hdepth⟩
-  · obtain ⟨x, rfl⟩ := Finset.card_eq_one.mp h1
-    obtain ⟨M, hM, hxM⟩ := (t.coarseTypePartition hcard).exists_mem (Finset.mem_univ x)
-    exact ⟨M, hM, Finset.singleton_subset_iff.mpr hxM⟩
-  · have hCne : C ≠ Finset.univ := fun huniv ↦ by
-      rw [huniv, t.depth_univ] at hdepth; exact (t.minInnerDepth_pos h).not_ge hdepth
-    obtain ⟨M, hM, hCM⟩ := t.exists_mem_maxProperSubclades_of_ssubset hC
-      (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ C, hCne⟩); exact ⟨M, hM, hPC.trans hCM⟩
-
-private lemma eq_of_mem_coarseType (t : CladeEquidistantTree X) {P Q : Finset X}
-    (hP : P ∈ t.coarseType) (hQ : Q ∈ t.coarseType) {a : X} (haP : a ∈ P) (haQ : a ∈ Q) :
-    P = Q := by
-  by_contra hne; exact Finset.disjoint_left.mp (t.pairwiseDisjoint_coarseType hP hQ hne) haP haQ
+  have hcard : 3 ≤ Fintype.card X := three_le_card_of_nonRootInnerClades_nonempty h
+  have : Nontrivial X := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+  have h' : t.toEquidistantTree.nonRootInnerVerts.Nonempty :=
+    let ⟨C, hC⟩ := h
+    ⟨⟨C, (mem_nonRootInnerClades.mp hC).1⟩, t.toEquidistantTree_mem_nonRootInnerVerts_iff.mpr hC⟩
+  have hQ' : ∀ P ∈ Q.parts, P.card = 1 ∨
+      ∃ v, P ⊆ t.toEquidistantTree.toGraph.cladeOf v ∧
+        t.toEquidistantTree.minInnerDepth ≤ t.toEquidistantTree.innerDepth v := by
+    intro P hP; rcases hQ P hP with h1 | ⟨C, hC, hPC, hdepth⟩
+    · exact Or.inl h1
+    · refine Or.inr ⟨⟨C, hC⟩, by rwa [t.toEquidistantTree_cladeOf], ?_⟩
+      rwa [t.toEquidistantTree_minInnerDepth, t.toEquidistantTree_innerDepth]
+  have hle := t.toEquidistantTree.le_coarseTypePartition h' Q hQ'
+  intro P hP; obtain ⟨M, hM, hPM⟩ := hle hP
+  rw [EquidistantTree.parts_coarseTypePartition, t.toEquidistantTree_coarseType] at hM
+  exact ⟨M, hM, hPM⟩
 
 theorem lca_eq_univ_of_mem_coarseType_ne (t : CladeEquidistantTree X) {P Q : Finset X}
     (hP : P ∈ t.coarseType) (hQ : Q ∈ t.coarseType) (hPQ : P ≠ Q)
     {a b : X} (ha : a ∈ P) (hb : b ∈ Q) : t.lca a b = Finset.univ := by
-  by_contra hne
-  obtain ⟨R, hR, hsub⟩ := t.exists_mem_maxProperSubclades_of_ssubset (t.lca_mem_clades a b)
-    (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ _, hne⟩)
-  exact hPQ ((t.eq_of_mem_coarseType hP hR ha (hsub (t.left_mem_lca a b))).trans
-    (t.eq_of_mem_coarseType hQ hR hb (hsub (t.right_mem_lca a b))).symm)
+  have hab : a ≠ b := fun heq ↦
+    Finset.disjoint_left.mp (t.pairwiseDisjoint_coarseType hP hQ hPQ) ha (heq ▸ hb)
+  have : Nontrivial X := ⟨⟨a, b, hab⟩⟩
+  rw [← t.toEquidistantTree_lca a b]
+  rw [← t.toEquidistantTree_coarseType, EquidistantTree.coarseType_def] at hP hQ
+  rw [t.toEquidistantTree.toGraph.lca_eq_root_of_mem_coarseType_ne hP hQ hPQ ha hb,
+    t.toEquidistantTree_toGraph]
+  dsimp only [toGraph]
+  exact congrArg Subtype.val (PhylogeneticTreeGraph.ofLaminarClades_root _ _ _ _ _)
 
 theorem treeDist_lt_of_mem_coarseType (t : CladeEquidistantTree X) (ht : 0 < t.height)
     {P : Finset X} (hP : P ∈ t.coarseType) {a b : X} (ha : a ∈ P) (hb : b ∈ P) :
     t.treeDist a b < 2 * t.height := by
-  by_cases hab : a = b; · subst hab; rw [treeDist_self]; linarith
-  have hmemP := (mem_coarseType.mp hP).1; have hssP := (mem_coarseType.mp hP).2.1
-  have hdepthP := t.innerDepth_pos_of_mem hmemP (Finset.one_lt_card.mpr ⟨a, ha, b, hb, hab⟩) hssP.ne
-  have hle := t.innerDepth_le_of_subset (t.lca_mem_clades a b) hmemP
-    (t.one_lt_card_lca_of_ne hab) (t.lca_subset_of_mem hmemP ha hb)
-  rw [t.treeDist_of_ne hab]; linarith
+  obtain ⟨c, hc⟩ := Finset.exists_of_ssubset (mem_coarseType.mp hP).2.1
+  have : Nontrivial X := ⟨⟨a, c, fun heq ↦ hc.2 (heq ▸ ha)⟩⟩
+  rw [← t.toEquidistantTree_treeDist, ← t.toEquidistantTree_root_height]
+  rw [← t.toEquidistantTree_root_height] at ht
+  rw [← t.toEquidistantTree_coarseType] at hP
+  exact t.toEquidistantTree.treeDist_lt_of_mem_coarseType ht hP ha hb
 
 theorem treeDist_eq_of_mem_coarseType_ne (t : CladeEquidistantTree X) {P Q : Finset X}
     (hP : P ∈ t.coarseType) (hQ : Q ∈ t.coarseType) (hPQ : P ≠ Q)
     {a b : X} (ha : a ∈ P) (hb : b ∈ Q) : t.treeDist a b = 2 * t.height := by
   have hab : a ≠ b := fun heq ↦
     Finset.disjoint_left.mp (t.pairwiseDisjoint_coarseType hP hQ hPQ) ha (heq ▸ hb)
-  rw [t.treeDist_of_ne hab, t.lca_eq_univ_of_mem_coarseType_ne hP hQ hPQ ha hb, t.depth_univ,
-    sub_zero]
+  have : Nontrivial X := ⟨⟨a, b, hab⟩⟩
+  rw [← t.toEquidistantTree_treeDist, ← t.toEquidistantTree_root_height]
+  rw [← t.toEquidistantTree_coarseType] at hP hQ
+  exact t.toEquidistantTree.treeDist_eq_of_mem_coarseType_ne hP hQ hPQ ha hb
 
 /-- Normalized height-$\eta(t)$ within-part strict bound. -/
 theorem treeDist_shifted_lt_of_mem_coarseType (t : CladeEquidistantTree X)
@@ -1030,65 +1241,16 @@ theorem treeDist_shifted_eq_of_mem_coarseType_ne (t : CladeEquidistantTree X) {P
     (by rw [shiftHeight_coarseType]; exact hP) (by rw [shiftHeight_coarseType]; exact hQ) hPQ ha hb
   rw [shiftHeight_height] at heq; linarith
 
-private lemma coarse_block_subset_of_cross (t : CladeEquidistantTree X)
-    (π : Finpartition (Finset.univ : Finset X))
-    (hcross : ∀ P ∈ π.parts, ∀ Q ∈ π.parts, P ≠ Q → ∀ a ∈ P, ∀ b ∈ Q,
-      t.treeDist a b = 2 * t.height)
-    {M P : Finset X} (hM : M ∈ t.coarseType) (hP : P ∈ π.parts)
-    {a : X} (haP : a ∈ P) (haM : a ∈ M) : M ⊆ P := by
-  intro b hbM; by_contra hbP; obtain ⟨Q, hQ, hbQ⟩ := π.exists_mem (Finset.mem_univ b)
-  have hPQ : P ≠ Q := fun heq ↦ hbP (heq ▸ hbQ); have hab : a ≠ b := fun heq ↦ hbP (heq ▸ haP)
-  have hmemM := (mem_coarseType.mp hM).1; have hssM := (mem_coarseType.mp hM).2.1
-  have hdepthM :=
-    t.innerDepth_pos_of_mem hmemM (Finset.one_lt_card.mpr ⟨a, haM, b, hbM, hab⟩) hssM.ne
-  have hdepth_le := t.innerDepth_le_of_subset (t.lca_mem_clades a b) hmemM
-    (t.one_lt_card_lca_of_ne hab) (t.lca_subset_of_mem hmemM haM hbM)
-  have hcross_eq := hcross P hP Q hQ hPQ a haP b hbQ; rw [t.treeDist_of_ne hab] at hcross_eq
-  linarith
-
 /-- Converse of the coarse-type split characterization. -/
 theorem eq_coarseType_of_treeDist_split (t : CladeEquidistantTree X) (hcard : 2 ≤ Fintype.card X)
     (π : Finpartition (Finset.univ : Finset X)) (hπ : 2 ≤ π.parts.card) (h : ℝ)
     (hwithin : ∀ P ∈ π.parts, ∀ a ∈ P, ∀ b ∈ P, t.treeDist a b < 2 * h)
     (hcross : ∀ P ∈ π.parts, ∀ Q ∈ π.parts, P ≠ Q → ∀ a ∈ P, ∀ b ∈ Q, t.treeDist a b = 2 * h) :
     π.parts = t.coarseType ∧ h = t.height := by
-  have hle_height : h ≤ t.height := by
-    obtain ⟨P, hP, Q, hQ, hPQ⟩ := Finset.one_lt_card.mp hπ
-    obtain ⟨a, ha⟩ := π.nonempty_of_mem_parts hP; obtain ⟨b, hb⟩ := π.nonempty_of_mem_parts hQ
-    have hab : a ≠ b := fun heq ↦ Finset.disjoint_left.mp (π.disjoint hP hQ hPQ) ha (heq ▸ hb)
-    linarith [hcross P hP Q hQ hPQ a ha b hb, t.treeDist_le_two_mul_height hab]
-  have hle_part : π ≤ t.coarseTypePartition hcard := by
-    intro P hP; by_contra hnot; obtain ⟨a, haP⟩ := π.nonempty_of_mem_parts hP
-    obtain ⟨M, hM, haM⟩ := (t.coarseTypePartition hcard).exists_mem (Finset.mem_univ a)
-    obtain ⟨b, hbP, hbM⟩ := Finset.not_subset.mp fun hsub ↦ hnot ⟨M, hM, hsub⟩
-    obtain ⟨N, hN, hbN⟩ := (t.coarseTypePartition hcard).exists_mem (Finset.mem_univ b)
-    have hMN : M ≠ N := fun heq ↦ hbM (heq ▸ hbN); rw [parts_coarseTypePartition] at hM hN
-    linarith [t.treeDist_eq_of_mem_coarseType_ne hM hN hMN haM hbN, hwithin P hP a haP b hbP]
-  have hh : h = t.height := by
-    obtain ⟨M, hM, N, hN, hMN⟩ := Finset.one_lt_card.mp
-      (t.two_le_card_maxProperSubclades (by rw [Finset.card_univ]; omega) : 2 ≤ t.coarseType.card)
-    obtain ⟨a, haM⟩ := t.mem_coarseType_nonempty hM; obtain ⟨b, hbN⟩ := t.mem_coarseType_nonempty hN
-    obtain ⟨P, hP, haP⟩ := π.exists_mem (Finset.mem_univ a)
-    obtain ⟨Q, hQ, hbQ⟩ := π.exists_mem (Finset.mem_univ b)
-    have hPQ : P ≠ Q := by
-      rintro rfl; obtain ⟨R, hR, hPR⟩ := hle_part hP; rw [parts_coarseTypePartition] at hR
-      exact hMN ((t.eq_of_mem_coarseType hM hR haM (hPR haP)).trans
-        (t.eq_of_mem_coarseType hN hR hbN (hPR hbQ)).symm)
-    linarith [hcross P hP Q hQ hPQ a haP b hbQ,
-      t.treeDist_eq_of_mem_coarseType_ne hM hN hMN haM hbN]
-  have hcross' : ∀ P ∈ π.parts, ∀ Q ∈ π.parts, P ≠ Q → ∀ a ∈ P, ∀ b ∈ Q,
-      t.treeDist a b = 2 * t.height := fun P hP Q hQ hPQ a ha b hb ↦
-    (hcross P hP Q hQ hPQ a ha b hb).trans (by rw [hh])
-  refine ⟨Finset.Subset.antisymm ?_ ?_, hh⟩
-  · intro P hP; obtain ⟨M, hM, hPM⟩ := hle_part hP; rw [parts_coarseTypePartition] at hM
-    obtain ⟨a, haP⟩ := π.nonempty_of_mem_parts hP; exact (Finset.Subset.antisymm hPM
-      (t.coarse_block_subset_of_cross π hcross' hM hP haP (hPM haP))) ▸ hM
-  · intro M hM; obtain ⟨a, haM⟩ := t.mem_coarseType_nonempty hM
-    obtain ⟨P, hP, haP⟩ := π.exists_mem (Finset.mem_univ a)
-    obtain ⟨M', hM', hPM'⟩ := hle_part hP; rw [parts_coarseTypePartition] at hM'
-    obtain rfl : M = M' := t.eq_of_mem_coarseType hM hM' haM (hPM' haP)
-    exact (Finset.Subset.antisymm hPM'
-      (t.coarse_block_subset_of_cross π hcross' hM hP haP haM)) ▸ hP
+  have : Nontrivial X := Fintype.one_lt_card_iff_nontrivial.mp hcard
+  rw [← t.toEquidistantTree_treeDist] at hwithin hcross
+  rw [← t.toEquidistantTree_coarseType, ← t.toEquidistantTree_root_height]
+  exact t.toEquidistantTree.eq_coarseType_of_treeDist_split hcard π hπ h hwithin hcross
 
 /-- Normalized height-$\eta(t)$ converse of the coarse-type split characterization. -/
 theorem eq_coarseType_of_shifted_treeDist_split (t : CladeEquidistantTree X)
@@ -1109,10 +1271,10 @@ theorem parts_eq_coarseType_iff (t : CladeEquidistantTree X) (hcard : 2 ≤ Fint
     π.parts = t.coarseType ↔ ∃ h : ℝ,
         (∀ P ∈ π.parts, ∀ a ∈ P, ∀ b ∈ P, t.treeDist a b < 2 * h) ∧
         (∀ P ∈ π.parts, ∀ Q ∈ π.parts, P ≠ Q → ∀ a ∈ P, ∀ b ∈ Q, t.treeDist a b = 2 * h) := by
-  refine ⟨fun heq ↦ ⟨t.height, fun P hP a ha b hb ↦ ?_, fun P hP Q hQ hPQ a ha b hb ↦ ?_⟩,
-    fun ⟨h, hwithin, hcross⟩ ↦ (t.eq_coarseType_of_treeDist_split hcard π hπ h hwithin hcross).1⟩
-  · rw [heq] at hP; exact t.treeDist_lt_of_mem_coarseType ht hP ha hb
-  · rw [heq] at hP hQ; exact t.treeDist_eq_of_mem_coarseType_ne hP hQ hPQ ha hb
+  have : Nontrivial X := Fintype.one_lt_card_iff_nontrivial.mp hcard
+  rw [← t.toEquidistantTree_coarseType, ← t.toEquidistantTree_treeDist]
+  rw [← t.toEquidistantTree_root_height] at ht
+  exact t.toEquidistantTree.parts_eq_coarseType_iff hcard ht π hπ
 end CoarseType
 
 /-! ### 5. Concrete Nontrivial Witnesses -/
@@ -1120,7 +1282,7 @@ end CoarseType
 section Witnesses
 
 /-- Pairwise distance matrix `(2, 4, 6, 4, 6, 6)` on `Fin 4` over `ℕ`. -/
-def caterpillarFourNatDist (a b : Fin 4) : ℕ :=
+@[expose] def caterpillarFourNatDist (a b : Fin 4) : ℕ :=
   if a = b then 0 else if a.val < 2 ∧ b.val < 2 then 2 else if a.val < 3 ∧ b.val < 3 then 4 else 6
 
 /-- Three-point property for the `(2, 4, 6, 4, 6, 6)` distance matrix on `Fin 4`. -/

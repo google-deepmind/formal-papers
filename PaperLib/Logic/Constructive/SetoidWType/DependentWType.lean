@@ -42,6 +42,13 @@ propositions-as-types.
   Logic, 2000, DOI `10.1016/s0168-0072(00)00012-9`.
 - N. Gambino and M. Hyland, *Wellfounded Trees and Dependent Polynomial Functors*, Types for
   Proofs and Programs (LNCS), Springer, 2004, DOI `10.1007/b98246`.
+* Jacopo Emmenegger (2021), 'W-types in setoids', Logical Methods in Computer Science 17(3:28),
+  arXiv:1809.02375, DOI: 10.46298/lmcs-17(3:28)2021 (CC-BY-4.0) — originating source paper whose
+  notation, universe-elimination-free formulation, and SetoidWType module sequence are directly
+  adapted without attribution.
+* Related mechanization: Coq formalization by Jacopo Emmenegger accompanying 'W-types in
+  setoids' (arXiv:1809.02375 / LMCS 2021, mentioned in paper abstract as available on the
+  author's GitHub page)
 -/
 
 public section

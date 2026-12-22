@@ -52,6 +52,11 @@ characterization of finite threshold graphs on canonical `SimpleGraph` carriers 
   `SimpleGraph.isThresholdGraph_iff_isEmpty_c4_p4_2k2`,
   `SimpleGraph.IsThresholdGraph.eq_bot_or_exists_star_center`,
   `SimpleGraph.IsThresholdGraph.exists_star_center`
+
+## References
+
+* Sean Bailey, David Brown, Michael Snyder, Nicole Turner, *Dot Product Representations of
+  Graphs Using Tropical Arithmetic*, arXiv:2402.14953 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -326,7 +331,7 @@ private lemma exists_isolated_of_not_preconnected_of_isEmpty_twoK2 {W : Type*}
 private noncomputable def equivSumFinOne {W : Type u} (v₀ : W) :
     ({v₀}ᶜ : Set W) ⊕ Fin 1 ≃ W where
   toFun
-    | .inl x => x.1
+    | .inl x => x.val
     | .inr _ => v₀
   invFun v := by classical exact if h : v = v₀ then .inr 0 else .inl ⟨v, h⟩
   left_inv x := by

@@ -53,6 +53,8 @@ $q = p / (p - 1) > 2$ via the $L^p$--$L^{p'}$ symmetry of `MeasureTheory.rieszTe
   norm*, St. Petersburg Math. J. **15** (2004), 563--573.
 
 All results are proved under standard Lean axioms.
+* M. A. Perelmuter, *A short note on Meyers' theorem*, arXiv:2608.07030 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -111,7 +113,7 @@ private lemma integrable_mul_of_holder_real {d : ℕ} {p q : ℝ≥0∞} [p.Hold
     (p := p) (q := q) (fun a b : ℝ ↦ a * b) 1 continuous_mul
     (ae_of_all _ fun x ↦ by simp [norm_mul]) zero_lt_one
   simp only [ENNReal.coe_one, one_mul] at h
-  exact memLp_iff.2
+  exact (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2
     (h.trans_lt (ENNReal.mul_lt_top (Lp.memLp f).eLpNorm_lt_top (Lp.memLp g).eLpNorm_lt_top))
 
 private lemma integrable_inner_of_holder_mat {d : ℕ} {p q : ℝ≥0∞} [p.HolderConjugate q]
@@ -125,13 +127,18 @@ private lemma integrable_inner_of_holder_mat {d : ℕ} {p q : ℝ≥0∞} [p.Hol
     continuous_inner
     (ae_of_all _ fun x ↦ by simpa using norm_inner_le_norm (𝕜 := ℝ) (F x) (G x)) zero_lt_one
   simp only [ENNReal.coe_one, one_mul] at h
-  exact memLp_iff.2
+  exact (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2
     (h.trans_lt (ENNReal.mul_lt_top (Lp.memLp F).eLpNorm_lt_top (Lp.memLp G).eLpNorm_lt_top))
 
 private lemma memLp_of_support_subset_ne_top {α E : Type*} [MeasurableSpace α] {μ : Measure α}
     [NormedAddCommGroup E] {q : ℝ≥0∞} {g : α → E} {s : Set α}
     (hs : μ s ≠ ∞) (hsupp : ∀ x, x ∉ s → g x = 0) (hg : MemLp g ∞ μ) :
     MemLp g q μ := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · rw [memLp_zero_iff]
+    refine ⟨hg.aestronglyMeasurable, lt_of_le_of_lt (measure_mono fun x hx ↦ ?_) hs.lt_top⟩
+    by_contra hxs
+    simp [hsupp x hxs] at hx
   let s' := toMeasurable μ s
   have hs'_meas : MeasurableSet s' := measurableSet_toMeasurable μ s
   have hs'_top : μ s' < ∞ := by
@@ -143,7 +150,7 @@ private lemma memLp_of_support_subset_ne_top {α E : Type*} [MeasurableSpace α]
     · rw [Set.indicator_of_mem hx]
     · rw [Set.indicator_of_notMem hx]
       exact hsupp x fun hxs ↦ hx (subset_toMeasurable μ s hxs)
-  refine memLp_iff.2 ?_
+  refine (memLp_iff_eLpNorm_of_ne_zero hq).2 ?_
   rw [hEq, eLpNorm_indicator_eq_eLpNorm_restrict hs'_meas.nullMeasurableSet]
   have hle := eLpNorm_le_eLpNorm_mul_rpow_measure_univ (μ := μ.restrict s') (p := q) (q := ∞)
     le_top (hg.aestronglyMeasurable.restrict (s := s'))
@@ -241,9 +248,9 @@ private lemma rieszTensorMatrixLp_toLp (d : ℕ) (hd : 2 ≤ d) (p : ℝ≥0∞)
   let F2 := F.toLp 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))
   let Fp := F.toLp p (volume : Measure (EuclideanSpace ℝ (Fin d)))
   have hF2 : (F2 : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d × Fin d)) =ᵐ[volume] F :=
-    F.coeFn_toLp 2 volume
+    F.coeFn_toLp (p := 2) two_ne_zero volume
   have hFp : (Fp : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d × Fin d)) =ᵐ[volume] F :=
-    F.coeFn_toLp p volume
+    F.coeFn_toLp (p := p) (zero_lt_one.trans hp).ne' volume
   have hmem : MemLp (F2 : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d × Fin d)) p volume :=
     (Lp.memLp Fp).ae_eq (hFp.trans hF2.symm)
   have heq : hmem.toLp F2 = Fp := Lp.ext (hmem.coeFn_toLp.trans (hF2.trans hFp.symm))
@@ -727,17 +734,19 @@ private lemma schwartz_pairing_bound_of_ge_two {d : ℕ} (hd : 2 ≤ d)
   have hr0 : 0 < r := by linarith
   have hs0 : 0 < s := by linarith
   have hF_norm_r : ∫ x : EuclideanSpace ℝ (Fin d), ‖F x‖ ^ r = ‖F.toLp p volume‖ ^ r := by
-    have h1 := integral_norm_rpow_eq_eLpNorm_toReal_rpow hr0 (F.memLp (ENNReal.ofReal r))
+    have h1 := integral_norm_rpow_eq_eLpNorm_toReal_rpow hr0
+      (F.memLp (ENNReal.ofReal r) (ENNReal.ofReal_pos.mpr hr0).ne')
     have hpe : ENNReal.ofReal r = p := ENNReal.ofReal_toReal hp_top
     have hae : (F.toLp p volume : _ → EuclideanSpace ℝ (Fin d × Fin d)) =ᵐ[volume] F :=
-      F.coeFn_toLp p volume
+      F.coeFn_toLp (p := p) (zero_lt_one.trans hp).ne' volume
     rw [hpe, eLpNorm_congr_ae hae.symm, ← Lp.norm_def] at h1
     exact h1
   have hG_norm_s : ∫ x : EuclideanSpace ℝ (Fin d), ‖G x‖ ^ s = ‖G.toLp q volume‖ ^ s := by
-    have h1 := integral_norm_rpow_eq_eLpNorm_toReal_rpow hs0 (G.memLp (ENNReal.ofReal s))
+    have h1 := integral_norm_rpow_eq_eLpNorm_toReal_rpow hs0
+      (G.memLp (ENNReal.ofReal s) (ENNReal.ofReal_pos.mpr hs0).ne')
     have hqe : ENNReal.ofReal s = q := ENNReal.ofReal_toReal hq_top
     have hae : (G.toLp q volume : _ → EuclideanSpace ℝ (Fin d × Fin d)) =ᵐ[volume] G :=
-      G.coeFn_toLp q volume
+      G.coeFn_toLp (p := q) hpq.symm.ne_zero volume
     rw [hqe, eLpNorm_congr_ae hae.symm, ← Lp.norm_def] at h1
     exact h1
   have hI_eq : ∫ x, inner ℝ (MeasureTheory.rieszTensorMatrixLp d hd p hp hp_top
@@ -746,7 +755,8 @@ private lemma schwartz_pairing_bound_of_ge_two {d : ℕ} (hd : 2 ≤ d)
         (F.toLp 2 volume) x) (G.toLp 2 volume x) := by
     refine integral_congr_ae ?_
     filter_upwards [rieszTensorMatrixLp_toLp d hd p hp hp_top F,
-      G.coeFn_toLp q volume, G.coeFn_toLp 2 volume] with x h₁ h₂ h₃
+      G.coeFn_toLp (p := q) hpq.symm.ne_zero volume,
+      G.coeFn_toLp (p := 2) two_ne_zero volume] with x h₁ h₂ h₃
     rw [h₁, h₂, h₃]
   rw [hI_eq]
   set I_lim : ℝ := ∫ x, inner ℝ (MeasureTheory.rieszTensorMatrixLp d hd 2 (by norm_num)
@@ -1064,7 +1074,7 @@ private lemma rieszTensorMatrixLp_opNorm_le_of_ge_two (d : ℕ) (hd : 2 ≤ d)
     have hC : eLpNorm TF p volume ≤
         ENNReal.ofReal ((p.toReal - 1) * ‖F.toLp p volume‖) := by
       refine (Lp.aestronglyMeasurable TF).eLpNorm_le_of_forall_enorm_integral_inner_le
-        (𝕜 := ℝ) (q := p) (q' := q) hp_top fun g s hs hsupp hg_top ↦ ?_
+        (𝕜 := ℝ) (q := p) (q' := q) fun g s hs hsupp hg_top ↦ ?_
       have hgq : MemLp g q volume := memLp_of_support_subset_ne_top hs hsupp hg_top
       set G : Lp (EuclideanSpace ℝ (Fin d × Fin d)) q
           (volume : Measure (EuclideanSpace ℝ (Fin d))) := hgq.toLp g
@@ -1103,7 +1113,7 @@ private lemma rieszTensorMatrixLp_opNorm_le_conj (d : ℕ) (hd : 2 ≤ d) {p q :
   have hC : eLpNorm (MeasureTheory.rieszTensorMatrixLp d hd p hp hp_top F) p volume ≤
       ‖MeasureTheory.rieszTensorMatrixLp d hd q hq hq_top‖ₑ * eLpNorm F p volume := by
     refine (Lp.aestronglyMeasurable _).eLpNorm_le_of_forall_enorm_integral_inner_le
-      (𝕜 := ℝ) (q := p) (q' := q) hp_top fun g s hs hsupp hg_top ↦ ?_
+      (𝕜 := ℝ) (q := p) (q' := q) fun g s hs hsupp hg_top ↦ ?_
     have hgq : MemLp g q volume := memLp_of_support_subset_ne_top hs hsupp hg_top
     set G : Lp (EuclideanSpace ℝ (Fin d × Fin d)) q
         (volume : Measure (EuclideanSpace ℝ (Fin d))) := hgq.toLp g

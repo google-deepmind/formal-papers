@@ -34,6 +34,11 @@ semantics for propositional disjunctive logic programs over an arbitrary atom ty
   `AnswerSet.Program.isAnswerSet_iff_minimal_reduct`,
   `AnswerSet.Program.IsNormal.isHeadCycleFree`, `AnswerSet.Program.IsAnswerSet.eq_of_subset`:
   core semantic properties of models, reducts, answer sets, and head-cycle-freeness.
+
+## References
+
+* Mohimenul Kabir, Kuldeep S Meel, *A Simple and Effective ASP-Based Tool for Enumerating
+  Minimal Hitting Sets*, arXiv:2507.09194 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.CentralLimitTheorem
 import Mathlib.Probability.Independence.CharacteristicFunction
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
@@ -38,7 +39,6 @@ This module builds on the bootstrap central limit theorem to establish:
 ## Main declarations
 
 - `ProbabilityTheory.tendstoInDistribution_prod`, `ProbabilityTheory.tendstoInDistribution_pi`,
-  `ProbabilityTheory.posSemidef_fromBlocks_zero`,
   `ProbabilityTheory.tendstoInDistribution_prod_multivariateGaussian`,
   `ProbabilityTheory.posSemidef_blockDiagonal'`,
   `ProbabilityTheory.tendstoInDistribution_pi_multivariateGaussian`: joint distributional
@@ -56,6 +56,12 @@ This module builds on the bootstrap central limit theorem to establish:
   `ProbabilityTheory.exists_bootstrap_clt_delta_and_percentile_witness`: bootstrap quantile
   measurability, percentile confidence interval consistency, zero-variance Dirac counterexample,
   and non-degenerate joint witness.
+
+## References
+
+* Polina Arsenteva, Mohamed Amine Benadjaoud, Hervé Cardot, *Bootstrap inference for linear
+  regression between variables that are never jointly observed: application in in vivo
+  experiments*, arXiv:2403.00140 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -198,29 +204,6 @@ theorem tendstoInDistribution_pi {κ : Type*} [Fintype κ] {E Ω' : κ → Type*
     exact tendsto_finsetProd Finset.univ fun k _ ↦ (h k).tendsto_charFun (t k)
   exact hlp.continuous_comp (PiLp.continuous_ofLp 2 E)
 
-/-- Two-block diagonal matrix `Matrix.fromBlocks S₁ 0 0 S₂` of positive semidefinite real matrices
-is positive semidefinite. -/
-theorem posSemidef_fromBlocks_zero {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂]
-    {S₁ : Matrix ι₁ ι₁ ℝ} {S₂ : Matrix ι₂ ι₂ ℝ} (hS₁ : S₁.PosSemidef) (hS₂ : S₂.PosSemidef) :
-    (Matrix.fromBlocks S₁ 0 0 S₂).PosSemidef := by
-  have := Fintype.ofFinite ι₁
-  have := Fintype.ofFinite ι₂
-  rw [Matrix.posSemidef_iff_dotProduct_mulVec]
-  refine ⟨?_, fun x ↦ ?_⟩
-  · ext i j
-    cases i <;> cases j
-    · simp only [Matrix.fromBlocks_apply₁₁]
-      exact hS₁.isHermitian.apply _ _
-    · simp
-    · simp
-    · simp only [Matrix.fromBlocks_apply₂₂]
-      exact hS₂.isHermitian.apply _ _
-  · have hsplit : x = Sum.elim (x ∘ Sum.inl) (x ∘ Sum.inr) := by ext (i | j) <;> rfl
-    rw [hsplit]
-    simp only [star_trivial, Matrix.fromBlocks_mulVec, Matrix.zero_mulVec, add_zero, zero_add,
-      dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Function.comp_apply]
-    exact add_nonneg (hS₁.dotProduct_mulVec_nonneg _) (hS₂.dotProduct_mulVec_nonneg _)
-
 /-- **Two-sample independent Gaussian weak convergence into block-diagonal
 `multivariateGaussian`**: if `X₁` and `X₂` converge in distribution to `multivariateGaussian m₁ S₁`
 and `multivariateGaussian m₂ S₂` (`S₁.PosSemidef`, `S₂.PosSemidef`), their `Sum.elim`
@@ -297,7 +280,7 @@ theorem tendstoInDistribution_prod_multivariateGaussian {ι₁ ι₂ Ω₁' Ω�
         (fun y ↦ Complex.exp ((⟪y, t₂⟫ : ℂ) * Complex.I))]
       simp only [charFun_apply]
     rw [hcf1, charFun_multivariateGaussian hS₁, charFun_multivariateGaussian hS₂,
-      charFun_multivariateGaussian (posSemidef_fromBlocks_zero hS₁ hS₂), ← Complex.exp_add]
+      charFun_multivariateGaussian (hS₁.fromBlocks_zero_zero hS₂), ← Complex.exp_add]
     congr 1
     have hinner : ⟪t, toLp 2 (Sum.elim m₁.ofLp m₂.ofLp)⟫ = ⟪t₁, m₁⟫ + ⟪t₂, m₂⟫ := by
       simp only [t₁, t₂, PiLp.inner_apply, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
@@ -314,12 +297,11 @@ theorem tendstoInDistribution_prod_multivariateGaussian {ι₁ ι₂ Ω₁' Ω�
     push_cast
     ring
   refine ⟨htd.forall_aemeasurable, hW.aemeasurable, ?_⟩
-  have hae : AEMeasurable (fun q ↦ cat (Z₁ q.1, Z₂ q.2)) (P₁'.prod P₂') :=
-    htd.aemeasurable_limit
-  have hlim : (⟨(P₁'.prod P₂').map (fun q ↦ cat (Z₁ q.1, Z₂ q.2)),
-      (Measure.isProbabilityMeasure_map_iff hae).mpr inferInstance⟩ :
-      ProbabilityMeasure (EuclideanSpace ℝ (ι₁ ⊕ ι₂))) =
-      ⟨P''.map W, inferInstance⟩ := Subtype.ext hlaw
+  have : IsProbabilityMeasure ((P₁'.prod P₂').map (fun q ↦ cat (Z₁ q.1, Z₂ q.2))) :=
+    (Measure.isProbabilityMeasure_map_iff htd.aemeasurable_limit).mpr inferInstance
+  have hlim : ((P₁'.prod P₂').map (fun q ↦ cat (Z₁ q.1, Z₂ q.2))).toProbabilityMeasure =
+      (P''.map W).toProbabilityMeasure :=
+    (Measure.toProbabilityMeasure_inj _ _).mpr hlaw
   rw [← hlim]
   exact htd.tendsto
 
@@ -438,58 +420,13 @@ theorem tendstoInDistribution_pi_multivariateGaussian {κ Ω'' : Type*} [Fintype
     push_cast
     simp only [Finset.sum_sub_distrib, Finset.sum_mul, Finset.sum_div]
   refine ⟨htd.forall_aemeasurable, hW.aemeasurable, ?_⟩
-  have hae : AEMeasurable (fun ω' ↦ cat fun k ↦ Z k (ω' k)) (Measure.pi P') :=
-    htd.aemeasurable_limit
-  have hlim : (⟨(Measure.pi P').map (fun ω' ↦ cat fun k ↦ Z k (ω' k)),
-      (Measure.isProbabilityMeasure_map_iff hae).mpr inferInstance⟩ :
-      ProbabilityMeasure (EuclideanSpace ℝ (Σ k, ι k))) =
-      ⟨P''.map W, inferInstance⟩ := Subtype.ext hlaw
+  have : IsProbabilityMeasure ((Measure.pi P').map (fun ω' ↦ cat fun k ↦ Z k (ω' k))) :=
+    (Measure.isProbabilityMeasure_map_iff htd.aemeasurable_limit).mpr inferInstance
+  have hlim : ((Measure.pi P').map (fun ω' ↦ cat fun k ↦ Z k (ω' k))).toProbabilityMeasure =
+      (P''.map W).toProbabilityMeasure :=
+    (Measure.toProbabilityMeasure_inj _ _).mpr hlaw
   rw [← hlim]
   exact htd.tendsto
-
-private lemma exists_eventually_measureReal_norm_ge_lt_gen {J E Ω' : Type*} {Ω : J → Type*}
-    [∀ i, MeasurableSpace (Ω i)] {P : (i : J) → Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)]
-    [MeasurableSpace Ω'] {P' : Measure Ω'} [IsProbabilityMeasure P']
-    [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] {l : Filter J}
-    {X : (i : J) → Ω i → E} {Z : Ω' → E}
-    (hXZ : TendstoInDistribution X l Z P P') {η : ℝ} (hη : 0 < η) :
-    ∃ R : ℝ, 1 ≤ R ∧ ∀ᶠ i in l, (P i).real {ω | R ≤ ‖X i ω‖} < η := by
-  have hZ : AEMeasurable Z P' := hXZ.aemeasurable_limit
-  let μZ : ProbabilityMeasure E :=
-    ⟨P'.map Z, (Measure.isProbabilityMeasure_map_iff hZ).mpr inferInstance⟩
-  let C : ℕ → Set E := fun M ↦ {x : E | ((M : ℝ) + 1) ≤ ‖x‖}
-  have hC_closed (M : ℕ) : IsClosed (C M) := isClosed_le continuous_const continuous_norm
-  have hC_anti : Antitone C := fun a b hab x hx ↦ by
-    change ((a : ℝ) + 1) ≤ ‖x‖
-    have hbx : ((b : ℝ) + 1) ≤ ‖x‖ := hx
-    have hab' : (a : ℝ) ≤ (b : ℝ) := Nat.cast_le.mpr hab
-    linarith
-  have hC_inter : (⋂ M : ℕ, C M) = ∅ := by
-    ext x; simp only [Set.mem_iInter, Set.mem_empty_iff_false, iff_false, not_forall, C,
-      Set.mem_ofPred_eq, not_le]
-    obtain ⟨M, hM⟩ := exists_nat_gt ‖x‖
-    exact ⟨M, by linarith⟩
-  have htend : Tendsto (fun M : ℕ ↦ (μZ : Measure E) (C M)) atTop (𝓝 0) := by
-    simpa only [Function.comp_def, hC_inter, measure_empty] using
-      tendsto_measure_iInter_atTop (fun M ↦ (hC_closed M).nullMeasurableSet) hC_anti
-        ⟨0, measure_ne_top (μZ : Measure E) _⟩
-  have hη2 : (0 : ℝ≥0∞) < ENNReal.ofReal (η / 2) := ENNReal.ofReal_pos.mpr (half_pos hη)
-  obtain ⟨M, hM⟩ := (htend.eventually (gt_mem_nhds hη2)).exists
-  let R : ℝ := (M : ℝ) + 1
-  have hR1 : 1 ≤ R := le_add_of_nonneg_left (Nat.cast_nonneg M)
-  have hlimsup :
-      (l.limsup fun i ↦ ((⟨(P i).map (X i),
-        (Measure.isProbabilityMeasure_map_iff (hXZ.forall_aemeasurable i)).mpr inferInstance⟩ :
-        ProbabilityMeasure E) : Measure E) (C M)) ≤ (μZ : Measure E) (C M) :=
-    ProbabilityMeasure.limsup_measure_closed_le_of_tendsto hXZ.tendsto (hC_closed M)
-  have hlt : (l.limsup fun i ↦ ((P i).map (X i)) (C M)) < ENNReal.ofReal η :=
-    hlimsup.trans_lt (hM.trans ((ENNReal.ofReal_lt_ofReal_iff hη).mpr (half_lt_self hη)))
-  refine ⟨R, hR1, ?_⟩
-  filter_upwards [eventually_lt_of_limsup_lt hlt] with i hi
-  have hmap : ((P i).map (X i)) (C M) = (P i) {ω | R ≤ ‖X i ω‖} :=
-    Measure.map_apply_of_aemeasurable (hXZ.forall_aemeasurable i) (hC_closed M).measurableSet
-  rw [hmap] at hi
-  exact ENNReal.toReal_lt_of_lt_ofReal hi
 
 /-- **Normed-space moving-center stochastic delta method**: if `r i → +∞`, `θHat i → θ₀`,
 `r i • (TStar i - θHat i) → Z` in distribution, `g : E → F` is differentiable on a neighborhood
@@ -510,65 +447,9 @@ theorem tendstoInDistribution_smul_sub_moving_center
     (hdiff : ∀ᶠ x in 𝓝 θ₀, DifferentiableAt ℝ g x)
     (hcont : ContinuousAt (fderiv ℝ g) θ₀) :
     TendstoInDistribution (fun i ω ↦ r i • (g (TStar i ω) - g (θHat i))) l
-      (fun ω' ↦ fderiv ℝ g θ₀ (Z ω')) P P' := by
-  let g' : E →L[ℝ] F := fderiv ℝ g θ₀
-  refine tendstoInDistribution_of_tendsto_measure_dist_ge (hXZ.continuous_comp g'.continuous)
-    (fun i ↦ (measurable_const_smul (r i)).comp_aemeasurable ((hgT i).sub_const (g (θHat i))))
-    fun ε hε ↦ ?_
-  rw [Metric.tendsto_nhds]; intro η hη
-  obtain ⟨R, hR1, hev_R⟩ := exists_eventually_measureReal_norm_ge_lt_gen hXZ hη
-  have hR_pos : 0 < R := zero_lt_one.trans_le hR1
-  have hc_pos : 0 < ε / (2 * R) := by positivity
-  have hev_ball : ∀ᶠ x in 𝓝 θ₀, DifferentiableAt ℝ g x ∧ ‖fderiv ℝ g x - g'‖ ≤ ε / (2 * R) :=
-    hdiff.and ((Metric.tendsto_nhds.mp hcont (ε / (2 * R)) hc_pos).mono fun _ hx ↦
-      (dist_eq_norm (fderiv ℝ g _) g' ▸ hx).le)
-  obtain ⟨δ, hδ_pos, hδ⟩ := Metric.eventually_nhds_iff.mp hev_ball
-  have hδ2 : 0 < δ / 2 := half_pos hδ_pos
-  filter_upwards [hev_R, hθ.eventually (Metric.ball_mem_nhds θ₀ hδ2),
-    hr.eventually (eventually_gt_atTop (R / (δ / 2)))] with i hi hθi hri
-  have hri_pos : 0 < r i := (div_pos hR_pos hδ2).trans hri
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg measureReal_nonneg]
-  have hsub :
-      {ω : Ω i | ε ≤ dist (r i • (g (TStar i ω) - g (θHat i)))
-        (g' (r i • (TStar i ω - θHat i)))} ⊆
-        {ω : Ω i | R ≤ ‖r i • (TStar i ω - θHat i)‖} := by
-    intro ω hω
-    simp only [mem_ofPred_eq, dist_eq_norm] at hω ⊢
-    rw [norm_sub_rev] at hω
-    by_contra! hlt
-    have hnorm_diff : ‖TStar i ω - θHat i‖ < δ / 2 := by
-      rw [norm_smul, Real.norm_of_nonneg hri_pos.le] at hlt
-      exact lt_of_mul_lt_mul_left (hlt.trans ((div_lt_iff₀ hδ2).mp hri)) hri_pos.le
-    have hθ_mem : θHat i ∈ Metric.ball θ₀ δ :=
-      Metric.ball_subset_ball (by linarith) hθi
-    have hT_mem : TStar i ω ∈ Metric.ball θ₀ δ := by
-      rw [Metric.mem_ball]
-      calc
-        dist (TStar i ω) θ₀ ≤ dist (TStar i ω) (θHat i) + dist (θHat i) θ₀ := dist_triangle _ _ _
-        _ < δ / 2 + δ / 2 := add_lt_add (by rwa [dist_eq_norm]) hθi
-        _ = δ := add_halves δ
-    have hmvt := (convex_ball θ₀ δ).norm_image_sub_le_of_norm_hasFDerivWithin_le'
-      (f := g) (f' := fderiv ℝ g) (φ := g') (C := ε / (2 * R))
-      (fun x hx ↦ (hδ hx).1.hasFDerivAt.hasFDerivWithinAt)
-      (fun x hx ↦ (hδ hx).2) hθ_mem hT_mem
-    have hlin : g' (r i • (TStar i ω - θHat i)) - r i • (g (TStar i ω) - g (θHat i)) =
-        -(r i • (g (TStar i ω) - g (θHat i) - g' (TStar i ω - θHat i))) := by
-      rw [map_smul, ← smul_sub, ← smul_neg, neg_sub]
-    have hbound :
-        ‖g' (r i • (TStar i ω - θHat i)) - r i • (g (TStar i ω) - g (θHat i))‖ < ε := by
-      rw [hlin, norm_neg, norm_smul, Real.norm_of_nonneg hri_pos.le]
-      calc
-        r i * ‖g (TStar i ω) - g (θHat i) - g' (TStar i ω - θHat i)‖
-            ≤ r i * (ε / (2 * R) * ‖TStar i ω - θHat i‖) :=
-          mul_le_mul_of_nonneg_left hmvt hri_pos.le
-        _ = ε / (2 * R) * (r i * ‖TStar i ω - θHat i‖) := by ring
-        _ = ε / (2 * R) * ‖r i • (TStar i ω - θHat i)‖ := by
-          rw [norm_smul, Real.norm_of_nonneg hri_pos.le]
-        _ ≤ ε / (2 * R) * R := mul_le_mul_of_nonneg_left hlt.le hc_pos.le
-        _ = ε / 2 := by field_simp [hR_pos.ne']
-        _ < ε := half_lt_self hε
-    exact not_le_of_gt hbound hω
-  exact (measureReal_mono hsub).trans_lt hi
+      (fun ω' ↦ fderiv ℝ g θ₀ (Z ω')) P P' :=
+  hXZ.smul_sub_of_hasStrictFDerivAt hr hθ hgT
+    (hasStrictFDerivAt_of_hasFDerivAt_of_continuousAt (hdiff.mono fun _ hx ↦ hx.hasFDerivAt) hcont)
 
 /-- **Multivariate Gaussian moving-center delta method**: if `θHat n → θ₀`,
 `√(n + 1) • (TStar n - θHat n) → Z` with `HasLaw Z (multivariateGaussian 0 S) P'` (`S.PosSemidef`),
@@ -610,10 +491,11 @@ theorem tendstoInDistribution_delta_moving_center
       (by fun_prop : Measurable (fun x ↦ D.toEuclideanLin x + 0)).aemeasurable hZ.aemeasurable,
       hZ.map_eq, TauCeti.Probability.map_affine_multivariateGaussian 0 hS D 0, map_zero, add_zero]
   refine ⟨hdelta.forall_aemeasurable, hW.aemeasurable, ?_⟩
-  have hlim : (⟨P'.map (fun ω' ↦ fderiv ℝ g θ₀ (Z ω')),
-      (Measure.isProbabilityMeasure_map_iff hdelta.aemeasurable_limit).mpr inferInstance⟩ :
-      ProbabilityMeasure (EuclideanSpace ℝ κ)) = ⟨P''.map W, inferInstance⟩ :=
-    Subtype.ext hLZ_map
+  have : IsProbabilityMeasure (P'.map (fun ω' ↦ fderiv ℝ g θ₀ (Z ω'))) :=
+    (Measure.isProbabilityMeasure_map_iff hdelta.aemeasurable_limit).mpr inferInstance
+  have hlim : (P'.map (fun ω' ↦ fderiv ℝ g θ₀ (Z ω'))).toProbabilityMeasure =
+      (P''.map W).toProbabilityMeasure :=
+    (Measure.toProbabilityMeasure_inj _ _).mpr hLZ_map
   rw [← hlim]
   exact hdelta.tendsto
 
@@ -657,9 +539,11 @@ theorem tendstoInDistribution_delta_moving_center_real
       ext ω'; exact real_inner_comm (Z ω') grad
     rw [hcomm, hproj.map_eq]
   refine ⟨hdelta.forall_aemeasurable, hW.aemeasurable, ?_⟩
-  have hlim : (⟨P'.map (fun ω' ↦ fderiv ℝ g θ₀ (Z ω')),
-      (Measure.isProbabilityMeasure_map_iff hdelta.aemeasurable_limit).mpr inferInstance⟩ :
-      ProbabilityMeasure ℝ) = ⟨P''.map W, inferInstance⟩ := Subtype.ext hlim_law
+  have : IsProbabilityMeasure (P'.map (fun ω' ↦ fderiv ℝ g θ₀ (Z ω'))) :=
+    (Measure.isProbabilityMeasure_map_iff hdelta.aemeasurable_limit).mpr inferInstance
+  have hlim : (P'.map (fun ω' ↦ fderiv ℝ g θ₀ (Z ω'))).toProbabilityMeasure =
+      (P''.map W).toProbabilityMeasure :=
+    (Measure.toProbabilityMeasure_inj _ _).mpr hlim_law
   rw [← hlim]
   exact hdelta.tendsto
 
@@ -688,9 +572,9 @@ theorem ae_tendstoInDistribution_bootstrap_delta_multivariateGaussian
       (fun (n : ℕ) (y : Fin (n + 1) → EuclideanSpace ℝ ι) ↦
         √(n + 1 : ℝ) •
           (g (TauCeti.finiteMean ℝ y) -
-            g (TauCeti.finiteMean ℝ (fun i : Fin (n + 1) ↦ X i.1 ω))))
+            g (TauCeti.finiteMean ℝ (fun i : Fin (n + 1) ↦ X i.val ω))))
       atTop W
-      (fun n ↦ bootstrapSampleLaw (Fin (n + 1)) (fun i : Fin (n + 1) ↦ X i.1 ω)) P'' := by
+      (fun n ↦ bootstrapSampleLaw (Fin (n + 1)) (fun i : Fin (n + 1) ↦ X i.val ω)) P'' := by
   let S := TauCeti.covMatrix (P.map (X 0))
   have hpair : Pairwise ((· ⟂ᵢ[P] ·) on X) := fun i j hij ↦ hindep.indepFun hij
   have hclt := ae_tendstoInDistribution_bootstrap_finiteMean_multivariateGaussian
@@ -718,11 +602,11 @@ section BootstrapPercentileCI
 interior level `u ∈ (0, 1)` for a measurable real statistic `T : (Fin (n + 1) → α) → ℝ`. -/
 theorem aemeasurable_genInvCdf_cdf_bootstrapSampleLaw_map {n : ℕ} {Ω α : Type*}
     [MeasurableSpace Ω] {P : Measure Ω} [MeasurableSpace α]
-    {X : ℕ → Ω → α} (hX : ∀ i : Fin (n + 1), AEMeasurable (X i.1) P)
+    {X : ℕ → Ω → α} (hX : ∀ i : Fin (n + 1), AEMeasurable (X i.val) P)
     {T : (Fin (n + 1) → α) → ℝ} (hT : Measurable T) {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1) :
     AEMeasurable
       (fun ω ↦ genInvCdf (cdf ((bootstrapSampleLaw (Fin (n + 1))
-        (fun i : Fin (n + 1) ↦ X i.1 ω)).map T)) u) P := by
+        (fun i : Fin (n + 1) ↦ X i.val ω)).map T)) u) P := by
   have hmeas_q : Measurable (fun x : Fin (n + 1) → α ↦
       genInvCdf (cdf ((bootstrapSampleLaw (Fin (n + 1)) x).map T)) u) := by
     refine measurable_of_Iic fun r ↦ ?_
@@ -761,20 +645,6 @@ theorem aemeasurable_genInvCdf_cdf_bootstrapSampleLaw_map {n : ℕ} {Ω α : Typ
       exact (measurable_const.indicator measurableSet_Iic).comp (hT.comp hk)
     exact measurableSet_le measurable_const hmeas_sum
   exact hmeas_q.comp_aemeasurable (AEMeasurable.of_eval hX)
-
-private lemma genInvCdf_cdf_map_shift_scale {Ω_b : Type*} [MeasurableSpace Ω_b]
-    (Q : Measure Ω_b) [IsProbabilityMeasure Q] {T : Ω_b → ℝ} (hT : AEMeasurable T Q)
-    (c : ℝ) {s : ℝ} (hs : 0 < s) {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1) :
-    genInvCdf (cdf (Q.map T)) u =
-      c + s⁻¹ * genInvCdf (cdf (Q.map fun b ↦ s * (T b - c))) u := by
-  have hcdf_eq : cdf (Q.map T) = fun x ↦ cdf (Q.map fun b ↦ s * (T b - c)) ((x - c) / s⁻¹) := by
-    ext x
-    have hT_sc : AEMeasurable (fun b ↦ s * (T b - c)) Q := (hT.sub_const c).const_mul s
-    rw [Measure.cdf_map Q T hT x, Measure.cdf_map Q _ hT_sc ((x - c) / s⁻¹)]
-    congr 1; ext b
-    simp only [Set.mem_preimage, Set.mem_Iic, div_inv_eq_mul]
-    exact ⟨fun h ↦ by nlinarith, fun h ↦ by nlinarith⟩
-  rw [hcdf_eq, (isCdf_cdf _).genInvCdf_comp_sub_div c (inv_pos.mpr hs) hu0 hu1, add_comm]
 
 private lemma genInvCdf_cdf_gaussianReal_zero {σSq : ℝ} (hσ : 0 < σSq) {u : ℝ}
     (hu0 : 0 < u) (hu1 : u < 1) :
@@ -850,6 +720,12 @@ theorem tendsto_coverage_bootstrap_percentile_Icc_asymmetric
     have hq := hG_cdf.tendsto_genInvCdf_of_tendsto_kolmogorovCdfDist hG_cont hG_strict
       (fun n ↦ isCdf_cdf _) hK (hu₁0.trans hu₁₂) hu₂1
     rwa [genInvCdf_cdf_gaussianReal_zero hσ (hu₁0.trans hu₁₂) hu₂1] at hq
+  have hscale (n : ℕ) (ω : Ω) {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1) :
+      genInvCdf (cdf ((PStar n ω).map (TStar n))) u = θHat n ω + (√(n + 1 : ℝ))⁻¹ *
+        genInvCdf (cdf ((PStar n ω).map fun b ↦ √(n + 1 : ℝ) * (TStar n b - θHat n ω))) u := by
+    have hpos : (0 : ℝ) < √(n + 1 : ℝ) := Real.sqrt_pos.mpr (by positivity)
+    rw [funext (cdf_map_comp_mul_sub (hT_meas n ω) (θHat n ω) hpos),
+      (isCdf_cdf _).genInvCdf_comp_mul_sub (θHat n ω) hpos hu0 hu1]
   have hθ_aem (n : ℕ) : AEMeasurable (θHat n) P := by
     have hsc := hθ_clt.forall_aemeasurable n
     have hpos : (0 : ℝ) < √(n + 1 : ℝ) := Real.sqrt_pos.mpr (by positivity)
@@ -862,8 +738,7 @@ theorem tendsto_coverage_bootstrap_percentile_Icc_asymmetric
     have heq : q₁ n = fun ω ↦
         √(n + 1 : ℝ) * (genInvCdf (cdf ((PStar n ω).map (TStar n))) u₁ - θHat n ω) := by
       ext ω
-      rw [genInvCdf_cdf_map_shift_scale (PStar n ω) (hT_meas n ω) (θHat n ω) hpos hu₁0
-        (hu₁₂.trans hu₂1)]
+      rw [hscale n ω hu₁0 (hu₁₂.trans hu₂1)]
       field_simp [hpos.ne']; ring
     rw [heq]
     exact ((hL_meas n).sub (hθ_aem n)).const_mul _
@@ -872,8 +747,7 @@ theorem tendsto_coverage_bootstrap_percentile_Icc_asymmetric
     have heq : q₂ n = fun ω ↦
         √(n + 1 : ℝ) * (genInvCdf (cdf ((PStar n ω).map (TStar n))) u₂ - θHat n ω) := by
       ext ω
-      rw [genInvCdf_cdf_map_shift_scale (PStar n ω) (hT_meas n ω) (θHat n ω) hpos
-        (hu₁0.trans hu₁₂) hu₂1]
+      rw [hscale n ω (hu₁0.trans hu₁₂) hu₂1]
       field_simp [hpos.ne']; ring
     rw [heq]
     exact ((hU_meas n).sub (hθ_aem n)).const_mul _
@@ -887,11 +761,7 @@ theorem tendsto_coverage_bootstrap_percentile_Icc_asymmetric
         -q₂ n ω ≤ √(n + 1 : ℝ) * (θHat n ω - θ₀) ∧
           √(n + 1 : ℝ) * (θHat n ω - θ₀) ≤ -q₁ n ω := by
     have hpos : (0 : ℝ) < √(n + 1 : ℝ) := Real.sqrt_pos.mpr (by positivity)
-    rw [Set.mem_Icc,
-      genInvCdf_cdf_map_shift_scale (PStar n ω) (hT_meas n ω) (θHat n ω) hpos hu₁0
-        (hu₁₂.trans hu₂1),
-      genInvCdf_cdf_map_shift_scale (PStar n ω) (hT_meas n ω) (θHat n ω) hpos
-        (hu₁0.trans hu₁₂) hu₂1]
+    rw [Set.mem_Icc, hscale n ω hu₁0 (hu₁₂.trans hu₂1), hscale n ω (hu₁0.trans hu₁₂) hu₂1]
     constructor
     · rintro ⟨h1, h2⟩
       constructor
@@ -1188,16 +1058,16 @@ theorem exists_bootstrap_clt_delta_and_percentile_witness :
       Var[X 0; P] = 1 ∧
       (∀ᵐ ω ∂P, TendstoInDistribution
         (fun (n : ℕ) (y : Fin (n + 1) → ℝ) ↦ √(n + 1 : ℝ) *
-          (TauCeti.finiteMean ℝ y - TauCeti.finiteMean ℝ (fun i : Fin (n + 1) ↦ X i.1 ω)))
+          (TauCeti.finiteMean ℝ y - TauCeti.finiteMean ℝ (fun i : Fin (n + 1) ↦ X i.val ω)))
         atTop (id : ℝ → ℝ)
-        (fun n ↦ bootstrapSampleLaw (Fin (n + 1)) (fun i : Fin (n + 1) ↦ X i.1 ω))
+        (fun n ↦ bootstrapSampleLaw (Fin (n + 1)) (fun i : Fin (n + 1) ↦ X i.val ω))
         (gaussianReal 0 1)) ∧
       (∀ α ∈ Set.Ioo (0 : ℝ) 1,
         Tendsto (fun n ↦ P.real {ω | (0 : ℝ) ∈ Set.Icc
           (genInvCdf (cdf ((bootstrapSampleLaw (Fin (n + 1))
-            (fun i : Fin (n + 1) ↦ X i.1 ω)).map (TauCeti.finiteMean ℝ))) (α / 2))
+            (fun i : Fin (n + 1) ↦ X i.val ω)).map (TauCeti.finiteMean ℝ))) (α / 2))
           (genInvCdf (cdf ((bootstrapSampleLaw (Fin (n + 1))
-            (fun i : Fin (n + 1) ↦ X i.1 ω)).map (TauCeti.finiteMean ℝ))) (1 - α / 2))})
+            (fun i : Fin (n + 1) ↦ X i.val ω)).map (TauCeti.finiteMean ℝ))) (1 - α / 2))})
           atTop (𝓝 (1 - α))) := by
   let P : Measure (ℕ → ℝ) := Measure.infinitePi fun _ : ℕ ↦ gaussianReal 0 1
   let X : ℕ → (ℕ → ℝ) → ℝ := fun i ω ↦ ω i
@@ -1220,9 +1090,9 @@ theorem exists_bootstrap_clt_delta_and_percentile_witness :
     exact integral_id_gaussianReal
   have hboot : ∀ᵐ ω ∂P, TendstoInDistribution
       (fun (n : ℕ) (y : Fin (n + 1) → ℝ) ↦ √(n + 1 : ℝ) *
-        (TauCeti.finiteMean ℝ y - TauCeti.finiteMean ℝ (fun i : Fin (n + 1) ↦ X i.1 ω)))
+        (TauCeti.finiteMean ℝ y - TauCeti.finiteMean ℝ (fun i : Fin (n + 1) ↦ X i.val ω)))
       atTop (id : ℝ → ℝ)
-      (fun n ↦ bootstrapSampleLaw (Fin (n + 1)) (fun i : Fin (n + 1) ↦ X i.1 ω))
+      (fun n ↦ bootstrapSampleLaw (Fin (n + 1)) (fun i : Fin (n + 1) ↦ X i.val ω))
       (gaussianReal 0 1) := by
     have hZ : HasLaw (id : ℝ → ℝ) (gaussianReal 0 ⟨Var[X 0; P], variance_nonneg _ _⟩)
         (gaussianReal 0 1) := by
@@ -1232,7 +1102,7 @@ theorem exists_bootstrap_clt_delta_and_percentile_witness :
     exact ae_tendstoInDistribution_bootstrap_finiteMean_gaussianReal hindep hident hLp hZ
   have hclt : TendstoInDistribution
       (fun (n : ℕ) ω ↦
-        √(n + 1 : ℝ) * (TauCeti.finiteMean ℝ (fun i : Fin (n + 1) ↦ X i.1 ω) - 0))
+        √(n + 1 : ℝ) * (TauCeti.finiteMean ℝ (fun i : Fin (n + 1) ↦ X i.val ω) - 0))
       atTop (id : ℝ → ℝ) (fun _ ↦ P) (gaussianReal 0 1) := by
     have hv : Var[X 0; P].toNNReal = 1 := by rw [hvar]; norm_num
     have hY : HasLaw (id : ℝ → ℝ) (gaussianReal 0 Var[X 0; P].toNNReal) (gaussianReal 0 1) := by
@@ -1248,7 +1118,7 @@ theorem exists_bootstrap_clt_delta_and_percentile_witness :
     have heq : (fun (n : ℕ) ω ↦ (√((n + 1 : ℕ) : ℝ))⁻¹ *
           (∑ k ∈ Finset.range (n + 1), X k ω - ((n + 1 : ℕ) : ℝ) * P[X 0])) =
         fun (n : ℕ) ω ↦
-          √(n + 1 : ℝ) * (TauCeti.finiteMean ℝ (fun i : Fin (n + 1) ↦ X i.1 ω) - 0) := by
+          √(n + 1 : ℝ) * (TauCeti.finiteMean ℝ (fun i : Fin (n + 1) ↦ X i.val ω) - 0) := by
       ext n ω
       have hpos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
       have hsqrt_ne : √((n : ℝ) + 1) ≠ 0 := (Real.sqrt_pos.mpr hpos).ne'
@@ -1265,7 +1135,7 @@ theorem exists_bootstrap_clt_delta_and_percentile_witness :
     fun α hα ↦ ?_⟩
   have hT_meas (n : ℕ) (ω : ℕ → ℝ) :
       AEMeasurable (TauCeti.finiteMean ℝ : (Fin (n + 1) → ℝ) → ℝ)
-        (bootstrapSampleLaw (Fin (n + 1)) (fun i : Fin (n + 1) ↦ X i.1 ω)) := by
+        (bootstrapSampleLaw (Fin (n + 1)) (fun i : Fin (n + 1) ↦ X i.val ω)) := by
     have hcont : Continuous (TauCeti.finiteMean ℝ : (Fin (n + 1) → ℝ) → ℝ) := by
       rw [show (TauCeti.finiteMean ℝ : (Fin (n + 1) → ℝ) → ℝ) =
           fun z ↦ ((n + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n + 1), z i from
@@ -1284,10 +1154,10 @@ theorem exists_bootstrap_clt_delta_and_percentile_witness :
   exact tendsto_coverage_bootstrap_percentile_Icc (σSq := 1) zero_lt_one hclt HasLaw.id
     hT_meas hboot hα
     (fun n ↦ aemeasurable_genInvCdf_cdf_bootstrapSampleLaw_map
-      (fun i ↦ (measurable_pi_apply i.1).aemeasurable) (hT_m n) (half_pos hα.1)
+      (fun i ↦ (measurable_pi_apply i.val).aemeasurable) (hT_m n) (half_pos hα.1)
       (by linarith [hα.2]))
     (fun n ↦ aemeasurable_genInvCdf_cdf_bootstrapSampleLaw_map
-      (fun i ↦ (measurable_pi_apply i.1).aemeasurable) (hT_m n) (by linarith [hα.2])
+      (fun i ↦ (measurable_pi_apply i.val).aemeasurable) (hT_m n) (by linarith [hα.2])
       (by linarith [hα.1]))
 
 end BootstrapPercentileCI

@@ -6,8 +6,10 @@ public import Mathlib.NumberTheory.Harmonic.ZetaAsymp
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import TauCeti.Analysis.Complex.PhragmenLindelof.VerticalStrip
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
-public import TauCeti.NumberTheory.LSeries.RiemannZeta
+public import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 public import TauCeti.NumberTheory.LSeries.SumCoeff
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Bounds
 
 /-!
 # Quantitative Bounds for the Riemann Zeta and Gamma Functions
@@ -29,85 +31,8 @@ namespace RiemannZeta
 
 /-- On `Re s > 1`, `‖riemannZeta s‖ ≤ 1 + 1 / (s.re - 1)`. -/
 theorem norm_riemannZeta_le_one_add_inv {s : ℂ} (hs : 1 < s.re) :
-    ‖riemannZeta s‖ ≤ 1 + 1 / (s.re - 1) := by
-  have hsum : Summable (fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-s.re)) :=
-    (TauCeti.hasSum_nat_add_one_rpow_neg_riemannZeta_re hs).summable
-  have hterm : ∀ n : ℕ, ‖(1 : ℂ) / ((n : ℂ) + 1) ^ s‖ = ((n : ℝ) + 1) ^ (-s.re) := by
-    intro n
-    have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-    have hcast : ((n : ℂ) + 1) = (((n : ℝ) + 1 : ℝ) : ℂ) := by push_cast; ring
-    rw [hcast, one_div, norm_inv, Complex.norm_cpow_eq_rpow_re_of_pos hn, Real.rpow_neg hn.le]
-  have hnorm_sum : Summable (fun n : ℕ ↦ ‖(1 : ℂ) / ((n : ℂ) + 1) ^ s‖) := by
-    simpa only [hterm] using hsum
-  rw [zeta_eq_tsum_one_div_nat_add_one_cpow hs]
-  refine (norm_tsum_le_tsum_norm hnorm_sum).trans ?_
-  simp_rw [hterm]
-  rw [hsum.tsum_eq_zero_add]
-  simp only [Nat.cast_zero, zero_add, Real.one_rpow]
-  have htail : ∑' n : ℕ, (((n + 1 : ℕ) : ℝ) + 1) ^ (-s.re) ≤ 1 / (s.re - 1) := by
-    have hshift : Summable (fun n : ℕ ↦ (((n + 1 : ℕ) : ℝ) + 1) ^ (-s.re)) :=
-      (summable_nat_add_iff 1).mpr hsum
-    have hle_int : ∀ n : ℕ, (((n + 1 : ℕ) : ℝ) + 1) ^ (-s.re) ≤
-        ∫ t in ((n : ℝ) + 1)..((n : ℝ) + 2), t ^ (-s.re) := by
-      intro n
-      have h1 : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-      have h2 : (n : ℝ) + 1 ≤ (n : ℝ) + 2 := by linarith
-      have hint :
-          IntervalIntegrable (fun t : ℝ ↦ t ^ (-s.re)) volume ((n : ℝ) + 1) ((n : ℝ) + 2) :=
-        ContinuousOn.intervalIntegrable fun t ht ↦ by
-          rw [Set.uIcc_of_le h2] at ht
-          exact ContinuousAt.continuousWithinAt (Real.continuousAt_rpow_const t (-s.re)
-            (Or.inl (by linarith [ht.1])))
-      calc (((n + 1 : ℕ) : ℝ) + 1) ^ (-s.re)
-          = ∫ _ in ((n : ℝ) + 1)..((n : ℝ) + 2), (((n + 1 : ℕ) : ℝ) + 1) ^ (-s.re) := by
-              rw [intervalIntegral.integral_const, smul_eq_mul]; ring
-        _ ≤ ∫ t in ((n : ℝ) + 1)..((n : ℝ) + 2), t ^ (-s.re) := by
-              refine intervalIntegral.integral_mono_on h2
-                intervalIntegrable_const hint fun t ht ↦ ?_
-              have ht_pos : 0 < t := lt_of_lt_of_le h1 ht.1
-              have ht_le : t ≤ ((n + 1 : ℕ) : ℝ) + 1 := by push_cast; linarith [ht.2]
-              exact Real.rpow_le_rpow_of_nonpos ht_pos ht_le (by linarith)
-    have hpartial : ∀ N : ℕ,
-        ∑ n ∈ range N, (((n + 1 : ℕ) : ℝ) + 1) ^ (-s.re) ≤ 1 / (s.re - 1) := by
-      intro N
-      calc ∑ n ∈ range N, (((n + 1 : ℕ) : ℝ) + 1) ^ (-s.re)
-          ≤ ∑ n ∈ range N, ∫ t in ((n : ℝ) + 1)..((n : ℝ) + 2), t ^ (-s.re) :=
-            Finset.sum_le_sum fun n _ ↦ hle_int n
-        _ = ∫ t in (1 : ℝ)..((N : ℝ) + 1), t ^ (-s.re) := by
-            induction N with
-            | zero => simp
-            | succ k ih =>
-              rw [Finset.sum_range_succ, ih, Nat.cast_succ]
-              have h_eq : (k : ℝ) + 1 + 1 = (k : ℝ) + 2 := by ring
-              rw [h_eq]
-              refine intervalIntegral.integral_add_adjacent_intervals ?_ ?_
-              · exact ContinuousOn.intervalIntegrable fun t ht ↦ by
-                  have hk1 : (1 : ℝ) ≤ (k : ℝ) + 1 := by
-                    linarith [Nat.cast_nonneg (α := ℝ) k]
-                  rw [Set.uIcc_of_le hk1] at ht
-                  exact (Real.continuousAt_rpow_const t (-s.re)
-                    (Or.inl (by linarith [ht.1]))).continuousWithinAt
-              · exact ContinuousOn.intervalIntegrable fun t ht ↦ by
-                  rw [Set.uIcc_of_le (by linarith : (k : ℝ) + 1 ≤ (k : ℝ) + 2)] at ht
-                  exact (Real.continuousAt_rpow_const t (-s.re)
-                    (Or.inl (by linarith [ht.1]))).continuousWithinAt
-        _ = (((N : ℝ) + 1) ^ (1 - s.re) - (1 : ℝ) ^ (1 - s.re)) / (1 - s.re) := by
-            have h0 : (0 : ℝ) ∉ Set.uIcc (1 : ℝ) ((N : ℝ) + 1) :=
-              Set.notMem_uIcc_of_lt (by positivity) (by positivity)
-            rw [integral_rpow (Or.inr ⟨by linarith, h0⟩)]
-            ring_nf
-        _ ≤ 1 / (s.re - 1) := by
-            rw [Real.one_rpow]
-            have hpow_nn : 0 ≤ ((N : ℝ) + 1) ^ (1 - s.re) := Real.rpow_nonneg (by positivity) _
-            rw [show (((N : ℝ) + 1) ^ (1 - s.re) - 1) / (1 - s.re) =
-                (1 - ((N : ℝ) + 1) ^ (1 - s.re)) / (s.re - 1) by
-                  have hne : s.re - 1 ≠ 0 := by linarith
-                  have hne' : 1 - s.re ≠ 0 := by linarith
-                  field_simp; ring]
-            gcongr
-            linarith
-    exact hshift.tsum_le_of_sum_range_le hpartial
-  linarith
+    ‖riemannZeta s‖ ≤ 1 + 1 / (s.re - 1) :=
+  (TauCeti.norm_riemannZeta_lt_one_add_one_div_sub_one hs).le
 
 /-- On `Re s ≥ 2`, `1 / 4 ≤ ‖riemannZeta s‖` and hence `‖riemannZeta s‖⁻¹ ≤ 4`. -/
 theorem one_fourth_le_norm_riemannZeta_of_two_le_re {s : ℂ} (hs : 2 ≤ s.re) :
@@ -681,7 +606,7 @@ theorem exists_stirling_bounds_on_strip {B : ℝ} (hB : (1 / 4 : ℝ) ≤ B) :
           ‖Complex.Gamma s‖ ∧
         ‖Complex.Gamma s‖ ≤
           c₂ * (1 + |s.im|) ^ (s.re - 1 / 2) * Real.exp (-π * |s.im| / 2) := by
-  -- Use `TauCeti.abs_log_norm_Gamma_sub_stirling_le` with `δ = π / 2`!
+  -- Use `TauCeti.abs_log_norm_Gamma_sub_stirling_lt` with `δ = π / 2`!
   -- Since `1/4 ≤ s.re`, `|s.arg| ≤ π / 2 = π - π / 2`, and `‖s‖ ≥ 1/4`.
   set K : ℝ := 8 + 2 * B + |Real.log (2 * π) / 2| + (B + 1) * (Real.log (B + 1) + Real.log 8)
   refine ⟨Real.exp (-K), Real.exp K, Real.exp_pos _, Real.exp_pos _, fun s hs_lo hs_hi ↦ ?_⟩
@@ -689,10 +614,21 @@ theorem exists_stirling_bounds_on_strip {B : ℝ} (hB : (1 / 4 : ℝ) ≤ B) :
   have hs_ne : s ≠ 0 := fun h ↦ by rw [h, zero_re] at hs_lo; linarith
   have hnorm_lo : (1 / 4 : ℝ) ≤ ‖s‖ :=
     hs_lo.trans (le_trans (le_abs_self _) (Complex.abs_re_le_norm s))
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := s) (δ := π / 2)
-    (by positivity) (by linarith [Real.pi_pos])
-    (by rw [show π - π / 2 = π / 2 by ring]; exact abs_arg_le_of_re_ge hs_lo) hs_ne
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
+  have hst : |Real.log ‖Complex.Gamma s‖ -
+      ((s.re - 1 / 2) * Real.log ‖s‖ - s.im * s.arg - s.re + Real.log (2 * π) / 2)| ≤
+      2 / ‖s‖ := by
+    have hlt := TauCeti.abs_log_norm_Gamma_sub_stirling_lt (s := s) (δ := π / 2)
+      (by positivity)
+      (by rw [show π - π / 2 = π / 2 by ring]; exact abs_arg_le_of_re_ge hs_lo) hs_ne
+    have hsin : Real.sin (π / 2 / 2) ^ 2 = 1 / 2 := by
+      rw [show (π / 2 / 2 : ℝ) = π / 4 by ring, Real.sin_pi_div_four, div_pow,
+        Real.sq_sqrt (by norm_num)]
+      norm_num
+    rw [hsin] at hlt
+    refine hlt.le.trans ?_
+    have hns : (0 : ℝ) < ‖s‖ := by linarith
+    rw [div_le_div_iff₀ (by positivity) hns]
+    linarith
   have h2div : 2 / ‖s‖ ≤ 8 := by
     rw [div_le_iff₀ (by linarith)]; linarith
   have harg := im_mul_arg_sub_pi_div_two_abs_le hs_pos

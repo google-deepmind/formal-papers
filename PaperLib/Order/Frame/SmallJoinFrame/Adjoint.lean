@@ -44,6 +44,8 @@ morphisms (`PaperLib.Order.SmallFrameHom.IsPerfect`), and way-below preservation
 * J. Picado and A. Pultr, *Frames and Locales: Topology without Points*, Frontiers in Mathematics,
   Birkhäuser Basel (2011), DOI `10.1007/978-3-0348-0154-6`, ISBN `978-3-0348-0153-9`.
 * S. Vickers, *Topology via Logic*, Cambridge University Press (1989), ISBN `0-521-57651-2`.
+* Igor Arrieta, Martín Hötzel Escardó, Ayberk Tosun, *The Patch Topology in Univalent
+  Foundations*, arXiv:2402.03134 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,7 +68,7 @@ namespace SmallJoinFrame
 @[expose]
 noncomputable def rightAdjointFun (B : SmallIntensionalBasis.{v₁, w} K) (h : K → L) (y : L) : K :=
   famSup (fun j : Shrink.{w} {i : B.index // h (B.elem i) ≤ y} ↦
-    B.elem ((equivShrink.{w} {i : B.index // h (B.elem i) ≤ y}).symm j).1)
+    B.elem ((equivShrink.{w} {i : B.index // h (B.elem i) ≤ y}).symm j).val)
 
 /-- `B.elem i ≤ rightAdjointFun B h y` whenever `h (B.elem i) ≤ y`. -/
 lemma elem_le_rightAdjointFun (B : SmallIntensionalBasis.{v₁, w} K) (h : K → L) {i : B.index}
@@ -74,7 +76,7 @@ lemma elem_le_rightAdjointFun (B : SmallIntensionalBasis.{v₁, w} K) (h : K →
     B.elem i ≤ rightAdjointFun B h y := by
   let e := equivShrink.{w} {i : B.index // h (B.elem i) ≤ y}
   exact SmallJoinFrame.le_famSup_of_le
-    (fun j : Shrink.{w} {i : B.index // h (B.elem i) ≤ y} ↦ B.elem (e.symm j).1)
+    (fun j : Shrink.{w} {i : B.index // h (B.elem i) ≤ y} ↦ B.elem (e.symm j).val)
     (e ⟨i, hi⟩) (by simp [e])
 
 /-- `rightAdjointFun B h` is monotone. -/
@@ -82,7 +84,7 @@ theorem rightAdjointFun_mono (B : SmallIntensionalBasis.{v₁, w} K) (h : K → 
     Monotone (rightAdjointFun B h) := fun _ _ hy ↦
   SmallJoinFrame.famSup_le _ fun j ↦
     let p := (equivShrink.{w} {i : B.index // h (B.elem i) ≤ _}).symm j
-    elem_le_rightAdjointFun B h (p.2.trans hy)
+    elem_le_rightAdjointFun B h (p.property.trans hy)
 
 /-- If `h : K → L` is monotone and preserves `Type w`-indexed joins `famSup`, then
 `(h, rightAdjointFun B h)` is a `GaloisConnection`. -/
@@ -102,10 +104,10 @@ theorem galoisConnection_of_map_famSup (B : SmallIntensionalBasis.{v₁, w} K) {
     exact (hmono hle).trans hxy
   · calc h x ≤ h (rightAdjointFun B h y) := hmono hxg
       _ = famSup (fun j : Shrink.{w} {i : B.index // h (B.elem i) ≤ y} ↦
-            h (B.elem ((equivShrink.{w} {i : B.index // h (B.elem i) ≤ y}).symm j).1)) :=
+            h (B.elem ((equivShrink.{w} {i : B.index // h (B.elem i) ≤ y}).symm j).val)) :=
           hsup _
       _ ≤ y := SmallJoinFrame.famSup_le _ fun j ↦
-          ((equivShrink.{w} {i : B.index // h (B.elem i) ≤ y}).symm j).2
+          ((equivShrink.{w} {i : B.index // h (B.elem i) ≤ y}).symm j).property
 
 /-- Any monotone map admitting a right adjoint preserves `Type w`-indexed joins `famSup`. -/
 theorem map_famSup_of_galoisConnection {h : K → L} {g : L → K} (hgc : GaloisConnection h g)

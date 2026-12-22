@@ -25,10 +25,11 @@ Infrastructure for Martin's 1985 proof of Borel determinacy via tree coverings (
 * `Descriptive.Covering`, `Descriptive.Covering.id`, `Descriptive.Covering.mono`,
   `Descriptive.Covering.comp`, `Descriptive.Covering.determinacy`, `Descriptive.invLimTree`,
   `Descriptive.invLimProj`, `Descriptive.exists_invLimCovering`.
-* `Descriptive.isDetermined_of_isOpenIn`, `Descriptive.isDetermined_of_baireTree`.
+* `Descriptive.isDeterminedIn_of_isDetermined_extension`, `Descriptive.isDetermined_of_isOpenIn`,
+  `Descriptive.isDetermined_of_baireTree`.
 -/
 
-@[expose] public section
+public section
 
 open Function PiNat Set TopologicalSpace Topology
 
@@ -103,15 +104,18 @@ lemma StrategyTwo.isPruned {T : PrunedTree} (τ : StrategyTwo T) : Tree.IsPruned
     exact ⟨a, ha⟩
 
 /-- Tree-intrinsic openness of `A ⊆ (ℕ → T.Alpha)` relative to `Tree.body T.tree`. -/
+@[expose]
 def IsOpenIn (T : PrunedTree) (A : Set (ℕ → T.Alpha)) : Prop :=
-  ∀ x ∈ Tree.body T.tree, x ∈ A →
-    ∃ n : ℕ, ∀ y ∈ Tree.body T.tree, seqPrefix y n = seqPrefix x n → y ∈ A
+  ∀ x ∈ PaperLib.SetTheory.Descriptive.body T.tree, x ∈ A →
+    ∃ n : ℕ, ∀ y ∈ PaperLib.SetTheory.Descriptive.body T.tree, seqPrefix y n = seqPrefix x n → y ∈ A
 
 /-- Tree-intrinsic closedness of `A ⊆ (ℕ → T.Alpha)` relative to `Tree.body T.tree`. -/
+@[expose]
 def IsClosedIn (T : PrunedTree) (A : Set (ℕ → T.Alpha)) : Prop :=
   IsOpenIn T Aᶜ
 
 /-- Tree-intrinsic clopenness of `A ⊆ (ℕ → T.Alpha)` relative to `Tree.body T.tree`. -/
+@[expose]
 def IsClopenIn (T : PrunedTree) (A : Set (ℕ → T.Alpha)) : Prop :=
   IsOpenIn T A ∧ IsClosedIn T A
 
@@ -142,11 +146,14 @@ lemma isOpenIn_of_isOpen_baire {A : Set (ℕ → ℕ)} (hA : IsOpen A) : IsOpenI
 tree. -/
 lemma IsClosedIn.eq_body_prefixTree {T : PrunedTree} {A : Set (ℕ → T.Alpha)}
     (hA : IsClosedIn T A) :
-    Tree.body T.tree ∩ A = Tree.body (Tree.prefixTree (Tree.body T.tree ∩ A)) := by
+    PaperLib.SetTheory.Descriptive.body T.tree ∩ A = PaperLib.SetTheory.Descriptive.body
+      (Tree.prefixTree (PaperLib.SetTheory.Descriptive.body T.tree ∩ A)) := by
   refine Subset.antisymm (Tree.subset_body_prefixTree _) fun x hx ↦ ?_
-  have hsub : Tree.prefixTree (Tree.body T.tree ∩ A) ≤ T.tree :=
+  have hsub : Tree.prefixTree (PaperLib.SetTheory.Descriptive.body T.tree ∩ A) ≤ T.tree :=
     Tree.prefixTree_le_iff_subset_body.mpr inter_subset_left
-  have hxT : x ∈ Tree.body T.tree := Tree.body_mono hsub hx
+  have
+    hxT : x ∈ PaperLib.SetTheory.Descriptive.body T.tree := PaperLib.SetTheory.Descriptive.body_mono
+    hsub hx
   refine ⟨hxT, ?_⟩
   by_contra hxA
   obtain ⟨n, hn⟩ := hA x hxT hxA
@@ -175,9 +182,11 @@ structure Covering (T₁ T₀ : PrunedTree) (k : ℕ) : Type 0 where
   /-- Pushforward of Player II strategies from `T₁` to `T₀`. -/
   pushTwo : StrategyTwo T₁ → StrategyTwo T₀
   lift_one : ∀ (σ : StrategyOne T₁) ⦃x : ℕ → T₀.Alpha⦄,
-    x ∈ Tree.body (pushOne σ).tree → ∃ y ∈ Tree.body σ.tree, proj ∘ y = x
+    x ∈ PaperLib.SetTheory.Descriptive.body (pushOne σ).tree → ∃ y ∈
+      PaperLib.SetTheory.Descriptive.body σ.tree, proj ∘ y = x
   lift_two : ∀ (τ : StrategyTwo T₁) ⦃x : ℕ → T₀.Alpha⦄,
-    x ∈ Tree.body (pushTwo τ).tree → ∃ y ∈ Tree.body τ.tree, proj ∘ y = x
+    x ∈ PaperLib.SetTheory.Descriptive.body (pushTwo τ).tree → ∃ y ∈
+      PaperLib.SetTheory.Descriptive.body τ.tree, proj ∘ y = x
   pushOne_agree_le : ∀ (σ : StrategyOne T₁) ⦃s : List T₁.Alpha⦄,
     s ∈ T₁.tree → s.length ≤ 2 * k → (s.map proj ∈ (pushOne σ).tree ↔ s ∈ σ.tree)
   pushTwo_agree_le : ∀ (τ : StrategyTwo T₁) ⦃s : List T₁.Alpha⦄,
@@ -195,7 +204,8 @@ private lemma map_seqPrefix_eq {α β : Type*} (f : α → β) (x : ℕ → α) 
 
 /-- The letter projection of a covering maps `Tree.body T₁.tree` into `Tree.body T₀.tree`. -/
 lemma Covering.map_body {T₁ T₀ : PrunedTree} {k : ℕ} (c : Covering T₁ T₀ k)
-    {x : ℕ → T₁.Alpha} (hx : x ∈ Tree.body T₁.tree) : c.proj ∘ x ∈ Tree.body T₀.tree := by
+    {x : ℕ → T₁.Alpha} (hx : x ∈ PaperLib.SetTheory.Descriptive.body T₁.tree) : c.proj ∘ x ∈
+      PaperLib.SetTheory.Descriptive.body T₀.tree := by
   intro n
   rw [← map_seqPrefix_eq]
   exact c.map_mem (hx n)
@@ -222,6 +232,7 @@ lemma Covering.preimage_isClopenIn {T₁ T₀ : PrunedTree} {k : ℕ} (c : Cover
   ⟨c.preimage_isOpenIn hA.1, c.preimage_isClosedIn hA.2⟩
 
 /-- Identity `k`-covering of any pruned tree `T`. -/
+@[expose]
 def Covering.id (T : PrunedTree) (k : ℕ) : Covering T T k where
   proj := _root_.id
   map_mem _ hs := by simpa using hs
@@ -245,6 +256,7 @@ def Covering.id (T : PrunedTree) (k : ℕ) : Covering T T k where
     (Covering.id T k).pushTwo = _root_.id := rfl
 
 /-- Monotonicity of coverings in the agreement depth `k`. -/
+@[expose]
 def Covering.mono {T₁ T₀ : PrunedTree} {k₁ k₂ : ℕ} (c : Covering T₁ T₀ k₂) (h : k₁ ≤ k₂) :
     Covering T₁ T₀ k₁ where
   proj := c.proj
@@ -270,6 +282,7 @@ def Covering.mono {T₁ T₀ : PrunedTree} {k₁ k₂ : ℕ} (c : Covering T₁ 
     (h : k₁ ≤ k₂) : (c.mono h).pushTwo = c.pushTwo := rfl
 
 /-- Composition of `k`-coverings `T₂ → T₁ → T₀`. -/
+@[expose]
 def Covering.comp {T₂ T₁ T₀ : PrunedTree} {k : ℕ}
     (c₁ : Covering T₂ T₁ k) (c₀ : Covering T₁ T₀ k) : Covering T₂ T₀ k where
   proj := c₀.proj ∘ c₁.proj
@@ -321,10 +334,12 @@ def Covering.comp {T₂ T₁ T₀ : PrunedTree} {k : ℕ}
 /-- Determinacy pushes forward along any covering. -/
 theorem Covering.determinacy {T₁ T₀ : PrunedTree} {k : ℕ} (c : Covering T₁ T₀ k)
     {A : Set (ℕ → T₀.Alpha)}
-    (hdet : (∃ σ : StrategyOne T₁, Tree.body σ.tree ⊆ (fun x ↦ c.proj ∘ x) ⁻¹' A) ∨
-      (∃ τ : StrategyTwo T₁, Tree.body τ.tree ⊆ ((fun x ↦ c.proj ∘ x) ⁻¹' A)ᶜ)) :
-    (∃ σ : StrategyOne T₀, Tree.body σ.tree ⊆ A) ∨
-      (∃ τ : StrategyTwo T₀, Tree.body τ.tree ⊆ Aᶜ) := by
+    (hdet : (∃ σ : StrategyOne T₁, PaperLib.SetTheory.Descriptive.body σ.tree ⊆ (fun x ↦
+      c.proj ∘ x) ⁻¹' A) ∨
+      (∃ τ : StrategyTwo T₁, PaperLib.SetTheory.Descriptive.body τ.tree ⊆ ((fun x ↦
+        c.proj ∘ x) ⁻¹' A)ᶜ)) :
+    (∃ σ : StrategyOne T₀, PaperLib.SetTheory.Descriptive.body σ.tree ⊆ A) ∨
+      (∃ τ : StrategyTwo T₀, PaperLib.SetTheory.Descriptive.body τ.tree ⊆ Aᶜ) := by
   rcases hdet with ⟨σ, hσ⟩ | ⟨τ, hτ⟩
   · refine Or.inl ⟨c.pushOne σ, fun x hx ↦ ?_⟩
     obtain ⟨y, hy, rfl⟩ := c.lift_one σ hx
@@ -340,6 +355,7 @@ section InverseLimit
 variable {k : ℕ} {T : ℕ → PrunedTree}
 
 /-- Iterated `(k + n)`-covering from `T m` down to `T n` for `n ≤ m`. -/
+@[expose]
 def iterCovering (C : ∀ n : ℕ, Covering (T (n + 1)) (T n) (k + n)) (n : ℕ) :
     ∀ (m : ℕ), n ≤ m → Covering (T m) (T n) (k + n)
   | 0, h => by
@@ -425,14 +441,15 @@ abbrev InvLimAlpha (C : ∀ n : ℕ, Covering (T (n + 1)) (T n) (k + n)) : Type 
   { a : ∀ n : ℕ, (T n).Alpha // ∀ n : ℕ, (C n).proj (a (n + 1)) = a n }
 
 /-- Projection from the inverse-limit alphabet to level `n`. -/
+@[expose]
 def invLimProj (C : ∀ n : ℕ, Covering (T (n + 1)) (T n) (k + n)) (n : ℕ)
     (a : InvLimAlpha C) : (T n).Alpha :=
-  a.1 n
+  a.val n
 
 @[simp] lemma invLimProj_coh (C : ∀ n : ℕ, Covering (T (n + 1)) (T n) (k + n))
     (n : ℕ) (a : InvLimAlpha C) :
     (C n).proj (invLimProj C (n + 1) a) = invLimProj C n a :=
-  a.2 n
+  a.property n
 
 private lemma iterCovering_proj_invLimProj (C : ∀ n : ℕ, Covering (T (n + 1)) (T n) (k + n))
     {n m : ℕ} (h : n ≤ m) (a : InvLimAlpha C) :
@@ -448,6 +465,7 @@ private lemma iterCovering_proj_invLimProj (C : ∀ n : ℕ, Covering (T (n + 1)
       rw [iterCovering_proj_comp C hle, invLimProj_coh, ih hle]
 
 /-- Underlying descriptive tree of the inverse limit. -/
+@[expose]
 def invLimRawTree (C : ∀ n : ℕ, Covering (T (n + 1)) (T n) (k + n)) :
     Descriptive.tree (InvLimAlpha C) where
   val := { s : List (InvLimAlpha C) | ∀ n : ℕ, s.map (invLimProj C n) ∈ (T n).tree }
@@ -497,11 +515,11 @@ private lemma invLimRawTree_surj_le (C : ∀ n : ℕ, Covering (T (n + 1)) (T n)
       let hex := (iterCovering C n r hnr).surj_le ht hlen
       ⟨hex.choose, hex.choose_spec.1, by
         rw [← List.length_map (iterCovering C n r hnr).proj, hex.choose_spec.2]⟩
-  have hu_n : (u n).1 = t := by
+  have hu_n : (u n).val = t := by
     dsimp only [u]; split_ifs with h
     · simp [iterCovering_self]
     · exact absurd le_rfl h
-  have hu_coh (r : ℕ) : (u (r + 1)).1.map (C r).proj = (u r).1 := by
+  have hu_coh (r : ℕ) : (u (r + 1)).val.map (C r).proj = (u r).val := by
     by_cases hlt : r + 1 ≤ n
     · have hrn : r ≤ n := Nat.le_of_succ_le hlt
       dsimp only [u]; split_ifs
@@ -509,33 +527,33 @@ private lemma invLimRawTree_surj_le (C : ∀ n : ℕ, Covering (T (n + 1)) (T n)
       exact List.map_congr_left fun a _ ↦ (iterCovering_proj_succ_left C hlt a).symm
     · have hnr : n ≤ r := by omega
       have hnr1 : n ≤ r + 1 := Nat.le_succ_of_le hnr
-      have h1 : (u (r + 1)).1.map (iterCovering C n (r + 1) hnr1).proj = t := by
+      have h1 : (u (r + 1)).val.map (iterCovering C n (r + 1) hnr1).proj = t := by
         dsimp only [u]; split_ifs
         exact ((iterCovering C n (r + 1) hnr1).surj_le ht hlen).choose_spec.2
-      have h2 : (u r).1.map (iterCovering C n r hnr).proj = t := by
+      have h2 : (u r).val.map (iterCovering C n r hnr).proj = t := by
         rcases eq_or_lt_of_le hnr with rfl | hgt
         · rw [hu_n, iterCovering_self]; simp
         · have hnot : ¬ r ≤ n := by omega
           dsimp only [u]; split_ifs
           exact ((iterCovering C n r hnr).surj_le ht hlen).choose_spec.2
-      refine (iterCovering C n r hnr).inj_le ((C r).map_mem (u (r + 1)).2.1) (u r).2.1
-        (by simpa [(u (r + 1)).2.2] using hlen) ?_
+      refine (iterCovering C n r hnr).inj_le ((C r).map_mem (u (r + 1)).property.1) (u r).property.1
+        (by simpa [(u (r + 1)).property.2] using hlen) ?_
       calc
-        ((u (r + 1)).1.map (C r).proj).map (iterCovering C n r hnr).proj
-            = (u (r + 1)).1.map ((iterCovering C n r hnr).proj ∘ (C r).proj) := List.map_map
-        _ = (u (r + 1)).1.map (iterCovering C n (r + 1) hnr1).proj :=
+        ((u (r + 1)).val.map (C r).proj).map (iterCovering C n r hnr).proj
+            = (u (r + 1)).val.map ((iterCovering C n r hnr).proj ∘ (C r).proj) := List.map_map
+        _ = (u (r + 1)).val.map (iterCovering C n (r + 1) hnr1).proj :=
             List.map_congr_left fun a _ ↦ (iterCovering_proj_comp C hnr a).symm
         _ = t := h1
-        _ = (u r).1.map (iterCovering C n r hnr).proj := h2.symm
+        _ = (u r).val.map (iterCovering C n r hnr).proj := h2.symm
   let s : List (InvLimAlpha C) := List.ofFn fun i : Fin t.length ↦
-    ⟨fun r ↦ (u r).1[i.1]'(by rw [(u r).2.2]; exact i.2), fun r ↦ by
-      have hc := congrArg (fun l ↦ l[i.1]?) (hu_coh r)
-      have hlen1 : i.1 < (u (r + 1)).1.length := by rw [(u (r + 1)).2.2]; exact i.2
-      have hlen0 : i.1 < (u r).1.length := by rw [(u r).2.2]; exact i.2
+    ⟨fun r ↦ (u r).val[i.val]'(by rw [(u r).property.2]; exact i.isLt), fun r ↦ by
+      have hc := congrArg (fun l ↦ l[i.val]?) (hu_coh r)
+      have hlen1 : i.val < (u (r + 1)).val.length := by rw [(u (r + 1)).property.2]; exact i.isLt
+      have hlen0 : i.val < (u r).val.length := by rw [(u r).property.2]; exact i.isLt
       simpa [List.getElem?_eq_getElem, hlen1, hlen0] using hc⟩
-  have hs_map (r : ℕ) : s.map (invLimProj C r) = (u r).1 :=
-    List.ext_getElem (by simp [s, (u r).2.2]) fun i hi₁ hi₂ ↦ by simp [s, invLimProj]
-  refine ⟨s, fun r ↦ by rw [hs_map r]; exact (u r).2.1, ?_⟩
+  have hs_map (r : ℕ) : s.map (invLimProj C r) = (u r).val :=
+    List.ext_getElem (by simp [s, (u r).property.2]) fun i hi₁ hi₂ ↦ by simp [s, invLimProj]
+  refine ⟨s, fun r ↦ by rw [hs_map r]; exact (u r).property.1, ?_⟩
   rw [hs_map n, hu_n]
 
 private lemma eq_append_getElem_of_take {α : Type*} {s s' : List α}
@@ -994,25 +1012,29 @@ private lemma pushTwo_invLimStratTwo_succ (C : ∀ n : ℕ, Covering (T (n + 1))
 
 private noncomputable def invLimLiftOne (C : ∀ n : ℕ, Covering (T (n + 1)) (T n) (k + n))
     (σ : StrategyOne (invLimTree C)) (x₀ : ℕ → (T 0).Alpha)
-    (hx₀ : x₀ ∈ Tree.body (invLimStratOne C σ 0).tree) :
-    ∀ n : ℕ, { x : ℕ → (T n).Alpha // x ∈ Tree.body (invLimStratOne C σ n).tree }
+    (hx₀ : x₀ ∈ PaperLib.SetTheory.Descriptive.body (invLimStratOne C σ 0).tree) :
+    ∀ n : ℕ, { x : ℕ → (T n).Alpha // x ∈ PaperLib.SetTheory.Descriptive.body
+      (invLimStratOne C σ n).tree }
   | 0 => ⟨x₀, hx₀⟩
   | n + 1 =>
     let prev := invLimLiftOne C σ x₀ hx₀ n
-    have hprev : prev.1 ∈ Tree.body ((C n).pushOne (invLimStratOne C σ (n + 1))).tree := by
-      rw [pushOne_invLimStratOne_succ C σ n]; exact prev.2
+    have hprev : prev.val ∈ PaperLib.SetTheory.Descriptive.body ((C n).pushOne (invLimStratOne C σ
+      (n + 1))).tree := by
+      rw [pushOne_invLimStratOne_succ C σ n]; exact prev.property
     let hex := (C n).lift_one (invLimStratOne C σ (n + 1)) hprev
     ⟨hex.choose, hex.choose_spec.1⟩
 
 private noncomputable def invLimLiftTwo (C : ∀ n : ℕ, Covering (T (n + 1)) (T n) (k + n))
     (τ : StrategyTwo (invLimTree C)) (x₀ : ℕ → (T 0).Alpha)
-    (hx₀ : x₀ ∈ Tree.body (invLimStratTwo C τ 0).tree) :
-    ∀ n : ℕ, { x : ℕ → (T n).Alpha // x ∈ Tree.body (invLimStratTwo C τ n).tree }
+    (hx₀ : x₀ ∈ PaperLib.SetTheory.Descriptive.body (invLimStratTwo C τ 0).tree) :
+    ∀ n : ℕ, { x : ℕ → (T n).Alpha // x ∈ PaperLib.SetTheory.Descriptive.body
+      (invLimStratTwo C τ n).tree }
   | 0 => ⟨x₀, hx₀⟩
   | n + 1 =>
     let prev := invLimLiftTwo C τ x₀ hx₀ n
-    have hprev : prev.1 ∈ Tree.body ((C n).pushTwo (invLimStratTwo C τ (n + 1))).tree := by
-      rw [pushTwo_invLimStratTwo_succ C τ n]; exact prev.2
+    have hprev : prev.val ∈ PaperLib.SetTheory.Descriptive.body ((C n).pushTwo (invLimStratTwo C τ
+      (n + 1))).tree := by
+      rw [pushTwo_invLimStratTwo_succ C τ n]; exact prev.property
     let hex := (C n).lift_two (invLimStratTwo C τ (n + 1)) hprev
     ⟨hex.choose, hex.choose_spec.1⟩
 
@@ -1030,39 +1052,43 @@ theorem exists_invLimCovering (C : ∀ n : ℕ, Covering (T (n + 1)) (T n) (k + 
     pushTwo := fun τ ↦ invLimStratTwo C τ 0
     lift_one := fun σ x₀ hx₀ ↦ by
       let liftSeq := invLimLiftOne C σ x₀ hx₀
-      have hcoh (n : ℕ) (i : ℕ) : (C n).proj ((liftSeq (n + 1)).1 i) = (liftSeq n).1 i := by
-        have hprev : (liftSeq n).1 ∈ Tree.body ((C n).pushOne (invLimStratOne C σ (n + 1))).tree :=
-          by rw [pushOne_invLimStratOne_succ C σ n]; exact (liftSeq n).2
+      have hcoh (n : ℕ) (i : ℕ) : (C n).proj ((liftSeq (n + 1)).val i) = (liftSeq n).val i := by
+        have hprev : (liftSeq n).val ∈ PaperLib.SetTheory.Descriptive.body ((C n).pushOne
+          (invLimStratOne C σ (n +
+            1))).tree :=
+          by rw [pushOne_invLimStratOne_succ C σ n]; exact (liftSeq n).property
         dsimp only [liftSeq, invLimLiftOne]
         exact congrFun ((C n).lift_one (invLimStratOne C σ (n + 1)) hprev).choose_spec.2 i
-      let y : ℕ → InvLimAlpha C := fun i ↦ ⟨fun n ↦ (liftSeq n).1 i, fun n ↦ hcoh n i⟩
+      let y : ℕ → InvLimAlpha C := fun i ↦ ⟨fun n ↦ (liftSeq n).val i, fun n ↦ hcoh n i⟩
       refine ⟨y, fun m ↦ ?_, rfl⟩
       have hymT : seqPrefix y m ∈ invLimRawTree C := fun n ↦ by
         rw [map_seqPrefix_eq]
-        exact (invLimStratOne C σ n).sub ((liftSeq n).2 m)
-      have hmapM : (seqPrefix y m).map (invLimProj C m) = seqPrefix (liftSeq m).1 m :=
+        exact (invLimStratOne C σ n).sub ((liftSeq n).property m)
+      have hmapM : (seqPrefix y m).map (invLimProj C m) = seqPrefix (liftSeq m).val m :=
         map_seqPrefix_eq _ _ _
       have hm_in : (seqPrefix y m).map (invLimProj C m) ∈ (invLimStratOne C σ m).tree := by
-        rw [hmapM]; exact (liftSeq m).2 m
+        rw [hmapM]; exact (liftSeq m).property m
       rw [mem_invLimStratOne_iff C σ le_rfl (by simp; omega), iterCovering_self,
         Covering.id_pushOne, id_eq, mem_truncExtendOne_le C σ m hymT (by simp; omega)] at hm_in
       exact hm_in
     lift_two := fun τ x₀ hx₀ ↦ by
       let liftSeq := invLimLiftTwo C τ x₀ hx₀
-      have hcoh (n : ℕ) (i : ℕ) : (C n).proj ((liftSeq (n + 1)).1 i) = (liftSeq n).1 i := by
-        have hprev : (liftSeq n).1 ∈ Tree.body ((C n).pushTwo (invLimStratTwo C τ (n + 1))).tree :=
-          by rw [pushTwo_invLimStratTwo_succ C τ n]; exact (liftSeq n).2
+      have hcoh (n : ℕ) (i : ℕ) : (C n).proj ((liftSeq (n + 1)).val i) = (liftSeq n).val i := by
+        have hprev : (liftSeq n).val ∈ PaperLib.SetTheory.Descriptive.body ((C n).pushTwo
+          (invLimStratTwo C τ (n +
+            1))).tree :=
+          by rw [pushTwo_invLimStratTwo_succ C τ n]; exact (liftSeq n).property
         dsimp only [liftSeq, invLimLiftTwo]
         exact congrFun ((C n).lift_two (invLimStratTwo C τ (n + 1)) hprev).choose_spec.2 i
-      let y : ℕ → InvLimAlpha C := fun i ↦ ⟨fun n ↦ (liftSeq n).1 i, fun n ↦ hcoh n i⟩
+      let y : ℕ → InvLimAlpha C := fun i ↦ ⟨fun n ↦ (liftSeq n).val i, fun n ↦ hcoh n i⟩
       refine ⟨y, fun m ↦ ?_, rfl⟩
       have hymT : seqPrefix y m ∈ invLimRawTree C := fun n ↦ by
         rw [map_seqPrefix_eq]
-        exact (invLimStratTwo C τ n).sub ((liftSeq n).2 m)
-      have hmapM : (seqPrefix y m).map (invLimProj C m) = seqPrefix (liftSeq m).1 m :=
+        exact (invLimStratTwo C τ n).sub ((liftSeq n).property m)
+      have hmapM : (seqPrefix y m).map (invLimProj C m) = seqPrefix (liftSeq m).val m :=
         map_seqPrefix_eq _ _ _
       have hm_in : (seqPrefix y m).map (invLimProj C m) ∈ (invLimStratTwo C τ m).tree := by
-        rw [hmapM]; exact (liftSeq m).2 m
+        rw [hmapM]; exact (liftSeq m).property m
       rw [mem_invLimStratTwo_iff C τ le_rfl (by simp; omega), iterCovering_self,
         Covering.id_pushTwo, id_eq, mem_truncExtendTwo_le C τ m hymT (by simp; omega)] at hm_in
       exact hm_in
@@ -1108,7 +1134,7 @@ lemma invLimProj_preimage_isOpenIn (C : ∀ n : ℕ, Covering (T (n + 1)) (T n) 
     {A : Set (ℕ → (T n).Alpha)} (hA : IsOpenIn (T n) A) :
     IsOpenIn (invLimTree C) ((fun x ↦ invLimProj C n ∘ x) ⁻¹' A) := by
   intro x hxT hxA
-  have hxn : invLimProj C n ∘ x ∈ Tree.body (T n).tree := fun m ↦ by
+  have hxn : invLimProj C n ∘ x ∈ PaperLib.SetTheory.Descriptive.body (T n).tree := fun m ↦ by
     rw [← map_seqPrefix_eq]; exact hxT m n
   obtain ⟨m, hm⟩ := hA (invLimProj C n ∘ x) hxn hxA
   refine ⟨m, fun y hyT hpref ↦ hm (invLimProj C n ∘ y) (fun r ↦ by
@@ -1125,339 +1151,175 @@ end InverseLimit
 
 section OpenDeterminacyOnTrees
 
-private structure DiscreteLetter (α : Type 0) where
-  val : α
-
-private instance instTopologicalSpaceDiscreteLetter (α : Type 0) :
-    TopologicalSpace (DiscreteLetter α) := ⊥
-
-private instance instDiscreteTopologyDiscreteLetter (α : Type 0) :
-    DiscreteTopology (DiscreteLetter α) := ⟨rfl⟩
+/-- Transfer determinacy of an extended full-space payoff `X : Set (ℕ → T.Alpha)`—where Player I
+wins whenever Player II first exits `T.tree`, Player II wins whenever Player I first exits
+`T.tree`, and `X` agrees with `A` on `Tree.body T.tree`—to subtree-strategy determinacy on `T`.
+-/
+theorem isDeterminedIn_of_isDetermined_extension (T : PrunedTree)
+    {A X : Set (ℕ → T.Alpha)}
+    (hE₂ : ∀ x : ℕ → T.Alpha, ∀ r : ℕ,
+      seqPrefix x (2 * r + 1) ∈ T.tree → seqPrefix x (2 * r + 2) ∉ T.tree → x ∈ X)
+    (hE₁ : ∀ x : ℕ → T.Alpha, ∀ r : ℕ,
+      seqPrefix x (2 * r) ∈ T.tree → seqPrefix x (2 * r + 1) ∉ T.tree → x ∉ X)
+    (hagree : ∀ x ∈ PaperLib.SetTheory.Descriptive.body T.tree, x ∈ X ↔ x ∈ A)
+    (hdet : IsDetermined X) :
+    (∃ σ : StrategyOne T, PaperLib.SetTheory.Descriptive.body σ.tree ⊆ A) ∨
+      (∃ τ : StrategyTwo T, PaperLib.SetTheory.Descriptive.body τ.tree ⊆ Aᶜ) := by
+  rcases exists_tree_preserving_strategy_of_isDetermined_extension
+      T.pruned T.nonempty hE₂ hE₁ hdet with ⟨σ, hT, hwin⟩ | ⟨τ, hT, hwin⟩
+  · let S₁ : Set (List T.Alpha) :=
+      { u : List T.Alpha | u ∈ T.tree ∧
+          ∀ j : ℕ, (hj : 2 * j < u.length) →
+            u[2 * j] = σ ⟨u.take (2 * j), ⟨j, by
+              rw [List.length_take, Nat.min_eq_left hj.le, two_mul]⟩⟩ }
+    have hS₁_tree : ∀ ⦃u : List T.Alpha⦄ ⦃a : T.Alpha⦄, u ++ [a] ∈ S₁ → u ∈ S₁ := by
+      intro u a ⟨huaT, hstep⟩
+      refine ⟨Tree.mem_of_append huaT, fun j hj ↦ ?_⟩
+      have h1 := hstep j (by simp; omega)
+      rw [List.getElem_append_left hj] at h1
+      simpa [List.take_append_of_le_length hj.le] using h1
+    let σT : StrategyOne T :=
+      { tree := ⟨S₁, hS₁_tree⟩
+        sub := fun _ hu ↦ hu.1
+        nonempty := ⟨T.nonempty, fun _ hj ↦ absurd hj (by simp)⟩
+        even_unique := fun u hu he ↦ by
+          refine ⟨σ ⟨u, he⟩, ⟨hT ⟨u, he⟩ hu.1, fun j hj ↦ ?_⟩, fun b' hb' ↦ ?_⟩
+          · rcases lt_or_eq_of_le (show 2 * j ≤ u.length by simp at hj; omega) with hlt | heq
+            · rw [List.getElem_append_left hlt]
+              simpa [List.take_append_of_le_length hlt.le] using hu.2 j hlt
+            · rw [List.getElem_append_right (by omega), List.getElem_singleton]
+              exact congrArg σ (Subtype.ext (by simp [heq]))
+          · rcases he with ⟨r, hr⟩
+            have hstep := hb'.2 r (by simp; omega)
+            have hlen_u : u.length = 2 * r := by omega
+            rw [List.getElem_append_right (by omega), List.getElem_singleton] at hstep
+            exact hstep.trans (congrArg σ (Subtype.ext (by simp [hlen_u])))
+        odd_all := fun u hu ho _ hubT ↦ by
+          refine ⟨hubT, fun j hj ↦ ?_⟩
+          have hlt : 2 * j < u.length := by
+            rcases ho with ⟨r, _⟩; simp only [List.length_append, List.length_singleton] at hj
+            omega
+          rw [List.getElem_append_left hlt]
+          simpa [List.take_append_of_le_length hlt.le] using hu.2 j hlt }
+    refine Or.inl ⟨σT, fun x hx ↦ ?_⟩
+    have hxT : x ∈ PaperLib.SetTheory.Descriptive.body T.tree := fun n ↦ σT.sub (hx n)
+    have hx_fol : FollowsOne σ x := fun j ↦ by
+      have h2j := (hx (2 * j + 1)).2 j (by simp)
+      simpa using h2j
+    exact (hagree x hxT).mp (hwin x hxT hx_fol)
+  · let S₂ : Set (List T.Alpha) :=
+      { u : List T.Alpha | u ∈ T.tree ∧
+          ∀ j : ℕ, (hj : 2 * j + 1 < u.length) →
+            u[2 * j + 1] = τ ⟨u.take (2 * j + 1), ⟨j, by
+              rw [List.length_take, Nat.min_eq_left hj.le]⟩⟩ }
+    have hS₂_tree : ∀ ⦃u : List T.Alpha⦄ ⦃a : T.Alpha⦄, u ++ [a] ∈ S₂ → u ∈ S₂ := by
+      intro u a ⟨huaT, hstep⟩
+      refine ⟨Tree.mem_of_append huaT, fun j hj ↦ ?_⟩
+      have h1 := hstep j (by simp; omega)
+      rw [List.getElem_append_left hj] at h1
+      simpa [List.take_append_of_le_length hj.le] using h1
+    let τT : StrategyTwo T :=
+      { tree := ⟨S₂, hS₂_tree⟩
+        sub := fun _ hu ↦ hu.1
+        nonempty := ⟨T.nonempty, fun _ hj ↦ absurd hj (by simp)⟩
+        even_all := fun u hu he _ huaT ↦ by
+          refine ⟨huaT, fun j hj ↦ ?_⟩
+          have hlt : 2 * j + 1 < u.length := by
+            rcases he with ⟨r, _⟩; simp only [List.length_append, List.length_singleton] at hj
+            omega
+          rw [List.getElem_append_left hlt]
+          simpa [List.take_append_of_le_length hlt.le] using hu.2 j hlt
+        odd_unique := fun u hu ho ↦ by
+          refine ⟨τ ⟨u, ho⟩, ⟨hT ⟨u, ho⟩ hu.1, fun j hj ↦ ?_⟩, fun b' hb' ↦ ?_⟩
+          · rcases lt_or_eq_of_le (show 2 * j + 1 ≤ u.length by simp at hj; omega) with hlt | heq
+            · rw [List.getElem_append_left hlt]
+              simpa [List.take_append_of_le_length hlt.le] using hu.2 j hlt
+            · rw [List.getElem_append_right (by omega), List.getElem_singleton]
+              exact congrArg τ (Subtype.ext (by simp [heq]))
+          · rcases ho with ⟨r, hr⟩
+            have hstep := hb'.2 r (by simp; omega)
+            rw [List.getElem_append_right (by omega), List.getElem_singleton] at hstep
+            exact hstep.trans (congrArg τ (Subtype.ext (by simp [hr]))) }
+    refine Or.inr ⟨τT, fun x hx hxA ↦ ?_⟩
+    have hxT : x ∈ PaperLib.SetTheory.Descriptive.body T.tree := fun n ↦ τT.sub (hx n)
+    have hx_fol : FollowsTwo τ x := fun j ↦ by
+      have h2j1 := (hx (2 * j + 2)).2 j (by simp)
+      simpa using h2j1
+    exact hwin x hxT hx_fol ((hagree x hxT).mpr hxA)
 
 /-- **Open Determinacy on arbitrary pruned trees**: every `IsOpenIn T` payoff on a pruned tree `T`
 is determined via subtree strategies `StrategyOne T` / `StrategyTwo T`. -/
 theorem isDetermined_of_isOpenIn (T : PrunedTree) {A : Set (ℕ → T.Alpha)} (hA : IsOpenIn T A) :
-    (∃ σ : StrategyOne T, Tree.body σ.tree ⊆ A) ∨
-      (∃ τ : StrategyTwo T, Tree.body τ.tree ⊆ Aᶜ) := by
-  classical
-  let α := DiscreteLetter T.Alpha
-  obtain ⟨a₀, _⟩ := T.pruned T.nonempty
-  let T' : Descriptive.tree α :=
-    ⟨{ s : List α | s.map DiscreteLetter.val ∈ T.tree },
-      fun u a h ↦ Tree.mem_of_append (show u.map DiscreteLetter.val ++ [a.val] ∈ T.tree by
-        simpa using h)⟩
-  let E₂ : Set (ℕ → α) :=
-    ⋃ (s : List α) (_ : Odd s.length) (_ : s ∈ T') (b : α) (_ : s ++ [b] ∉ T'),
+    (∃ σ : StrategyOne T, PaperLib.SetTheory.Descriptive.body σ.tree ⊆ A) ∨
+      (∃ τ : StrategyTwo T, PaperLib.SetTheory.Descriptive.body τ.tree ⊆ Aᶜ) := by
+  let : TopologicalSpace T.Alpha := ⊥
+  have : DiscreteTopology T.Alpha := ⟨rfl⟩
+  let E₂ : Set (ℕ → T.Alpha) :=
+    ⋃ (s : List T.Alpha) (_ : Odd s.length) (_ : s ∈ T.tree) (b : T.Alpha) (_ : s ++ [b] ∉ T.tree),
       wordCylinder (s ++ [b])
   have hE₂_open : IsOpen E₂ :=
     isOpen_iUnion fun _ ↦ isOpen_iUnion fun _ ↦ isOpen_iUnion fun _ ↦
       isOpen_iUnion fun _ ↦ isOpen_iUnion fun _ ↦ isOpen_wordCylinder _
-  let U : Set (ℕ → α) :=
-    ⋃ (s : List α) (_ : s ∈ T')
-      (_ : ∀ y ∈ Tree.body T.tree, seqPrefix y s.length = s.map DiscreteLetter.val → y ∈ A),
+  let U : Set (ℕ → T.Alpha) :=
+    ⋃ (s : List T.Alpha) (_ : s ∈ T.tree)
+      (_ : ∀ y ∈ PaperLib.SetTheory.Descriptive.body T.tree, seqPrefix y s.length = s → y ∈ A),
       wordCylinder s
   have hU_open : IsOpen U :=
     isOpen_iUnion fun _ ↦ isOpen_iUnion fun _ ↦ isOpen_iUnion fun _ ↦ isOpen_wordCylinder _
-  let X : Set (ℕ → α) := E₂ ∪ (Tree.body T' ∩ U)
+  let X : Set (ℕ → T.Alpha) := E₂ ∪ (PaperLib.SetTheory.Descriptive.body T.tree ∩ U)
   have hX_obc : IsOpenBooleanComb X :=
     hE₂_open.isOpenBooleanComb.union
-      ((Tree.isClosed_body T').isOpenBooleanComb.inter hU_open.isOpenBooleanComb)
-  have hmem_U {x : ℕ → α} (hxT : x ∈ Tree.body T') :
-      x ∈ U ↔ (DiscreteLetter.val ∘ x) ∈ A := by
-    have hxT0 : DiscreteLetter.val ∘ x ∈ Tree.body T.tree := fun n ↦ by
-      rw [← map_seqPrefix_eq]; exact hxT n
-    refine ⟨fun hxU ↦ ?_, fun hxA ↦ ?_⟩
-    · simp only [U, mem_iUnion] at hxU
-      rcases hxU with ⟨s, _, hsA, hxs⟩
-      have hpref : seqPrefix x s.length = s := mem_wordCylinder_iff_seqPrefix_eq.mp hxs
-      exact hsA (DiscreteLetter.val ∘ x) hxT0 (by rw [← map_seqPrefix_eq, hpref])
-    · obtain ⟨n, hn⟩ := hA (DiscreteLetter.val ∘ x) hxT0 hxA
-      simp only [U, mem_iUnion]
-      refine ⟨seqPrefix x n, hxT n, fun y hyT hpref ↦ ?_, self_mem_wordCylinder_seqPrefix x n⟩
-      exact hn y hyT (by simpa [map_seqPrefix_eq] using hpref)
-  have hnot_E₂_of_body {x : ℕ → α} (hxT : x ∈ Tree.body T') : x ∉ E₂ := by
-    simp only [E₂, mem_iUnion, not_exists]
-    intro s _ _ b hnot hcyl
-    have hpref := mem_wordCylinder_iff_seqPrefix_eq.mp hcyl
-    exact hnot (hpref ▸ hxT (s ++ [b]).length)
-  have hE₂_of_first_exit {x : ℕ → α} {r : ℕ}
-      (hin : seqPrefix x (2 * r + 1) ∈ T') (hout : seqPrefix x (2 * r + 2) ∉ T') : x ∈ E₂ := by
+      ((PaperLib.SetTheory.Descriptive.isClosed_body T.tree).isOpenBooleanComb.inter
+        hU_open.isOpenBooleanComb)
+  have hE₂_step : ∀ x : ℕ → T.Alpha, ∀ r : ℕ,
+      seqPrefix x (2 * r + 1) ∈ T.tree → seqPrefix x (2 * r + 2) ∉ T.tree → x ∈ E₂ := by
+    intro x r hin hout
     simp only [E₂, mem_iUnion]
     refine ⟨seqPrefix x (2 * r + 1), odd_length_seqPrefix_two_mul_add_one x r, hin,
       x (2 * r + 1), ?_, ?_⟩
     · rwa [← seqPrefix_succ]
     · rw [← seqPrefix_succ]; exact self_mem_wordCylinder_seqPrefix x (2 * r + 2)
-  have hnot_E₂_of_even_exit {x : ℕ → α} {r : ℕ}
-      (hin : seqPrefix x (2 * r) ∈ T') (hout : seqPrefix x (2 * r + 1) ∉ T') : x ∉ E₂ := by
-    simp only [E₂, mem_iUnion, not_exists]
-    intro s hsOdd hsIn b hsOut hcyl
-    have hpref := mem_wordCylinder_iff_seqPrefix_eq.mp hcyl
-    rcases le_or_gt (s ++ [b]).length (2 * r) with hle | hgt
-    · exact hsOut (hpref ▸ Tree.mem_of_prefix (seqPrefix_prefix_of_le x hle) hin)
-    · have hge : 2 * r + 1 ≤ s.length := by
-        rcases hsOdd with ⟨j, hj⟩
-        simp only [List.length_append, List.length_singleton] at hgt
-        omega
-      have hpref_s : seqPrefix x s.length = s := by
-        have h1 := congrArg (List.take s.length) hpref
-        rw [take_seqPrefix, Nat.min_eq_left (by simp), List.take_left] at h1
-        exact h1
-      have hx_s : seqPrefix x s.length ∈ T' := by rw [hpref_s]; exact hsIn
-      exact hout (Tree.mem_of_prefix (seqPrefix_prefix_of_le x hge) hx_s)
-  rcases hX_obc.isDetermined with ⟨σ, hσ⟩ | ⟨τ, hτ⟩
-  · let f₁ : List T.Alpha → T.Alpha := fun v ↦
-      if hv : Even v.length then (σ ⟨v.map DiscreteLetter.mk, by simpa using hv⟩).val else a₀
-    have hf₁_eq {v : List T.Alpha} (hv : Even v.length) :
-        f₁ v = (σ ⟨v.map DiscreteLetter.mk, by simpa using hv⟩).val := by
-      dsimp only [f₁]; split_ifs; rfl
-    let S₁ : Set (List T.Alpha) :=
-      { u : List T.Alpha | u ∈ T.tree ∧
-          ∀ j : ℕ, (hj : 2 * j < u.length) → u[2 * j] = f₁ (u.take (2 * j)) }
-    have hS₁_tree : ∀ ⦃u : List T.Alpha⦄ ⦃a : T.Alpha⦄, u ++ [a] ∈ S₁ → u ∈ S₁ := by
-      intro u a ⟨huaT, hstep⟩
-      refine ⟨Tree.mem_of_append huaT, fun j hj ↦ ?_⟩
-      have h1 := hstep j (by simp; omega)
-      rw [List.getElem_append_left hj, List.take_append_of_le_length hj.le] at h1
-      exact h1
-    have hS₁_step (u : List T.Alpha) (hu : u ∈ S₁) (he : Even u.length) :
-        u ++ [f₁ u] ∈ T.tree := by
-      rcases he with ⟨r, hr⟩
-      have hlen_u : u.length = 2 * r := by omega
-      by_contra hnot
-      let b : ℕ → α := fun j ↦
-        if hj : 2 * j + 1 < u.length then ⟨u[2 * j + 1]⟩ else ⟨a₀⟩
-      let x : ℕ → α := playAgainstOne σ b
-      have hx_pref (n : ℕ) (hn : n ≤ u.length) :
-          (seqPrefix x n).map DiscreteLetter.val = u.take n := by
-        induction n with
-        | zero => simp
-        | succ n ih =>
-          have ih' := ih (Nat.le_of_succ_le hn)
-          rw [seqPrefix_succ, List.map_append, ih', List.take_succ_eq_append_getElem (by omega)]
-          congr 1
-          rcases Nat.even_or_odd' n with ⟨j, rfl | rfl⟩
-          · have h2j : 2 * j < u.length := by omega
-            have hseq : seqPrefix x (2 * j) = (u.take (2 * j)).map DiscreteLetter.mk := by
-              refine List.ext_getElem (by simp [h2j.le]) fun i hi₁ hi₂ ↦ ?_
-              have hi_u : i < u.length := by simp at hi₁; omega
-              have hval := congrArg (fun l ↦ l[i]?) ih'
-              simp only [List.getElem?_eq_getElem, hi₁, List.length_map, List.length_take,
-                show i < min (2 * j) u.length by simp at hi₁; omega,
-                List.getElem_map, List.getElem_take] at hval
-              cases hxi : (seqPrefix x (2 * j))[i] with
-              | mk v =>
-                simp only [hxi] at hval
-                have hv : v = u[i] := Option.some.inj hval
-                simp [hv]
-            simp only [List.map_singleton, List.cons.injEq, and_true, x, playAgainstOne_two_mul]
-            rw [hu.2 j h2j,
-              hf₁_eq (by rw [List.length_take, Nat.min_eq_left h2j.le]; exact ⟨j, two_mul j⟩)]
-            exact congrArg (fun h ↦ (σ h).val) (Subtype.ext hseq)
-          · simp [x, b, show 2 * j + 1 < u.length by omega]
-      have hx2r : (seqPrefix x (2 * r)).map DiscreteLetter.val = u := by
-        have h := hx_pref (2 * r) hlen_u.ge
-        rw [show u.take (2 * r) = u from by rw [← hlen_u, List.take_length]] at h
-        exact h
-      have hx2r_eq : seqPrefix x (2 * r) = u.map DiscreteLetter.mk := by
-        refine List.ext_getElem (by simp [hlen_u]) fun i hi₁ hi₂ ↦ ?_
-        have hval := congrArg (fun l ↦ l[i]?) hx2r
-        simp only [List.getElem?_eq_getElem, hi₁, List.length_map, List.getElem_map,
-          show i < u.length by simpa [hlen_u] using hi₁] at hval
-        cases hxi : (seqPrefix x (2 * r))[i] with
-        | mk v =>
-          simp only [hxi] at hval
-          simp [Option.some.inj hval]
-      have hx_in : seqPrefix x (2 * r) ∈ T' := by
-        change (seqPrefix x (2 * r)).map DiscreteLetter.val ∈ T.tree
-        rw [hx2r]; exact hu.1
-      have hx_out : seqPrefix x (2 * r + 1) ∉ T' := by
-        change (seqPrefix x (2 * r + 1)).map DiscreteLetter.val ∉ T.tree
-        rw [seqPrefix_succ, List.map_append, hx2r]
-        have hxmove : (x (2 * r)).val = f₁ u := by
-          rw [hf₁_eq ⟨r, hr⟩]
-          simp only [x, playAgainstOne_two_mul]
-          exact congrArg (fun h ↦ (σ h).val) (Subtype.ext hx2r_eq)
-        simpa [hxmove] using hnot
-      rcases hσ (followsOne_playAgainstOne σ b) with hxE₂ | ⟨hxBody, _⟩
-      · exact hnot_E₂_of_even_exit hx_in hx_out hxE₂
-      · exact hx_out (hxBody (2 * r + 1))
-    let σT : StrategyOne T :=
-      { tree := ⟨S₁, hS₁_tree⟩
-        sub := fun u hu ↦ hu.1
-        nonempty := ⟨T.nonempty, fun _ hj ↦ absurd hj (by simp)⟩
-        even_unique := fun u hu he ↦ by
-          refine ⟨f₁ u, ⟨hS₁_step u hu he, fun j hj ↦ ?_⟩, fun b hb ↦ ?_⟩
-          · rcases lt_or_eq_of_le (show 2 * j ≤ u.length by simp at hj; omega) with hlt | heq
-            · rw [List.getElem_append_left hlt, List.take_append_of_le_length hlt.le]
-              exact hu.2 j hlt
-            · rw [List.getElem_append_right (by omega), List.getElem_singleton, heq, List.take_left]
-          · rcases he with ⟨r, hr⟩
-            have h2r : 2 * r < (u ++ [b]).length := by simp; omega
-            have hstep := hb.2 r h2r
-            have hlen_u : u.length = 2 * r := by omega
-            rw [List.getElem_append_right (by omega), List.getElem_singleton,
-              ← hlen_u, List.take_left] at hstep
-            exact hstep
-        odd_all := fun u hu ho b hubT ↦ by
-          refine ⟨hubT, fun j hj ↦ ?_⟩
-          have hlt : 2 * j < u.length := by
-            rcases ho with ⟨r, hr⟩
-            simp only [List.length_append, List.length_singleton] at hj
-            omega
-          rw [List.getElem_append_left hlt, List.take_append_of_le_length hlt.le]
-          exact hu.2 j hlt }
-    refine Or.inl ⟨σT, fun x hx ↦ ?_⟩
-    let x' : ℕ → α := fun n ↦ ⟨x n⟩
-    have hx'_T' : x' ∈ Tree.body T' := fun n ↦ by
-      change (seqPrefix x' n).map DiscreteLetter.val ∈ T.tree
-      have hmap : (seqPrefix x' n).map DiscreteLetter.val = seqPrefix x n := by
-        rw [map_seqPrefix_eq]; rfl
-      rw [hmap]; exact σT.sub (hx n)
-    have hx'_fol : FollowsOne σ x' := fun j ↦ by
-      have h2j := (hx (2 * j + 1)).2 j (by simp)
-      have htake : (seqPrefix x (2 * j + 1)).take (2 * j) = seqPrefix x (2 * j) := by
-        rw [take_seqPrefix, Nat.min_eq_left (Nat.le_succ _)]
-      have hmap : (seqPrefix x (2 * j)).map DiscreteLetter.mk = seqPrefix x' (2 * j) :=
-        map_seqPrefix_eq DiscreteLetter.mk x (2 * j)
-      have hval : (x' (2 * j)).val =
-          (σ ⟨seqPrefix x' (2 * j), even_length_seqPrefix_two_mul x' j⟩).val := by
-        rw [htake, hf₁_eq (even_length_seqPrefix_two_mul x j)] at h2j
-        simpa [x', hmap] using h2j
-      cases h1 : x' (2 * j)
-      cases h2 : σ ⟨seqPrefix x' (2 * j), even_length_seqPrefix_two_mul x' j⟩
-      rw [h1, h2] at hval; exact congrArg DiscreteLetter.mk hval
-    rcases hσ hx'_fol with hxE₂ | ⟨_, hxU⟩
-    · exact absurd hxE₂ (hnot_E₂_of_body hx'_T')
-    · exact (hmem_U hx'_T').mp hxU
-  · let f₂ : List T.Alpha → T.Alpha := fun v ↦
-      if hv : Odd v.length then (τ ⟨v.map DiscreteLetter.mk, by simpa using hv⟩).val else a₀
-    have hf₂_eq {v : List T.Alpha} (hv : Odd v.length) :
-        f₂ v = (τ ⟨v.map DiscreteLetter.mk, by simpa using hv⟩).val := by
-      dsimp only [f₂]; split_ifs; rfl
-    let S₂ : Set (List T.Alpha) :=
-      { u : List T.Alpha | u ∈ T.tree ∧
-          ∀ j : ℕ, (hj : 2 * j + 1 < u.length) → u[2 * j + 1] = f₂ (u.take (2 * j + 1)) }
-    have hS₂_tree : ∀ ⦃u : List T.Alpha⦄ ⦃a : T.Alpha⦄, u ++ [a] ∈ S₂ → u ∈ S₂ := by
-      intro u a ⟨huaT, hstep⟩
-      refine ⟨Tree.mem_of_append huaT, fun j hj ↦ ?_⟩
-      have h1 := hstep j (by simp; omega)
-      rw [List.getElem_append_left hj, List.take_append_of_le_length hj.le] at h1
-      exact h1
-    have hS₂_step (u : List T.Alpha) (hu : u ∈ S₂) (ho : Odd u.length) :
-        u ++ [f₂ u] ∈ T.tree := by
-      rcases ho with ⟨r, hr⟩
-      by_contra hnot
-      let a : ℕ → α := fun j ↦
-        if hj : 2 * j < u.length then ⟨u[2 * j]⟩ else ⟨a₀⟩
-      let x : ℕ → α := playAgainstTwo τ a
-      have hx_pref (n : ℕ) (hn : n ≤ u.length) :
-          (seqPrefix x n).map DiscreteLetter.val = u.take n := by
-        induction n with
-        | zero => simp
-        | succ n ih =>
-          have ih' := ih (Nat.le_of_succ_le hn)
-          rw [seqPrefix_succ, List.map_append, ih', List.take_succ_eq_append_getElem (by omega)]
-          congr 1
-          rcases Nat.even_or_odd' n with ⟨j, rfl | rfl⟩
-          · simp [x, a, show 2 * j < u.length by omega]
-          · have h2j1 : 2 * j + 1 < u.length := by omega
-            have hseq : seqPrefix x (2 * j + 1) = (u.take (2 * j + 1)).map DiscreteLetter.mk := by
-              refine List.ext_getElem (by simp [h2j1.le]) fun i hi₁ hi₂ ↦ ?_
-              have hi_u : i < u.length := by simp at hi₁; omega
-              have hval := congrArg (fun l ↦ l[i]?) ih'
-              simp only [List.getElem?_eq_getElem, hi₁, List.length_map, List.length_take,
-                show i < min (2 * j + 1) u.length by simp at hi₁; omega,
-                List.getElem_map, List.getElem_take] at hval
-              cases hxi : (seqPrefix x (2 * j + 1))[i] with
-              | mk v =>
-                simp only [hxi] at hval
-                have hv : v = u[i] := Option.some.inj hval
-                simp [hv]
-            simp only [List.map_singleton, List.cons.injEq, and_true, x,
-              playAgainstTwo_two_mul_add_one]
-            rw [hu.2 j h2j1,
-              hf₂_eq (by rw [List.length_take, Nat.min_eq_left h2j1.le]; exact ⟨j, rfl⟩)]
-            exact congrArg (fun h ↦ (τ h).val) (Subtype.ext hseq)
-      have hx2r1 : (seqPrefix x (2 * r + 1)).map DiscreteLetter.val = u := by
-        have h := hx_pref (2 * r + 1) hr.ge
-        rw [show u.take (2 * r + 1) = u from by rw [← hr, List.take_length]] at h
-        exact h
-      have hx2r1_eq : seqPrefix x (2 * r + 1) = u.map DiscreteLetter.mk := by
-        refine List.ext_getElem (by simp [hr]) fun i hi₁ hi₂ ↦ ?_
-        have hval := congrArg (fun l ↦ l[i]?) hx2r1
-        simp only [List.getElem?_eq_getElem, hi₁, List.length_map, List.getElem_map,
-          show i < u.length by simpa [hr] using hi₁] at hval
-        cases hxi : (seqPrefix x (2 * r + 1))[i] with
-        | mk v =>
-          simp only [hxi] at hval
-          simp [Option.some.inj hval]
-      have hx_in : seqPrefix x (2 * r + 1) ∈ T' := by
-        change (seqPrefix x (2 * r + 1)).map DiscreteLetter.val ∈ T.tree
-        rw [hx2r1]; exact hu.1
-      have hx_out : seqPrefix x (2 * r + 2) ∉ T' := by
-        change (seqPrefix x (2 * r + 2)).map DiscreteLetter.val ∉ T.tree
-        rw [show 2 * r + 2 = (2 * r + 1) + 1 by omega, seqPrefix_succ, List.map_append, hx2r1]
-        have hxmove : (x (2 * r + 1)).val = f₂ u := by
-          rw [hf₂_eq ⟨r, hr⟩]
-          simp only [x, playAgainstTwo_two_mul_add_one]
-          exact congrArg (fun h ↦ (τ h).val) (Subtype.ext hx2r1_eq)
-        simpa [hxmove] using hnot
-      exact hτ (followsTwo_playAgainstTwo τ a) (Or.inl (hE₂_of_first_exit hx_in hx_out))
-    let τT : StrategyTwo T :=
-      { tree := ⟨S₂, hS₂_tree⟩
-        sub := fun u hu ↦ hu.1
-        nonempty := ⟨T.nonempty, fun _ hj ↦ absurd hj (by simp)⟩
-        even_all := fun u hu he a huaT ↦ by
-          refine ⟨huaT, fun j hj ↦ ?_⟩
-          have hlt : 2 * j + 1 < u.length := by
-            rcases he with ⟨r, hr⟩
-            simp only [List.length_append, List.length_singleton] at hj
-            omega
-          rw [List.getElem_append_left hlt, List.take_append_of_le_length hlt.le]
-          exact hu.2 j hlt
-        odd_unique := fun u hu ho ↦ by
-          refine ⟨f₂ u, ⟨hS₂_step u hu ho, fun j hj ↦ ?_⟩, fun b hb ↦ ?_⟩
-          · rcases lt_or_eq_of_le (show 2 * j + 1 ≤ u.length by simp at hj; omega) with hlt | heq
-            · rw [List.getElem_append_left hlt, List.take_append_of_le_length hlt.le]
-              exact hu.2 j hlt
-            · rw [List.getElem_append_right (by omega), List.getElem_singleton, heq, List.take_left]
-          · rcases ho with ⟨r, hr⟩
-            have h2r1 : 2 * r + 1 < (u ++ [b]).length := by simp; omega
-            have hstep := hb.2 r h2r1
-            rw [List.getElem_append_right (by omega), List.getElem_singleton,
-              ← hr, List.take_left] at hstep
-            exact hstep }
-    refine Or.inr ⟨τT, fun x hx hxA ↦ ?_⟩
-    let x' : ℕ → α := fun n ↦ ⟨x n⟩
-    have hx'_T' : x' ∈ Tree.body T' := fun n ↦ by
-      change (seqPrefix x' n).map DiscreteLetter.val ∈ T.tree
-      have hmap : (seqPrefix x' n).map DiscreteLetter.val = seqPrefix x n := by
-        rw [map_seqPrefix_eq]; rfl
-      rw [hmap]; exact τT.sub (hx n)
-    have hx'_fol : FollowsTwo τ x' := fun j ↦ by
-      have h2j1 := (hx (2 * j + 2)).2 j (by simp)
-      have htake : (seqPrefix x (2 * j + 2)).take (2 * j + 1) = seqPrefix x (2 * j + 1) := by
-        rw [take_seqPrefix, Nat.min_eq_left (by omega)]
-      have hmap : (seqPrefix x (2 * j + 1)).map DiscreteLetter.mk = seqPrefix x' (2 * j + 1) :=
-        map_seqPrefix_eq DiscreteLetter.mk x (2 * j + 1)
-      have hval : (x' (2 * j + 1)).val =
-          (τ ⟨seqPrefix x' (2 * j + 1), odd_length_seqPrefix_two_mul_add_one x' j⟩).val := by
-        rw [htake, hf₂_eq (odd_length_seqPrefix_two_mul_add_one x j)] at h2j1
-        simpa [x', hmap] using h2j1
-      cases h1 : x' (2 * j + 1)
-      cases h2 : τ ⟨seqPrefix x' (2 * j + 1), odd_length_seqPrefix_two_mul_add_one x' j⟩
-      rw [h1, h2] at hval; exact congrArg DiscreteLetter.mk hval
-    exact hτ hx'_fol (Or.inr ⟨hx'_T', (hmem_U hx'_T').mpr hxA⟩)
+  refine isDeterminedIn_of_isDetermined_extension T
+    (fun x r hin hout ↦ Or.inl (hE₂_step x r hin hout))
+    (fun x r hin hout hxX ↦ ?_) (fun x hxT ↦ ?_) hX_obc.isDetermined
+  · rcases hxX with hxE₂ | ⟨hxBody, _⟩
+    · simp only [E₂, mem_iUnion] at hxE₂
+      rcases hxE₂ with ⟨s, hsOdd, hsIn, b, hsOut, hcyl⟩
+      have hpref := mem_wordCylinder_iff_seqPrefix_eq.mp hcyl
+      rcases le_or_gt (s ++ [b]).length (2 * r) with hle | hgt
+      · exact hsOut (hpref ▸ Tree.mem_of_prefix (seqPrefix_prefix_of_le x hle) hin)
+      · have hge : 2 * r + 1 ≤ s.length := by
+          rcases hsOdd with ⟨j, hj⟩
+          simp only [List.length_append, List.length_singleton] at hgt; omega
+        have hpref_s : seqPrefix x s.length = s := by
+          have h1 := congrArg (List.take s.length) hpref
+          rwa [take_seqPrefix, Nat.min_eq_left (by simp), List.take_left] at h1
+        rw [← hpref_s] at hsIn
+        exact hout (Tree.mem_of_prefix (seqPrefix_prefix_of_le x hge) hsIn)
+    · exact hout (hxBody (2 * r + 1))
+  · refine ⟨fun hxX ↦ ?_, fun hxA ↦ ?_⟩
+    · rcases hxX with hxE₂ | ⟨_, hxU⟩
+      · simp only [E₂, mem_iUnion] at hxE₂
+        rcases hxE₂ with ⟨s, _, _, b, hsOut, hcyl⟩
+        exact absurd ((mem_wordCylinder_iff_seqPrefix_eq.mp hcyl) ▸ hxT (s ++ [b]).length) hsOut
+      · simp only [U, mem_iUnion] at hxU
+        rcases hxU with ⟨s, _, hsA, hxs⟩
+        exact hsA x hxT (mem_wordCylinder_iff_seqPrefix_eq.mp hxs)
+    · obtain ⟨n, hn⟩ := hA x hxT hxA
+      refine Or.inr ⟨hxT, ?_⟩
+      simp only [U, mem_iUnion]
+      exact ⟨seqPrefix x n, hxT n, fun y hyT hpref ↦ hn y hyT (by simpa using hpref),
+        self_mem_wordCylinder_seqPrefix x n⟩
 
 /-- Bridge from subtree-strategy determinacy on `baireTree` to `Descriptive.IsDetermined`. -/
 theorem isDetermined_of_baireTree {A : Set (ℕ → ℕ)}
-    (hdet : (∃ σ : StrategyOne baireTree, Tree.body σ.tree ⊆ A) ∨
-      (∃ τ : StrategyTwo baireTree, Tree.body τ.tree ⊆ Aᶜ)) :
+    (hdet : (∃ σ : StrategyOne baireTree, PaperLib.SetTheory.Descriptive.body σ.tree ⊆ A) ∨
+      (∃ τ : StrategyTwo baireTree, PaperLib.SetTheory.Descriptive.body τ.tree ⊆ Aᶜ)) :
     IsDetermined A := by
   classical
   rcases hdet with ⟨σ, hσ⟩ | ⟨τ, hτ⟩
   · let f : PlayerOneStrategy ℕ := fun s ↦
-      if hs : s.1 ∈ σ.tree then (σ.even_unique hs s.2).choose else 0
+      if hs : s.val ∈ σ.tree then (σ.even_unique hs s.property).choose else 0
     refine Or.inl ⟨f, fun x hx ↦ hσ fun n ↦ ?_⟩
     induction n with
     | zero => simpa using σ.nonempty
@@ -1470,7 +1332,7 @@ theorem isDetermined_of_baireTree {A : Set (ℕ → ℕ)}
         exact (σ.even_unique ih (even_length_seqPrefix_two_mul x j)).choose_spec.1
       · exact σ.odd_all ih (odd_length_seqPrefix_two_mul_add_one x j) (x (2 * j + 1)) trivial
   · let g : PlayerTwoStrategy ℕ := fun s ↦
-      if hs : s.1 ∈ τ.tree then (τ.odd_unique hs s.2).choose else 0
+      if hs : s.val ∈ τ.tree then (τ.odd_unique hs s.property).choose else 0
     refine Or.inr ⟨g, fun x hx ↦ hτ fun n ↦ ?_⟩
     induction n with
     | zero => simpa using τ.nonempty

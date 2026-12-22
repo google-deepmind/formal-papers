@@ -537,7 +537,7 @@ private noncomputable def volterraOp (N : ℕ) (δ : ℝ) {H : ℝ → ℝ → �
         ∫ s in (0 : ℝ)..t,
           s * ∫ σ in (0 : ℝ)..1, σ ^ (N - 1) * H (δ * s * σ) (f (proj01 (s * σ)))) :=
       intervalIntegral.continuous_primitive (fun a b ↦ hinner.intervalIntegrable a b) 0
-    exact continuous_const.add (continuous_const.mul (hprim.comp continuous_subtype_val))
+    exact continuous_const.add (continuous_const.mul (hprim.comp continuous_subtypeVal))
 
 private lemma contractingWith_volterraOp {N : ℕ} {δ K : ℝ} (hK : 0 < K)
     (hδK : δ ^ 2 * K ≤ 1) {H : ℝ → ℝ → ℝ} (hHc : Continuous (Function.uncurry H))
@@ -547,8 +547,8 @@ private lemma contractingWith_volterraOp {N : ℕ} {δ K : ℝ} (hK : 0 < K)
   have hcast : ((1 / 2 : ℝ≥0) : ℝ) = 1 / 2 := by norm_num
   rw [hcast, ContinuousMap.dist_le (by positivity)]
   intro t
-  have ht0 : (0 : ℝ) ≤ t := t.2.1
-  have ht1 : (t : ℝ) ≤ 1 := t.2.2
+  have ht0 : (0 : ℝ) ≤ t := t.property.1
+  have ht1 : (t : ℝ) ≤ 1 := t.property.2
   have h1 := continuous_volterraInner N δ hHc f₁
   have h2 := continuous_volterraInner N δ hHc f₂
   have hsub :

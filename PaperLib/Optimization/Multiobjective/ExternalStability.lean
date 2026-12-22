@@ -82,6 +82,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * [B. A. Davey and H. A. Priestley, *Introduction to lattices and order*][davey_priestley] (2002),
   2nd ed., Cambridge University Press, New York, Ch. 1–2, doi:10.1017/CBO9780511809088,
   ISBN 0-521-78451-4, MR1902334.
+* Elisabeth Halser, Elisabeth Finhold, Neele Leithäuser, Jan Schwientek, Katrin Teichert, et
+  al., *Multicriteria Adjustable Robustness*, arXiv:2406.07959 (2024) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 

@@ -66,6 +66,11 @@ deletion of prescribed neighbor subsets in finite simple graphs:
   `SimpleGraph.two_mul_sqrt_card_le_minDegree_cliqueWedgeGraph`,
   `SimpleGraph.cutVertexCount_cliqueWedgeGraph`,
   `SimpleGraph.exists_subset_neighborSet_sdiff_ncard_connected_top_fin_nine`
+
+## References
+
+* Michitaka Furuya, Shoichi Tsuchiya, *A new strategy for finding spanning trees without small
+  degree stems*, arXiv:2303.03762 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,14 +135,14 @@ variable {V : Type*}
 
 private lemma mem_support_map_induce {G : SimpleGraph V} {S : Set V} :
     ∀ {a b : S} (q : (G.induce S).Walk a b) {z : V},
-      z ∈ (q.map (Embedding.induce S).toHom).support ↔ ∃ w ∈ q.support, w.1 = z
+      z ∈ (q.map (Embedding.induce S).toHom).support ↔ ∃ w ∈ q.support, w.val = z
   | a, _, .nil, _ =>
     ⟨fun h ↦ ⟨a, List.mem_singleton.mpr rfl, (List.mem_singleton.mp h).symm⟩,
       fun ⟨_, hw, hwz⟩ ↦ List.mem_singleton.mpr
         (hwz.symm.trans (congrArg Subtype.val (List.mem_singleton.mp hw)))⟩
   | a, _, .cons _ q, z => by
     have ih := mem_support_map_induce q (z := z)
-    change z ∈ a.1 :: (q.map (Embedding.induce S).toHom).support ↔ _
+    change z ∈ a.val :: (q.map (Embedding.induce S).toHom).support ↔ _
     simp only [List.mem_cons, Walk.support_cons, ih]
     exact ⟨fun h ↦ h.elim (fun h1 ↦ ⟨a, Or.inl rfl, h1.symm⟩)
       fun ⟨w, hw, hwz⟩ ↦ ⟨w, Or.inr hw, hwz⟩,
@@ -151,8 +156,8 @@ theorem connected_induce_compl_singleton_of_not_isCutVertex {G : SimpleGraph V}
     (G.induce ({u}ᶜ : Set V)).Connected := by
   have : Nonempty ({u}ᶜ : Set V) := hnt.to_subtype
   refine Connected.mk fun x y ↦ ?_
-  obtain ⟨p, hp⟩ := (hconn x.1 y.1).exists_walk_notMem_support_of_not_isCutVertex hncut
-    (Set.mem_compl_singleton_iff.mp x.2) (Set.mem_compl_singleton_iff.mp y.2)
+  obtain ⟨p, hp⟩ := (hconn x.val y.val).exists_walk_notMem_support_of_not_isCutVertex hncut
+    (Set.mem_compl_singleton_iff.mp x.property) (Set.mem_compl_singleton_iff.mp y.property)
   exact (p.induce ({u}ᶜ : Set V) fun z hz hzu ↦
     hp (Set.mem_singleton_iff.mp hzu ▸ hz)).reachable
 
@@ -191,9 +196,10 @@ theorem isCutVertex_iff_card_connectedComponent_lt [Finite V] {G : SimpleGraph V
       obtain ⟨y, hy⟩ := C₂.exists_rep
       rw [← hx, ← hy] at hEq ⊢
       obtain ⟨p, hp⟩ := (ConnectedComponent.exact
-        (show G.connectedComponentMk x.1 = G.connectedComponentMk y.1 from hEq)
+        (show G.connectedComponentMk x.val = G.connectedComponentMk y.val from hEq)
         ).exists_walk_notMem_support_of_not_isCutVertex
-        hncut (Set.mem_compl_singleton_iff.mp x.2) (Set.mem_compl_singleton_iff.mp y.2)
+        hncut (Set.mem_compl_singleton_iff.mp x.property)
+            (Set.mem_compl_singleton_iff.mp y.property)
       exact ConnectedComponent.sound
         (p.induce ({u}ᶜ : Set V) fun z hz hzu ↦
           hp (Set.mem_singleton_iff.mp hzu ▸ hz)).reachable
@@ -227,22 +233,23 @@ private lemma compl_closed_of_closed {G : SimpleGraph V} {U : Set V}
 only if it is a cut vertex of `G`. -/
 theorem isCutVertex_induce_iff_of_closed {G : SimpleGraph V} {U : Set V}
     (hU : ∀ ⦃x y : V⦄, x ∈ U → G.Adj x y → y ∈ U) (u : U) :
-    (G.induce U).IsCutVertex u ↔ G.IsCutVertex u.1 := by
+    (G.induce U).IsCutVertex u ↔ G.IsCutVertex u.val := by
   classical
   rw [isCutVertex_iff_exists_forall_walk_mem_support,
     isCutVertex_iff_exists_forall_walk_mem_support]
   constructor
   · rintro ⟨a, b, hau, hbu, ⟨p⟩, hall⟩
-    refine ⟨a.1, b.1, Subtype.val_injective.ne hau, Subtype.val_injective.ne hbu,
+    refine ⟨a.val, b.val, Subtype.val_injective.ne hau, Subtype.val_injective.ne hbu,
       (p.map (Embedding.induce U).toHom).reachable, fun q ↦ ?_⟩
-    have hq := hall (q.induce U (walk_support_subset_of_closed hU a.2 q))
+    have hq := hall (q.induce U (walk_support_subset_of_closed hU a.property q))
     rw [Walk.support_induce, List.mem_attachWith] at hq
     exact hq
   · rintro ⟨a, b, hau, hbu, ⟨p⟩, hall⟩
-    have hup : u.1 ∈ p.support := hall p
-    have haU : a ∈ U := walk_support_subset_of_closed hU u.2 (p.takeUntil u.1 hup).reverse a
+    have hup : u.val ∈ p.support := hall p
+    have haU : a ∈ U :=
+        walk_support_subset_of_closed hU u.property (p.takeUntil u.val hup).reverse a
       (Walk.end_mem_support _)
-    have hbU : b ∈ U := walk_support_subset_of_closed hU u.2 (p.dropUntil u.1 hup) b
+    have hbU : b ∈ U := walk_support_subset_of_closed hU u.property (p.dropUntil u.val hup) b
       (Walk.end_mem_support _)
     refine ⟨⟨a, haU⟩, ⟨b, hbU⟩, fun h ↦ hau (congrArg Subtype.val h),
       fun h ↦ hbu (congrArg Subtype.val h),
@@ -261,23 +268,25 @@ private noncomputable def connectedComponentSumEquiv {G : SimpleGraph V} {U : Se
   · rintro (C₁ | D₁) (C₂ | D₂) hEq
     · obtain ⟨x, hx⟩ := C₁.exists_rep; obtain ⟨y, hy⟩ := C₂.exists_rep
       rw [← hx, ← hy] at hEq ⊢
-      obtain ⟨p⟩ := ConnectedComponent.exact (hEq : G.connectedComponentMk x.1 = _)
+      obtain ⟨p⟩ := ConnectedComponent.exact (hEq : G.connectedComponentMk x.val = _)
       exact congrArg Sum.inl (ConnectedComponent.sound
-        (p.induce U (walk_support_subset_of_closed hU x.2 p)).reachable)
+        (p.induce U (walk_support_subset_of_closed hU x.property p)).reachable)
     · obtain ⟨x, hx⟩ := C₁.exists_rep; obtain ⟨y, hy⟩ := D₂.exists_rep
       rw [← hx, ← hy] at hEq
-      obtain ⟨p⟩ := ConnectedComponent.exact (hEq : G.connectedComponentMk x.1 = _)
-      exact (y.2 (walk_support_subset_of_closed hU x.2 p y.1 p.end_mem_support)).elim
+      obtain ⟨p⟩ := ConnectedComponent.exact (hEq : G.connectedComponentMk x.val = _)
+      exact (y.property (walk_support_subset_of_closed hU x.property p y.val
+          p.end_mem_support)).elim
     · obtain ⟨x, hx⟩ := D₁.exists_rep; obtain ⟨y, hy⟩ := C₂.exists_rep
       rw [← hx, ← hy] at hEq
-      obtain ⟨p⟩ := ConnectedComponent.exact (hEq : G.connectedComponentMk x.1 = _)
-      exact (x.2 (walk_support_subset_of_closed hU y.2 p.reverse x.1
+      obtain ⟨p⟩ := ConnectedComponent.exact (hEq : G.connectedComponentMk x.val = _)
+      exact (x.property (walk_support_subset_of_closed hU y.property p.reverse x.val
         p.reverse.end_mem_support)).elim
     · obtain ⟨x, hx⟩ := D₁.exists_rep; obtain ⟨y, hy⟩ := D₂.exists_rep
       rw [← hx, ← hy] at hEq ⊢
-      obtain ⟨p⟩ := ConnectedComponent.exact (hEq : G.connectedComponentMk x.1 = _)
+      obtain ⟨p⟩ := ConnectedComponent.exact (hEq : G.connectedComponentMk x.val = _)
       exact congrArg Sum.inr (ConnectedComponent.sound
-        (p.induce Uᶜ (walk_support_subset_of_closed (compl_closed_of_closed hU) x.2 p)).reachable)
+        (p.induce Uᶜ (walk_support_subset_of_closed
+            (compl_closed_of_closed hU) x.property p)).reachable)
   · obtain ⟨x, hxC⟩ := C.exists_rep
     exact if hx : x ∈ U then ⟨.inl ((G.induce U).connectedComponentMk ⟨x, hx⟩), hxC⟩
       else ⟨.inr ((G.induce Uᶜ).connectedComponentMk ⟨x, hx⟩), hxC⟩
@@ -302,7 +311,7 @@ theorem cutVertexCount_eq_add [Finite V] {G : SimpleGraph V} {U : Set V}
     congr 1
     ext x
     simp only [Set.mem_image, mem_cutVertexSet_iff, Set.mem_inter_iff]
-    exact ⟨fun ⟨u, hu, hux⟩ ↦ hux ▸ ⟨(isCutVertex_induce_iff_of_closed hS u).mp hu, u.2⟩,
+    exact ⟨fun ⟨u, hu, hux⟩ ↦ hux ▸ ⟨(isCutVertex_induce_iff_of_closed hS u).mp hu, u.property⟩,
       fun ⟨hx, hxS⟩ ↦ ⟨⟨x, hxS⟩, (isCutVertex_induce_iff_of_closed hS ⟨x, hxS⟩).mpr hx, rfl⟩⟩
   have hdisj : Disjoint (G.cutVertexSet ∩ U) (G.cutVertexSet ∩ Uᶜ) :=
     Set.disjoint_left.mpr fun _ hx₁ hx₂ ↦ hx₂.2 hx₁.2
@@ -337,21 +346,21 @@ private lemma exists_adj_in_endblock_compl_component {U : Type*} {G₁ : SimpleG
     (huniq : ∀ v ∈ B, G₁.IsCutVertex v → v = u)
     (D : (G₁.induce (Bᶜ : Set U)).ConnectedComponent) :
     ∃ w : (Bᶜ : Set U), (G₁.induce (Bᶜ : Set U)).connectedComponentMk w = D ∧
-      G₁.Adj u w.1 := by
+      G₁.Adj u w.val := by
   have hconn' := connected_induce_compl_endblock_noncut hconn hB huB huniq
   obtain ⟨z, rfl⟩ := D.exists_rep
-  have hzS : z.1 ∈ ((B \ {u})ᶜ : Set U) := fun h ↦ z.2 h.1
+  have hzS : z.val ∈ ((B \ {u})ᶜ : Set U) := fun h ↦ z.property h.1
   have huS : u ∈ ((B \ {u})ᶜ : Set U) := fun h ↦ h.2 rfl
-  obtain ⟨p₀⟩ := hconn' ⟨z.1, hzS⟩ ⟨u, huS⟩
-  let p : G₁.Walk z.1 u := p₀.map (Embedding.induce ((B \ {u})ᶜ : Set U)).toHom
+  obtain ⟨p₀⟩ := hconn' ⟨z.val, hzS⟩ ⟨u, huS⟩
+  let p : G₁.Walk z.val u := p₀.map (Embedding.induce ((B \ {u})ᶜ : Set U)).toHom
   have hp_mem : ∀ y ∈ p.support, y ∈ ((B \ {u})ᶜ : Set U) := fun y hy ↦ by
     obtain ⟨w, _, rfl⟩ := (mem_support_map_induce p₀).mp hy
-    exact w.2
+    exact w.property
   let T : Set U := {y : U | ∃ hy : y ∉ B,
     (G₁.induce (Bᶜ : Set U)).connectedComponentMk ⟨y, hy⟩ =
       (G₁.induce (Bᶜ : Set U)).connectedComponentMk z}
   obtain ⟨d, hd, ⟨hfstB, hfstC⟩, hdsnd⟩ :=
-    p.exists_boundary_dart T ⟨z.2, rfl⟩ (fun ⟨huB', _⟩ ↦ huB' huB)
+    p.exists_boundary_dart T ⟨z.property, rfl⟩ (fun ⟨huB', _⟩ ↦ huB' huB)
   have hsnd_mem : d.snd ∈ ((B \ {u})ᶜ : Set U) :=
     hp_mem d.snd (p.dart_snd_mem_support_of_mem_darts hd)
   by_cases hsndB : d.snd ∈ B
@@ -366,14 +375,14 @@ private lemma not_isCutVertex_of_other_adj_in_component {U : Type*} {G₁ : Simp
     {v w : (Bᶜ : Set U)} (hncut_v : ¬ (G₁.induce (Bᶜ : Set U)).IsCutVertex v)
     (hcomp : (G₁.induce (Bᶜ : Set U)).connectedComponentMk w =
       (G₁.induce (Bᶜ : Set U)).connectedComponentMk v)
-    (hwv : w ≠ v) (hadj_uw : G₁.Adj u w.1) : ¬ G₁.IsCutVertex v.1 := by
+    (hwv : w ≠ v) (hadj_uw : G₁.Adj u w.val) : ¬ G₁.IsCutVertex v.val := by
   classical
-  have huv : u ≠ v.1 := fun h ↦ v.2 (h ▸ huB)
-  have hto_u : ∀ z : U, z ≠ v.1 → ∃ p : G₁.Walk z u, v.1 ∉ p.support := fun z hzv ↦ by
+  have huv : u ≠ v.val := fun h ↦ v.property (h ▸ huB)
+  have hto_u : ∀ z : U, z ≠ v.val → ∃ p : G₁.Walk z u, v.val ∉ p.support := fun z hzv ↦ by
     by_cases hzB : z ∈ B
     · obtain ⟨q⟩ := hB.connected ⟨z, hzB⟩ ⟨u, huB⟩
       exact ⟨q.map (Embedding.induce B).toHom,
-        fun hv ↦ let ⟨y, _, hy⟩ := (mem_support_map_induce q).mp hv; v.2 (hy ▸ y.2)⟩
+        fun hv ↦ let ⟨y, _, hy⟩ := (mem_support_map_induce q).mp hv; v.property (hy ▸ y.property)⟩
     · let z' : (Bᶜ : Set U) := ⟨z, hzB⟩
       have hz'v : z' ≠ v := fun h ↦ hzv (congrArg Subtype.val h)
       by_cases hzc : (G₁.induce (Bᶜ : Set U)).connectedComponentMk z' =
@@ -410,17 +419,18 @@ private lemma cutVertexCount_le_endblock_compl {U : Type*} [Finite U] {G₁ : Si
       (G₁.induce (Bᶜ : Set U)).cutVertexCount := by
   classical
   let X : Set (Bᶜ : Set U) :=
-    {v : (Bᶜ : Set U) | G₁.IsCutVertex v.1 ∧ ¬ (G₁.induce (Bᶜ : Set U)).IsCutVertex v}
+    {v : (Bᶜ : Set U) | G₁.IsCutVertex v.val ∧ ¬ (G₁.induce (Bᶜ : Set U)).IsCutVertex v}
   have hinj : Function.Injective
-      (fun x : X ↦ (G₁.induce (Bᶜ : Set U)).connectedComponentMk x.1) := by
+      (fun x : X ↦ (G₁.induce (Bᶜ : Set U)).connectedComponentMk x.val) := by
     intro x₁ x₂ hEq; by_contra hne
-    have hv_ne : x₁.1 ≠ x₂.1 := fun h ↦ hne (Subtype.ext h)
+    have hv_ne : x₁.val ≠ x₂.val := fun h ↦ hne (Subtype.ext h)
     obtain ⟨w, hwC, hadj⟩ := exists_adj_in_endblock_compl_component hconn hB huB huniq
-      ((G₁.induce (Bᶜ : Set U)).connectedComponentMk x₁.1)
-    exact if hwx₁ : w = x₁.1 then
-      not_isCutVertex_of_other_adj_in_component hconn hB huB huniq x₂.2.2 (hwC.trans hEq)
-        (fun h ↦ hv_ne (hwx₁.symm.trans h)) hadj x₂.2.1
-    else not_isCutVertex_of_other_adj_in_component hconn hB huB huniq x₁.2.2 hwC hwx₁ hadj x₁.2.1
+      ((G₁.induce (Bᶜ : Set U)).connectedComponentMk x₁.val)
+    exact if hwx₁ : w = x₁.val then
+      not_isCutVertex_of_other_adj_in_component hconn hB huB huniq x₂.property.2 (hwC.trans hEq)
+        (fun h ↦ hv_ne (hwx₁.symm.trans h)) hadj x₂.property.1
+    else not_isCutVertex_of_other_adj_in_component hconn hB huB huniq x₁.property.2 hwC hwx₁ hadj
+        x₁.property.1
   have hX_le : X.ncard ≤ Nat.card (G₁.induce (Bᶜ : Set U)).ConnectedComponent := by
     rw [← Nat.card_coe_set_eq]; exact Nat.card_le_card_of_injective _ hinj
   have hsub : G₁.cutVertexSet ⊆ ({u} ∪ Subtype.val '' X) ∪
@@ -444,18 +454,18 @@ private lemma cutVertexCount_le_endblock_compl {U : Type*} [Finite U] {G₁ : Si
 
 private lemma ncard_neighborSet_le_induce_compl_add_one {W : Type*} [Finite W]
     (H : SimpleGraph W) {L : Set W} (x : (Lᶜ : Set W))
-    (hinter : (H.neighborSet x.1 ∩ L).Subsingleton) :
-    (H.neighborSet x.1).ncard ≤ ((H.induce Lᶜ).neighborSet x).ncard + 1 := by
+    (hinter : (H.neighborSet x.val ∩ L).Subsingleton) :
+    (H.neighborSet x.val).ncard ≤ ((H.induce Lᶜ).neighborSet x).ncard + 1 := by
   classical
-  have hsub : H.neighborSet x.1 ⊆
-      Subtype.val '' (H.induce Lᶜ).neighborSet x ∪ (H.neighborSet x.1 ∩ L) := fun y hy ↦
+  have hsub : H.neighborSet x.val ⊆
+      Subtype.val '' (H.induce Lᶜ).neighborSet x ∪ (H.neighborSet x.val ∩ L) := fun y hy ↦
     if hyL : y ∈ L then Or.inr ⟨hy, hyL⟩ else Or.inl ⟨⟨y, hyL⟩, hy, rfl⟩
-  have hle1 : (H.neighborSet x.1 ∩ L).ncard ≤ 1 := by
-    rcases (H.neighborSet x.1 ∩ L).eq_empty_or_nonempty with hemp | ⟨z, hz⟩
+  have hle1 : (H.neighborSet x.val ∩ L).ncard ≤ 1 := by
+    rcases (H.neighborSet x.val ∩ L).eq_empty_or_nonempty with hemp | ⟨z, hz⟩
     · rw [hemp, Set.ncard_empty]; omega
     · rw [Set.eq_singleton_iff_unique_mem.mpr ⟨hz, fun y hy ↦ hinter hy hz⟩, Set.ncard_singleton]
-  calc (H.neighborSet x.1).ncard
-      ≤ (Subtype.val '' (H.induce Lᶜ).neighborSet x).ncard + (H.neighborSet x.1 ∩ L).ncard :=
+  calc (H.neighborSet x.val).ncard
+      ≤ (Subtype.val '' (H.induce Lᶜ).neighborSet x).ncard + (H.neighborSet x.val ∩ L).ncard :=
         (Set.ncard_le_ncard hsub (Set.toFinite _)).trans (Set.ncard_union_le _ _)
     _ ≤ ((H.induce Lᶜ).neighborSet x).ncard + 1 := by
         rw [Set.ncard_image_of_injective _ Subtype.val_injective]; omega
@@ -496,7 +506,7 @@ private lemma exists_endblock_deletion_step {W : Type u} [Fintype W] (H : Simple
     (hdegH : 2 * Real.sqrt n ≤ (H.minDegree : ℝ)) {v₀ : W} (hv₀ : H.IsCutVertex v₀) :
     ∃ L : Set W, (Lᶜ : Set W).Nonempty ∧
       (Lᶜ.ncard : ℝ) ≤ (n : ℝ) - 2 * Real.sqrt n - 1 ∧
-      (∀ x : (Lᶜ : Set W), (H.neighborSet x.1 ∩ L).Subsingleton) ∧
+      (∀ x : (Lᶜ : Set W), (H.neighborSet x.val ∩ L).Subsingleton) ∧
       H.cutVertexCount + Nat.card H.ConnectedComponent ≤
         (H.induce Lᶜ).cutVertexCount + Nat.card (H.induce Lᶜ).ConnectedComponent + 2 := by
   let C₀ : H.ConnectedComponent := H.connectedComponentMk v₀
@@ -512,23 +522,23 @@ private lemma exists_endblock_deletion_step {W : Type u} [Fintype W] (H : Simple
     exists_two_endblocks_of_exists_isCutVertex hG₁_conn ⟨⟨v₀, hv₀U⟩, hv₀_G₁⟩
   have huniq : ∀ v ∈ B, G₁.IsCutVertex v → v = u := fun v hvB hvc ↦ huniq' v ⟨hvB, hvc⟩
   let L : Set W := Subtype.val '' B
-  have hLU : L ⊆ U := by rintro _ ⟨w, _, rfl⟩; exact w.2
-  have hnoncut_nbr : ∀ w ∈ B, w ≠ u → H.neighborSet w.1 ⊆ L := fun w hwB hwu y hy ↦ by
-    have hyU : y ∈ U := hU_closed w.2 hy
+  have hLU : L ⊆ U := by rintro _ ⟨w, _, rfl⟩; exact w.property
+  have hnoncut_nbr : ∀ w ∈ B, w ≠ u → H.neighborSet w.val ⊆ L := fun w hwB hwu y hy ↦ by
+    have hyU : y ∈ U := hU_closed w.property hy
     exact ⟨⟨y, hyU⟩, forall_adj_mem_isBlock_of_not_isCutVertex hB hwB
       (fun hc ↦ hwu (huniq w hwB hc)) hy, rfl⟩
   obtain ⟨u', hu'B, hadj_uu'⟩ := hB.exists_adj_of_not_isIsolated_mem hu_cut.not_isIsolated huB
   have hL_card : 2 * Real.sqrt n + 1 ≤ (L.ncard : ℝ) := by
-    have hsub : insert u'.1 (H.neighborSet u'.1) ⊆ L :=
+    have hsub : insert u'.val (H.neighborSet u'.val) ⊆ L :=
       Set.insert_subset ⟨u', hu'B, rfl⟩ (hnoncut_nbr u' hu'B hadj_uu'.ne')
-    have hcard : (insert u'.1 (H.neighborSet u'.1)).ncard = H.degree u'.1 + 1 := by
+    have hcard : (insert u'.val (H.neighborSet u'.val)).ncard = H.degree u'.val + 1 := by
       rw [Set.ncard_insert_of_notMem H.notMem_neighborSet_self (Set.toFinite _),
         H.ncard_neighborSet]
-    have hle : H.degree u'.1 + 1 ≤ L.ncard :=
+    have hle : H.degree u'.val + 1 ≤ L.ncard :=
       hcard ▸ Set.ncard_le_ncard hsub (Set.toFinite _)
-    have hmin : (H.minDegree : ℝ) ≤ (H.degree u'.1 : ℝ) :=
-      Nat.cast_le.mpr (H.minDegree_le_degree u'.1)
-    have hle_r : (H.degree u'.1 : ℝ) + 1 ≤ (L.ncard : ℝ) := by exact_mod_cast hle
+    have hmin : (H.minDegree : ℝ) ≤ (H.degree u'.val : ℝ) :=
+      Nat.cast_le.mpr (H.minDegree_le_degree u'.val)
+    have hle_r : (H.degree u'.val : ℝ) + 1 ≤ (L.ncard : ℝ) := by exact_mod_cast hle
     linarith
   have hR_ne : (Bᶜ : Set U).Nonempty := by
     by_contra hemp
@@ -537,7 +547,7 @@ private lemma exists_endblock_deletion_step {W : Type u} [Fintype W] (H : Simple
     exact hB.not_isCutVertex ⟨u, Set.mem_univ u⟩
       (G₁.induceUnivIso.symm.isCutVertex_iff (v := u) |>.mpr hu_cut)
   obtain ⟨w₀, hw₀B⟩ := hR_ne
-  have hw₀L : w₀.1 ∈ Lᶜ := fun ⟨z, hzB, hzw⟩ ↦ hw₀B (Subtype.ext hzw ▸ hzB)
+  have hw₀L : w₀.val ∈ Lᶜ := fun ⟨z, hzB, hzw⟩ ↦ hw₀B (Subtype.ext hzw ▸ hzB)
   have hn_sum : Lᶜ.ncard + L.ncard = n := by
     rw [← Set.ncard_union_eq disjoint_compl_left (Set.toFinite _) (Set.toFinite _),
       Set.compl_union_self, Set.ncard_univ, Nat.card_eq_fintype_card, hn]
@@ -545,22 +555,23 @@ private lemma exists_endblock_deletion_step {W : Type u} [Fintype W] (H : Simple
     have : (Lᶜ.ncard : ℝ) + (L.ncard : ℝ) = (n : ℝ) := by exact_mod_cast hn_sum
     have : (6 : ℝ) ≤ n := Nat.ofNat_le_cast.mpr hn6
     linarith
-  have hinter : ∀ x : (Lᶜ : Set W), (H.neighborSet x.1 ∩ L).Subsingleton := by
+  have hinter : ∀ x : (Lᶜ : Set W), (H.neighborSet x.val ∩ L).Subsingleton := by
     rintro x _ ⟨hy₁x, w₁, hw₁B, rfl⟩ _ ⟨hy₂x, w₂, hw₂B, rfl⟩
-    have hw₁u : w₁ = u := by_contra fun hne1 ↦ x.2 (hnoncut_nbr w₁ hw₁B hne1 hy₁x.symm)
-    have hw₂u : w₂ = u := by_contra fun hne2 ↦ x.2 (hnoncut_nbr w₂ hw₂B hne2 hy₂x.symm)
+    have hw₁u : w₁ = u := by_contra fun hne1 ↦ x.property (hnoncut_nbr w₁ hw₁B hne1 hy₁x.symm)
+    have hw₂u : w₂ = u := by_contra fun hne2 ↦ x.property (hnoncut_nbr w₂ hw₂B hne2 hy₂x.symm)
     rw [hw₁u, hw₂u]
-  let U' : Set (Lᶜ : Set W) := {x : (Lᶜ : Set W) | x.1 ∈ U}
+  let U' : Set (Lᶜ : Set W) := {x : (Lᶜ : Set W) | x.val ∈ U}
   have hU'_closed : ∀ ⦃x y : (Lᶜ : Set W)⦄, x ∈ U' → (H.induce Lᶜ).Adj x y → y ∈ U' :=
     fun _ _ hx hadj ↦ hU_closed hx hadj
   let iso₁ : (H.induce Lᶜ).induce U' ≃g G₁.induce (Bᶜ : Set U) :=
-    { toFun := fun x ↦ ⟨⟨x.1.1, x.2⟩, fun hB' ↦ x.1.2 ⟨⟨x.1.1, x.2⟩, hB', rfl⟩⟩
-      invFun := fun y ↦ ⟨⟨y.1.1, fun ⟨z, hzB, hzy⟩ ↦
-        y.2 ((Subtype.ext hzy : z = y.1) ▸ hzB)⟩, y.1.2⟩
+    { toFun := fun x ↦ ⟨⟨x.val.val, x.property⟩, fun hB' ↦ x.val.property ⟨⟨x.val.val,
+        x.property⟩, hB', rfl⟩⟩
+      invFun := fun y ↦ ⟨⟨y.val.val, fun ⟨z, hzB, hzy⟩ ↦
+        y.property ((Subtype.ext hzy : z = y.val) ▸ hzB)⟩, y.val.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_rel_iff' := Iff.rfl }
   let iso₂ : (H.induce Lᶜ).induce U'ᶜ ≃g H.induce Uᶜ :=
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, fun hyL ↦ y.2 (hLU hyL)⟩, y.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, fun hyL ↦ y.property (hLU hyL)⟩, y.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_rel_iff' := Iff.rfl }
   have hcut_H := cutVertexCount_eq_add (G := H) hU_closed
   have hcomp_H := natCard_connectedComponent_eq_add (G := H) hU_closed
@@ -572,7 +583,7 @@ private lemma exists_endblock_deletion_step {W : Type u} [Fintype W] (H : Simple
   rw [Nat.card_congr iso₁.connectedComponentEquiv,
     Nat.card_congr iso₂.connectedComponentEquiv] at hcomp_HL
   have hG₁_bd := cutVertexCount_le_endblock_compl hG₁_conn hB huB huniq
-  refine ⟨L, ⟨w₀.1, hw₀L⟩, hn'_real, hinter, ?_⟩
+  refine ⟨L, ⟨w₀.val, hw₀L⟩, hn'_real, hinter, ?_⟩
   have hG₁_eq : (H.induce U).cutVertexCount = G₁.cutVertexCount := rfl
   have hG₁_c : Nat.card (H.induce U).ConnectedComponent = Nat.card G₁.ConnectedComponent := rfl
   omega
@@ -643,7 +654,7 @@ theorem cutVertexCount_add_card_connectedComponent_sub_one_le {V : Type u} [Fint
               refine (H.induce Lᶜ).le_minDegree_of_forall_le_degree (H.minDegree - 1) fun x ↦ ?_
               have hdx := ncard_neighborSet_le_induce_compl_add_one H x (hinter x)
               rw [H.ncard_neighborSet, (H.induce Lᶜ).ncard_neighborSet] at hdx
-              have hmx := H.minDegree_le_degree x.1
+              have hmx := H.minDegree_le_degree x.val
               omega
             have hcast : ((H.minDegree - 1 : ℕ) : ℝ) ≤ ((H.induce Lᶜ).minDegree : ℝ) :=
               Nat.cast_le.mpr hmin_le
@@ -742,11 +753,11 @@ theorem exists_subset_neighborSet_sdiff_ncard_connected {V : Type u} [Fintype V]
     have hmin_G' : ((G.minDegree : ℝ) - 1) ≤ (G'.minDegree : ℝ) := by
       have hle_nat : G.minDegree - 1 ≤ G'.minDegree := by
         refine G'.le_minDegree_of_forall_le_degree (G.minDegree - 1) fun x ↦ ?_
-        have hinter : (G.neighborSet x.1 ∩ {v}).Subsingleton :=
+        have hinter : (G.neighborSet x.val ∩ {v}).Subsingleton :=
           Set.subsingleton_singleton.anti Set.inter_subset_right
         have hdx := ncard_neighborSet_le_induce_compl_add_one G x hinter
         rw [G.ncard_neighborSet, G'.ncard_neighborSet] at hdx
-        have hmx := G.minDegree_le_degree x.1
+        have hmx := G.minDegree_le_degree x.val
         omega
       have hcast : ((G.minDegree - 1 : ℕ) : ℝ) ≤ (G'.minDegree : ℝ) := Nat.cast_le.mpr hle_nat
       rwa [Nat.cast_sub hmd_pos, Nat.cast_one] at hcast
@@ -754,11 +765,11 @@ theorem exists_subset_neighborSet_sdiff_ncard_connected {V : Type u} [Fintype V]
         (G'.minDegree : ℝ) := by push_cast at hdeg; linarith
     obtain ⟨X', hX'_sub, hX'_card, hX'_conn⟩ := ih hconn' u' Y' huY hdeg'
     let X : Set V := insert v (Subtype.val '' X')
-    have hv_notMem : v ∉ Subtype.val '' X' := fun ⟨w, _, hwv⟩ ↦ w.2 hwv
+    have hv_notMem : v ∉ Subtype.val '' X' := fun ⟨w, _, hwv⟩ ↦ w.property hwv
     have himg_compl : Subtype.val '' (X'ᶜ : Set S) = Xᶜ := by
       ext z
       simp only [Set.mem_image, Set.mem_compl_iff, X, Set.mem_insert_iff, not_or]
-      refine ⟨fun ⟨w, hw, hwz⟩ ↦ ⟨hwz ▸ w.2, fun ⟨y, hyX', hyz⟩ ↦
+      refine ⟨fun ⟨w, hw, hwz⟩ ↦ ⟨hwz ▸ w.property, fun ⟨y, hyX', hyz⟩ ↦
         hw ((Subtype.ext (hyz.trans hwz.symm) : y = w) ▸ hyX')⟩,
         fun ⟨hzv, hzX'⟩ ↦ ⟨⟨z, hzv⟩, fun h ↦ hzX' ⟨⟨z, hzv⟩, h, rfl⟩, rfl⟩⟩
     refine ⟨X, ?_, ?_, ?_⟩

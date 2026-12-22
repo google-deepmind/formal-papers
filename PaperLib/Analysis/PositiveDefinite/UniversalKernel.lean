@@ -9,11 +9,11 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Universal
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 import PaperLib.Analysis.PositiveDefinite.AnalyticClosure
+import PaperLib.Analysis.PositiveDefinite.CocompactEmbedding
 import PaperLib.Topology.ContinuousMap.Cocompact.Density
 import PaperLib.Topology.ContinuousMap.Cocompact.Order
 import PaperLib.Topology.ContinuousMap.ExtremePoints
@@ -21,63 +21,70 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov
-import TauCeti.MeasureTheory.Function.AEEqOfIntegralContinuous
+import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
 import TauCeti.Topology.Algebra.OrthogonalGroup
 
 /-!
-# $C_0$-Kernels, Signed Jordan–Riesz Representation, $L^1$ Annihilators, and Gaussian Universality
+# $C_0$-Kernels, Signed Jordan–Riesz Representation, $L^1$ Annihilators, and Gaussian $C_0$-Density
 
-Develops $C_0$-kernels (`PositiveDefinite.IsC0Kernel`), $C_0$-universal kernels
-(`PositiveDefinite.IsC0UniversalKernel`), the RKHS embedding `RKHS.toZeroAtInftyContinuousMap`,
+Develops $C_0$-kernels (`PositiveDefinite.IsC0Kernel`), $C_0$-dense kernels
+(`PositiveDefinite.IsC0DenseKernel`, distinct from the signed-measure ISPD predicate
+`MeasureTheory.SignedMeasure.IsC0UniversalKernel`), the scalar `C₀(X, ℝ)` wrapper
+`RKHS.toZeroAtInftyContinuousMap` (factored onto `RKHS.toZeroAtInftyCLM`),
 locally compact signed Jordan–Riesz representation
 (`exists_regular_isFiniteMeasure_sub_integral_eq`),
-$L^1$ annihilator theorems for $C_0$-universal RKHSs, Gaussian $C_0$-universality on closed subsets
+$L^1$ annihilator theorems for $C_0$-dense RKHSs, Gaussian $C_0$-density on closed subsets
 and `Matrix.specialOrthogonalGroup (Fin N) ℝ`, and non-vacuity/sharpness witnesses.
 
 ## Main declarations
 
 * `PositiveDefinite.IsC0Kernel`, `PositiveDefinite.isC0Kernel_def`,
   `PositiveDefinite.isC0Kernel_iff`, `PositiveDefinite.isC0Kernel_of_continuous`,
-  `PositiveDefinite.isC0Kernel_comp_homeomorph_iff`, `PositiveDefinite.IsC0UniversalKernel`,
-  `PositiveDefinite.isC0UniversalKernel_def`, `PositiveDefinite.isC0UniversalKernel_iff`,
-  `PositiveDefinite.isC0UniversalKernel_comp_homeomorph_iff`,
-  `PositiveDefinite.isC0UniversalKernel_iff_continuous_and_isUniversalKernel`,
-  `PositiveDefinite.isC0UniversalKernel_iff_isUniversalKernel`.
+  `PositiveDefinite.isC0Kernel_comp_homeomorph_iff`, `PositiveDefinite.IsC0DenseKernel`,
+  `PositiveDefinite.isC0DenseKernel_def`, `PositiveDefinite.isC0DenseKernel_iff`,
+  `PositiveDefinite.isC0DenseKernel_comp_homeomorph_iff`,
+  `PositiveDefinite.isC0DenseKernel_iff_continuous_and_isUniversalKernel`,
+  `PositiveDefinite.isC0DenseKernel_iff_isUniversalKernel`.
 * `RKHS.toZeroAtInftyContinuousMap`, `RKHS.toZeroAtInftyContinuousMap_def`,
   `RKHS.toZeroAtInftyContinuousMap_apply`, `RKHS.toZeroAtInftyContinuousMap_injective`,
   `RKHS.norm_toZeroAtInftyContinuousMap_le_of_diag_le`,
   `RKHS.opNorm_toZeroAtInftyContinuousMap_le_of_diag_le`,
   `RKHS.norm_toZeroAtInftyContinuousMap_le_sqrt_sSup`.
 * `MeasureTheory.exists_regular_isFiniteMeasure_sub_integral_eq`.
-* `PositiveDefinite.IsC0UniversalKernel.forall_integral_c0_mul_eq_zero`,
-  `PositiveDefinite.IsC0UniversalKernel.ae_eq_zero_of_forall_integral_mul_eq_zero`,
-  `PositiveDefinite.IsC0UniversalKernel.ae_eq_zero_of_forall_integral_mul_eq_zero_of_regular`,
+* `PositiveDefinite.IsC0DenseKernel.forall_integral_c0_mul_eq_zero`,
+  `PositiveDefinite.IsC0DenseKernel.ae_eq_zero_of_forall_integral_mul_eq_zero`,
+  `PositiveDefinite.IsC0DenseKernel.ae_eq_zero_of_forall_integral_mul_eq_zero_of_regular`,
   `RKHS.ae_eq_zero_of_forall_integral_mul_eq_zero`,
   `RKHS.ae_eq_zero_of_forall_integral_mul_eq_zero_of_regular`.
 * `PositiveDefinite.gaussianKernel`, `PositiveDefinite.gaussianKernel_def`,
   `PositiveDefinite.gaussianKernel_self`, `PositiveDefinite.contDiff_gaussianKernel`,
   `PositiveDefinite.posSemidef_gaussianKernel`,
   `PositiveDefinite.isC0Kernel_gaussianKernel_subtype`,
-  `PositiveDefinite.isC0UniversalKernel_gaussianKernel_subtype`,
-  `PositiveDefinite.isC0UniversalKernel_gaussianKernel`,
+  `PositiveDefinite.isC0DenseKernel_gaussianKernel_subtype`,
+  `PositiveDefinite.isC0DenseKernel_gaussianKernel`,
   `PositiveDefinite.isUniversalKernel_gaussianKernel_subtype`,
   `PositiveDefinite.specialOrthogonalKernel`, `PositiveDefinite.specialOrthogonalKernel_def`,
   `PositiveDefinite.specialOrthogonalKernel_self`,
   `PositiveDefinite.posSemidef_specialOrthogonalKernel`,
   `PositiveDefinite.contDiff_specialOrthogonalTraceExp`,
-  `PositiveDefinite.isC0UniversalKernel_specialOrthogonalKernel`,
+  `PositiveDefinite.isC0DenseKernel_specialOrthogonalKernel`,
   `PositiveDefinite.isUniversalKernel_specialOrthogonalKernel`.
-* `PositiveDefinite.isC0UniversalKernel_gaussianKernel_Icc_zero_one`,
+* `PositiveDefinite.isC0DenseKernel_gaussianKernel_Icc_zero_one`,
   `PositiveDefinite.isUniversalKernel_gaussianKernel_Icc_zero_one`,
-  `PositiveDefinite.isC0UniversalKernel_gaussianKernel_real`,
+  `PositiveDefinite.isC0DenseKernel_gaussianKernel_real`,
   `PositiveDefinite.not_isC0Kernel_const_one_real`,
-  `PositiveDefinite.not_isC0UniversalKernel_const_one_finTwo`,
-  `RKHS.gaussian_real_kolmogorovSpace_witness`.
+  `PositiveDefinite.not_isC0DenseKernel_const_one_finTwo`.
+
+## References
+
+* Xiaoda Qu, Xiran Fan, Baba C. Vemuri, *Kernel Stein Discrepancy on Lie Groups: Theory and
+  Applications*, arXiv:2305.12551 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -85,7 +92,7 @@ open Filter Function MeasureTheory Set TauCeti Topology
 open scoped BoundedContinuousFunction CompactlySupported MatrixOrder
 open scoped InnerProductSpace ZeroAtInfty
 
-/-! ### 1. $C_0$-Kernels, $C_0$-Universality, and RKHS Embedding -/
+/-! ### 1. $C_0$-Kernels, $C_0$-Density, and RKHS Embedding -/
 
 namespace PositiveDefinite
 
@@ -95,7 +102,7 @@ variable {X : Type*} [TopologicalSpace X]
 
 /-- A real kernel `k : X → X → ℝ` is a *$C_0$-kernel* if it is jointly continuous, every section
 `k x` vanishes at infinity along `cocompact X`, and its diagonal `x ↦ k x x` is bounded above. -/
-def IsC0Kernel (k : X → X → ℝ) : Prop :=
+@[expose] def IsC0Kernel (k : X → X → ℝ) : Prop :=
   Continuous (uncurry k) ∧ (∀ x : X, Tendsto (k x) (cocompact X) (𝓝 0)) ∧
     BddAbove (Set.range fun x : X ↦ k x x)
 
@@ -126,7 +133,7 @@ theorem IsC0Kernel.bddAbove_diag {k : X → X → ℝ} (hk : IsC0Kernel k) :
     BddAbove (Set.range fun x : X ↦ k x x) := hk.2.2
 
 /-- View the `x`-section `k x` of a $C_0$-kernel as an element of `C₀(X, ℝ)`. -/
-def IsC0Kernel.sectionC0 {k : X → X → ℝ} (hk : IsC0Kernel k) (x : X) : C₀(X, ℝ) where
+@[expose] def IsC0Kernel.sectionC0 {k : X → X → ℝ} (hk : IsC0Kernel k) (x : X) : C₀(X, ℝ) where
   toFun := k x
   continuous_toFun := hk.continuous_section x
   zero_at_infty' := hk.tendsto_cocompact x
@@ -150,33 +157,35 @@ theorem isC0Kernel_of_continuous [CompactSpace X] {k : X → X → ℝ}
   obtain ⟨M, hM⟩ := (isCompact_univ.image (hk.comp (continuous_id.prodMk continuous_id))).bddAbove
   exact ⟨hk, fun _ ↦ by simp, ⟨M, by rintro _ ⟨x, rfl⟩; exact hM ⟨x, trivial, rfl⟩⟩⟩
 
-/-- A real kernel `k : X → X → ℝ` is *$C_0$-universal* if it is a $C_0$-kernel and the linear span
-of its sections `k x` in `C₀(X, ℝ)` is dense in `C₀(X, ℝ)`. -/
-def IsC0UniversalKernel (k : X → X → ℝ) : Prop :=
+/-- A real kernel `k : X → X → ℝ` is *$C_0$-dense* ($C_0$-universal in the dense-span sense) if it
+is a $C_0$-kernel and the linear span of its sections `k x` in `C₀(X, ℝ)` is dense in `C₀(X, ℝ)`
+(distinct from the signed-measure ISPD predicate `MeasureTheory.SignedMeasure.IsC0UniversalKernel`).
+-/
+@[expose] def IsC0DenseKernel (k : X → X → ℝ) : Prop :=
   IsC0Kernel k ∧ Dense (Submodule.span ℝ {f : C₀(X, ℝ) | ∃ x, ⇑f = k x} : Set C₀(X, ℝ))
 
-/-- Definitional unfolding of `PositiveDefinite.IsC0UniversalKernel`. -/
-theorem isC0UniversalKernel_def (k : X → X → ℝ) : IsC0UniversalKernel k ↔
+/-- Definitional unfolding of `PositiveDefinite.IsC0DenseKernel`. -/
+theorem isC0DenseKernel_def (k : X → X → ℝ) : IsC0DenseKernel k ↔
     IsC0Kernel k ∧ Dense (Submodule.span ℝ {f : C₀(X, ℝ) | ∃ x, ⇑f = k x} : Set C₀(X, ℝ)) :=
   Iff.rfl
 
-/-- Characterization of `PositiveDefinite.IsC0UniversalKernel`. -/
+/-- Characterization of `PositiveDefinite.IsC0DenseKernel`. -/
 @[grind =]
-theorem isC0UniversalKernel_iff (k : X → X → ℝ) : IsC0UniversalKernel k ↔
+theorem isC0DenseKernel_iff (k : X → X → ℝ) : IsC0DenseKernel k ↔
     IsC0Kernel k ∧ Dense (Submodule.span ℝ {f : C₀(X, ℝ) | ∃ x, ⇑f = k x} : Set C₀(X, ℝ)) :=
   Iff.rfl
 
-/-- Underlying `IsC0Kernel` property of a $C_0$-universal kernel. -/
-theorem IsC0UniversalKernel.isC0Kernel {k : X → X → ℝ} (hk : IsC0UniversalKernel k) :
+/-- Underlying `IsC0Kernel` property of a $C_0$-dense kernel. -/
+theorem IsC0DenseKernel.isC0Kernel {k : X → X → ℝ} (hk : IsC0DenseKernel k) :
     IsC0Kernel k := hk.1
 
-/-- Density of the span of sections of a $C_0$-universal kernel in `C₀(X, ℝ)`. -/
-theorem IsC0UniversalKernel.dense_span {k : X → X → ℝ} (hk : IsC0UniversalKernel k) :
+/-- Density of the span of sections of a $C_0$-dense kernel in `C₀(X, ℝ)`. -/
+theorem IsC0DenseKernel.dense_span {k : X → X → ℝ} (hk : IsC0DenseKernel k) :
     Dense (Submodule.span ℝ {f : C₀(X, ℝ) | ∃ x, ⇑f = k x} : Set C₀(X, ℝ)) := hk.2
 
-/-- Strictly positive scaling preserves `IsC0UniversalKernel`. -/
-theorem IsC0UniversalKernel.const_mul_of_pos {k : X → X → ℝ} (hk : IsC0UniversalKernel k)
-    {c : ℝ} (hc : 0 < c) : IsC0UniversalKernel (fun x y ↦ c * k x y) := by
+/-- Strictly positive scaling preserves `IsC0DenseKernel`. -/
+theorem IsC0DenseKernel.const_mul_of_pos {k : X → X → ℝ} (hk : IsC0DenseKernel k)
+    {c : ℝ} (hc : 0 < c) : IsC0DenseKernel (fun x y ↦ c * k x y) := by
   refine ⟨hk.isC0Kernel.const_mul_of_nonneg hc.le, ?_⟩
   have hspan : Submodule.span ℝ {f : C₀(X, ℝ) | ∃ x, ⇑f = fun y ↦ c * k x y} =
       Submodule.span ℝ {f : C₀(X, ℝ) | ∃ x, ⇑f = k x} := by
@@ -221,21 +230,21 @@ theorem isC0Kernel_comp_homeomorph_iff {X Y : Type*} [TopologicalSpace X] [Topol
   · exact (hk.tendsto_cocompact (e x)).comp (cocompact_tendsto e.toCocompactMap)
   · obtain ⟨M, hM⟩ := hk.bddAbove_diag; exact ⟨M, by rintro _ ⟨x, rfl⟩; exact hM ⟨e x, rfl⟩⟩
 
-/-- Pullback along a homeomorphism `e : X ≃ₜ Y` preserves and reflects `IsC0UniversalKernel`. -/
-theorem isC0UniversalKernel_comp_homeomorph_iff {X Y : Type*} [TopologicalSpace X]
+/-- Pullback along a homeomorphism `e : X ≃ₜ Y` preserves and reflects `IsC0DenseKernel`. -/
+theorem isC0DenseKernel_comp_homeomorph_iff {X Y : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] (e : X ≃ₜ Y) (k : Y → Y → ℝ) :
-    IsC0UniversalKernel (fun x₁ x₂ ↦ k (e x₁) (e x₂)) ↔ IsC0UniversalKernel k := by
-  rw [isC0UniversalKernel_iff, isC0UniversalKernel_iff, isC0Kernel_comp_homeomorph_iff]
+    IsC0DenseKernel (fun x₁ x₂ ↦ k (e x₁) (e x₂)) ↔ IsC0DenseKernel k := by
+  rw [isC0DenseKernel_iff, isC0DenseKernel_iff, isC0Kernel_comp_homeomorph_iff]
   exact and_congr_right fun _ ↦ dense_span_congr (ZeroAtInftyContinuousMap.congrLeft ℝ ℝ e) _ _
     (by rintro f ⟨x, h⟩; exact ⟨e x, funext fun y ↦ by simpa using congrFun h (e.symm y)⟩)
     (by rintro g ⟨y, h⟩; exact ⟨e.symm y, funext fun x ↦ by simpa using congrFun h (e x)⟩)
 
-/-- On a compact space, `IsC0UniversalKernel k` is equivalent to joint continuity of `k` together
+/-- On a compact space, `IsC0DenseKernel k` is equivalent to joint continuity of `k` together
 with `TauCeti.IsUniversalKernel k`. -/
-theorem isC0UniversalKernel_iff_continuous_and_isUniversalKernel {X : Type*} [TopologicalSpace X]
+theorem isC0DenseKernel_iff_continuous_and_isUniversalKernel {X : Type*} [TopologicalSpace X]
     [CompactSpace X] (k : X → X → ℝ) :
-    IsC0UniversalKernel k ↔ Continuous (uncurry k) ∧ IsUniversalKernel k := by
-  rw [isC0UniversalKernel_iff, isUniversalKernel_def]
+    IsC0DenseKernel k ↔ Continuous (uncurry k) ∧ IsUniversalKernel k := by
+  rw [isC0DenseKernel_iff, isUniversalKernel_def]
   have hd : Dense (Submodule.span ℝ {f : C(X, ℝ) | ∃ x, ⇑f = k x} : Set C(X, ℝ)) ↔
       Dense (Submodule.span ℝ {g : C₀(X, ℝ) | ∃ x, ⇑g = k x} : Set C₀(X, ℝ)) :=
     dense_span_congr (ContinuousMap.liftZeroAtInftyLinearIsometryEquiv X ℝ ℝ) _ _
@@ -244,11 +253,11 @@ theorem isC0UniversalKernel_iff_continuous_and_isUniversalKernel {X : Type*} [To
   exact ⟨fun ⟨hk, h⟩ ↦ ⟨hk.continuous, hd.mpr h⟩,
     fun ⟨hc, h⟩ ↦ ⟨isC0Kernel_of_continuous hc, hd.mp h⟩⟩
 
-/-- On a compact space, any jointly continuous kernel is $C_0$-universal iff it is universal. -/
-theorem isC0UniversalKernel_iff_isUniversalKernel {X : Type*} [TopologicalSpace X]
+/-- On a compact space, any jointly continuous kernel is $C_0$-dense iff it is universal. -/
+theorem isC0DenseKernel_iff_isUniversalKernel {X : Type*} [TopologicalSpace X]
     [CompactSpace X] {k : X → X → ℝ} (hkc : Continuous (uncurry k)) :
-    IsC0UniversalKernel k ↔ IsUniversalKernel k := by
-  rw [isC0UniversalKernel_iff_continuous_and_isUniversalKernel]; exact and_iff_right hkc
+    IsC0DenseKernel k ↔ IsUniversalKernel k := by
+  rw [isC0DenseKernel_iff_continuous_and_isUniversalKernel]; exact and_iff_right hkc
 
 end TransferAndCompact
 
@@ -269,21 +278,16 @@ theorem kerFun_one_eq_kernel (x y : X) : kerFun H x 1 y = kernel H x y 1 := by
     _ = ⟪(1 : ℝ), kerFun H y 1 x⟫_ℝ := kerFun_inner x 1 (kerFun H y 1)
     _ = kernel H x y 1 := by simp [RCLike.inner_apply, kerFun_apply]
 
-private lemma kernel_one_self_nonneg (x : X) : 0 ≤ kernel H x x 1 := by
-  rw [show kernel H x x 1 = ‖kerFun H x 1‖ ^ 2 by
-    rw [← real_inner_self_eq_norm_sq, kerFun_inner]; simp [kerFun_apply]]
-  positivity
-
-private lemma abs_apply_le_norm_mul_sqrt_kernel (f : H) (x : X) :
-    |f x| ≤ ‖f‖ * √(kernel H x x 1) := by
-  have hnorm : ‖kernel H x x‖ = kernel H x x 1 :=
-    le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (kernel_one_self_nonneg x) fun r ↦ by
-      rw [show kernel H x x r = r * kernel H x x 1 by
-        simpa [smul_eq_mul] using map_smul (kernel H x x) r 1, Real.norm_eq_abs,
-        Real.norm_eq_abs, abs_mul, abs_of_nonneg (kernel_one_self_nonneg x), mul_comm])
-      (by simpa [Real.norm_eq_abs, abs_of_nonneg (kernel_one_self_nonneg x)] using
-        (kernel H x x).le_opNorm (1 : ℝ))
-  simpa only [Real.norm_eq_abs, hnorm] using norm_apply_le f x
+private lemma norm_kernel_diag_eq (x : X) : ‖kernel H x x‖ = kernel H x x 1 := by
+  have hnn : 0 ≤ kernel H x x 1 := by
+    rw [show kernel H x x 1 = ‖kerFun H x 1‖ ^ 2 by
+      rw [← real_inner_self_eq_norm_sq, kerFun_inner]; simp [kerFun_apply]]
+    positivity
+  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ hnn fun r ↦ ?_)
+    (by simpa [Real.norm_eq_abs, abs_of_nonneg hnn] using (kernel H x x).le_opNorm (1 : ℝ))
+  rw [show kernel H x x r = r * kernel H x x 1 by
+    simpa [smul_eq_mul] using map_smul (kernel H x x) r 1, Real.norm_eq_abs,
+    Real.norm_eq_abs, abs_mul, abs_of_nonneg hnn, mul_comm]
 
 variable [TopologicalSpace X]
 
@@ -298,99 +302,74 @@ theorem continuous_kernel_of_isC0Kernel
     simpa [smul_eq_mul, mul_comm] using map_smul (kernel H p.1 p.2) r (1 : ℝ)
   rw [hcomp]; exact (ContinuousLinearMap.mul ℝ ℝ).continuous.comp hk.continuous
 
-/-- Every element of a scalar real $C_0$-kernel RKHS vanishes at infinity along `cocompact X`. -/
+private lemma bdd_of_isC0Kernel
+    (hk : PositiveDefinite.IsC0Kernel (fun x y : X ↦ kernel H x y 1)) :
+    ∃ M : ℝ, ∀ x : X, ‖kernel H x x‖ ≤ M := by
+  obtain ⟨C, hC⟩ := hk.bddAbove_diag
+  exact ⟨C, fun x ↦ (norm_kernel_diag_eq x).trans_le (hC ⟨x, rfl⟩)⟩
+
+private lemma tendsto_kerFun_of_isC0Kernel
+    (hk : PositiveDefinite.IsC0Kernel (fun x y : X ↦ kernel H x y 1))
+    (x : X) (v : ℝ) :
+    Tendsto (fun y : X ↦ kernel H y x v) (cocompact X) (𝓝 0) := by
+  have heq : (fun y : X ↦ kernel H y x v) = fun y : X ↦ v * kernel H x y 1 := by
+    ext y
+    rw [show kernel H y x v = v * kernel H y x 1 by
+      simpa [smul_eq_mul] using map_smul (kernel H y x) v 1,
+      show kernel H y x 1 = kernel H x y 1 by rw [← kerFun_one_eq_kernel x y, kerFun_apply]]
+  rw [heq]
+  simpa only [mul_zero] using (hk.tendsto_cocompact x).const_mul v
+
+/-- Every element of a scalar real $C_0$-kernel RKHS vanishes at infinity along `cocompact X`,
+factored onto `RKHS.tendsto_cocompact_of_kerFun`. -/
 theorem tendsto_cocompact_of_isC0Kernel
     (hk : PositiveDefinite.IsC0Kernel (fun x y : X ↦ kernel H x y 1)) (f : H) :
-    Tendsto (⇑f) (cocompact X) (𝓝 0) := by
-  obtain ⟨C, hC⟩ := hk.bddAbove_diag; let B : ℝ := √(max C 0)
-  have hB (h : H) (x : X) : |h x| ≤ ‖h‖ * B := (abs_apply_le_norm_mul_sqrt_kernel h x).trans
-    (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt ((hC ⟨x, rfl⟩).trans (le_max_left C 0)))
-      (norm_nonneg h))
-  have hspan : (Submodule.span ℝ (Set.range fun x : X ↦ kerFun H x 1)).topologicalClosure = ⊤ := by
-    have hsub : Submodule.span ℝ {kerFun H x v | (x : X) (v : ℝ)} =
-        Submodule.span ℝ (Set.range fun x : X ↦ kerFun H x 1) := by
-      refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr ?_)
-      · rintro _ ⟨x, v, rfl⟩
-        rw [show kerFun H x v = v • kerFun H x 1 by
-          simpa [smul_eq_mul] using map_smul (kerFun H x) v 1]
-        exact Submodule.smul_mem _ v (Submodule.subset_span ⟨x, rfl⟩)
-      · rintro _ ⟨x, rfl⟩; exact Submodule.subset_span ⟨x, 1, rfl⟩
-    exact hsub ▸ kerFun_dense H
-  have hspan_tend (u : H) (hu : u ∈ Submodule.span ℝ (Set.range fun x : X ↦ kerFun H x 1)) :
-      Tendsto (⇑u) (cocompact X) (𝓝 0) := by
-    induction hu using Submodule.span_induction with
-    | mem _ hx =>
-      obtain ⟨x, rfl⟩ := hx
-      rw [show (⇑(kerFun H x 1) : X → ℝ) = fun y ↦ kernel H x y 1 from
-        funext (kerFun_one_eq_kernel x)]
-      exact hk.tendsto_cocompact x
-    | zero => rw [coe_zero]; exact tendsto_const_nhds
-    | add u v _ _ hu hv =>
-      rw [coe_add]; change Tendsto (fun x ↦ u x + v x) _ _; simpa only [add_zero] using hu.add hv
-    | smul c u _ hu =>
-      rw [coe_smul]; change Tendsto (fun x ↦ c * u x) _ _
-      simpa only [smul_eq_mul, mul_zero] using hu.const_mul c
-  rw [Metric.tendsto_nhds]; intro ε hε
-  have hBpos : 0 < B + 1 := add_pos_of_nonneg_of_pos (Real.sqrt_nonneg _) zero_lt_one
-  obtain ⟨g, hgmem, hfg⟩ := Metric.mem_closure_iff.mp
-    (show f ∈ (Submodule.span ℝ (Set.range fun x : X ↦ kerFun H x 1)).topologicalClosure from
-      hspan.symm ▸ Submodule.mem_top) (ε / (2 * (B + 1))) (by positivity)
-  have hbound : ‖f - g‖ * B < ε / 2 := by
-    rw [dist_eq_norm] at hfg
-    calc ‖f - g‖ * B ≤ ‖f - g‖ * (B + 1) := mul_le_mul_of_nonneg_left (by linarith) (norm_nonneg _)
-      _ < (ε / (2 * (B + 1))) * (B + 1) := mul_lt_mul_of_pos_right hfg hBpos
-      _ = ε / 2 := by field_simp
-  filter_upwards [Metric.tendsto_nhds.mp (hspan_tend g hgmem) (ε / 2) (half_pos hε)] with x hx
-  have hfx_diff : |f x - g x| ≤ ε / 2 :=
-    (show |f x - g x| ≤ ‖f - g‖ * B from
-      by simpa [coe_sub, Pi.sub_apply] using hB (f - g) x).trans hbound.le
-  rw [dist_zero_right, Real.norm_eq_abs] at hx ⊢
-  have ⟨h1, h2⟩ := abs_lt.mp hx; have ⟨h3, h4⟩ := abs_le.mp hfx_diff
-  exact abs_lt.mpr ⟨by linarith, by linarith⟩
+    Tendsto (⇑f) (cocompact X) (𝓝 0) :=
+  tendsto_cocompact_of_kerFun (bdd_of_isC0Kernel hk) (tendsto_kerFun_of_isC0Kernel hk) f
 
-/-- Canonical bounded linear embedding `H →L[ℝ] C₀(X, ℝ)` for a $C_0$-kernel RKHS. -/
+/-- Canonical bounded linear embedding `H →L[ℝ] C₀(X, ℝ)` for a scalar $C_0$-kernel RKHS,
+factored onto `RKHS.toZeroAtInftyCLM`. -/
 def toZeroAtInftyContinuousMap (hk : PositiveDefinite.IsC0Kernel (fun x y : X ↦ kernel H x y 1)) :
     H →L[ℝ] C₀(X, ℝ) :=
-  let C := Classical.choose hk.bddAbove_diag
-  LinearMap.mkContinuous
-    { toFun := fun f ↦
-        { toFun := f
-          continuous_toFun := continuous_of_continuous_kernel (continuous_kernel_of_isC0Kernel hk) f
-          zero_at_infty' := tendsto_cocompact_of_isC0Kernel hk f }
-      map_add' := fun _ _ ↦ by ext; simp
-      map_smul' := fun _ _ ↦ by ext; simp }
-    √(max C 0) fun f ↦ (ZeroAtInftyContinuousMap.norm_le (by positivity)).mpr fun x ↦ by
-      change |f x| ≤ √(max C 0) * ‖f‖; rw [mul_comm]
-      exact (abs_apply_le_norm_mul_sqrt_kernel f x).trans (mul_le_mul_of_nonneg_left
-        (Real.sqrt_le_sqrt ((Classical.choose_spec hk.bddAbove_diag ⟨x, rfl⟩).trans
-          (le_max_left C 0))) (norm_nonneg f))
-
-/-- Definitional characterization of `RKHS.toZeroAtInftyContinuousMap`. -/
-theorem toZeroAtInftyContinuousMap_def
-    (hk : PositiveDefinite.IsC0Kernel (fun x y : X ↦ kernel H x y 1)) (f : H) :
-    (toZeroAtInftyContinuousMap hk f : X → ℝ) = f := rfl
+  toZeroAtInftyCLM (continuous_kernel_of_isC0Kernel hk)
+    (bdd_of_isC0Kernel hk) (tendsto_kerFun_of_isC0Kernel hk)
 
 /-- Pointwise evaluation of `RKHS.toZeroAtInftyContinuousMap`. -/
 @[simp, grind =]
 theorem toZeroAtInftyContinuousMap_apply
     (hk : PositiveDefinite.IsC0Kernel (fun x y : X ↦ kernel H x y 1)) (f : H) (x : X) :
-    toZeroAtInftyContinuousMap hk f x = f x := rfl
+    toZeroAtInftyContinuousMap hk f x = f x :=
+  toZeroAtInftyCLM_apply (continuous_kernel_of_isC0Kernel hk)
+    (bdd_of_isC0Kernel hk) (tendsto_kerFun_of_isC0Kernel hk) f x
+
+/-- Definitional characterization of `RKHS.toZeroAtInftyContinuousMap`. -/
+theorem toZeroAtInftyContinuousMap_def
+    (hk : PositiveDefinite.IsC0Kernel (fun x y : X ↦ kernel H x y 1)) (f : H) :
+    (toZeroAtInftyContinuousMap hk f : X → ℝ) = f :=
+  funext (toZeroAtInftyContinuousMap_apply hk f)
 
 /-- Injectivity of `RKHS.toZeroAtInftyContinuousMap`. -/
 theorem toZeroAtInftyContinuousMap_injective
     (hk : PositiveDefinite.IsC0Kernel (fun x y : X ↦ kernel H x y 1)) :
     Function.Injective (toZeroAtInftyContinuousMap hk) :=
-  fun _ _ h ↦ RKHS.ext fun x ↦ by simpa using congrArg (fun g : C₀(X, ℝ) ↦ g x) h
+  toZeroAtInftyCLM_injective (continuous_kernel_of_isC0Kernel hk)
+    (bdd_of_isC0Kernel hk) (tendsto_kerFun_of_isC0Kernel hk)
 
 /-- Uniform sup-norm bound for elements of a $C_0$-kernel RKHS under a diagonal bound `C`. -/
 theorem norm_toZeroAtInftyContinuousMap_le_of_diag_le
     (hk : PositiveDefinite.IsC0Kernel (fun x y : X ↦ kernel H x y 1)) {C : ℝ}
     (hC : ∀ x : X, kernel H x x 1 ≤ C) (f : H) :
-    ‖toZeroAtInftyContinuousMap hk f‖ ≤ √C * ‖f‖ :=
-  (ZeroAtInftyContinuousMap.norm_le (by positivity)).mpr fun x ↦ by
-    rw [toZeroAtInftyContinuousMap_apply, Real.norm_eq_abs, mul_comm]
-    exact (abs_apply_le_norm_mul_sqrt_kernel f x).trans
-      (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (hC x)) (norm_nonneg f))
+    ‖toZeroAtInftyContinuousMap hk f‖ ≤ √C * ‖f‖ := by
+  rcases isEmpty_or_nonempty X with _ | ⟨⟨x₀⟩⟩
+  · have hf : f = 0 := RKHS.ext fun x ↦ isEmptyElim x
+    simp [hf]
+  · have hnn : 0 ≤ kernel H x₀ x₀ 1 := by
+      rw [show kernel H x₀ x₀ 1 = ‖kerFun H x₀ 1‖ ^ 2 by
+        rw [← real_inner_self_eq_norm_sq, kerFun_inner]; simp [kerFun_apply]]
+      positivity
+    exact norm_toZeroAtInftyCLM_apply_le (continuous_kernel_of_isC0Kernel hk)
+      (bdd_of_isC0Kernel hk) (tendsto_kerFun_of_isC0Kernel hk)
+      (hnn.trans (hC x₀)) (fun x ↦ (norm_kernel_diag_eq x).trans_le (hC x)) f
 
 /-- Operator norm bound for `RKHS.toZeroAtInftyContinuousMap` under a diagonal bound `C`. -/
 theorem opNorm_toZeroAtInftyContinuousMap_le_of_diag_le
@@ -624,7 +603,7 @@ variable {X : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
 
 /-- If `g ∈ L¹(μ)` is orthogonal to every section `k x` of a $C_0$-universal kernel, then `g` is
 orthogonal to all of `C₀(X, ℝ)`. -/
-theorem IsC0UniversalKernel.forall_integral_c0_mul_eq_zero (hk : IsC0UniversalKernel k)
+theorem IsC0DenseKernel.forall_integral_c0_mul_eq_zero (hk : IsC0DenseKernel k)
     (hg : Integrable g μ) (h : ∀ x : X, ∫ y, k x y * g y ∂μ = 0) :
     ∀ φ : C₀(X, ℝ), ∫ y, φ y * g y ∂μ = 0 := by
   have hint (φ : C₀(X, ℝ)) : Integrable (fun y ↦ φ y * g y) μ :=
@@ -657,9 +636,9 @@ theorem IsC0UniversalKernel.forall_integral_c0_mul_eq_zero (hk : IsC0UniversalKe
 /-- **$L^1$ annihilator theorem** on a σ-compact locally compact regular space with
 `HasOuterApproxClosed`: `g ∈ L¹(μ)` orthogonal to all sections of a $C_0$-universal kernel
 vanishes `μ`-almost everywhere. -/
-theorem IsC0UniversalKernel.ae_eq_zero_of_forall_integral_mul_eq_zero
+theorem IsC0DenseKernel.ae_eq_zero_of_forall_integral_mul_eq_zero
     [LocallyCompactSpace X] [RegularSpace X] [SigmaCompactSpace X] [HasOuterApproxClosed X]
-    (hk : IsC0UniversalKernel k) (hg : Integrable g μ)
+    (hk : IsC0DenseKernel k) (hg : Integrable g μ)
     (h : ∀ x : X, ∫ y, k x y * g y ∂μ = 0) : g =ᵐ[μ] 0 := by
   have hc0 := hk.forall_integral_c0_mul_eq_zero hg h
   refine hg.ae_eq_zero_of_forall_integral_smul_eq_zero fun φ ↦ ?_
@@ -690,9 +669,9 @@ theorem IsC0UniversalKernel.ae_eq_zero_of_forall_integral_mul_eq_zero
 
 /-- **$L^1$ annihilator theorem** for a regular measure on a locally compact regular space:
 `g ∈ L¹(μ)` orthogonal to all sections of a $C_0$-universal kernel vanishes `μ`-a.e. -/
-theorem IsC0UniversalKernel.ae_eq_zero_of_forall_integral_mul_eq_zero_of_regular
+theorem IsC0DenseKernel.ae_eq_zero_of_forall_integral_mul_eq_zero_of_regular
     [LocallyCompactSpace X] [RegularSpace X] [μ.Regular]
-    (hk : IsC0UniversalKernel k) (hg : Integrable g μ)
+    (hk : IsC0DenseKernel k) (hg : Integrable g μ)
     (h : ∀ x : X, ∫ y, k x y * g y ∂μ = 0) : g =ᵐ[μ] 0 :=
   hg.ae_eq_zero_of_forall_integral_hasCompactSupport_smul_eq_zero fun φ hφc hφs ↦
     hk.forall_integral_c0_mul_eq_zero hg h ⟨⟨φ, hφc⟩, hφs.is_zero_at_infty⟩
@@ -713,7 +692,7 @@ variable {X H : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
 spaces with `HasOuterApproxClosed`. -/
 theorem ae_eq_zero_of_forall_integral_mul_eq_zero
     [LocallyCompactSpace X] [RegularSpace X] [SigmaCompactSpace X] [HasOuterApproxClosed X]
-    (hk : PositiveDefinite.IsC0UniversalKernel (fun x y : X ↦ kernel H x y 1))
+    (hk : PositiveDefinite.IsC0DenseKernel (fun x y : X ↦ kernel H x y 1))
     (hg : Integrable g μ) (h : ∀ f : H, ∫ x, f x * g x ∂μ = 0) : g =ᵐ[μ] 0 := by
   refine hk.ae_eq_zero_of_forall_integral_mul_eq_zero hg fun x ↦ ?_
   rw [show (fun y : X ↦ kernel H x y 1 * g y) = fun y ↦ kerFun H x 1 y * g y from
@@ -723,7 +702,7 @@ theorem ae_eq_zero_of_forall_integral_mul_eq_zero
 /-- **$L^1$ annihilator theorem for $C_0$-universal RKHSs** against regular Borel measures. -/
 theorem ae_eq_zero_of_forall_integral_mul_eq_zero_of_regular
     [LocallyCompactSpace X] [RegularSpace X] [μ.Regular]
-    (hk : PositiveDefinite.IsC0UniversalKernel (fun x y : X ↦ kernel H x y 1))
+    (hk : PositiveDefinite.IsC0DenseKernel (fun x y : X ↦ kernel H x y 1))
     (hg : Integrable g μ) (h : ∀ f : H, ∫ x, f x * g x ∂μ = 0) : g =ᵐ[μ] 0 := by
   refine hk.ae_eq_zero_of_forall_integral_mul_eq_zero_of_regular hg fun x ↦ ?_
   rw [show (fun y : X ↦ kernel H x y 1 * g y) = fun y ↦ kerFun H x 1 y * g y from
@@ -741,7 +720,7 @@ namespace PositiveDefinite
 section GaussianKernel
 
 /-- The Gaussian (RBF) kernel `gaussianKernel τ x y := Real.exp (-(τ / 2) * ‖x - y‖ ^ 2)`. -/
-def gaussianKernel {E : Type*} [SeminormedAddCommGroup E] (τ : ℝ) (x y : E) : ℝ :=
+@[expose] def gaussianKernel {E : Type*} [SeminormedAddCommGroup E] (τ : ℝ) (x y : E) : ℝ :=
   Real.exp (-(τ / 2) * ‖x - y‖ ^ 2)
 
 /-- Definitional unfolding of `PositiveDefinite.gaussianKernel`. -/
@@ -778,7 +757,7 @@ theorem posSemidef_gaussianKernel {E : Type*} [SeminormedAddCommGroup E] [InnerP
     ext x y; simp only [Matrix.gram, Matrix.of_apply, inner_smul_left, inner_smul_right,
       RCLike.conj_to_real]; rw [← mul_assoc, Real.mul_self_sqrt hτ]
   have hexp : Matrix.PosSemidef (fun x y : E ↦ Real.exp (τ * ⟪x, y⟫_ℝ)) :=
-    (hgram ▸ posSemidef_gram ℝ (fun x : E ↦ √τ • x)).real_exp
+    (hgram ▸ Matrix.posSemidef_gram ℝ (fun x : E ↦ √τ • x)).real_exp
   refine posSemidef_iff_finite_sum.{0, _, 0}.mpr ⟨fun x y ↦ by simp [gaussianKernel_symm], ?_⟩
   intro ι _ v c; let d : E → ℝ := fun x ↦ Real.exp (-(τ / 2) * ‖x‖ ^ 2)
   have hfac (x y : E) : gaussianKernel τ x y = d x * Real.exp (τ * ⟪x, y⟫_ℝ) * d y := by
@@ -798,8 +777,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 theorem isC0Kernel_gaussianKernel_subtype {τ : ℝ} (hτ : 0 < τ) {S : Set E} (hS : IsClosed S) :
     IsC0Kernel (fun x y : S ↦ gaussianKernel τ (x : E) (y : E)) := by
   refine ⟨(contDiff_gaussianKernel (E := E) τ).continuous.comp
-      ((continuous_subtype_val.comp continuous_fst).prodMk
-        (continuous_subtype_val.comp continuous_snd)),
+      ((continuous_subtypeVal.comp continuous_fst).prodMk
+        (continuous_subtypeVal.comp continuous_snd)),
     fun x ↦ Metric.tendsto_nhds.mpr fun ε hε ↦ ?_, ⟨1, by rintro _ ⟨x, rfl⟩; simp⟩⟩
   have htend : Tendsto (fun r : ℝ ↦ Real.exp (-(τ / 2) * r ^ 2)) atTop (𝓝 0) :=
     Real.tendsto_exp_atBot.comp (tendsto_const_nhds.neg_mul_atTop
@@ -933,10 +912,10 @@ private lemma continuous_charFun_of_finite [MeasurableSpace E] [BorelSpace E]
 
 end GaussianClosedSubsets
 
-private lemma isC0UniversalKernel_gaussianKernel_subtype_borel
+private lemma isC0DenseKernel_gaussianKernel_subtype_borel
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] {τ : ℝ} (hτ : 0 < τ) {S : Set E} (hS : IsClosed S) :
-    IsC0UniversalKernel (fun x y : S ↦ gaussianKernel τ (x : E) (y : E)) := by
+    IsC0DenseKernel (fun x y : S ↦ gaussianKernel τ (x : E) (y : E)) := by
   have hkS_c0 := isC0Kernel_gaussianKernel_subtype hτ hS
   refine ⟨hkS_c0, ?_⟩
   rw [Submodule.dense_iff_orthogonalBilin_topDualPairing_flip_eq_bot, eq_bot_iff]
@@ -948,7 +927,7 @@ private lemma isC0UniversalKernel_gaussianKernel_subtype_borel
     MeasureTheory.exists_regular_isFiniteMeasure_sub_integral_eq Λ
   let ρ₁ := μ₁.map Subtype.val; let ρ₂ := μ₂.map Subtype.val
   have hmem : MeasurableEmbedding (Subtype.val : S → E) :=
-    MeasurableEmbedding.subtype_coe hS.measurableSet
+    MeasurableEmbedding.subtypeVal hS.measurableSet
   have hrho_eq (x : S) :
       ∫ y : E, gaussianKernel τ (x : E) y ∂ρ₁ = ∫ y : E, gaussianKernel τ (x : E) y ∂ρ₂ := by
     have h0 := hΛ (hkS_c0.sectionC0 x) (Submodule.subset_span ⟨x, rfl⟩); rw [hrep] at h0
@@ -1052,19 +1031,19 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- **Gaussian kernel $C_0$-universality on closed subsets**: for `0 < τ` and any closed
 `S : Set E` in a finite-dimensional real inner product space, `gaussianKernel τ` on `S` is
 $C_0$-universal. -/
-theorem isC0UniversalKernel_gaussianKernel_subtype {τ : ℝ} (hτ : 0 < τ)
+theorem isC0DenseKernel_gaussianKernel_subtype {τ : ℝ} (hτ : 0 < τ)
     {S : Set E} (hS : IsClosed S) :
-    IsC0UniversalKernel (fun x y : S ↦ gaussianKernel τ (x : E) (y : E)) := by
+    IsC0DenseKernel (fun x y : S ↦ gaussianKernel τ (x : E) (y : E)) := by
   let : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩
-  exact isC0UniversalKernel_gaussianKernel_subtype_borel hτ hS
+  exact isC0DenseKernel_gaussianKernel_subtype_borel hτ hS
 
 /-- **Gaussian kernel $C_0$-universality on the full space**: `gaussianKernel τ` is
 $C_0$-universal on any finite-dimensional real inner product space `E` for `0 < τ`. -/
-theorem isC0UniversalKernel_gaussianKernel {τ : ℝ} (hτ : 0 < τ) :
-    IsC0UniversalKernel (gaussianKernel (E := E) τ) :=
-  (isC0UniversalKernel_comp_homeomorph_iff (Homeomorph.Set.univ E)
-    (gaussianKernel (E := E) τ)).mp (isC0UniversalKernel_gaussianKernel_subtype hτ isClosed_univ)
+theorem isC0DenseKernel_gaussianKernel {τ : ℝ} (hτ : 0 < τ) :
+    IsC0DenseKernel (gaussianKernel (E := E) τ) :=
+  (isC0DenseKernel_comp_homeomorph_iff (Homeomorph.Set.univ E)
+    (gaussianKernel (E := E) τ)).mp (isC0DenseKernel_gaussianKernel_subtype hτ isClosed_univ)
 
 /-- **Gaussian kernel universality on compact subsets**: for `0 < τ` and any compact `S : Set E`,
 `gaussianKernel τ` restricted to `S` is universal (`TauCeti.IsUniversalKernel`). -/
@@ -1072,8 +1051,8 @@ theorem isUniversalKernel_gaussianKernel_subtype {τ : ℝ} (hτ : 0 < τ)
     {S : Set E} (hS : IsCompact S) :
     IsUniversalKernel (fun x y : S ↦ gaussianKernel τ (x : E) (y : E)) := by
   have : CompactSpace S := isCompact_iff_compactSpace.mp hS
-  exact ((isC0UniversalKernel_iff_continuous_and_isUniversalKernel _).mp
-    (isC0UniversalKernel_gaussianKernel_subtype hτ hS.isClosed)).2
+  exact ((isC0DenseKernel_iff_continuous_and_isUniversalKernel _).mp
+    (isC0DenseKernel_gaussianKernel_subtype hτ hS.isClosed)).2
 
 end GaussianClosedSubsetsPublic
 
@@ -1089,7 +1068,7 @@ namespace PositiveDefinite
 
 /-- The trace-exponential kernel `specialOrthogonalKernel N τ X Y := Real.exp (τ * (Xᵀ * Y).trace)`
 on `Matrix.specialOrthogonalGroup (Fin N) ℝ`. -/
-def specialOrthogonalKernel (N : ℕ) (τ : ℝ)
+@[expose] def specialOrthogonalKernel (N : ℕ) (τ : ℝ)
     (X Y : Matrix.specialOrthogonalGroup (Fin N) ℝ) : ℝ :=
   Real.exp (τ * ((X : Matrix (Fin N) (Fin N) ℝ)ᵀ * (Y : Matrix (Fin N) (Fin N) ℝ)).trace)
 
@@ -1102,7 +1081,8 @@ theorem specialOrthogonalKernel_def (N : ℕ) (τ : ℝ)
 
 private lemma so_transpose_mul_self (N : ℕ) (X : Matrix.specialOrthogonalGroup (Fin N) ℝ) :
     (X : Matrix (Fin N) (Fin N) ℝ)ᵀ * (X : Matrix (Fin N) (Fin N) ℝ) = 1 := by
-  simpa [_root_.Matrix.star_eq_conjTranspose] using _root_.Matrix.mem_unitaryGroup_iff'.mp X.2.1
+  simpa [_root_.Matrix.star_eq_conjTranspose] using
+    _root_.Matrix.mem_unitaryGroup_iff'.mp X.property.1
 
 /-- Diagonal evaluation of `PositiveDefinite.specialOrthogonalKernel`. -/
 @[simp, grind =]
@@ -1132,8 +1112,9 @@ private lemma inner_matToEuclid (N : ℕ) (A B : Matrix (Fin N) (Fin N) ℝ) :
 
 private lemma norm_sub_sq_matToEuclid_specialOrthogonal (N : ℕ)
     (X Y : Matrix.specialOrthogonalGroup (Fin N) ℝ) :
-    ‖matToEuclid N X.1 - matToEuclid N Y.1‖ ^ 2 = 2 * (N : ℝ) - 2 * (X.1ᵀ * Y.1).trace := by
-  have hdiag (Z : Matrix.specialOrthogonalGroup (Fin N) ℝ) : (Z.1ᵀ * Z.1).trace = N := by
+    ‖matToEuclid N X.val - matToEuclid N Y.val‖ ^ 2 =
+      2 * (N : ℝ) - 2 * (X.valᵀ * Y.val).trace := by
+  have hdiag (Z : Matrix.specialOrthogonalGroup (Fin N) ℝ) : (Z.valᵀ * Z.val).trace = N := by
     simp [so_transpose_mul_self N Z]
   rw [norm_sub_sq_real, ← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq,
     inner_matToEuclid, inner_matToEuclid, inner_matToEuclid, hdiag X, hdiag Y]
@@ -1164,52 +1145,54 @@ theorem contDiff_specialOrthogonalTraceExp (N : ℕ) (τ : ℝ) :
 /-- Positive semidefiniteness of `PositiveDefinite.specialOrthogonalKernel N τ` for `0 ≤ τ`. -/
 theorem posSemidef_specialOrthogonalKernel (N : ℕ) {τ : ℝ} (hτ : 0 ≤ τ) :
     Matrix.PosSemidef (specialOrthogonalKernel N τ) := by
-  have hgram : (fun X Y : Matrix.specialOrthogonalGroup (Fin N) ℝ ↦ τ * (X.1ᵀ * Y.1).trace) =
-      Matrix.gram ℝ (fun X : Matrix.specialOrthogonalGroup (Fin N) ℝ ↦ √τ • matToEuclid N X.1) := by
+  have hgram : (fun X Y : Matrix.specialOrthogonalGroup (Fin N) ℝ ↦ τ * (X.valᵀ * Y.val).trace) =
+      Matrix.gram ℝ (fun X : Matrix.specialOrthogonalGroup (Fin N) ℝ ↦
+        √τ • matToEuclid N X.val) := by
     ext X Y; simp only [Matrix.gram, Matrix.of_apply, inner_smul_left, inner_smul_right,
       RCLike.conj_to_real, inner_matToEuclid]; rw [← mul_assoc, Real.mul_self_sqrt hτ]
-  exact (hgram ▸ posSemidef_gram ℝ _).real_exp
+  exact (hgram ▸ Matrix.posSemidef_gram ℝ _).real_exp
 
 /-- **Trace-exponential kernel $C_0$-universality on $SO(N)$**: `specialOrthogonalKernel N τ`
 is $C_0$-universal on `Matrix.specialOrthogonalGroup (Fin N) ℝ` for `0 < τ`. -/
-theorem isC0UniversalKernel_specialOrthogonalKernel (N : ℕ) {τ : ℝ} (hτ : 0 < τ) :
-    IsC0UniversalKernel (specialOrthogonalKernel N τ) := by
+theorem isC0DenseKernel_specialOrthogonalKernel (N : ℕ) {τ : ℝ} (hτ : 0 < τ) :
+    IsC0DenseKernel (specialOrthogonalKernel N τ) := by
   let S : Set (EuclideanSpace ℝ (Fin N × Fin N)) :=
     matToEuclid N '' (Matrix.specialOrthogonalGroup (Fin N) ℝ : Set (Matrix (Fin N) (Fin N) ℝ))
   have hS_closed : IsClosed S :=
     (matToEuclid N).isClosed_image.mpr
       (TauCeti.Matrix.isClosed_specialOrthogonalGroup (n := Fin N) (R := ℝ))
   let e : Matrix.specialOrthogonalGroup (Fin N) ℝ ≃ₜ S :=
-    { toFun := fun X ↦ ⟨matToEuclid N X.1, X.1, X.2, rfl⟩
-      invFun := fun y ↦ ⟨(matToEuclid N).symm y.1, by
-        obtain ⟨A, hA, hy⟩ := y.2; rw [← hy, (matToEuclid N).symm_apply_apply A]; exact hA⟩
-      left_inv := fun X ↦ Subtype.ext ((matToEuclid N).symm_apply_apply X.1)
-      right_inv := fun y ↦ Subtype.ext ((matToEuclid N).apply_symm_apply y.1)
+    { toFun := fun X ↦ ⟨matToEuclid N X.val, X.val, X.property, rfl⟩
+      invFun := fun y ↦ ⟨(matToEuclid N).symm y.val, by
+        obtain ⟨A, hA, hy⟩ := y.property; rw [← hy, (matToEuclid N).symm_apply_apply A]; exact hA⟩
+      left_inv := fun X ↦ Subtype.ext ((matToEuclid N).symm_apply_apply X.val)
+      right_inv := fun y ↦ Subtype.ext ((matToEuclid N).apply_symm_apply y.val)
       continuous_toFun :=
-        ((matToEuclid N).continuous.comp continuous_subtype_val).subtype_mk fun X ↦ ⟨X.1, X.2, rfl⟩
+        ((matToEuclid N).continuous.comp continuous_subtypeVal).subtype_mk fun X ↦
+          ⟨X.val, X.property, rfl⟩
       continuous_invFun :=
-        ((matToEuclid N).symm.continuous.comp continuous_subtype_val).subtype_mk fun y ↦ by
-          obtain ⟨A, hA, hy⟩ := y.2
-          change (matToEuclid N).symm y.1 ∈ Matrix.specialOrthogonalGroup (Fin N) ℝ
+        ((matToEuclid N).symm.continuous.comp continuous_subtypeVal).subtype_mk fun y ↦ by
+          obtain ⟨A, hA, hy⟩ := y.property
+          change (matToEuclid N).symm y.val ∈ Matrix.specialOrthogonalGroup (Fin N) ℝ
           rw [← hy, (matToEuclid N).symm_apply_apply A]; exact hA }
   have hk_eq : specialOrthogonalKernel N τ =
       fun X Y : Matrix.specialOrthogonalGroup (Fin N) ℝ ↦
         Real.exp (τ * N) * gaussianKernel τ ((e X : S) : EuclideanSpace ℝ (Fin N × Fin N))
           ((e Y : S) : EuclideanSpace ℝ (Fin N × Fin N)) := by
     ext X Y; rw [specialOrthogonalKernel, gaussianKernel]
-    change Real.exp (τ * (X.1ᵀ * Y.1).trace) =
-      Real.exp (τ * N) * Real.exp (-(τ / 2) * ‖matToEuclid N X.1 - matToEuclid N Y.1‖ ^ 2)
+    change Real.exp (τ * (X.valᵀ * Y.val).trace) =
+      Real.exp (τ * N) * Real.exp (-(τ / 2) * ‖matToEuclid N X.val - matToEuclid N Y.val‖ ^ 2)
     rw [norm_sub_sq_matToEuclid_specialOrthogonal, ← Real.exp_add]; congr 1; ring
   rw [hk_eq]
-  exact ((isC0UniversalKernel_comp_homeomorph_iff e _).mpr
-    (isC0UniversalKernel_gaussianKernel_subtype hτ hS_closed)).const_mul_of_pos (Real.exp_pos _)
+  exact ((isC0DenseKernel_comp_homeomorph_iff e _).mpr
+    (isC0DenseKernel_gaussianKernel_subtype hτ hS_closed)).const_mul_of_pos (Real.exp_pos _)
 
 /-- **Trace-exponential kernel universality on $SO(N)$**: `specialOrthogonalKernel N τ` is
 universal (`TauCeti.IsUniversalKernel`) on `Matrix.specialOrthogonalGroup (Fin N) ℝ`. -/
 theorem isUniversalKernel_specialOrthogonalKernel (N : ℕ) {τ : ℝ} (hτ : 0 < τ) :
     IsUniversalKernel (specialOrthogonalKernel N τ) :=
-  ((isC0UniversalKernel_iff_continuous_and_isUniversalKernel _).mp
-    (isC0UniversalKernel_specialOrthogonalKernel N hτ)).2
+  ((isC0DenseKernel_iff_continuous_and_isUniversalKernel _).mp
+    (isC0DenseKernel_specialOrthogonalKernel N hτ)).2
 
 end PositiveDefinite
 
@@ -1222,9 +1205,9 @@ namespace PositiveDefinite
 section Witnesses
 
 /-- Non-vacuity witness: `gaussianKernel τ` is $C_0$-universal on `[0, 1]` for `0 < τ`. -/
-theorem isC0UniversalKernel_gaussianKernel_Icc_zero_one {τ : ℝ} (hτ : 0 < τ) :
-    IsC0UniversalKernel (fun x y : Set.Icc (0 : ℝ) 1 ↦ gaussianKernel τ (x : ℝ) (y : ℝ)) :=
-  isC0UniversalKernel_gaussianKernel_subtype hτ isClosed_Icc
+theorem isC0DenseKernel_gaussianKernel_Icc_zero_one {τ : ℝ} (hτ : 0 < τ) :
+    IsC0DenseKernel (fun x y : Set.Icc (0 : ℝ) 1 ↦ gaussianKernel τ (x : ℝ) (y : ℝ)) :=
+  isC0DenseKernel_gaussianKernel_subtype hτ isClosed_Icc
 
 /-- Non-vacuity witness: `gaussianKernel τ` is universal on `[0, 1]` for `0 < τ`. -/
 theorem isUniversalKernel_gaussianKernel_Icc_zero_one {τ : ℝ} (hτ : 0 < τ) :
@@ -1232,9 +1215,9 @@ theorem isUniversalKernel_gaussianKernel_Icc_zero_one {τ : ℝ} (hτ : 0 < τ) 
   isUniversalKernel_gaussianKernel_subtype hτ isCompact_Icc
 
 /-- Non-vacuity witness: `gaussianKernel τ` is $C_0$-universal on `ℝ` for `0 < τ`. -/
-theorem isC0UniversalKernel_gaussianKernel_real {τ : ℝ} (hτ : 0 < τ) :
-    IsC0UniversalKernel (gaussianKernel (E := ℝ) τ) :=
-  isC0UniversalKernel_gaussianKernel hτ
+theorem isC0DenseKernel_gaussianKernel_real {τ : ℝ} (hτ : 0 < τ) :
+    IsC0DenseKernel (gaussianKernel (E := ℝ) τ) :=
+  isC0DenseKernel_gaussianKernel hτ
 
 /-- Sharpness witness: the constant kernel `1` on `ℝ` fails `IsC0Kernel`. -/
 theorem not_isC0Kernel_const_one_real : ¬ IsC0Kernel (fun _ _ : ℝ ↦ (1 : ℝ)) := by
@@ -1248,9 +1231,9 @@ theorem not_isC0Kernel_const_one_real : ¬ IsC0Kernel (fun _ _ : ℝ ↦ (1 : �
   obtain ⟨B, hB⟩ := (huniv ▸ hK).bddAbove
   linarith [hB (Set.mem_univ (B + 1))]
 
-/-- Sharpness witness: the constant kernel `1` on `Fin 2` fails `IsC0UniversalKernel`. -/
-theorem not_isC0UniversalKernel_const_one_finTwo :
-    ¬ IsC0UniversalKernel (fun _ _ : Fin 2 ↦ (1 : ℝ)) := by
+/-- Sharpness witness: the constant kernel `1` on `Fin 2` fails `IsC0DenseKernel`. -/
+theorem not_isC0DenseKernel_const_one_finTwo :
+    ¬ IsC0DenseKernel (fun _ _ : Fin 2 ↦ (1 : ℝ)) := by
   intro hk
   let S : Set C₀(Fin 2, ℝ) :=
     Submodule.span ℝ {f : C₀(Fin 2, ℝ) | ∃ _ : Fin 2, ⇑f = fun _ ↦ (1 : ℝ)}
@@ -1285,12 +1268,12 @@ namespace RKHS
 section Witness
 
 /-- Joint non-vacuity witness on a non-compact infinite-dimensional RKHS: the Kolmogorov space of
-`gaussianKernel (E := ℝ) 1` satisfies `PositiveDefinite.IsC0UniversalKernel`, embeds continuously
+`gaussianKernel (E := ℝ) 1` satisfies `PositiveDefinite.IsC0DenseKernel`, embeds continuously
 into `C₀(ℝ, ℝ)` with operator norm `≤ 1`, and pairs non-trivially with `exp (-x^2) ∈ L¹(volume)`. -/
-theorem gaussian_real_kolmogorovSpace_witness :
+example :
     ∃ (H : Type) (_ : NormedAddCommGroup H) (_ : InnerProductSpace ℝ H) (_ : CompleteSpace H)
       (_ : RKHS ℝ H ℝ ℝ),
-      PositiveDefinite.IsC0UniversalKernel (fun x y : ℝ ↦ kernel H x y 1) ∧
+      PositiveDefinite.IsC0DenseKernel (fun x y : ℝ ↦ kernel H x y 1) ∧
         (∀ hk : PositiveDefinite.IsC0Kernel (fun x y : ℝ ↦ kernel H x y 1),
           ∀ f : H, ‖toZeroAtInftyContinuousMap hk f‖ ≤ ‖f‖) ∧
         Integrable (fun x : ℝ ↦ Real.exp (-x ^ 2)) volume ∧
@@ -1303,8 +1286,8 @@ theorem gaussian_real_kolmogorovSpace_witness :
     (TauCeti.positiveDefiniteKernelOperator (PositiveDefinite.gaussianKernel (E := ℝ) 1))
   have hker (x y : ℝ) : kernel H x y 1 = PositiveDefinite.gaussianKernel 1 x y := by
     rw [RKHS.OfKernel.kernel_ofKernel, TauCeti.positiveDefiniteKernelOperator_apply, mul_one]
-  have hk_univ : PositiveDefinite.IsC0UniversalKernel (fun x y : ℝ ↦ kernel H x y 1) := by
-    rw [funext₂ hker]; exact PositiveDefinite.isC0UniversalKernel_gaussianKernel_real zero_lt_one
+  have hk_univ : PositiveDefinite.IsC0DenseKernel (fun x y : ℝ ↦ kernel H x y 1) := by
+    rw [funext₂ hker]; exact PositiveDefinite.isC0DenseKernel_gaussianKernel_real zero_lt_one
   refine ⟨H, inferInstance, inferInstance, inferInstance, inferInstance, hk_univ,
     fun hk f ↦ ?_, ?_, ?_⟩
   · simpa only [Real.sqrt_one, one_mul] using

@@ -49,6 +49,8 @@ obstructions.
   *Combinatorica* **29** (2009), no. 6, 709–727, Theorem 1.
 * D. J. Grynkiewicz, *Structural Additive Theory*, Dev. Math. **30**, Springer, New York, 2013,
   Chapter 11.
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

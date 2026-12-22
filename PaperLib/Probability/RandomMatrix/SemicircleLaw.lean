@@ -33,6 +33,11 @@ infinite-product Gaussian witness.
   `TauCeti.Probability.ae_tendsto_spectralMeasure_gaussianEnsemble_two`,
   `TauCeti.Probability.exists_gaussianEnsemble_semicircle_limit`: almost-sure semicircle limits for
   GOE ($\beta = 1$) and GUE ($\beta = 2$) and an infinite-product Gaussian witness.
+
+## References
+
+* Simona Diaconu, *More Limiting Distributions for Eigenvalues of Wigner Matrices*,
+  arXiv:2203.08712 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -268,8 +273,8 @@ private lemma pairwise_disjoint_gaussianEnsembleBlock_one :
     rw [Function.onFun, gaussianEnsembleBlock, gaussianEnsembleBlock]
   · rw [ite_eq_left rfl, ite_eq_left rfl, Finset.disjoint_singleton]
     exact fun h ↦ hne (congrArg Sum.inl (Subtype.ext h))
-  · rw [ite_eq_left rfl, Finset.disjoint_singleton]; exact fun h ↦ ij₁.2.ne (by rw [h])
-  · rw [ite_eq_left rfl, Finset.disjoint_singleton]; exact fun h ↦ ij₂.2.ne (by rw [← h])
+  · rw [ite_eq_left rfl, Finset.disjoint_singleton]; exact fun h ↦ ij₁.property.ne (by rw [h])
+  · rw [ite_eq_left rfl, Finset.disjoint_singleton]; exact fun h ↦ ij₂.property.ne (by rw [← h])
   · rw [Finset.disjoint_singleton]; exact fun h ↦ hne (congrArg Sum.inr (Prod.mk.inj h).1)
 
 private lemma pairwise_disjoint_gaussianEnsembleBlock_two :
@@ -449,7 +454,7 @@ theorem ae_tendsto_spectralMeasure_gaussianEnsemble_two
   have hindep_w : iIndepFun (fun k : StrictUpper ⊕ ℕ ↦ Sum.elim ξ (fun i ω ↦ (η i ω : ℂ)) k) P :=
     (hblk.comp φ hφ).congr fun k ↦ .of_forall fun _ ↦ by cases k <;> rfl
   have hcm (ij : StrictUpper) := complex_gaussian_moments
-    (hindep.indepFun fun h : ij.val = (ij.val.2, ij.val.1) ↦ ij.2.ne (Prod.mk.inj h).1)
+    (hindep.indepFun fun h : ij.val = (ij.val.2, ij.val.1) ↦ ij.property.ne (Prod.mk.inj h).1)
     (hg ij.val) (hg (ij.val.2, ij.val.1))
   have hgm := fun i ↦ standard_gaussian_moments (hg (i, i))
   have hξ_var (ij : StrictUpper) : ∫ ω, ‖ξ ij ω‖ ^ 2 ∂P = ((1 : ℝ≥0) : ℝ) := by

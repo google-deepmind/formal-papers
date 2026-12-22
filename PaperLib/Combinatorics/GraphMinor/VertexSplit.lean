@@ -55,6 +55,11 @@ under standard Lean axioms:
   `SimpleGraph.k33PlusV`, `SimpleGraph.not_isWagnerPlanar_k33PlusV`,
   `SimpleGraph.not_isTopologicallyPlanar_k33PlusV`, `SimpleGraph.cliqueFree_four_k33PlusV`,
   `SimpleGraph.ncard_edgeSet_k33PlusV`.
+
+## References
+
+* Linsong Wei, Yuqi Xu, Weihua Yang, Yunxia Zhang, *A characterization of 4-connected graphs
+  with no $K_{3,3}+v$-minor*, arXiv:2310.12283 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,16 +100,16 @@ vertices `Sum.inr false` (joined to `A \ {v}`) and `Sum.inr true` (joined to `B 
 def fourSplit (G : SimpleGraph V) (v : V) (A B : Set V) :
     SimpleGraph ({x : V // x ≠ v} ⊕ Bool) where
   Adj
-    | .inl x, .inl y => G.Adj x.1 y.1
-    | .inl x, .inr false | .inr false, .inl x => x.1 ∈ A
-    | .inl x, .inr true | .inr true, .inl x => x.1 ∈ B
+    | .inl x, .inl y => G.Adj x.val y.val
+    | .inl x, .inr false | .inr false, .inl x => x.val ∈ A
+    | .inl x, .inr true | .inr true, .inl x => x.val ∈ B
     | .inr b₁, .inr b₂ => b₁ ≠ b₂
   symm := ⟨fun u w h ↦ by
     rcases u with x | (_ | _) <;> rcases w with y | (_ | _) <;>
       first | exact h.symm | exact h⟩
   loopless := ⟨fun u h ↦ by
     rcases u with x | (_ | _)
-    · exact G.loopless.irrefl x.1 h
+    · exact G.loopless.irrefl x.val h
     · exact h rfl
     · exact h rfl⟩
 
@@ -112,30 +117,30 @@ def fourSplit (G : SimpleGraph V) (v : V) (A B : Set V) :
 theorem fourSplit_def (G : SimpleGraph V) (v : V) (A B : Set V) (u w : {x : V // x ≠ v} ⊕ Bool) :
     (G.fourSplit v A B).Adj u w ↔
       match u, w with
-      | .inl x, .inl y => G.Adj x.1 y.1
-      | .inl x, .inr false | .inr false, .inl x => x.1 ∈ A
-      | .inl x, .inr true | .inr true, .inl x => x.1 ∈ B
+      | .inl x, .inl y => G.Adj x.val y.val
+      | .inl x, .inr false | .inr false, .inl x => x.val ∈ A
+      | .inl x, .inr true | .inr true, .inl x => x.val ∈ B
       | .inr b₁, .inr b₂ => b₁ ≠ b₂ := Iff.rfl
 
 @[simp, grind =] theorem fourSplit_adj_inl_inl {G : SimpleGraph V} {v : V} {A B : Set V}
     {x y : {z : V // z ≠ v}} :
-    (G.fourSplit v A B).Adj (.inl x) (.inl y) ↔ G.Adj x.1 y.1 := Iff.rfl
+    (G.fourSplit v A B).Adj (.inl x) (.inl y) ↔ G.Adj x.val y.val := Iff.rfl
 
 @[simp, grind =] theorem fourSplit_adj_inl_inr_false {G : SimpleGraph V} {v : V} {A B : Set V}
     {x : {z : V // z ≠ v}} :
-    (G.fourSplit v A B).Adj (.inl x) (.inr false) ↔ x.1 ∈ A := Iff.rfl
+    (G.fourSplit v A B).Adj (.inl x) (.inr false) ↔ x.val ∈ A := Iff.rfl
 
 @[simp, grind =] theorem fourSplit_adj_inr_false_inl {G : SimpleGraph V} {v : V} {A B : Set V}
     {x : {z : V // z ≠ v}} :
-    (G.fourSplit v A B).Adj (.inr false) (.inl x) ↔ x.1 ∈ A := Iff.rfl
+    (G.fourSplit v A B).Adj (.inr false) (.inl x) ↔ x.val ∈ A := Iff.rfl
 
 @[simp, grind =] theorem fourSplit_adj_inl_inr_true {G : SimpleGraph V} {v : V} {A B : Set V}
     {x : {z : V // z ≠ v}} :
-    (G.fourSplit v A B).Adj (.inl x) (.inr true) ↔ x.1 ∈ B := Iff.rfl
+    (G.fourSplit v A B).Adj (.inl x) (.inr true) ↔ x.val ∈ B := Iff.rfl
 
 @[simp, grind =] theorem fourSplit_adj_inr_true_inl {G : SimpleGraph V} {v : V} {A B : Set V}
     {x : {z : V // z ≠ v}} :
-    (G.fourSplit v A B).Adj (.inr true) (.inl x) ↔ x.1 ∈ B := Iff.rfl
+    (G.fourSplit v A B).Adj (.inr true) (.inl x) ↔ x.val ∈ B := Iff.rfl
 
 @[simp, grind =] theorem fourSplit_adj_inr_inr {G : SimpleGraph V} {v : V} {A B : Set V}
     {b₁ b₂ : Bool} : (G.fourSplit v A B).Adj (.inr b₁) (.inr b₂) ↔ b₁ ≠ b₂ := by
@@ -168,8 +173,8 @@ theorem fourSplit_mono {G : SimpleGraph V} {v : V} {A₁ B₁ A₂ B₂ : Set V}
 /-- Graph isomorphism on `SimpleGraph.fourSplit` induced by an isomorphism `e : G₁ ≃g G₂`. -/
 def Iso.fourSplitIso {G₁ : SimpleGraph V} {G₂ : SimpleGraph W} (e : G₁ ≃g G₂) (v : V)
     (A B : Set V) : G₁.fourSplit v A B ≃g G₂.fourSplit (e v) (e '' A) (e '' B) where
-  toFun := Sum.map (fun x ↦ ⟨e x.1, fun h ↦ x.2 (e.injective h)⟩) id
-  invFun := Sum.map (fun y ↦ ⟨e.symm y.1, fun h ↦ y.2 (by simpa using congrArg e h)⟩) id
+  toFun := Sum.map (fun x ↦ ⟨e x.val, fun h ↦ x.property (e.injective h)⟩) id
+  invFun := Sum.map (fun y ↦ ⟨e.symm y.val, fun h ↦ y.property (by simpa using congrArg e h)⟩) id
   left_inv u := by rcases u with x | b <;> simp
   right_inv u := by rcases u with y | b <;> simp
   map_rel_iff' {u w} := by
@@ -179,12 +184,12 @@ def Iso.fourSplitIso {G₁ : SimpleGraph V} {G₂ : SimpleGraph W} (e : G₁ ≃
 @[simp] theorem Iso.fourSplitIso_apply {G₁ : SimpleGraph V} {G₂ : SimpleGraph W} (e : G₁ ≃g G₂)
     (v : V) (A B : Set V) (u : {x : V // x ≠ v} ⊕ Bool) :
     e.fourSplitIso v A B u =
-      Sum.map (fun x ↦ ⟨e x.1, fun h ↦ x.2 (e.injective h)⟩) id u := by cases u <;> rfl
+      Sum.map (fun x ↦ ⟨e x.val, fun h ↦ x.property (e.injective h)⟩) id u := by cases u <;> rfl
 
 @[simp] theorem Iso.fourSplitIso_symm_apply {G₁ : SimpleGraph V} {G₂ : SimpleGraph W}
     (e : G₁ ≃g G₂) (v : V) (A B : Set V) (u : {y : W // y ≠ e v} ⊕ Bool) :
     (e.fourSplitIso v A B).symm u =
-      Sum.map (fun y ↦ ⟨e.symm y.1, fun h ↦ y.2 (by simpa using congrArg e h)⟩) id u := by
+      Sum.map (fun y ↦ ⟨e.symm y.val, fun h ↦ y.property (by simpa using congrArg e h)⟩) id u := by
   cases u <;> rfl
 
 private lemma contractProj_split_eq_inl_iff {v : V}
@@ -209,7 +214,7 @@ noncomputable def fourSplitContractIso {G : SimpleGraph V} {v : V} {A B : Set V}
     (G.fourSplit v A B).contractEdge s(.inr false, .inr true) ≃g G := by
   classical
   let e₀ : Sym2 ({x : V // x ≠ v} ⊕ Bool) := s(.inr false, .inr true)
-  let col : ({x : V // x ≠ v} ⊕ Bool) → V := fun u ↦ match u with | .inl x => x.1 | .inr _ => v
+  let col : ({x : V // x ≠ v} ⊕ Bool) → V := fun u ↦ match u with | .inl x => x.val | .inr _ => v
   have hcol : ∀ u w, (edgeSetoid e₀).r u w → col u = col w := fun u w h ↦ by
     rcases h with rfl | h
     · rfl
@@ -229,11 +234,11 @@ noncomputable def fourSplitContractIso {G : SimpleGraph V} {v : V} {A B : Set V}
   intro c₁ c₂; refine Quotient.ind₂ (fun u₁ u₂ ↦ ?_) c₁ c₂
   change G.Adj (col u₁) (col u₂) ↔
     ((G.fourSplit v A B).contractEdge e₀).Adj (contractProj e₀ u₁) (contractProj e₀ u₂)
-  have hmemAB : ∀ x : {z : V // z ≠ v}, x.1 ∈ A ∨ x.1 ∈ B ↔ G.Adj v x.1 := fun x ↦ by
+  have hmemAB : ∀ x : {z : V // z ≠ v}, x.val ∈ A ∨ x.val ∈ B ↔ G.Adj v x.val := fun x ↦ by
     rw [← Set.mem_union, hAB, mem_neighborSet]
   have hinr_eq : ∀ b₁ b₂ : Bool, contractProj e₀ (.inr b₁) = contractProj e₀ (.inr b₂) := by
     intro b₁ b₂; cases b₁ <;> cases b₂ <;> simp [e₀, Sym2.eq_swap]
-  have hinl_inr : ∀ (x : {z : V // z ≠ v}) (b : Bool), G.Adj x.1 v ↔
+  have hinl_inr : ∀ (x : {z : V // z ≠ v}) (b : Bool), G.Adj x.val v ↔
       ((G.fourSplit v A B).contractEdge e₀).Adj (contractProj e₀ (.inl x))
         (contractProj e₀ (.inr b)) := fun x b ↦ by
     rw [contractEdge_adj_iff]
@@ -294,7 +299,7 @@ theorem IsVertexConnected.fourSplit {G : SimpleGraph V} {v : V} {A B : Set V}
       intro x y hxy; by_cases hx : x = v <;> by_cases hy : y = v <;> simp_all
     exact le_trans hG.add_one_le_card (ENat.card_le_card_of_injective hinj)
   · let s₀ : Set V := {x : V | ∃ hx : x ≠ v, Sum.inl ⟨x, hx⟩ ∈ s}
-    have hmem_s₀ : ∀ x : {z : V // z ≠ v}, x.1 ∈ s₀ ↔ Sum.inl x ∈ s := fun ⟨x, hx⟩ ↦ by
+    have hmem_s₀ : ∀ x : {z : V // z ≠ v}, x.val ∈ s₀ ↔ Sum.inl x ∈ s := fun ⟨x, hx⟩ ↦ by
       simp [s₀, hx]
     have hbound := encard_proj_split_le s
     by_cases hhub : Sum.inr false ∈ s ∨ Sum.inr true ∈ s
@@ -315,11 +320,11 @@ theorem IsVertexConnected.fourSplit {G : SimpleGraph V} {v : V} {A B : Set V}
       have hreach_inl : ∀ (x y : {z : V // z ≠ v}) (hx : Sum.inl x ∉ s) (hy : Sum.inl y ∉ s),
           (H.induce sᶜ).Reachable ⟨.inl x, hx⟩ ⟨.inl y, hy⟩ := fun x y hx hy ↦ by
         let f : G.induce (insert v s₀)ᶜ →g H.induce sᶜ :=
-          { toFun := fun z ↦ ⟨.inl ⟨z.1, fun hv ↦ z.2 (Or.inl hv)⟩,
-              (hmem_s₀ ⟨z.1, _⟩).not.mp fun hz ↦ z.2 (Or.inr hz)⟩
+          { toFun := fun z ↦ ⟨.inl ⟨z.val, fun hv ↦ z.property (Or.inl hv)⟩,
+              (hmem_s₀ ⟨z.val, _⟩).not.mp fun hz ↦ z.property (Or.inr hz)⟩
             map_rel' := id }
-        exact Reachable.map f (hG_pre ⟨x.1, by simp [x.2, (hmem_s₀ x).not.mpr hx]⟩
-          ⟨y.1, by simp [y.2, (hmem_s₀ y).not.mpr hy]⟩)
+        exact Reachable.map f (hG_pre ⟨x.val, by simp [x.property, (hmem_s₀ x).not.mpr hx]⟩
+          ⟨y.val, by simp [y.property, (hmem_s₀ y).not.mpr hy]⟩)
       have hex_inl : ∀ (u : {z : V // z ≠ v} ⊕ Bool) (hu : u ∈ sᶜ),
           ∃ (x : {z : V // z ≠ v}) (hx : Sum.inl x ∈ sᶜ),
             (H.induce sᶜ).Reachable ⟨u, hu⟩ ⟨.inl x, hx⟩ := fun u hu ↦ by
@@ -344,19 +349,19 @@ theorem IsVertexConnected.fourSplit {G : SimpleGraph V} {v : V} {A B : Set V}
         (lt_of_le_of_lt (le_self_add.trans hbound) hs)
       have hv_not : v ∈ (s₀ᶜ : Set V) := fun ⟨hv, _⟩ ↦ hv rfl
       let liftV : (s₀ᶜ : Set V) → (sᶜ : Set ({x : V // x ≠ v} ⊕ Bool)) := fun z ↦
-        if hz : z.1 = v then ⟨.inr false, hf_not⟩
-        else ⟨.inl ⟨z.1, hz⟩, (hmem_s₀ ⟨z.1, hz⟩).not.mp z.2⟩
-      have hlift_v : ∀ z : (s₀ᶜ : Set V), z.1 = v → liftV z = ⟨.inr false, hf_not⟩ :=
+        if hz : z.val = v then ⟨.inr false, hf_not⟩
+        else ⟨.inl ⟨z.val, hz⟩, (hmem_s₀ ⟨z.val, hz⟩).not.mp z.property⟩
+      have hlift_v : ∀ z : (s₀ᶜ : Set V), z.val = v → liftV z = ⟨.inr false, hf_not⟩ :=
         fun z hz ↦ by dsimp only [liftV]; split_ifs; rfl
-      have hlift_ne : ∀ (z : (s₀ᶜ : Set V)) (hz : z.1 ≠ v),
-          liftV z = ⟨.inl ⟨z.1, hz⟩, (hmem_s₀ ⟨z.1, hz⟩).not.mp z.2⟩ := fun z hz ↦ by
+      have hlift_ne : ∀ (z : (s₀ᶜ : Set V)) (hz : z.val ≠ v),
+          liftV z = ⟨.inl ⟨z.val, hz⟩, (hmem_s₀ ⟨z.val, hz⟩).not.mp z.property⟩ := fun z hz ↦ by
         dsimp only [liftV]; split_ifs with h <;> [exact (hz h).elim; rfl]
       have hhub_adj : (H.induce sᶜ).Adj ⟨.inr false, hf_not⟩ ⟨.inr true, ht_not⟩ := by
         simp [H]
       have hstep_v : ∀ (y : {z : V // z ≠ v}) (hy : Sum.inl y ∈ sᶜ),
-          G.Adj v y.1 → (H.induce sᶜ).Reachable ⟨.inr false, hf_not⟩ ⟨.inl y, hy⟩ := by
+          G.Adj v y.val → (H.induce sᶜ).Reachable ⟨.inr false, hf_not⟩ ⟨.inl y, hy⟩ := by
         intro y hy hadj
-        rcases (hAB.symm ▸ hadj : y.1 ∈ A ∪ B) with hyA | hyB
+        rcases (hAB.symm ▸ hadj : y.val ∈ A ∪ B) with hyA | hyB
         · exact Adj.reachable (show H.Adj (.inr false) (.inl y) from hyA)
         · exact hhub_adj.reachable.trans
             (Adj.reachable (show H.Adj (.inr true) (.inl y) from hyB))
@@ -366,19 +371,19 @@ theorem IsVertexConnected.fourSplit {G : SimpleGraph V} {v : V} {A B : Set V}
         | nil => exact Reachable.refl _
         | @cons w₁ w₂ _ hadj _ ih =>
           refine (?_ : (H.induce sᶜ).Reachable _ _).trans ih
-          change G.Adj w₁.1 w₂.1 at hadj
-          by_cases h1 : w₁.1 = v <;> by_cases h2 : w₂.1 = v
+          change G.Adj w₁.val w₂.val at hadj
+          by_cases h1 : w₁.val = v <;> by_cases h2 : w₂.val = v
           · rw [h1, h2] at hadj; exact (G.loopless.irrefl v hadj).elim
           · rw [hlift_v w₁ h1, hlift_ne w₂ h2]; rw [h1] at hadj
-            exact hstep_v ⟨w₂.1, h2⟩ ((hmem_s₀ ⟨w₂.1, h2⟩).not.mp w₂.2) hadj
+            exact hstep_v ⟨w₂.val, h2⟩ ((hmem_s₀ ⟨w₂.val, h2⟩).not.mp w₂.property) hadj
           · rw [hlift_ne w₁ h1, hlift_v w₂ h2]; rw [h2] at hadj
-            exact (hstep_v ⟨w₁.1, h1⟩ ((hmem_s₀ ⟨w₁.1, h1⟩).not.mp w₁.2) hadj.symm).symm
+            exact (hstep_v ⟨w₁.val, h1⟩ ((hmem_s₀ ⟨w₁.val, h1⟩).not.mp w₁.property) hadj.symm).symm
           · rw [hlift_ne w₁ h1, hlift_ne w₂ h2]
-            exact Adj.reachable (show H.Adj (.inl ⟨w₁.1, h1⟩) (.inl ⟨w₂.1, h2⟩) from hadj)
+            exact Adj.reachable (show H.Adj (.inl ⟨w₁.val, h1⟩) (.inl ⟨w₂.val, h2⟩) from hadj)
       have hto_lift : ∀ (u : {z : V // z ≠ v} ⊕ Bool) (hu : u ∈ sᶜ),
           ∃ z : (s₀ᶜ : Set V), (H.induce sᶜ).Reachable ⟨u, hu⟩ (liftV z) := fun u hu ↦ by
         rcases u with x | (_ | _)
-        · exact ⟨⟨x.1, (hmem_s₀ x).not.mpr hu⟩, by rw [hlift_ne _ x.2]⟩
+        · exact ⟨⟨x.val, (hmem_s₀ x).not.mpr hu⟩, by rw [hlift_ne _ x.property]⟩
         · exact ⟨⟨v, hv_not⟩, by rw [hlift_v _ rfl]⟩
         · exact ⟨⟨v, hv_not⟩, by rw [hlift_v _ rfl]; exact hhub_adj.symm.reachable⟩
       obtain ⟨z₁, hz₁⟩ := hto_lift u₁ hu₁
@@ -535,10 +540,10 @@ theorem Adj.isFourSplit_contractEdge {G : SimpleGraph V} {a b : V}
       match u with
       | .inr false => a
       | .inr true => b
-      | .inl c => Classical.choose (Quotient.exists_rep c.1)
+      | .inl c => Classical.choose (Quotient.exists_rep c.val)
     have hfrom_inl : ∀ c : {c : Quotient (edgeSetoid e) // c ≠ v₀},
-        contractProj e (fromSplit (.inl c)) = c.1 :=
-      fun c ↦ Classical.choose_spec (Quotient.exists_rep c.1)
+        contractProj e (fromSplit (.inl c)) = c.val :=
+      fun c ↦ Classical.choose_spec (Quotient.exists_rep c.val)
     have hmem_img : ∀ {S : Set V} (hS : S ⊆ {z : V | z ≠ a ∧ z ≠ b}) (z : V)
         (_ : z ≠ a ∧ z ≠ b), contractProj e z ∈ contractProj e '' S ↔ z ∈ S :=
       fun hS z hz ↦ ⟨fun ⟨w, hw, hpw⟩ ↦ hp_inj (hS hw) hz hpw ▸ hw, fun hzS ↦ ⟨z, hzS, rfl⟩⟩
@@ -557,8 +562,8 @@ theorem Adj.isFourSplit_contractEdge {G : SimpleGraph V} {a b : V}
         right_inv := fun u ↦ by
           rcases u with c | (_ | _)
           · have hrep := hfrom_inl c
-            have hza : fromSplit (.inl c) ≠ a := fun h ↦ c.2 (by rw [← hrep, h])
-            have hzb : fromSplit (.inl c) ≠ b := fun h ↦ c.2 (by rw [← hrep, h, hpb])
+            have hza : fromSplit (.inl c) ≠ a := fun h ↦ c.property (by rw [← hrep, h])
+            have hzb : fromSplit (.inl c) ≠ b := fun h ↦ c.property (by rw [← hrep, h, hpb])
             simp only [toSplit, hza, hzb, ↓reduceDIte]
             exact congrArg Sum.inl (Subtype.ext hrep)
           · simp [toSplit, fromSplit]
@@ -1008,10 +1013,10 @@ theorem isCyclicallyFourConnected_completeBipartiteGraph_fin3 :
         (L C).ncard ≤ 1 → C.toSimpleGraph.IsAcyclic := by
       intro C hLC u c hc
       have hsub : ∀ {x y : C}, C.toSimpleGraph.Adj x y →
-          (completeBipartiteGraph (Fin 3) (Fin 3)).Adj x.1 y.1 := fun hxy ↦
+          (completeBipartiteGraph (Fin 3) (Fin 3)).Adj x.val y.val := fun hxy ↦
         (deleteEdges_adj.mp ((ConnectedComponent.toSimpleGraph_adj C _ _).mp hxy)).1
       have htwo_left : ∀ {x y z : C}, C.toSimpleGraph.Adj x y → C.toSimpleGraph.Adj y z →
-          x ≠ z → (∃ j : Fin 3, y.1 = .inr j) → False := by
+          x ≠ z → (∃ j : Fin 3, y.val = .inr j) → False := by
         rintro x y z hxy hyz hxz ⟨j, hyj⟩
         have hx := hsub hxy; rw [hyj] at hx; have hz := hsub hyz; rw [hyj] at hz
         rcases x with ⟨x1 | x1, hxC⟩ <;> [skip; simp at hx]
@@ -1030,9 +1035,9 @@ theorem isCyclicallyFourConnected_completeBipartiteGraph_fin3 :
         simp only [Walk.edges_cons, List.nodup_cons, List.mem_cons] at hnodup
         have hne02 : u ≠ v2 := fun heq ↦ by subst heq; exact hnodup.1 (Or.inl Sym2.eq_swap)
         have hne13 : v1 ≠ v3 := fun heq ↦ by subst heq; exact hnodup.2.1 (Or.inl Sym2.eq_swap)
-        rcases h1 : v1.1 with i1 | j1
+        rcases h1 : v1.val with i1 | j1
         · have hb := hsub h12; rw [h1] at hb
-          rcases h2 : v2.1 with i2 | j2
+          rcases h2 : v2.val with i2 | j2
           · rw [h2] at hb; simp at hb
           · exact htwo_left h12 h23 hne13 ⟨j2, h2⟩
         · exact htwo_left h01 h12 hne02 ⟨j1, h1⟩
@@ -1240,7 +1245,7 @@ theorem isVertexConnected_four_doubleWheel {n : ℕ} (hn : 3 ≤ n) :
         rcases u₁ with i₁ | (_ | _) <;> [skip; exact (hu₁ hf).elim; exact (hu₁ ht).elim]
         rcases u₂ with i₂ | (_ | _) <;> [skip; exact (hu₂ hf).elim; exact (hu₂ ht).elim]
         let f : (cycleGraph n).induce s₀ᶜ →g (doubleWheel n).induce sᶜ :=
-          { toFun := fun x ↦ ⟨.inl x.1, x.2⟩
+          { toFun := fun x ↦ ⟨.inl x.val, x.property⟩
             map_rel' := fun hadj ↦ doubleWheel_adj_inl_inl.mpr hadj }
         exact Reachable.map f (hpre ⟨i₁, hu₁⟩ ⟨i₂, hu₂⟩)
 

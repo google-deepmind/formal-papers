@@ -36,6 +36,12 @@ associated preorder category `P`.
   `TransferOrder P` and right classes of weak factorization systems on a finite lattice `P`, and
   the induced order anti-isomorphism with left classes via
   `PaperLib.CategoryTheory.MorphismProperty.wfsOrderIso`.
+
+## References
+
+* Evan E. Franchere, Kyle Ormsby, Angélica M Osorno, Weihang Qin, Riley Waugh, *Self-duality of
+  the lattice of transfer systems via weak factorization systems*, arXiv:2102.04415 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -239,17 +245,17 @@ def transferOrderEquivWFS :
     ⟨R.toMorphismProperty.llp,
       TransferOrder.instIsWeakFactorizationSystem_llp_toMorphismProperty R⟩⟩
   invFun W :=
-    { rel := fun x y ↦ ∃ f : x ⟶ y, W.1 f
+    { rel := fun x y ↦ ∃ f : x ⟶ y, W.val f
       le_of_rel' := fun ⟨f, _⟩ ↦ f.le
-      refl' := fun x ↦ let ⟨L, _⟩ := W.2
-        ⟨𝟙 x, (MorphismProperty.IsWeakFactorizationSystem.isMultiplicative_right L W.1).id_mem x⟩
-      trans' := fun ⟨f, hf⟩ ⟨g, hg⟩ ↦ let ⟨L, _⟩ := W.2
-        ⟨f ≫ g, (MorphismProperty.IsWeakFactorizationSystem.isMultiplicative_right L W.1).comp_mem
+      refl' := fun x ↦ let ⟨L, _⟩ := W.property
+        ⟨𝟙 x, (MorphismProperty.IsWeakFactorizationSystem.isMultiplicative_right L W.val).id_mem x⟩
+      trans' := fun ⟨f, hf⟩ ⟨g, hg⟩ ↦ let ⟨L, _⟩ := W.property
+        ⟨f ≫ g, (MorphismProperty.IsWeakFactorizationSystem.isMultiplicative_right L W.val).comp_mem
           f g hf hg⟩
-      glb_closed' := fun {_ _ _ _} ⟨f, hf⟩ hzy hglb ↦ let ⟨L, _⟩ := W.2
+      glb_closed' := fun {_ _ _ _} ⟨f, hf⟩ hzy hglb ↦ let ⟨L, _⟩ := W.property
         ⟨homOfLE (hglb.1 (Set.mem_insert_of_mem _ rfl)),
           (MorphismProperty.IsWeakFactorizationSystem.isStableUnderBaseChange_right L
-            W.1).of_isPullback
+            W.val).of_isPullback
             (f := homOfLE hzy) (g := f) (f' := homOfLE (hglb.1 (Set.mem_insert _ _)))
             (g' := homOfLE (hglb.1 (Set.mem_insert_of_mem _ rfl)))
             (isPullback_iff_isGLB.mpr hglb) hf⟩ }
@@ -258,7 +264,7 @@ def transferOrderEquivWFS :
       fun hxy ↦ ⟨homOfLE (R.le_of_rel hxy), (R.toMorphismProperty_apply _).mpr hxy⟩⟩
   right_inv W := Subtype.ext <| by
     ext _ _ f
-    change (∃ g : _ ⟶ _, W.1 g) ↔ W.1 f
+    change (∃ g : _ ⟶ _, W.val g) ↔ W.val f
     exact ⟨fun ⟨g, hg⟩ ↦ Subsingleton.elim f g ▸ hg, fun hf ↦ ⟨f, hf⟩⟩
   map_rel_iff' := TransferOrder.toMorphismProperty_le_iff
 
@@ -269,20 +275,20 @@ lemma transferOrderEquivWFS_def :
           ⟨R.toMorphismProperty.llp,
             TransferOrder.instIsWeakFactorizationSystem_llp_toMorphismProperty R⟩⟩
         invFun := fun W ↦
-          { rel := fun x y ↦ ∃ f : x ⟶ y, W.1 f
+          { rel := fun x y ↦ ∃ f : x ⟶ y, W.val f
             le_of_rel' := fun ⟨f, _⟩ ↦ f.le
-            refl' := fun x ↦ let ⟨L, _⟩ := W.2
+            refl' := fun x ↦ let ⟨L, _⟩ := W.property
               ⟨𝟙 x,
-                (MorphismProperty.IsWeakFactorizationSystem.isMultiplicative_right L W.1).id_mem
+                (MorphismProperty.IsWeakFactorizationSystem.isMultiplicative_right L W.val).id_mem
                   x⟩
-            trans' := fun ⟨f, hf⟩ ⟨g, hg⟩ ↦ let ⟨L, _⟩ := W.2
+            trans' := fun ⟨f, hf⟩ ⟨g, hg⟩ ↦ let ⟨L, _⟩ := W.property
               ⟨f ≫ g,
-                (MorphismProperty.IsWeakFactorizationSystem.isMultiplicative_right L W.1).comp_mem
+                (MorphismProperty.IsWeakFactorizationSystem.isMultiplicative_right L W.val).comp_mem
                   f g hf hg⟩
-            glb_closed' := fun {_ _ _ _} ⟨f, hf⟩ hzy hglb ↦ let ⟨L, _⟩ := W.2
+            glb_closed' := fun {_ _ _ _} ⟨f, hf⟩ hzy hglb ↦ let ⟨L, _⟩ := W.property
               ⟨homOfLE (hglb.1 (Set.mem_insert_of_mem _ rfl)),
                 (MorphismProperty.IsWeakFactorizationSystem.isStableUnderBaseChange_right L
-                  W.1).of_isPullback
+                  W.val).of_isPullback
                   (f := homOfLE hzy) (g := f) (f' := homOfLE (hglb.1 (Set.mem_insert _ _)))
                   (g' := homOfLE (hglb.1 (Set.mem_insert_of_mem _ rfl)))
                   (isPullback_iff_isGLB.mpr hglb) hf⟩ }
@@ -305,13 +311,13 @@ lemma transferOrderEquivWFS_apply (R : TransferOrder P) :
 lemma transferOrderEquivWFS_symm_apply_rel
     (W : {W₂ : MorphismProperty P // ∃ W₁, MorphismProperty.IsWeakFactorizationSystem W₁ W₂})
     (x y : P) :
-    ((transferOrderEquivWFS P).symm W).rel x y ↔ ∃ f : x ⟶ y, W.1 f := Iff.rfl
+    ((transferOrderEquivWFS P).symm W).rel x y ↔ ∃ f : x ⟶ y, W.val f := Iff.rfl
 
 /-- Applying `toMorphismProperty` to `(transferOrderEquivWFS P).symm W` recovers `W.1`. -/
 @[simp, grind =]
 lemma toMorphismProperty_transferOrderEquivWFS_symm
     (W : {W₂ : MorphismProperty P // ∃ W₁, MorphismProperty.IsWeakFactorizationSystem W₁ W₂}) :
-    ((transferOrderEquivWFS P).symm W).toMorphismProperty = W.1 := by
+    ((transferOrderEquivWFS P).symm W).toMorphismProperty = W.val := by
   ext _ _ f
   rw [TransferOrder.toMorphismProperty_apply, transferOrderEquivWFS_symm_apply_rel]
   exact ⟨fun ⟨g, hg⟩ ↦ Subsingleton.elim f g ▸ hg, fun hf ↦ ⟨f, hf⟩⟩
@@ -320,8 +326,8 @@ lemma toMorphismProperty_transferOrderEquivWFS_symm
 with `transferOrderOfWFS L W.1`. -/
 lemma transferOrderEquivWFS_symm_apply_eq_transferOrderOfWFS
     (W : {W₂ : MorphismProperty P // ∃ W₁, MorphismProperty.IsWeakFactorizationSystem W₁ W₂})
-    (L : MorphismProperty P) [MorphismProperty.IsWeakFactorizationSystem L W.1] :
-    (transferOrderEquivWFS P).symm W = transferOrderOfWFS L W.1 :=
+    (L : MorphismProperty P) [MorphismProperty.IsWeakFactorizationSystem L W.val] :
+    (transferOrderEquivWFS P).symm W = transferOrderOfWFS L W.val :=
   TransferOrder.toMorphismProperty_injective (by simp)
 
 variable (P)
@@ -384,7 +390,7 @@ lemma transferOrderEquivLeftWFS_symm_apply
 `(OrderDual.ofDual S).1.rlp`. -/
 lemma toMorphismProperty_transferOrderEquivLeftWFS_symm
     (S : ({W₁ : MorphismProperty P // ∃ W₂, MorphismProperty.IsWeakFactorizationSystem W₁ W₂})ᵒᵈ) :
-    ((transferOrderEquivLeftWFS P).symm S).toMorphismProperty = (OrderDual.ofDual S).1.rlp := by
+    ((transferOrderEquivLeftWFS P).symm S).toMorphismProperty = (OrderDual.ofDual S).val.rlp := by
   simp
 
 end Equivalences

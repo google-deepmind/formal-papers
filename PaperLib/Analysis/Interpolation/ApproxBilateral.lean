@@ -35,6 +35,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   Springer, 1976, §3.4, §3.10, §3.11, and §7.1.
 * J. Peetre and G. Sparr, *Interpolation of normed Abelian groups*, Ann. Mat. Pura Appl. (4)
   92 (1972), 217–262.
+* Oleh Lopushansky, *Some exact constants for bilateral approximations in quasi-normed groups*,
+  arXiv:2405.09775 (2024) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

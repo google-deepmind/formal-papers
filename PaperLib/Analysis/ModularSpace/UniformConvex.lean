@@ -6,7 +6,8 @@ module
 
 public import PaperLib.Analysis.ModularSpace.Basic
 public import PaperLib.Analysis.ModularSpace.Instances
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Function
+public import Mathlib.Analysis.Convex.Uniform.Space
 public import Mathlib.Data.EReal.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -57,6 +58,11 @@ failure of `(UUC1)` on `L¹([0, 1])`, proves Dehaish–Kozlowski's convergence l
 * `FunctionModular.tendsto_lpModular_sub_zero_of_limsup_le`,
   `FunctionModular.not_tendsto_sub_zero_of_limsup_eq_lpModular_two_Icc`: `Lᵖ(μ)` specialization
   and sharpness counterexample on `L²([0, 1])`.
+
+## References
+
+* R. I. Bot, C. Zalinescu, *On a variant of Schu's lemma*, arXiv:2406.16378 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

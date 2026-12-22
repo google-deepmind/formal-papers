@@ -36,6 +36,11 @@ complex dimension, and constructs the transitive coordinatewise Möbius automorp
 * `Complex.polydiscMoebius`, `Complex.polydiscMoebiusPartialBiholomorphism`,
   `Complex.polydiscTransitiveAut`: coordinatewise Möbius automorphisms and transitive action on the
   open unit polydisc `ball (0 : ι → ℂ) 1`.
+
+## References
+
+* M. Mateljević, N. Mutavdžić, *The Boundary Schwarz lemma for harmonic and pluriharmonic
+  mappings and some generalisations*, arXiv:2111.02384 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -500,7 +505,7 @@ theorem fderiv_comp_fderiv_symm (e : PartialBiholomorphism E₁ E₂) {z : E₁}
 `fderiv ℂ e z` and `fderiv ℂ e.symm (e z)` as a continuous `ℂ`-linear equivalence `E₁ ≃L[ℂ] E₂`. -/
 noncomputable def fderivEquiv (e : PartialBiholomorphism E₁ E₂) {z : E₁} (hz : z ∈ e.source) :
     E₁ ≃L[ℂ] E₂ :=
-  ContinuousLinearEquiv.equivOfInverse' (fderiv ℂ e z) (fderiv ℂ e.symm (e z))
+  ContinuousLinearEquiv.ofContinuousLinearMap (fderiv ℂ e z) (fderiv ℂ e.symm (e z))
     (e.fderiv_comp_fderiv_symm hz) (e.fderiv_symm_comp_fderiv hz)
 
 /-- Forward evaluation of `PartialBiholomorphism.fderivEquiv`. -/

@@ -35,6 +35,11 @@ This module develops algebraic and variation utilities on `Complex.IsArgLift`
   `Complex.im_integral_logDeriv_eq_argLift_sub`, `Complex.re_integral_logDeriv_eq_log_norm_sub`
 * `Complex.im_integral_logDeriv_horiz`, `Complex.im_integral_logDeriv_vert`,
   `Complex.two_pi_mul_zeroCount_rectangle_eq`
+
+## References
+
+* Arindam Roy, Kevin You, *Non-zero values of a family of approximations of a class of
+  $L$-functions*, arXiv:2411.08364 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,7 +131,7 @@ theorem IsArgLift.pow {g : ℝ → ℂ} {a b : ℝ} {θ : ℝ → ℝ}
   refine ⟨continuousOn_const.mul h.1, fun t ht ↦ ?_⟩
   dsimp only
   conv_lhs => rw [h.2 t ht]
-  rw [mul_pow, norm_pow, Complex.ofReal_pow, ← Complex.exp_nat_mul]
+  rw [mul_pow, norm_pow, Complex.ofReal_pow, ← Complex.exp_natCast_mul]
   congr 2
   push_cast
   ring

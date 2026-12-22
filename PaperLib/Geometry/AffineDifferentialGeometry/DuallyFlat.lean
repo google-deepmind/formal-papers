@@ -51,6 +51,11 @@ and disconnected-slice sharpness witnesses on `EuclideanSpace ℝ (Fin 2)`.
 - `TauCeti.Manifold.quadPotential`, `expSumPotential`,
   `isDualisticallyAutoparallelOn_quadPotential_axis`, `not_isOpenAffineSlice_parallelLines`,
   `parallelLines_projection_sharpness`: quadratic, exponential, and sharpness witnesses.
+
+## References
+
+* Noémie C. Combe, *Learning on hexagonal structures and Monge-Amp\`ere operators*,
+  arXiv:2412.04407 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

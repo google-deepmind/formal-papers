@@ -52,6 +52,12 @@ static extractions and uniform low-frequency bounds.
   `BoundaryElement.norm_extractedPlaneWaveH_le`,
   `BoundaryElement.isBigO_extractedPlaneWaveE`,
   `BoundaryElement.isBigO_extractedPlaneWaveH`.
+
+## References
+
+* Chien V. Le, Kristof Cools, *Suppressing Low-Frequency Cancellation Errors in Far-Field
+  Computation with the MFIE, Müller, and Multitrace Müller Integral Equations*, arXiv:2608.08314
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

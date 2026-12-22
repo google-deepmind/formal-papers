@@ -63,6 +63,8 @@ connected homotopy $2$-types and relative homotopy groups $\pi_2(X, A) \to \pi_1
   DOI: `10.1090/s0002-9904-1949-09213-3`.
 - R. Brown, P. J. Higgins, and R. Sivera, *Nonabelian Algebraic Topology*, EMS Press (2011),
   DOI: `10.4171/083`.
+* Danhua Song, Kai Lou, Ke Wu, Jie Yang, Fuhao Zhang, *3-form Yang-Mills based on 2-crossed
+  modules*, arXiv:2108.12852 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -500,7 +502,7 @@ end IsPrecrossedModule
 scoped instance IsPrecrossedModule.instMulDistribMulActionKer {T G : Type*} [Group T] [Group G]
     [MulDistribMulAction G T] {bdy : T →* G} [IsPrecrossedModule bdy] :
     MulDistribMulAction G bdy.ker where
-  smul g k := ⟨g • (k : T), smul_mem_ker g k.2⟩
+  smul g k := ⟨g • (k : T), smul_mem_ker g k.property⟩
   one_smul k := Subtype.ext (one_smul G (k : T))
   mul_smul g₁ g₂ k := Subtype.ext (mul_smul g₁ g₂ (k : T))
   smul_one g := Subtype.ext (smul_one g)
@@ -558,7 +560,7 @@ end IsCrossedModule
 scoped instance IsCrossedModule.instCommGroupKer {T G : Type*} [Group T] [Group G]
     [MulDistribMulAction G T] {bdy : T →* G} [IsCrossedModule bdy] : CommGroup bdy.ker :=
   { (inferInstance : Group bdy.ker) with
-    mul_comm := fun a b ↦ Subtype.ext (mul_comm_of_mem_ker a.2 (b : T)) }
+    mul_comm := fun a b ↦ Subtype.ext (mul_comm_of_mem_ker a.property (b : T)) }
 
 /-- Multiplicative commutativity typeclass on $\pi_2(\partial) = \ker(\partial)$. -/
 scoped instance IsCrossedModule.instIsMulCommutativeKer {T G : Type*} [Group T] [Group G]
@@ -579,7 +581,8 @@ theorem smul_mul_inv_eq_commutator (t s : T) : (bdy t • s) * s⁻¹ = ⁅t, s�
 
 /-- Image elements $\partial(t) \in G$ act trivially on $\pi_2(\partial) = \ker(\partial)$. -/
 @[simp] theorem bdy_smul_ker (t : T) (k : bdy.ker) : bdy t • k = k := by
-  ext; rw [IsPrecrossedModule.val_smul_ker, peiffer (bdy := bdy), ← mul_comm_of_mem_ker k.2 t,
+  ext; rw [IsPrecrossedModule.val_smul_ker, peiffer (bdy :=
+      bdy), ← mul_comm_of_mem_ker k.property t,
     mul_inv_cancel_right]
 
 /-- Descended homomorphism $\pi_1(\partial) \to_* \mathrm{MulAut}(\ker \partial)$. -/
@@ -631,7 +634,7 @@ variable {T₁ G₁ T₂ G₂ T₃ G₃ : Type*} [Group T₁] [Group G₁] [MulD
 /-- Induced homomorphism $\pi_2(f) : \ker(\partial_1) \to_* \ker(\partial_2)$ on kernels. -/
 @[expose] def mapKer (f : CrossedModuleHom bdy₁ bdy₂) : bdy₁.ker →* bdy₂.ker :=
   ⟨⟨fun k ↦ ⟨f.homTop (k : T₁), by
-      rw [MonoidHom.mem_ker, f.comm_bdy, MonoidHom.mem_ker.mp k.2, map_one]⟩,
+      rw [MonoidHom.mem_ker, f.comm_bdy, MonoidHom.mem_ker.mp k.property, map_one]⟩,
     Subtype.ext (map_one f.homTop)⟩, fun k₁ k₂ ↦ Subtype.ext (map_mul f.homTop (k₁ : T₁) (k₂ : T₁))⟩
 
 @[simp, norm_cast] theorem val_mapKer (f : CrossedModuleHom bdy₁ bdy₂) (k : bdy₁.ker) :
@@ -765,8 +768,11 @@ def Group.conjMulDistribMulAction (G : Type*) [Group G] : MulDistribMulAction G 
 section ConjIdCrossedModule
 attribute [local instance] Group.conjMulDistribMulAction
 /-- Local high-priority conjugation `SMul` instance overriding `Mul.toSMul` on `G`. -/
-local instance (priority := high) Group.instSMulConjLocal {G : Type*} [Group G] : SMul G G :=
+@[expose, instance_reducible]
+def Group.instSMulConjLocal {G : Type*} [Group G] : SMul G G :=
   (Group.conjMulDistribMulAction G).toSMul
+
+attribute [local instance high] Group.instSMulConjLocal
 
 /-- Explicit formula for `Group.conjMulDistribMulAction`. -/
 theorem Group.conjSMul_def {G : Type*} [Group G] (g x : G) : g • x = g * x * g⁻¹ := rfl
@@ -1086,9 +1092,12 @@ def Multiplicative.alternatingInvMulDistribMulAction :
 section AlternatingCyclicWitnesses
 attribute [local instance] Multiplicative.alternatingInvMulDistribMulAction
 /-- Local high-priority alternating `SMul` overriding `Mul.toSMul` on `Multiplicative ℤ`. -/
-local instance (priority := high) Multiplicative.instSMulAlternatingLocal :
+@[expose, instance_reducible]
+def Multiplicative.instSMulAlternatingLocal :
     SMul (Multiplicative ℤ) (Multiplicative ℤ) :=
   Multiplicative.alternatingInvMulDistribMulAction.toSMul
+
+attribute [local instance high] Multiplicative.instSMulAlternatingLocal
 
 /-- Explicit formula for `Multiplicative.alternatingInvMulDistribMulAction`. -/
 theorem Multiplicative.alternatingInvSMul_def (m n : Multiplicative ℤ) :

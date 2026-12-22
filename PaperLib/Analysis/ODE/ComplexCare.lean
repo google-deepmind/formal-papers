@@ -36,6 +36,11 @@ Lyapunov inertia obstructions.
 * `ODE.IsForwardBackwardBVPSol`, `ODE.forall_exists_isForwardBackwardBVPSol_iff_isUnit`,
   `ODE.forall_exists_isForwardBackwardBVPSol_iff_isUnit_care`,
   `ODE.not_forall_exists_isForwardBackwardBVPSol_of_lyapunov_subspace`.
+
+## References
+
+* Piyush Grover, Mandy Huo, *Phase transition in a kinetic mean-field game model of inertial
+  self-propelled agents*, arXiv:2407.18400 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -175,7 +180,7 @@ theorem eq_zero_of_conjTranspose_mul_add_mul_eq_zero {ι₁ ι₂ : Type*}
     rw [hprod]
     exact hunit_of_roots _ fun z hz ↦ hM₂ z ((Polynomial.mem_roots M₂.charpoly_monic.ne_zero).1 hz)
   obtain ⟨u, hu⟩ := hunit; rw [← hu] at haeval
-  simpa [← Matrix.mul_assoc] using congrArg (fun Y ↦ (u⁻¹ : (Matrix ι₁ ι₁ ℂ)ˣ).1 * Y) haeval
+  simpa [← Matrix.mul_assoc] using congrArg (fun Y ↦ (u⁻¹ : (Matrix ι₁ ι₁ ℂ)ˣ).val * Y) haeval
 /-- **Complex Lyapunov injectivity.** -/
 theorem eq_zero_of_lyapunov_eq_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
     {M X : Matrix ι ι ℂ} (hM : IsComplexHurwitz M) (hX : Mᴴ * X + X * M = 0) : X = 0 :=
@@ -1453,7 +1458,7 @@ theorem not_forall_exists_isForwardBackwardBVPSol_of_lyapunov_subspace {m : ℕ}
     (Submodule.finrank_le _).trans_eq (by simp [Fintype.card_sum, Fintype.card_fin])
   have hS₀_lt : Module.finrank ℂ S₀ < m := by omega
   let proj : S₀ →ₗ[ℂ] (Fin m → ℂ) :=
-    { toFun := fun v ↦ v.1 ∘ Sum.inl, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun v ↦ v.val ∘ Sum.inl, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have hnot_surj : ¬ Function.Surjective proj := fun hsurj ↦ by
     have hle := LinearMap.finrank_le_finrank_of_surjective hsurj
     have htarget : Module.finrank ℂ (Fin m → ℂ) = m := by simp

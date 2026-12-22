@@ -13,6 +13,12 @@ Canonical $n$-qubit (`ι`-qubit) Pauli matrices and operators built from `Matrix
 Pauli group `Matrix.pauliGroup`, Pauli weights, stabilizer subgroups, stabilizer codespaces and
 projectors, normalizers, Knill–Laflamme error-detection orthogonality, stabilizer minimum
 distance, and the concrete `[[3, 1, 1]]` bit-flip stabilizer code witness.
+
+## References
+
+* Jefrin Sharmitha Prabhu, Abhinav Vaishya, Shobhit Bhatnagar, Aryaman Manish Kolhe, V. Lalitha,
+  et al., *On the Efficacy of the Peeling Decoder for the Quantum Expander Code*,
+  arXiv:2504.21845 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -358,7 +364,7 @@ noncomputable def pauliOpUnitary {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- The `ι`-qubit Pauli group `𝒫_ι ≤ unitaryGroup (ι → ZMod 2) ℂ`. -/
 noncomputable def pauliGroup (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Subgroup (unitaryGroup (ι → ZMod 2) ℂ) :=
-  Subgroup.closure ({U | ∃ a b : ι → ZMod 2, U.1 = pauliOp a b} ∪ {pauliPhaseUnitary ι 1})
+  Subgroup.closure ({U | ∃ a b : ι → ZMod 2, U.val = pauliOp a b} ∪ {pauliPhaseUnitary ι 1})
 
 section PauliGroupDefs
 
@@ -370,13 +376,14 @@ private lemma zmod4_cases (x : ZMod 4) : x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 :=
   | ⟨2, _⟩ => Or.inr (Or.inr (Or.inl rfl)) | ⟨3, _⟩ => Or.inr (Or.inr (Or.inr rfl))
 
 private lemma coe_inv_unitary (U : unitaryGroup (ι → ZMod 2) ℂ) :
-    ((U⁻¹ : unitaryGroup (ι → ZMod 2) ℂ) : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) = U.1ᴴ := by
-  have hU : U.1 * U.1ᴴ = 1 := by simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.2
+    ((U⁻¹ : unitaryGroup (ι → ZMod 2) ℂ) : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) = U.valᴴ := by
+  have hU : U.val * U.valᴴ = 1 := by
+      simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.property
   calc ((U⁻¹ : unitaryGroup _ ℂ) : Matrix _ _ ℂ)
-      = ((U⁻¹ : unitaryGroup _ ℂ) : Matrix _ _ ℂ) * (U.1 * U.1ᴴ) := by rw [hU, Matrix.mul_one]
-    _ = ((U⁻¹ * U : unitaryGroup _ ℂ) : Matrix _ _ ℂ) * U.1ᴴ := by
+      = ((U⁻¹ : unitaryGroup _ ℂ) : Matrix _ _ ℂ) * (U.val * U.valᴴ) := by rw [hU, Matrix.mul_one]
+    _ = ((U⁻¹ * U : unitaryGroup _ ℂ) : Matrix _ _ ℂ) * U.valᴴ := by
         rw [Submonoid.coe_mul, Matrix.mul_assoc]
-    _ = U.1ᴴ := by simp
+    _ = U.valᴴ := by simp
 
 theorem pauliOpUnitary_mem_pauliGroup (a b : ι → ZMod 2) : pauliOpUnitary a b ∈ pauliGroup ι :=
   Subgroup.subset_closure (Set.mem_union_left _ ⟨a, b, rfl⟩)
@@ -429,9 +436,9 @@ theorem pauliPhaseUnitary_mem_pauliGroup (r : ZMod 4) : pauliPhaseUnitary ι r �
 
 theorem mem_pauliGroup_iff {U : unitaryGroup (ι → ZMod 2) ℂ} :
     U ∈ pauliGroup ι ↔
-      ∃ (r : ZMod 4) (a b : ι → ZMod 2), U.1 = (Complex.I ^ r.val) • pauliOp a b := by
+      ∃ (r : ZMod 4) (a b : ι → ZMod 2), U.val = (Complex.I ^ r.val) • pauliOp a b := by
   let H : Subgroup (unitaryGroup (ι → ZMod 2) ℂ) :=
-    { carrier := {V | ∃ (r : ZMod 4) (a b : ι → ZMod 2), V.1 = (Complex.I ^ r.val) • pauliOp a b}
+    { carrier := {V | ∃ (r : ZMod 4) (a b : ι → ZMod 2), V.val = (Complex.I ^ r.val) • pauliOp a b}
       one_mem' := ⟨0, 0, 0, by simp⟩
       mul_mem' := by
         rintro V₁ V₂ ⟨r₁, a₁, b₁, h₁⟩ ⟨r₂, a₂, b₂, h₂⟩
@@ -452,7 +459,7 @@ theorem mem_pauliGroup_iff {U : unitaryGroup (ι → ZMod 2) ℂ} :
     · rw [Set.mem_singleton_iff] at hV; subst hV; exact ⟨1, 0, 0, by simp [pauliPhaseUnitary]⟩
   refine ⟨fun hU ↦ hle hU, fun ⟨r, a, b, hU⟩ ↦ ?_⟩
   have heq : U = pauliPhaseUnitary ι r * pauliOpUnitary a b := Subtype.ext <| by
-    rw [Submonoid.coe_mul]; change U.1 = (Complex.I ^ r.val) • (1 : Matrix _ _ ℂ) * pauliOp a b
+    rw [Submonoid.coe_mul]; change U.val = (Complex.I ^ r.val) • (1 : Matrix _ _ ℂ) * pauliOp a b
     rw [hU, smul_mul_assoc, one_mul]
   exact heq ▸ mul_mem (pauliPhaseUnitary_mem_pauliGroup r) (pauliOpUnitary_mem_pauliGroup a b)
 
@@ -473,18 +480,21 @@ theorem pauliGroup_repr_unique {r₁ r₂ : ZMod 4} {a₁ b₁ a₂ b₂ : ι �
 
 /-- The canonical symplectic pair `(a, b)` of a Pauli group element `U`. -/
 noncomputable def pauliSymplecticRepr (U : pauliGroup ι) : (ι → ZMod 2) × (ι → ZMod 2) :=
-  let h := mem_pauliGroup_iff.mp U.2; (h.choose_spec.choose, h.choose_spec.choose_spec.choose)
+  let h := mem_pauliGroup_iff.mp U.property;
+      (h.choose_spec.choose, h.choose_spec.choose_spec.choose)
 
 /-- The canonical phase exponent `r ∈ ZMod 4` of a Pauli group element `U = i^r P(a, b)`. -/
-noncomputable def pauliPhase (U : pauliGroup ι) : ZMod 4 := (mem_pauliGroup_iff.mp U.2).choose
+noncomputable def pauliPhase (U : pauliGroup ι) : ZMod 4 :=
+    (mem_pauliGroup_iff.mp U.property).choose
 
 theorem pauliGroup_coe_eq_phase_smul_pauliOp (U : pauliGroup ι) :
-    U.1.1 = (Complex.I ^ (pauliPhase U).val) •
+    U.val.val = (Complex.I ^ (pauliPhase U).val) •
       pauliOp (pauliSymplecticRepr U).1 (pauliSymplecticRepr U).2 :=
-  (mem_pauliGroup_iff.mp U.2).choose_spec.choose_spec.choose_spec
+  (mem_pauliGroup_iff.mp U.property).choose_spec.choose_spec.choose_spec
 
 theorem pauliSymplecticRepr_eq_iff (U : pauliGroup ι) (a b : ι → ZMod 2) :
-    pauliSymplecticRepr U = (a, b) ↔ ∃ r : ZMod 4, U.1.1 = (Complex.I ^ r.val) • pauliOp a b := by
+    pauliSymplecticRepr U = (a, b) ↔
+        ∃ r : ZMod 4, U.val.val = (Complex.I ^ r.val) • pauliOp a b := by
   refine ⟨fun h ↦ ⟨pauliPhase U, ?_⟩, fun ⟨r, hr⟩ ↦ ?_⟩
   · have hcoe := pauliGroup_coe_eq_phase_smul_pauliOp U; rwa [h] at hcoe
   · have hu := pauliGroup_repr_unique ((pauliGroup_coe_eq_phase_smul_pauliOp U).symm.trans hr)
@@ -512,9 +522,9 @@ theorem pauliSymplecticRepr_eq_iff (U : pauliGroup ι) (a b : ι → ZMod 2) :
     add_comm (pauliPhase U + pauliPhase V)]; rfl
 
 theorem pauliGroup_mul_comm (U V : pauliGroup ι) :
-    U.1.1 * V.1.1 = (-1 : ℂ) ^ (symplecticPairing (pauliSymplecticRepr U).1
+    U.val.val * V.val.val = (-1 : ℂ) ^ (symplecticPairing (pauliSymplecticRepr U).1
       (pauliSymplecticRepr U).2 (pauliSymplecticRepr V).1 (pauliSymplecticRepr V).2).val •
-        (V.1.1 * U.1.1) := by
+        (V.val.val * U.val.val) := by
   rw [pauliGroup_coe_eq_phase_smul_pauliOp U, pauliGroup_coe_eq_phase_smul_pauliOp V,
     smul_mul_smul_comm, smul_mul_smul_comm, pauliOp_mul_comm, smul_smul, smul_smul,
     mul_comm (Complex.I ^ (pauliPhase U).val), mul_comm ((-1 : ℂ) ^ _)]
@@ -522,18 +532,18 @@ theorem pauliGroup_mul_comm (U V : pauliGroup ι) :
 theorem mem_pauliGroup_comm_iff (U V : pauliGroup ι) :
     Commute U V ↔ symplecticPairing (pauliSymplecticRepr U).1 (pauliSymplecticRepr U).2
       (pauliSymplecticRepr V).1 (pauliSymplecticRepr V).2 = 0 := by
-  have hUV : Commute U V ↔ U.1.1 * V.1.1 = V.1.1 * U.1.1 :=
-    ⟨fun h ↦ by simpa [Submonoid.coe_mul] using congrArg (fun g : pauliGroup ι ↦ g.1.1) h.eq,
+  have hUV : Commute U V ↔ U.val.val * V.val.val = V.val.val * U.val.val :=
+    ⟨fun h ↦ by simpa [Submonoid.coe_mul] using congrArg (fun g : pauliGroup ι ↦ g.val.val) h.eq,
      fun h ↦ Subtype.ext (Subtype.ext (by simpa [Submonoid.coe_mul] using h))⟩
-  rw [hUV, pauliGroup_mul_comm U V]; set M := V.1.1 * U.1.1
+  rw [hUV, pauliGroup_mul_comm U V]; set M := V.val.val * U.val.val
   have hM : M ≠ 0 := fun h0 ↦ by
-    have hU : U.1.1 * U.1.1ᴴ = 1 := by
-      simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.1.2
-    have hV : V.1.1 * V.1.1ᴴ = 1 := by
-      simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V.1.2
+    have hU : U.val.val * U.val.valᴴ = 1 := by
+      simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.val.property
+    have hV : V.val.val * V.val.valᴴ = 1 := by
+      simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V.val.property
     have h1 : M * Mᴴ = 1 := by
       simp only [M, conjTranspose_mul]
-      rw [Matrix.mul_assoc V.1.1, ← Matrix.mul_assoc U.1.1, hU, Matrix.one_mul, hV]
+      rw [Matrix.mul_assoc V.val.val, ← Matrix.mul_assoc U.val.val, hU, Matrix.one_mul, hV]
     rw [h0, zero_mul] at h1
     exact (one_ne_zero : (1 : ℂ) ≠ 0)
       (by simpa using congr_fun₂ h1.symm (0 : ι → ZMod 2) (0 : ι → ZMod 2))
@@ -559,10 +569,11 @@ theorem mem_center_pauliGroup_iff {U : pauliGroup ι} :
     (symplecticPairing_nondegenerate hsp).1 (symplecticPairing_nondegenerate hsp).2
 
 theorem mem_center_pauliGroup_iff_exists_phase {U : pauliGroup ι} :
-    U ∈ Subgroup.center (pauliGroup ι) ↔ ∃ r : ZMod 4, U.1.1 = (Complex.I ^ r.val) • 1 := by
+    U ∈ Subgroup.center (pauliGroup ι) ↔ ∃ r : ZMod 4, U.val.val = (Complex.I ^ r.val) • 1 := by
   rw [mem_center_pauliGroup_iff, pauliSymplecticRepr_eq_iff]; simp
 
-theorem pauliGroup_sq_eq_one_or_neg_one (U : pauliGroup ι) : U.1.1 ^ 2 = 1 ∨ U.1.1 ^ 2 = -1 := by
+theorem pauliGroup_sq_eq_one_or_neg_one (U : pauliGroup ι) : U.val.val ^ 2 = 1 ∨
+    U.val.val ^ 2 = -1 := by
   rw [sq, pauliGroup_coe_eq_phase_smul_pauliOp U, smul_mul_smul_comm, pauliOp_mul_self,
     smul_smul, ← mul_pow Complex.I Complex.I, Complex.I_mul_I]
   rcases Nat.even_or_odd ((pauliPhase U).val +
@@ -582,7 +593,7 @@ noncomputable def pauliGroupEquiv (ι : Type*) [Fintype ι] [DecidableEq ι] :
   left_inv U := Subtype.ext <| Subtype.ext <| by
     rw [Submonoid.coe_mul]
     change ((Complex.I ^ (pauliPhase U).val) • (1 : Matrix _ _ ℂ)) *
-      pauliOp (pauliSymplecticRepr U).1 (pauliSymplecticRepr U).2 = U.1.1
+      pauliOp (pauliSymplecticRepr U).1 (pauliSymplecticRepr U).2 = U.val.val
     rw [smul_mul_assoc, one_mul, ← pauliGroup_coe_eq_phase_smul_pauliOp]
   right_inv x := by
     have hmat : ((pauliPhaseUnitary ι x.1 * pauliOpUnitary x.2.1 x.2.2 :
@@ -647,10 +658,10 @@ theorem pauliWeight_def (U : pauliGroup ι) :
       pauliWeight U := by simp [pauliWeight_def]
 
 theorem pauliWeight_eq_of_eq_phase_smul {U V : pauliGroup ι} {r : ZMod 4}
-    (h : V.1.1 = (Complex.I ^ r.val) • U.1.1) : pauliWeight V = pauliWeight U := by
+    (h : V.val.val = (Complex.I ^ r.val) • U.val.val) : pauliWeight V = pauliWeight U := by
   have hV : V = ⟨pauliPhaseUnitary ι r, pauliPhaseUnitary_mem_pauliGroup r⟩ * U := by
     apply Subtype.ext; apply Subtype.ext; rw [Submonoid.coe_mul]
-    change V.1.1 = ((Complex.I ^ r.val) • (1 : Matrix _ _ ℂ)) * U.1.1
+    change V.val.val = ((Complex.I ^ r.val) • (1 : Matrix _ _ ℂ)) * U.val.val
     rw [h, smul_mul_assoc, one_mul]
   rw [hV, pauliWeight_smul_phase]
 
@@ -666,7 +677,7 @@ private lemma single_pauli_eq_pauliHermSingle {M : Matrix (ZMod 2) (ZMod 2) ℂ}
 theorem pauliWeight_eq_card_support_factor (U : pauliGroup ι) {c : ℂ} (hc : c ≠ 0)
     (f : ι → Matrix (ZMod 2) (ZMod 2) ℂ)
     (hf : ∀ i, f i = pauliI ∨ f i = pauliX ∨ f i = pauliY ∨ f i = pauliZ)
-    (hU : U.1.1 = c • piKronecker f) :
+    (hU : U.val.val = c • piKronecker f) :
     pauliWeight U = (Finset.univ.filter fun i ↦ f i ≠ 1).card := by
   choose u v huv using fun i ↦ single_pauli_eq_pauliHermSingle (hf i)
   have hpi : piKronecker f = (Complex.I ^ (∑ i : ι, (u i * v i).val)) • pauliOp u v := by
@@ -704,8 +715,8 @@ private lemma zmod4_sq_eq_one_cases {d : ZMod 4} (hsq : (Complex.I ^ d.val) ^ 2 
 theorem IsStabilizerSubgroup.finite {S : Subgroup (unitaryGroup (ι → ZMod 2) ℂ)}
     (hS : IsStabilizerSubgroup S) : Finite S := by
   have : Finite (pauliGroup ι) := finite_pauliGroup ι
-  exact Finite.of_injective (fun U : S ↦ (⟨U.1, hS.1 U.2⟩ : pauliGroup ι))
-    (fun _ _ h ↦ Subtype.ext (congrArg (fun x : pauliGroup ι ↦ x.1) h))
+  exact Finite.of_injective (fun U : S ↦ (⟨U.val, hS.1 U.property⟩ : pauliGroup ι))
+    (fun _ _ h ↦ Subtype.ext (congrArg (fun x : pauliGroup ι ↦ x.val) h))
 
 theorem IsStabilizerSubgroup.sq_eq_one {S : Subgroup (unitaryGroup (ι → ZMod 2) ℂ)}
     (hS : IsStabilizerSubgroup S) {U : unitaryGroup (ι → ZMod 2) ℂ} (hU : U ∈ S) : U ^ 2 = 1 := by
@@ -716,17 +727,18 @@ theorem IsStabilizerSubgroup.sq_eq_one {S : Subgroup (unitaryGroup (ι → ZMod 
 
 theorem IsStabilizerSubgroup.isHermitian {S : Subgroup (unitaryGroup (ι → ZMod 2) ℂ)}
     (hS : IsStabilizerSubgroup S) {U : unitaryGroup (ι → ZMod 2) ℂ} (hU : U ∈ S) :
-    U.1.IsHermitian := by
-  have hsq : U.1 * U.1 = 1 := by
+    U.val.IsHermitian := by
+  have hsq : U.val * U.val = 1 := by
     simpa [sq, Submonoid.coe_mul] using congrArg Subtype.val (hS.sq_eq_one hU)
-  have hunit : U.1ᴴ * U.1 = 1 := by simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
-  rw [IsHermitian]; calc U.1ᴴ = U.1ᴴ * (U.1 * U.1) := by rw [hsq, Matrix.mul_one]
-    _ = (U.1ᴴ * U.1) * U.1 := by rw [Matrix.mul_assoc]
-    _ = U.1 := by rw [hunit, Matrix.one_mul]
+  have hunit : U.valᴴ * U.val = 1 := by
+      simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
+  rw [IsHermitian]; calc U.valᴴ = U.valᴴ * (U.val * U.val) := by rw [hsq, Matrix.mul_one]
+    _ = (U.valᴴ * U.val) * U.val := by rw [Matrix.mul_assoc]
+    _ = U.val := by rw [hunit, Matrix.one_mul]
 
 theorem IsStabilizerSubgroup.eq_pm_pauliHermOp {S : Subgroup (unitaryGroup (ι → ZMod 2) ℂ)}
     (hS : IsStabilizerSubgroup S) {U : unitaryGroup (ι → ZMod 2) ℂ} (hU : U ∈ S) :
-    ∃ (s : Bool) (a b : ι → ZMod 2), U.1 = (if s then (1 : ℂ) else -1) • pauliHermOp a b := by
+    ∃ (s : Bool) (a b : ι → ZMod 2), U.val = (if s then (1 : ℂ) else -1) • pauliHermOp a b := by
   let U' : pauliGroup ι := ⟨U, hS.1 hU⟩
   set a := (pauliSymplecticRepr U').1; set b := (pauliSymplecticRepr U').2
   let k : ℕ := ∑ i : ι, (a i * b i).val; let d : ZMod 4 := pauliPhase U' - (k : ZMod 4)
@@ -735,12 +747,12 @@ theorem IsStabilizerSubgroup.eq_pm_pauliHermOp {S : Subgroup (unitaryGroup (ι �
       rw [show (4 : ℕ) = 2 * 2 by rfl, pow_mul, Complex.I_sq]; norm_num
     rw [ZMod.val_natCast]; conv_lhs => rw [← Nat.mod_add_div k 4, pow_add, pow_mul, hp4,
       one_pow, mul_one]
-  have hUH : U.1 = (Complex.I ^ d.val) • pauliHermOp a b := by
+  have hUH : U.val = (Complex.I ^ d.val) • pauliHermOp a b := by
     rw [pauliGroup_coe_eq_phase_smul_pauliOp U', pauliHermOp_eq_smul_pauliOp a b, smul_smul,
       hk, complex_I_pow_val_add, sub_add_cancel]
   have hsq : (Complex.I ^ d.val) ^ 2 = 1 := by
     have h1 := congrArg (fun M ↦ (M * M) 0 0) hUH
-    have hU2 : U.1 * U.1 = 1 := by
+    have hU2 : U.val * U.val = 1 := by
       simpa [sq, Submonoid.coe_mul] using congrArg Subtype.val (hS.sq_eq_one hU)
     rw [hU2, smul_mul_smul_comm, pauliHermOp_mul_self, ← sq] at h1; simpa using h1.symm
   rcases zmod4_sq_eq_one_cases hsq with hd0 | hd2
@@ -753,7 +765,7 @@ theorem IsStabilizerSubgroup.eq_one_of_mem_center {S : Subgroup (unitaryGroup (�
   obtain ⟨r, hr⟩ := mem_center_pauliGroup_iff_exists_phase.mp hc
   have hsq : (Complex.I ^ r.val) ^ 2 = 1 := by
     have h1 := congrArg (fun M ↦ (M * M) 0 0) hr
-    have hU2 : U.1 * U.1 = 1 := by
+    have hU2 : U.val * U.val = 1 := by
       simpa [sq, Submonoid.coe_mul] using congrArg Subtype.val (hS.sq_eq_one hU)
     rw [hU2, smul_mul_smul_comm, Matrix.one_mul, ← sq] at h1; simpa using h1.symm
   rcases zmod4_sq_eq_one_cases hsq with hr0 | hr2
@@ -763,7 +775,7 @@ theorem IsStabilizerSubgroup.eq_one_of_mem_center {S : Subgroup (unitaryGroup (�
 
 theorem IsStabilizerSubgroup.trace_eq_zero_of_ne_one
     {S : Subgroup (unitaryGroup (ι → ZMod 2) ℂ)} (hS : IsStabilizerSubgroup S)
-    {U : unitaryGroup (ι → ZMod 2) ℂ} (hU : U ∈ S) (hne : U ≠ 1) : U.1.trace = 0 := by
+    {U : unitaryGroup (ι → ZMod 2) ℂ} (hU : U ∈ S) (hne : U ≠ 1) : U.val.trace = 0 := by
   let U' : pauliGroup ι := ⟨U, hS.1 hU⟩
   have hrepr : pauliSymplecticRepr U' ≠ (0, 0) :=
     mt mem_center_pauliGroup_iff.mpr fun hc ↦ hne (hS.eq_one_of_mem_center hU hc)
@@ -776,32 +788,32 @@ theorem IsStabilizerSubgroup.mem_normalizer_iff_commute
     {S : Subgroup (unitaryGroup (ι → ZMod 2) ℂ)} (hS : IsStabilizerSubgroup S)
     {U : pauliGroup ι} :
     U ∈ Subgroup.normalizer (S.subgroupOf (pauliGroup ι) : Set (pauliGroup ι)) ↔
-      ∀ V ∈ S, U.1 * V = V * U.1 := by
+      ∀ V ∈ S, U.val * V = V * U.val := by
   rw [Subgroup.mem_normalizer_iff]
   refine ⟨fun hnorm V hV ↦ ?_, fun hcomm g ↦ ⟨fun hg ↦ ?_, fun hconj ↦ ?_⟩⟩
   · let V' : pauliGroup ι := ⟨V, hS.1 hV⟩
-    have hconj : (U * V' * U⁻¹).1 ∈ S := (hnorm V').mp hV
+    have hconj : (U * V' * U⁻¹).val ∈ S := (hnorm V').mp hV
     set sp := symplecticPairing (pauliSymplecticRepr U).1 (pauliSymplecticRepr U).2
       (pauliSymplecticRepr V').1 (pauliSymplecticRepr V').2
     rcases zmod2_cases sp with hsp | hsp
     · exact congrArg Subtype.val ((mem_pauliGroup_comm_iff U V').mpr hsp).eq
     · exfalso
-      have hmat : (U * V' * U⁻¹).1.1 = -V.1 := by
-        change (U.1 * V * U.1⁻¹ : unitaryGroup _ ℂ).1 = -V.1
+      have hmat : (U * V' * U⁻¹).val.val = -V.val := by
+        change (U.val * V * U.val⁻¹ : unitaryGroup _ ℂ).val = -V.val
         rw [Submonoid.coe_mul, Submonoid.coe_mul, coe_inv_unitary]
-        change (U.1.1 * V'.1.1) * U.1.1ᴴ = -V.1
+        change (U.val.val * V'.val.val) * U.val.valᴴ = -V.val
         rw [pauliGroup_mul_comm U V',
           show symplecticPairing (pauliSymplecticRepr U).1 (pauliSymplecticRepr U).2
             (pauliSymplecticRepr V').1 (pauliSymplecticRepr V').2 = sp from rfl, hsp,
           zmod2_val_one, pow_one, neg_smul, one_smul, neg_mul, Matrix.mul_assoc]
-        have hinv : U.1.1 * U.1.1ᴴ = 1 := by
-          simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.1.2
+        have hinv : U.val.val * U.val.valᴴ = 1 := by
+          simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.val.property
         rw [hinv, Matrix.mul_one]
-      have hneg1 : negOneUnitary ι = (U * V' * U⁻¹).1 * V⁻¹ := by
+      have hneg1 : negOneUnitary ι = (U * V' * U⁻¹).val * V⁻¹ := by
         apply Subtype.ext; rw [Submonoid.coe_mul, hmat, neg_mul]; simp
       exact hS.2.2 (hneg1 ▸ mul_mem hconj (inv_mem hV))
-  · have hc : U * g = g * U := Subtype.ext (hcomm g.1 hg)
-    change (U * g * U⁻¹).1 ∈ S; rw [hc, mul_inv_cancel_right]; exact hg
+  · have hc : U * g = g * U := Subtype.ext (hcomm g.val hg)
+    change (U * g * U⁻¹).val ∈ S; rw [hc, mul_inv_cancel_right]; exact hg
   · have hc : U * (U * g * U⁻¹) = (U * g * U⁻¹) * U := Subtype.ext (hcomm _ hconj)
     exact (by calc g = U⁻¹ * (U * (U * g * U⁻¹)) := by rw [hc]; group
       _ = U * g * U⁻¹ := by group : g = U * g * U⁻¹) ▸ hconj
@@ -809,13 +821,13 @@ theorem IsStabilizerSubgroup.mem_normalizer_iff_commute
 /-- The stabilizer codespace `C(S) = ⋂ U ∈ S, ker (U - I)`. -/
 noncomputable def stabilizerCodespace (S : Subgroup (unitaryGroup (ι → ZMod 2) ℂ)) :
     Submodule ℂ ((ι → ZMod 2) → ℂ) :=
-  ⨅ U ∈ S, LinearMap.ker (U.1.mulVecLin - LinearMap.id)
+  ⨅ U ∈ S, LinearMap.ker (U.val.mulVecLin - LinearMap.id)
 
 theorem stabilizerCodespace_def (S : Subgroup (unitaryGroup (ι → ZMod 2) ℂ)) :
-    stabilizerCodespace S = ⨅ U ∈ S, LinearMap.ker (U.1.mulVecLin - LinearMap.id) := rfl
+    stabilizerCodespace S = ⨅ U ∈ S, LinearMap.ker (U.val.mulVecLin - LinearMap.id) := rfl
 
 @[simp] theorem mem_stabilizerCodespace_iff {S : Subgroup (unitaryGroup (ι → ZMod 2) ℂ)}
-    {ψ : (ι → ZMod 2) → ℂ} : ψ ∈ stabilizerCodespace S ↔ ∀ U ∈ S, U.1 *ᵥ ψ = ψ := by
+    {ψ : (ι → ZMod 2) → ℂ} : ψ ∈ stabilizerCodespace S ↔ ∀ U ∈ S, U.val *ᵥ ψ = ψ := by
   simp [stabilizerCodespace, Submodule.mem_iInf, LinearMap.mem_ker, sub_eq_zero]
 
 /-- Orthogonal projector `|S|⁻¹ ∑_{U ∈ S} U` onto `stabilizerCodespace S`. -/
@@ -823,11 +835,11 @@ noncomputable def stabilizerProjector (S : Subgroup (unitaryGroup (ι → ZMod 2
     Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ := by
   classical
   exact if h : (S : Set (unitaryGroup (ι → ZMod 2) ℂ)).Finite then
-    (h.toFinset.card : ℂ)⁻¹ • ∑ U ∈ h.toFinset, U.1 else 0
+    (h.toFinset.card : ℂ)⁻¹ • ∑ U ∈ h.toFinset, U.val else 0
 
 theorem stabilizerProjector_eq_sum {S : Subgroup (unitaryGroup (ι → ZMod 2) ℂ)}
     (h : (S : Set (unitaryGroup (ι → ZMod 2) ℂ)).Finite) :
-    stabilizerProjector S = (h.toFinset.card : ℂ)⁻¹ • ∑ U ∈ h.toFinset, U.1 := by
+    stabilizerProjector S = (h.toFinset.card : ℂ)⁻¹ • ∑ U ∈ h.toFinset, U.val := by
   classical
   rw [stabilizerProjector]; split_ifs with h'; · rfl
   · exact (h' h).elim
@@ -835,7 +847,7 @@ theorem stabilizerProjector_eq_sum {S : Subgroup (unitaryGroup (ι → ZMod 2) �
 theorem mul_stabilizerProjector_eq_self {S : Subgroup (unitaryGroup (ι → ZMod 2) ℂ)}
     (hfin : (S : Set (unitaryGroup (ι → ZMod 2) ℂ)).Finite)
     {U : unitaryGroup (ι → ZMod 2) ℂ} (hU : U ∈ S) :
-    U.1 * stabilizerProjector S = stabilizerProjector S := by
+    U.val * stabilizerProjector S = stabilizerProjector S := by
   rw [stabilizerProjector_eq_sum hfin, mul_smul_comm, Finset.mul_sum]; congr 1
   refine Finset.sum_bij (fun V _ ↦ U * V)
     (fun V hV ↦ hfin.mem_toFinset.mpr (mul_mem hU (hfin.mem_toFinset.mp hV)))
@@ -871,8 +883,8 @@ theorem trace_stabilizerProjector {S : Subgroup (unitaryGroup (ι → ZMod 2) �
   have := hS.finite; have hfin : (S : Set (unitaryGroup (ι → ZMod 2) ℂ)).Finite := Set.toFinite _
   have hnat : hfin.toFinset.card = Nat.card S := by
     rw [← Fintype.card_coe hfin.toFinset, ← Nat.card_eq_fintype_card]
-    exact Nat.card_congr ⟨fun x ↦ ⟨x.1, hfin.mem_toFinset.mp x.2⟩,
-      fun x ↦ ⟨x.1, hfin.mem_toFinset.mpr x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    exact Nat.card_congr ⟨fun x ↦ ⟨x.val, hfin.mem_toFinset.mp x.property⟩,
+      fun x ↦ ⟨x.val, hfin.mem_toFinset.mpr x.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [stabilizerProjector_eq_sum hfin, trace_smul, trace_sum, hnat, smul_eq_mul, div_eq_inv_mul]
   congr 1; rw [Finset.sum_eq_single (1 : unitaryGroup (ι → ZMod 2) ℂ)]
   · simp [ZMod.card]
@@ -887,7 +899,7 @@ theorem natCard_mul_finrank_stabilizerCodespace {S : Subgroup (unitaryGroup (ι 
   have hidem : IsIdempotentElem (stabilizerProjector S).mulVecLin := LinearMap.ext fun ψ ↦ by
     change stabilizerProjector S *ᵥ (stabilizerProjector S *ᵥ ψ) = stabilizerProjector S *ᵥ ψ
     rw [Matrix.mulVec_mulVec, stabilizerProjector_mul_self hfin]
-  have htr := (Matrix.trace_toLin'_eq (stabilizerProjector S)).symm.trans
+  have htr := (Matrix.trace_mulVecLin_eq (stabilizerProjector S)).symm.trans
     (LinearMap.IsIdempotentElem.isProj_range (stabilizerProjector S).mulVecLin hidem).trace
   rw [trace_stabilizerProjector hS, range_mulVecLin_stabilizerProjector hfin] at htr
   have hcard_ne : (Nat.card S : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
@@ -897,7 +909,7 @@ theorem mem_center_sup_subgroupOf_iff (S : Subgroup (unitaryGroup (ι → ZMod 2
     (U : pauliGroup ι) :
     U ∈ Subgroup.center (pauliGroup ι) ⊔ S.subgroupOf (pauliGroup ι) ↔
       ∃ (r : ZMod 4) (V : unitaryGroup (ι → ZMod 2) ℂ),
-        V ∈ S ∧ U.1.1 = (Complex.I ^ r.val) • V.1 := by
+        V ∈ S ∧ U.val.val = (Complex.I ^ r.val) • V.val := by
   have hmul : (↑(Subgroup.center (pauliGroup ι) ⊔ S.subgroupOf (pauliGroup ι)) :
       Set (pauliGroup ι)) = (S.subgroupOf (pauliGroup ι) : Set (pauliGroup ι)) *
         (Subgroup.center (pauliGroup ι) : Set (pauliGroup ι)) := by
@@ -906,20 +918,20 @@ theorem mem_center_sup_subgroupOf_iff (S : Subgroup (unitaryGroup (ι → ZMod 2
   · intro hU; rw [← SetLike.mem_coe, hmul] at hU
     rcases Set.mem_mul.mp hU with ⟨V, hV, Z, hZ, hVZ⟩
     obtain ⟨r, hr⟩ := mem_center_pauliGroup_iff_exists_phase.mp hZ
-    exact ⟨r, V.1, hV, by rw [← hVZ, Subgroup.coe_mul, Submonoid.coe_mul,
-      show Z.1.1 = (Complex.I ^ r.val) • 1 from hr, mul_smul_comm, Matrix.mul_one]⟩
+    exact ⟨r, V.val, hV, by rw [← hVZ, Subgroup.coe_mul, Submonoid.coe_mul,
+      show Z.val.val = (Complex.I ^ r.val) • 1 from hr, mul_smul_comm, Matrix.mul_one]⟩
   · rintro ⟨r, V, hV, hUV⟩
     let Z : pauliGroup ι := ⟨pauliPhaseUnitary ι r, pauliPhaseUnitary_mem_pauliGroup r⟩
     have hZ : Z ∈ Subgroup.center (pauliGroup ι) :=
       mem_center_pauliGroup_iff_exists_phase.mpr ⟨r, rfl⟩
-    have hVZ_eq : (Z⁻¹ * U).1.1 = V.1 := by
+    have hVZ_eq : (Z⁻¹ * U).val.val = V.val := by
       rw [Subgroup.coe_mul, Submonoid.coe_mul, Subgroup.coe_inv, coe_inv_unitary]
-      change ((Complex.I ^ r.val) • (1 : Matrix _ _ ℂ))ᴴ * U.1.1 = V.1
+      change ((Complex.I ^ r.val) • (1 : Matrix _ _ ℂ))ᴴ * U.val.val = V.val
       rw [hUV, conjTranspose_smul, conjTranspose_one, smul_mul_smul_comm, Matrix.one_mul,
         star_complex_I_pow_val, complex_I_pow_val_add, neg_add_cancel, ZMod.val_zero, pow_zero,
         one_smul]
     have hVmem : Z⁻¹ * U ∈ S.subgroupOf (pauliGroup ι) := by
-      change (Z⁻¹ * U).1 ∈ S; rw [Subtype.ext hVZ_eq]; exact hV
+      change (Z⁻¹ * U).val ∈ S; rw [Subtype.ext hVZ_eq]; exact hV
     rw [← SetLike.mem_coe, hmul]
     exact (by rw [← (Subgroup.mem_center_iff.mp hZ (Z⁻¹ * U)).symm, mul_inv_cancel_left] :
       U = (Z⁻¹ * U) * Z) ▸ Set.mul_mem_mul hVmem hZ
@@ -971,10 +983,10 @@ theorem error_detection_stabilizerCodespace {S : Subgroup (unitaryGroup (ι → 
     (hS : IsStabilizerSubgroup S) {E : pauliGroup ι}
     (hE : E ∉ Subgroup.normalizer (S.subgroupOf (pauliGroup ι) : Set (pauliGroup ι)))
     {ψ φ : (ι → ZMod 2) → ℂ} (hψ : ψ ∈ stabilizerCodespace S)
-    (hφ : φ ∈ stabilizerCodespace S) : star ψ ⬝ᵥ (E.1.1 *ᵥ φ) = 0 := by
+    (hφ : φ ∈ stabilizerCodespace S) : star ψ ⬝ᵥ (E.val.val *ᵥ φ) = 0 := by
   rw [hS.mem_normalizer_iff_commute] at hE; push Not at hE
   obtain ⟨V, hV, hnc⟩ := hE; let V' : pauliGroup ι := ⟨V, hS.1 hV⟩
-  have hanti : V.1 * E.1.1 = -(E.1.1 * V.1) := by
+  have hanti : V.val * E.val.val = -(E.val.val * V.val) := by
     set val := symplecticPairing (pauliSymplecticRepr V').1 (pauliSymplecticRepr V').2
       (pauliSymplecticRepr E).1 (pauliSymplecticRepr E).2
     have hsp : val ≠ 0 := fun h0 ↦
@@ -985,16 +997,18 @@ theorem error_detection_stabilizerCodespace {S : Subgroup (unitaryGroup (ι → 
       rw [show symplecticPairing (pauliSymplecticRepr V').1 (pauliSymplecticRepr V').2
         (pauliSymplecticRepr E).1 (pauliSymplecticRepr E).2 = val from rfl, hval,
         zmod2_val_one, pow_one, neg_smul, one_smul] at hc; exact hc
-  have hVψ : V.1 *ᵥ ψ = ψ := (mem_stabilizerCodespace_iff.mp hψ) V hV
-  have hVφ : V.1 *ᵥ φ = φ := (mem_stabilizerCodespace_iff.mp hφ) V hV
-  have hinner : star ψ ⬝ᵥ (E.1.1 *ᵥ φ) = -(star ψ ⬝ᵥ (E.1.1 *ᵥ φ)) := by
-    calc star ψ ⬝ᵥ (E.1.1 *ᵥ φ)
-        = star (V.1 *ᵥ ψ) ⬝ᵥ (E.1.1 *ᵥ φ) := by rw [hVψ]
-      _ = star ψ ⬝ᵥ (V.1ᴴ *ᵥ (E.1.1 *ᵥ φ)) := by rw [Matrix.star_mulVec, ← Matrix.dotProduct_mulVec]
-      _ = star ψ ⬝ᵥ ((V.1 * E.1.1) *ᵥ φ) := by rw [(hS.isHermitian hV).eq, Matrix.mulVec_mulVec]
-      _ = -(star ψ ⬝ᵥ (E.1.1 *ᵥ (V.1 *ᵥ φ))) := by
+  have hVψ : V.val *ᵥ ψ = ψ := (mem_stabilizerCodespace_iff.mp hψ) V hV
+  have hVφ : V.val *ᵥ φ = φ := (mem_stabilizerCodespace_iff.mp hφ) V hV
+  have hinner : star ψ ⬝ᵥ (E.val.val *ᵥ φ) = -(star ψ ⬝ᵥ (E.val.val *ᵥ φ)) := by
+    calc star ψ ⬝ᵥ (E.val.val *ᵥ φ)
+        = star (V.val *ᵥ ψ) ⬝ᵥ (E.val.val *ᵥ φ) := by rw [hVψ]
+      _ = star ψ ⬝ᵥ (V.valᴴ *ᵥ (E.val.val *ᵥ φ)) := by
+          rw [Matrix.star_mulVec, ← Matrix.dotProduct_mulVec]
+      _ = star ψ ⬝ᵥ ((V.val * E.val.val) *ᵥ φ) := by
+          rw [(hS.isHermitian hV).eq, Matrix.mulVec_mulVec]
+      _ = -(star ψ ⬝ᵥ (E.val.val *ᵥ (V.val *ᵥ φ))) := by
           rw [hanti, Matrix.neg_mulVec, dotProduct_neg, Matrix.mulVec_mulVec]
-      _ = -(star ψ ⬝ᵥ (E.1.1 *ᵥ φ)) := by rw [hVφ]
+      _ = -(star ψ ⬝ᵥ (E.val.val *ᵥ φ)) := by rw [hVφ]
   exact mul_left_cancel₀ two_ne_zero (by linear_combination hinner)
 
 end StabilizerTheory
@@ -1157,7 +1171,7 @@ theorem stabilizerMinDist_bitFlipStabilizer : stabilizerMinDist bitFlipStabilize
   have hZ1_not : Z1 ∉ Subgroup.center (pauliGroup (Fin 3)) ⊔
       bitFlipStabilizer.subgroupOf (pauliGroup (Fin 3)) := by
     rw [mem_center_sup_subgroupOf_iff]; rintro ⟨r, V, hV, hmat⟩
-    have hZ1_mat : Z1.1.1 = (Complex.I ^ (0 : ZMod 4).val) • pauliOp 0 ![1, 0, 0] :=
+    have hZ1_mat : Z1.val.val = (Complex.I ^ (0 : ZMod 4).val) • pauliOp 0 ![1, 0, 0] :=
       by simp [Z1, pauliOpUnitary]
     rw [bitFlipStabilizer, closure_two_comm_involutions_mem bfGen1_sq bfGen2_sq bfGen_comm] at hV
     rcases hV with rfl | rfl | rfl | rfl

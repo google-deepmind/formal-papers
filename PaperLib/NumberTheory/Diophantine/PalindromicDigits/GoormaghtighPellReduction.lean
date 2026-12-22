@@ -42,6 +42,11 @@ $2 y^3 \mid X' - (2 y + 1)$ for $m \ge 3$.
   odd-$X$ solutions for $y \ge 3$.
 - `PaperLib.Nat.exists_sign_two_mul_pow_dvd_sub`: extraction of $X' \in \{X, -X\}$ with
   $2 y^3 \mid X' - (2y + 1)$ for $y \ge 3$ and $m \ge 3$.
+
+## References
+
+* Satvik Beri, Joshua Zelinsky, *On near superperfect numbers, the Goormaghtigh conjecture, and
+  Mertens' theorem*, arXiv:2505.08160 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

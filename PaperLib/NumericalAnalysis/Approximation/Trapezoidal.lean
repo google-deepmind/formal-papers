@@ -43,6 +43,11 @@ compact real intervals $[a, b]$:
   `intervalIntegral.tendsto_compositeTrapezoidal`,
   `intervalIntegral.compositeTrapezoidal_sq_unit`,
   `intervalIntegral.integral_sub_compositeTrapezoidal_sq_unit`
+
+## References
+
+* Sachin Bhalekar, Jayvant Patade, *A Novel Third Order Numerical Method for Solving Volterra
+  Integro-Differential Equations*, arXiv:1604.08863 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

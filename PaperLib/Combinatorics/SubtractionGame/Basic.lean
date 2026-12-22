@@ -65,6 +65,11 @@ Building directly on `Digraph` normal-play game theory, the generalized minimum 
   `Combinatorics.equiv_zero_subtractionPGame_iff`, `Combinatorics.grundy_subtractionPGame_add`
 - `Combinatorics.subtractionSG_pos_univ`, `Combinatorics.subtractionPGame_pos_univ_equiv_nim`,
   `Combinatorics.subtractionSG_singleton_one`, `Combinatorics.subtractionDigraph_singleton_zero`
+
+## References
+
+* Kai Liang, *Infinite Subtraction Games with Periodic Outcomes and Aperiodic SG Values*,
+  arXiv:2608.17654 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -337,7 +342,7 @@ by strong recursion on heap size `u` via the classical minimum excludant `Nat.me
 noncomputable def subtractionSG (S : Set ℕ) : ℕ → ℕ :=
   Nat.lt_wfRel.wf.fix fun u ih ↦
     Nat.mexGap 1 ((subtractionNextFinset S u).attach.image fun v ↦
-      ih v.1 (mem_subtractionNextFinset_iff.mp v.2).1)
+      ih v.val (mem_subtractionNextFinset_iff.mp v.property).1)
 
 /-- Recursive minimum-excludant unfolding of `subtractionSG`. -/
 theorem subtractionSG_def (S : Set ℕ) (u : ℕ) :
@@ -491,8 +496,8 @@ noncomputable def subtractionPGame (S : Set ℕ) : ℕ → SetTheory.PGame.{0} :
     SetTheory.PGame.mk
       ↥(subtractionNextFinset S u)
       ↥(subtractionNextFinset S u)
-      (fun v ↦ ih v.1 (mem_subtractionNextFinset_iff.mp v.2).1)
-      (fun v ↦ ih v.1 (mem_subtractionNextFinset_iff.mp v.2).1)
+      (fun v ↦ ih v.val (mem_subtractionNextFinset_iff.mp v.property).1)
+      (fun v ↦ ih v.val (mem_subtractionNextFinset_iff.mp v.property).1)
 
 /-- Recursive constructor equation for `subtractionPGame`. -/
 theorem subtractionPGame_def (S : Set ℕ) (u : ℕ) :
@@ -500,8 +505,8 @@ theorem subtractionPGame_def (S : Set ℕ) (u : ℕ) :
       SetTheory.PGame.mk
         ↥(subtractionNextFinset S u)
         ↥(subtractionNextFinset S u)
-        (fun v ↦ subtractionPGame S v.1)
-        (fun v ↦ subtractionPGame S v.1) := by
+        (fun v ↦ subtractionPGame S v.val)
+        (fun v ↦ subtractionPGame S v.val) := by
   conv_lhs => rw [subtractionPGame, WellFounded.fix_eq]
   rfl
 
@@ -512,10 +517,10 @@ instance instIsImpartialSubtractionPGame (S : Set ℕ) (u : ℕ) :
   | ind u ih =>
     rw [subtractionPGame_def]
     have hopt : ∀ v : ↥(subtractionNextFinset S u),
-        SetTheory.PGame.IsImpartial (subtractionPGame S v.1) :=
-      fun v ↦ ih v.1 (mem_subtractionNextFinset_iff.mp v.2).1
+        SetTheory.PGame.IsImpartial (subtractionPGame S v.val) :=
+      fun v ↦ ih v.val (mem_subtractionNextFinset_iff.mp v.property).1
     exact @SetTheory.PGame.IsImpartial.of_symm
-      ↥(subtractionNextFinset S u) (fun v ↦ subtractionPGame S v.1) hopt
+      ↥(subtractionNextFinset S u) (fun v ↦ subtractionPGame S v.val) hopt
 
 /-- Every subtraction game pre-game `subtractionPGame S u` is short (hereditarily finite). -/
 instance instIsShortSubtractionPGame (S : Set ℕ) (u : ℕ) :
@@ -524,7 +529,7 @@ instance instIsShortSubtractionPGame (S : Set ℕ) (u : ℕ) :
   | ind u ih =>
     rw [subtractionPGame_def, SetTheory.PGame.isShort_mk_iff]
     refine ⟨inferInstance, inferInstance, ?_, ?_⟩ <;>
-      exact fun v ↦ ih v.1 (mem_subtractionNextFinset_iff.mp v.2).1
+      exact fun v ↦ ih v.val (mem_subtractionNextFinset_iff.mp v.property).1
 
 /-- The ordinal Grundy value of `subtractionPGame S u` equals the natural-number Sprague–Grundy
 value `subtractionSG S u` cast to `Ordinal.{0}`. -/
@@ -537,11 +542,11 @@ theorem grundy_subtractionPGame (S : Set ℕ) (u : ℕ) :
     constructor
     · rintro ⟨v, hv⟩
       dsimp only at hv
-      have hvu : v.1 < u := (mem_subtractionNextFinset_iff.mp v.2).1
-      rw [ih v.1 hvu, Nat.cast_inj] at hv
-      have hv_mem : v.1 ∈ subtractionNext S u := by
+      have hvu : v.val < u := (mem_subtractionNextFinset_iff.mp v.property).1
+      rw [ih v.val hvu, Nat.cast_inj] at hv
+      have hv_mem : v.val ∈ subtractionNext S u := by
         rw [← coe_subtractionNextFinset]
-        exact v.2
+        exact v.property
       exact subtractionSG_ne_of_mem_subtractionNext hv_mem hv
     · intro b hb
       obtain ⟨g', rfl⟩ := Ordinal.eq_natCast_of_le_natCast hb.le
@@ -632,7 +637,7 @@ theorem subtractionSG_singleton_one (u : ℕ) : subtractionSG {1} u = u % 2 := b
 `{0}` and `∅` are distinct sets yet induce the same empty subtraction digraph `⊥`. -/
 theorem subtractionDigraph_singleton_zero :
     subtractionDigraph {0} = ⊥ ∧ ({0} : Set ℕ) ≠ ∅ := by
-  refine ⟨?_, Set.singleton_ne_empty 0⟩
+  refine ⟨?_, (Set.singleton_nonempty 0).ne_empty⟩
   ext u v
   simp only [subtractionDigraph_adj_iff, Set.mem_singleton_iff, Digraph.bot_adj, iff_false]
   omega

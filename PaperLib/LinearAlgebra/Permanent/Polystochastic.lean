@@ -43,6 +43,11 @@ Diskretn. Anal. Issled. Oper. **23** (2016), no. 4, 35–101; transl. J. Appl. I
   Permanent Conjecture (`2 ≤ d`), complete `d = 1` characterization and counterexamples,
   positivity for `d = 2` via Hall's Marriage Theorem, positivity for `n = 1`, and the `d = 3`,
   `n = 2` parity zero-permanent sharpness witness.
+
+## References
+
+* Anna A. Taranenko, *Products of multidimensional matrices, stochastic matrices, and
+  permanents*, arXiv:2303.17278 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -319,43 +324,43 @@ section Planes
 `x₀ : F → Fin n`. -/
 def planeFinset {d n : ℕ} (F : Finset (Fin d)) (x₀ : F → Fin n) :
     Finset (Fin d → Fin n) :=
-  Finset.univ.filter fun α ↦ ∀ p : F, α p.1 = x₀ p
+  Finset.univ.filter fun α ↦ ∀ p : F, α p.val = x₀ p
 
 theorem planeFinset_def {d n : ℕ} (F : Finset (Fin d)) (x₀ : F → Fin n) :
-    planeFinset F x₀ = Finset.univ.filter fun α ↦ ∀ p : F, α p.1 = x₀ p := rfl
+    planeFinset F x₀ = Finset.univ.filter fun α ↦ ∀ p : F, α p.val = x₀ p := rfl
 
 @[simp, grind =]
 theorem mem_planeFinset_iff {d n : ℕ} {F : Finset (Fin d)} {x₀ : F → Fin n}
     {α : Fin d → Fin n} :
-    α ∈ planeFinset F x₀ ↔ ∀ p : F, α p.1 = x₀ p := by
+    α ∈ planeFinset F x₀ ↔ ∀ p : F, α p.val = x₀ p := by
   simp [planeFinset_def]
 
 /-- A `k`-plane defined by fixing `F` has cardinality `n ^ (d - F.card)`. -/
 theorem card_planeFinset {d n : ℕ} (F : Finset (Fin d)) (x₀ : F → Fin n) :
     (planeFinset F x₀).card = n ^ (d - F.card) := by
   let e : { α : Fin d → Fin n // α ∈ planeFinset F x₀ } ≃ ({ k : Fin d // k ∉ F } → Fin n) :=
-    { toFun := fun α k ↦ α.1 k.1
+    { toFun := fun α k ↦ α.val k.val
       invFun := fun β ↦ ⟨fun i ↦ if h : i ∈ F then x₀ ⟨i, h⟩ else β ⟨i, h⟩,
         mem_planeFinset_iff.mpr fun p ↦ by
           split_ifs with hp
           · rfl
-          · exact absurd p.2 hp⟩
+          · exact absurd p.property hp⟩
       left_inv := fun α ↦ Subtype.ext <| funext fun i ↦ by
         dsimp
         split_ifs with hi
-        · exact ((mem_planeFinset_iff.mp α.2) ⟨i, hi⟩).symm
+        · exact ((mem_planeFinset_iff.mp α.property) ⟨i, hi⟩).symm
         · rfl
       right_inv := fun β ↦ funext fun k ↦ by
         dsimp
         split_ifs with hk
-        · exact absurd hk k.2
+        · exact absurd hk k.property
         · rfl }
   rw [← Fintype.card_coe (planeFinset F x₀), Fintype.card_congr e, Fintype.card_fun,
     Fintype.card_fin, Fintype.card_subtype_compl, Fintype.card_coe, Fintype.card_fin]
 
 private def extendPlaneCoord {d n : ℕ} {F : Finset (Fin d)} (x₀ : F → Fin n)
     (i₀ : Fin d) (y : Fin n) : ↥(insert i₀ F) → Fin n :=
-  fun p ↦ if h : p.1 = i₀ then y else x₀ ⟨p.1, (Finset.mem_insert.mp p.2).resolve_left h⟩
+  fun p ↦ if h : p.val = i₀ then y else x₀ ⟨p.val, (Finset.mem_insert.mp p.property).resolve_left h⟩
 
 private lemma sum_planeFinset_insert {d n : ℕ} {R : Type*} [AddCommMonoid R]
     (A : Hypermatrix d (Fin n) R) {F : Finset (Fin d)} (x₀ : F → Fin n)
@@ -373,10 +378,10 @@ private lemma sum_planeFinset_insert {d n : ℕ} {R : Type*} [AddCommMonoid R]
       dsimp [extendPlaneCoord]
       split_ifs with hp
       · rw [hp]
-      · exact hα ⟨p.1, (Finset.mem_insert.mp p.2).resolve_left hp⟩
+      · exact hα ⟨p.val, (Finset.mem_insert.mp p.property).resolve_left hp⟩
     · rintro ⟨y, hy⟩ p
-      have hp_ne : p.1 ≠ i₀ := fun heq ↦ hi₀ (heq ▸ p.2)
-      have hval := hy ⟨p.1, Finset.mem_insert_of_mem p.2⟩
+      have hp_ne : p.val ≠ i₀ := fun heq ↦ hi₀ (heq ▸ p.property)
+      have hval := hy ⟨p.val, Finset.mem_insert_of_mem p.property⟩
       dsimp [extendPlaneCoord] at hval
       split_ifs at hval with hp
       · exact absurd hp hp_ne
@@ -449,7 +454,7 @@ private lemma planeFinset_fin_two_zero {n : ℕ} (A : Hypermatrix 2 (Fin n) ℝ)
     · exact h1
   · intro j _
     refine ⟨![i, j], mem_planeFinset_iff.mpr fun p ↦ ?_, rfl⟩
-    have hp0 : p.1 = 0 := Finset.mem_singleton.mp p.2
+    have hp0 : p.val = 0 := Finset.mem_singleton.mp p.property
     simp [hp0, x₀]
   · intro α hα
     have hα0 : α 0 = i := (mem_planeFinset_iff.mp hα) ⟨0, Finset.mem_singleton_self 0⟩
@@ -473,7 +478,7 @@ private lemma planeFinset_fin_two_one {n : ℕ} (A : Hypermatrix 2 (Fin n) ℝ) 
     · exact hα1.trans hβ1.symm
   · intro i _
     refine ⟨![i, j], mem_planeFinset_iff.mpr fun p ↦ ?_, rfl⟩
-    have hp1 : p.1 = 1 := Finset.mem_singleton.mp p.2
+    have hp1 : p.val = 1 := Finset.mem_singleton.mp p.property
     simp [hp1, x₀]
   · intro α hα
     have hα1 : α 1 = j := (mem_planeFinset_iff.mp hα) ⟨1, Finset.mem_singleton_self 1⟩
@@ -507,13 +512,13 @@ theorem isPolystochastic_two_iff_mem_doublyStochastic {n : ℕ}
       rcases hk01 with rfl | rfl
       · have hx : x₀ = fun _ ↦ x₀ ⟨0, Finset.mem_singleton_self 0⟩ := funext fun p ↦ by
           have hp : p = ⟨0, Finset.mem_singleton_self 0⟩ :=
-            Subtype.ext (Finset.mem_singleton.mp p.2)
+            Subtype.ext (Finset.mem_singleton.mp p.property)
           rw [hp]
         rw [hx, planeFinset_fin_two_zero]
         exact hrow _
       · have hx : x₀ = fun _ ↦ x₀ ⟨1, Finset.mem_singleton_self 1⟩ := funext fun p ↦ by
           have hp : p = ⟨1, Finset.mem_singleton_self 1⟩ :=
-            Subtype.ext (Finset.mem_singleton.mp p.2)
+            Subtype.ext (Finset.mem_singleton.mp p.property)
           rw [hp]
         rw [hx, planeFinset_fin_two_one]
         exact hcol _
@@ -755,7 +760,7 @@ theorem exists_isPolystochastic_permanent_eq_zero_fin_three_two :
     let α₀ : Fin 3 → Fin 2 := fun k ↦ if k = k₀ then target else fixVal k
     have hα₀_mem : α₀ ∈ planeFinset F x₀ := by
       refine mem_planeFinset_iff.mpr fun p ↦ ?_
-      have hpne : p.1 ≠ k₀ := fun h ↦ hk₀ (h ▸ p.2)
+      have hpne : p.val ≠ k₀ := fun h ↦ hk₀ (h ▸ p.property)
       simp [α₀, fixVal, hpne]
     have hsum_α₀ : α₀ 0 + α₀ 1 + α₀ 2 = 0 := by
       have hk012 : k₀ = 0 ∨ k₀ = 1 ∨ k₀ = 2 := by omega

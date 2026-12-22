@@ -77,6 +77,11 @@ in a complex normed or Banach space `E`:
   `MeasureTheory.contDiffOn_mvMellinInv_of_exp_decay`
 - `MeasureTheory.hasMvMellin_prod_exp_neg`, `MeasureTheory.not_mvMellinConvergent_const_one`,
   `MeasureTheory.differentiableOn_holomorphicMvMellinInv_exp_sum_sq`
+
+## References
+
+* Wayne Lawton, *An Explanation of Mellin's 1921 Paper*, arXiv:2110.00281 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

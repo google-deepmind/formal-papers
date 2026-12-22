@@ -44,6 +44,11 @@ spaces:
 - `MonotoneOperator.embedFstOp`, `MonotoneOperator.setResolvent_embedFstOp`,
   `MonotoneOperator.srg_embedFstOp`, `MonotoneOperator.srg_ofFun_id`,
   `MonotoneOperator.srg_ofFun_zero`, `MonotoneOperator.srg_opInv_ofFun_zero`
+
+## References
+
+* Ernest K. Ryu, Robert Hannah, Wotao Yin, *Scaled Relative Graphs: Nonexpansive operators via
+  2D Euclidean Geometry*, arXiv:1902.09788 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

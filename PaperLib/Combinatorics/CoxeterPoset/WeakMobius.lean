@@ -4,7 +4,7 @@ public import PaperLib.Combinatorics.CoxeterPoset.ChamberInterval
 public import PaperLib.Combinatorics.CoxeterPoset.WeakLattice
 public import PaperLib.Combinatorics.Enumerative.CrossCut
 
-import PaperLib.Order.MobiusInversion.Inversion
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.GroupTheory.Coxeter.Restriction
 
 /-!
@@ -45,6 +45,11 @@ chains (`Flag`) of principal right-weak order ideals and reduced words:
   bijections between maximal chains (`Flag`) and reduced words.
 * `CoxeterSystem.exists_rightWeak_mobius_and_flag_witness_permCoxeterSystem`: concrete
   non-vacuity and sharpness witnesses on `TauCeti.permCoxeterSystem 3`.
+
+## References
+
+* Alex Bouquet, Andrés R. Vindas-Meléndez, *Combinatorial Results on Barcode Lattices*,
+  arXiv:2312.08705 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,7 +111,7 @@ private lemma parabolicSystem_longestElement_congr {J₁ J₂ : Set B} (h : J₁
 /-- Left descents in `cs.parabolicSystem J` coincide with ambient left descents in `J`. -/
 @[simp]
 theorem parabolicSystem_isLeftDescent_iff (J : Set B) (x : cs.parabolic J) (i : J) :
-    (cs.parabolicSystem J).IsLeftDescent x i ↔ cs.IsLeftDescent x.1 i.1 := by
+    (cs.parabolicSystem J).IsLeftDescent x i ↔ cs.IsLeftDescent x.val i.val := by
   simp [IsLeftDescent]
 
 /-- Every geometric root inversion of an element `x ∈ cs.parabolic J` lies in the coordinate
@@ -170,7 +175,7 @@ theorem isLongest_parabolicSystem_parabolicProj {J : Set B} {w : W}
     (hJ : ∀ i ∈ J, cs.RightWeakLE (cs.simple i) w) :
     (cs.parabolicSystem J).IsLongest ⟨cs.parabolicProj J w, cs.parabolicProj_mem J w⟩ := by
   rw [(cs.parabolicSystem J).isLongest_iff]; intro x
-  have hxinv := cs.rightWeakLE_parabolicProj_of_mem_parabolic hJ (inv_mem x.2)
+  have hxinv := cs.rightWeakLE_parabolicProj_of_mem_parabolic hJ (inv_mem x.property)
   rw [cs.rightWeakLE_iff, inv_inv, cs.length_inv] at hxinv
   simp only [parabolicSystem_length, Subgroup.coe_mul]; omega
 
@@ -188,7 +193,7 @@ theorem leftDescent_eq_of_parabolicSystem_longestElement_eq {J : Set B} [Finite 
     {w : W} (hw : ((cs.parabolicSystem J).longestElement : W) = w) :
     {i : B | cs.IsLeftDescent w i} = J := by
   ext i; refine ⟨fun hi ↦ ?_, fun hi ↦ ?_⟩
-  · have hwJ : w ∈ cs.parabolic J := hw ▸ (cs.parabolicSystem J).longestElement.2
+  · have hwJ : w ∈ cs.parabolic J := hw ▸ (cs.parabolicSystem J).longestElement.property
     exact cs.simple_mem_parabolic_iff.mp (cs.simple_mem_parabolic_of_isLeftDescent hwJ hi)
   · rw [← hw]
     exact (cs.parabolicSystem_isLeftDescent_iff J _ ⟨i, hi⟩).mp
@@ -206,17 +211,18 @@ theorem isAtom_rightWeak_iff {a : cs.RightWeak} :
 /-- The atoms of a principal ideal `Set.Iic (RightWeak.ofElem (cs := cs) w)` are precisely the
 simple reflections `cs.simple i` with `cs.IsLeftDescent w i`. -/
 theorem isAtom_Iic_rightWeak_iff (w : W) (x : Set.Iic (RightWeak.ofElem (cs := cs) w)) :
-    IsAtom x ↔ ∃ i : B, cs.IsLeftDescent w i ∧ x.1.elem = cs.simple i := by
-  refine ⟨fun hx ↦ ?_, fun ⟨i, _, heq⟩ ↦ (cs.isAtom_rightWeak_iff.mpr ⟨i, heq⟩).Iic x.2⟩
+    IsAtom x ↔ ∃ i : B, cs.IsLeftDescent w i ∧ x.val.elem = cs.simple i := by
+  refine ⟨fun hx ↦ ?_, fun ⟨i, _, heq⟩ ↦ (cs.isAtom_rightWeak_iff.mpr ⟨i, heq⟩).Iic x.property⟩
   obtain ⟨i, hi⟩ := cs.isAtom_rightWeak_iff.mp hx.of_isAtom_coe_Iic
-  exact ⟨i, cs.simple_rightWeakLE_iff_isLeftDescent.mp (hi ▸ (x.2 : cs.RightWeakLE x.1.elem w)), hi⟩
+  exact ⟨i, cs.simple_rightWeakLE_iff_isLeftDescent.mp
+    (hi ▸ (x.property : cs.RightWeakLE x.val.elem w)), hi⟩
 
 /-- Membership in `atomFinset (Set.Iic (RightWeak.ofElem (cs := cs) w))` is equivalent to being
 a simple reflection `cs.simple i` with `cs.IsLeftDescent w i`. -/
 theorem mem_atomFinset_Iic_rightWeak_iff [DecidableEq W] (w : W)
     (x : Set.Iic (RightWeak.ofElem (cs := cs) w)) :
     x ∈ atomFinset (Set.Iic (RightWeak.ofElem (cs := cs) w)) ↔
-      ∃ i : B, cs.IsLeftDescent w i ∧ x.1.elem = cs.simple i :=
+      ∃ i : B, cs.IsLeftDescent w i ∧ x.val.elem = cs.simple i :=
   mem_atomFinset.trans (cs.isAtom_Iic_rightWeak_iff w x)
 
 /-- The number of atoms of `Set.Iic (RightWeak.ofElem (cs := cs) w)` equals `Nat.card` of the
@@ -228,18 +234,20 @@ theorem card_atomFinset_Iic_rightWeak [DecidableEq W] (w : W) :
   let α := Set.Iic (RightWeak.ofElem (cs := cs) w)
   let e : {i : B // cs.IsLeftDescent w i} ≃ atomFinset α :=
     { toFun := fun i ↦
-        ⟨⟨RightWeak.ofElem (cs.simple i.1), cs.simple_rightWeakLE_iff_isLeftDescent.mpr i.2⟩,
-          (cs.mem_atomFinset_Iic_rightWeak_iff w _).mpr ⟨i.1, i.2, rfl⟩⟩
+        ⟨⟨RightWeak.ofElem (cs.simple i.val),
+            cs.simple_rightWeakLE_iff_isLeftDescent.mpr i.property⟩,
+          (cs.mem_atomFinset_Iic_rightWeak_iff w _).mpr ⟨i.val, i.property, rfl⟩⟩
       invFun := fun x ↦
-        let h := (cs.mem_atomFinset_Iic_rightWeak_iff w x.1).mp x.2
+        let h := (cs.mem_atomFinset_Iic_rightWeak_iff w x.val).mp x.property
         ⟨h.choose, h.choose_spec.1⟩
       left_inv := fun i ↦ Subtype.ext <| cs.simple_injective <| by
         have h := (cs.mem_atomFinset_Iic_rightWeak_iff w
-          ⟨RightWeak.ofElem (cs.simple i.1), cs.simple_rightWeakLE_iff_isLeftDescent.mpr i.2⟩).mp
-          ((cs.mem_atomFinset_Iic_rightWeak_iff w _).mpr ⟨i.1, i.2, rfl⟩)
+          ⟨RightWeak.ofElem (cs.simple i.val),
+            cs.simple_rightWeakLE_iff_isLeftDescent.mpr i.property⟩).mp
+          ((cs.mem_atomFinset_Iic_rightWeak_iff w _).mpr ⟨i.val, i.property, rfl⟩)
         exact h.choose_spec.2.symm
       right_inv := fun x ↦ Subtype.ext <| Subtype.ext <| RightWeak.ext <|
-        ((cs.mem_atomFinset_Iic_rightWeak_iff w x.1).mp x.2).choose_spec.2.symm }
+        ((cs.mem_atomFinset_Iic_rightWeak_iff w x.val).mp x.property).choose_spec.2.symm }
   rw [← Fintype.card_coe (atomFinset α), ← Nat.card_eq_fintype_card]
   exact (Nat.card_congr e).symm
 
@@ -254,8 +262,8 @@ theorem sup_eq_top_Iic_rightWeak_iff [DecidableEq W] {w : W}
         ∃ (_ : Finite (cs.parabolic {i : B | cs.IsLeftDescent w i})),
           ((cs.parabolicSystem {i : B | cs.IsLeftDescent w i}).longestElement : W) = w := by
   let α := Set.Iic (RightWeak.ofElem (cs := cs) w)
-  let J : Set B := {i : B | ∃ x ∈ S, x.1.elem = cs.simple i}
-  have hJ_le : ∀ i ∈ J, cs.RightWeakLE (cs.simple i) w := fun i ⟨x, _, hxi⟩ ↦ hxi ▸ x.2
+  let J : Set B := {i : B | ∃ x ∈ S, x.val.elem = cs.simple i}
+  have hJ_le : ∀ i ∈ J, cs.RightWeakLE (cs.simple i) w := fun i ⟨x, _, hxi⟩ ↦ hxi ▸ x.property
   have hJ_fin : Finite (cs.parabolic J) := cs.parabolic_finite_of_forall_rightWeakLE hJ_le
   have hJ_long : ((cs.parabolicSystem J).longestElement : W) = cs.parabolicProj J w :=
     cs.parabolicSystem_longestElement_eq_parabolicProj hJ_le
@@ -277,11 +285,11 @@ theorem sup_eq_top_Iic_rightWeak_iff [DecidableEq W] {w : W}
     have hD_fin : Finite (cs.parabolic {i : B | cs.IsLeftDescent w i}) := hJD ▸ hJ_fin
     exact ⟨hS_eq, hD_fin, (cs.parabolicSystem_longestElement_congr hJD).symm.trans hw_long⟩
   · rintro ⟨rfl, hD_fin, hw0⟩
-    let u := ((atomFinset α).sup id : α).1.elem
-    have hu_le : cs.RightWeakLE u w := ((atomFinset α).sup id).2
+    let u := ((atomFinset α).sup id : α).val.elem
+    have hu_le : cs.RightWeakLE u w := ((atomFinset α).sup id).property
     have hD_mem : w ∈ cs.parabolic {i : B | cs.IsLeftDescent w i} :=
       (congrArg (· ∈ cs.parabolic {i : B | cs.IsLeftDescent w i}) hw0).mp
-        (cs.parabolicSystem {i : B | cs.IsLeftDescent w i}).longestElement.2
+        (cs.parabolicSystem {i : B | cs.IsLeftDescent w i}).longestElement.property
     have hDu : ∀ i ∈ ({i : B | cs.IsLeftDescent w i} : Set B),
         cs.RightWeakLE (cs.simple i) u := fun i hi ↦ Finset.le_sup (f := id)
       ((cs.mem_atomFinset_Iic_rightWeak_iff w
@@ -307,53 +315,55 @@ def rightWeakIccOrderIsoIic (s t : W) (hst : cs.RightWeakLE s t) :
     Set.Icc (RightWeak.ofElem (cs := cs) s) (RightWeak.ofElem t) ≃o
       Set.Iic (RightWeak.ofElem (cs := cs) (s⁻¹ * t)) where
   toFun u :=
-    ⟨RightWeak.ofElem (s⁻¹ * u.1.elem), by
-      have hsu : cs.RightWeakLE s u.1.elem := u.2.1
-      have hut : cs.RightWeakLE u.1.elem t := u.2.2
+    ⟨RightWeak.ofElem (s⁻¹ * u.val.elem), by
+      have hsu : cs.RightWeakLE s u.val.elem := u.property.1
+      have hut : cs.RightWeakLE u.val.elem t := u.property.2
       rw [cs.rightWeakLE_iff] at hsu hut hst
-      change cs.RightWeakLE (s⁻¹ * u.1.elem) (s⁻¹ * t)
-      rw [cs.rightWeakLE_iff, show (s⁻¹ * u.1.elem)⁻¹ * (s⁻¹ * t) = u.1.elem⁻¹ * t by group]
+      change cs.RightWeakLE (s⁻¹ * u.val.elem) (s⁻¹ * t)
+      rw [cs.rightWeakLE_iff, show (s⁻¹ * u.val.elem)⁻¹ * (s⁻¹ * t) = u.val.elem⁻¹ * t by group]
       omega⟩
   invFun x :=
-    ⟨RightWeak.ofElem (s * x.1.elem), by
-      have hx : cs.RightWeakLE x.1.elem (s⁻¹ * t) := x.2
+    ⟨RightWeak.ofElem (s * x.val.elem), by
+      have hx : cs.RightWeakLE x.val.elem (s⁻¹ * t) := x.property
       rw [cs.rightWeakLE_iff] at hst hx
-      have h1 := cs.length_mul_le s x.1.elem
-      have hmul : (s * x.1.elem)⁻¹ * t = x.1.elem⁻¹ * (s⁻¹ * t) := by group
-      have h2 : cs.length t ≤ cs.length (s * x.1.elem) + cs.length (x.1.elem⁻¹ * (s⁻¹ * t)) := by
-        simpa [hmul, mul_assoc] using cs.length_mul_le (s * x.1.elem) ((s * x.1.elem)⁻¹ * t)
+      have h1 := cs.length_mul_le s x.val.elem
+      have hmul : (s * x.val.elem)⁻¹ * t = x.val.elem⁻¹ * (s⁻¹ * t) := by group
+      have h2 : cs.length t ≤
+          cs.length (s * x.val.elem) + cs.length (x.val.elem⁻¹ * (s⁻¹ * t)) := by
+        simpa [hmul, mul_assoc] using cs.length_mul_le (s * x.val.elem) ((s * x.val.elem)⁻¹ * t)
       refine ⟨?_, ?_⟩
-      · change cs.RightWeakLE s (s * x.1.elem)
+      · change cs.RightWeakLE s (s * x.val.elem)
         rw [cs.rightWeakLE_iff, inv_mul_cancel_left]; omega
-      · change cs.RightWeakLE (s * x.1.elem) t
+      · change cs.RightWeakLE (s * x.val.elem) t
         rw [cs.rightWeakLE_iff, hmul]; omega⟩
   left_inv u := Subtype.ext (RightWeak.ext (by simp))
   right_inv x := Subtype.ext (RightWeak.ext (by simp))
   map_rel_iff' {u₁ u₂} := by
-    have h1 : cs.RightWeakLE s u₁.1.elem := u₁.2.1
-    have h2 : cs.RightWeakLE s u₂.1.elem := u₂.2.1
+    have h1 : cs.RightWeakLE s u₁.val.elem := u₁.property.1
+    have h2 : cs.RightWeakLE s u₂.val.elem := u₂.property.1
     rw [cs.rightWeakLE_iff] at h1 h2
-    change cs.RightWeakLE (s⁻¹ * u₁.1.elem) (s⁻¹ * u₂.1.elem) ↔ cs.RightWeakLE u₁.1.elem u₂.1.elem
+    change cs.RightWeakLE (s⁻¹ * u₁.val.elem) (s⁻¹ * u₂.val.elem) ↔
+      cs.RightWeakLE u₁.val.elem u₂.val.elem
     rw [cs.rightWeakLE_iff, cs.rightWeakLE_iff,
-      show (s⁻¹ * u₁.1.elem)⁻¹ * (s⁻¹ * u₂.1.elem) = u₁.1.elem⁻¹ * u₂.1.elem by group]
+      show (s⁻¹ * u₁.val.elem)⁻¹ * (s⁻¹ * u₂.val.elem) = u₁.val.elem⁻¹ * u₂.val.elem by group]
     omega
 
 /-- Definitional unfolding of `CoxeterSystem.rightWeakIccOrderIsoIic`. -/
 theorem rightWeakIccOrderIsoIic_def (s t : W) (hst : cs.RightWeakLE s t)
     (u : Set.Icc (RightWeak.ofElem (cs := cs) s) (RightWeak.ofElem t)) :
-    (cs.rightWeakIccOrderIsoIic s t hst u).1.elem = s⁻¹ * u.1.elem := rfl
+    (cs.rightWeakIccOrderIsoIic s t hst u).val.elem = s⁻¹ * u.val.elem := rfl
 
 /-- Evaluation of `cs.rightWeakIccOrderIsoIic` on the underlying group element. -/
 @[simp, grind =]
 theorem rightWeakIccOrderIsoIic_apply_elem (s t : W) (hst : cs.RightWeakLE s t)
     (u : Set.Icc (RightWeak.ofElem (cs := cs) s) (RightWeak.ofElem t)) :
-    (cs.rightWeakIccOrderIsoIic s t hst u).1.elem = s⁻¹ * u.1.elem := rfl
+    (cs.rightWeakIccOrderIsoIic s t hst u).val.elem = s⁻¹ * u.val.elem := rfl
 
 /-- Evaluation of `(cs.rightWeakIccOrderIsoIic s t hst).symm` on the underlying group element. -/
 @[simp, grind =]
 theorem rightWeakIccOrderIsoIic_symm_apply_elem (s t : W) (hst : cs.RightWeakLE s t)
     (x : Set.Iic (RightWeak.ofElem (cs := cs) (s⁻¹ * t))) :
-    ((cs.rightWeakIccOrderIsoIic s t hst).symm x).1.elem = s * x.1.elem := rfl
+    ((cs.rightWeakIccOrderIsoIic s t hst).symm x).val.elem = s * x.val.elem := rfl
 
 /-- **Björner's Möbius formula on a principal ideal (non-vanishing case, `Set B`)**: if `w` is the
 longest element of a finite standard parabolic subgroup `cs.parabolic J`, then
@@ -409,7 +419,7 @@ private lemma mu_rightWeak_eq_mu_Iic {𝕜 : Type*} [Ring 𝕜] [DecidableEq W] 
   have hIcc : IncidenceAlgebra.mu 𝕜 (RightWeak.ofElem (cs := cs) s) (RightWeak.ofElem t) =
       IncidenceAlgebra.mu 𝕜
         (⊥ : Set.Icc (RightWeak.ofElem (cs := cs) s) (RightWeak.ofElem t)) ⊤ :=
-    (IncidenceAlgebra.mu_subtype_Icc (𝕜 := 𝕜)
+    (IncidenceAlgebra.mu_subtype (𝕜 := 𝕜)
       (⊥ : Set.Icc (RightWeak.ofElem (cs := cs) s) (RightWeak.ofElem t)) ⊤).symm
   have hmap := OrderIso.mu_map (𝕜 := 𝕜) (cs.rightWeakIccOrderIsoIic s t hst)
     (⊥ : Set.Icc (RightWeak.ofElem (cs := cs) s) (RightWeak.ofElem t)) ⊤
@@ -475,17 +485,17 @@ theorem mu_rightWeak_eq_zero_of_forall_ne {𝕜 : Type*} [Ring 𝕜] [Finite W] 
 theorem mu_Iic_rightWeak_apply_eq_neg_one_pow {𝕜 : Type*} [Ring 𝕜] [DecidableEq W] {z : W}
     {s t : Set.Iic (RightWeak.ofElem (cs := cs) z)} (hst : s ≤ t)
     {J : Finset B} [Finite (cs.parabolic (J : Set B))]
-    (ht : t.1.elem = s.1.elem * ((cs.parabolicSystem (J : Set B)).longestElement : W)) :
+    (ht : t.val.elem = s.val.elem * ((cs.parabolicSystem (J : Set B)).longestElement : W)) :
     IncidenceAlgebra.mu 𝕜 s t = (-1 : 𝕜) ^ J.card := by
-  rw [IncidenceAlgebra.mu_subtype_Iic]; exact cs.mu_rightWeak_eq_neg_one_pow hst ht
+  rw [IncidenceAlgebra.mu_subtype]; exact cs.mu_rightWeak_eq_neg_one_pow hst ht
 
 /-- Principal-ideal restriction of Björner's Möbius formula (vanishing case, no `[Finite W]`). -/
 theorem mu_Iic_rightWeak_apply_eq_zero_of_forall_ne {𝕜 : Type*} [Ring 𝕜] [DecidableEq W] {z : W}
     {s t : Set.Iic (RightWeak.ofElem (cs := cs) z)}
     (ht : ∀ (J : Set B) [Finite (cs.parabolic J)],
-      t.1.elem ≠ s.1.elem * ((cs.parabolicSystem J).longestElement : W)) :
+      t.val.elem ≠ s.val.elem * ((cs.parabolicSystem J).longestElement : W)) :
     IncidenceAlgebra.mu 𝕜 s t = 0 := by
-  rw [IncidenceAlgebra.mu_subtype_Iic]; exact cs.mu_rightWeak_eq_zero_of_forall_ne_set ht
+  rw [IncidenceAlgebra.mu_subtype]; exact cs.mu_rightWeak_eq_zero_of_forall_ne_set ht
 
 end WeakMobius
 
@@ -496,8 +506,8 @@ section FlagReduced
 variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
 
 private lemma covBy_coe_Iic_of_covBy {a : cs.RightWeak} {x y : Set.Iic a} (hcov : x ⋖ y) :
-    x.1 ⋖ y.1 :=
-  ⟨hcov.1, fun z hxz hzy ↦ hcov.2 (c := ⟨z, hzy.le.trans y.2⟩) hxz hzy⟩
+    x.val ⋖ y.val :=
+  ⟨hcov.1, fun z hxz hzy ↦ hcov.2 (c := ⟨z, hzy.le.trans y.property⟩) hxz hzy⟩
 
 private lemma wordProd_take_rightWeakLE_of_le {ω : List B} (hred : cs.IsReduced ω)
     {k₁ k₂ : ℕ} (hle : k₁ ≤ k₂) :
@@ -516,10 +526,10 @@ private lemma wordProd_take_rightWeakLE_of_eq {ω : List B} (hred : cs.IsReduced
 
 private lemma existsUnique_mem_flag_length {w : W}
     (C : Flag (Set.Iic (RightWeak.ofElem (cs := cs) w))) {k : ℕ} (hk : k ≤ cs.length w) :
-    ∃! x : Set.Iic (RightWeak.ofElem (cs := cs) w), x ∈ C ∧ cs.length x.1.elem = k := by
+    ∃! x : Set.Iic (RightWeak.ofElem (cs := cs) w), x ∈ C ∧ cs.length x.val.elem = k := by
   classical
   have huniq : ∀ x y : Set.Iic (RightWeak.ofElem (cs := cs) w),
-      x ∈ C → y ∈ C → cs.length x.1.elem = cs.length y.1.elem → x = y := fun x y hx hy hlen ↦ by
+      x ∈ C → y ∈ C → cs.length x.val.elem = cs.length y.val.elem → x = y := fun x y hx hy hlen ↦ by
     by_contra hne
     rcases C.le_or_le hx hy with h | h
     · have hlt := (RightWeak.le_iff.mp h).length_lt_of_ne
@@ -528,7 +538,7 @@ private lemma existsUnique_mem_flag_length {w : W}
     · have hlt := (RightWeak.le_iff.mp h).length_lt_of_ne
         (fun h ↦ hne (Subtype.ext (RightWeak.ext h.symm)))
       omega
-  suffices hex : ∃ x : Set.Iic (RightWeak.ofElem (cs := cs) w), x ∈ C ∧ cs.length x.1.elem = k by
+  suffices hex : ∃ x : Set.Iic (RightWeak.ofElem (cs := cs) w), x ∈ C ∧ cs.length x.val.elem = k by
     obtain ⟨x, hxC, hxk⟩ := hex
     exact ⟨x, ⟨hxC, hxk⟩, fun y ⟨hyC, hyk⟩ ↦ huniq y x hyC hxC (hyk.trans hxk.symm)⟩
   induction k with
@@ -537,12 +547,12 @@ private lemma existsUnique_mem_flag_length {w : W}
     obtain ⟨x, hxC, hxk⟩ := ih (Nat.le_of_succ_le hk)
     let α := Set.Iic (RightWeak.ofElem (cs := cs) w)
     let _ : Fintype α := Fintype.ofFinite α
-    let S : Finset α := Finset.univ.filter fun y : α ↦ y ∈ C ∧ k < cs.length y.1.elem
+    let S : Finset α := Finset.univ.filter fun y : α ↦ y ∈ C ∧ k < cs.length y.val.elem
     have htop_mem : (⊤ : α) ∈ S :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, C.top_mem, by change k < cs.length w; omega⟩
-    obtain ⟨y, hyS, hy_min⟩ := S.exists_min_image (fun y : α ↦ cs.length y.1.elem) ⟨⊤, htop_mem⟩
+    obtain ⟨y, hyS, hy_min⟩ := S.exists_min_image (fun y : α ↦ cs.length y.val.elem) ⟨⊤, htop_mem⟩
     have hyC : y ∈ C := (Finset.mem_filter.mp hyS).2.1
-    have hy_gt : k < cs.length y.1.elem := (Finset.mem_filter.mp hyS).2.2
+    have hy_gt : k < cs.length y.val.elem := (Finset.mem_filter.mp hyS).2.2
     have hxy_lt : x < y := by
       rcases C.le_or_le hxC hyC with hxy | hyx
       · exact lt_of_le_of_ne hxy fun h ↦ by subst h; omega
@@ -552,7 +562,7 @@ private lemma existsUnique_mem_flag_length {w : W}
       have hxz_lt := (RightWeak.lt_iff.mp hxz).1.length_lt_of_ne (RightWeak.lt_iff.mp hxz).2
       have hzy_lt := (RightWeak.lt_iff.mp hzy).1.length_lt_of_ne (RightWeak.lt_iff.mp hzy).2
       have hzC : z ∈ C := C.mem_iff_forall_le_or_ge.mpr fun u huC ↦ by
-        by_cases huk : cs.length u.1.elem ≤ k
+        by_cases huk : cs.length u.val.elem ≤ k
         · right
           rcases C.le_or_le huC hxC with hux | hxu
           · exact hux.trans hxz.le
@@ -573,7 +583,7 @@ private lemma existsUnique_mem_flag_length {w : W}
       have hz_min := hy_min z (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hzC, by omega⟩)
       omega
     obtain ⟨i, -, hlen⟩ := cs.covBy_rightWeak_iff.mp (cs.covBy_coe_Iic_of_covBy hcov)
-    change cs.length x.1.elem + 1 = cs.length y.1.elem at hlen
+    change cs.length x.val.elem + 1 = cs.length y.val.elem at hlen
     exact ⟨y, hyC, by omega⟩
 
 private noncomputable def flagStepElem {w : W}
@@ -583,20 +593,22 @@ private noncomputable def flagStepElem {w : W}
 
 private lemma flagStepElem_eq_of_mem {w : W}
     (C : Flag (Set.Iic (RightWeak.ofElem (cs := cs) w))) {k : ℕ} (hk : k ≤ cs.length w)
-    {x : Set.Iic (RightWeak.ofElem (cs := cs) w)} (hxC : x ∈ C) (hxk : cs.length x.1.elem = k) :
+    {x : Set.Iic (RightWeak.ofElem (cs := cs) w)} (hxC : x ∈ C) (hxk : cs.length x.val.elem = k) :
     x = cs.flagStepElem C k hk :=
   (cs.existsUnique_mem_flag_length C hk).choose_spec.2 x ⟨hxC, hxk⟩
 
 private lemma flagStepElem_covBy {w : W}
     (C : Flag (Set.Iic (RightWeak.ofElem (cs := cs) w))) (k : Fin (cs.length w)) :
-    (cs.flagStepElem C k.1 (Nat.le_of_lt k.2)).1 ⋖ (cs.flagStepElem C (k.1 + 1) k.2).1 := by
-  have hk1 := (cs.existsUnique_mem_flag_length C (Nat.le_of_lt k.2)).choose_spec.1
-  have hk2 := (cs.existsUnique_mem_flag_length C k.2).choose_spec.1
-  have hl1 : cs.length (cs.flagStepElem C k.1 (Nat.le_of_lt k.2)).1.elem = k.1 := hk1.2
-  have hl2 : cs.length (cs.flagStepElem C (k.1 + 1) k.2).1.elem = k.1 + 1 := hk2.2
-  have hlt : cs.flagStepElem C k.1 (Nat.le_of_lt k.2) < cs.flagStepElem C (k.1 + 1) k.2 := by
+    (cs.flagStepElem C k.val (Nat.le_of_lt k.isLt)).val ⋖
+      (cs.flagStepElem C (k.val + 1) k.isLt).val := by
+  have hk1 := (cs.existsUnique_mem_flag_length C (Nat.le_of_lt k.isLt)).choose_spec.1
+  have hk2 := (cs.existsUnique_mem_flag_length C k.isLt).choose_spec.1
+  have hl1 : cs.length (cs.flagStepElem C k.val (Nat.le_of_lt k.isLt)).val.elem = k.val := hk1.2
+  have hl2 : cs.length (cs.flagStepElem C (k.val + 1) k.isLt).val.elem = k.val + 1 := hk2.2
+  have hlt : cs.flagStepElem C k.val (Nat.le_of_lt k.isLt) <
+      cs.flagStepElem C (k.val + 1) k.isLt := by
     rcases C.le_or_le hk1.1 hk2.1 with h | h
-    · exact lt_of_le_of_ne h fun heq ↦ by have := congrArg (fun z ↦ cs.length z.1.elem) heq; omega
+    · exact lt_of_le_of_ne h fun heq ↦ by have := congrArg (fun z ↦ cs.length z.val.elem) heq; omega
     · have hle := (RightWeak.le_iff.mp h).length_le; omega
   refine cs.covBy_coe_Iic_of_covBy ⟨hlt, fun z h1z hz2 ↦ ?_⟩
   have hlt1 := (RightWeak.lt_iff.mp h1z).1.length_lt_of_ne (RightWeak.lt_iff.mp h1z).2
@@ -607,23 +619,24 @@ private noncomputable def wordToFlag {w : W}
     (ω : {ω : List B // cs.IsReduced ω ∧ cs.wordProd ω = w}) :
     Flag (Set.Iic (RightWeak.ofElem (cs := cs) w)) :=
   let pt : ∀ k ≤ cs.length w, Set.Iic (RightWeak.ofElem (cs := cs) w) :=
-    fun k _ ↦ ⟨RightWeak.ofElem (cs.wordProd (ω.1.take k)),
-      cs.wordProd_take_rightWeakLE_of_eq ω.2.1 ω.2.2 k⟩
+    fun k _ ↦ ⟨RightWeak.ofElem (cs.wordProd (ω.val.take k)),
+      cs.wordProd_take_rightWeakLE_of_eq ω.property.1 ω.property.2 k⟩
   let S : Set (Set.Iic (RightWeak.ofElem (cs := cs) w)) :=
     {x | ∃ k, ∃ hk : k ≤ cs.length w, x = pt k hk}
   { carrier := S
     Chain' := by
       rintro x ⟨k₁, _, rfl⟩ y ⟨k₂, _, rfl⟩ _
       rcases le_total k₁ k₂ with hle | hle
-      · exact Or.inl (cs.wordProd_take_rightWeakLE_of_le ω.2.1 hle)
-      · exact Or.inr (cs.wordProd_take_rightWeakLE_of_le ω.2.1 hle)
+      · exact Or.inl (cs.wordProd_take_rightWeakLE_of_le ω.property.1 hle)
+      · exact Or.inr (cs.wordProd_take_rightWeakLE_of_le ω.property.1 hle)
     max_chain' := fun T hT hST ↦ Set.Subset.antisymm hST fun y hyT ↦ by
-      have hk : cs.length y.1.elem ≤ cs.length w := (RightWeak.le_iff.mp y.2).length_le
-      have hpt : pt (cs.length y.1.elem) hk ∈ S := ⟨cs.length y.1.elem, hk, rfl⟩
-      have hωlen : ω.1.length = cs.length w := ω.2.1.eq.symm.trans (congrArg cs.length ω.2.2)
-      have hlen_pt : cs.length (pt (cs.length y.1.elem) hk).1.elem = cs.length y.1.elem := by
-        simpa [pt, hωlen, Nat.min_eq_left hk] using (ω.2.1.take (cs.length y.1.elem)).eq
-      by_cases heq : y = pt (cs.length y.1.elem) hk
+      have hk : cs.length y.val.elem ≤ cs.length w := (RightWeak.le_iff.mp y.property).length_le
+      have hpt : pt (cs.length y.val.elem) hk ∈ S := ⟨cs.length y.val.elem, hk, rfl⟩
+      have hωlen : ω.val.length = cs.length w :=
+        ω.property.1.eq.symm.trans (congrArg cs.length ω.property.2)
+      have hlen_pt : cs.length (pt (cs.length y.val.elem) hk).val.elem = cs.length y.val.elem := by
+        simpa [pt, hωlen, Nat.min_eq_left hk] using (ω.property.1.take (cs.length y.val.elem)).eq
+      by_cases heq : y = pt (cs.length y.val.elem) hk
       · exact heq ▸ hpt
       · exfalso; rcases hT.total hyT (hST hpt) with h | h
         · have hlt := (RightWeak.le_iff.mp h).length_lt_of_ne
@@ -636,19 +649,20 @@ private noncomputable def wordToFlag {w : W}
 private lemma mem_wordToFlag_iff {w : W}
     (ω : {ω : List B // cs.IsReduced ω ∧ cs.wordProd ω = w})
     {x : Set.Iic (RightWeak.ofElem (cs := cs) w)} :
-    x ∈ cs.wordToFlag ω ↔ ∃ k ≤ cs.length w, x.1.elem = cs.wordProd (ω.1.take k) :=
-  ⟨fun ⟨k, hk, h⟩ ↦ ⟨k, hk, congrArg (fun z ↦ z.1.elem) h⟩,
+    x ∈ cs.wordToFlag ω ↔ ∃ k ≤ cs.length w, x.val.elem = cs.wordProd (ω.val.take k) :=
+  ⟨fun ⟨k, hk, h⟩ ↦ ⟨k, hk, congrArg (fun z ↦ z.val.elem) h⟩,
    fun ⟨k, hk, h⟩ ↦ ⟨k, hk, Subtype.ext (RightWeak.ext h)⟩⟩
 
 private lemma flagStepElem_wordToFlag {w : W}
     (ω : {ω : List B // cs.IsReduced ω ∧ cs.wordProd ω = w}) {k : ℕ} (hk : k ≤ cs.length w) :
-    (cs.flagStepElem (cs.wordToFlag ω) k hk).1.elem = cs.wordProd (ω.1.take k) := by
-  have hωlen : ω.1.length = cs.length w := ω.2.1.eq.symm.trans (congrArg cs.length ω.2.2)
+    (cs.flagStepElem (cs.wordToFlag ω) k hk).val.elem = cs.wordProd (ω.val.take k) := by
+  have hωlen : ω.val.length = cs.length w :=
+    ω.property.1.eq.symm.trans (congrArg cs.length ω.property.2)
   have heq := cs.flagStepElem_eq_of_mem (cs.wordToFlag ω) hk
-    (x := ⟨RightWeak.ofElem (cs.wordProd (ω.1.take k)),
-      cs.wordProd_take_rightWeakLE_of_eq ω.2.1 ω.2.2 k⟩)
-    ⟨k, hk, rfl⟩ (by simpa [hωlen, Nat.min_eq_left hk] using (ω.2.1.take k).eq)
-  exact congrArg (fun z ↦ z.1.elem) heq.symm
+    (x := ⟨RightWeak.ofElem (cs.wordProd (ω.val.take k)),
+      cs.wordProd_take_rightWeakLE_of_eq ω.property.1 ω.property.2 k⟩)
+    ⟨k, hk, rfl⟩ (by simpa [hωlen, Nat.min_eq_left hk] using (ω.property.1.take k).eq)
+  exact congrArg (fun z ↦ z.val.elem) heq.symm
 
 private noncomputable def flagToWordFun {w : W}
     (C : Flag (Set.Iic (RightWeak.ofElem (cs := cs) w))) : Fin (cs.length w) → B :=
@@ -656,17 +670,17 @@ private noncomputable def flagToWordFun {w : W}
 
 private lemma flagToWordFun_spec {w : W}
     (C : Flag (Set.Iic (RightWeak.ofElem (cs := cs) w))) (k : Fin (cs.length w)) :
-    (cs.flagStepElem C (k.1 + 1) k.2).1.elem =
-      (cs.flagStepElem C k.1 (Nat.le_of_lt k.2)).1.elem * cs.simple (cs.flagToWordFun C k) :=
+    (cs.flagStepElem C (k.val + 1) k.isLt).val.elem =
+      (cs.flagStepElem C k.val (Nat.le_of_lt k.isLt)).val.elem * cs.simple (cs.flagToWordFun C k) :=
   (cs.covBy_rightWeak_iff.mp (cs.flagStepElem_covBy C k)).choose_spec.1
 
 private lemma wordProd_take_ofFn_flagToWordFun {w : W}
     (C : Flag (Set.Iic (RightWeak.ofElem (cs := cs) w))) (m : ℕ) (hm : m ≤ cs.length w) :
-    cs.wordProd ((List.ofFn (cs.flagToWordFun C)).take m) = (cs.flagStepElem C m hm).1.elem := by
+    cs.wordProd ((List.ofFn (cs.flagToWordFun C)).take m) = (cs.flagStepElem C m hm).val.elem := by
   induction m with
   | zero =>
     have hbot := cs.flagStepElem_eq_of_mem C hm C.bot_mem (by simp)
-    simpa using congrArg (fun z : Set.Iic (RightWeak.ofElem (cs := cs) w) ↦ z.1.elem) hbot
+    simpa using congrArg (fun z : Set.Iic (RightWeak.ofElem (cs := cs) w) ↦ z.val.elem) hbot
   | succ m ih =>
     let ω := List.ofFn (cs.flagToWordFun C)
     have hm_len : m < ω.length := by simp [ω]; omega
@@ -705,14 +719,15 @@ noncomputable def flagIicRightWeakEquivIsReduced (w : W) :
     exact h1 ▸ (cs.existsUnique_mem_flag_length C hk).choose_spec.1.1
   right_inv ω := by
     apply Subtype.ext
-    have hωlen : ω.1.length = cs.length w := ω.2.1.eq.symm.trans (congrArg cs.length ω.2.2)
+    have hωlen : ω.val.length = cs.length w :=
+      ω.property.1.eq.symm.trans (congrArg cs.length ω.property.2)
     refine List.ext_getElem (by simp [flagToReducedWord, hωlen]) fun k hk1 hk2 ↦ ?_
     have hk : k < cs.length w := by simpa [hωlen] using hk2
-    have hget_lhs : (cs.flagToReducedWord (cs.wordToFlag ω)).1[k] =
+    have hget_lhs : (cs.flagToReducedWord (cs.wordToFlag ω)).val[k] =
         cs.flagToWordFun (cs.wordToFlag ω) ⟨k, hk⟩ := by simp [flagToReducedWord]
     have hmul := cs.flagToWordFun_spec (cs.wordToFlag ω) ⟨k, hk⟩
     rw [cs.flagStepElem_wordToFlag ω (Nat.le_of_lt hk), cs.flagStepElem_wordToFlag ω hk] at hmul
-    have htake_eq : ω.1.take (k + 1) = ω.1.take k ++ [ω.1[k]] := by
+    have htake_eq : ω.val.take (k + 1) = ω.val.take k ++ [ω.val[k]] := by
       rw [List.take_add_one, List.getElem?_eq_getElem hk2, Option.toList_some]
     rw [htake_eq, cs.wordProd_append, cs.wordProd_singleton] at hmul
     exact hget_lhs.trans (cs.simple_injective (mul_left_cancel hmul).symm)
@@ -722,8 +737,8 @@ noncomputable def flagIicRightWeakEquivIsReduced (w : W) :
 theorem length_flagIicRightWeakEquivIsReduced_apply (w : W)
     (C : Flag (Set.Iic (RightWeak.ofElem (cs := cs) w))) :
     ((cs.flagIicRightWeakEquivIsReduced w C : List B)).length = cs.length w :=
-  (cs.flagIicRightWeakEquivIsReduced w C).2.1.eq.symm.trans
-    (congrArg cs.length (cs.flagIicRightWeakEquivIsReduced w C).2.2)
+  (cs.flagIicRightWeakEquivIsReduced w C).property.1.eq.symm.trans
+    (congrArg cs.length (cs.flagIicRightWeakEquivIsReduced w C).property.2)
 
 /-- Membership in the maximal chain `(cs.flagIicRightWeakEquivIsReduced w).symm ω` is
 characterized by prefix products of `ω`. -/
@@ -732,7 +747,7 @@ theorem mem_flagIicRightWeakEquivIsReduced_symm_iff (w : W)
     (ω : {ω : List B // cs.IsReduced ω ∧ cs.wordProd ω = w})
     (x : Set.Iic (RightWeak.ofElem (cs := cs) w)) :
     x ∈ (cs.flagIicRightWeakEquivIsReduced w).symm ω ↔
-      ∃ k ≤ cs.length w, x.1.elem = cs.wordProd (ω.1.take k) :=
+      ∃ k ≤ cs.length w, x.val.elem = cs.wordProd (ω.val.take k) :=
   cs.mem_wordToFlag_iff ω
 
 /-- For a finite Coxeter system, maximal chains (`Flag cs.RightWeak`) are in bijection with
@@ -749,7 +764,7 @@ theorem mem_flagRightWeakEquivIsReduced_symm_iff [Finite W]
     (ω : {ω : List B // cs.IsReduced ω ∧ cs.wordProd ω = cs.longestElement})
     (a : cs.RightWeak) :
     a ∈ (cs.flagRightWeakEquivIsReduced).symm ω ↔
-      ∃ k ≤ cs.length cs.longestElement, a.elem = cs.wordProd (ω.1.take k) := by
+      ∃ k ≤ cs.length cs.longestElement, a.elem = cs.wordProd (ω.val.take k) := by
   change a ∈ Flag.map OrderIso.IicTop
       ((cs.flagIicRightWeakEquivIsReduced cs.longestElement).symm ω) ↔ _
   rw [← Flag.mem_coe_iff, Flag.coe_map, Set.mem_image]
@@ -826,7 +841,7 @@ private lemma perm3_wordProd_pair_ne_parabolicLongest {a b : Fin 2} (hab : a ≠
   have hmem : b ∈ (J : Set (Fin 2)) := by
     have hwJ : cs.wordProd [a, b] ∈ cs.parabolic (J : Set (Fin 2)) := by
       rw [cs.wordProd_cons, cs.wordProd_singleton]
-      exact hJ ▸ (cs.parabolicSystem (J : Set (Fin 2))).longestElement.2
+      exact hJ ▸ (cs.parabolicSystem (J : Set (Fin 2))).longestElement.property
     exact cs.simple_mem_parabolic_iff.mp
       (cs.simple_mem_parabolic_of_isReduced [a, b] hred hwJ b (by simp))
   rw [← hJD] at hmem; exact perm3_not_isLeftDescent_pair hab hmem
@@ -854,7 +869,7 @@ theorem exists_rightWeak_mobius_and_flag_witness_permCoxeterSystem :
           ⟨cs.longestElement, by rw [cs.parabolic_univ]; exact Subgroup.mem_top _⟩ := by
         rw [(cs.parabolicSystem Set.univ).isLongest_iff]; intro x
         simp only [parabolicSystem_length, Subgroup.coe_mul]
-        exact cs.length_mul_longestElement_add_length x.1
+        exact cs.length_mul_longestElement_add_length x.val
       exact congrArg Subtype.val
         ((cs.parabolicSystem Set.univ).eq_longestElement_of_isLongest hIs).symm
     have hval := cs.mu_rightWeak_eq_neg_one_pow (𝕜 := ℤ) (s := 1) (t := cs.longestElement)
@@ -888,7 +903,7 @@ theorem exists_rightWeak_mobius_and_flag_witness_permCoxeterSystem :
       rw [cs.wordProd_cons, cs.wordProd_cons, cs.wordProd_singleton, perm3_longestElement_eq,
         perm3_simple_eval, perm3_simple_eval]; decide
     let eBool : {ω : List (Fin 2) // cs.IsReduced ω ∧ cs.wordProd ω = cs.longestElement} ≃ Bool :=
-      { toFun := fun ω ↦ decide (ω.1 = [0, 1, 0])
+      { toFun := fun ω ↦ decide (ω.val = [0, 1, 0])
         invFun := fun b ↦
           if b then ⟨[0, 1, 0], by rw [IsReduced, hprod010, hw0_len]; rfl, hprod010⟩
           else ⟨[1, 0, 1], by rw [IsReduced, hprod101, hw0_len]; rfl, hprod101⟩

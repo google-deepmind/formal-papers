@@ -44,6 +44,11 @@ lattice paths in `ℕ × ℕ`:
   `Combinatorics.card_subdiagDelannoyPaths_diag_succ`,
   `Combinatorics.card_subdiagDelannoyPaths_eq_two_mul_sum_add`,
   `Combinatorics.card_subdiagDelannoyPaths_diag_eq_two_mul_sum`
+
+## References
+
+* Jishe Feng, *Matrices about the lattice paths*, arXiv:1609.06976 (2016) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -226,10 +231,12 @@ theorem isSubdiagonalPath_iff_forall_coord (w : List DelannoyStep) :
   omega
 
 instance instDecidablePredIsSubdiagonalPath : DecidablePred IsSubdiagonalPath := fun w ↦
-  decidable_of_iff (∀ i : Fin (w.length + 1), (w.take i.1).count .east ≤ (w.take i.1).count .north)
+  decidable_of_iff (∀ i : Fin (w.length + 1), (w.take i.val).count .east ≤
+    (w.take i.val).count .north)
     (by
       rw [isSubdiagonalPath_iff_forall_take]
-      exact ⟨fun h i hi ↦ h ⟨i, Nat.lt_succ_of_le hi⟩, fun h i ↦ h i.1 (Nat.lt_succ_iff.mp i.2)⟩)
+      exact ⟨fun h i hi ↦ h ⟨i, Nat.lt_succ_of_le hi⟩,
+        fun h i ↦ h i.val (Nat.lt_succ_iff.mp i.isLt)⟩)
 
 @[simp]
 theorem isSubdiagonalPath_nil : IsSubdiagonalPath [] := by

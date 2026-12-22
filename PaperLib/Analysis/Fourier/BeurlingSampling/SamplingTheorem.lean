@@ -9,7 +9,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.JensenFormula
 import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.PhragmenLindelof.Basic
 
 /-!
@@ -60,6 +60,11 @@ The proof combines both directions:
 * `Real.isPaleyWienerSamplingSet_int_mul_of_lt`,
   `Real.not_isPaleyWienerSamplingSet_int_mul_of_ge`: supercritical positive witness and
   critical/subcritical sharpness counterexamples on $b\mathbb{Z}$.
+
+## References
+
+* Matthias Wellershoff, *Injectivity of sampled Gabor phase retrieval in spaces with general
+  integrability conditions*, arXiv:2112.10136 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -663,9 +668,9 @@ private lemma exists_entire_vanishing_translate_limit {B_ub δ : ℝ} (hB_ub : 0
       let hk : S.card < M m + 1 := Nat.lt_succ_of_le (hcard_le_M (φ₁ n) m)
       let emb := S.orderEmbOfFin rfl
       ⟨⟨S.card, hk⟩, fun j ↦
-        if hj : j.1 < S.card then
-          ⟨emb ⟨j.1, hj⟩, ((((hXn_ud (φ₁ n)).finite_inter_Icc _ _).mem_toFinset.mp
-            (Finset.orderEmbOfFin_mem S rfl ⟨j.1, hj⟩))).2⟩
+        if hj : j.val < S.card then
+          ⟨emb ⟨j.val, hj⟩, ((((hXn_ud (φ₁ n)).finite_inter_Icc _ _).mem_toFinset.mp
+            (Finset.orderEmbOfFin_mem S rfl ⟨j.val, hj⟩))).2⟩
         else zeroBox m⟩
   let Kprod : Set (∀ m : ℕ, Fin (M m + 1) × (Fin (M m + 1) → Icc (-(m : ℝ)) (m : ℝ))) :=
     Set.univ.pi fun m ↦ Set.univ ×ˢ (Set.univ.pi fun _ ↦ Set.univ)
@@ -681,7 +686,8 @@ private lemma exists_entire_vanishing_translate_limit {B_ub δ : ℝ} (hB_ub : 0
   have hg_pt : ∀ z : ℂ, Tendsto (fun n ↦ Gn (φ n) z) atTop (𝓝 (g z)) := fun z ↦
     hg_unif_sub.tendsto_at (Set.mem_univ z)
   have hcard_ev : ∀ m : ℕ, ∀ᶠ n in atTop,
-      ((hXn_ud (φ n)).finite_inter_Icc (-(m : ℝ)) (m : ℝ)).toFinset.card = (lim m).1.1 := fun m ↦ by
+      ((hXn_ud (φ n)).finite_inter_Icc (-(m : ℝ)) (m : ℝ)).toFinset.card = (lim m).1.val :=
+          fun m ↦ by
     have ht1 : Tendsto (fun n ↦ (encode (φ₂ n) m).1) atTop (𝓝 (lim m).1) :=
       continuous_fst.continuousAt.tendsto.comp ((tendsto_pi_nhds.mp hlim_tendsto) m)
     filter_upwards [ht1.eventually ((isOpen_discrete {(lim m).1}).mem_nhds rfl)] with n hn
@@ -691,11 +697,11 @@ private lemma exists_entire_vanishing_translate_limit {B_ub δ : ℝ} (hB_ub : 0
     have ht1 : Tendsto (fun n ↦ (encode (φ₂ n) m).2 j) atTop (𝓝 ((lim m).2 j)) :=
       (continuous_apply j).continuousAt.tendsto.comp
         (continuous_snd.continuousAt.tendsto.comp ((tendsto_pi_nhds.mp hlim_tendsto) m))
-    exact continuous_subtype_val.continuousAt.tendsto.comp ht1
+    exact continuous_subtypeVal.continuousAt.tendsto.comp ht1
   let Y : Set ℝ :=
-    {y : ℝ | ∃ (m : ℕ) (j : Fin (M m + 1)), j.1 < (lim m).1.1 ∧ ((lim m).2 j : ℝ) = y}
+    {y : ℝ | ∃ (m : ℕ) (j : Fin (M m + 1)), j.val < (lim m).1.val ∧ ((lim m).2 j : ℝ) = y}
   have hY_approx : ∀ y ∈ Y, ∃ (m : ℕ) (j : Fin (M m + 1)),
-      j.1 < (lim m).1.1 ∧ ((lim m).2 j : ℝ) = y ∧
+      j.val < (lim m).1.val ∧ ((lim m).2 j : ℝ) = y ∧
       ∀ᶠ n in atTop, ((encode (φ₂ n) m).2 j : ℝ) ∈ Xn (φ n) := by
     rintro y ⟨m, j, hj, rfl⟩
     refine ⟨m, j, hj, rfl, ?_⟩
@@ -783,7 +789,7 @@ private lemma exists_entire_vanishing_translate_limit {B_ub δ : ℝ} (hB_ub : 0
         have := le_abs_self t; linarith
       exact ⟨by linarith, by linarith⟩
     let J : Finset (Fin (M m + 1)) := Finset.univ.filter fun j ↦
-      j.1 < (lim m).1.1 ∧ ((lim m).2 j : ℝ) ∈ Icc t (t + r)
+      j.val < (lim m).1.val ∧ ((lim m).2 j : ℝ) ∈ Icc t (t + r)
     have hinj : Set.InjOn (fun j : Fin (M m + 1) ↦ ((lim m).2 j : ℝ)) J := by
       intro j₁ hj₁ j₂ hj₂ heq
       by_contra hne
@@ -791,21 +797,21 @@ private lemma exists_entire_vanishing_translate_limit {B_ub δ : ℝ} (hB_ub : 0
         have hsep_ev : ∀ᶠ n in atTop,
             δ ≤ |((encode (φ₂ n) m).2 j₁ : ℝ) - ((encode (φ₂ n) m).2 j₂ : ℝ)| := by
           filter_upwards [hcard_ev m] with n hn
-          have hj₁' : j₁.1 < ((hXn_ud (φ n)).finite_inter_Icc (-(m : ℝ)) (m : ℝ)).toFinset.card :=
+          have hj₁' : j₁.val < ((hXn_ud (φ n)).finite_inter_Icc (-(m : ℝ)) (m : ℝ)).toFinset.card :=
             hn.symm ▸ (Finset.mem_filter.mp hj₁).2.1
-          have hj₂' : j₂.1 < ((hXn_ud (φ n)).finite_inter_Icc (-(m : ℝ)) (m : ℝ)).toFinset.card :=
+          have hj₂' : j₂.val < ((hXn_ud (φ n)).finite_inter_Icc (-(m : ℝ)) (m : ℝ)).toFinset.card :=
             hn.symm ▸ (Finset.mem_filter.mp hj₂).2.1
           dsimp only [encode, φ]
           rw [dite_eq_left hj₁', dite_eq_left hj₂']
           have hmem₁ := (((hXn_ud (φ₁ (φ₂ n))).finite_inter_Icc _ _).mem_toFinset.mp
-            (Finset.orderEmbOfFin_mem _ rfl ⟨j₁.1, hj₁'⟩)).1
+            (Finset.orderEmbOfFin_mem _ rfl ⟨j₁.val, hj₁'⟩)).1
           have hmem₂ := (((hXn_ud (φ₁ (φ₂ n))).finite_inter_Icc _ _).mem_toFinset.mp
-            (Finset.orderEmbOfFin_mem _ rfl ⟨j₂.1, hj₂'⟩)).1
+            (Finset.orderEmbOfFin_mem _ rfl ⟨j₂.val, hj₂'⟩)).1
           have hne_emb :
               (((hXn_ud (φ₁ (φ₂ n))).finite_inter_Icc (-(m : ℝ)) (m : ℝ)).toFinset.orderEmbOfFin rfl
-                ⟨j₁.1, hj₁'⟩ : ℝ) ≠
+                ⟨j₁.val, hj₁'⟩ : ℝ) ≠
               (((hXn_ud (φ₁ (φ₂ n))).finite_inter_Icc (-(m : ℝ)) (m : ℝ)).toFinset.orderEmbOfFin rfl
-                ⟨j₂.1, hj₂'⟩ : ℝ) := fun h_emb ↦ by
+                ⟨j₂.val, hj₂'⟩ : ℝ) := fun h_emb ↦ by
             let emb₀ :=
               ((hXn_ud (φ₁ (φ₂ n))).finite_inter_Icc (-(m : ℝ)) (m : ℝ)).toFinset.orderEmbOfFin rfl
             injection emb₀.injective h_emb with hval; exact hne (Fin.ext hval)
@@ -822,19 +828,19 @@ private lemma exists_entire_vanishing_translate_limit {B_ub δ : ℝ} (hB_ub : 0
       exact Set.ncard_le_ncard hmaps.image_subset (hY_ud.finite_inter_Icc t (t + r))
     have hmin_le_J : minIntervalCard X r ≤ J.card := by
       have hev_notMem : ∀ j : Fin (M m + 1),
-          ∀ᶠ n in atTop, j ∉ J → j.1 < (lim m).1.1 →
+          ∀ᶠ n in atTop, j ∉ J → j.val < (lim m).1.val →
             ((encode (φ₂ n) m).2 j : ℝ) ∉ Icc t (t + r) := fun j ↦ by
         by_cases hjJ : j ∈ J
         · exact Eventually.of_forall fun _ h _ ↦ absurd hjJ h
-        · by_cases hj_lt : j.1 < (lim m).1.1
+        · by_cases hj_lt : j.val < (lim m).1.val
           · have hnot : ((lim m).2 j : ℝ) ∉ Icc t (t + r) := fun hmem ↦
               hjJ (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj_lt, hmem⟩)
             exact ((hval_tendsto m j).eventually (isClosed_Icc.isOpen_compl.mem_nhds hnot)).mono
               fun _ hn _ _ ↦ hn
           · exact Eventually.of_forall fun _ _ hlt ↦ absurd hlt hj_lt
       have hev_all : ∀ᶠ n in atTop,
-          ((hXn_ud (φ n)).finite_inter_Icc (-(m : ℝ)) (m : ℝ)).toFinset.card = (lim m).1.1 ∧
-          ∀ j : Fin (M m + 1), j ∉ J → j.1 < (lim m).1.1 →
+          ((hXn_ud (φ n)).finite_inter_Icc (-(m : ℝ)) (m : ℝ)).toFinset.card = (lim m).1.val ∧
+          ∀ j : Fin (M m + 1), j ∉ J → j.val < (lim m).1.val →
             ((encode (φ₂ n) m).2 j : ℝ) ∉ Icc t (t + r) :=
         (hcard_ev m).and (Filter.eventually_all.mpr fun j : Fin (M m + 1) ↦ hev_notMem j)
       obtain ⟨n, hn_card, hn_notMem⟩ := hev_all.exists
@@ -842,24 +848,24 @@ private lemma exists_entire_vanishing_translate_limit {B_ub δ : ℝ} (hB_ub : 0
       let iso := Sn.orderIsoOfFin hn_card
       let idxOf : ℝ → Fin (M m + 1) := fun x ↦
         if hx : x ∈ Sn then
-          ⟨(iso.symm ⟨x, hx⟩).1, (iso.symm ⟨x, hx⟩).2.trans (lim m).1.isLt⟩
+          ⟨(iso.symm ⟨x, hx⟩).val, (iso.symm ⟨x, hx⟩).isLt.trans (lim m).1.isLt⟩
         else ⟨0, Nat.zero_lt_succ _⟩
       have hmaps_idx : Set.MapsTo idxOf (Xn (φ n) ∩ Icc t (t + r)) (J : Set (Fin (M m + 1))) := by
         intro x ⟨hxX, hxt⟩
         have hxSn : x ∈ Sn :=
           ((hXn_ud (φ n)).finite_inter_Icc (-(m : ℝ)) (m : ℝ)).mem_toFinset.mpr
             ⟨hxX, hbox_sub hxt⟩
-        have hj_lt : (idxOf x).1 < (lim m).1.1 := by
-          dsimp only [idxOf]; rw [dite_eq_left hxSn]; exact (iso.symm ⟨x, hxSn⟩).2
+        have hj_lt : (idxOf x).val < (lim m).1.val := by
+          dsimp only [idxOf]; rw [dite_eq_left hxSn]; exact (iso.symm ⟨x, hxSn⟩).isLt
         have hval_eq : ((encode (φ₂ n) m).2 (idxOf x) : ℝ) = x := by
-          have hj_card : (idxOf x).1 <
+          have hj_card : (idxOf x).val <
               ((hXn_ud (φ₁ (φ₂ n))).finite_inter_Icc (-(m : ℝ)) (m : ℝ)).toFinset.card :=
             hn_card.symm ▸ hj_lt
           dsimp only [encode, φ]
           rw [dite_eq_left hj_card]
-          have hfin_eq : (⟨(idxOf x).1, hj_lt⟩ : Fin (lim m).1.1) = iso.symm ⟨x, hxSn⟩ := by
+          have hfin_eq : (⟨(idxOf x).val, hj_lt⟩ : Fin (lim m).1.val) = iso.symm ⟨x, hxSn⟩ := by
             ext; dsimp only [idxOf]; rw [dite_eq_left hxSn]
-          have h1 := congrArg (fun k : Fin (lim m).1.1 ↦ (iso k : ℝ)) hfin_eq
+          have h1 := congrArg (fun k : Fin (lim m).1.val ↦ (iso k : ℝ)) hfin_eq
           exact h1.trans (congrArg Subtype.val (iso.apply_symm_apply ⟨x, hxSn⟩))
         by_contra hjJ
         exact hn_notMem (idxOf x) hjJ hj_lt (hval_eq.symm ▸ hxt)
@@ -869,7 +875,7 @@ private lemma exists_entire_vanishing_translate_limit {B_ub δ : ℝ} (hB_ub : 0
           ((hXn_ud (φ n)).finite_inter_Icc _ _).mem_toFinset.mpr ⟨hx₁.1, hbox_sub hx₁.2⟩
         have hxSn₂ : x₂ ∈ Sn :=
           ((hXn_ud (φ n)).finite_inter_Icc _ _).mem_toFinset.mpr ⟨hx₂.1, hbox_sub hx₂.2⟩
-        have h1 : (iso.symm ⟨x₁, hxSn₁⟩).1 = (iso.symm ⟨x₂, hxSn₂⟩).1 := by
+        have h1 : (iso.symm ⟨x₁, hxSn₁⟩).val = (iso.symm ⟨x₂, hxSn₂⟩).val := by
           have hval := congrArg Fin.val heq
           dsimp only [idxOf] at hval
           rw [dite_eq_left hxSn₁, dite_eq_left hxSn₂] at hval
@@ -900,15 +906,15 @@ private lemma exists_entire_vanishing_translate_limit {B_ub δ : ℝ} (hB_ub : 0
   have hxSn : x ∈ Sn :=
     ((hXn_ud (φ n)).finite_inter_Icc (-(m : ℝ)) (m : ℝ)).mem_toFinset.mpr ⟨hxX, hxt⟩
   let iso := Sn.orderIsoOfFin hn_card
-  let k : Fin (lim m).1.1 := iso.symm ⟨x, hxSn⟩
-  let j : Fin (M m + 1) := ⟨k.1, k.2.trans (lim m).1.isLt⟩
-  refine ⟨((lim m).2 j : ℝ), ⟨m, j, k.2, rfl⟩, ?_⟩
-  have hj_card : j.1 < ((hXn_ud (φ₁ (φ₂ n))).finite_inter_Icc (-(m : ℝ)) (m : ℝ)).toFinset.card :=
-    hn_card.symm ▸ k.2
+  let k : Fin (lim m).1.val := iso.symm ⟨x, hxSn⟩
+  let j : Fin (M m + 1) := ⟨k.val, k.isLt.trans (lim m).1.isLt⟩
+  refine ⟨((lim m).2 j : ℝ), ⟨m, j, k.isLt, rfl⟩, ?_⟩
+  have hj_card : j.val < ((hXn_ud (φ₁ (φ₂ n))).finite_inter_Icc (-(m : ℝ)) (m : ℝ)).toFinset.card :=
+    hn_card.symm ▸ k.isLt
   have hval_eq : ((encode (φ₂ n) m).2 j : ℝ) = x := by
     dsimp only [encode, φ]; rw [dite_eq_left hj_card]
-    have hfin_eq : (⟨j.1, k.2⟩ : Fin (lim m).1.1) = k := by ext; rfl
-    have h1 := congrArg (fun idx : Fin (lim m).1.1 ↦ (iso idx : ℝ)) hfin_eq
+    have hfin_eq : (⟨j.val, k.isLt⟩ : Fin (lim m).1.val) = k := by ext; rfl
+    have h1 := congrArg (fun idx : Fin (lim m).1.val ↦ (iso idx : ℝ)) hfin_eq
     exact h1.trans (congrArg Subtype.val (iso.apply_symm_apply ⟨x, hxSn⟩))
   rw [← hval_eq, ← Real.dist_eq]; exact hj_close j
 

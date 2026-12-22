@@ -29,6 +29,11 @@ modules) is left Artinian, and dually every right CEP ring is right Artinian.
   `Ring.not_isLeftCEPRing_and_not_isArtinianRing_int`,
   `Ring.isArtinianRing_and_not_isLeftCEPRing_trivSqZeroExt_rat_prod`: concrete examples and
   counterexamples.
+
+## References
+
+* Nasief Khlaif, Mohammad Saleh, *Further Notes on Tightness*, arXiv:2411.12410 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,20 +152,21 @@ private theorem exists_jacobson_filtration_and_nilpotent {R : Type u} [Ring R]
       exact hpInf (hfin_union.subset hsub)
     let seq : ℕ → {p : List F0 // (Ext p).Infinite} :=
       Nat.rec ⟨[], hInf_nil⟩ fun _ prev ↦
-        ⟨prev.1 ++ [Classical.choose (hstep prev.1 prev.2)],
-          Classical.choose_spec (hstep prev.1 prev.2)⟩
-    let z_seq : ℕ → F0 := fun n ↦ Classical.choose (hstep (seq n).1 (seq n).2)
-    have hseq_prod : ∀ n : ℕ, revProd (seq n).1 =
-        Nat.rec (motive := fun _ ↦ R) 1 (fun k prev ↦ (z_seq k).1 * prev) n := by
+        ⟨prev.val ++ [Classical.choose (hstep prev.val prev.property)],
+          Classical.choose_spec (hstep prev.val prev.property)⟩
+    let z_seq : ℕ → F0 := fun n ↦ Classical.choose (hstep (seq n).val (seq n).property)
+    have hseq_prod : ∀ n : ℕ, revProd (seq n).val =
+        Nat.rec (motive := fun _ ↦ R) 1 (fun k prev ↦ (z_seq k).val * prev) n := by
       intro n
       induction n with
       | zero => simp [seq, revProd]
       | succ k ih =>
-        change revProd ((seq k).1 ++ [z_seq k]) = (z_seq k).1 * _
+        change revProd ((seq k).val ++ [z_seq k]) = (z_seq k).val * _
         rw [hrev_append, ← ih]
         simp [revProd]
-    obtain ⟨n0, hn0⟩ := h_tnil (fun n ↦ (z_seq n).1) (fun n ↦ hF0_J (z_seq n).1 (z_seq n).2)
-    obtain ⟨u0, hu0⟩ := (seq n0).2.nonempty
+    obtain ⟨n0, hn0⟩ :=
+      h_tnil (fun n ↦ (z_seq n).val) (fun n ↦ hF0_J (z_seq n).val (z_seq n).property)
+    obtain ⟨u0, hu0⟩ := (seq n0).property.nonempty
     apply hu0
     rw [hrev_append, hseq_prod n0, hn0, mul_zero]
   obtain ⟨N0, hN0_rev⟩ := hex_N0
@@ -276,9 +282,9 @@ private theorem exists_idempotent_of_isSimpleModule_quotient_jacobson {R : Type 
   push Not at hnot_sq0
   obtain ⟨t1, ht1, t2, ht2, ht12⟩ := hnot_sq0
   let μ : T →ₗ[R ⧸ J] T :=
-    { toFun := fun x ↦ ⟨x.1 * t2, T.smul_mem x.1 ht2⟩
-      map_add' := fun x y ↦ Subtype.ext (add_mul x.1 y.1 t2)
-      map_smul' := fun b x ↦ Subtype.ext (mul_assoc b x.1 t2) }
+    { toFun := fun x ↦ ⟨x.val * t2, T.smul_mem x.val ht2⟩
+      map_add' := fun x y ↦ Subtype.ext (add_mul x.val y.val t2)
+      map_smul' := fun b x ↦ Subtype.ext (mul_assoc b x.val t2) }
   have hμ_ne : μ ≠ 0 := fun h0 ↦
     ht12 (congrArg Subtype.val (LinearMap.congr_fun h0 ⟨t1, ht1⟩))
   have hμ_inj : Function.Injective μ :=
@@ -416,8 +422,8 @@ private theorem span_idempotent_equiv_of_quotient_equiv {R : Type u} [Ring R]
   have hvf_smul : f • vf = vf := Subtype.ext (by
     change π (f * f) = π f
     rw [hf])
-  obtain ⟨r1, hr1⟩ := (eqv ve).2
-  obtain ⟨r2, hr2⟩ := (eqv.symm vf).2
+  obtain ⟨r1, hr1⟩ := (eqv ve).property
+  obtain ⟨r2, hr2⟩ := (eqv.symm vf).property
   let y : R := e * r1 * f
   let z : R := f * r2 * e
   have hy_f : y * f = y := by
@@ -435,12 +441,12 @@ private theorem span_idempotent_equiv_of_quotient_equiv {R : Type u} [Ring R]
   have heqv_ve : eqv ve = y • vf := by
     apply Subtype.ext
     have h1 : eqv ve = e • eqv ve := by rw [← eqv.map_smul, hve_smul]
-    have h2 : (eqv ve).1 = π e * (π r1 * π f) := by
+    have h2 : (eqv ve).val = π e * (π r1 * π f) := by
       rw [h1]
-      change e • (eqv ve).1 = _
+      change e • (eqv ve).val = _
       rw [← hr1]
       rfl
-    change (eqv ve).1 = y • π f
+    change (eqv ve).val = y • π f
     rw [h2]
     change π e * (π r1 * π f) = π (y * f)
     rw [hy_f]
@@ -449,12 +455,12 @@ private theorem span_idempotent_equiv_of_quotient_equiv {R : Type u} [Ring R]
   have heqv_vf : eqv.symm vf = z • ve := by
     apply Subtype.ext
     have h1 : eqv.symm vf = f • eqv.symm vf := by rw [← eqv.symm.map_smul, hvf_smul]
-    have h2 : (eqv.symm vf).1 = π f * (π r2 * π e) := by
+    have h2 : (eqv.symm vf).val = π f * (π r2 * π e) := by
       rw [h1]
-      change f • (eqv.symm vf).1 = _
+      change f • (eqv.symm vf).val = _
       rw [← hr2]
       rfl
-    change (eqv.symm vf).1 = z • π e
+    change (eqv.symm vf).val = z • π e
     rw [h2]
     change π f * (π r2 * π e) = π (z * e)
     rw [hz_e]
@@ -503,37 +509,37 @@ private theorem span_idempotent_equiv_of_quotient_equiv {R : Type u} [Ring R]
   have hu2zy : (u2 * z) * y = f := by
     rw [mul_assoc, ← h1d2_f, ← mul_assoc, hu2, one_mul]
   let Φ : Ideal.span ({e} : Set R) →ₗ[R] Ideal.span ({f} : Set R) :=
-    { toFun := fun x ↦ ⟨x.1 * y, Ideal.mem_span_singleton'.mpr
-        ⟨x.1 * e * r1, by
+    { toFun := fun x ↦ ⟨x.val * y, Ideal.mem_span_singleton'.mpr
+        ⟨x.val * e * r1, by
           dsimp only [y]
           simp only [mul_assoc]⟩⟩
-      map_add' := fun a b ↦ Subtype.ext (add_mul a.1 b.1 y)
-      map_smul' := fun r a ↦ Subtype.ext (mul_assoc r a.1 y) }
+      map_add' := fun a b ↦ Subtype.ext (add_mul a.val b.val y)
+      map_smul' := fun r a ↦ Subtype.ext (mul_assoc r a.val y) }
   have hΦ_inj : Function.Injective Φ := by
     intro a b hab
     apply Subtype.ext
-    have hval : a.1 * y = b.1 * y := congrArg Subtype.val hab
-    obtain ⟨ra, hra⟩ := Ideal.mem_span_singleton'.mp a.2
-    obtain ⟨rb, hrb⟩ := Ideal.mem_span_singleton'.mp b.2
-    have hae : a.1 * e = a.1 := by rw [← hra, mul_assoc, he]
-    have hbe : b.1 * e = b.1 := by rw [← hrb, mul_assoc, he]
-    calc a.1 = a.1 * e := hae.symm
-      _ = a.1 * ((y * z) * u1) := by rw [hyzu1]
-      _ = (a.1 * y) * (z * u1) := by simp only [mul_assoc]
-      _ = (b.1 * y) * (z * u1) := by rw [hval]
-      _ = b.1 * ((y * z) * u1) := by simp only [mul_assoc]
-      _ = b.1 * e := by rw [hyzu1]
-      _ = b.1 := hbe
+    have hval : a.val * y = b.val * y := congrArg Subtype.val hab
+    obtain ⟨ra, hra⟩ := Ideal.mem_span_singleton'.mp a.property
+    obtain ⟨rb, hrb⟩ := Ideal.mem_span_singleton'.mp b.property
+    have hae : a.val * e = a.val := by rw [← hra, mul_assoc, he]
+    have hbe : b.val * e = b.val := by rw [← hrb, mul_assoc, he]
+    calc a.val = a.val * e := hae.symm
+      _ = a.val * ((y * z) * u1) := by rw [hyzu1]
+      _ = (a.val * y) * (z * u1) := by simp only [mul_assoc]
+      _ = (b.val * y) * (z * u1) := by rw [hval]
+      _ = b.val * ((y * z) * u1) := by simp only [mul_assoc]
+      _ = b.val * e := by rw [hyzu1]
+      _ = b.val := hbe
   have hΦ_surj : Function.Surjective Φ := by
     intro w
-    obtain ⟨rw, hrw⟩ := Ideal.mem_span_singleton'.mp w.2
-    have hwf : w.1 * f = w.1 := by rw [← hrw, mul_assoc, hf]
-    have hx_mem : w.1 * (u2 * z) ∈ Ideal.span ({e} : Set R) :=
-      Ideal.mem_span_singleton'.mpr ⟨w.1 * u2 * f * r2, by
+    obtain ⟨rw, hrw⟩ := Ideal.mem_span_singleton'.mp w.property
+    have hwf : w.val * f = w.val := by rw [← hrw, mul_assoc, hf]
+    have hx_mem : w.val * (u2 * z) ∈ Ideal.span ({e} : Set R) :=
+      Ideal.mem_span_singleton'.mpr ⟨w.val * u2 * f * r2, by
         dsimp only [z]
         simp only [mul_assoc]⟩
-    refine ⟨⟨w.1 * (u2 * z), hx_mem⟩, Subtype.ext ?_⟩
-    change (w.1 * (u2 * z)) * y = w.1
+    refine ⟨⟨w.val * (u2 * z), hx_mem⟩, Subtype.ext ?_⟩
+    change (w.val * (u2 * z)) * y = w.val
     rw [mul_assoc, hu2zy, hwf]
   exact ⟨LinearEquiv.ofBijective Φ ⟨hΦ_inj, hΦ_surj⟩⟩
 
@@ -567,20 +573,20 @@ private theorem isSimpleModule_restrictScalars_span_idempotent {R : Type u} [Rin
   · refine Or.inr (eq_top_iff.mpr fun x _ ↦ ?_)
     obtain ⟨u0, hu0U, hu0_ne⟩ := (Submodule.ne_bot_iff _).mp hU
     let Ubar : Submodule B T :=
-      { carrier := {t : T | (⟨t.1, (hcar t.1).mpr t.2⟩ : S) ∈ U}
+      { carrier := {t : T | (⟨t.val, (hcar t.val).mpr t.property⟩ : S) ∈ U}
         add_mem' := fun {a b} ha hb ↦ U.add_mem ha hb
         zero_mem' := U.zero_mem
         smul_mem' := fun b {a} ha ↦ by
           obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective b
           exact U.smul_mem r ha }
     have hUbar_ne : Ubar ≠ ⊥ := fun hbot ↦ by
-      have hm : (⟨u0.1, (hcar u0.1).mp u0.2⟩ : T) ∈ Ubar := hu0U
+      have hm : (⟨u0.val, (hcar u0.val).mp u0.property⟩ : T) ∈ Ubar := hu0U
       rw [hbot] at hm
-      have hm0 : (⟨u0.1, (hcar u0.1).mp u0.2⟩ : T) = 0 := (Submodule.mem_bot B).mp hm
-      have hv0 : u0.1 = 0 := congrArg Subtype.val hm0
+      have hm0 : (⟨u0.val, (hcar u0.val).mp u0.property⟩ : T) = 0 := (Submodule.mem_bot B).mp hm
+      have hv0 : u0.val = 0 := congrArg Subtype.val hm0
       exact hu0_ne (Subtype.ext hv0)
     have hUbar_top : Ubar = ⊤ := (eq_bot_or_eq_top Ubar).resolve_left hUbar_ne
-    have hm : (⟨x.1, (hcar x.1).mp x.2⟩ : T) ∈ Ubar := hUbar_top ▸ Submodule.mem_top
+    have hm : (⟨x.val, (hcar x.val).mp x.property⟩ : T) ∈ Ubar := hUbar_top ▸ Submodule.mem_top
     exact hm
 
 private theorem fg_socle_of_isLeftCEPRing {R : Type u} [Ring R]
@@ -633,7 +639,7 @@ private theorem fg_socle_of_isLeftCEPRing {R : Type u} [Ring R]
       exists_idempotent_of_isSimpleModule_quotient_jacobson T
     have hebar_Ibar : ebar ∈ Ibar := by
       rcases hebar_T with ⟨t, _, rfl⟩
-      exact t.2
+      exact t.property
     obtain ⟨qbar, hqbar⟩ := Ideal.mem_span_singleton'.mp hebar_Ibar
     obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective qbar
     let a : R := q * u
@@ -664,12 +670,12 @@ private theorem fg_socle_of_isLeftCEPRing {R : Type u} [Ring R]
       have hE12_bot : E1 ⊓ E2 = ⊥ := by
         refine le_bot_iff.mp ?_
         rintro x ⟨hx1, hx2⟩
-        change x.1 ∈ Ideal.span ({e} : Set R) at hx1
-        change x.1 ∈ Ideal.span ({1 - e} : Set R) at hx2
+        change x.val ∈ Ideal.span ({e} : Set R) at hx1
+        change x.val ∈ Ideal.span ({1 - e} : Set R) at hx2
         obtain ⟨r1, hr1⟩ := Ideal.mem_span_singleton'.mp hx1
         obtain ⟨r2, hr2⟩ := Ideal.mem_span_singleton'.mp hx2
-        have hxe : x.1 * e = x.1 := by rw [← hr1, mul_assoc, he_idem]
-        have hx0 : x.1 * e = 0 := by
+        have hxe : x.val * e = x.val := by rw [← hr1, mul_assoc, he_idem]
+        have hx0 : x.val * e = 0 := by
           rw [← hr2, mul_assoc, sub_mul, one_mul, he_idem, sub_self, mul_zero]
         exact (Submodule.mem_bot R).mpr (Subtype.ext (hxe.symm.trans hx0))
       have hKE1_ne : K ⊓ E1 ≠ ⊥ := fun h0 ↦ hE1_ne ((TauCeti.isEssential_iff.mp hK_ess) E1 h0)
@@ -744,7 +750,7 @@ private theorem fg_socle_of_isLeftCEPRing {R : Type u} [Ring R]
       refine ⟨fun htop ↦ hMbar_max.ne_top (eq_top_iff.mpr fun q _ ↦ ?_), fun L hML ↦ ?_⟩
       · obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective q
         exact (htop ▸ Submodule.mem_top : r ∈ M_pull)
-      · obtain ⟨x, hxL, hxM⟩ := IsConcreteLE.exists_of_lt hML
+      · obtain ⟨x, hxL, hxM⟩ := exists_mem_notMem_of_lt hML
         let Lbar : Ideal B :=
           { carrier := {q : B | ∃ r ∈ L, π r = q}
             add_mem' := by
@@ -820,9 +826,9 @@ private theorem fg_socle_of_isLeftCEPRing {R : Type u} [Ring R]
   have hex_g : ∀ t : Fin k, ∃ (g r_t : R),
       g * g = g ∧
       IsSimpleModule B (Ideal.span ({π g} : Set B)) ∧
-      π (r_t * g) = (μ_T (eqvF t)).1 := fun t ↦ by
-    let T_t : Ideal B := (eqvF t).1.1
-    have hTt_simple : IsSimpleModule B T_t := (eqvF t).1.2
+      π (r_t * g) = (μ_T (eqvF t)).val := fun t ↦ by
+    let T_t : Ideal B := (eqvF t).val.val
+    have hTt_simple : IsSimpleModule B T_t := (eqvF t).val.property
     obtain ⟨gbar, _, _, hgbar_idem, hspan_gbar⟩ :=
       exists_idempotent_of_isSimpleModule_quotient_jacobson T_t
     obtain ⟨g0, hg0⟩ := Ideal.Quotient.mk_surjective gbar
@@ -836,9 +842,9 @@ private theorem fg_socle_of_isLeftCEPRing {R : Type u} [Ring R]
       have h0 : π (g - g0) = 0 := (Ideal.Quotient.eq_zero_iff_mem).mpr hgg0_J
       rw [map_sub, hg0] at h0
       exact sub_eq_zero.mp h0
-    have hmem_Tt : (μ_T (eqvF t)).1 ∈ Ideal.span ({π g} : Set B) := by
+    have hmem_Tt : (μ_T (eqvF t)).val ∈ Ideal.span ({π g} : Set B) := by
       rw [hπg, hspan_gbar]
-      exact (μ_T (eqvF t)).2
+      exact (μ_T (eqvF t)).property
     obtain ⟨qbar, hqbar⟩ := Ideal.mem_span_singleton'.mp hmem_Tt
     obtain ⟨r_t, rfl⟩ := Ideal.Quotient.mk_surjective qbar
     refine ⟨g, r_t, hg_idem, ?_, ?_⟩
@@ -851,7 +857,7 @@ private theorem fg_socle_of_isLeftCEPRing {R : Type u} [Ring R]
     rw [map_sum]
     simp_rw [hrg_eq]
     rw [← hμ_sum, ← F_T.sum_attach]
-    exact Equiv.sum_comp eqvF fun x ↦ (μ_T x).1
+    exact Equiv.sum_comp eqvF fun x ↦ (μ_T x).val
   let j0 : R := 1 - ∑ t : Fin k, r_t t * g t
   have hj0_J : j0 ∈ J := (Ideal.Quotient.eq_zero_iff_mem).mp (by
     dsimp only [j0]
@@ -883,12 +889,12 @@ private theorem fg_socle_of_isLeftCEPRing {R : Type u} [Ring R]
     let eqv_soc_t : (R ⧸ M i) ≃ₗ[R] TauCeti.socle R Nt :=
       es_i.trans (TauCeti.socleEquiv eqv_span.symm)
     let gen : TauCeti.socle R Nt := eqv_soc_t (Submodule.Quotient.mk 1)
-    have hgen_socR : gen.1.1 ∈ TauCeti.socle R R := by
-      have hm : gen.1 ∈ (TauCeti.socle R R).comap Nt.subtype := by
+    have hgen_socR : gen.val.val ∈ TauCeti.socle R R := by
+      have hm : gen.val ∈ (TauCeti.socle R R).comap Nt.subtype := by
         rw [TauCeti.comap_subtype_socle]
-        exact gen.2
+        exact gen.property
       exact hm
-    refine ⟨gen.1.1, hgen_socR, fun y hySoc hyNt ↦ ?_⟩
+    refine ⟨gen.val.val, hgen_socR, fun y hySoc hyNt ↦ ?_⟩
     have hy_socNt : (⟨y, hyNt⟩ : Nt) ∈ TauCeti.socle R Nt := by
       rw [← TauCeti.comap_subtype_socle]
       exact hySoc
@@ -901,7 +907,7 @@ private theorem fg_socle_of_isLeftCEPRing {R : Type u} [Ring R]
       have hmk : (Submodule.Quotient.mk c : R ⧸ M i) = c • Submodule.Quotient.mk 1 := by
         rw [← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one]
       rw [hmk, eqv_soc_t.map_smul]
-    exact congrArg (fun u : TauCeti.socle R Nt ↦ u.1.1) (h1.symm.trans h2)
+    exact congrArg (fun u : TauCeti.socle R Nt ↦ u.val.val) (h1.symm.trans h2)
   choose z hz_soc hz_gen using hex_z
   refine ⟨Finset.univ.image z, le_antisymm ?_ ?_⟩
   · refine Submodule.span_le.mpr fun y hy ↦ ?_

@@ -64,6 +64,11 @@ witness over `ℚ`.
   `PaperLib.MvPolynomial.isDescStronglyStable_borelGenWitnessIdeal`,
   `PaperLib.MvPolynomial.minimalBorelExponents_borelGenWitnessIdeal`,
   `PaperLib.MvPolynomial.single_four_notMem_minimalBorelExponents_borelGenWitnessIdeal`.
+
+## References
+
+* Seth Ireland, *A bijection between strongly stable and totally symmetric partitions*,
+  arXiv:2302.02505 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,23 +157,23 @@ theorem prefixSum_sub_single_add_single_succ {d : ℕ} {α : Fin d →₀ ℕ} {
   rw [prefixSum_add (α - Finsupp.single q 1 + Finsupp.single q' 1), prefixSum_add α] at hsum
   ext k
   have hk := DFunLike.congr_fun hsum k
-  simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply, prefixSum_single] at hk ⊢
-  by_cases hkq : q ≤ k <;> by_cases hkq' : q' ≤ k <;> by_cases hqk : q = k
-  · subst hqk
+  simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply, prefixSum_single] at hk ⊢
+  by_cases hkq : q ≤ k <;> by_cases hkq' : q' ≤ k <;> by_cases hkq_eq : k = q
+  · subst hkq_eq
     exact absurd hkq' (not_le_of_gt hqq')
-  · simp only [hkq, hkq', hqk, ↓reduceIte] at hk ⊢
+  · simp only [hkq, hkq', hkq_eq, ↓reduceIte] at hk ⊢
     omega
-  · subst hqk
+  · subst hkq_eq
     simp only [hkq', le_rfl, ↓reduceIte, add_zero] at hk ⊢
     omega
   · have hlt : k < q' := lt_of_not_ge hkq'
     have hle : k ≤ q := Fin.le_def.mpr (Nat.lt_succ_iff.mp (Fin.lt_def.mp hlt))
-    exact absurd (le_antisymm hle hkq) (Ne.symm hqk)
+    exact absurd (le_antisymm hle hkq) hkq_eq
   · exact absurd (le_trans (le_of_lt hqq') hkq') hkq
   · exact absurd (le_trans (le_of_lt hqq') hkq') hkq
-  · subst hqk
+  · subst hkq_eq
     exact absurd le_rfl hkq
-  · simp only [hkq, hkq', hqk, ↓reduceIte, add_zero, Nat.sub_zero] at hk ⊢
+  · simp only [hkq, hkq', hkq_eq, ↓reduceIte, add_zero, Nat.sub_zero] at hk ⊢
     omega
 
 /-- For `0 < d`, decrementing the last coordinate of `α` by `1` (when positive) decrements only
@@ -184,14 +189,14 @@ theorem prefixSum_sub_single_last {d : ℕ} (hd : 0 < d) {α : Fin d →₀ ℕ}
   rw [prefixSum_add] at hsum
   ext k
   have hk := DFunLike.congr_fun hsum k
-  simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply, prefixSum_single] at hk ⊢
+  simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply, prefixSum_single] at hk ⊢
   by_cases hkl : k = last
   · subst hkl
     simp only [le_refl, ↓reduceIte] at hk ⊢
     omega
   · have hnot : ¬ last ≤ k :=
       fun hle ↦ hkl (le_antisymm (Fin.le_def.mpr (Nat.le_pred_of_lt k.isLt)) hle)
-    simp only [hnot, ↓reduceIte, add_zero, Ne.symm hkl, Nat.sub_zero] at hk ⊢
+    simp only [hnot, ↓reduceIte, add_zero, hkl, Nat.sub_zero] at hk ⊢
     omega
 
 /-- Discrete first-difference map `ψ⁻¹ : (Fin d →₀ ℕ) → (Fin d →₀ ℕ)` sending `β` to
@@ -283,17 +288,17 @@ theorem prefixSum_prefixDiff_of_monotone {d : ℕ} {β : Fin d →₀ ℕ}
 noncomputable def prefixSumEquivMonotone (d : ℕ) :
     (Fin d →₀ ℕ) ≃ {β : Fin d →₀ ℕ // Monotone (β : Fin d → ℕ)} where
   toFun α := ⟨prefixSum α, monotone_prefixSum α⟩
-  invFun β := prefixDiff β.1
+  invFun β := prefixDiff β.val
   left_inv := prefixDiff_prefixSum
-  right_inv β := Subtype.ext (prefixSum_prefixDiff_of_monotone β.2)
+  right_inv β := Subtype.ext (prefixSum_prefixDiff_of_monotone β.property)
 
 /-- Definitional unfolding of `PaperLib.MvPolynomial.prefixSumEquivMonotone`. -/
 theorem prefixSumEquivMonotone_def (d : ℕ) :
     prefixSumEquivMonotone d =
       { toFun := fun α ↦ ⟨prefixSum α, monotone_prefixSum α⟩
-        invFun := fun β ↦ prefixDiff β.1
+        invFun := fun β ↦ prefixDiff β.val
         left_inv := prefixDiff_prefixSum
-        right_inv := fun β ↦ Subtype.ext (prefixSum_prefixDiff_of_monotone β.2) } := rfl
+        right_inv := fun β ↦ Subtype.ext (prefixSum_prefixDiff_of_monotone β.property) } := rfl
 
 @[simp, grind =]
 theorem prefixSumEquivMonotone_apply (d : ℕ) (α : Fin d →₀ ℕ) :
@@ -302,7 +307,7 @@ theorem prefixSumEquivMonotone_apply (d : ℕ) (α : Fin d →₀ ℕ) :
 @[simp, grind =]
 theorem prefixSumEquivMonotone_symm_apply (d : ℕ)
     (β : {β : Fin d →₀ ℕ // Monotone (β : Fin d → ℕ)}) :
-    (prefixSumEquivMonotone d).symm β = prefixDiff β.1 := rfl
+    (prefixSumEquivMonotone d).symm β = prefixDiff β.val := rfl
 
 end PrefixSum
 
@@ -376,7 +381,7 @@ private lemma borelStep_degree_and_prefixSum {d : ℕ} {α β : Fin d →₀ ℕ
     have hsum := congrArg prefixSum hadd
     rw [prefixSum_add (α - Finsupp.single j 1 + Finsupp.single i 1), prefixSum_add α] at hsum
     have hk := DFunLike.congr_fun hsum k
-    simp only [Finsupp.add_apply, prefixSum_single] at hk
+    simp only [add_apply, prefixSum_single] at hk
     by_cases hik : i ≤ k <;> by_cases hjk : j ≤ k
     · simp only [hik, hjk, ↓reduceIte] at hk; omega
     · simp only [hik, hjk, ↓reduceIte, add_zero] at hk; omega
@@ -508,7 +513,7 @@ theorem borelMove_iff_degree_eq_and_prefixSum_le {d : ℕ} {α β : Fin d →₀
           rw [add_right_comm, tsub_add_cancel_of_le (Finsupp.single_le_iff.mpr hγj)]
         have hγ'le : prefixSum γ' ≤ prefixSum β := fun k ↦ by
           have hk := DFunLike.congr_fun (congrArg prefixSum hγ'add) k
-          simp only [prefixSum_add, Finsupp.add_apply, prefixSum_single] at hk
+          simp only [prefixSum_add, add_apply, prefixSum_single] at hk
           by_cases hik : i ≤ k <;> by_cases hjk : j ≤ k
           · have heq : prefixSum γ' k = prefixSum γ k := by
               simp only [hik, hjk, ↓reduceIte] at hk; omega
@@ -530,7 +535,7 @@ theorem borelMove_iff_degree_eq_and_prefixSum_le {d : ℕ} {α β : Fin d →₀
             ⟨i, Finset.mem_univ i, ?_⟩
           have hi_eq : prefixSum γ' i = prefixSum γ i + 1 := by
             have hk := DFunLike.congr_fun (congrArg prefixSum hγ'add) i
-            simp only [prefixSum_add, Finsupp.add_apply, prefixSum_single, le_refl, ↓reduceIte,
+            simp only [prefixSum_add, add_apply, prefixSum_single, le_refl, ↓reduceIte,
               not_le_of_gt hij, add_zero] at hk
             omega
           have hstrict_i := hstrict i le_rfl hij
@@ -542,7 +547,7 @@ theorem borelMove_iff_degree_eq_and_prefixSum_le {d : ℕ} {α β : Fin d →₀
 private lemma finsupp_sub_add_eq_sub_sub {d : ℕ} (a b c : Fin d →₀ ℕ) :
     a - (b + c) = (a - b) - c := by
   ext k
-  simp only [Finsupp.tsub_apply, Finsupp.add_apply]
+  simp only [Finsupp.tsub_apply, add_apply]
   exact Nat.sub_add_eq (a k) (b k) (c k)
 
 private lemma multiset_degree_and_prefixSum_of_lt {d : ℕ} (s : Multiset (Fin d × Fin d))
@@ -618,7 +623,7 @@ theorem borelMove_iff_exists_multiset {d : ℕ} {α β : Fin d →₀ ℕ} :
         have hle₁ : prefixSum γ₁ ≤ prefixSum δ₁ := fun k ↦ by
           have h1 := DFunLike.congr_fun (congrArg prefixSum hγ₁_eq) k
           have h2 := DFunLike.congr_fun (congrArg prefixSum hδ₁_eq) k
-          simp only [prefixSum_add, Finsupp.add_apply, prefixSum_single] at h1 h2
+          simp only [prefixSum_add, add_apply, prefixSum_single] at h1 h2
           by_cases hik : i ≤ k <;> by_cases hjk : j ≤ k
           · have hle_k : prefixSum γ k ≤ prefixSum δ k := hle_ps k
             simp only [hik, hjk, ↓reduceIte] at h1 h2
@@ -658,7 +663,7 @@ theorem borelMove_iff_exists_multiset {d : ℕ} {α β : Fin d →₀ ℕ} :
       omega
     have hps : prefixSum α ≤ prefixSum (α - S₂ + S₁) := fun k ↦ by
       have h1 := DFunLike.congr_fun (congrArg prefixSum hadd) k
-      rw [prefixSum_add, Finsupp.add_apply] at h1 ⊢
+      rw [prefixSum_add, add_apply] at h1 ⊢
       have hk : prefixSum S₂ k ≤ prefixSum S₁ k := hle_s k
       omega
     exact borelMove_iff_degree_eq_and_prefixSum_le.mpr ⟨hdeg, hps⟩
@@ -767,7 +772,7 @@ theorem mem_monomialUpperSet_borelClosure_iff {d : ℕ} [Nontrivial R]
         rw [map_add, Finsupp.degree_single]
         omega
       have hα'le : prefixSum α' ≤ prefixSum β := fun k ↦ by
-        rw [prefixSum_add, Finsupp.add_apply, prefixSum_single]
+        rw [prefixSum_add, add_apply, prefixSum_single]
         by_cases hkl : last ≤ k
         · have hk_eq : k = last :=
             le_antisymm (Fin.le_def.mpr (Nat.le_pred_of_lt k.isLt)) hkl
@@ -1011,11 +1016,11 @@ theorem IsDescStronglyStable.mem_minimalBorelExponents_iff [Nontrivial R]
       lt_of_le_of_lt (monotone_prefixSum γ hrq) (hr_eq ▸ hq_lt)
     have hβ_sub : β ≤ prefixSum α - Finsupp.single r 1 := fun k ↦ by
       rw [Finsupp.tsub_apply, Finsupp.single_apply]
-      by_cases hrk : r = k
-      · subst hrk
+      by_cases hkr : k = r
+      · subst hkr
         rw [ite_eq_left rfl]
         omega
-      · rw [ite_eq_right hrk, Nat.sub_zero]
+      · rw [ite_eq_right hkr, Nat.sub_zero]
         exact hβα k
     have hcl_le : borelClosure R ({γ} : Set (Fin d →₀ ℕ)) ≤ I := by
       refine (borelClosure_le_iff hI).mpr fun x hx ↦ ?_
@@ -1117,7 +1122,7 @@ theorem isDescStronglyStable_borelGenWitnessIdeal :
   have hj : j = 1 := by omega
   subst hi hj
   rw [← mem_monomialUpperSet_iff, mem_monomialUpperSet_borelGenWitnessIdeal_iff] at hmem ⊢
-  simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply, Fin.isValue,
+  simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply, Fin.isValue,
     Fin.reduceEq, ↓reduceIte, Nat.sub_zero]
   omega
 

@@ -17,6 +17,11 @@ Evaluation and unfolding lemmas for `TauCeti.PolygonalComplex.faceVertex`,
 - `TauCeti.PolygonalComplex.facePrefix_zero`: evaluation of `facePrefix f 0`.
 - `TauCeti.PolygonalComplex.facePrefix_succ`: inductive step equation for `facePrefix f (k + 1)`.
 - `TauCeti.PolygonalComplex.faceBoundary_def`: definitional unfolding of `faceBoundary`.
+
+## References
+
+* Natalia S. Dergacheva, Anton A. Klyachko, *Forester's lattices and small non-Leighton
+  complexes*, arXiv:2407.06680 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

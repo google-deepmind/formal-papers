@@ -59,29 +59,29 @@ abbrev CompactAnnulus : Type := AddCircle (1 : ℝ) × Set.Icc (0 : ℝ) 1
 /-- The boundary subset $\partial\mathbb{A} = (\mathbb{R} / \mathbb{Z}) \times \{0, 1\}$ of
 `CompactAnnulus`. -/
 def annulusBoundary : Set CompactAnnulus :=
-  Set.univ ×ˢ {s : Set.Icc (0 : ℝ) 1 | s.1 = 0 ∨ s.1 = 1}
+  Set.univ ×ˢ {s : Set.Icc (0 : ℝ) 1 | s.val = 0 ∨ s.val = 1}
 
 /-- Definitional unfolding of `TopologicalSpace.annulusBoundary`. -/
 theorem annulusBoundary_def :
-    annulusBoundary = Set.univ ×ˢ {s : Set.Icc (0 : ℝ) 1 | s.1 = 0 ∨ s.1 = 1} := rfl
+    annulusBoundary = Set.univ ×ˢ {s : Set.Icc (0 : ℝ) 1 | s.val = 0 ∨ s.val = 1} := rfl
 
 /-- A point `p` of `CompactAnnulus` lies in `annulusBoundary` if and only if its radial coordinate
 equals `0` or `1`. -/
 @[simp, grind =]
 theorem mem_annulusBoundary_iff (p : CompactAnnulus) :
-    p ∈ annulusBoundary ↔ p.2.1 = 0 ∨ p.2.1 = 1 := by
+    p ∈ annulusBoundary ↔ p.2.val = 0 ∨ p.2.val = 1 := by
   simp [annulusBoundary_def]
 
 /-- Set-comprehension characterization of `annulusBoundary`. -/
 theorem annulusBoundary_eq_setOf :
-    annulusBoundary = {p : CompactAnnulus | p.2.1 = 0 ∨ p.2.1 = 1} := by
+    annulusBoundary = {p : CompactAnnulus | p.2.val = 0 ∨ p.2.val = 1} := by
   ext p
   exact mem_annulusBoundary_iff p
 
 /-- `annulusBoundary` is a closed subset of `CompactAnnulus`. -/
 theorem isClosed_annulusBoundary : IsClosed annulusBoundary :=
-  isClosed_univ.prod ((isClosed_eq continuous_subtype_val continuous_const).union
-    (isClosed_eq continuous_subtype_val continuous_const))
+  isClosed_univ.prod ((isClosed_eq continuous_subtypeVal continuous_const).union
+    (isClosed_eq continuous_subtypeVal continuous_const))
 
 /-- `CompactAnnulus` is a compact topological space. -/
 theorem compactSpace_compactAnnulus : CompactSpace CompactAnnulus := by
@@ -93,46 +93,46 @@ theorem connectedSpace_compactAnnulus : ConnectedSpace CompactAnnulus := inferIn
 
 private noncomputable def iccLowerHalfChart :
     OpenPartialHomeomorph (Set.Icc (0 : ℝ) 1) (Set.Ici (0 : ℝ)) where
-  toFun s := ⟨s.1, s.2.1⟩
-  invFun y := ⟨min y.1 1, le_min y.2 zero_le_one, min_le_right _ _⟩
-  source := {s : Set.Icc (0 : ℝ) 1 | s.1 < 1}
-  target := {y : Set.Ici (0 : ℝ) | y.1 < 1}
+  toFun s := ⟨s.val, s.property.1⟩
+  invFun y := ⟨min y.val 1, le_min y.property zero_le_one, min_le_right _ _⟩
+  source := {s : Set.Icc (0 : ℝ) 1 | s.val < 1}
+  target := {y : Set.Ici (0 : ℝ) | y.val < 1}
   map_source' _ hs := hs
   map_target' _ hy := show min _ 1 < 1 from min_lt_iff.mpr (Or.inl hy)
   left_inv' _ hs := Subtype.ext (min_eq_left (le_of_lt hs))
   right_inv' _ hy := Subtype.ext (min_eq_left (le_of_lt hy))
-  open_source := isOpen_lt continuous_subtype_val continuous_const
-  open_target := isOpen_lt continuous_subtype_val continuous_const
-  continuousOn_toFun := (Continuous.subtype_mk continuous_subtype_val _).continuousOn
+  open_source := isOpen_lt continuous_subtypeVal continuous_const
+  open_target := isOpen_lt continuous_subtypeVal continuous_const
+  continuousOn_toFun := (Continuous.subtype_mk continuous_subtypeVal _).continuousOn
   continuousOn_invFun :=
-    (Continuous.subtype_mk (continuous_subtype_val.min continuous_const) _).continuousOn
+    (Continuous.subtype_mk (continuous_subtypeVal.min continuous_const) _).continuousOn
 
 private noncomputable def iccUpperHalfChart :
     OpenPartialHomeomorph (Set.Icc (0 : ℝ) 1) (Set.Ici (0 : ℝ)) where
-  toFun s := ⟨1 - s.1, sub_nonneg.mpr s.2.2⟩
-  invFun y := ⟨max 0 (1 - y.1), le_max_left _ _,
-    max_le zero_le_one (by have hy0 : (0 : ℝ) ≤ y.1 := y.2; linarith)⟩
-  source := {s : Set.Icc (0 : ℝ) 1 | 0 < s.1}
-  target := {y : Set.Ici (0 : ℝ) | y.1 < 1}
+  toFun s := ⟨1 - s.val, sub_nonneg.mpr s.property.2⟩
+  invFun y := ⟨max 0 (1 - y.val), le_max_left _ _,
+    max_le zero_le_one (by have hy0 : (0 : ℝ) ≤ y.val := y.property; linarith)⟩
+  source := {s : Set.Icc (0 : ℝ) 1 | 0 < s.val}
+  target := {y : Set.Ici (0 : ℝ) | y.val < 1}
   map_source' _ hs := show 1 - _ < 1 from sub_lt_self 1 hs
   map_target' _ hy := show 0 < max 0 (1 - _) from lt_max_of_lt_right (sub_pos.mpr hy)
-  left_inv' s hs := Subtype.ext ((congrArg (max (0 : ℝ)) (sub_sub_cancel 1 s.1)).trans
+  left_inv' s hs := Subtype.ext ((congrArg (max (0 : ℝ)) (sub_sub_cancel 1 s.val)).trans
     (max_eq_right (le_of_lt hs)))
   right_inv' y hy := Subtype.ext ((congrArg (1 - ·)
-    (max_eq_right (sub_nonneg.mpr (le_of_lt hy)))).trans (sub_sub_cancel 1 y.1))
-  open_source := isOpen_lt continuous_const continuous_subtype_val
-  open_target := isOpen_lt continuous_subtype_val continuous_const
+    (max_eq_right (sub_nonneg.mpr (le_of_lt hy)))).trans (sub_sub_cancel 1 y.val))
+  open_source := isOpen_lt continuous_const continuous_subtypeVal
+  open_target := isOpen_lt continuous_subtypeVal continuous_const
   continuousOn_toFun :=
-    (Continuous.subtype_mk (continuous_const.sub continuous_subtype_val) _).continuousOn
+    (Continuous.subtype_mk (continuous_const.sub continuous_subtypeVal) _).continuousOn
   continuousOn_invFun :=
     (Continuous.subtype_mk
-      (continuous_const.max (continuous_const.sub continuous_subtype_val)) _).continuousOn
+      (continuous_const.max (continuous_const.sub continuous_subtypeVal)) _).continuousOn
 
 private noncomputable def iccInteriorChart :
     OpenPartialHomeomorph (Set.Icc (0 : ℝ) 1) ℝ where
-  toFun s := s.1
+  toFun s := s.val
   invFun y := ⟨max 0 (min y 1), le_max_left _ _, max_le zero_le_one (min_le_right _ _)⟩
-  source := {s : Set.Icc (0 : ℝ) 1 | 0 < s.1 ∧ s.1 < 1}
+  source := {s : Set.Icc (0 : ℝ) 1 | 0 < s.val ∧ s.val < 1}
   target := Set.Ioo (0 : ℝ) 1
   map_source' _ hs := hs
   map_target' _ hy := show 0 < max 0 _ ∧ max 0 _ < 1 from
@@ -141,10 +141,10 @@ private noncomputable def iccInteriorChart :
   left_inv' _ hs := Subtype.ext ((congrArg (max (0 : ℝ)) (min_eq_left hs.2.le)).trans
     (max_eq_right hs.1.le))
   right_inv' _ hy := (congrArg (max (0 : ℝ)) (min_eq_left hy.2.le)).trans (max_eq_right hy.1.le)
-  open_source := (isOpen_lt continuous_const continuous_subtype_val).inter
-    (isOpen_lt continuous_subtype_val continuous_const)
+  open_source := (isOpen_lt continuous_const continuous_subtypeVal).inter
+    (isOpen_lt continuous_subtypeVal continuous_const)
   open_target := isOpen_Ioo
-  continuousOn_toFun := continuous_subtype_val.continuousOn
+  continuousOn_toFun := continuous_subtypeVal.continuousOn
   continuousOn_invFun :=
     (Continuous.subtype_mk
       (continuous_const.max (continuous_id.min continuous_const)) _).continuousOn
@@ -171,10 +171,10 @@ theorem isSurfaceWithBoundary_compactAnnulus : IsSurfaceWithBoundary CompactAnnu
   rw [isSurfaceWithBoundary_iff]
   refine ⟨inferInstance, inferInstance, fun ⟨θ, s⟩ ↦ ?_⟩
   obtain ⟨e₁, hθ⟩ := exists_addCircleChart θ
-  by_cases hs1 : s.1 < 1
-  · exact ⟨e₁.prod iccLowerHalfChart, hθ, show s.1 < 1 from hs1⟩
-  · have hs_pos : 0 < s.1 := by linarith [s.2.2, not_lt.mp hs1]
-    exact ⟨e₁.prod iccUpperHalfChart, hθ, show 0 < s.1 from hs_pos⟩
+  by_cases hs1 : s.val < 1
+  · exact ⟨e₁.prod iccLowerHalfChart, hθ, show s.val < 1 from hs1⟩
+  · have hs_pos : 0 < s.val := by linarith [s.property.2, not_lt.mp hs1]
+    exact ⟨e₁.prod iccUpperHalfChart, hθ, show 0 < s.val from hs_pos⟩
 
 /-- The intrinsic manifold boundary `manifoldBoundary2 CompactAnnulus` equals `annulusBoundary`. -/
 @[simp]
@@ -188,46 +188,46 @@ theorem manifoldBoundary2_compactAnnulus :
   · intro hmem
     by_contra hnot
     push Not at hnot
-    have hs : 0 < s.1 ∧ s.1 < 1 :=
-      ⟨lt_of_le_of_ne s.2.1 (Ne.symm hnot.1), lt_of_le_of_ne s.2.2 hnot.2⟩
+    have hs : 0 < s.val ∧ s.val < 1 :=
+      ⟨lt_of_le_of_ne s.property.1 (Ne.symm hnot.1), lt_of_le_of_ne s.property.2 hnot.2⟩
     exact notMem_manifoldBoundary2_of_exists_planeChart (x := (θ, s))
       (e₁.prod iccInteriorChart)
-      ⟨hθ, show 0 < s.1 ∧ s.1 < 1 from hs⟩ hmem
+      ⟨hθ, show 0 < s.val ∧ s.val < 1 from hs⟩ hmem
   · rw [mem_manifoldBoundary2_iff]
     rintro (hs0 | hs1)
     · exact ⟨e₁.prod iccLowerHalfChart,
-        ⟨hθ, show s.1 < 1 by linarith⟩, show s.1 = 0 from hs0⟩
+        ⟨hθ, show s.val < 1 by linarith⟩, show s.val = 0 from hs0⟩
     · exact ⟨e₁.prod iccUpperHalfChart,
-        ⟨hθ, show 0 < s.1 by linarith⟩, show 1 - s.1 = 0 by linarith⟩
+        ⟨hθ, show 0 < s.val by linarith⟩, show 1 - s.val = 0 by linarith⟩
 
 /-- Power-`k` annular Dehn twist self-homeomorphism `([x], s) ↦ ([x + k * s], s)` on
 `CompactAnnulus`. -/
 noncomputable def annulusTwistHomeo (k : ℤ) : CompactAnnulus ≃ₜ CompactAnnulus where
-  toFun p := (p.1 + ((k : ℝ) * p.2.1 : ℝ), p.2)
-  invFun p := (p.1 - ((k : ℝ) * p.2.1 : ℝ), p.2)
+  toFun p := (p.1 + ((k : ℝ) * p.2.val : ℝ), p.2)
+  invFun p := (p.1 - ((k : ℝ) * p.2.val : ℝ), p.2)
   left_inv p := by ext <;> simp
   right_inv p := by ext <;> simp
   continuous_toFun :=
     (continuous_fst.add ((AddCircle.continuous_mk' (1 : ℝ)).comp
-      (continuous_const.mul (continuous_subtype_val.comp continuous_snd)))).prodMk continuous_snd
+      (continuous_const.mul (continuous_subtypeVal.comp continuous_snd)))).prodMk continuous_snd
   continuous_invFun :=
     (continuous_fst.sub ((AddCircle.continuous_mk' (1 : ℝ)).comp
-      (continuous_const.mul (continuous_subtype_val.comp continuous_snd)))).prodMk continuous_snd
+      (continuous_const.mul (continuous_subtypeVal.comp continuous_snd)))).prodMk continuous_snd
 
 /-- Definitional unfolding of `TopologicalSpace.annulusTwistHomeo`. -/
 theorem annulusTwistHomeo_def (k : ℤ) :
     (annulusTwistHomeo k : CompactAnnulus → CompactAnnulus) =
-      fun p : CompactAnnulus ↦ (p.1 + ((k : ℝ) * p.2.1 : ℝ), p.2) := rfl
+      fun p : CompactAnnulus ↦ (p.1 + ((k : ℝ) * p.2.val : ℝ), p.2) := rfl
 
 /-- Pointwise evaluation of `TopologicalSpace.annulusTwistHomeo k`. -/
 @[simp, grind =]
 theorem annulusTwistHomeo_apply (k : ℤ) (p : CompactAnnulus) :
-    annulusTwistHomeo k p = (p.1 + ((k : ℝ) * p.2.1 : ℝ), p.2) := rfl
+    annulusTwistHomeo k p = (p.1 + ((k : ℝ) * p.2.val : ℝ), p.2) := rfl
 
 /-- Pointwise evaluation of the inverse `(TopologicalSpace.annulusTwistHomeo k).symm`. -/
 @[simp, grind =]
 theorem annulusTwistHomeo_symm_apply (k : ℤ) (p : CompactAnnulus) :
-    (annulusTwistHomeo k).symm p = (p.1 - ((k : ℝ) * p.2.1 : ℝ), p.2) := rfl
+    (annulusTwistHomeo k).symm p = (p.1 - ((k : ℝ) * p.2.val : ℝ), p.2) := rfl
 
 /-- The zero-power annular Dehn twist `annulusTwistHomeo 0` is the identity homeomorphism. -/
 @[simp]
@@ -324,7 +324,7 @@ theorem annulusTwistHom_ofAdd (k : ℤ) :
       Homeomorph.RelMappingClassGroup.mk (annulusTwist k) := rfl
 
 private noncomputable def circleCenteredRep (u : AddCircle (1 : ℝ)) : ℝ :=
-  ((AddCircle.equivIco (1 : ℝ) (-1 / 2)) u).1
+  ((AddCircle.equivIco (1 : ℝ) (-1 / 2)) u).val
 
 private lemma circleCenteredRep_coe_of_mem {x : ℝ} (hx : x ∈ Set.Ico (-1 / 2 : ℝ) (-1 / 2 + 1)) :
     circleCenteredRep (x : AddCircle (1 : ℝ)) = x := by
@@ -335,11 +335,11 @@ private lemma abs_circleCenteredRep_eq_norm (u : AddCircle (1 : ℝ)) :
     |circleCenteredRep u| = ‖u‖ := by
   have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
   let r := (AddCircle.equivIco (1 : ℝ) (-1 / 2)) u
-  have hu : ((r.1 : ℝ) : AddCircle (1 : ℝ)) = u :=
+  have hu : ((r.val : ℝ) : AddCircle (1 : ℝ)) = u :=
     (AddCircle.equivIco (1 : ℝ) (-1 / 2)).symm_apply_apply u
-  have hr_abs : |r.1| ≤ |(1 : ℝ)| / 2 := by
+  have hr_abs : |r.val| ≤ |(1 : ℝ)| / 2 := by
     rw [abs_of_pos zero_lt_one, abs_le]
-    exact ⟨by linarith [r.2.1], by linarith [r.2.2]⟩
+    exact ⟨by linarith [r.property.1], by linarith [r.property.2]⟩
   have hnorm := (AddCircle.norm_coe_eq_abs_iff (1 : ℝ) one_ne_zero).mpr hr_abs
   rw [hu] at hnorm
   exact hnorm.symm
@@ -384,7 +384,7 @@ private lemma eq_of_unitInterval_winding_homotopy {f : I × I → AddCircle (1 :
     exact (div_lt_iff₀ hN_real_pos).mpr (by linarith)
   let gridPt (j : ℕ) : I :=
     ⟨min ((j : ℝ) / (N : ℝ)) 1, le_min (by positivity) zero_le_one, min_le_right _ _⟩
-  have gridPt_val : ∀ {j : ℕ}, j ≤ N → (gridPt j).1 = (j : ℝ) / (N : ℝ) := fun hj ↦
+  have gridPt_val : ∀ {j : ℕ}, j ≤ N → (gridPt j).val = (j : ℝ) / (N : ℝ) := fun hj ↦
     min_eq_left ((div_le_one hN_real_pos).mpr (by exact_mod_cast hj))
   have gridPt_zero : gridPt 0 = 0 := Subtype.ext (by simp [gridPt_val (Nat.zero_le N)])
   have gridPt_N : gridPt N = 1 :=
@@ -540,7 +540,7 @@ noncomputable def annulusArc (n : ℤ) : C(I, CompactAnnulus) where
   toFun t := ((((n : ℝ) * (t : ℝ) : ℝ) : AddCircle (1 : ℝ)), t)
   continuous_toFun :=
     ((AddCircle.continuous_mk' (1 : ℝ)).comp
-      (continuous_const.mul continuous_subtype_val)).prodMk continuous_id
+      (continuous_const.mul continuous_subtypeVal)).prodMk continuous_id
 
 /-- Definitional unfolding of the underlying function of `TopologicalSpace.annulusArc`. -/
 theorem annulusArc_def (n : ℤ) :
@@ -692,14 +692,14 @@ theorem disjoint_image_Ioo_annulusArc_iff (n m : ℤ) :
 arcs: distinct spanning arcs are adjacent when their images on `Set.Ioo (0 : unitInterval) 1` are
 disjoint. -/
 def annulusArcGraph : SimpleGraph (Set.range annulusArc) where
-  Adj α β := α ≠ β ∧ Disjoint (α.1 '' Set.Ioo 0 1) (β.1 '' Set.Ioo 0 1)
+  Adj α β := α ≠ β ∧ Disjoint (α.val '' Set.Ioo 0 1) (β.val '' Set.Ioo 0 1)
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 /-- Definitional unfolding of `TopologicalSpace.annulusArcGraph`. -/
 theorem annulusArcGraph_def :
     annulusArcGraph =
-      { Adj := fun α β ↦ α ≠ β ∧ Disjoint (α.1 '' Set.Ioo 0 1) (β.1 '' Set.Ioo 0 1)
+      { Adj := fun α β ↦ α ≠ β ∧ Disjoint (α.val '' Set.Ioo 0 1) (β.val '' Set.Ioo 0 1)
         symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
         loopless := ⟨fun _ h ↦ h.1 rfl⟩ } := rfl
 
@@ -707,7 +707,7 @@ theorem annulusArcGraph_def :
 @[simp, grind =]
 theorem annulusArcGraph_adj_iff (α β : Set.range annulusArc) :
     annulusArcGraph.Adj α β ↔
-      α ≠ β ∧ Disjoint (α.1 '' Set.Ioo 0 1) (β.1 '' Set.Ioo 0 1) := Iff.rfl
+      α ≠ β ∧ Disjoint (α.val '' Set.Ioo 0 1) (β.val '' Set.Ioo 0 1) := Iff.rfl
 
 /-- Graph isomorphism between `annulusArcGraph` on `Set.range annulusArc` and the integer line
 Cayley graph `SimpleGraph.addCayley {(1 : ℤ)}` matching `annulusArc n` with `n`. -/
@@ -718,9 +718,9 @@ noncomputable def annulusArcGraphIso :
     let e := Equiv.ofInjective annulusArc annulusArc_injective
     obtain ⟨n, rfl⟩ := e.surjective α
     obtain ⟨m, rfl⟩ := e.surjective β
-    have he_n : (e n).1 = annulusArc n :=
+    have he_n : (e n).val = annulusArc n :=
       congrArg Subtype.val (Equiv.ofInjective_apply annulusArc annulusArc_injective n)
-    have he_m : (e m).1 = annulusArc m :=
+    have he_m : (e m).val = annulusArc m :=
       congrArg Subtype.val (Equiv.ofInjective_apply annulusArc annulusArc_injective m)
     change (SimpleGraph.addCayley {(1 : ℤ)}).Adj (e.symm (e n)) (e.symm (e m)) ↔
       annulusArcGraph.Adj (e n) (e m)

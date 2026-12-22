@@ -66,6 +66,11 @@ linear cut-number lower bound in terms of the Cheeger constant and concrete witn
   `PaperLib.SimpleGraph.separationProfile_bot_nat_eq`,
   `PaperLib.SimpleGraph.asympEquiv_separationProfile_bot_nat`,
   `PaperLib.SimpleGraph.asympEquiv_separationProfile_top_nat`.
+
+## References
+
+* Vishesh Jain, Huy Tuan Pham, Thuy-Duong Vuong, *Dimension reduction for maximum matchings and
+  the Fastest Mixing Markov Chain*, arXiv:2203.03858 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -802,17 +807,17 @@ private lemma cutNumber_subgraph_sigma_le {ι : Type*} {V : ι → Type*}
       rw [← Nat.le_zero, ← Finset.card_empty (α := H.verts)]
       refine cutNumber_le_of_isCutSet fun c ↦ ?_
       obtain ⟨v₀, hv₀⟩ := c.exists_rep
-      let c₀ : H.coe.ConnectedComponent := H.coe.connectedComponentMk v₀.1
+      let c₀ : H.coe.ConnectedComponent := H.coe.connectedComponentMk v₀.val
       have hsub : Subtype.val '' c.supp ⊆ c₀.supp := by
         rintro x ⟨⟨x', hx'⟩, hx_mem, rfl⟩
         rw [ConnectedComponent.mem_supp_iff]
         have hreach := c.reachable_of_mem_supp hv₀ hx_mem
-        have hreach' : H.coe.Reachable v₀.1 x' := hreach.map (Embedding.induce _).toHom
+        have hreach' : H.coe.Reachable v₀.val x' := hreach.map (Embedding.induce _).toHom
         exact ConnectedComponent.sound hreach'.symm
       have hle : Nat.card c.supp ≤ Nat.card c₀.supp := by
-        let g : c.supp → c₀.supp := fun x ↦ ⟨x.1.1, hsub ⟨x.1, x.2, rfl⟩⟩
+        let g : c.supp → c₀.supp := fun x ↦ ⟨x.val.val, hsub ⟨x.val, x.property, rfl⟩⟩
         have hg : Function.Injective g := fun a b hab ↦
-          Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.1) hab))
+          Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.val) hab))
         exact Nat.card_le_card_of_injective g hg
       have h_c₀ := h_small c₀
       omega
@@ -825,11 +830,11 @@ private lemma cutNumber_subgraph_sigma_le {ι : Type*} {V : ι → Type*}
     obtain ⟨c, hc_big⟩ := h_small
     obtain ⟨⟨v₀, hv₀⟩, hv₀_mem⟩ := c.exists_rep
     let i₀ : ι := v₀.1
-    have h_same_idx : ∀ x ∈ c.supp, x.1.1 = i₀ := by
+    have h_same_idx : ∀ x ∈ c.supp, x.val.1 = i₀ := by
       intro x hx
       have hreach : H.coe.Reachable ⟨v₀, hv₀⟩ x := c.reachable_of_mem_supp hv₀_mem hx
       obtain ⟨w⟩ := hreach
-      have hwalk : ∀ {a b : H.verts}, H.coe.Walk a b → a.1.1 = b.1.1 := by
+      have hwalk : ∀ {a b : H.verts}, H.coe.Walk a b → a.val.1 = b.val.1 := by
         intro a b p
         induction p with
         | nil => rfl
@@ -838,11 +843,11 @@ private lemma cutNumber_subgraph_sigma_le {ι : Type*} {V : ι → Type*}
           exact hsig.1.trans ih
       exact (hwalk w).symm
     let f_emb : c.toSimpleGraph →g G i₀ := {
-      toFun x := (h_same_idx x.1 x.2) ▸ x.1.1.2
+      toFun x := (h_same_idx x.val x.property) ▸ x.val.val.2
       map_rel' {a b} hadj := by
         obtain ⟨hfst, hG⟩ := H.adj_sub hadj
-        have ha := h_same_idx a.1 a.2
-        have hb := h_same_idx b.1 b.2
+        have ha := h_same_idx a.val a.property
+        have hb := h_same_idx b.val b.property
         rcases a with ⟨⟨⟨ia, va⟩, haH⟩, hac⟩
         rcases b with ⟨⟨⟨ib, vb⟩, hbH⟩, hbc⟩
         dsimp only at ha hb hfst hG
@@ -852,8 +857,8 @@ private lemma cutNumber_subgraph_sigma_le {ι : Type*} {V : ι → Type*}
     }
     have hf_inj : Function.Injective f_emb := by
       intro a b hab
-      have ha := h_same_idx a.1 a.2
-      have hb := h_same_idx b.1 b.2
+      have ha := h_same_idx a.val a.property
+      have hb := h_same_idx b.val b.property
       rcases a with ⟨⟨⟨ia, va⟩, haH⟩, hac⟩
       rcases b with ⟨⟨⟨ib, vb⟩, hbH⟩, hbc⟩
       dsimp only at ha hb
@@ -876,26 +881,26 @@ private lemma cutNumber_subgraph_sigma_le {ι : Type*} {V : ι → Type*}
       exact Finset.card_image_le
     have hS_cut : IsCutSet H.coe S := by
       intro d
-      by_cases hd_meet : ∃ x ∈ d.supp, x.1 ∈ c.supp
+      by_cases hd_meet : ∃ x ∈ d.supp, x.val ∈ c.supp
       · obtain ⟨x₀, hx₀_d, hx₀_c⟩ := hd_meet
-        have hd_sub_c : ∀ y ∈ d.supp, y.1 ∈ c.supp := by
+        have hd_sub_c : ∀ y ∈ d.supp, y.val ∈ c.supp := by
           intro y hy_d
-          have hreach : H.coe.Reachable x₀.1 y.1 :=
+          have hreach : H.coe.Reachable x₀.val y.val :=
             (d.reachable_of_mem_supp hx₀_d hy_d).map (Embedding.induce _).toHom
           exact (c.mem_supp_iff _).mpr
             ((ConnectedComponent.sound hreach).symm.trans ((c.mem_supp_iff _).mp hx₀_c))
         have hnotmem_Sc : ∀ y (hy_d : y ∈ d.supp),
-            (⟨y.1, hd_sub_c y hy_d⟩ : c.supp) ∉ Sc := by
+            (⟨y.val, hd_sub_c y hy_d⟩ : c.supp) ∉ Sc := by
           intro y hy_d hy_Sc
-          have hy_S : y.1 ∈ S := Finset.mem_image.mpr ⟨_, hy_Sc, rfl⟩
-          exact y.2 hy_S
+          have hy_S : y.val ∈ S := Finset.mem_image.mpr ⟨_, hy_Sc, rfl⟩
+          exact y.property hy_S
         have hwalk_map : ∀ {u v : {v : H.verts | v ∉ S}}
             (w : (H.coe.induce {v : H.verts | v ∉ S}).Walk u v)
-            (hu : u.1 ∈ c.supp),
-            ∃ (hv : v.1 ∈ c.supp),
+            (hu : u.val ∈ c.supp),
+            ∃ (hv : v.val ∈ c.supp),
               (c.toSimpleGraph.induce {z : c.supp | z ∉ Sc}).Reachable
-                ⟨⟨u.1, hu⟩, fun h ↦ u.2 (Finset.mem_image.mpr ⟨_, h, rfl⟩)⟩
-                ⟨⟨v.1, hv⟩, fun h ↦ v.2 (Finset.mem_image.mpr ⟨_, h, rfl⟩)⟩ := by
+                ⟨⟨u.val, hu⟩, fun h ↦ u.property (Finset.mem_image.mpr ⟨_, h, rfl⟩)⟩
+                ⟨⟨v.val, hv⟩, fun h ↦ v.property (Finset.mem_image.mpr ⟨_, h, rfl⟩)⟩ := by
           intro u v w
           induction w with
           | nil =>
@@ -903,29 +908,29 @@ private lemma cutNumber_subgraph_sigma_le {ι : Type*} {V : ι → Type*}
             exact ⟨hu, Reachable.refl _⟩
           | @cons a b e hadj _ ih =>
             intro ha
-            have hreach_ba : H.coe.Reachable b.1 a.1 :=
+            have hreach_ba : H.coe.Reachable b.val a.val :=
               (@Adj.reachable _ H.coe _ _ hadj).symm
-            have hb : b.1 ∈ c.supp := by
+            have hb : b.val ∈ c.supp := by
               rw [ConnectedComponent.mem_supp_iff] at ha ⊢
               exact (ConnectedComponent.sound hreach_ba).trans ha
             obtain ⟨he, hreach⟩ := ih hb
             have hadj_c : (c.toSimpleGraph.induce {z : c.supp | z ∉ Sc}).Adj
-                ⟨⟨a.1, ha⟩, fun h ↦ a.2 (Finset.mem_image.mpr ⟨_, h, rfl⟩)⟩
-                ⟨⟨b.1, hb⟩, fun h ↦ b.2 (Finset.mem_image.mpr ⟨_, h, rfl⟩)⟩ := hadj
+                ⟨⟨a.val, ha⟩, fun h ↦ a.property (Finset.mem_image.mpr ⟨_, h, rfl⟩)⟩
+                ⟨⟨b.val, hb⟩, fun h ↦ b.property (Finset.mem_image.mpr ⟨_, h, rfl⟩)⟩ := hadj
             exact ⟨he, Reachable.trans (Adj.reachable hadj_c) hreach⟩
         let z₀ : {z : c.supp | z ∉ Sc} :=
-          ⟨⟨x₀.1, hx₀_c⟩, fun h ↦ x₀.2 (Finset.mem_image.mpr ⟨_, h, rfl⟩)⟩
+          ⟨⟨x₀.val, hx₀_c⟩, fun h ↦ x₀.property (Finset.mem_image.mpr ⟨_, h, rfl⟩)⟩
         let d_c := (c.toSimpleGraph.induce {z : c.supp | z ∉ Sc}).connectedComponentMk z₀
         let f_d : d.supp → d_c.supp := fun y ↦
-          ⟨⟨⟨y.1.1, hd_sub_c y.1 y.2⟩, hnotmem_Sc y.1 y.2⟩, by
+          ⟨⟨⟨y.val.val, hd_sub_c y.val y.property⟩, hnotmem_Sc y.val y.property⟩, by
             rw [ConnectedComponent.mem_supp_iff]
             apply ConnectedComponent.sound
-            obtain ⟨w⟩ := d.reachable_of_mem_supp hx₀_d y.2
+            obtain ⟨w⟩ := d.reachable_of_mem_supp hx₀_d y.property
             obtain ⟨_, hreach⟩ := hwalk_map w hx₀_c
             exact hreach.symm⟩
         have hf_d_inj : Function.Injective f_d := by
           intro a b hab
-          exact Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.1.1.1) hab))
+          exact Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.val.val.val) hab))
         have hd_le_dc : Nat.card d.supp ≤ Nat.card d_c.supp :=
           Nat.card_le_card_of_injective f_d hf_d_inj
         have hdc_bound : 2 * Nat.card d_c.supp ≤ Nat.card c.supp := by
@@ -948,17 +953,18 @@ private lemma cutNumber_subgraph_sigma_le {ι : Type*} {V : ι → Type*}
           exact Finset.card_le_univ _
         have hC_card : C_fin.card = Nat.card c.supp := by
           let eC : C_fin ≃ c.supp := {
-            toFun x := ⟨x.1, (Finset.mem_filter.mp x.2).2⟩
-            invFun y := ⟨y.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.2⟩⟩
+            toFun x := ⟨x.val, (Finset.mem_filter.mp x.property).2⟩
+            invFun y := ⟨y.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property⟩⟩
             left_inv _ := rfl
             right_inv _ := rfl
           }
           rw [← Fintype.card_coe C_fin, Fintype.card_congr eC, Nat.card_eq_fintype_card]
         have hD_card : D_fin.card = Nat.card d.supp := by
           let eD : D_fin ≃ d.supp := {
-            toFun x := ⟨⟨x.1, (Finset.mem_filter.mp x.2).2.choose⟩,
-              (Finset.mem_filter.mp x.2).2.choose_spec⟩
-            invFun y := ⟨y.1.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.1.2, y.2⟩⟩
+            toFun x := ⟨⟨x.val, (Finset.mem_filter.mp x.property).2.choose⟩,
+              (Finset.mem_filter.mp x.property).2.choose_spec⟩
+            invFun y := ⟨y.val.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.val.property,
+              y.property⟩⟩
             left_inv _ := rfl
             right_inv _ := rfl
           }
@@ -1218,10 +1224,10 @@ theorem cutNumber_ge_of_vertexCheegerConstant {V : Type*} [Fintype V] (Γ : Simp
     have hcomp_card : ∀ c : G_S.ConnectedComponent, (compSet c).card = Nat.card c.supp := by
       intro c
       let eC : compSet c ≃ c.supp := {
-        toFun x := ⟨⟨x.1, (Finset.mem_filter.mp x.2).2.choose⟩,
-          (c.mem_supp_iff _).mpr (Finset.mem_filter.mp x.2).2.choose_spec⟩
-        invFun y := ⟨y.1.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.1.2,
-          (c.mem_supp_iff _).mp y.2⟩⟩
+        toFun x := ⟨⟨x.val, (Finset.mem_filter.mp x.property).2.choose⟩,
+          (c.mem_supp_iff _).mpr (Finset.mem_filter.mp x.property).2.choose_spec⟩
+        invFun y := ⟨y.val.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.val.property,
+          (c.mem_supp_iff _).mp y.property⟩⟩
         left_inv _ := rfl
         right_inv _ := rfl
       }

@@ -61,6 +61,11 @@ corollaries and witnesses (under standard Lean axioms):
   classification corollary.
 - `Metric.martinOsgood_of_isometryEquiv`, `Metric.martinOsgood_complex_of_isometryEquiv`,
   `Metric.martinOsgood_mobius_of_isometryEquiv`: `IsometryEquiv` subtype corollaries.
+
+## References
+
+* Abhishek Pandey, *A complete classification of isometries of quasihyperbolic domains*,
+  arXiv:2611.24282 (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace Metric
@@ -446,24 +451,24 @@ private lemma isometryEquiv_extension_bijOn_and_isom {E : Type*} [NormedAddCommG
     (hΩ'o : IsOpen Ω') (hΩ'c : IsConnected Ω') (hΩ'ne : Ω'ᶜ.Nonempty)
     (Φ : @IsometryEquiv Ω Ω' (quasihyperbolicMetricSpace hΩo hΩc hΩne).toPseudoEMetricSpace
       (quasihyperbolicMetricSpace hΩ'o hΩ'c hΩ'ne).toPseudoEMetricSpace) :
-    let f : E → E := Function.extend Subtype.val (fun x : Ω ↦ (Φ x).1) (fun _ ↦ 0)
+    let f : E → E := Function.extend Subtype.val (fun x : Ω ↦ (Φ x).val) (fun _ ↦ 0)
     Set.BijOn f Ω Ω' ∧
       ∀ x ∈ Ω, ∀ y ∈ Ω,
         quasihyperbolicDist Ω' (f x) (f y) = quasihyperbolicDist Ω x y := by
   intro f
-  have hf_val : ∀ (x : E) (hx : x ∈ Ω), f x = (Φ ⟨x, hx⟩).1 := fun x hx ↦
-    Subtype.val_injective.extend_apply (fun z : Ω ↦ (Φ z).1) (fun _ ↦ 0) ⟨x, hx⟩
+  have hf_val : ∀ (x : E) (hx : x ∈ Ω), f x = (Φ ⟨x, hx⟩).val := fun x hx ↦
+    Subtype.val_injective.extend_apply (fun z : Ω ↦ (Φ z).val) (fun _ ↦ 0) ⟨x, hx⟩
   let e : Ω ≃ Ω' := @IsometryEquiv.toEquiv Ω Ω'
     (quasihyperbolicMetricSpace hΩo hΩc hΩne).toPseudoEMetricSpace
     (quasihyperbolicMetricSpace hΩ'o hΩ'c hΩ'ne).toPseudoEMetricSpace Φ
   refine ⟨⟨fun x hx ↦ ?_, fun x hx y hy hxy ↦ ?_, fun y hy ↦ ?_⟩,
     fun x hx y hy ↦ ?_⟩
   · rw [hf_val x hx]
-    exact (Φ ⟨x, hx⟩).2
+    exact (Φ ⟨x, hx⟩).property
   · rw [hf_val x hx, hf_val y hy] at hxy
     exact congrArg Subtype.val (e.injective (Subtype.ext hxy))
-  · refine ⟨(e.symm ⟨y, hy⟩).1, (e.symm ⟨y, hy⟩).2, ?_⟩
-    rw [hf_val _ (e.symm ⟨y, hy⟩).2]
+  · refine ⟨(e.symm ⟨y, hy⟩).val, (e.symm ⟨y, hy⟩).property, ?_⟩
+    rw [hf_val _ (e.symm ⟨y, hy⟩).property]
     exact congrArg Subtype.val (e.apply_symm_apply ⟨y, hy⟩)
   · rw [hf_val x hx, hf_val y hy]
     have hd := @IsometryEquiv.dist_eq Ω Ω'
@@ -482,7 +487,7 @@ theorem martinOsgood_of_isometryEquiv
     (hΩ'o : IsOpen Ω') (hΩ'c : IsConnected Ω') (hΩ'ne : Ω'ᶜ.Nonempty)
     (Φ : @IsometryEquiv Ω Ω' (quasihyperbolicMetricSpace hΩo hΩc hΩne).toPseudoEMetricSpace
       (quasihyperbolicMetricSpace hΩ'o hΩ'c hΩ'ne).toPseudoEMetricSpace) :
-    let f : E → E := Function.extend Subtype.val (fun x : Ω ↦ (Φ x).1) (fun _ ↦ 0)
+    let f : E → E := Function.extend Subtype.val (fun x : Ω ↦ (Φ x).val) (fun _ ↦ 0)
     ContDiffOn ℝ 3 f Ω ∧ (∀ x ∈ Ω, ConformalAt f x) ∧
       ∀ x ∈ Ω, ∀ v : E,
         ‖fderiv ℝ f x v‖ = (boundaryDist Ω' (f x) / boundaryDist Ω x) * ‖v‖ := by
@@ -500,7 +505,7 @@ theorem martinOsgood_complex_of_isometryEquiv
     (hΩ'o : IsOpen Ω') (hΩ'c : IsConnected Ω') (hΩ'ne : Ω'ᶜ.Nonempty)
     (Φ : @IsometryEquiv Ω Ω' (quasihyperbolicMetricSpace hΩo hΩc hΩne).toPseudoEMetricSpace
       (quasihyperbolicMetricSpace hΩ'o hΩ'c hΩ'ne).toPseudoEMetricSpace) :
-    let f : ℂ → ℂ := Function.extend Subtype.val (fun x : Ω ↦ (Φ x).1) (fun _ ↦ 0)
+    let f : ℂ → ℂ := Function.extend Subtype.val (fun x : Ω ↦ (Φ x).val) (fun _ ↦ 0)
     (DifferentiableOn ℂ f Ω ∧ ∀ z ∈ Ω, deriv f z ≠ 0) ∨
       (DifferentiableOn ℂ (star ∘ f) Ω ∧ ∀ z ∈ Ω, deriv (star ∘ f) z ≠ 0) := by
   obtain ⟨hbij, hisom⟩ :=
@@ -520,25 +525,25 @@ theorem martinOsgood_mobius_of_isometryEquiv
     (Φ : @IsometryEquiv Ω Ω' (quasihyperbolicMetricSpace hΩo hΩc hΩne).toPseudoEMetricSpace
       (quasihyperbolicMetricSpace hΩ'o hΩ'c hΩ'ne).toPseudoEMetricSpace) :
     ∃ (r : ℝ) (A : E →ₗᵢ[ℝ] E) (a : E), 0 < r ∧
-      ((∀ x : Ω, (Φ x).1 = r • A x.1 + a) ∨
+      ((∀ x : Ω, (Φ x).val = r • A x.val + a) ∨
         ∃ b ∉ Ω, ∀ x : Ω,
-          (Φ x).1 = r • A (EuclideanGeometry.inversion b 1 x.1) + a) := by
+          (Φ x).val = r • A (EuclideanGeometry.inversion b 1 x.val) + a) := by
   obtain ⟨hbij, hisom⟩ :=
     isometryEquiv_extension_bijOn_and_isom hΩo hΩc hΩne hΩ'o hΩ'c hΩ'ne Φ
   obtain ⟨r, A, a, hr, hsim | ⟨b, hb, hinv⟩⟩ :=
     martinOsgood_mobius_of_three_le_finrank hdim hΩo hΩc hΩne hΩ'o hΩ'c hΩ'ne hbij hisom
   · refine ⟨r, A, a, hr, Or.inl fun x ↦ ?_⟩
     have hf_val :
-        Function.extend Subtype.val (fun z : Ω ↦ (Φ z).1) (fun _ ↦ 0) x.1 = (Φ x).1 :=
-      Subtype.val_injective.extend_apply (fun z : Ω ↦ (Φ z).1) (fun _ ↦ 0) x
+        Function.extend Subtype.val (fun z : Ω ↦ (Φ z).val) (fun _ ↦ 0) x.val = (Φ x).val :=
+      Subtype.val_injective.extend_apply (fun z : Ω ↦ (Φ z).val) (fun _ ↦ 0) x
     rw [← hf_val]
-    exact hsim x.1 x.2
+    exact hsim x.val x.property
   · refine ⟨r, A, a, hr, Or.inr ⟨b, hb, fun x ↦ ?_⟩⟩
     have hf_val :
-        Function.extend Subtype.val (fun z : Ω ↦ (Φ z).1) (fun _ ↦ 0) x.1 = (Φ x).1 :=
-      Subtype.val_injective.extend_apply (fun z : Ω ↦ (Φ z).1) (fun _ ↦ 0) x
+        Function.extend Subtype.val (fun z : Ω ↦ (Φ z).val) (fun _ ↦ 0) x.val = (Φ x).val :=
+      Subtype.val_injective.extend_apply (fun z : Ω ↦ (Φ z).val) (fun _ ↦ 0) x
     rw [← hf_val]
-    exact hinv x.1 x.2
+    exact hinv x.val x.property
 
 end IsometryEquivInterface
 

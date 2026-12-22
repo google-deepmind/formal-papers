@@ -103,7 +103,7 @@ theorem BooleanSubalgebra.eq_top_of_dense_of_isLUB (S : BooleanSubalgebra B)
       obtain ⟨a, haS, ha0, hab⟩ := hdense b hb
       exact ⟨⟨a, haS⟩, fun h ↦ ha0 (congrArg Subtype.val h), hab⟩
   exact BooleanSubalgebra.ext fun b ↦ ⟨fun _ ↦ trivial, fun _ ↦ by
-    obtain ⟨a, rfl⟩ := hsurj b; exact a.2⟩
+    obtain ⟨a, rfl⟩ := hsurj b; exact a.property⟩
 
 /-- Any order-dense `BooleanSubalgebra` `S` of `B` with `SupSet S` computing least upper bounds in
 the induced order equals `⊤`. -/
@@ -126,9 +126,9 @@ theorem BooleanAlgebra.eq_top_of_dense_complete {S : Set B} (hbot : (⊥ : B) �
       compl_mem' := fun hx ↦ hcompl hx
       bot_mem' := hbot }
   refine congrArg SetLike.coe (L.eq_top_of_dense_of_isLUB (fun T ↦ ?_) hdense)
-  obtain ⟨s, hsS, hle, hmin⟩ := hcomp (Subtype.val '' T) (by rintro _ ⟨t, -, rfl⟩; exact t.2)
-  exact ⟨⟨s, hsS⟩, fun t ht ↦ hle t.1 ⟨t, ht, rfl⟩,
-    fun u hu ↦ hmin u.1 u.2 (by rintro _ ⟨t, ht, rfl⟩; exact hu ht)⟩
+  obtain ⟨s, hsS, hle, hmin⟩ := hcomp (Subtype.val '' T) (by rintro _ ⟨t, -, rfl⟩; exact t.property)
+  exact ⟨⟨s, hsS⟩, fun t ht ↦ hle t.val ⟨t, ht, rfl⟩,
+    fun u hu ↦ hmin u.val u.property (by rintro _ ⟨t, ht, rfl⟩; exact hu ht)⟩
 
 end BooleanDenseComplete
 
@@ -251,7 +251,7 @@ instance RegularOpen.instUnique [IsEmpty X] : Unique (RegularOpen X) where
 
 /-- A bundled regular open subset is nonempty as a set if and only if it is not `⊥`. -/
 lemma RegularOpen.coe_nonempty {U : RegularOpen X} : (U : Set X).Nonempty ↔ U ≠ ⊥ :=
-  nonempty_iff_ne_empty.trans (SetLike.coe_injective.eq_iff' RegularOpen.coe_bot).not
+  ne_empty_iff_nonempty.symm.trans (SetLike.coe_injective.eq_iff' RegularOpen.coe_bot).not
 
 variable (X) in
 /-- Order isomorphism `RegularCloseds X ≃o RegularOpen X` given by interior and closure. -/
@@ -312,13 +312,13 @@ theorem existsUnique_mem_closure_gleasonCover (p : GleasonCover X) :
     ∃! x : X, ∀ U : RegularOpen X, U ∈ p → x ∈ closure (U : Set X) := by
   let ι := {U : RegularOpen X // U ∈ p}
   have hne_ι : Nonempty ι := ⟨⟨⊤, p.top_mem⟩⟩
-  have hdir : Directed (· ≥ ·) (fun u : ι ↦ closure (u.1 : Set X)) := fun ⟨U₁, hU₁⟩ ⟨U₂, hU₂⟩ ↦
+  have hdir : Directed (· ≥ ·) (fun u : ι ↦ closure (u.val : Set X)) := fun ⟨U₁, hU₁⟩ ⟨U₂, hU₂⟩ ↦
     ⟨⟨U₁ ⊓ U₂, p.toPFilter.inf_mem hU₁ hU₂⟩,
       closure_mono inter_subset_left, closure_mono inter_subset_right⟩
-  have hne_cl : ∀ u : ι, (closure (u.1 : Set X)).Nonempty := fun ⟨_, hU⟩ ↦
+  have hne_cl : ∀ u : ι, (closure (u.val : Set X)).Nonempty := fun ⟨_, hU⟩ ↦
     (RegularOpen.coe_nonempty.mpr fun hbot ↦ p.bot_notMem (hbot ▸ hU)).closure
   obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-    (fun u : ι ↦ closure (u.1 : Set X)) hdir hne_cl
+    (fun u : ι ↦ closure (u.val : Set X)) hdir hne_cl
     (fun _ ↦ isClosed_closure.isCompact) (fun _ ↦ isClosed_closure)
   refine ⟨x, fun U hU ↦ mem_iInter.mp hx ⟨U, hU⟩, fun y hy ↦ by_contra fun hne ↦ ?_⟩
   obtain ⟨O₁, O₂, hO₁, hO₂, hyO₁, hxO₂, hdisj⟩ := t2_separation hne

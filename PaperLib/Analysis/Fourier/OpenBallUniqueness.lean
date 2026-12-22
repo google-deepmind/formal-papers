@@ -6,6 +6,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
 import PaperLib.Analysis.RadonTransform.AttenuatedSlice
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.CauchyIntegral
 
 /-!
@@ -51,6 +52,11 @@ $\kappa > 0$.
   `MeasureTheory.bornKernel_unitBall_const_one_ne_zero`,
   `MeasureTheory.exists_lp_unitBall_two_bornKernel_ne_zero`: forward-scattering evaluation and
   concrete planar $L^2(B(0, 1); \mathbb{C})$ non-vacuity witnesses.
+
+## References
+
+* Nuutti Hyvönen, Lisa Schätzle, *Direct reconstruction for acoustic inverse Born scattering*,
+  arXiv:2606.05977 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -8,7 +8,9 @@ public import PaperLib.Probability.Decision.DivergenceStrongDuality
 
 import PaperLib.Data.EReal.Lattice
 import TauCeti.Data.EReal.Operations
-import TauCeti.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 
 /-!
 # Strong Duality on Divergence Orlicz Spaces and `fDiv` Measure Balls
@@ -32,6 +34,11 @@ measure balls:
 * `ProbabilityTheory.fDivRisk_eq_iSup_density_of_memDivOrlicz`
 * `ProbabilityTheory.integrable_of_fDiv_le_of_memDivOrlicz`
 * `ProbabilityTheory.fDivRisk_eq_iSup_fDiv_le`
+
+## References
+
+* Rui Ding, *f-Betas and Portfolio Optimization with f-Divergence induced Risk Measures*,
+  arXiv:2302.00452 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -528,7 +535,8 @@ theorem fDivRisk_eq_iSup_fDiv_le {P : Measure Ω} [IsProbabilityMeasure P]
         integral_sub hφZ_int ha_int, ha_eq, sub_zero]
       exact ENNReal.ofReal_le_ofReal hφZ_le
     have hXZ_eq : ∫ ω, X ω * Z ω ∂P = ∫ ω, X ω ∂Q := by
-      have h1' := TauCeti.Probability.integral_withDensity_ofReal hZ₀_meas.aemeasurable hZ₀_nn X
+      have h1' :=
+        TauCeti.MeasureTheory.integral_withDensity_ofReal hZ₀_meas.aemeasurable hZ₀_nn X
       simp only [smul_eq_mul] at h1'
       rw [h1']
       exact integral_congr_ae (hZ_eq.mono fun ω hω ↦ by dsimp only; rw [hω, mul_comm])

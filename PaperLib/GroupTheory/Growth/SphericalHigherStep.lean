@@ -74,8 +74,8 @@ theorem sphericalGrowth_higherStep_upper {G : Type*} [Group G]
   let k : ℕ := (Group.symmUnitFinset S).card
   let τ : Fin k ≃ Group.symmUnitFinset S :=
     (Fintype.equivFinOfCardEq (Fintype.card_coe (Group.symmUnitFinset S))).symm
-  let s : Fin k → G := fun i ↦ (τ i).1
-  have hs_mem : ∀ i : Fin k, s i ∈ Group.symmUnitFinset S := fun i ↦ (τ i).2
+  let s : Fin k → G := fun i ↦ (τ i).val
+  have hs_mem : ∀ i : Fin k, s i ∈ Group.symmUnitFinset S := fun i ↦ (τ i).property
   have hs_cov : ∀ a ∈ Group.symmUnitFinset S, ∃ i : Fin k, s i = a := fun a ha ↦
     ⟨τ.symm ⟨a, ha⟩, by simp [s]⟩
   have hs_sym : ∀ i : Fin k, ∃ j : Fin k, s j = (s i)⁻¹ := fun i ↦ by

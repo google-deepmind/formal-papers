@@ -6,13 +6,15 @@ public import PaperLib.RepresentationTheory.Symmetric.YoungIdempotent
 public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 public import TauCeti.RepresentationTheory.Symmetric.Specht.StandardBasis
 
-import PaperLib.Combinatorics.SpectralGraph.OddCycleMoments
 import PaperLib.Combinatorics.Young.CorePartition
 import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.Combinatorics.Young.Corner
 import TauCeti.Combinatorics.Young.Partitions
 import TauCeti.Combinatorics.Young.StandardTableau.Basic
-import TauCeti.Combinatorics.Young.StandardTableau.Corner
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Basic
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Fun
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Path
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Skew
 import TauCeti.RepresentationTheory.Induction.Permutation
 import TauCeti.RepresentationTheory.Symmetric.Specht.Extremes
 import TauCeti.RepresentationTheory.Symmetric.Specht.SignTranspose
@@ -30,7 +32,7 @@ $D_n$ (attained at $(n)$).
 
 The proof combines: (1) $\det(J_n - I_n) = (-1)^{n - 1}(n - 1)$ for the alternating sign sum
 `Equiv.Perm.sum_derangements_sign`; (2) exact normalized Cayley character values on `(n)`,
-`(n - 1, 1)`, and `(1^n)` plus `SimpleGraph.abs_le_of_isRegularOfDegree_of_mem_spectrumMultiset`;
+`(n - 1, 1)`, and `(1^n)` plus `SimpleGraph.abs_le_of_isRegularOfDegree_of_mem_adjSpectrum`;
 and (3) the Parseval sum $\sum_{\lambda \vdash n} (f^\lambda)^2 \eta_\lambda(0)^2 = n! D_n$
 with the branching lower bound $f^\lambda \ge n - 1$ ($n \ge 5$, $\lambda \notin \{(n), (1^n)\}$)
 and $n! \le 3 D_n$ ($n \ge 3$).
@@ -39,21 +41,26 @@ and $n! \le 3 D_n$ ($n \ge 3$).
 
 - `Equiv.Perm.sum_derangements_sign`, `Equiv.Perm.sum_derangements_sign_of_pos`:
   exact evaluation of $\sum_{\sigma \in D_n} \mathrm{sgn}(\sigma)$.
-- `SimpleGraph.abs_le_of_isRegularOfDegree_of_mem_spectrumMultiset`:
+- `SimpleGraph.abs_le_of_isRegularOfDegree_of_mem_adjSpectrum`:
   every adjacency eigenvalue of a $d$-regular finite graph satisfies $|\theta| \le d$.
 - `SimpleGraph.re_normalCayleyCharVal_derangements_indiscrete`,
   `SimpleGraph.re_normalCayleyCharVal_derangements_singletonSecondRow`,
   `SimpleGraph.re_normalCayleyCharVal_derangements_ones`:
   exact derangement eigenvalues for `(n)`, `(n - 1, 1)`, and `(1^n)`.
 - `SimpleGraph.renteln_derangement_eigenval_ge`,
-  `SimpleGraph.neg_numDerangements_div_le_of_mem_spectrumMultiset_rightCayley_derangements`,
-  `SimpleGraph.isLeast_spectrumMultiset_rightCayley_derangements`,
+  `SimpleGraph.neg_numDerangements_div_le_of_mem_adjSpectrum_rightCayley_derangements`,
+  `SimpleGraph.isLeast_adjSpectrum_rightCayley_derangements`,
   `SimpleGraph.re_normalCayleyCharVal_derangements_le_numDerangements`,
-  `SimpleGraph.isGreatest_spectrumMultiset_rightCayley_derangements`:
+  `SimpleGraph.isGreatest_adjSpectrum_rightCayley_derangements`:
   the Renteln / Ku--Wong least- and greatest-eigenvalue theorems.
 - `SimpleGraph.renteln_derangement_two_and_three_witness`,
   `SimpleGraph.not_abs_normalCayleyCharVal_derangements_le_at_three_ones`:
   exact $n = 2, 3$ witnesses and one-sidedness of the lower bound at $n = 3$ on $(1^3)$.
+
+## References
+
+* Mahdi Ebrahimi, *A hook formula for eigenvalues of k-point fixing graph*, arXiv:2302.00929
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -225,33 +232,13 @@ namespace SimpleGraph
 
 /-- Every real adjacency eigenvalue $\theta$ of a $d$-regular finite simple graph satisfies
 $|\theta| \le d$. -/
-theorem abs_le_of_isRegularOfDegree_of_mem_spectrumMultiset {V : Type*} [Fintype V] [DecidableEq V]
+theorem abs_le_of_isRegularOfDegree_of_mem_adjSpectrum {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {d : ℕ} (hreg : G.IsRegularOfDegree d)
-    {θ : ℝ} (hθ : θ ∈ G.spectrumMultiset) : |θ| ≤ (d : ℝ) := by
-  obtain ⟨v, hv0, hveig⟩ := (G.mem_spectrumMultiset_iff_exists_eigenvector θ).mp hθ
-  have hne : (Finset.univ : Finset V).Nonempty := by
-    by_contra hemp
-    rw [Finset.not_nonempty_iff_eq_empty, Finset.univ_eq_empty_iff] at hemp
-    exact hv0 (Subsingleton.elim v 0)
-  obtain ⟨a, -, ha_max⟩ := Finset.exists_max_image (Finset.univ : Finset V) (fun x ↦ |v x|) hne
-  have hva_pos : 0 < |v a| := by
-    by_contra hle
-    have hva0 : |v a| = 0 := le_antisymm (not_lt.mp hle) (abs_nonneg _)
-    apply hv0
-    funext x
-    have hx : |v x| ≤ 0 := (ha_max x (Finset.mem_univ x)).trans_eq hva0
-    exact abs_eq_zero.mp (le_antisymm hx (abs_nonneg _))
-  have heq := (G.mem_eigenspace_iff_sum_neighborFinset θ v).mp hveig a
-  have hbound : |θ| * |v a| ≤ (d : ℝ) * |v a| := by
-    calc |θ| * |v a|
-        = |θ * v a| := (abs_mul θ (v a)).symm
-      _ = |∑ b ∈ G.neighborFinset a, v b| := by rw [heq]
-      _ ≤ ∑ b ∈ G.neighborFinset a, |v b| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _b ∈ G.neighborFinset a, |v a| :=
-        Finset.sum_le_sum fun b _ ↦ ha_max b (Finset.mem_univ b)
-      _ = (d : ℝ) * |v a| := by
-        rw [Finset.sum_const, G.card_neighborFinset_eq_degree, hreg a, nsmul_eq_mul]
-  exact le_of_mul_le_mul_right hbound hva_pos
+    {θ : ℝ} (hθ : θ ∈ G.adjSpectrum) : |θ| ≤ (d : ℝ) := by
+  rw [G.adjSpectrum_def, Multiset.mem_map] at hθ
+  obtain ⟨i, -, rfl⟩ := hθ
+  have : Nonempty V := Fintype.card_pos_iff.mp i.pos
+  exact (G.abs_adjEigenvalues_le i).trans_eq hreg.largestEigenvalue_eq
 
 private lemma one_notMem_derangements_fin {n : ℕ} (hn : 1 ≤ n) :
     (1 : Equiv.Perm (Fin n)) ∉ derangements (Fin n) := by
@@ -385,11 +372,11 @@ theorem re_normalCayleyCharVal_derangements_le_numDerangements {n : ℕ} (lam : 
     have hirr : Representation.IsIrreducible (TauCeti.spechtModuleℂ lam).ρ :=
       FDRep.isIrreducible_of_simple (TauCeti.spechtModuleℂ lam)
     have hmem : (normalCayleyCharVal S (TauCeti.spechtModuleℂ lam).ρ).re ∈
-        (rightCayley S).spectrumMultiset :=
-      normalCayleyCharVal_re_mem_spectrumMultiset_of_isIrreducible
+        (rightCayley S).adjSpectrum :=
+      normalCayleyCharVal_re_mem_adjSpectrum_of_isIrreducible
         (one_notMem_derangements_fin (by omega)) (derangements_inv_eq_self n)
         (fun _ hs τ ↦ derangements_conj_mem hs τ) (TauCeti.spechtModuleℂ lam).ρ
-    exact (abs_le.mp (abs_le_of_isRegularOfDegree_of_mem_spectrumMultiset hreg hmem)).2
+    exact (abs_le.mp (abs_le_of_isRegularOfDegree_of_mem_adjSpectrum hreg hmem)).2
 
 /-! ### 3. Trace Parseval Identity, Branching Dimension Bounds & Renteln's Theorem -/
 
@@ -409,29 +396,13 @@ private lemma sum_sq_derangements_eigenvals {n : ℕ} (hn : 2 ≤ n) :
   have hreg : G.IsRegularOfDegree (numDerangements n) := by
     rw [← natCard_derangements_fin n]
     exact isRegularOfDegree_rightCayley S h1 hSymm
-  have htrace : ((G.adjMatrix ℝ) ^ 2).trace = (n ! * numDerangements n : ℝ) := by
-    rw [sq, Matrix.trace_mul_comm]
-    simp_rw [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, adjMatrix_apply]
-    have hinner : ∀ u : Equiv.Perm (Fin n),
-        ∑ v : Equiv.Perm (Fin n),
-          (if G.Adj u v then (1 : ℝ) else 0) * (if G.Adj v u then (1 : ℝ) else 0) =
-          (numDerangements n : ℝ) := fun u ↦ by
-      have hterm : ∀ v : Equiv.Perm (Fin n),
-          (if G.Adj u v then (1 : ℝ) else 0) * (if G.Adj v u then (1 : ℝ) else 0) =
-            if G.Adj u v then 1 else 0 := fun v ↦ by
-        by_cases huv : G.Adj u v
-        · simp [huv, huv.symm]
-        · simp [huv]
-      simp_rw [hterm, ← Finset.sum_filter]
-      have hfil : Finset.univ.filter (fun v : Equiv.Perm (Fin n) ↦ G.Adj u v) =
-          G.neighborFinset u := by
-        ext v; simp [G.mem_neighborFinset]
-      rw [hfil, Finset.sum_const, G.card_neighborFinset_eq_degree, hreg u, nsmul_eq_mul, mul_one]
-    simp_rw [hinner, Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin,
-      nsmul_eq_mul]
-  have hspec_sq : ((G.adjMatrix ℝ) ^ 2).trace = (G.spectrumMultiset.map (· ^ 2)).sum := by
-    rw [trace_adjMatrix_pow_eq_sum_adjEigenvalues_pow, spectrumMultiset_eq_map_adjEigenvalues,
-      Multiset.map_map, Function.comp_def, Finset.sum_map_val]
+  have hspec_sq : (G.adjSpectrum.map (· ^ 2)).sum = (n ! * numDerangements n : ℝ) := by
+    rw [G.sum_map_sq_adjSpectrum]
+    have h2e : 2 * G.edgeFinset.card = n ! * numDerangements n := by
+      rw [← G.sum_degrees_eq_twice_card_edges]
+      simp_rw [hreg _, Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin,
+        smul_eq_mul]
+    exact_mod_cast h2e
   have hind : Pairwise fun lam μ : n.Partition ↦
       IsEmpty (Representation.Equiv (TauCeti.spechtModuleℂ lam).ρ (TauCeti.spechtModuleℂ μ).ρ) :=
     fun _ _ hne ↦ ⟨fun e ↦ hne (TauCeti.spechtModuleℂ_character_injective
@@ -440,9 +411,9 @@ private lemma sum_sq_derangements_eigenvals {n : ℕ} (hn : 2 ≤ n) :
     Nat.card_congr (TauCeti.partitionEquivConjClasses n)
   have hirr : ∀ lam : n.Partition, Representation.IsIrreducible (TauCeti.spechtModuleℂ lam).ρ :=
     fun lam ↦ FDRep.isIrreducible_of_simple (TauCeti.spechtModuleℂ lam)
-  have hspec := spectrumMultiset_rightCayley h1 hSymm hConj
+  have hspec := adjSpectrum_rightCayley h1 hSymm hConj
     (fun lam : n.Partition ↦ (TauCeti.spechtModuleℂ lam).ρ) hind hcard
-  have hsum_mult : (G.spectrumMultiset.map (· ^ 2)).sum =
+  have hsum_mult : (G.adjSpectrum.map (· ^ 2)).sum =
       ∑ lam : n.Partition,
         (Module.finrank ℂ (TauCeti.spechtModuleℂ lam) ^ 2 : ℝ) *
           ((normalCayleyCharVal S (TauCeti.spechtModuleℂ lam).ρ).re) ^ 2 := by
@@ -466,7 +437,7 @@ private lemma sum_sq_derangements_eigenvals {n : ℕ} (hn : 2 ≤ n) :
           nsmul_eq_mul, Nat.cast_pow]
     rw [← Finset.sum_eq_multiset_sum]
     exact hmap_sum Finset.univ
-  rw [← hsum_mult, ← hspec_sq, htrace]
+  rw [← hsum_mult, hspec_sq]
 
 private lemma numDerangements_two : numDerangements 2 = 1 := by
   have h := numDerangements_add_two 0
@@ -1366,9 +1337,9 @@ theorem renteln_derangement_eigenval_ge {n : ℕ} (hn : 2 ≤ n) (lam : n.Partit
 
 /-- Every eigenvalue $\theta$ of the derangement Cayley graph on $\mathfrak{S}_n$ ($n \ge 2$)
 satisfies $-D_n / (n - 1) \le \theta$. -/
-theorem neg_numDerangements_div_le_of_mem_spectrumMultiset_rightCayley_derangements {n : ℕ}
+theorem neg_numDerangements_div_le_of_mem_adjSpectrum_rightCayley_derangements {n : ℕ}
     (hn : 2 ≤ n) [DecidableRel (rightCayley (derangements (Fin n))).Adj] {θ : ℝ}
-    (hθ : θ ∈ (rightCayley (derangements (Fin n))).spectrumMultiset) :
+    (hθ : θ ∈ (rightCayley (derangements (Fin n))).adjSpectrum) :
     -((numDerangements n : ℝ) / ((n : ℝ) - 1)) ≤ θ := by
   have hind : Pairwise fun lam μ : n.Partition ↦
       IsEmpty (Representation.Equiv (TauCeti.spechtModuleℂ lam).ρ (TauCeti.spechtModuleℂ μ).ρ) :=
@@ -1378,7 +1349,7 @@ theorem neg_numDerangements_div_le_of_mem_spectrumMultiset_rightCayley_derangeme
     Nat.card_congr (TauCeti.partitionEquivConjClasses n)
   have hirr : ∀ lam : n.Partition, Representation.IsIrreducible (TauCeti.spechtModuleℂ lam).ρ :=
     fun lam ↦ FDRep.isIrreducible_of_simple (TauCeti.spechtModuleℂ lam)
-  obtain ⟨lam, rfl⟩ := (mem_spectrumMultiset_rightCayley_iff
+  obtain ⟨lam, rfl⟩ := (mem_adjSpectrum_rightCayley_iff
     (one_notMem_derangements_fin (by omega)) (derangements_inv_eq_self n)
     (fun _ hs τ ↦ derangements_conj_mem hs τ)
     (fun lam : n.Partition ↦ (TauCeti.spechtModuleℂ lam).ρ) hind hcard θ).mp hθ
@@ -1386,16 +1357,16 @@ theorem neg_numDerangements_div_le_of_mem_spectrumMultiset_rightCayley_derangeme
 
 /-- For every integer $n \ge 2$, the least adjacency eigenvalue of the derangement graph
 `SimpleGraph.rightCayley (derangements (Fin n))` is $-D_n / (n - 1)$. -/
-theorem isLeast_spectrumMultiset_rightCayley_derangements {n : ℕ} (hn : 2 ≤ n)
+theorem isLeast_adjSpectrum_rightCayley_derangements {n : ℕ} (hn : 2 ≤ n)
     [DecidableRel (rightCayley (derangements (Fin n))).Adj] :
-    IsLeast {θ : ℝ | θ ∈ (rightCayley (derangements (Fin n))).spectrumMultiset}
+    IsLeast {θ : ℝ | θ ∈ (rightCayley (derangements (Fin n))).adjSpectrum}
       (-((numDerangements n : ℝ) / ((n : ℝ) - 1))) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   refine ⟨?_, fun θ hθ ↦
-    neg_numDerangements_div_le_of_mem_spectrumMultiset_rightCayley_derangements hn hθ⟩
+    neg_numDerangements_div_le_of_mem_adjSpectrum_rightCayley_derangements hn hθ⟩
   let _ := FDRep.isIrreducible_of_simple
     (TauCeti.spechtModuleℂ (TauCeti.Nat.Partition.singletonSecondRow m))
-  have hmem := normalCayleyCharVal_re_mem_spectrumMultiset_of_isIrreducible
+  have hmem := normalCayleyCharVal_re_mem_adjSpectrum_of_isIrreducible
     (one_notMem_derangements_fin (by omega)) (derangements_inv_eq_self (m + 2))
     (fun _ hs τ ↦ derangements_conj_mem hs τ)
     (TauCeti.spechtModuleℂ (TauCeti.Nat.Partition.singletonSecondRow m)).ρ
@@ -1403,18 +1374,18 @@ theorem isLeast_spectrumMultiset_rightCayley_derangements {n : ℕ} (hn : 2 ≤ 
   have h_eq : -((numDerangements (m + 2) : ℝ) / (((m + 2 : ℕ) : ℝ) - 1)) =
       -((numDerangements (m + 2) : ℝ) / ((m : ℝ) + 1)) := by
     push_cast; ring
-  change _ ∈ (rightCayley (derangements (Fin (m + 2)))).spectrumMultiset
+  change _ ∈ (rightCayley (derangements (Fin (m + 2)))).adjSpectrum
   rwa [h_eq]
 
 /-- For every integer $n \ge 2$, the greatest adjacency eigenvalue of the derangement graph
 `SimpleGraph.rightCayley (derangements (Fin n))` is $D_n$. -/
-theorem isGreatest_spectrumMultiset_rightCayley_derangements {n : ℕ} (hn : 2 ≤ n)
+theorem isGreatest_adjSpectrum_rightCayley_derangements {n : ℕ} (hn : 2 ≤ n)
     [DecidableRel (rightCayley (derangements (Fin n))).Adj] :
-    IsGreatest {θ : ℝ | θ ∈ (rightCayley (derangements (Fin n))).spectrumMultiset}
+    IsGreatest {θ : ℝ | θ ∈ (rightCayley (derangements (Fin n))).adjSpectrum}
       (numDerangements n : ℝ) := by
   refine ⟨?_, fun θ hθ ↦ ?_⟩
   · let _ := FDRep.isIrreducible_of_simple (TauCeti.spechtModuleℂ (Nat.Partition.indiscrete n))
-    have hmem := normalCayleyCharVal_re_mem_spectrumMultiset_of_isIrreducible
+    have hmem := normalCayleyCharVal_re_mem_adjSpectrum_of_isIrreducible
       (one_notMem_derangements_fin (by omega)) (derangements_inv_eq_self n)
       (fun _ hs τ ↦ derangements_conj_mem hs τ)
       (TauCeti.spechtModuleℂ (Nat.Partition.indiscrete n)).ρ
@@ -1423,7 +1394,7 @@ theorem isGreatest_spectrumMultiset_rightCayley_derangements {n : ℕ} (hn : 2 �
       rw [← natCard_derangements_fin n]
       exact isRegularOfDegree_rightCayley _ (one_notMem_derangements_fin (by omega))
         (derangements_inv_eq_self n)
-    exact (abs_le.mp (abs_le_of_isRegularOfDegree_of_mem_spectrumMultiset hreg hθ)).2
+    exact (abs_le.mp (abs_le_of_isRegularOfDegree_of_mem_adjSpectrum hreg hθ)).2
 
 /-! ### 4. Witnesses and One-Sidedness of Renteln's Bound -/
 
@@ -1431,19 +1402,19 @@ theorem isGreatest_spectrumMultiset_rightCayley_derangements {n : ℕ} (hn : 2 �
 the derangement graph spectrum has least element $-1$ for both $n = 2$ and $n = 3$. -/
 theorem renteln_derangement_two_and_three_witness :
     (let _ : DecidableRel (rightCayley (derangements (Fin 2))).Adj := Classical.decRel _
-     IsLeast {θ : ℝ | θ ∈ (rightCayley (derangements (Fin 2))).spectrumMultiset} (-1)) ∧
+     IsLeast {θ : ℝ | θ ∈ (rightCayley (derangements (Fin 2))).adjSpectrum} (-1)) ∧
     (let _ : DecidableRel (rightCayley (derangements (Fin 3))).Adj := Classical.decRel _
-     IsLeast {θ : ℝ | θ ∈ (rightCayley (derangements (Fin 3))).spectrumMultiset} (-1)) := by
+     IsLeast {θ : ℝ | θ ∈ (rightCayley (derangements (Fin 3))).adjSpectrum} (-1)) := by
   refine ⟨?_, ?_⟩
   · dsimp only
     let _ : DecidableRel (rightCayley (derangements (Fin 2))).Adj := Classical.decRel _
-    have h2 := isLeast_spectrumMultiset_rightCayley_derangements (n := 2) (by decide)
+    have h2 := isLeast_adjSpectrum_rightCayley_derangements (n := 2) (by decide)
     rw [numDerangements_two] at h2
     norm_num at h2
     exact h2
   · dsimp only
     let _ : DecidableRel (rightCayley (derangements (Fin 3))).Adj := Classical.decRel _
-    have h3 := isLeast_spectrumMultiset_rightCayley_derangements (n := 3) (by decide)
+    have h3 := isLeast_adjSpectrum_rightCayley_derangements (n := 3) (by decide)
     rw [numDerangements_three] at h3
     norm_num at h3
     exact h3

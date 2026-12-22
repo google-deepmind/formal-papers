@@ -92,6 +92,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 * [B. A. Davey and H. A. Priestley, *Introduction to lattices and order*][davey_priestley],
   2nd ed., Cambridge University Press, 2002, ISBN 0-521-78451-4, doi:10.1017/CBO9780511809088,
   Ch. 1–2.
+* Vincent Abbott, Gioele Zardini, *Diagrammatic Negative Information*, arXiv:2404.03224 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -869,7 +871,7 @@ rank-one covectors `rankOneCovec (principalUpper p) (principalLower q)` indexed 
 `(p, q)` satisfying `n.rel (toDual p, q) *`. -/
 theorem eq_iSup_rankOneCovec {P Q : Distributor.{u}} (n : dualObj P ⊗ Q ⟶ unitObj) :
     n = ⨆ (pq : { x : P × Q // n.rel (OrderDual.toDual x.1, x.2) PUnit.unit }),
-      rankOneCovec (principalUpper pq.1.1) (principalLower pq.1.2) := by
+      rankOneCovec (principalUpper pq.val.1) (principalLower pq.val.2) := by
   ext xy u; cases u
   simp only [iSup_rel, rankOneCovec_rel, principalUpper_rel, principalLower_rel]
   refine ⟨fun hn ↦ ⟨⟨((OrderDual.ofDual xy.1 : P), xy.2), hn⟩, le_rfl, le_rfl⟩, ?_⟩

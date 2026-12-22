@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.LatticePath.ContinuedFraction
 public import PaperLib.RingTheory.PowerSeries.ContinuedFraction
 
 /-!
@@ -9,7 +10,8 @@ This module develops formal Stieltjes continued fractions (S-fractions)
 $$1 / (1 - d_0 X / (1 - d_1 X / \cdots)), \qquad c_0 / (1 - c_1 X / (1 - c_2 X / \cdots))$$
 in univariate formal power series rings `R⟦X⟧` over an arbitrary commutative ring `R`,
 specializing the general continued-fraction theory of
-`PaperLib.RingTheory.PowerSeries.ContinuedFraction`.
+`PaperLib.RingTheory.PowerSeries.ContinuedFraction` and factoring through the canonical S-fraction
+`PaperLib.PowerSeries.sFraction`.
 
 We define the normalized unit S-fraction `PowerSeries.stieltjesUnit` and general S-fraction
 `PowerSeries.stieltjesFraction`, establish their constant coefficients and unconditional unitness
@@ -49,6 +51,11 @@ order-`(m + 1)` Padé-type approximation `stieltjesUnit d * (sFracNum d m : R⟦
   Padé approximation theorems.
 * `PowerSeries.stieltjesUnit_const_one_sq`, `PowerSeries.stieltjesFraction_zero_head`: concrete
   Catalan and degenerate-head witnesses.
+
+## References
+
+* Thomas Scheuerle, *Direct Generation of a Somos-4 Sequence from an Algebraic Generating
+  Function*, arXiv:2609.15754 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,9 +82,9 @@ private lemma coeff_lt_one_neg_C_mul_X (d : ℕ → R) (k : ℕ) :
   rw [Nat.lt_one_iff.mp hi, coeff_zero_eq_constantCoeff_apply, constantCoeff_neg_C_mul_X]
 
 /-- Formal unit Stieltjes continued fraction `1 / (1 - d₀ X / (1 - d₁ X / ...))` in `R⟦X⟧`,
-defined as `Ring.inverse (cfLimit (fun _ ↦ 1) (fun k ↦ -(C (d k) * X)))`. -/
+defined via the canonical S-fraction `PaperLib.PowerSeries.sFraction d`. -/
 noncomputable def stieltjesUnit (d : ℕ → R) : R⟦X⟧ :=
-  Ring.inverse (cfLimit (fun _ ↦ 1) (fun k ↦ -(C (d k) * X)))
+  PaperLib.PowerSeries.sFraction d
 
 /-- Definitional expansion of `PowerSeries.stieltjesUnit`. -/
 theorem stieltjesUnit_def (d : ℕ → R) :
@@ -94,15 +101,8 @@ theorem stieltjesFraction_def (c : ℕ → R) :
 
 /-- The constant coefficient of `PowerSeries.stieltjesUnit d` is `1`. -/
 @[simp, grind =]
-theorem constantCoeff_stieltjesUnit (d : ℕ → R) : constantCoeff (stieltjesUnit d) = 1 := by
-  let L : R⟦X⟧ := cfLimit (fun _ ↦ 1) (fun k ↦ -(C (d k) * X))
-  have hL : IsUnit L :=
-    isUnit_cfLimit (isUnit_constantCoeff_one (R := R) 0) (constantCoeff_neg_C_mul_X d 0)
-  have hmul : constantCoeff L * constantCoeff (stieltjesUnit d) = 1 := by
-    rw [← map_mul, stieltjesUnit_def, Ring.mul_inverse_cancel _ hL, map_one]
-  have hL0 : constantCoeff L = 1 := by
-    rw [constantCoeff_cfLimit (constantCoeff_neg_C_mul_X d 0), constantCoeff_one]
-  rwa [hL0, one_mul] at hmul
+theorem constantCoeff_stieltjesUnit (d : ℕ → R) : constantCoeff (stieltjesUnit d) = 1 :=
+  PaperLib.PowerSeries.constantCoeff_sFraction d
 
 /-- The degree-`0` coefficient of `PowerSeries.stieltjesUnit d` is `1`. -/
 theorem coeff_zero_stieltjesUnit (d : ℕ → R) : coeff 0 (stieltjesUnit d) = 1 := by
@@ -111,7 +111,7 @@ theorem coeff_zero_stieltjesUnit (d : ℕ → R) : coeff 0 (stieltjesUnit d) = 1
 /-- `PowerSeries.stieltjesUnit d` is unconditionally a unit in `R⟦X⟧`. -/
 @[simp]
 theorem isUnit_stieltjesUnit (d : ℕ → R) : IsUnit (stieltjesUnit d) :=
-  isUnit_iff_constantCoeff.mpr (by rw [constantCoeff_stieltjesUnit]; exact isUnit_one)
+  PaperLib.PowerSeries.isUnit_sFraction d
 
 /-- The constant coefficient of `PowerSeries.stieltjesFraction c` is `c 0`. -/
 @[simp, grind =]
@@ -123,21 +123,11 @@ theorem constantCoeff_stieltjesFraction (c : ℕ → R) :
 theorem coeff_zero_stieltjesFraction (c : ℕ → R) : coeff 0 (stieltjesFraction c) = c 0 := by
   rw [coeff_zero_eq_constantCoeff_apply, constantCoeff_stieltjesFraction]
 
-private lemma cfLimit_stieltjes_eq (d : ℕ → R) :
-    cfLimit (fun _ ↦ (1 : R⟦X⟧)) (fun k ↦ -(C (d k) * X)) =
-      1 - C (d 0) * X * stieltjesUnit (fun k ↦ d (k + 1)) := by
-  rw [cfLimit_eq_add_mul_inv (isUnit_constantCoeff_one (R := R)) (constantCoeff_neg_C_mul_X d),
-    stieltjesUnit_def]
-  ring
-
 /-- Right-shift multiplication identity for `PowerSeries.stieltjesUnit`:
 `stieltjesUnit d * (1 - C (d 0) * X * stieltjesUnit (fun k ↦ d (k + 1))) = 1`. -/
 theorem stieltjesUnit_mul_one_sub (d : ℕ → R) :
-    stieltjesUnit d * (1 - C (d 0) * X * stieltjesUnit (fun k ↦ d (k + 1))) = 1 := by
-  have hL : IsUnit (cfLimit (fun _ ↦ (1 : R⟦X⟧)) (fun k ↦ -(C (d k) * X))) :=
-    isUnit_cfLimit (isUnit_constantCoeff_one (R := R) 0) (constantCoeff_neg_C_mul_X d 0)
-  rw [← cfLimit_stieltjes_eq d, stieltjesUnit_def]
-  exact Ring.inverse_mul_cancel _ hL
+    stieltjesUnit d * (1 - C (d 0) * X * stieltjesUnit (fun k ↦ d (k + 1))) = 1 :=
+  PaperLib.PowerSeries.sFraction_mul_one_sub d
 
 /-- Left-shift multiplication identity for `PowerSeries.stieltjesUnit`:
 `(1 - C (d 0) * X * stieltjesUnit (fun k ↦ d (k + 1))) * stieltjesUnit d = 1`. -/
@@ -148,8 +138,8 @@ theorem one_sub_mul_stieltjesUnit (d : ℕ → R) :
 /-- Recursive inverse identity for `PowerSeries.stieltjesUnit`:
 `stieltjesUnit d = Ring.inverse (1 - C (d 0) * X * stieltjesUnit (fun k ↦ d (k + 1)))`. -/
 theorem stieltjesUnit_eq_inv_one_sub (d : ℕ → R) :
-    stieltjesUnit d = Ring.inverse (1 - C (d 0) * X * stieltjesUnit (fun k ↦ d (k + 1))) := by
-  rw [stieltjesUnit_def, cfLimit_stieltjes_eq]
+    stieltjesUnit d = Ring.inverse (1 - C (d 0) * X * stieltjesUnit (fun k ↦ d (k + 1))) :=
+  PaperLib.PowerSeries.sFraction_eq d
 
 /-- Right-shift multiplication identity for `PowerSeries.stieltjesFraction`:
 `stieltjesFraction c * (1 - X * stieltjesFraction (fun k ↦ c (k + 1))) = C (c 0)`. -/
@@ -177,22 +167,8 @@ theorem stieltjesFraction_eq_C_mul_inv (c : ℕ → R) :
 `g k * (1 - C (d k) * X * g (k + 1)) = 1` for all `k`, then `g 0 = stieltjesUnit d`. -/
 theorem eq_stieltjesUnit_of_shift {d : ℕ → R} {g : ℕ → R⟦X⟧}
     (hg : ∀ k, g k * (1 - C (d k) * X * g (k + 1)) = 1) :
-    g 0 = stieltjesUnit d := by
-  have hgu : ∀ k, IsUnit (g k) := fun k ↦
-    IsUnit.of_mul_eq_one (1 - C (d k) * X * g (k + 1)) (hg k)
-  let u : ℕ → R⟦X⟧ := fun k ↦ Ring.inverse (g k)
-  have hu : ∀ k, u k = 1 + -(C (d k) * X) * Ring.inverse (u (k + 1)) := fun k ↦ by
-    have hinv : Ring.inverse (u (k + 1)) = g (k + 1) := Ring.inverse_inverse (hgu (k + 1))
-    calc
-      u k = u k * 1 := (mul_one _).symm
-      _ = u k * (g k * (1 - C (d k) * X * g (k + 1))) := by rw [hg k]
-      _ = (u k * g k) * (1 - C (d k) * X * g (k + 1)) := by rw [← mul_assoc]
-      _ = 1 - C (d k) * X * g (k + 1) := by rw [Ring.inverse_mul_cancel _ (hgu k), one_mul]
-      _ = 1 + -(C (d k) * X) * Ring.inverse (u (k + 1)) := by rw [hinv]; ring
-  have hcf := eq_cfLimit_of_shift (isUnit_constantCoeff_one (R := R))
-    (constantCoeff_neg_C_mul_X d) hu
-  rw [stieltjesUnit_def, ← hcf]
-  exact (Ring.inverse_inverse (hgu 0)).symm
+    g 0 = stieltjesUnit d :=
+  PaperLib.PowerSeries.eq_sFraction_of_shift hg
 
 /-- Tail-shift uniqueness at every index `k` for `PowerSeries.stieltjesUnit`: if
 `g j * (1 - C (d j) * X * g (j + 1)) = 1` for all `j`, then
@@ -214,17 +190,8 @@ theorem eq_stieltjesFraction_of_shift {c : ℕ → R} {g h : ℕ → R⟦X⟧}
 /-- Functoriality of `PowerSeries.stieltjesUnit` under `PowerSeries.map f` for a ring
 homomorphism `f : R →+* S`. -/
 theorem map_stieltjesUnit {S : Type*} [CommRing S] (f : R →+* S) (d : ℕ → R) :
-    PowerSeries.map f (stieltjesUnit d) = stieltjesUnit (fun k ↦ f (d k)) := by
-  have hL : IsUnit (cfLimit (fun _ ↦ (1 : R⟦X⟧)) (fun k ↦ -(C (d k) * X))) :=
-    isUnit_cfLimit (isUnit_constantCoeff_one (R := R) 0) (constantCoeff_neg_C_mul_X d 0)
-  rw [stieltjesUnit_def, hL.map_ringInverse (PowerSeries.map f),
-    map_cfLimit f (isUnit_constantCoeff_one (R := R)) (constantCoeff_neg_C_mul_X d)]
-  have ha : (fun _ : ℕ ↦ PowerSeries.map f (1 : R⟦X⟧)) = (fun _ : ℕ ↦ (1 : S⟦X⟧)) :=
-    funext fun _ ↦ map_one (PowerSeries.map f)
-  have hb : (fun k ↦ PowerSeries.map f (-(C (d k) * X))) =
-      (fun k ↦ -(C (f (d k)) * X)) :=
-    funext fun k ↦ by simp [map_C, map_X]
-  rw [ha, hb, stieltjesUnit_def]
+    PowerSeries.map f (stieltjesUnit d) = stieltjesUnit (fun k ↦ f (d k)) :=
+  PaperLib.PowerSeries.map_sFraction f d
 
 /-- Functoriality of `PowerSeries.stieltjesFraction` under `PowerSeries.map f` for a ring
 homomorphism `f : R →+* S`. -/

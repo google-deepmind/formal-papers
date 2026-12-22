@@ -73,6 +73,9 @@ average expansivity, average positive expansivity, and uniform expansivity).
 * N. C. Bernardes Jr. and A. Messaoudi, *Shadowing and structural stability for operators*,
   Ergodic Theory Dynam. Systems **41** (2021), no. 4, 961–980,
   `doi:10.1017/etds.2019.107` (published online 2020).
+* Nilson C. Bernardes Jr., Félix Martínez-Giménez, Francisco Rodenas, *On Notions of Expansivity
+  for Operators on Locally Convex Spaces*, arXiv:2509.12410 (2025) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -190,7 +193,7 @@ lemma isAveragePositivelyExpansiveCLM_iff {S : X →L[𝕜] X} :
   rw [isAveragePositivelyExpansiveCLM_def]
 
 private lemma not_bddAbove_range_iff_pos_subtype (f : ℕ → ℝ) :
-    ¬ BddAbove (Set.range f) ↔ ¬ BddAbove (Set.range fun n : {n : ℕ // 1 ≤ n} ↦ f n.1) := by
+    ¬ BddAbove (Set.range f) ↔ ¬ BddAbove (Set.range fun n : {n : ℕ // 1 ≤ n} ↦ f n.val) := by
   constructor
   · intro hunb ⟨M, hM⟩
     refine hunb ⟨max (f 0) M, ?_⟩
@@ -200,11 +203,11 @@ private lemma not_bddAbove_range_iff_pos_subtype (f : ℕ → ℝ) :
     | succ k =>
       exact le_trans (hM ⟨⟨k + 1, Nat.succ_le_succ (Nat.zero_le k)⟩, rfl⟩) (le_max_right _ _)
   · intro hunb ⟨M, hM⟩
-    exact hunb ⟨M, by rintro _ ⟨n, rfl⟩; exact hM ⟨n.1, rfl⟩⟩
+    exact hunb ⟨M, by rintro _ ⟨n, rfl⟩; exact hM ⟨n.val, rfl⟩⟩
 
 private lemma not_bddAbove_range_succ_iff_pos_subtype (f : ℕ → ℝ) :
     ¬ BddAbove (Set.range fun n : ℕ ↦ f (n + 1)) ↔
-      ¬ BddAbove (Set.range fun n : {n : ℕ // 1 ≤ n} ↦ f n.1) := by
+      ¬ BddAbove (Set.range fun n : {n : ℕ // 1 ≤ n} ↦ f n.val) := by
   constructor
   · intro hunb ⟨M, hM⟩
     refine hunb ⟨M, ?_⟩
@@ -222,8 +225,8 @@ and the same symmetric Cesàro average condition restricted to positive integers
 lemma isAverageExpansiveWithSeminorms_iff_pos {p : SeminormFamily 𝕜 X ι} {T : X ≃L[𝕜] X} :
     IsAverageExpansiveWithSeminorms p T ↔
       ∀ x : X, x ≠ 0 → ∃ α : ι, ¬ BddAbove (Set.range fun n : {n : ℕ // 1 ≤ n} ↦
-        (1 / (2 * (n.1 : ℝ) + 1)) *
-          ∑ j ∈ Finset.Icc (-(n.1 : ℤ)) (n.1 : ℤ), p α ((T ^ j) x)) :=
+        (1 / (2 * (n.val : ℝ) + 1)) *
+          ∑ j ∈ Finset.Icc (-(n.val : ℤ)) (n.val : ℤ), p α ((T ^ j) x)) :=
   forall₂_congr fun x _ ↦ exists_congr fun α ↦
     not_bddAbove_range_iff_pos_subtype
       (fun n : ℕ ↦ (1 / (2 * (n : ℝ) + 1)) * ∑ j ∈ Finset.Icc (-(n : ℤ)) (n : ℤ), p α ((T ^ j) x))
@@ -234,8 +237,8 @@ lemma isAverageExpansiveCLM_iff_pos {T : X ≃L[𝕜] X} :
     IsAverageExpansiveCLM T ↔
       ∀ x : X, x ≠ 0 → ∃ q : Seminorm 𝕜 X, Continuous q ∧
         ¬ BddAbove (Set.range fun n : {n : ℕ // 1 ≤ n} ↦
-          (1 / (2 * (n.1 : ℝ) + 1)) *
-            ∑ j ∈ Finset.Icc (-(n.1 : ℤ)) (n.1 : ℤ), q ((T ^ j) x)) :=
+          (1 / (2 * (n.val : ℝ) + 1)) *
+            ∑ j ∈ Finset.Icc (-(n.val : ℤ)) (n.val : ℤ), q ((T ^ j) x)) :=
   forall₂_congr fun x _ ↦ exists_congr fun q ↦ and_congr_right fun _ ↦
     not_bddAbove_range_iff_pos_subtype
       (fun n : ℕ ↦ (1 / (2 * (n : ℝ) + 1)) * ∑ j ∈ Finset.Icc (-(n : ℤ)) (n : ℤ), q ((T ^ j) x))
@@ -247,7 +250,7 @@ lemma isAveragePositivelyExpansiveWithSeminorms_iff_pos {p : SeminormFamily 𝕜
     {S : X →L[𝕜] X} :
     IsAveragePositivelyExpansiveWithSeminorms p S ↔
       ∀ x : X, x ≠ 0 → ∃ α : ι, ¬ BddAbove (Set.range fun n : {n : ℕ // 1 ≤ n} ↦
-        (1 / (n.1 : ℝ)) * ∑ j ∈ Finset.range n.1, p α ((S ^ j) x)) := by
+        (1 / (n.val : ℝ)) * ∑ j ∈ Finset.range n.val, p α ((S ^ j) x)) := by
   refine forall₂_congr fun x _ ↦ exists_congr fun α ↦ ?_
   simpa only [Nat.cast_add, Nat.cast_one] using
     not_bddAbove_range_succ_iff_pos_subtype
@@ -259,7 +262,7 @@ lemma isAveragePositivelyExpansiveCLM_iff_pos {S : X →L[𝕜] X} :
     IsAveragePositivelyExpansiveCLM S ↔
       ∀ x : X, x ≠ 0 → ∃ q : Seminorm 𝕜 X, Continuous q ∧
         ¬ BddAbove (Set.range fun n : {n : ℕ // 1 ≤ n} ↦
-          (1 / (n.1 : ℝ)) * ∑ j ∈ Finset.range n.1, q ((S ^ j) x)) := by
+          (1 / (n.val : ℝ)) * ∑ j ∈ Finset.range n.val, q ((S ^ j) x)) := by
   refine forall₂_congr fun x _ ↦ exists_congr fun q ↦ and_congr_right fun _ ↦ ?_
   simpa only [Nat.cast_add, Nat.cast_one] using
     not_bddAbove_range_succ_iff_pos_subtype

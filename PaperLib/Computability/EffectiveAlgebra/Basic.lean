@@ -42,6 +42,12 @@ computable division rings, and the Mal'cev--Rabin non-auto-stability constructio
   `exists_group_multiplicative_int_mulEquiv_not_isComputableGroup`,
   `exists_semiring_int_ringEquiv_not_isComputableSemiring`,
   `exists_module_nat_int_linearEquiv_not_isComputableModule`.
+
+## References
+
+* Vitaly Roman'kov, *Undecidability of the submonoid membership problem for a sufficiently large
+  finite direct power of the Heisenberg group*, arXiv:2209.14786 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 public section

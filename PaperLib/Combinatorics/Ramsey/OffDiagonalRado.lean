@@ -50,6 +50,11 @@ global coloring bridges on `ℕ → Fin 2`.
   `Combinatorics.offDiagRadoNumber_le_coe_of_contradiction`,
   `Combinatorics.offDiagRadoNumber_eq_top_of_forall_coloring`: global `ℕ → Fin 2` coloring
   equivalences and upper, lower, and infinite Rado number criteria.
+
+## References
+
+* Rajat Adak, Yash Bakshi, L. Sunil Chandran, Saraswati Girish Nanoti, *Off-diagonal Rado number
+  for $x+y+c=z$ and $x+qy=z$*, arXiv:2602.23954 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,15 +99,16 @@ theorem HasOffDiagMonoSolAt.mono_nat {ι₀ ι₁ : Type*}
     HasOffDiagMonoSolAt S₀ S₁ n := by
   rw [hasOffDiagMonoSolAt_iff] at hm ⊢
   refine ⟨hm.1.trans hmn, fun χ ↦ ?_⟩
-  rcases hm.2 fun k ↦ χ ⟨k.1, k.2.1, k.2.2.trans hmn⟩ with ⟨x, hxS, hx0⟩ | ⟨y, hyS, hy1⟩
-  · refine Or.inl ⟨fun i ↦ ⟨(x i).1, (x i).2.1, (x i).2.2.trans hmn⟩, ?_, hx0⟩
-    have heq : toPNatVec (fun i ↦ (⟨(x i).1, (x i).2.1, (x i).2.2.trans hmn⟩ :
+  rcases hm.2 fun k ↦ χ ⟨k.val, k.property.1, k.property.2.trans hmn⟩ with
+      ⟨x, hxS, hx0⟩ | ⟨y, hyS, hy1⟩
+  · refine Or.inl ⟨fun i ↦ ⟨(x i).val, (x i).property.1, (x i).property.2.trans hmn⟩, ?_, hx0⟩
+    have heq : toPNatVec (fun i ↦ (⟨(x i).val, (x i).property.1, (x i).property.2.trans hmn⟩ :
         {k : ℕ // 1 ≤ k ∧ k ≤ n})) = toPNatVec x := by
       ext i
       exact PNat.eq (by simp [coe_toPNatVec_apply])
     rwa [heq]
-  · refine Or.inr ⟨fun j ↦ ⟨(y j).1, (y j).2.1, (y j).2.2.trans hmn⟩, ?_, hy1⟩
-    have heq : toPNatVec (fun j ↦ (⟨(y j).1, (y j).2.1, (y j).2.2.trans hmn⟩ :
+  · refine Or.inr ⟨fun j ↦ ⟨(y j).val, (y j).property.1, (y j).property.2.trans hmn⟩, ?_, hy1⟩
+    have heq : toPNatVec (fun j ↦ (⟨(y j).val, (y j).property.1, (y j).property.2.trans hmn⟩ :
         {k : ℕ // 1 ≤ k ∧ k ≤ n})) = toPNatVec y := by
       ext j
       exact PNat.eq (by simp [coe_toPNatVec_apply])
@@ -344,12 +350,13 @@ theorem hasMonoSolAt_schurLinearEq_iff {r n : ℕ} :
   constructor
   · rintro ⟨hn, hmono⟩
     refine ⟨hn, fun c ↦ ?_⟩
-    obtain ⟨x, hxS, hxc⟩ := hmono fun m ↦ c m.1
+    obtain ⟨x, hxS, hxc⟩ := hmono fun m ↦ c m.val
     obtain ⟨col, hcol⟩ := isMonoTuple_iff.mp hxc
-    have hsum : (x 0).1 + (x 1).1 = (x 2).1 := by
+    have hsum : (x 0).val + (x 1).val = (x 2).val := by
       simpa [coe_toPNatVec_apply] using mem_schurLinearEq_solSet_iff.mp hxS
-    exact ⟨(x 0).1, (x 1).1, (x 2).1,
-      Finset.mem_Icc.mpr (x 0).2, Finset.mem_Icc.mpr (x 1).2, Finset.mem_Icc.mpr (x 2).2,
+    exact ⟨(x 0).val, (x 1).val, (x 2).val,
+      Finset.mem_Icc.mpr (x 0).property, Finset.mem_Icc.mpr (x 1).property,
+      Finset.mem_Icc.mpr (x 2).property,
       hsum, (hcol 0).trans (hcol 1).symm, (hcol 1).trans (hcol 2).symm⟩
   · rintro ⟨hn, hschur⟩
     refine ⟨hn, fun χ ↦ ?_⟩
@@ -421,12 +428,12 @@ theorem hasOffDiagMonoSolAt_iff_forall_coloring {ι₀ ι₁ : Type*}
       1 ≤ N ∧ ∀ χ : ℕ → Fin 2, IsOffDiagColoring S₀ S₁ N χ := by
   rw [hasOffDiagMonoSolAt_iff]
   refine and_congr_right fun _ ↦ ⟨fun h χ ↦ ?_, fun h χ ↦ ?_⟩
-  · rcases h fun m ↦ χ m.1 with ⟨x, hxS, hx0⟩ | ⟨y, hyS, hy1⟩
+  · rcases h fun m ↦ χ m.val with ⟨x, hxS, hx0⟩ | ⟨y, hyS, hy1⟩
     · exact Or.inl ⟨toPNatVec x,
-        fun i ↦ by simpa [coe_toPNatVec_apply] using (x i).2.2,
+        fun i ↦ by simpa [coe_toPNatVec_apply] using (x i).property.2,
         fun i ↦ by simpa [coe_toPNatVec_apply] using hx0 i, hxS⟩
     · exact Or.inr ⟨toPNatVec y,
-        fun j ↦ by simpa [coe_toPNatVec_apply] using (y j).2.2,
+        fun j ↦ by simpa [coe_toPNatVec_apply] using (y j).property.2,
         fun j ↦ by simpa [coe_toPNatVec_apply] using hy1 j, hyS⟩
   · let χ' : ℕ → Fin 2 := fun m ↦ if hm : 1 ≤ m ∧ m ≤ N then χ ⟨m, hm⟩ else 0
     rcases h χ' with ⟨x, hxN, hx0, hxS⟩ | ⟨y, hyN, hy1, hyS⟩

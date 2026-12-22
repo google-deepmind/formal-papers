@@ -29,6 +29,12 @@ measurability.
   `MeasureTheory.Measure.measurable_indicator_forall_lt_top_markedShift`: marked spatial
   translation on `Measure (G × E)` acting on the spatial coordinate while preserving marks.
 - `MeasureTheory.Measure.instSigmaFiniteCoeNNRealSMul`: sigma-finiteness of `ℝ≥0`-scaled measures.
+
+## References
+
+* Howard H. Yang, Ahmed Arafa, Tony Q. S. Quek, H. Vincent Poor, *Spatiotemporal Analysis for
+  Age of Information in Random Access Networks under Last-Come First-Serve with Replacement
+  Protocol*, arXiv:2109.08825 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

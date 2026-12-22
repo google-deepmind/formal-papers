@@ -63,6 +63,11 @@ exceeding $2 e H$, non-vacuity witnesses, and boundary-sharpness results:
   `Complex.sum_ge_of_forall_notMem_closedBall_const`,
   `Complex.not_exists_closedBall_prod_dist_gt_zero`,
   `Complex.not_exists_closedBall_pos_sum_le_of_nonpos`: concrete non-vacuity and sharpness results.
+
+## References
+
+* S. Akansha, S. Baskar, *Adaptive Pad\'e-Chebyshev Type Approximation of Piecewise Smooth
+  Functions*, arXiv:2110.07173 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,7 +92,7 @@ theorem pow_div_factorial_lt_exp_nat {n : ℕ} (hn : 1 ≤ n) :
     rw [Finset.sum_pair (by omega : (0 : ℕ) ≠ n)]
     simp
   have hexp : Real.exp (n : ℝ) = (Real.exp 1) ^ n := by
-    rw [← mul_one (n : ℝ), Real.exp_nat_mul]
+    rw [← mul_one (n : ℝ), exp_natCast_mul]
   linarith
 
 end Real
@@ -361,7 +366,7 @@ theorem exists_ofFn_eq_roots {K : Type*} [Field K] [IsAlgClosed K] (P : K[X]) :
   have hcard : P.roots.card = P.natDegree := hspl.natDegree_eq_card_roots.symm
   let l : List K := P.roots.toList
   have hlen : l.length = P.natDegree := by simp [l, hcard]
-  let z : Fin P.natDegree → K := fun i ↦ l[i.1]'(by rw [hlen]; exact i.isLt)
+  let z : Fin P.natDegree → K := fun i ↦ l[i.val]'(by rw [hlen]; exact i.isLt)
   have hlist : List.ofFn z = l :=
     List.ext_getElem (by simp [hlen]) fun i hi1 hi2 ↦ by simp [z]
   have hmult : Multiset.ofList (List.ofFn z) = P.roots := by

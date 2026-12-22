@@ -31,6 +31,18 @@ independently marked Poisson line Cox processes on `EuclideanSpace ℝ (Fin 2)` 
   `PaperLib.ProbabilityTheory.IsPoissonLineProcess`: parameter space
   $\mathcal{D} = [0, 2\pi) \times (0, \infty)$, σ-finite intensity measure
   $\lambda_{\mathrm{L}}\,\mu_{\mathcal{D}}$, and the homogeneous Poisson line process predicate.
+- `PaperLib.ProbabilityTheory.croftonIntensity`,
+  `PaperLib.ProbabilityTheory.isotropicCroftonIntensity`,
+  `PaperLib.ProbabilityTheory.directedCroftonIntensity`,
+  `PaperLib.ProbabilityTheory.directedIsotropicIntensity`,
+  `PaperLib.ProbabilityTheory.map_planarLineFold_plpIntensityMeasure`,
+  `PaperLib.ProbabilityTheory.map_planarLineUnfold_isotropicCroftonIntensity`,
+  `PaperLib.ProbabilityTheory.IsPoissonLineProcess.map_planarLineFold`,
+  `PaperLib.ProbabilityTheory.isPoissonLineProcess_map_planarLineUnfold`: directional and isotropic
+  Crofton intensity measures on $[0, \pi) \times \mathbb{R}$ and $[0, 2\pi) \times \mathbb{R}$,
+  together with exact measure-preserving and Poisson-process equivalences between the
+  positive-offset cylinder $[0, 2\pi) \times (0, \infty)$ and the signed-offset strip
+  $[0, \pi) \times \mathbb{R}$.
 - `PaperLib.ProbabilityTheory.planarLineMeasure`,
   `PaperLib.ProbabilityTheory.plcpDirectedMeasure`,
   `PaperLib.ProbabilityTheory.markedPlcpDirectedMeasure`: arc-length pushforward measure
@@ -61,6 +73,9 @@ independently marked Poisson line Cox processes on `EuclideanSpace ℝ (Fin 2)` 
   1157–1160, DOI `10.1073/pnas.52.5.1157`, and *The various aggregates of random polygons
   determined by random lines in a plane*, Adv. Math. 10 (1973), 256–290,
   DOI `10.1016/0001-8708(73)90110-2`.
+* Mohammad Taha Shah, Ankit Kumar, Gourab Ghatak, Shobha Sundar Ram, *Impact of Urban Street
+  Geometry on the Detection Probability of Automotive Radars*, arXiv:2312.05623 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,6 +160,357 @@ theorem IsPoissonLineProcess.measurable {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {Φ_L : Ω → Measure (ℝ × ℝ)} {lamL : ℝ}
     (h : IsPoissonLineProcess P Φ_L lamL) : Measurable Φ_L :=
   TauCeti.Probability.IsPoissonRandomMeasure.measurable h
+
+/-- The directional Crofton intensity measure
+$\Lambda_F(d\varphi\,dp) = (\mathbf{1}_{[0, \pi)}(\varphi) F(\varphi)\,d\varphi) \otimes dp$
+on $\mathbb{R} \times \mathbb{R}$. -/
+@[expose] def croftonIntensity (F : ℝ → ℝ≥0∞) : Measure (ℝ × ℝ) :=
+  ((volume.restrict (Set.Ico 0 Real.pi)).withDensity F).prod volume
+
+/-- Definitional equation for `PaperLib.ProbabilityTheory.croftonIntensity`. -/
+lemma croftonIntensity_def (F : ℝ → ℝ≥0∞) :
+    croftonIntensity F = ((volume.restrict (Set.Ico 0 Real.pi)).withDensity F).prod volume := rfl
+
+/-- Zero angular density produces the zero Crofton intensity measure. -/
+@[simp, grind =]
+lemma croftonIntensity_zero : croftonIntensity 0 = 0 := by
+  simp [croftonIntensity_def]
+
+/-- Product-rectangle evaluation of `PaperLib.ProbabilityTheory.croftonIntensity`. -/
+@[simp, grind =]
+lemma croftonIntensity_prod (F : ℝ → ℝ≥0∞) (A B : Set ℝ) :
+    croftonIntensity F (A ×ˢ B) =
+      ((volume.restrict (Set.Ico 0 Real.pi)).withDensity F) A * volume B :=
+  Measure.prod_prod A B
+
+/-- Joint Lebesgue density representation $\Lambda_F = (\mathbf{1}_{[0, \pi)}(\varphi) F(\varphi))
+\cdot \mathrm{vol}_{\mathbb{R} \times \mathbb{R}}$. -/
+theorem croftonIntensity_eq_withDensity {F : ℝ → ℝ≥0∞} (hF : Measurable F) :
+    croftonIntensity F =
+      (volume : Measure (ℝ × ℝ)).withDensity (fun q ↦ (Set.Ico 0 Real.pi).indicator F q.1) := by
+  have h1 : (volume.restrict (Set.Ico 0 Real.pi)).withDensity F =
+      volume.withDensity ((Set.Ico 0 Real.pi).indicator F) :=
+    (withDensity_indicator measurableSet_Ico F).symm
+  have hFi : Measurable ((Set.Ico 0 Real.pi).indicator F) := hF.indicator measurableSet_Ico
+  ext s hs
+  let g : ℝ × ℝ → ℝ≥0∞ := s.indicator (fun q ↦ (Set.Ico 0 Real.pi).indicator F q.1)
+  have hg : Measurable g := (hFi.comp measurable_fst).indicator hs
+  rw [croftonIntensity_def, h1, Measure.prod_apply hs, withDensity_apply _ hs,
+    ← lintegral_indicator hs,
+    show (∫⁻ q, g q ∂(volume : Measure (ℝ × ℝ))) = ∫⁻ φ, ∫⁻ p, g (φ, p) ∂volume ∂volume from
+      lintegral_prod g hg.aemeasurable,
+    lintegral_withDensity_eq_lintegral_mul₀ hFi.aemeasurable
+      (measurable_measure_prodMk_left hs).aemeasurable]
+  simp only [Pi.mul_apply]
+  refine lintegral_congr fun φ ↦ ?_
+  have hsec : (fun p : ℝ ↦ g (φ, p)) =
+      (Prod.mk φ ⁻¹' s).indicator (fun _ ↦ (Set.Ico 0 Real.pi).indicator F φ) := by
+    ext p
+    by_cases hp : (φ, p) ∈ s <;> simp [g, hp]
+  rw [hsec, lintegral_indicator_const (measurable_prodMk_left hs)]
+
+/-- Excising the null boundary $\{0\} \times \mathbb{R}$ leaves
+`PaperLib.ProbabilityTheory.croftonIntensity F` unchanged. -/
+theorem restrict_Ioo_prod_univ_croftonIntensity (F : ℝ → ℝ≥0∞) :
+    (croftonIntensity F).restrict (Set.Ioo 0 Real.pi ×ˢ Set.univ) = croftonIntensity F := by
+  ext s hs
+  rw [Measure.restrict_apply hs, croftonIntensity_def,
+    Measure.prod_apply (hs.inter (measurableSet_Ioo.prod MeasurableSet.univ)),
+    Measure.prod_apply hs]
+  have hae : ∀ᵐ φ ∂(volume.restrict (Set.Ico 0 Real.pi)).withDensity F,
+      φ ∈ Set.Ioo 0 Real.pi := by
+    change ((volume.restrict (Set.Ico 0 Real.pi)).withDensity F) (Set.Ioo 0 Real.pi)ᶜ = 0
+    rw [withDensity_apply _ measurableSet_Ioo.compl]
+    have hsub : (Set.Ioo (0 : ℝ) Real.pi)ᶜ ∩ Set.Ico 0 Real.pi ⊆ {(0 : ℝ)} := fun φ ⟨hn, h0, h1⟩ ↦
+      mem_singleton_iff.mpr (le_antisymm (by by_contra hp; exact hn ⟨lt_of_not_ge hp, h1⟩) h0)
+    rw [Measure.restrict_restrict measurableSet_Ioo.compl,
+      Measure.restrict_eq_zero.mpr (measure_mono_null hsub (by simp)), lintegral_zero_measure]
+  exact lintegral_congr_ae (hae.mono fun φ hφ ↦ congrArg (volume : Measure ℝ)
+    (Set.ext fun p ↦ by simp [hφ]))
+
+/-- The isotropic Crofton intensity measure $\Lambda_\lambda = \lambda \cdot
+(\mathrm{Leb}|_{[0, \pi)} \otimes \mathrm{Leb})$ on $\mathbb{R} \times \mathbb{R}$. -/
+@[expose] def isotropicCroftonIntensity (rate : ℝ≥0∞) : Measure (ℝ × ℝ) :=
+  croftonIntensity (fun _ ↦ rate)
+
+/-- Definitional equation for `PaperLib.ProbabilityTheory.isotropicCroftonIntensity`. -/
+lemma isotropicCroftonIntensity_def (rate : ℝ≥0∞) :
+    isotropicCroftonIntensity rate = croftonIntensity (fun _ ↦ rate) := rfl
+
+/-- Zero rate produces the zero isotropic Crofton intensity measure. -/
+@[simp, grind =]
+lemma isotropicCroftonIntensity_zero : isotropicCroftonIntensity 0 = 0 := by
+  simp [isotropicCroftonIntensity_def, croftonIntensity_def]
+
+/-- Scalar-multiple representation of `PaperLib.ProbabilityTheory.isotropicCroftonIntensity`. -/
+theorem isotropicCroftonIntensity_eq_smul (rate : ℝ≥0∞) :
+    isotropicCroftonIntensity rate =
+      rate • ((volume.restrict (Set.Ico 0 Real.pi)).prod volume) := by
+  rw [isotropicCroftonIntensity_def, croftonIntensity_def, withDensity_const]
+  ext s hs
+  rw [Measure.prod_apply hs, smul_apply, Measure.prod_apply hs, lintegral_smul_measure, smul_eq_mul]
+
+/-- The directed Crofton intensity measure
+$\widetilde{\Lambda}_G(d\theta\,dp) = (\mathbf{1}_{[0, 2\pi)}(\theta) G(\theta)\,d\theta) \otimes
+dp$ on $\mathbb{R} \times \mathbb{R}$. -/
+@[expose] def directedCroftonIntensity (G : ℝ → ℝ≥0∞) : Measure (ℝ × ℝ) :=
+  ((volume.restrict (Set.Ico 0 (2 * Real.pi))).withDensity G).prod volume
+
+/-- Definitional equation for `PaperLib.ProbabilityTheory.directedCroftonIntensity`. -/
+lemma directedCroftonIntensity_def (G : ℝ → ℝ≥0∞) :
+    directedCroftonIntensity G =
+      ((volume.restrict (Set.Ico 0 (2 * Real.pi))).withDensity G).prod volume := rfl
+
+/-- Zero angular density produces the zero directed Crofton intensity measure. -/
+@[simp, grind =]
+lemma directedCroftonIntensity_zero : directedCroftonIntensity 0 = 0 := by
+  simp [directedCroftonIntensity_def]
+
+/-- The directed isotropic Crofton intensity measure $\widetilde{\Lambda}_\lambda$ on
+$[0, 2\pi) \times \mathbb{R}$. -/
+@[expose] def directedIsotropicIntensity (rate : ℝ≥0∞) : Measure (ℝ × ℝ) :=
+  directedCroftonIntensity (fun _ ↦ rate)
+
+/-- Definitional equation for `PaperLib.ProbabilityTheory.directedIsotropicIntensity`. -/
+lemma directedIsotropicIntensity_def (rate : ℝ≥0∞) :
+    directedIsotropicIntensity rate = directedCroftonIntensity (fun _ ↦ rate) := rfl
+
+/-- Zero rate produces the zero directed isotropic Crofton intensity measure. -/
+@[simp, grind =]
+lemma directedIsotropicIntensity_zero : directedIsotropicIntensity 0 = 0 := by
+  simp [directedIsotropicIntensity_def, directedCroftonIntensity_def]
+
+/-- Scalar-multiple representation of `PaperLib.ProbabilityTheory.directedIsotropicIntensity`. -/
+theorem directedIsotropicIntensity_eq_smul (rate : ℝ≥0∞) :
+    directedIsotropicIntensity rate =
+      rate • ((volume.restrict (Set.Ico 0 (2 * Real.pi))).prod volume) := by
+  rw [directedIsotropicIntensity_def, directedCroftonIntensity_def, withDensity_const]
+  ext s hs
+  rw [Measure.prod_apply hs, smul_apply, Measure.prod_apply hs, lintegral_smul_measure, smul_eq_mul]
+
+/-- Whenever `F` is almost everywhere finite on $[0, \pi)$,
+`PaperLib.ProbabilityTheory.croftonIntensity F` is σ-finite. -/
+theorem sigmaFinite_croftonIntensity {F : ℝ → ℝ≥0∞}
+    (hF : ∀ᵐ φ ∂volume.restrict (Set.Ico 0 Real.pi), F φ ≠ ∞) :
+    SigmaFinite (croftonIntensity F) := by
+  rw [croftonIntensity_def]
+  have _ : SigmaFinite ((volume.restrict (Set.Ico 0 Real.pi)).withDensity F) :=
+    SigmaFinite.withDensity_of_ne_top hF
+  infer_instance
+
+/-- For any finite rate `rate ≠ ∞`, `PaperLib.ProbabilityTheory.isotropicCroftonIntensity rate` is
+σ-finite. -/
+theorem sigmaFinite_isotropicCroftonIntensity {rate : ℝ≥0∞} (hrate : rate ≠ ∞) :
+    SigmaFinite (isotropicCroftonIntensity rate) :=
+  sigmaFinite_croftonIntensity (ae_of_all _ fun _ ↦ hrate)
+
+/-- σ-finiteness instance for `PaperLib.ProbabilityTheory.isotropicCroftonIntensity (r : ℝ≥0∞)`. -/
+instance instSigmaFiniteIsotropicCroftonIntensityCoe (r : ℝ≥0) :
+    SigmaFinite (isotropicCroftonIntensity (r : ℝ≥0∞)) :=
+  sigmaFinite_isotropicCroftonIntensity ENNReal.coe_ne_top
+
+/-- σ-finiteness instance for
+`PaperLib.ProbabilityTheory.isotropicCroftonIntensity (ENNReal.ofReal lam)`. -/
+instance instSigmaFiniteIsotropicCroftonIntensityOfReal (lam : ℝ) :
+    SigmaFinite (isotropicCroftonIntensity (ENNReal.ofReal lam)) :=
+  sigmaFinite_isotropicCroftonIntensity ENNReal.ofReal_ne_top
+
+/-- Pushing `PaperLib.ProbabilityTheory.directedCroftonIntensity G` forward along
+`PaperLib.Geometry.planarLineFold` sums opposite direction intensities `G φ + G (φ + π)` on
+$[0, \pi) \times \mathbb{R}$. -/
+theorem map_planarLineFold_directedCroftonIntensity {G : ℝ → ℝ≥0∞} (hG : Measurable G) :
+    (directedCroftonIntensity G).map PaperLib.Geometry.planarLineFold =
+      croftonIntensity (fun φ ↦ G φ + G (φ + Real.pi)) := by
+  have hunion : Set.Ico (0 : ℝ) (2 * Real.pi) =
+      Set.Ico 0 Real.pi ∪ Set.Ico Real.pi (2 * Real.pi) :=
+    (Ico_union_Ico_eq_Ico Real.pi_pos.le (by linarith [Real.pi_pos])).symm
+  have hdisj : Disjoint (Set.Ico (0 : ℝ) Real.pi) (Set.Ico Real.pi (2 * Real.pi)) :=
+    Set.disjoint_left.mpr fun _ h1 h2 ↦ not_lt_of_ge h2.1 h1.2
+  have hprod_add : directedCroftonIntensity G = croftonIntensity G +
+      ((volume.restrict (Set.Ico Real.pi (2 * Real.pi))).withDensity G).prod volume := by
+    rw [directedCroftonIntensity_def, hunion, Measure.restrict_union hdisj measurableSet_Ico,
+      withDensity_add_measure, croftonIntensity_def]
+    ext s hs
+    simp [Measure.prod_apply hs, lintegral_add_measure]
+  have hmap1 :
+      (croftonIntensity G).map PaperLib.Geometry.planarLineFold = croftonIntensity G := by
+    ext s hs
+    rw [Measure.map_apply PaperLib.Geometry.measurable_planarLineFold hs, croftonIntensity_def,
+      Measure.prod_apply (PaperLib.Geometry.measurable_planarLineFold hs), Measure.prod_apply hs]
+    refine lintegral_congr_ae
+      (((ae_restrict_mem measurableSet_Ico).filter_mono
+        (withDensity_absolutelyContinuous _ G).ae_le).mono
+      fun φ hφ ↦ congrArg (volume : Measure ℝ) (Set.ext fun p ↦ ?_))
+    simp [PaperLib.Geometry.planarLineFold_of_lt_pi (q := (φ, p)) hφ.2]
+  have hshift : ((volume.restrict (Set.Ico Real.pi (2 * Real.pi))).withDensity G).map
+      (fun θ : ℝ ↦ θ - Real.pi) =
+      (volume.restrict (Set.Ico 0 Real.pi)).withDensity (fun φ ↦ G (φ + Real.pi)) := by
+    ext A hA
+    have hm_sub : Measurable (fun θ : ℝ ↦ θ - Real.pi) := by fun_prop
+    rw [Measure.map_apply hm_sub hA, withDensity_apply _ (hm_sub hA), withDensity_apply _ hA,
+      ← lintegral_indicator (hm_sub hA), ← lintegral_indicator hA]
+    have hmp := (measurePreserving_add_right volume Real.pi).setLIntegral_comp_emb
+      (measurableEmbedding_addRight Real.pi)
+      (fun θ ↦ ((fun θ ↦ θ - Real.pi) ⁻¹' A).indicator G θ) (Set.Ico 0 Real.pi)
+    rw [Set.image_add_const_Ico, zero_add, ← two_mul] at hmp
+    refine hmp.symm.trans (setLIntegral_congr_fun measurableSet_Ico fun φ _ ↦ ?_)
+    by_cases hφA : φ ∈ A <;> simp [hφA]
+  have hmap2 : (((volume.restrict (Set.Ico Real.pi (2 * Real.pi))).withDensity G).prod volume).map
+      PaperLib.Geometry.planarLineFold = croftonIntensity (fun φ ↦ G (φ + Real.pi)) := by
+    ext s hs
+    rw [Measure.map_apply PaperLib.Geometry.measurable_planarLineFold hs,
+      Measure.prod_apply (PaperLib.Geometry.measurable_planarLineFold hs), croftonIntensity_def,
+      Measure.prod_apply hs]
+    have hinner : ∀ᵐ θ ∂(volume.restrict (Set.Ico Real.pi (2 * Real.pi))).withDensity G,
+        volume (Prod.mk θ ⁻¹' (PaperLib.Geometry.planarLineFold ⁻¹' s)) =
+          volume (Prod.mk (θ - Real.pi) ⁻¹' s) :=
+      ((ae_restrict_mem measurableSet_Ico).filter_mono
+        (withDensity_absolutelyContinuous _ G).ae_le).mono fun θ hθ ↦ by
+        rw [show Prod.mk θ ⁻¹' (PaperLib.Geometry.planarLineFold ⁻¹' s) =
+            (fun p : ℝ ↦ (-1 : ℝ) * p) ⁻¹' (Prod.mk (θ - Real.pi) ⁻¹' s) by
+          ext p; simp [PaperLib.Geometry.planarLineFold_of_pi_le (q := (θ, p)) hθ.1],
+          Real.volume_preimage_mul_left (by norm_num : (-1 : ℝ) ≠ 0)]
+        norm_num
+    rw [lintegral_congr_ae hinner, ← lintegral_map (measurable_measure_prodMk_left hs)
+      (show Measurable fun θ : ℝ ↦ θ - Real.pi by fun_prop), hshift]
+  rw [hprod_add, Measure.map_add _ _ PaperLib.Geometry.measurable_planarLineFold, hmap1, hmap2]
+  ext s hs
+  rw [add_apply, croftonIntensity_def, croftonIntensity_def, croftonIntensity_def,
+    Measure.prod_apply hs, Measure.prod_apply hs, Measure.prod_apply hs, ← lintegral_add_measure,
+    ← withDensity_add_left hG (fun φ ↦ G (φ + Real.pi))]
+  rfl
+
+/-- Orientation-forgetting isotropic pushforward from `[0, 2π) × ℝ` to `[0, π) × ℝ`. -/
+theorem map_planarLineFold_directedIsotropicIntensity_div_two (rate : ℝ≥0∞) :
+    (directedIsotropicIntensity (rate / 2)).map PaperLib.Geometry.planarLineFold =
+      isotropicCroftonIntensity rate := by
+  rw [directedIsotropicIntensity_def,
+    map_planarLineFold_directedCroftonIntensity measurable_const,
+    isotropicCroftonIntensity_def]
+  simp_rw [show rate / 2 + rate / 2 = rate by
+    rw [← mul_two, ENNReal.div_mul_cancel two_ne_zero ENNReal.ofNat_ne_top]]
+
+/-- `PaperLib.ProbabilityTheory.plpIntensityMeasure lamL` equals the positive-offset restriction of
+`PaperLib.ProbabilityTheory.directedIsotropicIntensity (ENNReal.ofReal lamL)`. -/
+theorem plpIntensityMeasure_eq_restrict_directedIsotropicIntensity (lamL : ℝ) :
+    plpIntensityMeasure lamL =
+      (directedIsotropicIntensity (ENNReal.ofReal lamL)).restrict (Set.univ ×ˢ Set.Ioi 0) := by
+  rw [plpIntensityMeasure_def, plpParameterDomain_def, directedIsotropicIntensity_eq_smul,
+    Measure.restrict_smul, ← Measure.prod_restrict, ← Measure.prod_restrict,
+    Measure.restrict_restrict MeasurableSet.univ, Set.univ_inter]
+
+/-- Pushing `PaperLib.ProbabilityTheory.plpIntensityMeasure lamL` on $[0, 2\pi) \times (0, \infty)$
+forward along `PaperLib.Geometry.planarLineFold` yields
+`PaperLib.ProbabilityTheory.isotropicCroftonIntensity (ENNReal.ofReal lamL)` on
+$[0, \pi) \times \mathbb{R}$. -/
+theorem map_planarLineFold_plpIntensityMeasure (lamL : ℝ) :
+    (plpIntensityMeasure lamL).map PaperLib.Geometry.planarLineFold =
+      isotropicCroftonIntensity (ENNReal.ofReal lamL) := by
+  rw [plpIntensityMeasure_def, plpParameterDomain_def, isotropicCroftonIntensity_eq_smul]
+  ext s hs
+  rw [Measure.map_apply PaperLib.Geometry.measurable_planarLineFold hs, smul_apply, smul_apply,
+    ← Measure.map_apply PaperLib.Geometry.measurable_planarLineFold hs,
+    PaperLib.Geometry.map_planarLineFold_cylinder_volume]
+
+/-- Pushing `PaperLib.ProbabilityTheory.isotropicCroftonIntensity (ENNReal.ofReal lamL)` on
+$[0, \pi) \times \mathbb{R}$ forward along `PaperLib.Geometry.planarLineUnfold` yields
+`PaperLib.ProbabilityTheory.plpIntensityMeasure lamL` on $[0, 2\pi) \times (0, \infty)$. -/
+theorem map_planarLineUnfold_isotropicCroftonIntensity (lamL : ℝ) :
+    (isotropicCroftonIntensity (ENNReal.ofReal lamL)).map PaperLib.Geometry.planarLineUnfold =
+      plpIntensityMeasure lamL := by
+  rw [isotropicCroftonIntensity_eq_smul, plpIntensityMeasure_def, plpParameterDomain_def]
+  ext s hs
+  rw [Measure.map_apply PaperLib.Geometry.measurable_planarLineUnfold hs, smul_apply, smul_apply,
+    ← Measure.map_apply PaperLib.Geometry.measurable_planarLineUnfold hs,
+    PaperLib.Geometry.map_planarLineUnfold_strip_volume]
+
+/-- `PaperLib.ProbabilityTheory.isotropicCroftonIntensity rate` is invariant under
+`PaperLib.Geometry.planarLineSwapAngle`. -/
+theorem map_planarLineSwapAngle_isotropicCroftonIntensity (rate : ℝ≥0∞) :
+    (isotropicCroftonIntensity rate).map PaperLib.Geometry.planarLineSwapAngle =
+      isotropicCroftonIntensity rate := by
+  rw [isotropicCroftonIntensity_eq_smul]
+  ext s hs
+  rw [Measure.map_apply PaperLib.Geometry.measurable_planarLineSwapAngle hs, smul_apply, smul_apply,
+    ← Measure.map_apply PaperLib.Geometry.measurable_planarLineSwapAngle hs,
+    PaperLib.Geometry.map_planarLineSwapAngle_strip_volume]
+
+/-- Pushing `PaperLib.ProbabilityTheory.plpIntensityMeasure lamL` forward along
+`planarLineSwapAngle ∘ planarLineFold` yields
+`PaperLib.ProbabilityTheory.isotropicCroftonIntensity (ENNReal.ofReal lamL)`. -/
+theorem map_planarLineSwapAngle_comp_fold_plpIntensityMeasure (lamL : ℝ) :
+    (plpIntensityMeasure lamL).map
+        (PaperLib.Geometry.planarLineSwapAngle ∘ PaperLib.Geometry.planarLineFold) =
+      isotropicCroftonIntensity (ENNReal.ofReal lamL) := by
+  rw [← Measure.map_map PaperLib.Geometry.measurable_planarLineSwapAngle
+      PaperLib.Geometry.measurable_planarLineFold,
+    map_planarLineFold_plpIntensityMeasure, map_planarLineSwapAngle_isotropicCroftonIntensity]
+
+/-- Pushing `PaperLib.ProbabilityTheory.isotropicCroftonIntensity (ENNReal.ofReal lamL)` forward
+along `planarLineUnfold ∘ planarLineSwapAngle` yields
+`PaperLib.ProbabilityTheory.plpIntensityMeasure lamL`. -/
+theorem map_planarLineUnfold_comp_swapAngle_isotropicCroftonIntensity (lamL : ℝ) :
+    (isotropicCroftonIntensity (ENNReal.ofReal lamL)).map
+        (PaperLib.Geometry.planarLineUnfold ∘ PaperLib.Geometry.planarLineSwapAngle) =
+      plpIntensityMeasure lamL := by
+  rw [← Measure.map_map PaperLib.Geometry.measurable_planarLineUnfold
+      PaperLib.Geometry.measurable_planarLineSwapAngle,
+    map_planarLineSwapAngle_isotropicCroftonIntensity,
+    map_planarLineUnfold_isotropicCroftonIntensity]
+
+/-- Pushing a homogeneous Poisson line process on $[0, 2\pi) \times (0, \infty)$ forward along
+`PaperLib.Geometry.planarLineFold` yields an isotropic Crofton Poisson line process on
+$[0, \pi) \times \mathbb{R}$. -/
+theorem IsPoissonLineProcess.map_planarLineFold {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {Φ_L : Ω → Measure (ℝ × ℝ)} {lamL : ℝ}
+    (h : IsPoissonLineProcess P Φ_L lamL) :
+    TauCeti.Probability.IsPoissonRandomMeasure P
+      (fun ω ↦ (Φ_L ω).map PaperLib.Geometry.planarLineFold)
+      (isotropicCroftonIntensity (ENNReal.ofReal lamL)) := by
+  simpa only [map_planarLineFold_plpIntensityMeasure] using
+    h.map PaperLib.Geometry.measurable_planarLineFold
+
+/-- Pushing a homogeneous Poisson line process on $[0, 2\pi) \times (0, \infty)$ forward along
+`planarLineSwapAngle ∘ planarLineFold` yields an isotropic Crofton Poisson line process on
+$[0, \pi) \times \mathbb{R}$ matching the complementary $(\sin\varphi, \cos\varphi)$ normal
+convention. -/
+theorem IsPoissonLineProcess.map_planarLineSwapAngle_comp_fold {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {Φ_L : Ω → Measure (ℝ × ℝ)} {lamL : ℝ}
+    (h : IsPoissonLineProcess P Φ_L lamL) :
+    TauCeti.Probability.IsPoissonRandomMeasure P
+      (fun ω ↦ (Φ_L ω).map
+        (PaperLib.Geometry.planarLineSwapAngle ∘ PaperLib.Geometry.planarLineFold))
+      (isotropicCroftonIntensity (ENNReal.ofReal lamL)) := by
+  simpa only [map_planarLineSwapAngle_comp_fold_plpIntensityMeasure] using
+    h.map (PaperLib.Geometry.measurable_planarLineSwapAngle.comp
+      PaperLib.Geometry.measurable_planarLineFold)
+
+/-- Pushing an isotropic Crofton Poisson line process on $[0, \pi) \times \mathbb{R}$ forward
+along `PaperLib.Geometry.planarLineUnfold` yields a homogeneous Poisson line process on
+$[0, 2\pi) \times (0, \infty)$. -/
+theorem isPoissonLineProcess_map_planarLineUnfold {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {N : Ω → Measure (ℝ × ℝ)} {lamL : ℝ}
+    (h : TauCeti.Probability.IsPoissonRandomMeasure P N
+      (isotropicCroftonIntensity (ENNReal.ofReal lamL))) :
+    IsPoissonLineProcess P (fun ω ↦ (N ω).map PaperLib.Geometry.planarLineUnfold) lamL := by
+  rw [isPoissonLineProcess_iff]
+  simpa only [map_planarLineUnfold_isotropicCroftonIntensity] using
+    h.map PaperLib.Geometry.measurable_planarLineUnfold
+
+/-- Pushing an isotropic Crofton Poisson line process on $[0, \pi) \times \mathbb{R}$ forward
+along `planarLineUnfold ∘ planarLineSwapAngle` yields a homogeneous Poisson line process on
+$[0, 2\pi) \times (0, \infty)$ matching the $(\cos\theta, \sin\theta)$ normal convention. -/
+theorem isPoissonLineProcess_map_planarLineUnfold_comp_swapAngle {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {N : Ω → Measure (ℝ × ℝ)} {lamL : ℝ}
+    (h : TauCeti.Probability.IsPoissonRandomMeasure P N
+      (isotropicCroftonIntensity (ENNReal.ofReal lamL))) :
+    IsPoissonLineProcess P
+      (fun ω ↦ (N ω).map
+        (PaperLib.Geometry.planarLineUnfold ∘ PaperLib.Geometry.planarLineSwapAngle)) lamL := by
+  rw [isPoissonLineProcess_iff]
+  simpa only [map_planarLineUnfold_comp_swapAngle_isotropicCroftonIntensity] using
+    h.map (PaperLib.Geometry.measurable_planarLineUnfold.comp
+      PaperLib.Geometry.measurable_planarLineSwapAngle)
 
 /-- One-dimensional arc-length measure $\sigma_{\theta, r} = (\gamma_{\theta, r})_\# \lambda_1$
 supported on `PaperLib.Geometry.planarLineCarrier θ r`. -/

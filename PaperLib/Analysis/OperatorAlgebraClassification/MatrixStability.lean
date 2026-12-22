@@ -299,11 +299,11 @@ theorem flattenOrderedK0_comp_diagTwo (D : Type*) [CStarAlgebra D]
       finProdFinEquiv.symm.trans <|
         (Equiv.prodComm (Fin P.size) (Fin 2)).trans <|
         { toFun := fun p ↦ if p.1 = 0 then Fin.castAdd P.size p.2 else Fin.natAdd P.size p.2
-          invFun := fun k ↦ if hk : k.1 < P.size then (0, ⟨k.1, hk⟩)
-            else (1, ⟨k.1 - P.size, by omega⟩)
-          left_inv := fun ⟨a, i⟩ ↦ by fin_cases a <;> simp [i.2]
+          invFun := fun k ↦ if hk : k.val < P.size then (0, ⟨k.val, hk⟩)
+            else (1, ⟨k.val - P.size, by omega⟩)
+          left_inv := fun ⟨a, i⟩ ↦ by fin_cases a <;> simp [i.isLt]
           right_inv := fun k ↦ by
-            apply Fin.ext; by_cases hk : k.1 < P.size <;> [simp [hk]; (simp [hk]; omega)] }
+            apply Fin.ext; by_cases hk : k.val < P.size <;> [simp [hk]; (simp [hk]; omega)] }
     let U : Matrix (Fin (P.size + P.size)) (Fin (P.size * 2)) D :=
       Matrix.of fun a b ↦ if a = e b then (1 : D) else 0
     have hU1 : Uᴴ * U = 1 := by
@@ -328,11 +328,11 @@ theorem flattenOrderedK0_comp_diagTwo (D : Type*) [CStarAlgebra D]
         Matrix.finBlockDiag Q₁.proj Q₂.proj (e a) (e b)
       rw [hea, heb]
       have hra : ra = 0 ∨ ra = 1 := by
-        rcases Nat.lt_succ_iff_lt_or_eq.mp ra.2 with h | h
+        rcases Nat.lt_succ_iff_lt_or_eq.mp ra.isLt with h | h
         · left; exact Fin.ext (Nat.lt_one_iff.mp h)
         · right; exact Fin.ext h
       have hrb : rb = 0 ∨ rb = 1 := by
-        rcases Nat.lt_succ_iff_lt_or_eq.mp rb.2 with h | h
+        rcases Nat.lt_succ_iff_lt_or_eq.mp rb.isLt with h | h
         · left; exact Fin.ext (Nat.lt_one_iff.mp h)
         · right; exact Fin.ext h
       have h10 : (1 : Fin 2) ≠ 0 := by decide
@@ -574,32 +574,32 @@ private lemma padOne_matrixFlattenEquiv {D : Type*} [CStarAlgebra D]
   rw [Unitary.coe_mapStarAlgHom, StarAlgEquiv.toStarAlgHom_apply, matrixFlattenEquiv_apply,
     coe_padOne_apply, coe_padOne_apply]
   have hdiv (x : Fin (N * k)) :
-      (finProdFinEquiv.symm x).1.1 < m ↔ x.1 < m * k := by
+      (finProdFinEquiv.symm x).1.val < m ↔ x.val < m * k := by
     rcases k with _ | k'
     · exact (Fin.elim0 (finProdFinEquiv.symm x).2)
     · exact Nat.div_lt_iff_lt_mul (Nat.succ_pos k')
-  by_cases ha : (finProdFinEquiv.symm a).1.1 < m <;>
-    by_cases hb : (finProdFinEquiv.symm b).1.1 < m
-  · have ha' : a.1 < m * k := (hdiv a).mp ha
-    have hb' : b.1 < m * k := (hdiv b).mp hb
+  by_cases ha : (finProdFinEquiv.symm a).1.val < m <;>
+    by_cases hb : (finProdFinEquiv.symm b).1.val < m
+  · have ha' : a.val < m * k := (hdiv a).mp ha
+    have hb' : b.val < m * k := (hdiv b).mp hb
     simp only [ha, hb, ha', hb', ↓reduceDIte, Unitary.coe_mapStarAlgHom,
       StarAlgEquiv.toStarAlgHom_apply, matrixFlattenEquiv_apply]
-    have hsym (x : Fin (N * k)) (hx : (finProdFinEquiv.symm x).1.1 < m) (hx' : x.1 < m * k) :
-        finProdFinEquiv.symm (⟨x.1, hx'⟩ : Fin (m * k)) =
-          (⟨(finProdFinEquiv.symm x).1.1, hx⟩, (finProdFinEquiv.symm x).2) := by
+    have hsym (x : Fin (N * k)) (hx : (finProdFinEquiv.symm x).1.val < m) (hx' : x.val < m * k) :
+        finProdFinEquiv.symm (⟨x.val, hx'⟩ : Fin (m * k)) =
+          (⟨(finProdFinEquiv.symm x).1.val, hx⟩, (finProdFinEquiv.symm x).2) := by
       rcases k with _ | k'
       · exact (Fin.elim0 (finProdFinEquiv.symm x).2)
       · exact Prod.ext (Fin.ext rfl) (Fin.ext rfl)
     rw [hsym a ha ha', hsym b hb hb']
-  · have ha' : a.1 < m * k := (hdiv a).mp ha
-    have hb' : ¬ b.1 < m * k := mt (hdiv b).mpr hb
+  · have ha' : a.val < m * k := (hdiv a).mp ha
+    have hb' : ¬ b.val < m * k := mt (hdiv b).mpr hb
     simp only [ha, hb, ha', hb', ↓reduceDIte, CStarMatrix.zero_apply]
-  · have ha' : ¬ a.1 < m * k := mt (hdiv a).mpr ha
+  · have ha' : ¬ a.val < m * k := mt (hdiv a).mpr ha
     have hab : a ≠ b := fun heq ↦ ha (heq ▸ hb)
     have h1 : (finProdFinEquiv.symm a).1 ≠ (finProdFinEquiv.symm b).1 :=
       fun heq ↦ ha (heq ▸ hb)
     simp only [ha, ha', hab, h1, ↓reduceDIte, ↓reduceIte, CStarMatrix.zero_apply]
-  · have ha' : ¬ a.1 < m * k := mt (hdiv a).mpr ha
+  · have ha' : ¬ a.val < m * k := mt (hdiv a).mpr ha
     simp only [ha, ha', ↓reduceDIte]
     by_cases h1 : (finProdFinEquiv.symm a).1 = (finProdFinEquiv.symm b).1
     · simp only [h1, ↓reduceIte, CStarMatrix.one_apply]
@@ -668,10 +668,10 @@ theorem flattenK1_comp_diagTwo (D : Type*) [CStarAlgebra D] [PartialOrder D] [St
     finProdFinEquiv.symm.trans <|
       (Equiv.prodComm (Fin n) (Fin 2)).trans <|
       { toFun := fun p ↦ if p.1 = 0 then Fin.castAdd n p.2 else Fin.natAdd n p.2
-        invFun := fun k ↦ if hk : k.1 < n then (0, ⟨k.1, hk⟩) else (1, ⟨k.1 - n, by omega⟩)
-        left_inv := fun ⟨a, i⟩ ↦ by fin_cases a <;> simp [i.2]
+        invFun := fun k ↦ if hk : k.val < n then (0, ⟨k.val, hk⟩) else (1, ⟨k.val - n, by omega⟩)
+        left_inv := fun ⟨a, i⟩ ↦ by fin_cases a <;> simp [i.isLt]
         right_inv := fun k ↦ by
-          apply Fin.ext; by_cases hk : k.1 < n <;> [simp [hk]; (simp [hk]; omega)] }
+          apply Fin.ext; by_cases hk : k.val < n <;> [simp [hk]; (simp [hk]; omega)] }
   let σ : Equiv.Perm (Fin (n + n)) := (finCongr (show n * 2 = n + n by omega)).symm.trans e
   have hre : reindexUnitary σ (reindexUnitary (finCongr (show n * 2 = n + n by omega))
       (Unitary.mapStarAlgHom (matrixFlattenEquiv n 2).toStarAlgHom
@@ -687,14 +687,14 @@ theorem flattenK1_comp_diagTwo (D : Type*) [CStarAlgebra D] [PartialOrder D] [St
     rw [hinv a, hinv b]
     refine Fin.addCases (fun i₁ ↦ Fin.addCases (fun j₁ ↦ ?_) (fun j₂ ↦ ?_) b)
       (fun i₂ ↦ Fin.addCases (fun j₁ ↦ ?_) (fun j₂ ↦ ?_) b) a
-    · have ha : finProdFinEquiv.symm (e.symm (Fin.castAdd n i₁)) = (i₁, 0) := by simp [e, i₁.2]
-      have hb : finProdFinEquiv.symm (e.symm (Fin.castAdd n j₁)) = (j₁, 0) := by simp [e, j₁.2]
+    · have ha : finProdFinEquiv.symm (e.symm (Fin.castAdd n i₁)) = (i₁, 0) := by simp [e, i₁.isLt]
+      have hb : finProdFinEquiv.symm (e.symm (Fin.castAdd n j₁)) = (j₁, 0) := by simp [e, j₁.isLt]
       rw [ha, hb, blockDiagUnitary_castAdd_castAdd]; simp
-    · have ha : finProdFinEquiv.symm (e.symm (Fin.castAdd n i₁)) = (i₁, 0) := by simp [e, i₁.2]
+    · have ha : finProdFinEquiv.symm (e.symm (Fin.castAdd n i₁)) = (i₁, 0) := by simp [e, i₁.isLt]
       have hb : finProdFinEquiv.symm (e.symm (Fin.natAdd n j₂)) = (j₂, 1) := by simp [e]
       rw [ha, hb, blockDiagUnitary_castAdd_natAdd]; simp
     · have ha : finProdFinEquiv.symm (e.symm (Fin.natAdd n i₂)) = (i₂, 1) := by simp [e]
-      have hb : finProdFinEquiv.symm (e.symm (Fin.castAdd n j₁)) = (j₁, 0) := by simp [e, j₁.2]
+      have hb : finProdFinEquiv.symm (e.symm (Fin.castAdd n j₁)) = (j₁, 0) := by simp [e, j₁.isLt]
       rw [ha, hb, blockDiagUnitary_natAdd_castAdd]; simp
     · have ha : finProdFinEquiv.symm (e.symm (Fin.natAdd n i₂)) = (i₂, 1) := by simp [e]
       have hb : finProdFinEquiv.symm (e.symm (Fin.natAdd n j₂)) = (j₂, 1) := by simp [e]
@@ -709,8 +709,8 @@ theorem flattenK1_comp_diagTwo (D : Type*) [CStarAlgebra D] [PartialOrder D] [St
           (mapMatrixUnitary n (diagTwoStarAlgHom D) u)) := by
     refine Subtype.ext (CStarMatrix.ext fun i j ↦ ?_)
     rw [coe_padOne_apply, coe_reindexUnitary_apply]
-    have hi : i.1 < n * 2 := by omega
-    have hj : j.1 < n * 2 := by omega
+    have hi : i.val < n * 2 := by omega
+    have hj : j.val < n * 2 := by omega
     simp only [hi, hj, ↓reduceDIte]
     rfl
   rw [hcong, padOne_refl, mul_inv_cancel]
@@ -802,26 +802,27 @@ theorem NonUnitalK1.map_cornerInclusion_bijective (D : Type*) [CStarAlgebra D]
       rw [← AddMonoidHom.comp_apply, ← K1Group.map_comp, K1Group.map_k1OfUnitary]
     rw [hx, hcomp_map, flattenK1_k1OfUnitary, K1Group.map_k1OfUnitary]
     have hk : 1 ≤ k := Nat.pos_of_ne_zero (NeZero.ne k)
-    have hpos_k : ∀ b : Fin (n * k), ¬ b.1 < n → 0 < k - 1 := fun b hb ↦ by
+    have hpos_k : ∀ b : Fin (n * k), ¬ b.val < n → 0 < k - 1 := fun b hb ↦ by
       by_contra h0; have hk1 : k = 1 := by omega
       have hnk : n * k = n := by rw [hk1, mul_one]
-      have := b.2; omega
-    let quotFin (b : Fin (n * k)) (hb : ¬ b.1 < n) : Fin n :=
-      ⟨(b.1 - n) / (k - 1), (Nat.div_lt_iff_lt_mul (hpos_k b hb)).mpr (by
-        have := b.2; rw [Nat.mul_sub_left_distrib, mul_one]; omega)⟩
-    let remFin (b : Fin (n * k)) (hb : ¬ b.1 < n) : Fin k :=
-      ⟨(b.1 - n) % (k - 1) + 1, by have := Nat.mod_lt (b.1 - n) (hpos_k b hb); omega⟩
-    have hrem_ne (b : Fin (n * k)) (hb : ¬ b.1 < n) : remFin b hb ≠ 0 :=
+      have := b.isLt; omega
+    let quotFin (b : Fin (n * k)) (hb : ¬ b.val < n) : Fin n :=
+      ⟨(b.val - n) / (k - 1), (Nat.div_lt_iff_lt_mul (hpos_k b hb)).mpr (by
+        have := b.isLt; rw [Nat.mul_sub_left_distrib, mul_one]; omega)⟩
+    let remFin (b : Fin (n * k)) (hb : ¬ b.val < n) : Fin k :=
+      ⟨(b.val - n) % (k - 1) + 1, by have := Nat.mod_lt (b.val - n) (hpos_k b hb); omega⟩
+    have hrem_ne (b : Fin (n * k)) (hb : ¬ b.val < n) : remFin b hb ≠ 0 :=
       fun h ↦ Nat.succ_ne_zero _ (congrArg Fin.val h)
     let σ : Equiv.Perm (Fin (n * k)) :=
       { toFun := fun a ↦
           let p := finProdFinEquiv.symm a
-          if hp0 : p.2 = 0 then ⟨p.1.1, Nat.lt_of_lt_of_le p.1.2 (Nat.le_mul_of_pos_right n hk)⟩
-          else ⟨n + p.1.1 * (k - 1) + (p.2.1 - 1), by
-            have h1 := p.1.2; have h2 := p.2.2
-            have hne : 0 < p.2.1 := Nat.pos_of_ne_zero (fun h ↦ hp0 (Fin.ext h))
-            have hle : (p.1.1 + 1) * (k - 1) ≤ n * (k - 1) := Nat.mul_le_mul_right (k - 1) h1
-            have hstep : n + p.1.1 * (k - 1) + (p.2.1 - 1) < n + (p.1.1 + 1) * (k - 1) := by
+          if hp0 : p.2 =
+              0 then ⟨p.1.val, Nat.lt_of_lt_of_le p.1.isLt (Nat.le_mul_of_pos_right n hk)⟩
+          else ⟨n + p.1.val * (k - 1) + (p.2.val - 1), by
+            have h1 := p.1.isLt; have h2 := p.2.isLt
+            have hne : 0 < p.2.val := Nat.pos_of_ne_zero (fun h ↦ hp0 (Fin.ext h))
+            have hle : (p.1.val + 1) * (k - 1) ≤ n * (k - 1) := Nat.mul_le_mul_right (k - 1) h1
+            have hstep : n + p.1.val * (k - 1) + (p.2.val - 1) < n + (p.1.val + 1) * (k - 1) := by
               rw [Nat.add_mul, one_mul]; omega
             have htot : n + n * (k - 1) = n * k := by
               calc n + n * (k - 1) = n * 1 + n * (k - 1) := by rw [mul_one]
@@ -829,7 +830,7 @@ theorem NonUnitalK1.map_cornerInclusion_bijective (D : Type*) [CStarAlgebra D]
                 _ = n * k := by rw [Nat.add_sub_of_le hk]
             omega⟩
         invFun := fun b ↦
-          if hb : b.1 < n then finProdFinEquiv (⟨b.1, hb⟩, 0)
+          if hb : b.val < n then finProdFinEquiv (⟨b.val, hb⟩, 0)
           else finProdFinEquiv (quotFin b hb, remFin b hb)
         left_inv := fun a ↦ by
           obtain ⟨⟨i, r⟩, rfl⟩ := finProdFinEquiv.surjective a
@@ -837,27 +838,27 @@ theorem NonUnitalK1.map_cornerInclusion_bijective (D : Type*) [CStarAlgebra D]
           simp only [Equiv.symm_apply_apply]
           by_cases h0 : r = 0
           · subst h0
-            simp only [↓reduceDIte, i.2, Fin.eta]
-          · have hge : ¬ (n + i.1 * (k - 1) + (r.1 - 1) < n) := by omega
+            simp only [↓reduceDIte, i.isLt, Fin.eta]
+          · have hge : ¬ (n + i.val * (k - 1) + (r.val - 1) < n) := by omega
             simp only [h0, ↓reduceDIte, hge]
-            have hpos : 0 < r.1 := Nat.pos_of_ne_zero (fun h ↦ h0 (Fin.ext h))
-            have hlt : r.1 - 1 < k - 1 := by have := r.2; omega
-            have hsub : n + i.1 * (k - 1) + (r.1 - 1) - n = (r.1 - 1) + (k - 1) * i.1 := by
+            have hpos : 0 < r.val := Nat.pos_of_ne_zero (fun h ↦ h0 (Fin.ext h))
+            have hlt : r.val - 1 < k - 1 := by have := r.isLt; omega
+            have hsub : n + i.val * (k - 1) + (r.val - 1) - n = (r.val - 1) + (k - 1) * i.val := by
               ring_nf; omega
-            have hq : (n + i.1 * (k - 1) + (r.1 - 1) - n) / (k - 1) = i.1 := by
+            have hq : (n + i.val * (k - 1) + (r.val - 1) - n) / (k - 1) = i.val := by
               rw [hsub, Nat.add_mul_div_left _ _ (by omega), Nat.div_eq_of_lt hlt, zero_add]
-            have hr : (n + i.1 * (k - 1) + (r.1 - 1) - n) % (k - 1) + 1 = r.1 := by
+            have hr : (n + i.val * (k - 1) + (r.val - 1) - n) % (k - 1) + 1 = r.val := by
               rw [hsub, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hlt]; omega
             congr 1
             exact Prod.ext (Fin.ext hq) (Fin.ext hr)
         right_inv := fun b ↦ by
           apply Fin.ext
-          by_cases hb : b.1 < n
+          by_cases hb : b.val < n
           · simp [hb]
           · simp only [hb, ↓reduceDIte, Equiv.symm_apply_apply, hrem_ne b hb]
-            change n + ((b.1 - n) / (k - 1)) * (k - 1) + ((b.1 - n) % (k - 1) + 1 - 1) = b.1
-            have hdm := Nat.div_add_mod (b.1 - n) (k - 1)
-            have : (b.1 - n) / (k - 1) * (k - 1) = (k - 1) * ((b.1 - n) / (k - 1)) :=
+            change n + ((b.val - n) / (k - 1)) * (k - 1) + ((b.val - n) % (k - 1) + 1 - 1) = b.val
+            have hdm := Nat.div_add_mod (b.val - n) (k - 1)
+            have : (b.val - n) / (k - 1) * (k - 1) = (k - 1) * ((b.val - n) / (k - 1)) :=
               Nat.mul_comm _ _
             omega }
     have hre : reindexUnitary σ
@@ -893,21 +894,21 @@ theorem NonUnitalK1.map_cornerInclusion_bijective (D : Type*) [CStarAlgebra D]
         have h := congrFun (congrFun (congrArg Subtype.val hfst) i) j
         simpa [coe_mapMatrixUnitary_apply, CStarMatrix.one_apply] using h
       rw [hψ_apply]
-      by_cases ha : a.1 < n <;> by_cases hb : b.1 < n
+      by_cases ha : a.val < n <;> by_cases hb : b.val < n
       · simp [σ, ha, hb]
       · simp [σ, ha, hb, hrem_ne b hb, Ne.symm (hrem_ne b hb)]
       · have hab : a ≠ b := fun h ↦ ha (h ▸ hb)
         simp [σ, ha, hb, hrem_ne a ha, hab]
       · simp only [σ, ha, hb, ↓reduceDIte, Equiv.symm_apply_apply, Equiv.coe_fn_symm_mk,
           hrem_ne a ha, false_and, ↓reduceIte, hfst_entry]
-        by_cases hmod : (a.1 - n) % (k - 1) = (b.1 - n) % (k - 1)
+        by_cases hmod : (a.val - n) % (k - 1) = (b.val - n) % (k - 1)
         · have hr : remFin a ha = remFin b hb := Fin.ext (by simp [remFin, hmod])
           simp only [hr, ↓reduceIte]
-          by_cases hdiv : (a.1 - n) / (k - 1) = (b.1 - n) / (k - 1)
+          by_cases hdiv : (a.val - n) / (k - 1) = (b.val - n) / (k - 1)
           · have hab : a = b := Fin.ext <| by
-              have ha1 := Nat.div_add_mod (a.1 - n) (k - 1)
-              have hb1 := Nat.div_add_mod (b.1 - n) (k - 1)
-              have hsub : a.1 - n = b.1 - n := by rw [← ha1, ← hb1, hdiv, hmod]
+              have ha1 := Nat.div_add_mod (a.val - n) (k - 1)
+              have hb1 := Nat.div_add_mod (b.val - n) (k - 1)
+              have hsub : a.val - n = b.val - n := by rw [← ha1, ← hb1, hdiv, hmod]
               omega
             simp [hab]
           · have hq : quotFin a ha ≠ quotFin b hb :=
@@ -1088,7 +1089,7 @@ private lemma continuous_orthRotationPath (φ ψ : A →⋆ₙₐ[ℂ] B)
     (horth : ∀ a₁ a₂ : A, φ a₁ * ψ a₂ = 0) (x : Unitization ℂ A) :
     Continuous fun t ↦ orthRotationPath φ ψ horth t x := by
   have hθ : Continuous fun t : unitInterval ↦ ((t : ℝ) * (Real.pi / 2) : ℝ) :=
-    continuous_subtype_val.mul continuous_const
+    continuous_subtypeVal.mul continuous_const
   have hc : Continuous fun t : unitInterval ↦ (Real.cos ((t : ℝ) * (Real.pi / 2)) : ℂ) :=
     Complex.continuous_ofReal.comp (Real.continuous_cos.comp hθ)
   have hs : Continuous fun t : unitInterval ↦ (Real.sin ((t : ℝ) * (Real.pi / 2)) : ℂ) :=
@@ -1118,7 +1119,7 @@ private lemma orthRotationPath_zero (φ ψ : A →⋆ₙₐ[ℂ] B)
     orthRotationPath φ ψ horth 0 =
       (diagTwoStarAlgHom (Unitization ℂ B)).comp
         ((Unitization.starMap (orthAddHom φ ψ horth)).prod
-          ((unitizationInl B).comp (unitizationFst A))) := by
+          ((StarAlgHom.ofId ℂ (Unitization ℂ B)).comp (Unitization.fstStarAlgHom ℂ A))) := by
   refine Unitization.starAlgHom_ext (NonUnitalStarAlgHom.ext fun a ↦ ?_)
   change orthRotationPath φ ψ horth 0 (Unitization.inr a) = _
   have hl : orthRotationPath φ ψ horth 0 (Unitization.inr a) =
@@ -1128,7 +1129,8 @@ private lemma orthRotationPath_zero (φ ψ : A →⋆ₙₐ[ℂ] B)
   rw [hl]
   refine CStarMatrix.ext fun i j ↦ ?_
   fin_cases i <;> fin_cases j <;>
-    simp [orthRotationNonUnital, mk2, Real.cos_zero, Real.sin_zero]
+    simp [orthRotationNonUnital, mk2, Real.cos_zero, Real.sin_zero,
+      Unitization.fstStarAlgHom_apply]
 
 private lemma orthRotationPath_one (φ ψ : A →⋆ₙₐ[ℂ] B)
     (horth : ∀ a₁ a₂ : A, φ a₁ * ψ a₂ = 0) :
@@ -1180,10 +1182,12 @@ theorem NonUnitalK0.map_orthAdd (φ ψ : A →⋆ₙₐ[ℂ] B) (horth : ∀ a�
       (orderedK0_map_comp_eq StarProjection.ProjectionMonoid.sndStarRingHom (f₁.prod f₂) f₂
         (fun _ ↦ rfl)) x.val
   rw [hfst, hsnd, hfst, hsnd] at hfl
-  have hzero : StarProjection.OrderedK0.map ((unitizationInl B).comp (unitizationFst A)) x.val =
+  have hzero : StarProjection.OrderedK0.map
+      ((StarAlgHom.ofId ℂ (Unitization ℂ B)).comp (Unitization.fstStarAlgHom ℂ A)) x.val =
       0 := by
-    have hcomp := orderedK0_map_comp_eq (unitizationInl B) (unitizationFst A)
-      ((unitizationInl B).comp (unitizationFst A)) (fun _ ↦ rfl)
+    have hcomp := orderedK0_map_comp_eq (StarAlgHom.ofId ℂ (Unitization ℂ B))
+      (Unitization.fstStarAlgHom ℂ A)
+      ((StarAlgHom.ofId ℂ (Unitization ℂ B)).comp (Unitization.fstStarAlgHom ℂ A)) (fun _ ↦ rfl)
     rw [← DFunLike.congr_fun hcomp x.val, AddMonoidHom.comp_apply, x.val_mem, map_zero]
   rw [hzero, add_zero] at hfl
   exact hfl
@@ -1208,12 +1212,13 @@ theorem NonUnitalK1.map_orthAdd (φ ψ : A →⋆ₙₐ[ℂ] B) (horth : ∀ a�
     at hfl
   have h1 : (StarAlgHom.fst ℂ (Unitization ℂ B) (Unitization ℂ B)).comp
       ((Unitization.starMap (orthAddHom φ ψ horth)).prod
-        ((unitizationInl B).comp (unitizationFst A))) =
+        ((StarAlgHom.ofId ℂ (Unitization ℂ B)).comp (Unitization.fstStarAlgHom ℂ A))) =
       Unitization.starMap (orthAddHom φ ψ horth) := StarAlgHom.ext fun _ ↦ rfl
   have h2 : (StarAlgHom.snd ℂ (Unitization ℂ B) (Unitization ℂ B)).comp
       ((Unitization.starMap (orthAddHom φ ψ horth)).prod
-        ((unitizationInl B).comp (unitizationFst A))) =
-      (unitizationInl B).comp (unitizationFst A) := StarAlgHom.ext fun _ ↦ rfl
+        ((StarAlgHom.ofId ℂ (Unitization ℂ B)).comp (Unitization.fstStarAlgHom ℂ A))) =
+      (StarAlgHom.ofId ℂ (Unitization ℂ B)).comp (Unitization.fstStarAlgHom ℂ A) :=
+    StarAlgHom.ext fun _ ↦ rfl
   have h3 : (StarAlgHom.fst ℂ (Unitization ℂ B) (Unitization ℂ B)).comp
       ((Unitization.starMap φ).prod (Unitization.starMap ψ)) =
       Unitization.starMap φ := StarAlgHom.ext fun _ ↦ rfl
@@ -1221,7 +1226,8 @@ theorem NonUnitalK1.map_orthAdd (φ ψ : A →⋆ₙₐ[ℂ] B) (horth : ∀ a�
       ((Unitization.starMap φ).prod (Unitization.starMap ψ)) =
       Unitization.starMap ψ := StarAlgHom.ext fun _ ↦ rfl
   rw [h1, h2, h3, h4, K1Group.map_comp, AddMonoidHom.comp_apply] at hfl
-  have hzero : K1Group.map (unitizationFst A) y = 0 := NonUnitalK1.k1Group_complex_eq_zero _
+  have hzero : K1Group.map (Unitization.fstStarAlgHom ℂ A) y = 0 :=
+    NonUnitalK1.k1Group_complex_eq_zero _
   rw [hzero, map_zero, add_zero] at hfl
   exact hfl
 

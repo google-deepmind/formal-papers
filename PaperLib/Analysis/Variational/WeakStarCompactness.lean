@@ -7,13 +7,14 @@ module
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
-import PaperLib.Analysis.Variational.DirectMethod
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.Convex.Uniform.Basic
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Weak-$^*$ Compactness on Finite-Measure Bochner Spaces and Hilbert Subsequences
@@ -42,6 +43,11 @@ L^1)$) convergence on finite-measure spaces, and sequential Banach–Alaoglu com
   `TauCeti.exists_L2_bounded_not_weakStar_convergent_Ioc`, and
   `TauCeti.exists_ae_bounded_not_memLp_and_no_weak_L2_subseq_real`: non-vacuity and sharpness
   witnesses on `Ioc (0 : ℝ) 1` and `(ℝ, volume)`.
+
+## References
+
+* Daniel Wachsmuth, *A topological derivative-based algorithm to solve optimal control problems
+  with $L^0(\Omega)$ control cost*, arXiv:2211.12246 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,9 +117,9 @@ theorem ae_norm_le_of_tendsto_toWeakSpace_Lp {u : ℕ → Lp E 2 μ} {u₀ : Lp 
     (hlim : Tendsto (fun n ↦ toWeakSpace ℝ (Lp E 2 μ) (u n)) atTop
       (𝓝 (toWeakSpace ℝ (Lp E 2 μ) u₀))) :
     ∀ᵐ x ∂μ, ‖u₀ x‖ ≤ C := by
-  have hweak : IsWeakSeqClosed {f : Lp E 2 μ | ∀ᵐ x ∂μ, ‖f x‖ ≤ C} :=
-    (isClosed_setOf_ae_norm_le_Lp C).isWeakSeqClosed_of_convex (convex_setOf_ae_norm_le_Lp C)
-  exact (isWeakSeqClosed_iff.mp hweak) hu hlim
+  have hweak : IsClosed (toWeakSpace ℝ (Lp E 2 μ) '' {f : Lp E 2 μ | ∀ᵐ x ∂μ, ‖f x‖ ≤ C}) :=
+    (convex_setOf_ae_norm_le_Lp C).isClosed_toWeakSpace_image ℝ (isClosed_setOf_ae_norm_le_Lp C)
+  exact (isSeqClosed_toWeakSpace_image_iff.mp hweak.isSeqClosed) hu hlim
 
 end LpAeBall
 

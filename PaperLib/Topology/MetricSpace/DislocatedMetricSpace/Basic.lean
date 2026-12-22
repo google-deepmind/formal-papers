@@ -80,6 +80,9 @@ and separating real and nonnegative real witnesses:
   theorems*, Fixed Point Theory Appl. 2013 (2013), 222, doi:10.1186/1687-1812-2013-222.
 * A. Granas and J. Dugundji, *Fixed Point Theory*, Springer Monographs in Mathematics,
   Springer-Verlag, New York, 2003, doi:10.1007/978-0-387-21593-8.
+* Talat Nazir, Sergei Silvestrov, *Generalized Iterated Function System and Common Attractors of
+  Generalized Hutchinson Operators in Dislocated Metric Spaces*, arXiv:2306.00729 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -640,7 +643,7 @@ partial metric on $\mathbb{R}_{\ge 0}$. -/
 theorem isPartialMetric_scaledAbsMaxDist {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
     (hab : 0 < a + b) : IsPartialMetric (scaledAbsMaxDist a b) := by
   refine ⟨fun x y ↦ ?_, fun x y ↦ ⟨?_, ?_⟩, fun x y ↦ ?_, fun x y ↦ ?_, fun x y z ↦ ?_⟩
-  · have hmax : 0 ≤ max (x : ℝ) y := le_trans x.2 (le_max_left _ _)
+  · have hmax : 0 ≤ max (x : ℝ) y := le_trans x.val_nonneg (le_max_left _ _)
     exact add_nonneg (mul_nonneg ha (abs_nonneg _)) (mul_nonneg hb hmax)
   · rintro rfl
     exact ⟨rfl, rfl⟩

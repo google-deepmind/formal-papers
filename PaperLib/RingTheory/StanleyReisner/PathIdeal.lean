@@ -109,6 +109,8 @@ standard Lean axioms:
   London, 2011, doi:10.1007/978-0-85729-106-6.
 - R. H. Villarreal, *Monomial Algebras*, Pure and Applied Mathematics **238**, Marcel Dekker,
   New York, 2001, doi:10.1201/9780824746193.
+* Jiawen Shan, Dancheng Lu, *Regularity of powers of path ideals of line graphs*,
+  arXiv:2305.00670 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -196,7 +198,7 @@ theorem isPathTuple_iff_exists_isPath_walk {G : SimpleGraph V} {t : ℕ} (ht : 1
     {f : Fin t → V} :
     G.IsPathTuple t f ↔
       ∃ (p : G.Walk (f ⟨0, ht⟩) (f ⟨t - 1, Nat.sub_lt ht zero_lt_one⟩)),
-        p.IsPath ∧ p.length = t - 1 ∧ ∀ i : Fin t, p.getVert i.1 = f i := by
+        p.IsPath ∧ p.length = t - 1 ∧ ∀ i : Fin t, p.getVert i.val = f i := by
   refine ⟨fun hf ↦ ?_, ?_⟩
   · let l : List V := List.ofFn f
     have hne : l ≠ [] := by
@@ -220,15 +222,15 @@ theorem isPathTuple_iff_exists_isPath_walk {G : SimpleGraph V} {t : ℕ} (ht : 1
       simpa [p, l, List.nodup_ofFn] using hf.2.1
     · simp [p, l]
     · intro i
-      have hlen : i.1 ≤ p.length := by
+      have hlen : i.val ≤ p.length := by
         simp only [p, Walk.length_copy, Walk.length_ofSupport, l, List.length_ofFn]
         omega
       rw [Walk.getVert_eq_support_getElem p hlen]
       simp [p, l]
   · rintro ⟨p, hp, hlen, hget⟩
     refine ⟨ht, fun a b hab ↦ ?_, fun i hi ↦ ?_⟩
-    · have ha : a.1 ≤ p.length := by omega
-      have hb : b.1 ≤ p.length := by omega
+    · have ha : a.val ≤ p.length := by omega
+      have hb : b.val ≤ p.length := by omega
       have hval := hp.getVert_injOn ha hb (by simpa [hget] using hab)
       exact Fin.ext hval
     · have hadj := p.adj_getVert_succ (i := i) (by omega)
@@ -527,39 +529,39 @@ section PathGraph
 /-- Exponent vector of the contiguous `t`-vertex subpath starting at `k` in `pathGraph n`. -/
 @[expose] noncomputable def pathSegmentExp {n t : ℕ} (ht : t ≤ n) (k : Fin (n - t + 1)) :
     Fin n →₀ ℕ :=
-  ∑ j : Fin t, Finsupp.single ⟨k.1 + j.1, by omega⟩ 1
+  ∑ j : Fin t, Finsupp.single ⟨k.val + j.val, by omega⟩ 1
 
 /-- Definitional formula for `SimpleGraph.pathSegmentExp`. -/
 lemma pathSegmentExp_def {n t : ℕ} (ht : t ≤ n) (k : Fin (n - t + 1)) :
-    pathSegmentExp ht k = ∑ j : Fin t, Finsupp.single ⟨k.1 + j.1, by omega⟩ 1 := (rfl)
+    pathSegmentExp ht k = ∑ j : Fin t, Finsupp.single ⟨k.val + j.val, by omega⟩ 1 := (rfl)
 
 /-- Coordinate evaluation of `SimpleGraph.pathSegmentExp`: `1` on `[k, k + t)` and `0` elsewhere. -/
 @[simp, grind =] lemma pathSegmentExp_apply {n t : ℕ} (ht : t ≤ n) (k : Fin (n - t + 1))
     (i : Fin n) :
-    pathSegmentExp ht k i = if k.1 ≤ i.1 ∧ i.1 < k.1 + t then 1 else 0 := by
-  have hsum : (∑ j : Fin t, Finsupp.single (⟨k.1 + j.1, by omega⟩ : Fin n) 1) i =
-      ∑ j : Fin t, (Finsupp.single (⟨k.1 + j.1, by omega⟩ : Fin n) 1) i :=
-    map_sum (Finsupp.lapply i : (Fin n →₀ ℕ) →ₗ[ℕ] ℕ) _ Finset.univ
+    pathSegmentExp ht k i = if k.val ≤ i.val ∧ i.val < k.val + t then 1 else 0 := by
+  have hsum : (∑ j : Fin t, Finsupp.single (⟨k.val + j.val, by omega⟩ : Fin n) 1) i =
+      ∑ j : Fin t, (Finsupp.single (⟨k.val + j.val, by omega⟩ : Fin n) 1) i :=
+    map_sum (FunLike.evalLinearMap ℕ (Fin n →₀ ℕ) i) _ Finset.univ
   rw [pathSegmentExp_def, hsum]
   split_ifs with h
-  · let j₀ : Fin t := ⟨i.1 - k.1, by omega⟩
+  · let j₀ : Fin t := ⟨i.val - k.val, by omega⟩
     rw [Finset.sum_eq_single j₀]
-    · have hij : (⟨k.1 + j₀.1, by omega⟩ : Fin n) = i := Fin.ext (by dsimp [j₀]; omega)
+    · have hij : (⟨k.val + j₀.val, by omega⟩ : Fin n) = i := Fin.ext (by dsimp [j₀]; omega)
       rw [hij, Finsupp.single_eq_same]
     · intro j _ hne
-      have hij : (⟨k.1 + j.1, by omega⟩ : Fin n) ≠ i := by
+      have hij : (⟨k.val + j.val, by omega⟩ : Fin n) ≠ i := by
         intro heq
         apply hne
-        have hval : k.1 + j.1 = i.1 := congrArg Fin.val heq
+        have hval : k.val + j.val = i.val := congrArg Fin.val heq
         exact Fin.ext (by dsimp [j₀]; omega)
       rw [Finsupp.single_eq_of_ne hij.symm]
     · intro hnot
       exact False.elim (hnot (Finset.mem_univ j₀))
   · refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hij : (⟨k.1 + j.1, by omega⟩ : Fin n) ≠ i := by
+    have hij : (⟨k.val + j.val, by omega⟩ : Fin n) ≠ i := by
       intro heq
       apply h
-      have hval : k.1 + j.1 = i.1 := congrArg Fin.val heq
+      have hval : k.val + j.val = i.val := congrArg Fin.val heq
       exact ⟨by omega, by omega⟩
     rw [Finsupp.single_eq_of_ne hij.symm]
 
@@ -572,14 +574,14 @@ lemma pathSegmentExp_def {n t : ℕ} (ht : t ≤ n) (k : Fin (n - t + 1)) :
 private lemma eq_of_pathSegmentExp_le {n t : ℕ} (ht1 : 1 ≤ t) (ht : t ≤ n)
     {k₁ k₂ : Fin (n - t + 1)} (hle : pathSegmentExp ht k₁ ≤ pathSegmentExp ht k₂) :
     k₁ = k₂ := by
-  have hle₁ := hle ⟨k₁.1, by omega⟩
-  have hle₂ := hle ⟨k₁.1 + (t - 1), by omega⟩
+  have hle₁ := hle ⟨k₁.val, by omega⟩
+  have hle₂ := hle ⟨k₁.val + (t - 1), by omega⟩
   simp only [pathSegmentExp_apply] at hle₁ hle₂
-  have h₁ : 1 ≤ (if k₂.1 ≤ k₁.1 ∧ k₁.1 < k₂.1 + t then 1 else 0) := by
-    have : k₁.1 ≤ k₁.1 ∧ k₁.1 < k₁.1 + t := ⟨le_rfl, by omega⟩
+  have h₁ : 1 ≤ (if k₂.val ≤ k₁.val ∧ k₁.val < k₂.val + t then 1 else 0) := by
+    have : k₁.val ≤ k₁.val ∧ k₁.val < k₁.val + t := ⟨le_rfl, by omega⟩
     simpa [this] using hle₁
-  have h₂ : 1 ≤ (if k₂.1 ≤ k₁.1 + (t - 1) ∧ k₁.1 + (t - 1) < k₂.1 + t then 1 else 0) := by
-    have : k₁.1 ≤ k₁.1 + (t - 1) ∧ k₁.1 + (t - 1) < k₁.1 + t := ⟨by omega, by omega⟩
+  have h₂ : 1 ≤ (if k₂.val ≤ k₁.val + (t - 1) ∧ k₁.val + (t - 1) < k₂.val + t then 1 else 0) := by
+    have : k₁.val ≤ k₁.val + (t - 1) ∧ k₁.val + (t - 1) < k₁.val + t := ⟨by omega, by omega⟩
     simpa [this] using hle₂
   split_ifs at h₁ with hk₁ <;> [skip; omega]
   split_ifs at h₂ with hk₂ <;> [skip; omega]
@@ -600,12 +602,12 @@ theorem isAntichain_range_pathSegmentExp {n t : ℕ} (ht1 : 1 ≤ t) (ht : t ≤
 `pathGraph n`. -/
 @[expose] noncomputable def pathSegmentMonomial (R : Type*) [CommSemiring R] {n t : ℕ}
     (ht : t ≤ n) (k : Fin (n - t + 1)) : MvPolynomial (Fin n) R :=
-  ∏ j : Fin t, MvPolynomial.X ⟨k.1 + j.1, by omega⟩
+  ∏ j : Fin t, MvPolynomial.X ⟨k.val + j.val, by omega⟩
 
 /-- Definitional formula for `SimpleGraph.pathSegmentMonomial`. -/
 lemma pathSegmentMonomial_def (R : Type*) [CommSemiring R] {n t : ℕ} (ht : t ≤ n)
     (k : Fin (n - t + 1)) :
-    pathSegmentMonomial R ht k = ∏ j : Fin t, MvPolynomial.X ⟨k.1 + j.1, by omega⟩ := (rfl)
+    pathSegmentMonomial R ht k = ∏ j : Fin t, MvPolynomial.X ⟨k.val + j.val, by omega⟩ := (rfl)
 
 /-- `pathSegmentMonomial R ht k` equals `MvPolynomial.monomial (pathSegmentExp ht k) 1`. -/
 theorem pathSegmentMonomial_eq_monomial (R : Type*) [CommSemiring R] {n t : ℕ} (ht : t ≤ n)
@@ -626,10 +628,10 @@ theorem pathSegmentMonomial_ne_zero (R : Type*) [CommSemiring R] [Nontrivial R] 
 theorem pathSegmentMonomial_mem_pathIdeal (R : Type*) [CommSemiring R] {n t : ℕ} (ht1 : 1 ≤ t)
     (ht : t ≤ n) (k : Fin (n - t + 1)) :
     pathSegmentMonomial R ht k ∈ (pathGraph n).pathIdeal R t := by
-  let f : Fin t → Fin n := fun j ↦ ⟨k.1 + j.1, by omega⟩
+  let f : Fin t → Fin n := fun j ↦ ⟨k.val + j.val, by omega⟩
   have hf : (pathGraph n).IsPathTuple t f := by
     refine ⟨ht1, fun a b hab ↦ Fin.ext ?_, fun i hi ↦ ?_⟩
-    · have hval : (f a).1 = (f b).1 := congrArg Fin.val hab
+    · have hval : (f a).val = (f b).val := congrArg Fin.val hab
       dsimp [f] at hval
       omega
     · rw [pathGraph_adj]
@@ -645,18 +647,12 @@ theorem pathSegmentMonomial_injective (R : Type*) [CommSemiring R] [Nontrivial R
     Function.Injective (pathSegmentMonomial R ht) := by
   intro k₁ k₂ heq
   rw [pathSegmentMonomial_eq_monomial, pathSegmentMonomial_eq_monomial] at heq
-  have hc := congrArg (fun p : MvPolynomial (Fin n) R ↦ p.coeff (pathSegmentExp ht k₁)) heq
-  simp only [MvPolynomial.coeff_monomial] at hc
-  have hexp : pathSegmentExp ht k₂ = pathSegmentExp ht k₁ := by
-    by_contra hne
-    rw [ite_eq_right fun h ↦ False.elim (hne h)] at hc
-    exact one_ne_zero hc
-  exact pathSegmentExp_injective ht1 ht hexp.symm
+  exact pathSegmentExp_injective ht1 ht (MvPolynomial.monomial_left_injective one_ne_zero heq)
 
 private lemma pathGraph_tuple_step_fwd {n t : ℕ} {f : Fin t → Fin n}
     (hf : (pathGraph n).IsPathTuple t f) (ht2 : 2 ≤ t)
-    (h01 : (f ⟨0, hf.1⟩).1 + 1 = (f ⟨1, ht2⟩).1) :
-    ∀ (i : ℕ) (hi : i < t), (f ⟨i, hi⟩).1 = (f ⟨0, hf.1⟩).1 + i := by
+    (h01 : (f ⟨0, hf.1⟩).val + 1 = (f ⟨1, ht2⟩).val) :
+    ∀ (i : ℕ) (hi : i < t), (f ⟨i, hi⟩).val = (f ⟨0, hf.1⟩).val + i := by
   intro i
   induction i using Nat.strong_induction_on with
   | ind i ih =>
@@ -669,7 +665,7 @@ private lemma pathGraph_tuple_step_fwd {n t : ℕ} {f : Fin t → Fin n}
       have hadj := pathGraph_adj.mp (hf.2.2 (i + 1) hi)
       rcases hadj with hinc | hdec
       · omega
-      · have heq : (f ⟨i, by omega⟩).1 = (f ⟨i + 1 + 1, hi⟩).1 := by omega
+      · have heq : (f ⟨i, by omega⟩).val = (f ⟨i + 1 + 1, hi⟩).val := by omega
         have hfin := hf.2.1 (Fin.ext heq)
         have hval := congrArg Fin.val hfin
         dsimp at hval
@@ -677,8 +673,8 @@ private lemma pathGraph_tuple_step_fwd {n t : ℕ} {f : Fin t → Fin n}
 
 private lemma pathGraph_tuple_step_bwd {n t : ℕ} {f : Fin t → Fin n}
     (hf : (pathGraph n).IsPathTuple t f) (ht2 : 2 ≤ t)
-    (h10 : (f ⟨1, ht2⟩).1 + 1 = (f ⟨0, hf.1⟩).1) :
-    ∀ (i : ℕ) (hi : i < t), (f ⟨i, hi⟩).1 + i = (f ⟨0, hf.1⟩).1 := by
+    (h10 : (f ⟨1, ht2⟩).val + 1 = (f ⟨0, hf.1⟩).val) :
+    ∀ (i : ℕ) (hi : i < t), (f ⟨i, hi⟩).val + i = (f ⟨0, hf.1⟩).val := by
   intro i
   induction i using Nat.strong_induction_on with
   | ind i ih =>
@@ -690,7 +686,7 @@ private lemma pathGraph_tuple_step_bwd {n t : ℕ} {f : Fin t → Fin n}
       have ih₀ := ih i (by omega) (by omega)
       have hadj := pathGraph_adj.mp (hf.2.2 (i + 1) hi)
       rcases hadj with hinc | hdec
-      · have heq : (f ⟨i + 1 + 1, hi⟩).1 = (f ⟨i, by omega⟩).1 := by omega
+      · have heq : (f ⟨i + 1 + 1, hi⟩).val = (f ⟨i, by omega⟩).val := by omega
         have hfin := hf.2.1 (Fin.ext heq)
         have hval := congrArg Fin.val hfin
         dsimp at hval
@@ -703,8 +699,8 @@ increasing or decreasing contiguous subsegments `k, k + 1, ..., k + t - 1` (`k :
 theorem isPathTuple_pathGraph_iff {n t : ℕ} (ht1 : 1 ≤ t) {f : Fin t → Fin n} :
     (pathGraph n).IsPathTuple t f ↔
       t ≤ n ∧ ∃ k : Fin (n - t + 1),
-        (∀ j : Fin t, (f j).1 = k.1 + j.1) ∨
-          (∀ j : Fin t, (f j).1 = k.1 + (t - 1 - j.1)) := by
+        (∀ j : Fin t, (f j).val = k.val + j.val) ∨
+          (∀ j : Fin t, (f j).val = k.val + (t - 1 - j.val)) := by
   refine ⟨fun hf ↦ ?_, ?_⟩
   · have htn : t ≤ n := by
       simpa [Fintype.card_fin] using Fintype.card_le_of_injective f hf.2.1
@@ -712,17 +708,17 @@ theorem isPathTuple_pathGraph_iff {n t : ℕ} (ht1 : 1 ≤ t) {f : Fin t → Fin
     · rcases pathGraph_adj.mp (hf.2.2 0 ht2) with h01 | h10
       · have hstep := pathGraph_tuple_step_fwd hf ht2 h01
         have hlast := hstep (t - 1) (by omega)
-        let k : Fin (n - t + 1) := ⟨(f ⟨0, ht1⟩).1, by omega⟩
+        let k : Fin (n - t + 1) := ⟨(f ⟨0, ht1⟩).val, by omega⟩
         refine ⟨htn, k, Or.inl fun j ↦ ?_⟩
-        exact hstep j.1 j.2
+        exact hstep j.val j.isLt
       · have hstep := pathGraph_tuple_step_bwd hf ht2 h10
         have hlast := hstep (t - 1) (by omega)
-        let k : Fin (n - t + 1) := ⟨(f ⟨t - 1, by omega⟩).1, by omega⟩
+        let k : Fin (n - t + 1) := ⟨(f ⟨t - 1, by omega⟩).val, by omega⟩
         refine ⟨htn, k, Or.inr fun j ↦ ?_⟩
-        have hj : (f j).1 + j.1 = (f ⟨0, ht1⟩).1 := hstep j.1 j.2
+        have hj : (f j).val + j.val = (f ⟨0, ht1⟩).val := hstep j.val j.isLt
         dsimp [k]
         omega
-    · let k : Fin (n - t + 1) := ⟨(f ⟨0, ht1⟩).1, by omega⟩
+    · let k : Fin (n - t + 1) := ⟨(f ⟨0, ht1⟩).val, by omega⟩
       refine ⟨htn, k, Or.inl fun j ↦ ?_⟩
       have hj0 : j = ⟨0, ht1⟩ := Fin.ext (by omega)
       rw [hj0]
@@ -748,14 +744,14 @@ theorem isPathTuple_pathGraph_iff {n t : ℕ} (ht1 : 1 ≤ t) {f : Fin t → Fin
 theorem IsPathTuple.range_eq_pathGraph {n t : ℕ} {f : Fin t → Fin n}
     (hf : (pathGraph n).IsPathTuple t f) :
     ∃ (ht : t ≤ n) (k : Fin (n - t + 1)),
-      Set.range f = Set.range (fun j : Fin t ↦ (⟨k.1 + j.1, by omega⟩ : Fin n)) := by
+      Set.range f = Set.range (fun j : Fin t ↦ (⟨k.val + j.val, by omega⟩ : Fin n)) := by
   obtain ⟨htn, k, hdir⟩ := (isPathTuple_pathGraph_iff hf.1).mp hf
   refine ⟨htn, k, ?_⟩
   rcases hdir with hfwd | hbwd
-  · have hfun : f = fun j : Fin t ↦ (⟨k.1 + j.1, by omega⟩ : Fin n) :=
+  · have hfun : f = fun j : Fin t ↦ (⟨k.val + j.val, by omega⟩ : Fin n) :=
       funext fun j ↦ Fin.ext (hfwd j)
     rw [hfun]
-  · have hfun : f = (fun j : Fin t ↦ (⟨k.1 + j.1, by omega⟩ : Fin n)) ∘ Fin.rev :=
+  · have hfun : f = (fun j : Fin t ↦ (⟨k.val + j.val, by omega⟩ : Fin n)) ∘ Fin.rev :=
       funext fun j ↦ Fin.ext (by
         dsimp only [Function.comp_apply]
         rw [hbwd j]
@@ -777,7 +773,7 @@ theorem IsPathTuple.prod_X_eq_pathSegmentMonomial (R : Type*) [CommSemiring R] {
     exact congrArg MvPolynomial.X (Fin.ext (hfwd j))
   · rw [pathSegmentMonomial_def]
     have hfun : (fun i : Fin t ↦ (MvPolynomial.X (f i) : MvPolynomial (Fin n) R)) =
-        fun i ↦ MvPolynomial.X ⟨k.1 + i.rev.1, by omega⟩ :=
+        fun i ↦ MvPolynomial.X ⟨k.val + i.rev.val, by omega⟩ :=
       funext fun i ↦ congrArg MvPolynomial.X (Fin.ext (by
         rw [hbwd i]
         simp only [Fin.val_rev]
@@ -924,7 +920,7 @@ theorem exists_not_map_rename_pathIdeal_le_of_noninjective :
       ¬ Ideal.map (MvPolynomial.rename f).toRingHom ((pathGraph 3).pathIdeal ℚ 3) ≤
         (pathGraph 2).pathIdeal ℚ 3 := by
   let f : pathGraph 3 →g pathGraph 2 :=
-    { toFun := fun i ↦ if i.1 = 1 then 1 else 0
+    { toFun := fun i ↦ if i.val = 1 then 1 else 0
       map_rel' := by
         intro u v huv
         fin_cases u <;> fin_cases v <;> simp_all [pathGraph_adj] }

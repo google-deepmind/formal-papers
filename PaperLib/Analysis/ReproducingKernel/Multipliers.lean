@@ -17,8 +17,8 @@ Foundational reproducing-kernel Hilbert space multiplier theory (`namespace RKHS
 Nevanlinna–Pick interpolation, built on Mathlib's `RKHS`, TauCeti's
 `Matrix.PosSemidef.KolmogorovSpace`, and PaperLib's Aronszajn and Drury–Arveson infrastructure:
 
-1. **Scalar positive-semidefinite helpers**: zero-diagonal vanishing, entrywise product positivity,
-   Loewner diagonal comparison, and the `2 × 2` complex Hermitian characterization.
+1. **Scalar positive-semidefinite helpers**: Loewner diagonal comparison and the `2 × 2` complex
+   Hermitian characterization.
 2. **Vector-valued RKHS of a scalar kernel**: `RKHS.scalarOpKernel k F` realizing `k ⊗ I_F` and its
    positive semidefiniteness `RKHS.posSemidef_scalarOpKernel`.
 3. **Multiplier defect kernel, contractive multipliers, Closed Graph Theorem, and matrix
@@ -39,8 +39,7 @@ Nevanlinna–Pick interpolation, built on Mathlib's `RKHS`, TauCeti's
 
 ## Main declarations
 
-* `RKHS.posSemidef_eq_zero_of_diag_eq_zero`, `RKHS.posSemidef_mul`, `RKHS.posSemidef_sub_diag_le`,
-  `RKHS.posSemidef_finTwo_complex_iff`.
+* `RKHS.posSemidef_sub_diag_le`, `RKHS.posSemidef_finTwo_complex_iff`.
 * `RKHS.scalarOpKernel`, `RKHS.posSemidef_scalarOpKernel`,
   `RKHS.scalarOpKernel_self_eq_positiveDefiniteKernelOperator`,
   `RKHS.posSemidef_positiveDefiniteKernelOperator_iff`.
@@ -59,6 +58,11 @@ Nevanlinna–Pick interpolation, built on Mathlib's `RKHS`, TauCeti's
   `RKHS.zeroKernel_eq_zero_right`, `RKHS.schurKernel`, `RKHS.kernel_zeroSubmodule_singleton`,
   `RKHS.zeroKernel_singleton`, `RKHS.posSemidef_schurKernel`, `RKHS.zeroKernel_insert`.
 * `RKHS.multipliers_finTwo_witnesses`, `RKHS.multipliers_unitDisk_witnesses`.
+
+## References
+
+* Scott McCullough, Georgios Tsikalas, *The complete Pick property for pairs of kernels and
+  Shimorin's factorization*, arXiv:2405.16319 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,20 +79,6 @@ namespace RKHS
 section ScalarPosSemidefHelpers
 
 variable {𝕜 X : Type*} [RCLike 𝕜]
-
-/-- If a scalar positive-semidefinite kernel `A` vanishes at `(x, x)`, then its entire `x`-th row
-and `x`-th column vanish. -/
-theorem posSemidef_eq_zero_of_diag_eq_zero {A : X → X → 𝕜} (hA : Matrix.PosSemidef A)
-    {x : X} (hx : A x x = 0) (y : X) : A x y = 0 ∧ A y x = 0 :=
-  ⟨hA.eq_zero_of_apply_self_eq_zero_left hx, hA.eq_zero_of_apply_self_eq_zero_right hx⟩
-
-/-- The entrywise (Hadamard / Schur) product of two scalar positive-semidefinite kernels is
-positive semidefinite. -/
-theorem posSemidef_mul' {A B : X → X → 𝕜} (hA : Matrix.PosSemidef A) (hB : Matrix.PosSemidef B) :
-    Matrix.PosSemidef fun x y ↦ A x y * B x y := by
-  have heq : Matrix.hadamard (Matrix.of A) (Matrix.of B) = fun x y ↦ A x y * B x y := by
-    ext x y; rfl
-  exact heq ▸ hA.hadamard hB
 
 /-- If `A - B` is positive semidefinite for scalar kernels `A, B : Matrix X X 𝕜`, then
 `RCLike.re (B x x) ≤ RCLike.re (A x x)` for every `x : X`. -/
@@ -200,10 +190,10 @@ theorem posSemidef_scalarOpKernel {F : Type*} [NormedAddCommGroup F] [InnerProdu
       ContinuousLinearMap.adjoint_id, hsymm]
     rfl
   · let S : Finset X := vv.support
-    let A : Matrix S S 𝕜 := Matrix.of fun x y ↦ k x.1 y.1
-    let B : Matrix S S 𝕜 := Matrix.gram 𝕜 fun x : S ↦ vv x.1
+    let A : Matrix S S 𝕜 := Matrix.of fun x y ↦ k x.val y.val
+    let B : Matrix S S 𝕜 := Matrix.gram 𝕜 fun x : S ↦ vv x.val
     have hAB : (A ⊙ B).PosSemidef :=
-      (hk.submatrix Subtype.val).hadamard (Matrix.posSemidef_gram 𝕜 fun x : S ↦ vv x.1)
+      (hk.submatrix Subtype.val).hadamard (Matrix.posSemidef_gram 𝕜 fun x : S ↦ vv x.val)
     have hquad : 0 ≤ RCLike.re (star (fun _ : S ↦ (1 : 𝕜)) ⬝ᵥ (A ⊙ B) *ᵥ fun _ : S ↦ (1 : 𝕜)) :=
       hAB.re_dotProduct_nonneg _
     have heq :
@@ -215,7 +205,7 @@ theorem posSemidef_scalarOpKernel {F : Type*} [NormedAddCommGroup F] [InnerProdu
         Matrix.mulVec, Pi.star_apply, star_one, one_mul, mul_one, Matrix.hadamard_apply,
         Matrix.of_apply, Matrix.gram_apply, A, B, S]
       symm
-      rw [Finset.sum_coe_sort (s := S) (f := fun x ↦ ∑ i : S, k x i.1 * ⟪vv x, vv i.1⟫_𝕜)]
+      rw [Finset.sum_coe_sort (s := S) (f := fun x ↦ ∑ i : S, k x i.val * ⟪vv x, vv i.val⟫_𝕜)]
       exact Finset.sum_congr rfl fun x _ ↦
         Finset.sum_coe_sort (s := S) (f := fun y ↦ k x y * ⟪vv x, vv y⟫_𝕜)
     rw [heq]
@@ -708,11 +698,11 @@ theorem rescaleKernel_apply (δ : X → 𝕜) (k : X → X → 𝕜) (z w : X) :
 semidefiniteness. -/
 theorem posSemidef_rescaleKernel (δ : X → 𝕜) {k : X → X → 𝕜} (hk : Matrix.PosSemidef k) :
     Matrix.PosSemidef (rescaleKernel δ k) := by
-  have hrank : Matrix.PosSemidef fun z w ↦ δ z * starRingEnd 𝕜 (δ w) := by
-    have heq : (fun z w ↦ star (star (δ z)) * star (δ w)) =
-        fun z w ↦ δ z * starRingEnd 𝕜 (δ w) := by ext z w; simp [RCLike.star_def]
-    exact heq ▸ TauCeti.posSemidef_rankOne (fun z ↦ star (δ z))
-  exact posSemidef_mul' hrank hk
+  have heq : Matrix.vecMulVec δ (star δ) ⊙ k = rescaleKernel δ k := by
+    ext z w
+    change δ z * star (δ w) * k z w = δ z * starRingEnd 𝕜 (δ w) * k z w
+    rw [RCLike.star_def]
+  exact heq ▸ (Matrix.posSemidef_vecMulVec_self_star δ).hadamard hk
 
 private lemma posSemidef_opKernel_rescale [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
     [CompleteSpace F] (δ : X → 𝕜) {K : Matrix X X (F →L[𝕜] F)} (hK : K.PosSemidef) :
@@ -871,7 +861,7 @@ theorem eq_const_of_posSemidef_multiplierDefectKernel_of_norm_eq_one
       sub_self, mul_zero]
   have hinner_one : ⟪v z₀, v w⟫_𝕜 = 1 := by
     have hmul : k z₀ w * (1 - ⟪v z₀, v w⟫_𝕜) = 0 :=
-      (posSemidef_eq_zero_of_diag_eq_zero hS hSz₀ w).1
+      hS.eq_zero_of_apply_self_eq_zero_left hSz₀
     exact (sub_eq_zero.mp ((mul_eq_zero.mp hmul).resolve_left (hk_ne z₀ w))).symm
   have hvw_norm : ‖v w‖ ^ 2 ≤ 1 := by
     have hkw_pos : 0 < RCLike.re (k w w) := posSemidef_re_diag_pos_of_ne_zero hk (hk_ne w w)
@@ -1034,7 +1024,7 @@ theorem zeroKernel_eq_zero_left {k : X → X → 𝕜} (hk : Matrix.PosSemidef k
   let : Fact (TauCeti.positiveDefiniteKernelOperator k).PosSemidef :=
     ⟨TauCeti.posSemidef_positiveDefiniteKernelOperator hk⟩
   rw [zeroKernel_eq_kernel, ← kerFun_apply]
-  exact (kerFun (zeroSubmodule hk.KolmogorovSpace Y) w 1).2 y hy
+  exact (kerFun (zeroSubmodule hk.KolmogorovSpace Y) w 1).property y hy
 
 /-- `zeroKernel k hk Y` vanishes whenever its second argument lies in `Y`. -/
 theorem zeroKernel_eq_zero_right {k : X → X → 𝕜} (hk : Matrix.PosSemidef k)
@@ -1076,7 +1066,7 @@ theorem kernel_zeroSubmodule_singleton {H : Type*} [NormedAddCommGroup H] [Inner
       smul_eq_mul, div_mul_cancel₀ _ hz₀, sub_self]
   have hker_eq : kerFun (zeroSubmodule H {z₀}) v 1 = ⟨p, hp_mem⟩ := by
     refine ext_inner_right 𝕜 fun f ↦ ?_
-    have hf0 : (f : H) z₀ = 0 := f.2 z₀ (Set.mem_singleton z₀)
+    have hf0 : (f : H) z₀ = 0 := f.property z₀ (Set.mem_singleton z₀)
     change ⟪kerFun (zeroSubmodule H {z₀}) v 1, f⟫_𝕜 = ⟪p, (f : H)⟫_𝕜
     rw [kerFun_inner, inner_sub_left, inner_smul_left, kerFun_inner, kerFun_inner, hf0,
       inner_zero_right, mul_zero, sub_zero]
@@ -1118,13 +1108,14 @@ theorem zeroKernel_insert_of_ne_zero {k : X → X → 𝕜} (hk : Matrix.PosSemi
     ext a b
     rw [TauCeti.positiveDefiniteKernelOperator_apply, mul_one, zeroKernel_eq_kernel]
   let e : zeroSubmodule HY {z} ≃ₗᵢ[𝕜] zeroSubmodule H (insert z Y) :=
-    { toFun := fun f ↦ ⟨f.1.1, fun y hy ↦ by
+    { toFun := fun f ↦ ⟨f.val.val, fun y hy ↦ by
         rcases Set.mem_insert_iff.mp hy with rfl | hyY
-        · exact f.2 _ (Set.mem_singleton _)
-        · exact f.1.2 y hyY⟩
-      invFun := fun g ↦ ⟨⟨g.1, fun y hyY ↦ g.2 y (Set.mem_insert_of_mem z hyY)⟩, fun y hy ↦ by
+        · exact f.property _ (Set.mem_singleton _)
+        · exact f.val.property y hyY⟩
+      invFun := fun g ↦ ⟨⟨g.val, fun y hyY ↦ g.property y
+          (Set.mem_insert_of_mem z hyY)⟩, fun y hy ↦ by
         rcases Set.mem_singleton_iff.mp hy with rfl
-        exact g.2 _ (Set.mem_insert _ Y)⟩
+        exact g.property _ (Set.mem_insert _ Y)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
@@ -1330,7 +1321,7 @@ theorem multipliers_unitDisk_witnesses :
     have hz_eq : (z : ℂ) = 2 := by
       have : (z : ℂ) / 2 = 1 := (sub_eq_zero.mp h0).symm
       linear_combination 2 * this
-    have hlt : ‖(z : ℂ)‖ < 1 := mem_ball_zero_iff.mp z.2
+    have hlt : ‖(z : ℂ)‖ < 1 := mem_ball_zero_iff.mp z.property
     rw [hz_eq] at hlt
     norm_num at hlt
   have hshift_resc :

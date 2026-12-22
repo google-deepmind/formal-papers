@@ -62,6 +62,12 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   `MeasureTheory.integrable_cwtFreqKernelLp`,
   `MeasureTheory.bochnerFourierInv_cwtFreqKernelLp_eq`:
   full-$L^2(\mathbb{R})$ Fourier-CWT intertwiner and inverse-Fourier representation.
+
+## References
+
+* Shantia Yarahmadian, Maryam Rahmani, Michael Mazzola, *A Novel Wavelet-base Algorithm for
+  Reconstruction of the Time-Domain Impulse Response from Band-limited Scattering Parameters
+  with Applications*, arXiv:2412.09633 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,7 +88,8 @@ theorem Integrable.memLp_bochnerFourierInv_two {h : ℝ → ℂ}
     (hh : Integrable h volume) (hh₂ : MemLp h 2 volume) :
     MemLp (bochnerFourierInv h) 2 volume := by
   have h1 := hh.memLp_bochnerFourier_two hh₂
-  rw [memLp_iff, funext (bochnerFourierInv_eq_bochnerFourier_neg h)]
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+    funext (bochnerFourierInv_eq_bochnerFourier_neg h)]
   exact (eLpNorm_comp_measurePreserving h1.aestronglyMeasurable
     (Measure.measurePreserving_neg volume)).symm ▸ h1.eLpNorm_lt_top
 
@@ -193,7 +200,7 @@ theorem eLpNorm_cwtAtom_two {ψ : ℝ → ℂ} (hψ : AEStronglyMeasurable ψ vo
 /-- Wavelet atoms of an `L²(ℝ)` mother wavelet belong to `L²(ℝ)` for `a ≠ 0`. -/
 theorem MemLp.cwtAtom {ψ : ℝ → ℂ} (hψ : MemLp ψ 2 volume) {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
     MemLp (MeasureTheory.cwtAtom ψ a b) 2 volume := by
-  rw [memLp_iff, eLpNorm_cwtAtom_two hψ.aestronglyMeasurable ha b]
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num), eLpNorm_cwtAtom_two hψ.aestronglyMeasurable ha b]
   exact hψ.eLpNorm_lt_top
 
 /-- Unitary `L²(ℝ)` wavelet atom `ψ_{a, b} = T_b D_{a⁻¹} ψ` for `a ≠ 0` (and `0` at `a = 0`). -/
@@ -455,8 +462,9 @@ theorem bochnerPlancherelEquiv_waveletAtomLp (ψ : Lp ℂ 2 (volume : Measure �
     refine hdense.induction_on ψ (isClosed_eq hL_cont hR_cont) fun φ ↦ ?_
     dsimp only [L, R]
     have hφ1 : Integrable (φ : ℝ → ℂ) volume := φ.integrable
-    have hφ2 : MemLp (φ : ℝ → ℂ) 2 volume := φ.memLp 2 volume
-    have htoLp : SchwartzMap.toLpCLM ℝ ℂ 2 volume φ = hφ2.toLp (φ : ℝ → ℂ) := rfl
+    have hφ2 : MemLp (φ : ℝ → ℂ) 2 volume := φ.memLp 2 (by norm_num) volume
+    have htoLp : SchwartzMap.toLpCLM ℝ ℂ 2 volume φ = hφ2.toLp (φ : ℝ → ℂ) := by
+      rw [SchwartzMap.toLpCLM_apply, SchwartzMap.toLp_of_ne_zero _ (by norm_num)]
     rw [htoLp, ← waveletAtomLp_apply_of_ne_zero (hφ2.toLp (φ : ℝ → ℂ)) ha b,
       waveletAtomLp_toLp hφ2 ha b]
     apply Lp.ext
@@ -528,7 +536,7 @@ theorem integrable_cwtFreqKernelLp (ψ f : Lp ℂ 2 (volume : Measure ℝ))
   have hFψ : MemLp (Lp.bochnerPlancherelEquiv ℝ ℂ ψ : ℝ → ℂ) 2 volume := Lp.memLp _
   have hFψ_dil :
       MemLp (fun ω : ℝ ↦ (Lp.bochnerPlancherelEquiv ℝ ℂ ψ : ℝ → ℂ) (a * ω)) 2 volume := by
-    rw [memLp_iff]; simp_rw [← smul_eq_mul]
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num)]; simp_rw [← smul_eq_mul]
     rw [eLpNorm_comp_smul_two hFψ.aestronglyMeasurable ha]
     exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hFψ.eLpNorm_lt_top
   refine ((hFf.integrable_mul hFψ_dil.star).const_mul

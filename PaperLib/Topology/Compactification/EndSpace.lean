@@ -244,7 +244,7 @@ noncomputable def endComponentsHomeomorphDiscreteSections {K : ℕ → Set X}
     have hopen : IsOpen ((fun s : DiscreteComponentComplSections K hK ↦
         s.val (Opposite.op n)) ⁻¹' S) :=
       (isOpen_discrete S).preimage
-        ((continuous_apply (Opposite.op n)).comp continuous_subtype_val)
+        ((continuous_apply (Opposite.op n)).comp continuous_subtypeVal)
     convert hopen using 1; ext s
     change ((endComponentsEquivSections hK hKc hcof).symm
       (DiscreteComponentComplSections.equivSections K hK s)).component hL = C ↔ _ = C
@@ -276,14 +276,14 @@ noncomputable def endComponentsHomeomorphSections [T2Space X] [LocallyConnectedS
   (endComponentsHomeomorphDiscreteSections hK hKc hcof).trans
     { toEquiv := DiscreteComponentComplSections.equivSections K hK
       continuous_toFun := Continuous.subtype_mk (continuous_pi fun n ↦
-        continuous_of_discreteTopology.comp ((continuous_apply n).comp continuous_subtype_val)) _
+        continuous_of_discreteTopology.comp ((continuous_apply n).comp continuous_subtypeVal)) _
       continuous_invFun := Continuous.subtype_mk (continuous_pi fun n ↦ by
         have : LocallyConnectedSpace ↥(K n.unop)ᶜ :=
           (hKc n.unop).isClosed.isOpen_compl.locallyConnectedSpace
         have : DiscreteTopology ((componentComplFunctor K hK).obj n) :=
           inferInstanceAs (DiscreteTopology (ConnectedComponents ↥(K n.unop)ᶜ))
         exact continuous_of_discreteTopology.comp
-          ((continuous_apply n).comp continuous_subtype_val)) _ }
+          ((continuous_apply n).comp continuous_subtypeVal)) _ }
 
 @[simp]
 theorem endComponentsHomeomorphSections_apply [T2Space X] [LocallyConnectedSpace X]

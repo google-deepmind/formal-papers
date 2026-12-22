@@ -41,6 +41,11 @@ chart plus hyperplane-at-infinity stratification.
   `MvPolynomial.insertNth_zero_ne_zero`,
   `MvPolynomial.IsHomogeneous.chartStratificationEquiv`,
   `MvPolynomial.IsHomogeneous.natCard_projectiveZeroSet_eq_add`.
+
+## References
+
+* Adriano De Santana, Rene Baltazar, Robson Vinciguerra, Wilian De Araujo, *On Isotropy Groups
+  of Quantum Plane*, arXiv:2505.19295 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -214,12 +219,12 @@ variable (L : Type*) [Field L] {R σ : Type*} [CommSemiring R] [Algebra R L] [Fi
     (M : Matrix.GeneralLinearGroup σ R) (F : MvPolynomial σ R)
     (x : (linearSubst (M : Matrix σ σ R) F).projectiveZeroSet L) :
     (projectiveZeroSetLinearSubstEquiv L M F x : Projectivization L (σ → L)) =
-      generalLinearProjectivizationEquiv L M x.1 := rfl
+      generalLinearProjectivizationEquiv L M x.val := rfl
 
 @[simp, grind =] theorem coe_projectiveZeroSetLinearSubstEquiv_symm_apply [DecidableEq σ]
     (M : Matrix.GeneralLinearGroup σ R) (F : MvPolynomial σ R) (y : F.projectiveZeroSet L) :
     ((projectiveZeroSetLinearSubstEquiv L M F).symm y : Projectivization L (σ → L)) =
-      (generalLinearProjectivizationEquiv L M).symm y.1 := rfl
+      (generalLinearProjectivizationEquiv L M).symm y.val := rfl
 
 end LinearSubst
 
@@ -243,13 +248,13 @@ theorem projectiveZeroSetLinearSubstEquivOfIsUnitDet_def (L : Type*) [Field L]
     {M : Matrix σ σ R} (hM : IsUnit M.det) (F : MvPolynomial σ R)
     (x : (linearSubst M F).projectiveZeroSet L) :
     (projectiveZeroSetLinearSubstEquivOfIsUnitDet L hM F x : Projectivization L (σ → L)) =
-      generalLinearProjectivizationEquiv L (Matrix.GeneralLinearGroup.mk'' M hM) x.1 := rfl
+      generalLinearProjectivizationEquiv L (Matrix.GeneralLinearGroup.mk'' M hM) x.val := rfl
 
 @[simp, grind =] theorem coe_projectiveZeroSetLinearSubstEquivOfIsUnitDet_symm_apply (L : Type*)
     [Field L] {R σ : Type*} [CommRing R] [Algebra R L] [Fintype σ] [DecidableEq σ]
     {M : Matrix σ σ R} (hM : IsUnit M.det) (F : MvPolynomial σ R) (y : F.projectiveZeroSet L) :
     ((projectiveZeroSetLinearSubstEquivOfIsUnitDet L hM F).symm y : Projectivization L (σ → L)) =
-      (generalLinearProjectivizationEquiv L (Matrix.GeneralLinearGroup.mk'' M hM)).symm y.1 := rfl
+      (generalLinearProjectivizationEquiv L (Matrix.GeneralLinearGroup.mk'' M hM)).symm y.val := rfl
 
 end MvPolynomial
 
@@ -340,16 +345,15 @@ private lemma rename_succAbove_restrictCoordZero (i : Fin (n + 1))
       by_cases hts : t = s
       · subst hts; rw [coeff_modMonomial_of_not_le _ hnotle]
       · by_cases hle : Finsupp.single i 1 ≤ t
-        · rw [coeff_modMonomial_of_le _ hle, coeff_monomial,
-            ite_eq_right_iff.mpr fun h ↦ (hts h.symm).elim]
+        · rw [coeff_modMonomial_of_le _ hle, coeff_monomial, ite_eq_right hts]
         · rw [coeff_modMonomial_of_not_le _ hle]
     · simp only [hsi, ↓reduceIte, map_zero]; ext t
       by_cases hle : Finsupp.single i 1 ≤ t
       · rw [coeff_modMonomial_of_le _ hle]; simp
       · rw [coeff_modMonomial_of_not_le _ hle, coeff_monomial]
-        have hst : s ≠ t := fun h ↦
-          hle (h ▸ Finsupp.single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr hsi))
-        simp [hst]
+        have hts : t ≠ s := fun h ↦
+          hle (h.symm ▸ Finsupp.single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr hsi))
+        simp [hts]
   | add p q hp hq =>
     rw [map_add, map_add, hp, hq]; ext t; by_cases hle : Finsupp.single i 1 ≤ t <;> simp [hle]
 
@@ -377,18 +381,19 @@ section AffineConeAndStratification
     (hF : F.IsHomogeneous d) :
     {v : σ → L // v ≠ 0 ∧ _root_.MvPolynomial.aeval v F = 0} ≃ F.projectiveZeroSet L × Lˣ where
   toFun v :=
-    (⟨Projectivization.mk L v.1 v.2.1, (hF.mem_projectiveZeroSet_mk_iff v.2.1).mpr v.2.2⟩,
-      (Classical.choose (Projectivization.exists_smul_eq_mk_rep L v.1 v.2.1))⁻¹)
+    (⟨Projectivization.mk L v.val v.property.1,
+      (hF.mem_projectiveZeroSet_mk_iff v.property.1).mpr v.property.2⟩,
+      (Classical.choose (Projectivization.exists_smul_eq_mk_rep L v.val v.property.1))⁻¹)
   invFun xc :=
-    ⟨xc.2 • xc.1.1.rep, smul_ne_zero xc.2.ne_zero xc.1.1.rep_ne_zero, by
+    ⟨xc.2 • xc.1.val.rep, smul_ne_zero xc.2.ne_zero xc.1.val.rep_ne_zero, by
       rw [Units.smul_def, hF.aeval_smul_of_algebra,
-        (hF.mem_projectiveZeroSet_iff_aeval_rep xc.1.1).mp xc.1.2, smul_zero]⟩
+        (hF.mem_projectiveZeroSet_iff_aeval_rep xc.1.val).mp xc.1.property, smul_zero]⟩
   left_inv v := by
     apply Subtype.ext
-    set c := Classical.choose (Projectivization.exists_smul_eq_mk_rep L v.1 v.2.1)
-    have hc : c • v.1 = (Projectivization.mk L v.1 v.2.1).rep :=
-      Classical.choose_spec (Projectivization.exists_smul_eq_mk_rep L v.1 v.2.1)
-    change c⁻¹ • (Projectivization.mk L v.1 v.2.1).rep = v.1; rw [← hc, inv_smul_smul]
+    set c := Classical.choose (Projectivization.exists_smul_eq_mk_rep L v.val v.property.1)
+    have hc : c • v.val = (Projectivization.mk L v.val v.property.1).rep :=
+      Classical.choose_spec (Projectivization.exists_smul_eq_mk_rep L v.val v.property.1)
+    change c⁻¹ • (Projectivization.mk L v.val v.property.1).rep = v.val; rw [← hc, inv_smul_smul]
   right_inv := by
     rintro ⟨⟨x, hx⟩, u⟩
     have hne : u • x.rep ≠ 0 := smul_ne_zero u.ne_zero x.rep_ne_zero
@@ -410,13 +415,13 @@ section AffineConeAndStratification
     {d : ℕ} (hF : F.IsHomogeneous d)
     (v : {v : σ → L // v ≠ 0 ∧ _root_.MvPolynomial.aeval v F = 0}) :
     ((nonZeroAffineZeroEquivProjectiveZeroSetProdUnits L hF v).1 : Projectivization L (σ → L)) =
-      Projectivization.mk L v.1 v.2.1 := rfl
+      Projectivization.mk L v.val v.property.1 := rfl
 
 @[simp, grind =] theorem coe_nonZeroAffineZeroEquivProjectiveZeroSetProdUnits_symm_apply
     (L : Type*) [Field L] {R σ : Type*} [CommSemiring R] [Algebra R L] {F : MvPolynomial σ R}
     {d : ℕ} (hF : F.IsHomogeneous d) (xc : F.projectiveZeroSet L × Lˣ) :
     ((nonZeroAffineZeroEquivProjectiveZeroSetProdUnits L hF).symm xc : σ → L) =
-      xc.2 • xc.1.1.rep := rfl
+      xc.2 • xc.1.val.rep := rfl
 
 /-- For homogeneous `F` of positive degree `d > 0`, `{v : σ → L // aeval v F = 0}` decomposes into
 `Unit ⊕ (F.projectiveZeroSet L) × Lˣ`. -/
@@ -429,10 +434,10 @@ section AffineConeAndStratification
     rwa [zero_smul, zero_pow hd.ne', zero_smul] at hsmul
   exact Equiv.trans
     { toFun := fun v ↦
-        have := Classical.propDecidable (v.1 = 0)
-        if hv0 : v.1 = 0 then Sum.inl () else Sum.inr ⟨v.1, hv0, v.2⟩
-      invFun := Sum.elim (fun _ ↦ ⟨0, h0⟩) (fun v ↦ ⟨v.1, v.2.2⟩)
-      left_inv := fun v ↦ Subtype.ext (by by_cases hv0 : v.1 = 0 <;> simp [hv0])
+        have := Classical.propDecidable (v.val = 0)
+        if hv0 : v.val = 0 then Sum.inl () else Sum.inr ⟨v.val, hv0, v.property⟩
+      invFun := Sum.elim (fun _ ↦ ⟨0, h0⟩) (fun v ↦ ⟨v.val, v.property.2⟩)
+      left_inv := fun v ↦ Subtype.ext (by by_cases hv0 : v.val = 0 <;> simp [hv0])
       right_inv := by
         rintro (⟨⟩ | ⟨v, hv0, _⟩)
         · simp
@@ -453,7 +458,7 @@ theorem IsHomogeneous.coe_affineZeroEquivUnitSumProjectiveZeroSetProdUnits_symm_
     (L : Type*) [Field L] {R σ : Type*} [CommSemiring R] [Algebra R L] {F : MvPolynomial σ R}
     {d : ℕ} (hF : F.IsHomogeneous d) (hd : 0 < d) (xc : F.projectiveZeroSet L × Lˣ) :
     ((hF.affineZeroEquivUnitSumProjectiveZeroSetProdUnits L hd).symm (Sum.inr xc) : σ → L) =
-      xc.2 • xc.1.1.rep := rfl
+      xc.2 • xc.1.val.rep := rfl
 
 /-- `affineZeroEquivUnitSumProjectiveZeroSetProdUnits` maps the origin `0` to `Sum.inl ()`. -/
 @[simp, grind =]
@@ -469,9 +474,9 @@ theorem IsHomogeneous.affineZeroEquivUnitSumProjectiveZeroSetProdUnits_zero
 theorem IsHomogeneous.affineZeroEquivUnitSumProjectiveZeroSetProdUnits_of_ne_zero
     (L : Type*) [Field L] {R σ : Type*} [CommSemiring R] [Algebra R L] {F : MvPolynomial σ R}
     {d : ℕ} (hF : F.IsHomogeneous d) (hd : 0 < d)
-    {v : {v : σ → L // _root_.MvPolynomial.aeval v F = 0}} (hv : v.1 ≠ 0) :
+    {v : {v : σ → L // _root_.MvPolynomial.aeval v F = 0}} (hv : v.val ≠ 0) :
     hF.affineZeroEquivUnitSumProjectiveZeroSetProdUnits L hd v =
-      Sum.inr (nonZeroAffineZeroEquivProjectiveZeroSetProdUnits L hF ⟨v.1, hv, v.2⟩) := by
+      Sum.inr (nonZeroAffineZeroEquivProjectiveZeroSetProdUnits L hF ⟨v.val, hv, v.property⟩) := by
   simp [affineZeroEquivUnitSumProjectiveZeroSetProdUnits, hv]
 
 /-- **Affine cone vs. projective zero set (`Nat.card` form).** Over a finite field `L` and a finite
@@ -515,59 +520,61 @@ noncomputable def IsHomogeneous.chartStratificationEquiv {R : Type*} [CommSemiri
         (TauCeti.restrictCoordZero i F).projectiveZeroSet L ≃
       F.projectiveZeroSet L where
   toFun
-    | Sum.inl a => ⟨Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 1 a.1)
-        (Fin.insertNth_one_ne_zero i a.1),
-        (hF.mem_projectiveZeroSet_mk_iff _).mpr (by rw [← TauCeti.aeval_dehomogenize]; exact a.2)⟩
-    | Sum.inr y => ⟨Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 0 y.1.rep)
-        (insertNth_zero_ne_zero i y.1.rep_ne_zero),
+    | Sum.inl a => ⟨Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 1 a.val)
+        (Fin.insertNth_one_ne_zero i a.val),
+        (hF.mem_projectiveZeroSet_mk_iff _).mpr (by
+          rw [← TauCeti.aeval_dehomogenize]; exact a.property)⟩
+    | Sum.inr y => ⟨Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 0 y.val.rep)
+        (insertNth_zero_ne_zero i y.val.rep_ne_zero),
         (hF.mem_projectiveZeroSet_mk_iff _).mpr (by
           rw [← TauCeti.aeval_restrictCoordZero]
-          exact ((hF.restrictCoordZero i).mem_projectiveZeroSet_iff_aeval_rep y.1).mp y.2)⟩
+          exact ((hF.restrictCoordZero i).mem_projectiveZeroSet_iff_aeval_rep y.val).mp y.property)⟩
   invFun x :=
-    have := Classical.propDecidable (x.1.rep i = 0)
-    if hxi : x.1.rep i = 0 then
-      have hb_ne : (fun j : Fin n ↦ x.1.rep (i.succAbove j)) ≠ 0 := fun hb0 ↦
-        x.1.rep_ne_zero <| _root_.funext fun l ↦
+    have := Classical.propDecidable (x.val.rep i = 0)
+    if hxi : x.val.rep i = 0 then
+      have hb_ne : (fun j : Fin n ↦ x.val.rep (i.succAbove j)) ≠ 0 := fun hb0 ↦
+        x.val.rep_ne_zero <| _root_.funext fun l ↦
           Fin.succAboveCases i hxi (fun j ↦ congr_fun hb0 j) l
-      have hins : Fin.insertNth (α := fun _ ↦ L) i 0 (fun j ↦ x.1.rep (i.succAbove j)) =
-          x.1.rep := _root_.funext fun l ↦
+      have hins : Fin.insertNth (α := fun _ ↦ L) i 0 (fun j ↦ x.val.rep (i.succAbove j)) =
+          x.val.rep := _root_.funext fun l ↦
         Fin.succAboveCases i (by simp [hxi]) (fun j ↦ Fin.insertNth_apply_succAbove i 0 _ j) l
-      Sum.inr ⟨Projectivization.mk L (fun j ↦ x.1.rep (i.succAbove j)) hb_ne,
+      Sum.inr ⟨Projectivization.mk L (fun j ↦ x.val.rep (i.succAbove j)) hb_ne,
         ((hF.restrictCoordZero i).mem_projectiveZeroSet_mk_iff hb_ne).mpr (by
           rw [TauCeti.aeval_restrictCoordZero, hins]
-          exact (hF.mem_projectiveZeroSet_iff_aeval_rep x.1).mp x.2)⟩
+          exact (hF.mem_projectiveZeroSet_iff_aeval_rep x.val).mp x.property)⟩
     else
-      Sum.inl ⟨fun j ↦ x.1.rep (i.succAbove j) / x.1.rep i, by
-        rw [TauCeti.aeval_dehomogenize, Fin.insertNth_one_div_eq_inv_smul i x.1.rep hxi,
-          hF.aeval_smul_of_algebra, (hF.mem_projectiveZeroSet_iff_aeval_rep x.1).mp x.2, smul_zero]⟩
+      Sum.inl ⟨fun j ↦ x.val.rep (i.succAbove j) / x.val.rep i, by
+        rw [TauCeti.aeval_dehomogenize, Fin.insertNth_one_div_eq_inv_smul i x.val.rep hxi,
+          hF.aeval_smul_of_algebra, (hF.mem_projectiveZeroSet_iff_aeval_rep x.val).mp x.property,
+            smul_zero]⟩
   left_inv := by
     rintro (a | y) <;> dsimp only
     · obtain ⟨c, hc⟩ := Projectivization.exists_smul_eq_mk_rep L
-        (Fin.insertNth (α := fun _ ↦ L) i 1 a.1) (Fin.insertNth_one_ne_zero i a.1)
-      have hci : (Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 1 a.1)
-          (Fin.insertNth_one_ne_zero i a.1)).rep i = (c : L) := by
+        (Fin.insertNth (α := fun _ ↦ L) i 1 a.val) (Fin.insertNth_one_ne_zero i a.val)
+      have hci : (Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 1 a.val)
+          (Fin.insertNth_one_ne_zero i a.val)).rep i = (c : L) := by
         simpa [Units.smul_def] using congr_fun hc.symm i
-      have hxi : (Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 1 a.1)
-          (Fin.insertNth_one_ne_zero i a.1)).rep i ≠ 0 := hci ▸ c.ne_zero
+      have hxi : (Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 1 a.val)
+          (Fin.insertNth_one_ne_zero i a.val)).rep i ≠ 0 := hci ▸ c.ne_zero
       split_ifs with h0
       · exact (hxi h0).elim
       · congr 1; apply Subtype.ext; apply _root_.funext; intro j
-        change (Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 1 a.1)
-            (Fin.insertNth_one_ne_zero i a.1)).rep (i.succAbove j) /
-            (Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 1 a.1)
-            (Fin.insertNth_one_ne_zero i a.1)).rep i = a.1 j
-        have hcj : (Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 1 a.1)
-            (Fin.insertNth_one_ne_zero i a.1)).rep (i.succAbove j) = (c : L) * a.1 j := by
+        change (Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 1 a.val)
+            (Fin.insertNth_one_ne_zero i a.val)).rep (i.succAbove j) /
+            (Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 1 a.val)
+            (Fin.insertNth_one_ne_zero i a.val)).rep i = a.val j
+        have hcj : (Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 1 a.val)
+            (Fin.insertNth_one_ne_zero i a.val)).rep (i.succAbove j) = (c : L) * a.val j := by
           simpa [Units.smul_def] using congr_fun hc.symm (i.succAbove j)
         rw [hcj, hci, mul_div_cancel_left₀ _ c.ne_zero]
-    · have hb_ne := insertNth_zero_ne_zero i y.1.rep_ne_zero
+    · have hb_ne := insertNth_zero_ne_zero i y.val.rep_ne_zero
       obtain ⟨c, hc⟩ := Projectivization.exists_smul_eq_mk_rep L
-        (Fin.insertNth (α := fun _ ↦ L) i 0 y.1.rep) hb_ne
-      have hxi : (Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 0 y.1.rep)
+        (Fin.insertNth (α := fun _ ↦ L) i 0 y.val.rep) hb_ne
+      have hxi : (Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 0 y.val.rep)
           hb_ne).rep i = 0 := by simpa [Units.smul_def] using congr_fun hc.symm i
       split_ifs with h0
-      · congr 1; apply Subtype.ext; change Projectivization.mk L _ _ = y.1
-        conv_rhs => rw [← y.1.mk_rep]
+      · congr 1; apply Subtype.ext; change Projectivization.mk L _ _ = y.val
+        conv_rhs => rw [← y.val.mk_rep]
         refine (Projectivization.mk_eq_mk_iff L _ _ _ _).mpr ⟨c, _root_.funext fun j ↦ ?_⟩
         simpa using congr_fun hc (i.succAbove j)
       · exact (h0 hxi).elim
@@ -590,16 +597,16 @@ noncomputable def IsHomogeneous.chartStratificationEquiv {R : Type*} [CommSemiri
     (L : Type*) [Field L] [Algebra R L] (i : Fin (n + 1))
     (a : {a : Fin n → L // _root_.MvPolynomial.aeval a (TauCeti.dehomogenize i F) = 0}) :
     (hF.chartStratificationEquiv L i (Sum.inl a) : Projectivization L (Fin (n + 1) → L)) =
-      Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 1 a.1)
-        (Fin.insertNth_one_ne_zero i a.1) := rfl
+      Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 1 a.val)
+        (Fin.insertNth_one_ne_zero i a.val) := rfl
 
 @[simp, grind =] theorem IsHomogeneous.coe_chartStratificationEquiv_apply_inr {R : Type*}
     [CommSemiring R] {n d : ℕ} {F : MvPolynomial (Fin (n + 1)) R} (hF : F.IsHomogeneous d)
     (L : Type*) [Field L] [Algebra R L] (i : Fin (n + 1))
     (y : (TauCeti.restrictCoordZero i F).projectiveZeroSet L) :
     (hF.chartStratificationEquiv L i (Sum.inr y) : Projectivization L (Fin (n + 1) → L)) =
-      Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 0 y.1.rep)
-        (insertNth_zero_ne_zero i y.1.rep_ne_zero) := rfl
+      Projectivization.mk L (Fin.insertNth (α := fun _ ↦ L) i 0 y.val.rep)
+        (insertNth_zero_ne_zero i y.val.rep_ne_zero) := rfl
 
 /-- Evaluation of `chartStratificationEquiv` on an explicit representative `[b]` at infinity. -/
 theorem IsHomogeneous.coe_chartStratificationEquiv_apply_inr_mk {R : Type*}

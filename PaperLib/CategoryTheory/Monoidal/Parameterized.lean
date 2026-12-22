@@ -57,6 +57,12 @@ infinite non-thin hom-set witnesses in `Para`.
   `CategoryTheory.Para.discrete_hom_subsingleton`,
   `CategoryTheory.Para.exists_injective_discreteEndNat`: strict monoidal discrete categories and
   thin / non-thin hom witnesses in `Para`.
+
+## References
+
+* Tyler Hanks, Baike She, Matthew Hale, Evan Patterson, Matthew Klawonn, et al., *Modeling Model
+  Predictive Control: A Category Theoretic Framework for Multistage Control Problems*,
+  arXiv:2305.03820 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -43,6 +43,12 @@ geometric Toeplitz matrices `Matrix.kacMurdockSzego n r` with `(i, j)`-entry
   strict positive definiteness for `|r| < 1` and positive semidefiniteness for `|r| ≤ 1`.
 - `Matrix.not_posDef_kacMurdockSzego_one`, `Matrix.not_posSemidef_kacMurdockSzego_two`:
   boundary sharpness witnesses at `r = 1` and `r = 2`.
+
+## References
+
+* Swati Bhattacharya, K. V. S. Hari, Yonina C. Eldar, *Unfolding for Joint Channel Estimation
+  and Symbol Detection in MIMO Communication Systems*, arXiv:2308.08917 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -140,7 +140,9 @@ theorem identityTrace_single_of_ne_one {g : G} (hg : g ≠ 1) (r : R) :
 @[simp↓ high]
 theorem identityTrace_single [DecidableEq G] (g : G) (r : R) :
     identityTrace R G (single g r) = if g = 1 then r else 0 := by
-  simp [identityTrace_apply, Finsupp.single_apply]
+  split_ifs with hg
+  · exact identityTrace_single_of_eq_one hg r
+  · exact identityTrace_single_of_ne_one hg r
 
 end One
 
@@ -209,9 +211,9 @@ theorem isFrobeniusFunctional_identityTrace :
     (identityTrace R G).IsFrobeniusFunctional := by
   refine LinearMap.isFrobeniusFunctional_iff.mpr ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
   · ext g
-    rw [coeff_eq_identityTrace_mul_single_inv, ha, coeff_zero, Finsupp.zero_apply]
+    rw [coeff_eq_identityTrace_mul_single_inv, ha, coeff_zero, zero_apply]
   · ext g
-    rw [coeff_eq_identityTrace_single_inv_mul, hb, coeff_zero, Finsupp.zero_apply]
+    rw [coeff_eq_identityTrace_single_inv_mul, hb, coeff_zero, zero_apply]
 
 /-- The identity-coefficient trace $\tau_{R,G}$ is a symmetric Frobenius functional on $R[G]$ for
 any group $G$ (finite or infinite) over any commutative semiring $R$. -/
@@ -236,8 +238,8 @@ theorem not_isFrobeniusFunctional_lift_one_of_nontrivial {R G : Type*} [CommRing
     change MonoidAlgebra.lift R R G 1 ((single g (1 : R) - single 1 (1 : R)) * b) = 0
     simp [map_mul, map_sub]
   have hcoeff := congrArg (fun x : MonoidAlgebra R G ↦ x.coeff g) ha_zero
-  simp only [coeff_sub, coeff_single, coeff_zero, Finsupp.sub_apply, Finsupp.single_eq_same,
-    Finsupp.single_eq_of_ne hg, sub_zero, Finsupp.zero_apply] at hcoeff
+  simp only [coeff_sub, coeff_single, coeff_zero, sub_apply, Finsupp.single_eq_same,
+    Finsupp.single_eq_of_ne hg, sub_zero, zero_apply] at hcoeff
   exact one_ne_zero hcoeff
 
 end AugmentationCounterexample
@@ -601,11 +603,11 @@ Dijkgraaf--Witten holonomy fibers induced by diagonal conjugation by $w \in G$. 
 @[expose] def surfaceHolonomyFiberConjEquiv (w : G) (g : ℕ) (z : G) :
     surfaceHolonomyFiber G g z ≃ surfaceHolonomyFiber G g (w * z * w⁻¹) where
   toFun p :=
-    ⟨diagConjTuple w p.1, by
-      rw [mem_surfaceHolonomyFiber, surfaceHolonomy_diagConjTuple, p.2]⟩
+    ⟨diagConjTuple w p.val, by
+      rw [mem_surfaceHolonomyFiber, surfaceHolonomy_diagConjTuple, p.property]⟩
   invFun q :=
-    ⟨diagConjTuple w⁻¹ q.1, by
-      rw [mem_surfaceHolonomyFiber, surfaceHolonomy_diagConjTuple, q.2]
+    ⟨diagConjTuple w⁻¹ q.val, by
+      rw [mem_surfaceHolonomyFiber, surfaceHolonomy_diagConjTuple, q.property]
       group⟩
   left_inv p := by
     ext i <;> dsimp only [diagConjTuple_apply] <;> group
@@ -616,14 +618,14 @@ Dijkgraaf--Witten holonomy fibers induced by diagonal conjugation by $w \in G$. 
 @[simp]
 theorem surfaceHolonomyFiberConjEquiv_apply (w : G) (g : ℕ) (z : G)
     (p : surfaceHolonomyFiber G g z) :
-    (surfaceHolonomyFiberConjEquiv G w g z p : Fin g → G × G) = diagConjTuple w p.1 :=
+    (surfaceHolonomyFiberConjEquiv G w g z p : Fin g → G × G) = diagConjTuple w p.val :=
   rfl
 
 /-- Inverse evaluation of `PaperLib.Group.surfaceHolonomyFiberConjEquiv`. -/
 @[simp]
 theorem surfaceHolonomyFiberConjEquiv_symm_apply (w : G) (g : ℕ) (z : G)
     (q : surfaceHolonomyFiber G g (w * z * w⁻¹)) :
-    ((surfaceHolonomyFiberConjEquiv G w g z).symm q : Fin g → G × G) = diagConjTuple w⁻¹ q.1 :=
+    ((surfaceHolonomyFiberConjEquiv G w g z).symm q : Fin g → G × G) = diagConjTuple w⁻¹ q.val :=
   rfl
 
 private lemma surfaceHolonomy_cast {g₁ g₂ : ℕ} (h : g₁ = g₂) (p : Fin g₂ → G × G) :
@@ -666,22 +668,24 @@ private def surfaceHolonomyFiberAddEquiv (g₁ g₂ : ℕ) (z : G) :
         {q : (Fin g₁ → G × G) × (Fin g₂ → G × G) //
           surfaceHolonomy g₁ q.1 * surfaceHolonomy g₂ q.2 = z} :=
     { toFun := fun p ↦
-        let q := (Fin.appendEquiv g₁ g₂).symm p.1
+        let q := (Fin.appendEquiv g₁ g₂).symm p.val
         ⟨q, by
-          have hq : Fin.append q.1 q.2 = p.1 := (Fin.appendEquiv g₁ g₂).apply_symm_apply p.1
+          have hq : Fin.append q.1 q.2 = p.val := (Fin.appendEquiv g₁ g₂).apply_symm_apply p.val
           rw [← surfaceHolonomy_append, hq]
-          exact p.2⟩
+          exact p.property⟩
       invFun := fun q ↦
-        ⟨Fin.append q.1.1 q.1.2, by
-          rw [mem_surfaceHolonomyFiber, surfaceHolonomy_append, q.2]⟩
-      left_inv := fun p ↦ Subtype.ext ((Fin.appendEquiv g₁ g₂).apply_symm_apply p.1)
-      right_inv := fun q ↦ Subtype.ext ((Fin.appendEquiv g₁ g₂).symm_apply_apply q.1) }
+        ⟨Fin.append q.val.1 q.val.2, by
+          rw [mem_surfaceHolonomyFiber, surfaceHolonomy_append, q.property]⟩
+      left_inv := fun p ↦ Subtype.ext ((Fin.appendEquiv g₁ g₂).apply_symm_apply p.val)
+      right_inv := fun q ↦ Subtype.ext ((Fin.appendEquiv g₁ g₂).symm_apply_apply q.val) }
   let step2 :
       {q : (Fin g₁ → G × G) × (Fin g₂ → G × G) //
           surfaceHolonomy g₁ q.1 * surfaceHolonomy g₂ q.2 = z} ≃
         Σ x : G, surfaceHolonomyFiber G g₁ x × surfaceHolonomyFiber G g₂ (x⁻¹ * z) :=
-    { toFun := fun q ↦ ⟨surfaceHolonomy g₁ q.1.1, ⟨q.1.1, rfl⟩, ⟨q.1.2, eq_inv_mul_of_mul_eq q.2⟩⟩
-      invFun := fun s ↦ ⟨(s.2.1.1, s.2.2.1), by rw [s.2.1.2, s.2.2.2, mul_inv_cancel_left]⟩
+    { toFun := fun q ↦ ⟨surfaceHolonomy g₁ q.val.1, ⟨q.val.1, rfl⟩, ⟨q.val.2,
+      eq_inv_mul_of_mul_eq q.property⟩⟩
+      invFun := fun s ↦ ⟨(s.2.1.val, s.2.2.val), by rw [s.2.1.property, s.2.2.property,
+        mul_inv_cancel_left]⟩
       left_inv := fun _ ↦ rfl
       right_inv := by
         rintro ⟨_, ⟨_, rfl⟩, ⟨_, _⟩⟩
@@ -713,7 +717,7 @@ theorem holonomyCount_zero_one : holonomyCount G 0 1 = 1 := by
   rw [holonomyCount_def]
   have huniq : Unique (surfaceHolonomyFiber G 0 1) :=
     { default := ⟨Fin.elim0, rfl⟩
-      uniq := fun p ↦ Subtype.ext (Subsingleton.elim p.1 Fin.elim0) }
+      uniq := fun p ↦ Subtype.ext (Subsingleton.elim p.val Fin.elim0) }
   exact Nat.card_unique
 
 /-- In genus $0$, the Dijkgraaf--Witten holonomy count over any non-identity element $z \neq 1$
@@ -735,11 +739,11 @@ theorem dijkgraafWittenCount_one :
     dijkgraafWittenCount G 1 = Nat.card {p : G × G // p.1 * p.2 = p.2 * p.1} := by
   rw [dijkgraafWittenCount_def, holonomyCount_def]
   refine Nat.card_congr
-    { toFun := fun p ↦ ⟨p.1 0, _root_.commutatorElement_eq_one_iff_mul_comm.mp
-        ((surfaceHolonomy_one p.1).symm.trans p.2)⟩
-      invFun := fun q ↦ ⟨fun _ ↦ q.1, by
+    { toFun := fun p ↦ ⟨p.val 0, _root_.commutatorElement_eq_one_iff_mul_comm.mp
+        ((surfaceHolonomy_one p.val).symm.trans p.property)⟩
+      invFun := fun q ↦ ⟨fun _ ↦ q.val, by
         rw [mem_surfaceHolonomyFiber, surfaceHolonomy_one]
-        exact _root_.commutatorElement_eq_one_iff_mul_comm.mpr q.2⟩
+        exact _root_.commutatorElement_eq_one_iff_mul_comm.mpr q.property⟩
       left_inv := fun p ↦ Subtype.ext (funext fun i ↦ by fin_cases i; rfl)
       right_inv := fun _ ↦ rfl }
 

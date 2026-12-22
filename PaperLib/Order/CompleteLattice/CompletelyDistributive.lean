@@ -88,6 +88,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 - J. Picado and A. Pultr, *Frames and Locales: Topology Without Points*, Frontiers in
   Mathematics, Birkhäuser, Basel, 2011, `doi:10.1007/978-3-0348-0154-6`,
   `ISBN 978-3-0348-0153-9`.
+* Yinglong Song, Jinbo Yang, *Strongly Continuous Domains*, arXiv:2211.07163 (2022) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -331,10 +333,10 @@ private theorem exists_wayBelow_seq_not_le {L : Type*} [CompleteLattice L] [IsCo
     apply hyb
     rw [← sSup_wayBelow_eq y]
     exact sSup_le hall
-  choose f hf_wb hf_notle using fun s : {y : L // ¬ y ≤ b} ↦ hstep s.1 s.2
+  choose f hf_wb hf_notle using fun s : {y : L // ¬ y ≤ b} ↦ hstep s.val s.property
   let seq : ℕ → {y : L // ¬ y ≤ b} :=
     Nat.rec ⟨a, hab⟩ fun _ s ↦ ⟨f s, hf_notle s⟩
-  refine ⟨fun n ↦ (seq n).1, rfl, fun n ↦ (seq n).2, fun n ↦ hf_wb (seq n)⟩
+  refine ⟨fun n ↦ (seq n).val, rfl, fun n ↦ (seq n).property, fun n ↦ hf_wb (seq n)⟩
 
 /-- Binary meet-over-join distributivity implies binary join-over-meet distributivity in any
 lattice. -/

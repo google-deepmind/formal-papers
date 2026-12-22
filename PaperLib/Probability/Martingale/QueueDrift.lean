@@ -51,6 +51,12 @@ processes and queueing stability:
 * `ProbabilityTheory.exists_nontrivial_condExp_exp_mul_witness`,
   `ProbabilityTheory.exists_nontrivial_exp_queue_drift_witness`,
   `ProbabilityTheory.not_bddAbove_of_unit_drift`
+
+## References
+
+* Liwei Zhang, Yule Zhang, Jia Wu, Xiantao Xiao, *Solving Stochastic Optimization with
+  Expectation Constraints Efficiently by a Stochastic Augmented Lagrangian-Type Algorithm*,
+  arXiv:2106.11577 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

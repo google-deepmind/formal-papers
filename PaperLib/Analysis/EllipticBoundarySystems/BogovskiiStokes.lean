@@ -12,12 +12,23 @@ import PaperLib.Analysis.EllipticBoundarySystems.BogovskiiGluing
 import PaperLib.Analysis.EllipticBoundarySystems.StokesMixedReg
 import PaperLib.Analysis.PDE.ZarembaBreakdown
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.PDE.IntervalDomain
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.Interval.Basic
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.LaplacianLeibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Linear
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Real
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
@@ -336,24 +347,16 @@ def oneDimIooOpens (a b : ℝ) : Opens (EuclideanSpace ℝ (Fin 1)) :=
 theorem mem_oneDimIooOpens {a b : ℝ} {x : EuclideanSpace ℝ (Fin 1)} :
     x ∈ oneDimIooOpens a b ↔ a < x 0 ∧ x 0 < b := by rfl
 
-private def euclidFin1Equiv : Euc 1 ≃ₗᵢ[ℝ] ℝ where
-  toFun x := x 0
-  invFun t := WithLp.toLp 2 (fun _ : Fin 1 ↦ t)
-  left_inv x := PiLp.ext fun i ↦ by rw [Fin.eq_zero i]
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  norm_map' x := by
-    have hsq : ‖x 0‖ ^ 2 = ‖x‖ ^ 2 := by rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_one]
-    exact le_antisymm (le_of_sq_le_sq hsq.le (norm_nonneg x))
-      (le_of_sq_le_sq hsq.ge (norm_nonneg (x 0)))
+private lemma oneDimIooOpens_eq_intervalDomain (a b : ℝ) :
+    oneDimIooOpens a b = intervalDomain a b :=
+  Opens.ext (Set.ext fun _ ↦ by
+    simp only [SetLike.mem_coe, mem_oneDimIooOpens, mem_intervalDomain, mem_Ioo])
 
 /-- The embedded open interval `oneDimIooOpens a b` has finite Lebesgue measure. -/
 theorem volume_oneDimIooOpens_lt_top (a b : ℝ) :
     volume (oneDimIooOpens a b : Set (EuclideanSpace ℝ (Fin 1))) < ⊤ := by
-  rw [show (oneDimIooOpens a b : Set _) = euclidFin1Equiv ⁻¹' Ioo a b from rfl,
-    euclidFin1Equiv.measurePreserving.measure_preimage measurableSet_Ioo.nullMeasurableSet]
-  exact measure_Ioo_lt_top
+  rw [oneDimIooOpens_eq_intervalDomain, volume_intervalDomain]
+  exact ENNReal.ofReal_lt_top
 
 private lemma hasWeakFDerivOn_real_of_lineDeriv {a b : ℝ} {u u' : ℝ → ℝ}
     (h : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ u u' 1) :
@@ -430,15 +433,16 @@ theorem bogovskii_oneDim_Ioo_base {a b : ℝ} (hab : a < b) :
       ‖B‖ ≤ Real.sqrt ((b - a) ^ 2 + 1) := by
   let I : Opens ℝ := ⟨Ioo a b, isOpen_Ioo⟩
   have hpre : (oneDimIooOpens a b : Set (Euc 1)) =
-      euclidFin1Equiv.toAffineIsometryEquiv ⁻¹' (I : Set ℝ) := rfl
-  have hmp : MeasurePreserving euclidFin1Equiv.symm (volume.restrict (Ioo a b))
+      lineEquiv.symm.toAffineIsometryEquiv ⁻¹' (I : Set ℝ) := by
+    rw [oneDimIooOpens_eq_intervalDomain, LinearIsometryEquiv.coe_toAffineIsometryEquiv]
+    exact coe_intervalDomain_eq_preimage
+  have hmp : MeasurePreserving lineEquiv (volume.restrict (Ioo a b))
       (volume.restrict (oneDimIooOpens a b : Set (Euc 1))) := by
-    have h1 := euclidFin1Equiv.symm.measurePreserving.restrict_preimage
-      (oneDimIooOpens a b).isOpen.measurableSet
-    rwa [show euclidFin1Equiv.symm ⁻¹' (oneDimIooOpens a b : Set _) = Ioo a b from rfl] at h1
+    rw [oneDimIooOpens_eq_intervalDomain]
+    exact measurePreserving_lineEquiv_restrict
   have : IsFiniteMeasure (volume.restrict (Ioo a b)) := Real.isFiniteMeasure_restrict_Ioo a b
-  let toI := Lp.compMeasurePreservingₗᵢ (E := ℝ) (p := 2) ℝ euclidFin1Equiv.symm hmp
-  let pullL := W1p.compAffineIsometryEquivL (p := 2) euclidFin1Equiv.toAffineIsometryEquiv hpre
+  let toI := Lp.compMeasurePreservingₗᵢ (E := ℝ) (p := 2) ℝ lineEquiv hmp
+  let pullL := W1p.compAffineIsometryEquivL (p := 2) lineEquiv.symm.toAffineIsometryEquiv hpre
   let primW1p : Lp ℝ 2 (volume.restrict (Ioo a b)) → W1p volume I 2 := fun f ↦
     let hmem := (oneDim_primitive_memLp_and_norm hab f).1
     W1p.mk (hmem.toLp (fun t ↦ ∫ s in a..t, (f : ℝ → ℝ) s)) f <|
@@ -455,9 +459,7 @@ theorem bogovskii_oneDim_Ioo_base {a b : ℝ} (hab : a < b) :
   let primL : Lp ℝ 2 (volume.restrict (Ioo a b)) →L[ℝ] W1p volume I 2 := LinearMap.mkContinuous
     { toFun := primW1p
       map_add' := fun f₁ f₂ ↦ W1p.ext_value (Lp.ext <| by
-        rw [show W1p.value (primW1p f₁ + primW1p f₂) =
-            W1p.value (primW1p f₁) + W1p.value (primW1p f₂) by
-          rw [← W1p.valueL_apply, map_add, W1p.valueL_apply, W1p.valueL_apply]]
+        rw [map_add W1p.value]
         filter_upwards [hpv (f₁ + f₂), Lp.coeFn_add (W1p.value (primW1p f₁)) _,
           hpv f₁, hpv f₂, ae_restrict_mem measurableSet_Ioo] with t ht0 hta ht1 ht2 htI
         rw [ht0, hta, Pi.add_apply, ht1, ht2,
@@ -468,8 +470,7 @@ theorem bogovskii_oneDim_Ioo_base {a b : ℝ} (hab : a < b) :
           (Ioo_subset_Ioo_right htI.2.le) (Lp.coeFn_add f₁ f₂)))
       map_smul' := fun c f ↦ W1p.ext_value (Lp.ext <| by
         dsimp only [RingHom.id_apply]
-        rw [show W1p.value (c • primW1p f) = c • W1p.value (primW1p f) by
-          rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply]]
+        rw [map_smul W1p.value]
         filter_upwards [hpv (c • f), Lp.coeFn_smul c (W1p.value (primW1p f)), hpv f,
           ae_restrict_mem measurableSet_Ioo] with t ht0 hts ht1 htI
         rw [ht0, hts, Pi.smul_apply, smul_eq_mul, ht1, ← intervalIntegral.integral_const_mul,
@@ -490,16 +491,16 @@ theorem bogovskii_oneDim_Ioo_base {a b : ℝ} (hab : a < b) :
     (l2ZeroMeanSubmodule (oneDimIooOpens a b)).subtypeL))
   have hraw_zero : ∀ g : l2ZeroMeanSubmodule (oneDimIooOpens a b),
       rawL g ∈ w1p0Submodule volume (oneDimIooOpens a b) 2 := fun g ↦
-    W1p.compAffineIsometryEquivL_mem_w1p0Submodule euclidFin1Equiv.toAffineIsometryEquiv hpre <| by
-      change primW1p (toI g.1) ∈ w1p0Submodule volume I 2
+    W1p.compAffineIsometryEquivL_mem_w1p0Submodule lineEquiv.symm.toAffineIsometryEquiv hpre <| by
+      change primW1p (toI g.val) ∈ w1p0Submodule volume I 2
       rw [W1p.mem_w1p0Submodule_Ioo_iff (by simp) hab]
-      refine ⟨by simpa only [hpg] using hpv (toI g.1), ?_⟩
+      refine ⟨by simpa only [hpg] using hpv (toI g.val), ?_⟩
       rw [hpg, intervalIntegral.integral_of_le hab.le, integral_Ioc_eq_integral_Ioo]
-      change ∫ t in Ioo a b, (Lp.compMeasurePreserving euclidFin1Equiv.symm hmp g.1 : ℝ → ℝ) t = 0
-      rw [integral_congr_ae (Lp.coeFn_compMeasurePreserving g.1 hmp)]
+      change ∫ t in Ioo a b, (Lp.compMeasurePreserving lineEquiv hmp g.val : ℝ → ℝ) t = 0
+      rw [integral_congr_ae (Lp.coeFn_compMeasurePreserving g.val hmp)]
       simp only [Function.comp_apply]
-      rw [hmp.integral_comp euclidFin1Equiv.symm.toHomeomorph.isOpenEmbedding.measurableEmbedding
-        (g.1 : Euc 1 → ℝ)]
+      rw [hmp.integral_comp lineEquiv.toHomeomorph.isOpenEmbedding.measurableEmbedding
+        (g.val : Euc 1 → ℝ)]
       exact ((mem_l2ZeroMeanSubmodule_iff _).mp g.property).2
   let B : l2ZeroMeanSubmodule (oneDimIooOpens a b) →L[ℝ] SobolevH10Vec (oneDimIooOpens a b) :=
     (PiLp.continuousLinearEquiv 2 ℝ
@@ -509,30 +510,29 @@ theorem bogovskii_oneDim_Ioo_base {a b : ℝ} (hab : a < b) :
   have hB_bound : ∀ g, ‖B g‖ ≤ Real.sqrt ((b - a) ^ 2 + 1) * ‖g‖ := fun g ↦ by
     have hsq : ‖B g‖ ^ 2 = ‖rawL g‖ ^ 2 := by rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_one]; rfl
     rw [le_antisymm (le_of_sq_le_sq hsq.le (norm_nonneg _)) (le_of_sq_le_sq hsq.ge (norm_nonneg _))]
-    exact (W1p.norm_compAffineIsometryEquivL_le euclidFin1Equiv.toAffineIsometryEquiv hpre _).trans
-      (((primL.le_opNorm (toI g.1)).trans (mul_le_mul_of_nonneg_right
+    exact (W1p.norm_compAffineIsometryEquivL_le lineEquiv.symm.toAffineIsometryEquiv hpre _).trans
+      (((primL.le_opNorm (toI g.val)).trans (mul_le_mul_of_nonneg_right
         (LinearMap.mkContinuous_norm_le _ (Real.sqrt_nonneg _) _) (norm_nonneg _))).trans_eq
         (by rw [toI.norm_map]; rfl))
   refine ⟨B, fun g ↦ Subtype.ext ?_, B.opNorm_le_bound (Real.sqrt_nonneg _) hB_bound⟩
   rw [coe_sobolevDivH10ZeroMeanL_apply, sobolevDivH10L_apply, sobolevDivL_apply, Fin.sum_univ_one]
-  have hmp_fwd : MeasurePreserving euclidFin1Equiv
+  have hmp_fwd : MeasurePreserving lineEquiv.symm
       (volume.restrict (oneDimIooOpens a b : Set (Euc 1))) (volume.restrict (Ioo a b)) := by
-    have h1 := euclidFin1Equiv.measurePreserving.restrict_preimage (s := Ioo a b) measurableSet_Ioo
-    rwa [← show (oneDimIooOpens a b : Set _) = euclidFin1Equiv ⁻¹' Ioo a b from rfl] at h1
+    rw [oneDimIooOpens_eq_intervalDomain]
+    exact measurePreserving_lineEquiv_symm_restrict
   refine Lp.ext ?_
   filter_upwards [w1pPartialDerivL_apply_ae (0 : Fin 1) (rawL g),
-    W1p.gradient_compAffineIsometryEquivL_ae euclidFin1Equiv.toAffineIsometryEquiv hpre
-      (primW1p (toI g.1)),
-    hmp_fwd.quasiMeasurePreserving.ae (Lp.coeFn_compMeasurePreserving g.1 hmp)] with x h1 h2 h3
+    W1p.gradient_compAffineIsometryEquivL_ae lineEquiv.symm.toAffineIsometryEquiv hpre
+      (primW1p (toI g.val)),
+    hmp_fwd.quasiMeasurePreserving.ae (Lp.coeFn_compMeasurePreserving g.val hmp)] with x h1 h2 h3
   rw [sobolevH10VecInclL_apply]
-  change (w1pPartialDerivL (0 : Fin 1) (rawL g)) x = g.1 x; rw [h1]
-  change ⟪W1p.gradient (pullL (primW1p (toI g.1))) x, EuclideanSpace.single 0 1⟫_ℝ = g.1 x
-  rw [h2, hpg]
-  change ⟪euclidFin1Equiv.symm (toI g.1 (euclidFin1Equiv x)),
-    EuclideanSpace.single (0 : Fin 1) (1 : ℝ)⟫_ℝ = g.1 x
-  rw [EuclideanSpace.inner_single_right, one_mul]
-  change (Lp.compMeasurePreserving euclidFin1Equiv.symm hmp g.1 : ℝ → ℝ) (euclidFin1Equiv x) = g.1 x
-  rw [h3, Function.comp_apply, euclidFin1Equiv.symm_apply_apply]
+  change (w1pPartialDerivL (0 : Fin 1) (rawL g)) x = g.val x; rw [h1]
+  change ⟪W1p.gradient (pullL (primW1p (toI g.val))) x, EuclideanSpace.single 0 1⟫_ℝ = g.val x
+  rw [h2, hpg, LinearIsometryEquiv.toAffineIsometryEquiv_linearIsometryEquiv,
+    LinearIsometryEquiv.symm_symm, LinearIsometryEquiv.coe_toAffineIsometryEquiv]
+  rw [EuclideanSpace.inner_single_right, one_mul, lineEquiv_apply_zero]
+  change (Lp.compMeasurePreserving lineEquiv hmp g.val : ℝ → ℝ) (lineEquiv.symm x) = g.val x
+  rw [h3, Function.comp_apply, lineEquiv.apply_symm_apply]
 
 /-- **Sharpness counterexample 1 (necessity of `L²₀(Ω)`)**: on any bounded nonempty open
 `Ω ⊆ ℝ^d`, the constant function `1 ∈ L²(Ω)` is nonzero, orthogonal to `ran(div)`, and outside
@@ -593,7 +593,7 @@ private lemma integral_sobolevDivH10L_component_eq_zero {U₁ U₂ : Opens (Euc 
     (u : SobolevH10Vec (U₁ ⊔ U₂)) :
     ∫ x in (U₁ : Set (Euc d)), (sobolevDivH10L u : Euc d → ℝ) x = 0 := by
   let u₁ : SobolevH10Vec U₁ := WithLp.toLp 2 fun i ↦
-    ⟨W1p.restrictL (le_sup_left : U₁ ≤ U₁ ⊔ U₂) (u i).1,
+    ⟨W1p.restrictL (le_sup_left : U₁ ≤ U₁ ⊔ U₂) (u i).val,
       restrict_w1p0_mem_of_disjoint_closure hbdd₁ hdisj (u i)⟩
   have hres : ∀ i : Fin d, (sobolevH10VecInclL u₁) i =
       W1p.restrictL (le_sup_left : U₁ ≤ U₁ ⊔ U₂) ((sobolevH10VecInclL u) i) := fun i ↦ by
@@ -1065,11 +1065,11 @@ private lemma inner_grad_mixedCollision_w1p0_zero
     ⟪W1p.gradient PaperLib.Analysis.PDE.mixedCollisionHarmonicW1p,
       W1p.gradient (w : W1p volume PaperLib.Analysis.PDE.upperHalfUnitDisk 2)⟫_ℝ = 0 := by
   let L : W1p volume PaperLib.Analysis.PDE.upperHalfUnitDisk 2 →L[ℝ] ℝ :=
-    (innerSL ℝ (W1p.gradient PaperLib.Analysis.PDE.mixedCollisionHarmonicW1p)).comp W1p.gradientL
+    (innerSL ℝ (W1p.gradient PaperLib.Analysis.PDE.mixedCollisionHarmonicW1p)).comp W1p.gradient
   have hL : L (w : W1p volume PaperLib.Analysis.PDE.upperHalfUnitDisk 2) = 0 :=
     w1p0Submodule_subset_of_isClosed (isClosed_eq L.continuous continuous_const) (fun φ ↦ by
       change L (W1p.ofTestFunctionₗ volume PaperLib.Analysis.PDE.upperHalfUnitDisk 2 φ) = 0
-      rw [ContinuousLinearMap.comp_apply, W1p.gradientL_apply, innerSL_apply_apply,
+      rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply,
         L2.inner_def, W1p.gradient_ofTestFunctionₗ]
       have hae : (fun x ↦ ⟪W1p.gradient PaperLib.Analysis.PDE.mixedCollisionHarmonicW1p x,
           gradientTestFunctionLp (mu := volume) 2 φ x⟫_ℝ) =ᵐ[
@@ -1083,7 +1083,7 @@ private lemma inner_grad_mixedCollision_w1p0_zero
           by_contra hne; exact hx (support_gradient_testFunction_subset φ hne)
         rw [h0, inner_zero_right]]
       exact PaperLib.Analysis.PDE.mixedCollisionHarmonicW1p_weakHarmonic φ) w.property
-  simpa only [L, ContinuousLinearMap.comp_apply, W1p.gradientL_apply, innerSL_apply_apply] using hL
+  simpa only [L, ContinuousLinearMap.comp_apply, innerSL_apply_apply] using hL
 
 private lemma inner_sobolevGradL_row_eq {d : ℕ} {Ω : Opens (Euc d)} (u v : SobolevH1Vec Ω)
     (i : Fin d) :
@@ -1097,14 +1097,14 @@ private lemma inner_sobolevGradL_row_eq {d : ℕ} {Ω : Opens (Euc d)} (u v : So
     have h1 : sobolevGradL u i + sobolevGradL v i = sobolevGradL (u + v) i := by
       rw [map_add]; rfl
     have h2 : W1p.gradient (u i) + W1p.gradient (v i) = W1p.gradient ((u + v) i) := by
-      rw [← W1p.gradientL_apply, ← W1p.gradientL_apply, ← map_add, W1p.gradientL_apply]; rfl
+      rw [← map_add]; rfl
     rw [h1, h2, hnorm]
   have hsub : ‖sobolevGradL u i - sobolevGradL v i‖ ^ 2 =
       ‖W1p.gradient (u i) - W1p.gradient (v i)‖ ^ 2 := by
     have h1 : sobolevGradL u i - sobolevGradL v i = sobolevGradL (u - v) i := by
       rw [map_sub]; rfl
     have h2 : W1p.gradient (u i) - W1p.gradient (v i) = W1p.gradient ((u - v) i) := by
-      rw [← W1p.gradientL_apply, ← W1p.gradientL_apply, ← map_sub, W1p.gradientL_apply]; rfl
+      rw [← map_sub]; rfl
     rw [h1, h2, hnorm]
   have hp1 := norm_add_sq_real (sobolevGradL u i) (sobolevGradL v i)
   have hm1 := norm_sub_sq_real (sobolevGradL u i) (sobolevGradL v i)
@@ -1128,9 +1128,7 @@ private lemma inner_sobolevGradL_mixedCollision_zero
     inner_grad_mixedCollision_w1p0_zero (v 0)
   have h1 : ⟪W1p.gradient (0 : W1p volume PaperLib.Analysis.PDE.upperHalfUnitDisk 2),
       W1p.gradient (sobolevH10VecInclL v 1)⟫_ℝ = 0 :=
-    inner_zero_left_of_eq
-      ((W1p.gradientL_apply (0 : W1p volume PaperLib.Analysis.PDE.upperHalfUnitDisk 2)).symm.trans
-        (map_zero W1p.gradientL))
+    inner_zero_left_of_eq (map_zero W1p.gradient)
   exact (congrArg₂ (· + ·) h0 h1).trans (add_zero 0)
 
 /-- **standard Lean axioms Stokes sharpness counterexample (corner / zero-viscosity
@@ -1317,8 +1315,8 @@ theorem satisfiesInfSupWith_coupledFluidStructure (hd : 0 < d)
   have hdiv_w : sobolevDivH10L w = (E q : L2D Ω) :=
     (coe_sobolevDivH10ZeroMeanL_apply hfin w).symm.trans (congrArg Subtype.val (hB_div (E q)))
   have hdiv_q : fluidDivL hF (v : SobolevH1Vec Ω) = q := Lp.ext <|
-    (fluidDivL_apply_ae hF v.1).trans <|
-      (show (sobolevDivL v.1 : Euc d → ℝ) =ᵐ[volume.restrict (F : Set _)]
+    (fluidDivL_apply_ae hF v.val).trans <|
+      (show (sobolevDivL v.val : Euc d → ℝ) =ᵐ[volume.restrict (F : Set _)]
         ((E q : L2D Ω) : Euc d → ℝ) by dsimp only [v]; rw [← sobolevDivH10L_apply w, hdiv_w]).trans
         (fluidToSolidCompensationL_restrict_fluid_ae hF hS hdisj hfin hS_pos q)
   rw [coupledFluidPressureBilin_apply, Submodule.coe_neg, map_neg, inner_neg_left, neg_neg,

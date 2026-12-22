@@ -281,11 +281,11 @@ theorem existsUnique_units_smul_of_mem_scalarCenter (ρ : Representation k G V) 
   simpa using h1
 
 private noncomputable def scalarCenterUnit (ρ : Representation k G V) (g : ρ.scalarCenter) : kˣ :=
-  (existsUnique_units_smul_of_mem_scalarCenter ρ g.2).choose
+  (existsUnique_units_smul_of_mem_scalarCenter ρ g.property).choose
 
 private theorem scalarCenterUnit_spec (ρ : Representation k G V) (g : ρ.scalarCenter) :
     ρ (g : G) = (scalarCenterUnit ρ g : k) • (1 : Module.End k V) :=
-  (existsUnique_units_smul_of_mem_scalarCenter ρ g.2).choose_spec.1
+  (existsUnique_units_smul_of_mem_scalarCenter ρ g.property).choose_spec.1
 
 /-- For a representation `ρ` on a nontrivial `k`-vector space `V`, `ρ.scalarCenterHom` is the
 group homomorphism `ρ.scalarCenter →* kˣ` sending each `g ∈ ρ.scalarCenter` to the unique unit
@@ -296,7 +296,7 @@ noncomputable def scalarCenterHom (ρ : Representation k G V) : ρ.scalarCenter 
     (existsUnique_units_smul_of_mem_scalarCenter ρ (one_mem ρ.scalarCenter)).unique
       (scalarCenterUnit_spec ρ 1) (by simp)
   map_mul' g₁ g₂ := by
-    refine (existsUnique_units_smul_of_mem_scalarCenter ρ (mul_mem g₁.2 g₂.2)).unique
+    refine (existsUnique_units_smul_of_mem_scalarCenter ρ (mul_mem g₁.property g₂.property)).unique
       (scalarCenterUnit_spec ρ (g₁ * g₂)) ?_
     ext v
     rw [map_mul, mul_apply_eq_comp, scalarCenterUnit_spec ρ g₁, scalarCenterUnit_spec ρ g₂]
@@ -315,7 +315,7 @@ theorem apply_coe_eq_scalarCenterHom_smul (ρ : Representation k G V) (g : ρ.sc
 theorem scalarCenterHom_eq_of_smul (ρ : Representation k G V) {g : ρ.scalarCenter} {u : kˣ}
     (hu : ρ (g : G) = (u : k) • (1 : Module.End k V)) :
     ρ.scalarCenterHom g = u :=
-  (existsUnique_units_smul_of_mem_scalarCenter ρ g.2).unique
+  (existsUnique_units_smul_of_mem_scalarCenter ρ g.property).unique
     (apply_coe_eq_scalarCenterHom_smul ρ g) hu
 
 /-- The kernel of `ρ.scalarCenterHom` is the pullback `ρ.ker.comap ρ.scalarCenter.subtype` of

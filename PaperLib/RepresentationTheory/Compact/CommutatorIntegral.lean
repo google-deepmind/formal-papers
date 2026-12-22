@@ -59,6 +59,8 @@ essential, all proved unconditionally under standard Lean axioms (`propext`, `Cl
   `doi:10.1017/cbo9780511609572`.
 * B. Simon, *Representations of Finite and Compact Groups*, American Mathematical Society, 1995,
   `doi:10.1090/gsm/010`.
+* Thibaut Lemoine, *Almost flat highest weights and application to Wilson loops on compact
+  surfaces*, arXiv:2303.11286 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -203,7 +205,7 @@ theorem integral_character_mul_conj [IsAlgClosed 𝕜] (π : ContRepresentation 
           ∂haarProb G) := integral_conj
     rw [hconj_int, ← conjAverage_apply_apply G (𝕜 := 𝕜),
       conjAverage_matrixCoeff π hπ huπ hirrπ (e i) (π x⁻¹ (e i)),
-      ContinuousMap.smul_apply, ContinuousMap.star_apply, smul_eq_mul, RCLike.star_def]
+      smul_apply, ContinuousMap.star_apply, smul_eq_mul, RCLike.star_def]
     simp only [map_mul, map_inv₀, RCLike.conj_natCast, RCLike.conj_conj, inner_conj_symm]
     rw [← huπ.inner_map_right x (e i) (e i)]
   calc ∫ g : G, character π hπ (x * g * y * g⁻¹) ∂haarProb G
@@ -228,7 +230,7 @@ theorem integral_character_mul_inv_mul_self [IsAlgClosed 𝕜] (π : ContReprese
     ∫ y : G, character π hπ (x * y⁻¹) * character π hπ y ∂haarProb G =
       (Module.finrank 𝕜 V : 𝕜)⁻¹ * character π hπ x := by
   rw [← continuousConv_apply_eq_integral_mul_inv,
-    continuousConv_character_self π hπ huπ hirrπ, ContinuousMap.smul_apply, smul_eq_mul]
+    continuousConv_character_self π hπ huπ hirrπ, smul_apply, smul_eq_mul]
 
 /-- **Integral convolution orthogonality of characters of inequivalent irreducibles:**
 `∫ y, χ_π(x * y⁻¹) * χ_ρ(y) ∂haarProb G = 0`. -/
@@ -240,7 +242,7 @@ theorem integral_character_mul_inv_mul_of_isEmpty_equiv (π : ContRepresentation
     ∫ y : G, character π hπ (x * y⁻¹) * character ρ hρ y ∂haarProb G = 0 := by
   rw [← continuousConv_apply_eq_integral_mul_inv,
     continuousConv_character_of_isEmpty_equiv π hπ ρ hρ huπ huρ hirrπ hirrρ hne,
-    ContinuousMap.zero_apply]
+    zero_apply]
 
 /-- **Integral character convolution formula** for irreducible unitary representations `π` and
 `ρ` of a compact group `G`:
@@ -427,7 +429,7 @@ private local instance instFactZeroLtOneRealComm : Fact ((0 : ℝ) < 1) := ⟨ze
 
 private lemma character_fourierRep_one (x : Multiplicative (AddCircle (1 : ℝ))) :
     character (fourierRep (1 : ℝ) 1) (continuous_fourierRep (1 : ℝ) 1) x =
-      fourier (T := (1 : ℝ)) 1 (Multiplicative.toAdd x) := by
+      AddCircle.fourier (T := (1 : ℝ)) 1 (Multiplicative.toAdd x) := by
   rw [character_fourierRep]; rfl
 
 private lemma not_isIrreducible_of_single_zero_invariant
@@ -466,7 +468,7 @@ theorem integral_character_mul_commutator_fourier_one (x : Multiplicative (AddCi
       ∫ z : Multiplicative (AddCircle (1 : ℝ)),
         character (fourierRep (1 : ℝ) 1) (continuous_fourierRep (1 : ℝ) 1)
           (x * (y * z * y⁻¹ * z⁻¹)) ∂haarProb _ ∂haarProb _ =
-      fourier (T := (1 : ℝ)) 1 (Multiplicative.toAdd x) := by
+      AddCircle.fourier (T := (1 : ℝ)) 1 (Multiplicative.toAdd x) := by
   have h := integral_character_mul_commutator (fourierRep (1 : ℝ) 1)
     (continuous_fourierRep (1 : ℝ) 1) (isUnitary_fourierRep (1 : ℝ) 1)
     (isIrreducible_fourierRep (1 : ℝ) 1) x
@@ -482,7 +484,7 @@ theorem integral_character_mul_finProd_commutator_fourier_one (g : ℕ)
       character (fourierRep (1 : ℝ) 1) (continuous_fourierRep (1 : ℝ) 1)
         (x * (List.ofFn fun i : Fin g ↦ (p i).1 * (p i).2 * (p i).1⁻¹ * (p i).2⁻¹).prod)
         ∂Measure.pi (fun _ : Fin g ↦ (haarProb _).prod (haarProb _)) =
-      fourier (T := (1 : ℝ)) 1 (Multiplicative.toAdd x) := by
+      AddCircle.fourier (T := (1 : ℝ)) 1 (Multiplicative.toAdd x) := by
   have h := integral_character_mul_finProd_commutator (fourierRep (1 : ℝ) 1)
     (continuous_fourierRep (1 : ℝ) 1) (isUnitary_fourierRep (1 : ℝ) 1)
     (isIrreducible_fourierRep (1 : ℝ) 1) g x
@@ -524,7 +526,7 @@ noncomputable def diagFourierRep :
         ((WithLp.linearEquiv 2 ℂ (Fin 2 → ℂ)).symm.toLinearMap.comp
           ((LinearMap.pi fun i : Fin 2 ↦
             if i = 0 then LinearMap.proj (R := ℂ) 0 else
-              fourier (T := (1 : ℝ)) 1 (Multiplicative.toAdd x) •
+              AddCircle.fourier (T := (1 : ℝ)) 1 (Multiplicative.toAdd x) •
                 LinearMap.proj (R := ℂ) 1).comp
             (WithLp.linearEquiv 2 ℂ (Fin 2 → ℂ)).toLinearMap)).toContinuousLinearMap
       map_one' := ContinuousLinearMap.ext fun v ↦ by
@@ -534,13 +536,13 @@ noncomputable def diagFourierRep :
         rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
         fin_cases i
         · simp
-        · simp [toAdd_mul, AddCircle.toCircle_add, Circle.coe_mul, mul_assoc] }
+        · simp [toAdd_mul, AddCircle.toCircle_add, mul_assoc] }
 
 /-- Coordinate evaluation of `ContRepresentation.diagFourierRep`. -/
 @[simp, grind =] theorem diagFourierRep_apply (x : Multiplicative (AddCircle (1 : ℝ)))
     (v : EuclideanSpace ℂ (Fin 2)) (i : Fin 2) :
     diagFourierRep x v i =
-      if i = 0 then v 0 else fourier (T := (1 : ℝ)) 1 (Multiplicative.toAdd x) * v 1 := by
+      if i = 0 then v 0 else AddCircle.fourier (T := (1 : ℝ)) 1 (Multiplicative.toAdd x) * v 1 := by
   fin_cases i <;> rfl
 
 /-- `ContRepresentation.diagFourierRep` is continuous. -/
@@ -551,7 +553,7 @@ theorem continuous_diagFourierRep : Continuous diagFourierRep := by
         (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin 2 ↦ ℂ) 0).smulRight
             (EuclideanSpace.single 0 (1 : ℂ)) ∘L
           (WithLp.linearEquiv 2 ℂ (Fin 2 → ℂ)).toContinuousLinearEquiv.toContinuousLinearMap +
-        fourier (T := (1 : ℝ)) 1 (Multiplicative.toAdd x) •
+        AddCircle.fourier (T := (1 : ℝ)) 1 (Multiplicative.toAdd x) •
           ((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin 2 ↦ ℂ) 1).smulRight
             (EuclideanSpace.single 1 (1 : ℂ)) ∘L
             (WithLp.linearEquiv 2 ℂ (Fin 2 → ℂ)).toContinuousLinearEquiv.toContinuousLinearMap) :=
@@ -560,7 +562,7 @@ theorem continuous_diagFourierRep : Continuous diagFourierRep := by
       fin_cases i <;> simp
   rw [heq]
   exact continuous_const.add
-    (((fourier (T := (1 : ℝ)) 1).continuous.comp continuous_id).smul continuous_const)
+    (((AddCircle.fourier (T := (1 : ℝ)) 1).continuous.comp continuous_id).smul continuous_const)
 
 /-- `ContRepresentation.diagFourierRep` is unitary. -/
 theorem isUnitary_diagFourierRep : IsUnitary diagFourierRep := by
@@ -569,12 +571,12 @@ theorem isUnitary_diagFourierRep : IsUnitary diagFourierRep := by
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _),
     EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
   simp only [Fin.sum_univ_two, diagFourierRep_apply, ↓reduceIte, Fin.isValue, Fin.reduceEq,
-    norm_mul, fourier_apply, Circle.norm_coe, one_mul]
+    norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
 
 /-- Character formula for `ContRepresentation.diagFourierRep`: `1 + fourier 1 x`. -/
 theorem character_diagFourierRep (x : Multiplicative (AddCircle (1 : ℝ))) :
     character diagFourierRep continuous_diagFourierRep x =
-      1 + fourier (T := (1 : ℝ)) 1 (Multiplicative.toAdd x) := by
+      1 + AddCircle.fourier (T := (1 : ℝ)) 1 (Multiplicative.toAdd x) := by
   set e := EuclideanSpace.basisFun (Fin 2) ℂ
   rw [character_apply_eq_sum_inner diagFourierRep continuous_diagFourierRep e x, Fin.sum_univ_two]
   simp [e, EuclideanSpace.inner_eq_star_dotProduct]
@@ -610,14 +612,14 @@ theorem integral_character_mul_conj_diagFourierRep_ne :
     have hsum : ((2⁻¹ : ℝ) : AddCircle (1 : ℝ)) + ((2⁻¹ : ℝ) : AddCircle (1 : ℝ)) = 0 := by
       rw [← AddCircle.coe_add, show (2⁻¹ : ℝ) + 2⁻¹ = (1 : ℝ) by norm_num, AddCircle.coe_period]
     rw [hsum]; rfl
-  have hf1 : fourier (T := (1 : ℝ)) 1 (Multiplicative.toAdd x) = -1 := by
-    change fourier (T := (1 : ℝ)) 1 ((2⁻¹ : ℝ) : AddCircle (1 : ℝ)) = -1
-    rw [fourier_coe_apply,
+  have hf1 : AddCircle.fourier (T := (1 : ℝ)) 1 (Multiplicative.toAdd x) = -1 := by
+    change AddCircle.fourier (T := (1 : ℝ)) 1 ((2⁻¹ : ℝ) : AddCircle (1 : ℝ)) = -1
+    rw [AddCircle.fourier_coe_apply,
       show (2 * ↑Real.pi * Complex.I * (1 : ℤ) * (2⁻¹ : ℝ) / (1 : ℝ) : ℂ) = ↑Real.pi * Complex.I by
         push_cast; ring,
       Complex.exp_pi_mul_I]
   simp_rw [hcomm, hxx]
-  simp only [character_diagFourierRep, toAdd_one, fourier_eval_zero, integral_const,
+  simp only [character_diagFourierRep, toAdd_one, AddCircle.fourier_eval_zero, integral_const,
     probReal_univ, one_smul, hf1]
   norm_num
 

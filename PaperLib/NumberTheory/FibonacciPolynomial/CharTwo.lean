@@ -55,6 +55,11 @@ translates of $F_{2^k \pm 1}(X)$.
   `Polynomial.not_isUnit_gcd_fibonacciPoly_two_pow_add_one`,
   `Polynomial.not_isUnit_gcd_fibonacciPoly_two_pow_sub_one_add_one`: $\mathbb{F}_2$ divisor
   factorization, self-conjugacy obstruction, and non-unit $\gcd$ theorems.
+
+## References
+
+* William F. Klostermeyer, *Prime Nullspace Matrices and Even Dominating Sets*, arXiv:2610.31475
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

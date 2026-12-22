@@ -54,6 +54,12 @@ closed sharpness obstruction:
 - `NumberField.rat_empty_posExistDefinable_int_sInteger`,
   `FirstOrder.Ring.not_posExistDefinable₁_int_of_isAlgClosed`,
   `FirstOrder.Ring.complex_not_posExistDefinable₁_int`.
+
+## References
+
+* Natalia Hormazábal, Carlos Martínez-Ranero, *The Diophantine problem for addition and
+  divisibility for rings of $S$-integers of quadratic imaginary extensions of $\mathbb{Q}$*,
+  arXiv:2510.15758 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -45,10 +45,10 @@ namespace AntipodalSphere
 basepoint `b : Fin k → ℤ` and step-order permutation `π : Equiv.Perm (Fin k)`. -/
 def kuhnVertex {k : ℕ} (b : Fin k → ℤ) (π : Equiv.Perm (Fin k)) (i : Fin (k + 1)) (c : Fin k) :
     ℤ :=
-  b c + if (π c).1 < i.1 then 1 else 0
+  b c + if (π c).val < i.val then 1 else 0
 
 lemma kuhnVertex_def {k : ℕ} (b : Fin k → ℤ) (π : Equiv.Perm (Fin k)) (i : Fin (k + 1))
-    (c : Fin k) : kuhnVertex b π i c = b c + if (π c).1 < i.1 then 1 else 0 := rfl
+    (c : Fin k) : kuhnVertex b π i c = b c + if (π c).val < i.val then 1 else 0 := rfl
 
 /-- The initial (`0`-th) vertex of the Kuhn simplex `(b, π)` is the basepoint `b`. -/
 @[simp, grind =]
@@ -157,7 +157,7 @@ lemma permCastSucc_injective {m : ℕ} : Function.Injective (permCastSucc (m := 
 /-- Any permutation `π : Equiv.Perm (Fin (m + 1))` fixing `Fin.last m` sends `i.castSucc` into
 `{0, ..., m - 1}`. -/
 lemma val_apply_castSucc_lt {m : ℕ} {π : Equiv.Perm (Fin (m + 1))}
-    (h : π (Fin.last m) = Fin.last m) (i : Fin m) : (π i.castSucc).1 < m :=
+    (h : π (Fin.last m) = Fin.last m) (i : Fin m) : (π i.castSucc).val < m :=
   Nat.lt_of_le_of_ne (Nat.le_of_lt_succ (π i.castSucc).isLt)
     (Fin.val_ne_of_ne fun heq ↦ (Fin.castSucc_lt_last i).ne (π.injective (heq.trans h.symm)))
 
@@ -167,8 +167,8 @@ lemma exists_permCastSucc_of_symm_last {m : ℕ} {π : Equiv.Perm (Fin (m + 1))}
     (h : π.symm (Fin.last m) = Fin.last m) :
     ∃ π' : Equiv.Perm (Fin m), permCastSucc π' = π := by
   have h' : π (Fin.last m) = Fin.last m := (π.symm_apply_eq.mp h).symm
-  refine ⟨{ toFun := fun i ↦ ⟨(π i.castSucc).1, val_apply_castSucc_lt h' i⟩
-            invFun := fun i ↦ ⟨(π.symm i.castSucc).1, val_apply_castSucc_lt h i⟩
+  refine ⟨{ toFun := fun i ↦ ⟨(π i.castSucc).val, val_apply_castSucc_lt h' i⟩
+            invFun := fun i ↦ ⟨(π.symm i.castSucc).val, val_apply_castSucc_lt h i⟩
             left_inv := fun i ↦ by ext; simp
             right_inv := fun i ↦ by ext; simp }, ?_⟩
   ext x; refine Fin.lastCases ?_ (fun i ↦ ?_) x <;> simp [h']
@@ -325,9 +325,9 @@ lemma exists_init_kuhnVertex_eq_of_symm_last_ne {m : ℕ} (b : Fin (m + 1) → �
     ∃ r : Fin m, Fin.init (kuhnVertex b π r.castSucc.castSucc) =
       Fin.init (kuhnVertex b π r.succ.castSucc) := by
   have hne : π (Fin.last m) ≠ Fin.last m := fun h ↦ hπ (π.symm_apply_eq.mpr h.symm)
-  have hlt : (π (Fin.last m)).1 < m :=
+  have hlt : (π (Fin.last m)).val < m :=
     Nat.lt_of_le_of_ne (Nat.le_of_lt_succ (π (Fin.last m)).isLt) (Fin.val_ne_of_ne hne)
-  refine ⟨⟨(π (Fin.last m)).1, hlt⟩, ?_⟩
+  refine ⟨⟨(π (Fin.last m)).val, hlt⟩, ?_⟩
   ext j
   simp only [Fin.init, kuhnVertex, Fin.val_castSucc, Fin.val_succ]
   have hj := Fin.val_ne_of_ne (π.injective.ne (Fin.castSucc_lt_last j).ne)
@@ -348,7 +348,7 @@ lemma labelAltZMod2_insertNth_castSucc_eq_zero {n m : ℕ} (hn : 0 < n)
   refine labelAltZMod2_eq_zero_of_apply_eq b r.castSucc_lt_succ.ne ?_
   simp only [Function.comp_apply, gridLabel]
   congr 3
-  let d : Fin m := ⟨c₀.1, Nat.lt_of_le_of_ne (Nat.le_of_lt_succ c₀.isLt) (Fin.val_ne_of_ne hπ)⟩
+  let d : Fin m := ⟨c₀.val, Nat.lt_of_le_of_ne (Nat.le_of_lt_succ c₀.isLt) (Fin.val_ne_of_ne hπ)⟩
   have hd : d.castSucc = c₀ := Fin.ext rfl
   have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hsq : ∀ i : Fin (m + 1),
@@ -625,8 +625,8 @@ lemma exists_grid_no_complementary_labels {n : ℕ} (hn : 0 < n)
           (gridLabel hn F hN x₁).2 = (gridLabel hn F hN x₂).2 := by
   let K : Set (Fin n → ℝ) := Set.pi Set.univ (fun _ : Fin n ↦ Set.Icc (-1 : ℝ) 1)
   have hK : IsCompact K := isCompact_univ_pi (fun _ ↦ isCompact_Icc)
-  have hΦ : Continuous (fun u : Fin n → ℝ ↦ (F (cubeToSphere n u)).1) :=
-    continuous_subtype_val.comp (hF_cont.comp (continuous_cubeToSphere n))
+  have hΦ : Continuous (fun u : Fin n → ℝ ↦ (F (cubeToSphere n u)).val) :=
+    continuous_subtypeVal.comp (hF_cont.comp (continuous_cubeToSphere n))
   obtain ⟨δ, hδ, hdist⟩ := Metric.uniformContinuousOn_iff.mp
     (hK.uniformContinuousOn_of_continuous hΦ.continuousOn) (1 / (n : ℝ))
     (div_pos one_pos (Nat.cast_pos.mpr hn))
@@ -652,8 +652,8 @@ lemma exists_grid_no_complementary_labels {n : ℕ} (hn : 0 < n)
           simp [Real.dist_eq, ← sub_div, abs_div, abs_of_pos hN_pos]
       _ ≤ 1 / (N : ℝ) := div_le_div_of_nonneg_right (by exact_mod_cast hdiff c) hN_pos.le
       _ < δ := h1N_lt
-  have hnorm : ‖(F (cubeToSphere n (scaleGrid hN x₁))).1 -
-      (F (cubeToSphere n (scaleGrid hN x₂))).1‖ < 1 / (n : ℝ) := by
+  have hnorm : ‖(F (cubeToSphere n (scaleGrid hN x₁))).val -
+      (F (cubeToSphere n (scaleGrid hN x₂))).val‖ < 1 / (n : ℝ) := by
     simpa [dist_eq_norm] using hdist _ (hmemK x₁ hx₁) _ (hmemK x₂ hx₂) hd
   exact sphereLabelSign_eq_of_norm_sub_lt hn hnorm
 

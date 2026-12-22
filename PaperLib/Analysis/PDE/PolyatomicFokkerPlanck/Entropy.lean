@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Analysis.PDE.PolyatomicFokkerPlanck.Operator
-public import TauCeti.MeasureTheory.Integral.Entropy
+public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.MeanValue
@@ -44,6 +44,11 @@ logarithmic IBP, Fisher defects, shifted Cramér–Rao, score rigidity, and one-
   `KineticTheory.polyatomic_one_species_dissipation_le_zero`,
   `KineticTheory.polyatomic_one_species_dissipation_eq_iff`: temperature coupling and one-species
   dissipation inequality.
+
+## References
+
+* Marlies Pirner, *A consistent non-linear Fokker-Planck model for a gas mixture of polyatomic
+  molecules*, arXiv:2501.04029 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

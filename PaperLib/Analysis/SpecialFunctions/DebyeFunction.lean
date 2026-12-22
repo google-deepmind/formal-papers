@@ -5,7 +5,6 @@ public import Mathlib.NumberTheory.Bernoulli
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic
 
 import PaperLib.Analysis.SpecialFunctions.ComplexDilogarithm
-import PaperLib.Analysis.SpecialFunctions.StirlingBinet
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -13,6 +12,8 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.NumberTheory.ZetaValues
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.NumberTheory.Bernoulli.Values
+import TauCeti.NumberTheory.ZetaValues
 
 /-!
 # Complex Debye Function, Bernoulli Asymptotics, and Dilogarithm Evaluation
@@ -49,6 +50,11 @@ $\Omega_2 \to \Omega_1$ reflection reduction.
   `Complex.polylog_two_reflection_on_omega2`: dilogarithm evaluation via the Debye series on
   $\Omega_1$, explicit $O(6^{-2n})$ term decay, and reflection reduction from $\Omega_2$ to
   $\Omega_1$.
+
+## References
+
+* Alexey Kuznetsov, *Computing the Barnes $G$-function and the gamma function in the entire
+  complex plane*, arXiv:2109.12061 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,7 +91,8 @@ theorem debyeIntegrand_of_ne_zero {u : ℂ} (hu : u ≠ 0) :
 private lemma abs_bernoulli_even_eq (n : ℕ) :
     |(bernoulli (2 * (n + 1)) : ℝ)| =
       (-1 : ℝ) ^ (n + 1 + 1) * (bernoulli (2 * (n + 1)) : ℝ) := by
-  have hpos := Real.neg_one_pow_mul_bernoulli_two_mul_pos (j := n + 1) (Nat.succ_le_succ n.zero_le)
+  have hpos : (0 : ℝ) < (-1 : ℝ) ^ (n + 1 + 1) * (bernoulli (2 * (n + 1)) : ℝ) := by
+    exact_mod_cast TauCeti.neg_one_pow_mul_bernoulli_two_mul_pos (k := n + 1) (Nat.succ_ne_zero n)
   rw [← abs_of_pos hpos, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
 
 private lemma abs_bernoulli_even_div_eq_tsum (n : ℕ) :
@@ -172,32 +179,11 @@ $|B_{2(n+1)}| / (2(n+1))! \le (\pi^2 / 3) / (2\pi)^{2(n+1)}$ for every $n \in \m
 theorem abs_bernoulli_even_div_factorial_le (n : ℕ) :
     |(bernoulli (2 * (n + 1)) : ℝ)| / ((2 * (n + 1)).factorial : ℝ) ≤
       (Real.pi ^ 2 / 3) / (2 * Real.pi) ^ (2 * (n + 1)) := by
-  have hzeta := hasSum_zeta_nat (k := n + 1) (Nat.succ_ne_zero n)
-  have hle_zeta2 : ∑' m : ℕ, (1 : ℝ) / (m : ℝ) ^ (2 * (n + 1)) ≤ Real.pi ^ 2 / 6 := by
-    rw [← hasSum_zeta_two.tsum_eq]
-    refine hzeta.summable.tsum_le_tsum (fun m ↦ ?_) hasSum_zeta_two.summable
-    rcases eq_or_ne m 0 with rfl | hm
-    · simp [zero_pow (by omega : 2 * (n + 1) ≠ 0)]
-    · exact one_div_le_one_div_of_le (by positivity)
-        (pow_le_pow_right₀ (by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hm) (by omega))
-  have heq := abs_bernoulli_even_div_eq_tsum n
-  rw [← heq] at hle_zeta2
-  have h2pi_pos : (0 : ℝ) < (2 * Real.pi) ^ (2 * (n + 1)) := by positivity
-  have hfac_pos : (0 : ℝ) < ((2 * (n + 1)).factorial : ℝ) := by positivity
-  have hzpow : (2 * Real.pi) ^ (-(2 * (n + 1) : ℤ)) =
-      ((2 * Real.pi) ^ (2 * (n + 1)))⁻¹ := by
-    rw [show -(2 * (n + 1) : ℤ) = -((2 * (n + 1) : ℕ) : ℤ) by push_cast; rfl,
-      zpow_neg, zpow_natCast]
-  rw [hzpow] at hle_zeta2
-  have hmul := mul_le_mul_of_nonneg_right hle_zeta2
-    (by positivity : 0 ≤ 2 / (2 * Real.pi) ^ (2 * (n + 1)))
-  have hlhs : |(bernoulli (2 * (n + 1)) : ℝ)| /
-        (2 * ((2 * (n + 1)).factorial : ℝ) * ((2 * Real.pi) ^ (2 * (n + 1)))⁻¹) *
-      (2 / (2 * Real.pi) ^ (2 * (n + 1))) =
-      |(bernoulli (2 * (n + 1)) : ℝ)| / ((2 * (n + 1)).factorial : ℝ) := by
-    field_simp [hfac_pos.ne', h2pi_pos.ne']
-  rw [hlhs] at hmul
-  exact hmul.trans_eq (by ring)
+  have hbound := TauCeti.abs_bernoulliFun_le_pi_sq_div_three_mul_factorial_div (2 * (n + 1))
+    (Set.left_mem_Icc.mpr zero_le_one)
+  rw [bernoulliFun_eval_zero] at hbound
+  rw [div_le_iff₀ (by positivity : (0 : ℝ) < ((2 * (n + 1)).factorial : ℝ))]
+  exact hbound.trans_eq (by ring)
 
 /-! ### Power Series and Holomorphy of the Debye Integrand -/
 
@@ -261,7 +247,7 @@ private lemma hasFPowerSeriesOnBall_ofScalars_two_pi {f : ℂ → ℂ} {c : ℕ 
     refine ENNReal.le_of_forall_nnreal_lt fun r hr_lt ↦ ?_
     have hr_real : (r : ℝ) < 2 * Real.pi := by
       rwa [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_lt_ofReal_iff (by positivity)] at hr_lt
-    have hsum := hr r r.2 hr_real
+    have hsum := hr r r.val_nonneg hr_real
     obtain ⟨N, hN⟩ := (Filter.eventually_atTop.mp (hsum.tendsto_atTop_zero.eventually
       (eventually_le_nhds zero_lt_one)))
     have hne : (Finset.range (N + 1)).Nonempty := ⟨0, Finset.mem_range.mpr (Nat.succ_pos N)⟩

@@ -15,11 +15,11 @@ unweighted and weighted semistable subcategories `ModuleCat.semistableTorsionCla
 ($\overline{\mathcal{T}}_\delta$) and `ModuleCat.weightedSemistableTorsionClass`
 ($\overline{\mathcal{T}}_{\delta, w}$), and establishes:
 
-1. **Baumann–Kamnitzer–Tingley Torsion Class Theorem** (`\label{thm:tt-asai}`): for every
+1. **Baumann–Kamnitzer–Tingley Torsion Class Theorem**: for every
    stability vector $\delta \in \mathbb{R}^n$ and weight vector $w \in \mathbb{R}^n$,
    $\overline{\mathcal{T}}_\delta$ and $\overline{\mathcal{T}}_{\delta, w}$ are torsion classes
    in $\mathrm{mod}\,\Lambda$.
-2. **Asai's $\delta$-Vector Semistability Identity** (`\label{thm:tt-asai}`): for any basic
+2. **Asai's $\delta$-Vector Semistability Identity**: for any basic
    $\tau$-tilting pair $(M, P)$ with $\delta = \delta_{(M,P)}$ and simple endomorphism dimensions
    $d_i = \dim_k \mathrm{End}_\Lambda(S_i)$,
    $\mathrm{Fac}\,M = \overline{\mathcal{T}}_{\delta, d}$. When $d_1 = \cdots = d_n$ (in particular
@@ -38,6 +38,11 @@ unweighted and weighted semistable subcategories `ModuleCat.semistableTorsionCla
 * `ModuleCat.facClass_eq_semistableTorsionClass_of_equal_endSimpleDim`,
   `ModuleCat.facClass_eq_semistableTorsionClass_of_isAlgClosed`: unweighted equality when simple
   endomorphism dimensions agree or when $k$ is algebraically closed.
+
+## References
+
+* Peigen Cao, *Modules determined by their Newton polytopes*, arXiv:2501.07310 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -119,8 +124,8 @@ variable {k : Type u} [Field k] {Λ : Type u} [Ring Λ] [Algebra k Λ]
 attribute [local instance] ModuleCat.moduleOfAlgebraModule
   ModuleCat.isScalarTower_of_algebra_moduleCat
 
-/-- **Baumann–Kamnitzer–Tingley Proposition 3.1 (Weighted Form)** (`\label{thm:tt-asai}`):
-for every `δ w : Fin n → ℝ`, `weightedSemistableTorsionClass k S δ w` is a finite-dimensional
+/-- **Baumann–Kamnitzer–Tingley Proposition 3.1 (Weighted Form)**:
+for every `δ w: Fin n → ℝ`, `weightedSemistableTorsionClass k S δ w` is a finite-dimensional
 torsion class in `mod(Λ)`. -/
 theorem isFinDimTorsionClass_weightedSemistableTorsionClass {n : ℕ}
     (S : Fin n → ModuleCat.{u} Λ) (δ w : Fin n → ℝ) :
@@ -221,8 +226,8 @@ theorem isFinDimTorsionClass_weightedSemistableTorsionClass {n : ℕ}
         inferInstance inferInstance
     exact hExt Sbp hSbp hX hY
 
-/-- **Baumann–Kamnitzer–Tingley Proposition 3.1 (Unweighted Form)** (`\label{thm:tt-asai}`):
-for every `δ : Fin n → ℝ`, `semistableTorsionClass k S δ` is a finite-dimensional torsion class in
+/-- **Baumann–Kamnitzer–Tingley Proposition 3.1 (Unweighted Form)**:
+for every `δ: Fin n → ℝ`, `semistableTorsionClass k S δ` is a finite-dimensional torsion class in
 `mod(Λ)`. -/
 theorem isFinDimTorsionClass_semistableTorsionClass {n : ℕ}
     (S : Fin n → ModuleCat.{u} Λ) (δ : Fin n → ℝ) :
@@ -239,7 +244,7 @@ attribute [local instance] ModuleCat.moduleOfAlgebraModule
   ModuleCat.isScalarTower_of_algebra_moduleCat
 
 /-- **Asai's $\delta$-Vector Semistability Identity (General Weighted Form)**
-(`\label{thm:tt-asai}`):
+:
 for any finite-dimensional `k`-algebra `Λ`, exhaustive projective family `Pfam` with simple
 quotients `Sfam`, and basic $\tau$-tilting pair `(M, P)` with `δ = pairDeltaVector Pfam M P`,
 `facClass k M` equals `weightedSemistableTorsionClass k Sfam δ w` where
@@ -272,6 +277,7 @@ theorem facClass_eq_weightedSemistableTorsionClass
   let : IsArtinian Λ M := isArtinian_of_tower k inferInstance
   let : IsNoetherian Λ P := isNoetherian_of_tower k inferInstance
   let : IsArtinian Λ P := isArtinian_of_tower k inferInstance
+  have hMP_tilt := ((isBasicTauTiltingPair_iff k M P).mp hMP).1
   have hFac_eq_orth := facClass_eq_leftArOrthogonal_inf_rightProjOrthogonal (k := k) hMP
   ext N; constructor
   · intro hNM
@@ -281,21 +287,21 @@ theorem facClass_eq_weightedSemistableTorsionClass
     dsimp only
     let : IsNoetherian Λ X := isNoetherian_of_tower k inferInstance
     let : IsArtinian Λ X := isArtinian_of_tower k inferInstance
-    have hWclass := isFinDimTorsionClass_fac_of_isTauRigid (k := k) M hMP.1.1.2.1
+    have hWclass := isFinDimTorsionClass_fac_of_isTauRigid (k := k) M hMP_tilt.1.2.1
     obtain ⟨VW, hWVW⟩ := hWclass
     have hWcl := (isFinDimTorsionClass_iff_closed (k := k) (Λ := Λ) _ hWVW.1).mp ⟨VW, hWVW⟩
     have : (facClass k M).IsClosedUnderQuotients := hWcl.2.1
     have hXM : facClass k M X := (facClass k M).prop_of_epi p hNM
     have hXfin : FiniteDimensional k X := (finDimProp_iff k Λ X).mp hXM.2
     have hXorth : (leftArOrthogonal k M ⊓ rightProjOrthogonal k P) X := hFac_eq_orth ▸ hXM
-    have hSub_ar : Subsingleton (X ⟶ arTranslate k M) := hXorth.1.2
+    have hSub_ar : Subsingleton (X ⟶ arTranslate k k M) := hXorth.1.2
     have hSub_P : Subsingleton (P ⟶ X) := hXorth.2.2
-    have hfin_ar : Module.finrank k (X ⟶ arTranslate k M) = 0 :=
+    have hfin_ar : Module.finrank k (X ⟶ arTranslate k k M) = 0 :=
       Module.finrank_zero_of_subsingleton
     have hfin_P : Module.finrank k (P ⟶ X) = 0 :=
       Module.finrank_zero_of_subsingleton
     have hpair := pairDeltaVector_weighted_pairing_eq k Pfam Sfam πfam hPfin hPneq hPexh
-      hSsimp hπcov M P X hMP.1.1.1
+      hSsimp hπcov M P X hMP_tilt.1.1
     dsimp only at hpair
     have hint : (0 : ℤ) ≤ ∑ i : Fin n,
         pairDeltaVector Pfam M P i * (endSimpleDim k Sfam i : ℤ) * (dimVector Sfam X i : ℤ) := by
@@ -309,7 +315,7 @@ theorem facClass_eq_weightedSemistableTorsionClass
     rw [weightedSemistableTorsionClass_iff] at hNsem
     have hNfin : FiniteDimensional k N := hNsem.1
     have hWclass : IsFinDimTorsionClass k Λ (facClass k M) :=
-      isFinDimTorsionClass_fac_of_isTauRigid (k := k) M hMP.1.1.2.1
+      isFinDimTorsionClass_fac_of_isTauRigid (k := k) M hMP_tilt.1.2.1
     have hPair :=
       (isFinDimTorsionClass_iff_rightOrthogonal (k := k) (Λ := Λ) (facClass k M)).mp hWclass
     obtain ⟨C, hCX2, hC, hWX1, hX3orth, hX3finProp⟩ :=
@@ -330,13 +336,13 @@ theorem facClass_eq_weightedSemistableTorsionClass
         simpa [Int.cast_sum, Int.cast_mul, Int.cast_natCast] using hsem3
       exact_mod_cast hreal3
     have hpair3 := pairDeltaVector_weighted_pairing_eq k Pfam Sfam πfam hPfin hPneq hPexh
-      hSsimp hπcov M P C.X₃ hMP.1.1.1
+      hSsimp hπcov M P C.X₃ hMP_tilt.1.1
     dsimp only at hpair3
     have hfin_M : Module.finrank k (M ⟶ C.X₃) = 0 := by
       have hSubM : Subsingleton (M ⟶ C.X₃) := ⟨fun a b ↦ by
         rw [hX3orth a (facClass_self k M), hX3orth b (facClass_self k M)]⟩
       exact Module.finrank_zero_of_subsingleton
-    have hfin_ar : Module.finrank k (C.X₃ ⟶ arTranslate k M) = 0 := by omega
+    have hfin_ar : Module.finrank k (C.X₃ ⟶ arTranslate k k M) = 0 := by omega
     have hfin_P : Module.finrank k (P ⟶ C.X₃) = 0 := by omega
     have hfinDimHom : ∀ (A B : ModuleCat.{u} Λ) [FiniteDimensional k A] [FiniteDimensional k B],
         FiniteDimensional k (A ⟶ B) := fun A B _ _ ↦
@@ -345,10 +351,10 @@ theorem facClass_eq_weightedSemistableTorsionClass
            map_add' := fun _ _ ↦ rfl
            map_smul' := fun _ _ ↦ rfl } : (A ⟶ B) →ₗ[k] (A →ₗ[k] B))
         (fun f g h ↦ by ext x; exact LinearMap.congr_fun h x)
-    have : FiniteDimensional k (arTranslate k M) := Module.Finite.trans Λ (arTranslate k M)
-    have : FiniteDimensional k (C.X₃ ⟶ arTranslate k M) := hfinDimHom C.X₃ (arTranslate k M)
+    have : FiniteDimensional k (arTranslate k k M) := Module.Finite.trans Λ (arTranslate k k M)
+    have : FiniteDimensional k (C.X₃ ⟶ arTranslate k k M) := hfinDimHom C.X₃ (arTranslate k k M)
     have : FiniteDimensional k (P ⟶ C.X₃) := hfinDimHom P C.X₃
-    have hSub_ar : Subsingleton (C.X₃ ⟶ arTranslate k M) :=
+    have hSub_ar : Subsingleton (C.X₃ ⟶ arTranslate k k M) :=
       Module.finrank_zero_iff.mp hfin_ar
     have hSub_P : Subsingleton (P ⟶ C.X₃) :=
       Module.finrank_zero_iff.mp hfin_P
@@ -360,7 +366,7 @@ theorem facClass_eq_weightedSemistableTorsionClass
     exact (facClass k M).prop_of_iso (asIso C.f ≪≫ eqToIso hCX2) hWX1
 
 /-- **Asai's $\delta$-Vector Semistability Identity (Equal Endomorphism Dimensions)**
-(`\label{thm:tt-asai}`): if every simple module `Sfam i` has the same `k`-endomorphism dimension
+: if every simple module `Sfam i` has the same `k`-endomorphism dimension
 `d`, then `facClass k M = semistableTorsionClass k Sfam δ`. -/
 theorem facClass_eq_semistableTorsionClass_of_equal_endSimpleDim
     {n : ℕ} (Pfam Sfam : Fin n → ModuleCat.{u} Λ)
@@ -435,7 +441,7 @@ theorem facClass_eq_semistableTorsionClass_of_equal_endSimpleDim
   · exact mul_nonneg (Nat.cast_nonneg d)
 
 /-- **Asai's $\delta$-Vector Semistability Identity (Algebraically Closed Base Field)**
-(`\label{thm:tt-asai}`): over an algebraically closed field `k`, `endSimpleDim k Sfam i = 1`
+: over an algebraically closed field `k`, `endSimpleDim k Sfam i = 1`
 for every simple module `Sfam i` by Schur's lemma, so
 `facClass k M = semistableTorsionClass k Sfam δ`. -/
 theorem facClass_eq_semistableTorsionClass_of_isAlgClosed

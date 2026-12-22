@@ -63,6 +63,12 @@ inner product spaces and concrete `Fin 2` qubit witnesses.
   `maximallyMixed_mem_densityStateSet_fin_two`, `maximallyMixed_not_mem_extremePoints_fin_two`,
   `outerSelf_single_mem_extremePoints_fin_two`, `outerSelf_single_zero_ne_one_fin_two`,
   `qubit_extreme_and_mixed_witness_fin_two`.
+
+## References
+
+* Christopher Langrenez, Stephan De Bièvre, David R. M. Arvidsson-Shukur, *Convex roofs
+  witnessing Kirkwood-Dirac nonpositivity*, arXiv:2407.04558 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -389,8 +395,8 @@ theorem extremePoints_densityStateSet (ι : Type*) [Fintype ι] :
       rintro _ ⟨k, -, rfl⟩
       exact (outerSelf_mem_densityStateSet_iff _).mpr (hXh.eigenvectorBasis.norm_eq_one k)
     have hzk₀ : z k₀ ∈ ({X} : Set (HermFrobenius ι)) :=
-      (isExtreme_singleton.mpr hX).mem_of_centerMass_mem hw_pos hz_sub
-        (hcm.symm ▸ Set.mem_singleton X) hk₀
+      (isExtreme_singleton.mpr hX).mem_of_centerMass_mem (fun k _ ↦ hw_nn k) hz_sub
+        (hcm.symm ▸ Set.mem_singleton X) hk₀ (hw_pos k₀ hk₀)
     refine ⟨hXh.eigenvectorBasis k₀, ?_, Set.mem_singleton_iff.mp hzk₀⟩
     rw [Metric.mem_sphere, dist_zero_right]
     exact hXh.eigenvectorBasis.norm_eq_one k₀
@@ -721,40 +727,12 @@ end ContinuousBridge
 
 section OperatorConvexCompactExtreme
 
-private lemma mem_extremePoints_toLinearMap_iff {ι H : Type*} [Fintype ι] [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] (b : OrthonormalBasis ι ℂ H) (X : HermFrobenius ι) :
-    X ∈ (densityStateSet ι).extremePoints ℝ ↔
-      toLinearMap b X ∈
-        ({ρ : H →ₗ[ℂ] H | QuantumInformation.IsDensityOperator ρ}).extremePoints ℝ :=
-  TauCeti.mem_extremePoints_iff_linearMap_mem_extremePoints X IsExtreme.rfl (toLinearMap b)
-    (toLinearMap_injective b) (fun Y ↦ isDensityOperator_toLinearMap_iff b Y)
-    (fun Y hY ↦ (isDensityOperator_toLinearMap_iff b Y).mpr hY)
-    (fun ρ (hρ : QuantumInformation.IsDensityOperator ρ) ↦
-      ⟨ofIsSymmetric b ρ hρ.isPositive.isSymmetric, toLinearMap_ofIsSymmetric b ρ _⟩)
-
-private lemma mem_extremePoints_toContinuousLinearMap_iff {ι H : Type*} [Fintype ι]
-    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteDimensional ℂ H]
-    (b : OrthonormalBasis ι ℂ H) (X : HermFrobenius ι) :
-    X ∈ (densityStateSet ι).extremePoints ℝ ↔
-      toContinuousLinearMap b X ∈
-        ({T : H →L[ℂ] H |
-          QuantumInformation.IsDensityOperator (T : H →ₗ[ℂ] H)}).extremePoints ℝ :=
-  TauCeti.mem_extremePoints_iff_linearMap_mem_extremePoints X IsExtreme.rfl
-    (toContinuousLinearMap b) (toContinuousLinearMap_injective b)
-    (fun Y ↦ isDensityOperator_toContinuousLinearMap_iff b Y)
-    (fun Y hY ↦ (isDensityOperator_toContinuousLinearMap_iff b Y).mpr hY)
-    (fun T (hT : QuantumInformation.IsDensityOperator (T : H →ₗ[ℂ] H)) ↦
-      ⟨ofIsSymmetric b (T : H →ₗ[ℂ] H) hT.isPositive.isSymmetric,
-        ContinuousLinearMap.coe_injective (toLinearMap_ofIsSymmetric b (T : H →ₗ[ℂ] H) _)⟩)
-
 private lemma image_extremePoints_toLinearMap {ι H : Type*} [Fintype ι] [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] (b : OrthonormalBasis ι ℂ H) :
     toLinearMap b '' (densityStateSet ι).extremePoints ℝ =
       ({ρ : H →ₗ[ℂ] H | QuantumInformation.IsDensityOperator ρ}).extremePoints ℝ := by
-  ext ρ
-  refine ⟨fun ⟨X, hX, hEq⟩ ↦ hEq ▸ (mem_extremePoints_toLinearMap_iff b X).mp hX, fun hρ ↦ ?_⟩
-  obtain ⟨X, -, rfl⟩ := (isDensityOperator_iff_exists_mem_densityStateSet b ρ).mp hρ.1
-  exact ⟨X, (mem_extremePoints_toLinearMap_iff b X).mpr hρ, rfl⟩
+  rw [(toLinearMap b).image_extremePoints (toLinearMap_injective b),
+    image_toLinearMap_densityStateSet b]
 
 private lemma image_extremePoints_toContinuousLinearMap {ι H : Type*} [Fintype ι]
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteDimensional ℂ H]
@@ -762,13 +740,8 @@ private lemma image_extremePoints_toContinuousLinearMap {ι H : Type*} [Fintype 
     toContinuousLinearMap b '' (densityStateSet ι).extremePoints ℝ =
       ({T : H →L[ℂ] H |
         QuantumInformation.IsDensityOperator (T : H →ₗ[ℂ] H)}).extremePoints ℝ := by
-  ext T
-  refine ⟨fun ⟨X, hX, hEq⟩ ↦ hEq ▸ (mem_extremePoints_toContinuousLinearMap_iff b X).mp hX, ?_⟩
-  intro hT
-  have hT' : T ∈ toContinuousLinearMap b '' densityStateSet ι := by
-    rw [image_toContinuousLinearMap_densityStateSet b]; exact hT.1
-  obtain ⟨X, -, rfl⟩ := hT'
-  exact ⟨X, (mem_extremePoints_toContinuousLinearMap_iff b X).mpr hT, rfl⟩
+  rw [(toContinuousLinearMap b).image_extremePoints (toContinuousLinearMap_injective b),
+    image_toContinuousLinearMap_densityStateSet b]
 
 /-- The set of `QuantumInformation.IsDensityOperator` maps in `H →ₗ[ℂ] H` is convex over `ℝ`. -/
 theorem convex_setOf_isDensityOperator {H : Type*} [NormedAddCommGroup H]

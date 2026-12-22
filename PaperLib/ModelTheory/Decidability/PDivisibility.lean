@@ -28,6 +28,11 @@ It is proved under standard Lean axioms.
 - `FirstOrder.PDivRel`, `FirstOrder.Language.pDivisibility`,
   `FirstOrder.Language.instComputableLanguagePDivisibility`,
   `FirstOrder.Language.pDivStructure`.
+
+## References
+
+* Leo Gitin, *Undecidability of expansions of Laurent series fields by cyclic discrete
+  subgroups*, arXiv:2408.13900 (2024) (source licensed under CC BY 4.0).
 -/
 public section
 

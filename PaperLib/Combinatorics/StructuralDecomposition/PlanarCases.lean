@@ -278,11 +278,11 @@ theorem contract_out_path {V : Type} [Finite V] {G : SimpleGraph V} {ν : V → 
     let u' : {x : V // x ∉ s.B} := ⟨u, s.u_notMem_B⟩
     let wC : Option {x : V // x ∉ s.B} → ℝ
       | none => 0
-      | some x => w x.1
+      | some x => w x.val
     have hwC : ∀ x, 0 ≤ wC x := fun x ↦ by
       cases x with
       | none => exact le_rfl
-      | some y => exact hw y.1
+      | some y => exact hw y.val
     obtain ⟨Q, hQ_path, hQ_noE, hQ_wt⟩ :=
       (ih _ hcard_lt hcard_ge3).1 rfl hC'_circ hedge wC hwC
     obtain ⟨r, P1, hr_pBot, hr_B, hr_v, hP1_path, hP1_out, hP1_iff⟩ :=
@@ -305,17 +305,17 @@ theorem contract_out_path {V : Type} [Finite V] {G : SimpleGraph V} {ν : V → 
           cases z with
           | none => exact (hznone rfl).elim
           | some x =>
-            have hxu : x.1 ≠ u := fun hEq ↦ hzu (congrArg some (Subtype.ext hEq))
-            have hxr : x.1 ≠ r := fun hEq ↦ x.2 (hEq ▸ hr_B)
-            have hxP : x.1 ∈ P1.support := (hP1_iff x).mpr hz
-            exact (hnot x.1 hxP hxu hxr (by simp [x.2])).elim)
+            have hxu : x.val ≠ u := fun hEq ↦ hzu (congrArg some (Subtype.ext hEq))
+            have hxr : x.val ≠ r := fun hEq ↦ x.property (hEq ▸ hr_B)
+            have hxP : x.val ∈ P1.support := (hP1_iff x).mpr hz
+            exact (hnot x.val hxP hxu hxr (by simp [x.property])).elim)
         (fun x hx _ hxr ↦ by
           have hxB : x ∉ s.B := hP1_out x hx hxr
           simp [hxB, wC])
     have hbeta_eq : betaWeight wC (univ \ ({some u', none} : Set (Option {x : V // x ∉ s.B}))) =
         betaWeight w (s.Bᶜ \ {u}) := by
       let f : ({x : V | x ∈ s.Bᶜ \ ({u} : Set V)} : Set V) → Option {x : V // x ∉ s.B} :=
-        fun x ↦ some ⟨x.1, x.2.1⟩
+        fun x ↦ some ⟨x.val, x.property.1⟩
       have hf_inj : Function.Injective f := fun a b hEq ↦ by
         dsimp only [f] at hEq
         exact Subtype.ext (congrArg (Subtype.val : {z : V // z ∉ s.B} → V) (Option.some.inj hEq))
@@ -325,13 +325,13 @@ theorem contract_out_path {V : Type} [Finite V] {G : SimpleGraph V} {ν : V → 
           not_or]
         constructor
         · rintro ⟨x, rfl⟩
-          exact ⟨fun hEq ↦ x.2.2 (congrArg Subtype.val (Option.some.inj hEq)),
+          exact ⟨fun hEq ↦ x.property.2 (congrArg Subtype.val (Option.some.inj hEq)),
             Option.some_ne_none _⟩
         · rintro ⟨hzu, hzn⟩
           cases z with
           | none => exact (hzn rfl).elim
           | some x =>
-            exact ⟨⟨x.1, x.2, fun hEq ↦ hzu (congrArg some (Subtype.ext hEq))⟩, rfl⟩
+            exact ⟨⟨x.val, x.property, fun hEq ↦ hzu (congrArg some (Subtype.ext hEq))⟩, rfl⟩
       have hsub_eq : Subtype.val '' (univ : Set ({x : V | x ∈ s.Bᶜ \ ({u} : Set V)} : Set V)) =
           s.Bᶜ \ ({u} : Set V) := by ext x; simp
       calc betaWeight wC (univ \ ({some u', none} : Set (Option {x : V // x ∉ s.B})))
@@ -385,7 +385,7 @@ theorem modContract_caseTwo_paths {V : Type} [Finite V] {G : SimpleGraph V} {ν 
       exact hy_eq ▸ hy
     have hrv' : (⟨r, hrB⟩ : s.B) ≠ ⟨v, s.v_mem_B⟩ := fun hEq ↦ hrv (congrArg Subtype.val hEq)
     obtain ⟨PB, hPB_path, -, hPB_wt⟩ :=
-      (ih _ hB_lt hB_ge3).2 rfl s.hB_circ hr_cB hv_cB hrv' (w ∘ Subtype.val) (fun x ↦ hw x.1)
+      (ih _ hB_lt hB_ge3).2 rfl s.hB_circ hr_cB hv_cB hrv' (w ∘ Subtype.val) (fun x ↦ hw x.val)
     let P2 : G.Walk r v := PB.map (Embedding.induce s.B).toHom
     have hP2_supp : P2.support = PB.support.map Subtype.val :=
       Walk.support_map (Embedding.induce s.B).toHom PB
@@ -397,7 +397,7 @@ theorem modContract_caseTwo_paths {V : Type} [Finite V] {G : SimpleGraph V} {ν 
     have hP2_inB : ∀ z ∈ P2.support, z ∈ s.B := fun z hz ↦ by
       rw [hP2_supp, List.mem_map] at hz
       obtain ⟨t, -, rfl⟩ := hz
-      exact t.2
+      exact t.property
     have hP_path : (P1.append P2).IsPath :=
       isPath_append_of_inter_eq_singleton hP1 hP2_path fun x hx1 hx2 ↦ by
         by_contra hxr
@@ -413,7 +413,7 @@ theorem modContract_caseTwo_paths {V : Type} [Finite V] {G : SimpleGraph V} {ν 
         simp only [mem_image, mem_sdiff, mem_univ, mem_insert_iff, mem_singleton_iff, true_and]
         constructor
         · rintro ⟨x, hx, rfl⟩
-          refine ⟨x.2, ?_⟩
+          refine ⟨x.property, ?_⟩
           rintro (hEq | hEq)
           · exact hx (Or.inl (Subtype.ext hEq))
           · exact hx (Or.inr (Subtype.ext hEq))
@@ -481,12 +481,12 @@ theorem modContract_caseTwo_paths {V : Type} [Finite V] {G : SimpleGraph V} {ν 
       let ul := s.cOut.getLast s.hCout_ne
       have hul_B : ul ∉ s.B := s.hCout_out ul (List.getLast_mem s.hCout_ne)
       obtain ⟨q0, hq0⟩ := s.hB_out_reach ul hul_B
-      let q : G.Walk u ul := q0.toPath.1
+      let q : G.Walk u ul := q0.toPath.val
       have hq_B : ∀ z ∈ q.support, z ∉ s.B := fun z hz ↦
         hq0 z (Walk.support_toPath_subset_support q0 hz)
       have hadj : G.Adj ul s.aT := s.adj_last_out_aT hG
       refine ⟨q.concat hadj,
-        isPath_concat_of_notMem q0.toPath.2 hadj (fun hm ↦ hq_B s.aT hm s.aT_mem_B),
+        isPath_concat_of_notMem q0.toPath.property hadj (fun hm ↦ hq_B s.aT hm s.aT_mem_B),
         fun z hz hzat ↦ ?_⟩
       rw [Walk.support_concat, List.mem_append, List.mem_singleton] at hz
       exact hq_B z (hz.resolve_right hzat)
@@ -495,17 +495,17 @@ theorem modContract_caseTwo_paths {V : Type} [Finite V] {G : SimpleGraph V} {ν 
     let p0 : ℝ := pathWeight w P_p0
     have hp0_0 : 0 ≤ p0 := pathWeight_nonneg hw P_p0
     let wM0 : ModVertex V s.B → ℝ
-      | .out x => w x.1
+      | .out x => w x.val
       | .atPt => 0
       | .zL => 0
       | .star => 0
     have hwM0 : ∀ x, 0 ≤ wM0 x := fun x ↦ by
       cases x with
-      | out y => exact hw y.1
+      | out y => exact hw y.val
       | _ => exact le_rfl
     have hmod_wt : ∀ {r : V} (hrB : r ∈ s.B) (P : G.Walk u r) (Q : M.Walk (.out u') .star),
         P.IsPath → Q.IsPath → (∀ z ∈ P.support, z ≠ r → z ∉ s.B) →
-        (∀ x : {z : V // z ∉ s.B}, x.1 ∈ P.support ↔ ModVertex.out x ∈ Q.support) →
+        (∀ x : {z : V // z ∉ s.B}, x.val ∈ P.support ↔ ModVertex.out x ∈ Q.support) →
         pathWeight w P = pathWeight wM0 Q := by
       intro r hrB P Q hPp hQp hPout hiff
       have hur : u ≠ r := fun hEq ↦ s.u_notMem_B (hEq ▸ hrB)
@@ -524,9 +524,9 @@ theorem modContract_caseTwo_paths {V : Type} [Finite V] {G : SimpleGraph V} {ν 
         (fun z hz hzu hzst hnot ↦ by
           cases z with
           | out x =>
-            have hxu : x.1 ≠ u := fun hEq ↦ hzu (congrArg ModVertex.out (Subtype.ext hEq))
-            have hxr : x.1 ≠ r := fun hEq ↦ x.2 (hEq ▸ hrB)
-            exact (hnot x.1 ((hiff x).mpr hz) hxu hxr (by simp [x.2])).elim
+            have hxu : x.val ≠ u := fun hEq ↦ hzu (congrArg ModVertex.out (Subtype.ext hEq))
+            have hxr : x.val ≠ r := fun hEq ↦ x.property (hEq ▸ hrB)
+            exact (hnot x.val ((hiff x).mpr hz) hxu hxr (by simp [x.property])).elim
           | atPt => rfl
           | zL => rfl
           | star => exact (hzst rfl).elim)
@@ -551,13 +551,13 @@ theorem modContract_caseTwo_paths {V : Type} [Finite V] {G : SimpleGraph V} {ν 
       have hcard_lt : Nat.card (ModVertex V s.B) < Nat.card V := card_modVertex_lt s h4B
       have hcard_ge3 : 3 ≤ Nat.card (ModVertex V s.B) := hM_circ.three_le_natCard
       let wM : ModVertex V s.B → ℝ
-        | .out x => w x.1
+        | .out x => w x.val
         | .atPt => 0
         | .zL => q0 - p0
         | .star => 0
       have hwM : ∀ x, 0 ≤ wM x := fun x ↦ by
         cases x with
-        | out y => exact hw y.1
+        | out y => exact hw y.val
         | zL => linarith
         | _ => exact le_rfl
       obtain ⟨Q_leg, hQleg_p, hQleg_noE, hQleg_wt⟩ :=
@@ -583,9 +583,9 @@ theorem modContract_caseTwo_paths {V : Type} [Finite V] {G : SimpleGraph V} {ν 
               (fun z hz hzu hzst hzzL hnot ↦ by
                 cases z with
                 | out x =>
-                  have hxu : x.1 ≠ u := fun hEq ↦ hzu (congrArg ModVertex.out (Subtype.ext hEq))
-                  have hxa : x.1 ≠ s.aT := fun hEq ↦ x.2 (hEq ▸ s.aT_mem_B)
-                  exact (hnot x.1 ((hPz_iff x).mpr hz) hxu hxa (by simp [x.2])).elim
+                  have hxu : x.val ≠ u := fun hEq ↦ hzu (congrArg ModVertex.out (Subtype.ext hEq))
+                  have hxa : x.val ≠ s.aT := fun hEq ↦ x.property (hEq ▸ s.aT_mem_B)
+                  exact (hnot x.val ((hPz_iff x).mpr hz) hxu hxa (by simp [x.property])).elim
                 | atPt => rfl
                 | zL => exact (hzzL rfl).elim
                 | star => exact (hzst rfl).elim)
@@ -605,7 +605,7 @@ theorem modContract_caseTwo_paths {V : Type} [Finite V] {G : SimpleGraph V} {ν 
       have hbeta_M : betaWeight wM (univ \ ({.out u', .star} : Set (ModVertex V s.B))) =
           betaWeight w (s.Bᶜ \ {u}) + (q0 - p0) ^ logb 2 3 := by
         let fM : ({z : V | z ∈ s.Bᶜ \ ({u} : Set V)} : Set V) → ModVertex V s.B :=
-          fun x ↦ ModVertex.out ⟨x.1, x.2.1⟩
+          fun x ↦ ModVertex.out ⟨x.val, x.property.1⟩
         let S_out : Set (ModVertex V s.B) := fM '' univ
         have hpart : univ \ ({.out u', .star} : Set (ModVertex V s.B)) =
             S_out ∪ ({.atPt, .zL} : Set (ModVertex V s.B)) := by
@@ -617,10 +617,11 @@ theorem modContract_caseTwo_paths {V : Type} [Finite V] {G : SimpleGraph V} {ν 
             constructor
             · rintro ⟨hzu, -⟩
               exact Or.inl
-                ⟨⟨x.1, x.2, fun hEq ↦ hzu (congrArg ModVertex.out (Subtype.ext hEq))⟩, rfl⟩
+                ⟨⟨x.val, x.property, fun hEq ↦ hzu (congrArg ModVertex.out (Subtype.ext hEq))⟩, rfl⟩
             · rintro (⟨y, hEq⟩ | hEq | hEq)
-              · have hxy : y.1 = x.1 := congrArg Subtype.val (ModVertex.out.inj hEq)
-                exact ⟨fun h ↦ y.2.2 (hxy.trans (congrArg Subtype.val (ModVertex.out.inj h))),
+              · have hxy : y.val = x.val := congrArg Subtype.val (ModVertex.out.inj hEq)
+                exact ⟨fun h ↦ y.property.2 (hxy.trans (congrArg Subtype.val
+                    (ModVertex.out.inj h))),
                   by simp⟩
               · cases hEq
               · cases hEq
@@ -777,7 +778,7 @@ private lemma side_path_of_split {V : Type} [Finite V] {G : SimpleGraph V} {ν :
       (ssubset_iff_subset_ne.mpr ⟨subset_univ _, fun hEq ↦ hnot (hEq.symm ▸ mem_univ _)⟩)
       (Set.toFinite univ)
   obtain ⟨q, hq_p, hq_noE, hq_wt⟩ := (ih _ hVL_lt hCL_circ.three_le_natCard).1
-    rfl hCL_circ hCL_edge (w ∘ Subtype.val) (fun x ↦ hw x.1)
+    rfl hCL_circ hCL_edge (w ∘ Subtype.val) (fun x ↦ hw x.val)
   obtain ⟨p, hp_p, -, -, hp_sub, hp_noE, hp_w⟩ := lift_addEdge_avoiding q hq_noE
   have hbeta : betaWeight (w ∘ Subtype.val) (univ \ ({⟨u, huVL⟩, ⟨c, hcVL⟩} : Set VL)) =
       betaWeight w L := by
@@ -786,7 +787,7 @@ private lemma side_path_of_split {V : Type} [Finite V] {G : SimpleGraph V} {ν :
       simp only [mem_image, mem_sdiff, mem_univ, mem_insert_iff, mem_singleton_iff, true_and]
       constructor
       · rintro ⟨x, hx, rfl⟩
-        rcases x.2 with h | (h | h)
+        rcases x.property with h | (h | h)
         · exact h
         · exact (hx (Or.inl (Subtype.ext h))).elim
         · exact (hx (Or.inr (Subtype.ext h))).elim
@@ -982,15 +983,16 @@ theorem stmtB_of_stmtA_and_ih {n : ℕ}
         exact Set.ncard_le_ncard (subset_univ _) (Set.toFinite univ)
       -- Circuit graph on `D` via `of_outerDeleted_block`
       have hD_conn2 : (G.induce D).IsVertexConnected 2 := by
-        let DB : Set Vu := {x : Vu | x.1 ∈ D}
+        let DB : Set Vu := {x : Vu | x.val ∈ D}
         have hDB_card : Nat.card DB = Nat.card D :=
-          Nat.card_congr ⟨fun x ↦ ⟨x.1.1, x.2⟩, fun y ↦ ⟨⟨y.1, hD_neu y.1 y.2⟩, y.2⟩,
+          Nat.card_congr ⟨fun x ↦ ⟨x.val.val, x.property⟩, fun y ↦ ⟨⟨y.val, hD_neu y.val
+              y.property⟩, y.property⟩,
             fun x ↦ by cases x; rfl, fun y ↦ by cases y; rfl⟩
         have hDB2 : (H.induce DB).IsVertexConnected 2 :=
           IsBlock.isVertexConnected_two_of_natCard hD_block (by omega)
         let iso : H.induce DB ≃g G.induce D := {
-          toFun := fun x ↦ ⟨x.1.1, x.2⟩
-          invFun := fun y ↦ ⟨⟨y.1, hD_neu y.1 y.2⟩, y.2⟩
+          toFun := fun x ↦ ⟨x.val.val, x.property⟩
+          invFun := fun y ↦ ⟨⟨y.val, hD_neu y.val y.property⟩, y.property⟩
           left_inv := fun x ↦ by cases x; rfl
           right_inv := fun y ↦ by cases y; rfl
           map_rel_iff' := Iff.rfl }
@@ -1050,7 +1052,7 @@ theorem stmtB_of_stmtA_and_ih {n : ℕ}
         have hvCD : (⟨v, hv_inD⟩ : D) ∈ C_D := hD_vert ⟨v, hv_inD⟩ (List.mem_cons_of_mem _ hv_in)
         have hcv' : (⟨c, hcD⟩ : D) ≠ ⟨v, hv_inD⟩ := fun h ↦ hcv (congrArg Subtype.val h)
         obtain ⟨qD, hqD_p, -, hqD_wt⟩ := (ih' _ hD_lt hD_card3).2 rfl hD_circ hcCD hvCD hcv'
-          (w ∘ Subtype.val) (fun x ↦ hw x.1)
+          (w ∘ Subtype.val) (fun x ↦ hw x.val)
         let q : G.Walk c v := qD.map (Embedding.induce D).toHom
         have hq_supp : q.support = qD.support.map Subtype.val :=
           Walk.support_map (Embedding.induce D).toHom qD
@@ -1062,7 +1064,7 @@ theorem stmtB_of_stmtA_and_ih {n : ℕ}
         have hq_sub : ∀ z ∈ q.support, z ∈ D := fun z hz ↦ by
           rw [hq_supp, List.mem_map] at hz
           obtain ⟨t, -, rfl⟩ := hz
-          exact t.2
+          exact t.property
         have hbeta : betaWeight (w ∘ Subtype.val) (univ \ ({⟨c, hcD⟩, ⟨v, hv_inD⟩} : Set D)) =
             betaWeight w (D \ {v}) - (w c) ^ logb 2 3 := by
           have himg : Subtype.val '' (univ \ ({⟨c, hcD⟩, ⟨v, hv_inD⟩} : Set D)) =
@@ -1071,7 +1073,7 @@ theorem stmtB_of_stmtA_and_ih {n : ℕ}
             simp only [mem_image, mem_sdiff, mem_univ, mem_insert_iff, mem_singleton_iff, true_and]
             constructor
             · rintro ⟨x, hx, rfl⟩
-              exact ⟨⟨x.2, fun h ↦ hx (Or.inr (Subtype.ext h))⟩,
+              exact ⟨⟨x.property, fun h ↦ hx (Or.inr (Subtype.ext h))⟩,
                 fun h ↦ hx (Or.inl (Subtype.ext h))⟩
             · rintro ⟨⟨hzD, hzv⟩, hzc⟩
               refine ⟨⟨z, hzD⟩, ?_, rfl⟩

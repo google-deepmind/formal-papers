@@ -62,6 +62,9 @@ nonzero, and simultaneous small-and-large weak approximation consequences over a
 * J. W. S. Cassels, *Local Fields*, Cambridge University Press, Cambridge, 1986.
 * J. Neukirch, *Algebraic Number Theory*, Grundlehren der mathematischen Wissenschaften, Vol. 322,
   Springer-Verlag, Berlin, 1999.
+* Michel L. Lapidus, Hùng Lũ', Machiel van Frankenhuijsen, *$p$-adic fractal strings of
+  arbitrary rational dimensions and Cantor strings*, arXiv:2012.11535 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -89,21 +92,6 @@ theorem IsEquiv.of_liesOver {v w : AbsoluteValue L S} {v₀ w₀ : AbsoluteValue
   exact IsEquiv.under h
 
 end Restriction
-
-section CommSemiring
-
-variable {R : Type*} [CommSemiring R]
-
-/-- On any commutative semiring `R`, equivalent real-valued absolute values are simultaneously
-nonarchimedean or archimedean. -/
-theorem IsEquiv.isNonarchimedean_iff {v w : AbsoluteValue R ℝ} (h : v.IsEquiv w) :
-    IsNonarchimedean v ↔ IsNonarchimedean w := by
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · simp only [isNonarchimedean_iff_apply_two_le_one, Subsingleton.elim (2 : R) 0, map_zero]
-  · rw [isNonarchimedean_iff_apply_two_le_one, isNonarchimedean_iff_apply_two_le_one]
-    exact h.le_one_iff
-
-end CommSemiring
 
 section UnitBallRing
 
@@ -358,20 +346,7 @@ namespace Rat.AbsoluteValue
 section
 
 open _root_.Rat.AbsoluteValue (real padic IsStandard equiv_real_or_padic equiv_padic_of_bounded
-  not_real_isEquiv_padic padic_eq_padicNorm)
-
-/-- Characterization of `Rat.AbsoluteValue.IsStandard`: an absolute value on `ℚ` is standard if and
-only if it is `real` or `padic p` for some prime `p`. -/
-@[grind =]
-theorem isStandard_iff {a : AbsoluteValue ℚ ℝ} :
-    IsStandard a ↔ a = real ∨ ∃ (p : ℕ) (_ : Fact p.Prime), a = padic p := by
-  refine ⟨fun ha ↦ ?_, ?_⟩
-  · rcases equiv_real_or_padic a ha.isNontrivial with h | ⟨p, ⟨hp, h⟩, _⟩
-    · exact .inl (ha.eq_of_isEquiv _root_.Rat.AbsoluteValue.IsStandard.real h)
-    · exact .inr ⟨p, hp, ha.eq_of_isEquiv (_root_.Rat.AbsoluteValue.IsStandard.padic p) h⟩
-  · rintro (rfl | ⟨p, hp, rfl⟩)
-    · exact _root_.Rat.AbsoluteValue.IsStandard.real
-    · exact _root_.Rat.AbsoluteValue.IsStandard.padic p
+  not_real_isEquiv_padic padic_eq_padicNorm not_isNonarchimedean_real)
 
 /-- The trivial absolute value on `ℚ` is not standard. -/
 theorem not_isStandard_trivial : ¬ IsStandard .trivial := by
@@ -412,7 +387,7 @@ theorem padic_eq_padic_iff (p q : ℕ) [Fact p.Prime] [Fact q.Prime] :
 prime `p`. -/
 theorem IsStandard.isNonarchimedean_iff {a : AbsoluteValue ℚ ℝ} (ha : IsStandard a) :
     IsNonarchimedean a ↔ ∃ (p : ℕ) (_ : Fact p.Prime), a = padic p := by
-  rcases isStandard_iff.mp ha with rfl | ⟨p, hp, rfl⟩
+  rcases _root_.Rat.AbsoluteValue.isStandard_iff.mp ha with rfl | ⟨p, hp, rfl⟩
   · refine ⟨fun h ↦ (not_isNonarchimedean_real h).elim, fun ⟨p, _, h⟩ ↦ ?_⟩
     exact (not_real_isEquiv_padic p (h ▸ .rfl)).elim
   · exact ⟨fun _ ↦ ⟨p, hp, rfl⟩, fun _ ↦ isNonarchimedean_padic p⟩
@@ -421,7 +396,7 @@ theorem IsStandard.isNonarchimedean_iff {a : AbsoluteValue ℚ ℝ} (ha : IsStan
 Euclidean absolute value `real`. -/
 theorem IsStandard.not_isNonarchimedean_iff {a : AbsoluteValue ℚ ℝ} (ha : IsStandard a) :
     ¬ IsNonarchimedean a ↔ a = real := by
-  rcases isStandard_iff.mp ha with rfl | ⟨p, _, rfl⟩
+  rcases _root_.Rat.AbsoluteValue.isStandard_iff.mp ha with rfl | ⟨p, _, rfl⟩
   · exact ⟨fun _ ↦ rfl, fun _ ↦ not_isNonarchimedean_real⟩
   · refine ⟨fun h ↦ (h (isNonarchimedean_padic p)).elim, fun h ↦ ?_⟩
     exact (not_real_isEquiv_padic p (h.symm ▸ .rfl)).elim
@@ -513,7 +488,7 @@ theorem existsUnique_rpow_real {v : AbsoluteValue ℚ ℝ} (hv : v.IsNontrivial)
     (harch : ¬ IsNonarchimedean v) :
     ∃! t : ℝ, (0 < t ∧ t ≤ 1) ∧ ∀ x : ℚ, v x = real x ^ t := by
   have hstd_na : ¬ IsNonarchimedean (standardRepr v hv) :=
-    mt (AbsoluteValue.IsEquiv.isNonarchimedean_iff (isEquiv_standardRepr v hv)).mpr harch
+    mt (_root_.AbsoluteValue.IsEquiv.isNonarchimedean_iff (isEquiv_standardRepr v hv)).mpr harch
   have hstd_eq : standardRepr v hv = real :=
     (IsStandard.not_isNonarchimedean_iff (isStandard_standardRepr v hv)).mp hstd_na
   have hv_real : v.IsEquiv real := hstd_eq ▸ isEquiv_standardRepr v hv

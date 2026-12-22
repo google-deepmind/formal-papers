@@ -43,6 +43,11 @@ of `m_N → ∞` in the interior criterion.
   `ProbabilityTheory.Kernel.exists_fin_hasHittingCutoffSeq`,
   `ProbabilityTheory.Kernel.exists_hittingAfter_zero_not_isMetastableSeq`: nontrivial Markov
   chain witnesses and divergence-necessity counterexample.
+
+## References
+
+* S. Gallo, G. Iacobelli, G. Ost, D. Y. Takahashi, *Self-Switching Markov Chains: Emerging
+  dominance phenomena*, arXiv:2010.13279 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,51 +63,51 @@ section PathwiseMetastability
 
 private lemma measurable_toENNReal_hittingAfter {α : Type*} [MeasurableSpace α] {A : Set α}
     (hA : MeasurableSet A) (m : ℕ) :
-    Measurable fun ω : ℕ → α ↦ ENat.toENNReal (hittingAfter (fun k w ↦ w k) A m ω) :=
+    Measurable fun ω : ℕ → α ↦ ENat.toENNReal (Function.hittingAfter ω A m) :=
   (measurable_of_countable (fun t : WithTop ℕ ↦ ENat.toENNReal t)).comp
     (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := m) hA).measurable'
 
 private lemma hittingAfter_zero_gt_iff {α : Type*} {A : Set α} {s : ℕ} {ω : ℕ → α} :
-    (s : WithTop ℕ) < hittingAfter (fun k w ↦ w k) A 0 ω ↔ ∀ j ≤ s, ω j ∉ A := by
+    (s : WithTop ℕ) < Function.hittingAfter ω A 0 ↔ ∀ j ≤ s, ω j ∉ A := by
   rw [← not_le]
-  have hle : hittingAfter (fun k w ↦ w k) A 0 ω ≤ WithTop.some s ↔ ∃ j ≤ s, ω j ∈ A := by
+  have hle : Function.hittingAfter ω A 0 ≤ WithTop.some s ↔ ∃ j ≤ s, ω j ∈ A := by
     simpa [Nat.zero_le] using
-      hittingAfter_le_iff (u := fun k (w : ℕ → α) ↦ w k) (s := A) (n := 0) (i := s) (ω := ω)
-  change ¬ (hittingAfter (fun k w ↦ w k) A 0 ω ≤ WithTop.some s) ↔ _
+      Function.hittingAfter_le_iff (f := ω) (A := A) (t₀ := 0) (t := s)
+  change ¬ (Function.hittingAfter ω A 0 ≤ WithTop.some s) ↔ _
   rw [hle]
   push Not
   rfl
 
 private lemma hittingAfter_one_eq_coe_iff {α : Type*} {A : Set α} {k : ℕ} {w : ℕ → α} :
-    hittingAfter (fun n v ↦ v n) A 1 w = (k : WithTop ℕ) →
+    Function.hittingAfter w A 1 = (k : WithTop ℕ) →
       1 ≤ k ∧ w k ∈ A ∧ ∀ j, 1 ≤ j → j < k → w j ∉ A := by
   intro hk
-  obtain ⟨j, ⟨hj1, hjk⟩, hjA⟩ := (hittingAfter_le_iff (i := k)).1 hk.le
+  obtain ⟨j, ⟨hj1, hjk⟩, hjA⟩ := (Function.hittingAfter_le_iff (t := k)).1 hk.le
   have hjk_eq : j = k := by
     by_contra hne
-    exact (hk ▸ hittingAfter_le_of_mem hj1 hjA).not_gt
+    exact (hk ▸ Function.hittingAfter_le_of_mem hj1 hjA).not_gt
       (WithTop.coe_lt_coe.2 (Nat.lt_of_le_of_ne hjk hne))
   subst hjk_eq
   exact ⟨hj1, hjA, fun i hi1 hik hiA ↦
-    (hk ▸ hittingAfter_le_of_mem (u := fun n (v : ℕ → α) ↦ v n) hi1 hiA).not_gt
+    (hk ▸ Function.hittingAfter_le_of_mem (f := w) hi1 hiA).not_gt
       (WithTop.coe_lt_coe.2 hik)⟩
 
 private lemma le_one_hittingAfter_one {α : Type*} (A : Set α) (w : ℕ → α) :
-    (1 : WithTop ℕ) ≤ hittingAfter (fun n v ↦ v n) A 1 w := by
-  induction h : hittingAfter (fun n v ↦ v n) A 1 w using WithTop.recTopCoe with
+    (1 : WithTop ℕ) ≤ Function.hittingAfter w A 1 := by
+  induction h : Function.hittingAfter w A 1 using WithTop.recTopCoe with
   | top => exact le_top
   | coe k => exact WithTop.coe_le_coe.2 (hittingAfter_one_eq_coe_iff h).1
 
 private lemma markovChainLaw_hittingAfter_gt_add_eq {S : Type*} [MeasurableSpace S]
     (κ : Kernel S S) [IsMarkovKernel κ] (x₀ : S) {T : Set S} (hT : MeasurableSet T) (s n : ℕ) :
     markovChainLaw (Measure.dirac x₀) κ
-        {ω | ((s + n : ℕ) : WithTop ℕ) < hittingAfter (fun k w ↦ w k) T 0 ω} =
-      ∫⁻ ω in {ω | (s : WithTop ℕ) < hittingAfter (fun k w ↦ w k) T 0 ω},
+        {ω | ((s + n : ℕ) : WithTop ℕ) < Function.hittingAfter ω T 0} =
+      ∫⁻ ω in {ω | (s : WithTop ℕ) < Function.hittingAfter ω T 0},
         markovChainLaw (Measure.dirac (ω s)) κ
-          {w | (n : WithTop ℕ) < hittingAfter (fun k v ↦ v k) T 0 w}
+          {w | (n : WithTop ℕ) < Function.hittingAfter w T 0}
           ∂markovChainLaw (Measure.dirac x₀) κ := by
   set P₀ := markovChainLaw (Measure.dirac x₀) κ
-  set B : ℕ → Set (ℕ → S) := fun m ↦ {w | (m : WithTop ℕ) < hittingAfter (fun k v ↦ v k) T 0 w}
+  set B : ℕ → Set (ℕ → S) := fun m ↦ {w | (m : WithTop ℕ) < Function.hittingAfter w T 0}
   have hBm : ∀ m, MeasurableSet (B m) := fun m ↦
     (measurableSet_Ioi : MeasurableSet (Ioi (m : WithTop ℕ))).preimage
       (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0) hT).measurable'
@@ -110,10 +115,10 @@ private lemma markovChainLaw_hittingAfter_gt_add_eq {S : Type*} [MeasurableSpace
   have hCs : MeasurableSet Cs := by
     rw [show Cs = ⋂ i : Fin (s + 1), (fun u : Fin (s + 1) → S ↦ u i) ⁻¹' Tᶜ by ext u; simp [Cs]]
     exact MeasurableSet.iInter fun i ↦ hT.compl.preimage (measurable_pi_apply i)
-  have hBs_pre : B s = (fun ω (i : Fin (s + 1)) ↦ ω i.1) ⁻¹' Cs := by
+  have hBs_pre : B s = (fun ω (i : Fin (s + 1)) ↦ ω i.val) ⁻¹' Cs := by
     ext ω
     simp only [B, Cs, mem_ofPred_eq, mem_preimage, hittingAfter_zero_gt_iff]
-    exact ⟨fun h i ↦ h i.1 (Nat.lt_succ_iff.1 i.2), fun h j hjs ↦ h ⟨j, Nat.lt_succ_of_le hjs⟩⟩
+    exact ⟨fun h i ↦ h i.val (Nat.lt_succ_iff.1 i.isLt), fun h j hjs ↦ h ⟨j, Nat.lt_succ_of_le hjs⟩⟩
   have hBsn : B (s + n) = (shift S)^[s] ⁻¹' (B n) ∩ B s := by
     ext ω
     simp only [B, mem_inter_iff, mem_preimage, mem_ofPred_eq, hittingAfter_zero_gt_iff,
@@ -142,22 +147,22 @@ private lemma markovChainLaw_return_before_hit_bounds {S : Type*} [MeasurableSpa
     (hsingle : MeasurableSet ({x₀} : Set S)) (hT : MeasurableSet T) (M u : ℕ) :
     ∃ A_ret : Set (ℕ → S), MeasurableSet A_ret ∧ ∀ y : S,
       markovChainLaw (Measure.dirac y) κ
-          {w | ((M + u : ℕ) : WithTop ℕ) < hittingAfter (fun k v ↦ v k) T 0 w} ≤
+          {w | ((M + u : ℕ) : WithTop ℕ) < Function.hittingAfter w T 0} ≤
         markovChainLaw (Measure.dirac x₀) κ
-            {w | (u : WithTop ℕ) < hittingAfter (fun k v ↦ v k) T 0 w} +
+            {w | (u : WithTop ℕ) < Function.hittingAfter w T 0} +
           markovChainLaw (Measure.dirac y) κ
-            {w | (M : WithTop ℕ) < hittingAfter (fun k v ↦ v k) (T ∪ {x₀}) 1 w} ∧
+            {w | (M : WithTop ℕ) < Function.hittingAfter w (T ∪ {x₀}) 1} ∧
       markovChainLaw (Measure.dirac y) κ A_ret *
           markovChainLaw (Measure.dirac x₀) κ
-            {w | (u : WithTop ℕ) < hittingAfter (fun k v ↦ v k) T 0 w} ≤
+            {w | (u : WithTop ℕ) < Function.hittingAfter w T 0} ≤
         markovChainLaw (Measure.dirac y) κ
-          {w | (u : WithTop ℕ) < hittingAfter (fun k v ↦ v k) T 0 w} ∧
+          {w | (u : WithTop ℕ) < Function.hittingAfter w T 0} ∧
       markovChainLaw (Measure.dirac y) κ
-          {w | (M : WithTop ℕ) < hittingAfter (fun k v ↦ v k) T 0 w} ≤
+          {w | (M : WithTop ℕ) < Function.hittingAfter w T 0} ≤
         markovChainLaw (Measure.dirac y) κ A_ret +
           markovChainLaw (Measure.dirac y) κ
-            {w | (M : WithTop ℕ) < hittingAfter (fun k v ↦ v k) (T ∪ {x₀}) 1 w} := by
-  let σ₁ : (ℕ → S) → WithTop ℕ := hittingAfter (fun k v ↦ v k) (T ∪ {x₀}) 1
+            {w | (M : WithTop ℕ) < Function.hittingAfter w (T ∪ {x₀}) 1} := by
+  let σ₁ : (ℕ → S) → WithTop ℕ := fun w ↦ Function.hittingAfter w (T ∪ {x₀}) 1
   have hσ₁ : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ ↦ S)) σ₁ :=
     Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 1) (hT.union hsingle)
   let A_ret : Set (ℕ → S) :=
@@ -175,7 +180,7 @@ private lemma markovChainLaw_return_before_hit_bounds {S : Type*} [MeasurableSpa
       (hsingle.preimage (Filtration.adapted_piLE.measurable_stoppedValue hσ₁)))
   have hA_fin : A_ret ∩ {w | σ₁ w ≠ ⊤} = A_ret :=
     inter_eq_left.2 fun w hw htop ↦ absurd (htop ▸ hw.2.1) (WithTop.coe_lt_top M).not_ge
-  let B : ℕ → Set (ℕ → S) := fun m ↦ {w | (m : WithTop ℕ) < hittingAfter (fun k v ↦ v k) T 0 w}
+  let B : ℕ → Set (ℕ → S) := fun m ↦ {w | (m : WithTop ℕ) < Function.hittingAfter w T 0}
   have hBu_m : MeasurableSet (B u) :=
     (measurableSet_Ioi : MeasurableSet (Ioi (u : WithTop ℕ))).preimage
       (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0) hT).measurable'
@@ -220,7 +225,7 @@ private lemma markovChainLaw_return_before_hit_bounds {S : Type*} [MeasurableSpa
       _ = _ := by rw [one_mul]
   · rw [← hsm]
     refine measure_mono fun w ⟨hwA, hwB⟩ ↦ ?_
-    change (u : WithTop ℕ) < hittingAfter (fun k v ↦ v k) T 0 w
+    change (u : WithTop ℕ) < Function.hittingAfter w T 0
     rw [hittingAfter_zero_gt_iff]
     induction hσw : σ₁ w using WithTop.recTopCoe with
     | top => exact absurd (hσw ▸ hwA.2.1) (WithTop.coe_lt_top M).not_ge
@@ -236,7 +241,7 @@ private lemma markovChainLaw_return_before_hit_bounds {S : Type*} [MeasurableSpa
         · have hsub := hwB (j - k) (by omega)
           simpa only [show j - k + k = j by omega] using hsub
   · refine (measure_mono fun w hw ↦ ?_).trans (measure_union_le _ _)
-    change (M : WithTop ℕ) < hittingAfter (fun k v ↦ v k) T 0 w at hw
+    change (M : WithTop ℕ) < Function.hittingAfter w T 0 at hw
     rw [hittingAfter_zero_gt_iff] at hw
     rcases lt_or_ge (M : WithTop ℕ) (σ₁ w) with hgt | hle
     · exact Or.inr hgt
@@ -257,18 +262,18 @@ theorem markovChainLaw_hittingAfter_gt_add_add_le {S : Type*} [MeasurableSpace S
     (hsingle : MeasurableSet ({x₀} : Set S)) (hT : MeasurableSet T) {M : ℕ} {r : ℝ}
     (htail : ∀ x : S,
       (markovChainLaw (Measure.dirac x) κ).real
-        {w | (M : WithTop ℕ) < hittingAfter (fun k v ↦ v k) (T ∪ {x₀}) 1 w} ≤ r)
+        {w | (M : WithTop ℕ) < Function.hittingAfter w (T ∪ {x₀}) 1} ≤ r)
     (s u : ℕ) :
     (markovChainLaw (Measure.dirac x₀) κ).real
-        {ω | ((s + M + u : ℕ) : WithTop ℕ) < hittingAfter (fun k w ↦ w k) T 0 ω} ≤
+        {ω | ((s + M + u : ℕ) : WithTop ℕ) < Function.hittingAfter ω T 0} ≤
       (markovChainLaw (Measure.dirac x₀) κ).real
-          {ω | (s : WithTop ℕ) < hittingAfter (fun k w ↦ w k) T 0 ω} *
+          {ω | (s : WithTop ℕ) < Function.hittingAfter ω T 0} *
         ((markovChainLaw (Measure.dirac x₀) κ).real
-          {ω | (u : WithTop ℕ) < hittingAfter (fun k w ↦ w k) T 0 ω} + r) := by
+          {ω | (u : WithTop ℕ) < Function.hittingAfter ω T 0} + r) := by
   have hr_nn : 0 ≤ r := measureReal_nonneg.trans (htail x₀)
   obtain ⟨_, _, hbounds⟩ := κ.markovChainLaw_return_before_hit_bounds hsingle hT M u
   set P₀ := markovChainLaw (Measure.dirac x₀) κ
-  set B : ℕ → Set (ℕ → S) := fun m ↦ {ω | (m : WithTop ℕ) < hittingAfter (fun k w ↦ w k) T 0 ω}
+  set B : ℕ → Set (ℕ → S) := fun m ↦ {ω | (m : WithTop ℕ) < Function.hittingAfter ω T 0}
   have h1 : P₀ (B (s + (M + u))) ≤ (P₀ (B u) + ENNReal.ofReal r) * P₀ (B s) := by
     rw [κ.markovChainLaw_hittingAfter_gt_add_eq x₀ hT s (M + u)]
     calc ∫⁻ ω in B s, markovChainLaw (Measure.dirac (ω s)) κ (B (M + u)) ∂P₀
@@ -292,20 +297,20 @@ theorem sub_mul_le_markovChainLaw_hittingAfter_gt_add {S : Type*} [MeasurableSpa
     (hsingle : MeasurableSet ({x₀} : Set S)) (hT : MeasurableSet T) {M : ℕ} {r : ℝ}
     (htail : ∀ x : S,
       (markovChainLaw (Measure.dirac x) κ).real
-        {w | (M : WithTop ℕ) < hittingAfter (fun k v ↦ v k) (T ∪ {x₀}) 1 w} ≤ r)
+        {w | (M : WithTop ℕ) < Function.hittingAfter w (T ∪ {x₀}) 1} ≤ r)
     (s u : ℕ) :
     ((markovChainLaw (Measure.dirac x₀) κ).real
-        {ω | ((s + M : ℕ) : WithTop ℕ) < hittingAfter (fun k w ↦ w k) T 0 ω} -
+        {ω | ((s + M : ℕ) : WithTop ℕ) < Function.hittingAfter ω T 0} -
       r * (markovChainLaw (Measure.dirac x₀) κ).real
-        {ω | (s : WithTop ℕ) < hittingAfter (fun k w ↦ w k) T 0 ω}) *
+        {ω | (s : WithTop ℕ) < Function.hittingAfter ω T 0}) *
       (markovChainLaw (Measure.dirac x₀) κ).real
-        {ω | (u : WithTop ℕ) < hittingAfter (fun k w ↦ w k) T 0 ω} ≤
+        {ω | (u : WithTop ℕ) < Function.hittingAfter ω T 0} ≤
       (markovChainLaw (Measure.dirac x₀) κ).real
-        {ω | ((s + u : ℕ) : WithTop ℕ) < hittingAfter (fun k w ↦ w k) T 0 ω} := by
+        {ω | ((s + u : ℕ) : WithTop ℕ) < Function.hittingAfter ω T 0} := by
   have hr_nn : 0 ≤ r := measureReal_nonneg.trans (htail x₀)
   obtain ⟨A_ret, hAm, hbounds⟩ := κ.markovChainLaw_return_before_hit_bounds hsingle hT M u
   set P₀ := markovChainLaw (Measure.dirac x₀) κ
-  set B : ℕ → Set (ℕ → S) := fun m ↦ {ω | (m : WithTop ℕ) < hittingAfter (fun k w ↦ w k) T 0 ω}
+  set B : ℕ → Set (ℕ → S) := fun m ↦ {ω | (m : WithTop ℕ) < Function.hittingAfter ω T 0}
   let I : ℝ≥0∞ := ∫⁻ ω in B s, markovChainLaw (Measure.dirac (ω s)) κ A_ret ∂P₀
   have hI_fin : I ≠ ⊤ := ne_of_lt (lt_of_le_of_lt
     (by calc I ≤ ∫⁻ _ in B s, (1 : ℝ≥0∞) ∂P₀ := lintegral_mono fun _ ↦ prob_le_one
@@ -490,13 +495,13 @@ private lemma meanSetHittingTime_properties {S : Type*} [MeasurableSpace S]
     (κ : Kernel S S) [IsMarkovKernel κ] {x₀ : S} {T : Set S}
     (hx₀ : x₀ ∉ T) (hT : MeasurableSet T) (hfin : κ.meanSetHittingTime T x₀ ≠ ⊤) :
     let P₀ := markovChainLaw (Measure.dirac x₀) κ
-    let τ : (ℕ → S) → WithTop ℕ := hittingAfter (fun k w ↦ w k) T 0
+    let τ : (ℕ → S) → WithTop ℕ := fun w ↦ Function.hittingAfter w T 0
     let G : ℕ → ℝ := fun s ↦ P₀.real {ω | (s : WithTop ℕ) < τ ω}
     G 0 = 1 ∧ Antitone G ∧ (∀ s, 0 ≤ G s ∧ G s ≤ 1) ∧
       Summable G ∧ ∑' s, G s = (κ.meanSetHittingTime T x₀).toReal ∧
       1 ≤ (κ.meanSetHittingTime T x₀).toReal ∧ (∀ᵐ ω ∂P₀, ENat.toENNReal (τ ω) < ⊤) := by
   set P₀ := markovChainLaw (Measure.dirac x₀) κ
-  let τ : (ℕ → S) → WithTop ℕ := hittingAfter (fun k w ↦ w k) T 0
+  let τ : (ℕ → S) → WithTop ℕ := fun w ↦ Function.hittingAfter w T 0
   let G : ℕ → ℝ := fun s ↦ P₀.real {ω | (s : WithTop ℕ) < τ ω}
   have hτ_m : Measurable τ :=
     (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0) hT).measurable'
@@ -504,8 +509,8 @@ private lemma meanSetHittingTime_properties {S : Type*} [MeasurableSpace S]
     have hae : ({ω : ℕ → S | (0 : WithTop ℕ) < τ ω} : Set (ℕ → S)) =ᵐ[P₀] univ :=
       (κ.ae_eval_zero_mem_of_mem hT.compl hx₀).mono fun ω hω ↦ by
         refine iff_of_true ?_ trivial
-        have hgt : (0 : WithTop ℕ) < hittingAfter (fun k w ↦ w k) T 0 ω := by
-          change ((0 : ℕ) : WithTop ℕ) < hittingAfter (fun k w ↦ w k) T 0 ω
+        have hgt : (0 : WithTop ℕ) < Function.hittingAfter ω T 0 := by
+          change ((0 : ℕ) : WithTop ℕ) < Function.hittingAfter ω T 0
           rw [hittingAfter_zero_gt_iff]
           intro j hj
           rw [Nat.le_zero.1 hj]
@@ -572,12 +577,12 @@ theorem isMetastableSeq_of_return_or_hit_tail {S : ℕ → Type*} [∀ N, Measur
     (htail : ∀ᶠ N in atTop, ∀ x : S N,
       (markovChainLaw (Measure.dirac x) (κ N)).real
         {ω | ENNReal.ofReal (R N) <
-          ENat.toENNReal (hittingAfter (fun k w ↦ w k) (T N ∪ {x₀ N}) 1 ω)} ≤ r N) :
+          ENat.toENNReal (Function.hittingAfter ω (T N ∪ {x₀ N}) 1)} ≤ r N) :
     IsMetastableSeq κ x₀ T := by
   let m : ℕ → ℝ := fun N ↦ ((κ N).meanSetHittingTime (T N) (x₀ N)).toReal
   let G : ∀ N, ℕ → ℝ := fun N s ↦
     (markovChainLaw (Measure.dirac (x₀ N)) (κ N)).real
-      {ω | (s : WithTop ℕ) < hittingAfter (fun k w ↦ w k) (T N) 0 ω}
+      {ω | (s : WithTop ℕ) < Function.hittingAfter ω (T N) 0}
   let M : ℕ → ℕ := fun N ↦ ⌊R N⌋₊ + 1
   have h1_le_R : ∀ᶠ N in atTop, 1 ≤ R N := by
     filter_upwards [hr.eventually (gt_mem_nhds zero_lt_one), htail] with N hr1 htailN
@@ -587,7 +592,7 @@ theorem isMetastableSeq_of_return_or_hit_tail {S : ℕ → Type*} [∀ N, Measur
       · simp [ENNReal.ofReal_eq_zero.2 hnp]
       · simpa using (ENNReal.ofReal_lt_ofReal_iff zero_lt_one).2 hR1
     have huniv : {ω : ℕ → S N | ENNReal.ofReal (R N) <
-        ENat.toENNReal (hittingAfter (fun k w ↦ w k) (T N ∪ {x₀ N}) 1 ω)} = univ :=
+        ENat.toENNReal (Function.hittingAfter ω (T N ∪ {x₀ N}) 1)} = univ :=
       eq_univ_of_forall fun ω ↦ lt_of_lt_of_le hofReal_lt
         (ENat.toENNReal_one ▸ ENat.toENNReal_mono (le_one_hittingAfter_one _ ω))
     have h1_le_r := htailN (x₀ N)
@@ -617,7 +622,7 @@ theorem isMetastableSeq_of_return_or_hit_tail {S : ℕ → Type*} [∀ N, Measur
     exact (div_le_div_of_nonneg_right hM_le hm_pos.le).trans_eq (add_div _ _ _)
   have hM_tail : ∀ᶠ N in atTop, ∀ x : S N,
       (markovChainLaw (Measure.dirac x) (κ N)).real
-        {w | (M N : WithTop ℕ) < hittingAfter (fun k v ↦ v k) (T N ∪ {x₀ N}) 1 w} ≤ r N := by
+        {w | (M N : WithTop ℕ) < Function.hittingAfter w (T N ∪ {x₀ N}) 1} ≤ r N := by
     filter_upwards [h1_le_R, htail] with N hRN htailN x
     refine (measureReal_mono fun w hw ↦ ?_).trans (htailN x)
     rw [mem_ofPred_eq, ofReal_lt_toENNReal_iff_floor_lt (zero_le_one.trans hRN)]
@@ -627,7 +632,7 @@ theorem isMetastableSeq_of_return_or_hit_tail {S : ℕ → Type*} [∀ N, Measur
   have heq_G : ∀ᶠ N in atTop,
       (markovChainLaw (Measure.dirac (x₀ N)) (κ N)).real
         {ω | ENNReal.ofReal (t * m N) <
-          ENat.toENNReal (hittingAfter (fun k w ↦ w k) (T N) 0 ω)} = G N ⌊t * m N⌋₊ := by
+          ENat.toENNReal (Function.hittingAfter ω (T N) 0)} = G N ⌊t * m N⌋₊ := by
     filter_upwards [hm_ge_one] with N hmN
     refine congrArg (markovChainLaw (Measure.dirac (x₀ N)) (κ N)).real ?_
     ext ω
@@ -667,7 +672,7 @@ theorem isMetastableSeq_of_return_or_hit_tail {S : ℕ → Type*} [∀ N, Measur
     have hev : ∀ᶠ N in atTop,
         (κ N).meanSetHittingTime (T N) (x₀ N) ≠ ⊤ ∧ 1 ≤ m N ∧
         (∀ x : S N, (markovChainLaw (Measure.dirac x) (κ N)).real
-          {w | (M N : WithTop ℕ) < hittingAfter (fun k v ↦ v k) (T N ∪ {x₀ N}) 1 w} ≤ r N) ∧
+          {w | (M N : WithTop ℕ) < Function.hittingAfter w (T N ∪ {x₀ N}) 1} ≤ r N) ∧
         M N + 1 ≤ ⌊c * m N⌋₊ := by
       filter_upwards [hfin, hm_ge_one, hM_tail,
         (tendsto_order.1 (hfloor_div c hc)).1 (c / 2) (by linarith),
@@ -685,7 +690,7 @@ theorem isMetastableSeq_of_return_or_hit_tail {S : ℕ → Type*} [∀ N, Measur
     have hblk_all : ∀ N,
         (κ N).meanSetHittingTime (T N) (x₀ N) ≠ ⊤ → 1 ≤ m N →
         (∀ x : S N, (markovChainLaw (Measure.dirac x) (κ N)).real
-          {w | (M N : WithTop ℕ) < hittingAfter (fun k v ↦ v k) (T N ∪ {x₀ N}) 1 w} ≤ r N) →
+          {w | (M N : WithTop ℕ) < Function.hittingAfter w (T N ∪ {x₀ N}) 1} ≤ r N) →
         M N + 1 ≤ ⌊c * m N⌋₊ →
         (G N (⌊c * m N⌋₊) ≤ 1 / (1 + ((⌊c * m N⌋₊ : ℝ) - (M N : ℝ)) / m N) + r N) ∧
         (G N (⌊c * m N⌋₊ + M N) + r N < 1 →
@@ -876,10 +881,10 @@ theorem tendsto_expMeasure_of_return_or_hit_tail {S : ℕ → Type*} [∀ N, Mea
     (htail : ∀ᶠ N in atTop, ∀ x : S N,
       (markovChainLaw (Measure.dirac x) (κ N)).real
         {ω | ENNReal.ofReal (R N) <
-          ENat.toENNReal (hittingAfter (fun k w ↦ w k) (T N ∪ {x₀ N}) 1 ω)} ≤ r N) :
+          ENat.toENNReal (Function.hittingAfter ω (T N ∪ {x₀ N}) 1)} ≤ r N) :
     Tendsto (β := ProbabilityMeasure ℝ)
       (fun N ↦ ⟨(markovChainLaw (Measure.dirac (x₀ N)) (κ N)).map
-        (fun ω ↦ (ENat.toENNReal (hittingAfter (fun k w ↦ w k) (T N) 0 ω)).toReal /
+        (fun ω ↦ (ENat.toENNReal (Function.hittingAfter ω (T N) 0)).toReal /
           ((κ N).meanSetHittingTime (T N) (x₀ N)).toReal), inferInstance⟩)
       atTop (𝓝 ⟨expMeasure 1, isProbabilityMeasure_expMeasure zero_lt_one⟩) := by
   have hmeta := isMetastableSeq_of_return_or_hit_tail κ x₀ T hx₀ hsingle hT hfin hr hRm htail
@@ -906,7 +911,7 @@ theorem isMetastableSeq_of_interior_return_or_hit_tail {S : ℕ → Type*} [∀ 
     (htail : ∀ᶠ N in atTop, ∀ x ∉ T N ∪ {x₀ N},
       (markovChainLaw (Measure.dirac x) (κ N)).real
         {ω | ENNReal.ofReal (R N) <
-          ENat.toENNReal (hittingAfter (fun k w ↦ w k) (T N ∪ {x₀ N}) 0 ω)} ≤ r N) :
+          ENat.toENNReal (Function.hittingAfter ω (T N ∪ {x₀ N}) 0)} ≤ r N) :
     IsMetastableSeq κ x₀ T := by
   let m : ℕ → ℝ := fun N ↦ ((κ N).meanSetHittingTime (T N) (x₀ N)).toReal
   have hfin : ∀ᶠ N in atTop, (κ N).meanSetHittingTime (T N) (x₀ N) ≠ ⊤ :=
@@ -928,18 +933,18 @@ theorem isMetastableSeq_of_interior_return_or_hit_tail {S : ℕ → Type*} [∀ 
   let U : Set (S N) := T N ∪ {x₀ N}
   have hUm : MeasurableSet U := (hT N).union (hsingle N)
   let E : Set (ℕ → S N) :=
-    {v | ENNReal.ofReal (R N) < ENat.toENNReal (hittingAfter (fun k w ↦ w k) U 0 v)}
+    {v | ENNReal.ofReal (R N) < ENat.toENNReal (Function.hittingAfter v U 0)}
   have hEm : MeasurableSet E :=
     (measurableSet_Ioi : MeasurableSet (Ioi (ENNReal.ofReal (R N)))).preimage
       (measurable_toENNReal_hittingAfter hUm 0)
   have hev_eq : {ω : ℕ → S N | ENNReal.ofReal (R' N) <
-      ENat.toENNReal (hittingAfter (fun k w ↦ w k) U 1 ω)} = (shift (S N))^[1] ⁻¹' E := by
+      ENat.toENNReal (Function.hittingAfter ω U 1)} = (shift (S N))^[1] ⁻¹' E := by
     ext ω
     simp only [R', E, Function.iterate_one, mem_ofPred_eq, mem_preimage,
       hittingAfter_one_eq_one_add_shift]
     have hcalc : ENat.toENNReal ((1 : WithTop ℕ) +
-        hittingAfter (fun k w ↦ w k) U 0 (shift (S N) ω)) =
-        1 + ENat.toENNReal (hittingAfter (fun k w ↦ w k) U 0 (shift (S N) ω)) :=
+        Function.hittingAfter (shift (S N) ω) U 0) =
+        1 + ENat.toENNReal (Function.hittingAfter (shift (S N) ω) U 0) :=
       (ENat.toENNReal_add 1 _).trans (by rw [ENat.toENNReal_one])
     rw [ENNReal.ofReal_add hRN zero_le_one, ENNReal.ofReal_one,
       add_comm (ENNReal.ofReal (R N)) 1, hcalc]
@@ -958,8 +963,8 @@ theorem isMetastableSeq_of_interior_return_or_hit_tail {S : ℕ → Type*} [∀ 
               refine measure_mono_null (s := E) (t := {v : ℕ → S N | v 0 ∉ U}) ?_
                 (ae_iff.1 ((κ N).ae_eval_zero_mem_of_mem hUm hy))
               intro v hv hv0
-              have h0 : hittingAfter (fun k w ↦ w k) U 0 v = 0 :=
-                le_bot_iff.1 (hittingAfter_le_of_mem le_rfl hv0)
+              have h0 : Function.hittingAfter v U 0 = 0 :=
+                le_bot_iff.1 (Function.hittingAfter_le_of_mem le_rfl hv0)
               simp only [E, mem_ofPred_eq, h0, show (0 : WithTop ℕ) = (0 : ENat) from rfl,
                 ENat.toENNReal_zero] at hv
               exact (not_lt_zero hv).elim
@@ -1029,7 +1034,7 @@ theorem isMetastableSeq_of_sup_meanSetHittingTime_div_tendsto_zero
   let U := T N ∪ {x₀ N}
   let P_x := markovChainLaw (Measure.dirac x) (κ N)
   let E : Set (ℕ → S N) :=
-    {ω | ENNReal.ofReal (R N) < ENat.toENNReal (hittingAfter (fun k w ↦ w k) U 0 ω)}
+    {ω | ENNReal.ofReal (R N) < ENat.toENNReal (Function.hittingAfter ω U 0)}
   have hEm : MeasurableSet E :=
     (measurableSet_Ioi : MeasurableSet (Ioi (ENNReal.ofReal (R N)))).preimage
       (measurable_toENNReal_hittingAfter ((hT N).union (hsingle N)) 0)
@@ -1037,7 +1042,7 @@ theorem isMetastableSeq_of_sup_meanSetHittingTime_div_tendsto_zero
     calc ENNReal.ofReal (R N) * P_x E
         = ∫⁻ ω, E.indicator (fun _ ↦ ENNReal.ofReal (R N)) ω ∂P_x :=
           (lintegral_indicator_const hEm _).symm
-      _ ≤ ∫⁻ ω, ENat.toENNReal (hittingAfter (fun k w ↦ w k) U 0 ω) ∂P_x :=
+      _ ≤ ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω U 0) ∂P_x :=
           lintegral_mono fun ω ↦ by
             by_cases hω : ω ∈ E
             · rw [Set.indicator_of_mem hω]; exact (hω : ENNReal.ofReal (R N) < _).le
@@ -1150,11 +1155,11 @@ theorem exists_bool_isMetastableSeq :
     · refine .of_forall fun N b ↦ ?_
       have huniv : ({true} ∪ {false} : Set Bool) = univ := by ext x; cases x <;> simp
       have hempty : {ω : ℕ → Bool | ENNReal.ofReal 1 <
-          ENat.toENNReal (hittingAfter (fun k w ↦ w k) ({true} ∪ {false}) 1 ω)} = ∅ := by
+          ENat.toENNReal (Function.hittingAfter ω ({true} ∪ {false}) 1)} = ∅ := by
         refine eq_empty_of_forall_notMem fun ω hω ↦ ?_
-        have h1 : hittingAfter (fun k w ↦ w k) ({true} ∪ {false} : Set Bool) 1 ω = 1 := by
+        have h1 : Function.hittingAfter ω ({true} ∪ {false} : Set Bool) 1 = 1 := by
           rw [huniv]
-          exact congrFun (hittingAfter_univ (u := fun k (w : ℕ → Bool) ↦ w k) 1) ω
+          exact Function.hittingAfter_univ ω 1
         rw [mem_ofPred_eq, h1, show (1 : WithTop ℕ) = (1 : ENat) from rfl,
           ENat.toENNReal_one, ENNReal.ofReal_one] at hω
         exact lt_irrefl 1 hω
@@ -1171,7 +1176,7 @@ theorem exists_fin_hasHittingCutoffSeq :
         HasHittingCutoffSeq κ (fun _ ↦ 0) (fun N ↦ {Fin.last (N + 1)}) ∧
         ¬ IsMetastableSeq κ (fun _ ↦ 0) (fun N ↦ {Fin.last (N + 1)}) := by
   let step : ∀ N : ℕ, Fin (N + 2) → Fin (N + 2) := fun N i ↦
-    if h : i.1 + 1 < N + 2 then ⟨i.1 + 1, h⟩ else Fin.last (N + 1)
+    if h : i.val + 1 < N + 2 then ⟨i.val + 1, h⟩ else Fin.last (N + 1)
   let κ : ∀ N : ℕ, Kernel (Fin (N + 2)) (Fin (N + 2)) := fun N ↦
     Kernel.deterministic (step N) (measurable_of_countable _)
   refine ⟨κ, fun _ ↦ inferInstance, fun {_} ↦ ?_⟩
@@ -1185,35 +1190,35 @@ theorem exists_fin_hasHittingCutoffSeq :
       · simp only [step, hk, ↓reduceDIte]; omega
       · simp only [step, hk, ↓reduceDIte, Fin.val_last]; omega
   have hhit_traj : ∀ N,
-      hittingAfter (fun k (w : ℕ → Fin (N + 2)) ↦ w k) {Fin.last (N + 1)} 0
-        (fun k ↦ (step N)^[k] 0) = ((N + 1 : ℕ) : WithTop ℕ) := fun N ↦ by
+      Function.hittingAfter (fun k ↦ (step N)^[k] 0) {Fin.last (N + 1)} 0 =
+        ((N + 1 : ℕ) : WithTop ℕ) := fun N ↦ by
     apply le_antisymm
-    · refine hittingAfter_le_of_mem (u := fun k (w : ℕ → Fin (N + 2)) ↦ w k) (Nat.zero_le _) ?_
+    · refine Function.hittingAfter_le_of_mem (f := fun k ↦ (step N)^[k] 0) (Nat.zero_le _) ?_
       change (step N)^[N + 1] 0 = Fin.last (N + 1)
       rw [hiter N (N + 1)]; ext; simp
     · rw [← not_lt]
       intro hlt
-      have hle : hittingAfter (fun k (w : ℕ → Fin (N + 2)) ↦ w k) {Fin.last (N + 1)} 0
-          (fun k ↦ (step N)^[k] 0) ≤ (N : WithTop ℕ) := by
-        induction h : hittingAfter (fun k (w : ℕ → Fin (N + 2)) ↦ w k) {Fin.last (N + 1)} 0
-            (fun k ↦ (step N)^[k] 0) using WithTop.recTopCoe with
+      have hle : Function.hittingAfter (fun k ↦ (step N)^[k] 0) {Fin.last (N + 1)} 0 ≤
+          (N : WithTop ℕ) := by
+        induction h : Function.hittingAfter (fun k ↦ (step N)^[k] 0) {Fin.last (N + 1)} 0
+            using WithTop.recTopCoe with
         | top => exact absurd (h ▸ hlt) not_top_lt
         | coe j =>
           exact WithTop.coe_le_coe.2 (Nat.lt_succ_iff.1 (WithTop.coe_lt_coe.1 (h ▸ hlt)))
-      obtain ⟨j, ⟨_, hjN⟩, hj_mem⟩ := (hittingAfter_le_iff (i := N)).1 hle
+      obtain ⟨j, ⟨_, hjN⟩, hj_mem⟩ := (Function.hittingAfter_le_iff (t := N)).1 hle
       change (step N)^[j] 0 = Fin.last (N + 1) at hj_mem
       rw [hiter N j] at hj_mem
       have := congrArg Fin.val hj_mem
       simp only [Fin.val_last] at this
       omega
   have hae_hit : ∀ N, ∀ᵐ ω ∂markovChainLaw (Measure.dirac (0 : Fin (N + 2))) (κ N),
-      hittingAfter (fun k w ↦ w k) {Fin.last (N + 1)} 0 ω = ((N + 1 : ℕ) : WithTop ℕ) :=
+      Function.hittingAfter ω {Fin.last (N + 1)} 0 = ((N + 1 : ℕ) : WithTop ℕ) :=
     fun N ↦ (ae_trajectory_deterministic (f := step N) (measurable_of_countable _) 0).mono
       fun ω hω ↦ by rw [show ω = fun k ↦ (step N)^[k] 0 from funext hω, hhit_traj N]
   have hmean : ∀ N, (κ N).meanSetHittingTime {Fin.last (N + 1)} 0 = (N : ℝ≥0∞) + 1 := fun N ↦ by
     rw [meanSetHittingTime_def]
     have hae_enn : ∀ᵐ ω ∂markovChainLaw (Measure.dirac (0 : Fin (N + 2))) (κ N),
-        ENat.toENNReal (hittingAfter (fun k w ↦ w k) {Fin.last (N + 1)} 0 ω) =
+        ENat.toENNReal (Function.hittingAfter ω {Fin.last (N + 1)} 0) =
           (N : ℝ≥0∞) + 1 := (hae_hit N).mono fun ω hω ↦ by
       rw [hω, show ((N + 1 : ℕ) : WithTop ℕ) = ((N + 1 : ℕ) : ENat) from rfl, ENat.toENNReal_coe,
         Nat.cast_add, Nat.cast_one]
@@ -1227,7 +1232,7 @@ theorem exists_fin_hasHittingCutoffSeq :
         positivity)
       fun ε hε ↦ tendsto_const_nhds.congr' (.of_forall fun N ↦ ?_)
     have hnull : markovChainLaw (Measure.dirac (0 : Fin (N + 2))) (κ N)
-        {ω | ε ≤ |(ENat.toENNReal (hittingAfter (fun k w ↦ w k) {Fin.last (N + 1)} 0 ω)).toReal /
+        {ω | ε ≤ |(ENat.toENNReal (Function.hittingAfter ω {Fin.last (N + 1)} 0)).toReal /
           ((κ N).meanSetHittingTime {Fin.last (N + 1)} 0).toReal - 1|} = 0 := by
       rw [measure_eq_zero_iff_ae_notMem]
       filter_upwards [hae_hit N] with ω hω
@@ -1263,7 +1268,7 @@ theorem exists_hittingAfter_zero_not_isMetastableSeq :
         (∀ N (x : Bool),
           (markovChainLaw (Measure.dirac x) (κ N)).real
             {ω | ENNReal.ofReal (R N) <
-              ENat.toENNReal (hittingAfter (fun k w ↦ w k) ({true} ∪ {false}) 0 ω)} ≤ r N) ∧
+              ENat.toENNReal (Function.hittingAfter ω ({true} ∪ {false}) 0)} ≤ r N) ∧
         HasHittingCutoffSeq κ (fun _ ↦ false) (fun _ ↦ {true}) ∧
         ¬ IsMetastableSeq κ (fun _ ↦ false) (fun _ ↦ {true}) := by
   let step : Bool → Bool := fun _ ↦ true
@@ -1271,27 +1276,27 @@ theorem exists_hittingAfter_zero_not_isMetastableSeq :
   let R : ℕ → ℝ := fun N ↦ 1 / ((N : ℝ) + 2)
   refine ⟨κ, R, R, fun _ ↦ inferInstance, fun {_} ↦ ?_⟩
   have hae_hit : ∀ N, ∀ᵐ ω ∂markovChainLaw (Measure.dirac false) (κ N),
-      hittingAfter (fun k w ↦ w k) {true} 0 ω = 1 := fun N ↦ by
+      Function.hittingAfter ω {true} 0 = 1 := fun N ↦ by
     filter_upwards [ae_trajectory_deterministic (f := step) (measurable_of_countable _) false]
       with ω hω
     have h0 : ω 0 = false := hω 0
     have h1 : ω 1 = true := hω 1
     apply le_antisymm
-    · exact hittingAfter_le_of_mem (Nat.zero_le 1) (mem_singleton_iff.2 h1)
+    · exact Function.hittingAfter_le_of_mem (Nat.zero_le 1) (mem_singleton_iff.2 h1)
     · rw [← not_lt]
       intro hlt
-      have h0_le : hittingAfter (fun k w ↦ w k) {true} 0 ω ≤ 0 := by
-        induction h : hittingAfter (fun k w ↦ w k) {true} 0 ω using WithTop.recTopCoe with
+      have h0_le : Function.hittingAfter ω {true} 0 ≤ 0 := by
+        induction h : Function.hittingAfter ω {true} 0 using WithTop.recTopCoe with
         | top => exact absurd (h ▸ hlt) not_top_lt
         | coe j =>
           exact WithTop.coe_le_coe.2 (Nat.lt_one_iff.1 (WithTop.coe_lt_coe.1 (h ▸ hlt))).le
-      obtain ⟨j, ⟨_, hj0⟩, hj_mem⟩ := (hittingAfter_le_iff (i := 0)).1 h0_le
+      obtain ⟨j, ⟨_, hj0⟩, hj_mem⟩ := (Function.hittingAfter_le_iff (t := 0)).1 h0_le
       have : j = 0 := by omega
       subst this; simp [h0] at hj_mem
   have hmean : ∀ N, (κ N).meanSetHittingTime {true} false = 1 := fun N ↦ by
     rw [meanSetHittingTime_def]
     have hae_enn : ∀ᵐ ω ∂markovChainLaw (Measure.dirac false) (κ N),
-        ENat.toENNReal (hittingAfter (fun k w ↦ w k) {true} 0 ω) = 1 :=
+        ENat.toENNReal (Function.hittingAfter ω {true} 0) = 1 :=
       (hae_hit N).mono fun ω hω ↦ by
         rw [hω, show (1 : WithTop ℕ) = (1 : ENat) from rfl, ENat.toENNReal_one]
     rw [lintegral_congr_ae hae_enn, MeasureTheory.lintegral_const, measure_univ, mul_one]
@@ -1303,15 +1308,15 @@ theorem exists_hittingAfter_zero_not_isMetastableSeq :
   have htail : ∀ N (x : Bool),
       (markovChainLaw (Measure.dirac x) (κ N)).real
         {ω | ENNReal.ofReal (R N) <
-          ENat.toENNReal (hittingAfter (fun k w ↦ w k) ({true} ∪ {false}) 0 ω)} ≤ R N :=
+          ENat.toENNReal (Function.hittingAfter ω ({true} ∪ {false}) 0)} ≤ R N :=
     fun N x ↦ by
     have huniv : ({true} ∪ {false} : Set Bool) = univ := by ext b; cases b <;> simp
     have hempty : {ω : ℕ → Bool | ENNReal.ofReal (R N) <
-        ENat.toENNReal (hittingAfter (fun k w ↦ w k) ({true} ∪ {false}) 0 ω)} = ∅ := by
+        ENat.toENNReal (Function.hittingAfter ω ({true} ∪ {false}) 0)} = ∅ := by
       refine eq_empty_of_forall_notMem fun ω hω ↦ ?_
-      have h0 : hittingAfter (fun k w ↦ w k) ({true} ∪ {false} : Set Bool) 0 ω = 0 := by
+      have h0 : Function.hittingAfter ω ({true} ∪ {false} : Set Bool) 0 = 0 := by
         rw [huniv]
-        exact congrFun (hittingAfter_univ (u := fun k (w : ℕ → Bool) ↦ w k) 0) ω
+        exact Function.hittingAfter_univ ω 0
       rw [mem_ofPred_eq, h0, show (0 : WithTop ℕ) = (0 : ENat) from rfl,
         ENat.toENNReal_zero] at hω
       exact not_lt_zero hω
@@ -1323,7 +1328,7 @@ theorem exists_hittingAfter_zero_not_isMetastableSeq :
       (.of_forall fun N ↦ by simp [hmean N])
       fun ε hε ↦ tendsto_const_nhds.congr' (.of_forall fun N ↦ ?_)
     have hnull : markovChainLaw (Measure.dirac false) (κ N)
-        {ω | ε ≤ |(ENat.toENNReal (hittingAfter (fun k w ↦ w k) {true} 0 ω)).toReal /
+        {ω | ε ≤ |(ENat.toENNReal (Function.hittingAfter ω {true} 0)).toReal /
           ((κ N).meanSetHittingTime {true} false).toReal - 1|} = 0 := by
       rw [measure_eq_zero_iff_ae_notMem]
       filter_upwards [hae_hit N] with ω hω

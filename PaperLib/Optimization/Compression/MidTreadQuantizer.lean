@@ -46,6 +46,13 @@ operators and rounding-error bounds under standard Lean axioms inside `namespace
   `Optimization.norm_perturbed_finset_avg_midTreadQuantVec_sub_le`
 - `Optimization.norm_sub_midTreadQuantVec_half_step_fin2`,
   `Optimization.exists_norm_perturbed_finset_avg_gt_fin2`
+
+## References
+
+* Ruochen Wu, Xu Du, Mohammadreza Doostmohammadian, Karl H. Johansson, Apostolos I. Rikos,
+  *Distributed Optimization with Nesterov Momentum and Finite-Time Quantized Averaging over
+  Directed Networks: Extended Version*, arXiv:2604.16906 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

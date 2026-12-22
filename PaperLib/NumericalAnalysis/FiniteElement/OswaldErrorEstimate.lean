@@ -207,7 +207,7 @@ theorem exists_poly_l2_h1_le_sum_principalNode_sq (d k : ℕ) [NeZero d] (σ : �
         refine Finset.sum_le_sum fun α _ ↦ ?_
         have hbc : Continuous (unisolv.nodalBasis α : Euc[d] → ℝ) :=
           (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-            (unisolv.nodalBasis α).2).1.continuous
+            (unisolv.nodalBasis α).property).1.continuous
         have hbdd : BddAbove ((fun y ↦ |(unisolv.nodalBasis α : Euc[d] → ℝ) y|) '' KHat) :=
           (hK_comp.image (continuous_abs.comp hbc)).bddAbove
         have h1 := abs_apply_le_supNormOn hbdd hu
@@ -326,7 +326,7 @@ theorem diam_le_mul_diam_simplexFace {d : ℕ} (hd : 2 ≤ d) (σ : ℝ) :
     change Module.finrank ℝ (ℝ ∙ ν) + Module.finrank ℝ H = d at hsum
     omega⟩
   let A : H →ᵃ[ℝ] Euc[d] :=
-    { toFun := fun y ↦ c • ν + y.1
+    { toFun := fun y ↦ c • ν + y.val
       linear := H.subtype
       map_vadd' := fun _ _ ↦ by simp [vadd_eq_add]; abel }
   have hA_iso : Isometry A := Isometry.of_dist_eq fun y₁ y₂ ↦ by
@@ -581,13 +581,13 @@ theorem exists_oswald_local_error_bound_diam (d k : ℕ) [NeZero d] (hk : 1 ≤ 
       let F_D := @Finset.filter _ (fun p ↦ p ∈ Γ_D)
         (Classical.decPred _) (patchNodeFacets mesh k T)
       let rhs := ∑ p ∈ F_int, (Metric.diam p.1.closedInterior) ^ (1 - (d : ℤ)) *
-          ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2
+          ∫ x in simplexFace p.1 p.2, ((P p.1).val x - (P (hmesh.interiorPartner p).1).val x) ^ 2
             ∂μHE[d - 1] +
         ∑ p ∈ F_D, (Metric.diam p.1.closedInterior) ^ (1 - (d : ℤ)) *
-          ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[d - 1]
-      ∫ x in T.closedInterior, ((P T).1 x - w x) ^ 2 ≤
+          ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[d - 1]
+      ∫ x in T.closedInterior, ((P T).val x - w x) ^ 2 ≤
           C * (Metric.diam T.closedInterior) ^ d * rhs ∧
-        ∫ x in T.closedInterior, ‖gradient ((P T).1 - w) x‖ ^ 2 ≤
+        ∫ x in T.closedInterior, ‖gradient ((P T).val - w) x‖ ^ 2 ≤
           C * (Metric.diam T.closedInterior) ^ ((d : ℤ) - 2) * rhs := by
   classical
   obtain ⟨C_tr, hCtr_nn, hCtr⟩ := exists_node_sq_le_face_sq d k σ
@@ -603,19 +603,19 @@ theorem exists_oswald_local_error_bound_diam (d k : ℕ) [NeZero d] (hk : 1 ≤ 
   let w : Euc[d] → ℝ := oswaldDirichletAvg hmesh hface hk Γ_D P gD
   let val : Euc[d] → ℝ := fun s ↦
     @ite _ (∃ p ∈ Γ_D, s ∈ simplexFace p.1 p.2) (Classical.dec _) (gD s)
-      (((nodePatch mesh s).card : ℝ)⁻¹ * ∑ T ∈ nodePatch mesh s, (P T).1 s)
-  let q_T : Euc[d] → ℝ := (P T).1 - localLagrangeInterp T k val
+      (((nodePatch mesh s).card : ℝ)⁻¹ * ∑ T ∈ nodePatch mesh s, (P T).val s)
+  let q_T : Euc[d] → ℝ := (P T).val - localLagrangeInterp T k val
   have hqT_mem : q_T ∈ Module.polyFunSubmodule Euc[d] k :=
-    Submodule.sub_mem _ (P T).2 (localLagrangeInterp_mem T k val)
+    Submodule.sub_mem _ (P T).property (localLagrangeInterp_mem T k val)
   have hw_eqOn : EqOn w (localLagrangeInterp T k val) T.closedInterior := by
     change EqOn (assembleConformingLagrangeFE hmesh hface hk val) (localLagrangeInterp T k val)
       T.closedInterior
     exact assembleConformingLagrangeFE_eqOn_cell hmesh hface hk val hT
-  have hdiff_eqOn : EqOn ((P T).1 - w) q_T T.closedInterior := fun x hx ↦ by
+  have hdiff_eqOn : EqOn ((P T).val - w) q_T T.closedInterior := fun x hx ↦ by
     simp only [Pi.sub_apply, q_T, hw_eqOn hx]
-  have hgrad_eqOn : EqOn (gradient ((P T).1 - w)) (gradient q_T) (interior T.closedInterior) := by
+  have hgrad_eqOn : EqOn (gradient ((P T).val - w)) (gradient q_T) (interior T.closedInterior) := by
     intro x hx
-    have hev : ((P T).1 - w) =ᶠ[𝓝 x] q_T :=
+    have hev : ((P T).val - w) =ᶠ[𝓝 x] q_T :=
       Filter.eventually_of_mem (isOpen_interior.mem_nhds hx) fun y hy ↦
         hdiff_eqOn (interior_subset hy)
     exact congrArg (InnerProductSpace.toDual ℝ Euc[d]).symm (Filter.EventuallyEq.fderiv_eq hev)
@@ -624,10 +624,10 @@ theorem exists_oswald_local_error_bound_diam (d k : ℕ) [NeZero d] (hk : 1 ≤ 
   let F_D := @Finset.filter _ (fun p ↦ p ∈ Γ_D)
     (Classical.decPred _) (patchNodeFacets mesh k T)
   let A_int : ℝ := ∑ p ∈ F_int, (Metric.diam p.1.closedInterior) ^ (1 - (d : ℤ)) *
-    ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2
+    ∫ x in simplexFace p.1 p.2, ((P p.1).val x - (P (hmesh.interiorPartner p).1).val x) ^ 2
       ∂μHE[d - 1]
   let B_D : ℝ := ∑ p ∈ F_D, (Metric.diam p.1.closedInterior) ^ (1 - (d : ℤ)) *
-    ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[d - 1]
+    ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[d - 1]
   let rhs := A_int + B_D
   have hA_nn : 0 ≤ A_int := Finset.sum_nonneg fun _ _ ↦
     mul_nonneg (zpow_nonneg (diam_closedInterior_pos _).le _) (integral_nonneg fun _ ↦ sq_nonneg _)
@@ -656,38 +656,39 @@ theorem exists_oswald_local_error_bound_diam (d k : ℕ) [NeZero d] (hk : 1 ≤ 
       exact_mod_cast h1.trans (Nat.mul_le_mul_right (d + 1) (card_nodePatch_le hmesh s))
     let S_s : ℝ := ∑ p ∈ F_int_s, (Metric.diam p.1.closedInterior) ^ (1 - (d : ℤ)) *
       ∫ x in simplexFace p.1 p.2,
-        ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2 ∂μHE[d - 1]
-    have hjump_sum : ∀ T' ∈ nodePatch mesh s, ((P T).1 s - (P T').1 s) ^ 2 ≤
+        ((P p.1).val x - (P (hmesh.interiorPartner p).1).val x) ^ 2 ∂μHE[d - 1]
+    have hjump_sum : ∀ T' ∈ nodePatch mesh s, ((P T).val s - (P T').val s) ^ 2 ≤
         (M * (d + 1) : ℕ) * C_tr * S_s := fun T' hT' ↦ by
       obtain ⟨l, hl_nd, hl_ch, hl_hd, hl_lt⟩ :=
         exists_nodup_chain_of_reflTransGen (hconn α hT_patch hT')
-      have habs : |(P T).1 s - (P T').1 s| ≤
-          ∑ p ∈ F_int_s, |(P p.1).1 s - (P (hmesh.interiorPartner p).1).1 s| :=
-        abs_sub_le_sum_of_nodup_chain hmesh (fun S ↦ (P S).1 s) l hl_nd hl_ch hl_hd hl_lt
-      have hsq1 : ((P T).1 s - (P T').1 s) ^ 2 ≤
-          (∑ p ∈ F_int_s, |(P p.1).1 s - (P (hmesh.interiorPartner p).1).1 s|) ^ 2 := by
-        simpa [sq_abs] using sq_le_sq' (by linarith [abs_nonneg ((P T).1 s - (P T').1 s)]) habs
-      have hsq2 : (∑ p ∈ F_int_s, |(P p.1).1 s - (P (hmesh.interiorPartner p).1).1 s|) ^ 2 ≤
+      have habs : |(P T).val s - (P T').val s| ≤
+          ∑ p ∈ F_int_s, |(P p.1).val s - (P (hmesh.interiorPartner p).1).val s| :=
+        abs_sub_le_sum_of_nodup_chain hmesh (fun S ↦ (P S).val s) l hl_nd hl_ch hl_hd hl_lt
+      have hsq1 : ((P T).val s - (P T').val s) ^ 2 ≤
+          (∑ p ∈ F_int_s, |(P p.1).val s - (P (hmesh.interiorPartner p).1).val s|) ^ 2 := by
+        simpa [sq_abs] using sq_le_sq' (by linarith [abs_nonneg ((P T).val s - (P T').val s)]) habs
+      have hsq2 : (∑ p ∈ F_int_s, |(P p.1).val s - (P (hmesh.interiorPartner p).1).val s|) ^ 2 ≤
           (F_int_s.card : ℝ) * ∑ p ∈ F_int_s,
-            ((P p.1).1 s - (P (hmesh.interiorPartner p).1).1 s) ^ 2 := by
+            ((P p.1).val s - (P (hmesh.interiorPartner p).1).val s) ^ 2 := by
         simpa [sq_abs] using sq_sum_le_card_mul_sum_sq (s := F_int_s)
-          (f := fun p ↦ |(P p.1).1 s - (P (hmesh.interiorPartner p).1).1 s|)
-      have hterm : ∀ p ∈ F_int_s, ((P p.1).1 s - (P (hmesh.interiorPartner p).1).1 s) ^ 2 ≤
+          (f := fun p ↦ |(P p.1).val s - (P (hmesh.interiorPartner p).1).val s|)
+      have hterm : ∀ p ∈ F_int_s, ((P p.1).val s - (P (hmesh.interiorPartner p).1).val s) ^ 2 ≤
           C_tr * ((Metric.diam p.1.closedInterior) ^ (1 - (d : ℤ)) *
             ∫ x in simplexFace p.1 p.2,
-              ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2 ∂μHE[d - 1]) := fun p hp ↦ by
+              ((P p.1).val x - (P (hmesh.interiorPartner p).1).val x) ^ 2 ∂μHE[d - 1]) :=
+                  fun p hp ↦ by
         simp only [F_int_s, Finset.mem_filter] at hp
         have hp_m := (mem_interiorMeshFacets_iff.mp hp.1).1
         rw [← mul_assoc]
         exact hCtr (hmesh.isShapeRegularSimplex hp_m) p.2
-          (Submodule.sub_mem _ (P p.1).2 (P (hmesh.interiorPartner p).1).2) hp.2
-      calc ((P T).1 s - (P T').1 s) ^ 2
+          (Submodule.sub_mem _ (P p.1).property (P (hmesh.interiorPartner p).1).property) hp.2
+      calc ((P T).val s - (P T').val s) ^ 2
           ≤ (F_int_s.card : ℝ) * ∑ p ∈ F_int_s,
-              ((P p.1).1 s - (P (hmesh.interiorPartner p).1).1 s) ^ 2 := hsq1.trans hsq2
+              ((P p.1).val s - (P (hmesh.interiorPartner p).1).val s) ^ 2 := hsq1.trans hsq2
         _ ≤ (M * (d + 1) : ℕ) * ∑ p ∈ F_int_s,
               C_tr * ((Metric.diam p.1.closedInterior) ^ (1 - (d : ℤ)) *
                 ∫ x in simplexFace p.1 p.2,
-                  ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2 ∂μHE[d - 1]) :=
+                  ((P p.1).val x - (P (hmesh.interiorPartner p).1).val x) ^ 2 ∂μHE[d - 1]) :=
             mul_le_mul hF_card (Finset.sum_le_sum hterm)
               (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (Nat.cast_nonneg _)
         _ = (M * (d + 1) : ℕ) * C_tr * S_s := by
@@ -696,7 +697,7 @@ theorem exists_oswald_local_error_bound_diam (d k : ℕ) [NeZero d] (hk : 1 ≤ 
       Finset.sum_le_sum_of_subset_of_nonneg hF_int_sub fun _ _ _ ↦
         mul_nonneg (zpow_nonneg (diam_closedInterior_pos _).le _)
           (integral_nonneg fun _ ↦ sq_nonneg _)
-    have hqT_val : q_T s = (P T).1 s - val s := by
+    have hqT_val : q_T s = (P T).val s - val s := by
       simp [q_T, localLagrangeInterp_apply_principalNode, s]
     rw [hqT_val]
     have hCmult : ∀ {a b : ℝ}, 0 ≤ a → 0 ≤ b →
@@ -721,69 +722,69 @@ theorem exists_oswald_local_error_bound_diam (d k : ℕ) [NeZero d] (hk : 1 ≤ 
       have hpD_mesh : pD.1 ∈ mesh := (mem_boundaryMeshFacets_iff.mp (hΓ hpD)).1
       have hpD_FD : pD ∈ F_D := (@Finset.mem_filter _ _ (Classical.decPred _) _ _).mpr
         ⟨mem_patchNodeFacets_iff.mpr ⟨hpD_mesh, α, hsD⟩, hpD⟩
-      have hsq_tri : ((P T).1 s - gD s) ^ 2 ≤
-          2 * ((P T).1 s - (P pD.1).1 s) ^ 2 + 2 * ((P pD.1).1 s - gD s) ^ 2 := by
-        have h : ((P T).1 s - gD s) ^ 2 =
-            (((P T).1 s - (P pD.1).1 s) + ((P pD.1).1 s - gD s)) ^ 2 := by ring
-        rw [h]; nlinarith [sq_nonneg (((P T).1 s - (P pD.1).1 s) - ((P pD.1).1 s - gD s))]
-      have hbd1 : ((P T).1 s - (P pD.1).1 s) ^ 2 ≤ ((M * (d + 1) : ℕ) : ℝ) * C_tr * A_int :=
+      have hsq_tri : ((P T).val s - gD s) ^ 2 ≤
+          2 * ((P T).val s - (P pD.1).val s) ^ 2 + 2 * ((P pD.1).val s - gD s) ^ 2 := by
+        have h : ((P T).val s - gD s) ^ 2 =
+            (((P T).val s - (P pD.1).val s) + ((P pD.1).val s - gD s)) ^ 2 := by ring
+        rw [h]; nlinarith [sq_nonneg (((P T).val s - (P pD.1).val s) - ((P pD.1).val s - gD s))]
+      have hbd1 : ((P T).val s - (P pD.1).val s) ^ 2 ≤ ((M * (d + 1) : ℕ) : ℝ) * C_tr * A_int :=
         (hjump_sum pD.1 (mem_nodePatch_iff.mpr ⟨hpD_mesh, hsD.1⟩)).trans
           (mul_le_mul_of_nonneg_left hsum_int_le (by positivity))
-      have hint_eq : ∫ x in simplexFace pD.1 pD.2, ((P pD.1).1 x - rD x) ^ 2 ∂μHE[d - 1] =
-          ∫ x in simplexFace pD.1 pD.2, ((P pD.1).1 x - gD x) ^ 2 ∂μHE[d - 1] :=
+      have hint_eq : ∫ x in simplexFace pD.1 pD.2, ((P pD.1).val x - rD x) ^ 2 ∂μHE[d - 1] =
+          ∫ x in simplexFace pD.1 pD.2, ((P pD.1).val x - gD x) ^ 2 ∂μHE[d - 1] :=
         setIntegral_congr_fun (isClosed_simplexFace pD.1 pD.2).measurableSet fun x hx ↦ by
           rw [hgD_eq hx]
-      have hbd2 : ((P pD.1).1 s - gD s) ^ 2 ≤
+      have hbd2 : ((P pD.1).val s - gD s) ^ 2 ≤
           C_tr * ((Metric.diam pD.1.closedInterior) ^ (1 - (d : ℤ)) *
-            ∫ x in simplexFace pD.1 pD.2, ((P pD.1).1 x - gD x) ^ 2 ∂μHE[d - 1]) := by
+            ∫ x in simplexFace pD.1 pD.2, ((P pD.1).val x - gD x) ^ 2 ∂μHE[d - 1]) := by
         have hrD_pt : rD s = gD s := (hgD_eq hsD).symm
         rw [← hrD_pt, ← hint_eq, ← mul_assoc]
         exact hCtr (hmesh.isShapeRegularSimplex hpD_mesh) pD.2
-          (Submodule.sub_mem _ (P pD.1).2 hrD) hsD
+          (Submodule.sub_mem _ (P pD.1).property hrD) hsD
       have hle_BD : (Metric.diam pD.1.closedInterior) ^ (1 - (d : ℤ)) *
-          ∫ x in simplexFace pD.1 pD.2, ((P pD.1).1 x - gD x) ^ 2 ∂μHE[d - 1] ≤ B_D :=
+          ∫ x in simplexFace pD.1 pD.2, ((P pD.1).val x - gD x) ^ 2 ∂μHE[d - 1] ≤ B_D :=
         Finset.single_le_sum (f := fun p : MeshSimplex[d] × Fin (d + 1) ↦
           (Metric.diam p.1.closedInterior) ^ (1 - (d : ℤ)) *
-            ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[d - 1])
+            ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[d - 1])
           (fun _ _ ↦ mul_nonneg (zpow_nonneg (diam_closedInterior_pos _).le _)
             (integral_nonneg fun _ ↦ sq_nonneg _)) hpD_FD
-      have hbd2_sum : ((P pD.1).1 s - gD s) ^ 2 ≤ C_tr * B_D :=
+      have hbd2_sum : ((P pD.1).val s - gD s) ^ 2 ≤ C_tr * B_D :=
         hbd2.trans (mul_le_mul_of_nonneg_left hle_BD hCtr_nn)
-      calc ((P T).1 s - gD s) ^ 2
-          ≤ 2 * ((P T).1 s - (P pD.1).1 s) ^ 2 + 2 * ((P pD.1).1 s - gD s) ^ 2 := hsq_tri
+      calc ((P T).val s - gD s) ^ 2
+          ≤ 2 * ((P T).val s - (P pD.1).val s) ^ 2 + 2 * ((P pD.1).val s - gD s) ^ 2 := hsq_tri
         _ ≤ 2 * (((M * (d + 1) : ℕ) : ℝ) * C_tr * A_int) + 2 * (C_tr * B_D) := by gcongr
         _ = 2 * (((M * (d + 1) : ℕ) : ℝ) * C_tr * A_int + C_tr * B_D) := by ring
         _ ≤ K_mult / (N_nodes : ℝ) * rhs := hCmult hA_nn hB_nn
     · have hvalN : val s = ((nodePatch mesh s).card : ℝ)⁻¹ *
-          ∑ T' ∈ nodePatch mesh s, (P T').1 s :=
+          ∑ T' ∈ nodePatch mesh s, (P T').val s :=
         (@ite_eq_right_iff _ _ (Classical.dec _) _ _).mpr fun h ↦ absurd h hD
       rw [hvalN]
       have hne_patch : (nodePatch mesh s).Nonempty := ⟨T, hT_patch⟩
       have hc_pos : (0 : ℝ) < (nodePatch mesh s).card :=
         Nat.cast_pos.mpr hne_patch.card_pos
-      have hdiff_avg : (P T).1 s - ((nodePatch mesh s).card : ℝ)⁻¹ *
-            ∑ T' ∈ nodePatch mesh s, (P T').1 s =
+      have hdiff_avg : (P T).val s - ((nodePatch mesh s).card : ℝ)⁻¹ *
+            ∑ T' ∈ nodePatch mesh s, (P T').val s =
           ((nodePatch mesh s).card : ℝ)⁻¹ *
-            ∑ T' ∈ nodePatch mesh s, ((P T).1 s - (P T').1 s) := by
+            ∑ T' ∈ nodePatch mesh s, ((P T).val s - (P T').val s) := by
         rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_sub,
           ← mul_assoc, inv_mul_cancel₀ hc_pos.ne', one_mul]
       rw [hdiff_avg, mul_pow]
       have hcs := sq_sum_le_card_mul_sum_sq (s := nodePatch mesh s)
-        (f := fun T' ↦ (P T).1 s - (P T').1 s)
-      have hsum_sq : ∑ T' ∈ nodePatch mesh s, ((P T).1 s - (P T').1 s) ^ 2 ≤
+        (f := fun T' ↦ (P T).val s - (P T').val s)
+      have hsum_sq : ∑ T' ∈ nodePatch mesh s, ((P T).val s - (P T').val s) ^ 2 ≤
           ((nodePatch mesh s).card : ℝ) * (((M * (d + 1) : ℕ) : ℝ) * C_tr * S_s) := by
-        calc ∑ T' ∈ nodePatch mesh s, ((P T).1 s - (P T').1 s) ^ 2
+        calc ∑ T' ∈ nodePatch mesh s, ((P T).val s - (P T').val s) ^ 2
             ≤ ∑ _ ∈ nodePatch mesh s, (((M * (d + 1) : ℕ) : ℝ) * C_tr * S_s) :=
               Finset.sum_le_sum fun T' hT' ↦ hjump_sum T' hT'
           _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
       have h1 : (((nodePatch mesh s).card : ℝ)⁻¹) ^ 2 *
-            (∑ T' ∈ nodePatch mesh s, ((P T).1 s - (P T').1 s)) ^ 2 ≤
+            (∑ T' ∈ nodePatch mesh s, ((P T).val s - (P T').val s)) ^ 2 ≤
           ((M * (d + 1) : ℕ) : ℝ) * C_tr * A_int := by
         calc (((nodePatch mesh s).card : ℝ)⁻¹) ^ 2 *
-              (∑ T' ∈ nodePatch mesh s, ((P T).1 s - (P T').1 s)) ^ 2
+              (∑ T' ∈ nodePatch mesh s, ((P T).val s - (P T').val s)) ^ 2
             ≤ (((nodePatch mesh s).card : ℝ)⁻¹) ^ 2 *
                 (((nodePatch mesh s).card : ℝ) *
-                  ∑ T' ∈ nodePatch mesh s, ((P T).1 s - (P T').1 s) ^ 2) :=
+                  ∑ T' ∈ nodePatch mesh s, ((P T).val s - (P T').val s) ^ 2) :=
                 mul_le_mul_of_nonneg_left hcs (sq_nonneg _)
           _ ≤ (((nodePatch mesh s).card : ℝ)⁻¹) ^ 2 *
                 (((nodePatch mesh s).card : ℝ) *
@@ -808,11 +809,11 @@ theorem exists_oswald_local_error_bound_diam (d k : ℕ) [NeZero d] (hk : 1 ≤ 
             rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
       _ = K_mult * rhs := by field_simp [(Nat.cast_ne_zero.mpr hN_pos.ne')]
   obtain ⟨hl2, hh1⟩ := hClh (hmesh.isShapeRegularSimplex hT) q_T hqT_mem
-  have hL2_eq : ∫ x in T.closedInterior, ((P T).1 x - w x) ^ 2 =
+  have hL2_eq : ∫ x in T.closedInterior, ((P T).val x - w x) ^ 2 =
       ∫ x in T.closedInterior, (q_T x) ^ 2 :=
     setIntegral_congr_fun (isClosed_closedInterior T).measurableSet fun x hx ↦ by
       rw [← hdiff_eqOn hx]; rfl
-  have hH1_eq : ∫ x in T.closedInterior, ‖gradient ((P T).1 - w) x‖ ^ 2 =
+  have hH1_eq : ∫ x in T.closedInterior, ‖gradient ((P T).val - w) x‖ ^ 2 =
       ∫ x in T.closedInterior, ‖gradient q_T x‖ ^ 2 := by
     rw [← Measure.restrict_congr_set (ae_eq_volume_interior_closedInterior T)]
     exact setIntegral_congr_fun isOpen_interior.measurableSet fun x hx ↦
@@ -821,14 +822,14 @@ theorem exists_oswald_local_error_bound_diam (d k : ℕ) [NeZero d] (hk : 1 ≤ 
   have hCK : C_lh * K_mult ≤ C := mul_le_mul_of_nonneg_left hK_le hClh_pos.le
   have hdiam_pos := diam_closedInterior_pos T
   refine ⟨?_, ?_⟩
-  · calc ∫ x in T.closedInterior, ((P T).1 x - w x) ^ 2
+  · calc ∫ x in T.closedInterior, ((P T).val x - w x) ^ 2
         = ∫ x in T.closedInterior, (q_T x) ^ 2 := hL2_eq
       _ ≤ C_lh * (Metric.diam T.closedInterior) ^ d *
             ∑ α : MvPolynomial.PrincipalLattice d k, (q_T (T.principalNode α)) ^ 2 := hl2
       _ ≤ C_lh * (Metric.diam T.closedInterior) ^ d * (K_mult * rhs) := by gcongr
       _ = (C_lh * K_mult) * (Metric.diam T.closedInterior) ^ d * rhs := by ring
       _ ≤ C * (Metric.diam T.closedInterior) ^ d * rhs := by gcongr
-  · calc ∫ x in T.closedInterior, ‖gradient ((P T).1 - w) x‖ ^ 2
+  · calc ∫ x in T.closedInterior, ‖gradient ((P T).val - w) x‖ ^ 2
         = ∫ x in T.closedInterior, ‖gradient q_T x‖ ^ 2 := hH1_eq
       _ ≤ C_lh * (Metric.diam T.closedInterior) ^ ((d : ℤ) - 2) *
             ∑ α : MvPolynomial.PrincipalLattice d k, (q_T (T.principalNode α)) ^ 2 := hh1
@@ -906,18 +907,20 @@ theorem exists_oswald_local_error_bound {d k : ℕ} [NeZero d] (hd : 2 ≤ d) (h
         (Classical.decPred _) (patchNodeFacets mesh k T)
       let F_D := @Finset.filter _ (fun p ↦ p ∈ Γ_D)
         (Classical.decPred _) (patchNodeFacets mesh k T)
-      ∫ x in T.closedInterior, ((P T).1 x - w x) ^ 2 ≤
+      ∫ x in T.closedInterior, ((P T).val x - w x) ^ 2 ≤
           C * (∑ p ∈ F_int, Metric.diam (simplexFace p.1 p.2) *
-              ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2
+              ∫ x in simplexFace p.1 p.2, ((P p.1).val x -
+                  (P (hmesh.interiorPartner p).1).val x) ^ 2
                 ∂μHE[d - 1] +
             ∑ p ∈ F_D, Metric.diam (simplexFace p.1 p.2) *
-              ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[d - 1]) ∧
-        ∫ x in T.closedInterior, ‖gradient ((P T).1 - w) x‖ ^ 2 ≤
+              ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[d - 1]) ∧
+        ∫ x in T.closedInterior, ‖gradient ((P T).val - w) x‖ ^ 2 ≤
           C * (∑ p ∈ F_int, (Metric.diam (simplexFace p.1 p.2))⁻¹ *
-              ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2
+              ∫ x in simplexFace p.1 p.2, ((P p.1).val x -
+                  (P (hmesh.interiorPartner p).1).val x) ^ 2
                 ∂μHE[d - 1] +
             ∑ p ∈ F_D, (Metric.diam (simplexFace p.1 p.2))⁻¹ *
-              ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[d - 1]) := by
+              ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[d - 1]) := by
   classical
   obtain ⟨C_loc, hCloc_pos, hCloc⟩ := exists_oswald_local_error_bound_diam d k hk σ
   obtain ⟨C_d0, hCd0_pos, hCd0⟩ := diam_le_mul_diam_simplexFace hd σ
@@ -1011,15 +1014,15 @@ theorem exists_oswald_local_error_bound {d k : ℕ} [NeZero d] (hd : 2 ≤ d) (h
   let F_D := @Finset.filter _ (fun p ↦ p ∈ Γ_D)
     (Classical.decPred _) (patchNodeFacets mesh k T)
   let A_l2 : ℝ := ∑ p ∈ F_int, Metric.diam (simplexFace p.1 p.2) *
-      ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2
+      ∫ x in simplexFace p.1 p.2, ((P p.1).val x - (P (hmesh.interiorPartner p).1).val x) ^ 2
         ∂μHE[d - 1]
   let B_l2 : ℝ := ∑ p ∈ F_D, Metric.diam (simplexFace p.1 p.2) *
-      ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[d - 1]
+      ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[d - 1]
   let A_h1 : ℝ := ∑ p ∈ F_int, (Metric.diam (simplexFace p.1 p.2))⁻¹ *
-      ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2
+      ∫ x in simplexFace p.1 p.2, ((P p.1).val x - (P (hmesh.interiorPartner p).1).val x) ^ 2
         ∂μHE[d - 1]
   let B_h1 : ℝ := ∑ p ∈ F_D, (Metric.diam (simplexFace p.1 p.2))⁻¹ *
-      ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[d - 1]
+      ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[d - 1]
   refine ⟨?_, ?_⟩
   · refine hl2_diam.trans ?_
     calc C_loc * (Metric.diam T.closedInterior) ^ d * _
@@ -1028,21 +1031,21 @@ theorem exists_oswald_local_error_bound {d k : ℕ} [NeZero d] (hd : 2 ≤ d) (h
             ((Metric.diam T.closedInterior) ^ d *
               (Metric.diam p.1.closedInterior) ^ (1 - (d : ℤ))) *
               ∫ x in simplexFace p.1 p.2,
-                ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2 ∂μHE[d - 1] +
+                ((P p.1).val x - (P (hmesh.interiorPartner p).1).val x) ^ 2 ∂μHE[d - 1] +
           ∑ p ∈ F_D,
             ((Metric.diam T.closedInterior) ^ d *
               (Metric.diam p.1.closedInterior) ^ (1 - (d : ℤ))) *
-              ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[d - 1]) := by
+              ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[d - 1]) := by
             congr 1
             rw [mul_add, Finset.mul_sum, Finset.mul_sum]
             congr 1 <;> refine Finset.sum_congr rfl fun p _ ↦ ?_ <;> rw [mul_assoc]
       _ ≤ C_loc * (∑ p ∈ F_int,
             (K_scale * Metric.diam (simplexFace p.1 p.2)) *
               ∫ x in simplexFace p.1 p.2,
-                ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2 ∂μHE[d - 1] +
+                ((P p.1).val x - (P (hmesh.interiorPartner p).1).val x) ^ 2 ∂μHE[d - 1] +
           ∑ p ∈ F_D,
             (K_scale * Metric.diam (simplexFace p.1 p.2)) *
-              ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[d - 1]) := by
+              ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[d - 1]) := by
             refine mul_le_mul_of_nonneg_left (add_le_add (Finset.sum_le_sum fun p hp ↦ ?_)
               (Finset.sum_le_sum fun p hp ↦ ?_)) hCloc_pos.le
             · simp only [F_int, Finset.mem_filter] at hp
@@ -1066,21 +1069,21 @@ theorem exists_oswald_local_error_bound {d k : ℕ} [NeZero d] (hd : 2 ≤ d) (h
             ((Metric.diam T.closedInterior) ^ ((d : ℤ) - 2) *
               (Metric.diam p.1.closedInterior) ^ (1 - (d : ℤ))) *
               ∫ x in simplexFace p.1 p.2,
-                ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2 ∂μHE[d - 1] +
+                ((P p.1).val x - (P (hmesh.interiorPartner p).1).val x) ^ 2 ∂μHE[d - 1] +
           ∑ p ∈ F_D,
             ((Metric.diam T.closedInterior) ^ ((d : ℤ) - 2) *
               (Metric.diam p.1.closedInterior) ^ (1 - (d : ℤ))) *
-              ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[d - 1]) := by
+              ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[d - 1]) := by
             congr 1
             rw [mul_add, Finset.mul_sum, Finset.mul_sum]
             congr 1 <;> refine Finset.sum_congr rfl fun p _ ↦ ?_ <;> rw [mul_assoc]
       _ ≤ C_loc * (∑ p ∈ F_int,
             (K_scale * (Metric.diam (simplexFace p.1 p.2))⁻¹) *
               ∫ x in simplexFace p.1 p.2,
-                ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2 ∂μHE[d - 1] +
+                ((P p.1).val x - (P (hmesh.interiorPartner p).1).val x) ^ 2 ∂μHE[d - 1] +
           ∑ p ∈ F_D,
             (K_scale * (Metric.diam (simplexFace p.1 p.2))⁻¹) *
-              ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[d - 1]) := by
+              ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[d - 1]) := by
             refine mul_le_mul_of_nonneg_left (add_le_add (Finset.sum_le_sum fun p hp ↦ ?_)
               (Finset.sum_le_sum fun p hp ↦ ?_)) hCloc_pos.le
             · simp only [F_int, Finset.mem_filter] at hp
@@ -1110,18 +1113,20 @@ theorem exists_oswald_global_error_bound {d k : ℕ} [NeZero d] (hd : 2 ≤ d) (
         IsFacetConnectedAt Ω mesh (T.principalNode α)) →
       (∀ p ∈ Γ_D, ∃ r ∈ Module.polyFunSubmodule Euc[d] k, EqOn gD r (simplexFace p.1 p.2)) →
       let w : Euc[d] → ℝ := oswaldDirichletAvg hmesh hface hk Γ_D P gD
-      ∑ T ∈ mesh, ∫ x in T.closedInterior, ((P T).1 x - w x) ^ 2 ≤
+      ∑ T ∈ mesh, ∫ x in T.closedInterior, ((P T).val x - w x) ^ 2 ≤
           C * (∑ p ∈ interiorMeshFacets Ω mesh, Metric.diam (simplexFace p.1 p.2) *
-              ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2
+              ∫ x in simplexFace p.1 p.2, ((P p.1).val x -
+                  (P (hmesh.interiorPartner p).1).val x) ^ 2
                 ∂μHE[d - 1] +
             ∑ p ∈ Γ_D, Metric.diam (simplexFace p.1 p.2) *
-              ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[d - 1]) ∧
-        ∑ T ∈ mesh, ∫ x in T.closedInterior, ‖gradient ((P T).1 - w) x‖ ^ 2 ≤
+              ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[d - 1]) ∧
+        ∑ T ∈ mesh, ∫ x in T.closedInterior, ‖gradient ((P T).val - w) x‖ ^ 2 ≤
           C * (∑ p ∈ interiorMeshFacets Ω mesh, (Metric.diam (simplexFace p.1 p.2))⁻¹ *
-              ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2
+              ∫ x in simplexFace p.1 p.2, ((P p.1).val x -
+                  (P (hmesh.interiorPartner p).1).val x) ^ 2
                 ∂μHE[d - 1] +
             ∑ p ∈ Γ_D, (Metric.diam (simplexFace p.1 p.2))⁻¹ *
-              ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[d - 1]) := by
+              ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[d - 1]) := by
   classical
   obtain ⟨C_loc, hCloc_pos, hCloc⟩ := exists_oswald_local_error_bound hd hk σ
   let M : ℕ := Nat.floor ((2 * σ) ^ d)
@@ -1182,46 +1187,47 @@ theorem exists_oswald_global_error_bound {d k : ℕ} [NeZero d] (hd : 2 ≤ d) (
   have hS_D : ∀ p ∈ Γ_D, p.1 ∈ mesh :=
     fun p hp ↦ (mem_boundaryMeshFacets_iff.mp (hΓ hp)).1
   let A_l2 : ℝ := ∑ p ∈ interiorMeshFacets Ω mesh, Metric.diam (simplexFace p.1 p.2) *
-    ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2
+    ∫ x in simplexFace p.1 p.2, ((P p.1).val x - (P (hmesh.interiorPartner p).1).val x) ^ 2
       ∂μHE[d - 1]
   let B_l2 : ℝ := ∑ p ∈ Γ_D, Metric.diam (simplexFace p.1 p.2) *
-    ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[d - 1]
+    ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[d - 1]
   let A_h1 : ℝ := ∑ p ∈ interiorMeshFacets Ω mesh, (Metric.diam (simplexFace p.1 p.2))⁻¹ *
-    ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2
+    ∫ x in simplexFace p.1 p.2, ((P p.1).val x - (P (hmesh.interiorPartner p).1).val x) ^ 2
       ∂μHE[d - 1]
   let B_h1 : ℝ := ∑ p ∈ Γ_D, (Metric.diam (simplexFace p.1 p.2))⁻¹ *
-    ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[d - 1]
+    ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[d - 1]
   have h1 := hsum_patch (interiorMeshFacets Ω mesh) hS_int
     (fun p ↦ Metric.diam (simplexFace p.1 p.2) *
-      ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2
+      ∫ x in simplexFace p.1 p.2, ((P p.1).val x - (P (hmesh.interiorPartner p).1).val x) ^ 2
         ∂μHE[d - 1])
     (fun _ _ ↦ mul_nonneg Metric.diam_nonneg (integral_nonneg fun _ ↦ sq_nonneg _))
   have h2 := hsum_patch Γ_D hS_D
     (fun p ↦ Metric.diam (simplexFace p.1 p.2) *
-      ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[d - 1])
+      ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[d - 1])
     (fun _ _ ↦ mul_nonneg Metric.diam_nonneg (integral_nonneg fun _ ↦ sq_nonneg _))
   have h3 := hsum_patch (interiorMeshFacets Ω mesh) hS_int
     (fun p ↦ (Metric.diam (simplexFace p.1 p.2))⁻¹ *
-      ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2
+      ∫ x in simplexFace p.1 p.2, ((P p.1).val x - (P (hmesh.interiorPartner p).1).val x) ^ 2
         ∂μHE[d - 1])
     (fun _ _ ↦ mul_nonneg (inv_nonneg.mpr Metric.diam_nonneg) (integral_nonneg fun _ ↦ sq_nonneg _))
   have h4 := hsum_patch Γ_D hS_D
     (fun p ↦ (Metric.diam (simplexFace p.1 p.2))⁻¹ *
-      ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[d - 1])
+      ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[d - 1])
     (fun _ _ ↦ mul_nonneg (inv_nonneg.mpr Metric.diam_nonneg) (integral_nonneg fun _ ↦ sq_nonneg _))
   refine ⟨?_, ?_⟩
   · calc ∑ T ∈ mesh, ∫ x in T.closedInterior,
-          ((P T).1 x - (oswaldDirichletAvg hmesh hface hk Γ_D P gD : Euc[d] → ℝ) x) ^ 2
+          ((P T).val x - (oswaldDirichletAvg hmesh hface hk Γ_D P gD : Euc[d] → ℝ) x) ^ 2
         ≤ ∑ T ∈ mesh, C_loc *
             (∑ p ∈ @Finset.filter _ (fun p ↦ p ∈ interiorMeshFacets Ω mesh)
                 (Classical.decPred _) (patchNodeFacets mesh k T),
               Metric.diam (simplexFace p.1 p.2) *
-                ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2
+                ∫ x in simplexFace p.1 p.2, ((P p.1).val x -
+                    (P (hmesh.interiorPartner p).1).val x) ^ 2
                   ∂μHE[d - 1] +
             ∑ p ∈ @Finset.filter _ (fun p ↦ p ∈ Γ_D) (Classical.decPred _)
                 (patchNodeFacets mesh k T),
               Metric.diam (simplexFace p.1 p.2) *
-                ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[d - 1]) :=
+                ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[d - 1]) :=
             Finset.sum_le_sum fun T hT ↦ (hCloc hmesh hface hΓ P gD hT (hconn T hT) hgD).1
       _ = C_loc * ((∑ T ∈ mesh,
             ∑ p ∈ @Finset.filter _ (fun p ↦ p ∈ interiorMeshFacets Ω mesh)
@@ -1233,17 +1239,18 @@ theorem exists_oswald_global_error_bound {d k : ℕ} [NeZero d] (hd : 2 ≤ d) (
             mul_le_mul_of_nonneg_left (add_le_add h1 h2) hCloc_pos.le
       _ = (C_loc * (C_mult : ℝ)) * (A_l2 + B_l2) := by rw [← mul_add, ← mul_assoc]
   · calc ∑ T ∈ mesh, ∫ x in T.closedInterior,
-          ‖gradient ((P T).1 - (oswaldDirichletAvg hmesh hface hk Γ_D P gD : Euc[d] → ℝ)) x‖ ^ 2
+          ‖gradient ((P T).val - (oswaldDirichletAvg hmesh hface hk Γ_D P gD : Euc[d] → ℝ)) x‖ ^ 2
         ≤ ∑ T ∈ mesh, C_loc *
             (∑ p ∈ @Finset.filter _ (fun p ↦ p ∈ interiorMeshFacets Ω mesh)
                 (Classical.decPred _) (patchNodeFacets mesh k T),
               (Metric.diam (simplexFace p.1 p.2))⁻¹ *
-                ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - (P (hmesh.interiorPartner p).1).1 x) ^ 2
+                ∫ x in simplexFace p.1 p.2, ((P p.1).val x -
+                    (P (hmesh.interiorPartner p).1).val x) ^ 2
                   ∂μHE[d - 1] +
             ∑ p ∈ @Finset.filter _ (fun p ↦ p ∈ Γ_D) (Classical.decPred _)
                 (patchNodeFacets mesh k T),
               (Metric.diam (simplexFace p.1 p.2))⁻¹ *
-                ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[d - 1]) :=
+                ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[d - 1]) :=
             Finset.sum_le_sum fun T hT ↦ (hCloc hmesh hface hΓ P gD hT (hconn T hT) hgD).2
       _ = C_loc * ((∑ T ∈ mesh,
             ∑ p ∈ @Finset.filter _ (fun p ↦ p ∈ interiorMeshFacets Ω mesh)
@@ -1273,11 +1280,11 @@ theorem exists_oswald_local_error_bound_refTriangle2D :
       let w : EuclideanSpace ℝ (Fin 2) → ℝ :=
         oswaldDirichletAvg (isConformingMesh_singleton refTriangle2D)
           (isFaceToFaceMesh_singleton refTriangle2D) le_rfl Γ_D P gD
-      ∫ x in refTriangle2D.closedInterior, ((P refTriangle2D).1 x - w x) ^ 2 ≤
+      ∫ x in refTriangle2D.closedInterior, ((P refTriangle2D).val x - w x) ^ 2 ≤
         C * ∑ p ∈ @Finset.filter _ (fun p ↦ p ∈ Γ_D) (Classical.decPred _)
             (patchNodeFacets {refTriangle2D} 1 refTriangle2D),
           Metric.diam (simplexFace p.1 p.2) *
-            ∫ x in simplexFace p.1 p.2, ((P p.1).1 x - gD x) ^ 2 ∂μHE[1] := by
+            ∫ x in simplexFace p.1 p.2, ((P p.1).val x - gD x) ^ 2 ∂μHE[1] := by
   classical
   obtain ⟨C, hC_pos, hC⟩ := exists_oswald_local_error_bound (d := 2) (k := 1) le_rfl le_rfl
     (Metric.diam refTriangle2D.closedInterior / simplexInradius refTriangle2D)

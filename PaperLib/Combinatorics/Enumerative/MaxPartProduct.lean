@@ -62,6 +62,11 @@ compositions `K ∈ posCompositions n` (`PaperLib.Combinatorics.Enumerative.Weak
   `filter_eight_prod_eq_sixteen_of_ne`, `sum_weighted_card_eight_prod_eighteen`,
   `sum_weighted_card_eight_prod_sixteen`, `maxPartProduct_small_values`,
   `prod_le_five_of_sum_five_ne_six`, `maxPartProduct_sharpness_witnesses`.
+
+## References
+
+* Bernhard Heim, Markus Neuhauser, *Log-Concavity of Infinite Product Generating Functions*,
+  arXiv:2202.00627 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -511,7 +516,7 @@ private lemma twoValList_injective {m a b : ℕ} (hab : a ≠ b) :
     Function.Injective (twoValList m a b) := by
   intro s₁ s₂ h; ext i
   have hi : (if i ∈ s₁ then a else b) = (if i ∈ s₂ then a else b) := by
-    simpa [twoValList] using congrArg (fun L ↦ L[i.1]?) h
+    simpa [twoValList] using congrArg (fun L ↦ L[i.val]?) h
   by_cases h1 : i ∈ s₁ <;> by_cases h2 : i ∈ s₂ <;> simp [h1, h2, hab, hab.symm] at hi ⊢
 
 private lemma perm_twoValList_iff {m r a b : ℕ} (hab : a ≠ b) (hrm : r ≤ m) (K : List ℕ) :
@@ -521,7 +526,7 @@ private lemma perm_twoValList_iff {m r a b : ℕ} (hab : a ≠ b) (hrm : r ≤ m
   · intro hp
     have hlen : K.length = m := by
       rw [hp.length_eq, List.length_append, List.length_replicate, List.length_replicate]; omega
-    let f : Fin m → ℕ := fun i ↦ K[i.1]'(by omega)
+    let f : Fin m → ℕ := fun i ↦ K[i.val]'(by omega)
     have hf_eq : List.ofFn f = K := List.ext_getElem (by simp [hlen]) fun _ _ _ ↦ by simp [f]
     refine ⟨Finset.univ.filter fun i : Fin m ↦ f i = a,
       Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, ?_⟩, ?_⟩

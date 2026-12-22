@@ -73,6 +73,9 @@ All results are proved unconditionally under standard Lean axioms
   `doi:10.1090/surv/181`.
 * D. Orlov, *Triangulated categories of singularities and D-branes in Landau–Ginzburg models*,
   Proc. Steklov Inst. Math. **246** (2004), 227–248.
+* Abdolnaser Bahlekeh, Fahimeh Sadat Fotouhi, Mohammad Amin Hamlehdari, Shokrollah Salarian,
+  *The stable category of monomorphisms between (Gorenstein) projective modules with
+  applications*, arXiv:2405.16514 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

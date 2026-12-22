@@ -52,6 +52,11 @@ reflections, partial derivatives, radial multipliers, and Dunkl operators, posit
   `DunklCalculus.dunklInner_coordInvOp_left`,
   `DunklCalculus.integral_fderiv_single_eq_zero_of_hasCompactSupport`,
   `DunklCalculus.dunklInner_partialOp_left`, `DunklCalculus.dunklInner_dunklOp_left`.
+
+## References
+
+* Christiane Quesne, *Dynamical and invariance algebras of the $d$-dimensional Dunkl-Coulomb
+  problem*, arXiv:2410.07862 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,7 +84,7 @@ theorem testFunctionToSmoothMap_def (d : ℕ) (φ : 𝓓(regularLocusOpens d, �
     testFunctionToSmoothMap d φ = SmoothMap.ofContDiffOn φ φ.contDiff.contDiffOn := by rfl
 
 @[simp, grind =] theorem testFunctionToSmoothMap_apply (d : ℕ) (φ : 𝓓(regularLocusOpens d, ℂ))
-    (x : regularLocusOpens d) : testFunctionToSmoothMap d φ x = φ x.1 := by rfl
+    (x : regularLocusOpens d) : testFunctionToSmoothMap d φ x = φ x.val := by rfl
 
 /-- Zero-extension of `testFunctionToSmoothMap d φ` recovers the underlying test function `φ` on
 all of `EuclideanSpace ℝ (Fin d)`. -/
@@ -170,7 +175,7 @@ theorem mem_range_testFunction_iff_isCompact_closure_regularLocus {d : ℕ}
     rw [hcl, Subtype.isCompact_iff, Set.image_preimage_eq_iff.mpr hsub']
     exact hcpt
   · intro hK
-    have hL : IsCompact (Subtype.val '' closure S) := hK.image continuous_subtype_val
+    have hL : IsCompact (Subtype.val '' closure S) := hK.image continuous_subtypeVal
     have hsupp : Function.support f.extend ⊆ Subtype.val '' closure S := by
       rw [← himg]; exact Set.image_mono subset_closure
     have hts : tsupport f.extend ⊆ Subtype.val '' closure S :=
@@ -912,14 +917,14 @@ theorem dunklInner_self_eq_zero_iff {f : SmoothMap (regularLocusOpens d) ℂ}
       (integral_eq_zero_iff_of_nonneg_ae (Filter.Eventually.of_forall hψ_nonneg) hψ_int).mp hint0
     have hall : ψ = 0 := Measure.eq_of_ae_eq hae hψ_cont continuous_zero
     refine SmoothMap.ext fun x ↦ ?_
-    have hψx : ψ x.1 = 0 := congrFun hall x.1
+    have hψx : ψ x.val = 0 := congrFun hall x.val
     dsimp only [ψ] at hψx
     rw [SmoothMap.extend_coe] at hψx
     rw [IsZeroApply.zero_apply]
     rcases mul_eq_zero.mp hψx with hfx | hwx
     · exact Complex.normSq_eq_zero.mp hfx
     · exact absurd hwx
-        (dunklWeight_pos_of_mem μ (mem_regularLocusOpens_iff_mem_regularLocus.mp x.2)).ne'
+        (dunklWeight_pos_of_mem μ (mem_regularLocusOpens_iff_mem_regularLocus.mp x.property)).ne'
   · rintro rfl
     exact dunklInner_zero_left μ 0
 

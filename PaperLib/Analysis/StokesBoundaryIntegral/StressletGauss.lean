@@ -64,6 +64,12 @@ $C^{1,0}$ and $C^{2,0}$ domains:
   `integral_stresslet_eq_of_mem`, `integrable_stresslet_frontier`,
   `integral_stresslet_eq_solidAngleWeight`, `integral_stresslet_sub_eq`,
   `integral_stresslet_sub_frontier_eq`.
+
+## References
+
+* J. Thomas Beale, Christina Jones, Jillian Reale, Svetlana Tlupova, *A Novel Regularization for
+  Higher Accuracy in the Solution of 3D Stokes Flow*, arXiv:2108.13330 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

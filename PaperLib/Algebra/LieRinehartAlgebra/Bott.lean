@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Algebra.LieRinehartAlgebra.DeRham
 public import Mathlib.Algebra.Lie.Normalizer
+public import TauCeti.Algebra.Lie.Hom
+public import TauCeti.Algebra.Lie.Subalgebra.Normalizer
 
 /-!
 # Bott Representations, Atiyah Derivations, and Lie–Rinehart Bott Connections
@@ -22,13 +24,18 @@ Building on `Mathlib.Algebra.Lie.Normalizer`, `Mathlib.Algebra.LieRinehartAlgebr
 
 ## Main declarations
 
-- `LieSubalgebra.{bottQuotient,bottAction,flatQuotient,mk_mem_flatQuotient_iff,idealInNormalizer,
+- `LieSubalgebra.{bottQuotient,bottAction,flatQuotient,mk_mem_flatQuotient_iff,
   quotientNormalizerLieEquivFlat,lie_mk_eq_mk_lie,mapBottQuotient,mapFlatQuotient}`
 - `AtiyahDerivation`, `AtiyahDerivation.{instLieRinehartAlgebra,ofEndA,mapEquiv}`,
   `LieRinehartAlgebra.Connection.{toAtiyah,isFlat_iff_toAtiyah_lie,flatEquivAtiyahHom}`
 - `LieRinehartSubalgebra.{bottConnection,isFlat_bottConnection,bottConnection_extDeriv_extDeriv,
   bottAtiyahHom,flatSections,flatSectionsLieEquiv,mapQuotient,mapQuotient_bottConnection,
   bijective_mapQuotient_of_surjective_comap,bottAtiyahHom_naturality_equiv,mapFlatSections}`
+
+## References
+
+* Antonio Maglio, Fabricio Valencia, *Basic sections of LA-groupoids*, arXiv:2511.04289 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,36 +84,24 @@ theorem mk_mem_flatQuotient_iff (K : LieSubalgebra R L) {x : L} :
     (LieSubmodule.Quotient.mk x : L ⧸ K.toLieSubmodule) ∈ K.flatQuotient ↔ x ∈ K.normalizer := by
   rw [mem_flatQuotient_iff, K.mem_normalizer_iff']
   exact ⟨fun h y hy ↦ (LieSubmodule.Quotient.mk_eq_zero' (N := K.toLieSubmodule)).mp (h ⟨y, hy⟩),
-    fun h k ↦ (LieSubmodule.Quotient.mk_eq_zero' (N := K.toLieSubmodule)).mpr (h k.1 k.2)⟩
-
-/-- The Lie subalgebra `K` viewed as a Lie ideal inside its normalizer `K.normalizer`. -/
-def idealInNormalizer (K : LieSubalgebra R L) : LieIdeal R K.normalizer where
-  carrier := {x : K.normalizer | (x : L) ∈ K}
-  add_mem' hx hy := K.add_mem hx hy
-  zero_mem' := K.zero_mem
-  smul_mem' r _ hx := K.smul_mem r hx
-  lie_mem {x _} hy := K.ideal_in_normalizer x.property hy
-
-/-- Underlying set of `K.idealInNormalizer`. -/
-theorem idealInNormalizer_def (K : LieSubalgebra R L) :
-    (K.idealInNormalizer : Set K.normalizer) = {x : K.normalizer | (x : L) ∈ K} := rfl
-
-@[simp, grind =] theorem mem_idealInNormalizer_iff (K : LieSubalgebra R L) {x : K.normalizer} :
-    x ∈ K.idealInNormalizer ↔ (x : L) ∈ K := Iff.rfl
+    fun h k ↦ (LieSubmodule.Quotient.mk_eq_zero' (N := K.toLieSubmodule)).mpr (h k.val k.property)⟩
 
 /-- Canonical `R`-linear projection from `K.normalizer` onto `K.flatQuotient`. -/
 def normalizerToFlat (K : LieSubalgebra R L) : K.normalizer →ₗ[R] K.flatQuotient where
-  toFun x := ⟨LieSubmodule.Quotient.mk (x : L), K.mk_mem_flatQuotient_iff.mpr x.2⟩
+  toFun x := ⟨LieSubmodule.Quotient.mk (x : L), K.mk_mem_flatQuotient_iff.mpr x.property⟩
   map_add' _ _ := Subtype.ext rfl
   map_smul' _ _ := Subtype.ext rfl
 
 @[simp, grind =] theorem coe_normalizerToFlat_apply (K : LieSubalgebra R L) (x : K.normalizer) :
     (K.normalizerToFlat x : L ⧸ K.toLieSubmodule) = LieSubmodule.Quotient.mk (x : L) := rfl
 
-/-- The kernel of `K.normalizerToFlat` is `K.idealInNormalizer`. -/
+/-- The kernel of `K.normalizerToFlat` is `LieSubalgebra.idealOfLeNormalizer (T := K) le_rfl`. -/
 theorem ker_normalizerToFlat (K : LieSubalgebra R L) :
-    LinearMap.ker K.normalizerToFlat = K.idealInNormalizer.toSubmodule := by
-  ext x; simp [LinearMap.mem_ker, Subtype.ext_iff, LieSubmodule.Quotient.mk_eq_zero']
+    LinearMap.ker K.normalizerToFlat =
+      (LieSubalgebra.idealOfLeNormalizer (T := K) le_rfl).toSubmodule := by
+  ext x
+  simp [LinearMap.mem_ker, Subtype.ext_iff, LieSubmodule.Quotient.mk_eq_zero',
+    LieSubalgebra.mem_idealOfLeNormalizer]
 
 /-- `K.normalizerToFlat` is surjective onto `K.flatQuotient`. -/
 theorem surjective_normalizerToFlat (K : LieSubalgebra R L) :
@@ -114,27 +109,32 @@ theorem surjective_normalizerToFlat (K : LieSubalgebra R L) :
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective K.toLieSubmodule.toSubmodule q
   exact ⟨⟨x, K.mk_mem_flatQuotient_iff.mp hq⟩, rfl⟩
 
-/-- Canonical `R`-linear equivalence `(K.normalizer ⧸ K.idealInNormalizer) ≃ₗ[R] K.flatQuotient`. -/
+/-- Canonical `R`-linear equivalence
+`(K.normalizer ⧸ LieSubalgebra.idealOfLeNormalizer (T := K) le_rfl) ≃ₗ[R] K.flatQuotient`. -/
 noncomputable def quotientNormalizerLinearEquivFlat (K : LieSubalgebra R L) :
-    (K.normalizer ⧸ K.idealInNormalizer) ≃ₗ[R] K.flatQuotient :=
+    (K.normalizer ⧸ LieSubalgebra.idealOfLeNormalizer (T := K) le_rfl) ≃ₗ[R] K.flatQuotient :=
   LinearEquiv.ofBijective
-    (K.idealInNormalizer.toSubmodule.liftQ K.normalizerToFlat (by rw [← K.ker_normalizerToFlat]))
+    ((LieSubalgebra.idealOfLeNormalizer (T := K) le_rfl).toSubmodule.liftQ K.normalizerToFlat
+      (by rw [← K.ker_normalizerToFlat]))
     ⟨by
       rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro q hq
-      obtain ⟨x, rfl⟩ := K.idealInNormalizer.surjective_mkQ q
-      exact K.idealInNormalizer.mkQ_eq_zero.mpr <| by
+      obtain ⟨x, rfl⟩ := (LieSubalgebra.idealOfLeNormalizer (T := K) le_rfl).surjective_mkQ q
+      exact (LieSubalgebra.idealOfLeNormalizer (T := K) le_rfl).mkQ_eq_zero.mpr <| by
         rwa [← LieSubmodule.mem_toSubmodule, ← K.ker_normalizerToFlat, LinearMap.mem_ker],
      fun y ↦ by obtain ⟨x, rfl⟩ := K.surjective_normalizerToFlat y
-                exact ⟨K.idealInNormalizer.mkQ x, rfl⟩⟩
+                exact ⟨(LieSubalgebra.idealOfLeNormalizer (T := K) le_rfl).mkQ x, rfl⟩⟩
 
 @[simp, grind =] theorem quotientNormalizerLinearEquivFlat_mkQ (K : LieSubalgebra R L)
     (x : K.normalizer) :
-    K.quotientNormalizerLinearEquivFlat (K.idealInNormalizer.mkQ x) = K.normalizerToFlat x := rfl
+    K.quotientNormalizerLinearEquivFlat
+      ((LieSubalgebra.idealOfLeNormalizer (T := K) le_rfl).mkQ x) = K.normalizerToFlat x := rfl
 
 @[simp, grind =] theorem quotientNormalizerLinearEquivFlat_symm_normalizerToFlat
     (K : LieSubalgebra R L) (x : K.normalizer) :
-    K.quotientNormalizerLinearEquivFlat.symm (K.normalizerToFlat x) = K.idealInNormalizer.mkQ x :=
-  K.quotientNormalizerLinearEquivFlat.symm_apply_apply (K.idealInNormalizer.mkQ x)
+    K.quotientNormalizerLinearEquivFlat.symm (K.normalizerToFlat x) =
+      (LieSubalgebra.idealOfLeNormalizer (T := K) le_rfl).mkQ x :=
+  K.quotientNormalizerLinearEquivFlat.symm_apply_apply
+    ((LieSubalgebra.idealOfLeNormalizer (T := K) le_rfl).mkQ x)
 
 /-- Induced `LieRing` structure on `K.flatQuotient`. -/
 noncomputable instance instLieRingFlatQuotient (K : LieSubalgebra R L) :
@@ -164,9 +164,9 @@ noncomputable instance instLieAlgebraFlatQuotient (K : LieSubalgebra R L) :
     rw [map_smul, lie_smul, map_smul]
 
 /-- Canonical Lie `R`-algebra equivalence
-`(K.normalizer ⧸ K.idealInNormalizer) ≃ₗ⁅R⁆ K.flatQuotient`. -/
+`(K.normalizer ⧸ LieSubalgebra.idealOfLeNormalizer (T := K) le_rfl) ≃ₗ⁅R⁆ K.flatQuotient`. -/
 noncomputable def quotientNormalizerLieEquivFlat (K : LieSubalgebra R L) :
-    (K.normalizer ⧸ K.idealInNormalizer) ≃ₗ⁅R⁆ K.flatQuotient where
+    (K.normalizer ⧸ LieSubalgebra.idealOfLeNormalizer (T := K) le_rfl) ≃ₗ⁅R⁆ K.flatQuotient where
   __ := K.quotientNormalizerLinearEquivFlat
   map_lie' {u v} := by
     let e := K.quotientNormalizerLinearEquivFlat
@@ -174,18 +174,21 @@ noncomputable def quotientNormalizerLieEquivFlat (K : LieSubalgebra R L) :
 
 @[simp, grind =] theorem quotientNormalizerLieEquivFlat_mkQ (K : LieSubalgebra R L)
     (x : K.normalizer) :
-    K.quotientNormalizerLieEquivFlat (K.idealInNormalizer.mkQ x) = K.normalizerToFlat x := rfl
+    K.quotientNormalizerLieEquivFlat
+      ((LieSubalgebra.idealOfLeNormalizer (T := K) le_rfl).mkQ x) = K.normalizerToFlat x := rfl
 
 @[simp, grind =] theorem quotientNormalizerLieEquivFlat_symm_normalizerToFlat
     (K : LieSubalgebra R L) (x : K.normalizer) :
-    K.quotientNormalizerLieEquivFlat.symm (K.normalizerToFlat x) = K.idealInNormalizer.mkQ x :=
+    K.quotientNormalizerLieEquivFlat.symm (K.normalizerToFlat x) =
+      (LieSubalgebra.idealOfLeNormalizer (T := K) le_rfl).mkQ x :=
   K.quotientNormalizerLinearEquivFlat_symm_normalizerToFlat x
 
 /-- Explicit bracket formula on `K.flatQuotient` for representatives in `K.normalizer`. -/
 @[simp, grind =] theorem lie_normalizerToFlat (K : LieSubalgebra R L) (x y : K.normalizer) :
     ⁅K.normalizerToFlat x, K.normalizerToFlat y⁆ = K.normalizerToFlat ⁅x, y⁆ := by
   have h := K.quotientNormalizerLieEquivFlat.map_lie
-    (K.idealInNormalizer.mkQ x) (K.idealInNormalizer.mkQ y)
+    ((LieSubalgebra.idealOfLeNormalizer (T := K) le_rfl).mkQ x)
+    ((LieSubalgebra.idealOfLeNormalizer (T := K) le_rfl).mkQ y)
   rw [← LieHom.map_lie] at h; exact h.symm
 
 /-- Explicit bracket formula on `K.flatQuotient` in terms of cosets in `L ⧸ K.toLieSubmodule`. -/
@@ -201,16 +204,6 @@ section BottNaturality
 variable {R L₁ L₂ L₃ : Type*} [CommRing R]
   [LieRing L₁] [LieAlgebra R L₁] [LieRing L₂] [LieAlgebra R L₂] [LieRing L₃] [LieAlgebra R L₃]
   {K₁ : LieSubalgebra R L₁} {K₂ : LieSubalgebra R L₂} {K₃ : LieSubalgebra R L₃}
-/-- Restrict `φ : L₁ →ₗ⁅R⁆ L₂` mapping `K₁` into `K₂` to a Lie morphism `K₁ →ₗ⁅R⁆ K₂`. -/
-def mapSubalgebra (φ : L₁ →ₗ⁅R⁆ L₂) (hK : ∀ k ∈ K₁, φ k ∈ K₂) : K₁ →ₗ⁅R⁆ K₂ where
-  toFun k := ⟨φ k.1, hK k.1 k.2⟩
-  map_add' _ _ := Subtype.ext (map_add φ _ _)
-  map_smul' _ _ := Subtype.ext (map_smul φ _ _)
-  map_lie' := Subtype.ext (φ.map_lie _ _)
-
-@[simp, grind =] theorem coe_mapSubalgebra_apply (φ : L₁ →ₗ⁅R⁆ L₂)
-    (hK : ∀ k ∈ K₁, φ k ∈ K₂) (k : K₁) : (mapSubalgebra φ hK k : L₂) = φ k := rfl
-
 /-- Induced `R`-linear map `K₁.bottQuotient →ₗ[R] K₂.bottQuotient`. -/
 def mapBottQuotient (φ : L₁ →ₗ⁅R⁆ L₂) (hK : ∀ k ∈ K₁, φ k ∈ K₂) :
     K₁.bottQuotient →ₗ[R] K₂.bottQuotient :=
@@ -225,10 +218,10 @@ def mapBottQuotient (φ : L₁ →ₗ⁅R⁆ L₂) (hK : ∀ k ∈ K₁, φ k �
 theorem mapBottQuotient_bottAction (φ : L₁ →ₗ⁅R⁆ L₂) (hK : ∀ k ∈ K₁, φ k ∈ K₂)
     (k : K₁) (q : K₁.bottQuotient) :
     mapBottQuotient φ hK (K₁.bottAction k q) =
-      K₂.bottAction (mapSubalgebra φ hK k) (mapBottQuotient φ hK q) := by
+      K₂.bottAction (φ.restrict hK k) (mapBottQuotient φ hK q) := by
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective K₁.toLieSubmodule.toSubmodule q
-  change (LieSubmodule.Quotient.mk (φ ⁅(k : L₁), x⁆) : K₂.bottQuotient) =
-    LieSubmodule.Quotient.mk ⁅φ (k : L₁), φ x⁆; rw [φ.map_lie]
+  rw [K₁.bottAction_mk, mapBottQuotient_mk, mapBottQuotient_mk, K₂.bottAction_mk,
+    LieHom.coe_restrict_apply, φ.map_lie]
 
 @[simp] theorem mapBottQuotient_id (K : LieSubalgebra R L₁) :
     mapBottQuotient (LieHom.id : L₁ →ₗ⁅R⁆ L₁) (K₁ := K) (K₂ := K) (fun _ hk ↦ hk) =
@@ -251,31 +244,31 @@ theorem mem_normalizer_of_surjOn (φ : L₁ →ₗ⁅R⁆ L₂) (hK : ∀ k ∈ 
 /-- Induced Lie `R`-algebra homomorphism `K₁.flatQuotient →ₗ⁅R⁆ K₂.flatQuotient`. -/
 noncomputable def mapFlatQuotient (φ : L₁ →ₗ⁅R⁆ L₂) (hK : ∀ k ∈ K₁, φ k ∈ K₂)
     (hN : ∀ x ∈ K₁.normalizer, φ x ∈ K₂.normalizer) : K₁.flatQuotient →ₗ⁅R⁆ K₂.flatQuotient where
-  toFun q := ⟨mapBottQuotient φ hK q.1, by
+  toFun q := ⟨mapBottQuotient φ hK q.val, by
     rcases q with ⟨q₁, hq₁⟩
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective K₁.toLieSubmodule.toSubmodule q₁
     exact K₂.mk_mem_flatQuotient_iff.mpr (hN x (K₁.mk_mem_flatQuotient_iff.mp hq₁))⟩
   map_add' _ _ := Subtype.ext (map_add (mapBottQuotient φ hK) _ _)
-  map_smul' r q := Subtype.ext ((mapBottQuotient φ hK).map_smul r q.1)
+  map_smul' r q := Subtype.ext ((mapBottQuotient φ hK).map_smul r q.val)
   map_lie' {u v} := by
     obtain ⟨x, rfl⟩ := K₁.surjective_normalizerToFlat u
     obtain ⟨y, rfl⟩ := K₁.surjective_normalizerToFlat v
     apply Subtype.ext; rw [K₁.lie_normalizerToFlat]
     change mapBottQuotient φ hK (K₁.normalizerToFlat ⁅x, y⁆ : L₁ ⧸ K₁.toLieSubmodule) =
-      (⁅K₂.normalizerToFlat ⟨φ x.1, hN x.1 x.2⟩,
-        K₂.normalizerToFlat ⟨φ y.1, hN y.1 y.2⟩⁆ : K₂.flatQuotient)
+      (⁅K₂.normalizerToFlat ⟨φ x.val, hN x.val x.property⟩,
+        K₂.normalizerToFlat ⟨φ y.val, hN y.val y.property⟩⁆ : K₂.flatQuotient)
     rw [K₂.lie_normalizerToFlat]
-    change (LieSubmodule.Quotient.mk (φ ⁅x.1, y.1⁆) : L₂ ⧸ K₂.toLieSubmodule) =
-      LieSubmodule.Quotient.mk ⁅φ x.1, φ y.1⁆; rw [φ.map_lie]
+    change (LieSubmodule.Quotient.mk (φ ⁅x.val, y.val⁆) : L₂ ⧸ K₂.toLieSubmodule) =
+      LieSubmodule.Quotient.mk ⁅φ x.val, φ y.val⁆; rw [φ.map_lie]
 
 @[simp, grind =] theorem coe_mapFlatQuotient_apply (φ : L₁ →ₗ⁅R⁆ L₂) (hK : ∀ k ∈ K₁, φ k ∈ K₂)
     (hN : ∀ x ∈ K₁.normalizer, φ x ∈ K₂.normalizer) (q : K₁.flatQuotient) :
-    (mapFlatQuotient φ hK hN q : L₂ ⧸ K₂.toLieSubmodule) = mapBottQuotient φ hK q.1 := rfl
+    (mapFlatQuotient φ hK hN q : L₂ ⧸ K₂.toLieSubmodule) = mapBottQuotient φ hK q.val := rfl
 
 @[simp] theorem mapFlatQuotient_id (K : LieSubalgebra R L₁) :
     mapFlatQuotient (LieHom.id : L₁ →ₗ⁅R⁆ L₁) (K₁ := K) (K₂ := K)
       (fun _ hk ↦ hk) (fun _ hx ↦ hx) = LieHom.id := by
-  ext q; exact LinearMap.congr_fun (mapBottQuotient_id K) q.1
+  ext q; exact LinearMap.congr_fun (mapBottQuotient_id K) q.val
 
 /-- Functoriality of `mapFlatQuotient` under composition. -/
 theorem mapFlatQuotient_comp (φ : L₁ →ₗ⁅R⁆ L₂) (ψ : L₂ →ₗ⁅R⁆ L₃)
@@ -284,7 +277,7 @@ theorem mapFlatQuotient_comp (φ : L₁ →ₗ⁅R⁆ L₂) (ψ : L₂ →ₗ⁅
     (hN₂ : ∀ x ∈ K₂.normalizer, ψ x ∈ K₃.normalizer) :
     mapFlatQuotient (ψ.comp φ) (fun k hk ↦ hK₂ _ (hK₁ k hk)) (fun x hx ↦ hN₂ _ (hN₁ x hx)) =
       (mapFlatQuotient ψ hK₂ hN₂).comp (mapFlatQuotient φ hK₁ hN₁) := by
-  ext q; exact LinearMap.congr_fun (mapBottQuotient_comp φ ψ hK₁ hK₂) q.1
+  ext q; exact LinearMap.congr_fun (mapBottQuotient_comp φ ψ hK₁ hK₂) q.val
 end BottNaturality
 end LieSubalgebra
 
@@ -598,7 +591,7 @@ def IsFlat.toAtiyahHom {conn : Connection R A L E} (hflat : conn.IsFlat) :
 morphisms `L →ₗ⁅AlgHom.id R A⁆ AtiyahDerivation R A E`. -/
 def flatEquivAtiyahHom :
     {conn : Connection R A L E // conn.IsFlat} ≃ (L →ₗ⁅AlgHom.id R A⁆ AtiyahDerivation R A E) where
-  toFun conn := conn.2.toAtiyahHom
+  toFun conn := conn.property.toAtiyahHom
   invFun F :=
     ⟨{ toFun := fun x ↦ (F x).toLinearMap
        map_add' := fun x y ↦ LinearMap.ext fun e ↦ congrArg (fun D ↦ D e) (F.map_add x y)
@@ -614,11 +607,11 @@ def flatEquivAtiyahHom :
 
 @[simp, grind =] theorem flatEquivAtiyahHom_apply
     (conn : {conn : Connection R A L E // conn.IsFlat}) (x : L) :
-    flatEquivAtiyahHom conn x = conn.1.toAtiyah x := rfl
+    flatEquivAtiyahHom conn x = conn.val.toAtiyah x := rfl
 
 @[simp, grind =] theorem flatEquivAtiyahHom_symm_apply
     (F : L →ₗ⁅AlgHom.id R A⁆ AtiyahDerivation R A E) (x : L) (e : E) :
-    (flatEquivAtiyahHom.symm F).1 x e = F x e := rfl
+    (flatEquivAtiyahHom.symm F).val x e = F x e := rfl
 end AtiyahBridge
 end Connection
 end LieRinehartAlgebra
@@ -634,7 +627,7 @@ variable (R : Type*) {A L : Type*} [CommRing R] [CommRing A] [Algebra R A]
 def bottConnection (K : LieRinehartSubalgebra A L) :
     LieRinehartAlgebra.Connection R A K (L ⧸ K.toSubmodule) where
   toFun k := (K.toSubmodule.restrictScalars R).mapQ (K.toSubmodule.restrictScalars R)
-    (LieModule.toEnd R L L (k : L)) (fun _ hx ↦ K.lie_mem k.2 hx)
+    (LieModule.toEnd R L L (k : L)) (fun _ hx ↦ K.lie_mem k.property hx)
   map_add' k₁ k₂ := LinearMap.ext fun q ↦ by
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective K.toSubmodule q
     change K.toSubmodule.mkQ ⁅(k₁ : L) + (k₂ : L), x⁆ =
@@ -648,7 +641,7 @@ def bottConnection (K : LieRinehartSubalgebra A L) :
     change K.toSubmodule.mkQ ⁅a • (k : L), x⁆ = a • K.toSubmodule.mkQ ⁅(k : L), x⁆
     rw [LieRinehartRing.smul_lie_left, map_sub, map_smul]
     have h0 : K.toSubmodule.mkQ (⁅x, a⁆ • (k : L)) = 0 :=
-      (Submodule.Quotient.mk_eq_zero K.toSubmodule).mpr (K.smul_mem ⁅x, a⁆ k.2)
+      (Submodule.Quotient.mk_eq_zero K.toSubmodule).mpr (K.smul_mem ⁅x, a⁆ k.property)
     rw [h0, sub_zero]
   leibniz' k a q := by
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective K.toSubmodule q
@@ -697,9 +690,11 @@ theorem bottAtiyahHom_apply_mk (K : LieRinehartSubalgebra A L) (k : K) (x : L) :
 def bottQuotientEquiv (K : LieRinehartSubalgebra A L) :
     (L ⧸ K.toSubmodule) ≃ₗ[R] (K.toLieSubalgebra R).bottQuotient where
   toLinearMap := (K.toSubmodule.restrictScalars R).mapQ
-    (K.toLieSubalgebra R).toLieSubmodule.toSubmodule LinearMap.id (fun _ hk ↦ hk)
+    (K.toLieSubalgebra R).toLieSubmodule.toSubmodule LinearMap.id
+    (fun x hx ↦ (Set.ext_iff.mp (K.coe_toLieSubalgebra R) x).mpr hx)
   invFun := ((K.toLieSubalgebra R).toLieSubmodule.toSubmodule).mapQ
-    (K.toSubmodule.restrictScalars R) LinearMap.id (fun _ hk ↦ hk)
+    (K.toSubmodule.restrictScalars R) LinearMap.id
+    (fun x hx ↦ (Set.ext_iff.mp (K.coe_toLieSubalgebra R) x).mp hx)
   left_inv q := by obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective K.toSubmodule q; rfl
   right_inv q := by
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective
@@ -716,7 +711,9 @@ theorem bottQuotientEquiv_mk (K : LieRinehartSubalgebra A L) (x : L) :
 theorem bottQuotientEquiv_bottConnection (K : LieRinehartSubalgebra A L) (k : K)
     (q : L ⧸ K.toSubmodule) :
     K.bottQuotientEquiv R (K.bottConnection R k q) =
-      (K.toLieSubalgebra R).bottAction ⟨k.1, k.2⟩ (K.bottQuotientEquiv R q) := by
+      (K.toLieSubalgebra R).bottAction
+        ⟨k.val, (Set.ext_iff.mp (K.coe_toLieSubalgebra R) k.val).mpr k.property⟩
+        (K.bottQuotientEquiv R q) := by
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective K.toSubmodule q; rfl
 
 /-- The `R`-submodule of Bott-flat sections `{q ∈ L ⧸ K | ∀ k : K, ∇^{Bott}_k q = 0}`. -/
@@ -736,11 +733,12 @@ theorem mk_mem_flatSections_iff (K : LieRinehartSubalgebra A L) {x : L} :
   rw [mem_flatSections_iff, ← (K.toLieSubalgebra R).mk_mem_flatQuotient_iff,
     LieSubalgebra.mem_flatQuotient_iff]
   refine ⟨fun h ⟨k, hk⟩ ↦ ?_, fun h ⟨k, hk⟩ ↦ (K.bottQuotientEquiv R).injective ?_⟩
-  · have hk' := congrArg (K.bottQuotientEquiv R) (h ⟨k, hk⟩)
-    rw [K.bottQuotientEquiv_bottConnection R ⟨k, hk⟩ (K.toSubmodule.mkQ x), map_zero] at hk'
-    exact hk'
+  · have hk' : k ∈ K := (Set.ext_iff.mp (K.coe_toLieSubalgebra R) k).mp hk
+    have h0 := congrArg (K.bottQuotientEquiv R) (h ⟨k, hk'⟩)
+    rw [K.bottQuotientEquiv_bottConnection R ⟨k, hk'⟩ (K.toSubmodule.mkQ x), map_zero] at h0
+    exact h0
   · rw [K.bottQuotientEquiv_bottConnection R ⟨k, hk⟩ (K.toSubmodule.mkQ x), map_zero]
-    exact h ⟨k, hk⟩
+    exact h ⟨k, (Set.ext_iff.mp (K.coe_toLieSubalgebra R) k).mpr hk⟩
 
 /-- A section `q` is flat if and only if it is closed under `d_{∇^{Bott}}_0`. -/
 theorem mem_flatSections_iff_extDeriv_zero (K : LieRinehartSubalgebra A L)
@@ -755,16 +753,16 @@ theorem mem_flatSections_iff_extDeriv_zero (K : LieRinehartSubalgebra A L)
 /-- `R`-linear equivalence `K.flatSections R ≃ₗ[R] (K.toLieSubalgebra R).flatQuotient`. -/
 def flatSectionsLinearEquiv (K : LieRinehartSubalgebra A L) :
     K.flatSections R ≃ₗ[R] (K.toLieSubalgebra R).flatQuotient where
-  toFun q := ⟨K.bottQuotientEquiv R q.1, by
+  toFun q := ⟨K.bottQuotientEquiv R q.val, by
     rcases q with ⟨q₁, hq₁⟩; obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective K.toSubmodule q₁
     exact (K.toLieSubalgebra R).mk_mem_flatQuotient_iff.mpr ((K.mk_mem_flatSections_iff R).mp hq₁)⟩
-  invFun q := ⟨(K.bottQuotientEquiv R).symm q.1, by
+  invFun q := ⟨(K.bottQuotientEquiv R).symm q.val, by
     rcases q with ⟨q₁, hq₁⟩
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective
       (K.toLieSubalgebra R).toLieSubmodule.toSubmodule q₁
     exact (K.mk_mem_flatSections_iff R).mpr ((K.toLieSubalgebra R).mk_mem_flatQuotient_iff.mp hq₁)⟩
-  left_inv q := Subtype.ext ((K.bottQuotientEquiv R).symm_apply_apply q.1)
-  right_inv q := Subtype.ext ((K.bottQuotientEquiv R).apply_symm_apply q.1)
+  left_inv q := Subtype.ext ((K.bottQuotientEquiv R).symm_apply_apply q.val)
+  right_inv q := Subtype.ext ((K.bottQuotientEquiv R).apply_symm_apply q.val)
   map_add' _ _ := Subtype.ext (map_add (K.bottQuotientEquiv R) _ _)
   map_smul' _ _ := Subtype.ext (map_smul (K.bottQuotientEquiv R) _ _)
 
@@ -855,12 +853,12 @@ variable {R A L₁ L₂ : Type*} [CommRing R] [CommRing A] [Algebra R A]
 /-- Restrict a base-preserving Lie–Rinehart morphism `Φ` mapping `K₁` into `K₂` to `K₁ → K₂`. -/
 def mapSubalgebra (Φ : L₁ →ₗ⁅AlgHom.id R A⁆ L₂) (hK : ∀ k ∈ K₁, Φ k ∈ K₂) :
     K₁ →ₗ⁅AlgHom.id R A⁆ K₂ where
-  toFun k := ⟨Φ k.1, hK k.1 k.2⟩
+  toFun k := ⟨Φ k.val, hK k.val k.property⟩
   map_add' _ _ := Subtype.ext (Φ.map_add _ _)
   map_smul' _ _ := Subtype.ext (Φ.map_smul _ _)
   map_lie' := Subtype.ext (Φ.map_lie _ _)
-  map_smul_apply' a k := Subtype.ext (Φ.map_smul_id a k.1)
-  apply_lie' a k := Φ.apply_lie a k.1
+  map_smul_apply' a k := Subtype.ext (Φ.map_smul_id a k.val)
+  apply_lie' a k := Φ.apply_lie a k.val
 
 @[simp, grind =] theorem coe_mapSubalgebra_apply (Φ : L₁ →ₗ⁅AlgHom.id R A⁆ L₂)
     (hK : ∀ k ∈ K₁, Φ k ∈ K₂) (k : K₁) : (mapSubalgebra Φ hK k : L₂) = Φ k := rfl
@@ -872,7 +870,7 @@ theorem mapQuotient_bottConnection (Φ : L₁ →ₗ⁅AlgHom.id R A⁆ L₂) (h
     mapQuotient Φ hK (K₁.bottConnection R k q) =
       K₂.bottConnection R (mapSubalgebra Φ hK k) (mapQuotient Φ hK q) := by
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective K₁.toSubmodule q
-  change K₂.toSubmodule.mkQ (Φ ⁅(k : L₁), x⁆) = K₂.toSubmodule.mkQ ⁅Φ k.1, Φ x⁆; rw [Φ.map_lie]
+  change K₂.toSubmodule.mkQ (Φ ⁅(k : L₁), x⁆) = K₂.toSubmodule.mkQ ⁅Φ k.val, Φ x⁆; rw [Φ.map_lie]
 
 /-- **Naturality square in the Atiyah Lie–Rinehart algebra**: when `mapQuotient Φ hK` is
 bijective, the Bott Atiyah morphisms commute with `AtiyahDerivation.mapEquiv`. -/
@@ -883,7 +881,7 @@ theorem bottAtiyahHom_naturality_equiv (Φ : L₁ →ₗ⁅AlgHom.id R A⁆ L₂
       (mapSubalgebra Φ hK).comp (K₂.bottAtiyahHom R) := by
   set e := LinearEquiv.ofBijective (mapQuotient Φ hK) hb
   refine LieRinehartAlgebra.Hom.ext fun k ↦
-    AtiyahDerivation.ext (fun v ↦ ?_) (fun a ↦ Φ.apply_lie a k.1)
+    AtiyahDerivation.ext (fun v ↦ ?_) (fun a ↦ Φ.apply_lie a k.val)
   have hnat := mapQuotient_bottConnection Φ hK k (e.symm v)
   change e (K₁.bottConnection R k (e.symm v)) =
     K₂.bottConnection R (mapSubalgebra Φ hK k) (e (e.symm v)) at hnat
@@ -893,14 +891,19 @@ theorem bottAtiyahHom_naturality_equiv (Φ : L₁ →ₗ⁅AlgHom.id R A⁆ L₂
 homomorphism `K₁.flatSections R →ₗ⁅R⁆ K₂.flatSections R`. -/
 noncomputable def mapFlatSections (Φ : L₁ →ₗ⁅AlgHom.id R A⁆ L₂) (hK : ∀ k ∈ K₁, Φ k ∈ K₂)
     (hsurj : Set.SurjOn Φ K₁ K₂) : K₁.flatSections R →ₗ⁅R⁆ K₂.flatSections R :=
+  let hK' : ∀ k ∈ K₁.toLieSubalgebra R, Φ.toLieHom k ∈ K₂.toLieSubalgebra R := fun k hk ↦
+    (Set.ext_iff.mp (K₂.coe_toLieSubalgebra R) _).mpr <|
+      hK k ((Set.ext_iff.mp (K₁.coe_toLieSubalgebra R) k).mp hk)
+  let hsurj' : Set.SurjOn Φ.toLieHom (K₁.toLieSubalgebra R) (K₂.toLieSubalgebra R) := by
+    rwa [K₁.coe_toLieSubalgebra R, K₂.coe_toLieSubalgebra R]
   ((K₂.flatSectionsLieEquiv R).symm.toLieHom.comp
-    (LieSubalgebra.mapFlatQuotient Φ.toLieHom hK
-      (fun _ hx ↦ LieSubalgebra.mem_normalizer_of_surjOn Φ.toLieHom hK hsurj hx))).comp
+    (LieSubalgebra.mapFlatQuotient Φ.toLieHom hK'
+      (fun _ hx ↦ LieSubalgebra.mem_normalizer_of_surjOn Φ.toLieHom hK' hsurj' hx))).comp
     (K₁.flatSectionsLieEquiv R).toLieHom
 
 @[simp, grind =] theorem coe_mapFlatSections_apply (Φ : L₁ →ₗ⁅AlgHom.id R A⁆ L₂)
     (hK : ∀ k ∈ K₁, Φ k ∈ K₂) (hsurj : Set.SurjOn Φ K₁ K₂) (q : K₁.flatSections R) :
-    (mapFlatSections Φ hK hsurj q : L₂ ⧸ K₂.toSubmodule) = mapQuotient Φ hK q.1 := by
+    (mapFlatSections Φ hK hsurj q : L₂ ⧸ K₂.toSubmodule) = mapQuotient Φ hK q.val := by
   rcases q with ⟨q₁, hq₁⟩
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective K₁.toSubmodule q₁; rfl
 end NaturalityBott

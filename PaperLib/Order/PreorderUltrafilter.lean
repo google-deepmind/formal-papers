@@ -90,6 +90,11 @@ element):
   `Order.PFilter.isEmpty_preorderUltrafilter_orderDual_nat`, `Order.not_isPFilter_univ_empty`,
   `Order.PFilter.isEmpty_preorderUltrafilter_empty`, `Order.isPFilter_univ_set_nat`,
   `Order.PFilter.isEmpty_preorderUltrafilter_set_nat`: positive and negative separation witnesses.
+
+## References
+
+* Xinyu Wang, Momoka Fujieda, *Static Knowledge vs. Dynamic Argumentation: A Dual Theory Based
+  on Kripke Semantics*, arXiv:2209.13082 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -179,7 +184,7 @@ variable {P : Type*} [Preorder P]
 
 /-- Two preorder ultrafilters are equal if their underlying order filters are equal. -/
 @[ext]
-theorem PreorderUltrafilter.ext {U V : PreorderUltrafilter P} (h : U.1 = V.1) : U = V :=
+theorem PreorderUltrafilter.ext {U V : PreorderUltrafilter P} (h : U.val = V.val) : U = V :=
   Subtype.ext h
 
 /-- Coercion of `Subtype.mk` for `Order.PFilter.PreorderUltrafilter`. -/
@@ -335,7 +340,7 @@ theorem not_isPreorderUltrafilter_of_isPFilter_univ (huniv : IsPFilter (Set.univ
 empty. -/
 theorem isEmpty_preorderUltrafilter_of_isPFilter_univ (huniv : IsPFilter (Set.univ : Set P)) :
     IsEmpty (PreorderUltrafilter P) :=
-  ⟨fun U ↦ not_isPreorderUltrafilter_of_isPFilter_univ huniv U.1 U.2⟩
+  ⟨fun U ↦ not_isPreorderUltrafilter_of_isPFilter_univ huniv U.val U.property⟩
 
 /-- If some principal filter `Order.PFilter.principal a` has carrier `Set.univ`, then no filter on
 `P` is a preorder ultrafilter. -/
@@ -350,17 +355,17 @@ theorem not_isPreorderUltrafilter_of_principal_eq_univ {a : P}
 `Order.PFilter.PreorderUltrafilter P` is empty. -/
 theorem isEmpty_preorderUltrafilter_of_principal_eq_univ {a : P}
     (hpa : (principal a : Set P) = Set.univ) : IsEmpty (PreorderUltrafilter P) :=
-  ⟨fun U ↦ not_isPreorderUltrafilter_of_principal_eq_univ hpa U.1 U.2⟩
+  ⟨fun U ↦ not_isPreorderUltrafilter_of_principal_eq_univ hpa U.val U.property⟩
 
 /-- On any downward-directed preorder (`IsCodirectedOrder P`), there are no preorder ultrafilters.
 -/
 theorem isEmpty_preorderUltrafilter_of_isCodirectedOrder [IsCodirectedOrder P] :
     IsEmpty (PreorderUltrafilter P) := by
   refine ⟨fun U ↦ ?_⟩
-  obtain ⟨x₀, _⟩ := U.1.nonempty
+  obtain ⟨x₀, _⟩ := U.val.nonempty
   have huniv : IsPFilter (Set.univ : Set P) :=
     isPFilter_univ_iff.mpr ⟨⟨x₀⟩, inferInstance⟩
-  exact not_isPreorderUltrafilter_of_isPFilter_univ huniv U.1 U.2
+  exact not_isPreorderUltrafilter_of_isPFilter_univ huniv U.val U.property
 
 /-- On any preorder with a bottom element (`OrderBot P`), there are no preorder ultrafilters. -/
 theorem isEmpty_preorderUltrafilter_of_orderBot [OrderBot P] :
@@ -390,7 +395,7 @@ theorem isPreorderUltrafilter_principal_of_nonempty_preorderUltrafilter_of_minim
   refine isPreorderUltrafilter_principal_of_isProper_of_minimal ?_ hmin
   intro huniv
   obtain ⟨U⟩ := hne
-  exact not_isPreorderUltrafilter_of_principal_eq_univ huniv U.1 U.2
+  exact not_isPreorderUltrafilter_of_principal_eq_univ huniv U.val U.property
 
 /-- When `Set.univ : Set P` is not an order filter, `Order.PFilter.principal a` is a preorder
 ultrafilter if and only if `a` is preorder-minimal in `P`. -/
@@ -510,10 +515,10 @@ noncomputable def nonemptySetPreorderUltrafilterEquiv (α : Type*) [Nontrivial �
     Ultrafilter α ≃ Order.PFilter.PreorderUltrafilter {s : Set α // s.Nonempty} where
   toFun U :=
     ⟨Order.IsPFilter.toPFilter <|
-        Order.IsPFilter.of_def (F := {s : {s : Set α // s.Nonempty} | s.1 ∈ U})
+        Order.IsPFilter.of_def (F := {s : {s : Set α // s.Nonempty} | s.val ∈ U})
           ⟨⟨Set.univ, Set.univ_nonempty⟩, U.univ_mem⟩
           (fun s hs t ht ↦
-            ⟨⟨s.1 ∩ t.1, U.nonempty_of_mem (U.inter_mem hs ht)⟩, U.inter_mem hs ht,
+            ⟨⟨s.val ∩ t.val, U.nonempty_of_mem (U.inter_mem hs ht)⟩, U.inter_mem hs ht,
               Set.inter_subset_left, Set.inter_subset_right⟩)
           (fun hst hs ↦ U.mem_of_superset hs hst),
       by
@@ -530,95 +535,95 @@ noncomputable def nonemptySetPreorderUltrafilterEquiv (α : Type*) [Nontrivial �
               exact hxy
             exact U.empty_notMem (hemp ▸ U.inter_mem hx hy)
           · exact Order.PFilter.isProper_of_notMem (x := ⟨{x}, Set.singleton_nonempty x⟩) hx
-        · change t.1 ∈ U
+        · change t.val ∈ U
           rw [← Ultrafilter.compl_notMem_iff]
           intro htc
-          have htcG : ⟨(t.1)ᶜ, U.nonempty_of_mem htc⟩ ∈ G := hle htc
-          obtain ⟨w, _, hwt, hwtc⟩ := G.directed t htG ⟨(t.1)ᶜ, U.nonempty_of_mem htc⟩ htcG
-          obtain ⟨z, hzw⟩ := w.2
+          have htcG : ⟨(t.val)ᶜ, U.nonempty_of_mem htc⟩ ∈ G := hle htc
+          obtain ⟨w, _, hwt, hwtc⟩ := G.directed t htG ⟨(t.val)ᶜ, U.nonempty_of_mem htc⟩ htcG
+          obtain ⟨z, hzw⟩ := w.property
           exact hwtc hzw (hwt hzw)⟩
   invFun F :=
     Ultrafilter.ofComplNotMemIff
-      { sets := {A : Set α | ∃ hA : A.Nonempty, ⟨A, hA⟩ ∈ F.1}
+      { sets := {A : Set α | ∃ hA : A.Nonempty, ⟨A, hA⟩ ∈ F.val}
         univ_sets := by
-          obtain ⟨s₀, hs₀⟩ := F.1.nonempty
-          exact ⟨Set.univ_nonempty, F.1.mem_of_le (Set.subset_univ s₀.1) hs₀⟩
-        sets_of_superset := fun ⟨hA, hAF⟩ hAB ↦ ⟨hA.mono hAB, F.1.mem_of_le hAB hAF⟩
+          obtain ⟨s₀, hs₀⟩ := F.val.nonempty
+          exact ⟨Set.univ_nonempty, F.val.mem_of_le (Set.subset_univ s₀.val) hs₀⟩
+        sets_of_superset := fun ⟨hA, hAF⟩ hAB ↦ ⟨hA.mono hAB, F.val.mem_of_le hAB hAF⟩
         inter_sets := fun {A B} ⟨hA, hAF⟩ ⟨hB, hBF⟩ ↦ by
-          obtain ⟨w, hwF, hwA, hwB⟩ := F.1.directed _ hAF _ hBF
-          exact ⟨w.2.mono (Set.subset_inter hwA hwB),
-            F.1.mem_of_le (Set.subset_inter hwA hwB) hwF⟩ }
+          obtain ⟨w, hwF, hwA, hwB⟩ := F.val.directed _ hAF _ hBF
+          exact ⟨w.property.mono (Set.subset_inter hwA hwB),
+            F.val.mem_of_le (Set.subset_inter hwA hwB) hwF⟩ }
       (fun A ↦ by
         refine ⟨fun hnot ↦ ?_, fun ⟨hA, hAF⟩ ⟨hAc, hAcF⟩ ↦ ?_⟩
         · have hA : A.Nonempty := by
-            rw [Set.nonempty_iff_ne_empty]
+            rw [← Set.ne_empty_iff_nonempty]
             intro hemp
             have hAcuniv : Aᶜ = Set.univ := by rw [hemp, Set.compl_empty]
-            obtain ⟨s₀, hs₀⟩ := F.1.nonempty
+            obtain ⟨s₀, hs₀⟩ := F.val.nonempty
             have hAc : Aᶜ.Nonempty := by rw [hAcuniv]; exact Set.univ_nonempty
-            exact hnot ⟨hAc, F.1.mem_of_le (fun x _ ↦ show x ∈ Aᶜ from hAcuniv ▸ trivial) hs₀⟩
+            exact hnot ⟨hAc, F.val.mem_of_le (fun x _ ↦ show x ∈ Aᶜ from hAcuniv ▸ trivial) hs₀⟩
           refine ⟨hA, ?_⟩
           by_contra hANot
-          have hmeet : ∀ t ∈ F.1, (t.1 ∩ Aᶜ).Nonempty := by
+          have hmeet : ∀ t ∈ F.val, (t.val ∩ Aᶜ).Nonempty := by
             intro t ht
-            rw [Set.nonempty_iff_ne_empty]
+            rw [← Set.ne_empty_iff_nonempty]
             intro hemp
-            have hsub : t.1 ⊆ A := by
+            have hsub : t.val ⊆ A := by
               rw [← compl_compl A, Set.subset_compl_iff_disjoint_right,
                 Set.disjoint_iff_inter_eq_empty]
               exact hemp
-            exact hANot (F.1.mem_of_le hsub ht)
+            exact hANot (F.val.mem_of_le hsub ht)
           let G : Order.PFilter {s : Set α // s.Nonempty} :=
             Order.IsPFilter.toPFilter <|
-              Order.IsPFilter.of_def (F := {s | ∃ t ∈ F.1, t.1 ∩ Aᶜ ⊆ s.1})
-                (let ⟨t₀, ht₀⟩ := F.1.nonempty
-                 ⟨⟨t₀.1 ∩ Aᶜ, hmeet t₀ ht₀⟩, t₀, ht₀, Set.Subset.rfl⟩)
+              Order.IsPFilter.of_def (F := {s | ∃ t ∈ F.val, t.val ∩ Aᶜ ⊆ s.val})
+                (let ⟨t₀, ht₀⟩ := F.val.nonempty
+                 ⟨⟨t₀.val ∩ Aᶜ, hmeet t₀ ht₀⟩, t₀, ht₀, Set.Subset.rfl⟩)
                 (fun s₁ ⟨t₁, ht₁, hsub₁⟩ s₂ ⟨t₂, ht₂, hsub₂⟩ ↦ by
-                  obtain ⟨t₃, ht₃, ht₃₁, ht₃₂⟩ := F.1.directed t₁ ht₁ t₂ ht₂
-                  refine ⟨⟨t₃.1 ∩ Aᶜ, hmeet t₃ ht₃⟩, ⟨t₃, ht₃, Set.Subset.rfl⟩, ?_, ?_⟩
+                  obtain ⟨t₃, ht₃, ht₃₁, ht₃₂⟩ := F.val.directed t₁ ht₁ t₂ ht₂
+                  refine ⟨⟨t₃.val ∩ Aᶜ, hmeet t₃ ht₃⟩, ⟨t₃, ht₃, Set.Subset.rfl⟩, ?_, ?_⟩
                   · exact (Set.inter_subset_inter_left Aᶜ ht₃₁).trans hsub₁
                   · exact (Set.inter_subset_inter_left Aᶜ ht₃₂).trans hsub₂)
                 (fun hsub ⟨t, ht, htA⟩ ↦ ⟨t, ht, htA.trans hsub⟩)
-          have hFG : F.1 ≤ G := fun t ht ↦ ⟨t, ht, Set.inter_subset_left⟩
+          have hFG : F.val ≤ G := fun t ht ↦ ⟨t, ht, Set.inter_subset_left⟩
           have hAc : Aᶜ.Nonempty := by
-            rw [Set.nonempty_iff_ne_empty]
+            rw [← Set.ne_empty_iff_nonempty]
             intro hemp
             have hAuniv : A = Set.univ := Set.compl_empty_iff.mp hemp
-            obtain ⟨s₀, hs₀⟩ := F.1.nonempty
-            exact hANot (F.1.mem_of_le (fun x _ ↦ show x ∈ A from hAuniv ▸ trivial) hs₀)
-          obtain ⟨t₀, ht₀⟩ := F.1.nonempty
-          exact hnot ⟨hAc, F.2.isMax hFG ⟨t₀, ht₀, Set.inter_subset_right⟩⟩
-        · obtain ⟨w, _, hwA, hwAc⟩ := F.1.directed _ hAF _ hAcF
-          obtain ⟨z, hzw⟩ := w.2
+            obtain ⟨s₀, hs₀⟩ := F.val.nonempty
+            exact hANot (F.val.mem_of_le (fun x _ ↦ show x ∈ A from hAuniv ▸ trivial) hs₀)
+          obtain ⟨t₀, ht₀⟩ := F.val.nonempty
+          exact hnot ⟨hAc, F.property.isMax hFG ⟨t₀, ht₀, Set.inter_subset_right⟩⟩
+        · obtain ⟨w, _, hwA, hwAc⟩ := F.val.directed _ hAF _ hAcF
+          obtain ⟨z, hzw⟩ := w.property
           exact hwAc hzw (hwA hzw))
   left_inv U := Ultrafilter.ext fun A ↦
     ⟨by rintro ⟨_, hAU⟩; exact hAU, fun hAU ↦ ⟨U.nonempty_of_mem hAU, hAU⟩⟩
   right_inv F := Order.PFilter.PreorderUltrafilter.ext <|
     SetLike.ext' <| Set.ext fun s ↦ by
-      change (∃ hA : s.1.Nonempty, ⟨s.1, hA⟩ ∈ F.1) ↔ s ∈ F.1
-      exact ⟨fun ⟨_, hs⟩ ↦ hs, fun hs ↦ ⟨s.2, hs⟩⟩
+      change (∃ hA : s.val.Nonempty, ⟨s.val, hA⟩ ∈ F.val) ↔ s ∈ F.val
+      exact ⟨fun ⟨_, hs⟩ ↦ hs, fun hs ↦ ⟨s.property, hs⟩⟩
 
 /-- Forward membership characterization for `Ultrafilter.nonemptySetPreorderUltrafilterEquiv`. -/
 @[simp]
 lemma mem_nonemptySetPreorderUltrafilterEquiv_apply {α : Type*} [Nontrivial α]
     (U : Ultrafilter α) (s : {s : Set α // s.Nonempty}) :
-    s ∈ (nonemptySetPreorderUltrafilterEquiv α U).1 ↔ s.1 ∈ U :=
+    s ∈ (nonemptySetPreorderUltrafilterEquiv α U).val ↔ s.val ∈ U :=
   Iff.rfl
 
 /-- Inverse membership characterization for `Ultrafilter.nonemptySetPreorderUltrafilterEquiv`. -/
 @[simp]
 lemma mem_nonemptySetPreorderUltrafilterEquiv_symm_apply {α : Type*} [Nontrivial α]
     (F : Order.PFilter.PreorderUltrafilter {s : Set α // s.Nonempty}) (A : Set α) :
-    A ∈ (nonemptySetPreorderUltrafilterEquiv α).symm F ↔ ∃ hA : A.Nonempty, ⟨A, hA⟩ ∈ F.1 :=
+    A ∈ (nonemptySetPreorderUltrafilterEquiv α).symm F ↔ ∃ hA : A.Nonempty, ⟨A, hA⟩ ∈ F.val :=
   Iff.rfl
 
 /-- Membership of a nonempty subset `s` in `(nonemptySetPreorderUltrafilterEquiv α).symm F`. -/
 lemma nonempty_mem_nonemptySetPreorderUltrafilterEquiv_symm_iff {α : Type*} [Nontrivial α]
     (F : Order.PFilter.PreorderUltrafilter {s : Set α // s.Nonempty})
     (s : {s : Set α // s.Nonempty}) :
-    s.1 ∈ (nonemptySetPreorderUltrafilterEquiv α).symm F ↔ s ∈ F.1 := by
+    s.val ∈ (nonemptySetPreorderUltrafilterEquiv α).symm F ↔ s ∈ F.val := by
   rw [mem_nonemptySetPreorderUltrafilterEquiv_symm_apply]
-  exact ⟨fun ⟨_, hs⟩ ↦ hs, fun hs ↦ ⟨s.2, hs⟩⟩
+  exact ⟨fun ⟨_, hs⟩ ↦ hs, fun hs ↦ ⟨s.property, hs⟩⟩
 
 /-- For any type `α`, Mathlib's `Ultrafilter α` is canonically equivalent to the subtype
 `{F : Order.PFilter (Set α) // F.IsMaximalProper}` of maximal proper filters on `Set α`. -/
@@ -643,42 +648,43 @@ noncomputable def maximalProperPFilterEquiv (α : Type*) :
         exact Order.PFilter.isProper_iff_bot_notMem.mp hG (G.mem_of_le hzbot hzG)⟩
   invFun F :=
     Ultrafilter.ofComplNotMemIff
-      { sets := (F.1 : Set (Set α))
+      { sets := (F.val : Set (Set α))
         univ_sets := by
-          obtain ⟨s₀, hs₀⟩ := F.1.nonempty
-          exact F.1.mem_of_le (Set.subset_univ s₀) hs₀
-        sets_of_superset := fun hs hst ↦ F.1.mem_of_le hst hs
+          obtain ⟨s₀, hs₀⟩ := F.val.nonempty
+          exact F.val.mem_of_le (Set.subset_univ s₀) hs₀
+        sets_of_superset := fun hs hst ↦ F.val.mem_of_le hst hs
         inter_sets := fun {s t} hs ht ↦ by
-          obtain ⟨z, hz, hzs, hzt⟩ := F.1.directed s hs t ht
-          exact F.1.mem_of_le (Set.subset_inter hzs hzt) hz }
+          obtain ⟨z, hz, hzs, hzt⟩ := F.val.directed s hs t ht
+          exact F.val.mem_of_le (Set.subset_inter hzs hzt) hz }
       (fun s ↦ by
         refine ⟨fun hsc ↦ ?_, fun hs hsc ↦ ?_⟩
-        · have hprime := PaperLib.Order.PFilter.isMaximalProper_iff_isPrime.mp F.2
-          have huniv : s ∪ sᶜ ∈ F.1 := by
+        · have hprime := PaperLib.Order.PFilter.isMaximalProper_iff_isPrime.mp F.property
+          have huniv : s ∪ sᶜ ∈ F.val := by
             rw [Set.union_compl_self]
-            obtain ⟨s₀, hs₀⟩ := F.1.nonempty
-            exact F.1.mem_of_le (Set.subset_univ s₀) hs₀
+            obtain ⟨s₀, hs₀⟩ := F.val.nonempty
+            exact F.val.mem_of_le (Set.subset_univ s₀) hs₀
           rcases (PaperLib.Order.PFilter.isPrime_iff_isProper_and_sup.mp hprime).2 s sᶜ huniv with
             hs | hsc'
           · exact hs
           · exact (hsc hsc').elim
-        · obtain ⟨z, hz, hzs, hzsc⟩ := F.1.directed s hs sᶜ hsc
+        · obtain ⟨z, hz, hzs, hzsc⟩ := F.val.directed s hs sᶜ hsc
           have hzbot : z ≤ (⊥ : Set α) := fun x hxz ↦ hzsc hxz (hzs hxz)
-          exact Order.PFilter.isProper_iff_bot_notMem.mp F.2.isProper (F.1.mem_of_le hzbot hz))
+          exact Order.PFilter.isProper_iff_bot_notMem.mp F.property.isProper
+              (F.val.mem_of_le hzbot hz))
   left_inv U := Ultrafilter.ext fun _ ↦ Iff.rfl
   right_inv F := Subtype.ext (SetLike.ext' rfl)
 
 /-- Forward membership characterization for `Ultrafilter.maximalProperPFilterEquiv`. -/
 @[simp]
 lemma mem_maximalProperPFilterEquiv_apply {α : Type*} (U : Ultrafilter α) (s : Set α) :
-    s ∈ (maximalProperPFilterEquiv α U).1 ↔ s ∈ U :=
+    s ∈ (maximalProperPFilterEquiv α U).val ↔ s ∈ U :=
   Iff.rfl
 
 /-- Inverse membership characterization for `Ultrafilter.maximalProperPFilterEquiv`. -/
 @[simp]
 lemma mem_maximalProperPFilterEquiv_symm_apply {α : Type*}
     (F : {F : Order.PFilter (Set α) // PaperLib.Order.PFilter.IsMaximalProper F}) (s : Set α) :
-    s ∈ (maximalProperPFilterEquiv α).symm F ↔ s ∈ F.1 :=
+    s ∈ (maximalProperPFilterEquiv α).symm F ↔ s ∈ F.val :=
   Iff.rfl
 
 end PowersetSpecializations
@@ -731,7 +737,7 @@ theorem nontrivial_preorderUltrafilter_vShaped :
   have hmem : (⟨(true, false), by decide⟩ : {x : Bool × Bool // x ≠ (false, false)}) ∈
       (⟨principal (⟨(false, true), by decide⟩ : {x : Bool × Bool // x ≠ (false, false)}),
         isPreorderUltrafilter_principal_vShaped_right⟩ :
-        PreorderUltrafilter {x : Bool × Bool // x ≠ (false, false)}).1 :=
+        PreorderUltrafilter {x : Bool × Bool // x ≠ (false, false)}).val :=
     h ▸ mem_principal.mpr le_rfl
   rw [PreorderUltrafilter.coe_mk, mem_principal] at hmem
   exact absurd hmem (by decide)

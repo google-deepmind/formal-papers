@@ -4,6 +4,7 @@ public import PaperLib.Analysis.SectorialCalculus.Basic
 public import TauCeti.Analysis.Semigroups.Generator.ComplexLinear
 
 import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Normed.Operator.Resolvent.Analytic
 import TauCeti.Analysis.Semigroups.CauchyProblem.Uniqueness
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Characterization
@@ -147,7 +148,7 @@ private lemma notMem_closedSector_of_arc {ω γ ρ φ : ℝ} (hω : 0 ≤ ω) (h
     arcPt ρ φ ∉ Complex.closedSector ω := by
   rw [Complex.mem_closedSector_iff, not_or, not_le]
   refine ⟨arcPt_ne_zero hρ φ, ?_⟩
-  rw [Complex.arg_real_mul _ hρ]
+  rw [Complex.arg_ofReal_mul hρ]
   rcases le_or_gt φ Real.pi with hle | hgt
   · rw [Complex.exp_mul_I, Complex.arg_cos_add_sin_mul_I ⟨by linarith [hφ.1, Real.pi_pos], hle⟩,
       abs_of_pos (lt_of_le_of_lt hω hωγ |>.trans_le hφ.1)]; linarith [hφ.1]
@@ -160,13 +161,13 @@ private lemma notMem_closedSector_of_arc {ω γ ρ φ : ℝ} (hω : 0 ≤ ω) (h
 
 private lemma sectorRay_mem_resolventSet {A : X →ₗ.[ℂ] X} {ω γ t σ : ℝ}
     (hA : A.IsSectorialOfAngle ω) (hωγ : ω < γ) (hγπ : γ < Real.pi / 2)
-    (ht : 0 < t) (hσ : |σ| = γ) : Complex.sectorRay σ t ∈ A.resolventSet :=
+    (ht : 0 < t) (hσ : |σ| = γ) : Complex.sectorRay σ t ∈ A.continuousResolventSet :=
   hA.mem_resolventSet (Complex.sectorRay_notMem_closedSector ht (by rw [hσ]; exact hωγ)
     (by rw [hσ]; linarith [Real.pi_pos]))
 
 private lemma arcPt_mem_resolventSet {A : X →ₗ.[ℂ] X} {ω γ ρ φ : ℝ}
     (hA : A.IsSectorialOfAngle ω) (hωγ : ω < γ) (hγπ : γ < Real.pi / 2)
-    (hρ : 0 < ρ) (hφ : φ ∈ Set.Icc γ (2 * Real.pi - γ)) : arcPt ρ φ ∈ A.resolventSet :=
+    (hρ : 0 < ρ) (hφ : φ ∈ Set.Icc γ (2 * Real.pi - γ)) : arcPt ρ φ ∈ A.continuousResolventSet :=
   hA.mem_resolventSet (notMem_closedSector_of_arc hA.nonneg hωγ (by linarith [Real.pi_pos]) hρ hφ)
 
 private lemma re_mul_sectorRay_eq (z : ℂ) (γ t : ℝ) :
@@ -677,7 +678,7 @@ private lemma hasDerivAt_exp_neg_mul_smul {E : Type*} [NormedAddCommGroup E] [No
     simpa only [mul_one, neg_mul] using ((hasDerivAt_id z).const_mul (-w)).congr_of_eventuallyEq
       (Eventually.of_forall fun u ↦ by dsimp; ring)
   convert ((h1.cexp).smul_const R).const_smul e using 1
-  rw [smul_smul, smul_smul, ← neg_smul]; congr 1; ring
+  rw [smul_smul, smul_smul, ← _root_.neg_smul]; congr 1; ring
 
 private lemma hasDerivAt_dunfordSemigroupOpAt {A : X →ₗ.[ℂ] X} {ω γ ρ : ℝ}
     (hA : A.IsSectorialOfAngle ω) (hωγ : ω < γ) (hγπ : γ < Real.pi / 2)
@@ -736,7 +737,7 @@ private lemma hasDerivAt_dunfordSemigroupOpAt {A : X →ₗ.[ℂ] X} {ω γ ρ :
       simpa only [Pi.smul_apply, Pi.add_apply] using
         dunfordSemigroupOpAt_eq_hankelInt A γ ρ z)).congr_deriv ?_
   dsimp only [hankelInt]
-  simp only [integral_neg, intervalIntegral.integral_neg, ← neg_add, smul_neg]
+  simp only [integral_neg, intervalIntegral.integral_neg, ← neg_add, _root_.smul_neg]
 
 /-- The derivative of `A.dunfordSemigroupOp γ` at $z \in \Sigma_{\pi/2 - \gamma}$ is given by the
 absolutely convergent ray integral over $\Gamma_\gamma$ (with the $1/w$ singularity cancelled by
@@ -1062,7 +1063,7 @@ private lemma dunfordSemigroupOp_apply_mem_domain_and_eq {A : X →ₗ.[ℂ] X} 
     ∃ hmem : A.dunfordSemigroupOp γ z x ∈ A.domain,
       A ⟨A.dunfordSemigroupOp γ z x, hmem⟩ = -(deriv (A.dunfordSemigroupOp γ) z) x := by
   have hγ0 : 0 < γ := lt_of_le_of_lt hA.nonneg hωγ
-  have hneg1 : (-1 : ℂ) ∈ A.resolventSet := hA.mem_resolventSet <| by
+  have hneg1 : (-1 : ℂ) ∈ A.continuousResolventSet := hA.mem_resolventSet <| by
     rw [Complex.mem_closedSector_iff, not_or, not_le]
     exact ⟨by norm_num, by rw [Complex.arg_neg_one, abs_of_pos Real.pi_pos]; exact hA.lt_pi⟩
   let g₀ := dunfordG₀ A z; let g₁ := dunfordG₁ A z
@@ -1073,14 +1074,15 @@ private lemma dunfordSemigroupOp_apply_mem_domain_and_eq {A : X →ₗ.[ℂ] X} 
   have harc1 : IntervalIntegrable (hankelArc g₁ 1) volume γ (2 * Real.pi - γ) :=
     (continuousOn_hankelArc_dunfordG₁ hA hωγ hγπ zero_lt_one z).intervalIntegrable
   let L : (X →L[ℂ] X) →L[ℂ] (X →L[ℂ] X) := ContinuousLinearMap.compL ℂ X X X (-A.resolvent (-1))
-  have hres_id : ∀ w ∈ A.resolventSet,
+  have hres_id : ∀ w ∈ A.continuousResolventSet,
       L (g₀ w + g₁ w) = g₀ w + Complex.exp (-(z * w)) • (-A.resolvent (-1)) := fun w hw ↦ by
     rw [show g₀ w + g₁ w = Complex.exp (-(z * w)) • ((w - (-1)) • A.resolvent w) by
       dsimp only [g₁, g₀, dunfordG₁, dunfordG₀]; rw [smul_smul, ← add_smul]; congr 1; ring,
       L.map_smul, L.map_smul]
     change Complex.exp (-(z * w)) • ((w - (-1)) • ((-A.resolvent (-1)) ∘L A.resolvent w)) = _
-    rw [ContinuousLinearMap.neg_comp, smul_neg, (LinearPMap.resolvent_sub_resolvent hneg1 hw).symm,
-      neg_sub, smul_sub, smul_neg, sub_eq_add_neg]
+    rw [ContinuousLinearMap.neg_comp, _root_.smul_neg,
+      (LinearPMap.resolvent_sub_resolvent hneg1 hw).symm,
+      neg_sub, smul_sub, _root_.smul_neg, sub_eq_add_neg]
   have hcomp_eq : L (A.dunfordSemigroupOp γ z - deriv (A.dunfordSemigroupOp γ) z) =
       A.dunfordSemigroupOp γ z := by
     change L (A.dunfordSemigroupOpAt γ 1 z - deriv (A.dunfordSemigroupOpAt γ 1) z) =
@@ -1145,7 +1147,7 @@ theorem deriv_dunfordSemigroupOp_apply_of_mem_domain {A : X →ₗ.[ℂ] X} {ω 
   let evAx := ContinuousLinearMap.apply ℂ X (A x)
   have hint0 := integrableOn_hankelRay_dunfordG₀ hA hωγ hγπ zero_lt_one hz
   have hint1 := integrableOn_hankelRay_dunfordG₁ hA hωγ hγπ zero_le_one hz
-  have hpt : ∀ w ∈ A.resolventSet,
+  have hpt : ∀ w ∈ A.continuousResolventSet,
       evX (dunfordG₁ A z w) = evAx (dunfordG₀ A z w) + Complex.exp (-(z * w)) • (x : X) :=
     fun w hw ↦ by
       have h1 := LinearPMap.resolvent_smul_sub_apply hw x
@@ -1229,7 +1231,7 @@ private lemma tendsto_dunfordSemigroupOp_apply_of_mem_domain {A : X →ₗ.[ℂ]
           fun φ ↦ (Complex.I * Complex.exp (-((s : ℂ) * arcPt 1 φ))) • (x : X) from
         funext (hankelArc_inv_mul_eq zero_lt_one _ (fun _ ↦ (x : X)))]
       exact (by dsimp only [arcPt]; fun_prop : Continuous _).intervalIntegrable _ _
-    have hpt : ∀ w ∈ A.resolventSet, w ≠ 0 →
+    have hpt : ∀ w ∈ A.continuousResolventSet, w ≠ 0 →
         ev (dunfordG₀ A (s : ℂ) w) = gS w • (x : X) + gRem s w := fun w hw hw0 ↦ by
       have h1 := LinearPMap.resolvent_smul_sub_apply hw x
       rw [(A.resolvent w).map_sub, (A.resolvent w).map_smul] at h1

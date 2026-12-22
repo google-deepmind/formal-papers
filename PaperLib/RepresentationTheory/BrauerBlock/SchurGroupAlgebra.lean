@@ -4,6 +4,7 @@ public import PaperLib.RepresentationTheory.BrauerBlock.SchurSplit
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.CharacterTable.IdempotentDecomposition
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Module
+public import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
 
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.RepresentationTheory.Symmetric.Specht.Completeness
@@ -12,20 +13,19 @@ import TauCeti.RepresentationTheory.Symmetric.Specht.Completeness
 # Schur-Split Group Algebras, Character Orthonormality, and Split Block Idempotents
 
 Specializes central field-extension permanence from `SchurSplit` to group algebras via
-`MonoidAlgebra.leftTensorAlgEquiv : L ⊗[k] k[G] ≃ₐ[L] L[G]` and establishes split character
+`MonoidAlgebra.tensorCommAlgEquivL : L ⊗[k] k[G] ≃ₐ[L] L[G]` and establishes split character
 orthonormality, degree-square sums, and explicit central block idempotents over splitting fields.
 
 ## Main declarations
 
-* `MonoidAlgebra.leftTensorAlgEquiv`, `MonoidAlgebra.baseChangeModule`,
+* `MonoidAlgebra.baseChangeModule`, `MonoidAlgebra.baseChangeMap`,
   `MonoidAlgebra.isSchurSplit_of_extension`, `MonoidAlgebra.map_jacobson_eq`,
   `MonoidAlgebra.isProjectiveCover_baseChange`, `MonoidAlgebra.centralIdempotentsMapOrderIso`.
 * `TauCeti.ClassFunction.characterPairing_ofCharacter_orthonormal_of_isSchurSplit`,
   `TauCeti.Representation.sum_finrank_sq_eq_card_of_isSchurSplit`,
-  `TauCeti.Representation.splitCentralIdempotent`,
-  `TauCeti.Representation.asAlgebraHom_splitCentralIdempotent`,
-  `TauCeti.Representation.isBlockIdempotent_splitCentralIdempotent`,
-  `TauCeti.Representation.completeOrthogonalIdempotents_splitCentralIdempotent`.
+  `TauCeti.Representation.asAlgebraHom_primitiveCentralIdempotent_of_isSchurSplit`,
+  `TauCeti.Representation.isBlockIdempotent_primitiveCentralIdempotent_of_isSchurSplit`,
+  `TauCeti.Representation.completeOrthogonalIdempotents_primitiveCentralIdempotent_of_isSchurSplit`.
 -/
 
 public section
@@ -38,60 +38,6 @@ universe u u' v w w'
 
 namespace MonoidAlgebra
 
-section LeftTensorAlgEquiv
-
-variable {k : Type u} {L : Type u'} {G : Type v} [CommSemiring k] [CommSemiring L] [Algebra k L]
-  [Monoid G]
-
-/-- Canonical $L$-algebra isomorphism $L \otimes_k k[G] \simeq_L L[G]$ for a monoid $G$. -/
-noncomputable def leftTensorAlgEquiv : L ⊗[k] k[G] ≃ₐ[L] L[G] := by
-  let toFunK : L ⊗[k] k[G] →ₐ[k] L[G] :=
-    Algebra.TensorProduct.lift ((Algebra.ofId L L[G]).restrictScalars k)
-      (mapAlgHom G (Algebra.ofId k L)) fun c _ ↦ by
-        rw [AlgHom.restrictScalars_apply, Algebra.ofId_apply]
-        exact Algebra.commute_algebraMap_left c _
-  let toFunL : L ⊗[k] k[G] →ₐ[L] L[G] :=
-    { toFunK with
-      commutes' := fun c ↦ by
-        simp [toFunK, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self] }
-  let invFunL : L[G] →ₐ[L] L ⊗[k] k[G] :=
-    lift L (L ⊗[k] k[G]) G
-      ((Algebra.TensorProduct.includeRight : k[G] →ₐ[k] L ⊗[k] k[G]).toMonoidHom.comp (of k G))
-  refine AlgEquiv.ofAlgHom toFunL invFunL ?_ ?_
-  · apply AlgHom.toLinearMap_injective; ext g; simp [toFunL, toFunK, invFunL]
-  · refine AlgHom.ext fun z ↦ ?_
-    induction z using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [AlgHom.comp_apply, map_add] at hx hy ⊢; rw [hx, hy]
-    | tmul c x =>
-      induction x using MonoidAlgebra.induction_linear with
-      | zero => simp
-      | add u v hu hv =>
-        rw [TensorProduct.tmul_add]; simp only [AlgHom.comp_apply, map_add] at hu hv ⊢; rw [hu, hv]
-      | single g a =>
-        suffices a • (c ⊗ₜ[k] single g (1 : k)) = c ⊗ₜ[k] single g a by
-          simpa [toFunL, toFunK, invFunL, Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one,
-            smul_eq_mul, mul_comm c, TensorProduct.smul_tmul']
-        rw [TensorProduct.smul_tmul', TensorProduct.smul_tmul, smul_single, smul_eq_mul, mul_one]
-
-@[simp, grind =]
-theorem leftTensorAlgEquiv_tmul (c : L) (x : k[G]) :
-    leftTensorAlgEquiv (c ⊗ₜ[k] x) = c • mapRingHom G (algebraMap k L) x := by
-  rw [Algebra.smul_def]; simp [leftTensorAlgEquiv]; rfl
-
-/-- Applying `leftTensorAlgEquiv` after `includeRight` equals `mapRingHom G (algebraMap k L)`. -/
-@[grind =]
-theorem leftTensorAlgEquiv_includeRight (x : k[G]) :
-    leftTensorAlgEquiv ((Algebra.TensorProduct.includeRight : k[G] →ₐ[k] L ⊗[k] k[G]) x) =
-      mapRingHom G (algebraMap k L) x := by simp
-
-@[simp, grind =]
-theorem leftTensorAlgEquiv_symm_single (g : G) (c : L) :
-    (leftTensorAlgEquiv (k := k) (L := L) (G := G)).symm (single g c) =
-      c ⊗ₜ[k] single g (1 : k) := by
-  apply leftTensorAlgEquiv.injective; simp [smul_single]
-
-end LeftTensorAlgEquiv
-
 section BaseChangeModule
 variable {k : Type u} {L : Type u'} {G : Type v} [CommRing k] [CommRing L] [Algebra k L] [Monoid G]
 
@@ -100,7 +46,7 @@ variable (L) in
 noncomputable instance baseChangeModule (M : Type w) [AddCommGroup M] [Module k M] [Module k[G] M]
     [IsScalarTower k k[G] M] : Module L[G] (L ⊗[k] M) :=
   let _ : Module (L ⊗[k] k[G]) (L ⊗[k] M) := TauCeti.CentralBaseChange.module k L k[G] M
-  Module.compHom (L ⊗[k] M) (leftTensorAlgEquiv (k := k) (L := L) (G := G)).symm.toRingHom
+  Module.compHom (L ⊗[k] M) (tensorCommAlgEquivL k L G).symm.toRingHom
 
 attribute [local instance low] TauCeti.CentralBaseChange.module
 
@@ -108,21 +54,21 @@ attribute [local instance low] TauCeti.CentralBaseChange.module
 theorem single_smul_tmul {M : Type w} [AddCommGroup M] [Module k M] [Module k[G] M]
     [IsScalarTower k k[G] M] (g : G) (c d : L) (m : M) :
     (single g c : L[G]) • (d ⊗ₜ[k] m) = (c * d) ⊗ₜ[k] (single g (1 : k) • m) := by
-  change (leftTensorAlgEquiv (k := k) (L := L) (G := G)).symm (single g c) • (d ⊗ₜ[k] m) = _
-  rw [leftTensorAlgEquiv_symm_single, TauCeti.CentralBaseChange.tmul_smul_tmul]
+  change (tensorCommAlgEquivL k L G).symm (single g c) • (d ⊗ₜ[k] m) = _
+  rw [tensorCommAlgEquivL_symm_single, TauCeti.CentralBaseChange.tmul_smul_tmul]
 
 instance isScalarTower_baseChangeModule (M : Type w) [AddCommGroup M] [Module k M] [Module k[G] M]
     [IsScalarTower k k[G] M] : IsScalarTower L L[G] (L ⊗[k] M) :=
   IsScalarTower.of_algebraMap_smul fun c z ↦ by
-    change (leftTensorAlgEquiv (k := k) (L := L) (G := G)).symm (algebraMap L L[G] c) • z = c • z
-    rw [(leftTensorAlgEquiv (k := k) (L := L) (G := G)).symm.commutes c]
+    change (tensorCommAlgEquivL k L G).symm (algebraMap L L[G] c) • z = c • z
+    rw [(tensorCommAlgEquivL k L G).symm.commutes c]
     exact algebraMap_smul (L ⊗[k] k[G]) c z
 
 instance smulCommClass_baseChangeModule (M : Type w) [AddCommGroup M] [Module k M] [Module k[G] M]
     [IsScalarTower k k[G] M] : SMulCommClass L[G] L (L ⊗[k] M) where
   smul_comm x c z := by
-    change (leftTensorAlgEquiv (k := k) (L := L) (G := G)).symm x • (c • z) =
-      c • ((leftTensorAlgEquiv (k := k) (L := L) (G := G)).symm x • z)
+    change (tensorCommAlgEquivL k L G).symm x • (c • z) =
+      c • ((tensorCommAlgEquivL k L G).symm x • z)
     exact smul_comm _ c z
 
 variable (L) in
@@ -133,7 +79,7 @@ noncomputable def baseChangeMap {M : Type w} {N : Type w'} [AddCommGroup M] [Mod
   toFun := TauCeti.CentralBaseChange.map (A := k) L f
   map_add' := map_add _
   map_smul' x z := (TauCeti.CentralBaseChange.map (A := k) L f).map_smul
-    ((leftTensorAlgEquiv (k := k) (L := L) (G := G)).symm x) z
+    ((tensorCommAlgEquivL k L G).symm x) z
 
 @[simp, grind =]
 theorem baseChangeMap_tmul {M : Type w} {N : Type w'} [AddCommGroup M] [Module k M] [Module k[G] M]
@@ -158,10 +104,10 @@ theorem baseChangeCongr_tmul {M : Type w} {N : Type w'} [AddCommGroup M] [Module
     baseChangeCongr L e (c ⊗ₜ[k] m) = c ⊗ₜ[k] e m :=
   baseChangeMap_tmul e.toLinearMap c m
 
-private theorem leftTensorAlgEquiv_smul {M : Type w} [AddCommGroup M] [Module k M] [Module k[G] M]
+private theorem tensorCommAlgEquivL_smul {M : Type w} [AddCommGroup M] [Module k M] [Module k[G] M]
     [IsScalarTower k k[G] M] (u : L ⊗[k] k[G]) (z : L ⊗[k] M) :
-    (leftTensorAlgEquiv (k := k) (L := L) (G := G) u) • z = u • z := by
-  change (leftTensorAlgEquiv (k := k) (L := L) (G := G)).symm (leftTensorAlgEquiv u) • z = u • z
+    (tensorCommAlgEquivL k L G u) • z = u • z := by
+  change (tensorCommAlgEquivL k L G).symm (tensorCommAlgEquivL k L G u) • z = u • z
   rw [AlgEquiv.symm_apply_apply]
 
 private noncomputable def baseChangeSubmoduleOrderIso (M : Type w) [AddCommGroup M] [Module k M]
@@ -169,10 +115,10 @@ private noncomputable def baseChangeSubmoduleOrderIso (M : Type w) [AddCommGroup
     Submodule (L ⊗[k] k[G]) (L ⊗[k] M) ≃o Submodule L[G] (L ⊗[k] M) where
   toFun U :=
     { carrier := U, add_mem' := U.add_mem, zero_mem' := U.zero_mem,
-      smul_mem' := fun x _ ↦ U.smul_mem ((leftTensorAlgEquiv (k := k) (L := L) (G := G)).symm x) }
+      smul_mem' := fun x _ ↦ U.smul_mem ((tensorCommAlgEquivL k L G).symm x) }
   invFun W :=
     { carrier := W, add_mem' := W.add_mem, zero_mem' := W.zero_mem,
-      smul_mem' := fun u z hz ↦ leftTensorAlgEquiv_smul u z ▸ W.smul_mem _ hz }
+      smul_mem' := fun u z hz ↦ tensorCommAlgEquivL_smul u z ▸ W.smul_mem _ hz }
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -185,14 +131,21 @@ private noncomputable def linearEquivOfCentralBaseChange {M : Type w} {N : Type 
     { toFun := e, invFun := e.symm, left_inv := e.left_inv, right_inv := e.right_inv,
       map_add' := map_add e, map_smul' := fun x z ↦ by
         rw [RingHom.id_apply]
-        exact e.map_smul ((leftTensorAlgEquiv (k := k) (L := L) (G := G)).symm x) z }
+        exact e.map_smul ((tensorCommAlgEquivL k L G).symm x) z }
   invFun e :=
     { toFun := e, invFun := e.symm, left_inv := e.left_inv, right_inv := e.right_inv,
       map_add' := map_add e, map_smul' := fun u z ↦ by
-        rw [RingHom.id_apply, ← leftTensorAlgEquiv_smul, ← leftTensorAlgEquiv_smul]
-        exact e.map_smul (leftTensorAlgEquiv u) z }
+        rw [RingHom.id_apply, ← tensorCommAlgEquivL_smul, ← tensorCommAlgEquivL_smul]
+        exact e.map_smul (tensorCommAlgEquivL k L G u) z }
   left_inv _ := rfl
   right_inv _ := rfl
+
+private theorem tensorCommAlgEquivL_includeRight (x : k[G]) :
+    tensorCommAlgEquivL k L G ((Algebra.TensorProduct.includeRight : k[G] →ₐ[k] L ⊗[k] k[G]) x) =
+      mapRingHom G (algebraMap k L) x := by
+  ext g
+  simp [Algebra.TensorProduct.includeRight_apply, tensorCommAlgEquivL_tmul, coeff_mapAlgHom,
+    coeff_mapRingHom]
 
 end BaseChangeModule
 end MonoidAlgebra
@@ -267,7 +220,8 @@ noncomputable def MonoidAlgebra.asModuleBaseChangeLinearEquiv {V : Type w} [AddC
             smul_eq_mul] }
 
 /-- Irreducible $k$-representations become equivalent over $L$ iff equivalent over $k$. -/
-theorem Representation.nonempty_equiv_baseChange_iff {V : Type w} {W : Type w'} [AddCommGroup V]
+theorem _root_.PaperLib.RepresentationTheory.BrauerBlock.nonempty_equiv_baseChange_iff {V : Type w}
+  {W : Type w'} [AddCommGroup V]
     [Module k V] [AddCommGroup W] [Module k W] (ρ : Representation k G V)
     (σ : Representation k G W) [ρ.IsIrreducible] [σ.IsIrreducible] :
     Nonempty ((ρ.baseChange L).Equiv (σ.baseChange L)) ↔ Nonempty (ρ.Equiv σ) := by
@@ -286,7 +240,7 @@ theorem Representation.nonempty_equiv_baseChange_iff {V : Type w} {W : Type w'} 
 /-- Scalar extension along $L / k$ preserves `Algebra.IsSchurSplit` for finite group algebras. -/
 theorem MonoidAlgebra.isSchurSplit_of_extension [Algebra.IsSchurSplit k k[G]] :
     Algebra.IsSchurSplit L L[G] :=
-  (AlgEquiv.isSchurSplit_iff (leftTensorAlgEquiv (k := k) (L := L) (G := G))).mp
+  (AlgEquiv.isSchurSplit_iff (tensorCommAlgEquivL k L G)).mp
     (Algebra.IsSchurSplit.tensorProduct_left (k := k) (L := L) (A := k[G]))
 
 variable [Algebra.IsSchurSplit k k[G]]
@@ -306,8 +260,8 @@ theorem isSchurSplit_baseChange (S : Type w) [AddCommGroup S] [Module k S] [Modu
         ((isSimpleModule_iff (L ⊗[k] k[G]) (L ⊗[k] S)).mp hC.isSimpleModule))
   refine Module.isSchurSplit_iff_forall_exists_smul.mpr ⟨hSimp, fun g ↦ hC.exists_smul_eq
     { toFun := g, map_add' := map_add g, map_smul' := fun u z ↦ by
-        rw [RingHom.id_apply, ← leftTensorAlgEquiv_smul, ← leftTensorAlgEquiv_smul]
-        exact g.map_smul (leftTensorAlgEquiv u) z }⟩
+        rw [RingHom.id_apply, ← tensorCommAlgEquivL_smul, ← tensorCommAlgEquivL_smul]
+        exact g.map_smul (tensorCommAlgEquivL k L G u) z }⟩
 
 /-- Simple left $k[G]$-modules remain simple over $L[G]$ when $k[G]$ is Schur-split. -/
 theorem isSimpleModule_baseChange (S : Type w) [AddCommGroup S] [Module k S] [Module k[G] S]
@@ -319,7 +273,7 @@ theorem exists_baseChange_linearEquiv_of_isSimpleModule (T : Type w) [AddCommGro
     [Module L[G] T] [IsSimpleModule L[G] T] :
     ∃ (𝔪 : Ideal k[G]) (_ : IsSimpleModule k[G] (k[G] ⧸ 𝔪)),
       Nonempty ((L ⊗[k] (k[G] ⧸ 𝔪)) ≃ₗ[L[G]] T) := by
-  let eAlg := leftTensorAlgEquiv (k := k) (L := L) (G := G)
+  let eAlg := tensorCommAlgEquivL k L G
   let _ : Module (L ⊗[k] k[G]) T := Module.compHom T eAlg.toRingHom
   let subIso : Submodule L[G] T ≃o Submodule (L ⊗[k] k[G]) T :=
     { toFun := fun U ↦ { carrier := U, add_mem' := U.add_mem, zero_mem' := U.zero_mem,
@@ -343,10 +297,10 @@ theorem exists_baseChange_linearEquiv_of_isSimpleModule (T : Type w) [AddCommGro
 /-- Over a Schur-split $k[G]$, the extended Jacobson radical equals `Ring.jacobson L[G]`. -/
 theorem map_jacobson_eq :
     Ideal.map (mapRingHom G (algebraMap k L)) (Ring.jacobson k[G]) = Ring.jacobson L[G] := by
-  let e : L ⊗[k] k[G] ≃+* L[G] := (leftTensorAlgEquiv (k := k) (L := L) (G := G)).toRingEquiv
+  let e : L ⊗[k] k[G] ≃+* L[G] := (tensorCommAlgEquivL k L G).toRingEquiv
   have hcomp : e.toRingHom.comp
       (Algebra.TensorProduct.includeRight : k[G] →ₐ[k] L ⊗[k] k[G]).toRingHom =
-      mapRingHom G (algebraMap k L) := RingHom.ext leftTensorAlgEquiv_includeRight
+      mapRingHom G (algebraMap k L) := RingHom.ext tensorCommAlgEquivL_includeRight
   have hjacEquiv : Ideal.map e.toRingHom (Ring.jacobson (L ⊗[k] k[G])) = Ring.jacobson L[G] := by
     have : RingHomSurjective e.toRingHom := ⟨e.surjective⟩
     have : RingHomSurjective e.symm.toRingHom := ⟨e.symm.surjective⟩
@@ -364,14 +318,14 @@ theorem isProjectiveCover_baseChange {P M : Type*} [AddCommGroup P] [Module k P]
     TauCeti.IsProjectiveCover (baseChangeMap L f) := by
   have hcovC : TauCeti.IsProjectiveCover (TauCeti.CentralBaseChange.map (A := k) L f) :=
     hf.centralBaseChange (k := k) (L := L)
-  let e := leftTensorAlgEquiv (k := k) (L := L) (G := G)
+  let e := tensorCommAlgEquivL k L G
   have hproj : Module.Projective L[G] (L ⊗[k] P) := by
     have := hcovC.projective
     refine Module.Projective.of_lifting_property'' fun φ hφ ↦ ?_
     let _ : Module (L ⊗[k] k[G]) ((L ⊗[k] P) →₀ L[G]) := Module.compHom _ e.toRingHom
     let φ' : ((L ⊗[k] P) →₀ L[G]) →ₗ[L ⊗[k] k[G]] L ⊗[k] P :=
       { toFun := φ, map_add' := map_add φ, map_smul' := fun u a ↦ by
-          rw [RingHom.id_apply, ← leftTensorAlgEquiv_smul]; exact φ.map_smul (e u) a }
+          rw [RingHom.id_apply, ← tensorCommAlgEquivL_smul]; exact φ.map_smul (e u) a }
     obtain ⟨σ, hσ⟩ := Module.projective_lifting_property φ' LinearMap.id hφ
     refine ⟨{ toFun := σ, map_add' := map_add σ, map_smul' := fun x z ↦ ?_ },
       LinearMap.ext fun z ↦ LinearMap.congr_fun hσ z⟩
@@ -396,12 +350,14 @@ theorem isProjectiveCover_baseChange {P M : Type*} [AddCommGroup P] [Module k P]
 noncomputable def centralIdempotentsMapOrderIso :
     TauCeti.centralIdempotents k[G] ≃o TauCeti.centralIdempotents L[G] :=
   (Algebra.IsSchurSplit.centralIdempotentsIncludeRightOrderIso (k := k) (L := L) (A := k[G])).trans
-    (leftTensorAlgEquiv (k := k) (L := L) (G := G)).toRingEquiv.centralIdempotentsOrderIso
+    (tensorCommAlgEquivL k L G).toRingEquiv.centralIdempotentsOrderIso
 
 @[simp, grind =]
 theorem coe_centralIdempotentsMapOrderIso_apply (c : TauCeti.centralIdempotents k[G]) :
     (centralIdempotentsMapOrderIso (k := k) (L := L) (G := G) c : L[G]) =
-      mapRingHom G (algebraMap k L) c.1 := by simp [centralIdempotentsMapOrderIso]
+      mapRingHom G (algebraMap k L) c.val := by
+  simpa [centralIdempotentsMapOrderIso] using
+    tensorCommAlgEquivL_includeRight (k := k) (L := L) c.val
 
 end MonoidAlgebra
 
@@ -425,16 +381,17 @@ theorem Ring.isBlockIdempotent_mapRingHom_iff (b : k[G]) :
   rw [Ring.isBlockIdempotent_iff_exists_isAtom, Ring.isBlockIdempotent_iff_exists_isAtom]
   refine ⟨fun ⟨hbL, hatomL⟩ ↦ ?_, fun ⟨hb, hatom⟩ ↦ ?_⟩
   · let c := iso.symm ⟨_, hbL⟩
-    have hc_eq : c.1 = b := mapRingHom_algebraMap_injective <| by
+    have hc_eq : c.val = b := mapRingHom_algebraMap_injective <| by
       have hval := congrArg Subtype.val (iso.apply_symm_apply ⟨_, hbL⟩)
       rwa [MonoidAlgebra.coe_centralIdempotentsMapOrderIso_apply] at hval
-    refine ⟨hc_eq ▸ c.2, ?_⟩
-    rw [show (⟨b, hc_eq ▸ c.2⟩ : TauCeti.centralIdempotents k[G]) = c from Subtype.ext hc_eq.symm]
+    refine ⟨hc_eq ▸ c.property, ?_⟩
+    rw [show (⟨b, hc_eq ▸ c.property⟩ : TauCeti.centralIdempotents k[G]) =
+        c from Subtype.ext hc_eq.symm]
     exact (iso.symm.isAtom_iff ⟨_, hbL⟩).mpr hatomL
   · have hcoe : (iso ⟨b, hb⟩ : L[G]) = MonoidAlgebra.mapRingHom G (algebraMap k L) b :=
       MonoidAlgebra.coe_centralIdempotentsMapOrderIso_apply ⟨b, hb⟩
-    refine ⟨hcoe ▸ (iso ⟨b, hb⟩).2, ?_⟩
-    rw [show (⟨MonoidAlgebra.mapRingHom G (algebraMap k L) b, hcoe ▸ (iso ⟨b, hb⟩).2⟩ :
+    refine ⟨hcoe ▸ (iso ⟨b, hb⟩).property, ?_⟩
+    rw [show (⟨MonoidAlgebra.mapRingHom G (algebraMap k L) b, hcoe ▸ (iso ⟨b, hb⟩).property⟩ :
       TauCeti.centralIdempotents L[G]) = iso ⟨b, hb⟩ from Subtype.ext hcoe.symm]
     exact (iso.isAtom_iff ⟨b, hb⟩).mpr hatom
 
@@ -470,7 +427,7 @@ theorem characterPairing_ofCharacter_orthonormal_of_isSchurSplit {K : Type u} {G
   rw [← characterPairing_map (algebraMap K (AlgebraicClosure K)), hρ, hσ,
     characterPairing_ofCharacter_orthonormal
       (ρ.baseChange (AlgebraicClosure K)) (σ.baseChange (AlgebraicClosure K))]
-  have hiff := _root_.Representation.nonempty_equiv_baseChange_iff
+  have hiff := _root_.PaperLib.RepresentationTheory.BrauerBlock.nonempty_equiv_baseChange_iff
     (k := K) (L := AlgebraicClosure K) σ ρ
   by_cases h : Nonempty (_root_.Representation.Equiv σ ρ)
   · have hL := hiff.mpr h; simp [h, hL]
@@ -597,49 +554,24 @@ section SplitCentralIdempotent
 variable {K : Type u} {G : Type v} {V : Type w} {W : Type w'} [Field K] [Group G] [Fintype G]
   [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
 
-/-- Explicit central element $e_\rho = \frac{\chi_\rho(1)}{|G|} \sum_{g \in G} \chi_\rho(g^{-1}) g$
-in $Z(K[G])$, giving the primitive central (block) idempotent of $\rho$ when $|G| \in K^\times$. -/
-noncomputable def splitCentralIdempotent (ρ : _root_.Representation K G V) : K[G] :=
-  ((Nat.card G : K)⁻¹ * ρ.character 1) • characterSum ρ
-
-theorem splitCentralIdempotent_def (ρ : _root_.Representation K G V) :
-    splitCentralIdempotent ρ = ((Nat.card G : K)⁻¹ * ρ.character 1) • characterSum ρ := (rfl)
-
-@[simp, grind =]
-theorem splitCentralIdempotent_coeff (ρ : _root_.Representation K G V) (g : G) :
-    (splitCentralIdempotent ρ).coeff g =
-      (Nat.card G : K)⁻¹ * ρ.character 1 * ρ.character g⁻¹ := by simp [splitCentralIdempotent]
-
-theorem splitCentralIdempotent_mem_center (ρ : _root_.Representation K G V) :
-    splitCentralIdempotent ρ ∈ Subalgebra.center K K[G] :=
-  Subalgebra.smul_mem _ (characterSum_mem_center ρ) _
-
-/-- Over an algebraically closed field, `splitCentralIdempotent = primitiveCentralIdempotent`. -/
-theorem splitCentralIdempotent_eq_primitiveCentralIdempotent [FiniteDimensional K V]
-    [IsAlgClosed K] [Invertible (Nat.card G : K)] (ρ : _root_.Representation K G V)
-    [ρ.IsIrreducible] : splitCentralIdempotent ρ = primitiveCentralIdempotent ρ := by ext g; simp
-
-/-- Scalar extension maps `splitCentralIdempotent ρ` to that of `ρ.baseChange L`. -/
-theorem mapRingHom_splitCentralIdempotent {L : Type u'} [Field L] [Algebra K L]
+private theorem mapRingHom_primitiveCentralIdempotent {L : Type u'} [Field L] [Algebra K L]
     (ρ : _root_.Representation K G V) :
-    MonoidAlgebra.mapRingHom G (algebraMap K L) (splitCentralIdempotent ρ) =
-      splitCentralIdempotent (ρ.baseChange L) := by
+    MonoidAlgebra.mapRingHom G (algebraMap K L) (primitiveCentralIdempotent ρ) =
+      primitiveCentralIdempotent (ρ.baseChange L) := by
   ext g; simp [MonoidAlgebra.coeff_mapRingHom, _root_.Representation.character_baseChange]
 
 /-- **Selective action on irreducible modules ($e_\chi \cdot V_\psi = \delta_{\chi, \psi} V_\psi$)**
 over a Schur-split group algebra $K[G]$ with $|G| \in K^\times$. -/
-theorem asAlgebraHom_splitCentralIdempotent (hG : IsUnit (Nat.card G : K))
+theorem asAlgebraHom_primitiveCentralIdempotent_of_isSchurSplit (hG : IsUnit (Nat.card G : K))
     [Algebra.IsSchurSplit K K[G]] (ρ : _root_.Representation K G V)
     (σ : _root_.Representation K G W) [ρ.IsIrreducible] [σ.IsIrreducible]
     [Decidable (Nonempty (ρ.Equiv σ))] :
-    σ.asAlgebraHom (splitCentralIdempotent ρ) =
+    σ.asAlgebraHom (primitiveCentralIdempotent ρ) =
       if Nonempty (ρ.Equiv σ) then 1 else 0 := by
   classical
   have hGL : IsUnit (Nat.card G : AlgebraicClosure K) := by
     simpa only [map_natCast] using hG.map (algebraMap K (AlgebraicClosure K))
   let _ : Invertible (Nat.card G : AlgebraicClosure K) := hGL.invertible
-  have : FiniteDimensional K V := finiteDimensional_of_isIrreducible ρ
-  have : FiniteDimensional K W := finiteDimensional_of_isIrreducible σ
   have : (ρ.baseChange (AlgebraicClosure K)).IsIrreducible :=
     _root_.Representation.IsIrreducible.baseChange_of_isSchurSplit (L := AlgebraicClosure K) ‹_›
   have : (σ.baseChange (AlgebraicClosure K)).IsIrreducible :=
@@ -662,31 +594,29 @@ theorem asAlgebraHom_splitCentralIdempotent (hG : IsUnit (Nat.card G : K))
         (TensorProduct.lid K W).symm.injective)
         (by simpa using LinearMap.congr_fun hEq ((1 : AlgebraicClosure K) ⊗ₜ[K] w))
   apply hinj
-  rw [← hcompat, mapRingHom_splitCentralIdempotent,
-    splitCentralIdempotent_eq_primitiveCentralIdempotent,
+  rw [← hcompat, mapRingHom_primitiveCentralIdempotent,
     asAlgebraHom_primitiveCentralIdempotent
       (ρ.baseChange (AlgebraicClosure K)) (σ.baseChange (AlgebraicClosure K))]
-  have hiff := _root_.Representation.nonempty_equiv_baseChange_iff
+  have hiff := _root_.PaperLib.RepresentationTheory.BrauerBlock.nonempty_equiv_baseChange_iff
     (k := K) (L := AlgebraicClosure K) ρ σ
   by_cases h : Nonempty (ρ.Equiv σ)
   · have hL := hiff.mpr h; simp [h, hL, Module.End.one_eq_id]
   · have hL := mt hiff.mp h; simp [h, hL]
 
-/-- For irreducible $\rho$ over Schur-split $K[G]$ ($|G| \in K^\times$), `splitCentralIdempotent ρ`
-is a block idempotent. -/
-theorem isBlockIdempotent_splitCentralIdempotent (hG : IsUnit (Nat.card G : K))
+/-- For irreducible $\rho$ over Schur-split $K[G]$ ($|G| \in K^\times$),
+`primitiveCentralIdempotent ρ` is a block idempotent. -/
+theorem isBlockIdempotent_primitiveCentralIdempotent_of_isSchurSplit (hG : IsUnit (Nat.card G : K))
     [Algebra.IsSchurSplit K K[G]] (ρ : _root_.Representation K G V) [ρ.IsIrreducible] :
-    Ring.IsBlockIdempotent (splitCentralIdempotent ρ) := by
+    Ring.IsBlockIdempotent (primitiveCentralIdempotent ρ) := by
   classical
   have hGL : IsUnit (Nat.card G : AlgebraicClosure K) := by
     simpa only [map_natCast] using hG.map (algebraMap K (AlgebraicClosure K))
   let _ : Invertible (Nat.card G : AlgebraicClosure K) := hGL.invertible
   have : NeZero (Nat.card G : AlgebraicClosure K) := ⟨Invertible.ne_zero _⟩
-  have : FiniteDimensional K V := finiteDimensional_of_isIrreducible ρ
   have : (ρ.baseChange (AlgebraicClosure K)).IsIrreducible :=
     _root_.Representation.IsIrreducible.baseChange_of_isSchurSplit (L := AlgebraicClosure K) ‹_›
   rw [← Ring.isBlockIdempotent_mapRingHom_iff (k := K) (L := AlgebraicClosure K) (G := G),
-    mapRingHom_splitCentralIdempotent, splitCentralIdempotent_eq_primitiveCentralIdempotent]
+    mapRingHom_primitiveCentralIdempotent]
   obtain ⟨d, fam, hfam_irr, hfam_ind, -⟩ :=
     exists_irreducible_family_conjClasses (AlgebraicClosure K) G
   have := hfam_irr
@@ -702,8 +632,8 @@ theorem isBlockIdempotent_splitCentralIdempotent (hG : IsUnit (Nat.card G : K))
   refine ⟨he₀_cent, isAtom_iff_le_of_ge.mpr ⟨fun hbot ↦
     primitiveCentralIdempotent_ne_zero (fam C₀) (congrArg Subtype.val hbot), fun c hc0 hce₀ ↦ ?_⟩⟩
   let z : Subalgebra.center (AlgebraicClosure K) (AlgebraicClosure K)[G] :=
-    ⟨c.1, Subalgebra.mem_center_iff.mpr
-      (Subring.mem_center_iff.mp (TauCeti.mem_centralIdempotents.mp c.2).2)⟩
+    ⟨c.val, Subalgebra.mem_center_iff.mpr
+      (Subring.mem_center_iff.mp (TauCeti.mem_centralIdempotents.mp c.property).2)⟩
   have hz_eq : z * primitiveCentralIdempotentCenter (fam C₀) = z := Subtype.ext <| by
     simpa using (hce₀ : (c : (AlgebraicClosure K)[G]) * primitiveCentralIdempotent (fam C₀) = c)
   have hchar_other : ∀ C ≠ C₀, centralCharacter (fam C) z = 0 := fun C hC ↦ by
@@ -714,7 +644,7 @@ theorem isBlockIdempotent_splitCentralIdempotent (hG : IsUnit (Nat.card G : K))
     exact Finset.sum_eq_single C₀ (fun C _ hC ↦ by rw [hchar_other C hC, zero_smul]) (by simp)
   let α : AlgebraicClosure K := centralCharacter (fam C₀) z
   have hα_idem : α * α = α := (map_mul _ z z).symm.trans (congrArg _
-    (Subtype.ext (TauCeti.isIdempotentElem_of_mem_centralIdempotents c.2).eq))
+    (Subtype.ext (TauCeti.isIdempotentElem_of_mem_centralIdempotents c.property).eq))
   have hα_ne : α ≠ 0 := fun h0 ↦ hc0 <| Subtype.ext <| by
     change (z : (AlgebraicClosure K)[G]) = 0
     rw [hz_single, show centralCharacter (fam C₀) z = 0 from h0, zero_smul, ZeroMemClass.coe_zero]
@@ -725,34 +655,34 @@ theorem isBlockIdempotent_splitCentralIdempotent (hG : IsUnit (Nat.card G : K))
       primitiveCentralIdempotentCenter_coe]
   exact (Subtype.ext hceq).ge
 
-/-- Over a Schur-split group algebra $K[G]$ with $|G| \in K^\times$, `splitCentralIdempotent (ρ i)`
-of an exhaustive pairwise-inequivalent irreducible family forms `CompleteOrthogonalIdempotents`. -/
-theorem completeOrthogonalIdempotents_splitCentralIdempotent {ι : Type*} [Fintype ι]
-    {U : ι → Type w} [∀ i, AddCommGroup (U i)] [∀ i, Module K (U i)]
+/-- Over a Schur-split group algebra $K[G]$ with $|G| \in K^\times$,
+`primitiveCentralIdempotent (ρ i)` of an exhaustive pairwise-inequivalent irreducible family forms
+`CompleteOrthogonalIdempotents`. -/
+theorem completeOrthogonalIdempotents_primitiveCentralIdempotent_of_isSchurSplit {ι : Type*}
+    [Fintype ι] {U : ι → Type w} [∀ i, AddCommGroup (U i)] [∀ i, Module K (U i)]
     (ρ : ∀ i, _root_.Representation K G (U i)) [∀ i, (ρ i).IsIrreducible]
     (hG : IsUnit (Nat.card G : K)) [Algebra.IsSchurSplit K K[G]]
     (hind : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j)))
     (hexh : ∀ {W : Type u} [AddCommGroup W] [Module K W] (σ : _root_.Representation K G W),
       σ.IsIrreducible → ∃ i, Nonempty (σ.Equiv (ρ i))) :
-    CompleteOrthogonalIdempotents fun i ↦ splitCentralIdempotent (ρ i) := by
+    CompleteOrthogonalIdempotents fun i ↦ primitiveCentralIdempotent (ρ i) := by
   have hGL : IsUnit (Nat.card G : AlgebraicClosure K) := by
     simpa only [map_natCast] using hG.map (algebraMap K (AlgebraicClosure K))
   let _ : Invertible (Nat.card G : AlgebraicClosure K) := hGL.invertible
-  have : ∀ i, FiniteDimensional K (U i) := fun i ↦ finiteDimensional_of_isIrreducible (ρ i)
   let ρL : ∀ i, _root_.Representation (AlgebraicClosure K) G (AlgebraicClosure K ⊗[K] U i) :=
     fun i ↦ (ρ i).baseChange (AlgebraicClosure K)
   have : ∀ i, (ρL i).IsIrreducible := fun i ↦
     _root_.Representation.IsIrreducible.baseChange_of_isSchurSplit (L := AlgebraicClosure K)
       (inferInstance : (ρ i).IsIrreducible)
   have hindL : Pairwise fun i j ↦ IsEmpty ((ρL i).Equiv (ρL j)) := fun i j hij ↦
-    not_nonempty_iff.mp ((_root_.Representation.nonempty_equiv_baseChange_iff
+    not_nonempty_iff.mp
+      ((_root_.PaperLib.RepresentationTheory.BrauerBlock.nonempty_equiv_baseChange_iff
       (k := K) (L := AlgebraicClosure K) (ρ i) (ρ j)).not.mpr (not_nonempty_iff.mpr (hind hij)))
   have hcompL := completeOrthogonalIdempotents_primitiveCentralIdempotent ρL hindL
     (card_eq_card_conjClasses_of_isSchurSplit ρ hG hind hexh)
   have hmap : ∀ i, MonoidAlgebra.mapRingHom G (algebraMap K (AlgebraicClosure K))
-      (splitCentralIdempotent (ρ i)) = primitiveCentralIdempotent (ρL i) := fun i ↦
-    (mapRingHom_splitCentralIdempotent (L := AlgebraicClosure K) (ρ i)).trans
-      (splitCentralIdempotent_eq_primitiveCentralIdempotent (ρL i))
+      (primitiveCentralIdempotent (ρ i)) = primitiveCentralIdempotent (ρL i) := fun i ↦
+    mapRingHom_primitiveCentralIdempotent (L := AlgebraicClosure K) (ρ i)
   refine
     { idem := fun i ↦ mapRingHom_algebraMap_injective (L := AlgebraicClosure K)
         (by rw [map_mul, hmap i]; exact hcompL.idem i)
@@ -761,16 +691,17 @@ theorem completeOrthogonalIdempotents_splitCentralIdempotent {ι : Type*} [Finty
       complete := mapRingHom_algebraMap_injective (L := AlgebraicClosure K) <| by
         rw [map_sum, map_one]; simpa only [hmap] using hcompL.complete }
 
-/-- Characteristic-zero specialization of `completeOrthogonalIdempotents_splitCentralIdempotent`. -/
-theorem completeOrthogonalIdempotents_splitCentralIdempotent_of_charZero {ι : Type*} [Fintype ι]
-    {U : ι → Type w} [∀ i, AddCommGroup (U i)] [∀ i, Module K (U i)]
+/-- Characteristic-zero specialization of
+`completeOrthogonalIdempotents_primitiveCentralIdempotent_of_isSchurSplit`. -/
+theorem completeOrthogonalIdempotents_primitiveCentralIdempotent_of_charZero {ι : Type*}
+    [Fintype ι] {U : ι → Type w} [∀ i, AddCommGroup (U i)] [∀ i, Module K (U i)]
     (ρ : ∀ i, _root_.Representation K G (U i)) [∀ i, (ρ i).IsIrreducible]
     [CharZero K] [Algebra.IsSchurSplit K K[G]]
     (hind : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j)))
     (hexh : ∀ {W : Type u} [AddCommGroup W] [Module K W] (σ : _root_.Representation K G W),
       σ.IsIrreducible → ∃ i, Nonempty (σ.Equiv (ρ i))) :
-    CompleteOrthogonalIdempotents fun i ↦ splitCentralIdempotent (ρ i) :=
-  completeOrthogonalIdempotents_splitCentralIdempotent ρ
+    CompleteOrthogonalIdempotents fun i ↦ primitiveCentralIdempotent (ρ i) :=
+  completeOrthogonalIdempotents_primitiveCentralIdempotent_of_isSchurSplit ρ
     (Nat.cast_ne_zero.mpr Nat.card_pos.ne').isUnit hind hexh
 
 end SplitCentralIdempotent
@@ -787,9 +718,9 @@ theorem completeOrthogonalIdempotents_specht_fin_three_rat :
     Nontrivial ℚ[Equiv.Perm (Fin 3)] ∧
       (∑ μ : (3 : ℕ).Partition, Module.finrank ℚ (TauCeti.spechtModule (R := ℚ) μ) ^ 2 = 6) ∧
       (∀ μ : (3 : ℕ).Partition, Ring.IsBlockIdempotent
-        (TauCeti.Representation.splitCentralIdempotent (TauCeti.spechtModule (R := ℚ) μ).ρ)) ∧
+        (TauCeti.Representation.primitiveCentralIdempotent (TauCeti.spechtModule (R := ℚ) μ).ρ)) ∧
       CompleteOrthogonalIdempotents (fun μ : (3 : ℕ).Partition ↦
-        TauCeti.Representation.splitCentralIdempotent (TauCeti.spechtModule (R := ℚ) μ).ρ) := by
+        TauCeti.Representation.primitiveCentralIdempotent (TauCeti.spechtModule (R := ℚ) μ).ρ) := by
   have : Algebra.IsSchurSplit ℚ ℚ[Equiv.Perm (Fin 3)] := isSchurSplit_rat_perm_fin_three
   let fam : ∀ μ : (3 : ℕ).Partition,
       Representation ℚ (Equiv.Perm (Fin 3)) (TauCeti.spechtModule (R := ℚ) μ) :=
@@ -806,9 +737,9 @@ theorem completeOrthogonalIdempotents_specht_fin_three_rat :
     rw [Nat.card_eq_fintype_card, Fintype.card_perm, Fintype.card_fin]; rfl
   refine ⟨inferInstance, hcard ▸ TauCeti.Representation.sum_finrank_sq_eq_card_of_charZero
       fam hind hexh,
-    fun μ ↦ TauCeti.Representation.isBlockIdempotent_splitCentralIdempotent
+    fun μ ↦ TauCeti.Representation.isBlockIdempotent_primitiveCentralIdempotent_of_isSchurSplit
       (by rw [hcard]; norm_num) (fam μ),
-    TauCeti.Representation.completeOrthogonalIdempotents_splitCentralIdempotent_of_charZero
+    TauCeti.Representation.completeOrthogonalIdempotents_primitiveCentralIdempotent_of_charZero
       fam hind hexh⟩
 
 end MonoidAlgebra

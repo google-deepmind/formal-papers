@@ -55,6 +55,11 @@ inversion $n \mapsto -n$ and radial dominated convergence at $\lVert t \rVert = 
 - `Complex.tsum_jordan_kronecker_one_fourth_one_half_neg_one_ne_zero`,
   `Complex.not_summable_jordan_kronecker_one`,
   `Complex.not_summable_jordan_kronecker_zero_c`: concrete non-vacuity and sharpness witnesses.
+
+## References
+
+* Tewodros Amdeberhan, George E. Andrews, Roberto Tauraso, *Further study on MacMahon-type sums
+  of divisors*, arXiv:2409.20400 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -508,9 +513,9 @@ private lemma mem_periodPair_lattice_iff_exp_eq_zpow {τ q : ℂ} (hτ : 0 < τ.
     rw [mul_add, Complex.exp_add,
       show 2 * π * I * ((m : ℂ) * τ) = (m : ℂ) * (2 * π * I * τ) by ring,
       show 2 * π * I * (n : ℂ) = (n : ℂ) * (2 * π * I) by ring,
-      Complex.exp_int_mul, Complex.exp_int_mul_two_pi_mul_I, mul_one, hexpq]
+      exp_intCast_mul, Complex.exp_int_mul_two_pi_mul_I, mul_one, hexpq]
   · rintro ⟨k, hk⟩
-    rw [← hexpq, ← Complex.exp_int_mul, ← mul_assoc, mul_comm (k : ℂ), mul_assoc] at hk
+    rw [← hexpq, ← exp_intCast_mul, ← mul_assoc, mul_comm (k : ℂ), mul_assoc] at hk
     obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.mp hk
     refine PeriodPair.mem_lattice.mpr ⟨k, n, ?_⟩
     simp only [UpperHalfPlane.periodPair_ω₁, UpperHalfPlane.periodPair_ω₂, mul_one]

@@ -87,6 +87,9 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
 
 - R. S. Burachik, C. Y. Kaya, and M. M. Rizvi, *A new scalarization technique and new algorithms
   to generate Pareto fronts*, J. Optim. Theory Appl. **162** (2014), no. 2, 428–446.
+* Nahid Sultana, M. M. Rizvi, G. M. Wali Ullah, Micah Nehring, *A Multiobjective Optimization
+  Framework for Irrigation Water Allocation*, arXiv:2509.19629 (2025) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 
@@ -410,7 +413,7 @@ theorem isCompact_weightedConstraintSector [TopologicalSpace U] {S : Set U} (hS 
     exact ⟨fun ⟨v, hvS, hle, hvu⟩ ↦ hvu ▸ ⟨hvS, fun i ↦ sub_nonpos.mp (hle i)⟩,
       fun ⟨huS, hle⟩ ↦ ⟨u, huS, fun i ↦ sub_nonpos.mpr (hle i), rfl⟩⟩
   rw [← himg]
-  exact hT_closed.isCompact.image continuous_subtype_val
+  exact hT_closed.isCompact.image continuous_subtypeVal
 
 /-- Weierstrass attainment for `(P_w^k)`: if `S` is compact, each `J · i` is continuous on `S`,
 and the sector `weightedConstraintSector S w zStar J k` is nonempty, then `(P_w^k)` attains an

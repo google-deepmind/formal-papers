@@ -36,6 +36,11 @@ frame characterization.
   `tsum_integral_nonneg_of_summable_integral`, `summable_integral_nonneg_of_integrable_tsum`,
   `RatFinSeq`, `ratFinSeq`, `ratFinSeq_def`, `summable_ratFinSeq_sq`,
   `preGramian_rat_approx_extension`.
+
+## References
+
+* Yurii Belov, Aleksei Kulikov, *Gabor frames for functions supported on a semi-axis*,
+  arXiv:2505.14207 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -470,7 +475,7 @@ theorem ae_summable_shift_sq_restrict_Ico {g : ℝ → ℂ} (hg : MemLp g 2 volu
 theorem memLp_two_of_integrable_of_summable_fourierCoeffOn
     {T : ℝ} (hT : 0 < T) {Φ : ℝ → ℂ}
     (hΦ_int : Integrable Φ (volume.restrict (Set.Ico (0 : ℝ) T)))
-    (hsum : Summable (fun n : ℤ ↦ ‖fourierCoeffOn hT Φ n‖ ^ 2)) :
+    (hsum : Summable (fun n : ℤ ↦ ‖AddCircle.fourierCoeffOn hT Φ n‖ ^ 2)) :
     MemLp Φ 2 (volume.restrict (Set.Ioc (0 : ℝ) T)) := by
   have : Fact (0 < T) := ⟨hT⟩
   have hΦ_ioc : MemLp Φ 1 (volume.restrict (Set.Ioc (0 : ℝ) (0 + T))) := by
@@ -479,19 +484,20 @@ theorem memLp_two_of_integrable_of_summable_fourierCoeffOn
   let φ : AddCircle T → ℂ := AddCircle.liftIoc T 0 Φ
   have hφ_int : Integrable φ AddCircle.haarAddCircle :=
     memLp_one_iff_integrable.mp hΦ_ioc.memLp_liftIoc.haarAddCircle
-  let c : ℤ → ℂ := fun n ↦ fourierCoeffOn hT Φ n
+  let c : ℤ → ℂ := fun n ↦ AddCircle.fourierCoeffOn hT Φ n
   have hc_mem : Memℓp c 2 := by
     have h2 : ((2 : ℝ≥0∞).toReal : ℝ) = 2 := by norm_num
     exact memℓp_gen (by simpa [h2, Real.rpow_two] using hsum)
-  let ψ : Lp ℂ 2 (AddCircle.haarAddCircle (T := T)) := fourierBasis.repr.symm ⟨c, hc_mem⟩
+  let ψ : Lp ℂ 2 (AddCircle.haarAddCircle (T := T)) := AddCircle.fourierBasis.repr.symm ⟨c, hc_mem⟩
   have hψ_int : Integrable (⇑ψ) AddCircle.haarAddCircle :=
     memLp_one_iff_integrable.mp ((Lp.memLp ψ).mono_exponent (by norm_num))
-  have hcoeff : ∀ n : ℤ, fourierCoeff φ n = fourierCoeff (⇑ψ) n := fun n ↦ by
-    have h1 : fourierCoeff φ n = c n := by
-      dsimp only [φ, c]; rw [fourierCoeff_liftIoc_eq, fourierCoeffOn_eq_integral,
-        fourierCoeffOn_eq_integral, zero_add]
-    have h2 : fourierCoeff (⇑ψ) n = c n := by
-      rw [← fourierBasis_repr ψ n, LinearIsometryEquiv.apply_symm_apply]
+  have hcoeff : ∀ n : ℤ, AddCircle.fourierCoeff φ n = AddCircle.fourierCoeff (⇑ψ) n := fun n ↦ by
+    have h1 : AddCircle.fourierCoeff φ n = c n := by
+      dsimp only [φ, c]; rw [AddCircle.fourierCoeff_liftIoc_eq,
+          AddCircle.fourierCoeffOn_eq_integral,
+        AddCircle.fourierCoeffOn_eq_integral, zero_add]
+    have h2 : AddCircle.fourierCoeff (⇑ψ) n = c n := by
+      rw [← AddCircle.fourierBasis_repr ψ n, LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
     exact h1.trans h2.symm
   have hae_vol : φ =ᵐ[volume] (⇑ψ) := by
     rw [AddCircle.volume_eq_smul_haarAddCircle]
@@ -518,7 +524,7 @@ theorem periodized_gabor_fourierCoeffOn {g : ℝ → ℂ} (hg : MemLp g 2 volume
       Complex.exp (2 * Real.pi * Complex.I * b₀ * (x + (n : ℝ) / β)) *
       star ((f : ℝ → ℂ) (x + (n : ℝ) / β))
     Integrable Φ (volume.restrict (Set.Ico (0 : ℝ) β⁻¹)) ∧
-    (∀ m : ℤ, fourierCoeffOn (inv_pos.mpr hβ) Φ (-m) =
+    (∀ m : ℤ, AddCircle.fourierCoeffOn (inv_pos.mpr hβ) Φ (-m) =
       (β : ℂ) * ⟪f, timeFreqShiftLp a₀ (β * m + b₀) (hg.toLp g)⟫_ℂ) := by
   intro Φ
   let H : ℝ → ℂ := fun y ↦ g (y - a₀) *
@@ -556,10 +562,10 @@ theorem periodized_gabor_fourierCoeffOn {g : ℝ → ℂ} (hg : MemLp g 2 volume
   refine ⟨⟨hΦ_meas, (lintegral_mono (g := fun x ↦ ∑' n : ℤ, ‖H (x + (n : ℝ) / β)‖ₑ)
     fun x ↦ by rw [hΦ_def]; exact eNorm_tsum_le_tsum_eNorm).trans_lt
       (by rw [hlint_tsum]; exact hH_int.2)⟩, fun m ↦ ?_⟩
-  rw [fourierCoeffOn_eq_integral, sub_zero, one_div, inv_inv,
+  rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero, one_div, inv_inv,
     intervalIntegral.integral_of_le (inv_pos.mpr hβ).le,
     ← Measure.restrict_congr_set Ico_ae_eq_Ioc, Complex.real_smul]
-  congr 1; simp_rw [neg_neg, fourier_coe_apply, smul_eq_mul]; rw [hΦ_def]
+  congr 1; simp_rw [neg_neg, AddCircle.fourier_coe_apply, smul_eq_mul]; rw [hΦ_def]
   have hpow : ∀ (x : ℝ) (n : ℤ),
       Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (x : ℂ) / ((β⁻¹ : ℝ) : ℂ)) *
         H (x + (n : ℝ) / β) =
@@ -621,7 +627,7 @@ theorem hasSum_inner_sq_of_memLp_periodization {g : ℝ → ℂ} (hg : MemLp g 2
         ‖∑' n : ℤ, g (x + (n : ℝ) / β - a₀) *
           Complex.exp (2 * Real.pi * Complex.I * b₀ * (x + (n : ℝ) / β)) *
           star ((f : ℝ → ℂ) (x + (n : ℝ) / β))‖ ^ 2 ∂volume) := by
-  have hP := hasSum_sq_fourierCoeffOn (inv_pos.mpr hβ) hmem
+  have hP := AddCircle.hasSum_sq_fourierCoeffOn (inv_pos.mpr hβ) hmem
   rw [sub_zero, inv_inv, smul_eq_mul, intervalIntegral.integral_of_le (inv_pos.mpr hβ).le,
     ← Measure.restrict_congr_set Ico_ae_eq_Ioc] at hP
   have hcoeff := (periodized_gabor_fourierCoeffOn hg hβ a₀ b₀ f).2

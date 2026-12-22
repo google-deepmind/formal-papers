@@ -62,6 +62,8 @@ proved using standard Lean axioms.
   DOI: 10.1016/j.aam.2003.06.002.
 - D. Rolfsen, *Knots and Links*, Mathematics Lecture Series, vol. 7, Publish or Perish, 1976.
   ISBN: 0-914098-16-0.
+* Masaaki Suzuki, Anh T. Tran, *Genera and crossing numbers of $2$-bridge knots*,
+  arXiv:2204.09238 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -7,6 +7,7 @@ public import PaperLib.NumericalAnalysis.Approximation.SphericalQuadrature.Hyper
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import PaperLib.NumericalAnalysis.LinearAlgebra.Splitting
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Spectral Theory of Weak Marcinkiewicz–Zygmund Constants
@@ -46,6 +47,12 @@ families $\Phi = \{\phi_j\}_{j \in \iota}$:
   `Quadrature.mzRelConst_comp_embedding_le`.
 * `Quadrature.weakMZ_finTwo_asymmetric_witness`,
   `Quadrature.weakMZ_finTwo_degenerate_counterexample`.
+
+## References
+
+* Congpei An, Alvise Sommariva, Marco Vianello, *On the role of weak Marcinkiewicz-Zygmund
+  constants in polynomial approximation by orthogonal bases*, arXiv:2601.04708 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

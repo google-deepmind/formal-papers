@@ -40,6 +40,11 @@ support of the triangular-array multivariate empirical functional CLT (`CubeFunc
   `ProbabilityTheory.TimeChangeLip01.pwLinearTimeChangeLip01`,
   `ProbabilityTheory.TimeChangeLip01.pwLinearTimeChangeLip01_apply_node`,
   `ProbabilityTheory.TimeChangeLip01.logSlopeNorm_pwLinearTimeChangeLip01_le`.
+
+## References
+
+* Youri Davydov, Arkady Tempelman, *Randomized limit theorems for stationary ergodic random
+  processes and fields*, arXiv:2201.08981 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -88,7 +93,7 @@ class DavydovZitikisSpace (l : outParam ℕ) (D : Type*) [MetricSpace D] [Measur
   /-- Fixed countable subset `S ⊆ Cube01 l` determining the supremum norm of every `u : D`. -/
   exists_countable_sup_abs_eval : ∃ S : Set (Cube01 l), S.Countable ∧
     ∀ u : D, sSup (Set.range fun x : Cube01 l ↦ |eval u x|) =
-      sSup (Set.range fun x : S ↦ |eval u x.1|)
+      sSup (Set.range fun x : S ↦ |eval u x.val|)
   /-- Compatibility of `eval` with `ofContinuous`. -/
   eval_ofContinuous : ∀ (f : C(Cube01 l, ℝ)) (x : Cube01 l), eval (ofContinuous f) x = f x
   /-- Compatibility of `eval` with `ofMeasureCdf`. -/
@@ -175,22 +180,23 @@ lemma continuous_ofContinuous : Continuous (ofContinuous : C(Cube01 l, ℝ) → 
 theorem measurable_supNormD : Measurable (supNormD : D → ℝ) := by
   obtain ⟨S, hS_cnt, hS_eq⟩ := exists_countable_sup_abs_eval (l := l) (D := D)
   have : Countable S := hS_cnt.to_subtype
-  have heq : (supNormD : D → ℝ) = fun u ↦ (⨆ x : S, ENNReal.ofReal |eval u x.1|).toReal := by
+  have heq : (supNormD : D → ℝ) = fun u ↦ (⨆ x : S, ENNReal.ofReal |eval u x.val|).toReal := by
     ext u; obtain ⟨B, hB⟩ := bddAbove_range_abs_eval u
-    have h_top : (⨆ x : S, ENNReal.ofReal |eval u x.1|) ≠ ⊤ := ne_top_of_le_ne_top
-      ENNReal.ofReal_ne_top <| iSup_le fun y ↦ ENNReal.ofReal_le_ofReal (abs_eval_le_supNormD u y.1)
-    have h_en : ENNReal.ofReal (supNormD u) = ⨆ x : S, ENNReal.ofReal |eval u x.1| := by
+    have h_top : (⨆ x : S, ENNReal.ofReal |eval u x.val|) ≠ ⊤ := ne_top_of_le_ne_top
+      ENNReal.ofReal_ne_top <| iSup_le fun y ↦ ENNReal.ofReal_le_ofReal
+          (abs_eval_le_supNormD u y.val)
+    have h_en : ENNReal.ofReal (supNormD u) = ⨆ x : S, ENNReal.ofReal |eval u x.val| := by
       rw [supNormD_def, hS_eq u]; refine le_antisymm ?_ (iSup_le fun x ↦ ENNReal.ofReal_le_ofReal
-        (le_csSup ⟨B, fun _ ⟨y, hy⟩ ↦ hy ▸ hB ⟨y.1, rfl⟩⟩ ⟨x, rfl⟩))
+        (le_csSup ⟨B, fun _ ⟨y, hy⟩ ↦ hy ▸ hB ⟨y.val, rfl⟩⟩ ⟨x, rfl⟩))
       rcases isEmpty_or_nonempty S with _ | _
       · rw [Set.range_eq_empty, Real.sSup_empty, ENNReal.ofReal_zero]; exact bot_le
       · exact (ENNReal.ofReal_le_iff_le_toReal h_top).mpr <| csSup_le (Set.range_nonempty _)
           fun _ ⟨x, hx⟩ ↦ hx ▸ (ENNReal.ofReal_le_iff_le_toReal h_top).mp
-            (le_iSup (fun y : S ↦ ENNReal.ofReal |eval u y.1|) x)
+            (le_iSup (fun y : S ↦ ENNReal.ofReal |eval u y.val|) x)
     rw [← h_en, ENNReal.toReal_ofReal (supNormD_nonneg u)]
   rw [heq]; exact ENNReal.measurable_toReal.comp <| Measurable.iSup fun x ↦
     ENNReal.measurable_ofReal.comp <| continuous_abs.measurable.comp
-      (((measurable_iff_eval (id : D → D)).mp measurable_id) x.1)
+      (((measurable_iff_eval (id : D → D)).mp measurable_id) x.val)
 
 /-- `supNormD` is continuous at `ofContinuous f` for every `f : C(Cube01 l, ℝ)`. -/
 theorem continuousAt_supNormD_ofContinuous (f : C(Cube01 l, ℝ)) :
@@ -401,10 +407,10 @@ lemma isCadlagOnIcc_cubeCdf_one (ν : Measure (Cube01 1)) [IsFiniteMeasure ν] :
   have hf_mono : Monotone f := fun _ _ hab ↦ monotone_cubeCdf ν fun _ ↦ hab
   refine ⟨fun t ht ↦ Metric.tendsto_nhdsWithin_nhds.mpr fun ε hε ↦ ?_, fun t ht ↦ ?_⟩
   · let s : ℕ → I := fun n ↦ ⟨min 1 ((t : ℝ) + 1 / ((n : ℝ) + 1)),
-      le_min zero_le_one (by linarith [t.2.1, Nat.one_div_pos_of_nat (α := ℝ) (n := n)]),
+      le_min zero_le_one (by linarith [t.property.1, Nat.one_div_pos_of_nat (α := ℝ) (n := n)]),
       min_le_left _ _⟩
     have hs_tend : Tendsto (fun n ↦ (s n : ℝ)) atTop (𝓝 (t : ℝ)) := by
-      simpa [s, min_eq_right t.2.2] using (tendsto_const_nhds (x := (1 : ℝ))).min
+      simpa [s, min_eq_right t.property.2] using (tendsto_const_nhds (x := (1 : ℝ))).min
         ((tendsto_const_nhds (x := (t : ℝ))).add tendsto_one_div_add_atTop_nhds_zero_nat)
     have hInter : (⋂ n : ℕ, cubeQuadrant (fun _ : Fin 1 ↦ s n)) =
         cubeQuadrant (fun _ : Fin 1 ↦ t) := by
@@ -422,7 +428,7 @@ lemma isCadlagOnIcc_cubeCdf_one (ν : Measure (Cube01 1)) [IsFiniteMeasure ν] :
         (ENNReal.tendsto_toReal (measure_ne_top ν _)).comp ht_enn) ε hε
     refine ⟨min (1 - (t : ℝ)) (1 / ((N : ℝ) + 1)), lt_min (sub_pos.mpr ht) (by positivity),
       fun u htu hud ↦ ?_⟩
-    have hu_le : u ≤ s N := Subtype.coe_le_coe.mp <| le_min u.2.2
+    have hu_le : u ≤ s N := Subtype.coe_le_coe.mp <| le_min u.property.2
       (by linarith [(abs_lt.mp hud).2, min_le_right (1 - (t : ℝ)) (1 / ((N : ℝ) + 1))])
     rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr (hf_mono htu.le))]
     linarith [(abs_lt.mp (Real.dist_eq (f (s N)) (f t) ▸ hN N le_rfl)).2, hf_mono hu_le]
@@ -432,7 +438,7 @@ lemma isCadlagOnIcc_cubeCdf_one (ν : Measure (Cube01 1)) [IsFiniteMeasure ν] :
     refine ⟨(t : ℝ) - (a : ℝ), sub_pos.mpr ha, fun u hut hud ↦ ?_⟩
     rw [Subtype.dist_eq, Real.dist_eq] at hud
     have hleL : f u ≤ sSup (f '' Set.Iio t) :=
-      le_csSup ⟨f 1, by rintro _ ⟨b, _, rfl⟩; exact hf_mono b.2.2⟩ ⟨u, hut, rfl⟩
+      le_csSup ⟨f 1, by rintro _ ⟨b, _, rfl⟩; exact hf_mono b.property.2⟩ ⟨u, hut, rfl⟩
     have hfa : f a ≤ f u := hf_mono (Subtype.coe_le_coe.mp (by linarith [(abs_lt.mp hud).1]))
     rw [Real.dist_eq, abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hleL)]
     change sSup (f '' Set.Iio t) - f u < ε; linarith [ha_gt, hfa]
@@ -456,12 +462,12 @@ instance instDavydovZitikisSpaceSkorokhodD01 : DavydovZitikisSpace 1 SkorokhodD0
     refine ⟨S, ((Set.countable_range _).union (Set.countable_singleton _)).preimage
       (Subtype.coe_injective.comp (Equiv.funUnique (Fin 1) I).injective), fun u ↦ ?_⟩
     obtain ⟨B, hB⟩ := u.isCadlag.exists_abs_le
-    have hbddS : BddAbove (Set.range fun y : S ↦ |u (y.1 0)|) :=
-      ⟨B, by rintro _ ⟨y, rfl⟩; exact hB (y.1 0)⟩
+    have hbddS : BddAbove (Set.range fun y : S ↦ |u (y.val 0)|) :=
+      ⟨B, by rintro _ ⟨y, rfl⟩; exact hB (y.val 0)⟩
     refine le_antisymm (csSup_le (Set.range_nonempty _) ?_)
       (csSup_le ⟨_, ⟨⟨fun _ ↦ 1, by simp [S]⟩, rfl⟩⟩ <|
-        by rintro _ ⟨y, rfl⟩; exact le_csSup ⟨B, by rintro _ ⟨x, rfl⟩; exact hB (x 0)⟩ ⟨y.1, rfl⟩)
-    rintro _ ⟨x, rfl⟩; rcases eq_or_lt_of_le (x 0).2.2 with hx1 | hx1
+        by rintro _ ⟨y, rfl⟩; exact le_csSup ⟨B, by rintro _ ⟨x, rfl⟩; exact hB (x 0)⟩ ⟨y.val, rfl⟩)
+    rintro _ ⟨x, rfl⟩; rcases eq_or_lt_of_le (x 0).property.2 with hx1 | hx1
     · change |u (x 0)| ≤ _; rw [show x 0 = 1 from Subtype.ext hx1]
       exact le_csSup hbddS ⟨⟨fun _ ↦ 1, by simp [S]⟩, rfl⟩
     · refine le_of_forall_pos_le_add fun ε hε ↦ ?_
@@ -469,7 +475,7 @@ instance instDavydovZitikisSpaceSkorokhodD01 : DavydovZitikisSpace 1 SkorokhodD0
         Metric.tendsto_nhdsWithin_nhds.mp (u.isCadlag.tendsto_nhdsGT hx1) ε hε
       obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (lt_min hx1 (lt_add_of_pos_right (x 0 : ℝ) hδ))
       let y : Cube01 1 := fun _ ↦
-        ⟨(q : ℝ), (x 0).2.1.trans hq1.le, (hq2.trans_le (min_le_left _ _)).le⟩
+        ⟨(q : ℝ), (x 0).property.1.trans hq1.le, (hq2.trans_le (min_le_left _ _)).le⟩
       have hval : |u (y 0) - u (x 0)| < ε := by
         simpa [Real.dist_eq] using hδ_lt (show x 0 < y 0 from hq1) <| by
           change |(q : ℝ) - (x 0 : ℝ)| < δ; rw [abs_of_pos (sub_pos.mpr hq1)]
@@ -588,7 +594,7 @@ instance instInv : Inv TimeChangeLip01 where
 
 /-- Billingsley's log-slope norm `‖λ‖° = sup_{s < t} |log ((λ t - λ s)/(t - s))|`. -/
 def logSlopeNorm (lam : TimeChangeLip01) : ℝ := ⨆ p : {p : I × I // p.1 < p.2},
-  |Real.log (((lam p.1.2 : ℝ) - (lam p.1.1 : ℝ)) / ((p.1.2 : ℝ) - (p.1.1 : ℝ)))|
+  |Real.log (((lam p.val.2 : ℝ) - (lam p.val.1 : ℝ)) / ((p.val.2 : ℝ) - (p.val.1 : ℝ)))|
 
 private instance : Nonempty {p : I × I // p.1 < p.2} := ⟨⟨(0, 1), zero_lt_one⟩⟩
 
@@ -607,8 +613,9 @@ private lemma abs_log_slope_le_of_logLip {lam : TimeChangeLip01} {M : ℝ}
 
 lemma bddAbove_logSlopeNorm (lam : TimeChangeLip01) :
     BddAbove (Set.range fun p : {p : I × I // p.1 < p.2} ↦
-      |Real.log (((lam p.1.2 : ℝ) - (lam p.1.1 : ℝ)) / ((p.1.2 : ℝ) - (p.1.1 : ℝ)))|) := by
-  obtain ⟨M, _, h1⟩ := lam.logLip; exact ⟨M, fun _ ⟨p, hp⟩ ↦ hp ▸ abs_log_slope_le_of_logLip h1 p.2⟩
+      |Real.log (((lam p.val.2 : ℝ) - (lam p.val.1 : ℝ)) / ((p.val.2 : ℝ) - (p.val.1 : ℝ)))|) := by
+  obtain ⟨M, _, h1⟩ :=
+      lam.logLip; exact ⟨M, fun _ ⟨p, hp⟩ ↦ hp ▸ abs_log_slope_le_of_logLip h1 p.property⟩
 
 lemma logSlopeNorm_nonneg (lam : TimeChangeLip01) : 0 ≤ logSlopeNorm lam :=
   le_ciSup_of_le (bddAbove_logSlopeNorm lam) ⟨(0, 1), zero_lt_one⟩ (abs_nonneg _)
@@ -666,7 +673,7 @@ lemma abs_sub_le_exp_logSlopeNorm_sub_one (lam : TimeChangeLip01) (t : I) :
     |(lam t : ℝ) - (t : ℝ)| ≤ Real.exp (logSlopeNorm lam) - 1 := by
   let M := Real.exp (logSlopeNorm lam)
   have hM : 1 ≤ M := Real.one_le_exp (logSlopeNorm_nonneg lam)
-  rcases eq_or_lt_of_le t.2.1 with ht0 | ht0
+  rcases eq_or_lt_of_le t.property.1 with ht0 | ht0
   · rw [show t = 0 from Subtype.ext ht0.symm, map_zero]
     simp only [Set.Icc.coe_zero, sub_self, abs_zero]; linarith
   · have hup : (lam t : ℝ) ≤ M * (t : ℝ) := by
@@ -679,10 +686,10 @@ lemma abs_sub_le_exp_logSlopeNorm_sub_one (lam : TimeChangeLip01) (t : I) :
       rw [← mul_le_mul_iff_right₀ hp, mul_sub, mul_one, mul_inv_cancel₀ hp.ne']
       nlinarith [sq_nonneg (M - 1)]
     have hlg : M⁻¹ * (t : ℝ) ≤ (lam t : ℝ) := by rwa [inv_mul_eq_div, div_le_iff₀' hp]
-    exact abs_sub_le_iff.mpr ⟨by nlinarith [t.2.2, sub_nonneg.mpr hM], by
+    exact abs_sub_le_iff.mpr ⟨by nlinarith [t.property.2, sub_nonneg.mpr hM], by
       calc (t : ℝ) - (lam t : ℝ) ≤ (1 - M⁻¹) * (t : ℝ) := by linarith
         _ ≤ (1 - M⁻¹) * 1 :=
-          mul_le_mul_of_nonneg_left t.2.2 (sub_nonneg.mpr (inv_le_one_of_one_le₀ hM))
+          mul_le_mul_of_nonneg_left t.property.2 (sub_nonneg.mpr (inv_le_one_of_one_le₀ hM))
         _ ≤ M - 1 := by linarith⟩
 
 /-- Piecewise-linear interpolation mapping partition nodes `t` to `s` on `ℝ`. -/
@@ -760,13 +767,13 @@ def pwLinearTimeChangeLip01 {k : ℕ} {t s : Fin (k + 2) → ℝ}
     rw [pwLinearFun, Finset.sum_congr rfl fun j _ ↦ hterm j, fin_sum_telescope s, hs0, hs1,
       sub_zero]
   have hf_mem {x : I} : pwLinearFun t s x ∈ I :=
-    ⟨by linarith [(pwLinearFun_sub_bds (s := s) ht0 ht1 ht le_rfl x.2.2 x.2.1).1, h0,
-        mul_nonneg ((Real.exp_pos (-M)).le.trans hm_lo) x.2.1],
-      by linarith [(pwLinearFun_sub_bds (s := s) ht0 ht1 ht x.2.1 le_rfl x.2.2).1, h1,
-        mul_nonneg ((Real.exp_pos (-M)).le.trans hm_lo) (sub_nonneg.mpr x.2.2)]⟩
+    ⟨by linarith [(pwLinearFun_sub_bds (s := s) ht0 ht1 ht le_rfl x.property.2 x.property.1).1, h0,
+        mul_nonneg ((Real.exp_pos (-M)).le.trans hm_lo) x.property.1],
+      by linarith [(pwLinearFun_sub_bds (s := s) ht0 ht1 ht x.property.1 le_rfl x.property.2).1, h1,
+        mul_nonneg ((Real.exp_pos (-M)).le.trans hm_lo) (sub_nonneg.mpr x.property.2)]⟩
   have hf_mono : StrictMono (fun x : I ↦ (⟨pwLinearFun t s x, hf_mem⟩ : I)) := fun a b hab ↦ by
     change pwLinearFun t s a < pwLinearFun t s b
-    linarith [(pwLinearFun_sub_bds (s := s) ht0 ht1 ht a.2.1 b.2.2 hab.le).1,
+    linarith [(pwLinearFun_sub_bds (s := s) ht0 ht1 ht a.property.1 b.property.2 hab.le).1,
       mul_pos ((Real.exp_pos (-M)).trans_le hm_lo) (sub_pos.mpr hab)]
   let eqv : I ≃ I := Equiv.ofBijective (fun x : I ↦ ⟨pwLinearFun t s x, hf_mem⟩)
     ⟨hf_mono.injective, fun y ↦ by
@@ -779,7 +786,7 @@ def pwLinearTimeChangeLip01 {k : ℕ} {t s : Fin (k + 2) → ℝ}
   refine ⟨⟨Continuous.homeoOfEquivCompactToT2 (f := eqv)
       (Continuous.subtype_mk (by unfold pwLinearFun; fun_prop) _), hf_mono⟩,
     M, hM_nn, fun a b hab ↦ ?_⟩
-  have hbd := pwLinearFun_sub_bds (s := s) ht0 ht1 ht a.2.1 b.2.2 hab
+  have hbd := pwLinearFun_sub_bds (s := s) ht0 ht1 ht a.property.1 b.property.2 hab
   have hd : 0 ≤ (b : ℝ) - (a : ℝ) := sub_nonneg.mpr hab
   exact ⟨(mul_le_mul_of_nonneg_right hm_lo hd).trans hbd.1,
     hbd.2.trans (mul_le_mul_of_nonneg_right hm_hi hd)⟩
@@ -819,7 +826,7 @@ lemma logSlopeNorm_pwLinearTimeChangeLip01_le {k : ℕ} {t s : Fin (k + 2) → �
     let m : Fin (k + 1) → ℝ := fun j ↦ (s j.succ - s j.castSucc) / (t j.succ - t j.castSucc)
     have hm (j : Fin (k + 1)) : 0 < m j :=
       div_pos (sub_pos.mpr (hs j.castSucc_lt_succ)) (sub_pos.mpr (ht j.castSucc_lt_succ))
-    have hbd := pwLinearFun_sub_bds (s := s) ht0 ht1 ht a.2.1 b.2.2 hab
+    have hbd := pwLinearFun_sub_bds (s := s) ht0 ht1 ht a.property.1 b.property.2 hab
     have hd : 0 ≤ (b : ℝ) - (a : ℝ) := sub_nonneg.mpr hab
     have hmin : Real.exp (-M) ≤ Finset.univ.inf' Finset.univ_nonempty m :=
       Finset.le_inf' _ _ fun j _ ↦ by

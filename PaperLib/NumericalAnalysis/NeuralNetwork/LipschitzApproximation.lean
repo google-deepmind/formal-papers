@@ -28,6 +28,11 @@ standard Lean axioms.
   `NeuralNetwork.ANN.abs_realizeAt_lipschitzTermRelu_sub_le`,
   `NeuralNetwork.ANN.abs_realizeAt_lipschitzApproxRelu_sub_le`: depth, layer-width,
   parameter-count, and everywhere-uniform error bounds on `[0, 1]^d`.
+
+## References
+
+* Dixi Wang, Cheng Yu, *Learning operators for identifying weak solutions to the Navier-Stokes
+  equations*, arXiv:2306.10685 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -45,6 +45,8 @@ with its unfolding API, equivalence-transport lemmas, universe-level invariance 
 
 * Y. Chen and Z. Zhang, *Explicit Folded Reed–Solomon and Multiplicity Codes Achieve Relaxed
   Generalized Singleton Bounds*, 2025, Conjecture 3.4.
+* Yeyuan Chen, Zihan Zhang, *Explicit Folded Reed-Solomon and Multiplicity Codes Achieve Relaxed
+  Generalized Singleton Bounds*, arXiv:2408.15925 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -378,7 +380,7 @@ theorem TightListRecoveryConjecture.transfer_univ.{u₁, v₁, u₂, v₂}
   let F₁ : Type v₁ := ULift.{v₁, 0} {x : ℕ // x < m}
   let eι : ι₁ ≃ ι := Equiv.ulift.trans (Fintype.equivFin ι).symm
   let eSub : {x : ℕ // x < m} ≃ Fin m :=
-    ⟨fun x ↦ ⟨x.1, x.2⟩, fun x ↦ ⟨x.1, x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun x ↦ ⟨x.val, x.property⟩, fun x ↦ ⟨x.val, x.isLt⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   let eFEquiv : F₁ ≃ F :=
     (Equiv.ulift.trans eSub).trans eF0.symm
   let _ : Field F₁ := eFEquiv.field

@@ -17,6 +17,11 @@ This module completes the computable certificate bridge started in `CertComp`:
 - `ofIntMat`, `isGLPairP`, `validShiftP`, `shiftGenList`, `exists_validShift`, and
   `laurentSpanRealOfLists_shiftGenList` (`GL_m(ℤ)` monomial change of variables with positive
   Laurent-unit clearing).
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,7 +145,7 @@ private lemma toZLinearFin_eq_sum {k n : ℕ} (f : Fin n → MvPolynomial (Fin (
       have hmem : Fin.natAdd (k + 1) i ∈
           (Finsupp.mapDomain (Fin.castAdd n) m +
             Finsupp.single (Fin.natAdd (k + 1) i) 1 : Fin (k + 1 + n) →₀ ℕ).support := by
-        rw [Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_eq_same]
+        rw [Finsupp.mem_support_iff, add_apply, Finsupp.single_eq_same]
         omega
       simp only [hmem, ↓reduceIte, add_tsub_cancel_right,
         MvPolynomial.coeff_rename_mapDomain _ (Fin.castAdd_injective (k + 1) n)]
@@ -150,7 +155,7 @@ private lemma toZLinearFin_eq_sum {k n : ℕ} (f : Fin n → MvPolynomial (Fin (
       have h0 : ((Finsupp.mapDomain (Fin.castAdd n) m +
           Finsupp.single (Fin.natAdd (k + 1) i) 1 : Fin (k + 1 + n) →₀ ℕ)
           (Fin.natAdd (k + 1) j)) = 0 := by
-        rw [Finsupp.add_apply,
+        rw [add_apply,
           Finsupp.mapDomain_of_notMem_range _ _ (fun ⟨r, hr⟩ ↦ by
             have := congr_arg Fin.val hr; simp at this; omega),
           Finsupp.single_eq_of_ne (fun h ↦ hji ((Fin.natAdd_inj _).mp h)), add_zero]
@@ -180,11 +185,11 @@ theorem ofMonomialList_polyToZLinear (k n : ℕ) (g : RatTuple) :
         MvPolynomial.monomial_mul_monomial, mul_one]
       refine congr_arg (fun d ↦ MvPolynomial.monomial d t.2) ?_
       ext idx
-      rw [ofExpList_apply, Finsupp.add_apply, Finsupp.single_apply]
+      rw [ofExpList_apply, add_apply, Finsupp.single_apply]
       by_cases hlt : idx.val < k + 1
       · let j : Fin (k + 1) := ⟨idx.val, hlt⟩
         have hidx : idx = Fin.castAdd n j := Fin.ext rfl
-        have hne : Fin.natAdd (k + 1) i ≠ Fin.castAdd n j := fun h ↦ by
+        have hne : Fin.castAdd n j ≠ Fin.natAdd (k + 1) i := fun h ↦ by
           have := congr_arg Fin.val h; simp at this; omega
         rw [hidx, Finsupp.mapDomain_apply_of_injective (Fin.castAdd_injective (k + 1) n),
           ofExpList_apply]
@@ -209,9 +214,7 @@ theorem ofMonomialList_polyToZLinear (k n : ℕ) (g : RatTuple) :
         by_cases heq : i' = i
         · subst heq; simp
         · have hne_val : i'.val ≠ i.val := fun h ↦ heq (Fin.ext h)
-          have hne_fin : Fin.natAdd (k + 1) i ≠ Fin.natAdd (k + 1) i' := fun h ↦
-            heq ((Fin.natAdd_inj _).mp h).symm
-          simp [hne_val, hne_fin]
+          simp [hne_val, heq]
   have hflat : ∀ l : List ℕ,
       MvPolynomial.ofMonomialList (k + 1 + n)
         (l.flatMap fun i ↦ (g.getD i []).map fun t ↦
@@ -551,18 +554,18 @@ theorem ofMonomialList_facePolyList (k n : ℕ) (H : List IntHyperplane) (code :
     simp only [facePolyList, List.filter_cons] at ih ⊢
     by_cases hkeep : faceKeepBool k n H code d t.1 = true
     · simp only [hkeep, ↓reduceIte, ofMonomialList_cons_ofExpList, AddMonoidAlgebra.coeff_add,
-        Finsupp.add_apply, MvPolynomial.coeff_monomial]
+        add_apply, MvPolynomial.coeff_monomial]
       rw [ih]
-      by_cases hβ : ofExpList (k + 1 + n) t.1 = β
+      by_cases hβ : β = ofExpList (k + 1 + n) t.1
       · subst hβ
         have hcond := (faceKeepBool_eq_true_iff k n H code d t.1).mp hkeep
         simp only [↓reduceIte, hcond]
       · simp only [hβ, ↓reduceIte, zero_add]; congr 1
     · have hfalse : faceKeepBool k n H code d t.1 = false := Bool.eq_false_iff.mpr hkeep
       simp only [hfalse, Bool.false_eq_true, ↓reduceIte, ofMonomialList_cons_ofExpList,
-        AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_monomial]
+        AddMonoidAlgebra.coeff_add, add_apply, MvPolynomial.coeff_monomial]
       rw [ih]
-      by_cases hβ : ofExpList (k + 1 + n) t.1 = β
+      by_cases hβ : β = ofExpList (k + 1 + n) t.1
       · subst hβ
         have hcond : ¬ (ofExpList (k + 1 + n) t.1 = ofExpList (k + 1 + n) d ∨
             ∃ j : Fin (H.map (ofHyperplane n)).length,
@@ -636,10 +639,10 @@ theorem tupleOfMonomialLists_polyToEvalX0OneTuple (k n : ℕ) (p : RatPoly) :
             (Finsupp.equivFunOnFinite.symm fun j : Fin (k + 1) ↦ α (Fin.castAdd n j)) = m := by
           ext j
           have := congr_arg (fun d : Fin (k + 1 + n) →₀ ℕ ↦ d (Fin.castAdd n j)) h1
-          simpa [Finsupp.add_apply, Finsupp.mapDomain_apply_of_injective
+          simpa [add_apply, Finsupp.mapDomain_apply_of_injective
             (Fin.castAdd_injective (k + 1) n), Finsupp.single_apply,
-            show Fin.natAdd (k + 1) i ≠ Fin.castAdd n j from fun h ↦ by
-              have := congr_arg Fin.val h; simp at this; omega] using this
+            show Fin.castAdd n j ≠ Fin.natAdd (k + 1) i from fun h ↦ by
+              have := congr_arg Fin.val h; simp at this; omega] using this.symm
         simp [hmeq]
       · exfalso
         apply h2
@@ -648,34 +651,34 @@ theorem tupleOfMonomialLists_polyToEvalX0OneTuple (k n : ℕ) (p : RatPoly) :
           have h0 : Finsupp.mapDomain (Fin.castAdd n) m (Fin.natAdd (k + 1) i) = 0 :=
             Finsupp.mapDomain_of_notMem_range _ _ fun ⟨r, hr⟩ ↦ by
               have := congr_arg Fin.val hr; simp at this; omega
-          simpa [Finsupp.add_apply, h0] using this
-        · rw [h1, zDegFin_eq_sum]
+          simpa [add_apply, h0] using this.symm
+        · rw [← h1, zDegFin_eq_sum]
           rw [Finset.sum_eq_single i]
           · have h0 : Finsupp.mapDomain (Fin.castAdd n) m (Fin.natAdd (k + 1) i) = 0 :=
               Finsupp.mapDomain_of_notMem_range _ _ fun ⟨r, hr⟩ ↦ by
                 have := congr_arg Fin.val hr; simp at this; omega
-            simp [Finsupp.add_apply, h0]
+            simp [add_apply, h0]
           · intro j _ hne
             have h0 : Finsupp.mapDomain (Fin.castAdd n) m (Fin.natAdd (k + 1) j) = 0 :=
               Finsupp.mapDomain_of_notMem_range _ _ fun ⟨r, hr⟩ ↦ by
                 have := congr_arg Fin.val hr; simp at this; omega
-            rw [Finsupp.add_apply, h0, zero_add]
+            rw [add_apply, h0, zero_add]
             exact Finsupp.single_eq_of_ne (fun h ↦ hne ((Fin.natAdd_inj _).mp h))
           · intro h; exact (h (Finset.mem_univ i)).elim
       · rw [MvPolynomial.coeff_monomial]
         have hne :
-            (Finsupp.equivFunOnFinite.symm fun j : Fin (k + 1) ↦ α (Fin.castAdd n j)) ≠ m := by
+            m ≠ (Finsupp.equivFunOnFinite.symm fun j : Fin (k + 1) ↦ α (Fin.castAdd n j)) := by
           intro hmeq
           apply h1
           ext idx
-          rw [Finsupp.add_apply, Finsupp.single_apply]
+          rw [add_apply, Finsupp.single_apply]
           by_cases hlt : idx.val < k + 1
           · let j : Fin (k + 1) := ⟨idx.val, hlt⟩
             have hidx : idx = Fin.castAdd n j := Fin.ext rfl
-            have hne' : Fin.natAdd (k + 1) i ≠ Fin.castAdd n j := fun h ↦ by
+            have hne' : Fin.castAdd n j ≠ Fin.natAdd (k + 1) i := fun h ↦ by
               have := congr_arg Fin.val h; simp at this; omega
             rw [hidx, Finsupp.mapDomain_apply_of_injective (Fin.castAdd_injective (k + 1) n),
-              ← hmeq]
+              hmeq]
             simp [hne']
           · let j : Fin n := ⟨idx.val - (k + 1), by omega⟩
             have hidx : idx = Fin.natAdd (k + 1) j := Fin.ext (by simp [j]; omega)
@@ -685,9 +688,7 @@ theorem tupleOfMonomialLists_polyToEvalX0OneTuple (k n : ℕ) (p : RatPoly) :
             rw [h0, zero_add, hidx]
             by_cases hji : j = i
             · rw [hji]; simp [h3.1]
-            · have hne' : Fin.natAdd (k + 1) i ≠ Fin.natAdd (k + 1) j :=
-                fun h ↦ hji ((Fin.natAdd_inj _).mp h).symm
-              have hzero : α (Fin.natAdd (k + 1) j) = 0 := by
+            · have hzero : α (Fin.natAdd (k + 1) j) = 0 := by
                 have hsum := h3.2
                 rw [zDegFin_eq_sum] at hsum
                 have hadd := Finset.add_sum_erase Finset.univ
@@ -695,7 +696,7 @@ theorem tupleOfMonomialLists_polyToEvalX0OneTuple (k n : ℕ) (p : RatPoly) :
                 have hrest : ∑ r ∈ Finset.univ.erase i, α (Fin.natAdd (k + 1) r) = 0 := by omega
                 exact (Finset.sum_eq_zero_iff.mp hrest) j
                   (Finset.mem_erase.mpr ⟨hji, Finset.mem_univ j⟩)
-              simp [hne', hzero]
+              simp [hji, hzero]
         simp [hne]
       · simp
     rw [hfr]
@@ -1159,7 +1160,7 @@ theorem laurentSpanRealOfLists_shiftGenList {m n : ℕ} {A B : IntMat} {D : ℕ}
         one_mul]
       refine congr_arg (fun d ↦ AddMonoidAlgebra.single d (φ t.2)) ?_
       ext i
-      rw [natToIntExp_apply, ofExpList_apply, Finsupp.add_apply, ← matMulExpZ_getD]
+      rw [natToIntExp_apply, ofExpList_apply, add_apply, ← matMulExpZ_getD]
       have hnn := hp t (List.mem_cons_self ..) i.val i.isLt
       simp only [μD, Finsupp.coe_equivFunOnFinite_symm, List.getD_eq_getElem?_getD,
         List.getElem?_map, List.getElem?_range i.isLt, Option.map_some, Option.getD_some] at hnn ⊢

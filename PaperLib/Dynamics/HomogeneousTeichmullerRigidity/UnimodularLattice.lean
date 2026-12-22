@@ -93,23 +93,23 @@ theorem discreteTopology_specialLinearIntSubgroup (n : ℕ) :
     DiscreteTopology (specialLinearIntSubgroup n) := by
   refine discreteTopology_iff_isOpen_singleton.mpr fun γ₀ ↦ ?_
   let U : Set SL(n, ℝ) := ⋂ i : Fin n, ⋂ j : Fin n,
-    (fun g : SL(n, ℝ) ↦ |g.1 i j - γ₀.1.1 i j|) ⁻¹' Iio (1 : ℝ)
+    (fun g : SL(n, ℝ) ↦ |g.val i j - γ₀.val.val i j|) ⁻¹' Iio (1 : ℝ)
   have hU_open : IsOpen U := isOpen_iInter_of_finite fun i ↦ isOpen_iInter_of_finite fun j ↦
     isOpen_Iio.preimage (((continuous_apply_apply i j).comp
-      (continuous_subtype_val : Continuous (fun g : SL(n, ℝ) ↦ g.1))).sub continuous_const).abs
+      (continuous_subtypeVal : Continuous (fun g : SL(n, ℝ) ↦ g.val))).sub continuous_const).abs
   rw [show ({γ₀} : Set (specialLinearIntSubgroup n)) = Subtype.val ⁻¹' U by
     ext γ; simp only [U, mem_preimage, mem_iInter, mem_Iio, mem_singleton_iff]
     refine ⟨fun h ↦ by subst h; simp, fun h ↦ Subtype.ext (Subtype.ext ?_)⟩
-    obtain ⟨m, hm⟩ := (mem_specialLinearIntSubgroup_iff _).mp γ.2
-    obtain ⟨m₀, hm₀⟩ := (mem_specialLinearIntSubgroup_iff _).mp γ₀.2
+    obtain ⟨m, hm⟩ := (mem_specialLinearIntSubgroup_iff _).mp γ.property
+    obtain ⟨m₀, hm₀⟩ := (mem_specialLinearIntSubgroup_iff _).mp γ₀.property
     ext i j; have hij := h i j; rw [← hm, ← hm₀] at hij ⊢
     simp only [Matrix.SpecialLinearGroup.map_apply_coe, Matrix.map_apply,
       Int.coe_castRingHom] at hij ⊢
-    have hint : |m.1 i j - m₀.1 i j| < 1 := Int.cast_lt.mp (by
+    have hint : |m.val i j - m₀.val i j| < 1 := Int.cast_lt.mp (by
       simpa [Int.cast_abs, Int.cast_sub] using hij :
-        ((|m.1 i j - m₀.1 i j| : ℤ) : ℝ) < ((1 : ℤ) : ℝ))
+        ((|m.val i j - m₀.val i j| : ℤ) : ℝ) < ((1 : ℤ) : ℝ))
     rw [abs_lt] at hint; exact congrArg (Int.cast : ℤ → ℝ) (by omega)]
-  exact hU_open.preimage continuous_subtype_val
+  exact hU_open.preimage continuous_subtypeVal
 
 /-- The arithmetic subgroup $\mathrm{SL}(n, \mathbb{Z})$ is closed in
 $\mathrm{SL}(n, \mathbb{R})$. -/
@@ -128,7 +128,7 @@ instance instT2SpaceQuotientSpecialLinearInt (n : ℕ) :
 $g \in \mathrm{SL}(n, \mathbb{R})$, equipped with the Euclidean $L^2$ norm. -/
 noncomputable def unimodularLatticeOfMatrix {n : ℕ} (g : SL(n, ℝ)) :
     AddSubgroup (EuclideanSpace ℝ (Fin n)) where
-  carrier := range (fun z : Fin n → ℤ ↦ WithLp.toLp 2 (g.1.mulVec (fun i ↦ (z i : ℝ))))
+  carrier := range (fun z : Fin n → ℤ ↦ WithLp.toLp 2 (g.val.mulVec (fun i ↦ (z i : ℝ))))
   add_mem' := by
     rintro _ _ ⟨z₁, rfl⟩ ⟨z₂, rfl⟩
     exact ⟨z₁ + z₂, by ext i; simp [Matrix.mulVec, dotProduct, mul_add, Finset.sum_add_distrib]⟩
@@ -137,12 +137,12 @@ noncomputable def unimodularLatticeOfMatrix {n : ℕ} (g : SL(n, ℝ)) :
 
 theorem unimodularLatticeOfMatrix_def {n : ℕ} (g : SL(n, ℝ)) :
     (unimodularLatticeOfMatrix g : Set (EuclideanSpace ℝ (Fin n))) =
-      range (fun z : Fin n → ℤ ↦ WithLp.toLp 2 (g.1.mulVec (fun i ↦ (z i : ℝ)))) := by rfl
+      range (fun z : Fin n → ℤ ↦ WithLp.toLp 2 (g.val.mulVec (fun i ↦ (z i : ℝ)))) := by rfl
 
 @[simp, grind =] theorem mem_unimodularLatticeOfMatrix_iff {n : ℕ} {g : SL(n, ℝ)}
     {v : EuclideanSpace ℝ (Fin n)} :
     v ∈ unimodularLatticeOfMatrix g ↔
-      ∃ z : Fin n → ℤ, WithLp.toLp 2 (g.1.mulVec (fun i ↦ (z i : ℝ))) = v := Iff.rfl
+      ∃ z : Fin n → ℤ, WithLp.toLp 2 (g.val.mulVec (fun i ↦ (z i : ℝ))) = v := Iff.rfl
 
 /-- Right multiplication by any integral unimodular matrix $\gamma \in \mathrm{SL}(n, \mathbb{Z})$
 preserves the lattice $g \mathbb{Z}^n \le \mathbb{R}^n$. -/
@@ -152,8 +152,8 @@ theorem unimodularLatticeOfMatrix_mul_int {n : ℕ} (g : SL(n, ℝ)) (γ : SL(n,
   have hsub (h : SL(n, ℝ)) (δ : SL(n, ℤ)) :
       unimodularLatticeOfMatrix (h * Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) δ) ≤
         unimodularLatticeOfMatrix h := by
-    rintro _ ⟨z, rfl⟩; refine ⟨δ.1.mulVec z, congrArg (WithLp.toLp 2) ?_⟩
-    change h.1.mulVec _ = (h.1 * (Int.castRingHom ℝ).mapMatrix δ.1).mulVec _
+    rintro _ ⟨z, rfl⟩; refine ⟨δ.val.mulVec z, congrArg (WithLp.toLp 2) ?_⟩
+    change h.val.mulVec _ = (h.val * (Int.castRingHom ℝ).mapMatrix δ.val).mulVec _
     rw [← Matrix.mulVec_mulVec]; congr 1; ext i; simp [Matrix.mulVec, dotProduct]
   refine le_antisymm (hsub g γ) ((le_of_eq (congrArg unimodularLatticeOfMatrix ?_).symm).trans
     (hsub _ γ⁻¹))
@@ -176,22 +176,22 @@ noncomputable def unimodularLatticeOfCoset {n : ℕ}
 unimodular lattice in $\mathbb{R}^n$ coincide. -/
 theorem unimodularLatticeOfCoset_injective {n : ℕ} :
     Function.Injective (unimodularLatticeOfCoset (n := n)) := fun x₁ x₂ ↦
-  Quotient.inductionOn₂' x₁ x₂ fun g₁ g₂ hlat ↦ by
+  Quotient.inductionOn₂ x₁ x₂ fun g₁ g₂ hlat ↦ by
     rw [QuotientGroup.eq]; change g₁⁻¹ * g₂ ∈ specialLinearIntSubgroup n
-    let M : Matrix (Fin n) (Fin n) ℝ := (g₁⁻¹ * g₂).1
+    let M : Matrix (Fin n) (Fin n) ℝ := (g₁⁻¹ * g₂).val
     have hentry : ∀ j : Fin n, ∃ z : Fin n → ℤ, ∀ i : Fin n, (z i : ℝ) = M i j := fun j ↦ by
       let ej : Fin n → ℤ := Pi.single j 1
       obtain ⟨z, hz⟩ := mem_unimodularLatticeOfMatrix_iff.mp
-        (show WithLp.toLp 2 (g₂.1.mulVec (fun k ↦ (ej k : ℝ))) ∈ unimodularLatticeOfMatrix g₁ by
+        (show WithLp.toLp 2 (g₂.val.mulVec (fun k ↦ (ej k : ℝ))) ∈ unimodularLatticeOfMatrix g₁ by
           rw [show unimodularLatticeOfMatrix g₁ = unimodularLatticeOfMatrix g₂ from hlat]
           exact ⟨ej, rfl⟩)
       refine ⟨z, fun i ↦ ?_⟩
-      have hz' := congrArg (fun v : EuclideanSpace ℝ (Fin n) ↦ g₁⁻¹.1.mulVec v.ofLp) hz
-      have hmul1 : g₁⁻¹.1 * g₁.1 = 1 := by
+      have hz' := congrArg (fun v : EuclideanSpace ℝ (Fin n) ↦ g₁⁻¹.val.mulVec v.ofLp) hz
+      have hmul1 : g₁⁻¹.val * g₁.val = 1 := by
         rw [← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel, Matrix.SpecialLinearGroup.coe_one]
       simp only [Matrix.mulVec_mulVec, hmul1, Matrix.one_mulVec] at hz'
       rw [congr_fun hz' i,
-        show (g₁⁻¹.1 * g₂.1) = M from (Matrix.SpecialLinearGroup.coe_mul _ _).symm]
+        show (g₁⁻¹.val * g₂.val) = M from (Matrix.SpecialLinearGroup.coe_mul _ _).symm]
       simp [M, ej, Matrix.mulVec, dotProduct, Pi.single_apply]
     classical
     let A : Matrix (Fin n) (Fin n) ℤ := fun i j ↦ Classical.choose (hentry j) i
@@ -199,7 +199,8 @@ theorem unimodularLatticeOfCoset_injective {n : ℕ} :
       have hmap : (A.det : ℝ) = ((Int.castRingHom ℝ).mapMatrix A).det :=
         RingHom.map_det (Int.castRingHom ℝ) A
       rw [hmap, show (Int.castRingHom ℝ).mapMatrix A = M from
-          Matrix.ext fun i j ↦ Classical.choose_spec (hentry j) i]; simpa [M] using (g₁⁻¹ * g₂).2
+          Matrix.ext fun i j ↦ Classical.choose_spec (hentry j) i]; simpa [M] using
+              (g₁⁻¹ * g₂).property
     exact ⟨⟨A, hAdet⟩, Subtype.ext (Matrix.ext fun i j ↦ Classical.choose_spec (hentry j) i)⟩
 
 end UnimodularLattices
@@ -246,17 +247,17 @@ theorem cosetMinkowskiSystole_def {n : ℕ} (x : SL(n, ℝ) ⧸ specialLinearInt
       minkowskiSystole (unimodularLatticeOfMatrix g : Set (EuclideanSpace ℝ (Fin n))) := by
   rw [cosetMinkowskiSystole, unimodularLatticeOfCoset_mk]
 
-private lemma sl_coe_mul_inv {n : ℕ} (g : SL(n, ℝ)) : g.1 * g⁻¹.1 = 1 := by
+private lemma sl_coe_mul_inv {n : ℕ} (g : SL(n, ℝ)) : g.val * g⁻¹.val = 1 := by
   rw [← Matrix.SpecialLinearGroup.coe_mul, mul_inv_cancel, Matrix.SpecialLinearGroup.coe_one]
 
-private lemma sl_coe_inv_mul {n : ℕ} (g : SL(n, ℝ)) : g⁻¹.1 * g.1 = 1 := by
+private lemma sl_coe_inv_mul {n : ℕ} (g : SL(n, ℝ)) : g⁻¹.val * g.val = 1 := by
   rw [← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel, Matrix.SpecialLinearGroup.coe_one]
 
 private noncomputable def slLinearEquiv {n : ℕ} (g : SL(n, ℝ)) :
     EuclideanSpace ℝ (Fin n) ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
   LinearEquiv.toContinuousLinearEquiv
-    { toFun := fun v ↦ WithLp.toLp 2 (g.1.mulVec v.ofLp)
-      invFun := fun v ↦ WithLp.toLp 2 (g⁻¹.1.mulVec v.ofLp)
+    { toFun := fun v ↦ WithLp.toLp 2 (g.val.mulVec v.ofLp)
+      invFun := fun v ↦ WithLp.toLp 2 (g⁻¹.val.mulVec v.ofLp)
       map_add' := fun _ _ ↦ by ext i; simp [Matrix.mulVec_add]
       map_smul' := fun _ _ ↦ by ext i; simp [Matrix.mulVec_smul]
       left_inv := fun _ ↦ by
@@ -269,10 +270,11 @@ private noncomputable def unimodularLatticeBasis {n : ℕ} (g : SL(n, ℝ)) :
   (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.map (slLinearEquiv g).toLinearEquiv
 
 private lemma unimodularLatticeBasis_apply_ofLp {n : ℕ} (g : SL(n, ℝ)) (k i : Fin n) :
-    (unimodularLatticeBasis g k).ofLp i = g.1 i k := by
+    (unimodularLatticeBasis g k).ofLp i = g.val i k := by
   simp only [unimodularLatticeBasis, Basis.map_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
     OrthonormalBasis.coe_toBasis, EuclideanSpace.basisFun_apply]
-  change (g.1.mulVec (Pi.single k 1)) i = g.1 i k; simp [Matrix.mulVec, dotProduct, Pi.single_apply]
+  change (g.val.mulVec (Pi.single k 1)) i =
+      g.val i k; simp [Matrix.mulVec, dotProduct, Pi.single_apply]
 
 private lemma mem_unimodularLatticeOfMatrix_iff_mem_span {n : ℕ} {g : SL(n, ℝ)}
     {v : EuclideanSpace ℝ (Fin n)} :
@@ -280,7 +282,7 @@ private lemma mem_unimodularLatticeOfMatrix_iff_mem_span {n : ℕ} {g : SL(n, �
   rw [mem_unimodularLatticeOfMatrix_iff, Basis.mem_span_iff_repr_mem]
   constructor
   · rintro ⟨z, rfl⟩ i; refine ⟨z i, ?_⟩
-    change (z i : ℝ) = (g⁻¹.1.mulVec (g.1.mulVec fun k ↦ (z k : ℝ))) i
+    change (z i : ℝ) = (g⁻¹.val.mulVec (g.val.mulVec fun k ↦ (z k : ℝ))) i
     rw [Matrix.mulVec_mulVec, sl_coe_inv_mul, Matrix.one_mulVec]
   · intro h; choose z hz using h; refine ⟨z, ?_⟩
     rw [← (unimodularLatticeBasis g).sum_repr v]; ext r
@@ -297,10 +299,10 @@ private lemma unimodularLatticeSpan_covolume {n : ℕ} (g : SL(n, ℝ)) :
       Basis.map_repr, LinearEquiv.trans_apply, ContinuousLinearEquiv.coe_symm_toLinearEquiv]; rfl
   rw [hcomap, ZLattice.covolume_comap_continuousLinearEquiv L₀ (slLinearEquiv g).symm volume]
   have hdet : |(slLinearEquiv g).symm.toLinearMap.det| = 1 := by
-    have heq : (slLinearEquiv g).symm.toLinearMap.det = g⁻¹.1.det := by
-      rw [← LinearMap.det_toLin' g⁻¹.1, ← LinearMap.det_conj (Matrix.toLin' g⁻¹.1)
+    have heq : (slLinearEquiv g).symm.toLinearMap.det = g⁻¹.val.det := by
+      rw [← Matrix.det_mulVecLin g⁻¹.val, ← LinearMap.det_conj g⁻¹.val.mulVecLin
         (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)).symm]; congr 1
-    rw [heq, g⁻¹.2, abs_one]
+    rw [heq, g⁻¹.property, abs_one]
   let hstd := (EuclideanSpace.basisFun (Fin n) ℝ).toBasis
   rw [hdet, inv_one, one_mul, ZLattice.covolume_eq_measure_fundamentalDomain L₀ volume
     (ZSpan.isAddFundamentalDomain hstd volume), measureReal_def,
@@ -348,8 +350,8 @@ private lemma norm_mulVec_sub_self_le {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ)
       mul_le_mul_of_nonneg_left (PiLp.norm_apply_le w j) (abs_nonneg _))
 
 private lemma sl_mulVec_int_ne_zero {n : ℕ} (g : SL(n, ℝ)) {z : Fin n → ℤ} (hz : z ≠ 0) :
-    WithLp.toLp 2 (g.1.mulVec (fun k ↦ (z k : ℝ))) ≠ 0 := fun h0 ↦ by
-  have hinv := congrArg (fun u : EuclideanSpace ℝ (Fin n) ↦ g⁻¹.1.mulVec u.ofLp) h0
+    WithLp.toLp 2 (g.val.mulVec (fun k ↦ (z k : ℝ))) ≠ 0 := fun h0 ↦ by
+  have hinv := congrArg (fun u : EuclideanSpace ℝ (Fin n) ↦ g⁻¹.val.mulVec u.ofLp) h0
   simp only [Matrix.mulVec_mulVec, sl_coe_inv_mul, Matrix.one_mulVec, WithLp.ofLp_zero,
     Matrix.mulVec_zero] at hinv
   exact hz (funext fun k ↦ Int.cast_injective (α := ℝ) (by simpa using congr_fun hinv k))
@@ -445,11 +447,11 @@ theorem continuous_cosetMinkowskiSystole (n : ℕ) :
   obtain ⟨z₀, rfl⟩ := mem_unimodularLatticeOfMatrix_iff.mp hv₀_mem
   have hz₀_ne : z₀ ≠ 0 := fun h0 ↦ by subst h0; apply hv₀_ne; ext i; simp [Matrix.mulVec]
   let err : SL(n, ℝ) → ℝ := fun g ↦
-    ∑ i : Fin n, ∑ j : Fin n, |((g₀ * g⁻¹).1 i j) - (1 : Matrix (Fin n) (Fin n) ℝ) i j|
-  have hval_cont : Continuous (fun g : SL(n, ℝ) ↦ g.1) := continuous_subtype_val
+    ∑ i : Fin n, ∑ j : Fin n, |((g₀ * g⁻¹).val i j) - (1 : Matrix (Fin n) (Fin n) ℝ) i j|
+  have hval_cont : Continuous (fun g : SL(n, ℝ) ↦ g.val) := continuous_subtypeVal
   have herr_cont : Continuous err := continuous_finsetSum _ fun i _ ↦
     continuous_finsetSum _ fun j _ ↦
-      have h1 : Continuous (fun g : SL(n, ℝ) ↦ (g₀ * g⁻¹).1 i j) :=
+      have h1 : Continuous (fun g : SL(n, ℝ) ↦ (g₀ * g⁻¹).val i j) :=
         (continuous_apply_apply i j).comp (hval_cont.comp ((continuous_const_mul g₀).comp
           continuous_inv))
       (h1.sub continuous_const).abs
@@ -462,13 +464,13 @@ theorem continuous_cosetMinkowskiSystole (n : ℕ) :
     obtain ⟨w, hw_mem, hw_ne, hw_norm⟩ := exists_norm_eq_cosetMinkowskiSystole (QuotientGroup.mk g)
     obtain ⟨z, rfl⟩ := mem_unimodularLatticeOfMatrix_iff.mp hw_mem
     have hz_ne : z ≠ 0 := fun h0 ↦ by subst h0; apply hw_ne; ext i; simp [Matrix.mulVec]
-    let w₀ : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 (g₀.1.mulVec (fun k ↦ (z k : ℝ)))
-    have hsub := norm_mulVec_sub_self_le (g₀ * g⁻¹).1
-      (WithLp.toLp 2 (g.1.mulVec (fun k ↦ (z k : ℝ))))
-    rw [show WithLp.toLp 2 ((g₀ * g⁻¹).1.mulVec
-        (WithLp.toLp 2 (g.1.mulVec (fun k ↦ (z k : ℝ)))).ofLp) = w₀ by
+    let w₀ : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 (g₀.val.mulVec (fun k ↦ (z k : ℝ)))
+    have hsub := norm_mulVec_sub_self_le (g₀ * g⁻¹).val
+      (WithLp.toLp 2 (g.val.mulVec (fun k ↦ (z k : ℝ))))
+    rw [show WithLp.toLp 2 ((g₀ * g⁻¹).val.mulVec
+        (WithLp.toLp 2 (g.val.mulVec (fun k ↦ (z k : ℝ)))).ofLp) = w₀ by
       ext i; simp [w₀, Matrix.mulVec_mulVec, ← Matrix.SpecialLinearGroup.coe_mul]] at hsub
-    have htri := norm_sub_norm_le w₀ (WithLp.toLp 2 (g.1.mulVec (fun k ↦ (z k : ℝ))))
+    have htri := norm_sub_norm_le w₀ (WithLp.toLp 2 (g.val.mulVec (fun k ↦ (z k : ℝ))))
     have hsys0 : cosetMinkowskiSystole (QuotientGroup.mk g₀) ≤ ‖w₀‖ :=
       minkowskiSystole_le_norm (mem_unimodularLatticeOfMatrix_iff.mpr ⟨z, rfl⟩)
         (sl_mulVec_int_ne_zero g₀ hz_ne)
@@ -482,14 +484,14 @@ theorem continuous_cosetMinkowskiSystole (n : ℕ) :
       (tendsto_const_nhds.add (herr_zero ▸ herr_cont.tendsto g₀)) (by norm_num : (1 : ℝ) + 0 ≠ 0)
     simpa only [add_zero, div_one] using hdiv.congr fun g ↦ Pi.div_apply _ _ g
   have hup_lim : Tendsto (fun g : SL(n, ℝ) ↦
-      ‖WithLp.toLp 2 (g.1.mulVec (fun k ↦ (z₀ k : ℝ)))‖) (𝓝 g₀)
+      ‖WithLp.toLp 2 (g.val.mulVec (fun k ↦ (z₀ k : ℝ)))‖) (𝓝 g₀)
       (𝓝 (cosetMinkowskiSystole (QuotientGroup.mk g₀))) := by
     have hcont : Continuous
-        (fun g : SL(n, ℝ) ↦ ‖WithLp.toLp 2 (g.1.mulVec (fun k ↦ (z₀ k : ℝ)))‖) :=
+        (fun g : SL(n, ℝ) ↦ ‖WithLp.toLp 2 (g.val.mulVec (fun k ↦ (z₀ k : ℝ)))‖) :=
       Continuous.norm <|
         (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)).symm.toContinuousLinearEquiv.continuous.comp
         (continuous_pi fun i ↦ continuous_finsetSum Finset.univ fun j _ ↦
-          have hij : Continuous (fun g : SL(n, ℝ) ↦ g.1 i j) :=
+          have hij : Continuous (fun g : SL(n, ℝ) ↦ g.val i j) :=
             (continuous_apply_apply i j).comp hval_cont
           hij.mul continuous_const)
     simpa [hv₀_norm] using hcont.tendsto g₀
@@ -519,7 +521,7 @@ theorem isCompact_setOf_le_cosetMinkowskiSystole {n : ℕ} {ε : ℝ} (hε : 0 <
         hx.out]]; exact isCompact_empty
   have _ : NeZero n := ⟨hn.ne'⟩
   let M : ℝ := max 1 (((n : ℝ) + 1) / 2) * (Real.sqrt n / ε) ^ (n - 1)
-  let B : Set SL(n, ℝ) := {h : SL(n, ℝ) | ∀ i j : Fin n, |h.1 i j| ≤ M}
+  let B : Set SL(n, ℝ) := {h : SL(n, ℝ) | ∀ i j : Fin n, |h.val i j| ≤ M}
   have hB_compact : IsCompact B := by
     let box : Set (Matrix (Fin n) (Fin n) ℝ) := Set.pi univ fun _ ↦ Set.pi univ fun _ ↦ Icc (-M) M
     rw [show B = (Subtype.val : SL(n, ℝ) → Matrix (Fin n) (Fin n) ℝ) ⁻¹' box by
@@ -618,9 +620,9 @@ theorem isCompact_setOf_le_cosetMinkowskiSystole {n : ℕ} {ε : ℝ} (hε : 0 <
     change (eL.repr (b' j) k : ℤ) • (eL k : EuclideanSpace ℝ (Fin n)) = _
     rw [show (eL k : EuclideanSpace ℝ (Fin n)) = unimodularLatticeBasis g k from
       congrArg Subtype.val (Basis.span_apply _ k), Int.cast_smul_eq_zsmul]; rfl
-  have hentry : (g * Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ).1 i j =
+  have hentry : (g * Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ).val i j =
       (sgn j : ℝ) * (b' j : EuclideanSpace ℝ (Fin n)).ofLp i := by
-    change (g.1 * (Int.castRingHom ℝ).mapMatrix (Γmat * D)) i j = _
+    change (g.val * (Int.castRingHom ℝ).mapMatrix (Γmat * D)) i j = _
     rw [Matrix.mul_apply, hb'_col, WithLp.ofLp_sum, Finset.sum_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp [D, Matrix.mul_diagonal, unimodularLatticeBasis_apply_ofLp]; ring
@@ -665,13 +667,13 @@ noncomputable def diagonalEscapeFlow (n : ℕ) (t : ℝ) : SL(n, ℝ) :=
   else 1
 
 theorem diagonalEscapeFlow_def {n : ℕ} (hn : 2 ≤ n) (t : ℝ) :
-    (diagonalEscapeFlow n t).1 = Matrix.diagonal (fun i : Fin n ↦
+    (diagonalEscapeFlow n t).val = Matrix.diagonal (fun i : Fin n ↦
       if i.val = 0 then Real.exp (-t) else if i.val = 1 then Real.exp t else 1) := by
   simp [diagonalEscapeFlow, hn]
 
 @[simp, grind =] theorem diagonalEscapeFlow_apply_of_two_le {n : ℕ} (hn : 2 ≤ n) (t : ℝ)
     (i j : Fin n) :
-    (diagonalEscapeFlow n t).1 i j =
+    (diagonalEscapeFlow n t).val i j =
       if i = j then (if i.val = 0 then Real.exp (-t) else if i.val = 1 then Real.exp t else 1)
       else 0 := by rw [diagonalEscapeFlow_def hn, Matrix.diagonal_apply]
 
@@ -682,9 +684,9 @@ theorem cosetMinkowskiSystole_diagonalEscapeFlow_le {n : ℕ} (hn : 2 ≤ n) (t 
   rw [cosetMinkowskiSystole_mk]
   let i₀ : Fin n := ⟨0, by omega⟩; let z₀ : Fin n → ℤ := Pi.single i₀ 1
   let v₀ : EuclideanSpace ℝ (Fin n) :=
-    WithLp.toLp 2 ((diagonalEscapeFlow n t).1.mulVec (fun k ↦ (z₀ k : ℝ)))
+    WithLp.toLp 2 ((diagonalEscapeFlow n t).val.mulVec (fun k ↦ (z₀ k : ℝ)))
   have hv₀_eq : ∀ j : Fin n, v₀.ofLp j = if j = i₀ then Real.exp (-t) else 0 := fun j ↦ by
-    change ((diagonalEscapeFlow n t).1.mulVec (fun k ↦ (z₀ k : ℝ))) j = _
+    change ((diagonalEscapeFlow n t).val.mulVec (fun k ↦ (z₀ k : ℝ))) j = _
     rw [diagonalEscapeFlow_def hn, Matrix.mulVec_diagonal]
     by_cases hj : j = i₀ <;> simp [hj, z₀, i₀]
   have hv₀_norm : ‖v₀‖ = Real.exp (-t) := by
@@ -769,10 +771,10 @@ private lemma exists_countable_injOn_open_cover [SecondCountableTopology G] [Dis
 
 private lemma isOpenEmbedding_quotientMk_subtype {U : Set G} (hUo : IsOpen U)
     (hinj : InjOn (QuotientGroup.mk (s := Γ)) U) :
-    Topology.IsOpenEmbedding (fun u : U ↦ QuotientGroup.mk (s := Γ) u.1) :=
+    Topology.IsOpenEmbedding (fun u : U ↦ QuotientGroup.mk (s := Γ) u.val) :=
   Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
-    (continuous_quotient_mk'.comp continuous_subtype_val)
-    (fun a b hab ↦ Subtype.ext (hinj a.2 b.2 hab))
+    (continuous_quotient_mk'.comp continuous_subtypeVal)
+    (fun a b hab ↦ Subtype.ext (hinj a.property b.property hab))
     (QuotientGroup.isOpenMap_coe.comp hUo.isOpenEmbedding_subtypeVal.isOpenMap)
 
 variable [MeasurableSpace G] [BorelSpace G] [MeasurableSpace (G ⧸ Γ)] [BorelSpace (G ⧸ Γ)]
@@ -781,14 +783,14 @@ private lemma measurableSet_quotientMk_image_of_subset {U S : Set G} (hUo : IsOp
     (hinj : InjOn (QuotientGroup.mk (s := Γ)) U) (hSm : MeasurableSet S) (hSU : S ⊆ U) :
     MeasurableSet (QuotientGroup.mk (s := Γ) '' S) := by
   rw [show QuotientGroup.mk (s := Γ) '' S =
-      (fun u : U ↦ QuotientGroup.mk (s := Γ) u.1) '' (Subtype.val ⁻¹' S) by
+      (fun u : U ↦ QuotientGroup.mk (s := Γ) u.val) '' (Subtype.val ⁻¹' S) by
     ext y; exact ⟨by rintro ⟨x, hxS, rfl⟩; exact ⟨⟨x, hSU hxS⟩, hxS, rfl⟩,
       by rintro ⟨⟨x, _⟩, hxS, rfl⟩; exact ⟨x, hxS, rfl⟩⟩]
   exact (isOpenEmbedding_quotientMk_subtype hUo hinj).measurableEmbedding.measurableSet_image.mpr
-    (hSm.preimage measurable_subtype_coe)
+    (hSm.preimage measurable_subtypeVal)
 
 private noncomputable def liftedQuotientMeasure (U : ℕ → Set G) (m : Measure (G ⧸ Γ)) : Measure G :=
-  Measure.sum fun n : ℕ ↦ ((m.comap (fun u : U n ↦ QuotientGroup.mk (s := Γ) u.1)).restrict
+  Measure.sum fun n : ℕ ↦ ((m.comap (fun u : U n ↦ QuotientGroup.mk (s := Γ) u.val)).restrict
     (Subtype.val ⁻¹' disjointed U n)).map Subtype.val
 
 private lemma liftedQuotientMeasure_apply {U : ℕ → Set G} (hUo : ∀ n, IsOpen (U n))
@@ -797,9 +799,9 @@ private lemma liftedQuotientMeasure_apply {U : ℕ → Set G} (hUo : ∀ n, IsOp
     liftedQuotientMeasure U m A =
       ∑' n : ℕ, m (QuotientGroup.mk (s := Γ) '' (A ∩ disjointed U n)) := by
   rw [liftedQuotientMeasure, Measure.sum_apply _ hA]; congr 1; ext n
-  rw [Measure.map_apply measurable_subtype_coe hA,
+  rw [Measure.map_apply measurable_subtypeVal hA,
     Measure.restrict_apply' ((MeasurableSet.disjointed (fun k ↦ (hUo k).measurableSet) n).preimage
-      measurable_subtype_coe),
+      measurable_subtypeVal),
     (isOpenEmbedding_quotientMk_subtype (hUo n) (hinj n)).measurableEmbedding.comap_apply]
   congr 1; ext y
   exact ⟨by rintro ⟨⟨x, _⟩, ⟨hxA, hxE⟩, rfl⟩; exact ⟨x, ⟨hxA, hxE⟩, rfl⟩,
@@ -977,23 +979,23 @@ private noncomputable def borelCoordHomeo : ℝ × ℝ ≃ₜ upperParabolicSubg
   toFun p := ⟨sl2Geodesic p.1 * sl2UpperHorocycle p.2,
     upperParabolicSubgroup.mul_mem (sl2Geodesic_mem_upperParabolicSubgroup p.1)
       (sl2UpperHorocycle_mem_upperParabolicSubgroup p.2)⟩
-  invFun M := (Real.log (M.1.1 0 0), (M.1.1 0 0)⁻¹ * M.1.1 0 1)
+  invFun M := (Real.log (M.val.val 0 0), (M.val.val 0 0)⁻¹ * M.val.val 0 1)
   left_inv p := Prod.ext (by simp [Matrix.mul_apply])
     (by simp [Matrix.mul_apply, (Real.exp_pos p.1).ne'])
   right_inv M := by
-    have hM := mem_upperParabolicSubgroup_iff.mp M.2
-    exact Subtype.ext ((eq_sl2Geodesic_mul_sl2UpperHorocycle_iff M.2).mpr
+    have hM := mem_upperParabolicSubgroup_iff.mp M.property
+    exact Subtype.ext ((eq_sl2Geodesic_mul_sl2UpperHorocycle_iff M.property).mpr
       ⟨Real.exp_log hM.2, by rw [Real.exp_log hM.2, mul_inv_cancel_left₀ hM.2.ne']⟩).symm
   continuous_toFun := ((continuous_sl2Geodesic.comp continuous_fst).mul
     (continuous_sl2UpperHorocycle.comp continuous_snd)).subtype_mk _
   continuous_invFun := by
-    have hval : Continuous (fun M : upperParabolicSubgroup ↦ (M.1 : Matrix (Fin 2) (Fin 2) ℝ)) :=
-      (continuous_subtype_val : Continuous (fun g : SL(2, ℝ) ↦ g.1)).comp continuous_subtype_val
+    have hval : Continuous (fun M : upperParabolicSubgroup ↦ (M.val : Matrix (Fin 2) (Fin 2) ℝ)) :=
+      (continuous_subtypeVal : Continuous (fun g : SL(2, ℝ) ↦ g.val)).comp continuous_subtypeVal
     have h00 := (continuous_apply_apply 0 0).comp hval
     exact Continuous.prodMk
       (continuous_iff_continuousAt.mpr fun M ↦
-        ContinuousAt.log h00.continuousAt (mem_upperParabolicSubgroup_iff.mp M.2).2.ne')
-      ((h00.inv₀ fun M ↦ (mem_upperParabolicSubgroup_iff.mp M.2).2.ne').mul
+        ContinuousAt.log h00.continuousAt (mem_upperParabolicSubgroup_iff.mp M.property).2.ne')
+      ((h00.inv₀ fun M ↦ (mem_upperParabolicSubgroup_iff.mp M.property).2.ne').mul
         ((continuous_apply_apply 0 1).comp hval))
 
 private lemma borelCoordHomeo_mul (p q : ℝ × ℝ) :
@@ -1120,7 +1122,7 @@ theorem not_periodic_sl2UpperHorocycle_of_isCocompactLattice
     have hu1 : sl2UpperHorocycle s = 1 := by
       calc sl2UpperHorocycle s = g * (g⁻¹ * sl2UpperHorocycle s * g) * g⁻¹ := by group
         _ = 1 := by rw [h1]; group
-    simpa using congrArg (fun M : SL(2, ℝ) ↦ M.1 0 1) hu1
+    simpa using congrArg (fun M : SL(2, ℝ) ↦ M.val 0 1) hu1
   obtain ⟨K, hK_comp, hK_mul⟩ :=
     ((Subgroup.isCocompactLattice_iff_exists_isCompact_mul_eq_univ Γ).mp hΓ).2
   have hrep : ∀ k : ℕ, ∃ γ : Γ, sl2Geodesic (-(k : ℝ)) * g * (γ : SL(2, ℝ)) ∈ K := fun k ↦ by
@@ -1133,7 +1135,7 @@ theorem not_periodic_sl2UpperHorocycle_of_isCocompactLattice
   let η : ℕ → Γ := fun j ↦ (γ (φ j))⁻¹ * γ₀ * γ (φ j)
   have hη_ne : ∀ j, η j ≠ 1 := fun j h1 ↦ hγ₀_ne <| by
     simpa [η, γ₀, mul_assoc] using
-      congrArg (fun w : Γ ↦ (γ (φ j) : SL(2, ℝ)) * w.1 * (γ (φ j) : SL(2, ℝ))⁻¹) h1
+      congrArg (fun w : Γ ↦ (γ (φ j) : SL(2, ℝ)) * w.val * (γ (φ j) : SL(2, ℝ))⁻¹) h1
   have hu_lim : Tendsto (fun j : ℕ ↦ sl2UpperHorocycle (Real.exp (-2 * (φ j : ℝ)) * s))
       atTop (𝓝 1) := by
     have hexp0 : Tendsto (fun j : ℕ ↦ Real.exp (-2 * (φ j : ℝ)) * s) atTop (𝓝 0) := by
@@ -1176,13 +1178,14 @@ theorem sl2UpperHorocycle_one_smul_one_eq_one :
 
 private def sl2UpperHorocycleHomeo : ℝ ≃ₜ sl2UpperHorocycleSubgroup where
   toFun s := ⟨sl2UpperHorocycle s, mem_sl2UpperHorocycleSubgroup_iff.mpr ⟨s, rfl⟩⟩
-  invFun u := u.1.1 0 1
+  invFun u := u.val.val 0 1
   left_inv s := by simp
   right_inv u := by
-    obtain ⟨s, hs⟩ := mem_sl2UpperHorocycleSubgroup_iff.mp u.2; exact Subtype.ext (by simp [← hs])
+    obtain ⟨s, hs⟩ :=
+        mem_sl2UpperHorocycleSubgroup_iff.mp u.property; exact Subtype.ext (by simp [← hs])
   continuous_toFun := continuous_sl2UpperHorocycle.subtype_mk _
   continuous_invFun := (continuous_apply_apply 0 1).comp
-    ((continuous_subtype_val : Continuous (fun g : SL(2, ℝ) ↦ g.1)).comp continuous_subtype_val)
+    ((continuous_subtypeVal : Continuous (fun g : SL(2, ℝ) ↦ g.val)).comp continuous_subtypeVal)
 
 /-- The upper horocycle subgroup $\{u_s \mid s \in \mathbb{R}\} \le \mathrm{SL}(2, \mathbb{R})$ is
 locally compact (homeomorphic to $\mathbb{R}$). -/
@@ -1196,7 +1199,7 @@ private lemma exists_pos_period_of_ne_bot_sl2UpperHorocycle
       sl2UpperHorocycleSubgroup) ∈ Λ := by
   obtain ⟨u, huΛ, hu1⟩ : ∃ u ∈ Λ, u ≠ 1 := by
     by_contra h; push Not at h; exact hΛ ((Subgroup.eq_bot_iff_forall Λ).mpr h)
-  obtain ⟨t, ht⟩ := mem_sl2UpperHorocycleSubgroup_iff.mp u.2
+  obtain ⟨t, ht⟩ := mem_sl2UpperHorocycleSubgroup_iff.mp u.property
   have ht0 : t ≠ 0 := by rintro rfl; exact hu1 (Subtype.ext (by simpa using ht.symm))
   rcases lt_or_gt_of_ne ht0 with hlt | hgt
   · exact ⟨-t, neg_pos.mpr hlt, (Subtype.ext (by simp [← ht, sl2UpperHorocycle_inv]) :

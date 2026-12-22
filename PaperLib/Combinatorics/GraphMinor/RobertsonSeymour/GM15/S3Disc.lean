@@ -48,12 +48,12 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
       subBd D = closure D \ D ∧
       IsOArc (subBd D) ∧
       (∀ x ∈ closure D \ D, x ∈ closure (closure D)ᶜ) ∧
-      subBd D ∩ subBd Λ = (fun z => (g z).1) '' W_pts ∧
-      subBd D \ ((fun z => (g z).1) '' W_pts) ⊆ Λ ∧
-      subBd D \ ((fun z => (g z).1) '' W_pts) ⊆ closure (Λ \ closure D) ∧
+      subBd D ∩ subBd Λ = (fun z => (g z).val) '' W_pts ∧
+      subBd D \ ((fun z => (g z).val) '' W_pts) ⊆ Λ ∧
+      subBd D \ ((fun z => (g z).val) '' W_pts) ⊆ closure (Λ \ closure D) ∧
       Continuous cMap ∧
       Set.InjOn cMap {p : ℝ × Circle | 0 ≤ p.1 ∧ p.1 ≤ δ p.2} ∧
-      (∀ z : Circle, cMap (0, z) = (g z).1) ∧
+      (∀ z : Circle, cMap (0, z) = (g z).val) ∧
       cMap '' {p : ℝ × Circle | 0 ≤ p.1 ∧ p.1 ≤ δ p.2} = closure Λ \ D ∧
       cMap '' {p : ℝ × Circle | p.1 = δ p.2} = subBd D ∧
       cMap '' {p : ℝ × Circle | 0 ≤ p.1 ∧ p.1 < δ p.2} = closure Λ \ closure D := by
@@ -62,25 +62,25 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
   have hsubBd_eq : closure Λ \ Λ = subBd Λ := by
     rw [subBd_eq_frontier, hΛ_open.frontier_eq]
   obtain ⟨φ₀⟩ := hCD
-  let f₀ : ClosedUnitDisc → S := fun x => (φ₀ x).1
-  have hf₀_cont : Continuous f₀ := continuous_subtype_val.comp φ₀.continuous
+  let f₀ : ClosedUnitDisc → S := fun x => (φ₀ x).val
+  have hf₀_cont : Continuous f₀ := continuous_subtypeVal.comp φ₀.continuous
   have hf₀_inj : Function.Injective f₀ := Subtype.val_injective.comp φ₀.injective
   have hf₀_emb : IsClosedEmbedding f₀ := hf₀_cont.isClosedEmbedding hf₀_inj
   have hf₀_range : range f₀ = closure Λ := by
     ext y
-    exact ⟨by rintro ⟨x, rfl⟩; exact (φ₀ x).2, fun hy => ⟨φ₀.symm ⟨y, hy⟩, by simp [f₀]⟩⟩
-  have hf₀_bd : f₀ '' {x : ClosedUnitDisc | x.1 ∈ UnitCircle} = subBd Λ := by
+    exact ⟨by rintro ⟨x, rfl⟩; exact (φ₀ x).property, fun hy => ⟨φ₀.symm ⟨y, hy⟩, by simp [f₀]⟩⟩
+  have hf₀_bd : f₀ '' {x : ClosedUnitDisc | x.val ∈ UnitCircle} = subBd Λ := by
     rw [← hdiscBd, disc_boundary (closure Λ) φ₀]
-  have hCD_split : ∀ x : ClosedUnitDisc, x.1 ∈ OpenUnitDisc ↔ x.1 ∉ UnitCircle := by
+  have hCD_split : ∀ x : ClosedUnitDisc, x.val ∈ OpenUnitDisc ↔ x.val ∉ UnitCircle := by
     intro x
-    have hx_le : ‖x.1‖ ≤ 1 := by simpa [ClosedUnitDisc] using x.2
+    have hx_le : ‖x.val‖ ≤ 1 := by simpa [ClosedUnitDisc] using x.property
     simp only [OpenUnitDisc, UnitCircle, Metric.mem_ball, Metric.mem_sphere, dist_zero_right]
     exact ⟨fun h => ne_of_lt h, fun h => lt_of_le_of_ne hx_le h⟩
-  have hf₀_int : f₀ '' {x : ClosedUnitDisc | x.1 ∈ OpenUnitDisc} = Λ := by
+  have hf₀_int : f₀ '' {x : ClosedUnitDisc | x.val ∈ OpenUnitDisc} = Λ := by
     ext y
     constructor
     · rintro ⟨x, hx, rfl⟩
-      have hx_cl : f₀ x ∈ closure Λ := (φ₀ x).2
+      have hx_cl : f₀ x ∈ closure Λ := (φ₀ x).property
       have hx_not_bd : f₀ x ∉ subBd Λ := by
         rw [← hf₀_bd]
         rintro ⟨x', hx', h_eq⟩
@@ -95,31 +95,31 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
         rw [hsubBd_eq, ← hf₀_bd]
         exact ⟨x, hx_unit, rfl⟩
       exact h_in_bd.2 hy
-  have hgz_cl : ∀ z : Circle, (g z).1 ∈ closure Λ := fun z => by
-    have hmem : (g z).1 ∈ closure Λ \ Λ := by
+  have hgz_cl : ∀ z : Circle, (g z).val ∈ closure Λ := fun z => by
+    have hmem : (g z).val ∈ closure Λ \ Λ := by
       rw [hsubBd_eq]
-      exact (g z).2
+      exact (g z).property
     exact hmem.1
   let α₀ : Circle → ClosedUnitDisc := fun z =>
-    φ₀.symm ⟨(g z).1, hgz_cl z⟩
-  let α : Circle → EuclideanPlane := fun z => (α₀ z).1
-  have hf₀_α₀ : ∀ z : Circle, f₀ (α₀ z) = (g z).1 := fun z => by
+    φ₀.symm ⟨(g z).val, hgz_cl z⟩
+  let α : Circle → EuclideanPlane := fun z => (α₀ z).val
+  have hf₀_α₀ : ∀ z : Circle, f₀ (α₀ z) = (g z).val := fun z => by
     simp [f₀, α₀]
   have hα_cont : Continuous α :=
-    continuous_subtype_val.comp (φ₀.symm.continuous.comp
-      (Continuous.subtype_mk (continuous_subtype_val.comp g.continuous) _))
+    continuous_subtypeVal.comp (φ₀.symm.continuous.comp
+      (Continuous.subtype_mk (continuous_subtypeVal.comp g.continuous) _))
   have hα_inj : Function.Injective α := by
     intro z₁ z₂ h
     have h₀ : α₀ z₁ = α₀ z₂ := Subtype.ext h
-    have hg : (g z₁).1 = (g z₂).1 := by rw [← hf₀_α₀, h₀, hf₀_α₀]
+    have hg : (g z₁).val = (g z₂).val := by rw [← hf₀_α₀, h₀, hf₀_α₀]
     exact g.injective (Subtype.ext hg)
   have hα_unit : ∀ z : Circle, α z ∈ UnitCircle := by
     intro z
-    have hmem : f₀ (α₀ z) ∈ f₀ '' {x : ClosedUnitDisc | x.1 ∈ UnitCircle} := by
+    have hmem : f₀ (α₀ z) ∈ f₀ '' {x : ClosedUnitDisc | x.val ∈ UnitCircle} := by
       rw [hf₀_bd, hf₀_α₀]
-      exact (g z).2
+      exact (g z).property
     rcases hmem with ⟨x, hx, h_eq⟩
-    have hxx : α z = x.1 := congrArg Subtype.val (hf₀_inj h_eq.symm)
+    have hxx : α z = x.val := congrArg Subtype.val (hf₀_inj h_eq.symm)
     exact hxx.symm ▸ hx
   have hα_norm : ∀ z : Circle, ‖α z‖ = 1 := fun z => by
     simpa [UnitCircle] using hα_unit z
@@ -163,10 +163,10 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
   have hC_E_eq : K_E \ U_E = C_E := image_closedUnitDisc_sdiff_openUnitDisc_pinchHomeo S_pts
   have hC_sub_eq : K_sub \ U_sub = C_sub := by
     ext x
-    change x.1 ∈ K_E \ U_E ↔ x.1 ∈ C_E
+    change x.val ∈ K_E \ U_E ↔ x.val ∈ C_E
     rw [hC_E_eq]
   have hU_sub_open : IsOpen U_sub :=
-    ((pinchHomeo S_pts).isOpenMap _ Metric.isOpen_ball).preimage continuous_subtype_val
+    ((pinchHomeo S_pts).isOpenMap _ Metric.isOpen_ball).preimage continuous_subtypeVal
   have hD_sub_Λ : D ⊆ Λ := by
     rw [← hf₀_int]
     refine image_mono ?_
@@ -181,7 +181,7 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
       · intro hy
         have hy_Λ : y ∈ Λ := hD_sub_Λ hy
         rcases hy with ⟨x, hx, rfl⟩
-        have hx_V : (φ₀ x).1 ∈ V := by
+        have hx_V : (φ₀ x).val ∈ V := by
           change φ₀ x ∈ Subtype.val ⁻¹' V
           rw [hV_eq]
           exact ⟨x, hx, rfl⟩
@@ -199,14 +199,14 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
     apply subset_antisymm
     · have hK_sub_cl : IsClosed K_sub :=
         ((pinchHomeo S_pts).isClosedMap _ Metric.isClosed_closedBall).preimage
-            continuous_subtype_val
+            continuous_subtypeVal
       exact hK_sub_cl.closure_subset_iff.mpr fun x hx =>
         image_mono Metric.ball_subset_closedBall hx
     · intro x hx
       rw [mem_closure_iff]
       intro V hV hxV
       obtain ⟨V', hV'_open, rfl⟩ := isOpen_induced_iff.mp hV
-      have hx_clE : x.1 ∈ closure U_E := by
+      have hx_clE : x.val ∈ closure U_E := by
         rw [closure_image_openUnitDisc_pinchHomeo]
         exact hx
       obtain ⟨y, hyV', hyU⟩ := mem_closure_iff.mp hx_clE V' hV'_open hxV
@@ -223,10 +223,10 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
     rw [hsubBd_D_eq, hcl_D, ← image_sdiff hf₀_inj, hC_sub_eq]
   have hCD_D : IsClosedDisc (closure D) := by
     let ψ_D : ClosedUnitDisc → S := fun x =>
-      f₀ ⟨pinchHomeo S_pts x.1, hK_E_sub_cl ⟨x.1, x.2, rfl⟩⟩
+      f₀ ⟨pinchHomeo S_pts x.val, hK_E_sub_cl ⟨x.val, x.property, rfl⟩⟩
     have hψ_cont : Continuous ψ_D :=
       hf₀_cont.comp (Continuous.subtype_mk ((pinchHomeo S_pts).continuous.comp
-          continuous_subtype_val) _)
+          continuous_subtypeVal) _)
     have hψ_inj : Function.Injective ψ_D := by
       intro x₁ x₂ h
       have h1 := Subtype.ext_iff.mp (hf₀_inj h)
@@ -238,7 +238,8 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
       ext y
       constructor
       · rintro ⟨x, rfl⟩
-        exact ⟨⟨pinchHomeo S_pts x.1, hK_E_sub_cl ⟨x.1, x.2, rfl⟩⟩, ⟨x.1, x.2, rfl⟩, rfl⟩
+        exact ⟨⟨pinchHomeo S_pts x.val, hK_E_sub_cl ⟨x.val, x.property, rfl⟩⟩, ⟨x.val, x.property,
+            rfl⟩, rfl⟩
       · rintro ⟨z, ⟨x, hx, hzx⟩, rfl⟩
         refine ⟨⟨x, hx⟩, ?_⟩
         dsimp [ψ_D]
@@ -272,10 +273,10 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
         congr 1
         exact Subtype.ext hxu
     exact ⟨hg_D_emb.toHomeomorph.trans (Homeomorph.setCongr hg_D_range)⟩
-  have hsubBd_inter : subBd D ∩ subBd Λ = (fun z => (g z).1) '' W_pts := by
-    have hinter_sub : C_sub ∩ {x : ClosedUnitDisc | x.1 ∈ UnitCircle} = α₀ '' W_pts := by
+  have hsubBd_inter : subBd D ∩ subBd Λ = (fun z => (g z).val) '' W_pts := by
+    have hinter_sub : C_sub ∩ {x : ClosedUnitDisc | x.val ∈ UnitCircle} = α₀ '' W_pts := by
       ext x
-      change x.1 ∈ (pinchHomeo S_pts '' UnitCircle) ∩ UnitCircle ↔ x ∈ α₀ '' W_pts
+      change x.val ∈ (pinchHomeo S_pts '' UnitCircle) ∩ UnitCircle ↔ x ∈ α₀ '' W_pts
       rw [image_unitCircle_pinchHomeo_inter_unitCircle hS_cl hS_ne hS_sub]
       constructor
       · rintro ⟨z, hz, hzx⟩
@@ -283,26 +284,26 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
       · rintro ⟨z, hz, rfl⟩
         exact ⟨z, hz, rfl⟩
     calc subBd D ∩ subBd Λ
-      _ = f₀ '' C_sub ∩ f₀ '' {x : ClosedUnitDisc | x.1 ∈ UnitCircle} := by
+      _ = f₀ '' C_sub ∩ f₀ '' {x : ClosedUnitDisc | x.val ∈ UnitCircle} := by
         rw [hsubBd_D_f₀, hf₀_bd]
-      _ = f₀ '' (C_sub ∩ {x : ClosedUnitDisc | x.1 ∈ UnitCircle}) :=
+      _ = f₀ '' (C_sub ∩ {x : ClosedUnitDisc | x.val ∈ UnitCircle}) :=
         (image_inter hf₀_inj).symm
       _ = (f₀ ∘ α₀) '' W_pts := by rw [hinter_sub, ← image_comp]
-      _ = (fun z => (g z).1) '' W_pts := image_congr fun z _ => hf₀_α₀ z
-  have hsubBd_sdiff_Λ : subBd D \ ((fun z => (g z).1) '' W_pts) ⊆ Λ := by
+      _ = (fun z => (g z).val) '' W_pts := image_congr fun z _ => hf₀_α₀ z
+  have hsubBd_sdiff_Λ : subBd D \ ((fun z => (g z).val) '' W_pts) ⊆ Λ := by
     intro y hy
     have hy_cl : y ∈ closure Λ := by
       have hy_clD : y ∈ closure D := (hsubBd_D_eq ▸ hy.1).1
       rw [hcl_D] at hy_clD
       rcases hy_clD with ⟨x, _, rfl⟩
-      exact (φ₀ x).2
+      exact (φ₀ x).property
     have hy_not_bd : y ∉ subBd Λ := fun hy_bd => hy.2 (hsubBd_inter ▸ ⟨hy.1, hy_bd⟩)
     by_contra hy_not_Λ
     exact hy_not_bd (hsubBd_eq ▸ ⟨hy_cl, hy_not_Λ⟩)
-  have hsubBd_sdiff_cl : subBd D \ ((fun z => (g z).1) '' W_pts) ⊆ closure (Λ \ closure D) := by
+  have hsubBd_sdiff_cl : subBd D \ ((fun z => (g z).val) '' W_pts) ⊆ closure (Λ \ closure D) := by
     intro y hy
     rcases (hsubBd_D_f₀ ▸ hy.1) with ⟨x, hxC, rfl⟩
-    have hx_not_S : x.1 ∉ S_pts := by
+    have hx_not_S : x.val ∉ S_pts := by
       rintro ⟨z, hz, hzx⟩
       apply hy.2
       refine ⟨z, hz, ?_⟩
@@ -310,9 +311,9 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
       rw [← hf₀_α₀]
       congr 1
       exact Subtype.ext hzx
-    have hx_clE : x.1 ∈ closure (OpenUnitDisc \ K_E) :=
+    have hx_clE : x.val ∈ closure (OpenUnitDisc \ K_E) :=
       mem_closure_openUnitDisc_sdiff_pinchHomeo hS_cl hS_ne hS_sub ⟨hxC, hx_not_S⟩
-    let W_sub : Set ClosedUnitDisc := {w : ClosedUnitDisc | w.1 ∈ OpenUnitDisc \ K_E}
+    let W_sub : Set ClosedUnitDisc := {w : ClosedUnitDisc | w.val ∈ OpenUnitDisc \ K_E}
     have hx_clW : x ∈ closure W_sub := by
       rw [mem_closure_iff]
       intro V hV hxV
@@ -333,7 +334,7 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
   have hout_D : ∀ x ∈ closure D \ D, x ∈ closure (closure D)ᶜ := by
     intro x hx
     rw [← hsubBd_D_eq] at hx
-    by_cases hxW : x ∈ (fun z => (g z).1) '' W_pts
+    by_cases hxW : x ∈ (fun z => (g z).val) '' W_pts
     · have hx_bdΛ : x ∈ closure Λ \ Λ := by
         rw [hsubBd_eq]
         exact (hsubBd_inter ▸ hxW).2
@@ -378,7 +379,7 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
       rw [← hnorm] at hsub
       exact smul_right_injective _ hr₁_pos.ne' hsub
     exact Prod.ext hp_fst (hα_inj hα_eq)
-  have hcMap_zero : ∀ z : Circle, cMap (0, z) = (g z).1 := by
+  have hcMap_zero : ∀ z : Circle, cMap (0, z) = (g z).val := by
     intro z
     dsimp [cMap]
     have hsub : (⟨max (0 : ℝ) (min 1 (1 - 0)) • α z, hcMap_mem (0, z)⟩ : ClosedUnitDisc) = α₀ z :=
@@ -391,32 +392,32 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
     constructor
     · rintro ⟨p, ⟨hp0, hpδ⟩, rfl⟩
       let x : ClosedUnitDisc := ⟨max 0 (min 1 (1 - p.1)) • α p.2, hcMap_mem p⟩
-      have hx_eq : x.1 = (1 - p.1) • α p.2 := by
+      have hx_eq : x.val = (1 - p.1) • α p.2 := by
         dsimp [x]
         rw [hcMap_clamp p hp0 hpδ]
       have hr_pos : 0 < 1 - p.1 := by linarith [(hδ_bounds p.2).2, hpδ]
-      have hx_norm : ‖x.1‖ = 1 - p.1 := by
+      have hx_norm : ‖x.val‖ = 1 - p.1 := by
         rw [hx_eq, norm_smul, Real.norm_of_nonneg hr_pos.le, hα_norm p.2, mul_one]
-      have hx_dir : unitDir x.1 = α p.2 := by
+      have hx_dir : unitDir x.val = α p.2 := by
         rw [hx_eq, unitDir_smul hr_pos, unitDir_of_mem_unitCircle (hα_unit p.2)]
-      refine ⟨(φ₀ x).2, ?_⟩
+      refine ⟨(φ₀ x).property, ?_⟩
       rintro ⟨x', hx', h_eq⟩
       have hxx' : x = x' := hf₀_inj h_eq.symm
-      have hx_in_UE : x.1 ∈ U_E := hxx' ▸ hx'
-      have hlt : ‖x.1‖ < pinchScale S_pts (unitDir x.1) :=
-        (mem_image_openUnitDisc_pinchHomeo S_pts x.1).mp hx_in_UE
+      have hx_in_UE : x.val ∈ U_E := hxx' ▸ hx'
+      have hlt : ‖x.val‖ < pinchScale S_pts (unitDir x.val) :=
+        (mem_image_openUnitDisc_pinchHomeo S_pts x.val).mp hx_in_UE
       rw [hx_norm, hx_dir] at hlt
       dsimp [δ] at hpδ
       linarith
     · rintro ⟨hy_cl, hy_not_D⟩
       obtain ⟨x, rfl⟩ : y ∈ range f₀ := hf₀_range ▸ hy_cl
-      have hx_not_UE : x.1 ∉ U_E := fun hx => hy_not_D ⟨x, hx, rfl⟩
-      have hge : pinchScale S_pts (unitDir x.1) ≤ ‖x.1‖ :=
-        not_lt.mp (mt (mem_image_openUnitDisc_pinchHomeo S_pts x.1).mpr hx_not_UE)
-      have hx_pos : 0 < ‖x.1‖ := (pinchScale_pos S_pts (unitDir x.1)).trans_le hge
-      have hx_le_one : ‖x.1‖ ≤ 1 := by simpa [ClosedUnitDisc] using x.2
-      obtain ⟨z, hz⟩ : unitDir x.1 ∈ range α := hα_range ▸ unitDir_mem_unitCircle hx_pos.ne'
-      let t : ℝ := 1 - ‖x.1‖
+      have hx_not_UE : x.val ∉ U_E := fun hx => hy_not_D ⟨x, hx, rfl⟩
+      have hge : pinchScale S_pts (unitDir x.val) ≤ ‖x.val‖ :=
+        not_lt.mp (mt (mem_image_openUnitDisc_pinchHomeo S_pts x.val).mpr hx_not_UE)
+      have hx_pos : 0 < ‖x.val‖ := (pinchScale_pos S_pts (unitDir x.val)).trans_le hge
+      have hx_le_one : ‖x.val‖ ≤ 1 := by simpa [ClosedUnitDisc] using x.property
+      obtain ⟨z, hz⟩ : unitDir x.val ∈ range α := hα_range ▸ unitDir_mem_unitCircle hx_pos.ne'
+      let t : ℝ := 1 - ‖x.val‖
       have ht0 : 0 ≤ t := by dsimp [t]; linarith
       have htδ : t ≤ δ z := by
         dsimp [t, δ]
@@ -428,7 +429,7 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
       apply Subtype.ext
       dsimp only
       rw [hcMap_clamp (t, z) ht0 htδ]
-      have h1 : 1 - t = ‖x.1‖ := by dsimp [t]; ring
+      have h1 : 1 - t = ‖x.val‖ := by dsimp [t]; ring
       rw [h1, hz, norm_smul_unitDir]
   have hcMap_bd : cMap '' {p : ℝ × Circle | p.1 = δ p.2} = subBd D := by
     rw [hsubBd_D_f₀]
@@ -439,9 +440,9 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
       have hpδ : p.1 ≤ δ p.2 := hp_eq.le
       let x : ClosedUnitDisc := ⟨max 0 (min 1 (1 - p.1)) • α p.2, hcMap_mem p⟩
       refine ⟨x, ?_, rfl⟩
-      change x.1 ∈ pinchHomeo S_pts '' UnitCircle
+      change x.val ∈ pinchHomeo S_pts '' UnitCircle
       rw [mem_image_unitCircle_pinchHomeo]
-      have hx_eq : x.1 = (1 - δ p.2) • α p.2 := by
+      have hx_eq : x.val = (1 - δ p.2) • α p.2 := by
         dsimp [x]
         rw [hcMap_clamp p hp0 hpδ, hp_eq]
       have hr_pos : 0 < 1 - δ p.2 := by linarith [(hδ_bounds p.2).2]
@@ -450,17 +451,17 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
       dsimp [δ]
       ring
     · rintro ⟨x, hxC, rfl⟩
-      have hnorm_eq : ‖x.1‖ = pinchScale S_pts (unitDir x.1) :=
-        (mem_image_unitCircle_pinchHomeo S_pts x.1).mp hxC
-      have hx_pos : 0 < ‖x.1‖ := hnorm_eq.symm ▸ pinchScale_pos S_pts (unitDir x.1)
-      obtain ⟨z, hz⟩ : unitDir x.1 ∈ range α := hα_range ▸ unitDir_mem_unitCircle hx_pos.ne'
+      have hnorm_eq : ‖x.val‖ = pinchScale S_pts (unitDir x.val) :=
+        (mem_image_unitCircle_pinchHomeo S_pts x.val).mp hxC
+      have hx_pos : 0 < ‖x.val‖ := hnorm_eq.symm ▸ pinchScale_pos S_pts (unitDir x.val)
+      obtain ⟨z, hz⟩ : unitDir x.val ∈ range α := hα_range ▸ unitDir_mem_unitCircle hx_pos.ne'
       refine ⟨(δ z, z), rfl, ?_⟩
       dsimp [cMap]
       congr 1
       apply Subtype.ext
       dsimp only
       rw [hcMap_clamp (δ z, z) (hδ_bounds z).1 le_rfl]
-      have h1 : 1 - δ z = ‖x.1‖ := by
+      have h1 : 1 - δ z = ‖x.val‖ := by
         dsimp [δ]
         rw [hz, hnorm_eq]
         ring
@@ -471,33 +472,33 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
     constructor
     · rintro ⟨p, ⟨hp0, hpδ⟩, rfl⟩
       let x : ClosedUnitDisc := ⟨max 0 (min 1 (1 - p.1)) • α p.2, hcMap_mem p⟩
-      have hx_eq : x.1 = (1 - p.1) • α p.2 := by
+      have hx_eq : x.val = (1 - p.1) • α p.2 := by
         dsimp [x]
         rw [hcMap_clamp p hp0 hpδ.le]
       have hr_pos : 0 < 1 - p.1 := by linarith [(hδ_bounds p.2).2, hpδ]
-      have hx_norm : ‖x.1‖ = 1 - p.1 := by
+      have hx_norm : ‖x.val‖ = 1 - p.1 := by
         rw [hx_eq, norm_smul, Real.norm_of_nonneg hr_pos.le, hα_norm p.2, mul_one]
-      have hx_dir : unitDir x.1 = α p.2 := by
+      have hx_dir : unitDir x.val = α p.2 := by
         rw [hx_eq, unitDir_smul hr_pos, unitDir_of_mem_unitCircle (hα_unit p.2)]
-      refine ⟨(φ₀ x).2, ?_⟩
+      refine ⟨(φ₀ x).property, ?_⟩
       rw [hcl_D]
       rintro ⟨x', hx', h_eq⟩
       have hxx' : x = x' := hf₀_inj h_eq.symm
-      have hx_in_KE : x.1 ∈ K_E := hxx' ▸ hx'
-      have hle : ‖x.1‖ ≤ pinchScale S_pts (unitDir x.1) :=
-        (mem_image_closedUnitDisc_pinchHomeo S_pts x.1).mp hx_in_KE
+      have hx_in_KE : x.val ∈ K_E := hxx' ▸ hx'
+      have hle : ‖x.val‖ ≤ pinchScale S_pts (unitDir x.val) :=
+        (mem_image_closedUnitDisc_pinchHomeo S_pts x.val).mp hx_in_KE
       rw [hx_norm, hx_dir] at hle
       dsimp [δ] at hpδ
       linarith
     · rintro ⟨hy_cl, hy_not_clD⟩
       obtain ⟨x, rfl⟩ : y ∈ range f₀ := hf₀_range ▸ hy_cl
-      have hx_not_KE : x.1 ∉ K_E := fun hx => hy_not_clD (hcl_D ▸ ⟨x, hx, rfl⟩)
-      have hgt : pinchScale S_pts (unitDir x.1) < ‖x.1‖ :=
-        not_le.mp (mt (mem_image_closedUnitDisc_pinchHomeo S_pts x.1).mpr hx_not_KE)
-      have hx_pos : 0 < ‖x.1‖ := (pinchScale_pos S_pts (unitDir x.1)).trans hgt
-      have hx_le_one : ‖x.1‖ ≤ 1 := by simpa [ClosedUnitDisc] using x.2
-      obtain ⟨z, hz⟩ : unitDir x.1 ∈ range α := hα_range ▸ unitDir_mem_unitCircle hx_pos.ne'
-      let t : ℝ := 1 - ‖x.1‖
+      have hx_not_KE : x.val ∉ K_E := fun hx => hy_not_clD (hcl_D ▸ ⟨x, hx, rfl⟩)
+      have hgt : pinchScale S_pts (unitDir x.val) < ‖x.val‖ :=
+        not_le.mp (mt (mem_image_closedUnitDisc_pinchHomeo S_pts x.val).mpr hx_not_KE)
+      have hx_pos : 0 < ‖x.val‖ := (pinchScale_pos S_pts (unitDir x.val)).trans hgt
+      have hx_le_one : ‖x.val‖ ≤ 1 := by simpa [ClosedUnitDisc] using x.property
+      obtain ⟨z, hz⟩ : unitDir x.val ∈ range α := hα_range ▸ unitDir_mem_unitCircle hx_pos.ne'
+      let t : ℝ := 1 - ‖x.val‖
       have ht0 : 0 ≤ t := by dsimp [t]; linarith
       have htδ : t < δ z := by
         dsimp [t, δ]
@@ -509,7 +510,7 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
       apply Subtype.ext
       dsimp only
       rw [hcMap_clamp (t, z) ht0 htδ.le]
-      have h1 : 1 - t = ‖x.1‖ := by dsimp [t]; ring
+      have h1 : 1 - t = ‖x.val‖ := by dsimp [t]; ring
       rw [h1, hz, norm_smul_unitDir]
   exact ⟨δ, D, cMap, hδ_cont, hδ_bounds, hδ_zero, hD_open, hD_sub_Λ, hCD_D, hsubBd_D_eq,
     hOArc_D, hout_D, hsubBd_inter, hsubBd_sdiff_Λ, hsubBd_sdiff_cl, hcMap_cont, hcMap_inj,
@@ -521,8 +522,8 @@ a continuous radial collar depth `δ : Circle → ℝ`, an open subdisc `D ⊆ �
 def glueRel {X : Type w} {Y : Type} {B : Set Y} (b : ↥B → X)
     (a a' : X ⊕ ULift.{w} Y) : Prop :=
   a = a' ∨
-    (∃ z : ↥B, a = .inl (b z) ∧ a' = .inr (ULift.up z.1)) ∨
-    (∃ z : ↥B, a = .inr (ULift.up z.1) ∧ a' = .inl (b z))
+    (∃ z : ↥B, a = .inl (b z) ∧ a' = .inr (ULift.up z.val)) ∨
+    (∃ z : ↥B, a = .inr (ULift.up z.val) ∧ a' = .inl (b z))
 
 /-- The equivalence relation `glueRel b` when `b` is injective. -/
 def glueSetoid {X : Type w} {Y : Type} {B : Set Y} {b : ↥B → X}
@@ -597,9 +598,9 @@ theorem GluedSpace.inl_eq_inr {X : Type w} [TopologicalSpace X] {Y : Type} [Topo
   · intro h
     obtain h1 | ⟨z, h1, h2⟩ | ⟨z, h1, -⟩ := Quotient.exact h
     · exact absurd h1 (by simp)
-    · have hyz : y = z.1 := ULift.up.inj (Sum.inr.inj h2)
+    · have hyz : y = z.val := ULift.up.inj (Sum.inr.inj h2)
       subst hyz
-      exact ⟨z.2, Sum.inl.inj h1⟩
+      exact ⟨z.property, Sum.inl.inj h1⟩
     · exact absurd h1 (by simp)
   · rintro ⟨hy, rfl⟩
     exact Quotient.sound (.inr (.inl ⟨⟨y, hy⟩, rfl, rfl⟩))
@@ -632,7 +633,7 @@ theorem GluedSpace.range_inl_inter_range_inr {X : Type w} [TopologicalSpace X]
     obtain ⟨hy, rfl⟩ := (GluedSpace.inl_eq_inr hb).mp he.symm
     exact ⟨b ⟨y, hy⟩, ⟨⟨y, hy⟩, rfl⟩, rfl⟩
   · rintro ⟨_, ⟨z, rfl⟩, rfl⟩
-    exact ⟨⟨b z, rfl⟩, ⟨z.1, ((GluedSpace.inl_eq_inr hb).mpr ⟨z.2, rfl⟩).symm⟩⟩
+    exact ⟨⟨b z, rfl⟩, ⟨z.val, ((GluedSpace.inl_eq_inr hb).mpr ⟨z.property, rfl⟩).symm⟩⟩
 
 theorem GluedSpace.range_inl_inter_range_inr_eq_inr {X : Type w} [TopologicalSpace X]
     {Y : Type} [TopologicalSpace Y] {B : Set Y} {b : ↥B → X} (hb : Function.Injective b) :
@@ -659,10 +660,10 @@ theorem GluedSpace.t2Space {X : Type w} [TopologicalSpace X] [CompactSpace X] [T
   have : CompactSpace ↥B := isCompact_iff_compactSpace.mp hB.isCompact
   refine t2Space_quotient_of_isClosed (glueSetoid hb) ?_
   let f : ↥B → (X ⊕ ULift.{w} Y) × (X ⊕ ULift.{w} Y) :=
-    fun z => (.inl (b z), .inr (ULift.up z.1))
+    fun z => (.inl (b z), .inr (ULift.up z.val))
   have hf_cont : Continuous f :=
     (_root_.continuous_inl.comp hb_cont).prodMk
-      (_root_.continuous_inr.comp (continuous_uliftUp.comp continuous_subtype_val))
+      (_root_.continuous_inr.comp (continuous_uliftUp.comp continuous_subtypeVal))
   have hG : IsCompact (range f) := isCompact_range hf_cont
   have hG' : IsCompact (Prod.swap '' range f) := hG.image continuous_swap
   have hrel : {p : (X ⊕ ULift.{w} Y) × (X ⊕ ULift.{w} Y) | (glueSetoid hb) p.1 p.2} =
@@ -772,8 +773,8 @@ theorem isClosedSurface_of_handle_glue [ConnectedSpace S] (hS : IsClosedSurface 
     (isCompact_iff_compactSpace.mpr hc₁).isClosed.isClosedEmbedding_subtypeVal
   have m1 : (1 : ℝ) ∈ Icc (1 : ℝ) 2 := by norm_num
   have m2 : (2 : ℝ) ∈ Icc (1 : ℝ) 2 := by norm_num
-  let f₁ : Circle → S' := fun w => (e₂ (cylEnd 1 m1 w)).1
-  let f₂ : Circle → S' := fun w => (e₂ (cylEnd 2 m2 w)).1
+  let f₁ : Circle → S' := fun w => (e₂ (cylEnd 1 m1 w)).val
+  let f₂ : Circle → S' := fun w => (e₂ (cylEnd 2 m2 w)).val
   have hf₁ : IsEmbedding f₁ := hval₂.isEmbedding.comp (e₂.isEmbedding.comp
       (isEmbedding_cylEnd 1 m1))
   have hf₂ : IsEmbedding f₂ := hval₂.isEmbedding.comp (e₂.isEmbedding.comp
@@ -806,7 +807,7 @@ theorem isClosedSurface_of_handle_glue [ConnectedSpace S] (hS : IsClosedSurface 
     rw [Set.disjoint_left]
     rintro _ ⟨w, rfl⟩ ⟨w', he⟩
     have h3 := e₂.injective (Subtype.ext he)
-    have h4 : (2 : ℝ) = 1 := congrArg (fun p : ClosedCylinder => p.1.1) h3
+    have h4 : (2 : ℝ) = 1 := congrArg (fun p : ClosedCylinder => p.val.1) h3
     norm_num at h4
   have hJd : Disjoint J₁ J₂ := Set.disjoint_left.mpr fun x h3 h4 => Set.disjoint_left.mp hrd h3 h4
   let P₁ : Set ↥(Λ₁ ∪ Λ₂)ᶜ := e₁'.symm '' J₁
@@ -816,7 +817,7 @@ theorem isClosedSurface_of_handle_glue [ConnectedSpace S] (hS : IsClosedSurface 
   have hPu : P₁ ∪ P₂ = bd ↥(Λ₁ ∪ Λ₂)ᶜ := by
     rw [← image_union, hJu, image_bd_homeomorph]
   have hPd : Disjoint P₁ P₂ := (disjoint_image_iff e₁'.symm.injective).mpr hJd
-  have hbX : ∀ x : ↥(Λ₁ ∪ Λ₂)ᶜ, x ∈ bd ↥(Λ₁ ∪ Λ₂)ᶜ ↔ x.1 ∈ closure (Λ₁ ∪ Λ₂) := fun x => by
+  have hbX : ∀ x : ↥(Λ₁ ∪ Λ₂)ᶜ, x ∈ bd ↥(Λ₁ ∪ Λ₂)ᶜ ↔ x.val ∈ closure (Λ₁ ∪ Λ₂) := fun x => by
     have := bd_subset_iff hS.2.2 x
     rwa [compl_compl] at this
   have hne : ∀ {Λ Λ' : Set S}, IsOpenDisc Λ → IsOpenDisc Λ' → Disjoint (closure Λ) (closure Λ') →
@@ -841,10 +842,10 @@ theorem isClosedSurface_of_handle_glue [ConnectedSpace S] (hS : IsClosedSurface 
   have hcJ₂ : J₂ ∈ cuffs ↥S₁ := cuff_of_split hOJ₂.isCompact.isClosed hOJ₁.isCompact.isClosed
       hJd.symm ((union_comm _ _).trans hJu) hOJ₂.isConnected'
   have hmem : ∀ p : Circle × unitInterval, (1 + (p.2 : ℝ), p.1) ∈ ClosedCylinder := fun p =>
-      ⟨⟨by linarith [p.2.2.1], by linarith [p.2.2.2]⟩, mem_univ _⟩
-  let c : Circle × unitInterval → S' := fun p => (e₂ ⟨(1 + (p.2 : ℝ), p.1), hmem p⟩).1
+      ⟨⟨by linarith [p.2.property.1], by linarith [p.2.property.2]⟩, mem_univ _⟩
+  let c : Circle × unitInterval → S' := fun p => (e₂ ⟨(1 + (p.2 : ℝ), p.1), hmem p⟩).val
   have hcc : Continuous c := by
-    refine continuous_subtype_val.comp (e₂.continuous.comp (Continuous.subtype_mk ?_ _))
+    refine continuous_subtypeVal.comp (e₂.continuous.comp (Continuous.subtype_mk ?_ _))
     fun_prop
   have hci : Function.Injective c := by
     rintro ⟨w, t⟩ ⟨w', t'⟩ he
@@ -865,29 +866,29 @@ theorem isClosedSurface_of_handle_glue [ConnectedSpace S] (hS : IsClosedSurface 
     simp only [c, this, f₂]
   let j₁ : Circle → ↥S₁ := fun w => ⟨f₁ w, hsub₁ ⟨w, rfl⟩⟩
   have hj₁ : IsEmbedding j₁ := IsEmbedding.of_comp (hf₁.continuous.subtype_mk _)
-      continuous_subtype_val hf₁
+      continuous_subtypeVal hf₁
   have hr₁ : range j₁ = J₁ := by
     ext x
     exact ⟨by rintro ⟨w, rfl⟩; exact ⟨w, rfl⟩, by rintro ⟨w, he⟩; exact ⟨w, Subtype.ext he⟩⟩
   let φ₁ : Circle ≃ₜ J₁ := hj₁.toHomeomorph.trans (Homeomorph.setCongr hr₁)
-  have hφ₁ : ∀ w, (φ₁ w).1.1 = f₁ w := fun w => rfl
-  have hm' : ∀ (y : ↥S₁) (p : Circle × unitInterval), y.1 = c p → ((p.2 : ℝ) = 0 ∧ y ∈ J₁) ∨
+  have hφ₁ : ∀ w, (φ₁ w).val.val = f₁ w := fun w => rfl
+  have hm' : ∀ (y : ↥S₁) (p : Circle × unitInterval), y.val = c p → ((p.2 : ℝ) = 0 ∧ y ∈ J₁) ∨
       ((p.2 : ℝ) = 1 ∧ y ∈ J₂) := by
     rintro y ⟨w, t⟩ he
-    have h3 : y.1 ∈ S₁ ∩ S₂ := ⟨y.2, he ▸ (e₂ _).2⟩
+    have h3 : y.val ∈ S₁ ∩ S₂ := ⟨y.property, he ▸ (e₂ _).property⟩
     rw [h2, hbd₂] at h3
     rcases h3 with ⟨w', hw⟩ | ⟨w', hw⟩
     · left
       refine ⟨?_, ⟨w', hw⟩⟩
       have h4 : f₁ w' = c (w, t) := hw.trans he
       have h5 := e₂.injective (Subtype.ext h4)
-      have h6 : (1 : ℝ) = 1 + t := congrArg (fun p : ClosedCylinder => p.1.1) h5
+      have h6 : (1 : ℝ) = 1 + t := congrArg (fun p : ClosedCylinder => p.val.1) h5
       simp only; linarith
     · right
       refine ⟨?_, ⟨w', hw⟩⟩
       have h4 : f₂ w' = c (w, t) := hw.trans he
       have h5 := e₂.injective (Subtype.ext h4)
-      have h6 : (2 : ℝ) = 1 + t := congrArg (fun p : ClosedCylinder => p.1.1) h5
+      have h6 : (2 : ℝ) = 1 + t := congrArg (fun p : ClosedCylinder => p.val.1) h5
       simp only; linarith
   have hcov : ∀ x : S', x ∈ range (Subtype.val : ↥S₁ → S') ∨ x ∈ range c := fun x => by
     rcases (hu ▸ mem_univ x : x ∈ S₁ ∪ S₂) with h3 | h3
@@ -904,7 +905,7 @@ theorem isClosedSurface_of_handle_glue [ConnectedSpace S] (hS : IsClosedSurface 
     rw [hvJ₂]
     ext x
     simp only [mem_range, hc1]
-  obtain ⟨ψ, hψ, b1, b2, hpre⟩ := handle_cut hS₁ continuous_subtype_val Subtype.val_injective hcc
+  obtain ⟨ψ, hψ, b1, b2, hpre⟩ := handle_cut hS₁ continuous_subtypeVal Subtype.val_injective hcc
       hci φ₁ hcJ₁ hOJ₂.isCompact.isClosed hJd (hJu ▸ subset_rfl)
     (fun w => (hφ₁ w).trans (hc0 w).symm) h1' hm' hcov
   obtain ⟨i, hi', j, hj, hij, φ, φ', g, hg, hs₁, hs₂⟩ := exists_two_holes e₄ hcJ₁ hcJ₂ (fun h => by
@@ -1018,7 +1019,7 @@ theorem isClosedSurface_of_crosscap_glue [ConnectedSpace S] (hS : IsClosedSurfac
     rw [Subtype.range_coe]
     exact h1
   have hBb : Subtype.val ⁻¹' (Subtype.val '' bd ↥S₁) ⊆ bd ↥S₂ := fun z hz => by
-    have h3 : z.1 ∈ Subtype.val '' bd ↥S₂ := by
+    have h3 : z.val ∈ Subtype.val '' bd ↥S₂ := by
       rw [← h2, h1]
       exact hz
     obtain ⟨k, hk, he⟩ := h3

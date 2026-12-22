@@ -37,6 +37,11 @@ Lean axioms.
   distinct orders `1 ≤ q_A < q_f` (including the second-order bound
   `‖deriv (deriv f) z / f z‖ ≤ C r^{2q-2}`) and blowup rays avoiding any finite collection of
   nonzero exponential polynomials.
+
+## References
+
+* Janne Heittokangas, Katsuya Ishizaki, Kazuya Tohge, Zhi-Tao Wen, *Dual exponential polynomials
+  and a problem of Ozawa*, arXiv:2101.12473 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -106,7 +111,7 @@ private lemma re_mul_cexp_pow_eq (w : ℂ) (q : ℕ) (θ : ℝ) :
     (w * Complex.exp ((θ : ℂ) * Complex.I) ^ q).re =
       ‖w‖ * Real.cos ((q : ℝ) * θ + w.arg) := by
   nth_rw 1 [← Complex.norm_mul_exp_arg_mul_I w]
-  rw [← Complex.exp_nat_mul, mul_assoc, ← Complex.exp_add]
+  rw [← exp_natCast_mul, mul_assoc, ← Complex.exp_add]
   have hexp : (w.arg : ℂ) * Complex.I + (q : ℂ) * ((θ : ℂ) * Complex.I) =
       (((q : ℝ) * θ + w.arg : ℝ) : ℂ) * Complex.I := by
     push_cast; ring
@@ -130,7 +135,7 @@ private lemma activeFreqSet_nonempty {d : ℕ} {h : ℂ → ℂ} (hh : IsExpPoly
   classical
   dsimp only [activeFreqSet]
   split_ifs with h0
-  · rw [Finset.nonempty_iff_ne_empty]
+  · rw [← Finset.ne_empty_iff_nonempty]
     intro hem
     apply hh_ne
     ext z

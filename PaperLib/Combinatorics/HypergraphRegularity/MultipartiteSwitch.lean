@@ -233,18 +233,18 @@ theorem hasPureCliqueDecomp_sup_of_disjoint {r : ℕ} {G₁ G₂ : SimpleGraph V
   have hnot := disjoint_iff_not_adj.mp hd
   refine ⟨𝒯₁ ∪ 𝒯₂, fun K hK ↦ ?_, fun u v hadj ↦ ?_⟩
   · rcases Finset.mem_union.mp hK with hK1 | hK2
-    · exact ⟨(hcl₁ K hK1).1.mono le_sup_left, (hcl₁ K hK1).2⟩
-    · exact ⟨(hcl₂ K hK2).1.mono le_sup_right, (hcl₂ K hK2).2⟩
+    · exact ⟨(hcl₁ K hK1).isClique.mono le_sup_left, (hcl₁ K hK1).card_eq⟩
+    · exact ⟨(hcl₂ K hK2).isClique.mono le_sup_right, (hcl₂ K hK2).card_eq⟩
   · rcases hadj with h1 | h2
     · rcases hcov₁ u v h1 with ⟨K₀, ⟨hK₀, hu, hv⟩, huniq⟩
       refine ⟨K₀, ⟨Finset.mem_union_left _ hK₀, hu, hv⟩, fun K ⟨hK, huK, hvK⟩ ↦ ?_⟩
       rcases Finset.mem_union.mp hK with hK1 | hK2
       · exact huniq K ⟨hK1, huK, hvK⟩
-      · exact (hnot u v ⟨h1, (hcl₂ K hK2).1 huK hvK h1.ne⟩).elim
+      · exact (hnot u v ⟨h1, (hcl₂ K hK2).isClique huK hvK h1.ne⟩).elim
     · rcases hcov₂ u v h2 with ⟨K₀, ⟨hK₀, hu, hv⟩, huniq⟩
       refine ⟨K₀, ⟨Finset.mem_union_right _ hK₀, hu, hv⟩, fun K ⟨hK, huK, hvK⟩ ↦ ?_⟩
       rcases Finset.mem_union.mp hK with hK1 | hK2
-      · exact (hnot u v ⟨(hcl₁ K hK1).1 huK hvK h2.ne, h2⟩).elim
+      · exact (hnot u v ⟨(hcl₁ K hK1).isClique huK hvK h2.ne, h2⟩).elim
       · exact huniq K ⟨hK2, huK, hvK⟩
 
 /-- Pairwise edge-disjoint finite supremum of `K_r`-decomposable graphs is `K_r`-decomposable. -/
@@ -494,12 +494,12 @@ private theorem exists_star_transformer {V : Type*} [DecidableEq V]
     (g : Fin m → Fin m → V)
     (hginj : ∀ j₁ a₁ j₂ a₂, g j₁ a₁ = g j₂ a₂ → j₁ = j₂ ∧ a₁ = a₂)
     (hgu₁ : ∀ j a, g j a ≠ u₁) (hgu₂ : ∀ j a, g j a ≠ u₂)
-    (hadj_u₁ : ∀ j a, a.1 ≠ 0 → G.Adj u₁ (g j a))
-    (hadj_u₂ : ∀ j a, a.1 ≠ 0 → G.Adj u₂ (g j a))
-    (hadj_g : ∀ j₁ j₂ a₁ a₂, j₁ ≠ j₂ → (a₁.1 ≠ 0 ∨ a₂.1 ≠ 0) → G.Adj (g j₁ a₁) (g j₂ a₂)) :
+    (hadj_u₁ : ∀ j a, a.val ≠ 0 → G.Adj u₁ (g j a))
+    (hadj_u₂ : ∀ j a, a.val ≠ 0 → G.Adj u₂ (g j a))
+    (hadj_g : ∀ j₁ j₂ a₁ a₂, j₁ ≠ j₂ → (a₁.val ≠ 0 ∨ a₂.val ≠ 0) → G.Adj (g j₁ a₁) (g j₂ a₂)) :
     let X : Finset V := Finset.univ.image (fun j : Fin m ↦ g j ⟨0, by omega⟩)
     let W : Finset V :=
-      ((Finset.univ ×ˢ Finset.univ).filter (fun p : Fin m × Fin m ↦ p.2.1 ≠ 0)).image
+      ((Finset.univ ×ˢ Finset.univ).filter (fun p : Fin m × Fin m ↦ p.2.val ≠ 0)).image
         (fun p ↦ g p.1 p.2)
     ∃ T : SimpleGraph V,
       T ≤ G ∧
@@ -513,14 +513,14 @@ private theorem exists_star_transformer {V : Type*} [DecidableEq V]
   let z0 : Fin m := ⟨0, hm_pos⟩
   let X : Finset V := Finset.univ.image (fun j : Fin m ↦ g j z0)
   let W : Finset V :=
-    ((Finset.univ ×ˢ Finset.univ).filter (fun p : Fin m × Fin m ↦ p.2.1 ≠ 0)).image
+    ((Finset.univ ×ˢ Finset.univ).filter (fun p : Fin m × Fin m ↦ p.2.val ≠ 0)).image
       (fun p ↦ g p.1 p.2)
   let C1 (a : Fin m) : Finset V := Finset.univ.image (fun j : Fin m ↦ g j a)
   let C2 (b : Fin m) : Finset V :=
-    Finset.univ.image (fun j : Fin m ↦ g j ⟨(b.1 + j.1) % m, Nat.mod_lt _ hm_pos⟩)
+    Finset.univ.image (fun j : Fin m ↦ g j ⟨(b.val + j.val) % m, Nat.mod_lt _ hm_pos⟩)
   let K1 (u : V) (a : Fin m) : Finset V := insert u (C1 a)
   let K2 (u : V) (b : Fin m) : Finset V := insert u (C2 b)
-  let A_nz : Finset (Fin m) := Finset.univ.filter (fun a : Fin m ↦ a.1 ≠ 0)
+  let A_nz : Finset (Fin m) := Finset.univ.filter (fun a : Fin m ↦ a.val ≠ 0)
   have hC1_card : ∀ a, (C1 a).card = m := fun a ↦ by
     rw [Finset.card_image_of_injective _ (fun j₁ j₂ h ↦ (hginj j₁ a j₂ a h).1),
       Finset.card_univ, Fintype.card_fin]
@@ -534,49 +534,50 @@ private theorem exists_star_transformer {V : Type*} [DecidableEq V]
   let G_int : SimpleGraph V :=
     (A_nz.sup fun a ↦ cliqueGraph (C1 a)) ⊔ (Finset.univ.sup fun b ↦ cliqueGraph (C2 b))
   let T : SimpleGraph V := finsetStarGraph u₁ W ⊔ finsetStarGraph u₂ W ⊔ G_int
-  have hmemW : ∀ v, v ∈ W ↔ ∃ j a : Fin m, a.1 ≠ 0 ∧ g j a = v := fun v ↦ by
+  have hmemW : ∀ v, v ∈ W ↔ ∃ j a : Fin m, a.val ≠ 0 ∧ g j a = v := fun v ↦ by
     simp only [W, Finset.mem_image, Finset.mem_filter, Finset.mem_product, Finset.mem_univ,
       true_and, Prod.exists]
   have hmemX : ∀ v, v ∈ X ↔ ∃ j : Fin m, g j z0 = v := fun v ↦ by
     simp only [X, Finset.mem_image, Finset.mem_univ, true_and]
   have hmemWX : ∀ j a : Fin m, g j a ∈ W ∨ g j a ∈ X := fun j a ↦ by
-    by_cases ha : a.1 = 0
+    by_cases ha : a.val = 0
     · exact Or.inr ((hmemX _).mpr ⟨j, by congr 1; exact Fin.ext ha.symm⟩)
     · exact Or.inl ((hmemW _).mpr ⟨j, a, ha, rfl⟩)
-  have hmod_cancel : ∀ (b j₁ j₂ : Fin m), (b.1 + j₁.1) % m = (b.1 + j₂.1) % m → j₁ = j₂ := by
+  have hmod_cancel : ∀ (b j₁ j₂ : Fin m), (b.val + j₁.val) % m = (b.val + j₂.val) % m →
+      j₁ = j₂ := by
     intro b j₁ j₂ h
-    have hb := b.2; have h1 := j₁.2; have h2 := j₂.2
-    by_cases c1 : b.1 + j₁.1 < m <;> by_cases c2 : b.1 + j₂.1 < m
+    have hb := b.isLt; have h1 := j₁.isLt; have h2 := j₂.isLt
+    by_cases c1 : b.val + j₁.val < m <;> by_cases c2 : b.val + j₂.val < m
     · rw [Nat.mod_eq_of_lt c1, Nat.mod_eq_of_lt c2] at h; exact Fin.ext (by omega)
-    · have hlt2 : b.1 + j₂.1 - m < m := by omega
-      have hm2 : (b.1 + j₂.1) % m = b.1 + j₂.1 - m := by
-        rw [← Nat.mod_eq_of_lt hlt2, ← Nat.add_mod_right (b.1 + j₂.1 - m) m]
+    · have hlt2 : b.val + j₂.val - m < m := by omega
+      have hm2 : (b.val + j₂.val) % m = b.val + j₂.val - m := by
+        rw [← Nat.mod_eq_of_lt hlt2, ← Nat.add_mod_right (b.val + j₂.val - m) m]
         congr 1; omega
       rw [Nat.mod_eq_of_lt c1, hm2] at h; exact Fin.ext (by omega)
-    · have hlt1 : b.1 + j₁.1 - m < m := by omega
-      have hm1 : (b.1 + j₁.1) % m = b.1 + j₁.1 - m := by
-        rw [← Nat.mod_eq_of_lt hlt1, ← Nat.add_mod_right (b.1 + j₁.1 - m) m]
+    · have hlt1 : b.val + j₁.val - m < m := by omega
+      have hm1 : (b.val + j₁.val) % m = b.val + j₁.val - m := by
+        rw [← Nat.mod_eq_of_lt hlt1, ← Nat.add_mod_right (b.val + j₁.val - m) m]
         congr 1; omega
       rw [hm1, Nat.mod_eq_of_lt c2] at h; exact Fin.ext (by omega)
-    · have hlt1 : b.1 + j₁.1 - m < m := by omega
-      have hlt2 : b.1 + j₂.1 - m < m := by omega
-      have hm1 : (b.1 + j₁.1) % m = b.1 + j₁.1 - m := by
-        rw [← Nat.mod_eq_of_lt hlt1, ← Nat.add_mod_right (b.1 + j₁.1 - m) m]
+    · have hlt1 : b.val + j₁.val - m < m := by omega
+      have hlt2 : b.val + j₂.val - m < m := by omega
+      have hm1 : (b.val + j₁.val) % m = b.val + j₁.val - m := by
+        rw [← Nat.mod_eq_of_lt hlt1, ← Nat.add_mod_right (b.val + j₁.val - m) m]
         congr 1; omega
-      have hm2 : (b.1 + j₂.1) % m = b.1 + j₂.1 - m := by
-        rw [← Nat.mod_eq_of_lt hlt2, ← Nat.add_mod_right (b.1 + j₂.1 - m) m]
+      have hm2 : (b.val + j₂.val) % m = b.val + j₂.val - m := by
+        rw [← Nat.mod_eq_of_lt hlt2, ← Nat.add_mod_right (b.val + j₂.val - m) m]
         congr 1; omega
       rw [hm1, hm2] at h; exact Fin.ext (by omega)
-  have hex_b : ∀ j a : Fin m, ∃! b : Fin m, (b.1 + j.1) % m = a.1 := by
+  have hex_b : ∀ j a : Fin m, ∃! b : Fin m, (b.val + j.val) % m = a.val := by
     intro j a
-    let b₀ : Fin m := ⟨(a.1 + m - j.1) % m, Nat.mod_lt _ hm_pos⟩
-    have hb₀ : (b₀.1 + j.1) % m = a.1 := by
+    let b₀ : Fin m := ⟨(a.val + m - j.val) % m, Nat.mod_lt _ hm_pos⟩
+    have hb₀ : (b₀.val + j.val) % m = a.val := by
       dsimp only [b₀]
-      rw [Nat.mod_add_mod, show a.1 + m - j.1 + j.1 = a.1 + m by omega,
-        Nat.add_mod_right, Nat.mod_eq_of_lt a.2]
+      rw [Nat.mod_add_mod, show a.val + m - j.val + j.val = a.val + m by omega,
+        Nat.add_mod_right, Nat.mod_eq_of_lt a.isLt]
     refine ⟨b₀, hb₀, fun b hb ↦ ?_⟩
-    have hcomm : (j.1 + b.1) % m = (j.1 + b₀.1) % m := by
-      rw [Nat.add_comm j.1 b.1, Nat.add_comm j.1 b₀.1, hb, hb₀]
+    have hcomm : (j.val + b.val) % m = (j.val + b₀.val) % m := by
+      rw [Nat.add_comm j.val b.val, Nat.add_comm j.val b₀.val, hb, hb₀]
     exact hmod_cancel j b b₀ hcomm
   have hdecomp_side : ∀ u v : V, u ≠ v → (∀ j a, g j a ≠ u) → (∀ j a, g j a ≠ v) →
       (finsetStarGraph u X ⊔
@@ -607,11 +608,11 @@ private theorem exists_star_transformer {V : Type*} [DecidableEq V]
         (fun b ↦ cliqueGraph (K2 u b)) := by
       intro b₁ _ b₂ _ hne
       refine disjoint_iff_not_adj.mpr fun p q ⟨hp, hq⟩ ↦ ?_
-      have huniq_b : ∀ (j : Fin m) (heq : g j ⟨(b₁.1 + j.1) % m, Nat.mod_lt _ hm_pos⟩ ∈ C2 b₂),
+      have huniq_b : ∀ (j : Fin m) (heq : g j ⟨(b₁.val + j.val) % m, Nat.mod_lt _ hm_pos⟩ ∈ C2 b₂),
           False := fun j hmem ↦ by
         rcases Finset.mem_image.mp hmem with ⟨j', _, heq⟩
         obtain ⟨rfl, ha⟩ := hginj _ _ _ _ heq
-        rcases hex_b j' ⟨(b₁.1 + j'.1) % m, Nat.mod_lt _ hm_pos⟩ with ⟨_, _, huniq⟩
+        rcases hex_b j' ⟨(b₁.val + j'.val) % m, Nat.mod_lt _ hm_pos⟩ with ⟨_, _, huniq⟩
         exact hne ((huniq b₁ rfl).trans (huniq b₂ (congrArg Fin.val ha)).symm)
       rcases Finset.mem_insert.mp hp.2.1 with rfl | hp1 <;>
         rcases Finset.mem_insert.mp hp.2.2 with rfl | hp2
@@ -651,7 +652,7 @@ private theorem exists_star_transformer {V : Type*} [DecidableEq V]
               rcases Finset.mem_image.mp hq2 with ⟨j₂', _, heq2⟩
               obtain ⟨rfl, ha1⟩ := hginj _ _ _ _ heq1
               obtain ⟨rfl, ha2⟩ := hginj _ _ _ _ heq2
-              have hmod : (b.1 + j₁'.1) % m = (b.1 + j₂'.1) % m :=
+              have hmod : (b.val + j₁'.val) % m = (b.val + j₂'.val) % m :=
                 (congrArg Fin.val ha1).trans (congrArg Fin.val ha2).symm
               exact hjne (hmod_cancel b j₁' j₂' hmod)
     have hgraph_eq : finsetStarGraph u X ⊔ (finsetStarGraph u W ⊔ finsetStarGraph v W ⊔ G_int) =
@@ -701,7 +702,7 @@ private theorem exists_star_transformer {V : Type*} [DecidableEq V]
         · exact Or.inr ⟨b, Finset.mem_univ b, hpq, Finset.mem_insert_of_mem hp,
             Finset.mem_insert_of_mem hq⟩
       · rintro (⟨a, ha, hpq, hp, hq⟩ | ⟨b, _, hpq, hp, hq⟩)
-        · have hanz : a.1 ≠ 0 := (Finset.mem_filter.mp ha).2
+        · have hanz : a.val ≠ 0 := (Finset.mem_filter.mp ha).2
           rcases Finset.mem_insert.mp hp with rfl | hp1 <;>
             rcases Finset.mem_insert.mp hq with rfl | hq1
           · exact (hpq rfl).elim
@@ -714,11 +715,11 @@ private theorem exists_star_transformer {V : Type*} [DecidableEq V]
             rcases Finset.mem_insert.mp hq with rfl | hq1
           · exact (hpq rfl).elim
           · rcases Finset.mem_image.mp hq1 with ⟨j, _, rfl⟩
-            rcases hmemWX j ⟨(b.1 + j.1) % m, Nat.mod_lt _ hm_pos⟩ with hW | hX
+            rcases hmemWX j ⟨(b.val + j.val) % m, Nat.mod_lt _ hm_pos⟩ with hW | hX
             · exact Or.inr (Or.inl (Or.inl ⟨hpq, Or.inl ⟨rfl, hW⟩⟩))
             · exact Or.inl ⟨hpq, Or.inl ⟨rfl, hX⟩⟩
           · rcases Finset.mem_image.mp hp1 with ⟨j, _, rfl⟩
-            rcases hmemWX j ⟨(b.1 + j.1) % m, Nat.mod_lt _ hm_pos⟩ with hW | hX
+            rcases hmemWX j ⟨(b.val + j.val) % m, Nat.mod_lt _ hm_pos⟩ with hW | hX
             · exact Or.inr (Or.inl (Or.inl ⟨hpq, Or.inr ⟨rfl, hW⟩⟩))
             · exact Or.inl ⟨hpq, Or.inr ⟨rfl, hX⟩⟩
           · exact Or.inr (Or.inr (Or.inr ⟨b, Finset.mem_univ b, hpq, hp1, hq1⟩))
@@ -743,7 +744,7 @@ private theorem exists_star_transformer {V : Type*} [DecidableEq V]
       rcases Finset.mem_image.mp (Finset.mem_coe.mp hp) with ⟨j₁, _, rfl⟩
       rcases Finset.mem_image.mp (Finset.mem_coe.mp hq) with ⟨j₂, _, rfl⟩
       have hjne : j₁ ≠ j₂ := fun h ↦ hpq (by rw [h])
-      have hnz : (b.1 + j₁.1) % m ≠ 0 ∨ (b.1 + j₂.1) % m ≠ 0 := by
+      have hnz : (b.val + j₁.val) % m ≠ 0 ∨ (b.val + j₂.val) % m ≠ 0 := by
         by_contra h; push Not at h
         exact hjne (hmod_cancel b j₁ j₂ (h.1.trans h.2.symm))
       exact hadj_g j₁ j₂ _ _ hjne hnz
@@ -767,15 +768,15 @@ private theorem exists_star_transformer {V : Type*} [DecidableEq V]
     · rcases Finset.mem_image.mp hp with ⟨j₁, _, rfl⟩
       rcases Finset.mem_image.mp hq with ⟨j₂, _, rfl⟩
       have hjne : j₁ ≠ j₂ := fun h ↦ hpq (by rw [h])
-      have hnz : (b.1 + j₁.1) % m ≠ 0 ∨ (b.1 + j₂.1) % m ≠ 0 := by
+      have hnz : (b.val + j₁.val) % m ≠ 0 ∨ (b.val + j₂.val) % m ≠ 0 := by
         by_contra h; push Not at h
         exact hjne (hmod_cancel b j₁ j₂ (h.1.trans h.2.symm))
-      have hW_or : g j₁ ⟨(b.1 + j₁.1) % m, Nat.mod_lt _ hm_pos⟩ ∈ W ∨
-          g j₂ ⟨(b.1 + j₂.1) % m, Nat.mod_lt _ hm_pos⟩ ∈ W :=
+      have hW_or : g j₁ ⟨(b.val + j₁.val) % m, Nat.mod_lt _ hm_pos⟩ ∈ W ∨
+          g j₂ ⟨(b.val + j₂.val) % m, Nat.mod_lt _ hm_pos⟩ ∈ W :=
         hnz.elim (fun h1 ↦ Or.inl ((hmemW _).mpr ⟨j₁, _, h1, rfl⟩))
           (fun h2 ↦ Or.inr ((hmemW _).mpr ⟨j₂, _, h2, rfl⟩))
-      have hpWX := hmemWX j₁ ⟨(b.1 + j₁.1) % m, Nat.mod_lt _ hm_pos⟩
-      have hqWX := hmemWX j₂ ⟨(b.1 + j₂.1) % m, Nat.mod_lt _ hm_pos⟩
+      have hpWX := hmemWX j₁ ⟨(b.val + j₁.val) % m, Nat.mod_lt _ hm_pos⟩
+      have hqWX := hmemWX j₂ ⟨(b.val + j₂.val) % m, Nat.mod_lt _ hm_pos⟩
       exact ⟨hW_or, hpWX.elim Or.inl (fun h ↦ Or.inr (Or.inr (Or.inr h))),
         hqWX.elim Or.inl (fun h ↦ Or.inr (Or.inr (Or.inr h)))⟩
   have hWX_disj : ∀ w ∈ W, w ∉ X ∧ w ≠ u₁ ∧ w ≠ u₂ := fun w hw ↦ by
@@ -820,11 +821,11 @@ private lemma exists_switch_blowup {r : ℕ} (hr : 3 ≤ r) {η : ℝ} (hη : 0 
         ∃ (part : Fin (r - 1) → Fin r) (embT : Fin (r - 1) → Fin (2 * r) ↪ Fin n),
           Function.Injective part ∧
           (∀ a, part a ≠ i) ∧
-          (∀ a : Fin (r - 1), a.1 < r - 2 → part a ≠ j) ∧
+          (∀ a : Fin (r - 1), a.val < r - 2 → part a ≠ j) ∧
           part ⟨r - 2, by omega⟩ = j ∧
           (∀ a c, (part a, embT a c) ∉ F ∧ embT a c ≠ v₁.2 ∧ embT a c ≠ v₂.2 ∧
             G.Adj u₁ (part a, embT a c) ∧ G.Adj u₂ (part a, embT a c) ∧
-            (a.1 < r - 2 → G.Adj v₁ (part a, embT a c) ∧ G.Adj v₂ (part a, embT a c))) ∧
+            (a.val < r - 2 → G.Adj v₁ (part a, embT a c) ∧ G.Adj v₂ (part a, embT a c))) ∧
           (∀ a₁ a₂, a₁ ≠ a₂ → ∀ c₁ c₂,
             G.Adj (part a₁, embT a₁ c₁) (part a₂, embT a₂ c₂)) := by
   classical
@@ -846,33 +847,33 @@ private lemma exists_switch_blowup {r : ℕ} (hr : 3 ≤ r) {η : ℝ} (hη : 0 
     rw [Finset.card_erase_of_mem hj_mem, Finset.card_erase_of_mem (Finset.mem_univ i),
       Finset.card_univ, Fintype.card_fin, Nat.sub_sub]
   let embO : Fin (r - 2) ↪o Fin r := others.orderEmbOfFin hothers_card
-  let part : Fin m → Fin r := fun a ↦ if h : a.1 < r - 2 then embO ⟨a.1, h⟩ else j
-  have hpart_lt_mem : ∀ (a : Fin m) (h : a.1 < r - 2), part a ∈ others := fun a h ↦ by
-    simp only [part, h, dite_true]; exact Finset.orderEmbOfFin_mem others hothers_card ⟨a.1, h⟩
+  let part : Fin m → Fin r := fun a ↦ if h : a.val < r - 2 then embO ⟨a.val, h⟩ else j
+  have hpart_lt_mem : ∀ (a : Fin m) (h : a.val < r - 2), part a ∈ others := fun a h ↦ by
+    simp only [part, h, dite_true]; exact Finset.orderEmbOfFin_mem others hothers_card ⟨a.val, h⟩
   have hpart_last : part ⟨r - 2, by omega⟩ = j := by simp [part]
   have hpart_ne_i : ∀ a : Fin m, part a ≠ i := fun a ↦ by
-    by_cases h : a.1 < r - 2
+    by_cases h : a.val < r - 2
     · exact (Finset.mem_erase.mp (Finset.mem_erase.mp (hpart_lt_mem a h)).2).1
     · simp only [part, h, dite_false]; exact hij.symm
-  have hpart_lt_ne_j : ∀ a : Fin m, a.1 < r - 2 → part a ≠ j := fun a h ↦
+  have hpart_lt_ne_j : ∀ a : Fin m, a.val < r - 2 → part a ≠ j := fun a h ↦
     (Finset.mem_erase.mp (hpart_lt_mem a h)).1
   have hpart_inj : Function.Injective part := by
     intro a₁ a₂ heq
-    by_cases h1 : a₁.1 < r - 2 <;> by_cases h2 : a₂.1 < r - 2
+    by_cases h1 : a₁.val < r - 2 <;> by_cases h2 : a₂.val < r - 2
     · simp only [part, h1, h2, dite_true] at heq
-      have hfin : (⟨a₁.1, h1⟩ : Fin (r - 2)) = ⟨a₂.1, h2⟩ := embO.injective heq
+      have hfin : (⟨a₁.val, h1⟩ : Fin (r - 2)) = ⟨a₂.val, h2⟩ := embO.injective heq
       exact Fin.ext (by simpa using congrArg Fin.val hfin)
     · exfalso; simp only [part, h2, dite_false] at heq; exact hpart_lt_ne_j a₁ h1 heq
     · exfalso; simp only [part, h1, dite_false] at heq; exact hpart_lt_ne_j a₂ h2 heq.symm
-    · have ha1 := a₁.2; have ha2 := a₂.2; exact Fin.ext (by omega)
+    · have ha1 := a₁.isLt; have ha2 := a₂.isLt; exact Fin.ext (by omega)
   let ValidStep (t : ℕ) (f : Fin t → Fin n) : Prop :=
-    (∀ (a : Fin t) (ha : a.1 < m), (part ⟨a.1, ha⟩, f a) ∉ F) ∧
-    (∀ (a : Fin t) (ha : a.1 < m),
-      G.Adj u₁ (part ⟨a.1, ha⟩, f a) ∧ G.Adj u₂ (part ⟨a.1, ha⟩, f a)) ∧
-    (∀ (a : Fin t) (ha : a.1 < m), a.1 < r - 2 →
-      G.Adj v₁ (part ⟨a.1, ha⟩, f a) ∧ G.Adj v₂ (part ⟨a.1, ha⟩, f a)) ∧
-    (∀ (a₁ a₂ : Fin t) (h1 : a₁.1 < m) (h2 : a₂.1 < m), a₁ ≠ a₂ →
-      G.Adj (part ⟨a₁.1, h1⟩, f a₁) (part ⟨a₂.1, h2⟩, f a₂))
+    (∀ (a : Fin t) (ha : a.val < m), (part ⟨a.val, ha⟩, f a) ∉ F) ∧
+    (∀ (a : Fin t) (ha : a.val < m),
+      G.Adj u₁ (part ⟨a.val, ha⟩, f a) ∧ G.Adj u₂ (part ⟨a.val, ha⟩, f a)) ∧
+    (∀ (a : Fin t) (ha : a.val < m), a.val < r - 2 →
+      G.Adj v₁ (part ⟨a.val, ha⟩, f a) ∧ G.Adj v₂ (part ⟨a.val, ha⟩, f a)) ∧
+    (∀ (a₁ a₂ : Fin t) (h1 : a₁.val < m) (h2 : a₂.val < m), a₁ ≠ a₂ →
+      G.Adj (part ⟨a₁.val, h1⟩, f a₁) (part ⟨a₂.val, h2⟩, f a₂))
   have hcount : ∀ t : ℕ, t ≤ m →
       (η / 2) ^ t * (n : ℝ) ^ t ≤ ((Finset.univ.filter (ValidStep t)).card : ℝ) := by
     intro t ht
@@ -896,7 +897,7 @@ private lemma exists_switch_blowup {r : ℕ} (hr : 3 ≤ r) {η : ℝ} (hη : 0 
         have hvf := (Finset.mem_filter.mp hf).2
         let k : Fin r := part ⟨t, ht_lt⟩
         let prevVerts : Finset (Fin r × Fin n) :=
-          Finset.univ.image (fun a : Fin t ↦ (part ⟨a.1, by omega⟩, f a))
+          Finset.univ.image (fun a : Fin t ↦ (part ⟨a.val, by omega⟩, f a))
         let S_req : Finset (Fin r × Fin n) :=
           if t < r - 2 then ({u₁, u₂, v₁, v₂} : Finset _) ∪ prevVerts
           else ({u₁, u₂} : Finset _) ∪ prevVerts
@@ -921,8 +922,8 @@ private lemma exists_switch_blowup {r : ℕ} (hr : 3 ≤ r) {η : ℝ} (hη : 0 
           have hprev_ne : ∀ u ∈ prevVerts, u.1 ≠ k := fun u hu' ↦ by
             rcases Finset.mem_image.mp hu' with ⟨a, _, rfl⟩
             intro heq
-            have ha : a.1 = t := by simpa using congrArg Fin.val (hpart_inj heq)
-            exact (ne_of_lt a.2) ha
+            have ha : a.val = t := by simpa using congrArg Fin.val (hpart_inj heq)
+            exact (ne_of_lt a.isLt) ha
           dsimp only [S_req] at hu
           split_ifs at hu with hlt
           · rcases Finset.mem_union.mp hu with h4 | hp
@@ -966,15 +967,15 @@ private lemma exists_switch_blowup {r : ℕ} (hr : 3 ≤ r) {η : ℝ} (hη : 0 
             · intro a₁ a₂; refine Fin.lastCases (fun h1 ↦ ?_) (fun b₁ h1 ↦ ?_) a₁
               · refine Fin.lastCases (fun h2 hne ↦ (hne rfl).elim) (fun b₂ h2 _ ↦ ?_) a₂
                 simp only [Fin.snoc_last, Fin.snoc_castSucc, Fin.val_last]
-                change G.Adj (k, w.2) (part ⟨b₂.1, h2⟩, f b₂); rw [hw_eq]
-                exact (hw_adj (part ⟨b₂.1, by omega⟩, f b₂) (by
+                change G.Adj (k, w.2) (part ⟨b₂.val, h2⟩, f b₂); rw [hw_eq]
+                exact (hw_adj (part ⟨b₂.val, by omega⟩, f b₂) (by
                   dsimp [S_req]; split_ifs <;>
                     exact Finset.mem_union_right _
                       (Finset.mem_image.mpr ⟨b₂, Finset.mem_univ _, rfl⟩))).symm
               · refine Fin.lastCases (fun h2 _ ↦ ?_) (fun b₂ h2 hne ↦ ?_) a₂
                 · simp only [Fin.snoc_last, Fin.snoc_castSucc, Fin.val_last]
-                  change G.Adj (part ⟨b₁.1, h1⟩, f b₁) (k, w.2); rw [hw_eq]
-                  exact hw_adj (part ⟨b₁.1, by omega⟩, f b₁) (by
+                  change G.Adj (part ⟨b₁.val, h1⟩, f b₁) (k, w.2); rw [hw_eq]
+                  exact hw_adj (part ⟨b₁.val, by omega⟩, f b₁) (by
                     dsimp [S_req]; split_ifs <;>
                       exact Finset.mem_union_right _
                         (Finset.mem_image.mpr ⟨b₁, Finset.mem_univ _, rfl⟩))
@@ -1050,9 +1051,9 @@ private lemma exists_switch_blowup {r : ℕ} (hr : 3 ≤ r) {η : ℝ} (hη : 0 
       · simpa [f, hb] using hpickS b
     have hvf := (Finset.mem_filter.mp hf).2
     have hfa : f a = embT a c := by simp [f]
-    exact ⟨hfa ▸ hvf.1 a a.2, (Finset.mem_erase.mp (Finset.mem_of_mem_erase hmT)).1,
-      (Finset.mem_erase.mp hmT).1, hfa ▸ (hvf.2.1 a a.2).1, hfa ▸ (hvf.2.1 a a.2).2,
-      fun hlt ↦ hfa ▸ hvf.2.2.1 a a.2 hlt⟩
+    exact ⟨hfa ▸ hvf.1 a a.isLt, (Finset.mem_erase.mp (Finset.mem_of_mem_erase hmT)).1,
+      (Finset.mem_erase.mp hmT).1, hfa ▸ (hvf.2.1 a a.isLt).1, hfa ▸ (hvf.2.1 a a.isLt).2,
+      fun hlt ↦ hfa ▸ hvf.2.2.1 a a.isLt hlt⟩
   · let f := Function.update (Function.update pickS a₁ (embT a₁ c₁)) a₂ (embT a₂ c₂)
     have hf : f ∈ H := hSsub f fun b ↦ by
       by_cases h2 : b = a₂
@@ -1063,7 +1064,7 @@ private lemma exists_switch_blowup {r : ℕ} (hr : 3 ≤ r) {η : ℝ} (hη : 0 
     have hvf := (Finset.mem_filter.mp hf).2
     have hf1 : f a₁ = embT a₁ c₁ := by simp [f, hne]
     have hf2 : f a₂ = embT a₂ c₂ := by simp [f]
-    simpa [hf1, hf2] using hvf.2.2.2 a₁ a₂ a₁.2 a₂.2 hne
+    simpa [hf1, hf2] using hvf.2.2.2 a₁ a₂ a₁.isLt a₂.isLt hne
 
 /-- Combines two vertex-disjoint star transformers `T₁, T₂` on `insert v₁ A_set` and
 `insert v₂ A_set` into a `K_{2, 2}` switch transformer on `(u₁, u₂; v₁, v₂)`. -/
@@ -1275,27 +1276,27 @@ theorem exists_switch_transformer {r : ℕ} (hr : 3 ≤ r) {η : ℝ} (hη : 0 <
   obtain ⟨part, embT, hpart_inj, hpart_ne_i, hpart_lt_ne_j, hpart_last, hprop, hadj⟩ :=
     hN₀ hn G hmin F hF hij hu₁ hu₂ hv₁ hv₂
   let A_set : Finset (Fin r × Fin n) :=
-    (Finset.univ.filter (fun a : Fin m ↦ a.1 < r - 2)).image
+    (Finset.univ.filter (fun a : Fin m ↦ a.val < r - 2)).image
       (fun a ↦ (part a, embT a ⟨0, by omega⟩))
   let g₁ (a c : Fin m) : Fin r × Fin n :=
-    if c.1 = 0 then
-      if a.1 < r - 2 then (part a, embT a ⟨0, by omega⟩) else v₁
-    else (part a, embT a ⟨c.1, by omega⟩)
+    if c.val = 0 then
+      if a.val < r - 2 then (part a, embT a ⟨0, by omega⟩) else v₁
+    else (part a, embT a ⟨c.val, by omega⟩)
   let g₂ (a c : Fin m) : Fin r × Fin n :=
-    if c.1 = 0 then
-      if a.1 < r - 2 then (part a, embT a ⟨0, by omega⟩) else v₂
-    else (part a, embT a ⟨m + c.1, by omega⟩)
+    if c.val = 0 then
+      if a.val < r - 2 then (part a, embT a ⟨0, by omega⟩) else v₂
+    else (part a, embT a ⟨m + c.val, by omega⟩)
   have hg₁_part : ∀ a c, (g₁ a c).1 = part a := fun a c ↦ by
     dsimp only [g₁]; split_ifs with hc hlt
     · rfl
-    · have ha_lt : a.1 < r - 1 := a.2
+    · have ha_lt : a.val < r - 1 := a.isLt
       have ha : a = ⟨r - 2, by omega⟩ := Fin.ext (by dsimp; omega)
       rw [ha, hpart_last, hvj₁]
     · rfl
   have hg₂_part : ∀ a c, (g₂ a c).1 = part a := fun a c ↦ by
     dsimp only [g₂]; split_ifs with hc hlt
     · rfl
-    · have ha_lt : a.1 < r - 1 := a.2
+    · have ha_lt : a.val < r - 1 := a.isLt
       have ha : a = ⟨r - 2, by omega⟩ := Fin.ext (by dsimp; omega)
       rw [ha, hpart_last, hvj₂]
     · rfl
@@ -1309,9 +1310,9 @@ theorem exists_switch_transformer {r : ℕ} (hr : 3 ≤ r) {η : ℝ} (hη : 0 <
     · exact Fin.ext (h1.trans h2.symm)
     · have hc := congrArg Fin.val ((embT a₁).injective (congrArg Prod.snd heq)); dsimp at hc; omega
     · exact Fin.ext (h1.trans h2'.symm)
-    · exact ((hprop a₁ ⟨c₂.1, by omega⟩).2.1 (congrArg Prod.snd heq).symm).elim
+    · exact ((hprop a₁ ⟨c₂.val, by omega⟩).2.1 (congrArg Prod.snd heq).symm).elim
     · have hc := congrArg Fin.val ((embT a₁).injective (congrArg Prod.snd heq)); dsimp at hc; omega
-    · exact ((hprop a₁ ⟨c₁.1, by omega⟩).2.1 (congrArg Prod.snd heq)).elim
+    · exact ((hprop a₁ ⟨c₁.val, by omega⟩).2.1 (congrArg Prod.snd heq)).elim
     · have hc := congrArg Fin.val ((embT a₁).injective (congrArg Prod.snd heq))
       exact Fin.ext (by dsimp at hc; exact hc)
   have hg₂_inj : ∀ a₁ c₁ a₂ c₂, g₂ a₁ c₁ = g₂ a₂ c₂ → a₁ = a₂ ∧ c₁ = c₂ := by
@@ -1324,9 +1325,9 @@ theorem exists_switch_transformer {r : ℕ} (hr : 3 ≤ r) {η : ℝ} (hη : 0 <
     · exact Fin.ext (h1.trans h2.symm)
     · have hc := congrArg Fin.val ((embT a₁).injective (congrArg Prod.snd heq)); dsimp at hc; omega
     · exact Fin.ext (h1.trans h2'.symm)
-    · exact ((hprop a₁ ⟨m + c₂.1, by omega⟩).2.2.1 (congrArg Prod.snd heq).symm).elim
+    · exact ((hprop a₁ ⟨m + c₂.val, by omega⟩).2.2.1 (congrArg Prod.snd heq).symm).elim
     · have hc := congrArg Fin.val ((embT a₁).injective (congrArg Prod.snd heq)); dsimp at hc; omega
-    · exact ((hprop a₁ ⟨m + c₁.1, by omega⟩).2.2.1 (congrArg Prod.snd heq)).elim
+    · exact ((hprop a₁ ⟨m + c₁.val, by omega⟩).2.2.1 (congrArg Prod.snd heq)).elim
     · have hc := congrArg Fin.val ((embT a₁).injective (congrArg Prod.snd heq))
       exact Fin.ext (by dsimp at hc; omega)
   have hg₁_ne_u : ∀ u, u.1 = i → ∀ a c, g₁ a c ≠ u := fun u hui a c heq ↦
@@ -1344,12 +1345,12 @@ theorem exists_switch_transformer {r : ℕ} (hr : 3 ≤ r) {η : ℝ} (hη : 0 <
         · exact hadj a₁ a₂ hne _ _
         · exact (hor.elim (fun h ↦ h h1) (fun h ↦ h h2')).elim
         · exact (hor.elim (fun h ↦ h h1) (fun h ↦ h h2')).elim
-        · have ha1 : a₁.1 < r - 1 := a₁.2; have ha2 : a₂.1 < r - 1 := a₂.2
-          have hlt2'' : a₂.1 < r - 2 := by by_contra hge; exact hne (Fin.ext (by omega))
+        · have ha1 : a₁.val < r - 1 := a₁.isLt; have ha2 : a₂.val < r - 1 := a₂.isLt
+          have hlt2'' : a₂.val < r - 2 := by by_contra hge; exact hne (Fin.ext (by omega))
           exact ((hprop a₂ _).2.2.2.2.2 hlt2'').1
         · exact hadj a₁ a₂ hne _ _
-        · have ha1 : a₁.1 < r - 1 := a₁.2; have ha2 : a₂.1 < r - 1 := a₂.2
-          have hlt1'' : a₁.1 < r - 2 := by by_contra hge; exact hne (Fin.ext (by omega))
+        · have ha1 : a₁.val < r - 1 := a₁.isLt; have ha2 : a₂.val < r - 1 := a₂.isLt
+          have hlt1'' : a₁.val < r - 2 := by by_contra hge; exact hne (Fin.ext (by omega))
           exact (((hprop a₁ _).2.2.2.2.2 hlt1'').1).symm
         · exact hadj a₁ a₂ hne _ _)
   obtain ⟨T₂, hT₂_le, hT₂_supp, _, _, hT₂_dec1, hT₂_dec2⟩ :=
@@ -1363,19 +1364,19 @@ theorem exists_switch_transformer {r : ℕ} (hr : 3 ≤ r) {η : ℝ} (hη : 0 <
         · exact hadj a₁ a₂ hne _ _
         · exact (hor.elim (fun h ↦ h h1) (fun h ↦ h h2')).elim
         · exact (hor.elim (fun h ↦ h h1) (fun h ↦ h h2')).elim
-        · have ha1 : a₁.1 < r - 1 := a₁.2; have ha2 : a₂.1 < r - 1 := a₂.2
-          have hlt2'' : a₂.1 < r - 2 := by by_contra hge; exact hne (Fin.ext (by omega))
+        · have ha1 : a₁.val < r - 1 := a₁.isLt; have ha2 : a₂.val < r - 1 := a₂.isLt
+          have hlt2'' : a₂.val < r - 2 := by by_contra hge; exact hne (Fin.ext (by omega))
           exact ((hprop a₂ _).2.2.2.2.2 hlt2'').2
         · exact hadj a₁ a₂ hne _ _
-        · have ha1 : a₁.1 < r - 1 := a₁.2; have ha2 : a₂.1 < r - 1 := a₂.2
-          have hlt1'' : a₁.1 < r - 2 := by by_contra hge; exact hne (Fin.ext (by omega))
+        · have ha1 : a₁.val < r - 1 := a₁.isLt; have ha2 : a₂.val < r - 1 := a₂.isLt
+          have hlt1'' : a₁.val < r - 2 := by by_contra hge; exact hne (Fin.ext (by omega))
           exact (((hprop a₁ _).2.2.2.2.2 hlt1'').2).symm
         · exact hadj a₁ a₂ hne _ _)
   let W₁ : Finset (Fin r × Fin n) :=
-    ((Finset.univ ×ˢ Finset.univ).filter (fun p : Fin m × Fin m ↦ p.2.1 ≠ 0)).image
+    ((Finset.univ ×ˢ Finset.univ).filter (fun p : Fin m × Fin m ↦ p.2.val ≠ 0)).image
       (fun p ↦ g₁ p.1 p.2)
   let W₂ : Finset (Fin r × Fin n) :=
-    ((Finset.univ ×ˢ Finset.univ).filter (fun p : Fin m × Fin m ↦ p.2.1 ≠ 0)).image
+    ((Finset.univ ×ˢ Finset.univ).filter (fun p : Fin m × Fin m ↦ p.2.val ≠ 0)).image
       (fun p ↦ g₂ p.1 p.2)
   have hX₁_eq : Finset.univ.image (fun a : Fin m ↦ g₁ a ⟨0, hm_pos⟩) = insert v₁ A_set := by
     ext w; simp only [A_set, Finset.mem_insert, Finset.mem_image, Finset.mem_filter,
@@ -1407,11 +1408,11 @@ theorem exists_switch_transformer {r : ℕ} (hr : 3 ≤ r) {η : ℝ} (hη : 0 <
     · rcases Finset.mem_union.mp hw1 with hwA | hwW1
       · rcases Finset.mem_image.mp hwA with ⟨a, _, rfl⟩; exact ⟨a, ⟨0, by omega⟩, rfl⟩
       · rcases Finset.mem_image.mp hwW1 with ⟨⟨a, c⟩, hc, rfl⟩
-        have hcnz : c.1 ≠ 0 := (Finset.mem_filter.mp hc).2
-        exact ⟨a, ⟨c.1, by omega⟩, by simp [g₁, hcnz]⟩
+        have hcnz : c.val ≠ 0 := (Finset.mem_filter.mp hc).2
+        exact ⟨a, ⟨c.val, by omega⟩, by simp [g₁, hcnz]⟩
     · rcases Finset.mem_image.mp hw2 with ⟨⟨a, c⟩, hc, rfl⟩
-      have hcnz : c.1 ≠ 0 := (Finset.mem_filter.mp hc).2
-      exact ⟨a, ⟨m + c.1, by omega⟩, by simp [g₂, hcnz]⟩
+      have hcnz : c.val ≠ 0 := (Finset.mem_filter.mp hc).2
+      exact ⟨a, ⟨m + c.val, by omega⟩, by simp [g₂, hcnz]⟩
   have hW_disjF : Disjoint (A_set ∪ W₁ ∪ W₂) F := Finset.disjoint_left.mpr fun w hw hF_w ↦ by
     rcases hW_form w hw with ⟨a, idx, rfl⟩; exact (hprop a idx).1 hF_w
   have hW_card : ∀ k : Fin r, ((A_set ∪ W₁ ∪ W₂) ∩ multipartitePart r n k).card ≤ 2 * r := by
@@ -1430,15 +1431,15 @@ theorem exists_switch_transformer {r : ℕ} (hr : 3 ≤ r) {η : ℝ} (hη : 0 <
       rw [hempty, Finset.card_empty]; omega
   have hW₁_out : ∀ w ∈ W₁, w ∉ W₂ ∧ w ∉ A_set ∧ w ≠ u₁ ∧ w ≠ u₂ ∧ w ≠ v₁ ∧ w ≠ v₂ := by
     intro w hw; rcases Finset.mem_image.mp hw with ⟨⟨a, c⟩, hc, rfl⟩
-    have hcnz : c.1 ≠ 0 := (Finset.mem_filter.mp hc).2
-    have hgw : g₁ a c = (part a, embT a ⟨c.1, by omega⟩) := by simp [g₁, hcnz]
+    have hcnz : c.val ≠ 0 := (Finset.mem_filter.mp hc).2
+    have hgw : g₁ a c = (part a, embT a ⟨c.val, by omega⟩) := by simp [g₁, hcnz]
     rw [hgw]
     refine ⟨fun hw2 ↦ ?_, fun hwA ↦ ?_, fun h ↦ hpart_ne_i a ((congrArg Prod.fst h).trans hui₁),
       fun h ↦ hpart_ne_i a ((congrArg Prod.fst h).trans hui₂),
       fun h ↦ (hprop a _).2.1 (congrArg Prod.snd h),
       fun h ↦ (hprop a _).2.2.1 (congrArg Prod.snd h)⟩
     · rcases Finset.mem_image.mp hw2 with ⟨⟨a', c'⟩, hc', heq⟩
-      have hcnz' : c'.1 ≠ 0 := (Finset.mem_filter.mp hc').2
+      have hcnz' : c'.val ≠ 0 := (Finset.mem_filter.mp hc').2
       simp only [g₂, hcnz', ite_false] at heq
       have ha : a' = a := hpart_inj (congrArg Prod.fst heq); subst ha
       have hidx := congrArg Fin.val ((embT a').injective (congrArg Prod.snd heq))
@@ -1449,8 +1450,8 @@ theorem exists_switch_transformer {r : ℕ} (hr : 3 ≤ r) {η : ℝ} (hη : 0 <
       dsimp at hidx; omega
   have hW₂_out : ∀ w ∈ W₂, w ∉ A_set ∧ w ≠ u₁ ∧ w ≠ u₂ ∧ w ≠ v₁ ∧ w ≠ v₂ := by
     intro w hw; rcases Finset.mem_image.mp hw with ⟨⟨a, c⟩, hc, rfl⟩
-    have hcnz : c.1 ≠ 0 := (Finset.mem_filter.mp hc).2
-    have hgw : g₂ a c = (part a, embT a ⟨m + c.1, by omega⟩) := by simp [g₂, hcnz]
+    have hcnz : c.val ≠ 0 := (Finset.mem_filter.mp hc).2
+    have hgw : g₂ a c = (part a, embT a ⟨m + c.val, by omega⟩) := by simp [g₂, hcnz]
     rw [hgw]
     refine ⟨fun hwA ↦ ?_, fun h ↦ hpart_ne_i a ((congrArg Prod.fst h).trans hui₁),
       fun h ↦ hpart_ne_i a ((congrArg Prod.fst h).trans hui₂),

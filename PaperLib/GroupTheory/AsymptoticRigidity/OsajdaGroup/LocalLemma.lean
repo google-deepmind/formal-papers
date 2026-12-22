@@ -94,7 +94,7 @@ section ProductIndependence
 
 private def splitPiEquiv {α β : Type*} [DecidableEq α] (A : Finset α) :
     (α → β) ≃ ({a : α // a ∈ A} → β) × ({a : α // a ∉ A} → β) where
-  toFun f := (fun a ↦ f a.1, fun a ↦ f a.1)
+  toFun f := (fun a ↦ f a.val, fun a ↦ f a.val)
   invFun p a := if ha : a ∈ A then p.1 ⟨a, ha⟩ else p.2 ⟨a, ha⟩
   left_inv f := by
     funext a
@@ -114,9 +114,9 @@ theorem card_inter_eq_mul_of_disjoint_support {α β : Type*}
   classical
   let e := splitPiEquiv (β := β) A
   let P₁ : ({a : α // a ∈ A} → β) → Prop :=
-    fun p₁ ↦ ∃ f : α → β, (∀ a : {a : α // a ∈ A}, f a.1 = p₁ a) ∧ P f
+    fun p₁ ↦ ∃ f : α → β, (∀ a : {a : α // a ∈ A}, f a.val = p₁ a) ∧ P f
   let Q₂ : ({a : α // a ∉ A} → β) → Prop :=
-    fun p₂ ↦ ∃ f : α → β, (∀ a : {a : α // a ∉ A}, f a.1 = p₂ a) ∧ Q f
+    fun p₂ ↦ ∃ f : α → β, (∀ a : {a : α // a ∉ A}, f a.val = p₂ a) ∧ Q f
   have hP_iff : ∀ f : α → β, P f ↔ P₁ (e f).1 := by
     intro f
     constructor
@@ -272,7 +272,7 @@ theorem uniformProb_forall_not_ge_of_asymmetricLLL {α β I : Type*}
         · have hTeq : T = S := Finset.Subset.antisymm hT (Finset.sdiff_eq_empty_iff_subset.mp hST)
           subst hTeq
           simp
-        · obtain ⟨j, hj⟩ := Finset.nonempty_iff_ne_empty.mpr hST
+        · obtain ⟨j, hj⟩ := Finset.ne_empty_iff_nonempty.mp hST
           have hjS : j ∈ S := (Finset.mem_sdiff.mp hj).1
           have hjT : j ∉ T := (Finset.mem_sdiff.mp hj).2
           let S' := S.erase j

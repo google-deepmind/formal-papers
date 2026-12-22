@@ -32,6 +32,11 @@ $\mathbb{R}^{\mathbb{N}}$.
   `Dynamics.exists_nontrivial_isHypercyclic_clm`,
   `Dynamics.exists_nontrivial_isTopologicallyTransitive_clm`: `[Nontrivial]` realizations on
   $\mathbb{R}^{\mathbb{N}}$.
+
+## References
+
+* Vincent Béhani, *Linear dynamics of an operator associated to the Collatz map*,
+  arXiv:2303.03203 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -90,7 +95,7 @@ private lemma hypercyclicVectors_eq_iInter_countableBasis [SecondCountableTopolo
     (T : X →L[𝕜] X) :
     {x : X | IsHypercyclicVector T x} =
       ⋂ b : {U : Set X | U ∈ TopologicalSpace.countableBasis X ∧ U.Nonempty},
-        ⋃ n : ℕ, ⇑(T ^ n) ⁻¹' b.1 := by
+        ⋃ n : ℕ, ⇑(T ^ n) ⁻¹' b.val := by
   ext x
   rw [Set.mem_ofPred_eq, isHypercyclicVector_iff,
     (TopologicalSpace.isBasis_countableBasis X).dense_iff, Set.mem_iInter]
@@ -108,7 +113,7 @@ theorem isGδ_hypercyclicVectors [SecondCountableTopology X] (T : X →L[𝕜] X
   have : Countable B := hB.to_subtype
   rw [hypercyclicVectors_eq_iInter_countableBasis T]
   exact IsGδ.iInter_of_isOpen fun b ↦ isOpen_iUnion fun n ↦
-    ((TopologicalSpace.isBasis_countableBasis X).isOpen b.2.1).preimage (T ^ n).continuous
+    ((TopologicalSpace.isBasis_countableBasis X).isOpen b.property.1).preimage (T ^ n).continuous
 
 /-- On a second-countable topological module $X$, if $T : X \to_L[\mathbb{K}] X$ is topologically
 transitive, then `{x : X | IsHypercyclicVector T x}` is residual in $X$. -/
@@ -121,11 +126,11 @@ theorem IsTopologicallyTransitive.residual_hypercyclicVectors [SecondCountableTo
   rw [hypercyclicVectors_eq_iInter_countableBasis T]
   refine countable_iInter_mem.mpr fun b ↦ residual_of_dense_open
     (isOpen_iUnion fun n ↦
-      ((TopologicalSpace.isBasis_countableBasis X).isOpen b.2.1).preimage (T ^ n).continuous)
+      ((TopologicalSpace.isBasis_countableBasis X).isOpen b.property.1).preimage (T ^ n).continuous)
     ((TopologicalSpace.isBasis_countableBasis X).dense_iff.mpr fun V hV hVne ↦ ?_)
-  obtain ⟨n, _, ⟨y, hyV, rfl⟩, hyU⟩ := (isTopologicallyTransitive_clm_iff T).mp hT V b.1
+  obtain ⟨n, _, ⟨y, hyV, rfl⟩, hyU⟩ := (isTopologicallyTransitive_clm_iff T).mp hT V b.val
     ((TopologicalSpace.isBasis_countableBasis X).isOpen hV) hVne
-    ((TopologicalSpace.isBasis_countableBasis X).isOpen b.2.1) b.2.2
+    ((TopologicalSpace.isBasis_countableBasis X).isOpen b.property.1) b.property.2
   exact ⟨y, hyV, Set.mem_iUnion.mpr ⟨n, hyU⟩⟩
 
 /-- On a second-countable Baire topological module $X$, if $T : X \to_L[\mathbb{K}] X$ is

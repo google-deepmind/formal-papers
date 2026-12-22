@@ -29,6 +29,12 @@ information, and distance-based near-coincidence information on `PMF X`.
   `InformationTheory.pmfCondNearCoincidenceProb`,
   `InformationTheory.pmfCondNearCoincidenceEntropy`,
   `InformationTheory.pmfNearCoincidenceMutualInfo`.
+
+## References
+
+* James Henderson, Yuta Nagano, Martina Milighetti, Andreas Tiffeau-Mayer, *Limits on Inferring
+  T-cell Specificity from Partial Information*, arXiv:2404.12565 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

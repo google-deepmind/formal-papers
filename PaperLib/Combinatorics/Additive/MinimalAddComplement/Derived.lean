@@ -53,6 +53,11 @@ every `n > Nat.brauerPosDerivedBound a` divisible by `Finset.univ.gcd a` can be 
 - `Nat.mem_closure_of_gt_brauerDerivedBound`,
   `Nat.mem_closure_of_gt_brauerDerivedBound_of_gcd_eq_one`: inductive submonoid membership above
   `Nat.brauerDerivedBound a` and its coprime specialization.
+
+## References
+
+* Min Tang, Wenjing He, *On a problem of minimal additive complements for not eventually
+  periodic $S$-difference sets*, arXiv:2607.27059 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

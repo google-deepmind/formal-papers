@@ -58,6 +58,11 @@ explicit `3 × 2` complex and `3 × 3` positive-definite witnesses.
   Gram determinant Cauchy–Schwarz inequality and case analyses.
 * `Matrix.exists_gramCauchySchwarz_witnesses`: concrete `3 × 2` complex and `3 × 3`
   non-diagonal Hermitian positive-definite witnesses for strict inequality and equality.
+
+## References
+
+* Avram Sidi, *Analogue of the Cauchy-Schwarz inequality for determinants: a simple proof*,
+  arXiv:2403.19691 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -862,9 +867,10 @@ private lemma exists_conjTranspose_mul_self_eq_of_posDef {𝕜 ι : Type*} [Fint
     ∃ C : Matrix ι ι 𝕜, Function.Injective C.mulVec ∧ Cᴴ * C = M :=
   exists_conjTranspose_mul_self_eq_of_re_pos hM.isHermitian (re_pos_of_posDef hM)
 
-private lemma rank_mul_left_of_injective {𝕜 ι κ : Type*} [Field 𝕜] [Fintype ι] [Fintype κ]
+private lemma rank_mul_left_of_injective {𝕜 ι κ : Type*} [Field 𝕜] [Fintype ι] [Finite κ]
     {C : Matrix ι ι 𝕜} (hC : Function.Injective C.mulVec) (A : Matrix ι κ 𝕜) :
     (C * A).rank = A.rank := by
+  have : Fintype κ := Fintype.ofFinite κ
   have hC_rank : C.rank = Fintype.card ι :=
     (Matrix.rank_eq_card_iff_mulVec_injective C).mpr hC
   exact Matrix.rank_mul_eq_right_of_rank_eq_card C A hC_rank

@@ -211,9 +211,9 @@ lemma ne_endpoints_of_mem_path_int {G : SimpleGraph V} {u v : V}
 /-- If a walk `p` starts at `u`, ends at `v`, and avoids `S` on `p.support.tail.dropLast`, then
 its shortened path `p.toPath` also avoids `S` on its internal vertices. -/
 lemma toPath_int_subset_int [DecidableEq V] {G : SimpleGraph V} {u v : V} (p : G.Walk u v)
-    {x : V} (hx : x ∈ p.toPath.1.support.tail.dropLast) :
+    {x : V} (hx : x ∈ p.toPath.val.support.tail.dropLast) :
     x ∈ p.support.tail.dropLast := by
-  have hpath : p.toPath.1.IsPath := p.toPath.2
+  have hpath : p.toPath.val.IsPath := p.toPath.property
   have ⟨hxu, hxv⟩ := ne_endpoints_of_mem_path_int hpath hx
   have hx_mem : x ∈ p.support :=
     Walk.support_toPath_subset_support p (List.mem_of_mem_tail (List.dropLast_subset _ hx))
@@ -350,8 +350,8 @@ theorem RotationScheme.IsPlanarMap.faceWalk_no_chord_of_threeConnected
   obtain ⟨w₂, q₁, hw₂, hq₁_drop, hq₁_sub⟩ := exists_first_hit_walk p₀ hb_mem
   obtain ⟨w₁, q₂rev, hw₁, hq₂_drop, hq₂_sub⟩ := exists_first_hit_walk q₁.reverse ha_mem
   let q₂ : G.Walk w₁ w₂ := q₂rev.reverse
-  let Q : G.Walk w₁ w₂ := q₂.toPath.1
-  have hQ_path : Q.IsPath := q₂.toPath.2
+  let Q : G.Walk w₁ w₂ := q₂.toPath.val
+  have hQ_path : Q.IsPath := q₂.toPath.property
   obtain ⟨k₁, hk₁, hk1_gt, hk1_lt, rfl⟩ := hw₁
   obtain ⟨k₂, hk₂, hk2_out, rfl⟩ := hw₂
   have hne_k12 : F[k₁]'hk₁ ≠ F[k₂]'hk₂ := fun h ↦ by
@@ -466,7 +466,7 @@ section ComponentObstructions
 
 /-- Lift a walk in `G.induce T` to a walk in `G` whose support stays inside `T`. -/
 def liftInduceWalk {G : SimpleGraph V} {T : Set V} {u v : T}
-    (p : (G.induce T).Walk u v) : G.Walk u.1 v.1 :=
+    (p : (G.induce T).Walk u v) : G.Walk u.val v.val :=
   p.map (Embedding.induce T).toHom
 
 lemma liftInduceWalk_support {G : SimpleGraph V} {T : Set V} {u v : T}
@@ -483,7 +483,7 @@ lemma liftInduceWalk_mem {G : SimpleGraph V} {T : Set V} {u v : T}
     (p : (G.induce T).Walk u v) {x : V} (hx : x ∈ (liftInduceWalk p).support) : x ∈ T := by
   rw [liftInduceWalk_support, List.mem_map] at hx
   obtain ⟨y, _, rfl⟩ := hx
-  exact y.2
+  exact y.property
 
 lemma liftInduceWalk_comp {G : SimpleGraph V} {T : Set V} {u v : T}
     (p : (G.induce T).Walk u v) {x : V} (hx : x ∈ (liftInduceWalk p).support) :
@@ -510,9 +510,9 @@ lemma exists_tripod_of_component {G : SimpleGraph V} {S : Set V}
     (C : (G.induce Sᶜ).ConnectedComponent)
     {u₁ u₂ u₃ : V} (hu₁ : u₁ ∈ S) (hu₂ : u₂ ∈ S) (hu₃ : u₃ ∈ S)
     (h12 : u₁ ≠ u₂) (h13 : u₁ ≠ u₃) (h23 : u₂ ≠ u₃)
-    (hw₁ : ∃ w : (Sᶜ : Set V), (G.induce Sᶜ).connectedComponentMk w = C ∧ G.Adj w.1 u₁)
-    (hw₂ : ∃ w : (Sᶜ : Set V), (G.induce Sᶜ).connectedComponentMk w = C ∧ G.Adj w.1 u₂)
-    (hw₃ : ∃ w : (Sᶜ : Set V), (G.induce Sᶜ).connectedComponentMk w = C ∧ G.Adj w.1 u₃) :
+    (hw₁ : ∃ w : (Sᶜ : Set V), (G.induce Sᶜ).connectedComponentMk w = C ∧ G.Adj w.val u₁)
+    (hw₂ : ∃ w : (Sᶜ : Set V), (G.induce Sᶜ).connectedComponentMk w = C ∧ G.Adj w.val u₂)
+    (hw₃ : ∃ w : (Sᶜ : Set V), (G.induce Sᶜ).connectedComponentMk w = C ∧ G.Adj w.val u₃) :
     ∃ (z : V) (hz : z ∉ S)
       (π₁ : G.Walk z u₁) (π₂ : G.Walk z u₂) (π₃ : G.Walk z u₃),
       (G.induce Sᶜ).connectedComponentMk ⟨z, hz⟩ = C ∧
@@ -532,14 +532,14 @@ lemma exists_tripod_of_component {G : SimpleGraph V} {S : Set V}
   obtain ⟨w₂, hw₂C, hadj₂⟩ := hw₂
   obtain ⟨w₃, hw₃C, hadj₃⟩ := hw₃
   obtain ⟨p12_raw⟩ := ConnectedComponent.exact (hw₁C.trans hw₂C.symm)
-  let p12 : (G.induce Sᶜ).Walk w₁ w₂ := p12_raw.toPath.1
-  have hp12_path : p12.IsPath := p12_raw.toPath.2
+  let p12 : (G.induce Sᶜ).Walk w₁ w₂ := p12_raw.toPath.val
+  have hp12_path : p12.IsPath := p12_raw.toPath.property
   obtain ⟨q31_raw⟩ := ConnectedComponent.exact (hw₃C.trans hw₁C.symm)
   let T12 : Set (Sᶜ : Set V) := {x | x ∈ p12.support}
   obtain ⟨z, q3z_raw, hz12, hq3z_drop, _⟩ :=
     exists_first_hit_walk q31_raw (show w₁ ∈ T12 from Walk.start_mem_support p12)
-  let q3z : (G.induce Sᶜ).Walk w₃ z := q3z_raw.toPath.1
-  have hq3z_path : q3z.IsPath := q3z_raw.toPath.2
+  let q3z : (G.induce Sᶜ).Walk w₃ z := q3z_raw.toPath.val
+  have hq3z_path : q3z.IsPath := q3z_raw.toPath.property
   have hzC : (G.induce Sᶜ).connectedComponentMk z = C :=
     (ConnectedComponent.sound (p12.takeUntil z hz12).reachable.symm).trans hw₁C
   let r₁_ind : (G.induce Sᶜ).Walk z w₁ := (p12.takeUntil z hz12).reverse
@@ -548,12 +548,12 @@ lemma exists_tripod_of_component {G : SimpleGraph V} {S : Set V}
   have hr1_path : r₁_ind.IsPath := (hp12_path.takeUntil hz12).reverse
   have hr2_path : r₂_ind.IsPath := hp12_path.dropUntil hz12
   have hr3_path : r₃_ind.IsPath := hq3z_path.reverse
-  let r₁ : G.Walk z.1 w₁.1 := liftInduceWalk r₁_ind
-  let r₂ : G.Walk z.1 w₂.1 := liftInduceWalk r₂_ind
-  let r₃ : G.Walk z.1 w₃.1 := liftInduceWalk r₃_ind
-  let π₁ : G.Walk z.1 u₁ := r₁.concat hadj₁
-  let π₂ : G.Walk z.1 u₂ := r₂.concat hadj₂
-  let π₃ : G.Walk z.1 u₃ := r₃.concat hadj₃
+  let r₁ : G.Walk z.val w₁.val := liftInduceWalk r₁_ind
+  let r₂ : G.Walk z.val w₂.val := liftInduceWalk r₂_ind
+  let r₃ : G.Walk z.val w₃.val := liftInduceWalk r₃_ind
+  let π₁ : G.Walk z.val u₁ := r₁.concat hadj₁
+  let π₂ : G.Walk z.val u₂ := r₂.concat hadj₂
+  let π₃ : G.Walk z.val u₃ := r₃.concat hadj₃
   have hu_not_r : ∀ {w : (Sᶜ : Set V)} (r : (G.induce Sᶜ).Walk z w) {u : V},
       u ∈ S → u ∉ (liftInduceWalk r).support := fun {_} r {_} hu hmem ↦
     liftInduceWalk_mem r hmem hu
@@ -566,10 +566,10 @@ lemma exists_tripod_of_component {G : SimpleGraph V} {S : Set V}
   have hπ1_ne : π₁.darts ≠ [] := by simp [π₁, Walk.darts_concat]
   have hπ2_ne : π₂.darts ≠ [] := by simp [π₂, Walk.darts_concat]
   have hπ3_ne : π₃.darts ≠ [] := by simp [π₃, Walk.darts_concat]
-  have hdrop_eq : ∀ {w : (Sᶜ : Set V)} (r : (G.induce Sᶜ).Walk z w) {u : V} (hadj : G.Adj w.1 u),
+  have hdrop_eq : ∀ {w : (Sᶜ : Set V)} (r : (G.induce Sᶜ).Walk z w) {u : V} (hadj : G.Adj w.val u),
       ((liftInduceWalk r).concat hadj).support.dropLast = (liftInduceWalk r).support :=
     fun {_} r {_} hadj ↦ by rw [Walk.support_concat, List.dropLast_concat]
-  have hdrop_C : ∀ {w : (Sᶜ : Set V)} (r : (G.induce Sᶜ).Walk z w) {u : V} (hadj : G.Adj w.1 u),
+  have hdrop_C : ∀ {w : (Sᶜ : Set V)} (r : (G.induce Sᶜ).Walk z w) {u : V} (hadj : G.Adj w.val u),
       ∀ x ∈ ((liftInduceWalk r).concat hadj).support.dropLast,
         ∃ hx : x ∉ S, (G.induce Sᶜ).connectedComponentMk ⟨x, hx⟩ = C := by
     intro w r u hadj x hx
@@ -623,30 +623,30 @@ lemma exists_tripod_of_component {G : SimpleGraph V} {S : Set V}
     · exact hq3z_drop y hdl hyp12
     · exact hy_ne_z hend
   have htail_concat : ∀ {w : (Sᶜ : Set V)} (r : (G.induce Sᶜ).Walk z w) {u : V}
-      (hadj : G.Adj w.1 u) {x : V},
+      (hadj : G.Adj w.val u) {x : V},
       x ∈ ((liftInduceWalk r).concat hadj).support.tail ↔
-        (∃ y ∈ r.support.tail, y.1 = x) ∨ x = u := by
+        (∃ y ∈ r.support.tail, y.val = x) ∨ x = u := by
     intro w r u hadj x
     have hne : (liftInduceWalk r).support ≠ [] := Walk.support_ne_nil _
     rw [Walk.support_concat, List.tail_append_of_ne_nil hne, List.mem_append, List.mem_singleton,
       liftInduceWalk_support, ← List.map_tail, List.mem_map]
   have hmem_concat : ∀ {w : (Sᶜ : Set V)} (r : (G.induce Sᶜ).Walk z w) {u : V}
-      (hadj : G.Adj w.1 u) {x : V},
+      (hadj : G.Adj w.val u) {x : V},
       x ∈ ((liftInduceWalk r).concat hadj).support ↔
-        (∃ y ∈ r.support, y.1 = x) ∨ x = u := by
+        (∃ y ∈ r.support, y.val = x) ∨ x = u := by
     intro w r u hadj x
     rw [Walk.support_concat, List.mem_append, List.mem_singleton, liftInduceWalk_support,
       List.mem_map]
-  refine ⟨z.1, z.2, π₁, π₂, π₃, hzC, hπ1_path, hπ2_path, hπ3_path, hπ1_ne, hπ2_ne, hπ3_ne,
+  refine ⟨z.val, z.property, π₁, π₂, π₃, hzC, hπ1_path, hπ2_path, hπ3_path, hπ1_ne, hπ2_ne, hπ3_ne,
     hdrop_C r₁_ind hadj₁, hdrop_C r₂_ind hadj₂, hdrop_C r₃_ind hadj₃, ?_, ?_, ?_⟩
   · intro x hx1 hx2
     rw [htail_concat] at hx1; rw [hmem_concat] at hx2
     rcases hx1 with ⟨y, hy1, rfl⟩ | rfl
     · rcases hx2 with ⟨y', hy2, hyy'⟩ | hyu
       · exact hr12_disj y hy1 (Subtype.ext hyy'.symm ▸ hy2)
-      · exact y.2 (hyu ▸ hu₂)
+      · exact y.property (hyu ▸ hu₂)
     · rcases hx2 with ⟨y', _, hy'⟩ | h
-      · exact y'.2 (hy' ▸ hu₁)
+      · exact y'.property (hy' ▸ hu₁)
       · exact h12 h
   · intro x hx1 hx3
     rw [htail_concat] at hx1; rw [hmem_concat] at hx3
@@ -666,9 +666,9 @@ lemma exists_tripod_of_component {G : SimpleGraph V} {S : Set V}
         rcases hy3 with rfl | hy3'
         · exact hy_ne_z (Subtype.ext hyy'.symm)
         · exact hr3_disj y (Subtype.ext hyy'.symm ▸ hy3') hy_p12
-      · exact y.2 (hyu ▸ hu₃)
+      · exact y.property (hyu ▸ hu₃)
     · rcases hx3 with ⟨y', _, hy'⟩ | h
-      · exact y'.2 (hy' ▸ hu₁)
+      · exact y'.property (hy' ▸ hu₁)
       · exact h13 h
   · intro x hx2 hx3
     rw [htail_concat] at hx2; rw [hmem_concat] at hx3
@@ -686,17 +686,17 @@ lemma exists_tripod_of_component {G : SimpleGraph V} {S : Set V}
         rcases hy3 with rfl | hy3'
         · exact hy_ne_z (Subtype.ext hyy'.symm)
         · exact hr3_disj y (Subtype.ext hyy'.symm ▸ hy3') hy_p12
-      · exact y.2 (hyu ▸ hu₃)
+      · exact y.property (hyu ▸ hu₃)
     · rcases hx3 with ⟨y', _, hy'⟩ | h
-      · exact y'.2 (hy' ▸ hu₂)
+      · exact y'.property (hy' ▸ hu₂)
       · exact h23 h
 
 /-- Build a path between two vertices `u, v ∈ S` whose internal vertices lie inside a single
 component `C` of `G.induce Sᶜ`. -/
 lemma exists_path_through_component {G : SimpleGraph V} {S : Set V}
     (C : (G.induce Sᶜ).ConnectedComponent) {u v : V} (hu : u ∈ S) (hv : v ∈ S) (huv : u ≠ v)
-    (hw₁ : ∃ w : (Sᶜ : Set V), (G.induce Sᶜ).connectedComponentMk w = C ∧ G.Adj u w.1)
-    (hw₂ : ∃ w : (Sᶜ : Set V), (G.induce Sᶜ).connectedComponentMk w = C ∧ G.Adj w.1 v) :
+    (hw₁ : ∃ w : (Sᶜ : Set V), (G.induce Sᶜ).connectedComponentMk w = C ∧ G.Adj u w.val)
+    (hw₂ : ∃ w : (Sᶜ : Set V), (G.induce Sᶜ).connectedComponentMk w = C ∧ G.Adj w.val v) :
     ∃ (P : G.Walk u v), P.IsPath ∧ P.darts ≠ [] ∧ 2 ≤ P.length ∧
       (∀ x ∈ P.support.tail.dropLast, ∃ hx : x ∉ S,
         (G.induce Sᶜ).connectedComponentMk ⟨x, hx⟩ = C) := by
@@ -704,9 +704,9 @@ lemma exists_path_through_component {G : SimpleGraph V} {S : Set V}
   obtain ⟨w₁, hw₁C, hadj₁⟩ := hw₁
   obtain ⟨w₂, hw₂C, hadj₂⟩ := hw₂
   obtain ⟨p_raw⟩ := ConnectedComponent.exact (hw₁C.trans hw₂C.symm)
-  let p_ind := p_raw.toPath.1
-  have hp_path : p_ind.IsPath := p_raw.toPath.2
-  let r : G.Walk w₁.1 w₂.1 := liftInduceWalk p_ind
+  let p_ind := p_raw.toPath.val
+  have hp_path : p_ind.IsPath := p_raw.toPath.property
+  let r : G.Walk w₁.val w₂.val := liftInduceWalk p_ind
   let P : G.Walk u v := Walk.cons hadj₁ (r.concat hadj₂)
   have hr_path : r.IsPath := liftInduceWalk_isPath hp_path
   have hrc_path : (r.concat hadj₂).IsPath :=
@@ -732,16 +732,16 @@ lemma not_alternating_four_of_components [Finite V] {G : SimpleGraph V}
     (hi4 : i₄ < (R.faceWalk d₀).length)
     (h1 : ∃ w : ({v : V | v ∈ R.faceWalk d₀}ᶜ : Set V),
       (G.induce {v : V | v ∈ R.faceWalk d₀}ᶜ).connectedComponentMk w = C₁ ∧
-      G.Adj ((R.faceWalk d₀)[i₁]'(by omega)) w.1)
+      G.Adj ((R.faceWalk d₀)[i₁]'(by omega)) w.val)
     (h2 : ∃ w : ({v : V | v ∈ R.faceWalk d₀}ᶜ : Set V),
       (G.induce {v : V | v ∈ R.faceWalk d₀}ᶜ).connectedComponentMk w = C₂ ∧
-      G.Adj ((R.faceWalk d₀)[i₂]'(by omega)) w.1)
+      G.Adj ((R.faceWalk d₀)[i₂]'(by omega)) w.val)
     (h3' : ∃ w : ({v : V | v ∈ R.faceWalk d₀}ᶜ : Set V),
       (G.induce {v : V | v ∈ R.faceWalk d₀}ᶜ).connectedComponentMk w = C₁ ∧
-      G.Adj ((R.faceWalk d₀)[i₃]'(by omega)) w.1)
+      G.Adj ((R.faceWalk d₀)[i₃]'(by omega)) w.val)
     (h4 : ∃ w : ({v : V | v ∈ R.faceWalk d₀}ᶜ : Set V),
       (G.induce {v : V | v ∈ R.faceWalk d₀}ᶜ).connectedComponentMk w = C₂ ∧
-      G.Adj ((R.faceWalk d₀)[i₄]'hi4) w.1) : False := by
+      G.Adj ((R.faceWalk d₀)[i₄]'hi4) w.val) : False := by
   have h2c : G.IsVertexConnected 2 := h3.two_of_three
   obtain ⟨hnd, hlen⟩ := hP.faceWalk_nodup_of_twoConnected h2c d₀
   have hcl : G.IsClosedSeqWalk (R.faceWalk d₀) :=
@@ -950,7 +950,7 @@ lemma exists_cycle_arc_avoiding {G : SimpleGraph V} {L : List V}
         exact ⟨b, hb, le_rfl, hx⟩
       · obtain ⟨q, _, _, hq_sup, hq_ed⟩ :=
           exists_cycle_arc_walk hcl hnd hlen (a := b) (b := L.length - 1) (by omega) (by omega)
-        refine ⟨q.toPath.1, q.toPath.2, ?_, ?_⟩
+        refine ⟨q.toPath.val, q.toPath.property, ?_, ?_⟩
         · intro x hx
           have hx' := Walk.support_toPath_subset_support q hx
           have hcons : q.support = (L[b]'hb) :: q.support.tail := walk_support_eq_cons_tail q
@@ -973,7 +973,7 @@ lemma exists_cycle_arc_avoiding {G : SimpleGraph V} {L : List V}
         exact ⟨0, by omega, by omega, hx⟩
       · obtain ⟨q, _, _, hq_sup, hq_ed⟩ :=
           exists_cycle_arc_walk hcl hnd hlen (a := 0) (b := a) (by omega) ha
-        refine ⟨q.toPath.1, q.toPath.2, ?_, ?_⟩
+        refine ⟨q.toPath.val, q.toPath.property, ?_, ?_⟩
         · intro x hx
           have hx' := Walk.support_toPath_subset_support q hx
           have hcons : q.support = (L[0]'(by omega)) :: q.support.tail :=
@@ -1028,15 +1028,15 @@ lemma exists_cycle_arc_avoiding {G : SimpleGraph V} {L : List V}
         · exact ⟨_, hwrap_pair, rfl⟩
         · exact hq2_ed e he2'
   · obtain ⟨q, _, _, hq_sup, hq_ed⟩ := exists_cycle_arc_walk hcl hnd hlen hab hb
-    let P := q.toPath.1
+    let P := q.toPath.val
     have hP_ne : P.darts ≠ [] := by
       intro hnil
       have hlen0 := Walk.eq_of_length_eq_zero
         (by simpa [Walk.length_darts] using congrArg List.length hnil)
       have := hnd.getElem_inj_iff.mp hlen0; omega
-    refine ⟨P, hP_ne, q.toPath.2, ?_, ?_⟩
+    refine ⟨P, hP_ne, q.toPath.property, ?_, ?_⟩
     · intro x hx
-      have ⟨hxa, hxb⟩ := ne_endpoints_of_mem_path_int q.toPath.2 hx
+      have ⟨hxa, hxb⟩ := ne_endpoints_of_mem_path_int q.toPath.property hx
       have hx_q : x ∈ q.support :=
         Walk.support_toPath_subset_support q (List.mem_of_mem_tail (List.dropLast_subset _ hx))
       have hcons : q.support = (L[a]'ha) :: q.support.tail := walk_support_eq_cons_tail q

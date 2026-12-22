@@ -45,6 +45,11 @@ over arbitrary commutative rings:
   `BinaryLie.IsLieSuperalgebra.toIsBinaryLieSuperalgebra`
 - `BinaryLie.instIsBinaryLieAlgebraEvenPart`, `BinaryLie.evenAct`,
   `BinaryLie.isBinaryLieModule_evenAct`
+
+## References
+
+* Renato Fehlberg Júnior, Ivan Kaygorodov, *On the Kantor product, II*, arXiv:2201.00174 (2022)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -1009,7 +1014,7 @@ variable [IsBinaryLieSuperalgebra R 𝒮]
 instance instNonUnitalNonAssocRingEvenPart : NonUnitalNonAssocRing ↥(𝒮 0) :=
   { (inferInstance : AddCommGroup ↥(𝒮 0)) with
     mul := fun a b ↦ ⟨(a : S) * (b : S), by
-      simpa using IsBinaryLieSuperalgebra.mul_mem_grading (R := R) (𝒮 := 𝒮) a.2 b.2⟩
+      simpa using IsBinaryLieSuperalgebra.mul_mem_grading (R := R) (𝒮 := 𝒮) a.property b.property⟩
     left_distrib := fun _ _ _ ↦ Subtype.ext (mul_add _ _ _)
     right_distrib := fun _ _ _ ↦ Subtype.ext (add_mul _ _ _)
     zero_mul := fun _ ↦ Subtype.ext (zero_mul _)
@@ -1028,9 +1033,10 @@ instance instSMulCommClassEvenPart : SMulCommClass R ↥(𝒮 0) ↥(𝒮 0) :=
 
 /-- The even part `↥(𝒮 0)` of a binary Lie superalgebra is a binary Lie algebra. -/
 instance instIsBinaryLieAlgebraEvenPart : IsBinaryLieAlgebra ↥(𝒮 0) where
-  mul_skew a b := Subtype.ext (mul_even_even (𝒮 := 𝒮) a.2 b.2)
+  mul_skew a b := Subtype.ext (mul_even_even (𝒮 := 𝒮) a.property b.property)
   sbl_eq_zero a b c d := Subtype.ext <| by
-    have h := IsBinaryLieSuperalgebra.sbl_eq_zero (R := R) (𝒮 := 𝒮) a.2 b.2 c.2 d.2
+    have h := IsBinaryLieSuperalgebra.sbl_eq_zero (R := R) (𝒮 :=
+        𝒮) a.property b.property c.property d.property
     simpa only [sblExpr_apply, koszulSign_zero_left, one_smul, Submodule.coe_add,
       Submodule.coe_sub, coe_mul_evenPart, Submodule.coe_zero] using h
 
@@ -1038,7 +1044,7 @@ instance instIsBinaryLieAlgebraEvenPart : IsBinaryLieAlgebra ↥(𝒮 0) where
 def evenAct : ↥(𝒮 0) →ₗ[R] ↥(𝒮 1) →ₗ[R] ↥(𝒮 1) :=
   LinearMap.mk₂ R
     (fun a x ↦ ⟨(a : S) * (x : S), by
-      simpa using IsBinaryLieSuperalgebra.mul_mem_grading (R := R) (𝒮 := 𝒮) a.2 x.2⟩)
+      simpa using IsBinaryLieSuperalgebra.mul_mem_grading (R := R) (𝒮 := 𝒮) a.property x.property⟩)
     (fun _ _ _ ↦ Subtype.ext (add_mul _ _ _)) (fun _ _ _ ↦ Subtype.ext (smul_mul_assoc _ _ _))
     (fun _ _ _ ↦ Subtype.ext (mul_add _ _ _)) (fun _ _ _ ↦ Subtype.ext (mul_smul_comm _ _ _))
 
@@ -1088,12 +1094,13 @@ theorem isBinaryLieModule_evenAct : IsBinaryLieModule (evenAct 𝒮) := by
     SplitNullExt.ext (by simp [e, o]) (by simp [e, o])
   have h_coe_o : ∀ (x : ↥(𝒮 1)) (a : ↥(𝒮 0)),
       ((-(evenAct 𝒮 a x) : ↥(𝒮 1)) : S) = (x : S) * (a : S) := fun x a ↦ by
-    rw [Submodule.coe_neg, coe_evenAct, mul_odd_even (𝒮 := 𝒮) x.2 a.2]
+    rw [Submodule.coe_neg, coe_evenAct, mul_odd_even (𝒮 := 𝒮) x.property a.property]
   have h_eeee : ∀ a b c d : ↥(𝒮 0), sblExpr 0 0 0 0 (e a) (e b) (e c) (e d) = 0 := fun a b c d ↦
     SplitNullExt.ext (IsBinaryLieAlgebra.sbl_eq_zero a b c d) (by simp [sblExpr_apply, e, hee])
   have h_eeeo : ∀ a b c : ↥(𝒮 0), ∀ t : ↥(𝒮 1), sblExpr 0 0 0 0 (e a) (e b) (e c) (o t) = 0 :=
     fun a b c t ↦ SplitNullExt.ext (by simp [sblExpr_apply, e, o, hee, heo, hoe]) (Subtype.ext <| by
-      have h := IsBinaryLieSuperalgebra.sbl_eq_zero (R := R) (𝒮 := 𝒮) a.2 b.2 c.2 t.2
+      have h := IsBinaryLieSuperalgebra.sbl_eq_zero (R := R) (𝒮 :=
+          𝒮) a.property b.property c.property t.property
       simp only [sblExpr_apply, koszulSign_zero_left, one_smul] at h ⊢
       simpa only [e, o, hee, heo, hoe, SplitNullExt.snd_add, SplitNullExt.snd_sub,
         SplitNullExt.snd_mk, SplitNullExt.snd_zero, Submodule.coe_add, Submodule.coe_sub,
@@ -1101,7 +1108,8 @@ theorem isBinaryLieModule_evenAct : IsBinaryLieModule (evenAct 𝒮) := by
   have h_eeoe : ∀ a b : ↥(𝒮 0), ∀ z : ↥(𝒮 1), ∀ d : ↥(𝒮 0),
       sblExpr 0 0 0 0 (e a) (e b) (o z) (e d) = 0 :=
     fun a b z d ↦ SplitNullExt.ext (by simp [sblExpr_apply, e, o, hee, heo, hoe]) (Subtype.ext <| by
-      have h := IsBinaryLieSuperalgebra.sbl_eq_zero (R := R) (𝒮 := 𝒮) a.2 b.2 z.2 d.2
+      have h := IsBinaryLieSuperalgebra.sbl_eq_zero (R := R) (𝒮 :=
+          𝒮) a.property b.property z.property d.property
       simp only [sblExpr_apply, koszulSign_zero_right, one_smul] at h ⊢
       simpa only [e, o, hee, heo, hoe, SplitNullExt.snd_add, SplitNullExt.snd_sub,
         SplitNullExt.snd_mk, SplitNullExt.snd_zero, Submodule.coe_add, Submodule.coe_sub,
@@ -1109,7 +1117,8 @@ theorem isBinaryLieModule_evenAct : IsBinaryLieModule (evenAct 𝒮) := by
   have h_eoee : ∀ a : ↥(𝒮 0), ∀ y : ↥(𝒮 1), ∀ c d : ↥(𝒮 0),
       sblExpr 0 0 0 0 (e a) (o y) (e c) (e d) = 0 :=
     fun a y c d ↦ SplitNullExt.ext (by simp [sblExpr_apply, e, o, hee, heo, hoe]) (Subtype.ext <| by
-      have h := IsBinaryLieSuperalgebra.sbl_eq_zero (R := R) (𝒮 := 𝒮) a.2 y.2 c.2 d.2
+      have h := IsBinaryLieSuperalgebra.sbl_eq_zero (R := R) (𝒮 :=
+          𝒮) a.property y.property c.property d.property
       simp only [sblExpr_apply, koszulSign_zero_left, one_smul] at h ⊢
       simpa only [e, o, hee, heo, hoe, SplitNullExt.snd_add, SplitNullExt.snd_sub,
         SplitNullExt.snd_mk, SplitNullExt.snd_zero, Submodule.coe_add, Submodule.coe_sub,
@@ -1117,7 +1126,8 @@ theorem isBinaryLieModule_evenAct : IsBinaryLieModule (evenAct 𝒮) := by
   have h_oeee : ∀ x : ↥(𝒮 1), ∀ b c d : ↥(𝒮 0),
       sblExpr 0 0 0 0 (o x) (e b) (e c) (e d) = 0 :=
     fun x b c d ↦ SplitNullExt.ext (by simp [sblExpr_apply, e, o, hee, heo, hoe]) (Subtype.ext <| by
-      have h := IsBinaryLieSuperalgebra.sbl_eq_zero (R := R) (𝒮 := 𝒮) x.2 b.2 c.2 d.2
+      have h := IsBinaryLieSuperalgebra.sbl_eq_zero (R := R) (𝒮 :=
+          𝒮) x.property b.property c.property d.property
       simp only [sblExpr_apply, koszulSign_zero_right, one_smul] at h ⊢
       simpa only [e, o, hee, heo, hoe, SplitNullExt.snd_add, SplitNullExt.snd_sub,
         SplitNullExt.snd_mk, SplitNullExt.snd_zero, Submodule.coe_add, Submodule.coe_sub,

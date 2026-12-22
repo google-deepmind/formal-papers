@@ -44,6 +44,11 @@ graphs.
   `SimpleGraph.matchingBookThickness_cycleGraph_of_odd`,
   `SimpleGraph.isNearlyDispersable_cycleGraph_of_odd`, and explicit witnesses on `cycleGraph 4`
   and `cycleGraph 3`.
+
+## References
+
+* Samuel S. Joslin, Paul C. Kainen, Shannon Overbay, *On dispersability of some products of
+  cycles*, arXiv:2108.11839 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -328,14 +333,14 @@ spine placement `pos : V → α` if it is a proper edge coloring and assigns dis
 two crossing edges. -/
 def IsNoncrossingEdgeColoring {V α β : Type*} [LinearOrder α] (G : SimpleGraph V)
     (pos : V → α) (c : G.EdgeLabeling β) : Prop :=
-  G.IsProperEdgeColoring c ∧ ∀ ⦃e₁ e₂ : G.edgeSet⦄, IsChordCrossing pos e₁.1 e₂.1 → c e₁ ≠ c e₂
+  G.IsProperEdgeColoring c ∧ ∀ ⦃e₁ e₂ : G.edgeSet⦄, IsChordCrossing pos e₁.val e₂.val → c e₁ ≠ c e₂
 
 /-- Definitional expansion of `SimpleGraph.IsNoncrossingEdgeColoring`. -/
 theorem isNoncrossingEdgeColoring_def {V α β : Type*} [LinearOrder α] (G : SimpleGraph V)
     (pos : V → α) (c : G.EdgeLabeling β) :
     G.IsNoncrossingEdgeColoring pos c =
       (G.IsProperEdgeColoring c ∧
-        ∀ ⦃e₁ e₂ : G.edgeSet⦄, IsChordCrossing pos e₁.1 e₂.1 → c e₁ ≠ c e₂) := by
+        ∀ ⦃e₁ e₂ : G.edgeSet⦄, IsChordCrossing pos e₁.val e₂.val → c e₁ ≠ c e₂) := by
   rfl
 
 /-- Characterization of `SimpleGraph.IsNoncrossingEdgeColoring`. -/
@@ -343,7 +348,7 @@ theorem isNoncrossingEdgeColoring_iff {V α β : Type*} [LinearOrder α] {G : Si
     {pos : V → α} {c : G.EdgeLabeling β} :
     G.IsNoncrossingEdgeColoring pos c ↔
       G.IsProperEdgeColoring c ∧
-        ∀ ⦃e₁ e₂ : G.edgeSet⦄, IsChordCrossing pos e₁.1 e₂.1 → c e₁ ≠ c e₂ :=
+        ∀ ⦃e₁ e₂ : G.edgeSet⦄, IsChordCrossing pos e₁.val e₂.val → c e₁ ≠ c e₂ :=
   Iff.rfl
 
 /-- A noncrossing edge coloring is in particular a proper edge coloring. -/
@@ -356,14 +361,14 @@ theorem IsNoncrossingEdgeColoring.isProperEdgeColoring {V α β : Type*} [Linear
 theorem IsNoncrossingEdgeColoring.ne_of_isChordCrossing {V α β : Type*} [LinearOrder α]
     {G : SimpleGraph V} {pos : V → α} {c : G.EdgeLabeling β}
     (hc : G.IsNoncrossingEdgeColoring pos c) {e₁ e₂ : G.edgeSet}
-    (hcross : IsChordCrossing pos e₁.1 e₂.1) : c e₁ ≠ c e₂ :=
+    (hcross : IsChordCrossing pos e₁.val e₂.val) : c e₁ ≠ c e₂ :=
   hc.2 hcross
 
 /-- Every edge labeling on the edgeless graph `⊥` is vacuously a noncrossing edge coloring. -/
 theorem isNoncrossingEdgeColoring_bot {V α β : Type*} [LinearOrder α] (pos : V → α)
     (c : (⊥ : SimpleGraph V).EdgeLabeling β) :
     (⊥ : SimpleGraph V).IsNoncrossingEdgeColoring pos c :=
-  ⟨isProperEdgeColoring_bot c, fun e₁ _ _ ↦ False.elim (by simpa using e₁.2)⟩
+  ⟨isProperEdgeColoring_bot c, fun e₁ _ _ ↦ False.elim (by simpa using e₁.property)⟩
 
 /-- Post-composing a noncrossing edge coloring with an injective color map remains noncrossing. -/
 theorem IsNoncrossingEdgeColoring.compRight_of_injective {V α β δ : Type*} [LinearOrder α]
@@ -379,7 +384,7 @@ theorem IsNoncrossingEdgeColoring.pullback_of_injective_order {V W α β : Type*
     (hc : G.IsNoncrossingEdgeColoring pos c) (f : G' →g G) (hf : Function.Injective f) :
     G'.IsNoncrossingEdgeColoring (pos ∘ f) (c.pullback f) := by
   refine ⟨hc.1.pullback_of_injective f hf, fun e₁ e₂ hcross ↦ ?_⟩
-  have hcross' : IsChordCrossing pos (f.mapEdgeSet e₁).1 (f.mapEdgeSet e₂).1 := by
+  have hcross' : IsChordCrossing pos (f.mapEdgeSet e₁).val (f.mapEdgeSet e₂).val := by
     rw [isChordCrossing_iff] at hcross
     rw [isChordCrossing_iff]
     simpa [Hom.mapEdgeSet, chordLo_map, chordHi_map] using hcross
@@ -561,7 +566,7 @@ theorem exists_isMatchingBookEmbedding_le_of_isNoncrossingEdgeColoring {V : Type
       exact congrArg Subtype.val (eS.injective heq)
     refine ⟨k', hk', c', ⟨⟨fun e₁ e₂ hadj hcol ↦ hc.1 hadj (hinj e₁ e₂ hcol),
       fun e₁ e₂ hcross hcol ↦ hc.2 hcross (hinj e₁ e₂ hcol)⟩, fun y ↦ ?_⟩⟩
-    obtain ⟨x, hx⟩ := Finset.mem_image.mp (eS.symm y).2
+    obtain ⟨x, hx⟩ := Finset.mem_image.mp (eS.symm y).property
     refine ⟨x, ?_⟩
     have hsub : (⟨c x, Finset.mem_image_of_mem c (Finset.mem_univ x)⟩ : S) = eS.symm y :=
       Subtype.ext hx.2
@@ -576,8 +581,8 @@ theorem exists_isMatchingBookEmbedding_card_edgeFinset {V : Type*} [Fintype V]
       G.IsMatchingBookEmbedding #G.edgeFinset ω c := by
   let ω := Fintype.equivFin V
   let eEdge : G.edgeSet ≃ G.edgeFinset :=
-    { toFun := fun e ↦ ⟨e.1, mem_edgeFinset.mpr e.2⟩
-      invFun := fun e ↦ ⟨e.1, mem_edgeFinset.mp e.2⟩
+    { toFun := fun e ↦ ⟨e.val, mem_edgeFinset.mpr e.property⟩
+      invFun := fun e ↦ ⟨e.val, mem_edgeFinset.mp e.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let eC : G.edgeSet ≃ Fin #G.edgeFinset := eEdge.trans G.edgeFinset.equivFin
@@ -642,7 +647,7 @@ theorem matchingBookThickness_bot {V : Type*} [Fintype V] :
     (⊥ : SimpleGraph V).matchingBookThickness = 0 := by
   refine Nat.eq_zero_of_le_zero ?_
   refine matchingBookThickness_le_of_isNoncrossingEdgeColoring (k := 0)
-    (ω := Fintype.equivFin V) (c := fun e ↦ False.elim (by simpa using e.2)) ?_
+    (ω := Fintype.equivFin V) (c := fun e ↦ False.elim (by simpa using e.property)) ?_
   exact isNoncrossingEdgeColoring_bot _ _
 
 /-- A finite simple graph has matching book thickness `0` if and only if it is edgeless (`⊥`). -/
@@ -825,15 +830,15 @@ theorem IsRegularOfDegree.isBipartite_of_isNoncrossingEdgeColoring {V : Type*} [
     intro u w hadj hlt
     let k : Fin t := c ⟨s(u, w), hadj⟩
     have hbij :
-        ∀ x : V, Function.Bijective (fun y : G.neighborSet x ↦ c ⟨s(x, y.1), y.2⟩) := by
+        ∀ x : V, Function.Bijective (fun y : G.neighborSet x ↦ c ⟨s(x, y.val), y.property⟩) := by
       intro x
       refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨?_, ?_⟩
       · intro y₁ y₂ heq
         have hprop := isProperEdgeColoring_iff_forall_adj.mp hc.isProperEdgeColoring
-        exact Subtype.ext (hprop x y₁.1 y₂.1 y₁.2 y₂.2 heq)
+        exact Subtype.ext (hprop x y₁.val y₂.val y₁.property y₂.property heq)
       · rw [card_neighborSet_eq_degree, hreg x, Fintype.card_fin]
-    let mate : V → V := fun x ↦ ((hbij x).2 k).choose.1
-    have hmate_adj : ∀ x, G.Adj x (mate x) := fun x ↦ ((hbij x).2 k).choose.2
+    let mate : V → V := fun x ↦ ((hbij x).2 k).choose.val
+    have hmate_adj : ∀ x, G.Adj x (mate x) := fun x ↦ ((hbij x).2 k).choose.property
     have hmate_col : ∀ x, c ⟨s(x, mate x), hmate_adj x⟩ = k :=
       fun x ↦ ((hbij x).2 k).choose_spec
     have hmate_uniq : ∀ x y (hxy : G.Adj x y), c ⟨s(x, y), hxy⟩ = k → y = mate x := by
@@ -952,7 +957,7 @@ private lemma maxDegree_cycleGraph {n : ℕ} (hn : 3 ≤ n) :
 
 private lemma not_isChordCrossing_cycleGraph {n : ℕ} (hn : 3 ≤ n)
     {e₁ e₂ : (cycleGraph n).edgeSet} :
-    ¬ IsChordCrossing (finCongr (Fintype.card_fin n).symm) e₁.1 e₂.1 := by
+    ¬ IsChordCrossing (finCongr (Fintype.card_fin n).symm) e₁.val e₂.val := by
   let ω : Fin n → Fin (Fintype.card (Fin n)) := finCongr (Fintype.card_fin n).symm
   have hsub : ∀ {a b : Fin n}, (a - b).val = 1 →
       (min (ω a) (ω b)).val + 1 = (max (ω a) (ω b)).val ∨
@@ -986,16 +991,16 @@ private lemma not_isChordCrossing_cycleGraph {n : ℕ} (hn : 3 ≤ n)
       · exact Or.inl h.symm
       · exact Or.inr h
   have hno : ∀ {a b : (cycleGraph n).edgeSet},
-      ¬ (chordLo ω a.1 < chordLo ω b.1 ∧ chordLo ω b.1 < chordHi ω a.1 ∧
-         chordHi ω a.1 < chordHi ω b.1) := by
+      ¬ (chordLo ω a.val < chordLo ω b.val ∧ chordLo ω b.val < chordHi ω a.val ∧
+         chordHi ω a.val < chordHi ω b.val) := by
     intro a b ⟨h1, h2, h3⟩
-    rcases hstep a.2 with ha | ⟨_, ha⟩
-    · have : (chordLo ω a.1).val < (chordLo ω b.1).val := h1
-      have : (chordLo ω b.1).val < (chordHi ω a.1).val := h2
+    rcases hstep a.property with ha | ⟨_, ha⟩
+    · have : (chordLo ω a.val).val < (chordLo ω b.val).val := h1
+      have : (chordLo ω b.val).val < (chordHi ω a.val).val := h2
       omega
-    · have h3' : (chordHi ω a.1).val < (chordHi ω b.1).val := h3
-      have hb : (chordHi ω b.1).val < n := by
-        simpa [Fintype.card_fin] using (chordHi ω b.1).isLt
+    · have h3' : (chordHi ω a.val).val < (chordHi ω b.val).val := h3
+      have hb : (chordHi ω b.val).val < n := by
+        simpa [Fintype.card_fin] using (chordHi ω b.val).isLt
       omega
   rw [isChordCrossing_iff]
   rintro (h | h) <;> exact hno h
@@ -1016,7 +1021,7 @@ private lemma cycleStepColor_val {n k : ℕ} (hk : 2 ≤ k) (cLast : Fin k) (u v
 
 private def cycleStepLabeling (n k : ℕ) (hk : 2 ≤ k) (cLast : Fin k) :
     (cycleGraph n).EdgeLabeling (Fin k) :=
-  fun e ↦ cycleStepColor hk cLast e.1
+  fun e ↦ cycleStepColor hk cLast e.val
 
 private lemma isProperEdgeColoring_cycleStepLabeling {n k : ℕ} (hn : 3 ≤ n) (hk : 2 ≤ k)
     (cLast : Fin k) (hlast : (n - 2) % 2 ≠ cLast.val ∧ 0 ≠ cLast.val) :

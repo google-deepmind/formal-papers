@@ -25,6 +25,11 @@ axioms.
 * `InformationTheory.polarBecLE_of_count_le`:
   count-dominated BEC partial order: if $|\alpha| = |\gamma| = n$ with $k = n_0(\alpha)$ zeros,
   $2^k + k \le n$, and $n_0(\gamma) \ge n - k$, then $\gamma \preceq_{\mathrm{BEC}} \alpha$.
+
+## References
+
+* Liuquan Yao, Zhichao Liu, Yuan Li, Huazi Zhang, Jun Wang, et al., *New Partial Orders of Polar
+  Codes for BMSC*, arXiv:2404.06736 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

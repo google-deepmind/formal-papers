@@ -21,8 +21,10 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Translate
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -69,6 +71,8 @@ Lean axioms:
   Analysis **11** (2001), 589–608, DOI: `10.1007/pl00001679`.
 - E. Hebey, *Nonlinear Analysis on Manifolds: Sobolev Spaces and Inequalities*, Courant Lecture
   Notes **5**, American Mathematical Society, 2000, DOI: `10.1090/cln/005`.
+* Micah Warren, *A quantitative stability result for regularity of optimal transport on compact
+  manifolds*, arXiv:2507.09035 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -487,7 +491,7 @@ private lemma exists_nhds_normal_chart_metric_equiv [CompactSpace M]
     exact contMDiff_equivTangentBundleProd_symm.comp (hz1.prodMk hz2)
   let N_fn : (M × EuclideanSpace ℝ (Fin n)) × EuclideanSpace ℝ (Fin n) → ℝ :=
     fun z ↦ ‖(tangentMapWithin (I.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) I G (U₀ ×ˢ univ)
-      (L_vec z)).2‖ ^ 2
+      (L_vec z)).snd‖ ^ 2
   have hN_cont : ContinuousOn N_fn W_dom := by
     have htm := (hG_smooth.contMDiffOn_tangentMapWithin (m := 0) (by simp)
       (hU₀_open.prod isOpen_univ).uniqueMDiffOn).continuousOn
@@ -503,7 +507,7 @@ private lemma exists_nhds_normal_chart_metric_equiv [CompactSpace M]
     have hopen_uv : IsOpen (U₀ ×ˢ (univ : Set (EuclideanSpace ℝ (Fin n)))) :=
       hU₀_open.prod isOpen_univ
     have hN1 : N_fn ((p, v), u) = ‖mfderiv (I.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) I G (p, v)
-        ((L_vec ((p, v), u)).2)‖ ^ 2 := by
+        ((L_vec ((p, v), u)).snd)‖ ^ 2 := by
       simp only [N_fn, tangentMapWithin]
       rw [show (L_vec ((p, v), u)).proj = (p, v) from rfl, mfderivWithin_of_isOpen hopen_uv hmem]
       rfl
@@ -516,7 +520,7 @@ private lemma exists_nhds_normal_chart_metric_equiv [CompactSpace M]
       ((hG_smooth (p, v) hmem).contMDiffAt (hopen_uv.mem_nhds hmem)).mdifferentiableAt (by simp)
     let u_tv : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) v := u
     have hL_snd : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n))
-        (I.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) ι_p v u_tv = (L_vec ((p, v), u)).2 := by
+        (I.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) ι_p v u_tv = (L_vec ((p, v), u)).snd := by
       have h1 : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n))
           (I.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) ι_p v =
           (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I (fun _ ↦ p) v).prod
@@ -747,12 +751,12 @@ theorem normal_chart_volume_lower_bound_of_metric_equiv {r₀ C : ℝ} (hC : 0 <
       hnorm.isOpen_image.measurableSet
   have hΦs_meas : MeasurableSet ((fun w ↦ riemannianExp I M p (e w)) '' s) := by
     have hsub_emb : MeasurableEmbedding (Φ1.source.domRestrict Φ1) :=
-      (MeasurableEmbedding.subtype_coe Φ1.open_target.measurableSet).comp
+      (MeasurableEmbedding.subtypeVal Φ1.open_target.measurableSet).comp
         Φ1.toOpenPartialHomeomorph.toHomeomorphSourceTarget.measurableEmbedding
     rw [show (fun w ↦ riemannianExp I M p (e w)) '' s =
         Φ1.source.domRestrict Φ1 '' (Subtype.val ⁻¹' s) by
       rw [Set.image_domRestrict, inter_eq_left.mpr hs_src, hΦ1_coe]]
-    exact hsub_emb.measurableSet_image.mpr (hs.preimage measurable_subtype_coe)
+    exact hsub_emb.measurableSet_image.mpr (hs.preimage measurable_subtypeVal)
   have hpre_inter : logMap ⁻¹' s ∩ riemannianExp I M p '' ball 0 r₀ =
       (fun w ↦ riemannianExp I M p (e w)) '' s := by
     ext q; constructor

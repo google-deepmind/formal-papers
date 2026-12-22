@@ -35,6 +35,11 @@ tuple, and a positive witness demonstrating sharpness of the positivity requirem
 * `AddMonoidAlgebra.exists_laurentSpan_isPosLaurentTuple`: positive witness in `k = 1, n = 1`
   (`1 + X₀`) where a positive Laurent tuple exists, `ExistPosOnBox` holds for all `0 < p`, and
   `ExistPosOnBox` fails on `[-1, 1]`.
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,7 +183,7 @@ theorem computablePred_exists_isPosLaurentTuple_zero_vars
     · have hm : m = 0 := by ext j; exact Fin.elim0 j
       rw [hm]
       exact le_of_lt hcoeff
-    · rw [hzero, coeff_zero, Finsupp.zero_apply] at hcoeff
+    · rw [hzero, coeff_zero, zero_apply] at hcoeff
       exact lt_irrefl 0 hcoeff
   · intro hex
     exact existPosOnBox_of_exists_isPosLaurentTuple hex (by norm_num : (0 : ℝ) < ((1 : ℚ) : ℝ))

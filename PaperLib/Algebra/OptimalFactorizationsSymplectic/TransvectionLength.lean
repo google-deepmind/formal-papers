@@ -41,6 +41,12 @@ exact 3-transvection sharpness witnesses in both characteristic `≠ 2` and char
   `Matrix.dotProduct_J_mulVec_fromBlocks_one_single_add_single_eq_zero`,
   `Matrix.symplecticTransvectionLength_fromBlocks_one_single_add_single`: off-diagonal block-shear
   3-transvection identity and characteristic-2 isotropic-defect sharpness witness of length `3`.
+
+## References
+
+* Yongsheng Chen, Wei Guo, Qi Tang, Xinghui Zhong, *Reduced-order modeling of Hamiltonian
+  dynamics based on symplectic neural networks*, arXiv:2508.11911 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -531,14 +537,14 @@ theorem rank_sub_one_add_one_le_of_forall_dotProduct_J_mulVec_eq_zero {k : ℕ}
       omega
     have hkerM := (M - 1).mulVecLin.finrank_range_add_finrank_ker
     have hkerN := (N - 1).mulVecLin.finrank_range_add_finrank_ker
-    rw [← Matrix.rank] at hkerM hkerN
+    rw [Matrix.finrank_range_mulVecLin] at hkerM hkerN
     have hfinrank_lt :
         Module.finrank K (LinearMap.ker (M - 1).mulVecLin) <
           Module.finrank K (LinearMap.ker (N - 1).mulVecLin) := by
       omega
     have hnot_le : ¬ LinearMap.ker (N - 1).mulVecLin ≤ LinearMap.ker (M - 1).mulVecLin :=
       fun hsub ↦ hfinrank_lt.not_ge (Submodule.finrank_mono hsub)
-    obtain ⟨x, hxN, hxM⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_le
+    obtain ⟨x, hxN, hxM⟩ := not_le_iff_exists_mem_notMem.mp hnot_le
     have hxN_eq : N *ᵥ x = x := by
       simpa [LinearMap.mem_ker, sub_mulVec, sub_eq_zero] using hxN
     have hxM_ne : M *ᵥ x ≠ x := by
@@ -716,10 +722,11 @@ theorem hasSymplecticTransvectionFactorization_three_fromBlocks_single_add_singl
 
 /-- Over any field `K` and distinct indices `i ≠ j` in `l`, the off-diagonal block shear
 `M = fromBlocks 1 (single i j 1 + single j i 1) 0 1` satisfies `(M - 1).rank = 2`. -/
-theorem rank_fromBlocks_one_single_add_single_sub_one {l K : Type*} [Fintype l] [DecidableEq l]
+theorem rank_fromBlocks_one_single_add_single_sub_one {l K : Type*} [Finite l] [DecidableEq l]
     [Field K] {i j : l} (hij : i ≠ j) :
     ((fromBlocks 1 (single i j (1 : K) + single j i 1) 0 1 :
         Matrix (l ⊕ l) (l ⊕ l) K) - 1).rank = 2 := by
+  have := Fintype.ofFinite l
   set M : Matrix (l ⊕ l) (l ⊕ l) K := fromBlocks 1 (single i j (1 : K) + single j i 1) 0 1
   refine le_antisymm ?_ ?_
   · have hdecomp : M - 1 =

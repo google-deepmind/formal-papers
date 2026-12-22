@@ -55,6 +55,8 @@ the canonical polynomial space `MvPolynomial.restrictTotalDegree (Fin 2) K n` of
   (1982), 1–14, `doi:10.1007/bf01399308`.
 * H. Hakopian, K. Jetter, and G. Zimmermann, *The Gasca–Maeztu conjecture for n = 5*, Numer. Math.
   127 (2013), 685–713, `doi:10.1007/s00211-013-0599-4`.
+* Hakop Hakopian, Harutyun Kloyan, *On the dimension of spaces of algebraic curves passing
+  through $n$-independent nodes*, arXiv:1903.10874 (2019) (source licensed under CC BY 4.0).
 -/
 
 open Module
@@ -196,21 +198,21 @@ variable (K : Type*) [CommSemiring K]
 `X → K`. -/
 @[expose] noncomputable def evalMap (n : ℕ) (X : Finset (Fin 2 → K)) :
     MvPolynomial.restrictTotalDegree (Fin 2) K n →ₗ[K] (X → K) where
-  toFun p x := MvPolynomial.eval x.1 p.1
+  toFun p x := MvPolynomial.eval x.val p.val
   map_add' p q := funext fun x ↦ by simp
   map_smul' c p := funext fun x ↦ by simp
 
 /-- Definitional formula for `PaperLib.PlaneInterpolation.evalMap`. -/
 theorem evalMap_def (n : ℕ) (X : Finset (Fin 2 → K)) :
     evalMap K n X =
-      { toFun := fun p x ↦ MvPolynomial.eval x.1 p.1
+      { toFun := fun p x ↦ MvPolynomial.eval x.val p.val
         map_add' := fun p q ↦ funext fun x ↦ by simp
         map_smul' := fun c p ↦ funext fun x ↦ by simp } := rfl
 
 @[simp, grind =]
 theorem evalMap_apply (n : ℕ) (X : Finset (Fin 2 → K))
     (p : MvPolynomial.restrictTotalDegree (Fin 2) K n) (x : X) :
-    evalMap K n X p x = MvPolynomial.eval x.1 p.1 := rfl
+    evalMap K n X p x = MvPolynomial.eval x.val p.val := rfl
 
 /-- Linear subspace `P_{n, X}` of bivariate polynomials of total degree at most `n` vanishing on
 every node in `X`. -/
@@ -225,7 +227,7 @@ theorem vanishingSubspace_def (n : ℕ) (X : Finset (Fin 2 → K)) :
 @[grind =]
 theorem mem_vanishingSubspace_iff {n : ℕ} {X : Finset (Fin 2 → K)}
     {p : MvPolynomial.restrictTotalDegree (Fin 2) K n} :
-    p ∈ vanishingSubspace K n X ↔ ∀ x ∈ X, MvPolynomial.eval x p.1 = 0 := by
+    p ∈ vanishingSubspace K n X ↔ ∀ x ∈ X, MvPolynomial.eval x p.val = 0 := by
   simp [vanishingSubspace_def, LinearMap.mem_ker, funext_iff]
 
 /-- Predicate asserting that `l` is a line (bivariate polynomial of exact total degree `1`). -/
@@ -241,11 +243,12 @@ end FieldCore
 predicate. -/
 theorem natCard_subtype_eq_card_filter {K : Type*} (X : Finset (Fin 2 → K))
     (P : (Fin 2 → K) → Prop) [DecidablePred P] :
-    Nat.card {A : X // P A.1} = (X.filter P).card := by
+    Nat.card {A : X // P A.val} = (X.filter P).card := by
   rw [Nat.card_eq_fintype_card]
-  let e : {A : X // P A.1} ≃ (X.filter P : Finset (Fin 2 → K)) :=
-    { toFun := fun A ↦ ⟨A.1.1, Finset.mem_filter.mpr ⟨A.1.2, A.2⟩⟩
-      invFun := fun A ↦ ⟨⟨A.1, (Finset.mem_filter.mp A.2).1⟩, (Finset.mem_filter.mp A.2).2⟩
+  let e : {A : X // P A.val} ≃ (X.filter P : Finset (Fin 2 → K)) :=
+    { toFun := fun A ↦ ⟨A.val.val, Finset.mem_filter.mpr ⟨A.val.property, A.property⟩⟩
+      invFun := fun A ↦ ⟨⟨A.val, (Finset.mem_filter.mp A.property).1⟩,
+        (Finset.mem_filter.mp A.property).2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Fintype.card_congr e, Fintype.card_coe]
@@ -286,7 +289,7 @@ polynomial of total degree at most `n`. -/
 theorem isPoised_iff_forall_existsUnique {n : ℕ} {X : Finset (Fin 2 → K)} :
     IsPoised K n X ↔
       ∀ c : X → K, ∃! p : MvPolynomial.restrictTotalDegree (Fin 2) K n,
-        ∀ x : X, MvPolynomial.eval x.1 p.1 = c x := by
+        ∀ x : X, MvPolynomial.eval x.val p.val = c x := by
   rw [isPoised_def, Function.bijective_iff_existsUnique]
   simp [funext_iff]
 
@@ -330,14 +333,14 @@ at least `n + 1` collinear nodes. -/
 @[expose] def GascaMaeztuConjecture : Prop :=
   ∀ (n : ℕ) (X : Finset (Fin 2 → K)), IsGCSet K n X →
     ∃ l : MvPolynomial (Fin 2) K, IsLine K l ∧
-      n + 1 ≤ Nat.card {A : X // MvPolynomial.eval A.1 l = 0}
+      n + 1 ≤ Nat.card {A : X // MvPolynomial.eval A.val l = 0}
 
 /-- Definitional unfolding of `PaperLib.PlaneInterpolation.GascaMaeztuConjecture`. -/
 theorem gascaMaeztuConjecture_def :
     GascaMaeztuConjecture K ↔
       ∀ (n : ℕ) (X : Finset (Fin 2 → K)), IsGCSet K n X →
         ∃ l : MvPolynomial (Fin 2) K, IsLine K l ∧
-          n + 1 ≤ Nat.card {A : X // MvPolynomial.eval A.1 l = 0} := Iff.rfl
+          n + 1 ≤ Nat.card {A : X // MvPolynomial.eval A.val l = 0} := Iff.rfl
 
 /-- Predicate asserting that `μ` is a maximal curve of degree `k ≤ n` for the `n`-independent
 node set `X`: `μ ≠ 0`, `μ.totalDegree = k`, and `μ` passes through `d(n, k)` nodes of `X`. -/
@@ -345,14 +348,14 @@ node set `X`: `μ ≠ 0`, `μ.totalDegree = k`, and `μ` passes through `d(n, k)
     (μ : MvPolynomial (Fin 2) K) : Prop :=
   k ≤ n ∧ IsIndependent K n X ∧ curveNodeBound n k ≤ X.card ∧ μ ≠ 0 ∧
     μ.totalDegree = k ∧
-    Nat.card {A : X // MvPolynomial.eval A.1 μ = 0} = curveNodeBound n k
+    Nat.card {A : X // MvPolynomial.eval A.val μ = 0} = curveNodeBound n k
 
 /-- Definitional characterization of `PaperLib.PlaneInterpolation.IsMaximalCurve`. -/
 theorem isMaximalCurve_def (n k : ℕ) (X : Finset (Fin 2 → K)) (μ : MvPolynomial (Fin 2) K) :
     IsMaximalCurve K n k X μ ↔
       k ≤ n ∧ IsIndependent K n X ∧ curveNodeBound n k ≤ X.card ∧ μ ≠ 0 ∧
         μ.totalDegree = k ∧
-        Nat.card {A : X // MvPolynomial.eval A.1 μ = 0} = curveNodeBound n k := Iff.rfl
+        Nat.card {A : X // MvPolynomial.eval A.val μ = 0} = curveNodeBound n k := Iff.rfl
 
 end FieldDefs
 
@@ -369,7 +372,7 @@ theorem isIndependent_iff_surjective_evalMap {n : ℕ} {X : Finset (Fin 2 → K)
   classical
   constructor
   · intro hX c
-    choose p hp using fun x : X ↦ hX x.1 x.2
+    choose p hp using fun x : X ↦ hX x.val x.property
     refine ⟨∑ x : X, c x • ⟨p x, (hp x).2.1⟩, funext fun y ↦ ?_⟩
     rw [evalMap_apply, Submodule.coe_sum]
     simp only [SetLike.val_smul, MvPolynomial.smul_eq_C_mul, map_sum, map_mul,
@@ -377,10 +380,10 @@ theorem isIndependent_iff_surjective_evalMap {n : ℕ} {X : Finset (Fin 2 → K)
     rw [Finset.sum_eq_single y]
     · rw [(hp y).2.2.1, mul_one]
     · intro x _ hxy
-      rw [(hp x).2.2.2 y.1 y.2 (fun h ↦ hxy (Subtype.ext h.symm)), mul_zero]
+      rw [(hp x).2.2.2 y.val y.property (fun h ↦ hxy (Subtype.ext h.symm)), mul_zero]
     · intro hy; exact absurd (Finset.mem_univ y) hy
   · intro hsurj A hA
-    let c : X → K := fun x ↦ if x.1 = A then 1 else 0
+    let c : X → K := fun x ↦ if x.val = A then 1 else 0
     obtain ⟨⟨p, hp_mem⟩, hpc⟩ := hsurj c
     refine ⟨p, hA, hp_mem, ?_, ?_⟩
     · have h := congrFun hpc ⟨A, hA⟩
@@ -608,12 +611,12 @@ theorem exists_isPoised_superset [Infinite K] {n : ℕ} {X : Finset (Fin 2 → K
       rw [hbot, finrank_bot] at hpos
       exact Nat.not_lt_zero 0 hpos
     obtain ⟨p, hp_mem, hp_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne_bot
-    have hp_poly_ne : p.1 ≠ 0 := fun h ↦ hp_ne (Subtype.ext h)
-    have hnot_all : ¬ ∀ A : Fin 2 → K, MvPolynomial.eval A p.1 = 0 := fun hall ↦
+    have hp_poly_ne : p.val ≠ 0 := fun h ↦ hp_ne (Subtype.ext h)
+    have hnot_all : ¬ ∀ A : Fin 2 → K, MvPolynomial.eval A p.val = 0 := fun hall ↦
       hp_poly_ne (MvPolynomial.funext fun A ↦ by simp [hall A])
     push Not at hnot_all
     obtain ⟨A, hAp⟩ := hnot_all
-    obtain ⟨hAX, hX'⟩ := isIndependent_insert_of_vanish hX p.2
+    obtain ⟨hAX, hX'⟩ := isIndependent_insert_of_vanish hX p.property
       ((mem_vanishingSubspace_iff K).mp hp_mem) hAp
     have hd' : planePolyDim n - (insert A X).card = d := by
       rw [Finset.card_insert_of_notMem hAX]
@@ -639,7 +642,7 @@ theorem finrank_vanishingSubspace_eq_sub_maxIndependent [DecidableEq K] {n : ℕ
       · exact ((mem_vanishingSubspace_iff K).mp hp) A hAY
       · by_contra hAp
         exact hmax A hA hAY
-          (isIndependent_insert_of_vanish hY p.2 ((mem_vanishingSubspace_iff K).mp hp) hAp).2
+          (isIndependent_insert_of_vanish hY p.property ((mem_vanishingSubspace_iff K).mp hp) hAp).2
   rw [heq, hY.finrank_vanishingSubspace]
 
 /-- Every finite node set `X` contains an inclusion-maximal `n`-independent subset `Y ⊆ X`
@@ -667,21 +670,21 @@ theorem finrank_ker_evalAt_ge {k : ℕ}
     (V : Submodule K (MvPolynomial.restrictTotalDegree (Fin 2) K k)) (A : Fin 2 → K) :
     finrank K V - 1 ≤ finrank K ↥(V ⊓ vanishingSubspace K k {A}) := by
   let φ : V →ₗ[K] K :=
-    { toFun := fun p ↦ MvPolynomial.eval A p.1.1
+    { toFun := fun p ↦ MvPolynomial.eval A p.val.val
       map_add' := fun p q ↦ by simp
       map_smul' := fun c p ↦ by simp }
   have hker_le : LinearMap.ker φ ≤ (V ⊓ vanishingSubspace K k {A}).comap V.subtype := by
     intro p hp
     simp only [Submodule.mem_comap, Submodule.coe_subtype, Submodule.mem_inf,
       mem_vanishingSubspace_iff, Finset.mem_singleton]
-    refine ⟨p.2, fun B hB ↦ ?_⟩
+    refine ⟨p.property, fun B hB ↦ ?_⟩
     subst hB
     exact LinearMap.mem_ker.mp hp
   have hfin_map :
       ↥((V ⊓ vanishingSubspace K k {A}).comap V.subtype) ≃ₗ[K]
         ↥(V ⊓ vanishingSubspace K k {A}) :=
-    { toFun := fun p ↦ ⟨p.1.1, Submodule.mem_comap.mp p.2⟩
-      invFun := fun q ↦ ⟨⟨q.1, q.2.1⟩, q.2⟩
+    { toFun := fun p ↦ ⟨p.val.val, Submodule.mem_comap.mp p.property⟩
+      invFun := fun q ↦ ⟨⟨q.val, q.property.1⟩, q.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
@@ -783,21 +786,23 @@ private theorem triangleNodes_isGCSet : IsGCSet ℝ 1 triangleNodes := by
         rcases hcases with ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩
         · have hd_eq : d = 0 := by ext i; fin_cases i <;> simp [h0, h1]
           subst hd_eq
-          simp [h00]
+          have hne (i : Fin 2) : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single i 1 :=
+            (Finsupp.single_ne_zero.mpr one_ne_zero).symm
+          simp [h00, hne]
         · have hd_eq : d = Finsupp.single 0 1 := by ext i; fin_cases i <;> simp [h0, h1]
           subst hd_eq
-          simp [single01_ne_single11.symm]
+          simp [single01_ne_single11]
         · have hd_eq : d = Finsupp.single 1 1 := by ext i; fin_cases i <;> simp [h0, h1]
           subst hd_eq
-          simp [single01_ne_single11]
+          simp [single01_ne_single11.symm]
       · have hcz : p.coeff d = 0 := MvPolynomial.notMem_support_iff.mp hd0
         rw [hcz]
-        by_cases h0 : Finsupp.single (0 : Fin 2) 1 = d
-        · by_cases h1 : Finsupp.single (1 : Fin 2) 1 = d
-          · exact absurd (h0.trans h1.symm) single01_ne_single11
-          · simp [h0, h1, hcz]
-        · by_cases h1 : Finsupp.single (1 : Fin 2) 1 = d
-          · simp [h0, h1, hcz]
+        by_cases h0 : d = Finsupp.single (0 : Fin 2) 1
+        · subst h0
+          simp [single01_ne_single11, hcz]
+        · by_cases h1 : d = Finsupp.single (1 : Fin 2) 1
+          · subst h1
+            simp [h0, hcz]
           · simp [h0, h1]
     have hc0 : p.coeff (Finsupp.single 0 1) = 0 := by
       have hv := hvan ![1, 0] ((mem_triangleNodes_iff _).mpr (Or.inr (Or.inl rfl)))

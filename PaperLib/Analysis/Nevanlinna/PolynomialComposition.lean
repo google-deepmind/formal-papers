@@ -6,12 +6,14 @@ public import Mathlib.Analysis.Complex.ValueDistribution.CharacteristicFunction
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.ValueDistribution.Cartan
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
 import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Integral.CircleAverage
+import TauCeti.Analysis.Polynomial.Order
 
 /-!
 # Nevanlinna Characteristic Bounds for Polynomial Compositions
@@ -130,28 +132,6 @@ private lemma meromorphic_comp_poly {y : ℂ → ℂ} (hy : Meromorphic y) (P : 
   (hy (P.eval z)).comp_analyticAt (g := P.eval)
     ((P.differentiable.differentiableOn.analyticOnNhd isOpen_univ) z (mem_univ z))
 
-private lemma analyticOrderAt_polynomial_eval (Q : Polynomial ℂ) (hQ : Q ≠ 0) (z : ℂ) :
-    analyticOrderAt Q.eval z = (Q.rootMultiplicity z : ENat) := by
-  obtain ⟨R, hQR, hndvd⟩ := Polynomial.exists_eq_pow_rootMultiplicity_mul_and_not_dvd Q hQ z
-  have hR_ne : R.eval z ≠ 0 := by
-    intro h0
-    exact hndvd (Polynomial.dvd_iff_isRoot.mpr h0)
-  have hfun : Q.eval = (fun u : ℂ ↦ (u - z) ^ Q.rootMultiplicity z) * R.eval := by
-    ext u
-    conv_lhs => rw [hQR]
-    simp [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_sub,
-      Polynomial.eval_X, Polynomial.eval_C]
-  have hlin : AnalyticAt ℂ (fun u : ℂ ↦ u - z) z := by fun_prop
-  have hpow_an : AnalyticAt ℂ (fun u : ℂ ↦ (u - z) ^ Q.rootMultiplicity z) z := hlin.pow _
-  have hR_an : AnalyticAt ℂ R.eval z :=
-    (R.differentiable.differentiableOn.analyticOnNhd isOpen_univ) z (mem_univ z)
-  have hpow_ord : analyticOrderAt (fun u : ℂ ↦ (u - z) ^ Q.rootMultiplicity z) z =
-      (Q.rootMultiplicity z : ENat) := by
-    change analyticOrderAt ((fun u : ℂ ↦ u - z) ^ Q.rootMultiplicity z) z = _
-    rw [analyticOrderAt_pow hlin, analyticOrderAt_id_sub_const_self, nsmul_eq_mul, mul_one]
-  have hR_ord : analyticOrderAt R.eval z = 0 := hR_an.analyticOrderAt_eq_zero.mpr hR_ne
-  rw [hfun, analyticOrderAt_mul hpow_an hR_an, hpow_ord, hR_ord, add_zero]
-
 private lemma not_eventuallyConst_polynomial_eval {P : Polynomial ℂ} (hdeg : 1 ≤ P.natDegree)
     (z : ℂ) : ¬ EventuallyConst P.eval (𝓝 z) := by
   intro hc
@@ -167,7 +147,7 @@ private lemma not_eventuallyConst_polynomial_eval {P : Polynomial ℂ} (hdeg : 1
   have hQev : Q.eval =ᶠ[𝓝 z] 0 := hc.mono fun u hu ↦ by
     simp [Q, Polynomial.eval_sub, Polynomial.eval_C, hu, hcz]
   have htop : analyticOrderAt Q.eval z = ⊤ := analyticOrderAt_eq_top.mpr hQev
-  rw [analyticOrderAt_polynomial_eval Q hQne z] at htop
+  rw [Polynomial.analyticOrderAt_eval hQne z] at htop
   exact ENat.natCast_ne_top _ htop
 
 /-- Zero multiplicity chain rule for compositions with nonconstant complex polynomials: for a
@@ -202,7 +182,7 @@ theorem zeroMultiplicity_comp_polynomial_eq_mul {y : ℂ → ℂ} (hy : Meromorp
   have hQ_ord : analyticOrderAt (fun u ↦ P.eval u - P.eval z) z =
       (Q.rootMultiplicity z : ENat) := by
     rw [hQ_eq]
-    exact analyticOrderAt_polynomial_eval Q hQne z
+    exact Polynomial.analyticOrderAt_eval hQne z
   set m : ℤ := (meromorphicOrderAt (fun w ↦ y w - a) (P.eval z)).untop₀
   have hm_eq : meromorphicOrderAt (fun w ↦ y w - a) (P.eval z) = (m : WithTop ℤ) :=
     (WithTop.coe_untop₀_of_ne_top hord_ne_top).symm

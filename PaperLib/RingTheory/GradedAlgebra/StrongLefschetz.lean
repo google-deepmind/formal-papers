@@ -128,7 +128,7 @@ def mulPowLinearMap (𝒜 : ℕ → Submodule k A) [SetLike.GradedMonoid 𝒜]
     {ℓ : A} (hℓ : ℓ ∈ 𝒜 1) (j d : ℕ) : 𝒜 j →ₗ[k] 𝒜 (j + d) where
   toFun x := ⟨ℓ ^ d * x, by
     simpa only [add_comm d j, smul_eq_mul, mul_one] using
-      SetLike.mul_mem_graded (SetLike.pow_mem_graded d hℓ) x.2⟩
+      SetLike.mul_mem_graded (SetLike.pow_mem_graded d hℓ) x.property⟩
   map_add' _ _ := Subtype.ext (mul_add _ _ _)
   map_smul' _ _ := Subtype.ext (by simp [Algebra.mul_smul_comm])
 
@@ -233,13 +233,13 @@ theorem IsStrongLefschetzElement.surjective_mulPowLinearMap {ℓ : A}
   by_cases htop : m < j + d
   · exact ⟨0, Subtype.ext (by
       simp only [map_zero, ZeroMemClass.coe_zero]
-      exact ((Submodule.mem_bot k).mp (h.grade_eq_bot (j + d) htop ▸ z.2)).symm)⟩
+      exact ((Submodule.mem_bot k).mp (h.grade_eq_bot (j + d) htop ▸ z.property)).symm)⟩
   · set j' := m - (j + d)
     obtain ⟨w, hw⟩ := (h.bijective_mulPowLinearMap_symm (by omega : 2 * j' ≤ m)).2
-      ⟨(z : A), by simpa only [show j' + (m - 2 * j') = j + d by omega] using z.2⟩
+      ⟨(z : A), by simpa only [show j' + (m - 2 * j') = j + d by omega] using z.property⟩
     refine ⟨⟨(mulPowLinearMap 𝒜 h.mem_one j' (j - j') w : A), by
       simpa only [show j' + (j - j') = j by omega] using
-        (mulPowLinearMap 𝒜 h.mem_one j' (j - j') w).2⟩, Subtype.ext ?_⟩
+        (mulPowLinearMap 𝒜 h.mem_one j' (j - j') w).property⟩, Subtype.ext ?_⟩
     have hfac := coe_mulPowLinearMap_mulPowLinearMap 𝒜 h.mem_one j' (j - j') d w
     simp only [coe_mulPowLinearMap] at hfac ⊢
     rw [hfac, show (j - j') + d = m - 2 * j' by omega]; exact congrArg Subtype.val hw
@@ -389,7 +389,7 @@ private theorem decompose_lie_two [GradedAlgebra 𝒜] (hg : IsGradedSl2Algebra 
     id Function.injective_id (fun j x hx ↦ by
       change ⁅TauCeti.slFinTwoBasis k 2, x⁆ ∈ 𝒜 j
       rw [hg.lie_slFinTwoBasis_two_mem j x hx]; exact (𝒜 j).smul_mem _ hx) i a).symm.trans
-    (hg.lie_slFinTwoBasis_two_mem i _ (DirectSum.decompose 𝒜 a i).2)
+    (hg.lie_slFinTwoBasis_two_mem i _ (DirectSum.decompose 𝒜 a i).property)
 
 /-- On a graded `sl₂`-algebra over a characteristic-zero field, the `(m - 2j)`-eigenspace of the
 Cartan element `h` is precisely `𝒜 j`. -/
@@ -405,7 +405,7 @@ theorem eigenspace_slFinTwoBasis_two [GradedAlgebra 𝒜]
   rw [← DirectSum.sum_support_decompose 𝒜 v]
   refine Submodule.sum_mem _ fun i _ ↦ ?_
   by_cases hij : i = j
-  · subst hij; exact (DirectSum.decompose 𝒜 v i).2
+  · subst hij; exact (DirectSum.decompose 𝒜 v i).property
   · have h1 : ((m : k) - 2 * (i : k)) • (DirectSum.decompose 𝒜 v i : A) =
         ((m : k) - 2 * (j : k)) • (DirectSum.decompose 𝒜 v i : A) := by
       rw [← hg.decompose_lie_two, hv, DirectSum.decompose_smul]; rfl
@@ -487,9 +487,10 @@ private theorem decompose_lie_zero [GradedAlgebra 𝒜]
       (DirectSum.decompose 𝒜 a r : A)⁆ i : A) = if r = i + 1 then
       ⁅TauCeti.slFinTwoBasis k 0, (DirectSum.decompose 𝒜 a r : A)⁆ else 0 by
         rcases r with _ | r
-        · rw [hg.lie_slFinTwoBasis_zero_mem_zero _ (DirectSum.decompose 𝒜 a 0).2,
+        · rw [hg.lie_slFinTwoBasis_zero_mem_zero _ (DirectSum.decompose 𝒜 a 0).property,
             DirectSum.decompose_zero, ite_eq_right (Nat.succ_ne_zero i).symm]; rfl
-        · have hmem := hg.lie_slFinTwoBasis_zero_mem_succ r _ (DirectSum.decompose 𝒜 a (r + 1)).2
+        · have hmem := hg.lie_slFinTwoBasis_zero_mem_succ r _ (DirectSum.decompose 𝒜 a (r +
+          1)).property
           by_cases hri : r = i
           · subst hri; rw [ite_eq_left rfl, DirectSum.decompose_of_mem_same 𝒜 hmem]
           · rw [ite_eq_right (by omega), DirectSum.decompose_of_mem_ne 𝒜 hmem hri],
@@ -589,36 +590,37 @@ theorem exists_isInternal_sl2Std [GradedAlgebra 𝒜] (hg : IsGradedSl2Algebra k
     ∃ N : (j : Fin (m / 2 + 1)) →
         Fin (Module.finrank k
           ↥(LinearMap.ker (toEnd k (SpecialLinear.sl (Fin 2) k) A (TauCeti.slFinTwoBasis k 0)) ⊓
-            𝒜 j.1)) →
+            𝒜 j.val)) →
         LieSubmodule k (SpecialLinear.sl (Fin 2) k) A,
       DirectSum.IsInternal
         (fun p : Σ j : Fin (m / 2 + 1),
             Fin (Module.finrank k
               ↥(LinearMap.ker (toEnd k (SpecialLinear.sl (Fin 2) k) A
-                (TauCeti.slFinTwoBasis k 0)) ⊓ 𝒜 j.1)) ↦
+                (TauCeti.slFinTwoBasis k 0)) ⊓ 𝒜 j.val)) ↦
           (N p.1 p.2).toSubmodule) ∧
       (∀ j r,
-        Nonempty (N j r ≃ₗ⁅k, SpecialLinear.sl (Fin 2) k⁆ TauCeti.Sl2Std k (m - 2 * j.1))) := by
+        Nonempty (N j r ≃ₗ⁅k, SpecialLinear.sl (Fin 2) k⁆ TauCeti.Sl2Std k (m - 2 * j.val))) := by
   classical
   have _ := hg.finiteDimensional
   let E := toEnd k (SpecialLinear.sl (Fin 2) k) A (TauCeti.slFinTwoBasis k 0)
-  let ι := Σ j : Fin (m / 2 + 1), Fin (Module.finrank k ↥(LinearMap.ker E ⊓ 𝒜 j.1))
-  let b (j : Fin (m / 2 + 1)) := Module.finBasis k ↥(LinearMap.ker E ⊓ 𝒜 j.1)
-  let N (j : Fin (m / 2 + 1)) (r : Fin (Module.finrank k ↥(LinearMap.ker E ⊓ 𝒜 j.1))) :
+  let ι := Σ j : Fin (m / 2 + 1), Fin (Module.finrank k ↥(LinearMap.ker E ⊓ 𝒜 j.val))
+  let b (j : Fin (m / 2 + 1)) := Module.finBasis k ↥(LinearMap.ker E ⊓ 𝒜 j.val)
+  let N (j : Fin (m / 2 + 1)) (r : Fin (Module.finrank k ↥(LinearMap.ker E ⊓ 𝒜 j.val))) :
       LieSubmodule k (SpecialLinear.sl (Fin 2) k) A :=
-    LieSubmodule.lieSpan k _ {((b j r : ↥(LinearMap.ker E ⊓ 𝒜 j.1)) : A)}
+    LieSubmodule.lieSpan k _ {((b j r : ↥(LinearMap.ker E ⊓ 𝒜 j.val)) : A)}
   have hequiv : ∀ j r,
-      Nonempty (N j r ≃ₗ⁅k, SpecialLinear.sl (Fin 2) k⁆ TauCeti.Sl2Std k (m - 2 * j.1)) := fun j r ↦
+      Nonempty (N j r ≃ₗ⁅k, SpecialLinear.sl (Fin 2) k⁆ TauCeti.Sl2Std k (m - 2 * j.val)) :=
+        fun j r ↦
     TauCeti.Sl2Std.nonempty_lieModuleEquiv_lieSpan_singleton
       { ne_zero := fun h0 ↦ (b j).ne_zero r (Subtype.ext h0)
         lie_h := by
-          rw [← TauCeti.slFinTwoBasis_two, hg.lie_slFinTwoBasis_two_mem j.1 _ (b j r).2.2,
-            Nat.cast_sub (by omega : 2 * j.1 ≤ m), Nat.cast_mul, Nat.cast_ofNat]
-        lie_e := by rw [← TauCeti.slFinTwoBasis_zero]; exact (b j r).2.1 }
+          rw [← TauCeti.slFinTwoBasis_two, hg.lie_slFinTwoBasis_two_mem j.val _ (b j r).property.2,
+            Nat.cast_sub (by omega : 2 * j.val ≤ m), Nat.cast_mul, Nat.cast_ofNat]
+        lie_e := by rw [← TauCeti.slFinTwoBasis_zero]; exact (b j r).property.1 }
   let S : LieSubmodule k (SpecialLinear.sl (Fin 2) k) A := ⨆ p : ι, N p.1 p.2
-  have hprim_mem (j : Fin (m / 2 + 1)) (x : A) (hx : x ∈ LinearMap.ker E ⊓ 𝒜 j.1) :
+  have hprim_mem (j : Fin (m / 2 + 1)) (x : A) (hx : x ∈ LinearMap.ker E ⊓ 𝒜 j.val) :
       x ∈ S.toSubmodule :=
-    (show Submodule.map (LinearMap.ker E ⊓ 𝒜 j.1).subtype ⊤ ≤ S.toSubmodule by
+    (show Submodule.map (LinearMap.ker E ⊓ 𝒜 j.val).subtype ⊤ ≤ S.toSubmodule by
       rw [← (b j).span_eq, Submodule.map_span, Submodule.span_le]
       rintro _ ⟨_, ⟨r, rfl⟩, rfl⟩
       exact le_iSup (fun p : ι ↦ N p.1 p.2) ⟨j, r⟩
@@ -641,10 +643,12 @@ theorem exists_isInternal_sl2Std [GradedAlgebra 𝒜] (hg : IsGradedSl2Algebra k
         have hv := congrArg Subtype.val hyz; rw [← hu] at hv
         simpa [coe_mulPowLinearMap, pow_one] using hv.symm
       rw [ha_eq]
-      refine S.toSubmodule.add_mem (by rw [← hg.lie_slFinTwoBasis_one]; exact S.lie_mem (ih u.2)) ?_
+      refine S.toSubmodule.add_mem (by
+        rw [← hg.lie_slFinTwoBasis_one]
+        exact S.lie_mem (ih u.property)) ?_
       by_cases hd : 2 * (d + 1) ≤ m
-      · exact hprim_mem ⟨d + 1, by omega⟩ z ⟨hz, z.2⟩
-      · have hz0 : (z : A) ∈ LinearMap.ker E ⊓ 𝒜 (d + 1) := ⟨hz, z.2⟩
+      · exact hprim_mem ⟨d + 1, by omega⟩ z ⟨hz, z.property⟩
+      · have hz0 : (z : A) ∈ LinearMap.ker E ⊓ 𝒜 (d + 1) := ⟨hz, z.property⟩
         rw [hg.ker_raise_inf_grade_eq_bot (by omega : m < 2 * (d + 1)), Submodule.mem_bot] at hz0
         rw [hz0]; exact S.toSubmodule.zero_mem
   have hsurj :
@@ -655,12 +659,12 @@ theorem exists_isInternal_sl2Std [GradedAlgebra 𝒜] (hg : IsGradedSl2Algebra k
   have hrank_sum : Module.finrank k (⨁ p : ι, ↥(N p.1 p.2).toSubmodule) = Module.finrank k A := by
     rw [Module.finrank_directSum, Fintype.sum_sigma]
     have hterm (j : Fin (m / 2 + 1)) :
-        (∑ r : Fin (Module.finrank k ↥(LinearMap.ker E ⊓ 𝒜 j.1)),
+        (∑ r : Fin (Module.finrank k ↥(LinearMap.ker E ⊓ 𝒜 j.val)),
           Module.finrank k ↥(N j r).toSubmodule) =
-        (if j.1 = 0 then Module.finrank k (𝒜 0)
-         else Module.finrank k (𝒜 j.1) - Module.finrank k (𝒜 (j.1 - 1))) *
-          (m - 2 * j.1 + 1) := by
-      have hdim (r) : Module.finrank k ↥(N j r).toSubmodule = m - 2 * j.1 + 1 := by
+        (if j.val = 0 then Module.finrank k (𝒜 0)
+         else Module.finrank k (𝒜 j.val) - Module.finrank k (𝒜 (j.val - 1))) *
+          (m - 2 * j.val + 1) := by
+      have hdim (r) : Module.finrank k ↥(N j r).toSubmodule = m - 2 * j.val + 1 := by
         obtain ⟨φ⟩ := hequiv j r; exact φ.toLinearEquiv.finrank_eq.trans TauCeti.Sl2Std.finrank_eq
       simp_rw [hdim, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
       congr 1; split_ifs with hj0
@@ -697,7 +701,7 @@ private theorem sl2Std_eq_zero_of_diag_lower
     rw [TauCeti.Sl2Std.diag_apply, TauCeti.Sl2Std.smul_apply,
       show ((m - 2 * a : ℕ) : k) = (m : k) - 2 * (a : k) by
         rw [Nat.cast_sub ha, Nat.cast_mul, Nat.cast_ofNat]] at hcoord
-    exact (mul_eq_zero.mp (show (2 * ((j : k) - ((a + i.1 : ℕ) : k))) * v i = 0 by
+    exact (mul_eq_zero.mp (show (2 * ((j : k) - ((a + i.val : ℕ) : k))) * v i = 0 by
       rw [Nat.cast_add]; linear_combination hcoord)).resolve_left
       (mul_ne_zero two_ne_zero (sub_ne_zero.mpr fun h ↦ hi (Nat.cast_injective h.symm)))
 
@@ -721,7 +725,7 @@ private theorem injective_mulPow [GradedAlgebra 𝒜] (hg : IsGradedSl2Algebra k
   have _ := hg.finiteDimensional
   obtain ⟨N, hNint, hequiv⟩ := hg.exists_isInternal_sl2Std
   let ι := Σ j : Fin (m / 2 + 1), Fin (Module.finrank k
-    ↥(LinearMap.ker (toEnd k (SpecialLinear.sl (Fin 2) k) A (TauCeti.slFinTwoBasis k 0)) ⊓ 𝒜 j.1))
+    ↥(LinearMap.ker (toEnd k (SpecialLinear.sl (Fin 2) k) A (TauCeti.slFinTwoBasis k 0)) ⊓ 𝒜 j.val))
   let 𝒩 : ι → Submodule k A := fun q ↦ (N q.1 q.2).toSubmodule
   let _ : DirectSum.Decomposition 𝒩 := hNint.chooseDecomposition
   intro x y hxy
@@ -738,10 +742,10 @@ private theorem injective_mulPow [GradedAlgebra 𝒜] (hg : IsGradedSl2Algebra k
         (toEnd k _ A (TauCeti.slFinTwoBasis k 2)).toAddMonoidHom id Function.injective_id
         (fun q _ hw ↦ (N q.1 q.2).lie_mem hw) p z
       rw [LinearMap.toAddMonoidHom_coe, toEnd_apply_apply, toEnd_apply_apply,
-        hg.lie_slFinTwoBasis_two_mem j z (x - y).2, DirectSum.decompose_smul] at hmap
+        hg.lie_slFinTwoBasis_two_mem j z (x - y).property, DirectSum.decompose_smul] at hmap
       rw [← φ.coe_toLieModuleHom, ← LieModuleHom.map_lie, show ⁅TauCeti.slFinTwoBasis k 2, zp⁆ =
         ((m : k) - 2 * (j : k)) • zp from Subtype.ext hmap, map_smul, φ.coe_toLieModuleHom]
-    have hFzp : ((TauCeti.Sl2Std.lower k (m - 2 * p.1.1)) ^ d) (φ zp) = 0 := by
+    have hFzp : ((TauCeti.Sl2Std.lower k (m - 2 * p.1.val)) ^ d) (φ zp) = 0 := by
       have hFpow : ∀ n (w : N p.1 p.2),
           (((toEnd k _ (N p.1 p.2) (TauCeti.slFinTwoBasis k 1)) ^ n) w : A) =
             ((toEnd k _ A (TauCeti.slFinTwoBasis k 1)) ^ n) (w : A) := fun n w ↦ by
@@ -780,16 +784,16 @@ theorem isStrongLefschetzElement [GradedAlgebra 𝒜] (hg : IsGradedSl2Algebra k
     by_cases htop : m < j + d
     · exact ⟨0, Subtype.ext (by
         simp only [map_zero, ZeroMemClass.coe_zero]
-        exact ((Submodule.mem_bot k).mp (hg.grade_eq_bot (j + d) htop ▸ z.2)).symm)⟩
+        exact ((Submodule.mem_bot k).mp (hg.grade_eq_bot (j + d) htop ▸ z.property)).symm)⟩
     · set j' := m - (j + d)
       have heq' : Module.finrank k (𝒜 j') = Module.finrank k (𝒜 (j' + (m - 2 * j'))) := by
         rw [show j' + (m - 2 * j') = m - j' by omega]; exact hg.hilbert_symm (by omega)
       obtain ⟨w, hw⟩ := ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank heq').mp
         (hg.injective_mulPow (j := j') (d := m - 2 * j') (by omega)))
-        ⟨(z : A), by simpa only [show j' + (m - 2 * j') = j + d by omega] using z.2⟩
+        ⟨(z : A), by simpa only [show j' + (m - 2 * j') = j + d by omega] using z.property⟩
       refine ⟨⟨(mulPowLinearMap 𝒜 hg.mem_one j' (j - j') w : A), by
         simpa only [show j' + (j - j') = j by omega] using
-          (mulPowLinearMap 𝒜 hg.mem_one j' (j - j') w).2⟩, Subtype.ext ?_⟩
+          (mulPowLinearMap 𝒜 hg.mem_one j' (j - j') w).property⟩, Subtype.ext ?_⟩
       have hfac := coe_mulPowLinearMap_mulPowLinearMap 𝒜 hg.mem_one j' (j - j') d w
       simp only [coe_mulPowLinearMap] at hfac ⊢
       rw [hfac, show (j - j') + d = m - 2 * j' by omega]; exact congrArg Subtype.val hw
@@ -844,31 +848,32 @@ theorem IsStrongLefschetzElement.exists_lieModule_sl2 (h : IsStrongLefschetzElem
       IsGradedSl2Algebra k 𝒜 m ℓ := by
   classical
   have _ := h.finiteDimensional
-  let P (j : Fin (m / 2 + 1)) : Submodule k (𝒜 j.1) :=
-    if j.1 = 0 then ⊤ else LinearMap.ker (mulPowLinearMap 𝒜 h.mem_one j.1 (m - 2 * j.1 + 1))
+  let P (j : Fin (m / 2 + 1)) : Submodule k (𝒜 j.val) :=
+    if j.val = 0 then ⊤ else LinearMap.ker (mulPowLinearMap 𝒜 h.mem_one j.val (m - 2 * j.val + 1))
   let u (j : Fin (m / 2 + 1)) := Module.finBasis k ↥(P j)
-  let ι := Σ j : Fin (m / 2 + 1), Fin (Module.finrank k ↥(P j)) × Fin (m - 2 * j.1 + 1)
-  let v : ι → A := fun ⟨j, r, i⟩ ↦ ℓ ^ (i : ℕ) * ((u j r : 𝒜 j.1) : A)
-  have hv_mem (q : ι) : v q ∈ 𝒜 (q.1.1 + q.2.2.1) := by
-    simpa [v, add_comm q.2.2.1 q.1.1] using
-      SetLike.mul_mem_graded (SetLike.pow_mem_graded q.2.2.1 h.mem_one) (u q.1 q.2.1 : 𝒜 q.1.1).2
+  let ι := Σ j : Fin (m / 2 + 1), Fin (Module.finrank k ↥(P j)) × Fin (m - 2 * j.val + 1)
+  let v : ι → A := fun ⟨j, r, i⟩ ↦ ℓ ^ (i : ℕ) * ((u j r : 𝒜 j.val) : A)
+  have hv_mem (q : ι) : v q ∈ 𝒜 (q.1.val + q.2.2.val) := by
+    simpa [v, add_comm q.2.2.val q.1.val] using
+      SetLike.mul_mem_graded (SetLike.pow_mem_graded q.2.2.val h.mem_one)
+        (u q.1 q.2.1 : 𝒜 q.1.val).property
   have hv_last_zero (j : Fin (m / 2 + 1)) (r) :
-      ℓ ^ (m - 2 * j.1 + 1) * ((u j r : 𝒜 j.1) : A) = 0 := by
-    by_cases hj0 : j.1 = 0
-    · have hmul := SetLike.mul_mem_graded (SetLike.pow_mem_graded (m - 2 * j.1 + 1) h.mem_one)
-        (u j r : 𝒜 j.1).2
-      rw [show (m - 2 * j.1 + 1) • 1 + j.1 = m + 1 by simp; omega,
+      ℓ ^ (m - 2 * j.val + 1) * ((u j r : 𝒜 j.val) : A) = 0 := by
+    by_cases hj0 : j.val = 0
+    · have hmul := SetLike.mul_mem_graded (SetLike.pow_mem_graded (m - 2 * j.val + 1) h.mem_one)
+        (u j r : 𝒜 j.val).property
+      rw [show (m - 2 * j.val + 1) • 1 + j.val = m + 1 by simp; omega,
         h.grade_eq_bot (m + 1) (Nat.lt_succ_self m), Submodule.mem_bot] at hmul; exact hmul
-    · have hmem : (u j r : 𝒜 j.1) ∈
-          LinearMap.ker (mulPowLinearMap 𝒜 h.mem_one j.1 (m - 2 * j.1 + 1)) := by
-        have hu := (u j r).2
+    · have hmem : (u j r : 𝒜 j.val) ∈
+          LinearMap.ker (mulPowLinearMap 𝒜 h.mem_one j.val (m - 2 * j.val + 1)) := by
+        have hu := (u j r).property
         simpa only [P, hj0, ↓reduceIte] using hu
       simpa only [coe_mulPowLinearMap, ZeroMemClass.coe_zero] using
         congrArg Subtype.val (LinearMap.mem_ker.mp hmem)
   let S (d : ℕ) : Submodule k A :=
-    Submodule.span k (Set.range fun q : {q : ι // q.1.1 + q.2.2.1 = d} ↦ v q.1)
-  have hP_mem_S (j : Fin (m / 2 + 1)) (w : 𝒜 j.1) (hw : w ∈ P j) : (w : A) ∈ S j.1 :=
-    (show Submodule.map ((𝒜 j.1).subtype.comp (P j).subtype) ⊤ ≤ S j.1 by
+    Submodule.span k (Set.range fun q : {q : ι // q.1.val + q.2.2.val = d} ↦ v q.val)
+  have hP_mem_S (j : Fin (m / 2 + 1)) (w : 𝒜 j.val) (hw : w ∈ P j) : (w : A) ∈ S j.val :=
+    (show Submodule.map ((𝒜 j.val).subtype.comp (P j).subtype) ⊤ ≤ S j.val by
       rw [← (u j).span_eq, Submodule.map_span, Submodule.span_le]
       rintro _ ⟨_, ⟨r, rfl⟩, rfl⟩
       exact Submodule.subset_span ⟨⟨⟨j, r, ⟨0, by omega⟩⟩, rfl⟩, by simp [v]⟩)
@@ -891,46 +896,47 @@ theorem IsStrongLefschetzElement.exists_lieModule_sl2 (h : IsStrongLefschetzElem
         simpa [coe_mulPowLinearMap, pow_one] using hval.symm
       rw [ha_eq]
       refine (S (d + 1)).add_mem ((Submodule.span_le.mpr ?_ : S d ≤ (S (d + 1)).comap
-          (LinearMap.mulLeft k ℓ)) (ih (by omega) w.2))
+          (LinearMap.mulLeft k ℓ)) (ih (by omega) w.property))
         (hP_mem_S ⟨d + 1, by omega⟩ z (by
           change z ∈ if d + 1 = 0 then _ else _; rw [ite_eq_right (Nat.succ_ne_zero d)]; exact hz))
       rintro _ ⟨⟨⟨j, r, i⟩, hdeg⟩, rfl⟩
-      have hdeg' : j.1 + i.1 = d := hdeg
-      have hlt : i.1 + 1 < m - 2 * j.1 + 1 := by omega
+      have hdeg' : j.val + i.val = d := hdeg
+      have hlt : i.val + 1 < m - 2 * j.val + 1 := by omega
       rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.mulLeft_apply,
-        show ℓ * v ⟨j, r, i⟩ = v ⟨j, r, ⟨i.1 + 1, hlt⟩⟩ by simp only [v, ← mul_assoc, ← pow_succ']]
+        show ℓ * v ⟨j, r, i⟩ =
+          v ⟨j, r, ⟨i.val + 1, hlt⟩⟩ by simp only [v, ← mul_assoc, ← pow_succ']]
       exact Submodule.subset_span
-        ⟨⟨⟨j, r, ⟨i.1 + 1, hlt⟩⟩, by change j.1 + (i.1 + 1) = d + 1; omega⟩, rfl⟩
+        ⟨⟨⟨j, r, ⟨i.val + 1, hlt⟩⟩, by change j.val + (i.val + 1) = d + 1; omega⟩, rfl⟩
   have hS_top : ⊤ ≤ Submodule.span k (Set.range v) := by
     rw [← (DirectSum.Decomposition.isInternal 𝒜).submodule_iSup_eq_top]
     refine iSup_le fun d ↦ ?_
     by_cases hdm : m < d
     · rw [h.grade_eq_bot d hdm]; exact bot_le
     · by_cases hd2 : 2 * d ≤ m
-      · exact (hS_le d hd2).trans (Submodule.span_mono (by rintro _ ⟨q, rfl⟩; exact ⟨q.1, rfl⟩))
+      · exact (hS_le d hd2).trans (Submodule.span_mono (by rintro _ ⟨q, rfl⟩; exact ⟨q.val, rfl⟩))
       · set d' := m - d; intro x hx
         obtain ⟨y, hy⟩ := (h.bijective_mulPowLinearMap_symm (by omega : 2 * d' ≤ m)).2
           ⟨x, by simpa only [show d' + (m - 2 * d') = d by omega] using hx⟩
         rw [show x = ℓ ^ (m - 2 * d') * (y : A) from
           (congrArg Subtype.val hy).symm.trans (coe_mulPowLinearMap _ _ _ _ y)]
         refine (Submodule.span_le.mpr ?_ : S d' ≤ (Submodule.span k (Set.range v)).comap
-          (LinearMap.mulLeft k (ℓ ^ (m - 2 * d')))) (hS_le d' (by omega) y.2)
+          (LinearMap.mulLeft k (ℓ ^ (m - 2 * d')))) (hS_le d' (by omega) y.property)
         rintro _ ⟨⟨⟨j, r, i⟩, hdeg⟩, rfl⟩
-        have hdeg' : j.1 + i.1 = d' := hdeg
-        have hlt : i.1 + (m - 2 * d') < m - 2 * j.1 + 1 := by omega
+        have hdeg' : j.val + i.val = d' := hdeg
+        have hlt : i.val + (m - 2 * d') < m - 2 * j.val + 1 := by omega
         rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.mulLeft_apply,
-          show ℓ ^ (m - 2 * d') * v ⟨j, r, i⟩ = v ⟨j, r, ⟨i.1 + (m - 2 * d'), hlt⟩⟩ by
-            simp only [v, ← mul_assoc, ← pow_add, add_comm (m - 2 * d') i.1]]
-        exact Submodule.subset_span ⟨⟨j, r, ⟨i.1 + (m - 2 * d'), hlt⟩⟩, rfl⟩
+          show ℓ ^ (m - 2 * d') * v ⟨j, r, i⟩ = v ⟨j, r, ⟨i.val + (m - 2 * d'), hlt⟩⟩ by
+            simp only [v, ← mul_assoc, ← pow_add, add_comm (m - 2 * d') i.val]]
+        exact Submodule.subset_span ⟨⟨j, r, ⟨i.val + (m - 2 * d'), hlt⟩⟩, rfl⟩
   have hcard : Fintype.card ι = Module.finrank k A := by
     rw [Fintype.card_sigma]
     have hterm (j : Fin (m / 2 + 1)) :
-        Fintype.card (Fin (Module.finrank k ↥(P j)) × Fin (m - 2 * j.1 + 1)) =
-          (if j.1 = 0 then Module.finrank k (𝒜 0)
-           else Module.finrank k (𝒜 j.1) - Module.finrank k (𝒜 (j.1 - 1))) *
-            (m - 2 * j.1 + 1) := by
+        Fintype.card (Fin (Module.finrank k ↥(P j)) × Fin (m - 2 * j.val + 1)) =
+          (if j.val = 0 then Module.finrank k (𝒜 0)
+           else Module.finrank k (𝒜 j.val) - Module.finrank k (𝒜 (j.val - 1))) *
+            (m - 2 * j.val + 1) := by
       rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]; congr 1
-      by_cases hj0 : j.1 = 0
+      by_cases hj0 : j.val = 0
       · rw [ite_eq_left hj0, show P j = ⊤ from ite_eq_left hj0, finrank_top, hj0]
       · obtain ⟨j', hj'⟩ := Nat.exists_eq_succ_of_ne_zero hj0
         have hrank := Submodule.finrank_add_eq_of_isCompl
@@ -949,8 +955,8 @@ theorem IsStrongLefschetzElement.exists_lieModule_sl2 (h : IsStrongLefschetzElem
   have hB : ∀ q : ι, B q = v q := congrFun (coe_basisOfTopLeSpanOfCardEqFinrank v hS_top hcard)
   have hS_all : ∀ d : ℕ, 𝒜 d ≤ S d := by
     have hS_int : DirectSum.IsInternal S := by
-      have hf := B.isInternal_span_image_fiber (fun q : ι ↦ q.1.1 + q.2.2.1)
-      have hsub : (fun d ↦ Submodule.span k (B '' {q : ι | q.1.1 + q.2.2.1 = d})) = S := by
+      have hf := B.isInternal_span_image_fiber (fun q : ι ↦ q.1.val + q.2.2.val)
+      have hsub : (fun d ↦ Submodule.span k (B '' {q : ι | q.1.val + q.2.2.val = d})) = S := by
         funext d; congr 1; ext x
         simp only [Set.mem_image, Set.mem_ofPred_eq, Set.mem_range, Subtype.exists]
         exact ⟨fun ⟨q, hq, hqx⟩ ↦ ⟨q, hq, hB q ▸ hqx⟩,
@@ -962,7 +968,7 @@ theorem IsStrongLefschetzElement.exists_lieModule_sl2 (h : IsStrongLefschetzElem
     intro d a ha
     let s := DirectSum.decompose S a
     have hinj := (DirectSum.Decomposition.isInternal 𝒜).1 (show DirectSum.coeAddMonoidHom 𝒜
-        (∑ i ∈ s.support, DirectSum.of (fun r ↦ 𝒜 r) i ⟨(s i : A), hS_le_A i (s i).2⟩) =
+        (∑ i ∈ s.support, DirectSum.of (fun r ↦ 𝒜 r) i ⟨(s i : A), hS_le_A i (s i).property⟩) =
         DirectSum.coeAddMonoidHom 𝒜 (DirectSum.of (fun r ↦ 𝒜 r) d ⟨a, ha⟩) by
       simp only [map_sum, DirectSum.coeAddMonoidHom_of]; exact DirectSum.sum_support_decompose S a)
     have hzero (i : ℕ) (hi_mem : i ∈ s.support) (hid : i ≠ d) : (s i : A) = 0 := by
@@ -978,27 +984,27 @@ theorem IsStrongLefschetzElement.exists_lieModule_sl2 (h : IsStrongLefschetzElem
       · rw [Finset.sum_eq_single d (fun i hi hid ↦ hzero i hi hid) (fun hc ↦ absurd hd hc)]
       · rw [Finset.sum_eq_zero (fun i hi ↦ hzero i hi (fun hid ↦ hd (hid ▸ hi))),
           show s d = 0 by simpa [DFinsupp.mem_support_iff] using hd]; rfl]
-    exact (s d).2
+    exact (s d).property
   let ι0 := Σ j : Fin (m / 2 + 1), Fin (Module.finrank k ↥(P j))
-  let SMod (p : ι0) := TauCeti.Sl2Std k (m - 2 * p.1.1)
-  let c (j : Fin (m / 2 + 1)) (i : Fin (m - 2 * j.1 + 1)) : k :=
-    ((m - 2 * j.1).descFactorial i.1 : k)
-  have hc_ne (j : Fin (m / 2 + 1)) (i : Fin (m - 2 * j.1 + 1)) : c j i ≠ 0 := by
+  let SMod (p : ι0) := TauCeti.Sl2Std k (m - 2 * p.1.val)
+  let c (j : Fin (m / 2 + 1)) (i : Fin (m - 2 * j.val + 1)) : k :=
+    ((m - 2 * j.val).descFactorial i.val : k)
+  have hc_ne (j : Fin (m / 2 + 1)) (i : Fin (m - 2 * j.val + 1)) : c j i ≠ 0 := by
     rw [Nat.cast_ne_zero]; exact (Nat.descFactorial_pos.mpr (by omega)).ne'
   let fwd : A →ₗ[k] ⨁ p : ι0, SMod p := B.constr k fun ⟨j, r, i⟩ ↦
-    DirectSum.lof k ι0 SMod ⟨j, r⟩ (c j i • TauCeti.Sl2Std.basis k (m - 2 * j.1) i)
+    DirectSum.lof k ι0 SMod ⟨j, r⟩ (c j i • TauCeti.Sl2Std.basis k (m - 2 * j.val) i)
   let invMap : (⨁ p : ι0, SMod p) →ₗ[k] A := DirectSum.toModule k ι0 A fun ⟨j, r⟩ ↦
-    (TauCeti.Sl2Std.basis k (m - 2 * j.1)).constr k fun i ↦ (c j i)⁻¹ • B ⟨j, r, i⟩
+    (TauCeti.Sl2Std.basis k (m - 2 * j.val)).constr k fun i ↦ (c j i)⁻¹ • B ⟨j, r, i⟩
   let e : A ≃ₗ[k] ⨁ p : ι0, SMod p := LinearEquiv.ofBijective fwd ⟨
     Function.HasLeftInverse.injective ⟨invMap, LinearMap.congr_fun
       (show invMap ∘ₗ fwd = LinearMap.id from B.ext fun ⟨j, r, i⟩ ↦ by
         simp [fwd, invMap, smul_smul, mul_inv_cancel₀ (hc_ne j i)])⟩,
     Function.HasRightInverse.surjective ⟨invMap, LinearMap.congr_fun
       (show fwd ∘ₗ invMap = LinearMap.id from DirectSum.linearMap_ext k fun ⟨j, r⟩ ↦
-        (TauCeti.Sl2Std.basis k (m - 2 * j.1)).ext fun i ↦ by
+        (TauCeti.Sl2Std.basis k (m - 2 * j.val)).ext fun i ↦ by
           simp [fwd, invMap, smul_smul, inv_mul_cancel₀ (hc_ne j i)])⟩⟩
   have he_apply (j r i) : e (v ⟨j, r, i⟩) =
-      DirectSum.lof k ι0 SMod ⟨j, r⟩ (c j i • TauCeti.Sl2Std.basis k (m - 2 * j.1) i) := by
+      DirectSum.lof k ι0 SMod ⟨j, r⟩ (c j i • TauCeti.Sl2Std.basis k (m - 2 * j.val) i) := by
     change fwd (v ⟨j, r, i⟩) = _; rw [← hB ⟨j, r, i⟩]; exact B.constr_basis k _ _
   let ρ : SpecialLinear.sl (Fin 2) k →ₗ⁅k⁆ Module.End k A :=
     ((e.symm.conjAlgEquiv k).toAlgHom.toLieHom).comp
@@ -1007,7 +1013,7 @@ theorem IsStrongLefschetzElement.exists_lieModule_sl2 (h : IsStrongLefschetzElem
   let instLM : LieModule k (SpecialLinear.sl (Fin 2) k) A := LieModule.compLieHom A ρ
   have he_lie_basis (x : SpecialLinear.sl (Fin 2) k) (j r i) :
       e (@Bracket.bracket _ _ instLR.toBracket x (v ⟨j, r, i⟩)) =
-        DirectSum.lof k ι0 SMod ⟨j, r⟩ (c j i • ⁅x, TauCeti.Sl2Std.basis k (m - 2 * j.1) i⁆) := by
+        DirectSum.lof k ι0 SMod ⟨j, r⟩ (c j i • ⁅x, TauCeti.Sl2Std.basis k (m - 2 * j.val) i⁆) := by
     rw [show e (@Bracket.bracket _ _ instLR.toBracket x (v ⟨j, r, i⟩)) = ⁅x, e (v ⟨j, r, i⟩)⁆ by
         change e (e.symm ⁅x, e (v ⟨j, r, i⟩)⁆) = _; simp, he_apply,
       show DirectSum.lof k ι0 SMod ⟨j, r⟩ _ =
@@ -1015,28 +1021,28 @@ theorem IsStrongLefschetzElement.exists_lieModule_sl2 (h : IsStrongLefschetzElem
       ← LieModuleHom.map_lie, lie_smul]; rfl
   have hE_basis (j r i) :
       @Bracket.bracket _ _ instLR.toBracket (TauCeti.slFinTwoBasis k 0) (v ⟨j, r, i⟩) =
-        if h0 : i.1 = 0 then 0 else
-          ((i.1 : k) * ((m - 2 * j.1 : ℕ) - i.1 + 1)) • v ⟨j, r, ⟨i.1 - 1, by omega⟩⟩ := by
+        if h0 : i.val = 0 then 0 else
+          ((i.val : k) * ((m - 2 * j.val : ℕ) - i.val + 1)) • v ⟨j, r, ⟨i.val - 1, by omega⟩⟩ := by
     apply e.injective
     rw [he_lie_basis, TauCeti.Sl2Std.lie_slFinTwoBasis_zero, TauCeti.Sl2Std.raise_basis]
     split_ifs with h0
     · simp [h0]
     · rw [LinearEquiv.map_smul, he_apply, map_smul, map_smul, map_smul, smul_smul, smul_smul]
       congr 1
-      have hfac := Nat.descFactorial_succ (m - 2 * j.1) (i.1 - 1)
+      have hfac := Nat.descFactorial_succ (m - 2 * j.val) (i.val - 1)
       rw [Nat.sub_add_cancel (Nat.pos_of_ne_zero h0),
-        show m - 2 * j.1 - (i.1 - 1) = m - 2 * j.1 - i.1 + 1 by omega] at hfac
-      have hc_eq : c j i = c j ⟨i.1 - 1, by omega⟩ * (((m - 2 * j.1 : ℕ) : k) - i.1 + 1) := by
+        show m - 2 * j.val - (i.val - 1) = m - 2 * j.val - i.val + 1 by omega] at hfac
+      have hc_eq : c j i = c j ⟨i.val - 1, by omega⟩ * (((m - 2 * j.val : ℕ) : k) - i.val + 1) := by
         simp only [c]; rw [hfac, Nat.cast_mul, Nat.cast_add,
-          Nat.cast_sub (by omega : i.1 ≤ m - 2 * j.1), Nat.cast_one]; ring
+          Nat.cast_sub (by omega : i.val ≤ m - 2 * j.val), Nat.cast_one]; ring
       rw [hc_eq]; ring
   have hH_basis (j r i) :
       @Bracket.bracket _ _ instLR.toBracket (TauCeti.slFinTwoBasis k 2) (v ⟨j, r, i⟩) =
-        ((m : k) - 2 * ((j.1 + i.1 : ℕ) : k)) • v ⟨j, r, i⟩ := by
+        ((m : k) - 2 * ((j.val + i.val : ℕ) : k)) • v ⟨j, r, i⟩ := by
     apply e.injective
     rw [he_lie_basis, TauCeti.Sl2Std.lie_slFinTwoBasis_two, TauCeti.Sl2Std.diag_basis,
       LinearEquiv.map_smul, he_apply, map_smul, map_smul, map_smul, smul_smul, smul_smul]
-    congr 1; rw [Nat.cast_sub (by omega : 2 * j.1 ≤ m)]; push_cast; ring
+    congr 1; rw [Nat.cast_sub (by omega : 2 * j.val ≤ m)]; push_cast; ring
   refine ⟨instLR, instLM,
     { finiteDimensional := h.finiteDimensional, grade_eq_bot := h.grade_eq_bot, mem_one := h.mem_one
       lie_slFinTwoBasis_one := LinearMap.congr_fun
@@ -1045,15 +1051,15 @@ theorem IsStrongLefschetzElement.exists_lieModule_sl2 (h : IsStrongLefschetzElem
           change e (@Bracket.bracket _ _ instLR.toBracket (TauCeti.slFinTwoBasis k 1)
             (v ⟨j, r, i⟩)) = e (ℓ * v ⟨j, r, i⟩)
           rw [he_lie_basis, TauCeti.Sl2Std.lie_slFinTwoBasis_one]
-          by_cases hi : i.1 < m - 2 * j.1
-          · rw [show ℓ * v ⟨j, r, i⟩ = v ⟨j, r, ⟨i.1 + 1, by omega⟩⟩ by
+          by_cases hi : i.val < m - 2 * j.val
+          · rw [show ℓ * v ⟨j, r, i⟩ = v ⟨j, r, ⟨i.val + 1, by omega⟩⟩ by
                 simp only [v, ← mul_assoc, ← pow_succ'], he_apply,
               TauCeti.Sl2Std.lower_basis _ hi, smul_smul]
             congr 2; simp only [c, Nat.descFactorial_succ, Nat.cast_mul]
-            rw [Nat.cast_sub (by omega : i.1 ≤ m - 2 * j.1)]; ring
-          · rw [show i = Fin.last (m - 2 * j.1) from Fin.ext (by rw [Fin.val_last]; omega),
+            rw [Nat.cast_sub (by omega : i.val ≤ m - 2 * j.val)]; ring
+          · rw [show i = Fin.last (m - 2 * j.val) from Fin.ext (by rw [Fin.val_last]; omega),
               TauCeti.Sl2Std.lower_basis_last, smul_zero, map_zero,
-              show ℓ * v ⟨j, r, Fin.last (m - 2 * j.1)⟩ = 0 by
+              show ℓ * v ⟨j, r, Fin.last (m - 2 * j.val)⟩ = 0 by
                 simp only [v, ← mul_assoc, ← pow_succ', Fin.val_last]; exact hv_last_zero j r,
               map_zero])
       lie_slFinTwoBasis_zero_mem_zero := fun a ha ↦ (Submodule.span_le.mpr (by
@@ -1068,8 +1074,8 @@ theorem IsStrongLefschetzElement.exists_lieModule_sl2 (h : IsStrongLefschetzElem
         rw [hE_basis]; split_ifs with h0
         · exact (𝒜 d).zero_mem
         · exact (𝒜 d).smul_mem _ (by
-            simpa only [show j.1 + (i.1 - 1) = d by simp only at hdeg; omega] using
-              hv_mem ⟨j, r, ⟨i.1 - 1, by omega⟩⟩)) :
+            simpa only [show j.val + (i.val - 1) = d by simp only at hdeg; omega] using
+              hv_mem ⟨j, r, ⟨i.val - 1, by omega⟩⟩)) :
           S (d + 1) ≤ (𝒜 d).comap (ρ (TauCeti.slFinTwoBasis k 0))) (hS_all (d + 1) ha)
       lie_slFinTwoBasis_two_mem := fun d a ha ↦ sub_eq_zero.mp (LinearMap.mem_ker.mp
         ((Submodule.span_le.mpr (by
@@ -1077,7 +1083,7 @@ theorem IsStrongLefschetzElement.exists_lieModule_sl2 (h : IsStrongLefschetzElem
           simp only [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply,
             LinearMap.id_apply]
           rw [show ρ (TauCeti.slFinTwoBasis k 2) (v ⟨j, r, i⟩) = _ from hH_basis j r i,
-            show j.1 + i.1 = d from hdeg, sub_self]) :
+            show j.val + i.val = d from hdeg, sub_self]) :
           S d ≤ LinearMap.ker (ρ (TauCeti.slFinTwoBasis k 2) -
             ((m : k) - 2 * (d : k)) • LinearMap.id)) (hS_all d ha))) }⟩
 
@@ -1255,7 +1261,7 @@ theorem sl2Std_tensor_clebschGordan (k : Type*) [Field k] [CharZero k] (m₁ m�
       (TauCeti.Sl2Std.cgSummand k m₁ m₂ r).toSubmodule) ∧
     (∀ r : Fin (min m₁ m₂ + 1),
       Nonempty (TauCeti.Sl2Std.cgSummand k m₁ m₂ r ≃ₗ⁅k, SpecialLinear.sl (Fin 2) k⁆
-        TauCeti.Sl2Std k (m₁ + m₂ - 2 * r.1))) :=
+        TauCeti.Sl2Std k (m₁ + m₂ - 2 * r.val))) :=
   ⟨TauCeti.Sl2Std.isInternal_cgSummand, TauCeti.Sl2Std.nonempty_lieModuleEquiv_cgSummand⟩
 
 end HarimaWatanabe
@@ -1426,14 +1432,14 @@ theorem isStrongLefschetzElement_trivSqZeroExt_self (k : Type*) [Field k] :
         · right; intro z
           refine ⟨0, Subtype.ext ?_⟩
           simp only [map_zero, ZeroMemClass.coe_zero]
-          exact ((Submodule.mem_bot k).mp (by simpa using z.2)).symm
+          exact ((Submodule.mem_bot k).mp (by simpa using z.property)).symm
       · right; intro z
         refine ⟨0, Subtype.ext ?_⟩
         simp only [map_zero, ZeroMemClass.coe_zero]
         have hbot : trivSqZeroExtGrading k k (j + 1 + (d + 1)) = ⊥ := by
           obtain ⟨r, hr⟩ : ∃ r, j + 1 + (d + 1) = r + 2 := ⟨j + d, by omega⟩
           rw [hr]; rfl
-        exact ((Submodule.mem_bot k).mp (hbot ▸ z.2)).symm
+        exact ((Submodule.mem_bot k).mp (hbot ▸ z.property)).symm
   · intro j hj
     rcases j with _ | _ | j
     · rw [Nat.sub_zero, finrank_trivSqZeroExtGrading_zero, finrank_trivSqZeroExtGrading_one,

@@ -29,6 +29,12 @@ Pach–Tardos (2009), and Smorodinsky (2013).
   `Hypergraph.totalCFChromaticNumber_top_toEdgeHypergraph_fin2`,
   `Hypergraph.threeAntennaHypergraph`, `Hypergraph.cfChromaticNumber_threeAntennaHypergraph`,
   `Hypergraph.totalCFChromaticNumber_threeAntennaHypergraph`.
+
+## References
+
+* Mauro Lucci, Graciela Nasini, Paola Tolomei, Luis Miguel Torres, *Double-Partition Coloring
+  problem: a unified approach for conflict-free coloring of hypergraphs and other coloring
+  problems in graphs*, arXiv:2610.09154 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -639,7 +645,7 @@ theorem threeAntennaHypergraph_edgeSet :
 /-- The primal graph of `threeAntennaHypergraph` is the complete graph `⊤` (`K_3`). -/
 theorem primalGraph_threeAntennaHypergraph : threeAntennaHypergraph.primalGraph = ⊤ := by
   ext u v; simp only [primalGraph_adj, SimpleGraph.top_adj]
-  refine ⟨fun h ↦ h.1, fun huv ↦ ⟨huv, {0, 1, 2}, ?_, ?_, ?_⟩⟩
+  refine ⟨fun h ↦ h.1, fun huv ↦ ⟨huv, huv, {0, 1, 2}, ?_, ?_, ?_⟩⟩
   · simp [threeAntennaHypergraph_edgeSet]
   · fin_cases u <;> simp
   · fin_cases v <;> simp

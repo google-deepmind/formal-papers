@@ -30,6 +30,11 @@ the 1D finitary Szemerédi theorem for all progression lengths $k \ge 1$
   ($K = k^m$).
 * `Nat.szemeredi_arithProg_of_cube`: Szemerédi's theorem on `Finset.Icc 1 N` for all $k \ge 1$,
   obtained by specializing `Finset.furstenberg_katznelson_cube` to $m = 1$.
+
+## References
+
+* Vojtech Rödl, Marcelo Sales, *A blurred view of Van der Waerden type theorems*,
+  arXiv:2102.04651 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -43,20 +48,20 @@ section HasHomotheticCube
 such that $(a_0 + \Delta v_0, \dots, a_{m-1} + \Delta v_{m-1}) \in S$ for all
 $v \in \{0, \dots, k - 1\}^m$. -/
 def HasHomotheticCube (m k : ℕ) (S : Finset (Fin m → ℕ)) : Prop :=
-  ∃ (a : Fin m → ℕ) (Δ : ℕ), 1 ≤ Δ ∧ ∀ v : Fin m → Fin k, (fun j ↦ a j + Δ * (v j).1) ∈ S
+  ∃ (a : Fin m → ℕ) (Δ : ℕ), 1 ≤ Δ ∧ ∀ v : Fin m → Fin k, (fun j ↦ a j + Δ * (v j).val) ∈ S
 
 /-- Unfolding equation for `Finset.HasHomotheticCube`. -/
 lemma hasHomotheticCube_def (m k : ℕ) (S : Finset (Fin m → ℕ)) :
     S.HasHomotheticCube m k =
       (∃ (a : Fin m → ℕ) (Δ : ℕ),
-        1 ≤ Δ ∧ ∀ v : Fin m → Fin k, (fun j ↦ a j + Δ * (v j).1) ∈ S) := rfl
+        1 ≤ Δ ∧ ∀ v : Fin m → Fin k, (fun j ↦ a j + Δ * (v j).val) ∈ S) := rfl
 
 /-- Characterization of `Finset.HasHomotheticCube`. -/
 @[simp, grind =]
 lemma hasHomotheticCube_iff (m k : ℕ) (S : Finset (Fin m → ℕ)) :
     S.HasHomotheticCube m k ↔
       ∃ (a : Fin m → ℕ) (Δ : ℕ),
-        1 ≤ Δ ∧ ∀ v : Fin m → Fin k, (fun j ↦ a j + Δ * (v j).1) ∈ S := Iff.rfl
+        1 ≤ Δ ∧ ∀ v : Fin m → Fin k, (fun j ↦ a j + Δ * (v j).val) ∈ S := Iff.rfl
 
 /-- Containment of a homothetic cube is monotone under subset inclusion. -/
 theorem HasHomotheticCube.mono_subset {m k : ℕ} {S T : Finset (Fin m → ℕ)}
@@ -76,9 +81,9 @@ theorem HasHomotheticCube.of_one {m : ℕ} {S : Finset (Fin m → ℕ)}
     (hS : S.Nonempty) : S.HasHomotheticCube m 1 := by
   obtain ⟨a, ha⟩ := hS
   refine ⟨a, 1, le_rfl, fun v ↦ ?_⟩
-  have hzero : (fun j ↦ a j + 1 * (v j).1) = a := by
+  have hzero : (fun j ↦ a j + 1 * (v j).val) = a := by
     ext j
-    have hv0 : (v j).1 = 0 := Nat.lt_one_iff.mp (v j).2
+    have hv0 : (v j).val = 0 := Nat.lt_one_iff.mp (v j).isLt
     rw [hv0, mul_zero, add_zero]
   rwa [hzero]
 
@@ -96,24 +101,24 @@ theorem hasHomotheticCube_one_iff_arithProg (k : ℕ) (S : Finset (Fin 1 → ℕ
   constructor
   · rintro ⟨a, Δ, hΔ, hv⟩
     refine ⟨a 0, Δ, hΔ, fun t ht ↦ ?_⟩
-    have heq : (fun j : Fin 1 ↦ a j + Δ * ((fun _ : Fin 1 ↦ (⟨t, ht⟩ : Fin k)) j).1) =
+    have heq : (fun j : Fin 1 ↦ a j + Δ * ((fun _ : Fin 1 ↦ (⟨t, ht⟩ : Fin k)) j).val) =
         fun _ : Fin 1 ↦ a 0 + Δ * t := by
       ext j
       rw [Fin.eq_zero j]
     simpa [heq] using hv (fun _ ↦ ⟨t, ht⟩)
   · rintro ⟨a, Δ, hΔ, ht⟩
     refine ⟨fun _ ↦ a, Δ, hΔ, fun v ↦ ?_⟩
-    have heq : (fun j : Fin 1 ↦ a + Δ * (v j).1) = fun _ : Fin 1 ↦ a + Δ * (v 0).1 := by
+    have heq : (fun j : Fin 1 ↦ a + Δ * (v j).val) = fun _ : Fin 1 ↦ a + Δ * (v 0).val := by
       ext j
       rw [Fin.eq_zero j]
-    simpa [heq] using ht (v 0).1 (v 0).2
+    simpa [heq] using ht (v 0).val (v 0).isLt
 
 /-- Benchmark positive witness: for every dimension $m$ and side length $k$, the full box
 $[1, k]^m$ contains a side-$k$ homothetic cube. -/
 theorem hasHomotheticCube_full_box (m k : ℕ) :
     (Fintype.piFinset (fun _ : Fin m ↦ Finset.Icc 1 k)).HasHomotheticCube m k := by
   refine ⟨fun _ ↦ 1, 1, le_rfl, fun v ↦ Fintype.mem_piFinset.mpr fun j ↦ ?_⟩
-  have hvj : (v j).1 < k := (v j).2
+  have hvj : (v j).val < k := (v j).isLt
   exact Finset.mem_Icc.mpr ⟨by dsimp only; omega, by dsimp only; omega⟩
 
 /-- Benchmark negative witness: the $3$-element L-shape
@@ -166,44 +171,44 @@ private noncomputable def cubeVertexEquiv (m k : ℕ) : Fin (k ^ m) ≃ (Fin m �
 private abbrev Edge (K : ℕ) := {e : Finset (Fin K) // e.card = K - 1}
 
 private def missingVertex {K : ℕ} (hK : 1 ≤ K) (e : Edge K) : Fin K :=
-  (Finset.univ \ e.1).min' (by
+  (Finset.univ \ e.val).min' (by
     rw [← Finset.card_pos]
-    have hsum := Finset.card_sdiff_add_card_eq_card (Finset.subset_univ e.1)
+    have hsum := Finset.card_sdiff_add_card_eq_card (Finset.subset_univ e.val)
     simp only [Finset.card_univ, Fintype.card_fin] at hsum
-    have he := e.2
+    have he := e.property
     omega)
 
 private lemma missingVertex_notMem {K : ℕ} (hK : 1 ≤ K) (e : Edge K) :
-    missingVertex hK e ∉ e.1 := by
-  have hmem := Finset.min'_mem (Finset.univ \ e.1) (by
+    missingVertex hK e ∉ e.val := by
+  have hmem := Finset.min'_mem (Finset.univ \ e.val) (by
     rw [← Finset.card_pos]
-    have hsum := Finset.card_sdiff_add_card_eq_card (Finset.subset_univ e.1)
+    have hsum := Finset.card_sdiff_add_card_eq_card (Finset.subset_univ e.val)
     simp only [Finset.card_univ, Fintype.card_fin] at hsum
-    have he := e.2
+    have he := e.property
     omega)
   exact (Finset.mem_sdiff.mp hmem).2
 
 private lemma sdiff_eq_singleton_missingVertex {K : ℕ} (hK : 1 ≤ K) (e : Edge K) :
-    Finset.univ \ e.1 = {missingVertex hK e} := by
-  have hcard1 : (Finset.univ \ e.1).card = 1 := by
-    have hsum := Finset.card_sdiff_add_card_eq_card (Finset.subset_univ e.1)
+    Finset.univ \ e.val = {missingVertex hK e} := by
+  have hcard1 : (Finset.univ \ e.val).card = 1 := by
+    have hsum := Finset.card_sdiff_add_card_eq_card (Finset.subset_univ e.val)
     simp only [Finset.card_univ, Fintype.card_fin] at hsum
-    have he := e.2
+    have he := e.property
     omega
   obtain ⟨u, hu⟩ := Finset.card_eq_one.mp hcard1
-  have hmem : missingVertex hK e ∈ Finset.univ \ e.1 :=
+  have hmem : missingVertex hK e ∈ Finset.univ \ e.val :=
     Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, missingVertex_notMem hK e⟩
   rw [hu] at hmem
   rw [hu, Finset.mem_singleton.mp hmem]
 
 private lemma erase_missingVertex {K : ℕ} (hK : 1 ≤ K) (e : Edge K) :
-    Finset.univ.erase (missingVertex hK e) = e.1 := by
+    Finset.univ.erase (missingVertex hK e) = e.val := by
   ext u
   constructor
   · intro hu
     have hne : u ≠ missingVertex hK e := (Finset.mem_erase.mp hu).1
     by_contra hnot
-    have hmem : u ∈ Finset.univ \ e.1 := Finset.mem_sdiff.mpr ⟨Finset.mem_univ u, hnot⟩
+    have hmem : u ∈ Finset.univ \ e.val := Finset.mem_sdiff.mpr ⟨Finset.mem_univ u, hnot⟩
     rw [sdiff_eq_singleton_missingVertex hK e, Finset.mem_singleton] at hmem
     exact hne hmem
   · intro hu
@@ -216,7 +221,7 @@ private def edgeOf {K : ℕ} (t : Fin K) : Edge K :=
 
 private lemma missingVertex_edgeOf {K : ℕ} (hK : 1 ≤ K) (t : Fin K) :
     missingVertex hK (edgeOf t) = t := by
-  have hmem : t ∈ Finset.univ \ (edgeOf t).1 := by simp [edgeOf]
+  have hmem : t ∈ Finset.univ \ (edgeOf t).val := by simp [edgeOf]
   rw [sdiff_eq_singleton_missingVertex hK (edgeOf t), Finset.mem_singleton] at hmem
   exact hmem.symm
 
@@ -233,20 +238,20 @@ private def edgeEquivFin {K : ℕ} (hK : 1 ≤ K) : Edge K ≃ Fin K where
 private def edgeLinearForm {m k K M : ℕ} (v : Fin K ≃ (Fin m → Fin k)) (M₀ : ℕ)
     (t : Fin K) (x : Fin K → Fin M) (j : Fin m) : ℤ :=
   ∑ u ∈ Finset.univ.erase t,
-    (((x u).1 : ℤ) - (M₀ : ℤ)) * (((v t j).1 : ℤ) - ((v u j).1 : ℤ))
+    (((x u).val : ℤ) - (M₀ : ℤ)) * (((v t j).val : ℤ) - ((v u j).val : ℤ))
 
 private def shiftBase {m k K M : ℕ} (v : Fin K ≃ (Fin m → Fin k)) (M₀ : ℕ)
     (x : Fin K → Fin M) (j : Fin m) : ℤ :=
-  - ∑ u : Fin K, (((x u).1 : ℤ) - (M₀ : ℤ)) * ((v u j).1 : ℤ)
+  - ∑ u : Fin K, (((x u).val : ℤ) - (M₀ : ℤ)) * ((v u j).val : ℤ)
 
 private def shiftStep {K M : ℕ} (M₀ : ℕ) (x : Fin K → Fin M) : ℤ :=
-  ∑ u : Fin K, (((x u).1 : ℤ) - (M₀ : ℤ))
+  ∑ u : Fin K, (((x u).val : ℤ) - (M₀ : ℤ))
 
 private lemma edgeLinearForm_eq_affine {m k K M : ℕ} (v : Fin K ≃ (Fin m → Fin k)) (M₀ : ℕ)
     (t : Fin K) (x : Fin K → Fin M) (j : Fin m) :
-    edgeLinearForm v M₀ t x j = shiftBase v M₀ x j + shiftStep M₀ x * ((v t j).1 : ℤ) := by
+    edgeLinearForm v M₀ t x j = shiftBase v M₀ x j + shiftStep M₀ x * ((v t j).val : ℤ) := by
   have hsplit : ∑ u : Fin K,
-      (((x u).1 : ℤ) - (M₀ : ℤ)) * (((v t j).1 : ℤ) - ((v u j).1 : ℤ)) =
+      (((x u).val : ℤ) - (M₀ : ℤ)) * (((v t j).val : ℤ) - ((v u j).val : ℤ)) =
       edgeLinearForm v M₀ t x j := by
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ t)]
     simp [edgeLinearForm]
@@ -257,7 +262,7 @@ private lemma edgeLinearForm_eq_affine {m k K M : ℕ} (v : Fin K ≃ (Fin m →
 
 private lemma edgeLinearForm_congr {m k K M : ℕ} (hK : 1 ≤ K)
     (v : Fin K ≃ (Fin m → Fin k)) (M₀ : ℕ) (e : Edge K) {x y : Fin K → Fin M}
-    (hxy : ∀ u ∈ e.1, x u = y u) :
+    (hxy : ∀ u ∈ e.val, x u = y u) :
     edgeLinearForm v M₀ (missingVertex hK e) x = edgeLinearForm v M₀ (missingVertex hK e) y := by
   ext j
   refine Finset.sum_congr rfl fun u hu ↦ ?_
@@ -281,7 +286,7 @@ private lemma cube_inter_subset_zeroSum {m k K M : ℕ} (hk : 2 ≤ k) (hK : 1 �
       intro j
       have h1 := hbmax j
       rw [missingVertex_edgeOf hK tmax, edgeLinearForm_eq_affine] at h1
-      have hvt : ((v tmax j).1 : ℤ) = ((k - 1 : ℕ) : ℤ) := by
+      have hvt : ((v tmax j).val : ℤ) = ((k - 1 : ℕ) : ℤ) := by
         simp [tmax]
       rwa [hvt] at h1
     let d : ℕ := (- shiftStep M₀ x).toNat
@@ -291,18 +296,18 @@ private lemma cube_inter_subset_zeroSum {m k K M : ℕ} (hk : 2 ≤ k) (hK : 1 �
       omega
     apply hno
     refine ⟨bmax, d, hd_pos, fun w ↦ ?_⟩
-    let w' : Fin m → Fin k := fun j ↦ ⟨k - 1 - (w j).1, by omega⟩
+    let w' : Fin m → Fin k := fun j ↦ ⟨k - 1 - (w j).val, by omega⟩
     let t : Fin K := v.symm w'
     obtain ⟨bw, hbwS, hbw⟩ := hx (edgeOf t)
-    have hbw_eq : (fun j ↦ bmax j + d * (w j).1) = bw := by
+    have hbw_eq : (fun j ↦ bmax j + d * (w j).val) = bw := by
       ext j
       have h1 := hbw j
       rw [missingVertex_edgeOf hK t, edgeLinearForm_eq_affine] at h1
-      have hvt : ((v t j).1 : ℤ) = ((k - 1 : ℕ) : ℤ) - ((w j).1 : ℤ) := by
-        have hwj : (w j).1 ≤ k - 1 := by have := (w j).2; omega
+      have hvt : ((v t j).val : ℤ) = ((k - 1 : ℕ) : ℤ) - ((w j).val : ℤ) := by
+        have hwj : (w j).val ≤ k - 1 := by have := (w j).isLt; omega
         simp [t, w', Int.ofNat_sub hwj]
       rw [hvt] at h1
-      have hcast : ((bmax j + d * (w j).1 : ℕ) : ℤ) = (bw j : ℤ) := by
+      have hcast : ((bmax j + d * (w j).val : ℕ) : ℤ) = (bw j : ℤ) := by
         push_cast
         rw [hd_cast, ← hbm_eq j, ← h1]
         ring
@@ -315,7 +320,7 @@ private lemma cube_inter_subset_zeroSum {m k K M : ℕ} (hk : 2 ≤ k) (hK : 1 �
       intro j
       have h1 := hb₀ j
       rw [missingVertex_edgeOf hK t₀, edgeLinearForm_eq_affine] at h1
-      have hvt : ((v t₀ j).1 : ℤ) = 0 := by simp [t₀]
+      have hvt : ((v t₀ j).val : ℤ) = 0 := by simp [t₀]
       simpa [hvt] using h1
     let d : ℕ := (shiftStep M₀ x).toNat
     have hd_pos : 1 ≤ d := by omega
@@ -326,13 +331,13 @@ private lemma cube_inter_subset_zeroSum {m k K M : ℕ} (hk : 2 ≤ k) (hK : 1 �
     refine ⟨b₀, d, hd_pos, fun w ↦ ?_⟩
     let t : Fin K := v.symm w
     obtain ⟨bw, hbwS, hbw⟩ := hx (edgeOf t)
-    have hbw_eq : (fun j ↦ b₀ j + d * (w j).1) = bw := by
+    have hbw_eq : (fun j ↦ b₀ j + d * (w j).val) = bw := by
       ext j
       have h1 := hbw j
       rw [missingVertex_edgeOf hK t, edgeLinearForm_eq_affine] at h1
-      have hvt : ((v t j).1 : ℤ) = ((w j).1 : ℤ) := by simp [t]
+      have hvt : ((v t j).val : ℤ) = ((w j).val : ℤ) := by simp [t]
       rw [hvt] at h1
-      have hcast : ((b₀ j + d * (w j).1 : ℕ) : ℤ) = (bw j : ℤ) := by
+      have hcast : ((b₀ j + d * (w j).val : ℕ) : ℤ) = (bw j : ℤ) := by
         push_cast
         rw [hd_cast, ← hb₀_eq j, ← h1]
       exact Int.ofNat.inj hcast
@@ -342,14 +347,14 @@ private lemma card_zeroSum_le {K M : ℕ} (hK : 1 ≤ K) (M₀ : ℕ) :
     {x : Fin K → Fin M | shiftStep M₀ x = 0}.ncard ≤ M ^ (K - 1) := by
   let t₀ : Fin K := ⟨0, hK⟩
   let Z : Set (Fin K → Fin M) := {x | shiftStep M₀ x = 0}
-  let f : (Fin K → Fin M) → (↥(Finset.univ.erase t₀) → Fin M) := fun x u ↦ x u.1
+  let f : (Fin K → Fin M) → (↥(Finset.univ.erase t₀) → Fin M) := fun x u ↦ x u.val
   have hinj : Set.InjOn f Z := by
     intro x₁ hx₁ x₂ hx₂ hEq
     have hstep : shiftStep M₀ x₁ = shiftStep M₀ x₂ := by rw [hx₁, hx₂]
     rw [shiftStep, shiftStep, ← Finset.add_sum_erase _ _ (Finset.mem_univ t₀),
       ← Finset.add_sum_erase _ _ (Finset.mem_univ t₀)] at hstep
-    have hsum_eq : ∑ u ∈ Finset.univ.erase t₀, (((x₁ u).1 : ℤ) - (M₀ : ℤ)) =
-        ∑ u ∈ Finset.univ.erase t₀, (((x₂ u).1 : ℤ) - (M₀ : ℤ)) := by
+    have hsum_eq : ∑ u ∈ Finset.univ.erase t₀, (((x₁ u).val : ℤ) - (M₀ : ℤ)) =
+        ∑ u ∈ Finset.univ.erase t₀, (((x₂ u).val : ℤ) - (M₀ : ℤ)) := by
       refine Finset.sum_congr rfl fun u hu ↦ ?_
       have hxu : x₁ u = x₂ u := congrFun hEq ⟨u, hu⟩
       rw [hxu]
@@ -387,14 +392,14 @@ private lemma lower_bound_cube_inter {m k N : ℕ} (hm : 1 ≤ m) (hk : 2 ≤ k)
     v.symm (fun i ↦ if i = j then ⟨1, by omega⟩ else ⟨0, by omega⟩)
   have ht_e_inj : Function.Injective t_e := by
     intro j₁ j₂ hEq
-    have hfun := congrArg (fun t ↦ (v t j₁).1) hEq
+    have hfun := congrArg (fun t ↦ (v t j₁).val) hEq
     simp only [t_e, Equiv.apply_symm_apply, ↓reduceIte] at hfun
     by_contra hne
     simp [hne] at hfun
   have ht₀_notMem : t₀ ∉ Finset.univ.image t_e := by
     simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists]
     intro j hEq
-    have hfun := congrArg (fun t ↦ (v t j).1) hEq
+    have hfun := congrArg (fun t ↦ (v t j).val) hEq
     simp [t_e, t₀] at hfun
   let B₀ : Finset (Fin K) := insert t₀ (Finset.univ.image t_e)
   have hB₀_card : B₀.card = m + 1 := by
@@ -414,24 +419,24 @@ private lemma lower_bound_cube_inter {m k N : ℕ} (hm : 1 ≤ m) (hk : 2 ≤ k)
       (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ (Finset.mem_univ j)))
   let Dom := ↥S × (↥R → ↥(Finset.Icc 1 N))
   let buildY : Dom → Fin K → ℤ := fun ⟨⟨b, _⟩, g⟩ u ↦
-    let y_out : Fin K → ℤ := fun w ↦ if hw : w ∈ R then ((g ⟨w, hw⟩).1 : ℤ) else 0
+    let y_out : Fin K → ℤ := fun w ↦ if hw : w ∈ R then ((g ⟨w, hw⟩).val : ℤ) else 0
     let y_edge : Fin m → ℤ := fun j ↦
-      - (b j : ℤ) - ∑ w ∈ R, y_out w * ((v w j).1 : ℤ)
+      - (b j : ℤ) - ∑ w ∈ R, y_out w * ((v w j).val : ℤ)
     if u ∈ R then y_out u
     else if u = t₀ then - (∑ j : Fin m, y_edge j) - ∑ w ∈ R, y_out w
     else ∑ j : Fin m, if u = t_e j then y_edge j else 0
   have hbuildY_bound : ∀ d : Dom, ∀ u : Fin K, |buildY d u| ≤ (M₀ : ℤ) := by
     rintro ⟨⟨b, hb⟩, g⟩ u
-    let y_out : Fin K → ℤ := fun w ↦ if hw : w ∈ R then ((g ⟨w, hw⟩).1 : ℤ) else 0
+    let y_out : Fin K → ℤ := fun w ↦ if hw : w ∈ R then ((g ⟨w, hw⟩).val : ℤ) else 0
     let y_edge : Fin m → ℤ := fun j ↦
-      - (b j : ℤ) - ∑ w ∈ R, y_out w * ((v w j).1 : ℤ)
+      - (b j : ℤ) - ∑ w ∈ R, y_out w * ((v w j).val : ℤ)
     have hb_le : ∀ j : Fin m, b j ≤ N := fun j ↦
       (Finset.mem_Icc.mp (Fintype.mem_piFinset.mp (hS hb) j)).2
     have hy_out_le : ∀ w : Fin K, |y_out w| ≤ (N : ℤ) := by
       intro w
       dsimp only [y_out]
       split_ifs with hw
-      · have hw_icc := Finset.mem_Icc.mp (g ⟨w, hw⟩).2
+      · have hw_icc := Finset.mem_Icc.mp (g ⟨w, hw⟩).property
         rw [abs_of_nonneg (by positivity)]
         exact_mod_cast hw_icc.2
       · simp
@@ -444,23 +449,23 @@ private lemma lower_bound_cube_inter {m k N : ℕ} (hm : 1 ≤ m) (hk : 2 ≤ k)
           exact_mod_cast (by omega : R.card ≤ K)
     have hy_edge_le : ∀ j : Fin m, |y_edge j| ≤ ((K * k + 1 : ℕ) : ℤ) * (N : ℤ) := by
       intro j
-      have hterm : ∀ w ∈ R, |y_out w * ((v w j).1 : ℤ)| ≤ (N : ℤ) * (k : ℤ) := by
+      have hterm : ∀ w ∈ R, |y_out w * ((v w j).val : ℤ)| ≤ (N : ℤ) * (k : ℤ) := by
         intro w _
-        rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℤ) ≤ ((v w j).1 : ℤ))]
-        have hvk : ((v w j).1 : ℤ) ≤ (k : ℤ) := by exact_mod_cast (v w j).2.le
+        rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℤ) ≤ ((v w j).val : ℤ))]
+        have hvk : ((v w j).val : ℤ) ≤ (k : ℤ) := by exact_mod_cast (v w j).isLt.le
         exact mul_le_mul (hy_out_le w) hvk (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-      have hsum_le : |∑ w ∈ R, y_out w * ((v w j).1 : ℤ)| ≤ (K : ℤ) * ((N : ℤ) * (k : ℤ)) := by
+      have hsum_le : |∑ w ∈ R, y_out w * ((v w j).val : ℤ)| ≤ (K : ℤ) * ((N : ℤ) * (k : ℤ)) := by
         calc
-          |∑ w ∈ R, y_out w * ((v w j).1 : ℤ)|
-              ≤ ∑ w ∈ R, |y_out w * ((v w j).1 : ℤ)| := Finset.abs_sum_le_sum_abs _ _
+          |∑ w ∈ R, y_out w * ((v w j).val : ℤ)|
+              ≤ ∑ w ∈ R, |y_out w * ((v w j).val : ℤ)| := Finset.abs_sum_le_sum_abs _ _
           _ ≤ ∑ _w ∈ R, (N : ℤ) * (k : ℤ) := Finset.sum_le_sum hterm
           _ = (R.card : ℤ) * ((N : ℤ) * (k : ℤ)) := by simp [Finset.sum_const]
           _ ≤ (K : ℤ) * ((N : ℤ) * (k : ℤ)) := by
             gcongr
             exact_mod_cast (by omega : R.card ≤ K)
       calc
-        |y_edge j| = |-(b j : ℤ) - ∑ w ∈ R, y_out w * ((v w j).1 : ℤ)| := rfl
-        _ ≤ |-(b j : ℤ)| + |∑ w ∈ R, y_out w * ((v w j).1 : ℤ)| := abs_sub _ _
+        |y_edge j| = |-(b j : ℤ) - ∑ w ∈ R, y_out w * ((v w j).val : ℤ)| := rfl
+        _ ≤ |-(b j : ℤ)| + |∑ w ∈ R, y_out w * ((v w j).val : ℤ)| := abs_sub _ _
         _ ≤ (N : ℤ) + (K : ℤ) * ((N : ℤ) * (k : ℤ)) := by
           rw [abs_neg, abs_of_nonneg (Nat.cast_nonneg _)]
           exact add_le_add (by exact_mod_cast hb_le j) hsum_le
@@ -542,12 +547,12 @@ private lemma lower_bound_cube_inter {m k N : ℕ} (hm : 1 ≤ m) (hk : 2 ≤ k)
         push_cast
         ring
       omega⟩
-  have hencode_y : ∀ d u, (((encode d u).1 : ℤ) - (M₀ : ℤ)) = buildY d u := by
+  have hencode_y : ∀ d u, (((encode d u).val : ℤ) - (M₀ : ℤ)) = buildY d u := by
     intro d u
     have hb := abs_le.mp (hbuildY_bound d u)
     dsimp only [encode]
     omega
-  have hencode_val : ∀ d u, ((encode d u).1 : ℤ) = buildY d u + (M₀ : ℤ) := by
+  have hencode_val : ∀ d u, ((encode d u).val : ℤ) = buildY d u + (M₀ : ℤ) := by
     intro d u
     have hb := abs_le.mp (hbuildY_bound d u)
     dsimp only [encode]
@@ -564,20 +569,20 @@ private lemma lower_bound_cube_inter {m k N : ℕ} (hm : 1 ≤ m) (hk : 2 ≤ k)
     rw [← Finset.singleton_union, Finset.sum_union hdisj2, Finset.sum_singleton,
       Finset.sum_image (fun j₁ _ j₂ _ h ↦ ht_e_inj h)]
   have hyR : ∀ (b : Fin m → ℕ) (hb : b ∈ S) (g : ↥R → ↥(Finset.Icc 1 N))
-      (w : Fin K) (hw : w ∈ R), buildY (⟨b, hb⟩, g) w = ((g ⟨w, hw⟩).1 : ℤ) := by
+      (w : Fin K) (hw : w ∈ R), buildY (⟨b, hb⟩, g) w = ((g ⟨w, hw⟩).val : ℤ) := by
     intro b hb g w hw
     simp only [buildY, hw, ↓reduceIte, ↓reduceDIte]
   have hyt₀ : ∀ (b : Fin m → ℕ) (hb : b ∈ S) (g : ↥R → ↥(Finset.Icc 1 N)),
       buildY (⟨b, hb⟩, g) t₀ =
         - (∑ j : Fin m, (- (b j : ℤ) - ∑ w ∈ R,
-            (if hw : w ∈ R then ((g ⟨w, hw⟩).1 : ℤ) else 0) * ((v w j).1 : ℤ))) -
-          ∑ w ∈ R, if hw : w ∈ R then ((g ⟨w, hw⟩).1 : ℤ) else 0 := by
+            (if hw : w ∈ R then ((g ⟨w, hw⟩).val : ℤ) else 0) * ((v w j).val : ℤ))) -
+          ∑ w ∈ R, if hw : w ∈ R then ((g ⟨w, hw⟩).val : ℤ) else 0 := by
     intro b hb g
     simp only [buildY, hR_not_t₀, ↓reduceIte]
   have hyte : ∀ (b : Fin m → ℕ) (hb : b ∈ S) (g : ↥R → ↥(Finset.Icc 1 N)) (j : Fin m),
       buildY (⟨b, hb⟩, g) (t_e j) =
         - (b j : ℤ) - ∑ w ∈ R,
-          (if hw : w ∈ R then ((g ⟨w, hw⟩).1 : ℤ) else 0) * ((v w j).1 : ℤ) := by
+          (if hw : w ∈ R then ((g ⟨w, hw⟩).val : ℤ) else 0) * ((v w j).val : ℤ) := by
     intro b hb g j
     have hne : t_e j ≠ t₀ := fun h ↦
       ht₀_notMem (h ▸ Finset.mem_image_of_mem _ (Finset.mem_univ j))
@@ -592,10 +597,10 @@ private lemma lower_bound_cube_inter {m k N : ℕ} (hm : 1 ≤ m) (hk : 2 ≤ k)
     rintro ⟨⟨b, hb⟩, g⟩
     have hte_eq : (∑ j : Fin m, buildY (⟨b, hb⟩, g) (t_e j)) =
         ∑ j : Fin m, (- (b j : ℤ) - ∑ w ∈ R,
-          (if hw : w ∈ R then ((g ⟨w, hw⟩).1 : ℤ) else 0) * ((v w j).1 : ℤ)) :=
+          (if hw : w ∈ R then ((g ⟨w, hw⟩).val : ℤ) else 0) * ((v w j).val : ℤ)) :=
       Finset.sum_congr rfl fun j _ ↦ hyte b hb g j
     have hR_eq : (∑ w ∈ R, buildY (⟨b, hb⟩, g) w) =
-        ∑ w ∈ R, if hw : w ∈ R then ((g ⟨w, hw⟩).1 : ℤ) else 0 :=
+        ∑ w ∈ R, if hw : w ∈ R then ((g ⟨w, hw⟩).val : ℤ) else 0 :=
       Finset.sum_congr rfl fun w hw ↦ by
         rw [hyR b hb g w hw]
         simp only [hw, ↓reduceDIte]
@@ -608,20 +613,20 @@ private lemma lower_bound_cube_inter {m k N : ℕ} (hm : 1 ≤ m) (hk : 2 ≤ k)
     intro b hb g j
     rw [shiftBase]
     simp_rw [hencode_y]
-    rw [hpart_sum (fun u ↦ buildY (⟨b, hb⟩, g) u * ((v u j).1 : ℤ)), hyt₀ b hb g]
-    have ht₀0 : ((v t₀ j).1 : ℤ) = 0 := by simp [t₀]
-    have hte_sum : (∑ i : Fin m, buildY (⟨b, hb⟩, g) (t_e i) * ((v (t_e i) j).1 : ℤ)) =
+    rw [hpart_sum (fun u ↦ buildY (⟨b, hb⟩, g) u * ((v u j).val : ℤ)), hyt₀ b hb g]
+    have ht₀0 : ((v t₀ j).val : ℤ) = 0 := by simp [t₀]
+    have hte_sum : (∑ i : Fin m, buildY (⟨b, hb⟩, g) (t_e i) * ((v (t_e i) j).val : ℤ)) =
         - (b j : ℤ) - ∑ w ∈ R,
-          (if hw : w ∈ R then ((g ⟨w, hw⟩).1 : ℤ) else 0) * ((v w j).1 : ℤ) := by
+          (if hw : w ∈ R then ((g ⟨w, hw⟩).val : ℤ) else 0) * ((v w j).val : ℤ) := by
       rw [Finset.sum_eq_single j]
-      · have hvv : ((v (t_e j) j).1 : ℤ) = 1 := by simp [t_e]
+      · have hvv : ((v (t_e j) j).val : ℤ) = 1 := by simp [t_e]
         rw [hyte b hb g j, hvv, mul_one]
       · intro i _ hij
-        have hvv : ((v (t_e i) j).1 : ℤ) = 0 := by simp [t_e, hij.symm]
+        have hvv : ((v (t_e i) j).val : ℤ) = 0 := by simp [t_e, hij.symm]
         rw [hvv, mul_zero]
       · intro h; exact absurd (Finset.mem_univ j) h
-    have hR_sum : ∑ w ∈ R, buildY (⟨b, hb⟩, g) w * ((v w j).1 : ℤ) =
-        ∑ w ∈ R, (if hw : w ∈ R then ((g ⟨w, hw⟩).1 : ℤ) else 0) * ((v w j).1 : ℤ) :=
+    have hR_sum : ∑ w ∈ R, buildY (⟨b, hb⟩, g) w * ((v w j).val : ℤ) =
+        ∑ w ∈ R, (if hw : w ∈ R then ((g ⟨w, hw⟩).val : ℤ) else 0) * ((v w j).val : ℤ) :=
       Finset.sum_congr rfl fun w hw ↦ by simp only [hyR b hb g w hw, hw, ↓reduceDIte]
     rw [ht₀0, mul_zero, zero_add, hte_sum, hR_sum]
     ring
@@ -637,14 +642,14 @@ private lemma lower_bound_cube_inter {m k N : ℕ} (hm : 1 ≤ m) (hk : 2 ≤ k)
     rintro ⟨⟨b₁, hb₁⟩, g₁⟩ ⟨⟨b₂, hb₂⟩, g₂⟩ hEq
     have hg : g₁ = g₂ := by
       funext w
-      have hval : ((encode (⟨b₁, hb₁⟩, g₁) w.1).1 : ℤ) =
-          ((encode (⟨b₂, hb₂⟩, g₂) w.1).1 : ℤ) := by
+      have hval : ((encode (⟨b₁, hb₁⟩, g₁) w.val).val : ℤ) =
+          ((encode (⟨b₂, hb₂⟩, g₂) w.val).val : ℤ) := by
         rw [hEq]
-      have hw1 := hencode_val (⟨b₁, hb₁⟩, g₁) w.1
-      have hw2 := hencode_val (⟨b₂, hb₂⟩, g₂) w.1
-      have hy1 := hyR b₁ hb₁ g₁ w.1 w.2
-      have hy2 := hyR b₂ hb₂ g₂ w.1 w.2
-      have hw' : ((g₁ w).1 : ℤ) = ((g₂ w).1 : ℤ) := by linarith
+      have hw1 := hencode_val (⟨b₁, hb₁⟩, g₁) w.val
+      have hw2 := hencode_val (⟨b₂, hb₂⟩, g₂) w.val
+      have hy1 := hyR b₁ hb₁ g₁ w.val w.property
+      have hy2 := hyR b₂ hb₂ g₂ w.val w.property
+      have hw' : ((g₁ w).val : ℤ) = ((g₂ w).val : ℤ) := by linarith
       exact Subtype.ext (Int.ofNat.inj hw')
     have hb : b₁ = b₂ := by
       funext j
@@ -671,7 +676,7 @@ private lemma lower_bound_cube_inter {m k N : ℕ} (hm : 1 ≤ m) (hk : 2 ≤ k)
     _ ≤ ((⋂ e, E e) ∩ Z).ncard := Set.ncard_le_ncard hrange_sub (Set.toFinite _)
 
 private lemma upper_bound_sdiff_inter_zeroSum {K M : ℕ} (hK : 1 ≤ K) (M₀ : ℕ)
-    (e : Edge K) {D : Set (Fin K → Fin M)} (hD : HypergraphRegularity.Loeb.IsDep e.1 D) :
+    (e : Edge K) {D : Set (Fin K → Fin M)} (hD : HypergraphRegularity.Loeb.IsDep e.val D) :
     let Z : Set (Fin K → Fin M) := {x | shiftStep M₀ x = 0}
     (D ∩ Z).ncard * M ≤ D.ncard := by
   intro Z
@@ -696,8 +701,8 @@ private lemma upper_bound_sdiff_inter_zeroSum {K M : ℕ} (hK : 1 ≤ K) (M₀ :
     rw [shiftStep, shiftStep,
       ← Finset.add_sum_erase _ _ (Finset.mem_univ (missingVertex hK e)),
       ← Finset.add_sum_erase _ _ (Finset.mem_univ (missingVertex hK e))] at hstep
-    have hsum_eq : ∑ u ∈ Finset.univ.erase (missingVertex hK e), (((x₁ u).1 : ℤ) - (M₀ : ℤ)) =
-        ∑ u ∈ Finset.univ.erase (missingVertex hK e), (((x₂ u).1 : ℤ) - (M₀ : ℤ)) := by
+    have hsum_eq : ∑ u ∈ Finset.univ.erase (missingVertex hK e), (((x₁ u).val : ℤ) - (M₀ : ℤ)) =
+        ∑ u ∈ Finset.univ.erase (missingVertex hK e), (((x₂ u).val : ℤ) - (M₀ : ℤ)) := by
       refine Finset.sum_congr rfl fun u hu ↦ ?_
       rw [hx_ne u (Finset.mem_erase.mp hu).1]
     rw [hsum_eq] at hstep
@@ -769,7 +774,7 @@ theorem furstenberg_katznelson_cube {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ k)
   let E : Edge K → Set (Fin K → Fin M) := fun e ↦
     {x | ∃ b ∈ S, ∀ j : Fin m, edgeLinearForm v M₀ (missingVertex hK1 e) x j = (b j : ℤ)}
   let Z : Set (Fin K → Fin M) := {x | shiftStep M₀ x = 0}
-  have hE_dep : ∀ e : Edge K, HypergraphRegularity.Loeb.IsDep e.1 (E e) := by
+  have hE_dep : ∀ e : Edge K, HypergraphRegularity.Loeb.IsDep e.val (E e) := by
     intro e x y hxy
     simp only [E, Set.mem_ofPred_eq]
     constructor <;> rintro ⟨b, hbS, hb⟩ <;> refine ⟨b, hbS, fun j ↦ ?_⟩
@@ -819,7 +824,7 @@ theorem furstenberg_katznelson_cube {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ k)
   have hdiff_le : ∀ e : Edge K,
       (((E e \ E' e) ∩ Z).ncard : ℝ) ≤ (α / (2 * (K : ℝ))) * (N : ℝ) ^ (K - 1) := by
     intro e
-    have hD_dep : HypergraphRegularity.Loeb.IsDep e.1 (E e \ E' e) :=
+    have hD_dep : HypergraphRegularity.Loeb.IsDep e.val (E e \ E' e) :=
       (hE_dep e).sdiff (hE'_dep e)
     have hmul := upper_bound_sdiff_inter_zeroSum hK1 M₀ e hD_dep
     have hprobD := hE'_diff e

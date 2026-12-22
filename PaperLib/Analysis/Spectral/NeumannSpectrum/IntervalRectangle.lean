@@ -15,6 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
@@ -63,6 +64,12 @@ preserves the exact perimeter value.
   `NeumannSpectrum.planarPerimeter_sq_mul_neumannEigenvalue_one_of_isPlanarSquare`: planar
   Euclidean perimeter, square and equilateral triangle congruence predicates, the
   Laugesen–Siudeja conjecture, and unconditional verification of equality on squares.
+
+## References
+
+* Corentin Léna, Jonathan Rohleder, *Estimates for the lowest Neumann eigenvalues of
+  parallelograms and domains of constant width*, arXiv:2305.11799 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -362,25 +369,27 @@ private theorem orthogonal_range_cosVec_eq_bot :
   have hF_circ_memLp : MemLp F_circ 2 (@AddCircle.haarAddCircle 2 hT2) :=
     hF1.memLp_liftIoc.haarAddCircle
   let F_Lp : Lp ℂ 2 (@AddCircle.haarAddCircle 2 hT2) := hF_circ_memLp.toLp F_circ
-  have hrepr0 (n : ℤ) : (@fourierBasis 2 hT2).repr F_Lp n = 0 := by
-    rw [fourierBasis_repr, fourierCoeff_congr_ae hF_circ_memLp.coeFn_toLp,
+  have hrepr0 (n : ℤ) : (@AddCircle.fourierBasis 2 hT2).repr F_Lp n = 0 := by
+    rw [AddCircle.fourierBasis_repr, AddCircle.fourierCoeff_congr_ae hF_circ_memLp.coeFn_toLp,
       show F_circ = AddCircle.liftIoc (2 : ℝ) (-1) F from rfl]
-    have hlift : fourierCoeff (AddCircle.liftIoc (2 : ℝ) (-1) F) n =
-        fourierCoeffOn (by norm_num : (-1 : ℝ) < 1) F n := by
-      convert fourierCoeff_liftIoc_eq (T := 2) (a := -1) F n using 2; norm_num
-    rw [hlift, fourierCoeffOn_eq_integral]
-    suffices hint0 : ∫ t in (-1 : ℝ)..1, fourier (-n) (t : AddCircle (2 : ℝ)) • F t = 0 by
-      have heq2 : (∫ x in (-1 : ℝ)..1, fourier (-n) (x : AddCircle (1 - -1 : ℝ)) • F x) =
-          ∫ t in (-1 : ℝ)..1, fourier (-n) (t : AddCircle (2 : ℝ)) • F t := by
+    have hlift : AddCircle.fourierCoeff (AddCircle.liftIoc (2 : ℝ) (-1) F) n =
+        AddCircle.fourierCoeffOn (by norm_num : (-1 : ℝ) < 1) F n := by
+      convert AddCircle.fourierCoeff_liftIoc_eq (T := 2) (a := -1) F n using 2; norm_num
+    rw [hlift, AddCircle.fourierCoeffOn_eq_integral]
+    suffices hint0 : ∫ t in (-1 : ℝ)..1, AddCircle.fourier (-n) (t : AddCircle (2 : ℝ)) • F t = 0 by
+      have heq2 : (∫ x in (-1 : ℝ)..1,
+          AddCircle.fourier (-n) (x : AddCircle (1 - -1 : ℝ)) • F x) =
+          ∫ t in (-1 : ℝ)..1, AddCircle.fourier (-n) (t : AddCircle (2 : ℝ)) • F t := by
         congr 1; norm_num
       rw [heq2, hint0, smul_zero]
     have hint_F : IntervalIntegrable (fun t : ℝ ↦
-        fourier (-n) (t : AddCircle (2 : ℝ)) • F t) volume (-1) 1 := by
+        AddCircle.fourier (-n) (t : AddCircle (2 : ℝ)) • F t) volume (-1) 1 := by
       rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num)]
       exact (hF_memLp.integrable one_le_two).bdd_smul 1
-        ((map_continuous (fourier (-n))).comp (AddCircle.continuous_mk' 2)).aestronglyMeasurable
+        ((map_continuous (AddCircle.fourier (-n))).comp
+          (AddCircle.continuous_mk' 2)).aestronglyMeasurable
         (.of_forall fun _ ↦ by
-          dsimp only [Function.comp_apply]; rw [fourier_apply, Circle.norm_coe])
+          dsimp only [Function.comp_apply]; rw [AddCircle.fourier_apply, Circle.norm_coe])
     have hsub_l : Set.uIcc (-1 : ℝ) 0 ⊆ Set.uIcc (-1 : ℝ) 1 := by
       rw [Set.uIcc_of_le (by norm_num), Set.uIcc_of_le (by norm_num)]
       exact Set.Icc_subset_Icc_right (by norm_num)
@@ -389,37 +398,40 @@ private theorem orthogonal_range_cosVec_eq_bot :
       exact Set.Icc_subset_Icc_left (by norm_num)
     rw [← intervalIntegral.integral_add_adjacent_intervals (b := 0)
       (hint_F.mono_set hsub_l) (hint_F.mono_set hsub_r)]
-    have hleft : (∫ t in (-1 : ℝ)..0, fourier (-n) (t : AddCircle (2 : ℝ)) • F t) =
-        ∫ t in (0 : ℝ)..1, fourier n (t : AddCircle (2 : ℝ)) * (g₀ t : ℂ) := by
+    have hleft : (∫ t in (-1 : ℝ)..0, AddCircle.fourier (-n) (t : AddCircle (2 : ℝ)) • F t) =
+        ∫ t in (0 : ℝ)..1, AddCircle.fourier n (t : AddCircle (2 : ℝ)) * (g₀ t : ℂ) := by
       rw [show (-1 : ℝ) = -(1 : ℝ) by norm_num, show (0 : ℝ) = -(0 : ℝ) by norm_num,
         ← intervalIntegral.integral_comp_neg, neg_zero]
       rw [intervalIntegral.integral_of_le zero_le_one, intervalIntegral.integral_of_le zero_le_one]
       refine setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ ?_
       have hneg_nlt : ¬ (0 < -t) := by linarith [ht.1]
-      simp only [F, hneg_nlt, ↓reduceIte, neg_neg, smul_eq_mul, fourier_coe_apply, Int.cast_neg]
+      simp only [F, hneg_nlt, ↓reduceIte, neg_neg, smul_eq_mul, AddCircle.fourier_coe_apply,
+        Int.cast_neg]
       congr 2; push_cast; ring
-    have hright : (∫ t in (0 : ℝ)..1, fourier (-n) (t : AddCircle (2 : ℝ)) • F t) =
-        ∫ t in (0 : ℝ)..1, fourier (-n) (t : AddCircle (2 : ℝ)) * (g₀ t : ℂ) := by
+    have hright : (∫ t in (0 : ℝ)..1, AddCircle.fourier (-n) (t : AddCircle (2 : ℝ)) • F t) =
+        ∫ t in (0 : ℝ)..1, AddCircle.fourier (-n) (t : AddCircle (2 : ℝ)) * (g₀ t : ℂ) := by
       rw [intervalIntegral.integral_of_le zero_le_one, intervalIntegral.integral_of_le zero_le_one]
       refine setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ ?_
       simp [F, ht.1, smul_eq_mul]
     rw [hleft, hright]
     have hint_fourier (m : ℤ) : IntervalIntegrable (fun t : ℝ ↦
-        fourier m (t : AddCircle (2 : ℝ)) * (g₀ t : ℂ)) volume 0 1 := by
+        AddCircle.fourier m (t : AddCircle (2 : ℝ)) * (g₀ t : ℂ)) volume 0 1 := by
       rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one, IntegrableOn,
         restrict_Ioc_eq_Ioo_zero_one]
       exact (hg₀C.integrable one_le_two).bdd_smul 1
-        ((map_continuous (fourier m)).comp (AddCircle.continuous_mk' 2)).aestronglyMeasurable
+        ((map_continuous (AddCircle.fourier m)).comp
+          (AddCircle.continuous_mk' 2)).aestronglyMeasurable
         (.of_forall fun _ ↦ by
-          dsimp only [Function.comp_apply]; rw [fourier_apply, Circle.norm_coe])
+          dsimp only [Function.comp_apply]; rw [AddCircle.fourier_apply, Circle.norm_coe])
     rw [← intervalIntegral.integral_add (hint_fourier n) (hint_fourier (-n))]
     have hcos_id : ∀ t : ℝ,
-        fourier n (t : AddCircle (2 : ℝ)) * (g₀ t : ℂ) +
-          fourier (-n) (t : AddCircle (2 : ℝ)) * (g₀ t : ℂ) =
+        AddCircle.fourier n (t : AddCircle (2 : ℝ)) * (g₀ t : ℂ) +
+          AddCircle.fourier (-n) (t : AddCircle (2 : ℝ)) * (g₀ t : ℂ) =
         ((2 * Real.cos ((n.natAbs : ℝ) * Real.pi * t) * g₀ t : ℝ) : ℂ) := fun t ↦ by
-      have hexp : fourier n (t : AddCircle (2 : ℝ)) + fourier (-n) (t : AddCircle (2 : ℝ)) =
+      have hexp : AddCircle.fourier n (t : AddCircle (2 : ℝ)) +
+            AddCircle.fourier (-n) (t : AddCircle (2 : ℝ)) =
           ((2 * Real.cos ((n : ℝ) * Real.pi * t) : ℝ) : ℂ) := by
-        simp only [fourier_coe_apply, Int.cast_neg]
+        simp only [AddCircle.fourier_coe_apply, Int.cast_neg]
         have ha : (2 : ℂ) * Real.pi * Complex.I * (n : ℂ) * (t : ℂ) / (2 : ℝ) =
             (((n : ℝ) * Real.pi * t : ℝ) : ℂ) * Complex.I := by push_cast; ring
         have hb : (2 : ℂ) * Real.pi * Complex.I * -(n : ℂ) * (t : ℂ) / (2 : ℝ) =
@@ -429,9 +441,10 @@ private theorem orthogonal_range_cosVec_eq_bot :
         obtain ⟨k, rfl | rfl⟩ := n.eq_nat_or_neg
         · simp
         · simp [Real.cos_neg]
-      calc fourier n (t : AddCircle (2 : ℝ)) * (g₀ t : ℂ) +
-            fourier (-n) (t : AddCircle (2 : ℝ)) * (g₀ t : ℂ)
-          = (fourier n (t : AddCircle (2 : ℝ)) + fourier (-n) (t : AddCircle (2 : ℝ))) *
+      calc AddCircle.fourier n (t : AddCircle (2 : ℝ)) * (g₀ t : ℂ) +
+            AddCircle.fourier (-n) (t : AddCircle (2 : ℝ)) * (g₀ t : ℂ)
+          = (AddCircle.fourier n (t : AddCircle (2 : ℝ)) +
+              AddCircle.fourier (-n) (t : AddCircle (2 : ℝ))) *
               (g₀ t : ℂ) := by ring
         _ = ((2 * Real.cos ((n : ℝ) * Real.pi * t) : ℝ) : ℂ) * (g₀ t : ℂ) := by rw [hexp]
         _ = ((2 * Real.cos ((n.natAbs : ℝ) * Real.pi * t) * g₀ t : ℝ) : ℂ) := by
@@ -454,7 +467,8 @@ private theorem orthogonal_range_cosVec_eq_bot :
               ring
       simp_rw [hsqrt]
       rw [intervalIntegral.integral_const_mul, hg₀_cos n.natAbs, mul_zero]
-  have hF_Lp0 : F_Lp = 0 := (@fourierBasis 2 hT2).repr.injective (by ext n; simp [hrepr0 n])
+  have hF_Lp0 : F_Lp = 0 :=
+    (@AddCircle.fourierBasis 2 hT2).repr.injective (by ext n; simp [hrepr0 n])
   have hF_ae0 : F_circ =ᵐ[@AddCircle.haarAddCircle 2 hT2] 0 := by
     have h1 := hF_circ_memLp.coeFn_toLp
     rw [show hF_circ_memLp.toLp F_circ = F_Lp from rfl, hF_Lp0] at h1
@@ -578,11 +592,11 @@ private theorem exists_cosEigvec_unit (k : ℕ) :
     simp [TauCeti.PDE.neumannDirichletBilin_apply, hgrad0]
   · let μk : ℝ := ((k : ℝ) * Real.pi) ^ 2
     let L : TauCeti.W1p volume I₀₁ 2 →L[ℝ] ℝ :=
-      (innerSL ℝ (TauCeti.W1p.gradient u)).comp TauCeti.W1p.gradientL -
-        μk • ((innerSL ℝ (TauCeti.W1p.value u)).comp TauCeti.W1p.valueL)
+      (innerSL ℝ (TauCeti.W1p.gradient u)).comp TauCeti.W1p.gradient -
+        μk • ((innerSL ℝ (TauCeti.W1p.value u)).comp TauCeti.W1p.value)
     suffices hL0 : L v = 0 by
       simp only [L, sub_apply, smul_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
-        TauCeti.W1p.gradientL_apply, TauCeti.W1p.valueL_apply, smul_eq_mul] at hL0
+        smul_eq_mul] at hL0
       simp only [TauCeti.PDE.neumannDirichletBilin_apply, TauCeti.PDE.neumannL2Bilin_apply]
       linarith
     exact closure_minimal (fun (w' : TauCeti.Wkp volume I₀₁ 2 1) hw' ↦ by
@@ -772,8 +786,7 @@ private theorem exists_cosEigvec_unit (k : ℕ) :
         simp [cosMode, φ, coordEquiv1_symm_apply, RCLike.inner_apply, conj_trivial, mul_comm]
       change L w1 = 0
       simp only [L, sub_apply, smul_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
-        TauCeti.W1p.gradientL_apply, TauCeti.W1p.valueL_apply, smul_eq_mul, hL_grad, hL_val,
-        hint_eq, sub_self])
+        smul_eq_mul, hL_grad, hL_val, hint_eq, sub_self])
       (ContinuousLinearMap.isClosed_ker L)
       (TauCeti.Wkp.dense_contDiffOn_representatives ENNReal.ofNat_ne_top 1 v)
 
@@ -787,13 +800,13 @@ private theorem isCompactOperator_valueL_of_hilbertBasis_unit
       TauCeti.PDE.neumannDirichletBilin (intervalOpen 0 1) (eigvec k) w =
         ν k * TauCeti.PDE.neumannL2Bilin (intervalOpen 0 1) (eigvec k) w) :
     IsCompactOperator
-      (TauCeti.W1p.valueL (mu := volume) (Omega := intervalOpen 0 1) (p := 2)) := by
+      (TauCeti.W1p.value (mu := volume) (Omega := intervalOpen 0 1) (p := 2)) := by
   let Ω := intervalOpen 0 1
   let H := Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin 1))))
   let P : ℕ → H →L[ℝ] H := fun N ↦
     ∑ k ∈ Finset.range N, (innerSL ℝ (basis k)).smulRight (basis k)
   let R : ℕ → TauCeti.W1p volume Ω 2 →L[ℝ] H := fun N ↦
-    (P N).comp (TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := 2))
+    (P N).comp (TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := 2))
   have hR_compact (N : ℕ) : IsCompactOperator (R N) := by
     have hsub : LinearMap.range (R N : TauCeti.W1p volume Ω 2 →ₗ[ℝ] H) ≤
         Submodule.span ℝ (basis '' (Finset.range N : Set ℕ)) := by
@@ -807,27 +820,23 @@ private theorem isCompactOperator_valueL_of_hilbertBasis_unit
     exact LinearMap.HasFiniteRange.isCompactOperator (Module.Finite.iff_fg.mp
       (Module.Finite.of_injective (Submodule.inclusion hsub) (Submodule.inclusion_injective hsub)))
   have hnorm_le (N : ℕ) (hνN : 0 < ν N) :
-      ‖TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := 2) - R N‖ ≤ (Real.sqrt (ν N))⁻¹ := by
+      ‖TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := 2) - R N‖ ≤ (Real.sqrt (ν N))⁻¹ := by
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
     let sN : TauCeti.W1p volume Ω 2 :=
       ∑ k ∈ Finset.range N, ⟪basis k, TauCeti.W1p.value v⟫_ℝ • eigvec k
     have hval_sN : TauCeti.W1p.value sN =
         ∑ k ∈ Finset.range N, ⟪basis k, TauCeti.W1p.value v⟫_ℝ • basis k := by
-      rw [← TauCeti.W1p.valueL_apply]
-      simp only [sN, map_sum, map_smul, TauCeti.W1p.valueL_apply, hval]
-    have hval_diff : (TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := 2) - R N) v =
+      simp only [sN, map_sum, map_smul, hval]
+    have hval_diff : (TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := 2) - R N) v =
         TauCeti.W1p.value (v - sN) := by
-      have hvL := TauCeti.W1p.valueL_apply (mu := volume) (Omega := Ω) (p := 2) v
       simp only [sub_apply, R, P, ContinuousLinearMap.comp_apply,
-        sum_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, hvL]
-      rw [← TauCeti.W1p.valueL_apply (v - sN), map_sub, TauCeti.W1p.valueL_apply,
-        TauCeti.W1p.valueL_apply, hval_sN]
+        sum_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply]
+      rw [map_sub, hval_sN]
     have hortho (i : ℕ) (hi : i < N) : ⟪basis i, TauCeti.W1p.value (v - sN)⟫_ℝ = 0 := by
-      have hvL := TauCeti.W1p.valueL_apply (mu := volume) (Omega := Ω) (p := 2) v
       rw [← hval_diff]
       simp only [sub_apply, R, P, ContinuousLinearMap.comp_apply,
         sum_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, inner_sub_right,
-        inner_sum, real_inner_smul_right, hvL]
+        inner_sum, real_inner_smul_right]
       have hsum : (∑ k ∈ Finset.range N, ⟪basis k, TauCeti.W1p.value v⟫_ℝ * ⟪basis i, basis k⟫_ℝ) =
           ⟪basis i, TauCeti.W1p.value v⟫_ℝ := by
         rw [Finset.sum_eq_single i
@@ -877,7 +886,7 @@ private theorem isCompactOperator_valueL_of_hilbertBasis_unit
     rw [hval_diff]
     exact le_of_sq_le_sq hsq (by positivity)
   have htend_R :
-      Tendsto R atTop (𝓝 (TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := 2))) := by
+      Tendsto R atTop (𝓝 (TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := 2))) := by
     rw [tendsto_iff_norm_sub_tendsto_zero]
     refine squeeze_zero_norm' ?_
       (tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp htend))
@@ -888,7 +897,7 @@ private theorem isCompactOperator_valueL_of_hilbertBasis_unit
 
 private theorem spectrum_intervalOpen_unit :
     IsCompactOperator
-        (TauCeti.W1p.valueL (mu := volume) (Omega := intervalOpen 0 1) (p := 2)) ∧
+        (TauCeti.W1p.value (mu := volume) (Omega := intervalOpen 0 1) (p := 2)) ∧
       (∀ k : ℕ,
         TauCeti.PDE.neumannEigenvalue (intervalOpen 0 1) k = ((k : ℝ) * Real.pi) ^ 2) ∧
       (∀ lam : ℝ, TauCeti.PDE.neumannCounting (intervalOpen 0 1) lam =
@@ -938,7 +947,7 @@ private theorem intervalOpen_eq_mapOpen_scaleOpen {a b : ℝ} (hab : a < b) :
 
 /-- Compactness of the Sobolev embedding `W^{1,2}((a, b)) ↪ L²((a, b))` for every `a < b`. -/
 theorem isCompactOperator_valueL_intervalOpen {a b : ℝ} (hab : a < b) :
-    IsCompactOperator (TauCeti.W1p.valueL (mu := volume) (Omega := intervalOpen a b) (p := 2)) := by
+    IsCompactOperator (TauCeti.W1p.value (mu := volume) (Omega := intervalOpen a b) (p := 2)) := by
   rw [intervalOpen_eq_mapOpen_scaleOpen hab]
   exact TauCeti.PDE.isCompactOperator_valueL_mapOpen _
     (TauCeti.PDE.isCompactOperator_valueL_scaleOpen (b - a) (sub_pos.mpr hab)
@@ -1015,7 +1024,7 @@ theorem volume_rectangleOpen {a₁ b₁ a₂ b₂ : ℝ} (h₁ : a₁ ≤ b₁) 
 /-- Compactness of `W^{1,2}((a₁, b₁) × (a₂, b₂)) ↪ L²((a₁, b₁) × (a₂, b₂))`. -/
 theorem isCompactOperator_valueL_rectangleOpen {a₁ b₁ a₂ b₂ : ℝ} (h₁ : a₁ < b₁) (h₂ : a₂ < b₂) :
     IsCompactOperator
-      (TauCeti.W1p.valueL (mu := volume) (Omega := rectangleOpen a₁ b₁ a₂ b₂) (p := 2)) :=
+      (TauCeti.W1p.value (mu := volume) (Omega := rectangleOpen a₁ b₁ a₂ b₂) (p := 2)) :=
   TauCeti.PDE.isCompactOperator_valueL_prodOpen le_rfl le_rfl (nonempty_intervalOpen h₁)
     (nonempty_intervalOpen h₂) (isCompactOperator_valueL_intervalOpen h₁)
     (isCompactOperator_valueL_intervalOpen h₂)

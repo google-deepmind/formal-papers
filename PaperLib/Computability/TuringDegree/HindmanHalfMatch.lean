@@ -853,46 +853,47 @@ theorem exists_notCase1_of_colorBound {c : ℕ → ℕ} {R : ℕ} (hR : 0 < R)
       rw [hsum]
       exact (hdRaw m (by omega) hmle).2
     let x : Fin (R + 1) → ℕ := fun k ↦
-      if k.1 = R then s else (∑ l ∈ Finset.Icc k.1 (R - 1), d l) + s
+      if k.val = R then s else (∑ l ∈ Finset.Icc k.val (R - 1), d l) + s
     have hx_pos : ∀ k : Fin (R + 1), 0 < x k := fun k ↦ by
       dsimp only [x]
       split_ifs <;> [exact hs; exact Nat.add_pos_right _ hs]
     let col : Fin (R + 1) → Fin R := fun k ↦ ⟨c (x k), hc (x k) (hx_pos k)⟩
     obtain ⟨k₁, k₂, hne, hcol⟩ := Fintype.exists_ne_map_eq_of_card_lt col (by simp)
     have hceq : c (x k₁) = c (x k₂) := congrArg Fin.val hcol
-    have hwlog : ∃ i j : Fin (R + 1), i.1 < j.1 ∧ c (x i) = c (x j) := by
-      rcases lt_trichotomy k₁.1 k₂.1 with hlt | heq | hgt
+    have hwlog : ∃ i j : Fin (R + 1), i.val < j.val ∧ c (x i) = c (x j) := by
+      rcases lt_trichotomy k₁.val k₂.val with hlt | heq | hgt
       · exact ⟨k₁, k₂, hlt, hceq⟩
       · exact absurd (Fin.ext heq) hne
       · exact ⟨k₂, k₁, hgt, hceq.symm⟩
     obtain ⟨i, j, hij, hcij⟩ := hwlog
-    have hi_le : i.1 ≤ R - 1 := by omega
-    by_cases hjR : j.1 = R
-    · have hxi : x i = (∑ l ∈ Finset.Icc i.1 (R - 1), d l) + s := by
-        simp [x, show i.1 ≠ R by omega]
+    have hi_le : i.val ≤ R - 1 := by omega
+    by_cases hjR : j.val = R
+    · have hxi : x i = (∑ l ∈ Finset.Icc i.val (R - 1), d l) + s := by
+        simp [x, show i.val ≠ R by omega]
       have hxj : x j = s := by simp [x, hjR]
       rw [hxi, hxj] at hcij
-      exact ⟨∑ l ∈ Finset.Icc i.1 (R - 1), d l, hsum_mem_B (R - 1) d hd_mem i.1 hi_le, hcij.symm⟩
-    · have hj_le : j.1 ≤ R - 1 := by omega
-      have hj_pos : 0 < j.1 := by omega
-      have hxi : x i = (∑ l ∈ Finset.Icc i.1 (R - 1), d l) + s := by
-        simp [x, show i.1 ≠ R by omega]
-      have hxj : x j = (∑ l ∈ Finset.Icc j.1 (R - 1), d l) + s := by
+      exact ⟨∑ l ∈ Finset.Icc i.val (R - 1), d l, hsum_mem_B (R -
+        1) d hd_mem i.val hi_le, hcij.symm⟩
+    · have hj_le : j.val ≤ R - 1 := by omega
+      have hj_pos : 0 < j.val := by omega
+      have hxi : x i = (∑ l ∈ Finset.Icc i.val (R - 1), d l) + s := by
+        simp [x, show i.val ≠ R by omega]
+      have hxj : x j = (∑ l ∈ Finset.Icc j.val (R - 1), d l) + s := by
         simp [x, hjR]
-      have hsplit : ∑ l ∈ Finset.Icc i.1 (R - 1), d l =
-          (∑ l ∈ Finset.Icc i.1 (j.1 - 1), d l) + ∑ l ∈ Finset.Icc j.1 (R - 1), d l := by
-        have hunion : Finset.Icc i.1 (j.1 - 1) ∪ Finset.Icc j.1 (R - 1) =
-            Finset.Icc i.1 (R - 1) := by
+      have hsplit : ∑ l ∈ Finset.Icc i.val (R - 1), d l =
+          (∑ l ∈ Finset.Icc i.val (j.val - 1), d l) + ∑ l ∈ Finset.Icc j.val (R - 1), d l := by
+        have hunion : Finset.Icc i.val (j.val - 1) ∪ Finset.Icc j.val (R - 1) =
+            Finset.Icc i.val (R - 1) := by
           ext l; simp only [Finset.mem_union, Finset.mem_Icc]; omega
-        have hdisj : Disjoint (Finset.Icc i.1 (j.1 - 1)) (Finset.Icc j.1 (R - 1)) := by
+        have hdisj : Disjoint (Finset.Icc i.val (j.val - 1)) (Finset.Icc j.val (R - 1)) := by
           rw [Finset.disjoint_left]; intro l h1 h2
           rw [Finset.mem_Icc] at h1 h2; omega
         rw [← Finset.sum_union hdisj, hunion]
-      have hb_mem : ∑ l ∈ Finset.Icc i.1 (j.1 - 1), d l ∈ B (j.1 - 1) :=
-        hsum_mem_B (j.1 - 1) d (fun m hm ↦ hd_mem m (by omega)) i.1 (by omega)
-      have hbad := hd_bad j.1 hj_pos hj_le
+      have hb_mem : ∑ l ∈ Finset.Icc i.val (j.val - 1), d l ∈ B (j.val - 1) :=
+        hsum_mem_B (j.val - 1) d (fun m hm ↦ hd_mem m (by omega)) i.val (by omega)
+      have hbad := hd_bad j.val hj_pos hj_le
       rw [hxi, hxj, hsplit, add_assoc] at hcij
-      exact absurd ⟨∑ l ∈ Finset.Icc i.1 (j.1 - 1), d l, hb_mem, hcij.symm⟩ hbad
+      exact absurd ⟨∑ l ∈ Finset.Icc i.val (j.val - 1), d l, hb_mem, hcij.symm⟩ hbad
   refine hno (B (R - 1)) (M (R - 1)) (hvalid (R - 1)) fun D' hD' ↦ ?_
   let K := max (M (R - 1)) (listBitBound D')
   refine ⟨2 ^ K, Nat.two_pow_pos K, dvd_rfl, fun d hd ↦ ?_⟩

@@ -218,7 +218,7 @@ private theorem ker_index_eq_two_of_sq_eq_one {G : Type*} [Group G]
     exact hne (MonoidHom.ext fun g ↦ (hvals g).resolve_right (hall g))
   let e : Bool ≃ ψ.range :=
     { toFun := fun b ↦ if b then ⟨-1, a, ha⟩ else ⟨1, 1, map_one ψ⟩
-      invFun := fun u ↦ decide (u.1 = -1)
+      invFun := fun u ↦ decide (u.val = -1)
       left_inv := fun b ↦ by cases b <;> simp
       right_inv := fun u ↦ by
         obtain ⟨u, g, rfl⟩ := u
@@ -275,7 +275,7 @@ variable (K : Type) [Field K] [NumberField K] [IsGalois ℚ K]
 
 /-- Vanishing-order functional on `virtualCharacters ℂ Gal(K/ℚ)` attached to `β`. -/
 private def ordVal (β : ℝ) (f : virtualCharacters ℂ (K ≃ₐ[ℚ] K)) : ℤ :=
-  let h := exists_list_sub_of_mem_virtualCharacters f.2
+  let h := exists_list_sub_of_mem_virtualCharacters f.property
   let l₁ := h.choose
   let l₂ := h.choose_spec.choose
   ((l₁.map fun p ↦ abelianOrder K β p.1 p.2).sum : ℤ) -
@@ -289,7 +289,7 @@ private theorem ordVal_eq_of_eq_sub {β : ℝ}
     ordVal K β f = ((l₁.map fun p ↦ abelianOrder K β p.1 p.2).sum : ℤ) -
       ((l₂.map fun p ↦ abelianOrder K β p.1 p.2).sum : ℤ) := by
   dsimp only [ordVal]
-  set h := exists_list_sub_of_mem_virtualCharacters f.2
+  set h := exists_list_sub_of_mem_virtualCharacters f.property
   set m₁ := h.choose
   set m₂ := h.choose_spec.choose
   have hm : (f : (K ≃ₐ[ℚ] K) → ℂ) = (m₁.map indLin).sum - (m₂.map indLin).sum :=
@@ -318,8 +318,8 @@ private def ordHom {β : ℝ} (hβ_lo : 1 - 1 / (Module.finrank ℚ K : ℝ) < �
     rw [ordVal_eq_of_eq_sub K hβ_lo hβ_hi _ hz]
     simp
   map_add' f g := by
-    obtain ⟨l₁, l₂, hf⟩ := exists_list_sub_of_mem_virtualCharacters f.2
-    obtain ⟨m₁, m₂, hg⟩ := exists_list_sub_of_mem_virtualCharacters g.2
+    obtain ⟨l₁, l₂, hf⟩ := exists_list_sub_of_mem_virtualCharacters f.property
+    obtain ⟨m₁, m₂, hg⟩ := exists_list_sub_of_mem_virtualCharacters g.property
     have hfg : ((f + g : virtualCharacters ℂ (K ≃ₐ[ℚ] K)) : (K ≃ₐ[ℚ] K) → ℂ) =
         ((l₁ ++ m₁).map indLin).sum - ((l₂ ++ m₂).map indLin).sum := by
       change (f : (K ≃ₐ[ℚ] K) → ℂ) + (g : (K ≃ₐ[ℚ] K) → ℂ) = _
@@ -346,7 +346,7 @@ private theorem ordHom_conj {β : ℝ} (hβ_lo : 1 - 1 / (Module.finrank ℚ K :
     (hf_conj : (starRingEnd ℂ) ∘ (f : (K ≃ₐ[ℚ] K) → ℂ) ∈ virtualCharacters ℂ (K ≃ₐ[ℚ] K)) :
     ordHom K hβ_lo hβ_hi ⟨(starRingEnd ℂ) ∘ (f : (K ≃ₐ[ℚ] K) → ℂ), hf_conj⟩ =
       ordHom K hβ_lo hβ_hi f := by
-  obtain ⟨l₁, l₂, hf⟩ := exists_list_sub_of_mem_virtualCharacters f.2
+  obtain ⟨l₁, l₂, hf⟩ := exists_list_sub_of_mem_virtualCharacters f.property
   let flip : (Σ H : Subgroup (K ≃ₐ[ℚ] K), H →* ℂˣ) → (Σ H : Subgroup (K ≃ₐ[ℚ] K), H →* ℂˣ) :=
     fun p ↦ ⟨p.1, p.2⁻¹⟩
   have hcomp_sum : ∀ l : List (Σ H : Subgroup (K ≃ₐ[ℚ] K), H →* ℂˣ),
@@ -464,8 +464,8 @@ public theorem exists_quadratic_subfield_zero_of_simple_zero
       hθC_comp ▸ comp_mem_virtualCharacters C.subtype hθ_mem
     obtain ⟨m, hm⟩ := mem_virtualCharacters_iff.mp hθC_mem
     have hC_comm : ∀ x y : C, x * y = y * x := fun x y ↦ by
-      obtain ⟨a, ha⟩ := Subgroup.mem_zpowers_iff.mp x.2
-      obtain ⟨b, hb⟩ := Subgroup.mem_zpowers_iff.mp y.2
+      obtain ⟨a, ha⟩ := Subgroup.mem_zpowers_iff.mp x.property
+      obtain ⟨b, hb⟩ := Subgroup.mem_zpowers_iff.mp y.property
       apply Subtype.ext
       change (x : G) * (y : G) = (y : G) * (x : G)
       rw [← ha, ← hb, ← zpow_add, ← zpow_add, add_comm]

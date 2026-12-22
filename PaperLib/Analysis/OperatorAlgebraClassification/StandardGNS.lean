@@ -88,25 +88,25 @@ lemma isFaithful_restrictPositiveLinearMap {N M : VonNeumannAlgebra H} (hNM : N 
 
 /-- The vector functional `x ↦ ⟪ζ, x ζ⟫_ℂ` on a concrete von Neumann algebra `M`. -/
 noncomputable def vectorFunctional (M : VonNeumannAlgebra H) (ζ : H) : M →ₚ[ℂ] ℂ where
-  toFun x := ⟪ζ, x.1 ζ⟫_ℂ
+  toFun x := ⟪ζ, x.val ζ⟫_ℂ
   map_add' _ _ := by simp
   map_smul' _ _ := by simp
   monotone' x y hxy := by
     rw [← sub_nonneg, ← inner_sub_right]
-    have hpos : (y.1 - x.1).IsPositive :=
+    have hpos : (y.val - x.val).IsPositive :=
       ContinuousLinearMap.nonneg_iff_isPositive.mp (sub_nonneg.mpr (Subtype.coe_le_coe.mpr hxy))
     simpa [sub_apply] using hpos.inner_nonneg_right ζ
 
 /-- Evaluation of the vector functional `vectorFunctional M ζ` at an element of `M`. -/
 @[simp]
 lemma vectorFunctional_apply (M : VonNeumannAlgebra H) (ζ : H) (x : M) :
-    vectorFunctional M ζ x = ⟪ζ, x.1 ζ⟫_ℂ := rfl
+    vectorFunctional M ζ x = ⟪ζ, x.val ζ⟫_ℂ := rfl
 
 /-- A positive linear functional `φ` on `M` is an ultraweak norm limit if it can be approximated
 in operator norm by finite sums of vector functionals `x ↦ ∑ i, ⟪η i, x (ξ i)⟫_ℂ`. -/
 def IsUltraweakNormLimit {M : VonNeumannAlgebra H} (φ : M →ₚ[ℂ] ℂ) : Prop :=
   ∀ ε : ℝ, 0 < ε → ∃ (n : ℕ) (η ξ : Fin n → H),
-    ∀ x : M, ‖φ x - ∑ i : Fin n, ⟪η i, x.1 (ξ i)⟫_ℂ‖ ≤ ε * ‖x‖
+    ∀ x : M, ‖φ x - ∑ i : Fin n, ⟪η i, x.val (ξ i)⟫_ℂ‖ ≤ ε * ‖x‖
 
 /-- Ultraweak norm-limit normality passes immediately to any von Neumann subalgebra. -/
 lemma IsUltraweakNormLimit.restrict {N M : VonNeumannAlgebra H} (hNM : N ≤ M)
@@ -163,24 +163,24 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 private lemma le_norm_smul_one {M : VonNeumannAlgebra H} {y : M} (hy : 0 ≤ y) :
     y ≤ (‖y‖ : ℂ) • (1 : M) := by
   rw [← sub_nonneg, ← Subtype.coe_le_coe]
-  change (0 : H →L[ℂ] H) ≤ (‖y‖ : ℂ) • (1 : H →L[ℂ] H) - y.1
+  change (0 : H →L[ℂ] H) ≤ (‖y‖ : ℂ) • (1 : H →L[ℂ] H) - y.val
   rw [ContinuousLinearMap.nonneg_iff_isPositive, ContinuousLinearMap.isPositive_iff_complex]
-  have hy_pos : y.1.IsPositive :=
+  have hy_pos : y.val.IsPositive :=
     ContinuousLinearMap.nonneg_iff_isPositive.mp (Subtype.coe_le_coe.mpr hy)
   intro v
-  have hv := (ContinuousLinearMap.isPositive_iff_complex y.1).mp hy_pos v
-  have hval : ⟪((‖y‖ : ℂ) • (1 : H →L[ℂ] H) - y.1) v, v⟫_ℂ =
-      ((‖y‖ * ‖v‖ ^ 2 - (⟪y.1 v, v⟫_ℂ).re : ℝ) : ℂ) := by
+  have hv := (ContinuousLinearMap.isPositive_iff_complex y.val).mp hy_pos v
+  have hval : ⟪((‖y‖ : ℂ) • (1 : H →L[ℂ] H) - y.val) v, v⟫_ℂ =
+      ((‖y‖ * ‖v‖ ^ 2 - (⟪y.val v, v⟫_ℂ).re : ℝ) : ℂ) := by
     rw [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, inner_smul_left,
       Complex.conj_ofReal, inner_self_eq_norm_sq_to_K, ← hv.1]
     simp [Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_pow]
   rw [hval]
   refine ⟨by rw [RCLike.re_to_complex, Complex.ofReal_re], ?_⟩
   simp only [RCLike.re_to_complex, Complex.ofReal_re, sub_nonneg]
-  have hre : (⟪y.1 v, v⟫_ℂ).re ≤ ‖⟪y.1 v, v⟫_ℂ‖ := Complex.re_le_norm _
-  calc (⟪y.1 v, v⟫_ℂ).re ≤ ‖⟪y.1 v, v⟫_ℂ‖ := hre
-    _ ≤ ‖y.1 v‖ * ‖v‖ := norm_inner_le_norm _ _
-    _ ≤ (‖y.1‖ * ‖v‖) * ‖v‖ := by gcongr; exact y.1.le_opNorm v
+  have hre : (⟪y.val v, v⟫_ℂ).re ≤ ‖⟪y.val v, v⟫_ℂ‖ := Complex.re_le_norm _
+  calc (⟪y.val v, v⟫_ℂ).re ≤ ‖⟪y.val v, v⟫_ℂ‖ := hre
+    _ ≤ ‖y.val v‖ * ‖v‖ := norm_inner_le_norm _ _
+    _ ≤ (‖y.val‖ * ‖v‖) * ‖v‖ := by gcongr; exact y.val.le_opNorm v
     _ = ‖y‖ * ‖v‖ ^ 2 := by change (‖y‖ * ‖v‖) * ‖v‖ = ‖y‖ * ‖v‖ ^ 2; ring
 
 private lemma spectralProjLe_mul_of_le {M : VonNeumannAlgebra H} {y : M} (hy : 0 ≤ y)
@@ -450,12 +450,12 @@ theorem layer_cake_bounds {M : VonNeumannAlgebra H} {p y : M}
 /-- An operator commuting with every `*`-projection in a concrete von Neumann algebra `D`
 belongs to the commutant `D'`. -/
 theorem commute_of_forall_starProjection {D : VonNeumannAlgebra H} {x : H →L[ℂ] H}
-    (hx : ∀ q : D, IsStarProjection q → Commute x q.1) :
+    (hx : ∀ q : D, IsStarProjection q → Commute x q.val) :
     x ∈ D.commutant := by
-  have hpos : ∀ y : D, 0 ≤ y → Commute x y.1 := fun y hy ↦ by
+  have hpos : ∀ y : D, 0 ≤ y → Commute x y.val := fun y hy ↦ by
     rw [commute_iff_eq]
     by_contra hne
-    let err : ℝ := ‖x * y.1 - y.1 * x‖
+    let err : ℝ := ‖x * y.val - y.val * x‖
     have herr : 0 < err := norm_pos_iff.mpr (sub_ne_zero.mpr hne)
     obtain ⟨n, hn⟩ := exists_nat_gt ((2 * ‖x‖ + 1) * ‖y‖ / err)
     have hn_pos : 0 < n + 1 := Nat.succ_pos n
@@ -479,9 +479,9 @@ theorem commute_of_forall_starProjection {D : VonNeumannAlgebra H} {x : H →L[�
               rw [hsub.elim (1 : D) 0, norm_zero]
               exact zero_le_one)
       exact h1.trans h2
-    have hcomm_a : Commute x a.1 := by
-      have ha_coe : a.1 = (δ : ℂ) • ∑ k : Fin (n + 1),
-          (spectralProjGt y hy (((k : ℕ) + 1 : ℝ) * δ)).1 := by
+    have hcomm_a : Commute x a.val := by
+      have ha_coe : a.val = (δ : ℂ) • ∑ k : Fin (n + 1),
+          (spectralProjGt y hy (((k : ℕ) + 1 : ℝ) * δ)).val := by
         change (δ : ℂ) • D.toStarSubalgebra.subtype (∑ k : Fin (n + 1),
           spectralProjGt y hy (((k : ℕ) + 1 : ℝ) * δ)) = _
         rw [map_sum]
@@ -489,15 +489,16 @@ theorem commute_of_forall_starProjection {D : VonNeumannAlgebra H} {x : H →L[�
       rw [ha_coe]
       refine (Commute.sum_right _ _ _ fun k _ ↦
         hx _ (isStarProjection_spectralProjGt y hy _)).smul_right (δ : ℂ)
-    have hdiff : x * y.1 - y.1 * x = x * (y.1 - a.1) - (y.1 - a.1) * x := by
+    have hdiff : x * y.val - y.val * x = x * (y.val - a.val) - (y.val - a.val) * x := by
       rw [mul_sub, sub_mul, hcomm_a.eq]; abel
     have hbound : err ≤ 2 * ‖x‖ * δ := by
       dsimp [err]
       rw [hdiff]
-      calc ‖x * (y.1 - a.1) - (y.1 - a.1) * x‖
-          ≤ ‖x * (y.1 - a.1)‖ + ‖(y.1 - a.1) * x‖ := norm_sub_le _ _
-        _ ≤ ‖x‖ * ‖y.1 - a.1‖ + ‖y.1 - a.1‖ * ‖x‖ := add_le_add (norm_mul_le _ _) (norm_mul_le _ _)
-        _ = 2 * ‖x‖ * ‖y - a‖ := by change _ = 2 * ‖x‖ * ‖y.1 - a.1‖; ring
+      calc ‖x * (y.val - a.val) - (y.val - a.val) * x‖
+          ≤ ‖x * (y.val - a.val)‖ + ‖(y.val - a.val) * x‖ := norm_sub_le _ _
+        _ ≤ ‖x‖ * ‖y.val - a.val‖ + ‖y.val - a.val‖ * ‖x‖ :=
+            add_le_add (norm_mul_le _ _) (norm_mul_le _ _)
+        _ = 2 * ‖x‖ * ‖y - a‖ := by change _ = 2 * ‖x‖ * ‖y.val - a.val‖; ring
         _ ≤ 2 * ‖x‖ * δ := by gcongr
     have hlt : 2 * ‖x‖ * δ < err := by
       have hn1 : (2 * ‖x‖ + 1) * ‖y‖ / err < (n + 1 : ℕ) := by push_cast; linarith
@@ -511,36 +512,36 @@ theorem commute_of_forall_starProjection {D : VonNeumannAlgebra H} {x : H →L[�
         mul_le_mul_of_nonneg_right (by linarith) (div_nonneg (norm_nonneg y) (Nat.cast_nonneg _))
       linarith
     linarith
-  have hsa : ∀ h : D, IsSelfAdjoint h → Commute x h.1 := fun h hh ↦ by
+  have hsa : ∀ h : D, IsSelfAdjoint h → Commute x h.val := fun h hh ↦ by
     have hshift : 0 ≤ h + (‖h‖ : ℂ) • (1 : D) := by
       have hneg : 0 ≤ (‖h‖ : ℂ) • (1 : D) - (-h) := by
         have h1 : -h ≤ (‖-h‖ : ℂ) • (1 : D) := by
           rw [← sub_nonneg, ← Subtype.coe_le_coe]
-          change (0 : H →L[ℂ] H) ≤ (‖-h‖ : ℂ) • (1 : H →L[ℂ] H) - (-h.1)
+          change (0 : H →L[ℂ] H) ≤ (‖-h‖ : ℂ) • (1 : H →L[ℂ] H) - (-h.val)
           rw [ContinuousLinearMap.nonneg_iff_isPositive, ContinuousLinearMap.isPositive_iff_complex]
           intro v
-          have hsym : (⟪h.1 v, v⟫_ℂ).im = 0 := by
-            have hconj : starRingEnd ℂ ⟪h.1 v, v⟫_ℂ = ⟪h.1 v, v⟫_ℂ := by
+          have hsym : (⟪h.val v, v⟫_ℂ).im = 0 := by
+            have hconj : starRingEnd ℂ ⟪h.val v, v⟫_ℂ = ⟪h.val v, v⟫_ℂ := by
               rw [inner_conj_symm, ← ContinuousLinearMap.adjoint_inner_right,
                 ← ContinuousLinearMap.star_eq_adjoint,
-                show star h.1 = h.1 from congrArg Subtype.val hh.star_eq]
+                show star h.val = h.val from congrArg Subtype.val hh.star_eq]
             exact Complex.conj_eq_iff_im.mp hconj
-          have hreal : ((⟪h.1 v, v⟫_ℂ).re : ℂ) = ⟪h.1 v, v⟫_ℂ :=
+          have hreal : ((⟪h.val v, v⟫_ℂ).re : ℂ) = ⟪h.val v, v⟫_ℂ :=
             Complex.conj_eq_iff_re.mp (Complex.conj_eq_iff_im.mpr hsym)
-          have hval : ⟪((‖-h‖ : ℂ) • (1 : H →L[ℂ] H) - (-h.1)) v, v⟫_ℂ =
-              ((‖h‖ * ‖v‖ ^ 2 + (⟪h.1 v, v⟫_ℂ).re : ℝ) : ℂ) := by
+          have hval : ⟪((‖-h‖ : ℂ) • (1 : H →L[ℂ] H) - (-h.val)) v, v⟫_ℂ =
+              ((‖h‖ * ‖v‖ ^ 2 + (⟪h.val v, v⟫_ℂ).re : ℝ) : ℂ) := by
             rw [sub_neg_eq_add, add_apply, smul_apply, one_apply_eq_self, inner_add_left,
               inner_smul_left, Complex.conj_ofReal, inner_self_eq_norm_sq_to_K, norm_neg, ← hreal]
             simp [Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_pow]
           rw [hval]
           refine ⟨by rw [RCLike.re_to_complex, Complex.ofReal_re], ?_⟩
           simp only [RCLike.re_to_complex, Complex.ofReal_re]
-          have hre : -(⟪h.1 v, v⟫_ℂ).re ≤ ‖⟪h.1 v, v⟫_ℂ‖ := by
-            have := neg_le_of_abs_le (Complex.abs_re_le_norm ⟪h.1 v, v⟫_ℂ)
+          have hre : -(⟪h.val v, v⟫_ℂ).re ≤ ‖⟪h.val v, v⟫_ℂ‖ := by
+            have := neg_le_of_abs_le (Complex.abs_re_le_norm ⟪h.val v, v⟫_ℂ)
             linarith
-          have hnb : ‖⟪h.1 v, v⟫_ℂ‖ ≤ ‖h‖ * ‖v‖ ^ 2 := by
-            calc ‖⟪h.1 v, v⟫_ℂ‖ ≤ ‖h.1 v‖ * ‖v‖ := norm_inner_le_norm _ _
-              _ ≤ (‖h.1‖ * ‖v‖) * ‖v‖ := by gcongr; exact h.1.le_opNorm v
+          have hnb : ‖⟪h.val v, v⟫_ℂ‖ ≤ ‖h‖ * ‖v‖ ^ 2 := by
+            calc ‖⟪h.val v, v⟫_ℂ‖ ≤ ‖h.val v‖ * ‖v‖ := norm_inner_le_norm _ _
+              _ ≤ (‖h.val‖ * ‖v‖) * ‖v‖ := by gcongr; exact h.val.le_opNorm v
               _ = ‖h‖ * ‖v‖ ^ 2 := by change (‖h‖ * ‖v‖) * ‖v‖ = ‖h‖ * ‖v‖ ^ 2; ring
           linarith
         rw [norm_neg] at h1
@@ -564,7 +565,7 @@ theorem commute_of_forall_starProjection {D : VonNeumannAlgebra H} {x : H →L[�
       Complex.conj_I, star_sub, star_star, mul_neg, neg_neg]
     dsimp [d₂]
     rw [neg_smul, ← smul_neg, neg_sub]
-  have hd_eq : d = d₁.1 + Complex.I • d₂.1 := by
+  have hd_eq : d = d₁.val + Complex.I • d₂.val := by
     have hc : Complex.I * (-(half * Complex.I)) = half := by
       rw [mul_neg, ← mul_assoc, mul_comm Complex.I half, mul_assoc, Complex.I_mul_I, mul_neg_one,
         neg_neg]
@@ -712,12 +713,13 @@ private lemma mul_eq_zero_of_projLe_sub_projSupFamily {M : VonNeumannAlgebra H}
     (hle : ∀ q ∈ s, StarProjection.ProjLe q e)
     (hrp : StarProjection.ProjLe r (e - projSupFamily (fun x : s ↦ (x : M)))) :
     ∀ q ∈ s, r * q = 0 := fun q hq ↦ by
-  let fam : s → M := fun x ↦ x.1
+  let fam : s → M := fun x ↦ x.val
   have hq_proj : IsStarProjection (projSupFamily fam) := isStarProjection_projSupFamily fam
   have hq_le : StarProjection.ProjLe (projSupFamily fam) e :=
-    projLe_projSupFamily_of_forall_projLe fam (fun x ↦ hs x.1 x.2) he (fun x ↦ hle x.1 x.2)
+    projLe_projSupFamily_of_forall_projLe fam (fun x ↦ hs x.val x.property) he
+        (fun x ↦ hle x.val x.property)
   have hq_le_sup : StarProjection.ProjLe q (projSupFamily fam) :=
-    projLe_projSupFamily_mem fam (fun x ↦ hs x.1 x.2) ⟨q, hq⟩
+    projLe_projSupFamily_mem fam (fun x ↦ hs x.val x.property) ⟨q, hq⟩
   have hpq : (e - projSupFamily fam) * projSupFamily fam = 0 := by
     rw [sub_mul, hq_le.mul_eq_right hq_proj he, hq_proj.isIdempotentElem.eq, sub_self]
   calc r * q = (r * (e - projSupFamily fam)) * (projSupFamily fam * q) := by
@@ -728,43 +730,43 @@ private lemma mul_eq_zero_of_projLe_sub_projSupFamily {M : VonNeumannAlgebra H}
 private lemma exists_proj_dom_vector {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
     {e : M} (he : IsStarProjection e) (he0 : e ≠ 0) :
     ∃ p : M, IsStarProjection p ∧ StarProjection.ProjLe p e ∧ p ≠ 0 ∧
-      ∃ ξ : H, ∀ x : M, 0 ≤ x → (τ (p * x * p)).re ≤ (⟪ξ, x.1 ξ⟫_ℂ).re := by
+      ∃ ξ : H, ∀ x : M, 0 ≤ x → (τ (p * x * p)).re ≤ (⟪ξ, x.val ξ⟫_ℂ).re := by
   have he_coe : (e : H →L[ℂ] H) ≠ 0 := fun h ↦ he0 (Subtype.ext h)
-  obtain ⟨ζ₀, hζ₀⟩ : ∃ ζ₀ : H, e.1 ζ₀ ≠ 0 := by
+  obtain ⟨ζ₀, hζ₀⟩ : ∃ ζ₀ : H, e.val ζ₀ ≠ 0 := by
     by_contra h
     push Not at h
     exact he_coe (ContinuousLinearMap.ext h)
   have hτe_nn : 0 ≤ (τ e).re := (positiveLinearMap_map_proj_nonneg_im_zero τ he).1
-  let c : ℝ := Real.sqrt (((τ e).re + 1) / ‖e.1 ζ₀‖ ^ 2)
-  let ζ : H := (c : ℂ) • (e.1 ζ₀)
-  have heζ : e.1 ζ = ζ := by
-    change e.1 ((c : ℂ) • e.1 ζ₀) = (c : ℂ) • e.1 ζ₀
+  let c : ℝ := Real.sqrt (((τ e).re + 1) / ‖e.val ζ₀‖ ^ 2)
+  let ζ : H := (c : ℂ) • (e.val ζ₀)
+  have heζ : e.val ζ = ζ := by
+    change e.val ((c : ℂ) • e.val ζ₀) = (c : ℂ) • e.val ζ₀
     rw [map_smul, ← mul_apply_eq_comp,
-      show e.1 * e.1 = e.1 from congrArg Subtype.val he.isIdempotentElem.eq]
+      show e.val * e.val = e.val from congrArg Subtype.val he.isIdempotentElem.eq]
   let ω : M →ₚ[ℂ] ℂ := vectorFunctional M ζ
   have hωe : (τ e).re < (ω e).re := by
     have hnorm : ‖ζ‖ ^ 2 = (τ e).re + 1 := by
-      change ‖(c : ℂ) • e.1 ζ₀‖ ^ 2 = (τ e).re + 1
+      change ‖(c : ℂ) • e.val ζ₀‖ ^ 2 = (τ e).re + 1
       rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_pow,
         Real.sq_sqrt (div_nonneg (by linarith) (sq_nonneg _)),
         div_mul_cancel₀ _ (pow_ne_zero 2 (norm_ne_zero_iff.mpr hζ₀))]
     have hre : (ω e).re = ‖ζ‖ ^ 2 := by
-      change (⟪ζ, e.1 ζ⟫_ℂ).re = ‖ζ‖ ^ 2
+      change (⟪ζ, e.val ζ⟫_ℂ).re = ‖ζ‖ ^ 2
       rw [heζ, inner_self_eq_norm_sq_to_K, RCLike.ofReal_eq_complex_ofReal, ← Complex.ofReal_pow,
         Complex.ofReal_re]
     linarith
   obtain ⟨s, hs_mem, hs_orth, hs_max⟩ := exists_maximal_orth_proj_family
     (fun q : M ↦ StarProjection.ProjLe q e ∧ (ω q).re ≤ (τ q).re)
-  let fam : s → M := fun x ↦ x.1
+  let fam : s → M := fun x ↦ x.val
   let q_sup : M := projSupFamily fam
   have hq_proj : IsStarProjection q_sup := isStarProjection_projSupFamily fam
   have hq_le : StarProjection.ProjLe q_sup e :=
-    projLe_projSupFamily_of_forall_projLe fam (fun x ↦ (hs_mem x.1 x.2).1) he
-      fun x ↦ (hs_mem x.1 x.2).2.2.1
+    projLe_projSupFamily_of_forall_projLe fam (fun x ↦ (hs_mem x.val x.property).1) he
+      fun x ↦ (hs_mem x.val x.property).2.2.1
   have hωq_le : (ω q_sup).re ≤ (τ q_sup).re := by
     have hsot := projSupFamily_hasSum_of_pairwise_mul_eq_zero (M := M) fam
-      (fun x ↦ (hs_mem x.1 x.2).1)
-      (fun x y hxy ↦ hs_orth x.1 x.2 y.1 y.2 (fun h ↦ hxy (Subtype.ext h))) ζ
+      (fun x ↦ (hs_mem x.val x.property).1)
+      (fun x y hxy ↦ hs_orth x.val x.property y.val y.property (fun h ↦ hxy (Subtype.ext h))) ζ
     have hcont : Continuous (fun v : H ↦ (⟪ζ, v⟫_ℂ).re) :=
       Complex.continuous_re.comp (continuous_const.inner continuous_id)
     have htend := hcont.continuousAt.tendsto.comp hsot
@@ -772,10 +774,10 @@ private lemma exists_proj_dom_vector {M : VonNeumannAlgebra H} {τ : M →ₚ[�
     change (⟪ζ, ∑ x ∈ F, ((fam x : M) : H →L[ℂ] H) ζ⟫_ℂ).re ≤ (τ q_sup).re
     rw [inner_sum, Complex.re_sum]
     have h1 : ∑ x ∈ F, (⟪ζ, ((fam x : M) : H →L[ℂ] H) ζ⟫_ℂ).re ≤ ∑ x ∈ F, (τ (fam x)).re :=
-      Finset.sum_le_sum fun x _ ↦ (hs_mem x.1 x.2).2.2.2
+      Finset.sum_le_sum fun x _ ↦ (hs_mem x.val x.property).2.2.2
     obtain ⟨hF_proj, hF_le⟩ := isStarProjection_finset_sum_of_pairwise_mul_eq_zero fam
-      (fun x ↦ (hs_mem x.1 x.2).1)
-      (fun x y hxy ↦ hs_orth x.1 x.2 y.1 y.2 (fun h ↦ hxy (Subtype.ext h))) F
+      (fun x ↦ (hs_mem x.val x.property).1)
+      (fun x y hxy ↦ hs_orth x.val x.property y.val y.property (fun h ↦ hxy (Subtype.ext h))) F
     have h2 := positiveLinearMap_re_le_of_projLe τ hF_proj hq_proj hF_le
     rw [map_sum, Complex.re_sum] at h2
     exact h1.trans h2
@@ -796,28 +798,28 @@ private lemma exists_proj_dom_vector {M : VonNeumannAlgebra H} {τ : M →ₚ[�
       mul_eq_zero_of_projLe_sub_projSupFamily (fun q hq ↦ (hs_mem q hq).1) he
         (fun q hq ↦ (hs_mem q hq).2.2.1) hrp
     exact hs_max r hr hr0 ⟨hrp.trans hp_le, hlt.le⟩ hr_orth
-  refine ⟨p, hp, hp_le, hp_ne, p.1 ζ, fun x hx ↦ ?_⟩
+  refine ⟨p, hp, hp_le, hp_ne, p.val ζ, fun x hx ↦ ?_⟩
   have hle := positiveLinearMap_le_of_projLe hp hdom_proj hx
-  have hinner : ⟪ζ, (p * x * p).1 ζ⟫_ℂ = ⟪p.1 ζ, x.1 (p.1 ζ)⟫_ℂ := by
-    change ⟪ζ, p.1 (x.1 (p.1 ζ))⟫_ℂ = ⟪p.1 ζ, x.1 (p.1 ζ)⟫_ℂ
+  have hinner : ⟪ζ, (p * x * p).val ζ⟫_ℂ = ⟪p.val ζ, x.val (p.val ζ)⟫_ℂ := by
+    change ⟪ζ, p.val (x.val (p.val ζ))⟫_ℂ = ⟪p.val ζ, x.val (p.val ζ)⟫_ℂ
     rw [← ContinuousLinearMap.adjoint_inner_left, ← ContinuousLinearMap.star_eq_adjoint,
-      show star p.1 = p.1 from congrArg Subtype.val hp.isSelfAdjoint.star_eq]
-  change (τ (p * x * p)).re ≤ (⟪ζ, (p * x * p).1 ζ⟫_ℂ).re at hle
+      show star p.val = p.val from congrArg Subtype.val hp.isSelfAdjoint.star_eq]
+  change (τ (p * x * p)).re ≤ (⟪ζ, (p * x * p).val ζ⟫_ℂ).re at hle
   rw [hinner] at hle
   exact hle
 
 private lemma exists_vector_pair_of_proj_dom {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
     (hτ : τ.IsTracialState) {p : M} (hp : IsStarProjection p) {ξ : H}
-    (hdom : ∀ x : M, 0 ≤ x → (τ (p * x * p)).re ≤ (⟪ξ, x.1 ξ⟫_ℂ).re) :
-    ∃ η : H, ∀ x : M, τ (x * p) = ⟪η, x.1 ξ⟫_ℂ := by
+    (hdom : ∀ x : M, 0 ≤ x → (τ (p * x * p)).re ≤ (⟪ξ, x.val ξ⟫_ℂ).re) :
+    ∃ η : H, ∀ x : M, τ (x * p) = ⟪η, x.val ξ⟫_ℂ := by
   let e_lin : M →ₗ[ℂ] H :=
-    { toFun := fun x ↦ x.1 ξ
+    { toFun := fun x ↦ x.val ξ
       map_add' := fun x y ↦ by simp
       map_smul' := fun c x ↦ by simp }
   let K : Submodule ℂ H := (LinearMap.range e_lin).topologicalClosure
   have _ : CompleteSpace K := (Submodule.isClosed_topologicalClosure _).completeSpace_coe
   let e_K : M →ₗ[ℂ] K :=
-    { toFun := fun x ↦ ⟨x.1 ξ, Submodule.le_topologicalClosure _ ⟨x, rfl⟩⟩
+    { toFun := fun x ↦ ⟨x.val ξ, Submodule.le_topologicalClosure _ ⟨x, rfl⟩⟩
       map_add' := fun x y ↦ by ext; simp
       map_smul' := fun c x ↦ by ext; simp }
   have hdense : DenseRange e_K := by
@@ -841,8 +843,8 @@ private lemma exists_vector_pair_of_proj_dom {M : VonNeumannAlgebra H} {τ : M �
     have hre : ‖τ (star (x * p) * (x * p))‖ ≤ ‖e_K x‖ ^ 2 := by
       rw [norm_eq_re_of_nonneg hnn, star_mul, hp.isSelfAdjoint.star_eq, ← mul_assoc, mul_assoc p]
       have hd := hdom (star x * x) (star_mul_self_nonneg x)
-      have hinner : (⟪ξ, (star x * x).1 ξ⟫_ℂ).re = ‖e_K x‖ ^ 2 := by
-        change (⟪ξ, (star x.1) (x.1 ξ)⟫_ℂ).re = ‖x.1 ξ‖ ^ 2
+      have hinner : (⟪ξ, (star x * x).val ξ⟫_ℂ).re = ‖e_K x‖ ^ 2 := by
+        change (⟪ξ, (star x.val) (x.val ξ)⟫_ℂ).re = ‖x.val ξ‖ ^ 2
         rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right,
           inner_self_eq_norm_sq_to_K, RCLike.ofReal_eq_complex_ofReal, ← Complex.ofReal_pow,
           Complex.ofReal_re]
@@ -851,7 +853,7 @@ private lemma exists_vector_pair_of_proj_dom {M : VonNeumannAlgebra H} {τ : M �
     exact hcs.trans ((Real.sqrt_le_sqrt hre).trans_eq (Real.sqrt_sq (norm_nonneg _)))
   let L : K →L[ℂ] ℂ := f_lin.extendOfNorm e_K
   let ηK : K := (InnerProductSpace.toDual ℂ K).symm L
-  refine ⟨ηK.1, fun x ↦ ?_⟩
+  refine ⟨ηK.val, fun x ↦ ?_⟩
   have h1 : L (e_K x) = f_lin x := LinearMap.extendOfNorm_eq hdense ⟨1, hnorm⟩ x
   have h2 : ⟪ηK, e_K x⟫_ℂ = L (e_K x) := InnerProductSpace.toDual_symm_apply
   exact h1.symm.trans h2.symm
@@ -863,8 +865,8 @@ theorem isUltraweakNormLimit_of_isTypeII1Factor {M : VonNeumannAlgebra H} {D : M
     (hτ : τ.IsTracialState) (hfaith : τ.IsFaithful) :
     IsUltraweakNormLimit τ := by
   obtain ⟨s, hs_mem, hs_orth, hs_max⟩ := exists_maximal_orth_proj_family
-    (fun p : M ↦ ∃ η ξ : H, ∀ x : M, τ (x * p) = ⟪η, x.1 ξ⟫_ℂ)
-  let fam : s → M := fun x ↦ x.1
+    (fun p : M ↦ ∃ η ξ : H, ∀ x : M, τ (x * p) = ⟪η, x.val ξ⟫_ℂ)
+  let fam : s → M := fun x ↦ x.val
   let q_sup : M := projSupFamily fam
   have hq_proj : IsStarProjection q_sup := isStarProjection_projSupFamily fam
   have hq_eq_one : q_sup = 1 := by
@@ -880,8 +882,8 @@ theorem isUltraweakNormLimit_of_isTypeII1Factor {M : VonNeumannAlgebra H} {D : M
     exact hs_max p hp hp0 ⟨η, ξ, hη⟩ hp_orth
   have hhasSum : HasSum (fun x : s ↦ (τ (fam x)).re) 1 := by
     have h := hasSum_trace_projSupFamily_of_pairwise_mul_eq_zero hTM hτ hfaith fam
-      (fun x ↦ (hs_mem x.1 x.2).1)
-      (fun x y hxy ↦ hs_orth x.1 x.2 y.1 y.2 (fun h ↦ hxy (Subtype.ext h)))
+      (fun x ↦ (hs_mem x.val x.property).1)
+      (fun x y hxy ↦ hs_orth x.val x.property y.val y.property (fun h ↦ hxy (Subtype.ext h)))
     have hval : (τ (projSupFamily fam)).re = 1 := by
       change (τ q_sup).re = 1
       rw [hq_eq_one, hτ.map_one, Complex.one_re]
@@ -896,22 +898,23 @@ theorem isUltraweakNormLimit_of_isTypeII1Factor {M : VonNeumannAlgebra H} {D : M
   let pF : M := ∑ y ∈ F, fam y
   have hpF : IsStarProjection pF :=
     (isStarProjection_finset_sum_of_pairwise_mul_eq_zero fam
-      (fun y ↦ (hs_mem y.1 y.2).1)
-      (fun y₁ y₂ hne ↦ hs_orth y₁.1 y₁.2 y₂.1 y₂.2 (fun h ↦ hne (Subtype.ext h))) F).1
+      (fun y ↦ (hs_mem y.val y.property).1)
+      (fun y₁ y₂ hne ↦ hs_orth y₁.val y₁.property y₂.val y₂.property (fun h ↦ hne
+          (Subtype.ext h))) F).1
   have hrem_lt : (τ (1 - pF)).re < ε ^ 2 := by
     rw [map_sub, hτ.map_one, map_sum, Complex.sub_re, Complex.one_re, Complex.re_sum]
     linarith
-  choose η_of ξ_of hpair using fun y : s ↦ (hs_mem y.1 y.2).2.2
+  choose η_of ξ_of hpair using fun y : s ↦ (hs_mem y.val y.property).2.2
   let eFin : F ≃ Fin F.card := F.equivFin
-  refine ⟨F.card, fun i ↦ η_of (eFin.symm i).1, fun i ↦ ξ_of (eFin.symm i).1, fun x ↦ ?_⟩
-  have hsum_eq : ∑ i : Fin F.card, ⟪η_of (eFin.symm i).1, x.1 (ξ_of (eFin.symm i).1)⟫_ℂ =
+  refine ⟨F.card, fun i ↦ η_of (eFin.symm i).val, fun i ↦ ξ_of (eFin.symm i).val, fun x ↦ ?_⟩
+  have hsum_eq : ∑ i : Fin F.card, ⟪η_of (eFin.symm i).val, x.val (ξ_of (eFin.symm i).val)⟫_ℂ =
       τ (x * pF) := by
-    calc ∑ i : Fin F.card, ⟪η_of (eFin.symm i).1, x.1 (ξ_of (eFin.symm i).1)⟫_ℂ
-        = ∑ y : F, ⟪η_of y.1, x.1 (ξ_of y.1)⟫_ℂ :=
+    calc ∑ i : Fin F.card, ⟪η_of (eFin.symm i).val, x.val (ξ_of (eFin.symm i).val)⟫_ℂ
+        = ∑ y : F, ⟪η_of y.val, x.val (ξ_of y.val)⟫_ℂ :=
           Fintype.sum_equiv eFin.symm _ _ fun _ ↦ rfl
-      _ = ∑ y ∈ F, ⟪η_of y, x.1 (ξ_of y)⟫_ℂ :=
-          Finset.sum_coe_sort F (fun y ↦ ⟪η_of y, x.1 (ξ_of y)⟫_ℂ)
-      _ = ∑ y ∈ F, τ (x * y.1) := Finset.sum_congr rfl fun y _ ↦ (hpair y x).symm
+      _ = ∑ y ∈ F, ⟪η_of y, x.val (ξ_of y)⟫_ℂ :=
+          Finset.sum_coe_sort F (fun y ↦ ⟪η_of y, x.val (ξ_of y)⟫_ℂ)
+      _ = ∑ y ∈ F, τ (x * y.val) := Finset.sum_congr rfl fun y _ ↦ (hpair y x).symm
       _ = τ (x * pF) := by rw [Finset.mul_sum, map_sum]
   rw [hsum_eq, ← map_sub, show x - x * pF = x * (1 - pF) by rw [mul_sub, mul_one]]
   have hbound := norm_apply_mul_proj_le hτ x (1 - pF) hpF.one_sub
@@ -957,12 +960,12 @@ theorem leftRep_double_commutant {N : VonNeumannAlgebra H} {σ : N →ₚ[ℂ] �
   let U : Set (H →WOT[ℂ] H) :=
     ContinuousLinearMapWOT.ofCLM '' ((N : Set (H →L[ℂ] H)) ∩ Metric.closedBall 0 1)
   have hU_cpt : IsCompact U := N.isCompact_image_ofCLM_inter_closedBall 0 1
-  have hU_mem : ∀ T : U, ContinuousLinearMapWOT.toCLM T.1 ∈ N ∧
-      ‖ContinuousLinearMapWOT.toCLM T.1‖ ≤ 1 := fun ⟨_, ⟨A, ⟨hAN, hAb⟩, rfl⟩⟩ ↦ by
+  have hU_mem : ∀ T : U, ContinuousLinearMapWOT.toCLM T.val ∈ N ∧
+      ‖ContinuousLinearMapWOT.toCLM T.val‖ ≤ 1 := fun ⟨_, ⟨A, ⟨hAN, hAb⟩, rfl⟩⟩ ↦ by
     rw [Metric.mem_closedBall, dist_zero_right] at hAb
     exact ⟨hAN, hAb⟩
   let g : U → (K →WOT[ℂ] K) := fun T ↦
-    ContinuousLinearMapWOT.ofCLM (L ⟨ContinuousLinearMapWOT.toCLM T.1, (hU_mem T).1⟩)
+    ContinuousLinearMapWOT.ofCLM (L ⟨ContinuousLinearMapWOT.toCLM T.val, (hU_mem T).1⟩)
   have hg_cont : Continuous g := by
     rw [ContinuousLinearMapWOT.continuous_iff]
     intro ξ η
@@ -984,23 +987,24 @@ theorem leftRep_double_commutant {N : VonNeumannAlgebra H} {σ : N →ₚ[ℂ] �
     have hδ_pos : 0 < ε / (6 * (‖c‖ + 1)) := div_pos hε (by positivity)
     obtain ⟨n, v, w, hvw⟩ := huw (ε / (6 * (‖c‖ + 1))) hδ_pos
     let φ : (H →WOT[ℂ] H) → ℂ := fun T ↦
-      ∑ i : Fin n, ⟪(star c).1 (v i), ContinuousLinearMapWOT.toCLM T (w i)⟫_ℂ
+      ∑ i : Fin n, ⟪(star c).val (v i), ContinuousLinearMapWOT.toCLM T (w i)⟫_ℂ
     have hφ_cont : Continuous φ := by
       have hterm : ∀ i : Fin n,
           Continuous (fun T : H →WOT[ℂ] H ↦
-            ⟪(star c).1 (v i), ContinuousLinearMapWOT.toCLM T (w i)⟫_ℂ) :=
-        fun i ↦ ContinuousLinearMapWOT.continuous_inner_apply continuous_id (w i) ((star c).1 (v i))
+            ⟪(star c).val (v i), ContinuousLinearMapWOT.toCLM T (w i)⟫_ℂ) :=
+        fun i ↦ ContinuousLinearMapWOT.continuous_inner_apply continuous_id (w i) ((star c).val
+            (v i))
       have hsum : ∀ s : Finset (Fin n),
           Continuous (fun T : H →WOT[ℂ] H ↦
-            ∑ i ∈ s, ⟪(star c).1 (v i), ContinuousLinearMapWOT.toCLM T (w i)⟫_ℂ) := fun s ↦ by
+            ∑ i ∈ s, ⟪(star c).val (v i), ContinuousLinearMapWOT.toCLM T (w i)⟫_ℂ) := fun s ↦ by
         refine Finset.induction_on s (by simpa using continuous_const) fun i s' hi ih ↦ ?_
         convert (hterm i).add ih using 1
         ext T
         exact Finset.sum_insert hi
       exact hsum Finset.univ
-    have happrox : ∀ T : U, ‖⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - φ T.1‖ < ε / 3 := by
+    have happrox : ∀ T : U, ‖⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - φ T.val‖ < ε / 3 := by
       intro T
-      let x : N := ⟨ContinuousLinearMapWOT.toCLM T.1, (hU_mem T).1⟩
+      let x : N := ⟨ContinuousLinearMapWOT.toCLM T.val, (hU_mem T).1⟩
       have hx_norm : ‖x‖ ≤ 1 := (hU_mem T).2
       have hL_le : ‖L x‖ ≤ 1 := (hL_norm x).le.trans hx_norm
       have h1 : ‖⟪η, L x ξ⟫_ℂ - ⟪L a Ω, L x (L b Ω)⟫_ℂ‖ < ε / 6 := by
@@ -1027,15 +1031,15 @@ theorem leftRep_double_commutant {N : VonNeumannAlgebra H} {σ : N →ₚ[ℂ] �
                 mul_lt_mul_of_pos_left hb2 (by positivity)
             _ = ε / 12 := by field_simp
         exact (norm_add_le _ _).trans_lt (by linarith)
-      have h2 : ‖⟪L a Ω, L x (L b Ω)⟫_ℂ - φ T.1‖ < ε / 6 := by
+      have h2 : ‖⟪L a Ω, L x (L b Ω)⟫_ℂ - φ T.val‖ < ε / 6 := by
         have hinner' : ⟪L a Ω, L x (L b Ω)⟫_ℂ = σ (c * x) := by
           rw [← mul_apply_eq_comp, ← map_mul, hinner, ← mul_assoc, hσ.map_mul_comm, mul_assoc]
-        have hφx : φ T.1 = ∑ i : Fin n, ⟪v i, (c * x).1 (w i)⟫_ℂ := by
+        have hφx : φ T.val = ∑ i : Fin n, ⟪v i, (c * x).val (w i)⟫_ℂ := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          change ⟪(star c.1) (v i), x.1 (w i)⟫_ℂ = ⟪v i, c.1 (x.1 (w i))⟫_ℂ
+          change ⟪(star c.val) (v i), x.val (w i)⟫_ℂ = ⟪v i, c.val (x.val (w i))⟫_ℂ
           rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_left]
         rw [hinner', hφx]
-        calc ‖σ (c * x) - ∑ i : Fin n, ⟪v i, (c * x).1 (w i)⟫_ℂ‖
+        calc ‖σ (c * x) - ∑ i : Fin n, ⟪v i, (c * x).val (w i)⟫_ℂ‖
             ≤ (ε / (6 * (‖c‖ + 1))) * ‖c * x‖ := hvw (c * x)
           _ ≤ (ε / (6 * (‖c‖ + 1))) * (‖c‖ * ‖x‖) := by gcongr; exact norm_mul_le c x
           _ ≤ (ε / (6 * (‖c‖ + 1))) * (‖c‖ * 1) := by gcongr
@@ -1044,34 +1048,34 @@ theorem leftRep_double_commutant {N : VonNeumannAlgebra H} {σ : N →ₚ[ℂ] �
               exact mul_lt_mul_of_pos_left (by linarith) hδ_pos
           _ = ε / 6 := by field_simp
       have htri := norm_add_le (⟪η, L x ξ⟫_ℂ - ⟪L a Ω, L x (L b Ω)⟫_ℂ)
-        (⟪L a Ω, L x (L b Ω)⟫_ℂ - φ T.1)
+        (⟪L a Ω, L x (L b Ω)⟫_ℂ - φ T.val)
       rw [sub_add_sub_cancel] at htri
       exact htri.trans_lt (by linarith)
-    have hnbhd : {T : U | dist (φ T.1) (φ T₀.1) < ε / 3} ∈ 𝓝 T₀ := by
-      have hc : Continuous (fun T : U ↦ φ T.1) := hφ_cont.comp continuous_subtype_val
+    have hnbhd : {T : U | dist (φ T.val) (φ T₀.val) < ε / 3} ∈ 𝓝 T₀ := by
+      have hc : Continuous (fun T : U ↦ φ T.val) := hφ_cont.comp continuous_subtypeVal
       exact (Metric.tendsto_nhds.mp hc.continuousAt) (ε / 3) (by linarith)
-    have hsub : {T : U | dist (φ T.1) (φ T₀.1) < ε / 3} ⊆
+    have hsub : {T : U | dist (φ T.val) (φ T₀.val) < ε / 3} ⊆
         {T : U | dist ⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ
           ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ < ε} := fun T hT ↦ by
       have ha1 := happrox T
       have ha0 := happrox T₀
-      change dist (φ T.1) (φ T₀.1) < ε / 3 at hT
+      change dist (φ T.val) (φ T₀.val) < ε / 3 at hT
       change dist ⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ
         ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ < ε
       rw [dist_eq_norm] at hT ⊢
       have hsplit : ⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ -
             ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ =
-          (⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - φ T.1) + (φ T.1 - φ T₀.1) +
-            (φ T₀.1 - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ) := by ring
+          (⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - φ T.val) + (φ T.val - φ T₀.val) +
+            (φ T₀.val - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ) := by ring
       rw [hsplit]
-      have ha0' : ‖φ T₀.1 - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ‖ < ε / 3 := by
+      have ha0' : ‖φ T₀.val - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ‖ < ε / 3 := by
         rwa [norm_sub_rev]
-      calc ‖(⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - φ T.1) + (φ T.1 - φ T₀.1) +
-              (φ T₀.1 - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ)‖
-          ≤ ‖(⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - φ T.1) + (φ T.1 - φ T₀.1)‖ +
-              ‖φ T₀.1 - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ‖ := norm_add_le _ _
-        _ ≤ ‖⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - φ T.1‖ + ‖φ T.1 - φ T₀.1‖ +
-              ‖φ T₀.1 - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ‖ := by
+      calc ‖(⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - φ T.val) + (φ T.val - φ T₀.val) +
+              (φ T₀.val - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ)‖
+          ≤ ‖(⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - φ T.val) + (φ T.val - φ T₀.val)‖ +
+              ‖φ T₀.val - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ‖ := norm_add_le _ _
+        _ ≤ ‖⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - φ T.val‖ + ‖φ T.val - φ T₀.val‖ +
+              ‖φ T₀.val - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ‖ := by
             gcongr; exact norm_add_le _ _
         _ < ε / 3 + ε / 3 + ε / 3 := by linarith
         _ = ε := by ring
@@ -1083,7 +1087,7 @@ theorem leftRep_double_commutant {N : VonNeumannAlgebra H} {σ : N →ₚ[ℂ] �
     ext W
     constructor
     · rintro ⟨T, rfl⟩
-      let x : N := ⟨ContinuousLinearMapWOT.toCLM T.1, (hU_mem T).1⟩
+      let x : N := ⟨ContinuousLinearMapWOT.toCLM T.val, (hU_mem T).1⟩
       refine ⟨L x, ⟨⟨x, rfl⟩, ?_⟩, rfl⟩
       rw [Metric.mem_closedBall, dist_zero_right, hL_norm x]
       exact (hU_mem T).2
@@ -1091,15 +1095,15 @@ theorem leftRep_double_commutant {N : VonNeumannAlgebra H} {σ : N →ₚ[ℂ] �
       rw [Metric.mem_closedBall, dist_zero_right] at hball
       change ‖L x‖ ≤ 1 at hball
       rw [hL_norm x] at hball
-      have hTU : ContinuousLinearMapWOT.ofCLM x.1 ∈ U :=
-        ⟨x.1, ⟨x.2, by rwa [Metric.mem_closedBall, dist_zero_right]⟩, rfl⟩
-      exact ⟨⟨ContinuousLinearMapWOT.ofCLM x.1, hTU⟩, rfl⟩
+      have hTU : ContinuousLinearMapWOT.ofCLM x.val ∈ U :=
+        ⟨x.val, ⟨x.property, by rwa [Metric.mem_closedBall, dist_zero_right]⟩, rfl⟩
+      exact ⟨⟨ContinuousLinearMapWOT.ofCLM x.val, hTU⟩, rfl⟩
   have hclosed_ball : IsClosed (ContinuousLinearMapWOT.ofCLM ''
       ((S : Set (K →L[ℂ] K)) ∩ Metric.closedBall 0 1)) :=
     himg ▸ hrange_cpt.isClosed
   have hball_eq : ((S : Set (K →L[ℂ] K)).centralizer.centralizer ∩ Metric.closedBall 0 1) =
       ((S : Set (K →L[ℂ] K)) ∩ Metric.closedBall 0 1) := by
-    have hcl := S.closure_image_ofCLM_inter_closedBall
+    have hcl := S.closure_image_ofCLM_inter_closedBall 1
     rw [hclosed_ball.closure_eq] at hcl
     exact (Set.image_injective.mpr ContinuousLinearMapWOT.ofCLM_injective) hcl.symm
   refine Set.Subset.antisymm ?_ Set.subset_centralizer_centralizer
@@ -1349,7 +1353,7 @@ theorem exists_standardRep.{u} {H : Type u} [NormedAddCommGroup H] [InnerProduct
 C⋆-algebra `A` under a unital `ℂ`-algebra homomorphism `φ`, then it commutes with the entire
 image of `φ`. -/
 theorem commute_of_forall_unitary {A B : Type*} [CStarAlgebra A] [Ring B] [Algebra ℂ B]
-    (φ : A →ₐ[ℂ] B) {T : B} (hT : ∀ u : unitary A, Commute T (φ u.1)) (a : A) :
+    (φ : A →ₐ[ℂ] B) {T : B} (hT : ∀ u : unitary A, Commute T (φ u.val)) (a : A) :
     Commute T (φ a) := by
   obtain ⟨u, c, rfl, -⟩ := CStarAlgebra.exists_sum_four_unitary a
   rw [map_sum]

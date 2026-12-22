@@ -37,6 +37,12 @@ and output sizes.
 - `Finset.fkDualize_sperner_pair_fin_three`, `Finset.fkFindWitness_sperner_pair_fin_three_none`,
   `Finset.fkFindWitness_non_dual_pair_fin_three_isSome`: concrete `[Nontrivial]` witnesses on
   `Fin 3`.
+
+## References
+
+* Lhouari Nourine, Simon Vilmin, *Hierarchical decompositions of implicational bases for the
+  enumeration of meet-irreducible elements*, arXiv:2202.05536 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -508,7 +514,7 @@ private lemma fkFindWitness_base_singleton_G {B₀ : Finset V} {F : Finset (Fins
   constructor
   · rintro ⟨u, huB₀, huF⟩
     refine ⟨(F.biUnion id).erase u, fun A hA ↦ ?_, fun B hB hBsub ↦ ?_⟩
-    · have hAne : A.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun h ↦ hFne (h ▸ hA)
+    · have hAne : A.Nonempty := Finset.ne_empty_iff_nonempty.mp fun h ↦ hFne (h ▸ hA)
       have hnsub : ¬ A ⊆ {u} := by
         intro hsub
         rcases Finset.subset_singleton_iff.mp hsub with rfl | rfl

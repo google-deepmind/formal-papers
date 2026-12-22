@@ -4,9 +4,9 @@ public import PaperLib.Probability.SetValuedMartingale.Basic
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Probability.Martingale.Basic
 
-import PaperLib.Analysis.Noncompactness.Separability
 import PaperLib.Probability.SetValuedMartingale.BochnerReflexive
 import PaperLib.Probability.SetValuedMartingale.Decomposable
+import TauCeti.Analysis.Normed.Module.Dual.Separable
 
 /-!
 # Aumann Expectation, Set-Valued Conditional Expectation, and Set-Valued Martingales
@@ -40,6 +40,11 @@ martingales.
   `MeasureTheory.IsSetValuedMartingale.exists_martingale_eq_singleton_of_bot_eq_singleton`:
   Molchanov's singleton expectation criterion and collapse of singleton-origin set-valued
   martingales to single-valued martingales.
+
+## References
+
+* Luc Tri Tuyen, Vu Thai Luan, *A representation theorem for set-valued submartingales*,
+  arXiv:2312.04006 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -346,7 +351,7 @@ private lemma condExpL1CLM_mem_lpSelections_of_isIntegrablyBounded [CompleteSpac
       exact (TopologicalSpace.IsSeparable.of_separableSpace Set.univ).image J.continuous
     have : SeparableSpace (StrongDual ℝ (StrongDual ℝ E)) := hsep_dd
     have : SeparableSpace (StrongDual ℝ E) :=
-      NormedSpace.separableSpace_of_separableSpace_strongDual hsep_dd
+      TauCeti.separableSpace_of_separableSpace_strongDual ℝ (StrongDual ℝ E)
     obtain ⟨ℓ_seq, hℓ_dense⟩ := exists_dense_seq (StrongDual ℝ E)
     obtain ⟨mk₁, hmk₁_sm, hmk₁_ae⟩ := hf₁_aem
     let mE : MeasurableSpace E := borel E
@@ -971,7 +976,7 @@ theorem IsSetValuedMartingale.exists_martingale_eq_singleton_of_bot_eq_singleton
     have hψ_eq : ψ t ω = φ ω := mem_singleton_iff.mp (hFω ▸ hψω)
     rw [hFω, hfω, hψ_eq]
   have hf_mart : Martingale f ℱ P := by
-    refine ⟨fun t ↦ (hψ_mem t).1.stronglyMeasurable_mk, fun s t hst ↦ ?_⟩
+    refine ⟨fun t ↦ (hψ_mem t).1.stronglyMeasurable_mk, fun {s t} hst ↦ ?_⟩
     have hne_t_mΩ : (lpSelections mΩ P 1 (F t)).Nonempty :=
       ⟨ψ t, (hψ_mem t).1.mono (ℱ.le t), (hψ_mem t).2⟩
     have hce_in : condExpL1CLM E (ℱ.le s) P (ψ t) ∈ lpSelections (ℱ s) P 1 (F s) := by

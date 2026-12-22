@@ -52,6 +52,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 * Murray Bell, *Two Boolean algebras with extreme cellular and compactness properties*,
   Canad. J. Math. 35 (1983), no. 5, 824–838 (`MR0735899`, `doi:10.4153/CJM-1983-047-7`).
 * Sabine Koppelberg, *Handbook of Boolean Algebras*, Vol. 1, North-Holland, Amsterdam (1989).
+* Klaas Pieter Hart, *Many subalgebras of $\mathcal{P}(ω)/\mathit{fin}$*, arXiv:2303.08491
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,11 +65,11 @@ namespace Order.Ideal
 private abbrev TreeBranch (n : ℕ) : Type := ℕ → Fin (n + 1)
 
 private def treeRestrict {n : ℕ} (m : ℕ) (f : TreeBranch n) : Fin m → Fin (n + 1) :=
-  fun i ↦ f i.1
+  fun i ↦ f i.val
 
 private def treeTrunc {n m k : ℕ} (hmk : m ≤ k) (u : Fin k → Fin (n + 1)) :
     Fin m → Fin (n + 1) :=
-  fun i ↦ u ⟨i.1, lt_of_lt_of_le i.2 hmk⟩
+  fun i ↦ u ⟨i.val, lt_of_lt_of_le i.isLt hmk⟩
 
 private lemma treeTrunc_treeRestrict {n m k : ℕ} (hmk : m ≤ k) (f : TreeBranch n) :
     treeTrunc hmk (treeRestrict k f) = treeRestrict m f := rfl
@@ -108,7 +110,7 @@ private instance instInfiniteBellBase (n : ℕ) : Infinite (BellBase n) :=
     fun _ _ h ↦ congrArg Sigma.fst h
 
 private def bellGenSet (n : ℕ) (f : TreeBranch n) : Set (BellBase n) :=
-  { x : BellBase n | treeRestrict x.1 f ∈ x.2.1 }
+  { x : BellBase n | treeRestrict x.1 f ∈ x.2.val }
 
 private def bellGen (n : ℕ) (f : TreeBranch n) : (finiteIdeal (BellBase n)).BooleanQuotient :=
   (finiteIdeal (BellBase n)).mkBooleanQuotient (bellGenSet n f)
@@ -313,9 +315,9 @@ private lemma elemConj_bellGen_ne_bot_iff {n : ℕ} (P Q : Finset (TreeBranch n)
         have hkm : k ≤ m := by
           by_contra hlt
           have hmk : m < k := Nat.lt_of_not_le hlt
-          obtain ⟨j, hj⟩ := S.2 m hmk s
+          obtain ⟨j, hj⟩ := S.property m hmk s
           obtain ⟨f, hfP, hfrest, hfm⟩ := hall j
-          have hfu : treeRestrict k f ∈ S.1 := (Set.mem_iInter₂.mp hx.1 f hfP)
+          have hfu : treeRestrict k f ∈ S.val := (Set.mem_iInter₂.mp hx.1 f hfP)
           exact hj (treeRestrict k f) hfu hfrest hfm
         exact Set.mem_biUnion (Finset.mem_range.mpr (Nat.lt_succ_of_le hkm)) ⟨S, rfl⟩
       have hfin : (⋃ k ∈ Finset.range (m + 1),
@@ -324,7 +326,7 @@ private lemma elemConj_bellGen_ne_bot_iff {n : ℕ} (P Q : Finset (TreeBranch n)
       exact hinf (hfin.subset hsub)
   · rintro ⟨hdisj, havoid⟩
     obtain ⟨k₀, hk₀⟩ := exists_separating_level (P ∪ Q)
-    have hlayer : ∀ k : ℕ, ∃ S : BellLayer n k, S.1 = P.image (treeRestrict k) := by
+    have hlayer : ∀ k : ℕ, ∃ S : BellLayer n k, S.val = P.image (treeRestrict k) := by
       intro k
       refine ⟨⟨P.image (treeRestrict k), fun m hmk s ↦ ?_⟩, rfl⟩
       obtain ⟨j, hj⟩ := havoid m s
@@ -337,13 +339,13 @@ private lemma elemConj_bellGen_ne_bot_iff {n : ℕ} (P Q : Finset (TreeBranch n)
       omega
     have hsub : Set.range witness ⊆ bellElemSet n P Q := by
       rintro _ ⟨t, rfl⟩
-      have hspec : (Classical.choose (hlayer (k₀ + t))).1 = P.image (treeRestrict (k₀ + t)) :=
+      have hspec : (Classical.choose (hlayer (k₀ + t))).val = P.image (treeRestrict (k₀ + t)) :=
         Classical.choose_spec (hlayer (k₀ + t))
       refine ⟨Set.mem_iInter₂.mpr fun f hfP ↦ ?_, Set.mem_iInter₂.mpr fun g hgQ ↦ ?_⟩
-      · change treeRestrict (k₀ + t) f ∈ (Classical.choose (hlayer (k₀ + t))).1
+      · change treeRestrict (k₀ + t) f ∈ (Classical.choose (hlayer (k₀ + t))).val
         rw [hspec]
         exact Finset.mem_image_of_mem _ hfP
-      · change treeRestrict (k₀ + t) g ∉ (Classical.choose (hlayer (k₀ + t))).1
+      · change treeRestrict (k₀ + t) g ∉ (Classical.choose (hlayer (k₀ + t))).val
         rw [hspec, Finset.mem_image]
         rintro ⟨f, hfP, heq⟩
         have hfg : f = g := hk₀ (k₀ + t) (Nat.le_add_right k₀ t)
@@ -369,7 +371,7 @@ private lemma isSigmaLinked_bellSubalgebra (n : ℕ) :
   let Lcode : BellCode n → Set (bellSubalgebra n) := fun ⟨N, Tpos, Tneg⟩ ↦
     { b : bellSubalgebra n |
       ∃ P Q : Finset (TreeBranch n),
-        elemConj (bellGen n) P Q ≤ b.1 ∧
+        elemConj (bellGen n) P Q ≤ b.val ∧
         Set.InjOn (treeRestrict N) ((P ∪ Q : Finset (TreeBranch n)) : Set (TreeBranch n)) ∧
         P.image (treeRestrict N) = Tpos ∧
         Q.image (treeRestrict N) = Tneg ∧
@@ -377,8 +379,8 @@ private lemma isSigmaLinked_bellSubalgebra (n : ℕ) :
         IsTreeAvoiding n P }
   refine ⟨fun k ↦ Lcode (enum k), ?_, fun k ↦ ?_⟩
   · intro b hb
-    have hb_ne : b.1 ≠ ⊥ := fun h ↦ hb (Subtype.ext h)
-    obtain ⟨P, Q, hne, hle⟩ := exists_elemConj_le_of_mem_closure (bellGen n) b.2 hb_ne
+    have hb_ne : b.val ≠ ⊥ := fun h ↦ hb (Subtype.ext h)
+    obtain ⟨P, Q, hne, hle⟩ := exists_elemConj_le_of_mem_closure (bellGen n) b.property hb_ne
     obtain ⟨hdisjPQ, havoidP⟩ := (elemConj_bellGen_ne_bot_iff P Q).mp hne
     obtain ⟨N, hN⟩ := exists_separating_level (P ∪ Q)
     have hinjN : Set.InjOn (treeRestrict N)
@@ -401,7 +403,7 @@ private lemma isSigmaLinked_bellSubalgebra (n : ℕ) :
     intro ℱ hℱL hℱne hℱcard
     have hwit : ∀ b : bellSubalgebra n, b ∈ ℱ →
         ∃ P Q : Finset (TreeBranch n),
-          elemConj (bellGen n) P Q ≤ b.1 ∧
+          elemConj (bellGen n) P Q ≤ b.val ∧
           Set.InjOn (treeRestrict N) ((P ∪ Q : Finset (TreeBranch n)) : Set (TreeBranch n)) ∧
           P.image (treeRestrict N) = Tpos ∧
           Q.image (treeRestrict N) = Tneg ∧
@@ -416,7 +418,7 @@ private lemma isSigmaLinked_bellSubalgebra (n : ℕ) :
     let Qof : bellSubalgebra n → Finset (TreeBranch n) := fun b ↦
       if h : b ∈ ℱ then Classical.choose (Classical.choose_spec (hwit b h)) else ∅
     have hspec : ∀ b (hb : b ∈ ℱ),
-        elemConj (bellGen n) (Pof b) (Qof b) ≤ b.1 ∧
+        elemConj (bellGen n) (Pof b) (Qof b) ≤ b.val ∧
         Set.InjOn (treeRestrict N) ((Pof b ∪ Qof b : Finset (TreeBranch n)) : Set (TreeBranch n)) ∧
         (Pof b).image (treeRestrict N) = Tpos ∧
         (Qof b).image (treeRestrict N) = Tneg ∧
@@ -500,7 +502,7 @@ private lemma isSigmaLinked_bellSubalgebra (n : ℕ) :
       ⟨elemConj (bellGen n) Pstar Qstar, elemConj_mem_closure (bellGen n) Pstar Qstar⟩
     have hcstar_le : cstar ≤ ℱ.inf id := by
       refine Finset.le_inf fun b hb ↦ ?_
-      change elemConj (bellGen n) Pstar Qstar ≤ b.1
+      change elemConj (bellGen n) Pstar Qstar ≤ b.val
       exact (elemConj_anti (bellGen n)
         (Finset.subset_biUnion_of_mem Pof hb) (Finset.subset_biUnion_of_mem Qof hb)).trans
         (hspec b hb).1
@@ -522,7 +524,7 @@ private lemma exists_full_split_of_cover {n : ℕ} (C : ℕ → Set (TreeBranch 
     fun r m s ↦ Classical.choose_spec (hnone r m s)
   let pref : ∀ m : ℕ, Fin m → Fin (n + 1) :=
     Nat.rec Fin.elim0 fun m s i ↦
-      if h : i.1 < m then s ⟨i.1, h⟩ else avoid m m s
+      if h : i.val < m then s ⟨i.val, h⟩ else avoid m m s
   let f : TreeBranch n := fun m ↦ avoid m m (pref m)
   have hpref : ∀ m : ℕ, treeRestrict m f = pref m := by
     intro m
@@ -532,10 +534,10 @@ private lemma exists_full_split_of_cover {n : ℕ} (C : ℕ → Set (TreeBranch 
       exact Fin.elim0 i
     | succ m ih =>
       funext i
-      change f i.1 = if h : i.1 < m then pref m ⟨i.1, h⟩ else avoid m m (pref m)
+      change f i.val = if h : i.val < m then pref m ⟨i.val, h⟩ else avoid m m (pref m)
       split_ifs with h
-      · exact congrFun ih ⟨i.1, h⟩
-      · have heq : i.1 = m := by omega
+      · exact congrFun ih ⟨i.val, h⟩
+      · have heq : i.val = m := by omega
         rw [heq]
   obtain ⟨r, hr⟩ := hcov f
   exact havoid_spec r r (pref r) f hr (hpref r) rfl
@@ -580,7 +582,7 @@ private lemma not_isSigmaLinked_succ_bellSubalgebra {n : ℕ} (hn : 1 ≤ n) :
   have hconj_bot : elemConj (bellGen n) P ∅ = ⊥ := by
     by_contra hne
     exact hnot_avoid ((elemConj_bellGen_ne_bot_iff P ∅).mp hne).2
-  have hval_le : (ℱ.inf id).1 ≤ elemConj (bellGen n) P ∅ := by
+  have hval_le : (ℱ.inf id).val ≤ elemConj (bellGen n) P ∅ := by
     simp only [elemConj, Finset.inf_empty, inf_top_eq]
     refine Finset.le_inf fun f hfP ↦ ?_
     obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hfP
@@ -660,9 +662,9 @@ theorem bell_1983_exists_isSigmaLinked_not_succ :
   obtain ⟨e⟩ := Cardinal.eq.mp hcard
   let Φ := finiteIdealBooleanQuotientOrderIso e
   let f : BoundedLatticeHom (bellSubalgebra n) (finiteIdeal ℕ).BooleanQuotient :=
-    { toFun := fun b ↦ Φ b.1
-      map_sup' := fun a b ↦ map_sup Φ a.1 b.1
-      map_inf' := fun a b ↦ map_inf Φ a.1 b.1
+    { toFun := fun b ↦ Φ b.val
+      map_sup' := fun a b ↦ map_sup Φ a.val b.val
+      map_inf' := fun a b ↦ map_inf Φ a.val b.val
       map_top' := map_top Φ
       map_bot' := map_bot Φ }
   let S : BooleanSubalgebra (finiteIdeal ℕ).BooleanQuotient := f.rangeSubalgebra
@@ -685,7 +687,7 @@ section BellCCCNotSigmaLinked
 
 private abbrev BoolSeq : Type := ℕ → Bool
 
-private def boolRestrict (k : ℕ) (f : BoolSeq) : Fin k → Bool := fun j ↦ f j.1
+private def boolRestrict (k : ℕ) (f : BoolSeq) : Fin k → Bool := fun j ↦ f j.val
 
 private def consBit (b : Bool) (f : BoolSeq) : BoolSeq
   | 0 => b
@@ -959,15 +961,15 @@ private lemma isBooleanCCC_cccSubalgebra :
   intro D hD
   by_contra hDunc
   have hwit : ∀ b : cccSubalgebra, b ∈ D →
-      ∃ P Q : Finset MarkedSeq, elemConj cccGen P Q ≠ ⊥ ∧ elemConj cccGen P Q ≤ b.1 :=
-    fun b hb ↦ exists_elemConj_le_of_mem_closure cccGen b.2 fun h ↦
-      hD.1 (Subtype.ext (show b.1 = (⊥ : cccSubalgebra).1 from h) ▸ hb)
+      ∃ P Q : Finset MarkedSeq, elemConj cccGen P Q ≠ ⊥ ∧ elemConj cccGen P Q ≤ b.val :=
+    fun b hb ↦ exists_elemConj_le_of_mem_closure cccGen b.property fun h ↦
+      hD.1 (Subtype.ext (show b.val = (⊥ : cccSubalgebra).val from h) ▸ hb)
   let Pof (b : cccSubalgebra) : Finset MarkedSeq :=
     if h : b ∈ D then Classical.choose (hwit b h) else ∅
   let Qof (b : cccSubalgebra) : Finset MarkedSeq :=
     if h : b ∈ D then Classical.choose (Classical.choose_spec (hwit b h)) else ∅
   have hspec : ∀ b ∈ D, elemConj cccGen (Pof b) (Qof b) ≠ ⊥ ∧
-      elemConj cccGen (Pof b) (Qof b) ≤ b.1 := fun b hb ↦ by
+      elemConj cccGen (Pof b) (Qof b) ≤ b.val := fun b hb ↦ by
     simp only [Pof, Qof, hb, ↓reduceDIte]
     exact Classical.choose_spec (Classical.choose_spec (hwit b hb))
   obtain ⟨R₀, D₁, hD₁_sub, hD₁_unc, hD₁_pw⟩ :=
@@ -1051,10 +1053,10 @@ private lemma isBooleanCCC_cccSubalgebra :
     have hbot : elemConj cccGen (Pof b₁ ∪ Pof b₂) (Qof b₁ ∪ Qof b₂) = ⊥ := by
       rw [← elemConj_inf]
       have hle : elemConj cccGen (Pof b₁) (Qof b₁) ⊓ elemConj cccGen (Pof b₂) (Qof b₂) ≤
-          b₁.1 ⊓ b₂.1 :=
+          b₁.val ⊓ b₂.val :=
         inf_le_inf (hspec b₁ (hD₁_sub (hD₂_sub (hD₃_sub hb₁)))).2
           (hspec b₂ (hD₁_sub (hD₂_sub (hD₃_sub hb₂)))).2
-      have hdisj12 : b₁.1 ⊓ b₂.1 = ⊥ :=
+      have hdisj12 : b₁.val ⊓ b₂.val = ⊥ :=
         congrArg Subtype.val (disjoint_iff.mp
           (hD.2 (hD₁_sub (hD₂_sub (hD₃_sub hb₁))) (hD₁_sub (hD₂_sub (hD₃_sub hb₂))) hne))
       rw [hdisj12] at hle
@@ -1087,24 +1089,28 @@ private lemma isBooleanCCC_cccSubalgebra :
         (hspec b₂ (hD₁_sub (hD₂_sub (hD₃_sub hb₂)))).1).2 i hi₂ j hj₂ hij)
   let realized : Set MarkedBase :=
     { x : MarkedBase | ∃ b ∈ D₃, (Eof b).image (boolRestrict x.1) = x.2 }
-  let rep : realized → cccSubalgebra := fun x ↦ Classical.choose x.2
+  let rep : realized → cccSubalgebra := fun x ↦ Classical.choose x.property
   have hrep_spec : ∀ x : realized,
-      rep x ∈ D₃ ∧ (Eof (rep x)).image (boolRestrict x.1.1) = x.1.2 :=
-    fun x ↦ Classical.choose_spec x.2
+      rep x ∈ D₃ ∧ (Eof (rep x)).image (boolRestrict x.val.1) = x.val.2 :=
+    fun x ↦ Classical.choose_spec x.property
   let Drep : Set cccSubalgebra := Set.range rep
   have hDrep_count : Drep.Countable := Set.countable_range rep
   let C₀ : Set BoolSeq := ⋃ d ∈ Drep, Hof d
   have hC₀_count : C₀.Countable := hDrep_count.biUnion fun d _ ↦ hH_count d
   have hmeet_C₀_count : {b ∈ D₃ | ((Eof b : Set BoolSeq) ∩ C₀).Nonempty}.Countable := by
     let S := {b ∈ D₃ | ((Eof b : Set BoolSeq) ∩ C₀).Nonempty}
-    let pick : S → C₀ := fun b ↦ ⟨Classical.choose b.2.2, (Classical.choose_spec b.2.2).2⟩
+    let pick : S → C₀ := fun b ↦
+      ⟨Classical.choose b.property.2, (Classical.choose_spec b.property.2).2⟩
     have hpick_inj : Function.Injective pick := fun b₁ b₂ h ↦ by
       by_contra hne
-      have hne_val : b₁.1 ≠ b₂.1 := fun hv ↦ hne (Subtype.ext hv)
-      have hx₁ : Classical.choose b₁.2.2 ∈ Eof b₁.1 := (Classical.choose_spec b₁.2.2).1
-      have hx₂ : Classical.choose b₂.2.2 ∈ Eof b₂.1 := (Classical.choose_spec b₂.2.2).1
-      have heq : Classical.choose b₁.2.2 = Classical.choose b₂.2.2 := congrArg Subtype.val h
-      exact Finset.disjoint_left.mp (hE_disj b₁.2.1 b₂.2.1 hne_val) hx₁ (heq ▸ hx₂)
+      have hne_val : b₁.val ≠ b₂.val := fun hv ↦ hne (Subtype.ext hv)
+      have hx₁ : Classical.choose b₁.property.2 ∈ Eof b₁.val :=
+        (Classical.choose_spec b₁.property.2).1
+      have hx₂ : Classical.choose b₂.property.2 ∈ Eof b₂.val :=
+        (Classical.choose_spec b₂.property.2).1
+      have heq : Classical.choose b₁.property.2 = Classical.choose b₂.property.2 :=
+        congrArg Subtype.val h
+      exact Finset.disjoint_left.mp (hE_disj b₁.property.1 b₂.property.1 hne_val) hx₁ (heq ▸ hx₂)
     have : Countable C₀ := hC₀_count.to_subtype
     exact Set.countable_coe_iff.mp (hpick_inj.countable)
   have hβ_ex : ∃ β ∈ D₃, β ∉ Drep ∧ ¬ ((Eof β : Set BoolSeq) ∩ C₀).Nonempty := by
@@ -1156,17 +1162,18 @@ private lemma isBooleanCCC_cccSubalgebra :
       exact hlvl ▸ hsup
     exact hspec_y k hle_k ⟨x, Set.mem_insert_of_mem _ hxj, hyx.symm⟩
   let pickH : D₃ → Hof β := fun α ↦
-    ⟨Classical.choose (hall_meet_Hβ α.1 α.2), (Classical.choose_spec (hall_meet_Hβ α.1 α.2)).2⟩
+    ⟨Classical.choose (hall_meet_Hβ α.val α.property),
+      (Classical.choose_spec (hall_meet_Hβ α.val α.property)).2⟩
   have hpickH_inj : Function.Injective pickH := fun α₁ α₂ h ↦ by
     by_contra hne
-    have hne_val : α₁.1 ≠ α₂.1 := fun hv ↦ hne (Subtype.ext hv)
-    have hx₁ : Classical.choose (hall_meet_Hβ α₁.1 α₁.2) ∈ Eof α₁.1 :=
-      (Classical.choose_spec (hall_meet_Hβ α₁.1 α₁.2)).1
-    have hx₂ : Classical.choose (hall_meet_Hβ α₂.1 α₂.2) ∈ Eof α₂.1 :=
-      (Classical.choose_spec (hall_meet_Hβ α₂.1 α₂.2)).1
-    have heq : Classical.choose (hall_meet_Hβ α₁.1 α₁.2) =
-        Classical.choose (hall_meet_Hβ α₂.1 α₂.2) := congrArg Subtype.val h
-    exact Finset.disjoint_left.mp (hE_disj α₁.2 α₂.2 hne_val) hx₁ (heq ▸ hx₂)
+    have hne_val : α₁.val ≠ α₂.val := fun hv ↦ hne (Subtype.ext hv)
+    have hx₁ : Classical.choose (hall_meet_Hβ α₁.val α₁.property) ∈ Eof α₁.val :=
+      (Classical.choose_spec (hall_meet_Hβ α₁.val α₁.property)).1
+    have hx₂ : Classical.choose (hall_meet_Hβ α₂.val α₂.property) ∈ Eof α₂.val :=
+      (Classical.choose_spec (hall_meet_Hβ α₂.val α₂.property)).1
+    have heq : Classical.choose (hall_meet_Hβ α₁.val α₁.property) =
+        Classical.choose (hall_meet_Hβ α₂.val α₂.property) := congrArg Subtype.val h
+    exact Finset.disjoint_left.mp (hE_disj α₁.property α₂.property hne_val) hx₁ (heq ▸ hx₂)
   have : Countable (Hof β) := (hH_count β).to_subtype
   exact hD₃_unc (Set.countable_coe_iff.mp (hpickH_inj.countable))
 
@@ -1182,7 +1189,7 @@ private lemma not_isSigmaLinked_two_cccSubalgebra :
     else fun m ↦ if hm : m < n then s ⟨m, hm⟩ else false
   let pref : ∀ n : ℕ, Fin n → Bool :=
     Nat.rec Fin.elim0 fun n s j ↦
-      if h : j.1 < n then s ⟨j.1, h⟩ else !(stepBranch n s n)
+      if h : j.val < n then s ⟨j.val, h⟩ else !(stepBranch n s n)
   let yseq : ℕ → BoolSeq := fun n ↦ stepBranch n (pref n)
   let lim : BoolSeq := fun n ↦ !(yseq n n)
   have hpref : ∀ n : ℕ, boolRestrict n lim = pref n := by
@@ -1193,10 +1200,10 @@ private lemma not_isSigmaLinked_two_cccSubalgebra :
       exact Fin.elim0 j
     | succ n ih =>
       funext j
-      change lim j.1 = if h : j.1 < n then pref n ⟨j.1, h⟩ else !(stepBranch n (pref n) n)
+      change lim j.val = if h : j.val < n then pref n ⟨j.val, h⟩ else !(stepBranch n (pref n) n)
       split_ifs with h
-      · exact congrFun ih ⟨j.1, h⟩
-      · have heq : j.1 = n := by omega
+      · exact congrFun ih ⟨j.val, h⟩
+      · have heq : j.val = n := by omega
         rw [heq]
   have hy_agree : ∀ n : ℕ, boolRestrict n (yseq n) = pref n := by
     intro n
@@ -1235,7 +1242,7 @@ private lemma not_isSigmaLinked_two_cccSubalgebra :
     refine Set.mem_insert_of_mem _ ⟨r, ?_⟩
     show markedSeqPt istar r = markedTarget j
     simp [markedSeqPt, markedTarget, istar, hj_eq]
-  have hval_eq : (genElem j ⊓ genElem istar).1 = elemConj cccGen {j, istar} ∅ := by
+  have hval_eq : (genElem j ⊓ genElem istar).val = elemConj cccGen {j, istar} ∅ := by
     simp [elemConj, genElem]
   exact hinf_ne (Subtype.ext (hval_eq.trans hbot))
 
@@ -1260,9 +1267,9 @@ theorem bell_1983_exists_ccc_not_isSigmaLinked_two :
   obtain ⟨e⟩ := Cardinal.eq.mp hcard
   let Φ := finiteIdealBooleanQuotientOrderIso e
   let f : BoundedLatticeHom cccSubalgebra (finiteIdeal ℕ).BooleanQuotient :=
-    { toFun := fun b ↦ Φ b.1
-      map_sup' := fun a b ↦ map_sup Φ a.1 b.1
-      map_inf' := fun a b ↦ map_inf Φ a.1 b.1
+    { toFun := fun b ↦ Φ b.val
+      map_sup' := fun a b ↦ map_sup Φ a.val b.val
+      map_inf' := fun a b ↦ map_inf Φ a.val b.val
       map_top' := map_top Φ
       map_bot' := map_bot Φ }
   let S : BooleanSubalgebra (finiteIdeal ℕ).BooleanQuotient := f.rangeSubalgebra

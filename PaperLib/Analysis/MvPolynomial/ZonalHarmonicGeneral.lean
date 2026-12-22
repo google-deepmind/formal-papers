@@ -5,6 +5,7 @@ public import PaperLib.Analysis.OrthogonalPolynomials.GegenbauerClassical
 public import TauCeti.Geometry.Euclidean.Volume.Sphere
 
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Beta.Basic
 import TauCeti.Probability.Distributions.Uniform.Sphere.Coordinate
 
@@ -244,7 +245,7 @@ theorem integrable_toSphere_comp_inner_iff {n : ℕ} (hn : 1 ≤ n)
       ⟪(ξ : EuclideanSpace ℝ (Fin (n + 1))), (η : EuclideanSpace ℝ (Fin (n + 1)))⟫) _ ↔ _
   rw [← integrable_map_measure hK_map (aemeasurable_inner_toSphere_fin_succ n ξ),
     map_inner_toSphere_fin_succ hn ξ,
-    TauCeti.Probability.integrable_withDensity_ofReal_iff hρ_meas hρ_nn]
+    TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hρ_meas hρ_nn]
   have hrew : (fun t : ℝ ↦ ρ t • K t) =
       fun t : ℝ ↦ TauCeti.roundSphereVolume (n - 1) *
         (K t * (1 - t ^ 2) ^ (((n : ℝ) - 2) / 2)) := by
@@ -293,7 +294,7 @@ theorem integral_toSphere_comp_inner {n : ℕ} (hn : 1 ≤ n)
       (withDensity_absolutelyContinuous _ _)
   rw [← integral_map (aemeasurable_inner_toSphere_fin_succ n ξ) hK_map,
     map_inner_toSphere_fin_succ hn ξ,
-    TauCeti.Probability.integral_withDensity_ofReal hρ_meas hρ_nn K]
+    TauCeti.MeasureTheory.integral_withDensity_ofReal hρ_meas hρ_nn K]
   have hrew : (fun t : ℝ ↦ ρ t • K t) =
       fun t : ℝ ↦ TauCeti.roundSphereVolume (n - 1) *
         (K t * (1 - t ^ 2) ^ (((n : ℝ) - 2) / 2)) := by
@@ -443,9 +444,9 @@ private lemma exists_stabilizer_eq_two_coord {n : ℕ} (hn : 1 ≤ n)
     let e0 : EuclideanSpace ℝ (Fin (n + 1)) := EuclideanSpace.single 0 1
     let elast : EuclideanSpace ℝ (Fin (n + 1)) := EuclideanSpace.single (Fin.last n) 1
     (∃ U : EuclideanSpace ℝ (Fin (n + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 1)),
-        U.unitSphereEquiv (northPole n) = northPole n ∧ U u.1 = r • e0 + z • elast) ∧
+        U.unitSphereEquiv (northPole n) = northPole n ∧ U u.val = r • e0 + z • elast) ∧
     (∃ V : EuclideanSpace ℝ (Fin (n + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 1)),
-        V.unitSphereEquiv (northPole n) = northPole n ∧ V u.1 = (-r) • e0 + z • elast) := by
+        V.unitSphereEquiv (northPole n) = northPole n ∧ V u.val = (-r) • e0 + z • elast) := by
   let E := EuclideanSpace ℝ (Fin (n + 1))
   let z : ℝ := (u : E) (Fin.last n)
   let r : ℝ := Real.sqrt (1 - z ^ 2)
@@ -606,9 +607,11 @@ private lemma sphereEval_eq_mul_gegenbauer_of_stabilizer_inv {n l : ℕ} (hn : 2
     have hrot_pos : sphereEval p u = eval vpos p := by
       rw [← hinv U hU_north u, sphereEval_apply, LinearIsometryEquiv.coe_unitSphereEquiv_apply,
         hU_u]
+      simp only [Algebra.algebraMap_self, RingHom.id_apply]; rfl
     have hrot_neg : sphereEval p u = eval vneg p := by
       rw [← hinv V hV_north u, sphereEval_apply, LinearIsometryEquiv.coe_unitSphereEquiv_apply,
         hV_u]
+      simp only [Algebra.algebraMap_self, RingHom.id_apply]; rfl
     rw [show sphereEval p u = (eval vpos p + eval vneg p) / 2 by linarith,
       eval_eq', eval_eq', ← Finset.sum_add_distrib, Finset.sum_div, Polynomial.eval_finsetSum]
     refine Finset.sum_congr rfl fun d _ ↦ ?_
@@ -750,7 +753,7 @@ theorem zonalHarmonic_fin_succ_apply {n : ℕ} (hn : 2 ≤ n) (l : ℕ)
       simpa only [LinearIsometryEquiv.coe_unitSphereEquiv_apply] using
         congrArg Subtype.val (rotToNorthPole_apply n ξ)
     rw [← U.inner_map_map, hU, inner_northPole_eq_last]
-  rcases mem_sphericalHarmonicSubmodule_iff.mp (zonalHarmonic l (northPole n)).2 with
+  rcases mem_sphericalHarmonicSubmodule_iff.mp (zonalHarmonic l (northPole n)).property with
     ⟨p, hp, hpeq⟩
   have hinv : ∀ U : E ≃ₗᵢ[ℝ] E, U.unitSphereEquiv (northPole n) = northPole n →
       ∀ u : S, sphereEval p (U.unitSphereEquiv u) = sphereEval p u := fun U hU u ↦ by

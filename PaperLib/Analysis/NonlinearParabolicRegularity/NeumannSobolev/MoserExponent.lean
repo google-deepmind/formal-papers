@@ -317,7 +317,8 @@ public theorem memLp_prod_mul_of_ne_top {N : ℕ} {Ω : Set (EuclideanSpace ℝ 
     simp_rw [lintegral_const_mul'' _ hvm, lintegral_mul_const'' _ hgm]; rfl
   refine ⟨?_, ?_⟩
   · rw [parabolicCylinderMeasure_def]
-    exact memLp_iff.mpr (heq.trans_lt (ENNReal.mul_lt_top hg hv))
+    exact (memLp_iff_eLpNorm_of_ne_zero hp0).mpr
+      (heq.trans_lt (ENNReal.mul_lt_top hg.eLpNorm_lt_top hv.eLpNorm_lt_top))
   · rw [lpNorm, lpNorm, lpNorm, parabolicCylinderMeasure_def, heq, ENNReal.toReal_mul]
 
 end PaperLib.Analysis.NonlinearParabolicRegularity.NeumannSobolev

@@ -37,6 +37,11 @@ This module establishes the extremal values and exact small-parameter evaluation
 * `Finset.exists_two_nsmul_subset_range_pow`, `Finset.sumsetSizeSet_int_two_left`,
   `Finset.sumsetSizeSet_int_three_three`.
 * `ZMod.two_mem_sumsetSizeSet_two`, `Finset.zero_mem_sumsetSizeSet_int_zero`.
+
+## References
+
+* Melvyn B. Nathanson, *Compression and complexity for sumset sizes in additive number theory*,
+  arXiv:2505.20998 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,7 +102,7 @@ theorem card_nsmul_geom_pow_nat (h k : ℕ) :
   rw [mem_coe, mem_finsuppAntidiag] at hf₁ hf₂
   have hrew (f : ℕ →₀ ℕ) : ∑ x ∈ A, f x • x = ∑ i ∈ Finset.range k, f (p i) * g ^ i := by
     rw [Finset.sum_image (fun i _ j _ hij ↦ hp_inj hij)]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [p, smul_eq_mul]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp [p]
   have hlt (f : ℕ →₀ ℕ) (hf : ∑ x ∈ A, f x = h) (i : ℕ) (hi : i < k) : f (p i) < g := by
     have := Finset.single_le_sum (f := (f : ℕ → ℕ)) (fun _ _ ↦ Nat.zero_le _)
       (mem_image_of_mem p (mem_range.mpr hi))

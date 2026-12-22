@@ -499,14 +499,14 @@ theorem hasEDPC [L.IsAlgebraic] {V : Set (Bundled.{max u w} L.Structure)}
       have hne : n ≠ n₀ := fun h ↦ by subst h; omega
       simp [hne]
     have hlim_uniq : ∀ (f : T) (b : B) (N : ℕ),
-        (∀ n : ι, N ≤ n.down → f.1 n = (b : M)) → f.2.choose = b := fun f b N hN ↦ by
-      obtain ⟨N', hN'⟩ := f.2.choose_spec
+        (∀ n : ι, N ≤ n.down → f.val n = (b : M)) → f.property.choose = b := fun f b N hN ↦ by
+      obtain ⟨N', hN'⟩ := f.property.choose_spec
       exact Subtype.ext <|
         (hN' ⟨max N N'⟩ (le_max_right N N')).symm.trans (hN ⟨max N N'⟩ (le_max_left N N'))
     let lim : T →[L] B :=
-      { toFun := fun f ↦ f.2.choose
+      { toFun := fun f ↦ f.property.choose
         map_fun' := fun {k} op fs ↦ by
-          choose N hN using fun r : Fin k ↦ (fs r).2.choose_spec
+          choose N hN using fun r : Fin k ↦ (fs r).property.choose_spec
           exact hlim_uniq _ _ (Finset.univ.sup N) fun n hn ↦ congrArg (Structure.funMap op)
             (funext fun r ↦ hN r n (le_trans (Finset.le_sup (Finset.mem_univ r)) hn))
         map_rel' := fun {_} r ↦ isEmptyElim r }
@@ -534,9 +534,10 @@ theorem hasEDPC [L.IsAlgebraic] {V : Set (Bundled.{max u w} L.Structure)}
     let J : Type u := {pq : L.Term (Fin 4) × L.Term (Fin 4) // pq ∉ Φ}
     have hexJ : ∀ j : J, ∃ (Mj : Bundled.{max u w} L.Structure) (_ : Mj ∈ V)
         (_ : IsSubdirectlyIrreducible L Mj) (vj : Fin 4 → Mj),
-        (vj 0 ≠ vj 1 ∨ vj 2 = vj 3) ∧ j.1.1.realize vj ≠ j.1.2.realize vj := fun j ↦ by
+        (vj 0 ≠ vj 1 ∨ vj 2 = vj 3) ∧ j.val.1.realize vj ≠ j.val.2.realize vj := fun j ↦ by
       have hj : ¬ (∀ S ∈ V, IsSubdirectlyIrreducible L S → ∀ a b c d : S,
-          (a ≠ b ∨ c = d) → j.1.1.realize ![a, b, c, d] = j.1.2.realize ![a, b, c, d]) := j.2
+          (a ≠ b ∨ c = d) → j.val.1.realize ![a, b, c, d] = j.val.2.realize ![a, b, c, d]) :=
+              j.property
       push Not at hj; obtain ⟨Mj, hMj, hSIj, a, b, c, d, hcond, hne⟩ := hj
       exact ⟨Mj, hMj, hSIj, ![a, b, c, d], hcond, hne⟩
     choose Mj hMj hSIj vj hvcond hvne using hexJ
@@ -552,8 +553,8 @@ theorem hasEDPC [L.IsAlgebraic] {V : Set (Bundled.{max u w} L.Structure)}
     have hBj_mem : ∀ j : J, Bundled.of (c := L.Structure) (Bj j) ∈ V ∧
         IsSubdirectlyIrreducible L (Bj j) := fun j ↦ by
       have hnt : Nontrivial (Bj j) := by
-        let x1 : S₀ := ⟨j.1.1.realize wAll, j.1.1, rfl⟩
-        let x2 : S₀ := ⟨j.1.2.realize wAll, j.1.2, rfl⟩
+        let x1 : S₀ := ⟨j.val.1.realize wAll, j.val.1, rfl⟩
+        let x2 : S₀ := ⟨j.val.2.realize wAll, j.val.2, rfl⟩
         refine ⟨⟨πJ j x1, x1, rfl⟩, ⟨πJ j x2, x2, rfl⟩, fun h ↦ hvne j ?_⟩
         simpa [πJ, x1, x2, Term.realize_pi_apply, wAll] using congrArg Subtype.val h
       exact ⟨hV.1.substructure_mem (hMj j) (Bj j),
@@ -596,18 +597,18 @@ theorem hasEDPC [L.IsAlgebraic] {V : Set (Bundled.{max u w} L.Structure)}
     by_contra hno; push Not at hno
     let I : Type u := {s : Finset (L.Term (Fin 4) × L.Term (Fin 4)) // (↑s : Set _) ⊆ Φ}
     let I' : Type (max u w) := ULift.{max u w} I
-    choose Mi hMi hSIi ai ci di hcdi hagree using fun i : I' ↦ hno i.down.1 i.down.2
-    let 𝒢 : Set (Set I') := {A | ∃ s : I, A = {i : I' | s.1 ⊆ i.down.1}}
+    choose Mi hMi hSIi ai ci di hcdi hagree using fun i : I' ↦ hno i.down.val i.down.property
+    let 𝒢 : Set (Set I') := {A | ∃ s : I, A = {i : I' | s.val ⊆ i.down.val}}
     have hneBot : (Filter.generate 𝒢).NeBot := Filter.neBot_iff.mpr fun hbot ↦ by
       obtain ⟨t, ht, hfin_t, hsub⟩ :=
         Filter.mem_generate_iff.mp (hbot ▸ Filter.empty_mem_iff_bot.mpr rfl : (∅ : Set I') ∈ _)
-      choose sf hsf using fun A (hA : A ∈ t) ↦ (ht hA : ∃ s : I, A = {i : I' | s.1 ⊆ i.down.1})
+      choose sf hsf using fun A (hA : A ∈ t) ↦ (ht hA : ∃ s : I, A = {i : I' | s.val ⊆ i.down.val})
       let sUnion : Finset (L.Term (Fin 4) × L.Term (Fin 4)) :=
-        hfin_t.toFinset.biUnion fun A ↦ if hA : A ∈ t then (sf A hA).1 else ∅
+        hfin_t.toFinset.biUnion fun A ↦ if hA : A ∈ t then (sf A hA).val else ∅
       have hsU_sub : (↑sUnion : Set _) ⊆ Φ := fun pq hpq ↦ by
         obtain ⟨A, hAf, hpqA⟩ := Finset.mem_biUnion.mp (Finset.mem_coe.mp hpq)
         have hAt : A ∈ t := (Set.Finite.mem_toFinset hfin_t).mp hAf
-        simp only [hAt, dite_true] at hpqA; exact (sf A hAt).2 hpqA
+        simp only [hAt, dite_true] at hpqA; exact (sf A hAt).property hpqA
       exact hsub (a := (⟨⟨sUnion, hsU_sub⟩⟩ : I')) <| Set.mem_sInter.mpr fun A hAt ↦ by
         rw [hsf A hAt]; intro pq hpq
         exact Finset.mem_biUnion.mpr ⟨A, (Set.Finite.mem_toFinset hfin_t).mpr hAt,
@@ -625,7 +626,7 @@ theorem hasEDPC [L.IsAlgebraic] {V : Set (Bundled.{max u w} L.Structure)}
       exact Filter.empty_notMem (U : Filter I') (hempty ▸ ReducedProduct.mk_eq_mk_iff.mp h)
     obtain ⟨pq, hpqΦ, hpq_ne⟩ :=
       hsep (Bundled.of (c := L.Structure) Q) hQ_mem hQ_SI (πQ ai) (πQ ci) (πQ di) hcdQ
-    have hmemU : {i : I' | ({pq} : Finset _) ⊆ i.down.1} ∈ (U : Filter I') :=
+    have hmemU : {i : I' | ({pq} : Finset _) ⊆ i.down.val} ∈ (U : Filter I') :=
       hU_le (Filter.mem_generate_of_mem
         ⟨⟨{pq}, by rw [Finset.coe_singleton]; exact Set.singleton_subset_iff.mpr hpqΦ⟩, rfl⟩)
     have hev_eq : ∀ᶠ i : I' in (U : Filter I'),
@@ -642,10 +643,10 @@ theorem hasEDPC [L.IsAlgebraic] {V : Set (Bundled.{max u w} L.Structure)}
       funext fun r ↦ by fin_cases r <;> rfl]
   obtain ⟨S₀, hS₀_sub, hS₀_sep⟩ := hfin
   let eS : Fin S₀.card ≃ S₀ := S₀.equivFin.symm
-  refine hasEDPC_iff_exists.mpr ⟨S₀.card, fun i ↦ (eS i).1.1, fun i ↦ (eS i).1.2,
+  refine hasEDPC_iff_exists.mpr ⟨S₀.card, fun i ↦ (eS i).val.1, fun i ↦ (eS i).val.2,
     hV.1.definesPrincipalCongruences_of_forall_isSubdirectlyIrreducible fun S hS hSI a b c d ↦ ?_⟩
   have hsimp := hV.isSimple_of_isSubdirectlyIrreducible hS hSI
-  refine ⟨fun hcd i ↦ hS₀_sub (eS i).2 S hS hSI a b c d ?_, fun heq ↦ ?_⟩
+  refine ⟨fun hcd i ↦ hS₀_sub (eS i).property S hS hSI a b c d ?_, fun heq ↦ ?_⟩
   · by_cases hab : a = b
     · subst hab; rw [Congruence.principal_self, Congruence.bot_rel] at hcd; exact Or.inr hcd
     · exact Or.inl hab

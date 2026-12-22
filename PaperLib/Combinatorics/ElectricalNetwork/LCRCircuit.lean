@@ -40,6 +40,12 @@ realization, and concrete circuit witnesses over `ℝ`.
   `LCRCircuit` by a concrete finite `LCRNetwork (Fin nV) (Fin c.count) F`.
 - `ElectricalNetwork.lcr_parallelRC_hasImpedance`,
   `ElectricalNetwork.lcr_wheatstone_sq_hasImpedance`: concrete witnesses over `ℝ`.
+
+## References
+
+* Andrew Mackay, *Representation of arbitrary rational functions and polynomials by non-Foster
+  resistor-capacitor-inductor networks*, arXiv:2609.06047 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

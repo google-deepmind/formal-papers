@@ -42,6 +42,11 @@ multidimensional Wiener amalgam space $W(L^\infty, \ell^1)(\mathbb{R}^d)$ on
 - Concrete witnesses & sharpness (`Gabor`): `memEuclidWienerSpace_indicator_unitCubeIco`,
   `memEuclidWienerSpace_indicator_unitCube`, `not_memEuclidWienerSpace_const`,
   `not_memEuclidWienerSpace_const_one`.
+
+## References
+
+* Philipp Grohs, Lukas Liehr, *Non-uniqueness theory in sampled STFT phase retrieval*,
+  arXiv:2207.05628 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -509,10 +514,9 @@ private lemma MemEuclidWienerSpace.memLp_nat {g : EuclideanSpace ℝ (Fin d) →
         exact mul_le_mul_of_nonneg_right
           (pow_le_pow_left₀ (hw0 n) (hwsum.le_tsum n fun _ _ ↦ hw0 _) _) (hw0 n))
         (hwsum.mul_left ((∑' j : Fin d → ℤ, w j) ^ (p - 1)))
-    rw [memLp_iff, eLpNorm_eq_eLpNorm' (Nat.cast_ne_zero.mpr (by omega))
-      (ENNReal.natCast_ne_top p) hg₀_meas.aestronglyMeasurable, eLpNorm']
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top (Nat.cast_ne_zero.mpr (by omega))
+      (ENNReal.natCast_ne_top p) hg₀_meas.aestronglyMeasurable]
     simp only [ENNReal.toReal_natCast]
-    refine ENNReal.rpow_lt_top_of_nonneg (by positivity) (ne_of_lt ?_)
     rw [lintegral_eq_tsum_unitCubeIco]
     refine (tsum_le_tsum (g := fun n : Fin d → ℤ ↦ ENNReal.ofReal (w n ^ p)) fun n ↦ ?_).trans_lt
       (by rw [← ENNReal.ofReal_tsum_of_nonneg (fun n ↦ pow_nonneg (hw0 n) p) hw_pow]

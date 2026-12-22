@@ -37,11 +37,16 @@ on finite subsets of $\mathbb{R}$; and concrete positive/negative witnesses.
 
 ## Source correspondence
 
-* Layer 3 infrastructure for metric magnitude following Leinster (*The magnitude of metric spaces*)
+* Foundational metric magnitude theory following Leinster (*The magnitude of metric spaces*)
   and Kališnik--Lešnik (*Tractable Metric Spaces and the Continuity of Magnitude*).
+
+## References
+
+* Earnest Akofor, *On Quasiconvexity of Precompact-Subset Spaces*, arXiv:2308.07725 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open PaperLib
 
@@ -54,7 +59,8 @@ section Weighting
 variable {α R : Type*} [Fintype α] [Semiring R]
 
 /-- A vector `w : α → R` is a *weighting* for `A : Matrix α α R` if `A *ᵥ w = 1`. -/
-def IsWeighting (A : Matrix α α R) (w : α → R) : Prop := A *ᵥ w = 1
+@[expose] def IsWeighting (A : Matrix α α R) (w : α → R) : Prop :=
+  MagnitudeHomology.IsMatrixWeighting A w
 
 lemma isWeighting_def (A : Matrix α α R) (w : α → R) :
     A.IsWeighting w ↔ A *ᵥ w = 1 := Iff.rfl
@@ -64,11 +70,12 @@ lemma isWeighting_def (A : Matrix α α R) (w : α → R) :
 
 /-- Entrywise sum characterization of `Matrix.IsWeighting`. -/
 theorem isWeighting_iff_sum (A : Matrix α α R) (w : α → R) :
-    A.IsWeighting w ↔ ∀ i : α, ∑ j : α, A i j * w j = 1 := by
-  rw [isWeighting_iff, funext_iff]; simp [Matrix.mulVec, dotProduct]
+    A.IsWeighting w ↔ ∀ i : α, ∑ j : α, A i j * w j = 1 :=
+  MagnitudeHomology.isMatrixWeighting_iff_sum A w
 
 /-- A vector `v : α → R` is a *coweighting* for `A : Matrix α α R` if `Aᵀ *ᵥ v = 1`. -/
-def IsCoweighting (A : Matrix α α R) (v : α → R) : Prop := Aᵀ *ᵥ v = 1
+@[expose] def IsCoweighting (A : Matrix α α R) (v : α → R) : Prop :=
+  MagnitudeHomology.IsMatrixCoweighting A v
 
 lemma isCoweighting_def (A : Matrix α α R) (v : α → R) :
     A.IsCoweighting v ↔ Aᵀ *ᵥ v = 1 := Iff.rfl
@@ -78,40 +85,39 @@ lemma isCoweighting_def (A : Matrix α α R) (v : α → R) :
 
 /-- Entrywise sum characterization of `Matrix.IsCoweighting`. -/
 theorem isCoweighting_iff_sum (A : Matrix α α R) (v : α → R) :
-    A.IsCoweighting v ↔ ∀ j : α, ∑ i : α, A i j * v i = 1 := by
-  rw [isCoweighting_iff, funext_iff]; simp [Matrix.mulVec, dotProduct, Matrix.transpose_apply]
+    A.IsCoweighting v ↔ ∀ j : α, ∑ i : α, A i j * v i = 1 :=
+  MagnitudeHomology.isMatrixCoweighting_iff_sum A v
 
 lemma isCoweighting_transpose_iff (A : Matrix α α R) (v : α → R) :
-    Aᵀ.IsCoweighting v ↔ A.IsWeighting v := by
-  rw [isCoweighting_iff, Matrix.transpose_transpose, isWeighting_iff]
+    Aᵀ.IsCoweighting v ↔ A.IsWeighting v :=
+  MagnitudeHomology.isMatrixCoweighting_transpose_iff A v
 
 lemma isWeighting_transpose_iff (A : Matrix α α R) (v : α → R) :
     Aᵀ.IsWeighting v ↔ A.IsCoweighting v := Iff.rfl
 
 /-- On a symmetric matrix, coweightings coincide with weightings. -/
 theorem IsSymm.isCoweighting_iff {A : Matrix α α R} (hA : A.IsSymm) (v : α → R) :
-    A.IsCoweighting v ↔ A.IsWeighting v := by
-  rw [Matrix.isCoweighting_iff, hA.eq, Matrix.isWeighting_iff]
+    A.IsCoweighting v ↔ A.IsWeighting v :=
+  MagnitudeHomology.isMatrixCoweighting_iff_of_isSymm hA v
 
 /-- A square matrix `A` has magnitude if it admits both a weighting and a coweighting. -/
-def HasMagnitude (A : Matrix α α R) : Prop :=
-  (∃ w : α → R, A.IsWeighting w) ∧ (∃ v : α → R, A.IsCoweighting v)
+@[expose] def HasMagnitude (A : Matrix α α R) : Prop :=
+  MagnitudeHomology.HasMatrixMagnitude A
 
 lemma hasMagnitude_def (A : Matrix α α R) :
     A.HasMagnitude ↔ (∃ w, A.IsWeighting w) ∧ (∃ v, A.IsCoweighting v) := Iff.rfl
 
-@[simp, grind =] lemma hasMagnitude_iff (A : Matrix α α R) :
+@[grind =] lemma hasMagnitude_iff (A : Matrix α α R) :
     A.HasMagnitude ↔ (∃ w, A.IsWeighting w) ∧ (∃ v, A.IsCoweighting v) := Iff.rfl
 
 lemma hasMagnitude_transpose_iff (A : Matrix α α R) :
-    Aᵀ.HasMagnitude ↔ A.HasMagnitude := by
-  rw [hasMagnitude_iff, hasMagnitude_iff, and_comm]
-  simp only [isWeighting_transpose_iff, isCoweighting_transpose_iff]
+    Aᵀ.HasMagnitude ↔ A.HasMagnitude :=
+  MagnitudeHomology.hasMatrixMagnitude_transpose_iff A
 
 /-- A symmetric matrix has magnitude if and only if it admits a weighting. -/
 theorem IsSymm.hasMagnitude_iff_exists_isWeighting {A : Matrix α α R} (hA : A.IsSymm) :
-    A.HasMagnitude ↔ ∃ w : α → R, A.IsWeighting w := by
-  rw [hasMagnitude_iff]; simp only [hA.isCoweighting_iff, and_self]
+    A.HasMagnitude ↔ ∃ w : α → R, A.IsWeighting w :=
+  MagnitudeHomology.hasMatrixMagnitude_iff_exists_isMatrixWeighting_of_isSymm hA
 
 /-- Standalone symmetric characterization of `Matrix.HasMagnitude`. -/
 theorem hasMagnitude_iff_exists_isWeighting {A : Matrix α α R} (hA : A.IsSymm) :
@@ -125,14 +131,8 @@ variable {α R : Type*} [Fintype α] [CommSemiring R]
 
 /-- Any weighting `w` and coweighting `v` of `A` have the same component sum. -/
 theorem IsWeighting.sum_eq_sum_of_isCoweighting {A : Matrix α α R} {w v : α → R}
-    (hw : A.IsWeighting w) (hv : A.IsCoweighting v) : ∑ i : α, w i = ∑ i : α, v i := by
-  rw [isWeighting_iff_sum] at hw; rw [isCoweighting_iff_sum] at hv
-  calc ∑ j : α, w j = ∑ j : α, (∑ i : α, A i j * v i) * w j :=
-        Finset.sum_congr rfl fun j _ ↦ by rw [hv j, one_mul]
-    _ = ∑ i : α, (∑ j : α, A i j * w j) * v i := by
-        simp_rw [Finset.sum_mul, mul_assoc]; rw [Finset.sum_comm]
-        exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-    _ = ∑ i : α, v i := Finset.sum_congr rfl fun i _ ↦ by rw [hw i, one_mul]
+    (hw : A.IsWeighting w) (hv : A.IsCoweighting v) : ∑ i : α, w i = ∑ i : α, v i :=
+  MagnitudeHomology.sum_eq_sum_of_isMatrixWeighting_of_isMatrixCoweighting hw hv
 
 end SumInvariance
 
@@ -142,75 +142,45 @@ variable {α β : Type*} [Fintype α] [Fintype β]
 
 /-- The magnitude of `A : Matrix α α ℝ`, equal to the component sum of a weighting when
 `A.HasMagnitude` holds and `0` otherwise. -/
-noncomputable def magnitude (A : Matrix α α ℝ) : ℝ := by
-  classical exact if h : A.HasMagnitude then ∑ i : α, h.1.choose i else 0
+@[expose] noncomputable def magnitude (A : Matrix α α ℝ) : ℝ :=
+  MagnitudeHomology.matrixMagnitude A
 
 lemma magnitude_def (A : Matrix α α ℝ) : A.magnitude =
     by classical exact if h : A.HasMagnitude then ∑ i : α, h.1.choose i else 0 := rfl
 
 /-- Outside `Matrix.HasMagnitude`, the totalized `Matrix.magnitude` returns `0`. -/
 theorem magnitude_of_not_hasMagnitude {A : Matrix α α ℝ} (hA : ¬ A.HasMagnitude) :
-    A.magnitude = 0 := by classical rw [magnitude_def]; simp only [hA, ↓reduceDIte]
+    A.magnitude = 0 :=
+  MagnitudeHomology.matrixMagnitude_of_not_hasMatrixMagnitude hA
 
 /-- If `A` has magnitude and `w` is a weighting of `A`, then `A.magnitude = ∑ i, w i`. -/
 theorem IsWeighting.magnitude_eq_sum {A : Matrix α α ℝ} {w : α → ℝ}
-    (hw : A.IsWeighting w) (hA : A.HasMagnitude) : A.magnitude = ∑ i : α, w i := by
-  classical rw [magnitude_def]; simp only [hA, ↓reduceDIte]
-  obtain ⟨v, hv⟩ := hA.2
-  exact (hA.1.choose_spec.sum_eq_sum_of_isCoweighting hv).trans
-    (hw.sum_eq_sum_of_isCoweighting hv).symm
+    (hw : A.IsWeighting w) (hA : A.HasMagnitude) : A.magnitude = ∑ i : α, w i :=
+  MagnitudeHomology.matrixMagnitude_eq_sum_of_isMatrixWeighting hw hA
 
 /-- If `A` has magnitude and `v` is a coweighting of `A`, then `A.magnitude = ∑ i, v i`. -/
 theorem IsCoweighting.magnitude_eq_sum {A : Matrix α α ℝ} {v : α → ℝ}
-    (hv : A.IsCoweighting v) (hA : A.HasMagnitude) : A.magnitude = ∑ i : α, v i := by
-  obtain ⟨w, hw⟩ := hA.1; rw [hw.magnitude_eq_sum hA, hw.sum_eq_sum_of_isCoweighting hv]
+    (hv : A.IsCoweighting v) (hA : A.HasMagnitude) : A.magnitude = ∑ i : α, v i :=
+  MagnitudeHomology.matrixMagnitude_eq_sum_of_isMatrixCoweighting hv hA
 
 /-- If `A` is symmetric and `w` is a weighting of `A`, then `A.magnitude = ∑ i, w i`. -/
 theorem IsSymm.magnitude_eq_sum {A : Matrix α α ℝ} (hA : A.IsSymm) {w : α → ℝ}
     (hw : A.IsWeighting w) : A.magnitude = ∑ i : α, w i :=
-  hw.magnitude_eq_sum (hA.hasMagnitude_iff_exists_isWeighting.mpr ⟨w, hw⟩)
+  MagnitudeHomology.matrixMagnitude_eq_sum_of_isSymm hA hw
 
 /-- Transposing a real square matrix preserves its magnitude. -/
-@[simp] theorem magnitude_transpose (A : Matrix α α ℝ) : Aᵀ.magnitude = A.magnitude := by
-  by_cases hA : A.HasMagnitude
-  · obtain ⟨w, hw⟩ := hA.1
-    rw [((isCoweighting_transpose_iff A w).mpr hw).magnitude_eq_sum
-        ((hasMagnitude_transpose_iff A).mpr hA), hw.magnitude_eq_sum hA]
-  · rw [magnitude_of_not_hasMagnitude hA,
-      magnitude_of_not_hasMagnitude (by rwa [hasMagnitude_transpose_iff])]
-
-private lemma isWeighting_submatrix_equiv {R : Type*} [Semiring R] (e : β ≃ α)
-    {A : Matrix α α R} {w : α → R} (hw : A.IsWeighting w) :
-    (A.submatrix e e).IsWeighting (w ∘ e) := by
-  rw [isWeighting_iff_sum]; intro i; have hrow := (isWeighting_iff_sum _ _).mp hw (e i)
-  rw [← e.sum_comp fun j ↦ A (e i) j * w j] at hrow; simpa [Matrix.submatrix_apply] using hrow
-
-private lemma exists_isWeighting_submatrix_equiv {R : Type*} [Semiring R] (e : β ≃ α)
-    (A : Matrix α α R) :
-    (∃ w : β → R, (A.submatrix e e).IsWeighting w) ↔ ∃ w : α → R, A.IsWeighting w := by
-  refine ⟨fun ⟨w, hw⟩ ↦ ⟨w ∘ e.symm, (isWeighting_iff_sum _ _).mpr fun i ↦ ?_⟩,
-    fun ⟨w, hw⟩ ↦ ⟨w ∘ e, isWeighting_submatrix_equiv e hw⟩⟩
-  have hrow := (isWeighting_iff_sum _ _).mp hw (e.symm i)
-  rw [← e.sum_comp fun j ↦ A i j * (w ∘ e.symm) j]; simpa [Matrix.submatrix_apply] using hrow
+@[simp] theorem magnitude_transpose (A : Matrix α α ℝ) : Aᵀ.magnitude = A.magnitude :=
+  MagnitudeHomology.matrixMagnitude_transpose A
 
 /-- Reindexing a square matrix by an equivalence preserves `Matrix.HasMagnitude`. -/
 theorem hasMagnitude_submatrix_equiv {R : Type*} [Semiring R] (e : β ≃ α) (A : Matrix α α R) :
-    (A.submatrix e e).HasMagnitude ↔ A.HasMagnitude := by
-  rw [hasMagnitude_iff, hasMagnitude_iff]
-  refine and_congr (exists_isWeighting_submatrix_equiv e A) ?_
-  simpa only [← isWeighting_transpose_iff, ← Matrix.transpose_submatrix] using
-    exists_isWeighting_submatrix_equiv e Aᵀ
+    (A.submatrix e e).HasMagnitude ↔ A.HasMagnitude :=
+  MagnitudeHomology.hasMatrixMagnitude_submatrix_equiv e A
 
 /-- Reindexing a real square matrix by an equivalence preserves `Matrix.magnitude`. -/
 theorem magnitude_submatrix_equiv (e : β ≃ α) (A : Matrix α α ℝ) :
-    (A.submatrix e e).magnitude = A.magnitude := by
-  by_cases hA : A.HasMagnitude
-  · obtain ⟨w, hw⟩ := hA.1
-    rw [(isWeighting_submatrix_equiv e hw).magnitude_eq_sum
-        ((hasMagnitude_submatrix_equiv e A).mpr hA), hw.magnitude_eq_sum hA]
-    exact e.sum_comp w
-  · rw [magnitude_of_not_hasMagnitude hA,
-      magnitude_of_not_hasMagnitude (mt (hasMagnitude_submatrix_equiv e A).mp hA)]
+    (A.submatrix e e).magnitude = A.magnitude :=
+  MagnitudeHomology.matrixMagnitude_submatrix_equiv e A
 
 end RealMagnitude
 
@@ -224,27 +194,22 @@ variable [DecidableEq α]
 
 /-- Every invertible real matrix admits the weighting `A⁻¹ *ᵥ 1`. -/
 theorem isWeighting_inv_mulVec_one {A : Matrix α α ℝ} (hA : IsUnit A) :
-    A.IsWeighting (A⁻¹ *ᵥ 1) := by
-  rw [isWeighting_iff, Matrix.mulVec_mulVec,
-    Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det A).mp hA), Matrix.one_mulVec]
+    A.IsWeighting (A⁻¹ *ᵥ 1) :=
+  MagnitudeHomology.isMatrixWeighting_inv_mulVec_one hA
 
 /-- Every invertible real matrix admits the coweighting `A⁻¹ᵀ *ᵥ 1`. -/
 theorem isCoweighting_inv_transpose_mulVec_one {A : Matrix α α ℝ} (hA : IsUnit A) :
-    A.IsCoweighting (A⁻¹ᵀ *ᵥ 1) := by
-  rw [isCoweighting_iff, Matrix.transpose_nonsing_inv, Matrix.mulVec_mulVec,
-    Matrix.mul_nonsing_inv _ (by rw [Matrix.det_transpose]; exact
-      (Matrix.isUnit_iff_isUnit_det A).mp hA), Matrix.one_mulVec]
+    A.IsCoweighting (A⁻¹ᵀ *ᵥ 1) :=
+  MagnitudeHomology.isMatrixCoweighting_inv_transpose_mulVec_one hA
 
 /-- Every invertible real matrix has magnitude (`Matrix.HasMagnitude`). -/
 theorem hasMagnitude_of_isUnit {A : Matrix α α ℝ} (hA : IsUnit A) : A.HasMagnitude :=
-  ⟨⟨A⁻¹ *ᵥ 1, isWeighting_inv_mulVec_one hA⟩,
-    ⟨A⁻¹ᵀ *ᵥ 1, isCoweighting_inv_transpose_mulVec_one hA⟩⟩
+  MagnitudeHomology.hasMatrixMagnitude_of_isUnit hA
 
 /-- For an invertible real matrix `A`, `A.magnitude` is the sum of all entries of `A⁻¹`. -/
 theorem magnitude_eq_sum_inv_of_isUnit {A : Matrix α α ℝ} (hA : IsUnit A) :
-    A.magnitude = ∑ i : α, ∑ j : α, A⁻¹ i j := by
-  rw [(isWeighting_inv_mulVec_one hA).magnitude_eq_sum (hasMagnitude_of_isUnit hA)]
-  exact Finset.sum_congr rfl fun i _ ↦ by simp [Matrix.mulVec, dotProduct]
+    A.magnitude = ∑ i : α, ∑ j : α, A⁻¹ i j :=
+  MagnitudeHomology.matrixMagnitude_eq_sum_inv_of_isUnit hA
 
 /-- For an invertible real matrix `A`, `A.magnitude = (∑ i, ∑ j, A.adjugate i j) / A.det`. -/
 theorem magnitude_eq_sum_adjugate_div_det {A : Matrix α α ℝ} (hA : IsUnit A) :
@@ -268,8 +233,8 @@ theorem PosDef.magnitude_eq_sum_inv {A : Matrix α α ℝ} (hA : A.PosDef) :
 end Decidable
 
 /-- Every positive definite real matrix has magnitude (`Matrix.HasMagnitude`). -/
-theorem PosDef.hasMagnitude {A : Matrix α α ℝ} (hA : A.PosDef) : A.HasMagnitude := by
-  classical exact hasMagnitude_of_isUnit hA.isUnit
+theorem PosDef.hasMagnitude {A : Matrix α α ℝ} (hA : A.PosDef) : A.HasMagnitude :=
+  MagnitudeHomology.hasMatrixMagnitude_of_posDef hA
 
 end InvertibleAndPosDef
 
@@ -277,21 +242,18 @@ section EmptyMatrix
 
 /-- Every matrix indexed by an empty type is positive definite. -/
 theorem posDef_of_isEmpty {α R : Type*} [IsEmpty α] [Ring R] [PartialOrder R] [StarRing R]
-    (A : Matrix α α R) : A.PosDef := by
-  refine ⟨?_, fun x hx ↦ absurd (Subsingleton.elim x 0) hx⟩; ext i _; exact isEmptyElim i
+    (A : Matrix α α R) : A.PosDef :=
+  MagnitudeHomology.posDef_of_isEmpty A
 
 /-- Every square matrix indexed by an empty type has magnitude. -/
 theorem hasMagnitude_of_isEmpty {α R : Type*} [Fintype α] [IsEmpty α] [Semiring R]
     (A : Matrix α α R) : A.HasMagnitude :=
-  ⟨⟨0, by rw [isWeighting_iff, funext_iff]; exact isEmptyElim⟩,
-    ⟨0, by rw [isCoweighting_iff, funext_iff]; exact isEmptyElim⟩⟩
+  MagnitudeHomology.hasMatrixMagnitude_of_isEmpty A
 
 /-- The magnitude of any empty real matrix is `0`. -/
 @[simp] theorem magnitude_of_isEmpty {α : Type*} [Fintype α] [IsEmpty α] (A : Matrix α α ℝ) :
-    A.magnitude = 0 := by
-  rw [(show A.IsWeighting 0 by rw [isWeighting_iff, funext_iff]; exact isEmptyElim).magnitude_eq_sum
-    (hasMagnitude_of_isEmpty A), Finset.sum_eq_zero]
-  exact fun i _ ↦ isEmptyElim i
+    A.magnitude = 0 :=
+  MagnitudeHomology.matrixMagnitude_of_isEmpty A
 
 end EmptyMatrix
 
@@ -307,12 +269,12 @@ abbrev NonemptyFinset (M : Type*) : Type _ := { F : Finset M // F.Nonempty }
 namespace NonemptyFinset
 
 /-- Embed a nonempty finite subset as a `TopologicalSpace.NonemptyCompacts M`. -/
-def toNonemptyCompacts {M : Type*} [TopologicalSpace M] (F : NonemptyFinset M) :
+@[expose] def toNonemptyCompacts {M : Type*} [TopologicalSpace M] (F : NonemptyFinset M) :
     TopologicalSpace.NonemptyCompacts M :=
-  ⟨⟨(F.1 : Set M), F.1.finite_toSet.isCompact⟩, F.2⟩
+  ⟨⟨(F.val : Set M), F.val.finite_toSet.isCompact⟩, F.property⟩
 
 @[simp, grind =] theorem toNonemptyCompacts_coe {M : Type*} [TopologicalSpace M]
-    (F : NonemptyFinset M) : (F.toNonemptyCompacts : Set M) = F.1 := rfl
+    (F : NonemptyFinset M) : (F.toNonemptyCompacts : Set M) = F.val := rfl
 
 /-- `NonemptyFinset.toNonemptyCompacts` is injective. -/
 theorem toNonemptyCompacts_injective {M : Type*} [TopologicalSpace M] :
@@ -328,7 +290,7 @@ noncomputable instance instMetricSpaceNonemptyFinset {M : Type*} [MetricSpace M]
 
 /-- Distance in `Metric.NonemptyFinset M` equals the Hausdorff distance of the underlying sets. -/
 theorem nonemptyFinset_dist_eq {M : Type*} [MetricSpace M] (F G : NonemptyFinset M) :
-    dist F G = hausdorffDist (F.1 : Set M) G.1 := rfl
+    dist F G = hausdorffDist (F.val : Set M) G.val := rfl
 
 /-- The embedding `Metric.NonemptyFinset.toNonemptyCompacts` is an isometry. -/
 theorem isometry_toNonemptyCompacts {M : Type*} [MetricSpace M] :
@@ -345,7 +307,7 @@ theorem denseRange_toNonemptyCompacts {M : Type*} [MetricSpace M] :
   let F : NonemptyFinset M := ⟨ht_fin.toFinset, ht_fin.toFinset_nonempty.mpr ht_ne⟩
   refine ⟨F.toNonemptyCompacts, ⟨F, rfl⟩, ?_⟩
   rw [dist_comm, TopologicalSpace.NonemptyCompacts.dist_eq, NonemptyFinset.toNonemptyCompacts_coe]
-  have hhd : hausdorffDist (F.1 : Set M) (K : Set M) ≤ ε / 2 := by
+  have hhd : hausdorffDist (F.val : Set M) (K : Set M) ≤ ε / 2 := by
     refine hausdorffDist_le_of_mem_dist (by positivity) (fun x hx ↦ ?_) (fun x hx ↦ ?_)
     · rw [ht_fin.coe_toFinset] at hx; exact ⟨x, htK hx, by rw [dist_self]; positivity⟩
     · obtain ⟨y, hy_t, hyx⟩ := Set.mem_iUnion₂.mp (ht_cov hx)
@@ -359,8 +321,8 @@ theorem denseRange_toNonemptyCompacts {M : Type*} [MetricSpace M] :
 theorem isWeighting_similarityMatrix_iff {X : Type*} [PseudoMetricSpace X] [Fintype X]
     (q : ℝ) (w : X → ℝ) :
     (MagnitudeHomology.similarityMatrix X q).IsWeighting w ↔
-      MagnitudeHomology.IsWeightingVector q w := by
-  rw [Matrix.isWeighting_iff, MagnitudeHomology.isWeightingVector_iff]
+      MagnitudeHomology.IsWeightingVector q w :=
+  Iff.rfl
 
 private lemma two_div_one_add_exp_neg (u : ℝ) :
     2 / (1 + Real.exp (-u)) = 1 + Real.tanh (u / 2) := by
@@ -376,7 +338,7 @@ private lemma sum_pair_sub {M : Type*} [DecidableEq M] {x y : M} (hxy : x ≠ y)
   have huniv : (Finset.univ : Finset ↥({x, y} : Finset M)) =
       {⟨x, by simp⟩, ⟨y, by simp⟩} := by
     ext z; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
-    exact (Finset.mem_insert.mp z.2).imp Subtype.ext
+    exact (Finset.mem_insert.mp z.property).imp Subtype.ext
       (fun h ↦ Subtype.ext (Finset.mem_singleton.mp h))
   change ∑ b ∈ (Finset.univ : Finset ↥({x, y} : Finset M)), f b = _
   rw [huniv, Finset.sum_pair (fun h ↦ hxy (congrArg Subtype.val h))]
@@ -386,7 +348,7 @@ section MetricMagDefs
 variable {M : Type*} [PseudoMetricSpace M]
 
 /-- Predicate expressing that `F : Finset M` has magnitude at scale `t : ℝ` ($Z_{e^{-t}}$). -/
-def HasMetricMagAt (F : Finset M) (t : ℝ) : Prop :=
+@[expose] def HasMetricMagAt (F : Finset M) (t : ℝ) : Prop :=
   (MagnitudeHomology.similarityMatrix (↥F) (Real.exp (-t))).HasMagnitude
 
 lemma hasMetricMagAt_def (F : Finset M) (t : ℝ) : HasMetricMagAt F t ↔
@@ -395,13 +357,12 @@ lemma hasMetricMagAt_def (F : Finset M) (t : ℝ) : HasMetricMagAt F t ↔
 /-- `HasMetricMagAt F t` holds iff there exists a weighting vector at scale `e^{-t}`. -/
 theorem hasMetricMagAt_iff_exists_isWeightingVector (F : Finset M) (t : ℝ) :
     HasMetricMagAt F t ↔
-      ∃ w : ↥F → ℝ, MagnitudeHomology.IsWeightingVector (Real.exp (-t)) w := by
-  have hsymm := MagnitudeHomology.isSymm_similarityMatrix (↥F) (Real.exp (-t))
-  rw [hasMetricMagAt_def, hsymm.hasMagnitude_iff_exists_isWeighting]
-  simp only [isWeighting_similarityMatrix_iff]
+      ∃ w : ↥F → ℝ, MagnitudeHomology.IsWeightingVector (Real.exp (-t)) w :=
+  MagnitudeHomology.hasMatrixMagnitude_iff_exists_isMatrixWeighting_of_isSymm
+    (MagnitudeHomology.isSymm_similarityMatrix (↥F) (Real.exp (-t)))
 
 /-- Magnitude of `F : Finset M` at scale `t : ℝ` (totalized to `0` if `¬ HasMetricMagAt F t`). -/
-noncomputable def finiteMagAt (F : Finset M) (t : ℝ) : ℝ :=
+@[expose] noncomputable def finiteMagAt (F : Finset M) (t : ℝ) : ℝ :=
   (MagnitudeHomology.similarityMatrix (↥F) (Real.exp (-t))).magnitude
 
 lemma finiteMagAt_def (F : Finset M) (t : ℝ) :
@@ -415,11 +376,11 @@ theorem finiteMagAt_of_not_hasMetricMagAt {F : Finset M} {t : ℝ} (hF : ¬ HasM
 theorem finiteMagAt_eq_sum_of_isWeightingVector {F : Finset M} {t : ℝ} {w : ↥F → ℝ}
     (hw : MagnitudeHomology.IsWeightingVector (Real.exp (-t)) w) :
     finiteMagAt F t = ∑ x : ↥F, w x :=
-  (MagnitudeHomology.isSymm_similarityMatrix (↥F) (Real.exp (-t))).magnitude_eq_sum
-    ((isWeighting_similarityMatrix_iff (Real.exp (-t)) w).mpr hw)
+  MagnitudeHomology.matrixMagnitude_eq_sum_of_isSymm
+    (MagnitudeHomology.isSymm_similarityMatrix (↥F) (Real.exp (-t))) hw
 
 /-- Predicate expressing that `F : Finset M` has magnitude at unit scale `t = 1`. -/
-def HasMetricMag (F : Finset M) : Prop := HasMetricMagAt F 1
+@[expose] def HasMetricMag (F : Finset M) : Prop := HasMetricMagAt F 1
 
 lemma hasMetricMag_def (F : Finset M) : HasMetricMag F ↔ HasMetricMagAt F 1 := Iff.rfl
 
@@ -427,7 +388,7 @@ lemma hasMetricMag_def (F : Finset M) : HasMetricMag F ↔ HasMetricMagAt F 1 :=
     HasMetricMag F ↔ HasMetricMagAt F 1 := Iff.rfl
 
 /-- Unit-scale magnitude `finiteMag F := finiteMagAt F 1` of `F : Finset M`. -/
-noncomputable def finiteMag (F : Finset M) : ℝ := finiteMagAt F 1
+@[expose] noncomputable def finiteMag (F : Finset M) : ℝ := finiteMagAt F 1
 
 lemma finiteMag_def (F : Finset M) : finiteMag F = finiteMagAt F 1 := rfl
 
@@ -450,10 +411,8 @@ theorem hasMetricMagAt_of_isUnit_similarityMatrix [DecidableEq M] {F : Finset M}
 /-- Bridge to `MagnitudeHomology.metricMagnitude` whenever `Z_{e^{-t}}` is invertible. -/
 theorem finiteMagAt_eq_metricMagnitude_of_isUnit [DecidableEq M] {F : Finset M} {t : ℝ}
     (hu : IsUnit (MagnitudeHomology.similarityMatrix (↥F) (Real.exp (-t)))) :
-    finiteMagAt F t = MagnitudeHomology.metricMagnitude (↥F) (Real.exp (-t)) := by
-  have hw := MagnitudeHomology.isWeightingVector_inv_mulVec_one hu
-  rw [finiteMagAt_eq_sum_of_isWeightingVector hw,
-    MagnitudeHomology.metricMagnitude_eq_sum_of_isWeightingVector hu hw]
+    finiteMagAt F t = MagnitudeHomology.metricMagnitude (↥F) (Real.exp (-t)) :=
+  (MagnitudeHomology.metricMagnitude_eq_matrixMagnitude_of_isUnit hu).symm
 
 /-- Unit-scale bridge to `MagnitudeHomology.metricMagnitude`. -/
 theorem finiteMag_eq_metricMagnitude_of_isUnit [DecidableEq M] {F : Finset M}
@@ -479,7 +438,8 @@ private lemma singleton_isWeightingVector (x : M) (t : ℝ) :
       (Real.exp (-t)) (fun _ ↦ 1) := by
   rw [MagnitudeHomology.isWeightingVector_iff_sum]; intro a
   have hsub : ∀ b : ↥({x} : Finset M), b = a := fun b ↦
-    Subtype.ext ((Finset.mem_singleton.mp b.2).trans (Finset.mem_singleton.mp a.2).symm)
+    Subtype.ext ((Finset.mem_singleton.mp b.property).trans
+        (Finset.mem_singleton.mp a.property).symm)
   rw [Fintype.sum_eq_single a (fun b hb ↦ absurd (hsub b) hb)]; simp
 
 @[simp] theorem hasMetricMagAt_singleton (x : M) (t : ℝ) : HasMetricMagAt ({x} : Finset M) t :=
@@ -505,7 +465,7 @@ private lemma isWeightingVector_pair {x y : M} (hxy : x ≠ y) (t : ℝ) :
       (fun _ ↦ (1 + Real.exp (-t) ^ dist x y)⁻¹) := by
   have hden : 1 + Real.exp (-t) ^ dist x y ≠ 0 := by positivity
   rw [MagnitudeHomology.isWeightingVector_iff_sum]; intro a; rw [sum_pair_sub hxy]
-  rcases Finset.mem_insert.mp a.2 with hax | hay
+  rcases Finset.mem_insert.mp a.property with hax | hay
   · obtain rfl : a = ⟨x, by simp⟩ := Subtype.ext hax
     change Real.exp (-t) ^ dist x x * _ + Real.exp (-t) ^ dist x y * _ = 1
     rw [dist_self, Real.rpow_zero]; field_simp [hden]
@@ -549,11 +509,11 @@ end MetricMagDefs
 
 private noncomputable def mapSubtypeEquiv {M N : Type*} (f : M ↪ N) (F : Finset M) :
     ↥F ≃ ↥(F.map f) where
-  toFun x := ⟨f x.1, Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩⟩
-  invFun y := ⟨(Finset.mem_map.mp y.2).choose, (Finset.mem_map.mp y.2).choose_spec.1⟩
+  toFun x := ⟨f x.val, Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩⟩
+  invFun y := ⟨(Finset.mem_map.mp y.property).choose, (Finset.mem_map.mp y.property).choose_spec.1⟩
   left_inv x := Subtype.ext <| f.injective <|
-    (Finset.mem_map.mp (Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩)).choose_spec.2
-  right_inv y := Subtype.ext (Finset.mem_map.mp y.2).choose_spec.2
+    (Finset.mem_map.mp (Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩)).choose_spec.2
+  right_inv y := Subtype.ext (Finset.mem_map.mp y.property).choose_spec.2
 
 section IsometryInvariance
 
@@ -564,7 +524,7 @@ private lemma similarityMatrix_map_submatrix {M N : Type*} [PseudoMetricSpace M]
       (mapSubtypeEquiv ⟨f, hf_inj⟩ F) (mapSubtypeEquiv ⟨f, hf_inj⟩ F) =
       MagnitudeHomology.similarityMatrix (↥F) q := by
   ext x y; simp only [Matrix.submatrix_apply, MagnitudeHomology.similarityMatrix_apply]
-  exact congrArg (q ^ ·) (hf.dist_eq x.1 y.1)
+  exact congrArg (q ^ ·) (hf.dist_eq x.val y.val)
 
 /-- Isometric embeddings preserve `Metric.HasMetricMagAt`. -/
 theorem _root_.Isometry.hasMetricMagAt_map {M N : Type*} [PseudoMetricSpace M]
@@ -608,10 +568,10 @@ structure ScaledProd (X : Type*) (a : X) where
   scale : {t : ℝ // 0 < t}
 
 /-- Distance function on `Metric.ScaledProd X a`. -/
-noncomputable def scaledProdDist {X : Type*} [MetricSpace X] (a : X)
+@[expose] noncomputable def scaledProdDist {X : Type*} [MetricSpace X] (a : X)
     (p q : ScaledProd X a) : ℝ := by
-  classical exact if p.scale = q.scale then p.scale.1 * dist p.pt q.pt
-    else p.scale.1 * dist p.pt a + q.scale.1 * dist q.pt a + |p.scale.1 - q.scale.1|
+  classical exact if p.scale = q.scale then p.scale.val * dist p.pt q.pt
+    else p.scale.val * dist p.pt a + q.scale.val * dist q.pt a + |p.scale.val - q.scale.val|
 
 private lemma scaledProdDist_self {X : Type*} [MetricSpace X] (a : X) (p : ScaledProd X a) :
     scaledProdDist a p p = 0 := by classical simp [scaledProdDist]
@@ -627,12 +587,12 @@ private lemma scaledProdDist_eq_zero {X : Type*} [MetricSpace X] (a : X)
   classical rcases p with ⟨px, pt⟩; rcases q with ⟨qx, qt⟩
   by_cases hpq : pt = qt
   · subst hpq; simp only [scaledProdDist, ↓reduceIte, mul_eq_zero] at h
-    exact h.elim (fun h0 ↦ absurd h0 pt.2.ne')
+    exact h.elim (fun h0 ↦ absurd h0 pt.property.ne')
       (fun hd ↦ ScaledProd.ext (dist_eq_zero.mp hd) rfl)
   · simp only [scaledProdDist, hpq, ↓reduceIte] at h
-    have habs : 0 < |pt.1 - qt.1| := abs_pos.mpr (sub_ne_zero.mpr (mt Subtype.ext hpq))
-    linarith [mul_nonneg pt.2.le (dist_nonneg (x := px) (y := a)),
-      mul_nonneg qt.2.le (dist_nonneg (x := qx) (y := a))]
+    have habs : 0 < |pt.val - qt.val| := abs_pos.mpr (sub_ne_zero.mpr (mt Subtype.ext hpq))
+    linarith [mul_nonneg pt.property.le (dist_nonneg (x := px) (y := a)),
+      mul_nonneg qt.property.le (dist_nonneg (x := qx) (y := a))]
 
 private lemma scaledProdDist_triangle {X : Type*} [MetricSpace X] (a : X)
     (p q r : ScaledProd X a) :
@@ -640,20 +600,21 @@ private lemma scaledProdDist_triangle {X : Type*} [MetricSpace X] (a : X)
   classical rcases p with ⟨px, pt⟩; rcases q with ⟨qx, qt⟩; rcases r with ⟨rx, rt⟩
   by_cases hpq : pt = qt <;> by_cases hqr : qt = rt
   · subst hpq hqr; simp only [scaledProdDist, ↓reduceIte, ← mul_add]
-    exact mul_le_mul_of_nonneg_left (dist_triangle px qx rx) pt.2.le
+    exact mul_le_mul_of_nonneg_left (dist_triangle px qx rx) pt.property.le
   · subst hpq; simp only [scaledProdDist, hqr, ↓reduceIte]
-    linarith [mul_le_mul_of_nonneg_left (dist_triangle px qx a) pt.2.le]
+    linarith [mul_le_mul_of_nonneg_left (dist_triangle px qx a) pt.property.le]
   · subst hqr; simp only [scaledProdDist, hpq, ↓reduceIte]
-    have htri := mul_le_mul_of_nonneg_left (dist_triangle rx qx a) qt.2.le
+    have htri := mul_le_mul_of_nonneg_left (dist_triangle rx qx a) qt.property.le
     rw [dist_comm rx qx] at htri; linarith
   · by_cases hpr : pt = rt
     · subst hpr; simp only [scaledProdDist, hpq, Ne.symm hpq, ↓reduceIte]
-      have htri := mul_le_mul_of_nonneg_left (dist_triangle px a rx) pt.2.le
+      have htri := mul_le_mul_of_nonneg_left (dist_triangle px a rx) pt.property.le
       rw [dist_comm a rx] at htri
-      linarith [mul_nonneg qt.2.le (dist_nonneg (x := qx) (y := a)),
-        abs_nonneg (pt.1 - qt.1), abs_nonneg (qt.1 - pt.1)]
+      linarith [mul_nonneg qt.property.le (dist_nonneg (x := qx) (y := a)),
+        abs_nonneg (pt.val - qt.val), abs_nonneg (qt.val - pt.val)]
     · simp only [scaledProdDist, hpq, hqr, hpr, ↓reduceIte]
-      linarith [mul_nonneg qt.2.le (dist_nonneg (x := qx) (y := a)), abs_sub_le pt.1 qt.1 rt.1]
+      linarith [mul_nonneg qt.property.le (dist_nonneg (x := qx) (y :=
+          a)), abs_sub_le pt.val qt.val rt.val]
 
 /-- Pointed scaled metric on `ScaledProd X a`, whose slice at scale `t` is isometric to `t X`. -/
 noncomputable instance instMetricSpaceScaledProd {X : Type*} [MetricSpace X] (a : X) :
@@ -665,17 +626,18 @@ noncomputable instance instMetricSpaceScaledProd {X : Type*} [MetricSpace X] (a 
   eq_of_dist_eq_zero := by exact scaledProdDist_eq_zero a _ _
 
 @[simp] theorem scaledProd_dist_eq_same {X : Type*} [MetricSpace X] (a : X) (x y : X)
-    (t : {t : ℝ // 0 < t}) : dist (⟨x, t⟩ : ScaledProd X a) ⟨y, t⟩ = t.1 * dist x y := by
+    (t : {t : ℝ // 0 < t}) : dist (⟨x, t⟩ : ScaledProd X a) ⟨y, t⟩ = t.val * dist x y := by
   classical change scaledProdDist a ⟨x, t⟩ ⟨y, t⟩ = _; simp [scaledProdDist]
 
 /-- Distance formula between distinct scale slices of `Metric.ScaledProd X a`. -/
 theorem scaledProd_dist_eq_ne {X : Type*} [MetricSpace X] (a : X) (x y : X)
     {t u : {t : ℝ // 0 < t}} (htu : t ≠ u) : dist (⟨x, t⟩ : ScaledProd X a) ⟨y, u⟩ =
-      t.1 * dist x a + u.1 * dist y a + |t.1 - u.1| := by
+      t.val * dist x a + u.val * dist y a + |t.val - u.val| := by
   classical change scaledProdDist a ⟨x, t⟩ ⟨y, u⟩ = _; simp [scaledProdDist, htu]
 
 /-- The embedding `x ↦ (x, t)` of `X` into the `t`-slice of `Metric.ScaledProd X a`. -/
-def ScaledProd.sliceEmb {X : Type*} (a : X) (t : {t : ℝ // 0 < t}) : X ↪ ScaledProd X a where
+@[expose] def ScaledProd.sliceEmb {X : Type*} (a : X) (t : {t : ℝ // 0 < t}) :
+    X ↪ ScaledProd X a where
   toFun x := ⟨x, t⟩
   inj' _ _ h := congrArg ScaledProd.pt h
 
@@ -687,17 +649,17 @@ private lemma similarityMatrix_scaledProd_slice {X : Type*} [MetricSpace X] (a :
     (MagnitudeHomology.similarityMatrix (↥(F.map (ScaledProd.sliceEmb a t)))
         (Real.exp (-1))).submatrix (mapSubtypeEquiv (ScaledProd.sliceEmb a t) F)
         (mapSubtypeEquiv (ScaledProd.sliceEmb a t) F) =
-      MagnitudeHomology.similarityMatrix (↥F) (Real.exp (-t.1)) := by
+      MagnitudeHomology.similarityMatrix (↥F) (Real.exp (-t.val)) := by
   ext x y; simp only [Matrix.submatrix_apply, MagnitudeHomology.similarityMatrix_apply]
-  change (Real.exp (-1)) ^ dist (⟨x.1, t⟩ : ScaledProd X a) ⟨y.1, t⟩ =
-    (Real.exp (-t.1)) ^ dist x.1 y.1
+  change (Real.exp (-1)) ^ dist (⟨x.val, t⟩ : ScaledProd X a) ⟨y.val, t⟩ =
+    (Real.exp (-t.val)) ^ dist x.val y.val
   rw [scaledProd_dist_eq_same, ← Real.exp_mul, ← Real.exp_mul]; congr 1; ring
 
 /-- The `t`-slice `F × {t}` inside `Metric.ScaledProd X a` has unit-scale magnitude iff `F` has
 magnitude at scale `t`. -/
 theorem hasMetricMag_scaledProd_slice {X : Type*} [MetricSpace X] (a : X)
     (t : {t : ℝ // 0 < t}) (F : Finset X) :
-    HasMetricMag (F.map (ScaledProd.sliceEmb a t)) ↔ HasMetricMagAt F t.1 := by
+    HasMetricMag (F.map (ScaledProd.sliceEmb a t)) ↔ HasMetricMagAt F t.val := by
   rw [hasMetricMag_def, hasMetricMagAt_def, hasMetricMagAt_def,
     ← similarityMatrix_scaledProd_slice a t F]
   exact (Matrix.hasMagnitude_submatrix_equiv (mapSubtypeEquiv (ScaledProd.sliceEmb a t) F) _).symm
@@ -706,7 +668,7 @@ theorem hasMetricMag_scaledProd_slice {X : Type*} [MetricSpace X] (a : X)
 `Metric.ScaledProd X a` equals `Metric.finiteMagAt F t`. -/
 theorem finiteMag_scaledProd_slice {X : Type*} [MetricSpace X] (a : X)
     (t : {t : ℝ // 0 < t}) (F : Finset X) :
-    finiteMag (F.map (ScaledProd.sliceEmb a t)) = finiteMagAt F t.1 := by
+    finiteMag (F.map (ScaledProd.sliceEmb a t)) = finiteMagAt F t.val := by
   rw [finiteMag_def, finiteMagAt_def, finiteMagAt_def,
     ← similarityMatrix_scaledProd_slice a t F]
   exact (Matrix.magnitude_submatrix_equiv (mapSubtypeEquiv (ScaledProd.sliceEmb a t) F) _).symm
@@ -718,10 +680,10 @@ end ScaledProd
 section RealFinset
 
 private noncomputable def gapL (n : ℕ) (a : Fin n → ℝ) (t : ℝ) (j : Fin n) : ℝ :=
-  if hj : 0 < j.1 then (1 + Real.exp (-t * (a j - a ⟨j.1 - 1, by omega⟩)))⁻¹ else 1
+  if hj : 0 < j.val then (1 + Real.exp (-t * (a j - a ⟨j.val - 1, by omega⟩)))⁻¹ else 1
 
 private noncomputable def gapR (n : ℕ) (a : Fin n → ℝ) (t : ℝ) (j : Fin n) : ℝ :=
-  if hj : j.1 + 1 < n then (1 + Real.exp (-t * (a ⟨j.1 + 1, hj⟩ - a j)))⁻¹ else 1
+  if hj : j.val + 1 < n then (1 + Real.exp (-t * (a ⟨j.val + 1, hj⟩ - a j)))⁻¹ else 1
 
 private noncomputable def lineWt (n : ℕ) (a : Fin n → ℝ) (t : ℝ) (j : Fin n) : ℝ :=
   gapL n a t j + gapR n a t j - 1
@@ -750,7 +712,7 @@ private lemma lineWt_left_step {n : ℕ} (a : Fin n → ℝ) (t : ℝ) (i : Fin 
   rw [hexp]; field_simp [hpos.ne']; ring
 
 private lemma lineWt_left_filter {n : ℕ} (a : Fin n → ℝ) (t : ℝ) (i : Fin n) :
-    ∀ k : ℕ, (hk : k ≤ i.1) → ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j.1 < k),
+    ∀ k : ℕ, (hk : k ≤ i.val) → ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j.val < k),
         Real.exp (-t * (a i - a j)) * lineWt n a t j = if hk0 : 0 < k then
       Real.exp (-t * (a i - a ⟨k - 1, by omega⟩)) * gapR n a t ⟨k - 1, by omega⟩
       else 0 := by
@@ -758,8 +720,8 @@ private lemma lineWt_left_filter {n : ℕ} (a : Fin n → ℝ) (t : ℝ) (i : Fi
   | zero => simp
   | succ k ih =>
     have hk_lt : k < n := by have := i.isLt; omega
-    have hfilt : Finset.univ.filter (fun j : Fin n ↦ j.1 < k + 1) =
-        insert ⟨k, hk_lt⟩ (Finset.univ.filter (fun j : Fin n ↦ j.1 < k)) := by
+    have hfilt : Finset.univ.filter (fun j : Fin n ↦ j.val < k + 1) =
+        insert ⟨k, hk_lt⟩ (Finset.univ.filter (fun j : Fin n ↦ j.val < k)) := by
       ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
         Fin.ext_iff]; omega
     rw [hfilt, Finset.sum_insert (by simp), ih (Nat.le_of_succ_le hk)]
@@ -774,41 +736,41 @@ private lemma lineWt_left_filter {n : ℕ} (a : Fin n → ℝ) (t : ℝ) (i : Fi
 private lemma lineWt_left_eq {n : ℕ} (a : Fin n → ℝ) (t : ℝ) (i : Fin n) :
     ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j < i),
       Real.exp (-t * (a i - a j)) * lineWt n a t j = 1 - gapL n a t i := by
-  change ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j.1 < i.1), _ = _
-  rw [lineWt_left_filter a t i i.1 le_rfl]
-  by_cases hi0 : i.1 = 0
+  change ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j.val < i.val), _ = _
+  rw [lineWt_left_filter a t i i.val le_rfl]
+  by_cases hi0 : i.val = 0
   · rw [show i = ⟨0, i.pos⟩ from Fin.ext hi0, gapL_zero]; simp
-  · have hkm : i.1 - 1 + 1 < n := by have := i.isLt; omega
-    have hi_eq : (⟨i.1 - 1 + 1, hkm⟩ : Fin n) = i := Fin.ext (by dsimp; omega)
+  · have hkm : i.val - 1 + 1 < n := by have := i.isLt; omega
+    have hi_eq : (⟨i.val - 1 + 1, hkm⟩ : Fin n) = i := Fin.ext (by dsimp; omega)
     have hleft := (gapL_succ_eq_gapR a t hkm).symm; rw [hi_eq] at hleft
     simp only [Nat.pos_of_ne_zero hi0, ↓reduceDIte, ← hleft, gapR, hkm, hi_eq]
-    have hpos : 0 < 1 + Real.exp (-t * (a i - a ⟨i.1 - 1, by omega⟩)) := by positivity
+    have hpos : 0 < 1 + Real.exp (-t * (a i - a ⟨i.val - 1, by omega⟩)) := by positivity
     field_simp [hpos.ne']; ring
 
-private def finRev {n : ℕ} (j : Fin n) : Fin n := ⟨n - 1 - j.1, by have := j.isLt; omega⟩
+private def finRev {n : ℕ} (j : Fin n) : Fin n := ⟨n - 1 - j.val, by have := j.isLt; omega⟩
 
 private lemma finRev_finRev {n : ℕ} (j : Fin n) : finRev (finRev j) = j :=
   Fin.ext (by dsimp [finRev]; have := j.isLt; omega)
 
 private lemma gapL_rev {n : ℕ} (a : Fin n → ℝ) (t : ℝ) (j : Fin n) :
     gapL n (fun k ↦ -a (finRev k)) t (finRev j) = gapR n a t j := by
-  have hj_lt := j.isLt; by_cases hj : j.1 + 1 < n
-  · simp only [gapL, finRev, show 0 < n - 1 - j.1 by omega, ↓reduceDIte, gapR, hj]
-    rw [show (⟨n - 1 - (n - 1 - j.1 - 1), by omega⟩ : Fin n) = ⟨j.1 + 1, hj⟩ from
-      Fin.ext (by dsimp; omega), show (⟨n - 1 - (n - 1 - j.1), by omega⟩ : Fin n) = j from
+  have hj_lt := j.isLt; by_cases hj : j.val + 1 < n
+  · simp only [gapL, finRev, show 0 < n - 1 - j.val by omega, ↓reduceDIte, gapR, hj]
+    rw [show (⟨n - 1 - (n - 1 - j.val - 1), by omega⟩ : Fin n) = ⟨j.val + 1, hj⟩ from
+      Fin.ext (by dsimp; omega), show (⟨n - 1 - (n - 1 - j.val), by omega⟩ : Fin n) = j from
       Fin.ext (by dsimp; omega)]
     congr 3; ring
-  · simp [gapL, gapR, finRev, hj, show ¬ (0 < n - 1 - j.1) by omega]
+  · simp [gapL, gapR, finRev, hj, show ¬ (0 < n - 1 - j.val) by omega]
 
 private lemma gapR_rev {n : ℕ} (a : Fin n → ℝ) (t : ℝ) (j : Fin n) :
     gapR n (fun k ↦ -a (finRev k)) t (finRev j) = gapL n a t j := by
-  have hj_lt := j.isLt; by_cases hj : 0 < j.1
-  · simp only [gapR, finRev, show (n - 1 - j.1) + 1 < n by omega, ↓reduceDIte, gapL, hj]
-    rw [show (⟨n - 1 - (n - 1 - j.1 + 1), by omega⟩ : Fin n) = ⟨j.1 - 1, by omega⟩ from
-      Fin.ext (by dsimp; omega), show (⟨n - 1 - (n - 1 - j.1), by omega⟩ : Fin n) = j from
+  have hj_lt := j.isLt; by_cases hj : 0 < j.val
+  · simp only [gapR, finRev, show (n - 1 - j.val) + 1 < n by omega, ↓reduceDIte, gapL, hj]
+    rw [show (⟨n - 1 - (n - 1 - j.val + 1), by omega⟩ : Fin n) = ⟨j.val - 1, by omega⟩ from
+      Fin.ext (by dsimp; omega), show (⟨n - 1 - (n - 1 - j.val), by omega⟩ : Fin n) = j from
       Fin.ext (by dsimp; omega)]
     congr 3; ring
-  · simp [gapR, gapL, finRev, hj, show ¬ ((n - 1 - j.1) + 1 < n) by omega]
+  · simp [gapR, gapL, finRev, hj, show ¬ ((n - 1 - j.val) + 1 < n) by omega]
 
 private lemma lineWt_right_eq {n : ℕ} (a : Fin n → ℝ) (t : ℝ) (i : Fin n) :
     ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ i < j),
@@ -817,10 +779,10 @@ private lemma lineWt_right_eq {n : ℕ} (a : Fin n → ℝ) (t : ℝ) (i : Fin n
   have hleft := lineWt_left_eq b t (finRev i); rw [gapL_rev] at hleft; rw [← hleft]
   refine Finset.sum_bij (fun j _ ↦ finRev j)
     (fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, Fin.mk_lt_mk.mpr (by
-      have hij : i.1 < j.1 := (Finset.mem_filter.mp hj).2; have := j.isLt; omega)⟩)
+      have hij : i.val < j.val := (Finset.mem_filter.mp hj).2; have := j.isLt; omega)⟩)
     (fun j₁ _ j₂ _ h ↦ by simpa [finRev_finRev] using congrArg finRev h)
     (fun k hk ↦ ⟨finRev k, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Fin.mk_lt_mk.mpr (by
-      have hki : k.1 < (finRev i).1 := (Finset.mem_filter.mp hk).2
+      have hki : k.val < (finRev i).val := (Finset.mem_filter.mp hk).2
       have := i.isLt; dsimp [finRev] at hki ⊢; omega)⟩, finRev_finRev k⟩)
     (fun j _ ↦ by simp only [lineWt, b, gapL_rev, gapR_rev, finRev_finRev]; congr 2 <;> ring)
 
@@ -850,9 +812,9 @@ private lemma lineWt_isWeighting {n : ℕ} (a : Fin n → ℝ) (ha : StrictMono 
 
 private lemma sum_lineWt {n : ℕ} (hn : 0 < n) (a : Fin n → ℝ) (t : ℝ) :
     ∑ j : Fin n, lineWt n a t j = 1 + ∑ i : Fin (n - 1),
-      Real.tanh (t * (a ⟨i.1 + 1, by omega⟩ - a ⟨i.1, by omega⟩) / 2) := by
+      Real.tanh (t * (a ⟨i.val + 1, by omega⟩ - a ⟨i.val, by omega⟩) / 2) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-  let d : Fin m → ℝ := fun i ↦ a ⟨i.1 + 1, by omega⟩ - a ⟨i.1, by omega⟩
+  let d : Fin m → ℝ := fun i ↦ a ⟨i.val + 1, by omega⟩ - a ⟨i.val, by omega⟩
   let u : Fin m → ℝ := fun i ↦ (1 + Real.exp (-t * d i))⁻¹
   have hsumL : ∑ j : Fin m.succ, gapL m.succ a t j = 1 + ∑ i : Fin m, u i := by
     rw [Fin.sum_univ_succ]; refine congrArg₂ (· + ·) (gapL_zero a t (Nat.succ_pos m))
@@ -878,9 +840,9 @@ private lemma sum_lineWt {n : ℕ} (hn : 0 < n) (a : Fin n → ℝ) (t : ℝ) :
 
 private noncomputable def finImageEquiv {n : ℕ} {a : Fin n → ℝ} (ha : StrictMono a) :
     ↥(Finset.image a Finset.univ) ≃ Fin n where
-  toFun y := (Finset.mem_image.mp y.2).choose
+  toFun y := (Finset.mem_image.mp y.property).choose
   invFun i := ⟨a i, Finset.mem_image_of_mem a (Finset.mem_univ i)⟩
-  left_inv y := Subtype.ext (Finset.mem_image.mp y.2).choose_spec.2
+  left_inv y := Subtype.ext (Finset.mem_image.mp y.property).choose_spec.2
   right_inv i := ha.injective
     (Finset.mem_image.mp (Finset.mem_image_of_mem a (Finset.mem_univ i))).choose_spec.2
 
@@ -891,8 +853,8 @@ private lemma lineWt_isWeightingVector_image {n : ℕ} {a : Fin n → ℝ} (ha :
   rw [← lineWt_isWeighting a ha t (e x), ← Equiv.sum_comp e.symm]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hdist : dist x (e.symm j) = |a (e x) - a j| := by
-    change dist x.1 (e.symm j).1 = _
-    rw [((Finset.mem_image.mp x.2).choose_spec.2).symm, Real.dist_eq]; rfl
+    change dist x.val (e.symm j).val = _
+    rw [((Finset.mem_image.mp x.property).choose_spec.2).symm, Real.dist_eq]; rfl
   rw [e.apply_symm_apply j, hdist]
 
 /-- Any finite strictly increasing subset of `ℝ` has magnitude at every scale `t : ℝ`. -/
@@ -905,7 +867,7 @@ theorem hasMetricMagAt_image_strictMono_real {n : ℕ} {a : Fin n → ℝ}
 theorem finiteMagAt_image_strictMono_real {n : ℕ} (hn : 0 < n) {a : Fin n → ℝ}
     (ha : StrictMono a) (t : ℝ) : finiteMagAt (Finset.image a Finset.univ) t = 1 +
       ∑ i : Fin (n - 1),
-        Real.tanh (t * (a ⟨i.1 + 1, by omega⟩ - a ⟨i.1, by omega⟩) / 2) := by
+        Real.tanh (t * (a ⟨i.val + 1, by omega⟩ - a ⟨i.val, by omega⟩) / 2) := by
   rw [finiteMagAt_eq_sum_of_isWeightingVector (lineWt_isWeightingVector_image ha t),
     Equiv.sum_comp (finImageEquiv ha)]
   exact sum_lineWt hn a t
@@ -917,7 +879,7 @@ theorem hasMetricMag_image_strictMono_real {n : ℕ} {a : Fin n → ℝ} (ha : S
 /-- Unit-scale magnitude of any nonempty finite strictly increasing subset of `ℝ`. -/
 theorem finiteMag_image_strictMono_real {n : ℕ} (hn : 0 < n) {a : Fin n → ℝ}
     (ha : StrictMono a) : finiteMag (Finset.image a Finset.univ) = 1 +
-      ∑ i : Fin (n - 1), Real.tanh ((a ⟨i.1 + 1, by omega⟩ - a ⟨i.1, by omega⟩) / 2) := by
+      ∑ i : Fin (n - 1), Real.tanh ((a ⟨i.val + 1, by omega⟩ - a ⟨i.val, by omega⟩) / 2) := by
   simpa [finiteMag_eq_finiteMagAt_one] using finiteMagAt_image_strictMono_real hn ha 1
 
 private lemma continuous_real_tanh : Continuous Real.tanh := by
@@ -932,7 +894,7 @@ theorem tendsto_finiteMagAt_image_strictMono_real_nhdsGT_zero {n : ℕ} (hn : 0 
     Filter.Tendsto (fun t ↦ finiteMagAt (Finset.image a Finset.univ) t)
       (nhdsWithin 0 (Set.Ioi 0)) (nhds 1) := by
   let g : ℝ → ℝ := fun t ↦
-    1 + ∑ i : Fin (n - 1), Real.tanh (t * (a ⟨i.1 + 1, by omega⟩ - a ⟨i.1, by omega⟩) / 2)
+    1 + ∑ i : Fin (n - 1), Real.tanh (t * (a ⟨i.val + 1, by omega⟩ - a ⟨i.val, by omega⟩) / 2)
   have hg_cont : Continuous g := continuous_const.add <| continuous_finsetSum Finset.univ
     fun _ _ ↦ continuous_real_tanh.comp ((continuous_id.mul continuous_const).div_const 2)
   refine ((show g 0 = 1 by simp [g, Real.tanh_eq]) ▸
@@ -975,7 +937,7 @@ namespace Matrix
 
 /-- Asymmetric $2 \times 2$ witness matrix $\begin{pmatrix} 1 & 0 \\ 1 & 0 \end{pmatrix}$ having
 a weighting `(1, 0)` but no coweighting. -/
-def notCoweightableTwoByTwo : Matrix (Fin 2) (Fin 2) ℝ :=
+@[expose] def notCoweightableTwoByTwo : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of fun _ j ↦ if j = 0 then 1 else 0
 
 /-- The vector `(1, 0)` is a weighting of `Matrix.notCoweightableTwoByTwo`. -/

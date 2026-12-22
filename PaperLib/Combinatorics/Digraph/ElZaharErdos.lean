@@ -33,8 +33,8 @@ El-Zahar–Erdős simple-graph conjecture (Nguyen–Scott–Seymour, 2023):
    and isomorphism invariance; and nontrivial positive and negative witnesses on `Fin 3`.
 2. **Ordered subadditive splitting and backedge pair transfers**:
    `Digraph.exists_ordered_split_of_subadditive` splits any two subsets `S₁, S₂` of value at least
-   `2 * m` under a monotone subadditive vertex-set parameter `f : Set V → ℕ` (with `f ∅ = 0` and
-   `f {v} ≤ 1`) along any linear order `l : LinearOrder V` into ordered subsets `A' ⊆ S₁` and
+   `2 * m` under a monotone subadditive vertex-set parameter `f: Set V → ℕ` (with `f ∅ = 0` and
+   `f {v} ≤ 1`) along any linear order `l: LinearOrder V` into ordered subsets `A' ⊆ S₁` and
    `B' ⊆ S₂` of value at least `m` with either `A' < B'` or `B' < A'`; coupled with backedge pair
    transfers between `G.backedgeTournament l`, `T.backedgeGraph l`,
    `SimpleGraph.IsAnticompletePair`, `SimpleGraph.IsCompleteBetween` /
@@ -52,10 +52,10 @@ El-Zahar–Erdős simple-graph conjecture (Nguyen–Scott–Seymour, 2023):
    forbidden clique size `t` using the backedge tournament chromatic–clique bound, ordered
    subadditive splitting for tournament chromatic number, and the forward/backward pair dichotomy.
 
-### Boundary regimes (`\label{rem:el_zahar_erdos_boundaries}`)
+### Boundary regimes
 `SimpleGraph.IsAnticompletePair`, `SimpleGraph.IsCompleteBetween`, `SimpleGraph.IsCompletePair`,
 `SimpleGraph.IsCompleteBetween.cliqueFree_induce`, the `ℕ∞`-valued induced chromatic bounds, and
-the backedge pair transfers hold on arbitrary `V : Type*`. Since `SimpleGraph.cliqueNum` defaults
+the backedge pair transfers hold on arbitrary `V: Type*`. Since `SimpleGraph.cliqueNum` defaults
 to `0` when cliques are unbounded and `ENat.toNat ⊤ = 0`, `SimpleGraph.cliqueFree_iff_cliqueNum_lt`
 and `toNat` subadditivity carry explicit `[Finite V]` guards. In `ElZaharErdosConjectureAt t c`,
 the parameters are explicitly guarded by `1 ≤ t` and `1 ≤ c`; the `t ≤ 2` and `c = 1` cases hold
@@ -97,6 +97,11 @@ whereas `G.IsCompleteBetween A B` corresponds to existence of a spanning subdigr
   `Digraph.nguyenScottSeymourConjecture_iff_exists_fun`,
   `Digraph.nguyenScottSeymourConjectureAt_zero`, `Digraph.nguyenScottSeymourConjectureAt_one`
 - `Digraph.elZaharErdosConjecture_of_nguyenScottSeymourConjecture`
+
+## References
+
+* Felix Klingelhoefer, Alantha Newman, *Bounding the chromatic number of dense digraphs by arc
+  neighborhoods*, arXiv:2307.04446 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -154,7 +159,7 @@ theorem IsAnticompletePair.induce_image {G : SimpleGraph V} {S : Set V} {A' B' :
 theorem IsAnticompletePair.induce {G : SimpleGraph V} {A B : Set V}
     (h : G.IsAnticompletePair A B) (S : Set V) :
     (G.induce S).IsAnticompletePair (Subtype.val ⁻¹' A) (Subtype.val ⁻¹' B) :=
-  ⟨h.1.preimage Subtype.val, fun a ha b hb hadj ↦ @h.2 a.1 ha b.1 hb (induce_adj.mp hadj)⟩
+  ⟨h.1.preimage Subtype.val, fun a ha b hb hadj ↦ @h.2 a.val ha b.val hb (induce_adj.mp hadj)⟩
 
 /-- Graph isomorphisms preserve and reflect anticomplete pairs. -/
 theorem Iso.isAnticompletePair_iff {G : SimpleGraph V} {H : SimpleGraph W} (φ : G ≃g H)
@@ -221,7 +226,7 @@ theorem IsCompleteBetween.cliqueFree_induce {G : SimpleGraph V} {A B : Set V} {t
   have hb_notMem : b ∉ s' := by
     intro hmem
     obtain ⟨a, -, rfl⟩ := Finset.mem_map.mp hmem
-    exact Set.disjoint_left.mp h.disjoint a.2 hb
+    exact Set.disjoint_left.mp h.disjoint a.property hb
   have hcl : G.IsClique (insert b s' : Finset V) := by
     rw [Finset.coe_insert]
     refine Set.Pairwise.insert ?_ fun x hx _ ↦ ?_
@@ -229,7 +234,7 @@ theorem IsCompleteBetween.cliqueFree_induce {G : SimpleGraph V} {A B : Set V} {t
         ((isNClique_induce_iff A s t).mp hs).isClique
       exact hs_cl
     · obtain ⟨a, -, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hx)
-      exact ⟨(@h a.1 a.2 b hb).symm, @h a.1 a.2 b hb⟩
+      exact ⟨(@h a.val a.property b hb).symm, @h a.val a.property b hb⟩
   have hcard : (insert b s').card = t + 1 := by
     rw [Finset.card_insert_of_notMem hb_notMem, Finset.card_map, hs.card_eq]
   exact hcf (insert b s') ⟨hcl, hcard⟩
@@ -332,8 +337,8 @@ theorem toDigraph_isCompletePair_iff {G : SimpleGraph V} {A B : Set V} :
     refine ⟨hdisj, ?_⟩
     by_contra hne
     rw [not_or] at hne
-    obtain ⟨a, ha⟩ := Set.nonempty_iff_ne_empty.mpr hne.1
-    obtain ⟨b, hb⟩ := Set.nonempty_iff_ne_empty.mpr hne.2
+    obtain ⟨a, ha⟩ := Set.ne_empty_iff_nonempty.mp hne.1
+    obtain ⟨b, hb⟩ := Set.ne_empty_iff_nonempty.mp hne.2
     have hpair := @hadj a ha b hb
     exact hpair.2 ((G.toDigraph_adj b a).mpr ((G.toDigraph_adj a b).mp hpair.1).symm)
   · rintro ⟨hdisj, rfl | rfl⟩
@@ -386,7 +391,7 @@ theorem chromaticNumber_induce_le (G : SimpleGraph V) (S : Set V) :
 `(G.induce S).chromaticNumber ≤ (G.induce T).chromaticNumber`. -/
 theorem chromaticNumber_induce_mono (G : SimpleGraph V) {S T : Set V} (hST : S ⊆ T) :
     (G.induce S).chromaticNumber ≤ (G.induce T).chromaticNumber :=
-  chromaticNumber_mono_of_hom ⟨fun x ↦ ⟨x.1, hST x.2⟩, fun h ↦ h⟩
+  chromaticNumber_mono_of_hom ⟨fun x ↦ ⟨x.val, hST x.property⟩, fun h ↦ h⟩
 
 /-- Union subadditivity of induced chromatic number (`ℕ∞` form):
 `(G.induce (A ∪ B)).chromaticNumber ≤ (G.induce A).chromaticNumber + (G.induce B).chromaticNumber`.
@@ -405,12 +410,12 @@ theorem chromaticNumber_induce_union_le (G : SimpleGraph V) (A B : Set V) :
   let n := (G.induce B).chromaticNumber.toNat
   have hcol : (G.induce (A ∪ B)).Colorable (m + n) := by
     let f : ↥(A ∪ B) → Fin (m + n) := fun x ↦
-      if hx : x.1 ∈ A then Fin.castAdd n (cA ⟨x.1, hx⟩)
-      else Fin.natAdd m (cB ⟨x.1, x.2.resolve_left hx⟩)
+      if hx : x.val ∈ A then Fin.castAdd n (cA ⟨x.val, hx⟩)
+      else Fin.natAdd m (cB ⟨x.val, x.property.resolve_left hx⟩)
     refine ⟨Coloring.mk f fun {x y} hxy hEq ↦ ?_⟩
-    by_cases hx : x.1 ∈ A <;> by_cases hy : y.1 ∈ A
+    by_cases hx : x.val ∈ A <;> by_cases hy : y.val ∈ A
     · simp only [f, hx, hy, ↓reduceDIte] at hEq
-      have hG : G.Adj x.1 y.1 := induce_adj.mp hxy
+      have hG : G.Adj x.val y.val := induce_adj.mp hxy
       exact cA.valid (induce_adj.mpr hG) (Fin.castAdd_injective m n hEq)
     · simp only [f, hx, hy, ↓reduceDIte] at hEq
       have := congrArg Fin.val hEq
@@ -421,7 +426,7 @@ theorem chromaticNumber_induce_union_le (G : SimpleGraph V) (A B : Set V) :
       simp only [Fin.val_castAdd, Fin.val_natAdd] at this
       omega
     · simp only [f, hx, hy, ↓reduceDIte] at hEq
-      have hG : G.Adj x.1 y.1 := induce_adj.mp hxy
+      have hG : G.Adj x.val y.val := induce_adj.mp hxy
       exact cB.valid (induce_adj.mpr hG) (Fin.natAdd_injective n m hEq)
   calc
     (G.induce (A ∪ B)).chromaticNumber ≤ ((m + n : ℕ) : ℕ∞) := hcol.chromaticNumber_le
@@ -527,7 +532,7 @@ theorem exists_ordered_split_of_subadditive [Finite V] (l : LinearOrder V)
         ext x
         simp only [pref, Set.mem_inter_iff, Set.mem_ofPred_eq, and_iff_left_iff_imp]
         intro _
-        have hle : e.symm x ≤ last := Nat.le_sub_one_of_lt (e.symm x).2
+        have hle : e.symm x ≤ last := Nat.le_sub_one_of_lt (e.symm x).isLt
         simpa using e.monotone hle
       rw [hfull]; omega
     let k : ℕ := Nat.find hex
@@ -540,8 +545,8 @@ theorem exists_ordered_split_of_subadditive [Finite V] (l : LinearOrder V)
           have hle : e.symm x ≤ i := by
             rw [← e.le_iff_le]
             simpa using hx.2
-          have hval_le : (e.symm x).1 ≤ k := hle
-          have hval : (e.symm x).1 = 0 := by omega
+          have hval_le : (e.symm x).val ≤ k := hle
+          have hval : (e.symm x).val = 0 := by omega
           have heq : e.symm x = i := Fin.ext (by simp [i, hk0, hval])
           simpa using congrArg e heq
         exact (hmono hsub).trans ((hsing (e i)).trans hm)
@@ -559,8 +564,8 @@ theorem exists_ordered_split_of_subadditive [Finite V] (l : LinearOrder V)
             have hlt' : e.symm x < i := by
               rw [← e.lt_iff_lt]; simpa using hlt
             have hle_prev : e.symm x ≤ ⟨k - 1, hprev_lt_n⟩ := by
-              change (e.symm x).1 ≤ k - 1
-              have : (e.symm x).1 < k := hlt'
+              change (e.symm x).val ≤ k - 1
+              have : (e.symm x).val < k := hlt'
               omega
             simpa using e.monotone hle_prev
         have hstep : f (pref S i) ≤ f (pref S ⟨k - 1, hprev_lt_n⟩) + 1 :=
@@ -990,12 +995,12 @@ private lemma chromaticNumber_induce_mono_of_isTournament {V : Type*} [Finite V]
   have hle : (T.induce S₁).echromaticNumber ≤ (T.induce S₂).echromaticNumber :=
     le_echromaticNumber_iff_acyclicColorable.mpr fun n ⟨c, hc⟩ ↦
       echromaticNumber_le_iff_acyclicColorable.mpr
-        ⟨fun x ↦ c ⟨x.1, hsub x.2⟩, fun a ↦ by
-          let φ : ((T.induce S₁).induce ((fun x : S₁ ↦ c ⟨x.1, hsub x.2⟩) ⁻¹' {a})).Hom
+        ⟨fun x ↦ c ⟨x.val, hsub x.property⟩, fun a ↦ by
+          let φ : ((T.induce S₁).induce ((fun x : S₁ ↦ c ⟨x.val, hsub x.property⟩) ⁻¹' {a})).Hom
               ((T.induce S₂).induce (c ⁻¹' {a})) :=
-            ⟨fun x ↦ ⟨⟨x.1.1, hsub x.1.2⟩, x.2⟩, fun {x y} h ↦ by
-              have h1 : (T.induce S₁).Adj x.1 y.1 := induce_adj.mp h
-              have h2 : T.Adj x.1.1 y.1.1 := induce_adj.mp h1
+            ⟨fun x ↦ ⟨⟨x.val.val, hsub x.val.property⟩, x.property⟩, fun {x y} h ↦ by
+              have h1 : (T.induce S₁).Adj x.val y.val := induce_adj.mp h
+              have h2 : T.Adj x.val.val y.val.val := induce_adj.mp h1
               exact induce_adj.mpr (induce_adj.mpr h2)⟩
           exact φ.isAcyclic_of_codomain (hc a)⟩
   rwa [← (hT.induce S₁).natCast_chromaticNumber_eq_echromaticNumber,
@@ -1014,38 +1019,41 @@ private lemma chromaticNumber_induce_union_le_of_isTournament {V : Type*} [Finit
   let n := (T.induce B).chromaticNumber
   refine (hT.induce (A ∪ B)).chromaticNumber_le_iff_acyclicColorable.mpr ?_
   let f : ↥(A ∪ B) → Fin (m + n) := fun x ↦
-    if hx : x.1 ∈ A then Fin.castAdd n (cA ⟨x.1, hx⟩)
-    else Fin.natAdd m (cB ⟨x.1, x.2.resolve_left hx⟩)
+    if hx : x.val ∈ A then Fin.castAdd n (cA ⟨x.val, hx⟩)
+    else Fin.natAdd m (cB ⟨x.val, x.property.resolve_left hx⟩)
   refine ⟨f, fun col ↦ ?_⟩
-  by_cases hlt : col.1 < m
-  · let a : Fin m := ⟨col.1, hlt⟩
-    have hxA : ∀ x : ↥(f ⁻¹' {col}), x.1.1 ∈ A := fun x ↦ by
+  by_cases hlt : col.val < m
+  · let a : Fin m := ⟨col.val, hlt⟩
+    have hxA : ∀ x : ↥(f ⁻¹' {col}), x.val.val ∈ A := fun x ↦ by
       by_contra hnot
-      have hval := congrArg Fin.val (x.2 : f x.1 = col)
+      have hval := congrArg Fin.val (x.property : f x.val = col)
       simp only [f, hnot, ↓reduceDIte, Fin.val_natAdd] at hval; omega
-    have hca : ∀ x : ↥(f ⁻¹' {col}), cA ⟨x.1.1, hxA x⟩ = a := fun x ↦ Fin.ext <| by
-      have hval := congrArg Fin.val (x.2 : f x.1 = col)
+    have hca : ∀ x : ↥(f ⁻¹' {col}), cA ⟨x.val.val, hxA x⟩ = a := fun x ↦ Fin.ext <| by
+      have hval := congrArg Fin.val (x.property : f x.val = col)
       simpa [f, hxA x, a] using hval
     let φ : ((T.induce (A ∪ B)).induce (f ⁻¹' {col})).Hom
         ((T.induce A).induce (cA ⁻¹' {a})) :=
-      ⟨fun x ↦ ⟨⟨x.1.1, hxA x⟩, hca x⟩, fun {x y} h ↦
-        induce_adj.mpr (induce_adj.mpr (induce_adj.mp (induce_adj.mp h) : T.Adj x.1.1 y.1.1))⟩
+      ⟨fun x ↦ ⟨⟨x.val.val, hxA x⟩, hca x⟩, fun {x y} h ↦
+        induce_adj.mpr (induce_adj.mpr (induce_adj.mp
+            (induce_adj.mp h) : T.Adj x.val.val y.val.val))⟩
     exact φ.isAcyclic_of_codomain (hcA a)
-  · have hge : m ≤ col.1 := Nat.le_of_not_lt hlt
-    let b : Fin n := ⟨col.1 - m, by omega⟩
-    have hxnotA : ∀ x : ↥(f ⁻¹' {col}), x.1.1 ∉ A := fun x hxA ↦ by
-      have hval := congrArg Fin.val (x.2 : f x.1 = col)
+  · have hge : m ≤ col.val := Nat.le_of_not_lt hlt
+    let b : Fin n := ⟨col.val - m, by omega⟩
+    have hxnotA : ∀ x : ↥(f ⁻¹' {col}), x.val.val ∉ A := fun x hxA ↦ by
+      have hval := congrArg Fin.val (x.property : f x.val = col)
       simp only [f, hxA, ↓reduceDIte, Fin.val_castAdd] at hval
-      have := (cA ⟨x.1.1, hxA⟩).2; omega
-    have hcb : ∀ x : ↥(f ⁻¹' {col}), cB ⟨x.1.1, x.1.2.resolve_left (hxnotA x)⟩ = b := fun x ↦
+      have := (cA ⟨x.val.val, hxA⟩).isLt; omega
+    have hcb : ∀ x : ↥(f ⁻¹' {col}), cB ⟨x.val.val, x.val.property.resolve_left (hxnotA x)⟩ =
+        b := fun x ↦
       Fin.ext <| by
-        have hval := congrArg Fin.val (x.2 : f x.1 = col)
+        have hval := congrArg Fin.val (x.property : f x.val = col)
         simp only [f, hxnotA x, ↓reduceDIte, Fin.val_natAdd] at hval
-        change (cB ⟨x.1.1, x.1.2.resolve_left (hxnotA x)⟩).1 = col.1 - m; omega
+        change (cB ⟨x.val.val, x.val.property.resolve_left (hxnotA x)⟩).val = col.val - m; omega
     let φ : ((T.induce (A ∪ B)).induce (f ⁻¹' {col})).Hom
         ((T.induce B).induce (cB ⁻¹' {b})) :=
-      ⟨fun x ↦ ⟨⟨x.1.1, x.1.2.resolve_left (hxnotA x)⟩, hcb x⟩, fun {x y} h ↦
-        induce_adj.mpr (induce_adj.mpr (induce_adj.mp (induce_adj.mp h) : T.Adj x.1.1 y.1.1))⟩
+      ⟨fun x ↦ ⟨⟨x.val.val, x.val.property.resolve_left (hxnotA x)⟩, hcb x⟩, fun {x y} h ↦
+        induce_adj.mpr (induce_adj.mpr (induce_adj.mp
+            (induce_adj.mp h) : T.Adj x.val.val y.val.val))⟩
     exact φ.isAcyclic_of_codomain (hcB b)
 
 private lemma chromaticNumber_induce_singleton_le_one_of_isTournament {V : Type*}

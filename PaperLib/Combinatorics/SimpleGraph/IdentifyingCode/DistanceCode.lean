@@ -65,6 +65,11 @@ $t$-twin-free graphs, and the $t$-identifying code number on canonical `SimpleGr
   `SimpleGraph.isBallIdentifiable_cycleGraph_four_one`,
   `SimpleGraph.ballIdentCodeNum_cycleGraph_four_one`,
   `SimpleGraph.not_isBallIdentifiable_cycleGraph_four_two`
+
+## References
+
+* Victoria Horan, *On the Existence of $t$-Identifying Codes in Undirected De Bruijn Graphs*,
+  arXiv:1508.00403 (2015) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -261,7 +266,7 @@ theorem IsBallIdentifyingCode.card_add_one_le_two_pow [Fintype V] {G : SimpleGra
     intro x _
     refine Finset.mem_erase.mpr ⟨?_, Finset.mem_powerset.mpr (Finset.filter_subset _ S)⟩
     obtain ⟨v, hv⟩ := hS.1 x
-    exact Finset.nonempty_iff_ne_empty.mp ⟨v, Finset.mem_coe.mp (hcode_coe x ▸ hv)⟩
+    exact Finset.ne_empty_iff_nonempty.mpr ⟨v, Finset.mem_coe.mp (hcode_coe x ▸ hv)⟩
   have hinj : Set.InjOn code (Finset.univ : Finset V) := by
     intro x _ y _ hxy
     apply hS.injective

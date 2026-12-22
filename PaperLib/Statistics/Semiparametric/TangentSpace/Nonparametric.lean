@@ -265,7 +265,7 @@ private lemma normConst_bounds {P : Measure 𝒳} [IsProbabilityMeasure P] (g : 
     let ψ : 𝒳 → ℝ := fun x ↦ tiltFn (t * g x)
     Integrable ψ P ∧ 1 / 2 ≤ ∫ x, ψ x ∂P ∧ ∫ x, ψ x ∂P ≤ 3 / 2 := by
   intro ψ
-  have hg_meas : Measurable (g : 𝒳 → ℝ) := g.1.measurable
+  have hg_meas : Measurable (g : 𝒳 → ℝ) := g.val.measurable
   have hψ_meas : Measurable ψ := continuous_tiltFn.measurable.comp (measurable_const.mul hg_meas)
   have hψ_int : Integrable ψ P :=
     (integrable_const (3 / 2 : ℝ)).mono' hψ_meas.aestronglyMeasurable
@@ -359,7 +359,7 @@ theorem tangentSet_probMeasureModel (P : Measure 𝒳) [IsProbabilityMeasure P] 
   refine Set.Subset.antisymm (tangentSet_subset_zeroMeanL2 (probMeasureModel 𝒳) P) ?_
   intro g hg
   have hg0 : ∫ x, g x ∂P = 0 := mem_zeroMeanL2_iff.mp hg
-  have hg_meas : Measurable (g : 𝒳 → ℝ) := g.1.measurable
+  have hg_meas : Measurable (g : 𝒳 → ℝ) := g.val.measurable
   have hg2_int : Integrable (fun x ↦ g x ^ 2) P := (Lp.memLp g).integrable_sq
   let ψ : ℝ → 𝒳 → ℝ := fun t x ↦ tiltFn (t * g x)
   have hψ_meas : ∀ t : ℝ, Measurable (ψ t) := fun t ↦

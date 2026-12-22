@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Stieltjes
 import Mathlib.Topology.Order.LeftRightLim
 import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.OneDimensional
 import TauCeti.Probability.Distributions.Dirac
 
 /-!
@@ -33,13 +34,11 @@ Chapter 2, Theorem 2.9 and Proposition 2.17, under standard Lean axioms:
    `h(|x₁ - y₂|) + h(|x₂ - y₁|) < h(|x₁ - y₁|) + h(|x₂ - y₂|)`, forcing every optimal coupling
    to agree with `μ.quantileCoupling ν` on all quadrants `Set.Iic a ×ˢ Set.Ioi b` and hence
    globally.
-3. **$L^1$ cumulative distribution representation of $W_1$**: specialized to `h(t) = t`, the
-   $1$-Wasserstein extended distance satisfies
-   `TauCeti.wassersteinEDist 1 μ ν =`
-   `∫⁻ t : ℝ, edist (ProbabilityTheory.cdf μ t) (ProbabilityTheory.cdf ν t)`
-   and equals
-   `ENNReal.ofReal (∫ t : ℝ, |ProbabilityTheory.cdf μ t - ProbabilityTheory.cdf ν t|)`
-   whenever it is finite.
+3. **$L^1$ cumulative distribution representation of $W_1$**: building on
+   `TauCeti.wassersteinEDist_one_eq_lintegral_enorm_cdf_sub`, whenever
+   `TauCeti.wassersteinEDist 1 μ ν ≠ ⊤`, `|cdf μ - cdf ν|` is Lebesgue integrable and
+   `TauCeti.wassersteinEDist 1 μ ν` equals
+   `ENNReal.ofReal (∫ t : ℝ, |ProbabilityTheory.cdf μ t - ProbabilityTheory.cdf ν t|)`.
 4. **Measurable Markov coupling kernels**: for Markov kernels
    `κ₁, κ₂ : ProbabilityTheory.Kernel Ω ℝ`,
    `MeasureTheory.Measure.quantileCouplingKernel κ₁ κ₂` defines a Markov kernel on `ℝ × ℝ` whose
@@ -52,7 +51,6 @@ Chapter 2, Theorem 2.9 and Proposition 2.17, under standard Lean axioms:
 - `MeasureTheory.Measure.isOptimalCoupling_quantileCoupling_of_convex`
 - `MeasureTheory.Measure.transportCost_convex_abs_eq_lintegral_quantile`
 - `MeasureTheory.Measure.eq_quantileCoupling_of_isOptimalCoupling_of_strictConvex`
-- `MeasureTheory.Measure.wassersteinEDist_one_eq_lintegral_edist_cdf`
 - `MeasureTheory.Measure.integrable_abs_cdf_sub_of_wassersteinEDist_one_ne_top`
 - `MeasureTheory.Measure.wassersteinEDist_one_eq_ofReal_integral_abs_cdf`
 - `MeasureTheory.Measure.quantileCouplingKernel`,
@@ -63,6 +61,11 @@ Chapter 2, Theorem 2.9 and Proposition 2.17, under standard Lean axioms:
 - `MeasureTheory.Measure.quantileCoupling_dirac_dirac`,
   `MeasureTheory.Measure.isOptimalCoupling_dirac_dirac_of_convex`,
   `MeasureTheory.Measure.exists_isOptimalCoupling_abs_ne_quantileCoupling`
+
+## References
+
+* Gennaro Auricchio, *On the Pythagorean Structure of the Optimal Transport for Separable Cost
+  Functions*, arXiv:2105.07278 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -895,42 +898,6 @@ end StrictConvexUniqueness
 
 section WassersteinOneCdf
 
-/-- **$L^1$ cumulative distribution representation of $W_1$ on $\mathbb{R}$**
-(Santambrogio 2015, Proposition 2.17): for any two probability measures `μ, ν` on `ℝ`,
-`TauCeti.wassersteinEDist 1 μ ν =`
-`∫⁻ t : ℝ, edist (ProbabilityTheory.cdf μ t) (ProbabilityTheory.cdf ν t)`. -/
-theorem wassersteinEDist_one_eq_lintegral_edist_cdf (μ ν : Measure ℝ)
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
-    TauCeti.wassersteinEDist 1 μ ν =
-      ∫⁻ t : ℝ, edist (ProbabilityTheory.cdf μ t) (ProbabilityTheory.cdf ν t) := by
-  have h1 : TauCeti.wassersteinEDist 1 μ ν =
-      ∫⁻ z, edist z.1 z.2 ∂(μ.quantileCoupling ν) := by
-    rw [TauCeti.wassersteinEDist_eq_eLpNorm_quantile_sub le_rfl μ ν,
-      ← TauCeti.eLpNorm_edist_quantileCoupling 1 μ ν,
-      eLpNorm_one_eq_lintegral_eNorm measurable_edist.aestronglyMeasurable]
-    simp only [eNorm_eq_self]
-  have hsplit : ∫⁻ z, edist z.1 z.2 ∂(μ.quantileCoupling ν) =
-      ∫⁻ z, ENNReal.ofReal (z.2 - z.1 - 0) ∂(μ.quantileCoupling ν) +
-        ∫⁻ z, ENNReal.ofReal (z.1 - z.2 - 0) ∂(μ.quantileCoupling ν) := by
-    rw [← lintegral_add_left (by fun_prop)]
-    refine lintegral_congr fun z ↦ ?_
-    rw [TauCeti.ofReal_sub_sub_add_ofReal_sub_sub le_rfl, sub_zero, edist_dist, Real.dist_eq]
-  have hswap : ∫⁻ z, ENNReal.ofReal (z.1 - z.2 - 0) ∂(μ.quantileCoupling ν) =
-      ∫⁻ z, ENNReal.ofReal (z.2 - z.1 - 0) ∂(ν.quantileCoupling μ) := by
-    have hf : Measurable fun z : ℝ × ℝ ↦ ENNReal.ofReal (z.1 - z.2 - 0) := by fun_prop
-    rw [← Measure.map_swap_quantileCoupling ν μ, lintegral_map hf measurable_swap]
-    simp only [Prod.fst_swap, Prod.snd_swap]
-  rw [h1, hsplit, hswap, TauCeti.lintegral_ofReal_sub_sub_eq,
-    TauCeti.lintegral_ofReal_sub_sub_eq]
-  simp_rw [add_zero, quantileCoupling_Iic_prod_Ioi]
-  have hmeas_cdf : Measurable fun t : ℝ ↦ ENNReal.ofReal (cdf μ t - cdf ν t) :=
-    ENNReal.measurable_ofReal.comp ((cdf μ).mono.measurable.sub (cdf ν).mono.measurable)
-  rw [← lintegral_add_left hmeas_cdf]
-  refine lintegral_congr fun t ↦ ?_
-  rw [← sub_zero (cdf μ t - cdf ν t), ← sub_zero (cdf ν t - cdf μ t),
-    TauCeti.ofReal_sub_sub_add_ofReal_sub_sub le_rfl, sub_zero, abs_sub_comm, edist_dist,
-    Real.dist_eq]
-
 /-- Finiteness of `TauCeti.wassersteinEDist 1 μ ν` implies Lebesgue integrability of
 `t ↦ |ProbabilityTheory.cdf μ t - ProbabilityTheory.cdf ν t|` on `ℝ`. -/
 theorem integrable_abs_cdf_sub_of_wassersteinEDist_one_ne_top {μ ν : Measure ℝ}
@@ -944,9 +911,9 @@ theorem integrable_abs_cdf_sub_of_wassersteinEDist_one_ne_top {μ ν : Measure �
   rw [← lintegral_ofReal_ne_top_iff_integrable hmeas (ae_of_all _ fun _ ↦ abs_nonneg _)]
   have heq : (∫⁻ t : ℝ, ENNReal.ofReal |cdf μ t - cdf ν t|) =
       TauCeti.wassersteinEDist 1 μ ν := by
-    rw [wassersteinEDist_one_eq_lintegral_edist_cdf]
+    rw [TauCeti.wassersteinEDist_one_eq_lintegral_enorm_cdf_sub]
     refine lintegral_congr fun t ↦ ?_
-    rw [edist_dist, Real.dist_eq]
+    rw [Real.eNorm_eq_ofReal_abs]
   rwa [heq]
 
 /-- **Bochner-integral $L^1$ CDF formula for $W_1$**: whenever
@@ -959,9 +926,9 @@ theorem wassersteinEDist_one_eq_ofReal_integral_abs_cdf (μ ν : Measure ℝ)
       ENNReal.ofReal (∫ t : ℝ, |ProbabilityTheory.cdf μ t - ProbabilityTheory.cdf ν t|) := by
   have hint := integrable_abs_cdf_sub_of_wassersteinEDist_one_ne_top hfin
   rw [ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun _ ↦ abs_nonneg _),
-    wassersteinEDist_one_eq_lintegral_edist_cdf]
+    TauCeti.wassersteinEDist_one_eq_lintegral_enorm_cdf_sub]
   refine lintegral_congr fun t ↦ ?_
-  rw [edist_dist, Real.dist_eq]
+  rw [Real.eNorm_eq_ofReal_abs]
 
 end WassersteinOneCdf
 
@@ -976,7 +943,7 @@ private theorem measurable_quantileCoupling_family {Ω : Type*} [MeasurableSpace
   refine Measure.measurable_of_measurable_coe _ fun S hS ↦ ?_
   set U : Measure (Set.Ioo (0 : ℝ) 1) := volume.comap Subtype.val
   have hemb : MeasurableEmbedding (Subtype.val : Set.Ioo (0 : ℝ) 1 → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Ioo
+    MeasurableEmbedding.subtypeVal measurableSet_Ioo
   have hU_prob : IsProbabilityMeasure U := by
     refine ⟨?_⟩
     change (volume.comap Subtype.val) Set.univ = 1
@@ -986,9 +953,11 @@ private theorem measurable_quantileCoupling_family {Ω : Type*} [MeasurableSpace
     have hm := hemb.map_comap volume
     rwa [Subtype.range_coe] at hm
   have hq₁ : Measurable fun p : Ω × Set.Ioo (0 : ℝ) 1 ↦ (κ₁ p.1).quantile p.2 :=
-    measurable_quantile_cdf_family κ₁ κ₁.measurable fun ω ↦ IsMarkovKernel.isProbabilityMeasure ω
+    (measurable_quantile_cdf_family κ₁ κ₁.measurable fun ω ↦
+      IsMarkovKernel.isProbabilityMeasure ω).comp (measurable_id.prodMap measurable_subtypeVal)
   have hq₂ : Measurable fun p : Ω × Set.Ioo (0 : ℝ) 1 ↦ (κ₂ p.1).quantile p.2 :=
-    measurable_quantile_cdf_family κ₂ κ₂.measurable fun ω ↦ IsMarkovKernel.isProbabilityMeasure ω
+    (measurable_quantile_cdf_family κ₂ κ₂.measurable fun ω ↦
+      IsMarkovKernel.isProbabilityMeasure ω).comp (measurable_id.prodMap measurable_subtypeVal)
   have hpair : Measurable fun p : Ω × Set.Ioo (0 : ℝ) 1 ↦
       ((κ₁ p.1).quantile (p.2 : ℝ), (κ₂ p.1).quantile (p.2 : ℝ)) :=
     hq₁.prodMk hq₂
@@ -998,9 +967,9 @@ private theorem measurable_quantileCoupling_family {Ω : Type*} [MeasurableSpace
     ext ω
     have hq_om : Measurable fun t : ℝ ↦ ((κ₁ ω).quantile t, (κ₂ ω).quantile t) := by fun_prop
     rw [quantileCoupling_def, ← hmap_U,
-      Measure.map_map hq_om measurable_subtype_coe,
-      Measure.map_apply (hq_om.comp measurable_subtype_coe) hS]
-    exact (lintegral_indicator_one (hS.preimage (hq_om.comp measurable_subtype_coe))).symm
+      Measure.map_map hq_om measurable_subtypeVal,
+      Measure.map_apply (hq_om.comp measurable_subtypeVal) hS]
+    exact (lintegral_indicator_one (hS.preimage (hq_om.comp measurable_subtypeVal))).symm
   rw [heq]
   exact ((measurable_const.indicator hS).comp hpair).lintegral_prod_right'
 

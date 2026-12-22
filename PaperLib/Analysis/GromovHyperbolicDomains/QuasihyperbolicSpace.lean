@@ -63,6 +63,11 @@ $s \subsetneq E$ of a real normed space $E$, together with the domain inradius $
   quasihyperbolic distance.
 - `Metric.inradius`, `Metric.inradius_lt_top_of_isBounded`, `Metric.inradius_ball`: domain
   inradius, boundedness finiteness, similarity scaling, and open-ball evaluation.
+
+## References
+
+* Abhishek Pandey, *A complete classification of isometries of quasihyperbolic domains*,
+  arXiv:2611.24282 (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace Metric
@@ -728,33 +733,34 @@ $s \subsetneq E$: the open sets of the subspace topology on $s$ are precisely th
 `Metric.quasihyperbolicDist s`. -/
 theorem isOpen_iff_quasihyperbolicDist {s : Set E} (hs : IsOpen s) (hconn : IsConnected s)
     (hne : sᶜ.Nonempty) (u : Set s) :
-    IsOpen u ↔ ∀ x ∈ u, ∃ ε > 0, ∀ y : s, quasihyperbolicDist s x.1 y.1 < ε → y ∈ u := by
+    IsOpen u ↔ ∀ x ∈ u, ∃ ε > 0, ∀ y : s, quasihyperbolicDist s x.val y.val < ε → y ∈ u := by
   constructor
   · intro hu x hx
     obtain ⟨ε, hε, hball⟩ := (isOpen_iff_distRatio hs hne u).mp hu x hx
     exact ⟨ε, hε, fun y hy ↦
-      hball y ((distRatio_le_quasihyperbolicDist hs hconn hne x.2 y.2).trans_lt hy)⟩
+      hball y ((distRatio_le_quasihyperbolicDist hs hconn hne x.property y.property).trans_lt hy)⟩
   · intro hu
     rw [Metric.isOpen_iff]
     intro x hx
     obtain ⟨ε, hε, hball⟩ := hu x hx
-    have hδ : 0 < boundaryDist s x.1 := boundaryDist_pos_of_isOpen hs hne x.2
-    let r : ℝ := min (boundaryDist s x.1 / 2) (boundaryDist s x.1 / 2 * (ε / 2))
+    have hδ : 0 < boundaryDist s x.val := boundaryDist_pos_of_isOpen hs hne x.property
+    let r : ℝ := min (boundaryDist s x.val / 2) (boundaryDist s x.val / 2 * (ε / 2))
     have hr : 0 < r := lt_min (half_pos hδ) (mul_pos (half_pos hδ) (half_pos hε))
     refine ⟨r, hr, fun y hy ↦ hball y ?_⟩
     rw [mem_ball, Subtype.dist_eq, dist_comm] at hy
-    have hy1 : dist x.1 y.1 < boundaryDist s x.1 / 2 := hy.trans_le (min_le_left _ _)
-    have hy2 : dist x.1 y.1 < boundaryDist s x.1 / 2 * (ε / 2) := hy.trans_le (min_le_right _ _)
-    have hlt_bd : dist x.1 y.1 < boundaryDist s x.1 := hy1.trans (half_lt_self hδ)
-    have hden_gt : boundaryDist s x.1 / 2 < boundaryDist s x.1 - dist x.1 y.1 := by linarith
-    have hdiv_lt : dist x.1 y.1 / (boundaryDist s x.1 - dist x.1 y.1) < ε / 2 := by
-      have h1 : dist x.1 y.1 / (boundaryDist s x.1 - dist x.1 y.1) ≤
-          dist x.1 y.1 / (boundaryDist s x.1 / 2) :=
+    have hy1 : dist x.val y.val < boundaryDist s x.val / 2 := hy.trans_le (min_le_left _ _)
+    have hy2 : dist x.val y.val < boundaryDist s x.val / 2 * (ε / 2) :=
+        hy.trans_le (min_le_right _ _)
+    have hlt_bd : dist x.val y.val < boundaryDist s x.val := hy1.trans (half_lt_self hδ)
+    have hden_gt : boundaryDist s x.val / 2 < boundaryDist s x.val - dist x.val y.val := by linarith
+    have hdiv_lt : dist x.val y.val / (boundaryDist s x.val - dist x.val y.val) < ε / 2 := by
+      have h1 : dist x.val y.val / (boundaryDist s x.val - dist x.val y.val) ≤
+          dist x.val y.val / (boundaryDist s x.val / 2) :=
         div_le_div_of_nonneg_left dist_nonneg (half_pos hδ) hden_gt.le
-      have h2 : dist x.1 y.1 / (boundaryDist s x.1 / 2) < ε / 2 :=
-        (div_lt_iff₀ (half_pos hδ)).mpr (mul_comm (boundaryDist s x.1 / 2) (ε / 2) ▸ hy2)
+      have h2 : dist x.val y.val / (boundaryDist s x.val / 2) < ε / 2 :=
+        (div_lt_iff₀ (half_pos hδ)).mpr (mul_comm (boundaryDist s x.val / 2) (ε / 2) ▸ hy2)
       exact h1.trans_lt h2
-    exact (quasihyperbolicDist_le_div_of_dist_lt_boundaryDist hs hne x.2 hlt_bd).trans_lt
+    exact (quasihyperbolicDist_le_div_of_dist_lt_boundaryDist hs hne x.property hlt_bd).trans_lt
       (hdiv_lt.trans (half_lt_self hε))
 
 /-- The **quasihyperbolic metric space** structure on an open connected proper subset
@@ -764,16 +770,16 @@ its underlying topology coincides definitionally with the subspace topology on $
 noncomputable def quasihyperbolicMetricSpace {s : Set E} (hs : IsOpen s) (hconn : IsConnected s)
     (hne : sᶜ.Nonempty) : MetricSpace s :=
   MetricSpace.ofDistTopology
-    (fun x y ↦ quasihyperbolicDist s x.1 y.1)
-    (fun x ↦ quasihyperbolicDist_self s x.1)
-    (fun x y ↦ quasihyperbolicDist_comm s x.1 y.1)
-    (fun x y z ↦ quasihyperbolicDist_triangle hs hconn hne x.2 y.2 z.2)
+    (fun x y ↦ quasihyperbolicDist s x.val y.val)
+    (fun x ↦ quasihyperbolicDist_self s x.val)
+    (fun x y ↦ quasihyperbolicDist_comm s x.val y.val)
+    (fun x y z ↦ quasihyperbolicDist_triangle hs hconn hne x.property y.property z.property)
     (isOpen_iff_quasihyperbolicDist hs hconn hne)
     (fun x y h ↦ by
-      have hj0 : distRatio s x.1 y.1 = 0 := le_antisymm
-        ((distRatio_le_quasihyperbolicDist hs hconn hne x.2 y.2).trans_eq h)
-        (distRatio_nonneg hs hne x.2 y.2)
-      exact Subtype.ext ((distRatio_eq_zero_iff hs hne x.2 y.2).mp hj0))
+      have hj0 : distRatio s x.val y.val = 0 := le_antisymm
+        ((distRatio_le_quasihyperbolicDist hs hconn hne x.property y.property).trans_eq h)
+        (distRatio_nonneg hs hne x.property y.property)
+      exact Subtype.ext ((distRatio_eq_zero_iff hs hne x.property y.property).mp hj0))
 
 /-- Evaluation of the distance in `Metric.quasihyperbolicMetricSpace` as
 `Metric.quasihyperbolicDist`. -/
@@ -781,7 +787,7 @@ noncomputable def quasihyperbolicMetricSpace {s : Set E} (hs : IsOpen s) (hconn 
 theorem quasihyperbolicMetricSpace_dist {s : Set E} (hs : IsOpen s) (hconn : IsConnected s)
     (hne : sᶜ.Nonempty) (x y : s) :
     @Dist.dist s (quasihyperbolicMetricSpace hs hconn hne).toDist x y =
-      quasihyperbolicDist s x.1 y.1 := rfl
+      quasihyperbolicDist s x.val y.val := rfl
 
 /-- **Properness of the quasihyperbolic metric space**: when $E$ is finite-dimensional, every
 open connected proper subset $s \subsetneq E$ equipped with `Metric.quasihyperbolicMetricSpace` is
@@ -795,50 +801,54 @@ theorem properSpace_quasihyperbolicMetricSpace [FiniteDimensional ℝ E] {s : Se
   change IsCompact B
   have hB_closed_s : IsClosed B := @Metric.isClosed_closedBall s inst.toPseudoMetricSpace x₀ r
   obtain ⟨F, hF_closed, hF_eq⟩ := isClosed_induced_iff.mp hB_closed_s
-  let ε₀ : ℝ := boundaryDist s x₀.1 * Real.exp (-r)
-  have hδ₀ : 0 < boundaryDist s x₀.1 := boundaryDist_pos_of_isOpen hs hne x₀.2
+  let ε₀ : ℝ := boundaryDist s x₀.val * Real.exp (-r)
+  have hδ₀ : 0 < boundaryDist s x₀.val := boundaryDist_pos_of_isOpen hs hne x₀.property
   have hε₀ : 0 < ε₀ := mul_pos hδ₀ (Real.exp_pos _)
   let L : Set E := {z : E | ε₀ ≤ boundaryDist s z}
   have hL_closed : IsClosed L := isClosed_le continuous_const (continuous_boundaryDist s)
   have hL_sub : L ⊆ s := fun z hz ↦
     (boundaryDist_pos_iff_of_isOpen hs hne).mp (hε₀.trans_le hz)
-  let R : ℝ := (Real.exp r - 1) * boundaryDist s x₀.1
+  let R : ℝ := (Real.exp r - 1) * boundaryDist s x₀.val
   have hK_sub_L : Subtype.val '' B ⊆ L := by
     rintro z ⟨y, hy, rfl⟩
-    have hdist_le : quasihyperbolicDist s x₀.1 y.1 ≤ r := by
+    have hdist_le : quasihyperbolicDist s x₀.val y.val ≤ r := by
       have hy' : @Dist.dist s inst.toDist y x₀ ≤ r :=
         (@mem_closedBall s inst.toPseudoMetricSpace x₀ y r).mp hy
       rw [quasihyperbolicMetricSpace_dist, quasihyperbolicDist_comm] at hy'
       exact hy'
-    have hlog : Real.log (boundaryDist s x₀.1) - Real.log (boundaryDist s y.1) ≤ r :=
+    have hlog : Real.log (boundaryDist s x₀.val) - Real.log (boundaryDist s y.val) ≤ r :=
       (le_abs_self _).trans
-        ((abs_log_boundaryDist_sub_le_quasihyperbolicDist hs hconn hne x₀.2 y.2).trans hdist_le)
-    have hδy : 0 < boundaryDist s y.1 := boundaryDist_pos_of_isOpen hs hne y.2
-    have hlog_ge : Real.log ε₀ ≤ Real.log (boundaryDist s y.1) := by
+        ((abs_log_boundaryDist_sub_le_quasihyperbolicDist hs hconn hne x₀.property
+            y.property).trans hdist_le)
+    have hδy : 0 < boundaryDist s y.val := boundaryDist_pos_of_isOpen hs hne y.property
+    have hlog_ge : Real.log ε₀ ≤ Real.log (boundaryDist s y.val) := by
       dsimp [ε₀]
       rw [Real.log_mul hδ₀.ne' (Real.exp_pos _).ne', Real.log_exp]
       linarith
     exact (Real.log_le_log_iff hε₀ hδy).mp hlog_ge
-  have hK_sub_ball : Subtype.val '' B ⊆ Metric.closedBall x₀.1 R := by
+  have hK_sub_ball : Subtype.val '' B ⊆ Metric.closedBall x₀.val R := by
     rintro z ⟨y, hy, rfl⟩
-    have hdist_le : quasihyperbolicDist s x₀.1 y.1 ≤ r := by
+    have hdist_le : quasihyperbolicDist s x₀.val y.val ≤ r := by
       have hy' : @Dist.dist s inst.toDist y x₀ ≤ r :=
         (@mem_closedBall s inst.toPseudoMetricSpace x₀ y r).mp hy
       rw [quasihyperbolicMetricSpace_dist, quasihyperbolicDist_comm] at hy'
       exact hy'
-    have hj_le : distRatio s x₀.1 y.1 ≤ r :=
-      (distRatio_le_quasihyperbolicDist hs hconn hne x₀.2 y.2).trans hdist_le
-    have hδy : 0 < boundaryDist s y.1 := boundaryDist_pos_of_isOpen hs hne y.2
-    have hmin_pos : 0 < min (boundaryDist s x₀.1) (boundaryDist s y.1) := lt_min hδ₀ hδy
-    have harg_pos : 0 < 1 + dist x₀.1 y.1 / min (boundaryDist s x₀.1) (boundaryDist s y.1) :=
+    have hj_le : distRatio s x₀.val y.val ≤ r :=
+      (distRatio_le_quasihyperbolicDist hs hconn hne x₀.property y.property).trans hdist_le
+    have hδy : 0 < boundaryDist s y.val := boundaryDist_pos_of_isOpen hs hne y.property
+    have hmin_pos : 0 < min (boundaryDist s x₀.val) (boundaryDist s y.val) := lt_min hδ₀ hδy
+    have harg_pos : 0 < 1 +
+        dist x₀.val y.val / min (boundaryDist s x₀.val) (boundaryDist s y.val) :=
       add_pos_of_pos_of_nonneg one_pos (div_nonneg dist_nonneg hmin_pos.le)
     have hexp :
-        1 + dist x₀.1 y.1 / min (boundaryDist s x₀.1) (boundaryDist s y.1) ≤ Real.exp r := by
+        1 + dist x₀.val y.val / min (boundaryDist s x₀.val) (boundaryDist s y.val) ≤
+            Real.exp r := by
       rw [distRatio_eq_log] at hj_le
       exact (Real.log_le_iff_le_exp harg_pos).mp hj_le
-    have hmul : dist x₀.1 y.1 ≤ (Real.exp r - 1) * min (boundaryDist s x₀.1) (boundaryDist s y.1) :=
+    have hmul : dist x₀.val y.val ≤
+        (Real.exp r - 1) * min (boundaryDist s x₀.val) (boundaryDist s y.val) :=
       (div_le_iff₀ hmin_pos).mp (by linarith)
-    have hle_R : dist x₀.1 y.1 ≤ R :=
+    have hle_R : dist x₀.val y.val ≤ R :=
       hmul.trans (mul_le_mul_of_nonneg_left (min_le_left _ _) (sub_nonneg.mpr (Real.one_le_exp hr)))
     simpa only [mem_closedBall, dist_comm] using hle_R
   have hK_eq : Subtype.val '' B = L ∩ F := by
@@ -852,7 +862,7 @@ theorem properSpace_quasihyperbolicMetricSpace [FiniteDimensional ℝ E] {s : Se
       exact hzF
   have hK_compact : IsCompact (Subtype.val '' B) := by
     rw [hK_eq]
-    refine (isCompact_closedBall x₀.1 R).of_isClosed_subset (hL_closed.inter hF_closed) ?_
+    refine (isCompact_closedBall x₀.val R).of_isClosed_subset (hL_closed.inter hF_closed) ?_
     rw [← hK_eq]
     exact hK_sub_ball
   exact Topology.IsInducing.subtypeVal.isCompact_iff.mpr hK_compact

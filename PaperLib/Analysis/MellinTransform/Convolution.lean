@@ -55,6 +55,12 @@ bilinear Mellin convolution and cross-correlation theorems.
   `MeasureTheory.mellin_mellinMulConv_indicator_Ioc_one_ne_zero`,
   `MeasureTheory.mellinMulConv_one_indicator_Ioc_one_two`,
   `MeasureTheory.not_mellinConvergent_mellinMulConv_one_indicator_Ioc`.
+
+## References
+
+* Duc Trong Dang, Van Ha Hoang, Phuc Hung Thai, *Nonparametric density estimation for stationary
+  processes under multiplicative measurement errors*, arXiv:2403.13410 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -309,7 +315,7 @@ theorem cpow_smul_mellinConv (B : F₁ →L[ℂ] F₂ →L[ℂ] F₃) (a : ℂ) 
   change (x : ℂ) ^ a • (t⁻¹ • B (f (x / t)) (g t)) =
     t⁻¹ • B (((x / t : ℝ) : ℂ) ^ a • f (x / t)) ((t : ℂ) ^ a • g t)
   rw [B.map_smul₂, (B _).map_smul, ← mul_smul,
-    ← Complex.mul_cpow_ofReal_nonneg (div_nonneg hx.le ht0.le) ht0.le, ← ofReal_mul,
+    ← Complex.ofReal_mul_cpow (div_nonneg hx.le ht0.le), ← ofReal_mul,
     div_mul_cancel₀ x ht0.ne', smul_comm]
 
 /-- Weighted logarithmic pullback bridge: under $x = e^{-u}$ with weight $e^{-\sigma u}$,
@@ -388,7 +394,7 @@ theorem mellinCorr_eq_mellinConv (B : F₁ →L[ℂ] F₂ →L[ℂ] F₃) (w : �
   rw [div_inv_eq_mul, inv_inv, (B _).map_smul, ← Complex.coe_smul, smul_smul]
   congr 1
   have hinv_cpow : ((t⁻¹ : ℝ) : ℂ) ^ (-w) = (t : ℂ) ^ w := by
-    have hmul := Complex.mul_cpow_ofReal_nonneg ht0.le (inv_nonneg.mpr ht0.le) (-w)
+    have hmul := Complex.ofReal_mul_cpow ht0.le ((t⁻¹ : ℝ) : ℂ) (-w)
     rw [← ofReal_mul, mul_inv_cancel₀ ht0.ne', ofReal_one, one_cpow, cpow_neg] at hmul
     have htw_ne : (t : ℂ) ^ w ≠ 0 := by
       rw [Ne, cpow_eq_zero_iff, not_and_or]; exact Or.inl ht_ne

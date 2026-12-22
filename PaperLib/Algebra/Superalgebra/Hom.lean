@@ -11,7 +11,7 @@ This module develops the morphism, unit-reflection, and Zariski-naturality theor
 algebras and supercommutative `ZMod 2`-graded algebras (superalgebras):
 
 1. Bridges between Mathlib's bundled graded algebra homomorphisms `𝒜 →ₐᵍ[R] ℬ` and `TauCeti`'s
-   degree-`0` homogeneous linear map predicate `TauCeti.LinearMap.IsHomogeneous`, together with the
+   degree-`0` homogeneous linear map predicate `LinearMap.IsHomogeneous`, together with the
    functorial degree-`0` `R`-algebra restriction `PaperLib.GradedAlgHom.gradeZeroAlgHom`.
 2. Reflection of units from an ambient `AddMonoid`-graded semiring `A` to its degree-`0`
    subsemiring `↥(𝒜 0)` (`PaperLib.GradedRing.isUnit_coe_gradeZero_iff`).
@@ -94,8 +94,8 @@ variable {𝒜 : ι → Submodule R A} {ℬ : ι → Submodule R B} [GradedAlgeb
 /-- The underlying `R`-linear map of any graded `R`-algebra homomorphism `φ : 𝒜 →ₐᵍ[R] ℬ` is
 homogeneous of degree `0`. -/
 theorem isHomogeneous_toLinearMap (φ : 𝒜 →ₐᵍ[R] ℬ) :
-    TauCeti.LinearMap.IsHomogeneous φ.toAlgHom.toLinearMap 𝒜 ℬ 0 :=
-  TauCeti.LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by
+    LinearMap.IsHomogeneous φ.toAlgHom.toLinearMap 𝒜 ℬ 0 :=
+  LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by
     rw [add_zero, AlgHom.toLinearMap_apply, _root_.GradedAlgHom.coe_toAlgHom]
     exact GradedFunLike.map_mem φ hx
 
@@ -103,7 +103,7 @@ theorem isHomogeneous_toLinearMap (φ : 𝒜 →ₐᵍ[R] ℬ) :
 `φ : A →ₐ[R] B` whose underlying `R`-linear map is homogeneous of degree `0`. -/
 @[expose]
 def ofIsHomogeneousLinearMap (φ : A →ₐ[R] B)
-    (hφ : TauCeti.LinearMap.IsHomogeneous φ.toLinearMap 𝒜 ℬ 0) : 𝒜 →ₐᵍ[R] ℬ where
+    (hφ : LinearMap.IsHomogeneous φ.toLinearMap 𝒜 ℬ 0) : 𝒜 →ₐᵍ[R] ℬ where
   toAlgHom := φ
   map_mem hx := by
     have hmem := hφ.map_mem hx
@@ -111,7 +111,7 @@ def ofIsHomogeneousLinearMap (φ : A →ₐ[R] B)
 
 /-- Definitional unfolding of `ofIsHomogeneousLinearMap`. -/
 theorem ofIsHomogeneousLinearMap_def (φ : A →ₐ[R] B)
-    (hφ : TauCeti.LinearMap.IsHomogeneous φ.toLinearMap 𝒜 ℬ 0) :
+    (hφ : LinearMap.IsHomogeneous φ.toLinearMap 𝒜 ℬ 0) :
     ofIsHomogeneousLinearMap φ hφ =
       { toAlgHom := φ
         map_mem := fun hx ↦ by
@@ -121,13 +121,13 @@ theorem ofIsHomogeneousLinearMap_def (φ : A →ₐ[R] B)
 /-- The underlying function of `ofIsHomogeneousLinearMap φ hφ` is `φ`. -/
 @[simp, grind =]
 theorem coe_ofIsHomogeneousLinearMap (φ : A →ₐ[R] B)
-    (hφ : TauCeti.LinearMap.IsHomogeneous φ.toLinearMap 𝒜 ℬ 0) :
+    (hφ : LinearMap.IsHomogeneous φ.toLinearMap 𝒜 ℬ 0) :
     ⇑(ofIsHomogeneousLinearMap φ hφ) = φ := rfl
 
 /-- The underlying `R`-algebra homomorphism of `ofIsHomogeneousLinearMap φ hφ` is `φ`. -/
 @[simp, grind =]
 theorem toAlgHom_ofIsHomogeneousLinearMap (φ : A →ₐ[R] B)
-    (hφ : TauCeti.LinearMap.IsHomogeneous φ.toLinearMap 𝒜 ℬ 0) :
+    (hφ : LinearMap.IsHomogeneous φ.toLinearMap 𝒜 ℬ 0) :
     (ofIsHomogeneousLinearMap φ hφ : A →ₐ[R] B) = φ := rfl
 
 /-- Restriction of a graded `R`-algebra homomorphism `φ : 𝒜 →ₐᵍ[R] ℬ` to an `R`-algebra
@@ -191,10 +191,10 @@ theorem isUnit_coe_gradeZero_iff {ι σ A : Type*} [DecidableEq ι] [AddMonoid �
   rcases hu with ⟨u, hu⟩
   refine ⟨⟨a, DirectSum.decompose 𝒜 (↑u⁻¹ : A) 0, Subtype.ext ?_, Subtype.ext ?_⟩, rfl⟩
   · change (a : A) * (DirectSum.decompose 𝒜 (↑u⁻¹ : A) 0 : A) = 1
-    rw [← DirectSum.coe_decompose_mul_of_left_mem_zero 𝒜 (j := 0) a.2, ← hu, u.mul_inv,
+    rw [← DirectSum.coe_decompose_mul_of_left_mem_zero 𝒜 (j := 0) a.property, ← hu, u.mul_inv,
       DirectSum.decompose_of_mem_same 𝒜 (SetLike.one_mem_graded 𝒜)]
   · change (DirectSum.decompose 𝒜 (↑u⁻¹ : A) 0 : A) * (a : A) = 1
-    rw [← DirectSum.coe_decompose_mul_of_right_mem_zero 𝒜 (i := 0) a.2, ← hu, u.inv_mul,
+    rw [← DirectSum.coe_decompose_mul_of_right_mem_zero 𝒜 (i := 0) a.property, ← hu, u.inv_mul,
       DirectSum.decompose_of_mem_same 𝒜 (SetLike.one_mem_graded 𝒜)]
 
 end GradedRing
@@ -272,7 +272,7 @@ theorem bodyQuotientRingHom_mk (φ : 𝒜 →+*ᵍ ℬ) (a : A) :
 @[simp, grind =]
 theorem bodyQuotientRingHom_id :
     bodyQuotientRingHom (GradedRingHom.id 𝒜) = RingHom.id (A ⧸ bodyIdeal 𝒜) :=
-  RingHom.ext fun x ↦ Quotient.inductionOn' x fun _ ↦ rfl
+  RingHom.ext fun x ↦ Quotient.inductionOn x fun _ ↦ rfl
 
 end BodyQuotientRingHom
 
@@ -287,7 +287,7 @@ variable [IsSuperCommutative 𝒜] [IsSuperCommutative ℬ] [IsSuperCommutative 
 @[simp, grind =]
 theorem bodyQuotientRingHom_comp (ψ : ℬ →+*ᵍ 𝒞) (φ : 𝒜 →+*ᵍ ℬ) :
     bodyQuotientRingHom (ψ.comp φ) = (bodyQuotientRingHom ψ).comp (bodyQuotientRingHom φ) :=
-  RingHom.ext fun x ↦ Quotient.inductionOn' x fun _ ↦ rfl
+  RingHom.ext fun x ↦ Quotient.inductionOn x fun _ ↦ rfl
 
 end BodyQuotientRingHomComp
 
@@ -324,7 +324,7 @@ theorem bodyQuotientAlgHom_bodyQuotientMk_apply (φ : 𝒜 →ₐᵍ[R] ℬ) (a 
 `bodyQuotientRingHom φ.toGradedRingHom`. -/
 theorem toRingHom_bodyQuotientAlgHom (φ : 𝒜 →ₐᵍ[R] ℬ) :
     (bodyQuotientAlgHom φ).toRingHom = bodyQuotientRingHom φ.toGradedRingHom :=
-  RingHom.ext fun x ↦ Quotient.inductionOn' x fun _ ↦ rfl
+  RingHom.ext fun x ↦ Quotient.inductionOn x fun _ ↦ rfl
 
 /-- The induced reduced body homomorphism `bodyQuotientAlgHom φ` intertwines the canonical body
 quotient maps `bodyQuotientMk`. -/
@@ -336,7 +336,7 @@ theorem bodyQuotientAlgHom_comp_bodyQuotientMk (φ : 𝒜 →ₐᵍ[R] ℬ) :
 @[simp, grind =]
 theorem bodyQuotientAlgHom_id :
     bodyQuotientAlgHom (_root_.GradedAlgHom.id R 𝒜) = AlgHom.id R (A ⧸ bodyIdeal 𝒜) :=
-  AlgHom.ext fun x ↦ Quotient.inductionOn' x fun _ ↦ rfl
+  AlgHom.ext fun x ↦ Quotient.inductionOn x fun _ ↦ rfl
 
 /-- Pointwise naturality of `evenToBodyQuotient` with respect to `gradeZeroAlgHom` and
 `bodyQuotientAlgHom`. -/
@@ -367,7 +367,7 @@ variable [IsSuperCommutative 𝒜] [IsSuperCommutative ℬ] [IsSuperCommutative 
 @[simp, grind =]
 theorem bodyQuotientAlgHom_comp (ψ : ℬ →ₐᵍ[R] 𝒞) (φ : 𝒜 →ₐᵍ[R] ℬ) :
     bodyQuotientAlgHom (ψ.comp φ) = (bodyQuotientAlgHom ψ).comp (bodyQuotientAlgHom φ) :=
-  AlgHom.ext fun x ↦ Quotient.inductionOn' x fun _ ↦ rfl
+  AlgHom.ext fun x ↦ Quotient.inductionOn x fun _ ↦ rfl
 
 end BodyQuotientAlgHomComp
 
@@ -543,16 +543,16 @@ the endomorphism superalgebra of `R × R` is a non-identity graded `R`-algebra e
 theorem parityInvolutionGradedAlgHom_end_prodGrading_ne_id (R : Type*) [CommRing R]
     [Invertible (2 : R)] [Nontrivial R] :
     parityInvolutionGradedAlgHom
-        (TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R)
+        (LinearMap.homogeneousSubmodule (R := R) (S := R)
           (prodGrading R R R) (prodGrading R R R)) ≠
       _root_.GradedAlgHom.id R
-        (TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R)
+        (LinearMap.homogeneousSubmodule (R := R) (S := R)
           (prodGrading R R R) (prodGrading R R R)) := by
   intro h
   let S : (R × R) →ₗ[R] (R × R) := (LinearEquiv.prodComm R R R).toLinearMap
-  have hS : S ∈ TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R)
+  have hS : S ∈ LinearMap.homogeneousSubmodule (R := R) (S := R)
       (prodGrading R R R) (prodGrading R R R) 1 :=
-    TauCeti.LinearMap.mem_homogeneousSubmodule.mpr (isHomogeneous_one_prodComm R)
+    LinearMap.mem_homogeneousSubmodule.mpr (isHomogeneous_one_prodComm R)
   have evalS := DFunLike.congr_fun h S
   rw [parityInvolutionGradedAlgHom_apply, parityInvolution_of_mem_one _ hS,
     _root_.GradedAlgHom.id_apply] at evalS
@@ -611,9 +611,7 @@ def shearConjEndAlgEquiv (R : Type*) [CommRing R] :
   right_inv T := LinearMap.ext fun x ↦ by simp
   map_mul' S T := LinearMap.ext fun x ↦ by simp
   map_add' S T := by rw [LinearMap.add_comp, LinearMap.comp_add]
-  commutes' r := LinearMap.ext fun x ↦
-    Prod.ext (by simp [Algebra.algebraMap_eq_smul_one, ← mul_add])
-      (by simp [Algebra.algebraMap_eq_smul_one])
+  map_smul' r T := LinearMap.ext fun x ↦ by simp
 
 /-- Definitional unfolding of `shearConjEndAlgEquiv`. -/
 theorem shearConjEndAlgEquiv_def (R : Type*) [CommRing R] :
@@ -628,9 +626,7 @@ theorem shearConjEndAlgEquiv_def (R : Type*) [CommRing R] :
         right_inv := fun T ↦ LinearMap.ext fun x ↦ by simp
         map_mul' := fun S T ↦ LinearMap.ext fun x ↦ by simp
         map_add' := fun S T ↦ by rw [LinearMap.add_comp, LinearMap.comp_add]
-        commutes' := fun r ↦ LinearMap.ext fun x ↦
-          Prod.ext (by simp [Algebra.algebraMap_eq_smul_one, ← mul_add])
-            (by simp [Algebra.algebraMap_eq_smul_one]) } := rfl
+        map_smul' := fun r T ↦ LinearMap.ext fun x ↦ by simp } := rfl
 
 /-- Pointwise evaluation of `shearConjEndAlgEquiv R` as conjugation by `shearProdLinearEquiv R`. -/
 @[simp, grind =]
@@ -650,25 +646,25 @@ theorem shearConjEndAlgEquiv_symm_apply (R : Type*) [CommRing R] (T : (R × R) �
 `R`-algebra automorphism of `(R × R) →ₗ[R] (R × R)` that does not preserve the internal
 endomorphism superalgebra grading. -/
 theorem not_isHomogeneous_shearConjEndAlgEquiv (R : Type*) [CommRing R] [Nontrivial R] :
-    ¬ TauCeti.LinearMap.IsHomogeneous (shearConjEndAlgEquiv R).toAlgHom.toLinearMap
-        (TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R)
+    ¬ LinearMap.IsHomogeneous (shearConjEndAlgEquiv R).toAlgHom.toLinearMap
+        (LinearMap.homogeneousSubmodule (R := R) (S := R)
           (prodGrading R R R) (prodGrading R R R))
-        (TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R)
+        (LinearMap.homogeneousSubmodule (R := R) (S := R)
           (prodGrading R R R) (prodGrading R R R)) 0 := by
   intro h
   have hP₀ : proj (prodGrading R R R) 0 ∈
-      TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R)
+      LinearMap.homogeneousSubmodule (R := R) (S := R)
         (prodGrading R R R) (prodGrading R R R) 0 :=
-    TauCeti.LinearMap.mem_homogeneousSubmodule.mpr (isHomogeneous_zero_proj_prodGrading_zero R)
+    LinearMap.mem_homogeneousSubmodule.mpr (isHomogeneous_zero_proj_prodGrading_zero R)
   have hconj := h.map_mem hP₀
   rw [add_zero, AlgHom.toLinearMap_apply, AlgEquiv.coe_toAlgHom,
-    TauCeti.LinearMap.mem_homogeneousSubmodule] at hconj
+    LinearMap.mem_homogeneousSubmodule] at hconj
   have h01 : ((0 : R), (1 : R)) ∈ prodGrading R R R 1 := by rw [mem_prodGrading_one_iff]
   have himg := hconj.map_mem h01
   rw [add_zero, shearConjEndAlgEquiv_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.coe_coe, shearProdLinearEquiv_symm_apply, zero_sub,
-    proj_prodGrading_zero, shearProdLinearEquiv_apply, add_zero, mem_prodGrading_one_iff,
-    neg_eq_zero] at himg
+    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, shearProdLinearEquiv_symm_apply,
+    zero_sub, proj_prodGrading_zero, shearProdLinearEquiv_apply, add_zero,
+    mem_prodGrading_one_iff, neg_eq_zero] at himg
   exact one_ne_zero himg
 
 end Superalgebra

@@ -38,10 +38,10 @@ private lemma nullSingletonClass_restrict {S : Type*} [MeasurableSpace S] (ν : 
   ⟨fun x ↦ le_antisymm ((Measure.restrict_apply_le _ _).trans (measure_singleton x).le) bot_le⟩
 
 private lemma tsum_set_congr {S : Type*} {A B : Set S} (h : A = B) (f : S → ℝ≥0∞) :
-    (∑' x : A, f x.1) = ∑' x : B, f x.1 := by subst h; rfl
+    (∑' x : A, f x.val) = ∑' x : B, f x.val := by subst h; rfl
 
 private lemma tsum_inter_eq_indicator {S : Type*} (A B : Set S) (f : S → ℝ≥0∞) :
-    (∑' x : ↑(A ∩ B), f x.1) = ∑' x : A, B.indicator f x.1 := by
+    (∑' x : ↑(A ∩ B), f x.val) = ∑' x : A, B.indicator f x.val := by
   rw [tsum_subtype (A ∩ B) f, tsum_subtype A (B.indicator f)]
   exact tsum_congr fun x ↦ by by_cases hxA : x ∈ A <;> by_cases hxB : x ∈ B <;> simp [hxA, hxB]
 
@@ -58,10 +58,10 @@ private lemma measurable_snoc_pair {α S : Type*} [MeasurableSpace α] [Measurab
     · convert hv using 1; ext a; simp
 
 private lemma tsum_pts_eq_tsum_disjointed {S : Type*} [MetricSpace S] (x₀ : S) (f : S → ℝ≥0∞)
-    (ω : PointConfig S) : (∑' y : ω.pts, f y.1) = ∑' k : ℕ,
-      ∑' y : ↑(ω.pts ∩ disjointed (fun k : ℕ ↦ Metric.closedBall x₀ (k : ℝ)) k), f y.1 := by
+    (ω : PointConfig S) : (∑' y : ω.pts, f y.val) = ∑' k : ℕ,
+      ∑' y : ↑(ω.pts ∩ disjointed (fun k : ℕ ↦ Metric.closedBall x₀ (k : ℝ)) k), f y.val := by
   let B : ℕ → Set S := fun k ↦ Metric.closedBall x₀ (k : ℝ)
-  change _ = ∑' k : ℕ, ∑' y : ↑(ω.pts ∩ disjointed B k), f y.1
+  change _ = ∑' k : ℕ, ∑' y : ↑(ω.pts ∩ disjointed B k), f y.val
   rw [tsum_subtype ω.pts f]; simp_rw [tsum_subtype (ω.pts ∩ disjointed B _) f]; rw [tsum_comm]
   refine tsum_congr fun y ↦ ?_
   have ⟨k, hyk⟩ : ∃ k : ℕ, y ∈ disjointed B k := mem_iUnion.mp <| by
@@ -72,7 +72,7 @@ private lemma tsum_pts_eq_tsum_disjointed {S : Type*} [MetricSpace S] (x₀ : S)
 
 private lemma measurable_tsum_pts_prod (X : Type*) [MeasurableSpace X] {S : Type*} [MetricSpace S]
     [MeasurableSpace S] [BorelSpace S] {g : X × S → ℝ≥0∞} (hg : Measurable g) :
-    Measurable fun p : X × PointConfig S ↦ ∑' y : p.2.pts, g (p.1, y.1) := by
+    Measurable fun p : X × PointConfig S ↦ ∑' y : p.2.pts, g (p.1, y.val) := by
   by_cases hne : Nonempty S
   · obtain ⟨x₀⟩ := hne
     simp_rw [fun p : X × PointConfig S ↦ tsum_pts_eq_tsum_disjointed x₀ (fun y ↦ g (p.1, y)) p.2]
@@ -85,7 +85,7 @@ private lemma measurable_tsum_pts_prod (X : Type*) [MeasurableSpace X] {S : Type
 
 private lemma measurable_tsum_erasePt {S : Type*} [MetricSpace S] [ProperSpace S]
     [MeasurableSpace S] [BorelSpace S] {F : S × PointConfig S → ℝ≥0∞} (hF : Measurable F) :
-    Measurable fun ω : PointConfig S ↦ ∑' x : ω.pts, F (x.1, ω.erasePt x.1) :=
+    Measurable fun ω : PointConfig S ↦ ∑' x : ω.pts, F (x.val, ω.erasePt x.val) :=
   (measurable_tsum_pts_prod (PointConfig S) (hF.comp
     (measurable_snd.prodMk (measurable_erasePt_pair.comp measurable_swap)))).comp
     (measurable_id.prodMk measurable_id)
@@ -93,7 +93,7 @@ private lemma measurable_tsum_erasePt {S : Type*} [MetricSpace S] [ProperSpace S
 private lemma measurable_tsum_window_erasePt {S : Type*} [MetricSpace S] [ProperSpace S]
     [MeasurableSpace S] [BorelSpace S] {Λ : Set S} (hΛb : IsBounded Λ) (hΛm : MeasurableSet Λ)
     {F : S × PointConfig S → ℝ≥0∞} (hF : Measurable F) :
-    Measurable fun ω : PointConfig S ↦ ∑' x : ↑(ω.pts ∩ Λ), F (x.1, ω.erasePt x.1) :=
+    Measurable fun ω : PointConfig S ↦ ∑' x : ↑(ω.pts ∩ Λ), F (x.val, ω.erasePt x.val) :=
   (measurable_tsum_window_prod hΛb hΛm (hF.comp
     (measurable_snd.prodMk (measurable_erasePt_pair.comp measurable_swap)))).comp
     (measurable_id.prodMk measurable_id)
@@ -102,7 +102,7 @@ private lemma measurable_tsum_distinctTuples_fin {S : Type*} [MetricSpace S] [Pr
     [MeasurableSpace S] [BorelSpace S] (m : ℕ) :
     ∀ {k : ℕ} {F : (Fin k → S) × (Fin m → S) × PointConfig S → ℝ≥0∞}, Measurable F →
       Measurable fun p : (Fin k → S) × PointConfig S ↦
-        ∑' x : distinctTuples m p.2.pts, F (p.1, x.1, p.2.eraseSet (range x.1)) := by
+        ∑' x : distinctTuples m p.2.pts, F (p.1, x.val, p.2.eraseSet (range x.val)) := by
   induction m with
   | zero =>
     intro k F hF; convert hF.comp (measurable_fst.prodMk
@@ -125,9 +125,10 @@ private lemma measurable_tsum_distinctTuples_fin {S : Type*} [MetricSpace S] [Pr
         (measurable_erasePt_pair.comp (measurable_snd.prodMk (measurable_snd.comp measurable_fst)))
     have hG_eq : (fun q : ((Fin k → S) × PointConfig S) × S ↦
         ∑' x : distinctTuples m (q.1.2.erasePt q.2).pts,
-          F (q.1.1, Fin.snoc (α := fun _ ↦ S) x.1 q.2, (q.1.2.erasePt q.2).eraseSet (range x.1))) =
+          F (q.1.1, Fin.snoc (α := fun _ ↦ S) x.val q.2,
+            (q.1.2.erasePt q.2).eraseSet (range x.val))) =
         (fun r : (Fin (k + 1) → S) × PointConfig S ↦
-          ∑' x : distinctTuples m r.2.pts, F' (r.1, x.1, r.2.eraseSet (range x.1))) ∘ mapG := by
+          ∑' x : distinctTuples m r.2.pts, F' (r.1, x.val, r.2.eraseSet (range x.val))) ∘ mapG := by
       ext ⟨⟨a, ω⟩, y⟩; refine tsum_congr fun x ↦ ?_
       have h1 : Fin.init (Fin.snoc (α := fun _ ↦ S) a y) = a := by ext i; simp [Fin.init]
       dsimp only [F', mapG, Function.comp_apply]; rw [h1, Fin.snoc_last]
@@ -209,10 +210,10 @@ private lemma tsum_one_distinctTuples_of_ncard {S : Type*} [Bornology S] :
   | m + 1, A, hfin, hcard => by
     let ω : PointConfig S := ⟨A, IsLocallyFiniteSet.of_finite hfin⟩
     have hinner (y : ω.pts) :
-        (∑' _ : distinctTuples m (ω.erasePt y.1).pts, (1 : ℝ≥0∞)) = (m.factorial : ℝ≥0∞) := by
-      rw [show (ω.erasePt y.1).pts = A \ {y.1} from PointConfig.pts_erasePt y.1 ω]
+        (∑' _ : distinctTuples m (ω.erasePt y.val).pts, (1 : ℝ≥0∞)) = (m.factorial : ℝ≥0∞) := by
+      rw [show (ω.erasePt y.val).pts = A \ {y.val} from PointConfig.pts_erasePt y.val ω]
       exact tsum_one_distinctTuples_of_ncard m hfin.sdiff
-        (by rw [Set.ncard_sdiff_singleton_of_mem y.2, hcard]; simp)
+        (by rw [Set.ncard_sdiff_singleton_of_mem y.property, hcard]; simp)
     rw [show (∑' _ : distinctTuples (m + 1) A, (1 : ℝ≥0∞)) =
         ∑' _ : distinctTuples (m + 1) ω.pts, (1 : ℝ≥0∞) from rfl,
       tsum_distinctTuples_succ_eq (m := m) ω (fun _ _ ↦ (1 : ℝ≥0∞))]
@@ -233,7 +234,7 @@ private lemma range_eq_of_mem_distinctTuples_of_ncard {S : Type*} {m : ℕ} {A :
 private lemma insertionPairEnergy_ofTuple {S : Type*} [Bornology S] (φ : S → S → ℝ≥0∞) {m : ℕ}
     {t : Fin m → S} (ht : Function.Injective t) (x : S) :
     insertionPairEnergy φ x (ofTuple t) = ∑ i : Fin m, φ x (t i) := by
-  rw [insertionPairEnergy_def, show (∑' y : (ofTuple t).pts, φ x y.1) = ∑' y : range t, φ x y.1
+  rw [insertionPairEnergy_def, show (∑' y : (ofTuple t).pts, φ x y.val) = ∑' y : range t, φ x y.val
     from rfl, ← (equivRange ht).tsum_eq, tsum_fintype]; rfl
 
 private lemma measurable_mayerFun_left {S : Type*} [MeasurableSpace S] {φ : S → S → ℝ≥0∞}
@@ -250,13 +251,13 @@ for intensity `ν`, pair potential `φ`, activity `z : ℝ≥0`, and inverse tem
 `∫⁻ ω, ∑' x : ω.pts, F (x, ω \ {x}) ∂P = z * ∫⁻ x, ∫⁻ ω, F (x, ω) * exp(-β E(x, ω)) ∂P ∂ν`. -/
 def SatisfiesGNZ (ν : Measure S) (φ : S → S → ℝ≥0∞) (z β : ℝ≥0) (P : Measure (PointConfig S)) :
     Prop := IsProbabilityMeasure P ∧ ∀ ⦃F : S × PointConfig S → ℝ≥0∞⦄, Measurable F →
-  ∫⁻ ω, (∑' x : ω.pts, F (x.1, ω.erasePt x.1)) ∂P =
+  ∫⁻ ω, (∑' x : ω.pts, F (x.val, ω.erasePt x.val)) ∂P =
     (z : ℝ≥0∞) * ∫⁻ x, ∫⁻ ω, F (x, ω) * insertionBoltzmannFactor φ β x ω ∂P ∂ν
 section GNZAPI
 variable {ν : Measure S} {φ : S → S → ℝ≥0∞} {z β : ℝ≥0} {P : Measure (PointConfig S)}
 @[grind =] theorem satisfiesGNZ_iff : SatisfiesGNZ ν φ z β P ↔
     IsProbabilityMeasure P ∧ ∀ ⦃F : S × PointConfig S → ℝ≥0∞⦄, Measurable F →
-      ∫⁻ ω, (∑' x : ω.pts, F (x.1, ω.erasePt x.1)) ∂P =
+      ∫⁻ ω, (∑' x : ω.pts, F (x.val, ω.erasePt x.val)) ∂P =
         (z : ℝ≥0∞) * ∫⁻ x, ∫⁻ ω, F (x, ω) * insertionBoltzmannFactor φ β x ω ∂P ∂ν := Iff.rfl
 
 theorem SatisfiesGNZ.isProbabilityMeasure (hP : SatisfiesGNZ ν φ z β P) :
@@ -264,19 +265,20 @@ theorem SatisfiesGNZ.isProbabilityMeasure (hP : SatisfiesGNZ ν φ z β P) :
 
 theorem SatisfiesGNZ.lintegral_tsum_eq (hP : SatisfiesGNZ ν φ z β P)
     {F : S × PointConfig S → ℝ≥0∞} (hF : Measurable F) :
-    ∫⁻ ω, (∑' x : ω.pts, F (x.1, ω.erasePt x.1)) ∂P =
+    ∫⁻ ω, (∑' x : ω.pts, F (x.val, ω.erasePt x.val)) ∂P =
       (z : ℝ≥0∞) * ∫⁻ x, ∫⁻ ω, F (x, ω) * insertionBoltzmannFactor φ β x ω ∂P ∂ν := hP.2 hF
 
 /-- Window-restricted GNZ identity on any measurable set `Λ`. -/
 theorem SatisfiesGNZ.lintegral_tsum_window_eq (hP : SatisfiesGNZ ν φ z β P) {Λ : Set S}
     (hΛ : MeasurableSet Λ) {F : S × PointConfig S → ℝ≥0∞} (hF : Measurable F) :
-    ∫⁻ ω, (∑' x : ↑(ω.pts ∩ Λ), F (x.1, ω.erasePt x.1)) ∂P =
+    ∫⁻ ω, (∑' x : ↑(ω.pts ∩ Λ), F (x.val, ω.erasePt x.val)) ∂P =
       (z : ℝ≥0∞) * ∫⁻ x in Λ, ∫⁻ ω, F (x, ω) * insertionBoltzmannFactor φ β x ω ∂P ∂ν := by
   let G : S × PointConfig S → ℝ≥0∞ := (Λ ×ˢ univ).indicator F
   have hlhs (ω : PointConfig S) :
-      (∑' x : ↑(ω.pts ∩ Λ), F (x.1, ω.erasePt x.1)) = ∑' x : ω.pts, G (x.1, ω.erasePt x.1) := by
+      (∑' x : ↑(ω.pts ∩ Λ), F (x.val, ω.erasePt x.val)) =
+        ∑' x : ω.pts, G (x.val, ω.erasePt x.val) := by
     rw [tsum_inter_eq_indicator ω.pts Λ (fun x ↦ F (x, ω.erasePt x))]
-    exact tsum_congr fun x ↦ by by_cases hxΛ : x.1 ∈ Λ <;> simp [G, hxΛ]
+    exact tsum_congr fun x ↦ by by_cases hxΛ : x.val ∈ Λ <;> simp [G, hxΛ]
   simp_rw [hlhs]; rw [hP.lintegral_tsum_eq (hF.indicator (hΛ.prod .univ)), ← lintegral_indicator hΛ]
   refine congrArg _ (lintegral_congr fun x ↦ ?_); by_cases hxΛ : x ∈ Λ
   · rw [indicator_of_mem hxΛ]
@@ -315,7 +317,7 @@ variable (ν : Measure S) [IsLocallyFiniteMeasure ν] [NullSingletonClass ν]
 theorem lintegral_tsum_gibbsSpecMeasure {φ : S → S → ℝ≥0∞} (hφ : IsSymmetricPairPotential φ)
     (hφ_meas : Measurable (Function.uncurry φ)) (z β : ℝ≥0) {Λ : Set S} (hΛ : MeasurableSet Λ)
     (γ : PointConfig S) {F : S × PointConfig S → ℝ≥0∞} (hF : Measurable F) :
-    ∫⁻ ω, (∑' x : ω.pts, F (x.1, ω.erasePt x.1)) ∂gibbsSpecMeasure ν φ z β Λ γ =
+    ∫⁻ ω, (∑' x : ω.pts, F (x.val, ω.erasePt x.val)) ∂gibbsSpecMeasure ν φ z β Λ γ =
       (z : ℝ≥0∞) * ∫⁻ x in Λ, ∫⁻ ω, F (x, ω) *
         insertionBoltzmannFactor φ β x (PointConfig.concat Λ ω γ)
         ∂gibbsSpecMeasure ν φ z β Λ γ ∂ν := by
@@ -341,10 +343,12 @@ theorem lintegral_tsum_gibbsSpecMeasure {φ : S → S → ℝ≥0∞} (hφ : IsS
   have hG : Measurable G := (hw_m.comp measurable_insertPt_pair).mul hF
   have hπ_eq : π = poissonConfigMeasure z (ν.restrict Λ) :=
     windowPoissonConfigMeasure_eq_poissonConfigMeasure_restrict z ν hΛ
-  have hlhs_eq : ∫⁻ ω, windowBoltzmannWeight φ β Λ ω γ * (∑' x : ω.pts, F (x.1, ω.erasePt x.1)) ∂π =
-      ∫⁻ ω, (∑' x : ω.pts, G (x.1, ω.erasePt x.1)) ∂poissonConfigMeasure z (ν.restrict Λ) := by
+  have hlhs_eq :
+      ∫⁻ ω, windowBoltzmannWeight φ β Λ ω γ * (∑' x : ω.pts, F (x.val, ω.erasePt x.val)) ∂π =
+        ∫⁻ ω, (∑' x : ω.pts, G (x.val, ω.erasePt x.val))
+          ∂poissonConfigMeasure z (ν.restrict Λ) := by
     rw [hπ_eq]; refine lintegral_congr fun ω ↦ ?_; rw [← ENNReal.tsum_mul_left]
-    exact tsum_congr fun x ↦ by dsimp only [G]; rw [PointConfig.insertPt_erasePt_of_mem x.2]
+    exact tsum_congr fun x ↦ by dsimp only [G]; rw [PointConfig.insertPt_erasePt_of_mem x.property]
   rw [hlhs_eq, lintegral_tsum_erasePt_poissonConfigMeasure z (ν.restrict Λ) hG]; congr 1
   refine setLIntegral_congr_fun hΛ fun x hxΛ ↦ ?_; rw [hπ_eq]
   have hae : ∀ᵐ ω ∂poissonConfigMeasure z (ν.restrict Λ), x ∉ ω.pts := by
@@ -357,12 +361,12 @@ theorem lintegral_tsum_concat_gibbsSpecMeasure {φ : S → S → ℝ≥0∞} (h�
     (hφ_meas : Measurable (Function.uncurry φ)) (z β : ℝ≥0) {Λ : Set S} (hΛ : MeasurableSet Λ)
     (γ : PointConfig S) {F : S × PointConfig S → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ ω, (∑' x : ↑((PointConfig.concat Λ ω γ).pts ∩ Λ),
-        F (x.1, (PointConfig.concat Λ ω γ).erasePt x.1)) ∂gibbsSpecMeasure ν φ z β Λ γ =
+        F (x.val, (PointConfig.concat Λ ω γ).erasePt x.val)) ∂gibbsSpecMeasure ν φ z β Λ γ =
       (z : ℝ≥0∞) * ∫⁻ x in Λ, ∫⁻ ω, F (x, PointConfig.concat Λ ω γ) *
         insertionBoltzmannFactor φ β x (PointConfig.concat Λ ω γ)
         ∂gibbsSpecMeasure ν φ z β Λ γ ∂ν := by
   let F' : S × PointConfig S → ℝ≥0∞ := fun p ↦ F (p.1, PointConfig.concat Λ p.2 γ)
-  refine (lintegral_congr_ae (g := fun ω ↦ ∑' x : ω.pts, F' (x.1, ω.erasePt x.1)) ?_).trans
+  refine (lintegral_congr_ae (g := fun ω ↦ ∑' x : ω.pts, F' (x.val, ω.erasePt x.val)) ?_).trans
     (lintegral_tsum_gibbsSpecMeasure ν hφ hφ_meas z β hΛ γ (hF.comp (measurable_fst.prodMk
       ((measurable_concat_of_measurableSet hΛ).of_uncurry_right.comp measurable_snd))))
   filter_upwards [ae_window_eq_self_gibbsSpecMeasure ν φ z β hΛ γ] with ω hω
@@ -412,7 +416,7 @@ theorem IsContinuumGibbsMeasure.lintegral_tsum_window_eq {φ : S → S → ℝ�
     {z β : ℝ≥0} {P : Measure (PointConfig S)} (hP : IsContinuumGibbsMeasure ν φ z β P)
     {Λ : Set S} (hΛb : IsBounded Λ) (hΛm : MeasurableSet Λ)
     {F : S × PointConfig S → ℝ≥0∞} (hF : Measurable F) :
-    ∫⁻ ω, (∑' x : ↑(ω.pts ∩ Λ), F (x.1, ω.erasePt x.1)) ∂P =
+    ∫⁻ ω, (∑' x : ↑(ω.pts ∩ Λ), F (x.val, ω.erasePt x.val)) ∂P =
       (z : ℝ≥0∞) * ∫⁻ x in Λ, ∫⁻ ω, F (x, ω) * insertionBoltzmannFactor φ β x ω ∂P ∂ν := by
   have : IsProbabilityMeasure P := hP.isProbabilityMeasure
   rw [hP.lintegral_eq hΛb hΛm (measurable_tsum_window_erasePt hΛb hΛm hF)]
@@ -535,26 +539,26 @@ private lemma internalPairEnergy_ofTuple [Bornology S] {φ : S → S → ℝ≥0
   have ht' := mem_distinctTuples_iff.mp ht
   rw [internalPairEnergy_def, tupleInternalEnergy_eq_inv_two_mul hφ t]; congr 1
   have hr : (ofTuple t).pts ∩ Λ = range t := inter_eq_left.mpr ht'.2
-  rw [show (∑' p : distinctTuples 2 ((ofTuple t).pts ∩ Λ), φ (p.1 0) (p.1 1)) =
-      ∑' p : distinctTuples 2 (range t), φ (p.1 0) (p.1 1) by rw [hr]]
+  rw [show (∑' p : distinctTuples 2 ((ofTuple t).pts ∩ Λ), φ (p.val 0) (p.val 1)) =
+      ∑' p : distinctTuples 2 (range t), φ (p.val 0) (p.val 1) by rw [hr]]
   let e₀ := equivRange ht'.1; let D : Set (Fin m × Fin m) := {q | q.1 ≠ q.2}
-  have hinj (q : D) : Function.Injective ![t q.1.1, t q.1.2] := fun a b hab ↦ by
+  have hinj (q : D) : Function.Injective ![t q.val.1, t q.val.2] := fun a b hab ↦ by
     fin_cases a <;> fin_cases b
     · rfl
-    · exact False.elim (q.2 (ht'.1 (by simpa using hab)))
-    · exact False.elim (q.2 (ht'.1 (by simpa using hab.symm)))
+    · exact False.elim (q.property (ht'.1 (by simpa using hab)))
+    · exact False.elim (q.property (ht'.1 (by simpa using hab.symm)))
     · rfl
   let e : D ≃ distinctTuples 2 (range t) :=
-    { toFun := fun q ↦ ⟨![t q.1.1, t q.1.2], mem_distinctTuples_iff.mpr
+    { toFun := fun q ↦ ⟨![t q.val.1, t q.val.2], mem_distinctTuples_iff.mpr
         ⟨hinj q, by rintro _ ⟨a, rfl⟩; fin_cases a <;> exact ⟨_, rfl⟩⟩⟩
-      invFun := fun p ↦ let hp := mem_distinctTuples_iff.mp p.2
-        ⟨(e₀.symm ⟨p.1 0, hp.2 ⟨0, rfl⟩⟩, e₀.symm ⟨p.1 1, hp.2 ⟨1, rfl⟩⟩), fun h ↦
-          absurd (hp.1 (by simpa [Equiv.apply_symm_apply] using congrArg (fun u ↦ (e₀ u).1) h))
+      invFun := fun p ↦ let hp := mem_distinctTuples_iff.mp p.property
+        ⟨(e₀.symm ⟨p.val 0, hp.2 ⟨0, rfl⟩⟩, e₀.symm ⟨p.val 1, hp.2 ⟨1, rfl⟩⟩), fun h ↦
+          absurd (hp.1 (by simpa [Equiv.apply_symm_apply] using congrArg (fun u ↦ (e₀ u).val) h))
             (by decide)⟩
       left_inv := fun q ↦ Subtype.ext (Prod.ext (e₀.symm_apply_apply _) (e₀.symm_apply_apply _))
       right_inv := fun p ↦ Subtype.ext <| funext fun a ↦ by
         fin_cases a <;> exact congrArg Subtype.val (e₀.apply_symm_apply _) }
-  rw [← e.tsum_eq]; change (∑' q : D, φ (t q.1.1) (t q.1.2)) = _
+  rw [← e.tsum_eq]; change (∑' q : D, φ (t q.val.1) (t q.val.2)) = _
   rw [tsum_subtype D (fun q : Fin m × Fin m ↦ φ (t q.1) (t q.2)), tsum_fintype,
     Fintype.sum_prod_type]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
@@ -568,7 +572,8 @@ private lemma boundaryPairEnergy_ofTuple [Bornology S] (φ : S → S → ℝ≥0
   have hγc : γ.pts ∩ Λᶜ = γ.pts := inter_eq_left.mpr fun x hx hxΛ ↦
     (eq_empty_iff_forall_notMem.mp hγ x) ⟨hx, hxΛ⟩
   rw [boundaryPairEnergy_def, show (∑' x : ↑((ofTuple t).pts ∩ Λ),
-      ∑' y : ↑(γ.pts ∩ Λᶜ), φ x.1 y.1) = ∑' x : range t, ∑' y : γ.pts, φ x.1 y.1 by rw [hr, hγc],
+      ∑' y : ↑(γ.pts ∩ Λᶜ), φ x.val y.val) =
+      ∑' x : range t, ∑' y : γ.pts, φ x.val y.val by rw [hr, hγc],
     ← (equivRange ht'.1).tsum_eq, tsum_fintype]
   exact Finset.sum_congr rfl fun i _ ↦ (insertionPairEnergy_def φ (t i) γ).symm
 
@@ -585,9 +590,9 @@ variable {S : Type*} [Bornology S]
 private lemma tsum_distinctTuples_ncard_indicator {Λ : Set S} (hΛb : IsBounded Λ) (m : ℕ)
     (G : PointConfig S → ℝ≥0∞) (ω : PointConfig S) :
     (∑' t : distinctTuples m ω.pts,
-        ((m.factorial : ℝ≥0∞)⁻¹ * (distinctTuples m Λ).indicator 1 t.1 *
-          {γ : PointConfig S | γ.pts ∩ Λ = ∅}.indicator 1 (ω.eraseSet (range t.1)) *
-          G (PointConfig.concat Λ (ofTuple t.1) (ω.eraseSet (range t.1))))) =
+        ((m.factorial : ℝ≥0∞)⁻¹ * (distinctTuples m Λ).indicator 1 t.val *
+          {γ : PointConfig S | γ.pts ∩ Λ = ∅}.indicator 1 (ω.eraseSet (range t.val)) *
+          G (PointConfig.concat Λ (ofTuple t.val) (ω.eraseSet (range t.val))))) =
       {η : PointConfig S | (η.pts ∩ Λ).ncard = m}.indicator G ω := by
   let E : Set (PointConfig S) := {γ : PointConfig S | γ.pts ∩ Λ = ∅}
   have hfin : (ω.pts ∩ Λ).Finite := ω.finite_inter hΛb
@@ -632,12 +637,13 @@ private lemma tsum_distinctTuples_ncard_indicator {Λ : Set S} (hΛb : IsBounded
         (ENNReal.natCast_ne_top _), one_mul]
   · rw [indicator_of_notMem (show ω ∉ {η : PointConfig S | (η.pts ∩ Λ).ncard = m} from hcard)]
     refine tsum_eq_zero_iff.mpr fun t ↦ ?_
-    by_cases htl : t.1 ∈ distinctTuples m Λ
-    · by_cases her : ω.eraseSet (range t.1) ∈ E
+    by_cases htl : t.val ∈ distinctTuples m Λ
+    · by_cases her : ω.eraseSet (range t.val) ∈ E
       · exfalso; apply hcard
-        have ht' := mem_distinctTuples_iff.mp t.2; have htl' := mem_distinctTuples_iff.mp htl
-        have her' : (ω.pts \ range t.1) ∩ Λ = ∅ := by simpa [E, PointConfig.pts_eraseSet] using her
-        have hsub2 : ω.pts ∩ Λ ⊆ range t.1 := fun x ⟨hxω, hxΛ⟩ ↦ by_contra fun hxr ↦
+        have ht' := mem_distinctTuples_iff.mp t.property; have htl' := mem_distinctTuples_iff.mp htl
+        have her' : (ω.pts \ range t.val) ∩ Λ = ∅ := by
+          simpa [E, PointConfig.pts_eraseSet] using her
+        have hsub2 : ω.pts ∩ Λ ⊆ range t.val := fun x ⟨hxω, hxΛ⟩ ↦ by_contra fun hxr ↦
           (eq_empty_iff_forall_notMem.mp her' x) ⟨⟨hxω, hxr⟩, hxΛ⟩
         rw [← Subset.antisymm (subset_inter ht'.2 htl'.2) hsub2, ← image_univ,
           Set.ncard_image_of_injective univ ht'.1, Set.ncard_univ, Nat.card_fin]
@@ -647,14 +653,14 @@ private lemma tsum_distinctTuples_ncard_indicator {Λ : Set S} (hΛb : IsBounded
 private lemma tsum_distinctTuples_ncard_indicator_window {Λ : Set S} (hΛb : IsBounded Λ) (m : ℕ)
     {G : PointConfig S → ℝ≥0∞} (hG_win : ∀ ω, G (ω.window Λ) = G ω) (ω : PointConfig S) :
     (∑' t : distinctTuples m ω.pts,
-        ((m.factorial : ℝ≥0∞)⁻¹ * (distinctTuples m Λ).indicator 1 t.1 *
-          {η : PointConfig S | η.pts ∩ Λ = ∅}.indicator 1 (ω.eraseSet (range t.1)) *
-          G (ofTuple t.1))) =
+        ((m.factorial : ℝ≥0∞)⁻¹ * (distinctTuples m Λ).indicator 1 t.val *
+          {η : PointConfig S | η.pts ∩ Λ = ∅}.indicator 1 (ω.eraseSet (range t.val)) *
+          G (ofTuple t.val))) =
       {η : PointConfig S | (η.pts ∩ Λ).ncard = m}.indicator G ω := by
   rw [← tsum_distinctTuples_ncard_indicator hΛb m G ω]; refine tsum_congr fun t ↦ ?_
-  by_cases htl : t.1 ∈ distinctTuples m Λ
-  · by_cases her : ω.eraseSet (range t.1) ∈ {η : PointConfig S | η.pts ∩ Λ = ∅}
-    · congr 1; rw [← hG_win (ofTuple t.1), ← hG_win (PointConfig.concat Λ (ofTuple t.1) _),
+  by_cases htl : t.val ∈ distinctTuples m Λ
+  · by_cases her : ω.eraseSet (range t.val) ∈ {η : PointConfig S | η.pts ∩ Λ = ∅}
+    · congr 1; rw [← hG_win (ofTuple t.val), ← hG_win (PointConfig.concat Λ (ofTuple t.val) _),
         PointConfig.window_concat_self]
     · simp [her]
   · simp [htl]
@@ -678,7 +684,7 @@ theorem SatisfiesGNZ.lintegral_tsum_distinctTuples_eq {ν : Measure S} [SigmaFin
     (hφ_meas : Measurable (Function.uncurry φ)) {z β : ℝ≥0} {P : Measure (PointConfig S)}
     (hP : SatisfiesGNZ ν φ z β P) (m : ℕ) :
     ∀ {F : (Fin m → S) × PointConfig S → ℝ≥0∞}, Measurable F →
-      ∫⁻ ω, (∑' t : distinctTuples m ω.pts, F (t.1, ω.eraseSet (range t.1))) ∂P =
+      ∫⁻ ω, (∑' t : distinctTuples m ω.pts, F (t.val, ω.eraseSet (range t.val))) ∂P =
         (z : ℝ≥0∞) ^ m * ∫⁻ t : Fin m → S, ∫⁻ ω, F (t, ω) * expNegENNReal ((β : ℝ≥0∞) *
           (tupleInternalEnergy φ t + ∑ i : Fin m, insertionPairEnergy φ (t i) ω))
           ∂P ∂Measure.pi (fun _ : Fin m ↦ ν) := by
@@ -686,20 +692,20 @@ theorem SatisfiesGNZ.lintegral_tsum_distinctTuples_eq {ν : Measure S} [SigmaFin
   induction m with
   | zero =>
     intro F hF; simp_rw [fun ω : PointConfig S ↦
-      tsum_distinctTuples_zero ω.pts (fun t ↦ F (t.1, ω.eraseSet (range t.1))),
+      tsum_distinctTuples_zero ω.pts (fun t ↦ F (t.val, ω.eraseSet (range t.val))),
       range_eq_empty, PointConfig.eraseSet_empty_set, tupleInternalEnergy_zero,
       Finset.univ_eq_empty, Finset.sum_empty, add_zero, mul_zero, expNegENNReal_zero, mul_one]
     rw [pow_zero, one_mul, pi_zero_eq_dirac ν, lintegral_dirac' Fin.elim0 hF.lintegral_prod_right']
   | succ m ih =>
     intro F hF; let G : S × PointConfig S → ℝ≥0∞ := fun p ↦ ∑' x : distinctTuples m p.2.pts,
-      F (Fin.snoc (α := fun _ ↦ S) x.1 p.1, p.2.eraseSet (range x.1))
+      F (Fin.snoc (α := fun _ ↦ S) x.val p.1, p.2.eraseSet (range x.val))
     have hG_m : Measurable G := (measurable_tsum_distinctTuples_fin m (k := 1)
       (hF.comp ((measurable_snoc_pair (measurable_fst.comp measurable_snd)
         ((measurable_pi_apply 0).comp measurable_fst)).prodMk
         (measurable_snd.comp measurable_snd)))).comp
       ((Measurable.of_eval fun _ ↦ measurable_fst).prodMk measurable_snd)
     simp_rw [fun ω ↦ tsum_distinctTuples_succ_eq ω (fun w η ↦ F (w, η))]
-    change ∫⁻ ω, (∑' y : ω.pts, G (y.1, ω.erasePt y.1)) ∂P = _
+    change ∫⁻ ω, (∑' y : ω.pts, G (y.val, ω.erasePt y.val)) ∂P = _
     rw [hP.lintegral_tsum_eq hG_m]
     have hinner (y : S) : ∫⁻ η, G (y, η) * insertionBoltzmannFactor φ β y η ∂P =
         (z : ℝ≥0∞) ^ m * ∫⁻ x : Fin m → S, ∫⁻ ω, F (Fin.snoc (α := fun _ ↦ S) x y, ω) *
@@ -717,24 +723,24 @@ theorem SatisfiesGNZ.lintegral_tsum_distinctTuples_eq {ν : Measure S} [SigmaFin
           ((measurable_insertionBoltzmannFactor hφ_meas β).comp
             (measurable_const.prodMk measurable_snd))
       have hsplit : ∫⁻ η, G (y, η) * insertionBoltzmannFactor φ β y η ∂P =
-          ∫⁻ η, (∑' x : distinctTuples m η.pts, H_y (x.1, η.eraseSet (range x.1))) ∂P := by
+          ∫⁻ η, (∑' x : distinctTuples m η.pts, H_y (x.val, η.eraseSet (range x.val))) ∂P := by
         refine lintegral_congr fun η ↦ ?_; dsimp only [G]; rw [← ENNReal.tsum_mul_right]
-        refine tsum_congr fun x ↦ ?_; have hx' := mem_distinctTuples_iff.mp x.2
-        have hdisj : Disjoint (η.eraseSet (range x.1)).pts (ofTuple x.1).pts := by
+        refine tsum_congr fun x ↦ ?_; have hx' := mem_distinctTuples_iff.mp x.property
+        have hdisj : Disjoint (η.eraseSet (range x.val)).pts (ofTuple x.val).pts := by
           rw [PointConfig.pts_eraseSet]; exact disjoint_sdiff_left
-        have hunion : (η.eraseSet (range x.1)).union (ofTuple x.1) = η := by
+        have hunion : (η.eraseSet (range x.val)).union (ofTuple x.val) = η := by
           ext u; simp only [PointConfig.pts_union, PointConfig.pts_eraseSet, ofTuple,
             mem_union, mem_sdiff]
           exact ⟨fun h ↦ h.elim And.left fun hx ↦ hx'.2 hx,
-            fun hu ↦ (Classical.em (u ∈ range x.1)).elim Or.inr fun hx ↦ Or.inl ⟨hu, hx⟩⟩
+            fun hu ↦ (Classical.em (u ∈ range x.val)).elim Or.inr fun hx ↦ Or.inl ⟨hu, hx⟩⟩
         have hbf : insertionBoltzmannFactor φ β y η =
-            expNegENNReal ((β : ℝ≥0∞) * ∑ i : Fin m, φ (x.1 i) y) *
-              insertionBoltzmannFactor φ β y (η.eraseSet (range x.1)) := by
+            expNegENNReal ((β : ℝ≥0∞) * ∑ i : Fin m, φ (x.val i) y) *
+              insertionBoltzmannFactor φ β y (η.eraseSet (range x.val)) := by
           conv_lhs => rw [← hunion]
           rw [insertionBoltzmannFactor_def, insertionPairEnergy_union_disjoint φ y hdisj,
             insertionPairEnergy_ofTuple φ hx'.1 y,
-            show (∑ i : Fin m, φ y (x.1 i)) = ∑ i : Fin m, φ (x.1 i) y from
-              Finset.sum_congr rfl fun i _ ↦ hφ.symm y (x.1 i),
+            show (∑ i : Fin m, φ y (x.val i)) = ∑ i : Fin m, φ (x.val i) y from
+              Finset.sum_congr rfl fun i _ ↦ hφ.symm y (x.val i),
             mul_add, expNegENNReal_add, mul_comm, insertionBoltzmannFactor_def]
         dsimp only [H_y]; rw [hbf, mul_assoc]
       rw [hsplit, ih hH_m]; congr 1
@@ -841,7 +847,7 @@ theorem SatisfiesGNZ.lintegral_eq_windowPoisson_boltzmann (hP : SatisfiesGNZ ν 
             mul_one, windowBoltzmannWeight_ofTuple hφ β ht (show γ.pts ∩ Λ = ∅ from hγ)]; ring
         · simp [B_m, F_m, ht]
       rw [lintegral_congr (f := fun ω ↦ ∑' t : distinctTuples m ω.pts,
-            K_m (t.1, ω.eraseSet (range t.1))) fun ω ↦
+            K_m (t.val, ω.eraseSet (range t.val))) fun ω ↦
             tsum_distinctTuples_ncard_indicator_window hΛb m (fun _ ↦ by dsimp only [G_γ]; simp) ω,
         show (∫⁻ t : Fin m → S, ∫⁻ η, K_m (t, η) ∂π ∂Measure.pi (fun _ : Fin m ↦ μΛ))
           = c * ∫⁻ t : Fin m → S, B_m (t, γ) ∂Measure.pi (fun _ : Fin m ↦ μΛ) by
@@ -916,19 +922,19 @@ variable {S : Type*} [Bornology S] [MeasurableSpace S] {ν : Measure S} {φ : S 
 /-- Univariate reduced Campbell–Ruelle domination bound for any GNZ measure. -/
 theorem SatisfiesGNZ.lintegral_tsum_le (hP : SatisfiesGNZ ν φ z β P)
     {F : S × PointConfig S → ℝ≥0∞} (hF : Measurable F) :
-    ∫⁻ ω, (∑' x : ω.pts, F (x.1, ω.erasePt x.1)) ∂P ≤
+    ∫⁻ ω, (∑' x : ω.pts, F (x.val, ω.erasePt x.val)) ∂P ≤
       (z : ℝ≥0∞) * ∫⁻ x, ∫⁻ ω, F (x, ω) ∂P ∂ν := by
   rw [hP.lintegral_tsum_eq hF]; gcongr with x ω
   exact mul_le_of_le_one_right' (insertionBoltzmannFactor_le_one φ β x ω)
 
 theorem SatisfiesGNZ.lintegral_tsum_pts_le (hP : SatisfiesGNZ ν φ z β P) {g : S → ℝ≥0∞}
-    (hg : Measurable g) : ∫⁻ ω, (∑' x : ω.pts, g x.1) ∂P ≤ (z : ℝ≥0∞) * ∫⁻ x, g x ∂ν := by
+    (hg : Measurable g) : ∫⁻ ω, (∑' x : ω.pts, g x.val) ∂P ≤ (z : ℝ≥0∞) * ∫⁻ x, g x ∂ν := by
   have : IsProbabilityMeasure P := hP.isProbabilityMeasure
   simpa using hP.lintegral_tsum_le (F := fun p ↦ g p.1) (hg.comp measurable_fst)
 
 theorem SatisfiesGNZ.lintegral_tsum_window_pts_le (hP : SatisfiesGNZ ν φ z β P) {B : Set S}
     (hB : MeasurableSet B) {g : S → ℝ≥0∞} (hg : Measurable g) :
-    ∫⁻ ω, (∑' x : ↑(ω.pts ∩ B), g x.1) ∂P ≤ (z : ℝ≥0∞) * ∫⁻ x in B, g x ∂ν := by
+    ∫⁻ ω, (∑' x : ↑(ω.pts ∩ B), g x.val) ∂P ≤ (z : ℝ≥0∞) * ∫⁻ x in B, g x ∂ν := by
   simp_rw [fun ω : PointConfig S ↦ tsum_inter_eq_indicator ω.pts B g, ← lintegral_indicator hB]
   exact hP.lintegral_tsum_pts_le (hg.indicator hB)
 
@@ -954,7 +960,7 @@ theorem SatisfiesGNZ.lintegral_tsum_distinctTuples_le {ν : Measure S} [SigmaFin
     (hφ_meas : Measurable (Function.uncurry φ)) {z β : ℝ≥0} {P : Measure (PointConfig S)}
     (hP : SatisfiesGNZ ν φ z β P) (m : ℕ) {F : (Fin m → S) × PointConfig S → ℝ≥0∞}
     (hF : Measurable F) :
-    ∫⁻ ω, (∑' t : distinctTuples m ω.pts, F (t.1, ω.eraseSet (range t.1))) ∂P ≤
+    ∫⁻ ω, (∑' t : distinctTuples m ω.pts, F (t.val, ω.eraseSet (range t.val))) ∂P ≤
       (z : ℝ≥0∞) ^ m * ∫⁻ t : Fin m → S, ∫⁻ ω, F (t, ω) ∂P ∂Measure.pi (fun _ : Fin m ↦ ν) := by
   rw [hP.lintegral_tsum_distinctTuples_eq hφ hφ_meas m hF]; gcongr
   exact mul_le_of_le_one_right' (expNegENNReal_le_one _)
@@ -964,7 +970,7 @@ theorem SatisfiesGNZ.lintegral_tsum_distinctTuples_pts_le {ν : Measure S} [Sigm
     {φ : S → S → ℝ≥0∞} (hφ : IsSymmetricPairPotential φ)
     (hφ_meas : Measurable (Function.uncurry φ)) {z β : ℝ≥0} {P : Measure (PointConfig S)}
     (hP : SatisfiesGNZ ν φ z β P) (m : ℕ) {g : (Fin m → S) → ℝ≥0∞} (hg : Measurable g) :
-    ∫⁻ ω, (∑' t : distinctTuples m ω.pts, g t.1) ∂P ≤
+    ∫⁻ ω, (∑' t : distinctTuples m ω.pts, g t.val) ∂P ≤
       (z : ℝ≥0∞) ^ m * ∫⁻ t : Fin m → S, g t ∂Measure.pi (fun _ : Fin m ↦ ν) := by
   have : IsProbabilityMeasure P := hP.isProbabilityMeasure
   simpa using hP.lintegral_tsum_distinctTuples_le hφ hφ_meas m (F := fun p ↦ g p.1)
@@ -983,14 +989,14 @@ variable (ν : Measure S) [IsLocallyFiniteMeasure ν] [NullSingletonClass ν]
   (z β : ℝ≥0) {Λ : Set S} (hΛ : MeasurableSet Λ) (hνΛ : ν Λ ≠ ⊤) (γ : PointConfig S)
 include hφ hφ_meas hΛ hνΛ
 theorem lintegral_tsum_gibbsSpecMeasure_le {F : S × PointConfig S → ℝ≥0∞} (hF : Measurable F) :
-    ∫⁻ ω, (∑' x : ω.pts, F (x.1, ω.erasePt x.1)) ∂gibbsSpecMeasure ν φ z β Λ γ ≤
+    ∫⁻ ω, (∑' x : ω.pts, F (x.val, ω.erasePt x.val)) ∂gibbsSpecMeasure ν φ z β Λ γ ≤
       (z : ℝ≥0∞) * ∫⁻ x in Λ, ∫⁻ ω, F (x, ω) ∂gibbsSpecMeasure ν φ z β Λ γ ∂ν := by
   refine ((satisfiesGNZ_gibbsSpecMeasure ν hφ hφ_meas z β hΛ hνΛ γ).lintegral_tsum_le hF).trans ?_
   gcongr; exact boundaryIntensity_le ν φ β Λ γ
 
 theorem lintegral_tsum_distinctTuples_gibbsSpecMeasure_le (m : ℕ) {g : (Fin m → S) → ℝ≥0∞}
     (hg : Measurable g) :
-    ∫⁻ ω, (∑' t : distinctTuples m ω.pts, g t.1) ∂gibbsSpecMeasure ν φ z β Λ γ ≤
+    ∫⁻ ω, (∑' t : distinctTuples m ω.pts, g t.val) ∂gibbsSpecMeasure ν φ z β Λ γ ≤
       (z : ℝ≥0∞) ^ m * ∫⁻ t in Set.univ.pi (fun _ : Fin m ↦ Λ), g t
         ∂Measure.pi (fun _ : Fin m ↦ ν) := by
   have : IsFiniteMeasure ((ν.restrict Λ).withDensity
@@ -1004,7 +1010,7 @@ theorem lintegral_tsum_distinctTuples_gibbsSpecMeasure_le (m : ℕ) {g : (Fin m 
 
 theorem lintegral_tsum_distinctTuples_window_gibbsSpecMeasure_le (m : ℕ) {g : (Fin m → S) → ℝ≥0∞}
     (hg : Measurable g) :
-    ∫⁻ ω, (∑' t : distinctTuples m (ω.pts ∩ Λ), g t.1) ∂gibbsSpecMeasure ν φ z β Λ γ ≤
+    ∫⁻ ω, (∑' t : distinctTuples m (ω.pts ∩ Λ), g t.val) ∂gibbsSpecMeasure ν φ z β Λ γ ≤
       (z : ℝ≥0∞) ^ m * ∫⁻ t in Set.univ.pi (fun _ : Fin m ↦ Λ), g t
         ∂Measure.pi (fun _ : Fin m ↦ ν) := by
   rw [lintegral_congr_ae <| (ae_window_eq_self_gibbsSpecMeasure ν φ z β hΛ γ).mono fun ω hω ↦ by
@@ -1097,8 +1103,8 @@ variable {S : Type*} [MetricSpace S] [ProperSpace S] [MeasurableSpace S] [BorelS
 /-- On a proper metric Borel space, `authorizedPairConfigs A` is measurable for measurable `A`. -/
 theorem measurableSet_authorizedPairConfigs {A : Set (S × S)} (hA : MeasurableSet A) :
     MeasurableSet (authorizedPairConfigs A) := by
-  let F : S × PointConfig S → ℝ≥0∞ := fun p ↦ ∑' y : p.2.pts, A.indicator 1 (p.1, y.1)
-  have heq : authorizedPairConfigs A = {ω | ∑' x : ω.pts, F (x.1, ω.erasePt x.1) = 0} := by
+  let F : S × PointConfig S → ℝ≥0∞ := fun p ↦ ∑' y : p.2.pts, A.indicator 1 (p.1, y.val)
+  have heq : authorizedPairConfigs A = {ω | ∑' x : ω.pts, F (x.val, ω.erasePt x.val) = 0} := by
     ext ω; simp only [mem_authorizedPairConfigs_iff, isAuthorizedPairConfig_iff, mem_ofPred_eq, F,
       tsum_eq_zero_iff, Subtype.forall, PointConfig.pts_erasePt, Set.mem_sdiff, mem_singleton_iff]
     refine ⟨fun h x hx y ⟨hy, hyx⟩ ↦ indicator_of_notMem (h x hx y hy (Ne.symm hyx)) _,
@@ -1114,19 +1120,20 @@ variable {ν : Measure S} {φ : S → S → ℝ≥0∞} {z β : ℝ≥0} {P : Me
 theorem SatisfiesGNZ.measure_compl_authorizedPairConfigs_eq_zero (hβ : β ≠ 0)
     (hP : SatisfiesGNZ ν φ z β P) (hA : MeasurableSet A) (hA_top : ∀ x y, (x, y) ∈ A → φ x y = ⊤) :
     P (authorizedPairConfigs A)ᶜ = 0 := by
-  let F : S × PointConfig S → ℝ≥0∞ := fun p ↦ ∑' y : p.2.pts, A.indicator 1 (p.1, y.1)
+  let F : S × PointConfig S → ℝ≥0∞ := fun p ↦ ∑' y : p.2.pts, A.indicator 1 (p.1, y.val)
   have hF : Measurable F := measurable_tsum_pts_prod S (measurable_one.indicator hA)
   have hrhs_zero (x : S) (ω : PointConfig S) : F (x, ω) * insertionBoltzmannFactor φ β x ω = 0 := by
     by_cases h0 : F (x, ω) = 0
     · rw [h0, zero_mul]
-    · obtain ⟨y, hy⟩ : ∃ y : ω.pts, A.indicator (1 : S × S → ℝ≥0∞) (x, y.1) ≠ 0 := by
+    · obtain ⟨y, hy⟩ : ∃ y : ω.pts, A.indicator (1 : S × S → ℝ≥0∞) (x, y.val) ≠ 0 := by
         by_contra hall; push Not at hall; exact h0 (tsum_eq_zero_iff.mpr hall)
-      have hxy : (x, y.1) ∈ A := by_contra fun hnot ↦ hy (indicator_of_notMem hnot _)
+      have hxy : (x, y.val) ∈ A := by_contra fun hnot ↦ hy (indicator_of_notMem hnot _)
       have htop : insertionPairEnergy φ x ω = ⊤ := top_unique <| by
-        rw [← hA_top x y.1 hxy, insertionPairEnergy_def]; exact le_tsum (fun u : ω.pts ↦ φ x u.1) y
+        rw [← hA_top x y.val hxy, insertionPairEnergy_def]
+        exact le_tsum (fun u : ω.pts ↦ φ x u.val) y
       rw [insertionBoltzmannFactor_def, htop, ENNReal.mul_top (ENNReal.coe_ne_zero.mpr hβ),
         expNegENNReal_top, mul_zero]
-  have hlhs_zero : ∫⁻ ω, (∑' x : ω.pts, F (x.1, ω.erasePt x.1)) ∂P = 0 := by
+  have hlhs_zero : ∫⁻ ω, (∑' x : ω.pts, F (x.val, ω.erasePt x.val)) ∂P = 0 := by
     rw [hP.lintegral_tsum_eq hF]; simp_rw [hrhs_zero, lintegral_zero, mul_zero]
   refine le_antisymm ((lintegral_indicator_one (measurableSet_authorizedPairConfigs hA).compl).symm
     ▸ (lintegral_mono fun ω ↦ ?_).trans_eq hlhs_zero) bot_le
@@ -1137,8 +1144,8 @@ theorem SatisfiesGNZ.measure_compl_authorizedPairConfigs_eq_zero (hβ : β ≠ 0
     obtain ⟨x, hx, y, hy, hxy, hAxy⟩ := hnot
     have hy_er : y ∈ (ω.erasePt x).pts := by rw [PointConfig.pts_erasePt]; exact ⟨hy, Ne.symm hxy⟩
     exact (show (1 : ℝ≥0∞) = A.indicator 1 (x, y) by rw [indicator_of_mem hAxy]; rfl).trans_le
-      ((le_tsum (fun u : (ω.erasePt x).pts ↦ A.indicator 1 (x, u.1)) ⟨y, hy_er⟩).trans
-        (le_tsum (fun u : ω.pts ↦ F (u.1, ω.erasePt u.1)) ⟨x, hx⟩))
+      ((le_tsum (fun u : (ω.erasePt x).pts ↦ A.indicator 1 (x, u.val)) ⟨y, hy_er⟩).trans
+        (le_tsum (fun u : ω.pts ↦ F (u.val, ω.erasePt u.val)) ⟨x, hx⟩))
   · rw [indicator_of_notMem hω]; exact bot_le
 
 theorem SatisfiesGNZ.ae_isAuthorizedPairConfig (hβ : β ≠ 0) (hP : SatisfiesGNZ ν φ z β P)
@@ -1218,7 +1225,7 @@ theorem exists_not_satisfiesGNZ :
   have hF : Measurable F := (measurable_one.indicator measurableSet_Icc).comp measurable_fst
   have hgnz := h.lintegral_tsum_eq hF
   rw [lintegral_dirac' PointConfig.empty (measurable_tsum_erasePt hF),
-    tsum_eq_zero_iff.mpr fun x ↦ False.elim (by simpa using x.2)] at hgnz
+    tsum_eq_zero_iff.mpr fun x ↦ False.elim (by simpa using x.property)] at hgnz
   simp [F, insertionBoltzmannFactor_zero_potential, lintegral_indicator_one measurableSet_Icc]
     at hgnz
 

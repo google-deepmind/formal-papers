@@ -33,6 +33,11 @@ particular polynomials and `Complex.exp`) are differentially algebraic.
   `Complex.isDiffAlgOn_eval_polynomial`, `Complex.isDiffAlgOn_cexp`,
   `Complex.not_isDiffTransOn_cexp`: rational multiples of polynomial exponentials are
   differentially algebraic.
+
+## References
+
+* Sebastian Eterović, Adele Padgett, *Some equations involving the gamma function*,
+  arXiv:2310.01658 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,27 +54,27 @@ namespace Complex
 for all `z ∈ U`. -/
 def IsDiffAlgOn (U : Set ℂ) (f : ℂ → ℂ) : Prop :=
   ∃ (n : ℕ) (P : MvPolynomial (Option (Fin (n + 1))) ℂ), P ≠ 0 ∧
-    ∀ z ∈ U, MvPolynomial.eval (Option.elim' z fun k : Fin (n + 1) ↦ iteratedDeriv k.1 f z) P = 0
+    ∀ z ∈ U, MvPolynomial.eval (Option.elim' z fun k : Fin (n + 1) ↦ iteratedDeriv k.val f z) P = 0
 
 /-- A function `f : ℂ → ℂ` is *differentially transcendental* on `U : Set ℂ` over `ℂ(z)` if no
 nonzero polynomial `P ∈ ℂ[X, Y_0, …, Y_n]` vanishes identically on `(z, f(z), …, f^{(n)}(z))` for
 `z ∈ U`. -/
 def IsDiffTransOn (U : Set ℂ) (f : ℂ → ℂ) : Prop :=
   ∀ (n : ℕ) (P : MvPolynomial (Option (Fin (n + 1))) ℂ), P ≠ 0 →
-    ∃ z ∈ U, MvPolynomial.eval (Option.elim' z fun k : Fin (n + 1) ↦ iteratedDeriv k.1 f z) P ≠ 0
+    ∃ z ∈ U, MvPolynomial.eval (Option.elim' z fun k : Fin (n + 1) ↦ iteratedDeriv k.val f z) P ≠ 0
 
 /-- Definitional unfolding of `Complex.IsDiffAlgOn`. -/
 theorem isDiffAlgOn_def (U : Set ℂ) (f : ℂ → ℂ) :
     IsDiffAlgOn U f ↔ ∃ (n : ℕ) (P : MvPolynomial (Option (Fin (n + 1))) ℂ), P ≠ 0 ∧
       ∀ z ∈ U,
-        MvPolynomial.eval (Option.elim' z fun k : Fin (n + 1) ↦ iteratedDeriv k.1 f z) P = 0 :=
+        MvPolynomial.eval (Option.elim' z fun k : Fin (n + 1) ↦ iteratedDeriv k.val f z) P = 0 :=
   Iff.rfl
 
 /-- Definitional unfolding of `Complex.IsDiffTransOn`. -/
 theorem isDiffTransOn_def (U : Set ℂ) (f : ℂ → ℂ) :
     IsDiffTransOn U f ↔ ∀ (n : ℕ) (P : MvPolynomial (Option (Fin (n + 1))) ℂ), P ≠ 0 →
       ∃ z ∈ U,
-        MvPolynomial.eval (Option.elim' z fun k : Fin (n + 1) ↦ iteratedDeriv k.1 f z) P ≠ 0 :=
+        MvPolynomial.eval (Option.elim' z fun k : Fin (n + 1) ↦ iteratedDeriv k.val f z) P ≠ 0 :=
   Iff.rfl
 
 /-- `Complex.IsDiffTransOn` is the negation of `Complex.IsDiffAlgOn`. -/
@@ -87,7 +92,8 @@ theorem isDiffTransOn_iff_totalDegree_ne_zero {U : Set ℂ} (hU : U.Nonempty) {f
     IsDiffTransOn U f ↔
       ∀ (n : ℕ) (P : MvPolynomial (Option (Fin (n + 1))) ℂ), P.totalDegree ≠ 0 →
         ∃ z ∈ U,
-          MvPolynomial.eval (Option.elim' z fun k : Fin (n + 1) ↦ iteratedDeriv k.1 f z) P ≠ 0 := by
+          MvPolynomial.eval (Option.elim' z fun k : Fin (n + 1) ↦ iteratedDeriv k.val f z) P ≠
+            0 := by
   refine ⟨fun h n P hd ↦ h n P fun h0 ↦ hd (h0 ▸ MvPolynomial.totalDegree_zero), fun h n P hP ↦ ?_⟩
   by_cases hd : P.totalDegree = 0
   · obtain ⟨z₀, hz₀⟩ := hU; refine ⟨z₀, hz₀, fun hc ↦ hP ?_⟩
@@ -109,8 +115,8 @@ theorem IsDiffAlgOn.congr_of_eqOn {U : Set ℂ} (hU : IsOpen U) {f g : ℂ → �
     (hfg : Set.EqOn f g U) (hf : IsDiffAlgOn U f) : IsDiffAlgOn U g := by
   obtain ⟨n, P, hP, hvan⟩ := hf; refine ⟨n, P, hP, fun z hz ↦ ?_⟩
   have hev : f =ᶠ[𝓝 z] g := Filter.eventuallyEq_iff_exists_mem.mpr ⟨U, hU.mem_nhds hz, hfg⟩
-  have hiter : ∀ k : Fin (n + 1), iteratedDeriv k.1 g z = iteratedDeriv k.1 f z := fun k ↦
-    (hev.symm.iteratedDeriv k.1).eq_of_nhds
+  have hiter : ∀ k : Fin (n + 1), iteratedDeriv k.val g z = iteratedDeriv k.val f z := fun k ↦
+    (hev.symm.iteratedDeriv k.val).eq_of_nhds
   simpa [hiter] using hvan z hz
 
 /-- Differential transcendence on an open set depends only on the values on that set. -/
@@ -144,7 +150,7 @@ theorem isDiffAlgOn_iff_exists_mvPolynomial_polynomial {U : Set ℂ} {f : ℂ �
       ∃ (n : ℕ) (Q : MvPolynomial (Fin (n + 1)) (Polynomial ℂ)), Q ≠ 0 ∧
         ∀ z ∈ U,
           MvPolynomial.eval₂ (Polynomial.evalRingHom z)
-            (fun k : Fin (n + 1) ↦ iteratedDeriv k.1 f z) Q = 0 := by
+            (fun k : Fin (n + 1) ↦ iteratedDeriv k.val f z) Q = 0 := by
   constructor
   · rintro ⟨n, P, hP, hvan⟩
     refine ⟨n, MvPolynomial.optionEquivRight ℂ (Fin (n + 1)) P,
@@ -187,7 +193,7 @@ private theorem clear_ratFunc_denoms {n : ℕ} (Q : MvPolynomial (Fin (n + 1)) (
     by_cases hd : d ∈ Q.support
     · have hc : P.coeff d = (Q.coeff d).num * q d := by
         simp only [P, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
-        rw [Finset.sum_eq_single d (fun _ _ h ↦ ite_eq_right h) (fun h ↦ False.elim (h hd)),
+        rw [Finset.sum_eq_single d (fun _ _ h ↦ ite_eq_right h.symm) (fun h ↦ False.elim (h hd)),
           ite_eq_left rfl]
       rw [hc, map_mul, hq d hd, map_mul]
       have hne := ratFunc_algebraMap_ne_zero (RatFunc.denom_ne_zero (Q.coeff d))
@@ -202,7 +208,7 @@ private theorem clear_ratFunc_denoms {n : ℕ} (Q : MvPolynomial (Fin (n + 1)) (
               rw [RatFunc.num_div_denom]; ring
     · have hc : P.coeff d = 0 := by
         simp only [P, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
-        exact Finset.sum_eq_zero fun b hb ↦ ite_eq_right fun h : b = d ↦ hd (h ▸ hb)
+        exact Finset.sum_eq_zero fun b hb ↦ ite_eq_right fun h : d = b ↦ hd (h ▸ hb)
       rw [hc, MvPolynomial.notMem_support_iff.mp hd, map_zero, mul_zero]
   · intro z v hz; rw [MvPolynomial.eval₂_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun d hd ↦ ?_
@@ -220,7 +226,7 @@ theorem isDiffAlgOn_iff_exists_mvPolynomial_ratFunc {U : Set ℂ} {f : ℂ → �
       ∃ (n : ℕ) (Q : MvPolynomial (Fin (n + 1)) (RatFunc ℂ)), Q ≠ 0 ∧
         ∀ z ∈ U, (∀ d ∈ Q.support, (Q.coeff d).denom.eval z ≠ 0) →
           ∑ d ∈ Q.support, RatFunc.eval (RingHom.id ℂ) z (Q.coeff d) *
-            d.prod (fun k e ↦ iteratedDeriv k.1 f z ^ e) = 0 := by
+            d.prod (fun k e ↦ iteratedDeriv k.val f z ^ e) = 0 := by
   rw [isDiffAlgOn_iff_exists_mvPolynomial_polynomial]; constructor
   · rintro ⟨n, P, hP, hvan⟩
     let Q := MvPolynomial.map (algebraMap (Polynomial ℂ) (RatFunc ℂ)) P
@@ -269,9 +275,9 @@ theorem isDiffAlgOn_of_eq_rat_mul_cexp {U : Set ℂ} (hU : IsOpen U) {f : ℂ �
         r.coeff (Finsupp.single (1 : Fin 2) 1)) h0
       have hne : (Finsupp.single (0 : Fin 2) 1 : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 1 := fun h ↦ by
         have := congrArg (fun m : Fin 2 →₀ ℕ ↦ m 0) h; simp at this
-      rw [MvPolynomial.coeff_sub, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_C_mul,
-        MvPolynomial.coeff_X, MvPolynomial.coeff_X, ite_eq_left rfl, ite_eq_right hne,
-        mul_one, mul_zero, sub_zero, AddMonoidAlgebra.coeff_zero] at hc
+      rw [AddMonoidAlgebra.coeff_sub, sub_apply, MvPolynomial.coeff_C_mul,
+        MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X, MvPolynomial.coeff_X, ite_eq_left rfl,
+        ite_eq_right hne.symm, mul_one, mul_zero, sub_zero, AddMonoidAlgebra.coeff_zero] at hc
       exact mul_ne_zero (mul_ne_zero hH hP) hH hc
     refine ⟨1, R, hR, fun z hz ↦ ?_⟩
     rw [MvPolynomial.eval₂_sub, MvPolynomial.eval₂_mul, MvPolynomial.eval₂_mul,

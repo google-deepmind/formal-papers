@@ -613,7 +613,6 @@ def uniqueAlgEquiv (A : ι → Type*) [∀ i, Semiring (A i)] [∀ i, Algebra R 
     (⨂[R] i, A i) ≃ₐ[R] A default :=
   _root_.AlgEquiv.ofLinearEquiv
     (subsingletonEquiv (R := R) (s := A) default)
-    (by simp [one_def])
     (LinearMap.map_mul_iff _ |>.mpr <| by
       ext x y
       simp [tprod_mul_tprod])
@@ -626,7 +625,6 @@ theorem uniqueAlgEquiv_def (A : ι → Type*) [∀ i, Semiring (A i)] [∀ i, Al
     uniqueAlgEquiv R A =
       _root_.AlgEquiv.ofLinearEquiv
         (subsingletonEquiv (R := R) (s := A) default)
-        (by simp [one_def])
         (LinearMap.map_mul_iff _ |>.mpr <| by
           ext x y
           simp [tprod_mul_tprod]) :=

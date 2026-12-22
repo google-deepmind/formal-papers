@@ -690,11 +690,11 @@ theorem exists_kPlus_eq_tStepENorm (m : ℕ) {A : Finset ℕ} (hAne : A.Nonempty
       · simp
   | succ m ih =>
     classical
-    let AdmA := {p : Σ k : Fin (A.card + 1), (Fin k.1 → A.powerset) //
-      IsAdmissible (fun i ↦ (p.2 i).1)}
+    let AdmA := {p : Σ k : Fin (A.card + 1), (Fin k.val → A.powerset) //
+      IsAdmissible (fun i ↦ (p.2 i).val)}
     let val : AdmA → ℝ≥0∞ := fun p ↦
-      (1 / 2 : ℝ≥0∞) * ∑ i : Fin p.1.1.1,
-        tStepENorm m (Tsirelson.restrict (p.1.2 i).1 (Tsirelson.restrict A x))
+      (1 / 2 : ℝ≥0∞) * ∑ i : Fin p.val.1.val,
+        tStepENorm m (Tsirelson.restrict (p.val.2 i).val (Tsirelson.restrict A x))
     have hsup_le :
         (⨆ (k : ℕ) (E : Fin k → Finset ℕ) (_ : IsAdmissible E),
           (1 / 2 : ℝ≥0∞) * ∑ i : Fin k,
@@ -764,8 +764,8 @@ theorem exists_kPlus_eq_tStepENorm (m : ℕ) {A : Finset ℕ} (hAne : A.Nonempty
     have hEqMax : tStepENorm (m + 1) (Tsirelson.restrict A x) =
         max (tStepENorm m (Tsirelson.restrict A x)) (⨆ p : AdmA, val p) :=
       le_antisymm (max_le (le_max_left _ _) hsup_le) (max_le (le_max_left _ _)
-        (iSup_le fun p ↦ le_max_of_le_right <| le_iSup_of_le p.1.1.1 <|
-          le_iSup_of_le (fun i ↦ (p.1.2 i).1) <| le_iSup_of_le p.2 le_rfl))
+        (iSup_le fun p ↦ le_max_of_le_right <| le_iSup_of_le p.val.1.val <|
+          le_iSup_of_le (fun i ↦ (p.val.2 i).val) <| le_iSup_of_le p.property le_rfl))
     by_cases hcase : (⨆ p : AdmA, val p) ≤ tStepENorm m (Tsirelson.restrict A x)
     · rw [hEqMax, max_eq_left hcase]; exact ih hAne hApos hx
     · push Not at hcase
@@ -777,16 +777,17 @@ theorem exists_kPlus_eq_tStepENorm (m : ℕ) {A : Finset ℕ} (hAne : A.Nonempty
       have hsupEq : (⨆ p : AdmA, val p) = val p₀ :=
         le_antisymm (iSup_le hp₀) (le_iSup val p₀)
       rw [hEqMax, max_eq_right hcase.le, hsupEq]
-      have hsub (i : Fin p₀.1.1.1) : (p₀.1.2 i).1 ⊆ A := Finset.mem_powerset.1 (p₀.1.2 i).2
-      have hch (i : Fin p₀.1.1.1) : ∃ f S, KPlus f S ∧ S ⊆ (p₀.1.2 i).1 ∧
+      have hsub (i : Fin p₀.val.1.val) : (p₀.val.2 i).val ⊆ A :=
+          Finset.mem_powerset.1 (p₀.val.2 i).property
+      have hch (i : Fin p₀.val.1.val) : ∃ f S, KPlus f S ∧ S ⊆ (p₀.val.2 i).val ∧
           ENNReal.ofReal (∑ n ∈ S, f n * x n) =
-            tStepENorm m (Tsirelson.restrict (p₀.1.2 i).1 x) :=
-        ih (p₀.2.nonempty i) (fun n hn ↦ hApos n (hsub i hn)) (fun n hn ↦ hx n (hsub i hn))
+            tStepENorm m (Tsirelson.restrict (p₀.val.2 i).val x) :=
+        ih (p₀.property.nonempty i) (fun n hn ↦ hApos n (hsub i hn)) (fun n hn ↦ hx n (hsub i hn))
       choose f S hfK hSsub hSval using hch
       have hSadm : IsAdmissible S :=
-        (isAdmissible_iff S).2 ⟨p₀.2.one_le, fun i ↦ (hfK i).nonempty,
-          fun i n hn ↦ p₀.2.le_of_mem i (hSsub i hn),
-          fun hij a ha b hb ↦ p₀.2.lt_of_lt hij (hSsub _ ha) (hSsub _ hb)⟩
+        (isAdmissible_iff S).2 ⟨p₀.property.one_le, fun i ↦ (hfK i).nonempty,
+          fun i n hn ↦ p₀.property.le_of_mem i (hSsub i hn),
+          fun hij a ha b hb ↦ p₀.property.lt_of_lt hij (hSsub _ ha) (hSsub _ hb)⟩
       refine ⟨fun n ↦ (1 / 2 : ℝ) * ∑ i, f i n, Finset.univ.biUnion S, KPlus.avg hSadm hfK,
         Finset.biUnion_subset.2 fun i _ ↦ (hSsub i).trans (hsub i), ?_⟩
       simp only [val]
@@ -831,11 +832,11 @@ theorem exists_mPlus_eq_modStepENorm (m : ℕ) {A : Finset ℕ} (hAne : A.Nonemp
       · simp
   | succ m ih =>
     classical
-    let AdmA := {p : Σ k : Fin (A.card + 1), (Fin k.1 → A.powerset) //
-      IsModAdmissible (fun i ↦ (p.2 i).1)}
+    let AdmA := {p : Σ k : Fin (A.card + 1), (Fin k.val → A.powerset) //
+      IsModAdmissible (fun i ↦ (p.2 i).val)}
     let val : AdmA → ℝ≥0∞ := fun p ↦
-      (1 / 2 : ℝ≥0∞) * ∑ i : Fin p.1.1.1,
-        modStepENorm m (Tsirelson.restrict (p.1.2 i).1 (Tsirelson.restrict A x))
+      (1 / 2 : ℝ≥0∞) * ∑ i : Fin p.val.1.val,
+        modStepENorm m (Tsirelson.restrict (p.val.2 i).val (Tsirelson.restrict A x))
     have hsup_le :
         (⨆ (k : ℕ) (E : Fin k → Finset ℕ) (_ : IsModAdmissible E),
           (1 / 2 : ℝ≥0∞) * ∑ i : Fin k,
@@ -906,8 +907,8 @@ theorem exists_mPlus_eq_modStepENorm (m : ℕ) {A : Finset ℕ} (hAne : A.Nonemp
     have hEqMax : modStepENorm (m + 1) (Tsirelson.restrict A x) =
         max (modStepENorm m (Tsirelson.restrict A x)) (⨆ p : AdmA, val p) :=
       le_antisymm (max_le (le_max_left _ _) hsup_le) (max_le (le_max_left _ _)
-        (iSup_le fun p ↦ le_max_of_le_right <| le_iSup_of_le p.1.1.1 <|
-          le_iSup_of_le (fun i ↦ (p.1.2 i).1) <| le_iSup_of_le p.2 le_rfl))
+        (iSup_le fun p ↦ le_max_of_le_right <| le_iSup_of_le p.val.1.val <|
+          le_iSup_of_le (fun i ↦ (p.val.2 i).val) <| le_iSup_of_le p.property le_rfl))
     by_cases hcase : (⨆ p : AdmA, val p) ≤ modStepENorm m (Tsirelson.restrict A x)
     · rw [hEqMax, max_eq_left hcase]; exact ih hAne hApos hx
     · push Not at hcase
@@ -919,16 +920,17 @@ theorem exists_mPlus_eq_modStepENorm (m : ℕ) {A : Finset ℕ} (hAne : A.Nonemp
       have hsupEq : (⨆ p : AdmA, val p) = val p₀ :=
         le_antisymm (iSup_le hp₀) (le_iSup val p₀)
       rw [hEqMax, max_eq_right hcase.le, hsupEq]
-      have hsub (i : Fin p₀.1.1.1) : (p₀.1.2 i).1 ⊆ A := Finset.mem_powerset.1 (p₀.1.2 i).2
-      have hch (i : Fin p₀.1.1.1) : ∃ f S, MPlus f S ∧ S ⊆ (p₀.1.2 i).1 ∧
+      have hsub (i : Fin p₀.val.1.val) : (p₀.val.2 i).val ⊆ A :=
+          Finset.mem_powerset.1 (p₀.val.2 i).property
+      have hch (i : Fin p₀.val.1.val) : ∃ f S, MPlus f S ∧ S ⊆ (p₀.val.2 i).val ∧
           ENNReal.ofReal (∑ n ∈ S, f n * x n) =
-            modStepENorm m (Tsirelson.restrict (p₀.1.2 i).1 x) :=
-        ih (p₀.2.2.1 i) (fun n hn ↦ hApos n (hsub i hn)) (fun n hn ↦ hx n (hsub i hn))
+            modStepENorm m (Tsirelson.restrict (p₀.val.2 i).val x) :=
+        ih (p₀.property.2.1 i) (fun n hn ↦ hApos n (hsub i hn)) (fun n hn ↦ hx n (hsub i hn))
       choose f S hfM hSsub hSval using hch
       have hSadm : IsModAdmissible S :=
-        ⟨p₀.2.1, fun i ↦ (hfM i).nonempty,
-          fun i n hn ↦ p₀.2.2.2.1 i n (hSsub i hn),
-          fun _ _ hij ↦ (p₀.2.2.2.2 hij).mono (hSsub _) (hSsub _)⟩
+        ⟨p₀.property.1, fun i ↦ (hfM i).nonempty,
+          fun i n hn ↦ p₀.property.2.2.1 i n (hSsub i hn),
+          fun _ _ hij ↦ (p₀.property.2.2.2 hij).mono (hSsub _) (hSsub _)⟩
       refine ⟨fun n ↦ (1 / 2 : ℝ) * ∑ i, f i n, Finset.univ.biUnion S, MPlus.avg hSadm hfM,
         Finset.biUnion_subset.2 fun i _ ↦ (hSsub i).trans (hsub i), ?_⟩
       simp only [val]
@@ -1178,8 +1180,8 @@ theorem chunking_hasBlocks {a b M : ℕ} (ha : 1 ≤ a) (hM : M ≤ (2 ^ b - 1) 
             have hlt := hord (show (⟨t, by omega⟩ : Fin M) < ⟨t + 1, ht⟩ from
               Fin.mk_lt_mk.2 (Nat.lt_succ_self t)) y hy x hx
             omega
-        let u₁ : Fin a → ℕ → ℝ := fun i ↦ u ⟨i.1, i.2.trans hle⟩
-        let U₁ : Fin a → Finset ℕ := fun i ↦ U ⟨i.1, i.2.trans hle⟩
+        let u₁ : Fin a → ℕ → ℝ := fun i ↦ u ⟨i.val, i.isLt.trans hle⟩
+        let U₁ : Fin a → Finset ℕ := fun i ↦ U ⟨i.val, i.isLt.trans hle⟩
         have hAdm₁ : IsAdmissible U₁ :=
           (isAdmissible_iff U₁).2 ⟨ha, fun i ↦ (hu _).nonempty, fun i x hx ↦ hge _ x hx,
             fun hij x hx y hy ↦ hord (Fin.mk_lt_mk.2 hij) x hx y hy⟩
@@ -1187,8 +1189,8 @@ theorem chunking_hasBlocks {a b M : ℕ} (ha : 1 ≤ a) (hM : M ≤ (2 ^ b - 1) 
             (Finset.univ.biUnion U₁) :=
           HasBlocks.of_kPlus (KPlus.avg hAdm₁ fun i ↦ hu _)
         let M' := M - a
-        let u₂ : Fin M' → ℕ → ℝ := fun j ↦ u ⟨a + j.1, by omega⟩
-        let U₂ : Fin M' → Finset ℕ := fun j ↦ U ⟨a + j.1, by omega⟩
+        let u₂ : Fin M' → ℕ → ℝ := fun j ↦ u ⟨a + j.val, by omega⟩
+        let U₂ : Fin M' → Finset ℕ := fun j ↦ U ⟨a + j.val, by omega⟩
         have hM' : M' ≤ (2 ^ b - 1) * (2 * a) := by
           have hpow : 1 ≤ 2 ^ b := Nat.one_le_two_pow
           have h2 : 2 ^ (b + 1) = 2 * 2 ^ b := by rw [pow_succ, mul_comm]
@@ -1199,7 +1201,7 @@ theorem chunking_hasBlocks {a b M : ℕ} (ha : 1 ≤ a) (hM : M ≤ (2 ^ b - 1) 
             (Finset.univ.biUnion U₂) :=
           ih (a := 2 * a) (M := M') (by omega) hM' (fun j ↦ hu _)
             (fun hij x hx y hy ↦ hord (Fin.mk_lt_mk.2 (by omega)) x hx y hy)
-            (fun j x hx ↦ by have := hstep_ge (a + j.1) (by omega) x hx; omega)
+            (fun j x hx ↦ by have := hstep_ge (a + j.val) (by omega) x hx; omega)
         have hord12 : ∀ x ∈ Finset.univ.biUnion U₁, ∀ y ∈ Finset.univ.biUnion U₂, x < y := by
           intro x hx y hy
           obtain ⟨i, _, hi⟩ := Finset.mem_biUnion.1 hx
@@ -1219,13 +1221,14 @@ theorem chunking_hasBlocks {a b M : ℕ} (ha : 1 ≤ a) (hM : M ≤ (2 ^ b - 1) 
           ext n; simp only [Finset.mem_union, Finset.mem_biUnion, Finset.mem_univ, true_and]
           constructor
           · rintro (⟨i, hi⟩ | ⟨j, hj⟩)
-            · exact ⟨⟨i.1, i.2.trans hle⟩, hi⟩
-            · exact ⟨⟨a + j.1, by omega⟩, hj⟩
+            · exact ⟨⟨i.val, i.isLt.trans hle⟩, hi⟩
+            · exact ⟨⟨a + j.val, by omega⟩, hj⟩
           · rintro ⟨i, hi⟩
-            by_cases hlt : i.1 < a
-            · exact Or.inl ⟨⟨i.1, hlt⟩, hi⟩
-            · have hidx : (⟨a + (i.1 - a), by omega⟩ : Fin M) = i := Fin.ext (by dsimp only; omega)
-              exact Or.inr ⟨⟨i.1 - a, by omega⟩, by simpa [U₂, hidx] using hi⟩
+            by_cases hlt : i.val < a
+            · exact Or.inl ⟨⟨i.val, hlt⟩, hi⟩
+            · have hidx : (⟨a + (i.val - a), by omega⟩ : Fin M) = i :=
+                Fin.ext (by dsimp only; omega)
+              exact Or.inr ⟨⟨i.val - a, by omega⟩, by simpa [U₂, hidx] using hi⟩
         rwa [hB, hSum, hUnion] at hcomb
 
 /-- **Chunking Lemma for `HasBlocks`**: if `g` has `HasBlocks M` with `T ⊆ [a, ∞)` and

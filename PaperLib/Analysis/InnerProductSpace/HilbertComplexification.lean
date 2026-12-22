@@ -52,6 +52,11 @@ All results hold strictly under standard Lean axioms.
   `WithLp.finrank_complexification_euclideanSpace_fin2`:
   Euclidean coordinate isometry, complexified orthonormal bases, finite-sum inner-product
   expansions, dimension equality, and planar `Fin 2` benchmarks.
+
+## References
+
+* Adrian P. C. Lim, *An unitary representation of inhomogeneous ${\rm SL}(2,\mathbb{C})$ using
+  surfaces in $\mathbb{R}^4$*, arXiv:2303.00156 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

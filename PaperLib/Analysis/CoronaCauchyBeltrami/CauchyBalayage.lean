@@ -693,21 +693,21 @@ private lemma balayage_errorKernel_measurable {x₀ u : ℂ} (hu : ‖u‖ = 1) 
   have hr_sm_cont : Continuous r_sm := continuous_balayageSmearRad x₀ u L₀ φ ε₀
   have heq : (fun p : ℂ × ℝ ↦ balayageErrorKernel x₀ u L₀ φ ε₀ p.1 p.2) =
       fun p : ℂ × ℝ ↦ ⨆ ε : {ε : ℝ // ε₀ ≤ ε},
-        ‖smoothCauchyKernel ε.1 (p.1 - γ p.2) -
+        ‖smoothCauchyKernel ε.val (p.1 - γ p.2) -
           (2 : ℂ)⁻¹ * ∫ v in Set.Icc (-1 : ℝ) 1,
-            smoothCauchyKernel ε.1 (γ (π p.1 + r_sm p.1 * v) - γ p.2)‖ₑ := by
+            smoothCauchyKernel ε.val (γ (π p.1 + r_sm p.1 * v) - γ p.2)‖ₑ := by
     ext ⟨η, t⟩
     simp only [balayageErrorKernel, iSup_subtype']
     refine iSup_congr fun ε ↦ ?_
-    rw [avg_Icc_eq_unit_interval (fun s ↦ smoothCauchyKernel ε.1 (γ s - γ t)) (π η)
+    rw [avg_Icc_eq_unit_interval (fun s ↦ smoothCauchyKernel ε.val (γ s - γ t)) (π η)
       (balayageSmearRad_pos x₀ u L₀ φ hε₀ η)]
   rw [heq]
   refine (lowerSemicontinuous_iSup fun ε ↦ ?_).measurable
-  have hε : 0 < ε.1 := hε₀.trans_le ε.2
+  have hε : 0 < ε.val := hε₀.trans_le ε.property
   have hcont_int : Continuous (fun p : ℂ × ℝ ↦
       ∫ v in Set.Icc (-1 : ℝ) 1,
-        smoothCauchyKernel ε.1 (γ (π p.1 + r_sm p.1 * v) - γ p.2)) := by
-    refine MeasureTheory.continuous_of_dominated (bound := fun _ ↦ ε.1⁻¹) ?_ ?_
+        smoothCauchyKernel ε.val (γ (π p.1 + r_sm p.1 * v) - γ p.2)) := by
+    refine MeasureTheory.continuous_of_dominated (bound := fun _ ↦ ε.val⁻¹) ?_ ?_
       (integrableOn_const (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top)) ?_
     · intro p
       exact ((continuous_smoothCauchyKernel hε).comp ((hγ_cont.comp (continuous_const.add
@@ -719,9 +719,9 @@ private lemma balayage_errorKernel_measurable {x₀ u : ℂ} (hu : ‖u‖ = 1) 
         ((hπ_cont.comp continuous_fst).add ((hr_sm_cont.comp continuous_fst).mul
           continuous_const))).sub (hγ_cont.comp continuous_snd))
   have hcont : Continuous (fun p : ℂ × ℝ ↦
-      smoothCauchyKernel ε.1 (p.1 - γ p.2) -
+      smoothCauchyKernel ε.val (p.1 - γ p.2) -
         (2 : ℂ)⁻¹ * ∫ v in Set.Icc (-1 : ℝ) 1,
-          smoothCauchyKernel ε.1 (γ (π p.1 + r_sm p.1 * v) - γ p.2)) :=
+          smoothCauchyKernel ε.val (γ (π p.1 + r_sm p.1 * v) - γ p.2)) :=
     ((continuous_smoothCauchyKernel hε).comp (continuous_fst.sub
       (hγ_cont.comp continuous_snd))).sub (continuous_const.mul hcont_int)
   exact (continuous_eNorm.comp hcont).lowerSemicontinuous

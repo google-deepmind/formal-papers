@@ -66,7 +66,7 @@ private def tree1D_n1 : Tree1D :=
     (.split 969298 (.leaf 500000) (.leaf 450000))
 
 private lemma checkTree1D_n1_ok : checkTree1D 1 877192 1000000 tree1D_n1 = true := by
-  decide
+  decide +kernel
 
 private def treeFixed1 : Tree1D :=
   tree1D_n1
@@ -82,7 +82,7 @@ private def tree1D_n2L : Tree1D :=
        (.split 786400 (.leaf 400000) (.split 798267 (.leaf 400000) (.leaf 400000))))
 
 private lemma checkTree1D_n2L_ok : checkTree1D 2 620268 810134 tree1D_n2L = true := by
-  decide
+  decide +kernel
 
 private def tree1D_n2RL : Tree1D :=
   .split 857600
@@ -98,7 +98,7 @@ private def tree1D_n2RL : Tree1D :=
           (.split 899133 (.leaf 400000) (.leaf 400000))))
 
 private lemma checkTree1D_n2RL_ok : checkTree1D 2 810134 905067 tree1D_n2RL = true := by
-  decide
+  decide +kernel
 
 private def tree1D_n2RR : Tree1D :=
   .split 952533
@@ -110,7 +110,7 @@ private def tree1D_n2RR : Tree1D :=
     (.split 976266 (.split 964399 (.leaf 400000) (.leaf 400000)) (.leaf 400000))
 
 private lemma checkTree1D_n2RR_ok : checkTree1D 2 905067 1000000 tree1D_n2RR = true := by
-  decide
+  decide +kernel
 
 private def treeFixed2 : Tree1D :=
   (.split 810134 tree1D_n2L (.split 905067 tree1D_n2RL tree1D_n2RR))
@@ -126,7 +126,7 @@ private def tree1D_n3L : Tree1D :=
     (.split 691529 (.leaf 425000) (.split 722376 (.leaf 400000) (.leaf 400000)))
 
 private lemma checkTree1D_n3L_ok : checkTree1D 3 506447 753223 tree1D_n3L = true := by
-  decide
+  decide +kernel
 
 private def tree1D_n3RLL : Tree1D :=
   .split 784070
@@ -136,7 +136,7 @@ private def tree1D_n3RLL : Tree1D :=
        (.split 807205 (.leaf 400000) (.leaf 400000)))
 
 private lemma checkTree1D_n3RLL_ok : checkTree1D 3 753223 814917 tree1D_n3RLL = true := by
-  decide
+  decide +kernel
 
 private def tree1D_n3RLR : Tree1D :=
   .split 845764
@@ -148,7 +148,7 @@ private def tree1D_n3RLR : Tree1D :=
        (.split 868899 (.leaf 400000) (.leaf 400000)))
 
 private lemma checkTree1D_n3RLR_ok : checkTree1D 3 814917 876611 tree1D_n3RLR = true := by
-  decide
+  decide +kernel
 
 private def tree1D_n3RR : Tree1D :=
   .split 938305
@@ -158,7 +158,7 @@ private def tree1D_n3RR : Tree1D :=
     (.split 969152 (.split 953728 (.leaf 350000) (.leaf 350000)) (.leaf 350000))
 
 private lemma checkTree1D_n3RR_ok : checkTree1D 3 876611 1000000 tree1D_n3RR = true := by
-  decide
+  decide +kernel
 
 private def treeFixed3 : Tree1D :=
   (.split 753223 tree1D_n3L (.split 876611 (.split 814917 tree1D_n3RLL tree1D_n3RLR) tree1D_n3RR))
@@ -178,7 +178,7 @@ private def tree1D_n4L : Tree1D :=
        (.split 684210 (.leaf 400000) (.leaf 400000)))
 
 private lemma checkTree1D_n4L_ok : checkTree1D 4 438596 719298 tree1D_n4L = true := by
-  decide
+  decide +kernel
 
 private def tree1D_n4RL : Tree1D :=
   .split 789473
@@ -190,7 +190,7 @@ private def tree1D_n4RL : Tree1D :=
        (.split 842105 (.leaf 350000) (.leaf 350000)))
 
 private lemma checkTree1D_n4RL_ok : checkTree1D 4 719298 859649 tree1D_n4RL = true := by
-  decide
+  decide +kernel
 
 private def tree1D_n4RR : Tree1D :=
   .split 929824
@@ -200,7 +200,7 @@ private def tree1D_n4RR : Tree1D :=
     (.split 964912 (.split 947368 (.leaf 350000) (.leaf 350000)) (.leaf 350000))
 
 private lemma checkTree1D_n4RR_ok : checkTree1D 4 859649 1000000 tree1D_n4RR = true := by
-  decide
+  decide +kernel
 
 private def treeFixed4 : Tree1D :=
   (.split 719298 tree1D_n4L (.split 859649 tree1D_n4RL tree1D_n4RR))
@@ -216,7 +216,7 @@ private def tree1D_n5L : Tree1D :=
     (.split 620182 (.leaf 400000) (.split 658164 (.leaf 400000) (.leaf 400000)))
 
 private lemma checkTree1D_n5L_ok : checkTree1D 5 392292 696146 tree1D_n5L = true := by
-  decide
+  decide +kernel
 
 private def tree1D_n5RL : Tree1D :=
   .split 772109
@@ -226,7 +226,7 @@ private def tree1D_n5RL : Tree1D :=
        (.split 829082 (.leaf 350000) (.leaf 350000)))
 
 private lemma checkTree1D_n5RL_ok : checkTree1D 5 696146 848073 tree1D_n5RL = true := by
-  decide
+  decide +kernel
 
 private def tree1D_n5RR : Tree1D :=
   .split 924036
@@ -236,7 +236,7 @@ private def tree1D_n5RR : Tree1D :=
     (.split 962018 (.leaf 350000) (.leaf 350000))
 
 private lemma checkTree1D_n5RR_ok : checkTree1D 5 848073 1000000 tree1D_n5RR = true := by
-  decide
+  decide +kernel
 
 private def treeFixed5 : Tree1D :=
   (.split 696146 tree1D_n5L (.split 848073 tree1D_n5RL tree1D_n5RR))
@@ -252,7 +252,7 @@ private def tree1D_n6L : Tree1D :=
     (.split 598820 (.leaf 400000) (.split 638938 (.leaf 350000) (.leaf 350000)))
 
 private lemma checkTree1D_n6L_ok : checkTree1D 6 358112 679056 tree1D_n6L = true := by
-  decide
+  decide +kernel
 
 private def tree1D_n6R : Tree1D :=
   .split 839528
@@ -268,7 +268,7 @@ private def tree1D_n6R : Tree1D :=
        (.split 959882 (.leaf 350000) (.leaf 350000)))
 
 private lemma checkTree1D_n6R_ok : checkTree1D 6 679056 1000000 tree1D_n6R = true := by
-  decide
+  decide +kernel
 
 private def treeFixed6 : Tree1D :=
   (.split 679056 tree1D_n6L tree1D_n6R)
@@ -282,7 +282,7 @@ private def tree1D_n7L : Tree1D :=
     (.split 582216 (.leaf 400000) (.split 623994 (.leaf 350000) (.leaf 350000)))
 
 private lemma checkTree1D_n7L_ok : checkTree1D 7 331547 665773 tree1D_n7L = true := by
-  decide
+  decide +kernel
 
 private def tree1D_n7R : Tree1D :=
   .split 832886
@@ -294,7 +294,7 @@ private def tree1D_n7R : Tree1D :=
        (.split 958221 (.leaf 300000) (.leaf 300000)))
 
 private lemma checkTree1D_n7R_ok : checkTree1D 7 665773 1000000 tree1D_n7R = true := by
-  decide
+  decide +kernel
 
 private def treeFixed7 : Tree1D :=
   (.split 665773 tree1D_n7L tree1D_n7R)
@@ -308,7 +308,7 @@ private def tree1D_n8L : Tree1D :=
     (.split 568833 (.leaf 400000) (.split 611950 (.leaf 350000) (.leaf 350000)))
 
 private lemma checkTree1D_n8L_ok : checkTree1D 8 310134 655067 tree1D_n8L = true := by
-  decide
+  decide +kernel
 
 private def tree1D_n8R : Tree1D :=
   .split 827533
@@ -320,7 +320,7 @@ private def tree1D_n8R : Tree1D :=
        (.split 956883 (.leaf 300000) (.leaf 300000)))
 
 private lemma checkTree1D_n8R_ok : checkTree1D 8 655067 1000000 tree1D_n8R = true := by
-  decide
+  decide +kernel
 
 private def treeFixed8 : Tree1D :=
   (.split 655067 tree1D_n8L tree1D_n8R)
@@ -342,7 +342,7 @@ private def tree1D_n9 : Tree1D :=
           (.split 955774 (.leaf 300000) (.leaf 300000))))
 
 private lemma checkTree1D_n9_ok : checkTree1D 9 292397 1000000 tree1D_n9 = true := by
-  decide
+  decide +kernel
 
 private def treeFixed9 : Tree1D :=
   tree1D_n9
@@ -364,7 +364,7 @@ private def tree1D_n10 : Tree1D :=
           (.split 954837 (.leaf 300000) (.leaf 300000))))
 
 private lemma checkTree1D_n10_ok : checkTree1D 10 277392 1000000 tree1D_n10 = true := by
-  decide
+  decide +kernel
 
 private def treeFixed10 : Tree1D :=
   tree1D_n10
@@ -384,7 +384,7 @@ private def tree1D_n11 : Tree1D :=
           (.split 954030 (.leaf 300000) (.leaf 300000))))
 
 private lemma checkTree1D_n11_ok : checkTree1D 11 264483 1000000 tree1D_n11 = true := by
-  decide
+  decide +kernel
 
 private def treeFixed11 : Tree1D :=
   tree1D_n11
@@ -404,7 +404,7 @@ private def tree1D_n12 : Tree1D :=
           (.split 953326 (.leaf 300000) (.leaf 300000))))
 
 private lemma checkTree1D_n12_ok : checkTree1D 12 253223 1000000 tree1D_n12 = true := by
-  decide
+  decide +kernel
 
 private def treeFixed12 : Tree1D :=
   tree1D_n12
@@ -419,7 +419,7 @@ private def tree2D_largeLLL : Tree2D :=
 
 private lemma checkTree2D_largeLLL_ok :
     checkTree2D 13 300000 1290000 0 250000 tree2D_largeLLL = true := by
-  decide
+  decide +kernel
 
 private def tree2D_largeLLRL : Tree2D :=
   .splitLam 375000
@@ -430,7 +430,7 @@ private def tree2D_largeLLRL : Tree2D :=
 
 private lemma checkTree2D_largeLLRL_ok :
     checkTree2D 13 300000 795000 250000 500000 tree2D_largeLLRL = true := by
-  decide
+  decide +kernel
 
 private def tree2D_largeLLRR : Tree2D :=
   .splitLam 375000
@@ -443,7 +443,7 @@ private def tree2D_largeLLRR : Tree2D :=
 
 private lemma checkTree2D_largeLLRR_ok :
     checkTree2D 13 795000 1290000 250000 500000 tree2D_largeLLRR = true := by
-  decide
+  decide +kernel
 
 private def tree2D_largeLR : Tree2D :=
   .splitLam 250000
@@ -452,7 +452,7 @@ private def tree2D_largeLR : Tree2D :=
 
 private lemma checkTree2D_largeLR_ok :
     checkTree2D 13 1290000 2280000 0 500000 tree2D_largeLR = true := by
-  decide
+  decide +kernel
 
 private def tree2D_largeRLLLL : Tree2D :=
   .splitTau 547500
@@ -463,7 +463,7 @@ private def tree2D_largeRLLLL : Tree2D :=
 
 private lemma checkTree2D_largeRLLLL_ok :
     checkTree2D 13 300000 795000 500000 625000 tree2D_largeRLLLL = true := by
-  decide
+  decide +kernel
 
 private def tree2D_largeRLLLRL : Tree2D :=
   .splitLam 687500
@@ -474,7 +474,7 @@ private def tree2D_largeRLLLRL : Tree2D :=
 
 private lemma checkTree2D_largeRLLLRL_ok :
     checkTree2D 13 300000 547500 625000 750000 tree2D_largeRLLLRL = true := by
-  decide
+  decide +kernel
 
 private def tree2D_largeRLLLRRL : Tree2D :=
   .splitTau 671250
@@ -483,7 +483,7 @@ private def tree2D_largeRLLLRRL : Tree2D :=
 
 private lemma checkTree2D_largeRLLLRRL_ok :
     checkTree2D 13 547500 795000 625000 687500 tree2D_largeRLLLRRL = true := by
-  decide
+  decide +kernel
 
 private def tree2D_largeRLLLRRR : Tree2D :=
   .splitTau 671250
@@ -494,7 +494,7 @@ private def tree2D_largeRLLLRRR : Tree2D :=
 
 private lemma checkTree2D_largeRLLLRRR_ok :
     checkTree2D 13 547500 795000 687500 750000 tree2D_largeRLLLRRR = true := by
-  decide
+  decide +kernel
 
 private def tree2D_largeRLLR : Tree2D :=
   .splitLam 625000
@@ -505,7 +505,7 @@ private def tree2D_largeRLLR : Tree2D :=
 
 private lemma checkTree2D_largeRLLR_ok :
     checkTree2D 13 795000 1290000 500000 750000 tree2D_largeRLLR = true := by
-  decide
+  decide +kernel
 
 private def tree2D_largeRLRLLLL : Tree2D :=
   .splitTau 423750
@@ -516,7 +516,7 @@ private def tree2D_largeRLRLLLL : Tree2D :=
 
 private lemma checkTree2D_largeRLRLLLL_ok :
     checkTree2D 13 300000 547500 750000 812500 tree2D_largeRLRLLLL = true := by
-  decide
+  decide +kernel
 
 private def tree2D_largeRLRLLLR : Tree2D :=
   .splitTau 423750
@@ -527,7 +527,7 @@ private def tree2D_largeRLRLLLR : Tree2D :=
 
 private lemma checkTree2D_largeRLRLLLR_ok :
     checkTree2D 13 300000 547500 812500 875000 tree2D_largeRLRLLLR = true := by
-  decide
+  decide +kernel
 
 private def tree2D_largeRLRLLRL : Tree2D :=
   .splitTau 671250
@@ -538,7 +538,7 @@ private def tree2D_largeRLRLLRL : Tree2D :=
 
 private lemma checkTree2D_largeRLRLLRL_ok :
     checkTree2D 13 547500 795000 750000 812500 tree2D_largeRLRLLRL = true := by
-  decide
+  decide +kernel
 
 private def tree2D_largeRLRLLRR : Tree2D :=
   .splitTau 671250
@@ -551,7 +551,7 @@ private def tree2D_largeRLRLLRR : Tree2D :=
 
 private lemma checkTree2D_largeRLRLLRR_ok :
     checkTree2D 13 547500 795000 812500 875000 tree2D_largeRLRLLRR = true := by
-  decide
+  decide +kernel
 
 private def tree2D_largeRLRLRLL : Tree2D :=
   .splitTau 423750
@@ -564,7 +564,7 @@ private def tree2D_largeRLRLRLL : Tree2D :=
 
 private lemma checkTree2D_largeRLRLRLL_ok :
     checkTree2D 13 300000 547500 875000 937500 tree2D_largeRLRLRLL = true := by
-  decide
+  decide +kernel
 
 private def tree2D_largeRLRLRLR : Tree2D :=
   .splitTau 423750
@@ -575,7 +575,7 @@ private def tree2D_largeRLRLRLR : Tree2D :=
 
 private lemma checkTree2D_largeRLRLRLR_ok :
     checkTree2D 13 300000 547500 937500 1000000 tree2D_largeRLRLRLR = true := by
-  decide
+  decide +kernel
 
 private def tree2D_largeRLRLRR : Tree2D :=
   .splitLam 937500
@@ -592,21 +592,21 @@ private def tree2D_largeRLRLRR : Tree2D :=
 
 private lemma checkTree2D_largeRLRLRR_ok :
     checkTree2D 13 547500 795000 875000 1000000 tree2D_largeRLRLRR = true := by
-  decide
+  decide +kernel
 
 private def tree2D_largeRLRR : Tree2D :=
   .leaf 300000
 
 private lemma checkTree2D_largeRLRR_ok :
     checkTree2D 13 795000 1290000 750000 1000000 tree2D_largeRLRR = true := by
-  decide
+  decide +kernel
 
 private def tree2D_largeRR : Tree2D :=
   .leaf 300000
 
 private lemma checkTree2D_largeRR_ok :
     checkTree2D 13 1290000 2280000 500000 1000000 tree2D_largeRR = true := by
-  decide
+  decide +kernel
 
 private def treeLargeN : Tree2D :=
   (.splitLam 500000

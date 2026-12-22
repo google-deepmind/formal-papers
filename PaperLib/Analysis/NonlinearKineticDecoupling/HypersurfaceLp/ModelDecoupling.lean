@@ -293,11 +293,11 @@ private lemma modelQuad_dilated_packing {m M : ℕ} (hM : 1 ≤ M) {R_dil : ℝ}
     ext i
     have hi := congrArg (fun x : EuclideanSpace ℝ (Fin m) ↦ x i) hsc
     simp only [gridCenter_apply] at hi
-    have h1 : (((a₁ i).1 : ℝ) + 1 / 2) / (M : ℝ) = (((a₂ i).1 : ℝ) + 1 / 2) / (M : ℝ) := by
+    have h1 : (((a₁ i).val : ℝ) + 1 / 2) / (M : ℝ) = (((a₂ i).val : ℝ) + 1 / 2) / (M : ℝ) := by
       linarith
     have h2 := congrArg (· * (M : ℝ)) h1
     rw [div_mul_cancel₀ _ hMr_pos.ne', div_mul_cancel₀ _ hMr_pos.ne'] at h2
-    have hnat : ((a₁ i).1 : ℝ) = ((a₂ i).1 : ℝ) := by linarith
+    have hnat : ((a₁ i).val : ℝ) = ((a₂ i).val : ℝ) := by linarith
     exact_mod_cast hnat
   have hsqrt : Real.sqrt (((R_dil * (M : ℝ))⁻¹) ^ 2) = (R_dil * (M : ℝ))⁻¹ :=
     Real.sqrt_sq (by positivity)
@@ -324,19 +324,19 @@ private lemma modelQuad_dilated_packing {m M : ℕ} (hM : 1 ≤ M) {R_dil : ℝ}
     have h2 : |x i - centerMap a₂ i| < Real.sqrt (((R_dil * (M : ℝ))⁻¹) ^ 2) / 2 := hx₂ i
     have hdist : Real.sqrt (((R_dil * (M : ℝ))⁻¹) ^ 2) ≤ |centerMap a₁ i - centerMap a₂ i| := by
       have hdiff : centerMap a₁ i - centerMap a₂ i =
-          (((a₁ i).1 : ℝ) - ((a₂ i).1 : ℝ)) * (R_dil * (M : ℝ))⁻¹ := by
+          (((a₁ i).val : ℝ) - ((a₂ i).val : ℝ)) * (R_dil * (M : ℝ))⁻¹ := by
         simp only [centerMap, PiLp.smul_apply, smul_eq_mul, gridCenter_apply]
         field_simp [hR_pos.ne', hMr_pos.ne']; ring
       rw [hdiff, abs_mul, abs_of_pos (inv_pos.mpr (mul_pos hR_pos hMr_pos)), hsqrt]
-      have hge1 : (1 : ℝ) ≤ |((a₁ i).1 : ℝ) - ((a₂ i).1 : ℝ)| := by
-        have hne_val : (a₁ i).1 ≠ (a₂ i).1 := fun h ↦ hi (Fin.ext h)
+      have hge1 : (1 : ℝ) ≤ |((a₁ i).val : ℝ) - ((a₂ i).val : ℝ)| := by
+        have hne_val : (a₁ i).val ≠ (a₂ i).val := fun h ↦ hi (Fin.ext h)
         rcases lt_or_gt_of_ne hne_val with hlt | hgt
-        · have : (((a₁ i).1 : ℝ) + 1) ≤ ((a₂ i).1 : ℝ) := by exact_mod_cast hlt
+        · have : (((a₁ i).val : ℝ) + 1) ≤ ((a₂ i).val : ℝ) := by exact_mod_cast hlt
           rw [abs_of_neg (by linarith)]; linarith
-        · have : (((a₂ i).1 : ℝ) + 1) ≤ ((a₁ i).1 : ℝ) := by exact_mod_cast hgt
+        · have : (((a₂ i).val : ℝ) + 1) ≤ ((a₁ i).val : ℝ) := by exact_mod_cast hgt
           rw [abs_of_pos (by linarith)]; linarith
       calc (R_dil * (M : ℝ))⁻¹ = 1 * (R_dil * (M : ℝ))⁻¹ := (one_mul _).symm
-        _ ≤ |((a₁ i).1 : ℝ) - ((a₂ i).1 : ℝ)| * (R_dil * (M : ℝ))⁻¹ :=
+        _ ≤ |((a₁ i).val : ℝ) - ((a₂ i).val : ℝ)| * (R_dil * (M : ℝ))⁻¹ :=
           mul_le_mul_of_nonneg_right hge1 (by positivity)
     have htri : |centerMap a₁ i - centerMap a₂ i| ≤
         |x i - centerMap a₁ i| + |x i - centerMap a₂ i| := by

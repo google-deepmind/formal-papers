@@ -40,6 +40,11 @@ length-ball finiteness), and complete periodic-orbit classifications on the cano
   `MetricGraph.cycleOrbitBwd`, `MetricGraph.scatteringWeight_cycleGraph_eq_zero`,
   `MetricGraph.minOrbitLength_cycleGraph`, `MetricGraph.exists_cycleOrbit_backtrack_witness`,
   `MetricGraph.exists_bouquet_negative_scattering_witness`
+
+## References
+
+* Corentin Léna, Andrea Serio, *Concrete method for recovering the Euler characteristic of
+  quantum graphs*, arXiv:2002.02911 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -244,14 +249,16 @@ theorem finite_periodicOrbit_length_le [Finite BEdge] (G : MetricGraph V BEdge E
     exact_mod_cast (lt_of_le_of_lt ((le_div_iff₀ hℓ₀).mpr (hmul.trans hc)) hN).le
   let f : { p : G.PeriodicOrbit // G.orbitLength p ≤ R } →
       (Fin (N + 1) → Option (BEdge × Bool)) :=
-    fun p i ↦ (Quotient.out (p.1 : Quotient (closedStepListSetoid G))).steps[i.1]?
+    fun p i ↦ (Quotient.out (p.val : Quotient (closedStepListSetoid G))).steps[i.val]?
   refine Finite.of_injective f fun p₁ p₂ heq ↦ Subtype.ext ?_
-  let q₁ : Quotient (closedStepListSetoid G) := p₁.1
-  let q₂ : Quotient (closedStepListSetoid G) := p₂.1
-  have hq1 : PeriodicOrbit.mk q₁.out = p₁.1 := Quotient.out_eq q₁
-  have hq2 : PeriodicOrbit.mk q₂.out = p₂.1 := Quotient.out_eq q₂
-  have hl1 : q₁.out.steps.length ≤ N := hstep_bound _ (by rw [← orbitLength_mk, hq1]; exact p₁.2)
-  have hl2 : q₂.out.steps.length ≤ N := hstep_bound _ (by rw [← orbitLength_mk, hq2]; exact p₂.2)
+  let q₁ : Quotient (closedStepListSetoid G) := p₁.val
+  let q₂ : Quotient (closedStepListSetoid G) := p₂.val
+  have hq1 : PeriodicOrbit.mk q₁.out = p₁.val := Quotient.out_eq q₁
+  have hq2 : PeriodicOrbit.mk q₂.out = p₂.val := Quotient.out_eq q₂
+  have hl1 : q₁.out.steps.length ≤ N :=
+      hstep_bound _ (by rw [← orbitLength_mk, hq1]; exact p₁.property)
+  have hl2 : q₂.out.steps.length ≤ N :=
+      hstep_bound _ (by rw [← orbitLength_mk, hq2]; exact p₂.property)
   have hsteps : q₁.out.steps = q₂.out.steps := List.ext_getElem? fun i ↦ by
     by_cases hi : i < N + 1
     · exact congrFun heq ⟨i, hi⟩
@@ -268,7 +275,7 @@ theorem exists_orbitLength_eq_minOrbitLength [Finite BEdge] [Nonempty BEdge]
   have hfin := G.finite_periodicOrbit_length_le R
   let _ := Fintype.ofFinite { p : G.PeriodicOrbit // G.orbitLength p ≤ R }
   let S : Finset ℝ := Finset.univ.image fun x : { p : G.PeriodicOrbit // G.orbitLength p ≤ R } ↦
-    G.orbitLength x.1
+    G.orbitLength x.val
   have hS_ne : S.Nonempty :=
     ⟨G.orbitLength p₀, Finset.mem_image.mpr ⟨⟨p₀, le_rfl⟩, Finset.mem_univ _, rfl⟩⟩
   let m := S.min' hS_ne
@@ -334,18 +341,18 @@ $\ell_{\min}(\mathcal{G}) = \min\bigl(\inf_{\mathrm{loop}} \ell_e,\; 2 \inf_e \e
 theorem minOrbitLength_eq_min_of_exists_loop [Finite BEdge] [Nonempty BEdge]
     (G : MetricGraph V BEdge Empty) (hex : ∃ e : BEdge, G.src e = G.tgt e) :
     G.minOrbitLength =
-      min (⨅ e : { e : BEdge // G.src e = G.tgt e }, G.edgeLen e.1)
+      min (⨅ e : { e : BEdge // G.src e = G.tgt e }, G.edgeLen e.val)
         (2 * ⨅ e : BEdge, G.edgeLen e) := by
   classical
   rw [G.minOrbitLength_eq_iInf]
   let f : BEdge → ℝ := fun e ↦ if G.src e = G.tgt e then G.edgeLen e else 2 * G.edgeLen e
   have hbdd_f : BddBelow (Set.range f) := (Set.finite_range f).bddBelow
   have hbdd_loop : BddBelow (Set.range fun e : { e : BEdge // G.src e = G.tgt e } ↦
-    G.edgeLen e.1) := (Set.finite_range _).bddBelow
+    G.edgeLen e.val) := (Set.finite_range _).bddBelow
   have hbdd_all : BddBelow (Set.range G.edgeLen) := (Set.finite_range G.edgeLen).bddBelow
   refine le_antisymm (le_min ?_ ?_) (le_ciInf fun e ↦ ?_)
   · exact le_csInf ⟨_, ⟨⟨hex.choose, hex.choose_spec⟩, rfl⟩⟩ fun _ ⟨e, he⟩ ↦
-      he ▸ by simpa [f, e.2] using ciInf_le hbdd_f e.1
+      he ▸ by simpa [f, e.property] using ciInf_le hbdd_f e.val
   · have hhalf : (⨅ e, f e) / 2 ≤ ⨅ e, G.edgeLen e := le_ciInf fun e ↦ by
       have hfe := ciInf_le hbdd_f e
       have h2 : f e ≤ 2 * G.edgeLen e := by

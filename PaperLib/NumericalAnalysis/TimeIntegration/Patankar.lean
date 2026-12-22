@@ -97,6 +97,12 @@ index type `[Fintype ι] [DecidableEq ι]`:
   `NumericalAnalysis.patankarMatrix_boundary_guard_sharpness`,
   `NumericalAnalysis.mpe_sharpness_vs_explicit_euler_finTwo`,
   `NumericalAnalysis.mpeStepMatrix_neg_step_sharpness`.
+
+## References
+
+* Simone Cacace, Alessio Oliviero, Mario Pezzella, *Modified Patankar Semi-Lagrangian Scheme for
+  the Optimal Control of Production-Destruction Systems*, arXiv:2501.13085 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

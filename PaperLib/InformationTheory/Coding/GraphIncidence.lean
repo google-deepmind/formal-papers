@@ -73,6 +73,11 @@ with finitely many edges over arbitrary fields, following Dankelmann, Key, and R
   `SimpleGraph.top_fin_three_zmod_three_dual_sharpness`,
   `SimpleGraph.top_fin_three_zmod_two_incidenceCode_witness`,
   `SimpleGraph.cycleGraph_four_zmod_three_incidenceCode_witness`.
+
+## References
+
+* Rupali S. Jain, B. Surendranath Reddy, Wajid M. Shaikh, *Construction of Linear Codes from the
+  Unit Graph $G(\mathbb{Z}_{n})$*, arXiv:2307.05169 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -243,7 +248,7 @@ private lemma isEdgeConnected_iff_forall_card_cutEdges {V : Type*} [Fintype V] [
     have hsub : Subtype.val '' (cutEdges G S : Set G.edgeFinset) ⊆ F := by
       rintro _ ⟨e, he, rfl⟩
       obtain ⟨x, y, heq, hx, hy⟩ := mem_cutEdges_iff.mp he
-      have hxy : G.Adj x y := (G.mem_edgeSet).mp (heq ▸ mem_edgeFinset.mp e.2)
+      have hxy : G.Adj x y := (G.mem_edgeSet).mp (heq ▸ mem_edgeFinset.mp e.property)
       simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hx hy
       rw [heq]
       by_contra hnotF
@@ -378,9 +383,9 @@ theorem hammingMinDist_incidenceCode_eq_toNat_of_char_two [Finite V] [Nontrivial
       have hv := congrFun h0 e₀
       rw [Pi.zero_apply] at hv
       have hsum : x e₀ = c u₀ + c w₀ := by
-        have h' : e₀ = ⟨s(u₀, w₀), he₀_eq ▸ e₀.2⟩ := Subtype.ext he₀_eq
+        have h' : e₀ = ⟨s(u₀, w₀), he₀_eq ▸ e₀.property⟩ := Subtype.ext he₀_eq
         rw [h']
-        exact vecMul_edgeIncMatrix_apply F G c (he₀_eq ▸ e₀.2)
+        exact vecMul_edgeIncMatrix_apply F G c (he₀_eq ▸ e₀.property)
       rw [hsum] at hv
       simp [c, hu₀, hw₀] at hv
     have hnorm : hammingNorm x ≤ (cutEdges G S).card := by
@@ -425,9 +430,9 @@ theorem hammingMinDist_incidenceCode_eq_toNat_of_char_two [Finite V] [Nontrivial
       have hcw : c w ≠ c v₀ := fun hEq ↦ hw (Finset.mem_filter.mpr ⟨Finset.mem_univ w, hEq⟩)
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, ne_eq]
       have hsum : (c ᵥ* G.edgeIncMatrix F) e = c u + c w := by
-        have h' : e = ⟨s(u, w), heq ▸ e.2⟩ := Subtype.ext heq
+        have h' : e = ⟨s(u, w), heq ▸ e.property⟩ := Subtype.ext heq
         rw [h']
-        exact vecMul_edgeIncMatrix_apply F G c (heq ▸ e.2)
+        exact vecMul_edgeIncMatrix_apply F G c (heq ▸ e.property)
       rw [hsum]
       intro h0
       exact hcw ((CharTwo.add_eq_zero.mp h0).symm.trans hcu)
@@ -499,7 +504,8 @@ private lemma ker_comp_bipartiteSignFlip [Fintype V] (hG : G.Connected) (F : Typ
     LinearMap.ker ((G.edgeIncMatrix F).vecMulLinear.comp
       (bipartiteSignFlip G F col).toLinearMap) = TauCeti.repetitionCode F V := by
   ext c
-  rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe, Matrix.vecMulLinear_apply,
+  rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Matrix.vecMulLinear_apply,
     TauCeti.mem_repetitionCode]
   constructor
   · intro hc
@@ -597,9 +603,9 @@ theorem hammingMinDist_incidenceCode_eq_toNat_of_isBipartite [Finite V] [Nontriv
       have hv := congrFun h0 e₀
       rw [Pi.zero_apply] at hv
       have hsum : x e₀ = if col u₀ then c w₀ - c u₀ else c u₀ - c w₀ := by
-        have h' : e₀ = ⟨s(u₀, w₀), he₀_eq ▸ e₀.2⟩ := Subtype.ext he₀_eq
+        have h' : e₀ = ⟨s(u₀, w₀), he₀_eq ▸ e₀.property⟩ := Subtype.ext he₀_eq
         rw [h']
-        exact bipartiteSignFlip_vecMul_edgeIncMatrix_apply G F col c (he₀_eq ▸ e₀.2)
+        exact bipartiteSignFlip_vecMul_edgeIncMatrix_apply G F col c (he₀_eq ▸ e₀.property)
       rw [hsum] at hv
       cases hcu : col u₀ <;> simp [c, hu₀, hw₀, hcu] at hv
     have hnorm : hammingNorm x ≤ (cutEdges G S).card := by
@@ -645,7 +651,7 @@ theorem hammingMinDist_incidenceCode_eq_toNat_of_isBipartite [Finite V] [Nontriv
           (bipartiteSignFlip G F col).toLinearMap) := by
         rw [ker_comp_bipartiteSignFlip G hG F col, TauCeti.mem_repetitionCode]
         exact ⟨c v₀, hc_const.symm⟩
-      rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         Matrix.vecMulLinear_apply] at hker
       exact hx0 (hax.trans hker)
     have hcard_le : (cutEdges G S).card ≤
@@ -658,9 +664,9 @@ theorem hammingMinDist_incidenceCode_eq_toNat_of_isBipartite [Finite V] [Nontriv
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, ne_eq]
       have hsum : (bipartiteSignFlip G F col c ᵥ* G.edgeIncMatrix F) e =
           if col u then c w - c u else c u - c w := by
-        have h' : e = ⟨s(u, w), heq ▸ e.2⟩ := Subtype.ext heq
+        have h' : e = ⟨s(u, w), heq ▸ e.property⟩ := Subtype.ext heq
         rw [h']
-        exact bipartiteSignFlip_vecMul_edgeIncMatrix_apply G F col c (heq ▸ e.2)
+        exact bipartiteSignFlip_vecMul_edgeIncMatrix_apply G F col c (heq ▸ e.property)
       rw [hsum]
       split_ifs
       · exact sub_ne_zero.mpr (fun h ↦ hcw (h.trans hcu))
@@ -809,12 +815,12 @@ theorem not_isAcyclic_and_girth_le_hammingNorm_of_mem_euclideanDual_incidenceCod
     Set.Finite.subset (Set.toFinite G.edgeSet) (edgeSet_mono hHG)
   let _ : Fintype H.edgeSet := Fintype.ofFinite H.edgeSet
   have hH_nb_fin (v : V) : Finite (H.neighborSet v) := by
-    refine Finite.of_injective (fun w ↦ (⟨s(v, w.1), hHG w.2⟩ : G.edgeSet)) ?_
+    refine Finite.of_injective (fun w ↦ (⟨s(v, w.val), hHG w.property⟩ : G.edgeSet)) ?_
     intro w₁ w₂ heq
     have hpair := Sym2.eq_iff.mp (congrArg Subtype.val heq)
     rcases hpair with ⟨_, hw⟩ | ⟨hvw, _⟩
     · exact Subtype.ext hw
-    · exact False.elim (H.ne_of_adj w₂.2 hvw)
+    · exact False.elim (H.ne_of_adj w₂.property hvw)
   let _ : H.LocallyFinite := fun v ↦ Fintype.ofFinite (H.neighborSet v)
   have hH_ne_bot : H ≠ ⊥ := by
     obtain ⟨⟨e, he⟩, hye⟩ := Function.ne_iff.mp hy0
@@ -855,25 +861,26 @@ theorem not_isAcyclic_and_girth_le_hammingNorm_of_mem_euclideanDual_incidenceCod
     have : Nontrivial C.supp := ⟨⟨⟨u, huC⟩, ⟨w, hwC⟩, fun h ↦ hadj.ne (congrArg Subtype.val h)⟩⟩
     have hC_edge_fin : Finite C.toSimpleGraph.edgeSet := by
       refine Finite.of_injective
-        (fun e ↦ (⟨e.1.map Subtype.val, C.toSimpleGraph_hom.map_mem_edgeSet e.2⟩ : H.edgeSet)) ?_
+        (fun e ↦ (⟨e.val.map Subtype.val,
+          C.toSimpleGraph_hom.map_mem_edgeSet e.property⟩ : H.edgeSet)) ?_
       intro e₁ e₂ heq
       exact Subtype.ext (Sym2.map.injective Subtype.val_injective (congrArg Subtype.val heq))
     have hC_nb_fin (x : C.supp) : Finite (C.toSimpleGraph.neighborSet x) :=
-      Finite.of_injective (fun z ↦ (⟨z.1, z.2⟩ : H.neighborSet x.1))
+      Finite.of_injective (fun z ↦ (⟨z.val, z.property⟩ : H.neighborSet x.val))
         (fun _ _ h ↦ Subtype.ext (Subtype.ext (by simpa using congrArg Subtype.val h)))
     let _ : C.toSimpleGraph.LocallyFinite := fun x ↦ Fintype.ofFinite _
     obtain ⟨x, _, _, hxdeg, _⟩ := hC_tree.exists_ne_and_degree_eq_one
-    have hdeg_eq : H.degree x.1 = C.toSimpleGraph.degree x := by
+    have hdeg_eq : H.degree x.val = C.toSimpleGraph.degree x := by
       rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
       refine Finset.card_bij
         (fun z hz ↦ ⟨z, (ConnectedComponent.sound
-          ((mem_neighborFinset H x.1 z).mp hz).reachable).symm.trans x.2⟩)
+          ((mem_neighborFinset H x.val z).mp hz).reachable).symm.trans x.property⟩)
         (fun z hz ↦ (mem_neighborFinset C.toSimpleGraph x _).mpr
-          ((mem_neighborFinset H x.1 z).mp hz))
+          ((mem_neighborFinset H x.val z).mp hz))
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun z hz ↦ ⟨z.1, (mem_neighborFinset H x.1 z.1).mpr
+        (fun z hz ↦ ⟨z.val, (mem_neighborFinset H x.val z.val).mpr
           ((mem_neighborFinset C.toSimpleGraph x z).mp hz), rfl⟩)
-    exact hH_deg_ne_one x.1 (hdeg_eq.trans hxdeg)
+    exact hH_deg_ne_one x.val (hdeg_eq.trans hxdeg)
   obtain ⟨a, c, hc⟩ := not_isAcyclic_iff_exists_isCycle.mp hH_not_acyc
   have hcG : (c.mapLe hHG).IsCycle := hc.mapLe hHG
   have hG_not_acyc : ¬ G.IsAcyclic := fun hG ↦ hG _ hcG

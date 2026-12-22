@@ -58,14 +58,14 @@ open scoped ContDiff Matrix
 sending `Sum.inl i ↦ x i` and `Sum.inr j ↦ Real.exp (x ⟨j.1, lt_of_lt_of_le j.2 hr⟩)`. -/
 noncomputable def evalExpPoly {n r : ℕ} (hr : r ≤ n)
     (P : MvPolynomial (Fin n ⊕ Fin r) ℝ) (x : Fin n → ℝ) : ℝ :=
-  MvPolynomial.eval (Sum.elim x (fun j : Fin r ↦ Real.exp (x ⟨j.1, lt_of_lt_of_le j.2 hr⟩))) P
+  MvPolynomial.eval (Sum.elim x (fun j : Fin r ↦ Real.exp (x ⟨j.val, lt_of_lt_of_le j.isLt hr⟩))) P
 
 /-- Defining equation of `Real.evalExpPoly`. -/
 lemma evalExpPoly_def {n r : ℕ} (hr : r ≤ n)
     (P : MvPolynomial (Fin n ⊕ Fin r) ℝ) (x : Fin n → ℝ) :
     evalExpPoly hr P x =
       MvPolynomial.eval
-        (Sum.elim x (fun j : Fin r ↦ Real.exp (x ⟨j.1, lt_of_lt_of_le j.2 hr⟩))) P :=
+        (Sum.elim x (fun j : Fin r ↦ Real.exp (x ⟨j.val, lt_of_lt_of_le j.isLt hr⟩))) P :=
   rfl
 
 /-- Formal partial derivative of an exponential polynomial with respect to coordinate `j : Fin n`,
@@ -73,16 +73,16 @@ incorporating `∂(exp xⱼ)/∂xⱼ = exp xⱼ` whenever `j.1 < r`. -/
 noncomputable def partialExpPoly {n r : ℕ} (j : Fin n)
     (P : MvPolynomial (Fin n ⊕ Fin r) ℝ) : MvPolynomial (Fin n ⊕ Fin r) ℝ :=
   MvPolynomial.pderiv (Sum.inl j) P +
-    if hj : j.1 < r then
-      MvPolynomial.X (Sum.inr ⟨j.1, hj⟩) * MvPolynomial.pderiv (Sum.inr ⟨j.1, hj⟩) P
+    if hj : j.val < r then
+      MvPolynomial.X (Sum.inr ⟨j.val, hj⟩) * MvPolynomial.pderiv (Sum.inr ⟨j.val, hj⟩) P
     else 0
 
 /-- Defining equation of `Real.partialExpPoly`. -/
 lemma partialExpPoly_def {n r : ℕ} (j : Fin n) (P : MvPolynomial (Fin n ⊕ Fin r) ℝ) :
     partialExpPoly j P =
       MvPolynomial.pderiv (Sum.inl j) P +
-        if hj : j.1 < r then
-          MvPolynomial.X (Sum.inr ⟨j.1, hj⟩) * MvPolynomial.pderiv (Sum.inr ⟨j.1, hj⟩) P
+        if hj : j.val < r then
+          MvPolynomial.X (Sum.inr ⟨j.val, hj⟩) * MvPolynomial.pderiv (Sum.inr ⟨j.val, hj⟩) P
         else 0 :=
   rfl
 
@@ -109,7 +109,8 @@ lemma evalExpPoly_X_inl {n r : ℕ} (hr : r ≤ n) (i : Fin n) (x : Fin n → �
 
 @[simp]
 lemma evalExpPoly_X_inr {n r : ℕ} (hr : r ≤ n) (j : Fin r) (x : Fin n → ℝ) :
-    evalExpPoly hr (MvPolynomial.X (Sum.inr j)) x = Real.exp (x ⟨j.1, lt_of_lt_of_le j.2 hr⟩) := by
+    evalExpPoly hr (MvPolynomial.X (Sum.inr j)) x =
+      Real.exp (x ⟨j.val, lt_of_lt_of_le j.isLt hr⟩) := by
   simp [evalExpPoly_def]
 
 @[simp]
@@ -171,7 +172,7 @@ theorem totalDegree_partialExpPoly_le {n r : ℕ} (j : Fin n)
   · split_ifs with hj
     · refine (MvPolynomial.totalDegree_mul _ _).trans ?_
       rw [MvPolynomial.totalDegree_X]
-      linarith [totalDegree_pderiv_le (Sum.inr ⟨j.1, hj⟩) P]
+      linarith [totalDegree_pderiv_le (Sum.inr ⟨j.val, hj⟩) P]
     · simp
 
 /-- Every exponential polynomial defines a `C^∞` function on `Fin n → ℝ`. -/
@@ -203,11 +204,11 @@ theorem contDiff_evalExpPoly {n r : ℕ} (hr : r ≤ n)
       exact contDiff_apply ℝ (fun _ : Fin n ↦ ℝ) i
     | inr j =>
       have : evalExpPoly hr (MvPolynomial.X (Sum.inr j)) =
-          fun x : Fin n → ℝ ↦ Real.exp (x ⟨j.1, lt_of_lt_of_le j.2 hr⟩) :=
+          fun x : Fin n → ℝ ↦ Real.exp (x ⟨j.val, lt_of_lt_of_le j.isLt hr⟩) :=
         funext (evalExpPoly_X_inr hr j)
       rw [this]
       exact Real.contDiff_exp.comp
-        (contDiff_apply ℝ (fun _ : Fin n ↦ ℝ) (⟨j.1, lt_of_lt_of_le j.2 hr⟩ : Fin n))
+        (contDiff_apply ℝ (fun _ : Fin n ↦ ℝ) (⟨j.val, lt_of_lt_of_le j.isLt hr⟩ : Fin n))
 
 /-- The Fréchet derivative of `evalExpPoly hr P` at `x` is given by `partialExpPoly`. -/
 theorem hasFDerivAt_evalExpPoly {n r : ℕ} (hr : r ≤ n)
@@ -265,7 +266,7 @@ theorem hasFDerivAt_evalExpPoly {n r : ℕ} (hr : r ≤ n)
         rw [hsum]
         exact (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) i).hasFDerivAt
       | inr k =>
-        let ik : Fin n := ⟨k.1, lt_of_lt_of_le k.2 hr⟩
+        let ik : Fin n := ⟨k.val, lt_of_lt_of_le k.isLt hr⟩
         have hfun : evalExpPoly hr (MvPolynomial.X (Sum.inr k)) =
             fun y : Fin n → ℝ ↦ Real.exp (y ik) :=
           funext (evalExpPoly_X_inr hr k)
@@ -274,8 +275,8 @@ theorem hasFDerivAt_evalExpPoly {n r : ℕ} (hr : r ≤ n)
             ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) j) =
             Real.exp (x ik) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) ik := by
           rw [Finset.sum_eq_single ik]
-          · have hk : ik.1 < r := k.2
-            have heqk : (⟨ik.1, hk⟩ : Fin r) = k := Fin.ext rfl
+          · have hk : ik.val < r := k.isLt
+            have heqk : (⟨ik.val, hk⟩ : Fin r) = k := Fin.ext rfl
             have : partialExpPoly ik
                 (MvPolynomial.X (Sum.inr k) : MvPolynomial (Fin n ⊕ Fin r) ℝ) =
                 MvPolynomial.X (Sum.inr k) := by
@@ -287,7 +288,7 @@ theorem hasFDerivAt_evalExpPoly {n r : ℕ} (hr : r ≤ n)
               simp only [partialExpPoly_def, MvPolynomial.pderiv_X]
               rw [Pi.single_eq_of_ne (by simp), zero_add]
               split_ifs with hj
-              · have hne : (⟨j.1, hj⟩ : Fin r) ≠ k := fun h ↦
+              · have hne : (⟨j.val, hj⟩ : Fin r) ≠ k := fun h ↦
                   hjik (Fin.ext (by simpa [ik] using congrArg Fin.val h))
                 rw [Pi.single_eq_of_ne (fun h ↦ hne (Sum.inr.inj h).symm), mul_zero]
               · rfl
@@ -359,12 +360,12 @@ private theorem isPreconnected_cad_fiber_aux :
         · simp only [Function.comp_apply, Fin.cons_zero, Fin.append, Fin.addCases]
           simp only [Fin.val_cast, Fin.val_zero, Nat.zero_lt_succ, ↓reduceDIte]
           rfl
-        · by_cases hr : r.1 < n
-          · have hr1 : r.1 + 1 < n + 1 := by omega
+        · by_cases hr : r.val < n
+          · have hr1 : r.val + 1 < n + 1 := by omega
             simp only [Function.comp_apply, Fin.cons_succ, Fin.append, Fin.addCases,
               Fin.val_cast, Fin.val_succ, hr, hr1, ↓reduceDIte, Fin.tail]
             congr 1
-          · have hr1 : ¬ (r.1 + 1 < n + 1) := by omega
+          · have hr1 : ¬ (r.val + 1 < n + 1) := by omega
             simp only [Function.comp_apply, Fin.cons_succ, Fin.append, Fin.addCases,
               Fin.val_cast, Fin.val_succ, hr, hr1, ↓reduceDIte]
             simp only [eqRec_eq_cast, cast_eq]
@@ -373,7 +374,7 @@ private theorem isPreconnected_cad_fiber_aux :
               omega))
       have hcont_app : Continuous (fun x : Fin n → ℝ ↦ Fin.append x c) :=
         continuous_pi fun a ↦ by
-          by_cases ha : a.1 < n
+          by_cases ha : a.val < n
           · have heq : (fun x : Fin n → ℝ ↦ Fin.append x c a) =
                 fun x ↦ x (a.castLT ha) := by
               ext x
@@ -392,10 +393,10 @@ private theorem isPreconnected_cad_fiber_aux :
           if hx : x ∈ B then Fin.cons (θ C i ⟨Fin.append x c, hx⟩) x else 0
         have hs_cont : ContinuousOn s B := by
           rw [continuousOn_iff_continuous_domRestrict]
-          have hval : Continuous (Subtype.val : B → Fin n → ℝ) := continuous_subtype_val
+          have hval : Continuous (Subtype.val : B → Fin n → ℝ) := continuous_subtypeVal
           refine continuous_pi fun idx ↦ Fin.cases ?_ (fun r ↦ ?_) idx
           · convert ((hθ C hC).continuous i).comp
-                (Continuous.subtype_mk (hcont_app.comp hval) (fun x : B ↦ x.2)) using 1
+                (Continuous.subtype_mk (hcont_app.comp hval) (fun x : B ↦ x.property)) using 1
             ext ⟨x, hx⟩
             simp [s, hx]
           · convert (continuous_apply r).comp hval using 1
@@ -432,10 +433,10 @@ private theorem isPreconnected_cad_fiber_aux :
             if hx : x ∈ B then Fin.cons (g ⟨Fin.append x c, hx⟩) x else 0
           have hs_cont : ContinuousOn s B := by
             rw [continuousOn_iff_continuous_domRestrict]
-            have hval : Continuous (Subtype.val : B → Fin n → ℝ) := continuous_subtype_val
+            have hval : Continuous (Subtype.val : B → Fin n → ℝ) := continuous_subtypeVal
             refine continuous_pi fun idx ↦ Fin.cases ?_ (fun r ↦ ?_) idx
             · convert hg.comp
-                (Continuous.subtype_mk (hcont_app.comp hval) (fun x : B ↦ x.2)) using 1
+                (Continuous.subtype_mk (hcont_app.comp hval) (fun x : B ↦ x.property)) using 1
               ext ⟨x, hx⟩
               simp [s, hx]
             · convert (continuous_apply r).comp hval using 1
@@ -477,8 +478,8 @@ private theorem isPreconnected_cad_fiber_aux :
             rw [hEq]
             exact hIord.isPreconnected.image _ hcont_cons.continuousOn
           have hF_eq : F = ⋃ x : B, (s '' B ∪ {y : Fin (n + 1) → ℝ |
-              Fin.tail y = x.1 ∧
-                (⟨Fin.append x.1 c, x.2⟩, y 0) ∈ TauCeti.sectorSet (θ C) j}) := by
+              Fin.tail y = x.val ∧
+                (⟨Fin.append x.val c, x.property⟩, y 0) ∈ TauCeti.sectorSet (θ C) j}) := by
             ext y
             simp only [F, Set.mem_ofPred_eq, happend]
             rw [TauCeti.mem_image_cylinder]
@@ -492,16 +493,17 @@ private theorem isPreconnected_cad_fiber_aux :
                 simp only [Fin.tail_cons, Fin.cons_zero]
                 exact ⟨hx'B, hgj ⟨Fin.append x' c, hx'B⟩⟩
               · rw [hxy]
-                exact ⟨x.2, hysec⟩
+                exact ⟨x.property, hysec⟩
           rw [hF_eq]
           obtain ⟨x₀, hx₀⟩ := hB
           refine isPreconnected_iUnion
             (⟨s x₀, Set.mem_iInter.2 fun _ ↦ Or.inl ⟨x₀, hx₀, rfl⟩⟩) fun x ↦ ?_
-          refine hSconn.union (s x.1) ⟨x.1, x.2, rfl⟩ ?_ (hVconn x.1 x.2)
-          have hsx : s x.1 = Fin.cons (g ⟨Fin.append x.1 c, x.2⟩) x.1 := dite_eq_left x.2
+          refine hSconn.union (s x.val) ⟨x.val, x.property, rfl⟩ ?_ (hVconn x.val x.property)
+          have hsx : s x.val = Fin.cons (g ⟨Fin.append x.val c, x.property⟩) x.val :=
+            dite_eq_left x.property
           rw [hsx]
           simp only [Set.mem_ofPred_eq, Fin.tail_cons, Fin.cons_zero]
-          exact ⟨by simp, hgj ⟨Fin.append x.1 c, x.2⟩⟩
+          exact ⟨by simp, hgj ⟨Fin.append x.val c, x.property⟩⟩
         · have hFempty : F = ∅ := by
             ext y
             simp only [F, Set.mem_ofPred_eq, happend, Set.mem_empty_iff_false, iff_false]
@@ -586,7 +588,7 @@ theorem exists_khovanskii_bound_zero (n d : ℕ) :
   let U : Fin n → MvPolynomial (Fin (n + k)) ℝ := fun i ↦
     ∑ m : Mon,
       MvPolynomial.X (Fin.natAdd n (eι (i, m))) *
-        ∏ j : Fin n, MvPolynomial.X (Fin.castAdd k j) ^ (m.1 j)
+        ∏ j : Fin n, MvPolynomial.X (Fin.castAdd k j) ^ (m.val j)
   let detU : MvPolynomial (Fin (n + k)) ℝ :=
     (Matrix.of fun i j : Fin n ↦ MvPolynomial.pderiv (Fin.castAdd k j) (U i)).det
   -- Universal semialgebraic set of nonsingular zeros.
@@ -607,7 +609,7 @@ theorem exists_khovanskii_bound_zero (n d : ℕ) :
   refine ⟨𝒞.ncard, fun P hPd ↦ ?_⟩
   let c : Fin k → ℝ := fun idx ↦
     let p := eι.symm idx
-    (P p.1).coeff p.2.1
+    (P p.1).coeff p.2.val
   have hU_eval (i : Fin n) (x : Fin n → ℝ) :
       MvPolynomial.eval (Fin.append x c) (U i) = MvPolynomial.eval x (P i) := by
     simp only [U, map_sum, map_mul, map_prod, map_pow, MvPolynomial.eval_X,
@@ -627,11 +629,11 @@ theorem exists_khovanskii_bound_zero (n d : ℕ) :
     have hcoeff : ∀ m : Mon,
         MvPolynomial.pderiv (Fin.castAdd k j)
           (MvPolynomial.X (Fin.natAdd n (eι (i, m))) *
-            ∏ l : Fin n, MvPolynomial.X (Fin.castAdd k l) ^ (m.1 l)) =
+            ∏ l : Fin n, MvPolynomial.X (Fin.castAdd k l) ^ (m.val l)) =
         MvPolynomial.X (Fin.natAdd n (eι (i, m))) *
           MvPolynomial.rename (Fin.castAdd k)
             (MvPolynomial.pderiv j
-              (∏ l : Fin n, (MvPolynomial.X l : MvPolynomial (Fin n) ℝ) ^ (m.1 l))) := by
+              (∏ l : Fin n, (MvPolynomial.X l : MvPolynomial (Fin n) ℝ) ^ (m.val l))) := by
       intro m
       rw [Derivation.leibniz, MvPolynomial.pderiv_X]
       have hne : Fin.natAdd n (eι (i, m)) ≠ Fin.castAdd k j := by
@@ -641,9 +643,9 @@ theorem exists_khovanskii_bound_zero (n d : ℕ) :
         omega
       rw [Pi.single_eq_of_ne hne, smul_zero, add_zero, smul_eq_mul]
       congr 1
-      have hren : ∏ l : Fin n, MvPolynomial.X (Fin.castAdd k l) ^ (m.1 l) =
+      have hren : ∏ l : Fin n, MvPolynomial.X (Fin.castAdd k l) ^ (m.val l) =
           MvPolynomial.rename (Fin.castAdd k)
-            (∏ l : Fin n, (MvPolynomial.X l : MvPolynomial (Fin n) ℝ) ^ (m.1 l)) := by
+            (∏ l : Fin n, (MvPolynomial.X l : MvPolynomial (Fin n) ℝ) ^ (m.val l)) := by
         simp [map_prod]
       rw [hren, MvPolynomial.pderiv_rename (Fin.castAdd_injective n k)]
     simp only [U, map_sum, hcoeff, map_mul, MvPolynomial.eval_X, Fin.append_right,
@@ -733,10 +735,10 @@ theorem exists_khovanskii_bound_zero (n d : ℕ) :
     have hdisc_sub : IsDiscrete F := hZ_disc.mono hsub
     have hspec_all := isDiscrete_iff_forall_mem_exists_isOpen.1 hdisc_sub
     obtain ⟨U, hUopen, hUx⟩ := hspec_all x hx
-    let W (z : F) : Set (Fin n → ℝ) := Classical.choose (hspec_all z.1 z.2)
-    have hWopen (z : F) : IsOpen (W z) := (Classical.choose_spec (hspec_all z.1 z.2)).1
-    have hWint (z : F) : W z ∩ F = {z.1} := (Classical.choose_spec (hspec_all z.1 z.2)).2
-    let V : Set (Fin n → ℝ) := ⋃ (z : F) (_ : z.1 ≠ x), W z
+    let W (z : F) : Set (Fin n → ℝ) := Classical.choose (hspec_all z.val z.property)
+    have hWopen (z : F) : IsOpen (W z) := (Classical.choose_spec (hspec_all z.val z.property)).1
+    have hWint (z : F) : W z ∩ F = {z.val} := (Classical.choose_spec (hspec_all z.val z.property)).2
+    let V : Set (Fin n → ℝ) := ⋃ (z : F) (_ : z.val ≠ x), W z
     have hVopen : IsOpen V := isOpen_iUnion fun z ↦ isOpen_iUnion fun _ ↦ hWopen z
     have hUV_cover : F ⊆ U ∪ V := by
       intro z hz
@@ -762,8 +764,8 @@ theorem exists_khovanskii_bound_zero (n d : ℕ) :
       exact Set.mem_singleton_iff.1 this
     obtain ⟨z, hwVz⟩ := Set.mem_iUnion.1 hwV
     obtain ⟨hzx, hwW⟩ := Set.mem_iUnion.1 hwVz
-    have hwz : w = z.1 := by
-      have : w ∈ ({z.1} : Set (Fin n → ℝ)) := hWint z ▸ ⟨hwW, hwF⟩
+    have hwz : w = z.val := by
+      have : w ∈ ({z.val} : Set (Fin n → ℝ)) := hWint z ▸ ⟨hwW, hwF⟩
       exact Set.mem_singleton_iff.1 this
     exact hzx (hwz.symm.trans hwx)
   have hZ_fin : Z.Finite := by

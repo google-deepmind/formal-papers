@@ -11,7 +11,7 @@ public import TauCeti.Probability.Distributions.Chi.Moments
 
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.Probability.Distributions.Gaussian.L2
+import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 
 /-!
 # Gaussian Width of Sets and Chi Norm Expectation Bounds
@@ -43,12 +43,17 @@ Gaussian Euclidean norms via the unit-scale chi law `TauCeti.Probability.chiMeas
 * `ProbabilityTheory.integrable_norm_stdGaussian`,
   `ProbabilityTheory.integral_norm_stdGaussian_eq_integral_chiMeasure`,
   `ProbabilityTheory.integral_norm_stdGaussian_ge`,
-  `ProbabilityTheory.integral_norm_stdGaussian_le`,
+  `PaperLib.ProbabilityTheory.integral_norm_stdGaussian_le`,
   `ProbabilityTheory.integral_norm_stdGaussian_fin_ge`,
   `ProbabilityTheory.integral_norm_stdGaussian_fin_le`,
   `ProbabilityTheory.measureReal_norm_sub_integral_ge_le_stdGaussian`,
   `ProbabilityTheory.measureReal_integral_sub_norm_ge_le_stdGaussian`: chi norm mean inequalities
   `finrank ℝ E / √(finrank ℝ E + 1) ≤ 𝔼‖g‖ ≤ √(finrank ℝ E)` and lower/upper Lipschitz tails.
+
+## References
+
+* Hang Zhang, Afshin Abdi, Faramarz Fekri, *Compressive Sensing with a Multiple Convex Sets
+  Domain*, arXiv:1901.07512 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,7 +98,7 @@ private lemma integral_inner_left_stdGaussian (u : E) :
     ∫ g : E, ⟪g, u⟫ ∂stdGaussian E = 0 := by
   have h : (fun g : E ↦ ⟪g, u⟫) = fun g ↦ ⟪u, g⟫ := funext fun g ↦ real_inner_comm u g
   rw [h]
-  simpa [innerSL_apply_apply] using integral_strongDual_stdGaussian (innerSL ℝ u)
+  exact integral_inner_stdGaussian u
 
 /-- Every standard Gaussian norm `g ↦ ‖g‖` on a finite-dimensional real inner product space is
 integrable under `stdGaussian E`. -/
@@ -358,7 +363,7 @@ theorem integral_norm_stdGaussian_ge :
 
 /-- **Upper bound on the expected standard Gaussian Euclidean norm (`a_d`):**
 `∫ g, ‖g‖ ∂stdGaussian E ≤ √(Module.finrank ℝ E)`. -/
-theorem integral_norm_stdGaussian_le :
+theorem _root_.PaperLib.ProbabilityTheory.integral_norm_stdGaussian_le :
     ∫ g : E, ‖g‖ ∂stdGaussian E ≤ √(Module.finrank ℝ E : ℝ) := by
   rw [integral_norm_stdGaussian_eq_integral_chiMeasure]
   simpa only [one_mul] using
@@ -400,7 +405,7 @@ theorem integral_norm_stdGaussian_fin_ge (M : ℕ) :
 theorem integral_norm_stdGaussian_fin_le (M : ℕ) :
     ∫ g : EuclideanSpace ℝ (Fin M), ‖g‖ ∂stdGaussian _ ≤ √(M : ℝ) := by
   simpa only [finrank_euclideanSpace_fin] using
-    integral_norm_stdGaussian_le (E := EuclideanSpace ℝ (Fin M))
+    PaperLib.ProbabilityTheory.integral_norm_stdGaussian_le (E := EuclideanSpace ℝ (Fin M))
 
 end GaussianNormMoments
 
@@ -419,19 +424,19 @@ theorem gaussianWidthSet_support_le {N : ℕ} (U : Set (EuclideanSpace ℝ (Fin 
   · have hUbdd : Bornology.IsBounded U :=
       Metric.isBounded_closedBall.subset fun u hu ↦ mem_closedBall_zero_iff.mpr (hU u hu).1
     let proj : EuclideanSpace ℝ (Fin N) → EuclideanSpace ℝ S :=
-      fun g ↦ WithLp.toLp 2 fun j : S ↦ g j.1
+      fun g ↦ WithLp.toLp 2 fun j : S ↦ g j.val
     have hproj_cont : Continuous proj :=
       (PiLp.continuous_toLp 2 (fun _ : S ↦ ℝ)).comp
-        (continuous_pi fun j ↦ (PiLp.continuous_apply 2 (fun _ : Fin N ↦ ℝ) j.1))
+        (continuous_pi fun j ↦ (PiLp.continuous_apply 2 (fun _ : Fin N ↦ ℝ) j.val))
     have hmp : MeasurePreserving proj (stdGaussian (EuclideanSpace ℝ (Fin N)))
         (stdGaussian (EuclideanSpace ℝ S)) := by
       refine ⟨hproj_cont.measurable, ?_⟩
       rw [← map_pi_eq_stdGaussian, ← map_pi_eq_stdGaussian,
         Measure.map_map hproj_cont.measurable (WithLp.measurable_toLp 2 _)]
-      let restrictFn : (Fin N → ℝ) → (S → ℝ) := fun x j ↦ x j.1
+      let restrictFn : (Fin N → ℝ) → (S → ℝ) := fun x j ↦ x j.val
       have hcomp : proj ∘ WithLp.toLp 2 = WithLp.toLp 2 ∘ restrictFn := rfl
       rw [hcomp, ← Measure.map_map (WithLp.measurable_toLp 2 _)
-        (measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.1)]
+        (measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.val)]
       congr 1
       let e : S ⊕ {j : Fin N // j ∉ S} ≃ Fin N := Equiv.sumCompl (· ∈ S)
       have hsplit := (measurePreserving_sumPiEquivProdPi (fun _ : S ⊕ {j : Fin N // j ∉ S} ↦
@@ -449,22 +454,22 @@ theorem gaussianWidthSet_support_le {N : ℕ} (U : Set (EuclideanSpace ℝ (Fin 
       refine csSup_le (Set.Nonempty.image (fun u ↦ ⟪g, u⟫) hUne) ?_
       rintro _ ⟨u, hu, rfl⟩
       obtain ⟨hu_norm, hu_supp⟩ := hU u hu
-      have hsum : ⟪g, u⟫ = ∑ j : S, g j.1 * u j.1 := by
+      have hsum : ⟪g, u⟫ = ∑ j : S, g j.val * u j.val := by
         rw [PiLp.inner_apply]
         simp only [RCLike.inner_apply, conj_trivial]
         rw [← Finset.sum_subset (Finset.subset_univ S) (fun j _ hjS ↦ by simp [hu_supp j hjS]),
           ← Finset.sum_coe_sort S fun j ↦ u.ofLp j * g.ofLp j]
         exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
-      let uS : EuclideanSpace ℝ S := WithLp.toLp 2 fun j : S ↦ u j.1
+      let uS : EuclideanSpace ℝ S := WithLp.toLp 2 fun j : S ↦ u j.val
       have huS_norm : ‖uS‖ ≤ 1 := by
         rw [← sq_le_sq₀ (norm_nonneg _) zero_le_one, one_pow, EuclideanSpace.real_norm_sq_eq]
-        calc ∑ j : S, (u j.1) ^ 2 = ∑ j ∈ S, (u j) ^ 2 :=
+        calc ∑ j : S, (u j.val) ^ 2 = ∑ j ∈ S, (u j) ^ 2 :=
               (Finset.sum_coe_sort S fun j ↦ (u j) ^ 2)
           _ ≤ ∑ j : Fin N, (u j) ^ 2 :=
               Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ S) fun _ _ _ ↦ sq_nonneg _
           _ = ‖u‖ ^ 2 := (EuclideanSpace.real_norm_sq_eq u).symm
           _ ≤ 1 := by simpa using pow_le_pow_left₀ (norm_nonneg u) hu_norm 2
-      have hinner : ∑ j : S, g j.1 * u j.1 = ⟪proj g, uS⟫ := by
+      have hinner : ∑ j : S, g j.val * u j.val = ⟪proj g, uS⟫ := by
         rw [PiLp.inner_apply]
         exact Finset.sum_congr rfl fun j _ ↦ by simp [proj, uS, mul_comm]
       dsimp only
@@ -490,7 +495,7 @@ theorem gaussianWidthSet_support_le_sqrt_card {N : ℕ} (U : Set (EuclideanSpace
     (S : Finset (Fin N)) (hU : ∀ u ∈ U, ‖u‖ ≤ 1 ∧ ∀ j ∉ S, u j = 0) :
     gaussianWidthSet U ≤ √(S.card : ℝ) := by
   refine (gaussianWidthSet_support_le U S hU).trans ?_
-  exact (integral_norm_stdGaussian_le (E := EuclideanSpace ℝ S)).trans_eq
+  exact (PaperLib.ProbabilityTheory.integral_norm_stdGaussian_le (E := EuclideanSpace ℝ S)).trans_eq
     (by rw [finrank_euclideanSpace, Fintype.card_coe])
 
 end CoordinateSupportWidth

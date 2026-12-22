@@ -9,7 +9,12 @@ import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.GradedAlgebra.Radical
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 import TauCeti.RingTheory.MvPolynomial.Polarization
 
 /-!
@@ -43,15 +48,25 @@ the Apolarity Lemma, and Waring decompositions and Waring rank.
   `MvPolynomial.isRadical_projPointsIdeal`, `MvPolynomial.projPointsIdeal_empty`,
   `MvPolynomial.projPointsIdeal_singleton`, `MvPolynomial.projPointsIdeal_union`,
   `MvPolynomial.apolarity_lemma`, `MvPolynomial.apolarity_lemma_fin`
-- `MvPolynomial.HasWaringDecomp`, `MvPolynomial.exists_hasWaringDecomp`,
-  `MvPolynomial.waringRank`, `MvPolynomial.waringRank_zero`,
-  `MvPolynomial.hasWaringDecomp_waringRank`, `MvPolynomial.waringRank_le_of_hasWaringDecomp`,
-  `MvPolynomial.le_waringRank_iff`, `MvPolynomial.waringRank_eq_sInf_apolar`,
-  `MvPolynomial.waringRank_le_of_apolar`, `MvPolynomial.le_waringRank_of_forall_apolar`,
+- `MvPolynomial.HasWaringRankAtMost`, `MvPolynomial.hasWaringRankAtMost_def`,
+  `MvPolynomial.hasWaringRankAtMost_iff`, `MvPolynomial.waringRank`,
+  `MvPolynomial.waringRank_def`, `MvPolynomial.waringRank_zero`,
+  `MvPolynomial.HasWaringDecomp`, `MvPolynomial.HasWaringDecomp.hasWaringRankAtMost`,
+  `MvPolynomial.hasWaringDecomp_iff_hasWaringRankAtMost`,
+  `MvPolynomial.waringRank_eq_sInf_hasWaringDecomp`,
+  `MvPolynomial.exists_hasWaringDecomp`, `MvPolynomial.hasWaringDecomp_waringRank`,
+  `MvPolynomial.waringRank_le_of_hasWaringDecomp`, `MvPolynomial.le_waringRank_iff`,
+  `MvPolynomial.waringRank_eq_sInf_apolar`, `MvPolynomial.waringRank_le_of_apolar`,
+  `MvPolynomial.le_waringRank_of_forall_apolar`,
   `MvPolynomial.waringRank_X_zero_sq_rat`, `MvPolynomial.waringRank_X_zero_mul_X_one_rat`
+
+## References
+
+* Laura Brustenga i Moncusí, Shreedevi K. Masuti, *The Waring rank of binary binomial forms*,
+  arXiv:2106.15658 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace MvPolynomial
 
@@ -74,7 +89,7 @@ private lemma hasseDeriv_eq_zero_of_lt {α : σ →₀ ℕ} {F : MvPolynomial σ
     (hα : α.degree = a) (hF : F.IsHomogeneous d) (hda : d < a) :
     hasseDeriv α F = 0 := by
   ext β
-  rw [hasseDeriv_coeff, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply,
+  rw [hasseDeriv_coeff, AddMonoidAlgebra.coeff_zero, zero_apply,
     hF.coeff_eq_zero (by rw [map_add, hα]; omega), mul_zero]
 
 /-- Applying a degree-`a` homogeneous differential operator to a degree-`d` homogeneous polynomial
@@ -118,6 +133,7 @@ section ApolarAnnihilator
 variable {σ R : Type*} [CommRing R]
 
 /-- The apolar (Macaulay) annihilator ideal `F^⊥ = { g | diffOp g F = 0 }` of `F`. -/
+@[expose]
 noncomputable def apolarAnnihilator (F : MvPolynomial σ R) : Ideal (MvPolynomial σ R) where
   carrier := { g | diffOp g F = 0 }
   add_mem' {g₁ g₂} h₁ h₂ := by
@@ -191,6 +207,7 @@ theorem isHomogeneous_apolarAnnihilator {F : MvPolynomial σ R} {d : ℕ} (hF : 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
 /-- The apolar annihilator of a homogeneous polynomial `F` bundled as a `HomogeneousIdeal`. -/
+@[expose]
 noncomputable def apolarAnnihilatorHomog {F : MvPolynomial σ R} {d : ℕ} (hF : F.IsHomogeneous d) :
     HomogeneousIdeal (homogeneousSubmodule σ R) :=
   ⟨apolarAnnihilator F, isHomogeneous_apolarAnnihilator hF⟩
@@ -214,7 +231,7 @@ theorem eq_zero_of_forall_fischerBilin_eq_zero {F : MvPolynomial σ K} {d : ℕ}
     (h : ∀ g : MvPolynomial σ K, g.IsHomogeneous d → fischerBilin σ K g F = 0) : F = 0 := by
   classical
   ext α
-  rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  rw [AddMonoidAlgebra.coeff_zero, zero_apply]
   by_cases hdeg : α.degree = d
   · have hzero := h (monomial α 1) (isHomogeneous_monomial 1 hdeg)
     rw [fischerBilin_def, support_monomial, ite_eq_right one_ne_zero, Finset.sum_singleton,
@@ -224,7 +241,7 @@ theorem eq_zero_of_forall_fischerBilin_eq_zero {F : MvPolynomial σ K} {d : ℕ}
 
 private noncomputable def fischerDualMap (d : ℕ) :
     homogeneousSubmodule σ K d →ₗ[K] Module.Dual K (homogeneousSubmodule σ K d) where
-  toFun g := { toFun F := fischerBilin σ K g.1 F.1, map_add' _ _ := by simp,
+  toFun g := { toFun F := fischerBilin σ K g.val F.val, map_add' _ _ := by simp,
                map_smul' _ _ := by simp }
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
@@ -233,28 +250,29 @@ private noncomputable def fischerDualMap (d : ℕ) :
 `F : homogeneousSubmodule σ K d` killed by all degree-`d` operators killing `W` lies in `W`. -/
 theorem mem_of_forall_diffOp_eq_zero [Finite σ] {d : ℕ}
     (W : Submodule K (homogeneousSubmodule σ K d)) (F : homogeneousSubmodule σ K d)
-    (h : ∀ g ∈ homogeneousSubmodule σ K d, (∀ w ∈ W, diffOp g w.1 = 0) → diffOp g F.1 = 0) :
+    (h : ∀ g ∈ homogeneousSubmodule σ K d, (∀ w ∈ W, diffOp g w.val = 0) → diffOp g F.val = 0) :
     F ∈ W := by
   have : Module.Finite K (homogeneousSubmodule σ K d) :=
     Module.Finite.iff_fg.mpr (homogeneousSubmodule_fg σ K d)
   let Φ := fischerDualMap (σ := σ) (K := K) d
   have hΦ_inj : Function.Injective Φ := by
     rw [injective_iff_map_eq_zero]; intro g hg; apply Subtype.ext
-    refine eq_zero_of_forall_fischerBilin_eq_zero ((mem_homogeneousSubmodule d g.1).mp g.2) ?_
+    refine eq_zero_of_forall_fischerBilin_eq_zero
+        ((mem_homogeneousSubmodule d g.val).mp g.property) ?_
     intro q hq; simpa [Φ, fischerDualMap, fischerBilin_comm] using LinearMap.congr_fun hg ⟨q, hq⟩
   have hΦ_surj : Function.Surjective Φ :=
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (Subspace.dual_finrank_eq (K := K) (V := homogeneousSubmodule σ K d)).symm).mp hΦ_inj
   rw [← Subspace.forall_mem_dualAnnihilator_apply_eq_zero_iff W F]
   intro φ hφ; obtain ⟨g, rfl⟩ := hΦ_surj φ
-  have hdiffW : ∀ w ∈ W, diffOp g.1 w.1 = 0 := fun w hw ↦ by
-    rw [diffOp_eq_C_fischerBilin ((mem_homogeneousSubmodule d g.1).mp g.2)
-      ((mem_homogeneousSubmodule d w.1).mp w.2)]
-    have hgw : fischerBilin σ K g.1 w.1 = 0 := (Submodule.mem_dualAnnihilator (Φ g)).mp hφ w hw
+  have hdiffW : ∀ w ∈ W, diffOp g.val w.val = 0 := fun w hw ↦ by
+    rw [diffOp_eq_C_fischerBilin ((mem_homogeneousSubmodule d g.val).mp g.property)
+      ((mem_homogeneousSubmodule d w.val).mp w.property)]
+    have hgw : fischerBilin σ K g.val w.val = 0 := (Submodule.mem_dualAnnihilator (Φ g)).mp hφ w hw
     rw [hgw, map_zero]
-  have hdiffF := h g.1 g.2 hdiffW
-  rw [diffOp_eq_C_fischerBilin ((mem_homogeneousSubmodule d g.1).mp g.2)
-    ((mem_homogeneousSubmodule d F.1).mp F.2)] at hdiffF
+  have hdiffF := h g.val g.property hdiffW
+  rw [diffOp_eq_C_fischerBilin ((mem_homogeneousSubmodule d g.val).mp g.property)
+    ((mem_homogeneousSubmodule d F.val).mp F.property)] at hdiffF
   exact C_eq_zero.mp hdiffF
 
 end Nondegeneracy
@@ -266,6 +284,7 @@ section LinearFormSemiring
 variable {σ R : Type*} [CommSemiring R] [Fintype σ]
 
 /-- The homogeneous linear form `∑ i, C (v i) * X i` associated to `v : σ → R`. -/
+@[expose]
 noncomputable def linearForm (v : σ → R) : MvPolynomial σ R := ∑ i : σ, C (v i) * X i
 
 /-- Definitional expansion of `linearForm v`. -/
@@ -297,12 +316,11 @@ theorem linearForm_eq_zero_iff {v : σ → R} : linearForm v = 0 ↔ v = 0 := by
     have hcoeff := congrArg (fun p : MvPolynomial σ R ↦ p.coeff (Finsupp.single i 1)) h
     classical
     simp only [linearForm_def, coeff_sum, coeff_C_mul, coeff_X, AddMonoidAlgebra.coeff_zero,
-      Finsupp.zero_apply] at hcoeff
+      zero_apply] at hcoeff
     rw [Finset.sum_eq_single i] at hcoeff
     · simpa using hcoeff
     · intro j _ hji
-      simp [show Finsupp.single j 1 ≠ Finsupp.single i 1 from fun heq ↦
-        hji ((Finsupp.single_left_inj one_ne_zero).mp heq)]
+      simp [Finsupp.single_left_inj, hji.symm]
     · exact fun hi ↦ False.elim (hi (Finset.mem_univ i))
   · rintro rfl; exact linearForm_zero
 
@@ -327,7 +345,7 @@ private lemma diffOp_monomial_linearForm_pow (v : σ → R) :
         C ((d.descFactorial a : ℕ) : R) * C (eval v (monomial α c)) * linearForm v ^ (d - a)
   | 0, α, c, d, hα, _ => by
     have hα0 : α = 0 := by
-      ext j; rw [Finsupp.zero_apply]
+      ext j; rw [zero_apply]
       have hle : α j ≤ α.degree := by
         rw [Finsupp.degree_apply]
         by_cases hj : j ∈ α.support
@@ -344,7 +362,7 @@ private lemma diffOp_monomial_linearForm_pow (v : σ → R) :
     have hα_eq : α = β + Finsupp.single i 1 := by
       ext j; classical
       by_cases hji : j = i
-      · subst hji; simp only [β, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]
+      · subst hji; simp only [β, add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]
         omega
       · simp [β, hji]
     have hβ_deg : β.degree = a := by
@@ -424,6 +442,7 @@ private lemma eval_homogeneousComponent_eq_zero_iff_of_mk_eq {v : σ → K} (hv 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
 /-- Homogeneous vanishing ideal `I(P)` of a projective point `P : Projectivization K (σ → K)`. -/
+@[expose]
 noncomputable def projPointIdeal (P : Projectivization K (σ → K)) :
     HomogeneousIdeal (homogeneousSubmodule σ K) where
   carrier := { g | ∀ d : ℕ, eval P.rep (homogeneousComponent d g) = 0 }
@@ -531,6 +550,7 @@ theorem projPointIdeal_injective : Function.Injective (projPointIdeal (σ := σ)
   exact ⟨P.rep i / Q.rep i, _root_.funext hprop⟩
 
 /-- The homogeneous vanishing ideal `I(X) = ⋂_{P ∈ X} I(P)` of a set `X` of projective points. -/
+@[expose]
 noncomputable def projPointsIdeal (X : Set (Projectivization K (σ → K))) :
     HomogeneousIdeal (homogeneousSubmodule σ K) := ⨅ P ∈ X, projPointIdeal P
 
@@ -593,12 +613,12 @@ combination of `linearForm P.rep ^ d` for `P ∈ X`. -/
 theorem apolarity_lemma {F : MvPolynomial σ K} {d : ℕ} (hF : F.IsHomogeneous d)
     (X : Finset (Projectivization K (σ → K))) :
     (projPointsIdeal (X : Set (Projectivization K (σ → K)))).toIdeal ≤ apolarAnnihilator F ↔
-      ∃ c : X → K, F = ∑ P : X, C (c P) * linearForm P.1.rep ^ d := by
+      ∃ c : X → K, F = ∑ P : X, C (c P) * linearForm P.val.rep ^ d := by
   constructor
   · intro hle
-    let fpow : X → homogeneousSubmodule σ K d := fun P ↦ ⟨linearForm P.1.rep ^ d, by
+    let fpow : X → homogeneousSubmodule σ K d := fun P ↦ ⟨linearForm P.val.rep ^ d, by
       simpa only [mem_homogeneousSubmodule, one_mul] using
-        (isHomogeneous_linearForm P.1.rep).pow d⟩
+        (isHomogeneous_linearForm P.val.rep).pow d⟩
     let W : Submodule K (homogeneousSubmodule σ K d) := Submodule.span K (Set.range fpow)
     have hFmem : (⟨F, hF⟩ : homogeneousSubmodule σ K d) ∈ W := by
       refine mem_of_forall_diffOp_eq_zero W ⟨F, hF⟩ fun g hg hW ↦ ?_
@@ -618,7 +638,7 @@ theorem apolarity_lemma {F : MvPolynomial σ K} {d : ℕ} (hF : F.IsHomogeneous 
     rw [mem_apolarAnnihilator_iff, map_sum]
     refine Finset.sum_eq_zero fun P _ ↦ ?_
     rw [← smul_eq_C_mul, map_smul]
-    suffices diffOp g (linearForm P.1.rep ^ d) = 0 by rw [this, smul_zero]
+    suffices diffOp g (linearForm P.val.rep ^ d) = 0 by rw [this, smul_zero]
     conv_lhs => rw [← sum_homogeneousComponent g]
     rw [map_sum, LinearMap.sum_apply]
     refine Finset.sum_eq_zero fun a _ ↦ ?_
@@ -626,10 +646,10 @@ theorem apolarity_lemma {F : MvPolynomial σ K} {d : ℕ} (hF : F.IsHomogeneous 
     have hga_in := homogeneousComponent_mem_of_mem
       (projPointsIdeal (X : Set (Projectivization K (σ → K)))).isHomogeneous hg a
     by_cases had : a ≤ d
-    · exact (diffOp_linearForm_pow_eq_zero_iff hga_hom had P.1.rep_ne_zero).mpr
-        ((mem_projPointsIdeal_iff_of_isHomogeneous hga_hom).mp hga_in P.1 P.2)
-    · have hpow_hom : (linearForm P.1.rep ^ d).IsHomogeneous d := by
-        simpa only [one_mul] using (isHomogeneous_linearForm P.1.rep).pow d
+    · exact (diffOp_linearForm_pow_eq_zero_iff hga_hom had P.val.rep_ne_zero).mpr
+        ((mem_projPointsIdeal_iff_of_isHomogeneous hga_hom).mp hga_in P.val P.property)
+    · have hpow_hom : (linearForm P.val.rep ^ d).IsHomogeneous d := by
+        simpa only [one_mul] using (isHomogeneous_linearForm P.val.rep).pow d
       exact diffOp_eq_zero_of_lt hga_hom hpow_hom (by omega)
 
 /-- **Tuple-indexed Apolarity Lemma**: for nonzero `v : Fin r → (σ → K)` with projective image `X`,
@@ -651,7 +671,7 @@ theorem apolarity_lemma_fin [DecidableEq (Projectivization K (σ → K))]
     rw [← hu i, Units.smul_def, linearForm_smul, mul_pow, map_pow]
   constructor
   · rintro ⟨c, rfl⟩
-    choose idx hidx using fun P : X ↦ Finset.mem_image.mp P.2
+    choose idx hidx using fun P : X ↦ Finset.mem_image.mp P.property
     have hidx_inj : Function.Injective idx := fun P Q h ↦ Subtype.ext <| by
       rw [← (hidx P).2, ← (hidx Q).2, h]
     classical
@@ -671,7 +691,7 @@ theorem apolarity_lemma_fin [DecidableEq (Projectivization K (σ → K))]
     rw [dite_eq_left hex, hidx_inj hex.choose_spec, ← (hidx P).2, hpow_rep (idx P),
       map_mul, mul_assoc]
   · rintro ⟨α, rfl⟩
-    refine ⟨fun P ↦ ∑ i : Fin r with π i = P.1, α i * ((u i)⁻¹ : K) ^ d, ?_⟩
+    refine ⟨fun P ↦ ∑ i : Fin r with π i = P.val, α i * ((u i)⁻¹ : K) ^ d, ?_⟩
     rw [Finset.sum_coe_sort X (fun P ↦
       C (∑ i : Fin r with π i = P, α i * ((u i)⁻¹ : K) ^ d) * linearForm P.rep ^ d)]
     have hcongr : ∀ P ∈ X,
@@ -688,12 +708,53 @@ end ApolarityLemma
 
 /-! ### 5. Waring Decompositions, Waring Rank, and Concrete Witnesses -/
 
+section HasWaringRankAtMost
+
+variable {σ R : Type*} [CommSemiring R]
+
+/-- A polynomial `F : MvPolynomial σ R` has degree-`d` Waring rank at most `r` if it is a
+weighted sum of `r` `d`-th powers of homogeneous linear forms over `R`. -/
+@[expose]
+def HasWaringRankAtMost (d r : ℕ) (F : MvPolynomial σ R) : Prop :=
+  ∃ (c : Fin r → R) (l : Fin r → MvPolynomial σ R),
+    (∀ i, (l i).IsHomogeneous 1) ∧ ∑ i : Fin r, C (c i) * l i ^ d = F
+
+/-- Definitional expansion of `HasWaringRankAtMost`. -/
+theorem hasWaringRankAtMost_def (d r : ℕ) (F : MvPolynomial σ R) :
+    HasWaringRankAtMost d r F =
+      (∃ (c : Fin r → R) (l : Fin r → MvPolynomial σ R),
+        (∀ i, (l i).IsHomogeneous 1) ∧ ∑ i : Fin r, C (c i) * l i ^ d = F) := rfl
+
+/-- Characterization of `HasWaringRankAtMost` as an existential power-sum representation. -/
+@[grind =]
+theorem hasWaringRankAtMost_iff (d r : ℕ) (F : MvPolynomial σ R) :
+    HasWaringRankAtMost d r F ↔
+      ∃ (c : Fin r → R) (l : Fin r → MvPolynomial σ R),
+        (∀ i, (l i).IsHomogeneous 1) ∧ ∑ i : Fin r, C (c i) * l i ^ d = F := Iff.rfl
+
+/-- The **Waring rank** of `F` in degree `d`: `sInf { r | HasWaringRankAtMost d r F }`. -/
+@[expose]
+noncomputable def waringRank (F : MvPolynomial σ R) (d : ℕ) : ℕ :=
+  sInf { r : ℕ | HasWaringRankAtMost d r F }
+
+/-- Definitional expansion of `waringRank`. -/
+theorem waringRank_def (F : MvPolynomial σ R) (d : ℕ) :
+    waringRank F d = sInf { r : ℕ | HasWaringRankAtMost d r F } := rfl
+
+/-- The Waring rank of `0` is `0`. -/
+@[simp, grind =]
+theorem waringRank_zero (d : ℕ) : waringRank (0 : MvPolynomial σ R) d = 0 :=
+  Nat.sInf_eq_zero.mpr (Or.inl ⟨Fin.elim0, Fin.elim0, fun i ↦ i.elim0, by simp⟩)
+
+end HasWaringRankAtMost
+
 section WaringRank
 
 variable {σ K : Type*} [Field K] [Fintype σ]
 
 /-- `F` has a Waring decomposition of degree `d` and length `r` if it is a `K`-linear combination
 of `d`-th powers of `r` nonzero linear forms. -/
+@[expose]
 def HasWaringDecomp (F : MvPolynomial σ K) (d r : ℕ) : Prop :=
   ∃ (α : Fin r → K) (v : Fin r → (σ → K)),
     (∀ i, v i ≠ 0) ∧ F = ∑ i : Fin r, C (α i) * linearForm (v i) ^ d
@@ -702,6 +763,44 @@ def HasWaringDecomp (F : MvPolynomial σ K) (d r : ℕ) : Prop :=
 theorem hasWaringDecomp_def (F : MvPolynomial σ K) (d r : ℕ) :
     HasWaringDecomp F d r = ∃ (α : Fin r → K) (v : Fin r → (σ → K)),
       (∀ i, v i ≠ 0) ∧ F = ∑ i : Fin r, C (α i) * linearForm (v i) ^ d := rfl
+
+/-- Any `HasWaringDecomp` induces `HasWaringRankAtMost`. -/
+theorem HasWaringDecomp.hasWaringRankAtMost {F : MvPolynomial σ K} {d r : ℕ}
+    (h : HasWaringDecomp F d r) : HasWaringRankAtMost d r F := by
+  rcases h with ⟨α, v, -, rfl⟩
+  exact ⟨α, fun i ↦ linearForm (v i), fun i ↦ isHomogeneous_linearForm (v i), rfl⟩
+
+/-- When `σ` is nonempty, `HasWaringDecomp F d r` is equivalent to `HasWaringRankAtMost d r F`. -/
+theorem hasWaringDecomp_iff_hasWaringRankAtMost [Nonempty σ] (F : MvPolynomial σ K) (d r : ℕ) :
+    HasWaringDecomp F d r ↔ HasWaringRankAtMost d r F := by
+  refine ⟨HasWaringDecomp.hasWaringRankAtMost, ?_⟩
+  rintro ⟨c, l, hl, rfl⟩
+  classical
+  obtain ⟨i₀⟩ := ‹Nonempty σ›
+  let v₀ : σ → K := Pi.single i₀ 1
+  have hv₀ : v₀ ≠ 0 := fun h ↦
+    one_ne_zero (α := K) (by simpa [v₀] using congrFun h i₀)
+  let u : Fin r → (σ → K) := fun i j ↦ (l i).coeff (Finsupp.single j (1 : ℕ))
+  have hl_eq : ∀ i, l i = linearForm (u i) := fun i ↦ by
+    have hcomp := homogeneousComponent_one_eq_sum (l i)
+    rw [homogeneousComponent_eq_self (hl i)] at hcomp
+    simpa [u, linearForm_def, smul_eq_C_mul] using hcomp
+  refine ⟨fun i ↦ if u i = 0 then (if d = 0 then c i else 0) else c i,
+    fun i ↦ if u i = 0 then v₀ else u i,
+    fun i ↦ by dsimp only; split_ifs with h <;> assumption, ?_⟩
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  dsimp only
+  by_cases hui : u i = 0
+  · simp only [hui, ↓reduceIte, hl_eq i, linearForm_zero]
+    rcases eq_or_ne d 0 with rfl | hd
+    · simp
+    · simp [zero_pow hd, hd]
+  · simp [hui, hl_eq i]
+
+/-- When `σ` is nonempty, `waringRank F d = sInf { r : ℕ | HasWaringDecomp F d r }`. -/
+theorem waringRank_eq_sInf_hasWaringDecomp [Nonempty σ] (F : MvPolynomial σ K) (d : ℕ) :
+    waringRank F d = sInf { r : ℕ | HasWaringDecomp F d r } := by
+  simp only [waringRank_def, hasWaringDecomp_iff_hasWaringRankAtMost]
 
 /-- `0` admits a length-`0` Waring decomposition in every degree `d`. -/
 theorem hasWaringDecomp_zero (d : ℕ) : HasWaringDecomp (0 : MvPolynomial σ K) d 0 :=
@@ -739,32 +838,21 @@ theorem exists_hasWaringDecomp [CharZero K] [Nonempty σ] {F : MvPolynomial σ K
       (σ := σ) (K := K) {v : σ → K | v ≠ 0} hdense d, mem_homogeneousSubmodule]; exact hF
   obtain ⟨S, hSsub, c, hc⟩ := (Submodule.mem_span_image_iff_exists_fun _).mp hFmem
   let e : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
-  refine ⟨S.card, fun i ↦ c (e i), fun i ↦ (e i).1, fun i ↦ hSsub (e i).2, ?_⟩
-  rw [← hc, ← e.sum_comp (fun x : S ↦ c x • (∑ j : σ, x.1 j • X j : MvPolynomial σ K) ^ d)]
+  refine ⟨S.card, fun i ↦ c (e i), fun i ↦ (e i).val, fun i ↦ hSsub (e i).property, ?_⟩
+  rw [← hc, ← e.sum_comp (fun x : S ↦ c x • (∑ j : σ, x.val j • X j : MvPolynomial σ K) ^ d)]
   exact Finset.sum_congr rfl fun _ _ ↦ by simp [linearForm_def, smul_eq_C_mul]
-
-/-- The **Waring rank** of `F` in degree `d`: `sInf { r | HasWaringDecomp F d r }`. -/
-noncomputable def waringRank (F : MvPolynomial σ K) (d : ℕ) : ℕ :=
-  sInf { r : ℕ | HasWaringDecomp F d r }
-
-/-- Definitional expansion of `waringRank`. -/
-theorem waringRank_def (F : MvPolynomial σ K) (d : ℕ) :
-    waringRank F d = sInf { r : ℕ | HasWaringDecomp F d r } := rfl
-
-/-- The Waring rank of `0` is `0`. -/
-@[simp, grind =]
-theorem waringRank_zero (d : ℕ) : waringRank (0 : MvPolynomial σ K) d = 0 :=
-  Nat.sInf_eq_zero.mpr (Or.inl (hasWaringDecomp_zero d))
 
 /-- Every `r` witnessing `HasWaringDecomp F d r` bounds `waringRank F d` from above. -/
 theorem waringRank_le_of_hasWaringDecomp {F : MvPolynomial σ K} {d r : ℕ}
-    (h : HasWaringDecomp F d r) : waringRank F d ≤ r := Nat.sInf_le h
+    (h : HasWaringDecomp F d r) : waringRank F d ≤ r :=
+  Nat.sInf_le h.hasWaringRankAtMost
 
 /-- In characteristic zero (`[Nonempty σ]`), every degree-`d` form `F` admits a Waring
 decomposition of length `waringRank F d`. -/
 theorem hasWaringDecomp_waringRank [CharZero K] [Nonempty σ] {F : MvPolynomial σ K} {d : ℕ}
-    (hF : F.IsHomogeneous d) : HasWaringDecomp F d (waringRank F d) :=
-  Nat.sInf_mem (s := { r : ℕ | HasWaringDecomp F d r }) (exists_hasWaringDecomp hF)
+    (hF : F.IsHomogeneous d) : HasWaringDecomp F d (waringRank F d) := by
+  rw [waringRank_eq_sInf_hasWaringDecomp]
+  exact Nat.sInf_mem (s := { r : ℕ | HasWaringDecomp F d r }) (exists_hasWaringDecomp hF)
 
 /-- Lower-bound characterization of `waringRank F d`. -/
 theorem le_waringRank_iff [CharZero K] [Nonempty σ] {F : MvPolynomial σ K} {d m : ℕ}
@@ -773,17 +861,25 @@ theorem le_waringRank_iff [CharZero K] [Nonempty σ] {F : MvPolynomial σ K} {d 
   ⟨fun hm _ hr ↦ hm.trans (waringRank_le_of_hasWaringDecomp hr),
     fun hall ↦ hall (waringRank F d) (hasWaringDecomp_waringRank hF)⟩
 
+end WaringRank
+
+section ApolarWaringRank
+
+variable {σ K : Type*} [Field K] [Finite σ] [CharZero K] [Nonempty σ]
+
 attribute [local instance] MvPolynomial.gradedAlgebra
 
 /-- **Apolar characterization of Waring rank**: `waringRank F d` equals the minimum cardinality of
 a finite apolar set `X ⊆ ℙ(σ → K)` with `(projPointsIdeal X).toIdeal ≤ apolarAnnihilator F`. -/
-theorem waringRank_eq_sInf_apolar [CharZero K] [Nonempty σ] {F : MvPolynomial σ K} {d : ℕ}
+theorem waringRank_eq_sInf_apolar {F : MvPolynomial σ K} {d : ℕ}
     (hF : F.IsHomogeneous d) :
     waringRank F d = sInf { r : ℕ | ∃ X : Finset (Projectivization K (σ → K)),
       X.card = r ∧
         (projPointsIdeal (X : Set (Projectivization K (σ → K)))).toIdeal ≤
           apolarAnnihilator F } := by
   classical
+  let := Fintype.ofFinite σ
+  rw [waringRank_eq_sInf_hasWaringDecomp]
   let S₁ : Set ℕ := { r : ℕ | HasWaringDecomp F d r }
   let S₂ : Set ℕ := { r : ℕ | ∃ X : Finset (Projectivization K (σ → K)),
     X.card = r ∧
@@ -792,8 +888,8 @@ theorem waringRank_eq_sInf_apolar [CharZero K] [Nonempty σ] {F : MvPolynomial �
     rintro r ⟨X, rfl, hX⟩
     obtain ⟨c, hc⟩ := (apolarity_lemma hF X).mp hX
     let e : Fin X.card ≃ X := (Fintype.equivFinOfCardEq (Fintype.card_coe X)).symm
-    refine ⟨fun i ↦ c (e i), fun i ↦ (e i).1.rep, fun i ↦ (e i).1.rep_ne_zero, ?_⟩
-    rw [hc, ← e.sum_comp (fun P : X ↦ C (c P) * linearForm P.1.rep ^ d)]
+    refine ⟨fun i ↦ c (e i), fun i ↦ (e i).val.rep, fun i ↦ (e i).val.rep_ne_zero, ?_⟩
+    rw [hc, ← e.sum_comp (fun P : X ↦ C (c P) * linearForm P.val.rep ^ d)]
   have hS₁_le : ∀ r ∈ S₁, ∃ r' ∈ S₂, r' ≤ r := by
     rintro r ⟨α, v, hv, hFv⟩
     let X : Finset (Projectivization K (σ → K)) :=
@@ -807,19 +903,20 @@ theorem waringRank_eq_sInf_apolar [CharZero K] [Nonempty σ] {F : MvPolynomial �
   exact (Nat.sInf_le hr').trans hle
 
 /-- Any finite apolar set `X` gives an upper bound `waringRank F d ≤ X.card`. -/
-theorem waringRank_le_of_apolar [CharZero K] [Nonempty σ] {F : MvPolynomial σ K} {d : ℕ}
+theorem waringRank_le_of_apolar {F : MvPolynomial σ K} {d : ℕ}
     (hF : F.IsHomogeneous d) {X : Finset (Projectivization K (σ → K))}
     (hX : (projPointsIdeal (X : Set (Projectivization K (σ → K)))).toIdeal ≤
       apolarAnnihilator F) : waringRank F d ≤ X.card := by
   rw [waringRank_eq_sInf_apolar hF]; exact Nat.sInf_le ⟨X, rfl, hX⟩
 
 /-- If every finite apolar set `X` for `F` has cardinality `≥ m`, then `m ≤ waringRank F d`. -/
-theorem le_waringRank_of_forall_apolar [CharZero K] [Nonempty σ] {F : MvPolynomial σ K} {d m : ℕ}
+theorem le_waringRank_of_forall_apolar {F : MvPolynomial σ K} {d m : ℕ}
     (hF : F.IsHomogeneous d)
     (h : ∀ X : Finset (Projectivization K (σ → K)),
       (projPointsIdeal (X : Set (Projectivization K (σ → K)))).toIdeal ≤ apolarAnnihilator F →
         m ≤ X.card) : m ≤ waringRank F d := by
   classical
+  let := Fintype.ofFinite σ
   rw [waringRank_eq_sInf_apolar hF]
   obtain ⟨r, α, v, hv, hFv⟩ := exists_hasWaringDecomp hF
   let X := Finset.univ.image fun i ↦ Projectivization.mk K (v i) (hv i)
@@ -829,7 +926,7 @@ theorem le_waringRank_of_forall_apolar [CharZero K] [Nonempty σ] {F : MvPolynom
     ⟨X.card, X, rfl, (apolarity_lemma_fin hF v hv).mpr ⟨α, hFv⟩⟩
   exact hcard ▸ h Y hY
 
-end WaringRank
+end ApolarWaringRank
 
 section Witnesses
 

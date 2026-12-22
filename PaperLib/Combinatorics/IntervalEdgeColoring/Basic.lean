@@ -49,6 +49,11 @@ if it is a proper edge coloring whose global palette `Set.range C` is a half-ope
   `SimpleGraph.isIntervalColorable_top_fin_two`, `SimpleGraph.minIntervalColors_top_fin_two`,
   `SimpleGraph.maxIntervalColors_top_fin_two`, `SimpleGraph.not_isIntervalColorable_top_fin_three`,
   `SimpleGraph.not_isIntervalColorable_bot_fin_two`.
+
+## References
+
+* Petros A. Petrosyan, Hayk H. Tepanyan, *Interval edge-colorings of composition of graphs*,
+  arXiv:1508.00158 (2015) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,7 +82,7 @@ lemma incidentColorSet_eq_empty_iff (C : G.EdgeLabeling K) (v : V) :
 /-- The incident color set at `v` is nonempty if and only if `v` is not isolated in `G`. -/
 lemma incidentColorSet_nonempty_iff (C : G.EdgeLabeling K) (v : V) :
     (C.incidentColorSet v).Nonempty ↔ ¬ G.IsIsolated v := by
-  rw [Set.nonempty_iff_ne_empty, Ne, C.incidentColorSet_eq_empty_iff v]
+  rw [← Set.ne_empty_iff_nonempty, Ne, C.incidentColorSet_eq_empty_iff v]
 
 /-- Pulling back an edge labeling along a graph isomorphism identifies the incident color set at `v`
 with the incident color set at `e v`. -/
@@ -225,7 +230,7 @@ theorem IsProperEdgeColoring.ncard_incidentColorSet_eq_degree {K : Type*} {G : S
     (C.incidentColorSet v).ncard = G.degree v := by
   classical
   let f : {u : V // u ∈ G.neighborFinset v} → K :=
-    fun u ↦ C.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2)
+    fun u ↦ C.get v u.val ((G.mem_neighborFinset v u.val).mp u.property)
   have hset : C.incidentColorSet v = ((G.neighborFinset v).attach.image f : Finset K) := by
     ext c
     simp only [EdgeLabeling.mem_incidentColorSet_iff, Finset.mem_coe, Finset.mem_image,
@@ -233,8 +238,9 @@ theorem IsProperEdgeColoring.ncard_incidentColorSet_eq_degree {K : Type*} {G : S
   have hinj : Function.Injective f := by
     intro u₁ u₂ heq
     ext1
-    exact isProperEdgeColoring_iff_forall_adj.mp hC v u₁.1 u₂.1
-      ((G.mem_neighborFinset v u₁.1).mp u₁.2) ((G.mem_neighborFinset v u₂.1).mp u₂.2) heq
+    exact isProperEdgeColoring_iff_forall_adj.mp hC v u₁.val u₂.val
+      ((G.mem_neighborFinset v u₁.val).mp u₁.property)
+          ((G.mem_neighborFinset v u₂.val).mp u₂.property) heq
   rw [hset, Set.ncard_coe_finset, Finset.card_image_of_injective _ hinj, Finset.card_attach,
     G.card_neighborFinset_eq_degree]
 
@@ -633,7 +639,7 @@ theorem not_isIntervalColorable_bot : ¬ (⊥ : SimpleGraph V).IsIntervalColorab
     rw [hc₁]
     exact ⟨le_rfl, Nat.lt_add_of_pos_right ht⟩
   obtain ⟨e, _⟩ := hmem
-  exact False.elim (by simpa using e.2)
+  exact False.elim (by simpa using e.property)
 
 /-- Every interval-colorable graph is distinct from `⊥`. -/
 theorem IsIntervalColorable.ne_bot {G : SimpleGraph V} (hG : G.IsIntervalColorable) : G ≠ ⊥ :=
@@ -647,7 +653,7 @@ theorem IsIntervalColorable.edgeSet_nonempty {G : SimpleGraph V} (hG : G.IsInter
     rw [hc₁]
     exact ⟨le_rfl, Nat.lt_add_of_pos_right ht⟩
   obtain ⟨e, _⟩ := hmem
-  exact ⟨e.1, e.2⟩
+  exact ⟨e.val, e.property⟩
 
 /-- The vertex type of any interval-colorable graph is nontrivial. -/
 theorem IsIntervalColorable.nontrivial {G : SimpleGraph V} (hG : G.IsIntervalColorable) :
@@ -903,7 +909,7 @@ theorem chromaticNumber_lineGraph_eq_maxDegree_bot_fin_two :
       (⊥ : SimpleGraph (Fin 2)).lineGraph.chromaticNumber = (⊥ : SimpleGraph (Fin 2)).maxDegree ∧
       ¬ (⊥ : SimpleGraph (Fin 2)).IsIntervalColorable := by
   refine ⟨IsRegularOfDegree.bot, ?_, not_isIntervalColorable_bot_fin_two⟩
-  have hempty : IsEmpty (⊥ : SimpleGraph (Fin 2)).edgeSet := ⟨fun e ↦ by simpa using e.2⟩
+  have hempty : IsEmpty (⊥ : SimpleGraph (Fin 2)).edgeSet := ⟨fun e ↦ by simpa using e.property⟩
   simp [chromaticNumber_eq_zero_of_isEmpty]
 
 end AsratianKamalian

@@ -38,6 +38,11 @@ Arrowsmith--Jaeger orthogonality), minor permanence (`Matroid.deleteElemChainGro
   `Matroid.IsRegularChainGroup.mem_groupChainSubgroup_iff`.
 - Minors: `Matroid.deleteElemChainGroup`, `Matroid.contractElemChainGroup`,
   `Matroid.IsRegularChainGroup.deleteElem`, `Matroid.IsRegularChainGroup.contractElem`.
+
+## References
+
+* Houshan Fu, *Polynomials counting group colorings in graphs*, arXiv:2409.12404 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,13 +212,13 @@ theorem IsTotallyUnimodular.inv_mul_isTotallyUnimodular {m α B : Type*}
   let eFun : B₁ ⊕ Fin k → B := Sum.elim Subtype.val f
   have heBij : Bijective eFun := ⟨fun x y h ↦ match x, y with
     | .inl _, .inl _ => congr_arg Sum.inl (Subtype.ext h)
-    | .inl b₁, .inr j₂ => (b₁.2 ⟨j₂, h.symm⟩).elim
-    | .inr j₁, .inl b₂ => (b₂.2 ⟨j₁, h⟩).elim
+    | .inl b₁, .inr j₂ => (b₁.property ⟨j₂, h.symm⟩).elim
+    | .inr j₁, .inl b₂ => (b₂.property ⟨j₁, h⟩).elim
     | .inr _, .inr _ => congr_arg Sum.inr (hf h),
     fun b ↦ if hb : b ∈ Set.range f then let ⟨j, hj⟩ := hb; ⟨.inr j, hj⟩
       else ⟨.inl ⟨b, hb⟩, rfl⟩⟩
   let e : B₁ ⊕ Fin k ≃ B := Equiv.ofBijective eFun heBij
-  let colMap : B₁ ⊕ Fin k → α := Sum.elim (fun b₁ : B₁ ↦ colIdx b₁.1) g
+  let colMap : B₁ ⊕ Fin k → α := Sum.elim (fun b₁ : B₁ ↦ colIdx b₁.val) g
   let H : Matrix B (B₁ ⊕ Fin k) ℤ := U.submatrix rowIdx colMap
   have hH_TU : (H.submatrix e id).det ∈ Set.range (SignType.cast : SignType → ℤ) :=
     (Matrix.isTotallyUnimodular_iff_fintype U).mp hU (B₁ ⊕ Fin k) (rowIdx ∘ e) colMap
@@ -225,17 +230,17 @@ theorem IsTotallyUnimodular.inv_mul_isTotallyUnimodular {m α B : Type*}
   have hM'_blocks :
       M' = Matrix.fromBlocks (1 : Matrix B₁ B₁ ℤ) M'.toBlocks₁₂ 0 (W.submatrix f g) := by
     ext x y; rcases x with b₁ | j <;> rcases y with b₁' | j'
-    · have h11 : M' (.inl b₁) (.inl b₁') = (U_B⁻¹ * U_B) b₁.1 b₁'.1 := by
+    · have h11 : M' (.inl b₁) (.inl b₁') = (U_B⁻¹ * U_B) b₁.val b₁'.val := by
         simp [M', Matrix.mul_apply, e, eFun, H, colMap, U_B]
       rw [h11, hU_B_inv, Matrix.fromBlocks_apply₁₁, Matrix.one_apply, Matrix.one_apply]
       by_cases h : b₁ = b₁'
       · subst h; simp
-      · have hne : b₁.1 ≠ b₁'.1 := fun h' ↦ h (Subtype.ext h')
+      · have hne : b₁.val ≠ b₁'.val := fun h' ↦ h (Subtype.ext h')
         simp [h, hne]
     · rfl
-    · have h21 : M' (.inr j) (.inl b₁') = (U_B⁻¹ * U_B) (f j) b₁'.1 := by
+    · have h21 : M' (.inr j) (.inl b₁') = (U_B⁻¹ * U_B) (f j) b₁'.val := by
         simp [M', Matrix.mul_apply, e, eFun, H, colMap, U_B]
-      rw [h21, hU_B_inv]; simp [show f j ≠ b₁'.1 from fun h ↦ b₁'.2 ⟨j, h⟩]
+      rw [h21, hU_B_inv]; simp [show f j ≠ b₁'.val from fun h ↦ b₁'.property ⟨j, h⟩]
     · simp [M', Matrix.mul_apply, e, eFun, H, colMap, W]
   have hdet_M' : M'.det = (W.submatrix f g).det := by
     rw [hM'_blocks, Matrix.det_fromBlocks_zero₂₁, Matrix.det_one, one_mul]
@@ -325,7 +330,7 @@ private lemma vectorMatroid_rat_indep_iff_chainGroup {m : Type*}
   refine and_congr_right fun hIE ↦ ⟨fun hli f hf hfI ↦ ?_, fun hmin ↦ ?_⟩
   · have hfsup := ((mem_chainGroup_iff _ _ _).mp hf).2.1
     let s : Finset I := hfsup.toFinset.subtype (· ∈ I)
-    have hsum : ∑ x ∈ s, (f x.1 : ℚ) • (fun i : m ↦ (U i x.1 : ℚ)) = 0 := by
+    have hsum : ∑ x ∈ s, (f x.val : ℚ) • (fun i : m ↦ (U i x.val : ℚ)) = 0 := by
       ext i; simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
       have hsupp : Function.support (fun e ↦ U i e * f e) ⊆ (s.image Subtype.val : Finset α) :=
         fun e he ↦ Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨⟨e, hfI (mul_ne_zero_iff.mp he).2⟩,
@@ -335,7 +340,7 @@ private lemma vectorMatroid_rat_indep_iff_chainGroup {m : Type*}
         Finset.sum_image (fun _ _ _ _ h ↦ Subtype.ext h)] at hrow
       simpa [mul_comm] using congr_arg (Int.cast : ℤ → ℚ) hrow
     refine funext fun e ↦ if he : e ∈ Function.support f then Int.cast_injective (α := ℚ) (by
-      simpa using linearIndependent_iff'.mp hli s (fun x ↦ (f x.1 : ℚ)) hsum
+      simpa using linearIndependent_iff'.mp hli s (fun x ↦ (f x.val : ℚ)) hsum
         ⟨e, hfI he⟩ (by simp [s, Function.mem_support.mp he]))
       else Function.notMem_support.mp he
   · rw [linearIndependent_iff']; intro s c hsum x₀ hx₀; by_contra hc₀
@@ -365,12 +370,12 @@ private lemma vectorMatroid_rat_indep_iff_chainGroup {m : Type*}
       apply Int.cast_injective (α := ℚ)
       have hsum_i := congr_fun hsum i
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hsum_i
-      rw [Int.cast_sum, Int.cast_zero, show ∑ y ∈ s, ((U i y.1 * f y.1 : ℤ) : ℚ) =
-          (D : ℚ) * ∑ y ∈ s, c y * (U i y.1 : ℚ) from by
+      rw [Int.cast_sum, Int.cast_zero, show ∑ y ∈ s, ((U i y.val * f y.val : ℤ) : ℚ) =
+          (D : ℚ) * ∑ y ∈ s, c y * (U i y.val : ℚ) from by
         rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun y hy ↦ by
-          simp [f, y.2, hy, hz_eq y hy]; ring, hsum_i, mul_zero]
+          simp [f, y.property, hy, hz_eq y hy]; ring, hsum_i, mul_zero]
     have hzq : (z x₀ : ℚ) = 0 := by
-      exact_mod_cast (by simpa [f, x₀.2, hx₀] using congr_fun (hmin f hf_mem hfI) x₀.1)
+      exact_mod_cast (by simpa [f, x₀.property, hx₀] using congr_fun (hmin f hf_mem hfI) x₀.val)
     rw [hz_eq x₀ hx₀, mul_eq_zero] at hzq; exact hc₀ (hzq.resolve_right hD_ne)
 
 /-- The regular matroid associated with a chain group `N` on ground set `E`. When
@@ -526,7 +531,7 @@ private lemma exists_submatrix_det_ne_zero_of_linearIndependent {m β K : Type*}
   have : Finite s := Module.Finite.finite_basis b; let _ : Fintype s := Fintype.ofFinite s
   let e : β ≃ s := Fintype.equivOfCardEq
     (by rw [← Module.finrank_fintype_fun_eq_card (R := K), Module.finrank_eq_card_basis b])
-  choose f hf using fun j : β ↦ hs_sub (e j).2
+  choose f hf using fun j : β ↦ hs_sub (e j).property
   refine ⟨f, isUnit_iff_ne_zero.mp ((Matrix.isUnit_iff_isUnit_det _).mp
     (Matrix.linearIndependent_row_iff_isUnit.mp ?_))⟩
   rw [show (A.submatrix f id).row = fun j : β ↦ (e j : β → K) from
@@ -536,23 +541,23 @@ private lemma exists_submatrix_det_ne_zero_of_linearIndependent {m β K : Type*}
 private lemma sum_finsupp_eq_subtype_sum {α m : Type*} {B : Set α} [Fintype B]
     (U : Matrix m α ℤ) {l : α →₀ ℚ} (hlB : (l.support : Set α) ⊆ B)
     {v : m → ℚ} (hv : l.linearCombination ℚ (fun x i ↦ (U i x : ℚ)) = v) (i : m) :
-    ∑ b : B, l b.1 * (U i b.1 : ℚ) = v i := by
+    ∑ b : B, l b.val * (U i b.val : ℚ) = v i := by
   classical
   have h0 := congr_fun hv i
   simp only [Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_apply, Pi.smul_apply,
     smul_eq_mul] at h0
-  rw [← h0, show ∑ b : B, l b.1 * (U i b.1 : ℚ) =
-      ∑ b ∈ Finset.univ.filter (fun b : B ↦ b.1 ∈ l.support), l b.1 * (U i b.1 : ℚ) from by
+  rw [← h0, show ∑ b : B, l b.val * (U i b.val : ℚ) =
+      ∑ b ∈ Finset.univ.filter (fun b : B ↦ b.val ∈ l.support), l b.val * (U i b.val : ℚ) from by
     rw [Finset.sum_filter]; refine Finset.sum_congr rfl fun b _ ↦ ?_
     split_ifs with hb <;> [rfl; simp [Finsupp.notMem_support_iff.mp hb]]]
-  exact Finset.sum_bij' (fun b _ ↦ b.1) (fun a ha ↦ ⟨a, hlB (Finset.mem_coe.mpr ha)⟩)
+  exact Finset.sum_bij' (fun b _ ↦ b.val) (fun a ha ↦ ⟨a, hlB (Finset.mem_coe.mpr ha)⟩)
     (fun _ hb ↦ (Finset.mem_filter.mp hb).2)
     (fun _ ha ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha⟩)
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
 
 private lemma finsum_fundChain_mul {α : Type*} {B : Set α} [Fintype B] (W : Matrix B α ℤ)
     (hBfin : B.Finite) {j : α} (hjB : j ∉ B) (u : α → ℤ) :
-    ∑ᶠ x : α, u x * W.fundChain j x = u j - ∑ b : B, u b.1 * W b j := by
+    ∑ᶠ x : α, u x * W.fundChain j x = u j - ∑ b : B, u b.val * W b j := by
   classical
   have hsupp : Function.support (fun x ↦ u x * W.fundChain j x) ⊆
       (insert j hBfin.toFinset : Finset α) := fun x hx ↦ by
@@ -563,7 +568,7 @@ private lemma finsum_fundChain_mul {α : Type*} {B : Set α} [Fintype B] (W : Ma
   congr 1; rw [← Finset.sum_neg_distrib]
   refine Finset.sum_bij (fun x hx ↦ ⟨x, hBfin.mem_toFinset.mp hx⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congr_arg Subtype.val h)
-    (fun b _ ↦ ⟨b.1, hBfin.mem_toFinset.mpr b.2, rfl⟩) fun x hx ↦ ?_
+    (fun b _ ↦ ⟨b.val, hBfin.mem_toFinset.mpr b.property, rfl⟩) fun x hx ↦ ?_
   have hxB := hBfin.mem_toFinset.mp hx
   rw [fundChain_of_mem W (fun (h : x = j) ↦ hjB (h ▸ hxB)) hxB, mul_neg]
 
@@ -578,8 +583,8 @@ theorem IsTotallyUnimodular.exists_reduced_basis_matrix {U : Matrix m α ℤ}
     (hU : U.IsTotallyUnimodular) {E B : Set α} (hE : E.Finite)
     (hB : (Matroid.vectorMatroid ℚ (fun e i ↦ (U i e : ℚ)) E).IsBase B) :
     ∃ W : Matrix B α ℤ,
-      W.IsTotallyUnimodular ∧ (∀ b : B, W b b.1 = 1) ∧ (∀ b b' : B, b ≠ b' → W b b'.1 = 0) ∧
-      (∀ i : m, ∀ e ∈ E, U i e = ∑ᶠ b : B, U i b.1 * W b e) ∧
+      W.IsTotallyUnimodular ∧ (∀ b : B, W b b.val = 1) ∧ (∀ b b' : B, b ≠ b' → W b b'.val = 0) ∧
+      (∀ i : m, ∀ e ∈ E, U i e = ∑ᶠ b : B, U i b.val * W b e) ∧
       U.chainGroup E = W.chainGroup E ∧
       (∀ b : B, E.indicator (W b) ∈ U.rowSpanChainGroup E) ∧
       (∀ j ∈ E \ B, W.fundChain j ∈ U.chainGroup E) ∧
@@ -590,10 +595,10 @@ theorem IsTotallyUnimodular.exists_reduced_basis_matrix {U : Matrix m α ℤ}
   let M := Matroid.vectorMatroid ℚ (fun e i ↦ (U i e : ℚ)) E
   have hBE : B ⊆ E := hB.subset_ground; have hBfin : B.Finite := hE.subset hBE
   let _ : Fintype B := hBfin.fintype
-  have hBli : LinearIndependent ℚ (fun x : B ↦ fun i : m ↦ (U i x.1 : ℚ)) :=
+  have hBli : LinearIndependent ℚ (fun x : B ↦ fun i : m ↦ (U i x.val : ℚ)) :=
     (Matroid.vectorMatroid_indep_iff.mp hB.indep).2
   obtain ⟨rowIdx, hdet_rat⟩ := exists_submatrix_det_ne_zero_of_linearIndependent
-    (Matrix.of fun (i : m) (b : B) ↦ (U i b.1 : ℚ)) hBli
+    (Matrix.of fun (i : m) (b : B) ↦ (U i b.val : ℚ)) hBli
   let U_B : Matrix B B ℤ := U.submatrix rowIdx Subtype.val
   have hU_B_ne0 : U_B.det ≠ 0 := fun h0 ↦ hdet_rat (by
     have : ((Int.castRingHom ℚ).mapMatrix U_B).det = 0 := by rw [← RingHom.map_det, h0, map_zero]
@@ -605,19 +610,19 @@ theorem IsTotallyUnimodular.exists_reduced_basis_matrix {U : Matrix m α ℤ}
   have hW_TU : W.IsTotallyUnimodular :=
     hU.inv_mul_isTotallyUnimodular rowIdx Subtype.val hdet_unit
   have hinv_mul : U_B⁻¹ * U_B = 1 := Matrix.nonsing_inv_mul U_B hdet_unit
-  have hW_diag : ∀ b : B, W b b.1 = 1 := fun b ↦ by
-    rw [show W b b.1 = (U_B⁻¹ * U_B) b b from rfl, hinv_mul, Matrix.one_apply_eq]
-  have hW_off : ∀ b b' : B, b ≠ b' → W b b'.1 = 0 := fun b b' hne ↦ by
-    rw [show W b b'.1 = (U_B⁻¹ * U_B) b b' from rfl, hinv_mul, Matrix.one_apply_ne hne]
-  have hU_eq : ∀ i : m, ∀ e ∈ E, U i e = ∑ᶠ b : B, U i b.1 * W b e := fun i e heE ↦ by
+  have hW_diag : ∀ b : B, W b b.val = 1 := fun b ↦ by
+    rw [show W b b.val = (U_B⁻¹ * U_B) b b from rfl, hinv_mul, Matrix.one_apply_eq]
+  have hW_off : ∀ b b' : B, b ≠ b' → W b b'.val = 0 := fun b b' hne ↦ by
+    rw [show W b b'.val = (U_B⁻¹ * U_B) b b' from rfl, hinv_mul, Matrix.one_apply_ne hne]
+  have hU_eq : ∀ i : m, ∀ e ∈ E, U i e = ∑ᶠ b : B, U i b.val * W b e := fun i e heE ↦ by
     have hecl : e ∈ M.closure B := by rw [hB.closure_eq, Matroid.vectorMatroid_ground]; exact heE
     have hespan : (fun i : m ↦ (U i e : ℚ)) ∈
         Submodule.span ℚ ((fun x i ↦ (U i x : ℚ)) '' B) := by
       simpa [inter_eq_self_of_subset_left hBE] using
         (Matroid.mem_vectorMatroid_closure_iff.mp hecl).2
     rw [Finsupp.mem_span_image_iff_linearCombination] at hespan
-    obtain ⟨l, hlB, hlsum⟩ := hespan; let c : B → ℚ := fun b ↦ l b.1
-    have hc_eq : ∀ i' : m, (U i' e : ℚ) = ∑ b : B, c b * (U i' b.1 : ℚ) := fun i' ↦
+    obtain ⟨l, hlB, hlsum⟩ := hespan; let c : B → ℚ := fun b ↦ l b.val
+    have hc_eq : ∀ i' : m, (U i' e : ℚ) = ∑ b : B, c b * (U i' b.val : ℚ) := fun i' ↦
       (sum_finsupp_eq_subtype_sum U hlB hlsum i').symm
     have hc_W : ∀ b : B, c b = (W b e : ℚ) := fun b ↦ by
       calc c b = ∑ x : B, (1 : Matrix B B ℚ) b x * c x := by simp [Matrix.one_apply]
@@ -625,7 +630,7 @@ theorem IsTotallyUnimodular.exists_reduced_basis_matrix {U : Matrix m α ℤ}
           Finset.sum_congr rfl fun x _ ↦ congr_arg (· * c x) (by
             simpa [Matrix.mul_apply, Matrix.one_apply] using
               congr_arg (Int.cast : ℤ → ℚ) (congrFun (congrFun hinv_mul b) x).symm)
-        _ = ∑ b' : B, (U_B⁻¹ b b' : ℚ) * ∑ x : B, c x * (U (rowIdx b') x.1 : ℚ) := by
+        _ = ∑ b' : B, (U_B⁻¹ b b' : ℚ) * ∑ x : B, c x * (U (rowIdx b') x.val : ℚ) := by
           simp_rw [Finset.sum_mul, mul_assoc]; rw [Finset.sum_comm]
           exact Finset.sum_congr rfl fun b' _ ↦ by
             rw [← Finset.mul_sum]
@@ -642,13 +647,13 @@ theorem IsTotallyUnimodular.exists_reduced_basis_matrix {U : Matrix m α ℤ}
         (fun _ _ ↦ mul_hasFiniteSupport_right (mul_hasFiniteSupport_right hfFin))]
       exact Finset.sum_eq_zero fun b' _ ↦ by
         rw [← mul_finsum', hU0 (rowIdx b'), mul_zero]; exact mul_hasFiniteSupport_right hfFin
-    · have hUsum : ∀ x, U i x * f x = ∑ b : B, U i b.1 * (W b x * f x) := fun x ↦ by
+    · have hUsum : ∀ x, U i x * f x = ∑ b : B, U i b.val * (W b x * f x) := fun x ↦ by
         by_cases hxE : x ∈ E
         · rw [hU_eq i x hxE, finsum_eq_sum_of_fintype, Finset.sum_mul]
           exact Finset.sum_congr rfl fun b _ ↦ mul_assoc _ _ _
         · simp [Function.notMem_support.mp fun hs ↦ hxE (hfE hs)]
       simp_rw [hUsum]
-      rw [← sum_finsum_comm Finset.univ (fun b x ↦ U i b.1 * (W b x * f x))
+      rw [← sum_finsum_comm Finset.univ (fun b x ↦ U i b.val * (W b x * f x))
         (fun _ _ ↦ mul_hasFiniteSupport_right (mul_hasFiniteSupport_right hfFin))]
       exact Finset.sum_eq_zero fun b _ ↦ by
         rw [← mul_finsum', hW0 b, mul_zero]; exact mul_hasFiniteSupport_right hfFin
@@ -683,15 +688,15 @@ theorem IsTotallyUnimodular.exists_reduced_basis_matrix {U : Matrix m α ℤ}
     obtain ⟨l, hlK, hlsum⟩ := hj_span
     have hKB : K \ {j} ⊆ B := fun x hx ↦
       ((hKC.trans (support_fundChain_subset W j)) hx.1).elim (fun h ↦ (hx.2 h).elim) id
-    have hdiff_sum : ∑ b : B, (l b.1 - (W b j : ℚ)) • (fun i : m ↦ (U i b.1 : ℚ)) = 0 := by
+    have hdiff_sum : ∑ b : B, (l b.val - (W b j : ℚ)) • (fun i : m ↦ (U i b.val : ℚ)) = 0 := by
       ext i; simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, sub_mul,
         Finset.sum_sub_distrib, Pi.zero_apply]
       rw [sum_finsupp_eq_subtype_sum U (fun x hx ↦ hKB (hlK hx)) hlsum i,
-        show ∑ b : B, (W b j : ℚ) * (U i b.1 : ℚ) = (U i j : ℚ) from by
+        show ∑ b : B, (W b j : ℚ) * (U i b.val : ℚ) = (U i j : ℚ) from by
           have hUij := hU_eq i j hjE; rw [finsum_eq_sum_of_fintype] at hUij
           simpa [mul_comm] using (congr_arg (Int.cast : ℤ → ℚ) hUij).symm, sub_self]
-    have hd_eq : ∀ b : B, l b.1 = (W b j : ℚ) := fun b ↦ sub_eq_zero.mp
-      (Fintype.linearIndependent_iff.mp hBli (fun b ↦ l b.1 - (W b j : ℚ)) hdiff_sum b)
+    have hd_eq : ∀ b : B, l b.val = (W b j : ℚ) := fun b ↦ sub_eq_zero.mp
+      (Fintype.linearIndependent_iff.mp hBli (fun b ↦ l b.val - (W b j : ℚ)) hdiff_sum b)
     refine Subset.antisymm (fun x hxC ↦ ?_) hKC
     by_cases hxj : x = j
     · exact hxj.symm ▸ hjK
@@ -730,9 +735,9 @@ theorem IsTotallyUnimodular.orthoChainGroup_eq_rowSpanChainGroup {U : Matrix m �
   obtain ⟨W, _, hW_diag, hW_off, _, _, hW_rowSpan, hfund_mem, _, _⟩ :=
     hU.exists_reduced_basis_matrix hE hB
   have hBfin : B.Finite := hE.subset hB.subset_ground; let _ : Fintype B := hBfin.fintype
-  have hg_rel : ∀ j ∈ E \ B, g j = ∑ b : B, g b.1 * W b j := fun j hjEB ↦ eq_of_sub_eq_zero
+  have hg_rel : ∀ j ∈ E \ B, g j = ∑ b : B, g b.val * W b j := fun j hjEB ↦ eq_of_sub_eq_zero
     ((finsum_fundChain_mul W hBfin hjEB.2 g).symm.trans (hg.2 _ (hfund_mem j hjEB)))
-  rw [show g = ∑ b : B, g b.1 • E.indicator (W b) from funext fun x ↦ by
+  rw [show g = ∑ b : B, g b.val • E.indicator (W b) from funext fun x ↦ by
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
     by_cases hxE : x ∈ E
     · simp_rw [Set.indicator_of_mem hxE]
@@ -998,25 +1003,26 @@ theorem IsRegularChainGroup.mem_groupChainSubgroup_iff {E : Set α} {N : AddSubg
     have hBE : B ⊆ E := hB.subset_ground; have hBfin : B.Finite := hE.subset hBE
     let _ : Fintype B := hBfin.fintype; have hEB : (E \ B).Finite := hE.sdiff
     let sEB : Finset α := hEB.toFinset
-    have hg_rel : ∀ b : B, g b.1 = ∑ j ∈ sEB, W.fundChain j b.1 • g j := fun b ↦ by
+    have hg_rel : ∀ b : B, g b.val = ∑ j ∈ sEB, W.fundChain j b.val • g j := fun b ↦ by
       have h0 := hortho (E.indicator (W b)) ((orthoChainGroup_eq_chainGroupOrtho U E).symm ▸
         (U.rowSpanChainGroup_le_orthoChainGroup hE (hW_rowSpan b)))
       have hs0 : Function.support (fun e ↦ E.indicator (W b) e • g e) ⊆ hE.toFinset :=
         fun e he ↦ hE.mem_toFinset.mpr (hgE (fun h0' ↦ he (by simp [h0'])))
       rw [finsum_eq_finsetSum_of_support_subset _ hs0,
-        ← Finset.sum_filter_add_sum_filter_not hE.toFinset (· ∈ B), Finset.sum_eq_single b.1
+        ← Finset.sum_filter_add_sum_filter_not hE.toFinset (· ∈ B), Finset.sum_eq_single b.val
         (fun x hx hxb ↦ by
           rw [Set.indicator_of_mem (hE.mem_toFinset.mp (Finset.mem_filter.mp hx).1), hW_off b
             ⟨x, (Finset.mem_filter.mp hx).2⟩ (fun h ↦ hxb (congr_arg Subtype.val h).symm),
-            zero_smul]) (fun h ↦ (h (Finset.mem_filter.mpr ⟨hE.mem_toFinset.mpr (hBE b.2),
-              b.2⟩)).elim), Set.indicator_of_mem (hBE b.2), hW_diag b, one_smul,
+            zero_smul]) (fun h ↦ (h (Finset.mem_filter.mpr ⟨hE.mem_toFinset.mpr (hBE b.property),
+              b.property⟩)).elim), Set.indicator_of_mem (hBE b.property), hW_diag b, one_smul,
         show ∑ j ∈ hE.toFinset.filter (· ∉ B), E.indicator (W b) j • g j =
-            -∑ j ∈ sEB, W.fundChain j b.1 • g j from by
+            -∑ j ∈ sEB, W.fundChain j b.val • g j from by
           rw [show hE.toFinset.filter (· ∉ B) = sEB from by ext x; simp [sEB, mem_sdiff],
             ← Finset.sum_neg_distrib]; refine Finset.sum_congr rfl fun j hj ↦ ?_
           have hjEB := hEB.mem_toFinset.mp hj
           rw [Set.indicator_of_mem hjEB.1,
-            Matrix.fundChain_of_mem W (fun (h : b.1 = j) ↦ hjEB.2 (h ▸ b.2)) b.2, neg_smul,
+            Matrix.fundChain_of_mem W (fun (h : b.val =
+                j) ↦ hjEB.2 (h ▸ b.property)) b.property, neg_smul,
             neg_neg], ← sub_eq_add_neg] at h0
       exact eq_of_sub_eq_zero h0
     rw [show g = ∑ j ∈ sEB, (fun e ↦ W.fundChain j e • g j) from funext fun e ↦ by
@@ -1141,7 +1147,7 @@ private lemma contractElem_nonloop_aux {r : ℕ} (U : Matrix (Fin r) α ℤ)
   obtain ⟨W, hW_TU, hW_diag, hW_off, _, hchain_eq, _, _, _, _⟩ :=
     hU.exists_reduced_basis_matrix hE hB
   let _ : Fintype B := (hE.subset hB.subset_ground).fintype
-  let B' := {b : B // b.1 ≠ e}; let W' : Matrix B' α ℤ := W.submatrix Subtype.val id
+  let B' := {b : B // b.val ≠ e}; let W' : Matrix B' α ℤ := W.submatrix Subtype.val id
   let eFin : Fin (Fintype.card B') ≃ B' := (Fintype.equivFin B').symm
   let U' : Matrix (Fin (Fintype.card B')) α ℤ := W'.submatrix eFin id
   have hU'_TU : U'.IsTotallyUnimodular := (hW_TU.submatrix Subtype.val id).submatrix eFin id
@@ -1156,8 +1162,8 @@ private lemma contractElem_nonloop_aux {r : ℕ} (U : Matrix (Fin r) α ℤ)
     · rintro ⟨f, hf, rfl⟩; refine ⟨Set.support_indicator_subset, fun b' ↦ ?_⟩
       simp_rw [W', Matrix.submatrix_apply, id_eq]
       rw [mul_sdiff_singleton_indicator_eq ((Matrix.mem_chainGroup_iff W E f).mp hf).1
-        (hW_off b'.1 ⟨e, heB⟩ (fun h ↦ b'.2 (congr_arg Subtype.val h)))]
-      exact ((Matrix.mem_chainGroup_iff W E f).mp hf).2.2 b'.1
+        (hW_off b'.val ⟨e, heB⟩ (fun h ↦ b'.property (congr_arg Subtype.val h)))]
+      exact ((Matrix.mem_chainGroup_iff W E f).mp hf).2.2 b'.val
     · rintro ⟨hgE, hWg⟩
       let val : ℤ := -(∑ᶠ y : α, W ⟨e, heB⟩ y * g y)
       let f : α → ℤ := fun x ↦ if x = e then val else g x
@@ -1182,7 +1188,7 @@ private lemma contractElem_nonloop_aux {r : ℕ} (U : Matrix (Fin r) α ℤ)
               exact Finset.sum_congr rfl fun y hy ↦ by rw [hfg y (Finset.ne_of_mem_erase hy)],
             ← finsum_eq_finsetSum_of_support_subset _ hsg]
           exact neg_add_cancel _
-        · have hb_ne : b.1 ≠ e := fun h ↦ hb (Subtype.ext h)
+        · have hb_ne : b.val ≠ e := fun h ↦ hb (Subtype.ext h)
           rw [show (fun y ↦ W b y * f y) = fun y ↦ W' ⟨b, hb_ne⟩ y * g y from funext fun y ↦
             if hye : y = e then by simp [W', hye, hW_off b ⟨e, heB⟩ hb]
             else by simp [W', hfg y hye]]
@@ -1231,7 +1237,7 @@ private lemma contractElem_aux {r : ℕ} (U : Matrix (Fin r) α ℤ) (hU : U.IsT
         refine heLoop.not_indep_of_mem (mem_singleton e)
           (vectorMatroid_indep_iff.mpr ⟨singleton_subset_iff.mpr heE, ?_⟩)
         rw [Fintype.linearIndependent_iff]; intro c hc x
-        obtain rfl : x = ⟨e, rfl⟩ := Subtype.ext x.2
+        obtain rfl : x = ⟨e, rfl⟩ := Subtype.ext x.property
         have h0 := congr_fun hc i
         simp only [Finset.univ_unique, Finset.sum_singleton, Pi.smul_apply, smul_eq_mul,
           Pi.zero_apply, mul_eq_zero] at h0
@@ -1284,8 +1290,8 @@ section Witnesses
 
 private def triMatrix : Matrix (Fin 2) (Fin 3) ℤ :=
   Matrix.of fun i j ↦
-    if i.1 = 0 then (if j.1 = 0 then 1 else if j.1 = 1 then 0 else -1)
-    else (if j.1 = 0 then 0 else 1)
+    if i.val = 0 then (if j.val = 0 then 1 else if j.val = 1 then 0 else -1)
+    else (if j.val = 0 then 0 else 1)
 
 private lemma isTotallyUnimodular_triMatrix : triMatrix.IsTotallyUnimodular := by
   intro k f g hf _
@@ -1375,7 +1381,7 @@ theorem exists_nonTU_elementaryChain_without_primitive :
       ¬ U.IsTotallyUnimodular ∧ IsElementaryChain (U.chainGroup Set.univ) f ∧
       (¬ ∃ c : Fin 2 → ℤ, IsPrimitiveChain (U.chainGroup Set.univ) c) ∧
       ¬ IsRegularChainGroup Set.univ (U.chainGroup Set.univ) := by
-  let U : Matrix (Fin 1) (Fin 2) ℤ := Matrix.of fun _ j ↦ if j.1 = 0 then 2 else -1
+  let U : Matrix (Fin 1) (Fin 2) ℤ := Matrix.of fun _ j ↦ if j.val = 0 then 2 else -1
   let f : Fin 2 → ℤ := ![1, 2]
   have hf_mem : f ∈ U.chainGroup Set.univ := by
     rw [Matrix.mem_chainGroup_iff_of_finite U Set.finite_univ]; refine ⟨subset_univ _, fun i ↦ ?_⟩

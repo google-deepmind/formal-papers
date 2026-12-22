@@ -36,6 +36,11 @@ for $-n \le k \le n$ and $0$ otherwise.
   `Nat.trinomialTriangle_eq_sum_multinomial`, `Nat.trinomialTriangle_eq_sum_Icc_multinomial`,
   `Nat.trinomialTriangle_small_values`: Pascal-pyramid multinomial decompositions and concrete
   small-row evaluations.
+
+## References
+
+* Sima Mehri, *The Hockey Stick Theorems in Pascal and Trinomial Triangles*, arXiv:1404.5106
+  (2014) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,10 +72,9 @@ private lemma laurent_coeff_mul_T {R : Type*} [Semiring R] (f : LaurentPolynomia
     rw [LaurentPolynomial.mul_T_assoc, ← LaurentPolynomial.single_eq_C_mul_T,
       ← LaurentPolynomial.single_eq_C_mul_T]
     simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-    by_cases h : j + m = k
-    · have h' : j = k - m := by omega
-      simp [h']
-    · have h' : j ≠ k - m := by omega
+    by_cases h : k = j + m
+    · simp [h]
+    · have h' : k - m ≠ j := by omega
       simp [h, h']
 
 private lemma laurent_coeff_mul_trinomial_step {R : Type*} [Semiring R]
@@ -80,8 +84,8 @@ private lemma laurent_coeff_mul_trinomial_step {R : Type*} [Semiring R]
   have h : f * (1 + LaurentPolynomial.T 1 + LaurentPolynomial.T (-1)) =
       f + f * LaurentPolynomial.T 1 + f * LaurentPolynomial.T (-1) := by
     simp only [mul_add, mul_one]
-  rw [h, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-    Finsupp.add_apply, laurent_coeff_mul_T, laurent_coeff_mul_T, sub_neg_eq_add,
+  rw [h, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, add_apply,
+    add_apply, laurent_coeff_mul_T, laurent_coeff_mul_T, sub_neg_eq_add,
     add_comm (f.coeff k)]
 
 /-- Row `0` of the trinomial triangle consists of a single `1` at column `0`. -/
@@ -89,23 +93,19 @@ private lemma laurent_coeff_mul_trinomial_step {R : Type*} [Semiring R]
 theorem trinomialTriangle_zero (k : ℤ) :
     trinomialTriangle 0 k = if k = 0 then 1 else 0 := by
   rw [trinomialTriangle_def, pow_zero, ← LaurentPolynomial.T_zero, LaurentPolynomial.T_apply]
-  by_cases hk : k = 0 <;> simp [hk, eq_comm]
 
 /-- Row `1` of the trinomial triangle consists of three `1`s at columns `-1, 0, 1`. -/
 theorem trinomialTriangle_one (k : ℤ) :
     trinomialTriangle 1 k = if k = -1 ∨ k = 0 ∨ k = 1 then 1 else 0 := by
   rw [trinomialTriangle_def, pow_one, ← LaurentPolynomial.T_zero]
-  simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, LaurentPolynomial.T_apply]
+  simp only [AddMonoidAlgebra.coeff_add, add_apply, LaurentPolynomial.T_apply]
   by_cases h1 : k = -1
   · subst h1; decide
   · by_cases h0 : k = 0
     · subst h0; decide
     · by_cases hp : k = 1
       · subst hp; decide
-      · have h1' : (-1 : ℤ) ≠ k := Ne.symm h1
-        have h0' : (0 : ℤ) ≠ k := Ne.symm h0
-        have hp' : (1 : ℤ) ≠ k := Ne.symm hp
-        simp [h1, h0, hp, h1', h0', hp']
+      · simp [h1, h0, hp]
 
 /-- The three-term trinomial triangle recurrence: each entry is the sum of the three entries
 above it at columns `k - 1`, `k`, and `k + 1`. -/
@@ -292,7 +292,7 @@ theorem coeff_one_add_T_add_T_inv_pow {R : Type*} [Semiring R] (n : ℕ) (k : �
   induction n generalizing k with
   | zero =>
     rw [pow_zero, ← LaurentPolynomial.T_zero, LaurentPolynomial.T_apply, trinomialTriangle_zero]
-    by_cases hk : k = 0 <;> simp [hk, eq_comm]
+    by_cases hk : k = 0 <;> simp [hk]
   | succ n ih =>
     rw [pow_succ, laurent_coeff_mul_trinomial_step, ih, ih, ih, trinomialTriangle_succ]
     push_cast
@@ -307,13 +307,13 @@ theorem one_add_T_add_T_inv_pow_eq_sum {R : Type*} [Semiring R] (n : ℕ) :
   ext m
   rw [coeff_one_add_T_add_T_inv_pow]
   simp_rw [← LaurentPolynomial.single_eq_C_mul_T]
-  rw [AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+  rw [AddMonoidAlgebra.coeff_sum, sum_apply]
   simp_rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
   by_cases hm : m ∈ Finset.Icc (-(n : ℤ)) n
   · rw [Finset.sum_eq_single m]
     · simp
     · intro k _ hkm
-      simp [hkm]
+      simp [hkm.symm]
     · intro hnot
       exact absurd hm hnot
   · rw [Finset.sum_eq_zero]
@@ -321,7 +321,7 @@ theorem one_add_T_add_T_inv_pow_eq_sum {R : Type*} [Semiring R] (n : ℕ) :
       rw [trinomialTriangle_eq_zero_of_lt_abs (lt_abs.mpr (by omega)), Nat.cast_zero]
     · intro k hk
       have hkm : k ≠ m := fun h ↦ hm (h ▸ hk)
-      simp [hkm]
+      simp [hkm.symm]
 
 private lemma toLaurent_one_add_X_add_X_sq {R : Type*} [Semiring R] :
     Polynomial.toLaurent (1 + Polynomial.X + Polynomial.X ^ 2 : Polynomial R) =
@@ -423,11 +423,11 @@ theorem trinomialTriangle_eq_sum_trinomial (n m : ℕ) :
     rw [hcast]
   rw [trinomialTriangle_def, hgen]
   simp_rw [← LaurentPolynomial.single_eq_C_mul_T, AddMonoidAlgebra.coeff_sum,
-    Finset.sum_apply', AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+    sum_apply, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
   have hinner :
       ∀ r ∈ Finset.range (n + 1),
         (∑ s ∈ Finset.range (n + 1 - r),
-          if (r : ℤ) - ((n - r - s : ℕ) : ℤ) = (m : ℤ) then
+          if (m : ℤ) = (r : ℤ) - ((n - r - s : ℕ) : ℤ) then
             PaperLib.Nat.trinomial n r s
           else 0) =
         ∑ s ∈ Finset.range (n + 1),
@@ -436,14 +436,14 @@ theorem trinomialTriangle_eq_sum_trinomial (n m : ℕ) :
     rw [Finset.mem_range] at hr
     have hsub :
         (∑ s ∈ Finset.range (n + 1 - r),
-          if (r : ℤ) - ((n - r - s : ℕ) : ℤ) = (m : ℤ) then
+          if (m : ℤ) = (r : ℤ) - ((n - r - s : ℕ) : ℤ) then
             PaperLib.Nat.trinomial n r s
           else 0) =
         ∑ s ∈ Finset.range (n + 1 - r),
           if 2 * r + s = n + m ∧ m ≤ r then PaperLib.Nat.trinomial n r s else 0 := by
       refine Finset.sum_congr rfl fun s hs ↦ ?_
       rw [Finset.mem_range] at hs
-      have hcond : ((r : ℤ) - ((n - r - s : ℕ) : ℤ) = (m : ℤ)) ↔
+      have hcond : ((m : ℤ) = (r : ℤ) - ((n - r - s : ℕ) : ℤ)) ↔
           (2 * r + s = n + m ∧ m ≤ r) := by
         omega
       simp [hcond]

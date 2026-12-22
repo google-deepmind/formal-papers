@@ -44,6 +44,11 @@ parameterization and Zariski irreducibility for indexed tensor products `⨂[R] 
   `coordSubrankLocus_finThree_two_three_empty_rat`,
   `exists_nontrivial_restrictsTo_and_not_restrictsTo_rat`,
   `exists_nontrivial_subrankSupportSpace_and_not_rat`.
+
+## References
+
+* Paweł Pielasa, Matouš Šafránek, Anatoli Shatsila, *Exact values of generic subrank*,
+  arXiv:2408.07550 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -165,7 +170,7 @@ theorem HasSubrankAtLeast.mono_nat [Nonempty ι] {T : ⨂[R] i, M i} {r s : ℕ}
     have h2 : (∑ j : Fin k, PiTensorProduct.map (fun _ : ι ↦ proj)
         (⨂ₜ[R] _ : ι, Pi.single (Fin.natAdd r j) 1)) = 0 := Finset.sum_eq_zero fun j _ ↦ by
       rw [map_tprod, show proj (Pi.single (Fin.natAdd r j) (1 : R)) = 0 by
-        ext b; simp [proj, Fin.ext_iff, show (b : ℕ) ≠ r + j.1 by omega],
+        ext b; simp [proj, Fin.ext_iff, show (b : ℕ) ≠ r + j.val by omega],
         (tprod R).map_coord_zero i₀ rfl]
     rw [h1, h2, add_zero]; rfl
   rw [hasSubrankAtLeast_def, ← hdiag]; exact hT.map_left (fun _ ↦ proj)
@@ -553,13 +558,13 @@ theorem dense_affineZariski_preimage_of_surjective [Infinite K] {σ τ : Type*} 
         ext u; simp [Finset.sum_apply, Pi.single_apply]]
       simp only [map_sum, map_smul, Finset.sum_apply]
       exact Finset.sum_congr rfl fun t _ ↦ mul_comm _ _
-    have hbind_van : MvPolynomial.bind₁ P p ∈ MvPolynomial.vanishingIdeal K S := fun z hz ↦ by
-      rw [MvPolynomial.aeval_bind₁, show (fun s ↦ MvPolynomial.aeval z (P s)) = R z + k from
+    have hbind_van : MvPolynomial.aeval P p ∈ MvPolynomial.vanishingIdeal K S := fun z hz ↦ by
+      rw [MvPolynomial.comp_aeval_apply, show (fun s ↦ MvPolynomial.aeval z (P s)) = R z + k from
         funext (hP_eval z)]
       refine hp (R z + k) ?_; rwa [Set.mem_preimage, map_add, hLR z, hk, add_zero]
     rw [hS, Ideal.mem_bot] at hbind_van
     have hev := congrArg (MvPolynomial.aeval y) hbind_van
-    rwa [map_zero, MvPolynomial.aeval_bind₁,
+    rwa [map_zero, MvPolynomial.comp_aeval_apply,
       show (fun s ↦ MvPolynomial.aeval y (P s)) = R y + k from funext (hP_eval y)] at hev
   rw [← MvPolynomial.vanishingIdeal_univ (K := K) (σ := σ)]
   intro x _; rw [show x = R (L x) + (x - R (L x)) by abel]
@@ -591,7 +596,7 @@ theorem genericSubrank_mono_of_le [Infinite K] [Fintype ι] (hι : 2 ≤ Fintype
         from LinearMap.congr_fun h T
     refine (Pi.basisFun K (∀ i, Fin (n i))).ext fun y ↦ ?_
     apply (piFunEquiv (R := K) (fun i ↦ Fin (m i))).injective; ext x
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
       Pi.basisFun_apply, L, LinearMap.coe_mk, AddHom.coe_mk, piFunEquiv_symm_single, map_tprod,
       piFunEquiv_tprod_apply, π, Pi.single_apply]
     by_cases hxy : f x = y
@@ -662,7 +667,7 @@ variable {K}
     piFunEquiv_tprod_apply]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   change Matrix.toLin' (A i : Matrix (Fin (n i)) (Fin (n i)) K) (Pi.single (y i) (1 : K)) (x i) = _
-  simp [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Pi.single_apply]
+  simp [Matrix.mulVec, dotProduct, Pi.single_apply]
 
 @[simp] theorem glPiAction_one [Finite ι] {n : ι → ℕ} :
     glPiAction K (1 : ∀ i, GL (Fin (n i)) K) = LinearEquiv.refl K ((∀ i, Fin (n i)) → K) := by
@@ -708,20 +713,20 @@ private lemma extend_surj_to_linearEquiv {n r : ℕ} (hr : r ≤ n)
     LinearEquiv.ofFinrankEq W (Fin (n - r) → K) (by rw [Module.finrank_fin_fun, hdim_W])
   obtain ⟨p, hp⟩ := W.subtype.exists_leftInverse_of_injective (Submodule.ker_subtype W)
   let B_lin : (Fin n → K) →ₗ[K] (Fin n → K) :=
-    ⟨⟨fun v j ↦ if hj : j.1 < r then φ v ⟨j.1, hj⟩ else eW (p v) ⟨j.1 - r, by omega⟩,
+    ⟨⟨fun v j ↦ if hj : j.val < r then φ v ⟨j.val, hj⟩ else eW (p v) ⟨j.val - r, by omega⟩,
       fun _ _ ↦ by ext j; dsimp; split_ifs <;> simp⟩,
       fun _ _ ↦ by ext j; dsimp; split_ifs <;> simp⟩
   have hB_inj : Function.Injective B_lin := (injective_iff_map_eq_zero B_lin).mpr fun v hv ↦ by
     have hv_ker : v ∈ W := by
-      rw [LinearMap.mem_ker]; ext a; simpa [B_lin, a.2] using congrFun hv (Fin.castLE hr a)
+      rw [LinearMap.mem_ker]; ext a; simpa [B_lin, a.isLt] using congrFun hv (Fin.castLE hr a)
     have hpv : p v = ⟨v, hv_ker⟩ := LinearMap.congr_fun hp ⟨v, hv_ker⟩
     have heW0 : eW ⟨v, hv_ker⟩ = 0 := by
-      ext k; have hnot : ¬ (r + k.1 < r) := by omega
-      simpa [B_lin, hpv, hnot] using congrFun hv ⟨r + k.1, by omega⟩
+      ext k; have hnot : ¬ (r + k.val < r) := by omega
+      simpa [B_lin, hpv, hnot] using congrFun hv ⟨r + k.val, by omega⟩
     exact congrArg Subtype.val (eW.map_eq_zero_iff.mp heW0)
   refine ⟨LinearEquiv.ofInjectiveEndo B_lin hB_inj, fun v a ↦ ?_⟩
-  change (if hj : (Fin.castLE hr a).1 < r then φ v ⟨_, hj⟩ else _) = φ v a
-  simp only [Fin.val_castLE, a.2, ↓reduceDIte]
+  change (if hj : (Fin.castLE hr a).val < r then φ v ⟨_, hj⟩ else _) = φ v a
+  simp only [Fin.val_castLE, a.isLt, ↓reduceDIte]
 
 /-- **DMZ orbit characterization**: for `2 ≤ Fintype.card ι` and `hr : ∀ i, r ≤ n i`,
 `T ∈ coordSubrankLocus K n r` iff `T` lies in the `glPiAction`-orbit of `subrankSupportSpace`. -/
@@ -861,7 +866,7 @@ theorem isIrreducible_affineZariski_coordSubrankLocus [Infinite K] [Fintype ι]
         refine Finset.sum_congr rfl fun y _ ↦ ?_; split_ifs with hy <;> simp [mat]
     · rintro ⟨A, T', hT', rfl⟩
       let u : τ → K := Sum.elim
-        (fun ⟨i, a, b⟩ ↦ (A i : Matrix (Fin (n i)) (Fin (n i)) K) a b) (fun p ↦ T' p.1)
+        (fun ⟨i, a, b⟩ ↦ (A i : Matrix (Fin (n i)) (Fin (n i)) K) a b) (fun p ↦ T' p.val)
       have hu : u ∈ U := by
         have hmatA (i : ι) : mat u i = (A i : Matrix (Fin (n i)) (Fin (n i)) K) := by
           ext a b; rfl

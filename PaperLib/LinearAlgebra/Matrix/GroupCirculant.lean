@@ -57,6 +57,12 @@ This module develops the algebraic and spectral theory of `G`-circulant matrices
    - `Matrix.groupCirculant_perm_fin3_sign_witness`,
      `Matrix.groupCirculant_perm_fin3_swap_mul_ne`,
      `Matrix.exists_groupCirculant_perm_fin3_mul_ne`.
+
+## References
+
+* Tung T. Nguyen, Roberto C. Budzinski, Jacqueline Đoàn, Federico W. Pasini, Ján Mináč, et al.,
+  *Equilibria in Kuramoto oscillator networks: An algebraic approach*, arXiv:2111.02568 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -280,7 +286,7 @@ noncomputable def groupCirculantAlgHom {G R : Type*} [Group G] [Fintype G] [Deci
     [CommSemiring R] : MonoidAlgebra R G →ₐ[R] Matrix G G R where
   toFun x := groupCirculant x.coeff
   map_one' := by
-    rw [MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, Finsupp.single_eq_pi_single,
+    rw [MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, Finsupp.coe_single,
       groupCirculant_single_one]
   map_mul' x y := by
     rw [groupCirculant_mul]
@@ -288,13 +294,13 @@ noncomputable def groupCirculantAlgHom {G R : Type*} [Group G] [Fintype G] [Deci
     ext g
     rw [MonoidAlgebra.coeff_mul_apply_left, Finsupp.sum_fintype _ _ (fun _ ↦ zero_mul _)]
   map_zero' := by
-    rw [MonoidAlgebra.coeff_zero, Finsupp.coe_zero, groupCirculant_zero]
+    rw [MonoidAlgebra.coeff_zero, FunLike.coe_zero, groupCirculant_zero]
   map_add' x y := by
-    rw [MonoidAlgebra.coeff_add, Finsupp.coe_add, groupCirculant_add]
+    rw [MonoidAlgebra.coeff_add, FunLike.coe_add, groupCirculant_add]
   commutes' r := by
     ext τ σ
     rw [MonoidAlgebra.coe_algebraMap, Function.comp_apply, Algebra.algebraMap_self,
-      RingHom.id_apply, MonoidAlgebra.coeff_single, Finsupp.single_eq_pi_single,
+      RingHom.id_apply, MonoidAlgebra.coeff_single, Finsupp.coe_single,
       groupCirculant_single_one_eq_diagonal, Matrix.algebraMap_eq_diagonal]
     simp [Matrix.diagonal_apply]
 
@@ -309,7 +315,7 @@ theorem groupCirculantAlgHom_apply {G R : Type*} [Group G] [Fintype G] [Decidabl
 theorem groupCirculantAlgHom_single {G R : Type*} [Group G] [Fintype G] [DecidableEq G]
     [CommSemiring R] (g : G) (r : R) :
     groupCirculantAlgHom (MonoidAlgebra.single g r) = groupCirculant (Pi.single g r) := by
-  rw [groupCirculantAlgHom_apply, MonoidAlgebra.coeff_single, Finsupp.single_eq_pi_single]
+  rw [groupCirculantAlgHom_apply, MonoidAlgebra.coeff_single, Finsupp.coe_single]
 
 /-- The group-algebra regular representation `groupCirculantAlgHom` is injective over any
 commutative semiring `R` and finite group `G`. -/
@@ -450,7 +456,8 @@ theorem hasEigenvector_groupCirculant_units {G R : Type*} [Group G] [Fintype G] 
     [CommRing R] [Nontrivial R] (c : G → R) (χ : G →* Rˣ) :
     Module.End.HasEigenvector (Matrix.toLin' (groupCirculant c))
       (∑ σ : G, c σ * (χ σ : R)) (fun σ : G ↦ (χ σ : R)) := by
-  rw [Module.End.hasEigenvector_iff, Module.End.mem_eigenspace_iff, Matrix.toLin'_apply]
+  rw [Module.End.hasEigenvector_iff, Module.End.mem_eigenspace_iff, Matrix.toLin'_apply',
+    Matrix.mulVecLin_apply]
   exact ⟨groupCirculant_mulVec_units c χ, units_vec_ne_zero χ⟩
 
 /-- **Lagrange root-of-unity identity for characters**: for any finite group `G`, monoid `R`,

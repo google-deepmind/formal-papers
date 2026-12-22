@@ -58,6 +58,11 @@ Gelb and Vander Velde, 1968; Atherton, 1975; Boiko, 2009).
     `Optimization.Control.eq_neg_re_of_isHarmonicBalanceSol_div`: harmonic balance predicate
     $N(A) G(\omega) + 1 = 0$ and Cartesian--modulus characterization for
     inverse-amplitude-homogeneous describing functions $N(A) = C / A$.
+
+## References
+
+* Michael Ruderman, Alessandro Pisano, Elio Usai, *Energy-saving sub-optimal sliding mode
+  control with bounded actuation*, arXiv:2305.07891 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

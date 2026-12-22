@@ -5,9 +5,8 @@ public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import TauCeti.Data.Rat.SquarefreePart
 
 import Mathlib.Algebra.Order.Floor.Semifield
-import Mathlib.Data.Int.NatPrime
 import Mathlib.NumberTheory.LSeries.Dirichlet
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!
 # Power-Free Integers, Gegenbauer's Asymptotic, and Rational Power-Class Representatives
@@ -31,19 +30,21 @@ $n$-free integer representatives of rational $n$-th power classes:
    (`Real.tsum_ite_lt_one_div_rpow_le`) and $O(x^{1 - s})$ asymptotics for the unsigned tail,
    Möbius tail, and Möbius partial-sum remainder.
 3. **Counting $k$-free integers and Gegenbauer's theorem (`Nat.kFreeCount`)**: finiteness, two-sided
-   signed integer count (`Nat.ncard_setOf_int_isKFree_and_abs_le`), exact finite Möbius formula
+   signed integer count (`Nat.ncard_setOf_int_isKFree_and_abs_le`,
+   `Int.card_filter_isKFree_Icc_eq_two_mul_kFreeCount`), exact finite Möbius formula
    $\sum_{1 \le d \le \lfloor X^{1/k} \rfloor} \mu(d)\,\lfloor X / d^k \rfloor$
-   (`Nat.cast_kFreeCount_eq_sum_moebius`), explicit uniform remainder bound
-   $|Q_k(X) - X / \mathrm{Re}\,\zeta(k)| \le \frac{2k - 1}{k - 1}\,X^{1/k}$ for $k \ge 2$ and
-   $X \ge 0$ (`Nat.abs_kFreeCount_sub_le`), and Gegenbauer's $O(X^{1/k})$ asymptotic
-   (`Nat.isBigO_kFreeCount_sub`).
+   (`Nat.cast_kFreeCount_eq_sum_moebius`), explicit uniform remainder bounds
+   $|Q_k(X) - X / \mathrm{Re}\,\zeta(k)| \le \frac{2k - 1}{k - 1}\,X^{1/k}$
+   (`Nat.abs_kFreeCount_sub_le`) and signed-integer bound (`Int.abs_ncard_isKFree_sub_le`),
+   and Gegenbauer's $O(X^{1/k})$ asymptotics (`Nat.isBigO_kFreeCount_sub`,
+   `Int.isBigO_ncard_isKFree_sub`).
 4. **Rational power-class representatives (`Rat.quotientPowEquivIsKFreeInt`)**: for every positive
    even exponent $n$, every coset in $\mathbb{Q}^\times / (\mathbb{Q}^\times)^n$ contains a unique
    $n$-free integer representative (`Rat.existsUnique_isKFree_int_coset`,
    `Rat.existsUnique_isKFree_int_mul_pow`), assembling into the canonical equivalence
    `Rat.quotientPowEquivIsKFreeInt` compatible at $n = 2$ with `Rat.squarefreePart`, complemented
-   by concrete evaluations (`Nat.kFreeCount_two_ten`) and sharpness counterexamples at $n = 3$ and
-   $n = 0$.
+   by concrete evaluations (`Nat.kFreeCount_two_ten`, `Nat.kFreeCount_three_ten`,
+   `Int.card_filter_isKFree_Icc_two_ten`) and sharpness counterexamples at $n = 3$ and $n = 0$.
 
 ## Main declarations
 
@@ -62,16 +63,23 @@ $n$-free integer representatives of rational $n$-th power classes:
   `ArithmeticFunction.isBigO_sum_Icc_moebius_div_rpow_sub`: explicit $\frac{s}{s - 1}\,x^{1 - s}$
   tail bounds and $O(x^{1 - s})$ asymptotics.
 - `Nat.kFreeCount`, `Nat.ncard_setOf_int_isKFree_and_abs_le`,
-  `Nat.cast_kFreeCount_eq_sum_moebius`, `Nat.abs_kFreeCount_sub_le`, `Nat.isBigO_kFreeCount_sub`:
-  counting function of $k$-free natural numbers, signed integer count, exact finite Möbius formula,
-  explicit uniform error bound, and Gegenbauer's $O(X^{1/k})$ theorem.
+  `Int.card_filter_isKFree_Icc_eq_two_mul_kFreeCount`,
+  `Nat.cast_kFreeCount_eq_sum_moebius`, `Nat.abs_kFreeCount_sub_le`, `Nat.isBigO_kFreeCount_sub`,
+  `Int.abs_ncard_isKFree_sub_le`, `Int.isBigO_ncard_isKFree_sub`:
+  counting functions of $k$-free natural numbers and signed integers, exact finite Möbius formula,
+  explicit uniform error bounds, and Gegenbauer's $O(X^{1/k})$ theorem.
 - `Rat.existsUnique_isKFree_int_mul_pow`, `Rat.existsUnique_isKFree_int_coset`,
   `Rat.quotientPowEquivIsKFreeInt`, `Rat.quotientPowEquivIsKFreeInt_two_val_eq_squarefreePart`:
   unique $n$-free integer representatives in $\mathbb{Q}^\times / (\mathbb{Q}^\times)^n$ for
   positive even $n$ and compatibility with `Rat.squarefreePart`.
-- `Nat.kFreeCount_two_ten`, `Rat.isKFree_three_one_and_neg_one_same_coset`,
-  `Rat.not_existsUnique_isKFree_three_int_coset`, `Rat.not_exists_isKFree_zero_int`: concrete
-  witnesses and sharpness counterexamples.
+- `Nat.kFreeCount_two_ten`, `Nat.kFreeCount_three_ten`, `Int.card_filter_isKFree_Icc_two_ten`,
+  `Rat.isKFree_three_one_and_neg_one_same_coset`, `Rat.not_existsUnique_isKFree_three_int_coset`,
+  `Rat.not_exists_isKFree_zero_int`: concrete witnesses and sharpness counterexamples.
+
+## References
+
+* Adrian Barquero-Sanchez, Jimmy Calvo-Monge, *The density and distribution of CM elliptic
+  curves over $\mathbb{Q}$*, arXiv:2411.13526 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,10 +131,21 @@ theorem isKFree_one_left_iff {n : ℕ} : IsKFree 1 n ↔ n = 1 := by
   · rintro rfl p hp hdiv
     exact hp.not_dvd_one (by simpa using hdiv)
 
+/-- Every `k`-free witness forces `1 ≤ k`. -/
+theorem IsKFree.one_le_left {k n : ℕ} (h : IsKFree k n) : 1 ≤ k := by
+  by_contra hk
+  have hk0 : k = 0 := by omega
+  subst hk0
+  exact not_isKFree_zero_left n h
+
 /-- For `1 ≤ k`, `1` is `k`-free. -/
 theorem isKFree_one_right {k : ℕ} (hk : 1 ≤ k) : IsKFree k 1 := by
   intro p hp hdiv
   exact hp.not_dvd_one ((dvd_pow_self p (by omega : k ≠ 0)).trans hdiv)
+
+/-- `1` is `k`-free if and only if `1 ≤ k`. -/
+theorem isKFree_one_right_iff {k : ℕ} : IsKFree k 1 ↔ 1 ≤ k :=
+  ⟨IsKFree.one_le_left, isKFree_one_right⟩
 
 /-- A natural number is `2`-free if and only if it is `Squarefree`. -/
 theorem isKFree_two_iff_squarefree {n : ℕ} : IsKFree 2 n ↔ Squarefree n := by
@@ -208,13 +227,13 @@ private lemma factorization_prod_primeFactors_pow {s : Finset ℕ} (hs : ∀ p �
     have ht_ne : (∏ r ∈ t, r ^ e r) ≠ 0 :=
       Finset.prod_ne_zero_iff.mpr fun r hr ↦ pow_ne_zero _ (ht_prime r hr).ne_zero
     rw [Finset.prod_insert hp_notmem, Nat.factorization_mul hp_ne ht_ne,
-      hp_prime.factorization_pow, Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply,
+      hp_prime.factorization_pow, FunLike.coe_add, Pi.add_apply, Finsupp.single_apply,
       ih ht_prime]
     by_cases hpq : p = q
     · subst hpq
       simp [hp_notmem]
     · have hqp : q ≠ p := Ne.symm hpq
-      simp [hpq, hqp]
+      simp [hqp]
 
 /-- Unique $k$-th power core decomposition: for `1 ≤ k` and `n ≠ 0`, `n` factors uniquely as
 `a ^ k * b` with `0 < a` and `Nat.IsKFree k b`. -/
@@ -252,7 +271,7 @@ theorem existsUnique_pow_mul_isKFree {k n : ℕ} (hk : 1 ≤ k) (hn : n ≠ 0) :
     rw [Nat.factorization_mul (pow_ne_zero k ha₁.ne') hb₁.ne_zero,
       Nat.factorization_mul (pow_ne_zero k ha_pos.ne') hb_pos.ne',
       Nat.factorization_pow, Nat.factorization_pow] at heq
-    simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at heq
+    simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at heq
     exact eq_of_mul_add_eq (hb₁_lt p) (hb_lt p) heq
   refine Prod.ext ?_ ?_
   · exact Nat.eq_of_factorization_eq ha₁.ne' ha_pos.ne' fun p ↦ (hfact p).1
@@ -282,7 +301,7 @@ theorem sum_divisors_ite_pow_dvd_moebius {k n : ℕ} (hk : 1 ≤ k) (hn : 1 ≤ 
     have hle := (Nat.factorization_le_iff_dvd (pow_ne_zero k hd0) hn0).mpr hd p
     rw [hab, Nat.factorization_mul (pow_ne_zero k ha_pos.ne') hb_free.ne_zero,
       Nat.factorization_pow, Nat.factorization_pow] at hle
-    simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hle
+    simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hle
     have hbp : b.factorization p < k :=
       (isKFree_iff_factorization_lt hk hb_free.ne_zero).mp hb_free p
     by_contra! hlt
@@ -757,6 +776,48 @@ theorem kFreeCount_eq_ncard_one_le (k : ℕ) (X : ℝ) :
   ext n
   exact ⟨fun ⟨hf, hX⟩ ↦ ⟨hf.pos, hf, hX⟩, fun ⟨_, hf, hX⟩ ↦ ⟨hf, hX⟩⟩
 
+/-- At `X = 0`, `Nat.kFreeCount k 0 = 0`. -/
+@[simp, grind =]
+theorem kFreeCount_zero (k : ℕ) : kFreeCount k 0 = 0 :=
+  kFreeCount_eq_zero_of_lt_one zero_lt_one
+
+/-- When `k = 0`, no natural number is `0`-free so `Nat.kFreeCount 0 X = 0`. -/
+theorem kFreeCount_zero_left (X : ℝ) : kFreeCount 0 X = 0 := by
+  rw [kFreeCount_eq_card_filter_Icc,
+    Finset.filter_eq_empty_iff.mpr (fun n _ ↦ not_isKFree_zero_left n), Finset.card_empty]
+
+/-- For `1 ≤ X`, `Nat.kFreeCount 1 X = 1` (since `1` is the unique `1`-free natural number). -/
+theorem kFreeCount_one_left {X : ℝ} (hX : 1 ≤ X) : kFreeCount 1 X = 1 := by
+  have hfloor : 1 ≤ ⌊X⌋₊ := Nat.floor_pos.mpr hX
+  rw [kFreeCount_eq_card_filter_Icc]
+  have hfilt : (Finset.Icc 1 ⌊X⌋₊).filter (IsKFree 1) = {1} := by
+    ext n
+    simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_singleton, isKFree_one_left_iff]
+    exact ⟨fun ⟨_, hn1⟩ ↦ hn1, fun hn1 ↦ ⟨⟨hn1 ▸ le_rfl, hn1 ▸ hfloor⟩, hn1⟩⟩
+  rw [hfilt, Finset.card_singleton]
+
+/-- `Nat.kFreeCount k` is monotone in the cutoff `X : ℝ`. -/
+theorem kFreeCount_mono {k : ℕ} : Monotone (kFreeCount k) := fun _ _ hXY ↦ by
+  rw [kFreeCount_eq_card_filter_Icc, kFreeCount_eq_card_filter_Icc]
+  exact Finset.card_le_card
+    (Finset.filter_subset_filter _ (Finset.Icc_subset_Icc_right (Nat.floor_mono hXY)))
+
+/-- `Nat.kFreeCount k X` is monotone in the exponent `k : ℕ`. -/
+@[gcongr]
+theorem kFreeCount_mono_left {k₁ k₂ : ℕ} (hk : k₁ ≤ k₂) (X : ℝ) :
+    kFreeCount k₁ X ≤ kFreeCount k₂ X := by
+  rw [kFreeCount_eq_card_filter_Icc, kFreeCount_eq_card_filter_Icc]
+  exact Finset.card_le_card fun n hn ↦ by
+    simp only [Finset.mem_filter] at hn ⊢
+    exact ⟨hn.1, hn.2.mono hk⟩
+
+/-- For `0 ≤ X`, `(Nat.kFreeCount k X : ℝ) ≤ X`. -/
+theorem kFreeCount_le (k : ℕ) {X : ℝ} (hX : 0 ≤ X) : (kFreeCount k X : ℝ) ≤ X := by
+  have hfl : kFreeCount k X ≤ ⌊X⌋₊ := by
+    rw [kFreeCount_eq_card_filter_Icc]
+    exact (Finset.card_filter_le _ _).trans_eq (by simp)
+  exact (Nat.cast_le.mpr hfl).trans (Nat.floor_le hX)
+
 private lemma setOf_int_isKFree_and_abs_le_eq_union (k : ℕ) (X : ℝ) :
     {z : ℤ | Int.IsKFree k z ∧ |(z : ℝ)| ≤ X} =
       ((fun n : ℕ ↦ (n : ℤ)) '' {n : ℕ | IsKFree k n ∧ (n : ℝ) ≤ X}) ∪
@@ -1031,6 +1092,68 @@ end Gegenbauer
 
 end Nat
 
+namespace Int
+
+section SignedCount
+
+private lemma mem_Icc_neg_floor_iff_abs_le {X : ℝ} {m : ℤ} :
+    m ∈ Finset.Icc (-⌊X⌋) ⌊X⌋ ↔ |(m : ℝ)| ≤ X := by
+  rw [Finset.mem_Icc, abs_le]
+  constructor
+  · rintro ⟨hlo, hhi⟩
+    have hhiR : (m : ℝ) ≤ X := ((Int.cast_le (R := ℝ)).mpr hhi).trans (Int.floor_le X)
+    have hnegR : -(m : ℝ) ≤ X := by
+      have : (-m : ℤ) ≤ ⌊X⌋ := by omega
+      exact_mod_cast ((Int.cast_le (R := ℝ)).mpr this).trans (Int.floor_le X)
+    exact ⟨by linarith, hhiR⟩
+  · rintro ⟨hlo, hhi⟩
+    have h1 : m ≤ ⌊X⌋ := Int.le_floor.mpr hhi
+    have h2 : -m ≤ ⌊X⌋ := Int.le_floor.mpr (by push_cast; linarith)
+    exact ⟨by omega, h1⟩
+
+/-- Signed-integer `k`-free counting formula on `Finset.Icc (-⌊X⌋) ⌊X⌋`:
+`((Finset.Icc (-⌊X⌋) ⌊X⌋).filter (Int.IsKFree k)).card = 2 * Nat.kFreeCount k X`. -/
+theorem card_filter_isKFree_Icc_eq_two_mul_kFreeCount (k : ℕ) (X : ℝ) :
+    ((Finset.Icc (-⌊X⌋) ⌊X⌋).filter (Int.IsKFree k)).card = 2 * Nat.kFreeCount k X := by
+  have hset : {z : ℤ | Int.IsKFree k z ∧ |(z : ℝ)| ≤ X} =
+      (((Finset.Icc (-⌊X⌋) ⌊X⌋).filter (Int.IsKFree k) : Finset ℤ) : Set ℤ) := by
+    ext m
+    simp only [Set.mem_ofPred_eq, Finset.mem_coe, Finset.mem_filter,
+      mem_Icc_neg_floor_iff_abs_le]
+    exact and_comm
+  rw [← Set.ncard_coe_finset, ← hset, Nat.ncard_setOf_int_isKFree_and_abs_le]
+
+/-- Uniform Gegenbauer error bound for signed `k`-free integers: for `2 ≤ k` and `0 ≤ X`,
+`|({z : ℤ | Int.IsKFree k z ∧ |(z : ℝ)| ≤ X}.ncard : ℝ) - 2 * X / (riemannZeta k).re|
+  ≤ 2 * ((2 * k - 1) / (k - 1)) * X ^ (1 / k)`. -/
+theorem abs_ncard_isKFree_sub_le {k : ℕ} {X : ℝ} (hk : 2 ≤ k) (hX : 0 ≤ X) :
+    |({z : ℤ | Int.IsKFree k z ∧ |(z : ℝ)| ≤ X}.ncard : ℝ) - 2 * X / (riemannZeta k).re| ≤
+      2 * ((2 * (k : ℝ) - 1) / ((k : ℝ) - 1)) * X ^ (1 / (k : ℝ)) := by
+  rw [Nat.ncard_setOf_int_isKFree_and_abs_le, Nat.cast_mul, Nat.cast_ofNat]
+  have hmul : (2 : ℝ) * (Nat.kFreeCount k X : ℝ) - 2 * X / (riemannZeta k).re =
+      2 * ((Nat.kFreeCount k X : ℝ) - X / (riemannZeta k).re) := by ring
+  rw [hmul, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
+  calc
+    2 * |(Nat.kFreeCount k X : ℝ) - X / (riemannZeta k).re|
+        ≤ 2 * (((2 * (k : ℝ) - 1) / ((k : ℝ) - 1)) * X ^ (1 / (k : ℝ))) :=
+          mul_le_mul_of_nonneg_left (Nat.abs_kFreeCount_sub_le hk hX) (by norm_num)
+    _ = 2 * ((2 * (k : ℝ) - 1) / ((k : ℝ) - 1)) * X ^ (1 / (k : ℝ)) := by ring
+
+/-- Gegenbauer's asymptotic for signed `k`-free integers along `Filter.atTop`: for `2 ≤ k`,
+`#{z ∈ ℤ : |z| ≤ X, Int.IsKFree k z} - 2 X / Re(ζ(k)) = O(X ^ (1 / k))`. -/
+theorem isBigO_ncard_isKFree_sub {k : ℕ} (hk : 2 ≤ k) :
+    (fun X : ℝ ↦ ({z : ℤ | Int.IsKFree k z ∧ |(z : ℝ)| ≤ X}.ncard : ℝ) -
+        2 * X / (riemannZeta k).re) =O[Filter.atTop]
+      (fun X : ℝ ↦ X ^ (1 / (k : ℝ))) := by
+  refine Asymptotics.IsBigO.of_bound (2 * ((2 * (k : ℝ) - 1) / ((k : ℝ) - 1))) ?_
+  filter_upwards [Filter.eventually_ge_atTop (0 : ℝ)] with X hX
+  rw [Real.norm_eq_abs, Real.norm_of_nonneg (Real.rpow_nonneg hX _)]
+  exact abs_ncard_isKFree_sub_le hk hX
+
+end SignedCount
+
+end Int
+
 /-! ### Unique $n$-Free Integer Representatives in $\mathbb{Q}^\times / (\mathbb{Q}^\times)^n$ -/
 
 namespace Rat
@@ -1167,12 +1290,12 @@ theorem existsUnique_isKFree_int_coset {n : ℕ} (hn : 1 ≤ n) (heven : Even n)
 private lemma isKFreeIntToQuotient_bijective {n : ℕ} (hn : 1 ≤ n) (heven : Even n) :
     Function.Bijective (fun z : {z : ℤ // Int.IsKFree n z} ↦
       QuotientGroup.mk (s := MonoidHom.range (powMonoidHom n))
-        (Units.mk0 (z.1 : ℚ) (Int.cast_ne_zero.mpr z.2.ne_zero))) := by
+        (Units.mk0 (z.val : ℚ) (Int.cast_ne_zero.mpr z.property.ne_zero))) := by
   refine ⟨fun z₁ z₂ heq ↦ ?_, fun c ↦ ?_⟩
-  · set r : ℚˣ := Units.mk0 (z₂.1 : ℚ) (Int.cast_ne_zero.mpr z₂.2.ne_zero)
+  · set r : ℚˣ := Units.mk0 (z₂.val : ℚ) (Int.cast_ne_zero.mpr z₂.property.ne_zero)
     obtain ⟨_, _, huniq⟩ := existsUnique_isKFree_int_coset hn heven r
-    have h₁ := huniq z₁.1 ⟨z₁.2, heq⟩
-    have h₂ := huniq z₂.1 ⟨z₂.2, rfl⟩
+    have h₁ := huniq z₁.val ⟨z₁.property, heq⟩
+    have h₂ := huniq z₂.val ⟨z₂.property, rfl⟩
     exact Subtype.ext (h₁.trans h₂.symm)
   · refine QuotientGroup.induction_on c fun r ↦ ?_
     obtain ⟨z, ⟨hz, hmk⟩, _⟩ := existsUnique_isKFree_int_coset hn heven r
@@ -1186,7 +1309,7 @@ noncomputable def quotientPowEquivIsKFreeInt {n : ℕ} (hn : 1 ≤ n) (heven : E
   (Equiv.ofBijective
     (fun z : {z : ℤ // Int.IsKFree n z} ↦
       QuotientGroup.mk (s := MonoidHom.range (powMonoidHom n))
-        (Units.mk0 (z.1 : ℚ) (Int.cast_ne_zero.mpr z.2.ne_zero)))
+        (Units.mk0 (z.val : ℚ) (Int.cast_ne_zero.mpr z.property.ne_zero)))
     (isKFreeIntToQuotient_bijective hn heven)).symm
 
 /-- Inverse evaluation of `Rat.quotientPowEquivIsKFreeInt`: an $n$-free integer `z` maps to the
@@ -1196,16 +1319,16 @@ theorem quotientPowEquivIsKFreeInt_symm_apply {n : ℕ} (hn : 1 ≤ n) (heven : 
     (z : {z : ℤ // Int.IsKFree n z}) :
     (quotientPowEquivIsKFreeInt hn heven).symm z =
       QuotientGroup.mk (s := MonoidHom.range (powMonoidHom n))
-        (Units.mk0 (z.1 : ℚ) (Int.cast_ne_zero.mpr z.2.ne_zero)) := by
+        (Units.mk0 (z.val : ℚ) (Int.cast_ne_zero.mpr z.property.ne_zero)) := by
   rfl
 
 /-- Characterization of `Rat.quotientPowEquivIsKFreeInt` on `QuotientGroup.mk r`. -/
 theorem quotientPowEquivIsKFreeInt_mk_eq_iff {n : ℕ} (hn : 1 ≤ n) (heven : Even n) (r : ℚˣ)
     (z : {z : ℤ // Int.IsKFree n z}) :
     quotientPowEquivIsKFreeInt hn heven (QuotientGroup.mk r) = z ↔
-      ∃ q : ℚˣ, (r : ℚ) * (q : ℚ) ^ n = (z.1 : ℚ) := by
+      ∃ q : ℚˣ, (r : ℚ) * (q : ℚ) ^ n = (z.val : ℚ) := by
   rw [← Equiv.eq_symm_apply, quotientPowEquivIsKFreeInt_symm_apply, eq_comm,
-    coset_eq_iff_exists_mul_pow z.2 r]
+    coset_eq_iff_exists_mul_pow z.property r]
 
 /-- Forward evaluation of `Rat.quotientPowEquivIsKFreeInt` on the coset of a unit `u : ℚˣ` whose
 rational value equals an $n$-free integer `(z : ℚ)`. -/
@@ -1227,7 +1350,7 @@ differs from `(r : ℚ)` by an $n$-th power `(q : ℚ) ^ n` with `q : ℚˣ`. -/
 theorem exists_mul_pow_quotientPowEquivIsKFreeInt_mk {n : ℕ} (hn : 1 ≤ n) (heven : Even n)
     (r : ℚˣ) :
     ∃ q : ℚˣ, (r : ℚ) * (q : ℚ) ^ n =
-      ((quotientPowEquivIsKFreeInt hn heven (QuotientGroup.mk r)).1 : ℚ) :=
+      ((quotientPowEquivIsKFreeInt hn heven (QuotientGroup.mk r)).val : ℚ) :=
   (quotientPowEquivIsKFreeInt_mk_eq_iff hn heven r _).mp rfl
 
 /-- The identity coset `1` maps under `Rat.quotientPowEquivIsKFreeInt` to `1 : ℤ`. -/
@@ -1247,12 +1370,12 @@ theorem quotientPowEquivIsKFreeInt_apply_mk_pow {n : ℕ} (hn : 1 ≤ n) (heven 
 /-- At `n = 2`, `Rat.quotientPowEquivIsKFreeInt` agrees with `TauCeti`'s `Rat.squarefreePart` on
 every `r : ℚˣ`. -/
 theorem quotientPowEquivIsKFreeInt_two_val_eq_squarefreePart (r : ℚˣ) :
-    (quotientPowEquivIsKFreeInt (by decide : 1 ≤ 2) even_two (QuotientGroup.mk r)).1 =
+    (quotientPowEquivIsKFreeInt (by decide : 1 ≤ 2) even_two (QuotientGroup.mk r)).val =
       (r : ℚ).squarefreePart := by
   set z := quotientPowEquivIsKFreeInt (by decide : 1 ≤ 2) even_two (QuotientGroup.mk r)
   obtain ⟨q, hq⟩ :=
     (quotientPowEquivIsKFreeInt_mk_eq_iff (by decide : 1 ≤ 2) even_two r z).mp rfl
-  have hsf : Squarefree z.1 := Int.isKFree_two_iff_squarefree.mp z.2
+  have hsf : Squarefree z.val := Int.isKFree_two_iff_squarefree.mp z.property
   symm
   refine (Rat.squarefreePart_eq_iff hsf).mpr ⟨(q : ℚ)⁻¹, inv_ne_zero (Units.ne_zero q), ?_⟩
   rw [← hq, inv_pow, mul_assoc, mul_inv_cancel₀ (pow_ne_zero 2 (Units.ne_zero q)), mul_one]
@@ -1272,7 +1395,23 @@ theorem kFreeCount_two_ten : kFreeCount 2 10 = 7 := by
     Nat.floor_natCast]
   decide
 
+/-- Concrete evaluation: there are exactly `9` cubefree (`3`-free) positive integers `≤ 10`,
+namely `1, 2, 3, 4, 5, 6, 7, 9, 10`. -/
+theorem kFreeCount_three_ten : kFreeCount 3 10 = 9 := by
+  rw [kFreeCount_eq_card_filter_Icc, show (10 : ℝ) = ((10 : ℕ) : ℝ) by norm_num,
+    Nat.floor_natCast]
+  decide
+
 end Nat
+
+namespace Int
+
+/-- Concrete signed counting evaluation: `[-10, 10]` contains `14 = 2 * 7` squarefree integers. -/
+theorem card_filter_isKFree_Icc_two_ten :
+    ((Finset.Icc (-10 : ℤ) 10).filter (Int.IsKFree 2)).card = 14 := by
+  decide
+
+end Int
 
 namespace Rat
 

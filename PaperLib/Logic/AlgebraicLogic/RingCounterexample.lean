@@ -41,6 +41,15 @@ property for `commRingClass` and Maehara interpolation (with side premises) for 
   `FirstOrder.Language.commRingLogic_not_maehara_property`: counterexamples showing that
   `commRingClass` fails the amalgamation property (via `ℤ[x]`, `ℤ[x, x⁻¹]`, and `ℤ[x, y]/(xy)`)
   and `commRingLogic` fails Maehara interpolation (via `{z * x - 1}` and `{x * y}` entailing `y`).
+
+## References
+
+* Willem J. Blok and Don Pigozzi, *Algebraizable Logics*, Memoirs of the AMS 77(396) (1989).
+* Josep Maria Font, *Abstract Algebraic Logic: An Introductory Textbook*, College Publications
+  (2016).
+* Jonte Deakin and Ian Shillito, *Bi-intuitionistic logics through the abstract algebraic logic
+  lens*, arXiv:2503.17159 (2025; CC BY 4.0; prior Rocq mechanization:
+  https://github.com/ianshil/algbiint).
 -/
 
 @[expose] public section
@@ -426,7 +435,7 @@ theorem isFinitary_commRingLogic : commRingLogic.IsFinitary := by
     (R := MvPolynomial ℕ ℤ) (s := mvPolyOfTerm '' Γ) (x := mvPolyOfTerm φ)).mp h with
     ⟨c, s, hs_sub, _, hc_sum⟩
   have hpre : ∀ p ∈ s, ∃ γ ∈ Γ, mvPolyOfTerm γ = p := fun p hp ↦ hs_sub hp
-  choose g hg_mem hg_eq using fun p : s ↦ hpre p.1 p.2
+  choose g hg_mem hg_eq using fun p : s ↦ hpre p.val p.property
   let Δ : Finset (Language.ring.Term ℕ) := s.attach.image g
   refine ⟨Δ, ?_, ?_⟩
   · intro γ hγ
@@ -535,21 +544,21 @@ private lemma splitMvPoly_C {X₁ : Set ℕ} (e : {n : ℕ // n ∉ X₁} ⊕ {n
   rw [MvPolynomial.renameEquiv_apply, MvPolynomial.rename_C, MvPolynomial.sumAlgEquiv_C_inl]
 
 private lemma splitMvPoly_X_inl {X₁ : Set ℕ} (e : {n : ℕ // n ∉ X₁} ⊕ {n : ℕ // n ∈ X₁} ≃ ℕ)
-    (he_inl : ∀ x : {n : ℕ // n ∉ X₁}, e (.inl x) = x.1) (n : ℕ) (hn : n ∉ X₁) :
+    (he_inl : ∀ x : {n : ℕ // n ∉ X₁}, e (.inl x) = x.val) (n : ℕ) (hn : n ∉ X₁) :
     splitMvPoly X₁ e (MvPolynomial.X n) = MvPolynomial.X ⟨n, hn⟩ := by
   have hsym : e.symm n = Sum.inl ⟨n, hn⟩ := e.symm_apply_eq.mpr (he_inl ⟨n, hn⟩).symm
   dsimp only [splitMvPoly, AlgEquiv.trans_apply]
   rw [MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X, hsym, MvPolynomial.sumAlgEquiv_X_inl]
 
 private lemma splitMvPoly_X_inr {X₁ : Set ℕ} (e : {n : ℕ // n ∉ X₁} ⊕ {n : ℕ // n ∈ X₁} ≃ ℕ)
-    (he_inr : ∀ x : {n : ℕ // n ∈ X₁}, e (.inr x) = x.1) (n : ℕ) (hn : n ∈ X₁) :
+    (he_inr : ∀ x : {n : ℕ // n ∈ X₁}, e (.inr x) = x.val) (n : ℕ) (hn : n ∈ X₁) :
     splitMvPoly X₁ e (MvPolynomial.X n) = MvPolynomial.C (MvPolynomial.X ⟨n, hn⟩) := by
   have hsym : e.symm n = Sum.inr ⟨n, hn⟩ := e.symm_apply_eq.mpr (he_inr ⟨n, hn⟩).symm
   dsimp only [splitMvPoly, AlgEquiv.trans_apply]
   rw [MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X, hsym, MvPolynomial.sumAlgEquiv_X_inr]
 
 private lemma splitMvPoly_symm_C {X₁ : Set ℕ} (e : {n : ℕ // n ∉ X₁} ⊕ {n : ℕ // n ∈ X₁} ≃ ℕ)
-    (he_inr : ∀ x : {n : ℕ // n ∈ X₁}, e (.inr x) = x.1)
+    (he_inr : ∀ x : {n : ℕ // n ∈ X₁}, e (.inr x) = x.val)
     (q : MvPolynomial {n : ℕ // n ∈ X₁} ℤ) :
     (splitMvPoly X₁ e).symm (MvPolynomial.C q) = MvPolynomial.rename Subtype.val q := by
   refine (splitMvPoly X₁ e).symm_apply_eq.mpr ?_
@@ -598,21 +607,21 @@ private lemma vars_rename_coeff_split_aux {X₁ X₂ : Set ℕ}
     exact Set.union_subset (ih₁ m) (ih₂ m)
   | mul_X q₁ a ih =>
     rw [map_mul, MvPolynomial.rename_X, map_mul]
-    by_cases ha : a.1 ∈ X₁
-    · rw [hX_inr a.1 ha, mvPoly_coeff_mul_C, map_mul, MvPolynomial.rename_X]
+    by_cases ha : a.val ∈ X₁
+    · rw [hX_inr a.val ha, mvPoly_coeff_mul_C, map_mul, MvPolynomial.rename_X]
       refine (Finset.coe_subset.mpr (MvPolynomial.vars_mul _ _)).trans ?_
       rw [Finset.coe_union]
       refine Set.union_subset (ih m) ?_
-      simp [MvPolynomial.vars_X, ha, a.2]
-    · rw [hX_inl a.1 ha, MvPolynomial.coeff_mul_X']
+      simp [MvPolynomial.vars_X, ha, a.property]
+    · rw [hX_inl a.val ha, MvPolynomial.coeff_mul_X']
       split_ifs with hm
       · exact ih _
       · simp
 
 private lemma vars_rename_coeff_splitMvPoly {X₁ X₂ : Set ℕ}
     (e : {n : ℕ // n ∉ X₁} ⊕ {n : ℕ // n ∈ X₁} ≃ ℕ)
-    (he_inl : ∀ x : {n : ℕ // n ∉ X₁}, e (.inl x) = x.1)
-    (he_inr : ∀ x : {n : ℕ // n ∈ X₁}, e (.inr x) = x.1)
+    (he_inl : ∀ x : {n : ℕ // n ∉ X₁}, e (.inl x) = x.val)
+    (he_inr : ∀ x : {n : ℕ // n ∈ X₁}, e (.inr x) = x.val)
     (q : MvPolynomial X₂ ℤ) (m : {n : ℕ // n ∉ X₁} →₀ ℕ) :
     ((MvPolynomial.rename (Subtype.val : {n : ℕ // n ∈ X₁} → ℕ)
       ((splitMvPoly X₁ e (MvPolynomial.rename Subtype.val q)).coeff m)).vars : Set ℕ) ⊆
@@ -637,8 +646,8 @@ theorem commRingLogic_craig_property {X₁ X₂ : Set ℕ} {Γ : Set (Language.r
     ⟨c, s, hs_sub, _, hc_sum⟩
   let e : {n : ℕ // n ∉ X₁} ⊕ {n : ℕ // n ∈ X₁} ≃ ℕ :=
     (Equiv.sumComm _ _).trans (Equiv.sumCompl (· ∈ X₁))
-  have he_inl : ∀ x : {n : ℕ // n ∉ X₁}, e (.inl x) = x.1 := fun _ ↦ rfl
-  have he_inr : ∀ x : {n : ℕ // n ∈ X₁}, e (.inr x) = x.1 := fun _ ↦ rfl
+  have he_inl : ∀ x : {n : ℕ // n ∉ X₁}, e (.inl x) = x.val := fun _ ↦ rfl
+  have he_inr : ∀ x : {n : ℕ // n ∈ X₁}, e (.inr x) = x.val := fun _ ↦ rfl
   let Φ := splitMvPoly X₁ e
   have hΦ_of_mem : ∀ p ∈ s, ∃ g : MvPolynomial {n : ℕ // n ∈ X₁} ℤ,
       Φ p = MvPolynomial.C g ∧ MvPolynomial.rename Subtype.val g = p := by
@@ -650,7 +659,7 @@ theorem commRingLogic_craig_property {X₁ X₂ : Set ℕ} {Γ : Set (Language.r
       (mvPolyOfTerm γ) Subtype.val Subtype.val_injective (by simpa using hvars)
     refine ⟨g, ?_, hg⟩
     exact Φ.eq_symm_apply.mp ((splitMvPoly_symm_C e he_inr g).trans hg).symm
-  choose g hg_Φ hg_ren using fun p : s ↦ hΦ_of_mem p.1 p.2
+  choose g hg_Φ hg_ren using fun p : s ↦ hΦ_of_mem p.val p.property
   have hφ_vars : ((mvPolyOfTerm φ).vars : Set ℕ) ⊆ X₂ :=
     (vars_mvPolyOfTerm_subset φ).trans hφ
   obtain ⟨qφ, hqφ⟩ := MvPolynomial.exists_rename_eq_of_vars_subset_range
@@ -669,24 +678,24 @@ theorem commRingLogic_craig_property {X₁ X₂ : Set ℕ} {Γ : Set (Language.r
   · intro π hπ
     rcases Finset.mem_image.mp (Finset.mem_coe.mp hπ) with ⟨m, _, rfl⟩
     rw [commRingLogic_entails_iff_mem_ideal, mvPolyOfTerm_termOfMvPoly]
-    have hΦ_sum : Φ (mvPolyOfTerm φ) = ∑ p ∈ s.attach, Φ (c p.1) * MvPolynomial.C (g p) := by
-      have hc' : mvPolyOfTerm φ = ∑ p ∈ s.attach, c p.1 * p.1 := by
+    have hΦ_sum : Φ (mvPolyOfTerm φ) = ∑ p ∈ s.attach, Φ (c p.val) * MvPolynomial.C (g p) := by
+      have hc' : mvPolyOfTerm φ = ∑ p ∈ s.attach, c p.val * p.val := by
         rw [← hc_sum]
         exact (Finset.sum_attach s fun p ↦ c p * p).symm
       conv_lhs => rw [hc', map_sum]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
       rw [map_mul, hg_Φ p]
     have hcoeff : (Φ (mvPolyOfTerm φ)).coeff m =
-        ∑ p ∈ s.attach, (Φ (c p.1)).coeff m * g p := by
+        ∑ p ∈ s.attach, (Φ (c p.val)).coeff m * g p := by
       rw [hΦ_sum, MvPolynomial.coeff_sum]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
-      exact mvPoly_coeff_mul_C m (Φ (c p.1)) (g p)
+      exact mvPoly_coeff_mul_C m (Φ (c p.val)) (g p)
     change MvPolynomial.rename Subtype.val ((Φ (mvPolyOfTerm φ)).coeff m) ∈
       Ideal.span (mvPolyOfTerm '' Γ)
     rw [hcoeff, map_sum]
     refine sum_mem fun p _ ↦ ?_
     rw [map_mul, hg_ren p]
-    exact Ideal.mul_mem_left _ _ (Ideal.subset_span (hs_sub p.2))
+    exact Ideal.mul_mem_left _ _ (Ideal.subset_span (hs_sub p.property))
   · rw [commRingLogic_entails_iff_mem_ideal]
     have hsum_eq : Φ (mvPolyOfTerm φ) =
         ∑ m ∈ M, MvPolynomial.C ((Φ (mvPolyOfTerm φ)).coeff m) * MvPolynomial.monomial m 1 := by

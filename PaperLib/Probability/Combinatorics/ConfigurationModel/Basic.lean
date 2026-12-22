@@ -6,8 +6,13 @@ public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import Mathlib.MeasureTheory.Constructions.SimpleGraph
 public import Mathlib.Probability.UniformOn
 
-import TauCeti.Combinatorics.SimpleGraph.Measurable
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Configuration Model: Labelled Half-Edge Pairings and Prescribed-Degree Graphs
@@ -178,27 +183,27 @@ theorem card_pairingFinset_congr {α β : Type*} [Fintype α] [DecidableEq α]
 `{x // x ∉ S}` to a permutation of `α`. -/
 def extendPairing {α : Type*} [DecidableEq α] (S : Finset α)
     (ρ : Equiv.Perm {x : α // x ∈ S}) (τ : Equiv.Perm {x : α // x ∉ S}) : Equiv.Perm α where
-  toFun x := if hx : x ∈ S then (ρ ⟨x, hx⟩).1 else (τ ⟨x, hx⟩).1
-  invFun x := if hx : x ∈ S then (ρ.symm ⟨x, hx⟩).1 else (τ.symm ⟨x, hx⟩).1
+  toFun x := if hx : x ∈ S then (ρ ⟨x, hx⟩).val else (τ ⟨x, hx⟩).val
+  invFun x := if hx : x ∈ S then (ρ.symm ⟨x, hx⟩).val else (τ.symm ⟨x, hx⟩).val
   left_inv x := by
     by_cases hx : x ∈ S
-    · simp [hx, (ρ ⟨x, hx⟩).2]
-    · simp [hx, (τ ⟨x, hx⟩).2]
+    · simp [hx, (ρ ⟨x, hx⟩).property]
+    · simp [hx, (τ ⟨x, hx⟩).property]
   right_inv x := by
     by_cases hx : x ∈ S
-    · simp [hx, (ρ.symm ⟨x, hx⟩).2]
-    · simp [hx, (τ.symm ⟨x, hx⟩).2]
+    · simp [hx, (ρ.symm ⟨x, hx⟩).property]
+    · simp [hx, (τ.symm ⟨x, hx⟩).property]
 
 @[simp, grind =]
 theorem extendPairing_apply_of_mem {α : Type*} [DecidableEq α] {S : Finset α}
     (ρ : Equiv.Perm {x : α // x ∈ S}) (τ : Equiv.Perm {x : α // x ∉ S}) {x : α} (hx : x ∈ S) :
-    extendPairing S ρ τ x = (ρ ⟨x, hx⟩).1 := by
+    extendPairing S ρ τ x = (ρ ⟨x, hx⟩).val := by
   simp [extendPairing, hx]
 
 @[simp, grind =]
 theorem extendPairing_apply_of_not_mem {α : Type*} [DecidableEq α] {S : Finset α}
     (ρ : Equiv.Perm {x : α // x ∈ S}) (τ : Equiv.Perm {x : α // x ∉ S}) {x : α} (hx : x ∉ S) :
-    extendPairing S ρ τ x = (τ ⟨x, hx⟩).1 := by
+    extendPairing S ρ τ x = (τ ⟨x, hx⟩).val := by
   simp [extendPairing, hx]
 
 /-- `extendPairing S ρ τ` is a pairing iff both `ρ` and `τ` are pairings. -/
@@ -208,15 +213,15 @@ theorem isPairing_extendPairing_iff {α : Type*} [DecidableEq α] {S : Finset α
     IsPairing (extendPairing S ρ τ) ↔ IsPairing ρ ∧ IsPairing τ := by
   constructor
   · intro ⟨hinv, hne⟩
-    refine ⟨⟨fun x ↦ Subtype.ext (by simpa [x.2, (ρ x).2] using hinv x.1),
-        fun x hx ↦ hne x.1 (by simpa [x.2] using congrArg Subtype.val hx)⟩,
-      ⟨fun x ↦ Subtype.ext (by simpa [x.2, (τ x).2] using hinv x.1),
-        fun x hx ↦ hne x.1 (by simpa [x.2] using congrArg Subtype.val hx)⟩⟩
+    refine ⟨⟨fun x ↦ Subtype.ext (by simpa [x.property, (ρ x).property] using hinv x.val),
+        fun x hx ↦ hne x.val (by simpa [x.property] using congrArg Subtype.val hx)⟩,
+      ⟨fun x ↦ Subtype.ext (by simpa [x.property, (τ x).property] using hinv x.val),
+        fun x hx ↦ hne x.val (by simpa [x.property] using congrArg Subtype.val hx)⟩⟩
   · rintro ⟨hρ, hτ⟩
     refine ⟨fun x ↦ ?_, fun x ↦ ?_⟩
     · by_cases hx : x ∈ S
-      · simp [hx, (ρ ⟨x, hx⟩).2, hρ.apply_apply]
-      · simp [hx, (τ ⟨x, hx⟩).2, hτ.apply_apply]
+      · simp [hx, (ρ ⟨x, hx⟩).property, hρ.apply_apply]
+      · simp [hx, (τ ⟨x, hx⟩).property, hτ.apply_apply]
     · by_cases hx : x ∈ S
       · simp only [extendPairing_apply_of_mem _ _ hx]
         exact fun heq ↦ hρ.apply_ne ⟨x, hx⟩ (Subtype.ext heq)
@@ -229,17 +234,17 @@ noncomputable def restrictPairingOnCompl {α : Type*} (S : Finset α)
     (σ : Equiv.Perm α) : Equiv.Perm {x : α // x ∉ S} := by
   classical
   exact if h : ∀ x : α, σ x ∈ S ↔ x ∈ S then
-    { toFun := fun x ↦ ⟨σ x.1, fun hx ↦ x.2 ((h x.1).mp hx)⟩
+    { toFun := fun x ↦ ⟨σ x.val, fun hx ↦ x.property ((h x.val).mp hx)⟩
       invFun := fun x ↦
-        ⟨σ.symm x.1, fun hx ↦ x.2 (σ.apply_symm_apply x.1 ▸ (h (σ.symm x.1)).mpr hx)⟩
-      left_inv := fun x ↦ Subtype.ext (σ.symm_apply_apply x.1)
-      right_inv := fun x ↦ Subtype.ext (σ.apply_symm_apply x.1) }
+        ⟨σ.symm x.val, fun hx ↦ x.property (σ.apply_symm_apply x.val ▸ (h (σ.symm x.val)).mpr hx)⟩
+      left_inv := fun x ↦ Subtype.ext (σ.symm_apply_apply x.val)
+      right_inv := fun x ↦ Subtype.ext (σ.apply_symm_apply x.val) }
   else 1
 
 /-- Value of `restrictPairingOnCompl S σ` when `σ` preserves membership in `S`. -/
 theorem restrictPairingOnCompl_apply {α : Type*} {S : Finset α} {σ : Equiv.Perm α}
     (h : ∀ x : α, σ x ∈ S ↔ x ∈ S) (x : {x : α // x ∉ S}) :
-    (restrictPairingOnCompl S σ x).1 = σ x.1 := by
+    (restrictPairingOnCompl S σ x).val = σ x.val := by
   classical
   simp [restrictPairingOnCompl, h]
 
@@ -250,33 +255,33 @@ theorem restrictPairingOnCompl_extendPairing {α : Type*} [DecidableEq α] (S : 
     restrictPairingOnCompl S (extendPairing S ρ τ) = τ := by
   have hpres : ∀ x : α, extendPairing S ρ τ x ∈ S ↔ x ∈ S := fun x ↦ by
     by_cases hx : x ∈ S
-    · simp [hx, (ρ ⟨x, hx⟩).2]
-    · simp [hx, (τ ⟨x, hx⟩).2]
+    · simp [hx, (ρ ⟨x, hx⟩).property]
+    · simp [hx, (τ ⟨x, hx⟩).property]
   ext x
-  rw [restrictPairingOnCompl_apply hpres, extendPairing_apply_of_not_mem _ _ x.2]
+  rw [restrictPairingOnCompl_apply hpres, extendPairing_apply_of_not_mem _ _ x.property]
 
 private lemma preserves_of_isPairing_agreesOn {α : Type*} {S : Finset α}
     {ρ : Equiv.Perm {x : α // x ∈ S}} {σ : Equiv.Perm α}
-    (hσ : IsPairing σ) (hag : ∀ x : {x : α // x ∈ S}, σ x.1 = (ρ x).1) :
+    (hσ : IsPairing σ) (hag : ∀ x : {x : α // x ∈ S}, σ x.val = (ρ x).val) :
     ∀ x : α, σ x ∈ S ↔ x ∈ S := by
   intro x
-  refine ⟨fun hσx ↦ ?_, fun hx ↦ by rw [hag ⟨x, hx⟩]; exact (ρ ⟨x, hx⟩).2⟩
+  refine ⟨fun hσx ↦ ?_, fun hx ↦ by rw [hag ⟨x, hx⟩]; exact (ρ ⟨x, hx⟩).property⟩
   have h := hag ⟨σ x, hσx⟩
   rw [hσ.apply_apply] at h
-  exact h ▸ (ρ ⟨σ x, hσx⟩).2
+  exact h ▸ (ρ ⟨σ x, hσx⟩).property
 
 /-- `restrictPairingOnCompl S` restricts to a bijection from pairings on `α` agreeing with a fixed
 pairing `ρ` on `S` onto all pairings on `{x : α // x ∉ S}`. -/
 theorem bijOn_restrictPairingOnCompl {α : Type*} {S : Finset α}
     {ρ : Equiv.Perm {x : α // x ∈ S}} (hρ : IsPairing ρ) :
     Set.BijOn (restrictPairingOnCompl S)
-      {σ : Equiv.Perm α | IsPairing σ ∧ ∀ x : {x : α // x ∈ S}, σ x.1 = (ρ x).1}
+      {σ : Equiv.Perm α | IsPairing σ ∧ ∀ x : {x : α // x ∈ S}, σ x.val = (ρ x).val}
       {τ : Equiv.Perm {x : α // x ∉ S} | IsPairing τ} := by
   classical
   refine ⟨?_, ?_, ?_⟩
   · rintro σ ⟨hσ, hag⟩
     have hpres := preserves_of_isPairing_agreesOn hσ hag
-    refine ⟨fun x ↦ Subtype.ext ?_, fun x heq ↦ hσ.apply_ne x.1 ?_⟩
+    refine ⟨fun x ↦ Subtype.ext ?_, fun x heq ↦ hσ.apply_ne x.val ?_⟩
     · rw [restrictPairingOnCompl_apply hpres, restrictPairingOnCompl_apply hpres, hσ.apply_apply]
     · simpa [restrictPairingOnCompl_apply hpres] using congrArg Subtype.val heq
   · rintro σ₁ ⟨hσ₁, hag₁⟩ σ₂ ⟨hσ₂, hag₂⟩ hEq
@@ -285,18 +290,18 @@ theorem bijOn_restrictPairingOnCompl {α : Type*} {S : Finset α}
     ext x
     by_cases hx : x ∈ S
     · rw [hag₁ ⟨x, hx⟩, hag₂ ⟨x, hx⟩]
-    · have h := congrArg (fun τ : Equiv.Perm {y : α // y ∉ S} ↦ (τ ⟨x, hx⟩).1) hEq
+    · have h := congrArg (fun τ : Equiv.Perm {y : α // y ∉ S} ↦ (τ ⟨x, hx⟩).val) hEq
       rwa [restrictPairingOnCompl_apply hpres₁, restrictPairingOnCompl_apply hpres₂] at h
   · intro τ hτ
     refine ⟨extendPairing S ρ τ, ⟨(isPairing_extendPairing_iff ρ τ).mpr ⟨hρ, hτ⟩,
-      fun x ↦ extendPairing_apply_of_mem ρ τ x.2⟩,
+      fun x ↦ extendPairing_apply_of_mem ρ τ x.property⟩,
       restrictPairingOnCompl_extendPairing S ρ τ⟩
 
 /-- The number of pairings on `α` agreeing with a fixed pairing `ρ` on `S` equals the number of
 pairings on the complement `{x : α // x ∉ S}`. -/
 theorem card_pairingFinset_filter_agreesOn {α : Type*} [Fintype α] [DecidableEq α]
     {S : Finset α} {ρ : Equiv.Perm {x : α // x ∈ S}} (hρ : IsPairing ρ) :
-    #((pairingFinset α).filter (fun σ ↦ ∀ x : {x : α // x ∈ S}, σ x.1 = (ρ x).1)) =
+    #((pairingFinset α).filter (fun σ ↦ ∀ x : {x : α // x ∈ S}, σ x.val = (ρ x).val)) =
       #(pairingFinset {x : α // x ∉ S}) := by
   have hbij := bijOn_restrictPairingOnCompl hρ
   refine Finset.card_bij (fun σ _ ↦ restrictPairingOnCompl S σ) ?_ ?_ ?_
@@ -347,14 +352,14 @@ theorem card_pairingFinset_of_odd {α : Type*} [Fintype α] [DecidableEq α]
 
 private def pairSwapOnTwo {α : Type*} [DecidableEq α] {a b : α} (hab : a ≠ b) :
     Equiv.Perm {x : α // x ∈ ({a, b} : Finset α)} where
-  toFun x := if x.1 = a then ⟨b, by simp⟩ else ⟨a, by simp⟩
-  invFun x := if x.1 = a then ⟨b, by simp⟩ else ⟨a, by simp⟩
+  toFun x := if x.val = a then ⟨b, by simp⟩ else ⟨a, by simp⟩
+  invFun x := if x.val = a then ⟨b, by simp⟩ else ⟨a, by simp⟩
   left_inv x := Subtype.ext <| by
-    rcases Finset.mem_insert.mp x.2 with h | h
+    rcases Finset.mem_insert.mp x.property with h | h
     · simp [h, hab.symm]
     · simp [Finset.mem_singleton.mp h, hab.symm]
   right_inv x := Subtype.ext <| by
-    rcases Finset.mem_insert.mp x.2 with h | h
+    rcases Finset.mem_insert.mp x.property with h | h
     · simp [h, hab.symm]
     · simp [Finset.mem_singleton.mp h, hab.symm]
 
@@ -362,7 +367,7 @@ private lemma isPairing_pairSwapOnTwo {α : Type*} [DecidableEq α] {a b : α} (
     IsPairing (pairSwapOnTwo hab) := by
   refine ⟨fun x ↦ (pairSwapOnTwo hab).left_inv x, fun x heq ↦ ?_⟩
   have hval := congrArg Subtype.val heq
-  rcases Finset.mem_insert.mp x.2 with h | h
+  rcases Finset.mem_insert.mp x.property with h | h
   · simp [pairSwapOnTwo, h, hab.symm] at hval
   · simp [pairSwapOnTwo, Finset.mem_singleton.mp h, hab, hab.symm] at hval
 
@@ -392,11 +397,11 @@ theorem card_pairingFinset_eq_prod :
       have hfilt : (pairingFinset α).filter (fun σ ↦ σ a = b) =
           (pairingFinset α).filter
             (fun σ ↦ ∀ x : {x : α // x ∈ ({a, b} : Finset α)},
-              σ x.1 = (pairSwapOnTwo hab x).1) := by
+              σ x.val = (pairSwapOnTwo hab x).val) := by
         ext σ
         simp only [Finset.mem_filter, mem_pairingFinset]
         refine ⟨fun ⟨hσ, hσa⟩ ↦ ⟨hσ, fun x ↦ ?_⟩, fun ⟨hσ, hall⟩ ↦ ⟨hσ, ?_⟩⟩
-        · rcases Finset.mem_insert.mp x.2 with h | h
+        · rcases Finset.mem_insert.mp x.property with h | h
           · simp [pairSwapOnTwo, h, hσa]
           · simp [pairSwapOnTwo, Finset.mem_singleton.mp h, hab.symm, hσ.apply_eq_iff.mp hσa]
         · simpa [pairSwapOnTwo] using hall ⟨a, by simp⟩
@@ -590,12 +595,12 @@ theorem mem_simplePairingFiber {V : Type*} [Finite V] {d : V → ℕ}
 private def neighborStep {V : Type*} [Fintype V] {d : V → ℕ} {G : SimpleGraph V}
     [DecidableRel G.Adj] (f : ∀ v : V, Fin (d v) ≃ G.neighborFinset v)
     (x : HalfEdge d) : HalfEdge d :=
-  ⟨(f x.1 x.2).1, (f (f x.1 x.2).1).symm
-    ⟨x.1, (G.mem_neighborFinset _ _).mpr ((G.mem_neighborFinset _ _).mp (f x.1 x.2).2).symm⟩⟩
+  ⟨(f x.1 x.2).val, (f (f x.1 x.2).val).symm
+    ⟨x.1, (G.mem_neighborFinset _ _).mpr ((G.mem_neighborFinset _ _).mp (f x.1 x.2).property).symm⟩⟩
 
 private lemma neighborStep_apply_eq {V : Type*} [Fintype V] {d : V → ℕ} {G : SimpleGraph V}
     [DecidableRel G.Adj] (f : ∀ v : V, Fin (d v) ≃ G.neighborFinset v)
-    {v u : V} {k : Fin (d v)} {h : Fin (d u)} (h1 : (f v k).1 = u) (h2 : (f u h).1 = v) :
+    {v u : V} {k : Fin (d v)} {h : Fin (d u)} (h1 : (f v k).val = u) (h2 : (f u h).val = v) :
     neighborStep f ⟨v, k⟩ = ⟨u, h⟩ := by
   refine Sigma.ext h1 ?_
   dsimp only [neighborStep]
@@ -618,7 +623,7 @@ private lemma pairingOfNeighborEquivs_mem_fiber {V : Type*} [Fintype V] {d : V �
     (f : ∀ v : V, Fin (d v) ≃ G.neighborFinset v) :
     pairingOfNeighborEquivs f ∈ simplePairingFiber d G := by
   have hloopless : ∀ x : HalfEdge d, (pairingOfNeighborEquivs f x).1 ≠ x.1 := fun x ↦
-    ((G.mem_neighborFinset x.1 _).mp (f x.1 x.2).2).ne'
+    ((G.mem_neighborFinset x.1 _).mp (f x.1 x.2).property).ne'
   have hsimple : IsSimplePairing (pairingOfNeighborEquivs f) := by
     refine ⟨⟨fun x ↦ (pairingOfNeighborEquivs f).left_inv x, fun x heq ↦
       hloopless x (congrArg Sigma.fst heq)⟩, hloopless, ?_⟩
@@ -628,7 +633,7 @@ private lemma pairingOfNeighborEquivs_mem_fiber {V : Type*} [Fintype V] {d : V �
   refine mem_simplePairingFiber.mpr ⟨hsimple, ?_⟩
   ext u v
   rw [hsimple.pairingToSimpleGraph_adj]
-  refine ⟨fun ⟨h, hh⟩ ↦ hh ▸ (G.mem_neighborFinset u _).mp (f u h).2, fun huv ↦
+  refine ⟨fun ⟨h, hh⟩ ↦ hh ▸ (G.mem_neighborFinset u _).mp (f u h).property, fun huv ↦
     ⟨(f u).symm ⟨v, (G.mem_neighborFinset u v).mpr huv⟩,
       by simp [pairingOfNeighborEquivs, neighborStep]⟩⟩
 
@@ -643,13 +648,14 @@ theorem card_simplePairingFiber {V : Type*} [Fintype V]
       Fin (d v) ≃ G.neighborFinset v :=
     Equiv.ofBijective
       (fun h : Fin (d v) ↦
-        ⟨(σ.1 ⟨v, h⟩).1, (G.mem_neighborFinset v _).mpr (by
-          have hmem := mem_simplePairingFiber.mp σ.2
-          have hadj : (pairingToSimpleGraph σ.1).Adj v (σ.1 ⟨v, h⟩).1 :=
+        ⟨(σ.val ⟨v, h⟩).1, (G.mem_neighborFinset v _).mpr (by
+          have hmem := mem_simplePairingFiber.mp σ.property
+          have hadj : (pairingToSimpleGraph σ.val).Adj v (σ.val ⟨v, h⟩).1 :=
             hmem.1.pairingToSimpleGraph_adj.mpr ⟨h, rfl⟩
           rwa [hmem.2] at hadj)⟩)
       ((Fintype.bijective_iff_injective_and_card _).mpr
-        ⟨fun _ _ heq ↦ (mem_simplePairingFiber.mp σ.2).1.fst_apply_inj v (congrArg Subtype.val heq),
+        ⟨fun _ _ heq ↦
+          (mem_simplePairingFiber.mp σ.property).1.fst_apply_inj v (congrArg Subtype.val heq),
           by rw [Fintype.card_fin, Fintype.card_coe, card_neighborFinset_eq_degree, hdeg v]⟩)
   have hcard_eq : #(simplePairingFiber d G) =
       Fintype.card (∀ v : V, Fin (d v) ≃ G.neighborFinset v) := by
@@ -821,9 +827,11 @@ theorem map_cond_isSimplePairing_configPairingMeasure
   rw [hcond]
   apply Measure.ext_of_singleton
   intro G
-  rw [uniformPrescribedDegreeMeasure_def, ← hDcoe,
-    Measure.map_apply_of_aemeasurable (Finset.aemeasurable_uniformOn_finset S _)
-      (measurableSet_singleton G), Finset.uniformOn_coe_finset_apply_singleton]
+  have hmap_apply := Measure.map_apply_of_aemeasurable
+    (Set.aemeasurable_uniformOn (S : Set (Equiv.Perm (HalfEdge d))) pairingToSimpleGraph)
+    (measurableSet_singleton G)
+  rw [uniformPrescribedDegreeMeasure_def, ← hDcoe, hmap_apply,
+    Finset.uniformOn_coe_finset_apply_singleton]
   have hpre : (pairingToSimpleGraph ⁻¹' {G} : Set (Equiv.Perm (HalfEdge d))) =
       ((Finset.univ.filter (fun σ ↦ pairingToSimpleGraph σ = G) :
         Finset (Equiv.Perm (HalfEdge d))) : Set (Equiv.Perm (HalfEdge d))) := by ext σ; simp
@@ -860,14 +868,14 @@ theorem map_restrictPairingOnCompl_cond_uniformPairingMeasure
     {S : Finset α} {ρ : Equiv.Perm {x : α // x ∈ S}} (hρ : IsPairing ρ)
     [MeasurableSpace (Equiv.Perm {x : α // x ∉ S})]
     [MeasurableSingletonClass (Equiv.Perm {x : α // x ∉ S})] :
-    ((uniformPairingMeasure α)[|{σ | ∀ x : {x : α // x ∈ S}, σ x.1 = (ρ x).1}]).map
+    ((uniformPairingMeasure α)[|{σ | ∀ x : {x : α // x ∈ S}, σ x.val = (ρ x).val}]).map
         (restrictPairingOnCompl S) =
       uniformPairingMeasure {x : α // x ∉ S} := by
   rw [uniformPairingMeasure_def, cond_uniformOn_finite (Set.toFinite _) (Set.toFinite _),
     uniformPairingMeasure_def]
   have hdom : (pairingFinset α : Set (Equiv.Perm α)) ∩
-        {σ | ∀ x : {x : α // x ∈ S}, σ x.1 = (ρ x).1} =
-      {σ : Equiv.Perm α | IsPairing σ ∧ ∀ x : {x : α // x ∈ S}, σ x.1 = (ρ x).1} := by
+        {σ | ∀ x : {x : α // x ∈ S}, σ x.val = (ρ x).val} =
+      {σ : Equiv.Perm α | IsPairing σ ∧ ∀ x : {x : α // x ∈ S}, σ x.val = (ρ x).val} := by
     ext σ; simp
   have hcod : (pairingFinset {x : α // x ∉ S} : Set (Equiv.Perm {x : α // x ∉ S})) =
       {τ : Equiv.Perm {x : α // x ∉ S} | IsPairing τ} := by
@@ -896,7 +904,7 @@ private lemma agreesOn_pairsPartialPairing_iff {α : Type*} [DecidableEq α] {k 
     {a b : Fin k → α} (hinj : Function.Injective (Sum.elim a b)) {σ : Equiv.Perm α}
     (hσ : IsPairing σ) :
     (∀ x : {x : α // x ∈ Finset.univ.image (Sum.elim a b)},
-        σ x.1 = (pairsPartialPairing hinj x).1) ↔
+        σ x.val = (pairsPartialPairing hinj x).val) ↔
       ∀ i : Fin k, σ (a i) = b i := by
   let e : Fin k ⊕ Fin k ≃ {x : α // x ∈ Finset.univ.image (Sum.elim a b)} :=
     Equiv.ofBijective
@@ -904,16 +912,16 @@ private lemma agreesOn_pairsPartialPairing_iff {α : Type*} [DecidableEq α] {k 
       ⟨fun _ _ h ↦ hinj (congrArg Subtype.val h), fun ⟨y, hy⟩ ↦ by
         obtain ⟨s, -, rfl⟩ := Finset.mem_image.mp hy; exact ⟨s, rfl⟩⟩
   have heval : ∀ s : Fin k ⊕ Fin k,
-      (pairsPartialPairing hinj (e s)).1 = Sum.elim a b (Equiv.sumComm (Fin k) (Fin k) s) := by
+      (pairsPartialPairing hinj (e s)).val = Sum.elim a b (Equiv.sumComm (Fin k) (Fin k) s) := by
     intro s
-    change (e (Equiv.sumComm (Fin k) (Fin k) (e.symm (e s)))).1 = _
+    change (e (Equiv.sumComm (Fin k) (Fin k) (e.symm (e s)))).val = _
     rw [e.symm_apply_apply]; rfl
   constructor
   · intro hall i
     exact (hall (e (Sum.inl i))).trans (heval (Sum.inl i))
   · intro hall ⟨y, hy⟩
     obtain ⟨s, -, rfl⟩ := Finset.mem_image.mp hy
-    change σ (e s).1 = (pairsPartialPairing hinj (e s)).1
+    change σ (e s).val = (pairsPartialPairing hinj (e s)).val
     rw [heval s]
     cases s with
     | inl i => exact hall i
@@ -935,7 +943,7 @@ theorem map_restrictPairingOnCompl_cond_uniformPairingMeasure_pairs
       (uniformPairingMeasure α)[|{σ | ∀ i, σ (a i) = b i}] =
         (uniformPairingMeasure α)[|{σ |
           ∀ x : {x : α // x ∈ Finset.univ.image (Sum.elim a b)},
-            σ x.1 = (pairsPartialPairing hinj x).1}] := by
+            σ x.val = (pairsPartialPairing hinj x).val}] := by
     rw [uniformPairingMeasure_def, cond_uniformOn_finite (Set.toFinite _) (Set.toFinite _),
       cond_uniformOn_finite (Set.toFinite _) (Set.toFinite _)]
     congr 1; ext σ
@@ -984,7 +992,7 @@ theorem uniformPairingMeasure_pairs
   rw [uniformPairingMeasure_def, hset, ProbabilityTheory.uniformOn_apply_finset]
   have hinter : pairingFinset α ∩ Finset.univ.filter (fun σ : Equiv.Perm α ↦ ∀ i, σ (a i) = b i) =
       (pairingFinset α).filter
-        (fun σ ↦ ∀ x : {x : α // x ∈ S}, σ x.1 = (pairsPartialPairing hinj x).1) := by
+        (fun σ ↦ ∀ x : {x : α // x ∈ S}, σ x.val = (pairsPartialPairing hinj x).val) := by
     ext σ
     simp only [Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and, mem_pairingFinset,
       and_congr_right_iff]
@@ -1456,7 +1464,7 @@ theorem exists_nontrivial_switching_bound_witness :
   dsimp only
   refine ⟨by decide, ?_⟩
   let G : SimpleGraph (Fin 10) :=
-    { Adj := fun i j ↦ i ≠ j ∧ i.1 / 2 = j.1 / 2
+    { Adj := fun i j ↦ i ≠ j ∧ i.val / 2 = j.val / 2
       symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
       loopless := ⟨fun _ h ↦ h.1 rfl⟩ }
   refine ⟨G, mem_prescribedDegreeSet_iff_degree.mpr fun v ↦ ?_⟩

@@ -2,7 +2,8 @@ module
 
 public import TauCeti.Analysis.Matrix.SampleSecondMoment
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.SpectralMeasure.RankPerturbation
@@ -220,7 +221,8 @@ theorem star_dotProduct_self_eq_sum_norm_sq (v : p → 𝕜) :
   simp only [dotProduct, Pi.star_apply, RCLike.star_def, RCLike.conj_mul, RCLike.ofReal_sum,
     RCLike.ofReal_pow]
 
-private lemma rank_smul_vecMulVec_le_one (θ : ℝ) (v : p → 𝕜) :
+omit [Fintype p] in
+private lemma rank_smul_vecMulVec_le_one [Finite p] (θ : ℝ) (v : p → 𝕜) :
     ((θ : 𝕜) • vecMulVec v (star v)).rank ≤ 1 := by
   rw [← smul_vecMulVec]; exact rank_vecMulVec_le _ _
 
@@ -722,8 +724,10 @@ end OperatorNorm
 section MultiSpike
 variable {r : Type*} [Fintype r] [DecidableEq r]
 
+omit [Fintype p] in
 /-- `multiSpikedCovariance σSq θ V - (σSq : 𝕜) • 1` has rank at most `Fintype.card r`. -/
-theorem rank_multiSpikedCovariance_sub_smul_one_le (σSq : ℝ) (θ : r → ℝ) (V : Matrix p r 𝕜) :
+theorem rank_multiSpikedCovariance_sub_smul_one_le [Finite p] (σSq : ℝ) (θ : r → ℝ)
+    (V : Matrix p r 𝕜) :
     (multiSpikedCovariance σSq θ V - (σSq : 𝕜) • 1).rank ≤ Fintype.card r := by
   rw [multiSpikedCovariance_def, add_sub_cancel_left]
   exact (rank_mul_le_left _ _).trans

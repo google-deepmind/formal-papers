@@ -51,6 +51,12 @@ real Hilbert spaces:
 * `ContinuousLinearMap.tikhonovFilter`,
   `ContinuousLinearMap.tendsto_tikhonovFilter_harmonicSvdOp`,
   `ContinuousLinearMap.not_tendsto_tikhonovFilter_harmonicSvdOp_of_bad_param`.
+
+## References
+
+* Clemens Arndt, Alexander Denker, Sören Dittmer, Nick Heilenkötter, Meira Iske, et al.,
+  *Invertible residual networks in the context of regularization theory for linear inverse
+  problems*, arXiv:2306.01335 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -459,7 +465,7 @@ theorem tendsto_tsum_tail_nhdsWithin_zero {ι : Type*} (σ a : ι → ℝ) (hσ 
     rw [Real.dist_eq, sub_zero,
       abs_of_nonneg (tsum_nonneg fun j ↦ by split_ifs <;> simp [ha_nonneg j])]
     exact hsum_le.trans_lt htot_lt
-  · have hFne : F.Nonempty := Finset.nonempty_iff_ne_empty.mpr hFempty
+  · have hFne : F.Nonempty := Finset.ne_empty_iff_nonempty.mp hFempty
     let δ : ℝ := F.inf' hFne (fun j ↦ σ j ^ 2)
     have hδ_pos : 0 < δ := by
       rw [Finset.lt_inf'_iff]
@@ -672,10 +678,10 @@ theorem hasSum_spectralDiagOp {u : ι → Y} {v : ι → X} (hu : Orthonormal �
     (lp.diagonalCLM d ((InnerProductSpace.orthonormalHilbertBasis hu).repr
       (Ku.orthogonalProjectionOnto y))))
   refine hsum.congr_fun fun j ↦ ?_
-  dsimp only [ContinuousLinearMap.coe_coe]
   rw [map_smul, Submodule.subtypeL_apply, lp.diagonalCLM_apply,
     InnerProductSpace.orthonormalHilbertBasis_repr_orthogonalProjectionOnto,
     InnerProductSpace.coe_orthonormalHilbertBasis]
+  rfl
 
 /-- Action of `spectralDiagOp` on a left singular vector:
 `spectralDiagOp hu hv w hw (u_j) = w_j • v_j`. -/

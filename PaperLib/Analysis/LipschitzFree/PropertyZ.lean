@@ -30,6 +30,11 @@ underlying metric space to satisfy Property `(Z)`.
   `PaperLib.NormedSpace.HasLD2P (LipschitzFree M p₀)` implies `TauCeti.IsLengthSpace M`.
 * `Metric.hasPropertyZ_real`, `Metric.not_hasPropertyZ_int`, `Metric.hasPropertyZ_punit`,
   `NormedSpace.not_hasLD2P_lipschitzFree_int`: positive, negative, and subsingleton witnesses.
+
+## References
+
+* Jaan Kristjan Kaasik, *A note on attaining diameter two properties in Lipschitz-free spaces*,
+  arXiv:2604.05569 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -153,7 +158,8 @@ theorem isLengthSpace_of_hasPropertyZ {M : Type*} [MetricSpace M] [CompleteSpace
       _ = ε / 4 := by field_simp [hd_ne]
   let β : ℝ := c / 4
   have hβ_pos : 0 < β := by positivity
-  let φ : S_set → ℝ := fun pq ↦ (1 + c) * dist pq.1.1 pq.1.2 + dist x₀ pq.1.1 + dist pq.1.2 y₀
+  let φ : S_set → ℝ :=
+      fun pq ↦ (1 + c) * dist pq.val.1 pq.val.2 + dist x₀ pq.val.1 + dist pq.val.2 y₀
   have hφ_cont : Continuous φ := by fun_prop
   have hφ_bdd : BddBelow (range φ) := by
     refine ⟨0, ?_⟩
@@ -213,7 +219,7 @@ theorem isLengthSpace_of_hasPropertyZ {M : Type*} [MetricSpace M] [CompleteSpace
   rcases hz_side with hzx_le | hzy_le
   · let zq : S_set := ⟨(z, q), ⟨hzx_le, hpqS.2⟩⟩
     have hz_ne : zq ≠ ⟨(p, q), hpqS⟩ := fun h ↦
-      hzp (congrArg (fun u : S_set ↦ u.1.1) h)
+      hzp (congrArg (fun u : S_set ↦ u.val.1) h)
     have hlt := hE_min zq hz_ne
     have hdist_eq : dist zq ⟨(p, q), hpqS⟩ = dist z p := by
       change max (dist z p) (dist q q) = dist z p
@@ -238,7 +244,7 @@ theorem isLengthSpace_of_hasPropertyZ {M : Type*} [MetricSpace M] [CompleteSpace
     nlinarith
   · let pz : S_set := ⟨(p, z), ⟨hpqS.1, hzy_le⟩⟩
     have hz_ne : pz ≠ ⟨(p, q), hpqS⟩ := fun h ↦
-      hzq (congrArg (fun u : S_set ↦ u.1.2) h)
+      hzq (congrArg (fun u : S_set ↦ u.val.2) h)
     have hlt := hE_min pz hz_ne
     have hdist_eq : dist pz ⟨(p, q), hpqS⟩ = dist z q := by
       change max (dist p p) (dist z q) = dist z q

@@ -154,7 +154,8 @@ theorem mem_partialGlueSubgroup_iff (L₁ : IntegralLattice V₁) (L₂ : Integr
     congrArg Prod.fst hx
   have hx2 : (γ x : L₂.DiscriminantGroup) = (L₁.discriminantGroupOrthogonalSumEquiv L₂ z).2 :=
     congrArg Prod.snd hx
-  have hxmem : (L₁.discriminantGroupOrthogonalSumEquiv L₂ z).1 ∈ H₁ := by rw [← hx1]; exact x.2
+  have hxmem : (L₁.discriminantGroupOrthogonalSumEquiv L₂ z).1 ∈ H₁ := by
+    rw [← hx1]; exact x.property
   exact ⟨hxmem, by rw [(Subtype.ext hx1.symm : (⟨_, hxmem⟩ : H₁) = x), hx2]⟩
 
 /-- Canonical additive equivalence `H₁ ≃+ partialGlueSubgroup L₁ L₂ γ` sending `x ∈ H₁` to the
@@ -163,12 +164,12 @@ def partialGlueSubgroupEquiv (L₁ : IntegralLattice V₁) (L₂ : IntegralLatti
     {H₁ : AddSubgroup L₁.DiscriminantGroup} {H₂ : AddSubgroup L₂.DiscriminantGroup}
     (γ : H₁ ≃+ H₂) : H₁ ≃+ partialGlueSubgroup L₁ L₂ γ where
   toFun x := ⟨(L₁.discriminantGroupOrthogonalSumEquiv L₂).symm (x, γ x), by
-    rw [mem_partialGlueSubgroup_iff, LinearEquiv.apply_symm_apply]; exact ⟨x.2, rfl⟩⟩
-  invFun z := ⟨(L₁.discriminantGroupOrthogonalSumEquiv L₂ z.1).1,
-    ((mem_partialGlueSubgroup_iff L₁ L₂ γ z.1).mp z.2).1⟩
+    rw [mem_partialGlueSubgroup_iff, LinearEquiv.apply_symm_apply]; exact ⟨x.property, rfl⟩⟩
+  invFun z := ⟨(L₁.discriminantGroupOrthogonalSumEquiv L₂ z.val).1,
+    ((mem_partialGlueSubgroup_iff L₁ L₂ γ z.val).mp z.property).1⟩
   left_inv x := Subtype.ext (by simp)
   right_inv z := by
-    obtain ⟨hx, hγ⟩ := (mem_partialGlueSubgroup_iff L₁ L₂ γ z.1).mp z.2
+    obtain ⟨hx, hγ⟩ := (mem_partialGlueSubgroup_iff L₁ L₂ γ z.val).mp z.property
     exact Subtype.ext <| (L₁.discriminantGroupOrthogonalSumEquiv L₂).injective <|
       (LinearEquiv.apply_symm_apply _ _).trans (Prod.ext rfl hγ)
   map_add' x y := Subtype.ext <| by
@@ -190,7 +191,7 @@ theorem coe_partialGlueSubgroupEquiv_symm_apply
     {H₁ : AddSubgroup L₁.DiscriminantGroup} {H₂ : AddSubgroup L₂.DiscriminantGroup}
     (γ : H₁ ≃+ H₂) (z : partialGlueSubgroup L₁ L₂ γ) :
     ((partialGlueSubgroupEquiv L₁ L₂ γ).symm z : L₁.DiscriminantGroup) =
-      (L₁.discriminantGroupOrthogonalSumEquiv L₂ z.1).1 := (rfl)
+      (L₁.discriminantGroupOrthogonalSumEquiv L₂ z.val).1 := (rfl)
 
 /-- The glue graph subgroup `Γ_γ` has the same cardinality as `H₁`. -/
 theorem natCard_partialGlueSubgroup (L₁ : IntegralLattice V₁) (L₂ : IntegralLattice V₂)
@@ -222,14 +223,14 @@ theorem partialGlueSubgroup_eq_partialGlueSubgroup_iff
     have h₂ : H₂ = H₂' := AddSubgroup.ext fun b ↦
       ⟨fun hb ↦ by
         obtain ⟨ha', hγ'⟩ := (hmem (γ.symm ⟨b, hb⟩) b).mp
-          ⟨(γ.symm ⟨b, hb⟩).2, congrArg Subtype.val (γ.apply_symm_apply ⟨b, hb⟩)⟩
-        exact hγ' ▸ (γ' ⟨_, ha'⟩).2,
+          ⟨(γ.symm ⟨b, hb⟩).property, congrArg Subtype.val (γ.apply_symm_apply ⟨b, hb⟩)⟩
+        exact hγ' ▸ (γ' ⟨_, ha'⟩).property,
        fun hb' ↦ by
         obtain ⟨ha, hγ⟩ := (hmem (γ'.symm ⟨b, hb'⟩) b).mpr
-          ⟨(γ'.symm ⟨b, hb'⟩).2, congrArg Subtype.val (γ'.apply_symm_apply ⟨b, hb'⟩)⟩
-        exact hγ ▸ (γ ⟨_, ha⟩).2⟩
+          ⟨(γ'.symm ⟨b, hb'⟩).property, congrArg Subtype.val (γ'.apply_symm_apply ⟨b, hb'⟩)⟩
+        exact hγ ▸ (γ ⟨_, ha⟩).property⟩
     refine ⟨h₁, h₂, fun x x' hxx' ↦ ?_⟩
-    obtain ⟨ha', hγ'⟩ := (hmem x (γ x)).mp ⟨x.2, rfl⟩
+    obtain ⟨ha', hγ'⟩ := (hmem x (γ x)).mp ⟨x.property, rfl⟩
     rwa [(Subtype.ext hxx' : (⟨(x : L₁.DiscriminantGroup), ha'⟩ : H₁') = x'), eq_comm] at hγ'
   · rintro ⟨rfl, rfl, hγγ'⟩
     ext z; rw [mem_partialGlueSubgroup_iff, mem_partialGlueSubgroup_iff]
@@ -255,8 +256,8 @@ theorem isIsotropic_partialGlueSubgroup_iff
       (L₁.discriminantGroupOrthogonalSumEquiv L₂).symm (x, γ x)
     let zy : (L₁.orthogonalSum L₂).discriminantBilinearModule :=
       (L₁.discriminantGroupOrthogonalSumEquiv L₂).symm (y, γ y)
-    have hxy := h zx (partialGlueSubgroupEquiv L₁ L₂ γ x).2 zy
-      (partialGlueSubgroupEquiv L₁ L₂ γ y).2
+    have hxy := h zx (partialGlueSubgroupEquiv L₁ L₂ γ x).property zy
+      (partialGlueSubgroupEquiv L₁ L₂ γ y).property
     rw [← (L₁.discriminantBilinearIsometryOrthogonalSum L₂).map_pairing zx zy,
       discriminantBilinearIsometryOrthogonalSum_apply L₁ L₂ zx,
       discriminantBilinearIsometryOrthogonalSum_apply L₁ L₂ zy,
@@ -291,7 +292,7 @@ theorem isQuadraticIsotropic_partialGlueSubgroup_iff
   · let zx : (L₁.orthogonalSum L₂).discriminantQuadraticModule
         ((L₁.isEven_orthogonalSum_iff L₂).mpr ⟨hL₁, hL₂⟩) :=
       (L₁.discriminantGroupOrthogonalSumEquiv L₂).symm (x, γ x)
-    have hx := h zx (partialGlueSubgroupEquiv L₁ L₂ γ x).2
+    have hx := h zx (partialGlueSubgroupEquiv L₁ L₂ γ x).property
     rw [← (L₁.discriminantQuadraticIsometryOrthogonalSum L₂ hL₁ hL₂).map_app zx,
       discriminantQuadraticIsometryOrthogonalSum_apply L₁ L₂ hL₁ hL₂ zx,
       LinearEquiv.apply_symm_apply] at hx
@@ -329,7 +330,7 @@ theorem partialGlue_carrier
     (γ : H₁ ≃+ H₂) (hγ : IsBilinearAntiIsometry L₁ L₂ γ) :
     (partialGlue L₁ L₂ γ hγ).carrier =
       ((L₁.orthogonalSum L₂).intermediateCarrierOfDiscriminantSubgroup
-        (partialGlueSubgroup L₁ L₂ γ)).1 :=
+        (partialGlueSubgroup L₁ L₂ γ)).val :=
   IntermediateCarrier.IsIntegral.toIntegralLattice_carrier _
 
 @[simp, grind =]
@@ -352,7 +353,7 @@ theorem orthogonalSum_carrier_le_partialGlue
     (γ : H₁ ≃+ H₂) (hγ : IsBilinearAntiIsometry L₁ L₂ γ) :
     (L₁.orthogonalSum L₂).carrier ≤ (partialGlue L₁ L₂ γ hγ).carrier := by
   rw [partialGlue_carrier]
-  exact ((L₁.orthogonalSum L₂).intermediateCarrierOfDiscriminantSubgroup _).2.1
+  exact ((L₁.orthogonalSum L₂).intermediateCarrierOfDiscriminantSubgroup _).property.1
 
 /-- When `L₁` and `L₂` are even and `γ` is a quadratic anti-isometry, `partialGlue` is even. -/
 theorem isEven_partialGlue (hL₁ : L₁.IsEven) (hL₂ : L₂.IsEven)
@@ -369,7 +370,7 @@ theorem mem_partialGlue_iff_of_dualCarrier
     {H₁ : AddSubgroup L₁.DiscriminantGroup} {H₂ : AddSubgroup L₂.DiscriminantGroup}
     (γ : H₁ ≃+ H₂) (hγ : IsBilinearAntiIsometry L₁ L₂ γ)
     (x : L₁.dualCarrier) (y : L₂.dualCarrier) :
-    (x.1, y.1) ∈ (partialGlue L₁ L₂ γ hγ).carrier ↔
+    (x.val, y.val) ∈ (partialGlue L₁ L₂ γ hγ).carrier ↔
       ∃ hx : Submodule.Quotient.mk x ∈ H₁,
         (γ ⟨Submodule.Quotient.mk x, hx⟩ : L₂.DiscriminantGroup) = Submodule.Quotient.mk y := by
   rw [partialGlue_carrier]
@@ -392,7 +393,7 @@ theorem mem_partialGlue_carrier_iff
   refine ⟨fun hv ↦ ?_, fun ⟨hv₁, hv₂, hH₁, hγv⟩ ↦
     (mem_partialGlue_iff_of_dualCarrier L₁ L₂ γ hγ ⟨v.1, hv₁⟩ ⟨v.2, hv₂⟩).mpr ⟨hH₁, hγv⟩⟩
   have hd : v ∈ (L₁.orthogonalSum L₂).dualCarrier :=
-    ((L₁.orthogonalSum L₂).intermediateCarrierOfDiscriminantSubgroup _).2.2
+    ((L₁.orthogonalSum L₂).intermediateCarrierOfDiscriminantSubgroup _).property.2
       (by rwa [← partialGlue_carrier])
   obtain ⟨hv₁, hv₂⟩ := (L₁.mem_dualCarrier_orthogonalSum L₂ v).mp hd
   obtain ⟨hH₁, hγv⟩ := (mem_partialGlue_iff_of_dualCarrier L₁ L₂ γ hγ ⟨v.1, hv₁⟩ ⟨v.2, hv₂⟩).mp hv
@@ -434,7 +435,7 @@ noncomputable def partialGlueLeft
     (γ : H₁ ≃+ H₂) (hγ : IsBilinearAntiIsometry L₁ L₂ γ) :
     L₁ →ₗ[ℤ] partialGlue L₁ L₂ γ hγ :=
   ((LinearMap.inl ℤ V₁ V₂).comp L₁.carrier.subtype).codRestrict _
-    fun x ↦ (mem_partialGlue_left_iff L₁ L₂ γ hγ x).mpr x.2
+    fun x ↦ (mem_partialGlue_left_iff L₁ L₂ γ hγ x).mpr x.property
 
 /-- Canonical `ℤ`-linear inclusion of `L₂` into `partialGlue L₁ L₂ γ hγ`. -/
 noncomputable def partialGlueRight
@@ -442,7 +443,7 @@ noncomputable def partialGlueRight
     (γ : H₁ ≃+ H₂) (hγ : IsBilinearAntiIsometry L₁ L₂ γ) :
     L₂ →ₗ[ℤ] partialGlue L₁ L₂ γ hγ :=
   ((LinearMap.inr ℤ V₁ V₂).comp L₂.carrier.subtype).codRestrict _
-    fun y ↦ (mem_partialGlue_right_iff L₁ L₂ γ hγ y).mpr y.2
+    fun y ↦ (mem_partialGlue_right_iff L₁ L₂ γ hγ y).mpr y.property
 
 @[simp, grind =]
 theorem coe_partialGlueLeft_apply
@@ -511,8 +512,9 @@ theorem range_partialGlueLeft
       LinearMap.ker ((LinearMap.snd ℤ V₁ V₂).comp (partialGlue L₁ L₂ γ hγ).carrier.subtype) := by
   ext x; simp only [LinearMap.mem_range, LinearMap.mem_ker, LinearMap.comp_apply,
     LinearMap.snd_apply, Submodule.subtype_apply]
-  refine ⟨fun ⟨_, hy⟩ ↦ hy ▸ rfl, fun hx ↦ ⟨⟨x.1.1, (mem_partialGlue_left_iff L₁ L₂ γ hγ _).mp
-    ((Prod.ext rfl hx.symm : (x.1.1, 0) = x.1).symm ▸ x.2)⟩, Subtype.ext (Prod.ext rfl hx.symm)⟩⟩
+  refine ⟨fun ⟨_, hy⟩ ↦ hy ▸ rfl, fun hx ↦ ⟨⟨x.val.1, (mem_partialGlue_left_iff L₁ L₂ γ hγ _).mp
+    ((Prod.ext rfl hx.symm : (x.val.1, 0) =
+      x.val).symm ▸ x.property)⟩, Subtype.ext (Prod.ext rfl hx.symm)⟩⟩
 
 /-- `partialGlueRight` has range equal to the kernel of first-coordinate projection. -/
 theorem range_partialGlueRight
@@ -522,8 +524,9 @@ theorem range_partialGlueRight
       LinearMap.ker ((LinearMap.fst ℤ V₁ V₂).comp (partialGlue L₁ L₂ γ hγ).carrier.subtype) := by
   ext x; simp only [LinearMap.mem_range, LinearMap.mem_ker, LinearMap.comp_apply,
     LinearMap.fst_apply, Submodule.subtype_apply]
-  refine ⟨fun ⟨_, hy⟩ ↦ hy ▸ rfl, fun hx ↦ ⟨⟨x.1.2, (mem_partialGlue_right_iff L₁ L₂ γ hγ _).mp
-    ((Prod.ext hx.symm rfl : (0, x.1.2) = x.1).symm ▸ x.2)⟩, Subtype.ext (Prod.ext hx.symm rfl)⟩⟩
+  refine ⟨fun ⟨_, hy⟩ ↦ hy ▸ rfl, fun hx ↦ ⟨⟨x.val.2, (mem_partialGlue_right_iff L₁ L₂ γ hγ _).mp
+    ((Prod.ext hx.symm rfl : (0, x.val.2) =
+      x.val).symm ▸ x.property)⟩, Subtype.ext (Prod.ext hx.symm rfl)⟩⟩
 
 /-- **Primitivity of the left factor**: the integral cokernel of `partialGlueLeft` is
 torsion-free. -/

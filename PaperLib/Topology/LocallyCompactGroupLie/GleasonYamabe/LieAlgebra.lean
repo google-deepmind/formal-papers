@@ -1144,13 +1144,13 @@ theorem exists_expChart_of_gleasonLength (L : GleasonLength G) :
     rintro _ ⟨X, hX, rfl⟩
     exact hR'_sub (Metric.ball_subset_ball (min_le_right _ _) hX)
   -- Homeomorphism `K ≃ₜ S` from compact-to-T2 continuity + injectivity.
-  let fK : K → S := fun x ↦ ⟨exp x.1, ⟨x.1, x.2, rfl⟩⟩
+  let fK : K → S := fun x ↦ ⟨exp x.val, ⟨x.val, x.property, rfl⟩⟩
   have hfK_cont : Continuous fK :=
-    (continuous_exp.comp continuous_subtype_val).subtype_mk _
+    (continuous_exp.comp continuous_subtypeVal).subtype_mk _
   have hfK_bij : Function.Bijective fK := by
     refine ⟨fun x y hxy ↦ ?_, fun y ↦ ?_⟩
-    · exact Subtype.ext (exp_injOn_closedBall x.2 y.2 (congrArg Subtype.val hxy))
-    · obtain ⟨X, hXK, hXy⟩ := y.2
+    · exact Subtype.ext (exp_injOn_closedBall x.property y.property (congrArg Subtype.val hxy))
+    · obtain ⟨X, hXK, hXy⟩ := y.property
       exact ⟨⟨X, hXK⟩, Subtype.ext hXy⟩
   have _ : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
   let e : K ≃ₜ S := hfK_cont.homeoOfEquivCompactToT2 (f := Equiv.ofBijective fK hfK_bij)
@@ -1158,7 +1158,7 @@ theorem exists_expChart_of_gleasonLength (L : GleasonLength G) :
   have hV_sub_S : V ⊆ S := hball_int.trans interior_subset
   have hV_open : IsOpen V := by
     let U_K : Set K := Subtype.val ⁻¹' Metric.ball (0 : OneParamSubgroup L) R
-    have hUK_open : IsOpen U_K := Metric.isOpen_ball.preimage continuous_subtype_val
+    have hUK_open : IsOpen U_K := Metric.isOpen_ball.preimage continuous_subtypeVal
     have heUK_open : IsOpen (e '' U_K) := e.isOpenMap _ hUK_open
     obtain ⟨W, hW_open, hW_eq⟩ := isOpen_induced_iff.mp heUK_open
     have hV_eq : V = W ∩ interior S := by
@@ -1179,7 +1179,7 @@ theorem exists_expChart_of_gleasonLength (L : GleasonLength G) :
         exact ⟨X, hXR, congrArg Subtype.val hXg⟩
     rw [hV_eq]
     exact hW_open.inter isOpen_interior
-  let log : G → OneParamSubgroup L := fun g ↦ if hg : g ∈ S then (e.symm ⟨g, hg⟩).1 else 0
+  let log : G → OneParamSubgroup L := fun g ↦ if hg : g ∈ S then (e.symm ⟨g, hg⟩).val else 0
   have hlog_exp : ∀ X ∈ Metric.ball (0 : OneParamSubgroup L) R, log (exp X) = X := fun X hX ↦ by
     have hXK : X ∈ K := hball_K hX
     have hmem : exp X ∈ S := ⟨X, hXK, rfl⟩
@@ -1197,11 +1197,11 @@ theorem exists_expChart_of_gleasonLength (L : GleasonLength G) :
   have hcont_log : ContinuousOn log V := by
     have hS_cont : ContinuousOn log S := by
       rw [continuousOn_iff_continuous_domRestrict]
-      have heq : S.domRestrict log = fun y : S ↦ (e.symm y).1 := by
+      have heq : S.domRestrict log = fun y : S ↦ (e.symm y).val := by
         funext y
-        simp only [Set.domRestrict_apply, log, dite_eq_left y.2]
+        simp only [Set.domRestrict_apply, log, dite_eq_left y.property]
       rw [heq]
-      exact continuous_subtype_val.comp e.symm.continuous
+      exact continuous_subtypeVal.comp e.symm.continuous
     exact hS_cont.mono hV_sub_S
   have hR_r₀ : R ≤ L.r₀ / 2 :=
     le_trans hR_lt_R₁.le (le_trans ((min_le_right _ _).trans (min_le_left _ _))

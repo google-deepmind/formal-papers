@@ -401,10 +401,10 @@ theorem exists_kieferWolfowitz_weights {k : ℕ} (hk : 1 ≤ k)
     ∃ p : S → ℝ,
       (∀ w, 0 ≤ p w) ∧
       (∑ w, p w) = 1 ∧
-      let M : Matrix (Fin k) (Fin k) ℝ := ∑ w : S, p w • Matrix.vecMulVec w.1.ofLp w.1.ofLp
+      let M : Matrix (Fin k) (Fin k) ℝ := ∑ w : S, p w • Matrix.vecMulVec w.val.ofLp w.val.ofLp
       M.PosDef ∧
-      (∀ w : S, w.1.ofLp ⬝ᵥ (M⁻¹ *ᵥ w.1.ofLp) ≤ k) ∧
-      (∀ w : S, 0 < p w → w.1.ofLp ⬝ᵥ (M⁻¹ *ᵥ w.1.ofLp) = k) := by
+      (∀ w : S, w.val.ofLp ⬝ᵥ (M⁻¹ *ᵥ w.val.ofLp) ≤ k) ∧
+      (∀ w : S, 0 < p w → w.val.ofLp ⬝ᵥ (M⁻¹ *ᵥ w.val.ofLp) = k) := by
   classical
   have hS_ne : S.Nonempty := by
     by_contra hS_empty
@@ -437,7 +437,7 @@ theorem exists_kieferWolfowitz_weights {k : ℕ} (hk : 1 ≤ k)
       refine ⟨hp.1 w, ?_⟩
       simpa only [hp.2] using Finset.single_le_sum (fun u _ ↦ hp.1 u) (Finset.mem_univ w)
   let M_of : (S → ℝ) → Matrix (Fin k) (Fin k) ℝ :=
-    fun p ↦ ∑ w : S, p w • Matrix.vecMulVec w.1.ofLp w.1.ofLp
+    fun p ↦ ∑ w : S, p w • Matrix.vecMulVec w.val.ofLp w.val.ofLp
   have hM_cont : Continuous fun p ↦ (M_of p).det := by
     refine Continuous.matrix_det ?_
     exact continuous_finset_sum_aux Finset.univ _ fun w _ ↦
@@ -447,12 +447,12 @@ theorem exists_kieferWolfowitz_weights {k : ℕ} (hk : 1 ≤ k)
     intro q hq
     refine Finset.sum_induction _ Matrix.PosSemidef (fun _ _ h₁ h₂ ↦ h₁.add h₂)
       Matrix.PosSemidef.zero fun w _ ↦ ?_
-    exact posSemidef_smul_real (posSemidef_vecMulVec_self_real w.1.ofLp) (hq w)
+    exact posSemidef_smul_real (posSemidef_vecMulVec_self_real w.val.ofLp) (hq w)
   have hM_unif_pos : (M_of p_unif).PosDef := by
     rw [Matrix.posDef_iff_dotProduct_mulVec]
     refine ⟨(hM_psd p_unif hp_unif.1).isHermitian, fun x hx ↦ ?_⟩
     have hdot_expand : ∀ q : S → ℝ,
-        star x ⬝ᵥ (M_of q *ᵥ x) = ∑ w : S, q w * (w.1.ofLp ⬝ᵥ x) ^ 2 := by
+        star x ⬝ᵥ (M_of q *ᵥ x) = ∑ w : S, q w * (w.val.ofLp ⬝ᵥ x) ^ 2 := by
       intro q
       simp only [M_of, star_trivial, Matrix.sum_mulVec, dotProduct_sum, Matrix.smul_mulVec,
         dotProduct_smul, smul_eq_mul]
@@ -463,15 +463,16 @@ theorem exists_kieferWolfowitz_weights {k : ℕ} (hk : 1 ≤ k)
       exact Finset.sum_nonneg fun w _ ↦ mul_nonneg (hp_unif.1 w) (sq_nonneg _)
     refine lt_of_le_of_ne hnonneg ?_
     intro hzero
-    have hsum_zero : ∑ w : S, p_unif w * (w.1.ofLp ⬝ᵥ x) ^ 2 = 0 := by
+    have hsum_zero : ∑ w : S, p_unif w * (w.val.ofLp ⬝ᵥ x) ^ 2 = 0 := by
       rw [← hdot_expand, ← hzero]
     have hcard_pos : (0 : ℝ) < (S.card : ℝ)⁻¹ :=
       inv_pos.mpr (Nat.cast_pos.mpr hS_ne.card_pos)
-    have hterm_zero : ∀ w : S, w.1.ofLp ⬝ᵥ x = 0 := by
+    have hterm_zero : ∀ w : S, w.val.ofLp ⬝ᵥ x = 0 := by
       intro w
-      have hw : p_unif w * (w.1.ofLp ⬝ᵥ x) ^ 2 = 0 :=
+      have hw : p_unif w * (w.val.ofLp ⬝ᵥ x) ^ 2 = 0 :=
         (Finset.sum_eq_zero_iff_of_nonneg (fun u _ ↦
-          mul_nonneg (hp_unif.1 u) (sq_nonneg (u.1.ofLp ⬝ᵥ x)))).mp hsum_zero w (Finset.mem_univ w)
+          mul_nonneg (hp_unif.1 u)
+            (sq_nonneg (u.val.ofLp ⬝ᵥ x)))).mp hsum_zero w (Finset.mem_univ w)
       rcases mul_eq_zero.mp hw with hp0 | hsq0
       · exact absurd hp0 hcard_pos.ne'
       · exact sq_eq_zero_iff.mp hsq0
@@ -492,9 +493,9 @@ theorem exists_kieferWolfowitz_weights {k : ℕ} (hk : 1 ≤ k)
   have hM_pos : (M_of p).PosDef :=
     posDef_of_posSemidef_of_det_pos (hM_psd p hpΔ.1) hM_det_pos
   set M : Matrix (Fin k) (Fin k) ℝ := M_of p
-  have hupper : ∀ v : S, v.1.ofLp ⬝ᵥ (M⁻¹ *ᵥ v.1.ofLp) ≤ k := by
+  have hupper : ∀ v : S, v.val.ofLp ⬝ᵥ (M⁻¹ *ᵥ v.val.ofLp) ≤ k := by
     intro v
-    set α : ℝ := v.1.ofLp ⬝ᵥ (M⁻¹ *ᵥ v.1.ofLp)
+    set α : ℝ := v.val.ofLp ⬝ᵥ (M⁻¹ *ᵥ v.val.ofLp)
     have hbound : ∀ t ∈ Set.Ioo (0 : ℝ) 1,
         (1 - t) ^ (k - 1) * (1 + (α - 1) * t) ≤ 1 := by
       intro t ht
@@ -508,16 +509,16 @@ theorem exists_kieferWolfowitz_weights {k : ℕ} (hk : 1 ≤ k)
             Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
           ring
       have hM_pt : M_of pt =
-          (1 - t) • (M + (t / (1 - t)) • Matrix.vecMulVec v.1.ofLp v.1.ofLp) := by
+          (1 - t) • (M + (t / (1 - t)) • Matrix.vecMulVec v.val.ofLp v.val.ofLp) := by
         have ht1 : 1 - t ≠ 0 := sub_ne_zero.mpr ht.2.ne'
         simp only [M_of, pt, add_smul, Finset.sum_add_distrib]
-        have hsum1 : (∑ w : S, ((1 - t) * p w) • Matrix.vecMulVec w.1.ofLp w.1.ofLp) =
+        have hsum1 : (∑ w : S, ((1 - t) * p w) • Matrix.vecMulVec w.val.ofLp w.val.ofLp) =
             (1 - t) • M := by
           rw [Finset.smul_sum]
           refine Finset.sum_congr rfl fun w _ ↦ ?_
           rw [smul_smul]
-        have hsum2 : (∑ w : S, (if w = v then t else 0) • Matrix.vecMulVec w.1.ofLp w.1.ofLp) =
-            t • Matrix.vecMulVec v.1.ofLp v.1.ofLp := by
+        have hsum2 : (∑ w : S, (if w = v then t else 0) • Matrix.vecMulVec w.val.ofLp w.val.ofLp) =
+            t • Matrix.vecMulVec v.val.ofLp v.val.ofLp := by
           rw [Finset.sum_eq_single v]
           · simp
           · intro w _ hwv; simp [hwv]
@@ -561,7 +562,7 @@ theorem exists_kieferWolfowitz_weights {k : ℕ} (hk : 1 ≤ k)
     linarith
   refine ⟨p, hpΔ.1, hpΔ.2, hM_pos, hupper, ?_⟩
   intro v hv_pos
-  set α : ℝ := v.1.ofLp ⬝ᵥ (M⁻¹ *ᵥ v.1.ofLp)
+  set α : ℝ := v.val.ofLp ⬝ᵥ (M⁻¹ *ᵥ v.val.ofLp)
   have hle : α ≤ k := hupper v
   have hpv_le : p v ≤ 1 := by
     simpa only [hpΔ.2] using Finset.single_le_sum (fun u _ ↦ hpΔ.1 u) (Finset.mem_univ v)
@@ -573,8 +574,8 @@ theorem exists_kieferWolfowitz_weights {k : ℕ} (hk : 1 ≤ k)
         linarith [hpΔ.2, hpv1]
       exact (Finset.sum_eq_zero_iff_of_nonneg fun u _ ↦ hpΔ.1 u).mp hsum w
         (Finset.mem_erase.mpr ⟨hwv, Finset.mem_univ w⟩)
-    have hM_eq : M = Matrix.vecMulVec v.1.ofLp v.1.ofLp := by
-      change (∑ w : S, p w • Matrix.vecMulVec w.1.ofLp w.1.ofLp) = _
+    have hM_eq : M = Matrix.vecMulVec v.val.ofLp v.val.ofLp := by
+      change (∑ w : S, p w • Matrix.vecMulVec w.val.ofLp w.val.ofLp) = _
       rw [Finset.sum_eq_single v]
       · simp [hpv1]
       · intro w _ hwv; simp [hp_other w hwv]
@@ -582,7 +583,7 @@ theorem exists_kieferWolfowitz_weights {k : ℕ} (hk : 1 ≤ k)
     have hk1 : k = 1 := by
       by_contra hk_ne
       have hk2 : 2 ≤ k := by omega
-      let v0 : Fin k → ℝ := v.1.ofLp
+      let v0 : Fin k → ℝ := v.val.ofLp
       have hdot_single : ∀ i : Fin k, v0 ⬝ᵥ Pi.single i 1 = v0 i := by
         intro i
         simp only [dotProduct, Pi.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
@@ -611,15 +612,15 @@ theorem exists_kieferWolfowitz_weights {k : ℕ} (hk : 1 ≤ k)
       rw [hM_eq, mulVec_vecMulVec_eq, dotProduct_smul, smul_eq_mul, hz_dot, zero_mul] at hpos
       exact lt_irrefl 0 hpos
     subst hk1
-    have hv0_ne : v.1.ofLp 0 ≠ 0 := by
+    have hv0_ne : v.val.ofLp 0 ≠ 0 := by
       intro h0
-      have h0' : ∀ i : Fin 1, v.1.ofLp i = 0 := fun i ↦ by fin_cases i; exact h0
+      have h0' : ∀ i : Fin 1, v.val.ofLp i = 0 := fun i ↦ by fin_cases i; exact h0
       have h1ne : (fun _ : Fin 1 ↦ (1 : ℝ)) ≠ 0 := fun h ↦ one_ne_zero (congrFun h 0)
       have hpos := (Matrix.posDef_iff_dotProduct_mulVec.mp hM_pos).2 h1ne
       rw [hM_eq] at hpos
       simp [Matrix.vecMulVec_apply, dotProduct, Matrix.mulVec, h0'] at hpos
-    have hM_inv : M⁻¹ = Matrix.of fun _ _ ↦ ((v.1.ofLp 0) ^ 2)⁻¹ := by
-      have h0eq : ∀ a : Fin 1, v.1.ofLp a = v.1.ofLp 0 := fun a ↦ by fin_cases a; rfl
+    have hM_inv : M⁻¹ = Matrix.of fun _ _ ↦ ((v.val.ofLp 0) ^ 2)⁻¹ := by
+      have h0eq : ∀ a : Fin 1, v.val.ofLp a = v.val.ofLp 0 := fun a ↦ by fin_cases a; rfl
       refine Matrix.inv_eq_right_inv ?_
       ext i j; fin_cases i; fin_cases j
       simp only [hM_eq, Matrix.mul_apply, Matrix.vecMulVec_apply, Matrix.of_apply, Matrix.one_apply,
@@ -648,16 +649,16 @@ theorem exists_kieferWolfowitz_weights {k : ℕ} (hk : 1 ≤ k)
             Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
           ring
       have hM_qs : M_of qs =
-          (1 + s) • (M + (-(s / (1 + s))) • Matrix.vecMulVec v.1.ofLp v.1.ofLp) := by
+          (1 + s) • (M + (-(s / (1 + s))) • Matrix.vecMulVec v.val.ofLp v.val.ofLp) := by
         have hs1 : 1 + s ≠ 0 := by linarith [hs.1]
         simp only [M_of, qs, sub_smul, Finset.sum_sub_distrib]
-        have hsum1 : (∑ w : S, ((1 + s) * p w) • Matrix.vecMulVec w.1.ofLp w.1.ofLp) =
+        have hsum1 : (∑ w : S, ((1 + s) * p w) • Matrix.vecMulVec w.val.ofLp w.val.ofLp) =
             (1 + s) • M := by
           rw [Finset.smul_sum]
           refine Finset.sum_congr rfl fun w _ ↦ ?_
           rw [smul_smul]
-        have hsum2 : (∑ w : S, (if w = v then s else 0) • Matrix.vecMulVec w.1.ofLp w.1.ofLp) =
-            s • Matrix.vecMulVec v.1.ofLp v.1.ofLp := by
+        have hsum2 : (∑ w : S, (if w = v then s else 0) • Matrix.vecMulVec w.val.ofLp w.val.ofLp) =
+            s • Matrix.vecMulVec v.val.ofLp v.val.ofLp := by
           rw [Finset.sum_eq_single v]
           · simp
           · intro w _ hwv; simp [hwv]
@@ -1212,7 +1213,7 @@ theorem exists_quadraticForm_johnSparsifier {d : ℕ}
   let b : OrthonormalBasis (Fin k) ℝ V := stdOrthonormalBasis ℝ V
   let Φ : V ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin k) := b.repr
   let S' : Finset (EuclideanSpace ℝ (Fin k)) :=
-    S.attach.image fun w ↦ Φ ⟨w.1, Submodule.subset_span w.2⟩
+    S.attach.image fun w ↦ Φ ⟨w.val, Submodule.subset_span w.property⟩
   have hS'_span : Submodule.span ℝ (S' : Set (EuclideanSpace ℝ (Fin k))) = ⊤ := by
     have himg : (S' : Set (EuclideanSpace ℝ (Fin k))) =
         Φ.toLinearMap ''
@@ -1242,7 +1243,7 @@ theorem exists_quadraticForm_johnSparsifier {d : ℕ}
     exact LinearEquiv.range Φ.toLinearEquiv
   obtain ⟨p, hp_nn, _hp_sum, hM_pos, hM_le, hM_eq⟩ :=
     exists_kieferWolfowitz_weights hk S' hS'_span
-  set M : Matrix (Fin k) (Fin k) ℝ := ∑ z : S', p z • Matrix.vecMulVec z.1.ofLp z.1.ofLp
+  set M : Matrix (Fin k) (Fin k) ℝ := ∑ z : S', p z • Matrix.vecMulVec z.val.ofLp z.val.ofLp
   obtain ⟨R, hR_pos, hRR, hRR_inv⟩ := exists_sqrt_of_posDef hM_pos
   let _ : Invertible R := hR_pos.isUnit.invertible
   have hRinv_sym : (R⁻¹)ᵀ = R⁻¹ := by
@@ -1273,42 +1274,42 @@ theorem exists_quadraticForm_johnSparsifier {d : ℕ}
   let S_supp : Finset S' := Finset.univ.filter fun z ↦ 0 < p z
   let e_supp : Fin S_supp.card ≃ S_supp := S_supp.equivFin.symm
   let u : Fin S_supp.card → EuclideanSpace ℝ (Fin k) :=
-    fun i ↦ WithLp.toLp 2 (B *ᵥ (e_supp i).1.1.ofLp)
-  let c : Fin S_supp.card → ℝ := fun i ↦ (k : ℝ) * p (e_supp i).1
-  have hu_norm_sq : ∀ z : S', (B *ᵥ z.1.ofLp) ⬝ᵥ (B *ᵥ z.1.ofLp) ≤ 1 := by
+    fun i ↦ WithLp.toLp 2 (B *ᵥ (e_supp i).val.val.ofLp)
+  let c : Fin S_supp.card → ℝ := fun i ↦ (k : ℝ) * p (e_supp i).val
+  have hu_norm_sq : ∀ z : S', (B *ᵥ z.val.ofLp) ⬝ᵥ (B *ᵥ z.val.ofLp) ≤ 1 := by
     intro z
-    have hdot : (B *ᵥ z.1.ofLp) ⬝ᵥ (B *ᵥ z.1.ofLp) =
-        z.1.ofLp ⬝ᵥ ((Bᵀ * B) *ᵥ z.1.ofLp) := by
+    have hdot : (B *ᵥ z.val.ofLp) ⬝ᵥ (B *ᵥ z.val.ofLp) =
+        z.val.ofLp ⬝ᵥ ((Bᵀ * B) *ᵥ z.val.ofLp) := by
       rw [mulVec_dotProduct_eq, Matrix.mulVec_mulVec]
     rw [hdot, hBB, Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul]
-    calc (k : ℝ)⁻¹ * (z.1.ofLp ⬝ᵥ (M⁻¹ *ᵥ z.1.ofLp))
+    calc (k : ℝ)⁻¹ * (z.val.ofLp ⬝ᵥ (M⁻¹ *ᵥ z.val.ofLp))
         ≤ (k : ℝ)⁻¹ * (k : ℝ) := mul_le_mul_of_nonneg_left (hM_le z) (inv_nonneg.mpr hk_real_pos.le)
       _ = 1 := inv_mul_cancel₀ hk_real_pos.ne'
   have hu : ∀ i, ‖u i‖ = 1 := by
     intro i
-    have hi_pos : 0 < p (e_supp i).1 := (Finset.mem_filter.mp (e_supp i).2).2
+    have hi_pos : 0 < p (e_supp i).val := (Finset.mem_filter.mp (e_supp i).property).2
     have hsq : ‖u i‖ ^ 2 = 1 := by
       rw [← dotProduct_self_eq_norm_sq (u i)]
       have hdot : (u i).ofLp ⬝ᵥ (u i).ofLp =
-          (e_supp i).1.1.ofLp ⬝ᵥ ((Bᵀ * B) *ᵥ (e_supp i).1.1.ofLp) := by
-        change (B *ᵥ (e_supp i).1.1.ofLp) ⬝ᵥ (B *ᵥ (e_supp i).1.1.ofLp) = _
+          (e_supp i).val.val.ofLp ⬝ᵥ ((Bᵀ * B) *ᵥ (e_supp i).val.val.ofLp) := by
+        change (B *ᵥ (e_supp i).val.val.ofLp) ⬝ᵥ (B *ᵥ (e_supp i).val.val.ofLp) = _
         rw [mulVec_dotProduct_eq, Matrix.mulVec_mulVec]
       rw [hdot, hBB, Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul, hM_eq _ hi_pos]
       exact inv_mul_cancel₀ hk_real_pos.ne'
     have hnn := norm_nonneg (u i)
     nlinarith
-  have hc : ∀ i, 0 < c i := fun i ↦ mul_pos hk_real_pos (Finset.mem_filter.mp (e_supp i).2).2
+  have hc : ∀ i, 0 < c i := fun i ↦ mul_pos hk_real_pos (Finset.mem_filter.mp (e_supp i).property).2
   have hiso : ∑ i, c i • Matrix.vecMulVec (u i).ofLp (u i).ofLp = 1 := by
     have hsum_equiv : (∑ i : Fin S_supp.card, c i • Matrix.vecMulVec (u i).ofLp (u i).ofLp) =
         ∑ z ∈ S_supp, ((k : ℝ) * p z) •
-          Matrix.vecMulVec (B *ᵥ z.1.ofLp) (B *ᵥ z.1.ofLp) := by
+          Matrix.vecMulVec (B *ᵥ z.val.ofLp) (B *ᵥ z.val.ofLp) := by
       rw [← Finset.sum_coe_sort S_supp
-        (fun z ↦ ((k : ℝ) * p z) • Matrix.vecMulVec (B *ᵥ z.1.ofLp) (B *ᵥ z.1.ofLp)),
+        (fun z ↦ ((k : ℝ) * p z) • Matrix.vecMulVec (B *ᵥ z.val.ofLp) (B *ᵥ z.val.ofLp)),
         ← Equiv.sum_comp e_supp]
     have hsum_all : (∑ z ∈ S_supp, ((k : ℝ) * p z) •
-          Matrix.vecMulVec (B *ᵥ z.1.ofLp) (B *ᵥ z.1.ofLp)) =
+          Matrix.vecMulVec (B *ᵥ z.val.ofLp) (B *ᵥ z.val.ofLp)) =
         ∑ z : S', ((k : ℝ) * p z) •
-          Matrix.vecMulVec (B *ᵥ z.1.ofLp) (B *ᵥ z.1.ofLp) := by
+          Matrix.vecMulVec (B *ᵥ z.val.ofLp) (B *ᵥ z.val.ofLp) := by
       refine Finset.sum_subset (Finset.subset_univ _) fun z _ hz_not ↦ ?_
       have hz0 : p z = 0 := by
         by_contra hne
@@ -1316,17 +1317,17 @@ theorem exists_quadraticForm_johnSparsifier {d : ℕ}
           lt_of_le_of_ne (hp_nn z) (Ne.symm hne)⟩)
       simp [hz0]
     have hfactor : ∀ z : S', ((k : ℝ) * p z) •
-          Matrix.vecMulVec (B *ᵥ z.1.ofLp) (B *ᵥ z.1.ofLp) =
-        B * (((k : ℝ) * p z) • Matrix.vecMulVec z.1.ofLp z.1.ofLp) * Bᵀ := by
+          Matrix.vecMulVec (B *ᵥ z.val.ofLp) (B *ᵥ z.val.ofLp) =
+        B * (((k : ℝ) * p z) • Matrix.vecMulVec z.val.ofLp z.val.ofLp) * Bᵀ := by
       intro z
-      calc ((k : ℝ) * p z) • Matrix.vecMulVec (B *ᵥ z.1.ofLp) (B *ᵥ z.1.ofLp)
-          = ((k : ℝ) * p z) • (B * Matrix.vecMulVec z.1.ofLp z.1.ofLp * Bᵀ) := by
+      calc ((k : ℝ) * p z) • Matrix.vecMulVec (B *ᵥ z.val.ofLp) (B *ᵥ z.val.ofLp)
+          = ((k : ℝ) * p z) • (B * Matrix.vecMulVec z.val.ofLp z.val.ofLp * Bᵀ) := by
             rw [mul_vecMulVec_eq, vecMulVec_mul_eq, Matrix.transpose_transpose]
-        _ = B * (((k : ℝ) * p z) • Matrix.vecMulVec z.1.ofLp z.1.ofLp) * Bᵀ := by
+        _ = B * (((k : ℝ) * p z) • Matrix.vecMulVec z.val.ofLp z.val.ofLp) * Bᵀ := by
             simp only [Matrix.mul_smul, Matrix.smul_mul]
     rw [hsum_equiv, hsum_all]
     simp_rw [hfactor, ← Matrix.sum_mul, ← Matrix.mul_sum]
-    have hM_k : (∑ z : S', ((k : ℝ) * p z) • Matrix.vecMulVec z.1.ofLp z.1.ofLp) =
+    have hM_k : (∑ z : S', ((k : ℝ) * p z) • Matrix.vecMulVec z.val.ofLp z.val.ofLp) =
         (k : ℝ) • M := by
       rw [Finset.smul_sum]
       refine Finset.sum_congr rfl fun z _ ↦ ?_
@@ -1337,24 +1338,24 @@ theorem exists_quadraticForm_johnSparsifier {d : ℕ}
     exists_bss_spectralSparsifier hk u hu c hc hiso
   set H : Matrix (Fin k) (Fin k) ℝ :=
     ∑ r, t r • Matrix.vecMulVec (u (j r)).ofLp (u (j r)).ofLp
-  have hpre' : ∀ z : S', ∃ v : S, Φ ⟨v.1, Submodule.subset_span v.2⟩ = z.1 := by
+  have hpre' : ∀ z : S', ∃ v : S, Φ ⟨v.val, Submodule.subset_span v.property⟩ = z.val := by
     intro z
-    obtain ⟨w, _, hzw⟩ := Finset.mem_image.mp z.2
+    obtain ⟨w, _, hzw⟩ := Finset.mem_image.mp z.property
     exact ⟨w, hzw⟩
   let pick : S' → S := fun z ↦ (hpre' z).choose
-  have hpick : ∀ z : S', Φ ⟨(pick z).1, Submodule.subset_span (pick z).2⟩ = z.1 :=
+  have hpick : ∀ z : S', Φ ⟨(pick z).val, Submodule.subset_span (pick z).property⟩ = z.val :=
     fun z ↦ (hpre' z).choose_spec
-  let v_of : Fin (8 * k) → S := fun r ↦ pick (e_supp (j r)).1
-  let S₀ : Finset (EuclideanSpace ℝ (Fin d)) := Finset.univ.image fun r ↦ (v_of r).1
+  let v_of : Fin (8 * k) → S := fun r ↦ pick (e_supp (j r)).val
+  let S₀ : Finset (EuclideanSpace ℝ (Fin d)) := Finset.univ.image fun r ↦ (v_of r).val
   have hS₀_sub : S₀ ⊆ S := by
     intro x hx
     obtain ⟨r, _, rfl⟩ := Finset.mem_image.mp hx
-    exact (v_of r).2
+    exact (v_of r).property
   have hS₀_card : S₀.card ≤ 8 * k := by
     calc S₀.card ≤ (Finset.univ : Finset (Fin (8 * k))).card := Finset.card_image_le
       _ = 8 * k := Finset.card_fin _
   have hS₀_ne : S₀.Nonempty := by
-    refine ⟨(v_of ⟨0, by omega⟩).1, Finset.mem_image.mpr ⟨⟨0, by omega⟩, Finset.mem_univ _, rfl⟩⟩
+    refine ⟨(v_of ⟨0, by omega⟩).val, Finset.mem_image.mpr ⟨⟨0, by omega⟩, Finset.mem_univ _, rfl⟩⟩
   refine ⟨S₀, hS₀_sub, hS₀_card, fun A hA w hwS ↦ ?_⟩
   let T : EuclideanSpace ℝ (Fin k) →ₗ[ℝ] EuclideanSpace ℝ (Fin d) :=
     V.subtype.comp (Φ.symm.toLinearMap)
@@ -1418,14 +1419,15 @@ theorem exists_quadraticForm_johnSparsifier {d : ℕ}
   have htr_le_H : A_tilde.trace ≤ (H * A_tilde).trace :=
     trace_posSemidef_mul_le_of_one_le hH_lower hA_tilde_psd
   have hHA_eq : (H * A_tilde).trace =
-      ∑ r : Fin (8 * k), t r * ((v_of r).1.ofLp ⬝ᵥ (A *ᵥ (v_of r).1.ofLp)) := by
+      ∑ r : Fin (8 * k), t r * ((v_of r).val.ofLp ⬝ᵥ (A *ᵥ (v_of r).val.ofLp)) := by
     simp only [H, Matrix.sum_mul, Matrix.trace_sum, Matrix.smul_mul, Matrix.trace_smul, smul_eq_mul]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     congr 1
     rw [Matrix.trace_mul_comm, trace_mul_vecMulVec_eq]
-    have hu_eq : (u (j r)).ofLp = B *ᵥ (Φ ⟨(v_of r).1, Submodule.subset_span (v_of r).2⟩).ofLp := by
+    have hu_eq : (u (j r)).ofLp =
+      B *ᵥ (Φ ⟨(v_of r).val, Submodule.subset_span (v_of r).property⟩).ofLp := by
       simp only [u, v_of, hpick]
-    rw [hu_eq, ← hquad_pull (v_of r).1 (Submodule.subset_span (v_of r).2)]
+    rw [hu_eq, ← hquad_pull (v_of r).val (Submodule.subset_span (v_of r).property)]
   set M_sup := S₀.sup' hS₀_ne fun v : EuclideanSpace ℝ (Fin d) ↦ v.ofLp ⬝ᵥ (A *ᵥ v.ofLp)
   have hM_sup_nn : 0 ≤ M_sup := by
     obtain ⟨v0, hv0⟩ := hS₀_ne
@@ -1434,18 +1436,18 @@ theorem exists_quadraticForm_johnSparsifier {d : ℕ}
     exact h0.trans (Finset.le_sup' (fun v : EuclideanSpace ℝ (Fin d) ↦ v.ofLp ⬝ᵥ (A *ᵥ v.ofLp)) hv0)
   have hHA_le : (H * A_tilde).trace ≤ 9 * (k : ℝ) * M_sup := by
     rw [hHA_eq]
-    have hsum1 : ∑ r : Fin (8 * k), t r * ((v_of r).1.ofLp ⬝ᵥ (A *ᵥ (v_of r).1.ofLp)) ≤
+    have hsum1 : ∑ r : Fin (8 * k), t r * ((v_of r).val.ofLp ⬝ᵥ (A *ᵥ (v_of r).val.ofLp)) ≤
         ∑ r : Fin (8 * k), t r * M_sup := by
       refine Finset.sum_le_sum fun r _ ↦ mul_le_mul_of_nonneg_left ?_ (ht_pos r).le
       exact Finset.le_sup' (fun v : EuclideanSpace ℝ (Fin d) ↦ v.ofLp ⬝ᵥ (A *ᵥ v.ofLp))
-        (Finset.mem_image_of_mem (fun r : Fin (8 * k) ↦ (v_of r).1) (Finset.mem_univ r))
+        (Finset.mem_image_of_mem (fun r : Fin (8 * k) ↦ (v_of r).val) (Finset.mem_univ r))
     rw [← Finset.sum_mul] at hsum1
     exact hsum1.trans (mul_le_mul_of_nonneg_right ht_sum hM_sup_nn)
   let zw : S' := ⟨Φ ⟨w, Submodule.subset_span hwS⟩,
     Finset.mem_image.mpr ⟨⟨w, hwS⟩, Finset.mem_attach S _, rfl⟩⟩
   have hw_le_tr : w.ofLp ⬝ᵥ (A *ᵥ w.ofLp) ≤ A_tilde.trace := by
     rw [hquad_pull w (Submodule.subset_span hwS)]
-    exact hquad_le_tr (B *ᵥ zw.1.ofLp) (hu_norm_sq zw)
+    exact hquad_le_tr (B *ᵥ zw.val.ofLp) (hu_norm_sq zw)
   simp only [hS₀_ne, ↓reduceDIte]
   exact hw_le_tr.trans (htr_le_H.trans hHA_le)
 

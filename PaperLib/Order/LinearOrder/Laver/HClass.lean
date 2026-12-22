@@ -161,7 +161,7 @@ theorem HCls.revWellOrder (W : Type u) [LinearOrder W] [WellFoundedGT W]
 theorem HCls.fin2 (hβ : ℵ₀ ≤ β) (A : ULift.{u} (Fin 2) → LinOrd.{u})
     (hA : ∀ x, HCls α β (A x)) : HCls α β (LinOrd.of (Σₗ x, A x)) := by
   refine HCls.wellOrder _ ?_ A hA
-  exact (not_emb_ord_of_mk_lt _ ((lt_aleph0_of_finite _).trans_le hβ)).1
+  exact (not_emb_ord_of_mk_lt _ ((mk_lt_aleph0 _).trans_le hβ)).1
 
 /-- `Shuf γ δ` is closed under embeddability. -/
 theorem Shuf.of_emb {S S' : Type u} [LinearOrder S] [LinearOrder S'] (h : Shuf γ δ S)
@@ -183,11 +183,11 @@ theorem exists_shuf_of_not_rich (hα : α.IsRegular) (hβ : β.IsRegular) (hα�
     hJ.1.of_orderEmbedding (OrderEmbedding.subtype _)
   have : Nonempty (Set.Ioo x y) := let ⟨z, hz⟩ := exists_between hxy; ⟨⟨z, hz⟩⟩
   have : NoMaxOrder (Set.Ioo x y) := ⟨fun a ↦ by
-    obtain ⟨b, hb1, hb2⟩ := exists_between a.2.2
-    exact ⟨⟨b, a.2.1.trans hb1, hb2⟩, hb1⟩⟩
+    obtain ⟨b, hb1, hb2⟩ := exists_between a.property.2
+    exact ⟨⟨b, a.property.1.trans hb1, hb2⟩, hb1⟩⟩
   have : NoMinOrder (Set.Ioo x y) := ⟨fun a ↦ by
-    obtain ⟨b, hb1, hb2⟩ := exists_between a.2.1
-    exact ⟨⟨b, hb1, hb2.trans a.2.2⟩, hb2⟩⟩
+    obtain ⟨b, hb1, hb2⟩ := exists_between a.property.1
+    exact ⟨⟨b, hb1, hb2.trans a.property.2⟩, hb2⟩⟩
   have hω : Emb (ℵ₀ : Cardinal.{u}).ord.ToType (ULift.{u} ℕ) := by
     have h := (not_emb_iff_typeLT_lt (ULift.{u} ℕ) (o := (ℵ₀ : Cardinal.{u}).ord)).not
     rw [not_not] at h

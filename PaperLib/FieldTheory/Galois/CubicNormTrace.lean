@@ -35,6 +35,11 @@ concrete witnesses over $\mathbb{F}_{p^3}$ and $\mathbb{Q}[X]$.
   `RingHom.isOrderThreeEndo_frobenius_galoisField_three`,
   `RingHom.exists_notMem_fixedSubfield_frobenius_galoisField_three`,
   `RingHom.not_isOrderThreeEndo_comp_evalRingHom_zero`
+
+## References
+
+* Hassan Ou-azzou, Anna-Lena Horlemann, Nuh Aydin, *Bounds and Equivalence of Skew Polycyclic
+  Codes over Finite Fields*, arXiv:2507.17571 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -496,9 +501,12 @@ theorem linearIndependent_powers_of_notMem_fixedSubring (hσ : σ.IsOrderThreeEn
       Subring.smul_def, smul_eq_mul, mul_one] at hg
     linear_combination hg
   fin_cases i
-  · exact Subtype.ext (quad_const_eq_zero_of_notMem_fixedSubring hσ hw (g 2).2 (g 1).2 (g 0).2 h0)
-  · exact Subtype.ext (quad_linear_eq_zero_of_notMem_fixedSubring hσ hw (g 2).2 (g 1).2 (g 0).2 h0)
-  · exact Subtype.ext (quad_lead_eq_zero_of_notMem_fixedSubring hσ hw (g 2).2 (g 1).2 (g 0).2 h0)
+  · exact Subtype.ext (quad_const_eq_zero_of_notMem_fixedSubring hσ hw (g 2).property
+      (g 1).property (g 0).property h0)
+  · exact Subtype.ext (quad_linear_eq_zero_of_notMem_fixedSubring hσ hw (g 2).property
+      (g 1).property (g 0).property h0)
+  · exact Subtype.ext (quad_lead_eq_zero_of_notMem_fixedSubring hσ hw (g 2).property (g 1).property
+      (g 0).property h0)
 
 /-- Vanishing of `b` in `a + b * (z + σ z) + c * adjNorm z = 0` over `σ.fixedSubring`. -/
 theorem linear_eq_zero_of_linear_comb_frobenius_adjNorm (hσ : σ.IsOrderThreeEndo) {z a b c : E}
@@ -551,11 +559,14 @@ theorem linearIndependent_frobenius_adjNorm_of_notMem_fixedSubring (hσ : σ.IsO
       Subring.smul_def, smul_eq_mul, mul_one] using hg
   fin_cases i
   · exact Subtype.ext
-      (const_eq_zero_of_linear_comb_frobenius_adjNorm hσ hz (g 0).2 (g 1).2 (g 2).2 h0)
+      (const_eq_zero_of_linear_comb_frobenius_adjNorm hσ hz (g 0).property (g 1).property
+        (g 2).property h0)
   · exact Subtype.ext
-      (linear_eq_zero_of_linear_comb_frobenius_adjNorm hσ hz (g 0).2 (g 1).2 (g 2).2 h0)
+      (linear_eq_zero_of_linear_comb_frobenius_adjNorm hσ hz (g 0).property (g 1).property
+        (g 2).property h0)
   · exact Subtype.ext
-      (adjNorm_coeff_eq_zero_of_linear_comb_frobenius_adjNorm hσ hz (g 0).2 (g 1).2 (g 2).2 h0)
+      (adjNorm_coeff_eq_zero_of_linear_comb_frobenius_adjNorm hσ hz (g 0).property (g 1).property
+        (g 2).property h0)
 
 /-- Over a domain, `σ.frobeniusVandermonde w ≠ 0` when `σ^3 = id` and `w ∉ σ.fixedSubring`. -/
 lemma frobeniusVandermonde_ne_zero (hσ : σ.IsOrderThreeEndo) {w : E} (hw : w ∉ σ.fixedSubring) :
@@ -666,9 +677,12 @@ theorem linearIndependent_powers_of_notMem_fixedSubfield (hσ : σ.IsOrderThreeE
       Subfield.smul_def, smul_eq_mul, mul_one] at hg
     linear_combination hg
   fin_cases i
-  · exact Subtype.ext (quad_const_eq_zero_of_notMem_fixedSubring hσ hw (g 2).2 (g 1).2 (g 0).2 h0)
-  · exact Subtype.ext (quad_linear_eq_zero_of_notMem_fixedSubring hσ hw (g 2).2 (g 1).2 (g 0).2 h0)
-  · exact Subtype.ext (quad_lead_eq_zero_of_notMem_fixedSubring hσ hw (g 2).2 (g 1).2 (g 0).2 h0)
+  · exact Subtype.ext (quad_const_eq_zero_of_notMem_fixedSubring hσ hw (g 2).property
+      (g 1).property (g 0).property h0)
+  · exact Subtype.ext (quad_linear_eq_zero_of_notMem_fixedSubring hσ hw (g 2).property
+      (g 1).property (g 0).property h0)
+  · exact Subtype.ext (quad_lead_eq_zero_of_notMem_fixedSubring hσ hw (g 2).property (g 1).property
+      (g 0).property h0)
 
 /-- Over a field, `{1, w, w^2}` spans `E` over `σ.fixedSubfield` when `σ^3 = id` and `w ∉ E^σ`. -/
 theorem span_powers_eq_top_of_notMem_fixedSubfield (hσ : σ.IsOrderThreeEndo) {w : E}

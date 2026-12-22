@@ -54,6 +54,11 @@ general additive commutative monoids and linearly ordered rings:
   `Finset.binarySumComplexity_arithProg`,
   `Finset.isAlmostAddSidon_of_binarySumComplexity_eq_card_sub_one`: small sets, arithmetic
   progressions, and almost-Sidon rigidity at maximal complexity.
+
+## References
+
+* Vinayak Ramkumar, Netanel Raviv, Itzhak Tamo, *Access-Redundancy Tradeoffs in Quantized Linear
+  Computations*, arXiv:2305.06101 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -321,7 +326,7 @@ end Set
 namespace Finset
 
 private lemma sum_ite_val_zero_const {α : Type*} [AddCommMonoid α] {θ : ℕ} (hθ : 1 ≤ θ)
-    (a : α) : (∑ i : Fin θ, if i.1 = 0 then a else 0) = a := by
+    (a : α) : (∑ i : Fin θ, if i.val = 0 then a else 0) = a := by
   rw [Finset.sum_eq_single ⟨0, hθ⟩]
   · simp
   · intro i _ hi
@@ -434,12 +439,12 @@ theorem binaryPairSumset_snoc {θ : ℕ} (x y : Fin θ → α) (a b : α) :
 
 omit [DecidableEq α] in
 private lemma sum_castLE_zero {θ θ' : ℕ} (hθ : θ ≤ θ') (g : Fin θ' → α)
-    (hg : ∀ i : Fin θ', ¬ i.1 < θ → g i = 0) :
+    (hg : ∀ i : Fin θ', ¬ i.val < θ → g i = 0) :
     (∑ i : Fin θ', g i) = ∑ i : Fin θ, g (Fin.castLE hθ i) := by
   have hsplit : (∑ i : Fin θ', g i) =
       ∑ i ∈ (Finset.univ : Finset (Fin θ)).map (Fin.castLEEmb hθ), g i := by
     refine (Finset.sum_subset (subset_univ _) fun i _ hi ↦ hg i ?_).symm
-    exact fun hlt ↦ hi (mem_map.mpr ⟨⟨i.1, hlt⟩, mem_univ _, Fin.ext rfl⟩)
+    exact fun hlt ↦ hi (mem_map.mpr ⟨⟨i.val, hlt⟩, mem_univ _, Fin.ext rfl⟩)
   rw [hsplit, Finset.sum_map]
   rfl
 
@@ -447,16 +452,16 @@ private lemma sum_castLE_zero {θ θ' : ℕ} (hθ : θ ≤ θ') (g : Fin θ' →
 theorem binaryPairSumset_castLE {θ θ' : ℕ} (hθ : θ ≤ θ') (x y : Fin θ → α) :
     binaryPairSumset x y =
       binaryPairSumset
-        (fun i : Fin θ' ↦ if hi : i.1 < θ then x ⟨i.1, hi⟩ else 0)
-        (fun i : Fin θ' ↦ if hi : i.1 < θ then y ⟨i.1, hi⟩ else 0) := by
+        (fun i : Fin θ' ↦ if hi : i.val < θ then x ⟨i.val, hi⟩ else 0)
+        (fun i : Fin θ' ↦ if hi : i.val < θ then y ⟨i.val, hi⟩ else 0) := by
   rw [binaryPairSumset_eq_sum, binaryPairSumset_eq_sum]
   let g : Fin θ' → Finset α := fun i ↦
-    if hi : i.1 < θ then ({x ⟨i.1, hi⟩, y ⟨i.1, hi⟩} : Finset α) else 0
+    if hi : i.val < θ then ({x ⟨i.val, hi⟩, y ⟨i.val, hi⟩} : Finset α) else 0
   have h0 : ({0, 0} : Finset α) = 0 := by ext; simp
-  have hg : (fun i : Fin θ' ↦ ({if hi : i.1 < θ then x ⟨i.1, hi⟩ else 0,
-      if hi : i.1 < θ then y ⟨i.1, hi⟩ else 0} : Finset α)) = g := by
+  have hg : (fun i : Fin θ' ↦ ({if hi : i.val < θ then x ⟨i.val, hi⟩ else 0,
+      if hi : i.val < θ then y ⟨i.val, hi⟩ else 0} : Finset α)) = g := by
     ext i z
-    by_cases hi : i.1 < θ <;> simp [g, hi, h0]
+    by_cases hi : i.val < θ <;> simp [g, hi, h0]
   rw [hg, sum_castLE_zero hθ g (fun i hi ↦ dite_eq_right_iff.mpr fun h ↦ (hi h).elim)]
   refine (Finset.sum_congr rfl fun i _ ↦ ?_).symm
   simp [g]
@@ -464,12 +469,12 @@ theorem binaryPairSumset_castLE {θ θ' : ℕ} (hθ : θ ≤ θ') (x y : Fin θ 
 omit [DecidableEq α] in
 private lemma sum_ite_vadd_first {θ : ℕ} (hθ : 1 ≤ θ) (s : α) (x y : Fin θ → α)
     (I : Finset (Fin θ)) :
-    (∑ i : Fin θ, if i ∈ I then (if i.1 = 0 then s + x i else x i)
-        else (if i.1 = 0 then s + y i else y i)) =
+    (∑ i : Fin θ, if i ∈ I then (if i.val = 0 then s + x i else x i)
+        else (if i.val = 0 then s + y i else y i)) =
       s + ∑ i : Fin θ, if i ∈ I then x i else y i := by
-  have hsplit : (∑ i : Fin θ, if i ∈ I then (if i.1 = 0 then s + x i else x i)
-      else (if i.1 = 0 then s + y i else y i)) =
-      (∑ i : Fin θ, if i.1 = 0 then s else 0) + ∑ i : Fin θ, if i ∈ I then x i else y i := by
+  have hsplit : (∑ i : Fin θ, if i ∈ I then (if i.val = 0 then s + x i else x i)
+      else (if i.val = 0 then s + y i else y i)) =
+      (∑ i : Fin θ, if i.val = 0 then s else 0) + ∑ i : Fin θ, if i ∈ I then x i else y i := by
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     split_ifs <;> abel
@@ -478,8 +483,8 @@ private lemma sum_ite_vadd_first {θ : ℕ} (hθ : 1 ≤ θ) (s : α) (x y : Fin
 /-- Translation of a nonempty-length binary pair sumset shifts its first coordinate pair. -/
 theorem vadd_binaryPairSumset {θ : ℕ} (hθ : 1 ≤ θ) (s : α) (x y : Fin θ → α) :
     s +ᵥ binaryPairSumset x y =
-      binaryPairSumset (fun i ↦ if i.1 = 0 then s + x i else x i)
-        (fun i ↦ if i.1 = 0 then s + y i else y i) := by
+      binaryPairSumset (fun i ↦ if i.val = 0 then s + x i else x i)
+        (fun i ↦ if i.val = 0 then s + y i else y i) := by
   ext z
   simp only [mem_vadd_finset, mem_binaryPairSumset_iff, vadd_eq_add]
   exact ⟨by rintro ⟨_, ⟨I, rfl⟩, rfl⟩; exact ⟨I, sum_ite_vadd_first hθ s x y I⟩,
@@ -907,14 +912,14 @@ theorem hasBinarySumDecomp_iff_hasPosBinarySumDecomp {A : Finset R} {θ : ℕ} (
         · by_cases hiJ : i ∈ J <;> rcases le_total (x i) (y i) with hle | hle <;>
             simp_all [t, z, I]
   · rintro ⟨z, s, _, hA⟩
-    refine ⟨fun i ↦ if i.1 = 0 then z i + s else z i,
-      fun i ↦ if i.1 = 0 then s else 0, fun a ha ↦ ?_⟩
+    refine ⟨fun i ↦ if i.val = 0 then z i + s else z i,
+      fun i ↦ if i.val = 0 then s else 0, fun a ha ↦ ?_⟩
     obtain ⟨I, rfl⟩ := hA a ha
     rw [mem_binaryPairSumset_iff]
     refine ⟨I, ?_⟩
-    have hsplit : (∑ i : Fin θ, if i ∈ I then (if i.1 = 0 then z i + s else z i)
-        else (if i.1 = 0 then s else 0)) =
-        (∑ i : Fin θ, if i.1 = 0 then s else 0) + ∑ i : Fin θ, if i ∈ I then z i else 0 := by
+    have hsplit : (∑ i : Fin θ, if i ∈ I then (if i.val = 0 then z i + s else z i)
+        else (if i.val = 0 then s else 0)) =
+        (∑ i : Fin θ, if i.val = 0 then s else 0) + ∑ i : Fin θ, if i ∈ I then z i else 0 := by
       rw [← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       split_ifs <;> abel
@@ -1055,17 +1060,17 @@ theorem binarySumComplexity_le_iff_exists_twoValued_decomp {A : Finset ℝ} {θ 
   · intro h
     rcases A.eq_empty_or_nonempty with rfl | ⟨a₀, ha₀⟩
     · exact hasBinarySumDecomp_empty θ
-    · let w : Fin k → ℝ := fun j ↦ if hj : j.1 < #A then A.sortedVec ⟨j.1, hj⟩ else a₀
+    · let w : Fin k → ℝ := fun j ↦ if hj : j.val < #A then A.sortedVec ⟨j.val, hj⟩ else a₀
       have hw : ∀ j : Fin k, w j ∈ A := fun j ↦ by
         dsimp [w]
         split_ifs with hj
-        · exact sortedVec_mem A ⟨j.1, hj⟩
+        · exact sortedVec_mem A ⟨j.val, hj⟩
         · exact ha₀
       obtain ⟨x, y, u, huv, hwsum⟩ := h w hw
       refine ⟨x, y, fun a ha ↦ ?_⟩
       obtain ⟨r, rfl⟩ := exists_sortedVec_eq ha
-      let j : Fin k := ⟨r.1, r.2.trans_le hk⟩
-      have hj : w j = A.sortedVec r := by simp [w, j, r.2]
+      let j : Fin k := ⟨r.val, r.isLt.trans_le hk⟩
+      have hj : w j = A.sortedVec r := by simp [w, j, r.isLt]
       rw [mem_binaryPairSumset_iff]
       refine ⟨Finset.univ.filter fun i : Fin θ ↦ u i j = x i, ?_⟩
       rw [← hj, hwsum j]
@@ -1178,7 +1183,7 @@ theorem binarySumComplexity_four_eq_two_iff {a b c d : ℝ}
       omega
     have hIa0 : Ia = ∅ := by
       by_contra hne
-      obtain ⟨i, hi⟩ := nonempty_iff_ne_empty.mpr hne
+      obtain ⟨i, hi⟩ := ne_empty_iff_nonempty.mp hne
       have hs_lt : s < a := by
         have hpos : 0 < ∑ j ∈ Ia, z j := Finset.sum_pos' (fun j _ ↦ (hz j).le) ⟨i, hi, hz i⟩
         linarith
@@ -1317,7 +1322,7 @@ theorem binarySumComplexity_one_two_three_five :
     (by norm_num) (by norm_num) (by norm_num)).mpr (by norm_num)
 
 private lemma exists_subset_sum_pow_two_eq {θ k : ℕ} (hk : k < 2 ^ θ) :
-    ∃ I : Finset (Fin θ), ∑ j ∈ I, 2 ^ j.1 = k := by
+    ∃ I : Finset (Fin θ), ∑ j ∈ I, 2 ^ j.val = k := by
   induction θ generalizing k with
   | zero =>
     have hk0 : k = 0 := Nat.lt_one_iff.mp hk
@@ -1325,7 +1330,7 @@ private lemma exists_subset_sum_pow_two_eq {θ k : ℕ} (hk : k < 2 ^ θ) :
   | succ θ ih =>
     obtain ⟨I₀, hI₀⟩ := ih (by rw [pow_succ'] at hk; omega : k / 2 < 2 ^ θ)
     let f : Fin θ ↪ Fin (θ + 1) := ⟨Fin.succ, Fin.succ_injective θ⟩
-    have hsum : (∑ x ∈ I₀.map f, 2 ^ x.1) = 2 * ∑ x ∈ I₀, 2 ^ x.1 := by
+    have hsum : (∑ x ∈ I₀.map f, 2 ^ x.val) = 2 * ∑ x ∈ I₀, 2 ^ x.val := by
       rw [Finset.sum_map, Finset.mul_sum]
       refine Finset.sum_congr rfl fun j _ ↦ by simp [f, pow_succ']
     by_cases hmod : k % 2 = 0
@@ -1367,15 +1372,15 @@ theorem binarySumComplexity_arithProg {M : ℕ} (hM : 2 ≤ M) (a : ℝ) {d : �
   have hhi : A.binarySumComplexity ≤ Nat.clog 2 M := by
     rw [hA_eq, binarySumComplexity_vadd, binarySumComplexity_smul hd,
       binarySumComplexity_le_iff hθ]
-    refine ⟨fun j ↦ (2 : ℝ) ^ j.1, fun _ ↦ 0, fun x hx ↦ ?_⟩
+    refine ⟨fun j ↦ (2 : ℝ) ^ j.val, fun _ ↦ 0, fun x hx ↦ ?_⟩
     rw [mem_image] at hx
     rcases hx with ⟨k, hk, rfl⟩
     rw [mem_range] at hk
     obtain ⟨I, hI⟩ := exists_subset_sum_pow_two_eq (hk.trans_le (Nat.le_pow_clog (by decide) M))
     rw [mem_binaryPairSumset_iff]
     refine ⟨I, ?_⟩
-    have hsum_cast : (∑ j ∈ I, (2 : ℝ) ^ j.1) = (k : ℝ) := by exact_mod_cast hI
-    rw [← hsum_cast, ← sum_ite_mem_eq_sum I (fun j ↦ (2 : ℝ) ^ j.1)]
+    have hsum_cast : (∑ j ∈ I, (2 : ℝ) ^ j.val) = (k : ℝ) := by exact_mod_cast hI
+    rw [← hsum_cast, ← sum_ite_mem_eq_sum I (fun j ↦ (2 : ℝ) ^ j.val)]
   exact le_antisymm hhi hlo
 
 /-- Any finite subset `A : Finset ℝ` with `#A ≥ 2` achieving the maximal binary-sum complexity

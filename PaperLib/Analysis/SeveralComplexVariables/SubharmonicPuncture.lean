@@ -39,6 +39,11 @@ at each center.
   sequential Puncture Lemmas.
 * `Complex.exists_isPlurisubharmonicOn_puncture_norm_sq_ball_zero_one`: active witness applying the
   Puncture Lemma to `z ↦ ‖z‖ ^ 2` on `Metric.ball 0 1`.
+
+## References
+
+* Adi Glücksam, Shira Tanny, *On the (Dis)connection Between Growth and Primitive Periodic
+  Points*, arXiv:2503.20034 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -380,9 +385,9 @@ private lemma finite_large_disks_intersecting {ι : Type*} {c : ι → ℂ} {r :
       refine ⟨q, fun y hy ↦ ?_, fun y hy ↦ ?_⟩
       · rw [mem_ball] at hy hwk ⊢; rw [dist_eq_norm] at hwk; linarith [dist_triangle y q (c k)]
       · rw [mem_ball] at hy hwz ⊢; linarith [dist_triangle y q z, dist_triangle q w z]
-  let q : S → ℂ := fun k ↦ (hex_q k.1 k.2).choose
-  have hq_spec : ∀ k : S, ball (q k) (ρ / 2) ⊆ ball (c k.1) (r k.1) ∧
-      ball (q k) (ρ / 2) ⊆ ball z (R + ρ) := fun k ↦ (hex_q k.1 k.2).choose_spec
+  let q : S → ℂ := fun k ↦ (hex_q k.val k.property).choose
+  have hq_spec : ∀ k : S, ball (q k) (ρ / 2) ⊆ ball (c k.val) (r k.val) ∧
+      ball (q k) (ρ / 2) ⊆ ball z (R + ρ) := fun k ↦ (hex_q k.val k.property).choose_spec
   have hvol_pos : 0 < volume (ball (0 : ℂ) (ρ / 2)) := measure_ball_pos volume 0 (half_pos hρ)
   have hcard_le : ∀ F : Finset S,
       (F.card : ℝ≥0∞) * volume (ball (0 : ℂ) (ρ / 2)) ≤ volume (ball z (R + ρ)) := fun F ↦ by
@@ -502,8 +507,8 @@ private lemma exists_uniform_upper_bound_diskPuncture {ι : Type*} {u : ℂ → 
     (hdisj : Pairwise fun i j ↦ Disjoint (ball (c i) (r i)) (ball (c j) (r j)))
     (hm_pos : ∀ k, 0 < m k) (z : ℂ) (R : ℝ) :
     ∃ M₀ : ℝ, ∀ S : Set ι, ∀ w ∈ closedBall z R,
-      diskPuncture u (fun k : S ↦ c k.1) (fun k : S ↦ r k.1) (fun k : S ↦ m k.1) w ≤
-        (M₀ : EReal) := by
+      diskPuncture u (fun k : S ↦ c k.val) (fun k : S ↦ r k.val)
+        (fun k : S ↦ m k.val) w ≤ (M₀ : EReal) := by
   let L : Set ι := {k : ι | 1 ≤ r k ∧ (ball (c k) (r k) ∩ ball z (R + 1)).Nonempty}
   have hL_fin : L.Finite := finite_large_disks_intersecting hdisj z (R + 1) one_pos
   let K' : Set ℂ := closedBall z (R + 2) ∪ ⋃ k ∈ L, sphere (c k) (r k)
@@ -513,21 +518,22 @@ private lemma exists_uniform_upper_bound_diskPuncture {ι : Type*} {u : ℂ → 
     obtain ⟨B, hB⟩ := hK'_comp.exists_bound_of_continuousOn hu_cont.continuousOn
     exact ⟨B, fun x hx ↦ (le_abs_self _).trans (hB x hx)⟩
   refine ⟨M₀, fun S w hw ↦ ?_⟩
-  have hdisj_S : Pairwise fun i j : S ↦ Disjoint (ball (c i.1) (r i.1)) (ball (c j.1) (r j.1)) :=
+  have hdisj_S : Pairwise fun i j : S ↦
+      Disjoint (ball (c i.val) (r i.val)) (ball (c j.val) (r j.val)) :=
     hdisj.comp_of_injective Subtype.val_injective
-  by_cases hwk : ∃ k : S, w ∈ ball (c k.1) (r k.1)
+  by_cases hwk : ∃ k : S, w ∈ ball (c k.val) (r k.val)
   · obtain ⟨k, hw_b⟩ := hwk
-    refine (diskPuncture_le_sSup_sphere hu_cont (fun j : S ↦ hr j.1) hdisj_S
-      (fun j : S ↦ hm_pos j.1) hw_b).trans ?_
+    refine (diskPuncture_le_sSup_sphere hu_cont (fun j : S ↦ hr j.val) hdisj_S
+      (fun j : S ↦ hm_pos j.val) hw_b).trans ?_
     rw [EReal.coe_le_coe_iff]
-    have hSne : (u '' sphere (c k.1) (r k.1)).Nonempty :=
-      ⟨u (c k.1 + r k.1), c k.1 + r k.1, by simp [abs_of_pos (hr k.1)], rfl⟩
+    have hSne : (u '' sphere (c k.val) (r k.val)).Nonempty :=
+      ⟨u (c k.val + r k.val), c k.val + r k.val, by simp [abs_of_pos (hr k.val)], rfl⟩
     refine csSup_le hSne fun _ ⟨ζ, hζ, hEq⟩ ↦ hEq ▸ hM₀ ζ ?_
-    by_cases hrk : r k.1 < 1
+    by_cases hrk : r k.val < 1
     · left; rw [mem_closedBall]
-      have h1 : dist ζ (c k.1) = r k.1 := mem_sphere.1 hζ
-      have h2 : dist (c k.1) w < r k.1 := by rw [dist_comm]; exact mem_ball.1 hw_b
-      linarith [dist_triangle ζ (c k.1) z, dist_triangle (c k.1) w z, mem_closedBall.1 hw]
+      have h1 : dist ζ (c k.val) = r k.val := mem_sphere.1 hζ
+      have h2 : dist (c k.val) w < r k.val := by rw [dist_comm]; exact mem_ball.1 hw_b
+      linarith [dist_triangle ζ (c k.val) z, dist_triangle (c k.val) w z, mem_closedBall.1 hw]
     · push Not at hrk
       exact Or.inr (mem_biUnion ⟨hrk, w, hw_b, closedBall_subset_ball (by linarith) hw⟩ hζ)
   · push Not at hwk
@@ -542,48 +548,51 @@ private lemma isPlurisubharmonicOn_diskPuncture_finset {ι : Type*} {u : ℂ →
     (hm_pos : ∀ k, 0 < m k) (hm_le : ∀ k, ∀ z ∈ ball (c k) (r k), m k ≤ Δ u z)
     (F : Finset ι) :
     IsPlurisubharmonicOn
-      (diskPuncture u (fun k : (F : Set ι) ↦ c k.1) (fun k : (F : Set ι) ↦ r k.1)
-        (fun k : (F : Set ι) ↦ m k.1)) Set.univ := by
+      (diskPuncture u (fun k : (F : Set ι) ↦ c k.val) (fun k : (F : Set ι) ↦ r k.val)
+        (fun k : (F : Set ι) ↦ m k.val)) Set.univ := by
   classical
   induction F using Finset.induction_on with
   | empty =>
       exact hu_psh.congr fun z _ ↦
-        (diskPuncture_apply_of_forall_notMem_ball fun k ↦ (Finset.notMem_empty k.1 k.2).elim).symm
+        (diskPuncture_apply_of_forall_notMem_ball
+          fun k ↦ (Finset.notMem_empty k.val k.property).elim).symm
   | insert k F hkF ih =>
       let S_F : Set ι := (F : Set ι)
       let S_ins : Set ι := ((insert k F : Finset ι) : Set ι)
       have hdisj_F : Pairwise fun i j : S_F ↦
-          Disjoint (ball (c i.1) (r i.1)) (ball (c j.1) (r j.1)) :=
+          Disjoint (ball (c i.val) (r i.val)) (ball (c j.val) (r j.val)) :=
         hdisj.comp_of_injective Subtype.val_injective
       have hdisj_ins : Pairwise fun i j : S_ins ↦
-          Disjoint (ball (c i.1) (r i.1)) (ball (c j.1) (r j.1)) :=
+          Disjoint (ball (c i.val) (r i.val)) (ball (c j.val) (r j.val)) :=
         hdisj.comp_of_injective Subtype.val_injective
       let k' : S_ins := ⟨k, Finset.mem_coe.2 (Finset.mem_insert_self k F)⟩
       refine isPlurisubharmonicOn_glue_disk (c := c k) (R := r k) isOpen_univ ih ?_ ?_ ?_ ?_ ?_
       · intro z ⟨_, hz_not⟩
-        by_cases hF : ∃ j : S_F, z ∈ ball (c j.1) (r j.1)
+        by_cases hF : ∃ j : S_F, z ∈ ball (c j.val) (r j.val)
         · obtain ⟨j, hzj⟩ := hF
-          let j' : S_ins := ⟨j.1, Finset.mem_coe.2 (Finset.mem_insert_of_mem j.2)⟩
+          let j' : S_ins := ⟨j.val, Finset.mem_coe.2 (Finset.mem_insert_of_mem j.property)⟩
           rw [diskPuncture_apply_of_mem_ball hdisj_ins (k := j') hzj,
             diskPuncture_apply_of_mem_ball hdisj_F (k := j) hzj]
         · push Not at hF
           rw [diskPuncture_apply_of_forall_notMem_ball, diskPuncture_apply_of_forall_notMem_ball hF]
-          intro j; rcases Finset.mem_insert.1 (Finset.mem_coe.1 j.2) with hj_eq | hjF
+          intro j; rcases Finset.mem_insert.1 (Finset.mem_coe.1 j.property) with hj_eq | hjF
           · simpa [hj_eq] using hz_not
-          · exact hF ⟨j.1, hjF⟩
+          · exact hF ⟨j.val, hjF⟩
       · exact ((single_disk_isPlurisubharmonicOn hu_cont (c k) (hr k) (hm_pos k)).mono
           inter_subset_right).congr fun z ⟨_, hz⟩ ↦ (diskPuncture_apply_of_mem_ball (u := u)
-            (m := fun j : S_ins ↦ m j.1) hdisj_ins (k := k') hz).symm
-      · exact (upperSemicontinuous_diskPuncture hu_cont (fun j : S_ins ↦ hr j.1) hdisj_ins
-          (fun j : S_ins ↦ hm_pos j.1)).upperSemicontinuousOn Set.univ
-      · exact fun z _ ↦ diskPuncture_lt_top u (fun j : S_ins ↦ c j.1) (fun j : S_ins ↦ r j.1)
-          (fun j : S_ins ↦ m j.1) (fun j : S_ins ↦ hr j.1) (fun j : S_ins ↦ hm_pos j.1) z
+            (m := fun j : S_ins ↦ m j.val) hdisj_ins (k := k') hz).symm
+      · exact (upperSemicontinuous_diskPuncture hu_cont (fun j : S_ins ↦ hr j.val) hdisj_ins
+          (fun j : S_ins ↦ hm_pos j.val)).upperSemicontinuousOn Set.univ
+      · exact fun z _ ↦ diskPuncture_lt_top u (fun j : S_ins ↦ c j.val)
+          (fun j : S_ins ↦ r j.val) (fun j : S_ins ↦ m j.val)
+          (fun j : S_ins ↦ hr j.val) (fun j : S_ins ↦ hm_pos j.val) z
       · refine ⟨r k / Real.sqrt 2, div_lt_self (hr k) (by rw [Real.lt_sqrt zero_le_one]; norm_num),
           fun z ⟨_, hz⟩ hcol ↦ ?_⟩
-        have hz_notF : ∀ j : S_F, z ∉ ball (c j.1) (r j.1) := fun j hzj ↦
-          Set.disjoint_left.1 (hdisj (show k ≠ j.1 from fun heq ↦ hkF (heq ▸ j.2))) hz hzj
+        have hz_notF : ∀ j : S_F, z ∉ ball (c j.val) (r j.val) := fun j hzj ↦
+          Set.disjoint_left.1
+            (hdisj (show k ≠ j.val from fun heq ↦ hkF (heq ▸ j.property))) hz hzj
         rw [diskPuncture_apply_of_forall_notMem_ball hz_notF, diskPuncture_apply_of_mem_ball
-          (u := u) (m := fun j : S_ins ↦ m j.1) hdisj_ins (k := k') hz]
+          (u := u) (m := fun j : S_ins ↦ m j.val) hdisj_ins (k := k') hz]
         exact single_disk_collar_le hu_cont (hr k) (hu_c2 k) (hm_pos k) (hm_le k) z hz hcol
 
 /-- **Global plurisubharmonicity of `Complex.diskPuncture` for any countable pairwise disjoint
@@ -604,14 +613,14 @@ theorem isPlurisubharmonicOn_diskPuncture {ι : Type*} [Countable ι] {u : ℂ �
   obtain ⟨e, he⟩ := Countable.exists_injective_nat ι
   let F : ℕ → Finset ι := fun n ↦ ((Set.finite_Iio n).preimage he.injOn).toFinset
   let vF : ℕ → ℂ → EReal := fun n ↦
-    diskPuncture u (fun k : (F n : Set ι) ↦ c k.1) (fun k : (F n : Set ι) ↦ r k.1)
-      (fun k : (F n : Set ι) ↦ m k.1)
+    diskPuncture u (fun k : (F n : Set ι) ↦ c k.val) (fun k : (F n : Set ι) ↦ r k.val)
+      (fun k : (F n : Set ι) ↦ m k.val)
   have hev_eq : ∀ w : ℂ, ∀ᶠ n in atTop, vF n w = diskPuncture u c r m w := fun w ↦ by
     by_cases hex : ∃ k, w ∈ ball (c k) (r k)
     · obtain ⟨k, hk⟩ := hex
       filter_upwards [eventually_ge_atTop (e k + 1)] with n hn
       have hdisj_n : Pairwise fun i j : (F n : Set ι) ↦
-          Disjoint (ball (c i.1) (r i.1)) (ball (c j.1) (r j.1)) :=
+          Disjoint (ball (c i.val) (r i.val)) (ball (c j.val) (r j.val)) :=
         hdisj.comp_of_injective Subtype.val_injective
       have hkF : k ∈ (F n : Set ι) := by
         simp only [F, Finset.mem_coe, Set.Finite.mem_toFinset, mem_preimage, mem_Iio]; omega
@@ -621,9 +630,9 @@ theorem isPlurisubharmonicOn_diskPuncture {ι : Type*} [Countable ι] {u : ℂ �
     · push Not at hex
       exact Eventually.of_forall fun n ↦ by
         dsimp only [vF]
-        rw [diskPuncture_apply_of_forall_notMem_ball (u := u) (c := fun k : (F n : Set ι) ↦ c k.1)
-            (r := fun k : (F n : Set ι) ↦ r k.1) (m := fun k : (F n : Set ι) ↦ m k.1)
-            fun j ↦ hex j.1,
+        rw [diskPuncture_apply_of_forall_notMem_ball (u := u)
+            (c := fun k : (F n : Set ι) ↦ c k.val) (r := fun k : (F n : Set ι) ↦ r k.val)
+            (m := fun k : (F n : Set ι) ↦ m k.val) fun j ↦ hex j.val,
           diskPuncture_apply_of_forall_notMem_ball hex]
   let R : ℝ := ‖ξ‖ + 1
   obtain ⟨M₀, hM₀⟩ := exists_uniform_upper_bound_diskPuncture hu_cont hr hdisj hm_pos z R
@@ -643,9 +652,9 @@ theorem isPlurisubharmonicOn_diskPuncture {ι : Type*} [Countable ι] {u : ℂ �
   let g : ℕ → ℝ → ℝ≥0∞ := fun n θ ↦ ((M' : EReal) - vF n (z + circleMap 0 1 θ • ξ)).toENNReal
   have hg_meas : ∀ n : ℕ, Measurable (g n) := fun n ↦ by
     have husc_n : UpperSemicontinuous fun θ : ℝ ↦ vF n (z + circleMap 0 1 θ • ξ) :=
-      (upperSemicontinuous_diskPuncture hu_cont (fun j : (F n : Set ι) ↦ hr j.1)
-        (hdisj.comp_of_injective Subtype.val_injective) (fun j : (F n : Set ι) ↦ hm_pos j.1)).comp
-        (by fun_prop)
+      (upperSemicontinuous_diskPuncture hu_cont (fun j : (F n : Set ι) ↦ hr j.val)
+        (hdisj.comp_of_injective Subtype.val_injective)
+        (fun j : (F n : Set ι) ↦ hm_pos j.val)).comp (by fun_prop)
     have hsub : LowerSemicontinuous fun θ : ℝ ↦ (M' : EReal) - vF n (z + circleMap 0 1 θ • ξ) := by
       refine lowerSemicontinuous_iff_isClosed_preimage.2 fun y ↦ ?_
       have hpre : (fun θ : ℝ ↦ (M' : EReal) - vF n (z + circleMap 0 1 θ • ξ)) ⁻¹' Iic y =

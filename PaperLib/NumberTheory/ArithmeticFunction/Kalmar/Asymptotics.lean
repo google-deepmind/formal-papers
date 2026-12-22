@@ -9,7 +9,8 @@ import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.PSeriesComplex
 import Mathlib.NumberTheory.LSeries.Convolution
 import Mathlib.NumberTheory.LSeries.Dirichlet
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import Mathlib.NumberTheory.LSeries.RiemannZeta
 import TauCeti.NumberTheory.LSeries.WienerIkehara.Variants
 
 /-!
@@ -36,6 +37,11 @@ Wiener–Ikehara Tauberian theorem under standard Lean axioms.
   `Real.kalmarSum_nonneg`, `Real.kalmarSum_mono`.
 - `Real.tendsto_rpow_inv_mul_kalmarSum`, `Real.tendsto_kalmarSum_div_rpow`,
   `Real.kalmarSum_isBigO_rpow`.
+
+## References
+
+* Noah Lebowitz-Lockard, *On a theorem of Erdős and Loxton*, arXiv:2504.03446 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -272,7 +278,7 @@ private lemma false_of_intCast_mul_log {k l : ℤ} (hk : k ≠ 0)
         rw [← Int.cast_natCast, Int.natAbs_of_nonneg hl_pos.le],
       show (k : ℝ) = (k.natAbs : ℝ) from by
         rw [← Int.cast_natCast, Int.natAbs_of_nonneg hk_pos.le],
-      Real.exp_nat_mul, Real.exp_log (by norm_num), Real.exp_nat_mul,
+      Real.exp_natCast_mul, Real.exp_log (by norm_num), Real.exp_natCast_mul,
       Real.exp_log (by norm_num)] at hexp
     exact hexp
   have hdvd : 2 ∣ 3 ^ k.natAbs :=

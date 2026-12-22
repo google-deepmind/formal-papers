@@ -40,7 +40,7 @@ section CheckNameProps
 @[simp]
 theorem pfa_mem_check_iff {one x z : ZFSet.{u}} :
     z ∈ checkName one x ↔ ∃ y ∈ x, z = pair (checkName one y) one := by
-  have hcheck : checkName one x = iUnion fun y : x ↦ {pair (checkName one y.1) one} :=
+  have hcheck : checkName one x = iUnion fun y : x ↦ {pair (checkName one y.val) one} :=
     WellFounded.fix_eq _ _ x
   rw [hcheck]
   simp only [mem_iUnion, mem_singleton]
@@ -365,8 +365,8 @@ theorem realize_isUpairBForm {M : ZFClass.{u}} (htr : M.IsTransitiveClass)
     {α : Type*} {n : ℕ} (x y u : Language.set.Term (α ⊕ Fin n))
     (v : α → M) (xs : Fin n → M) :
     (isUpairBForm x y u).Realize v xs ↔
-      (u.realize (Sum.elim v xs)).1 =
-        {(x.realize (Sum.elim v xs)).1, (y.realize (Sum.elim v xs)).1} := by
+      (u.realize (Sum.elim v xs)).val =
+        {(x.realize (Sum.elim v xs)).val, (y.realize (Sum.elim v xs)).val} := by
   simp only [isUpairBForm, BoundedFormula.realize_all, BoundedFormula.realize_iff,
     BoundedFormula.realize_sup, BoundedFormula.realize_bdEqual, Term.realize_bdMem,
     realize_lift]
@@ -377,14 +377,14 @@ theorem realize_isUpairBForm {M : ZFClass.{u}} (htr : M.IsTransitiveClass)
     rw [ZFSet.mem_insert_iff, ZFSet.mem_singleton]
     constructor
     · intro hz
-      have := (h ⟨z, htr.mem_of_mem (u.realize (Sum.elim v xs)).2 hz⟩).mp hz
+      have := (h ⟨z, htr.mem_of_mem (u.realize (Sum.elim v xs)).property hz⟩).mp hz
       exact this.imp (congrArg Subtype.val) (congrArg Subtype.val)
     · rintro (rfl | rfl)
       · exact (h (x.realize (Sum.elim v xs))).mpr (.inl rfl)
       · exact (h (y.realize (Sum.elim v xs))).mpr (.inr rfl)
   · intro h a
-    have hmem : a.1 ∈ (u.realize (Sum.elim v xs)).1 ↔
-        a.1 = (x.realize (Sum.elim v xs)).1 ∨ a.1 = (y.realize (Sum.elim v xs)).1 := by
+    have hmem : a.val ∈ (u.realize (Sum.elim v xs)).val ↔
+        a.val = (x.realize (Sum.elim v xs)).val ∨ a.val = (y.realize (Sum.elim v xs)).val := by
       rw [h, ZFSet.mem_insert_iff, ZFSet.mem_singleton]
     exact hmem.trans ⟨fun h' ↦ h'.imp Subtype.ext Subtype.ext,
       fun h' ↦ h'.imp (congrArg Subtype.val) (congrArg Subtype.val)⟩
@@ -457,8 +457,8 @@ theorem realize_isPairBForm {M : ZFClass.{u}} (hM : M.IsZFModel)
     {α : Type*} {n : ℕ} (x y w : Language.set.Term (α ⊕ Fin n))
     (v : α → M) (xs : Fin n → M) :
     (isPairBForm x y w).Realize v xs ↔
-      (w.realize (Sum.elim v xs)).1 =
-        ZFSet.pair (x.realize (Sum.elim v xs)).1 (y.realize (Sum.elim v xs)).1 := by
+      (w.realize (Sum.elim v xs)).val =
+        ZFSet.pair (x.realize (Sum.elim v xs)).val (y.realize (Sum.elim v xs)).val := by
   let htr := hM.isTransitiveClass; let hrud := hM.isRudimentaryClosed
   simp only [isPairBForm, BoundedFormula.realize_all, BoundedFormula.realize_iff,
     BoundedFormula.realize_sup, Term.realize_bdMem, realize_isUpairBForm htr, realize_lift]
@@ -466,7 +466,7 @@ theorem realize_isPairBForm {M : ZFClass.{u}} (hM : M.IsZFModel)
   set xv := x.realize (Sum.elim v xs)
   set yv := y.realize (Sum.elim v xs)
   set wv := w.realize (Sum.elim v xs)
-  have hsing : ({xv.1, xv.1} : ZFSet.{u}) = {xv.1} := by ext z; simp
+  have hsing : ({xv.val, xv.val} : ZFSet.{u}) = {xv.val} := by ext z; simp
   constructor
   · intro h
     rw [ZFSet.pair]
@@ -474,12 +474,12 @@ theorem realize_isPairBForm {M : ZFClass.{u}} (hM : M.IsZFModel)
     rw [ZFSet.mem_insert_iff, ZFSet.mem_singleton, ← hsing]
     constructor
     · intro hz
-      exact (h ⟨z, htr.mem_of_mem wv.2 hz⟩).mp hz
+      exact (h ⟨z, htr.mem_of_mem wv.property hz⟩).mp hz
     · rintro (rfl | rfl)
-      · exact (h ⟨{xv.1, xv.1}, hrud.2.2.1 xv.2 xv.2⟩).mpr (.inl rfl)
-      · exact (h ⟨{xv.1, yv.1}, hrud.2.2.1 xv.2 yv.2⟩).mpr (.inr rfl)
+      · exact (h ⟨{xv.val, xv.val}, hrud.2.2.1 xv.property xv.property⟩).mpr (.inl rfl)
+      · exact (h ⟨{xv.val, yv.val}, hrud.2.2.1 xv.property yv.property⟩).mpr (.inr rfl)
   · intro h u
-    change u.1 ∈ wv.1 ↔ _
+    change u.val ∈ wv.val ↔ _
     rw [h, ZFSet.pair, ZFSet.mem_insert_iff, ZFSet.mem_singleton, hsing]
 
 /-- Syntactic forcing of `isPairBForm` on check names `(ǎ, b̌, (pair a b)̌)`. -/
@@ -572,40 +572,43 @@ theorem isModelMaxAntichain_iff {pSet leSet A : ZFSet.{u}} :
 
 theorem uDef_isModelCompat :
     UniformDef IsTransitiveClass.{u} 4
-      (fun _ xs ↦ IsModelCompat (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1) :=
+      (fun _ xs ↦ IsModelCompat (xs 0).val (xs 1).val (xs 2).val (xs 3).val) :=
   UniformDef.congr (fun _ htr xs ↦ by
     simp only [isModelCompat_iff, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val]
     exact and_congr_right fun _ ↦ and_congr_right fun _ ↦
-      ⟨fun ⟨r, hr, h1, h2⟩ ↦ ⟨⟨r, htr.mem_of_mem (xs 0).2 hr⟩, hr, h1, h2⟩,
-       fun ⟨r, hr, h1, h2⟩ ↦ ⟨r.1, hr, h1, h2⟩⟩) <|
+      ⟨fun ⟨r, hr, h1, h2⟩ ↦ ⟨⟨r, htr.mem_of_mem (xs 0).property hr⟩, hr, h1, h2⟩,
+       fun ⟨r, hr, h1, h2⟩ ↦ ⟨r.val, hr, h1, h2⟩⟩) <|
     (UniformDef.of_mem 2 0).and <| (UniformDef.of_mem 3 0).and <|
       UniformDef.ex <| (UniformDef.of_mem 0 1).and <|
         (uDef_pairMem.relabel ![0, 3, 2]).and (uDef_pairMem.relabel ![0, 4, 2])
 
 theorem uDef_isModelAntichain :
     UniformDef IsTransitiveClass.{u} 3
-      (fun _ xs ↦ IsModelAntichain (xs 0).1 (xs 1).1 (xs 2).1) :=
+      (fun _ xs ↦ IsModelAntichain (xs 0).val (xs 1).val (xs 2).val) :=
   UniformDef.congr (fun _ htr xs ↦ by
     simp only [isModelAntichain_iff, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val]
     refine and_congr_right fun _ ↦
-      ⟨fun h p q hp hq hne ↦ h p.1 hp q.1 hq (fun heq ↦ hne (Subtype.ext heq)),
-       fun h p hp q hq hne ↦ h ⟨p, htr.mem_of_mem (xs 2).2 hp⟩
-         ⟨q, htr.mem_of_mem (xs 2).2 hq⟩ hp hq (fun heq ↦ hne (congrArg Subtype.val heq))⟩) <|
+      ⟨fun h p q hp hq hne ↦ h p.val hp q.val hq (fun heq ↦ hne (Subtype.ext heq)),
+       fun h p hp q hq hne ↦ h ⟨p, htr.mem_of_mem (xs 2).property hp⟩
+         ⟨q, htr.mem_of_mem (xs 2).property hq⟩ hp hq (fun heq ↦ hne
+             (congrArg Subtype.val heq))⟩) <|
     (uDef_sub.relabel ![2, 0]).and <| UniformDef.all <| UniformDef.all <|
       (UniformDef.of_mem 1 4).imp <| (UniformDef.of_mem 0 4).imp <|
         (UniformDef.of_eq 1 0).not.imp (uDef_isModelCompat.relabel ![2, 3, 1, 0]).not
 
 theorem uDef_isModelMaxAntichain :
     UniformDef IsTransitiveClass.{u} 3
-      (fun _ xs ↦ IsModelMaxAntichain (xs 0).1 (xs 1).1 (xs 2).1) :=
+      (fun _ xs ↦ IsModelMaxAntichain (xs 0).val (xs 1).val (xs 2).val) :=
   UniformDef.congr (fun _ htr xs ↦ by
     simp only [isModelMaxAntichain_iff, Function.comp_apply, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val]
     refine and_congr_right fun _ ↦
-      ⟨fun h p hp ↦ let ⟨a, ha, hc⟩ := h p.1 hp; ⟨⟨a, htr.mem_of_mem (xs 2).2 ha⟩, ha, hc⟩,
-       fun h p hp ↦ let ⟨a, ha, hc⟩ := h ⟨p, htr.mem_of_mem (xs 0).2 hp⟩ hp; ⟨a.1, ha, hc⟩⟩) <|
+      ⟨fun h p hp ↦ let ⟨a, ha, hc⟩ := h p.val hp; ⟨⟨a, htr.mem_of_mem (xs 2).property ha⟩, ha, hc⟩,
+       fun h p hp ↦
+         let ⟨a, ha, hc⟩ := h ⟨p, htr.mem_of_mem (xs 0).property hp⟩ hp
+         ⟨a.val, ha, hc⟩⟩) <|
     uDef_isModelAntichain.and <| UniformDef.all <| (UniformDef.of_mem 0 1).imp <|
       UniformDef.ex <| (UniformDef.of_mem 0 4).and (uDef_isModelCompat.relabel ![2, 3, 1, 0])
 
@@ -644,9 +647,10 @@ theorem IsZFCModel.exists_maxAntichain_subset {M : ZFClass.{u}} (hM : M.IsZFCMod
     (ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       exact ⟨fun ⟨α, β, hw, hαβ⟩ ↦
-          ⟨⟨α, pfa_pairL_mem htr (hw ▸ (xs 0).2)⟩, ⟨β, pfa_pairR_mem htr (hw ▸ (xs 0).2)⟩,
+          ⟨⟨α, pfa_pairL_mem htr (hw ▸ (xs 0).property)⟩, ⟨β, pfa_pairR_mem htr (hw ▸
+              (xs 0).property)⟩,
             hw, hαβ⟩,
-        fun ⟨α, β, hw, hαβ⟩ ↦ ⟨α.1, β.1, hw, hαβ⟩⟩) <|
+        fun ⟨α, β, hw, hαβ⟩ ↦ ⟨α.val, β.val, hw, hαβ⟩⟩) <|
       ModelDef.ex (ModelDef.ex <|
         ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and (ModelDef.of_mem 1 0))).sep_mem
       htr hzf.satisfiesComprehension (hrud.prod_mem hμM hμM)
@@ -657,7 +661,7 @@ theorem IsZFCModel.exists_maxAntichain_subset {M : ZFClass.{u}} (hM : M.IsZFCMod
       fun ⟨h1, h2, hmem⟩ ↦ ⟨⟨h1, h2⟩, α, β, rfl, hmem⟩⟩
   have hwf : IsModelWellFounded M μS E :=
     isModelWellFounded_of_wellFounded M <|
-      Subrelation.wf (r := InvImage (· < ·) (fun x : μS ↦ x.1.rank))
+      Subrelation.wf (r := InvImage (· < ·) (fun x : μS ↦ x.val.rank))
         (fun h ↦ ZFSet.rank_lt_of_mem ((hEiff _ _).mp h).2.2) (InvImage.wf _ wellFounded_lt)
   let oneZ : ZFSet.{u} := {∅}
   have h0M : (∅ : ZFSet.{u}) ∈ M := hrud.1
@@ -666,9 +670,9 @@ theorem IsZFCModel.exists_maxAntichain_subset {M : ZFClass.{u}} (hM : M.IsZFCMod
     have hmem : (∅ : ZFSet.{u}) ∈ oneZ := ZFSet.mem_singleton.mpr rfl
     exact ZFSet.notMem_empty ∅ (h ▸ hmem)
   let HasConflict : M → M → Prop := fun a h ↦
-    ∃ b : M, b.1 ∈ a.1 ∧ ZFSet.pair b.1 oneZ ∈ h.1 ∧
-      ∃ s t : M, ZFSet.pair a.1 s.1 ∈ e ∧ ZFSet.pair b.1 t.1 ∈ e ∧
-        IsModelCompat pSet leSet s.1 t.1
+    ∃ b : M, b.val ∈ a.val ∧ ZFSet.pair b.val oneZ ∈ h.val ∧
+      ∃ s t : M, ZFSet.pair a.val s.val ∈ e ∧ ZFSet.pair b.val t.val ∈ e ∧
+        IsModelCompat pSet leSet s.val t.val
   have hConf : ModelDef M 2 fun xs ↦ HasConflict (xs 0) (xs 1) :=
     ModelDef.congr (fun xs ↦ by
       simp only [HasConflict, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -682,15 +686,15 @@ theorem IsZFCModel.exists_maxAntichain_subset {M : ZFClass.{u}} (hM : M.IsZFCMod
           ((((uDef_isModelCompat.toModelDef htr).fix ⟨pSet, hpSet⟩).fix ⟨leSet, hleSet⟩).relabel
             ![1, 0])
   let G : M → M → M → Prop := fun a h y ↦
-    (HasConflict a h ∧ y.1 = ∅) ∨ (¬ HasConflict a h ∧ y.1 = oneZ)
+    (HasConflict a h ∧ y.val = ∅) ∨ (¬ HasConflict a h ∧ y.val = oneZ)
   have hG : ModelDef M 3 fun xs ↦ G (xs 0) (xs 1) (xs 2) :=
     ModelDef.congr (fun xs ↦ by
       simp only [G, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Subtype.ext_iff]) <|
       ((hConf.relabel ![0, 1]).and (ModelDef.of_const_eq 2 ⟨∅, h0M⟩)).or <|
       ((hConf.relabel ![0, 1]).not.and (ModelDef.of_const_eq 2 ⟨oneZ, h1M⟩))
-  have htot : ∀ a : M, a.1 ∈ μS → ∀ h : M, ZFSet.IsZFPartialFunc h.1 →
-      ZFSet.pfaDm h.1 = ZFSet.predRel μS E a.1 → ∃! y : M, G a h y := fun a _ h _ _ ↦ by
+  have htot : ∀ a : M, a.val ∈ μS → ∀ h : M, ZFSet.IsZFPartialFunc h.val →
+      ZFSet.pfaDm h.val = ZFSet.predRel μS E a.val → ∃! y : M, G a h y := fun a _ h _ _ ↦ by
     by_cases hc : HasConflict a h
     · refine ⟨⟨∅, h0M⟩, .inl ⟨hc, rfl⟩, fun y hy ↦ Subtype.ext ?_⟩
       rcases hy with ⟨_, hy0⟩ | ⟨hnc, _⟩
@@ -706,7 +710,7 @@ theorem IsZFCModel.exists_maxAntichain_subset {M : ZFClass.{u}} (hM : M.IsZFCMod
     (ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
       exact ⟨fun ⟨a, ha, h1, h2⟩ ↦ ⟨⟨a, htr.mem_of_mem hμM ha⟩, ha, h1, h2⟩,
-        fun ⟨a, ha, h1, h2⟩ ↦ ⟨a.1, ha, h1, h2⟩⟩) <|
+        fun ⟨a, ha, h1, h2⟩ ↦ ⟨a.val, ha, h1, h2⟩⟩) <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨μS, hμM⟩).and <|
         (mDef_pairMem_const htr ⟨e, heM⟩ 0 1).and <|
         (((mDef_pairMem_const htr ⟨F, hFM⟩ 1 0).fix ⟨oneZ, h1M⟩).relabel ![0])).sep_mem
@@ -754,12 +758,12 @@ theorem IsZFCModel.exists_maxAntichain_subset {M : ZFClass.{u}} (hM : M.IsZFCMod
     have hapF : ZFSet.pair a (ZFSet.zfApp F a) ∈ F := ZFSet.pair_zfApp_mem (hFdom.symm ▸ ha)
     rcases hrec with ⟨⟨b, hba, hbF, s', t, has', hbt, hcomp⟩, _⟩ | ⟨_, h1⟩
     · have hsEq : s' = ⟨s, htr.mem_of_mem hSM hs⟩ :=
-        Subtype.ext (heBij.1.2 a ha |>.choose_spec.2 s'.1 has' |>.trans
+        Subtype.ext (heBij.1.2 a ha |>.choose_spec.2 s'.val has' |>.trans
           (heBij.1.2 a ha |>.choose_spec.2 s has).symm)
-      have hbμ : b.1 ∈ μS :=
+      have hbμ : b.val ∈ μS :=
         (ZFSet.mem_predRel_iff.mp (ZFSet.pair_mem_zfRestrict_iff.mp hbF).2).1
-      have htS : t.1 ∈ S := (ZFSet.pair_mem_prod.mp (heBij.1.1 hbt)).2
-      refine ⟨t.1, ZFSet.mem_sep.mpr ⟨htS, b.1, hbμ, hbt,
+      have htS : t.val ∈ S := (ZFSet.pair_mem_prod.mp (heBij.1.1 hbt)).2
+      refine ⟨t.val, ZFSet.mem_sep.mpr ⟨htS, b.val, hbμ, hbt,
         (ZFSet.pair_mem_zfRestrict_iff.mp hbF).1⟩, ?_⟩
       simpa [hsEq] using hcomp
     · have haF : ZFSet.pair a oneZ ∈ F := h1 ▸ hapF
@@ -786,14 +790,14 @@ theorem IsZFModel.exists_mixing_name {M : ZFClass.{u}} (hM : M.IsZFModel)
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       constructor
       · rintro ⟨π, r, hz, a, ha, σ, s, haf, hπs, hra, hrs⟩
-        have hπM : π ∈ M := pfa_pairL_mem htr (hz ▸ (xs 0).2)
-        have hrM : r ∈ M := pfa_pairR_mem htr (hz ▸ (xs 0).2)
+        have hπM : π ∈ M := pfa_pairL_mem htr (hz ▸ (xs 0).property)
+        have hrM : r ∈ M := pfa_pairR_mem htr (hz ▸ (xs 0).property)
         have haM : a ∈ M := htr.mem_of_mem hAM ha
         have hσM : σ ∈ M := pfa_pairR_mem htr (htr.mem_of_mem hfM haf)
         have hsM : s ∈ M := pfa_pairR_mem htr (htr.mem_of_mem hσM hπs)
         exact ⟨⟨π, hπM⟩, ⟨r, hrM⟩, hz, ⟨a, haM⟩, ha, ⟨σ, hσM⟩, ⟨s, hsM⟩, haf, hπs, hra, hrs⟩
       · rintro ⟨π, r, hz, a, ha, σ, s, haf, hπs, hra, hrs⟩
-        exact ⟨π.1, r.1, hz, a.1, ha, σ.1, s.1, haf, hπs, hra, hrs⟩) <|
+        exact ⟨π.val, r.val, hz, a.val, ha, σ.val, s.val, haf, hπs, hra, hrs⟩) <|
       ModelDef.ex <| ModelDef.ex <|
         ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and <|
         ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨A, hAM⟩).and <|
@@ -835,8 +839,8 @@ private theorem mDef_forces_snoc {M : ZFClass.{u}} (hM : M.IsZFModel) {pSet leSe
     (hpSet : pSet ∈ M) (hleSet : leSet ∈ M) {α : Type*} {n : ℕ}
     (v : α → M) (xs : Fin n → M) (φ : Language.set.BoundedFormula α (n + 1)) :
     ModelDef M 2 fun ys ↦
-      PfaForces M pSet leSet (ys 0).1 φ (fun a ↦ (v a).1)
-        (Fin.snoc (fun i ↦ (xs i).1) (ys 1).1) := by
+      PfaForces M pSet leSet (ys 0).val φ (fun a ↦ (v a).val)
+        (Fin.snoc (fun i ↦ (xs i).val) (ys 1).val) := by
   obtain ⟨ψ, hψ⟩ := mDef_forces hM hpSet hleSet v φ
   let g : M ⊕ Fin (n + 2) → M ⊕ Fin 2 :=
     Sum.elim Sum.inl (Fin.cases (Sum.inr 0)
@@ -852,7 +856,7 @@ private theorem mDef_forces_snoc {M : ZFClass.{u}} (hM : M.IsZFModel) {pSet leSe
       simp only [Function.comp_apply, Sum.elim_inr, g, args, Fin.cases_succ]
       refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp
   rw [hargs, ← hψ args]
-  refine iff_of_eq (congrArg (PfaForces M pSet leSet (ys 0).1 φ (fun a ↦ (v a).1)) ?_)
+  refine iff_of_eq (congrArg (PfaForces M pSet leSet (ys 0).val φ (fun a ↦ (v a).val)) ?_)
   funext i
   simp only [args, Fin.cases_succ]
   refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp
@@ -864,27 +868,27 @@ theorem IsZFCModel.exists_forces_witness {M : ZFClass.{u}} (hM : M.IsZFCModel)
     (hpSet : pSet ∈ M) (hleSet : leSet ∈ M)
     {α : Type*} {n : ℕ} {φ : Language.set.BoundedFormula α (n + 1)}
     {v : α → M} {xs : Fin n → M}
-    (hfor : PfaForces M pSet leSet p φ.ex (fun a ↦ (v a).1) (fun i ↦ (xs i).1)) :
-    ∃ τ ∈ M, PfaForces M pSet leSet p φ (fun a ↦ (v a).1)
-      (Fin.snoc (fun i ↦ (xs i).1) τ) := by
+    (hfor : PfaForces M pSet leSet p φ.ex (fun a ↦ (v a).val) (fun i ↦ (xs i).val)) :
+    ∃ τ ∈ M, PfaForces M pSet leSet p φ (fun a ↦ (v a).val)
+      (Fin.snoc (fun i ↦ (xs i).val) τ) := by
   let hzf := hM.isZFModel; let htr := hzf.isTransitiveClass
   have hp : p ∈ pSet := hfor.mem_pSet
   have hpM : p ∈ M := htr.mem_of_mem hpSet hp
   have hFdef := mDef_forces_snoc hzf hpSet hleSet v xs φ
   let D := pSet.sep fun q ↦ ZFSet.pair q p ∈ leSet ∧
-    ∃ τ ∈ M, PfaForces M pSet leSet q φ (fun a ↦ (v a).1) (Fin.snoc (fun i ↦ (xs i).1) τ)
+    ∃ τ ∈ M, PfaForces M pSet leSet q φ (fun a ↦ (v a).val) (Fin.snoc (fun i ↦ (xs i).val) τ)
   have hDM : D ∈ M :=
     (ModelDef.congr (fun ys ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
       exact and_congr_right fun _ ↦
-        ⟨fun ⟨τ, hτ, hf⟩ ↦ ⟨⟨τ, hτ⟩, hf⟩, fun ⟨τ, hf⟩ ↦ ⟨τ.1, τ.2, hf⟩⟩) <|
+        ⟨fun ⟨τ, hτ, hf⟩ ↦ ⟨⟨τ, hτ⟩, hf⟩, fun ⟨τ, hf⟩ ↦ ⟨τ.val, τ.property, hf⟩⟩) <|
       ((mDef_pairMem_const htr ⟨leSet, hleSet⟩ 1 0).fix ⟨p, hpM⟩).and <|
         ModelDef.ex (hFdef.relabel ![1, 0])).sep_mem htr hzf.satisfiesComprehension hpSet
   obtain ⟨A, hAM, hAD, hAanti, hAmax⟩ :=
     hM.exists_maxAntichain_subset hP hpSet hleSet hDM ZFSet.sep_subset
   let HasW : M → M → Prop := fun a y ↦
-    y.1.IsOrdinal ∧ ∃ V τ : M, V.1 = rankSlice M y.1.rank ∧ τ.1 ∈ V.1 ∧
-      PfaForces M pSet leSet a.1 φ (fun b ↦ (v b).1) (Fin.snoc (fun i ↦ (xs i).1) τ.1)
+    y.val.IsOrdinal ∧ ∃ V τ : M, V.val = rankSlice M y.val.rank ∧ τ.val ∈ V.val ∧
+      PfaForces M pSet leSet a.val φ (fun b ↦ (v b).val) (Fin.snoc (fun i ↦ (xs i).val) τ.val)
   have hHasW : ModelDef M 2 fun ys ↦ HasW (ys 0) (ys 1) :=
     ModelDef.congr (fun ys ↦ by
       simp only [HasW, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -895,13 +899,13 @@ theorem IsZFCModel.exists_forces_witness {M : ZFClass.{u}} (hM : M.IsZFCModel)
         ((uDef_isRankSlice.toModelDef hzf).relabel ![3, 1]).and <|
         (ModelDef.of_mem 0 1).and (hFdef.relabel ![2, 0])
   let Rmin : M → M → Prop := fun a y ↦
-    (HasW a y ∧ ∀ γ : M, γ.1 ∈ y.1 → ¬ HasW a γ)
+    (HasW a y ∧ ∀ γ : M, γ.val ∈ y.val → ¬ HasW a γ)
   have hRmin : ModelDef M 2 fun ys ↦ Rmin (ys 0) (ys 1) :=
     ModelDef.congr (fun ys ↦ by
       simp only [Rmin, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val]) <|
       hHasW.and (ModelDef.all ((ModelDef.of_mem 0 2).imp (hHasW.relabel ![1, 0]).not))
-  have htot : ∀ a : M, a.1 ∈ A → ∃! y : M, Rmin a y := fun a haA ↦ by
+  have htot : ∀ a : M, a.val ∈ A → ∃! y : M, Rmin a y := fun a haA ↦ by
     obtain ⟨_, _, τ₀, hτ₀M, hτ₀for⟩ := ZFSet.mem_sep.mp (hAD haA)
     let S : Set Ordinal.{u} := {o | ∃ ho : o.toZFSet ∈ M, HasW a ⟨o.toZFSet, ho⟩}
     have hSne : S.Nonempty := by
@@ -913,13 +917,14 @@ theorem IsZFCModel.exists_forces_witness {M : ZFClass.{u}} (hM : M.IsZFCModel)
     obtain ⟨ho₀, hHas0⟩ := csInf_mem hSne
     refine ⟨⟨(sInf S).toZFSet, ho₀⟩, ⟨hHas0, fun γ hγ hγHas ↦ ?_⟩, fun y hy ↦ ?_⟩
     · obtain ⟨o, ho, hγEq⟩ := Ordinal.mem_toZFSet_iff.mp hγ
-      have hoS : o ∈ S := ⟨hγEq ▸ γ.2, by convert hγHas using 1; exact Subtype.ext hγEq⟩
+      have hoS : o ∈ S := ⟨hγEq ▸ γ.property, by convert hγHas using 1; exact Subtype.ext hγEq⟩
       exact not_le_of_gt ho (csInf_le (OrderBot.bddBelow S) hoS)
-    · have hyOrd : y.1.IsOrdinal := hy.1.1
-      have hyEq : y.1.rank.toZFSet = y.1 := hyOrd.toZFSet_rank_eq
-      have hyS : y.1.rank ∈ S := ⟨hyEq.symm ▸ y.2, by convert hy.1 using 1; exact Subtype.ext hyEq⟩
-      have hle : sInf S ≤ y.1.rank := csInf_le (OrderBot.bddBelow S) hyS
-      have hge : y.1.rank ≤ sInf S := by
+    · have hyOrd : y.val.IsOrdinal := hy.1.1
+      have hyEq : y.val.rank.toZFSet = y.val := hyOrd.toZFSet_rank_eq
+      have hyS : y.val.rank ∈ S :=
+          ⟨hyEq.symm ▸ y.property, by convert hy.1 using 1; exact Subtype.ext hyEq⟩
+      have hle : sInf S ≤ y.val.rank := csInf_le (OrderBot.bddBelow S) hyS
+      have hge : y.val.rank ≤ sInf S := by
         by_contra! hlt
         exact hy.2 ⟨(sInf S).toZFSet, ho₀⟩
           (hyEq ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hlt) hHas0
@@ -930,12 +935,13 @@ theorem IsZFCModel.exists_forces_witness {M : ZFClass.{u}} (hM : M.IsZFCModel)
   let W := rankSlice M β
   have hWM : W ∈ M := hzf.pfa_rSlice_mem hβM
   have htotChoice : ∀ a ∈ A, ∃ τ ∈ W,
-      PfaForces M pSet leSet a φ (fun b ↦ (v b).1) (Fin.snoc (fun i ↦ (xs i).1) τ) := fun a haA ↦ by
+      PfaForces M pSet leSet a φ (fun b ↦ (v b).val) (Fin.snoc (fun i ↦ (xs i).val) τ) :=
+          fun a haA ↦ by
     obtain ⟨y, hyR, _⟩ := htot ⟨a, htr.mem_of_mem hAM haA⟩ haA
-    have hyY : y.1 ∈ Y := (hYiff y.1).mpr ⟨y.2, ⟨a, htr.mem_of_mem hAM haA⟩, haA, hyR⟩
+    have hyY : y.val ∈ Y := (hYiff y.val).mpr ⟨y.property, ⟨a, htr.mem_of_mem hAM haA⟩, haA, hyR⟩
     obtain ⟨_, V, τ, hV, hτV, hτfor⟩ := hyR.1
-    refine ⟨τ.1, mem_rankSlice_iff.mpr ⟨ZFSet.mem_vonNeumann.mpr ?_, τ.2⟩, hτfor⟩
-    have hτlt : τ.1.rank < y.1.rank :=
+    refine ⟨τ.val, mem_rankSlice_iff.mpr ⟨ZFSet.mem_vonNeumann.mpr ?_, τ.property⟩, hτfor⟩
+    have hτlt : τ.val.rank < y.val.rank :=
       ZFSet.mem_vonNeumann.mp (mem_rankSlice_iff.mp (hV ▸ hτV)).1
     exact hτlt.trans (ZFSet.rank_lt_of_mem hyY)
   obtain ⟨f, hfM, hfFunc, hfSpec⟩ := hM.pfa_exists_choice hAM hWM hFdef htotChoice
@@ -948,7 +954,8 @@ theorem IsZFCModel.exists_forces_witness {M : ZFClass.{u}} (hM : M.IsZFCModel)
     ⟨hr₁, hP.2.2.2.1 r₁ hr₁ q hq p hp hr₁q hqp, σ, hσM, hσfor⟩
   obtain ⟨a, haA, _, _, r₂, hr₂, hr₂r₁, hr₂a⟩ := hAmax r₁ hr₁D
   obtain ⟨fa, hafa, _⟩ := hfFunc.2 a haA
-  have hfor_fa : PfaForces M pSet leSet r₂ φ (fun b ↦ (v b).1) (Fin.snoc (fun i ↦ (xs i).1) fa) :=
+  have hfor_fa : PfaForces M pSet leSet r₂ φ (fun b ↦ (v b).val) (Fin.snoc (fun i ↦
+      (xs i).val) fa) :=
     PfaForces.mono hP hr₂ hr₂a (hfSpec a haA fa hafa)
   have hEq : ForcesEq pSet leSet r₂ fa τ :=
     (ForcesEq.mono hP hr₂ hr₂a (hτMix a haA fa hafa)).symm
@@ -967,7 +974,7 @@ section NiceNames
 /-- Canonical nice subset name `σ_F = {⟨x̌, p⟩ | x ∈ X, p ∈ F(x)}` determined by a function
 `F : X → antichainsM M pSet leSet`. -/
 noncomputable def niceSubName (one X pSet F : ZFSet.{u}) : ZFSet.{u} :=
-  ((ZFSet.iUnion fun x : X ↦ {ZFSet.checkName one x.1}).prod pSet).sep fun z ↦
+  ((ZFSet.iUnion fun x : X ↦ {ZFSet.checkName one x.val}).prod pSet).sep fun z ↦
     ∃ x ∈ X, ∃ p ∈ pSet, z = ZFSet.pair (ZFSet.checkName one x) p ∧
       ∃ A, ZFSet.pair x A ∈ F ∧ p ∈ A
 
@@ -987,7 +994,7 @@ theorem IsZFModel.niceSubName_mem {M : ZFClass.{u}} (hM : M.IsZFModel)
     niceSubName one X pSet F ∈ M := by
   let htr := hM.isTransitiveClass; let hrud := hM.isRudimentaryClosed
   obtain ⟨cf, hcfM, hcfpf, hcfdom, hcfval⟩ := hM.exists_checkName_func hone hXM
-  have himgEq : (ZFSet.iUnion fun x : X ↦ {ZFSet.checkName one x.1}) = ZFSet.pfaRn cf := by
+  have himgEq : (ZFSet.iUnion fun x : X ↦ {ZFSet.checkName one x.val}) = ZFSet.pfaRn cf := by
     ext c
     simp only [ZFSet.mem_iUnion, ZFSet.mem_singleton, Subtype.exists, ZFSet.pfa_mem_ran_i]
     constructor
@@ -995,7 +1002,7 @@ theorem IsZFModel.niceSubName_mem {M : ZFClass.{u}} (hM : M.IsZFModel)
     · rintro ⟨x, hxc⟩
       have hxX : x ∈ X := hcfdom ▸ ZFSet.pfa_mem_dom_i.mpr ⟨c, hxc⟩
       exact ⟨x, hxX, hcfpf.2 x c _ hxc (hcfval x hxX)⟩
-  have hbaseM : ((ZFSet.iUnion fun x : X ↦ {ZFSet.checkName one x.1}).prod pSet) ∈ M :=
+  have hbaseM : ((ZFSet.iUnion fun x : X ↦ {ZFSet.checkName one x.val}).prod pSet) ∈ M :=
     himgEq ▸ hrud.prod_mem (hM.zfRan_mem hcfM) hpSet
   refine (ModelDef.congr (fun xs ↦ by
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
@@ -1008,8 +1015,8 @@ theorem IsZFModel.niceSubName_mem {M : ZFClass.{u}} (hM : M.IsZFModel)
       exact ⟨⟨x, hxM⟩, hx, ⟨ZFSet.checkName one x, hcM⟩, hcfval x hx, ⟨p, hpM⟩, hp, hz,
         ⟨A, hAM⟩, hxA, hpA⟩
     · rintro ⟨x, hx, c, hxc, p, hp, hz, A, hxA, hpA⟩
-      have hcEq : c.1 = ZFSet.checkName one x.1 := hcfpf.2 x.1 c.1 _ hxc (hcfval x.1 hx)
-      exact ⟨x.1, hx, p.1, hp, hcEq ▸ hz, A.1, hxA, hpA⟩) <|
+      have hcEq : c.val = ZFSet.checkName one x.val := hcfpf.2 x.val c.val _ hxc (hcfval x.val hx)
+      exact ⟨x.val, hx, p.val, hp, hcEq ▸ hz, A.val, hxA, hpA⟩) <|
     ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨X, hXM⟩).and <|
     ModelDef.ex <| (mDef_pairMem_const htr ⟨cf, hcfM⟩ 1 0).and <|
     ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨pSet, hpSet⟩).and <|
@@ -1051,31 +1058,31 @@ theorem IsZFCModel.exists_niceSubName {M : ZFClass.{u}} (hM : M.IsZFCModel)
     ∃ c, ZFSet.pair x c ∈ cf ∧ IsModelAntichain pSet leSet A ∧
       (∀ p ∈ A, ForcesMem pSet leSet p c τ) ∧
       (∀ q ∈ pSet, ForcesMem pSet leSet q c τ → ∃ a ∈ A, IsModelCompat pSet leSet q a)
-  have hFmem : ModelDef M 2 fun xs ↦ ForcesMem pSet leSet (xs 0).1 (xs 1).1 τ :=
+  have hFmem : ModelDef M 2 fun xs ↦ ForcesMem pSet leSet (xs 0).val (xs 1).val τ :=
     ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val]) <|
       ((((uDef_forcesMem.toModelDef hzf).fix ⟨pSet, hpSet⟩).fix ⟨leSet, hleSet⟩).relabel
         ![1, 2, 0]).fix ⟨τ, hτM⟩
-  have hComp : ModelDef M 2 fun xs ↦ IsModelCompat pSet leSet (xs 0).1 (xs 1).1 :=
+  have hComp : ModelDef M 2 fun xs ↦ IsModelCompat pSet leSet (xs 0).val (xs 1).val :=
     ModelDef.congr (fun xs ↦ by
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]) <|
       ((uDef_isModelCompat.toModelDef htr).fix ⟨pSet, hpSet⟩).fix ⟨leSet, hleSet⟩
-  have hRdef : ModelDef M 2 fun xs ↦ R (xs 0).1 (xs 1).1 :=
+  have hRdef : ModelDef M 2 fun xs ↦ R (xs 0).val (xs 1).val :=
     ModelDef.congr (fun xs ↦ by
       simp only [R, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val]
       constructor
       · rintro ⟨c, hxc, hanti, h1, h2⟩
         refine ⟨⟨c, pfa_pairR_mem htr (htr.mem_of_mem hcfM hxc)⟩, hxc, hanti,
-          fun p hp ↦ h1 p.1 hp, fun q hq hf ↦ ?_⟩
-        obtain ⟨a, ha, hc⟩ := h2 q.1 hq hf
-        exact ⟨⟨a, htr.mem_of_mem (xs 1).2 ha⟩, ha, hc⟩
+          fun p hp ↦ h1 p.val hp, fun q hq hf ↦ ?_⟩
+        obtain ⟨a, ha, hc⟩ := h2 q.val hq hf
+        exact ⟨⟨a, htr.mem_of_mem (xs 1).property ha⟩, ha, hc⟩
       · rintro ⟨c, hxc, hanti, h1, h2⟩
-        refine ⟨c.1, hxc, hanti, fun p hp ↦ h1 ⟨p, htr.mem_of_mem (xs 1).2 hp⟩ hp,
+        refine ⟨c.val, hxc, hanti, fun p hp ↦ h1 ⟨p, htr.mem_of_mem (xs 1).property hp⟩ hp,
           fun q hq hf ↦ ?_⟩
         obtain ⟨a, ha, hc⟩ := h2 ⟨q, htr.mem_of_mem hpSet hq⟩ hq hf
-        exact ⟨a.1, ha, hc⟩) <|
+        exact ⟨a.val, ha, hc⟩) <|
       ModelDef.ex <| (mDef_pairMem_const htr ⟨cf, hcfM⟩ 1 0).and <|
         ((((uDef_isModelAntichain.toModelDef htr).fix ⟨pSet, hpSet⟩).fix ⟨leSet, hleSet⟩).relabel
           ![2]).and <|
@@ -1125,8 +1132,8 @@ theorem IsZFCModel.exists_niceSubName {M : ZFClass.{u}} (hM : M.IsZFCModel)
         simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
         refine or_congr
           ⟨fun ⟨a, ha, hqa⟩ ↦ ⟨⟨a, htr.mem_of_mem hAM' ha⟩, ha, hqa⟩,
-           fun ⟨a, ha, hqa⟩ ↦ ⟨a.1, ha, hqa⟩⟩
-          ⟨fun h s hs hf ↦ h s.1 hs hf, fun h s hs hf ↦ h ⟨s, htr.mem_of_mem hpSet hs⟩ hs hf⟩) <|
+           fun ⟨a, ha, hqa⟩ ↦ ⟨a.val, ha, hqa⟩⟩
+          ⟨fun h s hs hf ↦ h s.val hs hf, fun h s hs hf ↦ h ⟨s, htr.mem_of_mem hpSet hs⟩ hs hf⟩) <|
         (ModelDef.ex ((ModelDef.of_mem_const 0 ⟨A, hAM'⟩).and
           (mDef_pairMem_const htr ⟨leSet, hleSet⟩ 1 0))).or <|
         ModelDef.all ((ModelDef.of_mem_const 0 ⟨pSet, hpSet⟩).imp <|
@@ -1152,7 +1159,7 @@ theorem IsZFCModel.exists_niceSubName {M : ZFClass.{u}} (hM : M.IsZFCModel)
 /-- Canonical nice ordinal name `ordName one A h = {⟨η̌, a⟩ | a ∈ A, η ∈ h(a)}` determined by a
 maximal antichain `A` and function `h : A → μ.toZFSet`. -/
 noncomputable def ordName (one A h : ZFSet.{u}) : ZFSet.{u} :=
-  ((ZFSet.iUnion fun η : ZFSet.sUnion (ZFSet.pfaRn h) ↦ {ZFSet.checkName one η.1}).prod A).sep
+  ((ZFSet.iUnion fun η : ZFSet.sUnion (ZFSet.pfaRn h) ↦ {ZFSet.checkName one η.val}).prod A).sep
     fun z ↦ ∃ a ∈ A, ∃ α, ZFSet.pair a α ∈ h ∧ ∃ η ∈ α, z = ZFSet.pair (ZFSet.checkName one η) a
 
 @[simp]
@@ -1173,7 +1180,7 @@ theorem IsZFModel.ordName_mem {M : ZFClass.{u}} (hM : M.IsZFModel)
   let U := ZFSet.sUnion (ZFSet.pfaRn h)
   have hUM : U ∈ M := hrud.sUnion_mem (hM.zfRan_mem hhM)
   obtain ⟨cf, hcfM, hcfpf, hcfdom, hcfval⟩ := hM.exists_checkName_func hone hUM
-  have himgEq : (ZFSet.iUnion fun η : U ↦ {ZFSet.checkName one η.1}) = ZFSet.pfaRn cf := by
+  have himgEq : (ZFSet.iUnion fun η : U ↦ {ZFSet.checkName one η.val}) = ZFSet.pfaRn cf := by
     ext c
     simp only [ZFSet.mem_iUnion, ZFSet.mem_singleton, Subtype.exists, ZFSet.pfa_mem_ran_i]
     constructor
@@ -1181,7 +1188,7 @@ theorem IsZFModel.ordName_mem {M : ZFClass.{u}} (hM : M.IsZFModel)
     · rintro ⟨η, hηc⟩
       have hηU : η ∈ U := hcfdom ▸ ZFSet.pfa_mem_dom_i.mpr ⟨c, hηc⟩
       exact ⟨η, hηU, hcfpf.2 η c _ hηc (hcfval η hηU)⟩
-  have hbaseM : ((ZFSet.iUnion fun η : U ↦ {ZFSet.checkName one η.1}).prod A) ∈ M :=
+  have hbaseM : ((ZFSet.iUnion fun η : U ↦ {ZFSet.checkName one η.val}).prod A) ∈ M :=
     himgEq ▸ hrud.prod_mem (hM.zfRan_mem hcfM) hAM
   refine (ModelDef.congr (fun xs ↦ by
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
@@ -1194,10 +1201,10 @@ theorem IsZFModel.ordName_mem {M : ZFClass.{u}} (hM : M.IsZFModel)
       exact ⟨⟨a, haM⟩, ha, ⟨α, hαM⟩, haα, ⟨η, hηM⟩, hηα,
         ⟨ZFSet.checkName one η, hM.pfa_check_mem hone hηM⟩, hcfval η hηU, hz⟩
     · rintro ⟨a, ha, α, haα, η, hηα, c, hηc, hz⟩
-      have hηU : η.1 ∈ U :=
-        ZFSet.mem_sUnion.mpr ⟨α.1, ZFSet.pfa_mem_ran_i.mpr ⟨a.1, haα⟩, hηα⟩
-      have hcEq : c.1 = ZFSet.checkName one η.1 := hcfpf.2 η.1 c.1 _ hηc (hcfval η.1 hηU)
-      exact ⟨a.1, ha, α.1, haα, η.1, hηα, hcEq ▸ hz⟩) <|
+      have hηU : η.val ∈ U :=
+        ZFSet.mem_sUnion.mpr ⟨α.val, ZFSet.pfa_mem_ran_i.mpr ⟨a.val, haα⟩, hηα⟩
+      have hcEq : c.val = ZFSet.checkName one η.val := hcfpf.2 η.val c.val _ hηc (hcfval η.val hηU)
+      exact ⟨a.val, ha, α.val, haα, η.val, hηα, hcEq ▸ hz⟩) <|
     ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨A, hAM⟩).and <|
     ModelDef.ex <| (mDef_pairMem_const htr ⟨h, hhM⟩ 1 0).and <|
     ModelDef.ex <| (ModelDef.of_mem 0 1).and <|
@@ -1266,7 +1273,7 @@ theorem IsZFCModel.exists_ordName {M : ZFClass.{u}} (hM : M.IsZFCModel)
   let hzf := hM.isZFModel; let htr := hzf.isTransitiveClass
   have hone : one ∈ M := htr.mem_of_mem hpSet hP.1
   obtain ⟨cf, hcfM, hcfpf, _, hcfval⟩ := hzf.exists_checkName_func hone hμM
-  have hFeq : ModelDef M 2 fun xs ↦ ForcesEq pSet leSet (xs 0).1 τ (xs 1).1 :=
+  have hFeq : ModelDef M 2 fun xs ↦ ForcesEq pSet leSet (xs 0).val τ (xs 1).val :=
     ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val]) <|
@@ -1274,19 +1281,19 @@ theorem IsZFCModel.exists_ordName {M : ZFClass.{u}} (hM : M.IsZFCModel)
         ![1, 0, 2]).fix ⟨τ, hτM⟩
   let R : ZFSet.{u} → ZFSet.{u} → Prop := fun q α ↦
     ∃ c, ZFSet.pair α c ∈ cf ∧ ForcesEq pSet leSet q τ c
-  have hRdef : ModelDef M 2 fun xs ↦ R (xs 0).1 (xs 1).1 :=
+  have hRdef : ModelDef M 2 fun xs ↦ R (xs 0).val (xs 1).val :=
     ModelDef.congr (fun xs ↦ by
       simp only [R, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val]
       exact ⟨fun ⟨c, hαc, hf⟩ ↦ ⟨⟨c, pfa_pairR_mem htr (htr.mem_of_mem hcfM hαc)⟩, hαc, hf⟩,
-        fun ⟨c, hαc, hf⟩ ↦ ⟨c.1, hαc, hf⟩⟩) <|
+        fun ⟨c, hαc, hf⟩ ↦ ⟨c.val, hαc, hf⟩⟩) <|
       ModelDef.ex ((mDef_pairMem_const htr ⟨cf, hcfM⟩ 2 0).and (hFeq.relabel ![1, 0]))
   let D := pSet.sep fun q ↦ ∃ α ∈ μ.toZFSet, R q α
   have hDM : D ∈ M :=
     (ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
       exact ⟨fun ⟨α, hα, hR⟩ ↦ ⟨⟨α, htr.mem_of_mem hμM hα⟩, hα, hR⟩,
-        fun ⟨α, hα, hR⟩ ↦ ⟨α.1, hα, hR⟩⟩) <|
+        fun ⟨α, hα, hR⟩ ↦ ⟨α.val, hα, hR⟩⟩) <|
       ModelDef.ex ((ModelDef.of_mem_const 0 ⟨μ.toZFSet, hμM⟩).and (hRdef.relabel ![1, 0]))).sep_mem
       htr hzf.satisfiesComprehension hpSet
   obtain ⟨A, hAM, hAD, hAanti, hAmax⟩ :=

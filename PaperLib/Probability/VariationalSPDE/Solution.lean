@@ -227,7 +227,7 @@ theorem IsCylindricalHSWienerIntegral.congr_integrand {Φ₁ Φ₂ : ℝ≥0 →
         ∫ s in Icc (0 : ℝ) t, (Φ₂ s.toNNReal ω).hilbertSchmidtNorm ^ 2 :=
     setIntegral_congr_fun measurableSet_Icc fun s hs ↦ by
       rw [hΦ s.toNNReal ((Real.toNNReal_le_iff_le_coe.mpr hs.2).trans ht) ω]
-  refine ⟨fun t ht ↦ (funext fun q : Iic t × Ω ↦ hΦ q.1 (q.1.2.trans ht) q.2) ▸
+  refine ⟨fun t ht ↦ (funext fun q : Iic t × Ω ↦ hΦ q.1 (q.1.property.trans ht) q.2) ▸
       hI.isStronglyProgressiveOn t ht,
     fun t ht ω ↦ hΦ t ht ω ▸ hI.isHilbertSchmidt ht ω,
     hI.ae_integrableOn_hilbertSchmidtNorm_sq.mono fun ω hi ↦ hi.congr_fun (fun s hs ↦ by
@@ -424,7 +424,7 @@ theorem IsCylindricalInnerIntegral.congr_integrand {Φ₁ Φ₂ : ℝ≥0 → Ω
     IsCylindricalInnerIntegral ℱ P β e T X Φ₂ M := by
   rcases hM.exists_approx with ⟨Mn, hMn, hlim⟩
   exact ⟨hM.hasContinuousSupMoment_state,
-    fun t ht ↦ (funext fun q : Set.Iic t × Ω ↦ hΦ q.1 (q.1.2.trans ht) q.2) ▸
+    fun t ht ↦ (funext fun q : Set.Iic t × Ω ↦ hΦ q.1 (q.1.property.trans ht) q.2) ▸
       hM.isStronglyProgressiveOn_diffusion t ht,
     fun t ht ω ↦ hΦ t ht ω ▸ hM.isHilbertSchmidt_diffusion ht ω,
     hM.ae_integrableOn_hilbertSchmidtNorm_sq.mono fun ω hi ↦ hi.congr_fun (fun s hs ↦ by

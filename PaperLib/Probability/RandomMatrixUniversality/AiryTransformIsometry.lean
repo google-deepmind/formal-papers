@@ -572,7 +572,7 @@ private lemma airyTransform_Ioi_zero_memLp_and_eLpNorm {f : ℝ → ℝ}
   have hTgn_norm (n : ℕ) : eLpNorm (T (g n)) 2 volume = eLpNorm (g n) 2 μp := by
     rw [funext (hTg_eq n), eLpNorm_airyTransform_smooth (hg_cd n) (hg_supp n), hgn_norm n]
   have hTgn_mem (n : ℕ) : MemLp (T (g n)) 2 volume := by
-    rw [memLp_iff, hTgn_norm n]
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num), hTgn_norm n]
     exact (((hg_cd n).continuous.memLp_of_hasCompactSupport (hg_supp n)).restrict _).eLpNorm_lt_top
   have hTdiff_norm (m n : ℕ) :
       eLpNorm (T (g m) - T (g n)) 2 volume = eLpNorm (g m - g n) 2 μp := by

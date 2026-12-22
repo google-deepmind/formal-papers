@@ -964,14 +964,14 @@ theorem exists_uniformProbMeasure_wassersteinEDist_le [PseudoMetricSpace X]
   obtain ⟨m, hm_pos, hm_le⟩ := TauCeti.exists_nat_weights_wassersteinEDist_le hd hp0 hp
     (finiteProbMeasure_compl_image_eq_zero x w) hε
   set N : ℕ := ∑ a ∈ s, m a
-  let P := Σ a : s, Fin (m a.1)
+  let P := Σ a : s, Fin (m a.val)
   have hcard : Fintype.card P = N := by
     simp only [P, Fintype.card_sigma, Fintype.card_fin, Finset.univ_eq_attach, N]
     exact Finset.sum_attach s m
   let e : Fin N ≃ P := (Fintype.equivFinOfCardEq hcard).symm
-  let y : Fin N → X := fun k ↦ (e k).1.1
+  let y : Fin N → X := fun k ↦ (e k).1.val
   refine ⟨N, hm_pos, y, fun k ↦ ?_, ?_⟩
-  · obtain ⟨i, _, hi⟩ := Finset.mem_image.1 (e k).1.2
+  · obtain ⟨i, _, hi⟩ := Finset.mem_image.1 (e k).1.property
     exact ⟨i, hi⟩
   · have hmeas : uniformProbMeasure y =
         (∑ a ∈ s, (m a : ℝ≥0∞))⁻¹ • ∑ a ∈ s, (m a : ℝ≥0∞) • Measure.dirac a := by
@@ -985,9 +985,9 @@ theorem exists_uniformProbMeasure_wassersteinEDist_le [PseudoMetricSpace X]
       congr 1
       calc
         ∑ k : Fin N, Measure.dirac (y k)
-            = ∑ q : P, Measure.dirac q.1.1 := e.sum_comp (fun q : P ↦ Measure.dirac q.1.1)
-        _ = ∑ a : s, ∑ _ : Fin (m a.1), Measure.dirac a.1 := Fintype.sum_sigma _
-        _ = ∑ a : s, (m a.1 : ℝ≥0∞) • Measure.dirac a.1 := by
+            = ∑ q : P, Measure.dirac q.1.val := e.sum_comp (fun q : P ↦ Measure.dirac q.1.val)
+        _ = ∑ a : s, ∑ _ : Fin (m a.val), Measure.dirac a.val := Fintype.sum_sigma _
+        _ = ∑ a : s, (m a.val : ℝ≥0∞) • Measure.dirac a.val := by
               refine Finset.sum_congr rfl fun a _ ↦ ?_
               rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin,
                 ← Nat.cast_smul_eq_nsmul ℝ≥0∞]

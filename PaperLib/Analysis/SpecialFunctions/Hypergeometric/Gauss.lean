@@ -8,6 +8,7 @@ import Mathlib.Analysis.Analytic.Binomial
 import Mathlib.Analysis.Calculus.SmoothSeries
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Gauss's Ordinary Hypergeometric Function: ODE, Euler Integral, and Euler Transformation
@@ -41,17 +42,6 @@ open Filter Finset Polynomial
 open scoped Nat Topology
 
 section Helpers
-
-private lemma eval_ascPochhammer_succ_left {R : Type*} [CommSemiring R] (n : ℕ) (a : R) :
-    (ascPochhammer R (n + 1)).eval a = a * (ascPochhammer R n).eval (a + 1) := by
-  have h1 : (X + 1 : R[X]) = (X + 1 : ℕ[X]).map (algebraMap ℕ R) := by simp
-  rw [ascPochhammer_succ_left, eval_mul, eval_X, h1, ascPochhammer_eval_comp]; simp
-
-private lemma ascPochhammer_eval_add_nat {R : Type*} [CommSemiring R] (m n : ℕ) (a : R) :
-    (ascPochhammer R (m + n)).eval a =
-      (ascPochhammer R m).eval a * (ascPochhammer R n).eval (a + m) := by
-  have h1 : (X + (m : R[X])) = (X + (m : ℕ[X])).map (algebraMap ℕ R) := by simp
-  rw [← ascPochhammer_mul, eval_mul, h1, ascPochhammer_eval_comp]; simp
 
 private lemma ascPochhammer_eval_rev {R : Type*} [CommRing R] (k : ℕ) (u : R) :
     (-1 : R) ^ k * (ascPochhammer R k).eval (1 - u - k) = (ascPochhammer R k).eval u := by
@@ -90,7 +80,7 @@ private lemma sum_choose_euler_ascPochhammer {R : Type*} [CommRing R] (a b c : R
     have hpoch : (ascPochhammer R (n - k)).eval (a + b - c) *
         (ascPochhammer R (k - i)).eval (a + b - c + (n - k : ℕ)) =
         (ascPochhammer R (n - i)).eval (a + b - c) := by
-      rw [← ascPochhammer_eval_add_nat, show (n - k) + (k - i) = n - i by omega]
+      rw [← TauCeti.ascPochhammer_add_eval, show (n - k) + (k - i) = n - i by omega]
     linear_combination ((ascPochhammer R (n - i)).eval (a + b - c) *
       (ascPochhammer R i).eval (1 - a - n) * (-1 : R) ^ k * (ascPochhammer R k).eval (c - a) *
       (ascPochhammer R (n - k)).eval (c + k)) * hcomb +
@@ -116,20 +106,21 @@ private lemma sum_choose_euler_ascPochhammer {R : Type*} [CommRing R] (a b c : R
         (n.choose i : R) * (ascPochhammer R (n - i)).eval (a + b - c) *
           ((-1 : R) ^ i * (ascPochhammer R i).eval (1 - a - n)) *
           (ascPochhammer R i).eval (c - a) *
-          ∑ m ∈ range (n - i + 1), ((n - i).choose m : R) * (-1 : R) ^ m *
+          ∑ m ∈ range (n - i + 1), (-1 : R) ^ m * ((n - i).choose m : R) *
             (ascPochhammer R m).eval ((c + i) - a) *
             (ascPochhammer R (n - i - m)).eval ((c + i) + m) := by
       rw [mul_sum]; refine sum_congr rfl fun m _ ↦ ?_
       rw [Nat.add_sub_cancel_left, show n - (i + m) = n - i - m by omega, pow_add,
-        ascPochhammer_eval_add_nat i m (c - a), show c - a + (i : R) = (c + i) - a by ring,
+        TauCeti.ascPochhammer_add_eval (c - a) i m, show c - a + (i : R) = (c + i) - a by ring,
         Nat.cast_add, show c + ((i : R) + m) = (c + i) + m by ring]; ring
     have ha : ((-1 : R) ^ i * (ascPochhammer R i).eval (1 - a - n)) *
         (ascPochhammer R (n - i)).eval a = (ascPochhammer R n).eval a := by
       have hrev := ascPochhammer_eval_rev i (a + (n - i : ℕ))
       rw [show 1 - (a + ((n - i : ℕ) : R)) - (i : R) = 1 - a - n by rw [Nat.cast_sub hin]; ring]
         at hrev
-      rw [hrev, mul_comm, ← ascPochhammer_eval_add_nat (n - i) i a, Nat.sub_add_cancel hin]
-    rw [hfactor, sum_choose_neg_one_pow_ascPochhammer a (c + i) (n - i)]
+      rw [hrev, mul_comm, ← TauCeti.ascPochhammer_add_eval a (n - i) i, Nat.sub_add_cancel hin]
+    rw [hfactor, TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer (n - i) ((c + i) - a) (c + i),
+      sub_sub_cancel]
     linear_combination (n.choose i : R) * (ascPochhammer R i).eval (c - a) *
       (ascPochhammer R (n - i)).eval (a + b - c) * ha
   rw [sum_congr rfl houter, ← mul_sum, ← ascPochhammer_eval_add_eq_sum (c - a) (a + b - c) n,
@@ -155,14 +146,6 @@ private lemma sum_range_mul_swap {R : Type*} [Semiring R] (f g : ℕ → R) (n :
   simp only [Nat.add_succ_sub_one, add_zero]
   exact sum_congr rfl fun j hj ↦ by rw [Nat.sub_sub_self (Nat.lt_succ_iff.mp (mem_range.mp hj))]
 
-private lemma hasSum_mul_pow_shift₁ {𝕂 : Type*} [RCLike 𝕂] (g : ℕ → 𝕂) (z S : 𝕂)
-    (hg : HasSum (fun m : ℕ ↦ g m * z ^ m) S) :
-    HasSum (fun n : ℕ ↦ if n = 0 then 0 else g (n - 1) * z ^ n) (z * S) := by
-  rw [← hasSum_nat_add_iff' 1]
-  simp only [range_one, sum_singleton, ↓reduceIte, sub_zero, Nat.add_one_ne_zero,
-    Nat.add_sub_cancel]
-  exact (hg.mul_left z).congr_fun fun m ↦ by rw [pow_succ]; ring
-
 end Helpers
 
 section GaussGeneral
@@ -170,8 +153,8 @@ section GaussGeneral
 /-- Upper-parameter symmetry `ordinaryHypergeometric a b c x = ordinaryHypergeometric b a c x`. -/
 theorem ordinaryHypergeometric_symm {𝕂 𝔸 : Type*} [Field 𝕂] [Ring 𝔸] [Algebra 𝕂 𝔸]
     [TopologicalSpace 𝔸] [IsTopologicalRing 𝔸] (a b c : 𝕂) (x : 𝔸) :
-    ordinaryHypergeometric a b c x = ordinaryHypergeometric b a c x := by
-  simp only [ordinaryHypergeometric, ordinaryHypergeometricSeries_symm]
+    ordinaryHypergeometric a b c x = ordinaryHypergeometric b a c x :=
+  TauCeti.ordinaryHypergeometric_symm a b c x
 
 /-- **Chu–Vandermonde polynomial evaluation of `₂F₁` at `z = 1`**: over any topological field
 `𝕂` of characteristic zero, if `c + k ≠ 0` for all `k < m`, then
@@ -181,35 +164,18 @@ theorem ordinaryHypergeometric_neg_natCast_one {𝕂 : Type*} [Field 𝕂] [Char
     (hc : ∀ k < m, c + k ≠ 0) :
     ordinaryHypergeometric (-(m : 𝕂)) b c (1 : 𝕂) =
       (ascPochhammer 𝕂 m).eval (c - b) / (ascPochhammer 𝕂 m).eval c := by
-  rw [ordinaryHypergeometric, ordinaryHypergeometric_sum_eq, tsum_eq_sum (s := range (m + 1))]
-  · have hcm_ne : (ascPochhammer 𝕂 m).eval c ≠ 0 := ascPochhammer_eval_ne_zero hc
-    rw [eq_div_iff hcm_ne, sum_mul]
-    have hterm : ∀ k ∈ range (m + 1),
-        (((k ! : 𝕂)⁻¹ * (ascPochhammer 𝕂 k).eval (-(m : 𝕂)) *
-          (ascPochhammer 𝕂 k).eval b * ((ascPochhammer 𝕂 k).eval c)⁻¹) • (1 : 𝕂) ^ k) *
-          (ascPochhammer 𝕂 m).eval c =
-        (m.choose k : 𝕂) * (-1 : 𝕂) ^ k * (ascPochhammer 𝕂 k).eval (c - (c - b)) *
-          (ascPochhammer 𝕂 (m - k)).eval (c + k) := by
-      intro k hk
-      have hkm : k ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hk)
-      have hck_ne : (ascPochhammer 𝕂 k).eval c ≠ 0 :=
-        ascPochhammer_eval_ne_zero fun j hj ↦ hc j (lt_of_lt_of_le hj hkm)
-      have hcm_split : (ascPochhammer 𝕂 m).eval c =
-          (ascPochhammer 𝕂 k).eval c * (ascPochhammer 𝕂 (m - k)).eval (c + k) := by
-        conv_lhs => rw [← Nat.add_sub_of_le hkm, ascPochhammer_eval_add_nat]
-      have hneg_m : (k ! : 𝕂)⁻¹ * (ascPochhammer 𝕂 k).eval (-(m : 𝕂)) =
-          (m.choose k : 𝕂) * (-1 : 𝕂) ^ k := by
-        rw [ascPochhammer_eval_neg_eq_descPochhammer 𝕂 (m : 𝕂) k,
-          descPochhammer_eval_eq_descFactorial, Nat.descFactorial_eq_factorial_mul_choose]
-        have hk_ne : (k ! : 𝕂) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
-        push_cast; field_simp [hk_ne]
-      simp only [smul_eq_mul, one_pow, mul_one, sub_sub_cancel]
-      rw [hcm_split, hneg_m]; field_simp [hck_ne]
-    rw [sum_congr rfl hterm, sum_choose_neg_one_pow_ascPochhammer (c - b) c m]
-  · intro n hn
-    have h0 : (ascPochhammer 𝕂 n).eval (-(m : 𝕂)) = 0 :=
-      ascPochhammer_eval_neg_natCast_of_lt (by rw [mem_range, not_lt] at hn; omega)
-    simp [h0]
+  have hcm : (ascPochhammer 𝕂 m).eval c ≠ 0 := ascPochhammer_eval_ne_zero hc
+  rw [TauCeti.ordinaryHypergeometric_neg_nat_eq_sum, eq_div_iff hcm, sum_mul,
+    ← TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer]
+  refine sum_congr rfl fun k hk ↦ ?_
+  have hkm : k ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hk)
+  have hadd := TauCeti.ascPochhammer_add_eval c k (m - k)
+  rw [Nat.add_sub_of_le hkm] at hadd
+  have hck : (ascPochhammer 𝕂 k).eval c ≠ 0 :=
+    ascPochhammer_eval_ne_zero fun j hj ↦ hc j (lt_of_lt_of_le hj hkm)
+  have hkf : (k ! : 𝕂) ≠ 0 := by exact_mod_cast k.factorial_ne_zero
+  rw [hadd, TauCeti.ascPochhammer_eval_neg_natCast, one_pow, smul_eq_mul, mul_one]
+  field_simp [hck, hkf]
 
 end GaussGeneral
 
@@ -221,41 +187,22 @@ variable {𝕂 : Type*} [RCLike 𝕂]
 theorem hasSum_ordinaryHypergeometric (a b c : 𝕂) {z : 𝕂} (hz : ‖z‖ < 1) :
     HasSum (fun n : ℕ ↦ ordinaryHypergeometricCoefficient a b c n * z ^ n)
       (ordinaryHypergeometric a b c z) := by
-  have hrad := TauCeti.one_le_radius_ordinaryHypergeometricSeries 𝕂 a b c
-  have hmem : z ∈ Metric.eball (0 : 𝕂) (ordinaryHypergeometricSeries 𝕂 a b c).radius :=
-    Metric.eball_subset_eball hrad (by
-      rw [Metric.mem_eball, edist_dist, dist_zero_right]; exact ENNReal.ofReal_lt_one.mpr hz)
-  simpa only [ordinaryHypergeometric, ordinaryHypergeometricSeries_apply_eq', smul_eq_mul] using
-    (ordinaryHypergeometricSeries 𝕂 a b c).hasSum hmem
+  simpa only [smul_eq_mul] using TauCeti.hasSum_ordinaryHypergeometric a b c hz
 
 private lemma summable_norm_ordinaryHypergeometric (a b c : 𝕂) {r : ℝ} (hr0 : 0 ≤ r)
     (hr1 : r < 1) :
     Summable (fun n : ℕ ↦ ‖ordinaryHypergeometricCoefficient a b c n‖ * r ^ n) := by
-  have hrad := TauCeti.one_le_radius_ordinaryHypergeometricSeries 𝕂 a b c
-  have hmem : (r : 𝕂) ∈ Metric.eball (0 : 𝕂) (ordinaryHypergeometricSeries 𝕂 a b c).radius :=
-    Metric.eball_subset_eball hrad (by
-      rw [Metric.mem_eball, edist_dist, dist_zero_right, RCLike.norm_ofReal, abs_of_nonneg hr0]
-      exact ENNReal.ofReal_lt_one.mpr hr1)
-  refine ((ordinaryHypergeometricSeries 𝕂 a b c).summable_norm_apply hmem).congr fun n ↦ ?_
-  rw [ordinaryHypergeometricSeries_apply_eq, smul_eq_mul, norm_mul, norm_pow, RCLike.norm_ofReal,
-    abs_of_nonneg hr0]
+  refine (TauCeti.summable_norm_ordinaryHypergeometricCoefficient_smul_pow a b c (x := (r : 𝕂))
+    (by simpa [RCLike.norm_ofReal, abs_of_nonneg hr0] using hr1)).congr fun n ↦ ?_
+  rw [smul_eq_mul, norm_mul, norm_pow, RCLike.norm_ofReal, abs_of_nonneg hr0]
 
 private lemma mul_succ_ordinaryHypergeometricCoefficient (a b : 𝕂) {c : 𝕂} (hc : c ≠ 0) (n : ℕ) :
     ((n : 𝕂) + 1) * ordinaryHypergeometricCoefficient a b c (n + 1) =
       a * b / c * ordinaryHypergeometricCoefficient (a + 1) (b + 1) (c + 1) n := by
-  simp only [ordinaryHypergeometricCoefficient, eval_ascPochhammer_succ_left, Nat.factorial_succ,
-    Nat.cast_mul, Nat.cast_add, Nat.cast_one]
+  simp only [ordinaryHypergeometricCoefficient, TauCeti.ascPochhammer_succ_eval_left,
+    Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
   have hn1 : ((n : 𝕂) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
   rw [mul_inv, mul_inv]; field_simp [hc, hn1]
-
-private lemma gauss_coeff_recurrence (a b : 𝕂) {c : 𝕂} (hc : ∀ n : ℕ, c + n ≠ 0) (n : ℕ) :
-    (c + n) * (((n : 𝕂) + 1) * ordinaryHypergeometricCoefficient a b c (n + 1)) =
-      (a + n) * (b + n) * ordinaryHypergeometricCoefficient a b c n := by
-  simp only [ordinaryHypergeometricCoefficient, ascPochhammer_succ_eval, Nat.factorial_succ,
-    Nat.cast_mul, Nat.cast_add, Nat.cast_one]
-  have hn1 : ((n : 𝕂) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
-  have hcn : c + (n : 𝕂) ≠ 0 := hc n
-  rw [mul_inv, mul_inv]; field_simp [hn1, hcn]
 
 /-- **Termwise derivative of Gauss's hypergeometric function** on `‖z‖ < 1` when
 `c + n ≠ 0` for all `n : ℕ`. -/
@@ -323,68 +270,9 @@ theorem ordinaryHypergeometric_ode (a b : 𝕂) {c : 𝕂} (hc : ∀ n : ℕ, c 
     (hz : ‖z‖ < 1) :
     z * (1 - z) * deriv (deriv (ordinaryHypergeometric a b c)) z +
       (c - (a + b + 1) * z) * deriv (ordinaryHypergeometric a b c) z -
-      a * b * ordinaryHypergeometric a b c z = 0 := by
-  let f : 𝕂 → 𝕂 := ordinaryHypergeometric a b c
-  let d : ℕ → 𝕂 := ordinaryHypergeometricCoefficient a b c
-  have hc0 : c ≠ 0 := by simpa using hc 0
-  have hc1 : ∀ n : ℕ, (c + 1) + n ≠ 0 := fun n ↦ by
-    simpa [add_assoc, Nat.cast_succ, add_comm (1 : 𝕂)] using hc (n + 1)
-  have hc1_0 : c + 1 ≠ 0 := by simpa using hc1 0
-  have hf0 : HasSum (fun n : ℕ ↦ d n * z ^ n) (f z) := hasSum_ordinaryHypergeometric a b c hz
-  have hf1 : HasSum (fun n : ℕ ↦ ((n : 𝕂) + 1) * d (n + 1) * z ^ n) (deriv f z) := by
-    rw [show f = ordinaryHypergeometric a b c from rfl, deriv_ordinaryHypergeometric a b hc hz]
-    refine ((hasSum_ordinaryHypergeometric (a + 1) (b + 1) (c + 1) hz).mul_left
-      (a * b / c)).congr_fun fun n ↦ ?_
-    dsimp only [d]; rw [mul_succ_ordinaryHypergeometricCoefficient a b hc0 n, mul_assoc]
-  have hd_nhd : deriv f =ᶠ[𝓝 z]
-      fun w ↦ a * b / c * ordinaryHypergeometric (a + 1) (b + 1) (c + 1) w := by
-    filter_upwards [Metric.isOpen_ball.mem_nhds (show z ∈ Metric.ball (0 : 𝕂) 1 by
-      simpa [Metric.mem_ball, dist_zero_right] using hz)] with w hw
-    rw [Metric.mem_ball, dist_zero_right] at hw; exact deriv_ordinaryHypergeometric a b hc hw
-  have hd2_eq : deriv (deriv f) z =
-      (a * b / c) * ((a + 1) * (b + 1) / (c + 1) *
-        ordinaryHypergeometric (a + 2) (b + 2) (c + 2) z) := by
-    rw [Filter.EventuallyEq.deriv_eq hd_nhd,
-      ((hasDerivAt_ordinaryHypergeometric (a + 1) (b + 1) hc1 hz).const_mul (a * b / c)).deriv]
-    simp [add_assoc, one_add_one_eq_two]
-  have hf2 : HasSum (fun m : ℕ ↦ ((m : 𝕂) + 2) * ((m : 𝕂) + 1) * d (m + 2) * z ^ m)
-      (deriv (deriv f) z) := by
-    rw [hd2_eq]
-    refine (((hasSum_ordinaryHypergeometric (a + 2) (b + 2) (c + 2) hz).mul_left
-      ((a + 1) * (b + 1) / (c + 1))).mul_left (a * b / c)).congr_fun fun m ↦ ?_
-    have hstep1 := mul_succ_ordinaryHypergeometricCoefficient a b hc0 (m + 1)
-    have hstep2 := mul_succ_ordinaryHypergeometricCoefficient (a + 1) (b + 1) hc1_0 m
-    simp only [add_assoc, one_add_one_eq_two] at hstep2
-    dsimp only [d]; push_cast at hstep1 ⊢
-    linear_combination ((m : 𝕂) + 1) * z ^ m * hstep1 + (a * b / c) * z ^ m * hstep2
-  have hzf2 : HasSum (fun n : ℕ ↦ (n : 𝕂) * ((n : 𝕂) + 1) * d (n + 1) * z ^ n)
-      (z * deriv (deriv f) z) :=
-    (hasSum_mul_pow_shift₁ _ z _ hf2).congr_fun fun n ↦ by
-      cases n with
-      | zero => simp
-      | succ m => simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]; push_cast; ring
-  have hz2f2 : HasSum (fun n : ℕ ↦ (n : 𝕂) * ((n : 𝕂) - 1) * d n * z ^ n)
-      (z ^ 2 * deriv (deriv f) z) := by
-    have h := hasSum_mul_pow_shift₁ _ z _ hzf2
-    rw [← mul_assoc, ← sq] at h
-    refine h.congr_fun fun n ↦ ?_
-    cases n with
-    | zero => simp
-    | succ m => simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]; push_cast; ring
-  have hzf1 : HasSum (fun n : ℕ ↦ (n : 𝕂) * d n * z ^ n) (z * deriv f z) :=
-    (hasSum_mul_pow_shift₁ _ z _ hf1).congr_fun fun n ↦ by
-      cases n with
-      | zero => simp
-      | succ m => simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]; push_cast; ring
-  have hcomb := (hzf2.add (hf1.mul_left c)).sub
-    ((hz2f2.add (hzf1.mul_left (a + b + 1))).add (hf0.mul_left (a * b)))
-  have heq := hcomb.unique ((hasSum_zero (α := 𝕂)).congr_fun fun n ↦ calc
-      (n : 𝕂) * ((n : 𝕂) + 1) * d (n + 1) * z ^ n + c * (((n : 𝕂) + 1) * d (n + 1) * z ^ n) -
-        ((n : 𝕂) * ((n : 𝕂) - 1) * d n * z ^ n + (a + b + 1) * ((n : 𝕂) * d n * z ^ n) +
-          a * b * (d n * z ^ n))
-        = ((c + n) * (((n : 𝕂) + 1) * d (n + 1)) - (a + n) * (b + n) * d n) * z ^ n := by ring
-      _ = 0 := by rw [gauss_coeff_recurrence a b hc n, sub_self, zero_mul])
-  linear_combination heq
+      a * b * ordinaryHypergeometric a b c z = 0 :=
+  TauCeti.ordinaryHypergeometric_gaussEquation_of_norm_lt_one a b c
+    (fun k hk ↦ hc k (by linear_combination hk)) hz
 
 end GaussAnalytic
 
@@ -504,7 +392,7 @@ theorem ordinaryHypergeometric_euler_transform (a b : ℝ) {c x : ℝ}
         simpa [add_assoc, ← Nat.cast_add] using hc (k + j)
     have hcn_split : (ascPochhammer ℝ n).eval c =
         (ascPochhammer ℝ k).eval c * (ascPochhammer ℝ (n - k)).eval (c + k) := by
-      conv_lhs => rw [← Nat.add_sub_of_le hkn, ascPochhammer_eval_add_nat]
+      conv_lhs => rw [← Nat.add_sub_of_le hkn, TauCeti.ascPochhammer_add_eval]
     have hxpow : x ^ (n - k) * x ^ k = x ^ n := by rw [← pow_add, Nat.sub_add_cancel hkn]
     simp only [f, g, ordinaryHypergeometricCoefficient, div_eq_mul_inv]
     calc (ascPochhammer ℝ (n - k)).eval (a + b - c) * ((n - k)! : ℝ)⁻¹ * x ^ (n - k) *

@@ -50,6 +50,11 @@ dependent sums `Σ a, β a` and indexed lexicographic (ordinal) dependent sums `
 - `OrderIso.exists_preorder_nontrivial_isEmpty_sigmaLex_punit`,
   `OrderHom.finTwoBoolSigmaLexDesc`, `OrderHom.finTwoBoolSigmaLexDesc_witness`: sharpness and
   non-vacuity witnesses on nontrivial carriers.
+
+## References
+
+* Jennifer Brown, Ricardo Suárez, *Algebraic structures arising from the finite condensation on
+  linear orders*, arXiv:2505.01936 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -843,7 +848,7 @@ def sigmaLexDescOrderIso (S T : Type*) [Preorder S] [Preorder T]
       fun s₁ s₂ hlt v₁ v₂ ↦
         @OrderHom.monotone _ _ _ _ F
           (toLex ⟨s₁, v₁⟩) (toLex ⟨s₂, v₂⟩) (Sigma.Lex.le_def.mpr (Or.inl hlt))⟩
-  invFun p := sigmaLexDesc p.1 p.2
+  invFun p := sigmaLexDesc p.val p.property
   left_inv F := ((eq_sigmaLexDesc_iff F _ _).mpr fun _ ↦ rfl).symm
   right_inv _ := Subtype.ext (funext fun _ ↦ rfl)
   map_rel_iff' :=
@@ -867,7 +872,7 @@ theorem sigmaLexDescOrderIso_symm_apply {S T : Type*} [Preorder S] [Preorder T]
     {V : S → Type*} [∀ s, Preorder (V s)]
     (p : {f : ∀ s : S, V s →o T //
       ∀ ⦃s₁ s₂ : S⦄, s₁ < s₂ → ∀ (v₁ : V s₁) (v₂ : V s₂), f s₁ v₁ ≤ f s₂ v₂}) :
-    (sigmaLexDescOrderIso S T V).symm p = sigmaLexDesc p.1 p.2 :=
+    (sigmaLexDescOrderIso S T V).symm p = sigmaLexDesc p.val p.property :=
   rfl
 
 end SigmaLex

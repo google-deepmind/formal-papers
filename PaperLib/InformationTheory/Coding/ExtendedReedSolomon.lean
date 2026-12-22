@@ -47,6 +47,12 @@ fields.
   `TauCeti.exists_isMDS_isSelfDual_extendedGRSCode_zmod_five`,
   `TauCeti.exists_isMDS_isSelfDual_grsCode_zmod_five`: concrete MDS and self-dual witnesses over
   `ZMod 5`.
+
+## References
+
+* Ziteng Huang, Weijun Fang, Fang-Wei Fu, *New constructions of MDS self-dual and
+  self-orthogonal codes via GRS codes*, arXiv:2103.11665 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -70,8 +76,8 @@ coordinate at infinity). -/
 def extendedGRSEvalLinearMap (α : ι → F) (v : ι → Fˣ) (k : ℕ) :
     Polynomial.degreeLT F k →ₗ[F] (Option ι → F) where
   toFun f o := match o with
-    | none => f.1.coeff (k - 1)
-    | some i => (v i : F) * f.1.eval (α i)
+    | none => f.val.coeff (k - 1)
+    | some i => (v i : F) * f.val.eval (α i)
   map_add' f g := by
     ext o
     cases o <;> simp [mul_add]
@@ -83,8 +89,8 @@ def extendedGRSEvalLinearMap (α : ι → F) (v : ι → Fˣ) (k : ℕ) :
 theorem extendedGRSEvalLinearMap_def (α : ι → F) (v : ι → Fˣ) (k : ℕ) :
     extendedGRSEvalLinearMap α v k =
       { toFun := fun f o ↦ match o with
-          | none => f.1.coeff (k - 1)
-          | some i => (v i : F) * f.1.eval (α i)
+          | none => f.val.coeff (k - 1)
+          | some i => (v i : F) * f.val.eval (α i)
         map_add' := fun f g ↦ by ext o; cases o <;> simp [mul_add]
         map_smul' := fun c f ↦ by ext o; cases o <;> simp [mul_left_comm] } := (rfl)
 
@@ -92,13 +98,13 @@ theorem extendedGRSEvalLinearMap_def (α : ι → F) (v : ι → Fˣ) (k : ℕ) 
 @[simp, grind =]
 theorem extendedGRSEvalLinearMap_apply_some (α : ι → F) (v : ι → Fˣ) (k : ℕ)
     (f : Polynomial.degreeLT F k) (i : ι) :
-    extendedGRSEvalLinearMap α v k f (some i) = (v i : F) * f.1.eval (α i) := (rfl)
+    extendedGRSEvalLinearMap α v k f (some i) = (v i : F) * f.val.eval (α i) := (rfl)
 
 /-- Evaluation of `extendedGRSEvalLinearMap α v k f` at the coordinate at infinity `none`. -/
 @[simp, grind =]
 theorem extendedGRSEvalLinearMap_apply_none (α : ι → F) (v : ι → Fˣ) (k : ℕ)
     (f : Polynomial.degreeLT F k) :
-    extendedGRSEvalLinearMap α v k f none = f.1.coeff (k - 1) := (rfl)
+    extendedGRSEvalLinearMap α v k f none = f.val.coeff (k - 1) := (rfl)
 
 /-- The **extended Generalized Reed–Solomon (extended GRS) code** `extendedGRSCode α v k` of
 degree bound `k` on `Option ι → F`, associated to finite evaluation locus `α : ι → F` and nonzero
@@ -346,7 +352,7 @@ codeword. -/
 theorem extendedGRSEvalLinearMap_extendedGRSEncodingEquiv_symm {α : ι → F}
     (hα : Function.Injective α) (v : ι → Fˣ) {k : ℕ} (hk : k ≤ Fintype.card ι + 1)
     (x : extendedGRSCode α v k) :
-    extendedGRSEvalLinearMap α v k ((extendedGRSEncodingEquiv hα v hk).symm x) = x.1 := by
+    extendedGRSEvalLinearMap α v k ((extendedGRSEncodingEquiv hα v hk).symm x) = x.val := by
   rw [← coe_extendedGRSEncodingEquiv_apply hα v hk, LinearEquiv.apply_symm_apply]
 
 /-- When `α` is injective and `k ≤ Fintype.card ι + 1`, `extendedGRSCode α v k` has exact
@@ -384,46 +390,46 @@ theorem card_sub_add_one_le_hammingNorm_extendedGRSEvalLinearMap [DecidableEq F]
     {f : Polynomial.degreeLT F k} (hf0 : f ≠ 0) :
     Fintype.card (Option ι) - k + 1 ≤ hammingNorm (extendedGRSEvalLinearMap α v k f) := by
   classical
-  have hf_val : f.1 ≠ 0 := Subtype.coe_injective.ne hf0
-  have hdeg : f.1.natDegree < k :=
-    (Polynomial.natDegree_lt_iff_degree_lt hf_val).mpr (Polynomial.mem_degreeLT.mp f.2)
+  have hf_val : f.val ≠ 0 := Subtype.coe_injective.ne hf0
+  have hdeg : f.val.natDegree < k :=
+    (Polynomial.natDegree_lt_iff_degree_lt hf_val).mpr (Polynomial.mem_degreeLT.mp f.property)
   let Z : Finset ι :=
     Finset.univ.filter fun i ↦ extendedGRSEvalLinearMap α v k f (some i) = 0
-  have hZ_img : Finset.image α Z ⊆ f.1.roots.toFinset := by
+  have hZ_img : Finset.image α Z ⊆ f.val.roots.toFinset := by
     intro a ha
     obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp ha
     simp only [Z, Finset.mem_filter, Finset.mem_univ, true_and,
       extendedGRSEvalLinearMap_apply_some, Units.mul_right_eq_zero] at hi
     rw [Multiset.mem_toFinset, Polynomial.mem_roots hf_val, Polynomial.IsRoot.def]
     exact hi
-  have hZ_le_deg : Z.card ≤ f.1.natDegree := by
+  have hZ_le_deg : Z.card ≤ f.val.natDegree := by
     calc Z.card = (Finset.image α Z).card := (Finset.card_image_of_injective Z hα).symm
-      _ ≤ f.1.roots.toFinset.card := Finset.card_le_card hZ_img
-      _ ≤ Multiset.card f.1.roots := Multiset.toFinset_card_le _
-      _ ≤ f.1.natDegree := Polynomial.card_roots' f.1
+      _ ≤ f.val.roots.toFinset.card := Finset.card_le_card hZ_img
+      _ ≤ Multiset.card f.val.roots := Multiset.toFinset_card_le _
+      _ ≤ f.val.natDegree := Polynomial.card_roots' f.val
   have hpart := Finset.card_filter_add_card_filter_not
     (s := (Finset.univ : Finset ι)) (fun i ↦ extendedGRSEvalLinearMap α v k f (some i) = 0)
   rw [Finset.card_univ] at hpart
   let nzFin := (Finset.univ.filter fun i : ι ↦ ¬ extendedGRSEvalLinearMap α v k f (some i) = 0).card
   change Z.card + nzFin = Fintype.card ι at hpart
   have hwt_eq : hammingNorm (extendedGRSEvalLinearMap α v k f) =
-      (if f.1.coeff (k - 1) = 0 then 0 else 1) + nzFin := by
+      (if f.val.coeff (k - 1) = 0 then 0 else 1) + nzFin := by
     rw [hammingNorm]
     let p : Option ι → Prop := fun o ↦ extendedGRSEvalLinearMap α v k f o ≠ 0
     have hflt : (Finset.univ.filter p).card =
         (if p none then 1 else 0) + (Finset.univ.filter fun i : ι ↦ p (some i)).card := by
       rw [Finset.card_filter, Fintype.sum_option, ← Finset.card_filter]
     rw [hflt]
-    by_cases hc : f.1.coeff (k - 1) = 0
+    by_cases hc : f.val.coeff (k - 1) = 0
     · simp [p, nzFin, hc]
     · simp [p, nzFin, hc]
   rw [hwt_eq, Fintype.card_option]
   split_ifs with hc
-  · have hnat_lt : f.1.natDegree < k - 1 := by
-      rcases lt_or_eq_of_le (by omega : f.1.natDegree ≤ k - 1) with hlt | heq
+  · have hnat_lt : f.val.natDegree < k - 1 := by
+      rcases lt_or_eq_of_le (by omega : f.val.natDegree ≤ k - 1) with hlt | heq
       · exact hlt
       · exfalso
-        have hl : f.1.leadingCoeff = 0 := by
+        have hl : f.val.leadingCoeff = 0 := by
           simpa [Polynomial.leadingCoeff, heq] using hc
         exact hf_val (Polynomial.leadingCoeff_eq_zero.mp hl)
     have hZ_bound : Z.card ≤ k - 2 := by omega
@@ -904,11 +910,11 @@ theorem exists_isMDS_isSelfDual_of_finset_even_quadraticChar_eq
   have hevenA : Even (Fintype.card A) := by simpa [Fintype.card_coe] using heven
   have himg : Finset.image (Subtype.val : A → F) Finset.univ = A := by ext x; simp
   have hconstA : ∃ c : ℤ, ∀ i : A,
-      quadraticChar F (nodalDeriv (Finset.image (Subtype.val : A → F) Finset.univ) i.1) = c := by
+      quadraticChar F (nodalDeriv (Finset.image (Subtype.val : A → F) Finset.univ) i.val) = c := by
     obtain ⟨c, hc⟩ := hconst
     refine ⟨c, fun i ↦ ?_⟩
     rw [himg]
-    exact hc i.1 i.2
+    exact hc i.val i.property
   obtain ⟨_, v, _, hSD, hMDS⟩ :=
     exists_grsCode_isSelfDual_of_quadraticChar_nodalDeriv_eq Subtype.coe_injective hevenA hconstA
   have hcard : Fintype.card A = A.card := Fintype.card_coe A
@@ -1226,12 +1232,12 @@ theorem exists_isMDS_isSelfDual_of_finset_quadraticChar_nodalDeriv
   have hevenA : Even (Fintype.card A) := by simpa [Fintype.card_coe] using heven
   have himg : Finset.image (Subtype.val : A → F) Finset.univ = A := by ext x; simp
   have h1A : ∀ i : A, quadraticChar F
-      (-i.1 * nodalDeriv (Finset.image (Subtype.val : A → F) Finset.univ) i.1) = 1 := by
+      (-i.val * nodalDeriv (Finset.image (Subtype.val : A → F) Finset.univ) i.val) = 1 := by
     intro i
     rw [himg]
-    exact h1 i.1 i.2
-  have h2A : quadraticChar F (-(∏ i : A, i.1)) = 1 := by
-    have hprod : (∏ i : A, i.1) = ∏ a ∈ A, a := Finset.prod_coe_sort A (fun a ↦ a)
+    exact h1 i.val i.property
+  have h2A : quadraticChar F (-(∏ i : A, i.val)) = 1 := by
+    have hprod : (∏ i : A, i.val) = ∏ a ∈ A, a := Finset.prod_coe_sort A (fun a ↦ a)
     rw [hprod]
     exact h2
   obtain ⟨C, hMDS, hSD⟩ :=

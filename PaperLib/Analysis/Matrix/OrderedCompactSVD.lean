@@ -37,6 +37,12 @@ positive singular values `0 < σ i`, and non-increasing ordering `Antitone σ`.
   `2 × 2` witnesses.
 
 All proofs use standard Lean axioms.
+
+## References
+
+* Dimitrios G. Patsatzis, Alessandro Della Pia, Lucia Russo, Constantinos Siettos, *RANDSMAPs:
+  Random-Feature/multi-Scale Neural Decoders with Mass Preservation*, arXiv:2601.14794 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -176,7 +182,7 @@ theorem exists_isOrderedPosCompactSVD {n m : ℕ} (A : Matrix (Fin n) (Fin m) �
     simpa only [V, Matrix.transpose_apply, Matrix.submatrix_apply, id_eq, dotProduct, hinj]
       using hdot
   · intro i
-    exact (hD.singularValues_pos_iff_lt_rank (emb i)).mpr i.2
+    exact (hD.singularValues_pos_iff_lt_rank (emb i)).mpr i.isLt
   · intro a b hab
     exact hD.2 hab
 
@@ -521,12 +527,12 @@ private lemma sigma_eq_singularValues_of_le {n m r : ℕ} (hmn : m ≤ n)
       have horth : ∀ a : Fin r, (Vᵀ *ᵥ (b k).ofLp) a = 0 := by
         intro a
         let ka : Fin m := Fin.castLE hrm a
-        have hkamem : ka ∈ sSet := a.2
-        have hne : ka ≠ k := fun h_eq ↦ hk (h_eq ▸ a.2)
+        have hkamem : ka ∈ sSet := a.isLt
+        have hne : ka ≠ k := fun h_eq ↦ hk (h_eq ▸ a.isLt)
         have hinner : ⟪b ka, b k⟫_ℝ = 0 := b.orthonormal.inner_eq_zero hne
         have hbka : b ka = WithLp.toLp 2 (fun j ↦ V j a) := by
           rw [hb ka hkamem]
-          simp only [v₀, ka, Fin.val_castLE, a.2, ↓reduceDIte]
+          simp only [v₀, ka, Fin.val_castLE, a.isLt, ↓reduceDIte]
         rw [hbka] at hinner
         simpa only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, mulVec,
           Matrix.transpose_apply, dotProduct, mul_comm] using hinner
@@ -554,7 +560,7 @@ private lemma sigma_eq_singularValues_of_le {n m r : ℕ} (hmn : m ≤ n)
     (sq_eq_sq₀ (hs'_nonneg k₀) ((toEuclideanLin A).singularValues_nonneg k₀)).mp hsq.symm
   have hcast_eq : (Fin.castLE (IsOrderedPosCompactSVD.rank_le_min h) i : Fin (min n m)) =
       Fin.cast (min_eq_right hmn).symm k₀ := Fin.ext rfl
-  have hk₀_eq : s' k₀ = σ i := by simp only [s', k₀, Fin.val_castLE, i.2, ↓reduceDIte]
+  have hk₀_eq : s' k₀ = σ i := by simp only [s', k₀, Fin.val_castLE, i.isLt, ↓reduceDIte]
   rw [← hk₀_eq, hval, hcast_eq]
   congr 1
 

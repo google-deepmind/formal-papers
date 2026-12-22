@@ -56,6 +56,11 @@ and Borel's three-convergent theorem in approximation-coefficient form:
   `GenContFract.exists_cfConvergent_approxCoeff_lt_inv_sqrt_five`.
 - `Real.goldenRatio_approxCoeff_witness`, `Real.two_thirds_approxCoeff_witness`,
   `Real.legendre_half_sharpness_witness`.
+
+## References
+
+* Slade Sanderson, *Superoptimal continued fractions*, arXiv:2508.19743 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

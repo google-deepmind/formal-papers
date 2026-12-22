@@ -30,6 +30,11 @@ smooth witnesses (`unitCircle3` and `unitSpeedProperSlantHelix`).
   `InnerProductGeometry.isProperSlantHelixOn_unitSpeedProperSlantHelix`,
   `InnerProductGeometry.exists_isProperSlantHelixOn_nonplanar`,
   `InnerProductGeometry.exists_isSlantHelixOn_not_isProperSlantHelixOn`.
+
+## References
+
+* Cetin Camci, Levent Kula, Mesut Altinok, *On Spherical Slant Helices in Euclidean 3-Space*,
+  arXiv:1308.5532 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section

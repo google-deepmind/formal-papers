@@ -52,6 +52,11 @@ power consequence `2 * (A.pow k).picardNumber ≤ A.dim * k * (2 * k + 1)`, and 
 - `PaperLib.AlgebraicGeometry.ComplexTorus.picardNumber_pow_two_ofUpperHalfPlane_I`,
   `PaperLib.AlgebraicGeometry.ComplexTorus.picardNumber_pow_two_ofUpperHalfPlane_cbrt_two_mul_I`:
   concrete `2`-dimensional CM (`ρ = 4`) and non-CM (`ρ = 3`) upper-half-plane benchmarks.
+
+## References
+
+* Robert Auffarth, Jorge Duque Franco, *On the Picard number and the extension degree of period
+  matrices of complex tori*, arXiv:2503.21642 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -199,7 +204,7 @@ theorem IsSimple.finrank_end_le_two_mul_dim {A : ComplexTorus.{u}} (hA : A.IsSim
     by_contra hf_ne
     have hisog : f.IsIsogeny := Hom.isIsogeny_of_isSimple hA hA hf_ne
     have hinj : Injective f.analyticRep := (f.isIsogeny_iff_bijective_analyticRep.mp hisog).1
-    have hval0 : f.analyticRep x₀.1 = 0 := by
+    have hval0 : f.analyticRep x₀.val = 0 := by
       have hsub : (f.integralRep x₀ : A.space) = 0 := congrArg Subtype.val hf
       rwa [coe_integralRep_apply] at hsub
     exact hx₀_val (hinj (hval0.trans (map_zero f.analyticRep).symm))
@@ -252,7 +257,7 @@ private lemma finrank_comm_selfAdjoint_aux :
         have hle1 : Module.finrank ℝ (Submodule.span ℝ {(LinearMap.id : Module.End ℂ V)}) ≤ 1 := by
           rw [finrank_span_singleton hid_ne]
         exact (Submodule.finrank_mono hscalar).trans (hle1.trans hn_pos)
-      · obtain ⟨T₀, hT₀C, hT₀_not⟩ := IsConcreteLE.not_le_iff_exists.mp hscalar
+      · obtain ⟨T₀, hT₀C, hT₀_not⟩ := not_le_iff_exists_mem_notMem.mp hscalar
         obtain ⟨c, hc⟩ := Module.End.exists_eigenvalue T₀
         obtain ⟨v₀, hv₀⟩ := hc.exists_hasEigenvector
         have hc_re : c = (c.re : ℂ) :=
@@ -292,11 +297,11 @@ private lemma finrank_comm_selfAdjoint_aux :
           (H₀.mem_orthogonalSubspace_iff W₁).mpr fun w hw ↦ by
             rw [hSA S hSC v w, (H₀.mem_orthogonalSubspace_iff W₁).mp hv (S w) (hinv₁ hSC w hw)]
         let res₁ : C →ₗ[ℝ] Module.End ℂ W₁ :=
-          { toFun S := S.1.restrict fun w hw ↦ hinv₁ S.2 w hw
+          { toFun S := S.val.restrict fun w hw ↦ hinv₁ S.property w hw
             map_add' _ _ := LinearMap.ext fun _ ↦ Subtype.ext rfl
             map_smul' _ _ := LinearMap.ext fun _ ↦ Subtype.ext rfl }
         let res₂ : C →ₗ[ℝ] Module.End ℂ W₂ :=
-          { toFun S := S.1.restrict fun v hv ↦ hinv₂ S.2 v hv
+          { toFun S := S.val.restrict fun v hv ↦ hinv₂ S.property v hv
             map_add' _ _ := LinearMap.ext fun _ ↦ Subtype.ext rfl
             map_smul' _ _ := LinearMap.ext fun _ ↦ Subtype.ext rfl }
         let C₁ : Submodule ℝ (Module.End ℂ W₁) := LinearMap.range res₁
@@ -310,26 +315,26 @@ private lemma finrank_comm_selfAdjoint_aux :
           rw [injective_iff_map_eq_zero]; intro S hS
           have h1 : res₁ S = 0 := congrArg Subtype.val (congrArg Prod.fst hS)
           have h2 : res₂ S = 0 := congrArg Subtype.val (congrArg Prod.snd hS)
-          have hker₁ : W₁ ≤ LinearMap.ker S.1 := fun w hw ↦
+          have hker₁ : W₁ ≤ LinearMap.ker S.val := fun w hw ↦
             congrArg Subtype.val (LinearMap.congr_fun h1 ⟨w, hw⟩)
-          have hker₂ : W₂ ≤ LinearMap.ker S.1 := fun v hv ↦
+          have hker₂ : W₂ ≤ LinearMap.ker S.val := fun v hv ↦
             congrArg Subtype.val (LinearMap.congr_fun h2 ⟨v, hv⟩)
-          have htop_le : (⊤ : Submodule ℂ V) ≤ LinearMap.ker S.1 := hsup ▸ sup_le hker₁ hker₂
+          have htop_le : (⊤ : Submodule ℂ V) ≤ LinearMap.ker S.val := hsup ▸ sup_le hker₁ hker₂
           exact Subtype.ext (LinearMap.ext fun _ ↦ htop_le Submodule.mem_top)
         have hle_prod : Module.finrank ℝ C ≤ Module.finrank ℝ C₁ + Module.finrank ℝ C₂ :=
           (LinearMap.finrank_le_finrank_of_injective hpair_inj).trans (le_of_eq Module.finrank_prod)
         have hC₁_le : Module.finrank ℝ C₁ ≤ Module.finrank ℂ W₁ :=
           ih (Module.finrank ℂ W₁) hW₁_lt rfl (hH₀.comp_of_injective W₁.subtype_injective) C₁
-            (by rintro _ ⟨S, rfl⟩ w₁ w₂; exact hSA S.1 S.2 w₁.1 w₂.1)
+            (by rintro _ ⟨S, rfl⟩ w₁ w₂; exact hSA S.val S.property w₁.val w₂.val)
             (by rintro _ ⟨S₁, rfl⟩ _ ⟨S₂, rfl⟩
                 exact LinearMap.ext fun w ↦ Subtype.ext
-                  (LinearMap.congr_fun (hComm S₁.1 S₁.2 S₂.1 S₂.2) w.1))
+                  (LinearMap.congr_fun (hComm S₁.val S₁.property S₂.val S₂.property) w.val))
         have hC₂_le : Module.finrank ℝ C₂ ≤ Module.finrank ℂ W₂ :=
           ih (Module.finrank ℂ W₂) hW₂_lt rfl (hH₀.comp_of_injective W₂.subtype_injective) C₂
-            (by rintro _ ⟨S, rfl⟩ v₁ v₂; exact hSA S.1 S.2 v₁.1 v₂.1)
+            (by rintro _ ⟨S, rfl⟩ v₁ v₂; exact hSA S.val S.property v₁.val v₂.val)
             (by rintro _ ⟨S₁, rfl⟩ _ ⟨S₂, rfl⟩
                 exact LinearMap.ext fun v ↦ Subtype.ext
-                  (LinearMap.congr_fun (hComm S₁.1 S₁.2 S₂.1 S₂.2) v.1))
+                  (LinearMap.congr_fun (hComm S₁.val S₁.property S₂.val S₂.property) v.val))
         omega
 
 private lemma finrank_comm_selfAdjoint_le {V : Type u} [AddCommGroup V] [Module ℝ V] [Module ℂ V]
@@ -355,7 +360,7 @@ private lemma antiInvolution_finrank_eq_add {D : Type u} [Ring D] [Algebra ℚ D
       rw [map_smul, map_sub, hinv, ← smul_add, show inv x - x + (x - inv x) = 0 by abel, smul_zero]
   let e : D ≃ₗ[ℚ] Dplus × Dminus :=
     { toFun x := (⟨(2⁻¹ : ℚ) • (x + inv x), hplus_mem x⟩, ⟨(2⁻¹ : ℚ) • (x - inv x), hminus_mem x⟩)
-      invFun p := p.1.1 + p.2.1
+      invFun p := p.1.val + p.2.val
       left_inv x := by
         dsimp only; rw [← smul_add, show x + inv x + (x - inv x) = (2 : ℚ) • x by
           rw [two_smul]; abel, smul_smul]; norm_num
@@ -395,15 +400,16 @@ private lemma divisionRing_antiInvolution_symm_bound {D : Type u} [Ring D] [Alge
   set Dminus := LinearMap.ker (inv + LinearMap.id)
   suffices hle : Module.finrank ℚ Dplus ≤ 3 * Module.finrank ℚ Dminus by omega
   let L : Dplus →ₗ[ℚ] Dminus :=
-    { toFun x := ⟨u * x.1 + x.1 * u, LinearMap.mem_ker.mpr <| by
-        have hx : inv x.1 = x.1 := LinearMap.mem_eqLocus.mp x.2
+    { toFun x := ⟨u * x.val + x.val * u, LinearMap.mem_ker.mpr <| by
+        have hx : inv x.val = x.val := LinearMap.mem_eqLocus.mp x.property
         simp only [LinearMap.add_apply, LinearMap.id_apply, map_add, hmul, hx, hu, mul_neg,
           neg_mul]; abel⟩
       map_add' x y := Subtype.ext <| by
-        change u * (x.1 + y.1) + (x.1 + y.1) * u = (u * x.1 + x.1 * u) + (u * y.1 + y.1 * u)
+        change u * (x.val + y.val) + (x.val + y.val) * u =
+            (u * x.val + x.val * u) + (u * y.val + y.val * u)
         rw [mul_add, add_mul]; abel
       map_smul' q x := Subtype.ext <| by
-        change u * (q • x.1) + (q • x.1) * u = q • (u * x.1 + x.1 * u)
+        change u * (q • x.val) + (q • x.val) * u = q • (u * x.val + x.val * u)
         rw [mul_smul_comm, smul_mul_assoc, smul_add] }
   have hrL := LinearMap.finrank_range_add_finrank_ker L
   have hleL := Submodule.finrank_le (LinearMap.range L)
@@ -415,54 +421,58 @@ private lemma divisionRing_antiInvolution_symm_bound {D : Type u} [Ring D] [Alge
       by_contra! hall
       exact hK (eq_bot_iff.mpr fun v hv ↦ (Submodule.mem_bot ℚ).mpr (hall v hv))
     obtain ⟨v, hvK, hv0⟩ := hex
-    have hv1 : v.1 ≠ 0 := fun h0 ↦ hv0 (Subtype.ext h0)
-    have hv_sym : inv v.1 = v.1 := LinearMap.mem_eqLocus.mp v.2
-    have hv_anti : v.1 * u = -(u * v.1) :=
+    have hv1 : v.val ≠ 0 := fun h0 ↦ hv0 (Subtype.ext h0)
+    have hv_sym : inv v.val = v.val := LinearMap.mem_eqLocus.mp v.property
+    have hv_anti : v.val * u = -(u * v.val) :=
       eq_neg_of_add_eq_zero_right (congrArg Subtype.val (LinearMap.mem_ker.mp hvK))
     let M_map : K →ₗ[ℚ] Dminus :=
-      { toFun x := ⟨v.1 * x.1.1 - x.1.1 * v.1, LinearMap.mem_ker.mpr <| by
-          have hx : inv x.1.1 = x.1.1 := LinearMap.mem_eqLocus.mp x.1.2
+      { toFun x := ⟨v.val * x.val.val - x.val.val * v.val, LinearMap.mem_ker.mpr <| by
+          have hx : inv x.val.val = x.val.val := LinearMap.mem_eqLocus.mp x.val.property
           simp only [LinearMap.add_apply, LinearMap.id_apply, map_sub, hmul, hx, hv_sym]; abel⟩
         map_add' x y := Subtype.ext <| by
-          change v.1 * (x.1.1 + y.1.1) - (x.1.1 + y.1.1) * v.1 =
-            (v.1 * x.1.1 - x.1.1 * v.1) + (v.1 * y.1.1 - y.1.1 * v.1)
+          change v.val * (x.val.val + y.val.val) - (x.val.val + y.val.val) * v.val =
+            (v.val * x.val.val - x.val.val * v.val) + (v.val * y.val.val - y.val.val * v.val)
           rw [mul_add, add_mul]; abel
         map_smul' q x := Subtype.ext <| by
-          change v.1 * (q • x.1.1) - (q • x.1.1) * v.1 = q • (v.1 * x.1.1 - x.1.1 * v.1)
+          change v.val * (q • x.val.val) - (q • x.val.val) * v.val =
+              q • (v.val * x.val.val - x.val.val * v.val)
           rw [mul_smul_comm, smul_mul_assoc, smul_sub] }
     have hrM := LinearMap.finrank_range_add_finrank_ker M_map
     have hleM := Submodule.finrank_le (LinearMap.range M_map)
     set M : Submodule ℚ K := LinearMap.ker M_map
     have hM_rk : Module.finrank ℚ K ≤ Module.finrank ℚ Dminus + Module.finrank ℚ M := by omega
     let N_map : M →ₗ[ℚ] Dminus :=
-      { toFun y := ⟨u * v.1 * y.1.1.1, LinearMap.mem_ker.mpr <| by
-          let z : D := y.1.1.1
-          have hz_sym : inv z = z := LinearMap.mem_eqLocus.mp y.1.1.2
+      { toFun y := ⟨u * v.val * y.val.val.val, LinearMap.mem_ker.mpr <| by
+          let z : D := y.val.val.val
+          have hz_sym : inv z = z := LinearMap.mem_eqLocus.mp y.val.val.property
           have hz_u : z * u = -(u * z) :=
-            eq_neg_of_add_eq_zero_right (congrArg Subtype.val (LinearMap.mem_ker.mp y.1.2))
-          have hz_v : z * v.1 = v.1 * z :=
-            (sub_eq_zero.mp (congrArg Subtype.val (LinearMap.mem_ker.mp y.2))).symm
-          have hinv_prod : inv (u * v.1 * z) = -(u * v.1 * z) := by
-            calc inv (u * v.1 * z)
-                = inv z * (inv v.1 * inv u) := by rw [hmul (u * v.1) z, hmul u v.1]
-              _ = z * (v.1 * (-u)) := by rw [hz_sym, hv_sym, hu]
-              _ = -((z * v.1) * u) := by rw [mul_neg, mul_neg, mul_assoc]
-              _ = -(v.1 * (z * u)) := by rw [hz_v, mul_assoc]
-              _ = v.1 * (u * z) := by rw [hz_u, mul_neg, neg_neg]
-              _ = (v.1 * u) * z := (mul_assoc v.1 u z).symm
-              _ = -(u * v.1 * z) := by rw [hv_anti, neg_mul]
-          change inv (u * v.1 * z) + u * v.1 * z = 0
+            eq_neg_of_add_eq_zero_right (congrArg Subtype.val (LinearMap.mem_ker.mp y.val.property))
+          have hz_v : z * v.val = v.val * z :=
+            (sub_eq_zero.mp (congrArg Subtype.val (LinearMap.mem_ker.mp y.property))).symm
+          have hinv_prod : inv (u * v.val * z) = -(u * v.val * z) := by
+            calc inv (u * v.val * z)
+                = inv z * (inv v.val * inv u) := by rw [hmul (u * v.val) z, hmul u v.val]
+              _ = z * (v.val * (-u)) := by rw [hz_sym, hv_sym, hu]
+              _ = -((z * v.val) * u) := by rw [mul_neg, mul_neg, mul_assoc]
+              _ = -(v.val * (z * u)) := by rw [hz_v, mul_assoc]
+              _ = v.val * (u * z) := by rw [hz_u, mul_neg, neg_neg]
+              _ = (v.val * u) * z := (mul_assoc v.val u z).symm
+              _ = -(u * v.val * z) := by rw [hv_anti, neg_mul]
+          change inv (u * v.val * z) + u * v.val * z = 0
           rw [hinv_prod, neg_add_cancel]⟩
         map_add' y₁ y₂ := Subtype.ext <| by
-          change u * v.1 * (y₁.1.1.1 + y₂.1.1.1) = u * v.1 * y₁.1.1.1 + u * v.1 * y₂.1.1.1
+          change u * v.val * (y₁.val.val.val + y₂.val.val.val) =
+              u * v.val * y₁.val.val.val + u * v.val * y₂.val.val.val
           rw [mul_add]
         map_smul' q y := Subtype.ext <| by
-          change u * v.1 * (q • y.1.1.1) = q • (u * v.1 * y.1.1.1); rw [mul_smul_comm] }
+          change u * v.val * (q • y.val.val.val) =
+              q • (u * v.val * y.val.val.val); rw [mul_smul_comm] }
     have hN_inj : Injective N_map := by
       rw [injective_iff_map_eq_zero]; intro y hy
-      have hprod : u * (v.1 * y.1.1.1) = 0 := by rw [← mul_assoc]; exact congrArg Subtype.val hy
-      have hz0 : y.1.1.1 = 0 :=
-        (hunit v.1 hv1).mul_right_eq_zero.mp ((hunit u hu0).mul_right_eq_zero.mp hprod)
+      have hprod : u * (v.val * y.val.val.val) = 0 := by
+          rw [← mul_assoc]; exact congrArg Subtype.val hy
+      have hz0 : y.val.val.val = 0 :=
+        (hunit v.val hv1).mul_right_eq_zero.mp ((hunit u hu0).mul_right_eq_zero.mp hprod)
       exact Subtype.ext (Subtype.ext (Subtype.ext hz0))
     have hN_rk := LinearMap.finrank_le_finrank_of_injective hN_inj
     omega

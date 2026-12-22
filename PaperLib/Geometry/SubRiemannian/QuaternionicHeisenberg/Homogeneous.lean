@@ -36,6 +36,11 @@ the Euclidean box norm.
   `QuaternionicHeisenberg.not_homogeneous_boxNorm`,
   `QuaternionicHeisenberg.not_equiv_boxNorm_koranyiNorm`: concrete quaternionic homogeneous
   quasi-norms, explicit norm comparison bounds, and Euclidean non-homogeneity of the box norm.
+
+## References
+
+* A. O. Ariyo, M. E. Egwe, *Equivalence of Quaternionic Heisenberg Homogeneous Quasi-norms*,
+  arXiv:2509.06961 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -243,12 +248,12 @@ theorem volume_def {n : ℕ} :
 private noncomputable def splitCoordsEquiv (n : ℕ) :
     (Fin (4 * n + 3) → ℝ) ≃ᵐ (Fin (4 * n) → ℝ) × (Fin 3 → ℝ) :=
   let eL : Fin (4 * n) ≃ {i : Fin (4 * n + 3) // i.val < 4 * n} :=
-    ⟨fun k ↦ ⟨⟨k.val, by omega⟩, k.isLt⟩, fun i ↦ ⟨i.1.val, i.2⟩,
+    ⟨fun k ↦ ⟨⟨k.val, by omega⟩, k.isLt⟩, fun i ↦ ⟨i.val.val, i.property⟩,
       fun _ ↦ by ext; rfl, fun _ ↦ by ext; rfl⟩
   let eR : Fin 3 ≃ {i : Fin (4 * n + 3) // ¬ i.val < 4 * n} :=
     ⟨fun k ↦ ⟨⟨4 * n + k.val, by omega⟩, by dsimp; omega⟩,
-      fun i ↦ ⟨i.1.val - 4 * n, by have := i.1.isLt; have := i.2; omega⟩,
-      fun _ ↦ by ext; dsimp; omega, fun i ↦ by ext; dsimp; have := i.2; omega⟩
+      fun i ↦ ⟨i.val.val - 4 * n, by have := i.val.isLt; have := i.property; omega⟩,
+      fun _ ↦ by ext; dsimp; omega, fun i ↦ by ext; dsimp; have := i.property; omega⟩
   (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin (4 * n + 3) ↦ ℝ) (fun i ↦ i.val < 4 * n)).trans
     (MeasurableEquiv.prodCongr
       (MeasurableEquiv.arrowCongr' eL.symm (.refl ℝ))
@@ -257,12 +262,12 @@ private noncomputable def splitCoordsEquiv (n : ℕ) :
 private theorem measurePreserving_splitCoordsEquiv (n : ℕ) :
     MeasurePreserving (splitCoordsEquiv n) volume volume := by
   let eL : Fin (4 * n) ≃ {i : Fin (4 * n + 3) // i.val < 4 * n} :=
-    ⟨fun k ↦ ⟨⟨k.val, by omega⟩, k.isLt⟩, fun i ↦ ⟨i.1.val, i.2⟩,
+    ⟨fun k ↦ ⟨⟨k.val, by omega⟩, k.isLt⟩, fun i ↦ ⟨i.val.val, i.property⟩,
       fun _ ↦ by ext; rfl, fun _ ↦ by ext; rfl⟩
   let eR : Fin 3 ≃ {i : Fin (4 * n + 3) // ¬ i.val < 4 * n} :=
     ⟨fun k ↦ ⟨⟨4 * n + k.val, by omega⟩, by dsimp; omega⟩,
-      fun i ↦ ⟨i.1.val - 4 * n, by have := i.1.isLt; have := i.2; omega⟩,
-      fun _ ↦ by ext; dsimp; omega, fun i ↦ by ext; dsimp; have := i.2; omega⟩
+      fun i ↦ ⟨i.val.val - 4 * n, by have := i.val.isLt; have := i.property; omega⟩,
+      fun _ ↦ by ext; dsimp; omega, fun i ↦ by ext; dsimp; have := i.property; omega⟩
   exact ((volume_preserving_arrowCongr' eL.symm (.refl ℝ) (MeasurePreserving.id volume)).prod
       (volume_preserving_arrowCongr' eR.symm (.refl ℝ) (MeasurePreserving.id volume))).comp
     (volume_preserving_piEquivPiSubtypeProd (fun _ : Fin (4 * n + 3) ↦ ℝ)

@@ -56,6 +56,11 @@ Scott's theorem for thin association schemes, and autonomy of relational Jordan 
   `AssociationScheme.isNonAutonomous_directedThreeCycleRainbow`,
   `AssociationScheme.scott_thin_directedThreeCycleRainbow`,
   `AssociationScheme.exists_nonCommutative_algAutGroup_index_two`.
+
+## References
+
+* Mikhail Muzychuk, Christian Pech, Andrew Woldar, *Classification of thin Jordan schemes*,
+  arXiv:2509.04068 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,13 +77,13 @@ variable {X : Type u}
 /-- The transposition permutation $\tau : s \mapsto s^{\mathsf{T}}$ on the basic relations of a
 rainbow $S$. -/
 @[expose] def relTransposePerm {S : Set (Set (X × X))} (hS : IsRelRainbow S) : Equiv.Perm S where
-  toFun s := ⟨relTranspose s.1, hS.relTranspose_mem s.2⟩
-  invFun s := ⟨relTranspose s.1, hS.relTranspose_mem s.2⟩
-  left_inv s := Subtype.ext (relTranspose_relTranspose s.1)
-  right_inv s := Subtype.ext (relTranspose_relTranspose s.1)
+  toFun s := ⟨relTranspose s.val, hS.relTranspose_mem s.property⟩
+  invFun s := ⟨relTranspose s.val, hS.relTranspose_mem s.property⟩
+  left_inv s := Subtype.ext (relTranspose_relTranspose s.val)
+  right_inv s := Subtype.ext (relTranspose_relTranspose s.val)
 
 @[simp] lemma relTransposePerm_apply {S : Set (Set (X × X))} (hS : IsRelRainbow S) (s : S) :
-    (relTransposePerm hS s).1 = relTranspose s.1 := rfl
+    (relTransposePerm hS s).val = relTranspose s.val := rfl
 
 lemma relTransposePerm_mul_self {S : Set (Set (X × X))} (hS : IsRelRainbow S) :
     relTransposePerm hS * relTransposePerm hS = 1 := by
@@ -89,11 +94,11 @@ variable [Fintype X] [DecidableEq X]
 
 private noncomputable def relBasis (F : Type v) [Field F] {S : Set (Set (X × X))}
     (hS : IsRelRainbow S) : Module.Basis S F (rainbowAlgebra F hS).toSubmodule :=
-  let hlin : LinearIndependent F (fun s : S ↦ relAdjMatrix F s.1) :=
-    linearIndependent_relAdjMatrix_field (fun s ↦ hS.nonempty s.2) fun x y ↦
+  let hlin : LinearIndependent F (fun s : S ↦ relAdjMatrix F s.val) :=
+    linearIndependent_relAdjMatrix_field (fun s ↦ hS.nonempty s.property) fun x y ↦
       ⟨⟨relAt S x y, hS.relAt_mem x y⟩, hS.mem_relAt x y, fun d hd ↦
-        Subtype.ext (hS.relAt_unique d.2 hd)⟩
-  let hsp : Submodule.span F (Set.range fun s : S ↦ relAdjMatrix F s.1) =
+        Subtype.ext (hS.relAt_unique d.property hd)⟩
+  let hsp : Submodule.span F (Set.range fun s : S ↦ relAdjMatrix F s.val) =
       (rainbowAlgebra F hS).toSubmodule := by
     rw [rainbowAlgebra_def]; congr 1; ext M; simp [Set.mem_image]
   (Module.Basis.span hlin).map (LinearEquiv.ofEq _ _ hsp)
@@ -101,7 +106,7 @@ private noncomputable def relBasis (F : Type v) [Field F] {S : Set (Set (X × X)
 private lemma relBasis_apply (F : Type v) [Field F] {S : Set (Set (X × X))}
     (hS : IsRelRainbow S) (s : S) :
     ((relBasis F hS s : (rainbowAlgebra F hS).toSubmodule) : Matrix X X F) =
-      relAdjMatrix F s.1 := by
+      relAdjMatrix F s.val := by
   dsimp only [relBasis, Module.Basis.map_apply, LinearEquiv.coe_ofEq_apply]
   exact congrArg Subtype.val (Module.Basis.span_apply _ s)
 
@@ -118,7 +123,7 @@ noncomputable def relLinearExt (F : Type v) [Field F] {S : Set (Set (X × X))}
 private lemma relLinearExt_relBasis (F : Type v) [Field F] {S : Set (Set (X × X))}
     (hS : IsRelRainbow S) (φ : Equiv.Perm S) (s : S) :
     ((relLinearExt F hS φ (relBasis F hS s) :
-        (rainbowAlgebra F hS).toSubmodule) : Matrix X X F) = relAdjMatrix F (φ s).1 := by
+        (rainbowAlgebra F hS).toSubmodule) : Matrix X X F) = relAdjMatrix F (φ s).val := by
   have h1 : relLinearExt F hS φ (relBasis F hS s) = relBasis F hS (φ s) := by
     change (relBasis F hS).constr F (fun t ↦ relBasis F hS (φ t)) (relBasis F hS s) =
       relBasis F hS (φ s)
@@ -127,10 +132,10 @@ private lemma relLinearExt_relBasis (F : Type v) [Field F] {S : Set (Set (X × X
 
 lemma relLinearExt_relAdjMatrix (F : Type v) [Field F] {S : Set (Set (X × X))}
     (hS : IsRelRainbow S) (φ : Equiv.Perm S) (s : S) :
-    ((relLinearExt F hS φ ⟨relAdjMatrix F s.1, relAdjMatrix_mem_rainbowAlgebra F hS s.2⟩ :
-        (rainbowAlgebra F hS).toSubmodule) : Matrix X X F) = relAdjMatrix F (φ s).1 := by
+    ((relLinearExt F hS φ ⟨relAdjMatrix F s.val, relAdjMatrix_mem_rainbowAlgebra F hS s.property⟩ :
+        (rainbowAlgebra F hS).toSubmodule) : Matrix X X F) = relAdjMatrix F (φ s).val := by
   classical
-  have hb : (⟨relAdjMatrix F s.1, relAdjMatrix_mem_rainbowAlgebra F hS s.2⟩ :
+  have hb : (⟨relAdjMatrix F s.val, relAdjMatrix_mem_rainbowAlgebra F hS s.property⟩ :
       (rainbowAlgebra F hS).toSubmodule) = relBasis F hS s :=
     Subtype.ext (relBasis_apply F hS s).symm
   rw [hb]
@@ -145,15 +150,15 @@ lemma relLinearExt_allOnes (F : Type v) [Field F] {S : Set (Set (X × X))}
   have hsum : (⟨allOnes X F, (rainbowAlgebra F hS).allOnes_mem⟩ :
       (rainbowAlgebra F hS).toSubmodule) = ∑ s : S, relBasis F hS s := by
     apply Subtype.ext; push_cast; simp_rw [relBasis_apply]
-    exact (sum_relAdjMatrix_eq_allOnes_field (X := X) F (r := fun s : S ↦ s.1) fun x y ↦
+    exact (sum_relAdjMatrix_eq_allOnes_field (X := X) F (r := fun s : S ↦ s.val) fun x y ↦
       ⟨⟨relAt S x y, hS.relAt_mem x y⟩, hS.mem_relAt x y, fun d hd ↦
-        Subtype.ext (hS.relAt_unique d.2 hd)⟩).symm
+        Subtype.ext (hS.relAt_unique d.property hd)⟩).symm
   rw [hsum, map_sum]; push_cast
   simp_rw [relLinearExt_relBasis]
-  rw [Equiv.sum_comp φ fun s : S ↦ relAdjMatrix F s.1]
-  exact sum_relAdjMatrix_eq_allOnes_field (X := X) F (r := fun s : S ↦ s.1) fun x y ↦
+  rw [Equiv.sum_comp φ fun s : S ↦ relAdjMatrix F s.val]
+  exact sum_relAdjMatrix_eq_allOnes_field (X := X) F (r := fun s : S ↦ s.val) fun x y ↦
     ⟨⟨relAt S x y, hS.relAt_mem x y⟩, hS.mem_relAt x y, fun d hd ↦
-      Subtype.ext (hS.relAt_unique d.2 hd)⟩
+      Subtype.ext (hS.relAt_unique d.property hd)⟩
 
 end LinearExt
 
@@ -163,7 +168,8 @@ intersection numbers $p_{\{u, v\}}^w$. -/
 @[expose] def algJAutGroup {S : Set (Set (X × X))} (_hS : IsRelJordanConfig S) :
     Subgroup (Equiv.Perm S) where
   carrier := {φ : Equiv.Perm S | ∀ u v w : S,
-    jordanIntersectionNumber (φ u).1 (φ v).1 (φ w).1 = jordanIntersectionNumber u.1 v.1 w.1}
+    jordanIntersectionNumber (φ u).val (φ v).val (φ w).val =
+        jordanIntersectionNumber u.val v.val w.val}
   mul_mem' {φ ψ} hφ hψ u v w := (hφ (ψ u) (ψ v) (ψ w)).trans (hψ u v w)
   one_mem' _ _ _ := rfl
   inv_mem' {φ} hφ u v w := by simpa using (hφ (φ⁻¹ u) (φ⁻¹ v) (φ⁻¹ w)).symm
@@ -171,7 +177,8 @@ intersection numbers $p_{\{u, v\}}^w$. -/
 lemma mem_algJAutGroup_iff {S : Set (Set (X × X))}
     (hS : IsRelJordanConfig S) {φ : Equiv.Perm S} :
     φ ∈ algJAutGroup hS ↔ ∀ u v w : S,
-      jordanIntersectionNumber (φ u).1 (φ v).1 (φ w).1 = jordanIntersectionNumber u.1 v.1 w.1 :=
+      jordanIntersectionNumber (φ u).val (φ v).val (φ w).val =
+          jordanIntersectionNumber u.val v.val w.val :=
   Iff.rfl
 
 private lemma jordanInterCount_relTranspose (s r : Set (X × X)) (x y : X) :
@@ -185,13 +192,14 @@ $\mathsf{JAut}(\mathfrak{S})$. -/
 theorem relTransposePerm_mem_algJAutGroup {S : Set (Set (X × X))}
     (hS : IsRelJordanConfig S) : relTransposePerm hS.isRelRainbow ∈ algJAutGroup hS := by
   intro u v w
-  obtain ⟨⟨x, y⟩, hxy⟩ := hS.isRelRainbow.nonempty w.2
-  have hxy_t : (y, x) ∈ (relTransposePerm hS.isRelRainbow w).1 := hxy
+  obtain ⟨⟨x, y⟩, hxy⟩ := hS.isRelRainbow.nonempty w.property
+  have hxy_t : (y, x) ∈ (relTransposePerm hS.isRelRainbow w).val := hxy
   simp only [relTransposePerm_apply] at hxy_t ⊢
-  rw [← hS.jordanInterCount_eq (hS.isRelRainbow.relTranspose_mem u.2)
-      (hS.isRelRainbow.relTranspose_mem v.2) (hS.isRelRainbow.relTranspose_mem w.2) hxy_t,
-    ← hS.jordanInterCount_eq u.2 v.2 w.2 hxy]
-  exact jordanInterCount_relTranspose u.1 v.1 y x
+  rw [← hS.jordanInterCount_eq (hS.isRelRainbow.relTranspose_mem u.property)
+      (hS.isRelRainbow.relTranspose_mem v.property)
+          (hS.isRelRainbow.relTranspose_mem w.property) hxy_t,
+    ← hS.jordanInterCount_eq u.property v.property w.property hxy]
+  exact jordanInterCount_relTranspose u.val v.val y x
 
 private lemma sum_jordanMul {ι A F : Type*} [Fintype A] [Field F]
     (s : Finset ι) (f : ι → Matrix A A F) (B : Matrix A A F) :
@@ -227,112 +235,125 @@ theorem relLinearExt_jordanMul_iff [Fintype X] [DecidableEq X] {S : Set (Set (X 
     (hS : IsRelJordanConfig S) (φ : Equiv.Perm S) :
     (∀ M N : (rainbowAlgebra ℂ hS.isRelRainbow).toSubmodule,
       (relLinearExt ℂ hS.isRelRainbow φ
-          ⟨jordanMul M.1 N.1, jordanMul_mem_rainbowAlgebra hS M.2 N.2⟩ : Matrix X X ℂ) =
+          ⟨jordanMul M.val N.val, jordanMul_mem_rainbowAlgebra hS M.property N.property⟩ : Matrix
+              X X ℂ) =
         jordanMul (relLinearExt ℂ hS.isRelRainbow φ M : Matrix X X ℂ)
           (relLinearExt ℂ hS.isRelRainbow φ N : Matrix X X ℂ)) ↔ φ ∈ algJAutGroup hS := by
   classical
   let _ : Fintype S := hS.isRelRainbow.finite.fintype
   have repr_sum : ∀ M : (rainbowAlgebra ℂ hS.isRelRainbow).toSubmodule,
       M = ∑ s : S, (relBasis ℂ hS.isRelRainbow).repr M s •
-        ⟨relAdjMatrix ℂ s.1, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow s.2⟩ := fun M ↦ by
+        ⟨relAdjMatrix ℂ s.val, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow s.property⟩ :=
+            fun M ↦ by
     refine ((relBasis ℂ hS.isRelRainbow).sum_repr M).symm.trans (Finset.sum_congr rfl fun s _ ↦ ?_)
     congr 1; exact Subtype.ext (relBasis_apply ℂ hS.isRelRainbow s)
   constructor
   · intro hmul u v w
-    have huv := hmul ⟨relAdjMatrix ℂ u.1, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow u.2⟩
-      ⟨relAdjMatrix ℂ v.1, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow v.2⟩
+    have huv := hmul ⟨relAdjMatrix ℂ u.val, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow
+        u.property⟩
+      ⟨relAdjMatrix ℂ v.val, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow v.property⟩
     have h2 := congr_arg ((2 : ℂ) • ·) huv
     change (2 : ℂ) • (relLinearExt ℂ hS.isRelRainbow φ
-        ⟨jordanMul (relAdjMatrix ℂ u.1) (relAdjMatrix ℂ v.1),
-          jordanMul_mem_rainbowAlgebra hS (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow u.2)
-            (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow v.2)⟩ : Matrix X X ℂ) =
+        ⟨jordanMul (relAdjMatrix ℂ u.val) (relAdjMatrix ℂ v.val),
+          jordanMul_mem_rainbowAlgebra hS
+              (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow u.property)
+            (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow v.property)⟩ : Matrix X X ℂ) =
       (2 : ℂ) • jordanMul
         (relLinearExt ℂ hS.isRelRainbow φ
-          ⟨relAdjMatrix ℂ u.1, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow u.2⟩ :
+          ⟨relAdjMatrix ℂ u.val, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow u.property⟩ :
             Matrix X X ℂ)
         (relLinearExt ℂ hS.isRelRainbow φ
-          ⟨relAdjMatrix ℂ v.1, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow v.2⟩ :
+          ⟨relAdjMatrix ℂ v.val, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow v.property⟩ :
             Matrix X X ℂ) at h2
     rw [relLinearExt_relAdjMatrix, relLinearExt_relAdjMatrix,
-      two_smul_jordanMul_relAdjMatrix ℂ hS (φ u).2 (φ v).2] at h2
-    have h2lhs : (2 : ℂ) • (⟨jordanMul (relAdjMatrix ℂ u.1) (relAdjMatrix ℂ v.1),
-          jordanMul_mem_rainbowAlgebra hS (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow u.2)
-            (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow v.2)⟩ :
+      two_smul_jordanMul_relAdjMatrix ℂ hS (φ u).property (φ v).property] at h2
+    have h2lhs : (2 : ℂ) • (⟨jordanMul (relAdjMatrix ℂ u.val) (relAdjMatrix ℂ v.val),
+          jordanMul_mem_rainbowAlgebra hS
+              (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow u.property)
+            (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow v.property)⟩ :
           (rainbowAlgebra ℂ hS.isRelRainbow).toSubmodule) =
-      ∑ t : S, (jordanIntersectionNumber u.1 v.1 t.1 : ℂ) • relBasis ℂ hS.isRelRainbow t := by
+      ∑ t : S, (jordanIntersectionNumber u.val v.val t.val : ℂ) • relBasis ℂ hS.isRelRainbow t := by
       apply Subtype.ext; push_cast; simp_rw [relBasis_apply]
-      exact two_smul_jordanMul_relAdjMatrix ℂ hS u.2 v.2
+      exact two_smul_jordanMul_relAdjMatrix ℂ hS u.property v.property
     have hmap : (relLinearExt ℂ hS.isRelRainbow φ)
-        (∑ t : S, (jordanIntersectionNumber u.1 v.1 t.1 : ℂ) • relBasis ℂ hS.isRelRainbow t) =
-      ∑ t : S, (jordanIntersectionNumber u.1 v.1 t.1 : ℂ) •
+        (∑ t : S, (jordanIntersectionNumber u.val v.val t.val : ℂ) • relBasis ℂ hS.isRelRainbow t) =
+      ∑ t : S, (jordanIntersectionNumber u.val v.val t.val : ℂ) •
         relBasis ℂ hS.isRelRainbow (φ t) := by
       simp only [map_sum, map_smul]; refine Finset.sum_congr rfl fun t _ ↦ ?_
       congr 1; exact Subtype.ext (by rw [relBasis_apply, relLinearExt_relBasis])
     have hlhs2 : (2 : ℂ) • (relLinearExt ℂ hS.isRelRainbow φ
-        ⟨jordanMul (relAdjMatrix ℂ u.1) (relAdjMatrix ℂ v.1),
-          jordanMul_mem_rainbowAlgebra hS (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow u.2)
-            (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow v.2)⟩ : Matrix X X ℂ) =
-      ∑ t : S, (jordanIntersectionNumber u.1 v.1 t.1 : ℂ) • relAdjMatrix ℂ (φ t).1 := by
+        ⟨jordanMul (relAdjMatrix ℂ u.val) (relAdjMatrix ℂ v.val),
+          jordanMul_mem_rainbowAlgebra hS
+              (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow u.property)
+            (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow v.property)⟩ : Matrix X X ℂ) =
+      ∑ t : S, (jordanIntersectionNumber u.val v.val t.val : ℂ) • relAdjMatrix ℂ (φ t).val := by
       have hm := congrArg
         (fun z : (rainbowAlgebra ℂ hS.isRelRainbow).toSubmodule ↦ (z : Matrix X X ℂ))
         ((map_smul (relLinearExt ℂ hS.isRelRainbow φ) (2 : ℂ) _).symm.trans
           ((congrArg (relLinearExt ℂ hS.isRelRainbow φ) h2lhs).trans hmap))
       simpa [relBasis_apply] using hm
     rw [hlhs2] at h2
-    obtain ⟨⟨x₀, y₀⟩, hp₀⟩ := hS.isRelRainbow.nonempty (φ w).2
+    obtain ⟨⟨x₀, y₀⟩, hp₀⟩ := hS.isRelRainbow.nonempty (φ w).property
     have hev := congr_arg (fun M : Matrix X X ℂ ↦ M x₀ y₀) h2
     rw [Matrix.sum_apply, Matrix.sum_apply,
       Finset.sum_eq_single_of_mem w (Finset.mem_univ _) (fun t _ hne ↦ by
         simp [relAdjMatrix_apply_of_notMem fun hm ↦
-          hne (φ.injective (Subtype.ext (hS.isRelRainbow.eq_of_mem (φ t).2 (φ w).2 hm hp₀)))]),
+          hne (φ.injective (Subtype.ext (hS.isRelRainbow.eq_of_mem (φ t).property
+              (φ w).property hm hp₀)))]),
       Finset.sum_eq_single_of_mem (φ w) (Finset.mem_univ _) (fun t _ hne ↦ by
         simp [relAdjMatrix_apply_of_notMem fun hm ↦
-          hne (Subtype.ext (hS.isRelRainbow.eq_of_mem t.2 (φ w).2 hm hp₀))])] at hev
+          hne (Subtype.ext (hS.isRelRainbow.eq_of_mem t.property (φ w).property hm hp₀))])] at hev
     simp only [Matrix.smul_apply, smul_eq_mul, relAdjMatrix_apply_of_mem hp₀, mul_one] at hev
     exact Nat.cast_injective hev.symm
   · intro hφ M N
     have hspan_eq : ∀ s r : S,
-        (relLinearExt ℂ hS.isRelRainbow φ ⟨jordanMul (relAdjMatrix ℂ s.1) (relAdjMatrix ℂ r.1),
-          jordanMul_mem_rainbowAlgebra hS (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow s.2)
-            (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow r.2)⟩ : Matrix X X ℂ) =
-        jordanMul (relAdjMatrix ℂ (φ s).1) (relAdjMatrix ℂ (φ r).1) := fun s r ↦ by
-      have hwrap : (2 : ℂ) • (⟨jordanMul (relAdjMatrix ℂ s.1) (relAdjMatrix ℂ r.1),
-            jordanMul_mem_rainbowAlgebra hS (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow s.2)
-              (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow r.2)⟩ :
+        (relLinearExt ℂ hS.isRelRainbow φ ⟨jordanMul (relAdjMatrix ℂ s.val) (relAdjMatrix ℂ r.val),
+          jordanMul_mem_rainbowAlgebra hS
+              (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow s.property)
+            (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow r.property)⟩ : Matrix X X ℂ) =
+        jordanMul (relAdjMatrix ℂ (φ s).val) (relAdjMatrix ℂ (φ r).val) := fun s r ↦ by
+      have hwrap : (2 : ℂ) • (⟨jordanMul (relAdjMatrix ℂ s.val) (relAdjMatrix ℂ r.val),
+            jordanMul_mem_rainbowAlgebra hS
+                (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow s.property)
+              (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow r.property)⟩ :
             (rainbowAlgebra ℂ hS.isRelRainbow).toSubmodule) =
-          ∑ t : S, (jordanIntersectionNumber s.1 r.1 t.1 : ℂ) •
-            ⟨relAdjMatrix ℂ t.1, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow t.2⟩ :=
-        Subtype.ext (by simpa using two_smul_jordanMul_relAdjMatrix ℂ hS s.2 r.2)
+          ∑ t : S, (jordanIntersectionNumber s.val r.val t.val : ℂ) •
+            ⟨relAdjMatrix ℂ t.val, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow t.property⟩ :=
+        Subtype.ext (by simpa using two_smul_jordanMul_relAdjMatrix ℂ hS s.property r.property)
       have hm := congr_arg (fun z : (rainbowAlgebra ℂ hS.isRelRainbow).toSubmodule ↦
         (relLinearExt ℂ hS.isRelRainbow φ z : Matrix X X ℂ)) hwrap
       simp only [map_smul, map_sum] at hm; push_cast at hm
       simp_rw [relLinearExt_relAdjMatrix] at hm
       refine smul_right_injective (Matrix X X ℂ) (two_ne_zero' ℂ) ?_
       dsimp only
-      rw [hm, two_smul_jordanMul_relAdjMatrix ℂ hS (φ s).2 (φ r).2,
+      rw [hm, two_smul_jordanMul_relAdjMatrix ℂ hS (φ s).property (φ r).property,
         ← Equiv.sum_comp φ fun t : S ↦
-          (jordanIntersectionNumber (φ s).1 (φ r).1 t.1 : ℂ) • relAdjMatrix ℂ t.1]
+          (jordanIntersectionNumber (φ s).val (φ r).val t.val : ℂ) • relAdjMatrix ℂ t.val]
       refine Finset.sum_congr rfl fun t _ ↦ ?_; rw [hφ s r t]
     let b := relBasis ℂ hS.isRelRainbow
     let c := b.repr M; let d := b.repr N
     have hM_eq : M = ∑ s : S, c s •
-        ⟨relAdjMatrix ℂ s.1, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow s.2⟩ := repr_sum M
+        ⟨relAdjMatrix ℂ s.val, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow s.property⟩ :=
+            repr_sum M
     have hN_eq : N = ∑ r : S, d r •
-        ⟨relAdjMatrix ℂ r.1, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow r.2⟩ := repr_sum N
-    have hc : (M : Matrix X X ℂ) = ∑ s : S, c s • relAdjMatrix ℂ s.1 := by
+        ⟨relAdjMatrix ℂ r.val, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow r.property⟩ :=
+            repr_sum N
+    have hc : (M : Matrix X X ℂ) = ∑ s : S, c s • relAdjMatrix ℂ s.val := by
       have h := congrArg Subtype.val hM_eq; simpa using h
-    have hd : (N : Matrix X X ℂ) = ∑ r : S, d r • relAdjMatrix ℂ r.1 := by
+    have hd : (N : Matrix X X ℂ) = ∑ r : S, d r • relAdjMatrix ℂ r.val := by
       have h := congrArg Subtype.val hN_eq; simpa using h
     have hJM : jordanMul (M : Matrix X X ℂ) (N : Matrix X X ℂ) =
-        ∑ s : S, ∑ r : S, (c s * d r) • jordanMul (relAdjMatrix ℂ s.1) (relAdjMatrix ℂ r.1) := by
+        ∑ s : S, ∑ r : S, (c s * d r) • jordanMul (relAdjMatrix ℂ s.val)
+            (relAdjMatrix ℂ r.val) := by
       rw [hc, hd]
       simp_rw [sum_jordanMul, jordanMul_sum, smul_jordanMul, jordanMul_smul, smul_smul]
     have hjwrap : (⟨jordanMul (M : Matrix X X ℂ) (N : Matrix X X ℂ),
-        jordanMul_mem_rainbowAlgebra hS M.2 N.2⟩ :
+        jordanMul_mem_rainbowAlgebra hS M.property N.property⟩ :
           (rainbowAlgebra ℂ hS.isRelRainbow).toSubmodule) =
-      ∑ s : S, ∑ r : S, (c s * d r) • ⟨jordanMul (relAdjMatrix ℂ s.1) (relAdjMatrix ℂ r.1),
-        jordanMul_mem_rainbowAlgebra hS (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow s.2)
-          (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow r.2)⟩ :=
+      ∑ s : S, ∑ r : S, (c s * d r) • ⟨jordanMul (relAdjMatrix ℂ s.val) (relAdjMatrix ℂ r.val),
+        jordanMul_mem_rainbowAlgebra hS
+            (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow s.property)
+          (relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow r.property)⟩ :=
       Subtype.ext (by simpa using hJM)
     rw [hjwrap]; simp only [map_sum, map_smul]; push_cast
     simp_rw [hspan_eq]
@@ -349,8 +370,8 @@ private lemma relLinearExt_one_of_mem_algJAutGroup [Fintype X] [DecidableEq X]
   let one : (rainbowAlgebra ℂ hS.isRelRainbow).toSubmodule :=
     ⟨1, (rainbowAlgebra ℂ hS.isRelRainbow).one_mem⟩
   have hinv := (relLinearExt_jordanMul_iff hS φ).mpr hφ one (ψ.symm one)
-  have h1 : (ψ ⟨jordanMul one.1 (ψ.symm one).1,
-      jordanMul_mem_rainbowAlgebra hS one.2 (ψ.symm one).2⟩ : Matrix X X ℂ) =
+  have h1 : (ψ ⟨jordanMul one.val (ψ.symm one).val,
+      jordanMul_mem_rainbowAlgebra hS one.property (ψ.symm one).property⟩ : Matrix X X ℂ) =
       (one : Matrix X X ℂ) := by
     simp only [one, one_jordanMul]; exact congrArg Subtype.val (ψ.apply_symm_apply one)
   have h2 : jordanMul (ψ one : Matrix X X ℂ) (ψ (ψ.symm one) : Matrix X X ℂ) =
@@ -360,31 +381,32 @@ private lemma relLinearExt_one_of_mem_algJAutGroup [Fintype X] [DecidableEq X]
 
 private lemma diag_mem_iff_map_diag_of_algJAutGroup [Finite X] {S : Set (Set (X × X))}
     (hS : IsRelJordanConfig S) {φ : Equiv.Perm S} (hφ : φ ∈ algJAutGroup hS) (s : S) :
-    (φ s).1 ⊆ fullDiagRel X ↔ s.1 ⊆ fullDiagRel X := by
+    (φ s).val ⊆ fullDiagRel X ↔ s.val ⊆ fullDiagRel X := by
   cases nonempty_fintype X; classical
   let _ : Fintype S := hS.isRelRainbow.finite.fintype
   have hfwd : ∀ (ψ : Equiv.Perm S), ψ ∈ algJAutGroup hS →
-      ∀ t : S, t.1 ⊆ fullDiagRel X → (ψ t).1 ⊆ fullDiagRel X := fun ψ hψ t ht ↦ by
+      ∀ t : S, t.val ⊆ fullDiagRel X → (ψ t).val ⊆ fullDiagRel X := fun ψ hψ t ht ↦ by
     have hone : (relLinearExt ℂ hS.isRelRainbow ψ
         ⟨1, (rainbowAlgebra ℂ hS.isRelRainbow).one_mem⟩ : Matrix X X ℂ) = 1 :=
       congrArg Subtype.val (relLinearExt_one_of_mem_algJAutGroup hS hψ)
-    let D : Finset S := Finset.univ.filter fun d : S ↦ d.1 ⊆ fullDiagRel X
+    let D : Finset S := Finset.univ.filter fun d : S ↦ d.val ⊆ fullDiagRel X
     have hsum1 : (⟨1, (rainbowAlgebra ℂ hS.isRelRainbow).one_mem⟩ :
         (rainbowAlgebra ℂ hS.isRelRainbow).toSubmodule) =
-        ∑ d ∈ D, ⟨relAdjMatrix ℂ d.1, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow d.2⟩ := by
+        ∑ d ∈ D, ⟨relAdjMatrix ℂ d.val, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow
+            d.property⟩ := by
       apply Subtype.ext; push_cast; ext x y; rw [Matrix.sum_apply]
       by_cases hxy : x = y
       · subst hxy; rw [Matrix.one_apply_eq]
         let d₀ : S := ⟨relAt S x x, hS.isRelRainbow.relAt_mem x x⟩
-        have hd₀_sub : d₀.1 ⊆ fullDiagRel X :=
-          (hS.isRelRainbow.diag_subset_or_disjoint d₀.2).resolve_right fun hdisj ↦
+        have hd₀_sub : d₀.val ⊆ fullDiagRel X :=
+          (hS.isRelRainbow.diag_subset_or_disjoint d₀.property).resolve_right fun hdisj ↦
             Set.disjoint_left.mp hdisj (hS.isRelRainbow.mem_relAt x x)
               (mem_fullDiagRel_iff.mpr rfl)
         have hd₀_mem : d₀ ∈ D := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hd₀_sub⟩
         symm
         rw [Finset.sum_eq_single_of_mem d₀ hd₀_mem fun d _ hne ↦
           relAdjMatrix_apply_of_notMem fun hxd ↦
-            hne (Subtype.ext (hS.isRelRainbow.relAt_unique d.2 hxd))]
+            hne (Subtype.ext (hS.isRelRainbow.relAt_unique d.property hxd))]
         exact relAdjMatrix_apply_of_mem (hS.isRelRainbow.mem_relAt x x)
       · rw [Matrix.one_apply_ne hxy]; symm
         exact Finset.sum_eq_zero fun d hd ↦
@@ -392,20 +414,21 @@ private lemma diag_mem_iff_map_diag_of_algJAutGroup [Finite X] {S : Set (Set (X 
             hxy (mem_fullDiagRel_iff.mp ((Finset.mem_filter.mp hd).2 hxd))
     have hmap : (relLinearExt ℂ hS.isRelRainbow ψ
         ⟨1, (rainbowAlgebra ℂ hS.isRelRainbow).one_mem⟩ : Matrix X X ℂ) =
-        ∑ d ∈ D, relAdjMatrix ℂ (ψ d).1 := by
+        ∑ d ∈ D, relAdjMatrix ℂ (ψ d).val := by
       rw [hsum1, map_sum]; push_cast
       refine Finset.sum_congr rfl fun d _ ↦ relLinearExt_relAdjMatrix ℂ hS.isRelRainbow ψ d
     rw [hone] at hmap
-    obtain ⟨⟨x, y⟩, hxy⟩ := hS.isRelRainbow.nonempty (ψ t).2
+    obtain ⟨⟨x, y⟩, hxy⟩ := hS.isRelRainbow.nonempty (ψ t).property
     have h1 := congr_fun (congr_fun hmap x) y
     have ht_mem : t ∈ D := Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht⟩
     rw [Matrix.sum_apply, Finset.sum_eq_single_of_mem t ht_mem fun d _ hne ↦
       relAdjMatrix_apply_of_notMem fun hm ↦
-        hne (ψ.injective (Subtype.ext (hS.isRelRainbow.eq_of_mem (ψ d).2 (ψ t).2 hm hxy))),
+        hne (ψ.injective (Subtype.ext (hS.isRelRainbow.eq_of_mem (ψ d).property
+            (ψ t).property hm hxy))),
       relAdjMatrix_apply_of_mem hxy] at h1
     have hxy_eq : x = y := by
       by_contra hne; rw [Matrix.one_apply_ne hne] at h1; exact zero_ne_one h1
-    rcases hS.isRelRainbow.diag_subset_or_disjoint (ψ t).2 with hsub | hdisj
+    rcases hS.isRelRainbow.diag_subset_or_disjoint (ψ t).property with hsub | hdisj
     · exact hsub
     · exfalso; exact Set.disjoint_left.mp hdisj hxy (mem_fullDiagRel_iff.mpr hxy_eq)
   exact ⟨fun h ↦ by simpa using hfwd φ⁻¹ ((algJAutGroup hS).inv_mem hφ) (φ s) h,
@@ -414,33 +437,35 @@ private lemma diag_mem_iff_map_diag_of_algJAutGroup [Finite X] {S : Set (Set (X 
 private lemma eq_relTranspose_iff_exists_diag_jordanInter [Finite X] {S : Set (Set (X × X))}
     (hS : IsRelJordanConfig S) (s r : S) :
     s = relTransposePerm hS.isRelRainbow r ↔
-      ∃ d : S, d.1 ⊆ fullDiagRel X ∧ 0 < jordanIntersectionNumber s.1 r.1 d.1 := by
+      ∃ d : S, d.val ⊆ fullDiagRel X ∧ 0 < jordanIntersectionNumber s.val r.val d.val := by
   constructor
   · rintro rfl
-    obtain ⟨⟨x, y⟩, hxy⟩ := hS.isRelRainbow.nonempty (relTransposePerm hS.isRelRainbow r).2
+    obtain ⟨⟨x, y⟩, hxy⟩ := hS.isRelRainbow.nonempty (relTransposePerm hS.isRelRainbow r).property
     let d : S := ⟨relAt S x x, hS.isRelRainbow.relAt_mem x x⟩
-    have hd : d.1 ⊆ fullDiagRel X :=
-      (hS.isRelRainbow.diag_subset_or_disjoint d.2).resolve_right fun hdisj ↦
+    have hd : d.val ⊆ fullDiagRel X :=
+      (hS.isRelRainbow.diag_subset_or_disjoint d.property).resolve_right fun hdisj ↦
         Set.disjoint_left.mp hdisj (hS.isRelRainbow.mem_relAt x x) (mem_fullDiagRel_iff.mpr rfl)
     refine ⟨d, hd, ?_⟩
-    rw [← hS.jordanInterCount_eq (relTransposePerm hS.isRelRainbow r).2 r.2 d.2
+    rw [← hS.jordanInterCount_eq (relTransposePerm hS.isRelRainbow r).property r.property d.property
       (hS.isRelRainbow.mem_relAt x x), jordanInterCount_def]
-    have hne_inter : (relNbhd (relTransposePerm hS.isRelRainbow r).1 x ∩
-        relNbhd (relTranspose r.1) x).Nonempty := ⟨y, hxy, hxy⟩
+    have hne_inter : (relNbhd (relTransposePerm hS.isRelRainbow r).val x ∩
+        relNbhd (relTranspose r.val) x).Nonempty := ⟨y, hxy, hxy⟩
     exact Nat.add_pos_left hne_inter.ncard_pos _
   · rintro ⟨d, hd, hpos⟩
-    obtain ⟨⟨x, y⟩, hxy⟩ := hS.isRelRainbow.nonempty d.2
+    obtain ⟨⟨x, y⟩, hxy⟩ := hS.isRelRainbow.nonempty d.property
     obtain rfl : x = y := mem_fullDiagRel_iff.mp (hd hxy)
-    rw [← hS.jordanInterCount_eq s.2 r.2 d.2 hxy, jordanInterCount_def] at hpos
-    have h1 : (relNbhd s.1 x ∩ relNbhd (relTranspose r.1) x).Nonempty ∨
-        (relNbhd r.1 x ∩ relNbhd (relTranspose s.1) x).Nonempty := by
+    rw [← hS.jordanInterCount_eq s.property r.property d.property hxy, jordanInterCount_def] at hpos
+    have h1 : (relNbhd s.val x ∩ relNbhd (relTranspose r.val) x).Nonempty ∨
+        (relNbhd r.val x ∩ relNbhd (relTranspose s.val) x).Nonempty := by
       by_contra hnot; push Not at hnot
       rw [hnot.1, hnot.2, Set.ncard_empty] at hpos; omega
     rcases h1 with ⟨z, hzs, hzr⟩ | ⟨z, hzr, hzs⟩
-    · exact Subtype.ext (hS.isRelRainbow.eq_of_mem s.2 (relTransposePerm hS.isRelRainbow r).2
+    · exact Subtype.ext (hS.isRelRainbow.eq_of_mem s.property
+        (relTransposePerm hS.isRelRainbow r).property
         hzs hzr)
     · have hr : r = relTransposePerm hS.isRelRainbow s :=
-        Subtype.ext (hS.isRelRainbow.eq_of_mem r.2 (relTransposePerm hS.isRelRainbow s).2
+        Subtype.ext (hS.isRelRainbow.eq_of_mem r.property
+            (relTransposePerm hS.isRelRainbow s).property
           hzr hzs)
       rw [hr]; ext p; simp
 
@@ -474,15 +499,15 @@ theorem relTransposePerm_mem_center_algJAutGroup [Finite X] {S : Set (Set (X × 
 
 lemma algJAutGroup_map_relTranspose [Finite X] {S : Set (Set (X × X))} (hS : IsRelJordanConfig S)
     {φ : Equiv.Perm S} (hφ : φ ∈ algJAutGroup hS) (s : S) :
-    (φ (relTransposePerm hS.isRelRainbow s)).1 = relTranspose (φ s).1 := by
+    (φ (relTransposePerm hS.isRelRainbow s)).val = relTranspose (φ s).val := by
   have hc := Subgroup.mem_center_iff.mp (relTransposePerm_mem_center_algJAutGroup hS) ⟨φ, hφ⟩
-  exact congrArg (fun g : algJAutGroup hS ↦ (g.1 s).1) hc
+  exact congrArg (fun g : algJAutGroup hS ↦ (g.val s).val) hc
 
 /-- Orbit-union relation $\Phi(s) = \bigcup_{\varphi \in \Phi} \varphi(s)$ of a basic relation
 $s \in S$ under a subgroup $\Phi \le \mathsf{JAut}(\mathfrak{S})$. -/
 @[expose] def algFusionRel {S : Set (Set (X × X))} {hS : IsRelJordanConfig S}
     (Φ : Subgroup (algJAutGroup hS)) (s : S) : Set (X × X) :=
-  ⋃ φ : Φ, (φ.1.1 s).1
+  ⋃ φ : Φ, (φ.val.val s).val
 
 /-- Algebraic fusion ${}^\Phi\mathfrak{S} = \{\Phi(s) \mid s \in S\}$ of a Jordan configuration
 along $\Phi \le \mathsf{JAut}(\mathfrak{S})$. -/
@@ -492,20 +517,21 @@ along $\Phi \le \mathsf{JAut}(\mathfrak{S})$. -/
 
 lemma mem_algFusionRel_iff {S : Set (Set (X × X))} {hS : IsRelJordanConfig S}
     (Φ : Subgroup (algJAutGroup hS)) {s : S} {p : X × X} :
-    p ∈ algFusionRel Φ s ↔ ∃ φ ∈ Φ, p ∈ (φ.1 s).1 := by
+    p ∈ algFusionRel Φ s ↔ ∃ φ ∈ Φ, p ∈ (φ.val s).val := by
   simp [algFusionRel]
 
 lemma algFusionRel_eq_iff {S : Set (Set (X × X))} {hS : IsRelJordanConfig S}
     (Φ : Subgroup (algJAutGroup hS)) {s₁ s₂ : S} :
-    algFusionRel Φ s₁ = algFusionRel Φ s₂ ↔ ∃ φ ∈ Φ, φ.1 s₁ = s₂ := by
+    algFusionRel Φ s₁ = algFusionRel Φ s₂ ↔ ∃ φ ∈ Φ, φ.val s₁ = s₂ := by
   constructor
   · intro heq
-    obtain ⟨p, hp⟩ := hS.isRelRainbow.nonempty s₁.2
+    obtain ⟨p, hp⟩ := hS.isRelRainbow.nonempty s₁.property
     have hm : p ∈ algFusionRel Φ s₂ := by
       rw [← heq]; exact (mem_algFusionRel_iff Φ).mpr ⟨1, Φ.one_mem, hp⟩
     obtain ⟨φ, hφ, hpφ⟩ := (mem_algFusionRel_iff Φ).mp hm
     refine ⟨φ⁻¹, Φ.inv_mem hφ, ?_⟩
-    have hsq : s₁ = φ.1 s₂ := Subtype.ext (hS.isRelRainbow.eq_of_mem s₁.2 (φ.1 s₂).2 hp hpφ)
+    have hsq : s₁ = φ.val s₂ :=
+        Subtype.ext (hS.isRelRainbow.eq_of_mem s₁.property (φ.val s₂).property hp hpφ)
     rw [hsq]; simp
   · rintro ⟨φ, hφ, rfl⟩
     ext p; simp only [mem_algFusionRel_iff]
@@ -518,7 +544,7 @@ lemma relTranspose_algFusionRel [Finite X] {S : Set (Set (X × X))} {hS : IsRelJ
   ext ⟨x, y⟩
   simp only [mem_relTranspose_iff, mem_algFusionRel_iff]
   refine exists_congr fun φ ↦ and_congr_right fun _ ↦ ?_
-  rw [algJAutGroup_map_relTranspose hS φ.2 s]; rfl
+  rw [algJAutGroup_map_relTranspose hS φ.property s]; rfl
 
 /-- Every orbit relation $\Phi(s)$ of $\Phi \le \mathsf{JAut}(\mathfrak{S})$
 is either symmetric ($\Phi(s)^{\mathsf{T}} = \Phi(s)$) or antisymmetric
@@ -527,18 +553,18 @@ theorem algFusionRel_symm_or_disjoint [Finite X] {S : Set (Set (X × X))}
     {hS : IsRelJordanConfig S} (Φ : Subgroup (algJAutGroup hS)) (s : S) :
     relTranspose (algFusionRel Φ s) = algFusionRel Φ s ∨
       Disjoint (relTranspose (algFusionRel Φ s)) (algFusionRel Φ s) := by
-  by_cases h : ∃ φ ∈ Φ, φ.1 s = relTransposePerm hS.isRelRainbow s
+  by_cases h : ∃ φ ∈ Φ, φ.val s = relTransposePerm hS.isRelRainbow s
   · left; rw [relTranspose_algFusionRel]
     exact ((algFusionRel_eq_iff Φ).mpr h).symm
   · right; rw [Set.disjoint_left]; intro p hpt hp
     rw [relTranspose_algFusionRel, mem_algFusionRel_iff] at hpt
     rw [mem_algFusionRel_iff] at hp
     obtain ⟨φ₁, hφ₁, hp₁⟩ := hpt; obtain ⟨φ₂, hφ₂, hp₂⟩ := hp
-    have heq : φ₁.1 (relTransposePerm hS.isRelRainbow s) = φ₂.1 s :=
-      Subtype.ext (hS.isRelRainbow.eq_of_mem (φ₁.1 _).2 (φ₂.1 _).2 hp₁ hp₂)
+    have heq : φ₁.val (relTransposePerm hS.isRelRainbow s) = φ₂.val s :=
+      Subtype.ext (hS.isRelRainbow.eq_of_mem (φ₁.val _).property (φ₂.val _).property hp₁ hp₂)
     refine h ⟨φ₁⁻¹ * φ₂, Φ.mul_mem (Φ.inv_mem hφ₁) hφ₂, ?_⟩
-    have hinj := congrArg (fun x : S ↦ (φ₁⁻¹).1 x) heq.symm
-    change ((φ₁⁻¹ * φ₂).1 s) = ((φ₁⁻¹ * φ₁).1 (relTransposePerm hS.isRelRainbow s)) at hinj
+    have hinj := congrArg (fun x : S ↦ (φ₁⁻¹).val x) heq.symm
+    change ((φ₁⁻¹ * φ₂).val s) = ((φ₁⁻¹ * φ₁).val (relTransposePerm hS.isRelRainbow s)) at hinj
     rwa [inv_mul_cancel] at hinj
 
 /-- Any algebraic fusion ${}^\Phi S$ of a relational Jordan configuration is a rainbow. -/
@@ -546,7 +572,7 @@ theorem isRelRainbow_algFusion [Finite X] {S : Set (Set (X × X))} {hS : IsRelJo
     (Φ : Subgroup (algJAutGroup hS)) : IsRelRainbow (algFusion Φ) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · rintro _ ⟨s, rfl⟩
-    obtain ⟨p, hp⟩ := hS.isRelRainbow.nonempty s.2
+    obtain ⟨p, hp⟩ := hS.isRelRainbow.nonempty s.property
     exact ⟨p, (mem_algFusionRel_iff Φ).mpr ⟨1, Φ.one_mem, hp⟩⟩
   · intro x y
     let s₀ : S := ⟨relAt S x y, hS.isRelRainbow.relAt_mem x y⟩
@@ -555,19 +581,19 @@ theorem isRelRainbow_algFusion [Finite X] {S : Set (Set (X × X))} {hS : IsRelJo
       ?_⟩
     rintro _ ⟨⟨r, rfl⟩, hr⟩
     obtain ⟨φ, hφ, hmem⟩ := (mem_algFusionRel_iff Φ).mp hr
-    have hrs : φ.1 r = s₀ := Subtype.ext (hS.isRelRainbow.relAt_unique (φ.1 r).2 hmem)
+    have hrs : φ.val r = s₀ := Subtype.ext (hS.isRelRainbow.relAt_unique (φ.val r).property hmem)
     exact (algFusionRel_eq_iff Φ).mpr ⟨φ, hφ, hrs⟩
-  · refine ⟨Set.range fun d : {d : S // d.1 ⊆ fullDiagRel X} ↦ algFusionRel Φ d.1,
-      fun _ ⟨d, hd⟩ ↦ ⟨d.1, hd⟩, Set.Subset.antisymm ?_ ?_⟩
+  · refine ⟨Set.range fun d : {d : S // d.val ⊆ fullDiagRel X} ↦ algFusionRel Φ d.val,
+      fun _ ⟨d, hd⟩ ↦ ⟨d.val, hd⟩, Set.Subset.antisymm ?_ ?_⟩
     · rintro ⟨x, y⟩ hxy
       obtain ⟨_, ⟨d, rfl⟩, hmem⟩ := Set.mem_sUnion.mp hxy
       obtain ⟨φ, _, hp⟩ := (mem_algFusionRel_iff Φ).mp hmem
-      exact ((diag_mem_iff_map_diag_of_algJAutGroup hS φ.2 d.1).mpr d.2) hp
+      exact ((diag_mem_iff_map_diag_of_algJAutGroup hS φ.property d.val).mpr d.property) hp
     · rintro ⟨x, y⟩ hxy
       obtain rfl : x = y := mem_fullDiagRel_iff.mp hxy
       let d₀ : S := ⟨relAt S x x, hS.isRelRainbow.relAt_mem x x⟩
-      have hd₀ : d₀.1 ⊆ fullDiagRel X :=
-        (hS.isRelRainbow.diag_subset_or_disjoint d₀.2).resolve_right fun hdisj ↦
+      have hd₀ : d₀.val ⊆ fullDiagRel X :=
+        (hS.isRelRainbow.diag_subset_or_disjoint d₀.property).resolve_right fun hdisj ↦
           Set.disjoint_left.mp hdisj (hS.isRelRainbow.mem_relAt x x) (mem_fullDiagRel_iff.mpr rfl)
       exact Set.mem_sUnion.mpr ⟨algFusionRel Φ d₀, ⟨⟨d₀, hd₀⟩, rfl⟩,
         (mem_algFusionRel_iff Φ).mpr ⟨1, Φ.one_mem, hS.isRelRainbow.mem_relAt x x⟩⟩
@@ -587,27 +613,27 @@ theorem mem_rainbowAlgebra_algFusion_iff [Fintype X] [DecidableEq X] {S : Set (S
     {hS : IsRelJordanConfig S} (Φ : Subgroup (algJAutGroup hS)) (M : Matrix X X ℂ) :
     M ∈ rainbowAlgebra ℂ (isRelRainbow_algFusion Φ) ↔
       ∃ hM : M ∈ rainbowAlgebra ℂ hS.isRelRainbow,
-        ∀ φ ∈ Φ, (relLinearExt ℂ hS.isRelRainbow φ.1 ⟨M, hM⟩ : Matrix X X ℂ) = M := by
+        ∀ φ ∈ Φ, (relLinearExt ℂ hS.isRelRainbow φ.val ⟨M, hM⟩ : Matrix X X ℂ) = M := by
   classical
   let _ : Fintype S := hS.isRelRainbow.finite.fintype
   have hrel_sum : ∀ s : S, relAdjMatrix ℂ (algFusionRel Φ s) =
       ∑ r ∈ Finset.univ.filter (fun r : S ↦ algFusionRel Φ r = algFusionRel Φ s),
-        relAdjMatrix ℂ r.1 := fun s ↦ by
+        relAdjMatrix ℂ r.val := fun s ↦ by
     ext x y; rw [Matrix.sum_apply]
     let r₀ : S := ⟨relAt S x y, hS.isRelRainbow.relAt_mem x y⟩
-    have hr₀ : (x, y) ∈ r₀.1 := hS.isRelRainbow.mem_relAt x y
+    have hr₀ : (x, y) ∈ r₀.val := hS.isRelRainbow.mem_relAt x y
     by_cases hxy : (x, y) ∈ algFusionRel Φ s
     · rw [relAdjMatrix_apply_of_mem hxy]
       obtain ⟨φ, hφ, hmem⟩ := (mem_algFusionRel_iff Φ).mp hxy
       have hr₀_eq : algFusionRel Φ r₀ = algFusionRel Φ s :=
         ((algFusionRel_eq_iff Φ).mpr
-          ⟨φ, hφ, Subtype.ext (hS.isRelRainbow.relAt_unique (φ.1 s).2 hmem)⟩).symm
+          ⟨φ, hφ, Subtype.ext (hS.isRelRainbow.relAt_unique (φ.val s).property hmem)⟩).symm
       have hr₀_mem : r₀ ∈ Finset.univ.filter (fun r : S ↦ algFusionRel Φ r = algFusionRel Φ s) :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr₀_eq⟩
       symm
       rw [Finset.sum_eq_single_of_mem r₀ hr₀_mem fun r _ hne ↦
         relAdjMatrix_apply_of_notMem fun hm ↦
-          hne (Subtype.ext (hS.isRelRainbow.relAt_unique r.2 hm))]
+          hne (Subtype.ext (hS.isRelRainbow.relAt_unique r.property hm))]
       exact relAdjMatrix_apply_of_mem hr₀
     · rw [relAdjMatrix_apply_of_notMem hxy]; symm
       refine Finset.sum_eq_zero fun r hr ↦ relAdjMatrix_apply_of_notMem fun hm ↦ hxy ?_
@@ -624,7 +650,7 @@ theorem mem_rainbowAlgebra_algFusion_iff [Fintype X] [DecidableEq X] {S : Set (S
         N ∈ (rainbowAlgebra ℂ hS.isRelRainbow).toSubmodule := fun hN ↦
       hle ((mem_rainbowAlgebra_iff ℂ (isRelRainbow_algFusion Φ)).mpr hN)
     refine Submodule.span_induction (p := fun N hN ↦
-      (relLinearExt ℂ hS.isRelRainbow φ.1 ⟨N, hle' hN⟩ : Matrix X X ℂ) = N) ?_ ?_ ?_ ?_ hM
+      (relLinearExt ℂ hS.isRelRainbow φ.val ⟨N, hle' hN⟩ : Matrix X X ℂ) = N) ?_ ?_ ?_ ?_ hM
     · rintro _ ⟨_, ⟨s, rfl⟩, rfl⟩
       have hN : relAdjMatrix ℂ (algFusionRel Φ s) ∈
           Submodule.span ℂ (relAdjMatrix ℂ '' algFusion Φ) :=
@@ -632,18 +658,18 @@ theorem mem_rainbowAlgebra_algFusion_iff [Fintype X] [DecidableEq X] {S : Set (S
       have hwrap : (⟨relAdjMatrix ℂ (algFusionRel Φ s), hle' hN⟩ :
             (rainbowAlgebra ℂ hS.isRelRainbow).toSubmodule) =
           ∑ r ∈ Finset.univ.filter (fun r : S ↦ algFusionRel Φ r = algFusionRel Φ s),
-            ⟨relAdjMatrix ℂ r.1, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow r.2⟩ :=
+            ⟨relAdjMatrix ℂ r.val, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow r.property⟩ :=
         Subtype.ext ((hrel_sum s).trans (by push_cast; rfl))
       rw [hwrap, map_sum]; push_cast
       simp_rw [relLinearExt_relAdjMatrix]
       rw [hrel_sum s]
-      refine Finset.sum_bij (fun r _ ↦ φ.1 r) ?_ ?_ ?_ ?_
+      refine Finset.sum_bij (fun r _ ↦ φ.val r) ?_ ?_ ?_ ?_
       · intro r hr
         rw [Finset.mem_filter] at hr ⊢
         exact ⟨Finset.mem_univ _, ((algFusionRel_eq_iff Φ).mpr ⟨φ, hφ, rfl⟩).symm.trans hr.2⟩
-      · intro r₁ _ r₂ _ h; exact φ.1.injective h
+      · intro r₁ _ r₂ _ h; exact φ.val.injective h
       · intro r hr
-        refine ⟨φ.1⁻¹ r, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, by simp⟩
+        refine ⟨φ.val⁻¹ r, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, by simp⟩
         rw [Finset.mem_filter] at hr
         exact ((algFusionRel_eq_iff Φ).mpr ⟨φ⁻¹, Φ.inv_mem hφ, rfl⟩).symm.trans hr.2
       · intro r _; rfl
@@ -665,53 +691,54 @@ theorem mem_rainbowAlgebra_algFusion_iff [Fintype X] [DecidableEq X] {S : Set (S
     let c := b.repr ⟨M, hM⟩
     have hM_wrap : (⟨M, hM⟩ : (rainbowAlgebra ℂ hS.isRelRainbow).toSubmodule) =
         ∑ r : S, c r •
-          ⟨relAdjMatrix ℂ r.1, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow r.2⟩ := by
+          ⟨relAdjMatrix ℂ r.val, relAdjMatrix_mem_rainbowAlgebra ℂ hS.isRelRainbow r.property⟩ := by
       refine (b.sum_repr ⟨M, hM⟩).symm.trans (Finset.sum_congr rfl fun r _ ↦ ?_)
       congr 1; exact Subtype.ext (relBasis_apply ℂ hS.isRelRainbow r)
-    have hc : M = ∑ r : S, c r • relAdjMatrix ℂ r.1 := by
+    have hc : M = ∑ r : S, c r • relAdjMatrix ℂ r.val := by
       have h := congrArg Subtype.val hM_wrap; simpa using h
     have hconst : ∀ {r₁ r₂ : S}, algFusionRel Φ r₁ = algFusionRel Φ r₂ → c r₁ = c r₂ := by
       intro r₁ r₂ heq
       obtain ⟨φ, hφ, hφr⟩ := (algFusionRel_eq_iff Φ).mp heq
-      have hmap : M = ∑ r : S, c r • relAdjMatrix ℂ (φ.1 r).1 := by
-        calc M = (relLinearExt ℂ hS.isRelRainbow φ.1 ⟨M, hM⟩ : Matrix X X ℂ) := (hfix φ hφ).symm
-          _ = ∑ r : S, c r • relAdjMatrix ℂ (φ.1 r).1 := by
+      have hmap : M = ∑ r : S, c r • relAdjMatrix ℂ (φ.val r).val := by
+        calc M = (relLinearExt ℂ hS.isRelRainbow φ.val ⟨M, hM⟩ : Matrix X X ℂ) := (hfix φ hφ).symm
+          _ = ∑ r : S, c r • relAdjMatrix ℂ (φ.val r).val := by
             rw [hM_wrap, map_sum]; push_cast
             simp_rw [map_smul]; push_cast
             simp_rw [relLinearExt_relAdjMatrix]
       rw [hc] at hmap
-      obtain ⟨⟨x₀, y₀⟩, hp₀⟩ := hS.isRelRainbow.nonempty r₂.2
+      obtain ⟨⟨x₀, y₀⟩, hp₀⟩ := hS.isRelRainbow.nonempty r₂.property
       have hev := congr_arg (fun Z : Matrix X X ℂ ↦ Z x₀ y₀) hmap
       rw [Matrix.sum_apply, Matrix.sum_apply,
         Finset.sum_eq_single_of_mem r₂ (Finset.mem_univ _) (fun r _ hne ↦ by
           simp [relAdjMatrix_apply_of_notMem fun hm ↦
-            hne (Subtype.ext (hS.isRelRainbow.eq_of_mem r.2 r₂.2 hm hp₀))]),
+            hne (Subtype.ext (hS.isRelRainbow.eq_of_mem r.property r₂.property hm hp₀))]),
         Finset.sum_eq_single_of_mem r₁ (Finset.mem_univ _) (fun r _ hne ↦ by
           simp [relAdjMatrix_apply_of_notMem fun hm ↦
-            hne (φ.1.injective (hφr.symm ▸
-              Subtype.ext (hS.isRelRainbow.eq_of_mem (φ.1 r).2 r₂.2 hm hp₀)))])] at hev
+            hne (φ.val.injective (hφr.symm ▸
+              Subtype.ext (hS.isRelRainbow.eq_of_mem
+                  (φ.val r).property r₂.property hm hp₀)))])] at hev
       simp only [Matrix.smul_apply, smul_eq_mul, relAdjMatrix_apply_of_mem hp₀,
         relAdjMatrix_apply_of_mem (hφr ▸ hp₀), mul_one] at hev
       exact hev.symm
     let _ : Fintype (algFusion Φ) := (isRelRainbow_algFusion Φ).finite.fintype
     let f : S → algFusion Φ := fun r ↦ ⟨algFusionRel Φ r, ⟨r, rfl⟩⟩
     have hfib : M = ∑ t : algFusion Φ,
-        c t.2.choose • relAdjMatrix ℂ t.1 := by
-      rw [hc, ← Finset.sum_fiberwise Finset.univ f fun r : S ↦ c r • relAdjMatrix ℂ r.1]
+        c t.property.choose • relAdjMatrix ℂ t.val := by
+      rw [hc, ← Finset.sum_fiberwise Finset.univ f fun r : S ↦ c r • relAdjMatrix ℂ r.val]
       refine Finset.sum_congr rfl fun t _ ↦ ?_
       have hterm : ∀ r ∈ Finset.univ.filter (fun r : S ↦ f r = t),
-          c r • relAdjMatrix ℂ r.1 = c t.2.choose • relAdjMatrix ℂ r.1 := fun r hr ↦ by
-        have hfr : algFusionRel Φ r = algFusionRel Φ t.2.choose :=
-          (congrArg Subtype.val (Finset.mem_filter.mp hr).2).trans t.2.choose_spec.symm
+          c r • relAdjMatrix ℂ r.val = c t.property.choose • relAdjMatrix ℂ r.val := fun r hr ↦ by
+        have hfr : algFusionRel Φ r = algFusionRel Φ t.property.choose :=
+          (congrArg Subtype.val (Finset.mem_filter.mp hr).2).trans t.property.choose_spec.symm
         rw [hconst hfr]
       rw [Finset.sum_congr rfl hterm, ← Finset.smul_sum]
       congr 1
-      rw [← t.2.choose_spec, hrel_sum t.2.choose]
-      congr 1; ext r; simp [f, Subtype.ext_iff, t.2.choose_spec]
+      rw [← t.property.choose_spec, hrel_sum t.property.choose]
+      congr 1; ext r; simp [f, Subtype.ext_iff, t.property.choose_spec]
     rw [hfib]
     exact (rainbowAlgebra ℂ (isRelRainbow_algFusion Φ)).toSubmodule.sum_mem fun t _ ↦
       (rainbowAlgebra ℂ (isRelRainbow_algFusion Φ)).smul_mem _
-        (relAdjMatrix_mem_rainbowAlgebra ℂ (isRelRainbow_algFusion Φ) t.2)
+        (relAdjMatrix_mem_rainbowAlgebra ℂ (isRelRainbow_algFusion Φ) t.property)
 
 /-- Every algebraic fusion ${}^\Phi\mathfrak{S}$ of a relational Jordan
 configuration along $\Phi \le \mathsf{JAut}(\mathfrak{S})$ is again a relational Jordan
@@ -727,7 +754,7 @@ theorem isRelJordanConfig_algFusion [Finite X] {S : Set (Set (X × X))} {hS : Is
   obtain ⟨hrS, hfr⟩ := (mem_rainbowAlgebra_algFusion_iff Φ _).mp
     (relAdjMatrix_mem_rainbowAlgebra ℂ (isRelRainbow_algFusion Φ) hr)
   refine ⟨jordanMul_mem_rainbowAlgebra hS hsS hrS, fun φ hφ ↦ ?_⟩
-  have hmul := (relLinearExt_jordanMul_iff hS φ.1).mpr φ.2
+  have hmul := (relLinearExt_jordanMul_iff hS φ.val).mpr φ.property
     ⟨relAdjMatrix ℂ s, hsS⟩ ⟨relAdjMatrix ℂ r, hrS⟩
   exact hmul.trans (congrArg₂ jordanMul (hfs φ hφ) (hfr φ hφ))
 
@@ -741,7 +768,7 @@ theorem isRelJordanScheme_algFusion [Finite X] {S : Set (Set (X × X))}
   have hd_eq : algFusionRel Φ d₀ = fullDiagRel X := by
     ext p; simp only [mem_algFusionRel_iff]; constructor
     · rintro ⟨φ, _, hp⟩
-      exact ((diag_mem_iff_map_diag_of_algJAutGroup hS.isRelJordanConfig φ.2 d₀).mpr
+      exact ((diag_mem_iff_map_diag_of_algJAutGroup hS.isRelJordanConfig φ.property d₀).mpr
         (by simp [d₀])) hp
     · intro hp; exact ⟨1, Φ.one_mem, hp⟩
   exact hd_eq ▸ ⟨d₀, rfl⟩
@@ -760,7 +787,7 @@ $p_{u, v}^w$. -/
 @[expose] def algAutGroup {S : Set (Set (X × X))} (_hC : IsRelCoherentConfig S) :
     Subgroup (Equiv.Perm S) where
   carrier := {φ : Equiv.Perm S | ∀ u v w : S,
-    relIntersectionNumber (φ u).1 (φ v).1 (φ w).1 = relIntersectionNumber u.1 v.1 w.1}
+    relIntersectionNumber (φ u).val (φ v).val (φ w).val = relIntersectionNumber u.val v.val w.val}
   mul_mem' {φ ψ} hφ hψ u v w := (hφ (ψ u) (ψ v) (ψ w)).trans (hψ u v w)
   one_mem' _ _ _ := rfl
   inv_mem' {φ} hφ u v w := by simpa using (hφ (φ⁻¹ u) (φ⁻¹ v) (φ⁻¹ w)).symm
@@ -768,15 +795,16 @@ $p_{u, v}^w$. -/
 lemma mem_algAutGroup_iff {S : Set (Set (X × X))}
     (hC : IsRelCoherentConfig S) {φ : Equiv.Perm S} :
     φ ∈ algAutGroup hC ↔ ∀ u v w : S,
-      relIntersectionNumber (φ u).1 (φ v).1 (φ w).1 = relIntersectionNumber u.1 v.1 w.1 :=
+      relIntersectionNumber (φ u).val (φ v).val (φ w).val =
+          relIntersectionNumber u.val v.val w.val :=
   Iff.rfl
 
 /-- Every algebraic automorphism of a coherent configuration is an algebraic Jordan automorphism. -/
 theorem algAutGroup_le_algJAutGroup {S : Set (Set (X × X))}
     (hC : IsRelCoherentConfig S) : algAutGroup hC ≤ algJAutGroup hC.isRelJordanConfig := by
   intro φ hφ u v w
-  rw [← hC.relIntersectionNumber_add_swap (φ u).2 (φ v).2 (φ w).2,
-    ← hC.relIntersectionNumber_add_swap u.2 v.2 w.2, hφ u v w, hφ v u w]
+  rw [← hC.relIntersectionNumber_add_swap (φ u).property (φ v).property (φ w).property,
+    ← hC.relIntersectionNumber_add_swap u.property v.property w.property, hφ u v w, hφ v u w]
 
 private lemma relInterCount_relTranspose (s r : Set (X × X)) (x y : X) :
     relInterCount (relTranspose s) (relTranspose r) x y = relInterCount r s y x := by
@@ -785,14 +813,15 @@ private lemma relInterCount_relTranspose (s r : Set (X × X)) (x y : X) :
 
 lemma relIntersectionNumber_relTranspose {S : Set (Set (X × X))}
     (hC : IsRelCoherentConfig S) (u v w : S) :
-    relIntersectionNumber (relTranspose u.1) (relTranspose v.1) (relTranspose w.1) =
-      relIntersectionNumber v.1 u.1 w.1 := by
-  obtain ⟨⟨x, y⟩, hxy⟩ := hC.isRelRainbow.nonempty w.2
-  have hxy_t : (y, x) ∈ relTranspose w.1 := hxy
-  rw [← hC.relInterCount_eq (hC.isRelRainbow.relTranspose_mem u.2)
-      (hC.isRelRainbow.relTranspose_mem v.2) (hC.isRelRainbow.relTranspose_mem w.2) hxy_t,
-    ← hC.relInterCount_eq v.2 u.2 w.2 hxy]
-  exact relInterCount_relTranspose u.1 v.1 y x
+    relIntersectionNumber (relTranspose u.val) (relTranspose v.val) (relTranspose w.val) =
+      relIntersectionNumber v.val u.val w.val := by
+  obtain ⟨⟨x, y⟩, hxy⟩ := hC.isRelRainbow.nonempty w.property
+  have hxy_t : (y, x) ∈ relTranspose w.val := hxy
+  rw [← hC.relInterCount_eq (hC.isRelRainbow.relTranspose_mem u.property)
+      (hC.isRelRainbow.relTranspose_mem v.property)
+          (hC.isRelRainbow.relTranspose_mem w.property) hxy_t,
+    ← hC.relInterCount_eq v.property u.property w.property hxy]
+  exact relInterCount_relTranspose u.val v.val y x
 
 private lemma relTransposePerm_conj_mem_algAutGroup [Finite X] {S : Set (Set (X × X))}
     (hC : IsRelCoherentConfig S) {φ : Equiv.Perm S} (hφ : φ ∈ algAutGroup hC) :
@@ -882,7 +911,7 @@ theorem algTotalAutGroup_le_algJAutGroup [Finite X] {S : Set (Set (X × X))}
 basic relations $u, v, w \in S$. -/
 @[expose] def IsRelCoherentConfig.IsCommutative {S : Set (Set (X × X))}
     (_hC : IsRelCoherentConfig S) : Prop :=
-  ∀ u v w : S, relIntersectionNumber u.1 v.1 w.1 = relIntersectionNumber v.1 u.1 w.1
+  ∀ u v w : S, relIntersectionNumber u.val v.val w.val = relIntersectionNumber v.val u.val w.val
 
 lemma relTransposePerm_mem_algAutGroup_iff_isCommutative {S : Set (Set (X × X))}
     (hC : IsRelCoherentConfig S) :
@@ -892,7 +921,7 @@ lemma relTransposePerm_mem_algAutGroup_iff_isCommutative {S : Set (Set (X × X))
     rw [relTransposePerm_apply, relTransposePerm_apply, relTransposePerm_apply] at h
     rw [relIntersectionNumber_relTranspose hC u v w] at h
     exact h.symm
-  · change relIntersectionNumber (relTranspose u.1) (relTranspose v.1) (relTranspose w.1) = _
+  · change relIntersectionNumber (relTranspose u.val) (relTranspose v.val) (relTranspose w.val) = _
     rw [relIntersectionNumber_relTranspose hC u v w, hcomm v u w]
 
 /-- If $\mathfrak{C}$ is commutative, then $\mathsf{AAut}(\mathfrak{C}) =
@@ -910,7 +939,7 @@ theorem algAutGroup_eq_algTotalAutGroup_of_isCommutative [Finite X] {S : Set (Se
 private noncomputable def tautParityHom [Finite X] {S : Set (Set (X × X))}
     (hC : IsRelCoherentConfig S) (hnc : ¬ hC.IsCommutative) :
     algTotalAutGroup hC →* Multiplicative (ZMod 2) where
-  toFun φ := @ite _ (φ.1 ∈ algAutGroup hC) (Classical.propDecidable _) 1 (Multiplicative.ofAdd 1)
+  toFun φ := @ite _ (φ.val ∈ algAutGroup hC) (Classical.propDecidable _) 1 (Multiplicative.ofAdd 1)
   map_one' := by simp [(algAutGroup hC).one_mem]
   map_mul' φ ψ := by
     classical
@@ -921,27 +950,27 @@ private noncomputable def tautParityHom [Finite X] {S : Set (Set (X × X))}
       fun g hg ↦ ⟨fun h1 h2 ↦ hτ_not (by
           simpa using (algAutGroup hC).mul_mem h2 ((algAutGroup hC).inv_mem h1)),
         fun h2 ↦ (mem_algTotalAutGroup_iff hC).mp hg |>.resolve_right h2⟩
-    have not_of_tau : ∀ {g : algTotalAutGroup hC}, τ * g.1 ∈ algAutGroup hC →
-        g.1 ∉ algAutGroup hC := fun {g} hg ↦ mt (hnot_iff g.1 g.2).mp (not_not.mpr hg)
+    have not_of_tau : ∀ {g : algTotalAutGroup hC}, τ * g.val ∈ algAutGroup hC →
+        g.val ∉ algAutGroup hC := fun {g} hg ↦ mt (hnot_iff g.val g.property).mp (not_not.mpr hg)
     have not_of_prod : ∀ h ∈ algTotalAutGroup hC, τ * h ∈ algAutGroup hC →
         h ∉ algAutGroup hC := fun h hm hh ↦ mt (hnot_iff h hm).mp (not_not.mpr hh)
-    rcases (mem_algTotalAutGroup_iff hC).mp φ.2 with hφ | hφ <;>
-      rcases (mem_algTotalAutGroup_iff hC).mp ψ.2 with hψ | hψ
+    rcases (mem_algTotalAutGroup_iff hC).mp φ.property with hφ | hφ <;>
+      rcases (mem_algTotalAutGroup_iff hC).mp ψ.property with hψ | hψ
     · simp [hφ, hψ, (algAutGroup hC).mul_mem hφ hψ]
-    · have hprod : φ.1 * ψ.1 ∉ algAutGroup hC := not_of_prod _ ((algTotalAutGroup hC).mul_mem
-          φ.2 ψ.2) (by
+    · have hprod : φ.val * ψ.val ∉ algAutGroup hC := not_of_prod _ ((algTotalAutGroup hC).mul_mem
+          φ.property ψ.property) (by
         rw [← mul_assoc, relTransposePerm_conj_mem_algAutGroup hC hφ, mul_assoc]
         exact (algAutGroup hC).mul_mem hφ hψ)
       simp [hφ, not_of_tau hψ, hprod]
-    · have hprod : φ.1 * ψ.1 ∉ algAutGroup hC := not_of_prod _ ((algTotalAutGroup hC).mul_mem
-          φ.2 ψ.2) (by rw [← mul_assoc]; exact (algAutGroup hC).mul_mem hφ hψ)
+    · have hprod : φ.val * ψ.val ∉ algAutGroup hC := not_of_prod _ ((algTotalAutGroup hC).mul_mem
+          φ.property ψ.property) (by rw [← mul_assoc]; exact (algAutGroup hC).mul_mem hφ hψ)
       simp [not_of_tau hφ, hψ, hprod]
-    · have hprod : φ.1 * ψ.1 ∈ algAutGroup hC := by
-        have h1 : φ.1 * τ ∈ algAutGroup hC := by
+    · have hprod : φ.val * ψ.val ∈ algAutGroup hC := by
+        have h1 : φ.val * τ ∈ algAutGroup hC := by
           have hc := congrArg (τ * ·) (relTransposePerm_conj_mem_algAutGroup hC hφ)
           rw [← mul_assoc, ← mul_assoc, relTransposePerm_mul_self, one_mul, mul_assoc] at hc
           rwa [hc] at hφ
-        rw [show φ.1 * ψ.1 = (φ.1 * τ) * (τ * ψ.1) by
+        rw [show φ.val * ψ.val = (φ.val * τ) * (τ * ψ.val) by
           rw [mul_assoc, ← mul_assoc τ, relTransposePerm_mul_self, one_mul]]
         exact (algAutGroup hC).mul_mem h1 hψ
       simp only [Subgroup.coe_mul, not_of_tau hφ, not_of_tau hψ, hprod, ↓reduceIte]
@@ -950,11 +979,11 @@ private noncomputable def tautParityHom [Finite X] {S : Set (Set (X × X))}
 
 private lemma tautParityHom_eq_one_iff [Finite X] {S : Set (Set (X × X))}
     (hC : IsRelCoherentConfig S) (hnc : ¬ hC.IsCommutative) (φ : algTotalAutGroup hC) :
-    tautParityHom hC hnc φ = 1 ↔ φ.1 ∈ algAutGroup hC := by
+    tautParityHom hC hnc φ = 1 ↔ φ.val ∈ algAutGroup hC := by
   classical
-  change @ite _ (φ.1 ∈ algAutGroup hC) (Classical.propDecidable _) 1
+  change @ite _ (φ.val ∈ algAutGroup hC) (Classical.propDecidable _) 1
     (Multiplicative.ofAdd (1 : ZMod 2)) = 1 ↔ _
-  by_cases h : φ.1 ∈ algAutGroup hC <;> simp [h]
+  by_cases h : φ.val ∈ algAutGroup hC <;> simp [h]
 
 /-- If $\mathfrak{C}$ is noncommutative, then $\mathsf{AAut}(\mathfrak{C})$ has index `2` in
 $\mathsf{TAut}(\mathfrak{C})$. -/
@@ -984,10 +1013,10 @@ theorem algAutGroup_index_eq_two_of_not_isCommutative [Finite X] {S : Set (Set (
 \mathsf{AAut}(\mathfrak{C})$ of index $2$ whenever $\Phi \not\le \mathsf{AAut}(\mathfrak{C})$. -/
 theorem subgroup_inter_algAutGroup_index_eq_two [Finite X] {S : Set (Set (X × X))}
     (hC : IsRelCoherentConfig S) {Φ : Subgroup (algJAutGroup hC.isRelJordanConfig)}
-    (hΦ : ∀ φ ∈ Φ, φ.1 ∈ algTotalAutGroup hC)
-    (hnot : ∃ φ ∈ Φ, φ.1 ∉ algAutGroup hC) :
+    (hΦ : ∀ φ ∈ Φ, φ.val ∈ algTotalAutGroup hC)
+    (hnot : ∃ φ ∈ Φ, φ.val ∉ algAutGroup hC) :
     let Φ₀ : Subgroup Φ :=
-      { carrier := {φ : Φ | φ.1.1 ∈ algAutGroup hC}
+      { carrier := {φ : Φ | φ.val.val ∈ algAutGroup hC}
         one_mem' := (algAutGroup hC).one_mem
         mul_mem' := fun ha hb ↦ (algAutGroup hC).mul_mem ha hb
         inv_mem' := fun ha ↦ (algAutGroup hC).inv_mem ha }
@@ -997,7 +1026,7 @@ theorem subgroup_inter_algAutGroup_index_eq_two [Finite X] {S : Set (Set (X × X
     obtain ⟨φ, hφ, hna⟩ := hnot
     exact hna ((algAutGroup_eq_algTotalAutGroup_of_isCommutative hC hcomm) ▸ hΦ φ hφ)
   let ι : Φ →* algTotalAutGroup hC :=
-    { toFun := fun φ ↦ ⟨φ.1.1, hΦ φ.1 φ.2⟩
+    { toFun := fun φ ↦ ⟨φ.val.val, hΦ φ.val φ.property⟩
       map_one' := rfl
       map_mul' := fun _ _ ↦ rfl }
   let θ := (tautParityHom hC hnc).comp ι
@@ -1024,7 +1053,7 @@ theorem subgroup_inter_algAutGroup_index_eq_two [Finite X] {S : Set (Set (X × X
 coherent configuration. -/
 theorem algFusion_isRelCoherentConfig_of_le_algAutGroup [Finite X] {S : Set (Set (X × X))}
     (hC : IsRelCoherentConfig S) (Φ : Subgroup (algJAutGroup hC.isRelJordanConfig))
-    (hΦ : ∀ φ ∈ Φ, φ.1 ∈ algAutGroup hC) : IsRelCoherentConfig (algFusion Φ) := by
+    (hΦ : ∀ φ ∈ Φ, φ.val ∈ algAutGroup hC) : IsRelCoherentConfig (algFusion Φ) := by
   cases nonempty_fintype X; classical
   rw [isRelCoherentConfig_iff_mul_mem (isRelRainbow_algFusion Φ)]
   intro s hs r hr
@@ -1044,55 +1073,59 @@ theorem algFusion_isRelCoherentConfig_of_le_algAutGroup [Finite X] {S : Set (Set
   refine ⟨hmul_mem, fun φ hφ ↦ ?_⟩
   have hφ_aut := hΦ φ hφ
   have hmul_ext : ∀ M N : (rainbowAlgebra ℂ hC.isRelRainbow).toSubmodule,
-      (relLinearExt ℂ hC.isRelRainbow φ.1 ⟨M.1 * N.1, hmul_mem_ra M.2 N.2⟩ : Matrix X X ℂ) =
-      (relLinearExt ℂ hC.isRelRainbow φ.1 M : Matrix X X ℂ) *
-        (relLinearExt ℂ hC.isRelRainbow φ.1 N : Matrix X X ℂ) := fun M N ↦ by
+      (relLinearExt ℂ hC.isRelRainbow φ.val ⟨M.val * N.val, hmul_mem_ra M.property N.property⟩ :
+          Matrix X X ℂ) =
+      (relLinearExt ℂ hC.isRelRainbow φ.val M : Matrix X X ℂ) *
+        (relLinearExt ℂ hC.isRelRainbow φ.val N : Matrix X X ℂ) := fun M N ↦ by
     let _ : Fintype S := hC.isRelRainbow.finite.fintype
     let b := relBasis ℂ hC.isRelRainbow
     let c := b.repr M; let d := b.repr N
     have repr_sum : ∀ K : (rainbowAlgebra ℂ hC.isRelRainbow).toSubmodule,
         K = ∑ u : S, b.repr K u •
-          ⟨relAdjMatrix ℂ u.1, relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow u.2⟩ := fun K ↦
+          ⟨relAdjMatrix ℂ u.val, relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow u.property⟩ :=
+              fun K ↦
       (b.sum_repr K).symm.trans (Finset.sum_congr rfl fun u _ ↦
         congrArg (_ • ·) (Subtype.ext (relBasis_apply ℂ hC.isRelRainbow u)))
     have hM_eq : M = ∑ u : S, c u •
-        ⟨relAdjMatrix ℂ u.1, relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow u.2⟩ := repr_sum M
+        ⟨relAdjMatrix ℂ u.val, relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow u.property⟩ :=
+            repr_sum M
     have hN_eq : N = ∑ v : S, d v •
-        ⟨relAdjMatrix ℂ v.1, relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow v.2⟩ := repr_sum N
-    have hc : (M : Matrix X X ℂ) = ∑ u : S, c u • relAdjMatrix ℂ u.1 := by
+        ⟨relAdjMatrix ℂ v.val, relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow v.property⟩ :=
+            repr_sum N
+    have hc : (M : Matrix X X ℂ) = ∑ u : S, c u • relAdjMatrix ℂ u.val := by
       have h := congrArg Subtype.val hM_eq; simpa using h
-    have hd : (N : Matrix X X ℂ) = ∑ v : S, d v • relAdjMatrix ℂ v.1 := by
+    have hd : (N : Matrix X X ℂ) = ∑ v : S, d v • relAdjMatrix ℂ v.val := by
       have h := congrArg Subtype.val hN_eq; simpa using h
     have hgen : ∀ u v : S,
-        (relLinearExt ℂ hC.isRelRainbow φ.1 ⟨relAdjMatrix ℂ u.1 * relAdjMatrix ℂ v.1,
-          hmul_mem_ra (relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow u.2)
-            (relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow v.2)⟩ : Matrix X X ℂ) =
-        relAdjMatrix ℂ (φ.1 u).1 * relAdjMatrix ℂ (φ.1 v).1 := fun u v ↦ by
-      have hwrap : (⟨relAdjMatrix ℂ u.1 * relAdjMatrix ℂ v.1,
-            hmul_mem_ra (relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow u.2)
-              (relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow v.2)⟩ :
+        (relLinearExt ℂ hC.isRelRainbow φ.val ⟨relAdjMatrix ℂ u.val * relAdjMatrix ℂ v.val,
+          hmul_mem_ra (relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow u.property)
+            (relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow v.property)⟩ : Matrix X X ℂ) =
+        relAdjMatrix ℂ (φ.val u).val * relAdjMatrix ℂ (φ.val v).val := fun u v ↦ by
+      have hwrap : (⟨relAdjMatrix ℂ u.val * relAdjMatrix ℂ v.val,
+            hmul_mem_ra (relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow u.property)
+              (relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow v.property)⟩ :
             (rainbowAlgebra ℂ hC.isRelRainbow).toSubmodule) =
-          ∑ w : S, (relIntersectionNumber u.1 v.1 w.1 : ℂ) •
-            ⟨relAdjMatrix ℂ w.1, relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow w.2⟩ :=
-        Subtype.ext (by simpa using hC.mul_relAdjMatrix ℂ u.2 v.2)
+          ∑ w : S, (relIntersectionNumber u.val v.val w.val : ℂ) •
+            ⟨relAdjMatrix ℂ w.val, relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow w.property⟩ :=
+        Subtype.ext (by simpa using hC.mul_relAdjMatrix ℂ u.property v.property)
       rw [hwrap, map_sum]; push_cast
       simp_rw [map_smul]; push_cast
       simp_rw [relLinearExt_relAdjMatrix]
-      rw [hC.mul_relAdjMatrix ℂ (φ.1 u).2 (φ.1 v).2,
-        ← Equiv.sum_comp φ.1 fun w : S ↦
-          (relIntersectionNumber (φ.1 u).1 (φ.1 v).1 w.1 : ℂ) • relAdjMatrix ℂ w.1]
+      rw [hC.mul_relAdjMatrix ℂ (φ.val u).property (φ.val v).property,
+        ← Equiv.sum_comp φ.val fun w : S ↦
+          (relIntersectionNumber (φ.val u).val (φ.val v).val w.val : ℂ) • relAdjMatrix ℂ w.val]
       refine Finset.sum_congr rfl fun w _ ↦ ?_; rw [hφ_aut u v w]
-    have hMN : M.1 * N.1 =
-        ∑ u : S, ∑ v : S, (c u * d v) • (relAdjMatrix ℂ u.1 * relAdjMatrix ℂ v.1) := by
+    have hMN : M.val * N.val =
+        ∑ u : S, ∑ v : S, (c u * d v) • (relAdjMatrix ℂ u.val * relAdjMatrix ℂ v.val) := by
       rw [hc, hd, Finset.sum_mul]
       refine Finset.sum_congr rfl fun u _ ↦ ?_
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun v _ ↦ ?_
       rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-    have hwrap : (⟨M.1 * N.1, hmul_mem_ra M.2 N.2⟩ :
+    have hwrap : (⟨M.val * N.val, hmul_mem_ra M.property N.property⟩ :
         (rainbowAlgebra ℂ hC.isRelRainbow).toSubmodule) =
-      ∑ u : S, ∑ v : S, (c u * d v) • ⟨relAdjMatrix ℂ u.1 * relAdjMatrix ℂ v.1,
-        hmul_mem_ra (relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow u.2)
-          (relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow v.2)⟩ :=
+      ∑ u : S, ∑ v : S, (c u * d v) • ⟨relAdjMatrix ℂ u.val * relAdjMatrix ℂ v.val,
+        hmul_mem_ra (relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow u.property)
+          (relAdjMatrix_mem_rainbowAlgebra ℂ hC.isRelRainbow v.property)⟩ :=
       Subtype.ext (by simpa using hMN)
     rw [hwrap]; simp only [map_sum, map_smul]; push_cast
     simp_rw [hgen]
@@ -1114,54 +1147,56 @@ theorem algJAutGroup_eq_algTotalAutGroup_of_isThin [Finite X] {S : Set (Set (X �
   · left; intro u v w
     have hempty : ∀ s : Set (X × X), s = ∅ := fun s ↦ Set.eq_empty_iff_forall_notMem.mpr fun p _ ↦
       hemp.elim p.1
-    rw [hempty u.1, hempty (φ u).1, hempty v.1, hempty (φ v).1, hempty w.1, hempty (φ w).1]
+    rw [hempty u.val, hempty (φ u).val, hempty v.val, hempty (φ v).val, hempty w.val, hempty
+        (φ w).val]
   · have hreg : IsRegularRelRainbow S := fun s hs ↦ by
       refine ⟨relIntersectionNumber s (relTranspose s) (fullDiagRel X), fun x ↦ ?_⟩
       have heq := hC.relInterCount_eq hs (hC.isRelRainbow.relTranspose_mem hs) hhom
         (mem_fullDiagRel_iff.mpr rfl : (x, x) ∈ fullDiagRel X)
       rwa [relInterCount_def, relTranspose_relTranspose, Set.inter_self] at heq
-    have hperm_of : ∀ s : S, ∃! σ : Equiv.Perm X, s.1 = {p : X × X | σ p.1 = p.2} := fun s ↦
-      (hthin s.1 s.2).existsUnique_perm_of_isRegularRel
-        (hreg s.1 s.2) (hC.isRelRainbow.nonempty s.2)
+    have hperm_of : ∀ s : S, ∃! σ : Equiv.Perm X, s.val = {p : X × X | σ p.1 = p.2} := fun s ↦
+      (hthin s.val s.property).existsUnique_perm_of_isRegularRel
+        (hreg s.val s.property) (hC.isRelRainbow.nonempty s.property)
     choose permOf hpermOf using hperm_of
-    have hcomp_mem : ∀ s r : S, relComp s.1 r.1 ∈ S := fun s r ↦ by
+    have hcomp_mem : ∀ s r : S, relComp s.val r.val ∈ S := fun s r ↦ by
       obtain ⟨x₀⟩ := hne
       let y₀ := (permOf r) ((permOf s) x₀)
       let t : S := ⟨relAt S x₀ y₀, hC.isRelRainbow.relAt_mem x₀ y₀⟩
-      have hcnt : relInterCount s.1 r.1 x₀ y₀ = 1 := by
-        have hset : (relNbhd s.1 x₀ ∩ relNbhd (relTranspose r.1) y₀) = {(permOf s) x₀} := by
+      have hcnt : relInterCount s.val r.val x₀ y₀ = 1 := by
+        have hset : (relNbhd s.val x₀ ∩ relNbhd (relTranspose r.val) y₀) = {(permOf s) x₀} := by
           ext z; simp only [Set.mem_inter_iff, mem_relNbhd_iff, mem_relTranspose_iff,
             Set.mem_singleton_iff, (hpermOf s).1, (hpermOf r).1, Set.mem_ofPred_eq]
           exact ⟨fun ⟨hz1, _⟩ ↦ hz1.symm, fun hz ↦ ⟨hz.symm, hz ▸ rfl⟩⟩
         rw [relInterCount_def, hset, Set.ncard_singleton]
-      have hp1 : relIntersectionNumber s.1 r.1 t.1 = 1 := by
-        rw [← hC.relInterCount_eq s.2 r.2 t.2 (hC.isRelRainbow.mem_relAt x₀ y₀), hcnt]
-      have hsub : t.1 ⊆ relComp s.1 r.1 := fun ⟨x, y⟩ hxy ↦ by
-        have hx := hC.relInterCount_eq s.2 r.2 t.2 hxy
+      have hp1 : relIntersectionNumber s.val r.val t.val = 1 := by
+        rw [← hC.relInterCount_eq s.property r.property t.property
+            (hC.isRelRainbow.mem_relAt x₀ y₀), hcnt]
+      have hsub : t.val ⊆ relComp s.val r.val := fun ⟨x, y⟩ hxy ↦ by
+        have hx := hC.relInterCount_eq s.property r.property t.property hxy
         rw [hp1, relInterCount_def] at hx
         obtain ⟨z, hzs, hzr⟩ := Set.nonempty_of_ncard_ne_zero (hx ▸ one_ne_zero)
         exact ⟨z, hzs, hzr⟩
-      have heq_set : t.1 = relComp s.1 r.1 :=
+      have heq_set : t.val = relComp s.val r.val :=
         Set.Subset.antisymm hsub fun ⟨x, y⟩ ⟨z, hzs, hzr⟩ ↦ by
-          have hy_uniq : ∀ a b : X, (a, b) ∈ t.1 → b = (permOf r) ((permOf s) a) :=
+          have hy_uniq : ∀ a b : X, (a, b) ∈ t.val → b = (permOf r) ((permOf s) a) :=
             fun a b hab ↦ by
               obtain ⟨w, hws, hwr⟩ := hsub hab
               rw [(hpermOf s).1] at hws; rw [(hpermOf r).1] at hwr
               exact hwr.symm.trans (congrArg (permOf r) hws.symm)
-          have ht1 : t.1 = {p : X × X | (permOf t) p.1 = p.2} := (hpermOf t).1
+          have ht1 : t.val = {p : X × X | (permOf t) p.1 = p.2} := (hpermOf t).1
           have hperm_eq : permOf t = (permOf r) * (permOf s) := Equiv.ext fun a ↦ by
-            have ha : (a, permOf t a) ∈ t.1 := by rw [ht1]; rfl
+            have ha : (a, permOf t a) ∈ t.val := by rw [ht1]; rfl
             exact hy_uniq a (permOf t a) ha
           rw [(hpermOf s).1] at hzs; rw [(hpermOf r).1] at hzr
           rw [ht1, hperm_eq]; change (permOf r) ((permOf s) x) = y
           exact (congrArg (permOf r) hzs).trans hzr
-      exact heq_set ▸ t.2
-    let _ : Mul S := ⟨fun s r ↦ ⟨relComp s.1 r.1, hcomp_mem s r⟩⟩
+      exact heq_set ▸ t.property
+    let _ : Mul S := ⟨fun s r ↦ ⟨relComp s.val r.val, hcomp_mem s r⟩⟩
     let _ : One S := ⟨⟨fullDiagRel X, hhom⟩⟩
     let _ : Inv S := ⟨relTransposePerm hC.isRelRainbow⟩
-    have hmul_eq : ∀ s r : S, (s * r).1 = relComp s.1 r.1 := fun _ _ ↦ rfl
-    have hone_eq : (1 : S).1 = fullDiagRel X := rfl
-    have hinv_eq : ∀ s : S, (s⁻¹).1 = relTranspose s.1 := fun _ ↦ rfl
+    have hmul_eq : ∀ s r : S, (s * r).val = relComp s.val r.val := fun _ _ ↦ rfl
+    have hone_eq : (1 : S).val = fullDiagRel X := rfl
+    have hinv_eq : ∀ s : S, (s⁻¹).val = relTranspose s.val := fun _ ↦ rfl
     have hinv_mul : ∀ s : S, s⁻¹ * s = 1 := fun s ↦ Subtype.ext <| by
       rw [hmul_eq, hone_eq, hinv_eq, (hpermOf s).1]
       ext ⟨x, y⟩; simp only [mem_relComp_iff, mem_relTranspose_iff, Set.mem_ofPred_eq,
@@ -1171,38 +1206,40 @@ theorem algJAutGroup_eq_algTotalAutGroup_of_isThin [Finite X] {S : Set (Set (X �
           h ▸ (permOf s).apply_symm_apply x⟩⟩
     let _ : Group S :=
       { mul := (· * ·)
-        mul_assoc := fun a b c ↦ Subtype.ext (relComp_assoc a.1 b.1 c.1)
+        mul_assoc := fun a b c ↦ Subtype.ext (relComp_assoc a.val b.val c.val)
         one := 1
-        one_mul := fun a ↦ Subtype.ext (fullDiagRel_relComp a.1)
-        mul_one := fun a ↦ Subtype.ext (relComp_fullDiagRel a.1)
+        one_mul := fun a ↦ Subtype.ext (fullDiagRel_relComp a.val)
+        mul_one := fun a ↦ Subtype.ext (relComp_fullDiagRel a.val)
         inv := (·⁻¹)
         inv_mul_cancel := hinv_mul }
     have hrel_num : ∀ u v w : S,
-        relIntersectionNumber u.1 v.1 w.1 = if w = u * v then 1 else 0 := fun u v w ↦ by
-      obtain ⟨⟨x, y⟩, hxy⟩ := hC.isRelRainbow.nonempty w.2
-      rw [← hC.relInterCount_eq u.2 v.2 w.2 hxy, relInterCount_def]
+        relIntersectionNumber u.val v.val w.val = if w = u * v then 1 else 0 := fun u v w ↦ by
+      obtain ⟨⟨x, y⟩, hxy⟩ := hC.isRelRainbow.nonempty w.property
+      rw [← hC.relInterCount_eq u.property v.property w.property hxy, relInterCount_def]
       split_ifs with hw
       · subst hw
         have hy' : y = permOf v (permOf u x) := by
           obtain ⟨z, hzu, hzv⟩ := hxy
           rw [(hpermOf u).1] at hzu; rw [(hpermOf v).1] at hzv
           exact hzv.symm.trans (congrArg (permOf v) hzu.symm)
-        have hset : relNbhd u.1 x ∩ relNbhd (relTranspose v.1) y = {permOf u x} := by
+        have hset : relNbhd u.val x ∩ relNbhd (relTranspose v.val) y = {permOf u x} := by
           ext z; simp only [Set.mem_inter_iff, mem_relNbhd_iff, mem_relTranspose_iff,
             Set.mem_singleton_iff, (hpermOf u).1, (hpermOf v).1, Set.mem_ofPred_eq, hy']
           exact ⟨fun ⟨hz1, _⟩ ↦ hz1.symm, fun hz ↦ ⟨hz.symm, hz ▸ rfl⟩⟩
         rw [hset, Set.ncard_singleton]
-      · have hdisj : relNbhd u.1 x ∩ relNbhd (relTranspose v.1) y = ∅ :=
+      · have hdisj : relNbhd u.val x ∩ relNbhd (relTranspose v.val) y = ∅ :=
           Set.eq_empty_iff_forall_notMem.mpr fun z ⟨hzu, hzv⟩ ↦
-            hw (Subtype.ext (hC.isRelRainbow.eq_of_mem w.2 (u * v).2 hxy ⟨z, hzu, hzv⟩))
+            hw (Subtype.ext (hC.isRelRainbow.eq_of_mem w.property
+                (u * v).property hxy ⟨z, hzu, hzv⟩))
         rw [hdisj, Set.ncard_empty]
-    have hj_pos : ∀ u v w : S, 0 < jordanIntersectionNumber u.1 v.1 w.1 ↔
+    have hj_pos : ∀ u v w : S, 0 < jordanIntersectionNumber u.val v.val w.val ↔
         w = u * v ∨ w = v * u := fun u v w ↦ by
-      rw [← hC.relIntersectionNumber_add_swap u.2 v.2 w.2, hrel_num u v w, hrel_num v u w]
+      rw [← hC.relIntersectionNumber_add_swap u.property v.property w.property, hrel_num u v w,
+          hrel_num v u w]
       by_cases h1 : w = u * v <;> by_cases h2 : w = v * u <;> simp [h1, h2]
     have hhalf : IsHalfHom (φ : S → S) := fun u v ↦ by
       have hp := hφ u v (u * v)
-      have hpos : 0 < jordanIntersectionNumber u.1 v.1 (u * v).1 :=
+      have hpos : 0 < jordanIntersectionNumber u.val v.val (u * v).val :=
         (hj_pos u v (u * v)).mpr (Or.inl rfl)
       rw [← hp, hj_pos] at hpos
       exact hpos
@@ -1254,9 +1291,9 @@ theorem IsRelCoherentConfig.isNonAutonomous {S : Set (Set (X × X))}
   · intro hr; refine ⟨⟨r, hr⟩, ?_⟩
     ext p; simp [mem_algFusionRel_iff]
   · rintro ⟨s, rfl⟩
-    have heq : algFusionRel (⊥ : Subgroup (algJAutGroup hC.isRelJordanConfig)) s = s.1 := by
+    have heq : algFusionRel (⊥ : Subgroup (algJAutGroup hC.isRelJordanConfig)) s = s.val := by
       ext p; simp [mem_algFusionRel_iff]
-    exact heq ▸ s.2
+    exact heq ▸ s.property
 
 private lemma isNonAutonomous_mp {A B : Type*} [Finite A] [Finite B]
     {R₁ : Set (Set (A × A))} {R₂ : Set (Set (B × B))} (ψ : RelRainbowIso R₁ R₂)
@@ -1266,20 +1303,21 @@ private lemma isNonAutonomous_mp {A B : Type*} [Finite A] [Finite B]
   let eC : RelRainbowIso C C' := ⟨ψ.toEquiv, rfl⟩
   have hC' : IsRelCoherentConfig C' := eC.isRelCoherentConfig_iff.mp hC
   let eqv : C ≃ C' :=
-    ⟨fun s ↦ ⟨Prod.map ψ.toEquiv ψ.toEquiv '' s.1, ⟨s.1, s.2, rfl⟩⟩,
-     fun s' ↦ ⟨Prod.map ψ.toEquiv.symm ψ.toEquiv.symm '' s'.1, by
-       obtain ⟨s, hs, hss⟩ := s'.2
-       have him : Prod.map ψ.toEquiv.symm ψ.toEquiv.symm '' s'.1 = s := by
+    ⟨fun s ↦ ⟨Prod.map ψ.toEquiv ψ.toEquiv '' s.val, ⟨s.val, s.property, rfl⟩⟩,
+     fun s' ↦ ⟨Prod.map ψ.toEquiv.symm ψ.toEquiv.symm '' s'.val, by
+       obtain ⟨s, hs, hss⟩ := s'.property
+       have him : Prod.map ψ.toEquiv.symm ψ.toEquiv.symm '' s'.val = s := by
          rw [← hss]; ext ⟨a, b⟩; simp
        exact him ▸ hs⟩,
      fun s ↦ Subtype.ext (by ext ⟨a, b⟩; simp),
      fun s' ↦ Subtype.ext (by ext ⟨a, b⟩; simp)⟩
-  have hj_pres : ∀ s r t : C, jordanIntersectionNumber (eqv s).1 (eqv r).1 (eqv t).1 =
-      jordanIntersectionNumber s.1 r.1 t.1 := fun s r t ↦ by
-    obtain ⟨⟨x₀, y₀⟩, hxy₀⟩ := hC.isRelRainbow.nonempty t.2
-    have hxy' : (ψ.toEquiv x₀, ψ.toEquiv y₀) ∈ (eqv t).1 := ⟨(x₀, y₀), hxy₀, rfl⟩
-    rw [← hC'.isRelJordanConfig.jordanInterCount_eq (eqv s).2 (eqv r).2 (eqv t).2 hxy',
-      ← hC.isRelJordanConfig.jordanInterCount_eq s.2 r.2 t.2 hxy₀]
+  have hj_pres : ∀ s r t : C, jordanIntersectionNumber (eqv s).val (eqv r).val (eqv t).val =
+      jordanIntersectionNumber s.val r.val t.val := fun s r t ↦ by
+    obtain ⟨⟨x₀, y₀⟩, hxy₀⟩ := hC.isRelRainbow.nonempty t.property
+    have hxy' : (ψ.toEquiv x₀, ψ.toEquiv y₀) ∈ (eqv t).val := ⟨(x₀, y₀), hxy₀, rfl⟩
+    rw [← hC'.isRelJordanConfig.jordanInterCount_eq (eqv s).property (eqv r).property
+        (eqv t).property hxy',
+      ← hC.isRelJordanConfig.jordanInterCount_eq s.property r.property t.property hxy₀]
     cases nonempty_fintype A; cases nonempty_fintype B; classical
     rw [jordanInterCount_eq_card_filter, jordanInterCount_eq_card_filter]
     have card_eq : ∀ a b : Set (_ × _),
@@ -1299,11 +1337,11 @@ private lemma isNonAutonomous_mp {A B : Type*} [Finite A] [Finite B]
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hz
           refine ⟨ψ.toEquiv z, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
             ⟨(x₀, z), hz.1, rfl⟩, ⟨(z, y₀), hz.2, rfl⟩⟩, ψ.toEquiv.symm_apply_apply z⟩)
-    exact congrArg₂ (· + ·) (card_eq s.1 r.1) (card_eq r.1 s.1)
+    exact congrArg₂ (· + ·) (card_eq s.val r.val) (card_eq r.val s.val)
   let conj : algJAutGroup hC.isRelJordanConfig →* algJAutGroup hC'.isRelJordanConfig :=
-    { toFun := fun φ ↦ ⟨Equiv.permCongr eqv φ.1, fun u' v' w' ↦ by
+    { toFun := fun φ ↦ ⟨Equiv.permCongr eqv φ.val, fun u' v' w' ↦ by
         simp only [Equiv.permCongr_apply]
-        rw [hj_pres, φ.2 (eqv.symm u') (eqv.symm v') (eqv.symm w'),
+        rw [hj_pres, φ.property (eqv.symm u') (eqv.symm v') (eqv.symm w'),
           ← hj_pres (eqv.symm u') (eqv.symm v') (eqv.symm w'), eqv.apply_symm_apply,
           eqv.apply_symm_apply, eqv.apply_symm_apply]⟩
       map_one' := Subtype.ext (by ext s'; simp)
@@ -1320,10 +1358,11 @@ private lemma isNonAutonomous_mp {A B : Type*} [Finite A] [Finite B]
     constructor
     · rintro ⟨x₁, x₂, ⟨φ, hφ, hx⟩, rfl, rfl⟩
       refine ⟨conj φ, ⟨φ, hφ, rfl⟩, ?_⟩
-      rw [show (conj φ).1 (eqv s) = eqv (φ.1 s) from by simp [conj, Equiv.permCongr_apply]]
+      rw [show (conj φ).val (eqv s) = eqv (φ.val s) from by simp [conj, Equiv.permCongr_apply]]
       exact ⟨(x₁, x₂), hx, rfl⟩
     · rintro ⟨g, ⟨φ, hφ, rfl⟩, hp⟩
-      rw [show (conj φ).1 (eqv s) = eqv (φ.1 s) from by simp [conj, Equiv.permCongr_apply]] at hp
+      rw [show (conj φ).val (eqv s) =
+          eqv (φ.val s) from by simp [conj, Equiv.permCongr_apply]] at hp
       obtain ⟨⟨x₁, x₂⟩, hx, hxy⟩ := hp
       exact ⟨x₁, x₂, ⟨φ, hφ, hx⟩, (Prod.mk.inj hxy).1, (Prod.mk.inj hxy).2⟩
   ext u'; simp only [Set.mem_image, algFusion, Set.mem_range]
@@ -1387,22 +1426,22 @@ theorem exists_nonCommutative_algAutGroup_index_two :
   let u : R := ⟨matrixRel (regularSchemeMatrix G g₁), ⟨g₁, rfl⟩⟩
   let v : R := ⟨matrixRel (regularSchemeMatrix G g₂), ⟨g₂, rfl⟩⟩
   let w : R := ⟨matrixRel (regularSchemeMatrix G (g₁ * g₂)), ⟨g₁ * g₂, rfl⟩⟩
-  have hw : (1, g₁ * g₂) ∈ w.1 := by
+  have hw : (1, g₁ * g₂) ∈ w.val := by
     simp [w, mem_matrixRel_iff, regularSchemeMatrix_apply]
-  have hc1 : relInterCount u.1 v.1 1 (g₁ * g₂) = 1 := by
+  have hc1 : relInterCount u.val v.val 1 (g₁ * g₂) = 1 := by
     rw [relInterCount_eq_card_filter]
-    have hfilt : (Finset.univ.filter fun z : G ↦ (1, z) ∈ u.1 ∧ (z, g₁ * g₂) ∈ v.1) = {g₁} := by
+    have hfilt : (Finset.univ.filter fun z : G ↦ (1, z) ∈ u.val ∧ (z, g₁ * g₂) ∈ v.val) = {g₁} := by
       ext z
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, u, v,
         mem_matrixRel_iff, regularSchemeMatrix_apply, one_mul, ite_eq_left_iff, zero_ne_one,
         imp_false, not_not]
       exact ⟨fun ⟨hz, _⟩ ↦ hz.symm, fun hz ↦ ⟨hz.symm, hz ▸ rfl⟩⟩
     rw [hfilt, Finset.card_singleton]
-  have hc2 : relInterCount v.1 u.1 1 (g₁ * g₂) = 0 := by
+  have hc2 : relInterCount v.val u.val 1 (g₁ * g₂) = 0 := by
     rw [relInterCount_eq_card_filter]
     have hne : g₂ * g₁ ≠ g₁ * g₂ := fun h ↦ by
       exact absurd (congr_arg (· (0 : Fin 3)) h) (by decide)
-    have hfilt : (Finset.univ.filter fun z : G ↦ (1, z) ∈ v.1 ∧ (z, g₁ * g₂) ∈ u.1) = ∅ := by
+    have hfilt : (Finset.univ.filter fun z : G ↦ (1, z) ∈ v.val ∧ (z, g₁ * g₂) ∈ u.val) = ∅ := by
       rw [Finset.filter_eq_empty_iff]
       intro z _ ⟨hz1, hz2⟩
       simp only [v, u, mem_matrixRel_iff, regularSchemeMatrix_apply, one_mul, ite_eq_left_iff,
@@ -1411,7 +1450,8 @@ theorem exists_nonCommutative_algAutGroup_index_two :
     rw [hfilt, Finset.card_empty]
   have hnc : ¬ hC.IsCommutative := fun hcomm ↦ by
     have h := hcomm u v w
-    rw [← hC.relInterCount_eq u.2 v.2 w.2 hw, ← hC.relInterCount_eq v.2 u.2 w.2 hw,
+    rw [← hC.relInterCount_eq u.property v.property w.property hw, ← hC.relInterCount_eq
+        v.property u.property w.property hw,
       hc1, hc2] at h
     exact one_ne_zero h
   exact ⟨G, inferInstance, R, hC, hnc, algAutGroup_index_eq_two_of_not_isCommutative hC hnc⟩

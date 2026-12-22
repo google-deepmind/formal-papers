@@ -62,6 +62,11 @@ self-loops unless excluded explicitly) on arbitrary and finite vertex types:
   `Digraph.card_finWalk_endpoints_directedCycleTwo_tensorProd_finThreeCycle`,
   `Digraph.adjMatrix_pow_directedCycleTwo_tensorProd_finThreeCycle`,
   `Digraph.isEmpty_finWalk_directedCycleTwo_sq_zero_to_one`
+
+## References
+
+* Sammy Benzaira, Ian Short, Matty van Son, Andrei Zabolotskii, *Enumerating tame friezes over
+  $\mathbb{Z}/n\mathbb{Z}$*, arXiv:2410.23400 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -398,18 +403,18 @@ def FinWalk.init {D : Digraph V} {m : ℕ} (w : D.FinWalk (m + 1)) : D.FinWalk m
 /-- Extend a walk `w : D.FinWalk m` by appending an arc `D.Adj w.last v` at the right end. -/
 def FinWalk.snoc {D : Digraph V} {m : ℕ} (w : D.FinWalk m) {v : V} (hadj : D.Adj w.last v) :
     D.FinWalk (m + 1) where
-  toFun i := if h : i.1 < m + 1 then w ⟨i.1, h⟩ else v
+  toFun i := if h : i.val < m + 1 then w ⟨i.val, h⟩ else v
   adj' i := by
-    by_cases h : i.1 < m
+    by_cases h : i.val < m
     · split_ifs with h1 h2
-      · exact w.adj' ⟨i.1, h⟩
+      · exact w.adj' ⟨i.val, h⟩
       · exact absurd (Nat.succ_lt_succ h) h2
       · exact absurd (Nat.lt_succ_of_lt h) h1
       · exact absurd (Nat.lt_succ_of_lt h) h1
-    · have hi : i.1 = m := by have := i.isLt; omega
+    · have hi : i.val = m := by have := i.isLt; omega
       split_ifs with h1 h2
       · exfalso; simp [hi] at h2
-      · have hcast : (⟨i.castSucc.1, h1⟩ : Fin (m + 1)) = Fin.last m := Fin.ext hi
+      · have hcast : (⟨i.castSucc.val, h1⟩ : Fin (m + 1)) = Fin.last m := Fin.ext hi
         rw [hcast]
         exact hadj
       · exfalso; simp [hi] at h1
@@ -417,14 +422,14 @@ def FinWalk.snoc {D : Digraph V} {m : ℕ} (w : D.FinWalk m) {v : V} (hadj : D.A
 
 @[simp] theorem FinWalk.snoc_castSucc {D : Digraph V} {m : ℕ} (w : D.FinWalk m) {v : V}
     (hadj : D.Adj w.last v) (i : Fin (m + 1)) : w.snoc hadj i.castSucc = w i := by
-  change (if h : i.castSucc.1 < m + 1 then w ⟨i.castSucc.1, h⟩ else v) = w i
+  change (if h : i.castSucc.val < m + 1 then w ⟨i.castSucc.val, h⟩ else v) = w i
   split_ifs with h
   · rfl
   · exact absurd i.isLt h
 
 @[simp] theorem FinWalk.snoc_last {D : Digraph V} {m : ℕ} (w : D.FinWalk m) {v : V}
     (hadj : D.Adj w.last v) : (w.snoc hadj).last = v := by
-  change (if h : (Fin.last (m + 1)).1 < m + 1 then w ⟨(Fin.last (m + 1)).1, h⟩ else v) = v
+  change (if h : (Fin.last (m + 1)).val < m + 1 then w ⟨(Fin.last (m + 1)).val, h⟩ else v) = v
   split_ifs with h
   · exfalso; simp at h
   · rfl
@@ -495,19 +500,19 @@ def FinWalk.toArrowWalk {D : Digraph V} :
 -/
 def FinWalk.ofArrowWalk {D : Digraph V} {m : ℕ} {s t : V} (p : TauCeti.ArrowWalk D.AdjHom s t)
     (hp : p.length = m) : D.FinWalk m where
-  toFun i := p.vertices[i.1]'(by
+  toFun i := p.vertices[i.val]'(by
     have hv : p.vertices.length = p.length + 1 :=
       @Quiver.Path.vertices_length V ⟨D.AdjHom⟩ s t p
     omega)
   adj' i := by
     have hv : p.vertices.length = p.length + 1 :=
       @Quiver.Path.vertices_length V ⟨D.AdjHom⟩ s t p
-    exact List.isChain_iff_getElem.mp (isChain_vertices p) i.1 (by omega)
+    exact List.isChain_iff_getElem.mp (isChain_vertices p) i.val (by omega)
 
 /-- Vertex evaluation of `FinWalk.ofArrowWalk`. -/
 theorem FinWalk.ofArrowWalk_apply {D : Digraph V} {m : ℕ} {s t : V}
     (p : TauCeti.ArrowWalk D.AdjHom s t) (hp : p.length = m) (i : Fin (m + 1)) :
-    FinWalk.ofArrowWalk p hp i = p.vertices[i.1]'(by
+    FinWalk.ofArrowWalk p hp i = p.vertices[i.val]'(by
       have hv : p.vertices.length = p.length + 1 :=
         @Quiver.Path.vertices_length V ⟨D.AdjHom⟩ s t p
       omega) := rfl
@@ -543,45 +548,47 @@ and `w (Fin.last m) = t` and length-`m` directed arrow walks `TauCeti.ArrowWalk 
 def finWalkEndpointsEquivArrowWalk (D : Digraph V) (m : ℕ) (s t : V) :
     { w : D.FinWalk m // w 0 = s ∧ w (Fin.last m) = t } ≃
       { p : TauCeti.ArrowWalk D.AdjHom s t // p.length = m } where
-  toFun w := ⟨arrowWalkCast w.2.1 w.2.2 w.1.toArrowWalk, by
-    rw [arrowWalkCast_length w.2.1 w.2.2, FinWalk.length_toArrowWalk]⟩
-  invFun p := ⟨FinWalk.ofArrowWalk p.1 p.2,
-    FinWalk.ofArrowWalk_zero p.1 p.2, FinWalk.ofArrowWalk_last p.1 p.2⟩
+  toFun w := ⟨arrowWalkCast w.property.1 w.property.2 w.val.toArrowWalk, by
+    rw [arrowWalkCast_length w.property.1 w.property.2, FinWalk.length_toArrowWalk]⟩
+  invFun p := ⟨FinWalk.ofArrowWalk p.val p.property,
+    FinWalk.ofArrowWalk_zero p.val p.property, FinWalk.ofArrowWalk_last p.val p.property⟩
   left_inv w := by
     apply Subtype.ext
     refine DFunLike.ext _ _ fun i ↦ ?_
     dsimp only
     rw [FinWalk.ofArrowWalk_apply]
     have hverts :
-        (arrowWalkCast w.2.1 w.2.2 w.1.toArrowWalk).vertices = List.ofFn w.1 := by
-      rw [arrowWalkCast_vertices w.2.1 w.2.2, FinWalk.vertices_toArrowWalk]
+        (arrowWalkCast w.property.1 w.property.2 w.val.toArrowWalk).vertices = List.ofFn w.val := by
+      rw [arrowWalkCast_vertices w.property.1 w.property.2, FinWalk.vertices_toArrowWalk]
     simp_rw [hverts, List.getElem_ofFn]
   right_inv p := by
     apply Subtype.ext
     apply TauCeti.ArrowWalk.vertices_injective
-    have hp0 : FinWalk.ofArrowWalk p.1 p.2 0 = s := FinWalk.ofArrowWalk_zero p.1 p.2
-    have hpm : FinWalk.ofArrowWalk p.1 p.2 (Fin.last m) = t := FinWalk.ofArrowWalk_last p.1 p.2
+    have hp0 : FinWalk.ofArrowWalk p.val p.property 0 = s :=
+        FinWalk.ofArrowWalk_zero p.val p.property
+    have hpm : FinWalk.ofArrowWalk p.val p.property (Fin.last m) = t :=
+        FinWalk.ofArrowWalk_last p.val p.property
     rw [arrowWalkCast_vertices hp0 hpm, FinWalk.vertices_toArrowWalk]
     apply List.ext_getElem
-    · have hv : p.1.vertices.length = p.1.length + 1 :=
-        @Quiver.Path.vertices_length V ⟨D.AdjHom⟩ s t p.1
-      simp [hv, p.2]
+    · have hv : p.val.vertices.length = p.val.length + 1 :=
+        @Quiver.Path.vertices_length V ⟨D.AdjHom⟩ s t p.val
+      simp [hv, p.property]
     · intro i hi₁ hi₂
       rw [List.getElem_ofFn]
       rfl
 
 @[simp] theorem vertices_finWalkEndpointsEquivArrowWalk_apply (D : Digraph V) (m : ℕ) (s t : V)
     (w : { w : D.FinWalk m // w 0 = s ∧ w (Fin.last m) = t }) :
-    (D.finWalkEndpointsEquivArrowWalk m s t w).1.vertices = List.ofFn w.1 := by
-  change (arrowWalkCast w.2.1 w.2.2 w.1.toArrowWalk).vertices = List.ofFn w.1
-  rw [arrowWalkCast_vertices w.2.1 w.2.2, FinWalk.vertices_toArrowWalk]
+    (D.finWalkEndpointsEquivArrowWalk m s t w).val.vertices = List.ofFn w.val := by
+  change (arrowWalkCast w.property.1 w.property.2 w.val.toArrowWalk).vertices = List.ofFn w.val
+  rw [arrowWalkCast_vertices w.property.1 w.property.2, FinWalk.vertices_toArrowWalk]
 
 @[simp] theorem finWalkEndpointsEquivArrowWalk_symm_apply_apply (D : Digraph V) (m : ℕ) (s t : V)
     (p : { p : TauCeti.ArrowWalk D.AdjHom s t // p.length = m }) (i : Fin (m + 1)) :
-    ((D.finWalkEndpointsEquivArrowWalk m s t).symm p).1 i =
-      p.1.vertices[i.1]'(by
-        have hv : p.1.vertices.length = p.1.length + 1 :=
-          @Quiver.Path.vertices_length V ⟨D.AdjHom⟩ s t p.1
+    ((D.finWalkEndpointsEquivArrowWalk m s t).symm p).val i =
+      p.val.vertices[i.val]'(by
+        have hv : p.val.vertices.length = p.val.length + 1 :=
+          @Quiver.Path.vertices_length V ⟨D.AdjHom⟩ s t p.val
         omega) := rfl
 
 /-- Over any semiring `R`, entry `(s, t)` of `D.adjMatrix R ^ m` counts indexed directed walks
@@ -616,7 +623,7 @@ theorem card_finWalk_eq_sum_endpoints [Fintype V] [DecidableEq V] (D : Digraph V
       ∑ s : V, ∑ t : V, Fintype.card { w : D.FinWalk m // w 0 = s ∧ w (Fin.last m) = t } := by
   let e : D.FinWalk m ≃ Σ p : V × V, { w : D.FinWalk m // w 0 = p.1 ∧ w (Fin.last m) = p.2 } :=
     { toFun := fun w ↦ ⟨(w 0, w (Fin.last m)), ⟨w, rfl, rfl⟩⟩
-      invFun := fun x ↦ x.2.1
+      invFun := fun x ↦ x.2.val
       left_inv := fun _ ↦ rfl
       right_inv := by
         rintro ⟨p, ⟨w, hw0, hwm⟩⟩
@@ -700,22 +707,23 @@ theorem Iso.card_finWalk_eq [Fintype V] [Fintype W] {D : Digraph V} {E : Digraph
 def Iso.mapFinWalkEndpointsEquiv {D : Digraph V} {E : Digraph W} (φ : D.Iso E) (m : ℕ) (s t : V) :
     { w : D.FinWalk m // w 0 = s ∧ w (Fin.last m) = t } ≃
       { w : E.FinWalk m // w 0 = φ s ∧ w (Fin.last m) = φ t } where
-  toFun w := ⟨Iso.mapFinWalkEquiv φ m w.1,
-    ⟨congrArg φ w.2.1, congrArg φ w.2.2⟩⟩
-  invFun w := ⟨(Iso.mapFinWalkEquiv φ m).symm w.1,
-    ⟨by simp [w.2.1], by simp [w.2.2]⟩⟩
-  left_inv w := Subtype.ext ((Iso.mapFinWalkEquiv φ m).symm_apply_apply w.1)
-  right_inv w := Subtype.ext ((Iso.mapFinWalkEquiv φ m).apply_symm_apply w.1)
+  toFun w := ⟨Iso.mapFinWalkEquiv φ m w.val,
+    ⟨congrArg φ w.property.1, congrArg φ w.property.2⟩⟩
+  invFun w := ⟨(Iso.mapFinWalkEquiv φ m).symm w.val,
+    ⟨by simp [w.property.1], by simp [w.property.2]⟩⟩
+  left_inv w := Subtype.ext ((Iso.mapFinWalkEquiv φ m).symm_apply_apply w.val)
+  right_inv w := Subtype.ext ((Iso.mapFinWalkEquiv φ m).apply_symm_apply w.val)
 
 @[simp] theorem Iso.mapFinWalkEndpointsEquiv_apply_coe {D : Digraph V} {E : Digraph W}
     (φ : D.Iso E) (m : ℕ) (s t : V)
     (w : { w : D.FinWalk m // w 0 = s ∧ w (Fin.last m) = t }) :
-    (Iso.mapFinWalkEndpointsEquiv φ m s t w).1 = Iso.mapFinWalkEquiv φ m w.1 := rfl
+    (Iso.mapFinWalkEndpointsEquiv φ m s t w).val = Iso.mapFinWalkEquiv φ m w.val := rfl
 
 @[simp] theorem Iso.mapFinWalkEndpointsEquiv_symm_apply_coe {D : Digraph V} {E : Digraph W}
     (φ : D.Iso E) (m : ℕ) (s t : V)
     (w : { w : E.FinWalk m // w 0 = φ s ∧ w (Fin.last m) = φ t }) :
-    ((Iso.mapFinWalkEndpointsEquiv φ m s t).symm w).1 = (Iso.mapFinWalkEquiv φ m).symm w.1 := rfl
+    ((Iso.mapFinWalkEndpointsEquiv φ m s t).symm w).val =
+        (Iso.mapFinWalkEquiv φ m).symm w.val := rfl
 
 /-- Digraph isomorphisms preserve the number of length-`m` indexed walks between corresponding
 endpoints. -/
@@ -762,32 +770,34 @@ def tensorProdFinWalkEndpointsEquiv (D : Digraph V) (E : Digraph W) (m : ℕ) (p
       { w₁ : D.FinWalk m // w₁ 0 = p.1 ∧ w₁ (Fin.last m) = q.1 } ×
         { w₂ : E.FinWalk m // w₂ 0 = p.2 ∧ w₂ (Fin.last m) = q.2 } where
   toFun w :=
-    (⟨(tensorProdFinWalkEquiv D E m w.1).1,
-      ⟨congrArg Prod.fst w.2.1, congrArg Prod.fst w.2.2⟩⟩,
-     ⟨(tensorProdFinWalkEquiv D E m w.1).2,
-      ⟨congrArg Prod.snd w.2.1, congrArg Prod.snd w.2.2⟩⟩)
+    (⟨(tensorProdFinWalkEquiv D E m w.val).1,
+      ⟨congrArg Prod.fst w.property.1, congrArg Prod.fst w.property.2⟩⟩,
+     ⟨(tensorProdFinWalkEquiv D E m w.val).2,
+      ⟨congrArg Prod.snd w.property.1, congrArg Prod.snd w.property.2⟩⟩)
   invFun r :=
-    ⟨(tensorProdFinWalkEquiv D E m).symm (r.1.1, r.2.1),
-      ⟨Prod.ext r.1.2.1 r.2.2.1, Prod.ext r.1.2.2 r.2.2.2⟩⟩
-  left_inv w := Subtype.ext ((tensorProdFinWalkEquiv D E m).symm_apply_apply w.1)
+    ⟨(tensorProdFinWalkEquiv D E m).symm (r.1.val, r.2.val),
+      ⟨Prod.ext r.1.property.1 r.2.property.1, Prod.ext r.1.property.2 r.2.property.2⟩⟩
+  left_inv w := Subtype.ext ((tensorProdFinWalkEquiv D E m).symm_apply_apply w.val)
   right_inv r := Prod.ext (Subtype.ext (by ext i; rfl)) (Subtype.ext (by ext i; rfl))
 
 @[simp] theorem tensorProdFinWalkEndpointsEquiv_apply_fst_coe (D : Digraph V) (E : Digraph W)
     (m : ℕ) (p q : V × W)
     (w : { w : (D.tensorProd E).FinWalk m // w 0 = p ∧ w (Fin.last m) = q }) :
-    (tensorProdFinWalkEndpointsEquiv D E m p q w).1.1 = (tensorProdFinWalkEquiv D E m w.1).1 := rfl
+    (tensorProdFinWalkEndpointsEquiv D E m p q w).1.val =
+        (tensorProdFinWalkEquiv D E m w.val).1 := rfl
 
 @[simp] theorem tensorProdFinWalkEndpointsEquiv_apply_snd_coe (D : Digraph V) (E : Digraph W)
     (m : ℕ) (p q : V × W)
     (w : { w : (D.tensorProd E).FinWalk m // w 0 = p ∧ w (Fin.last m) = q }) :
-    (tensorProdFinWalkEndpointsEquiv D E m p q w).2.1 = (tensorProdFinWalkEquiv D E m w.1).2 := rfl
+    (tensorProdFinWalkEndpointsEquiv D E m p q w).2.val =
+        (tensorProdFinWalkEquiv D E m w.val).2 := rfl
 
 @[simp] theorem tensorProdFinWalkEndpointsEquiv_symm_apply_coe (D : Digraph V) (E : Digraph W)
     (m : ℕ) (p q : V × W)
     (r : { w₁ : D.FinWalk m // w₁ 0 = p.1 ∧ w₁ (Fin.last m) = q.1 } ×
       { w₂ : E.FinWalk m // w₂ 0 = p.2 ∧ w₂ (Fin.last m) = q.2 }) :
-    ((tensorProdFinWalkEndpointsEquiv D E m p q).symm r).1 =
-      (tensorProdFinWalkEquiv D E m).symm (r.1.1, r.2.1) := rfl
+    ((tensorProdFinWalkEndpointsEquiv D E m p q).symm r).val =
+      (tensorProdFinWalkEquiv D E m).symm (r.1.val, r.2.val) := rfl
 
 /-- Canonical bijection between length-`m` `TauCeti.ArrowWalk`s in `D.tensorProd E` and pairs of
 length-`m` `TauCeti.ArrowWalk`s in `D` and `E`. -/
@@ -864,7 +874,7 @@ private lemma finThreeCycle_adj_iff_add_one {u v : Fin 3} :
   fin_cases u <;> fin_cases v <;> simp [finThreeCycle_adj_iff]
 
 private lemma directedCycleTwo_finWalk_eq (m : ℕ) (w : directedCycleTwo.FinWalk m)
-    (i : Fin (m + 1)) : w i = w 0 + modTwo i.1 := by
+    (i : Fin (m + 1)) : w i = w 0 + modTwo i.val := by
   rcases i with ⟨k, hk⟩
   induction k with
   | zero => simp
@@ -876,7 +886,7 @@ private lemma directedCycleTwo_finWalk_eq (m : ℕ) (w : directedCycleTwo.FinWal
     rw [hstep, ih (Nat.lt_succ_of_lt hk'), modTwo_succ, add_assoc]
 
 private lemma finThreeCycle_finWalk_eq (m : ℕ) (w : finThreeCycle.FinWalk m)
-    (i : Fin (m + 1)) : w i = w 0 + modThree i.1 := by
+    (i : Fin (m + 1)) : w i = w 0 + modThree i.val := by
   rcases i with ⟨k, hk⟩
   induction k with
   | zero => simp
@@ -893,9 +903,9 @@ theorem card_finWalk_directedCycleTwo (m : ℕ) :
     Fintype.card (directedCycleTwo.FinWalk m) = 2 := by
   let e : directedCycleTwo.FinWalk m ≃ Fin 2 :=
     { toFun := fun w ↦ w 0
-      invFun := fun u ↦ ⟨fun i ↦ u + modTwo i.1, fun i ↦ by
+      invFun := fun u ↦ ⟨fun i ↦ u + modTwo i.val, fun i ↦ by
         rw [directedCycleTwo_adj_iff_add_one]
-        change u + modTwo (i.1 + 1) = u + modTwo i.1 + 1
+        change u + modTwo (i.val + 1) = u + modTwo i.val + 1
         rw [modTwo_succ, add_assoc]⟩
       left_inv := fun w ↦ DFunLike.ext _ _ fun i ↦ (directedCycleTwo_finWalk_eq m w i).symm
       right_inv := fun u ↦ by simp }
@@ -907,9 +917,9 @@ theorem card_finWalk_finThreeCycle (m : ℕ) :
     Fintype.card (finThreeCycle.FinWalk m) = 3 := by
   let e : finThreeCycle.FinWalk m ≃ Fin 3 :=
     { toFun := fun w ↦ w 0
-      invFun := fun u ↦ ⟨fun i ↦ u + modThree i.1, fun i ↦ by
+      invFun := fun u ↦ ⟨fun i ↦ u + modThree i.val, fun i ↦ by
         rw [finThreeCycle_adj_iff_add_one]
-        change u + modThree (i.1 + 1) = u + modThree i.1 + 1
+        change u + modThree (i.val + 1) = u + modThree i.val + 1
         rw [modThree_succ, add_assoc]⟩
       left_inv := fun w ↦ DFunLike.ext _ _ fun i ↦ (finThreeCycle_finWalk_eq m w i).symm
       right_inv := fun u ↦ by simp }
@@ -921,9 +931,9 @@ theorem card_finWalk_endpoints_directedCycleTwo (m : ℕ) (s t : Fin 2) :
       if s + ⟨m % 2, Nat.mod_lt _ (by decide)⟩ = t then 1 else 0 := by
   by_cases h : s + modTwo m = t
   · have : Unique { w : directedCycleTwo.FinWalk m // w 0 = s ∧ w (Fin.last m) = t } :=
-      ⟨⟨⟨⟨fun i ↦ s + modTwo i.1, fun i ↦ by
+      ⟨⟨⟨⟨fun i ↦ s + modTwo i.val, fun i ↦ by
           rw [directedCycleTwo_adj_iff_add_one]
-          change s + modTwo (i.1 + 1) = s + modTwo i.1 + 1
+          change s + modTwo (i.val + 1) = s + modTwo i.val + 1
           rw [modTwo_succ, add_assoc]⟩, by simp, by simpa using h⟩⟩,
         fun ⟨w, hw0, _⟩ ↦ Subtype.ext (DFunLike.ext _ _ fun i ↦ by
           rw [directedCycleTwo_finWalk_eq m w i, hw0]; rfl)⟩
@@ -944,9 +954,9 @@ theorem card_finWalk_endpoints_finThreeCycle (m : ℕ) (s t : Fin 3) :
       if s + ⟨m % 3, Nat.mod_lt _ (by decide)⟩ = t then 1 else 0 := by
   by_cases h : s + modThree m = t
   · have : Unique { w : finThreeCycle.FinWalk m // w 0 = s ∧ w (Fin.last m) = t } :=
-      ⟨⟨⟨⟨fun i ↦ s + modThree i.1, fun i ↦ by
+      ⟨⟨⟨⟨fun i ↦ s + modThree i.val, fun i ↦ by
           rw [finThreeCycle_adj_iff_add_one]
-          change s + modThree (i.1 + 1) = s + modThree i.1 + 1
+          change s + modThree (i.val + 1) = s + modThree i.val + 1
           rw [modThree_succ, add_assoc]⟩, by simp, by simpa using h⟩⟩,
         fun ⟨w, hw0, _⟩ ↦ Subtype.ext (DFunLike.ext _ _ fun i ↦ by
           rw [finThreeCycle_finWalk_eq m w i, hw0]; rfl)⟩

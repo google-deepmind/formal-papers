@@ -63,16 +63,16 @@ private lemma uniformContinuous_oneSided {ι : Type*} [Finite ι] [TopologicalSp
   have hK_closed : ∀ k, IsClosed (K k) := fun k ↦ by
     have heq : K k =
         (⋂ j : Fin k, {p : OneSidedMarkovSpace T × OneSidedMarkovSpace T |
-          p.1.1 j.1 = p.2.1 j.1}) ∩
+          p.1.val j.val = p.2.val j.val}) ∩
         {p : OneSidedMarkovSpace T × OneSidedMarkovSpace T | ε ≤ |g p.1 - g p.2|} := by
       ext ⟨x, y⟩
       simp only [K, Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter, oneSidedAgreesUpTo_iff]
-      exact ⟨fun ⟨h1, h2⟩ ↦ ⟨fun j ↦ h1 j.1 j.2, h2⟩,
+      exact ⟨fun ⟨h1, h2⟩ ↦ ⟨fun j ↦ h1 j.val j.isLt, h2⟩,
         fun ⟨h1, h2⟩ ↦ ⟨fun j hj ↦ h1 ⟨j, hj⟩, h2⟩⟩
     rw [heq]
     refine (isClosed_iInter fun j ↦ isClosed_eq
-      ((continuous_apply j.1).comp (continuous_subtype_val.comp continuous_fst))
-      ((continuous_apply j.1).comp (continuous_subtype_val.comp continuous_snd))).inter ?_
+      ((continuous_apply j.val).comp (continuous_subtypeVal.comp continuous_fst))
+      ((continuous_apply j.val).comp (continuous_subtypeVal.comp continuous_snd))).inter ?_
     exact isClosed_le continuous_const
       ((g.continuous.comp continuous_fst).sub (g.continuous.comp continuous_snd)).abs
   have hK_anti : ∀ k, K (k + 1) ⊆ K k := fun k ⟨x, y⟩ ⟨h1, h2⟩ ↦
@@ -99,16 +99,16 @@ private lemma uniformContinuous_twoSided {ι : Type*} [Finite ι] [TopologicalSp
   have hK_closed : ∀ k, IsClosed (K k) := fun k ↦ by
     have heq : K k =
         (⋂ j : {m : ℤ // |m| ≤ (k : ℤ)},
-          {p : TwoSidedMarkovSpace T × TwoSidedMarkovSpace T | p.1.1 j.1 = p.2.1 j.1}) ∩
+          {p : TwoSidedMarkovSpace T × TwoSidedMarkovSpace T | p.1.val j.val = p.2.val j.val}) ∩
         {p : TwoSidedMarkovSpace T × TwoSidedMarkovSpace T | ε ≤ |F p.1 - F p.2|} := by
       ext ⟨ω₁, ω₂⟩
       simp only [K, Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter, twoSidedAgreesUpTo_iff]
-      exact ⟨fun ⟨h1, h2⟩ ↦ ⟨fun j ↦ h1 j.1 j.2, h2⟩,
+      exact ⟨fun ⟨h1, h2⟩ ↦ ⟨fun j ↦ h1 j.val j.property, h2⟩,
         fun ⟨h1, h2⟩ ↦ ⟨fun m hm ↦ h1 ⟨m, hm⟩, h2⟩⟩
     rw [heq]
     refine (isClosed_iInter fun j ↦ isClosed_eq
-      ((continuous_apply j.1).comp (continuous_subtype_val.comp continuous_fst))
-      ((continuous_apply j.1).comp (continuous_subtype_val.comp continuous_snd))).inter ?_
+      ((continuous_apply j.val).comp (continuous_subtypeVal.comp continuous_fst))
+      ((continuous_apply j.val).comp (continuous_subtypeVal.comp continuous_snd))).inter ?_
     exact isClosed_le continuous_const
       ((F.continuous.comp continuous_fst).sub (F.continuous.comp continuous_snd)).abs
   have hK_anti : ∀ k, K (k + 1) ⊆ K k := fun k ⟨ω₁, ω₂⟩ ⟨h1, h2⟩ ↦
@@ -153,7 +153,7 @@ private lemma exists_isOneSidedHolder_approx {ι : Type*} [Finite ι] [Topologic
       rw [heq]
       exact hterm.add ih
   refine ⟨φ, hhol, fun x ↦ ?_⟩
-  let w₀ : Fin k → ι := fun j ↦ x.1 j.1
+  let w₀ : Fin k → ι := fun j ↦ x.val j.val
   have hx_mem : x ∈ oneSidedCylinder T w₀ := fun _ ↦ rfl
   have hφx : φ x = coeff w₀ := by
     dsimp only [φ]
@@ -380,7 +380,7 @@ theorem ruelle_perronFrobenius_branch_exists.{u}
     exact tendsto_const_nhds
   have hΛ_one_pos : 0 < Λ 1 := by
     have hle : ∀ x, (Real.exp (-K₀) • hRaw) x ≤ (1 : C(OneSidedMarkovSpace T, ℝ)) x := fun x ↦ by
-      simp only [Pi.smul_apply, smul_eq_mul, ContinuousMap.one_apply]
+      simp only [Pi.smul_apply, smul_eq_mul, one_apply]
       have h := mul_le_mul_of_nonneg_left (hhRaw_bounds x).2 (Real.exp_pos (-K₀)).le
       rwa [← Real.exp_add, neg_add_cancel, Real.exp_zero] at h
     have hge : Real.exp (-K₀) ≤ Λ 1 := by

@@ -29,6 +29,12 @@ proved under standard Lean axioms.
 * `MixedBox.exists_sup_le_l2_of_finiteDimensional_closedBox`,
   `MixedBox.exists_abs_le_l2_of_mapsTo_finiteDimensional_closedBox`,
   `MixedBox.exists_abs_le_l2_of_finiteDimensional_closedBox`.
+
+## References
+
+* Mathias Oster, Leon Sallandt, Reinhold Schneider, *Approximating Optimal feedback Controllers
+  of Finite Horizon Control Problems Using Hierarchical Tensor Formats*, arXiv:2104.06108 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +82,7 @@ private lemma continuous_prod_apply {d : ℕ} {f : Fin d → ℝ → ℝ} (hf : 
 
 private lemma continuous_sum_mul_prod_iterDeriv {d : ℕ} {ι : Type*} [Fintype ι]
     (α : Fin d → Fin 3) (c : ι → ℝ) {g : ι → Fin d → ℝ → ℝ}
-    (hg : ∀ (m : ι) (p : Fin d), ContDiff ℝ ((α p).1 : ℕ) (g m p)) :
+    (hg : ∀ (m : ι) (p : Fin d), ContDiff ℝ ((α p).val : ℕ) (g m p)) :
     Continuous (fun y : Fin d → ℝ ↦
       ∑ m : ι, c m * ∏ p : Fin d, univariateIterDeriv (α p) (g m p) (y p)) := by
   have hmem : ∀ s : Finset ι, Continuous fun y : Fin d → ℝ ↦
@@ -103,7 +109,7 @@ theorem mixedH2NormSq_sum_mul_prod_eq_sum_sq {d : ℕ} {n : Fin d → ℕ} {a b 
   have hcont_u : ∀ (α : Fin d → Fin 3) (p : Fin d) (s : Fin (n p)),
       Continuous (univariateIterDeriv (α p) (Φ p s)) := fun α p s ↦
     continuous_univariateIterDeriv (α p)
-      (((hΦ p).contDiff s).of_le (by exact_mod_cast Nat.le_of_lt_succ (α p).2))
+      (((hΦ p).contDiff s).of_le (by exact_mod_cast Nat.le_of_lt_succ (α p).isLt))
   have hα_int : ∀ α : Fin d → Fin 3,
       ∫ x in closedBox d a b,
           (mixedPartial α
@@ -171,10 +177,10 @@ theorem sq_sum_mul_prod_le_mixedH1 :
       (∑ m : ι, c m * ∏ p : Fin d, ψ m p (x p)) ^ 2 ≤
         sobolev1DConst a b ^ d *
           ∑ β : Fin d → Fin 2, ∫ y in closedBox d a b,
-            (mixedPartial (fun p ↦ ⟨(β p).1, by omega⟩)
+            (mixedPartial (fun p ↦ ⟨(β p).val, by omega⟩)
               (fun z ↦ ∑ m : ι, c m * ∏ p : Fin d, ψ m p (z p)) y) ^ 2
   | 0, ι, _, a, b, _, c, ψ, _, x, _ => by
-    have hzero : ∀ β : Fin 0 → Fin 2, (fun p : Fin 0 ↦ (⟨(β p).1, by omega⟩ : Fin 3)) = 0 :=
+    have hzero : ∀ β : Fin 0 → Fin 2, (fun p : Fin 0 ↦ (⟨(β p).val, by omega⟩ : Fin 3)) = 0 :=
       fun _ ↦ Subsingleton.elim _ _
     simp_rw [hzero, mixedPartial_zero]
     have hβ : (∑ _ : Fin 0 → Fin 2, ∫ y in closedBox 0 a b,
@@ -188,7 +194,7 @@ theorem sq_sum_mul_prod_le_mixedH1 :
     have hx' : Fin.tail x ∈ closedBox d a b :=
       mem_closedBox_iff.mpr fun p ↦ (mem_closedBox_iff.mp hx) p.succ
     let w : Fin 2 → ℝ → (Fin d → ℝ) → ℝ := fun b₀ t y' ↦
-      ∑ m : ι, (c m * univariateIterDeriv ⟨b₀.1, by omega⟩ (ψ m 0) t) *
+      ∑ m : ι, (c m * univariateIterDeriv ⟨b₀.val, by omega⟩ (ψ m 0) t) *
         ∏ p : Fin d, ψ m p.succ (y' p)
     let g : ℝ → ℝ := fun t ↦ v (Fin.cons t (Fin.tail x))
     have hg_eq :
@@ -208,29 +214,30 @@ theorem sq_sum_mul_prod_le_mixedH1 :
     have hgx₀ : g (x 0) = v x := congr_arg v (Fin.cons_self_tail x)
     have hgw₀ : ∀ t, g t = w 0 t (Fin.tail x) := fun t ↦
       (hg_eq t).trans (Finset.sum_congr rfl fun m _ ↦ by
-        rw [show (⟨(0 : Fin 2).1, _⟩ : Fin 3) = 0 from rfl, univariateIterDeriv_zero]; ring)
+        rw [show (⟨(0 : Fin 2).val, _⟩ : Fin 3) = 0 from rfl, univariateIterDeriv_zero]; ring)
     have hdgw₁ : ∀ t, deriv g t = w 1 t (Fin.tail x) := fun t ↦ by
       rw [funext hg_eq]
       refine ((HasDerivAt.fun_sum (u := Finset.univ) fun m _ ↦
         (((hψ m 0).differentiable one_ne_zero t).hasDerivAt).const_mul
           (c m * ∏ p : Fin d, ψ m p.succ (Fin.tail x p))).deriv).trans
         (Finset.sum_congr rfl fun m _ ↦ ?_)
-      rw [show (⟨(1 : Fin 2).1, _⟩ : Fin 3) = 1 from rfl, univariateIterDeriv_one]; ring
+      rw [show (⟨(1 : Fin 2).val, _⟩ : Fin 3) = 1 from rfl, univariateIterDeriv_one]; ring
     have h1d := sq_le_sobolev1DConst_mul_integral_Icc hab hg_contDiff hx₀
     rw [hgx₀] at h1d
     let G : (Fin (d + 1) → Fin 2) → (Fin (d + 1) → ℝ) → ℝ := fun β y ↦
-      (mixedPartial (fun p ↦ ⟨(β p).1, by omega⟩) v y) ^ 2
+      (mixedPartial (fun p ↦ ⟨(β p).val, by omega⟩) v y) ^ 2
     have hG_int : ∀ β : Fin (d + 1) → Fin 2,
         IntegrableOn (G β) (closedBox (d + 1) a b) volume := fun β ↦ by
       have heq : G β = fun y ↦ (∑ m : ι, c m * ∏ p : Fin (d + 1),
-          univariateIterDeriv ⟨(β p).1, by omega⟩ (ψ m p) (y p)) ^ 2 := by
+          univariateIterDeriv ⟨(β p).val, by omega⟩ (ψ m p) (y p)) ^ 2 := by
         ext y
         dsimp only [G]
-        rw [mixedPartial_sum_mul_prod_of_le_one (α := fun p ↦ ⟨(β p).1, by omega⟩)
-          (fun p ↦ Nat.le_of_lt_succ (β p).2) c hψ y]
+        rw [mixedPartial_sum_mul_prod_of_le_one (α := fun p ↦ ⟨(β p).val, by omega⟩)
+          (fun p ↦ Nat.le_of_lt_succ (β p).isLt) c hψ y]
       rw [heq]
-      exact ((continuous_sum_mul_prod_iterDeriv (fun p ↦ ⟨(β p).1, by omega⟩) c
-        fun m p ↦ (hψ m p).of_le (by exact_mod_cast Nat.le_of_lt_succ (β p).2)).pow 2).continuousOn
+      exact ((continuous_sum_mul_prod_iterDeriv (fun p ↦ ⟨(β p).val, by omega⟩) c
+        fun m p ↦ (hψ m p).of_le
+          (by exact_mod_cast Nat.le_of_lt_succ (β p).isLt)).pow 2).continuousOn
         |>.integrableOn_compact (isCompact_closedBox (d + 1) a b)
     have hG_slice_int : ∀ β : Fin (d + 1) → Fin 2,
         IntegrableOn (fun t ↦ ∫ y' in closedBox d a b, G β (Fin.cons t y')) (Set.Icc a b) volume :=
@@ -256,16 +263,16 @@ theorem sq_sum_mul_prod_le_mixedH1 :
           ∑ β' : Fin d → Fin 2, ∫ y' in closedBox d a b, G (Fin.cons b₀ β') (Fin.cons t y') := by
         intro t _
         refine (sq_sum_mul_prod_le_mixedH1 hab
-          (fun m ↦ c m * univariateIterDeriv ⟨b₀.1, by omega⟩ (ψ m 0) t)
+          (fun m ↦ c m * univariateIterDeriv ⟨b₀.val, by omega⟩ (ψ m 0) t)
           (fun m p ↦ hψ m p.succ) hx').trans_eq (congr_arg (sobolev1DConst a b ^ d * ·) ?_)
         refine Finset.sum_congr rfl fun β' _ ↦
           setIntegral_congr_fun (measurableSet_closedBox d a b) fun y' _ ↦ ?_
         let β : Fin (d + 1) → Fin 2 := Fin.cons b₀ β'
         dsimp only [G]
-        rw [mixedPartial_sum_mul_prod_of_le_one (α := fun p ↦ ⟨(β' p).1, by omega⟩)
-            (fun p ↦ Nat.le_of_lt_succ (β' p).2) _ (fun m p ↦ hψ m p.succ) y',
-          mixedPartial_sum_mul_prod_of_le_one (α := fun p ↦ ⟨(β p).1, by omega⟩)
-            (fun p ↦ Nat.le_of_lt_succ (β p).2) c hψ (Fin.cons t y')]
+        rw [mixedPartial_sum_mul_prod_of_le_one (α := fun p ↦ ⟨(β' p).val, by omega⟩)
+            (fun p ↦ Nat.le_of_lt_succ (β' p).isLt) _ (fun m p ↦ hψ m p.succ) y',
+          mixedPartial_sum_mul_prod_of_le_one (α := fun p ↦ ⟨(β p).val, by omega⟩)
+            (fun p ↦ Nat.le_of_lt_succ (β p).isLt) c hψ (Fin.cons t y')]
         refine congr_arg (· ^ 2) (Finset.sum_congr rfl fun m _ ↦ ?_)
         rw [Fin.prod_univ_succ]; simp only [β, Fin.cons_zero, Fin.cons_succ]; ring
       have hint_rhs : IntegrableOn (fun t ↦ sobolev1DConst a b ^ d *
@@ -323,7 +330,7 @@ theorem sq_sum_mul_prod_le_mixedH2NormSq {d : ℕ} {ι : Type*} [Fintype ι] {a 
         mixedH2NormSq a b (fun z ↦ ∑ m : ι, c m * ∏ p : Fin d, ψ m p (z p)) := by
   let v : (Fin d → ℝ) → ℝ := fun z ↦ ∑ m : ι, c m * ∏ p : Fin d, ψ m p (z p)
   let emb : (Fin d → Fin 2) ↪ (Fin d → Fin 3) :=
-    ⟨fun β p ↦ ⟨(β p).1, by omega⟩, fun β₁ β₂ h ↦ funext fun p ↦ by
+    ⟨fun β p ↦ ⟨(β p).val, by omega⟩, fun β₁ β₂ h ↦ funext fun p ↦ by
       have hp := congr_arg Fin.val (congr_fun h p); dsimp only at hp; exact Fin.ext hp⟩
   refine (sq_sum_mul_prod_le_mixedH1 hab c (fun m p ↦ (hψ m p).of_le one_le_two) hx).trans ?_
   refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg (sobolev1DConst_pos hab).le d)
@@ -356,23 +363,23 @@ theorem sq_deriv_sum_mul_prod_le_mixedH2NormSq {d : ℕ} {ι : Type*} [Fintype �
     · subst hpk; simp [ψ', e_k, contDiff_one_deriv_of_contDiff_two' (hψ m p)]
     · simp [ψ', e_k, Pi.single_eq_of_ne hpk, (hψ m p).of_le one_le_two]
   rw [← mixedPartial_single_one k v x, mixedPartial_sum_mul_prod e_k c hψ x]
-  have he_k_le : ∀ p : Fin d, (e_k p).1 ≤ 1 := fun p ↦ by
+  have he_k_le : ∀ p : Fin d, (e_k p).val ≤ 1 := fun p ↦ by
     by_cases hpk : p = k <;> simp [e_k, hpk]
   let emb : (Fin d → Fin 2) ↪ (Fin d → Fin 3) :=
-    ⟨fun β p ↦ ⟨(β p).1 + (e_k p).1, by have := (β p).2; have := he_k_le p; omega⟩,
+    ⟨fun β p ↦ ⟨(β p).val + (e_k p).val, by have := (β p).isLt; have := he_k_le p; omega⟩,
      fun β₁ β₂ h ↦ funext fun p ↦ Fin.ext <| by
         have hp := congr_arg Fin.val (congr_fun h p); dsimp only at hp; omega⟩
   refine (sq_sum_mul_prod_le_mixedH1 hab c hψ' hx).trans
     (mul_le_mul_of_nonneg_left ?_ (pow_nonneg (sobolev1DConst_pos hab).le d))
   have hsum_eq : (∑ β : Fin d → Fin 2, ∫ y in closedBox d a b,
-      (mixedPartial (fun p ↦ ⟨(β p).1, by omega⟩)
+      (mixedPartial (fun p ↦ ⟨(β p).val, by omega⟩)
         (fun z ↦ ∑ m : ι, c m * ∏ p : Fin d, ψ' m p (z p)) y) ^ 2) =
       ∑ α ∈ Finset.univ.map emb, ∫ y in closedBox d a b, (mixedPartial α v y) ^ 2 := by
     rw [Finset.sum_map]
     refine Finset.sum_congr rfl fun β _ ↦
       setIntegral_congr_fun (measurableSet_closedBox d a b) fun y _ ↦ congr_arg (· ^ 2) ?_
-    rw [mixedPartial_sum_mul_prod_of_le_one (α := fun p ↦ ⟨(β p).1, by omega⟩)
-        (fun p ↦ Nat.le_of_lt_succ (β p).2) c hψ' y,
+    rw [mixedPartial_sum_mul_prod_of_le_one (α := fun p ↦ ⟨(β p).val, by omega⟩)
+        (fun p ↦ Nat.le_of_lt_succ (β p).isLt) c hψ' y,
       mixedPartial_sum_mul_prod (emb β) c hψ y]
     refine Finset.sum_congr rfl fun m _ ↦ congr_arg (c m * ·) (Finset.prod_congr rfl fun p _ ↦ ?_)
     exact congr_fun (univariateIterDeriv_comp_of_le_one (β p) (he_k_le p) (ψ m p)) (y p)
@@ -437,16 +444,16 @@ private lemma pos_integral_boxExtSq_of_ne_zero {d : ℕ} {a b : ℝ} (hab : a < 
   rcases hex with ⟨x₀, hx₀⟩
   let g : (Fin d → ℝ) → ℝ := fun y ↦ (f (boxRetract hab.le y)) ^ 2
   have hg_cont : Continuous g := (f.continuous.comp (continuous_boxRetract hab.le)).pow 2
-  have hgx₀ : g x₀.1 = (f x₀) ^ 2 := by simp only [g, boxRetract_eq_of_mem hab.le x₀.2]
+  have hgx₀ : g x₀.val = (f x₀) ^ 2 := by simp only [g, boxRetract_eq_of_mem hab.le x₀.property]
   set c : ℝ := (f x₀) ^ 2 / 2
   have hc_pos : 0 < c := half_pos (sq_pos_of_ne_zero hx₀)
   rcases Metric.continuousAt_iff.mp hg_cont.continuousAt c hc_pos with ⟨δ₀, hδ₀_pos, hδ₀⟩
   set δ : ℝ := δ₀ / 2
   have hδ_pos : 0 < δ := half_pos hδ₀_pos
-  let a' : Fin d → ℝ := fun p ↦ max a (x₀.1 p - δ)
-  let b' : Fin d → ℝ := fun p ↦ min b (x₀.1 p + δ)
+  let a' : Fin d → ℝ := fun p ↦ max a (x₀.val p - δ)
+  let b' : Fin d → ℝ := fun p ↦ min b (x₀.val p + δ)
   have ha'b' : ∀ p : Fin d, a' p < b' p := fun p ↦ by
-    have hp := (mem_closedBox_iff.mp x₀.2) p
+    have hp := (mem_closedBox_iff.mp x₀.property) p
     exact max_lt (lt_min hab (by linarith [hp.1])) (lt_min (by linarith [hp.2]) (by linarith))
   let K : Set (Fin d → ℝ) := Set.pi Set.univ fun p ↦ Set.Icc (a' p) (b' p)
   have hK_sub : K ⊆ closedBox d a b := fun y hy ↦ mem_closedBox_iff.mpr fun p ↦ by
@@ -454,11 +461,11 @@ private lemma pos_integral_boxExtSq_of_ne_zero {d : ℕ} {a b : ℝ} (hab : a < 
     exact ⟨(le_max_left _ _).trans hyp.1, hyp.2.trans (min_le_left _ _)⟩
   have hK_ge : ∀ y ∈ K, c ≤ (Function.extend Subtype.val f 0 y) ^ 2 := fun y hyK ↦ by
     have hy_box : y ∈ closedBox d a b := hK_sub hyK
-    have hdist_le : dist y x₀.1 ≤ δ := (dist_pi_le_iff hδ_pos.le).mpr fun p ↦ by
+    have hdist_le : dist y x₀.val ≤ δ := (dist_pi_le_iff hδ_pos.le).mpr fun p ↦ by
       have hyp : y p ∈ Set.Icc (a' p) (b' p) := hyK p (Set.mem_univ p)
       rw [Real.dist_eq, abs_le]
-      exact ⟨by linarith [(le_max_right a (x₀.1 p - δ)).trans hyp.1],
-             by linarith [hyp.2.trans (min_le_right b (x₀.1 p + δ))]⟩
+      exact ⟨by linarith [(le_max_right a (x₀.val p - δ)).trans hyp.1],
+             by linarith [hyp.2.trans (min_le_right b (x₀.val p + δ))]⟩
     have h1 := (abs_lt.mp (by
       simpa [Real.dist_eq] using hδ₀ (lt_of_le_of_lt hdist_le (half_lt_self hδ₀_pos)))).1
     rw [hgx₀] at h1
@@ -496,7 +503,7 @@ theorem exists_sup_le_l2_of_finiteDimensional_closedBox {d : ℕ} {a b : ℝ} (h
       isCompact_iff_compactSpace.mp (isCompact_closedBox d a b)
     let extSq : C(closedBox d a b, ℝ) → (Fin d → ℝ) → ℝ :=
       fun f y ↦ (Function.extend Subtype.val f 0 y) ^ 2
-    let Q : W → ℝ := fun w ↦ ∫ y in closedBox d a b, extSq w.1 y
+    let Q : W → ℝ := fun w ↦ ∫ y in closedBox d a b, extSq w.val y
     let N : W → ℝ := fun w ↦ Real.sqrt (Q w)
     have hvol_lt : volume (closedBox d a b) < ⊤ := (isCompact_closedBox d a b).measure_lt_top
     set M : ℝ := Measure.real volume (closedBox d a b)
@@ -512,25 +519,27 @@ theorem exists_sup_le_l2_of_finiteDimensional_closedBox {d : ℕ} {a b : ℝ} (h
         simpa [dist_eq_norm] using lt_of_lt_of_le hw (min_le_right _ _)
       have hnw_bound : ‖w‖ ≤ ‖w₀‖ + 1 := by linarith [norm_le_insert' w w₀]
       have hpt : ∀ y ∈ closedBox d a b,
-          |extSq w.1 y - extSq w₀.1 y| ≤ ‖w - w₀‖ * (‖w‖ + ‖w₀‖) := fun y hy ↦ by
+          |extSq w.val y - extSq w₀.val y| ≤ ‖w - w₀‖ * (‖w‖ + ‖w₀‖) := fun y hy ↦ by
         simp only [extSq, extend_closedBox_eq_of_mem _ hy]
-        rw [show (w.1 ⟨y, hy⟩) ^ 2 - (w₀.1 ⟨y, hy⟩) ^ 2 =
-            (w.1 ⟨y, hy⟩ - w₀.1 ⟨y, hy⟩) * (w.1 ⟨y, hy⟩ + w₀.1 ⟨y, hy⟩) by ring, abs_mul]
+        rw [show (w.val ⟨y, hy⟩) ^ 2 - (w₀.val ⟨y, hy⟩) ^ 2 =
+            (w.val ⟨y, hy⟩ - w₀.val ⟨y, hy⟩) * (w.val ⟨y, hy⟩ + w₀.val ⟨y, hy⟩) by ring, abs_mul]
         refine mul_le_mul ?_ ((abs_add_le _ _).trans (add_le_add ?_ ?_))
           (abs_nonneg _) (norm_nonneg _)
-        · simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm (w.1 - w₀.1) ⟨y, hy⟩
-        · simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm w.1 ⟨y, hy⟩
-        · simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm w₀.1 ⟨y, hy⟩
+        · simpa [Real.norm_eq_abs] using
+            ContinuousMap.norm_coe_le_norm (w.val - w₀.val) ⟨y, hy⟩
+        · simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm w.val ⟨y, hy⟩
+        · simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm w₀.val ⟨y, hy⟩
       have hQ_diff : |Q w - Q w₀| ≤ M * (‖w - w₀‖ * (‖w‖ + ‖w₀‖)) := by
-        rw [← integral_sub (integrableOn_boxExtSq hab.le w.1) (integrableOn_boxExtSq hab.le w₀.1)]
-        have hni : |∫ y in closedBox d a b, (extSq w.1 y - extSq w₀.1 y)| ≤
-            ∫ y in closedBox d a b, |extSq w.1 y - extSq w₀.1 y| := by
+        rw [← integral_sub (integrableOn_boxExtSq hab.le w.val)
+          (integrableOn_boxExtSq hab.le w₀.val)]
+        have hni : |∫ y in closedBox d a b, (extSq w.val y - extSq w₀.val y)| ≤
+            ∫ y in closedBox d a b, |extSq w.val y - extSq w₀.val y| := by
           simpa [Real.norm_eq_abs] using
-            norm_integral_le_integral_norm (fun y ↦ extSq w.1 y - extSq w₀.1 y)
+            norm_integral_le_integral_norm (fun y ↦ extSq w.val y - extSq w₀.val y)
         refine hni.trans ?_
         refine (setIntegral_mono_on
-          (Integrable.sub (integrableOn_boxExtSq hab.le w.1)
-            (integrableOn_boxExtSq hab.le w₀.1)).abs
+          (Integrable.sub (integrableOn_boxExtSq hab.le w.val)
+            (integrableOn_boxExtSq hab.le w₀.val)).abs
           (integrableOn_const (hs := hvol_lt.ne)) (measurableSet_closedBox d a b) hpt).trans_eq ?_
         rw [setIntegral_const, smul_eq_mul]
       rw [Real.dist_eq]
@@ -544,7 +553,7 @@ theorem exists_sup_le_l2_of_finiteDimensional_closedBox {d : ℕ} {a b : ℝ} (h
     have hN_cont : Continuous N := Real.continuous_sqrt.comp hQ_cont
     obtain ⟨w_min, hw_min_mem, hw_min⟩ := (isCompact_sphere (0 : W) 1).exists_isMinOn
       (NormedSpace.sphere_nonempty.mpr zero_le_one) hN_cont.continuousOn
-    have hw_min_ne : w_min.1 ≠ 0 := fun h0 ↦ by
+    have hw_min_ne : w_min.val ≠ 0 := fun h0 ↦ by
       have hwz : w_min = 0 := Subtype.ext h0
       rw [hwz, mem_sphere_zero_iff_norm, norm_zero] at hw_min_mem
       exact zero_ne_one hw_min_mem
@@ -559,14 +568,14 @@ theorem exists_sup_le_l2_of_finiteDimensional_closedBox {d : ℕ} {a b : ℝ} (h
       let u : W := ‖w‖⁻¹ • w
       have hu_mem : u ∈ Metric.sphere (0 : W) 1 := by
         rw [mem_sphere_zero_iff_norm]
-        change ‖‖w‖⁻¹ • w.1‖ = 1
+        change ‖‖w‖⁻¹ • w.val‖ = 1
         rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hnw_pos.le),
-          show ‖w.1‖ = ‖w‖ from rfl, inv_mul_cancel₀ hnw_pos.ne']
+          show ‖w.val‖ = ‖w‖ from rfl, inv_mul_cancel₀ hnw_pos.ne']
       have hQu : Q u = (‖w‖⁻¹) ^ 2 * Q w := by
         rw [← integral_const_mul]
         exact setIntegral_congr_fun (measurableSet_closedBox d a b) fun y hy ↦ by
           simp only [extSq, extend_closedBox_eq_of_mem _ hy, u, Submodule.coe_smul_of_tower,
-            ContinuousMap.smul_apply, smul_eq_mul, mul_pow]
+            smul_apply, smul_eq_mul, mul_pow]
       have hNu : N u = ‖w‖⁻¹ * N w := by
         dsimp only [N]
         rw [hQu, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (inv_nonneg.mpr hnw_pos.le)]
@@ -610,7 +619,8 @@ theorem exists_abs_le_l2_of_finiteDimensional_closedBox {d : ℕ} {a b : ℝ} (h
     ∃ C : ℝ, 0 < C ∧ ∀ g ∈ V, ∀ x ∈ closedBox d a b,
       |g x| ≤ C * Real.sqrt (∫ y in closedBox d a b, (g y) ^ 2) := by
   let res : V →ₗ[ℝ] C(closedBox d a b, ℝ) :=
-    { toFun := fun v ↦ ⟨(closedBox d a b).domRestrict v.1, (hV v.1 v.2).domRestrict⟩
+    { toFun := fun v ↦
+        ⟨(closedBox d a b).domRestrict v.val, (hV v.val v.property).domRestrict⟩
       map_add' := fun _ _ ↦ by ext; rfl
       map_smul' := fun _ _ ↦ by ext; rfl }
   exact exists_abs_le_l2_of_mapsTo_finiteDimensional_closedBox hab V hV (LinearMap.range res)

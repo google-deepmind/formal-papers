@@ -43,6 +43,12 @@ duality, unital obstructions, and non-commutative matrix realizations of Rota–
   `isRotaBaxterOperator_toLinearMap_iff_isWeightedDerivation_symm`,
   `IsRotaBaxterOperator.one_notMem_range`, `IsRotaBaxterOperator.not_surjective`.
 - `RotaBaxter.upperTriProj`, `RotaBaxter.upperTriOperator`, `RotaBaxter.not_map_mul_upperTriProj`.
+
+## References
+
+* Jianjun Qiu, *Gr\"obner-Shirshov Bases for Commutative Algebras with Multiple Operators and
+  Free Commutative Rota-Baxter Algebras*, arXiv:1301.5018 (2013) (source licensed under CC BY
+  3.0).
 -/
 
 @[expose] public section
@@ -534,26 +540,28 @@ $2 \in R^\times$ is a unit. -/
 noncomputable def RotaBaxter.yangBaxterEquiv (w : R) (h2 : IsUnit (2 : R)) :
     {P : A →ₗ[R] A // IsRotaBaxterOperator w P} ≃
       {K : A →ₗ[R] A // IsModifiedYangBaxter w K} where
-  toFun P := ⟨RotaBaxter.yangBaxterShift w P.1, P.2.isModifiedYangBaxter_yangBaxterShift⟩
-  invFun K := ⟨RotaBaxter.yangBaxterUnshift w h2 K.1, K.2.isRotaBaxterOperator_yangBaxterUnshift h2⟩
-  left_inv P := Subtype.ext (RotaBaxter.yangBaxterUnshift_yangBaxterShift w h2 P.1)
-  right_inv K := Subtype.ext (RotaBaxter.yangBaxterShift_yangBaxterUnshift w h2 K.1)
+  toFun P := ⟨RotaBaxter.yangBaxterShift w P.val, P.property.isModifiedYangBaxter_yangBaxterShift⟩
+  invFun K := ⟨RotaBaxter.yangBaxterUnshift w h2 K.val,
+      K.property.isRotaBaxterOperator_yangBaxterUnshift h2⟩
+  left_inv P := Subtype.ext (RotaBaxter.yangBaxterUnshift_yangBaxterShift w h2 P.val)
+  right_inv K := Subtype.ext (RotaBaxter.yangBaxterShift_yangBaxterUnshift w h2 K.val)
 
 lemma RotaBaxter.yangBaxterEquiv_def (w : R) (h2 : IsUnit (2 : R)) :
     RotaBaxter.yangBaxterEquiv (A := A) w h2 =
-      ⟨fun P ↦ ⟨RotaBaxter.yangBaxterShift w P.1, P.2.isModifiedYangBaxter_yangBaxterShift⟩,
-       fun K ↦ ⟨RotaBaxter.yangBaxterUnshift w h2 K.1,
-         K.2.isRotaBaxterOperator_yangBaxterUnshift h2⟩,
-       fun P ↦ Subtype.ext (RotaBaxter.yangBaxterUnshift_yangBaxterShift w h2 P.1),
-       fun K ↦ Subtype.ext (RotaBaxter.yangBaxterShift_yangBaxterUnshift w h2 K.1)⟩ := rfl
+      ⟨fun P ↦ ⟨RotaBaxter.yangBaxterShift w P.val,
+          P.property.isModifiedYangBaxter_yangBaxterShift⟩,
+       fun K ↦ ⟨RotaBaxter.yangBaxterUnshift w h2 K.val,
+         K.property.isRotaBaxterOperator_yangBaxterUnshift h2⟩,
+       fun P ↦ Subtype.ext (RotaBaxter.yangBaxterUnshift_yangBaxterShift w h2 P.val),
+       fun K ↦ Subtype.ext (RotaBaxter.yangBaxterShift_yangBaxterUnshift w h2 K.val)⟩ := rfl
 
 @[simp, grind =] lemma RotaBaxter.yangBaxterEquiv_coe_apply (w : R) (h2 : IsUnit (2 : R))
     (P : {P : A →ₗ[R] A // IsRotaBaxterOperator w P}) :
-    (RotaBaxter.yangBaxterEquiv w h2 P).1 = RotaBaxter.yangBaxterShift w P.1 := rfl
+    (RotaBaxter.yangBaxterEquiv w h2 P).val = RotaBaxter.yangBaxterShift w P.val := rfl
 
 @[simp, grind =] lemma RotaBaxter.yangBaxterEquiv_symm_coe_apply (w : R) (h2 : IsUnit (2 : R))
     (K : {K : A →ₗ[R] A // IsModifiedYangBaxter w K}) :
-    ((RotaBaxter.yangBaxterEquiv w h2).symm K).1 = RotaBaxter.yangBaxterUnshift w h2 K.1 := rfl
+    ((RotaBaxter.yangBaxterEquiv w h2).symm K).val = RotaBaxter.yangBaxterUnshift w h2 K.val := rfl
 
 end YangBaxterEquivalence
 
@@ -599,7 +607,7 @@ theorem isRotaBaxterOperator_toLinearMap_iff_isWeightedDerivation_symm
   constructor
   · intro hRB a b
     have h := hRB (e.symm a) (e.symm b)
-    simp only [LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at h
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at h
     calc e.symm (a * b)
         = e.symm (e (a * e.symm b + e.symm a * b + w • (e.symm a * e.symm b))) := by rw [← h]
       _ = a * e.symm b + e.symm a * b + w • (e.symm a * e.symm b) := e.symm_apply_apply _
@@ -607,7 +615,7 @@ theorem isRotaBaxterOperator_toLinearMap_iff_isWeightedDerivation_symm
           rw [add_comm (a * e.symm b) (e.symm a * b)]
   · intro hD x y
     have h := hD (e x) (e y)
-    simp only [LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] at h ⊢
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] at h ⊢
     calc e x * e y
         = e (e.symm (e x * e y)) := (e.apply_symm_apply _).symm
       _ = e (x * e y + e x * y + w • (x * y)) := by rw [h]

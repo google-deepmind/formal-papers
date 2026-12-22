@@ -29,6 +29,11 @@ the ambient dimension.
 - `Combinatorics.eventuallyIsQuasiPolynomialOfDegreeLE_ncard_presburgerBox` (Cooper's theorem).
 - `Combinatorics.eventuallyIsQuasiPolynomialOfDegree_ncard_coord_sum_even`,
   `Combinatorics.not_eventuallyIsQuasiPolynomialOfDegreeLE_one_ncard_coord_sum_even`.
+
+## References
+
+* Sogol Cyrusian, Nathan Kaplan, *Ordinarization numbers of numerical semigroups*,
+  arXiv:2506.10222 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -459,7 +464,7 @@ private def IsElemTerm (m D : ℕ) (f : ℕ → (Fin m → ℤ) → ℚ) : Prop 
     e₀ + ∑ i : Fin m, e i ≤ D ∧
     ∀ (g : ℕ) (x : Fin m → ℤ),
       f g x = (g : ℚ) ^ e₀ * (∏ i : Fin m, (x i : ℚ) ^ e i) *
-        (if ∀ c ∈ congs, c.1.eval g x ≡ c.2.1 [ZMOD (c.2.2.1 : ℤ)] then 1 else 0) *
+        (if ∀ c ∈ congs, c.1.eval g x ≡ c.2.1 [ZMOD (c.2.2.val : ℤ)] then 1 else 0) *
         (if ∀ L ∈ ineqs, 0 ≤ L.eval g x then 1 else 0)
 
 private inductive InPresburgerSpan (m D : ℕ) : (ℕ → (Fin m → ℤ) → ℚ) → Prop where
@@ -529,9 +534,9 @@ private lemma IsElemTerm.mul {m D₁ D₂ : ℕ} {f₁ f₂ : ℕ → (Fin m →
       rw [← Finset.prod_mul_distrib]
       exact Finset.prod_congr rfl fun i _ ↦ by simp [Pi.add_apply, pow_add]
     have hcs :
-        (if ∀ c ∈ cs₁ ++ cs₂, c.1.eval g x ≡ c.2.1 [ZMOD (c.2.2.1 : ℤ)] then (1 : ℚ) else 0) =
-          (if ∀ c ∈ cs₁, c.1.eval g x ≡ c.2.1 [ZMOD (c.2.2.1 : ℤ)] then 1 else 0) *
-          (if ∀ c ∈ cs₂, c.1.eval g x ≡ c.2.1 [ZMOD (c.2.2.1 : ℤ)] then 1 else 0) :=
+        (if ∀ c ∈ cs₁ ++ cs₂, c.1.eval g x ≡ c.2.1 [ZMOD (c.2.2.val : ℤ)] then (1 : ℚ) else 0) =
+          (if ∀ c ∈ cs₁, c.1.eval g x ≡ c.2.1 [ZMOD (c.2.2.val : ℤ)] then 1 else 0) *
+          (if ∀ c ∈ cs₂, c.1.eval g x ≡ c.2.1 [ZMOD (c.2.2.val : ℤ)] then 1 else 0) :=
       (ite_congr (propext List.forall_mem_append) (fun _ ↦ rfl) (fun _ ↦ rfl)).trans ite_and_mul
     have his : (if ∀ L ∈ is₁ ++ is₂, 0 ≤ L.eval g x then (1 : ℚ) else 0) =
         (if ∀ L ∈ is₁, 0 ≤ L.eval g x then 1 else 0) *
@@ -636,20 +641,20 @@ private lemma eventuallyQp_of_inPresburgerSpan_zero {D : ℕ} {F : ℕ → (Fin 
       ⟨1, (isQuasiPolynomialOfPeriodAndDegreeLE_of_polynomial (P := X ^ e₀) (d := D)
         ((degree_X_pow_le e₀).trans (WithBot.coe_le_coe.mpr he₀))).eventually.congr_eventually
         (M := 0) fun n _ ↦ by simp⟩
-    set T : ℕ := (congs.map fun c ↦ c.2.2.1).prod
+    set T : ℕ := (congs.map fun c ↦ c.2.2.val).prod
     have hT : 0 < T := List.prod_pos fun m hm ↦ by
-      obtain ⟨c, _, rfl⟩ := List.mem_map.mp hm; exact c.2.2.2
+      obtain ⟨c, _, rfl⟩ := List.mem_map.mp hm; exact c.2.2.property
     let hcong : ℕ → ℚ := fun g ↦
-      if ∀ c ∈ congs, c.1.eval g Fin.elim0 ≡ c.2.1 [ZMOD (c.2.2.1 : ℤ)] then 1 else 0
+      if ∀ c ∈ congs, c.1.eval g Fin.elim0 ≡ c.2.1 [ZMOD (c.2.2.val : ℤ)] then 1 else 0
     have hcong_per : Function.Periodic hcong T := fun g ↦ by
       dsimp only [hcong]; congr 1
       refine propext ⟨fun h c hc ↦ ?_, fun h c hc ↦ ?_⟩ <;>
-      · have hdvd : (c.2.2.1 : ℤ) ∣ (T : ℤ) :=
+      · have hdvd : (c.2.2.val : ℤ) ∣ (T : ℤ) :=
           Int.ofNat_dvd.mpr (List.dvd_prod (List.mem_map_of_mem hc))
         have heval : c.1.eval (g + T) Fin.elim0 =
             c.1.eval g Fin.elim0 + c.1.paramCoeff * (T : ℤ) := by
           simp [ParametricIntAffineHom.eval]; ring
-        have h0 : c.1.paramCoeff * (T : ℤ) ≡ 0 [ZMOD (c.2.2.1 : ℤ)] :=
+        have h0 : c.1.paramCoeff * (T : ℤ) ≡ 0 [ZMOD (c.2.2.val : ℤ)] :=
           Int.modEq_zero_iff_dvd.mpr (dvd_mul_of_dvd_right hdvd _)
         first
         | (have hsum := h c hc; rw [heval] at hsum; simpa using hsum.sub h0)
@@ -954,11 +959,11 @@ private lemma sumLast_elem_mem_span (A B : ℕ) {m D : ℕ} {f : ℕ → (Fin (m
   set eLast : ℕ := e (Fin.last m)
   have hd_split : (e₀ + ∑ j : Fin m, eInit j) + eLast ≤ D := by
     simpa [eInit, eLast, Fin.sum_univ_castSucc, add_assoc] using hd
-  set L : ℕ := ((congs.map fun c ↦ c.2.2.1) ++
+  set L : ℕ := ((congs.map fun c ↦ c.2.2.val) ++
     ((ineqs.filter fun M ↦ decide (M.lastCoeff ≠ 0)).map fun M ↦ M.lastCoeff.natAbs)).prod
   have hL : 0 < L := List.prod_pos fun x hx ↦ by
     rcases List.mem_append.mp hx with hx₁ | hx₂
-    · obtain ⟨c, _, rfl⟩ := List.mem_map.mp hx₁; exact c.2.2.2
+    · obtain ⟨c, _, rfl⟩ := List.mem_map.mp hx₁; exact c.2.2.property
     · obtain ⟨M, hM, rfl⟩ := List.mem_map.mp hx₂
       exact Int.natAbs_pos.mpr (of_decide_eq_true (List.mem_filter.mp hM).2)
   let ineqs₀ : List (ParametricIntAffineHom m) :=
@@ -1059,7 +1064,7 @@ private lemma sumLast_elem_mem_span (A B : ℕ) {m D : ℕ} {f : ℕ → (Fin (m
       (List (ParametricIntAffineHom m) × ParametricIntAffineHom m) →
       Fin L → ℕ → (Fin m → ℤ) → ℚ := fun pL pH ρ g y ↦
     (if ∀ c ∈ congs, (c.1.proj + .const (c.1.lastCoeff * (ρ.val : ℤ))).eval g y ≡
-      c.2.1 [ZMOD (c.2.2.1 : ℤ)] then 1 else 0) *
+      c.2.1 [ZMOD (c.2.2.val : ℤ)] then 1 else 0) *
     ∑ rU : Fin M, ∑ rV : Fin M,
       (if (pL.2 - .const ((L : ℤ) * (ρ.val : ℤ)) + .const ((M : ℤ) - 1)).eval g y ≡
           (rU.val : ℤ) [ZMOD (M : ℤ)] ∧
@@ -1089,7 +1094,7 @@ private lemma sumLast_elem_mem_span (A B : ℕ) {m D : ℕ} {f : ℕ → (Fin (m
       refine InPresburgerSpan.finsetSum univ fun ρ _ ↦ ?_
       have hcong_ρ : InPresburgerSpan m 0 (fun g y ↦
           if ∀ c ∈ congs, (c.1.proj + .const (c.1.lastCoeff * (ρ.val : ℤ))).eval g y ≡
-            c.2.1 [ZMOD (c.2.2.1 : ℤ)] then 1 else 0) :=
+            c.2.1 [ZMOD (c.2.2.val : ℤ)] then 1 else 0) :=
         .elem ⟨0, 0, congs.map fun c ↦
           (c.1.proj + .const (c.1.lastCoeff * (ρ.val : ℤ)), c.2.1, c.2.2), [], by simp,
           fun g y ↦ by
@@ -1145,7 +1150,7 @@ private lemma sumLast_elem_mem_span (A B : ℕ) {m D : ℕ} {f : ℕ → (Fin (m
             ∀ α ∈ lows, α.eval g y ≤ (L : ℤ) * z then (1 : ℚ) else 0) *
         (if (L : ℤ) * z ≤ boxHigh.eval g y ∧
             ∀ β ∈ highs, (L : ℤ) * z ≤ β.eval g y then (1 : ℚ) else 0) *
-        ((if ∀ c ∈ congs, c.1.eval g (Fin.snoc y z) ≡ c.2.1 [ZMOD (c.2.2.1 : ℤ)] then 1 else 0) *
+        ((if ∀ c ∈ congs, c.1.eval g (Fin.snoc y z) ≡ c.2.1 [ZMOD (c.2.2.val : ℤ)] then 1 else 0) *
           (z : ℚ) ^ eLast) := by
     classical
     rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun z hz ↦ ?_
@@ -1171,7 +1176,7 @@ private lemma sumLast_elem_mem_span (A B : ℕ) {m D : ℕ} {f : ℕ → (Fin (m
       (if ∀ G ∈ pH.1, 0 ≤ G.eval g y then 1 else 0) *
       (∑ z ∈ Finset.Icc 0 (A * g + B : ℤ),
         if pL.2.eval g y ≤ (L : ℤ) * z ∧ (L : ℤ) * z ≤ pH.2.eval g y then
-          (if ∀ c ∈ congs, c.1.eval g (Fin.snoc y z) ≡ c.2.1 [ZMOD (c.2.2.1 : ℤ)] then 1 else 0) *
+          (if ∀ c ∈ congs, c.1.eval g (Fin.snoc y z) ≡ c.2.1 [ZMOD (c.2.2.val : ℤ)] then 1 else 0) *
             (z : ℚ) ^ eLast
         else 0) = branchVal pL pH g y := by
     intro pL hpL pH hpH
@@ -1206,16 +1211,16 @@ private lemma sumLast_elem_mem_span (A B : ℕ) {m D : ℕ} {f : ℕ → (Fin (m
       refine Finset.sum_congr rfl fun ρ _ ↦ ?_
       have hcong_indep : ∀ q : ℤ,
           (if ∀ c ∈ congs, c.1.eval g (Fin.snoc y ((L : ℤ) * q + (ρ.val : ℤ))) ≡
-            c.2.1 [ZMOD (c.2.2.1 : ℤ)] then (1 : ℚ) else 0) =
+            c.2.1 [ZMOD (c.2.2.val : ℤ)] then (1 : ℚ) else 0) =
           (if ∀ c ∈ congs, (c.1.proj + .const (c.1.lastCoeff * (ρ.val : ℤ))).eval g y ≡
-            c.2.1 [ZMOD (c.2.2.1 : ℤ)] then 1 else 0) := fun q ↦ by
+            c.2.1 [ZMOD (c.2.2.val : ℤ)] then 1 else 0) := fun q ↦ by
         congr 1; refine propext (forall₂_congr fun c hc ↦ ?_)
-        have hdvd : (c.2.2.1 : ℤ) ∣ (L : ℤ) :=
+        have hdvd : (c.2.2.val : ℤ) ∣ (L : ℤ) :=
           Int.ofNat_dvd.mpr (List.dvd_prod (List.mem_append_left _ (List.mem_map_of_mem hc)))
         have heval : c.1.eval g (Fin.snoc y ((L : ℤ) * q + (ρ.val : ℤ))) =
             (c.1.proj + .const (c.1.lastCoeff * (ρ.val : ℤ))).eval g y +
               c.1.lastCoeff * q * (L : ℤ) := by rw [c.1.eval_snoc]; simp; ring
-        have hzero : c.1.lastCoeff * q * (L : ℤ) ≡ 0 [ZMOD (c.2.2.1 : ℤ)] :=
+        have hzero : c.1.lastCoeff * q * (L : ℤ) ≡ 0 [ZMOD (c.2.2.val : ℤ)] :=
           Int.modEq_zero_iff_dvd.mpr (dvd_mul_of_dvd_right hdvd _)
         rw [heval]; exact ⟨fun h ↦ by simpa using h.sub hzero, fun h ↦ by simpa using h.add hzero⟩
       simp_rw [hcong_indep, ← Finset.mul_sum]
@@ -1304,7 +1309,7 @@ private lemma sumLast_elem_mem_span (A B : ℕ) {m D : ℕ} {f : ℕ → (Fin (m
           (if p.2.eval g y ≤ (L : ℤ) * z then 1 else 0)).sum) *
         ((L₂.map fun p ↦ (if ∀ G ∈ p.1, 0 ≤ G.eval g y then (1 : ℚ) else 0) *
           (if (L : ℤ) * z ≤ p.2.eval g y then 1 else 0)).sum) *
-        ((if ∀ c ∈ congs, c.1.eval g (Fin.snoc y z) ≡ c.2.1 [ZMOD (c.2.2.1 : ℤ)] then 1 else 0) *
+        ((if ∀ c ∈ congs, c.1.eval g (Fin.snoc y z) ≡ c.2.1 [ZMOD (c.2.2.val : ℤ)] then 1 else 0) *
           (z : ℚ) ^ eLast)) =
       (L₁.map fun pL ↦ (L₂.map fun pH ↦
         (g : ℚ) ^ e₀ * (∏ j : Fin m, (y j : ℚ) ^ eInit j) *
@@ -1313,7 +1318,8 @@ private lemma sumLast_elem_mem_span (A B : ℕ) {m D : ℕ} {f : ℕ → (Fin (m
         (if ∀ G ∈ pH.1, 0 ≤ G.eval g y then 1 else 0) *
         (∑ z ∈ Finset.Icc 0 (A * g + B : ℤ),
           if pL.2.eval g y ≤ (L : ℤ) * z ∧ (L : ℤ) * z ≤ pH.2.eval g y then
-            (if ∀ c ∈ congs, c.1.eval g (Fin.snoc y z) ≡ c.2.1 [ZMOD (c.2.2.1 : ℤ)] then 1 else 0) *
+            (if ∀ c ∈ congs, c.1.eval g (Fin.snoc y z) ≡ c.2.1 [ZMOD
+                (c.2.2.val : ℤ)] then 1 else 0) *
               (z : ℚ) ^ eLast
           else 0)).sum).sum := by
     intro L₁ L₂; induction L₁ with

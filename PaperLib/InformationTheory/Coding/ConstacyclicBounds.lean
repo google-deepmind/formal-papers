@@ -77,6 +77,11 @@ decompositions connecting cyclic and constacyclic linear codes over fields and c
   Theorem 4.5.6 (Hartmann–Tzeng bound).
 * Hughes, *Constacyclic codes, cocycles and a u + v | u - v construction*, IEEE Transactions on
   Information Theory 46(2), 2000, pp. 674–680 (CRT decomposition and difference Plotkin join).
+
+## References
+
+* Rongxing Qiu, Weijun Fang, *New constructions of MDS symbol-pair codes via simple-root cyclic
+  codes*, arXiv:2503.20137 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -437,7 +442,7 @@ private lemma card_filter_pow_mul_eq_le_gcd [DecidableEq K] {n : ℕ} [NeZero n]
   have hcop : Nat.Coprime m (b / g) := (Nat.coprime_div_gcd_div_gcd hg_pos).symm
   have hα_ne : α ≠ 0 := hα.ne_zero (NeZero.ne n)
   let q : Fin n → Fin g := fun i ↦
-    ⟨(i : ℕ) / m, Nat.div_lt_of_lt_mul (by rw [mul_comm, hmg]; exact i.2)⟩
+    ⟨(i : ℕ) / m, Nat.div_lt_of_lt_mul (by rw [mul_comm, hmg]; exact i.isLt)⟩
   have hinj_le : ∀ {i₁ i₂ : Fin n}, i₁ ≤ i₂ →
       α ^ (b * (i₁ : ℕ)) = α ^ (b * (i₂ : ℕ)) → q i₁ = q i₂ → i₁ = i₂ := by
     intro i₁ i₂ hle hpow hq
@@ -583,7 +588,7 @@ theorem hartmann_tzeng_le_hammingNorm {n : ℕ} [NeZero n] {α : K} (hα : IsPri
       P.eval (α ^ (b * ((e r : Fin n) : ℕ)))
   have hmulVec : (Matrix.vandermonde x)ᵀ *ᵥ y = 0 := by
     ext k
-    have hzero := hsum_U_zero (k : ℕ) (Finset.mem_range.mpr k.2)
+    have hzero := hsum_U_zero (k : ℕ) (Finset.mem_range.mpr k.isLt)
     rw [← Finset.sum_coe_sort U] at hzero
     have hequiv : ∑ i : U, (algebraMap F K (v i) * α ^ (a * ((i : Fin n) : ℕ)) *
         P.eval (α ^ (b * ((i : Fin n) : ℕ)))) * (α ^ ((i : Fin n) : ℕ)) ^ (k : ℕ) =
@@ -601,7 +606,7 @@ theorem hartmann_tzeng_le_hammingNorm {n : ℕ} [NeZero n] {α : K} (hα : IsPri
     apply sub_ne_zero.mpr
     intro heq
     have hlt_fin : (e r₁ : Fin n) < (e r₂ : Fin n) := e.strictMono hr₂
-    have hinj := hα.pow_inj (e r₁).1.2 (e r₂).1.2 heq.symm
+    have hinj := hα.pow_inj (e r₁).val.isLt (e r₂).val.isLt heq.symm
     exact Nat.ne_of_lt hlt_fin hinj
   have hdet_t_ne : Matrix.det (Matrix.vandermonde x)ᵀ ≠ 0 := by
     rw [Matrix.det_transpose]; exact hdet_ne
@@ -772,7 +777,7 @@ theorem plotkinDiffMap_def (R : Type*) [Ring R] (n : ℕ) (p : (Fin n → R) × 
 @[simp, grind =]
 theorem plotkinDiffMap_apply_left {R : Type*} [Ring R] {n : ℕ} (u v : Fin n → R) (i : Fin n) :
     plotkinDiffMap R n (u, v) ⟨(i : ℕ), by omega⟩ = u i + v i := by
-  simp [plotkinDiffMap_def, i.2]
+  simp [plotkinDiffMap_def, i.isLt]
 
 /-- Right-half coordinate evaluation of `plotkinDiffMap R n (u, v)`. -/
 @[simp, grind =]
@@ -834,8 +839,8 @@ theorem finrank_plotkinDiffJoin {F : Type*} [Field F] (h2 : (2 : F) ≠ 0) {n : 
     (C₁ C₂ : TauCeti.LinearCode F (Fin n)) :
     Module.finrank F (plotkinDiffJoin C₁ C₂) = Module.finrank F C₁ + Module.finrank F C₂ := by
   let eProd : ↥(C₁.prod C₂) ≃ₗ[F] (↥C₁ × ↥C₂) :=
-    { toFun := fun x ↦ (⟨x.1.1, x.2.1⟩, ⟨x.1.2, x.2.2⟩)
-      invFun := fun y ↦ ⟨(y.1.1, y.2.1), ⟨y.1.2, y.2.2⟩⟩
+    { toFun := fun x ↦ (⟨x.val.1, x.property.1⟩, ⟨x.val.2, x.property.2⟩)
+      invFun := fun y ↦ ⟨(y.1.val, y.2.val), ⟨y.1.property, y.2.property⟩⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ rfl
@@ -897,16 +902,16 @@ private lemma codewordToPoly_two_mul_split {R : Type*} [Semiring R] {n : ℕ}
   · have hm₂ : m < 2 * n := by omega
     have hnot : ¬ n ≤ m := by omega
     simp only [hnot, ↓reduceIte, add_zero]
-    rw [show m = (⟨m, hm₂⟩ : Fin (2 * n)).1 from rfl, TauCeti.coeff_codewordToPoly,
-      show (⟨m, hm₂⟩ : Fin (2 * n)).1 = (⟨m, hm₁⟩ : Fin n).1 from rfl,
+    rw [show m = (⟨m, hm₂⟩ : Fin (2 * n)).val from rfl, TauCeti.coeff_codewordToPoly,
+      show (⟨m, hm₂⟩ : Fin (2 * n)).val = (⟨m, hm₁⟩ : Fin n).val from rfl,
       TauCeti.coeff_codewordToPoly]
   · by_cases hm₂ : m < 2 * n
     · have hle : n ≤ m := by omega
       have hsub_lt : m - n < n := by omega
       simp only [hle, ↓reduceIte]
       rw [TauCeti.coeff_codewordToPoly_of_ge _ hle, zero_add,
-        show m = (⟨m, hm₂⟩ : Fin (2 * n)).1 from rfl, TauCeti.coeff_codewordToPoly,
-        show (⟨m, hm₂⟩ : Fin (2 * n)).1 - n = (⟨m - n, hsub_lt⟩ : Fin n).1 from rfl,
+        show m = (⟨m, hm₂⟩ : Fin (2 * n)).val from rfl, TauCeti.coeff_codewordToPoly,
+        show (⟨m, hm₂⟩ : Fin (2 * n)).val - n = (⟨m - n, hsub_lt⟩ : Fin n).val from rfl,
         TauCeti.coeff_codewordToPoly]
       congr 1
       ext

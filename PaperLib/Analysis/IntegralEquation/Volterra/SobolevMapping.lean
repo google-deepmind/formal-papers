@@ -32,6 +32,12 @@ non-degenerate quadratic witness on `(0, 1)`.
   `MeasureTheory.exists_wkp_two_volterraLowerIntegral`,
   `MeasureTheory.exists_wkp_two_add_volterraLowerIntegral`.
 * `MeasureTheory.exists_wkp_two_volterraUpperIntegral_witness`.
+
+## References
+
+* Luke Bhan, Yuanyuan Shi, Iasson Karafyllis, Miroslav Krstic, James B. Rawlings,
+  *Moving-Horizon Estimators for Hyperbolic and Parabolic PDEs in 1-D*, arXiv:2401.02516 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

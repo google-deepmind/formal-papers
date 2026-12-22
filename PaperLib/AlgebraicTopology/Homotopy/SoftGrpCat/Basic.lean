@@ -66,6 +66,8 @@ and finite soft products, all verified under standard Lean axioms (`propext`, `C
   `doi:10.1007/978-1-4613-0041-0`.
 * E. Riehl, *Category Theory in Context*, Dover Publications, 2017, `ISBN 048680903X`,
   `Zbl 1348.18001`.
+* Nazmiye Alemdar, Hasan Arslan, *A Note on the Soft Group Category*, arXiv:2307.16493 (2023)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -95,7 +97,7 @@ namespace SoftSet
 approximations along that subset equality. -/
 theorem ext_of_paramSet_eq {U : Type u} {E : Type v} {S₁ S₂ : SoftSet U E}
     (hP : S₁.paramSet = S₂.paramSet)
-    (hA : ∀ a : S₁.paramSet, S₁.approx a = S₂.approx ⟨a.1, hP ▸ a.2⟩) : S₁ = S₂ := by
+    (hA : ∀ a : S₁.paramSet, S₁.approx a = S₂.approx ⟨a.val, hP ▸ a.property⟩) : S₁ = S₂ := by
   rcases S₁ with ⟨P₁, F₁⟩
   rcases S₂ with ⟨P₂, F₂⟩
   dsimp only at hP hA
@@ -107,20 +109,20 @@ theorem ext_of_paramSet_eq {U : Type u} {E : Type v} {S₁ S₂ : SoftSet U E}
 `A ⊆ B` and `F(a) = G(a)` for every `a ∈ A`. -/
 @[expose]
 def IsSoftSubset {U : Type u} {E : Type v} (S₁ S₂ : SoftSet U E) : Prop :=
-  ∃ h : S₁.paramSet ⊆ S₂.paramSet, ∀ a : S₁.paramSet, S₁.approx a = S₂.approx ⟨a.1, h a.2⟩
+  ∃ h : S₁.paramSet ⊆ S₂.paramSet, ∀ a : S₁.paramSet, S₁.approx a = S₂.approx ⟨a.val, h a.property⟩
 
 /-- Definitional unfolding of `SoftSet.IsSoftSubset`. -/
 theorem isSoftSubset_def {U : Type u} {E : Type v} (S₁ S₂ : SoftSet U E) :
     S₁.IsSoftSubset S₂ =
       (∃ h : S₁.paramSet ⊆ S₂.paramSet,
-        ∀ a : S₁.paramSet, S₁.approx a = S₂.approx ⟨a.1, h a.2⟩) := rfl
+        ∀ a : S₁.paramSet, S₁.approx a = S₂.approx ⟨a.val, h a.property⟩) := rfl
 
 /-- Characterization of `SoftSet.IsSoftSubset` in terms of parameter inclusion and pointwise
 agreement of approximations. -/
 theorem isSoftSubset_iff {U : Type u} {E : Type v} (S₁ S₂ : SoftSet U E) :
     S₁.IsSoftSubset S₂ ↔
       ∃ h : S₁.paramSet ⊆ S₂.paramSet,
-        ∀ a : S₁.paramSet, S₁.approx a = S₂.approx ⟨a.1, h a.2⟩ := Iff.rfl
+        ∀ a : S₁.paramSet, S₁.approx a = S₂.approx ⟨a.val, h a.property⟩ := Iff.rfl
 
 /-- Reflexivity of the soft subset relation. -/
 theorem IsSoftSubset.refl {U : Type u} {E : Type v} (S : SoftSet U E) : S.IsSoftSubset S :=
@@ -131,7 +133,7 @@ theorem IsSoftSubset.trans {U : Type u} {E : Type v} {S₁ S₂ S₃ : SoftSet U
     (h₁₂ : S₁.IsSoftSubset S₂) (h₂₃ : S₂.IsSoftSubset S₃) : S₁.IsSoftSubset S₃ := by
   rcases h₁₂ with ⟨hP₁₂, hF₁₂⟩
   rcases h₂₃ with ⟨hP₂₃, hF₂₃⟩
-  exact ⟨hP₁₂.trans hP₂₃, fun a ↦ (hF₁₂ a).trans (hF₂₃ ⟨a.1, hP₁₂ a.2⟩)⟩
+  exact ⟨hP₁₂.trans hP₂₃, fun a ↦ (hF₁₂ a).trans (hF₂₃ ⟨a.val, hP₁₂ a.property⟩)⟩
 
 /-- Antisymmetry of the soft subset relation. -/
 theorem IsSoftSubset.antisymm {U : Type u} {E : Type v} {S₁ S₂ : SoftSet U E}
@@ -233,7 +235,7 @@ theorem mem_approxSet_iff {X : SoftGrpCat.{u}} {a : X.Param} {g : X.Grp} :
 @[expose]
 def toSoftSet (X : SoftGrpCat.{u}) : SoftSet X.Grp X.Param where
   paramSet := Set.univ
-  approx a := X.approxSet a.1
+  approx a := X.approxSet a.val
 
 /-- Parameter subset of `X.toSoftSet`. -/
 @[simp, grind =]
@@ -242,18 +244,18 @@ theorem toSoftSet_paramSet (X : SoftGrpCat.{u}) : X.toSoftSet.paramSet = Set.uni
 /-- Approximation map of `X.toSoftSet`. -/
 @[simp, grind =]
 theorem toSoftSet_approx (X : SoftGrpCat.{u}) (a : X.toSoftSet.paramSet) :
-    X.toSoftSet.approx a = (X.approx a.1 : Set X.Grp) := rfl
+    X.toSoftSet.approx a = (X.approx a.val : Set X.Grp) := rfl
 
 /-- Every bundled soft group `(F, A)_G` yields a soft group in the unbundled `SoftSet` sense. -/
 theorem isSoftGroup_toSoftSet (X : SoftGrpCat.{u}) : X.toSoftSet.IsSoftGroup :=
-  fun a ↦ ⟨X.approx a.1, rfl⟩
+  fun a ↦ ⟨X.approx a.val, rfl⟩
 
 /-- Restrict a bundled soft group `(F, A)_G` to a parameter subset `A' ⊆ A` as a `SoftSet` over
 `X.Grp` with parameter universe `X.Param`. -/
 @[expose]
 def restrictSoftSet (X : SoftGrpCat.{u}) (A' : Set X.Param) : SoftSet X.Grp X.Param where
   paramSet := A'
-  approx a := X.approxSet a.1
+  approx a := X.approxSet a.val
 
 /-- Parameter subset of `X.restrictSoftSet A'`. -/
 @[simp, grind =]
@@ -264,12 +266,12 @@ theorem restrictSoftSet_paramSet (X : SoftGrpCat.{u}) (A' : Set X.Param) :
 @[simp, grind =]
 theorem restrictSoftSet_approx (X : SoftGrpCat.{u}) (A' : Set X.Param)
     (a : (X.restrictSoftSet A').paramSet) :
-    (X.restrictSoftSet A').approx a = (X.approx a.1 : Set X.Grp) := rfl
+    (X.restrictSoftSet A').approx a = (X.approx a.val : Set X.Grp) := rfl
 
 /-- Restricting `(F, A)_G` to any parameter subset `A' ⊆ A` yields a soft group over `X.Grp`. -/
 theorem isSoftGroup_restrictSoftSet (X : SoftGrpCat.{u}) (A' : Set X.Param) :
     (X.restrictSoftSet A').IsSoftGroup :=
-  fun a ↦ ⟨X.approx a.1, rfl⟩
+  fun a ↦ ⟨X.approx a.val, rfl⟩
 
 /-- Any parameter restriction `(F|_{A'}, A')` of `(F, A)_G` is a soft subset of `(F, A)_G`. -/
 theorem restrictSoftSet_le_toSoftSet (X : SoftGrpCat.{u}) (A' : Set X.Param) :
@@ -280,7 +282,7 @@ theorem restrictSoftSet_le_toSoftSet (X : SoftGrpCat.{u}) (A' : Set X.Param) :
 `SoftGrpCat`. -/
 @[expose]
 def restrict (X : SoftGrpCat.{u}) (A' : Set X.Param) : SoftGrpCat.{u} :=
-  mkOf X.Grp A' (fun a ↦ X.approx a.1)
+  mkOf X.Grp A' (fun a ↦ X.approx a.val)
 
 /-- Underlying group of `X.restrict A'`. -/
 @[simp]
@@ -294,7 +296,7 @@ theorem restrict_param (X : SoftGrpCat.{u}) (A' : Set X.Param) :
 /-- Subgroup approximation of `X.restrict A'` at `a : A'`. -/
 @[simp, grind =]
 theorem restrict_approx (X : SoftGrpCat.{u}) (A' : Set X.Param) (a : A') :
-    (X.restrict A').approx a = X.approx a.1 := rfl
+    (X.restrict A').approx a = X.approx a.val := rfl
 
 end SoftGrpCat
 

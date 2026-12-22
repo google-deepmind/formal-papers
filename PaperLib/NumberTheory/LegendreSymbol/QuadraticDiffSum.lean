@@ -78,6 +78,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 * [K. Ireland and M. Rosen, *A Classical Introduction to Modern Number Theory*][IrelandRosen1990]
   (1990), Graduate Texts in Mathematics **84**, Chapter 8, doi:10.1007/978-1-4757-2103-4,
   ISBN 0-387-97329-X.
+* Jozsef Solymosi, *On the Turán number of the $G_{3\times 3}$ in linear hypergraphs*,
+  arXiv:2504.16973 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

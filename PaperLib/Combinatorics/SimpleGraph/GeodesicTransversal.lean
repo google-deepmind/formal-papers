@@ -15,7 +15,7 @@ $\mathrm{gpack}(G) \le \mathrm{gt}(G)$, exact star-graph evaluations, and maxima
 packing bounds on Hamming graphs and hypercubes:
 
 1. **Geodesics, subwalks, and maximal geodesics**: `SimpleGraph.Walk.isGeodesic_iff_edist`,
-   `SimpleGraph.Walk.isSubwalk_reverse_iff`, `SimpleGraph.Walk.IsGeodesic.of_isSubwalk`,
+   `SimpleGraph.Walk.IsGeodesic.of_isSubwalk`,
    `SimpleGraph.Walk.IsMaximalGeodesic`, `SimpleGraph.Walk.isMaximalGeodesic_iff_undirected`,
    `SimpleGraph.Walk.isMaximalGeodesic_iff_forall_adj`,
    `SimpleGraph.Walk.IsGeodesic.exists_isMaximalGeodesic_isSubwalk`, and
@@ -53,8 +53,7 @@ packing bounds on Hamming graphs and hypercubes:
 
 * `Walk.isGeodesic_iff_edist`, `Walk.isGeodesic_nil`, `Walk.isGeodesic_cons_nil`,
   `Walk.isGeodesic_reverse_iff`, `Walk.IsGeodesic.of_append_left`,
-  `Walk.IsGeodesic.of_append_right`, `Walk.IsGeodesic.map_iso`, `Walk.isSubwalk_reverse_iff`,
-  `Walk.IsGeodesic.of_isSubwalk`.
+  `Walk.IsGeodesic.of_append_right`, `Walk.IsGeodesic.map_iso`, `Walk.IsGeodesic.of_isSubwalk`.
 * `Walk.IsMaximalGeodesic`, `Walk.isMaximalGeodesic_def`, `Walk.IsMaximalGeodesic.isGeodesic`,
   `Walk.IsMaximalGeodesic.isPath`, `Walk.IsMaximalGeodesic.reverse`,
   `Walk.isMaximalGeodesic_reverse_iff`, `Walk.isMaximalGeodesic_iff_undirected`,
@@ -85,6 +84,11 @@ packing bounds on Hamming graphs and hypercubes:
   `isGeodesicTransversal_starGraph_fin_three_witness`,
   `not_isGeodesicTransversal_starGraph_fin_three_empty`,
   `isGeodesicPacking_hypercubeGraph_two_witness`, `not_isGeodesicPacking_hypercubeGraph_two_pair`.
+
+## References
+
+* Vesna Iršič, Sandi Klavžar, Gregor Rus, James Tuite, *General position polynomials*,
+  arXiv:2401.05696 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,12 +134,6 @@ theorem IsGeodesic.of_append_right {u v w : V} {p : G.Walk u v} {q : G.Walk v w}
 theorem IsGeodesic.map_iso {u v : V} {p : G.Walk u v} (hp : p.IsGeodesic) (e : G ≃g H) :
     (p.map e.toHom).IsGeodesic := by
   rw [isGeodesic_iff, length_map]; exact hp.trans (e.dist_eq u v).symm
-
-/-- Reversal preserves and reflects subwalk containment. -/
-@[simp] theorem isSubwalk_reverse_iff {u v x y : V} (p : G.Walk u v) (q : G.Walk x y) :
-    p.reverse.IsSubwalk q.reverse ↔ p.IsSubwalk q := by
-  rw [isSubwalk_iff_support_isInfix, isSubwalk_iff_support_isInfix, support_reverse,
-    support_reverse, List.reverse_infix]
 
 /-- Any contiguous subwalk of a geodesic walk is itself a geodesic. -/
 theorem IsGeodesic.of_isSubwalk {u v x y : V} {p : G.Walk u v} {q : G.Walk x y}

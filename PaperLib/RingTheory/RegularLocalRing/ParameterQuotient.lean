@@ -278,13 +278,13 @@ private theorem notMem_span_of_linearIndependent {k : ℕ} (x : Fin k → R)
     (hli : LinearIndependent (ResidueField R)
       (fun j ↦ (maximalIdeal R).toCotangent ⟨x j, hx j⟩))
     (j : Fin k) :
-    x j ∉ Ideal.span (Set.range fun t : Fin j.1 ↦ x ⟨t.1, lt_trans t.2 j.2⟩) := by
+    x j ∉ Ideal.span (Set.range fun t : Fin j.val ↦ x ⟨t.val, lt_trans t.isLt j.isLt⟩) := by
   intro hmem
-  let I : Ideal R := Ideal.span (Set.range fun t : Fin j.1 ↦ x ⟨t.1, lt_trans t.2 j.2⟩)
+  let I : Ideal R := Ideal.span (Set.range fun t : Fin j.val ↦ x ⟨t.val, lt_trans t.isLt j.isLt⟩)
   let U : Submodule (ResidueField R) (CotangentSpace R) :=
     Submodule.span (ResidueField R)
-      (Set.range fun t : Fin j.1 ↦
-        (maximalIdeal R).toCotangent ⟨x ⟨t.1, lt_trans t.2 j.2⟩, hx _⟩)
+      (Set.range fun t : Fin j.val ↦
+        (maximalIdeal R).toCotangent ⟨x ⟨t.val, lt_trans t.isLt j.isLt⟩, hx _⟩)
   have hmem_U : (maximalIdeal R).toCotangent ⟨x j, hx j⟩ ∈ U := by
     have hI_mem : x j ∈ I := hmem
     have haux : ∀ y ∈ I, (hy : y ∈ maximalIdeal R) → (maximalIdeal R).toCotangent ⟨y, hy⟩ ∈ U := by
@@ -323,7 +323,8 @@ private theorem notMem_span_of_linearIndependent {k : ℕ} (x : Fin k → R)
       ((fun l : Fin k ↦ (maximalIdeal R).toCotangent ⟨x l, hx l⟩) '' (Set.univ \ {j})) := by
     rw [Submodule.span_le]
     rintro _ ⟨t, rfl⟩
-    exact Submodule.subset_span ⟨⟨t.1, lt_trans t.2 j.2⟩, ⟨Set.mem_univ _, Fin.ne_of_lt t.2⟩, rfl⟩
+    exact Submodule.subset_span ⟨⟨t.val, lt_trans t.isLt j.isLt⟩, ⟨Set.mem_univ _,
+      Fin.ne_of_lt t.isLt⟩, rfl⟩
   exact (linearIndependent_iff_notMem_span.mp hli j) (hsub hmem_U)
 
 /-- Any finite tuple `x : Fin k → R` of elements in the maximal ideal of a regular local ring whose
@@ -334,17 +335,17 @@ theorem isRegular_ofFn_of_linearIndependent_cotangentSpace {k : ℕ}
     (hli : LinearIndependent (ResidueField R)
       (fun j ↦ (maximalIdeal R).toCotangent ⟨x j, hx j⟩)) :
     RingTheory.Sequence.IsRegular R (List.ofFn x) := by
-  rw [RingTheory.Sequence.isRegular_iff, RingTheory.Sequence.isWeaklyRegular_iff_Fin]
+  rw [RingTheory.Sequence.isRegular_iff, RingTheory.Sequence.isWeaklyRegular_iff_fin]
   refine ⟨fun i ↦ ?_, ?_⟩
-  · let j : Fin k := ⟨i.1, by simpa using i.2⟩
-    let xpre : Fin j.1 → R := fun t ↦ x ⟨t.1, lt_trans t.2 j.2⟩
+  · let j : Fin k := ⟨i.val, by simpa using i.isLt⟩
+    let xpre : Fin j.val → R := fun t ↦ x ⟨t.val, lt_trans t.isLt j.isLt⟩
     have hli_pre : LinearIndependent (ResidueField R)
-        (fun t : Fin j.1 ↦ (maximalIdeal R).toCotangent ⟨xpre t, hx _⟩) :=
-      hli.comp (fun t : Fin j.1 ↦ ⟨t.1, lt_trans t.2 j.2⟩)
+        (fun t : Fin j.val ↦ (maximalIdeal R).toCotangent ⟨xpre t, hx _⟩) :=
+      hli.comp (fun t : Fin j.val ↦ ⟨t.val, lt_trans t.isLt j.isLt⟩)
         (fun a b hab ↦ Fin.ext (by simpa using congrArg Fin.val hab))
     have hprime : (Ideal.span (Set.range xpre)).IsPrime :=
       isPrime_span_of_linearIndependent_cotangentSpace xpre (fun t ↦ hx _) hli_pre
-    have htake : Ideal.ofList ((List.ofFn x).take i.1) = Ideal.span (Set.range xpre) := by
+    have htake : Ideal.ofList ((List.ofFn x).take i.val) = Ideal.span (Set.range xpre) := by
       rw [Ideal.ofList]
       congr 1
       ext r
@@ -353,23 +354,23 @@ theorem isRegular_ofFn_of_linearIndependent_cotangentSpace {k : ℕ}
       · intro hr
         rw [List.mem_iff_getElem] at hr
         obtain ⟨n, hn, rfl⟩ := hr
-        have hni : n < i.1 := lt_of_lt_of_le hn (List.length_take_le i.1 _)
+        have hni : n < i.val := lt_of_lt_of_le hn (List.length_take_le i.val _)
         refine ⟨⟨n, hni⟩, ?_⟩
         rw [List.getElem_take, List.getElem_ofFn]
       · rintro ⟨t, rfl⟩
         rw [List.mem_iff_getElem]
-        refine ⟨t.1, ?_, ?_⟩
+        refine ⟨t.val, ?_, ?_⟩
         · simp only [List.length_take, List.length_ofFn, lt_min_iff]
-          exact ⟨t.2, lt_trans t.2 j.2⟩
+          exact ⟨t.isLt, lt_trans t.isLt j.isLt⟩
         rw [List.getElem_take, List.getElem_ofFn]
     have hnot : x j ∉ Ideal.span (Set.range xpre) :=
       notMem_span_of_linearIndependent x hx hli j
     have hget : (List.ofFn x)[i] = x j := List.getElem_ofFn _
     rw [hget]
-    have hsmul_eq : (Ideal.ofList ((List.ofFn x).take i.1) • (⊤ : Submodule R R)) =
+    have hsmul_eq : (Ideal.ofList ((List.ofFn x).take i.val) • (⊤ : Submodule R R)) =
         Ideal.span (Set.range xpre) := by
       rw [htake, smul_eq_mul, Ideal.mul_top]
-    let e : (R ⧸ (Ideal.ofList ((List.ofFn x).take i.1) • (⊤ : Submodule R R))) ≃ₗ[R]
+    let e : (R ⧸ (Ideal.ofList ((List.ofFn x).take i.val) • (⊤ : Submodule R R))) ≃ₗ[R]
         (R ⧸ Ideal.span (Set.range xpre)) := Submodule.quotEquivOfEq _ _ hsmul_eq
     refine (e.isSMulRegular_congr (x j)).mpr ?_
     have _ : IsDomain (R ⧸ Ideal.span (Set.range xpre)) :=
@@ -411,19 +412,19 @@ theorem quotient_of_basis_cotangentSpace
     (i : ℕ) (hi : i ≤ d) :
     IsRegularLocalRing (R ⧸ Ideal.span (x '' {j : Fin d | (j : ℕ) < i})) ∧
       ringKrullDim (R ⧸ Ideal.span (x '' {j : Fin d | (j : ℕ) < i})) = (d - i : ℕ) := by
-  let x' : Fin i → R := fun k ↦ x ⟨k.1, lt_of_lt_of_le k.2 hi⟩
+  let x' : Fin i → R := fun k ↦ x ⟨k.val, lt_of_lt_of_le k.isLt hi⟩
   have hrange : Set.range x' = x '' {j : Fin d | (j : ℕ) < i} := by
     ext r
     simp only [Set.mem_range, Set.mem_image, Set.mem_ofPred_eq, x']
     constructor
     · rintro ⟨k, rfl⟩
-      exact ⟨⟨k.1, lt_of_lt_of_le k.2 hi⟩, k.2, rfl⟩
+      exact ⟨⟨k.val, lt_of_lt_of_le k.isLt hi⟩, k.isLt, rfl⟩
     · rintro ⟨j, hj, rfl⟩
-      exact ⟨⟨j.1, hj⟩, rfl⟩
+      exact ⟨⟨j.val, hj⟩, rfl⟩
   have hli : LinearIndependent (ResidueField R)
       (fun k : Fin i ↦ (maximalIdeal R).toCotangent ⟨x' k, hx _⟩) := by
     have hfun : (fun k : Fin i ↦ (maximalIdeal R).toCotangent ⟨x' k, hx _⟩) =
-        b ∘ (fun k : Fin i ↦ ⟨k.1, lt_of_lt_of_le k.2 hi⟩) := by
+        b ∘ (fun k : Fin i ↦ ⟨k.val, lt_of_lt_of_le k.isLt hi⟩) := by
       ext k
       exact hb _
     rw [hfun]
@@ -481,10 +482,10 @@ theorem quotient_iff_exists_linearIndependent_cotangentSpace (I : Ideal R) :
   · intro hreg
     obtain ⟨d, k, hkd, g, hg_max, b, hb, hI⟩ :=
       (quotient_iff_exists_basis_cotangentSpace I).mp hreg
-    let x : Fin k → R := fun j ↦ g ⟨j.1, lt_of_lt_of_le j.2 hkd⟩
+    let x : Fin k → R := fun j ↦ g ⟨j.val, lt_of_lt_of_le j.isLt hkd⟩
     refine ⟨k, x, fun j ↦ hg_max _, ?_, ?_⟩
     · have hfun : (fun j : Fin k ↦ (maximalIdeal R).toCotangent ⟨x j, hg_max _⟩) =
-          b ∘ (fun j : Fin k ↦ ⟨j.1, lt_of_lt_of_le j.2 hkd⟩) := by
+          b ∘ (fun j : Fin k ↦ ⟨j.val, lt_of_lt_of_le j.isLt hkd⟩) := by
         ext j
         exact hb _
       rw [hfun]
@@ -493,8 +494,8 @@ theorem quotient_iff_exists_linearIndependent_cotangentSpace (I : Ideal R) :
       congr 1
       ext r
       simp only [Set.mem_image, Set.mem_ofPred_eq, Set.mem_range, x]
-      exact ⟨fun ⟨j, hj, hr⟩ ↦ ⟨⟨j.1, hj⟩, hr⟩,
-        fun ⟨j, hr⟩ ↦ ⟨⟨j.1, lt_of_lt_of_le j.2 hkd⟩, j.2, hr⟩⟩
+      exact ⟨fun ⟨j, hj, hr⟩ ↦ ⟨⟨j.val, hj⟩, hr⟩,
+        fun ⟨j, hr⟩ ↦ ⟨⟨j.val, lt_of_lt_of_le j.isLt hkd⟩, j.isLt, hr⟩⟩
   · rintro ⟨k, x, hx, hli, rfl⟩
     exact quotient_of_linearIndependent_cotangentSpace x hx hli
 

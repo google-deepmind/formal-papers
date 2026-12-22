@@ -58,6 +58,11 @@ trace maximization over shifted positive-semidefinite Schatten balls:
   `Matrix.abs_trace_mul_le_schattenLPNorm_mul`,
   `Matrix.isGreatest_trace_mul_shiftedPsdSchattenBall`,
   `Matrix.isGreatest_trace_mul_psdNuclearBall`.
+
+## References
+
+* Feras Al Taha, Eilyan Bitar, *Distributionally Robust Regret Optimal Control Under
+  Moment-Based Ambiguity Sets*, arXiv:2512.10906 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -94,7 +99,7 @@ private lemma piLp_norm_abs {ι : Type*} [Fintype ι] (p : ℝ≥0∞) (f : ι �
   · simp [PiLp.norm_eq_sum hp]
 
 private lemma sum_fin_castLE_zero {a b : ℕ} (hab : a ≤ b) (f : Fin b → ℝ)
-    (hf : ∀ k : Fin b, a ≤ k.1 → f k = 0) :
+    (hf : ∀ k : Fin b, a ≤ k.val → f k = 0) :
     ∑ l : Fin a, f (Fin.castLE hab l) = ∑ k : Fin b, f k := by
   classical
   symm
@@ -102,7 +107,8 @@ private lemma sum_fin_castLE_zero {a b : ℕ} (hab : a ≤ b) (f : Fin b → ℝ
   · exact Finset.sum_image fun _ _ _ _ h ↦ Fin.castLE_injective hab h
   · exact fun k _ hk ↦ hf k (by
       by_contra hlt
-      exact hk (Finset.mem_image.mpr ⟨⟨k.1, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩))
+      exact hk (Finset.mem_image.mpr ⟨⟨k.val, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, Fin.ext
+          rfl⟩))
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
 
@@ -186,7 +192,7 @@ private lemma schattenLPNorm_eq_schatten_aux {p : ℝ≥0∞} [Fact (1 ≤ p)] (
     rw [hreidx]
     exact sum_fin_castLE_zero (min_le_right (Fintype.card m) (Fintype.card n))
       (fun k : Fin (Fintype.card n) ↦ A.toEuclideanLin.singularValues k ^ p.toReal) fun k hk ↦ by
-        have hm : Fintype.card m ≤ k.1 := by have := k.2; omega
+        have hm : Fintype.card m ≤ k.val := by have := k.isLt; omega
         rw [A.toEuclideanLin.singularValues_of_finrank_le_right
           (by simpa only [finrank_euclideanSpace] using hm), Real.zero_rpow hp0.ne']
 
@@ -388,7 +394,7 @@ theorem schattenLPNorm_diagonal {p : ℝ≥0∞} (hp : 1 ≤ p) (d : n → ℝ) 
     (Fin.castOrderIso (min_self (Fintype.card n))).toEquiv.trans π
   have hfun : (fun i : Fin (min (Fintype.card n) (Fintype.card n)) ↦
       (Matrix.diagonal d).toEuclideanLin.singularValues i) = fun i ↦ |d (σ i)| := by
-    ext i; exact hdiag ⟨i.1, Nat.lt_of_lt_of_le i.2 (min_le_left _ _)⟩
+    ext i; exact hdiag ⟨i.val, Nat.lt_of_lt_of_le i.isLt (min_le_left _ _)⟩
   rw [schattenLPNorm_def, hfun, ← piLp_norm_abs p d]
   obtain rfl | hpt := eq_or_ne p ⊤
   · rw [PiLp.norm_toLp, PiLp.norm_toLp]
@@ -411,13 +417,10 @@ theorem schattenLPNorm_orthogonal_conj_diagonal {p : ℝ≥0∞} (hp : 1 ≤ p) 
 theorem PosSemidef.schattenLPNorm_one_eq_trace {A : Matrix n n ℝ} (hA : A.PosSemidef) :
     schattenLPNorm 1 A = A.trace := by
   rw [schattenLPNorm_one_eq_nuclearNorm, nuclearNorm_eq_sum_singularValues]
-  have htr : A.trace = ∑ i : n, hA.isHermitian.eigenvalues i := by
-    simpa using hA.isHermitian.trace_eq_sum_eigenvalues
-  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))
-  rw [htr, ← e.sum_comp]
-  exact Finset.sum_congr rfl fun k _ ↦ by
-    rw [singularValues_toEuclideanLin_of_posSemidef hA k,
-      hA.isHermitian.eigenvalues_apply_equivOfCardEq]
+  have htr : A.trace = ∑ k : Fin (Fintype.card n), hA.isHermitian.eigenvalues₀ k := by
+    simpa only [RCLike.re_to_real] using hA.isHermitian.sum_eigenvalues₀_eq_re_trace.symm
+  rw [htr]
+  exact Finset.sum_congr rfl fun k _ ↦ singularValues_toEuclideanLin_of_posSemidef hA k
 
 /-- **Loewner monotonicity of `Matrix.schattenLPNorm`.** If `A` and `B - A` are positive
 semidefinite, then `schattenLPNorm p A ≤ schattenLPNorm p B` for all `1 ≤ p ≤ ⊤`. -/
@@ -428,7 +431,7 @@ theorem PosSemidef.schattenLPNorm_mono {A B : Matrix n n ℝ} (hA : A.PosSemidef
   have hB : B.PosSemidef := by simpa only [add_sub_cancel] using hA.add hAB
   have hle_sv (k : Fin (Fintype.card n)) :
       A.toEuclideanLin.singularValues k ≤ B.toEuclideanLin.singularValues k := by
-    have hpos : 0 < Fintype.card n := Nat.zero_le k.1 |>.trans_lt k.2
+    have hpos : 0 < Fintype.card n := Nat.zero_le k.val |>.trans_lt k.isLt
     let last : Fin (Fintype.card n) := ⟨Fintype.card n - 1, Nat.sub_lt hpos Nat.one_pos⟩
     have hweyl := hA.isHermitian.le_eigenvalues₀_add hAB.isHermitian
       (i := k) (j := last) (k := k) (by dsimp [last]; omega)
@@ -442,8 +445,8 @@ theorem PosSemidef.schattenLPNorm_mono {A B : Matrix n n ℝ} (hA : A.PosSemidef
     (x := fun i ↦ A.toEuclideanLin.singularValues i)
     (y := fun i ↦ B.toEuclideanLin.singularValues i) fun i ↦ by
       simp only [Pi.abs_apply, abs_of_nonneg (LinearMap.singularValues_nonneg _ _)]
-      exact hle_sv ⟨i.1, Nat.lt_of_lt_of_le i.2 (min_le_left _ _)⟩
-  simpa only [Seminorm.comp_apply, coe_normSeminorm, LinearEquiv.coe_coe,
+      exact hle_sv ⟨i.val, Nat.lt_of_lt_of_le i.isLt (min_le_left _ _)⟩
+  simpa only [Seminorm.comp_apply, coe_normSeminorm, LinearEquiv.coe_toLinearMap,
     WithLp.coe_symm_linearEquiv, schattenLPNorm_def] using h
 
 section NonemptyPSD
@@ -701,7 +704,7 @@ theorem isGreatest_trace_mul_shiftedPsdSchattenBall {n : Type*} [Fintype n] [Dec
     · have : Nonempty n := by
         by_contra! hempty; let _ : IsEmpty n := hempty; exact hC_ne (Subsingleton.elim C 0)
       let U : Matrix n n ℝ := hC.isHermitian.eigenvectorUnitary
-      have hU : U ∈ Matrix.orthogonalGroup n ℝ := hC.isHermitian.eigenvectorUnitary.2
+      have hU : U ∈ Matrix.orthogonalGroup n ℝ := hC.isHermitian.eigenvectorUnitary.property
       let d : n → ℝ := hC.isHermitian.eigenvalues
       have hC_eq : C = U * Matrix.diagonal d * Uᵀ :=
         isHermitian_eq_orthogonal_conj_diagonal hC.isHermitian

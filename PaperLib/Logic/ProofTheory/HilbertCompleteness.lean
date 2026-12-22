@@ -32,6 +32,19 @@ arbitrary universe-polymorphic propositional variable carrier `α : Type u`.
   `PropForm.semanticEntails_singleton_iff_hilbertProves_empty_imp`,
   `PropForm.exists_craig_interpolant_of_semanticEntails`,
   `PropForm.exists_craig_interpolant_of_hilbertProves_imp`.
+
+## References
+
+* Enderton, H. B. (2001) / Mendelson, E. (2015), standard textbook presentations of classical
+  Hilbert calculus (K, S, DNE, MP), Deduction Theorem, compactness, and Lindenbaum completeness.
+* Gentzen, G. (1935) and Kleene, S. C. (1952) / Troelstra, A. S. & Schwichtenberg, H. (2000),
+  Basic Proof Theory, for LK, G3, and proof-system equivalences.
+* Craig, W. (1957), Linear reasoning. A new form of the Herbrand-Gentzen theorem, J. Symbolic
+  Logic 22(3), for propositional Craig interpolation.
+* Related mechanization: Isabelle/HOL — Julius Michaelis & Tobias Nipkow (2017), Formalized
+  Proof Systems for Propositional Logic (Archive of Formal Proofs)
+* Tatyana Ivanova, *Contact join-semilattices*, arXiv:2012.00148 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

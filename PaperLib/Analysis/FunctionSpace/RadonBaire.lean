@@ -71,6 +71,11 @@ This module formalizes three classical pillars of measure theory and integration
 * `MeasureTheory.fubini_counterexample_countable_cocountable`,
   `MeasureTheory.exists_countable_cocountable_order_measure`: countable–cocountable order Fubini
   counterexample together with a non-vacuity witness on the first uncountable ordinal $\omega_1$.
+
+## References
+
+* Arthur J. Parzygnat, *Discrete probabilistic and algebraic dynamics: a stochastic commutative
+  Gelfand-Naimark Theorem*, arXiv:1708.00091 (2017) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -558,7 +563,7 @@ theorem fubini_counterexample_diagonal
     I₁ = 0 ∧ I₂ = 1 ∧ I₃ = ⊤ ∧ I₁ ≠ I₂ ∧ I₁ ≠ I₃ ∧ I₂ ≠ I₃ := by
   intro m D χ I₁ I₂ I₃
   have h_emb : MeasurableEmbedding (Subtype.val : Icc (0 : ℝ) 1 → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Icc
+    MeasurableEmbedding.subtypeVal measurableSet_Icc
   have h_vol_apply : ∀ s : Set (Icc (0 : ℝ) 1), m s = volume (Subtype.val '' s) :=
     fun s ↦ h_emb.comap_apply volume s
   have h_vol_singleton : ∀ y : Icc (0 : ℝ) 1, m ({y} : Set (Icc (0 : ℝ) 1)) = 0 := by
@@ -845,7 +850,8 @@ theorem exists_countable_cocountable_order_measure :
     exact not_lt_of_ge hcard Cardinal.aleph0_lt_aleph_one
   have h_lt : ∀ x : X, {y : X | y < x}.Countable := by
     intro x
-    refine ((Cardinal.countable_Iio_of_lt_omega_one x.2).preimage Subtype.val_injective).mono ?_
+    refine
+      ((Cardinal.countable_Iio_of_lt_omega_one x.property).preimage Subtype.val_injective).mono ?_
     intro y hy
     exact hy
   let m : MeasurableSpace X :=

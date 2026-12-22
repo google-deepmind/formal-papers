@@ -68,6 +68,11 @@ determined by Choquet barycenter reconstruction:
   `ProbabilityTheory.forall_ne_dirac_ergodicMixingMeasure_uniformBoolMeasure_id`,
   `ProbabilityTheory.exists_nontrivial_ergodicMixingMeasure_dirac_and_not_dirac`:
   concrete non-Dirac and Dirac decomposition witnesses on `Bool`.
+
+## References
+
+* Renaud Leplaideur, *On the speed of convergence of the pressure function at zero temperature*,
+  arXiv:2501.10932 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -371,7 +376,7 @@ theorem lintegral_ergodicComponentKernel_apply (μ : Measure Ω) [IsFiniteMeasur
 theorem ergodicMixingMeasure_bind (μ : Measure Ω) [IsFiniteMeasure μ] (T : Ω → Ω) :
     (ergodicMixingMeasure μ T).bind (fun P : ProbabilityMeasure Ω ↦ (P : Measure Ω)) = μ := by
   have hcoe : Measurable (ProbabilityMeasure.toMeasure : ProbabilityMeasure Ω → Measure Ω) :=
-    measurable_subtype_coe
+    measurable_subtypeVal
   rw [ergodicMixingMeasure_def,
     Measure.bind_map (measurable_ergodicComponentProbMeasure μ T).aemeasurable hcoe.aemeasurable]
   exact ergodicComponentKernel_comp_self μ T
@@ -655,16 +660,16 @@ theorem ergodicMixingMeasure_ergodic_eq_one [IsProbabilityMeasure μ]
 private noncomputable def empiricalMeasureCode (T : Ω → Ω) (ω : Ω) :
     TauCeti.MeasureTheory.ProbabilityMeasureCodeIndex Ω → ℝ≥0∞ :=
   fun s ↦ ENNReal.ofReal
-    (limsup (fun n : ℕ ↦ ((birkhoffAverage ℝ T (s.1.indicator (1 : Ω → ℝ)) n ω : ℝ) : EReal))
+    (limsup (fun n : ℕ ↦ ((birkhoffAverage ℝ T (s.val.indicator (1 : Ω → ℝ)) n ω : ℝ) : EReal))
       atTop).toReal
 
 private lemma measurable_empiricalMeasureCode (hT : Measurable T) :
     Measurable (empiricalMeasureCode T) := by
   refine Measurable.of_eval fun s ↦ ENNReal.measurable_ofReal.comp (measurable_ereal_toReal.comp ?_)
   refine Measurable.limsup fun n ↦ measurable_coe_real_ereal.comp ?_
-  have hs : Measurable (s.1.indicator (1 : Ω → ℝ)) :=
+  have hs : Measurable (s.val.indicator (1 : Ω → ℝ)) :=
     measurable_const.indicator (TauCeti.MeasureTheory.measurableSet_probabilityMeasureCodeIndex s)
-  have hsum : Measurable (birkhoffSum T (s.1.indicator (1 : Ω → ℝ)) n) := by
+  have hsum : Measurable (birkhoffSum T (s.val.indicator (1 : Ω → ℝ)) n) := by
     induction n with
     | zero => rw [birkhoffSum_zero]; exact measurable_zero
     | succ k ih => rw [birkhoffSum_succ]; exact ih.add (hs.comp (hT.iterate k))
@@ -682,11 +687,11 @@ private lemma ae_empiricalMeasureCode_eq_probabilityMeasureCode {P : Probability
     filter_upwards [herg.ae_tendsto_birkhoffAverage_indicator_prob hs] with ω hω
     have hlim_ereal :
         Tendsto
-          (fun n : ℕ ↦ ((birkhoffAverage ℝ T (s.1.indicator (1 : Ω → ℝ)) n ω : ℝ) : EReal))
-          atTop (𝓝 (((P : Measure Ω).real s.1 : ℝ) : EReal)) :=
+          (fun n : ℕ ↦ ((birkhoffAverage ℝ T (s.val.indicator (1 : Ω → ℝ)) n ω : ℝ) : EReal))
+          atTop (𝓝 (((P : Measure Ω).real s.val : ℝ) : EReal)) :=
       EReal.tendsto_coe.mpr hω
     rw [empiricalMeasureCode, hlim_ereal.limsup_eq, EReal.toReal_coe, measureReal_def,
-      ENNReal.ofReal_toReal (measure_ne_top (P : Measure Ω) s.1),
+      ENNReal.ofReal_toReal (measure_ne_top (P : Measure Ω) s.val),
       TauCeti.MeasureTheory.probabilityMeasureCode_apply]
   filter_upwards [hall] with ω hω using funext hω
 
@@ -699,7 +704,7 @@ private lemma map_probabilityMeasureCode_eq_map_empiricalMeasureCode
   have hΨ : Measurable (TauCeti.MeasureTheory.probabilityMeasureCode (α := Ω)) :=
     TauCeti.MeasureTheory.measurable_probabilityMeasureCode
   have hcoe : Measurable (ProbabilityMeasure.toMeasure : ProbabilityMeasure Ω → Measure Ω) :=
-    measurable_subtype_coe
+    measurable_subtypeVal
   ext U hU
   rw [Measure.map_apply hΨ hU, Measure.map_apply hΦ hU, ← hbind,
     Measure.bind_apply (hΦ hU) hcoe.aemeasurable]
@@ -756,7 +761,7 @@ theorem eq_ergodicMixingMeasure_of_forall_lintegral_eq_of_ae_ergodic [IsFiniteMe
     (herg : ∀ᵐ P : ProbabilityMeasure Ω ∂π, Ergodic T (P : Measure Ω)) :
     π = ergodicMixingMeasure μ T := by
   have hcoe : Measurable (ProbabilityMeasure.toMeasure : ProbabilityMeasure Ω → Measure Ω) :=
-    measurable_subtype_coe
+    measurable_subtypeVal
   refine eq_ergodicMixingMeasure_of_bind_eq_of_ae_ergodic hT ?_ herg
   ext B hB; rw [Measure.bind_apply hB hcoe.aemeasurable, hbary B hB]
 
@@ -766,7 +771,7 @@ theorem ergodicMixingMeasure_eq_dirac_of_ergodic [IsProbabilityMeasure μ] (hT :
     ergodicMixingMeasure μ T = Measure.dirac (α := ProbabilityMeasure Ω) ⟨μ, inferInstance⟩ := by
   let P₀ : ProbabilityMeasure Ω := ⟨μ, inferInstance⟩
   have hcoe : Measurable (ProbabilityMeasure.toMeasure : ProbabilityMeasure Ω → Measure Ω) :=
-    measurable_subtype_coe
+    measurable_subtypeVal
   symm
   change Measure.dirac P₀ = _
   refine eq_ergodicMixingMeasure_of_bind_eq_of_ae_ergodic hT.toMeasurePreserving
@@ -817,7 +822,7 @@ theorem ergodicMixingMeasure_uniformBoolMeasure_id :
   let P_t : ProbabilityMeasure Bool := ⟨Measure.dirac true, inferInstance⟩
   let P_f : ProbabilityMeasure Bool := ⟨Measure.dirac false, inferInstance⟩
   have hcoe : Measurable (ProbabilityMeasure.toMeasure : ProbabilityMeasure Bool → Measure Bool) :=
-    measurable_subtype_coe
+    measurable_subtypeVal
   symm
   change (2 : ℝ≥0∞)⁻¹ • Measure.dirac P_t + (2 : ℝ≥0∞)⁻¹ • Measure.dirac P_f = _
   refine eq_ergodicMixingMeasure_of_bind_eq_of_ae_ergodic

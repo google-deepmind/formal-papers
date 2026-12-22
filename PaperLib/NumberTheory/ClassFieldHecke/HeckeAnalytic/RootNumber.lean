@@ -12,7 +12,10 @@ public import TauCeti.NumberTheory.LFunctions.Theta.UnitFundamentalDomain
 
 import Mathlib.MeasureTheory.Group.FundamentalDomain
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
+import TauCeti.Algebra.Group.Units.Countable
+import TauCeti.NumberTheory.LFunctions.Theta.Surface.Cone
 import TauCeti.NumberTheory.LFunctions.Theta.Surface.Invariance
+import TauCeti.NumberTheory.NumberField.Countable
 
 /-!
 # Unit-Quotient Fundamental Domains and Canonical Root Numbers of Ray Class Characters
@@ -46,93 +49,57 @@ attribute [local instance] Classical.propDecidable
 
 /-! ### 1. Unit-quotient action on the norm-one surface and fundamental domain unfolding -/
 
-private abbrev UnitQuot (K : Type*) [Field K] :=
-  (𝓞 K)ˣ ⧸ torsion K
-
 variable {K : Type*} [Field K] [NumberField K]
 
-private theorem countable_unitQuot : Countable (UnitQuot K) := by
-  have hO : Countable (𝓞 K) := Countable.of_moduleFinite (R := ℤ)
-  have hU : Countable (𝓞 K)ˣ :=
-    Function.Injective.countable (f := fun u : (𝓞 K)ˣ ↦ ((u : 𝓞 K), ((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K)))
-      fun _ _ h ↦ Units.ext (Prod.mk.inj h).1
-  exact Quotient.countable
+private instance instMulActionUnitQuotSurface :
+    MulAction ((𝓞 K)ˣ ⧸ torsion K) (normOneSurface K) where
+  smul g x := ⟨g • (x : realSpace K), QuotientGroup.induction_on g fun u ↦ by
+    rw [mk_smul_realSpace]
+    exact (unitScale_mem_normOneSurface u).mpr x.property⟩
+  one_smul x := Subtype.ext (one_smul _ (x : realSpace K))
+  mul_smul g h x := Subtype.ext (mul_smul g h (x : realSpace K))
 
-private def unitQuotScale (q : UnitQuot K) (y : realSpace K) : realSpace K :=
-  unitScale q.out y
-
-private theorem unitQuotScale_mk (u : (𝓞 K)ˣ) (y : realSpace K) :
-    unitQuotScale (QuotientGroup.mk u : UnitQuot K) y = unitScale u y := by
-  obtain ⟨ζ, hζ⟩ := QuotientGroup.mk_out_eq_mul (torsion K) u
-  have hζ1 : unitScale (ζ : (𝓞 K)ˣ) 1 = 1 :=
-    (unitScale_eq_self_iff (fun _ ↦ one_ne_zero) (ζ : (𝓞 K)ˣ)).mpr ζ.2
-  rw [unitQuotScale, hζ, ← unitScale_unitScale]
-  ext w
-  have hw := congrFun hζ1 w
-  simp only [unitScale_apply, Pi.one_apply, mul_one] at hw ⊢
-  rw [hw, one_mul]
-
-private def unitQuotSurfaceMul (q : UnitQuot K) (x : normOneSurface K) : normOneSurface K :=
-  ⟨unitQuotScale q x.1, (unitScale_mem_normOneSurface q.out).mpr x.2⟩
-
-private instance instMulActionUnitQuotSurface : MulAction (UnitQuot K) (normOneSurface K) where
-  smul := unitQuotSurfaceMul
-  one_smul x := Subtype.ext <| by
-    change unitQuotScale (QuotientGroup.mk 1 : UnitQuot K) x.1 = x.1
-    rw [unitQuotScale_mk, unitScale_one]
-  mul_smul q₁ q₂ x := Subtype.ext <| by
-    refine QuotientGroup.induction_on q₁ fun u₁ ↦ QuotientGroup.induction_on q₂ fun u₂ ↦ ?_
-    change unitQuotScale (QuotientGroup.mk (u₁ * u₂) : UnitQuot K) x.1 =
-      unitQuotScale (QuotientGroup.mk u₁ : UnitQuot K)
-        (unitQuotScale (QuotientGroup.mk u₂ : UnitQuot K) x.1)
-    simp only [unitQuotScale_mk, unitScale_unitScale]
-
-private theorem unitQuotSurface_smul_eq (q : UnitQuot K) (x : normOneSurface K) :
-    ((q • x : normOneSurface K) : realSpace K) = unitScale q.out (x : realSpace K) :=
+private theorem coe_mk_smul_surface (u : (𝓞 K)ˣ) (x : normOneSurface K) :
+    (((QuotientGroup.mk u : (𝓞 K)ˣ ⧸ torsion K) • x : normOneSurface K) : realSpace K) =
+      unitScale u (x : realSpace K) :=
   rfl
 
-private theorem unitQuotSurface_smul_eq_surfaceMul (q : UnitQuot K) :
-    (fun x : normOneSurface K ↦ q • x) =
-      surfaceMul ⟨unitScale q.out 1,
-        (unitScale_mem_normOneSurface q.out).mpr
+private theorem mk_smul_eq_surfaceMul (u : (𝓞 K)ˣ) :
+    (fun x : normOneSurface K ↦ (QuotientGroup.mk u : (𝓞 K)ˣ ⧸ torsion K) • x) =
+      surfaceMul ⟨unitScale u 1,
+        (unitScale_mem_normOneSurface u).mpr
           (mem_normOneSurface.mpr ⟨fun _ ↦ one_pos, map_one _⟩)⟩ := by
   funext x; apply Subtype.ext; ext w
-  simp [unitQuotSurface_smul_eq, surfaceMul_apply, unitScale_apply]
+  simp [coe_mk_smul_surface, surfaceMul_apply, unitScale_apply]
 
 private instance instMeasurableConstSMulUnitQuotSurface :
-    MeasurableConstSMul (UnitQuot K) (normOneSurface K) where
-  measurable_const_smul q := by
-    rw [unitQuotSurface_smul_eq_surfaceMul q]; exact (surfaceMul _).continuous.measurable
+    MeasurableConstSMul ((𝓞 K)ˣ ⧸ torsion K) (normOneSurface K) where
+  measurable_const_smul g := QuotientGroup.induction_on g fun u ↦ by
+    rw [mk_smul_eq_surfaceMul]
+    exact (surfaceMul _).continuous.measurable
 
 private instance instSMulInvariantMeasureUnitQuotSurface :
-    SMulInvariantMeasure (UnitQuot K) (normOneSurface K) (surfaceHaar K) where
-  measure_preimage_smul q s hs := by
-    rw [unitQuotSurface_smul_eq_surfaceMul q]
-    have hmp := measurePreserving_surfaceMul
-      ⟨unitScale q.out 1, (unitScale_mem_normOneSurface q.out).mpr
-        (mem_normOneSurface.mpr ⟨fun _ ↦ one_pos, map_one _⟩)⟩
-    rw [← Measure.map_apply (surfaceMul _).continuous.measurable hs, hmp.map_eq]
+    SMulInvariantMeasure ((𝓞 K)ˣ ⧸ torsion K) (normOneSurface K) (surfaceHaar K) where
+  measure_preimage_smul g s hs := QuotientGroup.induction_on g fun u ↦ by
+    rw [mk_smul_eq_surfaceMul]
+    exact (measurePreserving_surfaceMul _).measure_preimage hs.nullMeasurableSet
 
 private theorem isFundamentalDomain_surfaceHaar {D : Set (realSpace K)}
     (hD : IsUnitFundamentalDomain K D) :
-    IsFundamentalDomain (UnitQuot K) (Subtype.val ⁻¹' D : Set (normOneSurface K))
+    IsFundamentalDomain ((𝓞 K)ˣ ⧸ torsion K) (Subtype.val ⁻¹' D : Set (normOneSurface K))
       (surfaceHaar K) := by
-  have hcount : Countable (UnitQuot K) := countable_unitQuot
-  refine IsFundamentalDomain.mk' (measurable_subtype_coe hD.measurableSet).nullMeasurableSet
+  refine IsFundamentalDomain.mk' (measurable_subtypeVal hD.measurableSet).nullMeasurableSet
     fun x ↦ ?_
-  obtain ⟨u, hu⟩ := hD.exists_unitScale_mem x.1 x.2
-  refine ⟨QuotientGroup.mk u, ?_, fun q hq ↦ ?_⟩
-  · change unitQuotScale (QuotientGroup.mk u : UnitQuot K) x.1 ∈ D; rwa [unitQuotScale_mk]
-  · refine QuotientGroup.induction_on q (fun v hv ↦ ?_) hq
-    change unitQuotScale (QuotientGroup.mk v : UnitQuot K) x.1 ∈ D at hv
-    rw [unitQuotScale_mk] at hv
-    have hvu : unitScale (v * u⁻¹) (unitScale u x.1) ∈ D := by
-      rwa [unitScale_unitScale, inv_mul_cancel_right]
-    have hmem : v * u⁻¹ ∈ torsion K := (hD.unitScale_mem_iff _ hu (v * u⁻¹)).mp hvu
-    rw [QuotientGroup.eq]
-    have hinv : u⁻¹ * v ∈ torsion K := mul_comm v u⁻¹ ▸ hmem
-    have hinv' : (u⁻¹ * v)⁻¹ ∈ torsion K := (torsion K).inv_mem hinv
-    simpa only [mul_inv_rev, inv_inv] using hinv'
+  obtain ⟨u, hu⟩ := hD.exists_unitScale_mem x.val x.property
+  refine ⟨QuotientGroup.mk u, by simpa only [mem_preimage, coe_mk_smul_surface] using hu, ?_⟩
+  intro q hq
+  induction q using QuotientGroup.induction_on with
+  | H v =>
+    simp only [mem_preimage, coe_mk_smul_surface] at hq
+    have huv : v * u⁻¹ ∈ torsion K := by
+      apply (hD.unitScale_mem_iff _ hu _).mp
+      simpa only [unitScale_unitScale, inv_mul_cancel_right] using hq
+    exact QuotientGroup.eq_iff_div_mem.mpr (by simpa only [div_eq_mul_inv] using huv)
 
 /-- Any two unit fundamental domains on `normOneSurface K` yield the same integral for a
 `unitScale`-invariant function. -/
@@ -140,12 +107,17 @@ theorem setIntegral_eq_of_isUnitFundamentalDomain {D₁ D₂ : Set (realSpace K)
     (hD₁ : IsUnitFundamentalDomain K D₁) (hD₂ : IsUnitFundamentalDomain K D₂)
     {F : normOneSurface K → ℂ}
     (hF : ∀ (u : (𝓞 K)ˣ) (x : normOneSurface K),
-      F ⟨unitScale u x.1, (unitScale_mem_normOneSurface u).mpr x.2⟩ = F x) :
+      F ⟨unitScale u x.val, (unitScale_mem_normOneSurface u).mpr x.property⟩ = F x) :
     ∫ x in Subtype.val ⁻¹' D₁, F x ∂surfaceHaar K =
       ∫ x in Subtype.val ⁻¹' D₂, F x ∂surfaceHaar K := by
-  have hcount : Countable (UnitQuot K) := countable_unitQuot
-  exact (isFundamentalDomain_surfaceHaar hD₁).setIntegral_eq
-    (isFundamentalDomain_surfaceHaar hD₂) fun q x ↦ hF q.out x
+  refine (isFundamentalDomain_surfaceHaar hD₁).setIntegral_eq (isFundamentalDomain_surfaceHaar hD₂)
+    fun q x ↦ ?_
+  induction q using QuotientGroup.induction_on with
+  | H u =>
+    have hq : (QuotientGroup.mk u : (𝓞 K)ˣ ⧸ torsion K) • x =
+        ⟨unitScale u x.val, (unitScale_mem_normOneSurface u).mpr x.property⟩ :=
+      Subtype.ext (coe_mk_smul_surface u x)
+    rw [hq, hF u x]
 
 /-- Unfolding a Lebesgue integral on `normOneSurface K` over translates of a unit fundamental
 domain `D` by `(𝓞 K)ˣ ⧸ torsion K`. -/
@@ -154,10 +126,15 @@ theorem lintegral_surfaceHaar_eq_tsum_unitQuot {D : Set (realSpace K)}
     ∫⁻ x : normOneSurface K, F x ∂surfaceHaar K =
       ∑' q : (𝓞 K)ˣ ⧸ torsion K,
         ∫⁻ x in Subtype.val ⁻¹' D,
-          F ⟨unitScale q.out x.1, (unitScale_mem_normOneSurface q.out).mpr x.2⟩
+          F ⟨unitScale q.out x.val, (unitScale_mem_normOneSurface q.out).mpr x.property⟩
             ∂surfaceHaar K := by
-  have hcount : Countable (UnitQuot K) := countable_unitQuot
-  exact (isFundamentalDomain_surfaceHaar hD).lintegral_eq_tsum'' F
+  rw [(isFundamentalDomain_surfaceHaar hD).lintegral_eq_tsum'' F]
+  refine tsum_congr fun q ↦ setLIntegral_congr_fun (measurable_subtypeVal hD.measurableSet)
+    fun x _ ↦ ?_
+  congr 1
+  apply Subtype.ext
+  conv_lhs => rw [← QuotientGroup.out_eq' q]
+  exact coe_mk_smul_surface q.out x
 
 /-- Unfolding a Bochner integral on `normOneSurface K` over translates of a unit fundamental domain
 `D` by `(𝓞 K)ˣ ⧸ torsion K`. -/
@@ -167,10 +144,15 @@ theorem integral_surfaceHaar_eq_tsum_unitQuot {D : Set (realSpace K)}
     ∫ x : normOneSurface K, F x ∂surfaceHaar K =
       ∑' q : (𝓞 K)ˣ ⧸ torsion K,
         ∫ x in Subtype.val ⁻¹' D,
-          F ⟨unitScale q.out x.1, (unitScale_mem_normOneSurface q.out).mpr x.2⟩
+          F ⟨unitScale q.out x.val, (unitScale_mem_normOneSurface q.out).mpr x.property⟩
             ∂surfaceHaar K := by
-  have hcount : Countable (UnitQuot K) := countable_unitQuot
-  exact (isFundamentalDomain_surfaceHaar hD).integral_eq_tsum'' F hF
+  rw [(isFundamentalDomain_surfaceHaar hD).integral_eq_tsum'' F hF]
+  refine tsum_congr fun q ↦ setIntegral_congr_fun (measurable_subtypeVal hD.measurableSet)
+    fun x _ ↦ ?_
+  congr 1
+  apply Subtype.ext
+  conv_lhs => rw [← QuotientGroup.out_eq' q]
+  exact coe_mk_smul_surface q.out x
 
 /-! ### 2. Sign character, canonical root number `rayClassRootNumber`, and Gauss-sum identity -/
 
@@ -201,18 +183,18 @@ theorem conj_finiteMulChar {𝔪 : Modulus K} (χ : RayClassCharacter 𝔪)
 
 /-- Product of real-embedding signs `∏ w ∈ S, (Real.sign (embedding_of_isReal w.2 x) : ℂ)`. -/
 def realSignProd (S : Finset {w : InfinitePlace K // w.IsReal}) (x : K) : ℂ :=
-  ∏ w ∈ S, (Real.sign (embedding_of_isReal w.2 x) : ℂ)
+  ∏ w ∈ S, (Real.sign (embedding_of_isReal w.property x) : ℂ)
 
 omit [NumberField K] in
 theorem realSignProd_def (S : Finset {w : InfinitePlace K // w.IsReal}) (x : K) :
-    realSignProd S x = ∏ w ∈ S, (Real.sign (embedding_of_isReal w.2 x) : ℂ) := by
+    realSignProd S x = ∏ w ∈ S, (Real.sign (embedding_of_isReal w.property x) : ℂ) := by
   rfl
 
 omit [NumberField K] in
 private theorem signHom_coe_eq_realSign (x : Kˣ) (w : {w : InfinitePlace K // w.IsReal}) :
-    ((signHom x w : ℤ) : ℂ) = (Real.sign (embedding_of_isReal w.2 (x : K)) : ℂ) := by
-  have hne : embedding_of_isReal w.2 (x : K) ≠ 0 :=
-    (map_ne_zero_iff _ (embedding_of_isReal w.2).injective).mpr x.ne_zero
+    ((signHom x w : ℤ) : ℂ) = (Real.sign (embedding_of_isReal w.property (x : K)) : ℂ) := by
+  have hne : embedding_of_isReal w.property (x : K) ≠ 0 :=
+    (map_ne_zero_iff _ (embedding_of_isReal w.property).injective).mpr x.ne_zero
   rcases lt_or_gt_of_ne hne with hlt | hgt
   · rw [(signHom_apply_eq_neg_one_iff x w).mpr hlt, Real.sign_of_neg hlt]; simp
   · rw [(signHom_apply_eq_one_iff x w).mpr hgt, Real.sign_of_pos hgt]; simp
@@ -223,11 +205,12 @@ theorem infiniteSignChar_modulusSignHom_eq_realSignProd (χ : PrimitiveRayClassC
       realSignProd χ.conductor.infinitePart (x : K) := by
   rw [infiniteSignChar_eq_prod, realSignProd_def]
   calc ∏ w : χ.conductor.infinitePart, ((modulusSignHom χ.conductor x w : ℤ) : ℂ)
-      = ∏ w : χ.conductor.infinitePart, (Real.sign (embedding_of_isReal w.1.2 (x : K)) : ℂ) :=
+      = ∏ w : χ.conductor.infinitePart, (Real.sign (embedding_of_isReal w.val.property
+          (x : K)) : ℂ) :=
         Finset.prod_congr rfl fun w _ ↦ by rw [modulusSignHom_apply, signHom_coe_eq_realSign]
-    _ = ∏ w ∈ χ.conductor.infinitePart, (Real.sign (embedding_of_isReal w.2 (x : K)) : ℂ) :=
+    _ = ∏ w ∈ χ.conductor.infinitePart, (Real.sign (embedding_of_isReal w.property (x : K)) : ℂ) :=
         Finset.prod_coe_sort χ.conductor.infinitePart
-          (fun w ↦ (Real.sign (embedding_of_isReal w.2 (x : K)) : ℂ))
+          (fun w ↦ (Real.sign (embedding_of_isReal w.property (x : K)) : ℂ))
 
 omit [NumberField K] in
 private theorem realSign_mul (a b : ℝ) : Real.sign (a * b) = Real.sign a * Real.sign b := by
@@ -257,8 +240,8 @@ theorem realSignProd_sq (S : Finset {w : InfinitePlace K // w.IsReal}) {x : K}
     (hx : x ≠ 0) : realSignProd S x * realSignProd S x = 1 := by
   simp only [realSignProd_def, ← Finset.prod_mul_distrib]
   refine Finset.prod_eq_one fun w _ ↦ ?_
-  have hne : embedding_of_isReal w.2 x ≠ 0 :=
-    (map_ne_zero_iff _ (embedding_of_isReal w.2).injective).mpr hx
+  have hne : embedding_of_isReal w.property x ≠ 0 :=
+    (map_ne_zero_iff _ (embedding_of_isReal w.property).injective).mpr hx
   rcases lt_or_gt_of_ne hne with hlt | hgt
   · rw [Real.sign_of_neg hlt]; norm_num
   · rw [Real.sign_of_pos hgt]; norm_num
@@ -268,8 +251,8 @@ theorem norm_realSignProd (S : Finset {w : InfinitePlace K // w.IsReal}) {x : K}
     (hx : x ≠ 0) : ‖realSignProd S x‖ = 1 := by
   rw [realSignProd_def, norm_prod]
   refine Finset.prod_eq_one fun w _ ↦ ?_
-  have hne : embedding_of_isReal w.2 x ≠ 0 :=
-    (map_ne_zero_iff _ (embedding_of_isReal w.2).injective).mpr hx
+  have hne : embedding_of_isReal w.property x ≠ 0 :=
+    (map_ne_zero_iff _ (embedding_of_isReal w.property).injective).mpr hx
   rcases lt_or_gt_of_ne hne with hlt | hgt
   · rw [Real.sign_of_neg hlt]; simp
   · rw [Real.sign_of_pos hgt]; simp
@@ -321,8 +304,9 @@ private theorem rayClassRootNumber_aux_eq (χ : PrimitiveRayClassCharacter K)
       _ = _ := by rw [hmul]
   have hq_mem : q ∈ primeToSubgroup 𝔪 := by
     rw [← NumberFieldArithmetic.toPrincipalIdeal_mem_idealsAway_iff]
-    have hprod := Subgroup.mul_mem _ (NumberFieldArithmetic.integralIdealsAwayHom K 𝔪.support b₁).2
-      (Subgroup.inv_mem _ (NumberFieldArithmetic.integralIdealsAwayHom K 𝔪.support b₂).2)
+    have hprod := Subgroup.mul_mem _
+        (NumberFieldArithmetic.integralIdealsAwayHom K 𝔪.support b₁).property
+      (Subgroup.inv_mem _ (NumberFieldArithmetic.integralIdealsAwayHom K 𝔪.support b₂).property)
     have heq_u : toPrincipalIdeal (R := 𝓞 K) (K := K) q =
         (NumberFieldArithmetic.integralIdealsAwayHom K 𝔪.support b₁ :
           (FractionalIdeal (𝓞 K)⁰ K)ˣ) *
@@ -355,7 +339,8 @@ private theorem rayClassRootNumber_aux_eq (χ : PrimitiveRayClassCharacter K)
       ((χ.character.onIdeals b₁ : ℂˣ) : ℂ) * hbc
   obtain ⟨r, s, hs_sub, hq_rs⟩ :=
     Ideal.exists_algebraMap_eq_mul_and_sub_one_mem_of_valuation_le_one (K := K) 𝔣
-      (x := (q : K)) (fun v hv ↦ (mem_primeToSubgroup.mp q'.2 v (by simpa [𝔣, 𝔪] using hv)).le)
+      (x := (q : K)) (fun v hv ↦ (mem_primeToSubgroup.mp q'.property v
+          (by simpa [𝔣, 𝔪] using hv)).le)
   have hres_r : (residueHom 𝔪 q' : 𝓞 K ⧸ 𝔣) = Ideal.Quotient.mk 𝔣 r := by
     rw [coe_residueHom, residue_eq q' hs_sub hq_rs]
   have hs_mk : Ideal.Quotient.mk 𝔣 s = 1 := by
@@ -417,7 +402,8 @@ theorem rayClassRootNumber_eq (χ : PrimitiveRayClassCharacter K)
         (χ.character.onIdeals
           ⟨𝔟₀, Modulus.mem_integralIdealsPrimeTo.mpr
             (Modulus.isCoprimeTo_iff_sup_eq_top.mpr ⟨h𝔟₀, hcop⟩)⟩ : ℂ) *
-        ∏ w ∈ χ.conductor.infinitePart, (Real.sign (embedding_of_isReal w.2 (y₀ : K)) : ℂ) := by
+        ∏ w ∈ χ.conductor.infinitePart, (Real.sign (embedding_of_isReal w.property
+            (y₀ : K)) : ℂ) := by
   have h := exists_dual_mul_coprime χ.conductor.finitePart χ.conductor.finitePart_ne_bot
   have hs := h.choose_spec.choose_spec
   have haux := rayClassRootNumber_aux_eq χ hs.1 hs.2.1 hs.2.2.1 hs.2.2.2 h𝔟₀ hcop hy₀ heq
@@ -475,7 +461,7 @@ theorem conj_rayClassRootNumber (χ : PrimitiveRayClassCharacter K) :
     (rayClassGaussSum χ⁻¹ (y₀ : K) hy₀ /
       (Real.sqrt (Ideal.absNorm χ.conductor.finitePart : ℝ) : ℂ)) *
     (((χ.character (idealClass χ⁻¹.conductor ⟨𝔟₀, mem_primeTo_of_sup h𝔟₀ hcop⟩))⁻¹ : ℂˣ) : ℂ) *
-    (∏ w ∈ χ.conductor.infinitePart, (Real.sign (embedding_of_isReal w.2 (y₀ : K)) : ℂ)) * hI
+    (∏ w ∈ χ.conductor.infinitePart, (Real.sign (embedding_of_isReal w.property (y₀ : K)) : ℂ)) * hI
 
 /-- Functional-equation involution: `W(χ) * W(χ⁻¹) = 1`. -/
 @[simp]
@@ -512,7 +498,7 @@ theorem rayClassRootNumber_one :
         ({1} : Finset (𝓞 K ⧸ (1 : PrimitiveRayClassCharacter K).conductor.finitePart)ˣ) :=
       Finset.eq_singleton_iff_unique_mem.mpr ⟨Finset.mem_univ _, fun x _ ↦ Subsingleton.elim x 1⟩
     rw [huniv, Finset.sum_singleton]
-    have h1 : (1 : (𝓞 K ⧸ (1 : PrimitiveRayClassCharacter K).conductor.finitePart)ˣ).1 = 0 :=
+    have h1 : (1 : (𝓞 K ⧸ (1 : PrimitiveRayClassCharacter K).conductor.finitePart)ˣ).val = 0 :=
       Subsingleton.elim _ _
     rw [PrimitiveRayClassCharacter.character_one, finiteUnitChar_one, MonoidHom.one_apply,
       Units.val_one, one_mul, h1, AddChar.map_zero_eq_one]
@@ -594,12 +580,13 @@ theorem dual_rayClassGaussSum_identity (χ : PrimitiveRayClassCharacter K)
   let 𝔪 := χ.conductor; let 𝔣 := 𝔪.finitePart
   let FI := FractionalIdeal (𝓞 K)⁰ K
   let sp : K →*₀ FI := FractionalIdeal.spanSingleton (𝓞 K)⁰
-  have h𝔞'_cop := Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp 𝔞'.2)
+  have h𝔞'_cop :=
+      Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp 𝔞'.property)
   obtain ⟨α', hα'_ne, hα'_mem, hα'_sub⟩ := exists_ne_zero_mem_and_sub_one_mem h𝔞'_cop.1 h𝔞'_cop.2
   obtain ⟨𝔠, h𝔠_eq, hchar_α⟩ := onIdeals_mul_cofactor_eq_realSignProd χ 𝔞 hα_ne hα_mem hα_sub
   obtain ⟨𝔠', h𝔠'_eq, hchar_α'⟩ := onIdeals_mul_cofactor_eq_realSignProd χ 𝔞' hα'_ne hα'_mem hα'_sub
   have h𝔠𝔠'_sup := Modulus.isCoprimeTo_iff_sup_eq_top.mp
-    (Modulus.mem_integralIdealsPrimeTo.mp (𝔠 * 𝔠').2)
+    (Modulus.mem_integralIdealsPrimeTo.mp (𝔠 * 𝔠').property)
   have hαK : algebraMap (𝓞 K) K α ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective (𝓞 K) K)).mpr hα_ne
   have hα'K : algebraMap (𝓞 K) K α' ≠ 0 :=

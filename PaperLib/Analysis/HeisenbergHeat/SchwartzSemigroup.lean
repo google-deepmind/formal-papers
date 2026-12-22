@@ -51,6 +51,12 @@ together with pointwise Bochner-integral evaluation lemmas.
   `HeisenbergGroupN.heisenbergHeatSemigroupZeroAtInfty_add`,
   `HeisenbergGroupN.continuous_heisenbergHeatSemigroupZeroAtInfty`,
   `HeisenbergGroupN.continuous_uncurry_heisenbergHeatSemigroupZeroAtInfty`
+
+## References
+
+* Zineb Sabbagh, Ahmad Z. Fino, Mokhtar Kirane, *The Fujita exponent for a heat equation with
+  mixed local and nonlocal nonlinearities on the Heisenberg group*, arXiv:2507.16411 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

@@ -17,6 +17,11 @@ under standard Lean axioms.
 * `GeneralizedTrig.sinPQ_two_four_piPQFinite_quarter`, `GeneralizedTrig.sinPQ_two_four_two_mul`:
   Fagnano's lemniscate double-angle formula and quarter-period evaluation $\sqrt{\sqrt{2} - 1}$ for
   $(2, 4)$.
+
+## References
+
+* Hiroki Miyakawa, Shingo Takeuchi, *Applications of a duality between generalized trigonometric
+  and hyperbolic functions*, arXiv:2011.06834 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

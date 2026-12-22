@@ -3,17 +3,20 @@ module
 public import PaperLib.Analysis.SectorialCalculus.Sector
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import Mathlib.Analysis.Normed.Module.DoubleDual
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
 public import TauCeti.LinearAlgebra.LinearPMap.DomainPow
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Basic
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.DomainPow
 
-import PaperLib.Analysis.UnboundedOperator.ClosedRange
 import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.Analysis.LocallyConvex.WeakSpace
 import TauCeti.Analysis.Convex.Uniform.Basic
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Characterization
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Sectorial Operators, Ergodic Splitting, Hilbert-Space Adjoints, and Iterated Powers
@@ -42,19 +45,23 @@ $\omega \in [0, \pi)$ on complex normed, reflexive Banach, and Hilbert spaces, b
   `LinearPMap.IsSectorialOfAngle.ker_eq_bot_iff_dense_range_hilbert`: ergodic kernel-range
   splitting $X = \ker A \oplus \overline{\mathrm{ran}\, A}$ and bounded projection onto $\ker A$ on
   reflexive complex Banach spaces and complex Hilbert spaces.
-- `LinearPMap.adjoint_adjoint_eq`, `LinearPMap.isResolventAt_adjoint_iff`,
+- `LinearPMap.isResolventAt_adjoint_iff`,
   `LinearPMap.conj_mem_resolventSet_adjoint_iff`, `LinearPMap.adjoint_resolvent_eq`,
   `LinearPMap.IsSectorialOfAngle.adjoint`,
   `LinearPMap.IsSectorialOfAngle.ker_adjoint_eq_bot_of_ker_eq_bot`: Hilbert-space adjoint
   resolvent duality and preservation of sectoriality and injectivity under taking adjoints.
-- `LinearPMap.pow`, `LinearPMap.resolvent_mem_domainPow_succ`,
-  `LinearPMap.resolvent_pow_mem_domainPow`, `LinearPMap.resolvent_pow_comm`,
+- `LinearPMap.pow`, `LinearPMap.resolvent_pow_comm`,
   `LinearPMap.IsSectorialOfAngle.dense_domainPow`,
   `LinearPMap.IsSectorialOfAngle.dense_domain_inf_range`: iterated operator powers $A^k$ on
   `LinearPMap.domainPow`, commutation with resolvents, and density of $D(A^k)$ and
   $D(A) \cap \mathrm{ran}\, A$.
 - `LinearPMap.diagOneTwoPMap`, `LinearPMap.projFirstPMap`, `LinearPMap.negIdPMap`: nontrivial
   positive (injective and non-injective) and negative witnesses for `IsSectorialOfAngle`.
+
+## References
+
+* Yuchen He, Hongkai Zhao, Yimin Zhong, *How much can one learn a partial differential equation
+  from its solution?*, arXiv:2204.04602 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,22 +106,18 @@ private lemma tendsto_toWeakSpace_prod {ι X : Type*}
     (ha : Tendsto (fun i ↦ toWeakSpace ℂ X (a i)) l (𝓝 (toWeakSpace ℂ X p)))
     (hb : Tendsto (fun i ↦ toWeakSpace ℂ X (b i)) l (𝓝 (toWeakSpace ℂ X q))) :
     Tendsto (fun i ↦ toWeakSpace ℂ (X × X) (a i, b i)) l (𝓝 (toWeakSpace ℂ (X × X) (p, q))) := by
-  have hinj : Function.Injective (topDualPairing ℂ (X × X)).flip := fun u v huv ↦ by
-    by_contra hne
-    obtain ⟨φ, hφ⟩ := SeparatingDual.exists_separating_of_ne (R := ℂ) hne
-    exact hφ (DFunLike.congr_fun huv φ)
-  refine (WeakBilin.tendsto_iff_forall_eval_tendsto _ hinj).mpr fun φ ↦ ?_
+  rw [TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto]
+  intro φ
   let φ₁ : StrongDual ℂ X := φ.comp (ContinuousLinearMap.inl ℂ X X)
   let φ₂ : StrongDual ℂ X := φ.comp (ContinuousLinearMap.inr ℂ X X)
   have h1 : Tendsto (fun i ↦ φ₁ (a i)) l (𝓝 (φ₁ p)) :=
-    ((WeakBilin.eval_continuous (topDualPairing ℂ X).flip φ₁).tendsto _).comp ha
+    TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp ha φ₁
   have h2 : Tendsto (fun i ↦ φ₂ (b i)) l (𝓝 (φ₂ q)) :=
-    ((WeakBilin.eval_continuous (topDualPairing ℂ X).flip φ₂).tendsto _).comp hb
+    TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp hb φ₂
   have hsum : ∀ u v : X, φ (u, v) = φ₁ u + φ₂ v := fun u v ↦ by
     dsimp only [φ₁, φ₂, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply,
       ContinuousLinearMap.inr_apply]
     rw [← _root_.map_add, Prod.mk_add_mk, add_zero, zero_add]
-  change Tendsto (fun i ↦ φ (a i, b i)) l (𝓝 (φ (p, q)))
   simpa only [hsum] using h1.add h2
 
 private lemma norm_div_sub_ofReal_le {θ r : ℝ} (hθ0 : 0 < θ) (hθπ : θ < Real.pi)
@@ -186,14 +189,6 @@ lemma isSectorialOfAngle_iff (A : X →ₗ.[ℂ] X) (ω : ℝ) :
           ∃ K > 0, ∀ z, z ∉ Complex.closedSector θ → ‖z • A.resolvent z‖ ≤ K := by
   rfl
 
-/-- The kernel of a closed partial linear map is a closed submodule. -/
-theorem IsClosed.isClosed_ker {A : X →ₗ.[ℂ] X} (hA : A.IsClosed) :
-    _root_.IsClosed (A.ker : Set X) := by
-  have hpre : (A.ker : Set X) = (fun x : X ↦ (x, (0 : X))) ⁻¹' (A.graph : Set (X × X)) := by
-    ext x; simp only [SetLike.mem_coe, mem_ker_iff, Set.mem_preimage, mem_graph_iff]
-    exact ⟨fun ⟨y, hxy, hy⟩ ↦ ⟨y, hxy.symm, hy⟩, fun ⟨y, hxy, hy⟩ ↦ ⟨y, hxy.symm, hy⟩⟩
-  rw [hpre]; exact hA.preimage (continuous_id.prodMk continuous_const)
-
 namespace IsSectorialOfAngle
 
 variable {A : X →ₗ.[ℂ] X} {ω : ℝ}
@@ -215,7 +210,7 @@ lemma isClosed_ker (hA : A.IsSectorialOfAngle ω) : _root_.IsClosed (A.ker : Set
 /-- Every scalar outside $\overline{\Sigma}_\omega$ belongs to the resolvent set of a sectorial
 operator of angle $\omega$. -/
 lemma mem_resolventSet (hA : A.IsSectorialOfAngle ω) {z : ℂ} (hz : z ∉ Complex.closedSector ω) :
-    z ∈ A.resolventSet := by
+    z ∈ A.continuousResolventSet := by
   by_contra h; exact hz (hA.spectrum_subset ((A.mem_spectrum_iff z).mpr h))
 
 /-- Uniform scaled resolvent bound outside $\overline{\Sigma}_\theta$ for every
@@ -236,7 +231,7 @@ lemma mono (hA : A.IsSectorialOfAngle ω) {ω' : ℝ} (hω : ω ≤ ω') (hω' :
 /-- Every negative real number $-t$ ($t > 0$) belongs to the resolvent set of a sectorial
 operator. -/
 lemma neg_ofReal_mem_resolventSet (hA : A.IsSectorialOfAngle ω) {t : ℝ} (ht : 0 < t) :
-    -(t : ℂ) ∈ A.resolventSet :=
+    -(t : ℂ) ∈ A.continuousResolventSet :=
   hA.mem_resolventSet (Complex.neg_ofReal_notMem_closedSector ht hA.lt_pi)
 
 /-- Uniform resolvent bound along the negative real half-line: there exists $K > 0$ such that
@@ -246,7 +241,7 @@ lemma exists_neg_ofReal_resolvent_bound (hA : A.IsSectorialOfAngle ω) :
   have hθπ : (ω + Real.pi) / 2 < Real.pi := by linarith [hA.lt_pi]
   obtain ⟨K, hK, hbound⟩ := hA.exists_resolvent_bound (by linarith [hA.lt_pi]) hθπ
   exact ⟨K, hK, fun t ht ↦ by
-    simpa only [neg_smul, norm_neg] using
+    simpa only [_root_.neg_smul, norm_neg] using
       hbound (-(t : ℂ)) (Complex.neg_ofReal_notMem_closedSector ht hθπ)⟩
 
 /-- For a sectorial operator $A$, the resolvent $R(-t, A) x = (-t - A)^{-1} x$ tends to $0$ as
@@ -277,7 +272,7 @@ theorem tendsto_neg_mul_resolvent_atTop (hA : A.IsSectorialOfAngle ω) (x : X) :
     (L := ContinuousLinearMap.id ℂ X) (s := (A.domain : Set X)) hK ?_ ?_ (hA.dense_domain x)
   · simpa only [_root_.smul_apply, ContinuousLinearMap.id_apply] using hlim
   · filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
-    simpa only [neg_smul, norm_neg] using hbound t ht
+    simpa only [_root_.neg_smul, norm_neg] using hbound t ht
   · intro y hy
     have htend : Tendsto (fun t : ℝ ↦ (-(t : ℂ) • A.resolvent (-(t : ℂ))) y - y) atTop (𝓝 0) :=
       (hA.tendsto_resolvent_neg_atTop (A ⟨y, hy⟩)).congr' <| by
@@ -311,7 +306,7 @@ theorem tendsto_neg_mul_resolvent_nhdsWithin_zero_of_mem_closure_range
     (L := (0 : X →L[ℂ] X)) (s := (LinearMap.range A.toFun : Set X)) hK ?_ ?_ hcl
   · simpa only [_root_.smul_apply, _root_.zero_apply] using hlim
   · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-    simpa only [neg_smul, norm_neg] using hbound t ht
+    simpa only [_root_.neg_smul, norm_neg] using hbound t ht
   · intro y hy
     obtain ⟨u, rfl⟩ := LinearMap.mem_range.mp hy
     rw [_root_.zero_apply, tendsto_zero_iff_norm_tendsto_zero]
@@ -325,7 +320,7 @@ theorem tendsto_neg_mul_resolvent_nhdsWithin_zero_of_mem_closure_range
     have hAu : A.resolvent (-(t : ℂ)) (A u) = -(t : ℂ) • A.resolvent (-(t : ℂ)) (u : X) - (u : X) :=
       (sub_eq_iff_eq_add'.mpr (sub_eq_iff_eq_add.mp hleft)).symm
     have hRu : ‖-(t : ℂ) • A.resolvent (-(t : ℂ)) (u : X)‖ ≤ K * ‖(u : X)‖ := by
-      rw [neg_smul, norm_neg, ← _root_.smul_apply]
+      rw [_root_.neg_smul, norm_neg, ← _root_.smul_apply]
       exact (((t : ℂ) • A.resolvent (-(t : ℂ))).le_opNorm _).trans
         (mul_le_mul_of_nonneg_right (hbound t ht) (norm_nonneg _))
     rw [_root_.smul_apply, toFun_eq_coe, hAu, norm_smul, norm_neg, Complex.norm_real,
@@ -392,7 +387,7 @@ theorem isCompl_ker_topologicalClosure_range (hA : A.IsSectorialOfAngle ω)
   let y : ℕ → X := fun n ↦ -(t n : ℂ) • A.resolvent (-(t n : ℂ)) x
   have hy_ball : ∀ n : ℕ, y n ∈ Metric.closedBall (0 : X) (K * ‖x‖) := fun n ↦ by
     rw [Metric.mem_closedBall, dist_zero_right]
-    dsimp only [y]; rw [neg_smul, norm_neg, ← _root_.smul_apply]
+    dsimp only [y]; rw [_root_.neg_smul, norm_neg, ← _root_.smul_apply]
     exact (((t n : ℂ) • A.resolvent (-(t n : ℂ))).le_opNorm x).trans
       (mul_le_mul_of_nonneg_right (hbound (t n) (ht_pos n)) (norm_nonneg x))
   have hcomp := TauCeti.isCompact_toWeakSpace_closedBall href (0 : X) (K * ‖x‖)
@@ -601,14 +596,6 @@ section HilbertAdjoint
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-/-- Every closed, densely defined operator $A$ on a complex Hilbert space satisfies
-$A^{\dagger\dagger} = A$. -/
-theorem adjoint_adjoint_eq {A : H →ₗ.[ℂ] H} (hAd : Dense (A.domain : Set H)) (hAc : A.IsClosed) :
-    A.adjoint.adjoint = A := by
-  apply eq_of_eq_graph
-  rw [adjoint_graph_eq_graph_adjoint (dense_adjoint_domain hAc.isClosable),
-    adjoint_graph_eq_graph_adjoint hAd, Submodule.adjoint_adjoint _ hAc.isComplete]
-
 private lemma isResolventAt_adjoint_of_dense {A : H →ₗ.[ℂ] H}
     (hAd : Dense (A.domain : Set H)) {z : ℂ} {R : H →L[ℂ] H} (hR : IsResolventAt A z R) :
     IsResolventAt A.adjoint (starRingEnd ℂ z) R.adjoint := by
@@ -636,7 +623,7 @@ theorem isResolventAt_adjoint_iff {A : H →ₗ.[ℂ] H} (hAd : Dense (A.domain 
     (hAc : A.IsClosed) {z : ℂ} {R : H →L[ℂ] H} :
     IsResolventAt A.adjoint (starRingEnd ℂ z) R.adjoint ↔ IsResolventAt A z R := by
   refine ⟨fun h ↦ ?_, isResolventAt_adjoint_of_dense hAd⟩
-  simpa only [adjoint_adjoint_eq hAd hAc, starRingEnd_self_apply,
+  simpa only [adjoint_adjoint hAc hAd, starRingEnd_self_apply,
     ContinuousLinearMap.adjoint_adjoint] using
     isResolventAt_adjoint_of_dense (dense_adjoint_domain hAc.isClosable) h
 
@@ -644,8 +631,8 @@ theorem isResolventAt_adjoint_iff {A : H →ₗ.[ℂ] H} (hAd : Dense (A.domain 
 $\bar z \in \rho(A^\dagger)$ if and only if $z \in \rho(A)$. -/
 theorem conj_mem_resolventSet_adjoint_iff {A : H →ₗ.[ℂ] H} (hAd : Dense (A.domain : Set H))
     (hAc : A.IsClosed) {z : ℂ} :
-    starRingEnd ℂ z ∈ A.adjoint.resolventSet ↔ z ∈ A.resolventSet := by
-  rw [mem_resolventSet_iff, mem_resolventSet_iff]
+    starRingEnd ℂ z ∈ A.adjoint.continuousResolventSet ↔ z ∈ A.continuousResolventSet := by
+  rw [mem_continuousResolventSet_iff, mem_continuousResolventSet_iff]
   refine ⟨fun ⟨S, hS⟩ ↦ ⟨S.adjoint, (isResolventAt_adjoint_iff hAd hAc).mp ?_⟩,
     fun ⟨R, hR⟩ ↦ ⟨R.adjoint, (isResolventAt_adjoint_iff hAd hAc).mpr hR⟩⟩
   simpa only [ContinuousLinearMap.adjoint_adjoint] using hS
@@ -653,7 +640,7 @@ theorem conj_mem_resolventSet_adjoint_iff {A : H →ₗ.[ℂ] H} (hAd : Dense (A
 /-- For a closed, densely defined operator $A$ on a complex Hilbert space and $z \in \rho(A)$,
 the resolvent of the adjoint satisfies $R(\bar z, A^\dagger) = R(z, A)^\dagger$. -/
 theorem adjoint_resolvent_eq {A : H →ₗ.[ℂ] H} (hAd : Dense (A.domain : Set H))
-    (hAc : A.IsClosed) {z : ℂ} (hz : z ∈ A.resolventSet) :
+    (hAc : A.IsClosed) {z : ℂ} (hz : z ∈ A.continuousResolventSet) :
     A.adjoint.resolvent (starRingEnd ℂ z) = (A.resolvent z).adjoint :=
   resolvent_eq_of_isResolventAt
     ((isResolventAt_adjoint_iff hAd hAc).mpr (isResolventAt_resolvent hz))
@@ -696,7 +683,7 @@ theorem adjoint (hA : A.IsSectorialOfAngle ω) : A.adjoint.IsSectorialOfAngle ω
     refine ⟨K, hK, fun z hz ↦ ?_⟩
     set w : ℂ := starRingEnd ℂ z
     have hw_not : w ∉ Complex.closedSector θ := by rwa [Complex.conj_mem_closedSector_iff]
-    have hw_res : w ∈ A.resolventSet :=
+    have hw_res : w ∈ A.continuousResolventSet :=
       hA.mem_resolventSet fun hmem ↦ hw_not (Complex.closedSector_mono hωθ.le hmem)
     have hres_eq : A.adjoint.resolvent z = (A.resolvent w).adjoint := by
       simpa only [w, starRingEnd_self_apply] using
@@ -710,7 +697,7 @@ theorem adjoint (hA : A.IsSectorialOfAngle ω) : A.adjoint.IsSectorialOfAngle ω
 $A^\dagger$ is also injective. -/
 theorem ker_adjoint_eq_bot_of_ker_eq_bot (hA : A.IsSectorialOfAngle ω) (hker : A.ker = ⊥) :
     A.adjoint.ker = ⊥ := by
-  rw [ker_adjoint_eq_orthogonal_range hA.dense_domain, PaperLib.LinearPMap.range_def]
+  rw [← orthogonal_range_eq_ker_adjoint hA.dense_domain]
   exact Submodule.topologicalClosure_eq_top_iff.mp
     (Submodule.dense_iff_topologicalClosure_eq_top.mp
       (hA.ker_eq_bot_iff_dense_range_hilbert.mp hker))
@@ -721,7 +708,7 @@ theorem ker_adjoint_eq_bot_iff (hA : A.IsSectorialOfAngle ω) :
     A.adjoint.ker = ⊥ ↔ A.ker = ⊥ :=
   ⟨fun hker ↦ by
     have h := hA.adjoint.ker_adjoint_eq_bot_of_ker_eq_bot hker
-    rwa [adjoint_adjoint_eq hA.dense_domain hA.isClosed] at h,
+    rwa [adjoint_adjoint hA.isClosed hA.dense_domain] at h,
    hA.ker_adjoint_eq_bot_of_ker_eq_bot⟩
 
 end IsSectorialOfAngle
@@ -747,7 +734,7 @@ def pow (A : E →ₗ.[R] E) (k : ℕ) : E →ₗ.[R] E where
       (fun n ih ↦
         ih.comp
           ((A.toFun.comp (Submodule.inclusion (domainPow_succ_le_domain A n))).codRestrict
-            (A.domainPow n) fun x ↦ apply_mem_domainPow x.2))
+            (A.domainPow n) fun x ↦ apply_mem_domainPow x.property))
       k
 
 @[simp]
@@ -759,7 +746,8 @@ lemma pow_zero_apply (A : E →ₗ.[R] E) (x : (A.pow 0).domain) : A.pow 0 x = (
 @[simp, grind =]
 lemma pow_succ_apply (A : E →ₗ.[R] E) (k : ℕ) (x : (A.pow (k + 1)).domain) :
     A.pow (k + 1) x =
-      A.pow k ⟨A ⟨(x : E), domainPow_succ_le_domain A k x.2⟩, apply_mem_domainPow x.2⟩ := rfl
+      A.pow k ⟨A ⟨(x : E), domainPow_succ_le_domain A k x.property⟩, apply_mem_domainPow
+          x.property⟩ := rfl
 
 @[simp]
 lemma pow_zero (A : E →ₗ.[R] E) : A.pow 0 = (LinearMap.id : E →ₗ[R] E).toPMap ⊤ :=
@@ -775,40 +763,19 @@ section ResolventRegularity
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
 
-/-- At any resolvent point $z \in \rho(A)$, the resolvent $R(z, A)$ maps $D(A^k)$ into
-$D(A^{k + 1})$. -/
-theorem resolvent_mem_domainPow_succ {A : X →ₗ.[ℂ] X} {z : ℂ} (hz : z ∈ A.resolventSet)
-    {k : ℕ} {x : X} (hx : x ∈ A.domainPow k) :
-    A.resolvent z x ∈ A.domainPow (k + 1) := by
-  induction k generalizing x with
-  | zero => rw [domainPow_one]; exact resolvent_mem_domain hz x
-  | succ k ih =>
-    obtain ⟨hx_dom, hAx⟩ := mem_domainPow_succ.mp hx
-    refine mem_domainPow_succ.mpr ⟨resolvent_mem_domain hz x, ?_⟩
-    rw [← resolvent_apply_comm hz ⟨x, hx_dom⟩]; exact ih hAx
-
-/-- At any resolvent point $z \in \rho(A)$, the $k$-th power $R(z, A)^k$ maps $X$ into
-$D(A^k)$. -/
-theorem resolvent_pow_mem_domainPow {A : X →ₗ.[ℂ] X} {z : ℂ} (hz : z ∈ A.resolventSet)
-    (k : ℕ) (x : X) :
-    ((A.resolvent z) ^ k) x ∈ A.domainPow k := by
-  induction k with
-  | zero => rw [domainPow_zero]; exact Submodule.mem_top
-  | succ k ih => rw [pow_succ', mul_apply_eq_comp]; exact resolvent_mem_domainPow_succ hz ih
-
 /-- At any resolvent point $z \in \rho(A)$, the resolvent $R(z, A)$ commutes with the $k$-th
 power `A.pow k` on $D(A^k)$. -/
-theorem resolvent_pow_comm {A : X →ₗ.[ℂ] X} {z : ℂ} (hz : z ∈ A.resolventSet)
+theorem resolvent_pow_comm {A : X →ₗ.[ℂ] X} {z : ℂ} (hz : z ∈ A.continuousResolventSet)
     (k : ℕ) (x : (A.pow k).domain) :
     A.resolvent z (A.pow k x) =
       A.pow k ⟨A.resolvent z (x : X),
-        domainPow_succ_le A k (resolvent_mem_domainPow_succ hz x.2)⟩ := by
+        domainPow_succ_le A k (TauCeti.resolvent_mem_domainPow_succ hz x.property)⟩ := by
   induction k with
   | zero => simp only [pow_zero_apply]
   | succ k ih =>
-    have hx_dom : (x : X) ∈ A.domain := domainPow_succ_le_domain A k x.2
+    have hx_dom : (x : X) ∈ A.domain := domainPow_succ_le_domain A k x.property
     rw [pow_succ_apply, pow_succ_apply]
-    refine (ih ⟨A ⟨(x : X), hx_dom⟩, apply_mem_domainPow x.2⟩).trans ?_
+    refine (ih ⟨A ⟨(x : X), hx_dom⟩, apply_mem_domainPow x.property⟩).trans ?_
     congr 1; exact Subtype.ext (resolvent_apply_comm hz ⟨(x : X), hx_dom⟩)
 
 namespace IsSectorialOfAngle
@@ -827,7 +794,7 @@ theorem dense_domainPow (hA : A.IsSectorialOfAngle ω) (k : ℕ) :
       refine mem_closure_of_tendsto (hA.tendsto_neg_mul_resolvent_atTop y) ?_
       filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
       exact (A.domainPow (k + 1)).smul_mem (-(t : ℂ))
-        (resolvent_mem_domainPow_succ (hA.neg_ofReal_mem_resolventSet ht) hy)
+        (TauCeti.resolvent_mem_domainPow_succ (hA.neg_ofReal_mem_resolventSet ht) hy)
     have hcl := closure_minimal hsub isClosed_closure
     rw [ih.closure_eq] at hcl
     exact Set.Subset.antisymm (Set.subset_univ _) hcl
@@ -903,13 +870,14 @@ private lemma isSectorialOfAngle_zero_diagTwo (r : Fin 2 → ℝ) (hr : ∀ i, 0
       change (z - d i)⁻¹ * (z * (x : EuclideanSpace ℂ (Fin 2)) i -
         d i * (x : EuclideanSpace ℂ (Fin 2)) i) = (x : EuclideanSpace ℂ (Fin 2)) i
       linear_combination (x : EuclideanSpace ℂ (Fin 2)) i * inv_mul_cancel₀ (hne i)
-  have hcl : A.IsClosed := isClosed_of_mem_resolventSet
-    (hres (-1) (by
-      simpa using Complex.neg_ofReal_notMem_closedSector zero_lt_one Real.pi_pos)).mem_resolventSet
+  have hcl : A.IsClosed := (hres (-1) (by
+    simpa using Complex.neg_ofReal_notMem_closedSector zero_lt_one Real.pi_pos)).isClosed
   refine ⟨le_rfl, Real.pi_pos, hcl,
     by simpa only [A, LinearMap.toPMap_domain, Submodule.top_coe] using
       (dense_univ : Dense (Set.univ : Set (EuclideanSpace ℂ (Fin 2)))),
-    fun z hz ↦ by by_contra hnot; exact (A.mem_spectrum_iff z).mp hz (hres z hnot).mem_resolventSet,
+    fun z hz ↦ by
+      by_contra hnot
+      exact (A.mem_spectrum_iff z).mp hz (hres z hnot).mem_continuousResolventSet,
     fun θ hθ0 hθπ ↦ ?_⟩
   refine ⟨(Real.sin θ)⁻¹, inv_pos.mpr (Real.sin_pos_of_pos_of_lt_pi hθ0 hθπ), fun z hz ↦ ?_⟩
   have hReq : A.resolvent z = diagTwoCLM (fun i ↦ (z - d i)⁻¹) :=
@@ -963,7 +931,7 @@ def negIdPMap (X : Type*) [NormedAddCommGroup X] [NormedSpace ℂ X] : X →ₗ.
 theorem not_isSectorialOfAngle_negIdPMap (X : Type*) [NormedAddCommGroup X] [NormedSpace ℂ X]
     [Nontrivial X] (ω : ℝ) : ¬ (negIdPMap X).IsSectorialOfAngle ω := by
   intro hA
-  have hres : -(1 : ℂ) ∈ (negIdPMap X).resolventSet := by
+  have hres : -(1 : ℂ) ∈ (negIdPMap X).continuousResolventSet := by
     simpa using hA.neg_ofReal_mem_resolventSet zero_lt_one
   obtain ⟨x, hx⟩ := exists_ne (0 : X)
   have heig : negIdPMap X ⟨x, Submodule.mem_top⟩ = (-(1 : ℂ)) • x := by simp [negIdPMap]

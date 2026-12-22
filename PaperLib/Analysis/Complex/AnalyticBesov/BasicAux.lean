@@ -38,6 +38,11 @@ boundedness for functions holomorphic on a larger disc `Metric.ball (0 : ℂ) R`
   $\mathcal{B}^0_{p,q}$ seminorm in `ℝ≥0∞`, real-integral bridge, triangle inequality,
   homogeneity, monotonicity embeddings in `p` and `q`, boundedness on `ball 0 R` (`1 < R`),
   and vanishing of `deriv f` on `ball 0 1` when `analyticBesovESeminorm p q f = 0`.
+
+## References
+
+* Anton Baranov, Michael Hartz, Ilgiz Kayumov, Rachid Zarouf, *Analytic capacities in Besov
+  spaces*, arXiv:2401.00235 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -294,7 +299,7 @@ section BesovSeminorm
 def analyticBesovESeminorm (p q : ℝ≥0∞) (f : ℂ → ℂ) : ℝ≥0∞ :=
   if q = ⊤ then
     ⨆ r : {r : ℝ // r ∈ Ioo (0 : ℝ) 1},
-      ENNReal.ofReal (1 - r.1) * radialSliceELpNorm p (deriv f) r.1
+      ENNReal.ofReal (1 - r.val) * radialSliceELpNorm p (deriv f) r.val
   else
     (∫⁻ ρ in Ioo (0 : ℝ) 1,
       ENNReal.ofReal ((1 - ρ) ^ (q.toReal - 1)) *
@@ -305,7 +310,7 @@ theorem analyticBesovESeminorm_def (p q : ℝ≥0∞) (f : ℂ → ℂ) :
     analyticBesovESeminorm p q f =
       if q = ⊤ then
         ⨆ r : {r : ℝ // r ∈ Ioo (0 : ℝ) 1},
-          ENNReal.ofReal (1 - r.1) * radialSliceELpNorm p (deriv f) r.1
+          ENNReal.ofReal (1 - r.val) * radialSliceELpNorm p (deriv f) r.val
       else
         (∫⁻ ρ in Ioo (0 : ℝ) 1,
           ENNReal.ofReal ((1 - ρ) ^ (q.toReal - 1)) *
@@ -316,7 +321,7 @@ theorem analyticBesovESeminorm_def (p q : ℝ≥0∞) (f : ℂ → ℂ) :
 theorem analyticBesovESeminorm_top (p : ℝ≥0∞) (f : ℂ → ℂ) :
     analyticBesovESeminorm p ⊤ f =
       ⨆ r : {r : ℝ // r ∈ Ioo (0 : ℝ) 1},
-        ENNReal.ofReal (1 - r.1) * radialSliceELpNorm p (deriv f) r.1 := by
+        ENNReal.ofReal (1 - r.val) * radialSliceELpNorm p (deriv f) r.val := by
   simp [analyticBesovESeminorm_def]
 
 /-- Formula for `analyticBesovESeminorm p q f` when `q ≠ ⊤`. -/
@@ -341,7 +346,7 @@ theorem analyticBesovESeminorm_congr (p q : ℝ≥0∞) {f g : ℂ → ℂ}
     radialSliceELpNorm_congr_ball p (deriv_eqOn_of_eqOn_ball heq) hr.1.le hr.2
   by_cases hq : q = ⊤
   · subst hq; simp only [analyticBesovESeminorm_top]
-    congr 1; funext r; rw [hd r.1 r.2]
+    congr 1; funext r; rw [hd r.val r.property]
   · simp only [analyticBesovESeminorm_of_ne_top p hq]
     congr 1; exact setLIntegral_congr_fun measurableSet_Ioo (fun ρ hρ ↦ by rw [hd ρ hρ])
 
@@ -355,7 +360,7 @@ theorem analyticBesovESeminorm_zero_fun (p : ℝ≥0∞) {q : ℝ≥0∞} (hq0 :
   by_cases hq : q = ⊤
   · subst hq
     simp only [analyticBesovESeminorm_top]
-    exact le_antisymm (iSup_le fun r ↦ by rw [h0 r.1, mul_zero]) zero_le
+    exact le_antisymm (iSup_le fun r ↦ by rw [h0 r.val, mul_zero]) zero_le
   · have hq_pos : 0 < q.toReal := ENNReal.toReal_pos hq0 hq
     simp only [analyticBesovESeminorm_of_ne_top p hq]
     have hzero : ∀ ρ ∈ Ioo (0 : ℝ) 1,
@@ -494,7 +499,7 @@ theorem analyticBesovESeminorm_const_mul (p : ℝ≥0∞) {q : ℝ≥0∞} (hq0 
   · subst hq_top; simp only [analyticBesovESeminorm_top]
     rw [ENNReal.mul_iSup]
     congr 1; funext r
-    rw [hd r.1 r.2, mul_left_comm]
+    rw [hd r.val r.property, mul_left_comm]
   · have hq_pos : 0 < q.toReal := ENNReal.toReal_pos hq0 hq_top
     simp only [analyticBesovESeminorm_of_ne_top p hq_top]
     have hcongr : ∫⁻ ρ in Ioo (0 : ℝ) 1,
@@ -536,20 +541,20 @@ theorem analyticBesovESeminorm_add_le {p q : ℝ≥0∞} (hp : 1 ≤ p) (hq : 1 
   by_cases hq_top : q = ⊤
   · subst hq_top; simp only [analyticBesovESeminorm_top]
     refine iSup_le fun r ↦ ?_
-    calc ENNReal.ofReal (1 - r.1) * radialSliceELpNorm p (deriv (fun z ↦ f z + g z)) r.1
-        ≤ ENNReal.ofReal (1 - r.1) *
-            (radialSliceELpNorm p (deriv f) r.1 + radialSliceELpNorm p (deriv g) r.1) :=
-          mul_le_mul_of_nonneg_left (hd r.1 r.2) zero_le
-      _ = ENNReal.ofReal (1 - r.1) * radialSliceELpNorm p (deriv f) r.1 +
-            ENNReal.ofReal (1 - r.1) * radialSliceELpNorm p (deriv g) r.1 := mul_add _ _ _
+    calc ENNReal.ofReal (1 - r.val) * radialSliceELpNorm p (deriv (fun z ↦ f z + g z)) r.val
+        ≤ ENNReal.ofReal (1 - r.val) *
+            (radialSliceELpNorm p (deriv f) r.val + radialSliceELpNorm p (deriv g) r.val) :=
+          mul_le_mul_of_nonneg_left (hd r.val r.property) zero_le
+      _ = ENNReal.ofReal (1 - r.val) * radialSliceELpNorm p (deriv f) r.val +
+            ENNReal.ofReal (1 - r.val) * radialSliceELpNorm p (deriv g) r.val := mul_add _ _ _
       _ ≤ (⨆ s : {s : ℝ // s ∈ Ioo (0 : ℝ) 1},
-            ENNReal.ofReal (1 - s.1) * radialSliceELpNorm p (deriv f) s.1) +
+            ENNReal.ofReal (1 - s.val) * radialSliceELpNorm p (deriv f) s.val) +
             ⨆ s : {s : ℝ // s ∈ Ioo (0 : ℝ) 1},
-            ENNReal.ofReal (1 - s.1) * radialSliceELpNorm p (deriv g) s.1 :=
+            ENNReal.ofReal (1 - s.val) * radialSliceELpNorm p (deriv g) s.val :=
           add_le_add (le_iSup (fun s : {s : ℝ // s ∈ Ioo (0 : ℝ) 1} ↦
-            ENNReal.ofReal (1 - s.1) * radialSliceELpNorm p (deriv f) s.1) r)
+            ENNReal.ofReal (1 - s.val) * radialSliceELpNorm p (deriv f) s.val) r)
             (le_iSup (fun s : {s : ℝ // s ∈ Ioo (0 : ℝ) 1} ↦
-              ENNReal.ofReal (1 - s.1) * radialSliceELpNorm p (deriv g) s.1) r)
+              ENNReal.ofReal (1 - s.val) * radialSliceELpNorm p (deriv g) s.val) r)
   · have hq0 : q ≠ 0 := (zero_lt_one.trans_le hq).ne'
     have hq_pos : 0 < q.toReal := ENNReal.toReal_pos hq0 hq_top
     have hq_ge : 1 ≤ q.toReal := by
@@ -672,7 +677,8 @@ theorem analyticBesovESeminorm_le_of_le_right (p : ℝ≥0∞) {q₁ q₂ : ℝ�
   have htop_le : analyticBesovESeminorm p ⊤ f ≤
       ENNReal.ofReal (Real.exp 1) * analyticBesovESeminorm p q₁ f := by
     rw [analyticBesovESeminorm_top]
-    refine iSup_le fun r ↦ (iSup_Ioo_bound_of_analyticBesovESeminorm hq₁ hq₁_top hf r.2).trans ?_
+    refine iSup_le fun r ↦
+        (iSup_Ioo_bound_of_analyticBesovESeminorm hq₁ hq₁_top hf r.property).trans ?_
     exact mul_le_mul_of_nonneg_right (ENNReal.ofReal_le_ofReal hq₁_exp) zero_le
   by_cases hq₂_top : q₂ = ⊤
   · subst hq₂_top; exact htop_le
@@ -690,7 +696,7 @@ theorem analyticBesovESeminorm_le_of_le_right (p : ℝ≥0∞) {q₁ q₂ : ℝ�
     have hbound : ENNReal.ofReal (1 - ρ) * radialSliceELpNorm p (deriv f) ρ ≤
         ENNReal.ofReal (Real.exp 1) * M := by
       refine (le_iSup (fun s : {s : ℝ // s ∈ Ioo (0 : ℝ) 1} ↦
-        ENNReal.ofReal (1 - s.1) * radialSliceELpNorm p (deriv f) s.1) ⟨ρ, hρ⟩).trans ?_
+        ENNReal.ofReal (1 - s.val) * radialSliceELpNorm p (deriv f) s.val) ⟨ρ, hρ⟩).trans ?_
       rwa [← analyticBesovESeminorm_top]
     have hbound_pow := ENNReal.rpow_le_rpow hbound hq_diff
     rw [ENNReal.mul_rpow_of_nonneg _ _ hq_diff,
@@ -803,9 +809,10 @@ theorem satisfiesAnalyticBesovBound_of_differentiableOn_ball (p : ℝ≥0∞) {q
   by_cases hq_top : q = ⊤
   · subst hq_top; rw [analyticBesovESeminorm_top]
     refine lt_of_le_of_lt (iSup_le (a := ENNReal.ofReal M) fun r ↦ ?_) ENNReal.ofReal_lt_top
-    calc ENNReal.ofReal (1 - r.1) * radialSliceELpNorm p (deriv f) r.1
+    calc ENNReal.ofReal (1 - r.val) * radialSliceELpNorm p (deriv f) r.val
         ≤ ENNReal.ofReal 1 * ENNReal.ofReal M :=
-          mul_le_mul (ENNReal.ofReal_le_ofReal (by linarith [r.2.1])) (hslice_le r.1 r.2)
+          mul_le_mul (ENNReal.ofReal_le_ofReal (by linarith [r.property.1]))
+              (hslice_le r.val r.property)
             zero_le zero_le
       _ = ENNReal.ofReal M := by rw [ENNReal.ofReal_one, one_mul]
   · have hq_pos : 0 < q.toReal := ENNReal.toReal_pos hq0.ne' hq_top
@@ -848,7 +855,7 @@ theorem deriv_eq_zero_of_analyticBesovESeminorm_eq_zero {p q : ℝ≥0∞} (hp :
   have hslice_le : ENNReal.ofReal (1 - r) * radialSliceELpNorm 1 (deriv f) r ≤ 0 := by
     rw [← h1top, analyticBesovESeminorm_top]
     exact le_iSup (fun s : {s : ℝ // s ∈ Ioo (0 : ℝ) 1} ↦
-      ENNReal.ofReal (1 - s.1) * radialSliceELpNorm 1 (deriv f) s.1) ⟨r, ⟨hr0, hr1⟩⟩
+      ENNReal.ofReal (1 - s.val) * radialSliceELpNorm 1 (deriv f) s.val) ⟨r, ⟨hr0, hr1⟩⟩
   have hslice_zero : radialSliceELpNorm 1 (deriv f) r = 0 := by
     rcases mul_eq_zero.mp (le_antisymm hslice_le zero_le) with hne | hs
     · exact absurd hne (ENNReal.ofReal_pos.mpr h1r).ne'
@@ -945,7 +952,7 @@ theorem analyticBesovESeminorm_radDil_le (p : ℝ≥0∞) {q : ℝ≥0∞} (hq1 
       simp
     by_cases hq : q = ⊤
     · subst hq; rw [analyticBesovESeminorm_top]
-      exact (iSup_le fun ρ ↦ by rw [h0 ρ.1, mul_zero]).trans zero_le
+      exact (iSup_le fun ρ ↦ by rw [h0 ρ.val, mul_zero]).trans zero_le
     · have hq_pos : 0 < q.toReal := ENNReal.toReal_pos hq0 hq
       rw [analyticBesovESeminorm_of_ne_top p hq]
       have hz : ∀ ρ ∈ Ioo (0 : ℝ) 1,
@@ -960,20 +967,22 @@ theorem analyticBesovESeminorm_radDil_le (p : ℝ≥0∞) {q : ℝ≥0∞} (hq1 
   · subst hq
     rw [analyticBesovESeminorm_top, analyticBesovESeminorm_top]
     refine iSup_le fun ρ ↦ ?_
-    rw [radialSliceELpNorm_deriv_radDil hg hr0 hr1 ρ.2.1.le ρ.2.2]
-    have hmul_mem : r * ρ.1 ∈ Ioo (0 : ℝ) 1 := ⟨mul_pos hr_pos ρ.2.1, by nlinarith [ρ.2.2]⟩
-    have hwt : ENNReal.ofReal (1 - ρ.1) * ENNReal.ofReal r ≤ ENNReal.ofReal (1 - r * ρ.1) := by
-      rw [← ENNReal.ofReal_mul (sub_nonneg.mpr ρ.2.2.le)]
-      exact ENNReal.ofReal_le_ofReal (by nlinarith [ρ.2.1, ρ.2.2])
-    calc ENNReal.ofReal (1 - ρ.1) * (ENNReal.ofReal r * radialSliceELpNorm p (deriv g) (r * ρ.1))
-        = (ENNReal.ofReal (1 - ρ.1) * ENNReal.ofReal r) *
-            radialSliceELpNorm p (deriv g) (r * ρ.1) := by ring
-      _ ≤ ENNReal.ofReal (1 - r * ρ.1) * radialSliceELpNorm p (deriv g) (r * ρ.1) :=
+    rw [radialSliceELpNorm_deriv_radDil hg hr0 hr1 ρ.property.1.le ρ.property.2]
+    have hmul_mem : r * ρ.val ∈ Ioo (0 : ℝ) 1 :=
+        ⟨mul_pos hr_pos ρ.property.1, by nlinarith [ρ.property.2]⟩
+    have hwt : ENNReal.ofReal (1 - ρ.val) * ENNReal.ofReal r ≤ ENNReal.ofReal (1 - r * ρ.val) := by
+      rw [← ENNReal.ofReal_mul (sub_nonneg.mpr ρ.property.2.le)]
+      exact ENNReal.ofReal_le_ofReal (by nlinarith [ρ.property.1, ρ.property.2])
+    calc ENNReal.ofReal (1 -
+        ρ.val) * (ENNReal.ofReal r * radialSliceELpNorm p (deriv g) (r * ρ.val))
+        = (ENNReal.ofReal (1 - ρ.val) * ENNReal.ofReal r) *
+            radialSliceELpNorm p (deriv g) (r * ρ.val) := by ring
+      _ ≤ ENNReal.ofReal (1 - r * ρ.val) * radialSliceELpNorm p (deriv g) (r * ρ.val) :=
           mul_le_mul_of_nonneg_right hwt zero_le
       _ ≤ ⨆ s : {s : ℝ // s ∈ Ioo (0 : ℝ) 1},
-            ENNReal.ofReal (1 - s.1) * radialSliceELpNorm p (deriv g) s.1 :=
+            ENNReal.ofReal (1 - s.val) * radialSliceELpNorm p (deriv g) s.val :=
           le_iSup (fun s : {s : ℝ // s ∈ Ioo (0 : ℝ) 1} ↦
-            ENNReal.ofReal (1 - s.1) * radialSliceELpNorm p (deriv g) s.1) ⟨r * ρ.1, hmul_mem⟩
+            ENNReal.ofReal (1 - s.val) * radialSliceELpNorm p (deriv g) s.val) ⟨r * ρ.val, hmul_mem⟩
   · have hq_pos : 0 < q.toReal := ENNReal.toReal_pos hq0 hq
     have hq_ge : 1 ≤ q.toReal := by simpa using ENNReal.toReal_mono hq hq1
     rw [analyticBesovESeminorm_of_ne_top p hq, analyticBesovESeminorm_of_ne_top p hq]
@@ -1102,16 +1111,19 @@ theorem satisfiesAnalyticBesovBound_inv_one_sub_one_top :
   have hcont : ContinuousOn (fun w : ℂ ↦ ((1 - w) ^ 2)⁻¹) (ball (0 : ℂ) 1) :=
     ((continuousOn_const.sub continuousOn_id).pow 2).inv₀ fun _ hw ↦
       pow_ne_zero 2 (one_sub_ne_zero_of_mem_ball hw)
-  rw [radialSliceELpNorm_congr_ball 1 (fun _ hw ↦ deriv_inv_one_sub hw) r.2.1.le r.2.2,
-    radialSliceELpNorm_eq_ofReal_radialMean one_ne_zero ENNReal.one_ne_top hcont r.2.1.le r.2.2,
-    ENNReal.toReal_one, one_div_one, Real.rpow_one, radialMean_one_inv_one_sub_sq r.2.1.le r.2.2,
-    ← ENNReal.ofReal_mul (sub_nonneg.mpr r.2.2.le), ← ENNReal.ofReal_one]
+  rw [radialSliceELpNorm_congr_ball 1
+      (fun _ hw ↦ deriv_inv_one_sub hw) r.property.1.le r.property.2,
+    radialSliceELpNorm_eq_ofReal_radialMean one_ne_zero ENNReal.one_ne_top hcont r.property.1.le
+        r.property.2,
+    ENNReal.toReal_one, one_div_one, Real.rpow_one, radialMean_one_inv_one_sub_sq r.property.1.le
+        r.property.2,
+    ← ENNReal.ofReal_mul (sub_nonneg.mpr r.property.2.le), ← ENNReal.ofReal_one]
   refine ENNReal.ofReal_le_ofReal ?_
-  have h1r : (1 - r.1) * (1 - r.1 ^ 2)⁻¹ = (1 + r.1)⁻¹ := by
-    have hne : 1 - r.1 ≠ 0 := by linarith [r.2.2]
-    rw [show 1 - r.1 ^ 2 = (1 - r.1) * (1 + r.1) by ring, mul_inv, ← mul_assoc,
+  have h1r : (1 - r.val) * (1 - r.val ^ 2)⁻¹ = (1 + r.val)⁻¹ := by
+    have hne : 1 - r.val ≠ 0 := by linarith [r.property.2]
+    rw [show 1 - r.val ^ 2 = (1 - r.val) * (1 + r.val) by ring, mul_inv, ← mul_assoc,
       mul_inv_cancel₀ hne, one_mul]
-  rw [h1r, inv_le_one_iff₀]; right; linarith [r.2.1]
+  rw [h1r, inv_le_one_iff₀]; right; linarith [r.property.1]
 
 private lemma norm_exp_ofReal_mul_I_sub_one_le {θ : ℝ} (hθ : 0 ≤ θ) :
     ‖Complex.exp ((θ : ℂ) * Complex.I) - 1‖ ≤ θ := by

@@ -42,6 +42,8 @@ All results are proved under standard Lean axioms.
   doi:10.1137/23m1574749.
 * A. Blokhuis, M. Lavrauw, *Scattered spaces with respect to a spread in $\mathrm{PG}(n, q)$*,
   Geom. Dedicata **81** (2000), 15–31, doi:10.1023/a:1005283806897.
+* Yang Xu, Haibin Kan, Guangyue Han, *$r$-Minimal Codes with Respect to Rank Metric*,
+  arXiv:2408.15592 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

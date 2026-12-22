@@ -35,6 +35,11 @@ this file are proved under standard Lean axioms.
   mild Duhamel operator $S(t - t_0) x_0 + \int_{t_0}^t S(t - s) g(s)\,ds$, modal formula,
   continuity on $[t_0, T]$, restart identity, `1/2`-Hölder continuity on $[t_1, t_2]$, and
   left-endpoint convergence as $t \to T^-$ for bounded continuous forcing on $[t_0, T)$.
+
+## References
+
+* Sergey Dashkovskiy, Vitalii Slynko, *Dwell-time stability conditions for infinite dimensional
+  impulsive systems*, arXiv:2106.11224 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -150,7 +155,7 @@ private lemma memℓp_mul_of_bounded {m : ℕ → ℝ} {M : ℝ} (hm : ∀ k, |m
   have hp : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
   rw [memℓp_gen_iff hp]
   have hc : Summable (fun k ↦ ‖c k‖ ^ (2 : ℝ)) := by
-    simpa only [ENNReal.toReal_ofNat] using (memℓp_gen_iff hp).mp c.2
+    simpa only [ENNReal.toReal_ofNat] using (memℓp_gen_iff hp).mp c.memℓp
   refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun k ↦ ?_) (hc.mul_left (M ^ 2))
   simp only [ENNReal.toReal_ofNat, Real.norm_eq_abs, abs_mul, Real.rpow_two, mul_pow]
   exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) (hm k) 2) (sq_nonneg _)
@@ -166,9 +171,9 @@ private lemma norm_lp_mul_le {m : ℕ → ℝ} {M : ℝ} (hM : 0 ≤ M) (hm : �
     have hc : ‖c‖ ^ 2 = ∑' k, ‖c k‖ ^ (2 : ℝ) := by
       simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using lp.norm_rpow_eq_tsum hp c
     have hsum_c : Summable (fun k ↦ ‖c k‖ ^ (2 : ℝ)) := by
-      simpa only [ENNReal.toReal_ofNat] using (memℓp_gen_iff hp).mp c.2
+      simpa only [ENNReal.toReal_ofNat] using (memℓp_gen_iff hp).mp c.memℓp
     have hsum_mc : Summable (fun k ↦ ‖mc k‖ ^ (2 : ℝ)) := by
-      simpa only [ENNReal.toReal_ofNat] using (memℓp_gen_iff hp).mp mc.2
+      simpa only [ENNReal.toReal_ofNat] using (memℓp_gen_iff hp).mp mc.memℓp
     rw [hmc, mul_pow, hc, ← tsum_mul_left]
     refine hsum_mc.tsum_le_tsum (fun k ↦ ?_) (hsum_c.mul_left (M ^ 2))
     change |m k * c k| ^ (2 : ℝ) ≤ M ^ 2 * |c k| ^ (2 : ℝ)
@@ -189,14 +194,14 @@ def dirichletModalMulL {l : ℝ} (hl : 0 < l) (m : ℕ → ℝ) {M : ℝ} (hM : 
           ((⟨fun k ↦ m k * b.repr u k, memℓp_mul_of_bounded hm (b.repr u)⟩ +
             ⟨fun k ↦ m k * b.repr v k, memℓp_mul_of_bounded hm (b.repr v)⟩ :
               lp (fun _ : ℕ ↦ ℝ) 2) : ℕ → ℝ) k
-        simp only [lp.coeFn_add, Pi.add_apply, map_add]
+        simp only [FunLike.coe_add, Pi.add_apply, map_add, lp.coe_mk]
         ring
       map_smul' := fun r u ↦ by
         rw [RingHom.id_apply, ← map_smul]; congr 1; ext k
         change m k * (b.repr (r • u) k) =
           ((r • (⟨fun k ↦ m k * b.repr u k, memℓp_mul_of_bounded hm (b.repr u)⟩ :
               lp (fun _ : ℕ ↦ ℝ) 2)) : ℕ → ℝ) k
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, map_smul]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, map_smul, lp.coe_mk]
         ring }
   f.mkContinuous M fun u ↦ by
     change ‖b.repr.symm ⟨fun k ↦ m k * b.repr u k, _⟩‖ ≤ M * ‖u‖

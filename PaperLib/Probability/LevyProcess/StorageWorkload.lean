@@ -34,6 +34,12 @@ convergence, and explicit gamma and deterministic witnesses.
   *Stochastic Storage Processes*; Kella, Boxma, and Mandjes (2006), *J. Appl. Probab.* 43,
   1181–1191; Dębicki and Mandjes (2015), *Queues and Lévy Fluctuation Theory*.
 - Standard Lean axioms only.
+
+## References
+
+* Dennis Nieman, Michel Mandjes, Liron Ravner, *Input estimation from discrete workload
+  observations in a L\'evy-driven storage system*, arXiv:2205.09980 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -113,7 +119,7 @@ private theorem bdd_Icc_cadlag {f : ℝ → ℝ} (hf : IsCadlag (fun r : ℝ≥0
   have hbd := isBounded_image_of_isCadlag_of_isCompact hf
     (isCompact_Icc (a := (0 : ℝ≥0)) (b := ⟨t, ht⟩))
   rw [show (fun r : ℝ≥0 ↦ f (r : ℝ)) '' Icc 0 ⟨t, ht⟩ = f '' Icc 0 t from ext fun _ ↦
-    ⟨fun ⟨r, ⟨_, h⟩, hr⟩ ↦ ⟨r, ⟨r.2, h⟩, hr⟩,
+    ⟨fun ⟨r, ⟨_, h⟩, hr⟩ ↦ ⟨r, ⟨r.val_nonneg, h⟩, hr⟩,
      fun ⟨r, ⟨h0, h⟩, hr⟩ ↦ ⟨⟨r, h0⟩, ⟨bot_le, h⟩, hr⟩⟩] at hbd
   exact ⟨hbd.bddAbove, hbd.bddBelow⟩
 private theorem neg_sInf_sub_eq_sSup (f : ℝ → ℝ) (t : ℝ) :
@@ -723,11 +729,11 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {J : ℝ → Ω → 
 theorem IsLevyProcess.indepFun_past_future_increments (h : IsLevyProcess P J) {s : ℝ}
     (hs : 0 ≤ s) :
     IndepFun (fun ω (t : ℝ≥0) ↦ J (s + t) ω - J s ω)
-      (fun ω (u : Set.Iic (⟨s, hs⟩ : ℝ≥0)) ↦ J u.1 ω) P :=
+      (fun ω (u : Set.Iic (⟨s, hs⟩ : ℝ≥0)) ↦ J u.val ω) P :=
   (h.indepFun_past_future hs).symm.comp measurable_id
     (Measurable.of_eval (f := fun (g : Icc (0 : ℝ) s → ℝ) (u : Set.Iic (⟨s, hs⟩ : ℝ≥0)) ↦
-        g ⟨((u.1 : ℝ≥0) : ℝ), u.1.2, u.2⟩)
-      fun u ↦ measurable_pi_apply (⟨((u.1 : ℝ≥0) : ℝ), u.1.2, u.2⟩ : Icc 0 s))
+        g ⟨((u.val : ℝ≥0) : ℝ), u.val.val_nonneg, u.property⟩)
+      fun u ↦ measurable_pi_apply (⟨((u.val : ℝ≥0) : ℝ), u.val.val_nonneg, u.property⟩ : Icc 0 s))
 private theorem tendsto_const_add_nhdsWithin {α : Type*} [TopologicalSpace α] [Add α]
     [ContinuousAdd α] (b a : α) (S T : Set α) (hST : ∀ r ∈ S, b + r ∈ T) :
     Tendsto (fun r ↦ b + r) (𝓝[S] a) (𝓝[T] (b + a)) :=
@@ -760,8 +766,8 @@ theorem IsLevyProcess.isLevyProcess_shift (h : IsLevyProcess P J) {s : ℝ} (hs 
   · simpa only [ContinuousWithinAt, Function.comp_apply, hs₀] using
       (((h.isCadlag ω).isRightContinuous (s₀ + a)).tendsto.comp (tendsto_const_add_nhdsWithin
         s₀ a (Ioi a) (Ioi (s₀ + a)) (fun _ hr ↦ add_lt_add_right hr s₀))).sub tendsto_const_nhds
-  · rcases eq_or_lt_of_le a.2 with ha0 | _
-    · have ha : a = 0 := Subtype.ext ha0.symm; subst ha; exact ⟨0, by simp [nhdsWithin]⟩
+  · rcases eq_or_lt_of_le a.val_nonneg with ha0 | _
+    · have ha : a = 0 := NNReal.eq ha0.symm; subst ha; exact ⟨0, by simp [nhdsWithin]⟩
     · obtain ⟨l, hl⟩ := (h.isCadlag ω).tendsto_nhdsLT (s₀ + a)
       exact ⟨l - J s ω, by simpa only [Function.comp_apply, hs₀] using (hl.comp
         (tendsto_const_add_nhdsWithin s₀ a (Iio a) (Iio (s₀ + a))
@@ -770,7 +776,7 @@ theorem IsLevyProcess.isLevyProcess_shift (h : IsLevyProcess P J) {s : ℝ} (hs 
 /-- Finite-dimensional stationarity of post-`s` increments of a càdlàg Lévy process. -/
 theorem IsLevyProcess.identDistrib_shift_fin (h : IsLevyProcess P J) {s : ℝ} (hs : 0 ≤ s)
     (F : Finset ℝ≥0) :
-    IdentDistrib (fun ω (j : F) ↦ J (s + j.1) ω - J s ω) (fun ω (j : F) ↦ J j.1 ω) P P :=
+    IdentDistrib (fun ω (j : F) ↦ J (s + j.val) ω - J s ω) (fun ω (j : F) ↦ J j.val ω) P P :=
   h.identDistrib_future_fin hs F
 
 /-- One-dimensional marginal stationarity of post-`s` increments of a càdlàg Lévy process. -/
@@ -1101,7 +1107,7 @@ private theorem cadlag_sSup_Icc_eq_iSup_dense {u : ℝ} (hu : 0 ≤ u) :
     hn ▸ (le_max_right 0 _).trans (le_csSup hbdR ⟨n, rfl⟩)
 private theorem measurable_past_workload_eval (h : IsLevyProcess P J) {s : ℝ} (hs : 0 ≤ s) :
     ∃ (fX : (Set.Iic (⟨s, hs⟩ : ℝ≥0) → ℝ) → ℝ), Measurable fX ∧
-      ∀ ω, fX (fun u ↦ J u.1 ω) = storageWorkload 0 J s ω := by
+      ∀ ω, fX (fun u ↦ J u.val ω) = storageWorkload 0 J s ω := by
   let s₀ : ℝ≥0 := ⟨s, hs⟩; obtain ⟨ds, hds_mem, hds⟩ := cadlag_sSup_Icc_eq_iSup_dense hs
   refine ⟨fun G ↦ max (G ⟨s₀, le_rfl⟩ - s) ((G ⟨s₀, le_rfl⟩ - s) +
     (⨆ n : ℕ, ENNReal.ofReal (max 0 (ds n - G ⟨⟨ds n, (hds_mem n).1⟩, (hds_mem n).2⟩))).toReal),
@@ -1151,7 +1157,7 @@ private theorem stationaryStorageLaw_shift_step (h : IsLevyProcess P J)
     insert ⟨t, ht⟩ ((Finset.range (N + 1)).image fun n ↦ ⟨dt n, (hdt_mem n).1⟩)
   let htS (N : ℕ) : S N := ⟨⟨t, ht⟩, Finset.mem_insert_self _ _⟩
   let dtS (N : ℕ) (n : Fin (N + 1)) : S N := ⟨⟨dt n, (hdt_mem n).1⟩,
-    Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ (Finset.mem_range.mpr n.2))⟩
+    Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ (Finset.mem_range.mpr n.isLt))⟩
   let evalMax (N : ℕ) (x : ℝ) (H : S N → ℝ) : ℝ := max 0 (max (max x 0 + (H (htS N) - t))
     ((H (htS N) - t) + Finset.univ.sup' Finset.univ_nonempty fun n : Fin (N + 1) ↦
       max 0 (dt n - H (dtS N n))))
@@ -1166,7 +1172,7 @@ private theorem stationaryStorageLaw_shift_step (h : IsLevyProcess P J)
         (measurable_const.sub ((measurable_pi_apply (dtS N n)).comp measurable_snd))
     exact measurable_const.max (((measurable_fst.max measurable_const).add hm1).max (hm1.add hm2))
   have hV_lim (x : ℝ) {K : ℝ → Ω → ℝ} (hK : IsLevyProcess P K) (ω : Ω) :
-      Tendsto (fun N : ℕ ↦ evalMax N x (fun j : S N ↦ K j.1 ω))
+      Tendsto (fun N : ℕ ↦ evalMax N x (fun j : S N ↦ K j.val ω))
         atTop (𝓝 (storageWorkload (max x 0) K t ω)) := by
     have hcad := NNReal.continuous_coe.isCadlag.sub (hK.isCadlag ω)
     have hS0 : 0 ≤ sSup ((fun r ↦ r - K r ω) '' Icc 0 t) :=
@@ -1179,7 +1185,7 @@ private theorem stationaryStorageLaw_shift_step (h : IsLevyProcess P J)
         (𝓝 (sSup ((fun r ↦ r - K r ω) '' Icc 0 t))) := by
       rw [hdt hcad hS0]
       refine tendsto_order.2 ⟨fun c hc ↦ ?_, fun c hc ↦ eventually_atTop.mpr ⟨0, fun N _ ↦
-        (Finset.sup'_le _ _ fun n _ ↦ le_csSup hbdR ⟨n.1, rfl⟩).trans_lt hc⟩⟩
+        (Finset.sup'_le _ _ fun n _ ↦ le_csSup hbdR ⟨n.val, rfl⟩).trans_lt hc⟩⟩
       obtain ⟨_, ⟨n, rfl⟩, hnc⟩ := exists_lt_of_lt_csSup
         (⟨max 0 (dt 0 - K (dt 0) ω), 0, rfl⟩ : (range fun m ↦ max 0 (dt m - K (dt m) ω)).Nonempty)
         hc
@@ -1193,16 +1199,16 @@ private theorem stationaryStorageLaw_shift_step (h : IsLevyProcess P J)
     exact tendsto_const_nhds.max (tendsto_const_nhds.max (tendsto_const_nhds.add ht_sup))
   obtain ⟨fX, hfX_meas, hfX_eq⟩ := measurable_past_workload_eval h hs
   have hmW : Measurable W := h.measurable_storageWorkload 0 hs
-  have hmZ (N : ℕ) : Measurable (fun ω (j : S N) ↦ Z ω j.1) := Measurable.of_eval fun j ↦
-    (h.measurable_eval (add_nonneg hs j.1.2)).sub (h.measurable_eval hs)
-  have hmJ (N : ℕ) : Measurable (fun ω (j : S N) ↦ J j.1 ω) :=
-    Measurable.of_eval fun j ↦ h.measurable_eval j.1.2
-  have hV_int (N : ℕ) : ∫ ω, Real.exp (-α * evalMax N (W ω) (fun j : S N ↦ Z ω j.1)) ∂P =
-      ∫ ω, ∫ ω', Real.exp (-α * evalMax N (W ω) (fun j : S N ↦ J j.1 ω')) ∂P ∂P := by
-    have hmap := ((show IndepFun W (fun ω (j : S N) ↦ Z ω j.1) P from by
-        rw [show W = fX ∘ (fun ω u ↦ J u.1 ω) from funext fun ω ↦ (hfX_eq ω).symm]
+  have hmZ (N : ℕ) : Measurable (fun ω (j : S N) ↦ Z ω j.val) := Measurable.of_eval fun j ↦
+    (h.measurable_eval (add_nonneg hs j.val.val_nonneg)).sub (h.measurable_eval hs)
+  have hmJ (N : ℕ) : Measurable (fun ω (j : S N) ↦ J j.val ω) :=
+    Measurable.of_eval fun j ↦ h.measurable_eval j.val.val_nonneg
+  have hV_int (N : ℕ) : ∫ ω, Real.exp (-α * evalMax N (W ω) (fun j : S N ↦ Z ω j.val)) ∂P =
+      ∫ ω, ∫ ω', Real.exp (-α * evalMax N (W ω) (fun j : S N ↦ J j.val ω')) ∂P ∂P := by
+    have hmap := ((show IndepFun W (fun ω (j : S N) ↦ Z ω j.val) P from by
+        rw [show W = fX ∘ (fun ω u ↦ J u.val ω) from funext fun ω ↦ (hfX_eq ω).symm]
         exact (h.indepFun_past_future_increments hs).symm.comp hfX_meas
-          (Measurable.of_eval fun j : S N ↦ measurable_pi_apply j.1)).map_prod_eq_prod_map_map
+          (Measurable.of_eval fun j : S N ↦ measurable_pi_apply j.val)).map_prod_eq_prod_map_map
       hmW.aemeasurable (hmZ N).aemeasurable)
     rw [(h.identDistrib_shift_fin hs (S N)).map_eq, Measure.map_prod_map P P hmW (hmJ N)] at hmap
     have he : Measurable fun q : ℝ × (S N → ℝ) ↦ Real.exp (-α * evalMax N q.1 q.2) :=
@@ -1211,7 +1217,7 @@ private theorem stationaryStorageLaw_shift_step (h : IsLevyProcess P J)
     rw [hmap, integral_map (hmW.prodMap (hmJ N)).aemeasurable he.aestronglyMeasurable]
     exact integral_prod _ (Integrable.of_bound (he.comp (hmW.prodMap (hmJ N))).aestronglyMeasurable
       1 (ae_of_all _ fun _ ↦ norm_exp_neg_mul_le_one hα (le_max_left _ _)))
-  have hlhs : Tendsto (fun N : ℕ ↦ ∫ ω, Real.exp (-α * evalMax N (W ω) (fun j : S N ↦ Z ω j.1))
+  have hlhs : Tendsto (fun N : ℕ ↦ ∫ ω, Real.exp (-α * evalMax N (W ω) (fun j : S N ↦ Z ω j.val))
       ∂P) atTop (𝓝 (∫ ω, Real.exp (-α * storageWorkload 0 J (s + t) ω) ∂P)) := by
     have h1 := tendsto_integral_exp_neg_bounded (μ := P) (fun N ↦ (heval_meas N).comp
       (hmW.prodMk (hmZ N))) α hα (fun _ _ ↦ le_max_left _ _)
@@ -1223,7 +1229,7 @@ private theorem stationaryStorageLaw_shift_step (h : IsLevyProcess P J)
     ((Real.continuous_exp.measurable.comp ((measurable_const (a := -α)).mul
       ((heval_meas N).comp (hmW.prodMap (hmJ N))))).stronglyMeasurable.integral_prod_right'
       ).measurable.aestronglyMeasurable) (integrable_const _) (fun N ↦ ae_of_all _ fun ω ↦ by
-      change ‖∫ ω', Real.exp (-α * evalMax N (W ω) (fun j : S N ↦ J j.1 ω')) ∂P‖ ≤ 1
+      change ‖∫ ω', Real.exp (-α * evalMax N (W ω) (fun j : S N ↦ J j.val ω')) ∂P‖ ≤ 1
       rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ Real.exp_nonneg _)]
       exact integral_exp_neg_le_one hα (ae_of_all _ fun _ ↦ le_max_left _ _))
     (ae_of_all _ fun ω ↦ tendsto_integral_exp_neg_bounded (μ := P)

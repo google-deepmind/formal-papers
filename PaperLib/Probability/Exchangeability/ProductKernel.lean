@@ -447,7 +447,7 @@ theorem mixedIID_iff_exists_isMarkovKernel_bind_infinitePi {X : ℕ → Ω → S
     @mixedIID_of_map_eq_bind_infinitePi _ _ _ _ X P hX κ hκ hmap⟩
   obtain ⟨ν, hν⟩ := h.exists_mixingRepresentative
   let κ : Kernel Ω S :=
-    ⟨fun ω ↦ (ν ω : Measure S), measurable_subtype_coe.comp hν.measurable_mixingRepresentative⟩
+    ⟨fun ω ↦ (ν ω : Measure S), measurable_subtypeVal.comp hν.measurable_mixingRepresentative⟩
   have hκ : IsMarkovKernel κ :=
     ⟨fun ω ↦ by change IsProbabilityMeasure (ν ω : Measure S); infer_instance⟩
   refine ⟨κ, hκ, ?_⟩

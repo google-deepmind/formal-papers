@@ -30,6 +30,11 @@ monotonicity, and bounded variation, formalized under standard Lean axioms.
   `twoSidedSkorokhodReflect_lt_of_osc`, `lt_twoSidedSkorokhodReflect_of_osc`,
   `monotoneOn_or_antitoneOn_twoSidedSkorokhodShift_of_osc`,
   `boundedVariationOn_twoSidedSkorokhodShift`.
+
+## References
+
+* Bowen Xie, Yijin Gao, *Joint Pricing and Innovation Control in Regulated Recycling-Rate
+  Diffusion*, arXiv:2604.01402 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

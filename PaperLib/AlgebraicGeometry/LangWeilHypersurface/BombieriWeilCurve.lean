@@ -17,6 +17,7 @@ import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Equiv
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.SeparablyGenerated
 
 /-!
@@ -97,7 +98,7 @@ private theorem map_mem_adjoin_range_of_fixes_base {k₁ E kbar Ebar : Type*}
     rw [IntermediateField.adjoin_le_iff]
     rintro _ ⟨a, rfl⟩
     change ψ (algebraMap E Ebar (a : E)) ∈ Sbar
-    rw [hbase a.1]
+    rw [hbase a.val]
     exact IntermediateField.subset_adjoin _ _ ⟨a, rfl⟩
   exact hle hz
 
@@ -617,7 +618,7 @@ private theorem asymptotic_bound_of_galois_baseChange
       rw [pow_succ, pow_mul, ih]
       have hcard := FiniteField.pow_card c
       rwa [← Nat.card_eq_fintype_card] at hcard
-  let σ_m_alg : kbar ≃ₐ[k₁] kbar := { toRingEquiv := σ_m, commutes' := hσ_m_k₁ }
+  let σ_m_alg : kbar ≃ₐ[k₁] kbar := AlgEquiv.ofCommutes σ_m hσ_m_k₁
   obtain ⟨Φ_m, hΦ_m_const, hΦ_m_base⟩ := hΦ_lift σ_m_alg
   have hΦ_m_symm_const : ∀ c : kbar,
       Φ_m.symm (algebraMap kbar Ebar c) = algebraMap kbar Ebar (σ_m.symm c) := fun c ↦ by
@@ -646,19 +647,19 @@ private theorem asymptotic_bound_of_galois_baseChange
     exact map_mem_adjoin_range_of_fixes_base F₁ Φ_m.symm.toRingEquiv
       (fun c ↦ ⟨σ_m.symm c, hΦ_m_symm_const c⟩) hΦ_m_symm_base hz
   let Φ_m_L : Lbar ≃+* Lbar :=
-    { toFun := fun z ↦ ⟨Φ_m z.1, hΦ_m_Lbar z.1 z.2⟩
-      invFun := fun z ↦ ⟨Φ_m.symm z.1, hΦ_m_symm_Lbar z.1 z.2⟩
-      left_inv := fun z ↦ Subtype.ext (Φ_m.symm_apply_apply z.1)
-      right_inv := fun z ↦ Subtype.ext (Φ_m.apply_symm_apply z.1)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul Φ_m x.1 y.1)
-      map_add' := fun x y ↦ Subtype.ext (map_add Φ_m x.1 y.1) }
+    { toFun := fun z ↦ ⟨Φ_m z.val, hΦ_m_Lbar z.val z.property⟩
+      invFun := fun z ↦ ⟨Φ_m.symm z.val, hΦ_m_symm_Lbar z.val z.property⟩
+      left_inv := fun z ↦ Subtype.ext (Φ_m.symm_apply_apply z.val)
+      right_inv := fun z ↦ Subtype.ext (Φ_m.apply_symm_apply z.val)
+      map_mul' := fun x y ↦ Subtype.ext (map_mul Φ_m x.val y.val)
+      map_add' := fun x y ↦ Subtype.ext (map_add Φ_m x.val y.val) }
   let Φ_m_F : Fbar ≃+* Fbar :=
-    { toFun := fun z ↦ ⟨Φ_m z.1, hΦ_m_Fbar z.1 z.2⟩
-      invFun := fun z ↦ ⟨Φ_m.symm z.1, hΦ_m_symm_Fbar z.1 z.2⟩
-      left_inv := fun z ↦ Subtype.ext (Φ_m.symm_apply_apply z.1)
-      right_inv := fun z ↦ Subtype.ext (Φ_m.apply_symm_apply z.1)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul Φ_m x.1 y.1)
-      map_add' := fun x y ↦ Subtype.ext (map_add Φ_m x.1 y.1) }
+    { toFun := fun z ↦ ⟨Φ_m z.val, hΦ_m_Fbar z.val z.property⟩
+      invFun := fun z ↦ ⟨Φ_m.symm z.val, hΦ_m_symm_Fbar z.val z.property⟩
+      left_inv := fun z ↦ Subtype.ext (Φ_m.symm_apply_apply z.val)
+      right_inv := fun z ↦ Subtype.ext (Φ_m.apply_symm_apply z.val)
+      map_mul' := fun x y ↦ Subtype.ext (map_mul Φ_m x.val y.val)
+      map_add' := fun x y ↦ Subtype.ext (map_add Φ_m x.val y.val) }
   have hΦ_m_L_const :
       ∀ c : kbar, Φ_m_L (algebraMap kbar Lbar c) = algebraMap kbar Lbar (σ_m c) :=
     fun c ↦ Subtype.ext (hΦ_m_const c)
@@ -745,7 +746,7 @@ private theorem asymptotic_bound_of_galois_baseChange
       rintro w hw
       rw [Set.mem_singleton_iff.mp hw]
       apply Subtype.ext
-      change Φ_m xL.1 = xL.1
+      change Φ_m xL.val = xL.val
       rw [hxL_val, hΦ_m_base xE]
     exact hle hz
   have hxLr_tr : Transcendental K_r xL := hxL_tr.restrictScalars (algebraMap K_r kbar).injective
@@ -1123,29 +1124,28 @@ private theorem asymptotic_bound_of_galois_closure {k : Type u} {F k₁ E : Type
     { toFun := fun σ ↦
         let f := Algebra.TensorProduct.congr (σ.restrictScalars k₁)
           (AlgEquiv.refl : kbar ≃ₐ[k₁] kbar)
-        { toRingEquiv := f.toRingEquiv
-          commutes' := fun ⟨z, hz⟩ ↦ by
-            let fixLbar : IntermediateField kbar Ebar :=
-              { carrier := {w : Ebar | f w = w}
-                mul_mem' := fun ha hb ↦ by
-                  simp only [Set.mem_ofPred_eq] at ha hb ⊢; rw [map_mul, ha, hb]
-                one_mem' := map_one f
-                add_mem' := fun ha hb ↦ by
-                  simp only [Set.mem_ofPred_eq] at ha hb ⊢; rw [map_add, ha, hb]
-                zero_mem' := map_zero f
-                inv_mem' := fun _ ha ↦ by
-                  simp only [Set.mem_ofPred_eq] at ha ⊢; rw [map_inv₀, ha]
-                algebraMap_mem' := fun c ↦ by
-                  change f (1 ⊗ₜ[k₁] c) = 1 ⊗ₜ[k₁] c
-                  simp [f] }
-            have hfix : Lbar ≤ fixLbar := by
-              rw [IntermediateField.adjoin_le_iff]
-              rintro _ ⟨a, rfl⟩
-              change f ((a : E) ⊗ₜ[k₁] (1 : kbar)) = (a : E) ⊗ₜ[k₁] (1 : kbar)
-              simp only [f, Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul,
-                AlgEquiv.coe_toAlgHom, AlgEquiv.coe_refl, id_eq, AlgEquiv.restrictScalars_apply]
-              exact congrArg (· ⊗ₜ[k₁] (1 : kbar)) (σ.commutes a)
-            exact hfix hz }
+        AlgEquiv.ofCommutes f.toRingEquiv fun ⟨z, hz⟩ ↦ by
+          let fixLbar : IntermediateField kbar Ebar :=
+            { carrier := {w : Ebar | f w = w}
+              mul_mem' := fun ha hb ↦ by
+                simp only [Set.mem_ofPred_eq] at ha hb ⊢; rw [map_mul, ha, hb]
+              one_mem' := map_one f
+              add_mem' := fun ha hb ↦ by
+                simp only [Set.mem_ofPred_eq] at ha hb ⊢; rw [map_add, ha, hb]
+              zero_mem' := map_zero f
+              inv_mem' := fun _ ha ↦ by
+                simp only [Set.mem_ofPred_eq] at ha ⊢; rw [map_inv₀, ha]
+              algebraMap_mem' := fun c ↦ by
+                change f (1 ⊗ₜ[k₁] c) = 1 ⊗ₜ[k₁] c
+                simp [f] }
+          have hfix : Lbar ≤ fixLbar := by
+            rw [IntermediateField.adjoin_le_iff]
+            rintro _ ⟨a, rfl⟩
+            change f ((a : E) ⊗ₜ[k₁] (1 : kbar)) = (a : E) ⊗ₜ[k₁] (1 : kbar)
+            simp only [f, Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul,
+              AlgEquiv.coe_toAlgHom, AlgEquiv.coe_refl, id_eq, AlgEquiv.restrictScalars_apply]
+            exact congrArg (· ⊗ₜ[k₁] (1 : kbar)) (σ.commutes a)
+          exact hfix hz
       map_one' := AlgEquiv.ext fun z ↦
         TensorProduct.inductionOn (motive := fun w : E ⊗[k₁] kbar ↦
             Algebra.TensorProduct.congr ((1 : E ≃ₐ[L₁] E).restrictScalars k₁)
@@ -1332,7 +1332,7 @@ private theorem exists_asymptotic_rationalPlaceCount_bound {k : Type u} {F : Typ
   let _ : Algebra.IsSeparable k⟮x⟯ F := hx_sep
   let _ : FiniteDimensional k⟮x⟯ F := hF.finiteDimensional_adjoin hx_tr
   have _ : Algebra.IsGeometricallyReduced k F := isGeometricallyReduced_of_separating hx_tr
-  exact asymptotic_bound_of_normalClosure (K₀ := k⟮x⟯) hF hex hx_tr fun z ↦ z.2
+  exact asymptotic_bound_of_normalClosure (K₀ := k⟮x⟯) hF hex hx_tr fun z ↦ z.property
 
 end GaloisAsymptotic
 

@@ -406,7 +406,7 @@ private lemma hardyAvg_superlevel_structure (hκ : 0 < κ) (hh_anti : AntitoneOn
   set E : Set ℝ := {t ∈ Ioc 0 κ | lam < hardyAvg h t}
   by_cases hE_emp : E = ∅
   · exact Or.inl hE_emp
-  have hE_ne : E.Nonempty := nonempty_iff_ne_empty.mpr hE_emp
+  have hE_ne : E.Nonempty := ne_empty_iff_nonempty.mp hE_emp
   have hH_anti := antitoneOn_hardyAvg hh_anti hh_int
   rcases lt_or_ge lam (hardyAvg h κ) with h_below | h_above
   · right; left

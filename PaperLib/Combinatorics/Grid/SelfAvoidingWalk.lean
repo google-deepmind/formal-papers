@@ -45,6 +45,11 @@ nonemptiness for $d \ge 1$, and Hammersley submultiplicativity $c_d(m + n) \le c
   `Combinatorics.sawCount_le_pow`, `Combinatorics.sawCount_add_le`,
   `Combinatorics.nonempty_selfAvoidingWalk`: exact small-step counts, exponential bounds,
   Hammersley submultiplicativity, and nonemptiness for positive dimension.
+
+## References
+
+* Youssef Lazar, *A lattice point counting approach for the study of the number of self-avoiding
+  walks on $\mathbb{Z}^{d}$*, arXiv:2504.13093 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -288,10 +293,10 @@ def equivBoundedSeq (d n : ℕ) :
       ⟨fun a ↦ w.apply_zero_coord a, fun i ↦ w.stepVector_sq_sum i,
         fun _ _ h ↦ w.apply_injective (funext h)⟩⟩
   invFun p :=
-    { toFun := fun k a ↦ (p.1 k a : ℤ)
-      start_eq := funext p.2.1
-      step_unit := p.2.2.1
-      injective := fun j k h ↦ p.2.2.2 j k (fun a ↦ congrFun h a) }
+    { toFun := fun k a ↦ (p.val k a : ℤ)
+      start_eq := funext p.property.1
+      step_unit := p.property.2.1
+      injective := fun j k h ↦ p.property.2.2 j k (fun a ↦ congrFun h a) }
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -332,25 +337,25 @@ def selfAvoidingWalkEquivPairBounds (d n : ℕ) :
               ∑ a : Fin d, (f k a - f j a) ^ 2 ≤ ((k : ℤ) - j) ^ 2 } where
   toFun w := ⟨w, w.start_eq, fun _ _ hjk ↦ ⟨w.one_le_sum_sq_sub hjk, w.sum_sq_sub_le hjk⟩⟩
   invFun p :=
-    { toFun := p.1
-      start_eq := p.2.1
+    { toFun := p.val
+      start_eq := p.property.1
       step_unit := fun i ↦ by
-        have h := p.2.2 i.castSucc i.succ (Fin.castSucc_lt_succ (i := i))
+        have h := p.property.2 i.castSucc i.succ (Fin.castSucc_lt_succ (i := i))
         have hsub : ((i.succ : ℤ) - i.castSucc) ^ 2 = 1 := by simp [Fin.val_castSucc]
         omega
       injective := fun j k hjk ↦ by
         rcases lt_trichotomy j k with h | rfl | h
-        · have h1 := (p.2.2 j k h).1
+        · have h1 := (p.property.2 j k h).1
           simp [hjk] at h1
         · rfl
-        · have h1 := (p.2.2 k j h).1
+        · have h1 := (p.property.2 k j h).1
           simp [hjk] at h1 }
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp, grind =]
 theorem selfAvoidingWalkEquivPairBounds_apply (d n : ℕ) (w : SelfAvoidingWalk d n) :
-    (selfAvoidingWalkEquivPairBounds d n w).1 = w :=
+    (selfAvoidingWalkEquivPairBounds d n w).val = w :=
   rfl
 
 @[simp, grind =]
@@ -360,7 +365,7 @@ theorem selfAvoidingWalkEquivPairBounds_symm_apply (d n : ℕ)
         ∀ j k : Fin (n + 1), j < k →
           1 ≤ ∑ a : Fin d, (f k a - f j a) ^ 2 ∧
             ∑ a : Fin d, (f k a - f j a) ^ 2 ≤ ((k : ℤ) - j) ^ 2 }) :
-    ⇑((selfAvoidingWalkEquivPairBounds d n).symm p) = p.1 :=
+    ⇑((selfAvoidingWalkEquivPairBounds d n).symm p) = p.val :=
   rfl
 
 /-- Equivalence between `SelfAvoidingWalk d n` and unit-norm step-increment matrices
@@ -378,31 +383,31 @@ def selfAvoidingWalkEquivStepVectors (d n : ℕ) :
       rw [w.apply_eq_sum_stepVector j a, w.apply_eq_sum_stepVector k a]
       exact congrFun hjk a⟩
   invFun x :=
-    { toFun := fun k a ↦ ∑ i : Fin n, if (i : ℕ) < k then x.1 a i else 0
-      start_eq := funext fun a ↦ SelfAvoidingWalk.prefixSum_zero (x.1 a)
+    { toFun := fun k a ↦ ∑ i : Fin n, if (i : ℕ) < k then x.val a i else 0
+      start_eq := funext fun a ↦ SelfAvoidingWalk.prefixSum_zero (x.val a)
       step_unit := fun i ↦ by
         have hstep : ∀ a : Fin d,
-            (∑ j : Fin n, if (j : ℕ) < i.succ then x.1 a j else 0) -
-              (∑ j : Fin n, if (j : ℕ) < i.castSucc then x.1 a j else 0) = x.1 a i := fun a ↦ by
-          change SelfAvoidingWalk.prefixSum (x.1 a) i.succ -
-            SelfAvoidingWalk.prefixSum (x.1 a) i.castSucc = x.1 a i
+            (∑ j : Fin n, if (j : ℕ) < i.succ then x.val a j else 0) -
+              (∑ j : Fin n, if (j : ℕ) < i.castSucc then x.val a j else 0) = x.val a i := fun a ↦ by
+          change SelfAvoidingWalk.prefixSum (x.val a) i.succ -
+            SelfAvoidingWalk.prefixSum (x.val a) i.castSucc = x.val a i
           rw [SelfAvoidingWalk.prefixSum_succ, add_sub_cancel_left]
         simp_rw [hstep]
-        exact x.2.1 i
-      injective := x.2.2 }
+        exact x.property.1 i
+      injective := x.property.2 }
   left_inv w := by
     ext k a
     exact (w.apply_eq_sum_stepVector k a).symm
   right_inv x := by
     ext a i
-    change SelfAvoidingWalk.prefixSum (x.1 a) i.succ -
-      SelfAvoidingWalk.prefixSum (x.1 a) i.castSucc = x.1 a i
+    change SelfAvoidingWalk.prefixSum (x.val a) i.succ -
+      SelfAvoidingWalk.prefixSum (x.val a) i.castSucc = x.val a i
     rw [SelfAvoidingWalk.prefixSum_succ, add_sub_cancel_left]
 
 @[simp, grind =]
 theorem selfAvoidingWalkEquivStepVectors_apply (d n : ℕ) (w : SelfAvoidingWalk d n)
     (a : Fin d) (i : Fin n) :
-    (selfAvoidingWalkEquivStepVectors d n w).1 a i = w.stepVector i a :=
+    (selfAvoidingWalkEquivStepVectors d n w).val a i = w.stepVector i a :=
   rfl
 
 @[simp, grind =]
@@ -413,7 +418,7 @@ theorem selfAvoidingWalkEquivStepVectors_symm_apply (d n : ℕ)
           (fun k : Fin (n + 1) ↦ fun a ↦ ∑ i : Fin n, if (i : ℕ) < k then x a i else 0) })
     (k : Fin (n + 1)) (a : Fin d) :
     (selfAvoidingWalkEquivStepVectors d n).symm x k a =
-      ∑ i : Fin n, if (i : ℕ) < k then x.1 a i else 0 :=
+      ∑ i : Fin n, if (i : ℕ) < k then x.val a i else 0 :=
   rfl
 
 /-! ### Signed standard-basis steps and small-step equivalences -/
@@ -540,10 +545,10 @@ noncomputable def selfAvoidingWalkEquivSignedSteps (d n : ℕ) :
       rw [← h1, ← h2]
       exact congrFun hjk a⟩
   invFun s :=
-    { toFun := signedWalkFun s.1
-      start_eq := signedWalkFun_zero s.1
-      step_unit := signedWalkFun_step_sq_sum s.1
-      injective := s.2 }
+    { toFun := signedWalkFun s.val
+      start_eq := signedWalkFun_zero s.val
+      step_unit := signedWalkFun_step_sq_sum s.val
+      injective := s.property }
   left_inv w := by
     ext k a
     have hs : ∀ i : Fin n,
@@ -562,8 +567,8 @@ noncomputable def selfAvoidingWalkEquivSignedSteps (d n : ℕ) :
     funext i
     exact signedBasis_injective d
       ((Classical.choose_spec (exists_signedBasis_of_sq_sum_eq_one
-        (signedWalkFun_step_sq_sum s.1 i))).symm.trans
-        (funext fun a ↦ signedWalkFun_succ_sub s.1 i a))
+        (signedWalkFun_step_sq_sum s.val i))).symm.trans
+        (funext fun a ↦ signedWalkFun_succ_sub s.val i a))
 
 /-- Equivalence `SelfAvoidingWalk d 0 ≃ Unit` for `0`-step walks. -/
 def selfAvoidingWalkZeroEquiv (d : ℕ) : SelfAvoidingWalk d 0 ≃ Unit where

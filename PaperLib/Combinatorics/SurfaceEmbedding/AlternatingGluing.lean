@@ -27,6 +27,11 @@ face-disjoint families of degree-4 faces each partitioning `V`, and proves:
 * `SimpleGraph.DoubleFourCyclePacking.iso`
 * `SimpleGraph.DoubleFourCyclePacking.admitsQuadrilateralEmbedding`
 * `SimpleGraph.DoubleFourCyclePacking.boxProd_pathGraph_add_one`
+
+## References
+
+* Christian Millichap, Fabian Salinas, *Embedding Grid Graphs on Surfaces*, arXiv:2104.12270
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -482,7 +487,7 @@ private noncomputable def boxProdPackingStep {V : Type u} [Fintype V] [Decidable
   let IdxAg := {i : Q.IdxA // i ∉ Set.range topEmb} ⊕ (Pcur.IdxA × Fin 2)
   let finAg : Fintype IdxAg := by classical exact inferInstance
   let dartAg : IdxAg → Gg.Dart
-    | .inl i => faceGluedDartInl G₁ G u v (Q.dartA i.1)
+    | .inl i => faceGluedDartInl G₁ G u v (Q.dartA i.val)
     | .inr (t, r) => faceGluedDartInl G₁ G u v ((rotationFacePerm G₁ Q.rot ^ (twoMul r).val) (a t))
   let IdxBg := Q.IdxB ⊕ Pcur.IdxB
   let finBg : Fintype IdxBg := inferInstance

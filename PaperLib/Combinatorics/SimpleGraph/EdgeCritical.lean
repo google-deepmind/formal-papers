@@ -28,6 +28,11 @@ chromatic number equals `k` and drops strictly below `k` upon deleting any singl
   `SimpleGraph.isEdgeChromaticCritical_cycleGraph_odd`,
   `SimpleGraph.not_isEdgeChromaticCritical_pathGraph_three`,
   `SimpleGraph.exists_isEdgeChromaticCritical_not_isVertexCritical`.
+
+## References
+
+* Guofei Zhou, *Some New Methods for Constructing 4-critical Planar Graphs*, arXiv:1508.07526
+  (2015) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -126,16 +131,6 @@ theorem isEdgeChromaticCritical_zero_iff : G.IsEdgeChromaticCritical 0 ↔ IsEmp
   rw [isEdgeChromaticCritical_iff, Nat.cast_zero, chromaticNumber_eq_zero_iff]
   exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, fun e _ ↦ isEmptyElim e.out.1⟩⟩
 
-private lemma colorable_one_iff_eq_bot : G.Colorable 1 ↔ G = ⊥ := by
-  constructor
-  · rintro ⟨C⟩
-    ext u v
-    simp only [bot_adj, iff_false]
-    intro huv
-    exact C.valid huv (Subsingleton.elim (C u) (C v))
-  · rintro rfl
-    exact ⟨Coloring.mk (fun _ ↦ 0) fun {u v} h ↦ False.elim h⟩
-
 /-- A graph is `1`-edge-chromatic-critical if and only if its vertex type is nonempty and the graph
 has no edges (`G = ⊥`). -/
 @[simp]
@@ -159,8 +154,8 @@ theorem isEdgeChromaticCritical_one_iff : G.IsEdgeChromaticCritical 1 ↔ Nonemp
 theorem isEdgeChromaticCritical_two_iff :
     G.IsEdgeChromaticCritical 2 ↔ ∃ e ∈ G.edgeSet, G.edgeSet = {e} := by
   rw [show (2 : ℕ) = 1 + 1 from rfl, isEdgeChromaticCritical_succ_iff_colorable,
-    colorable_one_iff_eq_bot]
-  simp only [colorable_one_iff_eq_bot, ← edgeSet_eq_empty, ← Set.nonempty_iff_ne_empty,
+    colorable_one_iff]
+  simp only [colorable_one_iff, ← edgeSet_eq_empty, Set.ne_empty_iff_nonempty,
     edgeSet_deleteEdges]
   constructor
   · rintro ⟨⟨e, he⟩, hsub⟩
@@ -228,10 +223,10 @@ theorem IsEdgeChromaticCritical.isVertexCritical_of_forall_exists_adj {k : ℕ}
       map_rel' := by
         intro x y hxy
         refine deleteEdges_adj.mpr ⟨hxy, fun heq ↦ ?_⟩
-        have hvmem : v ∈ s(x.1, y.1) := heq.symm ▸ Sym2.mem_mk_left v w
+        have hvmem : v ∈ s(x.val, y.val) := heq.symm ▸ Sym2.mem_mk_left v w
         rcases Sym2.mem_iff.mp hvmem with hvx | hvy
-        · exact x.2 hvx.symm
-        · exact y.2 hvy.symm }
+        · exact x.property hvx.symm
+        · exact y.property hvy.symm }
   exact (chromaticNumber_mono_of_hom f).trans_lt (h.2 s(v, w) (G.mem_edgeSet.mpr hvw))
 
 /-- Every finite complete graph `⊤` on `V` is `Fintype.card V`-edge-chromatic-critical. -/

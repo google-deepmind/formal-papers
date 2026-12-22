@@ -331,9 +331,9 @@ private lemma isCellular_basepointChangePreimage {x₀ x₁ : X} (γ : Path x₁
     have _ : T2Space (UniversalCover x₁) := hG₁.isCoveringMap.t2Space
     IsCellular ((UniversalCover.proj : UniversalCover x₀ → X) ⁻¹' univ)
       ((UniversalCover.proj : UniversalCover x₁ → X) ⁻¹' univ)
-      (TopCat.ofHom ⟨fun e ↦ ⟨UniversalCover.basepointChangeHomeomorph γ e.1, mem_univ _⟩,
+      (TopCat.ofHom ⟨fun e ↦ ⟨UniversalCover.basepointChangeHomeomorph γ e.val, mem_univ _⟩,
         ((UniversalCover.basepointChangeHomeomorph γ).continuous.comp
-          continuous_subtype_val).subtype_mk _⟩) := by
+          continuous_subtypeVal).subtype_mk _⟩) := by
   let hG₀ := isQuotientCoveringMap_universalCover_of_cwComplex_finiteDimensional x₀
   let hG₁ := isQuotientCoveringMap_universalCover_of_cwComplex_finiteDimensional x₁
   let C₀ : Set (UniversalCover x₀) := (UniversalCover.proj : UniversalCover x₀ → X) ⁻¹' univ
@@ -348,22 +348,23 @@ private lemma isCellular_basepointChangePreimage {x₀ x₁ : X} (γ : Path x₁
   have hc_eq : (cellPreimageEquiv (univ : Set X) hG₀.isCoveringMap n).symm p₀ = c :=
     Equiv.symm_apply_apply _ c
   let p₁ : Σ i : cell (univ : Set X) n, UniversalCover.proj ⁻¹' {map n i 0} :=
-    ⟨p₀.1, ⟨eHomeo p₀.2.1, (UniversalCover.proj_basepointChangeHomeomorph γ p₀.2.1).trans p₀.2.2⟩⟩
+    ⟨p₀.1, ⟨eHomeo p₀.2.val,
+        (UniversalCover.proj_basepointChangeHomeomorph γ p₀.2.val).trans p₀.2.property⟩⟩
   let c' : cell C₁ n := (cellPreimageEquiv (univ : Set X) hG₁.isCoveringMap n).symm p₁
   refine ⟨c', fun x hx _ ↦ ?_⟩
   change eHomeo (map n c x) = map n c' x
   have : PreconnectedSpace (closedBall (0 : Fin n → ℝ) 1) :=
     isPreconnected_iff_preconnectedSpace.1 (convex_closedBall 0 1).isPreconnected
-  let L₁ : closedBall (0 : Fin n → ℝ) 1 → UniversalCover x₁ := fun z ↦ eHomeo (map n c z.1)
-  let L₂ : closedBall (0 : Fin n → ℝ) 1 → UniversalCover x₁ := fun z ↦ map n c' z.1
+  let L₁ : closedBall (0 : Fin n → ℝ) 1 → UniversalCover x₁ := fun z ↦ eHomeo (map n c z.val)
+  let L₂ : closedBall (0 : Fin n → ℝ) 1 → UniversalCover x₁ := fun z ↦ map n c' z.val
   have hL₁ : Continuous L₁ := eHomeo.continuous.comp (continuous_map_closedBall c)
   have hL₂ : Continuous L₂ := continuous_map_closedBall c'
   have hcomp : UniversalCover.proj ∘ L₁ = UniversalCover.proj ∘ L₂ := by
     ext z
-    change (eHomeo (map n c z.1)).proj = (map n c' z.1).proj
+    change (eHomeo (map n c z.val)).proj = (map n c' z.val).proj
     rw [UniversalCover.proj_basepointChangeHomeomorph, ← hc_eq,
-      apply_map_cellPreimageEquiv_symm (univ : Set X) hG₀.isCoveringMap p₀ z.2,
-      apply_map_cellPreimageEquiv_symm (univ : Set X) hG₁.isCoveringMap p₁ z.2]
+      apply_map_cellPreimageEquiv_symm (univ : Set X) hG₀.isCoveringMap p₀ z.property,
+      apply_map_cellPreimageEquiv_symm (univ : Set X) hG₁.isCoveringMap p₁ z.property]
   have h0 : L₁ ⟨0, mem_closedBall_self zero_le_one⟩ =
       L₂ ⟨0, mem_closedBall_self zero_le_one⟩ := by
     change eHomeo (map n c 0) = map n c' 0
@@ -400,22 +401,22 @@ def universalCoverCellularChainComplexRepBasepointIso {x₀ x₁ : X} (γ : Path
   have hf_cell := isCellular_basepointChangePreimage γ.symm
   have hg_cell := isCellular_basepointChangePreimage γ
   let fTop : TopCat.of C₀ ⟶ TopCat.of C₁ :=
-    TopCat.ofHom ⟨fun e ↦ ⟨UniversalCover.basepointChangeHomeomorph γ.symm e.1, mem_univ _⟩,
+    TopCat.ofHom ⟨fun e ↦ ⟨UniversalCover.basepointChangeHomeomorph γ.symm e.val, mem_univ _⟩,
       ((UniversalCover.basepointChangeHomeomorph γ.symm).continuous.comp
-        continuous_subtype_val).subtype_mk _⟩
+        continuous_subtypeVal).subtype_mk _⟩
   let gTop : TopCat.of C₁ ⟶ TopCat.of C₀ :=
-    TopCat.ofHom ⟨fun e ↦ ⟨UniversalCover.basepointChangeHomeomorph γ e.1, mem_univ _⟩,
+    TopCat.ofHom ⟨fun e ↦ ⟨UniversalCover.basepointChangeHomeomorph γ e.val, mem_univ _⟩,
       ((UniversalCover.basepointChangeHomeomorph γ).continuous.comp
-        continuous_subtype_val).subtype_mk _⟩
+        continuous_subtypeVal).subtype_mk _⟩
   have hfg_top : fTop ≫ gTop = 𝟙 _ := by
     refine TopCat.ext fun e ↦ Subtype.ext ?_
     change UniversalCover.basepointChangeHomeomorph γ
-      (UniversalCover.basepointChangeHomeomorph γ.symm e.1) = e.1
+      (UniversalCover.basepointChangeHomeomorph γ.symm e.val) = e.val
     rw [← UniversalCover.basepointChangeHomeomorph_symm γ, Homeomorph.apply_symm_apply]
   have hgf_top : gTop ≫ fTop = 𝟙 _ := by
     refine TopCat.ext fun e ↦ Subtype.ext ?_
     change UniversalCover.basepointChangeHomeomorph γ.symm
-      (UniversalCover.basepointChangeHomeomorph γ e.1) = e.1
+      (UniversalCover.basepointChangeHomeomorph γ e.val) = e.val
     rw [← UniversalCover.basepointChangeHomeomorph_symm γ, Homeomorph.symm_apply_apply]
   have hfg_grp (n : ℕ) :
       cellularChainGroupMap C₀ C₁ hf_cell (ModuleCat.of R R) n ≫
@@ -442,7 +443,7 @@ def universalCoverCellularChainComplexRepBasepointIso {x₀ x₁ : X} (γ : Path
         UniversalCover.basepointChangeHomeomorph γ.symm
           ((preimageSMul (univ : Set X) hG₀ g) e : UniversalCover x₀)
       rw [coe_preimageSMul_apply, coe_preimageSMul_apply]
-      exact (basepointChangeHomeomorph_symm_smul γ g e.1).symm
+      exact (basepointChangeHomeomorph_symm_smul γ g e.val).symm
     exact cellularChainGroupMap_eq_of_eq C₀ C₁ _ _ htop R n
   let toResRep (n : ℕ) :
       Rep.of (cellularChainRepresentation (univ : Set X) hG₀ R n) ≅
@@ -601,7 +602,7 @@ private def cwComplexSubtype {E : Type u} [TopologicalSpace E] [T2Space E]
   let toSub (n : ℕ) (i : cell C n) : PartialEquiv (Fin n → ℝ) C :=
     { toFun x :=
         if hx : map n i x ∈ C then ⟨map n i x, hx⟩ else ⟨(hne n i).some, (hne n i).some_mem⟩
-      invFun y := (map n i).symm y.1
+      invFun y := (map n i).symm y.val
       source := ball 0 1
       target := Subtype.val ⁻¹' (openCell n i)
       map_source' x hx := by
@@ -616,11 +617,11 @@ private def cwComplexSubtype {E : Type u} [TopologicalSpace E] [T2Space E]
         simp only [hC, ↓reduceDIte]
         exact (map n i).left_inv (by rwa [source_eq])
       right_inv' y hy := by
-        have hmem : y.1 ∈ (map n i).target := by
+        have hmem : y.val ∈ (map n i).target := by
           simpa [openCell, ← source_eq (C := C) n i] using hy
-        have hright : map n i ((map n i).symm y.1) = y.1 := (map n i).right_inv hmem
+        have hright : map n i ((map n i).symm y.val) = y.val := (map n i).right_inv hmem
         apply Subtype.ext
-        simp [hright, y.2] }
+        simp [hright, y.property] }
   have hval (n : ℕ) (i : cell C n) (x : Fin n → ℝ) (hx : x ∈ closedBall 0 1) :
       (toSub n i x : E) = map n i x := by
     have hC : map n i x ∈ C := closedCell_subset_complex n i ⟨x, hx, rfl⟩
@@ -641,10 +642,10 @@ private def cwComplexSubtype {E : Type u} [TopologicalSpace E] [T2Space E]
         refine continuousOn_iff_continuous_domRestrict.2 ?_
         refine Continuous.subtype_mk ?_ _
         refine (continuousOn_iff_continuous_domRestrict.1
-          (RelCWComplex.continuousOn (C := C) n i)).congr fun x ↦ (hval n i x.1 x.2).symm
+          (RelCWComplex.continuousOn (C := C) n i)).congr fun x ↦ (hval n i x.val x.property).symm
       continuousOn_symm := fun n i ↦ by
         refine (RelCWComplex.continuousOn_symm (C := C) n i).comp
-          continuous_subtype_val.continuousOn fun y hy ↦ ?_
+          continuous_subtypeVal.continuousOn fun y hy ↦ ?_
         simpa [toSub, openCell, ← source_eq (C := C) n i] using hy
       pairwiseDisjoint' := by
         rintro ⟨n, i⟩ - ⟨m, j⟩ - hne'
@@ -665,19 +666,19 @@ private def cwComplexSubtype {E : Type u} [TopologicalSpace E] [T2Space E]
       closed' := fun A _ hA ↦ by
         have hclosedE : IsClosed (Subtype.val '' A) := by
           refine (CWComplex.closed C (Subtype.val '' A)
-            (by rintro _ ⟨y, -, rfl⟩; exact y.2)).2 fun n j ↦ ?_
+            (by rintro _ ⟨y, -, rfl⟩; exact y.property)).2 fun n j ↦ ?_
           have heq : Subtype.val '' A ∩ closedCell n j =
               Subtype.val '' (A ∩ toSub n j '' closedBall 0 1) := by
             rw [image_inter Subtype.val_injective, himg n j (closedBall 0 1) Subset.rfl, closedCell]
           rw [heq]
           exact (RelCWComplex.isClosed (C := C)).isClosedEmbedding_subtypeVal.isClosedMap _ (hA n j)
         rw [← preimage_image_eq A Subtype.val_injective]
-        exact hclosedE.preimage continuous_subtype_val
+        exact hclosedE.preimage continuous_subtypeVal
       union' := by
         refine subset_antisymm (subset_univ _) fun y _ ↦ ?_
-        have hy : y.1 ∈ ⋃ n, ⋃ j : cell C n, closedCell n j := by
+        have hy : y.val ∈ ⋃ n, ⋃ j : cell C n, closedCell n j := by
           rw [CWComplex.union (C := C)]
-          exact y.2
+          exact y.property
         simp only [mem_iUnion] at hy ⊢
         obtain ⟨n, j, x, hx, hxy⟩ := hy
         exact ⟨n, j, x, hx, Subtype.ext ((hval n j x hx).trans hxy)⟩ }
@@ -728,7 +729,7 @@ private lemma nontrivial_sphereTwo : Nontrivial SphereTwo := by
   let p : SphereTwo := ⟨EuclideanSpace.single 0 1, by simp⟩
   let q : SphereTwo := ⟨-EuclideanSpace.single 0 1, by simp⟩
   refine ⟨p, q, fun h ↦ ?_⟩
-  have h0 := congrArg (fun z : SphereTwo ↦ (z.1 : EuclideanSpace ℝ (Fin 3)) 0) h
+  have h0 := congrArg (fun z : SphereTwo ↦ (z.val : EuclideanSpace ℝ (Fin 3)) 0) h
   simp [p, q] at h0
   linarith
 
@@ -858,11 +859,11 @@ private lemma isSplitMono_universalCover_d_three_two_of_simplyConnected
   have _ : T2Space (UniversalCover x₀) := hG.isCoveringMap.t2Space
   let eProj : UniversalCover x₀ ≃ₜ X := UniversalCover.projHomeomorph x₀
   let fTop : TopCat.of C' ⟶ TopCat.of (univ : Set X) :=
-    TopCat.ofHom ⟨fun e ↦ ⟨eProj e.1, mem_univ _⟩,
-      (eProj.continuous.comp continuous_subtype_val).subtype_mk _⟩
+    TopCat.ofHom ⟨fun e ↦ ⟨eProj e.val, mem_univ _⟩,
+      (eProj.continuous.comp continuous_subtypeVal).subtype_mk _⟩
   let gTop : TopCat.of (univ : Set X) ⟶ TopCat.of C' :=
-    TopCat.ofHom ⟨fun x ↦ ⟨eProj.symm x.1, mem_univ _⟩,
-      (eProj.symm.continuous.comp continuous_subtype_val).subtype_mk _⟩
+    TopCat.ofHom ⟨fun x ↦ ⟨eProj.symm x.val, mem_univ _⟩,
+      (eProj.symm.continuous.comp continuous_subtypeVal).subtype_mk _⟩
   have hf_cell : IsCellular C' (univ : Set X) fTop := by
     refine isCellular_of_map_eq C' (univ : Set X) (fun _ h ↦ h.elim) fun n c ↦ ?_
     let p := cellPreimageEquiv (univ : Set X) hG.isCoveringMap n c
@@ -884,8 +885,8 @@ private lemma isSplitMono_universalCover_d_three_two_of_simplyConnected
     apply eProj.injective
     rw [eProj.apply_symm_apply, UniversalCover.projHomeomorph_apply]
     exact (apply_map_cellPreimageEquiv_symm (univ : Set X) hG.isCoveringMap p hx).symm
-  have hfg : fTop ≫ gTop = 𝟙 _ := TopCat.ext fun e ↦ Subtype.ext (eProj.symm_apply_apply e.1)
-  have hgf : gTop ≫ fTop = 𝟙 _ := TopCat.ext fun x ↦ Subtype.ext (eProj.apply_symm_apply x.1)
+  have hfg : fTop ≫ gTop = 𝟙 _ := TopCat.ext fun e ↦ Subtype.ext (eProj.symm_apply_apply e.val)
+  have hgf : gTop ≫ fTop = 𝟙 _ := TopCat.ext fun x ↦ Subtype.ext (eProj.apply_symm_apply x.val)
   have hfg_grp (n : ℕ) :
       cellularChainGroupMap C' (univ : Set X) hf_cell (ModuleCat.of ℤ ℤ) n ≫
         cellularChainGroupMap (univ : Set X) C' hg_cell (ModuleCat.of ℤ ℤ) n = 𝟙 _ := by

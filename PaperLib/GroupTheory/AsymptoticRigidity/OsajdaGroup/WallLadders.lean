@@ -466,7 +466,7 @@ private lemma ladder_subinterval_small_or_match {m : ℕ} {L : CutLadder m} {x�
       have h1 : (walkWord (osajdaPresentation.lbl (D'.rel f hf)) q₁)[j]'hj =
           flipLetter (D'.lbl ((D'.M.φ ^ (A.len - 1 - (k₀ + off + j))) A.start)) := by
         have hq1_eq : walkWord (osajdaPresentation.lbl (D'.rel f hf)) q₁ =
-            invWord ((List.finRange ℓ₁).map fun i ↦ D'.lbl ((D'.M.φ ^ i.1) aSub)) := by
+            invWord ((List.finRange ℓ₁).map fun i ↦ D'.lbl ((D'.M.φ ^ i.val) aSub)) := by
           dsimp only [q₁]; rw [hrev, hfw]
         simp only [hq1_eq, invWord_def, List.getElem_reverse, List.getElem_map,
           List.getElem_finRange, List.length_map, List.length_finRange, Fin.cast_mk, aSub]
@@ -512,13 +512,13 @@ private lemma ladder_subinterval_small_or_match {m : ℕ} {L : CutLadder m} {x�
   · left; rw [hℓ0]; simp
   · obtain ⟨s₁, hs₁_lo, hs₁_hi⟩ := exists_seg_of_lt LW (aW + c) (by omega)
     obtain ⟨s₂, hs₂_lo, hs₂_hi⟩ := exists_seg_of_lt LW (aW + c + ℓ - 1) (by omega)
-    have hs₁₂ : s₁.1 ≤ s₂.1 := by
+    have hs₁₂ : s₁.val ≤ s₂.val := by
       by_contra hgt
       have hle := segPos_mono LW (t₁ := s₂.succ) (t₂ := s₁.castSucc) (by simp; omega)
       omega
-    by_cases hmid : s₁.1 + 1 < s₂.1
+    by_cases hmid : s₁.val + 1 < s₂.val
     · right
-      let sm : Fin m := ⟨s₁.1 + 1, by omega⟩
+      let sm : Fin m := ⟨s₁.val + 1, by omega⟩
       have hsm_lo : aW + c ≤ segPos LW sm.castSucc := by
         have hEq : sm.castSucc = s₁.succ := Fin.ext (by simp [sm])
         rw [hEq]; omega
@@ -548,7 +548,7 @@ private lemma ladder_subinterval_small_or_match {m : ℕ} {L : CutLadder m} {x�
         · right
           exact ⟨s₁, c + 0, d₀, hd₀, hr, τ, by omega, by omega, by omega, hα, hm⟩
       · have hs₂_eq : s₂.castSucc = s₁.succ := Fin.ext (by
-          have hne : s₁.1 ≠ s₂.1 := fun h ↦ heq12 (Fin.ext h)
+          have hne : s₁.val ≠ s₂.val := fun h ↦ heq12 (Fin.ext h)
           simp; omega)
         let ℓ₁ := segPos LW s₁.succ - (aW + c)
         let ℓ₂ := (aW + c + ℓ) - segPos LW s₁.succ
@@ -757,11 +757,11 @@ private lemma ladder_geodesic_aux {m : ℕ} (L : CutLadder m) {x₀ xₘ : Osajd
             have hst := hs_lt t ht
             have hlen_le_N' : (arcs t).len ≤ N' := by
               have hinjA : Function.Injective (fun j : Fin (arcs t).len ↦
-                  (⟨(s_fn t + j.1) % N', Nat.mod_lt _ hN'_pos⟩ : Fin N')) := fun i j heq ↦ by
+                  (⟨(s_fn t + j.val) % N', Nat.mod_lt _ hN'_pos⟩ : Fin N')) := fun i j heq ↦ by
                 have hval := congrArg Fin.val heq; dsimp only at hval
-                have hd : (D'.M.φ ^ ((s_fn t + i.1) % N')) D'.dStart =
-                    (D'.M.φ ^ ((s_fn t + j.1) % N')) D'.dStart := by rw [hval]
-                rw [hs_dart t ht i.1 i.2, hs_dart t ht j.1 j.2] at hd
+                have hd : (D'.M.φ ^ ((s_fn t + i.val) % N')) D'.dStart =
+                    (D'.M.φ ^ ((s_fn t + j.val) % N')) D'.dStart := by rw [hval]
+                rw [hs_dart t ht i.val i.isLt, hs_dart t ht j.val j.isLt] at hd
                 have ⟨_, hj⟩ := hinj t t _ _ (by omega) (by omega) (D'.M.α.injective hd)
                 exact Fin.ext (by omega)
               simpa using Fintype.card_le_of_injective _ hinjA
@@ -884,7 +884,7 @@ private lemma ladder_geodesic_aux {m : ℕ} (L : CutLadder m) {x₀ xₘ : Osajd
         exact osajdaPresentation.folded _ _ _ _ hact_adj (LW.hq s ⟨j_seg, hj_seg⟩)
           (hact_lbl.trans he_lbl.symm)
       have hqRep_wd : walkWord (osajdaCoverLbl (L.R s).k) qRep =
-          (List.finRange (Lf - 1)).map fun j ↦ D'.lbl ((D'.M.φ ^ (j.1 + 1)) d₀) := by
+          (List.finRange (Lf - 1)).map fun j ↦ D'.lbl ((D'.M.φ ^ (j.val + 1)) d₀) := by
         refine (cast_rel_walkWord hr _).trans ?_
         have hqRaw_w : IsGraphWalk (osajdaPresentation.adj (D'.rel f hf)) qRaw :=
           D'.isGraphWalk_faceWalk f hf (D'.M.φ d₀) ((faceOf_φ D'.M d₀).trans hd₀) (Lf - 1)
@@ -895,7 +895,7 @@ private lemma ladder_geodesic_aux {m : ℕ} (L : CutLadder m) {x₀ xₘ : Osajd
         have hfw := D'.walkWord_faceWalk f hf (D'.M.φ d₀) ((faceOf_φ D'.M d₀).trans hd₀) (Lf - 1)
         have hget : (walkWord (osajdaPresentation.lbl (D'.rel f hf)) qRaw)[j]'(by
             rw [walkWord_length]; exact hj') =
-            ((List.finRange (Lf - 1)).map fun i ↦ D'.lbl ((D'.M.φ ^ i.1) (D'.M.φ d₀)))[j]'(by
+            ((List.finRange (Lf - 1)).map fun i ↦ D'.lbl ((D'.M.φ ^ i.val) (D'.M.φ d₀)))[j]'(by
               simp only [List.length_map, List.length_finRange]; exact hj') := by
                 dsimp only [qRaw]; simp only [hfw]
         simp only [walkWord_def, List.getElem_map, List.getElem_finRange, Fin.cast_mk] at hget
@@ -966,31 +966,32 @@ theorem osajda_ladderGeodesicHyp : LadderGeodesicHyp := by
     omega
   · have hlen_eq : segPos LW s.succ - segPos LW s.castSucc = LW.len s := by
       rw [segPos_succ LW s]; omega
-    refine ⟨fun i ↦ LW.q s ⟨i.1, by omega⟩, fun i ↦ LW.hq s ⟨i.1, by omega⟩, ?_, ?_⟩
+    refine ⟨fun i ↦ LW.q s ⟨i.val, by omega⟩, fun i ↦ LW.hq s ⟨i.val, by omega⟩, ?_, ?_⟩
     · dsimp only
       simp only [Fin.val_zero]
       have h0 : (⟨0, by omega⟩ : Fin (LW.len s + 1)) = 0 := rfl
       rw [h0]
-      by_cases hs0 : s.1 = 0
+      by_cases hs0 : s.val = 0
       · have hsEq : s = ⟨0, by have := L.hm; omega⟩ := Fin.ext hs0
         have hcast0 : s.castSucc = 0 := Fin.ext (by simp [hs0])
         rw [hcast0, segPos_zero, List.take_zero, osajdaPresentation.evalGroup_nil, mul_one]
         rw [hsEq]; exact LW.hstart
-      · have htk : p.take (segPos LW s.castSucc) = prefixFlat (segWord LW) s.1 (by omega) := by
-          rw [← hfull]; exact fullWord_take_segPos LW s.1 (by omega)
+      · have htk : p.take (segPos LW s.castSucc) = prefixFlat (segWord LW) s.val (by omega) := by
+          rw [← hfull]; exact fullWord_take_segPos LW s.val (by omega)
         rw [htk]
-        have hprev := fullWord_evalGroup_prefix LW (s.1 - 1) (by omega)
-        have hEq1 : prefixFlat (segWord LW) (s.1 - 1 + 1) (by omega) =
-            prefixFlat (segWord LW) s.1 (by omega) :=
+        have hprev := fullWord_evalGroup_prefix LW (s.val - 1) (by omega)
+        have hEq1 : prefixFlat (segWord LW) (s.val - 1 + 1) (by omega) =
+            prefixFlat (segWord LW) s.val (by omega) :=
           prefixFlat_eq_of_eq (segWord LW) (by omega) (by omega) (by omega)
         rw [hEq1] at hprev
         rw [hprev]
-        have hj := LW.hjoin (s.1 - 1) (by omega)
-        have hEq2 : (⟨s.1 - 1 + 1, by omega⟩ : Fin m) = s := Fin.ext (by simp; omega)
+        have hj := LW.hjoin (s.val - 1) (by omega)
+        have hEq2 : (⟨s.val - 1 + 1, by omega⟩ : Fin m) = s := Fin.ext (by simp; omega)
         rw [hEq2] at hj
         exact hj.symm
     · have hwd : walkWord (osajdaCoverLbl (L.R s).k)
-          (fun i : Fin ((segPos LW s.succ - segPos LW s.castSucc) + 1) ↦ LW.q s ⟨i.1, by omega⟩) =
+          (fun i : Fin ((segPos LW s.succ - segPos LW s.castSucc) + 1) ↦
+            LW.q s ⟨i.val, by omega⟩) =
           segWord LW s := by
         refine List.ext_getElem (by rw [walkWord_length, segWord_length]; exact hlen_eq)
           fun i hi _ ↦ ?_

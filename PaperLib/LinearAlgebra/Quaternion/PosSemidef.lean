@@ -64,6 +64,11 @@ $v \in \mathbb{H}^n$, with canonical normalization $v_{i_0} = 1$ whenever $H_{i_
   `Matrix.exists_isHermitian_not_posSemidef_fin_two`,
   `Matrix.exists_real_quadForm_nonneg_not_posSemidef_fin_two`: concrete intended-domain and
   sharpness witnesses on `Fin 2`.
+
+## References
+
+* Yanqing Liu, Jie Wang, *Quaternionic Sums of Squares, Moments, and Quaternionic Polynomial
+  Optimization*, arXiv:2605.12210 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -463,32 +468,32 @@ theorem posSemidef_and_quatRank_eq_one_iff {n : ℕ} {H : Matrix (Fin n) (Fin n)
       omega
     have hrect :
         H = Q * rectDiagonal n n (fun i : Fin (min n n) ↦
-          (d ⟨i.1, (Nat.lt_min.mp i.2).1⟩ : ℍ[ℝ])) * Qᴴ := by
+          (d ⟨i.val, (Nat.lt_min.mp i.isLt).1⟩ : ℍ[ℝ])) * Qᴴ := by
       rw [hHd]
       congr 2
       refine Matrix.ext fun i j ↦ ?_
       by_cases hij : i = j
       · subst hij
-        rw [diagonal_apply_eq, rectDiagonal_apply_same n n _ i i rfl (lt_min i.2 i.2)]
+        rw [diagonal_apply_eq, rectDiagonal_apply_same n n _ i i rfl (lt_min i.isLt i.isLt)]
       · rw [diagonal_apply_ne _ hij, rectDiagonal_apply_ne n n _ (Fin.val_ne_of_ne hij)]
-    have hsvd_d : ∀ i : Fin n, quatSingularValue H i.1 = d i := fun i ↦ by
+    have hsvd_d : ∀ i : Fin n, quatSingularValue H i.val = d i := fun i ↦ by
       simpa using quatSingularValue_eq_of_ordered_svd hQ hQ
-        (fun a b hab ↦ hanti (show (⟨a.1, _⟩ : Fin n) ≤ ⟨b.1, _⟩ from hab))
-        (fun a ↦ hnn _) hrect ⟨i.1, lt_min i.2 i.2⟩
+        (fun a b hab ↦ hanti (show (⟨a.val, _⟩ : Fin n) ≤ ⟨b.val, _⟩ from hab))
+        (fun a ↦ hnn _) hrect ⟨i.val, lt_min i.isLt i.isLt⟩
     classical
     have hcard : (Finset.univ.filter fun i : Fin n ↦ 0 < d i).card = 1 := by
       have hrc := quatRank_eq_card_pos_quatSingularValue H
       rw [hr] at hrc
       rw [hrc]
-      refine Finset.card_bij (fun (i : Fin n) _ ↦ (⟨i.1, lt_min i.2 i.2⟩ : Fin (min n n)))
+      refine Finset.card_bij (fun (i : Fin n) _ ↦ (⟨i.val, lt_min i.isLt i.isLt⟩ : Fin (min n n)))
         (fun i hi ↦ ?_)
-        (fun _ _ _ _ h ↦ Fin.ext (congrArg (fun x : Fin (min n n) ↦ x.1) h))
+        (fun _ _ _ _ h ↦ Fin.ext (congrArg (fun x : Fin (min n n) ↦ x.val) h))
         (fun j hj ↦ ?_)
       · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
         rwa [hsvd_d i]
       · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
-        refine ⟨⟨j.1, (Nat.lt_min.mp j.2).1⟩, ?_, Fin.ext rfl⟩
-        rwa [← hsvd_d ⟨j.1, (Nat.lt_min.mp j.2).1⟩]
+        refine ⟨⟨j.val, (Nat.lt_min.mp j.isLt).1⟩, ?_, Fin.ext rfl⟩
+        rwa [← hsvd_d ⟨j.val, (Nat.lt_min.mp j.isLt).1⟩]
     have hpos_iff : ∀ i : Fin n, 0 < d i ↔ (i : ℕ) < 1 := by
       intro i
       simpa [hcard] using antitone_pos_iff_lt_card hanti i

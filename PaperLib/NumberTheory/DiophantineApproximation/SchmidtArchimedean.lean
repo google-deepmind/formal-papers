@@ -458,7 +458,7 @@ private lemma minpoly_map_real_eq_prod_realFactor {M : Type*} [Field M] [NumberF
 for some `u : InfinitePlace M`. -/
 theorem exists_infinitePlace_eq_of_apply_rat {M : Type*} [Field M] [NumberField M]
     (w : AbsoluteValue M ℝ) (hwQ : ∀ q : ℚ, w (algebraMap ℚ M q) = |(q : ℝ)|) :
-    ∃ u : InfinitePlace M, u.1 = w := by
+    ∃ u : InfinitePlace M, u.val = w := by
   classical
   obtain ⟨α, hα⟩ := Field.exists_primitive_element ℚ M
   have happrox (r : ℝ) : ∃ seq : ℕ → ℚ, Tendsto (fun m ↦ (seq m : ℝ)) atTop (𝓝 r) := by
@@ -667,7 +667,7 @@ theorem exists_infinitePlace_eq_of_apply_rat {M : Type*} [Field M] [NumberField 
                   rw [map_mul, map_pow, map_pow, hwQ]
                   gcongr
     have heval_lim : Tendsto (fun k ↦ |((f.eval (reSeq u (sub k)) : ℚ) : ℝ)|) atTop
-        (𝓝 (u.1 (Polynomial.aeval α f))) := by
+        (𝓝 (u.val (Polynomial.aeval α f))) := by
       have him0 : (u.embedding α).im = 0 := by
         have hconj : starRingEnd ℂ (u.embedding α) = u.embedding α := by
           simpa [ComplexEmbedding.conjugate] using
@@ -675,9 +675,9 @@ theorem exists_infinitePlace_eq_of_apply_rat {M : Type*} [Field M] [NumberField 
         exact Complex.conj_eq_iff_im.mp hconj
       have hα_eq : u.embedding α = ((u.embedding α).re : ℂ) :=
         Complex.ext (by simp) (by simp [him0])
-      have hu_val : u.1 (Polynomial.aeval α f) =
+      have hu_val : u.val (Polynomial.aeval α f) =
           |Polynomial.aeval (u.embedding α).re f| := by
-        rw [show u.1 (Polynomial.aeval α f) = u (Polynomial.aeval α f) from rfl,
+        rw [show u.val (Polynomial.aeval α f) = u (Polynomial.aeval α f) from rfl,
           ← InfinitePlace.norm_embedding_eq]
         have h1 : u.embedding (Polynomial.aeval α f) = Polynomial.aeval (u.embedding α) f := by
           rw [Polynomial.aeval_def, Polynomial.aeval_def, Polynomial.hom_eval₂]
@@ -889,9 +889,9 @@ theorem exists_infinitePlace_eq_of_apply_rat {M : Type*} [Field M] [NumberField 
         _ = Ctot * w (ι k ^ 2 + 1) := by
             simp only [Ctot, Finset.sum_mul, mul_assoc]
     set z := u.embedding (Polynomial.aeval α f)
-    suffices h : ∀ ε > 0, |u.1 (Polynomial.aeval α f) - w (Polynomial.aeval α f)| ≤ ε by
+    suffices h : ∀ ε > 0, |u.val (Polynomial.aeval α f) - w (Polynomial.aeval α f)| ≤ ε by
       by_contra hne
-      have hpos : 0 < |u.1 (Polynomial.aeval α f) - w (Polynomial.aeval α f)| :=
+      have hpos : 0 < |u.val (Polynomial.aeval α f) - w (Polynomial.aeval α f)| :=
         abs_pos.mpr (sub_ne_zero.mpr hne)
       linarith [h _ (half_pos hpos)]
     intro ε hε
@@ -957,8 +957,8 @@ theorem exists_infinitePlace_eq_of_apply_rat {M : Type*} [Field M] [NumberField 
       have hmul : |(tSeq k : ℝ) - (t' : ℝ)| * w (ι k) ≤ (ε / 5) * 2 := by
         nlinarith [abs_nonneg ((tSeq k : ℝ) - (t' : ℝ)), w.nonneg (ι k)]
       linarith
-    have hu_eq : u.1 (Polynomial.aeval α f) = ‖z‖ := by
-      rw [show u.1 (Polynomial.aeval α f) = u (Polynomial.aeval α f) from rfl,
+    have hu_eq : u.val (Polynomial.aeval α f) = ‖z‖ := by
+      rw [show u.val (Polynomial.aeval α f) = u (Polynomial.aeval α f) from rfl,
         ← InfinitePlace.norm_embedding_eq]
     rw [hu_eq]
     have htri := abs_sub_le ‖z‖ ‖(s' : ℂ) + (t' : ℂ) * Complex.I‖ (w (Polynomial.aeval α f))
@@ -974,13 +974,13 @@ theorem exists_infinitePlace_eq_of_apply_rat {M : Type*} [Field M] [NumberField 
 subfield `K` is the absolute value of an `InfinitePlace M` lying over `v`. -/
 theorem exists_infinitePlace_eq_of_liesOver {K M : Type*} [Field K] [NumberField K]
     [Field M] [NumberField M] [Algebra K M]
-    (v : InfinitePlace K) (w : AbsoluteValue M ℝ) [w.LiesOver v.1] :
-    ∃ u : InfinitePlace M, u.1 = w ∧ u.LiesOver v := by
+    (v : InfinitePlace K) (w : AbsoluteValue M ℝ) [w.LiesOver v.val] :
+    ∃ u : InfinitePlace M, u.val = w ∧ u.LiesOver v := by
   have hwQ (q : ℚ) : w (algebraMap ℚ M q) = |(q : ℝ)| := by
     have hcomp : algebraMap ℚ M q = algebraMap K M (algebraMap ℚ K q) :=
       IsScalarTower.algebraMap_apply ℚ K M q
-    rw [hcomp, LiesOver.apply_algebraMap v.1,
-      show v.1 (algebraMap ℚ K q) = v (algebraMap ℚ K q) from rfl,
+    rw [hcomp, LiesOver.apply_algebraMap v.val,
+      show v.val (algebraMap ℚ K q) = v (algebraMap ℚ K q) from rfl,
       ← InfinitePlace.norm_embedding_eq]
     have hq : v.embedding (algebraMap ℚ K q) = (q : ℂ) := by simp
     rw [hq, Complex.norm_ratCast]
@@ -993,7 +993,7 @@ theorem exists_infinitePlace_eq_of_liesOver {K M : Type*} [Field K] [NumberField
   have hu' : u (algebraMap K M x) = w (algebraMap K M x) := by
     simpa only [InfinitePlace.coe_apply] using
       congrFun (congrArg DFunLike.coe hu) (algebraMap K M x)
-  rw [hu', LiesOver.apply_algebraMap v.1]
+  rw [hu', LiesOver.apply_algebraMap v.val]
   rfl
 
 /-- Every infinite place of a number field `M` extends to an infinite place of any larger number

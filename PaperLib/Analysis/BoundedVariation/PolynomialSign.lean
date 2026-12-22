@@ -57,6 +57,11 @@ intervals $[a, b]$, on closed rays $[a, \infty)$, and on the whole real line $\m
   `MeasureTheory.intervalIntegral_abs_deriv_chebyshevThree_eq`, and
   `MeasureTheory.eVariationOn_chebyshevThree_Icc_eq`: non-vacuity witness $t / (1 + t^2)$ on
   $[0, \infty)$ and exact-equality Chebyshev cubic witness $4 t^3 - 3 t$ on $[-1, 1]$.
+
+## References
+
+* Xueke Pu, Wenli Zhou, Dongfen Bian, *Linear stability analysis of the Couette flow for the 2D
+  Euler-Poisson system*, arXiv:2401.17102 (2024) (source licensed under CC0 1.0).
 -/
 
 public section

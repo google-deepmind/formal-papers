@@ -3,7 +3,7 @@ module
 public import PaperLib.Probability.RandomMatrixUniversality.SelfConsistentResolvent
 public import PaperLib.Probability.RandomMatrixUniversality.LocalSemicircleLaw
 
-import TauCeti.Analysis.Matrix.Resolvent.Stability
+import PaperLib.Probability.RandomMatrixUniversality.MinorResolvent
 
 /-!
 # Deterministic Semicircle Stability, Vertical Bootstrap, and Minor Resolvent Algebra
@@ -526,17 +526,12 @@ section MinorResolvent
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- Extended principal minor resolvent `G^{(T)}(z) : Matrix n n ℂ`, agreeing with
+/-- Extended principal minor resolvent `G^{(T)}(z) : Matrix n n ℂ`, defined via
+`ProbabilityTheory.minorResEntry`: agreeing with
 `((A.submatrix (↑) (↑) : Matrix {a // a ∉ T} {a // a ∉ T} ℂ) - z • 1)⁻¹` off `T` and vanishing
 on rows and columns in `T`. -/
 def jMinRes (A : Matrix n n ℂ) (T : Finset n) (z : ℂ) : Matrix n n ℂ :=
-  fun i j ↦
-    if hi : i ∉ T then
-      if hj : j ∉ T then
-        ((A.submatrix ((↑) : {a : n // a ∉ T} → n) ((↑) : {a : n // a ∉ T} → n) - z • 1)⁻¹)
-          ⟨i, hi⟩ ⟨j, hj⟩
-      else 0
-    else 0
+  ProbabilityTheory.minorResEntry A z T
 
 /-- Definitional expansion of `Matrix.jMinRes`. -/
 theorem jMinRes_def (A : Matrix n n ℂ) (T : Finset n) (z : ℂ) (i j : n) :
@@ -546,17 +541,20 @@ theorem jMinRes_def (A : Matrix n n ℂ) (T : Finset n) (z : ℂ) (i j : n) :
           ((A.submatrix ((↑) : {a : n // a ∉ T} → n) ((↑) : {a : n // a ∉ T} → n) - z • 1)⁻¹)
             ⟨i, hi⟩ ⟨j, hj⟩
         else 0
-      else 0 := by rfl
+      else 0 := by
+  by_cases hi : i ∉ T <;> by_cases hj : j ∉ T <;>
+    simp [jMinRes, ProbabilityTheory.minorResEntry_def, ProbabilityTheory.minorRes_def,
+      ProbabilityTheory.minorMatrix_def, hi, hj]
 
 /-- `jMinRes A T z i j = 0` whenever `i ∈ T`. -/
 theorem minorRes_apply_of_mem_left (A : Matrix n n ℂ) {T : Finset n} {z : ℂ} {i : n}
-    (hi : i ∈ T) (j : n) : jMinRes A T z i j = 0 := by
-  rw [jMinRes_def]; simp [hi]
+    (hi : i ∈ T) (j : n) : jMinRes A T z i j = 0 :=
+  ProbabilityTheory.minorResEntry_of_mem_left A z hi j
 
 /-- `jMinRes A T z i j = 0` whenever `j ∈ T`. -/
 theorem minorRes_apply_of_mem_right (A : Matrix n n ℂ) {T : Finset n} {z : ℂ} (i : n) {j : n}
-    (hj : j ∈ T) : jMinRes A T z i j = 0 := by
-  rw [jMinRes_def]; simp [hj]
+    (hj : j ∈ T) : jMinRes A T z i j = 0 :=
+  ProbabilityTheory.minorResEntry_of_mem_right A z i hj
 
 /-- Off `T`, `jMinRes A T z i j` equals the `(i, j)` entry of the minor inverse. -/
 theorem minorRes_apply_of_notMem (A : Matrix n n ℂ) {T : Finset n} {z : ℂ} {i j : n}
@@ -564,60 +562,25 @@ theorem minorRes_apply_of_notMem (A : Matrix n n ℂ) {T : Finset n} {z : ℂ} {
     jMinRes A T z i j =
       ((A.submatrix ((↑) : {a : n // a ∉ T} → n) ((↑) : {a : n // a ∉ T} → n) - z • 1)⁻¹)
         ⟨i, hi⟩ ⟨j, hj⟩ := by
-  rw [jMinRes_def, dite_eq_left hi, dite_eq_left hj]
-
-private lemma inv_submatrix_equiv_self {m₁ m₂ : Type*} [Fintype m₁] [Fintype m₂]
-    [DecidableEq m₁] [DecidableEq m₂] (e : m₁ ≃ m₂) (M : Matrix m₂ m₂ ℂ) :
-    (M.submatrix e e)⁻¹ = M⁻¹.submatrix e e := by
-  have heq : M.submatrix e e = (Matrix.reindex e.symm e.symm) M := rfl
-  have heq2 : M⁻¹.submatrix e e = (Matrix.reindex e.symm e.symm) M⁻¹ := rfl
-  rw [heq, heq2, Matrix.inv_reindex]
+  rw [jMinRes, ProbabilityTheory.minorResEntry_of_notMem A z T hi hj,
+    ProbabilityTheory.minorRes_def, ProbabilityTheory.minorMatrix_def]
 
 /-- With `T = ∅`, `jMinRes A ∅ z = (A - z • 1)⁻¹`. -/
 @[simp, grind =]
 theorem jMinRes_empty (A : Matrix n n ℂ) (z : ℂ) :
     jMinRes A ∅ z = (A - z • 1)⁻¹ := by
   ext i j
-  have hi : i ∉ (∅ : Finset n) := Finset.notMem_empty i
-  have hj : j ∉ (∅ : Finset n) := Finset.notMem_empty j
-  rw [minorRes_apply_of_notMem A hi hj]
-  let e : {a : n // a ∉ (∅ : Finset n)} ≃ n :=
-    ⟨Subtype.val, fun a ↦ ⟨a, Finset.notMem_empty a⟩, fun ⟨_, _⟩ ↦ rfl, fun _ ↦ rfl⟩
-  have hsub : (A.submatrix ((↑) : {a : n // a ∉ (∅ : Finset n)} → n)
-      ((↑) : {a : n // a ∉ (∅ : Finset n)} → n) - z • 1) = (A - z • 1).submatrix e e := by
-    ext a b
-    simp [e, Matrix.one_apply, Subtype.ext_iff]
-  rw [hsub, inv_submatrix_equiv_self e (A - z • 1)]
-  rfl
+  exact ProbabilityTheory.minorResEntry_empty A z i j
 
 /-- If `A` is complex-symmetric (`Aᵀ = A`), then `jMinRes A T z` is also symmetric. -/
 theorem minorRes_transpose_of_transpose_eq {A : Matrix n n ℂ} (hA : Aᵀ = A) (T : Finset n)
-    (z : ℂ) : (jMinRes A T z)ᵀ = jMinRes A T z := by
-  ext i j
-  rw [Matrix.transpose_apply]
-  by_cases hi : i ∉ T
-  · by_cases hj : j ∉ T
-    · rw [minorRes_apply_of_notMem A hj hi, minorRes_apply_of_notMem A hi hj]
-      set M : Matrix {a : n // a ∉ T} {a : n // a ∉ T} ℂ :=
-        A.submatrix ((↑) : {a : n // a ∉ T} → n) ((↑) : {a : n // a ∉ T} → n) - z • 1
-      have hMt : Mᵀ = M := by
-        ext a b
-        have hab := congrFun (congrFun hA a.1) b.1
-        simp only [M, Matrix.transpose_apply, Matrix.sub_apply, Matrix.submatrix_apply,
-          Matrix.smul_apply, Matrix.one_apply, eq_comm] at hab ⊢
-        rw [hab]
-      have hinvt : (M⁻¹)ᵀ = M⁻¹ := by
-        rw [Matrix.transpose_nonsing_inv, hMt]
-      exact congrFun (congrFun hinvt ⟨i, hi⟩) ⟨j, hj⟩
-    · rw [minorRes_apply_of_mem_left A (not_not.mp hj),
-        minorRes_apply_of_mem_right A i (not_not.mp hj)]
-  · rw [minorRes_apply_of_mem_right A j (not_not.mp hi),
-      minorRes_apply_of_mem_left A (not_not.mp hi)]
+    (z : ℂ) : (jMinRes A T z)ᵀ = jMinRes A T z :=
+  ProbabilityTheory.minorResEntry_transpose_of_transpose_eq hA z T
 
 /-- Symmetry of entries of `jMinRes A T z` when `Aᵀ = A`. -/
 theorem minorRes_apply_symm {A : Matrix n n ℂ} (hA : Aᵀ = A) (T : Finset n) (z : ℂ) (i j : n) :
     jMinRes A T z j i = jMinRes A T z i j :=
-  congrFun (congrFun (minorRes_transpose_of_transpose_eq hA T z) i) j
+  ProbabilityTheory.minorResEntry_apply_symm hA z T i j
 
 end MinorResolvent
 
@@ -629,206 +592,32 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
 
 /-- Entrywise norm bound `‖jMinRes A T z i j‖ ≤ |z.im|⁻¹` for Hermitian `A` and `z.im ≠ 0`. -/
 theorem norm_minorRes_apply_le (hA : A.IsHermitian) (T : Finset n) {z : ℂ} (hz : z.im ≠ 0)
-    (i j : n) : ‖jMinRes A T z i j‖ ≤ |z.im|⁻¹ := by
-  by_cases hi : i ∉ T
-  · by_cases hj : j ∉ T
-    · rw [minorRes_apply_of_notMem A hi hj]
-      let AT : Matrix {a : n // a ∉ T} {a : n // a ∉ T} ℂ :=
-        A.submatrix ((↑) : {a : n // a ∉ T} → n) ((↑) : {a : n // a ∉ T} → n)
-      have hsub : AT.IsHermitian := hA.submatrix _
-      have hop := hsub.l2_opNorm_inv_sub_smul_one_le (z := z) (by simpa using hz)
-      exact (Matrix.norm_apply_le_l2_opNorm (AT - z • 1)⁻¹ ⟨i, hi⟩ ⟨j, hj⟩).trans
-        (by simpa using hop)
-    · rw [minorRes_apply_of_mem_right A i (not_not.mp hj), norm_zero]
-      exact inv_nonneg.mpr (abs_nonneg _)
-  · rw [minorRes_apply_of_mem_left A (not_not.mp hi), norm_zero]
-    exact inv_nonneg.mpr (abs_nonneg _)
+    (i j : n) : ‖jMinRes A T z i j‖ ≤ |z.im|⁻¹ :=
+  ProbabilityTheory.norm_minorResEntry_le_abs hA hz T i j
 
 /-- Positive imaginary part of diagonal entries of `jMinRes A T z` off `T` when `0 < z.im`. -/
 theorem je_im_minorRes_diag_pos (hA : A.IsHermitian) {T : Finset n} {z : ℂ} (hz : 0 < z.im)
-    {i : n} (hi : i ∉ T) : 0 < (jMinRes A T z i i).im := by
-  rw [minorRes_apply_of_notMem A hi hi]
-  have hsub : (A.submatrix ((↑) : {a : n // a ∉ T} → n)
-      ((↑) : {a : n // a ∉ T} → n)).IsHermitian := hA.submatrix _
-  exact hsub.im_inv_sub_smul_one_apply_self_pos (by simpa using hz) ⟨i, hi⟩
+    {i : n} (hi : i ∉ T) : 0 < (jMinRes A T z i i).im :=
+  ProbabilityTheory.im_minorResEntry_self_pos hA hz hi
 
 /-- Nonvanishing of diagonal entries of `jMinRes A T z` off `T` when `z.im ≠ 0`. -/
 theorem jMinRes_diag_ne_zero (hA : A.IsHermitian) {T : Finset n} {z : ℂ} (hz : z.im ≠ 0)
-    {i : n} (hi : i ∉ T) : jMinRes A T z i i ≠ 0 := by
-  rcases lt_or_gt_of_ne hz with hneg | hpos
-  · have hsub : (A.submatrix ((↑) : {a : n // a ∉ T} → n)
-        ((↑) : {a : n // a ∉ T} → n)).IsHermitian := hA.submatrix _
-    have him := hsub.im_inv_sub_smul_one_apply_self_pos (z := conj z)
-      (by simpa using neg_pos.mpr hneg) ⟨i, hi⟩
-    rw [← hsub.conjTranspose_inv_sub_smul_one z, Matrix.conjTranspose_apply] at him
-    rw [minorRes_apply_of_notMem A hi hi]
-    intro h0; simp [h0] at him
-  · exact fun h0 ↦ by have := hA.je_im_minorRes_diag_pos hpos hi; simp [h0] at this
+    {i : n} (hi : i ∉ T) : jMinRes A T z i i ≠ 0 :=
+  ProbabilityTheory.minorResEntry_self_ne_zero hA hz hi
 
 /-- **Minor Ward identity**: for Hermitian `A`, `z.im ≠ 0`, and `i ∉ T`,
 `∑ j : n, ‖jMinRes A T z i j‖ ^ 2 = (jMinRes A T z i i).im / z.im`. -/
 theorem sum_norm_minorRes_apply_sq (hA : A.IsHermitian) {T : Finset n} {z : ℂ} (hz : z.im ≠ 0)
     {i : n} (hi : i ∉ T) :
-    ∑ j : n, ‖jMinRes A T z i j‖ ^ 2 = (jMinRes A T z i i).im / z.im := by
-  have hsub : (A.submatrix ((↑) : {a : n // a ∉ T} → n)
-      ((↑) : {a : n // a ∉ T} → n)).IsHermitian := hA.submatrix _
-  have hw := hsub.sum_norm_inv_sub_smul_one_apply_sq (z := z) (by simpa using hz) ⟨i, hi⟩
-  rw [minorRes_apply_of_notMem A hi hi]
-  calc ∑ j : n, ‖jMinRes A T z i j‖ ^ 2
-      = ∑ j ∈ Finset.univ.filter (fun j : n ↦ j ∉ T), ‖jMinRes A T z i j‖ ^ 2 := by
-        symm
-        refine Finset.sum_subset (Finset.filter_subset _ _) fun j _ hj ↦ ?_
-        have hjT : j ∈ T := by simpa using hj
-        rw [minorRes_apply_of_mem_right A i hjT, norm_zero, zero_pow two_ne_zero]
-    _ = ∑ j : {a : n // a ∉ T},
-          ‖((A.submatrix ((↑) : {a : n // a ∉ T} → n) ((↑) : {a : n // a ∉ T} → n) - z • 1)⁻¹)
-            ⟨i, hi⟩ j‖ ^ 2 := by
-        refine Finset.sum_bij (fun j hj ↦ ⟨j, (Finset.mem_filter.mp hj).2⟩)
-          (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-          (fun ⟨j, hj⟩ _ ↦ ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩, rfl⟩)
-          (fun j hj ↦ by rw [minorRes_apply_of_notMem A hi (Finset.mem_filter.mp hj).2])
-    _ = _ := by simpa using hw
+    ∑ j : n, ‖jMinRes A T z i j‖ ^ 2 = (jMinRes A T z i i).im / z.im :=
+  ProbabilityTheory.sum_norm_minorResEntry_sq_row_of_notMem hA hz T hi
 
 /-- Parameter Lipschitz bound for `jMinRes A T z`:
 `‖jMinRes A T z i j - jMinRes A T w i j‖ ≤ |z.im|⁻¹ * ‖z - w‖ * |w.im|⁻¹`. -/
 theorem norm_minorRes_sub_parameter_le (hA : A.IsHermitian) (T : Finset n) {z w : ℂ}
     (hz : z.im ≠ 0) (hw : w.im ≠ 0) (i j : n) :
-    ‖jMinRes A T z i j - jMinRes A T w i j‖ ≤ |z.im|⁻¹ * ‖z - w‖ * |w.im|⁻¹ := by
-  by_cases hi : i ∉ T
-  · by_cases hj : j ∉ T
-    · rw [minorRes_apply_of_notMem A hi hj, minorRes_apply_of_notMem A hi hj]
-      let AT : Matrix {a : n // a ∉ T} {a : n // a ∉ T} ℂ :=
-        A.submatrix ((↑) : {a : n // a ∉ T} → n) ((↑) : {a : n // a ∉ T} → n)
-      have hsub : AT.IsHermitian := hA.submatrix _
-      have hst := hsub.norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_parameter
-        (z := z) (w := w) (by simpa using hz) (by simpa using hw)
-      exact (Matrix.norm_apply_le_l2_opNorm ((AT - z • 1)⁻¹ - (AT - w • 1)⁻¹)
-        ⟨i, hi⟩ ⟨j, hj⟩).trans (by simpa using hst)
-    · rw [minorRes_apply_of_mem_right A i (not_not.mp hj),
-        minorRes_apply_of_mem_right A i (not_not.mp hj), sub_self, norm_zero]
-      positivity
-  · rw [minorRes_apply_of_mem_left A (not_not.mp hi),
-      minorRes_apply_of_mem_left A (not_not.mp hi), sub_self, norm_zero]
-    positivity
-
-private def subInsertEquiv {T : Finset n} {k : n} (hk : k ∉ T) :
-    {a : {b : n // b ∉ T} // a ≠ ⟨k, hk⟩} ≃ {a : n // a ∉ insert k T} where
-  toFun x := ⟨x.1.1, fun h ↦ by
-    rcases Finset.mem_insert.mp h with hxk | hT
-    · exact x.2 (Subtype.ext hxk)
-    · exact x.1.2 hT⟩
-  invFun y := ⟨⟨y.1, fun hT ↦ y.2 (Finset.mem_insert_of_mem hT)⟩,
-    fun h ↦ y.2 (Finset.mem_insert.mpr (Or.inl (congrArg Subtype.val h)))⟩
-  left_inv x := rfl
-  right_inv y := rfl
-
-private lemma minorRes_insert_eq_submatrix_inv (A : Matrix n n ℂ) {T : Finset n} {z : ℂ}
-    {k : n} (hk : k ∉ T) {i j : n} (hi : i ∉ insert k T) (hj : j ∉ insert k T) :
-    let AT : Matrix {b : n // b ∉ T} {b : n // b ∉ T} ℂ :=
-      A.submatrix ((↑) : {b : n // b ∉ T} → n) ((↑) : {b : n // b ∉ T} → n)
-    jMinRes A (insert k T) z i j =
-      ((AT.submatrix ((↑) : {a : {b : n // b ∉ T} // a ≠ ⟨k, hk⟩} → {b : n // b ∉ T})
-          ((↑) : {a : {b : n // b ∉ T} // a ≠ ⟨k, hk⟩} → {b : n // b ∉ T}) - z • 1)⁻¹)
-        ((subInsertEquiv hk).symm ⟨i, hi⟩) ((subInsertEquiv hk).symm ⟨j, hj⟩) := by
-  intro AT
-  rw [minorRes_apply_of_notMem A hi hj]
-  let e := subInsertEquiv hk
-  have hsub : (AT.submatrix ((↑) : {a : {b : n // b ∉ T} // a ≠ ⟨k, hk⟩} → {b : n // b ∉ T})
-      ((↑) : {a : {b : n // b ∉ T} // a ≠ ⟨k, hk⟩} → {b : n // b ∉ T}) - z • 1) =
-      (A.submatrix ((↑) : {a : n // a ∉ insert k T} → n)
-        ((↑) : {a : n // a ∉ insert k T} → n) - z • 1).submatrix e e := by
-    ext a b
-    simp [AT, e, subInsertEquiv, Matrix.one_apply, Subtype.ext_iff]
-  rw [hsub, inv_submatrix_equiv_self e]
-  simp [e]
-
-private lemma inv_sub_smul_one_offDiag_row {m : Type*} [Fintype m] [DecidableEq m]
-    {B : Matrix m m ℂ} (hB : B.IsHermitian) {z : ℂ} (hz : z.im ≠ 0) (i : m)
-    (k : {a : m // a ≠ i}) :
-    (B - z • 1)⁻¹ i k.1 = -((B - z • 1)⁻¹ i i) *
-      ∑ a : {a : m // a ≠ i}, B i a.1 *
-        ((B.submatrix ((↑) : {a : m // a ≠ i} → m) ((↑) : {a : m // a ≠ i} → m) -
-          z • 1)⁻¹) a k := by
-  let R := (B - z • 1)⁻¹
-  let B' : Matrix {a : m // a ≠ i} {a : m // a ≠ i} ℂ := B.submatrix (↑) (↑)
-  let R' := (B' - z • 1)⁻¹
-  have hu := (isUnit_iff_isUnit_det _).mp (hB.isUnit_sub_smul_one_of_im_ne_zero (by simpa using hz))
-  have hu' := (isUnit_iff_isUnit_det _).mp
-    ((hB.submatrix ((↑) : {a : m // a ≠ i} → m)).isUnit_sub_smul_one_of_im_ne_zero
-      (by simpa using hz))
-  have hmul : R * (B - z • 1) = 1 := Matrix.nonsing_inv_mul _ hu
-  have hmul' : (B' - z • 1) * R' = 1 := Matrix.mul_nonsing_inv _ hu'
-  have hsys : (fun l : {a : m // a ≠ i} ↦ R i l.1) ᵥ* (B' - z • 1) =
-      -(R i i • fun a : {a : m // a ≠ i} ↦ B i a.1) := by
-    ext l
-    have hl := congrFun (congrFun hmul i) l.1
-    rw [Matrix.mul_apply, ← Finset.add_sum_erase _ _ (Finset.mem_univ i),
-      show (1 : Matrix m m ℂ) i l.1 = 0 by simp [l.2.symm],
-      show (B - z • 1) i l.1 = B i l.1 by simp [l.2.symm]] at hl
-    have hbij : ∑ x ∈ Finset.univ.erase i, R i x * (B - z • 1) x l.1 =
-        ∑ a : {a : m // a ≠ i}, R i a.1 * (B' - z • 1) a l := by
-      refine Finset.sum_bij (fun x hx ↦ ⟨x, (Finset.mem_erase.mp hx).1⟩)
-        (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun ⟨a, ha⟩ _ ↦ ⟨a, Finset.mem_erase.mpr ⟨ha, Finset.mem_univ a⟩, rfl⟩)
-        (fun x hx ↦ by simp [B', Matrix.one_apply, Subtype.ext_iff])
-    rw [hbij] at hl
-    change ∑ a : {a : m // a ≠ i}, R i a.1 * (B' - z • 1) a l = -(R i i * B i l.1)
-    linear_combination hl
-  have hrow : (fun l : {a : m // a ≠ i} ↦ R i l.1) =
-      -(R i i • ((fun a : {a : m // a ≠ i} ↦ B i a.1) ᵥ* R')) := by
-    calc (fun l : {a : m // a ≠ i} ↦ R i l.1)
-        = (fun l : {a : m // a ≠ i} ↦ R i l.1) ᵥ* ((B' - z • 1) * R') := by
-          rw [hmul', vecMul_one]
-      _ = ((fun l : {a : m // a ≠ i} ↦ R i l.1) ᵥ* (B' - z • 1)) ᵥ* R' :=
-          (vecMul_vecMul _ _ _).symm
-      _ = -(R i i • ((fun a : {a : m // a ≠ i} ↦ B i a.1) ᵥ* R')) := by
-          rw [hsys, neg_vecMul, smul_vecMul]
-  have hk := congrFun hrow k
-  simpa [vecMul, dotProduct, R, R', B'] using hk
-
-private lemma inv_sub_smul_one_offDiag_col {m : Type*} [Fintype m] [DecidableEq m]
-    {B : Matrix m m ℂ} (hB : B.IsHermitian) {z : ℂ} (hz : z.im ≠ 0) (i : m)
-    (j : {a : m // a ≠ i}) :
-    (B - z • 1)⁻¹ j.1 i = -((B - z • 1)⁻¹ i i) *
-      ∑ a : {a : m // a ≠ i},
-        ((B.submatrix ((↑) : {a : m // a ≠ i} → m) ((↑) : {a : m // a ≠ i} → m) - z • 1)⁻¹) j a *
-          B a.1 i := by
-  let R := (B - z • 1)⁻¹
-  let B' : Matrix {a : m // a ≠ i} {a : m // a ≠ i} ℂ := B.submatrix (↑) (↑)
-  let R' := (B' - z • 1)⁻¹
-  have hu := (isUnit_iff_isUnit_det _).mp (hB.isUnit_sub_smul_one_of_im_ne_zero (by simpa using hz))
-  have hu' := (isUnit_iff_isUnit_det _).mp
-    ((hB.submatrix ((↑) : {a : m // a ≠ i} → m)).isUnit_sub_smul_one_of_im_ne_zero
-      (by simpa using hz))
-  have hmul : (B - z • 1) * R = 1 := Matrix.mul_nonsing_inv _ hu
-  have hmul' : R' * (B' - z • 1) = 1 := Matrix.nonsing_inv_mul _ hu'
-  have hsys : (B' - z • 1) *ᵥ (fun l : {a : m // a ≠ i} ↦ R l.1 i) =
-      -(R i i • fun a : {a : m // a ≠ i} ↦ B a.1 i) := by
-    ext l
-    have hl := congrFun (congrFun hmul l.1) i
-    rw [Matrix.mul_apply, ← Finset.add_sum_erase _ _ (Finset.mem_univ i),
-      show (1 : Matrix m m ℂ) l.1 i = 0 by simp [l.2],
-      show (B - z • 1) l.1 i = B l.1 i by simp [l.2]] at hl
-    have hbij : ∑ x ∈ Finset.univ.erase i, (B - z • 1) l.1 x * R x i =
-        ∑ a : {a : m // a ≠ i}, (B' - z • 1) l a * R a.1 i := by
-      refine Finset.sum_bij (fun x hx ↦ ⟨x, (Finset.mem_erase.mp hx).1⟩)
-        (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun ⟨a, ha⟩ _ ↦ ⟨a, Finset.mem_erase.mpr ⟨ha, Finset.mem_univ a⟩, rfl⟩)
-        (fun x hx ↦ by simp [B', Matrix.one_apply, Subtype.ext_iff])
-    rw [hbij] at hl
-    change ∑ a : {a : m // a ≠ i}, (B' - z • 1) l a * R a.1 i = -(R i i * B l.1 i)
-    linear_combination hl
-  have hcol : (fun l : {a : m // a ≠ i} ↦ R l.1 i) =
-      -(R i i • (R' *ᵥ fun a : {a : m // a ≠ i} ↦ B a.1 i)) := by
-    calc (fun l : {a : m // a ≠ i} ↦ R l.1 i)
-        = (R' * (B' - z • 1)) *ᵥ (fun l : {a : m // a ≠ i} ↦ R l.1 i) := by
-          rw [hmul', one_mulVec]
-      _ = R' *ᵥ ((B' - z • 1) *ᵥ fun l : {a : m // a ≠ i} ↦ R l.1 i) :=
-          (mulVec_mulVec _ _ _).symm
-      _ = -(R i i • (R' *ᵥ fun a : {a : m // a ≠ i} ↦ B a.1 i)) := by
-          rw [hsys, mulVec_neg, mulVec_smul]
-  have hj := congrFun hcol j
-  simpa [mulVec, dotProduct, R, R', B'] using hj
+    ‖jMinRes A T z i j - jMinRes A T w i j‖ ≤ |z.im|⁻¹ * ‖z - w‖ * |w.im|⁻¹ :=
+  ProbabilityTheory.norm_minorResEntry_sub_parameter_le hA hz hw T i j
 
 /-- **Off-diagonal row expansion for minor resolvents**: for Hermitian `A`, `z.im ≠ 0`, `i ∉ T`,
 and `k ∉ insert i T`,
@@ -838,38 +627,14 @@ theorem minorRes_offDiag_eq (hA : A.IsHermitian) {T : Finset n} {z : ℂ} (hz : 
     jMinRes A T z i k =
       -jMinRes A T z i i * ∑ a : n, A i a * jMinRes A (insert i T) z a k := by
   have hkT : k ∉ T := fun h ↦ hk (Finset.mem_insert_of_mem h)
-  have hki : k ≠ i := fun h ↦ hk (Finset.mem_insert.mpr (Or.inl h))
-  let AT : Matrix {b : n // b ∉ T} {b : n // b ∉ T} ℂ :=
-    A.submatrix ((↑) : {b : n // b ∉ T} → n) ((↑) : {b : n // b ∉ T} → n)
-  have hAT : AT.IsHermitian := hA.submatrix _
-  let kSub : {x : {b : n // b ∉ T} // x ≠ ⟨i, hi⟩} :=
-    ⟨⟨k, hkT⟩, fun h ↦ hki (congrArg Subtype.val h)⟩
-  have hrow := inv_sub_smul_one_offDiag_row hAT hz ⟨i, hi⟩ kSub
-  rw [minorRes_apply_of_notMem A hi hkT, minorRes_apply_of_notMem A hi hi]
-  rw [hrow]
+  have hik : i ≠ k := fun h ↦ hk (Finset.mem_insert.mpr (Or.inl h.symm))
+  dsimp only [jMinRes]
+  rw [ProbabilityTheory.minorResEntry_offDiag_row hA hz hi hkT hik]
   congr 1
-  symm
-  calc ∑ a : n, A i a * jMinRes A (insert i T) z a k
-      = ∑ a ∈ Finset.univ.filter (fun a : n ↦ a ∉ insert i T),
-          A i a * jMinRes A (insert i T) z a k := by
-        symm
-        refine Finset.sum_subset (Finset.filter_subset _ _) fun a _ ha ↦ ?_
-        have haT : a ∈ insert i T := by
-          by_contra h
-          exact ha (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
-        rw [minorRes_apply_of_mem_left A haT, mul_zero]
-    _ = ∑ a : {x : {b : n // b ∉ T} // x ≠ ⟨i, hi⟩},
-          AT ⟨i, hi⟩ a.1 * ((AT.submatrix (↑) (↑) - z • 1)⁻¹) a kSub := by
-        refine Finset.sum_bij
-          (fun a ha ↦ (subInsertEquiv hi).symm ⟨a, (Finset.mem_filter.mp ha).2⟩)
-          (fun _ _ ↦ Finset.mem_univ _)
-          (fun a₁ ha₁ a₂ ha₂ h ↦ congrArg Subtype.val ((subInsertEquiv hi).symm.injective h))
-          (fun b _ ↦ ⟨(subInsertEquiv hi b).1,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, (subInsertEquiv hi b).2⟩, by simp⟩)
-          (fun a ha ↦ ?_)
-        have ha_not : a ∉ insert i T := (Finset.mem_filter.mp ha).2
-        rw [minorRes_insert_eq_submatrix_inv A hi ha_not hk]
-        rfl
+  refine Finset.sum_subset (Finset.filter_subset (· ∉ insert i T) (Finset.univ : Finset n))
+    fun a _ ha ↦ ?_
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at ha
+  rw [ProbabilityTheory.minorResEntry_of_mem_left A z ha k, mul_zero]
 
 /-- **Rank-one minor resolvent update formula**: for Hermitian `A`, `z.im ≠ 0`, `k ∉ T`,
 `i ∉ insert k T`, `j ∉ insert k T`,
@@ -878,41 +643,8 @@ theorem minorRes_sub_insert (hA : A.IsHermitian) {T : Finset n} {z : ℂ} (hz : 
     {k i j : n} (hk : k ∉ T) (hi : i ∉ insert k T) (hj : j ∉ insert k T) :
     jMinRes A T z i j - jMinRes A (insert k T) z i j =
       jMinRes A T z i k * jMinRes A T z k j / jMinRes A T z k k := by
-  have hiT : i ∉ T := fun h ↦ hi (Finset.mem_insert_of_mem h)
-  have hjT : j ∉ T := fun h ↦ hj (Finset.mem_insert_of_mem h)
-  have hik : i ≠ k := fun h ↦ hi (Finset.mem_insert.mpr (Or.inl h))
-  have hjk : j ≠ k := fun h ↦ hj (Finset.mem_insert.mpr (Or.inl h))
-  let AT : Matrix {b : n // b ∉ T} {b : n // b ∉ T} ℂ :=
-    A.submatrix ((↑) : {b : n // b ∉ T} → n) ((↑) : {b : n // b ∉ T} → n)
-  have hAT : AT.IsHermitian := hA.submatrix _
-  let ii : {a : {b : n // b ∉ T} // a ≠ ⟨k, hk⟩} := (subInsertEquiv hk).symm ⟨i, hi⟩
-  let jj : {a : {b : n // b ∉ T} // a ≠ ⟨k, hk⟩} := (subInsertEquiv hk).symm ⟨j, hj⟩
-  have hmin := hAT.inv_sub_smul_one_apply_minor hz ⟨k, hk⟩ ii jj
-  have hrow := inv_sub_smul_one_offDiag_row hAT hz ⟨k, hk⟩ jj
-  have hcol := inv_sub_smul_one_offDiag_col hAT hz ⟨k, hk⟩ ii
-  have hkk_ne : jMinRes A T z k k ≠ 0 := hA.jMinRes_diag_ne_zero hz hk
-  rw [minorRes_apply_of_notMem A hiT hjT, minorRes_insert_eq_submatrix_inv A hk hi hj,
-    minorRes_apply_of_notMem A hiT hk, minorRes_apply_of_notMem A hk hjT,
-    minorRes_apply_of_notMem A hk hk]
-  rw [minorRes_apply_of_notMem A hk hk] at hkk_ne
-  change (AT - z • 1)⁻¹ ii.1 jj.1 -
-      ((AT.submatrix (↑) (↑) - z • 1)⁻¹) ii jj =
-    (AT - z • 1)⁻¹ ii.1 ⟨k, hk⟩ * (AT - z • 1)⁻¹ ⟨k, hk⟩ jj.1 / (AT - z • 1)⁻¹ ⟨k, hk⟩ ⟨k, hk⟩
-  have hrow' : (AT - z • 1)⁻¹ ⟨k, hk⟩ jj.1 =
-      -(AT - z • 1)⁻¹ ⟨k, hk⟩ ⟨k, hk⟩ *
-        (star (fun a : {a : {b : n // b ∉ T} // a ≠ ⟨k, hk⟩} ↦ AT a.1 ⟨k, hk⟩) ᵥ*
-          (AT.submatrix (↑) (↑) - z • 1)⁻¹) jj := by
-    rw [hrow]; congr 1
-    simp only [vecMul, dotProduct, Pi.star_apply]
-    refine Finset.sum_congr rfl fun a _ ↦ ?_
-    rw [← hAT.apply ⟨k, hk⟩ a.1]
-  have hcol' : (AT - z • 1)⁻¹ ii.1 ⟨k, hk⟩ =
-      -(AT - z • 1)⁻¹ ⟨k, hk⟩ ⟨k, hk⟩ *
-        ((AT.submatrix (↑) (↑) - z • 1)⁻¹ *ᵥ
-          fun a : {a : {b : n // b ∉ T} // a ≠ ⟨k, hk⟩} ↦ AT a.1 ⟨k, hk⟩) ii := by
-    simpa [mulVec, dotProduct] using hcol
-  rw [hmin, hrow', hcol']
-  field_simp [hkk_ne]
+  dsimp only [jMinRes]
+  rw [ProbabilityTheory.minorResEntry_insert hA hz hk hi hj]
   ring
 
 /-- **Schur diagonal identity** for extended minor resolvents: for Hermitian `A`, `z.im ≠ 0`,
@@ -922,55 +654,31 @@ theorem inv_minorRes_diag_eq (hA : A.IsHermitian) {T : Finset n} {z : ℂ} (hz :
     {i : n} (hi : i ∉ T) :
     (jMinRes A T z i i)⁻¹ =
       A i i - z - ∑ a : n, ∑ b : n, A i a * jMinRes A (insert i T) z a b * A b i := by
-  let AT : Matrix {b : n // b ∉ T} {b : n // b ∉ T} ℂ :=
-    A.submatrix ((↑) : {b : n // b ∉ T} → n) ((↑) : {b : n // b ∉ T} → n)
-  have hAT : AT.IsHermitian := hA.submatrix _
-  rw [minorRes_apply_of_notMem A hi hi]
-  have hsch := hAT.inv_inv_sub_smul_one_apply_self (by simpa using hz) ⟨i, hi⟩
-  rw [hsch]
+  rw [jMinRes, ProbabilityTheory.inv_minorResEntry_self hA hz hi]
   congr 1
-  symm
-  calc ∑ a : n, ∑ b : n, A i a * jMinRes A (insert i T) z a b * A b i
-      = ∑ a ∈ Finset.univ.filter (fun a : n ↦ a ∉ insert i T),
-          ∑ b ∈ Finset.univ.filter (fun b : n ↦ b ∉ insert i T),
-            A i a * jMinRes A (insert i T) z a b * A b i := by
-        symm
-        refine (Finset.sum_subset (Finset.filter_subset _ _) fun a _ ha ↦ ?_).trans ?_
-        · have haT : a ∈ insert i T := by
-            by_contra h
-            exact ha (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
-          exact Finset.sum_eq_zero fun b _ ↦ by rw [minorRes_apply_of_mem_left A haT]; simp
-        · refine Finset.sum_congr rfl fun a _ ↦ ?_
+  calc
+    ∑ k ∈ Finset.univ.filter (· ∉ insert i T),
+        ∑ l ∈ Finset.univ.filter (· ∉ insert i T),
+          star (A k i) * ProbabilityTheory.minorResEntry A z (insert i T) k l * A l i
+      = ∑ a ∈ Finset.univ.filter (· ∉ insert i T),
+          ∑ b ∈ Finset.univ.filter (· ∉ insert i T),
+            A i a * ProbabilityTheory.minorResEntry A z (insert i T) a b * A b i := by
+          refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
+          have hstar : star (A a i) = A i a := by simpa using hA.apply i a
+          rw [hstar]
+    _ = ∑ a : n,
+          ∑ b ∈ Finset.univ.filter (· ∉ insert i T),
+            A i a * ProbabilityTheory.minorResEntry A z (insert i T) a b * A b i := by
+          refine Finset.sum_subset (Finset.filter_subset _ _) fun a _ ha ↦ ?_
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at ha
+          exact Finset.sum_eq_zero fun b _ ↦ by
+            rw [ProbabilityTheory.minorResEntry_of_mem_left A z ha b, mul_zero, zero_mul]
+    _ = ∑ a : n, ∑ b : n, A i a * ProbabilityTheory.minorResEntry A z (insert i T) a b * A b i :=
+        by
+          refine Finset.sum_congr rfl fun a _ ↦ ?_
           refine Finset.sum_subset (Finset.filter_subset _ _) fun b _ hb ↦ ?_
-          have hbT : b ∈ insert i T := by
-            by_contra h
-            exact hb (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
-          rw [minorRes_apply_of_mem_right A a hbT]; simp
-    _ = ∑ a : {x : {b : n // b ∉ T} // x ≠ ⟨i, hi⟩},
-          ∑ b : {x : {b : n // b ∉ T} // x ≠ ⟨i, hi⟩},
-            star (AT a.1 ⟨i, hi⟩) * (((AT.submatrix (↑) (↑) - z • 1)⁻¹) a b * AT b.1 ⟨i, hi⟩) := by
-        refine Finset.sum_bij (fun a ha ↦ (subInsertEquiv hi).symm ⟨a, (Finset.mem_filter.mp ha).2⟩)
-          (fun _ _ ↦ Finset.mem_univ _)
-          (fun a₁ ha₁ a₂ ha₂ h ↦ congrArg Subtype.val ((subInsertEquiv hi).symm.injective h))
-          (fun x _ ↦ ⟨(subInsertEquiv hi x).1,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, (subInsertEquiv hi x).2⟩, by simp⟩)
-          fun a ha ↦ ?_
-        have ha_not : a ∉ insert i T := (Finset.mem_filter.mp ha).2
-        refine Finset.sum_bij (fun b hb ↦ (subInsertEquiv hi).symm ⟨b, (Finset.mem_filter.mp hb).2⟩)
-          (fun _ _ ↦ Finset.mem_univ _)
-          (fun b₁ hb₁ b₂ hb₂ h ↦ congrArg Subtype.val ((subInsertEquiv hi).symm.injective h))
-          (fun y _ ↦ ⟨(subInsertEquiv hi y).1,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, (subInsertEquiv hi y).2⟩, by simp⟩)
-          fun b hb ↦ ?_
-        have hb_not : b ∉ insert i T := (Finset.mem_filter.mp hb).2
-        rw [minorRes_insert_eq_submatrix_inv A hi ha_not hb_not]
-        have hstar : star (AT ((subInsertEquiv hi).symm ⟨a, ha_not⟩).1 ⟨i, hi⟩) = A i a := by
-          simpa [AT, subInsertEquiv] using hA.apply i a
-        rw [hstar, mul_assoc]; rfl
-    _ = star (fun a : {x : {b : n // b ∉ T} // x ≠ ⟨i, hi⟩} ↦ AT a.1 ⟨i, hi⟩) ⬝ᵥ
-          ((AT.submatrix (↑) (↑) - z • 1)⁻¹ *ᵥ
-            fun a : {x : {b : n // b ∉ T} // x ≠ ⟨i, hi⟩} ↦ AT a.1 ⟨i, hi⟩) := by
-        simp only [dotProduct, mulVec, Pi.star_apply, Finset.mul_sum]
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hb
+          rw [ProbabilityTheory.minorResEntry_of_mem_right A z a hb, mul_zero, zero_mul]
 
 /-- **Inverse-diagonal rank-one update** (core identity for fluctuation averaging):
 for Hermitian `A`, `z.im ≠ 0`, `k ∉ T`, `i ∉ insert k T`,
@@ -981,63 +689,8 @@ theorem inv_minorRes_diag_sub_insert (hA : A.IsHermitian) {T : Finset n} {z : �
     (jMinRes A T z i i)⁻¹ - (jMinRes A (insert k T) z i i)⁻¹ =
       -(jMinRes A T z i k * jMinRes A T z k i) /
         (jMinRes A T z i i * jMinRes A (insert k T) z i i * jMinRes A T z k k) := by
-  have hiT : i ∉ T := fun h ↦ hi (Finset.mem_insert_of_mem h)
-  have h1 : jMinRes A T z i i ≠ 0 := hA.jMinRes_diag_ne_zero hz hiT
-  have h2 : jMinRes A (insert k T) z i i ≠ 0 := hA.jMinRes_diag_ne_zero hz hi
-  have h3 : jMinRes A T z k k ≠ 0 := hA.jMinRes_diag_ne_zero hz hk
-  have hsub := hA.minorRes_sub_insert hz hk hi hi
-  field_simp [h1, h2, h3]
-  have hmul : (jMinRes A T z i i - jMinRes A (insert k T) z i i) * jMinRes A T z k k =
-      jMinRes A T z i k * jMinRes A T z k i := by
-    rw [hsub, div_mul_cancel₀ _ h3]
-  linear_combination -hmul
-
-private lemma sum_minorRes_diag_eq_trace (A : Matrix n n ℂ) (T : Finset n) (z : ℂ) :
-    ∑ j : n, jMinRes A T z j j =
-      ((A.submatrix ((↑) : {b : n // b ∉ T} → n) ((↑) : {b : n // b ∉ T} → n) -
-        z • 1)⁻¹).trace := by
-  rw [Matrix.trace]
-  calc ∑ j : n, jMinRes A T z j j
-      = ∑ j ∈ Finset.univ.filter (fun j : n ↦ j ∉ T), jMinRes A T z j j := by
-        symm
-        refine Finset.sum_subset (Finset.filter_subset _ _) fun j _ hj ↦ ?_
-        exact minorRes_apply_of_mem_left A (by simpa using hj) j
-    _ = ∑ j : {b : n // b ∉ T},
-          (A.submatrix ((↑) : {b : n // b ∉ T} → n) ((↑) : {b : n // b ∉ T} → n) -
-            z • 1)⁻¹ j j := by
-        refine Finset.sum_bij (fun j hj ↦ ⟨j, (Finset.mem_filter.mp hj).2⟩)
-          (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-          (fun ⟨j, hj⟩ _ ↦ ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩, rfl⟩)
-          fun j hj ↦ minorRes_apply_of_notMem A (Finset.mem_filter.mp hj).2
-            (Finset.mem_filter.mp hj).2
-
-private lemma sum_minorRes_insert_diag_eq_trace (A : Matrix n n ℂ) {T : Finset n} (z : ℂ)
-    {i : n} (hi : i ∉ T) :
-    let AT : Matrix {b : n // b ∉ T} {b : n // b ∉ T} ℂ :=
-      A.submatrix ((↑) : {b : n // b ∉ T} → n) ((↑) : {b : n // b ∉ T} → n)
-    ∑ j : n, jMinRes A (insert i T) z j j =
-      ((AT.submatrix ((↑) : {x : {b : n // b ∉ T} // x ≠ ⟨i, hi⟩} → {b : n // b ∉ T})
-        ((↑) : {x : {b : n // b ∉ T} // x ≠ ⟨i, hi⟩} → {b : n // b ∉ T}) - z • 1)⁻¹).trace := by
-  intro AT
-  rw [Matrix.trace]
-  calc ∑ j : n, jMinRes A (insert i T) z j j
-      = ∑ j ∈ Finset.univ.filter (fun j : n ↦ j ∉ insert i T),
-          jMinRes A (insert i T) z j j := by
-        symm
-        refine Finset.sum_subset (Finset.filter_subset _ _) fun j _ hj ↦ ?_
-        have hjT : j ∈ insert i T := by
-          by_contra h
-          exact hj (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
-        exact minorRes_apply_of_mem_left A hjT j
-    _ = _ := by
-        refine Finset.sum_bij
-          (fun j hj ↦ (subInsertEquiv hi).symm ⟨j, (Finset.mem_filter.mp hj).2⟩)
-          (fun _ _ ↦ Finset.mem_univ _)
-          (fun a₁ ha₁ a₂ ha₂ h ↦ congrArg Subtype.val ((subInsertEquiv hi).symm.injective h))
-          (fun x _ ↦ ⟨(subInsertEquiv hi x).1,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, (subInsertEquiv hi x).2⟩, by simp⟩)
-          fun j hj ↦ minorRes_insert_eq_submatrix_inv A hi
-            (Finset.mem_filter.mp hj).2 (Finset.mem_filter.mp hj).2
+  rw [jMinRes, jMinRes, ProbabilityTheory.inv_minorResEntry_self_insert hA hz hk hi]
+  ring
 
 /-- **Sharp trace-difference bound** for minor resolvents: for Hermitian `A`, `0 < z.im`, and
 `i ∉ T`,
@@ -1047,41 +700,15 @@ theorem norm_minorRes_trace_sub_insert_le_sharp (hA : A.IsHermitian) {T : Finset
     (hz : 0 < z.im) {i : n} (hi : i ∉ T) :
     ‖(∑ j : n, jMinRes A T z j j) - (∑ j : n, jMinRes A (insert i T) z j j)‖ ≤
       ‖jMinRes A T z i i‖ *
-        (1 + (∑ a : n, ∑ b : n, A i a * jMinRes A (insert i T) z a b * A b i).im / z.im) := by
-  let AT : Matrix {b : n // b ∉ T} {b : n // b ∉ T} ℂ :=
-    A.submatrix ((↑) : {b : n // b ∉ T} → n) ((↑) : {b : n // b ∉ T} → n)
-  have hAT : AT.IsHermitian := hA.submatrix _
-  rw [sum_minorRes_diag_eq_trace A T z, sum_minorRes_insert_diag_eq_trace A z hi,
-    hAT.trace_inv_sub_smul_one_sub_minor hz.ne' ⟨i, hi⟩, norm_mul,
-    ← minorRes_apply_of_notMem A hi hi]
-  refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
-  have h1 := hAT.norm_one_add_star_dotProduct_minor_sq_le hz.ne' ⟨i, hi⟩
-  have h2 := hAT.im_neg_inv_inv_sub_smul_one_apply_self hz.ne' ⟨i, hi⟩
-  have hinv_eq := hA.inv_minorRes_diag_eq hz.ne' hi
-  have hAii_im : (A i i).im = 0 := by simpa [Complex.conj_eq_iff_im] using hA.apply i i
-  have him_eq : (-((AT - z • 1)⁻¹ ⟨i, hi⟩ ⟨i, hi⟩)⁻¹).im =
-      z.im + (∑ a : n, ∑ b : n, A i a * jMinRes A (insert i T) z a b * A b i).im := by
-    rw [← minorRes_apply_of_notMem A hi hi, hinv_eq]
-    simp [hAii_im]; ring
-  have hsum_eq : 1 + ∑ j : {x : {b : n // b ∉ T} // x ≠ ⟨i, hi⟩},
-      ‖(((AT.submatrix (↑) (↑) - z • 1)⁻¹) *ᵥ
-        fun a : {x : {b : n // b ∉ T} // x ≠ ⟨i, hi⟩} ↦ AT a.1 ⟨i, hi⟩) j‖ ^ 2 =
-      1 + (∑ a : n, ∑ b : n, A i a * jMinRes A (insert i T) z a b * A b i).im / z.im := by
-    rw [him_eq] at h2
-    field_simp [hz.ne']
-    linarith
-  exact h1.trans_eq hsum_eq
+        (1 + (∑ a : n, ∑ b : n, A i a * jMinRes A (insert i T) z a b * A b i).im / z.im) :=
+  ProbabilityTheory.norm_sum_minorResEntry_sub_insert_le_sharp hA hz T hi
 
 /-- Unconditional trace-difference bound for minor resolvents:
 `‖(∑ j, jMinRes A T z j j) - (∑ j, jMinRes A (insert i T) z j j)‖ ≤ z.im⁻¹`. -/
 theorem norm_minorRes_trace_sub_insert_le (hA : A.IsHermitian) {T : Finset n} {z : ℂ}
     (hz : 0 < z.im) {i : n} (hi : i ∉ T) :
-    ‖(∑ j : n, jMinRes A T z j j) - (∑ j : n, jMinRes A (insert i T) z j j)‖ ≤ z.im⁻¹ := by
-  let AT : Matrix {b : n // b ∉ T} {b : n // b ∉ T} ℂ :=
-    A.submatrix ((↑) : {b : n // b ∉ T} → n) ((↑) : {b : n // b ∉ T} → n)
-  have hAT : AT.IsHermitian := hA.submatrix _
-  rw [sum_minorRes_diag_eq_trace A T z, sum_minorRes_insert_diag_eq_trace A z hi]
-  exact hAT.norm_trace_inv_sub_smul_one_sub_minor_le hz ⟨i, hi⟩
+    ‖(∑ j : n, jMinRes A T z j j) - (∑ j : n, jMinRes A (insert i T) z j j)‖ ≤ z.im⁻¹ :=
+  ProbabilityTheory.norm_sum_minorResEntry_sub_insert_le hA hz T hi
 
 /-- Exact averaged self-consistent semicircle residual identity (eliminating `R i i` linearly up
 to quadratic error): for Hermitian `A` on `[Nonempty n]` and `z.im ≠ 0`,

@@ -43,6 +43,11 @@ sufficiently large finite sets `B : Finset ℕ`.
 * `Real.exists_isAddFreimanIso_nat_irrational_witness`, `Real.not_isAddSidon_irrational_witness`,
   `Real.maxAddSidonCard_irrational_witness`: concrete non-vacuity and non-Sidon witnesses on the
   irrational configuration `{0, 1, Real.sqrt 2, 1 + Real.sqrt 2}`.
+
+## References
+
+* Oliver Roche-Newton, Audie Warren, *Additive and multiplicative Sidon sets*, arXiv:2103.13066
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -388,7 +393,8 @@ private lemma exists_isAddFreimanIso_nat_irrational_explicit :
   · intro x hx
     obtain ⟨a, b, ha, hb, _, hφx⟩ := hdecomp x hx
     rw [Finset.mem_coe, hφx]
-    interval_cases a <;> interval_cases b <;> decide
+    simp only [Finset.mem_insert, Finset.mem_singleton]
+    omega
   · intro x₁ hx₁ x₂ hx₂ hxeq
     obtain ⟨a₁, b₁, ha₁, hb₁, hx₁_eq, hφx₁⟩ := hdecomp x₁ hx₁
     obtain ⟨a₂, b₂, ha₂, hb₂, hx₂_eq, hφx₂⟩ := hdecomp x₂ hx₂

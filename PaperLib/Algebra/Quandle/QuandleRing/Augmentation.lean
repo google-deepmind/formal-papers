@@ -94,6 +94,8 @@ a two-sided ideal, matching the non-associative two-sided ideal products `Δ₂ 
   London Mathematical Society **s3-47** (1983), 83--127, DOI `10.1112/plms/s3-47.1.83`.
 - I. B. S. Passi, *Group Rings and Their Augmentation Ideals*, Lecture Notes in Mathematics **715**,
   Springer-Verlag, Berlin, 1979, DOI `10.1007/BFb0067186`.
+* Saikat Panja, Sachchidanand Prasad, *Counterexample to a conjecture about dihedral quandle*,
+  arXiv:2205.15024 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -200,7 +202,7 @@ functions `{y : S // y ≠ x₀} →₀ k` relative to a basepoint `x₀ : S`. -
 noncomputable def augmentationReprEquiv (x₀ : S) :
     augmentationIdeal k S ≃ₗ[k] ({y : S // y ≠ x₀} →₀ k) where
   toFun u :=
-    Finsupp.comapDomain (Subtype.val : {y : S // y ≠ x₀} → S) ((basis k S).repr u.1)
+    Finsupp.comapDomain (Subtype.val : {y : S // y ≠ x₀} → S) ((basis k S).repr u.val)
       Subtype.val_injective.injOn
   map_add' u v := by
     ext y
@@ -209,18 +211,18 @@ noncomputable def augmentationReprEquiv (x₀ : S) :
     ext y
     simp
   invFun c :=
-    ⟨∑ y ∈ c.support, c y • (of k y.1 - of k x₀),
+    ⟨∑ y ∈ c.support, c y • (of k y.val - of k x₀),
       Submodule.sum_mem _ fun y _ ↦
-        Submodule.smul_mem _ _ (of_sub_of_mem_augmentationIdeal y.1 x₀)⟩
+        Submodule.smul_mem _ _ (of_sub_of_mem_augmentationIdeal y.val x₀)⟩
   left_inv u := by
     classical
     apply Subtype.ext
     dsimp only
     let cu : {y : S // y ≠ x₀} →₀ k :=
-      Finsupp.comapDomain (Subtype.val : {y : S // y ≠ x₀} → S) ((basis k S).repr u.1)
+      Finsupp.comapDomain (Subtype.val : {y : S // y ≠ x₀} → S) ((basis k S).repr u.val)
         Subtype.val_injective.injOn
     have hsupp : cu.support.map (Function.Embedding.subtype (· ≠ x₀)) =
-        (support u.1).erase x₀ := by
+        (support u.val).erase x₀ := by
       ext z
       simp only [cu, Finset.mem_map, Finsupp.mem_support_iff, Finsupp.comapDomain_apply,
         basis_repr_apply, Function.Embedding.coe_subtype, Finset.mem_erase, mem_support_iff]
@@ -230,52 +232,53 @@ noncomputable def augmentationReprEquiv (x₀ : S) :
       · rintro ⟨hz, hcz⟩
         exact ⟨⟨z, hz⟩, hcz, rfl⟩
     have h1 :
-        ∑ y ∈ cu.support, cu y • (of k y.1 - of k x₀) =
-          ∑ z ∈ (support u.1).erase x₀, coeff u.1 z • (of k z - of k x₀) := by
+        ∑ y ∈ cu.support, cu y • (of k y.val - of k x₀) =
+          ∑ z ∈ (support u.val).erase x₀, coeff u.val z • (of k z - of k x₀) := by
       rw [← hsupp, Finset.sum_map]
       refine Finset.sum_congr rfl fun y _ ↦ ?_
       simp only [cu, Function.Embedding.coe_subtype, Finsupp.comapDomain_apply, basis_repr_apply]
-    change ∑ y ∈ cu.support, cu y • (of k y.1 - of k x₀) = u.1
+    change ∑ y ∈ cu.support, cu y • (of k y.val - of k x₀) = u.val
     rw [h1]
-    have haug : ∑ z ∈ support u.1, coeff u.1 z = 0 := by
-      rw [← augmentation_eq_sum_support, mem_augmentationIdeal_iff.mp u.2]
+    have haug : ∑ z ∈ support u.val, coeff u.val z = 0 := by
+      rw [← augmentation_eq_sum_support, mem_augmentationIdeal_iff.mp u.property]
     have hcoeff_x0 :
-        coeff u.1 x₀ = -∑ z ∈ (support u.1).erase x₀, coeff u.1 z := by
-      by_cases hx0 : x₀ ∈ support u.1
-      · have hsplit := Finset.add_sum_erase (support u.1) (fun z ↦ coeff u.1 z) hx0
+        coeff u.val x₀ = -∑ z ∈ (support u.val).erase x₀, coeff u.val z := by
+      by_cases hx0 : x₀ ∈ support u.val
+      · have hsplit := Finset.add_sum_erase (support u.val) (fun z ↦ coeff u.val z) hx0
         rw [haug] at hsplit
         exact eq_neg_of_add_eq_zero_left hsplit
-      · have h0 : coeff u.1 x₀ = 0 := not_not.mp (mt mem_support_iff.mpr hx0)
+      · have h0 : coeff u.val x₀ = 0 := not_not.mp (mt mem_support_iff.mpr hx0)
         rw [Finset.erase_eq_of_notMem hx0, haug, neg_zero, h0]
     have hsplit_u :
-        u.1 = (∑ z ∈ (support u.1).erase x₀, coeff u.1 z • of k z) + coeff u.1 x₀ • of k x₀ := by
-      conv_lhs => rw [← sum_support_smul_of u.1]
-      by_cases hx0 : x₀ ∈ support u.1
+        u.val = (∑ z ∈ (support u.val).erase x₀, coeff u.val z • of k z) +
+            coeff u.val x₀ • of k x₀ := by
+      conv_lhs => rw [← sum_support_smul_of u.val]
+      by_cases hx0 : x₀ ∈ support u.val
       · rw [add_comm]
-        exact (Finset.add_sum_erase (support u.1) (fun z ↦ coeff u.1 z • of k z) hx0).symm
-      · have h0 : coeff u.1 x₀ = 0 := not_not.mp (mt mem_support_iff.mpr hx0)
+        exact (Finset.add_sum_erase (support u.val) (fun z ↦ coeff u.val z • of k z) hx0).symm
+      · have h0 : coeff u.val x₀ = 0 := not_not.mp (mt mem_support_iff.mpr hx0)
         rw [Finset.erase_eq_of_notMem hx0, h0, zero_smul, add_zero]
     calc
-      ∑ z ∈ (support u.1).erase x₀, coeff u.1 z • (of k z - of k x₀)
-          = (∑ z ∈ (support u.1).erase x₀, coeff u.1 z • of k z) -
-              ∑ z ∈ (support u.1).erase x₀, coeff u.1 z • of k x₀ := by
+      ∑ z ∈ (support u.val).erase x₀, coeff u.val z • (of k z - of k x₀)
+          = (∑ z ∈ (support u.val).erase x₀, coeff u.val z • of k z) -
+              ∑ z ∈ (support u.val).erase x₀, coeff u.val z • of k x₀ := by
             simp only [smul_sub, Finset.sum_sub_distrib]
-      _ = (∑ z ∈ (support u.1).erase x₀, coeff u.1 z • of k z) +
-            (-∑ z ∈ (support u.1).erase x₀, coeff u.1 z) • of k x₀ := by
+      _ = (∑ z ∈ (support u.val).erase x₀, coeff u.val z • of k z) +
+            (-∑ z ∈ (support u.val).erase x₀, coeff u.val z) • of k x₀ := by
             rw [← Finset.sum_smul, neg_smul, sub_eq_add_neg]
-      _ = u.1 := by rw [← hcoeff_x0, ← hsplit_u]
+      _ = u.val := by rw [← hcoeff_x0, ← hsplit_u]
   right_inv c := by
     classical
     ext y
     simp only [Finsupp.comapDomain_apply, basis_repr_apply, coeff_sum, coeff_smul, coeff_sub]
     have hterm : ∀ z : {z : S // z ≠ x₀},
-        c z * (coeff (of k z.1) y.1 - coeff (of k x₀) y.1) = if z = y then c y else 0 := by
+        c z * (coeff (of k z.val) y.val - coeff (of k x₀) y.val) = if z = y then c y else 0 := by
       intro z
-      rw [coeff_of_of_ne y.2.symm, sub_zero]
+      rw [coeff_of_of_ne y.property.symm, sub_zero]
       by_cases hzy : z = y
       · subst hzy
         simp
-      · have hne : z.1 ≠ y.1 := fun h ↦ hzy (Subtype.ext h)
+      · have hne : z.val ≠ y.val := fun h ↦ hzy (Subtype.ext h)
         simp [hzy, coeff_of_of_ne hne]
     simp_rw [hterm]
     by_cases hy : y ∈ c.support
@@ -292,12 +295,12 @@ noncomputable def augmentationBasis (x₀ : S) :
 /-- Evaluating `QuandleRing.augmentationBasis k x₀` at `y ≠ x₀` yields `of k y.1 - of k x₀`. -/
 @[simp, grind =] theorem augmentationBasis_apply (x₀ : S) (y : {y : S // y ≠ x₀}) :
     ((augmentationBasis k x₀ y : augmentationIdeal k S) : QuandleRing k S) =
-      of k y.1 - of k x₀ := by
+      of k y.val - of k x₀ := by
   classical
   have hcoe := congrFun (Module.Basis.coe_ofRepr (augmentationReprEquiv (k := k) x₀)) y
   rw [augmentationBasis, hcoe]
   change (∑ z ∈ (Finsupp.single y (1 : k)).support,
-      (Finsupp.single y (1 : k)) z • (of k z.1 - of k x₀)) = of k y.1 - of k x₀
+      (Finsupp.single y (1 : k)) z • (of k z.val - of k x₀)) = of k y.val - of k x₀
   by_cases h1 : (1 : k) = 0
   · have : Subsingleton k := subsingleton_of_zero_eq_one h1.symm
     have : Subsingleton (QuandleRing k S) := by
@@ -312,9 +315,9 @@ noncomputable def augmentationBasis (x₀ : S) :
 is `coeff u.1 y.1`. -/
 @[simp, grind =] theorem augmentationBasis_repr_apply (x₀ : S) (u : augmentationIdeal k S)
     (y : {y : S // y ≠ x₀}) :
-    (augmentationBasis k x₀).repr u y = coeff u.1 y.1 := by
-  change (augmentationReprEquiv (k := k) x₀ u) y = coeff u.1 y.1
-  change Finsupp.comapDomain (Subtype.val : {y : S // y ≠ x₀} → S) ((basis k S).repr u.1)
+    (augmentationBasis k x₀).repr u y = coeff u.val y.val := by
+  change (augmentationReprEquiv (k := k) x₀ u) y = coeff u.val y.val
+  change Finsupp.comapDomain (Subtype.val : {y : S // y ≠ x₀} → S) ((basis k S).repr u.val)
     Subtype.val_injective.injOn y = _
   rw [Finsupp.comapDomain_apply, basis_repr_apply]
 
@@ -322,7 +325,7 @@ is `coeff u.1 y.1`. -/
 `{of k y - of k x₀ | y ≠ x₀}`. -/
 theorem augmentationIdeal_eq_span_of_sub (x₀ : S) :
     augmentationIdeal k S =
-      Submodule.span k (Set.range fun y : {y : S // y ≠ x₀} ↦ of k y.1 - of k x₀) := by
+      Submodule.span k (Set.range fun y : {y : S // y ≠ x₀} ↦ of k y.val - of k x₀) := by
   have hspan := (augmentationBasis k x₀).span_eq
   have hmap := congrArg (Submodule.map (augmentationIdeal k S).subtype) hspan
   rw [Submodule.map_span, Submodule.map_top, Submodule.range_subtype] at hmap
@@ -718,7 +721,7 @@ variable {k S}
 /-- An element `u ∈ Δ^n` maps to `0` in `Δ^n / Δ^{n+1}` iff `u.1 ∈ Δ^{n+1}`. -/
 @[simp, grind =] theorem augmentationIdealQuotientMk_eq_zero_iff (n : ℕ)
     (u : augmentationIdealPow k S n) :
-    augmentationIdealQuotientMk k S n u = 0 ↔ u.1 ∈ augmentationIdealPow k S (n + 1) := by
+    augmentationIdealQuotientMk k S n u = 0 ↔ u.val ∈ augmentationIdealPow k S (n + 1) := by
   rw [augmentationIdealQuotientMk, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
   rfl
 
@@ -744,8 +747,8 @@ private theorem witness_augmentationIdeal_trivial_bool :
   · refine ⟨fun a b ↦ ?_⟩
     obtain ⟨x, rfl⟩ := surjective_augmentationIdealQuotientMk ℤ (Shelf.Trivial Bool) 2 a
     obtain ⟨y, rfl⟩ := surjective_augmentationIdealQuotientMk ℤ (Shelf.Trivial Bool) 2 b
-    have hx : x = 0 := Subtype.ext (by simpa [hpow2] using x.2)
-    have hy : y = 0 := Subtype.ext (by simpa [hpow2] using y.2)
+    have hx : x = 0 := Subtype.ext (by simpa [hpow2] using x.property)
+    have hy : y = 0 := Subtype.ext (by simpa [hpow2] using y.property)
     rw [hx, hy]
   · rw [finrank_augmentationIdeal]
     have hcard : Fintype.card (Shelf.Trivial Bool) = 2 := by

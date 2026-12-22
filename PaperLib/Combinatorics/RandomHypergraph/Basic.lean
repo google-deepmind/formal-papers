@@ -297,7 +297,9 @@ private lemma card_perfectMatchings_complete_filter_mem [Fintype V] [DecidableEq
   refine card_bij (fun M' _ ↦ insert A (M'.map emb)) ?_ ?_ ?_
   · intro M' hM'; have hPM' := mem_perfectMatchings_iff.mp hM'
     have hdisjA : ∀ B' ∈ M', Disjoint A (emb B') := fun _ _ ↦
-      disjoint_right.mpr fun _ hv hvA ↦ by rcases mem_map.mp hv with ⟨u, _, rfl⟩; exact u.2 hvA
+      disjoint_right.mpr fun _ hv hvA ↦ by
+        rcases mem_map.mp hv with ⟨u, _, rfl⟩
+        exact u.property hvA
     refine mem_filter.mpr ⟨mem_perfectMatchings_iff.mpr ⟨⟨?_, ?_⟩, ?_⟩, mem_insert_self _ _⟩
     · refine insert_subset_iff.mpr ⟨hAe, fun B hB ↦ ?_⟩
       rcases mem_map.mp hB with ⟨B', hB', rfl⟩
@@ -318,14 +320,14 @@ private lemma card_perfectMatchings_complete_filter_mem [Fintype V] [DecidableEq
   · intro M₁' _ M₂' _ hEq
     have hnotMem : ∀ M' : Finset (Finset W), A ∉ M'.map emb := fun M' hmem ↦ by
       rcases mem_map.mp hmem with ⟨_, _, hBA⟩
-      rcases mem_map.mp (hBA ▸ hxA : x ∈ emb _) with ⟨u, _, rfl⟩; exact u.2 hxA
+      rcases mem_map.mp (hBA ▸ hxA : x ∈ emb _) with ⟨u, _, rfl⟩; exact u.property hxA
     exact map_injective emb (by rw [← erase_insert (hnotMem M₁'), hEq, erase_insert (hnotMem M₂')])
   · intro M hM; rcases mem_filter.mp hM with ⟨hMPM, hAM⟩
     have hPM := mem_perfectMatchings_iff.mp hMPM
-    let pull (B : Finset V) : Finset W := univ.filter (fun u : W ↦ u.1 ∈ B)
+    let pull (B : Finset V) : Finset W := univ.filter (fun u : W ↦ u.val ∈ B)
     have hpull_map : ∀ B ∈ M.erase A, emb (pull B) = B := fun B hB ↦ by
       rcases mem_erase.mp hB with ⟨hBA, hBM⟩; have hdisj : Disjoint B A := hPM.1.2 hBM hAM hBA
-      ext v; change v ∈ (univ.filter (fun u : W ↦ u.1 ∈ B)).map ι ↔ v ∈ B
+      ext v; change v ∈ (univ.filter (fun u : W ↦ u.val ∈ B)).map ι ↔ v ∈ B
       simp only [mem_map, mem_filter, mem_univ, true_and, ι, Function.Embedding.coeFn_mk]
       exact ⟨fun ⟨u, hu, hEq⟩ ↦ hEq ▸ hu, fun hvB ↦ ⟨⟨v, disjoint_left.mp hdisj hvB⟩, hvB, rfl⟩⟩
     let M' : Finset (Finset W) := (M.erase A).image pull
@@ -343,8 +345,8 @@ private lemma card_perfectMatchings_complete_filter_mem [Fintype V] [DecidableEq
         (mem_of_mem_erase (hmap_eq ▸ mem_map_of_mem emb hB₂')) (fun hEq ↦ hne (emb.injective hEq))
       exact disjoint_left.mpr fun u hu₁ hu₂ ↦ disjoint_left.mp hd
         (mem_map_of_mem ι hu₁) (mem_map_of_mem ι hu₂)
-    · intro u; rcases hPM.2 u.1 with ⟨B, hBM, huB⟩
-      exact ⟨pull B, mem_image_of_mem pull (mem_erase.mpr ⟨fun hEq ↦ u.2 (hEq ▸ huB), hBM⟩),
+    · intro u; rcases hPM.2 u.val with ⟨B, hBM, huB⟩
+      exact ⟨pull B, mem_image_of_mem pull (mem_erase.mpr ⟨fun hEq ↦ u.property (hEq ▸ huB), hBM⟩),
         mem_filter.mpr ⟨mem_univ u, huB⟩⟩
 
 private lemma choose_mul_factorial_step (k : ℕ) (hr : 1 ≤ r) :
@@ -433,14 +435,15 @@ section UniformEnsemble
 /-- The finite ensemble `ℋ^r(V, m)` of all `r`-uniform hypergraphs on `V` having `m` hyperedges. -/
 def mEdgeFinset (r : ℕ) (V : Type*) [Fintype V] (m : ℕ) : Finset (UniformHypergraph r V) :=
   (((univ : Finset V).powersetCard r).powersetCard m).attach.map
-    ⟨fun E ↦ ⟨E.1, fun _ he ↦ (mem_powersetCard.mp ((mem_powersetCard.mp E.2).1 he)).2⟩,
+    ⟨fun E ↦ ⟨E.val, fun _ he ↦ (mem_powersetCard.mp ((mem_powersetCard.mp E.property).1 he)).2⟩,
      fun _ _ h ↦ Subtype.ext (congrArg edges h)⟩
 
 /-- Definitional unfolding of `mEdgeFinset r V m`. -/
 lemma mEdgeFinset_def (r : ℕ) (V : Type*) [Fintype V] (m : ℕ) :
     mEdgeFinset r V m =
       (((univ : Finset V).powersetCard r).powersetCard m).attach.map
-        ⟨fun E ↦ ⟨E.1, fun _ he ↦ (mem_powersetCard.mp ((mem_powersetCard.mp E.2).1 he)).2⟩,
+        ⟨fun E ↦ ⟨E.val, fun _ he ↦ (mem_powersetCard.mp
+            ((mem_powersetCard.mp E.property).1 he)).2⟩,
          fun _ _ h ↦ Subtype.ext (congrArg edges h)⟩ := by rfl
 
 /-- An `r`-uniform hypergraph `H` belongs to `mEdgeFinset r V m` if and only if `#H.edges = m`. -/
@@ -860,10 +863,10 @@ theorem exists_circulant_two_mem_mEdgeFinset {n k : ℕ} (hk : 2 * k < n) :
   · exact ⟨empty 2 (Fin n), by simp, fun _ ↦ Nat.zero_le _⟩
   have hn_pos : 0 < n := by omega
   let P : Finset (Fin n × ℕ) := univ ×ˢ Finset.Icc 1 k
-  let shift : Fin n × ℕ → Fin n := fun p ↦ ⟨(p.1.1 + p.2) % n, Nat.mod_lt _ hn_pos⟩
+  let shift : Fin n × ℕ → Fin n := fun p ↦ ⟨(p.1.val + p.2) % n, Nat.mod_lt _ hn_pos⟩
   let step : Fin n × ℕ → Finset (Fin n) := fun p ↦ {p.1, shift p}
   have hmod_eq : ∀ (a : Fin n) (b : ℕ), b < n →
-      (a.1 + b) % n = if a.1 + b < n then a.1 + b else a.1 + b - n := fun a b hb ↦ by
+      (a.val + b) % n = if a.val + b < n then a.val + b else a.val + b - n := fun a b hb ↦ by
     split_ifs with hlt
     · exact Nat.mod_eq_of_lt hlt
     · have := a.isLt; rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
@@ -880,7 +883,7 @@ theorem exists_circulant_two_mem_mEdgeFinset {n k : ℕ} (hk : 2 * k < n) :
       rw [h1, hmod_eq p₂.1 p₁.2 (by omega), hmod_eq p₂.1 p₂.2 (by omega)] at hval
       have := p₂.1.isLt; split_ifs at hval <;> exact Prod.ext h1 (by omega)
     · have h2 := hmem2.resolve_right fun h ↦ hne p₁.1 p₁.2 hp₁.2.1 hp₁.2.2 (h1.trans h.symm)
-      have hsum : (p₂.1.1 + (p₂.2 + p₁.2)) % n = p₂.1.1 := by
+      have hsum : (p₂.1.val + (p₂.2 + p₁.2)) % n = p₂.1.val := by
         have h1' := congrArg Fin.val h1; have h2' := congrArg Fin.val h2
         dsimp only [shift] at h1' h2'; rw [← Nat.add_assoc, ← Nat.mod_add_mod, ← h1', h2']
       rw [hmod_eq p₂.1 (p₂.2 + p₁.2) (by omega)] at hsum; have := p₂.1.isLt

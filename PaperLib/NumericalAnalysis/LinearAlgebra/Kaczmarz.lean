@@ -49,6 +49,12 @@ Tanabe 1971, Elfving 1980, Needell–Tropp 2014):
   `Matrix.weightedNormSq_sub_eq_weightedKaczmarzStep_add`.
 - **Witnesses**: `Matrix.blockKaczmarzStep_spd_two_three_witness`,
   `Matrix.blockKaczmarzStepPinv_rank_deficient_fin_two_witness`.
+
+## References
+
+* Alexander Stotsky, *Kaczmarz Projection Algorithms in Moving Window: Performance Improvement
+  via Extended Orthogonality & Forgetting*, arXiv:2405.16903 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

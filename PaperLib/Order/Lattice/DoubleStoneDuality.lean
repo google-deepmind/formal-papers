@@ -31,6 +31,11 @@ finite separating models.
   `FourElementChain`, `DoubleStoneAlgebra.exists_doubleStoneAlgebra_not_regular`,
   `RegularDoubleStoneAlgebra.exists_nontrivial_non_boolean`: positive and negative separating
   models.
+
+## References
+
+* Ivo Düntsch, Ewa Orłowska, *Discrete dualities for some algebras from rough sets*,
+  arXiv:2601.05843 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -48,29 +53,29 @@ $F$ of a double Stone algebra. -/
 def pfilterMax (F : ModalAlgebra.PrimeFilter L) : ModalAlgebra.PrimeFilter L where
   val :=
     { dual :=
-        { carrier := OrderDual.ofDual ⁻¹' {a : L | pcompl (pcompl a) ∈ F.1}
+        { carrier := OrderDual.ofDual ⁻¹' {a : L | pcompl (pcompl a) ∈ F.val}
           lower' := fun {a b} hab ha ↦
-            F.1.mem_of_le (pcompl_pcompl_mono (OrderDual.ofDual_le_ofDual.mpr hab)) ha
+            F.val.mem_of_le (pcompl_pcompl_mono (OrderDual.ofDual_le_ofDual.mpr hab)) ha
           nonempty' :=
             ⟨OrderDual.toDual ⊤, by
-              change pcompl (pcompl (⊤ : L)) ∈ F.1
+              change pcompl (pcompl (⊤ : L)) ∈ F.val
               rw [pcompl_top, pcompl_bot]
-              exact F.1.top_mem⟩
+              exact F.val.top_mem⟩
           directed' := fun a ha b hb ↦ by
             refine ⟨a ⊔ b, ?_, le_sup_left, le_sup_right⟩
-            change pcompl (pcompl (OrderDual.ofDual a ⊓ OrderDual.ofDual b)) ∈ F.1
+            change pcompl (pcompl (OrderDual.ofDual a ⊓ OrderDual.ofDual b)) ∈ F.val
             rw [pcompl_pcompl_inf]
-            exact F.1.inf_mem ha hb } }
+            exact F.val.inf_mem ha hb } }
   property := by
     rw [Order.PFilter.isPrime_iff]
-    refine ⟨fun x y hxy hx hy ↦ hx (F.1.mem_of_le (pcompl_pcompl_mono hxy) hy), ?_, ?_⟩
+    refine ⟨fun x y hxy hx hy ↦ hx (F.val.mem_of_le (pcompl_pcompl_mono hxy) hy), ?_, ?_⟩
     · refine ⟨⊥, ?_⟩
-      change ¬ pcompl (pcompl (⊥ : L)) ∈ F.1
+      change ¬ pcompl (pcompl (⊥ : L)) ∈ F.val
       rw [pcompl_bot, pcompl_top]
-      exact F.1.bot_notMem
+      exact F.val.bot_notMem
     · intro x hx y hy
       refine ⟨x ⊔ y, ?_, le_sup_left, le_sup_right⟩
-      change ¬ pcompl (pcompl (x ⊔ y)) ∈ F.1
+      change ¬ pcompl (pcompl (x ⊔ y)) ∈ F.val
       rw [pcompl_pcompl_sup, Order.PFilter.sup_mem_iff]
       push Not
       exact ⟨hx, hy⟩
@@ -78,36 +83,36 @@ def pfilterMax (F : ModalAlgebra.PrimeFilter L) : ModalAlgebra.PrimeFilter L whe
 /-- Membership characterization for `DoubleStoneAlgebra.pfilterMax F`. -/
 @[simp, grind =]
 lemma mem_pfilterMax_iff {F : ModalAlgebra.PrimeFilter L} {a : L} :
-    a ∈ (pfilterMax F).1 ↔ pcompl (pcompl a) ∈ F.1 := Iff.rfl
+    a ∈ (pfilterMax F).val ↔ pcompl (pcompl a) ∈ F.val := Iff.rfl
 
 /-- The unique minimal prime filter $F^+ = \{a \in L \mid a^{++} \in F\}$ below a prime filter
 $F$ of a double Stone algebra. -/
 def pfilterMin (F : ModalAlgebra.PrimeFilter L) : ModalAlgebra.PrimeFilter L where
   val :=
     { dual :=
-        { carrier := OrderDual.ofDual ⁻¹' {a : L | dpcompl (dpcompl a) ∈ F.1}
+        { carrier := OrderDual.ofDual ⁻¹' {a : L | dpcompl (dpcompl a) ∈ F.val}
           lower' := fun {a b} hab ha ↦
-            F.1.mem_of_le (dpcompl_dpcompl_mono (OrderDual.ofDual_le_ofDual.mpr hab)) ha
+            F.val.mem_of_le (dpcompl_dpcompl_mono (OrderDual.ofDual_le_ofDual.mpr hab)) ha
           nonempty' :=
             ⟨OrderDual.toDual ⊤, by
-              change dpcompl (dpcompl (⊤ : L)) ∈ F.1
+              change dpcompl (dpcompl (⊤ : L)) ∈ F.val
               rw [dpcompl_top, dpcompl_bot]
-              exact F.1.top_mem⟩
+              exact F.val.top_mem⟩
           directed' := fun a ha b hb ↦ by
             refine ⟨a ⊔ b, ?_, le_sup_left, le_sup_right⟩
-            change dpcompl (dpcompl (OrderDual.ofDual a ⊓ OrderDual.ofDual b)) ∈ F.1
+            change dpcompl (dpcompl (OrderDual.ofDual a ⊓ OrderDual.ofDual b)) ∈ F.val
             rw [dpcompl_dpcompl_inf]
-            exact F.1.inf_mem ha hb } }
+            exact F.val.inf_mem ha hb } }
   property := by
     rw [Order.PFilter.isPrime_iff]
-    refine ⟨fun x y hxy hx hy ↦ hx (F.1.mem_of_le (dpcompl_dpcompl_mono hxy) hy), ?_, ?_⟩
+    refine ⟨fun x y hxy hx hy ↦ hx (F.val.mem_of_le (dpcompl_dpcompl_mono hxy) hy), ?_, ?_⟩
     · refine ⟨⊥, ?_⟩
-      change ¬ dpcompl (dpcompl (⊥ : L)) ∈ F.1
+      change ¬ dpcompl (dpcompl (⊥ : L)) ∈ F.val
       rw [dpcompl_bot, dpcompl_top]
-      exact F.1.bot_notMem
+      exact F.val.bot_notMem
     · intro x hx y hy
       refine ⟨x ⊔ y, ?_, le_sup_left, le_sup_right⟩
-      change ¬ dpcompl (dpcompl (x ⊔ y)) ∈ F.1
+      change ¬ dpcompl (dpcompl (x ⊔ y)) ∈ F.val
       rw [dpcompl_dpcompl_sup, Order.PFilter.sup_mem_iff]
       push Not
       exact ⟨hx, hy⟩
@@ -115,28 +120,28 @@ def pfilterMin (F : ModalAlgebra.PrimeFilter L) : ModalAlgebra.PrimeFilter L whe
 /-- Membership characterization for `DoubleStoneAlgebra.pfilterMin F`. -/
 @[simp, grind =]
 lemma mem_pfilterMin_iff {F : ModalAlgebra.PrimeFilter L} {a : L} :
-    a ∈ (pfilterMin F).1 ↔ dpcompl (dpcompl a) ∈ F.1 := Iff.rfl
+    a ∈ (pfilterMin F).val ↔ dpcompl (dpcompl a) ∈ F.val := Iff.rfl
 
 /-- Every prime filter is contained in `DoubleStoneAlgebra.pfilterMax F`. -/
 theorem le_pfilterMax (F : ModalAlgebra.PrimeFilter L) : F ≤ pfilterMax F :=
-  fun a ha ↦ F.1.mem_of_le (le_pcompl_pcompl a) ha
+  fun a ha ↦ F.val.mem_of_le (le_pcompl_pcompl a) ha
 
 /-- `DoubleStoneAlgebra.pfilterMin F` is contained in `F`. -/
 theorem pfilterMin_le (F : ModalAlgebra.PrimeFilter L) : pfilterMin F ≤ F :=
-  fun a ha ↦ F.1.mem_of_le (dpcompl_dpcompl_le a) ha
+  fun a ha ↦ F.val.mem_of_le (dpcompl_dpcompl_le a) ha
 
 /-- Every prime filter `G` containing `F` is contained in `DoubleStoneAlgebra.pfilterMax F`. -/
 theorem le_pfilterMax_of_le {F G : ModalAlgebra.PrimeFilter L} (hFG : F ≤ G) :
     G ≤ pfilterMax F := by
   intro a haG
   rw [mem_pfilterMax_iff]
-  have htop : pcompl a ⊔ pcompl (pcompl a) ∈ F.1 := by
+  have htop : pcompl a ⊔ pcompl (pcompl a) ∈ F.val := by
     rw [pcompl_sup_pcompl_pcompl]
-    exact F.1.top_mem
+    exact F.val.top_mem
   rcases Order.PFilter.sup_mem_iff.mp htop with hpa | hppa
-  · have hbot : a ⊓ pcompl a ∈ G.1 := G.1.inf_mem haG (hFG hpa)
+  · have hbot : a ⊓ pcompl a ∈ G.val := G.val.inf_mem haG (hFG hpa)
     rw [inf_pcompl_eq_bot] at hbot
-    exact False.elim (G.1.bot_notMem hbot)
+    exact False.elim (G.val.bot_notMem hbot)
   · exact hppa
 
 /-- Every prime filter `G` contained in `F` contains `DoubleStoneAlgebra.pfilterMin F`. -/
@@ -144,14 +149,14 @@ theorem pfilterMin_le_of_le {F G : ModalAlgebra.PrimeFilter L} (hGF : G ≤ F) :
     pfilterMin F ≤ G := by
   intro a haF
   rw [mem_pfilterMin_iff] at haF
-  have hdpa : dpcompl a ∉ F.1 := by
+  have hdpa : dpcompl a ∉ F.val := by
     intro hdpa
-    have hbot : dpcompl a ⊓ dpcompl (dpcompl a) ∈ F.1 := F.1.inf_mem hdpa haF
+    have hbot : dpcompl a ⊓ dpcompl (dpcompl a) ∈ F.val := F.val.inf_mem hdpa haF
     rw [dpcompl_inf_dpcompl_dpcompl] at hbot
-    exact F.1.bot_notMem hbot
-  have htop : a ⊔ dpcompl a ∈ G.1 := by
+    exact F.val.bot_notMem hbot
+  have htop : a ⊔ dpcompl a ∈ G.val := by
     rw [sup_dpcompl_eq_top]
-    exact G.1.top_mem
+    exact G.val.top_mem
   rcases Order.PFilter.sup_mem_iff.mp htop with ha | hdpaG
   · exact ha
   · exact False.elim (hdpa (hGF hdpaG))
@@ -257,29 +262,29 @@ private theorem primeFilter_chain_le_two {L : Type*} [RegularDoubleStoneAlgebra 
     {F G H : ModalAlgebra.PrimeFilter L} (hFG : F ≤ G) (hGH : G ≤ H) : F = G ∨ G = H := by
   by_contra hnot
   push Not at hnot
-  have ha : ∃ a : L, a ∈ G.1 ∧ a ∉ F.1 := by
+  have ha : ∃ a : L, a ∈ G.val ∧ a ∉ F.val := by
     by_contra hall
     push Not at hall
     exact hnot.1 (le_antisymm hFG hall)
-  have hb : ∃ b : L, b ∈ H.1 ∧ b ∉ G.1 := by
+  have hb : ∃ b : L, b ∈ H.val ∧ b ∉ G.val := by
     by_contra hall
     push Not at hall
     exact hnot.2 (le_antisymm hGH hall)
   obtain ⟨a, haG, haF⟩ := ha
   obtain ⟨b, hbH, hbG⟩ := hb
-  have htop_a : a ⊔ DoubleStoneAlgebra.dpcompl a ∈ F.1 := by
+  have htop_a : a ⊔ DoubleStoneAlgebra.dpcompl a ∈ F.val := by
     rw [DoubleStoneAlgebra.sup_dpcompl_eq_top]
-    exact F.1.top_mem
-  have hdpaF : DoubleStoneAlgebra.dpcompl a ∈ F.1 :=
+    exact F.val.top_mem
+  have hdpaF : DoubleStoneAlgebra.dpcompl a ∈ F.val :=
     (Order.PFilter.sup_mem_iff.mp htop_a).resolve_left haF
-  have hadpaG : a ⊓ DoubleStoneAlgebra.dpcompl a ∈ G.1 := G.1.inf_mem haG (hFG hdpaF)
-  have hbpbG : b ⊔ DoubleStoneAlgebra.pcompl b ∈ G.1 :=
-    G.1.mem_of_le (inf_dpcompl_le_sup_pcompl a b) hadpaG
-  have hpbG : DoubleStoneAlgebra.pcompl b ∈ G.1 :=
+  have hadpaG : a ⊓ DoubleStoneAlgebra.dpcompl a ∈ G.val := G.val.inf_mem haG (hFG hdpaF)
+  have hbpbG : b ⊔ DoubleStoneAlgebra.pcompl b ∈ G.val :=
+    G.val.mem_of_le (inf_dpcompl_le_sup_pcompl a b) hadpaG
+  have hpbG : DoubleStoneAlgebra.pcompl b ∈ G.val :=
     (Order.PFilter.sup_mem_iff.mp hbpbG).resolve_left hbG
-  have hbotH : b ⊓ DoubleStoneAlgebra.pcompl b ∈ H.1 := H.1.inf_mem hbH (hGH hpbG)
+  have hbotH : b ⊓ DoubleStoneAlgebra.pcompl b ∈ H.val := H.val.inf_mem hbH (hGH hpbG)
   rw [DoubleStoneAlgebra.inf_pcompl_eq_bot] at hbotH
-  exact H.1.bot_notMem hbotH
+  exact H.val.bot_notMem hbotH
 
 /-- Varlet's theorem (forward direction): the prime filter poset of any regular double Stone
 algebra is an `IsRDSAOrder` (all chains have length at most two). -/
@@ -320,28 +325,30 @@ def ofIsRDSAOrderPrimeFilter {L : Type*} [DoubleStoneAlgebra L]
     by_contra hnot
     obtain ⟨G₀, hG₀, hadpa, hbpb⟩ := Order.PFilter.exists_isPrime_mem_notMem_of_not_le hnot
     let G : ModalAlgebra.PrimeFilter L := ⟨G₀, hG₀⟩
-    have haG : a ∈ G.1 := G.1.mem_of_le inf_le_left hadpa
-    have hdpaG : DoubleStoneAlgebra.dpcompl a ∈ G.1 := G.1.mem_of_le inf_le_right hadpa
-    have hbG : b ∉ G.1 := fun hb ↦ hbpb (G.1.mem_of_le le_sup_left hb)
-    have hpbG : DoubleStoneAlgebra.pcompl b ∉ G.1 := fun hpb ↦ hbpb (G.1.mem_of_le le_sup_right hpb)
+    have haG : a ∈ G.val := G.val.mem_of_le inf_le_left hadpa
+    have hdpaG : DoubleStoneAlgebra.dpcompl a ∈ G.val := G.val.mem_of_le inf_le_right hadpa
+    have hbG : b ∉ G.val := fun hb ↦ hbpb (G.val.mem_of_le le_sup_left hb)
+    have hpbG : DoubleStoneAlgebra.pcompl b ∉ G.val :=
+        fun hpb ↦ hbpb (G.val.mem_of_le le_sup_right hpb)
     have hFG : DoubleStoneAlgebra.pfilterMin G ≠ G := by
       intro heq
-      have hddpa : DoubleStoneAlgebra.dpcompl (DoubleStoneAlgebra.dpcompl a) ∈ G.1 := by
+      have hddpa : DoubleStoneAlgebra.dpcompl (DoubleStoneAlgebra.dpcompl a) ∈ G.val := by
         rw [← DoubleStoneAlgebra.mem_pfilterMin_iff, heq]
         exact haG
       have hbot : DoubleStoneAlgebra.dpcompl a ⊓
-          DoubleStoneAlgebra.dpcompl (DoubleStoneAlgebra.dpcompl a) ∈ G.1 := G.1.inf_mem hdpaG hddpa
+          DoubleStoneAlgebra.dpcompl (DoubleStoneAlgebra.dpcompl a) ∈ G.val :=
+              G.val.inf_mem hdpaG hddpa
       rw [DoubleStoneAlgebra.dpcompl_inf_dpcompl_dpcompl] at hbot
-      exact G.1.bot_notMem hbot
+      exact G.val.bot_notMem hbot
     have hGH : G ≠ DoubleStoneAlgebra.pfilterMax G := by
       intro heq
       have htop : DoubleStoneAlgebra.pcompl b ⊔
-          DoubleStoneAlgebra.pcompl (DoubleStoneAlgebra.pcompl b) ∈ G.1 := by
+          DoubleStoneAlgebra.pcompl (DoubleStoneAlgebra.pcompl b) ∈ G.val := by
         rw [DoubleStoneAlgebra.pcompl_sup_pcompl_pcompl]
-        exact G.1.top_mem
-      have hppb : DoubleStoneAlgebra.pcompl (DoubleStoneAlgebra.pcompl b) ∈ G.1 :=
+        exact G.val.top_mem
+      have hppb : DoubleStoneAlgebra.pcompl (DoubleStoneAlgebra.pcompl b) ∈ G.val :=
         (Order.PFilter.sup_mem_iff.mp htop).resolve_left hpbG
-      have hb_max : b ∈ (DoubleStoneAlgebra.pfilterMax G).1 := hppb
+      have hb_max : b ∈ (DoubleStoneAlgebra.pfilterMax G).val := hppb
       rw [← heq] at hb_max
       exact hbG hb_max
     rcases h.eq_or_eq_of_le_of_le (DoubleStoneAlgebra.pfilterMin_le G)
@@ -540,7 +547,7 @@ upper-set RDSA `(UpperSet (ModalAlgebra.PrimeFilter L))ᵒᵈ` via $a \mapsto \{
 def stoneDoubleStoneHom : DoubleStoneHom L (UpperSet (ModalAlgebra.PrimeFilter L))ᵒᵈ where
   toFun a :=
     OrderDual.toDual
-      ⟨{P : ModalAlgebra.PrimeFilter L | a ∈ P.1}, fun _ _ hPQ haP ↦ hPQ haP⟩
+      ⟨{P : ModalAlgebra.PrimeFilter L | a ∈ P.val}, fun _ _ hPQ haP ↦ hPQ haP⟩
   map_sup' a b := by
     apply OrderDual.ofDual.injective
     ext P
@@ -548,47 +555,48 @@ def stoneDoubleStoneHom : DoubleStoneHom L (UpperSet (ModalAlgebra.PrimeFilter L
   map_inf' a b := by
     apply OrderDual.ofDual.injective
     ext P
-    exact P.1.inf_mem_iff
+    exact P.val.inf_mem_iff
   map_top' := by
     apply OrderDual.ofDual.injective
     ext P
-    exact iff_true_intro P.1.top_mem
+    exact iff_true_intro P.val.top_mem
   map_bot' := by
     apply OrderDual.ofDual.injective
     ext P
-    exact iff_false_intro P.1.bot_notMem
+    exact iff_false_intro P.val.bot_notMem
   map_pcompl' a := by
     apply OrderDual.ofDual.injective
     ext P
-    change DoubleStoneAlgebra.pcompl a ∈ P.1 ↔
-      ∀ Q : ModalAlgebra.PrimeFilter L, P ≤ Q → a ∉ Q.1
+    change DoubleStoneAlgebra.pcompl a ∈ P.val ↔
+      ∀ Q : ModalAlgebra.PrimeFilter L, P ≤ Q → a ∉ Q.val
     refine ⟨fun hpa Q hPQ haQ ↦ ?_, fun h ↦ ?_⟩
-    · have hbot : a ⊓ DoubleStoneAlgebra.pcompl a ∈ Q.1 := Q.1.inf_mem haQ (hPQ hpa)
+    · have hbot : a ⊓ DoubleStoneAlgebra.pcompl a ∈ Q.val := Q.val.inf_mem haQ (hPQ hpa)
       rw [DoubleStoneAlgebra.inf_pcompl_eq_bot] at hbot
-      exact Q.1.bot_notMem hbot
-    · have ha_max : a ∉ (DoubleStoneAlgebra.pfilterMax P).1 :=
+      exact Q.val.bot_notMem hbot
+    · have ha_max : a ∉ (DoubleStoneAlgebra.pfilterMax P).val :=
         h (DoubleStoneAlgebra.pfilterMax P) (DoubleStoneAlgebra.le_pfilterMax P)
       rw [DoubleStoneAlgebra.mem_pfilterMax_iff] at ha_max
       have htop : DoubleStoneAlgebra.pcompl a ⊔
-          DoubleStoneAlgebra.pcompl (DoubleStoneAlgebra.pcompl a) ∈ P.1 := by
+          DoubleStoneAlgebra.pcompl (DoubleStoneAlgebra.pcompl a) ∈ P.val := by
         rw [DoubleStoneAlgebra.pcompl_sup_pcompl_pcompl]
-        exact P.1.top_mem
+        exact P.val.top_mem
       exact (Order.PFilter.sup_mem_iff.mp htop).resolve_right ha_max
   map_dpcompl' a := by
     apply OrderDual.ofDual.injective
     ext P
-    change DoubleStoneAlgebra.dpcompl a ∈ P.1 ↔
-      ∃ Q : ModalAlgebra.PrimeFilter L, Q ≤ P ∧ a ∉ Q.1
+    change DoubleStoneAlgebra.dpcompl a ∈ P.val ↔
+      ∃ Q : ModalAlgebra.PrimeFilter L, Q ≤ P ∧ a ∉ Q.val
     refine ⟨fun hdpa ↦ ?_, fun ⟨Q, hQP, haQ⟩ ↦ ?_⟩
     · refine ⟨DoubleStoneAlgebra.pfilterMin P, DoubleStoneAlgebra.pfilterMin_le P, fun ha_min ↦ ?_⟩
       rw [DoubleStoneAlgebra.mem_pfilterMin_iff] at ha_min
       have hbot : DoubleStoneAlgebra.dpcompl a ⊓
-          DoubleStoneAlgebra.dpcompl (DoubleStoneAlgebra.dpcompl a) ∈ P.1 := P.1.inf_mem hdpa ha_min
+          DoubleStoneAlgebra.dpcompl (DoubleStoneAlgebra.dpcompl a) ∈ P.val :=
+              P.val.inf_mem hdpa ha_min
       rw [DoubleStoneAlgebra.dpcompl_inf_dpcompl_dpcompl] at hbot
-      exact P.1.bot_notMem hbot
-    · have htop : a ⊔ DoubleStoneAlgebra.dpcompl a ∈ Q.1 := by
+      exact P.val.bot_notMem hbot
+    · have htop : a ⊔ DoubleStoneAlgebra.dpcompl a ∈ Q.val := by
         rw [DoubleStoneAlgebra.sup_dpcompl_eq_top]
-        exact Q.1.top_mem
+        exact Q.val.top_mem
       exact hQP ((Order.PFilter.sup_mem_iff.mp htop).resolve_left haQ)
 
 variable {L}
@@ -597,14 +605,14 @@ variable {L}
 @[simp, grind =]
 lemma mem_ofDual_stoneDoubleStoneHom_iff {a : L} {P : ModalAlgebra.PrimeFilter L} :
     P ∈ (OrderDual.ofDual (stoneDoubleStoneHom L a) : UpperSet (ModalAlgebra.PrimeFilter L)) ↔
-      a ∈ P.1 := Iff.rfl
+      a ∈ P.val := Iff.rfl
 
 /-- `RegularDoubleStoneAlgebra.stoneDoubleStoneHom L` preserves and reflects the lattice
 order. -/
 @[simp, grind =]
 theorem stoneDoubleStoneHom_le_iff {a b : L} :
     stoneDoubleStoneHom L a ≤ stoneDoubleStoneHom L b ↔ a ≤ b := by
-  refine ⟨fun hab ↦ ?_, fun hab P haP ↦ P.1.mem_of_le hab haP⟩
+  refine ⟨fun hab ↦ ?_, fun hab P haP ↦ P.val.mem_of_le hab haP⟩
   by_contra hnot
   obtain ⟨P₀, hP₀, haP, hbP⟩ := Order.PFilter.exists_isPrime_mem_notMem_of_not_le hnot
   exact hbP (@hab ⟨P₀, hP₀⟩ haP)
@@ -665,7 +673,7 @@ def principalPrimeFilterEmbedding (X : Type*) [PartialOrder X] :
 @[simp, grind =]
 lemma mem_principalPrimeFilterEmbedding_iff {X : Type*} [PartialOrder X] {x : X}
     {A : (UpperSet X)ᵒᵈ} :
-    A ∈ (principalPrimeFilterEmbedding X x).1 ↔ x ∈ (OrderDual.ofDual A : UpperSet X) := Iff.rfl
+    A ∈ (principalPrimeFilterEmbedding X x).val ↔ x ∈ (OrderDual.ofDual A : UpperSet X) := Iff.rfl
 
 end IsRDSAOrder
 

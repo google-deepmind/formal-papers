@@ -30,6 +30,11 @@ subobjects, and proves two-way separation of idempotence and radicality over `ZM
   `ModuleCat.not_isIdempotent_imagePreradical_zmodFour_two`,
   `ModuleCat.not_isIdempotentSubfunctor_imagePreradical_zmodFour_two`,
   `ModuleCat.not_isIdempotentQuotientFunctor_torsionPreradical_zmodFour_two`.
+
+## References
+
+* Sebastian Pardo G., Gabriel A. Silva, *A category theory approach using preradicals to model
+  information flows in networks*, arXiv:2012.02886 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -490,8 +495,8 @@ noncomputable def thinSkeletonSubfunctorOrderIsoSubobjectId :
     left_inv := Quotient.ind fun P ↦ Quotient.sound ⟨(E.unitIso.app P).symm⟩
     right_inv Q := Subobject.skeletal (𝟭 C) ⟨E.counitIso.app Q⟩
     map_rel_iff' {a b} := by
-      induction a using Quotient.inductionOn' with | _ P₁ =>
-      induction b using Quotient.inductionOn' with | _ P₂ =>
+      induction a using Quotient.inductionOn with | _ P₁ =>
+      induction b using Quotient.inductionOn with | _ P₂ =>
       change (E.functor.obj P₁ ≤ E.functor.obj P₂) ↔ Nonempty (P₁ ⟶ P₂)
       exact ⟨fun f ↦ ⟨E.functor.preimage (homOfLE f)⟩, fun ⟨g⟩ ↦ leOfHom (E.functor.map g)⟩ }
 
@@ -620,7 +625,7 @@ theorem factors_subobject_arrow_comp (Φ : Preradical C) ⦃X Y : C⦄ (f : X �
 noncomputable def subobjectIdOrderIsoSubobjectFamily : Subobject (𝟭 C) ≃o
     { S : ∀ X : C, Subobject X // ∀ ⦃X Y : C⦄ (f : X ⟶ Y), (S Y).Factors ((S X).arrow ≫ f) } where
   toFun P := ⟨_, factors_subobject_arrow_comp (Subobject.representative.obj P)⟩
-  invFun S := Subobject.mk (ofSubobjectFamily S.1 S.2).ι
+  invFun S := Subobject.mk (ofSubobjectFamily S.val S.property).ι
   left_inv P := by
     let Φ : Preradical C := Subobject.representative.obj P
     let Ψ : Preradical C := ofSubobjectFamily (subobject Φ) (factors_subobject_arrow_comp Φ)
@@ -746,7 +751,7 @@ def submodulePreradical {A : Type u} [CommRing A] (M : ∀ X : ModuleCat.{v} A, 
   let F : ModuleCat.{v} A ⥤ ModuleCat.{v} A :=
     { obj X := ModuleCat.of A ↥(M X)
       map f := ModuleCat.ofHom <|
-        (f.hom.comp (M _).subtype).codRestrict (M _) fun x ↦ hM f x.1 x.2
+        (f.hom.comp (M _).subtype).codRestrict (M _) fun x ↦ hM f x.val x.property
       map_id _ := by ext x; rfl, map_comp _ _ := by ext x; rfl }
   let ι : F ⟶ 𝟭 (ModuleCat.{v} A) :=
     { app X := ModuleCat.ofHom (M X).subtype, naturality _ _ _ := by ext x; rfl }
@@ -819,7 +824,7 @@ instance instIsIdempotentTorsionPreradical (A : Type u) [CommRing A] (r : A) :
   rw [(torsionPreradical A r).r_map_ι_app X]
   exact ⟨ModuleCat.ofHom <| LinearMap.id.codRestrict
     (torsionSubmodule A r ((torsionPreradical A r).r.obj X))
-    (fun x ↦ by rw [mem_torsionSubmodule_iff]; exact Subtype.ext x.2),
+    (fun x ↦ by rw [mem_torsionSubmodule_iff]; exact Subtype.ext x.property),
     by ext x; rfl, by ext x; rfl⟩
 
 /-- The `r`-image submodule `im(r • id_X) = r • ⊤` of `X : ModuleCat.{v} A`. -/
@@ -879,11 +884,12 @@ theorem isRadical_imagePreradical (A : Type u) [CommRing A] (r : A) :
   rw [Abelian.Preradical.isRadical_iff_toCopointedEndofunctor, CopointedEndofunctor.isRadical_iff]
   intro X; set ιX := (imagePreradical.{v, u} A r).toCopointedEndofunctor.counit.app X
   set π := Limits.cokernel.π ιX; rw [Limits.IsZero.iff_id_eq_zero]; ext y; apply Subtype.ext
-  rcases y.2 with ⟨q, hq⟩; obtain ⟨x, rfl⟩ := ((ModuleCat.epi_iff_surjective π).mp inferInstance) q
+  rcases y.property with ⟨q, hq⟩; obtain ⟨x, rfl⟩ :=
+      ((ModuleCat.epi_iff_surjective π).mp inferInstance) q
   have hrx : π.hom (r • x) = 0 := by
     have hcond : (ιX ≫ π).hom ⟨r • x, ⟨x, rfl⟩⟩ = 0 := by rw [Limits.cokernel.condition]; rfl
     exact hcond
-  change y.1 = 0; have hq' : r • π.hom x = y.1 := hq; rw [← hq', ← (Hom.hom π).map_smul, hrx]
+  change y.val = 0; have hq' : r • π.hom x = y.val := hq; rw [← hq', ← (Hom.hom π).map_smul, hrx]
 
 /-- For `r ≠ 0` and `r ^ 2 = 0`, `torsionPreradical A r` on `ModuleCat.{max u v} A` is **not** a
 radical. -/
@@ -909,7 +915,7 @@ theorem not_isRadical_torsionPreradical {A : Type u} [CommRing A] {r : A}
         Q)) ⟨π.hom (ULift.up 1), hq1_tor⟩ = 0 := by rw [hid]; rfl
     exact congrArg Subtype.val hz
   let φ : X ⟶ X := ModuleCat.ofHom (LinearMap.lsmul A X r)
-  let ψ : Q ⟶ X := Limits.cokernel.desc ιX φ (ModuleCat.hom_ext (LinearMap.ext fun z ↦ z.2))
+  let ψ : Q ⟶ X := Limits.cokernel.desc ιX φ (ModuleCat.hom_ext (LinearMap.ext fun z ↦ z.property))
   have hr0 : (ULift.up r : X) = 0 := by
     have hψπ : (π ≫ ψ).hom (ULift.up 1) = φ.hom (ULift.up 1) := by rw [Limits.cokernel.π_desc]
     have h1 : φ.hom (ULift.up 1) = ULift.up r := by ext; exact mul_one r
@@ -926,11 +932,11 @@ theorem not_isIdempotent_imagePreradical {A : Type u} [CommRing A] {r : A}
     ⟨ULift.up r, ⟨ULift.up 1, by ext; exact mul_one r⟩⟩
   obtain ⟨z, hz⟩ := ((ModuleCat.epi_iff_surjective ((imagePreradical.{max u v, u} A r).ι.app
     ((imagePreradical.{max u v, u} A r).r.obj X))).mp inferInstance) w
-  rcases z.2 with ⟨u, hu⟩; rcases u.2 with ⟨x, hx⟩
-  have hw : w.1 = 0 := by
-    have hz' : z.1 = w := hz; have hu' : r • u = z.1 := hu
-    have h1 : w.1 = r • u.1 := congrArg Subtype.val (hz'.symm.trans hu'.symm)
-    have hx' : r • x = u.1 := hx
+  rcases z.property with ⟨u, hu⟩; rcases u.property with ⟨x, hx⟩
+  have hw : w.val = 0 := by
+    have hz' : z.val = w := hz; have hu' : r • u = z.val := hu
+    have h1 : w.val = r • u.val := congrArg Subtype.val (hz'.symm.trans hu'.symm)
+    have hx' : r • x = u.val := hx
     rw [h1, ← hx', smul_smul, ← sq, hr2, zero_smul]
   exact hr (congrArg ULift.down hw)
 end CommRing

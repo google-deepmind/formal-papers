@@ -50,6 +50,11 @@ for all `f ∈ C_c(G, E)` valued in any real Banach space `E`.
   `MeasureTheory.integral_normalQuotientIntegral_eq_of_hasCompactSupport_vector`,
   `MeasureTheory.integral_normalQuotientIntegral_eq_of_hasCompactSupport_complex`: Weil's quotient
   integral formula on `C_c(G, ℝ)`, `C_c(G, E)`, and `C_c(G, ℂ)` without σ-finiteness assumptions.
+
+## References
+
+* Arash Ghaani Farashahi, *Banach Convolution Modules of Group Algebras on Covariant Functions
+  of Characters of Normal Subgroups*, arXiv:2103.04929 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Set Filter Function TopologicalSpace CompactlySupportedContinuousMap
@@ -281,7 +286,7 @@ theorem hasCompactSupport_cosetRestrict [Zero E] (hN : IsClosed (N : Set G)) {f 
   have hcomp : IsCompact (((↑) : N → G) ⁻¹' (g⁻¹ • tsupport f)) :=
     hN.isClosedEmbedding_subtypeVal.isCompact_preimage (hf.smul g⁻¹)
   refine HasCompactSupport.intro' hcomp
-    (((isClosed_tsupport f).smul g⁻¹).preimage continuous_subtype_val) fun s hs ↦ ?_
+    (((isClosed_tsupport f).smul g⁻¹).preimage continuous_subtypeVal) fun s hs ↦ ?_
   exact image_eq_zero_of_notMem_tsupport fun hmem ↦ hs ⟨g * (s : G), hmem, by simp⟩
 
 variable [MeasurableSpace G] [BorelSpace G] [NormedAddCommGroup E]
@@ -291,7 +296,7 @@ closed subgroup `N` with respect to any locally finite measure `μN` on `N`. -/
 theorem integrable_cosetRestrict (hN : IsClosed (N : Set G)) (μN : Measure N)
     [IsFiniteMeasureOnCompacts μN] {f : G → E} (hfc : Continuous f) (hfs : HasCompactSupport f)
     (g : G) : Integrable (fun s : N ↦ f (g * (s : G))) μN :=
-  (hfc.comp (continuous_const.mul continuous_subtype_val)).integrable_of_hasCompactSupport
+  (hfc.comp (continuous_const.mul continuous_subtypeVal)).integrable_of_hasCompactSupport
     (hasCompactSupport_cosetRestrict hN hfs g)
 
 variable [NormedSpace ℝ E]
@@ -330,7 +335,7 @@ theorem continuous_normalQuotientIntegral_of_hasCompactSupport (hN : IsClosed (N
   have hKc : IsCompact K := hN.isClosedEmbedding_subtypeVal.isCompact_preimage (hVc.inv.mul hfs)
   have hcontOn : ContinuousOn (Function.uncurry fun (g : G) (s : N) ↦ f (g * (s : G)))
       (V ×ˢ Set.univ) :=
-    (hfc.comp (continuous_fst.mul (continuous_subtype_val.comp continuous_snd))).continuousOn
+    (hfc.comp (continuous_fst.mul (continuous_subtypeVal.comp continuous_snd))).continuousOn
   exact (continuousOn_integral_of_compact_support hKc hcontOn fun g s hg hs ↦
     image_eq_zero_of_notMem_tsupport fun hmem ↦
       hs ⟨g⁻¹, Set.inv_mem_inv.mpr hg, g * (s : G), hmem, by simp⟩).continuousAt hVnhds
@@ -398,7 +403,7 @@ private lemma exists_lift_normalQuotientIntegral_aux {E : Type*} [NormedAddCommG
     have hne : ψ₀ (g * ((1 : N) : G)) ≠ 0 := by
       rw [OneMemClass.coe_one, mul_one, hψ_one hgL]; exact one_ne_zero
     exact Continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := μN)
-      (ψ₀.continuous.comp (continuous_const.mul continuous_subtype_val))
+      (ψ₀.continuous.comp (continuous_const.mul continuous_subtypeVal))
       (hasCompactSupport_cosetRestrict hN hψ_supp g) (fun s ↦ (hψ_Icc _).1) hne
   have hf_cont : Continuous (liftQuotientFun μN ψ φ) := by
     let U₁ : Set G := {g | 0 < normalQuotientIntegral μN ψ (g : G ⧸ N)}
@@ -606,7 +611,7 @@ private theorem normalQuotientScaleFactor_ne_zero (hN : IsClosed (N : Set G))
   obtain ⟨g, hg_supp, hg_nonneg, hg_one⟩ := exists_continuous_nonneg_pos (1 : G)
   have hq_one : normalQuotientIntegral μN g ((1 : G) : G ⧸ N) ≠ 0 := by
     have hpos := Continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := μN)
-      (g.continuous.comp (continuous_const.mul continuous_subtype_val))
+      (g.continuous.comp (continuous_const.mul continuous_subtypeVal))
       (hasCompactSupport_cosetRestrict hN hg_supp 1) (fun s ↦ hg_nonneg _)
       (show g (1 * ((1 : N) : G)) ≠ 0 by simpa using hg_one)
     rw [normalQuotientIntegral_mk]; exact hpos.ne'

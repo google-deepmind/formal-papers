@@ -56,6 +56,12 @@ triangulations to single-triangle Euclidean and hyperbolic geometry (`EuclidTriS
   `DiscreteConformal.not_exists_surface_openTetrahedronFaces`,
   `DiscreteConformal.not_exists_surface_pinchedTwoTetrahedra`: concrete `Fin 4` tetrahedron witness
   and non-manifold / pinched-vertex / structure-condition sharpness counterexamples.
+
+## References
+
+* Zhong-Heng Tan, Tiexiang Li, Wen-Wei Lin, Shing-Tung Yau, *A Robust Hessian-based Trust Region
+  Algorithm for Spherical Conformal Parameterizations*, arXiv:2311.18474 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,7 +77,7 @@ section SurfaceDefinition
 distinct neighbors $a \ne b$ are adjacent iff $\{v, a, b\} \in F$. -/
 def vertexLinkGraph {V : Type*} [DecidableEq V] (edges : Finset (Sym2 V))
     (faces : Finset (Finset V)) (v : V) : SimpleGraph {w : V // s(v, w) ∈ edges} where
-  Adj a b := a ≠ b ∧ ({v, a.1, b.1} : Finset V) ∈ faces
+  Adj a b := a ≠ b ∧ ({v, a.val, b.val} : Finset V) ∈ faces
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by
     convert h.2 using 1
     ext x
@@ -82,13 +88,13 @@ def vertexLinkGraph {V : Type*} [DecidableEq V] (edges : Finset (Sym2 V))
 @[simp, grind =]
 lemma vertexLinkGraph_adj_iff {V : Type*} [DecidableEq V] (edges : Finset (Sym2 V))
     (faces : Finset (Finset V)) (v : V) (a b : {w : V // s(v, w) ∈ edges}) :
-    (vertexLinkGraph edges faces v).Adj a b ↔ a ≠ b ∧ ({v, a.1, b.1} : Finset V) ∈ faces :=
+    (vertexLinkGraph edges faces v).Adj a b ↔ a ≠ b ∧ ({v, a.val, b.val} : Finset V) ∈ faces :=
   Iff.rfl
 
 /-- Decidable adjacency instance for `vertexLinkGraph`. -/
 instance instDecidableRelVertexLinkGraphAdj {V : Type*} [DecidableEq V] (edges : Finset (Sym2 V))
     (faces : Finset (Finset V)) (v : V) : DecidableRel (vertexLinkGraph edges faces v).Adj :=
-  fun a b ↦ inferInstanceAs (Decidable (a ≠ b ∧ ({v, a.1, b.1} : Finset V) ∈ faces))
+  fun a b ↦ inferInstanceAs (Decidable (a ≠ b ∧ ({v, a.val, b.val} : Finset V) ∈ faces))
 
 /-- A finite combinatorial triangulation $\mathcal{T} = (V, E, F)$ of a connected closed surface
 on vertex set $V$. Edges are canonical unordered non-diagonal pairs in `Sym2 V`, triangular faces
@@ -141,7 +147,7 @@ lemma vertexLink_def (T : TriangulatedSurface V) (v : V) :
 @[simp, grind =]
 lemma vertexLink_adj_iff (T : TriangulatedSurface V) (v : V)
     (a b : {w : V // s(v, w) ∈ T.edges}) :
-    (T.vertexLink v).Adj a b ↔ a ≠ b ∧ ({v, a.1, b.1} : Finset V) ∈ T.faces :=
+    (T.vertexLink v).Adj a b ↔ a ≠ b ∧ ({v, a.val, b.val} : Finset V) ∈ T.faces :=
   Iff.rfl
 
 /-- Decidable adjacency instance for `TriangulatedSurface.vertexLink`. -/
@@ -430,7 +436,7 @@ noncomputable def faceVerts (f : Finset V) (hf : f.card = 3) : Fin 3 ↪ V :=
 lemma faceVerts_mem (f : Finset V) (hf : f.card = 3) (k : Fin 3) :
     faceVerts f hf k ∈ f :=
   ((Fintype.equivFinOfCardEq (α := {v : V // v ∈ f}) (n := 3)
-    (by rw [Fintype.card_coe, hf])).symm k).2
+    (by rw [Fintype.card_coe, hf])).symm k).property
 
 /-- The image of `faceVerts f hf` over `Fin 3` is precisely the face `f`. -/
 @[simp, grind =]
@@ -444,7 +450,7 @@ lemma image_faceVerts [DecidableEq V] (f : Finset V) (hf : f.card = 3) :
     let e : {x : V // x ∈ f} ≃ Fin 3 :=
       Fintype.equivFinOfCardEq (α := {x : V // x ∈ f}) (n := 3) (by rw [Fintype.card_coe, hf])
     refine ⟨e ⟨v, hv⟩, ?_⟩
-    change (e.symm (e ⟨v, hv⟩)).1 = v
+    change (e.symm (e ⟨v, hv⟩)).val = v
     simp
 
 /-- A 3-element face equals the unordered triple of its `faceVerts` vertices. -/
@@ -489,14 +495,15 @@ lemma sum_faceVerts_eq {M : Type*} [AddCommMonoid M] (f : Finset V) (hf : f.card
 `f.attach`. -/
 lemma sum_faceVerts_attach_eq {M : Type*} [AddCommMonoid M] (f : Finset V) (hf : f.card = 3)
     (h : ∀ v ∈ f, M) :
-    ∑ k : Fin 3, h (faceVerts f hf k) (faceVerts_mem f hf k) = ∑ v ∈ f.attach, h v.1 v.2 := by
+    ∑ k : Fin 3, h (faceVerts f hf k) (faceVerts_mem f hf k) =
+      ∑ v ∈ f.attach, h v.val v.property := by
   classical
   have h1 :
       ∑ k : Fin 3, h (faceVerts f hf k) (faceVerts_mem f hf k) =
         ∑ k : Fin 3, (if hv : faceVerts f hf k ∈ f then h (faceVerts f hf k) hv else 0) :=
     Finset.sum_congr rfl fun k _ ↦ (dite_eq_left (faceVerts_mem f hf k)).symm
   rw [h1, sum_faceVerts_eq f hf (fun v ↦ if hv : v ∈ f then h v hv else 0), ← Finset.sum_attach]
-  exact Finset.sum_congr rfl fun v _ ↦ dite_eq_left v.2
+  exact Finset.sum_congr rfl fun v _ ↦ dite_eq_left v.property
 
 /-- A 3-argument function symmetric in all permutations of its arguments evaluates identically on
 any two embeddings `Fin 3 ↪ V` with the same image. -/
@@ -528,7 +535,7 @@ noncomputable def cornerAngle [DecidableEq V] {β : Type*} (α : V → V → V �
   let e : Fin 2 ≃ {v : V // v ∈ f.erase i} :=
     (Fintype.equivFinOfCardEq (α := {v : V // v ∈ f.erase i}) (n := 2)
       (by rw [Fintype.card_coe, Finset.card_erase_of_mem hi, hf])).symm
-  α i (e 0).1 (e 1).1
+  α i (e 0).val (e 1).val
 
 /-- On an unordered triple `{i, j, k}` with pairwise distinct vertices, `cornerAngle` evaluates to
 $\alpha(i, j, k)$ whenever $\alpha$ is symmetric in its last two arguments. -/
@@ -551,10 +558,10 @@ lemma cornerAngle_triple [DecidableEq V] {β : Type*} {α : V → V → V → β
     · rintro (rfl | rfl)
       · exact ⟨hij.symm, Or.inr (Or.inl rfl)⟩
       · exact ⟨hik.symm, Or.inr (Or.inr rfl)⟩
-  have hne : (e 0).1 ≠ (e 1).1 :=
+  have hne : (e 0).val ≠ (e 1).val :=
     fun h ↦ absurd (e.injective (Subtype.ext h)) (by decide)
-  have h0 : (e 0).1 = j ∨ (e 0).1 = k := by simpa [herase] using (e 0).2
-  have h1 : (e 1).1 = j ∨ (e 1).1 = k := by simpa [herase] using (e 1).2
+  have h0 : (e 0).val = j ∨ (e 0).val = k := by simpa [herase] using (e 0).property
+  have h1 : (e 1).val = j ∨ (e 1).val = k := by simpa [herase] using (e 1).property
   rcases h0 with h0 | h0 <;> rcases h1 with h1 | h1
   · exact absurd (h0.trans h1.symm) hne
   · rw [h0, h1]
@@ -618,10 +625,11 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 /-- The cone angle $\sum_{f \in F,\, i \in f} \theta(f, i)$ at vertex $i \in V$ for a face-corner
 angle assignment $\theta$. -/
 def coneAngle (T : TriangulatedSurface V) (θ : ∀ f ∈ T.faces, ∀ v ∈ f, ℝ) (i : V) : ℝ :=
-  ∑ f ∈ T.faces.attach, if h : i ∈ f.1 then θ f.1 f.2 i h else 0
+  ∑ f ∈ T.faces.attach, if h : i ∈ f.val then θ f.val f.property i h else 0
 
 lemma coneAngle_def (T : TriangulatedSurface V) (θ : ∀ f ∈ T.faces, ∀ v ∈ f, ℝ) (i : V) :
-    T.coneAngle θ i = ∑ f ∈ T.faces.attach, if h : i ∈ f.1 then θ f.1 f.2 i h else 0 := rfl
+    T.coneAngle θ i = ∑ f ∈ T.faces.attach, if h : i ∈ f.val then θ f.val f.property i h else 0 :=
+      rfl
 
 /-- The combinatorial curvature $K_i = 2\pi - \sum_{f \in F,\, i \in f} \theta(f, i)$ at vertex
 $i \in V$. -/
@@ -634,17 +642,18 @@ lemma combinatorialCurvature_def (T : TriangulatedSurface V)
     T.combinatorialCurvature θ i = 2 * Real.pi - T.coneAngle θ i := rfl
 
 private lemma sum_dite_mem_eq_sum_attach (s : Finset V) (g : ∀ v ∈ s, ℝ) :
-    ∑ i : V, (if h : i ∈ s then g i h else 0) = ∑ v ∈ s.attach, g v.1 v.2 := by
+    ∑ i : V, (if h : i ∈ s then g i h else 0) = ∑ v ∈ s.attach, g v.val v.property := by
   rw [← Finset.sum_subset (Finset.subset_univ s) (fun i _ hi ↦ dite_eq_right hi),
     ← Finset.sum_attach]
-  exact Finset.sum_congr rfl fun v _ ↦ dite_eq_left v.2
+  exact Finset.sum_congr rfl fun v _ ↦ dite_eq_left v.property
 
 /-- The sum of all vertex cone angles equals the sum of all inner angles across all faces. -/
 theorem sum_coneAngle (T : TriangulatedSurface V) (θ : ∀ f ∈ T.faces, ∀ v ∈ f, ℝ) :
-    ∑ i : V, T.coneAngle θ i = ∑ f ∈ T.faces.attach, ∑ v ∈ f.1.attach, θ f.1 f.2 v.1 v.2 := by
+    ∑ i : V, T.coneAngle θ i =
+      ∑ f ∈ T.faces.attach, ∑ v ∈ f.val.attach, θ f.val f.property v.val v.property := by
   simp only [coneAngle_def]
   rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun f _ ↦ sum_dite_mem_eq_sum_attach f.1 (θ f.1 f.2)
+  exact Finset.sum_congr rfl fun f _ ↦ sum_dite_mem_eq_sum_attach f.val (θ f.val f.property)
 
 /-- General (hyperbolic / area-defect) discrete Gauss--Bonnet theorem: for any face-corner angle
 assignment $\theta$ on a closed triangulated surface,
@@ -653,16 +662,17 @@ theorem sum_combinatorialCurvature_eq_two_pi_eulerChar_add_defect (T : Triangula
     (θ : ∀ f ∈ T.faces, ∀ v ∈ f, ℝ) :
     ∑ i : V, T.combinatorialCurvature θ i =
       2 * Real.pi * (T.eulerChar : ℝ) +
-        ∑ f ∈ T.faces.attach, (Real.pi - ∑ v ∈ f.1.attach, θ f.1 f.2 v.1 v.2) := by
+        ∑ f ∈ T.faces.attach, (Real.pi -
+          ∑ v ∈ f.val.attach, θ f.val f.property v.val v.property) := by
   have hcurv :
       ∑ i : V, T.combinatorialCurvature θ i =
         (Fintype.card V : ℝ) * (2 * Real.pi) - ∑ i : V, T.coneAngle θ i := by
     simp only [combinatorialCurvature_def, Finset.sum_sub_distrib, Finset.sum_const,
       Finset.card_univ, nsmul_eq_mul]
   have hdefect :
-      ∑ f ∈ T.faces.attach, (Real.pi - ∑ v ∈ f.1.attach, θ f.1 f.2 v.1 v.2) =
+      ∑ f ∈ T.faces.attach, (Real.pi - ∑ v ∈ f.val.attach, θ f.val f.property v.val v.property) =
         (T.faces.card : ℝ) * Real.pi -
-          ∑ f ∈ T.faces.attach, ∑ v ∈ f.1.attach, θ f.1 f.2 v.1 v.2 := by
+          ∑ f ∈ T.faces.attach, ∑ v ∈ f.val.attach, θ f.val f.property v.val v.property := by
     rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_attach, nsmul_eq_mul]
   have heuler := T.two_mul_eulerChar_cast_real
   rw [hcurv, T.sum_coneAngle θ, hdefect]
@@ -672,34 +682,37 @@ theorem sum_combinatorialCurvature_eq_two_pi_eulerChar_add_defect (T : Triangula
 defect $A(f) = \pi - \sum_{v \in f} \theta(f, v)$. -/
 theorem sum_curvature_eq_two_pi_eulerChar_add_area (T : TriangulatedSurface V)
     (θ : ∀ f ∈ T.faces, ∀ v ∈ f, ℝ) (A : ∀ f ∈ T.faces, ℝ)
-    (hA : ∀ f hf, A f hf = Real.pi - ∑ v ∈ f.attach, θ f hf v.1 v.2) :
-    ∑ i : V, (2 * Real.pi - ∑ f ∈ T.faces.attach, if h : i ∈ f.1 then θ f.1 f.2 i h else 0) =
-      2 * Real.pi * (T.eulerChar : ℝ) + ∑ f ∈ T.faces.attach, A f.1 f.2 := by
+    (hA : ∀ f hf, A f hf = Real.pi - ∑ v ∈ f.attach, θ f hf v.val v.property) :
+    ∑ i : V, (2 * Real.pi -
+      ∑ f ∈ T.faces.attach, if h : i ∈ f.val then θ f.val f.property i h else 0) =
+      2 * Real.pi * (T.eulerChar : ℝ) + ∑ f ∈ T.faces.attach, A f.val f.property := by
   have h := T.sum_combinatorialCurvature_eq_two_pi_eulerChar_add_defect θ
   have hsum :
-      ∑ f ∈ T.faces.attach, (Real.pi - ∑ v ∈ f.1.attach, θ f.1 f.2 v.1 v.2) =
-        ∑ f ∈ T.faces.attach, A f.1 f.2 :=
-    Finset.sum_congr rfl fun f _ ↦ (hA f.1 f.2).symm
+      ∑ f ∈ T.faces.attach, (Real.pi - ∑ v ∈ f.val.attach, θ f.val f.property v.val v.property) =
+        ∑ f ∈ T.faces.attach, A f.val f.property :=
+    Finset.sum_congr rfl fun f _ ↦ (hA f.val f.property).symm
   simpa [combinatorialCurvature_def, coneAngle_def, hsum] using h
 
 /-- Euclidean discrete Gauss--Bonnet theorem: if every triangular face has inner angle sum $\pi$,
 then $\sum_{i \in V} K_i = 2\pi \chi(M)$. -/
 theorem sum_combinatorialCurvature_eq_two_pi_eulerChar (T : TriangulatedSurface V)
     (θ : ∀ f ∈ T.faces, ∀ v ∈ f, ℝ)
-    (hsum : ∀ f hf, ∑ v ∈ f.attach, θ f hf v.1 v.2 = Real.pi) :
+    (hsum : ∀ f hf, ∑ v ∈ f.attach, θ f hf v.val v.property = Real.pi) :
     ∑ i : V, T.combinatorialCurvature θ i = 2 * Real.pi * (T.eulerChar : ℝ) := by
   rw [T.sum_combinatorialCurvature_eq_two_pi_eulerChar_add_defect θ]
   have hzero :
-      ∑ f ∈ T.faces.attach, (Real.pi - ∑ v ∈ f.1.attach, θ f.1 f.2 v.1 v.2) = 0 :=
-    Finset.sum_eq_zero fun f _ ↦ by rw [hsum f.1 f.2, sub_self]
+      ∑ f ∈ T.faces.attach, (Real.pi - ∑ v ∈ f.val.attach, θ f.val f.property v.val v.property) =
+        0 :=
+    Finset.sum_eq_zero fun f _ ↦ by rw [hsum f.val f.property, sub_self]
   rw [hzero, add_zero]
 
 /-- Expanded form of the Euclidean discrete Gauss--Bonnet theorem when every triangular face has
 inner angle sum $\pi$. -/
 theorem sum_curvature_eq_two_pi_eulerChar (T : TriangulatedSurface V)
     (θ : ∀ f ∈ T.faces, ∀ v ∈ f, ℝ)
-    (hsum : ∀ f hf, ∑ v ∈ f.attach, θ f hf v.1 v.2 = Real.pi) :
-    ∑ i : V, (2 * Real.pi - ∑ f ∈ T.faces.attach, if h : i ∈ f.1 then θ f.1 f.2 i h else 0) =
+    (hsum : ∀ f hf, ∑ v ∈ f.attach, θ f hf v.val v.property = Real.pi) :
+    ∑ i : V, (2 * Real.pi -
+      ∑ f ∈ T.faces.attach, if h : i ∈ f.val then θ f.val f.property i h else 0) =
       2 * Real.pi * (T.eulerChar : ℝ) := by
   simpa [combinatorialCurvature_def, coneAngle_def] using
     T.sum_combinatorialCurvature_eq_two_pi_eulerChar θ hsum
@@ -708,13 +721,14 @@ theorem sum_curvature_eq_two_pi_eulerChar (T : TriangulatedSurface V)
 strictly less than $\pi$, then $\sum_{i \in V} K_i > 2\pi \chi(M)$. -/
 theorem two_pi_eulerChar_lt_sum_combinatorialCurvature (T : TriangulatedSurface V)
     (θ : ∀ f ∈ T.faces, ∀ v ∈ f, ℝ)
-    (hlt : ∀ f hf, ∑ v ∈ f.attach, θ f hf v.1 v.2 < Real.pi) :
+    (hlt : ∀ f hf, ∑ v ∈ f.attach, θ f hf v.val v.property < Real.pi) :
     2 * Real.pi * (T.eulerChar : ℝ) < ∑ i : V, T.combinatorialCurvature θ i := by
   rw [T.sum_combinatorialCurvature_eq_two_pi_eulerChar_add_defect θ]
   have hpos :
-      0 < ∑ f ∈ T.faces.attach, (Real.pi - ∑ v ∈ f.1.attach, θ f.1 f.2 v.1 v.2) := by
+      0 < ∑ f ∈ T.faces.attach, (Real.pi -
+        ∑ v ∈ f.val.attach, θ f.val f.property v.val v.property) := by
     obtain ⟨f, hf⟩ := T.faces_nonempty
-    exact Finset.sum_pos (fun f _ ↦ sub_pos.mpr (hlt f.1 f.2))
+    exact Finset.sum_pos (fun f _ ↦ sub_pos.mpr (hlt f.val f.property))
       ⟨⟨f, hf⟩, Finset.mem_attach T.faces ⟨f, hf⟩⟩
   linarith
 
@@ -857,11 +871,11 @@ theorem card_oppositeVerts (T : TriangulatedSurface V) {i j : V} (h : s(i, j) �
 vertex link is a single simple cycle). -/
 theorem vertexLink_degree_eq_two (T : TriangulatedSurface V) (v : V)
     (w : {w : V // s(v, w) ∈ T.edges}) : (T.vertexLink v).degree w = 2 := by
-  obtain ⟨k, l, hkl, hkv, hkw, hlv, hlw, hfk, hfl, huniq⟩ := T.exists_opposite_vertices w.2
+  obtain ⟨k, l, hkl, hkv, hkw, hlv, hlw, hfk, hfl, huniq⟩ := T.exists_opposite_vertices w.property
   have hk_edge : s(v, k) ∈ T.edges :=
-    T.edge_mem_of_face {v, w.1, k} hfk v (by simp) k (by simp) hkv.symm
+    T.edge_mem_of_face {v, w.val, k} hfk v (by simp) k (by simp) hkv.symm
   have hl_edge : s(v, l) ∈ T.edges :=
-    T.edge_mem_of_face {v, w.1, l} hfl v (by simp) l (by simp) hlv.symm
+    T.edge_mem_of_face {v, w.val, l} hfl v (by simp) l (by simp) hlv.symm
   let wk : {x : V // s(v, x) ∈ T.edges} := ⟨k, hk_edge⟩
   let wl : {x : V // s(v, x) ∈ T.edges} := ⟨l, hl_edge⟩
   have hkl' : wk ≠ wl := fun h ↦ hkl (congrArg Subtype.val h)
@@ -871,15 +885,15 @@ theorem vertexLink_degree_eq_two (T : TriangulatedSurface V) (v : V)
       Finset.mem_singleton]
     constructor
     · rintro ⟨hwu, hfu⟩
-      have hu2 := u.2
-      rcases huniq {v, w.1, u.1} hfu (by simp) (by simp) with hEq | hEq
-      · have hu_mem : u.1 ∈ ({v, w.1, k} : Finset V) := hEq ▸ (by simp)
+      have hu2 := u.property
+      rcases huniq {v, w.val, u.val} hfu (by simp) (by simp) with hEq | hEq
+      · have hu_mem : u.val ∈ ({v, w.val, k} : Finset V) := hEq ▸ (by simp)
         rcases Finset.mem_insert.mp hu_mem with huv | hu'
         · rw [huv] at hu2; exact absurd hu2 (T.not_diag_mem_edges v)
         · rcases Finset.mem_insert.mp hu' with hEqw | hu''
           · exact absurd (Subtype.ext hEqw.symm) hwu
           · exact Or.inl (Subtype.ext (Finset.mem_singleton.mp hu''))
-      · have hu_mem : u.1 ∈ ({v, w.1, l} : Finset V) := hEq ▸ (by simp)
+      · have hu_mem : u.val ∈ ({v, w.val, l} : Finset V) := hEq ▸ (by simp)
         rcases Finset.mem_insert.mp hu_mem with huv | hu'
         · rw [huv] at hu2; exact absurd hu2 (T.not_diag_mem_edges v)
         · rcases Finset.mem_insert.mp hu' with hEqw | hu''
@@ -1292,12 +1306,12 @@ theorem pinchedTwoTetrahedra_not_vertexLink_connected :
     obtain ⟨p⟩ := hconn w1 w4
     have hinv : ∀ {a b : {w : Fin 7 // s(0, w) ∈ pinchedTwoTetrahedraEdges}},
         (vertexLinkGraph pinchedTwoTetrahedraEdges pinchedTwoTetrahedraFaces 0).Walk a b →
-        a.1.val ≤ 3 → b.1.val ≤ 3 := by
+        a.val.val ≤ 3 → b.val.val ≤ 3 := by
       intro a b q ha
       induction q with
       | nil => exact ha
-      | @cons x y z hxy _ ih => exact ih (hstep x.1 y.1 hxy.2 ha)
-    have h4 : w4.1.val ≤ 3 := hinv p (by decide)
+      | @cons x y z hxy _ ih => exact ih (hstep x.val y.val hxy.2 ha)
+    have h4 : w4.val.val ≤ 3 := hinv p (by decide)
     exact absurd h4 (by decide)
 
 /-- Non-manifold counterexample: the pinched wedge of two tetrahedra sharing vertex `0` cannot be

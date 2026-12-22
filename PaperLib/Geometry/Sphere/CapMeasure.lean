@@ -71,6 +71,11 @@ finite-dimensional real inner product space `E`:
   `TauCeti.Probability.uniformSphereMeasure_closedBall_three_fourths_le_euclideanFinThree`,
   `TauCeti.Probability.diam_Ioc_smul_singleton_euclideanFinTwo`: concrete witnesses on `ℝ³` and
   sharpness witness for `1 ≤ D` on `ℝ²`.
+
+## References
+
+* M. Mateljević, N. Mutavdžić, *The Boundary Schwarz lemma for harmonic and pluriharmonic
+  mappings and some generalisations*, arXiv:2111.02384 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -154,11 +159,11 @@ theorem uniformSphereMeasure_inner_gt_zero (hd : 2 ≤ Module.finrank ℝ E) {v 
   let N : Set (sphere (0 : E) 1) := {x | ⟪v, (x : E)⟫_ℝ < 0}
   let Z : Set (sphere (0 : E) 1) := {x | ⟪v, (x : E)⟫_ℝ = 0}
   have hP_meas : MeasurableSet P :=
-    isOpen_lt continuous_const (continuous_const.inner continuous_subtype_val) |>.measurableSet
+    isOpen_lt continuous_const (continuous_const.inner continuous_subtypeVal) |>.measurableSet
   have hN_meas : MeasurableSet N :=
-    isOpen_lt (continuous_const.inner continuous_subtype_val) continuous_const |>.measurableSet
+    isOpen_lt (continuous_const.inner continuous_subtypeVal) continuous_const |>.measurableSet
   have hZ_meas : MeasurableSet Z :=
-    isClosed_eq (continuous_const.inner continuous_subtype_val) continuous_const |>.measurableSet
+    isClosed_eq (continuous_const.inner continuous_subtypeVal) continuous_const |>.measurableSet
   have hPN : σ N = σ P := by
     let f : E ≃ₗᵢ[ℝ] E := LinearIsometryEquiv.neg ℝ
     let g : sphere (0 : E) 1 → sphere (0 : E) 1 := Subtype.map f fun x hx ↦ by simpa using hx
@@ -218,7 +223,7 @@ theorem uniformSphereMeasure_closedHemisphere (hd : 2 ≤ Module.finrank ℝ E) 
       rw [Metric.mem_openHemisphere, real_inner_comm] at hx₁
       exact hx₁.ne' hx₂
   have hZ_meas : MeasurableSet {x : sphere (0 : E) 1 | ⟪v, (x : E)⟫_ℝ = 0} :=
-    isClosed_eq (continuous_const.inner continuous_subtype_val) continuous_const |>.measurableSet
+    isClosed_eq (continuous_const.inner continuous_subtypeVal) continuous_const |>.measurableSet
   rw [hunion, measure_union hdisj hZ_meas, uniformSphereMeasure_openHemisphere hd hv,
     uniformSphereMeasure_inner_eq_zero hd hv, add_zero]
 
@@ -317,7 +322,7 @@ theorem uniformSphereMeasure_inner_gt_ge_pred (hd : 3 ≤ Module.finrank ℝ E) 
   let S : Set (sphere (0 : E) 1) := {x | 0 < ⟪v, (x : E)⟫_ℝ ∧ ⟪v, (x : E)⟫_ℝ ≤ t}
   let C : Set (sphere (0 : E) 1) := {x | t < ⟪v, (x : E)⟫_ℝ}
   have hC_meas : MeasurableSet C :=
-    isOpen_lt continuous_const (continuous_const.inner continuous_subtype_val) |>.measurableSet
+    isOpen_lt continuous_const (continuous_const.inner continuous_subtypeVal) |>.measurableSet
   have hdisj : Disjoint S C :=
     Set.disjoint_left.mpr fun _ hx₁ hx₂ ↦ not_lt_of_ge hx₁.2 hx₂
   have hunion : S ∪ C = H := by
@@ -440,8 +445,8 @@ theorem uniformSphereMeasure_prod_dist_lt_ge (hd : 3 ≤ Module.finrank ℝ E) {
   have hS_meas : MeasurableSet S := by
     have hcont : Continuous (fun p : sphere (0 : E) 1 × sphere (0 : E) 1 ↦
         ‖(p.1 : E) - (p.2 : E)‖) :=
-      (continuous_subtype_val.comp continuous_fst).sub
-        (continuous_subtype_val.comp continuous_snd) |>.norm
+      (continuous_subtypeVal.comp continuous_fst).sub
+        (continuous_subtypeVal.comp continuous_snd) |>.norm
     exact (isOpen_lt hcont continuous_const).measurableSet
   set c : ℝ := 1 / 2 - Real.sqrt ((Module.finrank ℝ E : ℝ) / Real.pi) * μ
   have hle_enn : ENNReal.ofReal c ≤ (σ.prod σ) S := by
@@ -528,7 +533,7 @@ theorem volume_Ioo_smul_sphere_eq {A : Set (sphere (0 : E) 1)} (hA : MeasurableS
       uniformSphereMeasure E A * volume (ball (0 : E) 1) := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · have : IsEmpty (sphere (0 : E) 1) :=
-      ⟨fun x ↦ by simpa [Subsingleton.elim (x : E) 0] using x.2⟩
+      ⟨fun x ↦ by simpa [Subsingleton.elim (x : E) 0] using x.property⟩
     have hAe : A = ∅ := Set.eq_empty_of_isEmpty A
     simp [hAe]
   · have hdim_ne : (Module.finrank ℝ E : ℝ≥0∞) ≠ 0 :=
@@ -557,15 +562,15 @@ theorem uniformSphereMeasure_le_ofReal_pow_of_diam_le (A : Set (sphere (0 : E) 1
     uniformSphereMeasure E A ≤ ENNReal.ofReal ((D / 2) ^ Module.finrank ℝ E) := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · have : IsEmpty (sphere (0 : E) 1) :=
-      ⟨fun x ↦ by simpa [Subsingleton.elim (x : E) 0] using x.2⟩
+      ⟨fun x ↦ by simpa [Subsingleton.elim (x : E) 0] using x.property⟩
     simp [Set.eq_empty_of_isEmpty A]
   · have hcl : ∀ x ∈ closure A, ∀ y ∈ closure A, dist (x : E) (y : E) ≤ D := by
       have h1 : ∀ y ∈ A, ∀ x ∈ closure A, dist (x : E) (y : E) ≤ D := fun y hy ↦
         closure_minimal (fun x hx ↦ hA x hx y hy)
-          (isClosed_le (continuous_subtype_val.dist continuous_const) continuous_const)
+          (isClosed_le (continuous_subtypeVal.dist continuous_const) continuous_const)
       intro x hx
       exact closure_minimal (fun y hy ↦ h1 y hy x hx)
-        (isClosed_le (continuous_const.dist continuous_subtype_val) continuous_const)
+        (isClosed_le (continuous_const.dist continuous_subtypeVal) continuous_const)
     let C : Set E := Ioo (0 : ℝ) 1 • (((↑) : sphere (0 : E) 1 → E) '' closure A)
     have hC_sub : C ⊆ ball (0 : E) 1 := by
       rintro z ⟨r, hr, _, ⟨x, _, rfl⟩, rfl⟩

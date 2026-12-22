@@ -5,7 +5,6 @@ public import Mathlib.Analysis.Matrix.PosDef
 
 import Mathlib.Analysis.Matrix.Order
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Data.Fin.Tuple.Sort
 
 /-!
 # Ky Fan Minimum Trace Principle, Trailing Eigenvector Frames, and PSD Rank Criteria
@@ -54,6 +53,11 @@ positive-semidefinite (`Matrix.PosSemidef`) matrices over `Matrix.IsOrthonormalC
   `Matrix.rank_eq_sub_iff_sum_smallestEigenvalue_eq_zero`,
   `Matrix.exists_isOrthonormalCols_trace_transpose_mul_eq_zero_iff_rank_le`.
 - `Matrix.eigenvalues₀_diagonal_antitone`.
+
+## References
+
+* Alaeddine Zahir, Khalide Jbilou, Ahmed Ratnani, *A low-rank non-convex norm method for
+  multiview graph clustering*, arXiv:2312.11157 (2023) (source licensed under CC BY 4.0).
 -/
 
 open scoped ComplexOrder InnerProductSpace
@@ -87,7 +91,7 @@ public theorem trace_transpose_mul_le_sum_eigenvalues₀_of_le {n c : ℕ}
     (Fᵀ * H * F).trace ≤
       ∑ j : Fin c,
         hH.eigenvalues₀
-          ((⟨j.1, lt_of_lt_of_le j.2 hc⟩ : Fin n).cast (Fintype.card_fin n).symm) := by
+          ((⟨j.val, lt_of_lt_of_le j.isLt hc⟩ : Fin n).cast (Fintype.card_fin n).symm) := by
   have hc' : c ≤ Fintype.card (Fin n) := by simpa only [Fintype.card_fin] using hc
   have hF' : F ∈ stiefelMatrixSet (Fin n) (Fin c) := mem_stiefelMatrixSet_iff.mpr hF
   refine (hH.trace_transpose_mul_le_sum_eigenvalues₀ hc' hF').trans_eq ?_
@@ -102,7 +106,7 @@ public noncomputable def stiefelTopEigenvectors {n : ℕ} (H : Matrix (Fin n) (F
     (hH : H.IsHermitian) (c : ℕ) (hc : c ≤ n) : Matrix (Fin n) (Fin c) ℝ :=
   Matrix.of fun i j ↦
     (isSymmetric_toEuclideanLin_iff.mpr hH).eigenvectorBasis finrank_euclideanSpace
-      ((⟨j.1, lt_of_lt_of_le j.2 hc⟩ : Fin n).cast (Fintype.card_fin n).symm) i
+      ((⟨j.val, lt_of_lt_of_le j.isLt hc⟩ : Fin n).cast (Fintype.card_fin n).symm) i
 
 /-- Entrywise evaluation of `Matrix.stiefelTopEigenvectors`. -/
 @[simp, grind =]
@@ -110,7 +114,7 @@ public theorem stiefelTopEigenvectors_apply {n : ℕ} (H : Matrix (Fin n) (Fin n
     (hH : H.IsHermitian) (c : ℕ) (hc : c ≤ n) (i : Fin n) (j : Fin c) :
     stiefelTopEigenvectors H hH c hc i j =
       (isSymmetric_toEuclideanLin_iff.mpr hH).eigenvectorBasis finrank_euclideanSpace
-        ((⟨j.1, lt_of_lt_of_le j.2 hc⟩ : Fin n).cast (Fintype.card_fin n).symm) i :=
+        ((⟨j.val, lt_of_lt_of_le j.isLt hc⟩ : Fin n).cast (Fintype.card_fin n).symm) i :=
   rfl
 
 /-- The matrix `Matrix.stiefelTopEigenvectors H hH c hc` has orthonormal columns. -/
@@ -120,7 +124,7 @@ public theorem isOrthonormalCols_stiefelTopEigenvectors {n : ℕ} (H : Matrix (F
   rw [isOrthonormalCols_iff]
   let b := (isSymmetric_toEuclideanLin_iff.mpr hH).eigenvectorBasis finrank_euclideanSpace
   have hinj : Function.Injective (fun j : Fin c ↦
-      ((⟨j.1, lt_of_lt_of_le j.2 hc⟩ : Fin n).cast (Fintype.card_fin n).symm)) :=
+      ((⟨j.val, lt_of_lt_of_le j.isLt hc⟩ : Fin n).cast (Fintype.card_fin n).symm)) :=
     fun a b hab ↦ Fin.ext (by simpa using Fin.ext_iff.mp hab)
   have horth := (orthonormal_iff_ite.mp (b.orthonormal.comp _ hinj))
   ext j₁ j₂
@@ -135,12 +139,12 @@ public theorem trace_transpose_mul_stiefelTopEigenvectors {n : ℕ} (H : Matrix 
     ((stiefelTopEigenvectors H hH c hc)ᵀ * H * stiefelTopEigenvectors H hH c hc).trace =
       ∑ j : Fin c,
         hH.eigenvalues₀
-          ((⟨j.1, lt_of_lt_of_le j.2 hc⟩ : Fin n).cast (Fintype.card_fin n).symm) := by
+          ((⟨j.val, lt_of_lt_of_le j.isLt hc⟩ : Fin n).cast (Fintype.card_fin n).symm) := by
   rw [trace_transpose_mul_eq_sum_inner]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   let hT := isSymmetric_toEuclideanLin_iff.mpr hH
   let idx : Fin (Fintype.card (Fin n)) :=
-    (⟨j.1, lt_of_lt_of_le j.2 hc⟩ : Fin n).cast (Fintype.card_fin n).symm
+    (⟨j.val, lt_of_lt_of_le j.isLt hc⟩ : Fin n).cast (Fintype.card_fin n).symm
   let v := hT.eigenvectorBasis finrank_euclideanSpace idx
   have hcol : WithLp.toLp 2 (fun i ↦ stiefelTopEigenvectors H hH c hc i j) = v := by
     ext i; rfl
@@ -155,13 +159,13 @@ public theorem trace_transpose_mul_stiefelTopEigenvectors {n : ℕ} (H : Matrix 
 @[expose]
 public noncomputable def smallestEigenvalue {n : ℕ} (L : Matrix (Fin n) (Fin n) ℝ)
     (hL : L.IsHermitian) (j : Fin n) : ℝ :=
-  hL.eigenvalues₀ ((⟨n - 1 - j.1, by omega⟩ : Fin n).cast (Fintype.card_fin n).symm)
+  hL.eigenvalues₀ ((⟨n - 1 - j.val, by omega⟩ : Fin n).cast (Fintype.card_fin n).symm)
 
 /-- Definitional equality for `Matrix.smallestEigenvalue`. -/
 public theorem smallestEigenvalue_def {n : ℕ} (L : Matrix (Fin n) (Fin n) ℝ)
     (hL : L.IsHermitian) (j : Fin n) :
     smallestEigenvalue L hL j =
-      hL.eigenvalues₀ ((⟨n - 1 - j.1, by omega⟩ : Fin n).cast (Fintype.card_fin n).symm) :=
+      hL.eigenvalues₀ ((⟨n - 1 - j.val, by omega⟩ : Fin n).cast (Fintype.card_fin n).symm) :=
   rfl
 
 /-- The eigenvalues `Matrix.smallestEigenvalue L hL` are nondecreasing. -/
@@ -169,7 +173,7 @@ public theorem smallestEigenvalue_mono {n : ℕ} (L : Matrix (Fin n) (Fin n) ℝ
     (hL : L.IsHermitian) :
     Monotone (smallestEigenvalue L hL) := by
   intro i j hij
-  have hij' : i.1 ≤ j.1 := hij
+  have hij' : i.val ≤ j.val := hij
   exact hL.eigenvalues₀_antitone (Fin.mk_le_mk.mpr (by simp; omega))
 
 /-- Negating a real symmetric matrix reverses and negates its ordered spectrum:
@@ -177,47 +181,11 @@ public theorem smallestEigenvalue_mono {n : ℕ} (L : Matrix (Fin n) (Fin n) ℝ
 public theorem eigenvalues₀_neg_eq_neg_smallestEigenvalue {n : ℕ}
     (L : Matrix (Fin n) (Fin n) ℝ) (hL : L.IsHermitian) (j : Fin n) :
     (hL.neg).eigenvalues₀ (j.cast (Fintype.card_fin n).symm) = -smallestEigenvalue L hL j := by
-  classical
-  let f1 : Fin n → ℝ := fun k ↦ (hL.neg).eigenvalues₀ (k.cast (Fintype.card_fin n).symm)
-  let f2 : Fin n → ℝ := fun k ↦ -smallestEigenvalue L hL k
-  have h1 : Antitone f1 := fun a b (hab : a.1 ≤ b.1) ↦
-    hL.neg.eigenvalues₀_antitone (Fin.mk_le_mk.mpr (by simp; omega))
-  have h2 : Antitone f2 := fun _ _ hab ↦ neg_le_neg (smallestEigenvalue_mono L hL hab)
-  have hcard : ∀ μ : ℝ,
-      (Finset.univ.filter fun k : Fin n ↦ f1 k = μ).card =
-        (Finset.univ.filter fun k : Fin n ↦ f2 k = μ).card := by
-    intro μ
-    have hTneg := isSymmetric_toEuclideanLin_iff.mpr hL.neg
-    have hT := isSymmetric_toEuclideanLin_iff.mpr hL
-    have heig : Module.End.eigenspace (-L).toEuclideanLin μ =
-        Module.End.eigenspace L.toEuclideanLin (-μ) := by
-      ext x
-      simp only [Module.End.mem_eigenspace_iff, map_neg, LinearMap.neg_apply, neg_smul]
-      exact neg_eq_iff_eq_neg
-    have hneg_card : (Finset.univ.filter fun k : Fin n ↦ f1 k = μ).card =
-        Module.finrank ℝ (Module.End.eigenspace (-L).toEuclideanLin μ) := by
-      rw [← hTneg.card_filter_eigenvalues_eq finrank_euclideanSpace μ]
-      refine Finset.card_equiv (finCongr (Fintype.card_fin n).symm) fun k ↦ ?_
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      rfl
-    have hpos_card : (Finset.univ.filter fun k : Fin n ↦
-        hL.eigenvalues₀ (k.cast (Fintype.card_fin n).symm) = -μ).card =
-        Module.finrank ℝ (Module.End.eigenspace L.toEuclideanLin (-μ)) := by
-      rw [← hT.card_filter_eigenvalues_eq finrank_euclideanSpace (-μ)]
-      refine Finset.card_equiv (finCongr (Fintype.card_fin n).symm) fun k ↦ ?_
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      rfl
-    rw [hneg_card, heig, ← hpos_card]
-    refine Finset.card_equiv Fin.revPerm fun k ↦ ?_
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.revPerm_apply]
-    have hrev : (⟨n - 1 - k.rev.1, by omega⟩ : Fin n) = k :=
-      Fin.ext (by simp [Fin.val_rev]; omega)
-    change hL.eigenvalues₀ (k.cast (Fintype.card_fin n).symm) = -μ ↔
-      -hL.eigenvalues₀
-        ((⟨n - 1 - k.rev.1, by omega⟩ : Fin n).cast (Fintype.card_fin n).symm) = μ
-    rw [hrev]
-    constructor <;> intro h <;> linarith
-  exact congrFun (h1.eq_of_card_filter_eq h2 hcard) j
+  rw [hL.eigenvalues₀_neg, smallestEigenvalue_def]
+  congr 2
+  ext
+  simp [Fin.val_rev]
+  omega
 
 /-- Equivalence between `Matrix.smallestEigenvalue` and the negated top eigenvalues of `-L`. -/
 public theorem smallestEigenvalue_eq_neg_eigenvalues₀_neg {n : ℕ}
@@ -232,14 +200,15 @@ and `hc : c ≤ n`,
 public theorem sum_smallestEigenvalue_le_trace_transpose_mul {n c : ℕ}
     {L : Matrix (Fin n) (Fin n) ℝ} (hL : L.IsHermitian)
     {Q : Matrix (Fin n) (Fin c) ℝ} (hQ : Q.IsOrthonormalCols) (hc : c ≤ n) :
-    ∑ j : Fin c, smallestEigenvalue L hL ⟨j.1, lt_of_lt_of_le j.2 hc⟩ ≤ (Qᵀ * L * Q).trace := by
+    ∑ j : Fin c, smallestEigenvalue L hL ⟨j.val, lt_of_lt_of_le j.isLt hc⟩ ≤
+        (Qᵀ * L * Q).trace := by
   have hmax := trace_transpose_mul_le_sum_eigenvalues₀_of_le hL.neg hQ hc
   have hlhs : (Qᵀ * (-L) * Q).trace = -(Qᵀ * L * Q).trace := by
     rw [Matrix.mul_neg, Matrix.neg_mul, Matrix.trace_neg]
   have hrhs :
       (∑ j : Fin c, (hL.neg).eigenvalues₀
-        ((⟨j.1, lt_of_lt_of_le j.2 hc⟩ : Fin n).cast (Fintype.card_fin n).symm)) =
-      -∑ j : Fin c, smallestEigenvalue L hL ⟨j.1, lt_of_lt_of_le j.2 hc⟩ := by
+        ((⟨j.val, lt_of_lt_of_le j.isLt hc⟩ : Fin n).cast (Fintype.card_fin n).symm)) =
+      -∑ j : Fin c, smallestEigenvalue L hL ⟨j.val, lt_of_lt_of_le j.isLt hc⟩ := by
     simp_rw [eigenvalues₀_neg_eq_neg_smallestEigenvalue L hL, Finset.sum_neg_distrib]
   linarith
 
@@ -251,7 +220,7 @@ public noncomputable def stiefelBottomEigenvectors {n : ℕ} (L : Matrix (Fin n)
     (hL : L.IsHermitian) (c : ℕ) (hc : c ≤ n) : Matrix (Fin n) (Fin c) ℝ :=
   Matrix.of fun i j ↦
     (isSymmetric_toEuclideanLin_iff.mpr hL).eigenvectorBasis finrank_euclideanSpace
-      ((⟨n - 1 - j.1, by omega⟩ : Fin n).cast (Fintype.card_fin n).symm) i
+      ((⟨n - 1 - j.val, by omega⟩ : Fin n).cast (Fintype.card_fin n).symm) i
 
 /-- Entrywise evaluation of `Matrix.stiefelBottomEigenvectors`. -/
 @[simp, grind =]
@@ -259,7 +228,7 @@ public theorem stiefelBottomEigenvectors_apply {n : ℕ} (L : Matrix (Fin n) (Fi
     (hL : L.IsHermitian) (c : ℕ) (hc : c ≤ n) (i : Fin n) (j : Fin c) :
     stiefelBottomEigenvectors L hL c hc i j =
       (isSymmetric_toEuclideanLin_iff.mpr hL).eigenvectorBasis finrank_euclideanSpace
-        ((⟨n - 1 - j.1, by omega⟩ : Fin n).cast (Fintype.card_fin n).symm) i :=
+        ((⟨n - 1 - j.val, by omega⟩ : Fin n).cast (Fintype.card_fin n).symm) i :=
   rfl
 
 /-- The matrix `Matrix.stiefelBottomEigenvectors L hL c hc` has orthonormal columns. -/
@@ -269,7 +238,7 @@ public theorem isOrthonormalCols_stiefelBottomEigenvectors {n : ℕ} (L : Matrix
   rw [isOrthonormalCols_iff]
   let b := (isSymmetric_toEuclideanLin_iff.mpr hL).eigenvectorBasis finrank_euclideanSpace
   have hinj : Function.Injective (fun j : Fin c ↦
-      ((⟨n - 1 - j.1, by omega⟩ : Fin n).cast (Fintype.card_fin n).symm)) :=
+      ((⟨n - 1 - j.val, by omega⟩ : Fin n).cast (Fintype.card_fin n).symm)) :=
     fun a b hab ↦ Fin.ext (by have h := Fin.ext_iff.mp hab; simp at h; omega)
   have horth := (orthonormal_iff_ite.mp (b.orthonormal.comp _ hinj))
   ext j₁ j₂
@@ -282,12 +251,12 @@ attains equality in Ky Fan's lower bound. -/
 public theorem trace_transpose_mul_stiefelBottomEigenvectors {n : ℕ}
     (L : Matrix (Fin n) (Fin n) ℝ) (hL : L.IsHermitian) (c : ℕ) (hc : c ≤ n) :
     ((stiefelBottomEigenvectors L hL c hc)ᵀ * L * stiefelBottomEigenvectors L hL c hc).trace =
-      ∑ j : Fin c, smallestEigenvalue L hL ⟨j.1, lt_of_lt_of_le j.2 hc⟩ := by
+      ∑ j : Fin c, smallestEigenvalue L hL ⟨j.val, lt_of_lt_of_le j.isLt hc⟩ := by
   rw [trace_transpose_mul_eq_sum_inner]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   let hT := isSymmetric_toEuclideanLin_iff.mpr hL
   let idx : Fin (Fintype.card (Fin n)) :=
-    (⟨n - 1 - j.1, by omega⟩ : Fin n).cast (Fintype.card_fin n).symm
+    (⟨n - 1 - j.val, by omega⟩ : Fin n).cast (Fintype.card_fin n).symm
   let v := hT.eigenvectorBasis finrank_euclideanSpace idx
   have hcol : WithLp.toLp 2 (fun i ↦ stiefelBottomEigenvectors L hL c hc i j) = v := by
     ext i; rfl
@@ -306,31 +275,32 @@ section PosSemidefRank
 public theorem PosSemidef.smallestEigenvalue_nonneg {n : ℕ} {L : Matrix (Fin n) (Fin n) ℝ}
     (hL : L.PosSemidef) (j : Fin n) :
     0 ≤ smallestEigenvalue L hL.isHermitian j :=
-  hL.eigenvalues₀_nonneg ((⟨n - 1 - j.1, by omega⟩ : Fin n).cast (Fintype.card_fin n).symm)
+  hL.eigenvalues₀_nonneg ((⟨n - 1 - j.val, by omega⟩ : Fin n).cast (Fintype.card_fin n).symm)
 
 /-- For a positive-semidefinite matrix `L : Matrix (Fin n) (Fin n) ℝ` and `c ≤ n`, the sum of the
 `c` smallest eigenvalues of `L` vanishes if and only if `L.rank ≤ n - c`. -/
 public theorem sum_smallestEigenvalue_eq_zero_iff_rank_le {n : ℕ}
     {L : Matrix (Fin n) (Fin n) ℝ} (hL : L.PosSemidef) {c : ℕ} (hc : c ≤ n) :
-    (∑ j : Fin c, smallestEigenvalue L hL.isHermitian ⟨j.1, lt_of_lt_of_le j.2 hc⟩ = 0) ↔
+    (∑ j : Fin c, smallestEigenvalue L hL.isHermitian ⟨j.val, lt_of_lt_of_le j.isLt hc⟩ = 0) ↔
       L.rank ≤ n - c := by
   rw [Finset.sum_eq_zero_iff_of_nonneg (fun j _ ↦ hL.smallestEigenvalue_nonneg _),
     hL.rank_le_iff_eigenvalues₀_eq_zero (n - c)]
   refine ⟨fun h i hi ↦ ?_, fun h j _ ↦ ?_⟩
-  · have hin : i.1 < n := i.isLt.trans_eq (Fintype.card_fin n)
-    have hjlt : n - 1 - i.1 < c := by omega
-    have hj := h ⟨n - 1 - i.1, hjlt⟩ (Finset.mem_univ _)
-    have hidx : ((⟨n - 1 - (n - 1 - i.1), by omega⟩ : Fin n).cast (Fintype.card_fin n).symm) = i :=
+  · have hin : i.val < n := i.isLt.trans_eq (Fintype.card_fin n)
+    have hjlt : n - 1 - i.val < c := by omega
+    have hj := h ⟨n - 1 - i.val, hjlt⟩ (Finset.mem_univ _)
+    have hidx : ((⟨n - 1 - (n - 1 - i.val), by omega⟩ : Fin n).cast (Fintype.card_fin n).symm) =
+        i :=
       Fin.ext (by simp; omega)
     simpa [smallestEigenvalue_def, hidx] using hj
-  · exact h ((⟨n - 1 - j.1, by omega⟩ : Fin n).cast (Fintype.card_fin n).symm) (by simp; omega)
+  · exact h ((⟨n - 1 - j.val, by omega⟩ : Fin n).cast (Fintype.card_fin n).symm) (by simp; omega)
 
 /-- For a positive-semidefinite matrix `L : Matrix (Fin n) (Fin n) ℝ` and `c ≤ n`, `L.rank = n - c`
 if and only if the sum of its `c` smallest eigenvalues vanishes and `n - c ≤ L.rank`. -/
 public theorem rank_eq_sub_iff_sum_smallestEigenvalue_eq_zero {n : ℕ}
     {L : Matrix (Fin n) (Fin n) ℝ} (hL : L.PosSemidef) {c : ℕ} (hc : c ≤ n) :
     L.rank = n - c ↔
-      (∑ j : Fin c, smallestEigenvalue L hL.isHermitian ⟨j.1, lt_of_lt_of_le j.2 hc⟩ = 0 ∧
+      (∑ j : Fin c, smallestEigenvalue L hL.isHermitian ⟨j.val, lt_of_lt_of_le j.isLt hc⟩ = 0 ∧
         n - c ≤ L.rank) := by
   rw [sum_smallestEigenvalue_eq_zero_iff_rank_le hL hc]
   exact le_antisymm_iff
@@ -345,10 +315,10 @@ public theorem exists_isOrthonormalCols_trace_transpose_mul_eq_zero_iff_rank_le 
   rw [← sum_smallestEigenvalue_eq_zero_iff_rank_le hL hc]
   refine ⟨fun ⟨Q, hQ, htr⟩ ↦ ?_, fun hsum ↦ ?_⟩
   · have hle :
-        ∑ j : Fin c, smallestEigenvalue L hL.isHermitian ⟨j.1, lt_of_lt_of_le j.2 hc⟩ ≤ 0 :=
+        ∑ j : Fin c, smallestEigenvalue L hL.isHermitian ⟨j.val, lt_of_lt_of_le j.isLt hc⟩ ≤ 0 :=
       (sum_smallestEigenvalue_le_trace_transpose_mul hL.isHermitian hQ hc).trans_eq htr
     have hge :
-        0 ≤ ∑ j : Fin c, smallestEigenvalue L hL.isHermitian ⟨j.1, lt_of_lt_of_le j.2 hc⟩ :=
+        0 ≤ ∑ j : Fin c, smallestEigenvalue L hL.isHermitian ⟨j.val, lt_of_lt_of_le j.isLt hc⟩ :=
       Finset.sum_nonneg fun j _ ↦ hL.smallestEigenvalue_nonneg _
     exact le_antisymm hle hge
   · exact ⟨stiefelBottomEigenvectors L hL.isHermitian c hc,
@@ -376,7 +346,7 @@ private lemma eigenvalues₀_diagonal_antitone {r : ℕ} {d : Fin r → ℝ} (hd
     ext b
     simp [D, toLpLin_apply, μ]
   have heq := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
-    (isSymmetric_toEuclideanLin_iff.mpr hD) finrank_euclideanSpace w hμ hw
+    (isSymmetric_toEuclideanLin_iff.mpr hD) finrank_euclideanSpace w.toBasis hμ hw
   change (isSymmetric_toEuclideanLin_iff.mpr hD).eigenvalues finrank_euclideanSpace
     (i.cast (Fintype.card_fin r).symm) = d i
   rw [heq]
@@ -398,10 +368,10 @@ theorem kyFan_finThree_minmax_witness :
     ∃ hH : H.IsHermitian,
       F_max.IsOrthonormalCols ∧ Q_min.IsOrthonormalCols ∧ F_mid.IsOrthonormalCols ∧
       (F_maxᵀ * H * F_max).trace = 7 ∧
-      (∑ j : Fin 2, hH.eigenvalues₀ ((⟨j.1, by omega⟩ : Fin 3).cast (Fintype.card_fin 3).symm)) =
+      (∑ j : Fin 2, hH.eigenvalues₀ ((⟨j.val, by omega⟩ : Fin 3).cast (Fintype.card_fin 3).symm)) =
         7 ∧
       (Q_minᵀ * H * Q_min).trace = 1 ∧
-      (∑ j : Fin 2, smallestEigenvalue H hH ⟨j.1, by omega⟩) = 1 ∧
+      (∑ j : Fin 2, smallestEigenvalue H hH ⟨j.val, by omega⟩) = 1 ∧
       (F_midᵀ * H * F_mid).trace = 4 ∧
       (Q_minᵀ * H * Q_min).trace < (F_midᵀ * H * F_mid).trace ∧
       (F_midᵀ * H * F_mid).trace < (F_maxᵀ * H * F_max).trace := by
@@ -428,7 +398,7 @@ theorem kyFan_finThree_minmax_witness :
     simp [H, F_max, Matrix.trace, Matrix.mul_apply, Fin.sum_univ_three, Fin.sum_univ_two]
     norm_num
   have htop_sum :
-      (∑ j : Fin 2, hH.eigenvalues₀ ((⟨j.1, by omega⟩ : Fin 3).cast (Fintype.card_fin 3).symm)) =
+      (∑ j : Fin 2, hH.eigenvalues₀ ((⟨j.val, by omega⟩ : Fin 3).cast (Fintype.card_fin 3).symm)) =
         7 := by
     rw [Fin.sum_univ_two]
     have h0 := eigenvalues₀_diagonal_antitone hd (0 : Fin 3)
@@ -440,7 +410,7 @@ theorem kyFan_finThree_minmax_witness :
   have htr_min : (Q_minᵀ * H * Q_min).trace = 1 := by
     simp [H, Q_min, Matrix.trace, Matrix.mul_apply, Fin.sum_univ_three, Fin.sum_univ_two]
     norm_num
-  have hbot_sum : (∑ j : Fin 2, smallestEigenvalue H hH ⟨j.1, by omega⟩) = 1 := by
+  have hbot_sum : (∑ j : Fin 2, smallestEigenvalue H hH ⟨j.val, by omega⟩) = 1 := by
     rw [Fin.sum_univ_two]
     simp only [smallestEigenvalue_def]
     have h2 := eigenvalues₀_diagonal_antitone hd (2 : Fin 3)

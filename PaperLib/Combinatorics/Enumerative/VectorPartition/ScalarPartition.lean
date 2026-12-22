@@ -40,6 +40,11 @@ in Laurent series `HahnSeries ℤ R`.
   generators.
 - `PaperLib.HahnSeries.prod_ofPowerSeries_signedGeomSeries_coeff`: generating-series coefficient
   identity in `HahnSeries ℤ R` for arbitrary nonzero integer generators.
+
+## References
+
+* Boris Y. Rubinstein, *Unbounded knapsack problem and double partitions*, arXiv:2506.23499
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,17 +157,17 @@ theorem scalarPartitionCount_congr_equiv {κ : Type*} [Fintype κ] (e : ι ≃ �
         rw [h]; exact hd (e.symm j)
       rw [scalarPartitionCount_of_nonneg hd hs, scalarPartitionCount_of_nonneg hd'pos hs]
       refine Nat.card_congr
-        { toFun := fun x ↦ ⟨Finsupp.equivMapDomain e x.1, by
-            refine Eq.trans ?_ x.2
+        { toFun := fun x ↦ ⟨Finsupp.equivMapDomain e x.val, by
+            refine Eq.trans ?_ x.property
             rw [Finsupp.weight_eq_sum, Finsupp.weight_eq_sum]
             simp only [smul_eq_mul, Finsupp.equivMapDomain_apply]
-            exact (Fintype.sum_equiv e (fun i ↦ x.1 i * d i)
-              (fun j ↦ x.1 (e.symm j) * d' j) fun i ↦ by simp [hd' i]).symm⟩
-          invFun := fun y ↦ ⟨Finsupp.equivMapDomain e.symm y.1, by
-            refine Eq.trans ?_ y.2
+            exact (Fintype.sum_equiv e (fun i ↦ x.val i * d i)
+              (fun j ↦ x.val (e.symm j) * d' j) fun i ↦ by simp [hd' i]).symm⟩
+          invFun := fun y ↦ ⟨Finsupp.equivMapDomain e.symm y.val, by
+            refine Eq.trans ?_ y.property
             rw [Finsupp.weight_eq_sum, Finsupp.weight_eq_sum]
             simp only [smul_eq_mul, Finsupp.equivMapDomain_apply, Equiv.symm_symm]
-            exact Fintype.sum_equiv e (fun i ↦ y.1 (e i) * d i) (fun j ↦ y.1 j * d' j)
+            exact Fintype.sum_equiv e (fun i ↦ y.val (e i) * d i) (fun j ↦ y.val j * d' j)
               fun i ↦ by simp [hd' i]⟩
           left_inv := fun x ↦ Subtype.ext <| Finsupp.ext fun i ↦ by simp
           right_inv := fun y ↦ Subtype.ext <| Finsupp.ext fun j ↦ by simp }
@@ -177,10 +182,10 @@ solutions either satisfy `x j = 0` or `x j ≥ 1`. -/
 theorem scalarPartitionCount_sub_add [DecidableEq ι] {d : ι → ℕ} (hd : ∀ i, 0 < d i)
     (j : ι) {s : ℤ} (hs : 0 ≤ s) :
     scalarPartitionCount d s =
-      scalarPartitionCount (fun i : {i : ι // i ≠ j} ↦ d i.1) s +
+      scalarPartitionCount (fun i : {i : ι // i ≠ j} ↦ d i.val) s +
         scalarPartitionCount d (s - d j) := by
   classical
-  have hd' : ∀ i : {i : ι // i ≠ j}, 0 < d i.1 := fun i ↦ hd i.1
+  have hd' : ∀ i : {i : ι // i ≠ j}, 0 < d i.val := fun i ↦ hd i.val
   rw [scalarPartitionCount_of_nonneg hd hs, scalarPartitionCount_of_nonneg hd' hs]
   let S0 : Set (ι →₀ ℕ) := {e : ι →₀ ℕ | Finsupp.weight d e = s.toNat ∧ e j = 0}
   let S1 : Set (ι →₀ ℕ) := {e : ι →₀ ℕ | Finsupp.weight d e = s.toNat ∧ e j ≠ 0}
@@ -190,54 +195,54 @@ theorem scalarPartitionCount_sub_add [DecidableEq ι] {d : ι → ℕ} (hd : ∀
     ((finite_weight_eq d hd s.toNat).subset (by rintro _ ⟨h1, _⟩; exact h1)).to_subtype
   have hsplit : {e : ι →₀ ℕ // Finsupp.weight d e = s.toNat} ≃ S0 ⊕ S1 :=
     { toFun := fun ⟨e, he⟩ ↦ if hj : e j = 0 then .inl ⟨e, he, hj⟩ else .inr ⟨e, he, hj⟩
-      invFun := Sum.elim (fun x ↦ ⟨x.1, x.2.1⟩) (fun x ↦ ⟨x.1, x.2.1⟩)
+      invFun := Sum.elim (fun x ↦ ⟨x.val, x.property.1⟩) (fun x ↦ ⟨x.val, x.property.1⟩)
       left_inv := fun ⟨e, he⟩ ↦ by by_cases hj : e j = 0 <;> simp [hj]
       right_inv := fun x ↦ by
         rcases x with ⟨e, he, hj⟩ | ⟨e, he, hj⟩ <;> simp [hj] }
   rw [Nat.card_congr hsplit, Nat.card_sum]
   congr 1
   · refine Nat.card_congr
-      { toFun := fun x ↦ ⟨Finsupp.comapDomain Subtype.val x.1 Subtype.val_injective.injOn, by
-          refine Eq.trans ?_ x.2.1
+      { toFun := fun x ↦ ⟨Finsupp.comapDomain Subtype.val x.val Subtype.val_injective.injOn, by
+          refine Eq.trans ?_ x.property.1
           rw [Finsupp.weight_eq_sum, Finsupp.weight_eq_sum]
           simp only [smul_eq_mul]
           rw [← Finset.sum_filter_add_sum_filter_not (s := univ) (p := fun i ↦ i = j)]
-          have h0 : ∑ i ∈ univ.filter (fun i ↦ i = j), x.1 i * d i = 0 := by
+          have h0 : ∑ i ∈ univ.filter (fun i ↦ i = j), x.val i * d i = 0 := by
             refine Finset.sum_eq_zero fun i hi ↦ ?_
             rcases Finset.mem_filter.mp hi with ⟨_, rfl⟩
-            simp [x.2.2]
+            simp [x.property.2]
           rw [h0, zero_add]
-          refine Finset.sum_bij (fun i _ ↦ i.1) (fun i _ ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+          refine Finset.sum_bij (fun i _ ↦ i.val) (fun i _ ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
             (fun i hi ↦ ⟨⟨i, (Finset.mem_filter.mp hi).2⟩, mem_univ _, rfl⟩) (fun i _ ↦ ?_)
-          · simp [i.2]
+          · simp [i.property]
           · simp [Finsupp.comapDomain_apply]⟩
-        invFun := fun y ↦ ⟨Finsupp.mapDomain Subtype.val y.1, by
-          refine Eq.trans ?_ y.2
+        invFun := fun y ↦ ⟨Finsupp.mapDomain Subtype.val y.val, by
+          refine Eq.trans ?_ y.property
           rw [Finsupp.weight_eq_sum, Finsupp.weight_eq_sum]
           simp only [smul_eq_mul]
           rw [← Finset.sum_filter_add_sum_filter_not (s := univ) (p := fun i ↦ i = j)]
           have h0 : ∑ i ∈ univ.filter (fun i ↦ i = j),
-              (Finsupp.mapDomain Subtype.val y.1) i * d i = 0 := by
+              (Finsupp.mapDomain Subtype.val y.val) i * d i = 0 := by
             refine Finset.sum_eq_zero fun i hi ↦ ?_
             rcases Finset.mem_filter.mp hi with ⟨_, rfl⟩
             rw [Finsupp.mapDomain_of_notMem_range]
             · simp
-            · rintro ⟨z, hz⟩; exact z.2 hz
+            · rintro ⟨z, hz⟩; exact z.property hz
           rw [h0, zero_add]
           symm
-          refine Finset.sum_bij (fun i _ ↦ i.1) (fun i _ ↦ by simp [i.2])
+          refine Finset.sum_bij (fun i _ ↦ i.val) (fun i _ ↦ by simp [i.property])
             (fun _ _ _ _ h ↦ Subtype.ext h)
             (fun i hi ↦ ⟨⟨i, (Finset.mem_filter.mp hi).2⟩, mem_univ _, rfl⟩) fun i _ ↦ by
               rw [Finsupp.mapDomain_apply_of_injective Subtype.val_injective], by
           rw [Finsupp.mapDomain_of_notMem_range]
-          rintro ⟨z, hz⟩; exact z.2 hz⟩
+          rintro ⟨z, hz⟩; exact z.property hz⟩
         left_inv := fun x ↦ Subtype.ext <| Finsupp.ext fun i ↦ by
           by_cases hi : i = j
           · subst hi
-            rw [x.2.2, Finsupp.mapDomain_of_notMem_range]
+            rw [x.property.2, Finsupp.mapDomain_of_notMem_range]
             rintro ⟨z, hz⟩
-            exact z.2 hz
-          · have hsub : i = (⟨i, hi⟩ : {k : ι // k ≠ j}).1 := rfl
+            exact z.property hz
+          · have hsub : i = (⟨i, hi⟩ : {k : ι // k ≠ j}).val := rfl
             conv_lhs => rw [hsub]
             rw [Finsupp.mapDomain_apply_of_injective Subtype.val_injective,
               Finsupp.comapDomain_apply]

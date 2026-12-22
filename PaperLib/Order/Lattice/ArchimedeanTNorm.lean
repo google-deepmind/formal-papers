@@ -33,6 +33,11 @@ Archimedean continuous triangular norm up to order-isomorphism as either the pro
   `Order.ContinuousTNorm.isIso_product_or_lukasiewicz_of_isArchimedean`: conditional strict
   monotonicity and classification of strict and nilpotent Archimedean continuous triangular norms
   up to order-isomorphism.
+
+## References
+
+* Junche Yu, Dexue Zhang, *Continuous [0,1]-lattices and injective [0,1]-approach spaces*,
+  arXiv:2102.02939 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -741,8 +746,9 @@ private lemma nilpotent_dyadic_props (S : ContinuousTNorm) (hA : S.toTNorm.IsArc
     (∀ k : ℕ, S.toTNorm.npow (iterSqrt S c k) (2 ^ (k + 1)) = 0) ∧
     (∀ k : ℕ, 0 < S.toTNorm.npow (iterSqrt S c k) (2 ^ (k + 1) - 1)) ∧
     (∀ i j : NilDyadicIdx,
-      S.toTNorm.npow (iterSqrt S c i.1.1) i.1.2 ≤ S.toTNorm.npow (iterSqrt S c j.1.1) j.1.2 ↔
-        2 ^ (i.1.1 + 1) * j.1.2 ≤ 2 ^ (j.1.1 + 1) * i.1.2) := by
+      S.toTNorm.npow (iterSqrt S c i.val.1) i.val.2 ≤
+          S.toTNorm.npow (iterSqrt S c j.val.1) j.val.2 ↔
+        2 ^ (i.val.1 + 1) * j.val.2 ≤ 2 ^ (j.val.1 + 1) * i.val.2) := by
   obtain ⟨hc0, hc1, hcc, hdc_iff⟩ := nilpotentPivot_spec S hA hnil
   set c := nilpotentPivot S
   have hzero : ∀ k : ℕ, S.toTNorm.npow (iterSqrt S c k) (2 ^ (k + 1)) = 0 := fun k ↦ by
@@ -773,20 +779,20 @@ private lemma nilpotent_dyadic_props (S : ContinuousTNorm) (hA : S.toTNorm.IsArc
     rw [hexp2, S.toTNorm.npow_add, npow_two_pow_iterSqrt]
     exact lt_of_le_of_ne nonneg' fun h0 ↦ hc_lt_v.not_ge ((hdc_iff v).mp h0.symm)
   refine ⟨hzero, hpos_pred, fun i j ↦ ?_⟩
-  set K := i.1.1 + j.1.1 + 1
-  have hi_eq : S.toTNorm.npow (iterSqrt S c i.1.1) i.1.2 =
-      S.toTNorm.npow (iterSqrt S c K) (2 ^ (j.1.1 + 1) * i.1.2) := by
-    rw [show K = i.1.1 + (j.1.1 + 1) by omega]
-    exact (npow_iterSqrt_add S c i.1.1 (j.1.1 + 1) i.1.2).symm
-  have hj_eq : S.toTNorm.npow (iterSqrt S c j.1.1) j.1.2 =
-      S.toTNorm.npow (iterSqrt S c K) (2 ^ (i.1.1 + 1) * j.1.2) := by
-    rw [show K = j.1.1 + (i.1.1 + 1) by omega]
-    exact (npow_iterSqrt_add S c j.1.1 (i.1.1 + 1) j.1.2).symm
+  set K := i.val.1 + j.val.1 + 1
+  have hi_eq : S.toTNorm.npow (iterSqrt S c i.val.1) i.val.2 =
+      S.toTNorm.npow (iterSqrt S c K) (2 ^ (j.val.1 + 1) * i.val.2) := by
+    rw [show K = i.val.1 + (j.val.1 + 1) by omega]
+    exact (npow_iterSqrt_add S c i.val.1 (j.val.1 + 1) i.val.2).symm
+  have hj_eq : S.toTNorm.npow (iterSqrt S c j.val.1) j.val.2 =
+      S.toTNorm.npow (iterSqrt S c K) (2 ^ (i.val.1 + 1) * j.val.2) := by
+    rw [show K = j.val.1 + (i.val.1 + 1) by omega]
+    exact (npow_iterSqrt_add S c j.val.1 (i.val.1 + 1) j.val.2).symm
   rw [hi_eq, hj_eq]
-  have hMj : 2 ^ (i.1.1 + 1) * j.1.2 ≤ 2 ^ (K + 1) := by
+  have hMj : 2 ^ (i.val.1 + 1) * j.val.2 ≤ 2 ^ (K + 1) := by
     calc
-      2 ^ (i.1.1 + 1) * j.1.2 ≤ 2 ^ (i.1.1 + 1) * 2 ^ (j.1.1 + 1) :=
-        Nat.mul_le_mul_left _ j.2
+      2 ^ (i.val.1 + 1) * j.val.2 ≤ 2 ^ (i.val.1 + 1) * 2 ^ (j.val.1 + 1) :=
+        Nat.mul_le_mul_left _ j.property
       _ = 2 ^ (K + 1) := by dsimp [K]; ring
   set eK := iterSqrt S c K
   have heK1 : eK < 1 := (iterSqrt_pos_and_lt_one S hc0 hc1 K).2
@@ -822,9 +828,10 @@ theorem isIso_lukasiewicz_of_isArchimedean_of_nilpotent (T : ContinuousTNorm)
     nilpotentPivot_spec lukasiewicz TNorm.isArchimedean_lukasiewicz hluk_nil
   obtain ⟨hc₂0, hc₂1, -, -⟩ := nilpotentPivot_spec T hA hnil
   let f₁ : NilDyadicIdx → unitInterval :=
-    fun i ↦ TNorm.lukasiewicz.npow (iterSqrt lukasiewicz (nilpotentPivot lukasiewicz) i.1.1) i.1.2
+    fun i ↦ TNorm.lukasiewicz.npow (iterSqrt lukasiewicz
+        (nilpotentPivot lukasiewicz) i.val.1) i.val.2
   let f₂ : NilDyadicIdx → unitInterval :=
-    fun i ↦ T.toTNorm.npow (iterSqrt T (nilpotentPivot T) i.1.1) i.1.2
+    fun i ↦ T.toTNorm.npow (iterSqrt T (nilpotentPivot T) i.val.1) i.val.2
   have hle : ∀ i j : NilDyadicIdx, f₁ i ≤ f₁ j ↔ f₂ i ≤ f₂ j := fun i j ↦
     (hle₁ i j).trans (hle₂ i j).symm
   have hd₁ : Dense (Set.range f₁) := dense_unitInterval_of_forall_Ioo fun a b hab ↦ by
@@ -838,25 +845,25 @@ theorem isIso_lukasiewicz_of_isArchimedean_of_nilpotent (T : ContinuousTNorm)
   have hΦ_range : ∀ i : NilDyadicIdx, Φ (f₁ i) = f₂ i :=
     orderIsoOfDenseOrderEquiv_apply_range f₁ f₂ hle hd₁ hd₂
   refine ⟨Φ, intertwine_of_dense_range lukasiewicz T f₁ hd₁ Φ fun i j ↦ ?_⟩
-  let K := i.1.1 + j.1.1 + 1
-  let M := 2 ^ (j.1.1 + 1) * i.1.2 + 2 ^ (i.1.1 + 1) * j.1.2
+  let K := i.val.1 + j.val.1 + 1
+  let M := 2 ^ (j.val.1 + 1) * i.val.2 + 2 ^ (i.val.1 + 1) * j.val.2
   let q : NilDyadicIdx := ⟨(K, min (2 ^ (K + 1)) M), min_le_left _ _⟩
   have hclamp : ∀ (S : ContinuousTNorm) (c : unitInterval),
       (∀ k : ℕ, S.toTNorm.npow (iterSqrt S c k) (2 ^ (k + 1)) = 0) →
-      S (S.toTNorm.npow (iterSqrt S c i.1.1) i.1.2)
-          (S.toTNorm.npow (iterSqrt S c j.1.1) j.1.2) =
-        S.toTNorm.npow (iterSqrt S c q.1.1) q.1.2 := by
+      S (S.toTNorm.npow (iterSqrt S c i.val.1) i.val.2)
+          (S.toTNorm.npow (iterSqrt S c j.val.1) j.val.2) =
+        S.toTNorm.npow (iterSqrt S c q.val.1) q.val.2 := by
     intro S c hz
-    have hi_eq : S.toTNorm.npow (iterSqrt S c i.1.1) i.1.2 =
-        S.toTNorm.npow (iterSqrt S c K) (2 ^ (j.1.1 + 1) * i.1.2) := by
-      rw [show K = i.1.1 + (j.1.1 + 1) by omega]
-      exact (npow_iterSqrt_add S c i.1.1 (j.1.1 + 1) i.1.2).symm
-    have hj_eq : S.toTNorm.npow (iterSqrt S c j.1.1) j.1.2 =
-        S.toTNorm.npow (iterSqrt S c K) (2 ^ (i.1.1 + 1) * j.1.2) := by
-      rw [show K = j.1.1 + (i.1.1 + 1) by omega]
-      exact (npow_iterSqrt_add S c j.1.1 (i.1.1 + 1) j.1.2).symm
-    change S.toTNorm (S.toTNorm.npow (iterSqrt S c i.1.1) i.1.2)
-        (S.toTNorm.npow (iterSqrt S c j.1.1) j.1.2) =
+    have hi_eq : S.toTNorm.npow (iterSqrt S c i.val.1) i.val.2 =
+        S.toTNorm.npow (iterSqrt S c K) (2 ^ (j.val.1 + 1) * i.val.2) := by
+      rw [show K = i.val.1 + (j.val.1 + 1) by omega]
+      exact (npow_iterSqrt_add S c i.val.1 (j.val.1 + 1) i.val.2).symm
+    have hj_eq : S.toTNorm.npow (iterSqrt S c j.val.1) j.val.2 =
+        S.toTNorm.npow (iterSqrt S c K) (2 ^ (i.val.1 + 1) * j.val.2) := by
+      rw [show K = j.val.1 + (i.val.1 + 1) by omega]
+      exact (npow_iterSqrt_add S c j.val.1 (i.val.1 + 1) j.val.2).symm
+    change S.toTNorm (S.toTNorm.npow (iterSqrt S c i.val.1) i.val.2)
+        (S.toTNorm.npow (iterSqrt S c j.val.1) j.val.2) =
       S.toTNorm.npow (iterSqrt S c K) (min (2 ^ (K + 1)) M)
     rw [hi_eq, hj_eq, ← S.toTNorm.npow_add]
     change S.toTNorm.npow (iterSqrt S c K) M =

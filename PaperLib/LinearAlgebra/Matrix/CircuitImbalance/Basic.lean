@@ -74,6 +74,8 @@ measures, conformal circuit decompositions, and rank-one row augmentation for li
   Press, 2022, pp. 64–114. doi:10.1017/9781009093927.004
 * A. J. Hoffman, *On approximate solutions of systems of linear inequalities*, J. Res. Nat. Bur.
   Standards 49 (1952), 263–265. doi:10.6028/jres.049.027
+* Naghmeh Akhavan, James A. Yorke, *Extinction of multiple populations and a team of Die-out
+  Lyapunov functions*, arXiv:2203.01432 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

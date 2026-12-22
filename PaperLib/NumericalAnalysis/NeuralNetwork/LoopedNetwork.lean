@@ -38,6 +38,11 @@ readout (`halt`, `emit`, `bit`), entrywise parameter sparsity (`nnz`), entrywise
   rescaledLoopedNet_outputsWithin_iff, oneParamHaltNet, oneParamHaltNet_stateDim,
   oneParamHaltNet_nnz, oneParamHaltNet_inPrecision, oneParamHaltNet_outputs,
   oneParamHaltNet_outputsWithin}`.
+
+## References
+
+* Tiberiu Musat, *Minimum Neural Weight Norm = Kolmogorov Complexity*, arXiv:2605.10878 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

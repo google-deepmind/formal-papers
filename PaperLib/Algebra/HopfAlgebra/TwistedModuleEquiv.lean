@@ -32,6 +32,11 @@ normalized Drinfeld twist `J : HopfAlgebra.TwistCocycle R H` (together with its 
 ## Formalization notes
 
 None.
+
+## References
+
+* Zhihua Wang, Gongxiang Liu, Libin Li, *Invariants from the Sweedler power maps on integrals*,
+  arXiv:2201.10710 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -274,7 +279,8 @@ private lemma assoc_tensorPairAction_outer_left (U V W : FDModCat R H) (s : H �
         ((Coalgebra.comul (R := R)).rTensor H (a ⊗ₜ[R] c))) ∘ₗ
         (TensorProduct.assoc R U V W).toLinearMap
     have h : lhs = rhs := TensorProduct.ext_threefold fun u v w ↦ by
-      simp only [lhs, rhs, eL, LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.congr_symm,
+      simp only [lhs, rhs, eL, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        TensorProduct.congr_symm,
         TensorProduct.congr_tmul, LinearEquiv.refl_symm, LinearEquiv.refl_apply,
         FDModCat.tensorRLinearEquiv_symm_tmul, TauCeti.BialgebraModule.tensorPairAction_tmul,
         FDModCat.tensorRLinearEquiv_smul, FDModCat.tensorRLinearEquiv_tmul,
@@ -326,7 +332,8 @@ private lemma tensorPairAction_outer_right (U V W : FDModCat R H) (s : H ⊗[R] 
     let rhs : ↑U ⊗[R] (↑V ⊗[R] ↑W) →ₗ[R] ↑U ⊗[R] (↑V ⊗[R] ↑W) :=
       tensorTripleAction U V W ((Coalgebra.comul (R := R)).lTensor H (a ⊗ₜ[R] b))
     have h : lhs = rhs := TensorProduct.ext_threefold' fun u v w ↦ by
-      simp only [lhs, rhs, eR, LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.congr_symm,
+      simp only [lhs, rhs, eR, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        TensorProduct.congr_symm,
         TensorProduct.congr_tmul, LinearEquiv.refl_symm, LinearEquiv.refl_apply,
         FDModCat.tensorRLinearEquiv_symm_tmul, TauCeti.BialgebraModule.tensorPairAction_tmul,
         FDModCat.tensorRLinearEquiv_smul, FDModCat.tensorRLinearEquiv_tmul,
@@ -417,7 +424,7 @@ theorem lid_unitRLinearEquiv_tensorPairAction (X : FDModCat R H) (t : H ⊗[R] H
       smul_add]
   | tmul a b =>
     simp only [TauCeti.BialgebraModule.tensorPairAction_tmul, TensorProduct.map_tmul,
-      LinearEquiv.coe_coe, FDModCat.unitRLinearEquiv_smul, LinearMap.id_apply,
+      LinearEquiv.coe_toLinearMap, FDModCat.unitRLinearEquiv_smul, LinearMap.id_apply,
       TensorProduct.lid_tmul]
     rw [mul_comm (Coalgebra.counit (R := R) a), mul_smul, smul_assoc]
 
@@ -434,7 +441,7 @@ theorem rid_unitRLinearEquiv_tensorPairAction (X : FDModCat R H) (t : H ⊗[R] H
       smul_add]
   | tmul a b =>
     simp only [TauCeti.BialgebraModule.tensorPairAction_tmul, TensorProduct.map_tmul,
-      LinearMap.id_apply, LinearEquiv.coe_coe, FDModCat.unitRLinearEquiv_smul,
+      LinearMap.id_apply, LinearEquiv.coe_toLinearMap, FDModCat.unitRLinearEquiv_smul,
       TensorProduct.rid_tmul]
     rw [mul_comm (Coalgebra.counit (R := R) b), mul_smul, smul_assoc]
 
@@ -570,7 +577,7 @@ private noncomputable def coreMonoidalOfTwistAlgEquiv {B : Type v} [Ring B] [Bia
     (FDModCat.comapObjRLinearEquiv eB.toAlgHom (V₂ ⊗ W)).injective <|
       (FDModCat.tensorRLinearEquiv V₂ W).injective <| by
         simp only [FDModCat.hom_comp, LinearMap.comp_apply, FDModCat.whiskerRight_tmul,
-          FDModCat.isoOfLinearEquiv_hom, FDModCat.hom_ofHom, LinearEquiv.coe_coe]
+          FDModCat.isoOfLinearEquiv_hom, FDModCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
         change FDModCat.tensorRLinearEquiv V₂ W (FDModCat.comapObjRLinearEquiv eB.toAlgHom (V₂ ⊗ W)
             (twistTensorLinearEquivOf J eB hcomul V₂ W
               (FDModCat.tmul (((FDModCat.comapAlgHom eB.toAlgHom).map f).hom x) y))) =
@@ -586,7 +593,7 @@ private noncomputable def coreMonoidalOfTwistAlgEquiv {B : Type v} [Ring B] [Bia
     (FDModCat.comapObjRLinearEquiv eB.toAlgHom (V ⊗ W₂)).injective <|
       (FDModCat.tensorRLinearEquiv V W₂).injective <| by
         simp only [FDModCat.hom_comp, LinearMap.comp_apply, FDModCat.whiskerLeft_tmul,
-          FDModCat.isoOfLinearEquiv_hom, FDModCat.hom_ofHom, LinearEquiv.coe_coe]
+          FDModCat.isoOfLinearEquiv_hom, FDModCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
         change FDModCat.tensorRLinearEquiv V W₂ (FDModCat.comapObjRLinearEquiv eB.toAlgHom (V ⊗ W₂)
             (twistTensorLinearEquivOf J eB hcomul V W₂
               (FDModCat.tmul x (((FDModCat.comapAlgHom eB.toAlgHom).map g).hom y)))) =
@@ -603,7 +610,7 @@ private noncomputable def coreMonoidalOfTwistAlgEquiv {B : Type v} [Ring B] [Bia
       (tripleRightEquiv U V W).injective <| by
         simp only [FDModCat.hom_comp, LinearMap.comp_apply, FDModCat.whiskerRight_tmul,
           FDModCat.associator_hom_tmul, FDModCat.whiskerLeft_tmul,
-          FDModCat.isoOfLinearEquiv_hom, FDModCat.hom_ofHom, LinearEquiv.coe_coe]
+          FDModCat.isoOfLinearEquiv_hom, FDModCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
         let zUV := twistTensorLinearEquivOf J eB hcomul U V (FDModCat.tmul u v)
         let zVW := twistTensorLinearEquivOf J eB hcomul V W (FDModCat.tmul v w)
         have hLHS : tripleRightEquiv U V W ((α_ U V W).hom.hom
@@ -631,7 +638,7 @@ private noncomputable def coreMonoidalOfTwistAlgEquiv {B : Type v} [Ring B] [Bia
     (FDModCat.comapObjRLinearEquiv eB.toAlgHom X).injective <| by
       simp only [FDModCat.hom_comp, LinearMap.comp_apply, FDModCat.whiskerRight_tmul,
         FDModCat.leftUnitor_hom_tmul, FDModCat.isoOfLinearEquiv_hom, FDModCat.hom_ofHom,
-        LinearEquiv.coe_coe]
+        LinearEquiv.coe_toLinearMap]
       change FDModCat.unitRLinearEquiv r • FDModCat.comapObjRLinearEquiv eB.toAlgHom X x =
         (λ_ X).hom.hom (FDModCat.comapObjRLinearEquiv eB.toAlgHom (𝟙_ (FDModCat R H) ⊗ X)
           (twistTensorLinearEquivOf J eB hcomul (𝟙_ (FDModCat R H)) X
@@ -643,7 +650,7 @@ private noncomputable def coreMonoidalOfTwistAlgEquiv {B : Type v} [Ring B] [Bia
     (FDModCat.comapObjRLinearEquiv eB.toAlgHom X).injective <| by
       simp only [FDModCat.hom_comp, LinearMap.comp_apply, FDModCat.whiskerLeft_tmul,
         FDModCat.rightUnitor_hom_tmul, FDModCat.isoOfLinearEquiv_hom, FDModCat.hom_ofHom,
-        LinearEquiv.coe_coe]
+        LinearEquiv.coe_toLinearMap]
       change FDModCat.unitRLinearEquiv r • FDModCat.comapObjRLinearEquiv eB.toAlgHom X x =
         (ρ_ X).hom.hom (FDModCat.comapObjRLinearEquiv eB.toAlgHom (X ⊗ 𝟙_ (FDModCat R H))
           (twistTensorLinearEquivOf J eB hcomul X (𝟙_ (FDModCat R H))

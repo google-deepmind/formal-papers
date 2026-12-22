@@ -40,6 +40,11 @@ The proof proceeds by:
   exchange theorems for arbitrary finitary matroids.
 - `Matroid.exists_finitary_infinite_disjoint_bases_exchange_witness`: concrete infinite
   non-vacuity witness on `ℕ` using a countable direct sum of rank-`1` uniform matroids.
+
+## References
+
+* Attila Joó, *A Note on Matching Variables to Equations*, arXiv:2401.00724 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,55 +64,55 @@ variable {α : Type*} {M : Matroid α} {B₀ B₁ : Set α}
 /-- The bipartite base exchange graph of `M` between `B₀` and `B₁`, joining `x : B₀` to `y : B₁`
 precisely when `insert y.1 (B₀ \ {x.1})` is a base of `M`. -/
 @[expose] def baseExchangeGraph (M : Matroid α) (B₀ B₁ : Set α) : BipartiteGraph B₀ B₁ :=
-  BipartiteGraph.ofAdj fun x y ↦ M.IsBase (insert y.1 (B₀ \ {x.1}))
+  BipartiteGraph.ofAdj fun x y ↦ M.IsBase (insert y.val (B₀ \ {x.val}))
 
 /-- Unfolded definition of `Matroid.baseExchangeGraph`. -/
 theorem baseExchangeGraph_def (M : Matroid α) (B₀ B₁ : Set α) :
     baseExchangeGraph M B₀ B₁ =
-      BipartiteGraph.ofAdj fun x y ↦ M.IsBase (insert y.1 (B₀ \ {x.1})) := rfl
+      BipartiteGraph.ofAdj fun x y ↦ M.IsBase (insert y.val (B₀ \ {x.val})) := rfl
 
 /-- Adjacency in `Matroid.baseExchangeGraph M B₀ B₁`. -/
 @[simp, grind =] theorem baseExchangeGraph_adj (M : Matroid α) (B₀ B₁ : Set α)
     (x : B₀) (y : B₁) :
-    (baseExchangeGraph M B₀ B₁).Adj x y ↔ M.IsBase (insert y.1 (B₀ \ {x.1})) := Iff.rfl
+    (baseExchangeGraph M B₀ B₁).Adj x y ↔ M.IsBase (insert y.val (B₀ \ {x.val})) := Iff.rfl
 
 /-- Characterization of adjacency in `baseExchangeGraph M B₀ B₁` via fundamental circuits of
 `B₀`. -/
 theorem baseExchangeGraph_adj_iff_mem_fundCircuit (hB₀ : M.IsBase B₀) {x : B₀} {y : B₁}
-    (hyE : y.1 ∈ M.E) :
-    (baseExchangeGraph M B₀ B₁).Adj x y ↔ x.1 ∈ M.fundCircuit y.1 B₀ := by
-  by_cases hyB₀ : y.1 ∈ B₀
+    (hyE : y.val ∈ M.E) :
+    (baseExchangeGraph M B₀ B₁).Adj x y ↔ x.val ∈ M.fundCircuit y.val B₀ := by
+  by_cases hyB₀ : y.val ∈ B₀
   · rw [fundCircuit_eq_of_mem hyB₀, baseExchangeGraph_adj, mem_singleton_iff]
-    by_cases hxy : x.1 = y.1
-    · simp [hxy, insert_sdiff_self_of_mem (hxy ▸ x.2), hB₀]
+    by_cases hxy : x.val = y.val
+    · simp [hxy, insert_sdiff_self_of_mem (hxy ▸ x.property), hB₀]
     · rw [iff_false_intro hxy, iff_false]
       intro hbas
-      have hins : insert y.1 (B₀ \ {x.1}) = B₀ \ {x.1} := insert_eq_of_mem ⟨hyB₀, Ne.symm hxy⟩
+      have hins : insert y.val (B₀ \ {x.val}) = B₀ \ {x.val} := insert_eq_of_mem ⟨hyB₀, Ne.symm hxy⟩
       rw [hins] at hbas
       have heq := hbas.eq_of_subset_isBase hB₀ sdiff_subset
-      have hx_mem : x.1 ∈ B₀ \ {x.1} := heq.symm ▸ x.2
+      have hx_mem : x.val ∈ B₀ \ {x.val} := heq.symm ▸ x.property
       exact hx_mem.2 rfl
   · rw [baseExchangeGraph_adj,
       hB₀.indep.mem_fundCircuit_iff (hB₀.closure_eq.symm ▸ hyE) hyB₀]
-    have hne : y.1 ≠ x.1 := fun h ↦ hyB₀ (h ▸ x.2)
+    have hne : y.val ≠ x.val := fun h ↦ hyB₀ (h ▸ x.property)
     rw [← insert_sdiff_singleton_comm hne]
     exact ⟨fun h ↦ h.indep, hB₀.exchange_isBase_of_indep hyB₀⟩
 
 /-- In a finitary matroid `M`, every vertex `y : B₁` (`y.1 ∈ M.E`) has finite neighborhood in
 `baseExchangeGraph M B₀ B₁`. -/
 theorem baseExchangeGraph_botNeighborSet_finite [M.Finitary] (hB₀ : M.IsBase B₀) {y : B₁}
-    (hyE : y.1 ∈ M.E) :
+    (hyE : y.val ∈ M.E) :
     ((baseExchangeGraph M B₀ B₁).botNeighborSet y).Finite := by
   have hpre :
-      (baseExchangeGraph M B₀ B₁).botNeighborSet y = Subtype.val ⁻¹' M.fundCircuit y.1 B₀ := by
+      (baseExchangeGraph M B₀ B₁).botNeighborSet y = Subtype.val ⁻¹' M.fundCircuit y.val B₀ := by
     ext x
     rw [BipartiteGraph.mem_botNeighborSet, Set.mem_preimage,
       baseExchangeGraph_adj_iff_mem_fundCircuit hB₀ hyE]
   rw [hpre]
   refine Set.Finite.preimage Subtype.val_injective.injOn ?_
-  by_cases hyB₀ : y.1 ∈ B₀
+  by_cases hyB₀ : y.val ∈ B₀
   · rw [fundCircuit_eq_of_mem hyB₀]
-    exact Set.finite_singleton y.1
+    exact Set.finite_singleton y.val
   · exact (hB₀.fundCircuit_isCircuit hyE hyB₀).finite
 
 end BaseExchangeGraph
@@ -152,20 +157,21 @@ private lemma mu_restrictLe_congr {S T : Type*} {α β γ : Ordinal.{u}}
   subst hEq; rfl
 
 private def iioEqIso {a b : Ordinal.{u}} (h : a = b) : Set.Iio a ≃o Set.Iio b where
-  toFun x := ⟨x.1, h ▸ x.2⟩
-  invFun y := ⟨y.1, h.symm ▸ y.2⟩
+  toFun x := ⟨x.val, h ▸ x.property⟩
+  invFun y := ⟨y.val, h.symm ▸ y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
 
 private def subIioEmb {γ θ β : Ordinal.{u}} (ι : Set.Iio γ ↪o Set.Iio θ)
     {γ' : Ordinal.{u}} (hγ' : γ' ≤ γ)
-    (hβ : ∀ y : Set.Iio γ', (ι ⟨y.1, y.2.out.trans_le hγ'⟩).1 < β) :
+    (hβ : ∀ y : Set.Iio γ', (ι ⟨y.val, y.property.out.trans_le hγ'⟩).val < β) :
     Set.Iio γ' ↪o Set.Iio β where
-  toFun y := ⟨(ι ⟨y.1, y.2.out.trans_le hγ'⟩).1, hβ y⟩
+  toFun y := ⟨(ι ⟨y.val, y.property.out.trans_le hγ'⟩).val, hβ y⟩
   inj' _ _ hEq := Subtype.ext (Subtype.mk.inj (ι.injective (Subtype.ext (Subtype.mk.inj hEq))))
   map_rel_iff' {y₁ y₂} :=
-    ι.le_iff_le (a := ⟨y₁.1, y₁.2.out.trans_le hγ'⟩) (b := ⟨y₂.1, y₂.2.out.trans_le hγ'⟩)
+    ι.le_iff_le (a := ⟨y₁.val, y₁.property.out.trans_le hγ'⟩) (b :=
+        ⟨y₂.val, y₂.property.out.trans_le hγ'⟩)
 
 private lemma eq_zero_or_exists_add_one_or_isSuccLimit (γ : Ordinal.{u}) :
     γ = 0 ∨ (∃ γ₀ : Ordinal.{u}, γ = γ₀ + 1) ∨ Order.IsSuccLimit γ := by
@@ -176,7 +182,7 @@ private lemma eq_zero_or_exists_add_one_or_isSuccLimit (γ : Ordinal.{u}) :
 
 private lemma mu_le_of_all_inr_above {S T : Type*} :
     ∀ (θ : Ordinal.{u}) (f : Set.Iio θ → S ⊕ T) {θ₀ : Ordinal.{u}} (hθ₀ : θ₀ ≤ θ),
-      (∀ ξ : Set.Iio θ, θ₀ ≤ ξ.1 → ∃ t : T, f ξ = Sum.inr t) →
+      (∀ ξ : Set.Iio θ, θ₀ ≤ ξ.val → ∃ t : T, f ξ = Sum.inr t) →
       BipartiteGraph.mu (BipartiteGraph.restrictLe f hθ₀) ≤ BipartiteGraph.mu f := by
   intro θ
   induction θ using Ordinal.limitRecOn with
@@ -192,7 +198,7 @@ private lemma mu_le_of_all_inr_above {S T : Type*} :
       obtain ⟨t, ht⟩ := h_inr ⟨β, lt_add_one β⟩ hθ₀β
       rw [BipartiteGraph.mu_add_one_inr ht]
       have ih' := ih (BipartiteGraph.restrictLe f (lt_add_one β).le) hθ₀β fun ξ hξ ↦
-        h_inr ⟨ξ.1, ξ.2.out.trans (lt_add_one β)⟩ hξ
+        h_inr ⟨ξ.val, ξ.property.out.trans (lt_add_one β)⟩ hξ
       rw [BipartiteGraph.restrictLe_restrictLe] at ih'
       exact ih'.trans (eint_le_add_one _)
   | limit θ hθ ih =>
@@ -201,8 +207,8 @@ private lemma mu_le_of_all_inr_above {S T : Type*} :
     · simp
     · rw [BipartiteGraph.mu_limit_eq_iSup_iInf hθ f]
       refine le_iSup_of_le ⟨θ₀, hlt⟩ (le_iInf₂ fun β hβ ↦ ?_)
-      have ih' := ih β.1 β.2.out (BipartiteGraph.restrictLe f β.2.out.le)
-        (Subtype.mk_le_mk.mp hβ) fun ξ hξ ↦ h_inr ⟨ξ.1, ξ.2.out.trans β.2.out⟩ hξ
+      have ih' := ih β.val β.property.out (BipartiteGraph.restrictLe f β.property.out.le)
+        (Subtype.mk_le_mk.mp hβ) fun ξ hξ ↦ h_inr ⟨ξ.val, ξ.property.out.trans β.property.out⟩ hξ
       rwa [BipartiteGraph.restrictLe_restrictLe] at ih'
 
 private lemma mu_le_of_orderEmbedding_inl {S T : Type*} :
@@ -216,7 +222,7 @@ private lemma mu_le_of_orderEmbedding_inl {S T : Type*} :
     intro f γ ι _
     have hγ0 : γ = 0 := by
       by_contra hne
-      exact not_lt_bot (ι ⟨0, pos_iff_ne_zero.mpr hne⟩).2.out
+      exact not_lt_bot (ι ⟨0, pos_iff_ne_zero.mpr hne⟩).property.out
     subst hγ0; simp
   | add_one β ih =>
     intro f γ ι h_inl
@@ -225,33 +231,33 @@ private lemma mu_le_of_orderEmbedding_inl {S T : Type*} :
     · obtain ⟨x₀, hx₀⟩ := htop
       have hmax : ∀ y : Set.Iio γ, y ≤ x₀ := fun y ↦ by
         rw [← ι.le_iff_le, hx₀]
-        exact Subtype.mk_le_mk.mpr (Order.lt_add_one_iff.mp (ι y).2.out)
-      have hγ_eq : γ = x₀.1 + 1 := by
-        refine le_antisymm ?_ (Order.add_one_le_of_lt x₀.2.out)
+        exact Subtype.mk_le_mk.mpr (Order.lt_add_one_iff.mp (ι y).property.out)
+      have hγ_eq : γ = x₀.val + 1 := by
+        refine le_antisymm ?_ (Order.add_one_le_of_lt x₀.property.out)
         by_contra hnot
-        exact (lt_add_one x₀.1).not_ge
-          (Subtype.mk_le_mk.mp (hmax ⟨x₀.1 + 1, lt_of_not_ge hnot⟩))
-      let eγ : Set.Iio (x₀.1 + 1) ≃o Set.Iio γ := iioEqIso hγ_eq.symm
-      let ι' : Set.Iio x₀.1 ↪o Set.Iio β := subIioEmb ι x₀.2.out.le fun y ↦ by
-        have hlt : ι ⟨y.1, y.2.out.trans x₀.2.out⟩ < ι x₀ :=
-          ι.lt_iff_lt.mpr (Subtype.mk_lt_mk.mpr y.2.out)
+        exact (lt_add_one x₀.val).not_ge
+          (Subtype.mk_le_mk.mp (hmax ⟨x₀.val + 1, lt_of_not_ge hnot⟩))
+      let eγ : Set.Iio (x₀.val + 1) ≃o Set.Iio γ := iioEqIso hγ_eq.symm
+      let ι' : Set.Iio x₀.val ↪o Set.Iio β := subIioEmb ι x₀.property.out.le fun y ↦ by
+        have hlt : ι ⟨y.val, y.property.out.trans x₀.property.out⟩ < ι x₀ :=
+          ι.lt_iff_lt.mpr (Subtype.mk_lt_mk.mpr y.property.out)
         rw [hx₀] at hlt
         exact Subtype.mk_lt_mk.mp hlt
       have hrest :
-          BipartiteGraph.restrictLe ((f ∘ ι) ∘ eγ) (lt_add_one x₀.1).le =
+          BipartiteGraph.restrictLe ((f ∘ ι) ∘ eγ) (lt_add_one x₀.val).le =
             BipartiteGraph.restrictLe f (lt_add_one β).le ∘ ι' := by ext y; rfl
       have h_inl' : ∀ ξ : Set.Iio β,
           (∃ s : S, BipartiteGraph.restrictLe f (lt_add_one β).le ξ = Sum.inl s) →
           ξ ∈ Set.range ι' := by
         intro ξ hs
-        obtain ⟨z, hz⟩ := h_inl ⟨ξ.1, ξ.2.out.trans (lt_add_one β)⟩ hs
+        obtain ⟨z, hz⟩ := h_inl ⟨ξ.val, ξ.property.out.trans (lt_add_one β)⟩ hs
         have hzx : z < x₀ := by
-          rw [← ι.lt_iff_lt, hz, hx₀]; exact Subtype.mk_lt_mk.mpr ξ.2.out
-        exact ⟨⟨z.1, Subtype.mk_lt_mk.mp hzx⟩,
+          rw [← ι.lt_iff_lt, hz, hx₀]; exact Subtype.mk_lt_mk.mpr ξ.property.out
+        exact ⟨⟨z.val, Subtype.mk_lt_mk.mp hzx⟩,
           Subtype.ext (congrArg (Subtype.val : Set.Iio (β + 1) → _) hz)⟩
       have hih := ih (BipartiteGraph.restrictLe f (lt_add_one β).le) ι' h_inl'
       rw [← BipartiteGraph.mu_comp_orderIso (f ∘ ι) eγ]
-      have hlast_eq : ((f ∘ ι) ∘ eγ) ⟨x₀.1, lt_add_one x₀.1⟩ = f topβ := by
+      have hlast_eq : ((f ∘ ι) ∘ eγ) ⟨x₀.val, lt_add_one x₀.val⟩ = f topβ := by
         simp only [Function.comp_apply, eγ, iioEqIso]
         exact congrArg f ((congrArg ι (Subtype.ext rfl)).trans hx₀)
       rcases hlast : f topβ with s | t
@@ -262,12 +268,12 @@ private lemma mu_le_of_orderEmbedding_inl {S T : Type*} :
           BipartiteGraph.mu_add_one_inr hlast, hrest]
         exact eint_add_le_add hih le_rfl
     · let ι' : Set.Iio γ ↪o Set.Iio β := subIioEmb ι le_rfl fun y ↦
-        (Order.lt_add_one_iff.mp (ι y).2.out).lt_of_ne fun hEq ↦ htop ⟨y, Subtype.ext hEq⟩
+        (Order.lt_add_one_iff.mp (ι y).property.out).lt_of_ne fun hEq ↦ htop ⟨y, Subtype.ext hEq⟩
       have hcomp : f ∘ ι = BipartiteGraph.restrictLe f (lt_add_one β).le ∘ ι' := by ext y; rfl
       have h_inl' : ∀ ξ : Set.Iio β,
           (∃ s : S, BipartiteGraph.restrictLe f (lt_add_one β).le ξ = Sum.inl s) →
           ξ ∈ Set.range ι' := fun ξ hs ↦ by
-        obtain ⟨y, hy⟩ := h_inl ⟨ξ.1, ξ.2.out.trans (lt_add_one β)⟩ hs
+        obtain ⟨y, hy⟩ := h_inl ⟨ξ.val, ξ.property.out.trans (lt_add_one β)⟩ hs
         exact ⟨y, Subtype.ext (congrArg (Subtype.val : Set.Iio (β + 1) → _) hy)⟩
       have hih := ih (BipartiteGraph.restrictLe f (lt_add_one β).le) ι' h_inl'
       rcases hlast : f topβ with s | t
@@ -277,27 +283,27 @@ private lemma mu_le_of_orderEmbedding_inl {S T : Type*} :
   | limit θ hθ ih =>
     intro f γ ι h_inl
     rcases eq_zero_or_exists_add_one_or_isSuccLimit γ with rfl | ⟨γ₀, rfl⟩ | hγ
-    · have h_inr : ∀ ξ : Set.Iio θ, (0 : Ordinal.{u}) ≤ ξ.1 → ∃ t : T, f ξ = Sum.inr t := by
+    · have h_inr : ∀ ξ : Set.Iio θ, (0 : Ordinal.{u}) ≤ ξ.val → ∃ t : T, f ξ = Sum.inr t := by
         intro ξ _
         rcases hfx : f ξ with s | t
-        · exact False.elim (not_lt_bot (h_inl ξ ⟨s, hfx⟩).choose.2.out)
+        · exact False.elim (not_lt_bot (h_inl ξ ⟨s, hfx⟩).choose.property.out)
         · exact ⟨t, rfl⟩
       simpa [BipartiteGraph.mu_zero] using mu_le_of_all_inr_above θ f bot_le h_inr
     · let x₀ : Set.Iio (γ₀ + 1) := ⟨γ₀, lt_add_one γ₀⟩
-      let θ₁ : Ordinal.{u} := (ι x₀).1 + 1
-      have hθ₁_lt : θ₁ < θ := hθ.add_one_lt (ι x₀).2.out
-      have hlt_θ₁ : ∀ y : Set.Iio (γ₀ + 1), (ι y).1 < θ₁ := fun y ↦
+      let θ₁ : Ordinal.{u} := (ι x₀).val + 1
+      have hθ₁_lt : θ₁ < θ := hθ.add_one_lt (ι x₀).property.out
+      have hlt_θ₁ : ∀ y : Set.Iio (γ₀ + 1), (ι y).val < θ₁ := fun y ↦
         Order.lt_add_one_iff.mpr (Subtype.mk_le_mk.mp
-          (ι.monotone (Subtype.mk_le_mk.mpr (Order.lt_add_one_iff.mp y.2.out))))
+          (ι.monotone (Subtype.mk_le_mk.mpr (Order.lt_add_one_iff.mp y.property.out))))
       let ι' : Set.Iio (γ₀ + 1) ↪o Set.Iio θ₁ := subIioEmb ι le_rfl hlt_θ₁
       have hcomp : f ∘ ι = BipartiteGraph.restrictLe f hθ₁_lt.le ∘ ι' := by ext y; rfl
       have h_inl' : ∀ ξ : Set.Iio θ₁,
           (∃ s : S, BipartiteGraph.restrictLe f hθ₁_lt.le ξ = Sum.inl s) →
           ξ ∈ Set.range ι' := fun ξ hs ↦ by
-        obtain ⟨y, hy⟩ := h_inl ⟨ξ.1, ξ.2.out.trans hθ₁_lt⟩ hs
+        obtain ⟨y, hy⟩ := h_inl ⟨ξ.val, ξ.property.out.trans hθ₁_lt⟩ hs
         exact ⟨y, Subtype.ext (congrArg (Subtype.val : Set.Iio θ → _) hy)⟩
       have h1 := ih θ₁ hθ₁_lt (BipartiteGraph.restrictLe f hθ₁_lt.le) ι' h_inl'
-      have h_inr : ∀ ξ : Set.Iio θ, θ₁ ≤ ξ.1 → ∃ t : T, f ξ = Sum.inr t := by
+      have h_inr : ∀ ξ : Set.Iio θ, θ₁ ≤ ξ.val → ∃ t : T, f ξ = Sum.inr t := by
         intro ξ hξ
         rcases hfx : f ξ with s | t
         · obtain ⟨y, hy⟩ := h_inl ξ ⟨s, hfx⟩
@@ -305,76 +311,78 @@ private lemma mu_le_of_orderEmbedding_inl {S T : Type*} :
         · exact ⟨t, rfl⟩
       rw [hcomp]
       exact h1.trans (mu_le_of_all_inr_above θ f hθ₁_lt.le h_inr)
-    · by_cases hbdd : ∃ β₀ : Set.Iio θ, ∀ y : Set.Iio γ, (ι y).1 < β₀.1
+    · by_cases hbdd : ∃ β₀ : Set.Iio θ, ∀ y : Set.Iio γ, (ι y).val < β₀.val
       · obtain ⟨β₀, hβ₀⟩ := hbdd
         rw [BipartiteGraph.mu_limit_eq_iSup_iInf hθ f]
         refine le_iSup_of_le β₀ (le_iInf₂ fun β hβ ↦ ?_)
-        let ι_β : Set.Iio γ ↪o Set.Iio β.1 := subIioEmb ι le_rfl fun y ↦
+        let ι_β : Set.Iio γ ↪o Set.Iio β.val := subIioEmb ι le_rfl fun y ↦
           lt_of_lt_of_le (hβ₀ y) (Subtype.mk_le_mk.mp hβ)
-        have hcomp : f ∘ ι = BipartiteGraph.restrictLe f β.2.out.le ∘ ι_β := by ext y; rfl
-        have h_inl' : ∀ ξ : Set.Iio β.1,
-            (∃ s : S, BipartiteGraph.restrictLe f β.2.out.le ξ = Sum.inl s) →
+        have hcomp : f ∘ ι = BipartiteGraph.restrictLe f β.property.out.le ∘ ι_β := by ext y; rfl
+        have h_inl' : ∀ ξ : Set.Iio β.val,
+            (∃ s : S, BipartiteGraph.restrictLe f β.property.out.le ξ = Sum.inl s) →
             ξ ∈ Set.range ι_β := fun ξ hs ↦ by
-          obtain ⟨y, hy⟩ := h_inl ⟨ξ.1, ξ.2.out.trans β.2.out⟩ hs
+          obtain ⟨y, hy⟩ := h_inl ⟨ξ.val, ξ.property.out.trans β.property.out⟩ hs
           exact ⟨y, Subtype.ext (congrArg (Subtype.val : Set.Iio θ → _) hy)⟩
         rw [hcomp]
-        exact ih β.1 β.2.out (BipartiteGraph.restrictLe f β.2.out.le) ι_β h_inl'
+        exact ih β.val β.property.out (BipartiteGraph.restrictLe f β.property.out.le) ι_β h_inl'
       · push Not at hbdd
         rw [BipartiteGraph.mu_limit_eq_iSup_iInf hγ (f ∘ ι),
           BipartiteGraph.mu_limit_eq_iSup_iInf hθ f]
         refine iSup_le fun x₀ ↦ le_iSup_of_le (ι x₀) (le_iInf₂ fun β hβ ↦ ?_)
-        let P : Set Ordinal.{u} := {u | ∃ hu : u < γ, β.1 ≤ (ι ⟨u, hu⟩).1}
-        have hP_ne : P.Nonempty := let ⟨y, hy⟩ := hbdd β; ⟨y.1, y.2.out, hy⟩
+        let P : Set Ordinal.{u} := {u | ∃ hu : u < γ, β.val ≤ (ι ⟨u, hu⟩).val}
+        have hP_ne : P.Nonempty := let ⟨y, hy⟩ := hbdd β; ⟨y.val, y.property.out, hy⟩
         let x : Set.Iio γ := ⟨wellFounded_lt.min P hP_ne, (wellFounded_lt.min_mem P hP_ne).1⟩
-        have hβx₁ : β.1 ≤ (ι x).1 := (wellFounded_lt.min_mem P hP_ne).2
+        have hβx₁ : β.val ≤ (ι x).val := (wellFounded_lt.min_mem P hP_ne).2
         have hx₀x : x₀ ≤ x := by
           by_contra hlt
           have hι : ι x < ι x₀ := ι.lt_iff_lt.mpr (lt_of_not_ge hlt)
           exact ((Subtype.mk_lt_mk.mp hι).trans_le (Subtype.mk_le_mk.mp hβ)).not_ge hβx₁
-        let ι_x : Set.Iio x.1 ↪o Set.Iio β.1 := subIioEmb ι x.2.out.le fun y ↦ by
+        let ι_x : Set.Iio x.val ↪o Set.Iio β.val := subIioEmb ι x.property.out.le fun y ↦ by
           by_contra hge
-          exact wellFounded_lt.not_lt_min P ⟨y.2.out.trans x.2.out, not_lt.mp hge⟩ y.2.out
-        have hcomp : BipartiteGraph.restrictLe (f ∘ ι) x.2.out.le =
-            BipartiteGraph.restrictLe f β.2.out.le ∘ ι_x := by ext y; rfl
-        have h_inl' : ∀ ξ : Set.Iio β.1,
-            (∃ s : S, BipartiteGraph.restrictLe f β.2.out.le ξ = Sum.inl s) →
+          exact wellFounded_lt.not_lt_min P ⟨y.property.out.trans x.property.out, not_lt.mp hge⟩
+              y.property.out
+        have hcomp : BipartiteGraph.restrictLe (f ∘ ι) x.property.out.le =
+            BipartiteGraph.restrictLe f β.property.out.le ∘ ι_x := by ext y; rfl
+        have h_inl' : ∀ ξ : Set.Iio β.val,
+            (∃ s : S, BipartiteGraph.restrictLe f β.property.out.le ξ = Sum.inl s) →
             ξ ∈ Set.range ι_x := fun ξ hs ↦ by
-          obtain ⟨y, hy⟩ := h_inl ⟨ξ.1, ξ.2.out.trans β.2.out⟩ hs
+          obtain ⟨y, hy⟩ := h_inl ⟨ξ.val, ξ.property.out.trans β.property.out⟩ hs
           have hyx : y < x := by
             rw [← ι.lt_iff_lt]
             refine Subtype.mk_lt_mk.mpr ?_
-            exact (congrArg (Subtype.val : Set.Iio θ → _) hy) ▸ ξ.2.out.trans_le hβx₁
-          exact ⟨⟨y.1, Subtype.mk_lt_mk.mp hyx⟩,
+            exact (congrArg (Subtype.val : Set.Iio θ → _) hy) ▸ ξ.property.out.trans_le hβx₁
+          exact ⟨⟨y.val, Subtype.mk_lt_mk.mp hyx⟩,
             Subtype.ext (congrArg (Subtype.val : Set.Iio θ → _) hy)⟩
         exact (iInf₂_le x hx₀x).trans
-          (hcomp ▸ ih β.1 β.2.out (BipartiteGraph.restrictLe f β.2.out.le) ι_x h_inl')
+          (hcomp ▸ ih β.val β.property.out
+              (BipartiteGraph.restrictLe f β.property.out.le) ι_x h_inl')
 
 private noncomputable def concatStr {X : Type*} {α β : Ordinal.{u}}
     (f : Set.Iio α → X) (g : Set.Iio β → X) : Set.Iio (α + β) → X :=
   fun ξ ↦ by
     classical
-    exact if h : ξ.1 < α then f ⟨ξ.1, h⟩
-      else g ⟨ξ.1 - α, (Ordinal.sub_lt_of_le (not_lt.mp h)).mpr ξ.2.out⟩
+    exact if h : ξ.val < α then f ⟨ξ.val, h⟩
+      else g ⟨ξ.val - α, (Ordinal.sub_lt_of_le (not_lt.mp h)).mpr ξ.property.out⟩
 
 private lemma concatStr_apply_lt {X : Type*} {α β : Ordinal.{u}}
-    (f : Set.Iio α → X) (g : Set.Iio β → X) {ξ : Set.Iio (α + β)} (h : ξ.1 < α) :
-    concatStr f g ξ = f ⟨ξ.1, h⟩ := by
+    (f : Set.Iio α → X) (g : Set.Iio β → X) {ξ : Set.Iio (α + β)} (h : ξ.val < α) :
+    concatStr f g ξ = f ⟨ξ.val, h⟩ := by
   classical
   dsimp only [concatStr]
   simp only [h, ↓reduceDIte]
 
 private lemma concatStr_apply_not_lt {X : Type*} {α β : Ordinal.{u}}
-    (f : Set.Iio α → X) (g : Set.Iio β → X) {ξ : Set.Iio (α + β)} (h : ¬ ξ.1 < α) :
-    concatStr f g ξ = g ⟨ξ.1 - α, (Ordinal.sub_lt_of_le (not_lt.mp h)).mpr ξ.2.out⟩ := by
+    (f : Set.Iio α → X) (g : Set.Iio β → X) {ξ : Set.Iio (α + β)} (h : ¬ ξ.val < α) :
+    concatStr f g ξ = g ⟨ξ.val - α, (Ordinal.sub_lt_of_le (not_lt.mp h)).mpr ξ.property.out⟩ := by
   classical
   dsimp only [concatStr]
   simp only [h, ↓reduceDIte]
 
 private lemma concatStr_apply_add {X : Type*} {α β : Ordinal.{u}}
     (f : Set.Iio α → X) (g : Set.Iio β → X) (η : Set.Iio β) :
-    concatStr f g ⟨α + η.1, (add_lt_add_iff_left α).mpr η.2.out⟩ = g η := by
+    concatStr f g ⟨α + η.val, (add_lt_add_iff_left α).mpr η.property.out⟩ = g η := by
   rw [concatStr_apply_not_lt f g (not_lt_of_ge le_self_add)]
-  congr 1; ext; exact Ordinal.add_sub_cancel α η.1
+  congr 1; ext; exact Ordinal.add_sub_cancel α η.val
 
 private lemma injective_concatStr {X : Type*} {α β : Ordinal.{u}}
     {f : Set.Iio α → X} {g : Set.Iio β → X}
@@ -382,7 +390,7 @@ private lemma injective_concatStr {X : Type*} {α β : Ordinal.{u}}
     (hdisj : ∀ ξ η, f ξ ≠ g η) :
     Function.Injective (concatStr f g) := by
   intro ξ₁ ξ₂ hEq
-  by_cases h₁ : ξ₁.1 < α <;> by_cases h₂ : ξ₂.1 < α
+  by_cases h₁ : ξ₁.val < α <;> by_cases h₂ : ξ₂.val < α
   · rw [concatStr_apply_lt f g h₁, concatStr_apply_lt f g h₂] at hEq
     exact Subtype.ext (Subtype.mk.inj (hf hEq))
   · rw [concatStr_apply_lt f g h₁, concatStr_apply_not_lt f g h₂] at hEq
@@ -401,30 +409,30 @@ private noncomputable def ordToNatLt {n : ℕ} {ξ : Ordinal.{u}} (hξ : ξ < (n
   exact ⟨hex.choose, hex.choose_spec.symm, Nat.cast_lt.mp (hex.choose_spec ▸ hξ)⟩
 
 private noncomputable def iioNatCastEquiv (n : ℕ) : Set.Iio (n : Ordinal.{u}) ≃o Fin n where
-  toFun ξ := ⟨(ordToNatLt ξ.2.out).1, (ordToNatLt ξ.2.out).2.2⟩
-  invFun i := ⟨(i.1 : Ordinal.{u}), Set.mem_Iio.mpr (Nat.cast_lt.mpr i.2)⟩
-  left_inv ξ := Subtype.ext (ordToNatLt ξ.2.out).2.1
+  toFun ξ := ⟨(ordToNatLt ξ.property.out).val, (ordToNatLt ξ.property.out).property.2⟩
+  invFun i := ⟨(i.val : Ordinal.{u}), Set.mem_Iio.mpr (Nat.cast_lt.mpr i.isLt)⟩
+  left_inv ξ := Subtype.ext (ordToNatLt ξ.property.out).property.1
   right_inv i :=
-    Fin.ext (Nat.cast_inj.mp (ordToNatLt (Nat.cast_lt.mpr i.2)).2.1)
+    Fin.ext (Nat.cast_inj.mp (ordToNatLt (Nat.cast_lt.mpr i.isLt)).property.1)
   map_rel_iff' {ξ₁ ξ₂} := by
-    change (ordToNatLt ξ₁.2.out).1 ≤ (ordToNatLt ξ₂.2.out).1 ↔ ξ₁.1 ≤ ξ₂.1
-    rw [← Nat.cast_le (α := Ordinal.{u}), (ordToNatLt ξ₁.2.out).2.1,
-      (ordToNatLt ξ₂.2.out).2.1]
+    change (ordToNatLt ξ₁.property.out).val ≤ (ordToNatLt ξ₂.property.out).val ↔ ξ₁.val ≤ ξ₂.val
+    rw [← Nat.cast_le (α := Ordinal.{u}), (ordToNatLt ξ₁.property.out).property.1,
+      (ordToNatLt ξ₂.property.out).property.1]
 
 private lemma ord_coe_iioNatCastEquiv {n : ℕ} (ξ : Set.Iio (n : Ordinal.{u})) :
-    ((iioNatCastEquiv n ξ).1 : Ordinal.{u}) = ξ.1 := by
+    ((iioNatCastEquiv n ξ).val : Ordinal.{u}) = ξ.val := by
   dsimp only [iioNatCastEquiv]
-  exact (ordToNatLt ξ.2.out).2.1
+  exact (ordToNatLt ξ.property.out).property.1
 
 private noncomputable def finToStr {X : Type*} {n : ℕ} (v : Fin n → X) :
     Set.Iio (n : Ordinal.{u}) → X :=
   fun ξ ↦ v (iioNatCastEquiv n ξ)
 
 private lemma finToStr_apply_cast {X : Type*} {n : ℕ} (v : Fin n → X) (i : Fin n) :
-    finToStr v ⟨(i.1 : Ordinal.{u}), Set.mem_Iio.mpr (Nat.cast_lt.mpr i.2)⟩ = v i := by
+    finToStr v ⟨(i.val : Ordinal.{u}), Set.mem_Iio.mpr (Nat.cast_lt.mpr i.isLt)⟩ = v i := by
   dsimp only [finToStr]
   exact congrArg v (Fin.ext (Nat.cast_inj.mp (ord_coe_iioNatCastEquiv
-    ⟨(i.1 : Ordinal.{u}), Set.mem_Iio.mpr (Nat.cast_lt.mpr i.2)⟩)))
+    ⟨(i.val : Ordinal.{u}), Set.mem_Iio.mpr (Nat.cast_lt.mpr i.isLt)⟩)))
 
 private lemma injective_finToStr {X : Type*} {n : ℕ} {v : Fin n → X}
     (hv : Function.Injective v) : Function.Injective (finToStr.{u} v) :=
@@ -446,7 +454,7 @@ private lemma mu_concatStr_finToStr {S T : Type*} {θ : Ordinal.{u}}
     have hcomp : concatStr f (finToStr v) ∘ e = f := by
       ext ξ
       simp only [Function.comp_apply, e, iioEqIso]
-      exact concatStr_apply_lt _ _ ξ.2.out
+      exact concatStr_apply_lt _ _ ξ.property.out
     rw [← BipartiteGraph.mu_comp_orderIso _ e, hcomp, Finset.filter_eq_empty_iff.mpr (by simp),
       Finset.filter_eq_empty_iff.mpr (by simp), Finset.card_empty]
     change BipartiteGraph.mu f = BipartiteGraph.mu f + ((0 : ℤ) : EInt)
@@ -467,15 +475,15 @@ private lemma mu_concatStr_finToStr {S T : Type*} {θ : Ordinal.{u}}
           concatStr f (finToStr v') := by
       ext ξ
       rw [BipartiteGraph.restrictLe_apply, Function.comp_apply]
-      have he : e ⟨ξ.1, lt_of_lt_of_le ξ.2.out (lt_add_one _).le⟩ =
-          ⟨ξ.1, hord ▸ lt_of_lt_of_le ξ.2.out (lt_add_one _).le⟩ := rfl
+      have he : e ⟨ξ.val, lt_of_lt_of_le ξ.property.out (lt_add_one _).le⟩ =
+          ⟨ξ.val, hord ▸ lt_of_lt_of_le ξ.property.out (lt_add_one _).le⟩ := rfl
       rw [he]
-      by_cases hξ : ξ.1 < θ
-      · have hξ' : (⟨ξ.1, hord ▸ lt_of_lt_of_le ξ.2.out (lt_add_one _).le⟩ :
-            Set.Iio (θ + ((k + 1 : ℕ) : Ordinal.{u}))).1 < θ := hξ
+      by_cases hξ : ξ.val < θ
+      · have hξ' : (⟨ξ.val, hord ▸ lt_of_lt_of_le ξ.property.out (lt_add_one _).le⟩ :
+            Set.Iio (θ + ((k + 1 : ℕ) : Ordinal.{u}))).val < θ := hξ
         rw [concatStr_apply_lt f (finToStr v) hξ', concatStr_apply_lt f (finToStr v') hξ]
-      · have hξ' : ¬ (⟨ξ.1, hord ▸ lt_of_lt_of_le ξ.2.out (lt_add_one _).le⟩ :
-            Set.Iio (θ + ((k + 1 : ℕ) : Ordinal.{u}))).1 < θ := hξ
+      · have hξ' : ¬ (⟨ξ.val, hord ▸ lt_of_lt_of_le ξ.property.out (lt_add_one _).le⟩ :
+            Set.Iio (θ + ((k + 1 : ℕ) : Ordinal.{u}))).val < θ := hξ
         rw [concatStr_apply_not_lt f (finToStr v) hξ', concatStr_apply_not_lt f (finToStr v') hξ]
         dsimp only [finToStr, v']
         refine congrArg v (Fin.ext ?_)
@@ -584,12 +592,12 @@ private lemma exists_lt_limit_subset_botRange {S T : Type*} {α lam : Ordinal.{u
     U hU_fin (fun _ ↦ ⟨0, hlam.bot_lt, by simp⟩) (fun {t V} _ _ ihV hsub ↦ ?_) hU_sub
   obtain ⟨η₁, hη₁, hV⟩ := ihV ((Set.subset_insert t V).trans hsub)
   obtain ⟨ξ, hξ⟩ := hsub (Set.mem_insert t V)
-  let η₂ : Ordinal.{u} := ξ.1 + 1
-  have hη₂ : η₂ < lam := hlam.add_one_lt ξ.2.out
+  let η₂ : Ordinal.{u} := ξ.val + 1
+  have hη₂ : η₂ < lam := hlam.add_one_lt ξ.property.out
   refine ⟨max η₁ η₂, max_lt hη₁ hη₂, Set.insert_subset ?_ ?_⟩
-  · exact ⟨⟨ξ.1, lt_of_lt_of_le (lt_add_one ξ.1) (le_max_right η₁ η₂)⟩, hξ⟩
+  · exact ⟨⟨ξ.val, lt_of_lt_of_le (lt_add_one ξ.val) (le_max_right η₁ η₂)⟩, hξ⟩
   · exact hV.trans fun _ ⟨ζ, hζ⟩ ↦
-      ⟨⟨ζ.1, lt_of_lt_of_le ζ.2.out (le_max_left η₁ η₂)⟩, hζ⟩
+      ⟨⟨ζ.val, lt_of_lt_of_le ζ.property.out (le_max_left η₁ η₂)⟩, hζ⟩
 
 private noncomputable def filterPrefixEmb (δ : Ordinal.{u}) (P : Set.Iio δ → Prop) :
     Σ' (δ' : Ordinal.{u}) (ι : Set.Iio δ' ↪o Set.Iio δ),
@@ -602,7 +610,7 @@ private noncomputable def filterPrefixEmb (δ : Ordinal.{u}) (P : Set.Iio δ →
       Ordinal.ToType.mk.symm.toOrderEmbedding
   ⟨δ', ι, (Ordinal.type_set_le J).trans_eq (Ordinal.type_toType δ),
     fun η ↦ by
-      have h : (eJ η).1 ∈ J := (eJ η).2
+      have h : (eJ η).val ∈ J := (eJ η).property
       dsimp only [J] at h
       exact h,
     fun ξ hξ ↦ ⟨eJ.symm ⟨Ordinal.ToType.mk ξ, by simpa [J] using hξ⟩, by
@@ -621,29 +629,29 @@ private lemma exists_bot_to_top_inj_of_disjoint {β : Type*} {M : Matroid β} [M
   classical
   let G := baseExchangeGraph M B₀ B₁
   have hfin : ∀ y : B₁, (G.botNeighborSet y).Finite := fun y ↦
-    baseExchangeGraph_botNeighborSet_finite hB₀ (hB₁.subset_ground y.2)
+    baseExchangeGraph_botNeighborSet_finite hB₀ (hB₁.subset_ground y.property)
   let t : B₁ → Finset B₀ := fun y ↦ (hfin y).toFinset
   have hHall : ∀ s : Finset B₁, s.card ≤ (s.biUnion t).card := by
     intro s
     let Ys : Set β := Subtype.val '' (s : Set B₁)
     let Xs : Set β := Subtype.val '' ((s.biUnion t : Finset B₀) : Set B₀)
-    have hYs_ind : M.Indep Ys := hB₁.indep.subset (by rintro _ ⟨y, _, rfl⟩; exact y.2)
+    have hYs_ind : M.Indep Ys := hB₁.indep.subset (by rintro _ ⟨y, _, rfl⟩; exact y.property)
     have hYs_cl : Ys ⊆ M.closure Xs := by
       rintro _ ⟨y, hy_s, rfl⟩
-      have hyE : y.1 ∈ M.E := hB₁.subset_ground y.2
-      have hyB₀ : y.1 ∉ B₀ := Set.disjoint_left.mp hdj.symm y.2
-      have hC : M.IsCircuit (M.fundCircuit y.1 B₀) := hB₀.fundCircuit_isCircuit hyE hyB₀
-      have hsub : M.fundCircuit y.1 B₀ \ {y.1} ⊆ Xs := by
+      have hyE : y.val ∈ M.E := hB₁.subset_ground y.property
+      have hyB₀ : y.val ∉ B₀ := Set.disjoint_left.mp hdj.symm y.property
+      have hC : M.IsCircuit (M.fundCircuit y.val B₀) := hB₀.fundCircuit_isCircuit hyE hyB₀
+      have hsub : M.fundCircuit y.val B₀ \ {y.val} ⊆ Xs := by
         intro z ⟨hzC, hzy⟩
         have hzB₀ : z ∈ B₀ :=
-          (M.fundCircuit_subset_insert y.1 B₀ hzC).elim (fun h ↦ False.elim (hzy h)) id
+          (M.fundCircuit_subset_insert y.val B₀ hzC).elim (fun h ↦ False.elim (hzy h)) id
         have hadj : G.Adj ⟨z, hzB₀⟩ y :=
           (baseExchangeGraph_adj_iff_mem_fundCircuit hB₀ hyE).mpr hzC
         refine ⟨⟨z, hzB₀⟩, ?_, rfl⟩
         rw [Finset.mem_coe, Finset.mem_biUnion]
         exact ⟨y, hy_s, (hfin y).mem_toFinset.mpr hadj⟩
       exact M.closure_subset_closure hsub
-        (hC.mem_closure_sdiff_singleton_of_mem (M.mem_fundCircuit y.1 B₀))
+        (hC.mem_closure_sdiff_singleton_of_mem (M.mem_fundCircuit y.val B₀))
     have hcard_le : (s.card : ℕ∞) ≤ ((s.biUnion t).card : ℕ∞) := by
       calc (s.card : ℕ∞)
           = (s : Set B₁).encard := (Set.encard_coe_eq_coe_finsetCard s).symm
@@ -711,7 +719,7 @@ private lemma minor_baseExchangeGraph_setup {β : Type*} {M : Matroid β}
     N'.IsBase B₀' ∧ N'.IsBase B₁' ∧
       ∀ (x : B₀') (y : B₁'),
         (baseExchangeGraph N' B₀' B₁').Adj x y ↔
-          (baseExchangeGraph M B₀ B₁).Adj ⟨x.1, hB₀' x.2⟩ ⟨y.1, hB₁' y.2⟩ := by
+          (baseExchangeGraph M B₀ B₁).Adj ⟨x.val, hB₀' x.property⟩ ⟨y.val, hB₁' y.property⟩ := by
   let R := B₀ \ B₀'
   let N := M ／ R
   let N' := N ↾ (B₀' ∪ B₁')
@@ -721,20 +729,21 @@ private lemma minor_baseExchangeGraph_setup {β : Type*} {M : Matroid β}
   refine ⟨hN_span.isBase_restrict_iff.mpr ⟨hB₀'_N, subset_union_left⟩,
     hN_span.isBase_restrict_iff.mpr ⟨hB₁'_N, subset_union_right⟩, fun x y ↦ ?_⟩
   rw [baseExchangeGraph_adj, baseExchangeGraph_adj, hN_span.isBase_restrict_iff,
-    and_iff_left (insert_subset (Or.inr y.2) (sdiff_subset.trans subset_union_left)),
+    and_iff_left (insert_subset (Or.inr y.property) (sdiff_subset.trans subset_union_left)),
     (hB₀.indep.subset sdiff_subset).contract_isBase_iff]
-  have hdj_ins : Disjoint (insert y.1 (B₀' \ {x.1})) R := by
+  have hdj_ins : Disjoint (insert y.val (B₀' \ {x.val})) R := by
     rw [disjoint_insert_left]
-    exact ⟨Set.disjoint_left.mp hdj.symm (hB₁' y.2) ∘ fun h ↦ h.1,
+    exact ⟨Set.disjoint_left.mp hdj.symm (hB₁' y.property) ∘ fun h ↦ h.1,
       disjoint_sdiff_right.mono_left sdiff_subset⟩
   rw [and_iff_left hdj_ins]
-  have hunion : insert y.1 (B₀' \ {x.1}) ∪ R = insert y.1 (B₀ \ {x.1}) := by
+  have hunion : insert y.val (B₀' \ {x.val}) ∪ R = insert y.val (B₀ \ {x.val}) := by
     ext z
     simp only [mem_union, mem_insert_iff, mem_sdiff, mem_singleton_iff, R]
-    by_cases hzx : z = x.1
+    by_cases hzx : z = x.val
     · subst hzx
-      have hxB' : x.1 ∈ B₀' := x.2
-      have hxy : x.1 ≠ y.1 := fun h ↦ Set.disjoint_left.mp hdj (hB₀' x.2) (h ▸ hB₁' y.2)
+      have hxB' : x.val ∈ B₀' := x.property
+      have hxy : x.val ≠ y.val :=
+          fun h ↦ Set.disjoint_left.mp hdj (hB₀' x.property) (h ▸ hB₁' y.property)
       exact iff_of_false (by tauto) (by tauto)
     · constructor
       · rintro ((rfl | ⟨hz, _⟩) | ⟨hz, _⟩)
@@ -766,8 +775,8 @@ private lemma baseExchangeGraph_mu_nonneg_aux :
   rcases lt_or_ge α Ordinal.omega0 with hlt_ω | hω_le
   · let S_f : Set β := Subtype.val '' BipartiteGraph.topRange f
     let T_f : Set β := Subtype.val '' BipartiteGraph.botRange f
-    have hS_sub : S_f ⊆ B₀ := by rintro _ ⟨x, _, rfl⟩; exact x.2
-    have hT_sub : T_f ⊆ B₁ := by rintro _ ⟨y, _, rfl⟩; exact y.2
+    have hS_sub : S_f ⊆ B₀ := by rintro _ ⟨x, _, rfl⟩; exact x.property
+    have hT_sub : T_f ⊆ B₁ := by rintro _ ⟨y, _, rfl⟩; exact y.property
     have hfin_top := BipartiteGraph.finite_topRange_of_lt_omega0 hlt_ω f
     have hfin_bot := BipartiteGraph.finite_botRange_of_lt_omega0 hlt_ω f
     obtain ⟨hS_base, hT_span⟩ := contract_sdiff_isBase_and_spanning hB₀ hB₁ hdj hS_sub hT_sub
@@ -810,40 +819,40 @@ private lemma baseExchangeGraph_mu_nonneg_aux :
         rw [BipartiteGraph.mu_limit_eq_iSup_iInf hα_lim f] at hmu_neg
         have h0_le : (0 : EInt) ≤
             ⨆ γ : Set.Iio α, ⨅ β ∈ Set.Ici γ,
-              BipartiteGraph.mu (BipartiteGraph.restrictLe f β.2.out.le) :=
+              BipartiteGraph.mu (BipartiteGraph.restrictLe f β.property.out.le) :=
           le_iSup_of_le ⟨0, hα_lim.bot_lt⟩ (le_iInf₂ fun β _ ↦
-            ih β.1 β.2.out hB₀ hB₁ hdj hE (BipartiteGraph.restrictLe f β.2.out.le)
-              (BipartiteGraph.injective_restrictLe hf_inj β.2.out.le)
-              (hf_sat.restrictLe β.2.out.le))
+            ih β.val β.property.out hB₀ hB₁ hdj hE (BipartiteGraph.restrictLe f β.property.out.le)
+              (BipartiteGraph.injective_restrictLe hf_inj β.property.out.le)
+              (hf_sat.restrictLe β.property.out.le))
         exact hmu_neg.not_ge h0_le
       · exact hα_eq ▸ lt_add_of_pos_right lam
           (pos_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr hk_pos.ne'))
     have hfin_lam : ∀ θ : Set.Iio lam,
-        0 ≤ BipartiteGraph.mu (BipartiteGraph.restrictLe f_lam θ.2.out.le) ∧
-        BipartiteGraph.mu (BipartiteGraph.restrictLe f_lam θ.2.out.le) ≠ ⊤ := fun θ ↦ by
-      have hnn : 0 ≤ BipartiteGraph.mu (BipartiteGraph.restrictLe f_lam θ.2.out.le) := by
+        0 ≤ BipartiteGraph.mu (BipartiteGraph.restrictLe f_lam θ.property.out.le) ∧
+        BipartiteGraph.mu (BipartiteGraph.restrictLe f_lam θ.property.out.le) ≠ ⊤ := fun θ ↦ by
+      have hnn : 0 ≤ BipartiteGraph.mu (BipartiteGraph.restrictLe f_lam θ.property.out.le) := by
         rw [BipartiteGraph.restrictLe_restrictLe]
-        exact ih θ.1 (θ.2.out.trans hlam_lt) hB₀ hB₁ hdj hE _
+        exact ih θ.val (θ.property.out.trans hlam_lt) hB₀ hB₁ hdj hE _
           (BipartiteGraph.injective_restrictLe hf_inj _) (hf_sat.restrictLe _)
       refine ⟨hnn, fun htop ↦ ?_⟩
       rw [BipartiteGraph.restrictLe_restrictLe] at htop
       exact (hmu_neg.trans_le le_top).ne
-        (BipartiteGraph.mu_eq_top_of_restrictLe_eq_top (θ.2.out.le.trans hlam_le) htop)
+        (BipartiteGraph.mu_eq_top_of_restrictLe_eq_top (θ.property.out.le.trans hlam_le) htop)
     have hne_top_lam : BipartiteGraph.mu f_lam ≠ ⊤ := fun htop ↦
       (hmu_neg.trans_le le_top).ne
         (BipartiteGraph.mu_eq_top_of_restrictLe_eq_top hlam_le htop)
     obtain ⟨⟨m, hm_eq⟩, hcof⟩ :=
       BipartiteGraph.exists_lt_mu_restrictLe_eq_of_limit hlam hfin_lam hne_top_lam
     let tailIdx : Fin k → Set.Iio α := fun i ↦
-      ⟨lam + i.1, hα_eq ▸ (add_lt_add_iff_left lam).mpr (Nat.cast_lt.mpr i.2)⟩
+      ⟨lam + i.val, hα_eq ▸ (add_lt_add_iff_left lam).mpr (Nat.cast_lt.mpr i.isLt)⟩
     let tail : Fin k → B₀ ⊕ B₁ := fun i ↦ f (tailIdx i)
     have htail_inj : Function.Injective tail := fun i j hEq ↦
       Fin.ext (Nat.cast_inj.mp (add_left_cancel (Subtype.mk.inj (hf_inj hEq))))
     have hf_concat : f ∘ iioEqIso hα_eq = concatStr f_lam (finToStr tail) := by
       ext ξ
-      have hξ_coe : (iioEqIso hα_eq ξ).1 = ξ.1 := rfl
+      have hξ_coe : (iioEqIso hα_eq ξ).val = ξ.val := rfl
       rw [Function.comp_apply]
-      by_cases hξ : ξ.1 < lam
+      by_cases hξ : ξ.val < lam
       · rw [concatStr_apply_lt f_lam (finToStr tail) hξ]
         exact congrArg f (Subtype.ext hξ_coe)
       · rw [concatStr_apply_not_lt f_lam (finToStr tail) hξ]
@@ -868,8 +877,8 @@ private lemma baseExchangeGraph_mu_nonneg_aux :
       rw [Set.ncard_image_of_injective _ Subtype.val_injective, ncard_topRange_fin htail_inj]
     have hT'_card : T'.ncard = botCount := by
       rw [Set.ncard_image_of_injective _ Subtype.val_injective, ncard_botRange_fin htail_inj]
-    have hS'_sub_B₀ : S' ⊆ B₀ := by rintro _ ⟨x, _, rfl⟩; exact x.2
-    have hT'_sub_B₁ : T' ⊆ B₁ := by rintro _ ⟨y, _, rfl⟩; exact y.2
+    have hS'_sub_B₀ : S' ⊆ B₀ := by rintro _ ⟨x, _, rfl⟩; exact x.property
+    have hT'_sub_B₁ : T' ⊆ B₁ := by rintro _ ⟨y, _, rfl⟩; exact y.property
     let S_all : Set β := Subtype.val '' BipartiteGraph.topRange f
     let T_all : Set β := Subtype.val '' BipartiteGraph.botRange f
     have hS'_sub_all : S' ⊆ S_all := by
@@ -905,21 +914,21 @@ private lemma baseExchangeGraph_mu_nonneg_aux :
     have hmu_δ' : BipartiteGraph.mu f_δ = ((m : ℤ) : EInt) := by rwa [← hm_eq]
     let S_δ : Set β := Subtype.val '' BipartiteGraph.topRange f_δ
     let T_δ : Set β := Subtype.val '' BipartiteGraph.botRange f_δ
-    have hS_δ_sub : S_δ ⊆ B₀ := by rintro _ ⟨x, _, rfl⟩; exact x.2
-    have hT_δ_sub : T_δ ⊆ B₁ := by rintro _ ⟨y, _, rfl⟩; exact y.2
+    have hS_δ_sub : S_δ ⊆ B₀ := by rintro _ ⟨x, _, rfl⟩; exact x.property
+    have hT_δ_sub : T_δ ⊆ B₁ := by rintro _ ⟨y, _, rfl⟩; exact y.property
     have hFT_δ : F_T ⊆ T_δ ∪ T' := by
       intro t ht
       obtain ⟨y, ⟨ξ, hξ⟩, rfl⟩ := ht.2
-      by_cases hξ_lam : ξ.1 < lam
+      by_cases hξ_lam : ξ.val < lam
       · left
-        have hy_bot := hFT_η ⟨ht, ⟨y, ⟨⟨ξ.1, hξ_lam⟩, hξ⟩, rfl⟩⟩
+        have hy_bot := hFT_η ⟨ht, ⟨y, ⟨⟨ξ.val, hξ_lam⟩, hξ⟩, rfl⟩⟩
         obtain ⟨ζ, hζ⟩ := hy_bot
-        exact ⟨y, ⟨⟨ζ.1, lt_of_lt_of_le ζ.2.out hηδ⟩, hζ⟩, rfl⟩
+        exact ⟨y, ⟨⟨ζ.val, lt_of_lt_of_le ζ.property.out hηδ⟩, hζ⟩, rfl⟩
       · right
-        have hsub_lt : ξ.1 - lam < (k : Ordinal.{u}) :=
-          (Ordinal.sub_lt_of_le (not_lt.mp hξ_lam)).mpr (hα_eq.symm ▸ ξ.2.out)
-        let i : Fin k := iioNatCastEquiv k ⟨ξ.1 - lam, hsub_lt⟩
-        have hξ_eq : (tailIdx i).1 = ξ.1 := by
+        have hsub_lt : ξ.val - lam < (k : Ordinal.{u}) :=
+          (Ordinal.sub_lt_of_le (not_lt.mp hξ_lam)).mpr (hα_eq.symm ▸ ξ.property.out)
+        let i : Fin k := iioNatCastEquiv k ⟨ξ.val - lam, hsub_lt⟩
+        have hξ_eq : (tailIdx i).val = ξ.val := by
           dsimp only [tailIdx, i]
           rw [ord_coe_iioNatCastEquiv, Ordinal.add_sub_cancel_of_le (not_lt.mp hξ_lam)]
         exact ⟨y, ⟨i, (congrArg f (Subtype.ext hξ_eq)).trans hξ⟩, rfl⟩
@@ -953,14 +962,14 @@ private lemma baseExchangeGraph_mu_nonneg_aux :
     let P : Set.Iio δ → Prop := fun ξ ↦
       match f_δ ξ with
       | Sum.inl _ => True
-      | Sum.inr y => y.1 ∈ B₁'
+      | Sum.inr y => y.val ∈ B₁'
     obtain ⟨δ', ι, hδ'_le, hι_mem, hι_range⟩ := filterPrefixEmb δ P
     let g₀ : Set.Iio δ' → B₀' ⊕ B₁' := fun η ↦
       match h : f_δ (ι η) with
-      | Sum.inl x => Sum.inl ⟨x.1, Or.inl ⟨x, ⟨ι η, h⟩, rfl⟩⟩
-      | Sum.inr y => Sum.inr ⟨y.1, by simpa [P, h] using hι_mem η⟩
-    have hg₀_lift : Sum.map (fun x : B₀' ↦ (⟨x.1, hB₀'_sub x.2⟩ : B₀))
-        (fun y : B₁' ↦ (⟨y.1, hB₁'_sub y.2⟩ : B₁)) ∘ g₀ = f_δ ∘ ι := by
+      | Sum.inl x => Sum.inl ⟨x.val, Or.inl ⟨x, ⟨ι η, h⟩, rfl⟩⟩
+      | Sum.inr y => Sum.inr ⟨y.val, by simpa [P, h] using hι_mem η⟩
+    have hg₀_lift : Sum.map (fun x : B₀' ↦ (⟨x.val, hB₀'_sub x.property⟩ : B₀))
+        (fun y : B₁' ↦ (⟨y.val, hB₁'_sub y.property⟩ : B₁)) ∘ g₀ = f_δ ∘ ι := by
       ext η
       dsimp only [Function.comp_apply, g₀]
       split
@@ -969,8 +978,8 @@ private lemma baseExchangeGraph_mu_nonneg_aux :
     have hmu_g₀ : BipartiteGraph.mu g₀ ≤ ((m : ℤ) : EInt) := by
       have h_inl : ∀ ξ : Set.Iio δ, (∃ s : B₀, f_δ ξ = Sum.inl s) → ξ ∈ Set.range ι :=
         fun ξ ⟨s, hs⟩ ↦ hι_range ξ (by simp [P, hs])
-      rw [← BipartiteGraph.mu_comp_sumMap (fun x : B₀' ↦ (⟨x.1, hB₀'_sub x.2⟩ : B₀))
-        (fun y : B₁' ↦ (⟨y.1, hB₁'_sub y.2⟩ : B₁)) g₀, hg₀_lift, ← hmu_δ']
+      rw [← BipartiteGraph.mu_comp_sumMap (fun x : B₀' ↦ (⟨x.val, hB₀'_sub x.property⟩ : B₀))
+        (fun y : B₁' ↦ (⟨y.val, hB₁'_sub y.property⟩ : B₁)) g₀, hg₀_lift, ← hmu_δ']
       exact mu_le_of_orderEmbedding_inl δ f_δ ι h_inl
     let T_extra : Set β := B₁' ∩ T'
     classical
@@ -981,9 +990,9 @@ private lemma baseExchangeGraph_mu_nonneg_aux :
     let eT_fin : Fin r ≃ T_extra_fin := (Finset.equivFin T_extra_fin).symm
     let eS_fin : Fin s ≃ S'_fin := (Finset.equivFin S'_fin).symm
     let vT : Fin r → B₁' := fun i ↦
-      ⟨(eT_fin i).1, ((hT'_fin.inter_of_right B₁').mem_toFinset.mp (eT_fin i).2).1⟩
+      ⟨(eT_fin i).val, ((hT'_fin.inter_of_right B₁').mem_toFinset.mp (eT_fin i).property).1⟩
     let vS : Fin s → B₀' := fun i ↦
-      ⟨(eS_fin i).1, Or.inr (hS'_fin.mem_toFinset.mp (eS_fin i).2)⟩
+      ⟨(eS_fin i).val, Or.inr (hS'_fin.mem_toFinset.mp (eS_fin i).property)⟩
     let g₁ := concatStr g₀ (finToStr fun i ↦ Sum.inr (vT i))
     let g := concatStr g₁ (finToStr fun i ↦ Sum.inl (vS i))
     have hlen_lt : (δ' + (r : Ordinal.{u})) + (s : Ordinal.{u}) < α :=
@@ -992,22 +1001,22 @@ private lemma baseExchangeGraph_mu_nonneg_aux :
     have hS_disj : Disjoint S_δ S' := by
       rw [Set.disjoint_left]
       rintro x ⟨x₁, ⟨ξ₁, hξ₁⟩, rfl⟩ ⟨x₂, ⟨i, hi⟩, hEq_x⟩
-      have hEq : f ⟨ξ₁.1, lt_of_lt_of_le ξ₁.2.out hδ_le⟩ = f (tailIdx i) :=
+      have hEq : f ⟨ξ₁.val, lt_of_lt_of_le ξ₁.property.out hδ_le⟩ = f (tailIdx i) :=
         hξ₁.trans ((congrArg Sum.inl (Subtype.ext hEq_x.symm)).trans hi.symm)
-      have hlt : ξ₁.1 < (tailIdx i).1 := lt_of_lt_of_le (ξ₁.2.out.trans hδ) le_self_add
+      have hlt : ξ₁.val < (tailIdx i).val := lt_of_lt_of_le (ξ₁.property.out.trans hδ) le_self_add
       exact hlt.ne (Subtype.mk.inj (hf_inj hEq))
     have hT_disj : Disjoint T_δ T' := by
       rw [Set.disjoint_left]
       rintro y ⟨y₁, ⟨ξ₁, hξ₁⟩, rfl⟩ ⟨y₂, ⟨i, hi⟩, hEq_y⟩
-      have hEq : f ⟨ξ₁.1, lt_of_lt_of_le ξ₁.2.out hδ_le⟩ = f (tailIdx i) :=
+      have hEq : f ⟨ξ₁.val, lt_of_lt_of_le ξ₁.property.out hδ_le⟩ = f (tailIdx i) :=
         hξ₁.trans ((congrArg Sum.inr (Subtype.ext hEq_y.symm)).trans hi.symm)
-      have hlt : ξ₁.1 < (tailIdx i).1 := lt_of_lt_of_le (ξ₁.2.out.trans hδ) le_self_add
+      have hlt : ξ₁.val < (tailIdx i).val := lt_of_lt_of_le (ξ₁.property.out.trans hδ) le_self_add
       exact hlt.ne (Subtype.mk.inj (hf_inj hEq))
     have hg₀_inj : Function.Injective g₀ := fun η₁ η₂ hEq ↦ by
-      have hEq' : Sum.map (fun x : B₀' ↦ (⟨x.1, hB₀'_sub x.2⟩ : B₀))
-          (fun y : B₁' ↦ (⟨y.1, hB₁'_sub y.2⟩ : B₁)) (g₀ η₁) =
-          Sum.map (fun x : B₀' ↦ (⟨x.1, hB₀'_sub x.2⟩ : B₀))
-          (fun y : B₁' ↦ (⟨y.1, hB₁'_sub y.2⟩ : B₁)) (g₀ η₂) := by rw [hEq]
+      have hEq' : Sum.map (fun x : B₀' ↦ (⟨x.val, hB₀'_sub x.property⟩ : B₀))
+          (fun y : B₁' ↦ (⟨y.val, hB₁'_sub y.property⟩ : B₁)) (g₀ η₁) =
+          Sum.map (fun x : B₀' ↦ (⟨x.val, hB₀'_sub x.property⟩ : B₀))
+          (fun y : B₁' ↦ (⟨y.val, hB₁'_sub y.property⟩ : B₁)) (g₀ η₂) := by rw [hEq]
       have h1 := congrFun hg₀_lift η₁
       have h2 := congrFun hg₀_lift η₂
       dsimp only [Function.comp_apply] at h1 h2
@@ -1017,29 +1026,30 @@ private lemma baseExchangeGraph_mu_nonneg_aux :
       refine injective_concatStr hg₀_inj (injective_finToStr fun i₁ i₂ h ↦
         eT_fin.injective (Subtype.ext (Subtype.mk.inj (Sum.inr.inj h)))) fun η ζ hEq ↦ ?_
       dsimp only [finToStr] at hEq
-      have hv_mem : (vT (iioNatCastEquiv r ζ)).1 ∈ T' :=
-        ((hT'_fin.inter_of_right B₁').mem_toFinset.mp (eT_fin _).2).2
+      have hv_mem : (vT (iioNatCastEquiv r ζ)).val ∈ T' :=
+        ((hT'_fin.inter_of_right B₁').mem_toFinset.mp (eT_fin _).property).2
       dsimp only [g₀] at hEq
       split at hEq
       · cases hEq
       · next y h =>
-          have hval : y.1 = (vT (iioNatCastEquiv r ζ)).1 := congrArg Subtype.val (Sum.inr.inj hEq)
+          have hval : y.val = (vT (iioNatCastEquiv r ζ)).val :=
+              congrArg Subtype.val (Sum.inr.inj hEq)
           exact Set.disjoint_left.mp hT_disj ⟨y, ⟨ι η, h⟩, rfl⟩ (hval ▸ hv_mem)
     have hg_inj : Function.Injective g := by
       refine injective_concatStr hg₁_inj (injective_finToStr fun i₁ i₂ h ↦
         eS_fin.injective (Subtype.ext (Subtype.mk.inj (Sum.inl.inj h)))) fun η ζ hEq ↦ ?_
       dsimp only [finToStr] at hEq
-      have hv_mem : (vS (iioNatCastEquiv s ζ)).1 ∈ S' :=
-        hS'_fin.mem_toFinset.mp (eS_fin _).2
+      have hv_mem : (vS (iioNatCastEquiv s ζ)).val ∈ S' :=
+        hS'_fin.mem_toFinset.mp (eS_fin _).property
       dsimp only [g₁] at hEq
-      by_cases hη : η.1 < δ'
+      by_cases hη : η.val < δ'
       · rw [concatStr_apply_lt _ _ hη] at hEq
         dsimp only [g₀] at hEq
         split at hEq
         · next x h =>
-            have hval : x.1 = (vS (iioNatCastEquiv s ζ)).1 :=
+            have hval : x.val = (vS (iioNatCastEquiv s ζ)).val :=
               congrArg Subtype.val (Sum.inl.inj hEq)
-            exact Set.disjoint_left.mp hS_disj ⟨x, ⟨ι ⟨η.1, hη⟩, h⟩, rfl⟩ (hval ▸ hv_mem)
+            exact Set.disjoint_left.mp hS_disj ⟨x, ⟨ι ⟨η.val, hη⟩, h⟩, rfl⟩ (hval ▸ hv_mem)
         · cases hEq
       · rw [concatStr_apply_not_lt _ _ hη] at hEq
         simp [finToStr] at hEq
@@ -1048,38 +1058,38 @@ private lemma baseExchangeGraph_mu_nonneg_aux :
       intro ζ x hx y hy_adj
       have hy_adj_M := (hAdj_iff x y).mp hy_adj
       dsimp only [g] at hx
-      by_cases hζ₁ : ζ.1 < δ' + (r : Ordinal.{u})
+      by_cases hζ₁ : ζ.val < δ' + (r : Ordinal.{u})
       · rw [concatStr_apply_lt _ _ hζ₁] at hx
         dsimp only [g₁] at hx
-        by_cases hζ₀ : ζ.1 < δ'
+        by_cases hζ₀ : ζ.val < δ'
         · rw [concatStr_apply_lt _ _ hζ₀] at hx
           dsimp only [g₀] at hx
           split at hx
           · next x₀ hfx =>
-              have hx₀ : x₀.1 = x.1 := congrArg Subtype.val (Sum.inl.inj hx)
-              have hxeq : (⟨x.1, hB₀'_sub x.2⟩ : B₀) = x₀ := Subtype.ext hx₀.symm
-              have hf_sat_δ := (hf_sat.restrictLe hδ_le) (ι ⟨ζ.1, hζ₀⟩) x₀ hfx
+              have hx₀ : x₀.val = x.val := congrArg Subtype.val (Sum.inl.inj hx)
+              have hxeq : (⟨x.val, hB₀'_sub x.property⟩ : B₀) = x₀ := Subtype.ext hx₀.symm
+              have hf_sat_δ := (hf_sat.restrictLe hδ_le) (ι ⟨ζ.val, hζ₀⟩) x₀ hfx
                 (hxeq ▸ hy_adj_M)
               obtain ⟨ξ₀, hξ₀⟩ := BipartiteGraph.mem_botRange_iff.mp hf_sat_δ
               rw [BipartiteGraph.restrictLe_apply] at hξ₀
-              let ξ₀' : Set.Iio δ := ⟨ξ₀.1, ξ₀.2.out.trans (ι ⟨ζ.1, hζ₀⟩).2.out⟩
+              let ξ₀' : Set.Iio δ := ⟨ξ₀.val, ξ₀.property.out.trans (ι ⟨ζ.val, hζ₀⟩).property.out⟩
               have hPξ₀ : P ξ₀' := by
-                have : f_δ ξ₀' = Sum.inr ⟨y.1, hB₁'_sub y.2⟩ := hξ₀
+                have : f_δ ξ₀' = Sum.inr ⟨y.val, hB₁'_sub y.property⟩ := hξ₀
                 simp [P, this]
               obtain ⟨η, hη⟩ := hι_range ξ₀' hPξ₀
-              have hη_lt : η.1 < ζ.1 := by
-                have hι_lt : ι η < ι ⟨ζ.1, hζ₀⟩ := by
+              have hη_lt : η.val < ζ.val := by
+                have hι_lt : ι η < ι ⟨ζ.val, hζ₀⟩ := by
                   rw [hη]
-                  exact Subtype.mk_lt_mk.mpr ξ₀.2.out
+                  exact Subtype.mk_lt_mk.mpr ξ₀.property.out
                 exact Subtype.mk_lt_mk.mp (ι.lt_iff_lt.mp hι_lt)
-              refine BipartiteGraph.mem_botRange_iff.mpr ⟨⟨η.1, hη_lt⟩, ?_⟩
+              refine BipartiteGraph.mem_botRange_iff.mpr ⟨⟨η.val, hη_lt⟩, ?_⟩
               rw [BipartiteGraph.restrictLe_apply]
-              change g ⟨η.1, _⟩ = Sum.inr y
+              change g ⟨η.val, _⟩ = Sum.inr y
               dsimp only [g, g₁]
-              rw [concatStr_apply_lt _ _ (η.2.out.trans_le le_self_add),
-                concatStr_apply_lt _ _ η.2.out]
+              rw [concatStr_apply_lt _ _ (η.property.out.trans_le le_self_add),
+                concatStr_apply_lt _ _ η.property.out]
               dsimp only [g₀]
-              have hfy : f_δ (ι η) = Sum.inr ⟨y.1, hB₁'_sub y.2⟩ := hη ▸ hξ₀
+              have hfy : f_δ (ι η) = Sum.inr ⟨y.val, hB₁'_sub y.property⟩ := hη ▸ hξ₀
               split
               next h => cases h.symm.trans hfy
               next z h =>
@@ -1087,19 +1097,19 @@ private lemma baseExchangeGraph_mu_nonneg_aux :
                   (congrArg (Subtype.val : B₁ → β) (Sum.inr.inj (h.symm.trans hfy))))
           · cases hx
         · rw [concatStr_apply_not_lt _ _ hζ₀] at hx; simp [finToStr] at hx
-      · rcases hB₁'_sub_T y.2 with ⟨y₀, ⟨ξ₀, hξ₀⟩, hy₀_eq⟩ | hy_T'
+      · rcases hB₁'_sub_T y.property with ⟨y₀, ⟨ξ₀, hξ₀⟩, hy₀_eq⟩ | hy_T'
         · have hPξ₀ : P ξ₀ := by
             have : f_δ ξ₀ = Sum.inr y₀ := hξ₀
             simp [P, this, hy₀_eq]
           obtain ⟨η, hη⟩ := hι_range ξ₀ hPξ₀
-          have hη_lt : η.1 < ζ.1 :=
-            η.2.out.trans_le (le_self_add.trans (not_lt.mp hζ₁))
-          refine BipartiteGraph.mem_botRange_iff.mpr ⟨⟨η.1, hη_lt⟩, ?_⟩
+          have hη_lt : η.val < ζ.val :=
+            η.property.out.trans_le (le_self_add.trans (not_lt.mp hζ₁))
+          refine BipartiteGraph.mem_botRange_iff.mpr ⟨⟨η.val, hη_lt⟩, ?_⟩
           rw [BipartiteGraph.restrictLe_apply]
-          change g ⟨η.1, _⟩ = Sum.inr y
+          change g ⟨η.val, _⟩ = Sum.inr y
           dsimp only [g, g₁]
-          rw [concatStr_apply_lt _ _ (η.2.out.trans_le le_self_add),
-            concatStr_apply_lt _ _ η.2.out]
+          rw [concatStr_apply_lt _ _ (η.property.out.trans_le le_self_add),
+            concatStr_apply_lt _ _ η.property.out]
           dsimp only [g₀]
           have hfy : f_δ (ι η) = Sum.inr y₀ := hη ▸ hξ₀
           split
@@ -1108,25 +1118,25 @@ private lemma baseExchangeGraph_mu_nonneg_aux :
             exact congrArg Sum.inr (Subtype.ext
               ((congrArg Subtype.val (Sum.inr.inj (h.symm.trans hfy))).trans hy₀_eq))
         · let y_extra : T_extra_fin :=
-            ⟨y.1, (hT'_fin.inter_of_right B₁').mem_toFinset.mpr ⟨y.2, hy_T'⟩⟩
+            ⟨y.val, (hT'_fin.inter_of_right B₁').mem_toFinset.mpr ⟨y.property, hy_T'⟩⟩
           let i : Fin r := eT_fin.symm y_extra
-          have hlt1 : δ' + (i.1 : Ordinal.{u}) < δ' + (r : Ordinal.{u}) :=
-            (add_lt_add_iff_left δ').mpr (Nat.cast_lt.mpr i.2)
+          have hlt1 : δ' + (i.val : Ordinal.{u}) < δ' + (r : Ordinal.{u}) :=
+            (add_lt_add_iff_left δ').mpr (Nat.cast_lt.mpr i.isLt)
           refine BipartiteGraph.mem_botRange_iff.mpr
-            ⟨⟨δ' + i.1, hlt1.trans_le (not_lt.mp hζ₁)⟩, ?_⟩
+            ⟨⟨δ' + i.val, hlt1.trans_le (not_lt.mp hζ₁)⟩, ?_⟩
           rw [BipartiteGraph.restrictLe_apply]
-          change g ⟨δ' + i.1, _⟩ = Sum.inr y
+          change g ⟨δ' + i.val, _⟩ = Sum.inr y
           dsimp only [g, g₁]
           rw [concatStr_apply_lt _ _ hlt1]
           have hsub : concatStr g₀ (finToStr fun j ↦ Sum.inr (vT j))
-              ⟨(⟨δ' + (i.1 : Ordinal.{u}), hlt1.trans_le (not_lt.mp hζ₁)⟩ : Set.Iio ζ.1).1,
+              ⟨(⟨δ' + (i.val : Ordinal.{u}), hlt1.trans_le (not_lt.mp hζ₁)⟩ : Set.Iio ζ.val).val,
                 hlt1⟩ =
               (finToStr fun j ↦ Sum.inr (vT j))
-                ⟨(i.1 : Ordinal.{u}), Set.mem_Iio.mpr (Nat.cast_lt.mpr i.2)⟩ :=
+                ⟨(i.val : Ordinal.{u}), Set.mem_Iio.mpr (Nat.cast_lt.mpr i.isLt)⟩ :=
             concatStr_apply_add g₀ (finToStr fun j ↦ Sum.inr (vT j))
-              ⟨(i.1 : Ordinal.{u}), Set.mem_Iio.mpr (Nat.cast_lt.mpr i.2)⟩
+              ⟨(i.val : Ordinal.{u}), Set.mem_Iio.mpr (Nat.cast_lt.mpr i.isLt)⟩
           rw [hsub, finToStr_apply_cast]
-          exact congrArg Sum.inr (Subtype.ext (show (vT i).1 = y.1 from
+          exact congrArg Sum.inr (Subtype.ext (show (vT i).val = y.val from
             congrArg (Subtype.val : T_extra_fin → β) (eT_fin.apply_symm_apply y_extra)))
     have hmu_g₁ : BipartiteGraph.mu g₁ ≤ ((m : ℤ) + (r : ℤ) : EInt) := by
       dsimp only [g₁]; rw [mu_concatStr_finToStr_inr]; exact eint_add_le_add hmu_g₀ le_rfl
@@ -1165,7 +1175,7 @@ private lemma exists_bijective_adj_of_disjoint {β : Type*} {M : Matroid β} [M.
     ∃ χ : B₀ → B₁, Function.Bijective χ ∧
       ∀ x : B₀, (baseExchangeGraph M B₀ B₁).Adj x (χ x) := by
   have hdeg : ∀ y : B₁, ((baseExchangeGraph M B₀ B₁).botNeighborSet y).Countable := fun y ↦
-    (baseExchangeGraph_botNeighborSet_finite hB₀ (hB₁.subset_ground y.2)).countable
+    (baseExchangeGraph_botNeighborSet_finite hB₀ (hB₁.subset_ground y.property)).countable
   have h1 : ∃ φ : B₀ → B₁, Function.Injective φ ∧
       ∀ x : B₀, (baseExchangeGraph M B₀ B₁).Adj x (φ x) :=
     (BipartiteGraph.exists_injective_adj_iff_isMuAdmissible hdeg).mpr
@@ -1233,7 +1243,7 @@ theorem IsBase.exists_sdiff_exchange_equiv_of_finitary [M.Finitary] (hB₀ : M.I
   simp only [mem_insert_iff, mem_sdiff, mem_singleton_iff, mem_union, mem_inter_iff, D₀, I]
   by_cases hzx : z = (x : α)
   · subst hzx
-    have hxB₁ : (x : α) ∉ B₁ := x.2.2
+    have hxB₁ : (x : α) ∉ B₁ := x.property.2
     simp [hxB₁]
   · tauto
 
@@ -1246,38 +1256,41 @@ theorem IsBase.exists_exchange_equiv_of_finitary [M.Finitary] (hB₀ : M.IsBase 
   classical
   obtain ⟨e, he⟩ := hB₀.exists_sdiff_exchange_equiv_of_finitary hB₁
   let toFun : B₀ → B₁ := fun x ↦
-    if hx : x.1 ∈ B₁ then ⟨x.1, hx⟩ else ⟨(e ⟨x.1, x.2, hx⟩).1, (e ⟨x.1, x.2, hx⟩).2.1⟩
+    if hx : x.val ∈ B₁ then ⟨x.val, hx⟩ else ⟨(e ⟨x.val, x.property, hx⟩).val,
+        (e ⟨x.val, x.property, hx⟩).property.1⟩
   let invFun : B₁ → B₀ := fun y ↦
-    if hy : y.1 ∈ B₀ then ⟨y.1, hy⟩
-    else ⟨(e.symm ⟨y.1, y.2, hy⟩).1, (e.symm ⟨y.1, y.2, hy⟩).2.1⟩
+    if hy : y.val ∈ B₀ then ⟨y.val, hy⟩
+    else ⟨(e.symm ⟨y.val, y.property, hy⟩).val, (e.symm ⟨y.val, y.property, hy⟩).property.1⟩
   let f : B₀ ≃ B₁ :=
     { toFun := toFun
       invFun := invFun
       left_inv := fun x ↦ by
         dsimp only [toFun, invFun]
-        by_cases hx : x.1 ∈ B₁
-        · simp [hx, x.2]
-        · have hy_not : (e ⟨x.1, x.2, hx⟩).1 ∉ B₀ := (e ⟨x.1, x.2, hx⟩).2.2
+        by_cases hx : x.val ∈ B₁
+        · simp [hx, x.property]
+        · have hy_not : (e ⟨x.val, x.property, hx⟩).val ∉ B₀ :=
+            (e ⟨x.val, x.property, hx⟩).property.2
           simp only [hx, ↓reduceDIte, hy_not]
           exact Subtype.ext (by
-            change (e.symm (e ⟨x.1, x.2, hx⟩)).1 = x.1
+            change (e.symm (e ⟨x.val, x.property, hx⟩)).val = x.val
             rw [e.symm_apply_apply])
       right_inv := fun y ↦ by
         dsimp only [toFun, invFun]
-        by_cases hy : y.1 ∈ B₀
-        · simp [hy, y.2]
-        · have hx_not : (e.symm ⟨y.1, y.2, hy⟩).1 ∉ B₁ := (e.symm ⟨y.1, y.2, hy⟩).2.2
+        by_cases hy : y.val ∈ B₀
+        · simp [hy, y.property]
+        · have hx_not : (e.symm ⟨y.val, y.property, hy⟩).val ∉ B₁ :=
+            (e.symm ⟨y.val, y.property, hy⟩).property.2
           simp only [hy, ↓reduceDIte, hx_not]
           exact Subtype.ext (by
-            change (e (e.symm ⟨y.1, y.2, hy⟩)).1 = y.1
+            change (e (e.symm ⟨y.val, y.property, hy⟩)).val = y.val
             rw [e.apply_symm_apply]) }
   refine ⟨f, fun x ↦ ?_⟩
   dsimp only [f, Equiv.coe_fn_mk, toFun]
-  by_cases hx : x.1 ∈ B₁
+  by_cases hx : x.val ∈ B₁
   · simp only [hx, ↓reduceDIte]
-    rwa [insert_sdiff_self_of_mem x.2]
+    rwa [insert_sdiff_self_of_mem x.property]
   · simp only [hx, ↓reduceDIte]
-    exact he ⟨x.1, x.2, hx⟩
+    exact he ⟨x.val, x.property, hx⟩
 
 /-- **Aharoni–Pouzet Base Exchange Theorem** (full reverse form): for any two bases `B₀` and `B₁`
 of a finitary matroid `M`, there exists a bijection `f : B₀ ≃ B₁` such that

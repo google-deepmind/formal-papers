@@ -35,6 +35,12 @@ Y(\mathfrak{sl}_2)$.
   $Y(\mathfrak{sl}_2)$-modules.
 * `Yangian.sl2H_mem_sl2WeightSpace`, `Yangian.sl2E_mem_sl2WeightSpace`,
   `Yangian.sl2F_mem_sl2WeightSpace`: action of $h_k$, $e_k$, and $f_k$ on $V_\mu$.
+
+## References
+
+* Yikun Zhou, Yilan Tan, Limeng Xia, *Simple weight modules for Yangian
+  $\operatorname{Y}(\mathfrak{sl}_{2})$*, arXiv:2207.04432 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

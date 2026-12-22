@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 
 import PaperLib.Dynamics.Complex.DouadyHubbardMap
 import PaperLib.NumericalAnalysis.Approximation.Joukowsky
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Topology.Connected.LocallyPathConnected
 import TauCeti.Analysis.Normed.Module.FilledHull
@@ -68,6 +69,8 @@ counterexamples, all proved unconditionally under standard Lean axioms.
   1993, Chapter VIII, §1. ISBN 978-0-387-97942-7.
 - J. Milnor, *Dynamics in One Complex Variable*, 3rd ed., Annals of Mathematics Studies,
   vol. 160, Princeton University Press, Princeton, NJ, 2006, §§9, 18. ISBN 978-0-691-12488-9.
+* Nicolae Mihalache, Francois Vigneron, *Factorization of the quadratic Misiurewicz-Thurston
+  polynomials*, arXiv:2506.17662 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -130,7 +130,7 @@ lemma killsCohomology_iff (C : ChainCpx T) (k : ℕ) (a : T) :
   · intro h j hj x
     induction x using Submodule.Quotient.induction_on with | H f =>
       rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-      obtain ⟨g, hg⟩ := h j hj f.1 (LinearMap.mem_ker.mp f.2)
+      obtain ⟨g, hg⟩ := h j hj f.val (LinearMap.mem_ker.mp f.property)
       exact ⟨g, hg.symm⟩
   · intro h j hj f hf
     have h0 := h j hj (Submodule.Quotient.mk ⟨f, LinearMap.mem_ker.mpr hf⟩)
@@ -372,11 +372,11 @@ lemma IsNullHomotopic.mem_annihilator_homol {C : ChainCpx T} {r : T}
       change (Submodule.Quotient.mk (r • x) : LinearMap.ker (C.d n) ⧸
         Submodule.comap (LinearMap.ker (C.d n)).subtype (LinearMap.range (C.d (n + 1)))) = 0
       rw [Submodule.Quotient.mk_eq_zero]
-      refine ⟨h (n + 1) x.1, ?_⟩
-      have heq := LinearMap.congr_fun (hn n) x.1
+      refine ⟨h (n + 1) x.val, ?_⟩
+      have heq := LinearMap.congr_fun (hn n) x.val
       simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.smul_apply,
         LinearMap.id_apply] at heq
-      rw [LinearMap.mem_ker.mp x.2, map_zero, add_zero] at heq
+      rw [LinearMap.mem_ker.mp x.property, map_zero, add_zero] at heq
       exact heq
 
 lemma isNullHomotopic_of_exact_of_projective {C : ChainCpx T} {M : Type u}
@@ -420,19 +420,20 @@ lemma isNullHomotopic_of_exact_of_projective {C : ChainCpx T} {M : Type u}
     simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply] at h
     rw [h, sub_self]⟩
   let step : ∀ n, S n → S (n + 1) := fun n prev ↦
-    ⟨Classical.choose (hstep n prev.1 prev.2), by
+    ⟨Classical.choose (hstep n prev.val prev.property), by
       ext x
       simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.smul_apply,
         LinearMap.id_apply, LinearMap.zero_apply, map_sub, map_smul]
-      have h := LinearMap.congr_fun (Classical.choose_spec (hstep n prev.1 prev.2)) (C.d (n + 1) x)
+      have h := LinearMap.congr_fun (Classical.choose_spec (hstep n prev.val prev.property)) (C.d
+          (n + 1) x)
       simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.smul_apply,
         LinearMap.id_apply, C.d_d n x, map_zero, sub_zero] at h
       rw [h, sub_self]⟩
   let build : ∀ n, S n := Nat.rec build0 step
-  refine ⟨fun n ↦ (build n).1, hh0, fun n ↦ ?_⟩
-  have hnext : (C.d (n + 1)).comp (build (n + 1)).1 =
-      r • LinearMap.id - (build n).1.comp (C.d n) :=
-    Classical.choose_spec (hstep n (build n).1 (build n).2)
+  refine ⟨fun n ↦ (build n).val, hh0, fun n ↦ ?_⟩
+  have hnext : (C.d (n + 1)).comp (build (n + 1)).val =
+      r • LinearMap.id - (build n).val.comp (C.d n) :=
+    Classical.choose_spec (hstep n (build n).val (build n).property)
   rw [hnext, sub_add_cancel]
 
 /-- If `a` annihilates `H₁(cone C w)`, then `a` annihilates the `w`-torsion of `H₀(C)`. -/
@@ -685,7 +686,7 @@ lemma exists_finiteFreeResolution [IsRegularLocalRing T] {m : ℕ}
           obtain ⟨y, hy⟩ := hηsurj ⟨x, hx⟩
           exact ⟨y, congrArg Subtype.val hy⟩
         · rintro ⟨y, rfl⟩
-          exact (η y).2
+          exact (η y).property
       · intro n
         cases n with
         | zero =>
@@ -771,10 +772,10 @@ noncomputable def cohomSuccEquivExt {F : ChainCpx T} {M : Type u}
       map_add' := fun _ _ ↦ by ext; simp
       map_smul' := fun _ _ ↦ by ext; simp
       invFun := fun f ↦
-        (Submodule.liftQ (LinearMap.ker g_n) f.1 (by
+        (Submodule.liftQ (LinearMap.ker g_n) f.val (by
           rw [hker_gn]
           rintro _ ⟨x, rfl⟩
-          exact LinearMap.congr_fun (LinearMap.mem_ker.mp f.2) x)).comp
+          exact LinearMap.congr_fun (LinearMap.mem_ker.mp f.property) x)).comp
           (LinearMap.quotKerEquivOfSurjective g_n hg_n_surj).symm.toLinearMap
       left_inv := fun φ ↦ by
         ext y
@@ -1079,15 +1080,16 @@ private noncomputable def extMaxEquivCohomSuccAux [IsRegularLocalRing T]
       map_add' := fun _ _ ↦ by ext; simp
       map_smul' := fun _ _ ↦ by ext; simp
       invFun := fun f ↦
-        (Submodule.liftQ (LinearMap.ker (D.d (m' + 1)).rangeRestrict) f.1 (fun x hx ↦ by
+        (Submodule.liftQ (LinearMap.ker (D.d (m' + 1)).rangeRestrict) f.val (fun x hx ↦ by
           have hxker : x ∈ LinearMap.ker (D.d (m' + 1)) := by simpa using hx
           let ψ : D.homol (m' + 2) →ₗ[T] T :=
-            Submodule.liftQ _ (f.1.comp (LinearMap.ker (D.d (m' + 1))).subtype) fun ⟨y, _⟩ hmem ↦ by
+            Submodule.liftQ _ (f.val.comp (LinearMap.ker (D.d (m' +
+                1))).subtype) fun ⟨y, _⟩ hmem ↦ by
               obtain ⟨z, hz⟩ := hmem
               change D.d (m' + 2) z = y at hz
-              change f.1 y = 0
+              change f.val y = 0
               rw [← hz]
-              exact LinearMap.congr_fun (LinearMap.mem_ker.mp f.2) z
+              exact LinearMap.congr_fun (LinearMap.mem_ker.mp f.property) z
           have hψ0 : ψ = 0 := hHomH_van (m' + 2) ψ
           exact LinearMap.congr_fun hψ0 (Submodule.Quotient.mk ⟨x, hxker⟩))).comp
           (LinearMap.quotKerEquivOfSurjective (D.d (m' + 1)).rangeRestrict

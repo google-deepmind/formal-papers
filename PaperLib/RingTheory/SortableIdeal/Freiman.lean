@@ -49,6 +49,11 @@ bases (`PaperLib.RingTheory.SortableIdeal.CliqueBasis`), and Brugesser–Mani lo
   `MvPolynomial.isFreimanIdeal_tSpreadBorel_fin_four`,
   `MvPolynomial.not_isFreimanIdeal_tSpreadBorel_fin_four`: concrete `Fin 4` positive and negative
   witnesses.
+
+## References
+
+* Guangjun Zhu, Yakun Zhao, Yijun Cui, *Freiman $t$-spread principal Borel ideals*,
+  arXiv:2107.05435 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

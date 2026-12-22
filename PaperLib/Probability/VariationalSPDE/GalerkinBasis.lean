@@ -26,7 +26,7 @@ and globally Lipschitz radially cut-off regularized Galerkin coefficients.
 
 ## Main declarations
 
-* `isStronglyProgressiveOn_comp_caratheodory`, `rpow_add_le_add_rpow`, `add_rpow_le_two_rpow_mul`
+* `isStronglyProgressiveOn_comp_caratheodory`, `add_rpow_le_two_rpow_mul`
 * `norm_drift_le_of_growth`, `hilbertSchmidtNorm_sq_le_of_coercive_growth`,
   `continuous_drift_apply_of_coerciveMonotone`,
   `continuous_hsToColumns_diffusion_of_coerciveMonotone`
@@ -60,13 +60,13 @@ theorem isStronglyProgressiveOn_comp_caratheodory {Ω E F : Type*} {mΩ : Measur
     IsStronglyProgressiveOn ℱ T (fun t ω ↦ G t ω (X t ω)) := by
   intro t ht
   let m : MeasurableSpace (Iic t × Ω) := Subtype.instMeasurableSpace.prod (ℱ t)
-  have hXsm : StronglyMeasurable[m] (fun p : Iic t × Ω ↦ X p.1.1 p.2) := hX t ht
+  have hXsm : StronglyMeasurable[m] (fun p : Iic t × Ω ↦ X p.1.val p.2) := hX t ht
   have happrox_sm : ∀ k : ℕ,
-      StronglyMeasurable[m] (fun p : Iic t × Ω ↦ G p.1.1 p.2 (hXsm.approx k p)) := by
+      StronglyMeasurable[m] (fun p : Iic t × Ω ↦ G p.1.val p.2 (hXsm.approx k p)) := by
     intro k
     let s : SimpleFunc (Iic t × Ω) E := hXsm.approx k
-    have heq : (fun p : Iic t × Ω ↦ G p.1.1 p.2 (s p)) =
-        fun p : Iic t × Ω ↦ ∑ y ∈ s.range, (s ⁻¹' {y}).indicator (fun q ↦ G q.1.1 q.2 y) p := by
+    have heq : (fun p : Iic t × Ω ↦ G p.1.val p.2 (s p)) =
+        fun p : Iic t × Ω ↦ ∑ y ∈ s.range, (s ⁻¹' {y}).indicator (fun q ↦ G q.1.val q.2 y) p := by
       ext p
       rw [Finset.sum_eq_single (s p)]
       · simp
@@ -78,32 +78,11 @@ theorem isStronglyProgressiveOn_comp_caratheodory {Ω E F : Type*} {mΩ : Measur
     refine Finset.stronglyMeasurable_fun_sum s.range fun y _ ↦ ?_
     exact (hG_prog y t ht).indicator (s.measurableSet_fiber y)
   refine @stronglyMeasurable_of_tendsto (Iic t × Ω) F ℕ m _ _ atTop _ _
-    (fun k p ↦ G p.1.1 p.2 (hXsm.approx k p)) _ happrox_sm ?_
+    (fun k p ↦ G p.1.val p.2 (hXsm.approx k p)) _ happrox_sm ?_
   rw [tendsto_pi_nhds]
   intro p
-  exact (hG_cont p.1.1 (p.1.2.trans ht) p.2).continuousAt.tendsto.comp (hXsm.tendsto_approx p)
-
-/-- Subadditivity of `x ↦ x ^ r` on `[0, ∞)` for `0 < r ≤ 1`. -/
-theorem rpow_add_le_add_rpow {a b r : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hr0 : 0 < r) (hr1 : r ≤ 1) :
-    (a + b) ^ r ≤ a ^ r + b ^ r := by
-  rcases eq_or_lt_of_le (add_nonneg ha hb) with h0 | hpos
-  · have ha0 : a = 0 := by linarith
-    have hb0 : b = 0 := by linarith
-    simp [ha0, hb0, Real.zero_rpow hr0.ne']
-  · have h1 : a / (a + b) ≤ (a / (a + b)) ^ r :=
-      Real.self_le_rpow_of_le_one (div_nonneg ha hpos.le) (div_le_one_of_le₀ (by linarith) hpos.le)
-        hr1
-    have h2 : b / (a + b) ≤ (b / (a + b)) ^ r :=
-      Real.self_le_rpow_of_le_one (div_nonneg hb hpos.le) (div_le_one_of_le₀ (by linarith) hpos.le)
-        hr1
-    rw [Real.div_rpow ha hpos.le] at h1
-    rw [Real.div_rpow hb hpos.le] at h2
-    have hsum : (1 : ℝ) ≤ (a ^ r + b ^ r) / (a + b) ^ r := by
-      have hadd : a / (a + b) + b / (a + b) = 1 := by field_simp [hpos.ne']
-      have hdiv : a ^ r / (a + b) ^ r + b ^ r / (a + b) ^ r = (a ^ r + b ^ r) / (a + b) ^ r := by
-        ring
-      linarith
-    exact (one_le_div (Real.rpow_pos_of_pos hpos r)).mp hsum
+  exact (hG_cont p.1.val (p.1.property.trans ht) p.2).continuousAt.tendsto.comp
+      (hXsm.tendsto_approx p)
 
 /-- Convex-like doubling bound `(a + b) ^ r ≤ 2 ^ r * (a ^ r + b ^ r)` for `a, b, r ≥ 0`. -/
 theorem add_rpow_le_two_rpow_mul {a b r : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hr : 0 ≤ r) :
@@ -132,7 +111,7 @@ theorem norm_drift_le_of_growth {V : Type*} [NormedAddCommGroup V] [NormedSpace 
     _ ≤ (f + Cgrow * ‖v‖ ^ p) ^ ((p - 1) / p) :=
         Real.rpow_le_rpow (Real.rpow_nonneg (norm_nonneg _) _) (hgrow v) hr0.le
     _ ≤ f ^ ((p - 1) / p) + (Cgrow * ‖v‖ ^ p) ^ ((p - 1) / p) :=
-        rpow_add_le_add_rpow hf (mul_nonneg hC (Real.rpow_nonneg (norm_nonneg _) _)) hr0 hr1
+        Real.rpow_add_le_add_rpow hf (mul_nonneg hC (Real.rpow_nonneg (norm_nonneg _) _)) hr0.le hr1
     _ = f ^ ((p - 1) / p) + Cgrow ^ ((p - 1) / p) * ‖v‖ ^ (p - 1) := by
         rw [Real.mul_rpow hC (Real.rpow_nonneg (norm_nonneg _) _),
           ← Real.rpow_mul (norm_nonneg _), hmul]
@@ -225,7 +204,8 @@ theorem continuous_drift_apply_of_coerciveMonotone (ι : V →L[ℝ] H) {A : V �
           simpa [rhs, norm_smul, Real.norm_of_nonneg hε.le, mul_pow, mul_assoc, mul_left_comm]
             using hc.tendsto v
         refine isClosed_Iic.mem_of_mapClusterPt (hcl.continuousAt_comp (continuous_const.mul
-          ((WeakDual.eval_continuous y).sub continuous_const)).continuousAt) ?_
+          ((WeakDual.continuous_eval (f := fun x : WeakDual ℝ V ↦ x) continuous_id y).sub
+            continuous_const)).continuousAt) ?_
         filter_upwards [Metric.closedBall_mem_nhds v zero_lt_one,
           hrhs_lim.eventually (Iic_mem_nhds (lt_add_of_pos_right _ hδ))] with u hu₁ hu₂
         rw [mem_Iic]; simp only [Function.comp_apply, Pi.mul_apply, Pi.sub_apply, g,
@@ -255,7 +235,7 @@ theorem continuous_drift_apply_of_coerciveMonotone (ι : V →L[ℝ] H) {A : V �
     refine le_of_tendsto_of_tendsto h_hemi h_rhs ?_
     filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
     simpa [sub_eq_add_neg, neg_smul] using hε_le ε hε
-  exact ((WeakDual.eval_continuous w).tendsto (g v)).comp hg_lim
+  exact ((WeakDual.continuous_eval continuous_id w).tendsto (g v)).comp hg_lim
 
 /-- **Hilbert–Schmidt norm continuity of diffusion**: under monotonicity and polynomial dual
 growth, `‖B u - B v‖_HS → 0` as `u → v` in `V`. -/
@@ -358,17 +338,17 @@ noncomputable def galerkinLift (ι : V →L[ℝ] H) (hι_inj : Function.Injectiv
 @[simp]
 theorem embed_galerkinLift (ι : V →L[ℝ] H) (hι_inj : Function.Injective ι)
     (d : ℕ → V) (n : ℕ) (x : galerkinHilbert ι d n) :
-    ι (galerkinLift ι hι_inj d n x) = x.1 := by
+    ι (galerkinLift ι hι_inj d n x) = x.val := by
   let e := (galerkinSubspace d n).equivMapOfInjective ι.toLinearMap hι_inj
   have h1 : e (e.symm x) = x := e.apply_symm_apply x
-  have h2 : (e (e.symm x)).1 = ι (e.symm x).1 := rfl
-  change ι (e.symm x).1 = x.1
+  have h2 : (e (e.symm x)).val = ι (e.symm x).val := rfl
+  change ι (e.symm x).val = x.val
   rw [← h2, h1]
 
 theorem galerkinLift_mem (ι : V →L[ℝ] H) (hι_inj : Function.Injective ι)
     (d : ℕ → V) (n : ℕ) (x : galerkinHilbert ι d n) :
     galerkinLift ι hι_inj d n x ∈ galerkinSubspace d n :=
-  (((galerkinSubspace d n).equivMapOfInjective ι.toLinearMap hι_inj).symm x).2
+  (((galerkinSubspace d n).equivMapOfInjective ι.toLinearMap hι_inj).symm x).property
 
 theorem galerkinLift_mk_embed (ι : V →L[ℝ] H) (hι_inj : Function.Injective ι)
     (d : ℕ → V) (n : ℕ) {v : V} (hv : v ∈ galerkinSubspace d n) :
@@ -1297,15 +1277,15 @@ theorem isStronglyProgressiveOn_mollifyH {Ω : Type*} {mΩ : MeasurableSpace Ω}
     exact ((hG_prog _ t ht).const_smul _).const_smul _
   intro t ht
   refine @stronglyMeasurable_of_tendsto (Iic t × Ω) F ℕ (Subtype.instMeasurableSpace.prod (ℱ t))
-    _ _ atTop _ _ (fun N p ↦ riemann N p.1.1 p.2) _ (fun N ↦ hriemann_prog N t ht) ?_
+    _ _ atTop _ _ (fun N p ↦ riemann N p.1.val p.2) _ (fun N ↦ hriemann_prog N t ht) ?_
   rw [tendsto_pi_nhds]
   intro p
   dsimp only
   rw [mollifyH_eq_setIntegral_box ε]
   simp_rw [hriemann_eq]
-  let hfun : (Fin k → ℝ) → F := fun z ↦ tentProd ε z • G p.1.1 p.2 (x - eucLift z)
+  let hfun : (Fin k → ℝ) → F := fun z ↦ tentProd ε z • G p.1.val p.2 (x - eucLift z)
   have hh_cont : Continuous hfun :=
-    tentProd_continuous.smul ((hG_cont p.1.1 (p.1.2.trans ht) p.2).comp
+    tentProd_continuous.smul ((hG_cont p.1.val (p.1.property.trans ht) p.2).comp
       (continuous_const.sub continuous_eucLift))
   obtain ⟨M, hM⟩ := hB_cpct.exists_bound_of_continuousOn hh_cont.continuousOn
   have hsnap_mem : ∀ N, ∀ z ∈ B, snap N z ∈ B := fun N z _ i _ ↦ gridPt_mem_Icc hε N _

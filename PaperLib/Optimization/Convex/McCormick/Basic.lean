@@ -77,6 +77,9 @@ factor recovery.
   and Continuous Nonconvex Problems*, Springer (1999), DOI: 10.1007/978-1-4757-4388-3.
 - M. Tawarmalani and N. V. Sahinidis, *Convexification and Global Optimization in Continuous and
   Mixed-Integer Nonlinear Programming*, Springer (2002), DOI: 10.1007/978-1-4757-3532-1.
+* Xinyi Zhao, Lei Fan, Fei Ding, Weijia Liu, Chaoyue Zhao, *A Distributionally Robust
+  Optimization Framework for Stochastic Assessment of Power System Flexibility in Economic
+  Dispatch*, arXiv:2407.14947 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

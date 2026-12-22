@@ -62,6 +62,11 @@ Edel admissible-set conjecture:
   admissible sets.
 * `Finset.isExtendableCapTriple_finTwo_witness`, `Finset.not_isExtendableCapTriple_finOne`,
   `Finset.not_isAdmissibleTernary_pairOnly`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Fred Tyrrell, *New Lower Bounds for Cap Sets*, arXiv:2209.10045 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

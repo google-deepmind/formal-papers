@@ -53,6 +53,9 @@ the outer mass `ε` outside `circleQuarterBall T = Metric.closedBall (0 : AddCir
   Hoboken, NJ, 2006, doi:10.1002/047174882x, ISBN 978-0-471-24195-9.
 - T. Tao, *Sumset and Inverse Sumset Theory for Shannon Entropy*, Combinatorics, Probability
   and Computing 19 (2010), 603--639, doi:10.1017/s0963548309990642.
+* Sharang M. Sriramu, Lampros Gavalakis, Ioannis Kontoyiannis, Aaron B. Wagner, *Polarization on
+  Bounded Euclidean Spaces and More General Compact Groups*, arXiv:2610.32760 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

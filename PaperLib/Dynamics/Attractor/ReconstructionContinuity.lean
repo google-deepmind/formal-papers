@@ -102,7 +102,7 @@ theorem coe_differentialReconstructionMap
 theorem differentialReconstructionMap_apply
     (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) (h : C^∞⟮I, M; ℝ⟯) (m : ℕ) (x : M) :
     differentialReconstructionMap X h m x =
-      WithLp.toLp 2 (fun k : Fin m ↦ iteratedSmoothLieDeriv X h k.1 x) := by
+      WithLp.toLp 2 (fun k : Fin m ↦ iteratedSmoothLieDeriv X h k.val x) := by
   rw [coe_differentialReconstructionMap, differentialReconstruction_apply]
 
 end BundledMaps
@@ -119,29 +119,29 @@ self-diffeomorphism `φ` and smooth scalar observable `h`, sending `x ∈ M` to
 noncomputable def delayTupleMap
     (φ : M ≃ₘ^∞⟮I, I⟯ M) (h : C^∞⟮I, M; ℝ⟯) (m : ℕ) :
     C^∞⟮I, M; 𝓘(ℝ, EuclideanSpace ℝ (Fin m)), EuclideanSpace ℝ (Fin m)⟯ :=
-  ⟨fun x ↦ WithLp.toLp 2 (fun k : Fin m ↦ h (φ^[k.1] x)), by
+  ⟨fun x ↦ WithLp.toLp 2 (fun k : Fin m ↦ h (φ^[k.val] x)), by
     have hpi : ContMDiff I 𝓘(ℝ, Fin m → ℝ) ∞
-        (fun x : M ↦ fun k : Fin m ↦ h (φ^[k.1] x)) := by
+        (fun x : M ↦ fun k : Fin m ↦ h (φ^[k.val] x)) := by
       refine contMDiff_pi_module_iff.mpr fun k ↦ ?_
-      have hpow : ContMDiff I I ∞ (φ^[k.1]) := by
-        rw [← Diffeomorph.coe_pow φ k.1]
-        exact (φ ^ k.1).contMDiff
+      have hpow : ContMDiff I I ∞ (φ^[k.val]) := by
+        rw [← Diffeomorph.coe_pow φ k.val]
+        exact (φ ^ k.val).contMDiff
       exact h.contMDiff.comp hpow
     have heq : ((EuclideanSpace.equiv (Fin m) ℝ).symm : (Fin m → ℝ) → EuclideanSpace ℝ (Fin m)) ∘
-        (fun x : M ↦ fun k : Fin m ↦ h (φ^[k.1] x)) =
-        fun x ↦ WithLp.toLp 2 (fun k : Fin m ↦ h (φ^[k.1] x)) := rfl
+        (fun x : M ↦ fun k : Fin m ↦ h (φ^[k.val] x)) =
+        fun x ↦ WithLp.toLp 2 (fun k : Fin m ↦ h (φ^[k.val] x)) := rfl
     rw [← heq]
     exact (EuclideanSpace.equiv (Fin m) ℝ).symm.toContinuousLinearMap.contMDiff.comp hpi⟩
 
 /-- Unapplied characterization of the underlying function of `delayTupleMap`. -/
 theorem coe_delayTupleMap (φ : M ≃ₘ^∞⟮I, I⟯ M) (h : C^∞⟮I, M; ℝ⟯) (m : ℕ) :
-    ⇑(delayTupleMap φ h m) = fun x ↦ WithLp.toLp 2 (fun k : Fin m ↦ h (φ^[k.1] x)) := by
+    ⇑(delayTupleMap φ h m) = fun x ↦ WithLp.toLp 2 (fun k : Fin m ↦ h (φ^[k.val] x)) := by
   rfl
 
 /-- Pointwise evaluation of `delayTupleMap`. -/
 @[simp, grind =]
 theorem delayTupleMap_apply (φ : M ≃ₘ^∞⟮I, I⟯ M) (h : C^∞⟮I, M; ℝ⟯) (m : ℕ) (x : M) :
-    delayTupleMap φ h m x = WithLp.toLp 2 (fun k : Fin m ↦ h (φ^[k.1] x)) := by
+    delayTupleMap φ h m x = WithLp.toLp 2 (fun k : Fin m ↦ h (φ^[k.val] x)) := by
   rfl
 
 end DelayTupleMap
@@ -405,8 +405,8 @@ private lemma chartDerivativeSeminorm_vectorFieldDerivation_le
   have hcongr : EqOn (TauCeti.vectorFieldDerivation X f ∘ (extChartAt I x).symm)
       (fun u ↦ A u (g u)) s := fun u hu ↦
     vectorFieldDerivation_comp_extChartAt_symm_eq X f x hu
-  rw [iteratedFDerivWithin_congr hcongr z.2]
-  have hleib := norm_iteratedFDerivWithin_clm_apply hA_cd hg_cd hs_uniq z.2 le_rfl
+  rw [iteratedFDerivWithin_congr hcongr z.property]
+  have hleib := norm_iteratedFDerivWithin_clm_apply hA_cd hg_cd hs_uniq z.property le_rfl
   refine hleib.trans ?_
   calc ∑ i ∈ Finset.range (m + 1),
         (m.choose i : ℝ) * ‖iteratedFDerivWithin 𝕜 i A s z‖ *
@@ -415,18 +415,18 @@ private lemma chartDerivativeSeminorm_vectorFieldDerivation_le
         refine Finset.sum_le_sum fun i hi ↦ ?_
         have hi_le : i ≤ m := Finset.mem_range_succ_iff.mp hi
         have hAi : ‖iteratedFDerivWithin 𝕜 i A s z‖ ≤ pf := by
-          rw [norm_iteratedFDerivWithin_fderivWithin_eq hs_uniq z.2 i]
+          rw [norm_iteratedFDerivWithin_fderivWithin_eq hs_uniq z.property i]
           have h := hpf_bound (i + 1) (Nat.add_le_add_right hi_le 1) z hz
           rwa [ContMDiffMap.chartIteratedFDeriv_self_target_apply] at h
         have hgi : ‖iteratedFDerivWithin 𝕜 (m - i) g s z‖ ≤ pX := by
-          let z' : (extChartAt I xU).target := ⟨z.1, hs_eq.symm ▸ z.2⟩
+          let z' : (extChartAt I xU).target := ⟨z.val, hs_eq.symm ▸ z.property⟩
           have hz' : z' ∈ K' := by
             refine ⟨z, hz, ?_⟩
             ext
             rfl
           have h := hpX_bound (m - i) (Nat.sub_le m i) z' hz'
           rw [ContMDiffMap.chartIteratedFDeriv_self_target_apply] at h
-          change ‖iteratedFDerivWithin 𝕜 (m - i) g (extChartAt I xU).target z.1‖ ≤ pX at h
+          change ‖iteratedFDerivWithin 𝕜 (m - i) g (extChartAt I xU).target z.val‖ ≤ pX at h
           rwa [hs_eq] at h
         rw [mul_assoc]
         exact mul_le_mul_of_nonneg_left
@@ -600,9 +600,9 @@ theorem continuous_differentialReconstructionMap (m : ℕ) :
     (g := fun p : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ × C^∞⟮I, M; ℝ⟯ ↦
       differentialReconstructionMap p.1 p.2 m)
     (f := fun (k : Fin m) (p : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ × C^∞⟮I, M; ℝ⟯) ↦
-      iteratedSmoothLieDeriv p.1 p.2 k.1)
+      iteratedSmoothLieDeriv p.1 p.2 k.val)
     (fun p x k ↦ by rw [differentialReconstructionMap_apply, WithLp.ofLp_toLp])
-    (fun k ↦ continuous_iteratedSmoothLieDeriv_manifoldWeakWhitney k.1)
+    (fun k ↦ continuous_iteratedSmoothLieDeriv_manifoldWeakWhitney k.val)
 
 open scoped TauCeti.ManifoldWeakWhitney TauCeti.DiffeomorphWeakWhitney in
 private lemma continuous_diffeomorph_pow_toContMDiffMap
@@ -644,19 +644,19 @@ theorem continuous_delayTupleMap [CompactSpace M] [LocallyCompactSpace E] (m : �
   open scoped TauCeti.ManifoldWeakWhitney TauCeti.DiffeomorphWeakWhitney in
   have hcoord : ∀ k : Fin m,
       Continuous (fun p : (M ≃ₘ^∞⟮I, I⟯ M) × C^∞⟮I, M; ℝ⟯ ↦
-        p.2.comp (p.1 ^ k.1).toContMDiffMap) := fun k ↦
+        p.2.comp (p.1 ^ k.val).toContMDiffMap) := fun k ↦
     (ContMDiffMap.continuous_comp_manifoldWeakWhitney
       (I := I) (M := M) (J := I) (N := M) (I' := 𝓘(ℝ, ℝ)) (P := ℝ) (n := ∞)).comp
       (continuous_snd.prodMk
-        ((continuous_diffeomorph_pow_toContMDiffMap (I := I) (M := M) k.1).comp continuous_fst))
+        ((continuous_diffeomorph_pow_toContMDiffMap (I := I) (M := M) k.val).comp continuous_fst))
   open scoped TauCeti.ManifoldWeakWhitney TauCeti.DiffeomorphWeakWhitney in
   exact continuous_toLp_of_coords (I := I) (M := M)
     (g := fun p : (M ≃ₘ^∞⟮I, I⟯ M) × C^∞⟮I, M; ℝ⟯ ↦ delayTupleMap p.1 p.2 m)
     (f := fun (k : Fin m) (p : (M ≃ₘ^∞⟮I, I⟯ M) × C^∞⟮I, M; ℝ⟯) ↦
-      p.2.comp (p.1 ^ k.1).toContMDiffMap)
+      p.2.comp (p.1 ^ k.val).toContMDiffMap)
     (fun p x k ↦ by
       rw [delayTupleMap_apply, WithLp.ofLp_toLp, ContMDiffMap.comp_apply]
-      change p.2 ((p.1^[k.1]) x) = p.2 ((p.1 ^ k.1) x)
+      change p.2 ((p.1^[k.val]) x) = p.2 ((p.1 ^ k.val) x)
       rw [Diffeomorph.coe_pow])
     hcoord
 
@@ -689,7 +689,7 @@ theorem isOpen_delayTuple_isSmoothEmbedding
       (I := I) (M := M) (J := 𝓘(ℝ, ℝ)) (N := ℝ) (n := ∞)
     IsOpen {p : (M ≃ₘ^∞⟮I, I⟯ M) × C^∞⟮I, M; ℝ⟯ |
       Manifold.IsSmoothEmbedding I 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) ∞
-        (fun x ↦ WithLp.toLp 2 (fun k : Fin m ↦ p.2 (p.1^[k.1] x)))} := by
+        (fun x ↦ WithLp.toLp 2 (fun k : Fin m ↦ p.2 (p.1^[k.val] x)))} := by
   open scoped TauCeti.ManifoldWeakWhitney TauCeti.DiffeomorphWeakWhitney in
   exact isOpen_preimage_isSmoothEmbedding_euclidean (I := I) (M := M)
     (continuous_delayTupleMap (I := I) (M := M) m)

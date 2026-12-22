@@ -753,7 +753,7 @@ theorem IsOrbitLipschitzAction.isStrongOrbitLipschitzAction_of_normal_subsemigro
     {X : Type*} [PseudoMetricSpace X] [SemigroupAction H X] {k : ℝ}
     (h : IsOrbitLipschitzAction H X k) : IsStrongOrbitLipschitzAction H X k := by
   refine h.isStrongOrbitLipschitzAction_of_mul_subset fun s p ↦ ?_
-  refine ⟨⟨(s : G)⁻¹ * (p : G) * (s : G), hnorm (s : G) (p : G) p.2⟩, Subtype.ext ?_⟩
+  refine ⟨⟨(s : G)⁻¹ * (p : G) * (s : G), hnorm (s : G) (p : G) p.property⟩, Subtype.ext ?_⟩
   change (p : G) * (s : G) = (s : G) * ((s : G)⁻¹ * (p : G) * (s : G))
   group
 
@@ -842,13 +842,13 @@ theorem leftIdealPreorder_Ioi_one_mul_le_iff {s t : ioiOneMul} :
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro (rfl | ⟨a, rfl⟩)
     · exact le_rfl
-    · have ha : 1 < (a : ℝ) := a.2
-      have hs : 1 < (s : ℝ) := s.2
+    · have ha : 1 < (a : ℝ) := a.property
+      have hs : 1 < (s : ℝ) := s.property
       change (s : ℝ) ≤ (a : ℝ) * (s : ℝ)
       nlinarith
   · rcases eq_or_lt_of_le h with h_eq | h_lt
     · exact Or.inl (Subtype.ext h_eq.symm)
-    · have hs : 0 < (s : ℝ) := zero_lt_one.trans s.2
+    · have hs : 0 < (s : ℝ) := zero_lt_one.trans s.property
       refine Or.inr ⟨⟨(t : ℝ) / (s : ℝ), (one_lt_div hs).mpr h_lt⟩, Subtype.ext ?_⟩
       change (t : ℝ) = (t : ℝ) / (s : ℝ) * (s : ℝ)
       exact (div_mul_cancel₀ (t : ℝ) hs.ne').symm
@@ -886,7 +886,7 @@ theorem not_isTotal_leftIdealPreorder_Ioi_one_add :
     · have hval : (5 / 2 : ℝ) = 2 :=
         congr_arg (fun x : Multiplicative ioiOneAdd ↦ (x.toAdd : ℝ)) heq
       norm_num at hval
-    · have ha_gt : 1 < (a.toAdd : ℝ) := a.toAdd.2
+    · have ha_gt : 1 < (a.toAdd : ℝ) := a.toAdd.property
       have hval : (5 / 2 : ℝ) = (a.toAdd : ℝ) + 2 :=
         congr_arg (fun x : Multiplicative ioiOneAdd ↦ (x.toAdd : ℝ)) ha
       linarith
@@ -894,7 +894,7 @@ theorem not_isTotal_leftIdealPreorder_Ioi_one_add :
     · have hval : (2 : ℝ) = 5 / 2 :=
         congr_arg (fun x : Multiplicative ioiOneAdd ↦ (x.toAdd : ℝ)) heq
       norm_num at hval
-    · have ha_gt : 1 < (a.toAdd : ℝ) := a.toAdd.2
+    · have ha_gt : 1 < (a.toAdd : ℝ) := a.toAdd.property
       have hval : (2 : ℝ) = (a.toAdd : ℝ) + 5 / 2 :=
         congr_arg (fun x : Multiplicative ioiOneAdd ↦ (x.toAdd : ℝ)) ha
       linarith
@@ -1050,7 +1050,8 @@ private lemma orbitFlipMap_zero_mem_iterOrbit (y : Set.Icc (0 : ℝ) 1) :
     rw [Function.iterate_succ_apply, Function.iterate_one, orbitFlipMap_of_lt hy]
     exact orbitFlipMap_one
   · refine mem_iterOrbit_iff.mpr ⟨1, ?_⟩
-    have hy1 : y = ⟨1, zero_le_one, le_rfl⟩ := Subtype.ext (le_antisymm y.2.2 (not_lt.mp hy))
+    have hy1 : y = ⟨1, zero_le_one, le_rfl⟩ :=
+      Subtype.ext (le_antisymm y.property.2 (not_lt.mp hy))
     rw [Function.iterate_one, hy1]
     exact orbitFlipMap_one
 
@@ -1060,7 +1061,8 @@ private lemma orbitFlipMap_one_mem_iterOrbit (y : Set.Icc (0 : ℝ) 1) :
   · exact mem_iterOrbit_iff.mpr
       ⟨1, by simpa only [Function.iterate_one] using orbitFlipMap_of_lt hy⟩
   · refine mem_iterOrbit_iff.mpr ⟨2, ?_⟩
-    have hy1 : y = ⟨1, zero_le_one, le_rfl⟩ := Subtype.ext (le_antisymm y.2.2 (not_lt.mp hy))
+    have hy1 : y = ⟨1, zero_le_one, le_rfl⟩ :=
+      Subtype.ext (le_antisymm y.property.2 (not_lt.mp hy))
     rw [Function.iterate_succ_apply, Function.iterate_one, hy1, orbitFlipMap_one]
     exact orbitFlipMap_of_lt zero_lt_one
 
@@ -1071,10 +1073,10 @@ theorem isOrbitUniformlyLipschitz_orbitFlipMap : IsOrbitUniformlyLipschitz orbit
     rw [edist_dist, ← ENNReal.ofReal_one]
     refine ENNReal.ofReal_le_ofReal ?_
     rw [Subtype.dist_eq, Real.dist_eq, abs_le]
-    have hx0 := (orbitFlipMap^[n] x).2.1
-    have hx1 := (orbitFlipMap^[n] x).2.2
-    have hy0 := (orbitFlipMap^[n] y).2.1
-    have hy1 := (orbitFlipMap^[n] y).2.2
+    have hx0 := (orbitFlipMap^[n] x).property.1
+    have hx1 := (orbitFlipMap^[n] x).property.2
+    have hy0 := (orbitFlipMap^[n] y).property.1
+    have hy1 := (orbitFlipMap^[n] y).property.2
     constructor <;> linarith
   have hhalf : ENNReal.ofReal (1 / 2) ≤ relativeRadius x (iterOrbit orbitFlipMap y) := by
     have h0 := edist_le_relativeRadius (orbitFlipMap_zero_mem_iterOrbit y) (x := x)

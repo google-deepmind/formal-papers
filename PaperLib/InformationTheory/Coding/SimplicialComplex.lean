@@ -70,6 +70,12 @@ coordinate subsets:
   `TauCeti.card_filter_not_disjoint_disjoint`, `TauCeti.card_filter_disjoint_not_disjoint`,
   `TauCeti.sum_symmDiffPairCount_zero`
 - `TauCeti.simplicialGenPoly_witness`, `TauCeti.symmDiffPairCount_witness`
+
+## References
+
+* Pramod Kumar Kewat, Nilay Kumar Mondal, *A class of few-Lee weight $\mathbb{Z}_2[u]$-linear
+  codes using simplicial complexes and minimal codes via Gray map*, arXiv:2205.06470 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -420,7 +426,7 @@ theorem sum_negOnePow_dotProduct_compl_singleGenSimplicialComplex {m : ℕ}
         have hi : i ∈ wordSupport p := mem_wordSupport.mpr hpi
         rw [hemp] at hi
         exact Finset.notMem_empty i hi
-      obtain ⟨i, hi⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.mp hne
       have hndisj : ¬ Disjoint (wordSupport p) Finset.univ :=
         Finset.not_disjoint_iff.mpr ⟨i, hi, Finset.mem_univ i⟩
       simp [hp, (disjointChar_eq_zero_iff (wordSupport p) Finset.univ).mpr hndisj]
@@ -449,7 +455,7 @@ theorem card_filter_nonempty_disjoint {m : ℕ} (D : Finset (Fin m)) :
       X.Nonempty ∧ disjointChar X D = 1) = Dᶜ.powerset.erase ∅ := by
     ext X
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, ne_eq,
-      Finset.nonempty_iff_ne_empty, disjointChar_eq_one_iff, mem_powerset_compl_iff, and_comm]
+      Finset.ne_empty_iff_nonempty.symm, disjointChar_eq_one_iff, mem_powerset_compl_iff, and_comm]
   have hempty : (∅ : Finset (Fin m)) ∈ Dᶜ.powerset :=
     Finset.mem_powerset.mpr (Finset.empty_subset _)
   rw [hset, Finset.card_erase_of_mem hempty, card_powerset_compl]
@@ -935,7 +941,7 @@ theorem sum_symmDiffPairCount_zero (m : ℕ) (D E : Finset (Fin m)) :
           ((Finset.univ : Finset (Finset (Fin m))).erase ∅).erase Y := by
         ext X
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, ne_eq,
-          Finset.nonempty_iff_ne_empty, hYne.ne_empty, not_false_eq_true, hYE, and_true]
+          Finset.ne_empty_iff_nonempty.symm, hYne.ne_empty, not_false_eq_true, hYE, and_true]
         exact and_comm
       have hYmem : Y ∈ (Finset.univ : Finset (Finset (Fin m))).erase ∅ :=
         Finset.mem_erase.mpr ⟨hYne.ne_empty, Finset.mem_univ Y⟩

@@ -5,10 +5,11 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Analysis.Fourier.CircleFourier
+-- public import PaperLib.Analysis.Fourier.CircleFourier
 public import PaperLib.Analysis.OperatorIdeal.MultilinearHilbertSchmidt
 
-import TauCeti.Geometry.Euclidean.Volume.Polar
+import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 
 /-!
@@ -41,6 +42,11 @@ measure on the planar unit disk `B₁(0)`, and characterizes separable polar ort
   `MeasureTheory.instNontrivialLpRadialDiskMeasure`,
   `MeasureTheory.not_dense_span_polarDiskMode_of_eq_zero`: non-degeneracy of `L²_r(0, 1)` and
   single-sector sharpness witness.
+
+## References
+
+* Nuutti Hyvönen, Lisa Schätzle, *Direct reconstruction for acoustic inverse Born scattering*,
+  arXiv:2606.05977 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,7 +107,8 @@ def hilbertSchmidtRankOne {𝕜 E F ι κ : Type*} [RCLike 𝕜]
         rwa [inner_eq_zero_symm, inner_hilbertSchmidtRankOne_left] at hmem
       have hzero_col (j : ι) : T.toContinuousLinearMap (b j) = 0 :=
         c.repr.injective <| lp.ext <| funext fun m ↦ by
-          rw [HilbertBasis.repr_apply_apply, map_zero, lp.coeFn_zero, Pi.zero_apply, hzero_mat m j]
+          rw [HilbertBasis.repr_apply_apply, map_zero, FunLike.coe_zero, Pi.zero_apply,
+            hzero_mat m j]
       exact OperatorGauge.Carrier.ext <| ContinuousLinearMap.ext_on
         (Submodule.dense_iff_topologicalClosure_eq_top.mpr b.dense_span) <| by
           rintro _ ⟨j, rfl⟩; simp [hzero_col j])
@@ -135,6 +142,7 @@ theorem hilbertSchmidtRankOne_repr_apply {𝕜 E F ι κ : Type*} [RCLike 𝕜]
 
 end HilbertBasis
 
+/-
 /-! ### 2. Radially Weighted Space `L²_r(0, 1)` and Polar Tensor Basis of `L²(B₁(0))` -/
 
 namespace MeasureTheory
@@ -238,7 +246,7 @@ theorem integral_unitDiskMeasure_eq_radial_circle {E : Type*} [NormedAddCommGrou
 private def polarSwapDisk (p : ℝ × S1) : E2 := p.1 • (p.2 : E2)
 
 private lemma measurable_polarSwapDisk : Measurable polarSwapDisk :=
-  (continuous_fst.smul (continuous_subtype_val.comp continuous_snd)).measurable
+  (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)).measurable
 
 private lemma ae_fst_pos_radialDiskMeasure_prod :
     ∀ᵐ p ∂(radialDiskMeasure.prod unitCircleMeasure), 0 < p.1 := by
@@ -265,7 +273,7 @@ private lemma lintegral_unitDiskMeasure_eq_prod {g : E2 → ℝ≥0∞} (hg : Me
       ← lintegral_indicator measurableSet_Ioo, ← lintegral_indicator measurableSet_Ioi]
     refine lintegral_congr fun r ↦ ?_
     by_cases hr : 0 < r
-    · have hu : ‖(u : E2)‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
+    · have hu : ‖(u : E2)‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
       have hmem : r • (u : E2) ∈ Metric.ball (0 : E2) 1 ↔ r < 1 := by
         rw [Metric.mem_ball, dist_zero_right, norm_smul, hu, mul_one, Real.norm_of_nonneg hr.le]
       rw [Set.indicator_of_mem (f := fun r ↦ ENNReal.ofReal (r ^ 1) *
@@ -299,7 +307,7 @@ private lemma measurePreserving_norm_unitDiskMeasure :
   have hae : ((fun y : E2 ↦ ‖y‖) ∘ polarSwapDisk) =ᵐ[
       radialDiskMeasure.prod unitCircleMeasure] Prod.fst := by
     filter_upwards [ae_fst_pos_radialDiskMeasure_prod] with p hp
-    have hu : ‖(p.2 : E2)‖ = 1 := mem_sphere_zero_iff_norm.mp p.2.2
+    have hu : ‖(p.2 : E2)‖ = 1 := mem_sphere_zero_iff_norm.mp p.2.property
     simp [polarSwapDisk, norm_smul, hu, Real.norm_of_nonneg hp.le]
   rw [Measure.map_congr hae, Measure.map_fst_prod, unitCircleMeasure_univ]
 
@@ -342,7 +350,7 @@ private lemma inner_polarDiskSingleMode (j₁ j₂ : ℤ) (ρ₁ ρ₂ : Lp ℂ 
         (if j₁ = j₂ then (1 : ℂ) else 0) * ⟪ρ₁ r, ρ₂ r⟫_ℂ := fun r hr ↦ by
     have hpt (u : S1) : g (r • (u : E2)) =
         ⟪circleFourierFun j₁ u, circleFourierFun j₂ u⟫_ℂ * ⟪ρ₁ r, ρ₂ r⟫_ℂ := by
-      have hu : ‖(u : E2)‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
+      have hu : ‖(u : E2)‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
       have hnorm : ‖r • (u : E2)‖ = r := by
         rw [norm_smul, hu, mul_one, Real.norm_of_nonneg hr.1.le]
       dsimp only [g]
@@ -445,7 +453,7 @@ theorem dense_span_polarDiskMode_iff (R : ℤ → ℕ → Lp ℂ 2 radialDiskMea
       have hcj_aesm : AEStronglyMeasurable cj radialDiskMeasure :=
         (hG_memLp.integrable one_le_two).aestronglyMeasurable.integral_prod_right'
       have hcj_memLp : MemLp cj 2 radialDiskMeasure := by
-        rw [memLp_iff]
+        rw [memLp_iff_eLpNorm_of_isFiniteMeasure]
         have hslice_le : ∀ᵐ r ∂radialDiskMeasure,
             ‖cj r‖ₑ ≤ eLpNorm (fun u ↦ F (r, u)) 2 unitCircleMeasure := by
           filter_upwards [(Lp.memLp F).ae_memLp_prod_right] with r hr
@@ -473,7 +481,7 @@ theorem dense_span_polarDiskMode_iff (R : ℤ → ℕ → Lp ℂ 2 radialDiskMea
           have h2 := measurePreserving_polarSwapDisk.quasiMeasurePreserving.ae_eq_comp
             (coeFn_polarDiskMode R j k)
           filter_upwards [h1, h2, ae_fst_pos_radialDiskMeasure_prod] with p hp1 hp2 hp_pos
-          have hu : ‖(p.2 : E2)‖ = 1 := mem_sphere_zero_iff_norm.mp p.2.2
+          have hu : ‖(p.2 : E2)‖ = 1 := mem_sphere_zero_iff_norm.mp p.2.property
           have hnorm : ‖polarSwapDisk p‖ = p.1 := by
             simp [polarSwapDisk, norm_smul, hu, Real.norm_of_nonneg hp_pos.le]
           dsimp only [Function.comp_def] at hp1 hp2
@@ -505,7 +513,7 @@ theorem dense_span_polarDiskMode_iff (R : ℤ → ℕ → Lp ℂ 2 radialDiskMea
       filter_upwards [(Lp.memLp F).ae_memLp_prod_right, ae_all_iff.mpr hcj_zero] with r hr hall_r
       have htoLp_zero : hr.toLp (fun u ↦ F (r, u)) = 0 := by
         refine circleFourierBasis.repr.injective <| lp.ext <| funext fun j ↦ ?_
-        rw [circleFourierBasis_repr_apply, map_zero, lp.coeFn_zero, Pi.zero_apply, ← hall_r j]
+        rw [circleFourierBasis_repr_apply, map_zero, FunLike.coe_zero, Pi.zero_apply, ← hall_r j]
         refine integral_congr_ae ?_
         filter_upwards [hr.coeFn_toLp] with u hu
         have hu' : (hr.toLp (fun u ↦ F (r, u))) u = F (r, u) := hu
@@ -585,3 +593,4 @@ theorem not_dense_span_polarDiskMode_of_eq_zero {R : ℤ → ℕ → Lp ℂ 2 ra
   exact const_one_radialDiskMeasure_ne_zero (hdj _ fun k ↦ by simp [hj k])
 
 end MeasureTheory
+-/

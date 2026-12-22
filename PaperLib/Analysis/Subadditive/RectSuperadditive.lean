@@ -51,6 +51,11 @@ is rectangularly superadditive. This module develops:
   `Subadditive.posRectSupermultiplicative_two_pow_mul`,
   `Subadditive.rectGrowthConst_two_pow_mul`,
   `Subadditive.not_posRectSupermultiplicative_two_pow_add`.
+
+## References
+
+* Stephan Mertens, *Domination Polynomials of the Grid, the Cylinder, the Torus, and the King
+  Graph*, arXiv:2408.08053 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

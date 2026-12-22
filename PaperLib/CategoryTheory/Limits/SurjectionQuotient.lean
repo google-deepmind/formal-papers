@@ -2,6 +2,7 @@ module
 
 public import Mathlib.CategoryTheory.Category.GaloisConnection
 public import Mathlib.CategoryTheory.Limits.Final
+public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Order.Setoid.Partition
 public import Mathlib.SetTheory.Cardinal.Finite
 
@@ -54,10 +55,10 @@ namespace FinSetSurj
 instance instCoeSort : CoeSort FinSetSurj.{u} (Type u) := ⟨Subtype.val⟩
 
 /-- Every object of `FinSetSurj` has a nonempty underlying type. -/
-instance instNonemptyCarrier (I : FinSetSurj.{u}) : Nonempty I := I.2.1
+instance instNonemptyCarrier (I : FinSetSurj.{u}) : Nonempty I := I.property.1
 
 /-- Every object of `FinSetSurj` has a finite underlying type. -/
-instance instFiniteCarrier (I : FinSetSurj.{u}) : Finite I := I.2.2
+instance instFiniteCarrier (I : FinSetSurj.{u}) : Finite I := I.property.2
 
 /-- Bundles a nonempty finite type $I$ as an object of `FinSetSurj`. -/
 abbrev of (I : Type u) [Nonempty I] [Finite I] : FinSetSurj.{u} := ⟨I, ‹_›, ‹_›⟩
@@ -73,11 +74,11 @@ $I \to J$. -/
 instance instLargeCategory : LargeCategory FinSetSurj.{u} where
   Hom I J := {f : I → J // Function.Surjective f}
   id _ := ⟨id, Function.surjective_id⟩
-  comp f g := ⟨g.1 ∘ f.1, g.2.comp f.2⟩
+  comp f g := ⟨g.val ∘ f.val, g.property.comp f.property⟩
 
 /-- Function coercion and extensionality interface for morphisms in `FinSetSurj`. -/
 instance instDFunLikeHom (I J : FinSetSurj.{u}) : DFunLike (I ⟶ J) I (fun _ ↦ J) where
-  coe f := f.1
+  coe f := f.val
   coe_injective := fun _ _ h ↦ Subtype.ext h
 
 /-- Constructs a morphism in `FinSetSurj` from a map $f : I \to J$ and a proof of surjectivity. -/
@@ -88,7 +89,7 @@ lemma homMk_def {I J : FinSetSurj.{u}} (f : I → J) (hf : Function.Surjective f
     homMk f hf = ⟨f, hf⟩ := rfl
 
 /-- Every morphism in `FinSetSurj` is surjective as a function on underlying types. -/
-theorem surjective {I J : FinSetSurj.{u}} (f : I ⟶ J) : Function.Surjective f := f.2
+theorem surjective {I J : FinSetSurj.{u}} (f : I ⟶ J) : Function.Surjective f := f.property
 
 /-- Two morphisms in `FinSetSurj` are equal if they agree pointwise on all elements of the
 domain. -/
@@ -145,12 +146,13 @@ theorem isIso_iff_bijective {I J : FinSetSurj.{u}} (f : I ⟶ J) :
 
 /-- The canonical surjection from any nonempty finite set $I$ to `FinSetSurj.pt`. -/
 def toPt (I : FinSetSurj.{u}) : I ⟶ pt :=
-  homMk (Function.const I PUnit.unit) (fun u ↦ by obtain ⟨i⟩ := I.2.1; cases u; exact ⟨i, rfl⟩)
+  homMk (Function.const I PUnit.unit)
+    (fun u ↦ by obtain ⟨i⟩ := I.property.1; cases u; exact ⟨i, rfl⟩)
 
 /-- Definitional unfolding of `FinSetSurj.toPt`. -/
 lemma toPt_def (I : FinSetSurj.{u}) :
     toPt I = homMk (Function.const I PUnit.unit)
-      (fun u ↦ by obtain ⟨i⟩ := I.2.1; cases u; exact ⟨i, rfl⟩) := rfl
+      (fun u ↦ by obtain ⟨i⟩ := I.property.1; cases u; exact ⟨i, rfl⟩) := rfl
 
 /-- Evaluation of `FinSetSurj.toPt I` at `i : I` is `PUnit.unit`. -/
 @[simp, grind =]
@@ -169,7 +171,7 @@ lemma isTerminalPt_def : isTerminalPt.{u} = Limits.IsTerminal.ofUnique pt := rfl
 
 /-- Disjoint union $I_1 \sqcup I_2$ of two objects in `FinSetSurj`. -/
 abbrev coprod (I₁ I₂ : FinSetSurj.{u}) : FinSetSurj.{u} :=
-  ⟨I₁ ⊕ I₂, I₁.2.1.map Sum.inl, by
+  ⟨I₁ ⊕ I₂, I₁.property.1.map Sum.inl, by
     have := Fintype.ofFinite I₁
     have := Fintype.ofFinite I₂
     exact Finite.of_fintype (I₁ ⊕ I₂)⟩
@@ -207,29 +209,29 @@ universe-lifted surjections $\mathrm{Fin}(a + 1) \to \mathrm{Fin}(b + 1)$. -/
 instance instSmallCategory : SmallCategory Skeleton.{w} where
   Hom a b := ULift.{w} {f : Fin (a.down + 1) → Fin (b.down + 1) // Function.Surjective f}
   id _ := ULift.up ⟨id, Function.surjective_id⟩
-  comp f g := ULift.up ⟨g.down.1 ∘ f.down.1, g.down.2.comp f.down.2⟩
+  comp f g := ULift.up ⟨g.down.val ∘ f.down.val, g.down.property.comp f.down.property⟩
 
 /-- `FinSetSurj.Skeleton` is skeletal: isomorphic objects have equal cardinalities and hence are
 equal. -/
 theorem is_skeletal : Skeletal Skeleton.{w} := by
   intro a b ⟨iso⟩
   apply ULift.ext
-  have hbij : Function.Bijective iso.hom.down.1 := by
-    refine ⟨fun x y hxy ↦ ?_, iso.hom.down.2⟩
-    have hinv := congrArg (fun k : a ⟶ a ↦ k.down.1) iso.hom_inv_id
+  have hbij : Function.Bijective iso.hom.down.val := by
+    refine ⟨fun x y hxy ↦ ?_, iso.hom.down.property⟩
+    have hinv := congrArg (fun k : a ⟶ a ↦ k.down.val) iso.hom_inv_id
     have hx := congrFun hinv x
     have hy := congrFun hinv y
     dsimp [CategoryStruct.comp, CategoryStruct.id] at hx hy
     rw [← hx, ← hy, hxy]
   have heq : a.down + 1 = b.down + 1 :=
-    Fin.equiv_iff_eq.mp ⟨Equiv.ofBijective iso.hom.down.1 hbij⟩
+    Fin.equiv_iff_eq.mp ⟨Equiv.ofBijective iso.hom.down.val hbij⟩
   omega
 
 /-- Canonical fully faithful inclusion functor from `FinSetSurj.Skeleton` into `FinSetSurj`. -/
 def incl : Skeleton.{w} ⥤ FinSetSurj.{u} where
   obj a := of (ULift.{u} (Fin (a.down + 1)))
-  map f := homMk (ULift.up ∘ f.down.1 ∘ ULift.down)
-    (Equiv.ulift.symm.surjective.comp (f.down.2.comp Equiv.ulift.surjective))
+  map f := homMk (ULift.up ∘ f.down.val ∘ ULift.down)
+    (Equiv.ulift.symm.surjective.comp (f.down.property.comp Equiv.ulift.surjective))
 
 /-- Object action of `FinSetSurj.Skeleton.incl` sends `a` to `of (ULift (Fin (a.down + 1)))`. -/
 lemma incl_obj (a : Skeleton.{w}) :
@@ -238,7 +240,7 @@ lemma incl_obj (a : Skeleton.{w}) :
 /-- Evaluation of the morphism action of `FinSetSurj.Skeleton.incl` at `ULift.up x`. -/
 @[simp, grind =]
 lemma incl_map_apply {a b : Skeleton.{w}} (f : a ⟶ b) (x : Fin (a.down + 1)) :
-    (incl.{w, u}).map f (ULift.up x) = ULift.up (f.down.1 x) := rfl
+    (incl.{w, u}).map f (ULift.up x) = ULift.up (f.down.val x) := rfl
 
 /-- `FinSetSurj.Skeleton.incl` is full on surjective morphisms. -/
 instance instFullIncl : (incl.{w, u}).Full where
@@ -790,7 +792,7 @@ retraction `q ↦ q ⊓ q₀` on `SurjectionQuotient I`. -/
 lemma gc_principalIdeal (q₀ : SurjectionQuotient I) :
     GaloisConnection (Subtype.val : {q : SurjectionQuotient I // q ≤ q₀} → SurjectionQuotient I)
       (fun q ↦ ⟨q ⊓ q₀, inf_le_right⟩) :=
-  fun x _ ↦ ⟨fun h ↦ Subtype.mk_le_mk.mpr (le_inf h x.2),
+  fun x _ ↦ ⟨fun h ↦ Subtype.mk_le_mk.mpr (le_inf h x.property),
     fun h ↦ (Subtype.mk_le_mk.mp h).trans inf_le_left⟩
 
 /-- Inclusion functor from the principal ideal $\{q \mid q \le q_0\}$ into `SurjectionQuotient`. -/
@@ -806,7 +808,7 @@ lemma principalIdealIncl_def (q₀ : SurjectionQuotient I) :
 @[simp, grind =]
 lemma principalIdealIncl_obj (q₀ : SurjectionQuotient I)
     (x : {q : SurjectionQuotient I // q ≤ q₀}) :
-    (principalIdealIncl q₀).obj x = x.1 := rfl
+    (principalIdealIncl q₀).obj x = x.val := rfl
 
 /-- Infimum retraction $q \mapsto q \sqcap q_0$ from `SurjectionQuotient` onto the principal
 ideal $\{q \mid q \le q_0\}$, modeling pushout of surjections along $q_0$. -/
@@ -846,7 +848,7 @@ lemma gc_principalFilter (q₀ : SurjectionQuotient I) :
       (fun q : SurjectionQuotient I ↦ (⟨q ⊔ q₀, le_sup_right⟩ : {q // q₀ ≤ q}))
       Subtype.val :=
   fun _ y ↦ ⟨fun h ↦ le_sup_left.trans (Subtype.mk_le_mk.mp h),
-    fun h ↦ Subtype.mk_le_mk.mpr (sup_le h y.2)⟩
+    fun h ↦ Subtype.mk_le_mk.mpr (sup_le h y.property)⟩
 
 /-- Supremum retraction $q \mapsto q \sqcup q_0$ from `SurjectionQuotient` onto the principal
 filter $\{q \mid q_0 \le q\}$. -/
@@ -876,7 +878,7 @@ lemma principalFilterIncl_def (q₀ : SurjectionQuotient I) :
 @[simp, grind =]
 lemma principalFilterIncl_obj (q₀ : SurjectionQuotient I)
     (y : {q : SurjectionQuotient I // q₀ ≤ q}) :
-    (principalFilterIncl q₀).obj y = y.1 := rfl
+    (principalFilterIncl q₀).obj y = y.val := rfl
 
 /-- `SurjectionQuotient.supRetractFunctor` is left adjoint to
 `SurjectionQuotient.principalFilterIncl`. -/

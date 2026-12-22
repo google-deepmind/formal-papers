@@ -503,7 +503,7 @@ theorem fairCoinMeasure_villeThresholdTest_le {d : List Bool → ℝ} (hd : IsSu
     simpa [villeThresholdTest_def, S, M] using (biUnion_minimalPrefixes_wordCylinder S).symm
   have hge : ∀ σ ∈ M, (2 : ℝ) ^ (m + k) ≤ d σ := fun σ hσ ↦ (minimalPrefixes_subset S hσ).le
   rw [hEq, fairCoinMeasure_biUnion_of_isPrefixFree hpf]
-  calc (∑' σ : M, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length)
+  calc (∑' σ : M, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length)
       ≤ ENNReal.ofReal (d [] / (2 : ℝ) ^ (m + k)) :=
         hd.tsum_ennreal_two_inv_pow_le_of_forall_ge hpf (by positivity) hge
     _ ≤ ENNReal.ofReal ((2 : ℝ)⁻¹ ^ m) := ENNReal.ofReal_le_ofReal <| by

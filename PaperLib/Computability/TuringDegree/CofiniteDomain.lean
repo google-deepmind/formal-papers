@@ -55,6 +55,8 @@ This file establishes the exact arithmetical classification and completeness of 
 
 * R. I. Soare, *Recursively Enumerable Sets and Degrees*, Springer, 1987, Chapter IV.3
   (Theorem IV.3.2).
+* Jinwoo Kim, *Program Synthesis is $\Sigma_3^0$-Complete*, arXiv:2405.16997 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -211,10 +213,11 @@ private theorem card_missing_lt_getElem (l : List ℕ) (k : ℕ) (i : ℕ)
     ((Finset.range ((missingPrefix l k)[i])).filter (· ∉ l)).card = i := by
   let mp := missingPrefix l k
   have hpw : mp.Pairwise (· < ·) := missingPrefix_pairwise_lt l k
-  have hlt_map : ∀ a b : Fin i, a < b → mp[a.1]'(a.2.trans hi) < mp[b.1]'(b.2.trans hi) := by
+  have hlt_map : ∀ a b : Fin i, a < b →
+      mp[a.val]'(a.isLt.trans hi) < mp[b.val]'(b.isLt.trans hi) := by
     intro a b hab
-    exact List.pairwise_iff_getElem.1 hpw a.1 b.1 (a.2.trans hi) (b.2.trans hi) hab
-  let f : Fin i → ℕ := fun a ↦ mp[a.1]'(a.2.trans hi)
+    exact List.pairwise_iff_getElem.1 hpw a.val b.val (a.isLt.trans hi) (b.isLt.trans hi) hab
+  let f : Fin i → ℕ := fun a ↦ mp[a.val]'(a.isLt.trans hi)
   have hinj : Function.Injective f := by
     intro a b hab
     rcases lt_trichotomy a b with h | rfl | h
@@ -226,7 +229,7 @@ private theorem card_missing_lt_getElem (l : List ℕ) (k : ℕ) (i : ℕ)
     simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_filter, Finset.mem_range]
     constructor
     · rintro ⟨a, rfl⟩
-      refine ⟨List.pairwise_iff_getElem.1 hpw a.1 i (a.2.trans hi) hi a.2, ?_⟩
+      refine ⟨List.pairwise_iff_getElem.1 hpw a.val i (a.isLt.trans hi) hi a.isLt, ?_⟩
       exact (mem_missingPrefix.1 (List.getElem_mem _)).2
     · rintro ⟨hxlt, hxnot⟩
       have hmp_lt : mp[i] < l.length + k := (mem_missingPrefix.1 (List.getElem_mem _)).1
@@ -547,7 +550,7 @@ theorem oneOneReducible_cofiniteDomain (hp : IsSigma Z 3 p) :
   have hf : Primrec f :=
     Primrec.encode.comp (Code.primrec₂_curry.comp (Primrec.const c) Primrec.encode)
   refine ⟨f, hf.to_comp, fun x₁ x₂ hEq ↦
-    encode_injective (Code.curry_inj (encode_injective hEq)).2, fun x ↦ ?_⟩
+    encode_injective (Code.curry_inj.mp (encode_injective hEq)).2, fun x ↦ ?_⟩
   dsimp only
   rw [hpq x, mem_cofiniteDomain]
   have hdomEq : {z : ℕ | (Code.eval Z.oracle (ofNat Code (f x)) z).Dom} =

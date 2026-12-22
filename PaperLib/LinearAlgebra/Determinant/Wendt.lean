@@ -42,6 +42,11 @@ vanishing criterion `Matrix.wendtDet m = 0 ↔ 6 ∣ m` for all `1 ≤ m`
 * `Matrix.wendtDet_eq_zero_iff_six_dvd`: Lehmer's criterion `wendtDet m = 0 ↔ 6 ∣ m` for `1 ≤ m`.
 * `Matrix.wendtDet_six`, `Matrix.wendtDet_four_ne_zero`: vanishing at `m = 6` and nonvanishing
   at `m = 4`.
+
+## References
+
+* Joshua Cooper, Zhibin Du, *Note on the Spectra of Steiner Distance Hypermatrices*,
+  arXiv:2403.02287 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

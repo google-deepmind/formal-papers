@@ -37,6 +37,11 @@ semijet transfer properties, and Jensen's measure-theoretic lemma for semiconvex
   Jensen's measure-theoretic lemma on finite-dimensional real inner product spaces with Haar
   measure, combining the Lipschitz slope-map argument with Alexandrov's theorem.
 * Non-vacuity witnesses on $\mathbb{R}$.
+
+## References
+
+* Frida Fejne, *On the comparison principle for a nonlocal infinity Laplacian*, arXiv:2501.04506
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -24,6 +24,11 @@ additivity properties, and shows that `Matrix.normRank` is a `Ring.IsRankFunctio
 - `Matrix.isPseudoRankFunction_normRank`, `Matrix.isRankFunction_normRank`,
   `Matrix.isRankFunction_normRank_of_neZero`, `Matrix.exists_nontrivial_isRankFunction_matrix`,
   `Matrix.not_isRankFunction_normRank_zero`: rank-function instance when `0 < n` and witnesses.
+
+## References
+
+* Benjamin Bachner, *Linear sofic representations of amenable algebras*, arXiv:2602.05039 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,13 +96,7 @@ theorem normRank_eq_zero_iff {A : Matrix (Fin n) (Fin n) K} : A.normRank = 0 ↔
       rcases h with h | h
       · exact_mod_cast h
       · exact absurd h (Nat.cast_ne_zero.mpr hn.ne')
-    have hrange : LinearMap.range A.mulVecLin = ⊥ :=
-      Submodule.finrank_eq_zero.mp (by simpa only [Matrix.rank] using hr0)
-    have hlin : A.mulVecLin = 0 := LinearMap.range_eq_bot.mp hrange
-    ext i j
-    have hij := congr_fun (DFunLike.congr_fun hlin (Pi.single j 1)) i
-    simpa only [Matrix.mulVecLin_apply, Matrix.mulVec_single, MulOpposite.op_one, one_smul,
-      Matrix.col_apply, LinearMap.zero_apply, Pi.zero_apply, Matrix.zero_apply] using hij
+    exact Matrix.rank_eq_zero_iff.mp hr0
 
 /-- Every nonzero square matrix has strictly positive normalized rank. -/
 theorem normRank_pos_of_ne_zero {A : Matrix (Fin n) (Fin n) K} (hA : A ≠ 0) : 0 < A.normRank :=
@@ -178,7 +177,7 @@ theorem normRank_conj_of_isUnit {M : Matrix (Fin n) (Fin n) K} (hM : IsUnit M)
 /-- Conjugation by `M : GL (Fin n) K` preserves `Matrix.normRank`. -/
 @[simp, grind =]
 theorem normRank_conj (M : GL (Fin n) K) (A : Matrix (Fin n) (Fin n) K) :
-    (M.1 * A * (M : Matrix (Fin n) (Fin n) K)⁻¹).normRank = A.normRank := by
+    (M.val * A * (M : Matrix (Fin n) (Fin n) K)⁻¹).normRank = A.normRank := by
   exact normRank_conj_of_isUnit M.isUnit A
 
 private lemma rank_le_finrank_map_add_err (E F : Matrix (Fin n) (Fin n) K) :
@@ -209,6 +208,8 @@ private lemma rank_le_finrank_map_add_err (E F : Matrix (Fin n) (Fin n) K) :
     (LinearMap.ker (E * E - E).mulVecLin ⊔ LinearMap.ker (F * E).mulVecLin)
   have hinf_eq : Module.finrank K ↥K₁ = Module.finrank K
       ↥(LinearMap.ker (E * E - E).mulVecLin ⊓ LinearMap.ker (F * E).mulVecLin) := rfl
+  rw [← Matrix.finrank_range_mulVecLin E, ← Matrix.finrank_range_mulVecLin (E * E - E),
+    ← Matrix.finrank_range_mulVecLin (F * E)]
   change Module.finrank K (LinearMap.range E.mulVecLin) ≤
     Module.finrank K (Submodule.map E.mulVecLin K₁) +
       Module.finrank K (LinearMap.range (E * E - E).mulVecLin) +
@@ -253,8 +254,9 @@ theorem rank_add_rank_le_rank_add_error (E F : Matrix (Fin n) (Fin n) K) :
       rw [Matrix.add_mulVec, (hF_fix v hv).1, (hF_fix v hv).2, zero_add]
   have hsum := Submodule.finrank_sup_add_finrank_inf_eq S₁ S₂
   rw [hinf, finrank_bot, add_zero] at hsum
-  have hS12 : Module.finrank K S₁ + Module.finrank K S₂ ≤ (E + F).rank :=
-    hsum ▸ Submodule.finrank_mono hsup_le
+  have hS12 : Module.finrank K S₁ + Module.finrank K S₂ ≤ (E + F).rank := by
+    rw [← hsum, ← Matrix.finrank_range_mulVecLin]
+    exact Submodule.finrank_mono hsup_le
   have hE := rank_le_finrank_map_add_err E F
   have hF := rank_le_finrank_map_add_err F E
   change E.rank ≤ Module.finrank K S₁ + (E * E - E).rank + (F * E).rank at hE

@@ -26,6 +26,11 @@ proves `MulOpposite` duality and `MulEquiv` transport invariance.
   `Semigroup.op_mem_rLoc_iff_mem_lLoc`.
 - `MulEquiv.image_lLoc`, `MulEquiv.image_rLoc`, `MulEquiv.image_Loc`,
   `MulEquiv.image_lLoc_univ`, `MulEquiv.image_rLoc_univ`, `MulEquiv.image_Loc_univ`.
+
+## References
+
+* Shuolin Liu, Salvatore Tringali, *Kobayashi's problem for power semigroups of inverse
+  semigroups*, arXiv:2610.29525 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -197,7 +202,7 @@ variable {S}
 /-- Canonical isomorphism `FinPowerSemigroup S ≃* FinPowerSemigroup.subsemigroup S`. -/
 def mulEquivSubsemigroup : FinPowerSemigroup S ≃* subsemigroup S where
   toFun X := ⟨toPowerSemigroup X, X.coe_finite⟩
-  invFun X := ⟨(X.1 : Set S), X.2, X.1.coe_nonempty⟩
+  invFun X := ⟨(X.val : Set S), X.property, X.val.coe_nonempty⟩
   left_inv _ := SetLike.coe_injective rfl
   right_inv _ := Subtype.ext (SetLike.coe_injective rfl)
   map_mul' _ _ := rfl

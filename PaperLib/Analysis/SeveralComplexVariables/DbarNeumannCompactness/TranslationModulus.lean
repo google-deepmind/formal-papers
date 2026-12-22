@@ -33,6 +33,8 @@ approximation bound `PaperLib.Complex.integral_norm_sq_mollifyForm_sub_le`.
   Section 2.2 and Theorem 4.8.
 * L. Hörmander, *An Introduction to Complex Analysis in Several Variables*, 3rd ed., North-Holland,
   1990, Chapter IV.
+* Gian Maria Dall'Ara, Samuele Mongodi, John N. Treuer, *The Levi $q$-core and Property
+  ($P_q$)*, arXiv:2505.17693 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -36,6 +36,11 @@ axioms:
 5. **Homogeneous zero-locus bridge** (`MvPolynomial.evalRowPoly`, `MvPolynomial.projModelZeroLocus`,
    `MvPolynomial.mem_zeroLocus_dehomogenize_iff_projMatrixMap_mem_projModelZeroLocus`,
    `MvPolynomial.projModelZeroLocusFin`).
+
+## References
+
+* Juliusz Banecki, *Homotopy properties of regular mappings into real retract rational
+  varieties*, arXiv:2505.11203 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -455,23 +460,23 @@ theorem areBiregularlyIsomorphic_projMatrixChart (M : ℕ) (k : Fin (M + 1)) :
       {A ∈ projMatrixModel M | A (k, k) ≠ 0} := by
   let U : Set ((Fin (M + 1) × Fin (M + 1)) → ℝ) := {A ∈ projMatrixModel M | A (k, k) ≠ 0}
   let f : ↥(univ : Set (Fin M → ℝ)) → ↥U := fun w ↦
-    ⟨projMatrixChartForward M k w.1, projMatrixChartForward_mem M k w.1⟩
+    ⟨projMatrixChartForward M k w.val, projMatrixChartForward_mem M k w.val⟩
   let g : ↥U → ↥(univ : Set (Fin M → ℝ)) := fun A ↦
-    ⟨projMatrixChartBackward M k A.1, mem_univ _⟩
+    ⟨projMatrixChartBackward M k A.val, mem_univ _⟩
   let Q : MvPolynomial (Fin M) ℝ := ∑ r : Fin (M + 1), chartCoordPoly M k r ^ 2
-  have hQ : ∀ w : ↥(univ : Set (Fin M → ℝ)), eval w.1 Q ≠ 0 := fun w ↦ by
-    simpa [Q, eval_chartCoordPoly] using sum_sq_insertNth_one_ne_zero k w.1
+  have hQ : ∀ w : ↥(univ : Set (Fin M → ℝ)), eval w.val Q ≠ 0 := fun w ↦ by
+    simpa [Q, eval_chartCoordPoly] using sum_sq_insertNth_one_ne_zero k w.val
   have hf : IsRegularMap f := fun p ↦
     (IsRegularFunction.div_mvPolynomial (P := chartCoordPoly M k p.1 * chartCoordPoly M k p.2)
       hQ).congr fun w ↦ by
         simp [f, projMatrixChartForward_def, projMatrixMap_def, eval_chartCoordPoly, Q]
   have hg : IsRegularMap g := fun j ↦
     (IsRegularFunction.div_mvPolynomial (P := X (k, k.succAbove j)) (Q := X (k, k))
-      fun A ↦ by simpa using A.2.2).congr fun A ↦ by
+      fun A ↦ by simpa using A.property.2).congr fun A ↦ by
         simp [g, projMatrixChartBackward_apply]
   refine ⟨f, g, hf, hg, funext fun w ↦ Subtype.ext ?_, funext fun A ↦ Subtype.ext ?_⟩
-  · exact projMatrixChartBackward_projMatrixChartForward M k w.1
-  · exact projMatrixChartForward_projMatrixChartBackward A.2.1 A.2.2
+  · exact projMatrixChartBackward_projMatrixChartForward M k w.val
+  · exact projMatrixChartForward_projMatrixChartBackward A.property.1 A.property.2
 
 /-- Each standard chart `{A ∈ projMatrixModel M | A (k, k) ≠ 0}` is Zariski-open in
 `projMatrixModel M`. -/
@@ -510,20 +515,20 @@ private theorem toProjMatrixModel_chart (M : ℕ) (k : Fin (M + 1)) (w : Fin M �
 private noncomputable def ofProjMatrixModel (M : ℕ) (A : projMatrixModel M) :
     (projectiveSpace ℝ M).Analytification ℝ := by
   classical
-  have h := exists_diag_ne_zero_of_mem_projMatrixModel A.2
-  exact projectiveSpaceChartEmbedding ℝ M h.choose (projMatrixChartBackward M h.choose A.1)
+  have h := exists_diag_ne_zero_of_mem_projMatrixModel A.property
+  exact projectiveSpaceChartEmbedding ℝ M h.choose (projMatrixChartBackward M h.choose A.val)
 
 private theorem ofProjMatrixModel_eq_of_diag_ne_zero {M : ℕ} {A : projMatrixModel M}
-    {k : Fin (M + 1)} (hk : A.1 (k, k) ≠ 0) :
+    {k : Fin (M + 1)} (hk : A.val (k, k) ≠ 0) :
     ofProjMatrixModel M A =
-      projectiveSpaceChartEmbedding ℝ M k (projMatrixChartBackward M k A.1) := by
+      projectiveSpaceChartEmbedding ℝ M k (projMatrixChartBackward M k A.val) := by
   classical
-  set h := exists_diag_ne_zero_of_mem_projMatrixModel A.2
+  set h := exists_diag_ne_zero_of_mem_projMatrixModel A.property
   refine projectiveSpaceChartEmbedding_eq_iff.mpr (projMatrixMap_insertNth_eq_iff.mp ?_)
-  change projMatrixChartForward M h.choose (projMatrixChartBackward M h.choose A.1) =
-    projMatrixChartForward M k (projMatrixChartBackward M k A.1)
-  rw [projMatrixChartForward_projMatrixChartBackward A.2 h.choose_spec,
-    projMatrixChartForward_projMatrixChartBackward A.2 hk]
+  change projMatrixChartForward M h.choose (projMatrixChartBackward M h.choose A.val) =
+    projMatrixChartForward M k (projMatrixChartBackward M k A.val)
+  rw [projMatrixChartForward_projMatrixChartBackward A.property h.choose_spec,
+    projMatrixChartForward_projMatrixChartBackward A.property hk]
 
 private noncomputable def projMatrixEquivProjectiveSpace (M : ℕ) :
     (projectiveSpace ℝ M).Analytification ℝ ≃ projMatrixModel M where
@@ -537,16 +542,16 @@ private noncomputable def projMatrixEquivProjectiveSpace (M : ℕ) :
     have hval : (toProjMatrixModel M (projectiveSpaceChartEmbedding ℝ M k w) :
         (Fin (M + 1) × Fin (M + 1)) → ℝ) = projMatrixChartForward M k w :=
       toProjMatrixModel_chart M k w
-    have hk : (toProjMatrixModel M (projectiveSpaceChartEmbedding ℝ M k w)).1 (k, k) ≠ 0 := by
+    have hk : (toProjMatrixModel M (projectiveSpaceChartEmbedding ℝ M k w)).val (k, k) ≠ 0 := by
       rw [hval]
       exact (projMatrixChartForward_mem M k w).2
     rw [ofProjMatrixModel_eq_of_diag_ne_zero hk, hval,
       projMatrixChartBackward_projMatrixChartForward]
   right_inv A := by
-    obtain ⟨k, hk⟩ := exists_diag_ne_zero_of_mem_projMatrixModel A.2
+    obtain ⟨k, hk⟩ := exists_diag_ne_zero_of_mem_projMatrixModel A.property
     rw [ofProjMatrixModel_eq_of_diag_ne_zero hk]
     exact Subtype.ext ((toProjMatrixModel_chart M k _).trans
-      (projMatrixChartForward_projMatrixChartBackward A.2 hk))
+      (projMatrixChartForward_projMatrixChartBackward A.property hk))
 
 private theorem continuous_projMatrixChartForward_subtype (M : ℕ) (k : Fin (M + 1)) :
     Continuous fun w : Fin M → ℝ ↦
@@ -583,10 +588,10 @@ noncomputable def projMatrixHomeomorphProjectiveSpace (M : ℕ) :
       (Set.range (projectiveSpaceChartEmbedding ℝ M k)) := by
     rw [continuousOn_iff_continuous_domRestrict]
     refine hφ.congr fun x ↦ Subtype.ext ?_
-    have hx : projectiveSpaceChartEmbedding ℝ M k (e.toIsEmbedding.toHomeomorph.symm x) = x.1 :=
+    have hx : projectiveSpaceChartEmbedding ℝ M k (e.toIsEmbedding.toHomeomorph.symm x) = x.val :=
       congrArg Subtype.val (e.toIsEmbedding.toHomeomorph.apply_symm_apply x)
     change projMatrixChartForward M k (e.toIsEmbedding.toHomeomorph.symm x) =
-      (toProjMatrixModel M x.1 : (Fin (M + 1) × Fin (M + 1)) → ℝ)
+      (toProjMatrixModel M x.val : (Fin (M + 1) × Fin (M + 1)) → ℝ)
     rw [← hx, toProjMatrixModel_chart]
   exact hcongr.continuousAt (e.isOpen_range.mem_nhds hp)
 
@@ -617,18 +622,18 @@ theorem projMatrixHomeomorphProjectiveSpace_symm_chart (M : ℕ) (k : Fin (M + 1
 @[simp]
 theorem image_projMatrixHomeomorphProjectiveSpace_range_chart (M : ℕ) (k : Fin (M + 1)) :
     projMatrixHomeomorphProjectiveSpace M '' Set.range (projectiveSpaceChartEmbedding ℝ M k) =
-      {A : projMatrixModel M | A.1 (k, k) ≠ 0} := by
+      {A : projMatrixModel M | A.val (k, k) ≠ 0} := by
   ext A
   constructor
   · rintro ⟨_, ⟨w, rfl⟩, rfl⟩
-    change (projMatrixHomeomorphProjectiveSpace M (projectiveSpaceChartEmbedding ℝ M k w)).1
+    change (projMatrixHomeomorphProjectiveSpace M (projectiveSpaceChartEmbedding ℝ M k w)).val
       (k, k) ≠ 0
     rw [projMatrixHomeomorphProjectiveSpace_val_chart]
     exact (projMatrixChartForward_mem M k w).2
   · intro hA
-    refine ⟨projectiveSpaceChartEmbedding ℝ M k (projMatrixChartBackward M k A.1), ⟨_, rfl⟩, ?_⟩
+    refine ⟨projectiveSpaceChartEmbedding ℝ M k (projMatrixChartBackward M k A.val), ⟨_, rfl⟩, ?_⟩
     exact Subtype.ext ((projMatrixHomeomorphProjectiveSpace_val_chart M k _).trans
-      (projMatrixChartForward_projMatrixChartBackward A.2 hA))
+      (projMatrixChartForward_projMatrixChartBackward A.property hA))
 
 /-- Ambient image of the `k`-th standard affine chart in `(Fin (M + 1) × Fin (M + 1)) → ℝ`. -/
 theorem image_val_projMatrixHomeomorphProjectiveSpace_range_chart (M : ℕ) (k : Fin (M + 1)) :
@@ -639,7 +644,7 @@ theorem image_val_projMatrixHomeomorphProjectiveSpace_range_chart (M : ℕ) (k :
   ext A
   refine ⟨?_, fun ⟨hAm, hAk⟩ ↦ ⟨⟨A, hAm⟩, hAk, rfl⟩⟩
   rintro ⟨B, hBk, rfl⟩
-  exact ⟨B.2, hBk⟩
+  exact ⟨B.property, hBk⟩
 
 end AnalytificationHomeomorph
 
@@ -650,12 +655,12 @@ section GlobalVarietyProperties
 /-- `projMatrixModel M` is nonsingular at every point, for all `M : ℕ` (including `M = 0`). -/
 theorem isNonsingular_projMatrixModel (M : ℕ) : IsNonsingular ℝ (projMatrixModel M) := by
   intro x
-  obtain ⟨k, hk⟩ := exists_diag_ne_zero_of_mem_projMatrixModel x.2
+  obtain ⟨k, hk⟩ := exists_diag_ne_zero_of_mem_projMatrixModel x.property
   have hU : IsZariskiOpenIn {A ∈ projMatrixModel M | A (k, k) ≠ 0} (projMatrixModel M) :=
     isZariskiOpenIn_projMatrixChart M k
   obtain ⟨i, r, hi, hr, hri, hir⟩ := (areBiregularlyIsomorphic_projMatrixChart M k).symm
   exact (isNonsingularAt_iff_of_biregular_open hU (isZariskiOpenIn_self (univ : Set (Fin M → ℝ)))
-    hi hr hri hir ⟨x.1, ⟨x.2, hk⟩⟩).mpr (isNonsingularAt_univ _)
+    hi hr hri hir ⟨x.val, ⟨x.property, hk⟩⟩).mpr (isNonsingularAt_univ _)
 
 /-- `projMatrixModel M` is Zariski-irreducible for all `M : ℕ` (including `M = 0`). -/
 theorem isZariskiIrreducible_projMatrixModel (M : ℕ) :
@@ -845,7 +850,7 @@ theorem isAlgebraicSet_projModelZeroLocus (M : ℕ)
   have heq :
       projModelZeroLocus M P =
         projMatrixModel M ∩ ⋂ k : Fin (M + 1), ⋂ F : H,
-          {A | eval A (evalRowPoly M k F.1) = 0} := by
+          {A | eval A (evalRowPoly M k F.val) = 0} := by
     ext A
     simp [mem_projModelZeroLocus_iff, H]
   rw [heq]
@@ -857,7 +862,7 @@ theorem isAlgebraicSet_projModelZeroLocus (M : ℕ)
 theorem mem_zeroLocus_dehomogenize_iff_projMatrixMap_mem_projModelZeroLocus {M : ℕ}
     (w : Fin M → ℝ) (k : Fin (M + 1))
     (P : HomogeneousIdeal (homogeneousSubmodule (Fin (M + 1)) ℝ)) :
-    w ∈ zeroLocus ℝ (P.toIdeal.map (TauCeti.dehomogenize k)) ↔
+    w ∈ zeroLocus ℝ (P.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := ℝ) k))) ↔
       projMatrixMap M (k.insertNth 1 w) ∈ projModelZeroLocus M P := by
   let v : Fin (M + 1) → ℝ := k.insertNth 1 w
   constructor
@@ -866,7 +871,8 @@ theorem mem_zeroLocus_dehomogenize_iff_projMatrixMap_mem_projModelZeroLocus {M :
       ⟨projMatrixMap_mem (insertNth_one_ne_zero k w), fun k' F hFP ⟨d, hFd⟩ ↦ ?_⟩
     rw [eval_projMatrixMap_evalRowPoly M k' hFd]
     have hev : eval v F = 0 := by
-      have hmap : TauCeti.dehomogenize k F ∈ P.toIdeal.map (TauCeti.dehomogenize k) :=
+      have hmap : TauCeti.dehomogenize k F ∈
+          P.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := ℝ) k)) :=
         Ideal.mem_map_of_mem _ hFP
       have h0 := mem_zeroLocus_iff.mp hw _ hmap
       rw [aeval_eq_eval, TauCeti.eval_dehomogenize] at h0
@@ -875,7 +881,8 @@ theorem mem_zeroLocus_dehomogenize_iff_projMatrixMap_mem_projModelZeroLocus {M :
   · intro hA
     have hmem := (mem_projModelZeroLocus_iff.mp hA).2
     refine mem_zeroLocus_iff.mpr fun q hq ↦ ?_
-    have hsub : P.toIdeal.map (TauCeti.dehomogenize k) ≤ RingHom.ker (eval w) := by
+    have hsub : P.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := ℝ) k)) ≤
+        RingHom.ker (eval w) := by
       refine Ideal.map_le_iff_le_comap.mpr fun G hGP ↦ ?_
       change eval w (TauCeti.dehomogenize k G) = 0
       rw [TauCeti.eval_dehomogenize, ← G.sum_homogeneousComponent, map_sum]
@@ -899,7 +906,8 @@ theorem mem_projModelZeroLocus_iff_projMatrixChartBackward_mem {M : ℕ}
     {k : Fin (M + 1)} {A : (Fin (M + 1) × Fin (M + 1)) → ℝ}
     (hA : A ∈ projMatrixModel M) (hk : A (k, k) ≠ 0) :
     A ∈ projModelZeroLocus M P ↔
-      projMatrixChartBackward M k A ∈ zeroLocus ℝ (P.toIdeal.map (TauCeti.dehomogenize k)) := by
+      projMatrixChartBackward M k A ∈
+        zeroLocus ℝ (P.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := ℝ) k))) := by
   rw [mem_zeroLocus_dehomogenize_iff_projMatrixMap_mem_projModelZeroLocus,
     ← projMatrixChartForward_def, projMatrixChartForward_projMatrixChartBackward hA hk]
 

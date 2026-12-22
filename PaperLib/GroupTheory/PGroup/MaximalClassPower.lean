@@ -5,6 +5,7 @@ public import PaperLib.GroupTheory.PGroup.AgemoOhm
 public import PaperLib.GroupTheory.Commutator.HallPetrescu
 import PaperLib.GroupTheory.PGroup.MaximalClassTwo
 import Mathlib.GroupTheory.FreeGroup.Basic
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.SemidirectProduct
 import Mathlib.Data.Nat.Choose.Dvd
 import Mathlib.Data.ZMod.Basic
@@ -36,6 +37,11 @@ nilpotency class, proving Leedham-Green--McKay (2002), Theorem 3.3.5 and Corolla
 5. **Concrete witnesses**: $\Omega_1(G_1) = Z(G)$ on $D_{2^m}$ ($m \ge 3$) and $D_8$.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Jingjing Duan, Lijian An, *On quadratic conjecture*, arXiv:2309.10474 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -191,20 +197,20 @@ private def freeFiltration : ℕ → Subgroup (FreeGroup Bool)
   | 1 => Subgroup.normalClosure ({FreeGroup.of true} : Set (FreeGroup Bool))
   | m + 2 =>
       ⁅freeFiltration (m + 1), (⊤ : Subgroup (FreeGroup Bool))⁆ ⊔
-        ⨆ (a : Fin m), ⁅freeFiltration (a.1 + 1), freeFiltration (m - a.1)⁆
+        ⨆ (a : Fin m), ⁅freeFiltration (a.val + 1), freeFiltration (m - a.val)⁆
 
 private lemma freeFiltration_normal : ∀ m : ℕ, (freeFiltration m).Normal
   | 0 => by rw [freeFiltration]; infer_instance
   | 1 => by rw [freeFiltration]; infer_instance
   | m + 2 => by
     rw [freeFiltration]; have _ := freeFiltration_normal (m + 1)
-    have _ : (⨆ (a : Fin m), ⁅freeFiltration (a.1 + 1), freeFiltration (m - a.1)⁆).Normal :=
+    have _ : (⨆ (a : Fin m), ⁅freeFiltration (a.val + 1), freeFiltration (m - a.val)⁆).Normal :=
       ⟨fun _ hn g ↦ (iSup_le fun a x hx ↦ Subgroup.mem_iSup_of_mem a <| by
-        have _ := freeFiltration_normal (a.1 + 1); have _ := freeFiltration_normal (m - a.1)
+        have _ := freeFiltration_normal (a.val + 1); have _ := freeFiltration_normal (m - a.val)
         exact (inferInstance :
-          ⁅freeFiltration (a.1 + 1), freeFiltration (m - a.1)⁆.Normal).conj_mem x hx g :
-        (⨆ a : Fin m, ⁅freeFiltration (a.1 + 1), freeFiltration (m - a.1)⁆) ≤
-          (⨆ a : Fin m, ⁅freeFiltration (a.1 + 1), freeFiltration (m - a.1)⁆).comap
+          ⁅freeFiltration (a.val + 1), freeFiltration (m - a.val)⁆.Normal).conj_mem x hx g :
+        (⨆ a : Fin m, ⁅freeFiltration (a.val + 1), freeFiltration (m - a.val)⁆) ≤
+          (⨆ a : Fin m, ⁅freeFiltration (a.val + 1), freeFiltration (m - a.val)⁆).comap
             (MulAut.conj g).toMonoidHom) hn⟩
     infer_instance
 
@@ -234,14 +240,14 @@ private lemma freeFiltration_antitone : Antitone freeFiltration := by
       match k with
       | 0 => exact Fin.elim0 a
       | r + 1 =>
-        by_cases ha0 : a.1 = 0
-        · rw [show r + 1 - a.1 = r + 1 by omega, Subgroup.commutator_comm]
+        by_cases ha0 : a.val = 0
+        · rw [show r + 1 - a.val = r + 1 by omega, Subgroup.commutator_comm]
           exact (Subgroup.commutator_mono le_rfl le_top).trans
             (commutator_freeFiltration_top_le (by omega))
-        · have hstep := commutator_freeFiltration_le (a := a.1) (b := r + 1 - a.1)
+        · have hstep := commutator_freeFiltration_le (a := a.val) (b := r + 1 - a.val)
             (by omega) (by omega)
-          rw [show a.1 + (r + 1 - a.1) + 1 = r + 2 by omega] at hstep
-          exact (Subgroup.commutator_mono (ih a.1 (by omega)) le_rfl).trans hstep
+          rw [show a.val + (r + 1 - a.val) + 1 = r + 2 by omega] at hstep
+          exact (Subgroup.commutator_mono (ih a.val (by omega)) le_rfl).trans hstep
 
 private lemma blackburnSeq_free_mem :
     ∀ m : ℕ, Group.blackburnSeq (FreeGroup.of false) (FreeGroup.of true) m ∈ freeFiltration (m + 1)
@@ -325,15 +331,15 @@ private lemma comm_right_hom_mod_freeFiltration (m : ℕ) :
     map_one' := by simp
     map_mul' := fun a b ↦ by
       have haX := commutator_freeFiltration_top_le (by omega)
-        (Subgroup.commutator_mem_commutator a.2 (Subgroup.mem_top (FreeGroup.of false)))
+        (Subgroup.commutator_mem_commutator a.property (Subgroup.mem_top (FreeGroup.of false)))
       have hbX := commutator_freeFiltration_top_le (by omega)
-        (Subgroup.commutator_mem_commutator b.2 (Subgroup.mem_top (FreeGroup.of false)))
+        (Subgroup.commutator_mem_commutator b.property (Subgroup.mem_top (FreeGroup.of false)))
       change π ⁅(a : FreeGroup Bool) * b, FreeGroup.of false⁆ = _
       rw [show ⁅(a : FreeGroup Bool) * b, FreeGroup.of false⁆ =
           ((a : FreeGroup Bool) * ⁅(b : FreeGroup Bool), FreeGroup.of false⁆ *
             (a : FreeGroup Bool)⁻¹) * ⁅(a : FreeGroup Bool), FreeGroup.of false⁆ by
             simp only [commutatorElement_def]; group,
-        map_mul, map_mul, map_mul, map_inv, (hcomm a.2 hbX).eq, mul_inv_cancel_right,
+        map_mul, map_mul, map_mul, map_inv, (hcomm a.property hbX).eq, mul_inv_cancel_right,
         (hcomm (freeFiltration_antitone (Nat.le_succ _) hbX) haX).eq]
   }, fun _ ↦ rfl⟩
 
@@ -471,25 +477,25 @@ private lemma lowerCentralSeries_free_le_zpowers_sup {p : ℕ} (hp : 2 ≤ p) :
 /-! ### Private Concrete Unipotent Shift Witness for `¬ (p : ℤ) ∣ C` -/
 
 private def shiftLinearMap (p : ℕ) : Module.End (ZMod p) (Fin p → ZMod p) where
-  toFun v j := if h : j.1 = 0 then 0 else v ⟨j.1 - 1, by omega⟩
+  toFun v j := if h : j.val = 0 then 0 else v ⟨j.val - 1, by omega⟩
   map_add' _ _ := by funext j; simp only [Pi.add_apply]; split_ifs <;> simp
   map_smul' _ _ := by funext j; simp only [Pi.smul_apply, smul_eq_mul]; split_ifs <;> simp
 
 private lemma shiftLinearMap_pow_zero_of_lt (p : ℕ) :
-    ∀ (k : ℕ) (v : Fin p → ZMod p) (j : Fin p), j.1 < k → ((shiftLinearMap p ^ k) v) j = 0
+    ∀ (k : ℕ) (v : Fin p → ZMod p) (j : Fin p), j.val < k → ((shiftLinearMap p ^ k) v) j = 0
   | 0, _, _, h => by omega
   | k + 1, v, j, hj => by
     rw [pow_succ', mul_apply_eq_comp]
-    change (if h : j.1 = 0 then 0 else ((shiftLinearMap p ^ k) v) ⟨j.1 - 1, by omega⟩) = 0
+    change (if h : j.val = 0 then 0 else ((shiftLinearMap p ^ k) v) ⟨j.val - 1, by omega⟩) = 0
     split_ifs with h0
     · rfl
-    · exact shiftLinearMap_pow_zero_of_lt p k v ⟨j.1 - 1, by omega⟩ (by dsimp; omega)
+    · exact shiftLinearMap_pow_zero_of_lt p k v ⟨j.val - 1, by omega⟩ (by dsimp; omega)
 
 private lemma one_add_shiftLinearMap_pow_prime (p : ℕ) [Fact p.Prime] :
     (1 + shiftLinearMap p) ^ p = 1 := by
   have hp : p.Prime := Fact.out
   have hNp : shiftLinearMap p ^ p = 0 := LinearMap.ext fun v ↦ funext fun j ↦
-    shiftLinearMap_pow_zero_of_lt p p v j j.2
+    shiftLinearMap_pow_zero_of_lt p p v j j.isLt
   have hp0 : (p : Module.End (ZMod p) (Fin p → ZMod p)) = 0 := LinearMap.ext fun v ↦ funext fun j ↦
     by change ((p : ℕ) • v) j = 0; simp [Pi.smul_apply, nsmul_eq_mul]
   rw [add_comm, (Commute.one_right (shiftLinearMap p)).add_pow, Finset.sum_range_succ,
@@ -570,22 +576,22 @@ private lemma unipotentShift_not_dvd_of_identity (p : ℕ) [Fact p.Prime] (C : �
   have hp : p.Prime := Fact.out; have hp2 : 2 ≤ p := hp.two_le
   let N : Module.End (ZMod p) (Fin p → ZMod p) := shiftLinearMap p
   let T : Module.End (ZMod p) (Fin p → ZMod p) := 1 + N
-  have hN_pres : ∀ (r : ℕ) (v : Fin p → ZMod p), (∀ j : Fin p, j.1 < r → v j = 0) →
-      ∀ j : Fin p, j.1 < r + 1 → (N v) j = 0 := fun r v hv j hj ↦ by
-    change (if h : j.1 = 0 then 0 else v ⟨j.1 - 1, by omega⟩) = 0
+  have hN_pres : ∀ (r : ℕ) (v : Fin p → ZMod p), (∀ j : Fin p, j.val < r → v j = 0) →
+      ∀ j : Fin p, j.val < r + 1 → (N v) j = 0 := fun r v hv j hj ↦ by
+    change (if h : j.val = 0 then 0 else v ⟨j.val - 1, by omega⟩) = 0
     split_ifs with h0
     · rfl
-    · exact hv ⟨j.1 - 1, by omega⟩ (by dsimp only; omega)
-  have hT_pres : ∀ (k r : ℕ) (v : Fin p → ZMod p), (∀ j : Fin p, j.1 < r → v j = 0) →
-      ∀ j : Fin p, j.1 < r → ((T ^ k) v) j = 0 := fun k ↦ by
+    · exact hv ⟨j.val - 1, by omega⟩ (by dsimp only; omega)
+  have hT_pres : ∀ (k r : ℕ) (v : Fin p → ZMod p), (∀ j : Fin p, j.val < r → v j = 0) →
+      ∀ j : Fin p, j.val < r → ((T ^ k) v) j = 0 := fun k ↦ by
     induction k with
     | zero => exact fun _ _ hv j hj ↦ hv j hj
     | succ k ih =>
       intro r v hv j hj; rw [pow_succ', mul_apply_eq_comp]
       change ((T ^ k) v) j + (N ((T ^ k) v)) j = 0
       rw [ih r v hv j hj, hN_pres r ((T ^ k) v) (ih r v hv) j (by omega), add_zero]
-  have hT_sub : ∀ (k r : ℕ) (v : Fin p → ZMod p), (∀ j : Fin p, j.1 < r → v j = 0) →
-      ∀ j : Fin p, j.1 < r + 1 → (v - (T ^ k) v) j = 0 := fun k ↦ by
+  have hT_sub : ∀ (k r : ℕ) (v : Fin p → ZMod p), (∀ j : Fin p, j.val < r → v j = 0) →
+      ∀ j : Fin p, j.val < r + 1 → (v - (T ^ k) v) j = 0 := fun k ↦ by
     induction k with
     | zero => intro _ _ _ _ _; simp
     | succ k ih =>
@@ -596,7 +602,7 @@ private lemma unipotentShift_not_dvd_of_identity (p : ℕ) [Fact p.Prime] (C : �
       rw [hd, Pi.sub_apply, ih r v hv j hj, hN_pres r _ (hT_pres k r v hv) j hj, sub_zero]
   let W : ℕ → Subgroup (UnipotentShiftWitness p) := fun m ↦
     if m = 0 then ⊤ else
-      { carrier := {g | g.right = 1 ∧ ∀ j : Fin p, j.1 + 1 < m →
+      { carrier := {g | g.right = 1 ∧ ∀ j : Fin p, j.val + 1 < m →
           Multiplicative.toAdd g.left j = 0}
         one_mem' := by simp
         mul_mem' := fun {a b} ha hb ↦ ⟨by simp [ha.1, hb.1], fun j hj ↦ by
@@ -604,7 +610,7 @@ private lemma unipotentShift_not_dvd_of_identity (p : ℕ) [Fact p.Prime] (C : �
         inv_mem' := fun {a} ha ↦ ⟨by simp [ha.1], fun j hj ↦ by
           simp [SemidirectProduct.inv_left, ha.1, ha.2 j hj]⟩ }
   have hWm : ∀ {m : ℕ}, 1 ≤ m → ∀ {g : UnipotentShiftWitness p},
-      g ∈ W m ↔ g.right = 1 ∧ ∀ j : Fin p, j.1 + 1 < m → Multiplicative.toAdd g.left j = 0 :=
+      g ∈ W m ↔ g.right = 1 ∧ ∀ j : Fin p, j.val + 1 < m → Multiplicative.toAdd g.left j = 0 :=
     fun {m} hm _ ↦ by simp [W, show m ≠ 0 by omega]
   have hWi : ∀ {m : ℕ}, 1 ≤ m → ∀ {g : UnipotentShiftWitness p},
       g ∈ W m → g = SemidirectProduct.inl g.left := fun hm _ hg ↦
@@ -624,7 +630,7 @@ private lemma unipotentShift_not_dvd_of_identity (p : ℕ) [Fact p.Prime] (C : �
     rw [hr, show g.left = Multiplicative.ofAdd (Multiplicative.toAdd g.left) from rfl,
       unipotentShiftAut_pow_apply, toAdd_ofAdd]
     exact hT_pres r (m - 1) _ (fun i hi ↦ ((hWm hm).mp hg).2 i (by omega)) j (by omega)⟩
-  let e0 : Fin p → ZMod p := fun j ↦ if j.1 = 0 then 1 else 0
+  let e0 : Fin p → ZMod p := fun j ↦ if j.val = 0 then 1 else 0
   let s : UnipotentShiftWitness p := SemidirectProduct.inr (Multiplicative.ofAdd (1 : ℤ))
   let x : UnipotentShiftWitness p := SemidirectProduct.inl (Multiplicative.ofAdd e0)
   have hx1 : x ∈ W 1 := (hWm le_rfl).mpr ⟨rfl, fun _ hj ↦ by omega⟩
@@ -682,13 +688,13 @@ private lemma unipotentShift_not_dvd_of_identity (p : ℕ) [Fact p.Prime] (C : �
         change (unipotentShiftAut p ^ (k : ℤ)) (Multiplicative.ofAdd (T e0)) = _
         rw [zpow_natCast, unipotentShiftAut_pow_apply, ← mul_apply_eq_comp, ← pow_succ]
       rw [hact, ← ofAdd_add, Finset.sum_range_succ]
-  have hT_choose : ∀ (r : ℕ) (j : Fin p), ((T ^ r) e0) j = (r.choose j.1 : ZMod p) := fun r ↦ by
+  have hT_choose : ∀ (r : ℕ) (j : Fin p), ((T ^ r) e0) j = (r.choose j.val : ZMod p) := fun r ↦ by
     induction r with
     | zero =>
       intro j; simp only [pow_zero, one_apply_eq_self, e0]
       split_ifs with hj
       · simp [hj]
-      · simp [Nat.choose_eq_zero_of_lt (by omega : 0 < j.1)]
+      · simp [Nat.choose_eq_zero_of_lt (by omega : 0 < j.val)]
     | succ r ih =>
       rintro ⟨k, hk⟩; rw [pow_succ', mul_apply_eq_comp]
       change ((T ^ r) e0) ⟨k, hk⟩ + (if h : k = 0 then 0 else ((T ^ r) e0) ⟨k - 1, by omega⟩) = _
@@ -753,10 +759,10 @@ private lemma hallPetrescu_leading_term_of_free.{u} (p : ℕ) [Fact p.Prime]
             (hW_top (r + 1) (by omega) (by omega)))
           (iSup_le fun a ↦ by
             rw [Subgroup.map_commutator]
-            have hstep := hW_comm (a.1 + 1) (r - a.1) (by omega) (by omega) (by omega)
-            rw [show a.1 + 1 + (r - a.1) + 1 = r + 2 by omega] at hstep
-            exact (Subgroup.commutator_mono (ih (a.1 + 1) (by omega) (by omega) (by omega))
-              (ih (r - a.1) (by omega) (by omega) (by omega))).trans hstep)
+            have hstep := hW_comm (a.val + 1) (r - a.val) (by omega) (by omega) (by omega)
+            rw [show a.val + 1 + (r - a.val) + 1 = r + 2 by omega] at hstep
+            exact (Subgroup.commutator_mono (ih (a.val + 1) (by omega) (by omega) (by omega))
+              (ih (r - a.val) (by omega) (by omega) (by omega))).trans hstep)
   have hψ_cp : ψ (c p) = Group.blackburnSeq s x (p - 1) ^ C := by
     have hmem := hψ_U (p + 1) (by omega) le_rfl (Subgroup.mem_map_of_mem ψ hC_mem)
     rw [hWp1, Subgroup.mem_bot, map_mul, map_inv, map_zpow, MonoidHom.map_blackburnSeq, hψX,
@@ -839,7 +845,7 @@ private lemma exists_maximalClassSeries_diff (hG : IsMaximalClassPGroup p G) {n 
     ∃ u ∈ Group.maximalClassSeries G j, u ∉ Group.maximalClassSeries G (j + 1) := by
   have hp : p.Prime := Fact.out
   have : Finite G := hG.finite
-  refine IsConcreteLE.not_le_iff_exists.mp fun hle ↦ ?_
+  refine not_le_iff_exists_mem_notMem.mp fun hle ↦ ?_
   have hc := Subgroup.card_le_of_le hle
   rw [hG.natCard_maximalClassSeries hcard hn (by omega),
     hG.natCard_maximalClassSeries hcard hn (by omega)] at hc
@@ -1222,7 +1228,7 @@ theorem degreeOfCommutativity_pos_of_gt_add_one (hG : IsMaximalClassPGroup p G) 
 maximal-class $p$-group of order $p^n$ with $p + 1 < n$ is exceptional. -/
 theorem not_isExceptional_of_gt_add_one (hG : IsMaximalClassPGroup p G) {n : ℕ}
     (hcard : Nat.card G = p ^ n) (hn : p + 1 < n) :
-    ¬ IsExceptionalMaximalClassPGroup p G :=
+    ¬ PaperLib.IsExceptionalMaximalClassPGroup p G :=
   (hG.degreeOfCommutativity_pos_iff_not_exceptional hcard (by
     have := Fact.out (p := p.Prime); have := this.two_le; omega)).mp
     (hG.degreeOfCommutativity_pos_of_gt_add_one hcard hn)

@@ -421,16 +421,17 @@ def paddedTree {w : Sym2 V → ℝ}
     (K M L h : ℕ) (π : V ≃ Fin (Fintype.card V)) (m : Fin M) (t : ℕ) :
     SimpleGraph (survivingSet w hw K M L h π m t) :=
   SimpleGraph.fromRel fun a b : survivingSet w hw K M L h π m t ↦
-    a.1 ≠ b.1 ∧
-      (treeParent hw K M L h π m t a.1 = b.1 ∨ treeParent hw K M L h π m t b.1 = a.1)
+    a.val ≠ b.val ∧
+      (treeParent hw K M L h π m t a.val = b.val ∨ treeParent hw K M L h π m t b.val = a.val)
 
 lemma paddedTree_adj_iff {w : Sym2 V → ℝ}
     (hw : ∀ ⦃x y : V⦄, (completeGraph V).Adj x y → 0 ≤ w s(x, y))
     (K M L h : ℕ) (π : V ≃ Fin (Fintype.card V)) (m : Fin M) (t : ℕ)
     {a b : survivingSet w hw K M L h π m t} :
     (paddedTree hw K M L h π m t).Adj a b ↔
-      a.1 ≠ b.1 ∧
-        (treeParent hw K M L h π m t a.1 = b.1 ∨ treeParent hw K M L h π m t b.1 = a.1) := by
+      a.val ≠ b.val ∧
+        (treeParent hw K M L h π m t a.val = b.val ∨
+            treeParent hw K M L h π m t b.val = a.val) := by
   simp only [paddedTree, SimpleGraph.fromRel_adj, ne_eq, Subtype.ext_iff]
   constructor
   · rintro ⟨_, ⟨h1, h2 | h2⟩ | ⟨h1, h2 | h2⟩⟩
@@ -450,25 +451,25 @@ lemma jumpLevel_strictMono_of_adj {C : ℝ} {w : Sym2 V → ℝ}
     let L := numScales (Fintype.card V) C
     ∀ {a b : survivingSet w hw K M L h π m t},
       (paddedTree hw K M L h π m t).Adj a b →
-        (treeParent hw K M L h π m t a.1 = b.1 ∧
-          jumpLevel hw K M L h π m t a.1 < jumpLevel hw K M L h π m t b.1) ∨
-        (treeParent hw K M L h π m t b.1 = a.1 ∧
-          jumpLevel hw K M L h π m t b.1 < jumpLevel hw K M L h π m t a.1) := by
+        (treeParent hw K M L h π m t a.val = b.val ∧
+          jumpLevel hw K M L h π m t a.val < jumpLevel hw K M L h π m t b.val) ∨
+        (treeParent hw K M L h π m t b.val = a.val ∧
+          jumpLevel hw K M L h π m t b.val < jumpLevel hw K M L h π m t a.val) := by
   intro K L a b hadj
   rcases (paddedTree_adj_iff hw K M L h π m t).mp hadj with ⟨hne, hab | hba⟩
-  · by_cases har : a.1 = π.symm 0
-    · have ha_top : treeParent hw K M L h π m t a.1 = a.1 := by
+  · by_cases har : a.val = π.symm 0
+    · have ha_top : treeParent hw K M L h π m t a.val = a.val := by
         rw [har, treeParent_root]
       exact absurd (ha_top.symm.trans hab) hne
     · refine Or.inl ⟨hab, ?_⟩
-      have hinc := jumpLevel_lt_jumpLevel_treeParent hw_poly hw hC hn hh M π m t a.2 har
+      have hinc := jumpLevel_lt_jumpLevel_treeParent hw_poly hw hC hn hh M π m t a.property har
       simpa [K, L, hab] using hinc
-  · by_cases hbr : b.1 = π.symm 0
-    · have hb_top : treeParent hw K M L h π m t b.1 = b.1 := by
+  · by_cases hbr : b.val = π.symm 0
+    · have hb_top : treeParent hw K M L h π m t b.val = b.val := by
         rw [hbr, treeParent_root]
       exact absurd (hb_top.symm.trans hba) hne.symm
     · refine Or.inr ⟨hba, ?_⟩
-      have hinc := jumpLevel_lt_jumpLevel_treeParent hw_poly hw hC hn hh M π m t b.2 hbr
+      have hinc := jumpLevel_lt_jumpLevel_treeParent hw_poly hw hC hn hh M π m t b.property hbr
       simpa [K, L, hba] using hinc
 
 private lemma treeParent_chain_reaches_root {C : ℝ} {w : Sym2 V → ℝ}
@@ -483,34 +484,35 @@ private lemma treeParent_chain_reaches_root {C : ℝ} {w : Sym2 V → ℝ}
         ⟨π.symm 0, root_mem_survivingSet w hw K M L h π m t⟩ := by
   intro K L a
   have hwf : ∀ d : ℕ, ∀ x : survivingSet w hw K M L h π m t,
-      L - jumpLevel hw K M L h π m t x.1 ≤ d →
+      L - jumpLevel hw K M L h π m t x.val ≤ d →
         (paddedTree hw K M L h π m t).Reachable x
           ⟨π.symm 0, root_mem_survivingSet w hw K M L h π m t⟩ := by
     intro d
     induction d with
     | zero =>
       intro x hx
-      by_cases hxr : x.1 = π.symm 0
+      by_cases hxr : x.val = π.symm 0
       · have hsub : x = ⟨π.symm 0,
             root_mem_survivingSet w hw K M L h π m t⟩ := Subtype.ext hxr
         rw [hsub]
-      · have hlt : jumpLevel hw K M L h π m t x.1 < L :=
+      · have hlt : jumpLevel hw K M L h π m t x.val < L :=
           jumpLevel_lt_L hw_poly hw hC hn hh M π m t hxr
         omega
     | succ d ih =>
       intro x hx
-      by_cases hxr : x.1 = π.symm 0
+      by_cases hxr : x.val = π.symm 0
       · have hsub : x = ⟨π.symm 0,
             root_mem_survivingSet w hw K M L h π m t⟩ := Subtype.ext hxr
         rw [hsub]
       · let y : survivingSet w hw K M L h π m t :=
-          ⟨treeParent hw K M L h π m t x.1, treeParent_mem_survivingSet hw K M L h π m t x.2⟩
+          ⟨treeParent hw K M L h π m t x.val, treeParent_mem_survivingSet hw K M L h π m t
+              x.property⟩
         have hadj : (paddedTree hw K M L h π m t).Adj x y :=
           (paddedTree_adj_iff hw K M L h π m t).mpr
             ⟨(treeParent_ne_of_ne_root hw_poly hw hC hn hh M π m t hxr).symm, Or.inl rfl⟩
-        have hinc : jumpLevel hw K M L h π m t x.1 < jumpLevel hw K M L h π m t y.1 :=
-          jumpLevel_lt_jumpLevel_treeParent hw_poly hw hC hn hh M π m t x.2 hxr
-        have hlt_L : jumpLevel hw K M L h π m t x.1 < L :=
+        have hinc : jumpLevel hw K M L h π m t x.val < jumpLevel hw K M L h π m t y.val :=
+          jumpLevel_lt_jumpLevel_treeParent hw_poly hw hC hn hh M π m t x.property hxr
+        have hlt_L : jumpLevel hw K M L h π m t x.val < L :=
           jumpLevel_lt_L hw_poly hw hC hn hh M π m t hxr
         have hreach_y := ih y (by omega)
         exact (Adj.reachable hadj).trans hreach_y
@@ -539,7 +541,7 @@ theorem paddedTree_isTree {C : ℝ} {w : Sym2 V → ℝ}
   have hne_c : c.support.toFinset.Nonempty :=
     ⟨u, List.mem_toFinset.mpr c.start_mem_support⟩
   obtain ⟨z, hz_mem, hz_min⟩ := Finset.exists_min_image c.support.toFinset
-    (fun x : survivingSet w hw K M L h π m t ↦ jumpLevel hw K M L h π m t x.1) hne_c
+    (fun x : survivingSet w hw K M L h π m t ↦ jumpLevel hw K M L h π m t x.val) hne_c
   have hz_supp : z ∈ c.support := List.mem_toFinset.mp hz_mem
   let c' := c.rotate z hz_supp
   have hc' : c'.IsCycle := hc.rotate hz_supp
@@ -550,9 +552,9 @@ theorem paddedTree_isTree {C : ℝ} {w : Sym2 V → ℝ}
   have hpen_supp : c'.penultimate ∈ c'.support := c'.getVert_mem_support (c'.length - 1)
   have hsnd_c : c'.snd ∈ c.support := (c.mem_support_rotate_iff z hz_supp).mp hsnd_supp
   have hpen_c : c'.penultimate ∈ c.support := (c.mem_support_rotate_iff z hz_supp).mp hpen_supp
-  have hle_snd : jumpLevel hw K M L h π m t z.1 ≤ jumpLevel hw K M L h π m t c'.snd.1 :=
+  have hle_snd : jumpLevel hw K M L h π m t z.val ≤ jumpLevel hw K M L h π m t c'.snd.val :=
     hz_min c'.snd (List.mem_toFinset.mpr hsnd_c)
-  have hle_pen : jumpLevel hw K M L h π m t z.1 ≤ jumpLevel hw K M L h π m t c'.penultimate.1 :=
+  have hle_pen : jumpLevel hw K M L h π m t z.val ≤ jumpLevel hw K M L h π m t c'.penultimate.val :=
     hz_min c'.penultimate (List.mem_toFinset.mpr hpen_c)
   have h1 := jumpLevel_strictMono_of_adj hw_poly hw hC hn hh M π m t hadj₁
   have h2 := jumpLevel_strictMono_of_adj hw_poly hw hC hn hh M π m t hadj₂.symm
@@ -599,15 +601,15 @@ noncomputable def paddedEdgeWalk {w : Sym2 V → ℝ}
     (K M L h : ℕ) (hh : 1 ≤ h)
     (π : V ≃ Fin (Fintype.card V)) (m : Fin M) (t : ℕ)
     {a b : survivingSet w hw K M L h π m t}
-    (_hadj : (paddedTree hw K M L h π m t).Adj a b) : (completeGraph V).Walk a.1 b.1 := by
+    (_hadj : (paddedTree hw K M L h π m t).Adj a b) : (completeGraph V).Walk a.val b.val := by
   classical
   have hpos : 1 ≤ 2 * smallHops h t := by
     have := one_le_smallHops hh t
     omega
-  exact if _ : jumpLevel hw K M L h π m t a.1 < jumpLevel hw K M L h π m t b.1 then
-    Classical.choose (exists_isPath_completeHopDist hw hpos a.1 b.1)
+  exact if _ : jumpLevel hw K M L h π m t a.val < jumpLevel hw K M L h π m t b.val then
+    Classical.choose (exists_isPath_completeHopDist hw hpos a.val b.val)
   else
-    (Classical.choose (exists_isPath_completeHopDist hw hpos b.1 a.1)).reverse
+    (Classical.choose (exists_isPath_completeHopDist hw hpos b.val a.val)).reverse
 
 lemma paddedEdgeWalk_def {w : Sym2 V → ℝ}
     (hw : ∀ ⦃x y : V⦄, (completeGraph V).Adj x y → 0 ≤ w s(x, y))
@@ -620,10 +622,10 @@ lemma paddedEdgeWalk_def {w : Sym2 V → ℝ}
       have hpos : 1 ≤ 2 * smallHops h t := by
         have := one_le_smallHops hh t
         omega
-      exact if _ : jumpLevel hw K M L h π m t a.1 < jumpLevel hw K M L h π m t b.1 then
-        Classical.choose (exists_isPath_completeHopDist hw hpos a.1 b.1)
+      exact if _ : jumpLevel hw K M L h π m t a.val < jumpLevel hw K M L h π m t b.val then
+        Classical.choose (exists_isPath_completeHopDist hw hpos a.val b.val)
       else
-        (Classical.choose (exists_isPath_completeHopDist hw hpos b.1 a.1)).reverse := rfl
+        (Classical.choose (exists_isPath_completeHopDist hw hpos b.val a.val)).reverse := rfl
 
 lemma paddedEdgeWalk_reverse {C : ℝ} {w : Sym2 V → ℝ}
     (hw_poly : (completeGraph V).HasPolyBoundedWeights C w)
@@ -641,11 +643,11 @@ lemma paddedEdgeWalk_reverse {C : ℝ} {w : Sym2 V → ℝ}
   have h1 := jumpLevel_strictMono_of_adj hw_poly hw hC hn hh M π m t hadj
   rw [paddedEdgeWalk_def, paddedEdgeWalk_def]
   rcases h1 with ⟨_, hlt⟩ | ⟨_, hlt⟩
-  · change jumpLevel hw K M L h π m t a.1 < jumpLevel hw K M L h π m t b.1 at hlt
-    have hnot : ¬ jumpLevel hw K M L h π m t b.1 < jumpLevel hw K M L h π m t a.1 := by omega
+  · change jumpLevel hw K M L h π m t a.val < jumpLevel hw K M L h π m t b.val at hlt
+    have hnot : ¬ jumpLevel hw K M L h π m t b.val < jumpLevel hw K M L h π m t a.val := by omega
     simp only [hlt, hnot, ↓reduceDIte]
-  · change jumpLevel hw K M L h π m t b.1 < jumpLevel hw K M L h π m t a.1 at hlt
-    have hnot : ¬ jumpLevel hw K M L h π m t a.1 < jumpLevel hw K M L h π m t b.1 := by omega
+  · change jumpLevel hw K M L h π m t b.val < jumpLevel hw K M L h π m t a.val at hlt
+    have hnot : ¬ jumpLevel hw K M L h π m t a.val < jumpLevel hw K M L h π m t b.val := by omega
     simp only [hlt, hnot, ↓reduceDIte, Walk.reverse_reverse]
 
 /-- Edge weight on `paddedTree`, given by twice the scale radius at the lower endpoint level. -/
@@ -654,8 +656,8 @@ noncomputable def paddedEdgeWeight {w : Sym2 V → ℝ}
     (K M L h : ℕ) (π : V ≃ Fin (Fintype.card V)) (m : Fin M) (t : ℕ)
     (e : Sym2 (survivingSet w hw K M L h π m t)) : ℝ :=
   Sym2.lift ⟨fun a b ↦
-    2 * scaleRadius K M (min (jumpLevel hw K M L h π m t a.1)
-      (jumpLevel hw K M L h π m t b.1)) m,
+    2 * scaleRadius K M (min (jumpLevel hw K M L h π m t a.val)
+      (jumpLevel hw K M L h π m t b.val)) m,
     fun a b ↦ by dsimp only; rw [min_comm]⟩ e
 
 @[simp, grind =]
@@ -664,8 +666,8 @@ lemma paddedEdgeWeight_mk {w : Sym2 V → ℝ}
     (K M L h : ℕ) (π : V ≃ Fin (Fintype.card V)) (m : Fin M) (t : ℕ)
     (a b : survivingSet w hw K M L h π m t) :
     paddedEdgeWeight hw K M L h π m t s(a, b) =
-      2 * scaleRadius K M (min (jumpLevel hw K M L h π m t a.1)
-        (jumpLevel hw K M L h π m t b.1)) m := rfl
+      2 * scaleRadius K M (min (jumpLevel hw K M L h π m t a.val)
+        (jumpLevel hw K M L h π m t b.val)) m := rfl
 
 /-- Rooted dominating weighted partial tree embedding built from surviving vertices. -/
 noncomputable def paddedWeightedEmbedding {C : ℝ} {w : Sym2 V → ℝ}
@@ -748,30 +750,30 @@ private lemma paddedEdgeWalk_weight_le {C : ℝ} {w : Sym2 V → ℝ}
   have hmono := jumpLevel_strictMono_of_adj hw_poly hw hC hn hh M π m t hadj
   rw [paddedEdgeWalk_def]
   rcases hmono with ⟨hp, hlt⟩ | ⟨hp, hlt⟩
-  · change treeParent hw K M L h π m t a.1 = b.1 at hp
-    change jumpLevel hw K M L h π m t a.1 < jumpLevel hw K M L h π m t b.1 at hlt
-    have hne : a.1 ≠ π.symm 0 := by
+  · change treeParent hw K M L h π m t a.val = b.val at hp
+    change jumpLevel hw K M L h π m t a.val < jumpLevel hw K M L h π m t b.val at hlt
+    have hne : a.val ≠ π.symm 0 := by
       intro har
-      have hmin : jumpLevel hw K M L h π m t a.1 = L := by rw [har, jumpLevel_root]
-      have hle_b : jumpLevel hw K M L h π m t b.1 ≤ L := jumpLevel_le_L hw K M L h π m t b.1
+      have hmin : jumpLevel hw K M L h π m t a.val = L := by rw [har, jumpLevel_root]
+      have hle_b : jumpLevel hw K M L h π m t b.val ≤ L := jumpLevel_le_L hw K M L h π m t b.val
       omega
-    have hsp := hspec_a (x := a.1) (y := b.1)
+    have hsp := hspec_a (x := a.val) (y := b.val)
     rw [paddedEdgeWeight_mk, min_eq_left hlt.le]
     simp only [hlt, ↓reduceDIte]
-    exact ⟨hsp.2.2.le.trans (hrw a.2 hp hne), hsp.2.1.trans h2small⟩
-  · change treeParent hw K M L h π m t b.1 = a.1 at hp
-    change jumpLevel hw K M L h π m t b.1 < jumpLevel hw K M L h π m t a.1 at hlt
-    have hne : b.1 ≠ π.symm 0 := by
+    exact ⟨hsp.2.2.le.trans (hrw a.property hp hne), hsp.2.1.trans h2small⟩
+  · change treeParent hw K M L h π m t b.val = a.val at hp
+    change jumpLevel hw K M L h π m t b.val < jumpLevel hw K M L h π m t a.val at hlt
+    have hne : b.val ≠ π.symm 0 := by
       intro hbr
-      have hmin : jumpLevel hw K M L h π m t b.1 = L := by rw [hbr, jumpLevel_root]
-      have hle_a : jumpLevel hw K M L h π m t a.1 ≤ L := jumpLevel_le_L hw K M L h π m t a.1
+      have hmin : jumpLevel hw K M L h π m t b.val = L := by rw [hbr, jumpLevel_root]
+      have hle_a : jumpLevel hw K M L h π m t a.val ≤ L := jumpLevel_le_L hw K M L h π m t a.val
       omega
-    have hsp := hspec_a (x := b.1) (y := a.1)
-    have hnot : ¬ jumpLevel hw K M L h π m t a.1 < jumpLevel hw K M L h π m t b.1 := by omega
+    have hsp := hspec_a (x := b.val) (y := a.val)
+    have hnot : ¬ jumpLevel hw K M L h π m t a.val < jumpLevel hw K M L h π m t b.val := by omega
     rw [paddedEdgeWeight_mk, min_eq_right hlt.le]
     simp only [hnot, ↓reduceDIte, Walk.length_reverse]
     rw [Walk.weight_reverse (fun x y ↦ by rw [Sym2.eq_swap])]
-    exact ⟨hsp.2.2.le.trans (hrw b.2 hp hne), hsp.2.1.trans h2small⟩
+    exact ⟨hsp.2.2.le.trans (hrw b.property hp hne), hsp.2.1.trans h2small⟩
 
 /-- `paddedWeightedEmbedding` dominates edge weights `w` on `completeGraph V`. -/
 theorem paddedWeightedEmbedding_isDominating {C : ℝ} {w : Sym2 V → ℝ}
@@ -802,30 +804,31 @@ theorem paddedWeightedEmbedding_walk_length_le {C : ℝ} {w : Sym2 V → ℝ}
   have hdepth_le : ∀ x : E.vertices, E.tree.dist x r₀ ≤ L := by
     intro x
     have hwf : ∀ d : ℕ, ∀ y : E.vertices,
-        L - jumpLevel hw K M L h π m t y.1 ≤ d → E.tree.dist y r₀ ≤ d := by
+        L - jumpLevel hw K M L h π m t y.val ≤ d → E.tree.dist y r₀ ≤ d := by
       intro d
       induction d with
       | zero =>
         intro y hy
-        by_cases hyr : y.1 = π.symm 0
+        by_cases hyr : y.val = π.symm 0
         · have hsub : y = r₀ := Subtype.ext hyr
           rw [hsub, dist_self]
-        · have hlt : jumpLevel hw K M L h π m t y.1 < L :=
+        · have hlt : jumpLevel hw K M L h π m t y.val < L :=
             jumpLevel_lt_L hw_poly hw hC hn hh M π m t hyr
           omega
       | succ d ih =>
         intro y hy
-        by_cases hyr : y.1 = π.symm 0
+        by_cases hyr : y.val = π.symm 0
         · have hsub : y = r₀ := Subtype.ext hyr
           rw [hsub, dist_self]; exact Nat.zero_le _
         · let p : E.vertices :=
-            ⟨treeParent hw K M L h π m t y.1, treeParent_mem_survivingSet hw K M L h π m t y.2⟩
+            ⟨treeParent hw K M L h π m t y.val, treeParent_mem_survivingSet hw K M L h π m t
+                y.property⟩
           have hadj : E.tree.Adj y p :=
             (paddedTree_adj_iff hw K M L h π m t).mpr
               ⟨(treeParent_ne_of_ne_root hw_poly hw hC hn hh M π m t hyr).symm, Or.inl rfl⟩
-          have hinc : jumpLevel hw K M L h π m t y.1 < jumpLevel hw K M L h π m t p.1 :=
-            jumpLevel_lt_jumpLevel_treeParent hw_poly hw hC hn hh M π m t y.2 hyr
-          have hlt_L : jumpLevel hw K M L h π m t y.1 < L :=
+          have hinc : jumpLevel hw K M L h π m t y.val < jumpLevel hw K M L h π m t p.val :=
+            jumpLevel_lt_jumpLevel_treeParent hw_poly hw hC hn hh M π m t y.property hyr
+          have hlt_L : jumpLevel hw K M L h π m t y.val < L :=
             jumpLevel_lt_L hw_poly hw hC hn hh M π m t hyr
           have hdp : E.tree.dist p r₀ ≤ d := ih p (by omega)
           have hreach : E.tree.Reachable p r₀ := by
@@ -872,14 +875,14 @@ theorem paddedWeightedEmbedding_walk_length_le {C : ℝ} {w : Sym2 V → ℝ}
 private lemma sum_two_pow_sub_le (K M i : ℕ) (m : Fin M) :
     ∑ j ∈ Finset.range (i + 1), scaleRadius K M j m ≤ 2 * scaleRadius K M i m := by
   have hr : ∀ j : ℕ, scaleRadius K M j m =
-      (1 + (m.1 : ℝ) / M) * (2 : ℝ) ^ (- (K : ℤ)) * (2 : ℝ) ^ j := fun j ↦ by
+      (1 + (m.val : ℝ) / M) * (2 : ℝ) ^ (- (K : ℤ)) * (2 : ℝ) ^ j := fun j ↦ by
     rw [scaleRadius_def, sub_eq_neg_add, zpow_add₀ (by norm_num), zpow_natCast]
     ring
   simp_rw [hr, ← Finset.mul_sum]
   have hgeom : ∑ j ∈ Finset.range (i + 1), (2 : ℝ) ^ j = (2 : ℝ) ^ (i + 1) - 1 := by
     have := geom_sum_mul (2 : ℝ) (i + 1)
     linarith
-  have hpos : 0 ≤ (1 + (m.1 : ℝ) / M) * (2 : ℝ) ^ (- (K : ℤ)) := by positivity
+  have hpos : 0 ≤ (1 + (m.val : ℝ) / M) * (2 : ℝ) ^ (- (K : ℤ)) := by positivity
   rw [hgeom, pow_succ']
   nlinarith
 
@@ -894,92 +897,93 @@ theorem treeDist_le_of_sameCluster {C : ℝ} {w : Sym2 V → ℝ}
     let L := numScales (Fintype.card V) C
     let E := paddedWeightedEmbedding hw_poly hw hC hn hh π m t
     ∀ (x y : E.vertices) (i : ℕ),
-      i ≤ 2 * K → sameCluster hw K M L h π m t i x.1 y.1 →
+      i ≤ 2 * K → sameCluster hw K M L h π m t i x.val y.val →
         E.treeDist x y ≤ 8 * scaleRadius K M i m := by
   classical
   intro K L E x y i hi hsame
   have hup : ∀ z : E.vertices,
       ∃ (w₀ : E.vertices) (p : E.tree.Walk z w₀),
-        sameCluster hw K M L h π m t i z.1 w₀.1 ∧
-        i < jumpLevel hw K M L h π m t w₀.1 ∧
+        sameCluster hw K M L h π m t i z.val w₀.val ∧
+        i < jumpLevel hw K M L h π m t w₀.val ∧
         (p.weight fun a b ↦ E.treeWeight s(a, b)) ≤
           2 * ∑ j ∈ Finset.range (i + 1), scaleRadius K M j m := by
     intro z
     have hwf : ∀ d : ℕ, ∀ u : E.vertices,
-        (i + 1) - jumpLevel hw K M L h π m t u.1 ≤ d →
+        (i + 1) - jumpLevel hw K M L h π m t u.val ≤ d →
           ∃ (w₀ : E.vertices) (p : E.tree.Walk u w₀),
-            sameCluster hw K M L h π m t i u.1 w₀.1 ∧
-            i < jumpLevel hw K M L h π m t w₀.1 ∧
+            sameCluster hw K M L h π m t i u.val w₀.val ∧
+            i < jumpLevel hw K M L h π m t w₀.val ∧
             (p.weight fun a b ↦ E.treeWeight s(a, b)) ≤
-              2 * ∑ j ∈ Finset.Ico (jumpLevel hw K M L h π m t u.1) (i + 1),
+              2 * ∑ j ∈ Finset.Ico (jumpLevel hw K M L h π m t u.val) (i + 1),
                 scaleRadius K M j m := by
       intro d
       induction d with
       | zero =>
         intro u hu
-        have hlt : i < jumpLevel hw K M L h π m t u.1 := by omega
-        refine ⟨u, Walk.nil, sameCluster_refl hw K M L h π m t i u.1, hlt, ?_⟩
+        have hlt : i < jumpLevel hw K M L h π m t u.val := by omega
+        refine ⟨u, Walk.nil, sameCluster_refl hw K M L h π m t i u.val, hlt, ?_⟩
         rw [Walk.weight_nil]
         exact mul_nonneg zero_le_two (Finset.sum_nonneg fun _ _ ↦ scaleRadius_nonneg _ _ _ _)
       | succ d ih =>
         intro u hu
-        by_cases hiu : i < jumpLevel hw K M L h π m t u.1
-        · refine ⟨u, Walk.nil, sameCluster_refl hw K M L h π m t i u.1, hiu, ?_⟩
+        by_cases hiu : i < jumpLevel hw K M L h π m t u.val
+        · refine ⟨u, Walk.nil, sameCluster_refl hw K M L h π m t i u.val, hiu, ?_⟩
           rw [Walk.weight_nil]
           exact mul_nonneg zero_le_two (Finset.sum_nonneg fun _ _ ↦ scaleRadius_nonneg _ _ _ _)
-        · have hj_le : jumpLevel hw K M L h π m t u.1 ≤ i := by omega
-          have hur : u.1 ≠ π.symm 0 := by
+        · have hj_le : jumpLevel hw K M L h π m t u.val ≤ i := by omega
+          have hur : u.val ≠ π.symm 0 := by
             intro hru
-            have hroot_L : jumpLevel hw K M L h π m t u.1 = L := by rw [hru, jumpLevel_root]
+            have hroot_L : jumpLevel hw K M L h π m t u.val = L := by rw [hru, jumpLevel_root]
             have hL_eq : L = 2 * K + 1 := numScales_def _ _
             omega
           let v : E.vertices :=
-            ⟨treeParent hw K M L h π m t u.1, treeParent_mem_survivingSet hw K M L h π m t u.2⟩
+            ⟨treeParent hw K M L h π m t u.val, treeParent_mem_survivingSet hw K M L h π m t
+                u.property⟩
           have hadj : E.tree.Adj u v :=
             (paddedTree_adj_iff hw K M L h π m t).mpr
               ⟨(treeParent_ne_of_ne_root hw_poly hw hC hn hh M π m t hur).symm, Or.inl rfl⟩
-          have hinc : jumpLevel hw K M L h π m t u.1 < jumpLevel hw K M L h π m t v.1 :=
-            jumpLevel_lt_jumpLevel_treeParent hw_poly hw hC hn hh M π m t u.2 hur
-          have hsame_uv : sameCluster hw K M L h π m t i u.1 v.1 :=
-            sameCluster_mono hw hj_le (clusterRep_spec hw u.2).2
+          have hinc : jumpLevel hw K M L h π m t u.val < jumpLevel hw K M L h π m t v.val :=
+            jumpLevel_lt_jumpLevel_treeParent hw_poly hw hC hn hh M π m t u.property hur
+          have hsame_uv : sameCluster hw K M L h π m t i u.val v.val :=
+            sameCluster_mono hw hj_le (clusterRep_spec hw u.property).2
           obtain ⟨w₀, q, hsame_vw, hw₀_gt, hq_w⟩ := ih v (by omega)
           refine ⟨w₀, Walk.cons hadj q, sameCluster_trans hw hsame_uv hsame_vw, hw₀_gt, ?_⟩
           rw [Walk.weight_cons]
           have he_eq : E.treeWeight s(u, v) =
-              2 * scaleRadius K M (jumpLevel hw K M L h π m t u.1) m := by
-            change 2 * scaleRadius K M (min (jumpLevel hw K M L h π m t u.1)
-              (jumpLevel hw K M L h π m t v.1)) m = _
+              2 * scaleRadius K M (jumpLevel hw K M L h π m t u.val) m := by
+            change 2 * scaleRadius K M (min (jumpLevel hw K M L h π m t u.val)
+              (jumpLevel hw K M L h π m t v.val)) m = _
             rw [min_eq_left hinc.le]
           have hsum_split :
-              scaleRadius K M (jumpLevel hw K M L h π m t u.1) m +
-                ∑ j ∈ Finset.Ico (jumpLevel hw K M L h π m t v.1) (i + 1),
+              scaleRadius K M (jumpLevel hw K M L h π m t u.val) m +
+                ∑ j ∈ Finset.Ico (jumpLevel hw K M L h π m t v.val) (i + 1),
                   scaleRadius K M j m ≤
-              ∑ j ∈ Finset.Ico (jumpLevel hw K M L h π m t u.1) (i + 1),
+              ∑ j ∈ Finset.Ico (jumpLevel hw K M L h π m t u.val) (i + 1),
                 scaleRadius K M j m := by
-            by_cases hvi : jumpLevel hw K M L h π m t v.1 ≤ i + 1
-            · have hsub : insert (jumpLevel hw K M L h π m t u.1)
-                  (Finset.Ico (jumpLevel hw K M L h π m t v.1) (i + 1)) ⊆
-                  Finset.Ico (jumpLevel hw K M L h π m t u.1) (i + 1) := by
+            by_cases hvi : jumpLevel hw K M L h π m t v.val ≤ i + 1
+            · have hsub : insert (jumpLevel hw K M L h π m t u.val)
+                  (Finset.Ico (jumpLevel hw K M L h π m t v.val) (i + 1)) ⊆
+                  Finset.Ico (jumpLevel hw K M L h π m t u.val) (i + 1) := by
                 intro k hk
                 rw [Finset.mem_insert, Finset.mem_Ico] at hk
                 rw [Finset.mem_Ico]
                 rcases hk with rfl | ⟨h1, h2⟩
                 · exact ⟨le_rfl, by omega⟩
                 · exact ⟨hinc.le.trans h1, h2⟩
-              have hnot : jumpLevel hw K M L h π m t u.1 ∉
-                  Finset.Ico (jumpLevel hw K M L h π m t v.1) (i + 1) := by
+              have hnot : jumpLevel hw K M L h π m t u.val ∉
+                  Finset.Ico (jumpLevel hw K M L h π m t v.val) (i + 1) := by
                 rw [Finset.mem_Ico]; omega
-              have hfin : scaleRadius K M (jumpLevel hw K M L h π m t u.1) m +
-                    ∑ j ∈ Finset.Ico (jumpLevel hw K M L h π m t v.1) (i + 1),
+              have hfin : scaleRadius K M (jumpLevel hw K M L h π m t u.val) m +
+                    ∑ j ∈ Finset.Ico (jumpLevel hw K M L h π m t v.val) (i + 1),
                       scaleRadius K M j m =
-                  ∑ j ∈ insert (jumpLevel hw K M L h π m t u.1)
-                      (Finset.Ico (jumpLevel hw K M L h π m t v.1) (i + 1)),
+                  ∑ j ∈ insert (jumpLevel hw K M L h π m t u.val)
+                      (Finset.Ico (jumpLevel hw K M L h π m t v.val) (i + 1)),
                     scaleRadius K M j m :=
                 (Finset.sum_insert (f := fun j ↦ scaleRadius K M j m) hnot).symm
               rw [hfin]
               exact Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦
                 scaleRadius_nonneg _ _ _ _
-            · have hico : Finset.Ico (jumpLevel hw K M L h π m t v.1) (i + 1) = ∅ :=
+            · have hico : Finset.Ico (jumpLevel hw K M L h π m t v.val) (i + 1) = ∅ :=
                 Finset.Ico_eq_empty_of_le (by omega)
               rw [hico, Finset.sum_empty, add_zero]
               refine Finset.single_le_sum (f := fun j ↦ scaleRadius K M j m)
@@ -989,19 +993,19 @@ theorem treeDist_le_of_sameCluster {C : ℝ} {w : Sym2 V → ℝ}
           linarith
     obtain ⟨w₀, p, hsame_zw, hw₀_gt, hp_w⟩ := hwf (i + 1) z (Nat.sub_le _ _)
     refine ⟨w₀, p, hsame_zw, hw₀_gt, hp_w.trans ?_⟩
-    have hsub_rng : Finset.Ico (jumpLevel hw K M L h π m t z.1) (i + 1) ⊆ Finset.range (i + 1) :=
+    have hsub_rng : Finset.Ico (jumpLevel hw K M L h π m t z.val) (i + 1) ⊆ Finset.range (i + 1) :=
       fun k hk ↦ Finset.mem_range.mpr (Finset.mem_Ico.mp hk).2
     exact mul_le_mul_of_nonneg_left
       (Finset.sum_le_sum_of_subset_of_nonneg hsub_rng fun _ _ _ ↦ scaleRadius_nonneg _ _ _ _)
       zero_le_two
   obtain ⟨wx, px, hsame_xw, hwx_gt, hpx_w⟩ := hup x
   obtain ⟨wy, py, hsame_yw, hwy_gt, hpy_w⟩ := hup y
-  have hsame_wxy : sameCluster hw K M L h π m t i wx.1 wy.1 :=
+  have hsame_wxy : sameCluster hw K M L h π m t i wx.val wy.val :=
     sameCluster_trans hw (sameCluster_symm hw hsame_xw) (sameCluster_trans hw hsame hsame_yw)
   have hi_L : i < L := by simp only [L, numScales_def]; omega
-  have hwx_rep : wx.1 = clusterRep hw K M L h π m t i wx.1 :=
+  have hwx_rep : wx.val = clusterRep hw K M L h π m t i wx.val :=
     (clusterRep_lt_jumpLevel hw K M L h π m t hwx_gt hi_L).symm
-  have hwy_rep : wy.1 = clusterRep hw K M L h π m t i wy.1 :=
+  have hwy_rep : wy.val = clusterRep hw K M L h π m t i wy.val :=
     (clusterRep_lt_jumpLevel hw K M L h π m t hwy_gt hi_L).symm
   have hwx_eq : wx = wy := Subtype.ext <| by
     rw [hwx_rep, hwy_rep]

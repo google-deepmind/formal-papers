@@ -88,6 +88,8 @@ Taylor remainder bounds:
   `doi:10.1007/978-3-319-78337-6`.
 - R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970,
   `doi:10.1515/9781400873173`.
+* Ram Massas, Michael Margaliot, *Gain of Entrainment in Nonlinear Cascades*, arXiv:2608.15214
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

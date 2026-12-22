@@ -493,7 +493,7 @@ theorem exists_not_satisfiesMatveevThreeBound_transcendental :
     have h3 : Real.exp (1 / 4 : ℝ) < 1.4 := by
       have he3 : Real.exp 1 < 2.72 := Real.exp_one_lt_d9.trans (by norm_num)
       have hpow : (Real.exp (1 / 4 : ℝ)) ^ 4 = Real.exp 1 := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         norm_num
       have h4 : (Real.exp (1 / 4 : ℝ)) ^ 4 < (1.4 : ℝ) ^ 4 := by
         rw [hpow]

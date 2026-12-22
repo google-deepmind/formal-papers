@@ -47,6 +47,11 @@ $$p \mid \det(\mathrm{rowCirculant}\, z) \iff p \mid \sum_{i=0}^{n-1} z_i \ \tex
    - `Matrix.prime_not_dvd_det_rowCirculant_iff`: contrapositive non-divisibility criterion.
    - `Matrix.sburlati_rowCirculant_fin3_mod5_witness`: concrete non-vacuity witness for `n = 3`,
      `p = 5`, and `z = (2, 32, 8)`.
+
+## References
+
+* Benjamin Bairrington, *Bonded Trajectories of the $3x+\gamma$ Problem*, arXiv:2310.07071
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

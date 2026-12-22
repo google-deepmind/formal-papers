@@ -44,6 +44,12 @@ uniform mean-value Cauchy difference estimate.
   `PaperLib.LinearEvolution.stepConj_discrete_volterra`.
 * `PaperLib.LinearEvolution.stepEvolution_backward_integral`,
   `PaperLib.LinearEvolution.norm_stepEvolution_sub_le`.
+
+## References
+
+* Roberto de A. Capistrano-Filho, Boumediène Chentouf, Victor H. Gonzalez Martinez, Juan Ricardo
+  Muñoz, *On the boundary stabilization of the KdV-KdV system with time-dependent delay*,
+  arXiv:2305.15532 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -482,7 +488,7 @@ private lemma stepListLen_props {T : ℝ} (hT : 0 ≤ T)
     (n : ℕ) (t s : ℝ) (a : ℕ) :
     ∀ (len : ℕ) (h : a + len ≤ n),
       (∀ x : H, (stepListLen hT n t s a len h).foldl
-        (fun u p ↦ (S p.1.1 p.1.2).realOperator p.2 u) x =
+        (fun u p ↦ (S p.1.val p.1.property).realOperator p.2 u) x =
           unperturbedChain (stepCellOp hT S n t s) a (a + len) x) ∧
       ((stepListLen hT n t s a len h).map Prod.snd).sum =
         ∑ k ∈ Finset.Icc a (a + len), cellOverlap T n k t s ∧
@@ -985,7 +991,7 @@ private lemma stepEvolution_hasDerivWithinAt_right_cell {T : ℝ} (hT : 0 ≤ T)
   set htj := meshPt_mem_Icc hT n (j := j) (Nat.le_succ_of_le hj)
   set Sj := S (meshPt T n j) htj
   have hzS : (z.val : H) ∈ Sj.domain := by
-    rw [← Sj.generator_domain, hgen _ htj, hdom _ htj]; exact z.val.2
+    rw [← Sj.generator_domain, hgen _ htj, hdom _ htj]; exact z.val.property
   have horb := Sj.realOperator_hasDerivWithinAt_Ici ⟨(z.val : H), hzS⟩ (sub_nonneg.mpr hr.2)
   rw [Sj.realOperator_generator_map ⟨(z.val : H), hzS⟩] at horb
   have hsub_d : HasDerivWithinAt (fun τ : ℝ ↦ b - τ) (-1 : ℝ) (Icc a b) r :=
@@ -1027,7 +1033,7 @@ private lemma stepEvolution_hasDerivWithinAt_left_cell {T : ℝ} (hT : 0 ≤ T)
   set Sj := S (meshPt T n j) htj
   set wa := stepGraphEvolution hT hA₀ hgen hdom n a s z
   have hwaS : (wa.val : H) ∈ Sj.domain := by
-    rw [← Sj.generator_domain, hgen _ htj, hdom _ htj]; exact wa.val.2
+    rw [← Sj.generator_domain, hgen _ htj, hdom _ htj]; exact wa.val.property
   have horb := Sj.realOperator_hasDerivWithinAt_Ici ⟨(wa.val : H), hwaS⟩ (sub_nonneg.mpr hr.1)
   have hsub_d : HasDerivWithinAt (fun τ : ℝ ↦ τ - a) (1 : ℝ) (Icc a b) r :=
     ((hasDerivAt_id r).sub_const a).hasDerivWithinAt

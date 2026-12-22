@@ -71,6 +71,11 @@ compactness or Feller continuity:
   `ProbabilityTheory.not_isFellerKernel_compactJumpKernel`,
   `ProbabilityTheory.not_exists_invariant_isProbabilityMeasure_compactJumpKernel`:
   stochastic contraction witness on $[0, 1]$ and sharpness counterexamples.
+
+## References
+
+* Melvin Drent, Poulad Moradi, Joachim Arts, *Efficient Emission Reduction Through Dynamic
+  Supply Mode Selection*, arXiv:2207.11099 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -193,18 +198,6 @@ theorem kernelPullbackBCF_comp [OpensMeasurableSpace E] (η κ : Kernel E E)
   ext x
   simp only [kernelPullbackBCF_apply]
   exact Kernel.integral_comp (f.integrable ((η ∘ₖ κ) x))
-
-/-- Every finite iterate $\kappa^n$ ($n \in \mathbb{N}$) of a Markov kernel $\kappa$ is a Markov
-kernel. -/
-instance instIsMarkovKernelPow {X : Type*} [MeasurableSpace X] (κ : Kernel X X)
-    [IsMarkovKernel κ] (n : ℕ) : IsMarkovKernel (κ ^ n) := by
-  induction n with
-  | zero =>
-    rw [pow_zero]
-    exact (inferInstance : IsMarkovKernel (Kernel.id : Kernel X X))
-  | succ n ih =>
-    rw [_root_.pow_succ]
-    exact (inferInstance : IsMarkovKernel ((κ ^ n) ∘ₖ κ))
 
 /-- **Power closure of Feller Markov kernels**: on a topological space $E$ with measurable open sets
 (in particular, on any Borel space), every iterate $\kappa^n$ ($n \in \mathbb{N}$) of a Feller
@@ -528,7 +521,7 @@ theorem continuous_bindProbMeasure (κ : Kernel E E) [IsMarkovKernel κ] [IsFell
   rw [ProbabilityMeasure.continuous_iff_forall_continuous_integral]
   intro f
   simp_rw [integral_bindProbMeasure_eq_kernelPullbackBCF]
-  exact ProbabilityMeasure.continuous_integral_boundedContinuousFunction (kernelPullbackBCF κ f)
+  exact ProbabilityMeasure.continuous_integral (kernelPullbackBCF κ f)
 
 /-- Bochner integral of $f \in C_b(E, \mathbb{R})$ against the Cesàro average
 `cesaroProbMeasure κ μ₀ n`. -/
@@ -737,13 +730,13 @@ theorem dyadicCoinMeasure_apply_singleton (b : Bool) :
 interval $[0, 1] \subseteq \mathbb{R}$. -/
 noncomputable def dyadicContractionMap (p : Set.Icc (0 : ℝ) 1 × Bool) : Set.Icc (0 : ℝ) 1 :=
   ⟨((p.1 : ℝ) + if p.2 then 1 else 0) / 2, by
-    refine ⟨?_, ?_⟩ <;> split_ifs <;> linarith [p.1.2.1, p.1.2.2]⟩
+    refine ⟨?_, ?_⟩ <;> split_ifs <;> linarith [p.1.property.1, p.1.property.2]⟩
 
 /-- Definitional unfolding of `ProbabilityTheory.dyadicContractionMap`. -/
 theorem dyadicContractionMap_def (p : Set.Icc (0 : ℝ) 1 × Bool) :
     dyadicContractionMap p =
       ⟨((p.1 : ℝ) + if p.2 then 1 else 0) / 2, by
-        refine ⟨?_, ?_⟩ <;> split_ifs <;> linarith [p.1.2.1, p.1.2.2]⟩ :=
+        refine ⟨?_, ?_⟩ <;> split_ifs <;> linarith [p.1.property.1, p.1.property.2]⟩ :=
   rfl
 
 /-- Real coordinate of `dyadicContractionMap p`. -/
@@ -757,7 +750,7 @@ theorem continuous_dyadicContractionMap : Continuous dyadicContractionMap := by
   refine Continuous.subtype_mk ?_ _
   have hbool : Continuous (fun b : Bool ↦ if b then (1 : ℝ) else 0) :=
     continuous_of_discreteTopology
-  exact ((continuous_subtype_val.comp continuous_fst).add
+  exact ((continuous_subtypeVal.comp continuous_fst).add
     (hbool.comp continuous_snd)).div_const 2
 
 /-- Joint measurability of `dyadicContractionMap` on $[0, 1] \times \mathrm{Bool}$. -/
@@ -913,14 +906,14 @@ $x \in (0, 1]$. -/
 noncomputable def compactJumpMap (x : Set.Icc (0 : ℝ) 1) : Set.Icc (0 : ℝ) 1 := by
   classical
   exact if (x : ℝ) = 0 then ⟨1, by norm_num⟩
-    else ⟨(x : ℝ) / 2, ⟨by linarith [x.2.1], by linarith [x.2.2]⟩⟩
+    else ⟨(x : ℝ) / 2, ⟨by linarith [x.property.1], by linarith [x.property.2]⟩⟩
 
 /-- Definitional unfolding of `ProbabilityTheory.compactJumpMap`. -/
 theorem compactJumpMap_def (x : Set.Icc (0 : ℝ) 1) :
     compactJumpMap x = (by
       classical
       exact if (x : ℝ) = 0 then ⟨1, by norm_num⟩
-        else ⟨(x : ℝ) / 2, ⟨by linarith [x.2.1], by linarith [x.2.2]⟩⟩) :=
+        else ⟨(x : ℝ) / 2, ⟨by linarith [x.property.1], by linarith [x.property.2]⟩⟩) :=
   rfl
 
 /-- Real coordinate of `compactJumpMap x`. -/
@@ -935,11 +928,11 @@ theorem measurable_compactJumpMap : Measurable compactJumpMap := by
   classical
   have h_eq : compactJumpMap = fun x : Set.Icc (0 : ℝ) 1 ↦
       if (x : ℝ) = 0 then (⟨1, by norm_num⟩ : Set.Icc (0 : ℝ) 1)
-      else ⟨(x : ℝ) / 2, ⟨by linarith [x.2.1], by linarith [x.2.2]⟩⟩ := rfl
+      else ⟨(x : ℝ) / 2, ⟨by linarith [x.property.1], by linarith [x.property.2]⟩⟩ := rfl
   rw [h_eq]
-  refine Measurable.ite (measurableSet_eq_fun measurable_subtype_coe measurable_const)
+  refine Measurable.ite (measurableSet_eq_fun measurable_subtypeVal measurable_const)
     measurable_const ?_
-  exact (Continuous.subtype_mk (continuous_subtype_val.div_const 2) _).measurable
+  exact (Continuous.subtype_mk (continuous_subtypeVal.div_const 2) _).measurable
 
 /-- Deterministic Markov kernel on the compact interval $[0, 1]$ induced by `compactJumpMap`. -/
 noncomputable def compactJumpKernel : Kernel (Set.Icc (0 : ℝ) 1) (Set.Icc (0 : ℝ) 1) :=
@@ -956,9 +949,9 @@ instance instIsMarkovKernelCompactJumpKernel : IsMarkovKernel compactJumpKernel 
   infer_instance
 
 private def unitCoordBCF : (Set.Icc (0 : ℝ) 1) →ᵇ ℝ :=
-  BoundedContinuousFunction.ofNormedAddCommGroup Subtype.val continuous_subtype_val 1 fun x ↦ by
-    rw [Real.norm_eq_abs, abs_of_nonneg x.2.1]
-    exact x.2.2
+  BoundedContinuousFunction.ofNormedAddCommGroup Subtype.val continuous_subtypeVal 1 fun x ↦ by
+    rw [Real.norm_eq_abs, abs_of_nonneg x.property.1]
+    exact x.property.2
 
 private lemma unitCoordBCF_apply (x : Set.Icc (0 : ℝ) 1) : unitCoordBCF x = (x : ℝ) :=
   rfl
@@ -1007,7 +1000,7 @@ theorem not_invariant_compactJumpKernel (π : Measure (Set.Icc (0 : ℝ) 1))
       coe_compactJumpMap, z₀]
     split_ifs with hx0
     · norm_num
-    · have hx_pos : 0 < (x : ℝ) := lt_of_le_of_ne x.2.1 (Ne.symm hx0)
+    · have hx_pos : 0 < (x : ℝ) := lt_of_le_of_ne x.property.1 (Ne.symm hx0)
       linarith
   have hπ_zero : π {z₀} = 0 := by
     rw [← hmap, Measure.map_apply measurable_compactJumpMap (measurableSet_singleton z₀),
@@ -1034,7 +1027,7 @@ theorem not_invariant_compactJumpKernel (π : Measure (Set.Icc (0 : ℝ) 1))
           exact integral_div 2 _
   have hint_zero : ∫ x, unitCoordBCF x ∂π = 0 := by linarith
   have hae_val_zero : (unitCoordBCF : Set.Icc (0 : ℝ) 1 → ℝ) =ᵐ[π] 0 :=
-    (integral_eq_zero_iff_of_nonneg (fun x ↦ x.2.1) (unitCoordBCF.integrable π)).mp hint_zero
+    (integral_eq_zero_iff_of_nonneg (fun x ↦ x.property.1) (unitCoordBCF.integrable π)).mp hint_zero
   have hπ_compl : π ({z₀}ᶜ) = 0 := by
     have h_eq : ({z₀}ᶜ : Set (Set.Icc (0 : ℝ) 1)) =
         {x | (unitCoordBCF : Set.Icc (0 : ℝ) 1 → ℝ) x ≠ 0} := by

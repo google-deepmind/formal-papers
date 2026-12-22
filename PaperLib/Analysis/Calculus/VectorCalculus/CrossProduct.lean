@@ -47,6 +47,12 @@ bridging the coordinatewise `crossProduct` (`⨯₃`) from `Mathlib`, the skew-s
   non-associativity, and unit operator norm.
 
 All proofs use only standard Lean axioms.
+
+## References
+
+* Antonin Clerc, Michael Quellmalz, Moritz Piening, Philipp Flotho, Gregor Kornhardt, et al.,
+  *HOT-POT: Optimal Transport for Sparse Stereo Matching*, arXiv:2601.12423 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

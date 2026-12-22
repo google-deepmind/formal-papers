@@ -9,7 +9,12 @@ import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import TauCeti.Analysis.Matrix.QuadraticBounds
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Matrix.MulVec.Chain
+import TauCeti.LinearAlgebra.Matrix.MulVec.EigenvectorRowNorm
+import TauCeti.LinearAlgebra.Matrix.MulVec.IntegralRecovery
+import TauCeti.LinearAlgebra.Matrix.MulVec.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.MulVec.Solution
 
 /-!
 # Stein's Discrete-Time Lyapunov Theorem and Spectral Characterizations
@@ -42,6 +47,12 @@ stability of real square matrices:
   `Matrix.isSchurStable_iff_exists_mulVec_sqrt_bound`,
   `Matrix.isSchurStable_iff_forall_posDef_existsUnique_steinLinearMap`,
   `Matrix.isSchurStable_iff_exists_posDef_steinLinearMap`, `Matrix.isSchurStable_tfae`.
+
+## References
+
+* Debasish Chatterjee, Peter Hokayem, Federico Ramponi, John Lygeros, *On mean-square
+  boundedness of stochastic linear systems with quantized observations*, arXiv:1103.4959 (2011)
+  (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -450,7 +461,7 @@ theorem isSchurStable_iff_spectralRadius_lt_one [Nonempty n] {A : Matrix n n ℝ
       fun μ hμ ↦ mod_cast h μ hμ
   · by_contra! hle
     exact hμ (spectrum.mem_resolventSet_of_spectralRadius_lt
-      (h.trans_le (by exact_mod_cast hle)))
+      (h.trans_le (by rw [eNorm_eq_nnNorm]; exact_mod_cast hle)))
 
 /-- **Euclidean `PiLp 2` norm contraction characterization of Schur stability**: `A` is Schur
 stable if and only if there exist `M > 0` and `γ ∈ (0, 1)` such that

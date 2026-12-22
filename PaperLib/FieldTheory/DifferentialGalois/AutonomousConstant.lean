@@ -61,6 +61,8 @@ obstruction and characteristic-two sharpness theorems:
   **79**, 963–972, doi:10.2307/2318066, Zbl 0249.12106.
 * [S. Lang, *Algebra*][serge_lang_algebra] (2002), 3rd ed., Graduate Texts in Mathematics,
   Springer New York, NY, Ch. V–VI, doi:10.1007/978-1-4613-0041-0, ISBN 978-0-387-95385-4.
+* Partha Kumbhakar, Varadharaj Ravi Srinivasan, *A note on internality of certain differential
+  systems*, arXiv:2509.02439 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -216,7 +218,7 @@ private lemma exists_deriv_of_mapFieldHom_eq_deriv {C M : Type*} [Field C]
     (LinearMap.ker_eq_bot.mpr (algebraMap C M).injective)
   let P : C[X] := ∑ n ∈ P_bar.support, Polynomial.monomial n (π (P_bar.coeff n))
   have hP_coeff : ∀ n, P.coeff n = π (P_bar.coeff n) := fun n ↦ by
-    simp only [P, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply, Finset.sum_ite_eq']
+    simp only [P, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply, Finset.sum_ite_eq]
     split_ifs with hn
     · rfl
     · rw [Polynomial.notMem_support_iff.mp hn, map_zero]
@@ -340,14 +342,14 @@ private lemma exists_logDeriv_of_mapFieldHom_eq_mul_logDeriv
     dsimp [c]; rw [map_div₀, map_mul, _root_.map_intCast (algebraMap C M)]
     exact (div_eq_iff hden').mpr (by linear_combination hrel_M)
   -- Step 4: Lift the linear factors of `c₁` to `u : RatFunc C` and verify `h = (C c / u) * u'`.
-  let u : RatFunc C := ∏ γ ∈ S.attach, (RatFunc.X - RatFunc.C (r_of γ.1 γ.2)) ^ (k γ.1)
+  let u : RatFunc C := ∏ γ ∈ S.attach, (RatFunc.X - RatFunc.C (r_of γ.val γ.property)) ^ (k γ.val)
   have hu_ne : u ≠ 0 :=
     Finset.prod_ne_zero_iff.mpr fun γ _ ↦ zpow_ne_zero _ (RatFunc.X_sub_C_ne_zero _)
   have hu_map : RatFunc.mapFieldHom (algebraMap C M) u =
       ∏ γ ∈ S, (RatFunc.X - RatFunc.C γ) ^ (k γ) := by
     rw [map_prod, ← Finset.prod_attach S]
     exact Finset.prod_congr rfl fun γ _ ↦ by
-      rw [map_zpow₀, map_sub, RatFunc.mapFieldHom_X, RatFunc.mapFieldHom_C, hr_of γ.1 γ.2]
+      rw [map_zpow₀, map_sub, RatFunc.mapFieldHom_X, RatFunc.mapFieldHom_C, hr_of γ.val γ.property]
   refine ⟨c, u, fun h0 ↦ hμ₀ (by rw [← hc_map, h0, map_zero]), hu_ne,
     (RatFunc.mapFieldHom (algebraMap C M)).injective ?_⟩
   rw [map_mul, map_div₀, RatFunc.mapFieldHom_C, hc_map, ← RatFunc.deriv_mapFieldHom, heq,
@@ -393,7 +395,7 @@ private lemma mobius_quad_reduction {C M : Type*} [Field C] [Field M] [CharZero 
       have hb₀M : (b₀ : M) ≠ 0 := Subtype.coe_ne_coe.mpr hb₀
       let c₁ := RatFunc.C (-(b₀ : M)⁻¹) * c
       have hconst : D_bar (-(b₀ : M)⁻¹) = 0 :=
-        mem_constantSubfield_iff.mp (C_bar.neg_mem (C_bar.inv_mem b₀.2))
+        mem_constantSubfield_iff.mp (C_bar.neg_mem (C_bar.inv_mem b₀.property))
       left; refine ⟨c₁, hexact_of_c₁ c₁ ?_ ?_⟩
       · rw [leibniz, autonRatFuncDeriv_C, hconst, map_zero, smul_zero, add_zero, hDtot_c,
           smul_zero]
@@ -408,9 +410,11 @@ private lemma mobius_quad_reduction {C M : Type*} [Field C] [Field M] [CharZero 
         rw [show c₁ = c - RatFunc.C (-(r₀ : M)) by simp [c₁]]; exact hc_sub_ne (-(r₀ : M))
       right; refine ⟨-(b₁ : M)⁻¹, c₁, neg_ne_zero.mpr (inv_ne_zero hb₁M), hc₁_ne,
         hlog_of_c₁ (b₁ : M) c₁ hb₁M hc₁_ne ?_ ?_⟩
-      · rw [map_add, hDtot_c, autonRatFuncDeriv_C, mem_constantSubfield_iff.mp r₀.2, map_zero,
+      · rw [map_add, hDtot_c, autonRatFuncDeriv_C, mem_constantSubfield_iff.mp r₀.property,
+          map_zero,
           add_zero]
-      · rw [map_add, hDcoeff_c, hb₂, primRatFuncDerivation_C, mem_constantSubfield_iff.mp r₀.2,
+      · rw [map_add, hDcoeff_c, hb₂, primRatFuncDerivation_C, mem_constantSubfield_iff.mp
+          r₀.property,
           map_zero, add_zero]
         simp only [c₁, r₀, Subfield.coe_zero, map_zero, zero_mul, zero_add, Subfield.coe_div]
         rw [mul_add, ← map_mul, mul_div_cancel₀ _ hb₁M]
@@ -439,12 +443,12 @@ private lemma mobius_quad_reduction {C M : Type*} [Field C] [Field M] [CharZero 
       have hw_ne := mul_ne_zero ((map_ne_zero RatFunc.C).mpr hb₂M) (hc_sub_ne (r₁ : M))
       left; refine ⟨w_lin⁻¹, hexact_of_c₁ w_lin⁻¹ ?_ ?_⟩
       · rw [leibniz_inv, leibniz, map_sub, hDtot_c, autonRatFuncDeriv_C,
-          mem_constantSubfield_iff.mp r₁.2, autonRatFuncDeriv_C,
-          mem_constantSubfield_iff.mp b₂.2]; simp
+          mem_constantSubfield_iff.mp r₁.property, autonRatFuncDeriv_C,
+          mem_constantSubfield_iff.mp b₂.property]; simp
       · have hDw : primRatFuncDerivation D_bar 0 w_lin = w_lin ^ 2 := by
           rw [leibniz, map_sub, primRatFuncDerivation_C,
-            mem_constantSubfield_iff.mp r₁.2, primRatFuncDerivation_C,
-            mem_constantSubfield_iff.mp b₂.2, map_zero, sub_zero, smul_zero, add_zero,
+            mem_constantSubfield_iff.mp r₁.property, primRatFuncDerivation_C,
+            mem_constantSubfield_iff.mp b₂.property, map_zero, sub_zero, smul_zero, add_zero,
             smul_eq_mul, hDcoeff_c, hfac, ← hr₁₂]
           dsimp [w_lin]; ring
         rw [leibniz_inv, hDw, smul_eq_mul, inv_pow, neg_mul,
@@ -458,11 +462,11 @@ private lemma mobius_quad_reduction {C M : Type*} [Field C] [Field M] [CharZero 
       right; refine ⟨-(s : M)⁻¹, c₁, neg_ne_zero.mpr (inv_ne_zero hs_ne), hc₁_ne,
         hlog_of_c₁ (s : M) c₁ hs_ne hc₁_ne ?_ ?_⟩
       · rw [leibniz_div, map_sub, map_sub, hDtot_c, autonRatFuncDeriv_C,
-          mem_constantSubfield_iff.mp r₁.2, autonRatFuncDeriv_C,
-          mem_constantSubfield_iff.mp r₂.2]; simp
+          mem_constantSubfield_iff.mp r₁.property, autonRatFuncDeriv_C,
+          mem_constantSubfield_iff.mp r₂.property]; simp
       · rw [leibniz_div, map_sub, map_sub, primRatFuncDerivation_C,
-          mem_constantSubfield_iff.mp r₁.2, primRatFuncDerivation_C,
-          mem_constantSubfield_iff.mp r₂.2, map_zero]
+          mem_constantSubfield_iff.mp r₁.property, primRatFuncDerivation_C,
+          mem_constantSubfield_iff.mp r₂.property, map_zero]
         simp only [sub_zero, smul_eq_mul, hDcoeff_c, hfac]
         have hdiff : RatFunc.C (b₂ : M) * (u₂ - u₁) = RatFunc.C (s : M) := by
           rw [show u₂ - u₁ = RatFunc.C ((r₁ : M) - (r₂ : M)) by dsimp [u₁, u₂]; rw [map_sub]; ring,
@@ -517,25 +521,25 @@ private lemma exists_constSubfield_algEquiv_ratFunc_of_exists_const_ne_C
   let _ : Algebra C_bar K_const := constantSubfieldAlgebra (autonRatFuncDeriv_extends D_bar f_bar)
   obtain ⟨e_DE₀⟩ := constantSubfield_algEquiv_ratFunc_of_adjoin_eq_top hME₀ hadj_E₀ e_luroth
   let toDE : K_const → D_E₀.constantSubfield := fun u ↦
-    ⟨⟨u.1, IntermediateField.subset_adjoin M _ u.2⟩,
-      mem_constantSubfield_iff.mpr (Subtype.ext (mem_constantSubfield_iff.mp u.2))⟩
-  refine ⟨
+    ⟨⟨u.val, IntermediateField.subset_adjoin M _ u.property⟩,
+      mem_constantSubfield_iff.mpr (Subtype.ext (mem_constantSubfield_iff.mp u.property))⟩
+  refine ⟨AlgEquiv.ofCommutes
     { toFun := fun u ↦ e_DE₀ (toDE u)
-      invFun := fun v ↦ ⟨(e_DE₀.symm v).1.1, mem_constantSubfield_iff.mpr
-        (congrArg Subtype.val (mem_constantSubfield_iff.mp (e_DE₀.symm v).2))⟩
+      invFun := fun v ↦ ⟨(e_DE₀.symm v).val.val, mem_constantSubfield_iff.mpr
+        (congrArg Subtype.val (mem_constantSubfield_iff.mp (e_DE₀.symm v).property))⟩
       left_inv := fun u ↦ Subtype.ext <| congrArg
-        (fun z : D_E₀.constantSubfield ↦ (z.1 : RatFunc M)) (e_DE₀.symm_apply_apply (toDE u))
+        (fun z : D_E₀.constantSubfield ↦ (z.val : RatFunc M)) (e_DE₀.symm_apply_apply (toDE u))
       right_inv := fun v ↦ e_DE₀.apply_symm_apply v
       map_mul' := fun a b ↦
         (congrArg e_DE₀ (Subtype.ext (Subtype.ext rfl) :
           toDE (a * b) = toDE a * toDE b)).trans (e_DE₀.map_mul (toDE a) (toDE b))
       map_add' := fun a b ↦
         (congrArg e_DE₀ (Subtype.ext (Subtype.ext rfl) :
-          toDE (a + b) = toDE a + toDE b)).trans (e_DE₀.map_add (toDE a) (toDE b))
-      commutes' := fun c ↦
-        (congrArg e_DE₀ (Subtype.ext (Subtype.ext rfl) :
-          toDE (algebraMap C_bar K_const c) =
-            algebraMap C_bar D_E₀.constantSubfield c)).trans (e_DE₀.commutes c) }⟩
+          toDE (a + b) = toDE a + toDE b)).trans (e_DE₀.map_add (toDE a) (toDE b)) }
+    fun c ↦
+      (congrArg e_DE₀ (Subtype.ext (Subtype.ext rfl) :
+        toDE (algebraMap C_bar K_const c) =
+          algebraMap C_bar D_E₀.constantSubfield c)).trans (e_DE₀.commutes c)⟩
 
 private lemma autonRatFuncDeriv_deriv_eq_of_const_generator
     {C M : Type*} [Field C] [Field M] [CharZero M] [Algebra C M]
@@ -668,7 +672,7 @@ theorem exists_inv_eq_deriv_or_logDeriv_of_mem_constantSubfield
     hDw_bar hw_bar_not_C
   let c₀ : K_const := e_K.symm RatFunc.X
   let c : RatFunc M_bar := (c₀ : RatFunc M_bar)
-  have hDtot_c : D_tot c = 0 := mem_constantSubfield_iff.mp c₀.2
+  have hDtot_c : D_tot c = 0 := mem_constantSubfield_iff.mp c₀.property
   have hc_not_C : ¬ ∃ m : M_bar, c = RatFunc.C m := by
     rintro ⟨m, hm⟩
     have hm_const : m ∈ C_bar := mem_constantSubfield_iff.mpr <| RatFunc.C_injective <| by
@@ -725,7 +729,8 @@ theorem exists_inv_eq_deriv_or_logDeriv_of_mem_constantSubfield
     isDifferentialIntermediateField_adjoin (primRatFuncDerivation_extends D_bar 0) _ fun u hu ↦ by
       rcases Set.mem_singleton_iff.mp hu with rfl
       change primRatFuncDerivation D_bar 0 c ∈ M_bar⟮c⟯; rw [← hφ_R]
-      exact ((RatFunc.algEquivOfTranscendental c hc_tr) (RatFunc.mapFieldHom C_bar.subtype R)).2
+      exact ((RatFunc.algEquivOfTranscendental c hc_tr)
+          (RatFunc.mapFieldHom C_bar.subtype R)).property
   let D_Mc : Derivation C M_bar⟮c⟯ M_bar⟮c⟯ := hMc_diff.restrictDerivation
   have hMbar_Mc : ∀ a : M_bar,
       D_Mc (algebraMap M_bar M_bar⟮c⟯ a) = algebraMap M_bar M_bar⟮c⟯ (D_bar a) :=
@@ -753,7 +758,7 @@ theorem exists_inv_eq_deriv_or_logDeriv_of_mem_constantSubfield
       | mem u hu =>
         rcases Set.mem_singleton_iff.mp hu with rfl
         exact IntermediateField.mem_adjoin_simple_self _ s
-      | algebraMap a => exact M_bar⟮s⟯.algebraMap_mem a.1
+      | algebraMap a => exact M_bar⟮s⟯.algebraMap_mem a.val
       | add _ _ _ _ hu hv => exact M_bar⟮s⟯.add_mem hu hv
       | inv _ _ hu => exact M_bar⟮s⟯.inv_mem hu
       | mul _ _ _ _ hu hv => exact M_bar⟮s⟯.mul_mem hu hv
@@ -763,25 +768,25 @@ theorem exists_inv_eq_deriv_or_logDeriv_of_mem_constantSubfield
       rw [IntermediateField.adjoin_map, Set.image_singleton]; rfl
     rw [← hmap, hs_top_Mc, eq_top_iff]; exact fun z _ ↦ ⟨e_Mc z, by simp⟩
   obtain ⟨α_m, β_m, γ_m, δ_m, hdet_m, hmob_eq⟩ :=
-    RatFunc.exists_mobiusOf_eq_of_adjoin_eq_top hs_rat_top
+    TauCeti.RatFunc.exists_mobiusOf_eq_of_adjoin_eq_top hs_rat_top
   have hmob_den_ne : algebraMap M_bar (RatFunc M_bar) γ_m * c +
       algebraMap M_bar (RatFunc M_bar) δ_m ≠ 0 := by
     have hmap : evalTranscendentalHom hc_tr (RatFunc.C γ_m * RatFunc.X + RatFunc.C δ_m) =
         algebraMap M_bar (RatFunc M_bar) γ_m * c + algebraMap M_bar (RatFunc M_bar) δ_m := by
       simp [evalTranscendentalHom_def, ← RatFunc.algebraMap_eq_C,
         RatFunc.algEquivOfTranscendental_X]
-    exact hmap ▸
-      (map_ne_zero (evalTranscendentalHom hc_tr)).mpr (RatFunc.mobiusOf_den_ne_zero hdet_m)
+    exact hmap ▸ (map_ne_zero (evalTranscendentalHom hc_tr)).mpr
+      (TauCeti.RatFunc.mobiusOf_den_ne_zero hdet_m)
   have hs_coe : (s : RatFunc M_bar) =
       (algebraMap M_bar (RatFunc M_bar) α_m * c + algebraMap M_bar (RatFunc M_bar) β_m) /
         (algebraMap M_bar (RatFunc M_bar) γ_m * c + algebraMap M_bar (RatFunc M_bar) δ_m) := by
     have h1 : (s : RatFunc M_bar) = evalTranscendentalHom hc_tr (e_Mc.symm s) := by
       simp [evalTranscendentalHom_def, e_Mc]
-    rw [h1, ← hmob_eq, RatFunc.mobiusOf_def]
+    rw [h1, ← hmob_eq, TauCeti.RatFunc.mobiusOf_def]
     simp [evalTranscendentalHom_def, ← RatFunc.algebraMap_eq_C, RatFunc.algEquivOfTranscendental_X]
   obtain ⟨a₀', a₁', a₂', hricc⟩ :=
     eq_riccati_of_mobius_const (primRatFuncDerivation_extends D_bar 0)
-      hdet_m hmob_den_ne (hs_coe ▸ congrArg Subtype.val (mem_constantSubfield_iff.mp s₀.2))
+      hdet_m hmob_den_ne (hs_coe ▸ congrArg Subtype.val (mem_constantSubfield_iff.mp s₀.property))
   have hφ_R_aeval : Polynomial.aeval c R.num / Polynomial.aeval c R.denom =
       primRatFuncDerivation D_bar 0 c :=
     (evalTranscendentalHom_mapFieldHom (C := C_bar) (M := M_bar)
@@ -880,7 +885,7 @@ theorem not_inv_eq_deriv_or_logDeriv_X_div_X_add_one
     rw [map_add, map_one, RatFunc.algebraMap_X]
   have hden_eq : ((RatFunc.X + 1 : RatFunc C) / RatFunc.X).denom = Polynomial.X := by
     rw [hX_num]
-    exact ((RatFunc.num_eq_and_denom_eq_iff_eq_div ⟨1, -1, by ring⟩
+    exact ((TauCeti.RatFunc.num_eq_and_denom_eq_iff_eq_div ⟨1, -1, by ring⟩
       Polynomial.monic_X).mpr rfl).2
   rcases h with ⟨u, hu⟩ | ⟨c, u, _, hu0, hcu⟩
   · -- Branch 1: `(X + 1) / X = deriv u` fails by `X`-adic multiplicity and evaluation at `0`.
@@ -957,7 +962,7 @@ theorem mem_bot_of_deriv_X_div_X_add_one_const
     rw [hf_eq]
     exact div_ne_zero (RatFunc.algebraMap_ne_zero Polynomial.X_ne_zero)
       (RatFunc.algebraMap_ne_zero (Polynomial.X_add_C_ne_zero 1))
-  obtain ⟨hf_num, hf_den⟩ := (RatFunc.num_eq_and_denom_eq_iff_eq_div (z := f)
+  obtain ⟨hf_num, hf_den⟩ := (TauCeti.RatFunc.num_eq_and_denom_eq_iff_eq_div (z := f)
     ⟨-1, 1, by ring⟩ (by simpa using Polynomial.monic_X_add_C (1 : C))).mpr hf_eq
   exact not_inv_eq_deriv_or_logDeriv_X_div_X_add_one C
     (exists_inv_eq_deriv_or_logDeriv_of_mem_constantSubfield hCM hME hf0 hx
@@ -1020,7 +1025,7 @@ theorem charTwo_counterexample_inv_eq_deriv_or_logDeriv :
     have hinv : (RatFunc.X⁻¹ : RatFunc C) =
         algebraMap C[X] (RatFunc C) 1 / algebraMap C[X] (RatFunc C) Polynomial.X := by
       rw [map_one, RatFunc.algebraMap_X, one_div]
-    obtain ⟨hnum, hden⟩ := (RatFunc.num_eq_and_denom_eq_iff_eq_div
+    obtain ⟨hnum, hden⟩ := (TauCeti.RatFunc.num_eq_and_denom_eq_iff_eq_div
       (z := (RatFunc.X⁻¹ : RatFunc C)) isCoprime_one_left Polynomial.monic_X).mpr hinv
     rw [hnum, hden, map_one, Polynomial.aeval_X, one_div]
   · -- Step 2: `X ^ 2 ∈ C⟮X⟯`.
